@@ -53,3 +53,5 @@ Edits (2026-12-01):
     the bottom 60%.
 16. "Broken Feedback Loops" slide 4 (prison parole). The quote paraphrases ProPublica's "Machine Bias" (Angwin et
     al., 2016) closely and accurately. Its data were COMPAS scores from pretrial decisions in Broward County, FL.
+17. New slide after "Back to RideRight": the "Industrial Revolutions" infographic, full slide
+    (assets/industrial_revolutions.webp, embedded). No cleaner copy was found online, so it is the user's screenshot.
