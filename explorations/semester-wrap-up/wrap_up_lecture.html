@@ -756,6 +756,19 @@ table.qa u{text-decoration-color:var(--hi);text-decoration-thickness:2px;text-un
 table.tech td:last-child{color:var(--muted)}
 #s-next .card p{margin-top:.6em}
 #s-next .card .mono{font-size:.88em;color:var(--model)}
+/* "Ethical machine learning" slide: five coloured columns, each headed by a downward triangle */
+#s-pillars .wide-one>.eyebrow+h2{margin-bottom:.4em}
+#s-pillars .pillars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:stretch}
+#s-pillars .pillar{background:var(--pc-soft);border-radius:12px;overflow:hidden;padding:0 0 12px}
+#s-pillars .pl-head{background:var(--pc);clip-path:polygon(0 0,100% 0,100% 42%,50% 100%,0 42%);height:62px;text-align:center}
+#s-pillars .pl-head span{display:block;padding-top:9px;font-weight:700;letter-spacing:.04em;color:#16213E;font-size:1.02em}
+#s-pillars .pillar p{margin:.55em 14px 0;font-size:.84em;line-height:1.32;color:var(--ink)}
+#s-pillars .p-transparency{--pc:#5BBFA8;--pc-soft:rgba(91,191,168,.16)}
+#s-pillars .p-fairness{--pc:#8396D2;--pc-soft:rgba(131,150,210,.17)}
+#s-pillars .p-privacy{--pc:#EC9A70;--pc-soft:rgba(236,154,112,.17)}
+#s-pillars .p-accountability{--pc:#94CC6C;--pc-soft:rgba(148,204,108,.17)}
+#s-pillars .p-impact{--pc:#EBC848;--pc-soft:rgba(235,200,72,.18)}
+@media (max-width:900px){#s-pillars .pillars{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* courses slide: five cards per row; a red border marks courses offered next semester */
 #s-courses .cards.five{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 #s-courses .card{padding:14px 16px}
@@ -1002,6 +1015,46 @@ table.tech td:last-child{color:var(--muted)}
     <p><b class="cue">4</b>Collaborative filtering and association rules can infer sensitive facts from ordinary behavior. Removing names is not enough: researchers re-identified Netflix Prize users by matching their ratings with public IMDb reviews.</p>
     <p><b class="cue">5</b>Every threshold trades one kind of error for another, and different people pay for each kind.</p>
     <p><b class="cue">6</b>A neural network can be accurate and still hard to explain. Someone has to be accountable for the decision.</p>
+  </div>
+</section>
+
+<!-- 9b ETHICS: PRINCIPLES -->
+<section class="slide one" id="s-pillars" data-steps="0">
+  <div class="wide-one">
+    <div class="eyebrow">Social implications and ethics</div>
+    <h2>Ethical machine learning</h2>
+    <div class="mid-block">
+    <div class="pillars">
+      <div class="pillar p-transparency"><div class="pl-head"><span>Transparency</span></div>
+        <p>Ensuring the use of ML is openly communicated to users, so they are aware when and how ML technologies are being used.</p>
+        <p>Providing clear and understandable explanations for how the algorithms make decisions, identifying data sources and features used, and disclosing the objectives and limitations of the ML system.</p>
+        <p>Allowing external audits of the system to check for fairness, privacy, accountability, and impact.</p>
+      </div>
+      <div class="pillar p-fairness"><div class="pl-head"><span>Fairness</span></div>
+        <p>Ensuring ML models do not reinforce or perpetuate biases or discrimination. Careful consideration of how algorithms and data can impact different groups of people.</p>
+        <p>Actively working to identify and mitigate biases that may be present in training data or model design and striving to create systems that offer equal opportunities and outcomes for all users.</p>
+      </div>
+      <div class="pillar p-privacy"><div class="pl-head"><span>Privacy</span></div>
+        <p>Obtaining informed consent from individuals regarding how their data will be collected, used, and shared.</p>
+        <p>Implementing robust measures to protect personal and sensitive data from unauthorized access, breaches, or misuse.</p>
+        <p>Providing individuals with an option to opt-out or remove their information from the dataset.</p>
+      </div>
+      <div class="pillar p-accountability"><div class="pl-head"><span>Accountability</span></div>
+        <p>Establishing procedures to verify and ensure the correctness of the ML model.</p>
+        <p>Clearly identifying who is responsible for the outcomes and potential mistakes of the ML system.</p>
+        <p>Ensuring that there are mechanisms in place to address and rectify any issues that arise. Creating a process for when things go wrong.</p>
+        <p>Allowing external audits of the system to check for correctness.</p>
+      </div>
+      <div class="pillar p-impact"><div class="pl-head"><span>Impact</span></div>
+        <p>Ensuring ML technologies are used in ways that positively contribute to human well-being and societal progress. Using ML to enhance quality of life rather than diminish it.</p>
+        <p>Assessing potential risks and unintended consequences, including long-term effects of ML on things like social dynamics, mental health, civil liberties, environmental impacts, and more.</p>
+        <p>Actively working to prevent ML use that could endanger or degrade human existence.</p>
+      </div>
+    </div>
+    </div>
+  </div>
+  <div class="notes">
+    <p>The previous slide showed what can go wrong. This one lists five principles for building ML systems responsibly: transparency, fairness, privacy, accountability, and impact.</p>
   </div>
 </section>
 

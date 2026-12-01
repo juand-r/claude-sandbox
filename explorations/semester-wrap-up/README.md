@@ -23,3 +23,7 @@ Edits (2026-12-01):
 7. New slide 12, a second "Where to go next" (label "Courses at UT"): ten UT CS courses as cards. Red border marks
    courses offered in Spring 2027 (342, 343, 371N, 376, 378 Intro to AI Safety, 349). Course titles and one-line
    descriptions follow the 2026-27 UT catalog (catalog.utexas.edu), except AI Safety, which kept the deck's wording.
+8. New slide 10, "Ethical machine learning", after "Models make decisions about people": five coloured columns
+   (transparency, fairness, privacy, accountability, impact), rebuilt in HTML from a lecture-capture screenshot
+   Juan Diego supplied; the original image could not be found online. Text transcribed from the screenshot, with one
+   typo fixed ("long-term affects" -> "long-term effects").
