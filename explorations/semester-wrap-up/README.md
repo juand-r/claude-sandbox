@@ -33,3 +33,5 @@ Edits (2026-12-01):
     Added "Feedback loops" after "Ethical machine learning": the user's text, a loop diagram drawn in SVG (model ->
     what people see -> what people click -> new training data -> model), and the cover of Donald MacKenzie's
     "An Engine, Not a Camera" at the bottom left (assets/engine_not_camera_cover.jpg, embedded).
+11. New slide 11, right after the cartoon: only the question "Is Machine Learning All You Need?", centred, on a white
+    background in both themes.
