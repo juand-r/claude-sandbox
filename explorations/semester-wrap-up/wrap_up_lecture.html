@@ -738,7 +738,9 @@ table.qa{border-collapse:collapse;width:100%;background:var(--surface);border:1.
 table.qa td,table.qa th{padding:.55em .9em;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
 table.qa tr:last-child td{border-bottom:0}
 /* "Ways of thinking" slide: the comparison table (step 4) replaces the polynomial figure on the right */
-#s-ideas .ideas-cite{font-size:.8em;color:var(--muted);margin-top:2.2em}
+/* citation pinned to the bottom-left of the slide, inside the slide's padding, above the nav buttons */
+#s-ideas{position:relative}
+#s-ideas .ideas-cite{position:absolute;left:clamp(20px,5vw,80px);bottom:clamp(64px,8vh,90px);max-width:40rem;margin:0;font-size:.8em;color:var(--muted)}
 #s-ideas .ideas-table{font-size:.92em}
 #s-ideas .ideas-table td{vertical-align:top}
 #s-ideas .ideas-table td,#s-ideas .ideas-table th{padding:.5em .7em}
@@ -863,7 +865,6 @@ table.tech td:last-child{color:var(--muted)}
       <li data-step="2"><b>Trainability:</b> How easily can we fit the model to data?</li>
       <li data-step="3"><b>Generalization:</b> How well does it do on data it was not trained on?</li>
     </ul>
-    <p class="ideas-cite">After Jascha Sohl-Dickstein, via Eric Jang, "Expressivity, Trainability, and Generalization in Machine Learning" (2017).</p>
   </div>
   <div class="fig">
     <div class="ideas-anim">
@@ -878,6 +879,7 @@ table.tech td:last-child{color:var(--muted)}
       <tr><td>Neural networks</td><td>any shape, given enough units</td><td>local minima, learning rate, saturation</td><td>early stopping, validation loss</td></tr>
     </table>
   </div>
+  <p class="ideas-cite">After Jascha Sohl-Dickstein, via Eric Jang, "Expressivity, Trainability, and Generalization in Machine Learning" (2017).</p>
   <div class="notes">
     <p><b class="cue">0</b>Three questions we can ask of any method. The figure on the right fits a polynomial to a few points. Move the slider to change the degree.</p>
     <p><b class="cue">1</b>Expressivity: what can the model represent at all? At degree 1 the line misses the curve, so both errors are high, however much data we have. A higher degree makes the model more expressive.</p>
