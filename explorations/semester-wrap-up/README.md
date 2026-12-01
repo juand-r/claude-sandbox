@@ -51,3 +51,5 @@ Edits (2026-12-01):
 15. "Broken Feedback Loops" slide 3 (college admissions). The quote matches the Equality of Opportunity Project's
     2017 finding (Chetty et al., with the New York Times): 38 colleges had more students from the top 1% than from
     the bottom 60%.
+16. "Broken Feedback Loops" slide 4 (prison parole). The quote paraphrases ProPublica's "Machine Bias" (Angwin et
+    al., 2016) closely and accurately. Its data were COMPAS scores from pretrial decisions in Broward County, FL.

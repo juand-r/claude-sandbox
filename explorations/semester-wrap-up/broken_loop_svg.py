@@ -41,6 +41,11 @@ LOOPS = {
                       aria="College admissions loop: data on college students trains an ML model; the "
                            "model predicts the student will not succeed; no admission is given, so no "
                            "data is collected on how that student would have done."),
+    "s-broken4": dict(center=("PRISON", "PAROLE"), data=("Past", "Prisoners"),
+                      pred=("Will", "re-offend"), outcome=("Kept in", "prison"),
+                      aria="Prison parole loop: data on past prisoners trains an ML model; the model "
+                           "predicts the person will re-offend; they are kept in prison, so no data is "
+                           "collected on whether they would have re-offended."),
 }
 
 
