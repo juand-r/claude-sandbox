@@ -247,7 +247,9 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px so
    width (16:9 at 80% of the height, or the full slide width if that is smaller). The margin puts the text 4% of the
    picture width in from the picture's left edge, minus the slide's own left padding. */
 #s-holding{--sw:min(100vw,1700px);--iw:min(var(--sw),142.2vh)}
-#s-holding .hold{max-width:min(44rem,calc(var(--iw)*.5));margin:0 auto 0 max(0px,calc((var(--sw) - var(--iw))/2 + var(--iw)*.04 - clamp(20px,5vw,80px)));text-align:left}
+#s-holding .hold{max-width:min(44rem,calc(var(--iw)*.56));margin:0 auto 0 max(0px,calc((var(--sw) - var(--iw))/2 + var(--iw)*.04 - clamp(20px,5vw,80px)));text-align:left}
+/* lift the text by 8% of the picture height, clear of the foliage at the picture's lower left */
+#s-holding .hold{top:calc(var(--iw)*9/16*-.08)}
 #s-holding .hold h1{font-size:clamp(2.2rem,4.4vw,4.4rem)}
 #s-holding .hold .startin{text-wrap:balance}
 #s-holding .hold .sess .cosep{display:block;width:auto;height:0}
