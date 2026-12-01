@@ -8,3 +8,4 @@ The last-class deck, by Dori Litvak, edited for co-teaching with Juan Diego Rodr
 Edits (2026-12-01):
 1. First slide: Juan Diego Rodriguez and his email added next to Dori Litvak's name.
 2. Last slide: Juan Diego Rodriguez and his email added next to Dori Litvak's contact line.
+3. Slide 4: "How you learned it" retitled "What you did"; each card now names what the students did.
