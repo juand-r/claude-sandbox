@@ -27,3 +27,5 @@ Edits (2026-12-01):
    (transparency, fairness, privacy, accountability, impact), rebuilt in HTML from a lecture-capture screenshot
    Juan Diego supplied; the original image could not be found online. Text transcribed from the screenshot, with one
    typo fixed ("long-term affects" -> "long-term effects").
+9. New slides 9 and 10, after "The eight techniques": "What can we do with ML?" (six examples, revealed one per
+   click) and a full-slide cartoon, "Machine learn ALL THE THINGS!" (assets/ml_all_the_things.webp, embedded).
