@@ -41,3 +41,10 @@ Edits (2026-12-01):
     the FinTech Era" (NBER w25943; J. Financial Economics 2022). The NBER digest reports 7.9 basis points higher
     rates for purchase mortgages and ~6% more rejections by in-person lenders, with no rejection gap for
     algorithmic lenders. Waiting for Juan Diego's decision on wording.
+13. "Looking back" moved to slide 3, right after the Schedule.
+14. "Broken Feedback Loops" slide 2 (hiring). The ring diagrams for these slides are now drawn by
+    broken_loop_svg.py (run `python3 broken_loop_svg.py`; it rewrites the <svg class="bl-svg"> in each slide listed
+    in LOOPS). Regenerating slide 1 with the script reproduced its SVG exactly. OPEN ISSUE: the PNAS quote says
+    "managers"; in Reuben, Sapienza & Zingales (PNAS 2014, 111:4403) the employers were 191 undergraduates in a lab
+    experiment, hiring for an arithmetic task with only the candidates' appearance to go on.
+- broken_loop_svg.py: generator for the Broken Feedback Loops ring diagrams.
