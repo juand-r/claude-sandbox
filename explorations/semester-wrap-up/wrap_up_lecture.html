@@ -756,6 +756,14 @@ table.qa u{text-decoration-color:var(--hi);text-decoration-thickness:2px;text-un
 table.tech td:last-child{color:var(--muted)}
 #s-next .card p{margin-top:.6em}
 #s-next .card .mono{font-size:.88em;color:var(--model)}
+/* courses slide: five cards per row; a red border marks courses offered next semester */
+#s-courses .cards.five{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+#s-courses .card{padding:14px 16px}
+#s-courses .card h3{font-size:1.05em;line-height:1.25}
+#s-courses .card p{font-size:.92em}
+#s-courses .card.offered{border:2px solid var(--err)}
+#s-courses .lede .swatch{display:inline-block;width:1.4em;height:.9em;border:2px solid var(--err);border-radius:4px;margin-right:.5em;vertical-align:-.1em}
+@media (max-width:900px){#s-courses .cards.five{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #s-ethics2 .charlist li{padding-left:.9em;border-left:5px solid var(--model)}
 </style>
 <style id="katex-css">
@@ -1043,6 +1051,32 @@ table.tech td:last-child{color:var(--muted)}
   </div>
   <div class="notes">
     <p>If you read one book, read An Introduction to Statistical Learning. It covers almost everything from this course in more depth, and it is free. For deep learning, start with the 3Blue1Brown videos and then Karpathy's series.</p>
+  </div>
+</section>
+
+<!-- 11b COURSES -->
+<section class="slide one" id="s-courses" data-steps="0">
+  <div class="wide-one">
+    <div class="eyebrow">Courses at UT</div>
+    <h2>Where to go next</h2>
+    <p class="lede"><span class="swatch" aria-hidden="true"></span>Red border: offered next semester (Spring 2027).</p>
+    <div class="mid-block">
+    <div class="cards five">
+      <div class="card offered"><div class="num">C S 342</div><h3>Neural Networks</h3><p>Deep learning: designing, training and tuning deep networks.</p></div>
+      <div class="card offered"><div class="num">C S 343</div><h3>Artificial Intelligence</h3><p>Search, reasoning, planning, agents, and a survey of AI.</p></div>
+      <div class="card offered"><div class="num">C S 371N</div><h3>Natural Language Processing</h3><p>Machine learning and deep learning for language.</p></div>
+      <div class="card offered"><div class="num">C S 376</div><h3>Computer Vision</h3><p>How machines interpret images and video.</p></div>
+      <div class="card offered"><div class="num">C S 378</div><h3>Introduction to AI Safety</h3><p>How to make AI systems safe.</p></div>
+      <div class="card offered"><div class="num">C S 349</div><h3>Contemporary Issues in Computer Science</h3><p>Social, professional and ethical issues in computing.</p></div>
+      <div class="card"><div class="num">C S 342S</div><h3>Introduction to Speech and Audio Processing</h3><p>How speech recognition systems work.</p></div>
+      <div class="card"><div class="num">C S 344R</div><h3>Robotics</h3><p>Getting intelligent behavior from physical robots.</p></div>
+      <div class="card"><div class="num">C S 365T</div><h3>Trustworthy Machine Learning</h3><p>Fairness, privacy, security and interpretability in ML.</p></div>
+      <div class="card"><div class="num">C S 371R</div><h3>Information Retrieval and Web Search</h3><p>Indexing, searching and classifying text and web pages.</p></div>
+    </div>
+    </div>
+  </div>
+  <div class="notes">
+    <p>The courses with a red border are offered next semester. The others are in the catalog but are not offered next semester; watch for them in later semesters.</p>
   </div>
 </section>
 

@@ -18,3 +18,8 @@ Edits (2026-12-01):
    and generalization (after Sohl-Dickstein, via Eric Jang's 2017 post), revealed one per step, with the polynomial
    slider kept on the right. Step 4 swaps the slider for a table comparing the semester's methods on the three
    questions. Evaluation moved out; it will get its own slide. Speaker notes rewritten to match.
+6. Thursday 12/03 is "Final project Q&A" only (Exam 2 review removed) on the Schedule and "What is left" slides.
+   On "What is left", the Intro to AI Safety card is replaced by an Exam 3 card.
+7. New slide 12, a second "Where to go next" (label "Courses at UT"): ten UT CS courses as cards. Red border marks
+   courses offered in Spring 2027 (342, 343, 371N, 376, 378 Intro to AI Safety, 349). Course titles and one-line
+   descriptions follow the 2026-27 UT catalog (catalog.utexas.edu), except AI Safety, which kept the deck's wording.
