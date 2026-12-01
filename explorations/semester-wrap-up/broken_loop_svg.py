@@ -36,6 +36,11 @@ LOOPS = {
                       aria="Job hiring loop: data on past employees trains an ML model; the model "
                            "predicts the applicant is not a good hire; no offer is given, so no job "
                            "performance data is collected for that applicant."),
+    "s-broken3": dict(center=("COLLEGE", "ADMISSIONS"), data=("College", "Students"),
+                      pred=("Student", "will not", "succeed"), outcome=("No", "admission", "given"),
+                      aria="College admissions loop: data on college students trains an ML model; the "
+                           "model predicts the student will not succeed; no admission is given, so no "
+                           "data is collected on how that student would have done."),
 }
 
 
@@ -58,9 +63,17 @@ def segment_path(a0, a1):
             f"A{R_IN},{R_IN} 0 0 0 {f(i0)} L{f(notch)} Z")
 
 
-def two_lines(lines, y0, step, cls):
-    return "".join(f'<text class="{cls}" y="{y0 + k * step}" text-anchor="middle">{t}</text>'
+def text_lines(lines, y0, step, cls):
+    """Stack lines downward from y0."""
+    return "".join(f'<text class="{cls}" y="{y0 + k * step:g}" text-anchor="middle">{t}</text>'
                    for k, t in enumerate(lines))
+
+
+def centered_lines(lines, mid, step, cls):
+    """Stack lines so that the block is centred on mid; three-line labels use a tighter step."""
+    if len(lines) > 2:
+        step = 16
+    return text_lines(lines, mid - step * (len(lines) - 1) / 2, step, cls)
 
 
 def make_svg(center, data, pred, outcome, aria):
@@ -76,7 +89,7 @@ def make_svg(center, data, pred, outcome, aria):
         f'<g transform="translate({x:.1f},{y:.1f})"><text class="bl-t" y="-52" text-anchor="middle">DATA</text>'
         '<g class="bl-ico-w" transform="scale(.8) translate(0,-6)"><rect x="-34" y="-36" width="68" height="64" rx="6"/>'
         '<path d="M-34,-24 H34 M-26,-30 H-14 M-34,-8 H34 M-34,8 H34 M-11,-24 V28 M11,-24 V28"/></g>'
-        + two_lines(data, 44, 18, "bl-s") + "</g>")
+        + text_lines(data, 44, 18, "bl-s") + "</g>")
 
     x, y = polar(270, R_MID)
     parts.append(
@@ -93,7 +106,7 @@ def make_svg(center, data, pred, outcome, aria):
         '<text class="bl-t bl-dark" y="-46" text-anchor="middle" style="font-size:15px">PREDICTION</text>'
         '<path class="bl-bubble" d="M-42,-26 H42 a10,10 0 0 1 10,10 V18 a10,10 0 0 1 -10,10 H-12 L-26,42 '
         'L-24,28 H-42 a10,10 0 0 1 -10,-10 V-16 a10,10 0 0 1 10,-10 Z"/>'
-        + two_lines(pred, -3, 18, "bl-s bl-dark") + "</g>")
+        + centered_lines(pred, 6, 18, "bl-s bl-dark") + "</g>")
 
     x, y = polar(90, R_MID)
     star = []
@@ -103,7 +116,7 @@ def make_svg(center, data, pred, outcome, aria):
         star.append(f"{r * math.cos(a):.1f},{r * math.sin(a):.1f}")
     parts.append(
         f'<g transform="translate({x:.1f},{y:.1f})"><polygon class="bl-star" points="{" ".join(star)}"/>'
-        + two_lines(outcome, -3, 19, "bl-s bl-white bl-b") + "</g>")
+        + centered_lines(outcome, 6.5, 19, "bl-s bl-white bl-b") + "</g>")
 
     parts.append(f'<text class="bl-center" x="{CX}" y="{CY - 8}" text-anchor="middle">{center[0]}</text>'
                  f'<text class="bl-center" x="{CX}" y="{CY + 26}" text-anchor="middle">{center[1]}</text>')

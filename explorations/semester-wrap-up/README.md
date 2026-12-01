@@ -48,3 +48,6 @@ Edits (2026-12-01):
     "managers"; in Reuben, Sapienza & Zingales (PNAS 2014, 111:4403) the employers were 191 undergraduates in a lab
     experiment, hiring for an arithmetic task with only the candidates' appearance to go on.
 - broken_loop_svg.py: generator for the Broken Feedback Loops ring diagrams.
+15. "Broken Feedback Loops" slide 3 (college admissions). The quote matches the Equality of Opportunity Project's
+    2017 finding (Chetty et al., with the New York Times): 38 colleges had more students from the top 1% than from
+    the bottom 60%.
