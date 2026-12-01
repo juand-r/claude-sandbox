@@ -35,3 +35,9 @@ Edits (2026-12-01):
     "An Engine, Not a Camera" at the bottom left (assets/engine_not_camera_cover.jpg, embedded).
 11. New slide 11, right after the cartoon: only the question "Is Machine Learning All You Need?", centred, on a white
     background in both themes.
+12. New "Broken Feedback Loops" slide 1 (loans), after "Feedback loops": ring diagram redrawn in SVG from the
+    user's screenshot, quote on the right as given. OPEN ISSUE: the quoted figures ("nearly 8% higher", "14% more
+    often") do not match the likely source, Bartlett, Morse, Stanton & Wallace, "Consumer-Lending Discrimination in
+    the FinTech Era" (NBER w25943; J. Financial Economics 2022). The NBER digest reports 7.9 basis points higher
+    rates for purchase mortgages and ~6% more rejections by in-person lenders, with no rejection gap for
+    algorithmic lenders. Waiting for Juan Diego's decision on wording.
