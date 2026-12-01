@@ -737,6 +737,15 @@ circle.pt.tgt{stroke:var(--ink);stroke-width:3.5}
 table.qa{border-collapse:collapse;width:100%;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;overflow:hidden;border-spacing:0}
 table.qa td,table.qa th{padding:.55em .9em;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
 table.qa tr:last-child td{border-bottom:0}
+/* "Ways of thinking" slide: the comparison table (step 4) replaces the polynomial figure on the right */
+#s-ideas .ideas-cite{font-size:.8em;color:var(--muted);margin-top:2.2em}
+#s-ideas .ideas-table{font-size:.92em}
+#s-ideas .ideas-table td{vertical-align:top}
+#s-ideas .ideas-table td,#s-ideas .ideas-table th{padding:.5em .7em}
+#s-ideas .ideas-table th{letter-spacing:.06em}
+#s-ideas .ideas-table td:first-child{font-weight:600}
+#s-ideas .ideas-table.pending{display:none}
+#s-ideas .fig:has(.ideas-table:not(.pending)) .ideas-anim{display:none}
 table.qa th{font-family:"JetBrains Mono",monospace;font-size:.78em;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
 table.qa td.n{font-family:"JetBrains Mono",monospace;font-weight:700;color:var(--model);width:2.4em;text-align:center}
 table.qa td.a{width:32%;font-weight:600;white-space:nowrap}
@@ -848,25 +857,33 @@ table.tech td:last-child{color:var(--muted)}
 <section class="slide" id="s-ideas" data-steps="4">
   <div class="prose">
     <div class="eyebrow">The big ideas</div>
-    <h2>Four ideas in every method</h2>
+    <h2>Ways of thinking about ML methods</h2>
     <ul>
-      <li data-step="1"><b>Generalization.</b> We test on data the model has not seen.</li>
-      <li data-step="2"><b>Model complexity.</b> A model that is too simple underfits. A model that is too flexible overfits.</li>
-      <li data-step="3"><b>Similarity.</b> Many methods start by measuring how close two objects are.</li>
-      <li data-step="4"><b>Evaluation.</b> We choose a measure that matches the cost of each mistake.</li>
+      <li data-step="1"><b>Expressivity:</b> What functions can this kind of model represent?</li>
+      <li data-step="2"><b>Trainability:</b> How easily can we fit the model to data?</li>
+      <li data-step="3"><b>Generalization:</b> How well does it do on data it was not trained on?</li>
     </ul>
+    <p class="ideas-cite">After Jascha Sohl-Dickstein, via Eric Jang, "Expressivity, Trainability, and Generalization in Machine Learning" (2017).</p>
   </div>
   <div class="fig">
-    <div id="fig-ideas"></div>
-    <div class="toolbar"><label>polynomial degree <input type="range" id="r-deg" min="1" max="12" step="1" value="3"></label><span class="val" id="v-deg">3</span></div>
-    <p class="readout" id="rd-ideas"></p>
+    <div class="ideas-anim">
+      <div id="fig-ideas"></div>
+      <div class="toolbar"><label>polynomial degree <input type="range" id="r-deg" min="1" max="12" step="1" value="3"></label><span class="val" id="v-deg">3</span></div>
+      <p class="readout" id="rd-ideas"></p>
+    </div>
+    <table class="qa ideas-table" data-step="4">
+      <tr><th>Method</th><th>Expressivity</th><th>Trainability</th><th>Generalization</th></tr>
+      <tr><td>Logistic regression, linear SVM</td><td>straight boundaries only</td><td>convex: one best answer</td><td>few parameters, hard to overfit</td></tr>
+      <tr><td>kNN, decision trees</td><td>any shape</td><td>kNN: no training; trees: greedy splits</td><td>k and depth control overfitting</td></tr>
+      <tr><td>Neural networks</td><td>any shape, given enough units</td><td>local minima, learning rate, saturation</td><td>early stopping, validation loss</td></tr>
+    </table>
   </div>
   <div class="notes">
-    <p><b class="cue">0</b>Every method has its own formulas, but the same few ideas appear in all of them. The figure on the right shows a polynomial fit to a few points. Move the slider to change the degree.</p>
-    <p><b class="cue">1</b>The goal is to do well on new data. That is why we use a test set and cross-validation.</p>
-    <p><b class="cue">2</b>At degree 1 the line misses the curve, so both errors are high. At degree 12 the training error is almost zero, but the test error is large. The best test error is in the middle. Tree depth, k in kNN, and C in an SVM all behave the same way.</p>
-    <p><b class="cue">3</b>Nearest neighbor, SVM kernels, k-means, LOF, and collaborative filtering all depend on a distance or a similarity.</p>
-    <p><b class="cue">4</b>Accuracy alone can mislead us. We also used precision, recall, the silhouette, support, and confidence.</p>
+    <p><b class="cue">0</b>Three questions we can ask of any method. The figure on the right fits a polynomial to a few points. Move the slider to change the degree.</p>
+    <p><b class="cue">1</b>Expressivity: what can the model represent at all? At degree 1 the line misses the curve, so both errors are high, however much data we have. A higher degree makes the model more expressive.</p>
+    <p><b class="cue">2</b>Trainability: can we actually find good parameters? Logistic regression and the linear SVM are convex problems, so there is one best answer. Neural networks are harder: local minima, the learning rate, saturated units. A polynomial is easy to fit, so the figure does not show this one.</p>
+    <p><b class="cue">3</b>Generalization: at degree 12 the training error is almost zero, but the test error is large. The best test error is in the middle. Tree depth, k in kNN, and C in an SVM all behave the same way. This is why we use a test set and cross-validation.</p>
+    <p><b class="cue">4</b>The table puts the semester's methods side by side. For most of them training is easy; neural networks are where it gets hard.</p>
   </div>
 </section>
 
