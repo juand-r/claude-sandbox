@@ -58,3 +58,5 @@ Edits (2026-12-01):
 18. Industrial Revolutions slide now uses the user's second screenshot, cropped to the infographic (no text cut
     off). New slide after it, "Infrastructural technological change": reindeer-herding photograph on the left
     (assets/reindeer_herding.webp), right-hand text still to come from Juan Diego.
+19. New slide 21, "The future is not inevitable": the user's 20 phrases scattered like a brainstorm (shuffled with a
+    fixed seed; each phrase has its own size, colour and small offset). Checked for overlaps at six screen sizes.
