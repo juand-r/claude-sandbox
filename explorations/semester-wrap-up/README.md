@@ -1,0 +1,9 @@
+# Semester wrap-up lecture (CS 363M, Fall 2026)
+
+The last-class deck, by Dori Litvak, edited for co-teaching with Juan Diego Rodriguez.
+
+- `wrap_up_lecture_original.html`: the deck as received (2026-12-01), kept unchanged for comparison.
+- `wrap_up_lecture.html`: the edited deck. Open it in a browser.
+
+Edits (2026-12-01):
+1. First slide: Juan Diego Rodriguez and his email added next to Dori Litvak's name.
