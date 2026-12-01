@@ -64,3 +64,4 @@ Edits (2026-12-01):
     Guide to Life After AI", full slide (assets/reverse_centaur_cover.jpg, cropped to the cover, embedded).
 21. New slide 6, "The Machine Learning Pipeline", after "Ways of thinking about ML methods": the user's
     "Machine Learning Counterclockwise" diagram under the title (assets/ml_counterclockwise.webp, embedded).
+22. "The future is not inevitable": the 20 phrases now appear one per click, in a random order (fixed seed 2026).
