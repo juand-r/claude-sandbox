@@ -10,5 +10,7 @@ Edits (2026-12-01):
 2. Last slide: Juan Diego Rodriguez and his email added next to Dori Litvak's contact line.
 3. Slide 4 rewritten as "Looking back" (label "Wrap-up"), four cards in a 2x2 grid on what the students did this
    semester (text agreed with Juan Diego), speaker notes updated to match.
-4. Slide 1: background image (assets/title_background.webp, embedded). The title text sits left-aligned on the image's
-   empty left half, and keeps light-theme colours in dark mode so it stays readable on the light image.
+4. Slide 1: background image (assets/title_background.webp, embedded). The whole image is shown at 80% of the slide
+   height, with page-coloured bands above and below (and at the sides on wide screens). The title text sits
+   left-aligned on the image's empty left half, and keeps light-theme colours in dark mode so it stays readable on
+   the light image.
