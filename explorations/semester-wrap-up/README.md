@@ -60,3 +60,5 @@ Edits (2026-12-01):
     (assets/reindeer_herding.webp), right-hand text still to come from Juan Diego.
 19. New slide 21, "The future is not inevitable": the user's 20 phrases scattered like a brainstorm (shuffled with a
     fixed seed; each phrase has its own size, colour and small offset). Checked for overlaps at six screen sizes.
+20. New slide 21 between the reindeer slide and the brainstorm: the cover of Cory Doctorow's "The Reverse Centaur's
+    Guide to Life After AI", full slide (assets/reverse_centaur_cover.jpg, cropped to the cover, embedded).
