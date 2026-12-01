@@ -55,3 +55,6 @@ Edits (2026-12-01):
     al., 2016) closely and accurately. Its data were COMPAS scores from pretrial decisions in Broward County, FL.
 17. New slide after "Back to RideRight": the "Industrial Revolutions" infographic, full slide
     (assets/industrial_revolutions.webp, embedded). No cleaner copy was found online, so it is the user's screenshot.
+18. Industrial Revolutions slide now uses the user's second screenshot, cropped to the infographic (no text cut
+    off). New slide after it, "Infrastructural technological change": reindeer-herding photograph on the left
+    (assets/reindeer_herding.webp), right-hand text still to come from Juan Diego.
