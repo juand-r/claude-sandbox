@@ -72,6 +72,14 @@ million tokens.
   Changes: (1) early stopping for all cosine-head runs now uses CE with the scale refitted on 16,384
   validation tokens (one scalar, same for all losses, including reg); (2) new condition `ballfix16`:
   ball loss with the scale frozen at 16, near where full CE puts it. Runs restarted from scratch.
+- Stage 2, second launch, stopped after about 10 minutes. The scale refit was wrong for the ball runs:
+  fitted scale 144 with CE 36.3, worse than 8.46 at the learned scale, which a minimizer cannot be.
+  Cause: plain Newton steps. From a large starting scale (fits were warm-started from the previous
+  fit) the softmax is nearly one-hot, CE'' is near zero, and steps overshoot. Reproduced on synthetic
+  data (old fit: s=41, CE 13.75; optimum 4.83). Fix: safeguarded Newton (keeps a bracket around the
+  minimum, bisects when a Newton step leaves it), tested against a grid search from five starting
+  scales (test_lm.py). Lesson: the head check only exercised full-CE models, which start near the
+  optimum; a numerical routine needs a test on the hard case before it is used for decisions.
 
 ## Known weaknesses (decided in advance)
 

@@ -33,7 +33,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 EARLY_STOP_TOKENS = 65_536
 SCALE_FIT_TOKENS = 16_384  # early stopping refits the scale on this many validation tokens
 EVAL_BATCH = 64
-NEWTON_STEPS = 10
+SCALE_MIN, SCALE_MAX = 1e-2, 1e3
+MAX_FIT_ITERS = 60
 
 
 def load(name):
@@ -69,35 +70,80 @@ def eval_ce(model, data, scale=None):
     return tot / n
 
 
-@torch.no_grad()
-def fit_scale(model, data, s0, tol=1e-3):
-    """Scale s minimizing full-softmax CE of s * cos(h, e) on `data`, by Newton's method on s.
+def _grad_hess(hs, ys, E, s):
+    """Mean first and second derivative in s of CE(s) = mean[logsumexp(s c) - s c_t], with c = h . E^T.
 
-    CE(s) = mean[logsumexp(s c) - s c_t] is convex in s, with
     CE'(s) = mean[E_p c - c_t] and CE''(s) = mean[Var_p c], where p = softmax(s c).
     """
+    g = hss = 0.0
+    n = 0
+    for h, y in zip(hs, ys):
+        c = h @ E.T
+        p = (s * c).softmax(-1)
+        m1 = (p * c).sum(-1)
+        m2 = (p * c * c).sum(-1)
+        g += (m1 - c.gather(-1, y.unsqueeze(-1)).squeeze(-1)).sum().item()
+        hss += (m2 - m1 * m1).sum().item()
+        n += y.numel()
+    return g / n, hss / n
+
+
+def _fit_scale(hs, ys, E, s0, tol):
+    """Minimize the convex CE(s) over s in [SCALE_MIN, SCALE_MAX] by safeguarded Newton.
+
+    hs: list of (N_i, d) unit vectors; ys: list of (N_i,) targets; E: (V, d) unit vectors.
+    Keeps a bracket [lo, hi] with CE'(lo) < 0 < CE'(hi); a Newton step that leaves the bracket is
+    replaced by the geometric midpoint. Stops when the bracket or the step is below tol * s.
+    """
+    s = min(max(float(s0), SCALE_MIN), SCALE_MAX)
+    g, h = _grad_hess(hs, ys, E, s)
+    lo, hi = SCALE_MIN, SCALE_MAX
+    if g < 0:  # minimum is above s: find an upper end
+        lo, t = s, s
+        while True:
+            t = min(2 * t, SCALE_MAX)
+            gt, ht = _grad_hess(hs, ys, E, t)
+            if gt >= 0:
+                hi = t
+                break
+            lo, s, g, h = t, t, gt, ht
+            if t == SCALE_MAX:
+                return SCALE_MAX
+    else:  # minimum is below s: find a lower end
+        hi, t = s, s
+        while True:
+            t = max(t / 2, SCALE_MIN)
+            gt, ht = _grad_hess(hs, ys, E, t)
+            if gt <= 0:
+                lo = t
+                break
+            hi, s, g, h = t, t, gt, ht
+            if t == SCALE_MIN:
+                return SCALE_MIN
+    for _ in range(MAX_FIT_ITERS):
+        newton = s - g / h if h > 0 else float("nan")
+        s_new = newton if lo < newton < hi else math.sqrt(lo * hi)
+        if abs(s_new - s) < tol * s or (hi - lo) < tol * s:
+            return s_new
+        s = s_new
+        g, h = _grad_hess(hs, ys, E, s)
+        if g < 0:
+            lo = s
+        else:
+            hi = s
+    raise RuntimeError(f"scale fit did not converge: s={s}, bracket=({lo}, {hi})")
+
+
+@torch.no_grad()
+def fit_scale(model, data, s0, tol=1e-3):
+    """Scale s minimizing full-softmax CE of s * cos(h, e) on `data` (see _fit_scale)."""
     model.eval()
     E = F.normalize(model.emb.weight, dim=-1)
     hs, ys = [], []
     for x, y in windows(data, model.c.ctx):
         hs.append(F.normalize(model.hidden(x), dim=-1).flatten(0, 1))
         ys.append(y.flatten())
-    s = float(s0)
-    for _ in range(NEWTON_STEPS):
-        g = hss = 0.0
-        n = 0
-        for h, y in zip(hs, ys):
-            c = h @ E.T
-            p = (s * c).softmax(-1)
-            m1 = (p * c).sum(-1)
-            m2 = (p * c * c).sum(-1)
-            g += (m1 - c.gather(-1, y.unsqueeze(-1)).squeeze(-1)).sum().item()
-            hss += (m2 - m1 * m1).sum().item()
-            n += y.numel()
-        step = g / hss
-        s = max(s - step, 1e-3)
-        if abs(step) < tol * s:
-            break
+    s = _fit_scale(hs, ys, E, s0, tol)
     model.train()
     return s
 

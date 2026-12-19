@@ -61,6 +61,28 @@ def test_reg_loss_matches_cosine():
     assert torch.allclose(loss, expect)
 
 
+def _ce(hs, ys, E, s):
+    return sum(F.cross_entropy(s * (h @ E.T), y, reduction="sum").item() for h, y in zip(hs, ys)) / sum(
+        len(y) for y in ys)
+
+
+def test_fit_scale_matches_grid_search_on_hard_case():
+    """Hidden vectors closer to a wrong word than to the target. Started from a large scale, the softmax
+    is nearly one-hot, its variance (CE'') is near zero, and unguarded Newton steps overshoot: the
+    first version of fit_scale returned s=41 with CE 13.75 here, against an optimum of 4.83."""
+    from train import _fit_scale
+    g = torch.Generator().manual_seed(1)
+    V, d, N = 2000, 128, 4000
+    E = F.normalize(torch.randn(V, d, generator=g), dim=-1)
+    y = torch.randint(0, V, (N,), generator=g)
+    wrong = torch.randint(0, V, (N,), generator=g)
+    h = F.normalize(0.5 * E[y] + 1.0 * E[wrong] + torch.randn(N, d, generator=g) / d ** 0.5, dim=-1)
+    hs, ys = list(h.split(1000)), list(y.split(1000))
+    best = min(_ce(hs, ys, E, s.item()) for s in torch.logspace(-2, 3, 600))
+    for s0 in (0.05, 10.0, 30.0, 150.0, 500.0):
+        s = _fit_scale(hs, ys, E, s0, tol=1e-3)
+        assert _ce(hs, ys, E, s) <= best + 1e-4, (s0, s, _ce(hs, ys, E, s), best)
+
 if __name__ == "__main__":
     for name, f in list(globals().items()):
         if name.startswith("test_"):
