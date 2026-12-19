@@ -1,0 +1,65 @@
+# Experiment 1: cross-entropy over a ball around the predicted embedding (CPU pilot)
+
+Approved by the user on 2026-12-19 ("Run that first experiment").
+
+## Question
+
+Does restricting cross-entropy to the vocabulary entries nearest the final hidden vector, with or without
+a regression term pulling the hidden vector toward the target's embedding, give a better language model
+from the same amount of training data than ordinary cross-entropy?
+
+## Conditions
+
+All models: GPT-style transformer, tied input/output embeddings, BPE vocabulary of 8,192, context 128.
+All four losses share one output head: logits = s * cos(h, e_w), with learned scale s.
+
+| Name | Training loss |
+|---|---|
+| full | cross-entropy over the full vocabulary |
+| ball | cross-entropy over the k = 64 highest-scoring words, plus the target if it is not among them |
+| ball_reg | ball + 1.0 * (1 - cos(h, e_target)) |
+| reg | 1 - cos(h, e_target) only |
+
+"Ball" here is the k nearest words by cosine, not a fixed radius, because fixed k is easier to batch.
+A fixed radius is a later variant.
+
+Reference runs:
+- full loss with a standard dot-product head (logits = h . e_w), to check that the cosine head is not
+  handicapping everything.
+- full loss at other model widths, to see what model size buys at each data budget (the baseline family
+  the user and I agreed on).
+
+## Data and protocol
+
+- WikiText-103 raw. Training budgets are prefixes of the training split.
+- Early stopping on the first 65,536 validation tokens (full-softmax CE; `reg` uses its own objective).
+- Report full-softmax CE (nats per token) on the test split, with the best checkpoint.
+  Two numbers for cosine-head models: with the learned scale, and with the scale refitted on validation.
+  The refit matters for `reg`, whose scale is never trained, and shows whether ball losses leave the
+  model badly calibrated over the words outside the ball.
+- Diagnostics: fraction of positions whose target is in the top 64; mean pairwise cosine of
+  embeddings (collapse check).
+
+## Hardware constraint
+
+No GPU in this container: 4 CPU cores. Measured training speed at width 128, 4 layers: about
+3,300 tokens/s per single-threaded run (full loss), about 30% slower with the ball. Four runs go in
+parallel. This limits the pilot to models of about 1M non-embedding parameters and budgets of a few
+million tokens.
+
+## Stages
+
+1. [x] Head check: cosine head (scale learning rate x1, x10, init scale 30) vs dot head, 600 steps,
+   2M budget, width 128. Test CE: 5.570, 5.567, 5.561 (cosine) vs 5.739 (dot). The cosine head is not a
+   handicap. Chosen: scale lr x10, init scale 10. Runs: runs/chk_*.
+2. [ ] Budgets 0.5M and 2M tokens: the four losses, the dot reference, widths 64 and 256 for full,
+   seeds 1 and 2 for full at 2M. Width 128, 4 layers. max_steps 4000, eval every 100 steps, patience 5.
+   Script: run_stage2.sh.
+3. [ ] Look at stage 2 before spending CPU time on an 8M budget.
+
+## Known weaknesses (decided in advance)
+
+- k and lambda are not tuned; the baseline has no extra hyperparameters to tune.
+- One seed per configuration in the pilot; differences smaller than seed noise cannot be read.
+  Seed noise will be estimated with a few repeats of one configuration.
+- Small models and small budgets; results may not carry to larger scales.
