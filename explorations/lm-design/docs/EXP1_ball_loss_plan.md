@@ -20,6 +20,7 @@ All four losses share one output head: logits = s * cos(h, e_w), with learned sc
 | ball_reg | ball + 1.0 * (1 - cos(h, e_target)) |
 | reg | 1 - cos(h, e_target) only |
 | ballfix16 | ball, with the scale frozen at 16 (added after the first launch, see Change log) |
+| full_reg | full + lam * (1 - cos(h, e_target)) (stage 3) |
 
 "Ball" here is the k nearest words by cosine, not a fixed radius, because fixed k is easier to batch.
 A fixed radius is a later variant.
@@ -57,7 +58,14 @@ million tokens.
    seeds 1 and 2 for full at 2M. Width 128, 4 layers. max_steps 4000, eval every 100 steps, patience 5.
    Script: run_stage2.sh.
    First launch stopped after about 10 minutes (2026-12-19), see "Change log" below.
-3. [ ] Look at stage 2 before spending CPU time on an 8M budget.
+3. [ ] Stage 3 (queued 2026-12-19 23:40, starts when stage 2 frees cores; jobs_stage3.txt, run_queue.sh).
+   User asked me to keep iterating on CPU for 12 hours. Early stage 2 curves show all ball losses far
+   behind full CE, so stage 3 asks two questions that are useful whatever stage 2 ends up showing:
+   - k sweep: ball with k = 256 and 1024 (learned scale). How does the gap close as the ball grows?
+   - full_reg: full CE + lam * (1 - cos(h, e_target)), lam = 0.1 and 1. The user's "combined loss"
+     without the ball: does the regression term help or hurt ordinary training?
+   Both budgets (0.5M, 2M), width 128, seed 0.
+4. [ ] Look at stages 2-3 before spending CPU time on an 8M budget.
 
 ## Change log
 

@@ -9,6 +9,7 @@ Losses (all per-token, averaged):
   ball      cross-entropy over the k words with the highest logits, plus the target if it is not among them.
   ball_reg  ball + lam * (1 - cos(h, e_target)).
   reg       1 - cos(h, e_target) only (the scale is then untrained; it is fitted on validation for evaluation).
+  full_reg  full + lam * (1 - cos(h, e_target)).
 """
 import math
 from dataclasses import dataclass
@@ -17,7 +18,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-LOSSES = ("full", "ball", "ball_reg", "reg")
+LOSSES = ("full", "ball", "ball_reg", "reg", "full_reg")
 HEADS = ("cos", "dot")
 
 
@@ -112,7 +113,7 @@ def compute_loss(model, idx, targets, loss_name, k=64, lam=1.0):
     h = model.hidden(idx)
     diag = {}
     cos_t = None
-    if loss_name in ("ball_reg", "reg"):
+    if loss_name in ("ball_reg", "reg", "full_reg"):
         e_t = model.emb(targets)
         cos_t = F.cosine_similarity(h, e_t, dim=-1)
         diag["cos_target"] = cos_t.mean().item()
@@ -120,8 +121,11 @@ def compute_loss(model, idx, targets, loss_name, k=64, lam=1.0):
         return (1 - cos_t).mean(), diag
 
     logits = model.logits(h)
-    if loss_name == "full":
+    if loss_name in ("full", "full_reg"):
         loss = F.cross_entropy(logits.flatten(0, 1), targets.flatten())
+        if loss_name == "full_reg":
+            diag["full_ce"] = loss.item()
+            loss = loss + lam * (1 - cos_t).mean()
         return loss, diag
 
     mask, in_top = ball_mask(logits, targets, k)

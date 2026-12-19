@@ -83,6 +83,15 @@ def test_fit_scale_matches_grid_search_on_hard_case():
         s = _fit_scale(hs, ys, E, s0, tol=1e-3)
         assert _ce(hs, ys, E, s) <= best + 1e-4, (s0, s, _ce(hs, ys, E, s), best)
 
+def test_full_reg_is_full_plus_weighted_reg():
+    m = LM(C)
+    x, y = batch()
+    full, _ = compute_loss(m, x, y, "full")
+    reg, _ = compute_loss(m, x, y, "reg")
+    both, _ = compute_loss(m, x, y, "full_reg", lam=0.3)
+    assert torch.allclose(both, full + 0.3 * reg, atol=1e-6)
+
+
 if __name__ == "__main__":
     for name, f in list(globals().items()):
         if name.startswith("test_"):

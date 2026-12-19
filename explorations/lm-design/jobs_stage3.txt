@@ -1,0 +1,8 @@
+--name s3_full_reg_lam0.1_d128_2000k --loss full_reg --lam 0.1 --d_model 128 --budget 2000000
+--name s3_full_reg_lam1_d128_2000k --loss full_reg --lam 1.0 --d_model 128 --budget 2000000
+--name s3_ball_k1024_d128_2000k --loss ball --k 1024 --d_model 128 --budget 2000000
+--name s3_ball_k256_d128_2000k --loss ball --k 256 --d_model 128 --budget 2000000
+--name s3_full_reg_lam0.1_d128_500k --loss full_reg --lam 0.1 --d_model 128 --budget 500000
+--name s3_full_reg_lam1_d128_500k --loss full_reg --lam 1.0 --d_model 128 --budget 500000
+--name s3_ball_k1024_d128_500k --loss ball --k 1024 --d_model 128 --budget 500000
+--name s3_ball_k256_d128_500k --loss ball --k 256 --d_model 128 --budget 500000

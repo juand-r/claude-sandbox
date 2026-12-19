@@ -11,12 +11,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def condition(a):
-    """Short name of a run's training condition, from its args."""
+    """Short name of a run's training condition, from its args. Non-default k and lam are appended."""
     if a["head"] == "dot":
         return "dot"
+    name = a["loss"]
     if a["loss"] == "ball" and a.get("fix_scale"):
-        return f"ballfix{a['init_scale']:g}"
-    return a["loss"] if a.get("k", 64) == 64 or "ball" not in a["loss"] else f"{a['loss']}_k{a['k']}"
+        name = f"ballfix{a['init_scale']:g}"
+    if "ball" in a["loss"] and a["k"] != 64:
+        name += f"_k{a['k']}"
+    if a["loss"] in ("ball_reg", "full_reg") and a["lam"] != 1.0:
+        name += f"_lam{a['lam']:g}"
+    return name
 
 
 def fmt(v, nd=3):
