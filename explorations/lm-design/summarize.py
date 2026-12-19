@@ -10,6 +10,15 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+def condition(a):
+    """Short name of a run's training condition, from its args."""
+    if a["head"] == "dot":
+        return "dot"
+    if a["loss"] == "ball" and a.get("fix_scale"):
+        return f"ballfix{a['init_scale']:g}"
+    return a["loss"] if a.get("k", 64) == 64 or "ball" not in a["loss"] else f"{a['loss']}_k{a['k']}"
+
+
 def fmt(v, nd=3):
     return "-" if v is None else (f"{v:.{nd}f}" if isinstance(v, float) else str(v))
 
@@ -19,13 +28,13 @@ def main(prefix):
     for f in sorted(glob.glob(os.path.join(HERE, "runs", prefix + "*", "result.json"))):
         r = json.load(open(f))
         a = r["args"]
-        rows.append((a["budget"], a["loss"], a["head"], a["d_model"], a["seed"], r))
-    rows.sort(key=lambda t: (t[0], t[1], t[2], t[3], t[4]))
-    print("| budget | loss | head | width | seed | non-emb params | best step | epochs at best | "
+        rows.append((a["budget"], condition(a), a["d_model"], a["seed"], r))
+    rows.sort(key=lambda t: t[:4])
+    print("| budget | condition | width | seed | non-emb params | best step | epochs at best | "
           "test CE (learned scale) | test CE (fitted scale) | fitted scale | emb mean cos |")
-    print("|" + "---|" * 12)
-    for b, loss, head, d, seed, r in rows:
-        print(f"| {b/1e6:g}M | {loss} | {head} | {d} | {seed} | {r['n_params_nonemb']/1e6:.2f}M | {r['best_step']} | "
+    print("|" + "---|" * 11)
+    for b, cond, d, seed, r in rows:
+        print(f"| {b/1e6:g}M | {cond} | {d} | {seed} | {r['n_params_nonemb']/1e6:.2f}M | {r['best_step']} | "
               f"{r['best_epochs']:.1f} | {fmt(r.get('test_ce_learned'))} | {fmt(r.get('test_ce_fitted'))} | "
               f"{fmt(r.get('scale_fitted'), 1)} | {fmt(r['emb_mean_pairwise_cos'])} |")
 
