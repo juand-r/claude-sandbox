@@ -8,7 +8,9 @@ on 2026-12-19 and extracted with `pdftotext`.
 1. Direct download of three known papers by arXiv id (1506.03134, 1609.07843, 1704.04368). All returned HTTP 200.
    No keyword search done yet.
 
-Not yet read but cited by these papers and relevant: Gu et al. 2016 (CopyNet, arXiv 1603.06393),
+2. Direct download of CopyNet, arXiv 1603.06393 (HTTP 200). Read in full; entry at the end of this file.
+
+Not yet read but cited by these papers and relevant:
 Gulcehre et al. 2016 (Pointing the Unknown Words, arXiv 1603.08148), Kadlec et al. 2016
 (Attention Sum Reader, arXiv 1603.01547).
 
@@ -16,7 +18,7 @@ Gulcehre et al. 2016 (Pointing the Unknown Words, arXiv 1603.08148), Kadlec et a
 
 ## Vinyals, Fortunato, Jaitly (2015). Pointer Networks. arXiv:1506.03134
 
-Venue: NIPS 2015, pp. 2692-2700, according to the reference list of Merity et al.; not checked against the proceedings.
+Venue: NIPS 2015. Pages: 2692-2700 per Merity et al., 2674-2682 per Gu et al. (CopyNet); unresolved, not checked against the proceedings.
 
 Read: full text, all sections (9 pages).
 
@@ -109,3 +111,49 @@ Mine:
 - The faster training is the only hint in these three papers bearing on data efficiency. It is a
   convergence-speed observation on a fixed dataset, not a study of varying data size.
 - p_gen is a per-token interpretable signal of "copy vs generate".
+
+---
+
+## Gu, Lu, Li, Li (2016). Incorporating Copying Mechanism in Sequence-to-Sequence Learning (CopyNet). arXiv:1603.06393v3
+
+Venue: ACL 2016, according to the reference list of See et al. (2017); not checked against the proceedings.
+
+Read: full text, all sections (10 pages). Figure 3 heatmap not readable in extraction; its caption was.
+
+Paper says:
+- Setup (Sec. 3.1): RNN encoder-decoder. Encoder states form a short-term memory M.
+- Prediction (Sec. 3.2, Eqs. 4-8): two score functions. Generate-mode scores every vocabulary word,
+  psi_g(v_i) = v_i^T W_o s_t (the usual output layer). Copy-mode scores every source position,
+  psi_c(x_j) = tanh(h_j^T W_c) s_t. Both are exponentiated and divided by ONE shared normalizer Z
+  over vocabulary + source positions. So the two modes compete inside a single softmax; there is no
+  separate gate. Probabilities for the same word are summed over its source positions and over both modes.
+- Selective read (Sec. 3.3, Eq. 9): the next decoder input includes, besides the embedding of the
+  previous output word, a weighted sum of the encoder states at the source positions holding that word,
+  weighted by their copy probabilities. The authors argue this lets the model step along a copied span
+  ("location <- location + 1", Sec. 3.4).
+- Training (Sec. 4): plain negative log-likelihood; no labels for which mode to use. "In most cases
+  one mode dominates."
+- Synthetic rules (Table 1, accuracy %): e.g. rule x -> xx: Enc-Dec 1.5, RNNSearch 22.3, CopyNet 98.3;
+  rule xy -> xy: 0.0, 2.6, 77.5. On x -> (empty), Enc-Dec 100 vs CopyNet 97.3.
+- LCSTS summarization (Table 3, ROUGE-1/2/L): best baseline (RNN context, char) 29.9/17.4/27.2;
+  CopyNet word-based 35.0/22.3/32.0, with vocabularies of 3k (char) / 10k (word).
+- Dialogue (Table 4, top-1 %): on DS-II, where test slot fillers never appear in training,
+  RNNSearch 13.5 vs CopyNet 50.5; on DS-I 44.1 vs 61.2.
+- Related work (Sec. 6) contrasts the shared softmax with the gating of Gulcehre et al. (2016).
+- Cites Vinyals et al. 2015 at NIPS pp. 2674-2682, which disagrees with the pp. 2692-2700 in Merity
+  et al.'s reference list. Page numbers unresolved.
+
+Mine:
+- CopyNet is the output-layer version of "one softmax over vocabulary entries and context positions",
+  which is the competition structure idea 1 would put in every layer. The sentinel model (Merity et al.)
+  is the variant where the whole vocabulary is collapsed into one slot.
+- The selective read is a mechanism for reading the retrieved item back into the state. That is the
+  part the output-layer pointer papers otherwise lack, and the part a per-layer version needs.
+- The DS-II result is about generalizing to unseen words in a slot, not about data efficiency in the
+  sense of fewer training tokens.
+
+## See et al. (2017), re-check against CopyNet
+
+The See et al. entry above was read in full earlier. Its Sec. 3 says CopyNet "induce[s] competition
+through a shared softmax" and uses "two separate distributions". Both statements match CopyNet
+Eqs. 5-8 (separate score functions, shared normalizer Z).
