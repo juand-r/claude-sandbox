@@ -76,8 +76,8 @@ Paper says:
 Mine:
 - The sentinel is the closest template to the user's idea: one softmax over [context positions + one
   "lexicon" slot]. The natural generalization is to replace the single slot with all vocabulary
-  entries, so context and lexicon compete directly. See notes say CopyNet uses a shared softmax; I
-  have not read CopyNet yet.
+  entries, so context and lexicon compete directly. CopyNet (entry below, read later) does this at
+  the output layer.
 - The paper's explanation for frequent-word gains (gradient flowing to other occurrences) is offered
   by the authors as a possibility, not tested.
 

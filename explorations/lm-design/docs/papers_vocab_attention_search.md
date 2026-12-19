@@ -35,8 +35,8 @@ to the embedding matrix; work in other fields under other names (e.g. "dictionar
 Found but NOT read (only search-summary text seen): Engram 2601.07372, TokenFormer 2410.23168,
 Geva et al. 2021 (2012.14913), Dar et al. 2023 (2209.02535), MemoryLLM 2602.00398, PlugLM (Cheng et
 al. 2023, cited by Guo & Chen), STEM 2601.10639, Bank of Values (He et al. 2026), Per-Layer Embeddings
-(Gemma 3n docs), DeepEmbed (RWKV), Verma 2409.10870, DAT (Altabaa & Lafferty 2025), CopyNet,
-Gulcehre et al. 2016, Kadlec et al. 2016.
+(Gemma 3n docs), DeepEmbed (RWKV), Verma 2409.10870, DAT (Altabaa & Lafferty 2025),
+Gulcehre et al. 2016, Kadlec et al. 2016. (CopyNet has since been read; see papers_pointer_networks.md.)
 
 ---
 
