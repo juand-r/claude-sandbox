@@ -9,6 +9,7 @@ for B in 2000000 500000; do
   T=$((B / 1000))k
   jobs+=("--name s2_ball_reg_d128_$T --loss ball_reg --d_model 128 --budget $B")
   jobs+=("--name s2_ball_d128_$T --loss ball --d_model 128 --budget $B")
+  jobs+=("--name s2_ballfix16_d128_$T --loss ball --fix_scale --init_scale 16 --d_model 128 --budget $B")
   jobs+=("--name s2_full_d256_$T --loss full --d_model 256 --budget $B")
   jobs+=("--name s2_full_d128_$T --loss full --d_model 128 --budget $B")
   jobs+=("--name s2_reg_d128_$T --loss reg --d_model 128 --budget $B")

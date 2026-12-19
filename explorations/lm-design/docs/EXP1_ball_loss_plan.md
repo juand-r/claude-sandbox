@@ -19,6 +19,7 @@ All four losses share one output head: logits = s * cos(h, e_w), with learned sc
 | ball | cross-entropy over the k = 64 highest-scoring words, plus the target if it is not among them |
 | ball_reg | ball + 1.0 * (1 - cos(h, e_target)) |
 | reg | 1 - cos(h, e_target) only |
+| ballfix16 | ball, with the scale frozen at 16 (added after the first launch, see Change log) |
 
 "Ball" here is the k nearest words by cosine, not a fixed radius, because fixed k is easier to batch.
 A fixed radius is a later variant.
@@ -55,7 +56,22 @@ million tokens.
 2. [ ] Budgets 0.5M and 2M tokens: the four losses, the dot reference, widths 64 and 256 for full,
    seeds 1 and 2 for full at 2M. Width 128, 4 layers. max_steps 4000, eval every 100 steps, patience 5.
    Script: run_stage2.sh.
+   First launch stopped after about 10 minutes (2026-12-19), see "Change log" below.
 3. [ ] Look at stage 2 before spending CPU time on an 8M budget.
+
+## Change log
+
+- Stage 2, first launch. After 200 steps the ball runs had learned scale 4.6 (ball) and 4.1 (ball_reg),
+  down from 10, while full CE runs were at 15. Only 35% of targets were in the top 64. Full-softmax
+  validation CE with the learned scale was 8.46, near uniform (ln 8192 = 9.01).
+  Explanation (derived, not measured separately): when the target is outside the ball, every
+  candidate scores above it, so the derivative of the ball loss with respect to the scale,
+  E_p[cos] - cos_target, is positive. The loss then always prefers a smaller scale, down to
+  ln 65 at scale 0. Full CE has thousands of easy negatives that reward a large scale; the ball has none.
+  Consequence: early stopping on learned-scale CE measured calibration, not what the model learned.
+  Changes: (1) early stopping for all cosine-head runs now uses CE with the scale refitted on 16,384
+  validation tokens (one scalar, same for all losses, including reg); (2) new condition `ballfix16`:
+  ball loss with the scale frozen at 16, near where full CE puts it. Runs restarted from scratch.
 
 ## Known weaknesses (decided in advance)
 

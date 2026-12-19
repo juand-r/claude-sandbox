@@ -4,7 +4,9 @@ Protocol (same for every run):
 - Training data: the first `--budget` tokens of data/train.bin. Each step samples random windows from it
   (so several epochs happen at small budgets).
 - Every `--eval_every` steps: early-stopping metric on the first EARLY_STOP_TOKENS of validation.
-  It is full-softmax CE for all losses except `reg`, which uses its own validation objective.
+  Cosine head: full-softmax CE with the scale refitted on the first SCALE_FIT_TOKENS of validation
+  (same for every loss; needed because the ball loss drives the learned scale down, see
+  docs/EXP1_ball_loss_plan.md). Dot head: plain full-softmax CE.
   Training stops after `--patience` evaluations without improvement, or at `--max_steps`.
 - The best checkpoint is evaluated on full validation and test:
     ce_learned  full-softmax CE with the model's own scale (not defined for `reg`)
@@ -29,6 +31,7 @@ from lm import LM, Config, compute_loss, LOSSES, HEADS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EARLY_STOP_TOKENS = 65_536
+SCALE_FIT_TOKENS = 16_384  # early stopping refits the scale on this many validation tokens
 EVAL_BATCH = 64
 NEWTON_STEPS = 10
 
@@ -67,20 +70,7 @@ def eval_ce(model, data, scale=None):
 
 
 @torch.no_grad()
-def eval_objective(model, data, loss_name, k, lam):
-    """Mean training objective on held-out windows (used for early stopping of `reg`)."""
-    model.eval()
-    tot, n = 0.0, 0
-    for x, y in windows(data, model.c.ctx):
-        loss, _ = compute_loss(model, x, y, loss_name, k, lam)
-        tot += loss.item() * y.numel()
-        n += y.numel()
-    model.train()
-    return tot / n
-
-
-@torch.no_grad()
-def fit_scale(model, data, s0):
+def fit_scale(model, data, s0, tol=1e-3):
     """Scale s minimizing full-softmax CE of s * cos(h, e) on `data`, by Newton's method on s.
 
     CE(s) = mean[logsumexp(s c) - s c_t] is convex in s, with
@@ -106,7 +96,7 @@ def fit_scale(model, data, s0):
             n += y.numel()
         step = g / hss
         s = max(s - step, 1e-3)
-        if abs(step) < 1e-3 * s:
+        if abs(step) < tol * s:
             break
     model.train()
     return s
@@ -130,6 +120,7 @@ def main():
     ap.add_argument("--wd", type=float, default=0.1)
     ap.add_argument("--scale_lr_mult", type=float, default=10.0, help="learning-rate multiplier for log_scale")
     ap.add_argument("--init_scale", type=float, default=10.0)
+    ap.add_argument("--fix_scale", action="store_true", help="freeze the cos-head scale at --init_scale")
     ap.add_argument("--warmup", type=int, default=200)
     ap.add_argument("--max_steps", type=int, default=20_000)
     ap.add_argument("--eval_every", type=int, default=250)
@@ -154,17 +145,28 @@ def main():
     cfg = Config(ctx=a.ctx, d_model=a.d_model, n_layer=a.n_layer, n_head=a.n_head, dropout=a.dropout, head=a.head,
                  init_log_scale=math.log(a.init_scale))
     model = LM(cfg)
+    if a.fix_scale:
+        assert a.head == "cos"
+        model.log_scale.requires_grad_(False)
     decay = [p for n, p in model.named_parameters() if p.dim() >= 2]
     no_decay = [p for n, p in model.named_parameters() if p.dim() < 2 and n != "log_scale"]
-    opt = torch.optim.AdamW([{"params": decay, "weight_decay": a.wd}, {"params": no_decay, "weight_decay": 0.0},
-                             {"params": [model.log_scale], "weight_decay": 0.0, "lr": a.lr * a.scale_lr_mult}],
-                            lr=a.lr, betas=(0.9, 0.95))
+    groups = [{"params": decay, "weight_decay": a.wd}, {"params": no_decay, "weight_decay": 0.0}]
+    if not a.fix_scale:
+        groups.append({"params": [model.log_scale], "weight_decay": 0.0, "lr": a.lr * a.scale_lr_mult})
+    opt = torch.optim.AdamW(groups, lr=a.lr, betas=(0.9, 0.95))
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / a.warmup))
 
+    fitted = [a.init_scale]  # last fitted scale, warm start for the next fit
+
     def es_metric():
-        if a.loss == "reg":
-            return eval_objective(model, val_es, a.loss, a.k, a.lam)
-        return eval_ce(model, val_es)
+        """Returns (metric, extra log fields)."""
+        if a.head == "dot":
+            return eval_ce(model, val_es), {}
+        fitted[0] = fit_scale(model, val_es[:SCALE_FIT_TOKENS], fitted[0], tol=1e-2)
+        extra = {"scale_fitted": fitted[0]}
+        if a.loss != "reg":
+            extra["val_es_learned_scale"] = eval_ce(model, val_es)
+        return eval_ce(model, val_es, fitted[0]), extra
 
     log = open(os.path.join(out, "log.jsonl"), "w")
     best, best_state, best_step, bad = math.inf, None, 0, 0
@@ -179,9 +181,9 @@ def main():
         opt.step()
         sched.step()
         if step % a.eval_every == 0:
-            m = es_metric()
+            m, extra = es_metric()
             rec = {"step": step, "epochs": step * tokens_per_step / a.budget, "train_loss": loss.item(),
-                   "val_es": m, "scale": model.log_scale.exp().item(), "time": time.time() - t0, **diag}
+                   "val_es": m, "scale": model.log_scale.exp().item(), "time": time.time() - t0, **extra, **diag}
             log.write(json.dumps(rec) + "\n")
             log.flush()
             print(json.dumps(rec), flush=True)
