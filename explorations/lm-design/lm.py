@@ -1,7 +1,8 @@
 """Small GPT-style language model with tied embeddings, and the losses compared in the ball-loss pilot.
 
-Output head ("cos"): logits = scale * cos(h, e_w), where h is the final hidden state, e_w the row of the
-(tied) embedding table for word w, and scale = exp(log_scale) is learned. All four losses share this head,
+Output head ("cos"): logits = scale * cos(h, e_w) + b_w, where h is the final hidden state, e_w the row of the
+(tied) embedding table for word w, scale = exp(log_scale) is learned, and b_w is a fixed offset
+(zero by default; train.py --unigram_bias sets it to log unigram probabilities). All four losses share this head,
 so they differ only in the training objective. A standard dot-product head ("dot") is kept as a reference.
 
 Losses (all per-token, averaged):
@@ -65,6 +66,8 @@ class LM(nn.Module):
         self.blocks = nn.ModuleList(Block(c) for _ in range(c.n_layer))
         self.ln_f = nn.LayerNorm(c.d_model)
         self.log_scale = nn.Parameter(torch.tensor(c.init_log_scale))  # used by the cos head only
+        # Fixed per-word logit offset (zeros unless set, e.g. to log unigram probabilities); not trained.
+        self.register_buffer("logit_bias", torch.zeros(c.vocab_size))
         self.apply(self._init)
 
     @staticmethod
@@ -88,9 +91,9 @@ class LM(nn.Module):
     def logits(self, h, scale=None):
         """Logits over the full vocabulary. `scale` overrides the learned scale (cos head only)."""
         if self.c.head == "dot":
-            return h @ self.emb.weight.T
+            return h @ self.emb.weight.T + self.logit_bias
         s = self.log_scale.exp() if scale is None else scale
-        return s * (F.normalize(h, dim=-1) @ F.normalize(self.emb.weight, dim=-1).T)
+        return s * (F.normalize(h, dim=-1) @ F.normalize(self.emb.weight, dim=-1).T) + self.logit_bias
 
 
 def ball_mask(logits, targets, k):

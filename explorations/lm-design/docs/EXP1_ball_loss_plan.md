@@ -21,6 +21,7 @@ All four losses share one output head: logits = s * cos(h, e_w), with learned sc
 | reg | 1 - cos(h, e_target) only |
 | ballfix16 | ball, with the scale frozen at 16 (added after the first launch, see Change log) |
 | full_reg | full + lam * (1 - cos(h, e_target)) (stage 3) |
+| *_ub | same loss with a fixed log-unigram logit offset (stage 3) |
 
 "Ball" here is the k nearest words by cosine, not a fixed radius, because fixed k is easier to batch.
 A fixed radius is a later variant.
@@ -64,7 +65,15 @@ million tokens.
    - k sweep: ball with k = 256 and 1024 (learned scale). How does the gap close as the ball grows?
    - full_reg: full CE + lam * (1 - cos(h, e_target)), lam = 0.1 and 1. The user's "combined loss"
      without the ball: does the regression term help or hurt ordinary training?
-   Both budgets (0.5M, 2M), width 128, seed 0.
+   - Unigram-bias test (added 2026-12-19 23:50): ball and full with a fixed logit offset
+     b_w = log p_unigram(w), estimated (add-one) from the same training prefix.
+     Reason: at step 600 of the 2M budget the ball runs are at 7.3-7.5 nats on the early-stopping
+     validation slice, worse than a unigram model (7.20 on full validation, computed from the 2M prefix),
+     while full CE passes unigram level by step 100. Hypothesis: cross-entropy learns word frequency by
+     pushing down rare words everywhere; the ball never sees most words, so it cannot. If the fixed
+     bias closes most of the gap between ball and full, the hypothesis holds. Note: with the bias, the
+     "ball" (top-k by logit) is no longer purely geometric; frequent words are favoured.
+   Both budgets (0.5M, 2M), width 128, seed 0. Order: bias runs, full_reg, k sweep; 2M before 0.5M.
 4. [ ] Look at stages 2-3 before spending CPU time on an 8M budget.
 
 ## Change log
@@ -88,6 +97,11 @@ million tokens.
   minimum, bisects when a Newton step leaves it), tested against a grid search from five starting
   scales (test_lm.py). Lesson: the head check only exercised full-CE models, which start near the
   optimum; a numerical routine needs a test on the hard case before it is used for decisions.
+
+## Reference points
+
+Unigram model (add-one, from the training prefix), CE in nats/token on validation / test:
+0.5M: 7.237 / 7.246; 2M: 7.197 / 7.210; 8M: 7.188 / 7.201. Uniform: ln 8192 = 9.011.
 
 ## Known weaknesses (decided in advance)
 

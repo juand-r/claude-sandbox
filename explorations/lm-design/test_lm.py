@@ -92,6 +92,34 @@ def test_full_reg_is_full_plus_weighted_reg():
     assert torch.allclose(both, full + 0.3 * reg, atol=1e-6)
 
 
+def test_fit_scale_with_bias_matches_grid_search():
+    from train import _fit_scale
+    g = torch.Generator().manual_seed(2)
+    V, d, N = 1000, 64, 3000
+    E = F.normalize(torch.randn(V, d, generator=g), dim=-1)
+    b = torch.log_softmax(2.0 * torch.randn(V, generator=g), -1)
+    y = torch.multinomial(b.exp(), N, replacement=True, generator=g)
+    h = F.normalize(0.4 * E[y] + torch.randn(N, d, generator=g) / d ** 0.5, dim=-1)
+    hs, ys = list(h.split(1000)), list(y.split(1000))
+
+    def ce(s):
+        return sum(F.cross_entropy(s * (hh @ E.T) + b, yy, reduction="sum").item() for hh, yy in zip(hs, ys)) / N
+
+    best = min(ce(s.item()) for s in torch.logspace(-2, 3, 600))
+    for s0 in (0.05, 10.0, 300.0):
+        s = _fit_scale(hs, ys, E, s0, tol=1e-3, b=b)
+        assert ce(s) <= best + 1e-4, (s0, s, ce(s), best)
+
+
+def test_logit_bias_is_added():
+    m = LM(C)
+    x, _ = batch()
+    h = m.hidden(x)
+    before = m.logits(h)
+    m.logit_bias.fill_(0.5)
+    assert torch.allclose(m.logits(h), before + 0.5)
+
+
 if __name__ == "__main__":
     for name, f in list(globals().items()):
         if name.startswith("test_"):

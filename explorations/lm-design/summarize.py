@@ -21,6 +21,8 @@ def condition(a):
         name += f"_k{a['k']}"
     if a["loss"] in ("ball_reg", "full_reg") and a["lam"] != 1.0:
         name += f"_lam{a['lam']:g}"
+    if a.get("unigram_bias"):
+        name += "_ub"
     return name
 
 

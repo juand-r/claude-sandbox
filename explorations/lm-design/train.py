@@ -70,16 +70,16 @@ def eval_ce(model, data, scale=None):
     return tot / n
 
 
-def _grad_hess(hs, ys, E, s):
-    """Mean first and second derivative in s of CE(s) = mean[logsumexp(s c) - s c_t], with c = h . E^T.
+def _grad_hess(hs, ys, E, s, b):
+    """Mean first and second derivative in s of CE(s) = mean[logsumexp(s c + b) - s c_t - b_t], c = h . E^T.
 
-    CE'(s) = mean[E_p c - c_t] and CE''(s) = mean[Var_p c], where p = softmax(s c).
+    CE'(s) = mean[E_p c - c_t] and CE''(s) = mean[Var_p c], where p = softmax(s c + b).
     """
     g = hss = 0.0
     n = 0
     for h, y in zip(hs, ys):
         c = h @ E.T
-        p = (s * c).softmax(-1)
+        p = (s * c + b).softmax(-1)
         m1 = (p * c).sum(-1)
         m2 = (p * c * c).sum(-1)
         g += (m1 - c.gather(-1, y.unsqueeze(-1)).squeeze(-1)).sum().item()
@@ -88,21 +88,22 @@ def _grad_hess(hs, ys, E, s):
     return g / n, hss / n
 
 
-def _fit_scale(hs, ys, E, s0, tol):
+def _fit_scale(hs, ys, E, s0, tol, b=None):
     """Minimize the convex CE(s) over s in [SCALE_MIN, SCALE_MAX] by safeguarded Newton.
 
     hs: list of (N_i, d) unit vectors; ys: list of (N_i,) targets; E: (V, d) unit vectors.
     Keeps a bracket [lo, hi] with CE'(lo) < 0 < CE'(hi); a Newton step that leaves the bracket is
     replaced by the geometric midpoint. Stops when the bracket or the step is below tol * s.
     """
+    b = torch.zeros(len(E)) if b is None else b
     s = min(max(float(s0), SCALE_MIN), SCALE_MAX)
-    g, h = _grad_hess(hs, ys, E, s)
+    g, h = _grad_hess(hs, ys, E, s, b)
     lo, hi = SCALE_MIN, SCALE_MAX
     if g < 0:  # minimum is above s: find an upper end
         lo, t = s, s
         while True:
             t = min(2 * t, SCALE_MAX)
-            gt, ht = _grad_hess(hs, ys, E, t)
+            gt, ht = _grad_hess(hs, ys, E, t, b)
             if gt >= 0:
                 hi = t
                 break
@@ -113,7 +114,7 @@ def _fit_scale(hs, ys, E, s0, tol):
         hi, t = s, s
         while True:
             t = max(t / 2, SCALE_MIN)
-            gt, ht = _grad_hess(hs, ys, E, t)
+            gt, ht = _grad_hess(hs, ys, E, t, b)
             if gt <= 0:
                 lo = t
                 break
@@ -126,7 +127,7 @@ def _fit_scale(hs, ys, E, s0, tol):
         if abs(s_new - s) < tol * s or (hi - lo) < tol * s:
             return s_new
         s = s_new
-        g, h = _grad_hess(hs, ys, E, s)
+        g, h = _grad_hess(hs, ys, E, s, b)
         if g < 0:
             lo = s
         else:
@@ -143,7 +144,7 @@ def fit_scale(model, data, s0, tol=1e-3):
     for x, y in windows(data, model.c.ctx):
         hs.append(F.normalize(model.hidden(x), dim=-1).flatten(0, 1))
         ys.append(y.flatten())
-    s = _fit_scale(hs, ys, E, s0, tol)
+    s = _fit_scale(hs, ys, E, s0, tol, model.logit_bias)
     model.train()
     return s
 
@@ -167,6 +168,8 @@ def main():
     ap.add_argument("--scale_lr_mult", type=float, default=10.0, help="learning-rate multiplier for log_scale")
     ap.add_argument("--init_scale", type=float, default=10.0)
     ap.add_argument("--fix_scale", action="store_true", help="freeze the cos-head scale at --init_scale")
+    ap.add_argument("--unigram_bias", action="store_true",
+                    help="fixed logit offset = log add-one unigram probabilities of the training budget")
     ap.add_argument("--warmup", type=int, default=200)
     ap.add_argument("--max_steps", type=int, default=20_000)
     ap.add_argument("--eval_every", type=int, default=250)
@@ -191,6 +194,9 @@ def main():
     cfg = Config(ctx=a.ctx, d_model=a.d_model, n_layer=a.n_layer, n_head=a.n_head, dropout=a.dropout, head=a.head,
                  init_log_scale=math.log(a.init_scale))
     model = LM(cfg)
+    if a.unigram_bias:
+        counts = torch.bincount(train, minlength=cfg.vocab_size).double() + 1.0
+        model.logit_bias.copy_((counts / counts.sum()).log().float())
     if a.fix_scale:
         assert a.head == "cos"
         model.log_scale.requires_grad_(False)
