@@ -13,6 +13,7 @@ Open questions:
 - What "structured" vocabulary means: tree, clusters, morphology, learned geometry, semantic fields?
 - How the two attentions combine: separate gate (pointer-generator style), one shared softmax
   (sentinel / CopyNet style), or something else.
-- Baseline: must be a transformer of matched size, since transformers already copy from context.
+- Baseline: a transformer of matched size. My belief that transformers already copy well from context
+  is from memory and unverified; it needs a source or an experiment.
 
 ## 2. (more ideas to come from the user)

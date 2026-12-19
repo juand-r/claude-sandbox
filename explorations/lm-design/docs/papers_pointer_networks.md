@@ -14,7 +14,9 @@ Gulcehre et al. 2016 (Pointing the Unknown Words, arXiv 1603.08148), Kadlec et a
 
 ---
 
-## Vinyals, Fortunato, Jaitly (2015). Pointer Networks. NeurIPS 2015. arXiv:1506.03134
+## Vinyals, Fortunato, Jaitly (2015). Pointer Networks. arXiv:1506.03134
+
+Venue: NIPS 2015, pp. 2692-2700, according to the reference list of Merity et al.; not checked against the proceedings.
 
 Read: full text, all sections (9 pages).
 
@@ -38,7 +40,10 @@ Mine:
 
 ---
 
-## Merity, Xiong, Bradbury, Socher (2016). Pointer Sentinel Mixture Models. arXiv:1609.07843 (ICLR 2017)
+## Merity, Xiong, Bradbury, Socher (2016). Pointer Sentinel Mixture Models. arXiv:1609.07843
+
+Venue: not stated in arXiv v1, which is the version read. See et al. (2017) cite it as NIPS 2016 Workshop on
+Multi-class and Multi-label Learning in Extremely Large Label Spaces. Any later venue is unverified.
 
 Read: full text, all sections and supplementary figure captions. The pdftotext output scrambles the
 attention-visualization figures; captions were readable.
@@ -53,12 +58,14 @@ Paper says:
   softmax. The mass on the sentinel is the gate g. So the pointer and the "use the vocabulary" option
   compete in one softmax. They say this competition was crucial for the best model (Sec. 2.4).
 - The gate sees the pointer window contents, not just the RNN state (Sec. 2.5).
-- Cost (Sec. 2.7): H^2 + 2H extra parameters.
+- Cost (Sec. 2.7): H^2 + 2H extra parameters. With H = 650 this is 423,800 (about 0.42M). Table 2 lists 20M vs 21M,
+  which is rounded; do not read the difference as 1M.
 - Training (Sec. 5.1): window L=100; BPTT for L steps, advancing one step at a time.
 - PTB test perplexity (Table 2): their zoneout+variational LSTM 80.6 (20M params);
   pointer sentinel-LSTM 70.9 (21M). Gal's large variational LSTM with MC dropout: 73.4 (66M).
 - WikiText-2 test perplexity (Table 3): 100.9 baseline vs 80.8 pointer sentinel.
-- Rare words (Fig. 4, Sec. 6.1): improvement grows as words get rarer, but frequent words also improve.
+- Rare words (Sec. 6.1 text; Fig. 4 not seen, it did not extract): improvement grows as words get rarer, but frequent
+  words also improve.
 - Qualitative (Sec. 6.2): pointer used for rare names, but also for units (tons), number scales
   (billion) and partly for "said". Pointer reaches back up to ~97 positions.
 - Introduces WikiText-2 and WikiText-103 (Sec. 4).
@@ -73,7 +80,9 @@ Mine:
 
 ---
 
-## See, Liu, Manning (2017). Get To The Point: Summarization with Pointer-Generator Networks. ACL 2017. arXiv:1704.04368
+## See, Liu, Manning (2017). Get To The Point: Summarization with Pointer-Generator Networks. arXiv:1704.04368
+
+Venue: ACL 2017 is inferred from the acknowledgment thanking "the ACL reviewers"; not checked against the proceedings.
 
 Read: full text, all sections and supplementary examples.
 
