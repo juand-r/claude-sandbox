@@ -43,7 +43,8 @@ Mine:
 ## Merity, Xiong, Bradbury, Socher (2016). Pointer Sentinel Mixture Models. arXiv:1609.07843
 
 Venue: not stated in arXiv v1, which is the version read. See et al. (2017) cite it as NIPS 2016 Workshop on
-Multi-class and Multi-label Learning in Extremely Large Label Spaces. Any later venue is unverified.
+Multi-class and Multi-label Learning in Extremely Large Label Spaces. Sukhbaatar et al. (2019, ref. [25]) cite it as ICLR 2017;
+not checked against the ICLR proceedings.
 
 Read: full text, all sections and supplementary figure captions. The pdftotext output scrambles the
 attention-visualization figures; captions were readable.
