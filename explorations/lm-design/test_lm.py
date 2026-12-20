@@ -269,6 +269,23 @@ def test_es_temperature_fit_close_to_full_fit_and_beats_t1():
     assert eval_ce(m, data, t_es) <= eval_ce(m, data, 1.0)
 
 
+def test_class_split_recovers_hierarchy_levels():
+    """Imposing the hierarchy's own classes on its full distribution gives back its two levels."""
+    from analyze_hier import class_split
+    m = _hier_model(7, torch.randint(0, 5, (C.vocab_size,)))  # classes 5 and 6 stay empty
+    m.eval()
+    x, y = batch()
+    with torch.no_grad():
+        h = m.hidden(x)
+        lp_c, lp_w = m.hier_parts(h)
+        lp = m.hier_logp(h).flatten(0, 1)
+    y = y.flatten()
+    a, b, _ = class_split(lp, y, m.class_of, 7)
+    want_c = -lp_c.flatten(0, 1).gather(-1, m.class_of[y].unsqueeze(-1)).sum().item()
+    want_w = -lp_w.flatten(0, 1).gather(-1, y.unsqueeze(-1)).sum().item()
+    assert abs(a - want_c) < 1e-3 and abs(b - want_w) < 1e-3, (a, want_c, b, want_w)
+
+
 if __name__ == "__main__":
     for name, f in list(globals().items()):
         if name.startswith("test_"):
