@@ -93,8 +93,8 @@ scale, the ball models' full-softmax validation CE was 8.46, close to uniform (9
 Explanation (derived from the loss). When the target is outside the ball, all k candidates score
 higher than it. The derivative of the ball loss with respect to the scale is then
 E_p[cos] - cos_target > 0, so lowering the scale always lowers the loss, down to ln(k+1) at scale 0.
-Early in training the target is in the top 64 only about 30-40% of the time, so this pressure
-dominates. Ordinary cross-entropy has thousands of easy negatives that reward a large scale; the
+The target is in the top 64 for only 28% of positions at step 100 and 45-52% at the end of
+training, so this pressure is always present. Ordinary cross-entropy has thousands of easy negatives that reward a large scale; the
 ball has none.
 
 Test. Freezing the scale at 16 (ballfix16) removes the pressure. It helps, but not much:
@@ -112,8 +112,8 @@ to both ball and full, and compare. If frequency were the problem, the offset wo
 the gap.
 
 Observation. At step 700 of the 2M budget (validation slice, refitted scale): ball with offset 7.11,
-full with offset 5.39 (5.35 at step 800), ball without offset 7.47. The offset closes about 0.4 of a
-roughly 2-nat gap. The ball-with-offset model's refitted scale was only 0.5-1.2: the best
+full with offset 5.39, ball without offset 7.42. The offset closes about 0.3 of a roughly 2-nat
+gap. The ball-with-offset model's refitted scale was only 0.5-1.2: the best
 full-softmax predictor nearly ignores its learned scores and falls back on the unigram offset. At its
 own learned scale its CE was 8.0-8.3, worse than the offset alone. That run was stopped at step 700
 to free a core (it has no test number).

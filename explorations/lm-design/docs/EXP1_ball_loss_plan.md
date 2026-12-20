@@ -120,8 +120,9 @@ Unigram model (add-one, from the training prefix), CE in nats/token on validatio
   700 (no test number; it ran on code without checkpoint saving). Its validation-slice CE (refitted
   scale) went 7.159 -> 7.109 over steps 100-700, at unigram level, with a refitted scale of only
   0.5-1.2: the best full-softmax CE comes from nearly ignoring the model's cosine scores. At its
-  learned scale (about 6-7) CE was 8.0-8.3. For comparison at about step 700: full_ub 5.35, ball
-  without bias 7.47. So the bias closes only about 0.4 of a roughly 2-nat gap, and the frequency
+  learned scale (about 6-7) CE was 8.0-8.3. For comparison at step 700: full_ub 5.39, ball
+  without bias 7.42 (corrected 03:35; first written as 5.35 and 7.47, values from steps 800 and 600).
+  So the bias closes only about 0.3 of a roughly 2-nat gap, and the frequency
   hypothesis is not sufficient. Revised hypothesis: the ball never pushes down the ~8,000 words
   outside the top 64; each can sit just below the 64th candidate, and together they hold much of the
   probability mass. The k sweep (k = 256, 1024) tests this, so it moved ahead of the 0.5M runs.
