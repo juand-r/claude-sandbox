@@ -1,7 +1,7 @@
 # Experiment 1: cross-entropy over a ball around the predicted embedding
 
-CPU pilot, 19-20 December 2026. The 2M-token results are final. A few 0.5M-token runs were still
-running when this was written; their cells say PENDING.
+CPU pilot, 19-20 December 2026. All results here are final. Two 0.5M-token runs (ball_reg, and ball
+with k = 1,024) were lost to a container restart before their test evaluation (Section 7).
 
 ## Summary
 
@@ -24,7 +24,8 @@ combination. The goal was data efficiency.
 4. The regression term added to ordinary cross-entropy (weight 1) lowers test cross-entropy by
    0.043-0.047 nats in three out of three paired seeds at 2M tokens. The gain is small, consistent,
    and was still growing when training stopped. The term also spreads the word embeddings out almost
-   evenly. At 0.5M tokens (one seed) the gain is 0.07 nats, but only after refitting the output scale.
+   evenly. At 0.5M tokens the gain is 0.055-0.071 nats in two paired seeds at the refitted scale; at the
+   learned scale it holds in one seed and not the other.
    This is the one positive result and the natural candidate for a larger run.
 
 Scope: 4-layer models with 0.2M-3.2M parameters outside the embedding table, WikiText-103, budgets
@@ -240,24 +241,27 @@ The log-unigram offset on ordinary cross-entropy (full_ub) gives -0.022.
 
 ![Validation CE of each variant minus ordinary cross-entropy with the same seed, 2M tokens. The three weight-1 seeds cross zero together near step 2,000.](figs/exp1_2000k_fullvariants.png)
 
-At 0.5M tokens, seed 0, test CE:
+At 0.5M tokens, test CE. Seed 0 has a third run with the log-unigram offset (full_ub). The seed-1
+pair was rerun after a container restart with 2 CPU threads per run instead of 1; both runs of the
+pair used the same setting.
 
-| | full | full_reg (weight 1) | full_ub |
-|---|---|---|---|
-| test CE, refitted scale | 5.645 | 5.574 | 5.569 |
-| test CE, learned scale | 5.896 | 5.909 | 5.914 |
-| best step | 2,100 | 3,600 | 2,600 |
-| mean pairwise cos between word embeddings | 0.284 | 0.033 | 0.143 |
+| | full, seed 0 | full_reg, seed 0 | full_ub, seed 0 | full, seed 1 | full_reg, seed 1 |
+|---|---|---|---|---|---|
+| test CE, refitted scale | 5.645 | 5.574 | 5.569 | 5.631 | 5.576 |
+| test CE, learned scale | 5.896 | 5.909 | 5.914 | 5.889 | 5.811 |
+| best step | 2,100 | 3,600 | 2,600 | 2,100 | 2,200 |
+| mean pairwise cos between word embeddings | 0.284 | 0.033 | 0.143 | 0.287 | 0.037 |
 
-Observation. At the refitted scale, both variants beat full by about 0.07 nats. At the learned scale
-neither does: all three models are overconfident on this small budget, and the learned-scale CE is
-0.25-0.35 nats worse than the refitted one. A seed-1 pair of full and full_reg at 0.5M was still
-running when this was written (PENDING).
+Observation. At the refitted scale, full_reg beats full by 0.071 (seed 0) and 0.055 (seed 1), a
+little more than at 2M tokens.
 
-Observation. full stopped improving on validation after step 2,100; full_reg kept improving until step
-3,600. Interpretation: at this budget the gain looks like delayed overfitting, which fits the
-regularizer explanation listed below. With one seed and an early-stopping point that is itself noisy,
-this is weak evidence.
+Observation. At the learned scale the two seeds disagree: -0.078 for seed 1, +0.013 for seed 0. All
+models are overconfident at this budget; their learned-scale CE is 0.23-0.35 nats worse than the
+refitted one. So the 0.5M comparison depends on the refit more than the 2M one does.
+
+Observation. In seed 0, full_reg kept improving on validation until step 3,600, against 2,100 for
+full. In seed 1 both stopped at about the same point (2,200 and 2,100). The delayed-overfitting
+reading that seed 0 suggested does not hold up in seed 1.
 
 Geometry. analyze_geometry.py compares the paired seed-1 runs at 2M tokens on the validation slice:
 
@@ -318,7 +322,7 @@ gain grows, shrinks or vanishes with scale is the first thing to find out on a G
 ## 7. Limitations
 
 - Small models and budgets, one dataset (WikiText-103), one tokenizer (BPE, 8,192 types).
-- One seed for most conditions. Only full vs full_reg at 2M has three paired seeds.
+- One seed for most conditions. full vs full_reg has three paired seeds at 2M and two at 0.5M.
 - Ball size and regression weight were barely tuned: k in {64, 256, 1,024}, weight in {0.1, 1}.
 - The 2M runs hit the 4,000-step cap while ordinary cross-entropy and full_reg were still improving.
 - "Ball" means the top k by score, not a fixed radius.
