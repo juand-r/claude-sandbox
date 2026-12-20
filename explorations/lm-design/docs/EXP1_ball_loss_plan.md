@@ -109,3 +109,10 @@ Unigram model (add-one, from the training prefix), CE in nats/token on validatio
 - One seed per configuration in the pilot; differences smaller than seed noise cannot be read.
   Seed noise will be estimated with a few repeats of one configuration.
 - Small models and small budgets; results may not carry to larger scales.
+- 2026-12-20 01:55: rescheduling. The 2M runs hit the 4,000-step cap (full CE was still improving
+  slowly at 8 epochs, so 2M full-CE numbers are slightly under-trained; this favours the ball losses,
+  not the baseline). Remaining work was about 12 hours of CPU with about 9.5 left in the 12-hour window.
+  Dropped: dot-head reference at 2M (the head check already showed the cosine head is not a handicap).
+  run_stage2.sh and the stage 3 queue were stopped (running jobs kept) and replaced by one prioritized
+  queue, jobs_queue2.txt: unigram-bias and full_reg at 2M first, then the 0.5M runs needed for a
+  two-budget comparison, then a second seed, the k sweep and remaining references.
