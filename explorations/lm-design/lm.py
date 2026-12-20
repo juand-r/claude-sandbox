@@ -31,6 +31,7 @@ from entmax import entmax15_loss, sparsemax_loss
 LOSSES = ("full", "ball", "ball_reg", "reg", "full_reg", "hier", "hier_gated", "entmax15", "sparsemax", "full_ball",
           "ball_rand")
 HIER_LOSSES = ("hier", "hier_gated")
+SPARSE_TOPK = 128  # entmax package: partial sort of the top 128 scores; exact (it doubles k when the support is larger)
 HEADS = ("cos", "dot")
 
 
@@ -181,7 +182,7 @@ def compute_loss(model, idx, targets, loss_name, k=64, lam=1.0, n_random=0):
     logits = model.logits(h)
     if loss_name in ("entmax15", "sparsemax"):
         fn = entmax15_loss if loss_name == "entmax15" else sparsemax_loss
-        loss = fn(logits.flatten(0, 1), targets.flatten()).mean()
+        loss = fn(logits.flatten(0, 1), targets.flatten(), k=SPARSE_TOPK).mean()
         with torch.no_grad():
             diag["full_ce"] = F.cross_entropy(logits.flatten(0, 1), targets.flatten()).item()
         return loss, diag
