@@ -6,7 +6,7 @@ says (with location) from my own reading.
 ## 1. Martins & Astudillo 2016, sparsemax
 
 Reference: André F. T. Martins, Ramón F. Astudillo. From Softmax to Sparsemax: A Sparse Model of
-Attention and Multi-Label Classification. ICML 2016. arXiv:1602.02068v2.
+Attention and Multi-Label Classification. ICML 2016. arXiv:1602.02068v2. https://arxiv.org/abs/1602.02068
 
 Read: full text, all sections including appendix A (proofs), from the arXiv PDF (13 pages) via
 pdftotext. Figures 1-3 not inspected as images; their captions and the text describing them were read.
@@ -47,7 +47,7 @@ Mine:
 ## 2. Peters, Niculae & Martins 2019, entmax
 
 Reference: Ben Peters, Vlad Niculae, André F. T. Martins. Sparse Sequence-to-Sequence Models. ACL 2019.
-arXiv:1905.05702v2.
+arXiv:1905.05702v2. https://arxiv.org/abs/1905.05702
 
 Read: full text, all sections including appendices A-C (Tsallis entropies, Fenchel-Young losses,
 Jacobian proof, the 1.5-entmax algorithm), from the arXiv PDF (17 pages) via pdftotext. Figures 3, 4 and
@@ -109,3 +109,22 @@ Mine:
   AISTATS; the general theory), Niculae & Blondel 2017 (regularized sparse attention), Niculae et al. 2018
   (SparseMAP), Morin & Bengio 2005 (hierarchical probabilistic NNLM).
 - Not searched yet: later work applying entmax to language-model outputs and reporting perplexity.
+
+## Hierarchical and class-based output layers: found, not yet read
+
+Existence and bibliographic details verified by web search on 20 Dec 2026; contents not read.
+
+- Joshua Goodman. Classes for Fast Maximum Entropy Training. ICASSP 2001. https://arxiv.org/abs/cs/0108006
+- Frederic Morin, Yoshua Bengio. Hierarchical Probabilistic Neural Network Language Model. AISTATS 2005,
+  PMLR R5:246-252. https://proceedings.mlr.press/r5/morin05a.html
+- Andriy Mnih, Geoffrey Hinton. A Scalable Hierarchical Distributed Language Model. NIPS 2008 (NeurIPS
+  volume 21; I first wrote 2009 in chat, which was wrong).
+  https://papers.nips.cc/paper/2008/hash/1e056d2b0ebd5c878c550da6ac5d3724-Abstract.html
+- Tomas Mikolov, Stefan Kombrink, Lukas Burget, Jan Cernocky, Sanjeev Khudanpur. Extensions of Recurrent
+  Neural Network Language Model. ICASSP 2011, pp. 5528-5531.
+  https://fit.vut.cz/research/group/speech/public/publi/2011/mikolov_icassp2011_5528.pdf
+- Edouard Grave, Armand Joulin, Moustapha Cisse, David Grangier, Herve Jegou. Efficient softmax
+  approximation for GPUs (adaptive softmax). ICML 2017. https://arxiv.org/abs/1609.04309
+- Mathieu Blondel, Andre F. T. Martins, Vlad Niculae. Learning with Fenchel-Young Losses. JMLR 21, 2020.
+  https://arxiv.org/abs/1901.02324 (the general theory behind sparsemax and entmax losses; cited by the
+  entmax paper in its AISTATS 2019 version, https://proceedings.mlr.press/v89/blondel19a.html)

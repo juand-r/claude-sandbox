@@ -16,3 +16,4 @@ Mistakes made while launching experiment 1, stage 2, and the rule adopted for ea
   would have overwritten a finished run. Rule (now enforced in run_queue.sh): the queue skips any job
   whose runs/<name> directory already exists.
 - 2026-12-20: a container restart killed every training job, and train.py keeps the best state in memory and saves only at the end, so hours of CPU were lost. For the GPU runs: save a resumable checkpoint (model, optimizer, step, RNG, best state) every evaluation, and make train.py resume from it.
+- 2026-12-20: the user asked that every paper I mention comes with a link, always, in chat and in notes. Verify the link (download or search) before giving it, and say whether the paper was read.

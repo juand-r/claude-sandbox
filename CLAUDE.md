@@ -132,6 +132,9 @@ intervention -> remaining uncertainty.
 - Reproduction details don't obscure the argument.
 - The conclusion does not exceed the tested regime.
 
+## Citing papers
+- Whenever you mention a paper (in chat or in notes), give its link. Verify the link first, and say whether you have read the paper.
+
 ## What NOT To Do
 
 - Don't create elaborate project structures for simple explorations
