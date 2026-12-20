@@ -4,7 +4,6 @@
 --name s2_full_d128_500k_seed1 --loss full --d_model 128 --budget 500000 --seed 1
 --name s3_full_reg_lam1_d128_500k_seed1 --loss full_reg --lam 1.0 --d_model 128 --budget 500000 --seed 1
 --name s3_ball_k256_d128_500k --loss ball --k 256 --d_model 128 --budget 500000
---name s2_reg_d128_500k --loss reg --d_model 128 --budget 500000
 --name s3_full_reg_lam0.1_d128_500k --loss full_reg --lam 0.1 --d_model 128 --budget 500000
 --name s3_ball_ub_d128_500k --loss ball --unigram_bias --d_model 128 --budget 500000
 --name s2_full_d256_500k --loss full --d_model 256 --budget 500000
