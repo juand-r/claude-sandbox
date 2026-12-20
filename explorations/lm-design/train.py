@@ -265,6 +265,7 @@ def main():
         idx = torch.randperm(len(E), generator=gen)[:2048]
         c = E[idx] @ E[idx].T
         res["emb_mean_pairwise_cos"] = ((c.sum() - c.diag().sum()) / (len(idx) * (len(idx) - 1))).item()
+    torch.save({"config": vars(cfg), "state_dict": model.state_dict()}, os.path.join(out, "ckpt_best.pt"))
     json.dump(res, open(os.path.join(out, "result.json"), "w"), indent=1)
     print(json.dumps(res))
 
