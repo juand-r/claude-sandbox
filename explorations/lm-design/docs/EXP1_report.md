@@ -120,16 +120,40 @@ to free a core (it has no test number).
 
 Interpretation. Frequency is part of the story but not most of it.
 
-### 4.3 The tail of the vocabulary (hypothesis, under test)
+### 4.3 The ball model knows nothing outside its neighbourhood
 
 Hypothesis. The ball loss only ever pushes down the k words currently nearest the hidden vector. The
-remaining ~8,100 words are never pushed down. Each of them can sit just below the k-th candidate, and
-together they hold much of the probability. Full cross-entropy must push the whole vocabulary down;
-the ball never does.
+other ~8,100 words never receive a gradient as negatives, so their scores are never put in any useful
+order. Full cross-entropy must order the whole vocabulary.
 
-Tests. PENDING: (a) the k sweep (k = 256, 1024): if the hypothesis holds, the gap should shrink as k
-grows; (b) direct measurement of probability mass outside the top 64 for ball and full models
-(analyze_tail.py, on the 0.5M checkpoints).
+Test 1: probability placement. analyze_tail.py measures, for the 0.5M-budget checkpoints, where each
+model puts its probability (first 65,536 validation tokens, refitted scale):
+
+| | full | ball (k = 64) |
+|---|---|---|
+| CE | 5.51 | 7.28 |
+| probability mass outside the top 64 | 0.43 | 0.77 |
+| target among the top 64 | 0.60 | 0.45 |
+| median rank of the target | 20 | 143 |
+| mean probability of the target | 0.070 | 0.075 |
+| median per-token loss | 5.21 | 8.83 |
+| tokens with loss below 1 nat (confident hits) | 5.4% | 7.8% |
+| tokens with loss between 8 and 10 nats (about uniform, 9.01) | 13.7% | 66.0% |
+
+Figure: docs/figs/exp1_500k_losshist.png (per-token loss histograms).
+
+Observation. The ball model is bimodal. It has more confident hits than full cross-entropy, and its
+mean probability on the target is slightly higher. But for two thirds of tokens its loss is close to
+that of a uniform guess. Full cross-entropy spreads its losses across the whole range.
+
+Interpretation. Inside its neighbourhood, the ball model ranks words at least as sharply as the full
+model. Outside it, all words sit at about the same score, so whenever the target is not among the
+model's few candidates, the model is close to uniform. Mean probability hides this; cross-entropy,
+which averages log probabilities, does not.
+
+Test 2: ball size. PENDING final numbers; the k = 256 and 1024 runs at 2M are close to finishing.
+At about step 3,400 (validation slice): k = 64 about 7.1, k = 256 5.74, k = 1024 5.00, full 4.90.
+The gap to full CE shrinks steadily as the ball grows, which is what the hypothesis predicts.
 
 ## 5. The regression term
 
