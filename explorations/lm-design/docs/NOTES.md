@@ -12,3 +12,6 @@ Mistakes made while launching experiment 1, stage 2, and the rule adopted for ea
 - I checked for running jobs with `pgrep -fa "a\|b"`. pgrep uses extended regex, so `\|` is a literal
   and nothing matched; I then launched a second copy. Rule: `pgrep -fa "a|b"`, and check before every launch.
 - The background Bash tool stops commands after 2 hours: long stages must be detached with setsid nohup.
+- When I restarted a job queue, I listed a job that had already started from the previous queue; it
+  would have overwritten a finished run. Rule (now enforced in run_queue.sh): the queue skips any job
+  whose runs/<name> directory already exists.

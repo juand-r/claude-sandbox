@@ -10,6 +10,7 @@ mkdir -p runs/stdout
 while read -r line; do
   [ -z "$line" ] && continue
   name=$(echo "$line" | awk '{print $2}')
+  if [ -d "runs/$name" ]; then echo "skip $name (runs/$name exists)"; continue; fi
   while [ "$(pgrep -fc '^python train.py')" -ge "$MAXJOBS" ]; do sleep 30; done
   (python train.py $line $COMMON > "runs/stdout/$name.log" 2>&1 || echo "FAILED $name") &
   sleep 5
