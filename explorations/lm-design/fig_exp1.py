@@ -111,24 +111,35 @@ def main(budget):
 
     fig, ax = plt.subplots(figsize=(6.4, 4.2))
     ax.axhline(0, color=REF, lw=1)
-    xf, yf = cur["full"]
-    full_at = dict(zip(xf, yf))
     ends = []
-    for cond, color, label in [("full_reg", GREEN, "full_reg, lam=1"), ("full_reg_lam0.1", VIOLET, "full_reg, lam=0.1"),
-                               ("full_ub", RED, "full_ub")]:
-        if cond not in cur:
+    pairs = [(f"s2_full_d128_{tag}{sfx}", f"s3_full_reg_lam1_d128_{tag}{sfx}", f"full_reg, lam=1{lab}", GREEN)
+             for sfx, lab in [("", ", seed 0"), ("_seed1", ", seed 1"), ("_seed2", ", seed 2")]]
+    pairs += [(f"s2_full_d128_{tag}", f"s3_full_reg_lam0.1_d128_{tag}", "full_reg, lam=0.1", VIOLET),
+              (f"s2_full_d128_{tag}", f"s3_full_ub_d128_{tag}", "full_ub", RED)]
+    for base, other, label, color in pairs:
+        A, B = run_log(base), run_log(other)
+        if A is None or B is None:
             continue
-        x, y = cur[cond]
-        keep = [i for i, xx in enumerate(x) if xx in full_at]
-        dx = x[keep]
-        dy = y[keep] - np.array([full_at[xx] for xx in dx])
-        ax.plot(dx, dy, color=color, lw=2)
+        (args, A), (_, B) = A, B
+        steps = sorted(set(A) & set(B))
+        dx = np.array(steps) * args["batch"] * args["ctx"] / 1e6
+        dy = np.array([B[s_] - A[s_] for s_ in steps])
+        ax.plot(dx, dy, color=color, lw=1.5)
         ends.append((dx[-1], dy[-1], label))
-    label_ends(ax, ends, min_gap=0.012)
+    label_ends(ax, ends, min_gap=0.009)
     ax.set_ylim(-0.12, 0.12)
-    style(ax, f"Variants of cross-entropy minus plain cross-entropy, {budget / 1e6:g}M tokens (seed 0)",
+    style(ax, f"Variants minus plain cross-entropy (same seed), {budget / 1e6:g}M tokens",
           "difference in validation CE (below 0 = better)")
     save(fig, f"exp1_{tag}_fullvariants.png")
+
+
+def run_log(name):
+    """(args, {step: validation CE}) for a finished run, or None if the run is missing or unfinished."""
+    d = os.path.join(HERE, "runs", name)
+    if not os.path.exists(os.path.join(d, "result.json")):
+        return None
+    args = json.load(open(os.path.join(d, "result.json")))["args"]
+    return args, {json.loads(l)["step"]: json.loads(l)["val_es"] for l in open(os.path.join(d, "log.jsonl"))}
 
 
 if __name__ == "__main__":

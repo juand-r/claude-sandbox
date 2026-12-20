@@ -184,15 +184,16 @@ training batches, so each row is a paired comparison.
 |---|---|---|---|
 | 0 | 4.974 | 4.927 | -0.047 |
 | 1 | 4.970 | 4.923 | -0.047 |
-| 2 | PENDING | PENDING | |
+| 2 | 4.964 | 4.921 | -0.043 |
 
-With lam = 0.1 (seed 0): 4.970, a difference of -0.004, the same size as the seed-to-seed spread of
-full (4.974 vs 4.970).
+Seed-to-seed spread of full: 4.964 to 4.974 (0.010). With lam = 0.1 (seed 0): 4.970, a difference of
+-0.004, within that spread.
 
-Observation. With lam = 1 the regression term lowers test CE by 0.047 nats in both seeds so far,
-about ten times the seed-to-seed spread of full. The learning curves cross: full_reg is behind early
-(by 0.06-0.07 nats at step 500 in all three seeds) and ahead from about step 2,000 on (Figure
-docs/figs/exp1_2000k_fullvariants.png for seed 0).
+Observation. With lam = 1 the regression term lowers test CE by 0.043-0.047 nats in all three paired
+seeds (mean 0.046), several times the seed-to-seed spread of full. The learning curves cross:
+full_reg is behind early (by 0.06-0.08 nats around 2M tokens seen) and ahead from about 8M tokens seen
+(step 2,000) on, in all three seeds (Figure docs/figs/exp1_2000k_fullvariants.png). At the 4,000-step
+cap the gap is still widening, so the 0.046 may understate what longer training would give.
 
 Geometry (analyze_geometry.py, paired seed-1 runs, first 65,536 validation tokens):
 
