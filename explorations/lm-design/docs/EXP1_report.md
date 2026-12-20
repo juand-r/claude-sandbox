@@ -103,9 +103,13 @@ Test CE, width 128, seed 0:
 | full | 5.645 | 4.974 |
 | ball (k = 64) | 7.394 | 7.224 |
 | ballfix16 | 7.169 | 6.906 |
-| ball_reg | PENDING | 6.892 |
+| ball_reg | not finished (see note) | 6.892 |
 | reg | 7.598 | 7.551 |
 | unigram model (reference) | 7.246 | 7.210 |
+
+Note. The 0.5M ball_reg run was killed by a container restart at step 3,800 of 4,000, before its test
+evaluation. Its best CE on the validation slice was 6.702, against best values of 7.065 for ballfix16 and 7.282 for
+ball on the same slice.
 
 ![Validation CE during training at the 2M-token budget. The 64-word ball losses level off near the unigram line, ordinary cross-entropy keeps improving, and reg collapses after 100 steps.](figs/exp1_2000k_main.png)
 
@@ -319,6 +323,8 @@ gain grows, shrinks or vanishes with scale is the first thing to find out on a G
 - The 2M runs hit the 4,000-step cap while ordinary cross-entropy and full_reg were still improving.
 - "Ball" means the top k by score, not a fixed radius.
 - The unigram-offset ball run was stopped early and has only validation numbers.
+- A container restart killed four 0.5M runs (ball_reg, ball with k = 1,024, and a seed-1 pair);
+  their partial logs are in trash/killed_by_restart/. The seed-1 pair was rerun.
 - All reported CE uses a scale refitted on validation data (one scalar per model).
 
 ## 8. Suggested next steps on a GPU
