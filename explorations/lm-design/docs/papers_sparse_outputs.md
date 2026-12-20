@@ -110,9 +110,11 @@ Mine:
   (SparseMAP), Morin & Bengio 2005 (hierarchical probabilistic NNLM).
 - Not searched yet: later work applying entmax to language-model outputs and reporting perplexity.
 
-## Hierarchical and class-based output layers: found, not yet read
+## Hierarchical and class-based output layers
 
-Existence and bibliographic details verified by web search on 20 Dec 2026; contents not read.
+Existence and bibliographic details verified by web search on 20 Dec 2026. Update, same day: Goodman,
+Morin & Bengio, Mnih & Hinton, Mikolov et al. and Grave et al. have now been read in full; notes are in
+papers_hierarchical_outputs.md. Blondel et al. (Fenchel-Young losses) is still not read.
 
 - Joshua Goodman. Classes for Fast Maximum Entropy Training. ICASSP 2001. https://arxiv.org/abs/cs/0108006
 - Frederic Morin, Yoshua Bengio. Hierarchical Probabilistic Neural Network Language Model. AISTATS 2005,

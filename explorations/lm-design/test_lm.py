@@ -216,6 +216,25 @@ def test_kmeans_recovers_separated_clusters():
     assert class_of.unique().numel() == 3
 
 
+def test_support_fallback_is_proper_and_matches_token_loss():
+    """Support + fallback probabilities sum to 1, and the per-token loss equals -log q(target)."""
+    from entmax import entmax15, sparsemax
+    from eval_support import fallback_ce, full_logq, terms_from_logits
+    torch.manual_seed(0)
+    n, V, eps = 200, 20, 0.3
+    z = torch.randn(n, V) * 3
+    u = torch.rand(V) + 0.1
+    u = u / u.sum()
+    y = torch.randint(0, V, (n,))
+    for mapping in (entmax15, sparsemax):
+        lq = full_logq(z, u, eps, mapping)
+        assert torch.allclose(lq.exp().sum(-1), torch.ones(n), atol=1e-5)
+        hit, lp, mc, size = terms_from_logits(z, y, u, mapping)
+        assert 0 < hit.sum() < n and (size < V).all()  # both branches exercised, supports are sparse
+        want = -lq.gather(-1, y.unsqueeze(-1)).squeeze(-1).mean().item()
+        assert abs(fallback_ce(hit, lp, mc, eps) - want) < 1e-4
+
+
 if __name__ == "__main__":
     for name, f in list(globals().items()):
         if name.startswith("test_"):
