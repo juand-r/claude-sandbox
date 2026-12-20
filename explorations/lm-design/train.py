@@ -13,6 +13,11 @@ Protocol (same for every run):
     ce_fitted   full-softmax CE with the scale refitted on validation (cos head only)
   Results go to runs/<name>/result.json; the training log to runs/<name>/log.jsonl.
 
+Experiment 2 additions: hierarchical head (--n_classes, --classes), sparse output losses, loss switch
+(--switch_step), random extra candidates (--n_random). Hierarchical runs early-stop on CE at the learned
+scales; at the end one temperature multiplying both levels' logits is fitted on validation (ce_fitted).
+Every evaluation writes runs/<name>/ckpt_last.pt; rerunning the same command resumes from it.
+
 Usage example:
   python train.py --loss ball --k 64 --budget 4000000 --d_model 256 --n_layer 4 --name ball_k64_d256_4M
 """
@@ -27,7 +32,8 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from lm import LM, Config, compute_loss, LOSSES, HEADS
+from classes import freq_classes, kmeans_classes, nearest_classes
+from lm import LM, Config, compute_loss, LOSSES, HEADS, HIER_LOSSES
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EARLY_STOP_TOKENS = 65_536
@@ -35,6 +41,10 @@ SCALE_FIT_TOKENS = 16_384  # early stopping refits the scale on this many valida
 EVAL_BATCH = 64
 SCALE_MIN, SCALE_MAX = 1e-2, 1e3
 MAX_FIT_ITERS = 60
+LOG_T_RANGE = (-2.0, 2.0)  # temperature multiplier search range (natural log) for the hierarchical head
+GOLDEN_ITERS = 25  # log-t bracket shrinks to 4 * 0.618^25, about 2e-5
+TEMP_FIT_TOKENS = 65_536  # the temperature is fitted on this many validation tokens
+CLASS_SCHEMES = ("freq", "kmeans", "dynamic")
 
 
 def load(name):
@@ -65,11 +75,54 @@ def eval_ce(model, data, scale=None):
     dev = model.logit_bias.device
     for x, y in windows(data, model.c.ctx):
         x, y = x.to(dev), y.to(dev)
-        logits = model.logits(model.hidden(x), scale)
-        tot += F.cross_entropy(logits.flatten(0, 1), y.flatten(), reduction="sum").item()
+        if model.c.n_classes > 0:  # `scale` is then a temperature multiplier on both levels
+            lp = model.hier_logp(model.hidden(x), 1.0 if scale is None else scale)
+            tot -= lp.gather(-1, y.unsqueeze(-1)).sum().item()
+        else:
+            logits = model.logits(model.hidden(x), scale)
+            tot += F.cross_entropy(logits.flatten(0, 1), y.flatten(), reduction="sum").item()
         n += y.numel()
     model.train()
     return tot / n
+
+
+@torch.no_grad()
+def fit_temperature(model, data):
+    """Hierarchical head: temperature t (multiplying both levels' logits) minimizing CE on `data`.
+
+    CE(t) is convex in t (each level's log-softmax is concave in a common multiplier of its logits),
+    so golden-section search on log t is valid. Hidden states are cached once.
+    """
+    model.eval()
+    dev = model.logit_bias.device
+    hs, ys = [], []
+    for x, y in windows(data, model.c.ctx):
+        hs.append(model.hidden(x.to(dev)))
+        ys.append(y.to(dev))
+
+    def ce(log_t):
+        t = math.exp(log_t)
+        return -sum(model.hier_logp(h, t).gather(-1, y.unsqueeze(-1)).sum().item()
+                    for h, y in zip(hs, ys)) / sum(y.numel() for y in ys)
+
+    lo, hi = LOG_T_RANGE
+    g = (math.sqrt(5) - 1) / 2
+    a, b = hi - g * (hi - lo), lo + g * (hi - lo)
+    fa, fb = ce(a), ce(b)
+    for _ in range(GOLDEN_ITERS):
+        if fa < fb:
+            hi, b, fb = b, a, fa
+            a = hi - g * (hi - lo)
+            fa = ce(a)
+        else:
+            lo, a, fa = a, b, fb
+            b = lo + g * (hi - lo)
+            fb = ce(b)
+    log_t = (lo + hi) / 2
+    if min(log_t - LOG_T_RANGE[0], LOG_T_RANGE[1] - log_t) < 1e-3:
+        raise RuntimeError(f"temperature {math.exp(log_t):.3g} hit the search bound")
+    model.train()
+    return math.exp(log_t)
 
 
 def _grad_hess(hs, ys, E, s, b):
@@ -177,11 +230,22 @@ def main():
     ap.add_argument("--max_steps", type=int, default=20_000)
     ap.add_argument("--eval_every", type=int, default=250)
     ap.add_argument("--patience", type=int, default=4)
+    ap.add_argument("--n_classes", type=int, default=0, help="hierarchical head: number of classes")
+    ap.add_argument("--classes", choices=CLASS_SCHEMES, help="hierarchical head: how words are assigned to classes")
+    ap.add_argument("--class_source", help="kmeans classes: run whose ckpt_best.pt embeddings are clustered")
+    ap.add_argument("--reassign_every", type=int, default=100, help="dynamic classes: steps between reassignments")
+    ap.add_argument("--n_random", type=int, default=0, help="ball_rand: random extra candidates per position")
+    ap.add_argument("--switch_step", type=int, default=0, help="if > 0, train with --loss_before until this step")
+    ap.add_argument("--loss_before", choices=LOSSES, default="full")
+    ap.add_argument("--crash_at", type=int, default=0, help="test hook: exit abruptly after this step")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--threads", type=int, default=1)
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     a = ap.parse_args()
     assert a.head == "cos" or a.loss == "full", "the dot head is only a reference for the full loss"
+    hier = a.loss in HIER_LOSSES
+    assert hier == (a.n_classes > 0) == (a.classes is not None), "hier losses need --n_classes and --classes"
+    assert (a.classes == "kmeans") == (a.class_source is not None)
 
     torch.set_num_threads(a.threads)
     torch.manual_seed(a.seed)
@@ -196,8 +260,18 @@ def main():
     val_es = val[:EARLY_STOP_TOKENS]
 
     cfg = Config(ctx=a.ctx, d_model=a.d_model, n_layer=a.n_layer, n_head=a.n_head, dropout=a.dropout, head=a.head,
-                 init_log_scale=math.log(a.init_scale))
+                 init_log_scale=math.log(a.init_scale), n_classes=a.n_classes)
     model = LM(cfg)
+    if a.classes == "freq":
+        model.set_classes(freq_classes(torch.bincount(train, minlength=cfg.vocab_size), a.n_classes))
+    elif a.classes == "kmeans":
+        src = torch.load(os.path.join(HERE, "runs", a.class_source, "ckpt_best.pt"), map_location="cpu")
+        class_of, cent = kmeans_classes(src["state_dict"]["emb.weight"], a.n_classes, seed=a.seed)
+        model.set_classes(class_of)
+        with torch.no_grad():
+            model.cls_emb.weight.copy_(cent * model.cls_emb.weight.norm(dim=-1, keepdim=True))
+    elif a.classes == "dynamic":
+        model.set_classes(nearest_classes(model.emb.weight.detach(), model.cls_emb.weight.detach()))
     if a.unigram_bias:
         counts = torch.bincount(train, minlength=cfg.vocab_size).double() + 1.0
         model.logit_bias.copy_((counts / counts.sum()).log().float())
@@ -206,10 +280,13 @@ def main():
         assert a.head == "cos"
         model.log_scale.requires_grad_(False)
     decay = [p for n, p in model.named_parameters() if p.dim() >= 2]
-    no_decay = [p for n, p in model.named_parameters() if p.dim() < 2 and n != "log_scale"]
+    scales = ("log_scale", "cls_log_scale")
+    no_decay = [p for n, p in model.named_parameters() if p.dim() < 2 and n not in scales]
     groups = [{"params": decay, "weight_decay": a.wd}, {"params": no_decay, "weight_decay": 0.0}]
     if not a.fix_scale:
         groups.append({"params": [model.log_scale], "weight_decay": 0.0, "lr": a.lr * a.scale_lr_mult})
+    if hier:
+        groups.append({"params": [model.cls_log_scale], "weight_decay": 0.0, "lr": a.lr * a.scale_lr_mult})
     opt = torch.optim.AdamW(groups, lr=a.lr, betas=(0.9, 0.95))
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / a.warmup))
 
@@ -217,7 +294,7 @@ def main():
 
     def es_metric():
         """Returns (metric, extra log fields)."""
-        if a.head == "dot":
+        if a.head == "dot" or hier:
             return eval_ce(model, val_es), {}
         fitted[0] = fit_scale(model, val_es[:SCALE_FIT_TOKENS], fitted[0], tol=1e-2)
         extra = {"scale_fitted": fitted[0]}
@@ -225,19 +302,39 @@ def main():
             extra["val_es_learned_scale"] = eval_ce(model, val_es)
         return eval_ce(model, val_es, fitted[0]), extra
 
-    log = open(os.path.join(out, "log.jsonl"), "w")
     best, best_state, best_step, bad = math.inf, None, 0, 0
-    t0 = time.time()
+    start, t_prev = 1, 0.0
+    last_path, log_path = os.path.join(out, "ckpt_last.pt"), os.path.join(out, "log.jsonl")
+    if os.path.exists(last_path):  # resume after an interruption
+        ck = torch.load(last_path, map_location=a.device, weights_only=False)
+        model.load_state_dict(ck["model"])
+        opt.load_state_dict(ck["opt"])
+        sched.load_state_dict(ck["sched"])
+        gen.set_state(ck["gen"])
+        torch.set_rng_state(ck["rng"])
+        best, best_state, best_step, bad = ck["best"], ck["best_state"], ck["best_step"], ck["bad"]
+        fitted[0], start, t_prev = ck["fitted"], ck["step"] + 1, ck["time"]
+        lines = [l for l in open(log_path) if json.loads(l)["step"] <= ck["step"]]
+        open(log_path, "w").writelines(lines)  # drop lines written after the checkpoint
+        print(f"resumed from step {ck['step']}", flush=True)
+    log = open(log_path, "a")
+    t0 = time.time() - t_prev
     tokens_per_step = a.batch * a.ctx
-    for step in range(1, a.max_steps + 1):
+    step = start - 1
+    for step in range(start, a.max_steps + 1):
         x, y = sample_batch(train, a.batch, a.ctx, gen)
         x, y = x.to(a.device), y.to(a.device)
-        loss, diag = compute_loss(model, x, y, a.loss, a.k, a.lam)
+        loss_name = a.loss_before if step <= a.switch_step else a.loss
+        loss, diag = compute_loss(model, x, y, loss_name, a.k, a.lam, a.n_random)
         opt.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step()
         sched.step()
+        if a.classes == "dynamic" and step % a.reassign_every == 0:
+            model.set_classes(nearest_classes(model.emb.weight.detach(), model.cls_emb.weight.detach()))
+            diag["n_nonempty_classes"] = int((model.class_size > 0).sum())
+            diag["largest_class"] = int(model.class_size.max())
         if step % a.eval_every == 0:
             m, extra = es_metric()
             rec = {"step": step, "epochs": step * tokens_per_step / a.budget, "train_loss": loss.item(),
@@ -249,15 +346,28 @@ def main():
                 best, best_state, best_step, bad = m, copy.deepcopy(model.state_dict()), step, 0
             else:
                 bad += 1
-                if bad >= a.patience:
-                    break
+            torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
+                        "gen": gen.get_state(), "rng": torch.get_rng_state(), "best": best,
+                        "best_state": best_state, "best_step": best_step, "bad": bad, "fitted": fitted[0],
+                        "step": step, "time": time.time() - t0}, last_path)
+            if bad >= a.patience:
+                break
+        if step == a.crash_at:
+            os._exit(1)
     stopped = step
     model.load_state_dict(best_state)
 
     res = {"args": vars(a), "n_params_nonemb": model.n_params(), "n_params_total": model.n_params(False),
            "best_step": best_step, "stopped_step": stopped, "best_epochs": best_step * tokens_per_step / a.budget,
            "train_time_s": time.time() - t0}
-    if a.head == "cos":
+    if hier:
+        t_fit = fit_temperature(model, val[:TEMP_FIT_TOKENS])
+        res["temperature_fitted"] = t_fit
+        res["val_ce_fitted"] = eval_ce(model, val, t_fit)
+        res["test_ce_fitted"] = eval_ce(model, test, t_fit)
+        res["n_nonempty_classes"] = int((model.class_size > 0).sum())
+        res["largest_class"] = int(model.class_size.max())
+    elif a.head == "cos":
         s_fit = fit_scale(model, val, model.log_scale.exp().item())
         res["scale_learned"] = model.log_scale.exp().item()
         res["scale_fitted"] = s_fit
@@ -273,6 +383,7 @@ def main():
         res["emb_mean_pairwise_cos"] = ((c.sum() - c.diag().sum()) / (len(idx) * (len(idx) - 1))).item()
     torch.save({"config": vars(cfg), "state_dict": model.state_dict()}, os.path.join(out, "ckpt_best.pt"))
     json.dump(res, open(os.path.join(out, "result.json"), "w"), indent=1)
+    os.remove(last_path)  # the run is complete; a rerun must not resume from it
     print(json.dumps(res))
 
 

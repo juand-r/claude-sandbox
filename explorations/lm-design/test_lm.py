@@ -137,6 +137,85 @@ def test_fallback_distribution_is_proper_and_matches_token_loss():
                           atol=1e-4)
 
 
+def _hier_model(n_classes, class_of):
+    m = LM(Config(**{**C.__dict__, "n_classes": n_classes}))
+    m.set_classes(class_of)
+    return m
+
+
+def test_hier_distribution_is_proper_with_empty_classes():
+    class_of = torch.randint(0, 5, (C.vocab_size,))  # classes 5..6 stay empty
+    m = _hier_model(7, class_of)
+    x, _ = batch()
+    lp = m.hier_logp(m.hidden(x), t=1.7)
+    assert torch.allclose(lp.exp().sum(-1), torch.ones(lp.shape[:-1]), atol=1e-5)
+
+
+def test_hier_loss_is_minus_log_prob_of_target():
+    m = _hier_model(6, torch.randint(0, 6, (C.vocab_size,)))
+    x, y = batch()
+    loss, _ = compute_loss(m, x, y, "hier")
+    lp = m.hier_logp(m.hidden(x))
+    assert torch.allclose(loss, -lp.gather(-1, y.unsqueeze(-1)).mean(), atol=1e-5)
+
+
+def test_hier_with_one_class_equals_full_softmax():
+    m = _hier_model(1, torch.zeros(C.vocab_size, dtype=torch.long))
+    x, _ = batch()
+    h = m.hidden(x)
+    assert torch.allclose(m.hier_logp(h), m.logits(h).log_softmax(-1), atol=1e-5)
+
+
+def test_full_ball_interpolates_full_and_ball():
+    m = LM(C)
+    x, y = batch()
+    full, _ = compute_loss(m, x, y, "full")
+    ball, _ = compute_loss(m, x, y, "ball", k=5)
+    for lam in (0.0, 0.3, 1.0):
+        fb, _ = compute_loss(m, x, y, "full_ball", k=5, lam=lam)
+        assert torch.allclose(fb, (1 - lam) * full + lam * ball, atol=1e-6)
+
+
+def test_ball_rand_with_whole_vocab_equals_full():
+    m = LM(C)
+    x, y = batch()
+    torch.manual_seed(1)
+    br, _ = compute_loss(m, x, y, "ball_rand", k=1, n_random=2000)  # 2000 draws cover all 50 words
+    full, _ = compute_loss(m, x, y, "full")
+    assert torch.allclose(br, full, atol=1e-5)
+
+
+def test_sparse_losses_are_nonnegative_and_differentiable():
+    m = LM(C)
+    x, y = batch()
+    for name in ("entmax15", "sparsemax"):
+        loss, _ = compute_loss(m, x, y, name)
+        assert loss.item() >= 0
+        loss.backward()
+
+
+def test_freq_classes_balance_mass():
+    from classes import freq_classes
+    counts = torch.tensor([50., 20., 10., 10., 5., 3., 1., 1.])
+    class_of = freq_classes(counts, 4)
+    mass = torch.zeros(4).index_add_(0, class_of, counts / counts.sum())
+    assert class_of[0] == 0 and class_of.max() <= 3
+    assert (class_of[torch.argsort(counts, descending=True, stable=True)].diff() >= 0).all()  # frequent first
+    assert torch.isclose(mass.sum(), torch.tensor(1.0))
+
+
+def test_kmeans_recovers_separated_clusters():
+    from classes import kmeans_classes
+    g = torch.Generator().manual_seed(0)
+    centers = F.normalize(torch.randn(3, 16, generator=g), dim=-1)
+    labels = torch.arange(60) % 3
+    x = centers[labels] + 0.05 * torch.randn(60, 16, generator=g)
+    class_of, _ = kmeans_classes(x, 3, seed=0)
+    for c in range(3):  # each true cluster maps to a single found cluster
+        assert class_of[labels == c].unique().numel() == 1
+    assert class_of.unique().numel() == 3
+
+
 if __name__ == "__main__":
     for name, f in list(globals().items()):
         if name.startswith("test_"):

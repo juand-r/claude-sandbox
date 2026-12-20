@@ -1,0 +1,9 @@
+--name e2_hier_freq_500k_seed1 --loss hier --n_classes 90 --classes freq --d_model 128 --budget 500000 --seed 1
+--name e2_entmax15_500k_seed1 --loss entmax15 --d_model 128 --budget 500000 --seed 1
+--name e2_hier_freq_gated_500k_seed1 --loss hier_gated --n_classes 90 --classes freq --d_model 128 --budget 500000 --seed 1
+--name e2_sparsemax_500k_seed1 --loss sparsemax --d_model 128 --budget 500000 --seed 1
+--name e2_hier_kmeans_500k_seed1 --loss hier --n_classes 90 --classes kmeans --class_source s2_full_d128_500k_seed1 --d_model 128 --budget 500000 --seed 1
+--name e2_hier_dynamic_500k_seed1 --loss hier --n_classes 90 --classes dynamic --reassign_every 100 --d_model 128 --budget 500000 --seed 1
+--name e2_full_ball_lam0.5_500k_seed1 --loss full_ball --lam 0.5 --d_model 128 --budget 500000 --seed 1
+--name e2_switch1000_ball_500k_seed1 --loss ball --switch_step 1000 --d_model 128 --budget 500000 --seed 1
+--name e2_ball_rand256_500k_seed1 --loss ball_rand --n_random 256 --d_model 128 --budget 500000 --seed 1
