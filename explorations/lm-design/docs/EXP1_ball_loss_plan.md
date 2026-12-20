@@ -127,3 +127,8 @@ Unigram model (add-one, from the training prefix), CE in nats/token on validatio
   outside the top 64; each can sit just below the 64th candidate, and together they hold much of the
   probability mass. The k sweep (k = 256, 1024) tests this, so it moved ahead of the 0.5M runs.
   New queue file: jobs_queue3.txt.
+- 2026-12-20 04:50: full_reg with lam = 1 at 2M was about 0.03 nats ahead of full at equal steps
+  (validation slice) after step 2,600, though behind early (5.468 vs 5.416 at step 700). To tell this
+  from seed noise, added paired seeds 1 and 2 of full_reg lam = 1 at 2M (same seed = same
+  initialization and data order as full with that seed). Low-value 0.5M references (widths 64 and
+  256, dot head) moved to the end. New queue file: jobs_queue4.txt.
