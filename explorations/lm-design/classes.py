@@ -25,6 +25,17 @@ def freq_classes(counts, n_classes):
     return class_of
 
 
+def shortlist_classes(counts, n_short, n_bins):
+    """The n_short most frequent words get a class each (0..n_short-1), so the root softmax ranks them
+    directly, as in the adaptive-softmax shortlist. The remaining words go into n_bins frequency bins of
+    equal mass (classes n_short..n_short+n_bins-1)."""
+    order = torch.argsort(counts.double(), descending=True, stable=True)
+    class_of = torch.empty(len(counts), dtype=torch.long)
+    class_of[order[:n_short]] = torch.arange(n_short)
+    class_of[order[n_short:]] = n_short + freq_classes(counts[order[n_short:]], n_bins)
+    return class_of
+
+
 def nearest_classes(word_vecs, class_vecs):
     """Index of the nearest class vector (cosine) for each word vector."""
     return (F.normalize(word_vecs, dim=-1) @ F.normalize(class_vecs, dim=-1).T).argmax(-1)

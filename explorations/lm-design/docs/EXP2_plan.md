@@ -39,6 +39,7 @@ From the chat of 20 Dec:
 | full_ball_blend | 0.5 full + 0.5 ball (k = 64) | softer ball |
 | switch | full until step 1,000, then ball (k = 64) | warm start, then ball |
 | ball_rand | ball (k = 64) plus 256 random words per position | does a little gradient on the tail fix the ball? |
+| hier_shortlist500 | added 22:00. The 500 most frequent words (61.5% of training mass) get a class each in the root softmax; the other 7,692 words go into 50 frequency bins | is the hard class decision among frequent words what costs the hierarchy? (adaptive-softmax shortlist, Grave et al. 2017) |
 
 Any condition that beats full at 0.5M gets a second seed.
 
@@ -52,3 +53,8 @@ Any condition that beats full at 0.5M gets a second seed.
 - 21:07 plan written.
 - 21:40 code done and tested (test_lm.py: hierarchy is a proper distribution, equals full softmax with one class, loss = -log p; full_ball interpolates; ball_rand with whole vocab = full; class maps; resume gives identical results). Smoke-tested all conditions. Hierarchy temperature fit reduced to 25 golden-section steps on 65,536 validation tokens (40 steps on all of validation was too slow). Queue jobs_exp2.txt started with MAXJOBS=2 THREADS=2.
 - Read for this experiment (links in docs/papers_sparse_outputs.md): Goodman 2001, Mikolov et al. 2011, Grave et al. 2017. Prior evidence: frequency-binned two-level softmax costs some perplexity (Mikolov Table 3: 136 vs 123 at 100 classes on Penn; Grave Table 1: 166 vs 144 on Text8), similarity-based classes cost less. Prediction for hier_freq: slightly worse than full.
+- 22:00 entmax took 3.6 s/step with a full sort over 8,192 words. Switched to the package's exact top-k (k = 128, it doubles k when the support is larger); killed and resumed from step 200. Still about 3 s/step.
+- 22:00 Read Morin & Bengio 2005 and Mnih & Hinton 2008 in full; notes for all five hierarchy papers in docs/papers_hierarchical_outputs.md. Mnih & Hinton is the only one where a hierarchy beats the flat model, and it needed words at several leaves and a tree built from the model's own features.
+- 22:00 eval_support.py: support + fallback score for entmax/sparsemax models (the model's own support is the set, temperature and eps fitted on validation). Tested (proper distribution, loss = -log q).
+- 22:05 Added hier_shortlist500. Reordered the remaining queue by priority into jobs_exp2b.txt (kmeans, gated, shortlist, dynamic, full_ball, switch, ball_rand, sparsemax); the old queue runner was stopped, its running jobs kept. Sparsemax went last: entmax already tests sparse outputs and sparsemax would be as slow.
+- 22:05 Progress: hier_freq trails full by 0.16 nats at step 700 (validation slice); entmax trails by about 1 nat at step 300 (softmax-refit metric).

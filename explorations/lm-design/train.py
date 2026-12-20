@@ -32,7 +32,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from classes import freq_classes, kmeans_classes, nearest_classes
+from classes import freq_classes, kmeans_classes, nearest_classes, shortlist_classes
 from lm import LM, Config, compute_loss, LOSSES, HEADS, HIER_LOSSES
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -44,7 +44,7 @@ MAX_FIT_ITERS = 60
 LOG_T_RANGE = (-2.0, 2.0)  # temperature multiplier search range (natural log) for the hierarchical head
 GOLDEN_ITERS = 25  # log-t bracket shrinks to 4 * 0.618^25, about 2e-5
 TEMP_FIT_TOKENS = 65_536  # the temperature is fitted on this many validation tokens
-CLASS_SCHEMES = ("freq", "kmeans", "dynamic")
+CLASS_SCHEMES = ("freq", "shortlist", "kmeans", "dynamic")
 
 
 def load(name):
@@ -233,6 +233,8 @@ def main():
     ap.add_argument("--n_classes", type=int, default=0, help="hierarchical head: number of classes")
     ap.add_argument("--classes", choices=CLASS_SCHEMES, help="hierarchical head: how words are assigned to classes")
     ap.add_argument("--class_source", help="kmeans classes: run whose ckpt_best.pt embeddings are clustered")
+    ap.add_argument("--n_short", type=int, default=0,
+                    help="shortlist classes: number of frequent words that get a class each (the rest are binned)")
     ap.add_argument("--reassign_every", type=int, default=100, help="dynamic classes: steps between reassignments")
     ap.add_argument("--n_random", type=int, default=0, help="ball_rand: random extra candidates per position")
     ap.add_argument("--switch_step", type=int, default=0, help="if > 0, train with --loss_before until this step")
@@ -264,6 +266,10 @@ def main():
     model = LM(cfg)
     if a.classes == "freq":
         model.set_classes(freq_classes(torch.bincount(train, minlength=cfg.vocab_size), a.n_classes))
+    elif a.classes == "shortlist":
+        assert 0 < a.n_short < a.n_classes, "shortlist classes need 0 < --n_short < --n_classes"
+        model.set_classes(shortlist_classes(torch.bincount(train, minlength=cfg.vocab_size), a.n_short,
+                                            a.n_classes - a.n_short))
     elif a.classes == "kmeans":
         src = torch.load(os.path.join(HERE, "runs", a.class_source, "ckpt_best.pt"), map_location="cpu")
         class_of, cent = kmeans_classes(src["state_dict"]["emb.weight"], a.n_classes, seed=a.seed)

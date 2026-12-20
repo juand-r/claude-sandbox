@@ -235,6 +235,17 @@ def test_support_fallback_is_proper_and_matches_token_loss():
         assert abs(fallback_ce(hit, lp, mc, eps) - want) < 1e-4
 
 
+def test_shortlist_classes_singletons_then_bins():
+    """The n_short most frequent words get one class each; the rest fill the remaining classes by mass."""
+    from classes import shortlist_classes
+    counts = torch.tensor([50., 1., 30., 2., 2., 1., 20., 2.])
+    co = shortlist_classes(counts, 2, 2)
+    assert co[0] == 0 and co[2] == 1  # the two most frequent words, in frequency order
+    rest = [i for i in range(8) if i not in (0, 2)]
+    assert set(co[rest].tolist()) == {2, 3}
+    assert co[6] == 2  # the most frequent remaining word starts the first bin
+
+
 if __name__ == "__main__":
     for name, f in list(globals().items()):
         if name.startswith("test_"):
