@@ -120,6 +120,23 @@ def test_logit_bias_is_added():
     assert torch.allclose(m.logits(h), before + 0.5)
 
 
+def test_fallback_distribution_is_proper_and_matches_token_loss():
+    """Set + fallback probabilities sum to 1, and the streamed per-token loss equals -log p(target)."""
+    from eval_fallback import full_logp, token_loss, token_terms
+    torch.manual_seed(0)
+    n, V, k, s, eps = 50, 20, 4, 7.0, 0.3
+    c = torch.rand(n, V) * 2 - 1
+    u = torch.rand(V) + 0.1
+    u = u / u.sum()
+    y = torch.randint(0, V, (n,))
+    lp = full_logp(c, u, k, s, eps)
+    assert torch.allclose(lp.exp().sum(-1), torch.ones(n), atol=1e-5)
+    hit, vals, ct, mc = token_terms(c, y, u, k)
+    assert 0 < hit.sum() < n  # both branches exercised
+    assert torch.allclose(token_loss(hit, vals, ct, mc, s, eps), -lp.gather(-1, y.unsqueeze(-1)).squeeze(-1),
+                          atol=1e-4)
+
+
 if __name__ == "__main__":
     for name, f in list(globals().items()):
         if name.startswith("test_"):
