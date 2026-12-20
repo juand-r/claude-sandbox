@@ -188,11 +188,46 @@ for the other conditions. PENDING: interpretation.
 
 ## 6. Data efficiency: 0.5M vs 2M tokens
 
-PENDING.
+Test CE (refitted scale), width 128, seed 0. PENDING: remaining 0.5M runs.
+
+| Condition | 0.5M tokens | 2M tokens |
+|---|---|---|
+| full | 5.645 | 4.974 |
+| ball (k = 64) | 7.394 | 7.224 |
+| ballfix16 | 7.169 | 6.906 |
+| ball_reg | PENDING | 6.892 |
+| ball, k = 1024 | PENDING | 5.063 |
+| full_reg, lam = 1 | PENDING | 4.927 |
+
+Observation. Ordinary cross-entropy trained on 0.5M tokens beats every k = 64 ball variant trained on
+four times as much data, by 1.2 nats or more. In data-efficiency terms the k = 64 ball losses are not
+just worse; more data barely helps them (7.39 to 7.22 for ball from 0.5M to 2M tokens, against 5.65
+to 4.97 for full).
 
 ## 7. What this means for the lexical-retrieval idea
 
-PENDING. (Interpretation, to be marked as such.)
+Everything in this section is interpretation, not measurement.
+
+The ball loss throws away most of the negatives. Each training token then carries less information
+about the vocabulary: full cross-entropy sends a gradient to every word's score at every step, while
+the ball sends it to 65 of 8,192. The experiment says the model needs that information to put the
+vocabulary in a useful order, and that restricting the output to a neighbourhood, even one chosen by
+the model itself, costs far more than it could save. For the user's data-efficiency goal this rules
+out the output-level ball as a training loss at this scale.
+
+The ball model's neighbourhoods are sharp: it has more confident hits than full cross-entropy. So the
+geometric picture behind the idea, a predicted point and a neighbourhood of candidate words, is
+something the model can learn. What it cannot do, when trained only on neighbourhoods, is place the
+rest of the vocabulary.
+
+For idea 1 (attention over the vocabulary inside every layer) the result does not transfer directly.
+A per-layer read from the vocabulary table does not have to produce a calibrated distribution over all
+words. But one practical version would make that attention cheap by attending only to the top k
+vocabulary entries, and then the same blindness could appear: entries outside the top k get no
+gradient. Recommendation: build the per-layer version with dense attention over the whole vocabulary
+first, and only sparsify after measuring what sparsity loses.
+
+PENDING: the regression term (Section 5.2) after the paired seeds.
 
 ## 8. Limitations
 
