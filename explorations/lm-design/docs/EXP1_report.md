@@ -151,9 +151,18 @@ model. Outside it, all words sit at about the same score, so whenever the target
 model's few candidates, the model is close to uniform. Mean probability hides this; cross-entropy,
 which averages log probabilities, does not.
 
-Test 2: ball size. PENDING final numbers; the k = 256 and 1024 runs at 2M are close to finishing.
-At about step 3,400 (validation slice): k = 64 about 7.1, k = 256 5.74, k = 1024 5.00, full 4.90.
-The gap to full CE shrinks steadily as the ball grows, which is what the hypothesis predicts.
+Test 2: ball size. Test CE at the 2M budget (refitted scale):
+
+| Ball size k | Test CE | Gap to full (4.974) |
+|---|---|---|
+| 64 | 7.224 | 2.25 |
+| 256 | 5.746 | 0.77 |
+| 1024 | 5.063 | 0.09 |
+| 8192 (full) | 4.974 | 0 |
+
+Figure: docs/figs/exp1_2000k_ksweep.png. The gap shrinks steadily as the ball grows. With k = 1024
+(an eighth of the vocabulary) the ball loss is within 0.09 nats of full cross-entropy, so most of the
+damage comes from leaving out the bulk of the vocabulary, as the hypothesis predicts.
 
 ## 5. The regression term
 
