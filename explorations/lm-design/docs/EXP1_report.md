@@ -177,8 +177,46 @@ step-100 checkpoint: test CE 7.551, worse than the unigram model.
 
 ### 5.2 Regression added to cross-entropy
 
-Observation. With lam = 0.1, full_reg matches full to within 0.003 nats at every evaluation up to
-step 2,000 (validation slice). PENDING: final test numbers; lam = 1.
+Test CE at 2M tokens, width 128. Runs with the same seed share the initialization and the order of
+training batches, so each row is a paired comparison.
+
+| Seed | full | full_reg, lam = 1 | difference |
+|---|---|---|---|
+| 0 | 4.974 | 4.927 | -0.047 |
+| 1 | 4.970 | 4.923 | -0.047 |
+| 2 | PENDING | PENDING | |
+
+With lam = 0.1 (seed 0): 4.970, a difference of -0.004, the same size as the seed-to-seed spread of
+full (4.974 vs 4.970).
+
+Observation. With lam = 1 the regression term lowers test CE by 0.047 nats in both seeds so far,
+about ten times the seed-to-seed spread of full. The learning curves cross: full_reg is behind early
+(by 0.06-0.07 nats at step 500 in all three seeds) and ahead from about step 2,000 on (Figure
+docs/figs/exp1_2000k_fullvariants.png for seed 0).
+
+Geometry (analyze_geometry.py, paired seed-1 runs, first 65,536 validation tokens):
+
+| | full | full_reg, lam = 1 |
+|---|---|---|
+| mean cos(h, e_target) | 0.134 | 0.390 |
+| mean cos(h, e_top-scoring word) | 0.233 | 0.536 |
+| mean pairwise cos between word embeddings | 0.355 | 0.020 |
+
+The first row is partly by construction: the regression term trains exactly that quantity. The third
+row is not: full cross-entropy concentrates the embeddings in a narrow cone (mean cosine 0.36), while
+the regression term spreads them out almost evenly (0.02).
+
+Nearest neighbours of probe words (" king", " January", " river", " played", " three", " French",
+" quickly", " album") look about equally sensible for both models at 2M tokens, for example
+"quickly": rapidly, slowly, gradually, subsequently, completely (full) and rapidly, gradually,
+slowly, completely, subsequently (full_reg). An earlier comparison that seemed to favour full_reg
+compared a 2M-token full_reg model with a 0.5M-token full model; the difference there came from the
+amount of data. This probe is small and qualitative; it shows no interpretability gain in the
+embedding neighbourhoods.
+
+Interpretation (not tested). The regression term may act as a regularizer that keeps the embedding
+table spread out; why that would lower CE late in training, and why it costs early, is not known from
+these runs.
 
 ### 5.3 Regression added to the ball
 
