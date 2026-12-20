@@ -116,3 +116,13 @@ Unigram model (add-one, from the training prefix), CE in nats/token on validatio
   run_stage2.sh and the stage 3 queue were stopped (running jobs kept) and replaced by one prioritized
   queue, jobs_queue2.txt: unigram-bias and full_reg at 2M first, then the 0.5M runs needed for a
   two-budget comparison, then a second seed, the k sweep and remaining references.
+- 2026-12-20 02:25: unigram-bias result and second reorder. s3_ball_ub_d128_2000k was stopped at step
+  700 (no test number; it ran on code without checkpoint saving). Its validation-slice CE (refitted
+  scale) went 7.159 -> 7.109 over steps 100-700, at unigram level, with a refitted scale of only
+  0.5-1.2: the best full-softmax CE comes from nearly ignoring the model's cosine scores. At its
+  learned scale (about 6-7) CE was 8.0-8.3. For comparison at about step 700: full_ub 5.35, ball
+  without bias 7.47. So the bias closes only about 0.4 of a roughly 2-nat gap, and the frequency
+  hypothesis is not sufficient. Revised hypothesis: the ball never pushes down the ~8,000 words
+  outside the top 64; each can sit just below the 64th candidate, and together they hold much of the
+  probability mass. The k sweep (k = 256, 1024) tests this, so it moved ahead of the 0.5M runs.
+  New queue file: jobs_queue3.txt.
