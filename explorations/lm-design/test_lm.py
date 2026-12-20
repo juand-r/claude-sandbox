@@ -246,6 +246,29 @@ def test_shortlist_classes_singletons_then_bins():
     assert co[6] == 2  # the most frequent remaining word starts the first bin
 
 
+def test_es_temperature_fit_close_to_full_fit_and_beats_t1():
+    """The 13-step early-stopping temperature fit lands within 0.01 in log t of the 25-step fit, and
+    the CE at the fitted temperature is no worse than at t = 1."""
+    import math
+    from train import ES_GOLDEN_ITERS, eval_ce, fit_temperature
+    torch.manual_seed(1)
+    m = _hier_model(7, torch.randint(0, 7, (C.vocab_size,)))
+    m.eval()
+    n_win, t_true = 40, 2.0
+    data = torch.zeros(n_win * C.ctx + 1, dtype=torch.long)
+    with torch.no_grad():  # sample the data from the model at temperature 2, window by window
+        for i in range(n_win):
+            for j in range(C.ctx):
+                ctx = data[i * C.ctx: i * C.ctx + j + 1].unsqueeze(0)
+                lp = m.hier_logp(m.hidden(ctx), t_true)[0, -1]
+                data[i * C.ctx + j + 1] = torch.multinomial(lp.exp(), 1).item()
+    t_es = fit_temperature(m, data, iters=ES_GOLDEN_ITERS)
+    t_full = fit_temperature(m, data)
+    assert abs(math.log(t_es) - math.log(t_full)) < 0.01, (t_es, t_full)
+    assert 1.2 < t_full < 3.3, t_full  # near the true temperature, allowing for sampling noise
+    assert eval_ce(m, data, t_es) <= eval_ce(m, data, 1.0)
+
+
 if __name__ == "__main__":
     for name, f in list(globals().items()):
         if name.startswith("test_"):

@@ -43,6 +43,7 @@ SCALE_MIN, SCALE_MAX = 1e-2, 1e3
 MAX_FIT_ITERS = 60
 LOG_T_RANGE = (-2.0, 2.0)  # temperature multiplier search range (natural log) for the hierarchical head
 GOLDEN_ITERS = 25  # log-t bracket shrinks to 4 * 0.618^25, about 2e-5
+ES_GOLDEN_ITERS = 13  # early stopping: brackets log t to about 0.01 (the cosine head's scale uses tol 1e-2)
 TEMP_FIT_TOKENS = 65_536  # the temperature is fitted on this many validation tokens
 CLASS_SCHEMES = ("freq", "shortlist", "kmeans", "dynamic")
 
@@ -87,7 +88,7 @@ def eval_ce(model, data, scale=None):
 
 
 @torch.no_grad()
-def fit_temperature(model, data):
+def fit_temperature(model, data, iters=None):
     """Hierarchical head: temperature t (multiplying both levels' logits) minimizing CE on `data`.
 
     CE(t) is convex in t (each level's log-softmax is concave in a common multiplier of its logits),
@@ -109,7 +110,7 @@ def fit_temperature(model, data):
     g = (math.sqrt(5) - 1) / 2
     a, b = hi - g * (hi - lo), lo + g * (hi - lo)
     fa, fb = ce(a), ce(b)
-    for _ in range(GOLDEN_ITERS):
+    for _ in range(GOLDEN_ITERS if iters is None else iters):
         if fa < fb:
             hi, b, fb = b, a, fa
             a = hi - g * (hi - lo)
@@ -119,7 +120,7 @@ def fit_temperature(model, data):
             b = lo + g * (hi - lo)
             fb = ce(b)
     log_t = (lo + hi) / 2
-    if min(log_t - LOG_T_RANGE[0], LOG_T_RANGE[1] - log_t) < 1e-3:
+    if min(log_t - LOG_T_RANGE[0], LOG_T_RANGE[1] - log_t) <= hi - lo:  # final bracket touches a bound
         raise RuntimeError(f"temperature {math.exp(log_t):.3g} hit the search bound")
     model.train()
     return math.exp(log_t)
@@ -300,8 +301,12 @@ def main():
 
     def es_metric():
         """Returns (metric, extra log fields)."""
-        if a.head == "dot" or hier:
+        if a.head == "dot":
             return eval_ce(model, val_es), {}
+        if hier:  # same protocol as the cosine head: refit one scalar on a slice, then score at it
+            fitted[0] = fit_temperature(model, val_es[:SCALE_FIT_TOKENS], iters=ES_GOLDEN_ITERS)
+            return eval_ce(model, val_es, fitted[0]), {"temperature_fitted": fitted[0],
+                                                       "val_es_learned_scale": eval_ce(model, val_es)}
         fitted[0] = fit_scale(model, val_es[:SCALE_FIT_TOKENS], fitted[0], tol=1e-2)
         extra = {"scale_fitted": fitted[0]}
         if a.loss != "reg":
