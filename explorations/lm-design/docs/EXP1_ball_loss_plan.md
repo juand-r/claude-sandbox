@@ -133,3 +133,4 @@ Unigram model (add-one, from the training prefix), CE in nats/token on validatio
   initialization and data order as full with that seed). Low-value 0.5M references (widths 64 and
   256, dot head) moved to the end. New queue file: jobs_queue4.txt.
 - 2026-12-20 05:55: about 5.5 h left, about 6 h queued. Moved all four 2M seed runs (full and full_reg lam=1, seeds 1-2) to the front, since they decide whether the full_reg gain is real. New queue: jobs_queue5.txt.
+- 2026-12-20 08:35: full_reg lam=1 gain replicated in seed 1 (-0.047, same as seed 0). With about 3 h left and about 1.5 h per 0.5M run, reordered: full_reg lam=1 at 0.5M first, plus a paired seed-1 pair (full, full_reg) at 0.5M; reg at 0.5M moved back (outcome known). New queue: jobs_queue6.txt.
