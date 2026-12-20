@@ -24,7 +24,8 @@ combination. The goal was data efficiency.
 4. The regression term added to ordinary cross-entropy (weight 1) lowers test cross-entropy by
    0.043-0.047 nats in three out of three paired seeds at 2M tokens. The gain is small, consistent,
    and was still growing when training stopped. The term also spreads the word embeddings out almost
-   evenly. This is the one positive result and the natural candidate for a larger run.
+   evenly. At 0.5M tokens (one seed) the gain is 0.07 nats, but only after refitting the output scale.
+   This is the one positive result and the natural candidate for a larger run.
 
 Scope: 4-layer models with 0.2M-3.2M parameters outside the embedding table, WikiText-103, budgets
 of 0.5M and 2M tokens, one seed for most conditions. Nothing here says what happens at larger scale.
@@ -235,8 +236,24 @@ The log-unigram offset on ordinary cross-entropy (full_ub) gives -0.022.
 
 ![Validation CE of each variant minus ordinary cross-entropy with the same seed, 2M tokens. The three weight-1 seeds cross zero together near step 2,000.](figs/exp1_2000k_fullvariants.png)
 
-At 0.5M tokens (PENDING): at step 900, full_reg was 0.016 nats ahead on the validation slice, after
-trailing by up to 0.019 in the first 400 steps.
+At 0.5M tokens, seed 0, test CE:
+
+| | full | full_reg (weight 1) | full_ub |
+|---|---|---|---|
+| test CE, refitted scale | 5.645 | 5.574 | 5.569 |
+| test CE, learned scale | 5.896 | 5.909 | 5.914 |
+| best step | 2,100 | 3,600 | 2,600 |
+| mean pairwise cos between word embeddings | 0.284 | 0.033 | 0.143 |
+
+Observation. At the refitted scale, both variants beat full by about 0.07 nats. At the learned scale
+neither does: all three models are overconfident on this small budget, and the learned-scale CE is
+0.25-0.35 nats worse than the refitted one. A seed-1 pair of full and full_reg at 0.5M was still
+running when this was written (PENDING).
+
+Observation. full stopped improving on validation after step 2,100; full_reg kept improving until step
+3,600. Interpretation: at this budget the gain looks like delayed overfitting, which fits the
+regularizer explanation listed below. With one seed and an early-stopping point that is itself noisy,
+this is weak evidence.
 
 Geometry. analyze_geometry.py compares the paired seed-1 runs at 2M tokens on the validation slice:
 
