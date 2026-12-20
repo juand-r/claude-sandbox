@@ -8,6 +8,7 @@ at the scale refitted on validation (result.json "scale_fitted"; the dot head ha
   rank_median  median rank of the target (0 = top)
   in_top64     fraction of positions with the target in the top 64
   ce           full-softmax CE (check against result.json)
+  loss_p50/p90 median and 90th percentile of the per-token loss -log p(target)
 Usage: python analyze_tail.py s2_full_d128_500k s2_ball_d128_500k ...
 """
 import json
@@ -48,17 +49,20 @@ def analyze(name):
     mass_top, p_t, ranks, ce = (torch.cat(t) for t in (mass_top, p_t, ranks, ce))
     return {"run": name, "scale": scale, "ce": ce.mean().item(), "mass_top64": mass_top.mean().item(),
             "mass_tail": 1 - mass_top.mean().item(), "p_target": p_t.mean().item(),
-            "rank_median": float(np.median(ranks.numpy())), "in_top64": (ranks < TOP).float().mean().item()}
+            "rank_median": float(np.median(ranks.numpy())), "in_top64": (ranks < TOP).float().mean().item(),
+            "loss_p50": float(np.percentile(ce.numpy(), 50)), "loss_p90": float(np.percentile(ce.numpy(), 90)),
+            "losses": ce.numpy()}
 
 
 def main(names):
-    print("| run | scale | CE | mass in top 64 | mass outside top 64 | mean p(target) | median target rank | target in top 64 |")
-    print("|" + "---|" * 8)
+    print("| run | scale | CE | mass in top 64 | mass outside top 64 | mean p(target) | median target rank | "
+          "target in top 64 | median loss | 90th pct loss |")
+    print("|" + "---|" * 10)
     for n in names:
         r = analyze(n)
         sc = "-" if r["scale"] is None else f"{r['scale']:.1f}"
         print(f"| {n} | {sc} | {r['ce']:.3f} | {r['mass_top64']:.3f} | {r['mass_tail']:.3f} | {r['p_target']:.3f} | "
-              f"{r['rank_median']:.0f} | {r['in_top64']:.3f} |", flush=True)
+              f"{r['rank_median']:.0f} | {r['in_top64']:.3f} | {r['loss_p50']:.2f} | {r['loss_p90']:.2f} |", flush=True)
 
 
 if __name__ == "__main__":
