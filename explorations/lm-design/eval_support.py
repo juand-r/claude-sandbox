@@ -31,9 +31,9 @@ from lm import SPARSE_TOPK
 from train import load, windows
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-N_FIT = 65_536
+N_FIT = 16_384  # as the early-stopping scale fit in train.py
 LOG_T_RANGE = (-2.0, 2.0)
-GOLDEN_ITERS = 25
+GOLDEN_ITERS = 13  # log t bracket about 0.01 wide
 CHUNK = 4096  # positions per entmax call, to bound memory
 MAPS = {"entmax15": entmax15, "sparsemax": sparsemax}
 
