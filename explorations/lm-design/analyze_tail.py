@@ -30,7 +30,7 @@ TOP = 64
 @torch.no_grad()
 def analyze(name):
     d = os.path.join(HERE, "runs", name)
-    ck = torch.load(os.path.join(d, "ckpt_best.pt"))
+    ck = torch.load(os.path.join(d, "ckpt_best.pt"), map_location="cpu")
     res = json.load(open(os.path.join(d, "result.json")))
     model = LM(Config(**ck["config"]))
     model.load_state_dict(ck["state_dict"])

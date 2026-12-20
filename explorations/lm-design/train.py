@@ -62,7 +62,9 @@ def eval_ce(model, data, scale=None):
     """Mean full-softmax CE (nats/token) over non-overlapping windows."""
     model.eval()
     tot, n = 0.0, 0
+    dev = model.logit_bias.device
     for x, y in windows(data, model.c.ctx):
+        x, y = x.to(dev), y.to(dev)
         logits = model.logits(model.hidden(x), scale)
         tot += F.cross_entropy(logits.flatten(0, 1), y.flatten(), reduction="sum").item()
         n += y.numel()
@@ -95,7 +97,7 @@ def _fit_scale(hs, ys, E, s0, tol, b=None):
     Keeps a bracket [lo, hi] with CE'(lo) < 0 < CE'(hi); a Newton step that leaves the bracket is
     replaced by the geometric midpoint. Stops when the bracket or the step is below tol * s.
     """
-    b = torch.zeros(len(E)) if b is None else b
+    b = torch.zeros(len(E), device=E.device) if b is None else b
     s = min(max(float(s0), SCALE_MIN), SCALE_MAX)
     g, h = _grad_hess(hs, ys, E, s, b)
     lo, hi = SCALE_MIN, SCALE_MAX
@@ -141,9 +143,10 @@ def fit_scale(model, data, s0, tol=1e-3):
     model.eval()
     E = F.normalize(model.emb.weight, dim=-1)
     hs, ys = [], []
+    dev = model.logit_bias.device
     for x, y in windows(data, model.c.ctx):
-        hs.append(F.normalize(model.hidden(x), dim=-1).flatten(0, 1))
-        ys.append(y.flatten())
+        hs.append(F.normalize(model.hidden(x.to(dev)), dim=-1).flatten(0, 1))
+        ys.append(y.to(dev).flatten())
     s = _fit_scale(hs, ys, E, s0, tol, model.logit_bias)
     model.train()
     return s
@@ -176,6 +179,7 @@ def main():
     ap.add_argument("--patience", type=int, default=4)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--threads", type=int, default=1)
+    ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     a = ap.parse_args()
     assert a.head == "cos" or a.loss == "full", "the dot head is only a reference for the full loss"
 
@@ -197,6 +201,7 @@ def main():
     if a.unigram_bias:
         counts = torch.bincount(train, minlength=cfg.vocab_size).double() + 1.0
         model.logit_bias.copy_((counts / counts.sum()).log().float())
+    model.to(a.device)
     if a.fix_scale:
         assert a.head == "cos"
         model.log_scale.requires_grad_(False)
@@ -226,6 +231,7 @@ def main():
     tokens_per_step = a.batch * a.ctx
     for step in range(1, a.max_steps + 1):
         x, y = sample_batch(train, a.batch, a.ctx, gen)
+        x, y = x.to(a.device), y.to(a.device)
         loss, diag = compute_loss(model, x, y, a.loss, a.k, a.lam)
         opt.zero_grad(set_to_none=True)
         loss.backward()
@@ -262,7 +268,7 @@ def main():
         res["test_ce_learned"] = eval_ce(model, test)
     with torch.no_grad():
         E = F.normalize(model.emb.weight, dim=-1)
-        idx = torch.randperm(len(E), generator=gen)[:2048]
+        idx = torch.randperm(len(E), generator=gen)[:2048].to(a.device)
         c = E[idx] @ E[idx].T
         res["emb_mean_pairwise_cos"] = ((c.sum() - c.diag().sum()) / (len(idx) * (len(idx) - 1))).item()
     torch.save({"config": vars(cfg), "state_dict": model.state_dict()}, os.path.join(out, "ckpt_best.pt"))
