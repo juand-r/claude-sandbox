@@ -115,3 +115,14 @@ Times are from `date -u`.
   Interpretation: the k-means structure itself helps (k-means vs random: 0.062, about 4x the seed gap of 0.014), so the gain does not come from the reparametrization alone. The help does not reach the rare words it was designed for. One guess (not tested): words the baseline rarely saw stayed near their random initialization, so k-means on the baseline's embeddings groups them into junk classes, and sharing a junk class vector does them no good.
   Caveat: one seed. The two k-means runs share seed 1, so their agreement is not independent evidence. Plan: after the queue, run share_kmeans90_wdr1 at seed 0 (baseline seed 0: 5.645).
 - 08:20 Checked the junk-class guess. In share_kmeans90_wdr1's classes, class 7 has 519 words, 96% of them seen fewer than 5 times (median count 0); it holds 499 of the 1,030 words with count < 5. Class 57 (249 words) is 70% rare. So most rare words share one or two "rare word" classes instead of a class of semantically similar frequent words. This supports the first half of the guess (k-means on the baseline puts rare words together). It does not show that this is why they get worse. A fix to try later: assign each rare word by its context or co-occurrence instead of its embedding. Not run; not requested.
+- 11:33 e3_vattn_flat finished: best step 2200 (stopped 2700), test CE 5.634 (+0.003 vs 5.631; no effect). Every frequency bucket is within 0.02 of the baseline except the two smallest (docs/analysis_freq_vattn_flat.json).
+  What the vocabulary attention does (analyze_vattn.py, runs/e3_vattn_flat_500k_seed1/vattn_analysis.json; first 8,192 test tokens):
+
+  | layer | entropy (nats) | exp(entropy) | mass on target | target is top-1 | CE change when this layer's vocab attention is removed |
+  |---|---|---|---|---|---|
+  | 0 | 7.33 | 1522 | 0.003 | 0.032 | +0.002 |
+  | 1 | 7.58 | 1955 | 0.005 | 0.015 | +0.008 |
+  | 2 | 7.44 | 1701 | 0.004 | 0.039 | +0.005 |
+  | 3 | 7.38 | 1604 | 0.005 | 0.016 | +0.006 |
+
+  (Uniform attention over 8,192 words would have entropy 9.01.) The top attended words are the same frequent function words (" and", ",", " in", " of", " @-@", " to") at every example position in layers 1-3, whatever the context. Interpretation: the sublayer learned close to a fixed read of a few frequent words, close to a constant bias, and the network barely relies on it. It does not retrieve candidate next words: the target gets 0.3-0.5% of the mass.
