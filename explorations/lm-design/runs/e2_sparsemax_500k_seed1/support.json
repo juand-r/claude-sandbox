@@ -1,0 +1,31 @@
+{
+ "run": "e2_sparsemax_500k_seed1",
+ "loss": "sparsemax",
+ "test_ce_softmax_refit": 7.774289023364421,
+ "rows": [
+  {
+   "setting": "t=1 (trained scale)",
+   "t": 1.0,
+   "eps_fit": 0.4099409580230713,
+   "test_recall": 0.5710386633872986,
+   "support_mean": 237.8671417236328,
+   "support_median": 233.0,
+   "support_p90": 458.0,
+   "test_ce_in": 3.6826770305633545,
+   "test_ce_out": 8.624382019042969,
+   "test_ce_fallback": 6.486241817474365
+  },
+  {
+   "setting": "t fitted on val",
+   "t": 0.7921833927385983,
+   "eps_fit": 0.43860727548599243,
+   "test_recall": 0.5428410768508911,
+   "support_mean": 179.9972381591797,
+   "support_median": 171.0,
+   "support_p90": 370.0,
+   "test_ce_in": 3.425673007965088,
+   "test_ce_out": 8.585862159729004,
+   "test_ce_fallback": 6.4748687744140625
+  }
+ ]
+}
