@@ -1,6 +1,26 @@
 # Experiment 2: hierarchical outputs, sparse outputs, and softer versions of the ball
 
-CPU pilot, 20-21 December 2026. DRAFT: results are filled in as runs finish.
+CPU pilot, 20-21 December 2026. Two runs (switch1000_ball and hier_shortlist500) were still running
+when this was written; everything else here is final for this window.
+
+## Summary
+
+The question was whether a language model learns more from little data (0.5M training tokens) if its
+output distribution is built around a small set of plausible words, as the user suggested people do.
+Three families were tested, all against the same full-softmax baseline with the same seed and data.
+
+1. Hierarchical output (predict a class, then a word within it): about 0.04 nats worse on test,
+   with frequency-bin and k-means classes alike. The user's gated version and dynamic classes were far
+   worse and were stopped early.
+2. 1.5-entmax, which learns a sparse output support: much worse (6.06 nats with its own support plus a
+   fallback, against 5.63). Its support averages 800-1,000 words and is a worse plausible set than
+   the full-softmax model's own top 256 words.
+3. Additions to the full softmax: a class-level auxiliary loss changed nothing (+0.002); mixing in the
+   ball loss cost 0.06 nats.
+
+None beat the full softmax. An early hierarchy result (0.09 nats worse) came from an unequal
+early-stopping protocol and was corrected (Section 4.1). Section 5 discusses what this means for the
+idea.
 
 ## 1. Question
 
@@ -203,3 +223,76 @@ the words it has already excluded.
 Scope. This is one seed, one model size and 0.5M training tokens. The entmax paper reports gains in
 translation with 17,993-word vocabularies and large training sets (Peters et al. 2019), and reports no
 perplexity, so these results do not contradict it.
+
+### 4.3 Coarse-level feedback without a hierarchy, and a softer ball
+
+Two more runs keep the flat full softmax and add something to its loss.
+
+Table 4. Test cross-entropy, nats per token, at the refitted scale.
+
+| Run | What is added to the full-softmax CE | Test CE | Minus full | Best step |
+|---|---|---|---|---|
+| full softmax | nothing | 5.631 | 0 | 2100 |
+| full_cls_kmeans_lam1 | 1 x (-log of the summed softmax probability of the target's k-means class) | 5.633 | +0.002 | 3300 |
+| full_ball_lam0.5 | the loss is 0.5 x full CE + 0.5 x CE over the 64 nearest words and the target | 5.693 | +0.062 | 1200 |
+
+Observation. The class-level auxiliary loss has no effect on test CE (+0.002, well inside the seed
+variation of about 0.014). It does delay overfitting: the best step moves from 2,100 to 3,300. This
+run is the closest I could make to the user's "feedback on whether the category was right" while
+keeping the full softmax, since it adds a coarse-level error signal on every token.
+
+Observation. Mixing in the ball loss at half weight costs 0.062 nats. The target was among the 64
+nearest words for about 75% of training positions by the best step.
+
+Interpretation. Extra emphasis on the coarse level neither helps nor hurts, and extra emphasis on the
+words near the prediction hurts. Both point the same way as Experiment 1: what makes the full softmax
+good is the gradient it sends to every word, including the implausible ones.
+
+Not finished in the window: switch1000_ball (full CE for 1,000 steps, then the ball loss), which the
+user asked about directly, and hier_shortlist500. Both were running at the time of writing; their
+results will be added.
+
+## 5. What this says about the ideas
+
+The user's starting intuition was that people hold a distribution over a small plausible set of words,
+not over the whole vocabulary. Every way of building that into training that I tried at this scale
+either cost cross-entropy or made no difference.
+
+- A two-level hierarchy costs about 0.04 nats, whether the classes are frequency bins or k-means
+  clusters. Gating the fine signal on a correct coarse guess, or letting classes move during
+  training, costs far more.
+- Training with 1.5-entmax, which learns its own sparse support, costs 0.4 nats even when scored on
+  its own support, and its support is a worse plausible set than the softmax model's top-k.
+- Extra coarse-level feedback added to the full softmax does nothing measurable.
+- Softening the ball by mixing it with full CE still costs 0.06 nats.
+
+There is a reading under which the intuition still holds: the trained full-softmax model already
+behaves as if it uses a small plausible set. Its own top 256 words contain the true word 72% of the
+time, and scoring it as "top 256 plus a crude unigram fallback" loses only 0.21 nats against the full
+distribution (Table 3). So a small plausible set seems to be something a good model ends up with, not
+a constraint that helps it learn. This is my interpretation; nothing here tests it directly.
+
+The one positive result so far is still the one from Experiment 1: adding the regression term to the
+full softmax (s3_full_reg, 5.576, -0.055 nats at this budget).
+
+Recommendation. Do not pursue output-side sparsity or hierarchies further for data efficiency at this
+scale. If the hierarchy idea is revisited, the most promising version from the literature is
+overlapping classes built from the model's own representations (Mnih & Hinton 2008,
+https://papers.nips.cc/paper/2008/hash/1e056d2b0ebd5c878c550da6ac5d3724-Abstract.html), tested at a
+larger budget than this one.
+
+## 6. What was not done
+
+- Runs stopped by hand to fit the 6-hour window, with checkpoints kept: hier_freq_gated (step 1,000)
+  and hier_dynamic (step 800).
+- Running at the time of writing: switch1000_ball and hier_shortlist500 (the adaptive-softmax
+  shortlist). Queued but not started: ball_rand256 and sparsemax.
+- Single seed throughout. Seed-to-seed variation of the full model at this budget is about 0.014 nats.
+- Only the 0.5M-token budget and width 128.
+
+## 7. Reproduction
+
+Code and job lists are in explorations/lm-design (README.md lists the files). Results are in
+runs/<name>/result.json, log.jsonl, hier_split.json, support.json and fallback.json. The plan and a
+timestamped log of every decision, including the protocol fix and the runs stopped by hand, are in
+docs/EXP2_plan.md. Tests: python test_lm.py.
