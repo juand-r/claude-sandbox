@@ -103,3 +103,14 @@ Times are from `date -u`.
   Per-bucket test CE (docs/analysis_freq_share_kmeans.json), share minus baseline: count 0: +2.64; 1-4: +0.16; 5-19: +0.05; 20-99: -0.004; 100-999: -0.077; >=1000: -0.063.
   Observation: the gain is on frequent words, and rare words get worse. This is the opposite of what class sharing was meant to do (let rare words borrow from their class). Inference: the gain comes from something else, perhaps the reparametrization or the weight decay on the residual spreading the embeddings out. The random-class control (running now) tests this: if it gains the same, k-means structure is not the cause.
 - 07:31 (EXP2 leftover) e2_hier_shortlist500 finished: best step 2200, test CE 5.707 (+0.076 vs 5.631), worse than hier_freq (+0.037). Class split (runs/e2_hier_shortlist500_500k_seed1/hier_split.json): class CE 4.256 vs 4.224 for the full softmax with the same classes imposed; within-class CE 1.451 vs 1.407. Both levels lose a little; neither explains the gap alone.
+- 08:15 All three class-shared embedding runs are done (test CE at refitted scale; baseline 5.631, best step 2100):
+
+  | run | best step | test CE | vs baseline | mean pairwise emb cos |
+  |---|---|---|---|---|
+  | share_kmeans90_wdr1 | 2100 | 5.598 | -0.033 | 0.029 |
+  | share_random90_wdr1 | 2200 | 5.660 | +0.029 | 0.033 |
+  | share_kmeans90_wdr0.1 | 2200 | 5.603 | -0.028 | 0.056 |
+
+  Per bucket (docs/analysis_freq_share.json; supersedes analysis_freq_share_kmeans.json, which was deleted as a duplicate subset): k-means beats random classes in every frequency bucket. Against the baseline, all share variants are worse on words seen fewer than 20 times and better on words seen 100-999 times (-0.08/-0.03/-0.09). On words seen >= 1000 times, wdr1 gains 0.06 and wdr0.1 gains nothing.
+  Interpretation: the k-means structure itself helps (k-means vs random: 0.062, about 4x the seed gap of 0.014), so the gain does not come from the reparametrization alone. The help does not reach the rare words it was designed for. One guess (not tested): words the baseline rarely saw stayed near their random initialization, so k-means on the baseline's embeddings groups them into junk classes, and sharing a junk class vector does them no good.
+  Caveat: one seed. The two k-means runs share seed 1, so their agreement is not independent evidence. Plan: after the queue, run share_kmeans90_wdr1 at seed 0 (baseline seed 0: 5.645).
