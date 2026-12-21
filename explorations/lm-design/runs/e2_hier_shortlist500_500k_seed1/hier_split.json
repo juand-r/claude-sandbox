@@ -1,0 +1,17 @@
+{
+ "run": "e2_hier_shortlist500_500k_seed1",
+ "baseline": "s2_full_d128_500k_seed1",
+ "n_tokens": 324992,
+ "hier": {
+  "class_ce": 4.25598017725244,
+  "within_class_ce": 1.4511073511761443,
+  "total_ce": 5.707087528428584,
+  "class_acc": 0.17239501280031508
+ },
+ "full": {
+  "class_ce": 4.224206372291472,
+  "within_class_ce": 1.4068109588202364,
+  "total_ce": 5.631017331111708,
+  "class_acc": 0.1778966866876723
+ }
+}
