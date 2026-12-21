@@ -154,3 +154,13 @@ Times are from `date -u`.
   Per bucket, share_at 500 (docs/analysis_freq_share_self.json): same pattern as with transferred classes. Words seen 0-19 times worse, 20-99 -0.04, 100-999 -0.09, >=1000 -0.03.
   Conclusion: the gain does not need classes from a separately trained model. Classes the model builds from its own embeddings at step 500 (validation CE about 5.76 then) give the same gain. Explanation 1 (transfer) is ruled out as the main source, on one seed. Explanations 2 (pooled gradient) and 3 (regularization toward the class mean) remain; this run does not separate them.
 - 18:46 Mechanism test, user approved (jobs_exp3_mech.txt; all self-built classes at step 500, seed 1). New option --share_mode. frozen + wd_res 1: class vectors set to the class means and never trained; the decay pulls each word toward its fixed class mean (regularization, no pooled gradient). learn + wd_res 0: class vectors trained, no decay on residuals (pooled gradient, no pull). none + wd_res 0: control for the latter, a plain model whose embedding decay drops from 0.1 to 0 at step 500. Reference: learn + wd_res 1 gave 5.598.
+- 20:17 Mechanism test results (seed 1, self-built classes at step 500; baseline 5.631):
+
+  | run | class vectors | decay on residual | best step | test CE | vs baseline |
+  |---|---|---|---|---|---|
+  | self_at500 (reference) | trained | 1.0 | 2200 | 5.598 | -0.033 |
+  | learn_wdr0 (pooled gradient only) | trained | 0 | 2200 | 5.597 | -0.034 |
+  | frozen_wdr1 (pull only) | fixed at class means | 1.0 | 2900 | 5.608 | -0.024 |
+  | none_wdr0 (control for learn_wdr0) | none | 0 | 2100 | 5.629 | -0.002 |
+
+  Interpretation: trained class vectors give the whole gain without any decay toward them, and dropping the embedding decay alone does nothing. The pull toward fixed class means also helps, by less, and the two do not add up. So the main ingredient is a learned vector shared by the words of a class. One seed; -0.024 vs -0.034 is under one seed gap apart.
