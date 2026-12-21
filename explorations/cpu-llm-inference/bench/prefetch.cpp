@@ -2,7 +2,7 @@
 #include <chrono>
 #include <cstdio>
 #include "../src/kern.h"
-int PREFETCH = 0; long LEAD = 0; float FEED_RATE = 0;
+int PREFETCH = 4352, PREFETCH2 = 17408;
 static double us(uint64_t c) { static double g = [] { auto a = std::chrono::steady_clock::now(); uint64_t x = __rdtsc(); while (std::chrono::steady_clock::now() - a < std::chrono::milliseconds(50)); return (__rdtsc() - x) / 50000.0; }(); return c / g; }
 int main() {
     us(1); const size_t N = 512ull << 20; const int T = 4; uint8_t* b = huge<uint8_t>(N * T); Team tm(T); tm.run([&](int t) { memset(b + t * N, 1, N); });

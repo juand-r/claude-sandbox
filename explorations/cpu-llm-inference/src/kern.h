@@ -52,37 +52,6 @@ struct Span { int k; uint64_t a = __rdtsc(); explicit Span(int k) : k(k) {} ~Spa
 #else
 #define SPAN(k)
 #endif
-// ------------------------------------------------------------------------------------------------ the weight feed
-// Every thread knows the sequence of weights it is going to read: its own range of every matrix, in order of use, round and
-// round. The feed is a cursor that runs ahead of the multiplications by up to LEAD bytes and prefetches into L2. It is
-// advanced from everywhere (multiplies, norms, attention, waiting at barriers), so memory never idles while a core computes.
-// The issue rate is paced by the clock: requests beyond what one core can pull from DRAM only reach L3, and delay everything else.
-extern long LEAD; extern float FEED_RATE;  // bytes ahead; bytes per time stamp tick
-struct Feed {
-    static constexpr long NEAR = 4352;
-    struct Region { const uint8_t* p; long bytes, start; }; std::vector<Region> reg; long total = 0; int r = 0; long off = 0, lead = 0; uint64_t last = 0;
-    void add(const uint8_t* p, long bytes) { reg.push_back({p, bytes, total}); total += bytes; }
-    void clear() { reg.clear(); total = off = lead = 0; r = 0; }
-    void begin(int region) {  // the thread starts on its range of this matrix: how far ahead is the cursor?
-        if (reg.empty()) return; lead = reg[r].start + off - reg[region].start; if (lead < 0) lead += total;
-        if (lead > 2 * LEAD) r = region, off = 0, lead = 0;
-    }
-    void skip(long bytes) { lead += bytes; off += bytes; if (off >= reg[r].bytes) { off -= reg[r].bytes; if (++r == (int)reg.size()) r = 0; } }
-    inline __attribute__((always_inline)) void used(long bytes) {  // the multiply consumed this much; never let the cursor fall behind what it needs next
-        if (!total) return; lead -= bytes; if (lead < NEAR) skip(NEAR - lead);
-    }
-    inline __attribute__((always_inline)) void issue(int lines) {
-        const uint8_t* q = reg[r].p + off; for (int i = 0; i < lines; i++) _mm_prefetch(q + i * 64, _MM_HINT_T1);
-        const long n = std::min<long>(lines * 64, reg[r].bytes - off); lead += n; off += n; if (off == reg[r].bytes) { off = 0; if (++r == (int)reg.size()) r = 0; }
-    }
-    inline __attribute__((always_inline)) void go() {  // outside multiplies: gain distance, paced by the clock
-        if (lead >= LEAD || !total) return;
-        const uint64_t t = __rdtsc(); const int lines = std::min(32, (int)((float)(long)(t - last) * FEED_RATE * (1.f / 64))); if (lines < 4) return; last = t; issue(lines);
-    }
-    inline __attribute__((always_inline)) void hold() { if (total && LEAD) issue(17); }  // inside multiplies: keep the distance
-};
-inline thread_local Feed FEED;
-
 // ------------------------------------------------------------------------------------------------ threads
 // A fixed team. run(f) executes f(tid) on every thread; inside, bar() is a barrier and loop() a dynamic loop.
 // Dynamic scheduling matters here: neighbours' load makes one vCPU 2-3x slower than another at times.
@@ -114,18 +83,18 @@ struct Team {
         SPAN(1);
         int e = ep.load(std::memory_order_relaxed);
         if (cnt.fetch_add(1, std::memory_order_acq_rel) + 1 == T) { cnt.store(0, std::memory_order_relaxed); for (int i = 0; i < T; i++) next[i].v.store(0, std::memory_order_relaxed); ep.store(e + 1, std::memory_order_release); }
-        else while (ep.load(std::memory_order_acquire) == e) { FEED.go(); _mm_pause(); }
+        else while (ep.load(std::memory_order_acquire) == e) _mm_pause();
     }
     static int first(int n, int t, int T) { return (int)((long)n * t / T); }
-    // f(i, following i, own) for i in [0, n). Each thread owns a contiguous range and works from its front; when done it steals
+    // f(i, following i) for i in [0, n). Each thread owns a contiguous range and works from its front; when done it steals
     // from the back of the others' (the front may already be in their caches). Items are claimed one ahead, so that f can
     // prefetch the start of its next one. The caller must pass a barrier afterwards.
     template <class F> void loop(int tid, int n, F f) {
-        int o = 0; struct It { int i; bool own; };
-        auto claim = [&]() -> It { for (; o < T; o++) { const int v = (tid + o) % T, lo = first(n, v, T), c = first(n, v + 1, T) - lo; auto left = [&](uint64_t x) { return (long)(x >> 32) + (long)(uint32_t)x < c; };
+        int o = 0;
+        auto claim = [&]() -> int { for (; o < T; o++) { const int v = (tid + o) % T, lo = first(n, v, T), c = first(n, v + 1, T) - lo; auto left = [&](uint64_t x) { return (long)(x >> 32) + (long)(uint32_t)x < c; };
                 if (!left(next[v].v.load(std::memory_order_relaxed))) continue;
-                const uint64_t x = next[v].v.fetch_add(o ? 1 : 1ull << 32, std::memory_order_relaxed); if (left(x)) return {o ? lo + c - 1 - (int)(uint32_t)x : lo + (int)(x >> 32), !o}; } return {-1, false}; };
-        for (It i = claim(), j; i.i >= 0; i = j) { j = claim(); f(i.i, j.i >= 0 ? j.i : i.i, i.own); }
+                const uint64_t x = next[v].v.fetch_add(o ? 1 : 1ull << 32, std::memory_order_relaxed); if (left(x)) return o ? lo + c - 1 - (int)(uint32_t)x : lo + (int)(x >> 32); } return -1; };
+        for (int i = claim(), j; i >= 0; i = j) { j = claim(); f(i, j >= 0 ? j : i); }
     }
     template <class F> void dyn(int tid, int n, F f) { loop(tid, n, f); bar(); }
 };
@@ -134,7 +103,6 @@ struct Team {
 struct Mat {
     int N = 0, K = 0;                  // N is padded to a multiple of 32
     uint8_t* w = nullptr; float* rs = nullptr;
-    int per = 1, region = -1;          // panels handled together as one work item; index in the feed
     size_t panel_bytes() const { return (size_t)K / 64 * STEP; }
     const uint8_t* panel(int p) const { return w + p * panel_bytes(); }
     int panels() const { return N / PN; }
@@ -208,25 +176,21 @@ inline void tiles_for(int M) {  // sums 0, 1 and activations 6: tokens 0..15; su
     _tile_loadconfig(&c); tile_m = M;
 }
 
-extern int PREFETCH;  // bytes ahead of the weight stream, to L1
+extern int PREFETCH, PREFETCH2;  // bytes ahead of the weight stream: to L1, and further ahead to L2 (0: off)
 // Quantized activations of a pass: q[step][token / 16][16 groups of 4 inputs][token % 16][4 inputs]; value = q * s[segment][token].
 // A scale of its own for every segment of SEG steps keeps an outlier from costing the whole token its precision.
 struct Act { int8_t* q; __m512 s[SEGMAX][MR / 16]; explicit Act(int Kmax) : q(huge<int8_t>((size_t)Kmax / 64 * XS)) {} };
 
 // Y[m / 16][n][m % 16] = sum_k W8[n][k] x[k][m] for one panel. following: this thread's next panel, for prefetching.
-// own: the panel belongs to this thread's range (and so to its feed), i.e. it was not stolen.
-inline void gemm_panel(const uint8_t* w, int steps, const Act& a, int M, __m512* Y, const uint8_t* following, bool own) {
+inline void gemm_panel(const uint8_t* w, int steps, const Act& a, int M, __m512* Y, const uint8_t* following) {
     SPAN(0); constexpr int AHEAD = 2;  // tiles are loaded this many steps after they are stored, once the stores have left the store buffer
     alignas(64) int8_t ring[4][2048]; alignas(64) int32_t C[2][4][256]; const size_t end = (size_t)steps * STEP; const int G = M > 16 ? 2 : 1;
-#ifdef CHECK_FEED
-    if (own && FEED.total && LEAD) { long at = FEED.reg[FEED.r].start + FEED.off - FEED.lead; if (at < 0) at += FEED.total; int q = 0; while (q + 1 < (int)FEED.reg.size() && FEED.reg[q + 1].start <= at) q++; if (FEED.reg[q].p + (at - FEED.reg[q].start) != w) die("feed out of step"); }
-#endif
     tiles_for(M); _tile_zero(0); _tile_zero(1); if (M > 16) { _tile_zero(2); _tile_zero(3); }
     for (int k = 0; k < steps + AHEAD; k++) {
         if (k < steps) {
             size_t at = (size_t)k * STEP + PREFETCH; const uint8_t* pf = at < end ? w + at : following + (at - end);
             for (int l = 0; l < STEP; l += 64) _mm_prefetch(pf + l, _MM_HINT_T0);
-            if (own) { FEED.used(STEP); FEED.hold(); }
+            if (PREFETCH2) { at = (size_t)k * STEP + PREFETCH2; pf = at < end ? w + at : following + (at - end); for (int l = 0; l < STEP; l += 64) _mm_prefetch(pf + l, _MM_HINT_T1); }
             unpack_step(w + (size_t)k * STEP, ring[k & 3]);
         }
         if (k < AHEAD) continue;
@@ -293,7 +257,7 @@ template <class Mask> void attend8(KV& kv, int h, const f16* q, int R, int lo, i
     SPAN(2); const int b0 = lo / 32, b1 = (hi + 31) / 32, L = (b1 - b0) * 32;
     static thread_local f16* s = huge<f16>(8 * 65536);
     for (int b = b0; b < b1; b++) {
-        FEED.go(); const f16* K = kv.K + ((size_t)h * kv.cap + b * 32) * KV::D; __m512h a[8]; for (auto& x : a) x = _mm512_setzero_ph();
+        const f16* K = kv.K + ((size_t)h * kv.cap + b * 32) * KV::D; __m512h a[8]; for (auto& x : a) x = _mm512_setzero_ph();
         for (int d = 0; d < KV::D; d++) { const __m512h kd = _mm512_load_ph(K + d * 32);
 #pragma GCC unroll 8
             for (int r = 0; r < 8; r++) a[r] = _mm512_fmadd_ph(kd, _mm512_set1_ph(q[r * KV::D + d]), a[r]); }

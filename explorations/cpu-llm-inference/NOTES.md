@@ -43,6 +43,7 @@ src/engine.h ("ember"): AMX multiply over 4-bit weights, up to 32 token rows per
   perplexity 17.84 against 17.78, same top token 96.3%. The 4-bit model itself has KL 0.071 against BF16 (perplexity 16.97).
   Pitfall: this GGUF sets add_bos_token = false, so llama-perplexity runs without the start token and reports 35.2 instead of 17.8.
 - One pass over the target (16 tokens), same moment: full pass 20.2 ms, multiplies alone 15.7, reading the weights alone 12.9.
-- Weight feed: per-core prefetch cursor over the whole cyclic sequence of weights, advanced also during norms, attention and waiting.
-  Prefetches land in L2 only below about 14 GB/s per core; faster requests go to L3 (results/prefetch.txt), so it is paced by the clock.
-  First attempts were slower because of (1) a cursor that fell behind, (2) reading the clock at every step. Now 5-8% faster passes.
+- Tried and removed: a "weight feed", a per-core prefetch cursor over the whole cyclic sequence of weights, advanced also during norms,
+  attention and waiting. Prefetches land in L2 only below about 14 GB/s per core; faster requests go to L3 (results/prefetch.txt).
+  After fixing a cursor that fell behind and a clock read per step, it gave 29.21 ms per round against 29.19 ms for a fixed
+  prefetch 17 KB ahead (31.9 ms without any far prefetch). No gain for a lot of code. (Commit "weight feed" has the code.)
