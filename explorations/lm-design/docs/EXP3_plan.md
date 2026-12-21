@@ -126,3 +126,9 @@ Times are from `date -u`.
   | 3 | 7.38 | 1604 | 0.005 | 0.016 | +0.006 |
 
   (Uniform attention over 8,192 words would have entropy 9.01.) The top attended words are the same frequent function words (" and", ",", " in", " of", " @-@", " to") at every example position in layers 1-3, whatever the context. Interpretation: the sublayer learned close to a fixed read of a few frequent words, close to a constant bias, and the network barely relies on it. It does not retrieve candidate next words: the target gets 0.3-0.5% of the mass.
+- 12:47 e3_overlap_kmeans2x finished: best step 2200 (stopped 2700), test CE 5.656 at fitted temperature 0.736. That is +0.025 vs the baseline and -0.015 vs the single-clustering hierarchy hier_kmeans (5.671); the -0.015 is about the seed gap (0.014), so not distinguishable on one seed. Training took 14,675 s (4.1 h), vs about 2,000 s for the baseline.
+  How it uses the two clusterings (analyze_overlap.py, runs/e3_overlap_kmeans2x_500k_seed1/overlap_analysis.json; first 65,536 test tokens, on which its CE is 5.552):
+  - The class step gives 0.498 of its mass to clustering A's classes, so the two routes get equal weight on average.
+  - The share of the target's probability that comes via route A averages 0.49. Route A carries more than 90% of it at 13% of positions; route B carries more than 90% at 15%. At the other 72% both routes contribute.
+  - Through one route alone, -log p_A(y) = 6.80 and -log p_B(y) = 6.69. If the routes were redundant copies, each would be about CE + log 2 = 6.24, so the routes are partly complementary.
+  Interpretation: the model behaves like an equal mixture of two hierarchies rather than picking one clustering. Mixing gains a little over one hierarchy but does not close the gap to the full softmax.
