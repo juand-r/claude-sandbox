@@ -23,3 +23,12 @@ Licence: LFM Open License v1.0.
 - Plain: 28.8 tok/s (4 threads), 19.6 (3 threads), 16.8 (2 threads), 16.4 (4 threads, --no-repack).
 - With DFlash2 (15 drafted): 21.2 tok/s. With DSpark (8 drafted): 25.5 tok/s. Both slower than plain on this CPU
   (1 prompt per set, 160 tokens each). DFlash2 accepted 611 of 2586 drafted; about 4.2 tokens per pass.
+
+## Engine v1 works (22:35)
+src/engine.h ("ember"): AMX multiply over 4-bit weights, up to 32 token rows per pass, DFlash2 tree drafting.
+- Kernel cost barely depends on rows: 24.7 GB/s of weights per thread at 1 row, 19.7 GB/s at 32 rows (weights in L2).
+- Five prompts, 160 tokens each: plain 41.0 tok/s; tree of 15: 155.0 tok/s (5.37 tokens per pass, 34.7 ms per pass);
+  tree of 31: 130.8 tok/s (6.02 per pass, 46.0 ms). All 800 tokens identical to plain greedy decoding in both cases.
+- Per pass at 15 nodes: target 24.1 ms, head 3.7, draft layers 4.8, draft head and tree 1.6, context injection 0.5.
+- The draft vocabulary (48k most frequent tokens) uses token counts shipped with Liquid4All/lfm3-metal. That repository shows no
+  licence file, so the counts are read from its clone and not copied here.
