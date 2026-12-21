@@ -11,6 +11,10 @@ The user's stated priorities are data efficiency and interpretability.
 - `docs/papers_continuous_output.md`: notes on models that predict the next word's embedding.
 - `docs/EXP1_ball_loss_plan.md`: experiment 1 (cross-entropy over a ball around the predicted
   embedding): plan, stages, change log.
+- `docs/EXP1_report.md` (and .pdf): experiment 1 report. `docs/EXP1b_fallback_eval.md`: set + fallback scoring.
+- `docs/papers_sparse_outputs.md`, `docs/papers_hierarchical_outputs.md`: reading notes for experiment 2.
+- `docs/EXP2_plan.md`: experiment 2 (hierarchy, sparse outputs, softer ball): plan and log.
+  `docs/EXP2_report.md`: its report.
 - `docs/NOTES.md`: process lessons.
 
 ## Experiment 1 code
@@ -30,3 +34,20 @@ python plot_curves.py s2_ docs/figs/s2_curves.png
 - `train.py`: training with early stopping, full-softmax evaluation, scale refit.
 - Results: `runs/<name>/result.json` and `log.jsonl` (committed); `ckpt_best.pt` (local only, gitignored).
 - `run_stage2.sh`, `jobs_stage3.txt`: earlier job lists, superseded by `jobs_queue2.txt` (see change log).
+
+## Experiment 2 additions
+
+```
+./run_queue.sh jobs_exp2e.txt   # last job list used (MAXJOBS=2 THREADS=2); earlier lists jobs_exp2*.txt
+./post_exp2.sh                  # post-hoc analysis of finished runs (one thread each)
+python compare_exp2.py          # results table against the paired full-softmax baseline
+python fig_exp2.py              # docs/figs/exp2_hier.png
+```
+
+- `classes.py`: word-to-class maps (frequency bins, shortlist, k-means, nearest class vector).
+- `lm.py` losses added: hier, hier_gated, entmax15, sparsemax, full_ball, ball_rand, full_cls.
+- `eval_fallback.py`: score a model as its top-k set + unigram fallback (a proper distribution).
+- `eval_support.py`: the same with an entmax/sparsemax model's own support as the set.
+- `analyze_hier.py`: split test CE into class CE + within-class CE, for a hierarchy and for the full
+  softmax with the same classes imposed.
+- `train.py` now writes a resumable `ckpt_last.pt` at every evaluation; a rerun resumes from it.
