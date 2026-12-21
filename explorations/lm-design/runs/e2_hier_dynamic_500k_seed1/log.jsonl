@@ -1,0 +1,1 @@
+{"step": 100, "epochs": 0.8192, "train_loss": 6.75022554397583, "val_es": 6.9373463371261925, "scale": 9.893775939941406, "time": 227.74799299240112, "temperature_fitted": 0.9976303295331747, "val_es_learned_scale": 6.937424512292075, "class_acc": 0.1103515625, "class_ce": 4.105645179748535, "word_in_class_ce": 2.644580125808716, "n_nonempty_classes": 90, "largest_class": 204}

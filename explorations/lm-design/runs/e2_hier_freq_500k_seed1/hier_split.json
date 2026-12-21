@@ -1,0 +1,17 @@
+{
+ "run": "e2_hier_freq_500k_seed1",
+ "baseline": "s2_full_d128_500k_seed1",
+ "n_tokens": 324992,
+ "hier": {
+  "class_ce": 3.667074358993837,
+  "within_class_ce": 2.0013882072481786,
+  "total_ce": 5.668462566242015,
+  "class_acc": 0.18118907542339505
+ },
+ "full": {
+  "class_ce": 3.6465216776009104,
+  "within_class_ce": 1.984495679052292,
+  "total_ce": 5.631017356653202,
+  "class_acc": 0.18152139129578573
+ }
+}
