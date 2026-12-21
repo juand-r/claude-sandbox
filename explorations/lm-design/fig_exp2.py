@@ -3,7 +3,8 @@
 Writes docs/figs/exp2_hier.png. Metric on every curve: CE on the first 65,536 validation tokens at a
 scale (full softmax) or temperature (hierarchy) refitted at each evaluation, i.e. the early-stopping
 metric. Runs that do not exist yet are skipped. The old-protocol hierarchy run and the entmax run are
-left out: their logged metric is not this one.
+left out: their logged metric is not this one. The gated hierarchy is left out because its curve lies
+above the plotted range (6.4-6.9 nats at steps 100-1000).
 """
 import json
 import os
@@ -20,7 +21,6 @@ BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN = "#257de0", "#f47230", "#00b894", "#
 RUNS = [("s2_full_d128_500k_seed1", "full softmax", BLUE),
         ("e2_hier_freq_500k_seed1", "hierarchy, frequency bins", ORANGE),
         ("e2_hier_kmeans_500k_seed1", "hierarchy, k-means classes", AQUA),
-        ("e2_hier_freq_gated_500k_seed1", "hierarchy, frequency bins, gated", YELLOW),
         ("e2_hier_dynamic_500k_seed1", "hierarchy, dynamic classes", MAGENTA),
         ("e2_full_cls_kmeans_lam1_500k_seed1", "full softmax + class loss", GREEN)]
 
@@ -32,6 +32,8 @@ def main():
         if not os.path.exists(p):
             continue
         rows = [json.loads(l) for l in open(p)]
+        if not rows:
+            continue
         x, y = [r["step"] for r in rows], [r["val_es"] for r in rows]
         ax.plot(x, y, color=color, lw=2, label=label)
         i = min(range(len(y)), key=y.__getitem__)

@@ -87,13 +87,80 @@ vector h. Empty classes get zero probability.
 
 ### 4.1 Hierarchy
 
-(to be filled in)
+Observation. No hierarchy beat the full softmax. The two ungated hierarchies end about 0.04 nats worse
+on test (Table 1).
+
+Table 1. Test cross-entropy, nats per token, at the refitted scale (full softmax) or temperature
+(hierarchy). Same seed, data and model size throughout. "Best step" is the evaluation with the lowest
+validation CE; training stops after 5 evaluations without improvement or at 4,000 steps.
+
+| Run | Test CE | Minus full | Best step |
+|---|---|---|---|
+| full softmax (s2_full_d128_500k_seed1) | 5.631 | 0 | 2100 |
+| hierarchy, frequency bins (hier_freq) | 5.668 | +0.037 | 3800 (cap at 4000) |
+| hierarchy, k-means classes (hier_kmeans) | 5.671 | +0.040 | 3400 |
+| hierarchy, frequency bins, early-stopped on CE at the learned temperature (old protocol) | 5.720 | +0.089 | 1200 |
+| hierarchy, frequency bins, gated (the user's version) | stopped at step 1000: validation 6.434 against 5.651 for ungated hier_freq at the same step | | |
+
+![](figs/exp2_hier.png)
+
+Figure 1. Validation CE during training (the early-stopping metric: CE on the first 65,536 validation
+tokens, refitted at each evaluation). The hierarchies fall behind early and stay about 0.06-0.08 nats
+behind, but keep improving for longer than the full softmax.
+
+Observation. The hierarchies keep improving for much longer before they start to overfit: their best
+steps are 3,400 and 3,800, against 2,100 for the full softmax. The frequency-bin run was still
+improving when the 4,000-step cap stopped it.
+
+Observation. The early-stopping protocol matters a lot. In the first hierarchy run, early stopping used
+CE at the learned temperature, while the full baseline uses CE at a refitted scale. That run stopped at
+step 1,200 and ended 0.089 nats behind. With the same refitting protocol for both (Section 3), the same
+configuration ends 0.037 behind. The learned scale of the full model is also overconfident late in
+training: its CE at the learned scale is lowest at step 1,400 and flat from step 1,000 on, while its CE at the refitted scale keeps falling until step 2,100.
+
+Where the hierarchy loses. Any distribution over words can be split exactly into a class term and a
+within-class term, -log p(y) = -log p(class of y) - log p(y | its class). Table 2 does this for each
+hierarchy and for the full softmax with the same classes imposed afterwards (the class probability is
+then the summed softmax probability of the class's words; analyze_hier.py).
+
+Table 2. Test CE split into class and within-class parts (nats per token).
+
+| Classes | Model | Class CE | Within-class CE | Total | Top class correct |
+|---|---|---|---|---|---|
+| frequency bins | hierarchy | 3.667 | 2.001 | 5.668 | 0.181 |
+| frequency bins | full softmax, same classes imposed | 3.647 | 1.984 | 5.631 | 0.182 |
+| k-means | hierarchy | 2.961 | 2.710 | 5.671 | 0.337 |
+| k-means | full softmax, same classes imposed | 2.933 | 2.698 | 5.631 | 0.336 |
+
+Observation. The hierarchies lose on both levels: 0.020 and 0.017 nats with frequency bins, 0.028 and
+0.012 with k-means classes. They pick the top class as often as the full softmax does; they are less
+well calibrated about it.
+
+Interpretation.
+- At this scale a two-level factorization costs about 0.04 nats (4% in perplexity). That is smaller
+  than the 10-15% reported in earlier work (Section 2), but it has the same sign. A model that must
+  first commit probability to a class, with one vector per class, is a more constrained version of the
+  full softmax, which can express any class probability as a sum over its words.
+- Classes built from a trained model's embeddings did no better than frequency bins. I had predicted
+  the opposite, from a split of the first (old-protocol) run, in which most of the loss sat at the class
+  level. That run was undertrained; with fair early stopping the split is roughly even and the
+  prediction fails. One possible reason, untested: the k-means classes come from a model trained on the
+  same 0.5M tokens, so they may be too noisy to help.
+- The gated version, which trains the within-class distribution only when the top class is right
+  (about 22% of training positions by the end), is far worse, and the gap closes only slowly (0.94 nats at step 300,
+  0.78 at step 1,000). Withholding the fine signal removes most of the training signal for the word
+  level, and the coarse feedback does not make up for it.
+
+Caveats. One seed. Seed-to-seed variation of the full model at this budget is about 0.014 nats (seed 0
+gives 5.645, seed 1 gives 5.631), so a 0.04 gap is probably real, but the k-means versus frequency-bin
+difference (0.003) is not. The frequency-bin run hit the step cap; a higher cap might narrow its gap a
+little. The hierarchies also used 1.6-1.8 times as many steps as the full softmax.
 
 ### 4.2 Sparse outputs: 1.5-entmax
 
-Observation. The 1.5-entmax model is far behind the full softmax however it is scored (Table 2).
+Observation. The 1.5-entmax model is far behind the full softmax however it is scored (Table 3).
 
-Table 2. Test cross-entropy (nats per token) of the entmax model and the paired full-softmax model.
+Table 3. Test cross-entropy (nats per token) of the entmax model and the paired full-softmax model.
 "Set + fallback" gives probability (1 - eps) to a set of words, distributed inside the set by the
 model, and eps to all other words in proportion to their unigram frequency; eps and one temperature are
 fitted on validation (eval_support.py, eval_fallback.py). Recall is the fraction of test positions whose
