@@ -101,6 +101,11 @@ validation CE; training stops after 5 evaluations without improvement or at 4,00
 | hierarchy, k-means classes (hier_kmeans) | 5.671 | +0.040 | 3400 |
 | hierarchy, frequency bins, early-stopped on CE at the learned temperature (old protocol) | 5.720 | +0.089 | 1200 |
 | hierarchy, frequency bins, gated (the user's version) | stopped at step 1000: validation 6.434 against 5.651 for ungated hier_freq at the same step | | |
+| hierarchy, dynamic classes (reassigned every 100 steps) | stopped at step 800: validation 5.884 against 5.693 for hier_freq at the same step | | |
+
+The gated and dynamic runs were stopped by hand to fit the time window (Section 6); their checkpoints
+are kept and they can be resumed. Both were far behind and closing the gap slowly at the point they
+were stopped, so I treat them as clear negatives at this scale, not as final numbers.
 
 ![](figs/exp2_hier.png)
 
@@ -146,6 +151,12 @@ Interpretation.
   level. That run was undertrained; with fair early stopping the split is roughly even and the
   prediction fails. One possible reason, untested: the k-means classes come from a model trained on the
   same 0.5M tokens, so they may be too noisy to help.
+- Dynamic classes (each word joins the class whose learned vector is nearest, recomputed every 100
+  steps) made training unstable. Validation CE jumped by up to 0.3 nats between evaluations, in step
+  with reassignments, and the largest class swung between about 900 and 2,600 words. A word that
+  changes class loses what its old class vector and within-class competitors had learned. Mnih &
+  Hinton suggested rebuilding the tree during training but did not try it; this crude version of the
+  idea does not work.
 - The gated version, which trains the within-class distribution only when the top class is right
   (about 22% of training positions by the end), is far worse, and the gap closes only slowly (0.94 nats at step 300,
   0.78 at step 1,000). Withholding the fine signal removes most of the training signal for the word
