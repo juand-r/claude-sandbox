@@ -23,6 +23,7 @@ Usage example:
 """
 import argparse
 import copy
+import dataclasses
 import json
 import math
 import os
@@ -206,6 +207,24 @@ def fit_scale(model, data, s0, tol=1e-3):
     return s
 
 
+@torch.no_grad()
+def start_self_sharing(model, n_classes, seed):
+    """--share_classes self: cluster the model's current word vectors (spherical k-means) and rewrite each as
+    class vector + residual, the class vector being the plain mean of its words' vectors. The word vectors
+    are unchanged by the rewrite. Returns fields for the log."""
+    emb = model.emb
+    assert not emb.cls.any(), "class vectors must still be zero"
+    E = emb.res.detach().clone()
+    class_of, _ = kmeans_classes(E, n_classes, seed=seed)
+    size = torch.bincount(class_of, minlength=n_classes)
+    mean = torch.zeros_like(emb.cls).index_add_(0, class_of, E) / size.clamp_min(1).unsqueeze(-1).to(E.dtype)
+    emb.set_classes(class_of)
+    emb.cls.copy_(mean)
+    emb.res.sub_(mean[class_of])
+    assert torch.allclose(emb.weight, E, atol=1e-6), "rewrite changed the word vectors"
+    return {"share_n_nonempty": int((size > 0).sum()), "share_largest": int(size.max())}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--name", required=True)
@@ -234,9 +253,11 @@ def main():
     ap.add_argument("--n_classes", type=int, default=0, help="hierarchical head: number of classes")
     ap.add_argument("--classes", choices=CLASS_SCHEMES, help="hierarchical head: how words are assigned to classes")
     ap.add_argument("--class_source", help="kmeans classes: run whose ckpt_best.pt embeddings are clustered")
-    ap.add_argument("--share_classes", choices=("kmeans", "kmeans_shuffled"),
+    ap.add_argument("--share_classes", choices=("kmeans", "kmeans_shuffled", "self"),
                     help="word vectors = class vector + residual; classes from k-means on --class_source "
-                         "(kmeans_shuffled: same class sizes, words assigned at random)")
+                         "(kmeans_shuffled: same class sizes, words assigned at random; self: plain embedding "
+                         "until --share_at, then k-means on the model's own embeddings)")
+    ap.add_argument("--share_at", type=int, default=0, help="--share_classes self: step at which sharing starts")
     ap.add_argument("--n_share_classes", type=int, default=0)
     ap.add_argument("--wd_res", type=float, help="weight decay on the word residuals (default: --wd)")
     ap.add_argument("--vattn", choices=("flat", "2level"), help="attention over the vocabulary in every block")
@@ -259,7 +280,10 @@ def main():
     assert not aux or a.classes in ("freq", "kmeans"), "full_cls supports freq and kmeans classes"
     assert (a.share_classes is None) == (a.n_share_classes == 0), "--share_classes needs --n_share_classes"
     assert (a.vattn == "2level") == (a.vattn_classes > 0), "2level vocabulary attention needs --vattn_classes"
-    uses_kmeans = a.classes in ("kmeans", "kmeans2x") or a.share_classes is not None or a.vattn == "2level"
+    self_share = a.share_classes == "self"
+    assert self_share == (a.share_at > 0), "--share_classes self needs --share_at > 0 (and only it)"
+    uses_kmeans = a.classes in ("kmeans", "kmeans2x") or a.share_classes in ("kmeans", "kmeans_shuffled") \
+        or a.vattn == "2level"
     assert uses_kmeans == (a.class_source is not None), "--class_source is needed exactly when k-means is used"
     assert a.classes != "kmeans2x" or (a.n_classes % 2 == 0 and a.loss == "hier"), "kmeans2x: even n_classes, hier"
 
@@ -280,12 +304,27 @@ def main():
                  n_codes=2 * 8192 if a.classes == "kmeans2x" else 0, n_share_classes=a.n_share_classes,
                  vattn=a.vattn or "", vattn_classes=a.vattn_classes)
     assert cfg.vocab_size == 8192
-    model = LM(cfg)
+    if self_share:
+        # Same initial weights and random state as the plain model of this seed: build the plain model, put
+        # its embedding into the residual (class vectors zero), then restore the RNG state the plain build
+        # left. Until --share_at the run then matches the plain baseline exactly.
+        plain = LM(dataclasses.replace(cfg, n_share_classes=0))
+        rng_after_plain = torch.get_rng_state()
+        model = LM(cfg)
+        sd = plain.state_dict()
+        sd["emb.res"] = sd.pop("emb.weight")
+        sd["emb.cls"] = torch.zeros_like(model.emb.cls)
+        sd["emb.class_of"] = torch.zeros_like(model.emb.class_of)
+        model.load_state_dict(sd)
+        torch.set_rng_state(rng_after_plain)
+        del plain, sd
+    else:
+        model = LM(cfg)
     src_emb = None
     if a.class_source is not None:
         src_emb = torch.load(os.path.join(HERE, "runs", a.class_source, "ckpt_best.pt"),
                              map_location="cpu")["state_dict"]["emb.weight"]
-    if a.share_classes is not None:
+    if a.share_classes in ("kmeans", "kmeans_shuffled"):
         share_of, _ = kmeans_classes(src_emb, a.n_share_classes, seed=a.seed)
         if a.share_classes == "kmeans_shuffled":  # same class sizes, random membership
             share_of = share_of[torch.randperm(len(share_of), generator=torch.Generator().manual_seed(a.seed))]
@@ -328,8 +367,9 @@ def main():
     scales = ("log_scale", "cls_log_scale")
     no_decay = [p for n, p in model.named_parameters() if p.dim() < 2 and n not in scales]
     groups = [{"params": decay, "weight_decay": a.wd}, {"params": no_decay, "weight_decay": 0.0}]
-    if a.share_classes is not None:
-        groups.append({"params": [model.emb.res], "weight_decay": wd_res})
+    if a.share_classes is not None:  # self: the plain decay until --share_at, then wd_res
+        res_group = len(groups)
+        groups.append({"params": [model.emb.res], "weight_decay": a.wd if self_share else wd_res})
     if not a.fix_scale:
         groups.append({"params": [model.log_scale], "weight_decay": 0.0, "lr": a.lr * a.scale_lr_mult})
     if hier:
@@ -379,9 +419,14 @@ def main():
         loss, diag = compute_loss(model, x, y, loss_name, a.k, a.lam, a.n_random)
         opt.zero_grad(set_to_none=True)
         loss.backward()
+        if self_share and step <= a.share_at:
+            model.emb.cls.grad = None  # class vectors frozen at zero (AdamW skips them) until sharing starts
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step()
         sched.step()
+        if self_share and step == a.share_at:
+            diag.update(start_self_sharing(model, a.n_share_classes, a.seed))
+            opt.param_groups[res_group]["weight_decay"] = wd_res
         if a.classes == "dynamic" and step % a.reassign_every == 0:
             model.set_classes(nearest_classes(model.emb.weight.detach(), model.cls_emb.weight.detach()))
             diag["n_nonempty_classes"] = int((model.class_size > 0).sum())

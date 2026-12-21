@@ -335,6 +335,25 @@ def test_shared_embedding_is_class_plus_residual():
     assert m.n_params() == LM(C).n_params()  # non-embedding parameters unchanged
 
 
+def test_start_self_sharing_keeps_vectors_and_logits():
+    from train import start_self_sharing
+    m = LM(Config(**{**C.__dict__, "n_share_classes": 4}))
+    with torch.no_grad():
+        m.emb.cls.zero_()
+    m.eval()
+    x, y = batch()
+    W0, logits0 = m.emb.weight.clone(), m.logits(m.hidden(x))
+    info = start_self_sharing(m, 4, seed=0)
+    assert torch.allclose(m.emb.weight, W0, atol=1e-6)
+    assert torch.allclose(m.logits(m.hidden(x)), logits0, atol=1e-5)
+    assert m.emb.cls.abs().sum() > 0 and info["share_n_nonempty"] >= 1
+    # each class vector is the mean of its words' vectors, so residuals average to zero within a class
+    for k in range(4):
+        sel = m.emb.class_of == k
+        if sel.any():
+            assert torch.allclose(m.emb.res[sel].mean(0), torch.zeros(C.d_model), atol=1e-6)
+
+
 def _overlap_model(n_classes, code_word, code_class):
     m = LM(Config(**{**C.__dict__, "n_classes": n_classes, "n_codes": len(code_word)}))
     m.set_codes(code_word, code_class)
