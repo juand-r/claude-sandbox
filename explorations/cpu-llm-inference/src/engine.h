@@ -50,7 +50,7 @@ struct Engine {
     f16* Q = huge<f16>(HKV * 4 * MR * D);
     std::vector<Cand> cands = std::vector<Cand>(64 * MR * 32);    // [thread][token][up to 32]
     // the batch
-    int short_[MR][32]; int M = 0, base = 0; int tok[MR], depth[MR], parent[MR]; uint32_t anc[MR]; int best[MR];
+    int short_[MR][32]; int M = 0, base = 0; int tok[MR], depth[MR], parent[MR]; uint32_t anc[MR]; int best[MR]; float best_v[MR];
     struct Win { __m512i tok, st; __mmask16 from_state; } win[KW - 1][GM];   // where each token's conv inputs come from
     struct RopeV { __m512 c[GM][64], s[GM][64]; } rv_full, rv_swa, rv_d;
     Timers tt;
@@ -301,7 +301,7 @@ struct Engine {
             top_scan(tid, cold_head, az, M, TOPS, nullptr); if (!tid) for (int r = 0; r < M; r++) for (int i = 0; i < TOPS; i++) short_[r][TOPC + i] = cold[cands[r * 32 + i].id];
             n += TOPS; tm.bar();
         }
-        for (int r = tid; r < M; r += tm.T) { Cand b{-INFINITY, 0}; for (int i = 0; i < n; i++) { int id = SKR ? short_[r][i] : cands[r * 32 + i].id; float v = dot_embed(hA + r * H, id); if (v > b.v) b = {v, id}; } best[r] = b.id; }
+        for (int r = tid; r < M; r += tm.T) { Cand b{-INFINITY, 0}; for (int i = 0; i < n; i++) { int id = SKR ? short_[r][i] : cands[r * 32 + i].id; float v = dot_embed(hA + r * H, id); if (v > b.v) b = {v, id}; } best[r] = b.id; best_v[r] = b.v; }
         tm.bar(); if (!tid) tt.t[1] += ck.lap();
     }
     // keep tokens path[0..n) (path[i] has depth i): compact caches, conv states and taps; the cache then holds base + n tokens
@@ -387,7 +387,10 @@ struct Engine {
     }
 
     // --- generation --------------------------------------------------------------------------------------------------
-    struct Result { std::vector<int> out; double prefill_s = 0, decode_s = 0; int passes = 0; };
+    struct Result { std::vector<int> out; double prefill_s = 0, decode_s = 0; int passes = 0, relaxed = 0; };
+    // Bounded acceptance: a drafted token is also taken when its target logit is within `slack` of the best one, i.e. when its
+    // probability is at least exp(-slack) times that of the target's first choice. 0 = exact greedy decoding.
+    float slack = 0;
     void reset() { base = 0; for (auto& y : L) if (y.conv) memset(y.state, 0, H * W * 4); }
     void chain(const int* t, int n) { M = n; for (int i = 0; i < n; i++) tok[i] = t[i], depth[i] = i, parent[i] = i - 1; }
     // nodes = 0: one token per pass. Otherwise a tree of `nodes` drafted tokens per pass.
@@ -405,7 +408,10 @@ struct Engine {
                 if (nodes) { draft_block(tid, anchor, base); draft_tree(tid, anchor, nodes); }
                 else { if (!tid) chain(&anchor, 1); tm.bar(); }
                 fwd(tid); greedy(tid);
-                if (!tid) { np = 0; int r = 0; for (;;) { path[np++] = r; int t = best[r], nx = -1; R.out.push_back(t); if ((stop_eos && t == EOS_TOKEN) || (int)R.out.size() >= max_new) { stop = true; break; }
+                if (!tid) { np = 0; int r = 0; for (;;) { path[np++] = r; int t = best[r], nx = -1;
+                        if (slack > 0) { bool hit = false; for (int c = r + 1; c < M; c++) hit |= parent[c] == r && tok[c] == t;
+                            if (!hit) { float bv = best_v[r] - slack; for (int c = r + 1; c < M; c++) if (parent[c] == r) { const float v = dot_embed(hA + r * H, tok[c]); if (v >= bv) bv = v, t = tok[c]; } R.relaxed += t != best[r]; } }
+                        R.out.push_back(t); if ((stop_eos && t == EOS_TOKEN) || (int)R.out.size() >= max_new) { stop = true; break; }
                         for (int c = r + 1; c < M; c++) if (parent[c] == r && tok[c] == t) { nx = c; break; } if (nx < 0) break; r = nx; } anchor = R.out.back(); R.passes++; if (dump) for (int i = 0; i < np; i++) dump_row(0, best[path[i]], hA + path[i] * H); }
                 tm.bar(); Clock c2; commit(tid, path, np); if (!tid) tt.t[5] += c2.lap(); if (nodes) inject(tid, np, base);
                 if (!tid) base += np; tm.bar();
