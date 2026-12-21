@@ -1,0 +1,16 @@
+plain      resident  32 MB: resident read   44.2 GB/s, stream  45.4 GB/s
+nta+1K     resident  32 MB: resident read   43.8 GB/s, stream  29.3 GB/s
+nta+4K     resident  32 MB: resident read   30.9 GB/s, stream  20.7 GB/s
+t1+4K      resident  32 MB: resident read   39.5 GB/s, stream  39.8 GB/s
+plain      resident  96 MB: resident read   29.3 GB/s, stream  28.5 GB/s
+nta+1K     resident  96 MB: resident read   31.2 GB/s, stream  20.2 GB/s
+nta+4K     resident  96 MB: resident read   30.4 GB/s, stream  18.7 GB/s
+t1+4K      resident  96 MB: resident read   36.1 GB/s, stream  38.4 GB/s
+plain      resident 160 MB: resident read   36.8 GB/s, stream  34.2 GB/s
+nta+1K     resident 160 MB: resident read   34.6 GB/s, stream  24.3 GB/s
+nta+4K     resident 160 MB: resident read   45.5 GB/s, stream  20.5 GB/s
+t1+4K      resident 160 MB: resident read   43.4 GB/s, stream  50.4 GB/s
+plain      resident 208 MB: resident read   44.1 GB/s, stream  43.8 GB/s
+nta+1K     resident 208 MB: resident read   36.5 GB/s, stream  23.0 GB/s
+nta+4K     resident 208 MB: resident read   40.7 GB/s, stream  18.2 GB/s
+t1+4K      resident 208 MB: resident read   36.3 GB/s, stream  41.5 GB/s
