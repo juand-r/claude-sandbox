@@ -1,0 +1,1 @@
+--name e3_share_kmeans90_wdr1_500k_seed0 --loss full --share_classes kmeans --n_share_classes 90 --wd_res 1.0 --class_source s2_full_d128_500k --d_model 128 --budget 500000 --seed 0

@@ -132,3 +132,4 @@ Times are from `date -u`.
   - The share of the target's probability that comes via route A averages 0.49. Route A carries more than 90% of it at 13% of positions; route B carries more than 90% at 15%. At the other 72% both routes contribute.
   - Through one route alone, -log p_A(y) = 6.80 and -log p_B(y) = 6.69. If the routes were redundant copies, each would be about CE + log 2 = 6.24, so the routes are partly complementary.
   Interpretation: the model behaves like an equal mixture of two hierarchies rather than picking one clustering. Mixing gains a little over one hierarchy but does not close the gap to the full softmax.
+- 12:51 Queued a seed-0 repeat of share_kmeans90_wdr1 (jobs_exp3_seed0.txt, separate runner, disjoint job). Its classes come from k-means on the seed-0 baseline s2_full_d128_500k (test CE 5.645), so the repeat is independent of seed 1 in both training and classes. Compare against 5.645.
