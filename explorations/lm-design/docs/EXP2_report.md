@@ -1,7 +1,7 @@
 # Experiment 2: hierarchical outputs, sparse outputs, and softer versions of the ball
 
-CPU pilot, 20-21 December 2026. Two runs (switch1000_ball and hier_shortlist500) were still running
-when this was written; everything else here is final for this window.
+CPU pilot, 20-21 December 2026. One run (hier_shortlist500) had just started when this was written, and
+switch1000_ball was 400 steps past its switch; everything else here is final for this window.
 
 ## Summary
 
@@ -16,7 +16,9 @@ Three families were tested, all against the same full-softmax baseline with the 
    fallback, against 5.63). Its support averages 800-1,000 words and is a worse plausible set than
    the full-softmax model's own top 256 words.
 3. Additions to the full softmax: a class-level auxiliary loss changed nothing (+0.002); mixing in the
-   ball loss cost 0.06 nats.
+   ball loss cost 0.06 nats. Training normally and then switching to the ball loss (the user's
+   warm-start idea) made validation CE worse at every evaluation after the switch (+0.45 nats within
+   100 steps, +0.81 after 400).
 
 None beat the full softmax. An early hierarchy result (0.09 nats worse) came from an unequal
 early-stopping protocol and was corrected (Section 4.1). Section 5 discusses what this means for the
@@ -248,9 +250,25 @@ Interpretation. Extra emphasis on the coarse level neither helps nor hurts, and 
 words near the prediction hurts. Both point the same way as Experiment 1: what makes the full softmax
 good is the gradient it sends to every word, including the implausible ones.
 
-Not finished in the window: switch1000_ball (full CE for 1,000 steps, then the ball loss), which the
-user asked about directly, and hier_shortlist500. Both were running at the time of writing; their
-results will be added.
+Warm start, then switch to the ball (switch1000_ball, the user's question). Full CE for 1,000 steps,
+then the ball loss over the 64 nearest words and the target. Until step 1,000 this run is identical to
+the full-softmax baseline (same seed; validation 5.575 for both at step 1,000, which also checks the
+pairing). After the switch, validation CE gets worse at every evaluation:
+
+| Step | 1000 (switch) | 1100 | 1200 | 1300 | 1400 |
+|---|---|---|---|---|---|
+| switch1000_ball | 5.575 | 6.020 | 6.168 | 6.269 | 6.347 |
+| full softmax | 5.575 | 5.571 | 5.547 | 5.559 | 5.537 |
+| target in the 64 nearest words (training) | - | 0.728 | 0.718 | 0.687 | 0.689 |
+
+Observation. A warm start does not rescue the ball loss. The model loses 0.45 nats in the first 100
+steps after the switch and keeps losing, and the target falls out of the 64-word set more and more
+often. The warm-started model's ranking of the words outside the set decays once they stop getting
+gradient, which is the failure mode of Experiment 1 again. Early stopping will select the pre-switch
+checkpoint, so this run's final test number will just be the full model at step 1,000; the trajectory
+above is the result. (The run was still going when this was written.)
+
+Not finished in the window: hier_shortlist500 (started at 02:40).
 
 ## 5. What this says about the ideas
 
@@ -264,7 +282,8 @@ either cost cross-entropy or made no difference.
 - Training with 1.5-entmax, which learns its own sparse support, costs 0.4 nats even when scored on
   its own support, and its support is a worse plausible set than the softmax model's top-k.
 - Extra coarse-level feedback added to the full softmax does nothing measurable.
-- Softening the ball by mixing it with full CE still costs 0.06 nats.
+- Softening the ball by mixing it with full CE still costs 0.06 nats, and switching to the ball after a
+  warm start degrades a good model steadily.
 
 There is a reading under which the intuition still holds: the trained full-softmax model already
 behaves as if it uses a small plausible set. Its own top 256 words contain the true word 72% of the
@@ -285,8 +304,8 @@ larger budget than this one.
 
 - Runs stopped by hand to fit the 6-hour window, with checkpoints kept: hier_freq_gated (step 1,000)
   and hier_dynamic (step 800).
-- Running at the time of writing: switch1000_ball and hier_shortlist500 (the adaptive-softmax
-  shortlist). Queued but not started: ball_rand256 and sparsemax.
+- Running at the time of writing: hier_shortlist500 (the adaptive-softmax shortlist) and the tail of
+  switch1000_ball. Queued but not started: ball_rand256 and sparsemax.
 - Single seed throughout. Seed-to-seed variation of the full model at this budget is about 0.014 nats.
 - Only the 0.5M-token budget and width 128.
 
