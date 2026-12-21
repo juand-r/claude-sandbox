@@ -258,6 +258,10 @@ def main():
                          "(kmeans_shuffled: same class sizes, words assigned at random; self: plain embedding "
                          "until --share_at, then k-means on the model's own embeddings)")
     ap.add_argument("--share_at", type=int, default=0, help="--share_classes self: step at which sharing starts")
+    ap.add_argument("--share_mode", choices=("learn", "frozen", "none"), default="learn",
+                    help="--share_classes self, after --share_at: learn = class vectors set to the class means and "
+                         "trained; frozen = set to the class means and kept fixed; none = no classes (class "
+                         "vectors stay zero), only the embedding weight decay changes to --wd_res")
     ap.add_argument("--n_share_classes", type=int, default=0)
     ap.add_argument("--wd_res", type=float, help="weight decay on the word residuals (default: --wd)")
     ap.add_argument("--vattn", choices=("flat", "2level"), help="attention over the vocabulary in every block")
@@ -282,6 +286,7 @@ def main():
     assert (a.vattn == "2level") == (a.vattn_classes > 0), "2level vocabulary attention needs --vattn_classes"
     self_share = a.share_classes == "self"
     assert self_share == (a.share_at > 0), "--share_classes self needs --share_at > 0 (and only it)"
+    assert self_share or a.share_mode == "learn", "--share_mode applies to --share_classes self"
     uses_kmeans = a.classes in ("kmeans", "kmeans2x") or a.share_classes in ("kmeans", "kmeans_shuffled") \
         or a.vattn == "2level"
     assert uses_kmeans == (a.class_source is not None), "--class_source is needed exactly when k-means is used"
@@ -419,13 +424,14 @@ def main():
         loss, diag = compute_loss(model, x, y, loss_name, a.k, a.lam, a.n_random)
         opt.zero_grad(set_to_none=True)
         loss.backward()
-        if self_share and step <= a.share_at:
-            model.emb.cls.grad = None  # class vectors frozen at zero (AdamW skips them) until sharing starts
+        if self_share and (step <= a.share_at or a.share_mode != "learn"):
+            model.emb.cls.grad = None  # class vectors not trained (AdamW skips them)
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step()
         sched.step()
         if self_share and step == a.share_at:
-            diag.update(start_self_sharing(model, a.n_share_classes, a.seed))
+            if a.share_mode != "none":
+                diag.update(start_self_sharing(model, a.n_share_classes, a.seed))
             opt.param_groups[res_group]["weight_decay"] = wd_res
         if a.classes == "dynamic" and step % a.reassign_every == 0:
             model.set_classes(nearest_classes(model.emb.weight.detach(), model.cls_emb.weight.detach()))

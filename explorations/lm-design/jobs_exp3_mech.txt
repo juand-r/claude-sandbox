@@ -1,0 +1,3 @@
+--name e3_share_self_at500_frozen_wdr1_500k_seed1 --loss full --share_classes self --share_at 500 --share_mode frozen --n_share_classes 90 --wd_res 1.0 --d_model 128 --budget 500000 --seed 1
+--name e3_share_self_at500_learn_wdr0_500k_seed1 --loss full --share_classes self --share_at 500 --share_mode learn --n_share_classes 90 --wd_res 0.0 --d_model 128 --budget 500000 --seed 1
+--name e3_share_self_at500_none_wdr0_500k_seed1 --loss full --share_classes self --share_at 500 --share_mode none --n_share_classes 90 --wd_res 0.0 --d_model 128 --budget 500000 --seed 1
