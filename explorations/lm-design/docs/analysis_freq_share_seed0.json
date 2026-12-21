@@ -1,0 +1,51 @@
+{
+ "bucket_budget": 500000,
+ "rows": [
+  {
+   "bucket": "0",
+   "token_share": 0.002412367146462202,
+   "s2_full_d128_500k": 13.696341514587402,
+   "e3_share_kmeans90_wdr1_500k_seed0": 17.236370086669922,
+   "share_of_total_ce_s2_full_d128_500k": 0.005853549111634493
+  },
+  {
+   "bucket": "1-4",
+   "token_share": 0.01142181921750307,
+   "s2_full_d128_500k": 10.616854667663574,
+   "e3_share_kmeans90_wdr1_500k_seed0": 10.79548454284668,
+   "share_of_total_ce_s2_full_d128_500k": 0.021483372896909714
+  },
+  {
+   "bucket": "5-19",
+   "token_share": 0.10130095481872559,
+   "s2_full_d128_500k": 8.597539901733398,
+   "e3_share_kmeans90_wdr1_500k_seed0": 8.667339324951172,
+   "share_of_total_ce_s2_full_d128_500k": 0.15429756045341492
+  },
+  {
+   "bucket": "20-99",
+   "token_share": 0.24038130044937134,
+   "s2_full_d128_500k": 7.360126495361328,
+   "e3_share_kmeans90_wdr1_500k_seed0": 7.337979316711426,
+   "share_of_total_ce_s2_full_d128_500k": 0.31344205141067505
+  },
+  {
+   "bucket": "100-999",
+   "token_share": 0.30597060918807983,
+   "s2_full_d128_500k": 5.765734672546387,
+   "e3_share_kmeans90_wdr1_500k_seed0": 5.66138219833374,
+   "share_of_total_ce_s2_full_d128_500k": 0.3125400245189667
+  },
+  {
+   "bucket": ">=1000",
+   "token_share": 0.33851295709609985,
+   "s2_full_d128_500k": 3.2079031467437744,
+   "e3_share_kmeans90_wdr1_500k_seed0": 3.1476054191589355,
+   "share_of_total_ce_s2_full_d128_500k": 0.19238349795341492
+  }
+ ],
+ "total": {
+  "s2_full_d128_500k": 5.644542217254639,
+  "e3_share_kmeans90_wdr1_500k_seed0": 5.60452938079834
+ }
+}
