@@ -379,8 +379,8 @@ Code is in explorations/lm-design (README.md lists the files). New in this exper
   VocabAttention (flat and two-level). Tests in test_lm.py (python test_lm.py), including: one code per
   word equals the plain hierarchy; the overlapping model is a proper distribution; two-level vocabulary
   attention with one class equals flat.
-- train.py options: --share_classes, --n_share_classes, --wd_res, --classes kmeans2x, --vattn,
-  --vattn_classes, --class_source.
+- train.py options: `--share_classes`, `--n_share_classes`, `--wd_res`, `--classes kmeans2x`, `--vattn`,
+  `--vattn_classes`, `--class_source`.
 - Job lists: jobs_exp3.txt, jobs_exp3b.txt (the restart queue), jobs_exp3_seed0.txt.
 - Analysis: analyze_freq.py (per-bucket CE; docs/analysis_freq*.json), analyze_overlap.py
   (runs/<run>/overlap_analysis.json), analyze_vattn.py (runs/<run>/vattn_analysis.json), fig_exp3.py

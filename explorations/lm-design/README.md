@@ -15,6 +15,8 @@ The user's stated priorities are data efficiency and interpretability.
 - `docs/papers_sparse_outputs.md`, `docs/papers_hierarchical_outputs.md`: reading notes for experiment 2.
 - `docs/EXP2_plan.md`: experiment 2 (hierarchy, sparse outputs, softer ball): plan and log.
   `docs/EXP2_report.md`: its report.
+- `docs/EXP3_plan.md`: experiment 3 (class-shared embeddings, overlapping classes, attention over the
+  vocabulary, frequency analysis): plan and log. `docs/EXP3_report.md` (and .pdf): its report.
 - `docs/NOTES.md`: process lessons.
 
 ## Experiment 1 code
@@ -42,6 +44,11 @@ python plot_curves.py s2_ docs/figs/s2_curves.png
 ./post_exp2.sh                  # post-hoc analysis of finished runs (one thread each)
 python compare_exp2.py          # results table against the paired full-softmax baseline
 python fig_exp2.py              # docs/figs/exp2_hier.png
+./run_queue.sh jobs_exp3b.txt   # experiment 3 queue (plus jobs_exp3_seed0.txt for the seed-0 repeat)
+python analyze_freq.py RUN ...  # test CE by training frequency of the target word
+python analyze_overlap.py RUN   # how the overlapping hierarchy uses its two routes
+python analyze_vattn.py RUN     # vocabulary attention: entropy, context dependence, per-layer ablation
+python fig_exp3.py              # docs/figs/exp3_delta.png, exp3_share_buckets.png
 ```
 
 - `classes.py`: word-to-class maps (frequency bins, shortlist, k-means, nearest class vector).
