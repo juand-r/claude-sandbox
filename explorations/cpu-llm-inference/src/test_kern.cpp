@@ -2,7 +2,7 @@
 #include <chrono>
 #include <random>
 #include "kern.h"
-int PREFETCH = 4352, PREFETCH2 = 17408;
+int PREFETCH = 2176; long LEAD = 0; float FEED_RATE = 0;
 int main() {
     if (syscall(SYS_arch_prctl, 0x1023, 18)) die("no AMX");
     std::mt19937 g(1); std::normal_distribution<float> nd;
@@ -18,7 +18,7 @@ int main() {
                 _mm512_store_si512(a.q + (size_t)(k / 64) * XS + g * 1024 + k % 64 / 4 * 64, quad(_mm512_load_ps(v[0]), _mm512_load_ps(v[1]), _mm512_load_ps(v[2]), _mm512_load_ps(v[3]))); } } }
         double err = 0, ref = 0, q4 = 0; __m512 Y[64]; float y[32];
         for (int p = 0; p < 2; p++) {
-            gemm_panel(m.panel(p), K / 64, a, M, Y, m.panel(0));
+            gemm_panel(m.panel(p), K / 64, a, M, Y, m.panel(0), true);
             for (int i = 0; i < M; i++) { for (int n = 0; n < 32; n++) y[n] = ((float*)&Y[i / 16 * 32 + n])[i % 16] * m.rs[p * 32 + n]; for (int n = 0; n < 32; n++) {
                 double t = 0, e = 0; for (int k = 0; k < K; k++) t += (double)rows[p * 32 + n].d[k / 32] * rows[p * 32 + n].q[k] * X[i * K + k], e += (double)W[(p * 32 + n) * K + k] * X[i * K + k];
                 err += (t - y[n]) * (t - y[n]); ref += t * t; q4 += (t - e) * (t - e); } }
@@ -39,7 +39,7 @@ int main() {
     // speed, weights in L2
     const int K = 2048, N = 1024; Mat m = pack(N, K, [&](int, Q4Row& r) { r.d.assign(K / 32, .01f); r.q.assign(K, 3); return true; }); Act a(K); for (auto& s : a.s) s[0] = s[1] = _mm512_set1_ps(1);
     for (int M : {1, 8, 16, 24, 32}) { __m512 Y[64]; double best = 1e9; for (int rep = 0; rep < 200; rep++) { auto t0 = std::chrono::steady_clock::now();
-            for (int p = 0; p < m.panels(); p++) gemm_panel(m.panel(p), K / 64, a, M, Y, m.panel(0));
+            for (int p = 0; p < m.panels(); p++) gemm_panel(m.panel(p), K / 64, a, M, Y, m.panel(0), true);
             best = std::min(best, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count()); }
         printf("M=%2d: %.1f GB/s of weights per thread, %.0f GMAC/s\n", M, m.panels() * m.panel_bytes() / best / 1e9, (double)N * K * M / best / 1e9); }
 }

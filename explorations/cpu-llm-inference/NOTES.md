@@ -32,3 +32,17 @@ src/engine.h ("ember"): AMX multiply over 4-bit weights, up to 32 token rows per
 - Per pass at 15 nodes: target 24.1 ms, head 3.7, draft layers 4.8, draft head and tree 1.6, context injection 0.5.
 - The draft vocabulary (48k most frequent tokens) uses token counts shipped with Liquid4All/lfm3-metal. That repository shows no
   licence file, so the counts are read from its clone and not copied here.
+
+## Engine v2 (22:40 - 23:40)
+- Weights expanded by a table lookup per block scale (vpshufb), activations interleaved by token (16 tokens per vector). All norms,
+  gates and convolutions work on 16 tokens at once; tree convolution windows are one vector permutation per tap.
+- Sums over threads must not depend on scheduling: with per-thread partial sums, plain decoding differed from run to run after
+  3-120 tokens. Sums are now per panel, added in fixed order. Tree decoding again equals plain decoding exactly (800 of 800 tokens).
+- Accuracy against llama.cpp on the same 4-bit weights (WikiText-2, 4080 positions, start token included):
+  one activation scale per token: KL 0.0187; static balancing per 32 inputs: 0.0170 at best; one scale per 512 inputs: KL 0.0064,
+  perplexity 17.84 against 17.78, same top token 96.3%. The 4-bit model itself has KL 0.071 against BF16 (perplexity 16.97).
+  Pitfall: this GGUF sets add_bos_token = false, so llama-perplexity runs without the start token and reports 35.2 instead of 17.8.
+- One pass over the target (16 tokens), same moment: full pass 20.2 ms, multiplies alone 15.7, reading the weights alone 12.9.
+- Weight feed: per-core prefetch cursor over the whole cyclic sequence of weights, advanced also during norms, attention and waiting.
+  Prefetches land in L2 only below about 14 GB/s per core; faster requests go to L3 (results/prefetch.txt), so it is paced by the clock.
+  First attempts were slower because of (1) a cursor that fell behind, (2) reading the clock at every step. Now 5-8% faster passes.

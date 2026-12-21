@@ -56,23 +56,25 @@ struct Engine {
     Engine(Team& tm, const std::string& tp, const std::string& dp, const std::string& freq_path, int hot_n, int cap_) : tm(tm), cap(cap_) {
         GGUF g(tp);
         auto vec = [](const GTensor& t) { int64_t n = t.ne[0] * t.ne[1] * t.ne[2]; std::vector<float> v(n); if (t.type != G_F32) die(t.name + " is not F32"); memcpy(v.data(), t.data, n * 4); return v; };
-        auto stack = [&](GGUF& f, std::vector<std::string> names, int interleave = 0) {  // rows of several matrices; interleaved by panels when asked
+        auto stack = [&](GGUF& f, std::vector<std::string> names, int interleave = 0) {  // rows of several matrices; interleave = 2: panels alternate between them, 3: one matrix cut in 3 blocks, alternating
             std::vector<const GTensor*> ts; int N = 0; for (auto& n : names) { ts.push_back(&f[n]); N += (f[n].ne[1] + PN - 1) / PN * PN; }
-            return pack(N, ts[0]->ne[0], [ts, interleave](int n, Q4Row& r) {
-                if (interleave) { int p = n / PN, k = ts.size(); q4_from_gguf(*ts[p % k], p / k * PN + n % PN, r); return true; }
+            Mat m = pack(N, ts[0]->ne[0], [ts, interleave](int n, Q4Row& r) { const int p = n / PN, k = interleave;
+                if (k == 2) { q4_from_gguf(*ts[p % 2], p / 2 * PN + n % PN, r); return true; }
+                if (k == 3) { q4_from_gguf(*ts[0], p % 3 * (ts[0]->ne[1] / 3) + p / 3 * PN + n % PN, r); return true; }
                 for (auto t : ts) { int pad = (t->ne[1] + PN - 1) / PN * PN; if (n < pad) { if (n >= t->ne[1]) return false; q4_from_gguf(*t, n, r); return true; } n -= pad; }
                 return false; });
+            m.per = interleave ? interleave : 1; return m;
         };
         L.resize(NL);
         for (int l = 0; l < NL; l++) {
             Layer& y = L[l]; const std::string b = "blk." + std::to_string(l) + ".";
             y.conv = g.t.count(b + "shortconv.conv.weight"); y.sliding = !y.conv && l % 4 == 0;
-            if (y.conv) { y.in = stack(g, {b + "shortconv.in_proj.weight"}); y.out = stack(g, {b + "shortconv.out_proj.weight"}); y.cw = vec(g[b + "shortconv.conv.weight"]);
+            if (y.conv) { y.in = stack(g, {b + "shortconv.in_proj.weight"}, 3); y.out = stack(g, {b + "shortconv.out_proj.weight"}); y.cw = vec(g[b + "shortconv.conv.weight"]);
                 y.state = huge<float>(H * W); y.gated = huge<float>(GM * H * W);
                 std::vector<float> t(y.cw); for (int c = 0; c < H; c++) for (int j = 0; j < KW; j++) y.cw[j * H + c] = t[c * KW + j]; }
             else { y.in = stack(g, {b + "attn_q.weight", b + "attn_k.weight", b + "attn_v.weight", b + "attn_gate.weight"}); y.out = stack(g, {b + "attn_output.weight"});
                 y.qn = vec(g[b + "attn_q_norm.weight"]); y.kn = vec(g[b + "attn_k_norm.weight"]); y.kv.init(cap); }
-            y.w13 = stack(g, {b + "ffn_gate.weight", b + "ffn_up.weight"}, 1); y.w2 = stack(g, {b + "ffn_down.weight"});
+            y.w13 = stack(g, {b + "ffn_gate.weight", b + "ffn_up.weight"}, 2); y.w2 = stack(g, {b + "ffn_down.weight"});
             y.op_norm = vec(g[b + "attn_norm.weight"]); y.op_post = vec(g[b + "post_attention_norm.weight"]); y.ffn_norm = vec(g[b + "ffn_norm.weight"]); y.ffn_post = vec(g[b + "post_ffw_norm.weight"]);
         }
         final_norm = vec(g["output_norm.weight"]); rope_full.init(cap, 1e6, 32); rope_swa.init(cap, 1e4, 64);
@@ -87,7 +89,7 @@ struct Engine {
             DLayer& y = DLs[l]; const std::string b = "blk." + std::to_string(l) + ".";
             y.aconv = stack(d, {b + "attn_conv_proj.weight"}); y.mconv = stack(d, {b + "ffn_conv_proj.weight"});
             y.qkv = stack(d, {b + "attn_q.weight", b + "attn_k.weight", b + "attn_v.weight"}); y.o = stack(d, {b + "attn_output.weight"});
-            y.w13 = stack(d, {b + "ffn_gate.weight", b + "ffn_up.weight"}, 1); y.w2 = stack(d, {b + "ffn_down.weight"});
+            y.w13 = stack(d, {b + "ffn_gate.weight", b + "ffn_up.weight"}, 2); y.w2 = stack(d, {b + "ffn_down.weight"});
             y.in_norm = vec(d[b + "attn_norm.weight"]); y.ffn_norm = vec(d[b + "ffn_norm.weight"]); y.qn = vec(d[b + "attn_q_norm.weight"]); y.kn = vec(d[b + "attn_k_norm.weight"]);
             y.abase = vec(d[b + "attn_conv_base"]); y.mbase = vec(d[b + "ffn_conv_base"]); y.kv.init(cap + 64); ck.push_back(b + "attn_k.weight"); ck.push_back(b + "attn_v.weight");
         }
@@ -111,6 +113,14 @@ struct Engine {
         std::stable_sort(id.begin(), id.end(), [&](int a, int b) { return f[a] > f[b]; }); id.resize(n / PN * PN); std::sort(id.begin(), id.end()); return id;
     }
 
+    // The order in which a generation round reads the weights: target, head, then (with a drafter) context injection and drafting.
+    void set_feed(bool draft) {
+        std::vector<Mat*> o; for (auto& y : L) o.insert(o.end(), {&y.in, &y.out, &y.w13, &y.w2}); o.push_back(&head);
+        if (draft) { o.insert(o.end(), {&fc, &ctx_kv}); for (auto& y : DLs) o.insert(o.end(), {&y.aconv, &y.qkv, &y.o, &y.mconv, &y.w13, &y.w2}); o.insert(o.end(), {&sel_h, &dhead}); }
+        for (size_t i = 0; i < o.size(); i++) o[i]->region = i;
+        tm.run([&](int t) { FEED.clear(); for (Mat* m : o) { const int n = m->panels() / m->per, a = Team::first(n, t, tm.T) * m->per, b = Team::first(n, t + 1, tm.T) * m->per; FEED.add(m->panel(a), (b - a) * m->panel_bytes()); } });
+    }
+
     // --- building blocks -----------------------------------------------------------------------------------------
     // Per-token statistics gathered by each thread over the features it handled, then combined.
     struct Acc { __m512 ss[GM], mx[GM][SEGMAX]; Acc() { memset(this, 0, sizeof *this); }  // mx: largest |x| per segment of inputs
@@ -125,14 +135,14 @@ struct Engine {
     }
     static __m512 inv_rms(__m512 ss, int n) { return _mm512_div_ps(_mm512_set1_ps(1), _mm512_sqrt_ps(_mm512_fmadd_ps(ss, _mm512_set1_ps(1.f / n), _mm512_set1_ps(EPS)))); }
     static __m512 mulf(__m512 x, float f) { return _mm512_mul_ps(x, _mm512_set1_ps(f)); }
-    template <class F> void features(int tid, int n, F f) { const int s = n / 64; for (int i = s * tid / tm.T * 64, e = s * (tid + 1) / tm.T * 64; i < e; i++) f(i); }
+    template <class F> void features(int tid, int n, F f) { const int s = n / 64; for (int i = s * tid / tm.T * 64, e = s * (tid + 1) / tm.T * 64; i < e; i++) { if (i % 8 == 0) FEED.go(); f(i); } }
 
     // a = src(g, f) * unit[g], where c.mx bounds |src|. Contains a barrier.
     template <class F> void quant(int tid, int K, Act& a, int G, const Acc& c, const __m512* unit, F src) {
         const int st = K / 64; const __m512 one = _mm512_set1_ps(1);
         for (int k = st * tid / tm.T; k < st * (tid + 1) / tm.T; k++) for (int g = 0; g < G; g++) {
             const __m512 s = mulf(_mm512_max_ps(c.mx[g][k / SEG], _mm512_set1_ps(1e-20f)), 1.f / 127), q = _mm512_div_ps(one, s); if (k % SEG == 0) a.s[k / SEG][g] = unit ? _mm512_mul_ps(s, unit[g]) : s;
-            for (int e = k * 64, i = 0; i < 16; i++, e += 4)
+            FEED.go(); for (int e = k * 64, i = 0; i < 16; i++, e += 4)
                 _mm512_store_si512(a.q + (size_t)k * XS + g * 1024 + i * 64, quad(_mm512_mul_ps(src(g, e), q), _mm512_mul_ps(src(g, e + 1), q), _mm512_mul_ps(src(g, e + 2), q), _mm512_mul_ps(src(g, e + 3), q))); }
         tm.bar();
     }
@@ -141,7 +151,7 @@ struct Engine {
     std::vector<std::array<__m512, GM>> pss = std::vector<std::array<__m512, GM>>(256);
     void matmul(int tid, const Mat& m, const Act& a, int rows, float* out) {
         const int G = (rows + 15) / 16;
-        tm.loop(tid, m.panels(), [&](int p, int nx) { __m512 Y[GM * 32]; gemm_panel(m.panel(p), m.K / 64, a, rows, Y, m.panel(nx));
+        FEED.begin(m.region); tm.loop(tid, m.panels(), [&](int p, int nx, bool own) { __m512 Y[GM * 32]; gemm_panel(m.panel(p), m.K / 64, a, rows, Y, m.panel(nx), own);
             for (int g = 0; g < G; g++) { __m512 ss = _mm512_setzero_ps(); for (int n = 0; n < 32; n++) { const __m512 y = mulf(Y[g * 32 + n], m.rs[p * 32 + n]); ss = _mm512_fmadd_ps(y, y, ss); _mm512_store_ps(out + ((size_t)g * m.N + p * 32 + n) * W, y); } pss[p][g] = ss; } });
     }
     // matmul, barrier, and 1 / rms of each token's output
@@ -152,8 +162,8 @@ struct Engine {
     // m = w1 | w3 interleaved by panels: out = silu(w1 x) * (w3 x); gathers the largest |out|
     Acc swiglu(int tid, const Mat& m, const Act& a, int rows, float* out) {
         Acc c; const int G = (rows + 15) / 16, n2 = m.N / 2;
-        tm.loop(tid, m.panels() / 2, [&](int i, int nx) { __m512 Y1[GM * 32], Y3[GM * 32]; const int p = 2 * i;
-            gemm_panel(m.panel(p), m.K / 64, a, rows, Y1, m.panel(p + 1)); gemm_panel(m.panel(p + 1), m.K / 64, a, rows, Y3, m.panel(2 * nx));
+        FEED.begin(m.region); tm.loop(tid, m.panels() / 2, [&](int i, int nx, bool own) { __m512 Y1[GM * 32], Y3[GM * 32]; const int p = 2 * i;
+            gemm_panel(m.panel(p), m.K / 64, a, rows, Y1, m.panel(p + 1), own); gemm_panel(m.panel(p + 1), m.K / 64, a, rows, Y3, m.panel(2 * nx), own);
             for (int g = 0; g < G; g++) { __m512 mx = _mm512_setzero_ps(); for (int n = 0; n < 32; n++) {
                 const __m512 u = mulf(Y1[g * 32 + n], m.rs[p * 32 + n]), v = mulf(Y3[g * 32 + n], m.rs[p * 32 + 32 + n]);
                 const __m512 y = _mm512_mul_ps(_mm512_mul_ps(u, sigmoid512(u)), v); mx = _mm512_max_ps(mx, _mm512_abs_ps(y)); _mm512_store_ps(out + ((size_t)g * n2 + i * 32 + n) * W, y); } c.big(g, i * 32, mx); } });
@@ -198,7 +208,7 @@ struct Engine {
                 for (int d = 0; d < D; d += 16) { tr16(x + d); for (int r = 0; r < n; r++) _mm256_storeu_ph(Q + ((size_t)hd * 4 * MR + (16 * g + r) * 4 + j) * D + d, _mm512_cvtxps_ph(x[d + r])); } } }
         tm.bar();
         const int hi = slot0 + rows, groups = (rows * 4 + 7) / 8;
-        tm.dyn(tid, HKV * groups, [&](int i, int) { const int hd = i / groups, q0 = i % groups * 8, n = std::min(8, rows * 4 - q0); float* out[8];
+        tm.dyn(tid, HKV * groups, [&](int i, int, bool) { const int hd = i / groups, q0 = i % groups * 8, n = std::min(8, rows * 4 - q0); float* out[8];
             for (int j = 0; j < n; j++) { const int r = (q0 + j) / 4, qh = hd * 4 + (q0 + j) % 4; out[j] = attA + r * H + qh * D; }
             attend8(kv, hd, Q + ((size_t)hd * 4 * MR + q0) * D, n, lo, hi, [&](int j, f16* s, int s0, int Lx) { const int r = (q0 + j) / 4; const uint32_t v = vis(r); const int f = first(r);
                 for (int k = s0; k < f; k++) s[k - s0] = -INFINITY;
@@ -220,12 +230,12 @@ struct Engine {
     }
     Acc conv_layer(int tid, Layer& y) {  // in_proj gives B, C, x stacked; out = C * conv7(B * x) along each token's own path
         Acc c; const int G = (M + 15) / 16, hq = H / 32; const Mat& m = y.in;
-        tm.loop(tid, hq, [&](int i, int nx) {
+        FEED.begin(m.region); tm.loop(tid, hq, [&](int i, int nx, bool own) {
             __m512 Y[3][GM * 32];
-            for (int j = 0; j < 3; j++) gemm_panel(m.panel(i + j * hq), H / 64, ax, M, Y[j], j < 2 ? m.panel(i + (j + 1) * hq) : m.panel(nx));
+            for (int j = 0; j < 3; j++) gemm_panel(m.panel(3 * i + j), H / 64, ax, M, Y[j], j < 2 ? m.panel(3 * i + j + 1) : m.panel(3 * nx), own);
             __m512 mx[GM]; for (auto& x : mx) x = _mm512_setzero_ps();
             for (int n = 0; n < 32; n++) { const int f = i * 32 + n; __m512 t[GM], cg[GM]; t[1] = _mm512_setzero_ps(); const __m512 st = _mm512_load_ps(y.state + f * W);
-                for (int g = 0; g < G; g++) { __m512 v[3]; for (int j = 0; j < 3; j++) v[j] = mulf(Y[j][g * 32 + n], m.rs[(i + j * hq) * 32 + n]);
+                for (int g = 0; g < G; g++) { __m512 v[3]; for (int j = 0; j < 3; j++) v[j] = mulf(Y[j][g * 32 + n], m.rs[(3 * i + j) * 32 + n]);
                     t[g] = _mm512_mul_ps(v[0], v[2]); cg[g] = v[1]; _mm512_store_ps(y.gated + (g * H + f) * W, t[g]); }
                 for (int g = 0; g < G; g++) { __m512 s = mulf(t[g], y.cw[(KW - 1) * H + f]);
                     for (int j = 0; j < KW - 1; j++) { const Win& w = win[j][g]; s = _mm512_fmadd_ps(_mm512_mask_permutexvar_ps(_mm512_permutex2var_ps(t[0], w.tok, t[1]), w.from_state, w.st, st), _mm512_set1_ps(y.cw[j * H + f]), s); }
@@ -264,7 +274,7 @@ struct Engine {
     void top_scan(int tid, const Mat& m, const Act& a, int rows, int k, __m512* mass) {
         const int G = (rows + 15) / 16; Cand* c = &cands[tid * MR * 32]; for (int r = 0; r < rows; r++) for (int i = 0; i < k; i++) c[r * 32 + i] = {-INFINITY, 0};
         alignas(64) float th[MR]; for (float& x : th) x = INFINITY; for (int r = 0; r < rows; r++) th[r] = -INFINITY;
-        tm.loop(tid, m.panels(), [&](int p, int nx) { __m512 Y[GM * 32]; gemm_panel(m.panel(p), H / 64, a, rows, Y, m.panel(nx));
+        FEED.begin(m.region); tm.loop(tid, m.panels(), [&](int p, int nx, bool own) { __m512 Y[GM * 32]; gemm_panel(m.panel(p), H / 64, a, rows, Y, m.panel(nx), own);
             for (int g = 0; g < G; g++) for (int n = 0; n < 32; n++) { const __m512 y = mulf(Y[g * 32 + n], m.rs[p * 32 + n]);
                 if (mass) mass[g] = _mm512_add_ps(mass[g], exp512(_mm512_sub_ps(y, _mm512_set1_ps(32))));
                 uint32_t q = _mm512_cmp_ps_mask(y, _mm512_load_ps(th + 16 * g), _CMP_GT_OQ); if (!q) continue;
@@ -365,7 +375,7 @@ struct Engine {
     void chain(const int* t, int n) { M = n; for (int i = 0; i < n; i++) tok[i] = t[i], depth[i] = i, parent[i] = i - 1; }
     // nodes = 0: one token per pass. Otherwise a tree of `nodes` drafted tokens per pass.
     Result generate(const std::vector<int>& prompt, int max_new, int nodes, bool stop_eos = true) {
-        Result R; reset(); tt = Timers(); int anchor = 0; bool stop = false; int path[MR], np = 0; Clock ck; int id[MR]; for (int i = 0; i < MR; i++) id[i] = i;
+        Result R; reset(); set_feed(nodes > 0); tt = Timers(); int anchor = 0; bool stop = false; int path[MR], np = 0; Clock ck; int id[MR]; for (int i = 0; i < MR; i++) id[i] = i;
         if ((int)prompt.size() + max_new + MR >= cap) die("context too long");
         tm.run([&](int tid) {
             for (size_t i = 0; i < prompt.size(); i += MR) { const int n = std::min<size_t>(MR, prompt.size() - i);
@@ -388,7 +398,7 @@ struct Engine {
     }
     // Logits under the exact fp16 head for a plain token sequence; row(i, logits) is called by several threads, for different i.
     void logits(const std::vector<int>& t, int skip, const std::function<void(int, const float*)>& row) {
-        reset(); int id[MR]; for (int i = 0; i < MR; i++) id[i] = i; const bool hd = has_draft; has_draft = false; std::vector<float> lg((size_t)MR * V);
+        reset(); set_feed(false); int id[MR]; for (int i = 0; i < MR; i++) id[i] = i; const bool hd = has_draft; has_draft = false; std::vector<float> lg((size_t)MR * V);
         tm.run([&](int tid) { for (size_t i = 0; i < t.size(); i += MR) { const int n = std::min<size_t>(MR, t.size() - i); if (!tid) chain(&t[i], n); tm.bar(); fwd(tid);
             if ((int)i + n > skip) { for (int v = (long)V * tid / tm.T; v < (long)V * (tid + 1) / tm.T; v++) for (int r = 0; r < n; r++) lg[(size_t)r * V + v] = dot_embed(hA + r * H, v);
                 tm.bar(); for (int r = tid; r < n; r += tm.T) if ((int)i + r >= skip) row(i + r, &lg[(size_t)r * V]); }

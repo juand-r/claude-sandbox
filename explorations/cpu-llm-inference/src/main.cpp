@@ -6,17 +6,18 @@
 #include <iostream>
 #include <sstream>
 #include "engine.h"
-int PREFETCH = 4352, PREFETCH2 = 17408;
+int PREFETCH = 2176; long LEAD = 128 << 10; float FEED_RATE = 5;
 int main(int argc, char** argv) {
     std::string m, d, freq, mode, out; int T = 4, nodes = 15, hot = 48000, cap = 8192; bool eos = true, bos = false;
     for (int i = 1; i < argc; i++) { std::string a = argv[i]; auto v = [&] { if (i + 1 >= argc) die(a + " needs a value"); return std::string(argv[++i]); };
         if (a == "-m") m = v(); else if (a == "-d") d = v(); else if (a == "--freq") freq = v(); else if (a == "-t") T = stoi(v());
         else if (a == "--nodes") nodes = stoi(v()); else if (a == "--hot") hot = stoi(v()); else if (a == "--ctx") cap = stoi(v()); else if (a == "--ignore-eos") eos = false; else if (a == "--bos") bos = true;
-        else if (a == "--prefetch") PREFETCH = stoi(v()); else if (a == "--prefetch2") PREFETCH2 = stoi(v());
+        else if (a == "--prefetch") PREFETCH = stoi(v()); else if (a == "--lead") LEAD = stol(v()) << 10; else if (a == "--feed-rate") FEED_RATE = stof(v());
         else if (a == "gen" || a == "bench") mode = a; else if (a == "kl") mode = a, out = v(); else die("unknown option " + a); }
     if (m.empty() || mode.empty()) die("usage: ember -m target.gguf [-d drafter.gguf --freq counts.npy] gen|kl F|bench");
     if (nodes > MR - 1) die("at most 31 nodes"); if (d.empty()) nodes = 0;
-    Team tm(T); Clock ck; Engine e(tm, m, d, freq, hot, cap); fprintf(stderr, "loaded in %.1f s\n", ck.lap());
+    Team tm(T); tm.run([](int) { _mm_setcsr(_mm_getcsr() | 0x8040); });  // flush denormals: unused token lanes are full of them
+    Clock ck; Engine e(tm, m, d, freq, hot, cap); fprintf(stderr, "loaded in %.1f s\n", ck.lap());
     if (mode == "kl") {
         FILE* f = fopen(out.c_str(), "rb"); if (!f) die("cannot open " + out); auto rd = [&](void* p, size_t n) { if (fread(p, 1, n, f) != n) die("truncated " + out); };
         char mg[8]; int nc, nv, nch; rd(mg, 8); rd(&nc, 4); rd(&nv, 4); rd(&nch, 4); if (memcmp(mg, "_logits_", 8) || nv != V) die("not a matching log-probability file"); std::vector<int> t((size_t)nc * nch); rd(t.data(), t.size() * 4);
@@ -34,17 +35,18 @@ int main(int argc, char** argv) {
         printf("%zu positions: ppl %.3f, reference %.3f; nll difference %+.4f +- %.4f; KL(reference || ours) %.4f +- %.4f; same top token %.2f%%\n", nll.size(), exp(ms(nll).first), exp(ms(nll0).first), ms(d).first, ms(d).second, ms(kl).first, ms(kl).second, 100 * ms(same).first);
         return 0;
     }
-    if (mode == "bench") {  // median time of a target pass; stdin lines: "rows prefetch prefetch2"; settings are interleaved
-        std::vector<std::array<int, 3>> cf; for (int a, b, c; std::cin >> a >> b >> c;) cf.push_back({a, b, c}); std::vector<std::vector<double>> ms(cf.size());
+    if (mode == "bench") {  // time of a target pass; stdin lines: "tokens prefetch lead_KB rate*10"; settings are interleaved
+        std::vector<std::array<int, 4>> cf; for (std::array<int, 4> x; std::cin >> x[0] >> x[1] >> x[2] >> x[3];) cf.push_back(x); std::vector<std::vector<double>> ms(cf.size());
         std::vector<int> t(256, 1000); e.generate(t, 1, 0, false);
-        for (int rep = 0; rep < 25; rep++) for (size_t i = 0; i < cf.size(); i++) { PREFETCH = cf[i][1]; PREFETCH2 = cf[i][2]; e.tt = Timers(); tm.run([&](int tid) { if (!tid) e.chain(t.data(), cf[i][0]); tm.bar(); e.fwd(tid); }); ms[i].push_back(e.tt.t[0] * 1e3); }
+        for (int rep = 0; rep < 25; rep++) for (size_t i = 0; i < cf.size(); i++) { auto& c = cf[i]; PREFETCH = c[1]; LEAD = (long)c[2] << 10; FEED_RATE = c[3] * .1f;
+            for (int warm = 0; warm < 2; warm++) { e.tt = Timers(); tm.run([&](int tid) { if (!tid) e.chain(t.data(), c[0]); tm.bar(); e.fwd(tid); }); } ms[i].push_back(e.tt.t[0] * 1e3); }
 #ifdef PROFILE
-        for (auto& c : cf) { PREFETCH = c[1]; PREFETCH2 = c[2]; memset(PROF, 0, sizeof PROF); const uint64_t a = __rdtsc(); Clock w; const int R = 20;
+        for (auto& c : cf) { PREFETCH = c[1]; LEAD = (long)c[2] << 10; FEED_RATE = c[3] * .1f; memset(PROF, 0, sizeof PROF); const uint64_t a = __rdtsc(); Clock w; const int R = 20;
             for (int r = 0; r < R; r++) tm.run([&](int tid) { if (!tid) e.chain(t.data(), c[0]); tm.bar(); e.fwd(tid); });
-            const double ms_ = w.lap() * 1e3 / R, f = ms_ / ((__rdtsc() - a) / (double)R) / R; printf("rows %2d: pass %.2f ms; per thread (multiply waiting attention other):", c[0], ms_);
+            const double ms_ = w.lap() * 1e3 / R, f = ms_ / ((__rdtsc() - a) / (double)R) / R; printf("%2d tokens, lead %4d: pass %.2f ms; per thread (multiply waiting attention other):", c[0], c[2], ms_);
             for (int i = 0; i < T; i++) { double x[3]; for (int k = 0; k < 3; k++) x[k] = PROF[i].t[k] * f; printf("  [%.1f %.1f %.1f %.1f]", x[0], x[1], x[2], ms_ - x[0] - x[1] - x[2]); } puts(""); }
 #endif
-        for (size_t i = 0; i < cf.size(); i++) { auto& v = ms[i]; std::sort(v.begin(), v.end()); printf("rows %2d prefetch %5d + %6d: median %.2f ms, best quarter %.2f\n", cf[i][0], cf[i][1], cf[i][2], v[v.size() / 2], v[v.size() / 4]); }
+        for (size_t i = 0; i < cf.size(); i++) { auto& v = ms[i]; auto& c = cf[i]; std::sort(v.begin(), v.end()); printf("%2d tokens, prefetch %5d, lead %4d KB, rate %.1f B/tick: median %.2f ms, best quarter %.2f\n", c[0], c[1], c[2], c[3] * .1, v[v.size() / 2], v[v.size() / 4]); }
         return 0;
     }
     for (std::string line; std::getline(std::cin, line);) { std::istringstream s(line); int first; if (!(s >> first)) continue; std::vector<int> t; for (int x; s >> x;) t.push_back(x);
