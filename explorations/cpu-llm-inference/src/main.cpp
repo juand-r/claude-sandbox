@@ -8,16 +8,17 @@
 #include "engine.h"
 int PREFETCH = 4352, PREFETCH2 = 17408;
 int main(int argc, char** argv) {
-    std::string m, d, freq, mode, out; int T = 4, nodes = 15, hot = 48000, cap = 8192; bool eos = true, bos = false;
+    std::string m, d, freq, sketch, dump, mode, out; int T = 4, nodes = 15, hot = 48000, cap = 8192; bool eos = true, bos = false;
     for (int i = 1; i < argc; i++) { std::string a = argv[i]; auto v = [&] { if (i + 1 >= argc) die(a + " needs a value"); return std::string(argv[++i]); };
-        if (a == "-m") m = v(); else if (a == "-d") d = v(); else if (a == "--freq") freq = v(); else if (a == "-t") T = stoi(v());
-        else if (a == "--nodes") nodes = stoi(v()); else if (a == "--hot") hot = stoi(v()); else if (a == "--ctx") cap = stoi(v()); else if (a == "--ignore-eos") eos = false; else if (a == "--bos") bos = true;
+        if (a == "-m") m = v(); else if (a == "-d") d = v(); else if (a == "--freq") freq = v(); else if (a == "--sketch") sketch = v(); else if (a == "-t") T = stoi(v());
+        else if (a == "--nodes") nodes = stoi(v()); else if (a == "--hot") hot = stoi(v()); else if (a == "--ctx") cap = stoi(v()); else if (a == "--ignore-eos") eos = false; else if (a == "--dump-hidden") dump = v(); else if (a == "--bos") bos = true;
         else if (a == "--prefetch") PREFETCH = stoi(v()); else if (a == "--prefetch2") PREFETCH2 = stoi(v());
         else if (a == "gen" || a == "bench") mode = a; else if (a == "kl") mode = a, out = v(); else die("unknown option " + a); }
-    if (m.empty() || mode.empty()) die("usage: ember -m target.gguf [-d drafter.gguf --freq counts.npy] gen|kl F|bench");
+    if (m.empty() || mode.empty()) die("usage: ember -m target.gguf [-d drafter.gguf] [--sketch FILE | --freq counts.npy] gen|kl F|bench");
     if (nodes > MR - 1) die("at most 31 nodes"); if (d.empty()) nodes = 0;
     Team tm(T); tm.run([](int) { _mm_setcsr(_mm_getcsr() | 0x8040); });  // flush denormals: unused token lanes are full of them
-    Clock ck; Engine e(tm, m, d, freq, hot, cap); fprintf(stderr, "loaded in %.1f s\n", ck.lap());
+    Clock ck; Engine e(tm, m, d, freq, hot, sketch, cap); fprintf(stderr, "loaded in %.1f s\n", ck.lap());
+    if (!dump.empty() && !(e.dump = fopen(dump.c_str(), "wb"))) die("cannot write " + dump);
     if (mode == "kl") {
         FILE* f = fopen(out.c_str(), "rb"); if (!f) die("cannot open " + out); auto rd = [&](void* p, size_t n) { if (fread(p, 1, n, f) != n) die("truncated " + out); };
         char mg[8]; int nc, nv, nch; rd(mg, 8); rd(&nc, 4); rd(&nv, 4); rd(&nch, 4); if (memcmp(mg, "_logits_", 8) || nv != V) die("not a matching log-probability file"); std::vector<int> t((size_t)nc * nch); rd(t.data(), t.size() * 4);
@@ -55,4 +56,5 @@ int main(int argc, char** argv) {
             const char* nm[] = {"target", "head", "inject", "draft_block", "draft_tree", "commit"}; for (int i = 0; i < 6; i++) printf("%s\"%s\": %.3f", i ? ", " : "", nm[i], e.tt.t[i] / std::max(1, r.passes) * 1e3);
             printf("}, \"out\": ["); for (size_t i = 0; i < r.out.size(); i++) printf("%s%d", i ? ", " : "", r.out[i]); puts("]}"); }
         fflush(stdout); }
+    if (e.dump) fclose(e.dump);
 }

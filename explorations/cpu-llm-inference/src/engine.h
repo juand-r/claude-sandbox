@@ -39,21 +39,25 @@ struct Engine {
     struct DLayer { Mat aconv, qkv, o, mconv, w13, w2; std::vector<float> in_norm, ffn_norm, qn, kn, abase, mbase; KV kv; };
     std::vector<DLayer> DLs; Mat fc, ctx_kv, dhead, sel_h; std::vector<float> enc_norm, dfinal; std::vector<int> hot; f16 *selP, *selS; Rope rope_d;
     bool has_draft = false;
+    // Sketched output head (py/fit_sketch.py): the hot tokens are scored in full, the others by a low-rank approximation A (B h)
+    int SKR = 0; Mat cold_head; std::vector<int> cold; f16* skB = nullptr; Act az{512}; float* z = huge<float>(GM * 512 * W); static constexpr int TOPS = 16;
     // buffers; [G] = token / 16, last index = token % 16 unless the name ends in A (then [token][feature])
     static constexpr int W = 16, GM = MR / W;
     Act ax{H}, aff{IFF}, afc{NTAP * H};
     float *h = huge<float>(GM * H * W), *o = huge<float>(GM * H * W), *ff = huge<float>((size_t)GM * IFF * W), *qk = huge<float>(GM * QKVG * W), *att = huge<float>(GM * H * W);
-    float *attA = huge<float>(MR * H), *hA = huge<float>(MR * H), *taps = huge<float>((size_t)NTAP * GM * H * W);
+    float *attA = huge<float>(MR * H), *hA = huge<float>(MR * H), *hS = huge<float>(GM * H * W), *taps = huge<float>((size_t)NTAP * GM * H * W);
     float *dh = huge<float>(H * W), *xc = huge<float>(GM * H * W), *kc = huge<float>(512 * W), *hp = huge<float>(SR * W), *hpA = huge<float>(W * SR);
     f16* Q = huge<f16>(HKV * 4 * MR * D);
     std::vector<Cand> cands = std::vector<Cand>(64 * MR * 32);    // [thread][token][up to 32]
     // the batch
-    int M = 0, base = 0; int tok[MR], depth[MR], parent[MR]; uint32_t anc[MR]; int best[MR];
+    int short_[MR][32]; int M = 0, base = 0; int tok[MR], depth[MR], parent[MR]; uint32_t anc[MR]; int best[MR];
     struct Win { __m512i tok, st; __mmask16 from_state; } win[KW - 1][GM];   // where each token's conv inputs come from
     struct RopeV { __m512 c[GM][64], s[GM][64]; } rv_full, rv_swa, rv_d;
     Timers tt;
+    FILE* dump = nullptr;  // when set: hidden states before the heads, records {int32 kind (0 target, 1 drafter), int32 best token or -1, fp16[H]}
+    void dump_row(int kind, int id, const float* x) { f16 v[H]; for (int i = 0; i < H; i++) v[i] = (f16)x[i]; fwrite(&kind, 4, 1, dump); fwrite(&id, 4, 1, dump); fwrite(v, 2, H, dump); }
 
-    Engine(Team& tm, const std::string& tp, const std::string& dp, const std::string& freq_path, int hot_n, int cap_) : tm(tm), cap(cap_) {
+    Engine(Team& tm, const std::string& tp, const std::string& dp, const std::string& freq_path, int hot_n, const std::string& sketch_path, int cap_) : tm(tm), cap(cap_) {
         GGUF g(tp);
         auto vec = [](const GTensor& t) { int64_t n = t.ne[0] * t.ne[1] * t.ne[2]; std::vector<float> v(n); if (t.type != G_F32) die(t.name + " is not F32"); memcpy(v.data(), t.data, n * 4); return v; };
         auto stack = [&](GGUF& f, std::vector<std::string> names, int interleave = 0) {  // rows of several matrices; interleave = 2: panels alternate between them, 3: one matrix cut in 3 blocks, alternating
@@ -80,7 +84,9 @@ struct Engine {
         const GTensor& e = g["token_embd.weight"]; embed = huge<f16>((size_t)V * H);
         tm.run([&](int t) { std::vector<float> r(H); for (int i = t; i < V; i += tm.T) { e.row_f32(i, r.data()); for (int k = 0; k < H; k++) embed[(size_t)i * H + k] = (f16)r[k]; } });
         auto emb_row = [this](int id, Q4Row& r) { static thread_local std::vector<float> x(H); for (int k = 0; k < H; k++) x[k] = (float)embed[(size_t)id * H + k]; q4_from_f32(x.data(), H, r); return true; };
-        head = pack(V, H, [&](int n, Q4Row& r) { return emb_row(n, r); });
+        if (!sketch_path.empty()) load_sketch(sketch_path); else head = pack(V, H, [&](int n, Q4Row& r) { return emb_row(n, r); });
+        if (hot.empty() && !dp.empty()) hot = hot_tokens(freq_path, hot_n);
+        if (!hot.empty()) dhead = pack(hot.size(), H, [&](int n, Q4Row& r) { return emb_row(hot[n], r); });
         if (dp.empty()) return;
         has_draft = true; GGUF d(dp); DLs.resize(DL); rope_d.init(cap + BLOCK, 1e6, 64);
         std::vector<std::string> ck;
@@ -94,13 +100,19 @@ struct Engine {
         }
         fc = stack(d, {"fc.weight"}); ctx_kv = stack(d, ck); sel_h = stack(d, {"selector_hidden.weight"});
         enc_norm = vec(d["enc.output_norm.weight"]); dfinal = vec(d["output_norm.weight"]);
-        hot = hot_tokens(freq_path, hot_n);
-        dhead = pack(hot.size(), H, [&](int n, Q4Row& r) { return emb_row(hot[n], r); });
         selP = huge<f16>((size_t)V * SR); selS = huge<f16>(hot.size() * SR); std::vector<float> r(SR);
         for (int i = 0; i < V; i++) { d["selector_predecessor.weight"].row_f32(i, r.data()); for (int k = 0; k < SR; k++) selP[(size_t)i * SR + k] = (f16)r[k]; }
         for (size_t i = 0; i < hot.size(); i++) { d["selector_successor.weight"].row_f32(hot[i], r.data()); for (int k = 0; k < SR; k++) selS[i * SR + k] = (f16)r[k]; }
     }
 
+    void load_sketch(const std::string& path) {
+        FILE* f = fopen(path.c_str(), "rb"); if (!f) die("cannot open " + path); auto rd = [&](void* p, size_t n) { if (fread(p, 1, n, f) != n) die("truncated " + path); };
+        int hd[3]; rd(hd, 12); if (hd[1] != H || hd[0] % 64 || hd[0] > 512 || hd[2] % 32) die("bad sketch file"); SKR = hd[0]; hot.resize(hd[2]); rd(hot.data(), hot.size() * 4);
+        std::vector<float> B((size_t)SKR * H), P(B.size()); rd(B.data(), B.size() * 4); rd(P.data(), P.size() * 4); fclose(f);
+        skB = huge<f16>(B.size()); for (size_t i = 0; i < B.size(); i++) skB[i] = (f16)B[i];
+        std::vector<char> is_hot(V, 0); for (int i : hot) is_hot[i] = 1; for (int i = 0; i < V; i++) if (!is_hot[i]) cold.push_back(i);
+        cold_head = pack(cold.size(), SKR, [&](int n, Q4Row& r) { std::vector<float> a(SKR); for (int k = 0; k < SKR; k++) a[k] = dot_embed(&P[(size_t)k * H], cold[n]); q4_from_f32(a.data(), SKR, r); return true; });
+    }
     static std::vector<int> hot_tokens(const std::string& path, int n) {  // special tokens, then the most frequent ones (counts: 1-D float64 .npy, one per id)
         FILE* fp = fopen(path.c_str(), "rb"); if (!fp) die("cannot open " + path);
         uint8_t hd[10]; if (fread(hd, 1, 10, fp) != 10 || memcmp(hd, "\x93NUMPY", 6)) die("not a .npy file: " + path);
@@ -255,7 +267,7 @@ struct Engine {
         }
         c = reduce(tid, c); quant_h(tid, G, h, c, final_norm.data(), inv);
         for (int g = 0; g < G; g++) for (int f = H / 16 * tid / tm.T * 16; f < H / 16 * (tid + 1) / tm.T * 16; f += 16) { __m512 x[16];
-            for (int j = 0; j < 16; j++) x[j] = _mm512_mul_ps(_mm512_load_ps(h + (g * H + f + j) * W), mulf(inv[g], final_norm[f + j]));
+            for (int j = 0; j < 16; j++) x[j] = _mm512_mul_ps(_mm512_load_ps(h + (g * H + f + j) * W), mulf(inv[g], final_norm[f + j])), _mm512_store_ps(hS + (g * H + f + j) * W, x[j]);
             tr16(x); for (int r = 0; r < std::min(16, M - 16 * g); r++) _mm512_storeu_ps(hA + (16 * g + r) * H + f, x[r]); }
         tm.bar(); if (!tid) tt.t[0] += ck.lap();
     }
@@ -265,7 +277,7 @@ struct Engine {
     void top_scan(int tid, const Mat& m, const Act& a, int rows, int k, __m512* mass) {
         const int G = (rows + 15) / 16; Cand* c = &cands[tid * MR * 32]; for (int r = 0; r < rows; r++) for (int i = 0; i < k; i++) c[r * 32 + i] = {-INFINITY, 0};
         alignas(64) float th[MR]; for (float& x : th) x = INFINITY; for (int r = 0; r < rows; r++) th[r] = -INFINITY;
-        tm.loop(tid, m.panels(), [&](int p, int nx) { __m512 Y[GM * 32]; gemm_panel(m.panel(p), H / 64, a, rows, Y, m.panel(nx));
+        tm.loop(tid, m.panels(), [&](int p, int nx) { __m512 Y[GM * 32]; gemm_panel(m.panel(p), m.K / 64, a, rows, Y, m.panel(nx));
             for (int g = 0; g < G; g++) for (int n = 0; n < 32; n++) { const __m512 y = mulf(Y[g * 32 + n], m.rs[p * 32 + n]);
                 if (mass) mass[g] = _mm512_add_ps(mass[g], exp512(_mm512_sub_ps(y, _mm512_set1_ps(32))));
                 uint32_t q = _mm512_cmp_ps_mask(y, _mm512_load_ps(th + 16 * g), _CMP_GT_OQ); if (!q) continue;
@@ -274,9 +286,22 @@ struct Engine {
         if (!tid) for (int t = 1; t < tm.T; t++) for (int r = 0; r < rows; r++) for (int i = 0; i < k; i++) { Cand x = cands[t * MR * 32 + r * 32 + i], *cr = &cands[r * 32]; if (x.v > cr[k - 1].v) push_top(cr, k, x.v, x.id); }
         tm.bar();
     }
-    void greedy(int tid) {  // best[r] = argmax of the full head, by a 4-bit scan and exact rescoring of the top few
-        Clock ck; top_scan(tid, head, ax, M, TOPC, nullptr);
-        for (int r = tid; r < M; r += tm.T) { Cand b{-INFINITY, 0}; for (int i = 0; i < TOPC; i++) { int id = cands[r * 32 + i].id; float v = dot_embed(hA + r * H, id); if (v > b.v) b = {v, id}; } best[r] = b.id; }
+    // best[r] = argmax over the vocabulary: 4-bit scan (all tokens, or hot tokens plus sketch of the others), then exact rescoring of the top few
+    void greedy(int tid) {
+        Clock ck; const int G = (M + 15) / 16; int n = TOPC;
+        if (!SKR) top_scan(tid, head, ax, M, TOPC, nullptr);
+        else {
+            top_scan(tid, dhead, ax, M, TOPC, nullptr); if (!tid) for (int r = 0; r < M; r++) for (int i = 0; i < TOPC; i++) short_[r][i] = hot[cands[r * 32 + i].id];
+            Acc c; for (int g = 0; g < G; g++) for (int k = SKR / 8 * tid / tm.T * 8; k < SKR / 8 * (tid + 1) / tm.T * 8; k += 8) { __m512 s[8]; for (auto& x : s) x = _mm512_setzero_ps();
+                for (int f = 0; f < H; f++) { const __m512 x = _mm512_load_ps(hS + (g * H + f) * W);
+#pragma GCC unroll 8
+                    for (int j = 0; j < 8; j++) s[j] = _mm512_fmadd_ps(x, _mm512_set1_ps((float)skB[(size_t)(k + j) * H + f]), s[j]); }
+                for (int j = 0; j < 8; j++) { _mm512_store_ps(z + (g * SKR + k + j) * W, s[j]); c.big(g, k + j, s[j]); } }
+            c = reduce(tid, c, SKR); quant(tid, SKR, az, G, c, nullptr, [&](int g, int f) { return _mm512_load_ps(z + (g * SKR + f) * W); });
+            top_scan(tid, cold_head, az, M, TOPS, nullptr); if (!tid) for (int r = 0; r < M; r++) for (int i = 0; i < TOPS; i++) short_[r][TOPC + i] = cold[cands[r * 32 + i].id];
+            n += TOPS; tm.bar();
+        }
+        for (int r = tid; r < M; r += tm.T) { Cand b{-INFINITY, 0}; for (int i = 0; i < n; i++) { int id = SKR ? short_[r][i] : cands[r * 32 + i].id; float v = dot_embed(hA + r * H, id); if (v > b.v) b = {v, id}; } best[r] = b.id; }
         tm.bar(); if (!tid) tt.t[1] += ck.lap();
     }
     // keep tokens path[0..n) (path[i] has depth i): compact caches, conv states and taps; the cache then holds base + n tokens
@@ -336,6 +361,7 @@ struct Engine {
             c = reduce(tid, swiglu(tid, y.w13, ax, B, ff), DIFF); quant(tid, DIFF, aff, 1, c, nullptr, [&](int, int f) { return _mm512_load_ps(ff + f * W); });
             matmul(tid, y.w2, aff, B, o); tm.bar(); const bool last = l + 1 == DL; conv_out(y.mbase, last ? dfinal : DLs[l + 1].in_norm); }
         c = reduce(tid, c); quant_h(tid, 1, dh, c, dfinal.data(), inv);
+        if (dump && !tid) for (int r = 1; r < B; r += 3) { float x[H]; for (int f = 0; f < H; f++) x[f] = dh[f * W + r] * ((float*)&inv[0])[r] * dfinal[f]; dump_row(1, -1, x); }
         if (!tid) tt.t[3] += ck.lap();
     }
     // Candidates per position, their transition scores, and the N likeliest tree nodes (best first). Fills tok / parent / depth from token 1.
@@ -380,7 +406,7 @@ struct Engine {
                 else { if (!tid) chain(&anchor, 1); tm.bar(); }
                 fwd(tid); greedy(tid);
                 if (!tid) { np = 0; int r = 0; for (;;) { path[np++] = r; int t = best[r], nx = -1; R.out.push_back(t); if ((stop_eos && t == EOS_TOKEN) || (int)R.out.size() >= max_new) { stop = true; break; }
-                        for (int c = r + 1; c < M; c++) if (parent[c] == r && tok[c] == t) { nx = c; break; } if (nx < 0) break; r = nx; } anchor = R.out.back(); R.passes++; }
+                        for (int c = r + 1; c < M; c++) if (parent[c] == r && tok[c] == t) { nx = c; break; } if (nx < 0) break; r = nx; } anchor = R.out.back(); R.passes++; if (dump) for (int i = 0; i < np; i++) dump_row(0, best[path[i]], hA + path[i] * H); }
                 tm.bar(); Clock c2; commit(tid, path, np); if (!tid) tt.t[5] += c2.lap(); if (nodes) inject(tid, np, base);
                 if (!tid) base += np; tm.bar();
             }
