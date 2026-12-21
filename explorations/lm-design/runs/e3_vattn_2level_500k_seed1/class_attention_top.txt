@@ -1,0 +1,16 @@
+layer 0: top-3 classes take 0.28 of the class attention
+  class 64 (30 words) 0.098: [' god', ' city', ' life', ' history', ' Church', ' world', ' II', ' art', ' population', ' Kingdom']
+  class 55 (40 words) 0.094: [' In', ' after', ' into', ' over', ' during', ' about', ' when', ' than', ' between', ' while']
+  class 26 (21 words) 0.091: [' ,', ' .', ' of', ' and', ' in', ' to', ' "', ' @-@', " '", ' for']
+layer 1: top-3 classes take 0.28 of the class attention
+  class 26 (21 words) 0.155: [' ,', ' .', ' of', ' and', ' in', ' to', ' "', ' @-@', " '", ' for']
+  class 65 (26 words) 0.064: [' the', ' a', ' The', ' his', ' an', ' her', ' their', ' one', ' its', ' this']
+  class 11 (15 words) 0.056: [' S', ' F', ' C', ' A', ' T', ' H', ' P', ' B', ' W', ' R']
+layer 2: top-3 classes take 0.24 of the class attention
+  class 26 (21 words) 0.132: [' ,', ' .', ' of', ' and', ' in', ' to', ' "', ' @-@', " '", ' for']
+  class 83 (19 words) 0.063: [' M', ' L', ' G', ' D', ' St', ' V', ' Sh', ' J', ' Z', ' Y']
+  class 51 (23 words) 0.047: [' was', ' that', ' is', ' were', ' he', ' it', ' which', ' had', ' be', ' are']
+layer 3: top-3 classes take 0.21 of the class attention
+  class 26 (21 words) 0.087: [' ,', ' .', ' of', ' and', ' in', ' to', ' "', ' @-@', " '", ' for']
+  class 83 (19 words) 0.075: [' M', ' L', ' G', ' D', ' St', ' V', ' Sh', ' J', ' Z', ' Y']
+  class 11 (15 words) 0.051: [' S', ' F', ' C', ' A', ' T', ' H', ' P', ' B', ' W', ' R']

@@ -3,7 +3,9 @@
 For a vocabulary-attention run (EXP3), on the first N_STATS test tokens, per layer:
   - entropy of the attention over words, and exp(mean entropy) as an effective number of words attended;
   - attention mass on the current input word and on the next (target) word;
-  - how often the target is the single most attended word.
+  - how often the target is the single most attended word;
+  - context dependence: H(mean attention) - mean H(attention), the mutual information (nats) between the
+    position and the attended word. It is 0 if every position attends the same way.
 Then an ablation on the first N_ABL test tokens: drop one layer's vocabulary-attention output (the sublayer
 returns x unchanged) and measure test CE at the run's fitted scale. A small change means that layer's
 vocabulary attention is barely used.
@@ -67,6 +69,7 @@ def main(run):
     tok = Tokenizer.from_file(os.path.join(HERE, "data", "tokenizer.json"))
     L = model.c.n_layer
     sums = [dict(ent=0.0, mass_in=0.0, mass_tgt=0.0, top1_tgt=0.0, cls_ent=0.0) for _ in range(L)]
+    pbar = [torch.zeros(model.c.vocab_size) for _ in range(L)]  # summed attention over positions
     n = 0
     examples = []
     for x, y in windows(load("test")[:N_STATS + 1], model.c.ctx):
@@ -79,6 +82,7 @@ def main(run):
             sums[l]["mass_in"] += p.gather(-1, x.unsqueeze(-1)).sum().item()
             sums[l]["mass_tgt"] += p.gather(-1, y.unsqueeze(-1)).sum().item()
             sums[l]["top1_tgt"] += (la.argmax(-1) == y).sum().item()
+            pbar[l] += p.sum((0, 1))
             if model.c.vattn == "2level":  # class step: summed attention per class
                 pc = torch.zeros(*p.shape[:2], model.c.vattn_classes).index_add_(-1, model.vattn_class_of, p)
                 sums[l]["cls_ent"] += -(pc * pc.clamp_min(1e-30).log()).sum(-1).sum().item()
@@ -96,6 +100,8 @@ def main(run):
     for l in range(L):
         d = {k: v / n for k, v in sums[l].items()}
         d["eff_words"] = float(torch.tensor(d["ent"]).exp())
+        m = pbar[l] / n
+        d["context_mi"] = -(m * m.clamp_min(1e-30).log()).sum().item() - d["ent"]
         if model.c.vattn != "2level":
             d.pop("cls_ent")
         stats.append(d)
@@ -106,12 +112,12 @@ def main(run):
     json.dump(out, open(os.path.join(HERE, "runs", run, "vattn_analysis.json"), "w"), indent=1)
     print(f"test CE on first {N_ABL} tokens: {base:.4f}")
     print("| layer | entropy (nats) | effective words | mass on input word | mass on target | target is top-1 |"
-          + (" class entropy |" if model.c.vattn == "2level" else "") + " CE change when ablated |")
-    print("|---|---|---|---|---|---|" + ("---|" if model.c.vattn == "2level" else "") + "---|")
+          + (" class entropy |" if model.c.vattn == "2level" else "") + " context MI | CE change when ablated |")
+    print("|---|---|---|---|---|---|" + ("---|" if model.c.vattn == "2level" else "") + "---|---|")
     for l, d in enumerate(stats):
         extra = f" {d['cls_ent']:.3f} |" if "cls_ent" in d else ""
         print(f"| {l} | {d['ent']:.3f} | {d['eff_words']:.1f} | {d['mass_in']:.4f} | {d['mass_tgt']:.4f} | "
-              f"{d['top1_tgt']:.4f} |{extra} {abl[l]:+.4f} |")
+              f"{d['top1_tgt']:.4f} |{extra} {d['context_mi']:.3f} | {abl[l]:+.4f} |")
     for ex in examples:
         print(json.dumps(ex, ensure_ascii=False))
 
