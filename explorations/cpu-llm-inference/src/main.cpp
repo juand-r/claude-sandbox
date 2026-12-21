@@ -1,23 +1,39 @@
 // ember: command line for the engine. Reads token ids on stdin, one request per line; writes one JSON line per request.
 //   ember [options] gen           line: "max_new id id id ..."   -> {"out": [...], timings}
-//   ember [options] nll           line: "skip id id id ..."      -> {"nll": sum, "n": tokens}
-//   ember [options] calibrate F   lines as for gen; measures activation ranges and writes them to F
+//   ember [options] kl F          F: log-probabilities saved by llama-perplexity --save-all-logits. Compares ours at the same positions
+//                                 (--bos when llama.cpp replaced each chunk's first token by the start token; this GGUF turns that off by default)
 #include <array>
 #include <iostream>
 #include <sstream>
 #include "engine.h"
 int PREFETCH = 4352, PREFETCH2 = 17408;
 int main(int argc, char** argv) {
-    std::string m, d, cal, freq, mode, out; int T = 4, nodes = 15, hot = 48000, cap = 8192; bool eos = true;
+    std::string m, d, freq, mode, out; int T = 4, nodes = 15, hot = 48000, cap = 8192; bool eos = true, bos = false;
     for (int i = 1; i < argc; i++) { std::string a = argv[i]; auto v = [&] { if (i + 1 >= argc) die(a + " needs a value"); return std::string(argv[++i]); };
-        if (a == "-m") m = v(); else if (a == "-d") d = v(); else if (a == "--calib") cal = v(); else if (a == "--freq") freq = v(); else if (a == "-t") T = stoi(v());
-        else if (a == "--nodes") nodes = stoi(v()); else if (a == "--hot") hot = stoi(v()); else if (a == "--ctx") cap = stoi(v()); else if (a == "--ignore-eos") eos = false;
-        else if (a == "--prefetch") PREFETCH = stoi(v()); else if (a == "--prefetch2") PREFETCH2 = stoi(v()); else if (a == "--balance") Engine::BALANCE = stof(v());
-        else if (a == "gen" || a == "nll" || a == "bench") mode = a; else if (a == "calibrate") mode = a, out = v(); else die("unknown option " + a); }
-    if (m.empty() || mode.empty()) die("usage: ember -m target.gguf [-d drafter.gguf --freq counts.npy] [--calib F] gen|nll|calibrate F");
+        if (a == "-m") m = v(); else if (a == "-d") d = v(); else if (a == "--freq") freq = v(); else if (a == "-t") T = stoi(v());
+        else if (a == "--nodes") nodes = stoi(v()); else if (a == "--hot") hot = stoi(v()); else if (a == "--ctx") cap = stoi(v()); else if (a == "--ignore-eos") eos = false; else if (a == "--bos") bos = true;
+        else if (a == "--prefetch") PREFETCH = stoi(v()); else if (a == "--prefetch2") PREFETCH2 = stoi(v());
+        else if (a == "gen" || a == "bench") mode = a; else if (a == "kl") mode = a, out = v(); else die("unknown option " + a); }
+    if (m.empty() || mode.empty()) die("usage: ember -m target.gguf [-d drafter.gguf --freq counts.npy] gen|kl F|bench");
     if (nodes > MR - 1) die("at most 31 nodes"); if (d.empty()) nodes = 0;
-    Team tm(T); Clock ck; Engine e(tm, m, d, cal, freq, hot, cap); fprintf(stderr, "loaded in %.1f s\n", ck.lap());
-    e.recording = mode == "calibrate";
+    Team tm(T); Clock ck; Engine e(tm, m, d, freq, hot, cap); fprintf(stderr, "loaded in %.1f s\n", ck.lap());
+    if (mode == "kl") {
+        FILE* f = fopen(out.c_str(), "rb"); if (!f) die("cannot open " + out); auto rd = [&](void* p, size_t n) { if (fread(p, 1, n, f) != n) die("truncated " + out); };
+        char mg[8]; int nc, nv, nch; rd(mg, 8); rd(&nc, 4); rd(&nv, 4); rd(&nch, 4); if (memcmp(mg, "_logits_", 8) || nv != V) die("not a matching log-probability file"); std::vector<int> t((size_t)nc * nch); rd(t.data(), t.size() * 4);
+        const int first = nc / 2, rows = nc - 1 - first; const size_t w = 2 * ((V + 1) / 2) + 4; std::vector<uint16_t> lp(w * rows); std::vector<double> nll, nll0, kl, same;
+        for (int c = 0; c < nch; c++) {
+            rd(lp.data(), lp.size() * 2); std::vector<int> x(t.begin() + (size_t)c * nc, t.begin() + (size_t)(c + 1) * nc); if (bos) x[0] = 124894; std::vector<std::array<double, 4>> q(rows);
+            e.logits(x, first, [&](int i, const float* l) { if (i >= nc - 1) return; const uint16_t* r = &lp[(i - first) * w]; float sc, mn; memcpy(&sc, r, 4); memcpy(&mn, r + 2, 4); r += 4;
+                float mx = *std::max_element(l, l + V); double z = 0; for (int v = 0; v < V; v++) z += expf(l[v] - mx); const double lz = log(z) + mx; double k = 0; int a = 0, b = 0;
+                for (int v = 0; v < V; v++) { const float p = sc * r[v] + mn; if (r[v]) k += exp((double)p) * (p - (l[v] - lz)); if (r[v] > r[a]) a = v; if (l[v] > l[b]) b = v; }
+                q[i - first] = {lz - l[x[i + 1]], -(double)(sc * r[x[i + 1]] + mn), k, a == b ? 1. : 0.}; });
+            for (auto& y : q) nll.push_back(y[0]), nll0.push_back(y[1]), kl.push_back(y[2]), same.push_back(y[3]);
+        }
+        auto ms = [](const std::vector<double>& v) { double m = 0, s = 0; for (double x : v) m += x; m /= v.size(); for (double x : v) s += (x - m) * (x - m); return std::pair(m, sqrt(s / v.size() / (v.size() - 1))); };
+        std::vector<double> d(nll); for (size_t i = 0; i < d.size(); i++) d[i] -= nll0[i];
+        printf("%zu positions: ppl %.3f, reference %.3f; nll difference %+.4f +- %.4f; KL(reference || ours) %.4f +- %.4f; same top token %.2f%%\n", nll.size(), exp(ms(nll).first), exp(ms(nll0).first), ms(d).first, ms(d).second, ms(kl).first, ms(kl).second, 100 * ms(same).first);
+        return 0;
+    }
     if (mode == "bench") {  // median time of a target pass; stdin lines: "rows prefetch prefetch2"; settings are interleaved
         std::vector<std::array<int, 3>> cf; for (int a, b, c; std::cin >> a >> b >> c;) cf.push_back({a, b, c}); std::vector<std::vector<double>> ms(cf.size());
         std::vector<int> t(256, 1000); e.generate(t, 1, 0, false);
@@ -33,10 +49,8 @@ int main(int argc, char** argv) {
     }
     for (std::string line; std::getline(std::cin, line);) { std::istringstream s(line); int first; if (!(s >> first)) continue; std::vector<int> t; for (int x; s >> x;) t.push_back(x);
         for (int x : t) if (x < 0 || x >= V) die("token id out of range");
-        if (mode == "nll") { int n; std::vector<int> am; double x = e.nll(t, first, n, &am); printf("{\"nll\": %.6f, \"n\": %d, \"argmax\": [", x, n); for (size_t i = 0; i < am.size(); i++) printf("%s%d", i ? ", " : "", am[i]); puts("]}"); }
-        else { auto r = e.generate(t, first, nodes, eos); printf("{\"n\": %zu, \"passes\": %d, \"prefill_s\": %.4f, \"decode_s\": %.4f, \"phases_ms_per_pass\": {", r.out.size(), r.passes, r.prefill_s, r.decode_s);
+        { auto r = e.generate(t, first, nodes, eos); printf("{\"n\": %zu, \"passes\": %d, \"prefill_s\": %.4f, \"decode_s\": %.4f, \"phases_ms_per_pass\": {", r.out.size(), r.passes, r.prefill_s, r.decode_s);
             const char* nm[] = {"target", "head", "inject", "draft_block", "draft_tree", "commit"}; for (int i = 0; i < 6; i++) printf("%s\"%s\": %.3f", i ? ", " : "", nm[i], e.tt.t[i] / std::max(1, r.passes) * 1e3);
             printf("}, \"out\": ["); for (size_t i = 0; i < r.out.size(); i++) printf("%s%d", i ? ", " : "", r.out[i]); puts("]}"); }
         fflush(stdout); }
-    if (mode == "calibrate") { FILE* f = fopen(out.c_str(), "wb"); if (!f) die("cannot write " + out); for (auto& [k, v] : e.seen) { char nm[32] = {}; strncpy(nm, k.c_str(), 31); int n = v.size(); fwrite(nm, 1, 32, f); fwrite(&n, 4, 1, f); fwrite(v.data(), 4, n, f); } fclose(f); fprintf(stderr, "%zu sites written\n", e.seen.size()); }
 }

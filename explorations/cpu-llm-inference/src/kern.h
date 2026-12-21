@@ -31,6 +31,10 @@ constexpr int MR = 32;               // most token rows per forward pass
 constexpr int PN = 32;               // outputs per panel
 constexpr int STEP = 1088;           // bytes per 64-input step of a panel
 constexpr int XS = MR * 64;          // bytes per 64-input step of a quantized activation block
+#ifndef SEG
+#define SEG 8                        // steps (of 64 inputs) that share one activation scale per token
+#endif
+constexpr int SEGMAX = 10240 / 64 / SEG + 1;
 
 template <class T> T* huge(size_t n) {  // zeroed, 2 MB aligned, transparent huge pages
     size_t bytes = (n * sizeof(T) + (4 << 20)) & ~(size_t)((2 << 20) - 1);
@@ -95,7 +99,6 @@ struct Team {
 struct Mat {
     int N = 0, K = 0;                  // N is padded to a multiple of 32
     uint8_t* w = nullptr; float* rs = nullptr;
-    std::vector<float> ics;            // 1 / input scale per 32 inputs (activation balancing), empty = all ones
     size_t panel_bytes() const { return (size_t)K / 64 * STEP; }
     const uint8_t* panel(int p) const { return w + p * panel_bytes(); }
     int panels() const { return N / PN; }
@@ -122,18 +125,17 @@ inline void q4_from_f32(const float* x, int K, Q4Row& o) {  // Q4_0's rule: scal
     }
 }
 
-// row(n, out) fills output n, or returns false for a padding row. cs: input scale per 32 inputs (may be empty).
-inline Mat pack(int N, int K, const std::function<bool(int, Q4Row&)>& row, const std::vector<float>& cs = {}) {
+// row(n, out) fills output n, or returns false for a padding row.
+inline Mat pack(int N, int K, const std::function<bool(int, Q4Row&)>& row) {
     Mat m; m.N = (N + PN - 1) / PN * PN; m.K = K; if (K % 64) die("K must be a multiple of 64");
     m.w = huge<uint8_t>(m.panels() * m.panel_bytes()); m.rs = huge<float>(m.N);
-    if (!cs.empty()) { m.ics.resize(K / 32); for (int b = 0; b < K / 32; b++) m.ics[b] = 1 / cs[b]; }
     std::atomic<int> nx{0}; std::vector<std::thread> th;
     for (int t = 0; t < 4; t++) th.emplace_back([&] {
         Q4Row r;
         for (int p; (p = nx++) < m.panels();) for (int n = 0; n < PN; n++) {
             uint8_t* w = m.w + p * m.panel_bytes();
             if (p * PN + n >= N || !row(p * PN + n, r)) { m.rs[p * PN + n] = 0; continue; }
-            float dm = 0; for (int b = 0; b < K / 32; b++) { if (!cs.empty()) r.d[b] *= cs[b]; dm = std::max(dm, fabsf(r.d[b])); }
+            float dm = 0; for (int b = 0; b < K / 32; b++) dm = std::max(dm, fabsf(r.d[b]));
             m.rs[p * PN + n] = dm * 8 / 127;
             for (int b = 0; b < K / 32; b++) {
                 uint8_t* s = w + b / 2 * STEP; s[2 * n + b % 2] = dm ? (uint8_t)(int8_t)lrintf(r.d[b] / dm * 127) : 0;
@@ -171,10 +173,14 @@ inline void tiles_for(int M) {  // sums 0, 1 and activations 6: tokens 0..15; su
 }
 
 extern int PREFETCH, PREFETCH2;  // bytes ahead of the weight stream: to L1, and further ahead to L2 (0: off)
-// C[m / 16][n][m % 16] = sum_k W8[n][k] X[k][m] for one panel. X: [step][m / 16][16 groups of 4 inputs][m % 16][4]. following: this thread's next panel.
-inline void gemm_panel(const uint8_t* w, int steps, const int8_t* X, int M, int32_t* C, const uint8_t* following) {
+// Quantized activations of a pass: q[step][token / 16][16 groups of 4 inputs][token % 16][4 inputs]; value = q * s[segment][token].
+// A scale of its own for every segment of SEG steps keeps an outlier from costing the whole token its precision.
+struct Act { int8_t* q; __m512 s[SEGMAX][MR / 16]; explicit Act(int Kmax) : q(huge<int8_t>((size_t)Kmax / 64 * XS)) {} };
+
+// Y[m / 16][n][m % 16] = sum_k W8[n][k] x[k][m] for one panel. following: this thread's next panel, for prefetching.
+inline void gemm_panel(const uint8_t* w, int steps, const Act& a, int M, __m512* Y, const uint8_t* following) {
     SPAN(0); constexpr int AHEAD = 2;  // tiles are loaded this many steps after they are stored, once the stores have left the store buffer
-    alignas(64) int8_t ring[4][2048]; const size_t end = (size_t)steps * STEP;
+    alignas(64) int8_t ring[4][2048]; alignas(64) int32_t C[4][256]; const size_t end = (size_t)steps * STEP; const int G = M > 16 ? 2 : 1;
     tiles_for(M); _tile_zero(0); _tile_zero(1); if (M > 16) { _tile_zero(2); _tile_zero(3); }
     for (int k = 0; k < steps + AHEAD; k++) {
         if (k < steps) {
@@ -183,15 +189,18 @@ inline void gemm_panel(const uint8_t* w, int steps, const int8_t* X, int M, int3
             if (PREFETCH2) { at = (size_t)k * STEP + PREFETCH2; pf = at < end ? w + at : following + (at - end); for (int l = 0; l < STEP; l += 64) _mm_prefetch(pf + l, _MM_HINT_T1); }
             unpack_step(w + (size_t)k * STEP, ring[k & 3]);
         }
-        if (k >= AHEAD) {
-            const int j = k - AHEAD; const int8_t *B = ring[j & 3], *A = X + (size_t)j * XS;
-            _tile_loadd(4, B, 64); _tile_loadd(5, B + 1024, 64);
-            _tile_loadd(6, A, 64); _tile_dpbssd(0, 4, 6); _tile_dpbssd(1, 5, 6);
-            if (M > 16) { _tile_loadd(7, A + 1024, 64); _tile_dpbssd(2, 4, 7); _tile_dpbssd(3, 5, 7); }
-        }
+        if (k < AHEAD) continue;
+        const int j = k - AHEAD; const int8_t *B = ring[j & 3], *A = a.q + (size_t)j * XS;
+        _tile_loadd(4, B, 64); _tile_loadd(5, B + 1024, 64);
+        _tile_loadd(6, A, 64); _tile_dpbssd(0, 4, 6); _tile_dpbssd(1, 5, 6);
+        if (M > 16) { _tile_loadd(7, A + 1024, 64); _tile_dpbssd(2, 4, 7); _tile_dpbssd(3, 5, 7); }
+        if ((j + 1) % SEG && j + 1 < steps) continue;
+        _tile_stored(0, C[0], 64); _tile_stored(1, C[1], 64); _tile_zero(0); _tile_zero(1);
+        if (M > 16) { _tile_stored(2, C[2], 64); _tile_stored(3, C[3], 64); _tile_zero(2); _tile_zero(3); }
+        for (int g = 0; g < G; g++) { const __m512 s = a.s[j / SEG][g]; const int32_t* c = C[2 * g]; __m512* y = Y + 32 * g;
+            if (j < SEG) for (int n = 0; n < 32; n++) y[n] = _mm512_mul_ps(_mm512_cvtepi32_ps(_mm512_load_si512(c + n * 16)), s);
+            else for (int n = 0; n < 32; n++) y[n] = _mm512_fmadd_ps(_mm512_cvtepi32_ps(_mm512_load_si512(c + n * 16)), s, y[n]); }
     }
-    _tile_stored(0, C, 64); _tile_stored(1, C + 256, 64);
-    if (M > 16) { _tile_stored(2, C + 512, 64); _tile_stored(3, C + 768, 64); }
 }
 
 // ------------------------------------------------------------------------------------------------ float helpers
@@ -207,8 +216,6 @@ static inline __m512 sigmoid512(__m512 x) { const __m512 o = _mm512_set1_ps(1); 
 static inline float sumsq(const float* x, int n) { __m512 s = _mm512_setzero_ps(), t = s; for (int i = 0; i < n; i += 32) { __m512 a = _mm512_loadu_ps(x + i), b = _mm512_loadu_ps(x + i + 16); s = _mm512_fmadd_ps(a, a, s); t = _mm512_fmadd_ps(b, b, t); } return _mm512_reduce_add_ps(_mm512_add_ps(s, t)); }
 static inline float rms_inv(const float* x, int n, float eps) { return 1 / sqrtf(sumsq(x, n) / n + eps); }
 
-// Quantized activations of a pass, laid out as gemm_panel's X (value = q * s[token] * balance).
-struct Act { int8_t* q; __m512 s[MR / 16]; explicit Act(int Kmax) : q(huge<int8_t>((size_t)Kmax / 64 * XS)) {} };
 static inline __m512i quad(__m512 a, __m512 b, __m512 c, __m512 d) {  // 4 inputs x 16 tokens to bytes [token][input]
     const __m512i m = _mm512_set1_epi32(255);
     const __m512i x = _mm512_or_si512(_mm512_and_si512(_mm512_cvtps_epi32(a), m), _mm512_slli_epi32(_mm512_and_si512(_mm512_cvtps_epi32(b), m), 8));
