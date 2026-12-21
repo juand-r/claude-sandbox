@@ -1,0 +1,58 @@
+{
+ "bucket_budget": 500000,
+ "rows": [
+  {
+   "bucket": "0",
+   "token_share": 0.002412367146462202,
+   "s2_full_d128_500k_seed1": 13.381328582763672,
+   "s2_full_d128_2000k_seed1": 6.621046543121338,
+   "e3_share_kmeans90_wdr1_500k_seed1": 16.016456604003906,
+   "share_of_total_ce_s2_full_d128_500k_seed1": 0.005732655059546232
+  },
+  {
+   "bucket": "1-4",
+   "token_share": 0.01142181921750307,
+   "s2_full_d128_500k_seed1": 10.476672172546387,
+   "s2_full_d128_2000k_seed1": 8.150958061218262,
+   "e3_share_kmeans90_wdr1_500k_seed1": 10.635744094848633,
+   "share_of_total_ce_s2_full_d128_500k_seed1": 0.021250629797577858
+  },
+  {
+   "bucket": "5-19",
+   "token_share": 0.10130095481872559,
+   "s2_full_d128_500k_seed1": 8.5955810546875,
+   "s2_full_d128_2000k_seed1": 7.7647705078125,
+   "e3_share_kmeans90_wdr1_500k_seed1": 8.643991470336914,
+   "share_of_total_ce_s2_full_d128_500k_seed1": 0.15463291108608246
+  },
+  {
+   "bucket": "20-99",
+   "token_share": 0.24038130044937134,
+   "s2_full_d128_500k_seed1": 7.361042499542236,
+   "s2_full_d128_2000k_seed1": 6.723720550537109,
+   "e3_share_kmeans90_wdr1_500k_seed1": 7.356842517852783,
+   "share_of_total_ce_s2_full_d128_500k_seed1": 0.3142339885234833
+  },
+  {
+   "bucket": "100-999",
+   "token_share": 0.30597060918807983,
+   "s2_full_d128_500k_seed1": 5.7481842041015625,
+   "s2_full_d128_2000k_seed1": 5.1106390953063965,
+   "e3_share_kmeans90_wdr1_500k_seed1": 5.671288967132568,
+   "share_of_total_ce_s2_full_d128_500k_seed1": 0.31233707070350647
+  },
+  {
+   "bucket": ">=1000",
+   "token_share": 0.33851295709609985,
+   "s2_full_d128_500k_seed1": 3.1907222270965576,
+   "s2_full_d128_2000k_seed1": 2.6410200595855713,
+   "e3_share_kmeans90_wdr1_500k_seed1": 3.1281933784484863,
+   "share_of_total_ce_s2_full_d128_500k_seed1": 0.19181273877620697
+  }
+ ],
+ "total": {
+  "s2_full_d128_500k_seed1": 5.631017208099365,
+  "s2_full_d128_2000k_seed1": 4.969632148742676,
+  "e3_share_kmeans90_wdr1_500k_seed1": 5.598391056060791
+ }
+}
