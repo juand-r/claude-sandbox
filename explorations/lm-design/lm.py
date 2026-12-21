@@ -29,7 +29,7 @@ import torch.nn.functional as F
 from entmax import entmax15_loss, sparsemax_loss
 
 LOSSES = ("full", "ball", "ball_reg", "reg", "full_reg", "hier", "hier_gated", "entmax15", "sparsemax", "full_ball",
-          "ball_rand")
+          "ball_rand", "full_cls")
 HIER_LOSSES = ("hier", "hier_gated")
 SPARSE_TOPK = 128  # entmax package: partial sort of the top 128 scores; exact (it doubles k when the support is larger)
 HEADS = ("cos", "dot")
@@ -140,6 +140,18 @@ class LM(nn.Module):
         return lp_c.gather(-1, self.class_of.expand_as(lp_w)) + lp_w
 
 
+def class_marginal_logp(lp, class_of, n_classes, targets):
+    """log of the summed probability of the target's class: log sum_{w in class(y)} p(w), from log-probs lp (..., V)."""
+    idx = class_of.expand_as(lp)
+    m = torch.full(lp.shape[:-1] + (n_classes,), float("-inf"), device=lp.device, dtype=lp.dtype)
+    m = m.scatter_reduce(-1, idx, lp.detach(), reduce="amax")  # per-class max, for stability
+    m = torch.where(torch.isinf(m), torch.zeros_like(m), m)  # empty classes
+    cy = class_of[targets].unsqueeze(-1)
+    m_y = m.gather(-1, cy)
+    s = torch.zeros_like(m).scatter_add(-1, idx, (lp - m.gather(-1, idx)).exp())
+    return (m_y + s.gather(-1, cy).log()).squeeze(-1)
+
+
 def ball_mask(logits, targets, k):
     """Boolean mask over the vocabulary: the top-k logits per position, plus the target.
 
@@ -186,6 +198,13 @@ def compute_loss(model, idx, targets, loss_name, k=64, lam=1.0, n_random=0):
         with torch.no_grad():
             diag["full_ce"] = F.cross_entropy(logits.flatten(0, 1), targets.flatten()).item()
         return loss, diag
+    if loss_name == "full_cls":  # full CE + lam * (-log of the softmax mass of the target's class)
+        lp = logits.log_softmax(-1)
+        full_ce = -lp.gather(-1, targets.unsqueeze(-1)).squeeze(-1)
+        cls_ce = -class_marginal_logp(lp, model.aux_class_of, model.aux_n_classes, targets)
+        diag["full_ce"] = full_ce.mean().item()
+        diag["class_ce"] = cls_ce.mean().item()
+        return (full_ce + lam * cls_ce).mean(), diag
     if loss_name in ("full", "full_reg"):
         loss = F.cross_entropy(logits.flatten(0, 1), targets.flatten())
         if loss_name == "full_reg":

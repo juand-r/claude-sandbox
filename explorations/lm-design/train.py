@@ -247,7 +247,9 @@ def main():
     a = ap.parse_args()
     assert a.head == "cos" or a.loss == "full", "the dot head is only a reference for the full loss"
     hier = a.loss in HIER_LOSSES
-    assert hier == (a.n_classes > 0) == (a.classes is not None), "hier losses need --n_classes and --classes"
+    aux = a.loss == "full_cls"  # full softmax plus a class-marginal auxiliary loss; the head stays flat
+    assert (hier or aux) == (a.n_classes > 0) == (a.classes is not None), "hier/full_cls need --n_classes, --classes"
+    assert not aux or a.classes in ("freq", "kmeans"), "full_cls supports freq and kmeans classes"
     assert (a.classes == "kmeans") == (a.class_source is not None)
 
     torch.set_num_threads(a.threads)
@@ -263,22 +265,26 @@ def main():
     val_es = val[:EARLY_STOP_TOKENS]
 
     cfg = Config(ctx=a.ctx, d_model=a.d_model, n_layer=a.n_layer, n_head=a.n_head, dropout=a.dropout, head=a.head,
-                 init_log_scale=math.log(a.init_scale), n_classes=a.n_classes)
+                 init_log_scale=math.log(a.init_scale), n_classes=a.n_classes if hier else 0)
     model = LM(cfg)
+    class_of = cent = None
     if a.classes == "freq":
-        model.set_classes(freq_classes(torch.bincount(train, minlength=cfg.vocab_size), a.n_classes))
+        class_of = freq_classes(torch.bincount(train, minlength=cfg.vocab_size), a.n_classes)
     elif a.classes == "shortlist":
         assert 0 < a.n_short < a.n_classes, "shortlist classes need 0 < --n_short < --n_classes"
-        model.set_classes(shortlist_classes(torch.bincount(train, minlength=cfg.vocab_size), a.n_short,
-                                            a.n_classes - a.n_short))
+        class_of = shortlist_classes(torch.bincount(train, minlength=cfg.vocab_size), a.n_short, a.n_classes - a.n_short)
     elif a.classes == "kmeans":
         src = torch.load(os.path.join(HERE, "runs", a.class_source, "ckpt_best.pt"), map_location="cpu")
         class_of, cent = kmeans_classes(src["state_dict"]["emb.weight"], a.n_classes, seed=a.seed)
-        model.set_classes(class_of)
-        with torch.no_grad():
-            model.cls_emb.weight.copy_(cent * model.cls_emb.weight.norm(dim=-1, keepdim=True))
     elif a.classes == "dynamic":
-        model.set_classes(nearest_classes(model.emb.weight.detach(), model.cls_emb.weight.detach()))
+        class_of = nearest_classes(model.emb.weight.detach(), model.cls_emb.weight.detach())
+    if aux:
+        model.aux_class_of, model.aux_n_classes = class_of, a.n_classes  # used only by the loss; not saved
+    elif hier:
+        model.set_classes(class_of)
+        if cent is not None:
+            with torch.no_grad():
+                model.cls_emb.weight.copy_(cent * model.cls_emb.weight.norm(dim=-1, keepdim=True))
     if a.unigram_bias:
         counts = torch.bincount(train, minlength=cfg.vocab_size).double() + 1.0
         model.logit_bias.copy_((counts / counts.sum()).log().float())

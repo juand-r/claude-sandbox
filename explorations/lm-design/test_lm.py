@@ -286,6 +286,28 @@ def test_class_split_recovers_hierarchy_levels():
     assert abs(a - want_c) < 1e-3 and abs(b - want_w) < 1e-3, (a, want_c, b, want_w)
 
 
+def test_class_marginal_logp_matches_brute_force():
+    from lm import class_marginal_logp
+    lp = torch.randn(4, 6, C.vocab_size).log_softmax(-1)
+    class_of = torch.randint(0, 5, (C.vocab_size,))  # classes 5..6 stay empty
+    y = torch.randint(0, C.vocab_size, (4, 6))
+    got = class_marginal_logp(lp, class_of, 7, y)
+    member = class_of.unsqueeze(0) == class_of[y].unsqueeze(-1)  # (4, 6, V): words in the target's class
+    want = (lp.exp() * member).sum(-1).log()
+    assert torch.allclose(got, want, atol=1e-5)
+
+
+def test_full_cls_with_lam0_equals_full_and_adds_class_ce():
+    m = LM(C)
+    m.aux_class_of, m.aux_n_classes = torch.randint(0, 4, (C.vocab_size,)), 4
+    x, y = batch()
+    full, _ = compute_loss(m, x, y, "full")
+    l0, _ = compute_loss(m, x, y, "full_cls", lam=0.0)
+    l1, d = compute_loss(m, x, y, "full_cls", lam=1.0)
+    assert torch.allclose(full, l0, atol=1e-5)
+    assert abs(l1.item() - (d["full_ce"] + d["class_ce"])) < 1e-4 and 0 < d["class_ce"] < d["full_ce"]
+
+
 if __name__ == "__main__":
     for name, f in list(globals().items()):
         if name.startswith("test_"):

@@ -85,4 +85,43 @@ vector h. Empty classes get zero probability.
 
 ## 4. Results
 
+### 4.1 Hierarchy
+
 (to be filled in)
+
+### 4.2 Sparse outputs: 1.5-entmax
+
+Observation. The 1.5-entmax model is far behind the full softmax however it is scored (Table 2).
+
+Table 2. Test cross-entropy (nats per token) of the entmax model and the paired full-softmax model.
+"Set + fallback" gives probability (1 - eps) to a set of words, distributed inside the set by the
+model, and eps to all other words in proportion to their unigram frequency; eps and one temperature are
+fitted on validation (eval_support.py, eval_fallback.py). Recall is the fraction of test positions whose
+true word is in the set.
+
+| Model | Set | Mean set size | Recall | CE on hits, inside the set | Test CE |
+|---|---|---|---|---|---|
+| full softmax | all words | 8,192 | 1 | - | 5.631 |
+| full softmax | its top 256 | 256 | 0.718 | 3.765 | 5.845 |
+| full softmax | its top 1,024 | 1,024 | 0.848 | 4.599 | 5.719 |
+| 1.5-entmax | its own support, trained scale | 816 (median 667) | 0.765 | 4.522 | 6.066 |
+| 1.5-entmax | its own support, refitted temperature (t = 1.11) | 1,024 (median 887) | 0.790 | 4.694 | 6.062 |
+| 1.5-entmax | all words, softmax at a refitted scale | 8,192 | 1 | - | 6.701 |
+
+Observation. The support entmax learns is large and varies a lot from position to position: the
+median is 667 words and the 90th percentile 1,836. During training the learned output scale fell from
+its initial 10 to about 2.2 by step 300 and ended at 3.5 at the best step, against 35 for the full softmax, and the word embeddings became nearly orthogonal on
+average (mean pairwise cosine 0.014, against 0.29).
+
+Interpretation. At matched set size, the support that entmax learns is a worse plausible set than the
+top of the softmax model's ranking: at about 1,000 words its recall is lower (0.79 against 0.85) and it
+is less sharp inside the set (4.69 against 4.60 nats on hits). The softmax model's top 256 words, a
+quarter of the size, already score better overall. So training to put exact zeros on most words did
+not produce a better small set; it produced a worse ranking. A likely reason, which I have not tested:
+words outside the support get no gradient (the entmax gradient is p - e_y, zero wherever p is zero and
+the word is not the target), so, as with the ball loss of Experiment 1, the model learns little about
+the words it has already excluded.
+
+Scope. This is one seed, one model size and 0.5M training tokens. The entmax paper reports gains in
+translation with 17,993-word vocabularies and large training sets (Peters et al. 2019), and reports no
+perplexity, so these results do not contradict it.
