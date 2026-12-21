@@ -1,0 +1,218 @@
+\section{Experiment 3: class-shared embeddings, overlapping classes, attention over the vocabulary}
+\label{sec:exp3}
+
+After Experiment 2 the user asked whether there are other hierarchical designs. Four were run: an
+analysis of where the full model loses (A), the hierarchy used for sharing parameters rather than for
+prediction (B), overlapping classes (C), and attention over the vocabulary in every layer (D), the
+user's first idea. Setup as in Experiment 2: 0.5M tokens, width 128, seed 1, two threads, baseline
+\run{s2_full_d128_500k_seed1}.
+
+\subsection{Where the full model loses, by word frequency (A)}
+\label{sec:freq}
+
+\code{analyze_freq.py} splits test CE by how often the target word occurs in the first 0.5M training
+tokens (Table~\ref{tab:freq}).
+
+\begin{table}[h]
+\centering
+\caption{Test CE by the target word's count in the first 0.5M training tokens. ``Share'' is the
+fraction of test tokens in the bucket.}
+\label{tab:freq}
+\input{gen_freq_base}
+\end{table}
+
+\obs The 2M model is 0.66 nats better overall. Weighting each bucket's improvement by its share, words
+seen fewer than 20 times contribute 0.12 of the 0.66 nats (0.01, 0.03 and 0.08 for counts 0, 1--4,
+5--19); words seen 100 times or more contribute 0.38. My prediction before the analysis was the
+opposite: that most of the gain would sit with mid- and low-frequency words.
+
+\interp At this scale most of what more data buys is better use of context on words the model already
+knows. A method that helped only words seen fewer than 20 times, even one that brought them all to
+their 2M-token level, could gain at most about 0.12 nats.
+
+\subsection{Class-shared embeddings (B)}
+\label{sec:share}
+
+\textbf{Design.} The tied word vector is the sum of a vector for the word's class and a word residual,
+$e_w = c_{\text{class}(w)} + r_w$ (\code{SharedEmbedding} in \code{lm.py}). Both are learned. The output
+is the ordinary flat cosine softmax. The idea was that a rare word gets most of its vector from its
+class, which is trained by all of its class-mates. Weight decay on the residuals (\code{--wd_res}) sets
+how strongly each word is pulled toward its class vector; other weights keep decay 0.1. Both $c$ and
+$r$ are initialized from $\mathcal N(0, 0.02^2/2)$, so $e_w$ starts with the usual variance. The 90
+class vectors add 11,520 parameters.
+
+\begin{center}
+\begin{tabular}{l p{10.6cm}}
+\toprule
+Condition & Classes \\
+\midrule
+\code{share_kmeans90_wdr1} & 90 classes from spherical k-means on the word vectors of the trained baseline of the same seed (\code{--class_source}); decay 1.0 on $r$. \\
+\code{share_kmeans90_wdr0.1} & The same with decay 0.1 on $r$. \\
+\code{share_random90_wdr1} & The k-means classes with words shuffled between them, class sizes kept. Separates ``sharing with related words'' from ``any reparameterization with a strong decay''. \\
+\code{share_kmeans90_wdr1}, seed 0 & Repeat with seed 0, classes from the seed-0 baseline, compared with \run{s2_full_d128_500k}. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{table}[h]
+\centering
+\caption{Class-shared embeddings. ``Mean cos'' is the mean pairwise cosine between word vectors (2,048
+random words), a measure of how spread out they are.}
+\label{tab:share}
+\begin{tabular}{l r r r r r}
+\toprule
+Run & Seed & Best step & Test CE & $\Delta$ & Mean cos \\
+\midrule
+\code{full} & 1 & \bstep{s2_full_d128_500k_seed1} & \ce{s2_full_d128_500k_seed1} & 0 & 0.287 \\
+\code{share_kmeans90_wdr1} & 1 & \bstep{e3_share_kmeans90_wdr1_500k_seed1} & \ce{e3_share_kmeans90_wdr1_500k_seed1} & \dce{e3_share_kmeans90_wdr1_500k_seed1} & 0.029 \\
+\code{share_kmeans90_wdr0.1} & 1 & \bstep{e3_share_kmeans90_wdr0.1_500k_seed1} & \ce{e3_share_kmeans90_wdr0.1_500k_seed1} & \dce{e3_share_kmeans90_wdr0.1_500k_seed1} & 0.056 \\
+\code{share_random90_wdr1} & 1 & \bstep{e3_share_random90_wdr1_500k_seed1} & \ce{e3_share_random90_wdr1_500k_seed1} & \dce{e3_share_random90_wdr1_500k_seed1} & 0.033 \\
+\code{full} & 0 & \bstep{s2_full_d128_500k} & \ce{s2_full_d128_500k} & 0 & 0.284 \\
+\code{share_kmeans90_wdr1} & 0 & \bstep{e3_share_kmeans90_wdr1_500k_seed0} & \ce{e3_share_kmeans90_wdr1_500k_seed0} & \dce{e3_share_kmeans90_wdr1_500k_seed0} & 0.026 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\obs With k-means classes, sharing lowers test CE by 0.03--0.04 nats on both seeds and at either decay.
+With random classes it raises it by 0.03. The k-means and random runs differ by 0.062, more than four
+times the seed gap. All sharing runs, random ones included, spread the word vectors out (mean cosine
+0.03--0.06 against 0.29).
+
+\interp The grouping matters: putting each word with the words the trained baseline places near it
+helps, while the same parameterization and decay with random groups hurts. The spreading of the
+vectors is not the cause, since the random run spreads them as much.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.75\linewidth]{exp3_share_buckets.png}
+\caption{Change in test CE against the baseline by the target word's training count, seed 1 (buckets
+with counts below 5 omitted; Table~\ref{tab:freqshare} has them). Takeaway: the k-means runs gain on
+words seen 100 times or more and lose on the rarest words.}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption{Test CE by frequency bucket for the sharing runs, seed 1.}
+\label{tab:freqshare}
+\small
+\input{gen_freq_share}
+\end{table}
+
+\obs k-means classes beat random classes in every bucket. Against the baseline, the gain is largest on
+words seen 100--999 times (0.08--0.09). Words seen 0--4 times get worse in every sharing run.
+
+\interp The design was meant to let rare words borrow from their class, and it does not. One reason is
+visible in the classes. k-means on the baseline's vectors puts nearly half of the rare words into one
+class: on seed 1, one class of 519 words is 96\% words seen fewer than 5 times and holds 499 of the 1,030
+such words; on seed 0, one class of 473 words is 96\% rare and holds 456 of them. A rare word therefore
+shares its vector with other rare words and has nothing useful to borrow. This would explain why rare
+words gain nothing; it does not explain why they get worse, nor why frequent words gain.
+Section~\ref{sec:followup} returns to the second question.
+
+\subsection{Overlapping classes (C)}
+
+\textbf{Design.} The hierarchy of Experiment 2 with two k-means clusterings of the baseline's vectors
+(k-means seeds 1 and 2), 90 classes each, 180 in all. Every word has two codes, one class in each
+clustering, and $p(w) = \sum_{j \in \text{codes}(w)} p(\text{class}_j)\, p(\text{code } j \mid
+\text{class}_j)$, where the within-class softmax runs over the codes of that class
+(\code{overlap_logp}; \code{--classes kmeans2x}). This follows Mnih and Hinton (2008), whose trees with
+every word at two leaves beat their flat model (perplexity 115.7 against 117.0, and 127.0 for one leaf
+per word, Table 3; 0.093 nats from the second leaf).
+
+\begin{center}
+\begin{tabular}{l l r r r}
+\toprule
+Run & Classes & Best step & Test CE & $\Delta$ \\
+\midrule
+\code{hier_kmeans} (Exp.~2) & one clustering, 90 & \bstep{e2_hier_kmeans_500k_seed1} & \ce{e2_hier_kmeans_500k_seed1} & \dce{e2_hier_kmeans_500k_seed1} \\
+\code{overlap_kmeans2x} & two clusterings, 180 & \bstep{e3_overlap_kmeans2x_500k_seed1} & \ce{e3_overlap_kmeans2x_500k_seed1} & \dce{e3_overlap_kmeans2x_500k_seed1} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\obs The second route gains 0.015 over one clustering, about one seed gap, and the model stays 0.025
+behind the flat softmax. On the first 65,536 test tokens (\code{analyze_overlap.py}): the class step
+gives on average 0.498 of its mass to classes of the first clustering; at 72\% of positions both routes
+contribute materially to the target's probability; through one route alone the target's CE is 6.80 and
+6.69 nats. If the two routes were identical copies, each alone would score the model's CE plus $\log 2$,
+about 6.24. Both are worse, so the routes differ: each gives the target high probability at some
+positions where the other does not.
+
+\interp The model acts as an equal mixture of two hierarchies. Mixing helps a little but does not close
+the gap. Differences from Mnih and Hinton that may matter, none tested: 28 times more training data
+(14M words), deep binary trees, and trees built in a bootstrapped way from the model's context features.
+
+\subsection{Attention over the vocabulary (D)}
+
+\textbf{Design.} Each block gets a third sublayer between self-attention and the MLP
+(\code{VocabAttention}): a one-head attention from the hidden state $x$ to all 8,192 words. Query
+$W_q \operatorname{LN}(x)$; keys $W_k E$ and values $W_v E$, where $E$ is the current tied word-vector
+matrix; output $x + \operatorname{dropout}(W_o\, a V)$. In the flat form $a$ is a softmax over all
+words. In the two-level form (\code{--vattn 2level}) $a(w) = a(\text{class}(w)) \cdot a(w \mid
+\text{class}(w))$, with learned class keys and 90 k-means classes from the baseline. The four sublayers
+add 264k parameters and make a step about 4 times slower (two-level: nearly 7 times).
+
+\begin{center}
+\begin{tabular}{l r r r r}
+\toprule
+Run & Best step & Test CE & $\Delta$ & Training time \\
+\midrule
+\code{full} & \bstep{s2_full_d128_500k_seed1} & \ce{s2_full_d128_500k_seed1} & 0 & 0.6 h \\
+\code{vattn_flat} & \bstep{e3_vattn_flat_500k_seed1} & \ce{e3_vattn_flat_500k_seed1} & \dce{e3_vattn_flat_500k_seed1} & 3.0 h \\
+\code{vattn_2level} & \bstep{e3_vattn_2level_500k_seed1} & \ce{e3_vattn_2level_500k_seed1} & \dce{e3_vattn_2level_500k_seed1} & 4.7 h \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\obs Neither form changes test CE by more than 0.003. What the attention does
+(\code{analyze_vattn.py}, first 8,192 test tokens; ``removed'' means dropping that layer's
+vocabulary-attention output and measuring CE on the first 65,536 test tokens):
+
+\begin{center}
+\small
+\begin{tabular}{l r r r r r r}
+\toprule
+ & \multicolumn{4}{c}{flat} & \multicolumn{2}{c}{two-level} \\
+Layer & Eff.\ words & Mass on target & Context MI & CE change, removed & Eff.\ words & CE change, removed \\
+\midrule
+0 & 1,522 & 0.0032 & 0.13 & +0.002 & 308 & $-0.000$ \\
+1 & 1,955 & 0.0046 & 0.12 & +0.008 & 1,675 & +0.007 \\
+2 & 1,701 & 0.0043 & 0.07 & +0.005 & 1,347 & +0.006 \\
+3 & 1,604 & 0.0045 & 0.05 & +0.006 & 1,561 & +0.009 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+``Effective words'' is $\exp$ of the mean attention entropy (uniform would be 8,192). ``Context MI'' is
+the entropy of the position-averaged attention minus the mean entropy: the mutual information, in nats,
+between the position and the attended word. It is 0 when every position attends in the same way. The
+two-level context MI is 0.02--0.06 nats.
+
+\obs The attention is spread over 1,500--2,000 words and is nearly the same at every position (context MI
+at most 0.13 nats against entropies above 7). In layers 1--3 of the flat form the most attended words
+are the comma, ``and'', ``in'', ``of'', ``to'' and the hyphen token ``@-@'' at every example position
+checked, each with 0.5--8\% of the weight. The two-level form's favourite classes are easy to name: in
+layers 1--3, a class of punctuation and function words (9--16\% of the class attention), then
+determiners, single capital letters that begin names, and auxiliaries and pronouns. Removing the
+sublayer from any one layer costs under 0.01 nats.
+
+\interp The sublayer did not learn to retrieve candidate words. It learned a nearly fixed read of a few
+frequent words, which acts like a bias on the residual stream, and the network barely depends on it.
+The two-level form makes the attention readable, but what it shows is static. One possible reason,
+untested: nothing pushes the attention to be sharp, and with 0.5M tokens self-attention already
+supplies what a vocabulary read would offer.
+
+\subsection{Predictions against outcomes}
+
+\begin{center}
+\begin{tabular}{p{7.5cm} p{7.5cm}}
+\toprule
+Prediction (written in \code{docs/EXP3_plan.md} before the runs) & Outcome \\
+\midrule
+Most of the 4$\times$-data gain comes from mid- and low-frequency words. & Wrong: words seen 100 times or more hold 0.38 of the 0.66 nats. \\
+k-means sharing helps rare words a little; overall within 0.02 of \code{full}. Random sharing hurts. & Partly wrong: overall $-0.03$ to $-0.04$, but rare words get worse. Random sharing hurts. \\
+Overlapping classes land between the one-clustering hierarchy and \code{full}. & Right ($+0.025$). \\
+Vocabulary attention: no strong prior; two-level close to flat. & Both within 0.003 of the baseline. \\
+\bottomrule
+\end{tabular}
+\end{center}

@@ -1,0 +1,227 @@
+\section{Experiment 2: hierarchies, sparse outputs, and softer versions of the ball}
+\label{sec:exp2}
+
+\subsection{Question and conditions}
+
+Experiment 1 showed that a loss over a small set of words fails because the model never learns to rank
+the rest. This experiment tests other ways of acting on the ``small plausible set'' intuition while
+keeping a proper distribution over all words. All runs use 0.5M training tokens, width 128 and seed 1
+(two threads), and are paired with \run{s2_full_d128_500k_seed1} (test CE
+\ce{s2_full_d128_500k_seed1}).
+
+\textbf{Hierarchical head.} Each word $w$ belongs to one class $c(w)$ out of $C$. The class logits are
+$s_c \cos(h, v_c)$, with learned class vectors $v_c$ and a separate learned scale $s_c$. The word logits
+are the usual $s \cos(h, e_w)$, normalized only over the words of the same class. So
+\[
+\log p(w) = \log \operatorname{softmax}_{c}(s_c \cos(h, v_c))_{c(w)}
+          + \log \operatorname{softmax}_{w' : c(w') = c(w)}(s \cos(h, e_{w'}))_w ,
+\]
+an exact distribution over all words. The loss is $-\log p(y)$. Empty classes get zero probability
+(\code{hier_parts} in \code{lm.py}). $C = 90$, about $\sqrt{8192}$, unless stated.
+
+\begin{center}
+\begin{tabular}{l p{11.5cm}}
+\toprule
+Condition & What it does \\
+\midrule
+\code{hier_freq} & Hierarchy; classes of equal unigram mass, frequent words first (\code{freq_classes}). Very frequent words get a class to themselves. \\
+\code{hier_kmeans} & Hierarchy; classes from spherical k-means (30 iterations) on the word vectors of the trained baseline \run{s2_full_d128_500k_seed1}. This uses no extra data, since the baseline saw the same 0.5M tokens. The new model starts from random weights, so only the grouping carries over. \\
+\code{hier_shortlist500} & Hierarchy; the 500 most frequent words (61.5\% of training tokens) each get a class, the other 7,692 go into 50 frequency bins (550 classes). This is the shortlist of adaptive softmax. \\
+\code{hier_freq_gated} & The user's version: as \code{hier_freq}, but the within-class term of the loss is used only at positions where the model's top class is the true class. \\
+\code{hier_dynamic} & Each word belongs to the class whose vector $v_c$ is nearest to $e_w$; recomputed every 100 steps. \\
+\code{entmax15}, \code{sparsemax} & The 1.5-entmax and sparsemax losses (Peters et al.\ 2019; Martins and Astudillo 2016) on the same logits, from the \code{entmax} package. Both give exact zeros. \\
+\code{full_cls} & Flat full softmax, plus $\lambda = 1$ times $-\log \sum_{w : c(w) = c(y)} p(w)$, the CE of the target's k-means class under the full softmax. A soft form of ``feedback on whether the category was right''. \\
+\code{full_ball} & $0.5 \cdot \code{full} + 0.5 \cdot \code{ball}$ ($k = 64$). \\
+\code{switch1000_ball} & \code{full} for 1,000 steps, then \code{ball} ($k = 64$). The user's warm-start question. \\
+\code{ball_rand256} & \code{ball} over the top 64 words and the target, plus 256 words drawn uniformly at random per position (with replacement). Does a little gradient on the tail fix the ball? \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+What earlier work predicts. Every fixed two-level factorization that I read about costs perplexity
+against a full softmax: 136 against 123 with 100 frequency classes on Penn Treebank (Mikolov et al.\
+2011, Table 3); 166 against 144 on Text8 with frequency bins, and 155 with Brown clusters (Grave et al.\
+2017, Table 1). The only hierarchy that beat a flat model used trees built from the model's own learned
+features, with words allowed at several leaves (Mnih and Hinton 2008, Table 3: 112.1 against 117.0).
+None of these papers studies data efficiency; their motive is speed. My prediction before the runs:
+\code{hier_freq} would be about 0.1 nats worse than \code{full}. Links and reading status for all papers
+are in Appendix~\ref{app:papers}.
+
+\subsection{A protocol error, found and fixed}
+\label{sec:protocol}
+
+The first hierarchy run (\run{e2_hier_freq_eslearned_500k_seed1}) early-stopped on CE at its learned
+temperature, while the full-softmax baseline early-stops on CE at a refitted scale. It stopped at step
+\bstep{e2_hier_freq_eslearned_500k_seed1} and scored \ce{e2_hier_freq_eslearned_500k_seed1}
+(\dce{e2_hier_freq_eslearned_500k_seed1}). The full model's own learned-scale CE is lowest near step
+1,400 and flat after step 1,000, while its refitted CE keeps falling until step 2,100. So the
+learned-scale criterion stops too early. With the same protocol for both (the temperature refit of
+Section~\ref{sec:refit}), the same configuration scored \ce{e2_hier_freq_500k_seed1}
+(\dce{e2_hier_freq_500k_seed1}). Every hierarchy number below uses the corrected protocol. The old run's
+directory was renamed after the fix; its saved options still carry the old name, and the current code
+cannot reproduce it, since the learned-temperature criterion was removed.
+
+\subsection{Results: hierarchies}
+
+\begin{table}[h]
+\centering
+\caption{Hierarchies against the paired full softmax, 0.5M tokens, seed 1.}
+\label{tab:hier}
+\begin{tabular}{l r r r}
+\toprule
+Condition & Test CE & $\Delta$ & Best step \\
+\midrule
+\code{full} & \ce{s2_full_d128_500k_seed1} & 0 & \bstep{s2_full_d128_500k_seed1} \\
+\code{hier_freq} & \ce{e2_hier_freq_500k_seed1} & \dce{e2_hier_freq_500k_seed1} & \bstep{e2_hier_freq_500k_seed1} (cap 4,000) \\
+\code{hier_kmeans} & \ce{e2_hier_kmeans_500k_seed1} & \dce{e2_hier_kmeans_500k_seed1} & \bstep{e2_hier_kmeans_500k_seed1} \\
+\code{hier_shortlist500} & \ce{e2_hier_shortlist500_500k_seed1} & \dce{e2_hier_shortlist500_500k_seed1} & \bstep{e2_hier_shortlist500_500k_seed1} \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+Stopped by hand: \code{hier_freq_gated} at step 1,000 (validation 6.434, against 5.651 for
+\code{hier_freq} at that step) and \code{hier_dynamic} at step 800 (5.884 against 5.693).
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.75\linewidth]{exp2_hier.png}
+\caption{Validation CE (early-stopping metric) of the hierarchies and the full softmax. Takeaway: the
+hierarchies fall behind early and stay 0.06--0.08 nats behind, while improving for longer.}
+\end{figure}
+
+\obs No hierarchy beat the full softmax. Frequency bins and k-means classes both cost about 0.04 nats;
+the shortlist costs more, 0.08. The frequency and k-means hierarchies keep improving for longer before
+they overfit (best steps 3,400--3,800 against 2,100). The gated and dynamic versions were far behind when they were
+stopped by hand to make room in the time window. Their checkpoints are kept (\code{ckpt_last.pt}) and
+they can be resumed, so their numbers are not final.
+
+Where the loss sits. Any distribution over words splits exactly as $-\log p(y) = -\log p(c(y)) - \log
+p(y \mid c(y))$. Table~\ref{tab:hiersplit} applies this to each hierarchy and to the full softmax with
+the same classes imposed afterwards (the class probability is then the summed probability of the
+class's words; \code{analyze_hier.py}).
+
+\begin{table}[h]
+\centering
+\caption{Test CE split into the class part and the within-class part (nats per token). ``Top class
+right'' is the fraction of test positions where the most probable class is the target's class.}
+\label{tab:hiersplit}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\input{gen_hiersplit}
+\end{table}
+
+\obs With the current protocol the hierarchies lose on both levels: 0.020 and 0.017 nats with frequency
+bins, 0.028 and 0.012 with k-means classes. They pick the right class as often as the full softmax does.
+The shortlist loses 0.032 on the class level and 0.044 within classes.
+
+\interp A two-level factorization with one vector per class is a constrained version of the full
+softmax, which can express any class probability as a sum over its words. At this scale the constraint
+costs about 0.04 nats, smaller than the 10--15\% in perplexity of the earlier work but with the same
+sign. The k-means classes did no better than frequency bins, against my prediction; one possible reason,
+untested, is that classes from a model trained on 0.5M tokens are too noisy. The shortlist does not
+help either: making the root softmax rank the 500 most frequent words directly is not what the
+hierarchy lacks.
+
+\interp The gated version trains the within-class distribution only where the top class was right,
+about 22\% of training positions by step 1,000. That removes most of the word-level signal, and the
+coarse feedback does not make up for it. The gap was closing slowly (0.94 nats at step 300, 0.78 at
+step 1,000). Dynamic classes made training unstable: validation CE jumped by up to 0.3 nats between
+evaluations, in step with reassignments, and the largest class swung between about 900 and 2,600 words.
+A word that changes class loses what its old class vector and its within-class competitors had learned.
+
+\subsection{Results: sparse outputs}
+
+Sparse-output models put zero probability on most words, so their full CE is infinite. They are scored
+two ways: as a softmax over their logits at a refitted scale, and as ``own support plus fallback'', the
+score of Section~\ref{sec:fallback} with the set $S$ being the words of nonzero probability. In the
+second case a temperature on the logits (which changes the support) and $\epsilon$ are fitted on the
+first 16,384 validation tokens (\code{eval_support.py}).
+
+\begin{table}[h]
+\centering
+\caption{Sparse-output models scored on their own support plus a unigram fallback. $t$ is the
+temperature; $|S|$ the support size per position; recall the fraction of test positions whose target is
+in $S$.}
+\label{tab:support}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\input{gen_support}
+\end{table}
+
+\begin{center}
+\begin{tabular}{l r r}
+\toprule
+Model & Softmax at refitted scale & Best ``set + fallback'' \\
+\midrule
+\code{full}, top 256 as the set & \ce{s2_full_d128_500k_seed1} & 5.845 \\
+\code{full}, top 1,024 as the set & & 5.719 \\
+\code{entmax15} & \ce{e2_entmax15_500k_seed1} & 6.062 \\
+\code{sparsemax} & \ce{e2_sparsemax_500k_seed1} & 6.475 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\obs Both sparse models are far behind however they are scored. The entmax support averages 800--1,000
+words and varies a lot (median 667, 90th percentile 1,836, at $t = 1$). At about 1,000 words its recall
+is 0.79 against 0.85 for the full softmax's own top 1,024, and it is less sharp inside the set (4.69
+against 4.60 nats on hits). The full model's top 256 words, a quarter of the size, already score better
+overall. Sparsemax has a smaller support (180--240 words), with recall 0.54--0.57. During entmax training
+the learned scale fell to about 2.2 by step 300 and was 3.5 at the best step (35 for the full softmax).
+
+\interp Training to put exact zeros on most words produced a worse ranking, not a better small set. A
+likely reason, untested: the entmax gradient is $p - e_y$, which is zero for every word outside the
+support except the target. So, as with the ball loss, the model learns little about words it has already
+excluded. The entmax paper reports gains in translation with large data and does not report perplexity,
+so these results do not contradict it.
+
+\subsection{Results: additions to the full softmax, and the warm-started ball}
+\label{sec:switch}
+
+\begin{center}
+\begin{tabular}{l r r r}
+\toprule
+Condition & Test CE & $\Delta$ & Best step \\
+\midrule
+\code{full_cls} (class-level auxiliary loss) & \ce{e2_full_cls_kmeans_lam1_500k_seed1} & \dce{e2_full_cls_kmeans_lam1_500k_seed1} & \bstep{e2_full_cls_kmeans_lam1_500k_seed1} \\
+\code{full_ball} (half ball loss) & \ce{e2_full_ball_lam0.5_500k_seed1} & \dce{e2_full_ball_lam0.5_500k_seed1} & \bstep{e2_full_ball_lam0.5_500k_seed1} \\
+\code{ball_rand256} & \ce{e2_ball_rand256_500k_seed1} & \dce{e2_ball_rand256_500k_seed1} & \bstep{e2_ball_rand256_500k_seed1} \\
+\code{switch1000_ball} & \ce{e2_switch1000_ball_500k_seed1} & \dce{e2_switch1000_ball_500k_seed1} & \bstep{e2_switch1000_ball_500k_seed1} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\obs The class-level auxiliary loss has no effect on test CE, though it delays overfitting (best step
+3,300 against 2,100). Mixing in the ball at half weight costs 0.06 nats. Adding 256 random words to the
+ball brings it from 1.75 nats behind (\code{ball} at seed 0, Table~\ref{tab:exp1}) to 0.21 behind;
+the tail needs only a little gradient to be ranked roughly, but a little is not enough.
+
+The warm start. Until step 1,000, \code{switch1000_ball} is the baseline: same seed, same batches, and
+the same validation CE to every digit (5.575307469078706 at step 1,000). After the switch:
+
+\begin{center}
+\begin{tabular}{l r r r r r}
+\toprule
+Step & 1,000 (switch) & 1,100 & 1,200 & 1,300 & 1,400 \\
+\midrule
+\code{switch1000_ball}, validation CE & 5.575 & 6.020 & 6.168 & 6.269 & 6.347 \\
+\code{full}, validation CE & 5.575 & 5.571 & 5.547 & 5.559 & 5.537 \\
+target among the top 64 (training batch) & & 0.728 & 0.718 & 0.687 & 0.689 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\obs The model loses 0.45 nats in the first 100 steps after the switch and keeps losing; the target
+falls out of the 64-word set more often as training goes on. Early stopping kept the step-1,000
+checkpoint, so the test number in the table above is that of the baseline at step 1,000, not a result
+of the ball loss.
+
+\interp A warm-started model's ranking of the words outside the set decays once they stop receiving
+gradient. This is the failure of Experiment 1 again, starting from a good model.
+
+\subsection{What Experiment 2 says}
+
+Every way I tried of building a small plausible set into training cost cross-entropy or made no
+difference at this scale. There is a reading under which the intuition still holds: the trained full
+model already behaves as if it used a small set. Its own top 256 words contain the target 72\% of the
+time, and scoring it as ``top 256 plus a unigram fallback'' loses only 0.21 nats against its full
+distribution. A small plausible set may be something a good model ends up with rather than a constraint
+that helps it learn. That is an interpretation; nothing here tests it directly.

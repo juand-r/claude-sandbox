@@ -1,0 +1,86 @@
+\section{What this document is}
+
+This is a complete account of three experiments and their follow-ups on small language models, run
+on a 4-core CPU between 19 and 21 December 2026. It is meant to be read on its own, and to let a reader
+rerun any result or change any part of the code. Every number in the tables of results is read from
+the saved run files by a script (\code{make_writeup_tables.py}, Section~\ref{sec:code}), not typed by
+hand.
+
+\subsection{The question}
+
+The goal throughout is data efficiency: a model that reaches a lower held-out cross-entropy from the
+same small amount of training text. Interpretability is a secondary goal. Parameter count and compute
+are not counted as costs.
+
+The designs tested came from a few ideas.
+
+\begin{itemize}
+\item Explicit lexical retrieval. A language model could have two kinds of attention: one over the
+  words in its context, as usual, and one over the vocabulary itself, possibly in every layer.
+\item A small plausible set. People do not seem to hold a probability distribution over every word of
+  their vocabulary at every moment, but perhaps over a small set of plausible words. A model might
+  learn faster if its output were built around such a set: predict an embedding, then normalize only
+  over the words near it (the ``ball'').
+\item A hierarchy over the vocabulary. Predict a coarse category first, then the word inside it.
+  Categories could be fixed, built from learned representations, reassigned during training, or
+  soft.
+\end{itemize}
+
+\subsection{What was found}
+
+Table~\ref{tab:winners} lists every change that beat the plain full-softmax model at the smallest
+training budget (0.5M tokens). All gains are small, a few hundredths of a nat per token.
+
+\begin{table}[h]
+\centering
+\caption{Changes that lowered test cross-entropy (CE, nats per token) against the full-softmax model
+with the same seed, width 128, 0.5M training tokens. $\Delta$ is the change in test CE; negative is
+better. The seed-to-seed gap of the baseline at this budget is 0.014.}
+\label{tab:winners}
+\begin{tabular}{p{6.2cm} l r r}
+\toprule
+Change & Run & Test CE & $\Delta$ \\
+\midrule
+Regression term added to cross-entropy (Section~\ref{sec:reg}) & \run{s3_full_reg_lam1_d128_500k} & \ce{s3_full_reg_lam1_d128_500k} & \dce{s3_full_reg_lam1_d128_500k} \\
+ & \run{s3_full_reg_lam1_d128_500k_seed1} & \ce{s3_full_reg_lam1_d128_500k_seed1} & \dce{s3_full_reg_lam1_d128_500k_seed1} \\
+Log-unigram offset on the logits (Section~\ref{sec:reg}) & \run{s3_full_ub_d128_500k} & \ce{s3_full_ub_d128_500k} & \dce{s3_full_ub_d128_500k} \\
+Class-shared embeddings, k-means classes (Section~\ref{sec:share}) & \run{e3_share_kmeans90_wdr1_500k_seed1} & \ce{e3_share_kmeans90_wdr1_500k_seed1} & \dce{e3_share_kmeans90_wdr1_500k_seed1} \\
+ & \run{e3_share_kmeans90_wdr1_500k_seed0} & \ce{e3_share_kmeans90_wdr1_500k_seed0} & \dce{e3_share_kmeans90_wdr1_500k_seed0} \\
+Class-shared embeddings, classes built by the model itself at step 500 (Section~\ref{sec:followup}) & \run{e3_share_self_at500_wdr1_500k_seed1} & \ce{e3_share_self_at500_wdr1_500k_seed1} & \dce{e3_share_self_at500_wdr1_500k_seed1} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Everything else either lost or made no measurable difference: the ball loss and its softer variants,
+two-level and overlapping hierarchical outputs, the user's gated hierarchy, dynamic classes, entmax
+and sparsemax outputs, and attention over the vocabulary in every layer.
+
+Three findings explain most of the pattern.
+
+\begin{enumerate}
+\item The full softmax sends a gradient to every word at every step, and that matters. Every design
+  that withheld it from the words outside a chosen set failed, because the model never learned to
+  rank those words (Sections~\ref{sec:exp1} and~\ref{sec:exp2}).
+\item At this scale, most of what more data buys is better prediction of words the model has already
+  seen often, not of rare words (Section~\ref{sec:freq}).
+\item Sharing a learned vector among words of the same class helps a little. The gain needs the
+  grouping to be meaningful (random classes hurt), needs no second model (the model can build its own
+  classes after 500 steps), and comes mainly from the shared vector being trained on the gradients of
+  all its words (Section~\ref{sec:followup}).
+\end{enumerate}
+
+\subsection{How to read it}
+
+Section~\ref{sec:setup} describes the shared setup: data, model, training, and the evaluation
+protocol, including the refitting of one scalar per model that every reported number uses.
+Section~\ref{sec:code} maps the code, gives the commands to reproduce everything, and explains how to
+add a new loss or architecture. Sections~\ref{sec:exp1} to~\ref{sec:followup} report the experiments.
+Each result is stated as an observation first, then an interpretation, kept apart.
+Section~\ref{sec:synthesis} pulls the results together and lists open questions. The appendices hold
+the full list of runs with their exact commands, the default hyperparameters, the tests, the papers
+read, and the mistakes made along the way.
+
+Shorthand used throughout: CE is cross-entropy in nats per token (natural log). ``Test CE'' always
+means full-vocabulary CE on the whole test split after the refit of Section~\ref{sec:refit}, unless
+stated otherwise. $\Delta$ is the difference in test CE from the full-softmax baseline with the same
+width, budget and seed. ``0.5M'' and ``2M'' are training budgets in tokens.

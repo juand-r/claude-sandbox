@@ -1,0 +1,155 @@
+\section{Code, reproduction, and how to modify}
+\label{sec:code}
+
+All code is in \code{explorations/lm-design} of the repository. Paths below are relative to that
+directory.
+
+\subsection{Files}
+
+\begin{center}
+\begin{tabular}{p{4.0cm} p{11.0cm}}
+\toprule
+File & Contents \\
+\midrule
+\code{prepare_data.py} & Downloads WikiText-103, trains the tokenizer, writes \code{data/*.bin}. \\
+\code{lm.py} & \code{Config}; the model \code{LM}; the output heads (\code{logits}, \code{hier_parts},
+  \code{overlap_logp}); \code{SharedEmbedding}; \code{VocabAttention}; every training loss in
+  \code{compute_loss}. \\
+\code{train.py} & Command-line options (\code{build_parser}); data loading and batching; early stopping;
+  the scale and temperature refits; checkpointing and resumption; the final evaluation written to
+  \code{result.json}. \\
+\code{classes.py} & Word-to-class maps: frequency bins, shortlist, spherical k-means, nearest class
+  vector. \\
+\code{run_queue.sh} & Runs the jobs of a job file, at most \code{MAXJOBS} at a time, \code{THREADS}
+  threads each; skips finished runs and resumes unfinished ones. \\
+\code{jobs_*.txt} & Job files: one line of \code{train.py} options per run. \\
+\code{test_lm.py} & Tests (Appendix~\ref{app:tests}). \\
+\code{eval_fallback.py} & Scores a model as ``its top $k$ words plus a unigram fallback''
+  (Section~\ref{sec:fallback}). \\
+\code{eval_support.py} & The same with an entmax or sparsemax model's own support as the set. \\
+\code{analyze_tail.py}, \code{analyze_geometry.py} & Experiment 1 analyses: where probability goes,
+  and embedding geometry. \\
+\code{analyze_hier.py} & Splits test CE into class and within-class parts. \\
+\code{analyze_freq.py} & Test CE by how often the target word occurs in the training budget. \\
+\code{analyze_overlap.py} & How the overlapping hierarchy uses its two routes. \\
+\code{analyze_vattn.py} & What vocabulary attention attends to; per-layer ablation. \\
+\code{fig_exp1.py}, \code{fig_losshist.py}, \code{fig_exp2.py}, \code{fig_exp3.py} & Figures. \\
+\code{make_writeup_tables.py} & Generates the tables and numbers of this document from the run files. \\
+\code{docs/} & Plans with timestamped logs (\code{EXP*_plan.md}), earlier reports, reading notes. \\
+\code{runs/<name>/} & One directory per run: \code{result.json}, \code{log.jsonl}, and (not in git)
+  \code{ckpt_best.pt}. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Reproducing everything}
+
+\begin{lstlisting}[language=bash]
+cd explorations/lm-design
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt   # torch 2.16.0+cpu came from https://download.pytorch.org/whl/cpu
+python prepare_data.py             # about a minute plus the download
+python test_lm.py                  # all tests must print "ok"
+
+# one run (the seed-1 baseline at 0.5M tokens)
+python train.py --name s2_full_d128_500k_seed1 --loss full --budget 500000 --d_model 128 \
+    --max_steps 4000 --eval_every 100 --patience 5 --seed 1 --threads 2
+
+# a job file: two runs at a time, two threads each
+MAXJOBS=2 THREADS=2 ./run_queue.sh jobs_exp3b.txt
+\end{lstlisting}
+
+\code{run_queue.sh} appends \code{--max_steps 4000 --eval_every 100 --patience 5 --threads \$THREADS} to
+every job line. The exact command of every run in this document, rebuilt from the options saved in its
+\code{result.json}, is in Appendix~\ref{app:commands}.
+
+Some runs need another finished run: options \code{--class_source RUN} read
+\code{runs/RUN/ckpt_best.pt}. Run the baselines first. The checkpoints are not in git because of their
+size, so a fresh clone has to retrain them.
+
+The analyses take a run name and need its \code{ckpt_best.pt}:
+
+\begin{lstlisting}[language=bash]
+python eval_fallback.py RUN          # runs/RUN/fallback.json
+python eval_support.py RUN           # entmax/sparsemax runs: runs/RUN/support.json
+python analyze_hier.py RUN           # hierarchy runs: runs/RUN/hier_split.json
+python analyze_freq.py RUN [RUN...]  # docs/analysis_freq.json (overwritten each time; rename it)
+python analyze_overlap.py RUN        # runs/RUN/overlap_analysis.json
+python analyze_vattn.py RUN          # runs/RUN/vattn_analysis.json
+python make_writeup_tables.py        # docs/writeup/gen_*.tex
+cd docs/writeup && latexmk -pdf lm_design_writeup.tex
+\end{lstlisting}
+
+Exact reproduction needs the same number of threads as the original run (Appendix~\ref{app:commands}
+records it): CPU kernels may sum in a different order with a different thread count. Runs on other
+hardware should agree to within seed noise, not bit for bit.
+
+Interruptions. Every evaluation writes \code{runs/<name>/ckpt_last.pt} with the model, optimizer,
+schedule and both random-number states. Rerunning the same command resumes from it. When this was
+added, a run interrupted with the \code{--crash_at} hook and resumed was checked to give the same result
+as an uninterrupted one (logged in \code{docs/EXP2_plan.md}); this check is not part of
+\code{test_lm.py}. \code{run_queue.sh} skips a run only if its
+\code{result.json} exists, so rerunning a job file after a crash resumes the unfinished runs. Never run
+two queues that contain the same job.
+
+\subsection{What a run writes}
+
+\code{log.jsonl} has one line per evaluation: step, epochs, training loss of the last batch,
+\code{val_es} (the early-stopping metric), the learned scale, the refitted scale or temperature, and
+loss-specific diagnostics (for example \code{target_in_topk} for the ball losses, \code{class_acc} for
+hierarchies). \code{result.json} has the options (\code{args}), parameter counts, best and stopping
+step, the refitted scale or temperature, validation and test CE at the refitted and learned scales,
+and the mean pairwise cosine between word vectors (on 2,048 random words).
+
+\subsection{How to modify}
+
+A new training loss.
+\begin{enumerate}
+\item Add its name to \code{LOSSES} in \code{lm.py}.
+\item Add a branch to \code{compute_loss(model, idx, targets, loss_name, k, lam, n_random)}. It
+  receives the batch, computes \code{h = model.hidden(idx)} and returns \code{(loss, diag)}, where
+  \code{diag} is a dict of numbers that will appear in the log. \code{model.logits(h)} gives the
+  full-vocabulary logits of the cosine head.
+\item If it needs a new option, add it in \code{build_parser} in \code{train.py} and pass it on in the
+  call to \code{compute_loss} in the training loop.
+\end{enumerate}
+Evaluation does not change: any model whose \code{logits} define a distribution is scored by the
+same refit and test CE.
+
+A new architecture inside the blocks. \code{Block.forward} in \code{lm.py} is where the optional
+vocabulary-attention sublayer is added; another sublayer goes in the same way. Add a field to
+\code{Config} (the field is saved in \code{ckpt_best.pt}, so saved models reload with the right shape),
+build the module in \code{Block.__init__} when the field is set, and call it in \code{forward}.
+
+A new parameterization of the word vectors. \code{SharedEmbedding} shows the pattern: a module with a
+\code{weight} property (the $V \times d$ matrix used by the head) and a \code{forward(idx)} (the input
+lookup). \code{LM.__init__} chooses the module from \code{Config}. If the new module has parameters that
+need their own weight decay, add an optimizer group in \code{train.py} as is done for \code{emb.res}.
+
+A new way of building classes. Add a function to \code{classes.py} that returns a \code{LongTensor} of
+length 8,192 with values in \code{[0, n_classes)}, add its name to \code{CLASS_SCHEMES} in
+\code{train.py}, and add a branch where the other schemes are built.
+
+A new analysis. Two helpers do most of the work. The function \code{load_model(run)} in
+\code{analyze_hier.py} returns the best model of a run and its \code{result.json}. The expression
+\code{windows(load("test"), ctx)}, with both functions from \code{train.py}, iterates over the test split
+in non-overlapping windows.
+
+\subsection{Pitfalls met along the way}
+
+\begin{itemize}
+\item Compare models under the same early-stopping and evaluation protocol. A hierarchy that
+  early-stopped on CE at its learned temperature looked 0.09 nats worse than the baseline; under the
+  baseline's protocol it was 0.04 worse (Section~\ref{sec:protocol}).
+\item Without the scale refit, the ball losses look far worse than they are, and the regression loss
+  cannot be scored at all (Section~\ref{sec:refit}).
+\item \code{analyze_freq.py} overwrites \code{docs/analysis_freq.json}; copy the result to another name.
+\item Keep thread counts equal within a pair.
+\item The defaults inside \code{train.py} are not the protocol of this document: width 256, at most
+  20,000 steps, evaluation every 250 steps, patience 4. Every run here set \code{--d_model} explicitly
+  (128 for all but the width sweep), and \code{run_queue.sh} adds \code{--max_steps 4000 --eval_every 100
+  --patience 5}. A bare \code{python train.py --name x --loss full --budget 500000} trains a different
+  model under a different stopping rule.
+\item In the cloud container used here, background jobs died when the session went idle. Long runs
+  need a session that stays active, or a machine of one's own.
+\end{itemize}

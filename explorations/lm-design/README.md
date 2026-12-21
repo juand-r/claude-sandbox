@@ -18,6 +18,9 @@ The user's stated priorities are data efficiency and interpretability.
 - `docs/EXP3_plan.md`: experiment 3 (class-shared embeddings, overlapping classes, attention over the
   vocabulary, frequency analysis): plan and log. `docs/EXP3_report.md` (and .pdf): its report.
 - `docs/NOTES.md`: process lessons.
+- `docs/writeup/lm_design_writeup.pdf`: full LaTeX write-up of experiments 1-3 and the follow-ups, with
+  every run's command. Its tables and numbers come from `make_writeup_tables.py` (writes `docs/writeup/gen_*.tex`);
+  rebuild with `python make_writeup_tables.py && cd docs/writeup && latexmk -pdf lm_design_writeup.tex`.
 
 ## Experiment 1 code
 

@@ -1,0 +1,128 @@
+\section{Follow-up: where the sharing gain comes from}
+\label{sec:followup}
+
+\subsection{Three explanations}
+
+The class-shared embeddings of Section~\ref{sec:share} gain 0.03--0.04 nats. Three explanations fit
+that result.
+
+\begin{enumerate}
+\item Transfer. The classes come from a fully trained baseline, so they carry what that model learned.
+  The new model would be getting a second pass over the same data in disguise.
+\item Pooled gradient. Each class vector is trained by the gradients of all words of its class, so it
+  settles faster and more reliably than any single word vector could.
+\item Regularization. The strong decay on the residuals pulls each word toward its class vector, which
+  smooths the embedding table.
+\end{enumerate}
+
+Two tests separate them. Both use seed 1, 0.5M tokens, and the baseline \run{s2_full_d128_500k_seed1}.
+
+\subsection{Mechanics of self-built classes}
+
+Option \code{--share_classes self --share_at T} (with \code{--n_share_classes 90}) makes the model build
+its own classes partway through training.
+
+\begin{enumerate}
+\item Construction. The run builds the plain model of its seed, copies its embedding into the residuals
+  $r$, sets the class vectors to zero, and restores the random-number state that the plain build left.
+  Until step $T$ the class vectors get no gradient and the residuals have the plain decay (0.1). The run
+  is then the baseline. In all five runs below, validation CE matched the baseline's to a relative
+  difference below $4 \times 10^{-8}$ at every evaluation checked up to step $T$ (steps 100, 200 and 500,
+  and 1,000 for $T = 1{,}000$).
+\item At step $T$ (\code{start_self_sharing} in \code{train.py}): spherical k-means (30 iterations) on
+  the model's current word vectors gives 90 classes. Each class vector is set to the plain mean of its
+  words' vectors, and each residual becomes the word vector minus that mean. The word vectors, and so
+  the model's outputs, are unchanged by the rewrite; an assertion checks this at run time, and
+  \code{test_start_self_sharing_keeps_vectors_and_logits} checks it in the tests.
+\item After step $T$, the residuals get the decay \code{--wd_res}, and \code{--share_mode} decides what
+  happens to the class vectors: \code{learn} trains them (decay 0.1, like other matrices); \code{frozen}
+  keeps them at the class means; \code{none} skips the rewrite altogether, so that only the residual
+  decay changes (a control).
+\end{enumerate}
+
+At step 500 the model's validation CE is 5.76 (the baseline's best is 5.49), so these classes come
+from an early, rough model at no extra cost.
+
+\subsection{Test 1: is transfer needed?}
+
+\begin{table}[h]
+\centering
+\caption{Classes from a separate trained model against classes the model builds itself. All with decay
+1.0 on the residuals and learned class vectors.}
+\label{tab:self}
+\begin{tabular}{l r r r r}
+\toprule
+Run & Best step & Test CE & $\Delta$ & Mean cos \\
+\midrule
+\code{full} & \bstep{s2_full_d128_500k_seed1} & \ce{s2_full_d128_500k_seed1} & 0 & 0.287 \\
+classes from the trained baseline (Section~\ref{sec:share}) & \bstep{e3_share_kmeans90_wdr1_500k_seed1} & \ce{e3_share_kmeans90_wdr1_500k_seed1} & \dce{e3_share_kmeans90_wdr1_500k_seed1} & 0.029 \\
+self-built at step 500 & \bstep{e3_share_self_at500_wdr1_500k_seed1} & \ce{e3_share_self_at500_wdr1_500k_seed1} & \dce{e3_share_self_at500_wdr1_500k_seed1} & 0.047 \\
+self-built at step 1,000 & \bstep{e3_share_self_at1000_wdr1_500k_seed1} & \ce{e3_share_self_at1000_wdr1_500k_seed1} & \dce{e3_share_self_at1000_wdr1_500k_seed1} & 0.104 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\obs Classes the model builds from its own vectors at step 500 give the same gain as classes from the
+trained baseline (\ce{e3_share_self_at500_wdr1_500k_seed1} against
+\ce{e3_share_kmeans90_wdr1_500k_seed1}). Building them at step 1,000 gives a little less, within noise.
+The per-bucket pattern is the same as with transferred classes (Table~\ref{tab:freqself}): words seen
+fewer than 20 times get worse; words seen 20--99, 100--999 and 1,000 or more times gain 0.04, 0.09 and
+0.03.
+
+\begin{table}[h]
+\centering
+\caption{Test CE by frequency bucket: baseline, transferred classes, self-built classes at step 500.}
+\label{tab:freqself}
+\small
+\input{gen_freq_share_self}
+\end{table}
+
+\interp Transfer from a separately trained model is not the source of the gain, on this seed. The model
+needs no second run.
+
+\subsection{Test 2: pooled gradient or regularization?}
+
+All three runs build their classes at step 500.
+
+\begin{table}[h]
+\centering
+\caption{The mechanism test. ``Class vectors'' says whether they are trained after step 500;
+``decay on $r$'' is the weight decay on the residuals after step 500.}
+\label{tab:mech}
+\begin{tabular}{l l r r r r r}
+\toprule
+Run & Class vectors & Decay on $r$ & Best step & Test CE & $\Delta$ & Mean cos \\
+\midrule
+reference (Table~\ref{tab:self}) & trained & 1.0 & \bstep{e3_share_self_at500_wdr1_500k_seed1} & \ce{e3_share_self_at500_wdr1_500k_seed1} & \dce{e3_share_self_at500_wdr1_500k_seed1} & 0.047 \\
+pooled gradient only & trained & 0 & \bstep{e3_share_self_at500_learn_wdr0_500k_seed1} & \ce{e3_share_self_at500_learn_wdr0_500k_seed1} & \dce{e3_share_self_at500_learn_wdr0_500k_seed1} & 0.074 \\
+pull toward fixed means only & frozen & 1.0 & \bstep{e3_share_self_at500_frozen_wdr1_500k_seed1} & \ce{e3_share_self_at500_frozen_wdr1_500k_seed1} & \dce{e3_share_self_at500_frozen_wdr1_500k_seed1} & 0.376 \\
+control: no classes & none & 0 & \bstep{e3_share_self_at500_none_wdr0_500k_seed1} & \ce{e3_share_self_at500_none_wdr0_500k_seed1} & \dce{e3_share_self_at500_none_wdr0_500k_seed1} & 0.290 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\obs Trained class vectors with no decay toward them give the whole gain ($-0.034$). Dropping the
+embedding decay from 0.1 to 0 without classes does nothing ($-0.002$), so the first result is not a
+side effect of the decay change. A pull toward fixed class means also helps, by less ($-0.023$), and
+combining it with trained class vectors adds nothing. The frozen run keeps its vectors as packed as the
+baseline's (mean cosine 0.376) and still gains.
+
+\interp The main ingredient is a learned vector that all words of a class share, so that every
+occurrence of any of its words trains it. Regularization toward the class also helps, but is not needed
+once the shared vector is trained. The spreading of the word vectors is not the cause: the frozen run
+gains without it. These conclusions rest on one seed, and the difference between $-0.034$ and $-0.023$
+is less than one seed gap.
+
+\textbf{Interpretation, more speculative.} Why frequent words gain and rare ones lose is still not explained. One
+possibility, untested: a shared class vector moves with the gradients of the frequent words in its
+class, which dominate them, so it serves those words well and drags rare class-mates along in a
+direction set by others.
+
+\subsection{Reproducing the follow-up}
+
+\begin{lstlisting}[language=bash]
+MAXJOBS=2 THREADS=2 ./run_queue.sh jobs_exp3_self.txt   # share_at 500 and 1000
+MAXJOBS=2 THREADS=2 ./run_queue.sh jobs_exp3_mech.txt   # learn/wdr0, frozen/wdr1, none/wdr0
+python analyze_freq.py s2_full_d128_500k_seed1 e3_share_kmeans90_wdr1_500k_seed1 \
+    e3_share_self_at500_wdr1_500k_seed1
+\end{lstlisting}

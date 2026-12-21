@@ -1,0 +1,154 @@
+\section{Common setup}
+\label{sec:setup}
+
+Everything in this section holds for every run unless a section says otherwise. Default values of all
+options are listed in Appendix~\ref{app:defaults}.
+
+\subsection{Data}
+
+The corpus is WikiText-103 (raw, version 1), loaded with the Hugging Face \code{datasets} library
+(\code{Salesforce/wikitext}, configuration \code{wikitext-103-raw-v1}). \code{prepare_data.py} does
+the following once.
+
+\begin{enumerate}
+\item It trains a byte-level BPE tokenizer with 8,192 types (minimum pair frequency 2) on the first
+  100M characters of the training split. One special token, \code{<|eos|>}, is appended after every
+  non-empty line.
+\item It encodes the training split up to 40M tokens (\code{data/train.bin}), and the full validation
+  (283,803 tokens) and test (325,044 tokens) splits (\code{data/val.bin}, \code{data/test.bin}), as
+  \code{uint16} arrays.
+\end{enumerate}
+
+A training budget of $N$ tokens is the first $N$ tokens of \code{train.bin}. Two budgets are used:
+0.5M and 2M tokens. For orientation, a uniform guess over 8,192 words scores $\ln 8192 = 9.01$ nats,
+and a unigram model (word frequencies, no context) scores 7.25 on test when estimated from 0.5M
+tokens and 7.21 from 2M.
+
+\subsection{Model}
+
+A GPT-style decoder (\code{lm.py}, class \code{LM}).
+
+\begin{itemize}
+\item Input: token embedding plus a learned position embedding (context 128), then dropout 0.1.
+\item Four pre-norm blocks. Each block applies LayerNorm, causal multi-head self-attention with 4
+  heads, and a residual connection; then LayerNorm, an MLP of width $4d$ with GELU, and a residual
+  connection. Dropout 0.1 on the attention weights and on both residual branches.
+\item A final LayerNorm gives the hidden vector $h$ at each position.
+\item Width $d = 128$ unless stated. The model then has 793,345 parameters outside the two embedding
+  tables and 1,858,305 in total.
+\item Initialization: every linear and embedding weight is drawn from $\mathcal N(0, 0.02^2)$; biases
+  are zero.
+\item The input embedding and the output word vectors are the same matrix (tied), with rows $e_w$.
+\end{itemize}
+
+\subsection{Output head}
+\label{sec:head}
+
+Every model scores word $w$ with a cosine head:
+\[
+z_w = s \cdot \cos(h, e_w) + b_w, \qquad p(w \mid \text{context}) = \operatorname{softmax}(z)_w ,
+\]
+where $s = \exp(\text{log\_scale})$ is a learned scalar (initialized to 10) and $b_w$ is a fixed,
+untrained offset (zero unless stated). The cosine head was chosen so that the ``ball'' of
+Section~\ref{sec:exp1} is a ball in angle. A 600-step check at 2M tokens found it no worse than the
+usual dot-product head $z_w = h \cdot e_w$: test CE \ce{chk_cos_m10}, \ce{chk_cos_m1} and
+\ce{chk_cos_s30} for three cosine variants (learning-rate multiplier 10 or 1 on the scale, or initial
+scale 30) against \ce{chk_dot} for the dot product (runs \run{chk_*}; these runs stop at step 600 by
+design, so their CE is not comparable with the rest).
+
+\subsection{Training}
+
+\begin{itemize}
+\item Each step samples 32 windows of 129 tokens at uniformly random start positions within the
+  budget, giving 32 sequences of 128 inputs and 128 targets: 4,096 target tokens per step. At 0.5M
+  tokens one epoch is about 122 steps, so a run of 2,000 steps sees the data about 16 times.
+\item AdamW, learning rate $10^{-3}$, $\beta = (0.9, 0.95)$, linear warm-up over 200 steps, then
+  constant (there is no decay schedule). Gradient norm clipped at 1.0.
+\item Weight decay 0.1 on every parameter with two or more dimensions, including the embedding table;
+  0 on biases, LayerNorm parameters and the scale. The log-scale gets 10 times the base learning
+  rate.
+\item The training loss is the only thing that differs between most conditions
+  (\code{compute_loss} in \code{lm.py}).
+\end{itemize}
+
+\subsection{Early stopping, the scale refit, and test evaluation}
+\label{sec:refit}
+
+The learned scale $s$ of the cosine head is a single number that the different losses push in very
+different directions. The ball losses of Section~\ref{sec:exp1} drive it down to values that are badly
+wrong for full-softmax prediction, and the regression loss never trains it. Even with ordinary
+cross-entropy the learned scale ends up overconfident when the model overfits a small budget. To
+compare the quality of the learned representations rather than the scale, every model is evaluated at
+a scale refitted on validation data. This is one scalar per model, treated the same way for every
+loss.
+
+The refit minimizes the full-softmax CE as a function of $s$ alone. That function is convex in $s$:
+its first derivative is $\mathbb E_p[c] - c_y$ and its second derivative is $\operatorname{Var}_p[c]
+\geq 0$, where $c_w = \cos(h, e_w)$, $p$ is the model distribution at scale $s$ and $y$ the target.
+\code{_fit_scale} in \code{train.py} finds the minimum by Newton's method inside a bracket kept on both
+sides of the minimum; a Newton step that leaves the bracket is replaced by the geometric midpoint. The
+search is restricted to $s \in [0.01, 1000]$.
+
+The protocol is:
+
+\begin{enumerate}
+\item Every 100 steps: refit $s$ on the first 16,384 validation tokens (relative tolerance $10^{-2}$),
+  then measure CE at that scale on the first 65,536 validation tokens. This is the early-stopping
+  metric (\code{val_es} in the logs).
+\item Training stops after 5 evaluations without a new best value, or at 4,000 steps. The parameters at
+  the best evaluation are kept.
+\item The best model's scale is refitted on the whole validation split (tolerance $10^{-3}$), and CE
+  is measured on the whole validation and test splits at that scale (\code{val_ce_fitted},
+  \code{test_ce_fitted}). CE at the model's own learned scale is also recorded
+  (\code{test_ce_learned}).
+\end{enumerate}
+
+Models with a hierarchical output head (Section~\ref{sec:exp2}) have two scales. For them the refitted
+quantity is a temperature $t$ that multiplies the logits of both levels. CE is convex in $t$ (each
+level's log-softmax is concave in a common multiplier of its logits), so \code{fit_temperature} uses a
+golden-section search on $\log t \in [-2, 2]$: 13 iterations on 16,384 tokens during early stopping,
+25 iterations on 65,536 validation tokens at the end. If the final bracket touches either end of the
+range, the fit raises an error instead of returning a boundary value.
+
+How much the refit matters: for the full-softmax model at width 128 it lowers test CE by about 0.03
+nats at 2M tokens and by about 0.25 nats at 0.5M, where the learned scale is too confident. Section~\ref{sec:protocol}
+shows that applying the refit to one model and not to another changes conclusions.
+
+\subsection{Seeds, pairing and noise}
+
+A run's seed sets both the initialization (\code{torch.manual_seed}) and a separate generator for the
+order of training windows. Two runs with the same seed therefore start from the same weights and see
+the same batches. This was checked directly. A run that switches its loss at step 1,000 logs exactly
+the same validation CE as the baseline up to that step (5.575307469078706 at step 1,000;
+Section~\ref{sec:switch}). A run that switches its embedding parameterization at step $T$ matches the
+baseline to a relative difference below $4 \times 10^{-8}$ up to $T$ (Section~\ref{sec:followup}). I have not traced the tiny
+difference; a likely cause is a different order of floating-point sums in the backward pass of the
+indexed embedding.
+
+Every comparison is paired: a condition is compared with the full-softmax baseline that has the same
+width, budget, seed and number of CPU threads. Seed-0 runs at 0.5M and all 2M runs used one thread;
+seed-1 runs at 0.5M used two. The baselines are:
+
+\begin{center}
+\begin{tabular}{l l r}
+\toprule
+Budget, seed & Baseline run & Test CE \\
+\midrule
+0.5M, seed 0 & \run{s2_full_d128_500k} & \ce{s2_full_d128_500k} \\
+0.5M, seed 1 & \run{s2_full_d128_500k_seed1} & \ce{s2_full_d128_500k_seed1} \\
+2M, seed 0 & \run{s2_full_d128_2000k} & \ce{s2_full_d128_2000k} \\
+2M, seed 1 & \run{s2_full_d128_2000k_seed1} & \ce{s2_full_d128_2000k_seed1} \\
+2M, seed 2 & \run{s2_full_d128_2000k_seed2} & \ce{s2_full_d128_2000k_seed2} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The only measure of seed-to-seed noise is these baselines: a gap of 0.014 between the two seeds at
+0.5M and a spread of 0.010 among three seeds at 2M. That is a rough guide, not a measured standard
+deviation, and differences below about 0.015 are not treated as real.
+
+\subsection{Compute}
+
+One machine with 4 CPU cores and no GPU. At width 128 and 2 threads a training step of the baseline
+takes about 0.8 seconds, and a 0.5M-token run takes about 35 minutes. Two runs were kept going at a
+time. This budget is why all models are small and why most conditions have one seed.

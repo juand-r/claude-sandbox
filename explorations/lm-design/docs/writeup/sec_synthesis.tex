@@ -1,0 +1,53 @@
+\section{Synthesis and open questions}
+\label{sec:synthesis}
+
+\subsection{What the experiments show}
+
+The observations, each with its section:
+
+\begin{itemize}
+\item Training on a small set of words near the prediction fails, whether the set is a fixed-size ball
+  (Section~\ref{sec:exp1}), a learned sparse support (entmax and sparsemax, Section~\ref{sec:exp2}), a
+  half-weight mixture with the full loss, or a switch after a warm start. Adding 256 random words per
+  position to the ball recovers most of the gap but not all of it.
+\item Every hierarchical output tried, with one class or two per word, costs 0.03--0.08 nats; gating the
+  fine signal or moving classes during training costs far more.
+\item Attention over the vocabulary in every layer, flat or two-level, is learned as a nearly fixed read
+  of function words and changes nothing.
+\item Three changes help, each by 0.03--0.08 nats at 0.5M tokens: the regression term, the log-unigram
+  offset, and class-shared embeddings (Table~\ref{tab:winners}). Class-shared embeddings need classes
+  that mean something, not a second model, and work mainly through the shared vector's pooled gradient.
+\item Most of what four times more data buys at this scale goes to frequent words, not rare ones.
+\end{itemize}
+
+\interp A common thread runs through the failures: each design withheld gradient from most of the
+vocabulary, and the model then could not rank those words. The full softmax's dense gradient seems to be
+what lets a small model learn the order of the whole vocabulary. Designs that keep it and add something
+on the side (a regression pull, a frequency offset, a shared class vector) help a little. Designs that
+replace it lose.
+
+\interp The user's intuition that people keep only a small plausible set may still hold of a good model
+at inference. The trained full model already puts the target in its own top 256 words 72\% of the time.
+What fails is using the small set as the training objective. This reading is mine and is not directly
+tested.
+
+\subsection{Scope}
+
+All of this is one dataset (WikiText-103), one tokenizer, one model shape (4 layers, mostly width 128),
+two budgets (0.5M and 2M tokens), and mostly one seed per condition. The gains are 1--2 seed gaps in
+size. Nothing here says how these changes behave at larger scale, where the user plans to move to a GPU.
+The 2M runs of the full softmax were still improving at the 4,000-step cap.
+
+\subsection{Open questions, in the order I would test them}
+
+\begin{enumerate}
+\item Do the three winners add up? Regression term, unigram offset and self-built class sharing have
+  never been combined. One run per pair and one with all three, on two seeds, would answer it.
+\item Do they survive more data and a larger model? The unigram offset already shrank from $-0.076$ at
+  0.5M to $-0.022$ at 2M (seed 0); the regression term held at $-0.04$ to $-0.05$.
+\item A second seed for the single-seed winners: \code{full_ub} at 0.5M and the mechanism-test runs.
+\item Why do frequent words gain and rare words lose under class sharing? Classes for rare words built
+  from their contexts, instead of their poorly trained vectors, would test the junk-class explanation.
+\item Vocabulary attention that is forced to be sharp or context-dependent (top-$k$, a temperature, or
+  routing the output through it). The current form gives the network no reason to retrieve.
+\end{enumerate}

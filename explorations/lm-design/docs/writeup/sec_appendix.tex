@@ -1,0 +1,139 @@
+\section{All runs}
+\label{app:runs}
+
+Generated from \code{runs/*/result.json}. Test CE is at the refitted scale (temperature for hierarchies).
+$\Delta$ is against the full-softmax baseline with the same width, budget and seed; it is blank where no
+such baseline exists. The \run{chk_*} runs stop at 600 steps by design.
+
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\input{gen_runs}
+}
+
+\section{Exact commands}
+\label{app:commands}
+
+Rebuilt from the options saved in each \code{result.json}; options equal to the default are omitted. The
+run in directory \run{e2_hier_freq_eslearned_500k_seed1} was renamed after training (the comment line
+marks it) and used an early-stopping criterion that the current code no longer has
+(Section~\ref{sec:protocol}).
+
+\input{gen_commands}
+
+\section{Options of \texttt{train.py} and their defaults}
+\label{app:defaults}
+
+Generated from \code{build_parser()} in \code{train.py}.
+
+{\small
+\input{gen_defaults}
+}
+
+Fixed constants that are not options: validation slice 65,536 tokens for early stopping, 16,384 tokens for the scale and temperature fits during
+training, scale bracket $[0.01, 1000]$, temperature bracket $\log t \in [-2, 2]$, 30 k-means iterations,
+2,048 words for the mean pairwise cosine. All but the last are named constants at the top of
+\code{train.py}, \code{classes.py} and \code{eval_*.py} (\code{EARLY_STOP_TOKENS},
+\code{SCALE_FIT_TOKENS}, \code{TEMP_FIT_TOKENS}, \code{SCALE_MIN}, \code{SCALE_MAX},
+\code{LOG_T_RANGE}, \code{KMEANS_ITERS}); the 2,048 is written in the code that computes the cosine.
+
+\section{Tests}
+\label{app:tests}
+
+\code{python test_lm.py} runs every function below; all pass at the commit of this document. Each test
+builds a small model (vocabulary 50, width 16) and checks one property against an independent
+computation: for example, that the ball over the whole vocabulary equals the full loss, that the scale
+fit matches a grid search, that every hierarchy and fallback score is a proper distribution whose loss
+is $-\log p$ of the target, and that the self-sharing rewrite leaves the logits unchanged.
+
+\input{gen_tests}
+
+\section{More analysis tables}
+\label{app:more}
+
+\begin{center}
+\small
+\captionof{table}{Every model scored as ``its own top $k$ plus a unigram fallback''
+(Section~\ref{sec:fallback}). ``CE on hits'' is CE inside the set on positions whose target is in it;
+``CE on misses'' is the fallback CE on the others.}
+\label{tab:fallback}
+\end{center}
+{\small
+\input{gen_fallback}
+}
+
+\begin{table}[h]
+\centering
+\caption{Test CE by frequency bucket: seed-0 sharing pair.}
+\small
+\input{gen_freq_share_seed0}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Test CE by frequency bucket: flat vocabulary attention.}
+\small
+\input{gen_freq_vattn_flat}
+\end{table}
+
+\section{Papers}
+\label{app:papers}
+
+All links were checked on 21 December 2026 (each resolves to the paper's page with the right title).
+``Read'' states how much I read. Notes with page and table locations are in \code{docs/papers_*.md}.
+
+\begin{center}
+\small
+\begin{longtable}{p{6.4cm} p{5.4cm} p{3.4cm}}
+\toprule
+Paper & Link & Read \\
+\midrule
+\endhead
+Goodman 2001, Classes for Fast Maximum Entropy Training, ICASSP & \url{https://arxiv.org/abs/cs/0108006} & full text \\
+Morin and Bengio 2005, Hierarchical Probabilistic Neural Network Language Model, AISTATS & \url{https://proceedings.mlr.press/r5/morin05a.html} & full text \\
+Mnih and Hinton 2008, A Scalable Hierarchical Distributed Language Model, NIPS & \url{https://papers.nips.cc/paper/2008/hash/1e056d2b0ebd5c878c550da6ac5d3724-Abstract.html} & full text and appendix \\
+Mikolov et al.\ 2011, Extensions of Recurrent Neural Network Language Model, ICASSP & \url{https://fit.vut.cz/research/group/speech/public/publi/2011/mikolov_icassp2011_5528.pdf} & full text \\
+Grave et al.\ 2017, Efficient softmax approximation for GPUs, ICML & \url{https://arxiv.org/abs/1609.04309} & full text \\
+Martins and Astudillo 2016, From Softmax to Sparsemax, ICML & \url{https://arxiv.org/abs/1602.02068} & full text and appendix \\
+Peters, Niculae and Martins 2019, Sparse Sequence-to-Sequence Models, ACL & \url{https://arxiv.org/abs/1905.05702} & full text and appendices \\
+Blondel, Martins and Niculae, Learning with Fenchel-Young Losses, JMLR 2020 & \url{https://arxiv.org/abs/1901.02324} & not read \\
+Kumar and Tsvetkov 2019, Von Mises-Fisher Loss for Training Sequence to Sequence Models with Continuous Outputs, ICLR & \url{https://arxiv.org/abs/1812.04616} & full text and appendix \\
+Vinyals, Fortunato and Jaitly 2015, Pointer Networks & \url{https://arxiv.org/abs/1506.03134} & full text \\
+Merity et al.\ 2016, Pointer Sentinel Mixture Models & \url{https://arxiv.org/abs/1609.07843} & full text \\
+See, Liu and Manning 2017, Get To The Point (pointer-generator) & \url{https://arxiv.org/abs/1704.04368} & full text \\
+Gu et al.\ 2016, Incorporating Copying Mechanism in Sequence-to-Sequence Learning (CopyNet) & \url{https://arxiv.org/abs/1603.06393} & full text \\
+Guo and Chen 2025, Decoupling Knowledge and Reasoning in Transformers & \url{https://arxiv.org/abs/2501.00823} & full text \\
+Sukhbaatar et al.\ 2019, Augmenting Self-attention with Persistent Memory & \url{https://arxiv.org/abs/1907.01470} & full text \\
+Jaiswal et al.\ 2026, TIDE: Every Layer Knows the Token Beneath the Context & \url{https://arxiv.org/abs/2605.06216} & full text and appendices \\
+Kang 2026, Memory Attention & \url{https://arxiv.org/abs/2609.28399} & full text and appendix \\
+Emelin, Titov and Sennrich 2019, Widening the Representation Bottleneck in NMT with Lexical Shortcuts, WMT & \url{https://aclanthology.org/W19-5211/} & full text and appendix \\
+Brasoveanu, Takmaz and Dotla\v{c}il 2026, Relational Attention for Data-Efficient Language Modeling, BabyLM & \url{https://aclanthology.org/2026.babylm-main.21/} & main text; appendices not read \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\section{Corrections made along the way}
+\label{app:corrections}
+
+Mistakes found in my own earlier statements, plans or reports, and how they were fixed. Each is also
+logged in the plan file of its experiment.
+
+\begin{itemize}
+\item Experiment 2, protocol. The first hierarchy run early-stopped on a different criterion from the
+  baseline and looked 0.089 nats worse; with the same protocol it was 0.037 worse
+  (Section~\ref{sec:protocol}).
+\item Experiment 2, prediction. I predicted k-means classes would beat frequency bins, from a class split
+  of the undertrained old-protocol run. Under the fair protocol they did not.
+\item Experiment 1, geometry. An early comparison that seemed to show cleaner embedding neighbourhoods
+  for \code{full_reg} had set a 2M-token \code{full_reg} model against a 0.5M-token \code{full} model; the
+  difference came from the data.
+\item Experiment 3, log. I wrote that every sharing variant was worse on words seen fewer than 20 times;
+  the run with decay 0.1 gains 0.031 on words seen 5--19 times. Corrected in the log.
+\item Experiment 3, log. I wrote a log timestamp from memory instead of the clock; replaced with the time
+  of the matching commit.
+\item Experiment 3, report draft. I wrote that class sharing was the first change besides the regression
+  term to beat the baseline; the log-unigram offset had also done so. Fixed before the report was sent.
+\item Experiment 3, report draft. Several numbers were rounded wrongly or loosely (the mean-cosine range,
+  the slowdown of two-level attention, the range of attention weights, the share of rare words in one
+  class, the share of the data gain from frequent words). All were checked against the saved files and
+  fixed.
+\item Mnih and Hinton's paper is from 2008 (NIPS volume 21); I first wrote 2009 in chat.
+\end{itemize}

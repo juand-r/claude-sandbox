@@ -1,3 +1,10 @@
 .venv/
 data/
 runs/*/ckpt*
+trash/writeup_old_build/
+docs/writeup/*.aux
+docs/writeup/*.fdb_latexmk
+docs/writeup/*.fls
+docs/writeup/*.log
+docs/writeup/*.out
+docs/writeup/*.toc

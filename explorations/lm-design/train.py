@@ -225,7 +225,8 @@ def start_self_sharing(model, n_classes, seed):
     return {"share_n_nonempty": int((size > 0).sum()), "share_largest": int(size.max())}
 
 
-def main():
+def build_parser():
+    """Command-line options of train.py (also used by make_writeup_tables.py to recover defaults)."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--name", required=True)
     ap.add_argument("--loss", choices=LOSSES, required=True)
@@ -276,7 +277,11 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--threads", type=int, default=1)
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
-    a = ap.parse_args()
+    return ap
+
+
+def main():
+    a = build_parser().parse_args()
     assert a.head == "cos" or a.loss == "full", "the dot head is only a reference for the full loss"
     hier = a.loss in HIER_LOSSES
     aux = a.loss == "full_cls"  # full softmax plus a class-marginal auxiliary loss; the head stays flat
