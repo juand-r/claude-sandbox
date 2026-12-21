@@ -308,6 +308,86 @@ def test_full_cls_with_lam0_equals_full_and_adds_class_ce():
     assert abs(l1.item() - (d["full_ce"] + d["class_ce"])) < 1e-4 and 0 < d["class_ce"] < d["full_ce"]
 
 
+def test_grouped_log_softmax_matches_hier_parts():
+    """The generic two-level helper gives the same word-in-class log-probs as the hierarchy head."""
+    from lm import grouped_log_softmax
+    m = _hier_model(7, torch.randint(0, 5, (C.vocab_size,)))
+    x, _ = batch()
+    with torch.no_grad():
+        h = m.hidden(x)
+        _, lp_w = m.hier_parts(h)
+        wl = m.log_scale.exp() * (F.normalize(h, dim=-1) @ F.normalize(m.emb.weight, dim=-1).T)
+        assert torch.allclose(grouped_log_softmax(wl, m.class_of, 7), lp_w, atol=1e-5)
+
+
+def test_shared_embedding_is_class_plus_residual():
+    m = LM(Config(**{**C.__dict__, "n_share_classes": 4}))
+    class_of = torch.randint(0, 4, (C.vocab_size,))
+    m.emb.set_classes(class_of)
+    W = m.emb.weight
+    assert torch.allclose(W, m.emb.cls[class_of] + m.emb.res)
+    x, y = batch()
+    assert torch.allclose(m.emb(x), W[x])
+    loss, _ = compute_loss(m, x, y, "full")
+    loss.backward()
+    # a class vector gets gradient from every word of its class, including words absent from the batch
+    assert m.emb.cls.grad.abs().sum() > 0 and m.emb.res.grad.abs().sum() > 0
+    assert m.n_params() == LM(C).n_params()  # non-embedding parameters unchanged
+
+
+def _overlap_model(n_classes, code_word, code_class):
+    m = LM(Config(**{**C.__dict__, "n_classes": n_classes, "n_codes": len(code_word)}))
+    m.set_codes(code_word, code_class)
+    return m
+
+
+def test_overlap_with_one_code_per_word_equals_hierarchy():
+    class_of = torch.randint(0, 5, (C.vocab_size,))  # classes 5, 6 stay empty
+    ref = _hier_model(7, class_of)
+    m = _overlap_model(7, torch.arange(C.vocab_size), class_of)
+    m.load_state_dict({**ref.state_dict(), "code_word": m.code_word, "code_class": m.code_class})
+    m.eval(), ref.eval()
+    x, _ = batch()
+    with torch.no_grad():
+        h = ref.hidden(x)
+        assert torch.allclose(m.hier_logp(h), ref.hier_logp(h), atol=1e-5)
+
+
+def test_overlap_is_proper_and_loss_is_minus_log_p():
+    V = C.vocab_size
+    code_word = torch.cat([torch.arange(V), torch.arange(V)])
+    code_class = torch.cat([torch.randint(0, 3, (V,)), 3 + torch.randint(0, 3, (V,))])
+    m = _overlap_model(7, code_word, code_class)  # class 6 empty
+    m.eval()
+    x, y = batch()
+    with torch.no_grad():
+        lp = m.hier_logp(m.hidden(x))
+    assert torch.allclose(lp.exp().sum(-1), torch.ones(lp.shape[:-1]), atol=1e-5)
+    loss, _ = compute_loss(m, x, y, "hier")
+    assert abs(loss.item() + lp.gather(-1, y.unsqueeze(-1)).mean().item()) < 1e-4
+
+
+def test_vocab_attention_weights_and_two_level_with_one_class_equals_flat():
+    torch.manual_seed(3)
+    mf = LM(Config(**{**C.__dict__, "vattn": "flat"}))
+    m2 = LM(Config(**{**C.__dict__, "vattn": "2level", "vattn_classes": 1}))
+    m2.load_state_dict({**mf.state_dict(), **{k: v for k, v in m2.state_dict().items()
+                                             if "cls_k" in k or "vattn_class" in k}})
+    m2.set_vattn_classes(torch.zeros(C.vocab_size, dtype=torch.long))
+    mf.eval(), m2.eval()
+    x, y = batch()
+    with torch.no_grad():
+        assert torch.allclose(mf.hidden(x), m2.hidden(x), atol=1e-5)
+        m3 = LM(Config(**{**C.__dict__, "vattn": "2level", "vattn_classes": 5}))
+        m3.set_vattn_classes(torch.randint(0, 3, (C.vocab_size,)))  # classes 3, 4 empty
+        z = m3.emb(x)
+        la = m3.blocks[0].vattn.log_attention(z, m3.emb.weight, m3.vattn_class_of, m3.vattn_class_size)
+        assert torch.allclose(la.exp().sum(-1), torch.ones(la.shape[:-1]), atol=1e-5)
+    loss, _ = compute_loss(m3, x, y, "full")
+    loss.backward()
+    assert m3.blocks[0].vattn.cls_k.weight.grad.abs().sum() > 0
+
+
 if __name__ == "__main__":
     for name, f in list(globals().items()):
         if name.startswith("test_"):

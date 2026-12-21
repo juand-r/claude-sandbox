@@ -1,0 +1,1 @@
+--name e2_hier_shortlist500_500k_seed1 --loss hier --n_classes 550 --n_short 500 --classes shortlist --d_model 128 --budget 500000 --seed 1

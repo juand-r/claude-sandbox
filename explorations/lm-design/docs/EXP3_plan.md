@@ -1,0 +1,99 @@
+# Experiment 3: hierarchy as sharing, overlapping classes, and attention over the vocabulary
+
+Started 21 Dec 2026, 03:20 UTC. The user: "Run all of them" (the four options proposed after EXP2).
+
+## Why these four
+
+EXP2 found that every design which cut off gradient to words outside a predicted set lost, and that
+factoring the output into class x word cost about 0.04 nats even with gradient on every word. So the
+designs here either keep the flat full softmax and put the hierarchy elsewhere (A, B, D), or use the
+one hierarchical output that beat a flat model in prior work (C: Mnih & Hinton 2008,
+https://papers.nips.cc/paper/2008/hash/1e056d2b0ebd5c878c550da6ac5d3724-Abstract.html, read in full).
+
+## A. Where does the full model lose? (analysis, no training)
+
+Test CE of the full model by training-frequency bucket of the target word, at 0.5M tokens
+(s2_full_d128_500k_seed1) and at 2M tokens (s2_full_d128_2000k_seed1). The buckets where four times
+more data helps most are where a data-efficiency method has room to gain. Also the share of total CE
+from each bucket.
+
+## B. Class-shared embeddings (flat full softmax)
+
+Each word vector is e_w = c_class(w) + r_w, used both as input embedding and output vector (tied, as
+now). c: one learned vector per class. r: per-word residual, with its own weight decay. A rare word
+then moves with its class-mates. Classes: 90 k-means classes from the trained s2 model's embeddings
+(as hier_kmeans).
+
+| Name | Classes | Weight decay on r |
+|---|---|---|
+| share_kmeans90_wdr0.1 | k-means, 90 | 0.1 (same as all other matrices) |
+| share_kmeans90_wdr1 | k-means, 90 | 1.0 |
+| share_random90_wdr1 | the k-means classes with words shuffled between them (same class sizes) | 1.0 |
+
+The random control separates "sharing with related words" from "any extra regularization".
+
+## C. Overlapping classes (hierarchical output, each word in two classes)
+
+p(w) = sum over the classes c containing w of p(c) p(w | c). Mnih & Hinton's best single-tree-style
+result came from combining two clusterings. Here: two k-means clusterings of the s2 embeddings (seeds 1
+and 2), 90 classes each, 180 classes in all; each word belongs to one class of each. Same training and
+early-stopping protocol as the EXP2 hierarchies (refitted temperature).
+
+| Name | Classes |
+|---|---|
+| overlap_kmeans2x | union of two 90-class k-means clusterings |
+
+## D. Attention over the vocabulary inside every layer (the user's Idea 1)
+
+Each block gets a third sublayer: the hidden state queries the whole vocabulary. Keys are the tied
+word vectors (projected), values are projected word vectors, and the result is added to the residual
+stream. Two forms of the attention distribution:
+
+| Name | Attention over the 8,192 words |
+|---|---|
+| vattn_flat | one softmax over all words |
+| vattn_2level | two-level: softmax over 90 k-means classes (learned class keys), then over the words of each class; a(w) = a(class(w)) a(w | class) |
+
+The two-level form is the user's structured-vocabulary version; the class attention is readable
+directly. Both add one vocabulary-sized matrix product per layer, so steps are slower.
+
+## Protocol
+
+As EXP2: 0.5M tokens, width 128, 4 layers, seed 1, 2 threads per run, two runs at a time, early stopping
+on refitted validation CE (patience 5 x 100 steps, cap 4,000). Paired baseline: s2_full_d128_500k_seed1,
+test CE 5.631. Seed variation at this budget is about 0.014 nats.
+
+## Predictions (written before the runs)
+
+- A: most of the CE, and most of the 0.5M -> 2M gain, comes from mid- and low-frequency words.
+- B: kmeans sharing helps rare words a little; overall within +-0.02 of full. Random sharing hurts.
+- C: between hier_kmeans (+0.040) and full; I do not expect it to beat full at this scale.
+- D: no strong prior. Extra capacity might help a little; the two-level form should be close to flat.
+
+## Order
+
+A first (minutes), then implement and test B, C, D, then queue: B1, B2, B3, C, D1, D2. The shortlist run
+from EXP2 (resumed after a container restart at 03:15) runs alongside. ball_rand256 and sparsemax from
+EXP2 go after these.
+
+## Log
+
+Times are from `date -u`.
+
+- 03:18 Container had restarted (03:15); no jobs running. Files intact. hier_shortlist500 resumed from its
+  step-600 checkpoint. ball_rand256 had no checkpoint yet and will restart from scratch later.
+- 03:25 Code for B, C, D in lm.py (SharedEmbedding, overlap_logp with (word, class) codes, VocabAttention flat/2level; generic scatter_logsumexp / grouped_log_softmax / two_level_log_softmax) and train.py (--share_classes, --n_share_classes, --wd_res, --classes kmeans2x, --vattn, --vattn_classes). Tests added and passing: grouped helper equals hier_parts; shared embedding = class + residual and class vectors get gradient; overlap with one code per word equals the hierarchy; overlap is a proper distribution and its loss is -log p; two-level vocabulary attention with one class equals flat; attention weights sum to 1 with empty classes. Note: the new modules consume the global RNG differently at initialization, so these runs share the baseline's data order but not its exact initialization (weaker pairing than EXP2).
+- 03:27 A done (analyze_freq.py, docs/analysis_freq.json). Test CE by count of the target word in the first 0.5M training tokens:
+
+| count | share of test tokens | full 0.5M | full 2M | full_reg 0.5M |
+|---|---|---|---|---|
+| 0 | 0.002 | 13.381 | 6.621 | 14.356 |
+| 1-4 | 0.011 | 10.477 | 8.151 | 10.767 |
+| 5-19 | 0.101 | 8.596 | 7.765 | 8.575 |
+| 20-99 | 0.240 | 7.361 | 6.724 | 7.303 |
+| 100-999 | 0.306 | 5.748 | 5.111 | 5.656 |
+| >=1000 | 0.339 | 3.191 | 2.641 | 3.142 |
+| all | 1 | 5.631 | 4.970 | 5.576 |
+
+  The 0.66-nat gain from 4x data, weighted by token share: count < 20: 0.12; 20-99: 0.15; 100-999: 0.20; >= 1000: 0.19. So most of what more data buys is on words the small model has already seen many times, i.e. better use of context. My prediction (gain concentrated on mid/low-frequency words) was only partly right. Consequence for B: even bringing every word seen < 20 times to its 2M level would gain at most about 0.12 nats. The regression term (full_reg) gains on frequent words and loses on the rarest.
+- 03:35 Smoke tests passed for all four configurations. Step times at 2 threads (bench, with one other job running): full 0.83 s, share 0.93 s, overlap 3.58 s, vattn_flat 3.53 s, vattn_2level 5.54 s. Queue jobs_exp3.txt started (MAXJOBS=2 THREADS=2): share_kmeans90_wdr1, share_random90_wdr1, share_kmeans90_wdr0.1, vattn_flat, overlap_kmeans2x, vattn_2level, then EXP2's ball_rand256 and sparsemax. hier_shortlist500 (EXP2) runs in the other slot. Expected total: roughly 8-10 hours of wall time for the EXP3 runs.

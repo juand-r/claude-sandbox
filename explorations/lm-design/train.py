@@ -45,7 +45,7 @@ LOG_T_RANGE = (-2.0, 2.0)  # temperature multiplier search range (natural log) f
 GOLDEN_ITERS = 25  # log-t bracket shrinks to 4 * 0.618^25, about 2e-5
 ES_GOLDEN_ITERS = 13  # early stopping: brackets log t to about 0.01 (the cosine head's scale uses tol 1e-2)
 TEMP_FIT_TOKENS = 65_536  # the temperature is fitted on this many validation tokens
-CLASS_SCHEMES = ("freq", "shortlist", "kmeans", "dynamic")
+CLASS_SCHEMES = ("freq", "shortlist", "kmeans", "kmeans2x", "dynamic")
 
 
 def load(name):
@@ -234,6 +234,13 @@ def main():
     ap.add_argument("--n_classes", type=int, default=0, help="hierarchical head: number of classes")
     ap.add_argument("--classes", choices=CLASS_SCHEMES, help="hierarchical head: how words are assigned to classes")
     ap.add_argument("--class_source", help="kmeans classes: run whose ckpt_best.pt embeddings are clustered")
+    ap.add_argument("--share_classes", choices=("kmeans", "kmeans_shuffled"),
+                    help="word vectors = class vector + residual; classes from k-means on --class_source "
+                         "(kmeans_shuffled: same class sizes, words assigned at random)")
+    ap.add_argument("--n_share_classes", type=int, default=0)
+    ap.add_argument("--wd_res", type=float, help="weight decay on the word residuals (default: --wd)")
+    ap.add_argument("--vattn", choices=("flat", "2level"), help="attention over the vocabulary in every block")
+    ap.add_argument("--vattn_classes", type=int, default=0, help="2level: number of k-means classes (--class_source)")
     ap.add_argument("--n_short", type=int, default=0,
                     help="shortlist classes: number of frequent words that get a class each (the rest are binned)")
     ap.add_argument("--reassign_every", type=int, default=100, help="dynamic classes: steps between reassignments")
@@ -250,7 +257,11 @@ def main():
     aux = a.loss == "full_cls"  # full softmax plus a class-marginal auxiliary loss; the head stays flat
     assert (hier or aux) == (a.n_classes > 0) == (a.classes is not None), "hier/full_cls need --n_classes, --classes"
     assert not aux or a.classes in ("freq", "kmeans"), "full_cls supports freq and kmeans classes"
-    assert (a.classes == "kmeans") == (a.class_source is not None)
+    assert (a.share_classes is None) == (a.n_share_classes == 0), "--share_classes needs --n_share_classes"
+    assert (a.vattn == "2level") == (a.vattn_classes > 0), "2level vocabulary attention needs --vattn_classes"
+    uses_kmeans = a.classes in ("kmeans", "kmeans2x") or a.share_classes is not None or a.vattn == "2level"
+    assert uses_kmeans == (a.class_source is not None), "--class_source is needed exactly when k-means is used"
+    assert a.classes != "kmeans2x" or (a.n_classes % 2 == 0 and a.loss == "hier"), "kmeans2x: even n_classes, hier"
 
     torch.set_num_threads(a.threads)
     torch.manual_seed(a.seed)
@@ -265,8 +276,22 @@ def main():
     val_es = val[:EARLY_STOP_TOKENS]
 
     cfg = Config(ctx=a.ctx, d_model=a.d_model, n_layer=a.n_layer, n_head=a.n_head, dropout=a.dropout, head=a.head,
-                 init_log_scale=math.log(a.init_scale), n_classes=a.n_classes if hier else 0)
+                 init_log_scale=math.log(a.init_scale), n_classes=a.n_classes if hier else 0,
+                 n_codes=2 * 8192 if a.classes == "kmeans2x" else 0, n_share_classes=a.n_share_classes,
+                 vattn=a.vattn or "", vattn_classes=a.vattn_classes)
+    assert cfg.vocab_size == 8192
     model = LM(cfg)
+    src_emb = None
+    if a.class_source is not None:
+        src_emb = torch.load(os.path.join(HERE, "runs", a.class_source, "ckpt_best.pt"),
+                             map_location="cpu")["state_dict"]["emb.weight"]
+    if a.share_classes is not None:
+        share_of, _ = kmeans_classes(src_emb, a.n_share_classes, seed=a.seed)
+        if a.share_classes == "kmeans_shuffled":  # same class sizes, random membership
+            share_of = share_of[torch.randperm(len(share_of), generator=torch.Generator().manual_seed(a.seed))]
+        model.emb.set_classes(share_of)
+    if a.vattn == "2level":
+        model.set_vattn_classes(kmeans_classes(src_emb, a.vattn_classes, seed=a.seed)[0])
     class_of = cent = None
     if a.classes == "freq":
         class_of = freq_classes(torch.bincount(train, minlength=cfg.vocab_size), a.n_classes)
@@ -274,13 +299,19 @@ def main():
         assert 0 < a.n_short < a.n_classes, "shortlist classes need 0 < --n_short < --n_classes"
         class_of = shortlist_classes(torch.bincount(train, minlength=cfg.vocab_size), a.n_short, a.n_classes - a.n_short)
     elif a.classes == "kmeans":
-        src = torch.load(os.path.join(HERE, "runs", a.class_source, "ckpt_best.pt"), map_location="cpu")
-        class_of, cent = kmeans_classes(src["state_dict"]["emb.weight"], a.n_classes, seed=a.seed)
+        class_of, cent = kmeans_classes(src_emb, a.n_classes, seed=a.seed)
+    elif a.classes == "kmeans2x":  # overlapping: each word in one class of each of two clusterings
+        half = a.n_classes // 2
+        c1, cent1 = kmeans_classes(src_emb, half, seed=a.seed)
+        c2, cent2 = kmeans_classes(src_emb, half, seed=a.seed + 1)
+        model.set_codes(torch.cat([torch.arange(8192), torch.arange(8192)]), torch.cat([c1, c2 + half]))
+        with torch.no_grad():
+            model.cls_emb.weight.copy_(torch.cat([cent1, cent2]) * model.cls_emb.weight.norm(dim=-1, keepdim=True))
     elif a.classes == "dynamic":
         class_of = nearest_classes(model.emb.weight.detach(), model.cls_emb.weight.detach())
     if aux:
         model.aux_class_of, model.aux_n_classes = class_of, a.n_classes  # used only by the loss; not saved
-    elif hier:
+    elif hier and a.classes != "kmeans2x":
         model.set_classes(class_of)
         if cent is not None:
             with torch.no_grad():
@@ -292,10 +323,13 @@ def main():
     if a.fix_scale:
         assert a.head == "cos"
         model.log_scale.requires_grad_(False)
-    decay = [p for n, p in model.named_parameters() if p.dim() >= 2]
+    wd_res = a.wd if a.wd_res is None else a.wd_res
+    decay = [p for n, p in model.named_parameters() if p.dim() >= 2 and n != "emb.res"]
     scales = ("log_scale", "cls_log_scale")
     no_decay = [p for n, p in model.named_parameters() if p.dim() < 2 and n not in scales]
     groups = [{"params": decay, "weight_decay": a.wd}, {"params": no_decay, "weight_decay": 0.0}]
+    if a.share_classes is not None:
+        groups.append({"params": [model.emb.res], "weight_decay": wd_res})
     if not a.fix_scale:
         groups.append({"params": [model.log_scale], "weight_decay": 0.0, "lr": a.lr * a.scale_lr_mult})
     if hier:
