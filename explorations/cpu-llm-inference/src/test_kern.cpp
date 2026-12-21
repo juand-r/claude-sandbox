@@ -2,7 +2,7 @@
 #include <chrono>
 #include <random>
 #include "kern.h"
-int PREFETCH = 2176; std::vector<float>* CALIB = nullptr;
+int PREFETCH = 4352, PREFETCH2 = 17408;
 int main() {
     if (syscall(SYS_arch_prctl, 0x1023, 18)) die("no AMX");
     std::mt19937 g(1); std::normal_distribution<float> nd;
@@ -11,11 +11,14 @@ int main() {
         for (auto& x : cs) x = expf(spread * nd(g)); for (auto& x : W) x = nd(g) * (g() % 7 == 0 ? -.3f : 1.f); for (int i = 0; i < M * K; i++) X[i] = nd(g) * cs[i % K / 32];
         std::vector<Q4Row> rows(N); for (int n = 0; n < N; n++) q4_from_f32(&W[n * K], K, rows[n]);
         Mat m = pack(N, K, [&](int n, Q4Row& r) { r = rows[n]; return true; }, cs);
-        Act a(K); for (int i = 0; i < M; i++) quantize(&X[i * K], K, m.ics, a, i);
+        Act a(K); alignas(64) float sc[MR], v[4][16];
+        for (int i = 0; i < M; i++) { float mx = 0; for (int k = 0; k < K; k++) mx = std::max(mx, fabsf(X[i * K + k] / cs[k / 32])); sc[i] = mx / 127; } for (int i = M; i < MR; i++) sc[i] = 1;
+        for (int g = 0; g < 2; g++) { a.s[g] = _mm512_load_ps(sc + 16 * g); for (int k = 0; k < K; k += 4) { for (int j = 0; j < 4; j++) for (int r = 0; r < 16; r++) v[j][r] = 16 * g + r < M ? X[(16 * g + r) * K + k + j] / cs[k / 32] / sc[16 * g + r] : 0;
+            _mm512_store_si512(a.q + (size_t)(k / 64) * XS + g * 1024 + k % 64 / 4 * 64, quad(_mm512_load_ps(v[0]), _mm512_load_ps(v[1]), _mm512_load_ps(v[2]), _mm512_load_ps(v[3]))); } }
         double err = 0, ref = 0, q4 = 0; alignas(64) int32_t C[MR * 32]; float y[32];
         for (int p = 0; p < 2; p++) {
             gemm_panel(m.panel(p), K / 64, a.q, M, C, m.panel(0));
-            for (int i = 0; i < M; i++) { to_f32(C + i * 32, m.rs + p * 32, a.s[i], y); for (int n = 0; n < 32; n++) {
+            for (int i = 0; i < M; i++) { for (int n = 0; n < 32; n++) y[n] = C[(i / 16 * 32 + n) * 16 + i % 16] * m.rs[p * 32 + n] * sc[i]; for (int n = 0; n < 32; n++) {
                 double t = 0, e = 0; for (int k = 0; k < K; k++) t += (double)rows[p * 32 + n].d[k / 32] * rows[p * 32 + n].q[k] * X[i * K + k], e += (double)W[(p * 32 + n) * K + k] * X[i * K + k];
                 err += (t - y[n]) * (t - y[n]); ref += t * t; q4 += (t - e) * (t - e); } }
         }

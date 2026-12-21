@@ -1,0 +1,24 @@
+clock 3.10 GHz
+  expansion v1                                 best   30.7 ns, mean   43.4 ns, best   98 cycles
+  expansion v2                                 best   30.2 ns, mean   33.0 ns, best   75 cycles
+  2 multiplies, tiles kept                     best   11.1 ns, mean   13.0 ns, best   35 cycles
+  2 multiplies, 3 tile loads                   best   10.1 ns, mean   11.8 ns, best   31 cycles
+  3 tile loads                                 best    8.9 ns, mean    9.2 ns, best   27 cycles
+  v2 + multiplies, tiles loaded 2 steps later  best   33.7 ns, mean   40.6 ns, best  111 cycles
+  v1 + multiplies, tiles loaded 2 steps later  best   47.9 ns, mean   50.1 ns, best  149 cycles
+clock 2.82 GHz
+  expansion v1                                 best   33.7 ns, mean   36.8 ns, best  100 cycles
+  expansion v2                                 best   27.9 ns, mean   29.7 ns, best   76 cycles
+  2 multiplies, tiles kept                     best   11.1 ns, mean   11.7 ns, best   31 cycles
+  2 multiplies, 3 tile loads                   best   11.1 ns, mean   12.7 ns, best   33 cycles
+  3 tile loads                                 best    9.2 ns, mean   10.8 ns, best   28 cycles
+  v2 + multiplies, tiles loaded 2 steps later  best   37.0 ns, mean   40.9 ns, best  115 cycles
+  v1 + multiplies, tiles loaded 2 steps later  best   48.2 ns, mean   52.1 ns, best  161 cycles
+clock 3.20 GHz
+  expansion v1                                 best   30.7 ns, mean   34.1 ns, best   94 cycles
+  expansion v2                                 best   28.0 ns, mean   30.6 ns, best   88 cycles
+  2 multiplies, tiles kept                     best   10.4 ns, mean   11.1 ns, best   31 cycles
+  2 multiplies, 3 tile loads                   best   11.9 ns, mean   13.3 ns, best   35 cycles
+  3 tile loads                                 best    9.2 ns, mean    9.3 ns, best   27 cycles
+  v2 + multiplies, tiles loaded 2 steps later  best   36.8 ns, mean   39.4 ns, best  108 cycles
+  v1 + multiplies, tiles loaded 2 steps later  best   52.1 ns, mean   56.8 ns, best  130 cycles

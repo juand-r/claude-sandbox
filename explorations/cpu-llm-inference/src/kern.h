@@ -2,11 +2,13 @@
 //
 // P4 format. A matrix is N outputs x K inputs, cut into panels of 32 outputs. A panel is a sequence of steps,
 // one per 64 inputs, each 17 cache lines (1088 bytes for 2048 weights = 4.25 bits per weight):
-//     64 bytes   signed scale bytes b[tile 0..1][block 0..1][16 outputs]     (a block is 32 inputs)
-//   1024 bytes   codes q in [-8, 7], two's complement nibbles
+//     64 bytes   signed scale bytes b[output][2]      (one per block of 32 inputs)
+//   1024 bytes   codes q + 8 in [0, 15], one nibble each: byte i of line n / 2 holds input i of outputs n (low) and n + 1 (high)
 // A weight is  w = rs[n] * round(q * b / 8),  rs = one float per output. So the per-block scales of Q4_0 are folded
-// into 8-bit integers while unpacking, and one int32 accumulator runs over the whole row. The unpacking cost does
-// not depend on how many token rows are multiplied, which is what makes verifying many drafted tokens cheap.
+// into 8-bit integers by a table lookup while unpacking, and one int32 accumulator runs over the whole row. The unpacking
+// cost does not depend on how many tokens are multiplied, which is what makes verifying many drafted tokens cheap.
+//
+// Activations are stored token-interleaved: float x[token / 16][feature][token % 16], so every vector holds 16 tokens.
 #pragma once
 #include <immintrin.h>
 #include <pthread.h>
@@ -38,12 +40,20 @@ template <class T> T* huge(size_t n) {  // zeroed, 2 MB aligned, transparent hug
     madvise(b, bytes, MADV_HUGEPAGE); return (T*)b;
 }
 
+// ------------------------------------------------------------------------------------------------ profiling (make PROFILE=1)
+#ifdef PROFILE
+struct alignas(64) Prof { uint64_t t[4]; }; inline Prof PROF[64]; inline thread_local int prof_tid = 0;  // 0 multiply, 1 waiting, 2 attention
+struct Span { int k; uint64_t a = __rdtsc(); explicit Span(int k) : k(k) {} ~Span() { PROF[prof_tid].t[k] += __rdtsc() - a; } };
+#define SPAN(k) Span span_##k(k)
+#else
+#define SPAN(k)
+#endif
 // ------------------------------------------------------------------------------------------------ threads
-// A fixed team. run(f) executes f(tid) on every thread; inside, bar() is a barrier and dyn() a dynamic loop.
+// A fixed team. run(f) executes f(tid) on every thread; inside, bar() is a barrier and loop() a dynamic loop.
 // Dynamic scheduling matters here: neighbours' load makes one vCPU 2-3x slower than another at times.
 struct Team {
     int T; std::function<void(int)> job; std::vector<std::thread> th;
-    alignas(64) std::atomic<int> cnt{0}; alignas(64) std::atomic<int> ep{0}; alignas(64) std::atomic<int> next{0};
+    alignas(64) std::atomic<int> cnt{0}; alignas(64) std::atomic<int> ep{0}; struct alignas(64) Ctr { std::atomic<int> v{0}; }; Ctr next[64];
     alignas(64) std::atomic<int> jobs{0}; alignas(64) std::atomic<int> done{0}; std::atomic<bool> quit{false};
     static void pin(int c) { cpu_set_t s; CPU_ZERO(&s); CPU_SET(c, &s); pthread_setaffinity_np(pthread_self(), sizeof s, &s); }
     explicit Team(int T) : T(T) {
@@ -51,6 +61,9 @@ struct Team {
         pin(0);
         for (int i = 1; i < T; i++) th.emplace_back([this, i] {
             pin(i); int seen = 0;
+#ifdef PROFILE
+            prof_tid = i;
+#endif
             for (;;) {
                 int spins = 0; while (jobs.load(std::memory_order_acquire) == seen) { _mm_pause(); if (++spins > 20000) jobs.wait(seen); }
                 seen++; if (quit) return; job(i); done.fetch_add(1, std::memory_order_release);
@@ -63,16 +76,19 @@ struct Team {
         job(0); while (done.load(std::memory_order_acquire) != T - 1) _mm_pause();
     }
     void bar() {
+        SPAN(1);
         int e = ep.load(std::memory_order_relaxed);
-        if (cnt.fetch_add(1, std::memory_order_acq_rel) + 1 == T) { cnt.store(0, std::memory_order_relaxed); next.store(0, std::memory_order_relaxed); ep.store(e + 1, std::memory_order_release); }
+        if (cnt.fetch_add(1, std::memory_order_acq_rel) + 1 == T) { cnt.store(0, std::memory_order_relaxed); for (int i = 0; i < T; i++) next[i].v.store(0, std::memory_order_relaxed); ep.store(e + 1, std::memory_order_release); }
         else while (ep.load(std::memory_order_acquire) == e) _mm_pause();
     }
-    // f(i, following i) for i in [0, n), claimed one ahead so that f can prefetch the start of its next item. Ends with a barrier.
-    template <class F> void dyn(int n, F f) {
-        int i = next.fetch_add(1, std::memory_order_relaxed);
-        if (i < n) for (int j; i < n; i = j) { j = next.fetch_add(1, std::memory_order_relaxed); f(i, j < n ? j : i); }
-        bar();
+    // f(i, following i) for i in [0, n). Each thread owns a contiguous range (locality) and steals from the others when done.
+    // Items are claimed one ahead, so that f can prefetch the start of its next one. The caller must pass a barrier afterwards.
+    template <class F> void loop(int tid, int n, F f) {
+        int o = 0;
+        auto claim = [&] { for (; o < T; o++) { const int v = (tid + o) % T, lo = (int)((long)n * v / T), hi = (int)((long)n * (v + 1) / T); if (next[v].v.load(std::memory_order_relaxed) < hi - lo) { const int i = lo + next[v].v.fetch_add(1, std::memory_order_relaxed); if (i < hi) return i; } } return -1; };
+        for (int i = claim(), j; i >= 0; i = j) { j = claim(); f(i, j >= 0 ? j : i); }
     }
+    template <class F> void dyn(int tid, int n, F f) { loop(tid, n, f); bar(); }
 };
 
 // ------------------------------------------------------------------------------------------------ P4 matrices
@@ -118,15 +134,10 @@ inline Mat pack(int N, int K, const std::function<bool(int, Q4Row&)>& row, const
             uint8_t* w = m.w + p * m.panel_bytes();
             if (p * PN + n >= N || !row(p * PN + n, r)) { m.rs[p * PN + n] = 0; continue; }
             float dm = 0; for (int b = 0; b < K / 32; b++) { if (!cs.empty()) r.d[b] *= cs[b]; dm = std::max(dm, fabsf(r.d[b])); }
-            m.rs[p * PN + n] = dm * 8 / 127; const int tile = n / 16, o = n % 16;
+            m.rs[p * PN + n] = dm * 8 / 127;
             for (int b = 0; b < K / 32; b++) {
-                uint8_t* s = w + b / 2 * STEP; const int blk = b % 2;
-                ((int8_t*)s)[tile * 32 + blk * 16 + o] = dm ? (int8_t)lrintf(r.d[b] / dm * 127) : 0;
-                for (int i = 0; i < 32; i++) {  // i / 4: tile row within the block; byte = 4 o + i % 4 of that row's 64
-                    const int tr = i / 4, byte = 4 * o + i % 4, lane = byte / 16, j = byte % 8, hi = byte / 8 % 2;
-                    uint16_t* z = (uint16_t*)(s + 64 + (tile * 8 + blk * 4 + tr / 2) * 64) + lane * 8 + j;
-                    *z |= (uint16_t)(r.q[b * 32 + i] & 15) << (8 * (tr % 2) + 4 * hi);
-                }
+                uint8_t* s = w + b / 2 * STEP; s[2 * n + b % 2] = dm ? (uint8_t)(int8_t)lrintf(r.d[b] / dm * 127) : 0;
+                for (int i = 0; i < 32; i++) s[64 + n / 2 * 64 + b % 2 * 32 + i] |= (uint8_t)(r.q[b * 32 + i] + 8) << (4 * (n % 2));
             }
         }
     });
@@ -134,65 +145,53 @@ inline Mat pack(int N, int K, const std::function<bool(int, Q4Row&)>& row, const
     return m;
 }
 
-struct ScaleIdx { __m512i v[4][2]; };  // [tile * 2 + block][low / high nibble]: scale byte -> high byte of each word
-inline const ScaleIdx& scale_idx() {
-    static const ScaleIdx s = [] { ScaleIdx r; for (int c = 0; c < 4; c++) for (int h = 0; h < 2; h++) {
-        alignas(64) uint8_t b[64] = {}; for (int w = 0; w < 32; w++) b[2 * w + 1] = c * 16 + (w / 8) * 4 + 2 * h + (w % 8) / 4;
-        r.v[c][h] = _mm512_load_si512(b); } return r; }();
-    return s;
-}
+// LUT[scale][code] = round((code - 8) * scale / 8): one table lookup turns a 4-bit code into a weight with its block scale applied
+struct Lut { alignas(64) int8_t t[256][16]; Lut() { for (int b = 0; b < 256; b++) for (int q = 0; q < 16; q++) t[b][q] = (int8_t)lrintf((q - 8) * (int8_t)b / 8.f); } };
+inline const Lut LUT;
 
-// one step (64 inputs x 32 outputs) to two AMX weight tiles of int8
-static inline __attribute__((always_inline)) void unpack_step(const uint8_t* w, int8_t* B, const ScaleIdx& ix) {
-    const __m512i sb = _mm512_load_si512(w), n1 = _mm512_set1_epi16(0x00F0), n2 = _mm512_set1_epi16(0x0F00), n3 = _mm512_set1_epi16((short)0xF000);
-    const __mmask64 odd = 0xAAAAAAAAAAAAAAAAull;
-    w += 64;
-    for (int c = 0; c < 4; c++) {
-        const __m512i s0 = _mm512_srai_epi16(_mm512_maskz_permutexvar_epi8(odd, ix.v[c][0], sb), 8);
-        const __m512i s1 = _mm512_srai_epi16(_mm512_maskz_permutexvar_epi8(odd, ix.v[c][1], sb), 8);
-#pragma GCC unroll 4
-        for (int t = 0; t < 4; t++, w += 64, B += 128) {
-            const __m512i z = _mm512_load_si512(w);
-            const __m512i r0 = _mm512_mulhrs_epi16(_mm512_slli_epi16(z, 12), s0);
-            const __m512i r1 = _mm512_mulhrs_epi16(_mm512_slli_epi16(_mm512_and_si512(z, n1), 8), s1);
-            const __m512i r2 = _mm512_mulhrs_epi16(_mm512_slli_epi16(_mm512_and_si512(z, n2), 4), s0);
-            const __m512i r3 = _mm512_mulhrs_epi16(_mm512_and_si512(z, n3), s1);
-            _mm512_store_si512(B, _mm512_packs_epi16(r0, r1)); _mm512_store_si512(B + 64, _mm512_packs_epi16(r2, r3));
-        }
+// one step (64 inputs x 32 outputs) to two AMX tiles of int8, one row per output
+static inline __attribute__((always_inline)) void unpack_step(const uint8_t* w, int8_t* B) {
+    const __m512i lo = _mm512_set1_epi8(15), hi = _mm512_set1_epi64(0x1020408000000000ll);  // hi: bit matrix of (x >> 4) & 15
+    auto T = [](unsigned a, unsigned b) { return _mm512_mask_broadcast_i32x4(_mm512_broadcast_i32x4(_mm_load_si128((const __m128i*)LUT.t[a])), 0xFF00, _mm_load_si128((const __m128i*)LUT.t[b])); };
+#pragma GCC unroll 16
+    for (int n = 0; n < 16; n++) {
+        const uint8_t* s = w + 4 * n; const __m512i z = _mm512_load_si512(w + 64 + 64 * n);
+        _mm512_store_si512(B + 128 * n, _mm512_shuffle_epi8(T(s[0], s[1]), _mm512_and_si512(z, lo)));
+        _mm512_store_si512(B + 128 * n + 64, _mm512_shuffle_epi8(T(s[2], s[3]), _mm512_gf2p8affine_epi64_epi8(z, hi, 0)));
     }
 }
 
 struct alignas(64) TileCfg { uint8_t palette = 1, start = 0, rsv[14] = {}; uint16_t colsb[16] = {}; uint8_t rows[16] = {}; };
-static thread_local int tile_m0 = -1, tile_m1 = -1;
-inline void tiles_for(int M) {  // tiles 0, 1, 4: rows 0..15 of the batch; 2, 3, 5: rows 16..31; 6, 7: weights
-    const int m0 = std::min(M, 16), m1 = std::max(M - 16, 1);
-    if (m0 == tile_m0 && m1 == tile_m1) return;
-    TileCfg c; for (int i = 0; i < 8; i++) c.colsb[i] = 64;
-    c.rows[0] = c.rows[1] = c.rows[4] = m0; c.rows[2] = c.rows[3] = c.rows[5] = m1; c.rows[6] = c.rows[7] = 16;
-    _tile_loadconfig(&c); tile_m0 = m0; tile_m1 = m1;
+static thread_local int tile_m = -1;
+inline void tiles_for(int M) {  // sums 0, 1 and activations 6: tokens 0..15; sums 2, 3 and activations 7: tokens 16..31; 4, 5: weights
+    if (M == tile_m) return;
+    const int c0 = 4 * std::min(M, 16), c1 = 4 * std::max(M - 16, 1); TileCfg c; for (int i = 0; i < 8; i++) c.rows[i] = 16;
+    c.colsb[0] = c.colsb[1] = c.colsb[6] = c0; c.colsb[2] = c.colsb[3] = c.colsb[7] = c1; c.colsb[4] = c.colsb[5] = 64;
+    _tile_loadconfig(&c); tile_m = M;
 }
 
-extern int PREFETCH;  // bytes ahead of the weight stream
-// C[m][n] = sum_k X[m][k] W8[n][k] for one panel. X: [step][row][64]. following: the panel this thread takes next.
+extern int PREFETCH, PREFETCH2;  // bytes ahead of the weight stream: to L1, and further ahead to L2 (0: off)
+// C[m / 16][n][m % 16] = sum_k W8[n][k] X[k][m] for one panel. X: [step][m / 16][16 groups of 4 inputs][m % 16][4]. following: this thread's next panel.
 inline void gemm_panel(const uint8_t* w, int steps, const int8_t* X, int M, int32_t* C, const uint8_t* following) {
-    constexpr int AHEAD = 2;  // tiles are loaded this many steps after they are stored, once the stores have left the store buffer
-    alignas(64) int8_t ring[4][2048]; const ScaleIdx ix = scale_idx(); const size_t end = (size_t)steps * STEP;
+    SPAN(0); constexpr int AHEAD = 2;  // tiles are loaded this many steps after they are stored, once the stores have left the store buffer
+    alignas(64) int8_t ring[4][2048]; const size_t end = (size_t)steps * STEP;
     tiles_for(M); _tile_zero(0); _tile_zero(1); if (M > 16) { _tile_zero(2); _tile_zero(3); }
     for (int k = 0; k < steps + AHEAD; k++) {
         if (k < steps) {
             size_t at = (size_t)k * STEP + PREFETCH; const uint8_t* pf = at < end ? w + at : following + (at - end);
             for (int l = 0; l < STEP; l += 64) _mm_prefetch(pf + l, _MM_HINT_T0);
-            unpack_step(w + (size_t)k * STEP, ring[k & 3], ix);
+            if (PREFETCH2) { at = (size_t)k * STEP + PREFETCH2; pf = at < end ? w + at : following + (at - end); for (int l = 0; l < STEP; l += 64) _mm_prefetch(pf + l, _MM_HINT_T1); }
+            unpack_step(w + (size_t)k * STEP, ring[k & 3]);
         }
         if (k >= AHEAD) {
             const int j = k - AHEAD; const int8_t *B = ring[j & 3], *A = X + (size_t)j * XS;
-            _tile_loadd(6, B, 64); _tile_loadd(7, B + 1024, 64);
-            _tile_loadd(4, A, 64); _tile_dpbssd(0, 4, 6); _tile_dpbssd(1, 4, 7);
-            if (M > 16) { _tile_loadd(5, A + 1024, 64); _tile_dpbssd(2, 5, 6); _tile_dpbssd(3, 5, 7); }
+            _tile_loadd(4, B, 64); _tile_loadd(5, B + 1024, 64);
+            _tile_loadd(6, A, 64); _tile_dpbssd(0, 4, 6); _tile_dpbssd(1, 5, 6);
+            if (M > 16) { _tile_loadd(7, A + 1024, 64); _tile_dpbssd(2, 4, 7); _tile_dpbssd(3, 5, 7); }
         }
     }
-    _tile_stored(0, C, 128); _tile_stored(1, C + 16, 128);
-    if (M > 16) { _tile_stored(2, C + 16 * 32, 128); _tile_stored(3, C + 16 * 32 + 16, 128); }
+    _tile_stored(0, C, 64); _tile_stored(1, C + 256, 64);
+    if (M > 16) { _tile_stored(2, C + 512, 64); _tile_stored(3, C + 768, 64); }
 }
 
 // ------------------------------------------------------------------------------------------------ float helpers
@@ -208,29 +207,20 @@ static inline __m512 sigmoid512(__m512 x) { const __m512 o = _mm512_set1_ps(1); 
 static inline float sumsq(const float* x, int n) { __m512 s = _mm512_setzero_ps(), t = s; for (int i = 0; i < n; i += 32) { __m512 a = _mm512_loadu_ps(x + i), b = _mm512_loadu_ps(x + i + 16); s = _mm512_fmadd_ps(a, a, s); t = _mm512_fmadd_ps(b, b, t); } return _mm512_reduce_add_ps(_mm512_add_ps(s, t)); }
 static inline float rms_inv(const float* x, int n, float eps) { return 1 / sqrtf(sumsq(x, n) / n + eps); }
 
-// Quantized activations of a pass: q[step][row][64] int8 (value = q * s[row] * balance).
-struct Act { int8_t* q; float s[MR]; explicit Act(int Kmax) : q(huge<int8_t>((size_t)Kmax / 64 * XS)) {} };
-extern std::vector<float>* CALIB;  // when set, quantize() records max |x| per 32 inputs here
-static inline void quantize(const float* x, int K, const std::vector<float>& ics, Act& a, int row) {
-    __m512 mx = _mm512_setzero_ps(); const bool bal = !ics.empty();
-    for (int b = 0; b < K / 32; b++) {
-        __m512 u = _mm512_loadu_ps(x + b * 32), v = _mm512_loadu_ps(x + b * 32 + 16);
-        __m512 m = _mm512_max_ps(_mm512_abs_ps(u), _mm512_abs_ps(v));
-        if (bal) m = _mm512_mul_ps(m, _mm512_set1_ps(ics[b]));
-        mx = _mm512_max_ps(mx, m);
-    }
-    const float s = std::max(_mm512_reduce_max_ps(mx), 1e-20f) / 127; a.s[row] = s;
-    for (int b = 0; b < K / 32; b++) {
-        const __m512 f = _mm512_set1_ps((bal ? ics[b] : 1.f) / s);
-        __m128i u = _mm512_cvtsepi32_epi8(_mm512_cvtps_epi32(_mm512_mul_ps(_mm512_loadu_ps(x + b * 32), f)));
-        __m128i v = _mm512_cvtsepi32_epi8(_mm512_cvtps_epi32(_mm512_mul_ps(_mm512_loadu_ps(x + b * 32 + 16), f)));
-        int8_t* o = a.q + (size_t)(b / 2) * XS + row * 64 + (b % 2) * 32; _mm_store_si128((__m128i*)o, u); _mm_store_si128((__m128i*)(o + 16), v);
-    }
+// Quantized activations of a pass, laid out as gemm_panel's X (value = q * s[token] * balance).
+struct Act { int8_t* q; __m512 s[MR / 16]; explicit Act(int Kmax) : q(huge<int8_t>((size_t)Kmax / 64 * XS)) {} };
+static inline __m512i quad(__m512 a, __m512 b, __m512 c, __m512 d) {  // 4 inputs x 16 tokens to bytes [token][input]
+    const __m512i m = _mm512_set1_epi32(255);
+    const __m512i x = _mm512_or_si512(_mm512_and_si512(_mm512_cvtps_epi32(a), m), _mm512_slli_epi32(_mm512_and_si512(_mm512_cvtps_epi32(b), m), 8));
+    const __m512i y = _mm512_or_si512(_mm512_and_si512(_mm512_cvtps_epi32(c), m), _mm512_slli_epi32(_mm512_cvtps_epi32(d), 8));
+    return _mm512_or_si512(x, _mm512_slli_epi32(y, 16));
 }
-static inline void to_f32(const int32_t* c, const float* rs, float s, float* y) {  // 32 outputs of one row
-    const __m512 v = _mm512_set1_ps(s);
-    _mm512_storeu_ps(y, _mm512_mul_ps(_mm512_cvtepi32_ps(_mm512_load_si512(c)), _mm512_mul_ps(v, _mm512_load_ps(rs))));
-    _mm512_storeu_ps(y + 16, _mm512_mul_ps(_mm512_cvtepi32_ps(_mm512_load_si512(c + 16)), _mm512_mul_ps(v, _mm512_load_ps(rs + 16))));
+static inline void tr16(__m512* r) {  // in-place 16 x 16 transpose
+    __m512 t[16];
+    for (int i = 0; i < 16; i += 2) t[i] = _mm512_unpacklo_ps(r[i], r[i + 1]), t[i + 1] = _mm512_unpackhi_ps(r[i], r[i + 1]);
+    for (int i = 0; i < 16; i += 4) for (int j = 0; j < 2; j++) { r[i + 2 * j] = _mm512_shuffle_ps(t[i + j], t[i + 2 + j], 0x44); r[i + 2 * j + 1] = _mm512_shuffle_ps(t[i + j], t[i + 2 + j], 0xEE); }
+    for (int i = 0; i < 16; i += 8) for (int j = 0; j < 4; j++) { t[i + j] = _mm512_shuffle_f32x4(r[i + j], r[i + 4 + j], 0x88); t[i + 4 + j] = _mm512_shuffle_f32x4(r[i + j], r[i + 4 + j], 0xDD); }
+    for (int j = 0; j < 8; j++) { r[j] = _mm512_shuffle_f32x4(t[j], t[8 + j], 0x88); r[8 + j] = _mm512_shuffle_f32x4(t[j], t[8 + j], 0xDD); }
 }
 
 // ------------------------------------------------------------------------------------------------ attention
@@ -241,12 +231,17 @@ struct KV {
     f16* k(int h, int s) { return K + ((size_t)h * cap + s / 32 * 32) * D + s % 32; }  // stride 32 between dims
     f16* v(int h, int s) { return V + ((size_t)h * cap + s) * D; }
     void put(int h, int s, const float* kf, const float* vf) { f16 *a = k(h, s), *b = v(h, s); for (int d = 0; d < D; d++) a[d * 32] = (f16)kf[d], b[d] = (f16)vf[d]; }
+    void put_k(int h, int s, int n, int d, __m512 x) {  // key dimension d of tokens s .. s + n - 1
+        const __m256i v = _mm256_castph_si256(_mm512_cvtxps_ph(x)); const int o = s % 32, a = std::min(n, 32 - o); f16* p = k(h, s) + d * 32;
+        _mm256_mask_storeu_epi16(p, (__mmask16)((1u << a) - 1), v);
+        if (a < n) _mm256_mask_storeu_epi16(k(h, s + a) + d * 32, (__mmask16)((1u << (n - a)) - 1), _mm256_maskz_compress_epi16((__mmask16)(0xFFFFu << a), v));
+    }
     void move(int h, int from, int to) { f16 *a = k(h, from), *b = k(h, to); for (int d = 0; d < D; d++) b[d * 32] = a[d * 32]; memcpy(v(h, to), v(h, from), D * 2); }
 };
 // 8 query rows of one kv head (q [8][128], already scaled) over slots [lo, hi). mask(r, scores) edits the scores of row r
 // (scores[i] belongs to slot lo32 + i, lo32 = lo rounded down to 32). out[r] += p V.
 template <class Mask> void attend8(KV& kv, int h, const f16* q, int R, int lo, int hi, Mask mask, float* const* out) {
-    const int b0 = lo / 32, b1 = (hi + 31) / 32, L = (b1 - b0) * 32;
+    SPAN(2); const int b0 = lo / 32, b1 = (hi + 31) / 32, L = (b1 - b0) * 32;
     static thread_local f16* s = huge<f16>(8 * 65536);
     for (int b = b0; b < b1; b++) {
         const f16* K = kv.K + ((size_t)h * kv.cap + b * 32) * KV::D; __m512h a[8]; for (auto& x : a) x = _mm512_setzero_ph();

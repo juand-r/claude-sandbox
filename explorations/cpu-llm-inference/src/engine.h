@@ -1,6 +1,7 @@
 // LFM3-1.7B target + DFlash2 drafter, greedy tree speculative decoding, one stream.
 // Everything inside fwd() / draft() / verify() is executed by all threads of the team together (SPMD).
 #pragma once
+#include <array>
 #include <chrono>
 #include <map>
 #include <memory>
@@ -17,9 +18,10 @@ constexpr int TOPC = 8;                                          // candidates p
 
 struct Rope { std::vector<float> c, s; void init(int cap, double base, int rot) { c.resize((size_t)cap * 64); s.resize(c.size());
     for (int p = 0; p < cap; p++) for (int i = 0; i < 64; i++) { double a = i < rot ? p * pow(base, -2.0 * i / D) : 0; c[p * 64 + i] = cos(a); s[p * 64 + i] = sin(a); } }
-    void apply(float* x, int pos) const { const float *cc = &c[(size_t)pos * 64], *ss = &s[(size_t)pos * 64];
-        for (int i = 0; i < 64; i += 16) { __m512 a = _mm512_loadu_ps(x + i), b = _mm512_loadu_ps(x + i + 64), C = _mm512_loadu_ps(cc + i), S = _mm512_loadu_ps(ss + i);
-            _mm512_storeu_ps(x + i, _mm512_fnmadd_ps(b, S, _mm512_mul_ps(a, C))); _mm512_storeu_ps(x + i + 64, _mm512_fmadd_ps(a, S, _mm512_mul_ps(b, C))); } } };
+    void lanes(const int* pos, int n, __m512* C, __m512* S) const { for (int i = 0; i < 64; i += 16) { __m512 a[16], b[16];  // cos, sin [frequency][token]
+        for (int r = 0; r < 16; r++) { const size_t p = r < n ? (size_t)pos[r] * 64 + i : i; a[r] = _mm512_loadu_ps(&c[p]); b[r] = _mm512_loadu_ps(&s[p]); }
+        tr16(a); tr16(b); for (int j = 0; j < 16; j++) C[i + j] = a[j], S[i + j] = b[j]; } }
+};
 
 struct Timers { double t[8] = {}; };  // seconds by phase, thread 0
 struct Clock { std::chrono::steady_clock::time_point p = std::chrono::steady_clock::now();
@@ -37,15 +39,18 @@ struct Engine {
     struct DLayer { Mat aconv, qkv, o, mconv, w13, w2; std::vector<float> in_norm, ffn_norm, qn, kn, abase, mbase; KV kv; };
     std::vector<DLayer> DLs; Mat fc, ctx_kv, dhead, sel_h; std::vector<float> enc_norm, dfinal; std::vector<int> hot; f16 *selP, *selS; Rope rope_d;
     bool has_draft = false;
-    // buffers
+    // buffers; [G] = token / 16, last index = token % 16 unless the name ends in A (then [token][feature])
+    static constexpr int W = 16, GM = MR / W;
     Act ax{H}, aff{IFF}, afc{NTAP * H};
-    float *h = huge<float>(MR * H), *o = huge<float>(MR * H), *ff = huge<float>(MR * (size_t)IFF), *qk = huge<float>(MR * QKVG), *att = huge<float>(MR * H), *taps = huge<float>((size_t)NTAP * MR * H);
-    float *dh = huge<float>(MR * H), *xc = huge<float>(MR * H), *kc = huge<float>(MR * 512), *hp = huge<float>(MR * SR), *hn = huge<float>(MR * H);
+    float *h = huge<float>(GM * H * W), *o = huge<float>(GM * H * W), *ff = huge<float>((size_t)GM * IFF * W), *qk = huge<float>(GM * QKVG * W), *att = huge<float>(GM * H * W);
+    float *attA = huge<float>(MR * H), *hA = huge<float>(MR * H), *taps = huge<float>((size_t)NTAP * GM * H * W);
+    float *dh = huge<float>(H * W), *xc = huge<float>(GM * H * W), *kc = huge<float>(512 * W), *hp = huge<float>(SR * W), *hpA = huge<float>(W * SR);
     f16* Q = huge<f16>(HKV * 4 * MR * D);
-    std::vector<Cand> cands = std::vector<Cand>(64 * MR * 32);    // [thread][row][up to 32]
+    std::vector<Cand> cands = std::vector<Cand>(64 * MR * 32);    // [thread][token][up to 32]
     // the batch
     int M = 0, base = 0; int tok[MR], depth[MR], parent[MR]; uint32_t anc[MR]; int best[MR];
-    int win[MR][KW - 1];  // conv window: row index >= 0 (gated) or -1 - j (state slot j)
+    struct Win { __m512i tok, st; __mmask16 from_state; } win[KW - 1][GM];   // where each token's conv inputs come from
+    struct RopeV { __m512 c[GM][64], s[GM][64]; } rv_full, rv_swa, rv_d;
     Timers tt;
     std::map<std::string, std::vector<float>> calib;
 
@@ -64,7 +69,7 @@ struct Engine {
             Layer& y = L[l]; const std::string b = "blk." + std::to_string(l) + ".", s = "L" + std::to_string(l);
             y.conv = g.t.count(b + "shortconv.conv.weight"); y.sliding = !y.conv && l % 4 == 0;
             if (y.conv) { y.in = stack(g, {b + "shortconv.in_proj.weight"}, 0, s + ".in"); y.out = stack(g, {b + "shortconv.out_proj.weight"}, 0, s + ".out"); y.cw = vec(g[b + "shortconv.conv.weight"]);
-                y.state = huge<float>((KW - 1) * H); y.gated = huge<float>(MR * H);
+                y.state = huge<float>(H * W); y.gated = huge<float>(GM * H * W);
                 std::vector<float> t(y.cw); for (int c = 0; c < H; c++) for (int j = 0; j < KW; j++) y.cw[j * H + c] = t[c * KW + j]; }
             else { y.in = stack(g, {b + "attn_q.weight", b + "attn_k.weight", b + "attn_v.weight", b + "attn_gate.weight"}, 0, s + ".in"); y.out = stack(g, {b + "attn_output.weight"}, 0, s + ".out");
                 y.qn = vec(g[b + "attn_q_norm.weight"]); y.kn = vec(g[b + "attn_k_norm.weight"]); y.kv.init(cap); }
@@ -108,15 +113,7 @@ struct Engine {
         for (float& x : c) x = powf(std::max(x, 1e-9f) / g, BALANCE); return c;
     }
     static inline float BALANCE = 0.5f;  // 0: off, 1: fully equalized inputs
-    std::map<std::string, std::vector<float>> seen; bool recording = false;
-    void record(const std::string& site, const float* x, int K) {  // only called with one thread active on this site's row 0..M
-        auto& v = seen[site]; v.resize(K / 32); for (int b = 0; b < K / 32; b++) for (int j = 0; j < 32; j++) v[b] = std::max(v[b], fabsf(x[b * 32 + j]));
-    }
-    void quant_rows(int tid, const std::string& site, const float* x, int stride, int K, const Mat& m, Act& a, int rows) {
-        if (recording) { if (!tid) for (int r = 0; r < rows; r++) record(site, x + (size_t)r * stride, K); tm.bar(); }
-        for (int r = tid; r < rows; r += tm.T) quantize(x + (size_t)r * stride, K, m.ics, a, r);
-        tm.bar();
-    }
+    std::map<std::string, std::vector<float>> seen; bool recording = false; std::atomic_flag seen_lock = ATOMIC_FLAG_INIT;
 
     static std::vector<int> hot_tokens(const std::string& path, int n) {  // special tokens, then the most frequent ones (counts: 1-D float64 .npy, one per id)
         FILE* fp = fopen(path.c_str(), "rb"); if (!fp) die("cannot open " + path);
@@ -130,193 +127,251 @@ struct Engine {
     }
 
     // --- building blocks -----------------------------------------------------------------------------------------
-    // y [rows][N] = X W^T, plain float output
-    void matmul(const Mat& m, const Act& a, int rows, float* y, int stride) {
-        tm.dyn(m.panels(), [&](int p, int nx) { alignas(64) int32_t C[MR * 32]; gemm_panel(m.panel(p), m.K / 64, a.q, rows, C, m.panel(nx));
-            for (int r = 0; r < rows; r++) to_f32(C + r * 32, m.rs + p * 32, a.s[r], y + (size_t)r * stride + p * 32); });
+    // Per-token statistics gathered by each thread over the features it handled, then combined.
+    struct Acc { __m512 ss[GM], mx[GM]; Acc() { for (int g = 0; g < GM; g++) ss[g] = mx[g] = _mm512_setzero_ps(); }
+        void sq(int g, __m512 x) { ss[g] = _mm512_fmadd_ps(x, x, ss[g]); }
+        void big(int g, __m512 x) { mx[g] = _mm512_max_ps(mx[g], _mm512_abs_ps(x)); } };
+    struct alignas(64) Slot { Acc a; }; std::vector<Slot> slots = std::vector<Slot>(2 * 64); struct alignas(64) Ph { int v = 0; }; Ph phase[64];
+    Acc reduce(int tid, const Acc& a) {  // contains a barrier; two alternating sets of slots, so nobody overwrites what others still read
+        const int p = phase[tid].v ^= 1; slots[p * 64 + tid].a = a; tm.bar(); Acc r;
+        for (int t = 0; t < tm.T; t++) for (int g = 0; g < GM; g++) { const Acc& x = slots[p * 64 + t].a; r.ss[g] = _mm512_add_ps(r.ss[g], x.ss[g]); r.mx[g] = _mm512_max_ps(r.mx[g], x.mx[g]); }
+        return r;
     }
-    void swiglu(const Mat& m, const Act& a, int rows, float* y, int stride) {  // m = w1 | w3 interleaved by panels: y = silu(w1 x) * (w3 x)
-        tm.dyn(m.panels() / 2, [&](int i, int nx) { alignas(64) int32_t C1[MR * 32], C3[MR * 32]; const int p = 2 * i;
+    static __m512 inv_rms(__m512 ss, int n) { return _mm512_div_ps(_mm512_set1_ps(1), _mm512_sqrt_ps(_mm512_fmadd_ps(ss, _mm512_set1_ps(1.f / n), _mm512_set1_ps(EPS)))); }
+    static float ic(const Mat& m, int f) { return m.ics.empty() ? 1.f : m.ics[f / 32]; }
+    static __m512 mulf(__m512 x, float f) { return _mm512_mul_ps(x, _mm512_set1_ps(f)); }
+    template <class F> void features(int tid, int n, F f) { const int s = n / 64; for (int i = s * tid / tm.T * 64, e = s * (tid + 1) / tm.T * 64; i < e; i++) f(i); }
+
+    // a = src(g, f) * unit[g], where big[g] bounds |src * ic|. Contains a barrier.
+    template <class F> void quant(int tid, const std::string& site, const Mat& m, Act& a, int G, const __m512* big, const __m512* unit, F src) {
+        __m512 f[GM]; for (int g = 0; g < G; g++) { const __m512 b = _mm512_max_ps(big[g], _mm512_set1_ps(1e-20f)); f[g] = _mm512_div_ps(_mm512_set1_ps(127), b); if (!tid) { a.s[g] = mulf(b, 1.f / 127); if (unit) a.s[g] = _mm512_mul_ps(a.s[g], unit[g]); } }
+        const int st = m.K / 64;
+        for (int k = st * tid / tm.T; k < st * (tid + 1) / tm.T; k++) for (int g = 0; g < G; g++) for (int i = 0; i < 16; i++) { const int e = k * 64 + 4 * i; const __m512 q = mulf(f[g], ic(m, e));
+            _mm512_store_si512(a.q + (size_t)k * XS + g * 1024 + i * 64, quad(_mm512_mul_ps(src(g, e), q), _mm512_mul_ps(src(g, e + 1), q), _mm512_mul_ps(src(g, e + 2), q), _mm512_mul_ps(src(g, e + 3), q))); }
+        if (recording) {
+            std::vector<float> v(m.K / 32); for (int k = st * tid / tm.T; k < st * (tid + 1) / tm.T; k++) for (int g = 0; g < G; g++) for (int e = k * 64; e < k * 64 + 64; e++) {
+                __m512 x = src(g, e); if (unit) x = _mm512_mul_ps(x, unit[g]); const int n = std::min(16, M - 16 * g); v[e / 32] = std::max(v[e / 32], _mm512_mask_reduce_max_ps((__mmask16)((1u << n) - 1), _mm512_abs_ps(x))); }
+            while (seen_lock.test_and_set()) _mm_pause(); auto& w = seen[site]; w.resize(v.size()); for (size_t i = 0; i < v.size(); i++) w[i] = std::max(w[i], v[i]); seen_lock.clear();
+        }
+        tm.bar();
+    }
+    // out[G][N][16] = W x. Sums of squares are kept per panel, so that adding them up does not depend on which thread did what:
+    // results are reproducible bit for bit, and equal for plain and tree decoding. The caller passes the barrier.
+    std::vector<std::array<__m512, GM>> pss = std::vector<std::array<__m512, GM>>(256);
+    void matmul(int tid, const Mat& m, const Act& a, int rows, float* out) {
+        const int G = (rows + 15) / 16;
+        tm.loop(tid, m.panels(), [&](int p, int nx) { alignas(64) int32_t C[MR * 32]; gemm_panel(m.panel(p), m.K / 64, a.q, rows, C, m.panel(nx));
+            for (int g = 0; g < G; g++) { __m512 ss = _mm512_setzero_ps(); for (int n = 0; n < 32; n++) { const __m512 y = _mm512_mul_ps(_mm512_cvtepi32_ps(_mm512_load_si512(C + (g * 32 + n) * 16)), mulf(a.s[g], m.rs[p * 32 + n])); ss = _mm512_fmadd_ps(y, y, ss); _mm512_store_ps(out + ((size_t)g * m.N + p * 32 + n) * W, y); } pss[p][g] = ss; } });
+    }
+    // matmul, barrier, and 1 / rms of each token's output
+    void matmul_rms(int tid, const Mat& m, const Act& a, int rows, float* out, __m512* inv) {
+        matmul(tid, m, a, rows, out); tm.bar();
+        for (int g = 0; g < (rows + 15) / 16; g++) { __m512 s = _mm512_setzero_ps(); for (int p = 0; p < m.panels(); p++) s = _mm512_add_ps(s, pss[p][g]); inv[g] = inv_rms(s, m.N); }
+    }
+    // m = w1 | w3 interleaved by panels: out = silu(w1 x) * (w3 x); gathers the largest |out| for the quantization of `next`
+    Acc swiglu(int tid, const Mat& m, const Act& a, int rows, float* out, const Mat& next) {
+        Acc c; const int G = (rows + 15) / 16, n2 = m.N / 2;
+        tm.loop(tid, m.panels() / 2, [&](int i, int nx) { alignas(64) int32_t C1[MR * 32], C3[MR * 32]; const int p = 2 * i;
             gemm_panel(m.panel(p), m.K / 64, a.q, rows, C1, m.panel(p + 1)); gemm_panel(m.panel(p + 1), m.K / 64, a.q, rows, C3, m.panel(2 * nx));
-            alignas(64) float u[32], v[32];
-            for (int r = 0; r < rows; r++) { to_f32(C1 + r * 32, m.rs + p * 32, a.s[r], u); to_f32(C3 + r * 32, m.rs + (p + 1) * 32, a.s[r], v);
-                for (int z = 0; z < 32; z += 16) { __m512 x = _mm512_load_ps(u + z); _mm512_storeu_ps(y + (size_t)r * stride + i * 32 + z, _mm512_mul_ps(_mm512_mul_ps(x, sigmoid512(x)), _mm512_load_ps(v + z))); } } });
+            const float b = ic(next, i * 32);
+            for (int g = 0; g < G; g++) { __m512 mx = _mm512_setzero_ps(); for (int n = 0; n < 32; n++) {
+                const __m512 u = _mm512_mul_ps(_mm512_cvtepi32_ps(_mm512_load_si512(C1 + (g * 32 + n) * 16)), mulf(a.s[g], m.rs[p * 32 + n])), v = _mm512_mul_ps(_mm512_cvtepi32_ps(_mm512_load_si512(C3 + (g * 32 + n) * 16)), mulf(a.s[g], m.rs[p * 32 + 32 + n]));
+                const __m512 y = _mm512_mul_ps(_mm512_mul_ps(u, sigmoid512(u)), v); mx = _mm512_max_ps(mx, _mm512_abs_ps(y)); _mm512_store_ps(out + ((size_t)g * n2 + i * 32 + n) * W, y); } c.big(g, mulf(mx, b)); } });
+        return c;
     }
-    // h += rms(o) * post ; x = rms(h) * next -> quantized for m
-    void residual(int tid, const std::string& site, const std::vector<float>* post, const std::vector<float>& next, const Mat& m, int rows, float* hh, float* tap, float* keep = nullptr) {
-        alignas(64) float x[H];
-        for (int r = tid; r < rows; r += tm.T) {
-            float* hr = hh + r * H;
-            if (post) { const float* or_ = o + r * H; const __m512 f = _mm512_set1_ps(rms_inv(or_, H, EPS));
-                for (int i = 0; i < H; i += 16) _mm512_storeu_ps(hr + i, _mm512_fmadd_ps(_mm512_mul_ps(_mm512_loadu_ps(or_ + i), f), _mm512_loadu_ps(&(*post)[i]), _mm512_loadu_ps(hr + i))); }
-            if (tap) memcpy(tap + r * H, hr, H * 4);
-            const __m512 f = _mm512_set1_ps(rms_inv(hr, H, EPS)); float* xx = keep ? keep + r * H : x;
-            for (int i = 0; i < H; i += 16) _mm512_storeu_ps(xx + i, _mm512_mul_ps(_mm512_mul_ps(_mm512_loadu_ps(hr + i), f), _mm512_loadu_ps(&next[i])));
-            if (recording) { static std::atomic_flag lk; while (lk.test_and_set()) _mm_pause(); record(site, xx, H); lk.clear(); }
-            quantize(xx, H, m.ics, ax, r);
-        }
-        tm.bar();
+    // hh += o * inv[g] * post (when post is given); gathers the statistics of hh needed to quantize rms_norm(hh) * next for m
+    Acc add_op(int tid, int G, float* hh, const float* post, const __m512* inv, const float* next, const Mat& m, float* tap) {
+        Acc c;
+        for (int g = 0; g < G; g++) features(tid, H, [&](int f) { float* p = hh + (g * H + f) * W; __m512 x = _mm512_load_ps(p);
+            if (post) { x = _mm512_fmadd_ps(_mm512_load_ps(o + (g * H + f) * W), mulf(inv[g], post[f]), x); _mm512_store_ps(p, x); }
+            if (tap) _mm512_store_ps(tap + (g * H + f) * W, x);
+            c.sq(g, x); c.big(g, mulf(x, next[f] * ic(m, f))); });
+        return c;
     }
-    // q | k | v of rows -> normalized, rotated; q scaled into Q, k and v into the cache at slot[r]
-    void qkv_rope(int tid, const float* y, int rows, int kvrows, const int* pos, int slot0, const std::vector<float>& qn, const std::vector<float>& kn, const Rope& rp, KV& kv) {
-        alignas(64) float x[D];
-        auto prep = [&](const float* s, const std::vector<float>& w, int p, float scale) { const __m512 f = _mm512_set1_ps(rms_inv(s, D, EPS) * scale);
-            for (int i = 0; i < D; i += 16) _mm512_store_ps(x + i, _mm512_mul_ps(_mm512_mul_ps(_mm512_loadu_ps(s + i), f), _mm512_loadu_ps(&w[i]))); rp.apply(x, p); };
-        for (int g = tid; g < HKV; g += tm.T) for (int r = 0; r < kvrows; r++) {
-            const float* yr = y + r * QKVG;
-            prep(yr + HQ * D + g * D, kn, pos[r], 1); kv.put(g, slot0 + r, x, yr + (HQ + HKV + g) * D);
-            if (r < rows) for (int j = 0; j < 4; j++) { prep(yr + (g * 4 + j) * D, qn, pos[r], 1 / sqrtf(D)); f16* q = Q + ((size_t)g * 4 * MR + r * 4 + j) * D;
-                for (int i = 0; i < D; i += 32) _mm512_storeu_ph(q + i, _mm512_castsi512_ph(_mm512_inserti64x4(_mm512_castsi256_si512(_mm256_castph_si256(_mm512_cvtxps_ph(_mm512_load_ps(x + i)))), _mm256_castph_si256(_mm512_cvtxps_ph(_mm512_load_ps(x + i + 16))), 1))); }
-        }
+    void quant_h(int tid, const std::string& site, int G, const float* hh, const Acc& c, const float* next, const Mat& m, __m512* inv) {
+        for (int g = 0; g < G; g++) inv[g] = inv_rms(c.ss[g], H);
+        quant(tid, site, m, ax, G, c.mx, inv, [&](int g, int f) { return mulf(_mm512_load_ps(hh + (g * H + f) * W), next[f]); });
+    }
+    void embed_rows(int tid, const int* id, int n, float* hh) {
+        for (int g = 0; g * 16 < n; g++) for (int f = H / 16 * tid / tm.T * 16; f < H / 16 * (tid + 1) / tm.T * 16; f += 16) { __m512 x[16];
+            for (int r = 0; r < 16; r++) x[r] = g * 16 + r < n ? _mm512_cvtxph_ps(_mm256_loadu_ph(embed + (size_t)id[g * 16 + r] * H + f)) : _mm512_setzero_ps();
+            tr16(x); for (int j = 0; j < 16; j++) _mm512_store_ps(hh + (g * H + f + j) * W, x[j]); }
+    }
+
+    // --- attention -------------------------------------------------------------------------------------------------
+    // one head's 128 features of 16 tokens: rms norm * w * scale, then rotation
+    static void head_prep(const float* y, const float* w, float scale, const __m512* C, const __m512* S, __m512* x) {
+        __m512 ss = _mm512_setzero_ps(); for (int d = 0; d < D; d++) { x[d] = _mm512_load_ps(y + d * W); ss = _mm512_fmadd_ps(x[d], x[d], ss); }
+        const __m512 f = mulf(inv_rms(ss, D), scale); for (int d = 0; d < D; d++) x[d] = _mm512_mul_ps(x[d], mulf(f, w[d]));
+        for (int i = 0; i < 64; i++) { const __m512 a = x[i], b = x[i + 64]; x[i] = _mm512_fnmadd_ps(b, S[i], _mm512_mul_ps(a, C[i])); x[i + 64] = _mm512_fmadd_ps(a, S[i], _mm512_mul_ps(b, C[i])); }
+    }
+    static void put_kv(KV& kv, int hd, int slot, int n, const float* k, const float* v, const float* kn, const __m512* C, const __m512* S) {
+        __m512 x[D]; head_prep(k, kn, 1, C, S, x); for (int d = 0; d < D; d++) kv.put_k(hd, slot, n, d, x[d]);
+        for (int d = 0; d < D; d += 16) { for (int j = 0; j < 16; j++) x[j] = _mm512_load_ps(v + (d + j) * W); tr16(x); for (int r = 0; r < n; r++) _mm256_storeu_ph(kv.v(hd, slot + r) + d, _mm512_cvtxps_ph(x[r])); }
+    }
+    // y [G][N][16] holds q | k | v (| gate). Tokens go to slots slot0 .. of the cache; first(r): first visible slot; vis(r): visible tokens of this batch
+    template <class First, class Vis> Acc attention(int tid, const float* y, int N, int rows, const RopeV& rv, const std::vector<float>& qn, const std::vector<float>& kn, KV& kv, int slot0, int lo, First first, Vis vis, bool gate, const Mat& next) {
+        const int G = (rows + 15) / 16;
+        for (int hd = tid; hd < HKV; hd += tm.T) for (int g = 0; g < G; g++) { const float* b = y + (size_t)g * N * W; const int n = std::min(16, rows - 16 * g);
+            put_kv(kv, hd, slot0 + 16 * g, n, b + (HQ + hd) * D * W, b + (HQ + HKV + hd) * D * W, kn.data(), rv.c[g], rv.s[g]);
+            for (int j = 0; j < 4; j++) { __m512 x[D]; head_prep(b + (hd * 4 + j) * D * W, qn.data(), 1 / sqrtf(D), rv.c[g], rv.s[g], x);
+                for (int d = 0; d < D; d += 16) { tr16(x + d); for (int r = 0; r < n; r++) _mm256_storeu_ph(Q + ((size_t)hd * 4 * MR + (16 * g + r) * 4 + j) * D + d, _mm512_cvtxps_ph(x[d + r])); } } }
         tm.bar();
+        const int hi = slot0 + rows, groups = (rows * 4 + 7) / 8;
+        tm.dyn(tid, HKV * groups, [&](int i, int) { const int hd = i / groups, q0 = i % groups * 8, n = std::min(8, rows * 4 - q0); float* out[8];
+            for (int j = 0; j < n; j++) { const int r = (q0 + j) / 4, qh = hd * 4 + (q0 + j) % 4; out[j] = attA + r * H + qh * D; }
+            attend8(kv, hd, Q + ((size_t)hd * 4 * MR + q0) * D, n, lo, hi, [&](int j, f16* s, int s0, int Lx) { const int r = (q0 + j) / 4; const uint32_t v = vis(r); const int f = first(r);
+                for (int k = s0; k < f; k++) s[k - s0] = -INFINITY;
+                for (int k = std::max(slot0, s0); k < s0 + Lx; k++) if (k - slot0 >= 32 || !(v >> (k - slot0) & 1)) s[k - s0] = -INFINITY; }, out); });
+        Acc c;
+        for (int q = HQ * tid / tm.T; q < HQ * (tid + 1) / tm.T; q++) for (int g = 0; g < G; g++) { __m512 gt = _mm512_set1_ps(1); if (gate) gt = sigmoid512(_mm512_load_ps(y + ((size_t)g * N + (HQ + 2 * HKV) * D + q) * W));
+            for (int d = q * D; d < q * D + D; d += 16) { __m512 x[16]; for (int r = 0; r < 16; r++) x[r] = 16 * g + r < rows ? _mm512_loadu_ps(attA + (16 * g + r) * H + d) : _mm512_setzero_ps();
+                tr16(x); for (int j = 0; j < 16; j++) { x[j] = _mm512_mul_ps(x[j], gt); c.big(g, mulf(x[j], ic(next, d + j))); _mm512_store_ps(att + (g * H + d + j) * W, x[j]); } } }
+        return c;
     }
 
     // --- target forward over the batch (tok, depth, parent; the cache holds base tokens) ---------------------------
     void prepare() {
-        for (int m = 0; m < M; m++) { anc[m] = 1u << m | (parent[m] >= 0 ? anc[parent[m]] : 0);
-            int n = m; for (int j = 0, sl = KW - 2; j < KW - 1; j++) { if (n >= 0) n = parent[n]; win[m][KW - 2 - j] = n >= 0 ? n : -1 - sl--; } }
+        alignas(64) int32_t t[KW - 1][MR] = {}, s[KW - 1][MR] = {}; uint32_t fs[KW - 1] = {}; int pos[MR];
+        for (int m = 0; m < M; m++) { anc[m] = 1u << m | (parent[m] >= 0 ? anc[parent[m]] : 0); pos[m] = base + depth[m];
+            for (int j = KW - 2, n = m, sl = KW - 2; j >= 0; j--) { if (n >= 0) n = parent[n]; if (n >= 0) t[j][m] = n; else { s[j][m] = sl--; fs[j] |= 1u << m; } } }
+        for (int j = 0; j < KW - 1; j++) for (int g = 0; g < GM; g++) win[j][g] = {_mm512_load_si512(t[j] + 16 * g), _mm512_load_si512(s[j] + 16 * g), (__mmask16)(fs[j] >> (16 * g))};
+        for (int g = 0; g * 16 < M; g++) { rope_full.lanes(pos + 16 * g, std::min(16, M - 16 * g), rv_full.c[g], rv_full.s[g]); rope_swa.lanes(pos + 16 * g, std::min(16, M - 16 * g), rv_swa.c[g], rv_swa.s[g]); }
     }
-    // Conv: panels interleave nothing; B, C, x are three stacked blocks of H outputs.
-    void conv_layer(int tid, Layer& y) {
-        tm.dyn(H / 32, [&](int i, int nx) {
-            alignas(64) int32_t C[3][MR * 32]; const int hp_ = H / 32; const Mat& m = y.in;
-            for (int j = 0; j < 3; j++) gemm_panel(m.panel(i + j * hp_), H / 64, ax.q, M, C[j], j < 2 ? m.panel(i + (j + 1) * hp_) : m.panel(nx));
-            alignas(64) float cg[MR][32], a[32], b[32];
-            for (int r = 0; r < M; r++) { to_f32(C[0] + r * 32, m.rs + i * 32, ax.s[r], a); to_f32(C[1] + r * 32, m.rs + (i + hp_) * 32, ax.s[r], cg[r]); to_f32(C[2] + r * 32, m.rs + (i + 2 * hp_) * 32, ax.s[r], b);
-                for (int z = 0; z < 32; z += 16) _mm512_storeu_ps(y.gated + r * H + i * 32 + z, _mm512_mul_ps(_mm512_load_ps(a + z), _mm512_load_ps(b + z))); }
-            for (int r = 0; r < M; r++) for (int z = i * 32; z < i * 32 + 32; z += 16) {
-                __m512 s = _mm512_mul_ps(_mm512_loadu_ps(y.gated + r * H + z), _mm512_loadu_ps(&y.cw[(KW - 1) * H + z]));
-                for (int j = 0; j < KW - 1; j++) { const int w = win[r][j]; const float* src = w >= 0 ? y.gated + w * H : y.state + (-1 - w) * H; s = _mm512_fmadd_ps(_mm512_loadu_ps(src + z), _mm512_loadu_ps(&y.cw[j * H + z]), s); }
-                _mm512_storeu_ps(att + r * H + z, _mm512_mul_ps(s, _mm512_loadu_ps(cg[r] + z - i * 32)));
-            }
+    Acc conv_layer(int tid, Layer& y) {  // in_proj gives B, C, x stacked; out = C * conv7(B * x) along each token's own path
+        Acc c; const int G = (M + 15) / 16, hq = H / 32; const Mat& m = y.in;
+        tm.loop(tid, hq, [&](int i, int nx) {
+            alignas(64) int32_t C[3][MR * 32];
+            for (int j = 0; j < 3; j++) gemm_panel(m.panel(i + j * hq), H / 64, ax.q, M, C[j], j < 2 ? m.panel(i + (j + 1) * hq) : m.panel(nx));
+            const float b = ic(y.out, i * 32); __m512 mx[GM]; for (auto& x : mx) x = _mm512_setzero_ps();
+            for (int n = 0; n < 32; n++) { const int f = i * 32 + n; __m512 t[GM], cg[GM]; t[1] = _mm512_setzero_ps(); const __m512 st = _mm512_load_ps(y.state + f * W);
+                for (int g = 0; g < G; g++) { __m512 v[3]; for (int j = 0; j < 3; j++) v[j] = _mm512_mul_ps(_mm512_cvtepi32_ps(_mm512_load_si512(C[j] + (g * 32 + n) * 16)), mulf(ax.s[g], m.rs[(i + j * hq) * 32 + n]));
+                    t[g] = _mm512_mul_ps(v[0], v[2]); cg[g] = v[1]; _mm512_store_ps(y.gated + (g * H + f) * W, t[g]); }
+                for (int g = 0; g < G; g++) { __m512 s = mulf(t[g], y.cw[(KW - 1) * H + f]);
+                    for (int j = 0; j < KW - 1; j++) { const Win& w = win[j][g]; s = _mm512_fmadd_ps(_mm512_mask_permutexvar_ps(_mm512_permutex2var_ps(t[0], w.tok, t[1]), w.from_state, w.st, st), _mm512_set1_ps(y.cw[j * H + f]), s); }
+                    s = _mm512_mul_ps(s, cg[g]); mx[g] = _mm512_max_ps(mx[g], _mm512_abs_ps(s)); _mm512_store_ps(att + (g * H + f) * W, s); } }
+            for (int g = 0; g < G; g++) c.big(g, mulf(mx[g], b));
         });
+        return c;
     }
-    void attn_layer(int tid, Layer& y) {
-        matmul(y.in, ax, M, qk, QKVG); int pos[MR]; for (int r = 0; r < M; r++) pos[r] = base + depth[r];
-        qkv_rope(tid, qk, M, M, pos, base, y.qn, y.kn, y.sliding ? rope_swa : rope_full, y.kv);
-        attention(y.kv, M, [&](int r) { return y.sliding ? std::max(0, pos[r] - WINDOW + 1) : 0; }, y.sliding ? std::max(0, base - WINDOW + 1) : 0, base + M, [&](int r) { return anc[r]; }, base);
-        // the output gate
-        for (int r = tid; r < M; r += tm.T) { alignas(64) float gt[16]; _mm512_store_ps(gt, sigmoid512(_mm512_loadu_ps(qk + r * QKVG + (HQ + 2 * HKV) * D)));
-            for (int q = 0; q < HQ; q++) for (int i = 0; i < D; i += 16) _mm512_storeu_ps(att + r * H + q * D + i, _mm512_mul_ps(_mm512_set1_ps(gt[q]), _mm512_loadu_ps(att + r * H + q * D + i))); }
-        tm.bar();
-    }
-    // rows of Q over slots [lo, hi): first(r) = first visible slot; slots >= tree0 are visible where bit (slot - tree0) of vis(r) is set
-    template <class First, class Vis> void attention(KV& kv, int rows, First first, int lo, int hi, Vis vis, int tree0) {
-        const int groups = (rows * 4 + 7) / 8;
-        tm.dyn(HKV * groups, [&](int i, int) { const int g = i / groups, q0 = i % groups * 8, n = std::min(8, rows * 4 - q0); float* out[8];
-            for (int j = 0; j < n; j++) { const int r = (q0 + j) / 4, qh = g * 4 + (q0 + j) % 4; out[j] = att + r * H + qh * D; }
-            attend8(kv, g, Q + ((size_t)g * 4 * MR + q0) * D, n, lo, hi, [&](int j, f16* s, int s0, int Lx) { const int r = (q0 + j) / 4; const uint32_t v = vis(r); const int f = first(r);
-                for (int k = s0; k < f; k++) s[k - s0] = -INFINITY;
-                for (int k = std::max(tree0, s0); k < s0 + Lx; k++) if (k - tree0 >= 32 || !(v >> (k - tree0) & 1)) s[k - s0] = -INFINITY; }, out); });
-    }
-
-    void fwd(int tid) {  // residual after the last layer in h, its norm in hn and (quantized for the head) in ax
-        Clock ck; if (!tid) prepare(); tm.bar();
-        for (int r = tid; r < M; r += tm.T) for (int i = 0; i < H; i++) h[r * H + i] = (float)embed[(size_t)tok[r] * H + i];
-        tm.bar();
-        residual(tid, "L0.in", nullptr, L[0].op_norm, L[0].in, M, h, nullptr);
-        int tp = 0;
+    void fwd(int tid) {  // leaves the normed residual in hA (by token) and in ax (quantized for the head)
+        Clock ck; if (!tid) prepare(); tm.bar(); const int G = (M + 15) / 16; __m512 inv[GM];
+        embed_rows(tid, tok, M, h); Acc c = add_op(tid, G, h, nullptr, nullptr, L[0].op_norm.data(), L[0].in, nullptr);
+        int tp = 0; auto at_h = [&](int l, const char* s) { return recording ? "L" + std::to_string(l) + s : std::string(); };
         for (int l = 0; l < NL; l++) {
-            Layer& y = L[l]; const std::string s = recording ? "L" + std::to_string(l) : "";
-            if (y.conv) conv_layer(tid, y); else attn_layer(tid, y);
-            quant_rows(tid, s + ".out", att, H, H, y.out, ax, M); matmul(y.out, ax, M, o, H);
-            residual(tid, s + ".w13", &y.op_post, y.ffn_norm, y.w13, M, h, nullptr);
-            swiglu(y.w13, ax, M, ff, IFF); quant_rows(tid, s + ".w2", ff, IFF, IFF, y.w2, aff, M); matmul(y.w2, aff, M, o, H);
-            float* tap = has_draft && tp < NTAP && TAPS[tp] == l ? taps + (size_t)tp++ * MR * H : nullptr;
-            if (l + 1 < NL) residual(tid, recording ? "L" + std::to_string(l + 1) + ".in" : "", &y.ffn_post, L[l + 1].op_norm, L[l + 1].in, M, h, tap);
-            else residual(tid, "head", &y.ffn_post, final_norm, head, M, h, tap, hn);
+            Layer& y = L[l]; c = reduce(tid, c); quant_h(tid, at_h(l, ".in"), G, h, c, y.op_norm.data(), y.in, inv);
+            if (y.conv) c = conv_layer(tid, y);
+            else { matmul(tid, y.in, ax, M, qk); tm.bar();
+                c = attention(tid, qk, QKVG, M, y.sliding ? rv_swa : rv_full, y.qn, y.kn, y.kv, base, y.sliding ? std::max(0, base - WINDOW + 1) : 0,
+                              [&](int r) { return y.sliding ? std::max(0, base + depth[r] - WINDOW + 1) : 0; }, [&](int r) { return anc[r]; }, true, y.out); }
+            c = reduce(tid, c); quant(tid, at_h(l, ".out"), y.out, ax, G, c.mx, nullptr, [&](int g, int f) { return _mm512_load_ps(att + (g * H + f) * W); });
+            matmul_rms(tid, y.out, ax, M, o, inv);
+            c = reduce(tid, add_op(tid, G, h, y.op_post.data(), inv, y.ffn_norm.data(), y.w13, nullptr)); quant_h(tid, at_h(l, ".w13"), G, h, c, y.ffn_norm.data(), y.w13, inv);
+            c = reduce(tid, swiglu(tid, y.w13, ax, M, ff, y.w2)); quant(tid, at_h(l, ".w2"), y.w2, aff, G, c.mx, nullptr, [&](int g, int f) { return _mm512_load_ps(ff + ((size_t)g * IFF + f) * W); });
+            matmul_rms(tid, y.w2, aff, M, o, inv);
+            float* tap = has_draft && tp < NTAP && TAPS[tp] == l ? taps + (size_t)tp++ * GM * H * W : nullptr; const bool last = l + 1 == NL;
+            c = add_op(tid, G, h, y.ffn_post.data(), inv, last ? final_norm.data() : L[l + 1].op_norm.data(), last ? head : L[l + 1].in, tap);
         }
-        if (!tid) tt.t[0] += ck.lap();
+        c = reduce(tid, c); quant_h(tid, "head", G, h, c, final_norm.data(), head, inv);
+        for (int g = 0; g < G; g++) for (int f = H / 16 * tid / tm.T * 16; f < H / 16 * (tid + 1) / tm.T * 16; f += 16) { __m512 x[16];
+            for (int j = 0; j < 16; j++) x[j] = _mm512_mul_ps(_mm512_load_ps(h + (g * H + f + j) * W), mulf(inv[g], final_norm[f + j]));
+            tr16(x); for (int r = 0; r < std::min(16, M - 16 * g); r++) _mm512_storeu_ps(hA + (16 * g + r) * H + f, x[r]); }
+        tm.bar(); if (!tid) tt.t[0] += ck.lap();
     }
     float dot_embed(const float* x, int id) const { const f16* e = embed + (size_t)id * H; __m512 s = _mm512_setzero_ps(), t = s;
         for (int i = 0; i < H; i += 32) { s = _mm512_fmadd_ps(_mm512_loadu_ps(x + i), _mm512_cvtxph_ps(_mm256_loadu_ph(e + i)), s); t = _mm512_fmadd_ps(_mm512_loadu_ps(x + i + 16), _mm512_cvtxph_ps(_mm256_loadu_ph(e + i + 16)), t); } return _mm512_reduce_add_ps(_mm512_add_ps(s, t)); }
-    // per-thread top lists of each row over a packed head; the merged list ends in cands[0][row]
-    void top_scan(int tid, const Mat& m, const Act& a, int rows, int k, int row0) {
-        Cand* c = &cands[tid * MR * 32]; for (int r = row0; r < rows; r++) for (int i = 0; i < k; i++) c[r * 32 + i] = {-INFINITY, 0};
-        tm.dyn(m.panels(), [&](int p, int nx) { alignas(64) int32_t C[MR * 32]; alignas(64) float y[32]; gemm_panel(m.panel(p), H / 64, a.q, rows, C, m.panel(nx));
-            for (int r = row0; r < rows; r++) { to_f32(C + r * 32, m.rs + p * 32, a.s[r], y); Cand* cr = c + r * 32; const __m512 th = _mm512_set1_ps(cr[k - 1].v);
-                uint32_t k32 = _mm512_cmp_ps_mask(_mm512_load_ps(y), th, _CMP_GT_OQ) | (uint32_t)_mm512_cmp_ps_mask(_mm512_load_ps(y + 16), th, _CMP_GT_OQ) << 16;
-                for (; k32; k32 &= k32 - 1) { int i = __builtin_ctz(k32); if (y[i] > cr[k - 1].v) push_top(cr, k, y[i], p * 32 + i); } } });
-        if (!tid) for (int t = 1; t < tm.T; t++) for (int r = row0; r < rows; r++) for (int i = 0; i < k; i++) { Cand x = cands[t * MR * 32 + r * 32 + i], *cr = &cands[r * 32]; if (x.v > cr[k - 1].v) push_top(cr, k, x.v, x.id); }
+    // The k largest outputs of m for every token, in cands[0][token]. mass (optional): this thread's sum of exp(y - 32) per token.
+    void top_scan(int tid, const Mat& m, const Act& a, int rows, int k, __m512* mass) {
+        const int G = (rows + 15) / 16; Cand* c = &cands[tid * MR * 32]; for (int r = 0; r < rows; r++) for (int i = 0; i < k; i++) c[r * 32 + i] = {-INFINITY, 0};
+        alignas(64) float th[MR]; for (float& x : th) x = INFINITY; for (int r = 0; r < rows; r++) th[r] = -INFINITY;
+        tm.loop(tid, m.panels(), [&](int p, int nx) { alignas(64) int32_t C[MR * 32]; gemm_panel(m.panel(p), H / 64, a.q, rows, C, m.panel(nx));
+            for (int g = 0; g < G; g++) for (int n = 0; n < 32; n++) { const __m512 y = _mm512_mul_ps(_mm512_cvtepi32_ps(_mm512_load_si512(C + (g * 32 + n) * 16)), mulf(a.s[g], m.rs[p * 32 + n]));
+                if (mass) mass[g] = _mm512_add_ps(mass[g], exp512(_mm512_sub_ps(y, _mm512_set1_ps(32))));
+                uint32_t q = _mm512_cmp_ps_mask(y, _mm512_load_ps(th + 16 * g), _CMP_GT_OQ); if (!q) continue;
+                alignas(64) float v[16]; _mm512_store_ps(v, y); for (; q; q &= q - 1) { const int j = __builtin_ctz(q), r = 16 * g + j; push_top(c + r * 32, k, v[j], p * 32 + n); th[r] = c[r * 32 + k - 1].v; } } });
+        tm.bar();
+        if (!tid) for (int t = 1; t < tm.T; t++) for (int r = 0; r < rows; r++) for (int i = 0; i < k; i++) { Cand x = cands[t * MR * 32 + r * 32 + i], *cr = &cands[r * 32]; if (x.v > cr[k - 1].v) push_top(cr, k, x.v, x.id); }
         tm.bar();
     }
-    void greedy(int tid, int row0 = 0) {  // best[r] = argmax of the full head, by a 4-bit scan and exact rescoring of the top few
-        Clock ck; top_scan(tid, head, ax, M, TOPC, row0);
-        for (int r = row0 + tid; r < M; r += tm.T) { Cand b{-INFINITY, 0}; for (int i = 0; i < TOPC; i++) { int id = cands[r * 32 + i].id; float v = dot_embed(hn + r * H, id); if (v > b.v) b = {v, id}; } best[r] = b.id; }
+    void greedy(int tid) {  // best[r] = argmax of the full head, by a 4-bit scan and exact rescoring of the top few
+        Clock ck; top_scan(tid, head, ax, M, TOPC, nullptr);
+        for (int r = tid; r < M; r += tm.T) { Cand b{-INFINITY, 0}; for (int i = 0; i < TOPC; i++) { int id = cands[r * 32 + i].id; float v = dot_embed(hA + r * H, id); if (v > b.v) b = {v, id}; } best[r] = b.id; }
         tm.bar(); if (!tid) tt.t[1] += ck.lap();
     }
-    // keep rows path[0..n) (path[i] has depth i): compact caches, conv states and taps; the cache then holds base + n tokens
+    // keep tokens path[0..n) (path[i] has depth i): compact caches, conv states and taps; the cache then holds base + n tokens
     void commit(int tid, const int* path, int n) {
+        alignas(64) int32_t it[16] = {}, is[16] = {}, ip[MR]; __mmask16 fs = 0; bool same = true;
+        for (int j = 0; j < KW - 1; j++) { const int i = n - (KW - 1) + j; if (i >= 0) it[j] = path[i]; else is[j] = KW - 1 + i, fs |= 1 << j; }
+        for (int i = 0; i < MR; i++) { ip[i] = i < n ? path[i] : 0; if (i < n) same &= path[i] == i; }
+        const __m512i vt = _mm512_load_si512(it), vs = _mm512_load_si512(is), vp = _mm512_load_si512(ip);
         for (int l = tid; l < NL; l += tm.T) { Layer& y = L[l];
-            if (y.conv) { alignas(64) float st[(KW - 1) * H]; for (int j = 0; j < KW - 1; j++) { int i = n - (KW - 1) + j; memcpy(st + j * H, i >= 0 ? y.gated + path[i] * H : y.state + (KW - 1 + i) * H, H * 4); } memcpy(y.state, st, sizeof st); }
+            if (y.conv) for (int f = 0; f < H; f++) { float* s = y.state + f * W; const float* t = y.gated + f * W; _mm512_store_ps(s, _mm512_mask_permutexvar_ps(_mm512_permutex2var_ps(_mm512_load_ps(t), vt, _mm512_load_ps(t + H * W)), fs, vs, _mm512_load_ps(s))); }
             else for (int i = 0; i < n; i++) if (path[i] != i) for (int g = 0; g < HKV; g++) y.kv.move(g, base + path[i], base + i); }
-        if (has_draft) for (int t = tid; t < NTAP; t += tm.T) for (int i = 0; i < n; i++) if (path[i] != i) memcpy(taps + ((size_t)t * MR + i) * H, taps + ((size_t)t * MR + path[i]) * H, H * 4);
+        if (has_draft && !same) { if (n > 16) die("a path longer than 16 tokens"); for (int t = 0; t < NTAP; t++) features(tid, H, [&](int f) { float* p = taps + ((size_t)t * GM * H + f) * W; _mm512_store_ps(p, _mm512_permutex2var_ps(_mm512_load_ps(p), vp, _mm512_load_ps(p + H * W))); }); }
         tm.bar();
     }
 
     // --- drafter ---------------------------------------------------------------------------------------------------
-    // the n rows of taps (positions p0 ..) become context keys / values of every drafter layer
+    // the first n tokens of taps (positions p0 ..) become context keys / values of every drafter layer
     void inject(int tid, int n, int p0) {
-        Clock ck; alignas(64) static thread_local float x[NTAP * H];
-        for (int r = tid; r < n; r += tm.T) { for (int t = 0; t < NTAP; t++) memcpy(x + t * H, taps + ((size_t)t * MR + r) * H, H * 4);
-            if (recording) { static std::atomic_flag lk; while (lk.test_and_set()) _mm_pause(); record("fc", x, NTAP * H); lk.clear(); }
-            quantize(x, NTAP * H, fc.ics, afc, r); }
-        tm.bar(); matmul(fc, afc, n, xc, H);
-        for (int r = tid; r < n; r += tm.T) { float* q = xc + r * H; const __m512 f = _mm512_set1_ps(rms_inv(q, H, EPS)); for (int i = 0; i < H; i += 16) _mm512_storeu_ps(q + i, _mm512_mul_ps(_mm512_mul_ps(_mm512_loadu_ps(q + i), f), _mm512_loadu_ps(&enc_norm[i]))); }
-        tm.bar(); quant_rows(tid, "ctx_kv", xc, H, H, ctx_kv, ax, n); matmul(ctx_kv, ax, n, ff, DL * 2 * HKV * D);
-        for (int l = tid; l < DL; l += tm.T) for (int r = 0; r < n; r++) { const float* y = ff + (size_t)r * DL * 2 * HKV * D + l * 2 * HKV * D; const std::vector<float>& kn = DLs[l].kn; alignas(64) float k[D];
-            for (int g = 0; g < HKV; g++) { const float *s = y + g * D, f = rms_inv(s, D, EPS); for (int i = 0; i < D; i++) k[i] = s[i] * f * kn[i]; rope_d.apply(k, p0 + r); DLs[l].kv.put(g, p0 + r, k, y + (HKV + g) * D); } }
+        Clock ck; const int G = (n + 15) / 16; Acc c; __m512 inv[GM];
+        auto tap = [&](int g, int f) { return _mm512_load_ps(taps + ((size_t)(f / H * GM + g) * H + f % H) * W); };
+        for (int g = 0; g < G; g++) features(tid, NTAP * H, [&](int f) { c.big(g, mulf(tap(g, f), ic(fc, f))); });
+        c = reduce(tid, c); quant(tid, "fc", fc, afc, G, c.mx, nullptr, tap);
+        matmul_rms(tid, fc, afc, n, xc, inv);
+        auto ctx = [&](int g, int f) { return mulf(_mm512_load_ps(xc + (g * H + f) * W), enc_norm[f]); };
+        c = Acc(); for (int g = 0; g < G; g++) features(tid, H, [&](int f) { c.big(g, mulf(ctx(g, f), ic(ctx_kv, f))); });
+        c = reduce(tid, c); quant(tid, "ctx_kv", ctx_kv, ax, G, c.mx, inv, ctx);
+        if (!tid) { int pos[MR]; for (int i = 0; i < n; i++) pos[i] = p0 + i; for (int g = 0; g < G; g++) rope_d.lanes(pos + 16 * g, std::min(16, n - 16 * g), rv_d.c[g], rv_d.s[g]); }
+        matmul(tid, ctx_kv, ax, n, ff); tm.bar();
+        for (int i = tid; i < DL * HKV; i += tm.T) for (int g = 0; g < G; g++) { const float* y = ff + ((size_t)g * ctx_kv.N + i / HKV * 2 * HKV * D) * W; const int hd = i % HKV;
+            put_kv(DLs[i / HKV].kv, hd, p0 + 16 * g, std::min(16, n - 16 * g), y + hd * D * W, y + (HKV + hd) * D * W, DLs[i / HKV].kn.data(), rv_d.c[g], rv_d.s[g]); }
         tm.bar(); if (!tid) tt.t[2] += ck.lap();
     }
-    // block-local dynamic convolution, two taps: y[m] = (base0 + c0) x[m] + (base1 + c1) x[m - 1]
-    static void dconv(const float* x, const float* xp, const float* b, const float* c, float* y) {  // b [2][H], c [2][GROUPS]
-        for (int g = 0; g < GROUPS; g++) { __m512 v = _mm512_mul_ps(_mm512_add_ps(_mm512_loadu_ps(b + g * 16), _mm512_set1_ps(c[g])), _mm512_loadu_ps(x + g * 16));
-            if (xp) v = _mm512_fmadd_ps(_mm512_add_ps(_mm512_loadu_ps(b + H + g * 16), _mm512_set1_ps(c[GROUPS + g])), _mm512_loadu_ps(xp + g * 16), v); _mm512_storeu_ps(y + g * 16, v); }
+    // Block-local dynamic convolution with two taps: y[m] = (b0 + k0) x[m] + (b1 + k1) x[m - 1]; b = [2][H], k = [2][GROUPS][16 tokens]
+    static __m512 dconv(__m512 x, const float* b, const float* k, int f) {
+        const __m512i back = _mm512_setr_epi32(0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14);
+        const __m512 a0 = _mm512_add_ps(_mm512_set1_ps(b[f]), _mm512_load_ps(k + f / 16 * W)), a1 = _mm512_add_ps(_mm512_set1_ps(b[H + f]), _mm512_load_ps(k + (GROUPS + f / 16) * W));
+        return _mm512_fmadd_ps(a0, x, _mm512_mul_ps(a1, _mm512_maskz_permutexvar_ps(0xFFFE, back, x)));
     }
-    void draft_block(int tid, int anchor, int p0, int B) {  // rows: anchor, then B - 1 masks, at positions p0 ..; result: hn (normed), ax (for the heads)
-        Clock ck;
-        for (int r = tid; r < B; r += tm.T) for (int i = 0; i < H; i++) dh[r * H + i] = (float)embed[(size_t)(r ? MASK_TOKEN : anchor) * H + i];
-        tm.bar(); int pos[MR]; for (int r = 0; r < B; r++) pos[r] = p0 + r;
-        auto conv_out = [&](const std::vector<float>& bs) {  // dh += conv(o), output side
-            for (int r = tid; r < B; r += tm.T) { alignas(64) float t[H]; dconv(o + r * H, r ? o + (r - 1) * H : nullptr, &bs[2 * H], kc + r * 512 + 2 * GROUPS, t); for (int i = 0; i < H; i++) dh[r * H + i] += t[i]; } tm.bar(); };
-        auto conv_in = [&](const std::vector<float>& bs) { for (int r = tid; r < B; r += tm.T) dconv(hn + r * H, r ? hn + (r - 1) * H : nullptr, &bs[0], kc + r * 512, xc + r * H); tm.bar(); };
+    void draft_block(int tid, int anchor, int p0) {  // tokens: anchor, then 15 masks, at positions p0 ..; leaves ax for the heads
+        Clock ck; constexpr int B = BLOCK; __m512 inv[GM]; int id[B], pos[B]; for (int r = 0; r < B; r++) id[r] = r ? MASK_TOKEN : anchor, pos[r] = p0 + r;
+        if (!tid) rope_d.lanes(pos, B, rv_d.c[0], rv_d.s[0]);
+        embed_rows(tid, id, B, dh); Acc c = add_op(tid, 1, dh, nullptr, nullptr, DLs[0].in_norm.data(), DLs[0].aconv, nullptr);
+        // x = norm(dh) -> convolution kernels kc -> xc = conv(x), quantized for `next`
+        auto conv_in = [&](const std::string& site, const std::string& site2, const Mat& proj, const std::vector<float>& norm, const std::vector<float>& bs, const Mat& next) {
+            c = reduce(tid, c); quant_h(tid, site, 1, dh, c, norm.data(), proj, inv); matmul(tid, proj, ax, B, kc); tm.bar();
+            c = Acc(); features(tid, H, [&](int f) { const __m512 y = dconv(_mm512_mul_ps(_mm512_load_ps(dh + f * W), mulf(inv[0], norm[f])), &bs[0], kc, f); _mm512_store_ps(xc + f * W, y); c.big(0, mulf(y, ic(next, f))); });
+            c = reduce(tid, c); quant(tid, site2, next, ax, 1, c.mx, nullptr, [&](int, int f) { return _mm512_load_ps(xc + f * W); }); };
+        auto conv_out = [&](const std::vector<float>& bs, const std::vector<float>& norm, const Mat& next) {  // dh += conv(o)
+            c = Acc(); features(tid, H, [&](int f) { const __m512 x = _mm512_add_ps(_mm512_load_ps(dh + f * W), dconv(_mm512_load_ps(o + f * W), &bs[2 * H], kc + 2 * GROUPS * W, f)); _mm512_store_ps(dh + f * W, x); c.sq(0, x); c.big(0, mulf(x, norm[f] * ic(next, f))); }); };
         for (int l = 0; l < DL; l++) { DLayer& y = DLs[l]; const std::string s = recording ? "D" + std::to_string(l) : "";
-            residual(tid, s + ".aconv", nullptr, y.in_norm, y.aconv, B, dh, nullptr, hn); matmul(y.aconv, ax, B, kc, 512); conv_in(y.abase);
-            quant_rows(tid, s + ".qkv", xc, H, H, y.qkv, ax, B); matmul(y.qkv, ax, B, qk, QKVG);
-            qkv_rope(tid, qk, B, B, pos, p0, y.qn, y.kn, rope_d, y.kv);
-            attention(y.kv, B, [](int) { return 0; }, 0, p0 + B, [&](int) { return (uint32_t)((1ull << B) - 1); }, p0);
-            quant_rows(tid, s + ".o", att, H, H, y.o, ax, B); matmul(y.o, ax, B, o, H); conv_out(y.abase);
-            residual(tid, s + ".mconv", nullptr, y.ffn_norm, y.mconv, B, dh, nullptr, hn); matmul(y.mconv, ax, B, kc, 512); conv_in(y.mbase);
-            quant_rows(tid, s + ".w13", xc, H, H, y.w13, ax, B); swiglu(y.w13, ax, B, ff, DIFF);
-            quant_rows(tid, s + ".w2", ff, DIFF, DIFF, y.w2, aff, B); matmul(y.w2, aff, B, o, H); conv_out(y.mbase); }
-        residual(tid, "dhead", nullptr, dfinal, dhead, B, dh, nullptr, hn);
+            conv_in(s + ".aconv", s + ".qkv", y.aconv, y.in_norm, y.abase, y.qkv);
+            matmul(tid, y.qkv, ax, B, qk); tm.bar();
+            c = reduce(tid, attention(tid, qk, y.qkv.N, B, rv_d, y.qn, y.kn, y.kv, p0, 0, [](int) { return 0; }, [](int) { return 0xFFFFu; }, false, y.o));
+            quant(tid, s + ".o", y.o, ax, 1, c.mx, nullptr, [&](int, int f) { return _mm512_load_ps(att + f * W); }); matmul(tid, y.o, ax, B, o); tm.bar();
+            conv_out(y.abase, y.ffn_norm, y.mconv);
+            conv_in(s + ".mconv", s + ".w13", y.mconv, y.ffn_norm, y.mbase, y.w13);
+            c = reduce(tid, swiglu(tid, y.w13, ax, B, ff, y.w2)); quant(tid, s + ".w2", y.w2, aff, 1, c.mx, nullptr, [&](int, int f) { return _mm512_load_ps(ff + f * W); });
+            matmul(tid, y.w2, aff, B, o); tm.bar(); const bool last = l + 1 == DL; conv_out(y.mbase, last ? dfinal : DLs[l + 1].in_norm, last ? dhead : DLs[l + 1].aconv); }
+        c = reduce(tid, c); quant_h(tid, "dhead", 1, dh, c, dfinal.data(), dhead, inv);
         if (!tid) tt.t[3] += ck.lap();
     }
-    // Candidates per position, their transition scores, and the N likeliest tree nodes (best first). Fills tok / parent / depth from row 1.
-    std::vector<float> lp = std::vector<float>(MR * SK * SK), lsum = std::vector<float>(64 * MR * 2);
-    void draft_tree(int tid, int anchor, int B, int N) {
-        Clock ck; matmul(sel_h, ax, B, hp, SR);
-        Cand* c = &cands[tid * MR * 32]; float* ls = &lsum[tid * MR * 2]; for (int r = 1; r < B; r++) { ls[2 * r] = -INFINITY; ls[2 * r + 1] = 0; for (int i = 0; i < SK; i++) c[r * 32 + i] = {-INFINITY, 0}; }
-        tm.dyn(dhead.panels(), [&](int p, int nx) { alignas(64) int32_t C[MR * 32]; alignas(64) float y[32]; gemm_panel(dhead.panel(p), H / 64, ax.q, B, C, dhead.panel(nx));
-            for (int r = 1; r < B; r++) { to_f32(C + r * 32, dhead.rs + p * 32, ax.s[r], y); Cand* cr = c + r * 32; const __m512 a = _mm512_load_ps(y), b = _mm512_load_ps(y + 16), th = _mm512_set1_ps(cr[SK - 1].v);
-                float mx = _mm512_reduce_max_ps(_mm512_max_ps(a, b));  // running log-sum-exp for the mass of the top 16
-                if (mx > ls[2 * r]) { ls[2 * r + 1] *= expf(ls[2 * r] - mx); ls[2 * r] = mx; }
-                if (mx > ls[2 * r] - 16) { const __m512 q = _mm512_set1_ps(ls[2 * r]); ls[2 * r + 1] += _mm512_reduce_add_ps(_mm512_add_ps(exp512(_mm512_sub_ps(a, q)), exp512(_mm512_sub_ps(b, q)))); }
-                uint32_t k32 = _mm512_cmp_ps_mask(a, th, _CMP_GT_OQ) | (uint32_t)_mm512_cmp_ps_mask(b, th, _CMP_GT_OQ) << 16;
-                for (; k32; k32 &= k32 - 1) { int i = __builtin_ctz(k32); if (y[i] > cr[SK - 1].v) push_top(cr, SK, y[i], p * 32 + i); } } });
-        if (!tid) for (int t = 1; t < tm.T; t++) for (int r = 1; r < B; r++) { Cand* cr = &cands[r * 32]; float *u = &lsum[2 * r], *v = &lsum[t * MR * 2 + 2 * r];
-            for (int i = 0; i < SK; i++) { Cand x = cands[t * MR * 32 + r * 32 + i]; if (x.v > cr[SK - 1].v) push_top(cr, SK, x.v, x.id); }
-            float mx = std::max(u[0], v[0]); u[1] = u[1] * expf(u[0] - mx) + v[1] * expf(v[0] - mx); u[0] = mx; }
-        tm.bar();
-        for (int r = 1 + tid; r < B; r += tm.T) { const Cand* cr = &cands[r * 32]; double top = 0; for (int i = 0; i < SK; i++) top += exp(cr[i].v - lsum[2 * r]); const float cm = log(top) - log(lsum[2 * r + 1]);
+    // Candidates per position, their transition scores, and the N likeliest tree nodes (best first). Fills tok / parent / depth from token 1.
+    std::vector<float> lp = std::vector<float>(MR * SK * SK);
+    void draft_tree(int tid, int anchor, int N) {
+        Clock ck; constexpr int B = BLOCK; matmul(tid, sel_h, ax, B, hp); tm.bar();
+        for (int f = 0; f < SR; f += 16) if (f / 16 % tm.T == tid) { __m512 x[16]; for (int j = 0; j < 16; j++) x[j] = _mm512_load_ps(hp + (f + j) * W); tr16(x); for (int r = 0; r < 16; r++) _mm512_store_ps(hpA + r * SR + f, x[r]); }
+        Acc c; top_scan(tid, dhead, ax, B, SK, c.ss); c = reduce(tid, c); alignas(64) float mass[16]; _mm512_store_ps(mass, c.ss[0]);
+        for (int r = 1 + tid; r < B; r += tm.T) { const Cand* cr = &cands[r * 32]; double top = 0; for (int i = 0; i < SK; i++) top += exp(cr[i].v - 32.); const float cm = log(top) - log(mass[r]);
             for (int pi = 0; pi < (r == 1 ? 1 : SK); pi++) { const f16* P = selP + (size_t)(r == 1 ? anchor : hot[cands[(r - 1) * 32 + pi].id]) * SR; alignas(64) float a[SR]; float s[SK], m = -INFINITY;
-                for (int k = 0; k < SR; k += 16) _mm512_store_ps(a + k, _mm512_mul_ps(_mm512_cvtxph_ps(_mm256_loadu_ph(P + k)), _mm512_loadu_ps(hp + r * SR + k)));
+                for (int k = 0; k < SR; k += 16) _mm512_store_ps(a + k, _mm512_mul_ps(_mm512_cvtxph_ps(_mm256_loadu_ph(P + k)), _mm512_load_ps(hpA + r * SR + k)));
                 for (int i = 0; i < SK; i++) { const f16* S = selS + (size_t)cr[i].id * SR; __m512 t = _mm512_setzero_ps(); for (int k = 0; k < SR; k += 16) t = _mm512_fmadd_ps(_mm512_load_ps(a + k), _mm512_cvtxph_ps(_mm256_loadu_ph(S + k)), t); s[i] = cr[i].v + _mm512_reduce_add_ps(t); m = std::max(m, s[i]); }
                 double z = 0; for (float x : s) z += exp(x - m); for (int i = 0; i < SK; i++) lp[((size_t)(r - 1) * SK + pi) * SK + i] = s[i] - m - log(z) + cm; } }
         tm.bar();
         if (!tid) {
             struct F { float v; int parent, c; }; std::vector<F> f; for (int i = 0; i < SK; i++) f.push_back({lp[i], 0, i}); int pc[MR]; tok[0] = anchor; parent[0] = -1; depth[0] = 0; M = 1;
-            while (M <= N) { auto b = std::max_element(f.begin(), f.end(), [](const F& a, const F& b) { return a.v < b.v; }); F x = *b; b->v = -INFINITY; if (x.v == -INFINITY) break;
+            while (M <= N) { auto b = std::max_element(f.begin(), f.end(), [](const F& a, const F& b) { return a.v < b.v; }); F x = *b; b->v = -INFINITY; if (!(x.v > -INFINITY)) break;
                 const int d = depth[x.parent] + 1; tok[M] = hot[cands[d * 32 + x.c].id]; parent[M] = x.parent; depth[M] = d; pc[M] = x.c;
                 if (d < B - 1) for (int i = 0; i < SK; i++) f.push_back({x.v + lp[((size_t)d * SK + pc[M]) * SK + i], M, i}); M++; }
             tt.t[4] += ck.lap();
@@ -326,7 +381,7 @@ struct Engine {
 
     // --- generation --------------------------------------------------------------------------------------------------
     struct Result { std::vector<int> out; double prefill_s = 0, decode_s = 0; int passes = 0; };
-    void reset() { base = 0; for (auto& y : L) if (y.conv) memset(y.state, 0, (KW - 1) * H * 4); }
+    void reset() { base = 0; for (auto& y : L) if (y.conv) memset(y.state, 0, H * W * 4); }
     void chain(const int* t, int n) { M = n; for (int i = 0; i < n; i++) tok[i] = t[i], depth[i] = i, parent[i] = i - 1; }
     // nodes = 0: one token per pass. Otherwise a tree of `nodes` drafted tokens per pass.
     Result generate(const std::vector<int>& prompt, int max_new, int nodes, bool stop_eos = true) {
@@ -334,14 +389,13 @@ struct Engine {
         if ((int)prompt.size() + max_new + MR >= cap) die("context too long");
         tm.run([&](int tid) {
             for (size_t i = 0; i < prompt.size(); i += MR) { const int n = std::min<size_t>(MR, prompt.size() - i);
-                if (!tid) chain(&prompt[i], n); tm.bar(); fwd(tid); commit(tid, id, n); if (nodes) inject(tid, n, base);
-                if (i + n == prompt.size()) { // ax was overwritten by inject: requantize the last row for the head
-                    if (!tid) quantize(hn + (n - 1) * H, H, head.ics, ax, n - 1); tm.bar(); greedy(tid, n - 1); }
+                if (!tid) chain(&prompt[i], n); tm.bar(); fwd(tid); if (i + n == prompt.size()) greedy(tid);
+                commit(tid, id, n); if (nodes) inject(tid, n, base);
                 if (!tid) base += n; tm.bar(); }
             if (!tid) { anchor = best[M - 1]; R.out.push_back(anchor); R.prefill_s = ck.lap(); tt = Timers(); stop = (stop_eos && anchor == EOS_TOKEN) || max_new <= 1; }
             tm.bar();
             while (!stop) {
-                if (nodes) { const int B = BLOCK; draft_block(tid, anchor, base, B); draft_tree(tid, anchor, B, nodes); }
+                if (nodes) { draft_block(tid, anchor, base); draft_tree(tid, anchor, nodes); }
                 else { if (!tid) chain(&anchor, 1); tm.bar(); }
                 fwd(tid); greedy(tid);
                 if (!tid) { np = 0; int r = 0; for (;;) { path[np++] = r; int t = best[r], nx = -1; R.out.push_back(t); if ((stop_eos && t == EOS_TOKEN) || (int)R.out.size() >= max_new) { stop = true; break; }
@@ -358,11 +412,11 @@ struct Engine {
         const bool hd = has_draft; has_draft = false;
         tm.run([&](int tid) { for (size_t i = 0; i < t.size(); i += MR) { const int n = std::min<size_t>(MR, t.size() - i); if (!tid) chain(&t[i], n); tm.bar(); fwd(tid);
             static thread_local std::vector<float> lg; const int v0 = (long)V * tid / tm.T, v1 = (long)V * (tid + 1) / tm.T; lg.resize((size_t)MR * (v1 - v0));
-            for (int v = v0; v < v1; v++) for (int r = 0; r < n; r++) lg[(size_t)r * (v1 - v0) + v - v0] = dot_embed(hn + r * H, v);
+            for (int v = v0; v < v1; v++) for (int r = 0; r < n; r++) lg[(size_t)r * (v1 - v0) + v - v0] = dot_embed(hA + r * H, v);
             for (int r = 0; r < n; r++) { auto b = std::max_element(&lg[(size_t)r * (v1 - v0)], &lg[(size_t)r * (v1 - v0)] + (v1 - v0)); m[tid * MR + r] = *b; am[tid * MR + r] = v0 + (b - &lg[(size_t)r * (v1 - v0)]); }
             tm.bar(); if (!tid) for (int r = 0; r < n; r++) { int bt = 0; for (int q = 1; q < tm.T; q++) if (m[q * MR + r] > m[bt * MR + r]) bt = q; mm[r] = m[bt * MR + r]; if (argmax) argmax->push_back(am[bt * MR + r]); } tm.bar();
             for (int r = 0; r < n; r++) { double s = 0; const float* q = &lg[(size_t)r * (v1 - v0)]; for (int v = 0; v < v1 - v0; v += 16) { const __mmask16 k = v1 - v0 - v >= 16 ? 0xFFFF : (1 << (v1 - v0 - v)) - 1; s += _mm512_mask_reduce_add_ps(k, exp512(_mm512_sub_ps(_mm512_maskz_loadu_ps(k, q + v), _mm512_set1_ps(mm[r])))); } z[tid * MR + r] = s; }
-            tm.bar(); if (!tid) for (int r = 0; r < n; r++) if ((int)i + r + 1 < (int)t.size() && (int)i + r >= skip) { double s = 0; for (int q = 0; q < tm.T; q++) s += z[q * MR + r]; total -= dot_embed(hn + r * H, t[i + r + 1]) - mm[r] - log(s); count++; }
+            tm.bar(); if (!tid) for (int r = 0; r < n; r++) if ((int)i + r + 1 < (int)t.size() && (int)i + r >= skip) { double s = 0; for (int q = 0; q < tm.T; q++) s += z[q * MR + r]; total -= dot_embed(hA + r * H, t[i + r + 1]) - mm[r] - log(s); count++; }
             tm.bar(); commit(tid, id, n); if (!tid) base += n; tm.bar(); } });
         has_draft = hd; return total;
     }
