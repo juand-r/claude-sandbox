@@ -10,13 +10,13 @@ Started 2026-12-21 22:07 UTC. Deadline 2026-12-22 06:07 UTC (8 hours).
 
 ## Steps
 - [x] Measure the hardware: cache/memory bandwidth, AMX and VNNI throughput
-- [ ] Choose a model
-- [ ] Baseline: llama.cpp, best settings (threads, quantization)
-- [ ] Own engine with block verification on AMX
-- [ ] Speculative drafting
-- [ ] Quality evaluation, same harness for baseline and ours
-- [ ] Final benchmark, several repetitions, idle machine
-- [ ] Report (markdown + PDF)
+- [x] Choose a model: LFM3-1.7B with the 4-bit weights and draft models published for it
+- [x] Baseline: llama.cpp, best settings (threads, quantization)
+- [x] Own engine with block verification on AMX
+- [x] Speculative drafting
+- [x] Quality evaluation: ARC-Challenge, GSM8K, IFEval, perplexity
+- [x] Final benchmark: 6 of 8 planned rounds, interleaved (the host is shared, so never idle)
+- [x] Report (markdown + PDF)
 
 ## Log
 See NOTES.md.

@@ -1,0 +1,24 @@
+== arc bf16_arc ember_arc
+bf16_arc.jsonl                72.5% of 1172 (standard error 1.3)  mean answer 1 tokens, unfinished 0
+ember_arc.jsonl               71.8% of 1172 (standard error 1.3)  mean answer 1 tokens, unfinished 0
+1172 common items: 72.5% -> 71.8%, difference -0.7 points, standard error 0.8; only first right 43, only second right 35
+== gsm8k bf16_gsm8k ember_gsm8k
+bf16_gsm8k.jsonl              87.3% of 150 (standard error 2.7)  mean answer 632 tokens, unfinished 12
+ember_gsm8k.jsonl             88.5% of 200 (standard error 2.3)  mean answer 618 tokens, unfinished 11
+150 common items: 87.3% -> 88.7%, difference +1.3 points, standard error 1.9; only first right 3, only second right 5
+== gsm8k ember_gsm8k ember_s1_gsm8k
+ember_gsm8k.jsonl             88.5% of 200 (standard error 2.3)  mean answer 618 tokens, unfinished 11
+ember_s1_gsm8k.jsonl          86.5% of 200 (standard error 2.4)  mean answer 628 tokens, unfinished 16
+200 common items: 88.5% -> 86.5%, difference -2.0 points, standard error 1.6; only first right 7, only second right 3
+== ifeval bf16_ifeval ember_ifeval
+bf16_ifeval.jsonl             68.5% of 200 (standard error 3.3)  mean answer 492 tokens, unfinished 24
+ember_ifeval.jsonl            62.7% of 300 (standard error 2.8)  mean answer 637 tokens, unfinished 61
+200 common items: 68.5% -> 65.5%, difference -3.0 points, standard error 2.9; only first right 20, only second right 14
+== ifeval bf16_ifeval_ban ember_ifeval_ban
+bf16_ifeval_ban.jsonl         72.5% of 200 (standard error 3.2)  mean answer 383 tokens, unfinished 6
+ember_ifeval_ban.jsonl        70.7% of 300 (standard error 2.6)  mean answer 421 tokens, unfinished 19
+200 common items: 72.5% -> 74.0%, difference +1.5 points, standard error 2.6; only first right 12, only second right 15
+== ifeval ember_ifeval ember_ifeval_ban
+ember_ifeval.jsonl            62.7% of 300 (standard error 2.8)  mean answer 637 tokens, unfinished 61
+ember_ifeval_ban.jsonl        70.7% of 300 (standard error 2.6)  mean answer 421 tokens, unfinished 19
+300 common items: 62.7% -> 70.7%, difference +8.0 points, standard error 1.8; only first right 3, only second right 27

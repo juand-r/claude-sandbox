@@ -120,3 +120,6 @@ src/engine.h ("ember"): AMX multiply over 4-bit weights, up to 32 token rows per
   prompts, so the improvement may be somewhat flattering; the mechanism is general. The reference gets the same option for a fair comparison.
 - Divergence from the original (WikiText-2, 4,080 positions), KL to BF16: llama.cpp Q4_0 0.0712, ember 0.0738; perplexity 16.97 / 17.78 / 17.84.
 - Exactness re-checked with the final arithmetic: 49 prompts, 12,165 tokens, tree = plain.
+- The IFEval checker guesses languages with a random generator, so scores moved by one answer between runs; score.py now fixes the seed. (The 71.0% above is 70.7%.)
+- FINAL IFEval, 200 requests, BF16 against ember: as published 68.5% / 65.5% (-3.0 +- 2.9); with <think> forbidden on both sides 72.5% / 74.0% (+1.5 +- 2.6).
+  ember on 300: 62.7% -> 70.7% (+8.0 +- 1.8). Neither reopens the reasoning: 148 requests, 112 / 116 right; only ember reopens it: 30 requests, 21 / 11.

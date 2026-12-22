@@ -6,6 +6,7 @@ def ifeval_checker():  # the official checker from lm-eval, loaded without the r
     import importlib.util, types
     root = importlib.util.find_spec("lm_eval").submodule_search_locations[0]
     for name, path in (("lm_eval", root), ("lm_eval.tasks", root + "/tasks")): m = types.ModuleType(name); m.__path__ = [path]; sys.modules[name] = m
+    import langdetect; langdetect.DetectorFactory.seed = 0  # its language guess is random otherwise
     from lm_eval.tasks.ifeval import utils
     return utils
 kind, files = sys.argv[1], sys.argv[2:]; c = Chat(); IF = ifeval_checker() if sys.argv[1] == "ifeval" else None

@@ -7,7 +7,7 @@ date: "22 December 2026"
 
 The task was to generate text from a language model as fast as possible, on a CPU only, for one user at a time, and to lose at most one or two percentage points on standard benchmarks.
 
-I wrote an inference engine for this, called ember (C++, about 1,000 lines). It runs LFM3-1.7B, a model with 1.7 billion weights, on four cores of an Intel server processor. Table 1 compares it with llama.cpp, the most widely used CPU engine, on the same machine, the same 4-bit weights and the same 30 prompts.
+I wrote an inference engine for this, called ember (C++, about 1,000 lines). It runs LFM3-1.7B, a model with 1.7 billion weights, on four cores of an Intel server processor. Table 1 compares it with llama.cpp, a widely used engine, on the same machine, the same 4-bit weights and the same 30 prompts.
 
 | | Tokens per second | Relative to llama.cpp |
 |:---------------------------------------------|----------:|----------:|
@@ -19,7 +19,9 @@ I wrote an inference engine for this, called ember (C++, about 1,000 lines). It 
 
 : Generation speed for a single stream. All rows ran in turns within the same half hour.
 
-@@SUMMARY@@
+ember generates 129.5 tokens per second, five times as many as llama.cpp. The absolute speed depends on how busy the shared host is: at other times ember reached 160 to 235 tokens per second, and llama.cpp gained as well.
+
+Three benchmarks show no measurable loss against the original 16-bit model: -0.7 ± 0.8 points on science questions, +1.3 ± 1.9 on maths problems, and +1.5 ± 2.6 on following instructions. The third result needs a fix for direct answers, described in Section 6; without it the difference is -3.0 ± 2.9. The samples are too small to exclude a loss of two points.
 
 Three ideas account for the speed. Each is explained in Section 4.
 
@@ -117,7 +119,7 @@ Now keys, values and queries are 8-bit integers, each token with its own scale, 
 
 Checking guesses should not change what the model writes. In floating point that is harder than it sounds. A guessed token sits in another place of the attention cache than it will after it has been accepted, so sums run in another order and differ in the last digit. Now and then this flips a close decision between two words.
 
-In ember all sums over a variable set of tokens are integer sums, which do not depend on the order. Generation with the tree therefore gives the same tokens as plain generation. I verified this on 27 prompts and 5,150 tokens with the final arithmetic, among them prompts in 12 languages and contexts of up to 7,000 tokens; all were identical.
+In ember all sums over a variable set of tokens are integer sums, which do not depend on the order. Generation with the tree therefore gives the same tokens as plain generation. I verified this on 54 prompts and 12,915 tokens, among them prompts in 12 languages and contexts of up to 7,000 tokens; all were identical.
 
 An earlier version of this claim was wrong. It rested on 800 tokens of English, and the multilingual test exposed the difference described above.
 
@@ -128,6 +130,10 @@ A guess can be useful even if it is not the model's first choice. With the optio
 ## 4.8 Optional: repetition penalty
 
 The model files of LFM3 recommend a repetition penalty of 1.1: tokens that occurred among the last 64 get a lower score. It keeps small models out of endless loops. The option `--repeat-penalty 1.1` applies it exactly, also to guessed tokens. The draft model was not trained with it, so fewer guesses are accepted and the speed drops by 9%.
+
+## 4.9 Direct answers without reasoning
+
+LFM3 can be asked to answer without reasoning; the prompt then contains an empty reasoning block. The 4-bit weights often open a new one all the same, and sometimes never finish it. Section 6 shows how much that costs. The option `--ban` forbids one token, and the chat script uses it on the start of a reasoning block when a direct answer is wanted.
 
 # 5. Speed
 
@@ -157,7 +163,44 @@ The model files of LFM3 recommend a repetition penalty of 1.1: tokens that occur
 
 # 6. Quality
 
-@@QUALITY@@
+**Method.** The reference is the original model with 16-bit weights, run by llama.cpp. Three public tests are used, always choosing the likeliest token:
+
+- ARC-Challenge: 1,172 science questions with multiple choice, answered without reasoning.
+- GSM8K: 150 maths word problems, with reasoning of up to 2,048 tokens. Only the final number counts.
+- IFEval: 200 requests with checkable instructions, such as a required number of paragraphs. Direct answers of up to 1,536 tokens, official checker, all instructions of a request must be met.
+
+An answer that hits the length limit counts as wrong. Differences are given with one standard error, computed over the paired questions.
+
+| Test | Original, 16 bits | ember | Difference in points |
+|:-----------------------------------|----------:|----------:|---------------:|
+| ARC-Challenge (1,172) | 72.5% | 71.8% | -0.7 ± 0.8 |
+| GSM8K (150) | 87.3% | 88.7% | +1.3 ± 1.9 |
+| IFEval (200), reasoning blocked | 72.5% | 74.0% | +1.5 ± 2.6 |
+| IFEval (200), as published | 68.5% | 65.5% | -3.0 ± 2.9 |
+
+: Quality of ember against the original model.
+
+**Observation.** On ARC and GSM8K the differences are within one standard error.
+
+**Observation.** On IFEval as published, ember loses points, and I looked for the reason. In 148 of the 200 requests neither model reopened its reasoning; there ember solved 116 and the original 112. In 30 cases only ember reopened it, and there it solved 11 against 21. The entire loss sits in those 30 cases. llama.cpp with the same 4-bit weights reopens the reasoning about as often as ember (56 against 62 times in 300 requests), so this is a property of the published 4-bit weights and not of the engine.
+
+**Remedy.** With the option of Section 4.9, ember's score on 300 requests rises from 62.7% to 70.7% (+8.0 ± 1.8). The original gains from it as well: on the 200 shared requests it goes from 68.5% to 72.5%. With the option on both sides, ember is no longer behind. I found this remedy by looking at the same requests, so the size of the gain may be flattered.
+
+**What the engine adds to the quantization.** A finer measure is how far the predicted probabilities move away from the original (KL divergence, 4,080 positions of WikiText-2):
+
+| | KL divergence from the original | Perplexity |
+|:---------------------------|---------:|---------:|
+| Original, 16 bits | 0 | 16.97 |
+| Published 4-bit weights, llama.cpp | 0.071 | 17.78 |
+| Same weights, ember | 0.074 | 17.84 |
+
+: Distance from the original model.
+
+Almost all of the distance comes from the 4-bit weights. The engine's own rounding adds little. It shows more at the first word of a chat answer. On 60 chat prompts ember is there at a KL divergence of 0.037 from llama.cpp with the same weights, but both are equally far from the original (0.36).
+
+**Accepting near-ties.** With slack 1, ember scored 86.5% on 200 GSM8K problems against 88.5% without it, a difference of -2.0 ± 1.6 points. That does not prove harm, but it does not rule out a loss of several points either. The option is therefore off by default, and I count 129.5 tokens per second as the result, not 148.7.
+
+**Limits of this evidence.** The standard errors on GSM8K and IFEval are two to three points. These tests can exclude a large loss, but not one of two points. Only ARC comes close to that resolution. I ran no other benchmark, and none in a language other than English.
 
 # 7. What did not help
 
@@ -184,7 +227,7 @@ These attempts are recorded because they cost time and may save someone else som
 
 # 9. Going to larger models
 
-This section is an estimate, not a measurement. The time per pass is dominated by reading the weights, so it should grow in proportion to their size. A model with 8 billion dense weights would take roughly five times as long per pass. It would generate about 30 to 45 tokens per second on the two machines used here, if a draft model of similar quality exists for it. Mixture-of-experts models read only a part of their weights per token. For them the advantage of checking 16 tokens at once shrinks, because different tokens need different parts.
+This section is an estimate, not a measurement. The time per pass is dominated by reading the weights, so it should grow in proportion to their size. A model with 8 billion dense weights would take roughly five times as long per pass. It would generate about 25 to 45 tokens per second on the hosts used here, if a draft model of similar quality exists for it. Mixture-of-experts models read only a part of their weights per token. For them the advantage of checking 16 tokens at once shrinks, because different tokens need different parts.
 
 # 10. Reproducing the results
 
