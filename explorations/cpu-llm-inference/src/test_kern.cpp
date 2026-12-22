@@ -26,6 +26,17 @@ int main() {
         printf("gemm input-scale spread %.1f K=%d M=%2d: relative rms error of the kernel %.4f, of 4-bit rounding itself %.4f\n", spread, K, M, sqrt(err / ref), sqrt(q4 / ref));
         if (spread < 2 && err > 0.1 * q4) die("gemm error too large");
     }
+    for (int K : {1024, 3072}) for (int M : {1, 16, 17, 32}) {   // N4 against sums over the codes: integers inside a segment, so only float rounding may differ
+        const int N = 60, Z = K / 512; std::vector<uint8_t> c(N * K); std::vector<float> s(N * Z); for (auto& x : c) x = g() % 16; for (auto& x : s) x = nd(g);
+        Mat m = pack_n4(N, K, [&](int n, uint8_t* q, float* d) { std::copy(&c[n * K], &c[n * K] + K, q); std::copy(&s[n * Z], &s[n * Z] + Z, d); return true; });
+        Act a(K); std::vector<int> x(M * K); alignas(64) float as[SEGMAX][MR]; for (int z = 0; z < Z; z++) { for (float& v : as[z]) v = expf(nd(g)); for (int h = 0; h < 2; h++) a.s[z][h] = _mm512_load_ps(as[z] + 16 * h); }
+        memset(a.q, 0, K / 64 * XS); for (int i = 0; i < M; i++) for (int k = 0; k < K; k++) a.q[(size_t)(k / 64) * XS + i / 16 * 1024 + k % 64 / 4 * 64 + i % 16 * 4 + k % 4] = x[i * K + k] = (int)(g() % 255) - 127;
+        for (int k = 0; k < K / 64; k++) for (int h = 0; h < 2; h++) { alignas(64) int32_t t[16] = {}; for (int i = h * 16; i < std::min(M, h * 16 + 16); i++) for (int j = 0; j < 64; j++) t[i % 16] += 8 * x[i * K + k * 64 + j]; a.sum[k * 2 + h] = _mm512_load_si512(t); }
+        double worst = 0; __m512 Y[64]; for (int p = 0; p < m.panels(); p++) { gemm_panel(m, p, a, M, Y, m.panel(0));
+            for (int i = 0; i < M; i++) for (int n = 0; n < 32; n++) { double t = 0, size = 0; const int o = p * 32 + n; if (o < N) for (int z = 0; z < Z; z++) { long q = 0; for (int k = z * 512; k < z * 512 + 512; k++) q += (long)(c[o * K + k] - 8) * x[i * K + k]; const double e = (double)q * s[o * Z + z] * as[z][i]; t += e; size += fabs(e); }
+                worst = std::max(worst, fabs(((float*)&Y[i / 16 * 32 + n])[i % 16] - t) / (size + 1e-9)); } }
+        printf("N4 K=%d M=%2d: largest relative error %.1e\n", K, M, worst); if (worst > 1e-6) die("N4 kernel is wrong");
+    }
     for (int R : {5, 32}) {   // attention: random keys, values and queries, a lower bound and a mask; tokens put 16 at a time at odd slots, some moved
         constexpr int D = 128; KV kv; kv.init(256); const int hi = 150, lo = 37; std::vector<std::vector<float>> Ks(hi + 1), Vs(hi + 1);
         for (int s = 0; s <= hi; s++) { const float f = expf(nd(g)); for (int d = 0; d < D; d++) Ks[s].push_back(nd(g)), Vs[s].push_back(nd(g) * f); }

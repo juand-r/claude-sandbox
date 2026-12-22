@@ -124,3 +124,13 @@ src/engine.h ("ember"): AMX multiply over 4-bit weights, up to 32 token rows per
 - FINAL IFEval, 200 requests, BF16 against ember: as published 68.5% / 65.5% (-3.0 +- 2.9); with <think> forbidden on both sides 72.5% / 74.0% (+1.5 +- 2.6).
   ember on 300: 62.7% -> 70.7% (+8.0 +- 1.8). Neither reopens the reasoning: 148 requests, 112 / 116 right; only ember reopens it: 30 requests, 21 / 11.
 - ARC repeated with the final engine (the earlier run predates integer attention): 72.2%, -0.3 +- 0.8 points against BF16. All tables use this run.
+
+## 22 Dec, Qwen3-0.6B (details and tables in docs/PLAN_1000.md)
+- N4 weights by GPTQ: KL to the original on 40 held-out answers 0.133 (weights only); unsloth's Q4_0 0.133, my Q4_0 0.172, N4 without GPTQ 0.421.
+- MISTAKE worth remembering: I first compared the new weights only with another 4-bit file (56% against 50% on GSM8K, "within error"). The 8-bit
+  reference gets 65%. Always compare with the best available version of the model.
+- Output-layer sketch: fitted only on chat it missed " nth" and " Cases"; five kinds of text (chat, UltraChat, GSM8K, code, MATH) and 40,960
+  frequent tokens fixed that (0 of 4,108 positions missed; 10 of 10, then 30 of 30 answers equal to plain decoding).
+- Reading ahead 2 KB to L1 speeds the N4 kernel from memory up from 28.8 to 38.2 GB/s; every second or fourth line, NTA hints, or two panels in turn
+  are worse (bench/n4_ahead.cpp). In the engine the default distances (4 KB and 17 KB) are equally good.
+- Trees of 31 are slower than 15 here: 4.19 against 4.08 tokens per pass, 16.7 against 10.9 ms per target pass.
