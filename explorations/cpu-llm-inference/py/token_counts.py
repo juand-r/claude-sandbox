@@ -4,7 +4,8 @@ tokenizer's training found them useful. Also writes text samples of every source
 usage: token_counts.py answers.jsonl COUNTS.npy SAMPLES.pt"""
 import glob, json, random, sys, numpy as np, pyarrow.parquet as pq, torch
 from tokenizers import Tokenizer
-t = Tokenizer.from_file("/home/user/models/qwen3/tokenizer.json"); D = "/home/user/data/"; C = D + "corpora/"; rng = random.Random(3)
+from paths import DATA, QWEN3
+t = Tokenizer.from_file(QWEN3 + "tokenizer.json"); D = DATA; C = D + "corpora/"; rng = random.Random(3)
 chat = lambda q, a: f"<|im_start|>user\n{q}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n{a}<|im_end|>"
 def pairs(ms): return [chat(a["content"], b["content"]) for m in ms for a, b in zip(m, m[1:]) if a["role"] == "user"]
 gsm = pq.read_table(D + "gsm8k/train.parquet"); src = {

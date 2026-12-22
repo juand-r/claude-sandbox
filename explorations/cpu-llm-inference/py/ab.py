@@ -1,8 +1,9 @@
 """Interleaved A/B timing of engine builds or options on this noisy machine.
 usage: [SETS=k] ab.py REPS NTOK "label|binary|options" ...   (k shared prompts from each of the five sets, default 1; medians over repetitions)"""
 import json, os, statistics as st, subprocess, sys
-M = "/home/user/models/lfm3/"
-BASE = ["-m", M + "LFM3-1.7B-QAD-Q4_0.gguf", "-d", M + "LFM3-1.7B-DFlash2-Q4_0.gguf", "--freq", "/home/user/liquid4all/lfm3-metal/token_freq_mix.npy", "--ctx", "4096"]
+from paths import LFM3, ROOT, THREADS
+M = LFM3
+BASE = ["-m", M + "LFM3-1.7B-QAD-Q4_0.gguf", "-t", THREADS, "-d", M + "LFM3-1.7B-DFlash2-Q4_0.gguf", "--freq", ROOT + "liquid4all/lfm3-metal/token_freq_mix.npy", "--ctx", "4096"]
 reps, ntok = int(sys.argv[1]), sys.argv[2]
 p = json.load(open(os.path.join(os.path.dirname(__file__), "../results/speed_prompts.json")))
 req = "".join(" ".join(map(str, [ntok] + p[i]["ids"])) + "\n" for j in range(int(os.environ.get("SETS", 1))) for i in range(j, 50, 10))

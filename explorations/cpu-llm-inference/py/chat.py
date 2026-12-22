@@ -3,8 +3,9 @@ import json, os, re
 from jinja2 import Environment
 from jinja2.ext import loopcontrols
 from tokenizers import Tokenizer
+from paths import LFM3
 
-MODEL_DIR = os.environ.get("LFM3_DIR", "/home/user/models/lfm3")
+MODEL_DIR = os.environ.get("LFM3_DIR", LFM3)
 EOS = 124900
 
 def _raise(msg):

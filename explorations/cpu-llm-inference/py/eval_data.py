@@ -3,7 +3,8 @@ GSM8K: with the reasoning phase. IFEval: without it, so that enough prompts fit 
 import json, random, sys
 import pyarrow.parquet as pq
 from chat import Chat
-kind, n, off = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]); D = "/home/user/data/"; c = Chat()
+from paths import DATA
+kind, n, off = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]); D = DATA; c = Chat()
 if kind == "gsm8k":
     rows = pq.read_table(D + "gsm8k/test.parquet").to_pylist()
     items = [(r["question"] + "\n\nPlease reason step by step, and put your final answer within \\boxed{}.", True, {"answer": r["answer"].split("####")[1].strip().replace(",", "")}) for r in rows]

@@ -1,7 +1,8 @@
 """Score answers. usage: score.py gsm8k|ifeval|arc A.jsonl [B.jsonl]   With two files: paired comparison on the common items."""
 import json, math, os, re, sys
-os.environ.setdefault("NLTK_DATA", "/home/user/data/nltk")
+os.environ.setdefault("NLTK_DATA", DATA + "nltk")
 from chat import EOS, Chat
+from paths import DATA
 def ifeval_checker():  # the official checker from lm-eval, loaded without the rest of that package (which needs `datasets`)
     import importlib.util, types
     root = importlib.util.find_spec("lm_eval").submodule_search_locations[0]
@@ -10,7 +11,7 @@ def ifeval_checker():  # the official checker from lm-eval, loaded without the r
     from lm_eval.tasks.ifeval import utils
     return utils
 kind, files = sys.argv[1], sys.argv[2:]; c = Chat(); IF = ifeval_checker() if sys.argv[1] == "ifeval" else None
-tasks = {t["id"]: t for t in map(json.loads, open(f"/home/user/data/eval/{kind}.jsonl"))}
+tasks = {t["id"]: t for t in map(json.loads, open(f"{DATA}eval/{kind}.jsonl"))}
 
 def number(s):
     s = re.sub(r"\\text\{[^}]*\}|\\(?:,|!|;| )|[$,%\s]|\\%|\\\$|°", "", s); m = re.findall(r"-?\d+(?:\.\d+)?", s); return float(m[-1]) if m else None

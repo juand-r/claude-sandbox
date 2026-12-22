@@ -1,12 +1,13 @@
 """Speed of llama.cpp's server on the shared prompts (greedy, one stream).
 usage: bench_llamacpp.py LABEL N_PER_SET MAX_TOKENS -- server args..."""
 import json, subprocess, sys, time, urllib.request
-BIN = "/home/user/ggml-org/llama.cpp/build/bin/llama-server"
+from paths import LLAMA, THREADS
+BIN = LLAMA + "llama-server"
 label, per, max_new = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 args = sys.argv[sys.argv.index("--") + 1:]
 PORT = 8098  # not the port of eval_llamacpp.py, which may be paused in the background
 log = open(f"/tmp/server_{label}.log", "w")
-srv = subprocess.Popen([BIN, "--port", str(PORT), "-np", "1", "-c", "8192", "-t", "4", *args], stdout=log, stderr=log)
+srv = subprocess.Popen([BIN, "--port", str(PORT), "-np", "1", "-c", "8192", "-t", THREADS, *args], stdout=log, stderr=log)
 def post(path, body):
     r = urllib.request.Request(f"http://127.0.0.1:{PORT}{path}", json.dumps(body).encode(), {"Content-Type": "application/json"})
     return json.load(urllib.request.urlopen(r, timeout=300))

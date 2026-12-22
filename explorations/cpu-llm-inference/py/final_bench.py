@@ -3,8 +3,9 @@ Each round takes one prompt from each of the five sets and runs every configurat
 machine drifts by 10-25% over minutes. Speed = (tokens - 1) / time after the first token; prompt processing is reported separately.
 usage: final_bench.py ROUNDS TOKENS OUT.json [name ...]      (names: see CONFIGS; default all)"""
 import json, os, random, statistics as st, subprocess, sys, time, urllib.request
-HERE = os.path.dirname(os.path.abspath(__file__)); M = "/home/user/models/lfm3/"; Q, DF = M + "LFM3-1.7B-QAD-Q4_0.gguf", M + "LFM3-1.7B-DFlash2-Q4_0.gguf"; DS = M + "LFM3-1.7B-DSpark-Q4_0.gguf"
-SERVER = "/home/user/ggml-org/llama.cpp/build/bin/llama-server"; PORT = 8097; SK = ["--sketch", "/home/user/data/sketch3.bin"]
+from paths import DATA, LFM3, LLAMA, THREADS
+HERE = os.path.dirname(os.path.abspath(__file__)); M = LFM3; Q, DF = M + "LFM3-1.7B-QAD-Q4_0.gguf", M + "LFM3-1.7B-DFlash2-Q4_0.gguf"; DS = M + "LFM3-1.7B-DSpark-Q4_0.gguf"
+SERVER = LLAMA + "llama-server"; PORT = 8097; SK = ["--sketch", DATA + "sketch3.bin"]
 CONFIGS = {
     "llama.cpp plain": ["llama", "-m", Q],
     "llama.cpp DFlash2, 7 drafted": ["llama", "-m", Q, "-md", DF, "--spec-type", "draft-dflash2", "--spec-draft-n-max", "7"],
@@ -18,10 +19,10 @@ rounds, ntok, out = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]; names = sys
 
 def ember(args, ps):
     req = "".join(" ".join(map(str, [ntok] + p["ids"])) + "\n" for p in ps)
-    r = subprocess.run([HERE + "/../build/ember", *args, "gen"], input=req, capture_output=True, text=True, check=True).stdout
+    r = subprocess.run([HERE + "/../build/ember", *args, "-t", THREADS, "gen"], input=req, capture_output=True, text=True, check=True).stdout
     return [{"n": x["n"], "s": x["decode_s"], "prefill_s": x["prefill_s"], "passes": x["passes"], "out": x["out"]} for x in map(json.loads, r.splitlines())]
 def llama(args, ps):
-    log = open("/tmp/final_bench_server.log", "w"); srv = subprocess.Popen([SERVER, "--port", str(PORT), "--host", "127.0.0.1", "-np", "1", "-c", "8192", "-t", "4", *args], stdout=log, stderr=log)
+    log = open("/tmp/final_bench_server.log", "w"); srv = subprocess.Popen([SERVER, "--port", str(PORT), "--host", "127.0.0.1", "-np", "1", "-c", "8192", "-t", THREADS, *args], stdout=log, stderr=log)
     try:
         for _ in range(600):
             time.sleep(.2)

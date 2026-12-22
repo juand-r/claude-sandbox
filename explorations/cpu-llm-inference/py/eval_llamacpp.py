@@ -2,7 +2,8 @@
 usage: eval_llamacpp.py MODEL.gguf TASKS.jsonl N MAX_TOKENS OUT.jsonl [PARALLEL [BANNED_TOKEN]]"""
 import json, os, subprocess, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
-SERVER = "/home/user/ggml-org/llama.cpp/build/bin/llama-server"; PORT = 8099
+from paths import LLAMA, THREADS
+SERVER = LLAMA + "llama-server"; PORT = 8099
 model, tasks, n, mx, out = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]; par = int(sys.argv[6]) if len(sys.argv) > 6 else 8; ban = int(sys.argv[7]) if len(sys.argv) > 7 else None
 todo = [json.loads(l) for l in open(tasks)][:n]
 done = {json.loads(l)["id"] for l in open(out)} if os.path.exists(out) else set(); todo = [t for t in todo if t["id"] not in done]
@@ -15,7 +16,7 @@ def ask(t):
     if "pick" in t: body |= {"n_predict": 1, "grammar": "root ::= " + " | ".join(f'" {a}"' for a in t["letters"])}  # best letter only
     return post("/completion", body)
 log = open(out + ".server.log", "w")
-srv = subprocess.Popen([SERVER, "-m", model, "-t", "4", "-np", str(par), "-c", str(par * 4096), "--port", str(PORT), "--host", "127.0.0.1"], stdout=log, stderr=log)
+srv = subprocess.Popen([SERVER, "-m", model, "-t", THREADS, "-np", str(par), "-c", str(par * 4096), "--port", str(PORT), "--host", "127.0.0.1"], stdout=log, stderr=log)
 try:
     for _ in range(300):
         time.sleep(0.5)

@@ -2,14 +2,15 @@
 hit all of them. At most 256 greedy tokens per prompt; generation stops at the end of the answer.
 usage: bench_qwen3.py N_PROMPTS OUT.json"""
 import json, subprocess, sys, time, urllib.request
-Q = "/home/user/models/qwen3/"; P = json.load(open("results/speed_prompts_qwen3.json")); n = int(sys.argv[1]); P = [P[i * len(P) // n] for i in range(n)]; PORT = 8093; http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-E = ["build/ember-qwen3", "-m", Q + "target_gptq.gguf", "-d", Q + "draft_n4.gguf", "--sketch", "/home/user/data/qwen3_sketch.bin"]
+from paths import DATA, LLAMA, QWEN3, THREADS
+Q = QWEN3; P = json.load(open("results/speed_prompts_qwen3.json")); n = int(sys.argv[1]); P = [P[i * len(P) // n] for i in range(n)]; PORT = 8093; http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+E = ["build/ember-qwen3", "-m", Q + "target_gptq.gguf", "-d", Q + "draft_n4.gguf", "--sketch", DATA + "qwen3_sketch.bin", "-t", THREADS]
 def ember(*opt):
     def f(ps): r = subprocess.run([*E, *opt, "gen"], input="".join(" ".join(map(str, [256] + p["ids"])) + "\n" for p in ps), capture_output=True, text=True, check=True); return [{k: x[k] for k in ("n", "passes", "decode_s", "out")} for x in map(json.loads, r.stdout.splitlines())]
     return f
 def llama(gguf):
     def f(ps):
-        s = subprocess.Popen(["/home/user/ggml-org/llama.cpp/build/bin/llama-server", "-m", Q + gguf, "-t", "4", "-np", "1", "-c", "4096", "--port", str(PORT), "--host", "127.0.0.1"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); res = []
+        s = subprocess.Popen([LLAMA + "llama-server", "-m", Q + gguf, "-t", THREADS, "-np", "1", "-c", "4096", "--port", str(PORT), "--host", "127.0.0.1"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); res = []
         try:
             for _ in range(200):
                 time.sleep(.3)

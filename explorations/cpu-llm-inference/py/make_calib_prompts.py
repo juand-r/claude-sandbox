@@ -2,7 +2,8 @@
 import random, sys
 import pyarrow.parquet as pq
 from chat import Chat
-n, mx, seed = map(int, sys.argv[1:4]); D = "/home/user/data/"
+from paths import DATA
+n, mx, seed = map(int, sys.argv[1:4]); D = DATA
 chat = [m[:1] if m[0]["role"] == "user" else m[:2] for m in pq.read_table(D + "no_robots/train.parquet")["messages"].to_pylist()]
 math = [[{"role": "user", "content": q}] for q in pq.read_table(D + "gsm8k/train.parquet")["question"].to_pylist()]
 r = random.Random(seed); c = Chat(); out = []
