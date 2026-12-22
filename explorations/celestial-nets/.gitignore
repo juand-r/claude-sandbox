@@ -1,0 +1,7 @@
+.venv/
+data/
+__pycache__/
+*.pyc
+results/**/*.pt
+checkpoints/
+trash/

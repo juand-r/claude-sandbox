@@ -1,0 +1,8 @@
+matplotlib==3.11.2
+numpy==2.5.5
+pillow==13.0.0
+pyarrow==27.0.0
+pytest==9.2.0
+scipy==1.18.1
+torch==2.16.0+cpu
+tqdm==4.70.2
