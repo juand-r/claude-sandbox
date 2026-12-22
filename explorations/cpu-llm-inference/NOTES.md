@@ -84,3 +84,6 @@ src/engine.h ("ember"): AMX multiply over 4-bit weights, up to 32 token rows per
   27 ms at 100. Now keys, values and queries are int8 with one scale per token and head, multiplied by AMX; attention weights are 16-bit
   integers split in two bytes. 28.5 ms at 4,000 tokens, 31.6 ms at 7,000. Accuracy unchanged (WikiText-2, 4,080 positions:
   KL to llama.cpp's Q4_0 0.0064 before and after, perplexity 17.848 -> 17.835, reference 17.781).
+- Profile of a 16-token pass (21.0 ms, 01:18), ms per thread: multiplies 17.1, waiting at barriers 1.3, feed-forward gate 0.48, attention 0.4,
+  quantizing activations 0.3, adding to the residual 0.17, convolution 0.15, storing matrix outputs 0.12. Replacing the division in the gate
+  function by a reciprocal estimate made no measurable difference (reverted). Nothing large is left outside the multiplies.
