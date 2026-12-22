@@ -16,7 +16,7 @@ ax.set_xlabel("Tokens in the pass"); ax.set_ylabel("Milliseconds per pass"); fig
 if os.path.exists("results/final_speed.json"):
     D = json.load(open("results/final_speed.json"))["rows"]; speed = lambda R: sum(r["n"] - 1 for r in R) / sum(r["s"] for r in R)
     sets = [("math500", "Maths\n(MATH-500)"), ("gsm8k", "Word problems\n(GSM8K)"), ("humaneval", "Code\n(HumanEval)"), ("mbpp", "Code\n(MBPP)"), ("mtbench", "Chat\n(MT-Bench)")]
-    cfg = [("llama.cpp plain", GRAY, "llama.cpp"), ("llama.cpp DFlash2, 7 drafted", ORANGE, "llama.cpp with drafts"), ("ember tree", BLUE, "ember")]
+    cfg = [("llama.cpp plain", GRAY, "llama.cpp"), ("llama.cpp DSpark, 4 drafted", ORANGE, "llama.cpp with drafts"), ("ember tree", BLUE, "ember")]
     fig, ax = plt.subplots(figsize=(6.2, 3.1)); w = .26
     for k, (name, col, lab) in enumerate(cfg):
         v = [speed([r for r in D if r["config"] == name and r["set"] == s]) for s, _ in sets]

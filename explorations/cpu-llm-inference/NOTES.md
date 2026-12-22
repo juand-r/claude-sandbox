@@ -107,3 +107,8 @@ src/engine.h ("ember"): AMX multiply over 4-bit weights, up to 32 token rows per
   DSpark 26.6 (all 10 prompts x 128 tokens, not interleaved). A 16-token pass takes 25.7 ms, a 1-token pass 26.1 ms (results/pass_time_machine2.txt).
   Read-ahead distances: 4 KB / 17 KB still best. The final comparison runs on this machine.
 - Share of passes that use the full output layer: GSM8K 1.9%, IFEval 20.1% (plus 5.6% rescans).
+- 03:46: second restart, back on a processor like the first (model 207, L3 260 MB), but with slower memory (52 GB/s, results/membw_final.txt).
+- FINAL SPEED (03:49-04:17, interleaved, 6 rounds, 30 prompts x 256 tokens, results/final_speed.json and .txt), tok/s: llama.cpp 25.7, with DFlash2
+  23.4, with DSpark 23.5; ember plain 32.0; ember 129.5 (5.04 x llama.cpp; per round 4.78-5.80); slack 1 148.7; repetition penalty 117.6.
+  ember = ember plain on all 30 prompts. No competing process, 0.3% stolen time; stopped after 6 of 8 planned rounds to leave time for IFEval.
+- GSM8K, 150 questions: BF16 87.3%, ember 88.7% (+1.3 +- 1.9 points). ARC 1,172: BF16 72.5%, ember 71.8% (-0.7 +- 0.8).

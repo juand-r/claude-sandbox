@@ -1,0 +1,6 @@
+round 1: llama.cpp plain 27.0, llama.cpp DFlash2, 7 drafted 21.8, llama.cpp DSpark, 4 drafted 22.2, ember plain 31.7, ember tree 129.2, ember tree, slack 1 149.4, ember tree, penalty 1.1 126.9
+round 2: llama.cpp plain 25.9, llama.cpp DFlash2, 7 drafted 24.5, llama.cpp DSpark, 4 drafted 25.0, ember plain 33.3, ember tree 150.2, ember tree, slack 1 165.6, ember tree, penalty 1.1 124.6
+round 3: llama.cpp plain 25.6, llama.cpp DFlash2, 7 drafted 25.1, llama.cpp DSpark, 4 drafted 25.6, ember plain 33.1, ember tree 122.7, ember tree, slack 1 151.0, ember tree, penalty 1.1 128.6
+round 4: llama.cpp plain 23.9, llama.cpp DFlash2, 7 drafted 24.1, llama.cpp DSpark, 4 drafted 24.2, ember plain 30.8, ember tree 123.8, ember tree, slack 1 147.0, ember tree, penalty 1.1 116.9
+round 5: llama.cpp plain 25.0, llama.cpp DFlash2, 7 drafted 22.7, llama.cpp DSpark, 4 drafted 22.8, ember plain 31.2, ember tree 126.5, ember tree, slack 1 143.7, ember tree, penalty 1.1 100.8
+round 6: llama.cpp plain 26.8, llama.cpp DFlash2, 7 drafted 22.3, llama.cpp DSpark, 4 drafted 21.7, ember plain 31.9, ember tree 128.4, ember tree, slack 1 138.5, ember tree, penalty 1.1 112.7

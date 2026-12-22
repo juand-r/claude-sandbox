@@ -7,9 +7,17 @@ date: "22 December 2026"
 
 The task was to generate text from a language model as fast as possible, on a CPU only, for one user at a time, and to lose at most one or two percentage points on standard benchmarks.
 
-I wrote an inference engine for this, called ember (C++, about 1,000 lines). It runs LFM3-1.7B, a model with 1.7 billion weights, on four cores of an Intel server processor. Table 1 compares it with llama.cpp, the most widely used CPU engine, on the same machine, the same 4-bit weights and the same 50 prompts.
+I wrote an inference engine for this, called ember (C++, about 1,000 lines). It runs LFM3-1.7B, a model with 1.7 billion weights, on four cores of an Intel server processor. Table 1 compares it with llama.cpp, the most widely used CPU engine, on the same machine, the same 4-bit weights and the same 30 prompts.
 
-@@TABLE1@@
+| | Tokens per second | Relative to llama.cpp |
+|:---------------------------------------------|----------:|----------:|
+| llama.cpp | 25.7 | 1 |
+| llama.cpp with a draft model, better of two | 23.5 | 0.9 |
+| ember, one token per pass | 32.0 | 1.2 |
+| **ember** | **129.5** | **5.0** |
+| ember, accepting near-ties (Section 4.7) | 148.7 | 5.8 |
+
+: Generation speed for a single stream. All rows ran in turns within the same half hour.
 
 @@SUMMARY@@
 
@@ -23,7 +31,7 @@ Three ideas account for the speed. Each is explained in Section 4.
 
 **Machines.** I worked on a rented virtual machine with 4 virtual CPUs of an Intel Xeon and 15 GB of memory. It has AMX, a unit that multiplies small matrices of 8-bit integers. No GPU was used at any point.
 
-After four and a half hours the provider restarted my session on a different host. I therefore have results from two processors:
+The provider restarted my session twice, each time on a different host. The third host has the same processor model and cache as the first. I therefore have results from two kinds of machine:
 
 | | First machine | Second machine |
 |:----------------------|---------------:|---------------:|
@@ -31,15 +39,15 @@ After four and a half hours the provider restarted my session on a different hos
 | Model number reported | 207 | 167 |
 | Shared L3 cache | 260 MB | 504 MB |
 | Memory read speed, 4 cores | 64 GB/s | 48 GB/s |
-| Used for | development, Figures 1 and 2 | final speed comparison |
+| Used for | development, Figures 1 and 2 | cross-check |
 
-: The two machines. Number 207 points to the Emerald Rapids generation, which is an inference. I could not match the second one to a product.
+: The two machines. Number 207 points to the Emerald Rapids generation, which is an inference. I could not match the second one to a product. The final comparison ran on the third host, see Section 5.
 
 **Model.** LFM3-1.7B by Liquid AI (October 2026). Its 24 layers are a mix: 13 use short convolutions, 6 attend to the whole text, and 5 attend to the last 256 tokens. The developers publish a 4-bit version that was trained for that precision, and small draft models that propose several tokens at once. I use both unchanged. The model writes out its reasoning before it answers, unless told not to.
 
-**Baseline.** llama.cpp, commit 71cc0a4, compiled on this machine with AMX support. I measured it in two settings: plain, and with the same draft model as mine. For the latter I tried several draft lengths and kept the fastest, @@NMAX@@ tokens.
+**Baseline.** llama.cpp, commit 71cc0a4, compiled on the first machine with AMX support. I measured it plain and with each of the two draft models published for LFM3: DFlash2, which ember uses too, and DSpark. For each I tried several draft lengths and kept the fastest, 7 tokens for DFlash2 and 4 for DSpark.
 
-**Speed.** Tokens per second for a single stream, always choosing the likeliest token (greedy decoding), counted from the first generated token on. The time to process the prompt is reported separately. Both machines are shared with other customers, and their speed drifts by 10 to 25% within minutes, at times more. So all speed comparisons interleave the variants, and I compare only numbers from the same run.
+**Speed.** Tokens per second for a single stream, always choosing the likeliest token (greedy decoding), counted from the first generated token on. The time to process the prompt is reported separately. All hosts are shared with other customers, and their speed drifts by 10 to 25% within minutes, at times more. So all speed comparisons interleave the variants, and I compare only numbers from the same run.
 
 **A correction.** For the first four hours the baseline ran with a setting that I had not noticed. The llama.cpp server reads recommended settings from the model file, and applied the repetition penalty (Section 4.8) even when asked for the likeliest token. This changed its answers, and so the quality reference. On speed the effect was small: 36.6 against 37.6 tokens per second in one run without drafts. I found it because the two engines disagreed too often on the first word of an answer. All numbers in this report were measured after the fix, with the penalty off on both sides unless stated.
 
@@ -69,9 +77,9 @@ The free places are filled with guesses. A small draft model proposes how the te
 
 DFlash2 proposes the next 15 positions at once, with several candidates for each. From these I build a tree of the 15 likeliest continuations. Its first level holds alternatives for the next token, the second level holds continuations of those, and so on. Together with the last accepted token, the tree fills the 16 places of a pass exactly.
 
-On average, 5.7 tokens per pass are accepted. Larger trees raise this only slightly: 31 guesses give 6.3 tokens per pass but the pass takes 27% longer.
+Each pass then yields 5.4 tokens on average on the prompts of the speed test, 6.5 on maths problems (GSM8K) and 3.9 on the varied requests of IFEval. Larger trees raise the yield only slightly. In one test, 31 guesses gave 6.3 tokens per pass instead of 5.7, but the pass took 27% longer.
 
-The same draft model helps llama.cpp much less. It checks a single chain of guesses rather than a tree, and each additional token in a pass costs it more time. Beyond @@NMAX@@ drafted tokens it becomes slower again.
+Drafts help llama.cpp much less. In a quiet half hour on the first machine it generated 37 tokens per second without drafts, 39 to 42 with 7 tokens drafted by DFlash2, and 45 with 4 drafted by DSpark. With 15 tokens it fell to 35. In the final comparison, on a busier host, drafts cost it 9%. It checks a single chain of guesses, so it gains fewer tokens per pass than a tree does. I infer that its passes also become slower with each additional token; I did not measure them separately.
 
 ## 4.2 A weight layout for the matrix unit
 
@@ -119,11 +127,33 @@ A guess can be useful even if it is not the model's first choice. With the optio
 
 ## 4.8 Optional: repetition penalty
 
-The model files of LFM3 recommend a repetition penalty of 1.1: tokens that occurred among the last 64 get a lower score. It keeps small models out of endless loops. The option `--repeat-penalty 1.1` applies it exactly, also to guessed tokens. The draft model was not trained with it, so fewer guesses are accepted and the speed drops by about 9%.
+The model files of LFM3 recommend a repetition penalty of 1.1: tokens that occurred among the last 64 get a lower score. It keeps small models out of endless loops. The option `--repeat-penalty 1.1` applies it exactly, also to guessed tokens. The draft model was not trained with it, so fewer guesses are accepted and the speed drops by 9%.
 
 # 5. Speed
 
-@@SPEED@@
+**Method.** Thirty prompts, six from each of five public test sets: two of maths, two of programming, one of chat. Each engine generated 256 tokens per prompt, or fewer if the answer ended earlier. The test ran in six rounds of five prompts. In each round all configurations took turns in random order, on four threads. This run took place on a third host, which has the same processor model and cache as the first machine. Its memory was slower at the time: 52 GB/s, against 64 GB/s on the first machine.
+
+**Observation.** ember generated 129.5 tokens per second and llama.cpp 25.7, a factor of 5.0. Over the six rounds the factor ranged from 4.8 to 5.8. Figure 3 splits the result by type of prompt.
+
+![Tokens per second by type of prompt, six prompts each. ember is fastest on maths word problems, where the draft model guesses best, and slowest on chat; it leads llama.cpp by a factor of 3.4 there.](fig_speed.png)
+
+| | Maths (MATH-500) | Word problems (GSM8K) | Code (HumanEval) | Code (MBPP) | Chat (MT-Bench) |
+|:--------------------------|------:|------:|------:|------:|------:|
+| llama.cpp | 25 | 25 | 25 | 26 | 27 |
+| llama.cpp, DFlash2 | 29 | 29 | 24 | 24 | 16 |
+| llama.cpp, DSpark | 26 | 27 | 24 | 24 | 18 |
+| ember, one token per pass | 32 | 33 | 32 | 32 | 31 |
+| ember | 149 | 174 | 137 | 129 | 91 |
+| ember, near-ties (slack 1) | 176 | 194 | 162 | 142 | 105 |
+| ember, repetition penalty | 123 | 136 | 126 | 124 | 91 |
+
+: Tokens per second by test set.
+
+**Where the factor comes from.** With one token per pass, ember is 1.24 times as fast as llama.cpp. I attribute this to the weight layout and the smaller output layer, but did not separate the two. The tree multiplies this by 4.0. It yields 5.35 tokens per round, but a round also includes the drafting and so takes 1.3 times as long as a plain pass.
+
+**Prompts.** ember reads the prompt at about 700 tokens per second and llama.cpp at 187. With these short prompts, about 110 tokens, the first token appears after 0.15 seconds instead of 0.56.
+
+**The absolute numbers depend on the host.** All engines slow down together when neighbours use the memory. During the quality tests of Section 6, in a quieter period, ember averaged 217 tokens per second over the 200 answers to GSM8K (124,000 tokens). On IFEval it averaged 130, because the draft model guesses worse there. On the second machine it reached 162 on 25 prompts in a separate test, while llama.cpp ran at 29. The ratio is therefore a better summary than any single speed.
 
 # 6. Quality
 
@@ -161,7 +191,7 @@ This section is an estimate, not a measurement. The time per pass is dominated b
 The code, the raw results and a log of all attempts are in the directory `explorations/cpu-llm-inference` of the repository.
 
 - `README.md` explains how to build the engine and how to ask it questions.
-- `py/final_bench.py 8 256 results/final_speed.json` runs the speed comparison of Section 5. The 50 prompts are in `results/speed_prompts.json`.
+- `py/final_bench.py 6 256 results/final_speed.json` runs the speed comparison of Section 5. The prompts are in `results/speed_prompts.json`.
 - `py/eval_data.py`, `py/eval_llamacpp.py`, `py/eval_ember.py` and `py/score.py` run the quality tests of Section 6.
 - `py/test_exact.py` compares generation with and without the tree.
 - `docs/build.sh` turns this text into the PDF.
