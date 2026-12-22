@@ -64,3 +64,15 @@ src/engine.h ("ember"): AMX multiply over 4-bit weights, up to 32 token rows per
 - ARC-Challenge without reasoning: letting the model write 4 tokens did not work (it starts a sentence), so the answer is now started
   with "The correct answer is" and the option letters' probabilities are compared. Same method in both engines.
 - Our barriers spin, so the engine slows down a lot when other programs use the same cores. Evaluations run one at a time from here on.
+- CORRECTION (22 Dec, 00:50), two errors found by testing prompts in 12 languages:
+  1. The sketched head was not equivalent to the full head outside English. Rare tokens win 34% of the positions in the other languages,
+     and all 24 test answers changed. Also, fit_sketch.py paired the wrong factors (B = U^T L^T instead of U^T L^-1), exact at full rank but
+     poor when truncated. Fixed: right factors, fitted half on English, half on 12 languages; and the engine now scores rare tokens in full
+     when one occurred within the last 64 tokens, or when the last shortlisted rare token comes within 12 of the winner.
+     Offline: 0 wrong of 16,180 held-out positions (results/sketch_recall.txt has the sketch alone).
+     The drafter may now propose rare tokens in the same mode: 1.90 -> 2.55 tokens per pass in the 12 languages.
+  2. "Tree decoding equals plain decoding exactly" was not true in general; my check (800 tokens of English) was too small. The softmax
+     normalizer was summed per vector lane, and a drafted token's lane differs from its final one. The sum is now kept in 64-bit integers.
+     Now identical on 49 prompts, 14,700 tokens (py/test_exact.py).
+- A low-rank output head for the DRAFTER does not pay: at rank 512 (13 MB instead of 52 MB) with a shortlist of 32 it loses 5% of the
+  candidates' probability mass, which costs about as much as the memory traffic saves (inferred, not run in the engine).

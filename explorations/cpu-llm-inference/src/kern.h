@@ -272,10 +272,11 @@ template <class Mask> void attend8(KV& kv, int h, const f16* q, int R, int lo, i
         f16* sr = s + r * L; mask(r, sr, b0 * 32, L);
         __m512 m = _mm512_set1_ps(-INFINITY);
         for (int i = 0; i < L; i += 16) { __m512 x = _mm512_cvtxph_ps(_mm256_loadu_ph(sr + i)); m = _mm512_max_ps(m, x); }
-        const __m512 mx = _mm512_set1_ps(_mm512_reduce_max_ps(m)); __m512 z = _mm512_setzero_ps();
+        const __m512 mx = _mm512_set1_ps(_mm512_reduce_max_ps(m)), one = _mm512_set1_ps(0x1p40f); __m512i z = _mm512_setzero_si512();  // the sum is kept in integers, so that it does not depend on which slot a token occupies: tree decoding then equals plain decoding exactly
         for (int i = 0; i < L; i += 16) { __m512 x = _mm512_sub_ps(_mm512_cvtxph_ps(_mm256_loadu_ph(sr + i)), mx);
-            __m512 e = _mm512_maskz_mov_ps(_mm512_cmp_ps_mask(x, _mm512_set1_ps(-20.f), _CMP_GT_OQ), exp512(x)); z = _mm512_add_ps(z, e); _mm512_storeu_ps(f + i, e); }
-        const __m512 iz = _mm512_set1_ps(1 / _mm512_reduce_add_ps(z));
+            __m512 e = _mm512_maskz_mov_ps(_mm512_cmp_ps_mask(x, _mm512_set1_ps(-20.f), _CMP_GT_OQ), exp512(x)), y = _mm512_mul_ps(e, one); _mm512_storeu_ps(f + i, e);
+            z = _mm512_add_epi64(z, _mm512_add_epi64(_mm512_cvtps_epi64(_mm512_castps512_ps256(y)), _mm512_cvtps_epi64(_mm512_extractf32x8_ps(y, 1)))); }
+        const __m512 iz = _mm512_set1_ps((float)(0x1p40 / (double)_mm512_reduce_add_epi64(z)));
         for (int i = 0; i < L; i += 16) _mm256_storeu_ph(sr + i, _mm512_cvtxps_ph(_mm512_mul_ps(_mm512_loadu_ps(f + i), iz)));
     }
     for (int r = R; r < 8; r++) memset(s + r * L, 0, L * 2);

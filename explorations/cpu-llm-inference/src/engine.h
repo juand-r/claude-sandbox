@@ -34,13 +34,18 @@ struct Engine {
     Team& tm; int cap;
     // target
     struct Layer { bool conv, sliding; Mat in, out, w13, w2; std::vector<float> op_norm, op_post, ffn_norm, ffn_post, qn, kn, cw; KV kv; float *state = nullptr, *gated = nullptr; };
-    std::vector<Layer> L; std::vector<float> final_norm; Mat head; f16* embed; Rope rope_full, rope_swa;
+    std::vector<Layer> L; std::vector<float> final_norm; f16* embed; Rope rope_full, rope_swa;
     // drafter
     struct DLayer { Mat aconv, qkv, o, mconv, w13, w2; std::vector<float> in_norm, ffn_norm, qn, kn, abase, mbase; KV kv; };
-    std::vector<DLayer> DLs; Mat fc, ctx_kv, dhead, sel_h; std::vector<float> enc_norm, dfinal; std::vector<int> hot; f16 *selP, *selS; Rope rope_d;
+    std::vector<DLayer> DLs; Mat fc, ctx_kv, sel_h; std::vector<float> enc_norm, dfinal; f16 *selP, *selS; Rope rope_d;
     bool has_draft = false;
-    // Sketched output head (py/fit_sketch.py): the hot tokens are scored in full, the others by a low-rank approximation A (B h)
-    int SKR = 0; Mat cold_head; std::vector<int> cold; f16* skB = nullptr; Act az{512}; float* z = huge<float>(GM * 512 * W); static constexpr int TOPS = 16;
+    // Output head, shared by target and drafter, in two parts: hot (frequent) and cold (rare) tokens. With a sketch (py/fit_sketch.py) the
+    // target scores the cold tokens by a low-rank approximation A (B h), except where that is risky: when a cold token occurred among the
+    // last RARE_WINDOW tokens, or when the last shortlisted cold token comes within GAP of the winner. The drafter only looks at the cold
+    // tokens in the first of these cases.
+    struct Part { Mat m; std::vector<int> id; } vocab[2]; std::vector<char> is_cold; static constexpr int RARE_WINDOW = 64; static constexpr float GAP = 12;
+    long seen = 0, last_rare = -RARE_WINDOW; void note(int t) { seen++; if (is_cold[t]) last_rare = seen; } bool rare() const { return seen - last_rare < RARE_WINDOW; }
+    int SKR = 0; Mat cold_head; f16* skB = nullptr; Act az{512}; float* z = huge<float>(GM * 512 * W); static constexpr int TOPS = 16;
     // buffers; [G] = token / 16, last index = token % 16 unless the name ends in A (then [token][feature])
     static constexpr int W = 16, GM = MR / W;
     Act ax{H}, aff{IFF}, afc{NTAP * H};
@@ -50,7 +55,7 @@ struct Engine {
     f16* Q = huge<f16>(HKV * 4 * MR * D);
     std::vector<Cand> cands = std::vector<Cand>(64 * MR * 32);    // [thread][token][up to 32]
     // the batch
-    int short_[MR][32]; int M = 0, base = 0; int tok[MR], depth[MR], parent[MR]; uint32_t anc[MR]; int best[MR]; float best_v[MR];
+    int short_[MR][32]; float floor_[MR]; int M = 0, base = 0; int tok[MR], depth[MR], parent[MR]; uint32_t anc[MR]; int best[MR]; float best_v[MR];
     struct Win { __m512i tok, st; __mmask16 from_state; } win[KW - 1][GM];   // where each token's conv inputs come from
     struct RopeV { __m512 c[GM][64], s[GM][64]; } rv_full, rv_swa, rv_d;
     Timers tt;
@@ -84,9 +89,11 @@ struct Engine {
         const GTensor& e = g["token_embd.weight"]; embed = huge<f16>((size_t)V * H);
         tm.run([&](int t) { std::vector<float> r(H); for (int i = t; i < V; i += tm.T) { e.row_f32(i, r.data()); for (int k = 0; k < H; k++) embed[(size_t)i * H + k] = (f16)r[k]; } });
         auto emb_row = [this](int id, Q4Row& r) { static thread_local std::vector<float> x(H); for (int k = 0; k < H; k++) x[k] = (float)embed[(size_t)id * H + k]; q4_from_f32(x.data(), H, r); return true; };
-        if (!sketch_path.empty()) load_sketch(sketch_path); else head = pack(V, H, [&](int n, Q4Row& r) { return emb_row(n, r); });
-        if (hot.empty() && !dp.empty()) hot = hot_tokens(freq_path, hot_n);
-        if (!hot.empty()) dhead = pack(hot.size(), H, [&](int n, Q4Row& r) { return emb_row(hot[n], r); });
+        std::vector<int>&hot = vocab[0].id, &cold = vocab[1].id; is_cold.assign(V, 1);
+        if (!sketch_path.empty()) load_sketch(sketch_path); else if (!freq_path.empty()) hot = hot_tokens(freq_path, hot_n); else { hot.resize(V); for (int i = 0; i < V; i++) hot[i] = i; }
+        for (int i : hot) is_cold[i] = 0; for (int i = 0; i < V; i++) if (is_cold[i]) cold.push_back(i);
+        for (auto& v : vocab) if (v.id.size()) v.m = pack(v.id.size(), H, [&](int n, Q4Row& r) { return emb_row(v.id[n], r); });
+        if (SKR) { cold_head = pack(cold.size(), SKR, [&](int n, Q4Row& r) { std::vector<float> a(SKR); for (int k = 0; k < SKR; k++) a[k] = dot_embed(&skP[(size_t)k * H], cold[n]); q4_from_f32(a.data(), SKR, r); return true; }); skP.clear(); }
         if (dp.empty()) return;
         has_draft = true; GGUF d(dp); DLs.resize(DL); rope_d.init(cap + BLOCK, 1e6, 64);
         std::vector<std::string> ck;
@@ -100,19 +107,17 @@ struct Engine {
         }
         fc = stack(d, {"fc.weight"}); ctx_kv = stack(d, ck); sel_h = stack(d, {"selector_hidden.weight"});
         enc_norm = vec(d["enc.output_norm.weight"]); dfinal = vec(d["output_norm.weight"]);
-        selP = huge<f16>((size_t)V * SR); selS = huge<f16>(hot.size() * SR); std::vector<float> r(SR);
-        for (int i = 0; i < V; i++) { d["selector_predecessor.weight"].row_f32(i, r.data()); for (int k = 0; k < SR; k++) selP[(size_t)i * SR + k] = (f16)r[k]; }
-        for (size_t i = 0; i < hot.size(); i++) { d["selector_successor.weight"].row_f32(hot[i], r.data()); for (int k = 0; k < SR; k++) selS[i * SR + k] = (f16)r[k]; }
+        selP = huge<f16>((size_t)V * SR); selS = huge<f16>((size_t)V * SR); std::vector<float> r(SR);
+        for (auto [name, to] : {std::pair("selector_predecessor.weight", selP), std::pair("selector_successor.weight", selS)}) for (int i = 0; i < V; i++) { d[name].row_f32(i, r.data()); for (int k = 0; k < SR; k++) to[(size_t)i * SR + k] = (f16)r[k]; }
     }
 
     void load_sketch(const std::string& path) {
         FILE* f = fopen(path.c_str(), "rb"); if (!f) die("cannot open " + path); auto rd = [&](void* p, size_t n) { if (fread(p, 1, n, f) != n) die("truncated " + path); };
-        int hd[3]; rd(hd, 12); if (hd[1] != H || hd[0] % 64 || hd[0] > 512 || hd[2] % 32) die("bad sketch file"); SKR = hd[0]; hot.resize(hd[2]); rd(hot.data(), hot.size() * 4);
-        std::vector<float> B((size_t)SKR * H), P(B.size()); rd(B.data(), B.size() * 4); rd(P.data(), P.size() * 4); fclose(f);
+        int hd[3]; rd(hd, 12); if (hd[1] != H || hd[0] % 64 || hd[0] > 512 || hd[2] % 32) die("bad sketch file"); SKR = hd[0]; vocab[0].id.resize(hd[2]); rd(vocab[0].id.data(), hd[2] * 4);
+        std::vector<float> B((size_t)SKR * H); skP.resize(B.size()); rd(B.data(), B.size() * 4); rd(skP.data(), B.size() * 4); fclose(f);
         skB = huge<f16>(B.size()); for (size_t i = 0; i < B.size(); i++) skB[i] = (f16)B[i];
-        std::vector<char> is_hot(V, 0); for (int i : hot) is_hot[i] = 1; for (int i = 0; i < V; i++) if (!is_hot[i]) cold.push_back(i);
-        cold_head = pack(cold.size(), SKR, [&](int n, Q4Row& r) { std::vector<float> a(SKR); for (int k = 0; k < SKR; k++) a[k] = dot_embed(&P[(size_t)k * H], cold[n]); q4_from_f32(a.data(), SKR, r); return true; });
     }
+    std::vector<float> skP;  // A = E_cold P^T
     static std::vector<int> hot_tokens(const std::string& path, int n) {  // special tokens, then the most frequent ones (counts: 1-D float64 .npy, one per id)
         FILE* fp = fopen(path.c_str(), "rb"); if (!fp) die("cannot open " + path);
         uint8_t hd[10]; if (fread(hd, 1, 10, fp) != 10 || memcmp(hd, "\x93NUMPY", 6)) die("not a .npy file: " + path);
@@ -273,37 +278,64 @@ struct Engine {
     }
     float dot_embed(const float* x, int id) const { const f16* e = embed + (size_t)id * H; __m512 s = _mm512_setzero_ps(), t = s;
         for (int i = 0; i < H; i += 32) { s = _mm512_fmadd_ps(_mm512_loadu_ps(x + i), _mm512_cvtxph_ps(_mm256_loadu_ph(e + i)), s); t = _mm512_fmadd_ps(_mm512_loadu_ps(x + i + 16), _mm512_cvtxph_ps(_mm256_loadu_ph(e + i + 16)), t); } return _mm512_reduce_add_ps(_mm512_add_ps(s, t)); }
-    // The k largest outputs of m for every token, in cands[0][token]. mass (optional): this thread's sum of exp(y - 32) per token.
-    void top_scan(int tid, const Mat& m, const Act& a, int rows, int k, __m512* mass) {
+    // The k largest outputs over some matrices for every token, in cands[0][token] with vocabulary ids. mass (optional): this thread's sum of exp(y - 32) per token.
+    void top_scan(int tid, std::initializer_list<std::pair<const Mat*, const int*>> parts, const Act& a, int rows, int k, __m512* mass) {
         const int G = (rows + 15) / 16; Cand* c = &cands[tid * MR * 32]; for (int r = 0; r < rows; r++) for (int i = 0; i < k; i++) c[r * 32 + i] = {-INFINITY, 0};
         alignas(64) float th[MR]; for (float& x : th) x = INFINITY; for (int r = 0; r < rows; r++) th[r] = -INFINITY;
-        tm.loop(tid, m.panels(), [&](int p, int nx) { __m512 Y[GM * 32]; gemm_panel(m.panel(p), m.K / 64, a, rows, Y, m.panel(nx));
-            for (int g = 0; g < G; g++) for (int n = 0; n < 32; n++) { const __m512 y = mulf(Y[g * 32 + n], m.rs[p * 32 + n]);
-                if (mass) mass[g] = _mm512_add_ps(mass[g], exp512(_mm512_sub_ps(y, _mm512_set1_ps(32))));
-                uint32_t q = _mm512_cmp_ps_mask(y, _mm512_load_ps(th + 16 * g), _CMP_GT_OQ); if (!q) continue;
-                alignas(64) float v[16]; _mm512_store_ps(v, y); for (; q; q &= q - 1) { const int j = __builtin_ctz(q), r = 16 * g + j; push_top(c + r * 32, k, v[j], p * 32 + n); th[r] = c[r * 32 + k - 1].v; } } });
-        tm.bar();
+        for (auto [mp, id] : parts) { const Mat& m = *mp;
+            tm.loop(tid, m.panels(), [&](int p, int nx) { __m512 Y[GM * 32]; gemm_panel(m.panel(p), m.K / 64, a, rows, Y, m.panel(nx));
+                for (int g = 0; g < G; g++) for (int n = 0; n < 32; n++) { const __m512 y = mulf(Y[g * 32 + n], m.rs[p * 32 + n]);
+                    if (mass) mass[g] = _mm512_add_ps(mass[g], exp512(_mm512_sub_ps(y, _mm512_set1_ps(32))));
+                    uint32_t q = _mm512_cmp_ps_mask(y, _mm512_load_ps(th + 16 * g), _CMP_GT_OQ); if (!q) continue;
+                    alignas(64) float v[16]; _mm512_store_ps(v, y); for (; q; q &= q - 1) { const int j = __builtin_ctz(q), r = 16 * g + j; push_top(c + r * 32, k, v[j], id[p * 32 + n]); th[r] = c[r * 32 + k - 1].v; } } });
+            tm.bar(); }
         if (!tid) for (int t = 1; t < tm.T; t++) for (int r = 0; r < rows; r++) for (int i = 0; i < k; i++) { Cand x = cands[t * MR * 32 + r * 32 + i], *cr = &cands[r * 32]; if (x.v > cr[k - 1].v) push_top(cr, k, x.v, x.id); }
         tm.bar();
     }
-    // best[r] = argmax over the vocabulary: 4-bit scan (all tokens, or hot tokens plus sketch of the others), then exact rescoring of the top few
+    // hot tokens, plus the cold ones if asked for
+    void scan_vocab(int tid, bool all, const Act& a, int rows, int k, __m512* mass) {
+        const std::pair<const Mat*, const int*> h{&vocab[0].m, vocab[0].id.data()}, c{&vocab[1].m, vocab[1].id.data()};
+        if (all && vocab[1].id.size()) top_scan(tid, {h, c}, a, rows, k, mass); else top_scan(tid, {h}, a, rows, k, mass);
+    }
+    void shortlist(int tid, int at, int k) { if (!tid) for (int r = 0; r < M; r++) for (int i = 0; i < k; i++) short_[r][at + i] = cands[r * 32 + i].id; tm.bar(); }
+    void rescore(int tid, int n) {  // best[r], best_v[r]: exact fp16 scores of the first n shortlisted tokens
+        for (int r = tid; r < M; r += tm.T) { Cand b{-INFINITY, 0}; for (int i = 0; i < n; i++) { const int id = short_[r][i]; const float v = dot_embed(hA + r * H, id); if (v > b.v) b = {v, id}; } best[r] = b.id; best_v[r] = b.v; }
+        tm.bar();
+    }
+    // best[r] = argmax over the vocabulary: 4-bit scan (all tokens, or hot tokens plus sketch of the cold ones), then exact rescoring of the top few
     void greedy(int tid) {
-        Clock ck; const int G = (M + 15) / 16; int n = TOPC;
-        if (!SKR) top_scan(tid, head, ax, M, TOPC, nullptr);
+        const int G = (M + 15) / 16; const bool full = !SKR || rare(); int n = TOPC; scan_vocab(tid, full, ax, M, TOPC, nullptr); shortlist(tid, 0, TOPC);
+        if (full) { if (!tid) std::fill(floor_, floor_ + M, -INFINITY); }
         else {
-            top_scan(tid, dhead, ax, M, TOPC, nullptr); if (!tid) for (int r = 0; r < M; r++) for (int i = 0; i < TOPC; i++) short_[r][i] = hot[cands[r * 32 + i].id];
             Acc c; for (int g = 0; g < G; g++) for (int k = SKR / 8 * tid / tm.T * 8; k < SKR / 8 * (tid + 1) / tm.T * 8; k += 8) { __m512 s[8]; for (auto& x : s) x = _mm512_setzero_ps();
                 for (int f = 0; f < H; f++) { const __m512 x = _mm512_load_ps(hS + (g * H + f) * W);
 #pragma GCC unroll 8
                     for (int j = 0; j < 8; j++) s[j] = _mm512_fmadd_ps(x, _mm512_set1_ps((float)skB[(size_t)(k + j) * H + f]), s[j]); }
                 for (int j = 0; j < 8; j++) { _mm512_store_ps(z + (g * SKR + k + j) * W, s[j]); c.big(g, k + j, s[j]); } }
             c = reduce(tid, c, SKR); quant(tid, SKR, az, G, c, nullptr, [&](int g, int f) { return _mm512_load_ps(z + (g * SKR + f) * W); });
-            top_scan(tid, cold_head, az, M, TOPS, nullptr); if (!tid) for (int r = 0; r < M; r++) for (int i = 0; i < TOPS; i++) short_[r][TOPC + i] = cold[cands[r * 32 + i].id];
-            n += TOPS; tm.bar();
+            top_scan(tid, {{&cold_head, vocab[1].id.data()}}, az, M, TOPS, nullptr); if (!tid) for (int r = 0; r < M; r++) floor_[r] = cands[r * 32 + TOPS - 1].v;
+            shortlist(tid, TOPC, TOPS); n += TOPS;
         }
-        for (int r = tid; r < M; r += tm.T) { Cand b{-INFINITY, 0}; for (int i = 0; i < n; i++) { int id = SKR ? short_[r][i] : cands[r * 32 + i].id; float v = dot_embed(hA + r * H, id); if (v > b.v) b = {v, id}; } best[r] = b.id; best_v[r] = b.v; }
-        tm.bar(); if (!tid) tt.t[1] += ck.lap();
+        rescore(tid, n);
     }
+    // Bounded acceptance: a drafted token is also taken when its target logit is within `slack` of the best one, i.e. when its
+    // probability is at least exp(-slack) times that of the target's first choice. 0 = exact greedy decoding.
+    float slack = 0;
+    struct Walk { int path[MR], out[MR], n, relaxed; bool stop, risky; } wk;  // the accepted nodes, and the token chosen after each
+    void walk(int start, int left, int eos) {
+        wk.n = wk.relaxed = 0; wk.stop = wk.risky = false;
+        for (int r = start; r >= 0;) { int t = best[r], nx = -1; const float bv = best_v[r]; wk.risky |= bv - floor_[r] < GAP; auto child = [&](int t) { for (int c = r + 1; c < M; c++) if (parent[c] == r && tok[c] == t) return c; return -1; };
+            nx = child(t);
+            if (slack > 0 && nx < 0) { float lim = bv - slack; for (int c = r + 1; c < M; c++) if (parent[c] == r) { const float v = dot_embed(hA + r * H, tok[c]); if (v >= lim) lim = v, t = tok[c], nx = c; } wk.relaxed += nx >= 0; }
+            wk.path[wk.n] = r; wk.out[wk.n++] = t; if (t == eos || wk.n >= left) { wk.stop = true; break; } r = nx; }
+    }
+    // choose the tokens that follow node `start`: fills wk. Scores the cold tokens in full if the sketch could have missed one on the way.
+    void choose(int tid, int start, int left, int eos) {
+        Clock ck; greedy(tid); if (!tid) walk(start, left, eos); tm.bar();
+        if (wk.risky) { top_scan(tid, {{&vocab[1].m, vocab[1].id.data()}}, ax, M, TOPC, nullptr); shortlist(tid, TOPC, TOPC); rescore(tid, 2 * TOPC); if (!tid) std::fill(floor_, floor_ + M, -INFINITY), walk(start, left, eos), rescans++; tm.bar(); }
+        if (!tid) tt.t[1] += ck.lap();
+    }
+    int rescans = 0;
     // keep tokens path[0..n) (path[i] has depth i): compact caches, conv states and taps; the cache then holds base + n tokens
     void commit(int tid, const int* path, int n) {
         alignas(64) int32_t it[16] = {}, is[16] = {}, ip[MR]; __mmask16 fs = 0; bool same = true;
@@ -369,9 +401,9 @@ struct Engine {
     void draft_tree(int tid, int anchor, int N) {
         Clock ck; constexpr int B = BLOCK; matmul(tid, sel_h, ax, B, hp); tm.bar();
         for (int f = 0; f < SR; f += 16) if (f / 16 % tm.T == tid) { __m512 x[16]; for (int j = 0; j < 16; j++) x[j] = _mm512_load_ps(hp + (f + j) * W); tr16(x); for (int r = 0; r < 16; r++) _mm512_store_ps(hpA + r * SR + f, x[r]); }
-        Acc c; top_scan(tid, dhead, ax, B, SK, c.ss); c = reduce(tid, c); alignas(64) float mass[16]; _mm512_store_ps(mass, c.ss[0]);
+        Acc c; scan_vocab(tid, rare(), ax, B, SK, c.ss); c = reduce(tid, c); alignas(64) float mass[16]; _mm512_store_ps(mass, c.ss[0]);
         for (int r = 1 + tid; r < B; r += tm.T) { const Cand* cr = &cands[r * 32]; double top = 0; for (int i = 0; i < SK; i++) top += exp(cr[i].v - 32.); const float cm = log(top) - log(mass[r]);
-            for (int pi = 0; pi < (r == 1 ? 1 : SK); pi++) { const f16* P = selP + (size_t)(r == 1 ? anchor : hot[cands[(r - 1) * 32 + pi].id]) * SR; alignas(64) float a[SR]; float s[SK], m = -INFINITY;
+            for (int pi = 0; pi < (r == 1 ? 1 : SK); pi++) { const f16* P = selP + (size_t)(r == 1 ? anchor : cands[(r - 1) * 32 + pi].id) * SR; alignas(64) float a[SR]; float s[SK], m = -INFINITY;
                 for (int k = 0; k < SR; k += 16) _mm512_store_ps(a + k, _mm512_mul_ps(_mm512_cvtxph_ps(_mm256_loadu_ph(P + k)), _mm512_load_ps(hpA + r * SR + k)));
                 for (int i = 0; i < SK; i++) { const f16* S = selS + (size_t)cr[i].id * SR; __m512 t = _mm512_setzero_ps(); for (int k = 0; k < SR; k += 16) t = _mm512_fmadd_ps(_mm512_load_ps(a + k), _mm512_cvtxph_ps(_mm256_loadu_ph(S + k)), t); s[i] = cr[i].v + _mm512_reduce_add_ps(t); m = std::max(m, s[i]); }
                 double z = 0; for (float x : s) z += exp(x - m); for (int i = 0; i < SK; i++) lp[((size_t)(r - 1) * SK + pi) * SK + i] = s[i] - m - log(z) + cm; } }
@@ -379,7 +411,7 @@ struct Engine {
         if (!tid) {
             struct F { float v; int parent, c; }; std::vector<F> f; for (int i = 0; i < SK; i++) f.push_back({lp[i], 0, i}); int pc[MR]; tok[0] = anchor; parent[0] = -1; depth[0] = 0; M = 1;
             while (M <= N) { auto b = std::max_element(f.begin(), f.end(), [](const F& a, const F& b) { return a.v < b.v; }); F x = *b; b->v = -INFINITY; if (!(x.v > -INFINITY)) break;
-                const int d = depth[x.parent] + 1; tok[M] = hot[cands[d * 32 + x.c].id]; parent[M] = x.parent; depth[M] = d; pc[M] = x.c;
+                const int d = depth[x.parent] + 1; tok[M] = cands[d * 32 + x.c].id; parent[M] = x.parent; depth[M] = d; pc[M] = x.c;
                 if (d < B - 1) for (int i = 0; i < SK; i++) f.push_back({x.v + lp[((size_t)d * SK + pc[M]) * SK + i], M, i}); M++; }
             tt.t[4] += ck.lap();
         }
@@ -387,36 +419,32 @@ struct Engine {
     }
 
     // --- generation --------------------------------------------------------------------------------------------------
-    struct Result { std::vector<int> out, steps; double prefill_s = 0, decode_s = 0; int passes = 0, relaxed = 0; };
-    // Bounded acceptance: a drafted token is also taken when its target logit is within `slack` of the best one, i.e. when its
-    // probability is at least exp(-slack) times that of the target's first choice. 0 = exact greedy decoding.
-    float slack = 0;
-    void reset() { base = 0; for (auto& y : L) if (y.conv) memset(y.state, 0, H * W * 4); }
+    struct Result { std::vector<int> out, steps; double prefill_s = 0, decode_s = 0; int passes = 0, relaxed = 0, full_heads = 0, rescans = 0; };
+    void reset() { base = 0; seen = 0; last_rare = -RARE_WINDOW; rescans = 0; for (auto& y : L) if (y.conv) memset(y.state, 0, H * W * 4); }
     void chain(const int* t, int n) { M = n; for (int i = 0; i < n; i++) tok[i] = t[i], depth[i] = i, parent[i] = i - 1; }
     // nodes = 0: one token per pass. Otherwise a tree of `nodes` drafted tokens per pass.
     Result generate(const std::vector<int>& prompt, int max_new, int nodes, bool stop_eos = true) {
-        Result R; reset(); tt = Timers(); int anchor = 0; bool stop = false; int path[MR], np = 0; Clock ck; int id[MR]; for (int i = 0; i < MR; i++) id[i] = i;
+        Result R; reset(); tt = Timers(); bool stop = false; Clock ck; const int eos = stop_eos ? EOS_TOKEN : -1; int id[MR]; for (int i = 0; i < MR; i++) id[i] = i;
         if ((int)prompt.size() + max_new + MR >= cap) die("context too long");
+        auto take = [&] { for (int i = 0; i < wk.n; i++) { R.out.push_back(wk.out[i]); note(wk.out[i]); } R.relaxed += wk.relaxed; stop = wk.stop; };
         tm.run([&](int tid) {
             for (size_t i = 0; i < prompt.size(); i += MR) { const int n = std::min<size_t>(MR, prompt.size() - i);
-                if (!tid) chain(&prompt[i], n); tm.bar(); fwd(tid); if (i + n == prompt.size()) greedy(tid);
+                if (!tid) { chain(&prompt[i], n); for (int k = 0; k < n; k++) note(prompt[i + k]); } tm.bar(); fwd(tid); if (i + n == prompt.size()) choose(tid, n - 1, max_new, eos);
                 commit(tid, id, n); if (nodes) inject(tid, n, base);
                 if (!tid) base += n; tm.bar(); }
-            if (!tid) { anchor = best[M - 1]; R.out.push_back(anchor); R.prefill_s = ck.lap(); tt = Timers(); stop = (stop_eos && anchor == EOS_TOKEN) || max_new <= 1; }
-            tm.bar();
+            if (!tid) { take(); R.prefill_s = ck.lap(); tt = Timers(); } tm.bar();
             while (!stop) {
+                const int anchor = R.out.back();
                 if (nodes) { draft_block(tid, anchor, base); draft_tree(tid, anchor, nodes); }
                 else { if (!tid) chain(&anchor, 1); tm.bar(); }
-                fwd(tid); greedy(tid);
-                if (!tid) { np = 0; int r = 0; for (;;) { path[np++] = r; int t = best[r], nx = -1;
-                        if (slack > 0) { bool hit = false; for (int c = r + 1; c < M; c++) hit |= parent[c] == r && tok[c] == t;
-                            if (!hit) { float bv = best_v[r] - slack; for (int c = r + 1; c < M; c++) if (parent[c] == r) { const float v = dot_embed(hA + r * H, tok[c]); if (v >= bv) bv = v, t = tok[c]; } R.relaxed += t != best[r]; } }
-                        R.out.push_back(t); if ((stop_eos && t == EOS_TOKEN) || (int)R.out.size() >= max_new) { stop = true; break; }
-                        for (int c = r + 1; c < M; c++) if (parent[c] == r && tok[c] == t) { nx = c; break; } if (nx < 0) break; r = nx; } anchor = R.out.back(); R.passes++; R.steps.push_back(np); if (dump) for (int i = 0; i < np; i++) dump_row(0, best[path[i]], hA + path[i] * H); }
-                tm.bar(); Clock c2; commit(tid, path, np); if (!tid) tt.t[5] += c2.lap(); if (nodes) inject(tid, np, base);
-                if (!tid) base += np; tm.bar();
+                if (!tid) R.full_heads += !SKR || rare();
+                fwd(tid); choose(tid, 0, max_new - (int)R.out.size(), eos);
+                if (!tid) { R.passes++; R.steps.push_back(wk.n); if (dump) for (int i = 0; i < wk.n; i++) dump_row(0, best[wk.path[i]], hA + wk.path[i] * H); }
+                Clock c2; commit(tid, wk.path, wk.n); if (!tid) tt.t[5] += c2.lap(); if (nodes) inject(tid, wk.n, base);
+                if (!tid) { base += wk.n; take(); } tm.bar();
             }
         });
+        R.rescans = rescans;
         R.decode_s = ck.lap(); return R;
     }
     // Logits under the exact fp16 head for a plain token sequence; row(i, logits) is called by several threads, for different i.

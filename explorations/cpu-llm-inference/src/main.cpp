@@ -55,7 +55,7 @@ int main(int argc, char** argv) {
     for (std::string line; std::getline(std::cin, line);) { std::istringstream s(line); int first; if (!(s >> first)) continue; std::vector<int> t; for (int x; s >> x;) t.push_back(x);
         for (int x : t) if (x < 0 || x >= V) die("token id out of range");
         if (mode == "pick") { std::vector<int> x(t.begin() + first, t.end()); int b = 0; e.logits(x, x.size() - 1, [&](int i, const float* l) { if (i + 1 == (int)x.size()) for (int k = 1; k < first; k++) if (l[t[k]] > l[t[b]]) b = k; }); printf("{\"pick\": %d}\n", b); }
-        else { auto r = e.generate(t, first, nodes, eos); printf("{\"n\": %zu, \"passes\": %d, \"relaxed\": %d, \"prefill_s\": %.4f, \"decode_s\": %.4f, \"phases_ms_per_pass\": {", r.out.size(), r.passes, r.relaxed, r.prefill_s, r.decode_s);
+        else { auto r = e.generate(t, first, nodes, eos); printf("{\"n\": %zu, \"passes\": %d, \"relaxed\": %d, \"full_heads\": %d, \"rescans\": %d, \"prefill_s\": %.4f, \"decode_s\": %.4f, \"phases_ms_per_pass\": {", r.out.size(), r.passes, r.relaxed, r.full_heads, r.rescans, r.prefill_s, r.decode_s);
             const char* nm[] = {"target", "head", "inject", "draft_block", "draft_tree", "commit"}; for (int i = 0; i < 6; i++) printf("%s\"%s\": %.3f", i ? ", " : "", nm[i], e.tt.t[i] / std::max(1, r.passes) * 1e3);
             printf("}, \"steps\": ["); for (size_t i = 0; i < r.steps.size(); i++) printf("%s%d", i ? ", " : "", r.steps[i]);  // tokens gained per pass
             printf("], \"out\": ["); for (size_t i = 0; i < r.out.size(); i++) printf("%s%d", i ? ", " : "", r.out[i]); puts("]}"); }

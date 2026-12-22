@@ -1,4 +1,5 @@
-"""Quality tests. usage: eval_data.py gsm8k|ifeval|arc N OFFSET > tasks.jsonl   (fixed random order, seed 0; prompts as token ids)"""
+"""Quality tests. usage: eval_data.py gsm8k|ifeval|arc N OFFSET > tasks.jsonl   (fixed random order, seed 0; prompts as token ids)
+GSM8K: with the reasoning phase. IFEval: without it, so that enough prompts fit in the time available. ARC: no generation, letters are compared."""
 import json, random, sys
 import pyarrow.parquet as pq
 from chat import Chat
@@ -7,7 +8,7 @@ if kind == "gsm8k":
     rows = pq.read_table(D + "gsm8k/test.parquet").to_pylist()
     items = [(r["question"] + "\n\nPlease reason step by step, and put your final answer within \\boxed{}.", True, {"answer": r["answer"].split("####")[1].strip().replace(",", "")}) for r in rows]
 elif kind == "ifeval":
-    items = [(r["prompt"], True, {"key": r["key"], "instruction_id_list": r["instruction_id_list"], "kwargs": r["kwargs"], "prompt": r["prompt"]}) for r in map(json.loads, open(D + "ifeval/input.jsonl"))]
+    items = [(r["prompt"], False, {"key": r["key"], "instruction_id_list": r["instruction_id_list"], "kwargs": r["kwargs"], "prompt": r["prompt"]}) for r in map(json.loads, open(D + "ifeval/input.jsonl"))]
 else:
     items = []
     for r in pq.read_table(D + "arc/test.parquet").to_pylist():

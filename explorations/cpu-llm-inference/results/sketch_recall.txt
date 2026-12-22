@@ -1,0 +1,10 @@
+/home/user/data/hidden.bin: 9102 held-out positions, winner is one of the 80000 rare tokens in 9 (0.10%)
+  rank 128: 5.4 MB; wrong tokens with shortlist 8/16/32: 1/0/0
+  rank 256: 10.9 MB; wrong tokens with shortlist 8/16/32: 0/0/0
+  rank 384: 16.3 MB; wrong tokens with shortlist 8/16/32: 0/0/0
+  rank 512: 21.8 MB; wrong tokens with shortlist 8/16/32: 0/0/0
+/home/user/data/hidden_ml.bin: 7078 held-out positions, winner is one of the 80000 rare tokens in 2439 (34.46%)
+  rank 128: 5.4 MB; wrong tokens with shortlist 8/16/32: 1579/1357/1106
+  rank 256: 10.9 MB; wrong tokens with shortlist 8/16/32: 1003/761/572
+  rank 384: 16.3 MB; wrong tokens with shortlist 8/16/32: 653/463/285
+  rank 512: 21.8 MB; wrong tokens with shortlist 8/16/32: 417/261/145

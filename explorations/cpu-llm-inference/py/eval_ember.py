@@ -4,7 +4,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); M = "/home/user/models/lfm3/"
 tasks, n, mx, out, opts = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5:]
 todo = [json.loads(l) for l in open(tasks)][:n]; pick = "pick" in todo[0]
 req = "".join(" ".join(map(str, ([len(t["pick"])] + t["pick"] if pick else [mx]) + t["ids"])) + "\n" for t in todo)
-cmd = [HERE + "/../build/ember", "-m", M + "LFM3-1.7B-QAD-Q4_0.gguf", "--sketch", "/home/user/data/sketch.bin", "--ctx", "8192"]
+cmd = [HERE + "/../build/ember", "-m", M + "LFM3-1.7B-QAD-Q4_0.gguf", "--sketch", "/home/user/data/sketch3.bin", "--ctx", "8192"]
 if not pick: cmd += ["-d", M + "LFM3-1.7B-DFlash2-Q4_0.gguf"]
 p = subprocess.Popen(cmd + opts + ["pick" if pick else "gen"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 res, err = p.communicate(req)
