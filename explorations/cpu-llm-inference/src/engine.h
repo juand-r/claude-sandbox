@@ -426,7 +426,7 @@ struct Engine {
     // nodes = 0: one token per pass. Otherwise a tree of `nodes` drafted tokens per pass.
     Result generate(const std::vector<int>& prompt, int max_new, int nodes, bool stop_eos = true) {
         Result R; reset(); tt = Timers(); bool stop = false; Clock ck; const int eos = stop_eos ? EOS_TOKEN : -1; int id[MR]; for (int i = 0; i < MR; i++) id[i] = i;
-        if ((int)prompt.size() + max_new + MR >= cap) die("context too long");
+        if (prompt.empty()) die("empty prompt"); if ((int)prompt.size() + max_new + MR >= cap) die("context too long (see --ctx)");
         auto take = [&] { for (int i = 0; i < wk.n; i++) { R.out.push_back(wk.out[i]); note(wk.out[i]); } R.relaxed += wk.relaxed; stop = wk.stop; };
         tm.run([&](int tid) {
             for (size_t i = 0; i < prompt.size(); i += MR) { const int n = std::min<size_t>(MR, prompt.size() - i);
