@@ -1,0 +1,126 @@
+"""Shared by the pack_*.py steps (stage 2).
+
+Every step writes one file for each region into BUILD/pack/<part>/, and pack.py joins the parts into web/data/city/.
+Coordinates in region files: x and z in units of 2 cm from the centre of the region, y in centimetres above sea level.
+
+BUDAPEST_BUILD in the environment replaces the BUILD directory (used for tests with a small stand-in city).
+"""
+import os
+import pickle
+from pathlib import Path
+
+import numpy as np
+
+import common
+
+BUILD = Path(os.environ.get("BUDAPEST_BUILD", common.BUILD))
+PACK = BUILD / "pack"
+REGION, TILE = common.REGION, common.TILE
+TILES = int(REGION / TILE)
+XY_UNIT, Y_UNIT = 0.02, 0.01
+
+# Ground classes.  The number is what the game sees; the second value is the height above the carriageway in metres.
+GROUND = {
+    "road": 0.0, "sidewalk": 0.12, "plaza": 0.12, "setts": 0.0, "path": 0.12, "ballast": 0.05, "tram_paved": 0.0, "tram_grass": 0.02,
+    "parking": 0.0, "concrete": 0.12, "bridge_deck": 0.0, "stairs": 0.12, "yard": 0.12, "grass": 0.12, "forest": 0.12, "scrub": 0.12,
+    "garden": 0.12, "cemetery": 0.12, "dirt": 0.12, "sand": 0.12, "pitch": 0.12, "playground": 0.12, "court": 0.12, "rock": 0.12,
+    "water": -3.0, "kerb": 0.0, "quay": 0.0, "bed": -3.0,
+}
+GROUND_CODE = {k: i for i, k in enumerate(GROUND)}
+STYLES = ["eclectic", "secession", "baroque", "modern30", "socreal", "slab60", "panel", "new_res", "new_office", "villa", "house",
+          "industrial_brick", "industrial_shed", "shed", "church", "palace", "box", "glasshouse"]
+ROOF_MATS = ["tile_red", "tile_brown", "tile_grey", "slate", "metal_green", "metal_grey", "metal_red", "bitumen", "gravel", "concrete", "glass", "grass"]
+
+
+def load(name):
+    with open(BUILD / name, "rb") as f:
+        return pickle.load(f)
+
+
+class Terrain:
+    """Bilinear height of the bare ground, metres above sea level."""
+    E0, N0, STEP = -11264.0, -10240.0, 8.0
+
+    def __init__(self):
+        d = np.load(BUILD / "terrain.npz")
+        self.h, self.water = d["h"], d["water"]
+
+    def _sample(self, a, e, n):
+        ny, nx = a.shape
+        x = np.clip((np.asarray(e, float) - self.E0) / self.STEP, 0, nx - 1.001)
+        y = np.clip((np.asarray(n, float) - self.N0) / self.STEP, 0, ny - 1.001)
+        i, j = x.astype(int), y.astype(int)
+        fx, fy = x - i, y - j
+        return (a[j, i] * (1 - fx) + a[j, i + 1] * fx) * (1 - fy) + (a[j + 1, i] * (1 - fx) + a[j + 1, i + 1] * fx) * fy
+
+    def height(self, e, n):
+        return self._sample(self.h, e, n)
+
+    def normal(self, e, n, d=8.0):
+        gx = (self.height(np.asarray(e) + d, n) - self.height(np.asarray(e) - d, n)) / (2 * d)
+        gn = (self.height(e, np.asarray(n) + d) - self.height(e, np.asarray(n) - d)) / (2 * d)
+        k = 1 / np.sqrt(gx ** 2 + gn ** 2 + 1)
+        return -gx * k, -gn * k                                    # east and north part; the rest points up
+
+
+def region_of(e, n):
+    return np.floor(np.asarray(e) / REGION).astype(int), np.floor(np.asarray(n) / REGION).astype(int)
+
+
+def tile_of(e, n, rx, rn):
+    """Index 0..15 inside the region, clipped to it (for things whose centre lies just outside)."""
+    i = np.clip(np.floor((np.asarray(e) - rx * REGION) / TILE).astype(int), 0, TILES - 1)
+    j = np.clip(np.floor((np.asarray(n) - rn * REGION) / TILE).astype(int), 0, TILES - 1)
+    return j * TILES + i
+
+
+def qx(e, rx):
+    return np.round((np.asarray(e) - (rx + 0.5) * REGION) / XY_UNIT).astype(np.int32)
+
+
+def qz(n, rn):
+    return np.round(((rn + 0.5) * REGION - np.asarray(n)) / XY_UNIT).astype(np.int32)
+
+
+def qy(y):
+    return np.round(np.asarray(y) / Y_UNIT).astype(np.int32)
+
+
+def to_i16(a, what):
+    a = np.asarray(a)
+    if a.size and (a.min() < -32768 or a.max() > 32767):
+        raise ValueError(f"{what}: value out of the 16 bit range ({a.min()} .. {a.max()})")
+    return a.astype(np.int16)
+
+
+def to_u16(a, what):
+    a = np.asarray(a)
+    if a.size and (a.min() < 0 or a.max() > 65535):
+        raise ValueError(f"{what}: value out of the 16 bit range ({a.min()} .. {a.max()})")
+    return a.astype(np.uint16)
+
+
+def pack2(lo, hi):
+    """Two bytes in one 16-bit number, the first one at the lower address."""
+    return (np.asarray(lo).astype(np.int64) & 255 | (np.asarray(hi).astype(np.int64) & 255) << 8).astype(np.uint16)
+
+
+def part_dir(name):
+    d = PACK / name
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def regions():
+    """Regions of the game, or the ones listed in BUDAPEST_REGIONS ("0,0 0,1")."""
+    only = os.environ.get("BUDAPEST_REGIONS")
+    if only:
+        return [tuple(int(v) for v in s.split(",")) for s in only.split()]
+    return common.regions()
+
+
+def ranges(tile, n_tiles=TILES * TILES):
+    """tile: sorted tile index of each element -> [n_tiles, 2] first element and count."""
+    start = np.searchsorted(tile, np.arange(n_tiles))
+    end = np.searchsorted(tile, np.arange(n_tiles), side="right")
+    return np.column_stack([start, end - start])

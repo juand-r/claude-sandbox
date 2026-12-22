@@ -22,7 +22,7 @@ void main() {
   vec2 uv = gl_FragCoord.xy * uHalf.zw;
   ivec2 px = ivec2(uv * uRes.xy);
   float d = texelFetch(tDepth, px, 0).r;
-  if (d == SKY_DEPTH) { o = vec4(1.0, 1e5, 0.0, 0.0); return; }
+  if (d == SKY_DEPTH) { o = vec4(1.0, 6e4, 0.0, 0.0); return; }
   vec3 p = relPos((vec2(px) + 0.5) * uRes.zw, d), v = normalize(-p), n = octDecode(texelFetch(tG1, px, 0).xy);
   float z = viewZ(d), rPix = clamp(uRadius * uHalf.y * 0.9 / z, 3.0, 64.0), noise = ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0)), noise2 = fract(noise * 7.13 + 0.37);
   float vis = 0.0;
@@ -213,4 +213,16 @@ void main() {
   vec2 q = vUv - 0.5; c *= 1.0 - uLook.z * dot(q, q);
   c = agx(c); c = pow(max(c, 0.0), vec3(2.2)); c = toSrgb(c);
   o = vec4(c + (ign(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
+}`;
+
+// Shows one of the renderer's buffers instead of the picture (renderer.debug = 'albedo', 'normal', 'rough', 'sky', 'ao', 'depth', 'light', 'model').
+export const DEBUG = ['', 'albedo', 'normal', 'rough', 'sky', 'ao', 'depth', 'light', 'model', 'metal', 'history'];
+export const DEBUG_FS = `${COMMON}${GBUFFER_IN}
+in vec2 vUv; layout(location = 0) out vec4 o; uniform int uWhat; uniform sampler2D tIn, tAo, tLit;
+void main() {
+  ivec2 px = ivec2(vUv * uRes.xy); Surface s = readSurface(px); float d = texelFetch(tDepth, px, 0).r; vec3 c = vec3(0.0);
+  if (uWhat == 1) c = toSrgb(s.albedo); else if (uWhat == 2) c = s.normal * 0.5 + 0.5; else if (uWhat == 3) c = vec3(s.rough); else if (uWhat == 4) c = vec3(s.sky);
+  else if (uWhat == 5) c = vec3(s.ao * texelFetch(tAo, px / 2, 0).r); else if (uWhat == 6) c = vec3(log2(1.0 + viewZ(d)) / 14.0); else if (uWhat == 7) { c = texelFetch(tLit, px, 0).rgb; c = toSrgb(c / (1.0 + c)); }
+  else if (uWhat == 8) c = 0.5 + 0.5 * cos(float(s.model) * vec3(1.7, 2.9, 4.3)); else if (uWhat == 9) c = vec3(s.metal, s.extra, s.moving); else { c = texture(tIn, vUv).rgb; c = toSrgb(c / (1.0 + c)); }
+  o = vec4(c, 1.0);
 }`;

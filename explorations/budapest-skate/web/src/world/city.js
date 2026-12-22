@@ -1,0 +1,151 @@
+// The detailed city: loads regions of 1024 m around the camera, keeps them on the graphics chip and draws their visible tiles.
+import { UNIT } from '../core/gl.js';
+import { boxVisible } from '../core/math.js';
+import * as S from './shaders.js';
+
+const REGION = 1024, TILE = 256, TILES = 4;
+const LAYERS = 48;                                                 // regions that can be on the graphics chip at once
+const BUILDING_WORDS = 4;                                          // texels per building
+const MARGIN = 60;                                                 // things may stick out of their tile by this much (metres)
+export const DATA = './data/';
+
+export class City {
+  name = 'city';
+
+  constructor(g) { this.g = g; this.regions = new Map(); this.queue = []; this.flying = 0; this.listeners = []; }
+
+  async init() {
+    const { gpu } = this.g, gl = gpu.gl;
+    const r = await fetch(DATA + 'city/index.json'); if (!r.ok) throw new Error('data/city/index.json: ' + r.status);
+    this.index = await r.json();
+    this.byKey = new Map(this.index.regions.map((x) => [x.rx + ',' + x.rn, x]));
+    this.table = gpu.texture({ format: gl.RGBA32UI, w: this.index.tableWidth * BUILDING_WORDS, h: Math.max(1, this.index.rows), filter: gl.NEAREST });
+    this.skyVis = gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: gl.R8, w: 256, h: 256, d: LAYERS });
+    this.layers = Array.from({ length: LAYERS }, (_, i) => LAYERS - 1 - i);
+    const p = (name, vs, fs, attribs) => ({ full: gpu.program(name, vs, fs, { attribs }), depth: gpu.program(name + 'Depth', vs, S.DEPTH_FS, { attribs, defines: { DEPTH_ONLY: 1 } }) });
+    this.prog = {
+      walls: p('walls', S.WALL_VS, S.WALL_FS, S.WALL_ATTRIBS), roofs: p('roofs', S.ROOF_VS, S.ROOF_FS, S.ROOF_ATTRIBS),
+      ground: p('ground', S.GROUND_VS, S.groundFs(this.index.ground), S.GROUND_ATTRIBS),
+    };
+    this.workers = Array.from({ length: 2 }, () => {
+      const w = new Worker(new URL('./city_worker.js', import.meta.url), { type: 'module' });
+      w.onmessage = (e) => { this.flying--; this.arrive(e.data); }; w.onerror = (e) => { throw new Error('City worker: ' + e.message); };
+      return w;
+    });
+    this.next = 0;
+  }
+
+  // ---- loading ----
+  distance(x, pos) {                                               // from the camera to the square of a region, seen from above
+    const cx = (x.rx + 0.5) * REGION, cz = -(x.rn + 0.5) * REGION, h = REGION / 2;
+    return Math.hypot(Math.max(0, Math.abs(pos[0] - cx) - h), Math.max(0, Math.abs(pos[2] - cz) - h));
+  }
+
+  update() {
+    const pos = this.g.cam.pos, far = this.g.renderer.q.mid;
+    const want = [];
+    for (const x of this.index.regions) {
+      const d = this.distance(x, pos), key = x.rx + ',' + x.rn, have = this.regions.get(key);
+      if (d < far && !have) want.push([d, x, key]);
+      if (have) { have.dist = d; if (d > far * 1.35 && have.state === 'ready') this.unload(key, have); }
+    }
+    want.sort((a, b) => a[0] - b[0]);
+    for (const [d, x, key] of want) {
+      if (this.flying >= 4 || this.queue.length > 3 || !this.layers.length) break;
+      this.regions.set(key, { state: 'loading', dist: d, x });
+      this.flying++;
+      this.workers[this.next++ % this.workers.length].postMessage({ id: key, url: new URL(DATA + `city/r_${x.rx}_${x.rn}.bin`, document.baseURI).href });
+    }
+    this.missing = want.length;
+    const t0 = performance.now();                                  // a few milliseconds of uploads per frame
+    while (this.queue.length && (this.g.tool || performance.now() - t0 < 3)) this.queue.shift()();
+    this.done = !want.length && !this.flying && !this.queue.length;
+  }
+
+  arrive(d) {
+    if (d.error) throw new Error(`Region ${d.id}: ${d.error}`);
+    const r = this.regions.get(d.id), { gpu } = this.g, gl = gpu.gl;
+    r.data = d; r.center = [(d.meta.rx + 0.5) * REGION, -(d.meta.rn + 0.5) * REGION]; r.layer = this.layers.pop(); r.row = r.x.row; r.mesh = {};
+    const mesh = (name, m, stride, attribs) => {
+      const vb = gpu.buffer(m.vb), ib = gpu.buffer(m.ib, gl.ELEMENT_ARRAY_BUFFER);
+      r.mesh[name] = { vb, ib, tiles: m.tiles, vao: gpu.vao(attribs.map((a) => ({ ...a, stride, buffer: vb })), ib) };
+    };
+    const I16 = gl.SHORT, U16 = gl.UNSIGNED_SHORT, I8 = gl.BYTE, U8 = gl.UNSIGNED_BYTE;
+    if (d.ground) this.queue.push(() => mesh('ground', d.ground, 12, [{ loc: 0, size: 2, type: I16 }, { loc: 1, size: 1, type: U16, offset: 4 }, { loc: 2, size: 2, type: I8, offset: 6 }, { loc: 3, size: 2, type: U8, offset: 8, integer: true }, { loc: 4, size: 1, type: U16, offset: 10, integer: true }]));
+    if (d.walls) {
+      this.queue.push(() => mesh('walls', d.walls, 20, [{ loc: 0, size: 2, type: I16 }, { loc: 1, size: 2, type: U16, offset: 4, integer: true }, { loc: 2, size: 2, type: U16, offset: 8 }, { loc: 3, size: 4, type: I8, offset: 12, integer: true }, { loc: 4, size: 2, type: U16, offset: 16, integer: true }]));
+      this.queue.push(() => mesh('roofs', d.roofs, 12, [{ loc: 0, size: 2, type: I16 }, { loc: 1, size: 2, type: U16, offset: 4, integer: true }, { loc: 2, size: 2, type: I8, offset: 8 }, { loc: 3, size: 2, type: U8, offset: 10, integer: true }]));
+    }
+    this.queue.push(() => {
+      gl.activeTexture(gl.TEXTURE0);
+      if (d.table?.length) {
+        const w = this.index.tableWidth, rows = Math.ceil(d.table.length / 64 / w), full = new Uint32Array(rows * w * 16);
+        full.set(new Uint32Array(d.table.buffer));
+        gl.bindTexture(gl.TEXTURE_2D, this.table.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, r.row, w * BUILDING_WORDS, rows, gl.RGBA_INTEGER, gl.UNSIGNED_INT, full);
+      }
+      if (d.sky) { gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.skyVis.t); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, r.layer, 256, 256, 1, gl.RED, gl.UNSIGNED_BYTE, d.sky); }
+      // boxes of the tiles, for culling: [x0, y0, z0, x1, y1, z1]
+      r.box = Array.from({ length: 16 }, (_, t) => {
+        const i = t % TILES, j = Math.floor(t / TILES), x0 = d.meta.rx * REGION + i * TILE, z1 = -(d.meta.rn * REGION + j * TILE), gy = d.ground?.y[t] ?? [1e9, -1e9], b = d.built?.[t] ?? [1e9, -1e9];
+        return [x0 - MARGIN, Math.min(gy[0], b[0]), z1 - TILE - MARGIN, x0 + TILE + MARGIN, Math.max(gy[1], b[1]), z1 + MARGIN];
+      });
+      r.solid = { ground: d.ground, walls: d.walls, roofs: d.roofs };  // kept for collisions
+      r.state = 'ready'; r.data = { meta: d.meta, firstBuilding: d.firstBuilding, table: d.table };
+      for (const f of this.listeners) f(r);
+      this.g.renderer.shadows.cityDirty = true;
+    });
+  }
+
+  unload(key, r) {
+    const { gpu } = this.g;
+    for (const m of Object.values(r.mesh)) { gpu.gl.deleteVertexArray(m.vao); gpu.freeBuffer(m.vb); gpu.freeBuffer(m.ib); }
+    this.layers.push(r.layer); this.regions.delete(key);
+  }
+
+  // ---- drawing ----
+  // Visible tiles of a region as bits, tested against the planes of the view.
+  visible(r, view) {
+    let bits = 0; const o = view.origin;
+    for (let t = 0; t < 16; t++) {
+      const b = r.box[t];
+      if (b[1] > b[4]) continue;
+      if (boxVisible(view.planes, b[0] - o[0], b[1] - o[1], b[2] - o[2], b[3] - o[0], b[4] - o[1], b[5] - o[2])) bits |= 1 << t;
+    }
+    return bits;
+  }
+
+  ranges(m, bits) {                                                // neighbouring tiles become one range
+    const c = [], o = [];
+    for (let t = 0; t < 16; t++) if (bits >> t & 1 && m.tiles[t][1]) {
+      const [first, n] = m.tiles[t], k = c.length - 1;
+      if (k >= 0 && o[k] + c[k] * 4 === first * 4) c[k] += n; else { c.push(n); o.push(first * 4); }
+    }
+    return [c, o];
+  }
+
+  draw(g, view) {
+    const { gpu } = g, gl = gpu.gl, shadow = view.kind === 'shadow', o = view.origin, multi = gpu.ext.multi;
+    const list = [];
+    for (const r of this.regions.values()) if (r.state === 'ready') { const bits = this.visible(r, view); if (bits) list.push([r, bits]); }
+    list.sort((a, b) => a[0].dist - b[0].dist);                    // near things first, they hide the others
+    gpu.bind(UNIT.buildings, this.table);
+    if (!shadow) gpu.bind(0, this.skyVis);
+    const parts = shadow && view.cascade < 2 ? ['walls', 'roofs'] : ['walls', 'roofs', 'ground'];
+    for (const part of parts) {
+      const u = gpu.use(shadow ? this.prog[part].depth : this.prog[part].full);
+      if (u.tSkyVis) gl.uniform1i(u.tSkyVis, 0);
+      for (const [r, bits] of list) {
+        const m = r.mesh[part]; if (!m) continue;
+        const [counts, offsets] = this.ranges(m, bits); if (!counts.length) continue;
+        gl.uniform3f(u.uOrigin, r.center[0] - o[0], -o[1], r.center[1] - o[2]);
+        if (u.uLayer) gl.uniform1f(u.uLayer, r.layer);
+        if (u.uRow) gl.uniform1i(u.uRow, r.row);
+        gl.bindVertexArray(m.vao);
+        if (multi && counts.length > 1) multi.multiDrawElementsWEBGL(gl.TRIANGLES, counts, 0, gl.UNSIGNED_INT, offsets, 0, counts.length);
+        else for (let i = 0; i < counts.length; i++) gl.drawElements(gl.TRIANGLES, counts[i], gl.UNSIGNED_INT, offsets[i]);
+        gpu.stats.draws++; gpu.stats.tris += counts.reduce((a, b) => a + b, 0) / 3;
+      }
+    }
+    gl.bindVertexArray(null);
+  }
+}

@@ -33,7 +33,7 @@ export class Renderer {
       haze: gpu.program('haze', F, P.HAZE_FS),
       taa: gpu.program('taa', F, P.TAA_FS, { defines: { UPSHARP: '1.0' } }),
       down: gpu.program('bloomDown', F, P.BLOOM_DOWN_FS), up: gpu.program('bloomUp', F, P.BLOOM_UP_FS),
-      meter: gpu.program('meter', F, P.METER_FS), final: gpu.program('final', F, P.FINAL_FS),
+      meter: gpu.program('meter', F, P.METER_FS), final: gpu.program('final', F, P.FINAL_FS), debug: gpu.program('debug', F, P.DEBUG_FS),
     };
     const gl = gpu.gl;
     this.cloudShadow = gpu.texture({ format: gl.R8, w: 1, h: 1 });
@@ -171,6 +171,7 @@ export class Renderer {
       tex(u, 'tIn', 0, done); tex(u, 'tBloom', 1, T.bloom[0]); gl.uniform4f(u.uOut, this.W, this.H, 1 / this.W, 1 / this.H);
       gl.uniform4f(u.uLook, this.look.bloom / T.bloom.length * 2, this.look.sharpen, this.look.vignette, this.look.saturation);
     });
+    if (this.debug) full(null, this.W, this.H, this.p.debug, (u) => { gbuf(u); tex(u, 'tAo', 5, T.ao2); tex(u, 'tLit', 6, lit); tex(u, 'tIn', 7, done); gl.uniform1i(u.uWhat, P.DEBUG.indexOf(this.debug)); });
     this.prev = { now, pos: [...cam.pos] }; this.index++; this.reset = false;
   }
 

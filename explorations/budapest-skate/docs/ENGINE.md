@@ -1,0 +1,136 @@
+# The engine
+
+How the browser part works, and the rules for adding to it. Read this and `docs/CONTRACT.md` before writing code.
+
+No libraries, no build step: plain ES modules, WebGL2, workers. Everything under `web/` is served as it is.
+
+## Try it
+
+```
+node tools/serve.mjs 8080                         # http://localhost:8080/
+node tools/shot.mjs out.png --at 1090,+1.7,-420 --look 60,8 --hour 15 --day 172 --weather clear --size 960x540 --stats
+node tools/shot.mjs --list shots.json outdir      # many pictures with one browser: [{"name","at","look","hour","day","weather","js",...}]
+node --test tests/*.test.mjs
+```
+
+- `--at x,y,z` world metres; `y` written as `+1.7` means 1.7 m above the ground. `--look yaw,pitch` in degrees: 0 north, 90 east; pitch up is positive.
+- `--js "..."` runs code in the page before the picture (the game is `window.game`), `--after "..."` after the frames.
+- `--debug albedo|normal|rough|sky|ao|depth|light|model|metal|history` shows an internal buffer.
+- `--tier low|medium|high|ultra`. Use small pictures and few frames while working (`--size 640x360 --frames 6`).
+- There is no graphics card in this machine: Chromium renders with SwiftShader on the CPU. At most two browsers run at once (a lock in `shot.mjs`); do not start other browsers beside it. Milliseconds measured here say nothing about a real graphics card, but draws, triangles, texture reads and memory do.
+
+## Coordinates and units
+
+World: `x` = metres east, `y` = metres above sea level, `z` = minus metres north. Origin near the Chain Bridge (47.4979 N, 19.0402 E).
+Positions reach 13 km, so the graphics chip never sees world coordinates: JS subtracts the origin of the view in double precision and
+passes `uOrigin` (origin of the mesh minus origin of the view). In shaders, positions are relative to the camera.
+
+Colours are linear in shaders; the building table and pictures are sRGB. Light is multiplied by the exposure before it reaches the shaders.
+
+## One frame (`render/renderer.js`)
+
+1. `Sky` gives the light for the hour and the weather; exposure follows like in a camera.
+2. Shadow maps: four around the camera (24, 90, 320, 1300 m; the far ones are refreshed now and then) and one of the city (12 km).
+3. `prepare(g, r)` of every feature: own passes (probe, clouds, lamp maps, painting).
+4. Surfaces into the G-buffer: `draw(g, view)` for things that stand still, then `drawMoving(g, view)` with one more target for motion.
+5. Ambient occlusion at half resolution, light, sky, haze.
+6. `drawAfter(g, view)`: transparent things, blended with premultiplied alpha over the lit picture; depth test on, depth write off.
+7. Pencil look (hook), temporal anti-aliasing with upscaling, bloom, tone curve.
+
+### G-buffer (write it with `writeSurface(s)` from `GBUFFER_OUT` in `core/glsl.js`)
+
+| Target | Content |
+|---|---|
+| 0 rgba8 | albedo (square root of linear), ambient occlusion of the material |
+| 1 rgb10_a2 | normal (octahedral), roughness, 1 = moves by itself |
+| 2 rgba8 | metalness, free value, sky visibility, shading model |
+| 3 hdr | light given off (already multiplied by the exposure `uMisc.z`) |
+| 4 rg16f | only in `drawMoving`: motion on the screen, `(now - before) * 0.5` of the clip positions without jitter; leave 1000 where the camera alone explains the motion |
+
+`Surface` fields: `albedo normal rough metal ao sky glow model extra moving`. Shading models: standard, foliage (light passes through), glass, water,
+toon, unlit (`glow` is the final colour), cloth.
+
+`sky` is the share of the sky that a surface sees (narrow street 0.3, roof 1). On the ground take it from `tSkyVis` as in `world/shaders.js`.
+
+### Shared uniforms
+
+`uniform Frame` (see `FRAME_FIELDS` in `core/glsl.js`): camera, sun, sky light, weather, season, night, paint map. Never add your own copy of these.
+`uniform View`: `vVP`, `vOrigin` (w: 0 main picture, 1 shadow map, 2 reflection probe). Vertex shaders use `vVP`, so the same vertex code serves all three.
+
+### View object given to `draw`
+
+`{kind: 'main' | 'shadow' | 'probe', cascade, vp, origin, planes, eye, reach}`. `planes` are relative to `origin`; test boxes with `boxVisible(view.planes, ...)`.
+In shadow views use a program without colour output (`DEPTH_FS`), skip small things in cascades 2 and up and everything tiny in cascade 4.
+
+## Adding a feature
+
+A feature is a class in its own file with a `name`, listed in `web/src/features.js`:
+
+```js
+export class Trees {
+  name = 'trees';                                 // reachable as g.trees
+  constructor(g) { this.g = g; }
+  async init(g) {}                                // load files, compile programs; the start screen waits for it
+  update(g, dt) {}                                // once per frame, before drawing; set this.done = false while something near the camera is still loading
+  prepare(g, r) {}  draw(g, view) {}  drawMoving(g, view) {}  drawAfter(g, view) {}
+  resize(g, r) {}
+}
+```
+
+`g` is the game: `g.gpu g.cam g.clock g.air g.weather g.season g.night g.windows g.time g.renderer g.sky g.city g.solid g.features g.tool`.
+
+- `g.gpu.program(name, vs, fs, {defines, attribs})`: no `#version` line, no precision lines. `gpu.use(p)` returns the uniform locations. Programs compile in parallel at start; create all of them in `init`.
+- Fixed texture units 8 to 15 are taken (`UNIT` in `core/gl.js`); use 0 to 7 for your own.
+- State you must leave as you found it: depth test on with `gpu.depthTest(true)`, culling on, blending off, no vertex array bound.
+- Depth is reversed where the browser allows it (`gpu.reversed`); never compare depth by hand, use `viewZ`, `NEARER`, `SKY_DEPTH`.
+- Count your draws with `gpu.elements`, `gpu.arrays` or `gpu.stats`.
+- Randomness: `rng(seed)` and `hash(...)` from `core/math.js`, so that the city is the same on every machine.
+- Heavy work (meshes, decoding) belongs in a worker; the main thread may use about 3 ms per frame for uploads.
+- Regions come and go: `g.city.listeners.push((r) => ...)` is called when a region is ready; check `g.city.regions.has(key)` to drop your own data.
+
+## City data on the wire
+
+`web/data/city/index.json`: regions with their size in bytes, first row in the building table, codes of ground classes, styles, roof materials and the layout of the
+building table. `r_<rx>_<rn>.bin`: a container (`pipeline/container.py`, `core/container.js`), gzip, with named typed arrays.
+
+Units in region files: `x`, `z` in 2 cm from the centre of the region (`z` points south), `y` in cm above sea level.
+
+| Array | Record | Made by |
+|---|---|---|
+| `gv`, `gi` | ground vertices (x, z, y, normal as two signed bytes, class + attribute, parameter) and corners | `pack_ground.py` |
+| `wl` | walls: x0, z0, x1, z1, bottom, top, building, kind + flags, bays | `pack_buildings.py` |
+| `rv`, `ri` | roof vertices (x, z, y, normal, building, kind + material) and corners | `pack_buildings.py` |
+| `bt` | building table, 64 bytes each, layout in `pipeline/facade_table.py` | `pack_buildings.py` |
+| `sky` | share of visible sky, 256 x 256 cells of 4 m, row 0 in the north | `pack_sky.py` |
+
+To add data to the regions write `pipeline/pack_<part>.py` that saves `BUILD/pack/<part>/r_<rx>_<rn>.npz`; `pack.py` puts every array into the region files
+(array names must be unique; an array called `tiles` goes into the header as `meta.<part>`). Arrays of 16-bit records listed in `DELTA` in `pack.py` are stored as differences.
+
+Tiles: a region has 4 x 4 tiles of 256 m, index `4 * j + i`, `i` to the east, `j` to the north.
+
+The building of a wall or roof is an index in its region. In shaders `building(i, k)` reads texel `k` (0..3) of its table entry.
+
+## Landmark meshes
+
+`web/data/landmarks/index.json` and one container per landmark, made by Python scripts in `pipeline/landmarks/` with the kit in `pipeline/landmarks/kit.py`.
+Format, materials and levels of detail are described in `docs/LANDMARK_KIT.md`.
+
+## Solid world (`world/collide.js`, `g.solid.world`)
+
+`down(x, z, y, out)`, `ray(o, d, far, out)`, `sphere(p, r, callback)`; one `Chunk` of triangles per city tile within 180 m of the player. Other features add their own chunks
+(`g.solid.world.add('landmark:parliament', new Chunk(tri, surf))`).
+
+## Budgets (tier high, 1080p, at 60 frames per second on a middle-class graphics card)
+
+| What | Budget |
+|---|---|
+| Draw calls in a frame, all views | 600 |
+| Triangles in a frame, all views | 2 million |
+| Texture memory | 350 MB |
+| Main-thread time in a frame | 5 ms |
+| First load before one can play | 18 MB |
+| Data of the whole city | 80 MB |
+
+## Style
+
+Same as the files that exist: short functions, comments that say why, no dead code, numbers with a unit or a name. Errors are loud: throw, never swallow.

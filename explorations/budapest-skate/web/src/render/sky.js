@@ -45,7 +45,8 @@ export const WEATHER = {
 };
 // Extinction near the ground of clean air: about 25 km of sight on a clear day.
 
-const EXPOSURE_KEY = 0.62;                                         // brightness that the exposure aims at
+const EXPOSURE_KEY = 1.5;                                          // brightness that the exposure aims at
+const SKY_GAIN = 1.35;                                             // the model's sky is a little darker than measured skies
 
 export class Sky {
   constructor(g) {
@@ -90,7 +91,7 @@ export class Sky {
     // under clouds the light comes from the whole sky, white and even
     const cover = weather.cover, grey = cover * cover * (cover > 0.8 ? 1 : 0.55), gl = Math.max(0, Math.sin(el));
     const cloudLight = (0.055 + 0.20 * gl) * smooth(-0.12, 0.25, el) * lerp(1, 0.62, weather.wet);
-    const sh = st.sh.map((c, i) => c.map((v, k) => lerp(v, i === 0 ? cloudLight * [0.97, 1.0, 1.05][k] : i === 1 ? cloudLight * 0.35 : 0, grey)));
+    const sh = st.sh.map((c, i) => c.map((v, k) => lerp(v * SKY_GAIN, i === 0 ? cloudLight * [0.97, 1.0, 1.05][k] : i === 1 ? cloudLight * 0.35 : 0, grey)));
     const glowNight = 1.6e-5 * night;                              // the city lights up the air above it
     [1.0, 0.72, 0.46].forEach((k, c) => { sh[0][c] += glowNight * k * (1 + 2 * cover); sh[0][c] += 1.2e-6 * [0.6, 0.8, 1.2][c]; });
     const c = Math.cos(sun.azimuth - Math.PI / 2), s = Math.sin(sun.azimuth - Math.PI / 2);     // the map's x axis points to the sun
@@ -121,7 +122,7 @@ export class Sky {
     gpu.fullscreen();
   }
 
-  uniforms(u, r) { if (u.uSunSky) this.g.gpu.gl.uniform4f(u.uSunSky, this.sun.dir[0], this.sun.dir[2], this.exposure * lerp(1, 0.75, r.light.grey), 0); }
+  uniforms(u, r) { if (u.uSunSky) this.g.gpu.gl.uniform4f(u.uSunSky, this.sun.dir[0], this.sun.dir[2], this.exposure * SKY_GAIN * lerp(1, 0.75, r.light.grey), 0); }
 }
 
 // Turn the harmonics about the vertical axis. Order: 1, y, z, x, xy, yz, 3zz-1, xz, xx-yy (degree 2 is rebuilt from samples).
