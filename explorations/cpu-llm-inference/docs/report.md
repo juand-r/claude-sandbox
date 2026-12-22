@@ -83,9 +83,11 @@ The same rule lets the draft model propose rare tokens when they are likely. Tha
 
 ## 4.5 Attention in integers
 
-The attention layers compare each token with all earlier ones, so their cost grows with the length of the text. My first version computed this in 16-bit floating point, and passes became 60% slower at 4,000 tokens of context. A model that reasons at length gets there quickly.
+The attention layers compare each token with all earlier ones, so their cost grows with the length of the text. My first version computed this in 16-bit floating point, and rounds took 60% longer at 4,000 tokens of context than at 100. A model that reasons at length gets there quickly.
 
-Now keys, values and queries are 8-bit integers, each token with its own scale, and the matrix unit multiplies them. Attention weights are 16-bit integers, processed as two 8-bit halves. A pass at 4,000 tokens of context went from 43 to 28.5 ms, and at 7,000 tokens from 53 to 32 ms. The accuracy test of Section 4.2 did not change (0.0064 before and after).
+Now keys, values and queries are 8-bit integers, each token with its own scale, and the matrix unit multiplies them. Attention weights are 16-bit integers, processed as two 8-bit halves. One round (drafting and checking) at 4,000 tokens of context went from 43 to 28.5 ms, and at 7,000 tokens from 53 to 32 ms (Figure 2). The accuracy test of Section 4.2 did not change (0.0064 before and after).
+
+![Time of one round against the length of the context (median of three runs, all settings in the same session). With integer attention, a context of 7,000 tokens costs 21% more than one of 100; before, it cost twice as much.](fig_context.png)
 
 ## 4.6 Same output as plain generation
 
@@ -128,7 +130,7 @@ These attempts are recorded because they cost time and may save someone else som
 - **One model, one processor.** The engine is written for LFM3-1.7B with its DFlash2 draft model, and needs a processor with AMX (Intel servers since 2023). The weight layout and the tree check would carry over to other models. The convolution and attention code follows this model's structure.
 - **Greedy generation only.** The engine always picks the likeliest token. Sampling with a temperature is possible with tree drafts but not implemented; I would expect fewer accepted guesses.
 - **Predictability matters.** Speed depends on how well the draft model guesses. Maths and code go fastest, open-ended chat is slower, and languages other than English are much slower.
-- **Originality not checked.** Drafting, tree checking and AMX multiplication are known techniques. I have not searched the literature for the weight layout, the output-layer approximation with its fallback, or the integer attention, so I cannot say whether they are new.
+- **Originality.** Drafting, tree checking and AMX multiplication are known techniques. I made a short web search on the other parts and read only the search summaries, not the papers. SVD-Softmax (2017) already approximates an output layer by a low-rank one. Others make generation reproducible with integer arithmetic, or by fixing the order of sums. There is also earlier work on running DFlash drafts on Xeon processors. I found no description of the weight layout of Section 4.2, or of the fallback rule of Section 4.4, but the search was too short to call them new.
 
 # 9. Going to larger models
 
@@ -144,7 +146,7 @@ At 4.25 bits per weight, counting 1 MB as 2^20^ bytes:
 
 | Cache | Size | Weights at 4.25 bits | Read speed, 4 cores |
 |:------|-----:|---------------------:|--------------------:|
-| L1 data, 4 cores together | 192 KB | 0.37 million | not measured |
+| L1 data, 4 cores together | 192 KB | 0.37 million | 1,000 GB/s |
 | L2, 4 cores together | 8 MB | 15.8 million | 550 GB/s |
 | L3, shared with other customers | 260 MB | 513 million | 120 GB/s, up to about 200 MB |
 | Main memory | 15 GB | 30 billion | 55 to 65 GB/s |
