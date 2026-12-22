@@ -19,7 +19,7 @@ The engine is called ember, about 1,100 lines of C++ written for this project. I
 | GSM8K: ember / original weights | 88.7% / 87.3% | 50% and 54% / 65% |
 | IFEval: ember / original weights | 74.0% / 72.5% | 46% / 50% |
 
-: GSM8K are mathematics word problems, IFEval are instructions that a program can check. LFM3 reasoned before answering GSM8K, Qwen3 did not. "Original" is 16 bits for LFM3 and 8 bits for Qwen3. LFM3: 150 and 200 questions; Qwen3: 100 each, standard error 5 points. The two GSM8K results of ember with Qwen3 come from versions that differ only in rounding, which shows how much chance there is in these numbers.
+GSM8K are mathematics word problems, IFEval are instructions whose fulfilment a program can check. The percentages are correct answers. LFM3 reasoned before answering GSM8K, Qwen3 did not. "Original" is 16 bits for LFM3 and 8 bits for Qwen3. LFM3: 150 and 200 questions; Qwen3: 100 each, standard error 5 points. The two GSM8K results of ember with Qwen3 come from versions that differ only in rounding, which shows how much chance there is in these numbers.
 
 Two problems are open. The speed should grow with the number of cores (Section 2), and Qwen3 loses 11 to 15 points on GSM8K because its weights were cut to 4 bits (Section 7).
 
@@ -31,8 +31,8 @@ Generation goes in rounds. A small second model, the drafter, proposes a tree of
 
 **Measured** on this machine with 10 mixed prompts of 128 tokens, five times in turn, at two different moments (`py/scaling.py`; medians, in brackets the slowest and fastest run):
 
-| Threads | First run, tokens per second | ms per round | Second run, tokens per second | ms per round |
-|--:|:----------------------|-----:|:----------------------|-----:|
+| Threads | Run 1, tokens per second | Run 1, ms per round | Run 2, tokens per second | Run 2, ms per round |
+|-----------:|------------------:|---------------:|------------------:|---------------:|
 | 1 | 97 (96 to 102) | 41.3 | 93 (82 to 101) | 43.3 |
 | 2 | 189 (149 to 195) | 21.2 | 162 (157 to 191) | 24.8 |
 | 3 | 268 (248 to 279) | 14.9 | 214 (208 to 248) | 18.7 |
@@ -81,7 +81,8 @@ grep -o -w -e amx_tile -e amx_int8 -e avx512_fp16 -e gfni /proc/cpuinfo | sort -
 # 4. Setup
 
 ```
-git clone -b claude/relaxed-goodall-3jb8qm https://github.com/juand-r/claude-sandbox
+git clone -b claude/relaxed-goodall-3jb8qm \
+    https://github.com/juand-r/claude-sandbox
 cd claude-sandbox/explorations/cpu-llm-inference
 export EMBER_ROOT=/big/disk/ember EMBER_THREADS=16
 ./setup.sh engine qwen3 tests llamacpp
@@ -89,7 +90,7 @@ export EMBER_ROOT=/big/disk/ember EMBER_THREADS=16
 
 `EMBER_ROOT` receives everything that is not in git: models, data, the Python environment, llama.cpp. All scripts look there, and all engines use `EMBER_THREADS` threads. It needs g++ 13, Python 3.12, git, curl, unzip, and for llama.cpp also cmake and ninja.
 
-I rehearsed this from a fresh clone in an empty directory (engine, qwen3, tests). It took 11 minutes on 4 cores, 8.5 of them for GPTQ, the method that chooses the 4-bit weights. The result was identical, bit for bit, to the files behind all numbers here. To check yours:
+I rehearsed this from a fresh clone in an empty directory. On 4 cores the steps engine, qwen3 and tests took 11 minutes, 8.5 of them for GPTQ, the method that chooses the 4-bit weights; llamacpp and lfm3 took another 5. The resulting model files were identical, bit for bit, to the files behind all numbers here. To check yours:
 
 - GPTQ ends with "KL 0.1329 nats, same top token 0.8479".
 - `sha256sum $EMBER_ROOT/models/qwen3/target_gptq.gguf` begins with 35f75bf3, that of `draft_n4.gguf` with 4db79ef8.
@@ -98,8 +99,9 @@ I rehearsed this from a fresh clone in an empty directory (engine, qwen3, tests)
 Another processor may round differently inside PyTorch. Then the checksums change, but the KL should stay within a few thousandths; judge by the quality tests:
 
 ```
-$EMBER_ROOT/venv/bin/python py/eval_qwen3.py gsm8k 100 direct /tmp/gsm8k.jsonl 1024
-$EMBER_ROOT/venv/bin/python py/score.py gsm8k results/small_models/sm_q06q8_gsm8k.jsonl /tmp/gsm8k.jsonl
+PY=$EMBER_ROOT/venv/bin/python
+$PY py/eval_qwen3.py gsm8k 100 direct /tmp/g.jsonl 1024
+$PY py/score.py gsm8k results/small_models/sm_q06q8_gsm8k.jsonl /tmp/g.jsonl
 ```
 
 The downloads come from huggingface.co (which redirects to us.aws.cdn.hf.co), github.com, raw.githubusercontent.com, pypi.org, files.pythonhosted.org and download.pytorch.org. A machine with a restricted network must allow these.
@@ -109,12 +111,17 @@ The downloads come from huggingface.co (which redirects to us.aws.cdn.hf.co), gi
 In this order, because each result decides whether the next one means anything. Nothing else may run at the same time.
 
 ```
+PY=$EMBER_ROOT/venv/bin/python
+F="-std=c++20 -O3 -march=sapphirerapids"
 # one CPU per physical core, all on the first socket (NUMA node 0)
-C=$(lscpu -p=CPU,CORE,NODE | awk -F, '!/^#/ && $3 == 0 && !s[$2]++ { print $1 }' | head -$EMBER_THREADS | paste -sd,)
-PY=$EMBER_ROOT/venv/bin/python; F="-std=c++20 -O3 -march=sapphirerapids"
+C=$(lscpu -p=CPU,CORE,NODE |
+    awk -F, '!/^#/ && $3 == 0 && !s[$2]++ { print $1 }' |
+    head -$EMBER_THREADS | paste -sd,)
 
-g++ $F -o build/membw bench/membw.cpp -lpthread         && taskset -c $C build/membw 1 4 8 16
-g++ $F -Isrc -o build/barrier bench/barrier.cpp -lpthread && taskset -c $C build/barrier 2 4 8 16
+g++ $F -o build/membw bench/membw.cpp -lpthread
+g++ $F -Isrc -o build/barrier bench/barrier.cpp -lpthread
+taskset -c $C build/membw 1 4 8 16
+taskset -c $C build/barrier 2 4 8 16
 taskset -c $C $PY py/scaling.py 3 1,2,4,8,12,16 results/qwen3/scaling_NAME.json
 taskset -c $C $PY py/bench_qwen3.py 30 results/qwen3/speed_NAME.json
 ```
@@ -128,7 +135,8 @@ To see where the time inside a pass goes (multiplying, attention, waiting, ...):
 
 ```
 g++ $F -w -DQWEN3 -DPROFILE -o build/prof src/main.cpp -lpthread
-echo "16 4352 17408" | taskset -c $C build/prof -m $EMBER_ROOT/models/qwen3/target_gptq.gguf \
+echo "16 4352 17408" | taskset -c $C build/prof \
+    -m $EMBER_ROOT/models/qwen3/target_gptq.gguf \
     --sketch $EMBER_ROOT/data/qwen3_sketch.bin -t $EMBER_THREADS bench
 ```
 
@@ -149,12 +157,12 @@ echo "16 4352 17408" | taskset -c $C build/prof -m $EMBER_ROOT/models/qwen3/targ
 
 **Threads.** One fixed team; every step is divided among all threads and ends at a barrier, 13 per layer. Matrix multiplications are handed out panel by panel, and a thread that is done takes panels from the others. The other steps are divided evenly in advance. Several steps have few pieces, which will matter above 8 threads:
 
-| Step (`src/engine.h`) | Pieces | Threads that get work |
-|:---------------------------------------------------------|------:|------:|
-| attention, and preparing queries, keys and values | 8 | 8 |
-| work on the 1,024 features (norms, residuals, quantizing) | 16 | 16 |
-| choice of the tree | 7 | 7 |
-| matrices `o_proj` and `down_proj` | 32 | 2 pieces per thread at 16 |
+| Step (`src/engine.h`) | Pieces | Consequence |
+|:-----------------------------------|----:|:-----------------------------------|
+| attention, preparing its inputs | 8 | at most 8 threads get work |
+| norms, residuals, quantizing (1,024 features) | 16 | at most 16 threads get work |
+| choice of the tree | 7 | at most 7 threads get work |
+| matrices `o_proj` and `down_proj` | 32 | 2 pieces per thread at 16 threads, so nobody can help a slow one |
 
 **Files.** `src/kern.h`: weight formats, multiplication, attention, threads. `src/engine.h`: model, drafter, generation. `src/arch.h`: shapes and constants of both models. `src/main.cpp`: command line.
 
@@ -164,7 +172,7 @@ In this order. The gains are my estimates, not measurements.
 
 **1. Give every thread work.** Cut the attention into 16 or 32 pieces instead of 8, and the features into blocks of 32 or 16. At 16 threads the 8 pieces cost about 0.3 ms per round. This is a small change.
 
-**2. Fewer barriers.** Most of the time that cores do not shorten is waiting. Of the 13 barriers per layer, 8 serve only to find the scale of the activations: one to add up what the threads found, one after quantizing, four times per layer. With scales fixed in advance from calibration text, each thread could quantize its own results as it produces them. The norms need one sum per block, which can be applied after the multiplication. I expect 5 to 7 barriers per layer. The quality must be tested again afterwards, because a few activations are far larger than the rest.
+**2. Fewer barriers.** What more cores do not shorten is the waiting and the small steps between the multiplications. Of the 13 barriers per layer, 8 serve only to find the scale of the activations: one to add up what the threads found, one after quantizing, four times per layer. With scales fixed in advance from calibration text, each thread could quantize its own results as it produces them. The norms need one sum per block, which can be applied after the multiplication. I expect 5 to 7 barriers per layer. The quality must be tested again afterwards, because a few activations are far larger than the rest.
 
 **3. 8-bit weights, if the memory is fast enough.** This would recover the lost quality: at 8 bits Qwen3 answers 65% of GSM8K instead of 50 to 54%. A pass then reads about 440 MB instead of 224. On 4 cores this would cost about a third of the speed, on 16 cores with 200 GB/s perhaps a fifth. It needs a new kernel, simpler than the present one because nothing has to be unpacked. Keeping only some matrices at 8 bits helps little, because the loss is spread over all layers (`py/sensitivity_qwen3.py`).
 
@@ -181,7 +189,7 @@ If quality matters more than reaching 1,000, LFM3-1.7B is the better model. Its 
 - **llama.cpp's server applies a repetition penalty** taken from the model file, even at temperature 0. Always send `"repeat_penalty": 1`. This spoiled four hours of comparisons.
 - **Compare quality with 8 or 16 bits,** never only with another 4-bit file. I first missed Qwen3's loss that way.
 - **Threads go to the allowed CPUs in order.** Without `taskset`, 16 threads on a machine with two hardware threads per core can end up on 8 cores, depending on how the CPUs are numbered. Weights are placed in the memory of the socket where the program starts, so stay on one socket.
-- **Large memory pages.** The engine asks for pages of 2 MB. `/sys/kernel/mm/transparent_hugepage/enabled` must be set to `madvise` or `always`. I have not measured the loss without them.
+- **Large memory pages.** The engine asks for pages of 2 MB. The Linux setting for this (`enabled` in `/sys/kernel/mm/transparent_hugepage`) must be `madvise` or `always`. I have not measured the loss without them.
 - **More threads than CPUs** gives the right text but crawls. To test that case, replace `_mm_pause()` by `sched_yield()` in a copy of `src/kern.h`.
 - **The repository is public.** Do not commit the no_robots prompts (licence CC BY-NC) or the token counts of Liquid4All/lfm3-metal (no licence), nor LFM3's sketch, which was made from them. Large model files do not belong in git either.
 
@@ -199,4 +207,4 @@ Open, for you to decide:
 
 # 10. LFM3 on the new machine
 
-`./setup.sh lfm3` downloads the model and its drafter. The engine then runs without a sketch of the output layer, a few percent slower. To make the sketch, see [../README.md](../README.md); it needs `token_freq_mix.npy` from github.com/Liquid4All/lfm3-metal. `py/ask.py` answers questions typed in.
+`./setup.sh lfm3` downloads the model and its drafter. The engine then runs without a sketch of the output layer, about 20% slower (5 prompts, 3 runs), with the same text. To make the sketch, see [../README.md](../README.md); it needs `token_freq_mix.npy` from github.com/Liquid4All/lfm3-metal. `SKETCH= $PY py/ask.py` answers questions typed in; leave out `SKETCH=` once the sketch exists.
