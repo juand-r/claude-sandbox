@@ -2,3 +2,6 @@
 __pycache__/
 data/
 *.so
+# live output of a running grid; finished results are copied into results/ and committed
+/results.jsonl
+/results/grid.log

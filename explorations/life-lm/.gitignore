@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.so
+*.o
+/scratch/
+# Project Gutenberg text, downloaded (see ../fly-writes/README.md)
+/train/data/
