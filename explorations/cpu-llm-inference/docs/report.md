@@ -1,0 +1,154 @@
+---
+title: "Fast text generation on four CPU cores"
+date: "22 December 2026"
+---
+
+# 1. Result
+
+The task was to generate text from a language model as fast as possible, on a CPU only, for one user at a time, and to lose at most one or two percentage points on standard benchmarks.
+
+I wrote an inference engine for this, called ember (C++, about 1,000 lines). It runs LFM3-1.7B, a model with 1.7 billion weights, on four cores of an Intel server processor. Table 1 compares it with llama.cpp, the most widely used CPU engine, on the same machine, the same 4-bit weights and the same 50 prompts.
+
+@@TABLE1@@
+
+@@SUMMARY@@
+
+Three ideas account for the speed. Each is explained in Section 4.
+
+- One pass over the weights checks 16 tokens instead of producing one. On this machine a pass takes nearly the same time for 16 tokens as for one.
+- The weights are stored in a 4-bit layout designed for the processor's matrix unit, so that unpacking them keeps up with the memory.
+- Everything else that reads memory was made smaller: the output layer, the attention cache and the draft model's vocabulary.
+
+# 2. Set-up
+
+**Machine.** A cloud virtual machine with 4 virtual CPUs of an Intel Xeon at 2.1 GHz nominal, and 15 GB of memory. The model number (207) points to the Emerald Rapids generation; that is an inference, since the processor does not report its name. It has AMX, a unit that multiplies small matrices of 8-bit integers. No GPU was used at any point.
+
+**Model.** LFM3-1.7B by Liquid AI (October 2026). Its 24 layers are a mix: 13 use short convolutions, 6 attend to the whole text, and 5 attend to the last 256 tokens. The developers publish a 4-bit version that was trained for that precision, and small draft models that propose several tokens at once. I use both unchanged. The model writes out its reasoning before it answers, unless told not to.
+
+**Baseline.** llama.cpp, commit 71cc0a4, compiled on this machine with AMX support. I measured it in two settings: plain, and with the same draft model as mine. For the latter I tried 2 to 15 drafted tokens and kept the fastest, which was 7.
+
+**Speed.** Tokens per second for a single stream, always choosing the likeliest token, counted from the first generated token on. The time to process the prompt is reported separately. The machine is shared with other customers, and its speed drifts by 10 to 25% within minutes. So all speed comparisons interleave the variants, and I compare only numbers from the same run.
+
+**Quality.** The reference is the original model in 16-bit precision, run by llama.cpp. Section 6 gives the tests.
+
+# 3. Why generation is slow on a CPU
+
+A language model produces one token per pass over its weights. The weights of this model take about 0.9 GB at 4 bits, far more than the caches hold, so every pass reads them from main memory.
+
+**Observation.** This machine reads 55 to 65 GB per second from memory with all four cores. Reading the weights once therefore takes about 13 ms, whatever is done with them. The arithmetic for one token needs far less than that: from the cache, the matrix unit processes weights at about 100 GB per second, and it does so for 1 or for 16 tokens alike.
+
+**Observation.** Figure 1 shows the time of one pass of the finished engine, without the output layer, for different numbers of tokens. One token takes 19.9 ms and sixteen take 22.2 ms. The seventeenth adds 9 ms at once, because the matrix unit works on blocks of 16 rows and has to start a second block.
+
+![Time of one pass over the model against the number of tokens processed in it (median of 25 passes, interleaved). Sixteen tokens cost 12% more than one; the seventeenth starts a second block of the matrix unit and costs 40% more.](fig_pass_time.png)
+
+**Interpretation.** The time goes into reading the weights, and 15 of the 16 places in each pass are free. The way to generate faster is to have something useful in those places.
+
+I also tested the opposite approach, to avoid reading from memory. The shared 260 MB cache could hold the draft model while the large model streams past it. It does not work: after each pass over the large model, even 32 MB of other data had been pushed out and came back at memory speed.
+
+# 4. The engine
+
+## 4.1 A tree of drafted tokens
+
+The free places are filled with guesses. A small draft model proposes how the text might continue. The large model then checks all guesses in one pass, and keeps those that it would have written itself. This technique is known as speculative decoding. The draft model used here, DFlash2, is published with LFM3.
+
+DFlash2 proposes the next 15 positions at once, with several candidates for each. From these I build a tree of the 15 likeliest continuations. Its first level holds alternatives for the next token, the second level holds continuations of those, and so on. Together with the last accepted token, the tree fills the 16 places of a pass exactly.
+
+On average, 5.7 tokens per pass are accepted. Larger trees raise this only slightly: 31 guesses give 6.3 tokens per pass but the pass takes 27% longer.
+
+The same draft model helps llama.cpp much less. It checks a single chain of guesses rather than a tree, and in its implementation more tokens in a pass cost more time: beyond 7 drafted tokens it becomes slower again.
+
+## 4.2 A weight layout for the matrix unit
+
+The published 4-bit format stores weights in groups of 32 with one scale factor per group. The matrix unit multiplies 8-bit integers and adds up long rows. It cannot apply a different scale to every group along the way, so an engine normally has to interrupt the sum after each group of 32.
+
+My layout folds the scale into the weight before the multiplication. Each group's scale becomes an 8-bit number b, and a weight q (4 bits) becomes the 8-bit integer round(q b / 8). There are only 16 possible values of q, so for a given b this is a table with 16 entries. The processor looks up 64 such entries with one instruction. The matrix unit can then sum over whole rows.
+
+The cost of unpacking does not depend on how many tokens are multiplied, so checking 16 guesses costs hardly more than one. The layout takes 4.25 bits per weight, including the scales.
+
+**Accuracy.** The inputs to each multiplication are rounded to 8 bits as well. With one scale per token this rounding changed the model's predictions more than I wanted. One scale per 512 inputs removes about two thirds of the effect at no measurable cost in time. (The measure is the KL divergence from llama.cpp's predictions, which fell from 0.019 to 0.006. For comparison, the 4-bit model itself is at 0.071 from the original.)
+
+## 4.3 Sixteen tokens per vector
+
+The multiplications are not everything: normalization, gates, convolutions and residual additions also take time. All data between layers is stored so that one 512-bit vector holds the same feature of 16 tokens. Each such step then processes the whole tree at once. The convolutions need, for each token, the previous six tokens on its own branch of the tree; a single permutation instruction per position collects them.
+
+## 4.4 The output layer
+
+The last step compares the result with all 128,000 vocabulary entries. That reads another 139 MB per pass.
+
+Most of these entries are rare. The engine scores the 48,000 most frequent tokens in full, and the other 80,000 through a low-rank approximation of their scores. The approximation was fitted to the model's own internal states while it answered chat, maths and multilingual prompts. The best 24 candidates are then scored exactly. This reads 63 MB instead of 139 MB.
+
+**A failure, and its repair.** My first version gave the same output as the full layer on English, maths and code, and I took it to be safe. In a test with prompts in 12 languages it changed all 24 answers. In these languages a third of all tokens are among the "rare" 80,000. The engine now falls back to the full layer in two situations: when a rare token has occurred within the last 64 tokens, or when the approximation leaves too small a margin. On English text this happens in roughly 10% of the passes. On 16,180 held-out positions the combination made no error, about half of them from the 12 languages.
+
+The same rule lets the draft model propose rare tokens when they are likely. That raised the accepted tokens per pass in the 12 languages from 1.9 to 2.5. They remain much slower than English, because the draft model knows them less well.
+
+## 4.5 Attention in integers
+
+The attention layers compare each token with all earlier ones, so their cost grows with the length of the text. My first version computed this in 16-bit floating point, and passes became 60% slower at 4,000 tokens of context. A model that reasons at length gets there quickly.
+
+Now keys, values and queries are 8-bit integers, each token with its own scale, and the matrix unit multiplies them. Attention weights are 16-bit integers, processed as two 8-bit halves. A pass at 4,000 tokens of context went from 43 to 28.5 ms, and at 7,000 tokens from 53 to 32 ms. The accuracy test of Section 4.2 did not change (0.0064 before and after).
+
+## 4.6 Same output as plain generation
+
+Checking guesses should not change what the model writes. In floating point that is harder than it sounds. A guessed token sits in another place of the attention cache than it will after it has been accepted, so sums run in another order and differ in the last digit. Now and then this flips a close decision between two words.
+
+In ember all sums over a variable set of tokens are integer sums, which do not depend on the order. Generation with the tree therefore gives the same tokens as plain generation. I verified this on @@EXACT@@.
+
+An earlier version of this claim was wrong. It rested on 800 tokens of English, and the multilingual test exposed the difference described above.
+
+## 4.7 Optional: accepting near-ties
+
+A guess can be useful even if it is not the model's first choice. With the option `--slack x`, a guess is also accepted if the large model gives it at least exp(-x) times the probability of its favourite; for x = 0.5 that is 61%, for x = 1 it is 37%. This changes the output, so it is off by default. Section 6 reports its effect on quality.
+
+# 5. Speed
+
+@@SPEED@@
+
+# 6. Quality
+
+@@QUALITY@@
+
+# 7. What did not help
+
+These attempts are recorded because they cost time and may save someone else some. Numbers are in `NOTES.md` and `results/`.
+
+| Idea | Outcome |
+|:-----|:--------|
+| Keep the draft model in the shared cache | The large model pushes it out on every pass |
+| Read ahead across layers, during other work | No gain over reading a fixed 17 KB ahead |
+| Trees of 19 to 31 guesses | More tokens per pass, but passes take 26 to 31% longer |
+| Different preference for deep or wide trees | The draft model's own probabilities were best |
+| Drafts copied from earlier text | At most 1% more tokens per pass, even if merged perfectly |
+| Drop the least useful neurons | The work is spread evenly; even the weakest 10% carry 2 to 5% of the output |
+| Low-rank output layer for the draft model as well | Loses as many good guesses as it saves time (estimated, not run) |
+
+: Ideas that were tested and dropped.
+
+# 8. Limits
+
+- **One model, one processor.** The engine is written for LFM3-1.7B with its DFlash2 draft model, and needs a processor with AMX (Intel servers since 2023). The weight layout and the tree check would carry over to other models. The convolution and attention code follows this model's structure.
+- **Greedy generation only.** The engine always picks the likeliest token. Sampling with a temperature is possible with tree drafts but not implemented; I would expect fewer accepted guesses.
+- **Predictability matters.** Speed depends on how well the draft model guesses. Maths and code go fastest, open-ended chat is slower, and languages other than English are much slower.
+- **Originality not checked.** Drafting, tree checking and AMX multiplication are known techniques. I have not searched the literature for the weight layout, the output-layer approximation with its fallback, or the integer attention, so I cannot say whether they are new.
+
+# 9. Going to larger models
+
+This section is an estimate, not a measurement. The time per pass is dominated by reading the weights, so it should grow in proportion to their size. A model with 8 billion dense weights would take roughly five times as long per pass on this machine. It would generate about 40 to 50 tokens per second if a draft model of similar quality exists for it. Mixture-of-experts models read only a part of their weights per token. For them the advantage of checking 16 tokens at once shrinks, because different tokens need different parts.
+
+# 10. Reproducing the results
+
+@@REPRO@@
+
+# Appendix: how many weights fit in the caches?
+
+At 4.25 bits per weight, counting 1 MB as 2^20^ bytes:
+
+| Cache | Size | Weights at 4.25 bits | Read speed, 4 cores |
+|:------|-----:|---------------------:|--------------------:|
+| L1 data, 4 cores together | 192 KB | 0.37 million | not measured |
+| L2, 4 cores together | 8 MB | 15.8 million | 550 GB/s |
+| L3, shared with other customers | 260 MB | 513 million | 120 GB/s, up to about 200 MB |
+| Main memory | 15 GB | 30 billion | 55 to 65 GB/s |
+
+: Cache sizes and what they hold.
+
+A model that fits into L3, up to about 400 million weights in practice, would run at about twice the speed per byte. LFM3-1.7B is about four times too large.

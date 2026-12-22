@@ -1,0 +1,11 @@
+ 1 tokens, prefetch  4352, then  17408: median 19.86 ms, best quarter 19.17
+ 2 tokens, prefetch  4352, then  17408: median 20.44 ms, best quarter 19.86
+ 4 tokens, prefetch  4352, then  17408: median 20.75 ms, best quarter 20.04
+ 8 tokens, prefetch  4352, then  17408: median 21.59 ms, best quarter 20.23
+12 tokens, prefetch  4352, then  17408: median 21.79 ms, best quarter 21.04
+16 tokens, prefetch  4352, then  17408: median 22.18 ms, best quarter 20.81
+17 tokens, prefetch  4352, then  17408: median 31.45 ms, best quarter 28.60
+20 tokens, prefetch  4352, then  17408: median 31.75 ms, best quarter 28.94
+24 tokens, prefetch  4352, then  17408: median 31.20 ms, best quarter 29.14
+28 tokens, prefetch  4352, then  17408: median 30.35 ms, best quarter 28.30
+32 tokens, prefetch  4352, then  17408: median 30.48 ms, best quarter 29.02
