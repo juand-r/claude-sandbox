@@ -69,9 +69,12 @@ struct Team {
     int T; std::function<void(int)> job; std::vector<std::thread> th;
     alignas(64) std::atomic<int> cnt{0}; alignas(64) std::atomic<int> ep{0}; struct alignas(64) Ctr { std::atomic<uint64_t> v{0}; }; Ctr next[64];  // items taken from the front (high half) and from the back (low half)
     alignas(64) std::atomic<int> jobs{0}; alignas(64) std::atomic<int> done{0}; std::atomic<bool> quit{false};
-    static void pin(int c) { cpu_set_t s; CPU_ZERO(&s); CPU_SET(c, &s); pthread_setaffinity_np(pthread_self(), sizeof s, &s); }
+    std::vector<int> cpus;  // the CPUs this process may use (all, or those given by taskset or numactl); thread i is pinned to the i-th
+    void pin(int i) const { cpu_set_t s; CPU_ZERO(&s); CPU_SET(cpus[i % cpus.size()], &s); if (pthread_setaffinity_np(pthread_self(), sizeof s, &s)) die("cannot pin a thread"); }
     explicit Team(int T) : T(T) {
         if (syscall(SYS_arch_prctl, 0x1023, 18)) die("the kernel refused AMX");
+        if (T < 1 || T > 64) die("1 to 64 threads");  // several arrays have 64 places
+        cpu_set_t may; if (sched_getaffinity(0, sizeof may, &may)) die("cannot read the allowed CPUs"); for (int c = 0; c < CPU_SETSIZE; c++) if (CPU_ISSET(c, &may)) cpus.push_back(c);
         pin(0);
         for (int i = 1; i < T; i++) th.emplace_back([this, i] {
             pin(i); int seen = 0;

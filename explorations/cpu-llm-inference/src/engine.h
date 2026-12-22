@@ -135,14 +135,18 @@ struct Engine {
 
     // --- building blocks -----------------------------------------------------------------------------------------
     // Per-token statistics gathered by each thread over the features it handled, then combined.
-    struct Acc { __m512 ss[GM], mx[GM][SEGMAX]; Acc() { memset(this, 0, sizeof *this); }  // mx: largest |x| per segment of inputs
-        void sq(int g, __m512 x) { ss[g] = _mm512_fmadd_ps(x, x, ss[g]); }
+    // Sums of squares are kept per block of 64 features, the unit in which `features` divides the work, and added in the order of the blocks,
+    // so that results do not depend on the number of threads.
+    // ss before `reduce`: a thread's own sum that is not kept by block (the drafter's probability mass); after it: the total.
+    struct Acc { __m512 ss[GM], sb[GM][H / 64], mx[GM][SEGMAX]; Acc() { memset(this, 0, sizeof *this); }  // mx: largest |x| per segment of inputs
+        void sq(int g, int f, __m512 x) { __m512& b = sb[g][f / 64]; b = _mm512_fmadd_ps(x, x, b); }
         void big(int g, int f, __m512 x) { __m512& m = mx[g][f / (64 * SEG)]; m = _mm512_max_ps(m, _mm512_abs_ps(x)); } };
     struct alignas(64) Slot { Acc a; }; std::vector<Slot> slots = std::vector<Slot>(2 * 64); struct alignas(64) Ph { int v = 0; }; Ph phase[64];
     Acc reduce(int tid, const Acc& a, int K = H) { SPAN(5);  // contains a barrier; two alternating sets of slots, so nobody overwrites what others still read
-        const int p = phase[tid].v ^= 1, G = GM, ns = (K / 64 + SEG - 1) / SEG; Acc& mine = slots[p * 64 + tid].a; for (int g = 0; g < G; g++) { mine.ss[g] = a.ss[g]; for (int i = 0; i < ns; i++) mine.mx[g][i] = a.mx[g][i]; }
+        auto first = [&](int t) { return K == H ? H / 64 * t / tm.T : 0; };  // blocks of thread t; only sums over the H features of the residual are kept by block
+        const int p = phase[tid].v ^= 1, G = GM, ns = (K / 64 + SEG - 1) / SEG; Acc& mine = slots[p * 64 + tid].a; for (int g = 0; g < G; g++) { mine.ss[g] = a.ss[g]; for (int b = first(tid); b < first(tid + 1); b++) mine.sb[g][b] = a.sb[g][b]; for (int i = 0; i < ns; i++) mine.mx[g][i] = a.mx[g][i]; }
         tm.bar(); Acc r;
-        for (int t = 0; t < tm.T; t++) for (int g = 0; g < G; g++) { const Acc& x = slots[p * 64 + t].a; r.ss[g] = _mm512_add_ps(r.ss[g], x.ss[g]); for (int i = 0; i < ns; i++) r.mx[g][i] = _mm512_max_ps(r.mx[g][i], x.mx[g][i]); }
+        for (int t = 0; t < tm.T; t++) for (int g = 0; g < G; g++) { const Acc& x = slots[p * 64 + t].a; r.ss[g] = _mm512_add_ps(r.ss[g], x.ss[g]); for (int b = first(t); b < first(t + 1); b++) r.ss[g] = _mm512_add_ps(r.ss[g], x.sb[g][b]); for (int i = 0; i < ns; i++) r.mx[g][i] = _mm512_max_ps(r.mx[g][i], x.mx[g][i]); }
         return r;
     }
     static __m512 inv_rms(__m512 ss, int n) { return _mm512_div_ps(_mm512_set1_ps(1), _mm512_sqrt_ps(_mm512_fmadd_ps(ss, _mm512_set1_ps(1.f / n), _mm512_set1_ps(EPS)))); }
@@ -187,11 +191,11 @@ struct Engine {
     Acc add_op(int tid, int G, float* hh, const float* post, const __m512* inv, const float* next, float* tap) {
         SPAN(6); Acc c;
         if constexpr (!LFM) { const bool add = inv; for (int g = 0; g < G; g++) features(tid, H, [&](int f) { float* p = hh + (g * H + f) * W; __m512 x = _mm512_load_ps(p);  // no norm after the block
-            if (add) { x = _mm512_add_ps(_mm512_load_ps(o + (g * H + f) * W), x); _mm512_store_ps(p, x); } if (tap) _mm512_store_ps(tap + (g * H + f) * W, x); c.sq(g, x); c.big(g, f, mulf(x, next[f])); }); return c; }
+            if (add) { x = _mm512_add_ps(_mm512_load_ps(o + (g * H + f) * W), x); _mm512_store_ps(p, x); } if (tap) _mm512_store_ps(tap + (g * H + f) * W, x); c.sq(g, f, x); c.big(g, f, mulf(x, next[f])); }); return c; }
         for (int g = 0; g < G; g++) features(tid, H, [&](int f) { float* p = hh + (g * H + f) * W; __m512 x = _mm512_load_ps(p);
             if (post) { x = _mm512_fmadd_ps(_mm512_load_ps(o + (g * H + f) * W), mulf(inv[g], post[f]), x); _mm512_store_ps(p, x); }
             if (tap) _mm512_store_ps(tap + (g * H + f) * W, x);
-            c.sq(g, x); c.big(g, f, mulf(x, next[f])); });
+            c.sq(g, f, x); c.big(g, f, mulf(x, next[f])); });
         return c;
     }
     void quant_h(int tid, int G, const float* hh, const Acc& c, const float* next, __m512* inv) {
@@ -199,7 +203,7 @@ struct Engine {
         quant(tid, H, ax, G, c, inv, [&](int g, int f) { return mulf(_mm512_load_ps(hh + (g * H + f) * W), next[f]); });
     }
     void embed_rows(int tid, const int* id, int n, float* hh) {
-        for (int g = 0; g * 16 < n; g++) for (int f = H / 16 * tid / tm.T * 16; f < H / 16 * (tid + 1) / tm.T * 16; f += 16) { __m512 x[16];
+        for (int g = 0; g * 16 < n; g++) for (int f = H / 64 * tid / tm.T * 64; f < H / 64 * (tid + 1) / tm.T * 64; f += 16) { __m512 x[16];  // divided as in `features`: add_op follows without a barrier
             for (int r = 0; r < 16; r++) x[r] = g * 16 + r < n ? _mm512_cvtxph_ps(_mm256_loadu_ph(embed + (size_t)id[g * 16 + r] * H + f)) : _mm512_setzero_ps();
             tr16(x); for (int j = 0; j < 16; j++) _mm512_store_ps(hh + (g * H + f + j) * W, x[j]); }
     }
@@ -401,7 +405,7 @@ struct Engine {
             c = Acc(); features(tid, H, [&](int f) { const __m512 y = dconv(_mm512_mul_ps(_mm512_load_ps(dh + f * W), mulf(inv[0], norm[f])), &bs[0], kc, f); _mm512_store_ps(xc + f * W, y); c.big(0, f, y); });
             c = reduce(tid, c); quant(tid, H, ax, 1, c, nullptr, [&](int, int f) { return _mm512_load_ps(xc + f * W); }); };
         auto conv_out = [&](const std::vector<float>& bs, const std::vector<float>& norm) {  // dh += conv(o)
-            c = Acc(); features(tid, H, [&](int f) { const __m512 x = _mm512_add_ps(_mm512_load_ps(dh + f * W), dconv(_mm512_load_ps(o + f * W), &bs[2 * H], kc + 2 * GROUPS * W, f)); _mm512_store_ps(dh + f * W, x); c.sq(0, x); c.big(0, f, mulf(x, norm[f])); }); };
+            c = Acc(); features(tid, H, [&](int f) { const __m512 x = _mm512_add_ps(_mm512_load_ps(dh + f * W), dconv(_mm512_load_ps(o + f * W), &bs[2 * H], kc + 2 * GROUPS * W, f)); _mm512_store_ps(dh + f * W, x); c.sq(0, f, x); c.big(0, f, mulf(x, norm[f])); }); };
         if constexpr (!LFM) for (int l = 0; l < DL; l++) { DLayer& y = DLs[l]; const bool last = l + 1 == DL;
             c = reduce(tid, c); quant_h(tid, 1, dh, c, y.in_norm.data(), inv); matmul(tid, y.qkv, ax, B, qk); tm.bar();
             c = reduce(tid, attention(tid, qk, y.qkv.N, B, rv_d, y.qn, y.kn, y.kv, p0, 0, [](int) { return 0; }, [](int) { return (1u << B) - 1; }, false), HA);
