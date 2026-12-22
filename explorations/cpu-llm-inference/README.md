@@ -6,6 +6,7 @@ An inference engine ("ember") that generates text on a CPU as fast as possible, 
 - To continue on another machine, or to start reading: [docs/HANDOFF.md](docs/HANDOFF.md) ([PDF](docs/HANDOFF.pdf)).
 - LFM3, the full story: [docs/report.pdf](docs/report.pdf) (or [docs/report.md](docs/report.md)).
 - Qwen3 and the attempt at 1,000 tokens per second: [docs/PLAN_1000.md](docs/PLAN_1000.md).
+- Training for 4 bits, planned: Section 8 of the handoff document; what the literature says: [docs/TRAINING_NOTES.md](docs/TRAINING_NOTES.md).
 - What was tried, in order, including mistakes: [NOTES.md](NOTES.md).
 
 Needs Linux and an Intel processor with AMX, AVX512-FP16 and GFNI (Xeon, 2023 or later), and g++ 13 or later.
@@ -38,6 +39,7 @@ shows no licence file). Without a sketch the engine also works: use `--freq coun
 - `py/ab_qwen3.py` compares builds or options of ember-qwen3, speed and text; `py/scaling.py` speed by number of threads; `py/bench_qwen3.py` against llama.cpp;
   `py/eval_qwen3.py` and `score.py` quality; `gptq_qwen3.py`, `convert_qwen3.py`, `fit_sketch.py` make its files;
   `rounding_qwen3.py`, `attention8_qwen3.py` show which roundings cost quality.
+- `py/acceptance_qwen3.py` compares the tokens per round of several versions of the main model with the same drafter.
 - LFM3: `py/test_exact.py` checks that drafting does not change the output. `py/final_bench.py` speed comparison with llama.cpp.
   `py/eval_data.py`, `eval_llamacpp.py`, `eval_ember.py`, `score.py` quality tests. `py/ab.py` speed of two builds or options (needs the token counts in `$EMBER_ROOT/liquid4all/lfm3-metal/`). `py/figures.py` figures. `docs/build.sh` report.md to PDF.
 - `bench/` small programs that measure memory, caches and kernels; `results/` what everything printed.

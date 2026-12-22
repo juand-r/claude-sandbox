@@ -1,0 +1,12 @@
+mixed  target_gptq.gguf     4.58 tokens per round
+mixed  target_n4.gguf       4.05 tokens per round; per prompt -0.52 (standard error 0.11) against the first
+GSM8K  target_gptq.gguf     5.14 tokens per round
+GSM8K  target_n4.gguf       4.27 tokens per round; per prompt -0.86 (standard error 0.11) against the first
+
+Without a tree (22 December 2026): the 100 GSM8K questions of the quality test, whole answers of at most 2,048 tokens, a single line of 7 drafted tokens
+single line of 7            4.70 tokens per round over all; 4.77 averaged over answers (standard error 0.07); 28601 tokens
+tree of 15 (saved run 2)    5.33 tokens per round over all; 5.42 averaged over answers (standard error 0.07); 27293 tokens
+Published for this drafter with the original weights and a single line of 7, all 1,319 GSM8K questions: 5.61 over all, 5.70 averaged over answers
+(huggingface.co/QuanshengGu/Qwen3-0.6B-DSpark, evaluation/benchmark.csv, accept_micro and accept_macro, non-thinking).
+Ember has no option for a single line. To repeat this: in a copy of src/engine.h, function draft_tree, put "f.clear();" before
+"if (d < DEPTHS) for (int i = 0; i < SK; i++) f.push_back(...)", build with -DQWEN3 and run with --nodes 7.

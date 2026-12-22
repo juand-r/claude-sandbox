@@ -169,3 +169,13 @@ src/engine.h ("ember"): AMX multiply over 4-bit weights, up to 32 token rows per
   the engine uses the exact one. Cause: queries and keys at 8 bits with one scale per token and head (py/attention8_qwen3.py, results/qwen3/attention8.txt). In
   PyTorch this costs KL 0.0138 on the original weights, more than 8-bit activations in all matrices (0.0063). A factor per dimension that makes
   queries and keys equally large reduces it to 0.0019. With 4-bit weights and 8-bit activations: 0.082 -> 0.071; with 8-bit weights: 0.020 -> 0.009. It can go into the weights of q_norm and k_norm, so the engine need not change. NOT applied yet.
+
+## 22 Dec, night: a GPU will be available for training
+- The user confirmed it. Sources on training for 4 bits and on training the drafter: docs/TRAINING_NOTES.md. Plan: docs/HANDOFF.md, Section 8.
+  Nothing has been trained, and there is no training script yet.
+- The 4 bits cost speed as well as quality. With a single line of 7 drafted tokens ember gets 4.70 tokens per round on GSM8K (100 questions); the drafter's
+  authors report 5.61 with the original weights (all 1,319). The tree brings ember to 5.33. Main model or drafter, whichever causes it: not measured.
+- Same drafter, two 4-bit versions of the main model (py/acceptance_qwen3.py): KL 0.078 gives 4.58 tokens per round on mixed text and 5.14 on GSM8K,
+  KL 0.241 gives 4.05 and 4.27 (40 prompts each, paired differences 0.52 and 0.86, standard error 0.11).
+- New order of the next steps: fixed activation scales come before the training, because the training has to imitate the final rounding. 8-bit weights
+  come last, only if the training does not bring back enough.

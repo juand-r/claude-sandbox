@@ -21,7 +21,7 @@ The engine is called ember, about 1,100 lines of C++ written for this project. I
 
 GSM8K are mathematics word problems, IFEval are instructions whose fulfilment a program can check. The percentages are correct answers. LFM3 reasoned before answering GSM8K, Qwen3 did not. "Original" is 16 bits for LFM3 and 8 bits for Qwen3. LFM3: 150 and 200 questions; Qwen3: 100 each, standard error 5 points. The two GSM8K results of ember with Qwen3 come from versions that differ only in rounding, which shows how much chance there is in these numbers.
 
-Two problems are open. The speed should grow with the number of cores (Section 2), and Qwen3 loses 11 to 15 points on GSM8K because its weights were cut to 4 bits (Section 7).
+Two problems are open. The speed should grow with the number of cores (Section 2), and Qwen3 loses 11 to 15 points on GSM8K because its weights were cut to 4 bits (Section 8).
 
 LFM3 is described in [report.pdf](report.pdf), Qwen3 in [PLAN_1000.md](PLAN_1000.md), and everything that was tried, including failures and mistakes, in [../NOTES.md](../NOTES.md).
 
@@ -182,30 +182,74 @@ This also shows whether the change made the engine faster. If a change is meant 
 
 # 7. What I would do next
 
-In this order. Steps 1 and 2 are about speed, 3 and 4 about quality. Gains are estimates unless I say otherwise. Whether steps 1 and 2 are enough for 1,000 I can only say after the measurements of Section 5.
+In this order. Steps 1 to 3 need only a CPU. Steps 4 and 5 are the training, which has its own section (Section 8). Gains are estimates unless I say otherwise.
 
 **1. Give every thread work.** Cut the attention into 16 or 32 pieces instead of 8, and the features into blocks of 32 or 16. At 16 threads the 8 pieces cost about 0.3 ms per round. This is a small change.
 
-**2. Fewer barriers.** What more cores do not shorten is the waiting and the small steps between the multiplications. Of the 13 barriers per layer, 8 serve only to find the scale of the activations: one to add up what the threads found, one after quantizing, four times per layer. With scales fixed in advance from calibration text, each thread could quantize its own results as it produces them. The norms need one sum per block, which can be applied after the multiplication. I expect 5 to 7 barriers per layer. The quality must be tested again afterwards, because a few activations are far larger than the rest.
+**2. Fewer barriers.** What more cores do not shorten is the waiting and the small steps between the multiplications. Of the 13 barriers per layer, 8 serve only to find the scale of the activations: one to add up what the threads found, one after quantizing, four times per layer. With scales fixed in advance from calibration text, each thread could quantize its own results as it produces them. The norms need one sum per block, which can be applied after the multiplication. I expect 5 to 7 barriers per layer. The quality must be tested again afterwards, because a few activations are far larger than the rest. The training can win back some of what is lost here, but only if it imitates the fixed scales. So this step must be decided before step 4.
 
 **3. Round queries and keys better, which costs no time.** The engine keeps queries and keys at 8 bits, with one scale per token and head. I found only while writing this that it loses more than the 8-bit activations of all matrices together. The remedy is one factor per dimension that makes queries and keys equally large. The engine need not change, only two vectors per layer in the model file. I calculated the effect in PyTorch (`py/attention8_qwen3.py`). KL is the distance between the predictions and those of the original model; 0 means identical.
 
 | Weights | KL now | KL with the factors |
 |:------------------|---------:|---------:|
 | 4 bits, as now | 0.082 | 0.071 |
-| 8 bits (step 4) | 0.020 | 0.009 |
+| 8 bits (step 6) | 0.020 | 0.009 |
 
-I have not applied it, because it changes the text, and with it every checksum and score in this document. With 4-bit weights the gain may be too small to show in 100 questions. With 8-bit weights it removes more than half of the remaining distance.
+I have not applied it, because it changes the text, and with it every checksum and score in this document. The training should start from it.
 
-**4. 8-bit weights, if the memory is fast enough.** This should recover most of the lost quality: in llama.cpp at 8 bits Qwen3 answers 65% of GSM8K instead of 50 to 54%. A pass then reads about 440 MB instead of 224. On 4 cores this would cost about a third of the speed, on 16 cores with 200 GB/s perhaps 15%. It needs a new kernel, simpler than the present one because nothing has to be unpacked. Keeping only some matrices at 8 bits helps little, because the loss is spread over all layers (`py/sensitivity_qwen3.py`).
+**4. Train the main model at 4 bits,** to win back quality. See Section 8.
 
-**5. More tokens per round.** The drafter looks 7 tokens ahead. All 7 are accepted in 32% of the rounds on GSM8K and in 15% on mixed text (10 prompts each). A second block of 7 would add about 1.2 and 0.4 tokens per round if it were as good as the first, and cost about 0.7 ms. At 16 threads that is 9% more speed on GSM8K and nothing on mixed text, so it can wait. Larger trees gain even less: 31 nodes gave 4.19 tokens per round, 15 gave 4.08. The option `--slack 1` also accepts tokens that are nearly as likely as the first choice. It gives 4.55 tokens per round instead of 4.22, but changes the text, and I have not measured what that costs Qwen3 in quality.
+**5. Train the drafter again,** to get more tokens per round. See Section 8.
 
-**6. Training, which needs a GPU and your approval.** LFM3 keeps its quality at 4 bits, and its developers trained these weights for that precision. Qwen3-0.6B could be trained the same way. The drafter could be trained on the 4-bit model's own answers, which should raise the number of accepted tokens. I have not estimated the cost of either.
+**6. 8-bit weights, only if the training does not bring back enough** and the memory is fast. In llama.cpp at 8 bits Qwen3 answers 65% of GSM8K instead of 50 to 54%. A pass then reads about 440 MB instead of 224. On 4 cores this would cost about a third of the speed, on 16 cores with 200 GB/s perhaps 15%. It needs a new kernel, simpler than the present one because nothing has to be unpacked. Keeping only some matrices at 8 bits helps little, because the loss is spread over all layers (`py/sensitivity_qwen3.py`).
+
+**What this may add up to.** The table extends the measurements of Section 2, in tokens per second on mixed text. It rests on two assumptions of mine: that steps 1 and 2 halve the part of a round that more cores do not shorten, and that the training brings 10% more tokens per round.
+
+| | 16 cores | 24 cores |
+|:------------------------------------|:-----------------|:-----------------|
+| as it is | 550 to 810 | 620 to 970 |
+| with the training (steps 4 and 5) | 600 to 890 | 680 to 1,070 |
+| with the engine work (steps 1 and 2) | 820 to 1,090 | 990 to 1,390 |
+| with both | 910 to 1,200 | 1,090 to 1,530 |
+
+So 1,000 on 16 cores is possible, but not assured. The engine work matters more for speed than the training. Only the measurements of Section 5 can narrow these ranges.
+
+**What brings little.** Larger trees: 31 nodes gave 4.19 tokens per round, 15 gave 4.08. The option `--slack 1` also accepts tokens that are nearly as likely as the first choice. It gives 4.55 tokens per round instead of 4.22, but changes the text, and I have not measured what that costs Qwen3 in quality.
 
 If quality matters more than reaching 1,000, LFM3-1.7B is the better model. Its times on 1 to 4 threads extrapolate to about 350 tokens per second on 16 cores.
 
-# 8. Traps
+# 8. Training on a GPU
+
+A GPU will be available for this (your answer of 22 December). What follows is a plan. There is no training script yet, and nothing has been trained. The sources, and how much of each I have read, are in [TRAINING_NOTES.md](TRAINING_NOTES.md).
+
+## What it can bring
+
+**Quality.** Small models have been trained for exactly this case: the model computes with rounded numbers, and learns to predict the same as its unrounded original. Liquid AI recovered 64% of the loss this way for [LFM3-1.7B](https://arxiv.org/abs/2612.00514), and [48 to 73% for four LFM2.5 models](https://www.liquid.ai/blog/qad). At the same rate Qwen3 in ember would answer about 57 to 62% of GSM8K, instead of 50 to 54% now and 65% for the original. This is an inference from other models.
+
+**Speed.** The rounding also costs tokens per round. With a single line of 7 drafted tokens, ember gets 4.70 tokens per round on GSM8K. The authors of the drafter report [5.61 with the original weights](https://huggingface.co/QuanshengGu/Qwen3-0.6B-DSpark). Winning all of that back would mean 19% more tokens per round. I count on 10%, because ember's tree already repairs a part.
+
+## Step 4: the main model
+
+- **Start** from the weights that GPTQ has chosen, with the factors of step 3. In [one study](https://arxiv.org/abs/2601.14888) this start converged faster and ended better than plain rounding.
+- **Rounding** exactly as in ember: 4-bit weights with one scale per output and 512 inputs; 8-bit activations with one scale per token and 512 inputs, or the fixed scales of step 2; 8-bit queries, keys and values. `py/rounding_qwen3.py` and `py/attention8_qwen3.py` do this already, but without gradients. In [another study](https://neurips.cc/virtual/2026/loc/sydney/179069) models lost 0.9 to 1.6 points when they were used in a format slightly different from the trained one.
+- **Goal of the training:** the KL to the original model over the whole vocabulary, computed for a few hundred tokens at a time to save memory.
+- **Unchanged:** the embedding, which is also the output layer. Then the drafter's shared tables stay valid. The sketch may have to be computed again.
+- **Text:** Open-PerfectBlend (chat, mathematics, programs; Apache 2.0), without the questions of our tests. At least 3 GSM8K questions are in it.
+- **Amount:** first a trial of 10 to 20 million tokens, to find the learning rate. Published values lie between 1e-6 and 2e-5. Then 100 to 400 million tokens.
+- **Time:** [a published run](https://arxiv.org/abs/2609.26708) with this same model processed about 6,400 tokens per second and GPU (my calculation from its steps, batch and duration). At that pace 100 million tokens take 4.4 hours on one GPU, and 400 million 17 hours. The type of GPU is not stated there, so this is only a rough guide.
+- **Memory:** 24 GB should be enough (calculated, not tried).
+- **When to stop:** the KL is 0.078 now. Published runs lowered it by 40 to 54%, so about 0.04 is the goal. If the trial does not lower it on text that was not used for training, something is wrong and the long run should not start.
+- **Test:** all 1,319 questions of GSM8K and all 541 prompts of IFEval, 17 and 8 minutes with ember on 4 cores. The standard error is then 1.3 and 2.1 points instead of 5. The original model must answer the same questions once, on the GPU.
+
+**An optional second stage.** The rounded model writes its own answers, and the larger Qwen3-1.7B corrects it token by token. In the study with this same model, at 2.8 bits, GSM8K rose from 33 to 43%, slightly above the original's 42%, in fewer than 300 steps. With its own original as teacher the gain was only 3 points. So this stage mostly teaches the model mathematics, beyond repairing the rounding. Whether you want that can wait until step 4 is done.
+
+## Step 5: the drafter
+
+The drafter reads the main model's inner states and was trained on the original weights. After step 4 it should be trained further, with the trained 4-bit model's inner states and answers, and with the drafter's own 4-bit rounding imitated. The recipe is known: 500,000 questions of Open-PerfectBlend with two answers each, peak learning rate 6e-4, trained with SpecForge. Starting from the finished drafter should need only a fraction of that. I have not estimated the time.
+
+At the same time the drafter could learn to look further ahead than 7 tokens. In [the paper on this kind of drafter](https://arxiv.org/abs/2607.05147), 15 tokens instead of 7 gave about 29% more tokens per round on mathematics, 22% on programs and 6% on chat, with Qwen3-4B (read off a figure). In ember all 7 are accepted in 32% of the rounds on GSM8K and in 15% on mixed text (10 prompts each), and a second block of 7 would cost about 0.7 ms per round. On mathematics that pays, on mixed text it probably does not.
+
+# 9. Traps
 
 - **Nothing else may run during a speed test.** Threads wait by spinning, so one busy core slows all of them down.
 - **Speeds drift by 20% within minutes** on shared machines. Compare two versions only by running them in turn, as `py/ab_qwen3.py` does (`py/ab.py` for LFM3).
@@ -216,9 +260,9 @@ If quality matters more than reaching 1,000, LFM3-1.7B is the better model. Its 
 - **More threads than CPUs** gives the right text but crawls. To test that case, replace `_mm_pause()` by `sched_yield()` in a copy of `src/kern.h`.
 - **The repository is public.** Do not commit the no_robots prompts (licence CC BY-NC) or the token counts of Liquid4All/lfm3-metal (no licence), nor LFM3's sketch, which was made from them. Large model files do not belong in git either.
 
-# 9. Decisions so far, and open questions
+# 10. Decisions so far, and open questions
 
-Agreed: one user, one stream, greedy decoding; a GPU may be used for preparation but not for generation, and not without asking; the choice of the model is free; quality is measured with GSM8K and IFEval; 1 to 16 threads.
+Agreed: one user, one stream, greedy decoding; a GPU may be used for preparation and training but not for generation, and training starts only with your approval; the choice of the model is free; quality is measured with GSM8K and IFEval; 1 to 16 threads.
 
 Changed on 22 December without asking, because more cores need it: at 12, 24 and 32 threads `ember-qwen3` produced wrong text, because a thread could read data that another had not written yet. That is fixed, and the text no longer depends on the number of threads. Threads now also respect `taskset`. The published numbers were measured with 4 threads, where the error did not act. The change is in commits 28dcf2e0 and 0a28e044, and it costs no measurable time.
 
@@ -226,8 +270,8 @@ Open, for you to decide:
 
 - Which other engines should ember be compared with? So far it is only llama.cpp.
 - The report on LFM3 does not credit Liquid4All/lfm3-metal, an engine for Apple computers with the same drafter, trees of 15 tokens and drafts from the 48,000 most frequent tokens. Ember uses that project's token counts. Should I add a credit?
-- Is a GPU available for step 6 of Section 7?
+- The GPU for training: which type and how much memory, on the new machine or elsewhere, and for how many hours? Section 8 depends on this.
 
-# 10. LFM3 on the new machine
+# 11. LFM3 on the new machine
 
 `./setup.sh lfm3` downloads the model and its drafter. The engine then runs without a sketch of the output layer, about 20% slower (5 prompts, 3 runs), with the same text. To make the sketch, see [../README.md](../README.md); it needs `token_freq_mix.npy` from github.com/Liquid4All/lfm3-metal. `SKETCH= $PY py/ask.py` answers questions typed in; leave out `SKETCH=` once the sketch exists.
