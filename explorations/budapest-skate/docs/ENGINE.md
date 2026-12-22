@@ -123,6 +123,36 @@ Format, materials and levels of detail are described in `docs/LANDMARK_KIT.md`.
 `down(x, z, y, out)`, `ray(o, d, far, out)`, `sphere(p, r, callback)`; one `Chunk` of triangles per city tile within 180 m of the player. Other features add their own chunks
 (`g.solid.world.add('landmark:parliament', new Chunk(tri, surf))`).
 
+## Shared state and messages
+
+`g.mode`: `'title'`, `'play'` (skating, the city starts as a drawing) or `'explore'` (walk or fly through the finished city).
+
+`g.player` (written by the skating physics in `game/skate.js`, read by character, camera, sound, painting, enemies):
+
+| Field | Meaning |
+|---|---|
+| `pos` | world position of the wheels, middle between the skates |
+| `vel` | velocity, m/s |
+| `heading` | direction of travel, radians, 0 north, clockwise seen from above (like `cam.yaw`) |
+| `facing` | direction the body looks (differs in spins and when riding backwards) |
+| `up` | up vector of the body: ground normal when riding, wall normal mixed in when wall riding |
+| `lean` | sideways lean into the curve, radians, positive to the right |
+| `crouch` | 0 standing .. 1 deep crouch |
+| `state` | `'ride' 'air' 'grind' 'wall' 'manual' 'bail'` |
+| `stride` | `{phase, strength}`: skating steps, phase 0..1 for left and right push, strength 0 rolling .. 1 sprint |
+| `spin`, `flip` | turns made in the air, radians |
+| `trick` | null or `{name, group: 'grab' 'grind' 'spin' 'flip' 'wall' 'manual', t}` with `t` = seconds since it started |
+| `grind` | null or `{kind, along, surf}`: name of the grind, direction of the edge |
+| `surf` | code of the surface under the wheels (`SURF` in `world/collide.js` + ground class) |
+| `airTime`, `height` | seconds in the air, metres above the ground |
+
+`g.input` (`core/input.js`): `move` [x, y] in -1..1, `look` [dx, dy] radians since the last frame, buttons as `{down, pressed, released}`: `jump grab grind trick brake sprint camera reset map pause`.
+
+Messages (`g.emit(name, data)`, `g.on(name, fn)`): `jump {power}`, `land {speed, clean, surf}`, `grindStart {kind, surf}`, `grindEnd {}`, `wallStart {}`, `wallEnd {}`, `trick {name, points}`,
+`combo {points, count}`, `bail {speed}`, `paint {pos, radius}`, `erase {pos, radius}`, `enemy {pos, what}`, `splash {pos}`, `glass {pos}`, `pickup {pos, what}`, `mission {what}`, `ui {what}`, `mode {mode}`.
+
+`g.paint` (`game/paint.js`): `splat(x, z, radius)`, `erase(x, z, radius)`, `at(x, z)` 0 pencil .. 1 real, `share` of the city that is painted.
+
 ## Budgets (tier high, 1080p, at 60 frames per second on a middle-class graphics card)
 
 | What | Budget |

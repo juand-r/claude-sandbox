@@ -18,10 +18,16 @@ export class Game {
     const touch = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
     this.renderer = new Renderer(this, options.tier in TIERS ? options.tier : guessTier(this.gpu.renderer, navigator.hardwareConcurrency, touch));
     this.sky = new Sky(this);
+    this.handlers = {};
+    this.mode = 'explore';                                         // 'title', 'play', 'explore'
     this.features = FEATURES.map((F) => new F(this));
     for (const f of this.features) this[f.name] = f;
     this.isReady = false;
   }
+
+  // Messages between the parts: g.on('land', (e) => ...), g.emit('land', {...}).  The names are listed in docs/ENGINE.md.
+  on(name, fn) { (this.handlers[name] ??= []).push(fn); }
+  emit(name, data = {}) { for (const fn of this.handlers[name] ?? []) fn(data); }
 
   async init(progress = () => {}) {
     this.updateWorld(0);
