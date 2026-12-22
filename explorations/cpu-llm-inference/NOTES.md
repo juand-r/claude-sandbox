@@ -87,3 +87,14 @@ src/engine.h ("ember"): AMX multiply over 4-bit weights, up to 32 token rows per
 - Profile of a 16-token pass (21.0 ms, 01:18), ms per thread: multiplies 17.1, waiting at barriers 1.3, feed-forward gate 0.48, attention 0.4,
   quantizing activations 0.3, adding to the residual 0.17, convolution 0.15, storing matrix outputs 0.12. Replacing the division in the gate
   function by a reciprocal estimate made no measurable difference (reverted). Nothing large is left outside the multiplies.
+- CORRECTION (02:20): llama-server takes sampling defaults from the model file (general.sampling.*: repetition penalty 1.1, temperature 0.1,
+  top-k 50) and applies the penalty even when a request says temperature 0. So all my earlier llama.cpp SERVER runs used a repetition penalty
+  while ember decoded greedily (llama-bench and llama-perplexity are not affected). Found because ember started a reasoning block in 62 of 300
+  IFEval answers and llama.cpp in 29. With "repeat_penalty": 1 it is 62 against 56, and 267 of 300 first tokens agree.
+  Consequences: BF16 reference restarted; ARC redone for the 50 of 1172 questions where the penalty could have acted; the sweep of draft lengths
+  has to be redone (old files: results/llamacpp_with_penalty/).
+- First answer token on 60 chat prompts, KL against BF16: llama.cpp Q4_0 0.356, ember 0.360. ember against llama.cpp Q4_0: 0.037, six times the
+  WikiText value; with one activation scale per 64 inputs 0.019. A few features are up to 1000 times larger than the rest near chat markers.
+- Repetition penalty as an option (--repeat-penalty 1.1), applied while walking the tree, over the last 64 tokens as in llama.cpp. First tokens
+  with penalty: 30 reasoning starts against llama.cpp's 29, 268 of 300 agree. Tree = plain on 3,300 tokens. 5.17 -> 4.70 tokens per pass.
+- GSM8K, 200 questions, greedy: ember 88.5%; with slack 1 86.5% (difference -2.0 +- 1.6 points) at 257 instead of 217 tok/s.

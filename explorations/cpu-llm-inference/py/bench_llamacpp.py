@@ -19,7 +19,7 @@ try:
     for p in prompts:
         seen[p["set"]] = seen.get(p["set"], 0) + 1
         if seen[p["set"]] > per: continue
-        r = post("/completion", {"prompt": p["ids"], "n_predict": max_new, "temperature": 0, "cache_prompt": False, "return_tokens": True})
+        r = post("/completion", {"prompt": p["ids"], "n_predict": max_new, "temperature": 0, "repeat_penalty": 1, "cache_prompt": False, "return_tokens": True})
         t = r["timings"]
         rows.append({"id": p["id"], "set": p["set"], "n": t["predicted_n"], "ms": t["predicted_ms"], "pp_tps": t["prompt_per_second"],
                      "draft_n": t.get("draft_n"), "accepted": t.get("draft_n_accepted"), "tokens": r.get("tokens")})

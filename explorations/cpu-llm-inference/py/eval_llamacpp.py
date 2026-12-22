@@ -10,7 +10,7 @@ def post(path, body, timeout=7200):
     r = urllib.request.Request(f"http://127.0.0.1:{PORT}{path}", json.dumps(body).encode(), {"Content-Type": "application/json"})
     return json.loads(urllib.request.build_opener(urllib.request.ProxyHandler({})).open(r, timeout=timeout).read())
 def ask(t):
-    body = {"prompt": t["ids"], "n_predict": mx, "temperature": 0, "cache_prompt": False, "return_tokens": True}
+    body = {"prompt": t["ids"], "n_predict": mx, "temperature": 0, "repeat_penalty": 1, "cache_prompt": False, "return_tokens": True}
     if "pick" in t: body |= {"n_predict": 1, "grammar": "root ::= " + " | ".join(f'" {a}"' for a in t["letters"])}  # best letter only
     return post("/completion", body)
 log = open(out + ".server.log", "w")

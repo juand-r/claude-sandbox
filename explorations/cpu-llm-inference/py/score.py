@@ -19,10 +19,11 @@ def boxed(s):
     d, j = 1, i + 7
     while j < len(s) and d: d += {"{": 1, "}": -1}.get(s[j], 0); j += 1
     return s[i + 7 : j - 1]
+def think(t): return not c.decode(t["ids"][-4:], False).endswith("</think>")   # the prompt leaves the reasoning open
 def correct(t, r):
     if kind == "arc": return t["letters"][t["pick"].index(r["out"][0])] == t["answer"]
-    out = r["out"]; finished = out[-1] == EOS; text = c.decode(out)   # special tokens are dropped, so split on the token instead
-    raw = c.decode(out, False); text = raw.split("</think>")[-1].replace("<|im_end|>", "") if "</think>" in raw else ""
+    out = r["out"]; finished = out[-1] == EOS; raw = c.decode(out, False).replace("<|im_end|>", "")
+    text = raw.split("</think>")[-1] if "</think>" in raw else "" if think(t) or raw.lstrip().startswith("<think>") else raw   # what follows the reasoning
     if kind == "gsm8k": b = boxed(text); v = number(b) if b else None; return finished and v is not None and abs(v - float(t["answer"])) < 1e-6
     return finished and IF.test_instruction_following_strict(IF.InputExample(t["key"], t["instruction_id_list"], t["prompt"], t["kwargs"]), text.strip()).follow_all_instructions
 

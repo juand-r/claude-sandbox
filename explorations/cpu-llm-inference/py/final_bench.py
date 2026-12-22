@@ -30,7 +30,7 @@ def llama(args, ps):
         else: sys.exit("llama-server did not start")
         res = []
         for p in ps:
-            r = urllib.request.Request(f"http://127.0.0.1:{PORT}/completion", json.dumps({"prompt": p["ids"], "n_predict": ntok, "temperature": 0, "cache_prompt": False, "return_tokens": True}).encode(), {"Content-Type": "application/json"})
+            r = urllib.request.Request(f"http://127.0.0.1:{PORT}/completion", json.dumps({"prompt": p["ids"], "n_predict": ntok, "temperature": 0, "repeat_penalty": 1, "cache_prompt": False, "return_tokens": True}).encode(), {"Content-Type": "application/json"})
             x = json.loads(http.open(r, timeout=600).read()); t = x["timings"]
             res.append({"n": t["predicted_n"], "s": t["predicted_ms"] / 1e3, "prefill_s": t["prompt_ms"] / 1e3, "out": x["tokens"]})
         return res
