@@ -1,0 +1,66 @@
+{
+ "cmd": "src/train_bin.py --name d2_float_step --N 128 --wq float --unit step --tau 1 --steps 6000 --eval_every 1000",
+ "args": {
+  "data": "data/open_k1000.txt",
+  "N": 128,
+  "F": 64,
+  "code": "default",
+  "wq": "float",
+  "unit": "step",
+  "steps": 6000,
+  "bs": 128,
+  "T": 128,
+  "lr": 0.003,
+  "lr_theta": 3.0,
+  "warmup": 300,
+  "tau": 1.0,
+  "noise": 0.0,
+  "s_out": 0.5,
+  "clip": 1.0,
+  "init_scale": 1.0,
+  "eval_every": 1000,
+  "init": "",
+  "threads": 1,
+  "seed": 0,
+  "name": "d2_float_step"
+ },
+ "best_step": 5000,
+ "fast_acc": 0.4972238838672638,
+ "log": [
+  {
+   "step": 0,
+   "t": 1,
+   "fast_acc": 0.0003
+  },
+  {
+   "step": 1000,
+   "t": 48,
+   "fast_acc": 0.4069
+  },
+  {
+   "step": 2000,
+   "t": 96,
+   "fast_acc": 0.466
+  },
+  {
+   "step": 3000,
+   "t": 144,
+   "fast_acc": 0.4853
+  },
+  {
+   "step": 4000,
+   "t": 190,
+   "fast_acc": 0.4939
+  },
+  {
+   "step": 5000,
+   "t": 229,
+   "fast_acc": 0.4972
+  },
+  {
+   "step": 6000,
+   "t": 269,
+   "fast_acc": 0.4963
+  }
+ ]
+}

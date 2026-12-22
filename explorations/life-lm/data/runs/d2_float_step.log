@@ -1,0 +1,68 @@
+src/train_bin.py --name d2_float_step --N 128 --wq float --unit step --tau 1 --steps 6000 --eval_every 1000
+{"step": 0, "t": 1, "fast_acc": 0.0003}
+step 0 loss 0.7429 t=1s
+step 100 loss 0.6567 t=5s
+step 200 loss 0.6374 t=10s
+step 300 loss 0.6191 t=15s
+step 400 loss 0.5976 t=20s
+step 500 loss 0.5774 t=24s
+step 600 loss 0.5509 t=29s
+step 700 loss 0.5212 t=33s
+step 800 loss 0.5140 t=38s
+step 900 loss 0.5079 t=42s
+{"step": 1000, "t": 48, "fast_acc": 0.4069}
+step 1000 loss 0.4775 t=48s
+step 1100 loss 0.4770 t=53s
+step 1200 loss 0.4871 t=57s
+step 1300 loss 0.4665 t=62s
+step 1400 loss 0.4620 t=67s
+step 1500 loss 0.4627 t=72s
+step 1600 loss 0.4508 t=76s
+step 1700 loss 0.4474 t=81s
+step 1800 loss 0.4375 t=86s
+step 1900 loss 0.4399 t=90s
+{"step": 2000, "t": 96, "fast_acc": 0.466}
+step 2000 loss 0.4434 t=96s
+step 2100 loss 0.4311 t=101s
+step 2200 loss 0.4413 t=106s
+step 2300 loss 0.4332 t=110s
+step 2400 loss 0.4256 t=115s
+step 2500 loss 0.4244 t=120s
+step 2600 loss 0.4368 t=125s
+step 2700 loss 0.4172 t=129s
+step 2800 loss 0.4263 t=134s
+step 2900 loss 0.4368 t=138s
+{"step": 3000, "t": 144, "fast_acc": 0.4853}
+step 3000 loss 0.4359 t=144s
+step 3100 loss 0.4307 t=149s
+step 3200 loss 0.4313 t=153s
+step 3300 loss 0.4218 t=158s
+step 3400 loss 0.4377 t=162s
+step 3500 loss 0.4199 t=167s
+step 3600 loss 0.4202 t=171s
+step 3700 loss 0.4137 t=176s
+step 3800 loss 0.4264 t=180s
+step 3900 loss 0.4180 t=185s
+{"step": 4000, "t": 190, "fast_acc": 0.4939}
+step 4000 loss 0.4253 t=190s
+step 4100 loss 0.4224 t=194s
+step 4200 loss 0.4231 t=198s
+step 4300 loss 0.4269 t=202s
+step 4400 loss 0.4167 t=206s
+step 4500 loss 0.4256 t=209s
+step 4600 loss 0.4112 t=213s
+step 4700 loss 0.4163 t=217s
+step 4800 loss 0.4123 t=221s
+step 4900 loss 0.4226 t=224s
+{"step": 5000, "t": 229, "fast_acc": 0.4972}
+step 5000 loss 0.4087 t=229s
+step 5100 loss 0.4195 t=233s
+step 5200 loss 0.4092 t=237s
+step 5300 loss 0.4229 t=241s
+step 5400 loss 0.4306 t=245s
+step 5500 loss 0.4098 t=249s
+step 5600 loss 0.3982 t=253s
+step 5700 loss 0.4188 t=257s
+step 5800 loss 0.4132 t=261s
+step 5900 loss 0.4114 t=264s
+{"step": 6000, "t": 269, "fast_acc": 0.4963}

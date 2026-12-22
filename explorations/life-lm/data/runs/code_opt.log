@@ -1,0 +1,32 @@
+default code: proxy 0.4624
+it 0 proxy 0.4698 t=0s
+it 50 proxy 0.5114 t=18s
+it 100 proxy 0.5147 t=34s
+it 150 proxy 0.5205 t=52s
+it 200 proxy 0.5238 t=68s
+it 250 proxy 0.5297 t=85s
+it 300 proxy 0.5466 t=103s
+it 350 proxy 0.5515 t=121s
+it 400 proxy 0.5549 t=139s
+it 450 proxy 0.5557 t=156s
+it 500 proxy 0.5609 t=175s
+it 550 proxy 0.5610 t=196s
+it 600 proxy 0.5611 t=214s
+it 650 proxy 0.5611 t=234s
+it 700 proxy 0.5611 t=252s
+it 750 proxy 0.5611 t=273s
+it 800 proxy 0.5611 t=295s
+it 850 proxy 0.5611 t=314s
+it 900 proxy 0.5611 t=332s
+it 950 proxy 0.5611 t=353s
+it 1000 proxy 0.5614 t=374s
+it 1050 proxy 0.5614 t=394s
+it 1100 proxy 0.5614 t=414s
+it 1150 proxy 0.5614 t=433s
+it 1200 proxy 0.5614 t=452s
+it 1250 proxy 0.5614 t=471s
+it 1300 proxy 0.5614 t=489s
+it 1350 proxy 0.5614 t=507s
+it 1400 proxy 0.5614 t=525s
+it 1450 proxy 0.5614 t=542s
+final proxy 0.5613971710478783 code [21, 6, 12, 3, 26, 9, 17, 30, 2, 0, 28, 11, 10, 23, 1, 15, 4, 22, 18, 27, 25, 7, 5, 20, 19, 16, 14, 8, 31, 13]

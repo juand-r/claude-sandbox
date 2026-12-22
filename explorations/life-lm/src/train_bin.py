@@ -1,0 +1,267 @@
+"""Train the Life machine's binary threshold RNN (exact semantics: src/exact_model.py).
+
+Forward pass during training IS the exact integer model:
+  W = sign(A) on the top-F entries of |A| in each row, 0 elsewhere (ternary, exactly F nonzeros per row);
+  theta = round(theta_latent), then clamped so that T = theta + I lies in [1, F];
+  binary units, fire iff u = W x - theta + 0.5 > 0 (i.e. W x >= theta); units 0..4 teacher-forced.
+Backward pass: straight-through (identity) for A and theta; sigmoid'(u/tau)/tau for the hidden units.
+Loss: BCE of s_out * u on units 0..4 against the bits of the next character.
+Training is stateful truncated BPTT: B parallel streams through the training text, T steps per update,
+the (binary) hidden state carried over between updates.
+
+Diagnostic modes (not exportable): --wq float (unconstrained float W and theta), --unit sigmoid (continuous units).
+"""
+import argparse, json, math, os, sys, time
+import numpy as np, torch, torch.nn.functional as Fn
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from exact_model import ALPHA, NB, load_split, load_model, ExactModel
+
+NL = ALPHA.index("\n")
+
+
+class Recurrence(torch.autograd.Function):
+    """u_t = pre_t + h(t) Wh^T,  h(t+1) = f(u_t[:, NB:]) for t = 0..T-1.
+    f = exact step (u > 0) with surrogate derivative sigmoid'(u/tau)/tau in the backward pass, or (diagnostic)
+    f = sigmoid(u/tau), whose exact derivative is the same formula. Optional Gaussian noise is added to the
+    hidden pre-activations before f (forward and backward use the noisy value).
+    Returns u of units 0..NB-1 (B, T, NB) and h(T)."""
+    @staticmethod
+    def forward(ctx, pre, Wh, h, tau, noise, sigmoid_units):
+        B, T, N = pre.shape
+        U = torch.empty_like(pre)
+        H = torch.empty(B, T, Wh.shape[1])
+        WhT = Wh.t().contiguous()
+        for t in range(T):
+            H[:, t] = h
+            u = torch.addmm(pre[:, t], h, WhT)
+            if noise > 0:
+                u[:, NB:] += noise * torch.randn(B, N - NB)
+            U[:, t] = u
+            h = torch.sigmoid(u[:, NB:] / tau) if sigmoid_units else (u[:, NB:] > 0).to(u.dtype)
+        ctx.save_for_backward(U, H, Wh)
+        ctx.tau = tau
+        return U[:, :, :NB].clone(), h
+
+    @staticmethod
+    def backward(ctx, g_out, g_h):
+        U, H, Wh = ctx.saved_tensors
+        B, T, N = U.shape
+        s = torch.sigmoid(U[:, :, NB:] / ctx.tau)
+        D = s * (1 - s) / ctx.tau                      # dh(t+1)/du_t (surrogate for the step)
+        gU = torch.zeros_like(U)
+        gU[:, :, :NB] = g_out
+        gh = torch.zeros(B, N - NB) if g_h is None else g_h
+        for t in range(T - 1, -1, -1):
+            gU[:, t, NB:] = gh * D[:, t]
+            gh = gU[:, t] @ Wh
+        gWh = gU.reshape(-1, N).t() @ H.reshape(-1, N - NB)
+        return gU, gWh, gh, None, None, None
+
+
+class Net(torch.nn.Module):
+    def __init__(s, N, F, code, wq="ternary", unit="step", seed=0, init_scale=1.0):
+        super().__init__()
+        g = torch.Generator().manual_seed(seed)
+        s.N, s.F, s.wq, s.unit = N, F, wq, unit
+        s.code = list(code)
+        scale = init_scale if wq == "ternary" else 1 / math.sqrt(N)
+        s.A = torch.nn.Parameter(torch.randn(N, N, generator=g) * scale)
+        s.theta = torch.nn.Parameter(torch.zeros(N))
+        bits = torch.tensor([[(c >> k) & 1 for k in range(NB)] for c in code], dtype=torch.float32)
+        s.register_buffer("bits", bits)                      # (30, NB)
+        s.register_buffer("h0", torch.zeros(N - NB))         # set by choose_h0 before export
+        s.lam = 1.0                                           # blend factor for wq == 'blend'
+
+    def hard(s):
+        """(W, theta) used in the forward pass: exact integers (as floats) for wq == 'ternary';
+        float latents for 'float'; for 'blend' latent + lam * (exact - latent), i.e. exact when lam == 1.
+        The gradient goes to the latents unchanged (straight-through)."""
+        if s.wq == "float":
+            return s.A, s.theta
+        A = s.A
+        top = torch.topk(A.abs(), s.F, dim=1).indices
+        mask = torch.zeros_like(A).scatter_(1, top, 1.0)
+        Wq = mask * torch.where(A >= 0, 1.0, -1.0)
+        I = (Wq < 0).sum(1).to(A.dtype)
+        th = torch.clamp(torch.round(s.theta) + I, 1, s.F) - I
+        lam = s.lam if s.wq == "blend" else 1.0
+        return A + lam * (Wq - A).detach(), s.theta + lam * (th - s.theta).detach()
+
+    def exact(s):
+        return s.unit == "step" and (s.wq == "ternary" or (s.wq == "blend" and s.lam == 1.0))
+
+    def run(s, chars, h, tau=1.0, noise=0.0):
+        """chars (B, T+1) alphabet indices, h (B, N-NB) hidden state at the time of chars[:, 0].
+        Returns u of units 0..4 (B, T, NB), predicting chars[:, 1:], and the final hidden state."""
+        W, theta = s.hard()
+        pre = s.bits[chars[:, :-1]] @ W[:, :NB].t() - theta + 0.5      # (B, T, N): char-bit part + threshold
+        return Recurrence.apply(pre, W[:, NB:], h, tau, noise, s.unit == "sigmoid")
+
+    @torch.no_grad()
+    def tf_eval(s, chars, h, chunk=8192):
+        """Teacher-forced eval of one batch of streams chars (B, L+1) from state h.
+        Returns per-position correctness (B, L) bool and the final state."""
+        res = []
+        for i in range(0, chars.shape[1] - 1, chunk):
+            c = chars[:, i:i + chunk + 1]
+            u, h = s.run(c, h)
+            res.append(((u > 0).float() == s.bits[c[:, 1:]]).all(-1))
+        return torch.cat(res, 1), h
+
+    @torch.no_grad()
+    def choose_h0(s, train, n=20000):
+        """h0 := the hidden state at the last '\\n' of the first n training chars, running from zeros."""
+        c = torch.from_numpy(train[:n])
+        last = int(np.nonzero(train[:n] == NL)[0][-1])
+        _, h = s.run(c[None, :last + 1], torch.zeros(1, s.N - NB))   # state at the time of chars[last]
+        s.h0.copy_(h[0])
+
+    @torch.no_grad()
+    def export(s):
+        assert s.exact()
+        W, theta = s.hard()
+        return dict(W=W.round().to(torch.int8).numpy(), theta=theta.round().to(torch.int32).numpy(),
+                    h0=s.h0.round().to(torch.uint8).numpy(), code=np.array(s.code, dtype=np.int64))
+
+
+def fast_eval(m, val, nseq=64, L=4096, burn=128):
+    """Monitoring only: nseq val chunks of L chars from h0, first `burn` predictions not counted."""
+    starts = np.linspace(0, len(val) - L - 2, nseq).astype(np.int64)
+    c = torch.from_numpy(np.stack([val[i:i + L + 1] for i in starts]))
+    ok, _ = m.tf_eval(c, m.h0.expand(nseq, -1).clone())
+    return ok[:, burn:].float().mean().item()
+
+
+def full_eval(m, val):
+    """The reported metric: one continuous teacher-forced stream over the whole val split from x(0) = ['\\n', h0]."""
+    c = torch.from_numpy(np.concatenate([[NL], val]))[None]
+    ok, _ = m.tf_eval(c, m.h0[None].clone())
+    return int(ok.sum()), ok.shape[1]
+
+
+def project_float(st, F, scale):
+    """Float-weight checkpoint -> ternary latents. Per row, A and the pre-activation are divided by
+    alpha = mean |A| over the row's top-F entries (a positive row scale does not change the step); the forward
+    pass then uses sign(A) on the top-F. u = A x - theta + 0.5 ~ alpha (W x - theta') + 0.5 gives
+    theta' = (theta - 0.5) / alpha + 0.5. The latents are scaled by `scale` (sets the flip speed under Adam)."""
+    A, th = st["A"], st["theta"]
+    alpha = torch.topk(A.abs(), F, dim=1).values.mean(1)
+    st = dict(st)
+    st["A"] = A / alpha[:, None] * scale
+    st["theta"] = (th - 0.5) / alpha + 0.5
+    return st
+
+
+def parse_code(spec):
+    if spec == "default":
+        return list(range(len(ALPHA)))
+    if spec.endswith(".json"):
+        return json.load(open(spec))["code"]
+    return [int(v) for v in spec.split(",")]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", default="data/open_k1000.txt")
+    ap.add_argument("--N", type=int, default=128)
+    ap.add_argument("--F", type=int, default=64)
+    ap.add_argument("--code", default="default", help="'default', comma list of 30 codes, or a .json with 'code'")
+    ap.add_argument("--wq", default="ternary", choices=["ternary", "float", "blend"])
+    ap.add_argument("--blend", default="0,0.3", help="blend factor ramps 0 -> 1 between these fractions of steps")
+    ap.add_argument("--unit", default="step", choices=["step", "sigmoid"])
+    ap.add_argument("--steps", type=int, default=20000)
+    ap.add_argument("--bs", type=int, default=128)
+    ap.add_argument("--T", type=int, default=128)
+    ap.add_argument("--lr", type=float, default=3e-3)
+    ap.add_argument("--lr_theta", type=float, default=3.0, help="theta lr = lr * this")
+    ap.add_argument("--warmup", type=int, default=300)
+    ap.add_argument("--tau", type=float, default=2.0, help="surrogate width for hidden units")
+    ap.add_argument("--noise", type=float, default=0.0, help="std of noise added to hidden pre-activations")
+    ap.add_argument("--s_out", type=float, default=0.5, help="logit = s_out * u for the char units")
+    ap.add_argument("--clip", type=float, default=1.0)
+    ap.add_argument("--init_scale", type=float, default=1.0, help="std of the latent A at init (ternary)")
+    ap.add_argument("--eval_every", type=int, default=1000)
+    ap.add_argument("--init", default="", help="start from this .pt (latents)")
+    ap.add_argument("--threads", type=int, default=1)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--name", required=True)
+    a = ap.parse_args()
+    torch.set_num_threads(a.threads)
+    torch.manual_seed(a.seed)
+    rng = np.random.default_rng(a.seed)
+    out = f"data/runs/{a.name}"
+    train, val = load_split(a.data)
+    code = parse_code(a.code)
+    m = Net(a.N, a.F, code, a.wq, a.unit, a.seed, a.init_scale)
+    if a.init:
+        ck = torch.load(a.init)
+        st = ck["state"]
+        if ck["args"]["wq"] == "float" and a.wq in ("ternary", "blend"):
+            st = project_float(st, a.F, a.init_scale)
+        m.load_state_dict(st)
+    opt = torch.optim.Adam([dict(params=[m.A], lr=a.lr), dict(params=[m.theta], lr=a.lr * a.lr_theta)])
+    base = [g["lr"] for g in opt.param_groups]
+    dtr = torch.from_numpy(train)
+    Ltr = len(train)
+    pos = torch.from_numpy(rng.integers(0, Ltr, a.bs))
+    ar = torch.arange(a.T + 1)
+    h = torch.zeros(a.bs, a.N - NB)
+    log, t0, best = [], time.time(), -1.0
+    print(" ".join(sys.argv), flush=True)
+    b0, b1 = (float(v) * a.steps for v in a.blend.split(","))
+    for step in range(a.steps + 1):
+        m.lam = min(1.0, max(0.0, (step - b0) / max(1.0, b1 - b0))) if a.wq == "blend" else 1.0
+        if step % a.eval_every == 0 or step == a.steps:
+            m.choose_h0(train)
+            acc = fast_eval(m, val)
+            rec = dict(step=step, t=round(time.time() - t0), fast_acc=round(acc, 4), lam=round(m.lam, 3))
+            if m.exact():
+                em = m.export()
+                rec["sample"] = ExactModel(**em).generate(160)
+            print(json.dumps(rec), flush=True)
+            log.append(rec)
+            exportable = a.unit == "step" and a.wq in ("ternary", "blend")
+            if acc > best and (m.exact() or not exportable):
+                best = acc
+                torch.save(dict(state=m.state_dict(), args=vars(a), step=step, fast_acc=acc), out + ".pt")
+        if step == a.steps:
+            break
+        f = min(1.0, (step + 1) / a.warmup) * 0.5 * (1 + math.cos(math.pi * step / a.steps))
+        for g, b in zip(opt.param_groups, base):
+            g["lr"] = b * max(f, 0.02)
+        chars = dtr[(pos[:, None] + ar) % Ltr]
+        pos = (pos + a.T) % Ltr
+        u, h = m.run(chars, h, a.tau, a.noise)
+        h = h.detach()
+        loss = Fn.binary_cross_entropy_with_logits(a.s_out * u, m.bits[chars[:, 1:]])
+        opt.zero_grad()
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(m.parameters(), a.clip)
+        opt.step()
+        if step % 100 == 0:
+            tacc = ((u > 0).float() == m.bits[chars[:, 1:]]).all(-1).float().mean().item()
+            print(f"step {step} loss {loss.item():.4f} train_acc {tacc:.4f} t={time.time() - t0:.0f}s", flush=True)
+    # final: best checkpoint (by fast eval), exact export, full-val eval in torch and in exact_model.py
+    ck = torch.load(out + ".pt")
+    m.load_state_dict(ck["state"])
+    m.choose_h0(train)
+    res = dict(cmd=" ".join(sys.argv), args=vars(a), best_step=ck["step"], fast_acc=ck["fast_acc"], log=log)
+    m.lam = 1.0
+    if m.exact():
+        ok, n = full_eval(m, val)
+        em = m.export()
+        np.savez(out + ".npz", **{k: em[k].astype(dt) for k, dt in
+                                  [("W", np.int8), ("theta", np.int32), ("h0", np.uint8), ("code", np.int64)]})
+        ex = load_model(out + ".npz")
+        ok2, okbits = ex.teacher_forced(val)
+        print(f"full val: torch {ok}/{n} = {ok / n:.4f}; exact_model {ok2}/{len(val)} = {ok2 / len(val):.4f}")
+        assert ok == ok2 and n == len(val), "training-time hard model and exported model disagree"
+        res.update(val_acc=ok / n, val_correct=ok, val_chars=n, val_bit_acc=okbits / (NB * n),
+                   clamped=ex.n_clamped, sample=ex.generate(300))
+        print(repr(res["sample"]))
+    json.dump(res, open(out + ".json", "w"), indent=1)
+
+
+if __name__ == "__main__":
+    main()

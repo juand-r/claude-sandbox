@@ -1,0 +1,17 @@
+src/train_bin.py --name b5_n128_f64_code --N 128 --F 64 --code data/runs/code_opt.json --steps 20000 --tau 1 --eval_every 1000
+{"step": 0, "t": 1, "fast_acc": 0.0241, "lam": 1.0, "sample": "zgg#\n#l#yd#adypplddyydyh##ylydgwapyzl,##qoyy#adydpadzgy,ad#qyayp#ubgl#vqy#pdyayzpyqyyyqy#dpp#q#yb#lgqhqlyad#y#zhpgpapdly#pqcpyl#,#autlqyy#,#pdpayyylqdqpwypyq#qu"}
+step 0 loss 1.1737 train_acc 0.0234 t=1s
+step 100 loss 0.7375 train_acc 0.0718 t=6s
+step 200 loss 0.6672 train_acc 0.1251 t=14s
+step 300 loss 0.6579 train_acc 0.1217 t=22s
+step 400 loss 0.6370 train_acc 0.1259 t=28s
+step 500 loss 0.6233 train_acc 0.1486 t=34s
+step 600 loss 0.6347 train_acc 0.1432 t=40s
+step 700 loss 0.6379 train_acc 0.1583 t=47s
+step 800 loss 0.6302 train_acc 0.1648 t=53s
+step 900 loss 0.6365 train_acc 0.1305 t=59s
+{"step": 1000, "t": 67, "fast_acc": 0.1789, "lam": 1.0, "sample": "ere i meo  o mem n m ee wtc  oenme te  xet t.en tu  onn ma  e ta    e ges net  anme mot  on  eo min  onmri met  e  fe   e  ee  e \nee ninw i te e nxfr venwnd men"}
+step 1000 loss 0.6208 train_acc 0.1788 t=67s
+step 1100 loss 0.6193 train_acc 0.1566 t=73s
+step 1200 loss 0.6217 train_acc 0.1537 t=79s
+step 1300 loss 0.6012 train_acc 0.1889 t=85s

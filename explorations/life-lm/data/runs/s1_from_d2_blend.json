@@ -1,0 +1,112 @@
+{
+ "cmd": "src/train_bin.py --name s1_from_d2_blend --N 128 --F 64 --init data/runs/d2_float_step.pt --wq blend --blend 0,0.3 --steps 10000 --tau 1 --lr 2e-3 --eval_every 1000",
+ "args": {
+  "data": "data/open_k1000.txt",
+  "N": 128,
+  "F": 64,
+  "code": "default",
+  "wq": "blend",
+  "blend": "0,0.3",
+  "unit": "step",
+  "steps": 10000,
+  "bs": 128,
+  "T": 128,
+  "lr": 0.002,
+  "lr_theta": 3.0,
+  "warmup": 300,
+  "tau": 1.0,
+  "noise": 0.0,
+  "s_out": 0.5,
+  "clip": 1.0,
+  "init_scale": 1.0,
+  "eval_every": 1000,
+  "init": "data/runs/d2_float_step.pt",
+  "threads": 1,
+  "seed": 0,
+  "name": "s1_from_d2_blend"
+ },
+ "best_step": 8000,
+ "fast_acc": 0.2833684980869293,
+ "log": [
+  {
+   "step": 0,
+   "t": 1,
+   "fast_acc": 0.4972,
+   "lam": 0.0
+  },
+  {
+   "step": 1000,
+   "t": 46,
+   "fast_acc": 0.4634,
+   "lam": 0.333
+  },
+  {
+   "step": 2000,
+   "t": 98,
+   "fast_acc": 0.3238,
+   "lam": 0.667
+  },
+  {
+   "step": 3000,
+   "t": 149,
+   "fast_acc": 0.1756,
+   "lam": 1.0,
+   "sample": "p\n\n .mno \n derp\nn.\n  ah p s  on.. pf .ame. t nm,nv\no,\n s m.\npo  , q. ,bt. m . n.\nm.,np, .\ntg o p m  ,. p ne  . tg p,p \n .io.,n. nm\nn, w o a .ep,\n . pqm\n .bt\n da"
+  },
+  {
+   "step": 4000,
+   "t": 201,
+   "fast_acc": 0.2283,
+   "lam": 1.0,
+   "sample": " q \nnn\ne j .qn\n  ann .r np .ang t fq.ann\nn anb pm\n b\nn rqn\nnn \n qnu namft bnvmn z z n r\nv rtfu bnm  rm pen rmv rq enn .y p \n\nd\nnen \nn\nn\nnanb  qnnnn pm\n rmmn anm"
+  },
+  {
+   "step": 5000,
+   "t": 253,
+   "fast_acc": 0.248,
+   "lam": 1.0,
+   "sample": "qn\n .aq bc fkqz\npea  ora.bai bmba.\nrw\n .ai  qba\n.qm\ntfe .yq .#\n\n r.f qa\n baib qa  ra\nb  s\n\n bayb.iqh\n g\nti\n.c ia b.ba\n  qna  epon a time, dhebe was a biqpb\nun.\n"
+  },
+  {
+   "step": 6000,
+   "t": 308,
+   "fast_acc": 0.2146,
+   "lam": 1.0,
+   "sample": "\n.aq . cn.erhe ..\nvf,flefdhehfif.em dhf l ye  .iyeb.\nyfbfi bejbhivffenlefep te\nferef .aied\npge b,h lee d\nfdfi b\nh .\nrhf\nfbm oe  de\n bek hinhfhenfbl uebf pimeb t"
+  },
+  {
+   "step": 7000,
+   "t": 367,
+   "fast_acc": 0.2481,
+   "lam": 1.0,
+   "sample": " ddh be.ddh .g bdlh. .h\n#..g .hb# y\n. t \no.c .ipp \nba tb\n\n. de n.,n., d d..\n.lb.fqhf..c........................................................................."
+  },
+  {
+   "step": 8000,
+   "t": 426,
+   "fast_acc": 0.2834,
+   "lam": 1.0,
+   "sample": " dirdle dbfen.\np\nnpf # u\nt b k....bdhe bdl  sve .yzf rce dflebdfdfb k\nny e\nn.i .are. pheb.ab.\nr.f\ns  vk ..g . c dfle.ncu  de n.o, phau p,z. dhe fav. p.,v k .\nn."
+  },
+  {
+   "step": 9000,
+   "t": 488,
+   "fast_acc": 0.2618,
+   "lam": 1.0,
+   "sample": "m cfdkdpl\nzoge di#fdg\npgandibdg# b, de oesf\nncaxemp,\nn#unk\ntdibdkebk\npe\nv sg\nn,n.eqf\nypgardi .,r#f k\nrbley.guadhante b#g paqedhc\n atw o sg\n.dkerhcoeq dispem.fku"
+  },
+  {
+   "step": 10000,
+   "t": 549,
+   "fast_acc": 0.2388,
+   "lam": 1.0,
+   "sample": "rbcabblidddkadbt\n  diadabdabdabbaddbd\nbbli ,ardfbbdkab dadbdid t, pka bac cbdidjdbk\nbbc,\nria. cadbda daddjabd\ndbdat\n bibdat\n diadabdabdabbaddbd\nbbli ,ardfbbdkab"
+  }
+ ],
+ "val_acc": 0.28447894614919456,
+ "val_correct": 283677,
+ "val_chars": 997181,
+ "val_bit_acc": 0.6994168561173949,
+ "clamped": 0,
+ "sample": " dirdle dbfen.\np\nnpf # u\nt b k....bdhe bdl  sve .yzf rce dflebdfdfb k\nny e\nn.i .are. pheb.ab.\nr.f\ns  vk ..g . c dfle.ncu  de n.o, phau p,z. dhe fav. p.,v k .\nn.\nn.i haz harg numo. then sff.in..i .aned dggnp\nn\n phav tf\nmp, pg\n b,x pg\nnlf  sve. dhe fav. p.,v k .\nn.\nn.i haz harg numo. then sff.in..i .a"
+}

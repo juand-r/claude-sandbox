@@ -1,0 +1,103 @@
+{
+ "cmd": "src/train_bin.py --name b2_n128_f64_tau1 --N 128 --F 64 --steps 20000 --tau 1 --eval_every 2000",
+ "args": {
+  "data": "data/open_k1000.txt",
+  "N": 128,
+  "F": 64,
+  "code": "default",
+  "wq": "ternary",
+  "unit": "step",
+  "steps": 20000,
+  "bs": 128,
+  "T": 128,
+  "lr": 0.003,
+  "lr_theta": 3.0,
+  "warmup": 300,
+  "tau": 1.0,
+  "noise": 0.0,
+  "s_out": 0.5,
+  "clip": 1.0,
+  "init_scale": 1.0,
+  "eval_every": 2000,
+  "init": "",
+  "threads": 1,
+  "seed": 0,
+  "name": "b2_n128_f64_tau1"
+ },
+ "best_step": 18000,
+ "fast_acc": 0.3275422155857086,
+ "log": [
+  {
+   "step": 0,
+   "t": 1,
+   "fast_acc": 0.0182,
+   "sample": "xhwhkgk#kwx##l###zzvx#lu###erxzjzwy#x#luxzxzzgwxskiw#x##z#x#ixwuxx#hx#zly#izlv###wk#y#f#h#v#vz#lyxx##xwdgwx#zvxlyxv#k###hww##ly#yxxx##wx##x#klk#w##lvhilkw#z##hw"
+  },
+  {
+   "step": 2000,
+   "t": 98,
+   "fast_acc": 0.1245,
+   "sample": "q  o\nqm\nc\nro c\n ins g\nr\nnum \nq ,\nt,enfbo\nb,ao.k\nr.\npao\nm.am\nn.aoem.d,i emr,\nn oy  aq\n r.,n.\nn.,nd \nabd\n c\na .arb,\nq,ao\n ,qp \nmao\n \nq,\n.aq\n\nn,, c\nmm da, co\n.,mpe"
+  },
+  {
+   "step": 4000,
+   "t": 203,
+   "fast_acc": 0.2121,
+   "sample": "s aapyp.mpd,erpindc aqp dar, # .\nt.dmrs  qt\nbncn.iv. qomr.ertum.ap amt,bt,mp\np s,\nqp, pimn,mt,tp, bpfemt.bcqw dantoe daq.,mrc\n qpon.a tim , qnd.#njau..atg ncm\nd"
+  },
+  {
+   "step": 6000,
+   "t": 309,
+   "fast_acc": 0.2606,
+   "sample": "\nn,\nn ogf ipl  ao c tee .iq  c#.\np cfiu.dpyfaade.qo ofo o c.fsf\nn.o.u opm.j#f  qe .ao d.im d,m.km .lky\n de pku q.,o cf\nmps  i time. thene.was a d\n#. am d cug da"
+  },
+  {
+   "step": 8000,
+   "t": 402,
+   "fast_acc": 0.3015,
+   "sample": "mn\n\n av, qmqb \nm debu. sf\nebay. q , r\nq\n b\nna n\nm b .ar, nbb  qq am    iq  ofbfaq \nn \n   m   aq . q  bg   m\n  b\n .ean.\nn.er  s\nr \nnd\n\nn\n\n a weq   q\n be  mm     "
+  },
+  {
+   "step": 10000,
+   "t": 493,
+   "fast_acc": 0.2929,
+   "sample": "n.eu n,np  \nm derp\nn \n temnennc lenh\nn.ane teq. \npffant  a \n\nt \nnn o \ne uvon a time, dhere was a lettle hat rmn.\nn ap\nn, s m deym an  linne paqe  i b\nb y dg pg "
+  },
+  {
+   "step": 12000,
+   "t": 591,
+   "fast_acc": 0.3197,
+   "sample": "nbd\nnbli..tpe bcy bsmn btfm \nmtan\nbhbpanbdke .aq bde  a bs\nn d mr fd rcnd. t er. t. tp ncanb, p.ay u pbnb.bo tkmnd bqo p\nmn, t\nmnd\n nap c litnjo c  yt d.j mr js"
+  },
+  {
+   "step": 14000,
+   "t": 689,
+   "fast_acc": 0.3103,
+   "sample": ". ce fpo  a time, dhere was a little bwib b\neb lizbdfbdiffblin bpfbhir  ce bizb.in dfi f boj fam dflfbj qmbejbke bazhb ay. afdij dify derf ablirtle biyb aye  .f"
+  },
+  {
+   "step": 16000,
+   "t": 795,
+   "fast_acc": 0.2606,
+   "sample": "nfffzfe ruf. rff hbnfju mvinhbrf  zjvjjw theffyvbnfjfjfl rvf .qvfb l #eufhbrf nhfy n mfc tem perx nzfu rf nmv   avfbzfbzje bpe  qve  rw pimu pu\nnbaf ryzfl rvf t"
+  },
+  {
+   "step": 18000,
+   "t": 905,
+   "fast_acc": 0.3275,
+   "sample": "rd paq\n bqo t ebtc baqa. s mpd,grw .qr. s.e tauad  aoed t\nubq.dpeeb.iq , t\nu c tiu damqndndavbs d dcz, d. t.er. savd.p,nd.b# gar.ndo t amd..bay. sne tay\n.bsfeb,"
+  },
+  {
+   "step": 20000,
+   "t": 1013,
+   "fast_acc": 0.322,
+   "sample": "mncf upon a time, there was a diw t\nna. if  teebherf\nq .\nn\nn.ey dem  q.e .eqn .ufm deif amd tee  s, t\n\nnhen. sfe .ar \nfbem dfc dei .i ze r. ofefdey .yeu .em dej"
+  }
+ ],
+ "val_acc": 0.32837468824616595,
+ "val_correct": 327449,
+ "val_chars": 997181,
+ "val_bit_acc": 0.7175768491377192,
+ "clamped": 0,
+ "sample": "rd paq\n bqo t ebtc baqa. s mpd,grw .qr. s.e tauad  aoed t\nubq.dpeeb.iq , t\nu c tiu damqndndavbs d dcz, d. t.er. savd.p,nd.b# gar.ndo t amd..bay. sne tay\n.bsfeb,mr. sfebamt  s erb. tfub\nr\ns . dize cmbd tav. t.eap tfeb.apd rap. .bbmp  aq dapc rioed teebd\nnb\nvcn. s\n\nd. s \n day, c by  s.fbdes ebd\nnd i\nd"
+}

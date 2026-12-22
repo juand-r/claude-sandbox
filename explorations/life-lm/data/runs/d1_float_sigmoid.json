@@ -1,0 +1,65 @@
+{
+ "cmd": "src/train_bin.py --name d1_float_sigmoid --N 128 --wq float --unit sigmoid --tau 1 --steps 6000 --eval_every 1000",
+ "args": {
+  "data": "data/open_k1000.txt",
+  "N": 128,
+  "F": 64,
+  "code": "default",
+  "wq": "float",
+  "unit": "sigmoid",
+  "steps": 6000,
+  "bs": 128,
+  "T": 128,
+  "lr": 0.003,
+  "lr_theta": 3.0,
+  "warmup": 300,
+  "tau": 1.0,
+  "noise": 0.0,
+  "s_out": 0.5,
+  "clip": 1.0,
+  "eval_every": 1000,
+  "init": "",
+  "threads": 1,
+  "seed": 0,
+  "name": "d1_float_sigmoid"
+ },
+ "best_step": 6000,
+ "fast_acc": 0.5361997485160828,
+ "log": [
+  {
+   "step": 0,
+   "t": 1,
+   "fast_acc": 0.0
+  },
+  {
+   "step": 1000,
+   "t": 45,
+   "fast_acc": 0.3202
+  },
+  {
+   "step": 2000,
+   "t": 87,
+   "fast_acc": 0.4786
+  },
+  {
+   "step": 3000,
+   "t": 131,
+   "fast_acc": 0.5157
+  },
+  {
+   "step": 4000,
+   "t": 177,
+   "fast_acc": 0.5304
+  },
+  {
+   "step": 5000,
+   "t": 223,
+   "fast_acc": 0.5353
+  },
+  {
+   "step": 6000,
+   "t": 266,
+   "fast_acc": 0.5362
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+step 0 t=0s tau=4.50 loss=0.719 HARD char_acc=0.026
+    'o\n#xmvwxzwne,.#fn\n\nxxumo xvm\nexxemnep mxf\n\nxem\n#x\nphw\n,u, \n#xx\nu,\nhenepx\n\n#xmvwxzwne,.#fn\n\nxxumo xvm\nexxemnep mxf\n\nxem\n#x\nphw\n,u, \n#xx\nu,\nhenepx\n\n#xmvwxzwne,.#fn\n\nxxumo xvm\nexxemnep mxf\n\nxem\n#x\nphw\n,u, \n#xx\nu,\nhenepx\n\n#xmvwxzwne,.#fn\n\nxxumo '
+step 750 t=26s tau=3.59 loss=0.630 HARD char_acc=0.063
+    'o  a#fpptpppt p.tppnp t . tppnp t . tppnp t . tppnp t . tppnp t . tppnp t . tppnp t . tppnp t . tppnp t . tppnp t . tppnp t . tppnp t . tppnp t . tppnp t . tppnp t . tppnp t . tppnp t . tppnp t . tppnp t . tppnp t . tppnp t . tppnp t . tppnp'
+step 1500 t=57s tau=2.89 loss=0.616 HARD char_acc=0.162
+    'o  \nm#u   .  \nm#\n  \n btxf  . .  n\nr d\ntx      mu#e  .tx     myu\ntd   .  quett   .   \nqu m\nm\nd.pt.    ryu .\nn  \nr#u   px\n  .  myu     .n   ts    mmu\nrso#   .n \nm#e  .pp   \nquj\nn   bqu  \n\n dtx   .nv\nn mv  \nquen\nm d pnn   dtp     \ny#    .t    .'
+step 2250 t=83s tau=2.35 loss=0.593 HARD char_acc=0.146
+    'o   qe\npc    \nzkn.   yiml\n.   \nqke \n \n #fjb\npt    \nq#f \n m\n#k  \n fr#f   qyuf.\n.#  fb  pemx    m#epl  \nph    \n\nrasx    \nqye.d  \nnye .\np\n \nny #l   p\npe   .\n tl  \nph   \nmy#h   \nyu .\np   \nm##n.   \ny# d .  y\nrgt#  \n  yv    yf \n \n #v .\np.    #y\n b'
+step 3000 t=111s tau=1.93 loss=0.576 HARD char_acc=0.114
+    'o a bjzz r #art bbbeb   \nbafkitet b bi#\nbab  \n\nryq \nn\n fb\ntjzb  \n\njiyt  \nba\nb\nq#  \n\nr#\nrbb  \n #e f#xfb\n biezat    a#\ntet#fba   a\ntit  \n \n\n#\nnetp bb diujbb  \nb#\ntet#fbjb  xetebmrtffbjb b\nb\nprb b dyu\nb  \nr#mrbb \n dyy b  \n #\n etpfjb rs b r   ii'
+step 3750 t=133s tau=1.61 loss=0.540 HARD char_acc=0.114
+    'objjffuqr e rjfa jib nc bi# bjet\n lizbb b\n#ibbb  i\nzkr  rzfba #iy \n djjj  mabf#jv\n\nbyv a\n  tiue.zjfa tjfbere #f# be  rtfb ay\n bbj\n d#fbe  rtfb byabjb ,\ntjzj j\nia niq jifbj\nq b\nbi#jjj fis a  em rjb \n\n#ijb #ar b #lfb \nq\na #jj\nbjbd b\nqar\nn ibbj'
+step 4500 t=162s tau=1.36 loss=0.546 HARD char_acc=0.115
+    'o. pe\nfd\ntitt #i\npi\nvbs#eb\nr#e vaqed\no dvvm.tfui\nn##fby paqid r z\n #er#jb,n#  #eri wat b yyyzjj\n\n## bzf#enm\nndajlb#i\n #imn, tjene\n##yri  m#\n ly# \n\nra\nzks \n tvvifm\n\nj#zf\n tfu#e ##vr\nnyro #e x\ntnba #yyn\npzvw\n ypor an#yr.\nt\nw dey# ri #b\nr#b mo '
+step 5250 t=185s tau=1.12 loss=0.565 HARD char_acc=0.105
+    'o.ep.tg\npco\nd di#ot#..,m#k  o\nph##h\n i##d\np\nmldodcpd#, etoqg t#ht\npxh.oo.tker, o#o\n\n. h\nr\nnwt,  ###td,n\nn#,vko \nppp a tiwi,p#lg  ss.am ## te\n sswd ##u ,ap#\nrc. , t#m , t.b#epetpo\n #xxx\n  dsuhxco k bio sh, oxgz,n##.p, lk#.\nnso.#,ns,  e\n#ks.\np'
+step 6000 t=213s tau=0.88 loss=0.639 HARD char_acc=0.134
+    'o tler  wi#db\nncqld sa\n f#y rat,bba tc\n s d #b#gt t \nteqld\n#at,d dbt.c s d c\n pl #ad.,. pf\nfdaq\nrsd ,nl\nn\nqed ##q \n skabjb#at.cblc.c..\npkbhapd #at.t.\n dyydd #atjdf#.ba d\n#c ,  s,#ldb #k, s tletc #k#db #ka #d tad.bo\n .a\nzshfa cq#dab#c rc t\ntd'
+step 6750 t=240s tau=0.64 loss=0.645 HARD char_acc=0.132
+    'ofs \nd #e #ant b#e\npir\np#gxa\n #m\nxa cncns\n #\nn#\nr#\n #\npg\nnatj\n ##ebl\nvk  iq \nrsenc\n spe .at#clat, sxere\nvas\n. #on\n\n #iy\n\nt,\n li#rcfa ,n,mb\ntcn l #eq,btk\nrib\np\n\nb##\nrj\n #qo a d#n, d rin,..c .imed\nr#e\n die taq\ndbbcna tim\n dsw  a ls#\nbb\nnk baze'
+step 7500 t=265s tau=0.50 loss=1.326 HARD char_acc=0.089
+    'ox#. anl\n df\nr,v,ncn\nmrwf. qq\n.\nd qu.\ntfimfcfd qamp, aq dejc .eyc d, tg\n \ntlle n#m o cvk\nrsv.\nmnsv,n\nrkzhfar,fc d\ns.mqp. aq\npf\n df\n\n. sjl mz,ncn\nmrwf. qq\n.\nd qu.\ntfimfcfd qamp, aq dejc .eyc d, tg\n \ntlle n#m o cvk\nrsv.\nmnsv,n\nrkzhfar,fc d\ns.m'
+step 8250 t=294s tau=0.50 loss=1.011 HARD char_acc=0.088
+    'oxl#f se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se se s'
+step 9000 t=321s tau=0.50 loss=0.930 HARD char_acc=0.087
+    'ohll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.jlll.j'
