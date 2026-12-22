@@ -21,7 +21,7 @@ I wrote an inference engine for this, called ember (C++, about 1,000 lines). It 
 
 ember generates 129.5 tokens per second, five times as many as llama.cpp. The absolute speed depends on how busy the shared host is: at other times ember reached 160 to 235 tokens per second, and llama.cpp gained as well.
 
-Three benchmarks show no measurable loss against the original 16-bit model: -0.7 ± 0.8 points on science questions, +1.3 ± 1.9 on maths problems, and +1.5 ± 2.6 on following instructions. The third result needs a fix for direct answers, described in Section 6; without it the difference is -3.0 ± 2.9. The samples are too small to exclude a loss of two points.
+Three benchmarks show no measurable loss against the original 16-bit model: -0.3 ± 0.8 points on science questions, +1.3 ± 1.9 on maths problems, and +1.5 ± 2.6 on following instructions. The third result needs a fix for direct answers, described in Section 6; without it the difference is -3.0 ± 2.9. The samples are too small to exclude a loss of two points.
 
 Three ideas account for the speed. Each is explained in Section 4.
 
@@ -33,7 +33,7 @@ Three ideas account for the speed. Each is explained in Section 4.
 
 **Machines.** I worked on a rented virtual machine with 4 virtual CPUs of an Intel Xeon and 15 GB of memory. It has AMX, a unit that multiplies small matrices of 8-bit integers. No GPU was used at any point.
 
-The provider restarted my session twice, each time on a different host. The third host has the same processor model and cache as the first. I therefore have results from two kinds of machine:
+The provider restarted my session twice. The first restart moved it to a different processor; the second one brought back a processor like the original, on the same host or a similar one. I therefore have results from two kinds of machine:
 
 | | First machine | Second machine |
 |:----------------------|---------------:|---------------:|
@@ -41,9 +41,9 @@ The provider restarted my session twice, each time on a different host. The thir
 | Model number reported | 207 | 167 |
 | Shared L3 cache | 260 MB | 504 MB |
 | Memory read speed, 4 cores | 64 GB/s | 48 GB/s |
-| Used for | development, Figures 1 and 2 | cross-check |
+| Used for | development, Figures 1 and 2, final comparison | cross-check |
 
-: The two machines. Number 207 points to the Emerald Rapids generation, which is an inference. I could not match the second one to a product. The final comparison ran on the third host, see Section 5.
+: The two machines. Number 207 points to the Emerald Rapids generation, which is an inference. I could not match the second one to a product. The final comparison ran after the second restart, see Section 5.
 
 **Model.** LFM3-1.7B by Liquid AI (October 2026). Its 24 layers are a mix: 13 use short convolutions, 6 attend to the whole text, and 5 attend to the last 256 tokens. The developers publish a 4-bit version that was trained for that precision, and small draft models that propose several tokens at once. I use both unchanged. The model writes out its reasoning before it answers, unless told not to.
 
@@ -137,13 +137,13 @@ LFM3 can be asked to answer without reasoning; the prompt then contains an empty
 
 # 5. Speed
 
-**Method.** Thirty prompts, six from each of five public test sets: two of maths, two of programming, one of chat. Each engine generated 256 tokens per prompt, or fewer if the answer ended earlier. The test ran in six rounds of five prompts. In each round all configurations took turns in random order, on four threads. This run took place on a third host, which has the same processor model and cache as the first machine. Its memory was slower at the time: 52 GB/s, against 64 GB/s on the first machine.
+**Method.** Thirty prompts, six from each of five public test sets: two of maths, two of programming, one of chat. Each engine generated 256 tokens per prompt, or fewer if the answer ended earlier. The test ran in six rounds of five prompts. In each round all configurations took turns in random order, on four threads. The run took place after the second restart, on the first kind of machine. Memory was slower than during development: 52 GB/s against 64 GB/s.
 
 **Observation.** ember generated 129.5 tokens per second and llama.cpp 25.7, a factor of 5.0. Over the six rounds the factor ranged from 4.8 to 5.8. Figure 3 splits the result by type of prompt.
 
 ![Tokens per second by type of prompt, six prompts each. ember is fastest on maths word problems, where the draft model guesses best, and slowest on chat; it leads llama.cpp by a factor of 3.4 there.](fig_speed.png)
 
-| | Maths (MATH-500) | Word problems (GSM8K) | Code (HumanEval) | Code (MBPP) | Chat (MT-Bench) |
+| | MATH-500 | GSM8K | HumanEval | MBPP | MT-Bench |
 |:--------------------------|------:|------:|------:|------:|------:|
 | llama.cpp | 25 | 25 | 25 | 26 | 27 |
 | llama.cpp, DFlash2 | 29 | 29 | 24 | 24 | 16 |
@@ -153,7 +153,7 @@ LFM3 can be asked to answer without reasoning; the prompt then contains an empty
 | ember, near-ties (slack 1) | 176 | 194 | 162 | 142 | 105 |
 | ember, repetition penalty | 123 | 136 | 126 | 124 | 91 |
 
-: Tokens per second by test set.
+: Tokens per second by test set: maths, word problems, code, code, chat.
 
 **Where the factor comes from.** With one token per pass, ember is 1.24 times as fast as llama.cpp. I attribute this to the weight layout and the smaller output layer, but did not separate the two. The tree multiplies this by 4.0. It yields 5.35 tokens per round, but a round also includes the drafting and so takes 1.3 times as long as a plain pass.
 
@@ -173,7 +173,7 @@ An answer that hits the length limit counts as wrong. Differences are given with
 
 | Test | Original, 16 bits | ember | Difference in points |
 |:-----------------------------------|----------:|----------:|---------------:|
-| ARC-Challenge (1,172) | 72.5% | 71.8% | -0.7 ± 0.8 |
+| ARC-Challenge (1,172) | 72.5% | 72.2% | -0.3 ± 0.8 |
 | GSM8K (150) | 87.3% | 88.7% | +1.3 ± 1.9 |
 | IFEval (200), reasoning blocked | 72.5% | 74.0% | +1.5 ± 2.6 |
 | IFEval (200), as published | 68.5% | 65.5% | -3.0 ± 2.9 |
@@ -182,7 +182,7 @@ An answer that hits the length limit counts as wrong. Differences are given with
 
 **Observation.** On ARC and GSM8K the differences are within one standard error.
 
-**Observation.** On IFEval as published, ember loses points, and I looked for the reason. In 148 of the 200 requests neither model reopened its reasoning; there ember solved 116 and the original 112. In 30 cases only ember reopened it, and there it solved 11 against 21. The entire loss sits in those 30 cases. llama.cpp with the same 4-bit weights reopens the reasoning about as often as ember (56 against 62 times in 300 requests), so this is a property of the published 4-bit weights and not of the engine.
+**Observation.** On IFEval as published, ember loses points, and I looked for the reason. In 148 of the 200 requests neither model reopened its reasoning; there ember solved 116 and the original 112. In 30 cases only ember reopened it, and there it solved 11 against 21. The entire loss sits in those 30 cases. llama.cpp with the same 4-bit weights reopens the reasoning about as often as ember (56 against 62 times in 300 requests), so it comes mainly from the published 4-bit weights.
 
 **Remedy.** With the option of Section 4.9, ember's score on 300 requests rises from 62.7% to 70.7% (+8.0 ± 1.8). The original gains from it as well: on the 200 shared requests it goes from 68.5% to 72.5%. With the option on both sides, ember is no longer behind. I found this remedy by looking at the same requests, so the size of the gain may be flattered.
 

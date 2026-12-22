@@ -123,3 +123,4 @@ src/engine.h ("ember"): AMX multiply over 4-bit weights, up to 32 token rows per
 - The IFEval checker guesses languages with a random generator, so scores moved by one answer between runs; score.py now fixes the seed. (The 71.0% above is 70.7%.)
 - FINAL IFEval, 200 requests, BF16 against ember: as published 68.5% / 65.5% (-3.0 +- 2.9); with <think> forbidden on both sides 72.5% / 74.0% (+1.5 +- 2.6).
   ember on 300: 62.7% -> 70.7% (+8.0 +- 1.8). Neither reopens the reasoning: 148 requests, 112 / 116 right; only ember reopens it: 30 requests, 21 / 11.
+- ARC repeated with the final engine (the earlier run predates integer attention): 72.2%, -0.3 +- 0.8 points against BF16. All tables use this run.

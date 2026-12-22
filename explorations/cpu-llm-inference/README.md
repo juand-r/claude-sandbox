@@ -33,6 +33,6 @@ shows no licence file). Without a sketch the engine also works: use `--freq coun
 - `src/kern.h` weight format, matrix multiply, attention, threads; `src/engine.h` the model, drafting, generation; `src/gguf.h` file reader;
   `src/main.cpp` command line (options at the top of the file).
 - `py/test_exact.py` checks that drafting does not change the output. `py/final_bench.py` speed comparison with llama.cpp.
-  `py/eval_data.py`, `eval_llamacpp.py`, `eval_ember.py`, `score.py` quality tests. `py/ab.py` speed of two builds or options. `py/figures.py` figures.
+  `py/eval_data.py`, `eval_llamacpp.py`, `eval_ember.py`, `score.py` quality tests. `py/ab.py` speed of two builds or options. `py/figures.py` figures. `docs/build.sh` report.md to PDF.
 - `bench/` small programs that measure memory, caches and kernels; `results/` what everything printed.
   `bench/kernel_v2.cpp` and `pieces.cpp` were written for the first kernel and build only at its commit.
