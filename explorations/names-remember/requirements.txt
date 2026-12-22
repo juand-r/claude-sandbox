@@ -6,6 +6,7 @@ pyproj
 rasterio
 pillow
 scikit-learn
+statsmodels
 matplotlib
 torch
 pytest

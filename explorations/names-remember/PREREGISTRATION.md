@@ -1,6 +1,6 @@
 # Test design, fixed before looking
 
-Written 2026-12-23 about 00:05 UTC. The commit time of this file is the record.
+Written 2026-12-22, 23:56 UTC (first committed in f0fb865; a later commit only corrected this line).
 
 What I had seen when I wrote this: the share of townlands with a recorded ring
 by English name prefix (NOTES.md), which fields the register has and how often
@@ -85,3 +85,17 @@ is reported whichever way it falls.
 
 The national scan for unrecorded rings, the word-learning analysis and the
 estimate of missing forts are exploratory and will be labelled so.
+
+## Amendment 1, 2026-12-22 23:58 UTC, before any outcome in H2 to H4 was computed
+
+A spot check of names (not outcomes) showed that the word list missed inflected
+forms of the same words. "An Chathair" is cathair after the article. Added:
+chathair, chathrach, chathraigh, caithrin, chaithrin; chaiseal, chaisil,
+gcaiseal, gcaisil; dhun, dhuin, duna, dunta, dunaibh, duinini; lis, leasanna,
+liosanna, lisini; raith, rathanna.
+
+Forms that may or may not be the fort word are treated as ambiguous and left out
+of both groups: dunan, dunain, dhunain, dunog, liosach, liosachan, liosain,
+leasan, leasain, liosar, raithe, raithineach, raithineacha, rathain, rathunach,
+rathanain. So are townlands whose English spelling looks like a fort name while
+the official Irish form says otherwise.
