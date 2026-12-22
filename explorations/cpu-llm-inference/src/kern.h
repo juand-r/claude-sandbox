@@ -8,6 +8,12 @@
 // into 8-bit integers by a table lookup while unpacking, and one int32 accumulator runs over the whole row. The unpacking
 // cost does not depend on how many tokens are multiplied, which is what makes verifying many drafted tokens cheap.
 //
+// N4 format, for models whose weights were not trained for Q4_0's blocks (Qwen3). One scale per output and SEG steps (512 inputs). A segment is
+//     128 bytes  float scale[output]
+//   SEG x 1024 bytes  codes q + 8, two per byte as above: byte i of line n / 2 holds input i of outputs n (low) and n + 1 (high)
+// The tile unit multiplies the packed bytes as they are, S = L + 16 H, and the masked ones, L. Then H = (S - L) / 16, exactly, in integers.
+// One AND per 128 weights is all the unpacking there is; the 8 is taken out with the sum of the activations.
+//
 // Activations are stored token-interleaved: float x[token / 16][feature][token % 16], so every vector holds 16 tokens.
 #pragma once
 #include <immintrin.h>
@@ -36,6 +42,7 @@ constexpr int XS = MR * 64;          // bytes per 64-input step of a quantized a
 #define SEG 8                        // steps (of 64 inputs) that share one activation scale per token
 #endif
 constexpr int SEGMAX = 10240 / 64 / SEG + 1;
+constexpr int N4SEG = SEG * 1024 + 128;  // bytes per segment of an N4 panel
 
 template <class T> T* huge(size_t n) {  // zeroed, 2 MB aligned, transparent huge pages
     size_t bytes = (n * sizeof(T) + (4 << 20)) & ~(size_t)((2 << 20) - 1);
@@ -47,8 +54,10 @@ template <class T> T* huge(size_t n) {  // zeroed, 2 MB aligned, transparent hug
 
 // ------------------------------------------------------------------------------------------------ profiling (make PROFILE=1)
 #ifdef PROFILE
-struct alignas(64) Prof { uint64_t t[4]; }; inline Prof PROF[64]; inline thread_local int prof_tid = 0;  // 0 multiply, 1 waiting, 2 attention
-struct Span { int k; uint64_t a = __rdtsc(); explicit Span(int k) : k(k) {} ~Span() { PROF[prof_tid].t[k] += __rdtsc() - a; } };
+constexpr const char* KIND[] = {"other", "multiply", "wait", "attend", "quantize", "combine", "residual", "gate", "store", "heads", "kv"}; constexpr int KINDS = 11;
+struct alignas(64) Prof { uint64_t t[KINDS]; }; inline Prof PROF[64]; inline thread_local int prof_tid = 0, prof_kind = 0; inline thread_local uint64_t prof_mark = 0;
+struct Span { int was; static void turn(int k) { const uint64_t n = __rdtsc(); PROF[prof_tid].t[prof_kind] += n - prof_mark; prof_mark = n; prof_kind = k; }  // exclusive: time inside an inner span is not counted for the outer one
+    explicit Span(int k) : was(prof_kind) { turn(k); } ~Span() { turn(was); } };
 #define SPAN(k) Span span_##k(k)
 #else
 #define SPAN(k)
@@ -81,7 +90,7 @@ struct Team {
         job(0); while (done.load(std::memory_order_acquire) != T - 1) _mm_pause();
     }
     void bar() {
-        SPAN(1);
+        SPAN(2);
         int e = ep.load(std::memory_order_relaxed);
         if (cnt.fetch_add(1, std::memory_order_acq_rel) + 1 == T) { cnt.store(0, std::memory_order_relaxed); for (int i = 0; i < T; i++) next[i].v.store(0, std::memory_order_relaxed); ep.store(e + 1, std::memory_order_release); }
         else while (ep.load(std::memory_order_acquire) == e) _mm_pause();
@@ -104,7 +113,8 @@ struct Team {
 struct Mat {
     int N = 0, K = 0;                  // N is padded to a multiple of 32
     uint8_t* w = nullptr; float* rs = nullptr;
-    size_t panel_bytes() const { return (size_t)K / 64 * STEP; }
+    bool n4 = false;                   // N4: scales are inside the panels, rs is all ones
+    size_t panel_bytes() const { return n4 ? (size_t)K / 64 / SEG * N4SEG : (size_t)K / 64 * STEP; }
     const uint8_t* panel(int p) const { return w + p * panel_bytes(); }
     int panels() const { return N / PN; }
 };
@@ -184,11 +194,12 @@ inline void tiles_for(int M) {  // sums 0, 1 and activations 6: tokens 0..15; su
 extern int PREFETCH, PREFETCH2;  // bytes ahead of the weight stream: to L1, and further ahead to L2 (0: off)
 // Quantized activations of a pass: q[step][token / 16][16 groups of 4 inputs][token % 16][4 inputs]; value = q * s[segment][token].
 // A scale of its own for every segment of SEG steps keeps an outlier from costing the whole token its precision.
-struct Act { int8_t* q; __m512 s[SEGMAX][MR / 16]; explicit Act(int Kmax) : q(huge<int8_t>((size_t)Kmax / 64 * XS)) {} };
+struct Act { int8_t* q; __m512 s[SEGMAX][MR / 16]; __m512i* sum;  // sum[step][token / 16]: 8 x the sum of the step's 64 activations, for N4
+    explicit Act(int Kmax) : q(huge<int8_t>((size_t)Kmax / 64 * XS)), sum(huge<__m512i>((size_t)Kmax / 64 * 2)) {} };
 
 // Y[m / 16][n][m % 16] = sum_k W8[n][k] x[k][m] for one panel. following: this thread's next panel, for prefetching.
 inline void gemm_panel(const uint8_t* w, int steps, const Act& a, int M, __m512* Y, const uint8_t* following) {
-    SPAN(0); constexpr int AHEAD = 2;  // tiles are loaded this many steps after they are stored, once the stores have left the store buffer
+    SPAN(1); constexpr int AHEAD = 2;  // tiles are loaded this many steps after they are stored, once the stores have left the store buffer
     alignas(64) int8_t ring[4][2048]; alignas(64) int32_t C[2][4][256]; const size_t end = (size_t)steps * STEP; const int G = M > 16 ? 2 : 1;
     tiles_for(M); _tile_zero(0); _tile_zero(1); if (M > 16) { _tile_zero(2); _tile_zero(3); }
     for (int k = 0; k < steps + AHEAD; k++) {
@@ -212,6 +223,57 @@ inline void gemm_panel(const uint8_t* w, int steps, const Act& a, int M, __m512*
             if (!z) for (int n = 0; n < 32; n++) y[n] = _mm512_mul_ps(_mm512_cvtepi32_ps(_mm512_load_si512(q + n * 16)), s);
             else for (int n = 0; n < 32; n++) y[n] = _mm512_fmadd_ps(_mm512_cvtepi32_ps(_mm512_load_si512(q + n * 16)), s, y[n]); }
     }
+}
+
+// The same for an N4 panel.
+inline void gemm_panel_n4(const uint8_t* w, int steps, const Act& a, int M, __m512* Y, const uint8_t* following) {
+    SPAN(1); constexpr int AHEAD = 2; const size_t end = (size_t)steps / SEG * N4SEG; const int G = M > 16 ? 2 : 1; const __m512i lo = _mm512_set1_epi8(15);
+    alignas(64) uint8_t ring[4][1024]; alignas(64) int32_t C[2][4][256]; tiles_for(M); _tile_zero(0); _tile_zero(1); if (M > 16) { _tile_zero(2); _tile_zero(3); }
+    auto at = [&](int k) { return (size_t)k * 1024 + (k / SEG + 1) * 128; };
+    auto ahead = [&](size_t o) { return o < end ? w + o : following + (o - end); };
+    auto finish = [&](int z) { const float* s = (const float*)(w + (size_t)z * N4SEG);
+        for (int g = 0; g < G; g++) { __m512i off = _mm512_setzero_si512(); for (int k = z * SEG; k < (z + 1) * SEG; k++) off = _mm512_add_epi32(off, a.sum[k * 2 + g]);
+            const int32_t *l = C[z & 1][2 * g], *b = l + 256; __m512* y = Y + 32 * g; const __m512 as = a.s[z][g];
+#pragma GCC unroll 2
+            for (int i = 0; i < 16; i++) { const __m512i L = _mm512_load_si512(l + 16 * i), U = _mm512_srai_epi32(_mm512_sub_epi32(_mm512_load_si512(b + 16 * i), L), 4);
+                const __m512 u = _mm512_mul_ps(_mm512_cvtepi32_ps(_mm512_sub_epi32(L, off)), as), v = _mm512_mul_ps(_mm512_cvtepi32_ps(_mm512_sub_epi32(U, off)), as), su = _mm512_set1_ps(s[2 * i]), sv = _mm512_set1_ps(s[2 * i + 1]);
+                if (z) y[2 * i] = _mm512_fmadd_ps(u, su, y[2 * i]), y[2 * i + 1] = _mm512_fmadd_ps(v, sv, y[2 * i + 1]); else y[2 * i] = _mm512_mul_ps(u, su), y[2 * i + 1] = _mm512_mul_ps(v, sv); } } };
+    for (int k = 0; k < steps + AHEAD; k++) {
+        if (k < steps) { const size_t o = at(k); if (PREFETCH) { const uint8_t* p = ahead(o + PREFETCH); for (int l = 0; l < 1024; l += 64) _mm_prefetch(p + l, _MM_HINT_T0); }
+            if (PREFETCH2) { const uint8_t* p = ahead(o + PREFETCH2); for (int l = 0; l < 1024; l += 64) _mm_prefetch(p + l, _MM_HINT_T1); }
+#pragma GCC unroll 16
+            for (int i = 0; i < 16; i++) _mm512_store_si512(ring[k & 3] + 64 * i, _mm512_and_si512(_mm512_load_si512(w + o + 64 * i), lo)); }
+        if (k < AHEAD) continue;
+        const int j = k - AHEAD; const int8_t* A = a.q + (size_t)j * XS;
+        _tile_loadd(4, w + at(j), 64); _tile_loadd(5, ring[j & 3], 64); _tile_loadd(6, A, 64); _tile_dpbusd(0, 5, 6); _tile_dpbusd(1, 4, 6);
+        if (M > 16) { _tile_loadd(7, A + 1024, 64); _tile_dpbusd(2, 5, 7); _tile_dpbusd(3, 4, 7); }
+        if ((j + 1) % SEG) continue;
+        const int z = j / SEG; int32_t(*c)[256] = C[z & 1]; _tile_stored(0, c[0], 64); _tile_stored(1, c[1], 64); _tile_zero(0); _tile_zero(1);
+        if (M > 16) { _tile_stored(2, c[2], 64); _tile_stored(3, c[3], 64); _tile_zero(2); _tile_zero(3); }
+        if (z) finish(z - 1); if (j + 1 == steps) finish(z);  // one segment late, as above
+    }
+}
+inline void gemm_panel(const Mat& m, int p, const Act& a, int M, __m512* Y, const uint8_t* following) { if (m.n4) gemm_panel_n4(m.panel(p), m.K / 64, a, M, Y, following); else gemm_panel(m.panel(p), m.K / 64, a, M, Y, following); }
+
+inline float n4_from_f32(const float* x, uint8_t* q) {  // 512 inputs of one output: codes and the scale with the smallest squared error among several
+    __m512 mx = _mm512_setzero_ps(), mn = mx; for (int i = 0; i < 512; i += 16) { const __m512 v = _mm512_loadu_ps(x + i); mx = _mm512_max_ps(mx, v); mn = _mm512_min_ps(mn, v); }
+    const float hi = _mm512_reduce_max_ps(mx), lo = _mm512_reduce_min_ps(mn), top = hi > -lo ? hi : lo; float best = 1e30f, bd = 0; if (top == 0) { std::fill(q, q + 512, 8); return 0; }
+    auto code = [&](int i, __m512 id) { return _mm512_max_ps(_mm512_min_ps(_mm512_roundscale_ps(_mm512_mul_ps(_mm512_loadu_ps(x + i), id), 0), _mm512_set1_ps(7)), _mm512_set1_ps(-8)); };
+    for (int k = 0; k < 24; k++) { const __m512 id = _mm512_set1_ps(1 / (top / -8 * (0.4f + 0.027f * k))); __m512 xq = _mm512_setzero_ps(), qq = xq, e = xq;
+        for (int i = 0; i < 512; i += 16) { const __m512 c = code(i, id); xq = _mm512_fmadd_ps(c, _mm512_loadu_ps(x + i), xq); qq = _mm512_fmadd_ps(c, c, qq); }
+        const float o = _mm512_reduce_add_ps(xq) / _mm512_reduce_add_ps(qq); for (int i = 0; i < 512; i += 16) { const __m512 r = _mm512_fnmadd_ps(code(i, id), _mm512_set1_ps(o), _mm512_loadu_ps(x + i)); e = _mm512_fmadd_ps(r, r, e); }
+        const float es = _mm512_reduce_add_ps(e); if (es < best) { best = es; bd = o; for (int i = 0; i < 512; i += 16) _mm_storeu_si128((__m128i*)(q + i), _mm512_cvtepi32_epi8(_mm512_add_epi32(_mm512_cvtps_epi32(code(i, id)), _mm512_set1_epi32(8)))); } }
+    return bd;
+}
+// An N4 matrix from codes [N][K] (0 .. 15, meaning code - 8) and scales [N][K / 512]. row(n) returns false for a padding row.
+inline Mat pack_n4(int N, int K, const std::function<bool(int, uint8_t*, float*)>& row) {
+    Mat m; m.n4 = true; m.N = (N + PN - 1) / PN * PN; m.K = K; if (K % (64 * SEG)) die("N4: the number of inputs must be a multiple of 512");
+    m.w = huge<uint8_t>(m.panels() * m.panel_bytes()); m.rs = huge<float>(m.N); std::fill(m.rs, m.rs + m.N, 1.f);
+    std::atomic<int> nx{0}; std::vector<std::thread> th;
+    for (int t = 0; t < 4; t++) th.emplace_back([&] { std::vector<uint8_t> q(K); std::vector<float> s(K / 512);
+        for (int p; (p = nx++) < m.panels();) for (int n = 0; n < PN; n++) { if (p * PN + n >= N || !row(p * PN + n, q.data(), s.data())) std::fill(q.begin(), q.end(), 8), std::fill(s.begin(), s.end(), 0.f);
+            for (int z = 0; z < K / 512; z++) { uint8_t* w = m.w + p * m.panel_bytes() + (size_t)z * N4SEG; ((float*)w)[n] = s[z]; for (int i = 0; i < 512; i++) w[128 + i / 64 * 1024 + n / 2 * 64 + i % 64] |= q[z * 512 + i] << (4 * (n % 2)); } } });
+    for (auto& x : th) x.join(); return m;
 }
 
 // ------------------------------------------------------------------------------------------------ float helpers
@@ -270,7 +332,7 @@ struct KV {  // cache of one layer
 // R <= 32 queries of one kv head (q [32][128] with scales sq) over slots [lo, hi). mask(r, scores, s0, L) edits the scores of query r
 // (scores[i] belongs to slot s0 + i). out[r] = sum of softmax(scores) * V.
 template <class Mask> void attend(const KV& kv, int h, const int8_t* q, const float* sq, int R, int lo, int hi, Mask mask, float* const* out) {
-    SPAN(2); constexpr int D = KV::D; const int s0 = lo / 64 * 64, L = (hi + 63) / 64 * 64 - s0, LF = L + 16, LB = L + 64; const bool two = R > 16;  // row strides off powers of two
+    SPAN(3); constexpr int D = KV::D; const int s0 = lo / 64 * 64, L = (hi + 63) / 64 * 64 - s0, LF = L + 16, LB = L + 64; const bool two = R > 16;  // row strides off powers of two
     constexpr int MOST = 32768;  // the softmax sum below is scaled for at most this many slots
     static thread_local float* F = huge<float>((size_t)32 * (MOST + 16)); static thread_local uint8_t* P = huge<uint8_t>((size_t)64 * (MOST + 64)); if (L > MOST) die("attention: context too long");
     static thread_local std::vector<uint8_t> used; used.assign(L / 64 * 2, 0); tiles_for(32); const size_t at = (size_t)h * kv.cap + s0;

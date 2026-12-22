@@ -44,10 +44,9 @@ int main(int argc, char** argv) {
         for (int rep = 0; rep < 25; rep++) for (size_t i = 0; i < cf.size(); i++) { auto& c = cf[i]; PREFETCH = c[1]; PREFETCH2 = c[2];
             for (int warm = 0; warm < 2; warm++) { e.tt = Timers(); tm.run([&](int tid) { if (!tid) e.chain(t.data(), c[0]); tm.bar(); e.fwd(tid); }); } ms[i].push_back(e.tt.t[0] * 1e3); }
 #ifdef PROFILE
-        for (auto& c : cf) { PREFETCH = c[1]; PREFETCH2 = c[2]; memset(PROF, 0, sizeof PROF); const uint64_t a = __rdtsc(); Clock w; const int R = 20;
+        for (auto& c : cf) { PREFETCH = c[1]; PREFETCH2 = c[2]; Clock w; const int R = 40; const uint64_t a = __rdtsc(); tm.run([&](int tid) { memset(&PROF[tid], 0, sizeof(Prof)); prof_mark = __rdtsc(); });
             for (int r = 0; r < R; r++) tm.run([&](int tid) { if (!tid) e.chain(t.data(), c[0]); tm.bar(); e.fwd(tid); });
-            const double ms_ = w.lap() * 1e3 / R, f = ms_ / ((__rdtsc() - a) / (double)R) / R; printf("%2d tokens, prefetch2 %d: pass %.2f ms; per thread (multiply waiting attention other):", c[0], c[2], ms_);
-            for (int i = 0; i < T; i++) { double x[3]; for (int k = 0; k < 3; k++) x[k] = PROF[i].t[k] * f; printf("  [%.1f %.1f %.1f %.1f]", x[0], x[1], x[2], ms_ - x[0] - x[1] - x[2]); } puts(""); }
+            const double ms_ = w.lap() * 1e3 / R, f = ms_ / ((__rdtsc() - a) / (double)R) / R; printf("%2d tokens: pass %.2f ms; thread 0 .. %d, ms:\n", c[0], ms_, T - 1); for (int k = 0; k < KINDS; k++) { printf("    %-9s", KIND[k]); for (int i = 0; i < T; i++) printf(" %6.2f", PROF[i].t[k] * f); puts(""); } }
 #endif
         for (size_t i = 0; i < cf.size(); i++) { auto& v = ms[i]; auto& c = cf[i]; std::sort(v.begin(), v.end()); printf("%2d tokens, prefetch %5d, then %6d: median %.2f ms, best quarter %.2f\n", c[0], c[1], c[2], v[v.size() / 2], v[v.size() / 4]); }
         return 0;

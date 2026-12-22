@@ -35,11 +35,11 @@ struct Engine {
     std::vector<DLayer> DLs; Mat fc, ctx_kv, sel_h; std::vector<float> enc_norm, dfinal; f16 *selP, *selS; Rope rope_d;
     bool has_draft = false;
     // Output head, shared by target and drafter, in two parts: hot (frequent) and cold (rare) tokens. With a sketch (py/fit_sketch.py) the
-    // target scores the cold tokens by a low-rank approximation A (B h), except where that is risky: when a cold token occurred among the
+    // target scores the cold tokens by a low-rank approximation A (B h), except where that is risky: when RARE_MIN cold tokens occurred among the
     // last RARE_WINDOW tokens, or when the last shortlisted cold token comes within GAP of the winner. The drafter only looks at the cold
     // tokens in the first of these cases.
-    struct Part { Mat m; std::vector<int> id; } vocab[2]; std::vector<char> is_cold; static constexpr int RARE_WINDOW = 64; static constexpr float GAP = 12;
-    long seen = 0, last_rare = -RARE_WINDOW; void note(int t) { seen++; last_at[t] = seen; if (is_cold[t]) last_rare = seen; } bool rare() const { return seen - last_rare < RARE_WINDOW; }
+    struct Part { Mat m; std::vector<int> id; } vocab[2]; std::vector<char> is_cold; static constexpr int RARE_WINDOW = 64;
+    long seen = 0, n_rare = 0, rare_at[64]; void note(int t) { seen++; last_at[t] = seen; if (is_cold[t]) rare_at[n_rare++ % 64] = seen; } bool rare() const { return seen - rare_at[(n_rare - RARE_MIN + 64) % 64] < RARE_WINDOW; }  // at least RARE_MIN cold tokens in the window
     // Repetition penalty, as in llama.cpp: the logit of every token that occurs among the last PEN_WINDOW ones is divided by `penalty` if
     // positive, else multiplied. 1 = off.
     float penalty = 1; static constexpr int PEN_WINDOW = 64; std::vector<long> last_at = std::vector<long>(V, -PEN_WINDOW);  // position (from 1) of each token's last occurrence
@@ -66,6 +66,10 @@ struct Engine {
         auto vec = [](const GTensor& t) { int64_t n = t.ne[0] * t.ne[1] * t.ne[2]; std::vector<float> v(n); if (t.type != G_F32) die(t.name + " is not F32"); memcpy(v.data(), t.data, n * 4); return v; };
         auto stack = [&](GGUF& f, std::vector<std::string> names, int interleave = 0) {  // rows of several matrices; interleave = 2: panels alternate between them, 3: one matrix cut in 3 blocks, alternating
             std::vector<const GTensor*> ts; int N = 0; for (auto& n : names) { ts.push_back(&f[n]); N += (f[n].ne[1] + PN - 1) / PN * PN; }
+            if (ts[0]->type == G_I8) {  // N4: two codes per byte, low half first; scales in NAME.scale
+                if (interleave > 2) die("N4: three-way interleaving is not supported"); std::vector<const GTensor*> sc; for (auto& n : names) sc.push_back(&f[n + ".scale"]); const int K = ts[0]->ne[0] * 2;
+                return pack_n4(N, K, [ts, sc, interleave, K](int n, uint8_t* q, float* s) { size_t t = 0; int r = n; if (interleave == 2) t = n / PN % 2, r = n / PN / 2 * PN + n % PN; else for (; t < ts.size(); t++) { const int pad = (ts[t]->ne[1] + PN - 1) / PN * PN; if (r < pad) break; r -= pad; }
+                    if (r >= ts[t]->ne[1]) return false; const uint8_t* b = ts[t]->row(r); for (int i = 0; i < K / 2; i++) q[2 * i] = b[i] & 15, q[2 * i + 1] = b[i] >> 4; memcpy(s, sc[t]->row(r), K / 512 * 4); return true; }); }
             return pack(N, ts[0]->ne[0], [ts, interleave](int n, Q4Row& r) { const int p = n / PN, k = interleave;
                 if (k == 2) { q4_from_gguf(*ts[p % 2], p / 2 * PN + n % PN, r); return true; }
                 if (k == 3) { q4_from_gguf(*ts[0], p % 3 * (ts[0]->ne[1] / 3) + p / 3 * PN + n % PN, r); return true; }
@@ -91,7 +95,8 @@ struct Engine {
         std::vector<int>&hot = vocab[0].id, &cold = vocab[1].id; is_cold.assign(V, 1);
         if (!sketch_path.empty()) load_sketch(sketch_path); else if (!freq_path.empty()) hot = hot_tokens(freq_path, hot_n); else { hot.resize(V); for (int i = 0; i < V; i++) hot[i] = i; }
         for (int i : hot) is_cold[i] = 0; for (int i = 0; i < V; i++) if (is_cold[i]) cold.push_back(i);
-        for (auto& v : vocab) if (v.id.size()) v.m = pack(v.id.size(), H, [&](int n, Q4Row& r) { return emb_row(v.id[n], r); });
+        for (auto& v : vocab) if (v.id.size()) v.m = LFM ? pack(v.id.size(), H, [&](int n, Q4Row& r) { return emb_row(v.id[n], r); })
+                                                         : pack_n4(v.id.size(), H, [&](int n, uint8_t* q, float* s) { float x[H]; for (int k = 0; k < H; k++) x[k] = (float)embed[(size_t)v.id[n] * H + k]; for (int z = 0; z < H / 512; z++) s[z] = n4_from_f32(x + z * 512, q + z * 512); return true; });
         if (SKR) { cold_head = pack(cold.size(), SKR, [&](int n, Q4Row& r) { std::vector<float> a(SKR); for (int k = 0; k < SKR; k++) a[k] = dot_embed(&skP[(size_t)k * H], cold[n]); q4_from_f32(a.data(), SKR, r); return true; }); skP.clear(); }
         if (dp.empty()) return;
         has_draft = true; GGUF d(dp); DLs.resize(DL); rope_d.init(cap + BLOCK, 1e6, 64);
@@ -134,7 +139,7 @@ struct Engine {
         void sq(int g, __m512 x) { ss[g] = _mm512_fmadd_ps(x, x, ss[g]); }
         void big(int g, int f, __m512 x) { __m512& m = mx[g][f / (64 * SEG)]; m = _mm512_max_ps(m, _mm512_abs_ps(x)); } };
     struct alignas(64) Slot { Acc a; }; std::vector<Slot> slots = std::vector<Slot>(2 * 64); struct alignas(64) Ph { int v = 0; }; Ph phase[64];
-    Acc reduce(int tid, const Acc& a, int K = H) {  // contains a barrier; two alternating sets of slots, so nobody overwrites what others still read
+    Acc reduce(int tid, const Acc& a, int K = H) { SPAN(5);  // contains a barrier; two alternating sets of slots, so nobody overwrites what others still read
         const int p = phase[tid].v ^= 1, G = GM, ns = (K / 64 + SEG - 1) / SEG; Acc& mine = slots[p * 64 + tid].a; for (int g = 0; g < G; g++) { mine.ss[g] = a.ss[g]; for (int i = 0; i < ns; i++) mine.mx[g][i] = a.mx[g][i]; }
         tm.bar(); Acc r;
         for (int t = 0; t < tm.T; t++) for (int g = 0; g < G; g++) { const Acc& x = slots[p * 64 + t].a; r.ss[g] = _mm512_add_ps(r.ss[g], x.ss[g]); for (int i = 0; i < ns; i++) r.mx[g][i] = _mm512_max_ps(r.mx[g][i], x.mx[g][i]); }
@@ -146,11 +151,13 @@ struct Engine {
 
     // a = src(g, f) * unit[g], where c.mx bounds |src|. Contains a barrier.
     template <class F> void quant(int tid, int K, Act& a, int G, const Acc& c, const __m512* unit, F src) {
-        const int st = K / 64; const __m512 one = _mm512_set1_ps(1);
+        SPAN(4); const int st = K / 64; const __m512 one = _mm512_set1_ps(1);
         for (int k = st * tid / tm.T; k < st * (tid + 1) / tm.T; k++) for (int g = 0; g < G; g++) {
             const __m512 s = mulf(_mm512_max_ps(c.mx[g][k / SEG], _mm512_set1_ps(1e-20f)), 1.f / 127), q = _mm512_div_ps(one, s); if (k % SEG == 0) a.s[k / SEG][g] = unit ? _mm512_mul_ps(s, unit[g]) : s;
-            for (int e = k * 64, i = 0; i < 16; i++, e += 4)
-                _mm512_store_si512(a.q + (size_t)k * XS + g * 1024 + i * 64, quad(_mm512_mul_ps(src(g, e), q), _mm512_mul_ps(src(g, e + 1), q), _mm512_mul_ps(src(g, e + 2), q), _mm512_mul_ps(src(g, e + 3), q))); }
+            __m512i sum = _mm512_setzero_si512();
+            for (int e = k * 64, i = 0; i < 16; i++, e += 4) { const __m512i y = quad(_mm512_mul_ps(src(g, e), q), _mm512_mul_ps(src(g, e + 1), q), _mm512_mul_ps(src(g, e + 2), q), _mm512_mul_ps(src(g, e + 3), q));
+                _mm512_store_si512(a.q + (size_t)k * XS + g * 1024 + i * 64, y); if (!LFM) sum = _mm512_dpbusd_epi32(sum, _mm512_set1_epi8(8), y); }
+            if (!LFM) _mm512_store_si512(&a.sum[k * 2 + g], sum); }
         tm.bar();
     }
     // out[G][N][16] = W x. Sums of squares are kept per panel, so that adding them up does not depend on which thread did what:
@@ -158,7 +165,7 @@ struct Engine {
     static constexpr int PMAX = 512; std::vector<std::array<__m512, GM>> pss = std::vector<std::array<__m512, GM>>(PMAX);  // by panel
     void matmul(int tid, const Mat& m, const Act& a, int rows, float* out) {
         const int G = (rows + 15) / 16; if (m.panels() > PMAX) die("matmul: too many panels");
-        tm.loop(tid, m.panels(), [&](int p, int nx) { __m512 Y[GM * 32]; gemm_panel(m.panel(p), m.K / 64, a, rows, Y, m.panel(nx));
+        tm.loop(tid, m.panels(), [&](int p, int nx) { __m512 Y[GM * 32]; gemm_panel(m, p, a, rows, Y, m.panel(nx)); SPAN(8);
             for (int g = 0; g < G; g++) { __m512 ss = _mm512_setzero_ps(); for (int n = 0; n < 32; n++) { const __m512 y = mulf(Y[g * 32 + n], m.rs[p * 32 + n]); ss = _mm512_fmadd_ps(y, y, ss); _mm512_store_ps(out + ((size_t)g * m.N + p * 32 + n) * W, y); } pss[p][g] = ss; } });
     }
     // matmul, barrier, and 1 / rms of each token's output
@@ -170,7 +177,7 @@ struct Engine {
     Acc swiglu(int tid, const Mat& m, const Act& a, int rows, float* out) {
         Acc c; const int G = (rows + 15) / 16, n2 = m.N / 2;
         tm.loop(tid, m.panels() / 2, [&](int i, int nx) { __m512 Y1[GM * 32], Y3[GM * 32]; const int p = 2 * i;
-            gemm_panel(m.panel(p), m.K / 64, a, rows, Y1, m.panel(p + 1)); gemm_panel(m.panel(p + 1), m.K / 64, a, rows, Y3, m.panel(2 * nx));
+            gemm_panel(m, p, a, rows, Y1, m.panel(p + 1)); gemm_panel(m, p + 1, a, rows, Y3, m.panel(2 * nx)); SPAN(7);
             for (int g = 0; g < G; g++) { __m512 mx = _mm512_setzero_ps(); for (int n = 0; n < 32; n++) {
                 const __m512 u = mulf(Y1[g * 32 + n], m.rs[p * 32 + n]), v = mulf(Y3[g * 32 + n], m.rs[p * 32 + 32 + n]);
                 const __m512 y = _mm512_mul_ps(_mm512_mul_ps(u, sigmoid512(u)), v); mx = _mm512_max_ps(mx, _mm512_abs_ps(y)); _mm512_store_ps(out + ((size_t)g * n2 + i * 32 + n) * W, y); } c.big(g, i * 32, mx); } });
@@ -178,7 +185,7 @@ struct Engine {
     }
     // hh += o * inv[g] * post (when post is given); gathers the statistics of hh needed to quantize rms_norm(hh) * next
     Acc add_op(int tid, int G, float* hh, const float* post, const __m512* inv, const float* next, float* tap) {
-        Acc c;
+        SPAN(6); Acc c;
         if constexpr (!LFM) { const bool add = inv; for (int g = 0; g < G; g++) features(tid, H, [&](int f) { float* p = hh + (g * H + f) * W; __m512 x = _mm512_load_ps(p);  // no norm after the block
             if (add) { x = _mm512_add_ps(_mm512_load_ps(o + (g * H + f) * W), x); _mm512_store_ps(p, x); } if (tap) _mm512_store_ps(tap + (g * H + f) * W, x); c.sq(g, x); c.big(g, f, mulf(x, next[f])); }); return c; }
         for (int g = 0; g < G; g++) features(tid, H, [&](int f) { float* p = hh + (g * H + f) * W; __m512 x = _mm512_load_ps(p);
@@ -209,6 +216,7 @@ struct Engine {
     }
     // y [G][N][16] holds q | k | v (| gate). Tokens go to slots slot0 .. of the cache; first(r): first visible slot; vis(r): visible tokens of this batch
     template <class First, class Vis> Acc attention(int tid, const float* y, int N, int rows, const RopeV& rv, const std::vector<float>& qn, const std::vector<float>& kn, KV& kv, int slot0, int lo, First first, Vis vis, bool gate) {
+        SPAN(9);
         const int G = (rows + 15) / 16;
         for (int hd = tid; hd < HKV; hd += tm.T) for (int g = 0; g < G; g++) { const float* b = y + (size_t)g * N * W; const int n = std::min(16, rows - 16 * g);
             put_kv(kv, hd, slot0 + 16 * g, n, b + (HQ + hd) * D * W, b + (HQ + HKV + hd) * D * W, kn.data(), rv.c[g], rv.s[g]);
@@ -242,7 +250,7 @@ struct Engine {
         Acc c; const int G = (M + 15) / 16, hq = H / 32; const Mat& m = y.in;
         tm.loop(tid, hq, [&](int i, int nx) {
             __m512 Y[3][GM * 32];
-            for (int j = 0; j < 3; j++) gemm_panel(m.panel(3 * i + j), H / 64, ax, M, Y[j], j < 2 ? m.panel(3 * i + j + 1) : m.panel(3 * nx));
+            for (int j = 0; j < 3; j++) gemm_panel(m, 3 * i + j, ax, M, Y[j], j < 2 ? m.panel(3 * i + j + 1) : m.panel(3 * nx));
             __m512 mx[GM]; for (auto& x : mx) x = _mm512_setzero_ps();
             for (int n = 0; n < 32; n++) { const int f = i * 32 + n; __m512 t[GM], cg[GM]; t[1] = _mm512_setzero_ps(); const __m512 st = _mm512_load_ps(y.state + f * W);
                 for (int g = 0; g < G; g++) { __m512 v[3]; for (int j = 0; j < 3; j++) v[j] = mulf(Y[j][g * 32 + n], m.rs[(3 * i + j) * 32 + n]);
@@ -281,11 +289,11 @@ struct Engine {
     float dot_embed(const float* x, int id) const { const f16* e = embed + (size_t)id * H; __m512 s = _mm512_setzero_ps(), t = s;
         for (int i = 0; i < H; i += 32) { s = _mm512_fmadd_ps(_mm512_loadu_ps(x + i), _mm512_cvtxph_ps(_mm256_loadu_ph(e + i)), s); t = _mm512_fmadd_ps(_mm512_loadu_ps(x + i + 16), _mm512_cvtxph_ps(_mm256_loadu_ph(e + i + 16)), t); } return _mm512_reduce_add_ps(_mm512_add_ps(s, t)); }
     // The k largest outputs over some matrices for every token, in cands[0][token] with vocabulary ids. mass (optional): this thread's sum of exp(y - 32) per token.
-    void top_scan(int tid, std::initializer_list<std::pair<const Mat*, const int*>> parts, const Act& a, int rows, int k, __m512* mass) {
+    void top_scan(int tid, std::initializer_list<std::pair<const Mat*, const int*>> parts, const Act& a, int rows, int k, __m512* mass, int limit = 1 << 30) {  // limit: outputs of each matrix to look at
         const int G = (rows + 15) / 16; Cand* c = &cands[tid * MR * 32]; for (int r = 0; r < rows; r++) for (int i = 0; i < k; i++) c[r * 32 + i] = {-INFINITY, 0};
         alignas(64) float th[MR]; for (float& x : th) x = INFINITY; for (int r = 0; r < rows; r++) th[r] = -INFINITY;
         for (auto [mp, id] : parts) { const Mat& m = *mp;
-            tm.loop(tid, m.panels(), [&](int p, int nx) { __m512 Y[GM * 32]; gemm_panel(m.panel(p), m.K / 64, a, rows, Y, m.panel(nx));
+            tm.loop(tid, std::min(m.panels(), limit / PN), [&](int p, int nx) { __m512 Y[GM * 32]; gemm_panel(m, p, a, rows, Y, m.panel(nx));
                 for (int g = 0; g < G; g++) for (int n = 0; n < 32; n++) { const __m512 y = mulf(Y[g * 32 + n], m.rs[p * 32 + n]);
                     if (mass) mass[g] = _mm512_add_ps(mass[g], exp512(_mm512_sub_ps(y, _mm512_set1_ps(32))));
                     uint32_t q = _mm512_cmp_ps_mask(y, _mm512_load_ps(th + 16 * g), _CMP_GT_OQ); if (!q) continue;
@@ -295,9 +303,9 @@ struct Engine {
         tm.bar();
     }
     // hot tokens, plus the cold ones if asked for
-    void scan_vocab(int tid, bool all, const Act& a, int rows, int k, __m512* mass) {
+    void scan_vocab(int tid, bool all, const Act& a, int rows, int k, __m512* mass, int limit = 1 << 30) {
         const std::pair<const Mat*, const int*> h{&vocab[0].m, vocab[0].id.data()}, c{&vocab[1].m, vocab[1].id.data()};
-        if (all && vocab[1].id.size()) top_scan(tid, {h, c}, a, rows, k, mass); else top_scan(tid, {h}, a, rows, k, mass);
+        if (all && vocab[1].id.size()) top_scan(tid, {h, c}, a, rows, k, mass); else top_scan(tid, {h}, a, rows, k, mass, limit);
     }
     void shortlist(int tid, int at, int k) { if (!tid) for (int r = 0; r < M; r++) for (int i = 0; i < k; i++) short_[r][at + i] = cands[r * 32 + i].id; tm.bar(); }
     void rescore(int tid, int n) {  // best[r], best_v[r]: exact fp16 scores of the first n shortlisted tokens
@@ -420,7 +428,7 @@ struct Engine {
         Clock ck; constexpr int B = BLOCK;
         if constexpr (LFM) { matmul(tid, sel_h, ax, B, hp); tm.bar();
             for (int f = 0; f < SR; f += 16) if (f / 16 % tm.T == tid) { __m512 x[16]; for (int j = 0; j < 16; j++) x[j] = _mm512_load_ps(hp + (f + j) * W); tr16(x); for (int r = 0; r < 16; r++) _mm512_store_ps(hpA + r * SR + f, x[r]); } }
-        Acc c; scan_vocab(tid, rare(), ax, B, SK, c.ss); c = reduce(tid, c); alignas(64) float mass[16]; _mm512_store_ps(mass, c.ss[0]);
+        Acc c; scan_vocab(tid, rare(), ax, B, SK, c.ss, SKR && DRAFT_HOT ? DRAFT_HOT : 1 << 30); c = reduce(tid, c); alignas(64) float mass[16]; _mm512_store_ps(mass, c.ss[0]);
         for (int d = 1 + tid; d <= DEPTHS; d += tm.T) { const int r = d - 1 + SLOT0; Cand* cr = &cands[r * 32]; if (penalty != 1) for (int i = 0; i < SK; i++) cr[i].v = penalized(cr[i].v, cr[i].id, d - 1); double top = 0; for (int i = 0; i < SK; i++) top += exp(cr[i].v - 32.); const float cm = log(top) - log(mass[r]);
             for (int pi = 0; pi < (d == 1 ? 1 : SK); pi++) { const f16* P = selP + (size_t)(d == 1 ? anchor : cands[(r - 1) * 32 + pi].id) * SR; alignas(64) float a[SR]; float s[SK], m = -INFINITY;
                 for (int k = 0; k < SR; k += 16) { const __m512 x = _mm512_cvtxph_ps(_mm256_loadu_ph(P + k)); _mm512_store_ps(a + k, LFM ? _mm512_mul_ps(x, _mm512_load_ps(hpA + r * SR + k)) : x); }
@@ -439,7 +447,7 @@ struct Engine {
 
     // --- generation --------------------------------------------------------------------------------------------------
     struct Result { std::vector<int> out, steps; double prefill_s = 0, decode_s = 0; int passes = 0, relaxed = 0, full_heads = 0, rescans = 0, unlisted = 0; };
-    void reset() { base = 0; seen = 0; last_rare = -RARE_WINDOW; rescans = unlisted = 0; std::fill(last_at.begin(), last_at.end(), -(long)PEN_WINDOW); for (auto& y : L) if (y.conv) memset(y.state, 0, H * W * 4); }
+    void reset() { base = 0; seen = n_rare = 0; std::fill(rare_at, rare_at + 64, -(long)RARE_WINDOW); rescans = unlisted = 0; std::fill(last_at.begin(), last_at.end(), -(long)PEN_WINDOW); for (auto& y : L) if (y.conv) memset(y.state, 0, H * W * 4); }
     void chain(const int* t, int n) { M = n; for (int i = 0; i < n; i++) tok[i] = t[i], depth[i] = i, parent[i] = i - 1; }
     // nodes = 0: one token per pass. Otherwise a tree of `nodes` drafted tokens per pass.
     Result generate(const std::vector<int>& prompt, int max_new, int nodes, bool stop_eos = true) {

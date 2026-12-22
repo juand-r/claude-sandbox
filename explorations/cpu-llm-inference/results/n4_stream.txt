@@ -1,0 +1,30 @@
+L2      reading only                    L1     0, L2      0 bytes ahead: median  263.7 GB/s, max  304.2
+L2      hardware only                   L1     0, L2      0 bytes ahead: median   44.4 GB/s, max   67.1
+L3 set  reading only                    L1     0, L2      0 bytes ahead: median   24.5 GB/s, max   34.1
+L3 set  hardware only                   L1     0, L2      0 bytes ahead: median   14.4 GB/s, max   20.1
+L3 set  to L2                           L1     0, L2   4096 bytes ahead: median   16.1 GB/s, max   17.1
+L3 set  to L2                           L1     0, L2   8192 bytes ahead: median   16.0 GB/s, max   22.5
+L3 set  to L2                           L1     0, L2  16384 bytes ahead: median   15.4 GB/s, max   16.7
+L3 set  to L2                           L1     0, L2  32768 bytes ahead: median   15.9 GB/s, max   25.6
+L3 set  to L1                           L1  1024, L2      0 bytes ahead: median   17.1 GB/s, max   21.4
+L3 set  to L1                           L1  2048, L2      0 bytes ahead: median   16.1 GB/s, max   19.6
+L3 set  to L1                           L1  4096, L2      0 bytes ahead: median   16.5 GB/s, max   20.3
+L3 set  both                            L1  2048, L2  16384 bytes ahead: median   17.2 GB/s, max   22.2
+L3 set  both                            L1  2048, L2  32768 bytes ahead: median   18.2 GB/s, max   24.2
+L3 set  both                            L1  4096, L2  16384 bytes ahead: median   16.8 GB/s, max   22.0
+L3 set  both                            L1  4096, L2  32768 bytes ahead: median   17.4 GB/s, max   23.3
+L3 set  read next panel, then multiply  L1     0, L2      0 bytes ahead: median   16.3 GB/s, max   17.5
+DRAM    reading only                    L1     0, L2      0 bytes ahead: median   23.2 GB/s, max   34.6
+DRAM    hardware only                   L1     0, L2      0 bytes ahead: median   15.5 GB/s, max   17.5
+DRAM    to L2                           L1     0, L2   4096 bytes ahead: median   17.7 GB/s, max   21.4
+DRAM    to L2                           L1     0, L2   8192 bytes ahead: median   17.2 GB/s, max   23.1
+DRAM    to L2                           L1     0, L2  16384 bytes ahead: median   16.5 GB/s, max   17.5
+DRAM    to L2                           L1     0, L2  32768 bytes ahead: median   16.4 GB/s, max   24.2
+DRAM    to L1                           L1  1024, L2      0 bytes ahead: median   16.9 GB/s, max   18.7
+DRAM    to L1                           L1  2048, L2      0 bytes ahead: median   17.5 GB/s, max   20.9
+DRAM    to L1                           L1  4096, L2      0 bytes ahead: median   16.8 GB/s, max   19.5
+DRAM    both                            L1  2048, L2  16384 bytes ahead: median   17.7 GB/s, max   24.0
+DRAM    both                            L1  2048, L2  32768 bytes ahead: median   17.7 GB/s, max   25.9
+DRAM    both                            L1  4096, L2  16384 bytes ahead: median   17.3 GB/s, max   25.6
+DRAM    both                            L1  4096, L2  32768 bytes ahead: median   17.5 GB/s, max   21.9
+DRAM    read next panel, then multiply  L1     0, L2      0 bytes ahead: median   13.8 GB/s, max   18.7

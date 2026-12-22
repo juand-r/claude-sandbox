@@ -13,13 +13,13 @@
 
 [[noreturn]] inline void die(const std::string& m) { fprintf(stderr, "error: %s\n", m.c_str()); exit(1); }
 
-enum GType : uint32_t { G_F32 = 0, G_F16 = 1, G_Q4_0 = 2, G_Q8_0 = 8, G_Q6_K = 14, G_BF16 = 30 };
+enum GType : uint32_t { G_F32 = 0, G_F16 = 1, G_Q4_0 = 2, G_Q8_0 = 8, G_Q6_K = 14, G_I8 = 24, G_BF16 = 30 };
 
 struct GTensor {
     std::string name; uint32_t type; int64_t ne[4]; const uint8_t* data;
     size_t row_bytes() const {
         switch (type) {
-            case G_F32: return ne[0] * 4; case G_F16: case G_BF16: return ne[0] * 2;
+            case G_F32: return ne[0] * 4; case G_I8: return ne[0]; case G_F16: case G_BF16: return ne[0] * 2;
             case G_Q4_0: return ne[0] / 32 * 18; case G_Q8_0: return ne[0] / 32 * 34; case G_Q6_K: return ne[0] / 256 * 210;
         }
         die("unsupported tensor type in " + name);
