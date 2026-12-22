@@ -157,3 +157,15 @@ src/engine.h ("ember"): AMX multiply over 4-bit weights, up to 32 token rows per
 - Tokens gained per round (10 prompts x 96 tokens each): all 7 drafted tokens accepted in 15% of the rounds on mixed text and in 32% on GSM8K.
   On average 77% (mixed) and 85% (GSM8K) of the branches accepted so far go one token further. If a second block of 7 were accepted as often, it
   would add 0.4 and 1.2 tokens per round, for about 0.7 ms more per round at 16 threads: no gain on mixed text, 9% on GSM8K (inferred).
+- Second scaling run at another moment (results/qwen3/scaling_run2.txt): 93, 162, 214, 301 tokens per second at 1, 2, 3, 4 threads, round = 4.9 ms +
+  38.7 ms / threads. The constant part is uncertain by a factor of two, and with it every extrapolation: 550 to 810 tokens per second at 16 cores.
+- Quality again with the corrected engine (n4_direct_*_run2.jsonl): GSM8K 54% (8 bits: 65%, paired difference -11, standard error 4.9), IFEval 46% (50%, -4,
+  3.7). Against ember before the correction: +4 (4.2) and +1 (3.9). Rounding alone moves these scores by several points.
+- Rehearsal of setup.sh from a fresh clone: engine, qwen3, tests 11 min 13 s, llamacpp and lfm3 4 min 51 s on 4 cores; 6.9 GB; target_gptq.gguf and
+  draft_n4.gguf identical bit for bit. It found one mistake that a syntax check does not see: score.py used DATA before importing it. Fixed.
+- LFM3 without its sketch: 167, 171, 166 tokens per second against 210, 165, 211 with it and 193, 186, 187 with the token counts only (5 prompts x 64 tokens,
+  in turn). Same text in all cases. I had written "a few percent slower" before measuring.
+- The engine's KL (0.078) is larger than that of 4-bit weights with 8-bit activations in PyTorch (0.068). First guess, the 4-bit output layer: wrong, this mode of
+  the engine uses the exact one. Cause: queries and keys at 8 bits with one scale per token and head (py/attention8_qwen3.py, results/qwen3/attention8.txt). In
+  PyTorch this costs KL 0.0138 on the original weights, more than 8-bit activations in all matrices (0.0063). A factor per dimension that makes
+  queries and keys equally large reduces it to 0.0019. With 4-bit weights and 8-bit activations: 0.082 -> 0.071; with 8-bit weights: 0.020 -> 0.009. It can go into the weights of q_norm and k_norm, so the engine need not change. NOT applied yet.

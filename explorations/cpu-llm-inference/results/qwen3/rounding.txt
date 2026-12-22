@@ -1,0 +1,11 @@
+24 texts, 4584 positions
+4-bit weights, activations in float                              KL 0.0646, same top token 91.7%
+the same against itself with embeddings changed by 1e-6          KL 0.0003, same top token 99.5%
+original weights, 8-bit activations, one scale per 512 inputs    KL 0.0063, same top token 96.7%
+original weights, 8-bit activations, one scale per 64 inputs     KL 0.0014, same top token 98.7%
+4-bit weights, 8-bit activations, one scale per 512 inputs       KL 0.0683, same top token 91.3%
+the same against itself with embeddings changed by 1e-6          KL 0.0079, same top token 96.6%
+
+The engine at the same positions (build/ember-qwen3 -m target_gptq.gguf -t 4 kl REF.logits):
+loaded in 2.4 s
+4584 positions: ppl 1.373, reference 1.267; nll difference +0.0803 +- 0.0050; KL(reference || ours) 0.0782 +- 0.0024; same top token 90.95%

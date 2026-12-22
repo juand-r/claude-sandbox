@@ -1,0 +1,9 @@
+largest / smallest factor c in each layer: 30 24 16 11 7 16 20 9 4 12 14 4 8 11 17 11 5 11 4 4 4 4 3 7 7 8 5 4
+original weights; q, k, v at 8 bits, one scale per head      KL 0.0138, same top token 96.1%
+  q and k evened out by c                                    KL 0.0019, same top token 98.7%
+  one scale per 32 dimensions of q and k                     KL 0.0059, same top token 97.6%
+4-bit weights, 8-bit activations; attention in float         KL 0.0683, same top token 91.3%
+  q, k, v at 8 bits, as in the engine                        KL 0.0823, same top token 91.2%
+  q and k evened out by c                                    KL 0.0713, same top token 91.3%
+8-bit weights, 8-bit activations; q, k, v at 8 bits          KL 0.0204, same top token 96.1%
+  q and k evened out by c                                    KL 0.0089, same top token 97.3%

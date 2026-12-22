@@ -1,7 +1,7 @@
 # Fast LLM generation on a CPU
 
 An inference engine ("ember") that generates text on a CPU as fast as possible, one stream, with little loss of quality. It runs LFM3-1.7B
-(129.5 tokens per second on four cores) and Qwen3-0.6B (281, but its 4-bit weights cost 15 points on GSM8K).
+(129.5 tokens per second on four cores) and Qwen3-0.6B (281, but its 4-bit weights cost 11 to 15 points on GSM8K).
 
 - To continue on another machine, or to start reading: [docs/HANDOFF.md](docs/HANDOFF.md) ([PDF](docs/HANDOFF.pdf)).
 - LFM3, the full story: [docs/report.pdf](docs/report.pdf) (or [docs/report.md](docs/report.md)).
@@ -18,10 +18,11 @@ and data under `EMBER_ROOT`. The steps are explained at the top of the script. T
 ## Ask LFM3 questions
 
 ```
-$EMBER_ROOT/venv/bin/python py/ask.py            # add --no-think for direct answers
+SKETCH= $EMBER_ROOT/venv/bin/python py/ask.py            # add --no-think for direct answers
 ```
 
-It expects a sketch, a fitted approximation of the output layer, in `$EMBER_ROOT/data/sketch3.bin` (or where `SKETCH` says). To make it:
+`SKETCH=` means: without a sketch, a fitted approximation of the output layer that makes the engine faster. With one in `$EMBER_ROOT/data/sketch3.bin`,
+leave out `SKETCH=`; it can also name another file. To make a sketch:
 
 1. Record hidden states: `make_calib_prompts.py` and `make_multilingual_prompts.py` write requests; run them through
    `build/ember ... --freq counts.npy --dump-hidden states.bin gen`.
@@ -35,7 +36,8 @@ shows no licence file). Without a sketch the engine also works: use `--freq coun
 - `src/kern.h` weight format, matrix multiply, attention, threads; `src/engine.h` the model, drafting, generation; `src/gguf.h` file reader;
   `src/main.cpp` command line (options at the top of the file).
 - `py/scaling.py` speed of ember-qwen3 by number of threads, and a check that the text does not depend on it; `py/bench_qwen3.py` against llama.cpp;
-  `py/eval_qwen3.py` and `score.py` quality; `gptq_qwen3.py`, `convert_qwen3.py`, `fit_sketch.py` make its files.
+  `py/eval_qwen3.py` and `score.py` quality; `gptq_qwen3.py`, `convert_qwen3.py`, `fit_sketch.py` make its files;
+  `rounding_qwen3.py`, `attention8_qwen3.py` show which roundings cost quality.
 - LFM3: `py/test_exact.py` checks that drafting does not change the output. `py/final_bench.py` speed comparison with llama.cpp.
   `py/eval_data.py`, `eval_llamacpp.py`, `eval_ember.py`, `score.py` quality tests. `py/ab.py` speed of two builds or options. `py/figures.py` figures. `docs/build.sh` report.md to PDF.
 - `bench/` small programs that measure memory, caches and kernels; `results/` what everything printed.

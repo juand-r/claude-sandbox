@@ -19,6 +19,12 @@ def texts():
         assert len(got) == PER_KIND, kind; ids += got
     return torch.tensor(ids)
 
+def four_bit(w):  # w with the matrices cut to 4 bits by gptq_qwen3.py
+    q = dict(w); q.update({k + ".weight": (c.float() - 8) * s.repeat_interleave(512, 1) for k, (c, s) in torch.load(QWEN3 + "gptq.pt").items()}); return q
+
+def round8(x, seg):  # to 8 bits, one scale per seg values
+    y = x.reshape(*x.shape[:-1], -1, seg); s = y.abs().amax(-1, True).clamp_min(1e-20) / 127; return ((y / s).round() * s).reshape(x.shape)
+
 def write_reference(path, ids, h, E):  # llama-perplexity --save-all-logits: per position 16-bit steps between the largest logit and 16 below it
     V = E.shape[0]
     with open(path, "wb") as f:
@@ -30,12 +36,10 @@ def write_reference(path, ids, h, E):  # llama-perplexity --save-all-logits: per
 
 @torch.no_grad()
 def main():
-    ids = texts(); w = Q.load(QWEN3 + "model.safetensors"); E = w["model.embed_tokens.weight"]; plain = Q.lin; q4 = dict(w)
-    q4.update({k + ".weight": (c.float() - 8) * s.repeat_interleave(512, 1) for k, (c, s) in torch.load(QWEN3 + "gptq.pt").items()})
+    ids = texts(); w = Q.load(QWEN3 + "model.safetensors"); E = w["model.embed_tokens.weight"]; plain = Q.lin; q4 = four_bit(w)
     def run(weights, seg=0, jitter=0.0):  # seg: activations at 8 bits with one scale per seg inputs, 0: float. jitter: relative noise on the embeddings
         def lin(x, W):
-            if seg and W is not E: y = x.reshape(*x.shape[:-1], -1, seg); s = y.abs().amax(-1, True).clamp_min(1e-20) / 127; x = ((y / s).round() * s).reshape(x.shape)
-            return plain(x, W)
+            return plain(round8(x, seg) if seg else x, W)
         if jitter: weights = dict(weights); weights["model.embed_tokens.weight"] = E * (1 + jitter * torch.randn(E.shape, generator=torch.Generator().manual_seed(1)))
         Q.lin = lin; h = torch.cat([Q.hidden(weights, ids[i : i + BATCH]) for i in range(0, len(ids), BATCH)]); Q.lin = plain; return h
     def show(name, a, b): print(f"{name:64s} KL %.4f, same top token {'%.1f%%'}" % (lambda k, s: (k, 100 * s))(*Q.kl(a[:, POS].reshape(-1, Q.H), b[:, POS].reshape(-1, Q.H), E)), flush=True)
