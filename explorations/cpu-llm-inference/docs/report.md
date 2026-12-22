@@ -25,9 +25,9 @@ Three ideas account for the speed. Each is explained in Section 4.
 
 **Model.** LFM3-1.7B by Liquid AI (October 2026). Its 24 layers are a mix: 13 use short convolutions, 6 attend to the whole text, and 5 attend to the last 256 tokens. The developers publish a 4-bit version that was trained for that precision, and small draft models that propose several tokens at once. I use both unchanged. The model writes out its reasoning before it answers, unless told not to.
 
-**Baseline.** llama.cpp, commit 71cc0a4, compiled on this machine with AMX support. I measured it in two settings: plain, and with the same draft model as mine. For the latter I tried 2 to 15 drafted tokens and kept the fastest, which was 7.
+**Baseline.** llama.cpp, commit 71cc0a4, compiled on this machine with AMX support. I measured it in two settings: plain, and with the same draft model as mine. For the latter I tried several draft lengths and kept the fastest, @@NMAX@@ tokens.
 
-**Speed.** Tokens per second for a single stream, always choosing the likeliest token, counted from the first generated token on. The time to process the prompt is reported separately. The machine is shared with other customers, and its speed drifts by 10 to 25% within minutes. So all speed comparisons interleave the variants, and I compare only numbers from the same run.
+**Speed.** Tokens per second for a single stream, always choosing the likeliest token (greedy decoding), counted from the first generated token on. The time to process the prompt is reported separately. The machine is shared with other customers, and its speed drifts by 10 to 25% within minutes. So all speed comparisons interleave the variants, and I compare only numbers from the same run.
 
 **Quality.** The reference is the original model in 16-bit precision, run by llama.cpp. Section 6 gives the tests.
 
@@ -55,7 +55,7 @@ DFlash2 proposes the next 15 positions at once, with several candidates for each
 
 On average, 5.7 tokens per pass are accepted. Larger trees raise this only slightly: 31 guesses give 6.3 tokens per pass but the pass takes 27% longer.
 
-The same draft model helps llama.cpp much less. It checks a single chain of guesses rather than a tree, and in its implementation more tokens in a pass cost more time: beyond 7 drafted tokens it becomes slower again.
+The same draft model helps llama.cpp much less. It checks a single chain of guesses rather than a tree, and each additional token in a pass costs it more time. Beyond @@NMAX@@ drafted tokens it becomes slower again.
 
 ## 4.2 A weight layout for the matrix unit
 
@@ -101,6 +101,10 @@ An earlier version of this claim was wrong. It rested on 800 tokens of English, 
 
 A guess can be useful even if it is not the model's first choice. With the option `--slack x`, a guess is also accepted if the large model gives it at least exp(-x) times the probability of its favourite; for x = 0.5 that is 61%, for x = 1 it is 37%. This changes the output, so it is off by default. Section 6 reports its effect on quality.
 
+## 4.8 Optional: repetition penalty
+
+The developers of LFM3 recommend a repetition penalty: tokens that occurred among the last 64 get a lower score. It keeps small models out of endless loops. The option `--repeat-penalty 1.1` applies it exactly, also to guessed tokens. The draft model was not trained with it, so fewer guesses are accepted and the speed drops by about 9%.
+
 # 5. Speed
 
 @@SPEED@@
@@ -128,7 +132,7 @@ These attempts are recorded because they cost time and may save someone else som
 # 8. Limits
 
 - **One model, one processor.** The engine is written for LFM3-1.7B with its DFlash2 draft model, and needs a processor with AMX (Intel servers since 2023). The weight layout and the tree check would carry over to other models. The convolution and attention code follows this model's structure.
-- **Greedy generation only.** The engine always picks the likeliest token. Sampling with a temperature is possible with tree drafts but not implemented; I would expect fewer accepted guesses.
+- **Greedy generation only.** The engine always picks the likeliest token, with or without the repetition penalty. Sampling with a temperature is possible with tree drafts but not implemented; I would expect fewer accepted guesses.
 - **Predictability matters.** Speed depends on how well the draft model guesses. Maths and code go fastest, open-ended chat is slower, and languages other than English are much slower.
 - **Originality.** Drafting, tree checking and AMX multiplication are known techniques. I made a short web search on the other parts and read only the search summaries, not the papers. SVD-Softmax (2017) already approximates an output layer by a low-rank one. Others make generation reproducible with integer arithmetic, or by fixing the order of sums. There is also earlier work on running DFlash drafts on Xeon processors. I found no description of the weight layout of Section 4.2, or of the fallback rule of Section 4.4, but the search was too short to call them new.
 

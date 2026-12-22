@@ -1,0 +1,15 @@
+dflash2_7: 39.0 tok/s overall {'math500': 47.2, 'gsm8k': 48.1, 'humaneval': 47.9, 'mbpp': 36.7, 'mtbench': 26.2} accepted/drafted 938 2222 tokens 1280
+dflash2_4: 38.9 tok/s overall {'math500': 43.4, 'gsm8k': 45.4, 'humaneval': 47.8, 'mbpp': 38.5, 'mtbench': 27.3} accepted/drafted 883 1512 tokens 1280
+dflash2_15: 34.6 tok/s overall {'math500': 38.0, 'gsm8k': 47.8, 'humaneval': 47.5, 'mbpp': 33.9, 'mtbench': 21.3} accepted/drafted 1003 3667 tokens 1280
+dflash2_10: 35.7 tok/s overall {'math500': 41.4, 'gsm8k': 47.2, 'humaneval': 50.0, 'mbpp': 33.8, 'mtbench': 22.1} accepted/drafted 972 2811 tokens 1280
+dflash2_6: 38.6 tok/s overall {'math500': 45.1, 'gsm8k': 48.0, 'humaneval': 47.8, 'mbpp': 35.8, 'mtbench': 26.5} accepted/drafted 920 2022 tokens 1280
+dflash2_12: 33.1 tok/s overall {'math500': 38.0, 'gsm8k': 44.6, 'humaneval': 47.3, 'mbpp': 30.8, 'mtbench': 20.4} accepted/drafted 979 3239 tokens 1280
+dflash2_8: 38.6 tok/s overall {'math500': 44.3, 'gsm8k': 47.3, 'humaneval': 50.8, 'mbpp': 37.2, 'mtbench': 25.4} accepted/drafted 955 2408 tokens 1280
+plain: 36.8 tok/s overall {'math500': 37.1, 'gsm8k': 37.1, 'humaneval': 36.8, 'mbpp': 36.5, 'mtbench': 36.7} accepted/drafted 0 0 tokens 1280
+dspark_3: 41.8 tok/s overall {'math500': 42.2, 'gsm8k': 49.6, 'humaneval': 43.4, 'mbpp': 41.8, 'mtbench': 34.9} accepted/drafted 855 1230 tokens 1280
+dspark_5: 42.6 tok/s overall {'math500': 46.2, 'gsm8k': 54.6, 'humaneval': 46.1, 'mbpp': 40.9, 'mtbench': 31.9} accepted/drafted 928 1664 tokens 1280
+plain_with_penalty: 36.6 tok/s overall {'math500': 36.3, 'gsm8k': 36.4, 'humaneval': 36.2, 'mbpp': 37.1, 'mtbench': 36.8} accepted/drafted 0 0 tokens 1280
+plain_again: 37.6 tok/s overall {'math500': 38.1, 'gsm8k': 37.3, 'humaneval': 37.7, 'mbpp': 37.2, 'mtbench': 37.5} accepted/drafted 0 0 tokens 1280
+dflash2_5: 40.6 tok/s overall {'math500': 46.2, 'gsm8k': 49.0, 'humaneval': 48.4, 'mbpp': 39.8, 'mtbench': 28.4} accepted/drafted 910 1749 tokens 1280
+dspark_4: 44.6 tok/s overall {'math500': 45.8, 'gsm8k': 53.5, 'humaneval': 48.2, 'mbpp': 45.3, 'mtbench': 34.9} accepted/drafted 902 1442 tokens 1280
+dflash2_7b: 42.3 tok/s overall {'math500': 51.9, 'gsm8k': 48.7, 'humaneval': 52.2, 'mbpp': 40.3, 'mtbench': 29.1} accepted/drafted 938 2222 tokens 1280
