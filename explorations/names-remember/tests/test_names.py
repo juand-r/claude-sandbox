@@ -16,7 +16,8 @@ def test_irish_form_decides():
     assert fort_word("Cnoc an Leasa", "KNOCKALASSA") == "lios"
     assert fort_word("Dún Garbháin", "DUNGARVAN") == "dun"
     # an English spelling that looks like a fort does not override the Irish
-    assert fort_word("Cluain Lis", "LISCLOON") == ""
+    assert fort_word("Ré Chúil", "RATHCOOL") == ""
+    assert is_ambiguous("Ré Chúil", "RATHCOOL")
 
 
 def test_inflected_forms_count():
