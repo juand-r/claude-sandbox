@@ -69,12 +69,15 @@ struct Team {
     int T; std::function<void(int)> job; std::vector<std::thread> th;
     alignas(64) std::atomic<int> cnt{0}; alignas(64) std::atomic<int> ep{0}; struct alignas(64) Ctr { std::atomic<uint64_t> v{0}; }; Ctr next[64];  // items taken from the front (high half) and from the back (low half)
     alignas(64) std::atomic<int> jobs{0}; alignas(64) std::atomic<int> done{0}; std::atomic<bool> quit{false};
-    std::vector<int> cpus;  // the CPUs this process may use (all, or those given by taskset or numactl); thread i is pinned to the i-th
-    void pin(int i) const { cpu_set_t s; CPU_ZERO(&s); CPU_SET(cpus[i % cpus.size()], &s); if (pthread_setaffinity_np(pthread_self(), sizeof s, &s)) die("cannot pin a thread"); }
+    // The CPUs this process may use (all, or those given by taskset or numactl), read before the first thread is pinned. Thread i gets the i-th.
+    static const cpu_set_t& allowed() { static const cpu_set_t s = [] { cpu_set_t a; if (sched_getaffinity(0, sizeof a, &a)) die("cannot read the allowed CPUs"); return a; }(); return s; }
+    static void pin(int i) {
+        cpu_set_t s; CPU_ZERO(&s); i %= CPU_COUNT(&allowed()); for (int c = 0; c < CPU_SETSIZE; c++) if (CPU_ISSET(c, &allowed()) && !i--) CPU_SET(c, &s);
+        if (pthread_setaffinity_np(pthread_self(), sizeof s, &s)) die("cannot pin a thread");
+    }
     explicit Team(int T) : T(T) {
         if (syscall(SYS_arch_prctl, 0x1023, 18)) die("the kernel refused AMX");
         if (T < 1 || T > 64) die("1 to 64 threads");  // several arrays have 64 places
-        cpu_set_t may; if (sched_getaffinity(0, sizeof may, &may)) die("cannot read the allowed CPUs"); for (int c = 0; c < CPU_SETSIZE; c++) if (CPU_ISSET(c, &may)) cpus.push_back(c);
         pin(0);
         for (int i = 1; i < T; i++) th.emplace_back([this, i] {
             pin(i); int seen = 0;
@@ -148,8 +151,8 @@ inline Mat pack(int N, int K, const std::function<bool(int, Q4Row&)>& row) {
     Mat m; m.N = (N + PN - 1) / PN * PN; m.K = K; if (K % 64) die("K must be a multiple of 64");
     m.w = huge<uint8_t>(m.panels() * m.panel_bytes()); m.rs = huge<float>(m.N);
     std::atomic<int> nx{0}; std::vector<std::thread> th;
-    for (int t = 0; t < 4; t++) th.emplace_back([&] {
-        Q4Row r;
+    for (int t = 0; t < 4; t++) th.emplace_back([&, t] {
+        Team::pin(t); Q4Row r;  // otherwise all four inherit the CPU of the thread that starts them
         for (int p; (p = nx++) < m.panels();) for (int n = 0; n < PN; n++) {
             uint8_t* w = m.w + p * m.panel_bytes();
             if (p * PN + n >= N || !row(p * PN + n, r)) { m.rs[p * PN + n] = 0; continue; }
@@ -273,7 +276,7 @@ inline Mat pack_n4(int N, int K, const std::function<bool(int, uint8_t*, float*)
     Mat m; m.n4 = true; m.N = (N + PN - 1) / PN * PN; m.K = K; if (K % (64 * SEG)) die("N4: the number of inputs must be a multiple of 512");
     m.w = huge<uint8_t>(m.panels() * m.panel_bytes()); m.rs = huge<float>(m.N); std::fill(m.rs, m.rs + m.N, 1.f);
     std::atomic<int> nx{0}; std::vector<std::thread> th;
-    for (int t = 0; t < 4; t++) th.emplace_back([&] { std::vector<uint8_t> q(K); std::vector<float> s(K / 512);
+    for (int t = 0; t < 4; t++) th.emplace_back([&, t] { Team::pin(t); std::vector<uint8_t> q(K); std::vector<float> s(K / 512);
         for (int p; (p = nx++) < m.panels();) for (int n = 0; n < PN; n++) { if (p * PN + n >= N || !row(p * PN + n, q.data(), s.data())) std::fill(q.begin(), q.end(), 8), std::fill(s.begin(), s.end(), 0.f);
             for (int z = 0; z < K / 512; z++) { uint8_t* w = m.w + p * m.panel_bytes() + (size_t)z * N4SEG; ((float*)w)[n] = s[z]; for (int i = 0; i < 512; i++) w[128 + i / 64 * 1024 + n / 2 * 64 + i % 64] |= q[z * 512 + i] << (4 * (n % 2)); } } });
     for (auto& x : th) x.join(); return m;
