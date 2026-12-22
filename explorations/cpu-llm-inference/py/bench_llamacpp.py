@@ -4,8 +4,8 @@ import json, subprocess, sys, time, urllib.request
 BIN = "/home/user/ggml-org/llama.cpp/build/bin/llama-server"
 label, per, max_new = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 args = sys.argv[sys.argv.index("--") + 1:]
-PORT = 8099
-log = open(f"/tmp/claude-0/s/366850771026/scratchpad/server_{label}.log", "w")
+PORT = 8098  # not the port of eval_llamacpp.py, which may be paused in the background
+log = open(f"/tmp/server_{label}.log", "w")
 srv = subprocess.Popen([BIN, "--port", str(PORT), "-np", "1", "-c", "8192", "-t", "4", *args], stdout=log, stderr=log)
 def post(path, body):
     r = urllib.request.Request(f"http://127.0.0.1:{PORT}{path}", json.dumps(body).encode(), {"Content-Type": "application/json"})

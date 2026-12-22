@@ -76,3 +76,7 @@ src/engine.h ("ember"): AMX multiply over 4-bit weights, up to 32 token rows per
      Now identical on 49 prompts, 14,700 tokens (py/test_exact.py).
 - A low-rank output head for the DRAFTER does not pay: at rank 512 (13 MB instead of 52 MB) with a shortlist of 32 it loses 5% of the
   candidates' probability mass, which costs about as much as the memory traffic saves (inferred, not run in the engine).
+- llama.cpp's speculative settings (5 prompts x 128 tokens each, server, same prompts; plain 27.5 tok/s):
+  DFlash2, drafted tokens 2/3/4/6/7/8/10/12/15 -> 24.4/26.1/27.5/33.6/34.3/32.5/31.0/27.5/21.2 tok/s;
+  DSpark 2/3/4/5/6/7/8 -> 28.1/31.9/33.1/33.4/33.0/30.8/25.5. Best: DFlash2 with 7 (34.3). (15 and 8 from the earlier 160-token runs.)
+- Tree of 19/23/31 nodes with the current kernel: 5.94/6.03/6.32 tokens per pass against 5.70 with 15, but passes take 26-31% longer.
