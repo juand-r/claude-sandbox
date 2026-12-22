@@ -1,0 +1,165 @@
+// GLSL shared by all programs.  FRAME_FIELDS defines the uniform block once, for the shaders and for the CPU side.
+
+export const CASCADES = 4;
+const FRAME_FIELDS = [
+  ['mat4', 'uVP'],               // camera-relative position -> clip space, with the jitter of this frame
+  ['mat4', 'uVPNow'],            // the same without jitter
+  ['mat4', 'uVPPrev'],           // camera-relative position of NOW -> clip space of the last frame, without jitter
+  ['mat4', 'uInvVP'],            // clip space (with jitter) -> camera-relative position
+  ['mat4', 'uShadowM', CASCADES],// camera-relative position -> shadow map uv and depth, 0..1
+  ['mat4', 'uShadowCityM'],      // the same for the map of the whole city
+  ['vec4', 'uShadowFar'],        // distance at which each cascade ends
+  ['vec4', 'uShadowTexel'],      // size of one shadow texel in metres, for each cascade
+  ['vec4', 'uCam'],              // camera position in the world; w: time in seconds
+  ['vec4', 'uRes'],              // size of the drawn picture in pixels (xy), one over it (zw)
+  ['vec4', 'uScale'],            // drawn size / allocated size (xy), jitter in pixels (zw)
+  ['vec4', 'uSunDir'],           // direction to the sun, or to the moon at night; w: 1 sun, 0 moon
+  ['vec4', 'uSunCol'],           // its light, already multiplied by the exposure; w: penumbra (tangent of the half angle)
+  ['vec4', 'uSH', 9],            // light of the sky as spherical harmonics (irradiance / pi), with exposure
+  ['vec4', 'uFog'],              // extinction per metre at the ground, fall-off with height, ground level, extra local fog
+  ['vec4', 'uWeather'],          // wetness, snow on the ground, cloud cover, wind strength
+  ['vec4', 'uSeason'],           // leaves on the trees 0..1, autumn colour 0..1, dry grass 0..1, day of the year / 365
+  ['vec4', 'uNight'],            // street lamps on 0..1, share of lit windows, light of a lit window (with exposure), hour
+  ['vec4', 'uPaint'],            // paint map: world x, z of its corner, 1 / size, 1 = the game's pencil world is on
+  ['vec4', 'uMisc'],             // frame number, quality tier, exposure, pencil strength outside the map
+];
+
+const FLOATS = { mat4: 16, vec4: 4 };
+export const FRAME = { floats: 0, at: {} };
+for (const [type, name, n = 1] of FRAME_FIELDS) { FRAME.at[name] = FRAME.floats; FRAME.floats += FLOATS[type] * n; }
+
+const block = `layout(std140) uniform Frame {\n${FRAME_FIELDS.map(([t, n, c]) => `  ${t} ${n}${c ? `[${c}]` : ''};`).join('\n')}\n};\n`;
+
+// What is drawn into: the main picture, a shadow map, the reflection probe.
+const view = `layout(std140) uniform View {
+  mat4 vVP;                     // position relative to the view's origin -> clip space
+  vec4 vOrigin;                 // the view's origin in the world; w: 0 main picture, 1 shadow map, 2 probe
+};\n`;
+
+export const COMMON = `${block}${view}
+#define PI 3.14159265359
+#define saturate(x) clamp(x, 0.0, 1.0)
+float sq(float x) { return x * x; }
+float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+vec3 toLinear(vec3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
+vec3 toSrgb(vec3 c) { c = max(c, 0.0); return max(1.055 * pow(c, vec3(0.416666667)) - 0.055, 0.0); }
+
+// ---- noise without textures (Hoskins; PCG for whole numbers) ----
+float hash11(float p) { p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
+float hash12(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+vec2 hash22(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
+uint pcg(uint v) { uint s = v * 747796405u + 2891336453u; uint w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u; return (w >> 22u) ^ w; }
+float hashU(uint v) { return float(pcg(v)) * 2.3283064365386963e-10; }
+float ign(vec2 px) { return fract(52.9829189 * fract(dot(px, vec2(0.06711056, 0.00583715)))); }   // interleaved gradient noise
+float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y); }
+
+// ---- directions in two numbers ----
+vec2 octEncode(vec3 n) { n /= abs(n.x) + abs(n.y) + abs(n.z); vec2 e = n.y >= 0.0 ? n.xz : (1.0 - abs(n.zx)) * vec2(n.x >= 0.0 ? 1.0 : -1.0, n.z >= 0.0 ? 1.0 : -1.0); return e * 0.5 + 0.5; }
+vec3 octDecode(vec2 e) { e = e * 2.0 - 1.0; vec3 n = vec3(e.x, 1.0 - abs(e.x) - abs(e.y), e.y); float t = max(-n.y, 0.0); n.x += n.x >= 0.0 ? -t : t; n.z += n.z >= 0.0 ? -t : t; return normalize(n); }
+
+// ---- depth ----
+#if REVERSED_Z
+  #define SKY_DEPTH 0.0
+  #define NEARER(a, b) ((a) > (b))
+#else
+  #define SKY_DEPTH 1.0
+  #define NEARER(a, b) ((a) < (b))
+#endif
+#define NEAR_PLANE 0.12
+float viewZ(float d) {                                             // depth buffer value -> distance along the view axis
+#if REVERSED_Z
+  return NEAR_PLANE / max(d, 1e-9);
+#else
+  return NEAR_PLANE / max(1.0 - d, 1e-7);
+#endif
+}
+vec3 relPos(vec2 uv, float d) {                                    // picture coordinate 0..1 and depth -> position relative to the camera
+#if REVERSED_Z
+  vec4 p = uInvVP * vec4(uv * 2.0 - 1.0, max(d, 1e-9), 1.0);
+#else
+  vec4 p = uInvVP * vec4(uv * 2.0 - 1.0, min(d, 0.9999999) * 2.0 - 1.0, 1.0);
+#endif
+  return p.xyz / p.w;
+}
+`;
+
+// ---- G-buffer ----
+// 0 rgba8:    albedo (square root of linear), ambient occlusion of the material
+// 1 rgb10_a2: normal (octahedral), roughness, 1 = moves by itself (no history)
+// 2 rgba8:    metalness, free value of the shading model, sky visibility, shading model
+// 3 hdr:      light given off or already computed
+export const MODEL = { standard: 0, foliage: 1, glass: 2, water: 3, toon: 4, unlit: 5, cloth: 6 };
+const models = Object.entries(MODEL).map(([k, v]) => `#define MODEL_${k.toUpperCase()} ${v}\n`).join('');
+
+export const GBUFFER_OUT = `${models}
+layout(location = 0) out vec4 g0;
+layout(location = 1) out vec4 g1;
+layout(location = 2) out vec4 g2;
+layout(location = 3) out vec4 g3;
+struct Surface { vec3 albedo; vec3 normal; float rough; float metal; float ao; float sky; vec3 glow; int model; float extra; float moving; };
+Surface surface() { return Surface(vec3(0.5), vec3(0, 1, 0), 0.8, 0.0, 1.0, 1.0, vec3(0.0), MODEL_STANDARD, 0.0, 0.0); }
+void writeSurface(Surface s) {
+  g0 = vec4(sqrt(saturate(s.albedo)), saturate(s.ao));
+  g1 = vec4(octEncode(s.normal), saturate(s.rough), s.moving);
+  g2 = vec4(saturate(s.metal), saturate(s.extra), saturate(s.sky), (float(s.model) + 0.5) / 255.0);
+  g3 = vec4(s.glow, 1.0);
+}
+`;
+
+export const GBUFFER_IN = `${models}
+uniform sampler2D tG0, tG1, tG2, tG3;
+uniform highp sampler2D tDepth;
+struct Surface { vec3 albedo; vec3 normal; float rough; float metal; float ao; float sky; int model; float extra; float moving; };
+Surface readSurface(ivec2 px) {
+  vec4 a = texelFetch(tG0, px, 0), b = texelFetch(tG1, px, 0), c = texelFetch(tG2, px, 0);
+  Surface s;
+  s.albedo = a.rgb * a.rgb; s.ao = a.a;
+  s.normal = octDecode(b.xy); s.rough = b.z; s.moving = b.w;
+  s.metal = c.r; s.extra = c.g; s.sky = c.b; s.model = int(c.a * 255.0);
+  return s;
+}
+`;
+
+// Light of the sky from a direction, and what reaches a surface.
+export const LIGHT = `
+vec3 skyIrradiance(vec3 n) {
+  return max(vec3(0.0), uSH[0].rgb + uSH[1].rgb * n.y + uSH[2].rgb * n.z + uSH[3].rgb * n.x
+    + uSH[4].rgb * (n.x * n.y) + uSH[5].rgb * (n.y * n.z) + uSH[6].rgb * (3.0 * n.z * n.z - 1.0) + uSH[7].rgb * (n.x * n.z) + uSH[8].rgb * (n.x * n.x - n.y * n.y));
+}
+float D_GGX(float a, float nh) { float a2 = a * a, d = (nh * a2 - nh) * nh + 1.0; return a2 / (PI * d * d); }
+float V_SmithFast(float a, float nv, float nl) { return 0.5 / mix(2.0 * nl * nv, nl + nv, a); }
+vec3 F_Schlick(vec3 f0, float u) { float f = pow(1.0 - u, 5.0); return f + f0 * (1.0 - f); }
+vec3 envBRDF(vec3 f0, float rough, float nv) {                     // Karis' fit
+  const vec4 c0 = vec4(-1.0, -0.0275, -0.572, 0.022), c1 = vec4(1.0, 0.0425, 1.04, -0.04);
+  vec4 r = rough * c0 + c1; float a004 = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y; vec2 ab = vec2(-1.04, 1.04) * a004 + r.zw; return f0 * ab.x + ab.y;
+}
+`;
+
+// Sun shadow: four cascades near the camera, one map of the whole city beyond.
+export const SHADOW = `
+uniform highp sampler2DArrayShadow tShadow;
+uniform highp sampler2DShadow tShadowCity;
+const vec2 POISSON[12] = vec2[](vec2(-0.326, -0.406), vec2(-0.840, -0.074), vec2(-0.696, 0.457), vec2(-0.203, 0.621), vec2(0.962, -0.195), vec2(0.473, -0.480),
+  vec2(0.519, 0.767), vec2(0.185, -0.893), vec2(0.507, 0.064), vec2(0.896, 0.412), vec2(-0.322, -0.933), vec2(-0.792, -0.598));
+float shadowCascade(int c, vec3 rel, vec3 n, float noise, int taps) {
+  float texel = uShadowTexel[c];
+  vec3 p = (uShadowM[c] * vec4(rel + n * texel * 1.6, 1.0)).xyz;
+  if (any(lessThan(p.xy, vec2(0.002))) || any(greaterThan(p.xy, vec2(0.998))) || p.z >= 1.0) return 1.0;
+  float size = 1.0 / float(textureSize(tShadow, 0).x), r = clamp(uSunCol.w * 3.0 / texel, 1.0, 5.0) * size, s = 0.0;
+  float a = noise * 6.2831853, sa = sin(a), ca = cos(a);
+  for (int i = 0; i < taps; i++) { vec2 o = POISSON[i]; s += texture(tShadow, vec4(p.xy + vec2(o.x * ca - o.y * sa, o.x * sa + o.y * ca) * r, float(c), p.z)); }
+  return s / float(taps);
+}
+float sunShadow(vec3 rel, vec3 n, float dist, float noise, int taps) {
+  int c = dist < uShadowFar.x ? 0 : dist < uShadowFar.y ? 1 : dist < uShadowFar.z ? 2 : dist < uShadowFar.w ? 3 : 4;
+  if (c < 4) {
+    float s = shadowCascade(c, rel, n, noise, taps), edge = uShadowFar[c], f = smoothstep(edge * 0.88, edge, dist);
+    if (f > noise && c < 3) s = shadowCascade(c + 1, rel, n, noise, taps);   // the change from one map to the next is dithered
+    return s;
+  }
+  vec3 p = (uShadowCityM * vec4(rel + n * 6.0, 1.0)).xyz;
+  if (any(lessThan(p.xy, vec2(0.0))) || any(greaterThan(p.xy, vec2(1.0)))) return 1.0;
+  return texture(tShadowCity, vec3(p.xy, min(p.z, 1.0)));
+}
+`;
