@@ -24,6 +24,7 @@
 #include <functional>
 #include <thread>
 #include <vector>
+#include "arch.h"
 #include "gguf.h"
 using f16 = _Float16;
 
@@ -245,7 +246,7 @@ static inline void tr16(__m512* r) {  // in-place 16 x 16 transpose
 // weights are 16-bit, split in two bytes. Integer sums do not depend on the order of the slots, and a drafted token sits in another
 // slot than it will after acceptance; so tree decoding equals plain decoding bit for bit.
 struct KV {  // cache of one layer
-    static constexpr int H = 4, D = 128; int cap = 0; int8_t *K = nullptr, *V = nullptr; float *sk = nullptr, *sv = nullptr;
+    static constexpr int H = HKV, D = ::D; int cap = 0; int8_t *K = nullptr, *V = nullptr; float *sk = nullptr, *sv = nullptr;
     void init(int c) { cap = (c + 63) / 64 * 64; K = huge<int8_t>((size_t)H * cap * D); V = huge<int8_t>((size_t)H * cap * D); sk = huge<float>((size_t)H * cap); sv = huge<float>((size_t)H * cap); }
     int8_t* k(int h, int s) const { return K + ((size_t)h * cap + s / 16 * 16) * D + s % 16 * 4; }                  // + d / 4 * 64 + d % 4
     int8_t* v(int h, int s) const { return V + ((size_t)h * cap + s / 64 * 64) * D + s % 64 / 4 * 64 + s % 4; }     // + d / 16 * 1024 + d % 16 * 4
