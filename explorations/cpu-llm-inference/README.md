@@ -35,10 +35,10 @@ shows no licence file). Without a sketch the engine also works: use `--freq coun
 
 - `src/kern.h` weight format, matrix multiply, attention, threads; `src/engine.h` the model, drafting, generation; `src/gguf.h` file reader;
   `src/main.cpp` command line (options at the top of the file).
-- `py/scaling.py` speed of ember-qwen3 by number of threads, and a check that the text does not depend on it; `py/bench_qwen3.py` against llama.cpp;
+- `py/ab_qwen3.py` compares builds or options of ember-qwen3, speed and text; `py/scaling.py` speed by number of threads; `py/bench_qwen3.py` against llama.cpp;
   `py/eval_qwen3.py` and `score.py` quality; `gptq_qwen3.py`, `convert_qwen3.py`, `fit_sketch.py` make its files;
   `rounding_qwen3.py`, `attention8_qwen3.py` show which roundings cost quality.
 - LFM3: `py/test_exact.py` checks that drafting does not change the output. `py/final_bench.py` speed comparison with llama.cpp.
-  `py/eval_data.py`, `eval_llamacpp.py`, `eval_ember.py`, `score.py` quality tests. `py/ab.py` speed of two builds or options. `py/figures.py` figures. `docs/build.sh` report.md to PDF.
+  `py/eval_data.py`, `eval_llamacpp.py`, `eval_ember.py`, `score.py` quality tests. `py/ab.py` speed of two builds or options (needs the token counts in `$EMBER_ROOT/liquid4all/lfm3-metal/`). `py/figures.py` figures. `docs/build.sh` report.md to PDF.
 - `bench/` small programs that measure memory, caches and kernels; `results/` what everything printed.
   `bench/kernel_v2.cpp` and `pieces.cpp` were written for the first kernel and build only at its commit.

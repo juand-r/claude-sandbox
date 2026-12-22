@@ -40,6 +40,8 @@ The present machine has 4 cores of an Intel Xeon (probably Emerald Rapids, the 5
 | 3 | 268 (248 to 279) | 14.9 | 214 (208 to 248) | 18.7 |
 | 4 | 310 (304 to 379) | 13.0 | 301 (240 to 329) | 13.3 |
 
+The 281 of Section 1 come from another set: 30 prompts with answers of up to 256 tokens. The two sets cannot be compared directly.
+
 The times roughly follow a simple rule. A round takes 39 ms divided by the number of threads, plus a part that more threads do not shorten. The first run puts that part at 2.5 ms, the second at 4.9 ms.
 
 **Extended to more cores,** the two runs give this range:
@@ -155,7 +157,15 @@ echo "16 4352 17408" | taskset -c $C build/prof \
 5. `commit`: rejected tokens leave the attention cache.
 6. `inject`: what the main model computed for the accepted tokens in layers 1, 7, 13, 19 and 25 goes to the drafter. The drafter therefore cannot start before the pass is nearly over.
 
-**What must stay true.** The tree changes the speed, never the text: it is what the main model would write one token at a time. The number of threads does not change the text either. `bench_qwen3.py` checks the first and `scaling.py` the second. Run both after every change.
+**What must stay true.** The tree changes the speed, never the text: it is what the main model would write one token at a time. The number of threads does not change the text either. After every change, run the following. Each line must say "10 of 10".
+
+```
+cp build/ember-qwen3 /tmp/before     # before you change anything
+$PY py/ab_qwen3.py 3 "before|/tmp/before|" "after|build/ember-qwen3|" \
+    "plain|build/ember-qwen3|--nodes 0" "2 threads|build/ember-qwen3|-t 2"
+```
+
+This also shows whether the change made the engine faster. If a change is meant to alter the numbers, for example new weights, "before" will differ and the others must still agree with "after".
 
 **Weights.** Two 4-bit codes per byte, one scale per output and 512 inputs (called N4 in the code), arranged in panels of 32 outputs so that AMX can use them almost as they are. Activations are quantized to 8 bits at run time.
 
@@ -198,10 +208,10 @@ If quality matters more than reaching 1,000, LFM3-1.7B is the better model. Its 
 # 8. Traps
 
 - **Nothing else may run during a speed test.** Threads wait by spinning, so one busy core slows all of them down.
-- **Speeds drift by 20% within minutes** on shared machines. Compare two versions only by running them in turn, as `py/ab.py` and `py/scaling.py` do.
+- **Speeds drift by 20% within minutes** on shared machines. Compare two versions only by running them in turn, as `py/ab_qwen3.py` does (`py/ab.py` for LFM3).
 - **llama.cpp's server applies a repetition penalty** taken from the model file, even at temperature 0. Always send `"repeat_penalty": 1`. My first comparisons were wrong because of this.
 - **Compare quality with 8 or 16 bits,** never only with another 4-bit file. I first missed Qwen3's loss that way.
-- **Threads go to the allowed CPUs in order.** Without `taskset`, 16 threads on a machine with two hardware threads per core can end up on 8 cores, depending on how the CPUs are numbered. Weights are placed in the memory of the socket where the program starts, so stay on one socket.
+- **Threads go to the allowed CPUs in order.** Without `taskset`, 16 threads on a machine with two hardware threads per core can end up on 8 cores, depending on how the CPUs are numbered. Stay on one socket: the engine does not know about several, so a thread could end up reading its weights from the memory of the other one.
 - **Large memory pages.** The engine asks for pages of 2 MB. The Linux setting for this (`enabled` in `/sys/kernel/mm/transparent_hugepage`) must be `madvise` or `always`. I have not measured the loss without them.
 - **More threads than CPUs** gives the right text but crawls. To test that case, replace `_mm_pause()` by `sched_yield()` in a copy of `src/kern.h`.
 - **The repository is public.** Do not commit the no_robots prompts (licence CC BY-NC) or the token counts of Liquid4All/lfm3-metal (no licence), nor LFM3's sketch, which was made from them. Large model files do not belong in git either.
