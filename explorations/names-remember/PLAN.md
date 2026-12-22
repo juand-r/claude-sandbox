@@ -19,7 +19,7 @@ find it in open airborne laser scans?
   - [ ] retrospective test: where the old maps showed no fort, did the name predict later finds?
   - [ ] estimate of how many fort townlands the register misses, with its assumptions
 - [ ] 2. Ring detector trained on recorded forts, spatial cross-validation, scan of all valid LiDAR
-- [ ] 3. Blind test (design fixed in PREREGISTRATION.md before looking)
+- [ ] 3. Blind test (design committed in PREREGISTRATION.md)
 - [ ] 4. Vetting of candidates by independent raters with hidden known forts and hidden background
 - [ ] 5. Report (PDF), private site list for the user, interactive atlas
 - [ ] 6. Adversarial review of numbers, claims and prose

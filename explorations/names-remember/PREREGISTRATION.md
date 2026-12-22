@@ -1,0 +1,87 @@
+# Test design, fixed before looking
+
+Written 2026-12-23 about 00:05 UTC. The commit time of this file is the record.
+
+What I had seen when I wrote this: the share of townlands with a recorded ring
+by English name prefix (NOTES.md), which fields the register has and how often
+they are filled, and LiDAR images of two tiles showing recorded ringforts. I had
+not looked at LiDAR for any fort-named townland without a recorded ring, and I
+had not split any outcome in H2, H3 or H4 by name.
+
+## Definitions
+
+**Ring record.** A register entry whose class starts with Ringfort, Enclosure,
+Hillfort, Hilltop enclosure, Cliff-edge fort or Promontory fort.
+
+**Fort name.** The official Irish form (field GAEILGE), lower-cased and without
+accents, contains one of these words: lios, liosa, leasa, lisin, liosan; rath,
+ratha, raithin, raithini; cathair, cathrach, cathracha, cathairin; caiseal,
+caisil; dun, duin, duinin. Where no Irish form exists, the English name starts
+with LIS (not LIST), RATH, RAHEEN, CAHER, CAHIR, CASHEL, DOON or DUN (not
+DUNG). `caislean` (castle) does not count.
+
+**Ambiguous names.** English names containing FORT, MOAT or MOTE as a word are
+left out of both groups.
+
+**Name cluster.** Touching townlands that share a base name once a final
+qualifier is removed (upper, lower, north, south, east, west, middle, more, beg,
+big, little, demesne, glebe, commons, part, numerals). If any member of a cluster
+has a ring record the name counts as explained for all members.
+
+**Explained / unexplained.** A fort-named townland is unexplained if no ring
+record lies inside its cluster or within 100 m of it.
+
+## H2. The names knew first (no LiDAR)
+
+Take townlands where the Ordnance Survey maps show no ring: every ring record in
+the townland, if there are any, has a known value in both map fields and both say
+not indicated or not marked. Townlands with a ring record on a map, or with an
+unknown map field, are left out.
+
+Outcome: the townland has at least one ring record, that is, one found by other
+means after the maps. Comparison: fort-named townlands against the townlands that
+touch them and are neither fort-named nor ambiguous. Statistic: odds ratio from
+conditional logistic regression by matched set, with log area as covariate, 95%
+interval by bootstrap over sets. Prediction: odds ratio above 1, one-sided.
+
+## H3 and H4. The blind test on LiDAR
+
+**Named group.** Unexplained fort-named townlands whose area is covered by valid
+LiDAR to at least 60%. If fewer than 100 qualify, use 40%.
+
+**Controls.** For each, the three nearest townlands (centroid distance, at most
+15 km) that are neither fort-named nor ambiguous, have no ring record inside or
+within 100 m, meet the same coverage rule, and have an area within a factor of
+two. No control is used twice.
+
+**Recorded sites are not finds.** Anything within 75 m of any register entry of
+any class, or inside a register zone, is ignored in both groups.
+
+**H3, detector.** A network trained only on terrain and the positions of recorded
+rings scores every place using a model that never saw that part of the country.
+The threshold is set on control-type land only, at 0.10 detections per km2.
+Statistic: rate ratio of detections per valid km2, conditional on matched set;
+one-sided test; 95% interval by bootstrap over sets.
+
+**H4, raters.** Every townland in both groups, plus a set of townlands with
+recorded ringforts as a sensitivity check, is rendered in one fixed style under a
+random code. Three independent raters see only the images and the code. They are
+not told about names or groups. A townland is positive if at least two raters mark
+a ring-shaped enclosure within 25 m of the same spot with mean confidence of 50 or
+more. Statistic: odds ratio from conditional logistic regression by matched set
+with log valid area as covariate; one-sided; bootstrap interval.
+
+H3 and H4 are the two primary tests, with Holm correction at 0.05. H2 stands
+alone at 0.05.
+
+## What would count against the idea
+
+An odds or rate ratio at or below 1, or an interval that includes 1, will be
+reported as no support, in the abstract and not only in the body. The order is
+fixed: H4 ratings are collected and frozen before any join with names. The result
+is reported whichever way it falls.
+
+## Not covered here
+
+The national scan for unrecorded rings, the word-learning analysis and the
+estimate of missing forts are exploratory and will be labelled so.
