@@ -3,15 +3,16 @@ Each round takes one prompt from each of the five sets and runs every configurat
 machine drifts by 10-25% over minutes. Speed = (tokens - 1) / time after the first token; prompt processing is reported separately.
 usage: final_bench.py ROUNDS TOKENS OUT.json [name ...]      (names: see CONFIGS; default all)"""
 import json, os, random, statistics as st, subprocess, sys, time, urllib.request
-HERE = os.path.dirname(os.path.abspath(__file__)); M = "/home/user/models/lfm3/"; Q, DF = M + "LFM3-1.7B-QAD-Q4_0.gguf", M + "LFM3-1.7B-DFlash2-Q4_0.gguf"
+HERE = os.path.dirname(os.path.abspath(__file__)); M = "/home/user/models/lfm3/"; Q, DF = M + "LFM3-1.7B-QAD-Q4_0.gguf", M + "LFM3-1.7B-DFlash2-Q4_0.gguf"; DS = M + "LFM3-1.7B-DSpark-Q4_0.gguf"
 SERVER = "/home/user/ggml-org/llama.cpp/build/bin/llama-server"; PORT = 8097; SK = ["--sketch", "/home/user/data/sketch3.bin"]
 CONFIGS = {
     "llama.cpp plain": ["llama", "-m", Q],
     "llama.cpp DFlash2, 7 drafted": ["llama", "-m", Q, "-md", DF, "--spec-type", "draft-dflash2", "--spec-draft-n-max", "7"],
+    "llama.cpp DSpark, 4 drafted": ["llama", "-m", Q, "-md", DS, "--spec-type", "draft-dspark", "--spec-draft-n-max", "4"],
     "ember plain": ["ember", "-m", Q, "-d", DF, *SK, "--nodes", "0"],
     "ember tree": ["ember", "-m", Q, "-d", DF, *SK],
-    "ember tree, slack 0.5": ["ember", "-m", Q, "-d", DF, *SK, "--slack", "0.5"],
     "ember tree, slack 1": ["ember", "-m", Q, "-d", DF, *SK, "--slack", "1"],
+    "ember tree, penalty 1.1": ["ember", "-m", Q, "-d", DF, *SK, "--repeat-penalty", "1.1"],
 }
 rounds, ntok, out = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]; names = sys.argv[4:] or list(CONFIGS); http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 

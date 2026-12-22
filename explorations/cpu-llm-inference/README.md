@@ -26,7 +26,7 @@ cd py; LFM3_DIR=/path/to/models SKETCH=/path/to/sketch.bin ../venv/bin/python as
 2. Fit: `fit_sketch.py target.gguf counts.npy 48000 sketch.bin 256 states.bin:0.67 states_multilingual.bin:0.44`.
 
 `counts.npy` holds how often each token occurs (`token_freq_mix.npy` of Liquid4All/lfm3-metal; not copied here, as that repository
-shows no licence file). Without a sketch the engine also works: use `--freq counts.npy` alone (about 4% slower).
+shows no licence file). Without a sketch the engine also works: use `--freq counts.npy` alone (a few percent slower).
 
 ## Files
 

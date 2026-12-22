@@ -21,13 +21,27 @@ Three ideas account for the speed. Each is explained in Section 4.
 
 # 2. Set-up
 
-**Machine.** A cloud virtual machine with 4 virtual CPUs of an Intel Xeon at 2.1 GHz nominal, and 15 GB of memory. The model number (207) points to the Emerald Rapids generation; that is an inference, since the processor does not report its name. It has AMX, a unit that multiplies small matrices of 8-bit integers. No GPU was used at any point.
+**Machines.** I worked on a rented virtual machine with 4 virtual CPUs of an Intel Xeon and 15 GB of memory. It has AMX, a unit that multiplies small matrices of 8-bit integers. No GPU was used at any point.
+
+After four and a half hours the provider restarted my session on a different host. I therefore have results from two processors:
+
+| | First machine | Second machine |
+|:----------------------|---------------:|---------------:|
+| Nominal clock | 2.1 GHz | 2.3 GHz |
+| Model number reported | 207 | 167 |
+| Shared L3 cache | 260 MB | 504 MB |
+| Memory read speed, 4 cores | 64 GB/s | 48 GB/s |
+| Used for | development, Figures 1 and 2 | final speed comparison |
+
+: The two machines. Number 207 points to the Emerald Rapids generation, which is an inference. I could not match the second one to a product.
 
 **Model.** LFM3-1.7B by Liquid AI (October 2026). Its 24 layers are a mix: 13 use short convolutions, 6 attend to the whole text, and 5 attend to the last 256 tokens. The developers publish a 4-bit version that was trained for that precision, and small draft models that propose several tokens at once. I use both unchanged. The model writes out its reasoning before it answers, unless told not to.
 
 **Baseline.** llama.cpp, commit 71cc0a4, compiled on this machine with AMX support. I measured it in two settings: plain, and with the same draft model as mine. For the latter I tried several draft lengths and kept the fastest, @@NMAX@@ tokens.
 
-**Speed.** Tokens per second for a single stream, always choosing the likeliest token (greedy decoding), counted from the first generated token on. The time to process the prompt is reported separately. The machine is shared with other customers, and its speed drifts by 10 to 25% within minutes. So all speed comparisons interleave the variants, and I compare only numbers from the same run.
+**Speed.** Tokens per second for a single stream, always choosing the likeliest token (greedy decoding), counted from the first generated token on. The time to process the prompt is reported separately. Both machines are shared with other customers, and their speed drifts by 10 to 25% within minutes, at times more. So all speed comparisons interleave the variants, and I compare only numbers from the same run.
+
+**A correction.** For the first four hours I compared against a handicapped baseline without knowing it. The llama.cpp server reads recommended settings from the model file and applied the repetition penalty (Section 4.8) even when asked for the likeliest token. This slowed its drafts and changed its answers. I found it because the two engines disagreed too often on the first word of an answer. All numbers in this report were measured after the fix, with the penalty off on both sides unless stated.
 
 **Quality.** The reference is the original model in 16-bit precision, run by llama.cpp. Section 6 gives the tests.
 
@@ -35,11 +49,13 @@ Three ideas account for the speed. Each is explained in Section 4.
 
 A language model produces one token per pass over its weights. The weights of this model take about 0.9 GB at 4 bits, far more than the caches hold, so every pass reads them from main memory.
 
-**Observation.** This machine reads 55 to 65 GB per second from memory with all four cores. Reading the weights once therefore takes about 13 ms, whatever is done with them. The arithmetic for one token needs far less than that: from the cache, the matrix unit processes weights at about 100 GB per second, and it does so for 1 or for 16 tokens alike.
+**Observation.** The first machine reads 55 to 65 GB per second from memory with all four cores. Reading the weights once therefore takes about 13 ms, whatever is done with them. The arithmetic for one token needs far less than that: from the cache, the matrix unit processes weights at about 100 GB per second, and it does so for 1 or for 16 tokens alike.
 
 **Observation.** Figure 1 shows the time of one pass of the finished engine, without the output layer, for different numbers of tokens. One token takes 19.9 ms and sixteen take 22.2 ms. The seventeenth adds 9 ms at once, because the matrix unit works on blocks of 16 rows and has to start a second block.
 
-![Time of one pass over the model against the number of tokens processed in it (median of 25 passes, interleaved). Sixteen tokens cost 12% more than one; the seventeenth starts a second block of the matrix unit and costs 40% more.](fig_pass_time.png)
+![Time of one pass over the model against the number of tokens processed in it (median of 25 passes, interleaved). Sixteen tokens cost 12% more than one; the seventeenth starts a second block of the matrix unit and costs 40% more. First machine.](fig_pass_time.png)
+
+On the second machine, whose memory is slower, the difference vanishes: a pass takes 26.1 ms with one token and 25.7 ms with sixteen, which is equal within the noise.
 
 **Interpretation.** The time goes into reading the weights, and 15 of the 16 places in each pass are free. The way to generate faster is to have something useful in those places.
 
@@ -77,7 +93,7 @@ The last step compares the result with all 128,000 vocabulary entries. That read
 
 Most of these entries are rare. The engine scores the 48,000 most frequent tokens in full, and the other 80,000 through a low-rank approximation of their scores. The approximation was fitted to the model's own internal states while it answered chat, maths and multilingual prompts. The best 24 candidates are then scored exactly. This reads 63 MB instead of 139 MB.
 
-**A failure, and its repair.** My first version gave the same output as the full layer on English, maths and code, and I took it to be safe. In a test with prompts in 12 languages it changed all 24 answers. In these languages a third of all tokens are among the "rare" 80,000. The engine now falls back to the full layer in two situations: when a rare token has occurred within the last 64 tokens, or when the approximation leaves too small a margin. On English text this happens in roughly 10% of the passes. On 16,180 held-out positions the combination made no error, about half of them from the 12 languages.
+**A failure, and its repair.** My first version gave the same output as the full layer on English, maths and code, and I took it to be safe. In a test with prompts in 12 languages it changed all 24 answers. In these languages a third of all tokens are among the "rare" 80,000. The engine now falls back to the full layer in two situations: when a rare token has occurred within the last 64 tokens, or when the approximation leaves too small a margin. How often this happens depends on the text: in 2% of the passes on maths problems, in 20% on the varied requests of the IFEval benchmark. On 16,180 held-out positions the combination made no error, about half of them from the 12 languages.
 
 The same rule lets the draft model propose rare tokens when they are likely. That raised the accepted tokens per pass in the 12 languages from 1.9 to 2.5. They remain much slower than English, because the draft model knows them less well.
 
@@ -87,13 +103,13 @@ The attention layers compare each token with all earlier ones, so their cost gro
 
 Now keys, values and queries are 8-bit integers, each token with its own scale, and the matrix unit multiplies them. Attention weights are 16-bit integers, processed as two 8-bit halves. One round (drafting and checking) at 4,000 tokens of context went from 43 to 28.5 ms, and at 7,000 tokens from 53 to 32 ms (Figure 2). The accuracy test of Section 4.2 did not change (0.0064 before and after).
 
-![Time of one round against the length of the context (median of three runs, all settings in the same session). With integer attention, a context of 7,000 tokens costs 21% more than one of 100; before, it cost twice as much.](fig_context.png)
+![Time of one round against the length of the context (median of three runs, all settings in the same session). With integer attention, a context of 7,000 tokens costs 21% more than one of 100; before, it cost twice as much. First machine.](fig_context.png)
 
 ## 4.6 Same output as plain generation
 
 Checking guesses should not change what the model writes. In floating point that is harder than it sounds. A guessed token sits in another place of the attention cache than it will after it has been accepted, so sums run in another order and differ in the last digit. Now and then this flips a close decision between two words.
 
-In ember all sums over a variable set of tokens are integer sums, which do not depend on the order. Generation with the tree therefore gives the same tokens as plain generation. I verified this on @@EXACT@@.
+In ember all sums over a variable set of tokens are integer sums, which do not depend on the order. Generation with the tree therefore gives the same tokens as plain generation. I verified this on 27 prompts and 5,150 tokens with the final arithmetic, among them prompts in 12 languages and contexts of up to 7,000 tokens; all were identical.
 
 An earlier version of this claim was wrong. It rested on 800 tokens of English, and the multilingual test exposed the difference described above.
 
@@ -103,7 +119,7 @@ A guess can be useful even if it is not the model's first choice. With the optio
 
 ## 4.8 Optional: repetition penalty
 
-The developers of LFM3 recommend a repetition penalty: tokens that occurred among the last 64 get a lower score. It keeps small models out of endless loops. The option `--repeat-penalty 1.1` applies it exactly, also to guessed tokens. The draft model was not trained with it, so fewer guesses are accepted and the speed drops by about 9%.
+The model files of LFM3 recommend a repetition penalty of 1.1: tokens that occurred among the last 64 get a lower score. It keeps small models out of endless loops. The option `--repeat-penalty 1.1` applies it exactly, also to guessed tokens. The draft model was not trained with it, so fewer guesses are accepted and the speed drops by about 9%.
 
 # 5. Speed
 
@@ -142,19 +158,28 @@ This section is an estimate, not a measurement. The time per pass is dominated b
 
 # 10. Reproducing the results
 
-@@REPRO@@
+The code, the raw results and a log of all attempts are in the directory `explorations/cpu-llm-inference` of the repository.
+
+- `README.md` explains how to build the engine and how to ask it questions.
+- `py/final_bench.py 8 256 results/final_speed.json` runs the speed comparison of Section 5. The 50 prompts are in `results/speed_prompts.json`.
+- `py/eval_data.py`, `py/eval_llamacpp.py`, `py/eval_ember.py` and `py/score.py` run the quality tests of Section 6.
+- `py/test_exact.py` compares generation with and without the tree.
+- `docs/build.sh` turns this text into the PDF.
+- `NOTES.md` lists every experiment in order, including those that failed and the claims I had to correct.
 
 # Appendix: how many weights fit in the caches?
 
-At 4.25 bits per weight, counting 1 MB as 2^20^ bytes:
+For the first machine, at 4.25 bits per weight, counting 1 MB as 2^20^ bytes:
 
 | Cache | Size | Weights at 4.25 bits | Read speed, 4 cores |
-|:------|-----:|---------------------:|--------------------:|
+|:-----------------------------|-------:|--------------:|--------------------------:|
 | L1 data, 4 cores together | 192 KB | 0.37 million | 1,000 GB/s |
 | L2, 4 cores together | 8 MB | 15.8 million | 550 GB/s |
-| L3, shared with other customers | 260 MB | 513 million | 120 GB/s, up to about 200 MB |
+| L3, shared with other customers | 260 MB | 513 million | 110 to 120 GB/s, up to about 200 MB |
 | Main memory | 15 GB | 30 billion | 55 to 65 GB/s |
 
 : Cache sizes and what they hold.
+
+The second machine has the same L1 and L2, and reports 504 MB of L3, enough for 995 million weights. It read at 80 to 100 GB/s from that cache up to about 130 MB, and more slowly beyond.
 
 A model that fits into L3, up to about 400 million weights in practice, would run at about twice the speed per byte. LFM3-1.7B is about four times too large.

@@ -98,3 +98,12 @@ src/engine.h ("ember"): AMX multiply over 4-bit weights, up to 32 token rows per
 - Repetition penalty as an option (--repeat-penalty 1.1), applied while walking the tree, over the last 64 tokens as in llama.cpp. First tokens
   with penalty: 30 reasoning starts against llama.cpp's 29, 268 of 300 agree. Tree = plain on 3,300 tokens. 5.17 -> 4.70 tokens per pass.
 - GSM8K, 200 questions, greedy: ember 88.5%; with slack 1 86.5% (difference -2.0 +- 1.6 points) at 257 instead of 217 tok/s.
+- Sweep of draft lengths repeated without the penalty (first machine, 10 prompts x 128 tokens, results/llamacpp_sweep/summary.txt):
+  DFlash2 4/5/6/7/8/10/12/15 -> 38.9/40.6/38.6/39.0 and 42.3/38.6/35.7/33.1/34.6 tok/s; DSpark 3/4/5 -> 41.8/44.6/42.6; plain 36.8 and 37.6.
+  The machine was much faster in this half hour than before (plain with the penalty: 36.6, against 27.5 earlier), so the penalty itself costs little;
+  compare only within a run.
+- 02:39: the container restarted on a DIFFERENT processor (model number 167, 2.3 GHz, L3 504 MB). AMX is there, kernel tests pass. Memory reads at
+  48 GB/s instead of 64 (results/membw_machine2.txt). ember 162 tok/s (35.2 ms per round), ember plain 36.0, llama.cpp plain 29.4, llama.cpp with
+  DSpark 26.6 (all 10 prompts x 128 tokens, not interleaved). A 16-token pass takes 25.7 ms, a 1-token pass 26.1 ms (results/pass_time_machine2.txt).
+  Read-ahead distances: 4 KB / 17 KB still best. The final comparison runs on this machine.
+- Share of passes that use the full output layer: GSM8K 1.9%, IFEval 20.1% (plus 5.6% rescans).
