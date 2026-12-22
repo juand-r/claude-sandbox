@@ -1,0 +1,113 @@
+# Contract between the parts
+
+Everyone who writes data or code for this project relies on this file. Change it only together with whoever
+reads or writes the format.
+
+## Places on disk
+
+| Name | Path | In git |
+|---|---|---|
+| REPO | `/home/user/claude-sandbox/explorations/budapest-skate` | yes |
+| RAW | `/home/user/budapest-raw` (downloads, Python venv in `venv/`) | no |
+| BUILD | `/home/user/budapest-build` (intermediate results) | no |
+| DATA | `REPO/web/data` (what the game loads) | only at release |
+
+Python: `/home/user/budapest-raw/venv/bin/python`. New packages go into `REPO/pipeline/requirements.txt`.
+
+## Coordinates
+
+- Projection: `+proj=tmerc +lat_0=47.4979 +lon_0=19.0402 +k=1 +x_0=0 +y_0=0 +ellps=WGS84`, metres.
+- In Python and in all intermediate files: `(e, n)` = metres east and north of that point (which lies between the
+  Chain Bridge and Clark Adam ter). Heights are metres above sea level (the Danube is near 96-97).
+- In the game: `x = e`, `y = height above sea level`, `z = -n`. Right-handed, Y up, north is -z.
+
+## Area
+
+- **core**: union of today's districts I, II, III, V, VI, VII, VIII, IX, X, XI, XII, XIII, XIV.
+  Bounds e -8664..13673, n -7797..12475. Full detail, playable.
+- **outer**: everything else within 3 km of the core. Backdrop only.
+- `RAW/districts.pkl`: list of (name, WKB in lon/lat). Core names start with "I.", "II.", "III.", "V." ... "XIV.".
+- **Region**: 1024 m square, index `(rx, rn) = (floor(e/1024), floor(n/1024))`. 278 regions touch the core.
+- **Tile**: 256 m square, 4 x 4 per region.
+
+## Raw data
+
+- `RAW/bp.osm.pbf`: OpenStreetMap, 19 December 2026, lon 18.86..19.28, lat 47.385..47.655 (cut from BBBike's Budapest
+  extract with complete ways and multipolygons).
+- `RAW/budapest_bbbike.osm.pbf`: the uncut extract (lon 18.02..21.68, lat 46.82..48.39).
+- `RAW/bkk_gtfs.zip`: timetable of BKK (trams, buses, metro, HEV).
+
+## Intermediate files (BUILD), stage 1
+
+All pickles hold plain Python objects, numpy arrays and shapely geometries in `(e, n)`.
+
+### terrain.npz (owner: terrain)
+- `h`: float32 `[ny, nx]`, bare-earth height on an 8 m grid. `h[j, i]` is at `e = e0 + 8*i`, `n = n0 + 8*j`,
+  `e0 = -11264`, `n0 = -10240`, `nx = 3329`, `ny = 3073`.
+- Under the Danube `h` is the river bed (3-5 m under the water). `water`: float32 height of the river surface, same grid,
+  NaN away from open water.
+- `terrain_far.npz`: `h` float32 on a 120 m grid, 60 km x 60 km around the origin, for the hills on the horizon.
+- `REPO/pipeline/terrain.py` has `height(e, n)` (vectorised, bilinear).
+
+### buildings.pkl (owner: buildings)
+List of dicts, one for each building or building part that is drawn:
+
+| Key | Meaning |
+|---|---|
+| `id` | `w123`, `r456` (OSM way or relation), with `/part` ids for parts |
+| `poly` | shapely Polygon, valid, outer ring counter-clockwise, holes clockwise, no point closer than 5 cm to the line of its neighbours |
+| `zone` | `core` or `outer` |
+| `eave` | metres from the ground to the eave (top of the wall) |
+| `min_h` | metres from the ground to the bottom (parts that hover), else 0 |
+| `h_src` | where the height is from: `osm_height`, `osm_levels`, a dataset name, or `model` |
+| `levels` | storeys, integer, at least 1 |
+| `roof` | `flat gabled hipped half-hipped mansard pyramidal skillion dome onion saw round` |
+| `roof_h` | metres from eave to ridge |
+| `roof_mat` | `tile_red tile_brown tile_grey slate metal_green metal_grey metal_red bitumen gravel concrete glass grass` |
+| `style` | code below |
+| `year` | year of construction or None |
+| `color`, `roof_color` | `#rrggbb` when the source gives one, else None |
+| `use` | `apartments house office retail public church industrial garage hotel transport sport other` |
+| `name`, `street`, `number` | strings or None |
+| `landmark` | key of the landmark whose hand-made model replaces this building, else None |
+
+Style codes: `eclectic` (apartment house 1860-1914), `secession` (Art Nouveau), `baroque` (18th and early 19th century,
+low: Castle, Vizivaros, old Obuda), `modern30` (1920-1945), `socreal` (1945-1960), `slab60` (1960-1990, not panel),
+`panel` (prefabricated housing estate), `new_res` (after 1990, flats), `new_office` (after 1990, glass), `villa` (old detached
+villa), `house` (detached family house), `industrial_brick`, `industrial_shed`, `shed` (garage, hut), `church`,
+`palace` (historic public building), `box` (supermarket, mall, hall), `glasshouse`.
+
+### roofs.pkl (owner: roofs)
+Dict `id -> {"v": float32 [k,3], "f": uint16 [m,3], "kind": uint8 [m]}`: roof surface, `v` = (e, n, metres above the building's
+ground). `kind`: 0 roof slope, 1 gable wall, 2 flat roof, 3 parapet or upstand.
+`walls.pkl`: dict `id -> list of (e0, n0, e1, n1, z0, z1, kind)`: outer walls, walked counter-clockwise so that the outside is on the
+right-hand side of p0->p1 when seen from above, `z` in metres above the building's ground, `kind`: 0 street side,
+1 courtyard, 2 exposed party wall (fire wall, no windows), 3 other open side. Wall parts hidden by a neighbour are left out.
+
+### ground.pkl (owner: ground)
+Planar partition of the ground, without gaps or overlaps, `class -> list of polygons`, plus lines. Classes:
+`yard grass forest scrub water road sidewalk plaza setts path ballast tram_paved tram_grass dirt sand pitch parking
+concrete court playground rock garden cemetery bridge_deck stairs`.
+Building footprints are left out of the partition (their floor is never seen).
+Lines: `kerb`, `marking` (kind, width), `rail`, `fence`, `wall`, `steps`.
+
+### objects.pkl (owner: objects)
+Dict of numpy record arrays: `tree` (e, n, height, crown radius, species code), `lamp`, `bench`, `bin`, `signal`, `sign`, `stop`,
+`column`, `bollard`, `mast`, `statue`, `parked_car`... each with e, n, direction and kind.
+
+### transit.pkl (owner: transit)
+Tram, HEV, trolleybus and bus lines: matched track polylines, stops, and departures of a normal weekday.
+
+## Stage 2 (game files)
+
+Described in docs/ENGINE.md when the packer is written.
+
+## Rules for shared work
+
+- The machine has 4 cores and 15 GB of memory for everyone together. Keep a process under 2.5 GB, use at most 2 threads,
+  and split long jobs.
+- Write only the files you own. The lead commits.
+- Downloads must not carry personal data. Use the User-Agent `budapest-game-data/1.0`.
+- Every outside source goes into `docs/sources/<topic>.md`: address, licence, date, what was used.
+- Errors must be loud. No silent fallbacks.
+- Check numbers against something independent, and look at pictures of the result.
