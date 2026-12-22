@@ -134,3 +134,26 @@ src/engine.h ("ember"): AMX multiply over 4-bit weights, up to 32 token rows per
 - Reading ahead 2 KB to L1 speeds the N4 kernel from memory up from 28.8 to 38.2 GB/s; every second or fourth line, NTA hints, or two panels in turn
   are worse (bench/n4_ahead.cpp). In the engine the default distances (4 KB and 17 KB) are equally good.
 - Trees of 31 are slower than 15 here: 4.19 against 4.08 tokens per pass, 16.7 against 10.9 ms per target pass.
+
+## 22 Dec, evening: preparing the move to a machine with more cores (docs/HANDOFF.md)
+- BUG, fixed: ember-qwen3 gave wrong text at 12, 24 and 32 threads (1.05 tokens per round instead of 4; all 10 test prompts different from the first
+  token on). `embed_rows` divided the 1,024 features among threads in blocks of 16, `features` in blocks of 64, with no barrier between them, so a
+  thread could read features that another one had not written yet. It works only when the number of threads divides H / 64 (16 for Qwen3,
+  32 for LFM3). At 1, 2, 4, 8 and 16 threads, and so in all published numbers, the bug did not act.
+- The text also differed between 1, 2 and 4 threads (all 10 prompts). That was rounding: KL of the engine to the original model at the same 4,584
+  positions is 0.080, 0.081, 0.081 (+- 0.003) with 1, 2, 4 threads. The sums of squares for the norms were added per thread, so their last bits
+  depended on the number of threads. They are now added in a fixed order: same text with 1 to 48 threads, KL 0.078.
+- Why such small differences change the text (py/rounding_qwen3.py, results/qwen3/rounding.txt): with 8-bit activations a change of 1e-6 in the embeddings
+  changes the top token at 3.4% of the positions, in float at 0.5%. Of the loss against the original, 4-bit weights make up nearly all
+  (KL 0.065); 8-bit activations with one scale per 512 inputs alone give 0.006.
+- Threads now go to the CPUs the process is allowed to use (taskset, numactl). Before, thread i always went to CPU i.
+- MISTAKE on the way: I first read the allowed CPUs when a team was created. A second team in the same process then saw only CPU 0, because the first had
+  pinned the main thread. Found with bench/barrier.cpp, which makes several teams. The engine makes one, so its results were not affected.
+  The same inheritance had put all four loader threads on CPU 0: loading takes 1.8 s now, 4.5 s before.
+- The fix costs no measurable time: 12.07 ms per round before, 11.93 after (8 runs each in turn).
+- Speed at 1, 2, 3, 4 threads: 97, 189, 268, 310 tokens per second (results/qwen3/scaling.txt). Time per round = 2.5 ms + 38.6 ms / threads.
+  Multiplying shrinks in proportion (20.3, 10.6, 5.3 ms per pass at 1, 2, 4 threads), waiting grows (0.04, 0.47, 1.26 ms; results/qwen3/pass_profile.txt).
+  A bare barrier costs 0.37, 0.51, 0.59 us with 2, 3, 4 threads, and there are about 450 per round.
+- Tokens gained per round (10 prompts x 96 tokens each): all 7 drafted tokens accepted in 15% of the rounds on mixed text and in 32% on GSM8K.
+  On average 77% (mixed) and 85% (GSM8K) of the branches accepted so far go one token further. If a second block of 7 were accepted as often, it
+  would add 0.4 and 1.2 tokens per round, for about 0.7 ms more per round at 16 threads: no gain on mixed text, 9% on GSM8K (inferred).

@@ -1,5 +1,5 @@
 CXX = g++
-CXXFLAGS = -std=c++20 -O3 -march=sapphirerapids -Wall -Wno-unused-variable -Wno-misleading-indentation
+CXXFLAGS = -std=c++20 -O3 -march=sapphirerapids -Wall -Wno-unused-variable -Wno-misleading-indentation -Wno-ignored-attributes
 ifdef PROFILE
 CXXFLAGS += -DPROFILE
 endif

@@ -1,0 +1,8 @@
+threads   tok/s (lowest to highest)   ms per round         target        head      inject draft_block  draft_tree      commit
+      1    92.6 (82 to 101)               43.30             30.62        4.78        1.16        5.26        1.38        0.09
+      2   161.7 (157 to 191)               24.80             17.67        2.61        0.64        3.02        0.76        0.05
+      3   214.1 (208 to 248)               18.73             13.42        1.94        0.47        2.33        0.52        0.04
+      4   301.0 (240 to 329)               13.32              9.59        1.32        0.33        1.65        0.35        0.02
+a, ms                                       4.87              3.69        0.34        0.09        0.65        0.06        0.01
+b, ms                                      38.73             27.15        4.47        1.07        4.64        1.34        0.08
+4.01 tokens per round; md5 of the text: b0e5842588a7

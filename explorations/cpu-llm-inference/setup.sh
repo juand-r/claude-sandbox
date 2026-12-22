@@ -20,7 +20,7 @@ PY=$EMBER_ROOT/venv/bin/python; Q=$EMBER_ROOT/models/qwen3; L=$EMBER_ROOT/models
 get() {
     [ -s "$EMBER_ROOT/$1" ] && return
     mkdir -p "$(dirname "$EMBER_ROOT/$1")"; echo "downloading $1"
-    curl -fsSL --retry 3 -o "$EMBER_ROOT/$1.part" "$2"
+    curl -fsSL --retry 8 -o "$EMBER_ROOT/$1.part" "$2"
     local want have; want=$(awk -v f="$1" '$2 == f { print $1 }' data/SHA256SUMS); have=$(sha256sum "$EMBER_ROOT/$1.part" | cut -d' ' -f1)
     [ "$want" = "$have" ] || { echo "error: $1 is not the file used before (sha256 $have, expected ${want:-an entry in data/SHA256SUMS})" >&2; exit 1; }
     mv "$EMBER_ROOT/$1.part" "$EMBER_ROOT/$1"
