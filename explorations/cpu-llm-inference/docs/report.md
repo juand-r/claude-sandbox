@@ -41,7 +41,7 @@ After four and a half hours the provider restarted my session on a different hos
 
 **Speed.** Tokens per second for a single stream, always choosing the likeliest token (greedy decoding), counted from the first generated token on. The time to process the prompt is reported separately. Both machines are shared with other customers, and their speed drifts by 10 to 25% within minutes, at times more. So all speed comparisons interleave the variants, and I compare only numbers from the same run.
 
-**A correction.** For the first four hours I compared against a handicapped baseline without knowing it. The llama.cpp server reads recommended settings from the model file and applied the repetition penalty (Section 4.8) even when asked for the likeliest token. This slowed its drafts and changed its answers. I found it because the two engines disagreed too often on the first word of an answer. All numbers in this report were measured after the fix, with the penalty off on both sides unless stated.
+**A correction.** For the first four hours the baseline ran with a setting that I had not noticed. The llama.cpp server reads recommended settings from the model file, and applied the repetition penalty (Section 4.8) even when asked for the likeliest token. This changed its answers, and so the quality reference. On speed the effect was small: 36.6 against 37.6 tokens per second in one run without drafts. I found it because the two engines disagreed too often on the first word of an answer. All numbers in this report were measured after the fix, with the penalty off on both sides unless stated.
 
 **Quality.** The reference is the original model in 16-bit precision, run by llama.cpp. Section 6 gives the tests.
 
@@ -154,7 +154,7 @@ These attempts are recorded because they cost time and may save someone else som
 
 # 9. Going to larger models
 
-This section is an estimate, not a measurement. The time per pass is dominated by reading the weights, so it should grow in proportion to their size. A model with 8 billion dense weights would take roughly five times as long per pass on this machine. It would generate about 40 to 50 tokens per second if a draft model of similar quality exists for it. Mixture-of-experts models read only a part of their weights per token. For them the advantage of checking 16 tokens at once shrinks, because different tokens need different parts.
+This section is an estimate, not a measurement. The time per pass is dominated by reading the weights, so it should grow in proportion to their size. A model with 8 billion dense weights would take roughly five times as long per pass. It would generate about 30 to 45 tokens per second on the two machines used here, if a draft model of similar quality exists for it. Mixture-of-experts models read only a part of their weights per token. For them the advantage of checking 16 tokens at once shrinks, because different tokens need different parts.
 
 # 10. Reproducing the results
 

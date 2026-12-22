@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")"
 pandoc report.md -s -o report.tex -V documentclass=article -V geometry:margin=2.6cm -V fontsize=11pt -V colorlinks=true -V linkcolor=black -V urlcolor=blue \
-  -V header-includes='\usepackage{microtype}\usepackage{float}\floatplacement{figure}{H}\usepackage[font=small,labelfont=bf]{caption}\setlength{\parskip}{6pt}'
+  -V header-includes='\usepackage{microtype}\usepackage{float}\floatplacement{figure}{H}\usepackage[font=small,labelfont=bf]{caption}\setlength{\parskip}{6pt}\usepackage{etoolbox,needspace}\BeforeBeginEnvironment{longtable}{\needspace{11\baselineskip}}\sloppy'
 pdflatex -interaction=nonstopmode -halt-on-error report.tex > /dev/null
 pdflatex -interaction=nonstopmode -halt-on-error report.tex > /dev/null
 rm -f report.aux report.log report.out
