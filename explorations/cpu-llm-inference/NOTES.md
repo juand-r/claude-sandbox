@@ -47,3 +47,20 @@ src/engine.h ("ember"): AMX multiply over 4-bit weights, up to 32 token rows per
   attention and waiting. Prefetches land in L2 only below about 14 GB/s per core; faster requests go to L3 (results/prefetch.txt).
   After fixing a cursor that fell behind and a clock read per step, it gave 29.21 ms per round against 29.19 ms for a fixed
   prefetch 17 KB ahead (31.9 ms without any far prefetch). No gain for a lot of code. (Commit "weight feed" has the code.)
+- Sketched output head (23:45): hot 48,000 tokens in full + rank-256 sketch of the other 80,000, shortlist of 16 + 8, exact rescoring.
+  63 MB per pass instead of 139 MB. 0 wrong winners in 9,103 held-out positions; a sketch of ALL tokens would miss 1.3% at rank 512.
+- Neuron pruning: ruled out. Feed-forward output energy is spread evenly; the weakest 10% of neurons carry 2-5% of it.
+- Bounded acceptance (15 prompts x 256 tokens): slack 0 / 0.25 / 0.5 / 1 / 1.5 -> 5.76 / 6.04 / 6.09 / 6.27 / 6.52 tokens per pass.
+- Draft vocabulary 48k / 32k / 24k / 16k -> 5.76 / 5.63 / 5.46 / 5.19 tokens per pass; 48k stays.
+- Kernel: fetching the scale bytes 8 at a time (fewer load operations) gives about 4% faster passes (23:58).
+- Correction: the "DRAM" rows of the first versions of bench/gemm_threads.cpp and bench/kernel_v2.cpp (results/kernel_v2.txt) were
+  served by the 260 MB L3, because the weights were too small or reused. With 1.1 GB and a fresh region per measurement the kernel
+  reaches 40-47 GB/s with prefetching, 26 without, against 57 for only reading (results/gemm_threads.txt).
+- Prefetch policies that run ahead faster than the kernel consumes: no reliable gain over a fixed distance (results/lead.txt).
+- Draft tree shape (sharpening the drafter's probabilities, bias per depth): the plain probabilities were best (5.76 tokens per pass;
+  variants 5.63 - 5.73). Options removed again.
+- N-gram drafts (repeating what followed the same last L tokens earlier in the text), checked offline on 25 prompts x 300 tokens:
+  a perfect merge with the draft tree would add at most 1.1% tokens per pass. Not built.
+- ARC-Challenge without reasoning: letting the model write 4 tokens did not work (it starts a sentence), so the answer is now started
+  with "The correct answer is" and the option letters' probabilities are compared. Same method in both engines.
+- Our barriers spin, so the engine slows down a lot when other programs use the same cores. Evaluations run one at a time from here on.

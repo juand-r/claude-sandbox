@@ -1,33 +1,48 @@
- 1 tokens, weights in L2  , prefetch    0 +     0: median  82.8 GB/s, max  93.6
- 1 tokens, weights in L2  , prefetch 4352 + 34816: median  74.2 GB/s, max  85.3
- 1 tokens, weights in DRAM, prefetch    0 +     0: median  31.7 GB/s, max  34.2
- 1 tokens, weights in DRAM, prefetch    0 + 17408: median  48.0 GB/s, max  55.7
- 1 tokens, weights in DRAM, prefetch    0 + 34816: median  57.8 GB/s, max  66.0
- 1 tokens, weights in DRAM, prefetch 1088 +     0: median  66.5 GB/s, max  72.9
- 1 tokens, weights in DRAM, prefetch 1088 + 17408: median  70.0 GB/s, max  77.8
- 1 tokens, weights in DRAM, prefetch 1088 + 34816: median  65.9 GB/s, max  78.4
- 1 tokens, weights in DRAM, prefetch 4352 +     0: median  71.7 GB/s, max  78.6
- 1 tokens, weights in DRAM, prefetch 4352 + 17408: median  64.2 GB/s, max  73.5
- 1 tokens, weights in DRAM, prefetch 4352 + 34816: median  67.3 GB/s, max  68.2
-16 tokens, weights in L2  , prefetch    0 +     0: median  76.6 GB/s, max  83.0
-16 tokens, weights in L2  , prefetch 4352 + 34816: median  74.7 GB/s, max  77.5
-16 tokens, weights in DRAM, prefetch    0 +     0: median  68.2 GB/s, max  77.2
-16 tokens, weights in DRAM, prefetch    0 + 17408: median  67.6 GB/s, max  73.2
-16 tokens, weights in DRAM, prefetch    0 + 34816: median  62.6 GB/s, max  71.0
-16 tokens, weights in DRAM, prefetch 1088 +     0: median  57.2 GB/s, max  81.1
-16 tokens, weights in DRAM, prefetch 1088 + 17408: median  63.2 GB/s, max  72.1
-16 tokens, weights in DRAM, prefetch 1088 + 34816: median  60.1 GB/s, max  72.6
-16 tokens, weights in DRAM, prefetch 4352 +     0: median  65.4 GB/s, max  81.7
-16 tokens, weights in DRAM, prefetch 4352 + 17408: median  62.6 GB/s, max  77.8
-16 tokens, weights in DRAM, prefetch 4352 + 34816: median  67.9 GB/s, max  77.7
-32 tokens, weights in L2  , prefetch    0 +     0: median  54.6 GB/s, max  66.7
-32 tokens, weights in L2  , prefetch 4352 + 34816: median  49.9 GB/s, max  57.1
-32 tokens, weights in DRAM, prefetch    0 +     0: median  52.9 GB/s, max  61.0
-32 tokens, weights in DRAM, prefetch    0 + 17408: median  50.2 GB/s, max  56.5
-32 tokens, weights in DRAM, prefetch    0 + 34816: median  48.3 GB/s, max  57.4
-32 tokens, weights in DRAM, prefetch 1088 +     0: median  52.9 GB/s, max  59.3
-32 tokens, weights in DRAM, prefetch 1088 + 17408: median  48.9 GB/s, max  54.9
-32 tokens, weights in DRAM, prefetch 1088 + 34816: median  49.4 GB/s, max  51.4
-32 tokens, weights in DRAM, prefetch 4352 +     0: median  51.6 GB/s, max  56.2
-32 tokens, weights in DRAM, prefetch 4352 + 17408: median  49.7 GB/s, max  54.5
-32 tokens, weights in DRAM, prefetch 4352 + 34816: median  49.0 GB/s, max  53.6
+16 tokens, weights in L2  , prefetch    0 +     0: median  67.6 GB/s, max  92.8
+16 tokens, weights in L2  , prefetch 4352 + 17408: median  60.0 GB/s, max  70.6
+16 tokens, weights in DRAM, prefetch    0 +     0: median  26.5 GB/s, max  31.9
+16 tokens, weights in DRAM, prefetch    0 +  8704: median  38.4 GB/s, max  50.5
+16 tokens, weights in DRAM, prefetch    0 + 17408: median  38.3 GB/s, max  52.0
+16 tokens, weights in DRAM, prefetch    0 + 34816: median  37.8 GB/s, max  54.2
+16 tokens, weights in DRAM, prefetch 1088 +     0: median  32.2 GB/s, max  39.6
+16 tokens, weights in DRAM, prefetch 1088 +  8704: median  37.9 GB/s, max  54.0
+16 tokens, weights in DRAM, prefetch 1088 + 17408: median  45.7 GB/s, max  55.1
+16 tokens, weights in DRAM, prefetch 1088 + 34816: median  47.2 GB/s, max  51.9
+16 tokens, weights in DRAM, prefetch 2176 +     0: median  37.8 GB/s, max  45.7
+16 tokens, weights in DRAM, prefetch 2176 +  8704: median  47.6 GB/s, max  51.1
+16 tokens, weights in DRAM, prefetch 2176 + 17408: median  40.3 GB/s, max  50.9
+16 tokens, weights in DRAM, prefetch 2176 + 34816: median  43.8 GB/s, max  50.1
+16 tokens, weights in DRAM, prefetch 4352 +     0: median  39.1 GB/s, max  49.6
+16 tokens, weights in DRAM, prefetch 4352 +  8704: median  43.3 GB/s, max  56.7
+16 tokens, weights in DRAM, prefetch 4352 + 17408: median  45.9 GB/s, max  53.8
+16 tokens, weights in DRAM, prefetch 4352 + 34816: median  43.4 GB/s, max  52.8
+16 tokens, weights in DRAM, prefetch 8704 +     0: median  46.1 GB/s, max  50.4
+16 tokens, weights in DRAM, prefetch 8704 +  8704: median  44.1 GB/s, max  49.3
+16 tokens, weights in DRAM, prefetch 8704 + 17408: median  42.1 GB/s, max  55.5
+16 tokens, weights in DRAM, prefetch 8704 + 34816: median  42.9 GB/s, max  52.4
+just reading:  0 tokens, weights in DRAM, prefetch    0 +     0: median  56.3 GB/s, max  61.9
+just reading:  0 tokens, weights in DRAM, prefetch    0 + 17408: median  58.2 GB/s, max  64.9
+32 tokens, weights in L2  , prefetch    0 +     0: median  60.9 GB/s, max  71.1
+32 tokens, weights in L2  , prefetch 4352 + 17408: median  55.5 GB/s, max  67.9
+32 tokens, weights in DRAM, prefetch    0 +     0: median  29.0 GB/s, max  32.3
+32 tokens, weights in DRAM, prefetch    0 +  8704: median  36.6 GB/s, max  45.7
+32 tokens, weights in DRAM, prefetch    0 + 17408: median  36.4 GB/s, max  43.3
+32 tokens, weights in DRAM, prefetch    0 + 34816: median  36.9 GB/s, max  43.7
+32 tokens, weights in DRAM, prefetch 1088 +     0: median  29.9 GB/s, max  36.5
+32 tokens, weights in DRAM, prefetch 1088 +  8704: median  36.8 GB/s, max  44.8
+32 tokens, weights in DRAM, prefetch 1088 + 17408: median  39.5 GB/s, max  46.6
+32 tokens, weights in DRAM, prefetch 1088 + 34816: median  35.9 GB/s, max  45.6
+32 tokens, weights in DRAM, prefetch 2176 +     0: median  34.9 GB/s, max  37.9
+32 tokens, weights in DRAM, prefetch 2176 +  8704: median  33.4 GB/s, max  43.7
+32 tokens, weights in DRAM, prefetch 2176 + 17408: median  38.0 GB/s, max  41.6
+32 tokens, weights in DRAM, prefetch 2176 + 34816: median  37.8 GB/s, max  42.1
+32 tokens, weights in DRAM, prefetch 4352 +     0: median  25.9 GB/s, max  39.9
+32 tokens, weights in DRAM, prefetch 4352 +  8704: median  28.6 GB/s, max  39.0
+32 tokens, weights in DRAM, prefetch 4352 + 17408: median  24.7 GB/s, max  39.9
+32 tokens, weights in DRAM, prefetch 4352 + 34816: median  35.9 GB/s, max  40.7
+32 tokens, weights in DRAM, prefetch 8704 +     0: median  33.8 GB/s, max  36.5
+32 tokens, weights in DRAM, prefetch 8704 +  8704: median  26.7 GB/s, max  34.5
+32 tokens, weights in DRAM, prefetch 8704 + 17408: median  34.2 GB/s, max  39.9
+32 tokens, weights in DRAM, prefetch 8704 + 34816: median  29.6 GB/s, max  40.7
+just reading:  0 tokens, weights in DRAM, prefetch    0 +     0: median  48.8 GB/s, max  56.3
+just reading:  0 tokens, weights in DRAM, prefetch    0 + 17408: median  59.2 GB/s, max  64.1

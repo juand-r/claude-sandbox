@@ -155,15 +155,19 @@ inline Mat pack(int N, int K, const std::function<bool(int, Q4Row&)>& row) {
 struct Lut { alignas(64) int8_t t[256][16]; Lut() { for (int b = 0; b < 256; b++) for (int q = 0; q < 16; q++) t[b][q] = (int8_t)lrintf((q - 8) * (int8_t)b / 8.f); } };
 inline const Lut LUT;
 
-// one step (64 inputs x 32 outputs) to two AMX tiles of int8, one row per output
+// one step (64 inputs x 32 outputs) to two AMX tiles of int8, one row per output. Scale bytes are fetched 8 at a time:
+// load ports are the scarcest resource of the whole kernel.
 static inline __attribute__((always_inline)) void unpack_step(const uint8_t* w, int8_t* B) {
     const __m512i lo = _mm512_set1_epi8(15), hi = _mm512_set1_epi64(0x1020408000000000ll);  // hi: bit matrix of (x >> 4) & 15
-    auto T = [](unsigned a, unsigned b) { return _mm512_mask_broadcast_i32x4(_mm512_broadcast_i32x4(_mm_load_si128((const __m128i*)LUT.t[a])), 0xFF00, _mm_load_si128((const __m128i*)LUT.t[b])); };
-#pragma GCC unroll 16
-    for (int n = 0; n < 16; n++) {
-        const uint8_t* s = w + 4 * n; const __m512i z = _mm512_load_si512(w + 64 + 64 * n);
-        _mm512_store_si512(B + 128 * n, _mm512_shuffle_epi8(T(s[0], s[1]), _mm512_and_si512(z, lo)));
-        _mm512_store_si512(B + 128 * n + 64, _mm512_shuffle_epi8(T(s[2], s[3]), _mm512_gf2p8affine_epi64_epi8(z, hi, 0)));
+    const char* L = (const char*)LUT.t;
+    auto T = [L](size_t a, size_t b) { return _mm512_mask_broadcast_i32x4(_mm512_broadcast_i32x4(_mm_load_si128((const __m128i*)(L + a))), 0xFF00, _mm_load_si128((const __m128i*)(L + b))); };
+#pragma GCC unroll 8
+    for (int n = 0; n < 8; n++) {
+        uint64_t s; memcpy(&s, w + 8 * n, 8); const __m512i y = _mm512_load_si512(w + 64 + 128 * n), z = _mm512_load_si512(w + 128 + 128 * n);
+        _mm512_store_si512(B + 256 * n, _mm512_shuffle_epi8(T(s << 4 & 0xFF0, s >> 4 & 0xFF0), _mm512_and_si512(y, lo)));
+        _mm512_store_si512(B + 256 * n + 64, _mm512_shuffle_epi8(T(s >> 12 & 0xFF0, s >> 20 & 0xFF0), _mm512_gf2p8affine_epi64_epi8(y, hi, 0)));
+        _mm512_store_si512(B + 256 * n + 128, _mm512_shuffle_epi8(T(s >> 28 & 0xFF0, s >> 36 & 0xFF0), _mm512_and_si512(z, lo)));
+        _mm512_store_si512(B + 256 * n + 192, _mm512_shuffle_epi8(T(s >> 44 & 0xFF0, s >> 52 & 0xFF0), _mm512_gf2p8affine_epi64_epi8(z, hi, 0)));
     }
 }
 
@@ -188,8 +192,8 @@ inline void gemm_panel(const uint8_t* w, int steps, const Act& a, int M, __m512*
     tiles_for(M); _tile_zero(0); _tile_zero(1); if (M > 16) { _tile_zero(2); _tile_zero(3); }
     for (int k = 0; k < steps + AHEAD; k++) {
         if (k < steps) {
-            size_t at = (size_t)k * STEP + PREFETCH; const uint8_t* pf = at < end ? w + at : following + (at - end);
-            for (int l = 0; l < STEP; l += 64) _mm_prefetch(pf + l, _MM_HINT_T0);
+            size_t at; const uint8_t* pf;
+            if (PREFETCH) { at = (size_t)k * STEP + PREFETCH; pf = at < end ? w + at : following + (at - end); for (int l = 0; l < STEP; l += 64) _mm_prefetch(pf + l, _MM_HINT_T0); }
             if (PREFETCH2) { at = (size_t)k * STEP + PREFETCH2; pf = at < end ? w + at : following + (at - end); for (int l = 0; l < STEP; l += 64) _mm_prefetch(pf + l, _MM_HINT_T1); }
             unpack_step(w + (size_t)k * STEP, ring[k & 3]);
         }

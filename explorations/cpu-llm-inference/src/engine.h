@@ -387,7 +387,7 @@ struct Engine {
     }
 
     // --- generation --------------------------------------------------------------------------------------------------
-    struct Result { std::vector<int> out; double prefill_s = 0, decode_s = 0; int passes = 0, relaxed = 0; };
+    struct Result { std::vector<int> out, steps; double prefill_s = 0, decode_s = 0; int passes = 0, relaxed = 0; };
     // Bounded acceptance: a drafted token is also taken when its target logit is within `slack` of the best one, i.e. when its
     // probability is at least exp(-slack) times that of the target's first choice. 0 = exact greedy decoding.
     float slack = 0;
@@ -412,7 +412,7 @@ struct Engine {
                         if (slack > 0) { bool hit = false; for (int c = r + 1; c < M; c++) hit |= parent[c] == r && tok[c] == t;
                             if (!hit) { float bv = best_v[r] - slack; for (int c = r + 1; c < M; c++) if (parent[c] == r) { const float v = dot_embed(hA + r * H, tok[c]); if (v >= bv) bv = v, t = tok[c]; } R.relaxed += t != best[r]; } }
                         R.out.push_back(t); if ((stop_eos && t == EOS_TOKEN) || (int)R.out.size() >= max_new) { stop = true; break; }
-                        for (int c = r + 1; c < M; c++) if (parent[c] == r && tok[c] == t) { nx = c; break; } if (nx < 0) break; r = nx; } anchor = R.out.back(); R.passes++; if (dump) for (int i = 0; i < np; i++) dump_row(0, best[path[i]], hA + path[i] * H); }
+                        for (int c = r + 1; c < M; c++) if (parent[c] == r && tok[c] == t) { nx = c; break; } if (nx < 0) break; r = nx; } anchor = R.out.back(); R.passes++; R.steps.push_back(np); if (dump) for (int i = 0; i < np; i++) dump_row(0, best[path[i]], hA + path[i] * H); }
                 tm.bar(); Clock c2; commit(tid, path, np); if (!tid) tt.t[5] += c2.lap(); if (nodes) inject(tid, np, base);
                 if (!tid) base += np; tm.bar();
             }

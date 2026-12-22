@@ -1,0 +1,29 @@
+just reading             : median  37.4 GB/s, best quarter  60.6
+fixed  17408             : median  33.6 GB/s, best quarter  44.4
+fixed  34816             : median  32.3 GB/s, best quarter  48.2
+gain 18, cap   32 KB, t1, near    0: median  35.2 GB/s, best quarter  45.2
+gain 18, cap  128 KB, t1, near    0: median  35.7 GB/s, best quarter  43.0
+gain 18, cap  384 KB, t1, near    0: median  33.6 GB/s, best quarter  35.7
+gain 20, cap   32 KB, t1, near    0: median  34.8 GB/s, best quarter  46.0
+gain 20, cap  128 KB, t1, near    0: median  35.4 GB/s, best quarter  44.8
+gain 20, cap  384 KB, t1, near    0: median  36.4 GB/s, best quarter  46.5
+gain 24, cap   32 KB, t1, near    0: median  39.8 GB/s, best quarter  45.1
+gain 24, cap  128 KB, t1, near    0: median  36.3 GB/s, best quarter  44.9
+gain 24, cap  384 KB, t1, near    0: median  32.5 GB/s, best quarter  44.8
+gain 34, cap   32 KB, t1, near    0: median  34.0 GB/s, best quarter  46.1
+gain 34, cap  128 KB, t1, near    0: median  30.9 GB/s, best quarter  40.7
+gain 34, cap  384 KB, t1, near    0: median  25.0 GB/s, best quarter  37.5
+gain 18, cap   32 KB, t1, near 2176: median  32.7 GB/s, best quarter  51.3
+gain 18, cap  128 KB, t1, near 2176: median  35.5 GB/s, best quarter  48.9
+gain 18, cap  384 KB, t1, near 2176: median  36.0 GB/s, best quarter  50.9
+gain 20, cap   32 KB, t1, near 2176: median  36.9 GB/s, best quarter  45.9
+gain 20, cap  128 KB, t1, near 2176: median  35.5 GB/s, best quarter  46.4
+gain 20, cap  384 KB, t1, near 2176: median  35.3 GB/s, best quarter  44.3
+gain 24, cap   32 KB, t1, near 2176: median  35.2 GB/s, best quarter  47.0
+gain 24, cap  128 KB, t1, near 2176: median  33.7 GB/s, best quarter  41.2
+gain 24, cap  384 KB, t1, near 2176: median  34.3 GB/s, best quarter  45.0
+gain 34, cap   32 KB, t1, near 2176: median  30.5 GB/s, best quarter  47.9
+gain 34, cap  128 KB, t1, near 2176: median  30.9 GB/s, best quarter  46.4
+gain 34, cap  384 KB, t1, near 2176: median  34.5 GB/s, best quarter  41.3
+gain 20, cap  128 KB, t0, near    0: median  33.8 GB/s, best quarter  39.5
+gain 34, cap  128 KB, t0, near    0: median  27.1 GB/s, best quarter  28.6
