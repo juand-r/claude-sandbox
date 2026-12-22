@@ -241,54 +241,60 @@ static inline void tr16(__m512* r) {  // in-place 16 x 16 transpose
 }
 
 // ------------------------------------------------------------------------------------------------ attention
-// Cache of one layer. K in blocks of 32 slots, transposed ([head][slot / 32][dim][slot % 32]); V by slot. fp16.
-struct KV {
-    static constexpr int H = 4, D = 128; int cap = 0; f16 *K = nullptr, *V = nullptr;
-    void init(int c) { cap = (c + 31) / 32 * 32; K = huge<f16>((size_t)H * cap * D); V = huge<f16>((size_t)H * cap * D); }
-    f16* k(int h, int s) { return K + ((size_t)h * cap + s / 32 * 32) * D + s % 32; }  // stride 32 between dims
-    f16* v(int h, int s) { return V + ((size_t)h * cap + s) * D; }
-    void put(int h, int s, const float* kf, const float* vf) { f16 *a = k(h, s), *b = v(h, s); for (int d = 0; d < D; d++) a[d * 32] = (f16)kf[d], b[d] = (f16)vf[d]; }
-    void put_k(int h, int s, int n, int d, __m512 x) {  // key dimension d of tokens s .. s + n - 1
-        const __m256i v = _mm256_castph_si256(_mm512_cvtxps_ph(x)); const int o = s % 32, a = std::min(n, 32 - o); f16* p = k(h, s) + d * 32;
-        _mm256_mask_storeu_epi16(p, (__mmask16)((1u << a) - 1), v);
-        if (a < n) _mm256_mask_storeu_epi16(k(h, s + a) + d * 32, (__mmask16)((1u << (n - a)) - 1), _mm256_maskz_compress_epi16((__mmask16)(0xFFFFu << a), v));
+// Everything here is multiplied by AMX in integers: keys, values and queries are int8 with one scale per token and head, attention
+// weights are 16-bit, split in two bytes. Integer sums do not depend on the order of the slots, and a drafted token sits in another
+// slot than it will after acceptance; so tree decoding equals plain decoding bit for bit.
+struct KV {  // cache of one layer
+    static constexpr int H = 4, D = 128; int cap = 0; int8_t *K = nullptr, *V = nullptr; float *sk = nullptr, *sv = nullptr;
+    void init(int c) { cap = (c + 63) / 64 * 64; K = huge<int8_t>((size_t)H * cap * D); V = huge<int8_t>((size_t)H * cap * D); sk = huge<float>((size_t)H * cap); sv = huge<float>((size_t)H * cap); }
+    int8_t* k(int h, int s) const { return K + ((size_t)h * cap + s / 16 * 16) * D + s % 16 * 4; }                  // + d / 4 * 64 + d % 4
+    int8_t* v(int h, int s) const { return V + ((size_t)h * cap + s / 64 * 64) * D + s % 64 / 4 * 64 + s % 4; }     // + d / 16 * 1024 + d % 16 * 4
+    static __m512 scale(const __m512* x) { __m512 m = _mm512_set1_ps(1e-20f); for (int d = 0; d < D; d++) m = _mm512_max_ps(m, _mm512_abs_ps(x[d])); return _mm512_mul_ps(m, _mm512_set1_ps(1.f / 127)); }
+    // key and value (overwritten) of n <= 16 tokens for slots s ..; kx[d], vx[d]: dimension d of 16 tokens
+    void put(int h, int s, int n, const __m512* kx, __m512* vx) {
+        const __mmask16 all = (__mmask16)((1u << n) - 1); const __m512 one = _mm512_set1_ps(1), ks = scale(kx), vs = scale(vx), ik = _mm512_div_ps(one, ks), iv = _mm512_div_ps(one, vs);
+        _mm512_mask_storeu_ps(sk + (size_t)h * cap + s, all, ks); _mm512_mask_storeu_ps(sv + (size_t)h * cap + s, all, vs);
+        const int o = s % 16, a = std::min(n, 16 - o); int8_t* p = k(h, s);
+        for (int i = 0; i < D / 4; i++, p += 64) { const __m512i q = quad(_mm512_mul_ps(kx[4 * i], ik), _mm512_mul_ps(kx[4 * i + 1], ik), _mm512_mul_ps(kx[4 * i + 2], ik), _mm512_mul_ps(kx[4 * i + 3], ik));
+            _mm512_mask_storeu_epi32(p, (__mmask16)((1u << a) - 1), q); if (a < n) _mm512_mask_storeu_epi32(p - o * 4 + 16 * D, (__mmask16)((1u << (n - a)) - 1), _mm512_maskz_compress_epi32((__mmask16)(0xFFFFu << a), q)); }
+        for (int g = 0; g < D / 16; g++) { __m512* x = vx + 16 * g; for (int j = 0; j < 16; j++) x[j] = _mm512_mul_ps(x[j], iv); tr16(x);
+            for (int r = 0; r < n; r++) { const int b = (s + r) % 4; _mm512_mask_storeu_epi8(v(h, s + r) - b + g * 1024, 0x1111111111111111ull << b, _mm512_sll_epi32(_mm512_cvtps_epi32(x[r]), _mm_cvtsi32_si128(8 * b))); } }
     }
-    void move(int h, int from, int to) { f16 *a = k(h, from), *b = k(h, to); for (int d = 0; d < D; d++) b[d * 32] = a[d * 32]; memcpy(v(h, to), v(h, from), D * 2); }
+    void move(int h, int from, int to) {
+        const int32_t* a = (const int32_t*)k(h, from); int32_t* b = (int32_t*)k(h, to); for (int i = 0; i < D / 4; i++) b[i * 16] = a[i * 16];
+        const int8_t* c = v(h, from); int8_t* d = v(h, to); for (int g = 0; g < D / 16; g++) for (int j = 0; j < 16; j++) d[g * 1024 + j * 4] = c[g * 1024 + j * 4];
+        sk[(size_t)h * cap + to] = sk[(size_t)h * cap + from]; sv[(size_t)h * cap + to] = sv[(size_t)h * cap + from];
+    }
 };
-// 8 query rows of one kv head (q [8][128], already scaled) over slots [lo, hi). mask(r, scores) edits the scores of row r
-// (scores[i] belongs to slot lo32 + i, lo32 = lo rounded down to 32). out[r] += p V.
-template <class Mask> void attend8(KV& kv, int h, const f16* q, int R, int lo, int hi, Mask mask, float* const* out) {
-    SPAN(2); const int b0 = lo / 32, b1 = (hi + 31) / 32, L = (b1 - b0) * 32;
-    static thread_local f16* s = huge<f16>(8 * 65536);
-    for (int b = b0; b < b1; b++) {
-        const f16* K = kv.K + ((size_t)h * kv.cap + b * 32) * KV::D; __m512h a[8]; for (auto& x : a) x = _mm512_setzero_ph();
-        for (int d = 0; d < KV::D; d++) { const __m512h kd = _mm512_load_ph(K + d * 32);
-#pragma GCC unroll 8
-            for (int r = 0; r < 8; r++) a[r] = _mm512_fmadd_ph(kd, _mm512_set1_ph(q[r * KV::D + d]), a[r]); }
-        for (int r = 0; r < 8; r++) _mm512_storeu_ph(s + r * L + (b - b0) * 32, a[r]);
-    }
-    static thread_local float* f = huge<float>(65536);
-    for (int r = 0; r < R; r++) {
-        f16* sr = s + r * L; mask(r, sr, b0 * 32, L);
-        __m512 m = _mm512_set1_ps(-INFINITY);
-        for (int i = 0; i < L; i += 16) { __m512 x = _mm512_cvtxph_ps(_mm256_loadu_ph(sr + i)); m = _mm512_max_ps(m, x); }
-        const __m512 mx = _mm512_set1_ps(_mm512_reduce_max_ps(m)), one = _mm512_set1_ps(0x1p40f); __m512i z = _mm512_setzero_si512();  // the sum is kept in integers, so that it does not depend on which slot a token occupies: tree decoding then equals plain decoding exactly
-        for (int i = 0; i < L; i += 16) { __m512 x = _mm512_sub_ps(_mm512_cvtxph_ps(_mm256_loadu_ph(sr + i)), mx);
-            __m512 e = _mm512_maskz_mov_ps(_mm512_cmp_ps_mask(x, _mm512_set1_ps(-20.f), _CMP_GT_OQ), exp512(x)), y = _mm512_mul_ps(e, one); _mm512_storeu_ps(f + i, e);
-            z = _mm512_add_epi64(z, _mm512_add_epi64(_mm512_cvtps_epi64(_mm512_castps512_ps256(y)), _mm512_cvtps_epi64(_mm512_extractf32x8_ps(y, 1)))); }
-        const __m512 iz = _mm512_set1_ps((float)(0x1p40 / (double)_mm512_reduce_add_epi64(z)));
-        for (int i = 0; i < L; i += 16) _mm256_storeu_ph(sr + i, _mm512_cvtxps_ph(_mm512_mul_ps(_mm512_loadu_ps(f + i), iz)));
-    }
-    for (int r = R; r < 8; r++) memset(s + r * L, 0, L * 2);
-    const f16* V = kv.v(h, b0 * 32);
-    for (int half = 0; half < 2; half++) {
-        __m512h a[8][2]; for (auto& x : a) x[0] = x[1] = _mm512_setzero_ph();
-        for (int j = 0; j < L; j++) { const __m512h v0 = _mm512_load_ph(V + j * 128 + half * 64), v1 = _mm512_load_ph(V + j * 128 + half * 64 + 32);
-#pragma GCC unroll 8
-            for (int r = 0; r < 8; r++) { const __m512h p = _mm512_set1_ph(s[r * L + j]); a[r][0] = _mm512_fmadd_ph(p, v0, a[r][0]); a[r][1] = _mm512_fmadd_ph(p, v1, a[r][1]); } }
-        for (int r = 0; r < R; r++) for (int z = 0; z < 2; z++) {
-            _mm512_storeu_ps(out[r] + half * 64 + z * 32, _mm512_cvtxph_ps(_mm256_castsi256_ph(_mm512_castsi512_si256(_mm512_castph_si512(a[r][z])))));
-            _mm512_storeu_ps(out[r] + half * 64 + z * 32 + 16, _mm512_cvtxph_ps(_mm256_castsi256_ph(_mm512_extracti64x4_epi64(_mm512_castph_si512(a[r][z]), 1))));
-        }
-    }
+// R <= 32 queries of one kv head (q [32][128] with scales sq) over slots [lo, hi). mask(r, scores, s0, L) edits the scores of query r
+// (scores[i] belongs to slot s0 + i). out[r] = sum of softmax(scores) * V.
+template <class Mask> void attend(const KV& kv, int h, const int8_t* q, const float* sq, int R, int lo, int hi, Mask mask, float* const* out) {
+    SPAN(2); constexpr int D = KV::D; const int s0 = lo / 64 * 64, L = (hi + 63) / 64 * 64 - s0, LF = L + 16, LB = L + 64; const bool two = R > 16;  // row strides off powers of two
+    constexpr int MOST = 32768;  // the softmax sum below is scaled for at most this many slots
+    static thread_local float* F = huge<float>((size_t)32 * (MOST + 16)); static thread_local uint8_t* P = huge<uint8_t>((size_t)64 * (MOST + 64)); if (L > MOST) die("attention: context too long");
+    static thread_local std::vector<uint8_t> used; used.assign(L / 64 * 2, 0); tiles_for(32); const size_t at = (size_t)h * kv.cap + s0;
+    for (int s = 0; s < L; s += 32) { const int8_t* K = kv.K + (at + s) * D; _tile_zero(0); _tile_zero(1); _tile_zero(2); _tile_zero(3);
+        for (int j = 0; j < 2; j++) { _tile_loadd(6, K + j * 1024, 64); _tile_loadd(7, K + 16 * D + j * 1024, 64); _tile_loadd(4, q + j * 64, D); _tile_dpbssd(0, 4, 6); _tile_dpbssd(2, 4, 7);
+            if (two) { _tile_loadd(5, q + 16 * D + j * 64, D); _tile_dpbssd(1, 5, 6); _tile_dpbssd(3, 5, 7); } }
+        _tile_stored(0, F + s, LF * 4); _tile_stored(2, F + s + 16, LF * 4); if (two) { _tile_stored(1, F + 16 * LF + s, LF * 4); _tile_stored(3, F + 16 * LF + s + 16, LF * 4); } }
+    float unit[32]; const float *sk = kv.sk + at, *sv = kv.sv + at; const __m512 fix = _mm512_set1_ps(0x1p19f);
+    for (int r = 0; r < R; r++) { float* f = F + (size_t)r * LF; const __m512 u = _mm512_set1_ps(sq[r]);
+        for (int i = 0; i < L; i += 16) _mm512_storeu_ps(f + i, _mm512_mul_ps(_mm512_cvtepi32_ps(_mm512_loadu_si512(f + i)), _mm512_mul_ps(_mm512_load_ps(sk + i), u)));
+        mask(r, f, s0, L); __m512 m = _mm512_set1_ps(-INFINITY); for (int i = 0; i < L; i += 16) m = _mm512_max_ps(m, _mm512_loadu_ps(f + i));
+        const __m512 mx = _mm512_set1_ps(_mm512_reduce_max_ps(m)), cut = _mm512_set1_ps(-16); __m512i z = _mm512_setzero_si512(); m = _mm512_setzero_ps();  // the sum of the weights is an integer too
+        for (int i = 0; i < L; i += 16) { const __m512 x = _mm512_sub_ps(_mm512_loadu_ps(f + i), mx); const __mmask16 on = _mm512_cmp_ps_mask(x, cut, _CMP_GT_OQ); if (!on) { _mm512_storeu_ps(f + i, _mm512_setzero_ps()); continue; }
+            const __m512 e = _mm512_maskz_mov_ps(on, exp512(x)), w = _mm512_mul_ps(e, _mm512_load_ps(sv + i)); z = _mm512_add_epi32(z, _mm512_cvtps_epi32(_mm512_mul_ps(e, fix))); m = _mm512_max_ps(m, w); _mm512_storeu_ps(f + i, w); }
+        long zs = 0; alignas(64) int32_t zi[16]; _mm512_store_si512(zi, z); for (int x : zi) zs += x; const float wm = _mm512_reduce_max_ps(m); unit[r] = (float)(wm / 65535. / (zs * 0x1p-19));
+        const __m512 to = _mm512_set1_ps(65535 / wm); const __m512i lb = _mm512_set1_epi32(255);
+        for (int i = 0; i < L; i += 64) { __m512i a[4], o = _mm512_setzero_si512(); for (int j = 0; j < 4; j++) a[j] = _mm512_cvtps_epi32(_mm512_mul_ps(_mm512_loadu_ps(f + i + 16 * j), to)), o = _mm512_or_si512(o, a[j]);
+            uint8_t *p0 = P + (size_t)r * LB + i, *p1 = p0 + (size_t)32 * LB; if (!_mm512_test_epi32_mask(o, o)) { _mm512_storeu_si512(p0, o); _mm512_storeu_si512(p1, o); continue; }
+            used[i / 64] = 1; used[L / 64 + i / 64] |= _mm512_cmpgt_epi32_mask(o, lb) != 0;
+            for (int j = 0; j < 4; j++) { _mm_storeu_si128((__m128i*)(p0 + 16 * j), _mm512_cvtepi32_epi8(a[j])); _mm_storeu_si128((__m128i*)(p1 + 16 * j), _mm512_cvtepi32_epi8(_mm512_srli_epi32(a[j], 8))); } } }
+    alignas(64) int32_t O[2][32][D];
+    for (int d = 0; d < D; d += 32) for (int b = 0; b < 2; b++) { const uint8_t *p = P + (size_t)b * 32 * LB, *on = &used[b * L / 64]; _tile_zero(0); _tile_zero(1); _tile_zero(2); _tile_zero(3);
+        for (int s = 0; s < L; s += 64) if (on[s / 64]) { const int8_t* V = kv.V + (at + s) * D + d * 64; _tile_loadd(6, V, 64); _tile_loadd(7, V + 1024, 64); _tile_loadd(4, p + s, LB); _tile_dpbusd(0, 4, 6); _tile_dpbusd(2, 4, 7);
+            if (two) { _tile_loadd(5, p + 16 * LB + s, LB); _tile_dpbusd(1, 5, 6); _tile_dpbusd(3, 5, 7); } }
+        _tile_stored(0, O[b][0] + d, D * 4); _tile_stored(2, O[b][0] + d + 16, D * 4); if (two) { _tile_stored(1, O[b][16] + d, D * 4); _tile_stored(3, O[b][16] + d + 16, D * 4); } }
+    for (int r = 0; r < R; r++) for (int d = 0; d < D; d += 16)
+        _mm512_storeu_ps(out[r] + d, _mm512_mul_ps(_mm512_set1_ps(unit[r]), _mm512_fmadd_ps(_mm512_cvtepi32_ps(_mm512_load_si512(O[1][r] + d)), _mm512_set1_ps(256), _mm512_cvtepi32_ps(_mm512_load_si512(O[0][r] + d)))));
 }

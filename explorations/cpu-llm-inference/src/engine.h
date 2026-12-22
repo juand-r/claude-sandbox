@@ -52,7 +52,7 @@ struct Engine {
     float *h = huge<float>(GM * H * W), *o = huge<float>(GM * H * W), *ff = huge<float>((size_t)GM * IFF * W), *qk = huge<float>(GM * QKVG * W), *att = huge<float>(GM * H * W);
     float *attA = huge<float>(MR * H), *hA = huge<float>(MR * H), *hS = huge<float>(GM * H * W), *taps = huge<float>((size_t)NTAP * GM * H * W);
     float *dh = huge<float>(H * W), *xc = huge<float>(GM * H * W), *kc = huge<float>(512 * W), *hp = huge<float>(SR * W), *hpA = huge<float>(W * SR);
-    f16* Q = huge<f16>(HKV * 4 * MR * D);
+    int8_t* Q = huge<int8_t>(HKV * 4 * MR * D); alignas(64) float Qs[HKV][4 * MR];  // queries [kv head][token][4 heads][D] and their scales
     std::vector<Cand> cands = std::vector<Cand>(64 * MR * 32);    // [thread][token][up to 32]
     // the batch
     int short_[MR][32]; float floor_[MR]; int M = 0, base = 0; int tok[MR], depth[MR], parent[MR]; uint32_t anc[MR]; int best[MR]; float best_v[MR];
@@ -204,8 +204,7 @@ struct Engine {
         for (int i = 0; i < 64; i++) { const __m512 a = x[i], b = x[i + 64]; x[i] = _mm512_fnmadd_ps(b, S[i], _mm512_mul_ps(a, C[i])); x[i + 64] = _mm512_fmadd_ps(a, S[i], _mm512_mul_ps(b, C[i])); }
     }
     static void put_kv(KV& kv, int hd, int slot, int n, const float* k, const float* v, const float* kn, const __m512* C, const __m512* S) {
-        __m512 x[D]; head_prep(k, kn, 1, C, S, x); for (int d = 0; d < D; d++) kv.put_k(hd, slot, n, d, x[d]);
-        for (int d = 0; d < D; d += 16) { for (int j = 0; j < 16; j++) x[j] = _mm512_load_ps(v + (d + j) * W); tr16(x); for (int r = 0; r < n; r++) _mm256_storeu_ph(kv.v(hd, slot + r) + d, _mm512_cvtxps_ph(x[r])); }
+        __m512 x[D], y[D]; head_prep(k, kn, 1, C, S, x); for (int d = 0; d < D; d++) y[d] = _mm512_load_ps(v + d * W); kv.put(hd, slot, n, x, y);
     }
     // y [G][N][16] holds q | k | v (| gate). Tokens go to slots slot0 .. of the cache; first(r): first visible slot; vis(r): visible tokens of this batch
     template <class First, class Vis> Acc attention(int tid, const float* y, int N, int rows, const RopeV& rv, const std::vector<float>& qn, const std::vector<float>& kn, KV& kv, int slot0, int lo, First first, Vis vis, bool gate) {
@@ -213,12 +212,14 @@ struct Engine {
         for (int hd = tid; hd < HKV; hd += tm.T) for (int g = 0; g < G; g++) { const float* b = y + (size_t)g * N * W; const int n = std::min(16, rows - 16 * g);
             put_kv(kv, hd, slot0 + 16 * g, n, b + (HQ + hd) * D * W, b + (HQ + HKV + hd) * D * W, kn.data(), rv.c[g], rv.s[g]);
             for (int j = 0; j < 4; j++) { __m512 x[D]; head_prep(b + (hd * 4 + j) * D * W, qn.data(), 1 / sqrtf(D), rv.c[g], rv.s[g], x);
-                for (int d = 0; d < D; d += 16) { tr16(x + d); for (int r = 0; r < n; r++) _mm256_storeu_ph(Q + ((size_t)hd * 4 * MR + (16 * g + r) * 4 + j) * D + d, _mm512_cvtxps_ph(x[d + r])); } } }
+                const __m512 sc = KV::scale(x), is = _mm512_div_ps(_mm512_set1_ps(1), sc); for (int r = 0; r < n; r++) Qs[hd][(16 * g + r) * 4 + j] = ((const float*)&sc)[r];
+                for (int d = 0; d < D; d += 16) { for (int i = d; i < d + 16; i++) x[i] = _mm512_mul_ps(x[i], is); tr16(x + d);
+                    for (int r = 0; r < n; r++) _mm_storeu_si128((__m128i*)(Q + ((size_t)hd * 4 * MR + (16 * g + r) * 4 + j) * D + d), _mm512_cvtepi32_epi8(_mm512_cvtps_epi32(x[d + r]))); } } }
         tm.bar();
-        const int hi = slot0 + rows, groups = (rows * 4 + 7) / 8;
-        tm.dyn(tid, HKV * groups, [&](int i, int) { const int hd = i / groups, q0 = i % groups * 8, n = std::min(8, rows * 4 - q0); float* out[8];
+        const int hi = slot0 + rows, groups = (rows * 4 + 31) / 32;
+        tm.dyn(tid, HKV * groups, [&](int i, int) { const int hd = i / groups, q0 = i % groups * 32, n = std::min(32, rows * 4 - q0); float* out[32];
             for (int j = 0; j < n; j++) { const int r = (q0 + j) / 4, qh = hd * 4 + (q0 + j) % 4; out[j] = attA + r * H + qh * D; }
-            attend8(kv, hd, Q + ((size_t)hd * 4 * MR + q0) * D, n, lo, hi, [&](int j, f16* s, int s0, int Lx) { const int r = (q0 + j) / 4; const uint32_t v = vis(r); const int f = first(r);
+            attend(kv, hd, Q + ((size_t)hd * 4 * MR + q0) * D, Qs[hd] + q0, n, lo, hi, [&](int j, float* s, int s0, int Lx) { const int r = (q0 + j) / 4; const uint32_t v = vis(r); const int f = first(r);
                 for (int k = s0; k < f; k++) s[k - s0] = -INFINITY;
                 for (int k = std::max(slot0, s0); k < s0 + Lx; k++) if (k - slot0 >= 32 || !(v >> (k - slot0) & 1)) s[k - s0] = -INFINITY; }, out); });
         Acc c;

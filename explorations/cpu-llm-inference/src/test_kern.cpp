@@ -26,15 +26,19 @@ int main() {
         printf("gemm input-scale spread %.1f K=%d M=%2d: relative rms error of the kernel %.4f, of 4-bit rounding itself %.4f\n", spread, K, M, sqrt(err / ref), sqrt(q4 / ref));
         if (spread < 2 && err > 0.1 * q4) die("gemm error too large");
     }
-    {   // attention
-        KV kv; kv.init(256); const int hi = 150, lo = 37; std::vector<float> k(128), v(128); std::vector<std::vector<float>> Ks, Vs;
-        for (int s = 0; s < hi; s++) { for (auto& x : k) x = nd(g); for (auto& x : v) x = nd(g); kv.put(2, s, k.data(), v.data()); Ks.push_back(k); Vs.push_back(v); }
-        std::vector<f16> q(8 * 128); for (auto& x : q) x = (f16)(nd(g) * .15f); std::vector<float> o(5 * 128); float* op[8]; for (int r = 0; r < 5; r++) op[r] = &o[r * 128];
-        attend8(kv, 2, q.data(), 5, lo, hi, [&](int r, f16* s, int s0, int L) { for (int i = 0; i < L; i++) if (s0 + i < lo || s0 + i >= hi - r) s[i] = -INFINITY; }, op);
+    for (int R : {5, 32}) {   // attention: random keys, values and queries, a lower bound and a mask; tokens put 16 at a time at odd slots, some moved
+        constexpr int D = 128; KV kv; kv.init(256); const int hi = 150, lo = 37; std::vector<std::vector<float>> Ks(hi + 1), Vs(hi + 1);
+        for (int s = 0; s <= hi; s++) { const float f = expf(nd(g)); for (int d = 0; d < D; d++) Ks[s].push_back(nd(g)), Vs[s].push_back(nd(g) * f); }
+        for (int s = 5; s < hi; s += 11) { const int n = std::min(11, hi - s); __m512 k[D], v[D]; alignas(64) float a[16] = {}, b[16] = {};
+            for (int d = 0; d < D; d++) { for (int r = 0; r < n; r++) a[r] = Ks[s + r == 60 ? 61 : s + r][d], b[r] = Vs[s + r == 60 ? 61 : s + r][d]; k[d] = _mm512_load_ps(a); v[d] = _mm512_load_ps(b); } kv.put(2, s, n, k, v); }
+        Ks[60] = Ks[61]; Vs[60] = Vs[61]; kv.move(2, 100, 64); Ks[64] = Ks[100]; Vs[64] = Vs[100];
+        std::vector<float> qf(32 * D), o(32 * D), sq(32); std::vector<int8_t> q(32 * D); float* op[32];
+        for (int r = 0; r < R; r++) { op[r] = &o[r * D]; float m = 0; for (int d = 0; d < D; d++) qf[r * D + d] = nd(g) * .2f, m = std::max(m, fabsf(qf[r * D + d])); sq[r] = m / 127; for (int d = 0; d < D; d++) q[r * D + d] = (int8_t)lrintf(qf[r * D + d] / sq[r]); }
+        attend(kv, 2, q.data(), sq.data(), R, lo, hi, [&](int r, float* s, int s0, int L) { for (int i = 0; i < L; i++) if (s0 + i < lo || s0 + i >= hi - r) s[i] = -INFINITY; }, op);
         double err = 0, ref = 0;
-        for (int r = 0; r < 5; r++) { std::vector<double> p; double z = 0; for (int s = lo; s < hi - r; s++) { double t = 0; for (int d = 0; d < 128; d++) t += (double)q[r * 128 + d] * Ks[s][d]; p.push_back(exp(t)); z += p.back(); }
-            for (int d = 0; d < 128; d++) { double t = 0; for (int s = lo; s < hi - r; s++) t += p[s - lo] / z * Vs[s][d]; err += (t - o[r * 128 + d]) * (t - o[r * 128 + d]); ref += t * t; } }
-        printf("attention: relative rms error %.5f\n", sqrt(err / ref)); if (sqrt(err / ref) > 0.01) die("attention error too large");
+        for (int r = 0; r < R; r++) { std::vector<double> p; double z = 0; for (int s = lo; s < hi - r; s++) { double t = 0; for (int d = 0; d < D; d++) t += (double)qf[r * D + d] * Ks[s][d]; p.push_back(exp(t)); z += p.back(); }
+            for (int d = 0; d < D; d++) { double t = 0; for (int s = lo; s < hi - r; s++) t += p[s - lo] / z * Vs[s][d]; err += (t - o[r * D + d]) * (t - o[r * D + d]); ref += t * t; } }
+        printf("attention, %d queries: relative rms error %.5f\n", R, sqrt(err / ref)); if (sqrt(err / ref) > 0.04) die("attention error too large");
     }
     // speed, weights in L2
     const int K = 2048, N = 1024; Mat m = pack(N, K, [&](int, Q4Row& r) { r.d.assign(K / 32, .01f); r.q.assign(K, 3); return true; }); Act a(K); for (auto& s : a.s) s[0] = s[1] = _mm512_set1_ps(1);

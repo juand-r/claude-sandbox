@@ -80,3 +80,7 @@ src/engine.h ("ember"): AMX multiply over 4-bit weights, up to 32 token rows per
   DFlash2, drafted tokens 2/3/4/6/7/8/10/12/15 -> 24.4/26.1/27.5/33.6/34.3/32.5/31.0/27.5/21.2 tok/s;
   DSpark 2/3/4/5/6/7/8 -> 28.1/31.9/33.1/33.4/33.0/30.8/25.5. Best: DFlash2 with 7 (34.3). (15 and 8 from the earlier 160-token runs.)
 - Tree of 19/23/31 nodes with the current kernel: 5.94/6.03/6.32 tokens per pass against 5.70 with 15, but passes take 26-31% longer.
+- Attention in integers (01:10). The fp16 attention made passes slow in long contexts: 43 ms at 4,000 tokens and 53 ms at 7,000, against
+  27 ms at 100. Now keys, values and queries are int8 with one scale per token and head, multiplied by AMX; attention weights are 16-bit
+  integers split in two bytes. 28.5 ms at 4,000 tokens, 31.6 ms at 7,000. Accuracy unchanged (WikiText-2, 4,080 positions:
+  KL to llama.cpp's Q4_0 0.0064 before and after, perplexity 17.848 -> 17.835, reference 17.781).
