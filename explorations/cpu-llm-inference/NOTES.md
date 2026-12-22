@@ -112,3 +112,11 @@ src/engine.h ("ember"): AMX multiply over 4-bit weights, up to 32 token rows per
   23.4, with DSpark 23.5; ember plain 32.0; ember 129.5 (5.04 x llama.cpp; per round 4.78-5.80); slack 1 148.7; repetition penalty 117.6.
   ember = ember plain on all 30 prompts. No competing process, 0.3% stolen time; stopped after 6 of 8 planned rounds to leave time for IFEval.
 - GSM8K, 150 questions: BF16 87.3%, ember 88.7% (+1.3 +- 1.9 points). ARC 1,172: BF16 72.5%, ember 71.8% (-0.7 +- 0.8).
+- IFEval, direct answers, first 150 prompts: BF16 70.7%, ember 66.0% (-4.7 +- 3.6). Where the loss sits: on the 112 prompts where neither answer opens
+  a reasoning block, BF16 has 87 right and ember 90; on the 25 where only ember opens one, 17 against 8. The prompt closes the reasoning ("<think></think>"),
+  but the 4-bit weights reopen it more often (35 of 150, BF16 13; of 300: ember 62, llama.cpp with the same weights 56) and then run into the limit.
+- So: option --ban TOKEN (never generate this token), used by ask.py --no-think with <think>. Only answers that contained the token can change
+  (20 control answers identical). ember on 300 prompts: 62.7% -> 71.0% (+8.3 +- 1.8), unfinished 61 -> 19. The remedy was found by looking at these same
+  prompts, so the improvement may be somewhat flattering; the mechanism is general. The reference gets the same option for a fair comparison.
+- Divergence from the original (WikiText-2, 4,080 positions), KL to BF16: llama.cpp Q4_0 0.0712, ember 0.0738; perplexity 16.97 / 17.78 / 17.84.
+- Exactness re-checked with the final arithmetic: 49 prompts, 12,165 tokens, tree = plain.

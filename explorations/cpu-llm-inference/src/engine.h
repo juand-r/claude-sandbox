@@ -304,7 +304,7 @@ struct Engine {
     }
     void shortlist(int tid, int at, int k) { if (!tid) for (int r = 0; r < M; r++) for (int i = 0; i < k; i++) short_[r][at + i] = cands[r * 32 + i].id; tm.bar(); }
     void rescore(int tid, int n) {  // best[r], best_v[r]: exact fp16 scores of the first n shortlisted tokens
-        for (int r = tid; r < M; r += tm.T) { Cand b{-INFINITY, 0}; for (int i = 0; i < n; i++) { const int id = short_[r][i]; const float v = score[r][i] = dot_embed(hA + r * H, id); if (v > b.v) b = {v, id}; } best[r] = b.id; best_v[r] = b.v; }
+        for (int r = tid; r < M; r += tm.T) { Cand b{-INFINITY, 0}; for (int i = 0; i < n; i++) { const int id = short_[r][i]; const float v = score[r][i] = id == ban ? -INFINITY : dot_embed(hA + r * H, id); if (v > b.v) b = {v, id}; } best[r] = b.id; best_v[r] = b.v; }
         tm.bar(); if (!tid) nshort = n; tm.bar();
     }
     // best[r] = argmax over the vocabulary: 4-bit scan (all tokens, or hot tokens plus sketch of the cold ones), then exact rescoring of the top few
@@ -326,12 +326,13 @@ struct Engine {
     // Bounded acceptance: a drafted token is also taken when its target logit is within `slack` of the best one, i.e. when its
     // probability is at least exp(-slack) times that of the target's first choice. 0 = exact greedy decoding.
     float slack = 0;
+    int ban = -1;  // a token that is never generated, e.g. the start of a reasoning block when a direct answer is wanted
     struct Walk { int path[MR], out[MR], n, relaxed; bool stop, risky; } wk;  // the accepted nodes, and the token chosen after each
     // with a repetition penalty: the best token after node r, whose `ahead` drafted predecessors are the last ones of wk.path
     float pen_on_path(float v, int t, int ahead) const { for (int i = wk.n - ahead; i < wk.n; i++) if (wk.out[i] == t) return v > 0 ? v / penalty : v * penalty; return penalized(v, t, ahead); }
     void penalize(int r, int ahead) {
         Cand b{-INFINITY, 0}; for (int i = 0; i < nshort; i++) { const float v = pen_on_path(score[r][i], short_[r][i], ahead); if (v > b.v) b = {v, short_[r][i]}; }
-        if (b.v < hot_floor[r] + .5f) { unlisted++; for (int t = 0; t < V; t++) { const float v = pen_on_path(dot_embed(hA + r * H, t), t, ahead); if (v > b.v) b = {v, t}; } }  // a token outside the shortlist could win: score them all
+        if (b.v < hot_floor[r] + .5f) { unlisted++; for (int t = 0; t < V; t++) if (t != ban) { const float v = pen_on_path(dot_embed(hA + r * H, t), t, ahead); if (v > b.v) b = {v, t}; } }  // a token outside the shortlist could win: score them all
         best[r] = b.id; best_v[r] = b.v;
     }
     int unlisted = 0;
@@ -339,7 +340,7 @@ struct Engine {
         wk.n = wk.relaxed = 0; wk.stop = wk.risky = false;
         for (int r = start, ahead = 0; r >= 0; ahead++) { if (penalty != 1) penalize(r, ahead); int t = best[r], nx = -1; const float bv = best_v[r]; wk.risky |= bv - floor_[r] < GAP; auto child = [&](int t) { for (int c = r + 1; c < M; c++) if (parent[c] == r && tok[c] == t) return c; return -1; };
             nx = child(t);
-            if (slack > 0 && nx < 0) { float lim = bv - slack; for (int c = r + 1; c < M; c++) if (parent[c] == r) { const float v = pen_on_path(dot_embed(hA + r * H, tok[c]), tok[c], ahead); if (v >= lim) lim = v, t = tok[c], nx = c; } wk.relaxed += nx >= 0; }
+            if (slack > 0 && nx < 0) { float lim = bv - slack; for (int c = r + 1; c < M; c++) if (parent[c] == r && tok[c] != ban) { const float v = pen_on_path(dot_embed(hA + r * H, tok[c]), tok[c], ahead); if (v >= lim) lim = v, t = tok[c], nx = c; } wk.relaxed += nx >= 0; }
             wk.path[wk.n] = r; wk.out[wk.n++] = t; if (t == eos || wk.n >= left) { wk.stop = true; break; } r = nx; }
     }
     // choose the tokens that follow node `start`: fills wk. Scores the cold tokens in full if the sketch could have missed one on the way.

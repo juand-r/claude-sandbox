@@ -2,7 +2,7 @@
 import json, os, subprocess, sys
 from chat import Chat
 HERE = os.path.dirname(os.path.abspath(__file__)); M = os.environ.get("LFM3_DIR", "/home/user/models/lfm3") + "/"; SKETCH = os.environ.get("SKETCH", "/home/user/data/sketch3.bin")
-opts = sys.argv[1:]; think = "--no-think" not in opts; opts = [o for o in opts if o != "--no-think"]
+opts = sys.argv[1:]; think = "--no-think" not in opts; opts = [o for o in opts if o != "--no-think"] + ([] if think else ["--ban", "124901"])  # 124901: <think>
 p = subprocess.Popen([HERE + "/../build/ember", "-m", M + "LFM3-1.7B-QAD-Q4_0.gguf", "-d", M + "LFM3-1.7B-DFlash2-Q4_0.gguf", "--sketch", SKETCH, *opts, "gen"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 c, msgs = Chat(), []
 while True:
