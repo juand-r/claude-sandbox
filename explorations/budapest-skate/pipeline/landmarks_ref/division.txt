@@ -1,0 +1,16 @@
+# Proposal how to divide the landmarks among 14 modellers: group | title | key work, key work ...   (work in points; about 36 points for each group)
+# The order inside a group is the order of importance: when time runs out, leave out the last ones.
+1 | Parliament and Lipotvaros | parliament 12, szabadsag_ter 7, palace_of_justice 5, academy_of_sciences 4, postal_savings_bank 5, national_unity_memorial 2, shoes_danube 1
+2 | Bridges between the inner districts | chain_bridge 7, liberty_bridge 7, margaret_bridge 7, elisabeth_bridge 4, rakoczi_bridge 4, petofi_bridge 3, southern_railway_bridge 2, k_bridge 2
+3 | Royal palace and the slope to the Danube | buda_castle 14, castle_garden_bazaar 8, siklo_tunnel 5, riding_hall 5, sandor_palace 3, carmelite_monastery 3
+4 | North part of Castle Hill | matthias_church 9, fishermans_bastion 8, finance_ministry 6, szilagyi_church 5, magdalene_tower 3, national_archives 4
+5 | Gellert Hill and its baths | gellert_bath 8, citadella 5, liberty_statue 5, gellert_monument 5, rudas_bath 4, cave_church 3, szent_imre_church 4, metro4_gellert 2
+6 | Basilica and the Pest promenade | st_stephens_basilica 8, gresham_palace 6, klotild_palaces 5, vigado 5, budapest_eye 4, promenade_hotels 4, inner_city_church 4
+7 | Little Boulevard | dohany_synagogue 7, national_museum 5, new_york_palace 7, parisi_udvar 5, madach_houses 3, zeneakademia 4, metro4_fovam 3
+8 | Andrassy ut and the Grand Boulevard | opera 7, nyugati_station 7, kodaly_korond 6, vigszinhaz 4, house_of_terror 3, lehel_market 5, szent_istvan_park 4
+9 | Heroes' Square and the west side of City Park | heroes_square 8, museum_fine_arts 6, mucsarnok 5, ethnography_museum 4, house_of_music 4, ice_rink 4, music_fountain 3, memorial_1956 2
+10 | Inside City Park | vajdahunyad 14, szechenyi_bath 9, zoo 7, geological_institute 5
+11 | South Pest bank | great_market_hall 6, balna 5, corvinus 5, national_theatre 7, mupa 3, athletics_centre 3, mol_campus 4, sote_tower 2
+12 | Keleti, stadiums and Kobanya | keleti_station 8, puskas_arena 5, papp_laszlo_arena 3, groupama_arena 4, st_elizabeth_church 5, kobanya_church 6, kobanya_brewery 3
+13 | Applied Arts, Technical University and west Buda | applied_arts 7, bme_main 6, kelenfold_power_station 5, szell_kalman_ter 4, deli_station 3, ludovika 3, varosmajor_church 3, korszallo 2, gul_baba 2, tv_tower 1
+14 | Water town, Margaret Island, Obuda and the hills | st_anne_church 4, arpad_bridge 4, elisabeth_lookout 4, island_water_tower 3, batthyany_market 3, obuda_gasworks 4, northern_railway_bridge 2, kiraly_bath 3, bem_statue 2, aquincum 3, chairlift 2, military_amphitheatre 2, faluhaz 1

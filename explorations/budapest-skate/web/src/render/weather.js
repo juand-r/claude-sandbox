@@ -6,7 +6,7 @@ import { COMMON, LIGHT, TONE } from '../core/glsl.js';
 import { orthographic, viewRotation, mul, frustumPlanes, clamp, lerp } from '../core/math.js';
 
 // ---- wet and snowy surfaces, for the light pass (needs COMMON and the struct Surface) ----
-// Convention for the shading model "standard": Surface.extra is the share of snow and standing water that is kept away (wheel tracks, cleared pavements, grates).
+// Surface.bare is the share of snow and standing water that is kept away (wheel tracks, cleared pavements, grates).
 export const SURFACE_WEATHER = `
 float sparkle = 0.0;                                               // sun caught by single crystals of snow
 vec2 rings(vec2 p, float t) {                                      // slope of standing water in the rain
@@ -22,7 +22,7 @@ vec2 rings(vec2 p, float t) {                                      // slope of s
 }
 void weatherSurface(inout Surface s, vec3 world, vec3 toSun, vec3 toEye, float dist) {
   if (uWeather.x + uWeather.y <= 0.0 || s.model == MODEL_WATER || s.model == MODEL_TOON) return;
-  float up = s.normal.y, open = smoothstep(0.10, 0.45, s.sky), held = s.model == MODEL_STANDARD ? 1.0 - s.extra : 1.0; vec2 p = world.xz;
+  float up = s.normal.y, open = smoothstep(0.10, 0.45, s.sky), held = 1.0 - s.bare; vec2 p = world.xz;
   if (uWeather.x > 0.0) {
     float porous = saturate((s.rough - 0.30) * 1.7) * (1.0 - s.metal), side = 0.30 + 0.35 * vnoise(vec2((p.x + p.y) * 1.3, world.y * 0.22));   // walls get only streaks
     float wet = uWeather.x * open * mix(side, 1.0, smoothstep(0.15, 0.7, up));

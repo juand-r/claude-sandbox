@@ -92,23 +92,22 @@ void main() {
 #endif
   vec3 n = s.normal;
   float nl = dot(n, l), nv = max(dot(n, v), 0.02), nh = saturate(dot(n, h)), vh = saturate(dot(v, h));
-  vec3 f0 = mix(vec3(s.model == MODEL_GLASS ? 0.06 : 0.04), s.albedo, s.metal), diff = s.albedo * (1.0 - s.metal);
+  vec3 f0 = mix(vec3(s.model == MODEL_GLASS ? 0.11 : 0.04), s.albedo, s.metal), diff = s.albedo * (1.0 - s.metal);
   float a = max(s.rough * s.rough, 0.002);
-  float sh = 0.0;
-  if (s.model == MODEL_FOLIAGE || nl > 0.0) {
-    sh = sunShadow(rel, s.model == MODEL_FOLIAGE ? l : n, dist, noise, SHADOW_TAPS);
-    vec2 cu = (world.xz + l.xz / max(l.y, 0.08) * (${CLOUD_PLANE}.0 - world.y)) * uCloudMap.z + uCloudMap.xy;
-    sh *= mix(1.0, texture(tCloudShadow, cu).r, uCloudMap.w);
-  }
+  float sh = s.model == MODEL_FOLIAGE || nl > 0.0 ? sunShadow(rel, s.model == MODEL_FOLIAGE ? l : n, dist, noise, SHADOW_TAPS) : 0.0;
+  vec2 cu = (world.xz + l.xz / max(l.y, 0.08) * (${CLOUD_PLANE}.0 - world.y)) * uCloudMap.z + uCloudMap.xy;
+  vec3 beam = uSunCol.rgb * mix(1.0, texture(tCloudShadow, cu).r, uCloudMap.w);                        // under a cloud the light that the street throws back fades too
+  if (s.model == MODEL_STANDARD || s.model == MODEL_GLASS) sh *= 1.0 - s.extra;                          // shadows finer than the shadow maps, computed by the surface itself
   float misty = uFog2.x > 0.0 ? sunInFog(world.y) : 1.0;           // share of the direct light that the fog lets through; the rest comes from all sides
-  vec3 sun = uSunCol.rgb * sh * misty, c;
+  vec3 sun = beam * sh * misty, c;
   if (s.model == MODEL_FOLIAGE) {                                  // leaves let light through
     float wrap = saturate(nl * 0.6 + 0.4), back = pow(saturate(dot(-v, l)), 4.0);
     c = diff * sun * (wrap * 0.8 + 0.35 + back * 1.6 * vec3(0.9, 1.0, 0.35));
   } else c = diff * sun * saturate(nl);
   // light of the sky, less in narrow streets; what the sunlit street throws back
-  vec3 amb = (skyIrradiance(n) + uSunCol.rgb * uFog2.w * max(l.y, 0.0) * (1.0 - misty) * (0.45 + 0.2 * n.y)) * sky, ground = skyIrradiance(vec3(0, 1, 0)) * sky + uSunCol.rgb * max(l.y, 0.0) * mix(0.25, 0.8, sky);
-  amb += ground * mix(0.17, 0.55, uWeather.y) * (0.5 - 0.5 * n.y) + ground * 0.05 * (1.0 - sky);
+  vec3 mist = uSunCol.rgb * uFog2.w * max(l.y, 0.0) * (1.0 - misty), down = beam * max(l.y, 0.0) * misty + mist * 0.6;                   // down: of the sun, on level ground
+  vec3 amb = (skyIrradiance(n) + mist * (0.45 + 0.2 * n.y)) * sky, ground = skyIrradiance(vec3(0, 1, 0)) * sky + down * mix(0.25, 0.8, sky);
+  amb += ground * mix(0.17, 0.55, uWeather.y) * (0.5 - 0.5 * n.y) + streetLight(n, l, down, sky) * (1.0 + 0.7 * uWeather.y);           // snow throws back more
   vec3 multi = max(vec3(ao), ((ao * (2.0404 * s.albedo - 0.3324) + (-4.7951 * s.albedo + 0.6417)) * ao + (2.7552 * s.albedo + 0.6903)) * ao);
   c += diff * amb * multi;
   // reflections

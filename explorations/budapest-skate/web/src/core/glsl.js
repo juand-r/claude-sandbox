@@ -17,7 +17,7 @@ const FRAME_FIELDS = [
   ['vec4', 'uSunCol'],           // its light, already multiplied by the exposure; w: penumbra (tangent of the half angle)
   ['vec4', 'uSH', 9],            // light of the sky as spherical harmonics (irradiance / pi), with exposure
   ['vec4', 'uFog'],              // haze: extinction per metre at the ground, fall-off with height, ground level; mist over the river per metre
-  ['vec4', 'uFog2'],             // fog: extinction per metre, height above the sea up to which it is thick, metres over which it thins out above
+  ['vec4', 'uFog2'],             // fog: extinction per metre, height above the sea up to which it is thick, metres over which it thins out above; share of the sun that comes through the clouds
   ['vec4', 'uWeather'],          // wetness, snow on the ground, cloud cover, wind strength
   ['vec4', 'uFall'],             // rain falling now 0..1, snow falling now 0..1, direction the wind blows to (x, z)
   ['vec4', 'uSeason'],           // leaves on the trees 0..1, autumn colour 0..1, dry grass 0..1, day of the year / 365
@@ -95,7 +95,7 @@ vec3 relPos(vec2 uv, float d) {                                    // picture co
 // ---- G-buffer ----
 // 0 rgba8:    albedo (square root of linear), ambient occlusion of the material
 // 1 rgb10_a2: normal (octahedral), roughness, 1 = moves by itself (no history)
-// 2 rgba8:    metalness, free value of the shading model, sky visibility, shading model
+// 2 rgba8:    metalness, free value of the shading model, sky visibility, shading model (3 bits) and share of snow and standing water kept away (5 bits)
 // 3 hdr:      light given off or already computed
 export const MODEL = { standard: 0, foliage: 1, glass: 2, water: 3, toon: 4, unlit: 5, cloth: 6 };
 const models = Object.entries(MODEL).map(([k, v]) => `#define MODEL_${k.toUpperCase()} ${v}\n`).join('');
@@ -105,12 +105,12 @@ layout(location = 0) out vec4 g0;
 layout(location = 1) out vec4 g1;
 layout(location = 2) out vec4 g2;
 layout(location = 3) out vec4 g3;
-struct Surface { vec3 albedo; vec3 normal; float rough; float metal; float ao; float sky; vec3 glow; int model; float extra; float moving; };
-Surface surface() { return Surface(vec3(0.5), vec3(0, 1, 0), 0.8, 0.0, 1.0, 1.0, vec3(0.0), MODEL_STANDARD, 0.0, 0.0); }
+struct Surface { vec3 albedo; vec3 normal; float rough; float metal; float ao; float sky; vec3 glow; int model; float extra; float moving; float bare; };
+Surface surface() { return Surface(vec3(0.5), vec3(0, 1, 0), 0.8, 0.0, 1.0, 1.0, vec3(0.0), MODEL_STANDARD, 0.0, 0.0, 0.0); }
 void writeSurface(Surface s) {
   g0 = vec4(sqrt(saturate(s.albedo)), saturate(s.ao));
   g1 = vec4(octEncode(s.normal), saturate(s.rough), s.moving);
-  g2 = vec4(saturate(s.metal), saturate(s.extra), saturate(s.sky), float(s.model) / 255.0);          // not + 0.5: the chip rounds, and half a step may become the next number
+  g2 = vec4(saturate(s.metal), saturate(s.extra), saturate(s.sky), float(s.model + 8 * int(saturate(s.bare) * 31.0 + 0.5)) / 255.0);   // a whole number: the chip rounds, and half a step may become the next one
   g3 = vec4(s.glow, 1.0);
 }
 `;
@@ -118,13 +118,13 @@ void writeSurface(Surface s) {
 export const GBUFFER_IN = `${models}
 uniform sampler2D tG0, tG1, tG2, tG3;
 uniform highp sampler2D tDepth;
-struct Surface { vec3 albedo; vec3 normal; float rough; float metal; float ao; float sky; int model; float extra; float moving; };
+struct Surface { vec3 albedo; vec3 normal; float rough; float metal; float ao; float sky; int model; float extra; float moving; float bare; };
 Surface readSurface(ivec2 px) {
   vec4 a = texelFetch(tG0, px, 0), b = texelFetch(tG1, px, 0), c = texelFetch(tG2, px, 0);
   Surface s;
   s.albedo = a.rgb * a.rgb; s.ao = a.a;
   s.normal = octDecode(b.xy); s.rough = b.z; s.moving = b.w;
-  s.metal = c.r; s.extra = c.g; s.sky = c.b; s.model = int(c.a * 255.0 + 0.5);
+  int m = int(c.a * 255.0 + 0.5); s.metal = c.r; s.extra = c.g; s.sky = c.b; s.model = m & 7; s.bare = float(m >> 3) / 31.0;
   return s;
 }
 `;
@@ -134,6 +134,13 @@ export const LIGHT = `
 vec3 skyIrradiance(vec3 n) {
   return max(vec3(0.0), uSH[0].rgb + uSH[1].rgb * n.y + uSH[2].rgb * n.z + uSH[3].rgb * n.x
     + uSH[4].rgb * (n.x * n.y) + uSH[5].rgb * (n.y * n.z) + uSH[6].rgb * (3.0 * n.z * n.z - 1.0) + uSH[7].rgb * (n.x * n.z) + uSH[8].rgb * (n.x * n.x - n.y * n.y));
+}
+// Light thrown to and fro between the houses of a street, as if the street were an endless canyon: open = share of the sky seen from its ground.
+// The light that enters through the opening (sun and sky on a horizontal plane) is spread over ground and walls, 35 percent of it is reflected each time.
+// A wall in the shade looks at the sunny side of the street, so it gets more than the sunny wall does.
+vec3 streetLight(vec3 n, vec3 l, vec3 sunFlat, float open) {
+  float v = clamp(open, 0.02, 0.99), w = v / sqrt(1.0 - v * v), out_ = w / (1.0 + w), k = 0.35 * out_ * (1.0 - out_) / (1.0 - 0.35 * (1.0 - out_));
+  return (sunFlat * (1.0 - 0.55 * dot(n.xz, l.xz)) + skyIrradiance(vec3(0.0, 1.0, 0.0))) * vec3(1.1, 1.0, 0.84) * k;
 }
 float D_GGX(float a, float nh) { float a2 = a * a, d = (nh * a2 - nh) * nh + 1.0; return a2 / (PI * d * d); }
 float V_SmithFast(float a, float nv, float nl) { return 0.5 / mix(2.0 * nl * nv, nl + nv, a); }
