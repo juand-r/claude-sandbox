@@ -4,3 +4,4 @@
   return torch.jit._script.script(fn, _rcb=rcb)
 FTLE {'median': 0.4819609224796295, 'p90': 0.607650876045227, 'max': 1.020984172821045, 'T': 3.0, 'median_growth_factor': 4.2455983650509195, 'note': 'block-diagonal (per probe) tangent map; exact for test particles'}
 halves 0.9614 0.981
+launch error {'sigma': 0.0, 'acc_mean': 0.9712, 'acc_min': 0.9712}

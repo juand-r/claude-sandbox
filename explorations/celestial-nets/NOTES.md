@@ -233,3 +233,25 @@ Artifact updated (still private): "Gravity reads and draws digits", version 1797
 Queue: reordered at 01:46 so that the controls for the main claim (field readout, reservoir)
 run first; two jobs at a time (2 threads each). Generator comparisons now all use 4000 steps
 (train_flow.py's default is 8000; the Newtonian generator was launched with 4000).
+
+## 01:54 UTC: correction about nc_mnist_h64_inter; field control result
+
+Correction to the 01:39 entry: nc_mnist_h64_inter had finished all 1718 training steps
+before the restart. Evidence: the old loop saved model.pt at each eval before writing the
+log line, and once more after the loop; the last log line (step 1700) was written at
+01:28:40.3 and model.pt at 01:29:00.8, 20.5 s later; the run took 1.24 s per step (steps
+1680 to 1700), so the remaining 18 steps take about 22 s; and step 1718 writes no log line
+(only multiples of 20 do). So model.pt holds the final weights, and the restart killed the
+final evaluation, which --eval_only reruns. (Also: the source count is 351, not 352 as
+written at 00:03; final.json records 351.)
+
+Field control (nc_mnist_h64_field): probes do not move; read-out of the field at the trained
+launch points. Test 91.89% (val 93.54%), 2,123 effective learned numbers (the 192 launch
+velocities are unused; final.json says 2,315 because it counts them). Logistic regression on
+all pixels: 92.24%. The moving version: 97.12%. The field is linear in the image, so this
+control is a linear classifier; the 5-point gain is the motion. (Its dt/4 and energy entries
+in final.json are meaningless for this read-out and are not reported.)
+
+Added flight-time runs nc_mnist_h64_T1 (10 steps) and nc_mnist_h64_T2 (20 steps) to the
+queue: with the field control as T = 0 and the main model as T = 3, accuracy against flight
+time. Report draft restructured; Figure 1 (orbits through a 1 and a 0) made.

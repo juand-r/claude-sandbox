@@ -125,6 +125,94 @@ def fig_level0_dynamics():
     save(fig, "level0_launch_precision.png")
 
 
+def fig_level0_orbits():
+    """The same trained probes falling through two different digits (top and side views)."""
+    print("fig_level0_orbits")
+    if not (RES / "nc_mnist_h64_free" / "model.pt").exists():
+        print("  missing input: nc_mnist_h64_free/model.pt")
+        return
+    import sys
+    import torch
+    sys.path.insert(0, str(ROOT / "experiments"))
+    sys.path.insert(0, str(ROOT))
+    from plot_newtonian import load_model
+    from orrery.data import load_mnist
+    model, cfg = load_model("nc_mnist_h64_free")
+    _, _, xte, yte = load_mnist("mnist")
+    first = {c: int(np.flatnonzero(yte == c)[0]) for c in (1, 0)}     # first test image of each class
+    x = torch.tensor(xte[[first[1], first[0]]], dtype=torch.float32) / 255.0
+    with torch.no_grad():
+        _, _, traj = model.simulate(x, trajectory=True)              # (steps + 1, B, H, 3)
+        probs = model(x).softmax(-1)
+    traj = traj.numpy()
+    half = cfg["side"] / 2
+    lim = (-half - 5, half + 5)
+    fig, axes = plt.subplots(2, 2, figsize=(7.0, 6.0), gridspec_kw={"height_ratios": [1, 0.5]})
+    axes[1, 1].sharey(axes[1, 0])
+    for k, c in enumerate((1, 0)):
+        ax = axes[0, k]
+        ax.imshow(x[k].numpy(), cmap="Greys", extent=(-half, half, -half, half), alpha=0.55,
+                  vmin=0, vmax=1.4)
+        for h in range(model.n_probes):
+            ax.plot(traj[:, k, h, 0], traj[:, k, h, 1], lw=0.9, color=SERIES[0], alpha=0.75)
+        ax.plot(traj[0, k, :, 0], traj[0, k, :, 1], "o", ms=3.5, mfc="white", mec=INK2, mew=0.8,
+                label="launch (trained, same for every image)")
+        ax.plot(traj[-1, k, :, 0], traj[-1, k, :, 1], "o", ms=3.5, color=SERIES[0], mec="white",
+                mew=0.5, label="landing, after 30 steps")
+        ax.set_xlim(*lim)
+        ax.set_ylim(*lim)
+        ax.set_aspect("equal")
+        ax.grid(False)
+        ax.set_xticks([])
+        ax.set_yticks([])
+        for sp in ax.spines.values():
+            sp.set_visible(False)
+        pred = int(probs[k].argmax())
+        ax.set_title(f"first test image of a {c}: read as {pred} (p = {probs[k, pred]:.3f})",
+                     loc="left", fontsize=9, color=INK)
+        ax2 = axes[1, k]
+        ax2.axhline(0, color=INK, lw=2.5)
+        for h in range(model.n_probes):
+            ax2.plot(traj[:, k, h, 0], traj[:, k, h, 2], lw=0.9, color=SERIES[0], alpha=0.75)
+        ax2.plot(traj[-1, k, :, 0], traj[-1, k, :, 2], "o", ms=3, color=SERIES[0], mec="white", mew=0.5)
+        ax2.set_xlim(*lim)
+        ax2.grid(False)
+        ax2.set_xlabel("x (pixels)")
+        if k == 0:
+            ax2.set_ylabel("height z (pixels)")
+    axes[0, 0].legend(loc="lower left", bbox_to_anchor=(0.0, -0.02), fontsize=7.5, handletextpad=0.3)
+    fig.tight_layout()
+    save(fig, "level0_orbits.png")
+
+
+def fig_level0_flight_time():
+    """Test accuracy against flight time. T = 0 is the field read-out (the probes do not move)."""
+    print("fig_level0_flight_time")
+    runs = [(0, "nc_mnist_h64_field"), (1, "nc_mnist_h64_T1"), (2, "nc_mnist_h64_T2"), (3, "nc_mnist_h64_free")]
+    pts = [(T, load(n)) for T, n in runs]
+    pts = [(T, r["test_acc"]) for T, r in pts if r is not None]
+    base = load("baselines_pixels_mnist")
+    if len(pts) < 3 or base is None:
+        print(f"  missing input: need at least 3 of {[n for _, n in runs]} and baselines_pixels_mnist")
+        return
+    fig, ax = plt.subplots(figsize=(5.0, 3.3))
+    for key, label in (("logreg", "logistic regression"), ("mlp_100", "784-100-10 network")):
+        acc = 100 * base[key]["test_acc"]
+        ax.axhline(acc, color=INK2, linewidth=0.8, linestyle=(0, (3, 3)))
+        ax.text(3.08, acc, label, fontsize=7.5, color=INK2, va="center")
+    T, acc = zip(*pts)
+    ax.plot(T, [100 * a for a in acc], color=SERIES[0], marker="o", markersize=7, mec="white", mew=1)
+    for t, a in pts:
+        ax.annotate(f"{100 * a:.2f}", (t, 100 * a), textcoords="offset points", xytext=(0, -14),
+                    ha="center", fontsize=7.5, color=INK)
+    ax.set_xticks([0, 1, 2, 3])
+    ax.set_xlim(-0.2, 3.9)
+    ax.set_xlabel("flight time of the probes (time units; 10 leapfrog steps each)")
+    ax.set_ylabel("MNIST test accuracy (%)")
+    ax.set_title("Accuracy against flight time (64 probes)", loc="left", fontsize=10, color=INK)
+    save(fig, "level0_flight_time.png")
+
+
 # ---------------------------------------------------------------- language models
 LM_RUNS = [("lm_softmax", "softmax attention"), ("lm_grav_rv", "gravity, restricted + values"),
            ("lm_grav_nbody", "gravity, N-body"), ("lm_grav_restr", "gravity, restricted"),
@@ -218,6 +306,6 @@ def fig_engineering():
 
 
 if __name__ == "__main__":
-    for f in (fig_level0_scaling, fig_level0_curves, fig_level0_dynamics, fig_lm_curves, fig_generators,
-              fig_engineering):
+    for f in (fig_level0_orbits, fig_level0_flight_time, fig_level0_scaling, fig_level0_curves, fig_level0_dynamics, fig_lm_curves,
+              fig_generators, fig_engineering):
         f()

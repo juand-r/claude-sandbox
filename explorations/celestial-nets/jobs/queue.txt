@@ -9,6 +9,8 @@ nc_mnist_h64_field | .venv/bin/python experiments/train_newtonian.py --name nc_m
 lm_grav_nbody | .venv/bin/python experiments/train_lm.py --name lm_grav_nbody --mixer grav --mode nbody --heads 8
 lm_grav_restr | .venv/bin/python experiments/train_lm.py --name lm_grav_restr --mixer grav --mode restricted --heads 8
 nc_mnist_h64_reservoir | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h64_reservoir --probes 64 --freeze_bodies --epochs 4 --threads 2
+nc_mnist_h64_T1 | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h64_T1 --probes 64 --steps 10 --dt 0.1 --epochs 4 --threads 2
+nc_mnist_h64_T2 | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h64_T2 --probes 64 --steps 20 --dt 0.1 --epochs 4 --threads 2
 lm_hamiltonian | .venv/bin/python experiments/train_lm.py --name lm_hamiltonian --arch hamiltonian --heads 8
 lm_newtonian | .venv/bin/python experiments/train_lm.py --name lm_newtonian --arch newtonian --ctx 64 --K 8 --sim_steps 8 --dt 0.25 --eps 0.5 --lr 1e-2 --min_lr 1e-3
 flow_mnist_softmax | .venv/bin/python experiments/train_flow.py --name flow_mnist_softmax --mixer softmax --heads 4 --steps 4000

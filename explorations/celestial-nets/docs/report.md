@@ -250,6 +250,10 @@ $T = 3$ time units ($30$ leapfrog steps of $\Delta t = 0.1$) with softening $\ep
 $G = 1$. The final positions and velocities, $6H$ numbers, are mapped to ten class scores by
 one linear layer.
 
+Figure 1 shows the trained system at work on two test images.
+
+![The trained classifier at work. Top: the 64 probes seen from above. They start from the same trained launch points for every image (hollow circles), fall through the gravity of a 1 (left) or of a 0 (right), and land in different places (blue dots). The 0 has more ink, so more mass, and pulls the probes harder. Bottom: the same flights seen from the side; the probes swing through the plane of the digit. One linear map of the landing positions and velocities gives the class.](figures/level0_orbits.png){width=92%}
+
 The trainable parameters are the launch conditions ($6H$ numbers), $\Upsilon$, and the read-out
 ($6H \times 10 + 10$). For $H = 64$ that is 4,235 numbers in all, of which 385 are physical.
 Training is backpropagation through the 30 leapfrog steps (cross-entropy loss, Adam, 4 epochs,
@@ -283,7 +287,7 @@ first 55,000 training images; the last 5,000 served for validation.
 | Newtonian computer, 64 test-particle probes | 4,235 | 97.12% |
 | same, interacting probes | 4,299 | TODO |
 | same, moons read-out (fully physical) | TODO | TODO |
-| control: field read-out (no motion) | TODO | TODO |
+| control: field read-out (no motion) | 2,123 | 91.89% |
 | control: reservoir (launch not trained) | TODO | TODO |
 | logistic regression on pixels | 7,850 | 92.24% |
 | neural net 784-5-10 (ReLU) | 3,985 | 88.12% |
@@ -300,9 +304,24 @@ the convolutional network is the one to keep in mind: gravity is a workable comp
 here, not a better one.
 
 The read-out holds 3,850 of the 4,235 learned numbers, so one could suspect that it does the
-work. Logistic regression argues against that: a linear read-out of the raw pixels has twice
-as many parameters and reaches only 92.24%. The controls test it directly. TODO: field and
-reservoir numbers and what they show.
+work. The field control answers this. It keeps the probes, their trained launch positions and
+a linear read-out, but the probes do not move: the read-out sees the gravitational field of
+the image at the launch points. It reaches 91.89%, slightly below logistic regression on all
+784 pixels (92.24%). Letting the probes fly for three time units, with nothing else changed,
+raises the accuracy to 97.12%.
+
+The moving version also measures velocities, so its read-out sees $6H$ numbers instead of
+$3H$. That is not what makes the difference. The field at the launch points is linear in the
+pixel brightness, so the field model is a linear classifier of the image, and no linear
+classifier of MNIST pixels does much better than logistic regression. The 5-point gain comes
+from the motion: a probe's landing point depends nonlinearly on the image, because the
+field it feels at each moment depends on where the image has already moved it.
+
+(The field model's parameter count, 2,123, excludes the 192 launch velocities, which it does
+not use. It was trained with the same settings as the main model: optimiser, learning rates,
+4 epochs. The order in which training images were drawn differs between the two runs.)
+
+TODO: reservoir result.
 
 The interactive page re-runs this trained model in the browser. On the first test image of
 each digit, the page and PyTorch give the same predicted class, and their probabilities
@@ -545,17 +564,62 @@ of N-body methods.
 
 # 8. Engineering notes
 
-TODO: compute budget per run; what `torch.compile` bought; the container restart at 01:33 UTC
-and the checkpointing that followed (every trainer now resumes exactly; verified by killing and
-restarting runs).
+**Hardware.** Everything ran on one machine with 4 CPU cores and 15 GB of memory, with no GPU.
+Runs were queued and executed two at a time with 2 threads each, so every timing in this
+report was taken while another job was running.
+
+**Gravity is expensive on a CPU.** Softmax attention has decades of kernel engineering behind
+it; a gravity head has none. At batch 32, 16 heads and 128 tokens, a fused softmax attention
+call took 3 ms forward and 7 ms backward, against 46 and 87 ms for a compiled gravity head. A
+hand-written gravity kernel with its own backward pass was slower still (139 and 364 ms) than
+plain PyTorch operations (101 and 183 ms), and compiling the plain operations with
+`torch.compile` was fastest. For whole language models the step time ranged from 0.23 s
+(restricted gravity with values, 4 heads) to 0.62 s (N-body gravity, 8 heads), against 0.25 s
+for softmax attention. These are statements about the available software, not about the
+arithmetic: per pair of tokens, a gravity weight costs a few more operations than a softmax
+weight.
+
+**Static shapes.** `torch.compile` recompiles when tensor shapes change. MNIST digits have
+different numbers of inked pixels, so the Level 0 models keep the 351 largest pixel masses of
+every image (351 is the largest number of nonzero pixels in any MNIST image) and pad with zero
+masses, which exert no force. The computation is exact and the shapes are fixed.
+
+**A restart, and what it changed.** At about 01:33 UTC on the second day the machine
+restarted and every running job died. One run lost 600 steps of work and one lost its final
+evaluation. After that, every training script saves a checkpoint (model, moving-average
+model, optimiser state, random-number state) every few hundred steps and resumes from it
+when restarted. I checked that a run killed right after its first checkpoint and restarted
+finishes with exactly the same numbers as an uninterrupted run, for the language-model,
+classifier and generator scripts. The interacting-probe classifier had finished training and
+saved its final weights when the restart killed its final evaluation; the evaluation was
+rerun from the saved weights.
 
 # 9. Limitations
 
-TODO: write after the results. Points to cover: small scale and CPU only; single seeds; the
-softplus input encoding in the generator; Level 0 read-out is a linear map; probes do not
-interact in the main model; what "could be built" ignores (real stars are not test
-particles, softening, the pixel masses are pinned in place); particle-mesh mixer not tried in
-a trained model.
+**Scale.** All models are small and were trained for minutes to a few hours on a CPU. Whether
+gravitational token mixing closes the gap to softmax attention at larger scale, or widens it,
+is not known from these experiments.
+
+**One run per configuration.** Every number comes from a single training run with seed 0.
+Differences of a few tenths of a percent on MNIST (tens of test images), or a few hundredths
+of a nat per character, are within the variation that a different seed could produce. I say
+so next to each comparison where it applies. TODO: revisit once all results are in.
+
+**"Could be built."** The Level 0 models are simulations of Newtonian gravity, and the
+checks of Section 4.3 show that they compute with the continuous dynamics. They are still
+idealisations. The pixel masses are pinned in place and do not feel the probes; a real mass
+distribution would itself move. The probes are test particles, which real bodies only
+approximate. The force is softened at one pixel, as in every N-body code, which a real
+system of point masses would match only if its bodies were extended clouds. And the read-out
+is a linear map computed by a digital computer, except in the moons variant.
+
+**The generator's input encoding.** In the Level 0 generator, pixel values in $[-1, 1]$
+become masses through a softplus. This is an encoding of the input, like the
+mass-to-light ratio, but it is a nonlinear one, and a purist could count it as computation
+done outside the physics.
+
+**Untried ideas.** The particle-mesh solver was built and tested but not used inside a
+trained model. The Gauss-law kernel was tried in one language model only.
 
 # Appendix A. Reproduction
 

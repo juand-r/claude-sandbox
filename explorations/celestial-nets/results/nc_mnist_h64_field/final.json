@@ -1,0 +1,16 @@
+{
+  "name": "nc_mnist_h64_field",
+  "params": 2315,
+  "n_sources": 351,
+  "val_acc": 0.9354,
+  "test_acc": 0.9189,
+  "test_loss": 0.28803511714935304,
+  "test_acc_dt_over_4": 0.9189,
+  "energy_rel_error": {
+    "median": 0.000469692429760471,
+    "p95": 0.000833252677693963,
+    "max": 0.0011452006874606013
+  },
+  "train_time_s": 373.59541177749634,
+  "upsilon": 2.28037691116333
+}
