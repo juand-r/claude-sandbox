@@ -380,3 +380,14 @@ seed spread of D (share near 0); then the fly's partners at fixed distance are w
 random ones, or reciprocity or the sign mix matter, and this design cannot tell which.
 Anything between is reported as a share with its bootstrap interval, not rounded to either
 story. If Y is better than D, the distance is not the cause and the layered constraint helps.
+
+22:34 Started a read-only workflow (timing-across-studies, run wf_00285804-1f8) on the 12 cited
+studies, from the local clones in the scratchpad (same commits as refs.bib) and Cho et al.'s
+paper text. It extracts, per study: updates of the network per input symbol, which neurons
+take the input and which are read, the input-to-readout path length in the real and control
+graphs when reported, any route that lets the input bypass the graph, the control and the
+result; one verifier per group re-checks every field. Purpose: the discussion's comparison
+with earlier work. If the studies where the real wiring lost are those where the current
+symbol could not reach the readout in time, that would connect their results to the timing
+argument of the distance section; it would be a pattern across a dozen unlike studies, so it
+can only be a hypothesis, stated with its exceptions.
