@@ -14,6 +14,7 @@ import { Streets } from './enemy_streets.js';
 const STREETS = 'data/enemy/streets.bin';
 const FULL = 22, LEAST = 48;                                       // all bristles are drawn up to this distance, metres; never fewer than this
 const SHADOW_STRANDS = 150;
+const NET_MS = 1;                                                  // time for preparing the net of streets in one frame, until it is ready
 const OUT = 3.4;                                                   // the test whether the sun reaches him starts so far outside of him, metres
 
 export class Enemy {
@@ -35,7 +36,7 @@ export class Enemy {
   // Puts him into any pose without a player, for pictures and tests: docs/ENEMY.md
   async demo(name, t, options) { this.demonstration = null; this.ready = false; const { Demo } = await import('./enemy_demo.js'); this.demonstration = new Demo(this, name, t, options); this.streets(); this.ready = true; }
 
-  streets() { this.loading ??= load(STREETS).then((d) => { this.brain.streets = new Streets(d); }); }
+  streets() { this.loading ??= load(STREETS).then((d) => { this.net = new Streets(d, { now: false }); }); }
 
   init() {
     const { g } = this, { gpu } = g, gl = gpu.gl, m = stiffParts(), s = gpu.buffer(strands()), size = STRAND_FLOATS * 4;
@@ -53,6 +54,7 @@ export class Enemy {
 
   update(g, dt) {
     if (g.mode === 'play') this.streets();
+    if (this.net && !this.brain.streets && this.net.go(this.demonstration ? Infinity : NET_MS)) this.brain.streets = this.net;
     this.moved = false; this.done = this.ready !== false;
     if (this.demonstration) this.done = this.demonstration.update(dt); else this.advance(dt);
     if (this.visible) this.light(g, this.demonstration?.still ? 1 : dt);

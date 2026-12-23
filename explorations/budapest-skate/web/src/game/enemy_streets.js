@@ -12,35 +12,41 @@ import { clamp } from '../core/math.js';
 const XZ = 0.5, WIDTH = 0.5;                                       // units of the file, metres
 const CELL = 128;                                                  // the index that finds streets near a place
 const WALKERS = 1;                                                 // flag: a street without cars
+const PORTION = 256;                                               // streets that are prepared between two looks at the clock
 
 export class Streets {
-  constructor({ meta, arrays }) {
+  // now = false: the caller lets go(ms) run until it says true.  All at once would stop the game for a twentieth of a second.
+  constructor(data, { now = true } = {}) { this.work = this.build(data); if (now) this.go(Infinity); }
+  go(ms) { const t = performance.now(); let r; do r = this.work.next(); while (!r.done && performance.now() - t < ms); return r.done; }
+
+  *build({ meta, arrays }) {
     const p = arrays.p, e = arrays.e, n = this.count = e.length / 2, m = p.length / 2;
     this.names = meta.names; this.reach = meta.reach;
     this.p = p; this.w = [arrays.w.subarray(0, m), arrays.w.subarray(m)]; this.first = new Uint32Array(n + 1); this.flags = new Uint8Array(n); this.name = new Uint16Array(n);
     this.length = new Float32Array(n); this.ends = new Uint32Array(n * 2);
     const node = new Map(), id = (i) => { const k = p[i * 2] * 65536 + p[i * 2 + 1]; let v = node.get(k); if (v === undefined) node.set(k, v = node.size); return v; };
     for (let i = 0, q = 0; i < n; i++) {
+      if (i % PORTION === 0) yield;
       const c = e[i * 2] & 255; this.flags[i] = e[i * 2] >> 8; this.name[i] = e[i * 2 + 1]; this.first[i] = q;
       let l = 0; for (let k = q + 1; k < q + c; k++) l += Math.hypot(p[k * 2] - p[k * 2 - 2], p[k * 2 + 1] - p[k * 2 - 1]) * XZ;
       this.length[i] = l; this.ends[i * 2] = id(q); this.ends[i * 2 + 1] = id(q + c - 1); q += c; this.first[i + 1] = q;
     }
     // the streets that meet at each junction: edge * 2 + end
-    const at = this.at = new Uint32Array(node.size + 1), list = this.list = new Uint32Array(n * 2);
-    for (const v of this.ends) at[v + 1]++;
+    const at = this.at = new Uint32Array(node.size + 1), list = this.list = new Uint32Array(n * 2), ends = this.ends;
+    for (let k = 0; k < n * 2; k++) { if (k % (8 * PORTION) === 0) yield; at[ends[k] + 1]++; }
     for (let i = 0; i < node.size; i++) at[i + 1] += at[i];
-    const next = at.slice(); this.ends.forEach((v, k) => { list[next[v]++] = k; });
+    const next = at.slice(); for (let k = 0; k < n * 2; k++) { if (k % (8 * PORTION) === 0) yield; list[next[ends[k]]++] = k; }
     // which streets pass through each square of CELL metres.  Counted first, then filled in; one street may stand twice in a square.
-    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let k = 0; k < p.length; k += 2) { if (p[k] < x0) x0 = p[k]; if (p[k] > x1) x1 = p[k]; if (p[k + 1] < z0) z0 = p[k + 1]; if (p[k + 1] > z1) z1 = p[k + 1]; }
+    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let k = 0; k < p.length; k += 2) { if (k % (32 * PORTION) === 0) yield; if (p[k] < x0) x0 = p[k]; if (p[k] > x1) x1 = p[k]; if (p[k + 1] < z0) z0 = p[k + 1]; if (p[k + 1] > z1) z1 = p[k + 1]; }
     const C = CELL / XZ, g = this.grid = { i: Math.floor(x0 / C), j: Math.floor(z0 / C) }; g.nx = Math.floor(x1 / C) - g.i + 1; g.nz = Math.floor(z1 / C) - g.j + 1; const head = g.head = new Uint32Array(g.nx * g.nz + 1); let put = null;
-    const pass = (visit) => {
-      for (let i = 0; i < n; i++) for (let k = this.first[i], last = -1; k < this.first[i + 1] - 1; k++) {
+    const pass = function* (visit) {
+      for (let i = 0; i < n; i++) { if (i % PORTION === 0) yield; for (let k = this.first[i], last = -1; k < this.first[i + 1] - 1; k++) {
         const ax = p[k * 2], az = p[k * 2 + 1], dx = p[k * 2 + 2] - ax, dz = p[k * 2 + 3] - az, m = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (C / 2)));
         for (let j = 0; j <= m; j++) { const c = (Math.floor((az + dz * j / m) / C) - g.j) * g.nx + Math.floor((ax + dx * j / m) / C) - g.i; if (c !== last) { visit(c, i); last = c; } }
-      }
-    };
-    pass((c) => { head[c + 1]++; }); for (let c = 0; c < g.nx * g.nz; c++) head[c + 1] += head[c];
-    g.list = new Uint32Array(head[g.nx * g.nz]); put = head.slice(); pass((c, i) => { g.list[put[c]++] = i; });
+      } }
+    }.bind(this);
+    yield* pass((c) => { head[c + 1]++; }); for (let c = 0; c < g.nx * g.nz; c++) head[c + 1] += head[c];
+    g.list = new Uint32Array(head[g.nx * g.nz]); put = head.slice(); yield* pass((c, i) => { g.list[put[c]++] = i; });
   }
 
   x(k) { return this.p[k * 2] * XZ; }

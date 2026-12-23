@@ -9,6 +9,8 @@ import { rng } from '../web/src/core/math.js';
 import { streets } from './enemy_stage.mjs';
 
 const r = rng(11), out = {};
+const file = ['../web/data/enemy/streets.bin', '/home/user/claude-sandbox/explorations/budapest-skate/web/data/enemy/streets.bin'].map((f) => (f.startsWith('/') ? f : new URL(f, import.meta.url).pathname)).find((f) => fs.existsSync(f));
+const read = () => { let b = fs.readFileSync(file); if (b[0] === 0x1f && b[1] === 0x8b) b = zlib.gunzipSync(b); return parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
 
 test('the nearest street is the same as by brute force', () => {
   const list = Array.from({ length: 300 }, () => { let x = r() * 3000 - 1500, z = r() * 3000 - 1500; return { points: Array.from({ length: 2 + Math.floor(r() * 5) }, () => [Math.round((x += r() * 160 - 80) * 2) / 2, Math.round((z += r() * 160 - 80) * 2) / 2]), left: 5, right: 7 }; });
@@ -52,6 +54,11 @@ test('a line that runs along a wall: he keeps his distance, and is never pushed 
   const narrow = streets([{ points: [[0, 0], [0, -40]], left: 3, right: 1 }]).path(0, -20, 15, 15), q = narrow.room(10, R); assert.equal(q[0], q[1]); assert.equal(Math.abs(q[0]), 1);
 });
 
+test('the net prepared in portions is the same as at once', { skip: !file && 'streets.bin is not here' }, () => {
+  const data = read(), A = new Streets(data), B = new Streets(data, { now: false }); let portions = 0; while (!B.go(0)) portions++; assert.ok(portions > 100, `${portions} portions`);
+  for (const k of ['length', 'ends', 'at', 'list', 'first', 'flags', 'name']) assert.deepEqual(A[k], B[k], k); assert.deepEqual(A.grid, B.grid);
+});
+
 test('cut() keeps the stretch around the start that is allowed', () => {
   const p = streets(crossing).path(0, -50, 40, 40, { toward: [0, -90] }), z0 = p.at(p.start, 0, out).z; p.cut((x, z) => z > -70 && z < -30); assert.ok(Math.abs(p.at(p.start, 0, out).z - z0) < 1e-9); assert.ok(Math.abs(p.at(0, 0, out).z + 31) <= 1.01); assert.ok(Math.abs(p.at(p.length, 0, out).z + 69) <= 1.01); assert.ok(p.length > 36 && p.length < 41); assert.deepEqual(p.room(5, 0), [-7, 8]);
   const one = streets(crossing).path(0, -50, 40, 40); one.cut(() => false); assert.equal(one.n, 2); assert.ok(Number.isFinite(one.at(0.5, 0, out).tx));
@@ -61,9 +68,8 @@ test('along() takes given points and the width of the streets there', () => {
   const p = streets(crossing).along([[0, -90], [0, -10]]); assert.equal(p.length, 80); assert.deepEqual(p.room(40, 0), [-8, 7]); assert.equal(p.name, 'Dob utca');
 });
 
-const file = ['../web/data/enemy/streets.bin', '/home/user/claude-sandbox/explorations/budapest-skate/web/data/enemy/streets.bin'].map((f) => (f.startsWith('/') ? f : new URL(f, import.meta.url).pathname)).find((f) => fs.existsSync(f));
 test('the real streets: names, widths, and paths that do not break off', { skip: !file && 'streets.bin is not here' }, () => {
-  let b = fs.readFileSync(file); if (b[0] === 0x1f && b[1] === 0x8b) b = zlib.gunzipSync(b); const S = new Streets(parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)));
+  const S = new Streets(read());
   const p = S.path(808, -347, 90, 90); assert.equal(p.name, 'Október 6. utca'); const [l, q] = p.room(p.start, 0); assert.ok(q - l > 11 && q - l < 17, 'about 13.5 m wide: ' + (q - l));
   let short = 0; for (let k = 0; k < 400; k++) { const e = Math.floor(r() * S.count), i = S.first[e], path = S.path(S.x(i), S.z(i), 60, 60); if (!path || path.length < 40) { short++; continue; } for (let s = 0; s < path.length; s += 3) { path.at(s, 0, out); assert.ok(Number.isFinite(out.x + out.z + out.tx + out.tz)); assert.ok(Math.abs(Math.hypot(out.tx, out.tz) - 1) < 1e-6); } }
   assert.ok(short < 60, `${short} of 400 places lie in dead ends shorter than 40 m`);
