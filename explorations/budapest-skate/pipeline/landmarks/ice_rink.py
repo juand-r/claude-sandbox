@@ -1,10 +1,11 @@
 """Hall of the City Park Ice Rink (Varosligeti Mujegpalya), 1893-1895 by Imre Francsek; renewed 2011.
 
 Plan: OpenStreetMap w25228492 (152.4 m long): middle block with three towers of windows, two glazed wings with octagonal pavilions, curved ends.
-Heights above the terrain at the origin, from a camera fitted to photograph 01 (seen from the castle island): promenade -1.47 m, string course 2.95, cornice of the side blocks 7.86, parapet of the corner
+Heights above the origin (see GROUND), from a camera fitted to photograph 01 (seen from the castle island): promenade -1.47 m (built at -1.20, see below), string course 2.95, cornice of the side blocks 7.86, parapet of the corner
 pavilions 9.64, cornice of the tower 12.63, top of its arch 15.27, clock gable 17.8, foot of the dome 17.6, top of the dome 22.45, tip of the spire 30.5; small domes 11.56 to 13.74, tip 16.5.
 Street side from photographs 08 and 09: the street lies 1 to 2 m above the origin, one storey is seen, stairs lead to a round porch.
-The promenade in front (own floor, steps down to the ice at -2.5 m) follows photographs 02, 05 and 06; the edge of the ice is OpenStreetMap w299440196.
+The promenade in front (own floor, one step down to the lake) follows photographs 02, 05 and 06; the edge of the ice is OpenStreetMap w299440196.
+The lake of the city stands at WATER, half a metre above the promenade measured in the photographs: the hall is lifted by 0.50 m and the promenade by another 0.27 m, so that it stays dry.
 Guessed: ornament over the windows, division of the end wings, railings.
 """
 import math
@@ -20,7 +21,10 @@ from kit import arched, rect  # noqa: E402
 import shared_g9 as S  # noqa: E402
 
 E, N, FRONT = 2987.89, 1863.01, 43.3
-WALK, STRING, CORNICE, ICE = -1.47, 2.95, 7.86, -2.5
+WALK, STRING, CORNICE, ICE = -1.20, 2.95, 7.86, -1.48
+WATER = 102.41                                                     # altitude of the lake in terrain.npz
+GROUND = WATER - ICE                                               # altitude of z = 0; the terrain at the origin is 0.50 m lower
+FOOT = -0.6                                                        # walls of the street side begin here, under the terrain
 WING_GLASS, WING_EAVES, WING_ROOF = 3.35, 6.25, 8.1
 
 
@@ -186,11 +190,11 @@ def middle(k):
     for a, b in (((-19.8, 7.5), (-19.8, -9.7)), ((20.3, -9.7), (20.3, 7.6)), ((-13.5, -9.7), (-13.5, -9.4)), ((14.5, -9.4), (14.5, -9.7))):
         with k.along(a, b) as L:
             front(k, L, (), upper=False)
-    for a, b, n in (((20.0, 7.6), (8.0, 7.6), 3), ((-7.4, 7.6), (-19.6, 7.6), 3)):
+    for a, b, n in (((20.3, 7.6), (8.0, 7.6), 3), ((-7.4, 7.6), (-19.8, 7.6), 3)):
         with k.along(a, b) as L:                                   # street side
             w = [arched((i + 0.5) * L / n + d, 3.0, 0.95, 2.9, n=k.seg(6, 2)) for i in range(n) for d in (-0.62, 0.62)] if k.lod < 2 else []
             with k.use("wall"):
-                k.wall(L, CORNICE - 0.2, w, z=0.2, depth=0.35, glass="glass", frame="trim", bars=(1, 2))
+                k.wall(L, CORNICE - FOOT, w, z=FOOT, depth=0.35, glass="glass", frame="trim", bars=(1, 2))
             with k.use("trim"):
                 k.box(L, 0.24, 0.18, L / 2, -0.06, 2.65, bottom=True)
                 for i in range(n if k.lod < 2 else 0):
@@ -219,10 +223,10 @@ def middle(k):
         k.lathe([(8.2, CORNICE + 0.28), (3.0, CORNICE + 1.4), (0, CORNICE + 1.7)], k.seg(18, 8), 0.3, 3.2, 0, a0=30, a1=150)
     with k.use("base"), k.at(0.3, 11.0, 0, yaw=180):
         k.box(5.4, 1.8, 2.5, 0, 0.3, -0.1)
-        with k.at(0, -0.6 - 6 * 0.32, 0):
-            k.stairs(4.6, 6, (2.4 - 1.25) / 6, 0.32, 1.25)
+        with k.at(0, -0.6 - 8 * 0.32, 0):
+            k.stairs(4.6, 8, (2.4 - 0.85) / 8, 0.32, 0.85)
         for s in (-1, 1):
-            k.box(0.5, 3.0, 1.9, s * 2.55, -1.6, 0.9)
+            k.box(0.5, 3.6, 2.4, s * 2.55, -1.9, 0.4)
 
 
 ROOF_ROWS = [(0.0, WING_EAVES - 0.05), (0.02, WING_EAVES + 0.35), (0.10, WING_EAVES + 0.95), (0.24, WING_EAVES + 1.45), (0.46, WING_ROOF - 0.05), (1.0, WING_ROOF - 0.30)]
@@ -252,9 +256,9 @@ def strip(k, path, back, step=3.9):
         with k.along(c, d) as L:
             n = max(1, round(L / 4.2))
             with k.use("wall"):
-                k.wall(L, WING_ROOF - 0.9, [arched((j + 0.5) * L / n + e, 3.0, 0.9, 2.5, n=k.seg(4, 2)) for j in range(n if k.lod < 2 else 0) for e in (-0.6, 0.6)], z=0.2, depth=0.3, glass="glass")
+                k.wall(L, WING_ROOF - 0.7 - FOOT, [arched((j + 0.5) * L / n + e, 3.0, 0.9, 2.5, n=k.seg(4, 2)) for j in range(n if k.lod < 2 else 0) for e in (-0.6, 0.6)], z=FOOT, depth=0.3, glass="glass")
             with k.use("trim"):
-                k.box(L, 0.5, 0.35, L / 2, -0.05, WING_ROOF - 0.7, bottom=True)
+                k.box(L, 0.5, 0.45, L / 2, -0.05, WING_ROOF - 0.7, bottom=True)
     rows = ROOF_ROWS if k.lod < 2 else ROOF_ROWS[::5]
     A, B = np.array(path, float), np.array(back, float); u = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(A, axis=0), axis=1))])
     with k.use("roof"):
@@ -278,7 +282,7 @@ def octagon(k, s):
         with k.along(a, b) as L:
             w = [arched(L / 2 + e, 3.0, 0.95, 2.9, n=k.seg(6, 2)) for e in (-2.9, -1.7, 1.7, 2.9)] if L > 9 and abs(a[1] - b[1]) < 0.1 and k.lod < 2 else []
             with k.use("wall"):
-                k.wall(L, CORNICE, w, z=0, depth=0.35, glass="glass", frame="trim", bars=(1, 2))
+                k.wall(L, CORNICE - FOOT, w, z=FOOT, depth=0.35, glass="glass", frame="trim", bars=(1, 2))
     body = path + [(x[2], BACK), (x[3], BACK)]
     with k.use("trim"):
         S.cornice(k, body, 0.50, 0.62, CORNICE - 0.30, closed=True); k.sweep([(0.05, 0), (0.05, 0.75), (0.16, 0.80), (0.16, 0.94), (-0.28, 0.94), (-0.28, 0)], body, closed=True, z=CORNICE + 0.28)
@@ -305,7 +309,7 @@ def promenade(k):
     inner = [(-73.5, LAKE(-73.5) + edge), (73.5, LAKE(73.5) + edge)] + poly[2:]
     with k.use("walk"):
         k.flat(inner, WALK)
-    n = 4; rise = (WALK - ICE - 0.05) / (n + 1); run = edge / n
+    n = 1; rise = (WALK - ICE - 0.05) / (n + 1); run = edge / n
     with k.use("edge"):
         for i in range(n + 1):
             y = lambda x, i=i: LAKE(x) + edge - i * run; z = WALK - i * rise; zz = z - rise if i < n else ICE - 0.6
@@ -338,10 +342,11 @@ def build(k):
         with k.along(a, b) as L, k.use("wall"):
             top = [(t * L if path is END_R[0] else (1 - t) * L, z) for t, z in ROOF_ROWS]
             k.wall(L, 1.0, outline=[(0, WALK), (L, WALK)] + sorted(top, reverse=True), z=WALK)
+            k.box(0.3, 0.3, WING_EAVES - STRING, 0.15 if path is END_R[0] else L - 0.15, 0.16, STRING)   # closes the end of the glazed gallery
     promenade(k)
     for x, p in ((-58, 40), (-30, 45), (-14, 60), (0.4, 170), (14, 60), (30, 45), (58, 40)):
         k.flood(x, -18.2, WALK + 0.3, p, (0, 1))
 
 
 if __name__ == "__main__":
-    S.export("ice_rink", build, e=E, n=N, front=FRONT, replaces=["w25228492"], info={"name": "Városligeti Műjégpálya", "year": 1895}, cut=[floor_outline()])
+    S.export("ice_rink", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["w25228492"], info={"name": "Városligeti Műjégpálya", "year": 1895}, cut=[floor_outline()])

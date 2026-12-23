@@ -96,7 +96,7 @@ void main() {
 #endif
   vec3 n = s.normal;
   float nl = toon ? s.extra : dot(n, l), nv = max(dot(n, v), 0.02), nh = saturate(dot(n, h)), vh = saturate(dot(v, h));
-  vec3 f0 = mix(vec3(s.model == MODEL_GLASS ? 0.11 : 0.04), s.albedo, s.metal), diff = s.albedo * (1.0 - s.metal);
+  vec3 f0 = mix(vec3(s.model == MODEL_GLASS ? 0.11 : mix(0.04, 0.02, film)), s.albedo, s.metal), diff = s.albedo * (1.0 - s.metal);
   float a = max(s.rough * s.rough, 0.002);
   // far crowns are drawn on a smooth hull; extra tells how deep behind it a leaf lies, so that shadows on it are broken up like on real leaves
   // and no crown is as flat as the cards and pictures that show it: without some play in the depth the shadows of twigs run over it as long stripes along the light

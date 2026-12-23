@@ -42,7 +42,8 @@ In shaders the same values stand in the uniform block `Frame`: `uWeather` (wet, 
 | `vec3 toneMap(vec3 c, float saturation)` | `TONE` from `core/glsl.js` | things drawn over the finished picture in `drawOver(g, r)` |
 
 **`Surface.bare` is the share of snow and standing water that is kept away**: 1 on tram rails, grates and cleared pavements, about 0.6 in wheel tracks, 0 elsewhere (the default).
-Rain and snow need nothing else from the surfaces; they use the normal, the sky visibility and the roughness.
+Rain and snow need nothing else from the surfaces; they use the normal, the sky visibility and the roughness. While snow lies, `trodden()` in `world/ground.js` sets `bare` by the class of the ground:
+streets are slush, pavements are trodden in patches, parks and yards stay white. Snow with a high `bare` lies in patches and is grey.
 
 `drawOver(g, r)` is called for every feature after the tone curve, with the finished picture as target (output size, no depth buffer; compare with `r.t.depth` as `weather.js` does).
 
@@ -67,6 +68,9 @@ The exposure follows the light that falls on a street, not what the camera happe
 make up for all of the loss of light: rain is about a stop darker than sun, dusk two, night two and a half. One white balance is used for all light, so that sky and streets belong together:
 noon is white, evenings stay warm, the blue hour blue, grey days grey.
 
+Two corrections follow photographs and not physics (39 pictures of Budapest under a blue sky were measured: median of the sky 115, 161, 218; shade nearly grey). While the sun stands high, the open sky
+is drawn 20 per cent brighter and its colour 30 per cent stronger (`DAY_SKY`), and the light of the sky on walls and streets loses 30 per cent of its blue (`GREY_SHADE`). Both fade out between 30 and 8 degrees.
+
 ## Fog
 
 Haze belongs to the sky model: things far away take the colour of the horizon behind them. Fog and mist are layers that are even up to some height and thin out above; their sum along a ray has a
@@ -75,3 +79,17 @@ mornings, longest in autumn; it is torn into patches that drift.
 
 At night the fog is lit by the lamps of the city. The nearest 72 lamps get a halo each: light that is scattered once on its way to the eye falls off with 1 / distance from the lamp. It is drawn only
 in fog or mist.
+
+## Cost
+
+Counted, not timed on a graphics card (there was none). At 1080p, tier `high`, per frame:
+
+| Part | Texture reads, millions |
+|---|---|
+| tiles of the next key frame and rows of the shadow map | 0.15 clear, 0.5 fair, 0.6 broken, 1.2 overcast, 1.3 rain, 1.5 snow |
+| small picture of the finished sky | about 0.5 |
+| sky pass | 8 for each pixel of sky |
+| haze pass | 3 for each pixel |
+
+Memory: about 30 MB of textures at 1080p, 25 of them the three key frames. On the main thread the light for the hour takes about 0.1 ms, an answer of the sky worker
+(they come only while the sun or the haze changes) another 0.1 ms; everything else is below what the clock of the browser can measure. Rain is one draw of 24 000 triangles, snow one of 33 000, splashes one of 2 000.

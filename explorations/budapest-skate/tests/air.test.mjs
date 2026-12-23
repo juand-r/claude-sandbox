@@ -80,13 +80,15 @@ test('cover is the share of the map above its threshold', () => {
   assert.ok(closedCover(1) > 1.4 && closedCover(0.5) === 0.5);
 });
 
-test('halos: the lamps around a place come nearest first, with height, candela and tint', async () => {
+test('lamps: they stand where far.bin puts the corner of the grid, come nearest first, and another corner is an error', async () => {
   globalThis.WebGL2RenderingContext ??= class {};                   // modules of the world take constants from it
   const { Lamps } = await import('../web/src/world/lamps.js');
   // the record of pipeline/pack_lamps.py: x and z in half metres from the corner, their fractions, altitude in decimetres, height, 100 lumen and tint
-  const lamp = (x, z, y, lumen, tint) => { const a = x + 13312, b = z + 14336; return [Math.floor(a * 2), Math.floor(b * 2), Math.floor(a % 0.5 * 512) + 256 * Math.floor(b % 0.5 * 512), y * 10, 80, lumen / 100 + 256 * tint]; };
-  const near = lamp(1010.25, -300, 118.4, 7000, 1), far = lamp(1100, -300, 120, 2600, 2), other = lamp(-900, -300, 110, 7000, 0);
-  const g = { records: new Uint16Array([...other, ...far, ...near]), cells: new Map([['-1,0', { rx: -1, rn: 0, first: 0, count: 1 }], ['0,0', { rx: 0, rn: 0, first: 1, count: 2 }]]) }, at = (reach, most) => Lamps.prototype.around.call(g, 1000, -300, reach, most);
+  const corner = [-13312, -16384], lamp = (x, z, y, lumen, tint) => { const a = x - corner[0], b = z - corner[1]; return [Math.floor(a * 2), Math.floor(b * 2), Math.floor(a % 0.5 * 512) + 256 * Math.floor(b % 0.5 * 512), y * 10, 80, lumen / 100 + 256 * tint]; };
+  const near = lamp(1010.25, -300, 118.4, 7000, 1), far = lamp(1020, -340, 120, 2600, 2), other = lamp(-900, -300, 110, 7000, 0);
+  const g = Object.assign(Object.create(Lamps.prototype), { g: { far: { meta: { corner } } }, records: new Uint16Array([...other, ...far, ...near]), cells: new Map([['-1,0', { rx: -1, rn: 0, first: 0, count: 1 }], ['0,0', { rx: 0, rn: 0, first: 1, count: 2 }]]) }), at = (reach, most) => g.around(1000, -300, reach, most);
   const two = at(190, 9); assert.equal(two.length, 8); assert.ok(Math.abs(two[0] - 1010.25) < 0.01 && Math.abs(two[1] - 118.4) < 0.01 && Math.abs(two[2] + 300) < 0.01);
-  assert.equal(Math.floor(two[3] / 4), 840); assert.equal(two[3] % 4, 1); assert.equal(two[7] % 4, 2); assert.equal(at(50, 9).length, 4); assert.equal(at(190, 1).length, 4);
+  assert.equal(Math.floor(two[3] / 4), 840); assert.equal(two[3] % 4, 1); assert.equal(two[7] % 4, 2); assert.equal(at(30, 9).length, 4); assert.equal(at(190, 1).length, 4);
+  const lit = g.of(0, 0); assert.equal(lit.length, 10); assert.ok(Math.abs(lit[5] - 498.25) < 0.01 && Math.abs(lit[6] - 212) < 0.01);   // from the centre of the region
+  g.check(); g.g.far.meta.corner = [-13312, -14336]; assert.throws(() => g.check(), /different corners/);
 });
