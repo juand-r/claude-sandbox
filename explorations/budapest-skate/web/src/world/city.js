@@ -42,7 +42,6 @@ export class City {
       w.postMessage({ init: { fields: this.index.buildingFields, pieces: this.pieces.meshes } });
       return w;
     });
-    this.next = 0;
   }
 
   ready() { this.pieces.finish(this.g.gpu); L.setLooks(this.g.gpu, this.prog.ground.full, this.index.looks); }   // all programs are compiled
@@ -64,7 +63,7 @@ export class City {
     want.sort((a, b) => a[0] - b[0]);
     for (const [d, x, key] of want) {
       if (this.flying >= 4 || this.queue.length > 3 || !this.layers.length) break;
-      const worker = this.workers[this.next++ % this.workers.length];
+      const worker = this.workers[(Math.floor(x.rx / 2) + Math.floor(x.rn / 2)) & 1];        // neighbours to the same one: in a release they lie in one pack (tools/packs.mjs)
       this.regions.set(key, { key, state: 'loading', dist: d, x, worker, cut: 0 });
       this.flying++;
       worker.postMessage({ id: key, lamps: this.g.lamps?.of(x.rx, x.rn), url: new URL(DATA + `city/r_${x.rx}_${x.rn}.bin`, document.baseURI).href });

@@ -266,7 +266,11 @@ Same as the files that exist: short functions, comments that say why, no dead co
 
 Binary files are fetched only with `load(url)` from `core/container.js` (in workers too). The reason: a page on claude.ai may load text, pictures and sound, but its
 visitors do not get binary files (tested on 23 December in the viewer: `.bin` gives status 415; json, txt, csv, wav, wasm, png, webp, jpg and svg are served).
-`node tools/release.mjs <folder>` makes a copy of `web/` for that host in which every `.bin` is wrapped as base64 in a JSON file, and prints the upload batches.
+One version of a page there also holds at most 512 files (refused with "manifest exceeds 512 entries", 23 December), and the game has more than 1,100.
+`node tools/release.mjs <folder>` makes a copy of `web/` for that host and prints the upload batches. In it nearly all files of `data/` are joined in packs, `data/packs/<name>.json`,
+with the files in base64. `tools/packs.mjs` puts together what is needed together: up to 2 x 2 neighbouring regions (at most 2 MB), 4 x 4 squares of the far ground, landmarks that stand
+near each other, materials. `core/form.js` then holds the table of the packs, and `getFile` of `core/net.js` takes each file out of its pack; no other part of the game notices. Each thread
+keeps the four packs used last, so neighbouring regions are always asked for by the same worker (`world/city.js`). All files are therefore fetched with `getFile` or `load`, never with `fetch`.
 `WEB_DIR=<folder> DATA_DIR=/nonexistent node tools/shot.mjs ...` runs such a copy. Also tested in the viewer: module workers from own files, WebGL 2, audio worklets,
 `localStorage` and gamepads work; there is no shared memory (`SharedArrayBuffer`).
 

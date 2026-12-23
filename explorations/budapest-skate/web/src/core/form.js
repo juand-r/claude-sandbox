@@ -1,2 +1,3 @@
-// claude.ai does not give binary files to visitors, so tools/release.mjs wraps every .bin file in a JSON file there and sets this to true.
-export const WRAPPED = false;
+// Which files of data/ lie in which pack: {name of the pack: 'path path ...'}, or null.  tools/release.mjs writes this line for the page on claude.ai,
+// which gives no binary files to visitors and holds at most 512 files.  Without packs every file is loaded by itself.
+export const PACKS = null;
