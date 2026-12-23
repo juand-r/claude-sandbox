@@ -397,14 +397,16 @@ class Joiner {
             size_t pick = 0;
             for (; pick < lines.size(); pick++) {
                 const auto& [d, h, i, k] = lines[pick];
-                bool free = opens(outer, i, holes[h][k]) && !crosses(outer[i], holes[h][k], outer);
+                const bool touch = outer[i] == holes[h][k];          // then the line has no length, and the first side of the hole must start inside
+                bool free = opens(outer, i, touch ? holes[h][(k + 1) % holes[h].size()] : holes[h][k]) && !crosses(outer[i], holes[h][k], outer);
                 for (const Loop& o : holes) free = free && !crosses(outer[i], holes[h][k], o);
                 if (free) break;
             }
             const auto [d, h, i, k] = lines[pick < lines.size() ? pick : 0];
             Loop way(holes[h].begin() + k, holes[h].end());
             way.insert(way.end(), holes[h].begin(), holes[h].begin() + k + 1);
-            way.push_back(outer[i]);
+            if (outer[i] == holes[h][k]) way.erase(way.begin());
+            else way.push_back(outer[i]);
             outer.insert(outer.begin() + i + 1, way.begin(), way.end());
             holes.erase(holes.begin() + h);
         }
