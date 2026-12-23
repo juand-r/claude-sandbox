@@ -87,6 +87,8 @@ export class Trees {
 - State you must leave as you found it: depth test on with `gpu.depthTest(true)`, culling on, blending off, no vertex array bound.
 - Depth is reversed where the browser allows it (`gpu.reversed`); never compare depth by hand, use `viewZ`, `NEARER`, `SKY_DEPTH`.
 - Count your draws with `gpu.elements`, `gpu.arrays` or `gpu.stats`.
+- `awake = true` on a feature: it is updated also while the world stands still behind a menu (`g.paused`). The others get two more updates with `dt = 0`, then none.
+- Files: `getFile(url, read)` from `core/net.js` for text and pictures, `load(url)` for `.bin`. Both ask again after 0.5, 1.5 and 4 s, tell the page, and count the loaded bytes. Do not call `fetch` yourself (`tests/ui_logic.test.mjs` looks for it).
 - Randomness: `rng(seed)` and `hash(...)` from `core/math.js`, so that the city is the same on every machine.
 - Heavy work (meshes, decoding) belongs in a worker; the main thread may use about 3 ms per frame for uploads.
 - Regions come and go: `g.city.listeners.push((r) => ...)` is called when a region is ready; check `g.city.regions.has(key)` to drop your own data.
@@ -145,6 +147,13 @@ Format, materials and levels of detail are described in `docs/LANDMARK_KIT.md`.
 
 `g.mode`: `'title'`, `'play'` (skating, the city starts as a drawing) or `'explore'` (walk or fly through the finished city).
 
+Change it with `g.setMode(mode)`. `g.pause(true)` stops the world (menu, map, photo), `g.pause(false)` lets it go on. While it stands still nothing is drawn after 24 frames:
+call `g.redraw()` when something in the picture has changed.
+
+`g.settings` (`core/settings.js`): `get(key)`, `set(key, value)`, message `setting`. Keys: `quality resolution fov look invert tricks motion text rate` (values in `CHOICES`).
+Ready answers: `g.settings.calm` less motion is wanted (setting or system): no shaking, no wide field of view; `g.settings.fov` the field of view in radians;
+`g.settings.tier` the quality in use. `g.guess` is the quality that suits the graphics chip.
+
 `g.player` (written by the skating physics in `game/skate.js`, read by character, camera, sound, painting, enemies):
 
 | Field | Meaning |
@@ -185,8 +194,10 @@ Messages (`g.emit(name, data)`, `g.on(name, fn)`):
 | `district` | `{index, what: 'enter' 'task' 'real'}` | districts |
 | `enemy` | `{pos, what: 'coming' 'hit' 'turned' 'gone'}` | enemy |
 | `glass`, `pickup` | `{pos}`, `{pos, what}` | skate, missions |
-| `ui` | `{what}`: a click, opening, closing | ui |
+| `ui` | `{what: 'click' 'open' 'back' 'resume' 'map' 'photo' 'pause'}` for the sounds of the interface | ui |
 | `mode` | `{mode}` | loop |
+| `pause` | `{on}`: the world stops or goes on | loop |
+| `setting` | `{key, value}` | settings |
 
 ### Parts of the game and what they offer each other
 
@@ -201,7 +212,7 @@ Messages (`g.emit(name, data)`, `g.on(name, fn)`):
 | `g.missions` | `game/missions.js` | `list`, `active` null or `{id, title, step, text, target: [x, y, z], count, total, left}`, `offers` near the player, `start(id)`, `cancel()` |
 | `g.enemy` | `game/enemy.js` | `active`, `pos`, `colour` 0..1 how full of colour it is, `call(path)`, `dismiss()` |
 | `g.save` | `core/save.js` | `get(key)`, `set(key, value)`, `clear()`; browser storage as JSON, works without storage as well |
-| `g.ui` | `ui/ui.js` | `screen` `'title' 'play' 'pause' 'map' 'settings' 'photo' 'credits'`, `open(name)`, `say(text, seconds)` |
+| `g.ui` | `ui/ui.js` | `screen` `'title' 'play' 'pause' 'settings' 'keys' 'credits' 'again' 'map' 'photo' 'places' 'bar'` (`'play'`: nothing is open, also on the free walk), `open(name)`, `back()`, `say(text, seconds)` a spoken line, `travel({x, z, y, yaw, look, name, fly, task})` brings the player or the walker there with a soft change. A part that loads near the camera sets `done = false` meanwhile: the change waits for it, at most 3 s after the houses are there. Everything else: docs/INTERFACE.md |
 
 The rules of the design are in docs/PLAN.md; numbers for the movement in docs/reference.md, section 8.3; what we keep away from in its section 10.
 

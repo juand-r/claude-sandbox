@@ -3,6 +3,7 @@ import { h, svg, text, flag, hide, button } from './dom.js';
 import { signs } from './hints.js';
 import { CREDITS } from './credits.js';
 import { dateOf, clockText } from './day.js';
+import { distance } from './aim.js';
 import { note } from './trouble.js';
 import { CHOICES } from '../core/settings.js';
 
@@ -47,7 +48,7 @@ export class Menu {
   update() { if (this.el && !this.el.hidden && this.name === 'settings') this.live?.(); }
 
   pause() {
-    const { g, ui } = this, d = g.districts, s = g.score, a = g.missions?.active;
+    const { g, ui } = this, d = g.districts, s = g.score, a = g.missions?.active, next = g.missions?.next;
     if (g.mode === 'explore') {
       const p = g.cam.pos, near = ui.streets.ready ? ui.streets.near(p[0], p[2], 90) : null;
       return [h('h2', {}, near ? near.name : 'Above the city'), h('p', { class: 'where' }, near ? `${near.district}. kerület` : ''), h('dl', {}, h('dt', {}, 'Day'), h('dd', {}, dateOf(g.clock.day)), h('dt', {}, 'Hour'), h('dd', {}, clockText(g.clock.hour)), h('dt', {}, 'Weather'), h('dd', {}, g.weather)),
@@ -57,24 +58,26 @@ export class Menu {
     return [
       d && h('h2', {}, d.count === d.list.length ? 'All of Budapest is real' : `${d.count} of ${d.list.length} districts are real`), d && this.ticket(d),
       s && h('dl', {}, h('dt', {}, 'Points'), h('dd', {}, number(s.points)), h('dt', {}, 'Best row of tricks'), h('dd', {}, number(s.best)), h('dt', {}, 'Tasks done'), h('dd', {}, `${done} of ${all}`)),
-      a && h('div', { class: 'now' }, h('small', {}, a.title), h('p', {}, a.text), button('Leave this task', () => { g.missions.cancel(); this.write('pause'); }, { class: 'link' })),
+      a ? h('div', { class: 'now' }, h('small', {}, a.title), h('p', {}, a.text), button('Leave this task', () => { g.missions.cancel(); this.write('pause'); }, { class: 'link' }))
+        : next && h('div', { class: 'now' }, h('small', {}, 'Next'), h('p', {}, `${next.title}, ${distance(next.away ?? 0)} from here`), button('Go there', () => { ui.close(); ui.travel({ task: next.id, name: next.title }); }, { class: 'link' })),
     ].filter(Boolean);
   }
 
   ticket(d) {
     return h('ol', { class: 'thirteen' }, ...d.list.map((x) => h('li', { class: x.real ? 'real' : '', style: `--of:${x.color ?? 'var(--blue)'}`, 'aria-label': `${x.roman}, ${x.name}: ${x.real ? 'real' : `${x.done ?? 0} of ${x.tasks.length} tasks`}` },
-      h('b', {}, x.roman), h('span', {}, x.name), h('i', { 'aria-hidden': 'true' }, ...x.tasks.map((_, k) => h('s', { class: k < (x.done ?? 0) ? 'on' : '' }))))));
+      h('b', {}, x.roman), h('span', {}, x.name.startsWith(x.roman + '.') ? '' : x.name), h('i', { 'aria-hidden': 'true' }, ...x.tasks.map((_, k) => h('s', { class: k < (x.done ?? 0) ? 'on' : '' }))))),
+      h('li', { class: 'stamp', 'aria-hidden': 'true' }, h('b', {}, 'Budapest'), h('span', {}, 'one ticket, thirteen districts')));
   }
 
   keys() {
     const row = (b, what, dir) => { const s = signs(b, this.device); return s.length ? h('tr', {}, h('td', {}, ...s, dir && h('span', { class: 'plus' }, this.device === 'touch' ? 'and swipe' : 'and a direction')), h('td', {}, what)) : null; };
     const table = (name, ...rows) => h('table', {}, h('caption', {}, name), h('tbody', {}, ...rows.filter(Boolean)));
-    const devices = [['keyboard', 'keyboard'], ['pad', 'gamepad'], ['touch', 'touch']], simple = this.g.settings.get('tricks') === 'simple';
-    return [this.radio('device', devices, this.device, (v) => { this.device = v; const name = this.leaf; name.replaceChildren(h('h2', {}, TITLES.keys), ...this.keys()); name.querySelector(':checked').focus(); }), h('div', { class: 'tables' },
+    const same = signs('jump', this.device)[0]?.textContent === signs('up', this.device)[0]?.textContent, devices = [['keyboard', 'keyboard'], ['pad', 'gamepad'], ['touch', 'touch']], simple = this.g.settings.get('tricks') === 'simple';
+    return [this.radio('device', devices, this.device, (v) => { this.device = v; const name = this.leaf; name.replaceChildren(h('h2', {}, TITLES.keys), ...this.keys()); name.querySelector(':checked').focus(); }),
+      h('p', { class: 'aside' }, simple ? 'Tricks are simple: one key does what fits. In the settings you can choose every trick yourself.' : 'Tricks are advanced: the direction you hold chooses the trick, and you must land it.'), h('div', { class: 'tables' },
       table('Skating', row('move', 'push, steer, brake'), row('look', 'look around'), row('jump', 'hold to crouch, let go to jump'), row('trick', 'spin or flip in the air', !simple), row('grab', 'grab in the air', !simple), row('grind', 'slide on edges and rails', !simple), row('sprint', 'push harder'), row('camera', 'camera'), row('reset', 'back on the street')),
-      table('Walking and flying', row('move', 'walk or fly'), row('look', 'look around'), row('sprint', 'run, fly faster'), row('jump', 'jump'), row('up', 'up'), row('down', 'down'), row('fly', 'fly or walk')),
-      table('Everywhere', row('map', 'map'), row('pause', 'menu'), this.device === 'keyboard' && h('tr', {}, h('td', {}, h('kbd', {}, 'O')), h('td', {}, 'photo')), row('hide', 'hide the interface'), this.device === 'keyboard' && this.g.audio && h('tr', {}, h('td', {}, h('kbd', {}, 'N'), h('kbd', {}, 'B')), h('td', {}, 'music, all sound')))),
-      h('p', { class: 'aside' }, simple ? 'Tricks are simple: one key does what fits. In the settings you can choose every trick yourself.' : 'Tricks are advanced: the direction you hold chooses the trick, and you must land it.')];
+      table('Walking and flying', row('move', 'walk or fly'), row('look', 'look around'), row('sprint', 'run, fly faster'), row('jump', same ? 'jump; up while flying' : 'jump'), !same && row('up', 'up'), row('down', 'down'), row('fly', 'fly or walk'), this.device !== 'touch' && row('interact', 'hour, day, weather')),
+      table('Everywhere', row('map', 'map'), row('pause', 'menu'), this.device === 'keyboard' && h('tr', {}, h('td', {}, h('kbd', {}, 'O')), h('td', {}, 'photo')), row('hide', 'hide the interface'), this.device === 'keyboard' && this.g.audio && h('tr', {}, h('td', {}, h('kbd', {}, 'N'), h('kbd', {}, 'B')), h('td', {}, 'music, all sound'))))];
   }
 
   settings() {

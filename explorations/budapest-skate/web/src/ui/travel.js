@@ -14,10 +14,10 @@ export function regionsNear({ city }, places, r = NEAR) {
 }
 
 export class Travel {
-  constructor(g, ui) { this.g = g; this.ui = ui; this.busy = false; this.job = null; }
+  constructor(g, ui) { this.g = g; this.ui = ui; this.busy = false; this.job = null; this.next = null; }           // next: a page that was asked for on the way
   init() { this.el = h('div', { id: 'cover', hidden: true, role: 'status' }, this.name = h('b'), this.line = h('span')); this.ui.root.append(this.el); }
 
-  // to: {x, z} and, if known, yaw (radians), y, pitch, name; fly: true / false for the free walk; with y and pitch the camera stands exactly there
+  // to: {x, z} and, if known, yaw (radians), y, pitch, name; task: the id of a task, its own start is used while skating; fly: true / false for the free walk; with y and pitch the camera stands exactly there
   go(to) {
     const { g, ui } = this; if (this.busy) return;
     const cover = ui.screen === 'map' ? ui.map : null;             // the map itself hides the change
@@ -43,11 +43,11 @@ export class Travel {
       if (j.frames - j.ready < FRAMES) return;                     // a few frames for sharp edges
       j.step = 'show'; j.t = 0; g.skate?.hold?.(false); if (j.cover) ui.close(); flag(this.el, 'on', false);
     }
-    if (j.step === 'show' && j.t > FADE) { hide(this.el, true); this.job = null; this.busy = false; }
+    if (j.step === 'show' && j.t > FADE) { hide(this.el, true); this.job = null; this.busy = false; const n = this.next; this.next = null; if (n) ui.open(n); }
   }
 
   // ---- skating ----
-  skate(to) { const { g } = this; g.missions?.cancel?.(); const s = this.street(to); g.skate.place(s.x, s.z, s.yaw, to.y); }
+  skate(to) { const { g } = this; if (to.task) { g.missions.travel(to.task); return; } g.missions?.cancel?.(); const s = this.street(to); g.skate.place(s.x, s.z, s.yaw, to.y); }
 
   // ---- walking and flying ----
   visit(to) {

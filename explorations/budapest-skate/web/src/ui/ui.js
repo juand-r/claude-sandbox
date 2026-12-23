@@ -37,7 +37,10 @@ export class Ui {
     this.listen();
   }
 
-  async init(g) { if (!this.on) return; readLayout(); this.looks(); for (const p of this.parts) p.init?.(g); }
+  async init(g) {
+    if (!this.on) return; readLayout(); this.looks(); for (const p of this.parts) p.init?.(g);
+    if (g.tool) { document.getElementById('title').hidden = true; this.show('play'); this.streets.load(); }                 // a tool wants the interface, but not the title
+  }
 
   // ---- start ----
   // Called once by main.js.  The first view belongs to the wait: from the share `from` on the title counts its regions.
@@ -62,6 +65,7 @@ export class Ui {
     if (name === this.screen) return;
     if (!this.pages[name]) throw new Error(`There is no screen called "${name}"`);
     if (!this.on) { this.screen = name; return; }
+    if (this.travels.busy) { this.travels.next = name; return; }   // a page that stops the world would stop the loading of the streets
     this.trail.push([this.screen, document.activeElement]); this.g.input.release(); this.g.emit('ui', { what: name === 'map' || name === 'photo' || name === 'pause' ? name : 'open' }); this.show(name);
   }
 

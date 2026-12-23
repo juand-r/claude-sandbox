@@ -71,7 +71,9 @@ export class Hud {
   won(points) { this.wake(this.score); text(this.gain, '+' + number(points)); this.gain.classList.remove('up'); void this.gain.offsetWidth; this.gain.classList.add('up'); }
 
   // ---- signs ----
-  district(i) { const d = this.g.districts?.list[i]; if (d) this.plate.show(`${d.roman}. kerület`, d.name, d.real ? 'real' : `${d.done ?? 0} of ${d.tasks.length} done`); }
+  district(i) {                                                    // two districts have no name but their number
+    const d = this.g.districts?.list[i], ker = `${d?.roman}. kerület`; if (d) this.plate.show(d.name === ker ? 'Budapest' : ker, d.name, d.real ? 'real' : `${d.done ?? 0} of ${d.tasks.length} done`);
+  }
 
   streets(now) {                                                   // a well-known street under the feet?
     const { streets } = this.ui, p = this.g.player?.pos ?? this.g.cam.pos; if (!streets.ready || this.g.mode === 'explore' && this.g.explore?.flying) return;
@@ -105,7 +107,7 @@ class Mark {
     this.goal[0] = t[0]; this.goal[1] = t[1] + LIFT; this.goal[2] = t[2]; g.cam.aspect = w / H;
     aim(g.cam, this.goal, w, H, this.edge, p);
     el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`; flag(el, 'out', !p.inside); if (!p.inside) this.arrow.style.transform = `rotate(${p.turn.toFixed(2)}rad)`;
-    const mid = Math.hypot(p.x - w / 2, p.y - H / 2) / H, fade = p.inside ? clamp((p.away - CLOSE) / 8, 0, 1) * clamp(0.55 + mid * 2, 0.55, 1) : 1; style(el, 'opacity', fade.toFixed(2));
+    const mid = Math.hypot(p.x - w / 2, p.y - H / 2) / H, fade = clamp((p.away - CLOSE) / 8, 0, 1) * (p.inside ? clamp(0.55 + mid * 2, 0.55, 1) : 1); style(el, 'opacity', fade.toFixed(2));
     text(this.far, distance(p.away)); text(this.disc, a ? String(a.step + 1) : '?'); flag(el, 'offer', !a);
   }
 }

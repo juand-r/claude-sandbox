@@ -42,7 +42,7 @@ export function drawLabels(c, m) {
   const active = g.mode === 'play' ? g.missions?.active : null; if (active?.target) dot(c, X(active.target[0]), Y(active.target[2]), rem * 0.5, INK.district, true);
   if (g.mode === 'play') for (const t of g.missions?.all ?? g.missions?.list ?? []) {
     const x = X(t.start[0]), y = Y(t.start[2]); if (!seen(x, y, 0)) continue; const r = rem * (s < 0.06 ? 0.27 : 0.42), box = [x - r, y - r, x + r, y + r];
-    if (t.result) tick(c, x, y, r); else dot(c, x, y, r, INK.district, false); room.take(box); out.push({ box, place: { name: t.title, sub: t.result ? 'a task, done' : 'a task', x: t.start[0], z: t.start[2], y: t.start[1] + 3, yaw: t.start[3] } });
+    if (t.result) tick(c, x, y, r); else dot(c, x, y, r, INK.district, false); room.take(box); out.push({ box, place: { name: t.title, task: t.id, sub: t.result ? 'a task, done' : 'a task', x: t.start[0], z: t.start[2], y: t.start[1] + 3, yaw: t.start[3] } });
     if (s > 0.12 && !t.result) { const f = `${0.92 * rem}px "Pamacs Hand"`, tw = width(c, f, t.title), b = [x + r + 4, y - rem * 0.6, x + r + 8 + tw, y + rem * 0.6]; if (room.free(b)) { c.font = f; c.textAlign = 'left'; write(c, t.title, x + r + 5, y, INK.district); c.textAlign = 'center'; room.take(b); } }
   }
   if (g.mode === 'play' && g.enemy?.active) { const x = X(g.enemy.pos[0]), y = Y(g.enemy.pos[2]); dot(c, x, y, rem * 0.5, INK.text, false); }

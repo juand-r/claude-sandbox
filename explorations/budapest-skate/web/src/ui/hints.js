@@ -39,8 +39,8 @@ export class Hints {
 // The signs in front of a hint: [keys], the stick, or a gesture.
 export function signs(b, device, pad = '') {
   const key = (k, c = '') => h('kbd', { class: c }, k);
-  if (b === 'move') return device === 'touch' ? [key('left thumb', 'word')] : device === 'pad' ? [key('L', 'round')] : moveKeys().map((k) => key(k));
-  if (b === 'look') return [device === 'touch' ? key('right thumb', 'word') : device === 'pad' ? key('R', 'round') : key('mouse', 'word')];
+  if (b === 'move') return device === 'touch' ? [key('left thumb', 'wide')] : device === 'pad' ? [key('L', 'round')] : moveKeys().map((k) => key(k));
+  if (b === 'look') return [device === 'touch' ? key('right thumb', 'wide') : device === 'pad' ? key('R', 'round') : key('mouse', 'wide')];
   if (b === 'hide') return device === 'keyboard' ? [key('H')] : [];
-  const n = nameOf(b, device, { pad }); return n ? [key(n, device === 'pad' && n.length === 1 ? 'round' : n.length > 2 ? 'word' : '')] : [];
+  const n = nameOf(b, device, { pad }); return n ? [key(n, device === 'pad' && n.length === 1 ? 'round' : n.length > 2 ? 'wide' : '')] : [];
 }

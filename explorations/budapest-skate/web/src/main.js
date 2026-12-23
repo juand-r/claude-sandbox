@@ -1,10 +1,10 @@
 // Start of the page.  The title stands in index.html and works before the game has arrived.  With ?tool=1 there is only the picture:
-// the tools (tools/shot.mjs, tests) wait for window.game.isReady or window.gameError and drive the game themselves.
+// the tools (tools/shot.mjs, tests) wait for window.game.isReady or window.gameError and drive the game themselves; ?tool=1&ui=1 shows the interface too.
 import { Start } from './ui/start.js';
 import { trouble, kindOf, watchFiles, watchGame } from './ui/trouble.js';
 
 const q = new URLSearchParams(location.search), tool = q.has('tool');
-document.documentElement.classList.toggle('tool', tool);
+document.documentElement.classList.toggle('tool', tool && !q.has('ui'));
 const start = new Start(document.getElementById('title')); watchFiles();
 const CODE = 0.04, INIT = 0.55;                                    // shares of the wait: until the program is here, until its parts are ready; the rest is the first view
 

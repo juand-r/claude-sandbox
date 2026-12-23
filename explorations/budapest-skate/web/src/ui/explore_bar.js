@@ -21,7 +21,7 @@ export class ExploreBar {
     this.day = h('input', { type: 'range', min: 1, max: 365, step: 1, 'aria-label': 'Day of the year', oninput: () => { g.clock.day = +this.day.value; g.redraw(); } });
     this.clock = h('b', { class: 'clock' }); this.date = h('span', { class: 'date' });
     this.rise = h('i', { class: 'sun' }, h('span')); this.fall = h('i', { class: 'sun' }, h('span'));
-    this.words = Object.keys(NAMES).map((k) => button(NAMES[k], () => this.turn(moments(g.clock.day)[k]), { class: 'word' })); this.lines = this.words.map(() => h('i', { class: 'lead' }));
+    this.words = Object.keys(NAMES).map((k) => button(NAMES[k], () => this.turn(moments(g.clock.day)[k]), { class: 'hour' })); this.lines = this.words.map(() => h('i', { class: 'lead' }));
     this.ruler = h('div', { class: 'ruler' }, this.rise, this.fall, h('div', { class: 'day' }, this.hour), ...this.lines, ...this.words);
     this.sky = h('div', { class: 'radio sky', role: 'radiogroup', 'aria-label': 'Weather' }, ...weathers(WEATHER).map(([k, name]) => this.choice('weather', k, name, () => { g.weather = k; g.redraw(); })));
     this.way = h('div', { class: 'radio way', role: 'radiogroup', 'aria-label': 'Way of moving' }, ...[['walk', 'walk'], ['fly', 'fly']].map(([k, name]) => this.choice('way', k, name, () => { if (g.explore.flying !== (k === 'fly')) g.explore.toggle(); })));

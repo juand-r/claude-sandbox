@@ -8,5 +8,7 @@ import { Landmarks } from './world/landmarks.js';
 import { Lights } from './render/lights.js';
 import { Probe } from './render/reflect.js';
 import { Explore } from './game/explore.js';
+import { Ui } from './ui/ui.js';
 
-export const FEATURES = [City, Far, Lamps, Solid, Models, Landmarks, Probe, Lights, Explore];
+// The interface comes first: while a page is open it takes the keys away from the others.
+export const FEATURES = [Ui, City, Far, Lamps, Solid, Models, Landmarks, Probe, Lights, Explore];

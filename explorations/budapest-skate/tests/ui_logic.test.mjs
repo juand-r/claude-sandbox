@@ -54,12 +54,13 @@ test('search: accents, capitals and the kind of road do not matter', () => {
   assert.deepEqual(search(i, '  '), []); assert.deepEqual(search(i, 'zzz'), []); assert.equal(fold('ŐŰőű Éva-köz 6.'), 'ouou eva koz 6');
 });
 
-test('the mark: straight ahead in the middle, to the side on the border, behind at the lower edge', () => {
+test('the mark: straight ahead in the middle, to the side on the border, behind at the side and never in the middle', () => {
   const cam = { pos: [0, 0, 0], forward: [0, 0, -1], right: [1, 0, 0], up: [0, 1, 0], fov: 60 * DEG }, e = { l: 40, t: 40, r: 40, b: 100 }, see = (...p) => aim(cam, p, 1000, 600, e);
   const a = see(0, 0, -50); assert.deepEqual([a.x, a.y, a.inside, a.away], [500, 300, true, 50]);
   const right = see(100, 0, -5); assert.ok(!right.inside && Math.abs(right.x - 960) < 1e-6 && Math.abs(right.turn - Math.PI / 2) < 0.7);
   const left = see(-100, 0, 1); assert.ok(!left.inside && Math.abs(left.x - 40) < 1e-6 && left.turn < 0);
-  const back = see(0, 5, 80); assert.ok(!back.inside && Math.abs(back.y - 500) < 1e-6 && Math.abs(Math.abs(back.turn) - Math.PI) < 0.01, 'behind is down');
+  const back = see(0, 5, 80); assert.ok(!back.inside && back.x === 960 && back.y > 300 && back.turn > Math.PI / 2, 'behind: turn by the right'); assert.equal(see(-60, 0, 40).x, 40, 'behind on the left');
+  const kept = {}; for (const x of [30, 6, -6, 3, -12]) assert.equal(aim(cam, [x, 0, 90], 1000, 600, e, kept).x, 960, 'straight behind it keeps its side'); assert.equal(aim(cam, [-30, 0, 90], 1000, 600, e, kept).x, 40);
   for (let i = 0; i < 400; i++) { const t = i / 400 * 2 * Math.PI, p = see(Math.sin(t) * 90, 30 * Math.sin(5 * t), -Math.cos(t) * 90); assert.ok(p.x >= 40 - 1e-6 && p.x <= 960 + 1e-6 && p.y >= 40 - 1e-6 && p.y <= 500 + 1e-6 && Number.isFinite(p.turn), `angle ${t}`); }
   assert.equal(distance(7.4), '7 m'); assert.equal(distance(347), '350 m'); assert.equal(distance(2345), '2.3 km');
 });

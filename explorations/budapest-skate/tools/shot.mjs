@@ -19,7 +19,8 @@ export async function slot() {                                     // a counting
   for (;;) {
     for (let i = 0; i < SLOTS; i++) {
       const f = path.join(LOCKS, String(i));
-      try { fs.writeFileSync(f, String(process.pid), { flag: 'wx' }); process.on('exit', () => fs.rmSync(f, { force: true })); return () => fs.rmSync(f, { force: true }); } catch (e) {
+      const free = () => { if (fs.existsSync(f) && +fs.readFileSync(f, 'utf8') === process.pid) fs.rmSync(f, { force: true }); };           // it may belong to somebody else by now
+      try { fs.writeFileSync(f, String(process.pid), { flag: 'wx' }); process.on('exit', free); return free; } catch (e) {
         if (e.code !== 'EEXIST') throw e;
         const pid = +(fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : 0);
         if (pid && !fs.existsSync(`/proc/${pid}`)) fs.rmSync(f, { force: true });          // its owner is gone

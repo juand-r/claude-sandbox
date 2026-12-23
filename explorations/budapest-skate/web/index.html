@@ -39,11 +39,11 @@
   #title.away { opacity: 0; pointer-events: none; }
   #title h1 { margin: 0; font-size: 1rem; }
   .word { display: block; width: min(36rem, 86vw, 88vh); height: auto; margin-left: -.8rem; overflow: visible; }
-  .word path { fill: none; stroke: var(--tint, var(--c)); stroke-width: calc(var(--w, 1px) * var(--thin, 1)); stroke-linecap: round; stroke-linejoin: round;
+  #cords path { fill: none; stroke: var(--tint, var(--c)); stroke-width: calc(var(--w, 1px) * var(--thin, 1)); stroke-linecap: round; stroke-linejoin: round;
     stroke-dasharray: 1.02; stroke-dashoffset: calc(1.02 - 1.02 * clamp(0, (var(--p) - var(--a)) / (var(--b) - var(--a)), 1)); }
   .word { --p: 0; transition: --p .9s cubic-bezier(.3, .1, .3, 1); }
   .word .sketch { --p: 1; --thin: .26; --tint: #8f8c86; transition: none; }
-  .word .rule { stroke: #c9c4b8; stroke-width: 1px; stroke-dasharray: none; stroke-dashoffset: 0; }
+  .word .rule { fill: none; stroke: #c9c4b8; stroke-width: 1px; stroke-dasharray: none; stroke-dashoffset: 0; }
   .c0, .c6 { --c: #26313a; } .c1, .c4 { --c: #1f4a63; } .c2 { --c: #2d3c46; } .c3 { --c: #2b6480; } .c5 { --c: #a63a24; } .c7 { --c: #1b3d52; }
   #title .line { margin: -.6rem 0 0; max-width: 31rem; font-size: 1.3rem; }
 
@@ -86,7 +86,7 @@
     #foot { left: calc(1.6rem + var(--left)); bottom: calc(.6rem + var(--bottom)); }
   }
   @media (prefers-reduced-motion: reduce) { .ticket, #title, .word { transition: none; } }
-  @media (forced-colors: active) { .ticket { border: 2px solid; } .ticket::before { -webkit-mask: none; mask: none; background: Canvas; } .word path { stroke: CanvasText; } .stub i.punched, .ticket[aria-pressed="true"] .stub i.hole { background: Highlight; } #title::before { background: Canvas; } }
+  @media (forced-colors: active) { .ticket { border: 2px solid; } .ticket::before { -webkit-mask: none; mask: none; background: Canvas; } #cords path { stroke: CanvasText; } .stub i.punched, .ticket[aria-pressed="true"] .stub i.hole { background: Highlight; } #title::before { background: Canvas; } }
 </style>
 </head>
 <body>

@@ -6,7 +6,8 @@ import { ROMAN } from './map_data.js';
 
 const REACH = 240, EVERY = 0.2;                                    // metres from the middle to the rim; seconds between two pictures
 const TILE = 256, KEPT = 14, WORK = 0.7;                           // pixels of a tile, tiles in memory, milliseconds of drawing per frame
-const GRID = 24;                                                   // samples of the paint across the dial
+const GRID = 48;                                                   // samples of the paint across the dial
+export const colour = (paint) => Math.min(1, Math.max(0, (paint - 0.3) / 0.4));       // the edge of the paint lies at 0.5 (game/paint.js)
 
 export class MiniMap {
   constructor(g, ui) {
@@ -63,7 +64,7 @@ export class MiniMap {
   // Where there is no paint yet the map is a drawing: without colour and lighter.
   pencil(c, px, at) {
     const { bits, m, l, mask, lead } = this;
-    for (let j = 0, k = 3; j < GRID; j++) for (let i = 0; i < GRID; i++, k += 4) bits.data[k] = 255 * (1 - Math.min(1, at(i, j)));
+    for (let j = 0, k = 3; j < GRID; j++) for (let i = 0; i < GRID; i++, k += 4) bits.data[k] = 255 * (1 - colour(at(i, j)));
     m.putImageData(bits, 0, 0);
     c.globalCompositeOperation = 'saturation'; c.drawImage(mask, 0, 0, px, px); c.globalCompositeOperation = 'source-over';
     l.globalCompositeOperation = 'copy'; l.drawImage(mask, 0, 0); l.globalCompositeOperation = 'source-in'; l.fillStyle = '#f7f5f0'; l.fillRect(0, 0, GRID, GRID); c.globalAlpha = 0.5; c.drawImage(lead, 0, 0, px, px); c.globalAlpha = 1;

@@ -28,7 +28,7 @@ const walk = (dir, rel, skip) => {
     else throw new Error(`${to}: this type is not served`);
   }
 };
-walk(WEB, '', (p) => ['data', 'studio.html', 'src/studio.js'].includes(p));        // the studio is a tool for the makers of models
+walk(WEB, '', (p) => ['data', 'studio.html', 'src/studio.js'].includes(p) || p.startsWith('src/ui/demo'));        // the studio is a tool for the makers of models, the demo one for the interface
 walk(DATA, 'data');
 if (!fs.readFileSync(path.join(out, 'src/core/form.js'), 'utf8').includes('WRAPPED = true')) throw new Error('form.js was not changed');
 

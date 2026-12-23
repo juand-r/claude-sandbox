@@ -9,7 +9,13 @@ import { serve } from '../tools/serve.mjs';
 
 const { chromium } = createRequire(new URL('../tools/shot.mjs', import.meta.url))('playwright');
 const SIZES = ['1920x1080', '1280x720', '390x844', '844x390', '820x1180'], LEAST = 4.5;
-const FINGERS = /^touch/, SETTLE = { map: 5200, 'map-walk': 5200, search: 6500, found: 6500, print: 1500, combo: 900, cover: 2600 };          // milliseconds until a scene stands still
+const FINGERS = /^touch/, MAPS = new Set(['map', 'map-walk', 'search', 'found']);
+// A scene stands still when nobody travels any more, the map is drawn and some frames have passed (a busy machine draws few per second).
+const settle = async (page, scene) => {
+  await page.waitForFunction((s) => { const { ui } = window.demo; return s === 'cover' ? document.querySelector('#cover span').textContent : !ui.travels.busy; }, scene, { timeout: 60000 });
+  if (MAPS.has(scene)) await page.waitForFunction(() => { const m = window.demo.ui.map; return m.town.ready && m.tiles.size && [...m.tiles.values()].every((t) => t.done); }, null, { timeout: 90000 });
+  await page.evaluate(() => new Promise((ok) => { let n = 0; const f = () => (++n > 30 ? ok() : requestAnimationFrame(f)); f(); })); await page.waitForTimeout(500);
+};
 
 // Runs in the page: everything that carries text, with the paper it stands on.
 function survey() {
@@ -29,7 +35,7 @@ function survey() {
     }
   }
   for (const i of root.querySelectorAll('input[type=search]')) if (seen(i)) out.texts.push({ s: i.value || i.placeholder, color: i.value ? getComputedStyle(i).color : getComputedStyle(i, '::placeholder').color, box: box(i.getBoundingClientRect()), size: 16, input: true });
-  const solid = '#title .word, #title .line, .ticket, #load, #foot, .dial, .task, .score .strip, .pot, .menu, .rate, .plate.in, .said, .hints, .combo, .mark b, #bar, #tag, .pad, .cartouche, .tools, .shut, .tip, .source, .panel, .print, .slip, .ruler .word, .ruler .sun span, .stick';
+  const solid = '#title .word, #title .line, .ticket, #load, #foot, .dial, .task, .score .strip, .pot, .menu, .rate, .plate.in, .said, .hints, .combo, .mark b, #bar, #tag, .pad, .cartouche, .tools, .shut, .tip, .source, .panel, .print, .slip, .ruler .hour, .ruler .sun span, .stick';
   const covered = document.querySelector('.page:not([hidden]):not(#map):not(#photo)'), list = [...root.querySelectorAll(solid)].filter((e) => seen(e) && e.getClientRects().length && (!covered || covered.contains(e) || e.closest('#notes')));
   for (let a = 0; a < list.length; a++) for (let b = a + 1; b < list.length; b++) {
     if (list[a].contains(list[b]) || list[b].contains(list[a])) continue; const p = list[a].getBoundingClientRect(), q = list[b].getBoundingClientRect(), x = Math.min(p.right, q.right) - Math.max(p.left, q.left), y = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
@@ -59,8 +65,8 @@ try {
       if (!names.includes(scene)) throw new Error(`No scene is called ${scene}`); if (!a.scenes && FINGERS.test(scene) && width > 1000 && height < width) continue;
       const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: phone ? 2 : 1, hasTouch: phone, isMobile: phone }), page = await context.newPage(), say = (...x) => { bad.push([size, scene, ...x]); };
       page.on('pageerror', (e) => say('error', e.message)); page.on('console', (m) => { if (m.type() === 'error') say('console', m.text()); });
-      await page.goto(`http://127.0.0.1:${port}/src/ui/demo.html`); await page.waitForFunction(() => window.demo); if (a.css) await page.addStyleTag({ content: a.css });
-      await page.evaluate((s) => window.demo.scene(s), scene); await page.waitForTimeout(SETTLE[scene] ?? 1100); await page.screenshot({ path: path.join(out, `${scene}_${size}.png`) }); count++;
+      await page.goto(`http://127.0.0.1:${port}/src/ui/demo.html`); await page.waitForFunction(() => window.demo); if (!phone) await page.mouse.move(width * 0.62, height * 0.47); if (a.css) await page.addStyleTag({ content: a.css });
+      await page.evaluate((s) => window.demo.scene(s), scene); await page.waitForTimeout(150); await settle(page, scene); await page.screenshot({ path: path.join(out, `${scene}_${size}.png`) }); count++;
       const s = await page.evaluate(survey); for (const c of s.cut) say('cut', ...c); for (const b of s.blocks) say('overlap', b);
       if (!a.quick) {
         await page.addStyleTag({ content: '#ui *, #ui *::before, #ui *::after, #ui *::placeholder { transition: none !important; } #ui *:not(svg):not(svg *) { color: transparent !important; -webkit-text-fill-color: transparent !important; }' }); await page.waitForTimeout(60);

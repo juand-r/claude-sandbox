@@ -95,6 +95,7 @@ def make_font(name):
     out = OUT / f"{name}.woff2"
     font.save(out)
     print(f"{out.name}: {out.stat().st_size} bytes, without {''.join(missing) or 'nothing'}")
+    (OUT / f"{name}-licence.txt").write_bytes(fetch(path.split("/")[0] + "/OFL.txt").read_bytes())  # the licence asks to stay beside the font
 
 
 # ---- graphite and water ----

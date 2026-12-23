@@ -4,12 +4,14 @@ import { TownMap, ROMAN } from './map_data.js';
 import { drawTile, INK } from './map_draw.js';
 import { drawLabels, drawBorders } from './map_labels.js';
 import { distance } from './aim.js';
+import { colour } from './minimap.js';
 import { note } from './trouble.js';
 import { clamp, damp } from '../core/math.js';
 
 const TILE = 512, LEVELS = [-5, 1], WORK = 9;                      // pixels of a tile; powers of two of the pixels per metre; milliseconds of drawing per frame (the world stands still)
 const SCALE = [0.026, 2.2], WHEEL = 1.0016, SNAP = 160;            // pixels per metre, smallest and largest; metres to the next street
 const GRID = 128, PAN = 520;                                       // samples of the paint across a tile; pixels per second with keys and gamepad
+const FADED = 0.66;                                                // how much of its colour the map loses where there is no paint: water must stay water
 const CITY = { x0: -8700, x1: 13700, z0: -12500, z1: 7800 };       // the thirteen districts
 
 export class MapPage {
@@ -24,7 +26,7 @@ export class MapPage {
     this.state = h('p', { class: 'state' }); this.wait = h('p', { class: 'unfold', hidden: true }, 'Unfolding the map');
     this.el = h('section', { id: 'map', class: 'page', 'aria-label': 'Map' }, this.canvas, h('i', { class: 'cross', 'aria-hidden': 'true' }), this.wait,
       h('div', { class: 'cartouche strip' }, h('h2', {}, 'Budapest'), this.state, this.field, this.list),
-      h('div', { class: 'tools' }, button('+', () => this.zoom(1.7), { 'aria-label': 'Closer', class: 'tool' }), button('−', () => this.zoom(1 / 1.7), { 'aria-label': 'Farther', class: 'tool' }), button('Me', () => this.home(), { class: 'tool' }), button('City', () => this.whole(), { class: 'tool' })),
+      h('div', { class: 'tools' }, button('+', () => this.zoom(1.7), { 'aria-label': 'Closer', class: 'tool sign' }), button('−', () => this.zoom(1 / 1.7), { 'aria-label': 'Farther', class: 'tool sign' }), button('Me', () => this.home(), { class: 'tool' }), button('City', () => this.whole(), { class: 'tool' })),
       button('Close', () => this.ui.back(), { class: 'shut strip' }), this.tip, h('p', { class: 'source' }, 'Map data © OpenStreetMap contributors'));
     this.ui.root.append(this.el); this.listen();
   }
@@ -98,7 +100,7 @@ export class MapPage {
 
   travel(w) {
     if (!w || this.ui.travels.busy) return; if (this.g.mode === 'title') { note('Choose a ticket first, then the map takes you there.', { key: 'ticket', time: 4 }); return; }
-    this.chosen = null; hide(this.tip, true); this.target = w; this.ui.click(); this.ui.travel({ x: w.x, z: w.z, name: w.name, y: w.y, yaw: w.yaw });
+    this.chosen = null; hide(this.tip, true); this.target = w; this.ui.click(); this.ui.travel({ x: w.x, z: w.z, name: w.name, y: w.y, yaw: w.yaw, task: w.task });
   }
   follow() { flag(this.el, 'going', true); const t = this.target; this.look(t.x, t.z, Math.max(this.at.s, 1.1)); }       // while the streets there are loaded
 
@@ -147,9 +149,9 @@ export class MapPage {
   pencil(t) {                                                      // where there is no paint the map is a drawing
     const { g } = this; if (!g.paint || g.mode === 'explore') return;
     const m = this.mask.getContext('2d', { willReadFrequently: true }), l = this.lead.getContext('2d'), bits = m.createImageData(GRID, GRID), step = TILE / t.v.scale / GRID, c = t.c;
-    for (let j = 0, k = 3; j < GRID; j++) for (let i = 0; i < GRID; i++, k += 4) bits.data[k] = 255 * (1 - Math.min(1, g.paint.at(t.v.x0 + (i + 0.5) * step, t.v.z0 + (j + 0.5) * step)));
+    for (let j = 0, k = 3; j < GRID; j++) for (let i = 0; i < GRID; i++, k += 4) bits.data[k] = 255 * (1 - colour(g.paint.at(t.v.x0 + (i + 0.5) * step, t.v.z0 + (j + 0.5) * step)));
     m.putImageData(bits, 0, 0); l.globalCompositeOperation = 'copy'; l.drawImage(this.mask, 0, 0); l.globalCompositeOperation = 'source-in'; l.fillStyle = '#f7f5f0'; l.fillRect(0, 0, GRID, GRID);
-    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'saturation'; c.drawImage(this.mask, 0, 0, TILE, TILE); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.38; c.drawImage(this.lead, 0, 0, TILE, TILE); c.globalAlpha = 1;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'saturation'; c.globalAlpha = FADED; c.drawImage(this.mask, 0, 0, TILE, TILE); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.3; c.drawImage(this.lead, 0, 0, TILE, TILE); c.globalAlpha = 1;
   }
 
   draw() {
