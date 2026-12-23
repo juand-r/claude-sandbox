@@ -46,13 +46,15 @@ Data: `web/data/ui` (`pipeline/pack_ui.py`), `web/data/map` (`pipeline/pack_map.
 
 ## Look at it
 
-    node tools/serve.mjs 8080      then http://localhost:8080/src/ui/demo.html?scene=combo
+    node tools/serve.mjs 8080                            then http://localhost:8080/src/ui/demo.html?scene=combo
     node tests/ui_pages.mjs --scenes map,pause --sizes 1280x720,390x844 --out /tmp/ui
+    node tests/ui_start.mjs --out /tmp/way               a player's way through the real game, a picture at every step
+    node tests/ui_cost.mjs                               milliseconds of the interface in a frame
     node --test tests/ui_logic.test.mjs tests/ui_map.test.mjs
-    node tools/shot.mjs picture.png --query ui=1        the interface over the real city
+    node tools/shot.mjs picture.png --query ui=1         the interface over the real city
 
 `ui_pages.mjs` takes a picture of every scene and complains about text that is cut off, blocks that lie on each other, and
-contrast below 4.5 to 1. The contrast is measured against a second picture without texts, so it counts what is really behind a
+contrast below 4.5 to 1. It ends with an error when there is a complaint. The contrast is measured against a second picture without texts, so it counts what is really behind a
 letter. The names of the scenes are the keys of `SCENES` in `demo.js`.
 
 ## Decisions that are not obvious
@@ -70,7 +72,11 @@ letter. The names of the scenes are the keys of `SCENES` in `demo.js`.
   camera stands inside a house and that nothing higher stands in the line of view (apart from the last 60 m, which is the sight itself).
   Trees were not checked, and the views have not been seen on the real city yet.
 - **Photo.** Some hosts forbid downloads and do not say so. The picture is therefore shown as a print first, with the button and a note
-  how to save it with the browser's own menu.
+  how to save it with the browser's own menu. On claude.ai the button works only when the page is published with the capability `downloads`
+  (`window.claude.use('downloads')`); without it the button is hidden there and the note stays.
+- **Megabytes.** `core/net.js` counts what arrives. Where the server does not say the size (claude.ai does not for JSON), the content is counted.
+  The number "about 11 MB" is `FIRST_LOAD` in `start.js` and stands in `index.html` too, so that it can be read before the script runs. It has to
+  be measured again with `tests/ui_start.mjs` when the whole city and all parts are in place.
 - **Keys** are named as they are printed on the keyboard in use, where the browser tells (`navigator.keyboard`), with the signs of a
   PlayStation pad when one is connected, and with the words on the buttons for touch.
 

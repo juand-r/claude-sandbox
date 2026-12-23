@@ -68,13 +68,13 @@ export class ExploreBar {
 
   // Sunrise, sunset and the words under the ruler, for this day of the year
   scale(day) {
-    const { rise, set } = sun(day), m = moments(day), rem = this.rem ??= parseFloat(getComputedStyle(document.documentElement).fontSize), length = this.ruler.clientWidth;
+    const { rise, set } = sun(day), m = moments(day), rem = this.ui.rem, length = this.ruler.clientWidth;
     style(this.ruler, '--band', band(day)); for (const [e, x, arrow] of [[this.rise, rise, '↑'], [this.fall, set, '↓']]) { style(e, 'left', (x / 24 * 100).toFixed(2) + '%'); text(e.firstChild, `${arrow} ${clockText(x)}`); }
     const at = Object.keys(NAMES).map((k) => m[k] / 24 * length), wide = this.words.map((w) => w.offsetWidth), left = spread(at, wide, rem * 0.55, length);
     this.words.forEach((w, i) => { style(w, 'left', left[i].toFixed(1) + 'px'); const to = left[i] + wide[i] / 2, l = this.lines[i], dx = to - at[i], dy = rem * 0.62; style(l, 'left', at[i].toFixed(1) + 'px'); style(l, 'height', Math.hypot(dx, dy).toFixed(1) + 'px'); style(l, 'transform', `rotate(${(-Math.atan2(dx, dy)).toFixed(3)}rad)`); });
   }
 
-  fit() { this.rem = parseFloat(getComputedStyle(document.documentElement).fontSize); this.shape = true; this.shown = null; this.small = innerWidth < WIDE * this.rem || innerHeight < HIGH * this.rem; flag(this.el, 'small', this.small); }
+  fit() { const { rem } = this.ui; this.shape = true; this.shown = null; this.small = innerWidth < WIDE * rem || innerHeight < HIGH * rem; flag(this.el, 'small', this.small); }
 }
 
 // ---- places to see ----

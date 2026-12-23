@@ -42,7 +42,7 @@ export class Touch {
   get on() { const s = this.ui.screen; return this.g.mode !== 'title' && (s === 'play' || s === 'photo'); }
   down(e) {
     if (e.pointerType !== 'touch' || !this.on) return;
-    if (!this.stick && e.clientX < innerWidth * LEFT) { this.rim = RIM * parseFloat(getComputedStyle(document.documentElement).fontSize); this.stick = { id: e.pointerId, x: clamp(e.clientX, this.rim, innerWidth), y: clamp(e.clientY, this.rim, innerHeight - this.rim) }; hide(this.base, false); this.drag(e); } else if (!this.eye) this.eye = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    if (!this.stick && e.clientX < innerWidth * LEFT) { this.rim = RIM * this.ui.rem; this.stick = { id: e.pointerId, x: clamp(e.clientX, this.rim, innerWidth), y: clamp(e.clientY, this.rim, innerHeight - this.rim) }; hide(this.base, false); this.drag(e); } else if (!this.eye) this.eye = { id: e.pointerId, x: e.clientX, y: e.clientY };
     else return; this.g.gpu.canvas.setPointerCapture(e.pointerId);
   }
   drag(e) {

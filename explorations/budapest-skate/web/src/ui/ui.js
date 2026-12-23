@@ -4,9 +4,10 @@
 //   g.ui.open('map')            opens a screen; g.ui.back() closes it
 //   g.ui.say(text, seconds)     a spoken line at the lower edge
 //   g.ui.travel({x, z, yaw, y, look})   brings the player or the walker to a place, with a soft change
+//   g.ui.rem                    pixels of one rem now
 //
 // Plain DOM over the canvas (docs/INTERFACE.md).  Nothing here builds DOM in a frame; numbers and texts are written when they change.
-import { h, flag } from './dom.js';
+import { h, flag, room } from './dom.js';
 import { Hud } from './hud.js';
 import { Menu } from './menu.js';
 import { MapPage } from './map_page.js';
@@ -95,7 +96,7 @@ export class Ui {
   catch() { if (this.device === 'touch' || this.g.tool) return; this.g.input.capture(); this.caught = performance.now(); }
 
   listen() {
-    const g = this.g, c = g.gpu.canvas;
+    const g = this.g, c = g.gpu.canvas; addEventListener('resize', () => { this.rem = room(); });
     c.addEventListener('click', () => {
       if (this.dragged) return; if (this.screen === 'bar') { this.back(); return; } if (this.screen !== 'play') return;
       if (this.device !== 'touch') { if (!g.input.captured) this.catch(); } else if (this.hidden) this.hide(false);
@@ -128,7 +129,7 @@ export class Ui {
   get area() { return this.screen === 'title' ? document.getElementById('title') : this.pages[this.screen]?.el ?? this.root; }
 
   looks() {
-    const s = this.g.settings, e = document.documentElement; e.style.setProperty('--text', s.get('text')); e.classList.toggle('calm', s.calm);
+    const s = this.g.settings, e = document.documentElement; e.style.setProperty('--text', s.get('text')); e.classList.toggle('calm', s.calm); this.rem = room();
   }
 
   // ---- every frame ----

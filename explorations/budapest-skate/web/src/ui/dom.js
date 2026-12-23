@@ -22,5 +22,13 @@ export function flag(e, name, on) { const k = 'is_' + name; if (e[k] !== on) { e
 export function style(e, name, v) { const k = 'css_' + name; if (e[k] !== v) { e[k] = v; e.style.setProperty(name, v); } }
 export function hide(e, on) { if (e.hidden !== on) e.hidden = on; }
 
+// How much room the window has, counted in letters: their size is the choice of the player and of the browser, and CSS cannot ask for it.
+// The style sheet reads the classes: narrow (not everything fits side by side), upright, tall (a phone held upright), flat (a phone held across).
+const ROOM = { narrow: (w) => w < 85, upright: (w, h) => h > w, tall: (w, h) => w < 43 && h > w, flat: (w, h) => h < 32 && w >= h };
+export function room() {                                           // returns the pixels of 1 rem
+  const e = document.documentElement, rem = parseFloat(getComputedStyle(e).fontSize), w = innerWidth / rem, y = innerHeight / rem;
+  for (const k in ROOM) flag(e, k, ROOM[k](w, y)); return rem;
+}
+
 // A button that calls fn.  Keys and the gamepad reach it like the mouse.
 export const button = (label, fn, props = {}) => h('button', { type: 'button', ...props, onclick: fn }, label);

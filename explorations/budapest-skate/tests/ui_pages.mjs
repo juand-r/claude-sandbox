@@ -1,6 +1,7 @@
 // Pictures of every screen of the interface on the demo page (no city needed), with checks that a machine can do:
 // nothing is cut off, nothing lies on top of something else, every text has a contrast of at least 4.5 to 1 against what is really behind it.
 //   node tests/ui_pages.mjs [--scenes map,pause] [--sizes 1280x720,390x844] [--out dir] [--css "extra rules"] [--quick]     --quick: no contrast
+//        [--media forced|contrast|calm]  as if the system asked for forced colours, more contrast, less motion     [--text 1.3]  the largest letters of the settings
 import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';
@@ -10,6 +11,8 @@ import { serve } from '../tools/serve.mjs';
 const { chromium } = createRequire(new URL('../tools/shot.mjs', import.meta.url))('playwright');
 const SIZES = ['1920x1080', '1280x720', '390x844', '844x390', '820x1180'], LEAST = 4.5;
 const PATIENCE = 180000;                                           // milliseconds: many programs share the test machine
+const MEDIA = { forced: { forcedColors: 'active' }, contrast: { contrast: 'more' }, calm: { reducedMotion: 'reduce' } };
+const KILLED = /Target crashed|has been closed/, TRIES = 5;           // when the test machine runs out of memory its kernel kills browsers first
 const FINGERS = /^touch/, MAPS = new Set(['map', 'map-walk', 'search', 'found']);
 // A scene stands still when nobody travels any more, the map is drawn and some frames have passed (a busy machine draws few per second).
 const settle = async (page, scene) => {
@@ -58,25 +61,33 @@ async function contrasts([url, texts, W]) {
 }
 
 const a = args(process.argv.slice(2)), sizes = a.sizes?.split(',') ?? SIZES, out = a.out ?? path.join(process.env.TMPDIR ?? '/tmp', 'pamacs-ui'); fs.mkdirSync(out, { recursive: true });
-const release = await slot(), { server, port } = await serve(), browser = await chromium.launch(), lines = new Set(); let count = 0, worst = [99];
+const release = await slot(), { server, port } = await serve(), address = `http://127.0.0.1:${port}/src/ui/demo.html`, lines = new Set(); let browser, plain, count = 0, worst = [99];
+const launch = async () => { await browser?.close(); browser = await chromium.launch(); plain = await browser.newPage(); };
+
+async function look(scene, size) {
+  const [width, height] = size.split('x').map(Number), phone = Math.min(width, height) < 500, context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: phone ? 2 : 1, hasTouch: phone, isMobile: phone, ...MEDIA[a.media] }), page = await context.newPage();
+  const say = (...x) => { const line = [size, scene, ...x].map((v) => (typeof v === 'string' ? v : JSON.stringify(v))).join(' | '); if (!lines.has(line)) console.log(line); lines.add(line); };
+  page.setDefaultTimeout(PATIENCE); page.on('pageerror', (e) => say('error', e.message)); page.on('console', (m) => { if (m.type() === 'error') say('console', m.text()); });
+  await page.goto(address); await page.waitForFunction(() => window.demo); if (!phone) await page.mouse.move(width * 0.62, height * 0.47); if (a.css) await page.addStyleTag({ content: a.css });
+  if (a.text) await page.evaluate((t) => window.demo.g.settings.set('text', t), +a.text);
+  await page.evaluate((s) => window.demo.scene(s), scene); await page.waitForTimeout(150); await settle(page, scene); await page.screenshot({ path: path.join(out, `${scene}_${size}${a.media ? '_' + a.media : ''}${a.text ? '_large' : ''}.png`) });
+  const s = await page.evaluate(survey); for (const c of s.cut) say('cut', ...c); for (const b of s.blocks) say('overlap', b);
+  if (!a.quick && a.media !== 'forced') {                          // the colours of the system are the system's business
+    await page.addStyleTag({ content: '#ui *, #ui *::before, #ui *::after, #ui *::placeholder { transition: none !important; } #ui *:not(svg):not(svg *) { color: transparent !important; -webkit-text-fill-color: transparent !important; }' }); await page.waitForTimeout(60);
+    const url = 'data:image/png;base64,' + (await page.screenshot()).toString('base64'), c = await plain.evaluate(contrasts, [url, s.texts, width]);
+    c.forEach((v, i) => { if (v < worst[0]) worst = [v, size, scene, s.texts[i].s]; if (v < LEAST) say('contrast', v.toFixed(2), s.texts[i].s, s.texts[i].color); });
+  }
+  await context.close(); count++;
+}
+
 try {
-  const plain = await browser.newPage(), names = await (async () => { const p = await browser.newPage(); p.on('pageerror', (e) => console.error('[page error]', e.message)); await p.goto(`http://127.0.0.1:${port}/src/ui/demo.html`); await p.waitForFunction(() => window.demo); const l = await p.evaluate(() => window.demo.scenes); await p.close(); return l; })();
+  await launch(); await plain.goto(address); await plain.waitForFunction(() => window.demo); const names = await plain.evaluate(() => window.demo.scenes); await plain.goto('about:blank');
+  for (const scene of a.scenes?.split(',') ?? []) if (!names.includes(scene)) throw new Error(`No scene is called ${scene}`);
   for (const size of sizes) {
-    const [width, height] = size.split('x').map(Number), phone = Math.min(width, height) < 500;
-    for (const scene of a.scenes?.split(',') ?? names) {
-      if (!names.includes(scene)) throw new Error(`No scene is called ${scene}`); if (!a.scenes && FINGERS.test(scene) && width > 1000 && height < width) continue;
-      const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: phone ? 2 : 1, hasTouch: phone, isMobile: phone }), page = await context.newPage(), say = (...x) => { const line = [size, scene, ...x].map((v) => (typeof v === 'string' ? v : JSON.stringify(v))).join(' | '); if (!lines.has(line)) console.log(line); lines.add(line); };
-      page.setDefaultTimeout(PATIENCE); page.on('pageerror', (e) => say('error', e.message)); page.on('console', (m) => { if (m.type() === 'error') say('console', m.text()); });
-      await page.goto(`http://127.0.0.1:${port}/src/ui/demo.html`); await page.waitForFunction(() => window.demo); if (!phone) await page.mouse.move(width * 0.62, height * 0.47); if (a.css) await page.addStyleTag({ content: a.css });
-      await page.evaluate((s) => window.demo.scene(s), scene); await page.waitForTimeout(150); await settle(page, scene); await page.screenshot({ path: path.join(out, `${scene}_${size}.png`) }); count++;
-      const s = await page.evaluate(survey); for (const c of s.cut) say('cut', ...c); for (const b of s.blocks) say('overlap', b);
-      if (!a.quick) {
-        await page.addStyleTag({ content: '#ui *, #ui *::before, #ui *::after, #ui *::placeholder { transition: none !important; } #ui *:not(svg):not(svg *) { color: transparent !important; -webkit-text-fill-color: transparent !important; }' }); await page.waitForTimeout(60);
-        const url = 'data:image/png;base64,' + (await page.screenshot()).toString('base64'), c = await plain.evaluate(contrasts, [url, s.texts, width]);
-        c.forEach((v, i) => { if (v < worst[0]) worst = [v, size, scene, s.texts[i].s]; if (v < LEAST) say('contrast', v.toFixed(2), s.texts[i].s, s.texts[i].color); });
-      }
-      await context.close();
+    const [w, h] = size.split('x').map(Number), wide = w > 1000 && h < w;
+    for (const scene of a.scenes?.split(',') ?? names.filter((n) => !(wide && FINGERS.test(n)))) for (let k = 1; ; k++) {
+      try { await look(scene, size); break; } catch (e) { if (!KILLED.test(e.message) || k === TRIES) throw e; console.log(`${size} | ${scene}: the browser was killed, once more`); await launch(); }
     }
   }
-} finally { await browser.close(); server.close(); release(); }
+} finally { await browser?.close(); server.close(); release(); }
 console.log(`${count} pictures in ${out}, ${lines.size} complaints, lowest contrast ${worst.map((v) => (typeof v === 'number' ? v.toFixed(2) : v)).join(' ')}`); process.exitCode = lines.size ? 1 : 0;

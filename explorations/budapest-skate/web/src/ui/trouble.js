@@ -3,7 +3,7 @@
 //   note(text, { key, time, label, act })   a slip of paper at the upper edge; the same key replaces the old slip
 //   trouble(kind, why)                      a page that ends the game and offers to start it again
 //   watchFiles(), watchGame(g)              turn failed requests, errors and a lost graphics chip into slips and pages
-import { h, button } from './dom.js';
+import { h, button, room } from './dom.js';
 import { listen, WAITS } from '../core/net.js';
 
 const root = () => document.getElementById('ui'), slips = new Map();
@@ -26,6 +26,7 @@ export const kindOf = (e) => (/WebGL2|HDR targets/.test(e.message) ? 'webgl' : /
 
 export function trouble(kind, why = '') {
   if (document.getElementById('trouble')) return;                  // the first failure is the interesting one
+  room();                                                          // the interface may not exist yet
   const [title, text, label] = PAGES[kind], go = button(label, () => location.reload(), { class: 'go' });
   document.getElementById('title')?.setAttribute('inert', '');
   root().append(h('section', { id: 'trouble', class: 'page', role: 'alertdialog', 'aria-labelledby': 'trouble-title' },

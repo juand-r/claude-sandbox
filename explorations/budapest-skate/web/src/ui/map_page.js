@@ -43,10 +43,11 @@ export class MapPage {
   }
   leave() { hide(this.el, true); this.field.value = ''; hide(this.list, true); flag(this.el, 'going', false); }
   me() { return this.g.player?.pos ?? this.g.cam.pos; }
+  get rem() { return this.ui.rem; }
 
   resize() {
     const w = innerWidth, H = innerHeight, r = Math.min(devicePixelRatio, 2, Math.sqrt(4.2e6 / (w * H))); if (w === this.w && H === this.h && r === this.r) return;
-    this.w = w; this.h = H; this.r = r; this.canvas.width = Math.round(w * r); this.canvas.height = Math.round(H * r); this.rem = parseFloat(getComputedStyle(document.documentElement).fontSize); this.dirty = true;
+    this.w = w; this.h = H; this.r = r; this.canvas.width = Math.round(w * r); this.canvas.height = Math.round(H * r); this.dirty = true;
   }
   home(now) { const p = this.me(); this.look(p[0], p[2], Math.min(this.w, this.h) / 2600, now); }
   whole() { this.look((CITY.x0 + CITY.x1) / 2, (CITY.z0 + CITY.z1) / 2, Math.min(this.w / (CITY.x1 - CITY.x0), this.h / (CITY.z1 - CITY.z0)) * 0.96); }

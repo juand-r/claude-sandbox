@@ -11,6 +11,7 @@ const AWAKE = 7;                                                   // seconds th
 const MOVES = 4;                                                   // last moves of a combo that are written out
 const LINE = 2.4;                                                  // seconds of a full pencil line under the combo (RULES.hold in game/score.js)
 const PLATE = 3.4, REAL = 7, AGAIN = 150;                          // a sign stays so long, that of a finished district longer; the same street is announced again after so many seconds
+const BESIDE = { play: 33, explore: 13 };                          // rem from the left border to the end of the task, or of the small map: a sign that does not fit beside it takes its place
 const REST = 2.5;                                                  // who stands still so long wants to read: everything comes back
 const HERE = 14, LOOK = 0.4;                                       // metres to the middle of a street; seconds between two looks at the map
 
@@ -18,7 +19,7 @@ export class Hud {
   constructor(g, ui) { this.g = g; this.ui = ui; }
 
   init(g) {
-    this.mini = new MiniMap(g, this.ui); this.said = new Said(); this.plate = new Plate(); this.hints = new Hints(g, this.ui); this.mark = new Mark(g, this.ui);
+    this.mini = new MiniMap(g, this.ui); this.said = new Said(); this.plate = new Plate(g, this.ui); this.hints = new Hints(g, this.ui); this.mark = new Mark(g, this.ui);
     this.task = h('div', { class: 'task strip' }, this.title = h('small'), this.step = h('p'), h('div', { class: 'tally' }, this.count = h('span'), this.clock = h('span', { class: 'clock' })), this.hint = h('p', { class: 'aside' }));
     this.points = h('b', {}, '0'); this.gain = h('span', { class: 'gain', 'aria-hidden': 'true' });
     this.pot = pot(); this.score = h('div', { class: 'score' }, h('div', { class: 'strip' }, this.points, h('small', {}, 'points')), this.pot.el, this.gain);
@@ -107,7 +108,7 @@ class Mark {
     const show = g.mode === 'play' && this.ui.screen === 'play' && !!t && !g.districts?.show; hide(el, !show); if (!show) return;
     const w = g.gpu.canvas.clientWidth, H = g.gpu.canvas.clientHeight, size = g.settings.get('text'), p = this.at;
     const thumb = g.input.device === 'touch', key = [w, H, size, thumb].join();
-    if (this.key !== key) { this.key = key; const u = parseFloat(getComputedStyle(document.documentElement).fontSize); this.edge = { l: u * 3, r: u * (thumb && w > H ? 16.5 : 3), t: Math.min(u * 13, H * 0.34), b: H > w ? H * 0.42 : Math.min(u * 6, H * 0.2) }; }        // free of what stands at the border
+    if (this.key !== key) { this.key = key; const u = this.ui.rem; this.edge = { l: u * 3, r: u * (thumb && w > H ? 16.5 : 3), t: Math.min(u * 13, H * 0.34), b: H > w ? H * 0.42 : Math.min(u * 6, H * 0.2) }; }        // free of what stands at the border
     this.goal[0] = t[0]; this.goal[1] = t[1] + LIFT; this.goal[2] = t[2]; g.cam.aspect = w / H;
     aim(g.cam, this.goal, w, H, this.edge, p);
     el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`; flag(el, 'out', !p.inside); if (!p.inside) this.arrow.style.transform = `rotate(${p.turn.toFixed(2)}rad)`;
@@ -147,12 +148,13 @@ class Combo {
 
 // ---- the enamel sign ----
 class Plate {
-  constructor() { this.el = h('div', { class: 'plate', hidden: true }, this.over = h('small'), this.name = h('b'), this.under = h('span')); this.left = 0; this.next = []; }
+  constructor(g, ui) { this.g = g; this.ui = ui; this.el = h('div', { class: 'plate', hidden: true }, this.over = h('small'), this.name = h('b'), this.under = h('span')); this.left = 0; this.next = []; }
   show(over, name, under = '', stay = PLATE) { this.next = this.next.filter((n) => n[1] !== name).slice(-1); this.next.push([over, name, under, stay]); }
   update(dt) {
     if (this.left > 0) { this.left -= dt; if (this.left < 0.35) flag(this.el, 'in', false); if (this.left > (this.next.length ? 0.9 : 0)) return; hide(this.el, true); this.left = 0; }
     const n = this.next.shift(); if (!n) return;
-    text(this.over, n[0]); text(this.name, n[1]); text(this.under, n[2]); hide(this.under, !n[2]); hide(this.el, false); void this.el.offsetWidth; flag(this.el, 'in', true); this.left = n[3];
+    text(this.over, n[0]); text(this.name, n[1]); text(this.under, n[2]); hide(this.under, !n[2]); hide(this.el, false);
+    flag(this.el, 'over', innerWidth - this.el.offsetWidth < 2 * BESIDE[this.g.mode] * this.ui.rem); flag(this.el, 'in', true); this.left = n[3];        // (asking for the width also makes the browser show the start of the movement)
   }
 }
 
