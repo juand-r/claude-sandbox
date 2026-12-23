@@ -2,13 +2,15 @@
 
 Writes data/derived/land.pkl (one row per townland) and the national rasters it used.
 """
+import sys
+
 import numpy as np
 import pandas as pd
 import rasterio
 import rasterio.features
 from rasterio.transform import from_origin
 from rasterio.warp import Resampling, reproject
-from scipy.ndimage import distance_transform_edt, uniform_filter, gaussian_filter
+from scipy.ndimage import distance_transform_edt, gaussian_filter, label, uniform_filter
 
 import coverage
 import names
@@ -39,6 +41,36 @@ def rasters():
     return z["dem"], z["cover"]
 
 
+def coast_km(t, geom, dem, k=4):
+    """Distance of each townland's centre from the sea or a tidal river, on a 120 m grid.
+
+    Sea is the one large connected area at height 0 outside the townlands, so that lakes and
+    Northern Ireland, which are not in the townland map either, do not count as sea.
+    """
+    dem = dem[::k, ::k]
+    tr = from_origin(L, T, G * k, G * k)
+    land = rasterio.features.rasterize(((g, 1) for g in geom), dem.shape, transform=tr, dtype="uint8") > 0
+    part, _ = label(~land & (dem <= 0))
+    size = np.bincount(part.ravel()); size[0] = 0
+    away = distance_transform_edt(part != size.argmax()) * G * k / 1000
+    i = ((T - t.cy.values) / (G * k)).astype(int).clip(0, dem.shape[0] - 1)
+    j = ((t.cx.values - L) / (G * k)).astype(int).clip(0, dem.shape[1] - 1)
+    return away[i, j]
+
+
+def fix_coast():
+    """The first version took lakes and Northern Ireland for sea; replace that column, keep the old one."""
+    f = DATA / "derived" / "land.pkl"
+    d = pd.read_pickle(f)
+    if "coast_km_first" in d:
+        raise SystemExit("already replaced")
+    t, _, _, geom = names.load()
+    d["coast_km_first"] = d.coast_km
+    d["coast_km"] = coast_km(t, geom, rasters()[0])
+    d.to_pickle(f)
+    print(d[["coast_km_first", "coast_km"]].describe().round(1).to_string())
+
+
 def build():
     t, _, _, geom = names.load()
     dem, cover = rasters()
@@ -64,9 +96,7 @@ def build():
     for c, v in COVER.items():
         d[c] = mean(cover == v)
     d["water_near"] = np.bincount(near[cover == 80], minlength=n + 1)[1:] / np.maximum(np.bincount(near.ravel(), minlength=n + 1)[1:], 1)
-    land = lab > 0
-    sea = ~land & (distance_transform_edt(~land) * G > 900)  # holes inside the map (lakes) are narrower than this
-    d["coast_km"] = mean(distance_transform_edt(~sea) * G / 1000)
+    d["coast_km"] = coast_km(t, geom, dem)
     d["log_area"] = np.log(t.ha.values)
     per = np.array([g.length for g in geom])
     d["compact"] = 4 * np.pi * t.ha.values * 1e4 / per ** 2
@@ -75,4 +105,4 @@ def build():
 
 
 if __name__ == "__main__":
-    build()
+    fix_coast() if sys.argv[1:] == ["fix-coast"] else build()

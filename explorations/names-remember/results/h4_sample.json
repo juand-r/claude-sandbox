@@ -1,0 +1,11 @@
+{
+ "townlands": {
+  "control": 469,
+  "named": 162,
+  "known": 120
+ },
+ "matched_sets": 162,
+ "pictures": 1325,
+ "sha256_blind_key": "b57cef258e81abd745f282322659a8a5b4a0aa622a2b4cc716f59982e2b81d04",
+ "sha256_blind_map": "687afd146be667f7d0039c239fba009db4c3b9c720999c1b8320ec66da19d7f7"
+}

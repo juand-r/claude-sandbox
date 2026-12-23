@@ -49,3 +49,16 @@
 - Calibration of raters on 48 known-fort townlands: marks land 4 to 5 m from the
   register's point; at confidence of 50 or more both raters agree on 47% of recorded
   upstanding rings and 39% of those the register calls gone, with 2 marks elsewhere.
+- Mistake found 00:46 UTC while building the atlas: "distance from the sea" (one of 35
+  columns on the H5 sheets) also treated large lakes and Northern Ireland as sea, because
+  neither is in the townland map. In the midlands it was wrong by up to 69 km. The sheets
+  had already been given to the readers, so H5 as registered is scored with this column as
+  it was. It is a wrong number in one column for all words, so it can only make the task
+  harder. The column is now computed from the DEM (`coast_km` in land.py); the old one is
+  kept as `coast_km_first`.
+- Blind test sample drawn 00:35 UTC, 23 Dec: 162 unexplained fort-named townlands with at
+  least 60% valid LiDAR, 469 controls, 120 hidden townlands with recorded forts; 1,325
+  pictures. Fingerprints of the key files are in results/h4_sample.json. They were
+  committed at 00:52, when the first raters had started but before I read any rating.
+- Simulated power (results/power.json): H3 has 73% power for a doubled rate; H4 has 52 to
+  67% power for doubled odds if raters mark 4 to 8% of controls, 89% or more for tripled odds.
