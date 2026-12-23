@@ -2,7 +2,8 @@
 
 Ear     the small listener trained here from scratch (listener/net.py)
 BigEar  the stronger one: wav2vec 2.0 with a phoneme head trained here (listener/big.py). It can also say how well
-        the written words are recognised, using the letter output it was published with."""
+        the written words are recognised, using the letter output it was published with.
+Reader  a third one that only reads: data2vec-audio, as published. It gives no verdict on single sounds."""
 import os
 import sys
 import numpy as np
@@ -53,6 +54,28 @@ class Ear:
         return self.credit(audio24, phones, bounds, noise)
 
 
+ABC = {c: i for i, c in enumerate("<pad> <s> </s> <unk> | E T A O N I H S R D L U M W C F G Y P B V K ' X J Q Z".split())}
+
+
+def hum(audio24, noise, g):
+    """24 kHz audio -> 16 kHz with room noise (noise = decibels below the voice; 0 = none), normalised as wav2vec expects"""
+    x = to16k(audio24); s = x.std(1, keepdim=True) + 1e-6; w = torch.randn(x.shape, generator=g)
+    if noise: w = 0.6 * w + 0.8 * torch.nn.functional.avg_pool1d(w[:, None], 5, 1, 2)[:, 0] * 2.2; x = x + w * s * 10 ** (-noise / 20)
+    return (x - x.mean(1, keepdim=True)) / (x.std(1, keepdim=True) + 1e-7)
+
+
+def read_words(q, words, margin=0.06):
+    """How well each word is read: mean log likelihood per letter, looking only at the time around the word.
+    q: log probabilities of letters [B, F, letters], every 20 ms; words: list of (text, begin, end in seconds) -> [B, W]"""
+    B, F, C = q.shape; bar = ABC["|"]; q = q.clone(); q[:, :, 0] = torch.logaddexp(q[:, :, 0], q[:, :, bar]); q[:, :, bar] = -1e4          # a gap between words is as good as silence
+    cut = [(max(0, int((a - margin) / .02)), min(F, int(np.ceil((b + margin) / .02)))) for _, a, b in words]; ids = [[ABC[c] for c in w.upper() if c in ABC] for w, _, _ in words]
+    T = max(b - a for a, b in cut); L = max(map(len, ids)); N = len(words); l = torch.zeros(T, N, B, C); y = torch.zeros(N, L, dtype=torch.long)
+    for i, (a, b) in enumerate(cut): l[:b - a, i] = q[:, a:b].transpose(0, 1); y[i, :len(ids[i])] = torch.tensor(ids[i])
+    nT = torch.tensor([b - a for a, b in cut]).repeat_interleave(B); nL = torch.tensor([len(i) for i in ids]).repeat_interleave(B)
+    r = torch.nn.functional.ctc_loss(l.reshape(T, N * B, C), y.repeat_interleave(B, 0), nT, nL, reduction="none", zero_infinity=False)
+    return np.maximum(-r.reshape(N, B).T.numpy() / np.array([len(i) for i in ids]), -12.0)
+
+
 class BigEar:
     def __init__(self, path, seed=0, letters=True):
         import big
@@ -60,14 +83,11 @@ class BigEar:
         self.net = big.load(path); self.g = torch.Generator().manual_seed(seed); self.TOP, self.LOW = big.TOP, big.LOW; self.ctc = None
         if letters:                                                    # keep all twelve layers and the published letter output
             full = Wav2Vec2ForCTC.from_pretrained(big.BASE).eval(); self.ctc = full.lm_head; self.net.body = full.wav2vec2
-            self.abc = {c: i for i, c in enumerate("<pad> <s> </s> <unk> | E T A O N I H S R D L U M W C F G Y P B V K ' X J Q Z".split())}
 
     def run(self, audio24, noise, letters):
         """-> log probabilities of phonemes [B, F, P] and of letters [B, F, letters] (or None), every 20 ms"""
         with torch.no_grad():
-            x = to16k(audio24); s = x.std(1, keepdim=True) + 1e-6; w = torch.randn(x.shape, generator=self.g)
-            if noise: w = 0.6 * w + 0.8 * torch.nn.functional.avg_pool1d(w[:, None], 5, 1, 2)[:, 0] * 2.2; x = x + w * s * 10 ** (-noise / 20)
-            x = (x - x.mean(1, keepdim=True)) / (x.std(1, keepdim=True) + 1e-7)
+            x = hum(audio24, noise, self.g)
             with torch.autocast("cpu", dtype=torch.bfloat16):
                 o = self.net.body(x, output_hidden_states=True); h = torch.stack(o.hidden_states[self.LOW:self.TOP + 1]); q = self.ctc(o.last_hidden_state) if letters and self.ctc is not None else None
             mix = torch.softmax(self.net.mix, 0); z = self.net.head((mix[:, None, None, None] * h.float()).sum(0).transpose(1, 2))
@@ -77,24 +97,29 @@ class BigEar:
         """-> credit of each segment [B, S]; mean log likelihood per letter of the text [B] (or None)"""
         lp, q = self.run(audio24, noise, bool(text)); read = None
         if q is not None:
-            ids = torch.tensor([self.abc[c] for c in text.upper().replace(" ", "|") if c in self.abc]); B = len(q); l = q.transpose(0, 1)
+            ids = torch.tensor([ABC[c] for c in text.upper().replace(" ", "|") if c in ABC]); B = len(q); l = q.transpose(0, 1)
             read = -torch.nn.functional.ctc_loss(l, ids.repeat(B, 1), torch.full((B,), l.shape[0]), torch.full((B,), len(ids)), reduction="none", zero_infinity=True).numpy() / len(ids)
         return credit(lp, phones, bounds, 0.020, 0.0125), read
 
-    def listen(self, audio24, phones, bounds, noise=0, words=None, margin=0.06):
-        """-> credit of each segment [B, S]; how well each word is read [B, W]: mean log likelihood per letter, looking only
-        at the time around the word. words: list of (text, begin, end in seconds)."""
-        lp, q = self.run(audio24, noise, bool(words)); k = credit(lp, phones, bounds, 0.020, 0.0125)
-        if q is None: return k, None
-        B, F, C = q.shape; bar = self.abc["|"]; q = q.clone(); q[:, :, 0] = torch.logaddexp(q[:, :, 0], q[:, :, bar]); q[:, :, bar] = -1e4      # a gap between words is as good as silence
-        cut = [(max(0, int((a - margin) / .02)), min(F, int(np.ceil((b + margin) / .02)))) for _, a, b in words]; ids = [[self.abc[c] for c in w.upper() if c in self.abc] for w, _, _ in words]
-        T = max(b - a for a, b in cut); L = max(map(len, ids)); N = len(words); l = torch.zeros(T, N, B, C); y = torch.zeros(N, L, dtype=torch.long)
-        for i, (a, b) in enumerate(cut): l[:b - a, i] = q[:, a:b].transpose(0, 1); y[i, :len(ids[i])] = torch.tensor(ids[i])
-        nT = torch.tensor([b - a for a, b in cut]).repeat_interleave(B); nL = torch.tensor([len(i) for i in ids]).repeat_interleave(B)
-        r = torch.nn.functional.ctc_loss(l.reshape(T, N * B, C), y.repeat_interleave(B, 0), nT, nL, reduction="none", zero_infinity=False)
-        return k, np.maximum(-r.reshape(N, B).T.numpy() / np.array([len(i) for i in ids]), -12.0)
+    def listen(self, audio24, phones, bounds, noise=0, words=None):
+        """-> credit of each segment [B, S]; how well each word is read [B, W], or None"""
+        lp, q = self.run(audio24, noise, bool(words)); return credit(lp, phones, bounds, 0.020, 0.0125), None if q is None else read_words(q, words)
+
+
+class Reader:
+    NAME = "facebook/data2vec-audio-base-960h"
+
+    def __init__(self, seed=0):
+        from transformers import Data2VecAudioForCTC
+        self.net = Data2VecAudioForCTC.from_pretrained(self.NAME).eval(); self.g = torch.Generator().manual_seed(seed)
+
+    def listen(self, audio24, phones, bounds, noise=0, words=None):
+        """-> None (no verdict on single sounds); how well each word is read [B, W], or None"""
+        if not words: return None, None
+        with torch.no_grad(), torch.autocast("cpu", dtype=torch.bfloat16): q = self.net(hum(audio24, noise, self.g)).logits
+        return None, read_words(torch.log_softmax(q.float(), 2), words)
 
 
 def ears(paths, seed=0):
-    """'small.pt,big.pt' -> list of listeners"""
-    return [BigEar(p, seed) if "big" in os.path.basename(p) else Ear(p, seed=seed) for p in paths.split(",")]
+    """'small.pt,big.pt,reader' -> list of listeners"""
+    return [Reader(seed) if p == "reader" else BigEar(p, seed) if "big" in os.path.basename(p) else Ear(p, seed=seed) for p in paths.split(",")]

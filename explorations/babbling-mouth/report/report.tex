@@ -1,0 +1,137 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.6cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype,graphicx,booktabs,xcolor,tabularx,amsmath,caption}
+\usepackage[colorlinks=true,urlcolor=blue!50!black,linkcolor=black,citecolor=black]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{0.55em}\setlength{\parindent}{0pt}
+\input{numbers}
+\title{\textbf{A mouth that learned to talk by babbling}\\[4pt]\large Simulated air and tissue, trial and error, and two machine listeners}
+\author{Report of an autonomous 24-hour experiment}
+\date{23 December 2026}
+\begin{document}
+\maketitle
+
+\section{What this is}
+
+The program described here has a throat. It simulates the air between a pair of vocal folds and the lips, the folds
+themselves, and the tongue, jaw, lips and soft palate that shape the air. Every sound it makes is computed from
+that simulation. It plays no recording, and no neural network makes sound.
+
+At the start it does not know how to use the throat. It moves at random. Two machine listeners, trained on human
+speech, say which speech sounds they hear in the noise. When a movement happens to produce something that sounds like
+an ``ee'' or a ``k'', the program remembers the movement. Then it practises: it varies what it remembers, first in syllables and
+then in sentences, and keeps the variations that the listeners understand best.
+
+\SUMMARY
+
+I cannot hear. Every judgement of sound in this report comes from a machine listener or from a measurement. Where the
+opinion of a human ear would matter, the text says so.
+
+\section{The mouth}
+
+\subsection{Air and tissue}
+
+The throat is a tube of 40 cells between the vocal folds and the lips, each about 4~mm long. A cell stores the pressure of its
+air. The border between two cells stores the flow. Two laws update them about 120,000 times per second. Flow speeds up
+where the pressure differs across a border. Pressure rises where more air enters than leaves. Friction, heat loss, soft walls and the
+pressure lost in jets are included. The nose, with two side pockets, joins behind the soft palate. A windpipe continues below the
+folds.
+
+The vocal folds are two masses per side, joined by springs, after Ishizaka and Flanagan (1972). Nothing tells them when to
+open. Air pressure pushes them apart, the springs pull them together, and they vibrate if the settings allow it.
+Noise comes from one rule: where a fast jet leaves a narrow passage, a small share of its lost pressure returns as noise. The
+hiss of ``s'', the breath of ``h'' and the burst of ``t'' all follow from it.
+
+The shape of the tube comes from a drawing of the head in profile: a hinged jaw, a tongue made of three circles and their
+tangents, two lips, a soft palate and a larynx (Figure~\ref{fig:plate}). Eleven numbers between 0 and 1 set the posture. Three more
+set the opening of the folds, the pitch and the pressure of the lungs.
+
+\subsection{Does the simulation agree with known answers?}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}p{6.3cm}p{8.4cm}@{}}\toprule
+Test & Result\\\midrule
+Resonances of a closed-open uniform tube, 17.5~cm & 476, 1434, 2398, 3367~Hz; theory 480, 1440, 2401, 3361~Hz\\
+Resonances of two joined tubes & 713, 1156, 2593, 3096~Hz; theory 718, 1164, 2548, 3100~Hz\\
+Ten vowel shapes of one man, measured with MRI (Story and others 1996), against an independent calculation in the frequency domain & first three resonances within \STORYWORST\%\\
+Pitch asked for against pitch obtained, 80 to 350~Hz & within 0.6\%\\
+96 voices moved wildly at random & no numerical blow-up\\\bottomrule
+\end{tabular}
+\caption{Checks of the physics. They show that the equations are solved correctly. They do not show that the voice sounds natural.}\label{tab:checks}
+\end{table}
+
+The search for postures that give the average vowels of American men (Peterson and Barney 1952) succeeded within 2\% for four of
+the five vowels tried. For the vowel of ``see'' the first two resonances came within 5\%, but the third stayed 15\% too high.
+
+\section{The learner}
+
+\subsection{What is learned}
+
+English is written here with 40 speech sounds. The program stores a small motor plan for each. A plan says three things. It gives a
+target position for each articulator, or two positions if the sound glides, as in ``eye''. It says how strongly the sound insists on
+each articulator. It shifts the timing of the mouth and of the folds, separately, by up to 60 milliseconds.
+
+Insistence is what makes neighbouring sounds overlap. ``k'' insists on the back of the tongue and does not care about the
+lips. In ``coo'' the lips are therefore already round while the ``k'' is being made, because the vowel decides. The position of an
+articulator at any moment is the average of the targets of nearby sounds, weighted by insistence and by closeness in time.
+A consonant has two plans, one for use before a vowel (``tea'') and one for use elsewhere (``eat'').
+\BENDTEXT
+
+\subsection{Who listens}
+
+The first listener is a small network of 3.4 million weights, trained from scratch for this project on 100 hours of read English
+(LibriSpeech). On people it had never heard, it names the right sound in \EARA\% of all 10-millisecond frames. The second
+listener is a published speech network, wav2vec~2.0 base, with a new output layer trained here to name speech sounds
+(\EARB\% of 20-millisecond frames). It also has its published output of written letters, which says how well whole words can be read.
+Two listeners with different designs are harder to fool than one.
+
+\subsection{The stages}
+
+\STAGES
+
+\section{How well is it understood?}
+
+\subsection{The exam}
+
+The rules were written down before the judge heard anything. The judge is OpenAI's Whisper (medium.en), which was never used during the
+work. The material is 190 Harvard sentences, a standard set from 1969 for testing speech transmission. The program
+never practised them. The same sentences were given to a classic rule-based synthesiser, eSpeak NG, and to the judge as human recordings
+of telephone quality from the Open Speech Repository.
+
+\EXAM
+
+\subsection{What goes wrong}
+
+\FAILURES
+
+\section{What did it find?}
+
+\FOUND
+
+\section{The same skill in other throats}
+
+\BODIES
+
+\section{A choir}
+
+\CHOIR
+
+\section{What was learned and what was given}
+
+\GIVEN
+
+\section{Has this been done before?}
+
+\RELATED
+
+\section{Limits}
+
+\LIMITS
+
+\section{How to repeat it}
+
+\REPEAT
+
+\end{document}

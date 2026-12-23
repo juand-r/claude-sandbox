@@ -11,6 +11,7 @@ usage: talk.py LISTENERS START.json OUT_DIR MINUTES WORKERS STAGE [key=value ...
   sigma=0.12,0.04  size of the variations at the start and at the end      batch=16  utterances between updates
   timing=human|own  durations of the original reader, or of the learned rhythm model     slow=1.15  stretch of human durations
   read=0.7  weight of the words being readable      save=10  minutes between saved plans
+  average=0.95  memory of the running average that is saved, per update
   bend=8,0.0005  let the plans also learn how to bend toward their neighbours: size of the table, rate of learning"""
 import json, multiprocessing as mp, os, sys, time
 os.environ.setdefault("OMP_NUM_THREADS", "1")
@@ -80,7 +81,8 @@ def utter(job):
     c = m.controls_from(T, W, D, ph, bo, f0, r.uniform(7, 9.5), fade); y = v.synth(c, seeds=np.full(LANES, int(r.integers(1, 1 << 30)))); noise = r.uniform(12, 30); K, R = [], []
     span = None if where is None else [(w, bo[np.where(where == i)[0][0]], bo[np.where(where == i)[0][-1] + 1]) for i, w in enumerate(words)]
     for e in _S["ears"]:
-        k, rd = e.listen(y, ph, bo, noise, span); K.append(k)
+        k, rd = e.listen(y, ph, bo, noise, span)
+        if k is not None: K.append(k)
         if rd is not None: R.append(rd)
     K = np.mean(K, 0); real = ph > 0; S = len(ph); nb = np.zeros((LANES, S)); cnt = np.zeros(S)
     for d in (-1, 1):
@@ -118,13 +120,17 @@ def main():
         R, rate = int(o["bend"].split(",")[0]), float(o["bend"].split(",")[1]); g0 = np.random.default_rng(5)
         if pl.C is None: pl.C = dict(before=g0.normal(0, .5, (m.P, R)).astype(np.float32), after=g0.normal(0, .5, (m.P, R)).astype(np.float32), time=g0.normal(0, .3, R).astype(np.float32), own=np.zeros((2 * m.P, R, 40), np.float32))
         net = {k: torch.nn.Parameter(torch.tensor(x)) for k, x in pl.C.items()}; adam = torch.optim.AdamW([dict(params=[net["own"]], weight_decay=.02), dict(params=[net["before"], net["after"], net["time"]], weight_decay=0)], rate)
-    n = [m.size(q) for q in range(2 * m.P)]; L = [np.eye(k) for k in n]; acc = {}; hab = []; used = [q for q in range(1, 2 * m.P) if q != m.P and not (q > m.P and m.ISV[q - m.P])];     from contexts import Material
+    n = [m.size(q) for q in range(2 * m.P)]; L = [np.eye(k) for k in n]; acc = {}; hab = []; used = [q for q in range(1, 2 * m.P) if q != m.P and not (q > m.P and m.ISV[q - m.P])]
+    from contexts import Material
     found = Material().exact; used = [q for q in used if len(found[q]) >= 20]
     pool = mp.get_context("spawn").Pool(workers, _init, (listeners,)); log = open(f"{out}/log.txt", "a"); t0 = time.time(); gen = 0; last = t0; tally = []; credit = {}; spoken = 0.0; k = k0; moves = 0
     say = lambda s: (print(s, flush=True), log.write(s + "\n"), log.flush()); say(f"--- {stage} from {start}, listeners {listeners}, {opt}, sigma {s0} to {s1}, batch {batch}, {workers} workers")
 
+    # what is saved is a running average over the last few minutes: single updates are noisy, their average is less so
+    avg = pl.copy(); avg.C = pl.C and {k_: x.copy() for k_, x in pl.C.items()}; keep = float(o.get("average", 0.95))
+
     def write():
-        pl.save(f"{out}/plans_{k:02d}.json", round=k, stage=f"talk: {stage}", listeners=listeners, minutes=round((time.time() - t0) / 60, 1), spoken_hours=round(spoken * LANES / 3600, 2), credit={m.name(q): round(float(np.exp(np.mean(c[-30:]))), 3) for q, c in credit.items()})
+        avg.save(f"{out}/plans_{k:02d}.json", round=k, stage=f"talk: {stage}", listeners=listeners, minutes=round((time.time() - t0) / 60, 1), spoken_hours=round(spoken * LANES / 3600, 2), credit={m.name(q): round(float(np.exp(np.mean(c[-30:]))), 3) for q, c in credit.items()})
     while True:
         fr = (time.time() - t0) / 60 / minutes
         if fr >= 1: break
@@ -147,6 +153,8 @@ def main():
                 prev += list(np.append(0, ph[:-1])); nxt += list(np.append(ph[1:], 0)); dur += list(np.clip(np.log(np.maximum(np.diff(bo), .02) / .08), -1.2, 1.2)); own += list(ix); step += [np.pad(x, (0, 40 - len(x))) for x in st]
             hid = torch.tanh(net["before"][torch.tensor(prev)] + net["after"][torch.tensor(nxt)] + torch.tensor(np.array(dur), dtype=torch.float32)[:, None] * net["time"])
             gain = (torch.einsum("sr,srn->sn", hid, net["own"][torch.tensor(own)]) * torch.tensor(np.array(step))).sum() / len(own); adam.zero_grad(); (-gain).backward(); adam.step(); pl.C = {k: x.detach().numpy().copy() for k, x in net.items()}
+        for a, b in ((avg.T, pl.T), (avg.W, pl.W), (avg.D, pl.D), (avg.F, pl.F)): a *= keep; a += (1 - keep) * b
+        if pl.C is not None: avg.C = {k_: (1 - keep) * x + keep * (avg.C[k_] if avg.C else x) for k_, x in pl.C.items()}
         gen += 1
         if gen % 10 == 0:
             a = np.array([x[0] for x in tally]); b = [x[1] for x in tally if x[1] is not None]; say(f"[{(time.time() - t0) / 60:.1f} min] batch {gen}: sounds understood {np.exp(a.mean()):.3f}" + (f", letters read {np.exp(np.mean(b)):.3f}" if b else "") + f" | spoken {spoken * LANES / 3600:.2f} h, {moves} plan updates, variation {sigma:.3f}"); tally = []

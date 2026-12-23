@@ -56,8 +56,8 @@ def sing(pl, name, voice, seed, solo=False):
     ph, st, marks = lay_out(voice, r, 0.0 if solo else 0.012); keep = np.r_[True, np.diff(st) > 1e-6]                       # drop empty segments
     ph, st = ph[keep], np.maximum.accumulate(st[keep]); total = clock(48, 7) + 1.6; bounds = np.r_[st, total]; bounds[1:] = np.maximum(bounds[1:], bounds[:-1] + 0.012)
     F = int(np.ceil(total * v.FPS)); t = (np.arange(F) + .5) / v.FPS; a = np.abs(ph)
-    ix = m.plan_index(a); T, W, D = pl.T[ix].copy(), pl.W[ix], pl.D[ix]; T[ph < 0, 1] = T[ph < 0, 0]                                                # held first half of a diphthong
-    c = np.empty((F, v.NCTL), np.float32); c[:, :m.NA] = m.movements(T[None], W[None], D[None], bounds, F)[0]
+    T, W, D = pl.string(a, bounds); T[ph < 0, 1] = T[ph < 0, 0]                                                # held first half of a diphthong
+    c = np.empty((F, v.NCTL), np.float32); c[:, :m.NA] = m.movements(T[None], W[None], D[None], bounds, F, pl.F)[0]
     voiced = np.array([PHONES[q] in m.VOWELS + ["M", "N", "NG", "L", "R", "W", "Y"] for q in a]); on = np.interp(t, (bounds[1:] + bounds[:-1]) / 2, voiced.astype(float)); c[:, m.GLO] += (glo - 0.30) * np.clip(on, 0, 1)
     # melody
     note = np.full(F, np.nan)
