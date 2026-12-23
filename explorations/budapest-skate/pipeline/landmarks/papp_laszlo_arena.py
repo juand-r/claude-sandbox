@@ -24,6 +24,7 @@ from kit.site import Site
 from landmarks import shared_group8 as s8
 from landmarks import shared_group12 as g12
 
+s8.CLEAR.add("rib")                                             # the corners of the skin lie inside the bars on it: these must not darken them
 SITE = Site(4911.02, 457.28, 192.3)
 SECTION = [(-0.6, 5.2), (5.0, 1.5), (11.0, 0.0), (15.5, 1.5), (19.5, 4.6), (25.0, 11.5), (28.0, 19.0), (30.6, 29.5), (32.6, 42.0), (33.8, 54.0)]      # height, distance behind the outline on the short axis
 HALF = 61.8                                     # short half axis
@@ -233,10 +234,6 @@ def build(k):
     p, z0, edge = shell(k)
     foyer(k, p, z0, edge)
     terrace(k)
-    if k.lod < 2:                                                   # two dishes on the western end (photographs 04, 05)
-        with k.use("rib"), k.at(-75.0, 22, 23.6, yaw=-105):
-            for z in (0, 1.9):
-                k.lathe([(0.0, z), (0.7, z + 0.1), (0.85, z + 0.35), (0.0, z + 0.2)], 10, 0, 0, 0)
     for i in range(0, 360, 24):
         a = math.radians(i)
         k.flood(98 * math.cos(a), 74 * math.sin(a), 0.6 if math.sin(a) < -0.2 else DECK + 0.6, 60)

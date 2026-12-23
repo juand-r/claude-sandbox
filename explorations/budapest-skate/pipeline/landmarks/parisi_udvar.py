@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 import shapely
 from shapely.geometry import LineString, Polygon
+from shapely.geometry.polygon import orient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -507,15 +508,19 @@ def passage(k):
         with k.along(tuple(a), tuple(b)):
             t = np.linspace(0, math.pi, m + 1)
             pr = [(HALF * math.cos(u), 5.6 + 2.2 * math.sin(u)) for u in t]
-            with k.use("vault"):
-                for (y0, z0), (y1, z1) in zip(pr[:-1], pr[1:]):
+            with k.use("vault"):                                          # near by only the bars: the kit bakes glass as if it kept all daylight out
+                for (y0, z0), (y1, z1) in zip(pr[:-1], pr[1:]) if k.lod else ():
                     k.face([[near, y0, z0], [near, y1, z1], [L - far, y1, z1], [L - far, y0, z0]][::-1])
             with k.use("cast"):
-                r = max(1, round((L - near - far) / 3.4))
+                r = max(1, round((L - near - far) / (3.4 if k.lod else 0.85)))
                 for i in range(r + 1):
                     x = near + (L - near - far) * i / r
+                    w = 0.12 if k.lod or i % 4 == 0 else 0.05
                     for (y0, z0), (y1, z1) in zip(pr[:-1], pr[1:]):
-                        k.beam((x, y0, z0 - 0.08), (x, y1, z1 - 0.08), 0.12, 0.16, caps=False)
+                        k.beam((x, y0, z0 - 0.08), (x, y1, z1 - 0.08), w, w * 1.33, caps=False)
+                if k.lod == 0:
+                    for y, z in pr[1:-1]:
+                        k.beam((near, y, z - 0.05), (L - far, y, z - 0.05), 0.05, 0.05, caps=False)
             if k.lod == 0:
                 for i in range(1, max(2, round(L / 7))):
                     x = L * i / max(2, round(L / 7))
@@ -566,12 +571,35 @@ def street_front(k, a, b, plan):
                 portal(k, v[0], letters="PARISI UDVAR")
 
 
-def roof(k, outline):
+def light_court(k, way, inner):
+    """Court over the glass vault, so that daylight reaches the passage. Its width (4 m on both sides) and its windows are guessed."""
+    court = way.buffer(4.0, join_style="mitre").intersection(inner)
+    with k.use("zinc"):
+        for p in shapely.get_parts(court.difference(way)):
+            k.flat(p, 5.62)
+    ring = np.array(orient(court).exterior.coords)
+    for a, b in zip(ring[:-1], ring[1:]):
+        across = LineString([a, b]).intersection(way).length > 0.1        # end wall: leaves the vault open
+        with k.along(tuple(b), tuple(a)) as L:
+            with k.use("white"):
+                s.plane(k, s.box(0, 8.0 if across else 5.6, L, C))
+            with k.use("glass"):
+                for x in np.arange(1.6, L - 1.0, 2.8):
+                    for z in (8.8, 12.6, 16.4, 20.2):
+                        s.plane(k, s.box(x - 0.6, z, x + 0.6, z + 2.2), -0.03)
+    return court
+
+
+def roof(k, outline, way):
+    inner = Polygon(outline).buffer(-7.0, join_style="mitre")
+    court = light_court(k, way, inner) if k.lod == 0 else Polygon()
     with k.use("zinc"):
         holes = Polygon(outline).buffer(-0.35, join_style="mitre")
-        k.flat(holes, C + 0.05)
-        inner = Polygon(outline).buffer(-7.0, join_style="mitre")
-        k.prism(inner, C, T + 0.6)
+        for p in shapely.get_parts(holes.difference(court)):
+            k.flat(p, C + 0.05)
+        for p in shapely.get_parts(inner.difference(court.buffer(0.02))):
+            if p.area > 4:
+                k.prism(p, C, T + 0.6)
         if k.lod < 2:
             for x, y in ((14, -8), (2, 6), (-8, 20), (22, 0)):
                 with k.use("terra"):
@@ -626,8 +654,7 @@ def build(k):
         for p, q in zip(BACK[:-1], BACK[1:]):
             with k.along(p, q) as n:
                 s.plane(k, s.box(0, -0.6, n, C + 0.05))
-    passage(k)
-    roof(k, [P0, P1, (8.8, YF), (17.0, YF), Q0, *BACK[:-1]])
+    roof(k, [P0, P1, (8.8, YF), (17.0, YF), Q0, *BACK[:-1]], passage(k))
     # night: white light on the bright walls from the balcony, warm at the lower floors
     with k.along(a, b) as n:
         for x in np.linspace(2, n - 2, 13):

@@ -80,20 +80,21 @@ def ruins(k):
         if t.get("name") == "Oszlopsor":
             columns(k, line, i)
             continue
-        if k.lod == 2 and line.length < 6:
+        if line.length < (0, 5, 16)[k.lod]:
             continue
         base = 0.45 + 0.85 * float(np.random.default_rng(i).random()) if region == "town" else 1.25
-        rough = (0.4, 0.4, 0.0)[k.lod]
+        rough = (0.4, 0.0, 0.0)[k.lod]
         p = line.simplify((0.08, 0.4, 1.5)[k.lod]).buffer(THICK / 2, cap_style="square", join_style="mitre", mitre_limit=2.0)
         for q in shapely.get_parts(p):
             c = q.representative_point()
             low = land(c.x, c.y)
-            for r in ([Polygon(q.exterior)] if not q.interiors else shapely.get_parts(q.difference(box(c.x - 200, c.y - 0.01, c.x + 200, c.y + 0.01)))):
-                ruin(k, r, lambda x, y: land(x, y) + base + rough * (jitter(x, y, seed=i) - 0.5), low - DIG - 0.3, step=6.0)
+            ruin(k, q, lambda x, y: land(x, y) + base + rough * (jitter(x, y, seed=i) - 0.5), low - DIG - 0.3, step=(10.0, 30.0, 50.0)[k.lod])
 
 
 def columns(k, line, seed):
     """A row of columns, most of them broken."""
+    if k.lod == 2:
+        return
     n = max(2, round(line.length / 2.8))
     r = np.random.default_rng(seed + 500)
     for d in np.linspace(0, line.length, n):
@@ -101,9 +102,11 @@ def columns(k, line, seed):
         h = float(r.choice([0.9, 1.6, 2.4, 2.9]))
         z = land(p.x, p.y)
         with k.use("stone"):
-            k.box(0.62, 0.62, 0.35 + DIG, p.x, p.y, z - DIG)
-            if k.lod < 2:
-                k.lathe([(0.27, 0.35), (0.27, 0.45), (0.21, 0.5), (0.19, h), (0.0, h)], (10, 5)[k.lod], p.x, p.y, z)
+            if k.lod == 0:
+                k.box(0.62, 0.62, 0.35 + DIG, p.x, p.y, z - DIG)
+                k.lathe([(0.27, 0.35), (0.21, 0.5), (0.19, h), (0.0, h)], 6, p.x, p.y, z)
+            else:
+                k.box(0.85, 0.85, h + DIG, p.x, p.y, z - DIG)
 
 
 def rooms(k):
@@ -112,10 +115,10 @@ def rooms(k):
         return
     lines = shapely.union_all([shapely.segmentize(q, 30) for _, q, _, region in walls() if region == "town"])
     for i, p in enumerate(shapely.get_parts(shapely.polygonize(shapely.get_parts(shapely.node(lines))))):
-        if not 5 < p.area < 260:
+        if not (9, 60)[k.lod] < p.area < 260:
             continue
-        for q in shapely.get_parts(p.buffer(-0.1).simplify(0.15)):
-            if q.geom_type == "Polygon" and q.area > 3:
+        for q in shapely.get_parts(p.buffer(-0.1).simplify(0.45 if k.lod == 0 else 1.2)):
+            if q.geom_type == "Polygon" and q.area > 6:
                 c = q.representative_point()
                 kind = jitter(c.x, c.y, seed=9)
                 if kind > 0.35:
@@ -224,6 +227,6 @@ def build(k):
 
 
 if __name__ == "__main__":
-    light_weight()
+    light_weight(6.0, 40.0)
     export("aquincum", build, **PLACE, rays=(24, 16, 16), replaces=[MUSEUM, HALL],
            info={"name": "Aquincum", "local": "Aquincumi romkert", "year": 100, "barriers": sorted({str(w[0]) for w in walls()})})

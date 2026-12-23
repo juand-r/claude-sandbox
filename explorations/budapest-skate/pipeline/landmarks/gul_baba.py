@@ -39,7 +39,7 @@ def materials(k):
     m("white", "#c9c7bf", 0.8, vary=0.08)
     m("turquoise", "#2f7d80", 0.6, vary=0.15)
     m("wood", "#6a442c", 0.75, pattern="planks", size=(0.16, 2.5), color2="#4a2f1f", vary=0.2, line=0.012)
-    m("brick", "#8c6f5e", 0.92, pattern="brick", size=(0.27, 0.08), color2="#776b60", color3="#9c8070", vary=0.3, line=0.012)
+    m("brick", "#85705f", 0.92, pattern="brick", size=(0.27, 0.08), color2="#776b60", color3="#9c8070", vary=0.3, line=0.012)
     m("paving", "#aaa294", 0.85, pattern="paving", size=(1.2, 0.8), color2="#857e72", vary=0.12, line=0.012)
     m("cobbles", "#6f6b64", 0.95, pattern="paving", size=(0.16, 0.16), color2="#4d4a45", vary=0.35, line=0.02)
     m("iron", "#0f1011", 0.7, 0.2, pattern="panes", size=(0.15, 0.15), color2="#3a3c3b", line=0.025)
@@ -88,7 +88,7 @@ def tomb(k):
             if k.lod < 2:
                 with k.use("lead"):
                     k.beam((-L / 2, -0.12, 0.3), (-L / 2, -0.12, h), 0.09, caps=False) if i % 2 else None
-    m = (24, 16, 8)[k.lod]
+    m = 24
     with k.use("lead"), k.at(0, 0, F):
         E = Polygon(P).buffer(0.38, join_style="mitre")
         k.prism(E, h, h + 0.16, bottom=True)
@@ -105,7 +105,7 @@ def tomb(k):
             k.face([rr[i], rr[j], s[j], s[i]])
         k.flat(Polygon([p[:2] for p in s]), h + 0.3)
     with k.use("gold"), k.nocollide(), k.at(0, 0, F + h + 2.75):
-        k.lathe([(0.1, 0), (0.07, 0.25), (0.2, 0.5), (0.2, 0.62), (0.05, 0.85), (0.1, 0.95), (0.03, 1.1), (0.03, 1.25)], 8 if k.lod < 2 else 4, crease=60)
+        k.lathe([(0.1, 0), (0.07, 0.25), (0.2, 0.5), (0.2, 0.62), (0.05, 0.85), (0.1, 0.95), (0.03, 1.1), (0.03, 1.25)], 8, crease=60)
         if k.lod < 2:
             a = np.linspace(-1.05, math.pi + 1.05, 13)
             out, inn = [(0.3 * math.cos(t + math.pi), 1.55 + 0.32 * math.sin(t + math.pi)) for t in a], [(0.21 * math.cos(t + math.pi), 1.63 + 0.26 * math.sin(t + math.pi)) for t in a[::-1]]
@@ -116,14 +116,14 @@ def column(k):
     """Marble column with grey foot and blue-green capital, 3.25 m."""
     if k.lod == 2:
         with k.use("white"):
-            return k.box(0.34, 0.34, 3.25, top=False)
-    n = 10 if k.lod == 0 else 6
+            return k.prism(B(-0.2, -0.2, 0.2, 0.2), 0, 3.25, top=False)   # a prism, because the kit drops thin boxes far away
+    n = 10
     with k.use("smooth"):
         k.box(0.5, 0.5, 0.32)
     with k.use("white"):
         k.lathe([(0.2, 0.32), (0.2, 0.42), (0.17, 0.48), (0.155, 2.68)], n, crease=40)
     with k.use("turquoise"):
-        k.lathe([(0.17, 2.66), (0.19, 2.74), (0.2, 2.85), (0.33, 3.12), (0.33, 3.25)], 8 if k.lod == 0 else 4, crease=30)
+        k.lathe([(0.17, 2.66), (0.19, 2.74), (0.2, 2.85), (0.33, 3.12), (0.33, 3.25)], 8, crease=30)
 
 
 def balustrade(k, L):
@@ -164,18 +164,18 @@ def terrace(k):
                     panel(k, L, CEIL + 3.2, [(g, "open")], 0.4, z=-3.0, back=0.4)
                 else:
                     k.wall(L, CEIL + 3.2, z=-3.0)
-    if k.lod < 2:                                                      # inner faces, 0.4 m inside
-        ring = list(orient(O.buffer(-0.4, join_style="mitre"), -1).exterior.coords)
-        for a, b in zip(ring, ring[1:]):
-            mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
-            if my < -8:                                                # open side
-                continue
-            with k.along(a, b) as L, k.use("brick"):
-                P = B(0, F, L, CEIL + 0.2)
-                if mx < -22:                                           # gate
-                    P = P.difference(B(GATE[0] - a[1], F, GATE[1] - a[1], F + 2.7))
-                for part in getattr(P, "geoms", [P]):
-                    poly_face(k, part, 0)
+    # inner faces, 0.4 m inside
+    ring = list(orient(O.buffer(-0.4, join_style="mitre"), -1).exterior.coords)
+    for a, b in zip(ring, ring[1:]):
+        mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+        if my < -8:                                                # open side
+            continue
+        with k.along(a, b) as L, k.use("brick"):
+            P = B(0, F, L, CEIL + 0.2)
+            if mx < -22:                                           # gate
+                P = P.difference(B(GATE[0] - a[1], F, GATE[1] - a[1], F + 2.7))
+            for part in getattr(P, "geoms", [P]):
+                poly_face(k, part, 0)
     if k.lod < 2:
         with k.along(OUT[0], OUT[1]) as L, k.use("brick"):             # ends of the side walls beside the open walk
             for x in (0.0, L - 0.42):

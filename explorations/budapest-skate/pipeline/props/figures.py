@@ -283,7 +283,9 @@ class Fine:
         return self.done[tris]
 
     def put(self, k, tris, uv=1.0):
-        """Draws the surface with tris[level] triangles in the current frame of the kit."""
+        """Draws the surface with tris[level] triangles in the current frame of the kit; for no triangles nothing."""
+        if not tris[k.lod]:
+            return
         v, f, n = self.at(tris[k.lod])
         k.mesh(v, f, np.column_stack([v[:, 0] - 0.6 * v[:, 1], v[:, 2] + 0.35 * v[:, 1]]) * uv, n)
 
@@ -862,6 +864,98 @@ def boulder_clay():
     return c.mesh()
 
 
+# ---- figures from afar -------------------------------------------------------------------------------------------------------------------
+# A surface with thin parts falls to pieces when it is simplified to fifty triangles, so the last level is drawn by hand.
+
+def shell(k, rings, n=5, axis=2):
+    """Closed skin over ellipses, each (x, y, z, radius across, radius deep): level ones for axis 2, upright ones for axis 1 (from front to back)."""
+    a = 2 * math.pi * (np.arange(n) + 0.5) / n
+    V, N = [], []
+    for x, y, z, ru, rv in rings:
+        c, s, o = np.cos(a), np.sin(a), np.zeros(n)
+        m = np.column_stack([c / ru, s / rv])
+        m /= np.linalg.norm(m, axis=1)[:, None]
+        V.append(np.array([x, y, z]) + (np.column_stack([ru * c, rv * s, o]) if axis == 2 else np.column_stack([ru * c, o, rv * s])))
+        N.append(np.column_stack([m, o]) if axis == 2 else np.column_stack([m[:, 0], o, m[:, 1]]))
+    I, J = np.arange(n), (np.arange(n) + 1) % n
+    F = [np.concatenate([np.column_stack([q + I, q + J, q + n + J]), np.column_stack([q + I, q + n + J, q + n + I])]) for q in range(0, n * (len(rings) - 1), n)]
+    e = n * (len(rings) - 1)
+    F += [np.array([(0, i + 1, i) for i in range(1, n - 1)]), np.array([(e, e + i, e + i + 1) for i in range(1, n - 1)])]
+    V, F = np.concatenate(V), np.concatenate(F)
+    p = V[F]
+    if np.einsum("ij,ij->i", p[:, 0] - V.mean(0), np.cross(p[:, 1] - V.mean(0), p[:, 2] - V.mean(0))).sum() < 0:
+        F = F[:, ::-1]
+    k.mesh(V, F, np.column_stack([V[:, 0] + V[:, 1], V[:, 2]]), np.concatenate(N))
+
+
+HEAD = lambda x, y, z: [(x, y, z - 0.11, 0.055, 0.060), (x, y - 0.01, z + 0.03, 0.080, 0.098), (x, y + 0.01, z + 0.17, 0.050, 0.062)]       # around the origin of head_clay
+
+
+def far_standing(k):
+    shell(k, [(0.02, 0, 0, 0.13, 0.11), (0.02, 0.02, 0.32, 0.20, 0.16)], 4)
+    shell(k, [(0.02, 0.05, 0.27, 0.32, 0.24), (0.0, 0.01, 1.12, 0.27, 0.17), (0, 0.01, 1.40, 0.24, 0.13), (0, 0.01, 1.56, 0.07, 0.07)])
+    shell(k, HEAD(0, 0, 1.655), 4)
+
+
+def far_robe(k):
+    shell(k, [(0, 0.03, 0, 0.30, 0.24), (0, 0.02, 0.50, 0.32, 0.23), (0, -0.02, 1.13, 0.28, 0.20), (0, 0.01, 1.38, 0.20, 0.13), (0, 0.02, 1.54, 0.10, 0.11), (0, 0.01, 1.70, 0.10, 0.12), (0, 0.02, 1.835, 0.04, 0.05)])
+
+
+def far_heroic(k):
+    far_standing(k)
+    shell(k, [(-0.42, -0.15, 2.03, 0.030, 0.030), (-0.40, -0.11, 1.70, 0.055, 0.055), (-0.17, 0.0, 1.40, 0.085, 0.085)], 3)
+
+
+def far_seated(k):
+    k.box(0.58, 0.60, 0.40, 0, 0.06, 0.02)
+    k.box(0.56, 0.08, 1.00, 0, 0.36, 0.02)
+    k.box(0.40, 0.55, 0.20, 0, -0.24, 0.42, bottom=True)
+    k.box(0.40, 0.16, 0.44, 0, -0.47, 0)
+    shell(k, [(0, 0, 0.55, 0.24, 0.17), (0, 0, 0.90, 0.26, 0.14), (0, 0.01, 1.02, 0.18, 0.11), (0, 0.01, 1.13, 0.07, 0.07)])
+    shell(k, HEAD(0, 0, 1.225), 4)
+
+
+def far_small(k):
+    shell(k, [(0, 0, 0, 0.14, 0.13), (0, 0, 0.36, 0.19, 0.17)], 4)
+    shell(k, [(0, 0.01, 0.34, 0.24, 0.20), (0, 0.05, 1.05, 0.25, 0.22), (0, 0.01, 1.40, 0.23, 0.12), (0, 0.01, 1.52, 0.08, 0.08)])
+    shell(k, [(0, 0, 1.55, 0.055, 0.060), (0, -0.01, 1.71, 0.11, 0.13), (0, 0, 1.82, 0.085, 0.095)], 5)
+
+
+def far_bust(k):
+    shell(k, [(0, 0.02, 0, 0.14, 0.08), (0, 0.02, 0.10, 0.24, 0.13), (0, 0.03, 0.25, 0.21, 0.10), (0, 0.03, 0.40, 0.065, 0.07)], 6)
+    shell(k, HEAD(0, 0, 0.495), 6)
+
+
+def far_rider(k):
+    shell(k, [(0, -0.78, 1.30, 0.13, 0.20), (0, -0.45, 1.32, 0.24, 0.32), (0, 0.25, 1.27, 0.27, 0.28), (0, 0.72, 1.33, 0.27, 0.31), (0, 0.98, 1.32, 0.13, 0.17)], 6, 1)
+    shell(k, [(0, -0.55, 1.35, 0.16, 0.28), (0, -0.84, 1.76, 0.12, 0.18), (0, -1.0, 2.14, 0.07, 0.12)], 4)
+    shell(k, [(0, -1.41, 1.55, 0.055, 0.07), (0, -1.05, 2.02, 0.10, 0.12)], 4)
+    shell(k, [(0, 1.15, 0.65, 0.05, 0.05), (0, 1.02, 1.45, 0.08, 0.10)], 3)
+    for a, b in (((0.155, -0.54, 0), (0.15, -0.50, 1.2)), ((-0.16, -0.67, 0.40), (-0.16, -0.86, 0.92)), ((-0.16, -0.88, 0.86), (-0.15, -0.55, 1.2)), ((-0.165, 0.68, 0), (-0.165, 0.90, 0.62)), ((-0.165, 0.90, 0.58), (-0.16, 0.66, 1.2)),
+                 ((0.165, 1.00, 0), (0.165, 1.12, 0.62)), ((0.165, 1.12, 0.58), (0.16, 0.74, 1.2))):
+        shell(k, [(*a, 0.055, 0.060), (*b, 0.085 if b[2] < 1 else 0.13, 0.085 if b[2] < 1 else 0.15)], 3)
+    shell(k, [(0, 0, 0.80, 0.37, 0.08), (0, 0.15, 1.45, 0.36, 0.30), (0, 0.13, 1.90, 0.28, 0.18), (0, 0.10, 2.15, 0.24, 0.13), (0, 0.10, 2.28, 0.07, 0.08)])
+    shell(k, [(0, 0.085, 2.32, 0.06, 0.07), (0, 0.075, 2.46, 0.09, 0.10), (0, 0.095, 2.67, 0.11, 0.12)], 5)
+    shell(k, [(-0.42, -0.36, 2.10, 0.05, 0.06), (-0.42, -0.52, 2.50, 0.02, 0.02)], 3)
+    shell(k, [(-0.40, -0.20, 1.97, 0.06, 0.18), (-0.24, 0.08, 2.18, 0.08, 0.08)], 3)
+
+
+def far_lion(k):
+    shell(k, [(0, -0.58, 0.42, 0.15, 0.22), (0, -0.30, 0.46, 0.24, 0.33), (0, 0.22, 0.33, 0.22, 0.25), (0, 0.62, 0.30, 0.28, 0.28), (0, 0.90, 0.22, 0.12, 0.17)], 6, 1)
+    shell(k, [(-0.02, -0.42, 0.48, 0.17, 0.17), (-0.02, -0.44, 0.78, 0.26, 0.20), (-0.02, -0.42, 1.06, 0.13, 0.12)], 6)
+    shell(k, [(-0.08, -0.76, 0.75, 0.07, 0.08), (-0.05, -0.55, 0.80, 0.13, 0.15)], 4, 1)
+    for s in (-1, 1):
+        k.box(0.16, 0.86, 0.15, s * 0.19, -0.50, 0)
+
+
+def far_turul(k):
+    shell(k, [(0, 0.04, 0, 0.13, 0.09), (0, 0.0, 0.42, 0.14, 0.13), (0, -0.02, 0.68, 0.09, 0.09), (0, -0.08, 0.86, 0.04, 0.07)], 4)
+    for s in (-1, 1):
+        for side in (1, -1):
+            w = [(s * 0.08, 0.04, 0.70), (s * 0.12, 0.12, 0.30), (s * 0.55, 0.13, 0.50), (s * 0.88, 0.13, 0.84), (s * 0.50, 0.07, 0.94)]
+            k.face(w[::side])
+
+
 # ---- letters -----------------------------------------------------------------------------------------------------------------------------
 
 # Capitals as strokes on a field 4 wide and 6 high: "xy xy xy; xy xy" are two lines through these points
@@ -993,11 +1087,13 @@ def statue_standing(k):
     with k.use("bronze"):
         k.box(0.74, 0.70, 0.06, z=2.0)
         with k.at(0, 0, 2.055, scale=1.19):
-            standing_clay().look(((0, -0.10, 1.30), 0.9, 0.24)).put(k, (2250, 480, 44))
+            if k.lod == 2:
+                far_standing(k)
+            standing_clay().look(((0, -0.10, 1.30), 0.9, 0.24)).put(k, (2250, 480, 0))
             hand(k, (-0.115, -0.178, 1.221), (1.0, -0.05, 0.28), (0.1, 1, 0.1), 1, 26)
             hand(k, (0.233, -0.108, 0.885), (-0.03, -0.18, -1), (-1, 0.1, 0), -1, 48)
             with k.at(0.0, -0.004, 1.658, yaw=-14, pitch=-4):
-                head_clay("writer").look(FACE).put(k, (900, 170, 14))
+                head_clay("writer").look(FACE).put(k, (900, 170, 0))
 
 
 def statue_robe(k):
@@ -1010,9 +1106,11 @@ def statue_robe(k):
     with k.use("limestone"):
         k.cylinder(0.40, 0.08, z=2.0, n=12)
         with k.at(0, 0, 2.075, scale=1.17):
-            robe_clay().put(k, (2500, 520, 46))
+            if k.lod == 2:
+                far_robe(k)
+            robe_clay().put(k, (2500, 520, 0))
             with k.at(0.0, -0.006, 1.668, yaw=8, pitch=-14, roll=5):
-                head_clay("woman").look(FACE).put(k, (700, 120, 12))
+                head_clay("woman").look(FACE).put(k, (700, 120, 0))
 
 
 def statue_seated(k):
@@ -1035,11 +1133,13 @@ def statue_seated(k):
                     k.tube([(s * 0.30, -0.20, 0.0), (s * 0.29, -0.22, 0.20), (s * 0.30, -0.20, 0.44), (s * 0.31, -0.24, 0.62)], (0.030, 0.022, 0.030, 0.026), 6)
                     k.tube([(s * 0.29, 0.36, 0.0), (s * 0.28, 0.30, 0.40)], 0.028, 6)
                     k.tube([(s * 0.31, -0.30, 0.625), (s * 0.315, -0.10, 0.645), (s * 0.29, 0.32, 0.66)], (0.036, 0.026, 0.024), 6)
-            seated_clay().look(((0, -0.10, 0.86), 0.9, 0.24)).put(k, (1950, 480, 44))
+            if k.lod == 2:
+                far_seated(k)
+            seated_clay().look(((0, -0.10, 0.86), 0.9, 0.24)).put(k, (1950, 480, 0))
             hand(k, (-0.158, -0.280, 0.665), (0.35, -1, -0.12), (0.2, 0, -1), 1, 24)
             hand(k, (0.252, -0.290, 0.690), (-0.10, -1, -0.30), (0, 0.2, -1), -1, 38)
             with k.at(0.0, -0.012, 1.228, yaw=10, pitch=-9):
-                head_clay("bearded").look(FACE).put(k, (900, 170, 14))
+                head_clay("bearded").look(FACE).put(k, (900, 170, 0))
 
 
 def statue_heroic(k):
@@ -1052,19 +1152,23 @@ def statue_heroic(k):
     with k.use("bronze"):
         k.box(0.80, 0.80, 0.07, z=2.0)
         with k.at(0, 0, 2.065, scale=1.19):
-            heroic_clay().look(((0, -0.10, 1.25), 0.7, 0.24)).put(k, (2250, 500, 48))
+            if k.lod == 2:
+                far_heroic(k)
+            heroic_clay().look(((0, -0.10, 1.25), 0.7, 0.24)).put(k, (2250, 500, 0))
             hand(k, (-0.422, -0.156, 1.855), (-0.05, -0.12, 1), (0.15, -1, 0), 1, 8)
             hand(k, (0.242, -0.162, 1.056), (-0.10, -1, -0.10), (-1, 0, 0.1), -1, 48)
             with k.at(0.0, -0.006, 1.660, yaw=-16, pitch=5):
-                head_clay("young").look(FACE).put(k, (800, 160, 14))
+                head_clay("young").look(FACE).put(k, (800, 160, 0))
 
 
 def statue_small(k):
     bronze(k, "#54503f")
     with k.use("bronze"), k.at(scale=1.02):
-        walker_clay().put(k, (2300, 500, 44))
+        if k.lod == 2:
+            far_small(k)
+        walker_clay().put(k, (2300, 500, 0))
         with k.at(0.0, 0.0, 1.655, yaw=-10, pitch=4):
-            head_clay("hat").look(FACE).put(k, (900, 180, 16))
+            head_clay("hat").look(FACE).put(k, (900, 180, 0))
 
 
 def bust(k):
@@ -1080,9 +1184,11 @@ def bust(k):
             block(k, 0.56, 0.52, 0.10, 1.32, 0.012, bottom=True)
             inscription(k, -0.224, 1.09, "EMLÉKÉRE", 0.038, 2, 0.28, 2)
     with k.use("bronze"), k.at(0, 0, 1.415, scale=1.28):
-        bust_clay().look(((0, -0.09, 0.24), 0.7, 0.13)).put(k, (1500, 300, 26))
+        if k.lod == 2:
+            far_bust(k)
+        bust_clay().look(((0, -0.09, 0.24), 0.7, 0.13)).put(k, (1500, 300, 0))
         with k.at(0, 0.002, 0.492, yaw=-7, pitch=1):
-            head_clay("writer", 0.0036).look(FACE).put(k, (1750, 340, 18))
+            head_clay("writer", 0.0036).look(FACE).put(k, (1750, 340, 0))
 
 
 def equestrian(k):
@@ -1105,9 +1211,11 @@ def equestrian(k):
     with k.use("bronze"):
         k.box(1.30, 3.10, 0.08, 0, 0.05, 2.60)
         with k.at(0, 0.10, 2.67, scale=1.20):
-            rider_clay().put(k, (4200, 1000, 90))
+            if k.lod == 2:
+                far_rider(k)
+            rider_clay().put(k, (4200, 1000, 0))
             with k.at(0.0, 0.085, 2.435, yaw=-8, scale=1.06):
-                head_clay("hussar").look(FACE).put(k, (700, 150, 14))
+                head_clay("hussar").look(FACE).put(k, (700, 150, 0))
 
 
 def animal(k):
@@ -1116,9 +1224,11 @@ def animal(k):
     with k.use("stone"):
         block(k, 0.86, 1.70, 0.42, top=0.02)
     with k.use("limestone"), k.at(0, 0.02, 0.41, scale=0.80):
-        lion_clay().put(k, (1500, 340, 34))
+        if k.lod == 2:
+            far_lion(k)
+        lion_clay().put(k, (1500, 340, 0))
         with k.at(-0.02, -0.47, 0.80, yaw=-14, pitch=-4, scale=1.02):
-            lion_head_clay().look(((0, -0.20, 0), 0.7, 0.16)).put(k, (1500, 260, 24))
+            lion_head_clay().look(((0, -0.20, 0), 0.7, 0.16)).put(k, (1500, 260, 0))
 
 
 def memorial(k):
@@ -1153,7 +1263,9 @@ def memorial(k):
                     lines(k, 0.42, 0.027, 8, x, 1.31, -0.142, s, True)
         wreath(k, 0, -0.62, 0.62, 0.27, lean=20)
     with k.use("bronze"), k.at(0, 0.22, 2.14, scale=0.88):
-        turul_clay().put(k, (2000, 460, 44))
+        if k.lod == 2:
+            far_turul(k)
+        turul_clay().put(k, (2000, 460, 0))
 
 
 def wreath(k, x, y, z, r, lean=8, ribbon=True):
@@ -1605,7 +1717,17 @@ def fountain_large(k):
 
 
 STEP = lambda w, z=0.36: around(w, w, z)
-MODELS = {f.__name__: f for f in (statue_standing, statue_robe, statue_seated, statue_heroic, statue_small, bust, sculpture_block, sculpture_steel, equestrian, animal, memorial, obelisk, memorial_stone, cross, shrine, fountain_small, fountain_large,
+def drawn(build):
+    """The kit leaves out what is small at the last level; here that level is drawn by hand and stays as it is."""
+    @functools.wraps(build)
+    def f(k):
+        if k.lod == 2:
+            k.min = 0
+        build(k)
+    return f
+
+
+MODELS = {f.__name__: drawn(f) if f.__name__.startswith("statue") or f in (bust, equestrian, animal, memorial, cross) else f for f in (statue_standing, statue_robe, statue_seated, statue_heroic, statue_small, bust, sculpture_block, sculpture_steel, equestrian, animal, memorial, obelisk, memorial_stone, cross, shrine, fountain_small, fountain_large,
                                   stolperstein, plaque)}
 EDGES = {"statue_standing": STEP(1.7), "statue_robe": STEP(1.6), "statue_seated": STEP(1.95), "statue_heroic": STEP(1.8), "bust": around(0.82, 0.74, 0.14), "sculpture_block": around(1.7, 1.3, 0.22), "sculpture_steel": STEP(1.6, 0.30),
          "equestrian": around(3.3, 5.0, 0.18) + around(2.8, 4.5, 0.36), "animal": around(0.86, 1.70, 0.42), "memorial": around(3.8, 2.0, 0.16) + around(3.2, 1.35, 0.32, y=0.15), "obelisk": around(1.8, 1.8, 0.18) + STEP(1.4), "cross": around(1.10, 0.95, 0.20),

@@ -10,7 +10,7 @@ import math
 
 import numpy as np
 
-from lamps import bar, curve, far_mast, frustum4, main, side
+from lamps import bar, curve, far_mast, main, stick
 
 ASPECT = {"red": 11, "amber": 12, "green": 13, "walk_red": 14, "walk_green": 15}
 POST = dict(color="#8b9091", rough=0.5, metal=0.3, vary=0.06)
@@ -138,7 +138,7 @@ def signal_arm(k):
     if k.lod == 2:
         far_mast(k, 0.20, 0.15, top, "post")
         with k.use("post"):
-            k.beam((0, 0, top - 0.06), (-arm - 0.2, 0, top + 0.06), 0.12, 0.12, caps=False)
+            stick(k, (0, 0, top - 0.06), (-arm - 0.2, 0, top + 0.06), 0.12)
         far_head(k, THREE, low, -0.2, -arm, 0.56)
         return far_head(k, THREE, 2.5, -0.28, w=0.42)
     with k.use("post"):

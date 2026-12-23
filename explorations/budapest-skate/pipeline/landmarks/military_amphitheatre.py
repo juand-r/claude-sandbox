@@ -145,5 +145,5 @@ def build(k):
 
 
 if __name__ == "__main__":
-    light_weight()
+    light_weight(6.0, 40.0)
     export("military_amphitheatre", build, **place("military_amphitheatre"), rays=(48, 24, 24), replaces=REPLACES, info={"name": "Military Amphitheatre", "local": "Katonavárosi amfiteátrum", "year": 150})

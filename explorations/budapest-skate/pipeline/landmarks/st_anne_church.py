@@ -506,5 +506,5 @@ def build(k):
 
 
 if __name__ == "__main__":
-    light_weight()
+    light_weight(4.5, 30.0)
     export("st_anne_church", build, **place("st_anne_church"), rays=(64, 32, 24), replaces=["w243689215"], info={"name": "St Anne Church", "year": 1761})

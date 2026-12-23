@@ -203,6 +203,7 @@ def chair(k):
         with k.use("cane"):
             leaf(k, [[-0.22, 0.2, 0.42], [0.22, 0.2, 0.42], [0.22, 0.25, 0.84], [-0.22, 0.25, 0.84]])
             k.mesh([[-0.23, -0.2, 0.44], [0.23, -0.2, 0.44], [0.23, 0.2, 0.44], [-0.23, 0.2, 0.44]], [[0, 1, 2], [0, 2, 3]])
+            leaf(k, [[-0.04, -0.04, 0], [0.04, 0.04, 0], [0.04, 0.04, 0.44], [-0.04, -0.04, 0.44]])       # stands for the four legs, askew so that it is seen from everywhere
         return
     with keep(k):
         with k.use("cane"):
@@ -384,7 +385,7 @@ def chess_table(k):
     k.material("concrete", "#a8a49a", rough=0.95, vary=0.14)
     k.material("dark", "#4a4640", rough=0.7)
     k.material("light", "#d2cbb9", rough=0.7)
-    k.material("wood", "#8a6a48", rough=0.8, pattern="planks", size=(1.0, 0.1), line=0.008, color2="#3a2d20")
+    k.material("wood", "#75624d", rough=0.8, pattern="planks", size=(1.0, 0.1), line=0.008, color2="#3a2d20")
     with keep(k):
         with k.use("concrete"):
             if k.lod == 0:

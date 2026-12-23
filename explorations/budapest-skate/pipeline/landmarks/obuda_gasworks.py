@@ -276,5 +276,5 @@ def build(k):
 
 
 if __name__ == "__main__":
-    light_weight()
+    light_weight(4.5, 30.0)
     export("obuda_gasworks", build, **place("obuda_gasworks"), rays=(48, 24, 24), replaces=["w253040244", "w253040245", "w253040247", "w253040248"], info={"name": "Towers of the Obuda Gasworks", "local": "Óbudai Gázgyár", "year": 1914})

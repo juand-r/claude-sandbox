@@ -169,6 +169,10 @@ def front(k):
     else:
         band(k, RE, 15.4, RD + 0.05, 18.9, -end - 1, end + 1, n, "canopy", dz=lift)
     band(k, RE, 15.2, RE, 15.8, -end - 1, end + 1, n, "beige", dz=lift)
+    with k.use("beige"):                                                     # ends of the canopy
+        for a in (-end - 1, end + 1):
+            h = lift(a)
+            quad(k, polar(RG, a, 16.6 + h), polar(RE, a, 15.2 + h), polar(RE, a, 15.78 + h), polar(RD, a, 18.88 + h), both=True)
     for i in range(-4, 5):
         a = i * 14.5
         x, y = polar(RC, a)
@@ -203,7 +207,7 @@ def front(k):
             for a, s in ((a0, 1), (a1, -1)):
                 v = [polar(r, a, z) for r, z in prof]
                 f = [(0, i, i + 1) for i in range(1, len(v) - 1)]
-                k.mesh(v, f if s < 0 else [x[::-1] for x in f])
+                k.mesh(v, f if s > 0 else [x[::-1] for x in f])
     if k.lod == 0:
         for a in (-15.5, -5.2, 5.2, 15.5):
             with k.along(polar(RG + 0.1, a - 4.2), polar(RG + 0.1, a + 4.2)) as L:
@@ -481,7 +485,7 @@ def main_block(k):
         flank(k, L, False)
     with k.along((-24.7, Y0), (X1, Y0)) as L:
         with k.use("stone"):
-            quad(k, (0, 0, -1.5), (L, 0, -1.5), (L, 0, PAR), (0, 0, PAR))
+            quad(k, (0, 0, -1.5), (L, 0, -1.5), (L, 0, PAR + 0.18), (0, 0, PAR + 0.18), both=True)
     with k.along((X1, cy), (X1, Y1)) as L:
         with k.at(0, 0.3), k.use("stone"):
             quad(k, (0, 0, CORN), (L, 0, CORN), (L, 0, PAR), (0, 0, PAR))

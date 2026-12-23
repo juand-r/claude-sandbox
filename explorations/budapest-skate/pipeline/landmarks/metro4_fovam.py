@@ -32,11 +32,11 @@ def ground(p):
 
 
 def materials(k):
-    k.material("corten", "#7b4636", rough=0.8, vary=0.2)
-    k.material("edge", "#643a2e", rough=0.75, vary=0.16)
+    k.material("corten", "#6a4c42", rough=0.8, vary=0.2)
+    k.material("edge", "#58423a", rough=0.75, vary=0.16)
     k.material("joint", "#241d1b", rough=0.9)
     k.material("glass", "#5f7a76", rough=0.08, kind="window", pattern="panes", size=(1.25, 0.9), color2="#7d8583", line=0.05, lit=0.95)
-    k.material("clear", "#a9c3bd", rough=0.06, kind="glass")
+    k.material("clear", "#6f8d86", rough=0.08, kind="window", pattern="panes", size=(1.6, 0.6), color2="#7d8583", line=0.0, lit=0.95)
     k.material("steel", "#8a8f8e", rough=0.35, metal=0.6, vary=0.06)
     k.material("dark", "#33383a", rough=0.5, metal=0.4)
     k.material("concrete", "#a09b92", vary=0.14)
@@ -199,7 +199,7 @@ def lift_house(k):
         with k.use("lamp"):
             if k.lod < 2:
                 k.box(4.0, 0.08, 0.06, 0.2, 0.95, 2.9, bottom=True)
-    k.lamp(c[0], c[1], 3.2, 26)
+    k.lamp(c[0], c[1], 3.2, 60)
 
 
 def steps(k):

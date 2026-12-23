@@ -19,7 +19,7 @@ from shapely.geometry import Polygon, box as B
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import arched, round_  # noqa: E402
-from shared_lipotvaros import balusters, corbels, far_windows, gate_rim, hood, panel, plate2, poly_face, stamp, sweep, write  # noqa: E402
+from shared_lipotvaros import balusters, corbels, gate_rim, hood, panel, plate2, poly_face, stamp, sweep, write  # noqa: E402
 
 E, N, FRONT, GROUND = 470.75, 373.30, 171.2, 104.55
 
@@ -67,7 +67,6 @@ def wing_bay(k, W, statue=False, top="wall"):
         panel(k, W, L1 - 0.3, [g], 0.35, x=-W / 2)
     with k.use("wall"):
         panel(k, W, LC - 1.6 - L1, [m] + t, 0.38, x=-W / 2, z=L1)
-    far_windows(k, [g, *t])
     hood(k, g, 0.24, 0.08, "rough", foot=2.9)
     hood(k, m, 0.28, 0.12, "trim", foot=9.4)
     for o in t:
@@ -180,7 +179,6 @@ def block_bay(k, W, door):
         panel(k, W, L1 - 0.3, [gate], 0.7, x=-W / 2)
         panel(k, W, CAPS - L1, [great], 0.45, x=-W / 2, z=L1)
         panel(k, W, TOP - 1.7 - M1, t, 0.4, x=-W / 2, z=M1)
-    far_windows(k, t)
     hood(k, gate, 0.36, 0.12, "trim", foot=3.0)
     hood(k, great, 0.34, 0.16, "trim", foot=7.0)
     for o in t:

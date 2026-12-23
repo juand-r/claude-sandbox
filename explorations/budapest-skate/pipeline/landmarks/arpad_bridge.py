@@ -225,7 +225,7 @@ def soffit(x):
 def stations():
     s = [np.linspace(-END, END, 26), BANK_PIERS]
     for p in RIVER_PIERS:
-        s.append(p + np.array([-19.5, -15, -11, -7.5, -4.5, -2.2, -0.9, 0.9, 2.2, 4.5, 7.5, 11, 15, 19.5]))
+        s.append(p + np.array([-19.5, -14, -9, -4.5, -0.9, 0.9, 4.5, 9, 14, 19.5]))
     s = np.unique(np.round(np.concatenate(s), 2))
     return s[(np.abs(s) <= END) & np.concatenate([[True], np.diff(s) > 0.7])]
 
@@ -260,7 +260,6 @@ def girders(k):
                 for t0, t1 in zip(GIRDERS[:-1], GIRDERS[1:]):
                     if t1 - t0 < 7:
                         bars(k, f(t0, lz + 0.35)[::2], f(t1, lz + 0.35)[::2], 0.25, 0.3, sides=(0, 1, 3))
-                        bars(k, f(t0, lz + 0.5)[::2], f(t1, rz - 1.3)[::2], 0.16, 0.16, sides=(0, 1, 3))
         with k.use("steel"):
             for s in (-1, 1):                                       # brackets under the footways, stiffeners of the outer girders
                 foot, tip = f(s * 14.7, rz - 1.5), f(s * (HALF - 0.2), rz - 0.5)
@@ -314,7 +313,7 @@ def approaches(k):
     body = o.difference(river)
     thick = 0.95
     gaps = under_ways(site)
-    body = body.simplify((0.2, 0.5, 1.0)[k.lod])
+    body = body.simplify((0.35, 0.8, 1.5)[k.lod])
     cell = (30.0, 45.0, 90.0)[k.lod]
     fill = []
     for p in pieces(body, cell):
@@ -341,7 +340,7 @@ def approaches(k):
     rings = [o.exterior] + [r for r in o.interiors if Polygon(r).area > 60 and Polygon(r).buffer(-2).area > 5]
     for ring in rings:
         ring = shapely.geometry.polygon.orient(Polygon(ring), 1 if ring is o.exterior else -1).exterior
-        ring = ring.simplify((0.25, 0.6, 1.5)[k.lod])
+        ring = ring.simplify((0.4, 0.9, 2.0)[k.lod])
         with k.use("concrete"):
             walls(k, ring, lambda x, y: height(x, y) + FOOTWAY + 0.12, lambda x, y, top: height(x, y) - thick, (12.0, 20.0, 60.0)[k.lod], skip=river)
         c = shapely.segmentize(ring, (12.0, 20.0, 60.0)[k.lod])
@@ -358,7 +357,8 @@ def approaches(k):
             for i in range(len(c) - 1):
                 if math.dist(c[i], c[i + 1]) > 0.02 and not shapely.contains_xy(river, *((c[i] + c[i + 1]) / 2)):
                     k.face([out[i], out[i + 1], inner[i + 1], inner[i]])
-                    k.face([inner[i], inner[i + 1], foot[i + 1], foot[i]])
+                    if math.dist(c[i], c[i + 1]) > 1.0:
+                        k.face([inner[i], inner[i + 1], foot[i + 1], foot[i]])
         P = np.column_stack([c - n * 0.14, z + FOOTWAY + 0.06])
         i = 0
         while i < len(P):                                           # one fence for each run of free points
@@ -410,7 +410,7 @@ def columns(k, o, river, gaps, thick):
                     continue
                 placed.append((x, y))
                 with k.use("concrete"):
-                    k.lathe([(0.42, g - 0.8), (0.42, z - 0.35), (0.75, z)], (8, 5, 4)[k.lod], x, y, crease=60)
+                    k.lathe([(0.42, g - 0.8), (0.42, z - 0.35), (0.75, z)], (6, 4, 3)[k.lod], x, y, crease=60)
 
 
 def piers(k):

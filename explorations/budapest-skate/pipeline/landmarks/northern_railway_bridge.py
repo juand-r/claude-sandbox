@@ -114,19 +114,18 @@ def deck(k, part):
         with k.use("dark"):
             bars(k, at(part, q, -SIDE, -0.75), at(part, q, SIDE, -0.75), 0.34, 0.9, sides=(0, 1, 3))
             for s in (-1, 1):                                       # brackets under the paths
-                bars(k, at(part, q, s * SIDE, -0.85), at(part, q, s * (EDGE - 0.1), -0.42), 0.24, 0.3, sides=(0, 1, 3))
+                bars(k, at(part, q[::2], s * SIDE, -0.85), at(part, q[::2], s * (EDGE - 0.1), -0.42), 0.24, 0.3, sides=(0, 1, 3))
         for s in (-0.75, 0.75):
             with k.use("dark"):
                 bar(k, x, y + s, z - 0.95, 0.3, 0.68, caps=False)
     with k.use("steel"):
         for s in (-1, 1):
             bar(k, x, y + s * (EDGE - 0.02), z - 0.34, 0.16, 0.34 + FOOTWAY + 0.05)
-    if k.lod < 2:
+    if k.lod == 0:
         for s in (-1, 1):
-            slab_fence(k, at(part, x, s * (EDGE - 0.02), FOOTWAY + 0.05), 1.15, 3.7, "rail", "fence", 0.13, 0.09)
-            if k.lod == 0:                                          # inner railing between path and track
-                q = x[(x > part.a + 1) & (x < part.b - 1)]
-                slab_fence(k, at(part, q, s * (SIDE + 0.42), FOOTWAY), 1.05, 3.7, "rail", "fence", 0.13, 0.07)
+            slab_fence(k, at(part, x, s * (EDGE - 0.02), FOOTWAY + 0.05), 1.15, 7.45, "rail", "fence", 0.13, 0.09)
+            q = x[(x > part.a + 1) & (x < part.b - 1)]                 # inner railing between path and track
+            slab_fence(k, at(part, q, s * (SIDE + 0.42), FOOTWAY), 1.05, 7.45, "rail", "fence", 0.13, 0.07)
 
 
 def piers(k, part):
@@ -208,6 +207,6 @@ def pads():
 
 
 if __name__ == "__main__":
-    coarse_light(8.0, 26.0)
+    coarse_light(14.0, 40.0)
     export("northern_railway_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(40, 24, 24), deck=[p.line() for p in PARTS], pads=pads(),
            info={"name": "Northern Railway Bridge", "local": "Újpesti vasúti híd", "year": 2009})

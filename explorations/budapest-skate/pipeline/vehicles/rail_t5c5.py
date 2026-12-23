@@ -21,7 +21,7 @@ WINDOWS = [(3.72, 5.18), (5.32, 6.72), (8.66, 10.06), (10.20, 11.62)]
 
 def door(k, b, u0, u1):
     """Folding door, white, with two rows of round-headed slits in each of its four leaves."""
-    R.folding_door(k, b, u0, u1, 0.35, 2.50, "upper", "upper", LINE, [(0.62, 1.36), (1.46, 2.32)])
+    R.folding_door(k, b, u0, u1, 0.35, 2.50, "upper", "upper", LINE, [(0.62, 1.36), (1.46, 2.32)], round_steps=2)
     b.paint("blinker", disc(u1 + 0.10, 1.12, 0.03, 8), level=0)
 
 
@@ -100,10 +100,10 @@ def car(k, lamps):
     y = b.point(F(0.8), 1.0)[0]
     k.about = {"edges": b.roof_edges(2.84), "display": [q], "doors": [[round((a + g) / 2, 2), round(g - a, 2)] for a, g in DOORS],
                "lights": {"head": [[round(s * y[0], 2), round(y[1] - 0.05, 2), 1.0] for s in (-1, 1)], "tail": [[round(s * 0.89, 2), round(y[1] - 0.05, 2), 1.18] for s in (-1, 1)]}}
-    seats = [(s * 0.86, y, yaw, False) for y, yaw in ((3.7, 180), (4.5, 180), (5.3, 180), (6.1, 180), (8.9, 180), (9.7, 180), (10.5, 180), (11.3, 180)) for s in (1, -1)]
+    seats = [(s * 0.86, y, yaw, False) for y, yaw in ((3.7, 180), (4.5, 180), (5.3, 180), (6.1, 180), (8.9, 180), (9.9, 180), (11.0, 180)) for s in (1, -1)]
     R.furnish(k, b, 1.95, L - 0.35, FLOOR, CEIL, seats, [(0.5, 2.2), (-0.5, 3.4), (0.5, 7.0), (-0.5, 7.0), (0.5, 8.4), (-0.5, 8.4), (0.5, 12.4), (-0.5, 12.4)], hw=1.17, lift=0.0, bars=0.62,
               bands=[("grey", 0.88, 1.05), ("inside", 1.05, CEIL)], lights=(0.5,), step=1.9, power=3.0)
-    R.crowd(k, FLOOR, [(0.86, 3.7, 180, True), (-0.86, 4.5, 180, True), (0.86, 6.1, 180, True), (-0.86, 8.9, 180, True), (0.86, 9.7, 180, True), (-0.86, 11.3, 180, True), (0.2, 7.5, 120, False), (-0.6, 7.9, -80, False), (0.5, 12.9, 20, False)], 0.0)
+    R.crowd(k, FLOOR, [(0.86, 3.7, 180, True), (-0.86, 4.5, 180, True), (0.86, 6.1, 180, True), (-0.86, 8.9, 180, True), (0.86, 9.9, 180, True), (-0.86, 11.0, 180, True), (0.2, 7.5, 120, False), (0.5, 12.9, 20, False)], 0.0)
     if k0:
         with k.nocollide(), k.use("dark"):
             k.box(1.75, 0.42, 0.42, 0, 0.62, 0.95)
@@ -120,8 +120,8 @@ def car(k, lamps):
         with k.use("grey"), k.nocollide():
             for s in (1, -1):
                 k.tube([(s * 0.86, 2.6, 3.0), (s * 0.86, 13.2, 3.0)], 0.014, 4)
-                for i in range(12):
-                    k.box(0.03, 0.03, 0.12, s * 0.86, 2.7 + i * 0.94, 2.89)
+                for i in range(7):
+                    k.box(0.03, 0.03, 0.12, s * 0.86, 2.7 + i * 1.72, 2.89)
     R.pantograph_x(k, 4.6, 2.95, half=1.05)
     for y in (4.0, 10.7):
         R.bogie(k, y, base=1.9, out=0.92, r=0.35)

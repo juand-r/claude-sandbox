@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 
-from lamps import CONCRETE, IRON, bar, curve, far_mast, frustum4, leaves, main, pedestal, side, turned
+from lamps import CONCRETE, IRON, far_mast, frustum4, main, stick
 
 ZINC = dict(color="#969c9d", rough=0.5, metal=0.35, vary=0.07)
 GREY_GREEN = dict(color="#5f6f66", rough=0.6, vary=0.12)          # paint of the lattice masts, faded
@@ -84,12 +84,12 @@ def mast_tram_arm(k):
         with k.use("iron"):
             frustum4(k, 0.40, 0.32, 0, z0, 4)
         with k.use("steel"):
-            frustum4(k, 0.22, 0.14, z0, z1 + 0.15, 4)
+            frustum4(k, 0.18, 0.13, z0, z1 + 0.15, 4)                  # narrower than the real one, of which half is air
         return
     w = lambda z: 0.27 - 0.12 * (z - z0) / (z1 - z0)
     levels = np.linspace(z0, z1, 12 if not k.lod else 7)
     with k.use("steel"):
-        lattice(k, [(z, w(z), w(z)) for z in levels], 0.045, 0.13 if not k.lod else 0.15, battens=True)
+        lattice(k, [(z, w(z), w(z)) for z in levels], 0.045 if not k.lod else 0.055, 0.13 if not k.lod else 0.15, battens=True)
         if k.lod == 0:                                             # rivets: two on each end of the plates that look to the street and to the track
             for z in levels[1:]:
                 for turn in (0, 180):
@@ -100,7 +100,7 @@ def mast_tram_arm(k):
                                 k.face([(x - 0.012, y, q), (x, y - 0.006, q - 0.012), (x + 0.012, y, q), (x, y - 0.006, q + 0.012)])
     with k.use("iron"):
         if k.lod:
-            frustum4(k, 0.46, 0.44, 0, 0.14); frustum4(k, 0.38, 0.32, 0.14, z0 + 0.06, top=True)
+            frustum4(k, 0.46, 0.38, 0, 0.14); frustum4(k, 0.38, 0.32, 0.14, z0 + 0.06, top=True)
         else:
             frustum4(k, 0.52, 0.50, 0, 0.10); frustum4(k, 0.50, 0.40, 0.10, 0.17); frustum4(k, 0.40, 0.335, 0.17, z0 - 0.08); frustum4(k, 0.335, 0.41, z0 - 0.08, z0 - 0.03); frustum4(k, 0.41, 0.39, z0 - 0.03, z0 + 0.03)
             frustum4(k, 0.39, 0.29, z0 + 0.03, z0 + 0.08, top=True)
@@ -139,7 +139,7 @@ def mast_rail(k):
         k.box(0.80, 0.80, foot + 0.3, 0, 0, -0.3)                  # reaches into the ballast
     if k.lod == 2:
         with k.use("steel"):
-            frustum4(k, 0.42, 0.22, foot, h, 3, 90)
+            frustum4(k, 0.28, 0.17, foot, h, 3, 90)
         return
     n = 11 if not k.lod else 5
     wx, wy = (lambda z: 0.36 - 0.14 * (z - foot) / (h - foot)), (lambda z: 0.50 - 0.28 * (z - foot) / (h - foot))
@@ -201,16 +201,19 @@ def power_concrete(k):
         with k.use("concrete"):
             hollow_pole(k, h, 0.36, 0.17, 0.24, 0.15, [(1.3 + 1.12 * i, 1.3 + 1.12 * i + 0.86) for i in range(6)])
     arms = ((h - 0.35, 0.80), (h - 1.0, 0.55))
-    for z, a in arms if k.lod < 2 else arms[:1]:
+    if k.lod == 2:
+        with k.use("steel"):
+            stick(k, (-0.8, -0.1, h - 0.35), (0.8, -0.1, h - 0.35), 0.10)
+        return
+    for z, a in arms:
         with k.nocollide():
             with k.use("steel"):
                 k.beam((-a, -0.10, z), (a, -0.10, z), 0.06, 0.07, caps=k.lod == 0)
                 if not k.lod:
                     for s in (-1, 1):
                         k.beam((s * a * 0.6, -0.10, z - 0.02), (s * 0.08, -0.10, z - 0.38), 0.03, 0.03, caps=False)
-            if k.lod < 2:
-                for x in (-a + 0.06, -a * 0.45, a * 0.45, a - 0.06):
-                    insulator(k, x, -0.10, z + 0.035)
+            for x in (-a + 0.06, -a * 0.45, a * 0.45, a - 0.06):
+                insulator(k, x, -0.10, z + 0.035)
 
 
 def power_wood(k):
@@ -223,7 +226,7 @@ def power_wood(k):
     if k.lod == 2:
         far_mast(k, 0.24, 0.17, h, "wood")
         with k.use("steel"):
-            k.beam((-0.55, -0.1, h - 0.4), (0.55, -0.1, h - 0.4), 0.09, 0.09, caps=False)
+            stick(k, (-0.55, -0.1, h - 0.4), (0.55, -0.1, h - 0.4), 0.09)
         return
     with k.use("wood"):
         k.lathe([(0.118, 0.25), (0.105, 2.0), (0.08, h - 0.05), (0, h + 0.02)], 9)
@@ -257,7 +260,7 @@ def power_steel(k):
         with k.nocollide():
             if k.lod == 2:
                 with k.use("steel"):
-                    k.beam((0, 0, z - 0.1), (s * 1.25, 0, z), 0.10, 0.10, caps=False)
+                    stick(k, (0, 0, z - 0.1), (s * 1.25, 0, z), 0.10)
                 continue
             with k.use("steel"):
                 k.beam((0, 0, z), (s * 1.25, 0, z + 0.12), 0.075, 0.09, caps=k.lod == 0)

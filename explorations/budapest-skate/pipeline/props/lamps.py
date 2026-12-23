@@ -145,6 +145,18 @@ def bar(k, points, r, n=5):
     k.tube(p, r, n, caps=False)
 
 
+def stick(k, a, b, w):
+    """Bar of three sides between two points, for level 2, where the kit leaves out beams below 15 cm.  w: how wide it looks."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    d = (b - a) / np.linalg.norm(b - a)
+    s = np.cross(d, (0, 0, 1) if abs(d[2]) < 0.9 else (1, 0, 0))
+    s /= np.linalg.norm(s)
+    c = [(s * math.cos(q) + np.cross(d, s) * math.sin(q)) * w * 0.62 for q in np.radians((90, 210, 330))]
+    for i in range(3):
+        j = (i + 1) % 3
+        k.face([a + c[i], a + c[j], b + c[j], b + c[i]])
+
+
 def side(points, x=0.0, sign=1.0):
     """[(out, up), ...] -> points in space, out to -y (sign 1) or +y (sign -1)."""
     return [(x, -sign * o, u) for o, u in points]
@@ -334,9 +346,9 @@ def lamp_wall_lantern(k):
     if k.lod == 2:
         lantern(k, foot, s, turn=45)
         with k.use("iron"):
-            k.beam((0, 0, rail), (0, wall, rail), 0.07, 0.07, caps=False)
-            k.beam((0, 0.10, rail), (0, wall, rail - 0.4), 0.07, 0.07, caps=False)
-            k.box(0.09, 0.09, foot - rail, 0, 0, rail)
+            stick(k, (0, 0, rail), (0, wall, rail), 0.07)
+            stick(k, (0, 0.10, rail), (0, wall, rail - 0.4), 0.07)
+            stick(k, (0, 0, rail - 0.1), (0, 0, foot), 0.09)
         return
     lantern(k, foot, s, sides=4, turn=45)
     with k.use("iron"), k.nocollide():
@@ -410,7 +422,7 @@ def lamp_mast_old(k):
     if k.lod == 2:
         far_mast(k, 0.28, 0.18, top, "concrete")
         with k.use("steel"):
-            k.beam((0, -0.05, top - 0.1), (0, -0.35, h - 0.12), 0.09, 0.09, caps=False)
+            stick(k, (0, -0.05, top - 0.1), (0, -0.35, h - 0.12), 0.09)
         with k.use("shell"):
             frustum_arm(k, h - 0.02, arm, 0.10, 0.3)
         with k.use("glass"):
@@ -609,7 +621,7 @@ def lamp_wall(k):
     hat_lamp(k, z, s)
     with k.use("iron"), k.nocollide():
         if k.lod == 2:
-            k.beam((0, 0, z + 0.45), (0, wall, z + 0.2), 0.08, 0.08, caps=False)
+            stick(k, (0, 0, z + 0.45), (0, wall, z + 0.2), 0.08)
             return
         bar(k, [(0, o, u) for o, u in curve([(0, z + 0.38), (0.01, z + 0.50), (0.12, z + 0.60), (0.32, z + 0.55), (0.60, z + 0.30), (wall, z + 0.14)], 3)], 0.022, 7)
         k.box(0.12, 0.015, 0.40, 0, wall - 0.008, z - 0.02, bottom=True)

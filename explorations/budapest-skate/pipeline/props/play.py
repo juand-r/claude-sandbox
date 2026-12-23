@@ -2,6 +2,7 @@
 
 Round posts of robinia wood or zinc-coated steel, coloured boards, red and blue ropes. Children look and slide towards -y.
 """
+import functools
 import math
 import sys
 from pathlib import Path
@@ -84,7 +85,7 @@ def springy(k):
     paints(k)
     if k.lod == 2:
         with k.use("red"), k.at(0, 0, 0.06, yaw=90):
-            k.plate(HORSE[::3], 0.05, -0.025)
+            k.plate([HORSE[i] for i in (0, 1, 4, 7, 11, 13, 17, 20, 22)], 0.05, -0.025)
         with k.use("black"):
             k.box(0.16, 0.16, 0.36)
         return
@@ -425,7 +426,7 @@ def carousel(k):
         k.lathe([(0.30, 0.02), (0.84, 0.10)], 20 if k.lod < 2 else 8)
     with k.use("steel"):
         if k.lod == 2:
-            k.lathe([(0.66, 0.80), (0.70, 0.86), (0.66, 0.90)], 12)
+            k.tube([(0.70 * math.cos(a), 0.70 * math.sin(a), 0.86) for a in np.linspace(0, 2 * math.pi, 9)], 0.038, 3, caps=False)
             k.box(0.1, 0.1, 0.7, z=0.18)
             return
         k.cylinder(0.045, 0.62, z=0.18, n=10)
@@ -641,7 +642,17 @@ def slope(x, y0, z0, y1, w):
     return [line((x + s * (w / 2 + 0.017), y0 - 0.10, z0 + 0.10), (x + s * (w / 2 + 0.017), y1 + 0.72, 0.53)) for s in (-1, 1)]
 
 
-MODELS = {f.__name__: f for f in (swing, springy, climber, slide, sandpit, net_pyramid, seesaw, carousel, playhouse, trampoline, beam, fitness, goal, hoop)}
+def with_posts(build):
+    """The shapes of the last level are drawn by hand here: posts and bars from 7.5 cm stay, which the kit would leave out."""
+    @functools.wraps(build)
+    def f(k):
+        if k.lod == 2:
+            k.min = min(k.min, 0.075)
+        build(k)
+    return f
+
+
+MODELS = {f.__name__: with_posts(f) for f in (swing, springy, climber, slide, sandpit, net_pyramid, seesaw, carousel, playhouse, trampoline, beam, fitness, goal, hoop)}
 EDGES = {
     "swing": [line((-1.92, 0, 2.362), (1.92, 0, 2.362))],
     "climber": slope(1.55, 0.35 - 0.575, 1.50, -2.45, 0.52) + [line((-1.075, 0.35 + s * 0.46, 1.98), (0.0, 0.35 + s * 0.46, 1.988)) for s in (-1, 1)],

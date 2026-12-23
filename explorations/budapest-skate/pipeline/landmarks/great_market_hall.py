@@ -77,8 +77,8 @@ def materials(k):
     k.material("lace", "#434b48", rough=0.6, pattern="lattice", size=(0.24, 0.24), line=0.055)
     k.material("web", "#4b5450", rough=0.6, pattern="lattice", size=(0.62, 0.62), line=0.13)
     k.material("plaster", "#b2976a", rough=0.9, vary=0.07)
-    k.material("wood", "#a8623a", rough=0.75, pattern="planks", size=(4.0, 0.16), color2="#6d3d24", vary=0.09, line=0.015)
-    k.material("floor", "#8f8a80", rough=0.55, pattern="paving", size=(0.6, 0.6), color2="#6d6960", vary=0.07)
+    k.material("wood", "#b08a62", rough=0.75, pattern="planks", size=(4.0, 0.16), color2="#7d5c3d", vary=0.09, line=0.015)
+    k.material("floor", "#a8a297", rough=0.55, pattern="paving", size=(0.6, 0.6), color2="#827d73", vary=0.07)
     k.material("deck", "#7f7a70", rough=0.7, pattern="paving", size=(0.4, 0.4), color2="#66615a", vary=0.06)
     k.material("kiosk", "#2f4e40", rough=0.55, pattern="planks", size=(1.0, 0.2), color2="#22382e", vary=0.05, line=0.012)
     k.material("counter", "#8a6a48", rough=0.6, pattern="planks", size=(1.4, 0.18), color2="#5c452e", vary=0.10, line=0.012)
@@ -723,7 +723,7 @@ def annex(k):
                                 k.box(0.08, w * 0.32, 2.6, x + s * (w / 2 - 0.12), 0.5 + w * 0.2, LOW)
                             for s in (-1, 1):
                                 with k.use("lace"):
-                                    g.sheet_shape(k, sbox(*sorted((x + s * w / 2, x + s * w * 0.27)), LOW + 2.6) if False else sbox(min(x + s * w / 2, x + s * w * 0.27), LOW, max(x + s * w / 2, x + s * w * 0.27), LOW + 2.6), 0.4)
+                                    g.sheet_shape(k, sbox(min(x + s * w / 2, x + s * w * 0.27), LOW, max(x + s * w / 2, x + s * w * 0.27), LOW + 2.6), 0.4)
                     else:
                         with k.use("panes"):
                             g.flat_shape(k, o, -0.06, uv0=o.bounds[:2], aux=0.4)
@@ -755,6 +755,8 @@ def annex(k):
     mid = np.asarray(inset(7.0))
     if k.lod < 2:
         strip(hi, z1 + 0.98, e1, z1 + 0.94, "wood")
+    if k.lod == 0:                                                 # undersides, seen from inside the annex
+        strip(hi, z1 - 0.03, lo, z0 - 0.03, "wood"); strip(mid, z1 + 1.42, e1, z1 + 0.92, "wood"); strip(top, z1 + 1.62, mid, z1 + 1.42, "wood")
     strip(e1, z1 + 0.95, mid, z1 + 1.45, "seam"); strip(mid, z1 + 1.45, top, z1 + 1.65, "seam")
     with k.use("seam"):
         k.flat(Polygon([*top, (top[-1][0], END), (top[0][0], END)]).buffer(0), z1 + 1.65)

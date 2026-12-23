@@ -620,6 +620,7 @@ def porch(k):
                     with k.use("redbrick"):
                         poly_face(k, B(-L / 2, 0, L / 2, H - P).difference(door), 0)
                     with k.use("porch"):
+                        poly_face(k, B(-L / 2, F - P, L / 2, 0), 0)    # beside the landing
                         rim(k, door, 0, 0.35)
                         ring = door.buffer(0.55, join_style="mitre", mitre_limit=1.5).intersection(B(-9, 0, 9, 9)).difference(door)
                         plate2(k, ring, -0.12, 0)

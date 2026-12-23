@@ -871,65 +871,91 @@ def kiosk_modern(k):
 
 
 def stall(k):
-    k.material("wood", "#73502f", rough=0.85, pattern="planks", size=(2.6, 0.12), vary=0.16)
-    k.material("beam", "#543a24", rough=0.85, vary=0.12)
-    k.material("a", "#8f332c", rough=0.9), k.material("b", "#d9d1bd", rough=0.9)
-    k.material("inside", "#c08a4c", rough=0.8, kind="light", lit=0.45)
+    """Wooden hut of a Christmas market: board roof, striped cloth along the eaves, fir garland with small lamps, shelves with jars and gingerbread."""
+    k.material("wood", "#6b4c30", rough=0.85, pattern="planks", size=(2.6, 0.12), vary=0.16)
+    k.material("beam", "#4b3524", rough=0.85, vary=0.12)
+    k.material("boards", "#5d5248", rough=0.92, pattern="planks", size=(3.4, 0.16), vary=0.2)
+    k.material("a", "#7f2f29", rough=0.9), k.material("b", "#cfc6b2", rough=0.9)
+    k.material("inside", "#a97a45", rough=0.8, kind="light", lit=0.45)
     k.material("bulb", "#ffe2b0", rough=0.4, kind="light", lit=1.4)
-    k.material("fir", "#2f4a30", rough=0.95, vary=0.2)
-    inks(k, 0.1)
-    w, d, z0, z1, ridge = 3.0, 2.0, 2.15, 2.15, 2.95
-    y = -d / 2
+    k.material("fir", "#26392a", rough=0.95, vary=0.2)
+    k.material("cake", "#8a5a34", rough=0.7), k.material("honey", "#b0742a", rough=0.25), k.material("lid", "#a39a86", rough=0.5, metal=0.4)
+    w, d, z1, ridge, over = 3.0, 2.0, 2.15, 2.95, 0.35
+    y, slope = -d / 2, (ridge - z1) / (d / 2)
+    eave = z1 - slope * over                                        # height of the roof at its edge
     if k.lod == 2:
         with k.use("wood"):
             k.box(w, d, 2.2)
         with k.use("inside"):
-            lay(k, box(-1.35, 1.0, 1.35, 2.0), y - 0.01)
-        with k.use("a"):
-            roof(k, w + 0.3, d + 0.6, 2.1, 0.85, 0)
+            lay(k, box(-1.35, 1.0, 1.35, 1.8), y - 0.01)
+        with k.use("boards"):
+            roof(k, w + 0.3, d + 2 * over, eave, ridge - eave, 0)
         return
     with k.use("wood"):
-        k.box(w, 0.05, 0.98, 0, y + 0.025), k.box(w, 0.05, z0, 0, d / 2 - 0.025)
+        k.box(w, 0.05, 0.98, 0, y + 0.025), k.box(w, 0.05, z1 - 0.06, 0, d / 2 - 0.025)
         for x in (-w / 2 + 0.025, w / 2 - 0.025):
-            k.box(0.05, d, z0, x, 0)
-        for s in (-1, 1):                                           # gables
-            p = [(s * w / 2, -d / 2, z1), (s * w / 2, d / 2, z1), (s * w / 2, 0, ridge - 0.06)]
-            k.face(p if s > 0 else p[::-1])
+            k.box(0.05, d, z1 - 0.06, x, 0)
+            for s in (-1, 1):                                       # gables, both sides
+                p = [(x + s * 0.025, -d / 2, z1 - 0.07), (x + s * 0.025, d / 2, z1 - 0.07), (x + s * 0.025, 0, ridge - 0.07)]
+                k.face(p if s > 0 else p[::-1])
+    with k.use("boards"):
+        roof(k, w + 0.3, d + 2 * over, eave, ridge - eave, 0.05)
     with k.use("inside"):
-        lay(k, box(-w / 2 + 0.06, 0.9, w / 2 - 0.06, z0 + 0.1), d / 2 - 0.06)
+        lay(k, box(-w / 2 + 0.06, 0.9, w / 2 - 0.06, z1), d / 2 - 0.06)
     with k.use("beam"):
         for x in (-w / 2 + 0.05, w / 2 - 0.05):
-            k.box(0.11, 0.11, z0, x, y + 0.04)
-        k.box(w + 0.1, 0.12, 0.12, 0, y + 0.02, z0 - 0.08, bottom=True)
+            k.box(0.11, 0.11, z1 - 0.07, x, y + 0.06)
         k.box(w + 0.06, 0.45, 0.05, 0, y - 0.10, 0.96, bottom=True)
-    n = 15 if k.lod == 0 else 7
-    for i in range(n):                                              # striped cloth over the roof
-        x0, x1 = (w + 0.3) * (i / n - 0.5), (w + 0.3) * ((i + 1) / n - 0.5)
-        with k.use("a" if i % 2 == 0 else "b"):
-            with k.at((x0 + x1) / 2):
-                roof(k, x1 - x0, d + 0.7, z1 - 0.06, ridge - z1 + 0.06, 0)
-                if k.lod == 0:
-                    with k.nocollide():
-                        for s in (-1, 1):
-                            q = [(-(x1 - x0) / 2, s * (d / 2 + 0.35), z1 - 0.2), ((x1 - x0) / 2, s * (d / 2 + 0.35), z1 - 0.2), ((x1 - x0) / 2, s * (d / 2 + 0.35), z1 - 0.06), (-(x1 - x0) / 2, s * (d / 2 + 0.35), z1 - 0.06)]
-                            k.face(q), k.face([(a, b - s * 0.006, c) for a, b, c in q[::-1]])
-    if k.lod == 0:
-        r = np.random.default_rng(3)
-        for i in range(9):                                          # goods on the counter
-            with k.use(("p_red", "p_cream", "p_yellow", "p_green", "p_wine")[i % 5]):
-                k.box(0.2, 0.2, r.uniform(0.08, 0.26), -1.2 + 0.3 * i, y - 0.08, 1.01)
-        with k.at(-1.2, 0, 1.45):
-            covers(k, 2.4, 0.5, 8, 1, 14, d / 2 - 0.07)
-        with k.nocollide(), k.use("fir"):
-            k.tube([(x, y - 0.06, 2.10 - 0.10 * abs(math.sin(x * 3.1))) for x in np.linspace(-1.5, 1.5, 13)], 0.045, 4)
-        with k.nocollide(), k.use("bulb"):
-            for x in np.linspace(-1.4, 1.4, 11):
-                k.box(0.035, 0.035, 0.045, x, y - 0.12, 2.02 - 0.10 * abs(math.sin(x * 3.1)), bottom=True)
+        if k.lod == 0:
+            for z in (1.32, 1.66):                                  # shelves at the back
+                k.box(w - 0.12, 0.24, 0.03, 0, d / 2 - 0.18, z)
+            for i in range(9):                                      # upright laths in front of the counter
+                k.box(0.06, 0.02, 0.88, -1.32 + 0.33 * i, y - 0.01, 0.04)
+    n, f = 13 if k.lod == 0 else 5, y - over + 0.03                 # striped cloth that hangs from the eaves
+    with k.nocollide():
+        for i in range(n):
+            x0, x1 = (w + 0.2) * (i / n - 0.5), (w + 0.2) * ((i + 1) / n - 0.5)
+            q = [(x0, f, eave - 0.24), (x1, f, eave - 0.24), (x1, f, eave - 0.04), (x0, f, eave - 0.04)]
+            if k.lod == 0:
+                q[:2] = [(x0, f, eave - 0.18), ((x0 + x1) / 2, f, eave - 0.26), (x1, f, eave - 0.18)]
+            with k.use("a" if i % 2 == 0 else "b"):
+                k.face(q), k.face([(a, b + 0.006, c) for a, b, c in q[::-1]])
+    if k.lod:
+        return
+    r = np.random.default_rng(3)
+    with k.nocollide():
+        hang = lambda x: eave - 0.02 - 0.09 * abs(math.sin(x * math.pi / 1.1))
+        path = np.linspace(-w / 2 - 0.12, w / 2 + 0.12, 19)
+        with k.use("fir"):
+            k.tube([(x, f - 0.04, hang(x) + r.uniform(-0.012, 0.012)) for x in path], 0.05, 4)
+            for s in (-1, 1):                                       # and up the edges of the gable
+                k.tube([(s * (w / 2 + 0.16), t * (d / 2 + over), eave + (1 - abs(t)) * (ridge - eave) - 0.02) for t in np.linspace(-1, 1, 7)], 0.045, 4)
+        with k.use("bulb"):
+            for x in np.linspace(-w / 2, w / 2, 13):
+                k.box(0.028, 0.028, 0.036, x, f - 0.09, hang(x) - 0.03, bottom=True)
+        for i in range(12):                                         # jars and boxes on the counter and the shelves
+            x = -1.27 + 0.23 * i
+            h = r.uniform(0.09, 0.15)
+            for z, q in ((1.35, d / 2 - 0.17), (1.69, d / 2 - 0.17)):
+                with k.use(("honey", "a", "cake", "b")[r.integers(4)]):
+                    k.box(0.10, 0.10, h, x, q, z)
+        for i in range(7):
+            x = -1.25 + 0.20 * i
+            with k.use("honey"):
+                k.lathe([(0.05, 1.01), (0.05, 1.12), (0.035, 1.135)], 7, x, y - 0.12)
+            with k.use("lid"):
+                k.lathe([(0.04, 1.13), (0.04, 1.155), (0, 1.158)], 7, x, y - 0.12)
+        with k.use("cake"):                                         # hearts of gingerbread on strings
+            heart = shapely.union_all([disc(0.05, -0.036, 0.03, 8), disc(0.05, 0.036, 0.03, 8), Polygon([(-0.08, 0.012), (0, -0.09), (0.08, 0.012)])])
+            lay(k, MultiPolygon([moved(heart, x, 1.80 + dz) for x, dz in zip(np.arange(-1.2, 1.3, 0.24), r.uniform(-0.05, 0.03, 11))]), y + 0.10)
+            k.box(0.8, 0.34, 0.07, 0.75, y - 0.10, 1.01)
+        with k.use("b"):
+            lay(k, MultiPolygon([box(0.40 + 0.12 * i, 1.03, 0.47 + 0.12 * i, 1.065) for i in range(6)]), y - 0.274)
 
 
 KINDS = {n: globals()[n] for n in ("column", "column_lit", "billboard", "poster", "totem", "info_board", "guidepost", "map_board", "flag_hungary", "flag_europe", "flag_city", "flag_advert", "flag_pole", "kiosk_green", "kiosk_modern", "stall")}
 INFO = {"kiosk_modern": [[[-1.35, -1.53, 1.02], [0.95, -1.53, 1.02], "ledge"], [[-1.66, -1.26, 2.8], [1.66, -1.26, 2.8], "ledge"], [[1.66, -1.26, 2.8], [1.66, 1.26, 2.8], "ledge"], [[1.66, 1.26, 2.8], [-1.66, 1.26, 2.8], "ledge"], [[-1.66, 1.26, 2.8], [-1.66, -1.26, 2.8], "ledge"]],
-        "stall": [[[-1.5, -1.325, 1.01], [1.5, -1.325, 1.01], "ledge"]], "kiosk_green": [[[-0.6, -1.39, 0.97], [0.6, -1.39, 0.97], "ledge"]]}
+        "stall": [[[-1.53, -1.325, 1.01], [1.53, -1.325, 1.01], "ledge"]], "kiosk_green": [[[-0.6, -1.39, 0.97], [0.6, -1.39, 0.97], "ledge"]]}
 
 
 if __name__ == "__main__":

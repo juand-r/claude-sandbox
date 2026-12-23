@@ -195,4 +195,5 @@ def steps(k, x0, x1, y, z, n, tread=0.34, sides_too=True):
     for i in range(n - 1):
         g = tread * (i + 1)
         s = g if sides_too else 0.0
-        k.box(x1 - x0 + 2 * s, g, h, (x0 + x1) / 2, y - g / 2, z - h * (i + 2))
+        deep = 0.5 if i == n - 2 else 0.0                           # the lowest one reaches into the ground
+        k.box(x1 - x0 + 2 * s, g, h + deep, (x0 + x1) / 2, y - g / 2, z - h * (i + 2) - deep)

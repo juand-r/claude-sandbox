@@ -75,7 +75,8 @@ EDGE_LEAST = 0.4  # m, difference of the half widths from which a street counts 
 STRAIGHT_ON, SIDEWAYS = 0.9, 0.8  # cosines: a street goes through a crossing, another one ends at it from the side
 EDGE_REACH = 3.0  # half widths: how far from the common corner the edge is looked for, for ways that leave at a small angle
 EDGE_ERROR = 0.04  # m
-SIDE_ERROR = 0.5  # m, by which the points of side streets may move for it
+SIDE_ERROR = 0.4  # m, by which the points of side streets usually move for it ...
+EDGE_ROOM = 40.0  # ... and how far from the edge
 KNOWN_ERROR = 0.1  # m, of the streets whose height is set by hand in terrain_extra.json
 ROUNDS = 4  # for the whole network
 
@@ -583,7 +584,12 @@ def level_to_edges(ways, net, z):
     E, D = edge_rows(more, ways), bend_rows(more, np.zeros(len(old)))
     error = np.full(len(old), SIDE_ERROR)
     error[E.indices[E.data < 0]] = EDGE_ERROR  # the points of the main streets
-    new = fulfil([Wish(sparse.identity(len(old), format="csr"), old, error, 1.0, 0), Wish(D, D @ old, np.ones(D.shape[0])), Wish(E, np.zeros(E.shape[0]), np.full(E.shape[0], EDGE_ERROR), 1.0, 0)], old, 2)
+    # Beside the edges that were not level the ways find a new smooth course, elsewhere they keep their bends.
+    uneven = np.unique(E[np.abs(E @ old) > EDGE_ERROR].indices)
+    near = cKDTree(more.xy[uneven]).query(more.xy, distance_upper_bound=EDGE_ROOM)[0] < EDGE_ROOM
+    bends = np.where(abs(D) @ near > 0, 0, D @ old)
+    level = Wish(E, np.zeros(E.shape[0]), np.full(E.shape[0], EDGE_ERROR))
+    new = fulfil([Wish(sparse.identity(len(old), format="csr"), old, error), Wish(D, bends, np.ones(D.shape[0])), level], old, ROUNDS)
     print(f"{E.shape[0]} points on wider streets, {(np.abs(E @ old) > 0.1).sum()} were off by more than 0.1 m, now {(np.abs(E @ new) > 0.1).sum()}; "
           f"{(np.abs(new - old) > 0.05).mean():.1%} of all points moved by more than 5 cm, {(np.abs(new - old) > 0.3).mean():.1%} by more than 30 cm")
     return more, new

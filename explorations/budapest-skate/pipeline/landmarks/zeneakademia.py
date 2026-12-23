@@ -268,21 +268,19 @@ def middle(k):
                     if k.lod == 0:
                         for i in range(3):
                             s.relief(k, s.box(x + e - 0.27 + 0.2 * i, 4.9, x + e - 0.13 + 0.2 * i, 6.2), 0.06, y=-0.45)
-        # doors: steps, frame with fanlight, two leaves open to a red inner door
+        # doors: steps, frame with fanlight, glazed leaves (photograph 01)
         with k.use("steps"):
             for i in range(3):
                 k.box(5.76, 1.5 - 0.32 * i + 0.3, 0.15 * (i + 1), c, 1.1 + 0.16 * i, 0, top=True)
         with k.at(0, 2.0):
             fan = s.headed(c, 3.2, 5.76, 0.0, 1.72, seg).intersection(s.box(0, 3.3, W, 9))
-            panes = [s.box(c + x - w / 2, 1.35, c + x + w / 2, 3.0) for x, w in ((-2.2, 0.8), (-1.15, 0.55), (1.15, 0.55), (2.2, 0.8))]
+            panes = [s.box(c + x - w / 2, 1.35, c + x + w / 2, 3.0) for x, w in ((-2.2, 0.8), (-1.15, 0.55), (-0.4, 0.6), (0.4, 0.6), (1.15, 0.55), (2.2, 0.8))]
             lights_ = [fan.buffer(-0.14).intersection(s.box(c + a, 0, c + b, 9)) for a, b in ((-3, -1.35), (-1.2, 1.2), (1.35, 3))]
             whole = s.box(c - 2.88, 0.45, c + 2.88, 3.3).union(fan)
-            hole = shapely.unary_union(panes + lights_ + [s.box(c - 0.8, 0.45, c + 0.8, 3.0)])
+            hole = shapely.unary_union(panes + lights_)
             with k.use("door"):
                 s.relief(k, whole.difference(hole), 0.12)
             glazed(k, panes + lights_, 0.02)
-            with k.use("red"):
-                s.plane(k, s.box(c - 0.8, 0.45, c + 0.8, 3.0), 0.5)
             with k.use("lamp"):
                 if k.lod == 0:
                     k.sphere(0.2, c, -0.7, 4.1, 8)
@@ -472,7 +470,7 @@ def build(k):
         k.prism([(-32.9, YW), (27.95, YW), (33.8, 22.6), (-34.2, 22.0)], -1.0, 0.36, top=False)
     with k.along((-32.9, YW), (M0, YW)) as L:
         bay_wall(k, L, [L - 1.75 - 4.8 * i for i in (2, 1, 0)])
-    with k.along((M1, YW), (27.9, YW)) as L:
+    with k.along((M1, YW), (27.95, YW)) as L:
         bay_wall(k, L, [1.75 + 4.8 * i for i in range(3)])
     for x in (M0, M1):                                                    # sides of the middle part
         with k.along((x, YW), (x, YM)) if x == M0 else k.along((x, YM), (x, YW)) as L:

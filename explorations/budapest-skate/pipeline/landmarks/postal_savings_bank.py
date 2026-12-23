@@ -21,7 +21,7 @@ from shapely.geometry import LineString, Point, Polygon, box as B
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import arched, rect, round_, segmental  # noqa: E402
-from shared_lipotvaros import far_windows, gate_rim, hood, panel, plate2, poly_face, quads, stamp, sweep, tris, write  # noqa: E402
+from shared_lipotvaros import gate_rim, hood, panel, plate2, poly_face, quads, stamp, sweep, tris, write  # noqa: E402
 
 E, N, FRONT, GROUND = 898.38, 721.05, 82.2, 105.4
 
@@ -161,7 +161,6 @@ def axis(k, W, pair=False, top=28.6, door=False, crested=True):
         panel(k, W, LEDGE, ops, 0.32, x=-W / 2)
     with k.use("white"):
         panel(k, W, WALL - LEDGE, up, 0.32, x=-W / 2, z=LEDGE)
-    far_windows(k, ops[door:] + up)
     if k.lod == 0:
         for z, h in ROWS[3:]:
             if pair:

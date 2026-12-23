@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from shapely.geometry import Polygon
+from shapely.geometry import Polygon, box as B
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -56,7 +56,8 @@ def mast(k):
                 k.box(2 * s, 2 * s, z1 - z0, 0, 0, z0, top=z1 == TOP or z1 == STEP)
                 continue
             n = max(1, round((z1 - z0) / (3.4 if s > 1.5 else 2.4) / (1 if k.lod == 0 else 2)))
-            w = (0.3 if s > 1.5 else 0.22) * (1 if k.lod == 0 else 1.6)
+            w = (0.36 if s > 1.5 else 0.28) * (1 if k.lod == 0 else 1.6)
+            k.prism(B(-0.33 * s, -0.33 * s, 0.33 * s, 0.33 * s), z0, z1, top=False)   # cables, ladder and lift inside; keeps the mast one line from far away
             for x, y in c:
                 k.beam((x, y, z0), (x, y, z1), w, caps=False)
             for i in range(n):
@@ -71,12 +72,11 @@ def mast(k):
     with k.nocollide():
         with k.use("red"):                                             # aerial on the top
             if k.lod < 2:
-                k.lathe([(0.45, TOP), (0.45, TIP - 0.6), (0.2, TIP)], (10, 6)[k.lod], crease=30)
+                k.lathe([(0.45, TOP), (0.45, TIP - 0.6), (0.2, TIP)], 12, crease=30)
             else:
                 k.box(1.1, 1.1, TIP - TOP, 0, 0, TOP)
         if k.lod < 2:
             with k.use("steel"):
-                k.lathe([(0.3, 0), (0.3, TOP)], 6 if k.lod == 0 else 4)   # cables and ladder inside
                 for z, r in ((STEP, 2.9), (TOP, 1.7)):
                     k.box(2 * r, 2 * r, 0.25, 0, 0, z, bottom=True)
                     if k.lod == 0:
@@ -108,7 +108,7 @@ def mast(k):
 
 def lamps(k):
     """Red warning lamps: bigger in the coarse levels, because they must be seen from the whole city."""
-    s = (0.55, 1.0, 1.7)[k.lod]
+    s = (0.9, 1.4, 1.7)[k.lod]
     with k.use("redlamp"), k.nocollide():
         k.box(s, s, s, 0, 0, TIP, bottom=True)
         for z, r in ((52, 1.95), (92, 1.95), (STEP + 0.4, 2.2), (TOP + 0.5, 1.4)):

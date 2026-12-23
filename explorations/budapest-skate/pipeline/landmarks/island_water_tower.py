@@ -68,7 +68,7 @@ def foot(k):
     for a in BAY:
         with facing(k, LEGS, a):
             with k.use("concrete"):
-                k.box(0.62, 0.95, FLOOR + 0.6 - 0.6, 0, 0, 0.6, top=False)
+                k.box(*((0.62, 0.95) if k.lod < 2 else (1.15, 1.15)), FLOOR, 0, 0, 0.6, top=False)
             if k.lod < 2:
                 with k.use("trim"):
                     k.box(0.9, 1.25, 0.9, 0, 0, 0.6)

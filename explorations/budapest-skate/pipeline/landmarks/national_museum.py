@@ -131,7 +131,7 @@ def portico(k):
             for sx in k.mirrored("x"):
                 k.face([[0, -out, zc + rise + 0.5], [half, -out, zc + 0.5], [half, 24.0, zc + 0.5], [0, 24.0, zc + rise + 0.5]])
         with k.use("panel"):
-            s.plane(k, Polygon([(-half + 1.2, zc), (half - 1.2, zc), (0, zc + rise * (1 - 1.2 / half))]), 0.0 if k.lod == 2 else 0.35)
+            s.plane(k, Polygon([(-half, zc), (half, zc), (0, zc + rise + 0.03)]), 0.0 if k.lod == 2 else 0.35)
         with k.use("trim"):
             for sx in k.mirrored("x"):
                 n = np.array([-rise, half]) / math.hypot(rise, half)     # across the slope, in x, z

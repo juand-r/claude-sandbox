@@ -94,7 +94,7 @@ def letters(text, height, bold=True):
                 ring = []
         area = affinity.translate(area, -hm[g][0] - 60, 0)
         x += hm[g][0] + 60
-    return affinity.scale(affinity.translate(area, x, 0), s, s, origin=(0, 0)), x * s
+    return affinity.scale(affinity.translate(area, x, 0), s, s, origin=(0, 0)).simplify(0.035 * height), x * s
 
 
 def text(u, v, height, words, center=True):
@@ -465,7 +465,7 @@ def wheel(k, x, y, r=WHEEL, w=0.12):
     a = np.linspace(0, 2 * math.pi, n + 1)
     c, q = np.cos(a), np.sin(a)
     ring = lambda rad, off: np.column_stack([np.full(n + 1, x + s * off), y + rad * c, r + rad * q])
-    rows = [(r, -w, "steel"), (r, 0.0, "steel"), (r * 0.82, 0.0, "dark"), (r * 0.8, -0.03, "dark"), (r * 0.3, 0.0, "dark"), (0.0, 0.01, "dark")] if k.lod == 0 else [(r, 0.0, "dark"), (0.0, 0.0, "dark")]
+    rows = [(r, -w, "steel"), (r, 0.0, "steel"), (r * 0.82, 0.0, "dark"), (0.0, -0.05, "dark")] if k.lod == 0 else [(r, 0.0, "dark"), (0.0, 0.0, "dark")]
     for (r0, o0, m), (r1, o1, _) in zip(rows[:-1], rows[1:]):
         A, B = ring(r0, o0), ring(r1, o1)
         j = np.arange(n)
@@ -670,7 +670,7 @@ def room(k, y0, y1, hw, floor, ceil, step=1.6, power=2.6, lights=(0.62,), ceilin
         k.lamp(0, y0 + (y1 - y0) * (i + 0.5) / n, ceil - 0.25, power * 0.7)
 
 
-def folding_door(k, b, u0, u1, v0, v1, lower, upper, line, slits, leaves=4, edge=0.075, sunk=0.03, rail=False, mid=0.02):
+def folding_door(k, b, u0, u1, v0, v1, lower, upper, line, slits, leaves=4, edge=0.075, sunk=0.03, mid=0.02, round_steps=1):
     """Folding door of the older cars: narrow leaves, painted like the wall (lower below `line`, upper above it), each with round-headed slits of glass [(v0, v1), ...]."""
     if k.lod == 0:
         b.paint("rubber", box(u0 - 0.018, v0 - 0.01, u1 + 0.018, v1 + 0.018), sunk, rim="rubber")
@@ -684,7 +684,7 @@ def folding_door(k, b, u0, u1, v0, v1, lower, upper, line, slits, leaves=4, edge
             if v1 > line:
                 b.paint(upper, box(a, line, c, v1), sunk)
         for g0, g1 in slits:
-            b.pane(rr(a + edge, g0, c - edge, g1, min(0.06, (c - a) / 2 - edge - 0.004), 1) if k.lod == 0 else box(a + edge, g0, c - edge, g1), sunk, None)
+            b.pane(rr(a + edge, g0, c - edge, g1, min(0.06, (c - a) / 2 - edge - 0.004), round_steps) if k.lod == 0 else box(a + edge, g0, c - edge, g1), sunk, None)
 
 
 def framed(k, b, u0, u1, v0, v1, r=0.07, split=None, mullion=False, bar="grey"):

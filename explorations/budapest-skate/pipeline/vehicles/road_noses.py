@@ -76,15 +76,17 @@ class Nose:
             return
         with k.nocollide():
             for s in (-1, 1):
+                # the arm begins on the round corner of the skin
+                x0, y0, z0 = [float(v) for v in sh.point(np.array([s * (sh.s_corner + 0.6 * (sh.s_side - sh.s_corner))]), np.array([min(2.64, t.eave - 0.04)]))[0]]
                 if self.mirror == "hang":                           # housing in the colour of the body under the upper corner
                     c, d, h = (s * (W + 0.10), 0.02), (0.095, 0.08), (1.98, 2.48)
                     with k.use(self.mirror_mat):
                         parts.loft(k, [(h[0], ring(c, d, 0.75)), (h[0] + 0.08, ring(c, d, 1)), (h[1] - 0.1, ring(c, d, 1)), (h[1], ring(c, d, 0.6))])
-                        k.beam((s * (W - 0.06), 0.16, 2.44), (c[0], c[1] + 0.02, 2.46), 0.07, 0.09)
+                        k.beam((x0 - 0.03 * s, y0 + 0.03, 2.44), (c[0], c[1] + 0.02, 2.46), 0.07, 0.09)
                 else:                                               # black arm that reaches forward and down
                     c, d, h = (s * (W + 0.10), -0.13), (0.115, 0.085), (1.86, 2.36)
                     with k.use("rubber"):
-                        k.tube([(s * (W - 0.12), 0.16, 2.70), (s * (W + 0.04), -0.09, 2.66), (c[0], c[1], 2.52), (c[0], c[1], h[1])], 0.03, 5)
+                        k.tube([(x0 - 0.03 * s, y0 + 0.03, z0), (s * (W + 0.02), y0 - 0.16, z0 + 0.03), (c[0], c[1], 2.52), (c[0], c[1], h[1])], 0.03, 5)
                         parts.loft(k, [(h[0], ring(c, d, 0.75)), (h[0] + 0.06, ring(c, d, 1)), (h[1] - 0.06, ring(c, d, 1)), (h[1], ring(c, d, 0.7))])
 
     def extras(self, k, sh, t):

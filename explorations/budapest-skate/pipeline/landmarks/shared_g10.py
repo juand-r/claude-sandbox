@@ -79,6 +79,14 @@ def tier(k, L, z0, z1, ops=(), depth=0.3, mat=None, glass="glass", reveal=None, 
         g8.wall(k, L, z1 - z0, list(ops) if k.lod < 2 else [], depth, x, z0, glass=glass)
 
 
+def wall(k, L, h, ops=(), depth=0.25, x=0.0, z=0.0, glass="glass", door="door"):
+    """g8.wall; at level 1 the windows lie in the plane of the wall and their arches have fewer corners. Walls with open or blind arches stay deep."""
+    if k.lod == 1:
+        ops = [(p.simplify(0.14), f) for p, f in ops]
+        depth = depth if any(f not in ("window", "door") for _, f in ops) else 0.0
+    g8.wall(k, L, h, ops, depth, x, z, glass=glass, door=door)
+
+
 def flat_windows(k, ops, glass="glass", y=-0.02):
     """Windows as single panes just before a wall: for courtyards, high walls and the coarse levels. Wall frame."""
     if k.lod == 2:

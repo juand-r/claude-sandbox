@@ -25,7 +25,7 @@ from kit import kit as kitkit  # noqa: E402
 from kit.kit import preview  # noqa: E402
 from vehicles import road_parts as parts  # noqa: E402
 from vehicles.road_noses import NOSES  # noqa: E402
-from vehicles.road_pack import shorter, squeeze  # noqa: E402
+from vehicles.road_pack import squeeze  # noqa: E402
 from vehicles.road_shell import Shell, both, disc, sym  # noqa: E402
 
 DOOR, LEFT = -1, 1                                                 # sides of the body
@@ -521,10 +521,7 @@ def main(argv):
                 continue
             if words:                                                # only what is told about the body, its shape stays
                 kitkit._run(build, 0)
-                path = common.DATA / "vehicles" / f"{model}.json"
-                d = json.loads(path.read_text())
-                d["info"] = b["info"]
-                path.write_text(json.dumps(shorter(d), separators=(",", ":")))
+                squeeze(model, b["info"])
                 print(model, len(b["info"]["display"]), "displays", b["info"]["lights"])
                 continue
             export(model, build, group="vehicles", rays=(48, 24, 16), info=b["info"], solid_level=2)

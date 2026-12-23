@@ -6,8 +6,8 @@ From photographs 01 to 10: green masts like a T with two arms, wheels in rows un
 lamps, a tall light block and a chimney behind the lower station, two storeys with corrugated walls at the upper one.
 Guessed: number and places of the masts (17, about 60 m apart, moved where the rope would touch the ground), height of the rope over the ground (6 to 13 m), distance between the ropes (5.2 m).
 
-The ropes are given in the info as "cable": two lines of [east, north, metres above the sea], up and down, and "chair": the hanger of the model chairlift_chair has its grip at its origin.
-The chairs are not part of this model; the game moves them.
+The ropes are given in the info as "cable": two lines of [east, north, metres above the sea], both from the lower to the upper station; the first is
+taken for the side that goes up. The model chairlift_chair has its grip on the rope at its origin and looks to its front (-y), the way it moves. The game moves the chairs; this model has none.
 """
 import math
 import sys
@@ -89,6 +89,11 @@ def mast(k, h, slope):
     with k.use("concrete"):
         k.box(1.5, 1.5, 1.7, 0, 0, -1.3)
     top = h - 0.55
+    if k.lod == 2:                                                     # thick enough for the coarse level, which drops everything below 1.1 m
+        with k.use("green"):
+            k.box(1.15, 1.15, top + 1.3, 0, 0, -1.3)
+            k.box(1.15, 2 * GAUGE, 1.15, 0, 0, top - 0.6, bottom=True)
+        return
     with k.use("green"):
         k.frustum([(-0.36, -0.36), (0.36, -0.36), (0.36, 0.36), (-0.36, 0.36)], top - 0.4, 0.62, 0.4)
         for s in (-1, 1):                                             # arms, deeper at the mast
@@ -102,8 +107,6 @@ def mast(k, h, slope):
                     k.box(0.05, 0.42, 0.04, -0.5, 0, z)
             for y in (-0.21, 0.21):
                 k.beam((-0.5, y, 1.6), (-0.42, y, top - 0.6), 0.04)
-    if k.lod == 2:
-        return
     n = 4
     for s in (-1, 1):
         with k.use("green"):
@@ -305,7 +308,10 @@ def cables():
 
 
 def export_chair():
-    export("chairlift_chair", chair, **PLACE, rays=(48, 24, 24), info={"name": "Chair of the Zugliget Chairlift", "part_of": "chairlift"})
+    """The chair at rest: on the rope that goes up, some 40 m above the lower station, looking uphill."""
+    p, q = cables()[0][5:7]
+    front = math.degrees(math.atan2(q[0] - p[0], q[1] - p[1])) % 360
+    export("chairlift_chair", chair, e=p[0], n=p[1], front=front, ground=p[2], rays=(48, 24, 24), info={"name": "Chair of the Zugliget Chairlift", "part_of": "chairlift"})
 
 
 if __name__ == "__main__":

@@ -125,7 +125,7 @@ def tower(k):
             with k.along(a, b) as L:
                 c = L / 2
                 arch = s4.lancet(c, 1.2, w, h - 1.2, 0.5, 6 if k.lod == 0 else 3)
-                body = shapely.union_all([shapely.box(0, 1.2, L, 9.4), Polygon([(c - gw / 2, gz), (c + gw / 2, gz), (c, gz + gh)])])
+                body = shapely.union_all([shapely.box(0, 1.2 if k.lod < 2 else -1.6, L, 9.4), Polygon([(c - gw / 2, gz), (c + gw / 2, gz), (c, gz + gh)])])
                 with k.use("brick"):
                     s4.pierced(k, body, [arch] if k.lod < 2 else [])
                 if k.lod == 2:

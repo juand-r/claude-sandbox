@@ -33,7 +33,7 @@ CHAPEL = [(11.6, 1.2), (16.6, 1.8), (19.8, 4.9), (20.0, 8.3), (17.5, 11.4), (13.
 
 
 def materials(k):
-    k.material("brick", "#b09a6c", pattern="brick", size=(0.29, 0.085), color2="#8c7b58", vary=0.1, line=0.01)
+    k.material("brick", "#a49679", pattern="brick", size=(0.29, 0.085), color2="#8c7b58", vary=0.1, line=0.01)
     k.material("trim", "#bfb49b", rough=0.9, vary=0.1)
     k.material("plinth", "#a59b86", rough=0.9, pattern="ashlar", size=(1.2, 0.5), color2="#827968", vary=0.1, line=0.012)
     k.material("roof", "#565c65", rough=0.7, pattern="scales", size=(0.32, 0.26), vary=0.12)
@@ -58,12 +58,12 @@ def tower(k, s):
     deep = [(1.35, 0.0), (1.35, 5.8), (1.05, 6.5), (1.05, 13.2), (0.62, 14.3), (0.62, 21.6), (0.0, 23.0)]
     for i, (a, b) in enumerate(g12.sides(ring)):
         face = "front right back left".split()[i]
-        hidden = face == ("left" if s > 0 else "right") or face == "back"             # towards the nave: nothing below the roof
+        hidden = face == ("left" if s > 0 else "right") or face == "back"             # towards the nave: plain below the roof
         wins = [dict(x=w + c, z=14.8, w=1.25, h=7.0, lights=0, depth=0.35, inset=0.1, glass="shade", sill=False) for c in (-0.82, 0.82)]
         if not hidden:
             wins += [dict(x=w, z=8.2, w=0.42, h=4.6, lights=0, depth=0.3, inset=0.04, glass="shade", sill=False), dict(x=w, z=2.2, w=0.36, h=1.8, lights=0, depth=0.3, inset=0.04, glass="shade", sill=False)]
         with k.use("brick"):
-            g12.lancet_wall(k, a, b, 1.1 if not hidden else 8.0, 23.4, wins, top=[(2 * w, 25.5), (2 * w - 0.9, 25.5), (2 * w - 0.9, 24.3), (w + 2.0, 24.3), (w, 27.8), (w - 2.0, 24.3), (0.9, 24.3), (0.9, 25.5), (0, 25.5)])
+            g12.lancet_wall(k, a, b, 1.1 if not hidden else -0.5, 23.4, wins, top=[(2 * w, 25.5), (2 * w - 0.9, 25.5), (2 * w - 0.9, 24.3), (w + 2.0, 24.3), (w, 27.8), (w - 2.0, 24.3), (0.9, 24.3), (0.9, 25.5), (0, 25.5)])
         with k.along(a, b) as L:
             if not hidden:
                 with k.use("plinth"):
@@ -134,6 +134,10 @@ def front(k):
             s4.pierced(k, [(-w, 1.1), (w, 1.1), (w, 17.4), (0, 24.9), (-w, 17.4)], [rose, niche, door] if k.lod < 2 else [])
         with k.use("plinth"):
             s8.block(k, -w, -1.3, -0.6, 1.1, 0.12); s8.block(k, 1.3, w, -0.6, 1.1, 0.12)
+            if k.lod == 2:                                          # stands for the steps
+                s8.block(k, -1.3, 1.3, -0.6, 1.1, 0.12)
+        with k.use("brick"):                                        # back of the gable, which stands higher than the roof
+            s4.sheet(k, [(-w, 14.0), (w, 14.0), (w, 17.4), (0, 24.9), (-w, 17.4)], 1.0, back=True)
         if k.lod == 2:
             with k.use("glass"):
                 s4.sheet(k, rose, -0.04)

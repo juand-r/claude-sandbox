@@ -50,7 +50,7 @@ def materials(k):
 
 
 def tower(k):
-    n = (44, 22, 11)[k.lod]
+    n = 48                                                             # the kit halves the number of sides at each coarser level
     with k.at(*C):
         with k.use("boards"):
             k.lathe([(11.2, TOP - 0.2), (11.2, 12.4)], n)
@@ -74,7 +74,7 @@ def tower(k):
                     k.lathe([(R - 0.42, z + 1.0), (R - 0.42, z + STOREY - 0.2)], n)
                 if k.lod == 0:
                     with k.use("panel"):
-                        for a in k.ring(n // 2, R - 0.42, start=180 / n + 3.0 * (i % 2)):
+                        for a in k.ring(n // 2, R - 0.42, start=180 / n + 3.75 * (i % 2)):
                             k.face([(-0.42, -0.07, z + 1.02), (0.42, -0.07, z + 1.02), (0.42, -0.07, z + STOREY - 0.24), (-0.42, -0.07, z + STOREY - 0.24)])
         if k.lod == 2:                                                 # far away: one dark core behind the rings
             with k.use("window"):

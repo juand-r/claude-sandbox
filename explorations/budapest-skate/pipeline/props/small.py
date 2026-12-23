@@ -1399,12 +1399,12 @@ def phone(k):
         with k.use("pink"):
             for (y0, z0), (y1, z1) in zip(front[1:4], front[2:5]):
                 k.face([[-w / 2 + 0.03, y0 - 0.006, z0], [w / 2 - 0.03, y0 - 0.006, z0], [w / 2 - 0.03, y1 - 0.006, z1], [-w / 2 + 0.03, y1 - 0.006, z1]])
+        with k.use("white"):
+            for x in (-0.12, -0.035):                           # 112
+                panel(k, 0.022, 0.15, x, 1.905, -0.134), panel(k, 0.025, 0.022, x - 0.02, 2.02, -0.134)
+            for z, a, q in ((1.905, 0.085, 0.0), (1.969, 0.085, 0.0), (2.033, 0.085, 0.0), (1.92, 0.022, -0.0315), (1.985, 0.022, 0.0315)):
+                panel(k, a, 0.022 if a > 0.03 else 0.056, 0.07 + q, z, -0.134)
         if k.lod == 0:
-            with k.use("white"):
-                for x in (-0.12, -0.035):                           # 112
-                    panel(k, 0.022, 0.15, x, 1.905, -0.134), panel(k, 0.025, 0.022, x - 0.02, 2.02, -0.134)
-                for z, a, q in ((1.905, 0.085, 0.0), (1.969, 0.085, 0.0), (2.033, 0.085, 0.0), (1.92, 0.022, -0.0315), (1.985, 0.022, 0.0315)):
-                    panel(k, a, 0.022 if a > 0.03 else 0.056, 0.07 + q, z, -0.134)
             with k.use("steel"):
                 k.box(0.09, 0.03, 0.24, 0, -0.018, 1.08, bottom=True)
             with k.use("grey"):
@@ -1418,7 +1418,7 @@ def phone_box(k):
     """Glass telephone box: dark red steel frame, pale roof slab."""
     k.material("frame", "#6f3336", rough=0.5, vary=0.08)
     k.material("roof", "#c9cac5", rough=0.6, vary=0.1)
-    k.material("glass", "#39423f", rough=0.08, kind="glass")
+    k.material("glass", "#aeb8b6", rough=0.3, pattern="lattice", size=(0.9, 0.9), line=0.0015)      # panes that one looks through: the game has no clear glass, so nearly nothing of them is drawn
     k.material("set", "#3a4552", rough=0.5)
     k.material("dark", "#1a1c1e", rough=0.6)
     w, h = 0.92, 2.28
@@ -1431,8 +1431,8 @@ def phone_box(k):
                 for y in (-1, 1):
                     k.box(0.05, 0.05, h - 0.22, x * (w / 2 - 0.03), y * (w / 2 - 0.03), 0.06)
         if k.lod == 2:
-            with k.use("glass"):
-                k.box(w - 0.06, w - 0.06, h - 0.22, 0, 0, 0.06)
+            with k.use("roof"):
+                k.box(w - 0.12, 0.02, 0.86, 0, w / 2 - 0.045, 1.13, bottom=True)
             return
         with k.use("glass"):
             for a in (0, 90, 180, 270):
@@ -1442,8 +1442,10 @@ def phone_box(k):
             for a in (0, 90, 180, 270):
                 with k.at(yaw=a):
                     k.box(w - 0.1, 0.03, 0.05, 0, w / 2 - 0.03, 1.08, bottom=True), k.box(w - 0.1, 0.03, 0.05, 0, w / 2 - 0.03, 0.06, bottom=True), k.box(w - 0.1, 0.03, 0.11, 0, w / 2 - 0.03, 2.0, bottom=True)
+        with k.use("roof"):                                         # board that carries the telephone
+            k.box(w - 0.12, 0.02, 0.86, 0, w / 2 - 0.045, 1.13, bottom=True)
         with k.use("set"):
-            k.box(0.3, 0.14, 0.5, 0, w / 2 - 0.13, 1.15, bottom=True)
+            k.box(0.3, 0.14, 0.5, 0, w / 2 - 0.125, 1.15, bottom=True)
         with k.use("dark"):
             k.flat([(-w / 2 + 0.05, -w / 2 + 0.05), (w / 2 - 0.05, -w / 2 + 0.05), (w / 2 - 0.05, w / 2 - 0.05), (-w / 2 + 0.05, w / 2 - 0.05)], 0.065)
             if k.lod == 0:

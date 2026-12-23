@@ -99,14 +99,6 @@ def sweep(k, profile, path, closed=False, z=0.0):
         k.face([(x0 + ox * o, y0 + oy * o, z + u) for o, u in profile][::turn])
 
 
-def far_windows(k, openings):
-    """Level 2 only: windows that are too small to be holes in the wall, as dark rectangles on it (a wall without any looks blank from the other bank)."""
-    if k.lod == 2:
-        with k.use("glass"):
-            for x0, z0, x1, z1 in (o[0].bounds for o in openings):
-                k.face([(x0, -0.06, z0), (x1, -0.06, z0), (x1, -0.06, z1), (x0, -0.06, z1)])
-
-
 def cornice(k, path, *args, **kw):
     """k.cornice with the end caps of sweep()."""
     k.sweep = lambda *a: sweep(k, *a)
@@ -145,10 +137,14 @@ def gate_rim(k, poly, y0, y1):
     quads(k, np.stack([at(a, y0), at(b, y0), at(b, y1), at(a, y1)], 1)[keep])                 # y1 < y0 turns the faces outwards
 
 
+FAR_OVERLAP = 0.5                                                    # at level 2 walls reach this much higher, behind the ledges that are left out there
+
+
 def panel(k, w, h, ops=(), depth=0.35, glass="glass", x=0.0, z=0.0, outline=None, reveal=None, door="door", back=None, flat=0.07):
     """Wall with openings like k.wall, with these differences: "open" is a gate that stands on the floor (reveal without a sill, `back` deep);
     "cut" leaves a hole without reveal at level 0 (tracery() or the caller fills it). At the coarser levels windows and doors are surfaces just in front
     of a whole wall; only gates stay open."""
+    h += FAR_OVERLAP * (k.lod == 2)
     poly = outline if isinstance(outline, shapely.Geometry) else Polygon(outline) if outline is not None else sbox(x, z, x + w, z + h)
     gates = [p for p, fill in ops if fill == "open"]
     holes = gates + [p for p, fill in ops if fill == "cut" and k.lod == 0]
@@ -164,8 +160,8 @@ def panel(k, w, h, ops=(), depth=0.35, glass="glass", x=0.0, z=0.0, outline=None
     if k.lod == 0:
         return
     for p, fill in ops:
-        if fill in ("window", "door") and (k.lod == 1 and p.area > 0.25 or p.area > 6):
-            q = p.simplify(0.18 if k.lod == 1 else 0.6)
+        if fill in ("window", "door") and p.area > (0.25 if k.lod == 1 else 1.5):
+            q = p.simplify(0.18 if k.lod == 1 else 0.6) if k.lod == 1 or p.area > 6 else p.envelope
             with k.use(glass if fill == "window" else door):
                 poly_face(k, q, -flat, uv0=q.bounds[:2], aux=k.rng.random() if fill == "window" else 0)
 

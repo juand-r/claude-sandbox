@@ -203,7 +203,7 @@ def bay(k):
         for i, L in enumerate(k.sides(ring)):
             front = i in (0, 1, 2, 6, 7)
             w = [cross_window(k, L / 2, 12.15, 0.95, 1.7)] if front else []
-            g8.wall(k, L, 16.5 - 9.9, w, 0.22, 0, 9.9)
+            wall(k, L, 16.5 - 9.9, w, 0.22, 0, 9.9)
             if front and k.lod == 0:                              # blind tracery: two pointed fields under an ogee gable
                 for s in (-0.36, 0.36):
                     with k.use("rubble"):
@@ -223,7 +223,7 @@ def lake_hall(k):
         s = [5.45, 13.0, 21.05, 28.05]
         mid = [(p + q) / 2 for p, q in zip(s[:-1], s[1:])]
         with k.use("rubble"):
-            g8.wall(k, L, 9.6 - FOOT, [rect(x, 5.0, 1.15, 2.3) for x in mid] if k.lod < 2 else [], 0.35, 0, FOOT)
+            wall(k, L, 9.6 - FOOT, [rect(x, 5.0, 1.15, 2.3) for x in mid] if k.lod < 2 else [], 0.35, 0, FOOT)
         if k.lod == 0:
             for x in mid:
                 g8.dressed(k, rect(x, 5.0, 1.15, 2.3), "trim", 0.2, 0.07)
@@ -300,7 +300,7 @@ def chapel(k):
     for i, L in enumerate(k.sides(CHAPEL)):
         with k.use("rubble"):
             ops = [rect(L / 2, 4.6, 1.0, 2.0)] if L < 5 else [rect(L * 0.3, 4.6, 1.0, 2.0), rect(L * 0.72, 4.6, 1.0, 2.0)]
-            g8.wall(k, L, 8.0 - FOOT, ops if i < 4 and k.lod < 2 else [], 0.3, 0, FOOT)
+            wall(k, L, 8.0 - FOOT, ops if i < 4 and k.lod < 2 else [], 0.3, 0, FOOT)
             if i < 4 and k.lod == 0:
                 for o in ops:
                     g8.dressed(k, o, "trim", 0.2, 0.07)
@@ -333,7 +333,7 @@ def wing(k):
             continue
         with k.use("rubble" if i == 0 else "grey"):
             ops = [rect(x, 5.2, 1.2, 2.1) for x in g4.spread(L, 4, 1.0)] if k.lod < 2 else []
-            g8.wall(k, L, 8.4 - FOOT, ops, 0.3, 0, FOOT)
+            wall(k, L, 8.4 - FOOT, ops, 0.3, 0, FOOT)
         with k.use("trim"):
             g4.string(k, L, 8.3, 0.2, 0.4)
         with k.use("cream"):
@@ -372,7 +372,7 @@ def corner_turret(k, z=18.6, tip=29.0, r=1.2):
     with k.use("stone"):
         k.prism(ring, z + 0.2, z + 2.7, top=False)
         for L in k.sides(ring):
-            g8.wall(k, L, 2.4, [arched(L / 2, z + 3.1, 0.48, 1.5, "blind", 4)], 0.2, 0, z + 2.8)
+            wall(k, L, 2.4, [arched(L / 2, z + 3.1, 0.48, 1.5, "blind", 4)], 0.2, 0, z + 2.8)
             flat_windows(k, [arched(L / 2, z + 3.1, 0.46, 1.5, n=4)], "dark", 0.17)
     spire(k, ring, z + 5.3, tip - z - 5.3, 0.25, flare=0.12, foot=0.2, mat="tile")
     with k.use("iron"):
@@ -419,7 +419,7 @@ def great_hall(k):
         xs = [s * (i + 0.5) for i in range(n)]
         with k.use("grey"):
             ops = [segmental(x, 3.4, 3.0, 4.0, 0.9, "blind", 5) for x in xs] if k.lod < 2 else []
-            g8.wall(k, L, 9.2 - FOOT, ops, 0.7, 0, FOOT)
+            wall(k, L, 9.2 - FOOT, ops, 0.7, 0, FOOT)
         if k.lod < 2:
             for x in xs:
                 with k.at(0, 0.7, 0):
@@ -534,13 +534,13 @@ def great_hall(k):
         with k.use("grey"):
             ops = [rect(x, 4.3, 1.3, 2.2) for x in g4.spread(b - a, 5, 0.6)]
             ops = [rect(q.centroid.x + a, 4.3, 1.3, 2.2) for q, _ in ops]
-            g8.wall(k, L, 8.2 - FOOT, ops if k.lod < 2 else [], 0.28, 0, FOOT)
+            wall(k, L, 8.2 - FOOT, ops if k.lod < 2 else [], 0.28, 0, FOOT)
             if k.lod == 0:
                 for o in ops:
                     g8.dressed(k, o, "trim", 0.22, 0.07)
             hole = g4.gothic_window(k, 23.4, 9.6, 3.3, 8.2, 4, 0.5, 0.3, trim="trim", hood=0.25) if k.lod < 2 else None
             g4.pierced(k, shapely.box(b, 8.2, L, 20.4), [hole])
-            g8.wall(k, b, 16.6 - 8.2, [arched(a + 1.6 + i * 2.05, 9.4, 1.1, 3.2, n=5) for i in range(7)] if k.lod < 2 else [], 0.2, 0, 8.2)
+            wall(k, b, 16.6 - 8.2, [arched(a + 1.6 + i * 2.05, 9.4, 1.1, 3.2, n=5) for i in range(7)] if k.lod < 2 else [], 0.2, 0, 8.2)
         with k.use("brick"):
             k.face([(0, 0, 16.6), (b, 0, 16.6), (b, 0, 20.4), (0, 0, 20.4)])
         if k.lod < 2:
@@ -653,7 +653,7 @@ def gate_tower(k):
         for i, L in enumerate(k.sides(ring)):
             ops = [Polygon(g4.lancet(L * 0.5, G - 0.2, 1.7, 3.0, 0.8, 4)), Polygon(g4.lancet(L * 0.5, G - 0.2, 1.7, 3.0, 0.8, 4))]
             w = [rect(L / 2 - 0.85, 14.6, 0.75, 1.5), rect(L / 2 + 0.85, 14.6, 0.75, 1.5)]
-            g8.wall(k, L, 19.0 - FOOT, w + ([(ops[0], "door")] if i in (0, 3) else []) if k.lod < 2 else [], 0.25, 0, FOOT)
+            wall(k, L, 19.0 - FOOT, w + ([(ops[0], "door")] if i in (0, 3) else []) if k.lod < 2 else [], 0.25, 0, FOOT)
             for s, x in ((1, 0), (-1, L)):
                 with k.use("trim"):
                     quoins(k, x, COURT - 0.5, 18.8, s, h=0.62)
@@ -778,7 +778,7 @@ def knights_house(k):
             with k.use("stone"):
                 n = max(1, round(L / 3.4))
                 ops = [arched(x + s, 7.6 if eaves > 11 else 6.4, 0.75, 1.9, n=5) for x in g4.spread(L, n, 0.4) for s in (-0.5, 0.5)] + [arched(x, COURT + 0.9, 1.0, 1.9, n=5) for x in g4.spread(L, n, 0.4)]
-                g8.wall(k, L, eaves - 0.0 + 2.0, ops if k.lod < 2 else [], 0.3, 0, -2.0)
+                wall(k, L, eaves - 0.0 + 2.0, ops if k.lod < 2 else [], 0.3, 0, -2.0)
             g4.frieze(k, L, eaves - 0.8, 1.1, 0.7, 0.14, sharp=0.5, mat="trim")
         hipped(k, ring, eaves, rise, 0, 0.35, mat, ridge="ridge")
     house([long_[1], long_[2], long_[3], long_[0]], 11.0, 4.6, "tile")
@@ -827,7 +827,7 @@ def cloister(k):
                 arches = [arched(x, COURT - 0.3, 2.1, 3.5, "open", 8) for x in (6.3, 9.3)] + [arched(x + s, COURT + 1.1, 0.75, 1.9, "open", 5) for x in (2.6, 13.4) for s in (-0.95, 0, 0.95)]
                 k.wall(L, h + 1.2 + 3, arches, 0.6, z=-3.0, back=0.6)
             else:
-                g8.wall(k, L, h + 3, [arched(x, COURT + 1.4, 0.7, 1.9, n=5) for x in g4.spread(L, 5, 1)] if k.lod < 2 else [], 0.3, 0, -3.0)
+                wall(k, L, h + 3, [arched(x, COURT + 1.4, 0.7, 1.9, n=5) for x in g4.spread(L, 5, 1)] if k.lod < 2 else [], 0.3, 0, -3.0)
         lombard(k, L, h - 0.9)
         if front:
             with k.use("trim"):
@@ -854,7 +854,7 @@ def cloister(k):
         with k.along(b, a) as L:
             with k.use("stone"):
                 ops = [arched(x + s, COURT + 0.9, 0.95, 2.6, "blind", 6) for x in g4.spread(L, 3, 0.2) for s in (-0.55, 0.55)] if k.lod < 2 else []
-                g8.wall(k, L, h + 3, ops, 0.7, 0, -3)
+                wall(k, L, h + 3, ops, 0.7, 0, -3)
                 if k.lod < 2:
                     with k.at(0, 0.66, 0):
                         flat_windows(k, ops, "dark")
@@ -898,7 +898,7 @@ def jak(k):
                     with k.use("stone"):
                         k.face([(0, 0, -2), (L, 0, -2), (L, 0, G + 5.6), (0, 0, G + 5.6)])
                     with k.use("grey"):
-                        g8.wall(k, L, tz - G - 5.6, [rect(L / 2, G + 6.0, 0.4, 1.5)] if k.lod < 2 else [], 0.3, 0, G + 5.6, glass="dark")
+                        wall(k, L, tz - G - 5.6, [rect(L / 2, G + 6.0, 0.4, 1.5)] if k.lod < 2 else [], 0.3, 0, G + 5.6, glass="dark")
                     lombard(k, L, tz - 0.85)
                     if k.lod == 0:
                         with k.use("stone"):
@@ -960,7 +960,7 @@ def jak(k):
                         g4.rim(k, list(shapely.geometry.polygon.orient(q).exterior.coords)[:-1], 0, 0.35)
                     x0, z0, x1, _ = q.bounds
                     with k.use("statue"):
-                        k.statue(1.45, "robe", (x0 + x1) / 2, 0.02, z0 + 0.05, tris=170)
+                        k.statue(1.45, "robe", (x0 + x1) / 2, 0.02, z0 + 0.05, tris=130)
                 # stepped portal: rings of stones, each smaller and deeper
                 for i in range(n):
                     a, b = R - i * 0.32, R - (i + 1) * 0.32
@@ -1110,7 +1110,7 @@ def apostles_tower(k):
         with k.use("cream"):
             ops = [rect(L * q, z, 0.6, 1.6) for q in (0.3, 0.7) for z in (10.2, 16.6)] if k.lod < 2 else []
             door = [(Polygon(g4.lancet(L / 2, COURT - 0.3, 3.0, 4.4, 0.75, 5)), "door")] if i in (2, 3) and k.lod < 2 else []
-            g8.wall(k, L, 20.5 - FOOT, ops + door, 0.3, 0, FOOT, glass="glass")
+            wall(k, L, 20.5 - FOOT, ops + door, 0.3, 0, FOOT, glass="glass")
         with k.use("trim"):
             quoins(k, 0, COURT, 20.4, 1, (0.9, 0.55), 0.72); quoins(k, L, COURT, 20.4, -1, (0.9, 0.55), 0.72)
             if k.lod == 0 and door:
@@ -1201,7 +1201,7 @@ def renaissance_house(k):
         xs = g4.spread(L, max(3, round(L / 3.4)), 0.6)
         ops = [rect(x, 9.2, 1.25, 2.2) for x in xs] + [rect(x, 5.0, 1.15, 1.9) for x in xs]
         with k.use("brick"):
-            g8.wall(k, L, top - COURT - 1.0, ops if k.lod < 2 else [], 0.25, 0, COURT + 1.0)
+            wall(k, L, top - COURT - 1.0, ops if k.lod < 2 else [], 0.25, 0, COURT + 1.0)
         if k.lod == 0:
             for j, o in enumerate(ops):
                 g8.dressed(k, o, "trim", 0.2, 0.08, "triangle" if j < len(xs) else "flat", top_d=0.22, top_h=0.16)
@@ -1291,9 +1291,9 @@ def yellow_bay(k, L, columns=False, door=False, w=2.5, statues=True, rail=True):
     low = arched(L / 2, BASE - 0.4, 1.9, 3.9, "door", 7) if door else segmental(L / 2, 5.4, min(2.1, L * 0.5), 3.1, 0.7, n=6)
     up = arched(L / 2, 11.7, w, 5.3, n=8)
     with k.use("yellowband"):
-        g8.wall(k, L, MIDDLE - 2 - FOOT + 0.0, [low], 0.35, 0, FOOT + 2, glass="window")
+        wall(k, L, MIDDLE - 2 - FOOT + 0.0, [low], 0.35, 0, FOOT + 2, glass="window")
     with k.use("yellow"):
-        g8.wall(k, L, EAVES - MIDDLE, [up], 0.4, 0, MIDDLE, glass="window")
+        wall(k, L, EAVES - MIDDLE, [up], 0.4, 0, MIDDLE, glass="window")
     with k.use("cap"):
         g4.string(k, L, MIDDLE - 0.1, 0.32, 0.55)
         if k.lod == 0:
@@ -1308,7 +1308,7 @@ def yellow_bay(k, L, columns=False, door=False, w=2.5, statues=True, rail=True):
                 g8.block(k, max(0, x - 0.42), min(L, x + 0.42), MIDDLE + 0.4, EAVES - 0.7, 0.14)
         if k.lod == 0 and statues and L > 3.4:                       # atlantes between the windows
             with k.use("statue"):
-                k.statue(2.0, "robe", 0, -0.28, 14.4, tris=170)
+                k.statue(2.0, "robe", 0, -0.28, 14.4, tris=130)
 
 
 def yellow_top(k, path, statues=(), rail=True, closed=False):
@@ -1324,7 +1324,7 @@ def yellow_top(k, path, statues=(), rail=True, closed=False):
             for i, p in enumerate(statues):
                 with k.at(*p, EAVES + 1.7):
                     if k.lod == 0:
-                        k.statue(2.1, ("raised", "robe", "standing")[i % 3], yaw=180 + 0 * i, tris=230)
+                        k.statue(2.1, ("raised", "robe", "standing")[i % 3], yaw=180, tris=150)
                     else:
                         k.box(0.5, 0.5, 2.0)
 
@@ -1338,11 +1338,11 @@ def paired_columns(k, x, z0, z1, gap=1.1, out=0.75, r=0.36):
     with k.use("cap"):
         k.box(gap + 1.3, out + 0.75, 0.5, x, -(out + 0.55) / 2, MIDDLE, bottom=True)
         for d in (-gap / 2, gap / 2):
-            g8.column(k, z1 - z0 - 0.5, r, x + d, -out + 0.1, z0 + 0.5, n=10)
+            g8.column(k, z1 - z0 - 0.5, r, x + d, -out + 0.1, z0 + 0.5, n=9 if k.lod == 0 else 5)
         k.box(gap + 1.1, out + 0.5, EAVES - z1 + 0.6, x, -(out + 0.5) / 2, z1, bottom=True)
 
 
-def figure_group(k, x, y, z, h, yaw=0, n=3, tris=150):
+def figure_group(k, x, y, z, h, yaw=0, n=3, tris=120):
     if k.lod == 2:
         return
     with k.use("statue"):
@@ -1395,9 +1395,9 @@ def centre_pavilion(k):
         big = arched(w / 2, 11.4, 4.3, 6.6, n=10)
         low = arched(w / 2, BASE - 0.4, 2.8, 4.5, "door", 8)
         with k.use("yellowband"):
-            g8.wall(k, w, MIDDLE - FOOT - 2, [low] if k.lod < 2 else [], 0.5, 0, FOOT + 2)
+            wall(k, w, MIDDLE - FOOT - 2, [low] if k.lod < 2 else [], 0.5, 0, FOOT + 2)
         with k.use("yellow"):
-            g8.wall(k, w, EAVES + 0.6 - MIDDLE, [big] if k.lod < 2 else [], 0.5, 0, MIDDLE, glass="window")
+            wall(k, w, EAVES + 0.6 - MIDDLE, [big] if k.lod < 2 else [], 0.5, 0, MIDDLE, glass="window")
         if k.lod < 2:
             with k.use("cap"):
                 g8.frame(k, big, 0.35, 0.16); g8.frame(k, low, 0.35, 0.14)
@@ -1452,7 +1452,7 @@ def centre_pavilion(k):
             if k.lod == 0:                                          # arms of the country with two angels
                 with k.at(0, -0.45, 0):
                     g8.relief(k, shapely.affinity.scale(round_(0, 21.6, 1.0, n=14)[0], 0.85, 1.1), 0.25)
-                    k.statue(2.0, "wings", -1.6, -0.2, 19.6, tris=300); k.statue(2.0, "wings", 1.6, -0.2, 19.6, tris=300)
+                    k.statue(2.0, "wings", -1.6, -0.2, 19.6, tris=220); k.statue(2.0, "wings", 1.6, -0.2, 19.6, tris=220)
     c = (0, 4.6)
     sq = lambda s, d=0.0: [(-w / 2 * s, c[1] - 4.3 * s), (w / 2 * s, c[1] - 4.3 * s), (9.3 * s, c[1] + 0.6 * s), (9.3 * s, c[1] + 4.0 * s), (-9.3 * s, c[1] + 4.0 * s), (-9.3 * s, c[1] + 0.6 * s)]
     prof = [(1.03, top + 0.3), (0.86, 24.8), (0.72, 26.2), (0.62, 28.0), (0.60, 28.4), (0.52, 28.5), (0.34, 30.0), (0.22, 32.0), (0.19, 33.2)] if k.lod < 2 else [(1.0, top), (0.68, 26.8), (0.55, 28.5), (0.19, 33.2)]
@@ -1501,10 +1501,10 @@ def german_tower(k):
     with k.at(-4.6, 0.3, 0):
         L = 9.2
         with k.use("stone"):
-            g8.wall(k, L, 9.6 - FOOT, [arched(x, 5.0, 1.8, 2.7, n=6) for x in (2.5, 6.7)] if k.lod < 2 else [], 0.4, 0, FOOT, glass="window")
+            wall(k, L, 9.6 - FOOT, [arched(x, 5.0, 1.8, 2.7, n=6) for x in (2.5, 6.7)] if k.lod < 2 else [], 0.4, 0, FOOT, glass="window")
         with k.use("yellow"):
             ops = [arched(x, 11.6, 2.4, 4.6, n=8) for x in (2.6, 6.6)] + [rect(x, 19.6, 0.7, 1.0) for x in (1.8, 4.6, 7.4)]
-            g8.wall(k, L, 22.0 - 9.6, ops if k.lod < 2 else [], 0.35, 0, 9.6, glass="window")
+            wall(k, L, 22.0 - 9.6, ops if k.lod < 2 else [], 0.35, 0, 9.6, glass="window")
         if k.lod == 0:
             for o in ops:
                 g8.dressed(k, o, "cap", 0.22, 0.1)
@@ -1563,7 +1563,7 @@ def catherine_tower(k):
             k.face([(0, 0, FOOT), (L, 0, FOOT), (L, 0, 7.5), (0, 0, 7.5)])
         ops = [rect(L * q, z, 0.9, 1.7) for q in (0.3, 0.7) for z in (10.5, 15.0)] + [rect(L * q, 24.4, 0.6, 1.0) for q in (0.25, 0.5, 0.75)]
         with k.use("cream"):
-            g8.wall(k, L, 26.4 - 7.5, ops if k.lod < 2 else [], 0.3, 0, 7.5)
+            wall(k, L, 26.4 - 7.5, ops if k.lod < 2 else [], 0.3, 0, 7.5)
         with k.use("trim"):
             g4.string(k, L, 7.3, 0.25, 0.4); g4.string(k, L, 23.4, 0.25, 0.35)
             quoins(k, 0, 7.7, 26.2, 1, (0.9, 0.5), 0.8); quoins(k, L, 7.7, 26.2, -1, (0.9, 0.5), 0.8)
@@ -1593,10 +1593,10 @@ def french_corner(k):
         if i == 0:
             continue
         with k.use("yellowband"):
-            g8.wall(k, L, 9.8 - FOOT, [arched(L * q, 5.2, 1.5, 2.6, n=6) for q in (0.27, 0.73)] if k.lod < 2 else [], 0.3, 0, FOOT, glass="window")
+            wall(k, L, 9.8 - FOOT, [arched(L * q, 5.2, 1.5, 2.6, n=6) for q in (0.27, 0.73)] if k.lod < 2 else [], 0.3, 0, FOOT, glass="window")
         ops = [rect(L * q, z, 1.4, h) for q in (0.27, 0.73) for z, h in ((11.4, 3.0), (16.2, 1.6))]
         with k.use("yellow"):
-            g8.wall(k, L, 20.2 - 9.8, ops if k.lod < 2 else [], 0.3, 0, 9.8, glass="window")
+            wall(k, L, 20.2 - 9.8, ops if k.lod < 2 else [], 0.3, 0, 9.8, glass="window")
         with k.use("cap"):
             g4.string(k, L, 9.6, 0.3, 0.5); g4.string(k, L, 15.2, 0.2, 0.35)
             if k.lod < 2:
@@ -1658,9 +1658,9 @@ def baroque(k):
                 lo = [arched(x, 5.0, 1.5, 2.6, n=6) for x in xs]
                 up = [arched(x, 11.4, 1.75, 4.2, n=7) for x in xs]
                 with k.use("yellowband"):
-                    g8.wall(k, L, 9.8 - FOOT, lo if k.lod < 2 else [], 0.3, 0, FOOT, glass="window")
+                    wall(k, L, 9.8 - FOOT, lo if k.lod < 2 else [], 0.3, 0, FOOT, glass="window")
                 with k.use("yellow"):
-                    g8.wall(k, L, EAVES - 9.8, up if k.lod < 2 else [], 0.3, 0, 9.8, glass="window")
+                    wall(k, L, EAVES - 9.8, up if k.lod < 2 else [], 0.3, 0, 9.8, glass="window")
                 if k.lod == 2:
                     with k.use("window"):
                         for x in xs[::2]:
@@ -1719,7 +1719,7 @@ def anonymus(k, x, y, z, yaw):
             if k.lod < 2:
                 k.blobs([(0, 0.2, 2.15, 0.52, 0.42, 0.62), (0, -0.02, 2.95, 0.27, 0.3, 0.36), ("cap", -0.42, 0.1, 2.5, -0.85, -0.2, 1.95, 0.22, 0.17), ("cap", 0.42, 0.1, 2.5, 0.85, -0.25, 1.95, 0.22, 0.17),
                          ("cap", -0.85, -0.2, 1.95, -0.75, -0.6, 1.8, 0.16, 0.1), ("cap", 0.85, -0.25, 1.95, 0.7, -0.6, 1.85, 0.16, 0.1), ("cap", -0.25, 0.1, 1.7, -0.32, -0.62, 1.62, 0.3, 0.26), ("cap", 0.25, 0.1, 1.7, 0.32, -0.62, 1.62, 0.3, 0.26),
-                         ("cap", -0.32, -0.66, 1.6, -0.36, -0.75, 0.85, 0.27, 0.36), ("cap", 0.32, -0.66, 1.6, 0.36, -0.75, 0.85, 0.27, 0.36), (0, -0.5, 1.2, 0.5, 0.3, 0.5), ("cap", 0, 0.12, 3.0, 0, 0.3, 2.5, 0.22, 0.3)], 0.07, tris=1700)
+                         ("cap", -0.32, -0.66, 1.6, -0.36, -0.75, 0.85, 0.27, 0.36), ("cap", 0.32, -0.66, 1.6, 0.36, -0.75, 0.85, 0.27, 0.36), (0, -0.5, 1.2, 0.5, 0.3, 0.5), ("cap", 0, 0.12, 3.0, 0, 0.3, 2.5, 0.22, 0.3)], 0.07, tris=1300 if k.lod == 0 else 160)
             else:
                 k.box(1.4, 1.2, 2.2, 0, 0, 1.1)
         with k.use("dark"):

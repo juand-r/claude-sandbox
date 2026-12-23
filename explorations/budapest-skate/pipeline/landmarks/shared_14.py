@@ -281,21 +281,22 @@ def ruin(k, poly, top, foot, step=2.4, wall="ruin", crown="crown"):
         if p.is_empty or p.area < 0.05:
             continue
         ring = shapely.segmentize(p, step * (1, 2.0, 50)[k.lod])
-        c = np.asarray(ring.exterior.coords)
-        z = np.array([top(x, y) for x, y in c])
-        run = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(c, axis=0).T))])
-        d = np.diff(c, axis=0) / np.diff(run)[:, None]
-        with k.use(wall):
-            i = 0
-            while i < len(d):                                         # straight stretches share their corners
-                j = i + 1
-                while j < len(d) and d[i] @ d[j] > 0.9995:
-                    j += 1
-                m = j - i + 1
-                v = np.concatenate([np.column_stack([c[i:j + 1], np.full(m, foot)]), np.column_stack([c[i:j + 1], z[i:j + 1]])])
-                f = [t for q in range(m - 1) for t in ([q, q + 1, m + q + 1], [q, m + q + 1, m + q])]
-                k.mesh(v, f, uv=np.column_stack([np.tile(run[i:j + 1], 2), v[:, 2]]), n=np.tile([d[i][1], -d[i][0], 0.0], (2 * m, 1)))
-                i = j
+        for edge in (ring.exterior, *ring.interiors):
+            c = np.asarray(edge.coords)
+            z = np.array([top(x, y) for x, y in c])
+            run = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(c, axis=0).T))])
+            d = np.diff(c, axis=0) / np.diff(run)[:, None]
+            with k.use(wall):
+                i = 0
+                while i < len(d):                                         # straight stretches share their corners
+                    j = i + 1
+                    while j < len(d) and d[i] @ d[j] > 0.9995:
+                        j += 1
+                    m = j - i + 1
+                    v = np.concatenate([np.column_stack([c[i:j + 1], np.full(m, foot)]), np.column_stack([c[i:j + 1], z[i:j + 1]])])
+                    f = [t for q in range(m - 1) for t in ([q, q + 1, m + q + 1], [q, m + q + 1, m + q])]
+                    k.mesh(v, f, uv=np.column_stack([np.tile(run[i:j + 1], 2), v[:, 2]]), n=np.tile([d[i][1], -d[i][0], 0.0], (2 * m, 1)))
+                    i = j
         with k.use(crown):
             v, f = _earcut(ring)
             v = np.column_stack([v, [top(x, y) for x, y in v]])

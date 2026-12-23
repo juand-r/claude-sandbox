@@ -24,6 +24,7 @@ from landmarks import shared_group8 as s8
 from landmarks import shared_group12 as g12
 from landmarks.puskas_arena import pitch
 
+s8.CLEAR.add("frame")                                             # the corners of the skin lie inside the bars on it: these must not darken them
 A, B, EXP = 80.3, 95.72, 4.0
 RIBS = 56
 TUBE = 5.2
@@ -44,14 +45,14 @@ def materials(k):
     k.material("floor", "#9f9c95", rough=0.9, pattern="paving", size=(1.0, 0.5), color2="#7f7c75", vary=0.07, line=0.012)
     k.material("dark", "#1d2324", rough=0.1, kind="window", pattern="panes", size=(1.8, 2.8), color2="#5f6869", line=0.09, lit=0.5)
     k.material("white", "#d9dbd8", rough=0.45, vary=0.03)
-    k.material("grass", "#4d7033", rough=0.95, pattern="bands", size=(5.5, 5.5), color2="#5d8240", vary=0.06)
+    k.material("grass", "#48613a", rough=0.95, pattern="bands", size=(5.5, 5.5), color2="#546f43", vary=0.06)
     k.material("line", "#e4e6de", rough=0.9, vary=0.02)
     k.material("green", "#2d6440", rough=0.5, vary=0.05)
     k.material("rail", "#8a9294", rough=0.5, metal=0.5, vary=0.04)
     k.material("bars", "#8a9294", rough=0.5, metal=0.5, pattern="lattice", size=(0.14, 1.2), line=0.03)
     k.material("steel", "#a4a6a4", rough=0.33, metal=0.6, vary=0.16)
     k.material("ball", "#3a2f2a", rough=0.4, metal=0.5, vary=0.12)
-    k.material("back", "#2f9a4e", kind="light", lit=0.4, rough=0.95, pattern="bands", size=(0.01, 4.0), color2="#7d7c76", vary=0.08)      # wall behind the slats: grey by day (second colour), green at night (first colour)
+    k.material("back", "#2f9a4e", kind="light", lit=0.4, rough=0.95, pattern="bands", size=(0.01, 400.0), color2="#7d7c76", vary=0.08)      # wall behind the slats: grey by day (second colour), green at night (first colour)
     k.material("letters", "#e6e8e6", kind="light", lit=1.0)
     k.material("lamp", "#f1f3ee", kind="light", lit=1.2)
 

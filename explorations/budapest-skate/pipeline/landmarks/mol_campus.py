@@ -102,7 +102,7 @@ def tower(k):
     n = 3 if k.lod == 0 else 2
     zs = [z for z in FLOORS]
     if k.lod == 2:
-        zs = zs[1::3]
+        zs = zs[::-1][::3][::-1]                                         # every third floor, the last one (terrace) always
     lines = [0.0, *zs]
     for a, b in zip(lines[:-1], lines[1:]):
         cuts = [a, b] if k.lod or not a < 31 < b + STEP else [a, *[z for z in (23.0, 23.7, 25, 26, 27, 28.5) if a < z < b], b]

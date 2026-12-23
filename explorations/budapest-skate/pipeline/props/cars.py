@@ -1144,7 +1144,7 @@ class Estate(Saloon):
     dlo = [(-0.82, 0.970), (-0.38, 1.250), (-0.18, 1.345), (0.20, 1.395), (0.90, 1.392), (1.50, 1.365), (1.93, 1.27), (1.98, 1.055), (0.6, 0.995)]
     pillars, seats = [(0.285, 0.285, 0.042), (1.125, 1.115, 0.040)], [(0.06, 1.31), (0.95, 1.255)]
     rear_half, lip = (0.62, 0.54), 0.47
-    levels, frame_mat = [0.29, 0.50, 0.65], "gloss"
+    levels, split, frame_mat = [0.29, 0.50, 0.65], 9, "gloss"
     handles, plate_front, plate_rear, fin, wheel_style, text = [(0.13, 0.835), (1.02, 0.850)], 0.40, 0.73, (1.75, 1.455), "y", "PKL-432"
     rear_wiper = True
 
@@ -1205,7 +1205,7 @@ class Suv(Estate):
     screen, roof = ((-1.10, 1.030), (-0.32, 1.560)), [(-0.50, 1.565), (-0.10, 1.632), (0.35, 1.66), (0.90, 1.650), (1.45, 1.610), (1.95, 1.545)]
     rear_glass, house = ((1.80, 1.540), (2.12, 1.130)), ((1.04, 0.835), (1.57, 0.625))
     crease, hood_ridge = ([(-1.8, 0.830), (-0.8, 0.895), (0.5, 0.920), (1.5, 0.965), (2.1, 1.0)], 0.020, 0.06), ([(-2.1, 0.44), (-1.6, 0.54), (-1.05, 0.62)], 0.018, 0.07)
-    levels, split, sill, low, flare = [0.36, 0.56, 0.74], 10, 0.255, 0.44, 0.022
+    levels, split, sill, low, flare = [0.36, 0.56, 0.74], 9, 0.255, 0.44, 0.022
     dlo = [(-0.76, 1.080), (-0.36, 1.360), (-0.16, 1.475), (0.20, 1.535), (0.85, 1.525), (1.30, 1.465), (1.70, 1.270), (1.66, 1.195), (0.6, 1.110)]
     pillars, seats = [(0.300, 0.300, 0.042), (1.155, 1.135, 0.030)], [(0.08, 1.455), (0.95, 1.385)]
     screen_half, rear_half, lip = (0.680, 0.575), (0.62, 0.545), 0.48
@@ -1275,7 +1275,7 @@ class SuvSmall(Suv):
         grille = Polygon([F(-1, 0.660), F(0.43, 0.660), F(0.45, 0.720), F(0.45, 0.830), F(-1, 0.835)])
         out.append(("gloss", grille))
         if full:
-            out += [("chrome", box(x, 0, x + 0.022, 3).intersection(grille.buffer(-0.022))) for x in (0.045, 0.125, 0.205, 0.285, 0.365)]
+            out += [("chrome", box(x, 0, x + 0.022, 3).intersection(grille.buffer(-0.022))) for x in (0.05, 0.15, 0.25, 0.35)]
         lamp = Polygon([F(0.465, 0.690), F(0.70, 0.690), F(0.80, 0.710), S(-1.80, 0.760), S(-1.76, 0.840), F(0.72, 0.845), F(0.465, 0.835)])
         out += self.head_lamp(lamp, F(0.560, 0.765), 0.052, F(0.69, 0.770), 0.046, S(-1.84, 0.800), full)
         if full:
@@ -1596,12 +1596,12 @@ class Trabant(Oldtimer):
 class Taxi(Saloon):
     """Yellow Budapest taxi: the saloon with a chequered band along the doors and a sign on the roof."""
     text = "TXI-342"
-    wheel_style = "cover"
+    wheel_style, split = "cover", 9
     paint = {"paint": "#e3a816", "low": "#c4962a", "tint": False, "metal": 0.05}
 
     def regions(self, S, F, K, full):
         out = super().regions(S, F, K, full)
-        h, y0, n = 0.062, -0.70, 24
+        h, y0, n = 0.062, -0.70, 18
         z = lambda y: 0.690 + 0.022 * (y + 1.0) / 2.2
         band = lambda a, b, lo, hi: Polygon([S(a, z(a) + lo), S(b, z(b) + lo), S(b, z(b) + hi), S(a, z(a) + hi)])
         y1 = 0.92

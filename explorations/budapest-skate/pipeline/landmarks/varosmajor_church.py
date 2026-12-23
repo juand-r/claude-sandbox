@@ -193,7 +193,9 @@ def bell_tower(k):
         for z, h, cells in tiers:
             posts = {(i + a, j + b) for i, j in cells for a in (0, 1) for b in (0, 1)}
             for i, j in posts:
-                k.box(w, w, h, cx + (i - 0.5) * c * 0.97, cy + (j - 0.5) * c * 0.97, z, top=False)
+                x, y = cx + (i - 0.5) * c * 0.97, cy + (j - 0.5) * c * 0.97
+                if k.lod < 2 or not {(i - 1, j - 1), (i, j - 1), (i - 1, j), (i, j)} <= set(cells):   # far away only the outer posts; a prism, because the kit drops thin boxes there
+                    k.prism(B(x - w / 2, y - w / 2, x + w / 2, y + w / 2), z, z + h, top=False)
             P = shapely.union_all([B(cx + (i - 0.5) * c * 0.97 - w / 2, cy + (j - 0.5) * c * 0.97 - w / 2, cx + (i + 0.5) * c * 0.97 + w / 2, cy + (j + 0.5) * c * 0.97 + w / 2) for i, j in cells]).buffer(0)
             k.prism(P, z + h - 0.5, z + h, bottom=True)
             if k.lod == 0:
@@ -207,7 +209,8 @@ def bell_tower(k):
                             p = (a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n)
                             k.beam((*p, z), (*p, z + 1.0), 0.025, caps=False)
         zt = H + 12.0
-        k.box(0.3, 0.3, 3.4, cx, cy, zt); k.box(2.0, 0.28, 0.3, cx, cy, zt + 2.0, bottom=True)
+        t = 0.16 if k.lod < 2 else 0.24
+        k.prism(B(cx - t, cy - t, cx + t, cy + t), zt, zt + 3.4); k.prism(B(cx - 1, cy - t, cx + 1, cy + t), zt + 2.0, zt + 2.0 + 2 * t, bottom=True)
     if k.lod < 2:
         with k.use("iron"):
             k.lathe([(0, 0), (0.75, 0.0), (0.7, 0.25), (0.5, 0.7), (0.42, 1.1), (0.15, 1.3), (0, 1.35)], 10, cx, cy, H + 1.2, crease=60)
@@ -230,16 +233,16 @@ def arcade(k, x0, x1, n):
         if k.lod < 2:
             for i in range(3):
                 k.box(L, 0.4, zf - 0.19 * (i + 1) + 1.0, (x0 + x1) / 2, y0 - 0.85 - 0.4 * i, -1.0)
-    ops = [(arched(w * (i + 0.5), zf, w - 0.75, 2.95, n=10 if k.lod == 0 else 5)[0], "open") for i in range(n)]
+    ops = [(arched(w * (i + 0.5), zf, w - 0.75, 2.95, n=(10, 5, 3)[k.lod])[0], "open") for i in range(n)]
     for a, b in (((x0, y0), (x1, y0)), ((x1, y1), (x0, y1))):
         with k.along(a, b), k.use("plaster"):
             panel(k, L, h - zf, ops, 0.4, x=0, z=zf, back=0.4)
+    for a, b in (((x0, y0 + 0.4), (x1, y0 + 0.4)), ((x1, y1 - 0.4), (x0, y1 - 0.4))):
+        with k.along(b, a), k.use("plaster"):
+            g = B(0, zf, L, h - 0.3).difference(shapely.union_all([o[0] for o in ops]))
+            for part in shapely.get_parts(g):
+                poly_face(k, part, 0.0)
     if k.lod < 2:
-        for a, b in (((x0, y0 + 0.4), (x1, y0 + 0.4)), ((x1, y1 - 0.4), (x0, y1 - 0.4))):
-            with k.along(b, a), k.use("plaster"):
-                g = B(0, zf, L, h - 0.3).difference(shapely.union_all([o[0] for o in ops]))
-                for part in shapely.get_parts(g):
-                    poly_face(k, part, 0.0)
         with k.use("plaster"):
             k.flat(B(x0, y0 + 0.4, x1, y1 - 0.4), h - 0.3, up=False)
     with k.use("copper"):
@@ -276,7 +279,7 @@ def small_church(k):
                     k.face(q[::-1] if s * t > 0 else q)
                 q = [(a, y0 - o, e - 0.7), (a, y1 + o, e - 0.7), (a, y1 + o, e - 0.5), (a, y0 - o, e - 0.5)]
                 k.face(q if s > 0 else q[::-1])
-        n = (14, 8, 5)[k.lod]
+        n = 16
         k.lathe([(3.6, 3.0), (3.3, 3.4), (1.6, 5.9), (0, 8.6)], n, 33.9, -13.4)     # apse
         k.pyramid([(c - 3.4, y0 - 2.1), (c + 3.4, y0 - 2.1), (c + 3.0, y0 + 0.2), (c - 3.0, y0 + 0.2)], 1.9, 3.0) if k.lod else None
     with k.use("render"):

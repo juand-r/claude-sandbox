@@ -76,7 +76,41 @@ have the height of the nearest land, so that the quay is level up to its edge. S
 
 ## Measured quality
 
-All numbers are for the files of 23 December 2026, 03:22 UTC, unless the text says something else.
+The numbers under "Laser passes" and "Bridges" are for the files of 23 December 2026, 03:22 UTC. All others are for the repair of the same day, @TIME@ UTC.
+
+### The repair of 23 December
+
+Three faults were repaired: wrong heights at the foot of the Castle hill and on its plateau, waves in the streets, and low hilltops.
+
+**Heights.** No laser pass saw the ground between the Castle hill and the Danube. There the satellite model is a blur of the hill and the river, 5 to 15 m too high on the streets
+behind the quay. "Basis" says what the new height rests on. All lines, with their reasons, are in `terrain_extra.json`.
+
+| Place | Before (m) | Now (m) | Basis |
+|---|---|---|---|
+| Clark Ádám tér | 112.3 to 114.5 | 106.8 to 107.5 | published: funicular, tunnel, bridge. 107.7 m is the road at the end of the Chain Bridge |
+| Fő utca, from the square to Batthyány tér | 113.0, 114.3, 111.6, 107.4, 103.4 | 107.0, 106.2, 105.0, 104.7, 103.5 | inferred: even fall between the square and laser points |
+| Bem rakpart beside the bridge | up to 109.8 | 105.0 to 106.4 | inferred: quay road |
+| Lánchíd utca, Ybl Miklós tér, Döbrentei utca | 111.3 to 105.3 | 106.3 to 104.7 | inferred: quay road, seen by the laser at 104.2 m farther south |
+| Hunyadi János út | 114.1 to 137.8, steep at first | the same ends less 7 m at the foot, even climb of 6.4 % | inferred, laser at the upper end |
+| Alagút utca at the west gate of the tunnel | 119.2 | 113.8 | published: 6.1 m above the east gate, laser farther west |
+| Attila út and Krisztina körút in the Tabán | hump of 117.5 | even fall from 113.0 to 105.1 | inferred: valley of a covered stream, laser at both ends |
+| Hess András tér, Fortuna utca | 168.9 to 171.4 | 166.3 to 167.5 | inferred: laser beside it, photographs show a level street. The old hump rested on two points on a roof |
+| Szentháromság tér, east side of the Matthias Church | 162.7 to 166.5 | 166.8 to 167.3 | measured: paving surveyed with a satellite receiver, less the usual offset of 4.24 m |
+| Széll Kálmán tér | 122.7 | 124.5 | measured, in the same way |
+| Jászai Mari tér | 106.2 | 107.0 | measured, in the same way |
+| Pavement of Szent Gellért rakpart at the hill | up to 114.2 | 104.4 to 107 | inferred: level with the lane 3 to 7 m beside it |
+| Mounds at (3824, 40), (4880, 2952), (-1144, -3016) | 122.2, 116.3, 116.8 | 111.5, 110.4, 112.7 | the laser points were on roofs of a shopping centre, a factory and a tram depot |
+| Summits of 62 hills | 1 to 17 m too low | height in OpenStreetMap | published: for example János-hegy 527 m, Hármashatár-hegy 495 m |
+
+**Waves.** A wave is a place in a street that lies above or below the mean of the places 3 m before and behind it. `terrain_waves.py` looks at every metre of all streets, pavements,
+paths and cycle ways in the core, in the middle and at both sides: 12.2 million places. The table counts those with a wave of more than the given height.
+
+@WAVES@
+
+The waves had four causes. The 8 m grid cannot follow a street beside a wall, a quay or a steep slope. The grid nodes in the river pulled the edge of the quays down at every second
+node. The exact profiles were used only at bridges, and only the strongest one counted, which left steps where two of them met. A side street climbed from the middle line of the main
+street on, so it cut into its surface. The remaining waves are mostly places where two ways at different heights lie closer together than their widths: stairs and paths beside
+walls, footbridges and platforms that the map does not mark as such, and levelled places of landmarks that were fitted to the old ground.
 
 ### Laser passes that were left out
 
@@ -101,8 +135,8 @@ The gain comes from the laser. Farther than 150 m from a laser point our surface
 
 | Place | Known (m) | Terrain (m) | Remark |
 |---|---|---|---|
-| Janos-hegy | 527 | 520.6 | 6.4 m too low |
-| Harmashatar-hegy | 495 | 488.7 | 6.3 m too low |
+| Janos-hegy | 527 | 525.8 | highest node, 1.2 m too low. The height itself was taken from the map |
+| Harmashatar-hegy | 495 | 493.8 | the same |
 | Gellert Hill | 235 | 229.8 at its highest node | At the mark in the map the grid has 221.1. The laser gives 230.0 near the statue |
 | Castle plateau, Trinity Square | 150 to 170 | 166.1 | |
 | Streets of inner Pest | 100 to 110 | 103.4 to 106.5 | the middle 90 percent of the street points |
@@ -112,19 +146,19 @@ We also compared with all heights in OpenStreetMap. The numbers are terrain minu
 
 | Kind | Places | Terrain | GEDTM30 | GLO-30 |
 |---|---|---|---|---|
-| peaks, highest node within 24 m | 85 | -3.55, 4.82 | -4.23, 5.10 | 3.01, 4.11 |
-| survey points | 18 | -2.37, 4.49 | -3.41, 4.26 | 3.75, 5.55 |
-| saddles | 13 | 6.12, 8.50 | -1.04, 3.89 | 8.06, 8.06 |
-| cave entrances | 24 | 0.93, 6.85 | 1.56, 5.39 | 3.62, 5.73 |
+| peaks, highest node within 24 m | 85 | -0.94, 1.94 (before the repair -3.55, 4.82) | -4.23, 5.10 | 3.01, 4.11 |
+| survey points | 18 | -1.85, 3.67 | -3.41, 4.26 | 3.75, 5.55 |
+| saddles | 13 | 8.73, 8.73 | -1.04, 3.89 | 8.06, 8.06 |
+| cave entrances | 24 | 0.98, 7.04 | 1.56, 5.39 | 3.62, 5.73 |
 
-The peaks come out 3 to 4 m too low. A part of this is the 8 m grid, which cuts sharp tops, and a part is the satellite model. We do not know the shares. The largest
-error is -19 m, at Les-hegy. At the saddles our terrain is worse than GEDTM30. Some of the heights in the map are doubtful: at one saddle tagged 438 m the laser
+The peaks are no longer a test, because the heights of most of them were used. The others were left as they are: a laser point lies near, or the satellites, which see the tree tops, see less
+than the map says plus 4 m. The largest difference is -19 m, at Les-hegy, where the map is doubtful. At the saddles our terrain is worse than GEDTM30. Some of the heights in the map are doubtful: at one saddle tagged 438 m the laser
 gives 450.4 m at a distance of 16 m. We checked only this one.
 
-80 points in the map were measured with satellite receivers. They all lie about 4.6 m above our terrain, and also 3.4 m above GEDTM30. We think that these points use another
+80 points in the map were measured with satellite receivers. They all lie about 4.5 m above our terrain, and also 3.4 m above GEDTM30. We think that these points use another
 zero or include the height of the antenna. The reason: in the middle of 22 passes the laser sees the river at 96.7 m at Vigado ter, and its usual level is 96 to 97 m.
 A shift of 4.6 m would show there. But we did not compare single days with the gauge, so this is not proved. Without this common offset the usual error is
-0.89 m (GEDTM30 3.89, GLO-30 4.11) and the largest 4.3 m.
+0.86 m (GEDTM30 3.89, GLO-30 4.11) and the largest 4.5 m. Beside laser points the offset is 4.24 m.
 
 ### Streets
 
@@ -175,13 +209,13 @@ trough 3 to 5 m deep, because no survey of it was free.
 
 - The banks between n = 200 and n = 2000 are not measured, and those from n = -800 to 200 hardly. The heights of the quays there are a rule (see step 2). They can be wrong by one or two metres. On 11 laser
   points at the edge of this stretch the ground came out 1.4 m too low in the middle case.
-- Hilltops are 3 to 6 m too low, some by more than 10 m.
-- Some low mounds in the plain are probably not real. They rest on one or two laser points, which may be roofs or trucks. The clearest is at (3824, 40): 10 m high, no
-  street within 40 m. Others are at (4880, 2952), (3736, 2488) and (-1144, -3016).
+- The heights called "inferred" in the table above can be wrong by about one metre. No measurement of Clark Ádám tér itself was found.
+- Some summits are still too low, because the laser or the satellites contradict the map: Mária-hegy by 17 m, Les-hegy by 19 m, Sváb-hegy and Széchenyi-hegy by 7 m.
+- The yard Öntőház udvar behind the Castle Garden Bazaar is set to 115.8 m by estimate. Stairs lead from it down to the street, so there is a steep place at its corner (147, -276).
+- The mound at (3736, 2488) is the interchange at Kacsóh Pongrác út. It is real.
+- At (-705, 510) on the Castle hill the ground rises to 171 m, 4 m above the street. Four laser passes agree on it, but it may be a roof.
+- The bank to the right of the Vienna Gate is steep because the grid has no wall there. The wall of the castle is a matter of the models.
 - 22 of 1,718 places where a bridge meets the ground are not in the street network. There the bridge starts from the grid and can be too steep.
-- Vaci ut at Vizafogo utca (2287, 4931) has a hump of about 3.5 m. The car ramp at the WestEnd shopping centre (1476, 1644) is far too steep, and the
-  ground under it is 3 m too low. Both come from the list of bridges and not from the terrain.
-- About 5 percent of the strips end more than 0.2 m away from the grid.
-- About 150 of 30,000 strip points lay inside another strip with another height, by up to 6 m, in the version of 02:54. This was not counted again.
+- Where a wall stands between two ways that lie closer together than their widths, each point takes a mean of both heights. So the foot of such a wall is a slope of 1 to 3 m.
 - 50 street points in the core lie below 97.5 m, on 36 ways. Those that we looked at are landing stages and paths at the water.
 - 865 nodes in the water keep the height of the quay, on purpose (see above).
