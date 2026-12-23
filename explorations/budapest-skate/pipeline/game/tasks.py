@@ -207,7 +207,7 @@ def ix():
     ])
 
     task("ix3", "IX", "The sunken theatre", "Bajor Gizi park", "The front of the old National Theatre lies in the pool. The house itself was blown up in 1965. They said it had to go because of the metro.", (2230, -2760, (2280, -2900)), [
-        collect("Paint for the stage: gather seven blots in the garden of the National Theatre.", on_paths("Bajor Gizi park", [(2242, -2803), (2272, -2854), (2251, -2905), (2300, -2929), (2251, -2965), (2275, -3003), (2275, -3037)])),
+        collect("Paint for the stage: gather seven blots in the garden of the National Theatre.", on_paths("Bajor Gizi park", [(2242, -2803), (2272, -2854), (2251, -2905)]) + [(2310, -2918)] + on_paths("Bajor Gizi park", [(2251, -2965), (2275, -3003), (2275, -3037)])),
         tricks("Applause, please. Four different moves in one combo beside the sunken house.", 2262, -2885, 42, moves=4),
         go("A curtain call: once round the pool, and quickly.", shore(["w469353070"], 6, (2246, -2947)), every=75, clock=True, strict=True, r=6),
     ])
@@ -247,7 +247,7 @@ def xi():
             go("And off the bridge on the side of Pest, at 11 metres per second.", cut(bridge, gates[1], R.length(bridge)), every=60, speed=11, r=8),
         ])
 
-    lake = shore(["w20828643"], 4.5, (90, -2240))
+    lake = shore(["w20828643"], 8, (90, -2240), past=2.5)                    # the water of the packed city reaches up to 7 m farther than on the map
     n = R.length(lake)
     task("xi2", "XI", "The bottomless lake", "Feneketlen-tó", "Diggers of a brickworks hit water here in 1877. The lake is called bottomless. It is about five metres deep.", (lake, 0), [
         collect("Ten blots of paint round the bottomless lake. Eight are enough.", [at(lake, n * (k + 0.7) / 10.2)[0] for k in range(10)], need=8, path=lake),

@@ -63,13 +63,18 @@ def on_paths(park, points):
     return out
 
 
-def shore(keys, room, begin, end=None, clip=None, clockwise=True):
-    """The way round a lake (numbers of its areas on the map), `room` metres from the water, from the place nearest to `begin` to the one nearest to `end`."""
+def shore(keys, room, begin, end=None, clip=None, clockwise=True, past=None):
+    """The way round a lake (numbers of its areas on the map), `room` metres from the water, from the place nearest to `begin` to the one nearest to `end`.
+    past: so many metres of room on the far side of houses that stand at the water."""
     import shapely
     g = shapely.union_all([P.osm()["areas"][k]["geom"] for k in keys]).buffer(1.5).buffer(-1.5)          # a lake drawn in two pieces
     if clip:
         g = max(shapely.get_parts(g.intersection(shapely.box(*clip))), key=lambda x: x.area)
-    ring = shapely.Polygon(g.buffer(6).buffer(room - 6).exterior).exterior.simplify(0.8)
+    g = g.buffer(6).buffer(room - 6)
+    if past:
+        houses, _, tree, _ = P.houses()
+        g = shapely.union_all([g, *(houses[k].buffer(past) for k in tree.query(g, predicate="intersects"))])
+    ring = shapely.Polygon(g.exterior).exterior.simplify(0.8)
     ring = shapely.reverse(ring) if ring.is_ccw == clockwise else ring
     c = np.array(ring.coords[:-1])
     i = int(np.argmin(np.hypot(*(c - begin).T)))

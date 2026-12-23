@@ -48,17 +48,18 @@ class Enemy {                                                      // game/enemy
 
 // Where to steer: along a way that was found over the real ground.  m: the robot's memory {way, i, to, since}.
 const LOST = 5, ROUND = 3;                                         // metres beside the way after which a new one is looked for; metres that a goal may move before the same
-function clear(g, a, b) {                                          // can he roll straight from a to b?
+function clear(g, a, b, ways) {                                    // can he roll straight from a to b, without a wall or water between?
   const w = g.solid.world, hit = { n: [0, 0, 0], p: [0, 0, 0] }, l = off(a, b); if (l < 0.5) return true; const d = [(b[0] - a[0]) / l, 0, (b[2] - a[2]) / l];
+  for (let s = 1; s < l - 2; s++) { const x = a[0] + d[0] * s, z = a[2] + d[2] * s; if (ways.tile(x, z) && ways.world.down(x, z, Math.max(a[1], b[1]) + 1.5, hit) && hit.surf === ways.water) return false; }
   for (const r of [-0.5, 0.5]) for (const h of [0.35, 1]) if (w.ray([a[0] - d[2] * r, a[1] + h, a[2] + d[0] * r], d, l, hit) && Math.abs(hit.n[1]) < 0.6) return false;
   return true;
 }
 function steer(g, to, m) {
   const p = g.player, turn = (q) => Math.atan2(q[0] - p.pos[0], p.pos[2] - q[2]); m.slow = 1;
-  if (off(p.pos, to) < 25 && Math.abs(to[1] - p.pos[1]) < 1.5 && clear(g, p.pos, to)) { m.way = null; return turn(to); }
+  if (off(p.pos, to) < 25 && Math.abs(to[1] - p.pos[1]) < 1.5 && clear(g, p.pos, to, m.ways)) { m.way = null; return turn(to); }
   let i = -1; if (m.way && off(m.to, to) < ROUND + 0.1 * off(p.pos, to)) { let least = LOST; for (let k = Math.max(0, m.i - 4); k < Math.min(m.way.length, m.i + 30); k++) { const r = off(p.pos, m.way[k]); if (r < least) { least = r; i = k; } } }
   if (i < 0) { if (p.state !== 'ride' && m.way) return p.heading; const f = m.ways.find(p.pos, to); if (!f.done) m.blocked = f; m.way = f.way; m.to = [...to]; i = 0; }
-  m.i = i; const W = m.way; let k = Math.min(W.length - 1, i + Math.round(3 + p.speed * 0.5)); while (k > i + 2 && !clear(g, p.pos, W[k])) k--;
+  m.i = i; const W = m.way; let k = Math.min(W.length - 1, i + Math.round(3 + p.speed * 0.5)); while (k > i + 2 && !clear(g, p.pos, W[k], m.ways)) k--;
   const a = turn(W[k]), bend = Math.abs(wrap(a - p.heading)); if (bend > 0.8 && p.speed > 5) m.slow = 0.6; return a;          // slower round a corner
 }
 
@@ -122,6 +123,8 @@ async function reach(id) {
     const f = ways.find(at, q, r), end = f.way.at(-1); sum += f.length; if (!f.done) { out.push(`${what} at ${q.slice(0, 3).map(Math.round)} NOT REACHED from ${at.slice(0, 3).map(Math.round)}: ${off(end, q).toFixed(0)} m away at ${end.map(Math.round)}`); return; }
     if (Math.abs(end[1] - q[1]) > 1.5) out.push(`${what} at ${q.slice(0, 3).map(Math.round)}: ground ${(end[1] - q[1]).toFixed(1)} m beside the map`); if (f.length > 60 + 2.5 * off(at, q)) out.push(`${what}: a detour, ${f.length.toFixed(0)} m for ${off(at, q).toFixed(0)}`); at = end;
   };
+  const hit = { n: [0, 0, 0], p: [0, 0, 0] }, wet = (q) => ways.tile(q[0], q[2]) && ways.world.down(q[0], q[2], q[1] + 1.5, hit) && hit.surf === ways.water;
+  d.steps.forEach((s, i) => { for (const what of ['gates', 'spots', 'path']) (s[what] ?? []).forEach((q, k) => { if (wet(q)) out.push(`step ${i + 1} ${s.kind}, ${what} ${k + 1} at ${q.slice(0, 3).map(Math.round)}: in the water`); }); });
   ways.stand(Math.floor(at[0]), Math.floor(at[2]), at[1] + 1, 0.9) ?? out.push('no room at the start'); go('start', at, 3);
   d.steps.forEach((s, i) => { const n = `step ${i + 1} ${s.kind}`; (s.gates ?? []).forEach((q, k) => go(`${n}, gate ${k + 1}`, q, 3)); (s.spots ?? []).forEach((q, k) => go(`${n}, blot ${k + 1}`, q)); if (s.area) go(`${n}, middle`, s.area, 8); if (s.goal) go(`${n}, goal`, s.goal, 3); if (s.at) go(`${n}, place`, s.at, 3); (s.lines ?? []).forEach((l) => { go(`${n}, line`, l[0], 3.5); go(`${n}, line's end`, l.at(-1), 3.5); }); if (s.kind === 'paint') { const l = s.path; for (let k = 0; k < l.length; k += 3) go(`${n}, street`, l[k], 3); } });
   console.log(`${id}: ${out.length ? out.length + ' notes' : 'all places reached'}, ${sum.toFixed(0)} m${out.map((t) => '\n   ' + t).join('')}`);
