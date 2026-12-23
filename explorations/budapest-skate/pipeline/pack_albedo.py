@@ -1,7 +1,7 @@
 """Stage 2, colours of the ground for the distance: web/data/far/g_<rx>_<rn>.webp (256 x 256, 4 m per pixel) and ground.webp (16 m, the grid of far.bin).
 
 Colour: sRGB, as average of the ground class, darkened where little sky is seen.  Alpha: 0 = open water, 1 = no trees, above: height of the canopy * 255 / 24 m.
-Usage: pack_albedo.py k/n   (regions, split over n processes), then pack_albedo.py base
+Usage: pack_albedo.py k/n   (regions, split over n processes), then pack_albedo.py base.  Needs pack_trees.py (forests) and pack_sky.py.
 """
 import sys
 
@@ -18,6 +18,8 @@ from pack_ground import load_part
 FINE = 1024                                                        # pixels per region while drawing (1 m)
 COLOURS = np.array([ground_look.LOOKS[n][1] for n in ground_look.NAMES], np.float32)
 CROWN = (0.040, 0.060, 0.020)                                      # leaves from above in summer
+WOOD = 0.93                                                        # share of the ground that a closed forest covers
+STEPS = 12                                                         # heights of crowns in the alpha channel; few, because it is stored without loss: a lossy one makes water of dry ground (0 and 1)
 
 
 def srgb(a):
@@ -39,6 +41,12 @@ def ground(rx, rn):
     return COLOURS[m], (m == ground_look.NUMBER["water"]) | (m == ground_look.NUMBER["bed"])
 
 
+def forest(rx, rn):
+    """Height of the forests that the game grows itself (metres), on the grid of the picture: they are not among the single trees."""
+    with np.load(P.PACK / "trees" / f"r_{rx}_{rn}.npz") as d:
+        return np.repeat(np.repeat(d["tfh"].reshape(128, 128) * 0.5, 2, 0), 2, 1)
+
+
 def draw(rx, rn, trees, sky):
     """One region -> [256, 256, 4], row 0 in the north, linear colour and alpha."""
     x0, y1 = rx * P.REGION, (rn + 1) * P.REGION
@@ -57,7 +65,8 @@ def draw(rx, rn, trees, sky):
     for i in np.flatnonzero(m)[np.argsort(th[m], kind="stable")]:
         x, y, r = (te[i] - x0) * k, (y1 - tn[i]) * k, tr[i] * 0.92 * k
         a.ellipse((x - r, y - r, x + r, y + r), fill=1.0); b.ellipse((x - r, y - r, x + r, y + r), fill=float(th[i]))
-    share, high = small(np.asarray(cover)), small(np.asarray(top))
+    share, high, wood = small(np.asarray(cover)), small(np.asarray(top)), forest(rx, rn)
+    share, high = np.maximum(share, WOOD * (wood > 0)), np.maximum(high, wood)
     tone = 0.85 + 0.3 * np.random.default_rng([rx + 100, rn + 100]).random(share.shape)
     c = c * (1 - share[:, :, None]) + np.array(CROWN) * tone[:, :, None] * share[:, :, None]
     alpha = np.where(w > 0.5, 0, 1 + np.clip(high / 24, 0, 0.99) * 254 * (share > 0.35))
@@ -65,8 +74,9 @@ def draw(rx, rn, trees, sky):
 
 
 def save(path, c, alpha, quality=78):
+    alpha = np.where(alpha > 1, 1 + np.round((alpha - 1) / 254 * STEPS) / STEPS * 254, alpha)
     a = np.dstack([np.round(srgb(c) * 255), np.round(alpha)]).clip(0, 255).astype(np.uint8)
-    Image.fromarray(a, "RGBA").save(path, "WEBP", quality=quality, alpha_quality=70, method=6, exact=True)
+    Image.fromarray(a, "RGBA").save(path, "WEBP", quality=quality, alpha_quality=100, method=6, exact=True)
 
 
 def trees():

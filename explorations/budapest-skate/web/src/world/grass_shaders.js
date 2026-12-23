@@ -101,7 +101,7 @@ void main() {
       p.xz += off; p.y -= dot(g.n.xz, off) / g.n.y + 0.006; p += side * (e.x - 0.5) * max(${STRIP}, 1.3 * px);
       float gust = uWeather.w * (0.5 + 0.5 * sin(uCam.w * 2.1 + dot(w, vec2(0.55, 0.38)))) + 0.1, shiver = sin(uCam.w * 7.0 + a * 5.0) * 0.12 * uWeather.w;
       p.y += high * e.y * (1.0 - 0.35 * lean); p.xz += e.y * (away * high * lean + vec2(0.82, 0.57) * high * (0.45 * gust + shiver));
-      vC = c.rgb; vTuft = vec2(float(mine & 4095u), c.a * 0.8); vBlade = vec2(e.x * ${BLADES}.0 + 1.0, e.y); vShade = mix(vec2(0.60, 0.50), vec2(1.25, 1.0), e.y);
+      vC = c.rgb; vTuft = vec2(float(mine & 4095u), c.a * 0.8); vBlade = vec2(e.x * ${BLADES}.0 + 1.0, e.y); vShade = mix(vec2(0.68, 0.60), vec2(1.25, 1.0), e.y);
       vec3 face = normalize(cross(side, vec3(away.x * lean, 1.0, away.y * lean))); if (dot(face, p) > 0.0) face = -face; vN = normalize(g.n * 1.1 + face * 0.55);
     }
   }
@@ -112,8 +112,9 @@ flat in vec3 vC; in vec3 vN; in vec2 vShade; flat in float vSky; in vec2 vBlade;
 void main() {
   vec3 c = vC;
   if (vBlade.x >= 0.0) {                                           // cuts the strip into blades that end at different heights; far away their mean share decides
-    float x = vBlade.x + (vBlade.y * vBlade.y) * 0.7 * sin(vTuft.x), one = hashU(uint(vTuft.x) + uint(x) * 7919u), other = fract(one * 97.0), wide = 0.62 * (1.0 - vBlade.y / (0.55 + 0.45 * one));
-    float px = fwidth(vBlade.x) * 2.0, cover = mix(saturate((wide - abs(fract(x) - 0.5) * 2.0) / px + 0.5), max(wide, 0.0), smoothstep(0.7, 1.8, px));
+    float x = vBlade.x, y = vBlade.y, one = hashU(uint(vTuft.x) + uint(x) * 7919u), other = fract(one * 97.0), two = fract(one * 911.0), wide = 0.56 * (1.0 - y / (0.40 + 0.60 * one));
+    float mid = mix(0.32 + 0.36 * two, 0.12 + 0.76 * fract(two * 57.0), y * y);                   // each blade stands and leans in its own way, otherwise a strip looks like a comb
+    float px = fwidth(vBlade.x) * 2.0, cover = mix(saturate((wide - abs(fract(x) - mid) * 2.0) / px + 0.5), max(wide, 0.0), smoothstep(0.7, 1.8, px));
     if (ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0)) >= cover) discard;
     c = mix(c, vec3(0.215, 0.170, 0.085), step(other, vTuft.y) * 0.75) * (0.80 + 0.45 * fract(one * 31.0));
   }
