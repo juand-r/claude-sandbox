@@ -603,7 +603,7 @@ def side(k, p, q, plain=False):
         g = min(gs)
         if plain:
             with k.use("back"):
-                k.wall(L, 27.3 - g + 1.5, [], z=g - 1.5)
+                k.wall(L, 27.45 - g + 1.5, [], z=g - 1.5)
             return
         m = max(2, round(L / 4.1))
         s = L / m

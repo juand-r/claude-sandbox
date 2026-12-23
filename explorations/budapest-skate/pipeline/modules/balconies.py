@@ -434,7 +434,7 @@ def _(k):
     line, half = around(2.36, 0.80), 0.11                          # middle of the balustrade, half its thickness
     with k.use("trim"):
         if k.level != 1:
-            k.box(1.5, 0.04, 0.3, 0, -0.02, 3.1)
+            k.box(1.5, 0.04, 0.3, 0, -0.02, 3.1, bottom=True)
             ledge(k, 2.1, 0.28, 0.24, 3.45, HOOD[k.level])
         for x in (-0.95, 0.95):
             bracket(k, x, 0.26, 0.45, 0.75, 0.12, -0.17, small=k.level == 1, eye=k.level == "relief")
@@ -448,7 +448,7 @@ def _(k):
                 k.face([[a, -0.92, 0], [b, -0.92, 0], [b, -0.92, 0.8], [a, -0.92, 0.8]]); k.face([[b, -0.92, 0], [b, -0.68, 0], [b, -0.68, 0.8], [b, -0.92, 0.8]]); k.face([[a, -0.68, 0], [a, -0.92, 0], [a, -0.92, 0.8], [a, -0.68, 0.8]])
         else:
             for x in (-1.18, 1.18):
-                k.box(0.24, 0.24, 0.80, x, -0.80, 0, top=False)
+                k.box(0.24, 0.24, 0.80, x, -0.80, 0)
             moulded(k, [(half, 0), (half - 0.01, 0.08), (-half, 0.08)], line)
             moulded(k, [(-half, 0.80), (half - 0.03, 0.80), (half, 0.83), (half, 0.91), (half - 0.02, 0.94), (-half, 0.94), (-half, 0.80)], line)
 
