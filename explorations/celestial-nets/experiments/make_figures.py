@@ -260,6 +260,53 @@ def fig_lm_curves():
     save(fig, "lm_curves.png")
 
 
+# Positions are binned by history h = position + 1, in bins that double in width.
+HISTORY_BINS = [(1, 1), (2, 2), (3, 3), (4, 4), (5, 8), (9, 16), (17, 32), (33, 64), (65, 128)]
+
+
+def binned_history(loss_by_position):
+    """Mean loss in each history bin that fits in the window; x at the bin's geometric centre."""
+    xs, ys = [], []
+    for a, b in HISTORY_BINS:
+        if b <= len(loss_by_position):
+            xs.append(np.sqrt(a * b))
+            ys.append(float(np.mean(loss_by_position[a - 1:b])))
+    return xs, ys
+
+
+def fig_lm_history():
+    """Validation loss against the number of characters the prediction can condition on,
+    for every language model with a loss_by_position.json, and the n-gram count models."""
+    print("fig_lm_history")
+    ng = load("baselines_ngram_shakespeare")
+    runs = [(k, label, load(n, "loss_by_position.json")) for k, (n, label) in enumerate(LM_RUNS)]
+    runs = [(k, label, r) for k, label, r in runs if r]
+    if not need(("loss_by_position.json files", runs or None), ("baselines_ngram_shakespeare", ng)):
+        return
+    fig, ax = plt.subplots(figsize=(6.2, 3.8))
+    k_level0 = next(k for k, (n, _) in enumerate(LM_RUNS) if n == "lm_newtonian")
+    for k, label, r in runs:
+        xs, ys = binned_history(r["loss_by_position"])
+        ax.plot(xs, ys, color=SERIES[k], marker="o", markersize=3.5,
+                label=label.replace("; 64-character windows", ""))
+    t0 = load("lm_newtonian_T0", "loss_by_position.json")
+    if t0:
+        xs, ys = binned_history(t0["loss_by_position"])
+        ax.plot(xs, ys, color=SERIES[k_level0], linestyle=(0, (4, 2)), marker="o", markersize=3.5,
+                markerfacecolor="white", label="Newtonian (Level 0), bodies held still")
+    hist = [n - 1 for n in range(2, 7)]
+    ax.plot(hist, [ng[f"{n}-gram"]["val_loss"] for n in range(2, 7)], color=INK2, linewidth=1.2,
+            linestyle=(0, (3, 2)), marker="s", markersize=3.5, label="n-gram counts (history n - 1)")
+    ax.set_xscale("log", base=2)
+    ax.set_xticks([1, 2, 4, 8, 16, 32, 64, 128])
+    ax.set_xticklabels(["1", "2", "4", "8", "16", "32", "64", "128"])
+    ax.set_xlabel("characters of history (position in the window + 1)")
+    ax.set_ylabel("validation loss (nats per character)")
+    ax.legend(fontsize=7.5, loc="upper right")
+    ax.set_title("How much of the past each model uses", loc="left", fontsize=10, color=INK)
+    save(fig, "lm_history.png")
+
+
 # ---------------------------------------------------------------- generators
 FLOW_RUNS = [("flow_mnist_softmax", "softmax attention"), ("flow_mnist_grav_rv", "gravity (Level 2)"),
              ("flow_mnist_hamiltonian", "Hamiltonian (Level 1)"), ("flow_mnist_newtonian", "Newtonian (Level 0)")]
@@ -446,5 +493,5 @@ def fig_engineering():
 
 if __name__ == "__main__":
     for f in (fig_level0_orbits, fig_level0_flight_time, fig_level0_scaling, fig_level0_curves, fig_level0_dynamics, fig_lm_curves,
-              fig_generator_process, fig_generators, fig_lm_constellations, fig_engineering):
+              fig_lm_history, fig_generator_process, fig_generators, fig_lm_constellations, fig_engineering):
         f()

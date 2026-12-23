@@ -651,9 +651,31 @@ The N-body variant, in which each token is one body that attracts and is attract
 slightly better than the restricted variant with separate query and key positions (1.890
 against 1.924). The difference is small for single runs, and I do not interpret it.
 
-TODO: the normalised and Gauss-law variants test two explanations for the remaining gap:
-that the unnormalised weights make the total pull on a token vary too much, and that the
-three-dimensional force law gives distant tokens too much weight.
+Where does the gap come from? The prediction at position $i$ of a window can use $i + 1$
+characters, so the validation loss at each position shows how much history a model puts to
+use (`experiments/loss_by_position.py`; Figure LMH). The n-gram models appear at their
+history length, $n - 1$.
+
+![Validation loss against the number of characters a prediction can use, which is its position in the window plus one. Positions are grouped in bins that double in width (1, 2, 3, 4, 5 to 8, 9 to 16, and so on); each point is the mean over 1,280 validation windows. Grey squares: the n-gram count models, plotted at their history length $n - 1$.](figures/lm_history.png){width=80%}
+
+Three things stand out.
+
+- No model improves by more than 0.02 nats beyond the bin of 9 to 16 characters. At this
+  scale none of them makes use of the full 128-character window.
+- With three or fewer characters of history, the count models beat every trained model. My
+  guess is that the trained models see such short histories too rarely: they make up 3 of
+  the 128 predictions in each training window.
+- The gap between softmax attention and gravity with values grows with history. With two
+  characters it is 0.04 nats (2.156 against 2.193), with four 0.12 (1.724 against 1.840),
+  and from nine characters on it stays near 0.18.
+
+So gravity combines the last two or three characters about as well as softmax attention,
+but makes less use of the characters before them. I did not establish why. Two candidate
+explanations are tested by runs described next: that the unnormalised weights let the total
+pull on a token grow with the number of tokens before it, and that the slowly decaying
+three-dimensional force law keeps tokens that are far away in head space in the sum, so that
+a head cannot single out a few of them. TODO: normalised and Gauss-law
+results, and their curves in Figure LMH.
 
 ## 6.3 Level 1: the Hamiltonian language model
 
