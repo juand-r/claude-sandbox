@@ -15,6 +15,7 @@ RUNS = [("fly", "fly wiring", "#257de0"), ("degree", "shuffled wiring", "#f47230
         ("frozen", "fly wiring, frozen", "#00b894"), ("gru", "GRU", "#f2a600"),
         ("layered", "shuffled, distances kept", "#ee7fac")]
 INK, MUTE, GRID = "#191919", "#666666", "#e7e7e7"
+MATCHED_CHARS = 2000 * 80 * 32 / 1e6          # step 2,000 x characters per step (80 per stream, 32 streams), millions
 DOMAINS = [("story", "stories"), ("math", "sums"), ("code", "Python code"), ("logic", "logic puzzles")]
 plt.rcParams.update({"font.size": 9, "axes.edgecolor": "#c2c2c2", "axes.labelcolor": MUTE, "xtick.color": MUTE,
                      "ytick.color": MUTE, "axes.spines.top": False, "axes.spines.right": False, "font.family": "DejaVu Sans"})
@@ -31,35 +32,21 @@ def save(fig, name):
     print("wrote", name)
 
 
-def unigram_bits():
-    """Held-out bits per character of the letter-frequency model (the untrained readout)."""
-    r = jl("runs/fly/eval.jsonl")
-    assert r and r[0]["step"] == 0, "fly eval at step 0 is the letter-frequency baseline"
-    return r[0]["bits"]
-
-
 def curves():
-    """Held-out bits per character against characters seen, one panel per domain."""
-    base = unigram_bits()
-    fig, axs = plt.subplots(1, 4, figsize=(10, 2.6), sharex=False)
+    """Held-out bits per character against characters seen, one panel per domain. The y axes are zoomed to
+    the curves (they do not start at 0); the letter-frequency baseline is in the matched table, not here."""
+    fig, axs = plt.subplots(1, 4, figsize=(10, 2.6))
     for ax, (d, title) in zip(axs, DOMAINS):
         for run, label, c in RUNS:
             r = [x for x in jl(f"runs/{run}/eval.jsonl") if x["step"] > 0]
             if not r:
                 continue
-            x = [e["chars"] / 1e6 for e in r]
-            y = [e["bits"][d] for e in r]
-            ax.plot(x, y, color=c, lw=2, label=label)
-            ax.annotate(f"{y[-1]:.2f}", (x[-1], y[-1]), xytext=(3, 0), textcoords="offset points", va="center",
-                        fontsize=7.5, color=INK)
-        ax.axhline(base[d], color=MUTE, lw=1, ls=(0, (3, 3)))
+            ax.plot([e["chars"] / 1e6 for e in r], [e["bits"][d] for e in r], color=c, lw=2, label=label)
+        ax.axvline(MATCHED_CHARS, color="#c2c2c2", lw=0.8, zorder=0)      # where the matched comparison is made
         ax.set_title(title, color=INK, fontsize=10, loc="left")
         ax.set_xlabel("million characters trained")
         ax.grid(axis="y", color=GRID, lw=0.6)
-        ax.set_ylim(bottom=0)
     axs[0].set_ylabel("bits per character (held out)")
-    axs[0].text(0.02, base["story"], "letter frequencies", color=MUTE, fontsize=7.5, va="bottom",
-                transform=axs[0].get_yaxis_transform())
     h, l = axs[0].get_legend_handles_labels()
     fig.legend(h, l, loc="upper center", ncol=len(h), frameon=False, bbox_to_anchor=(0.5, 1.08))
     save(fig, "curves")
@@ -166,13 +153,17 @@ def brain():
     P = np.load("data/positions.npz", allow_pickle=True)
     nr = pd.read_pickle("data/neurons.pkl")
     xy = P["xyz"][:, :2] / 1000                                   # micrometres
+    have = P["count"] > 0                                         # 280 neurons have no synapse position
     sc = nr.super_class.fillna("")
     orn = ((nr["class"] == "olfactory") & (nr.flow == "afferent")).to_numpy()
     dn = (sc == "descending").to_numpy()
+    print(f"brain: not drawn for want of a position: {int((~have).sum())} neurons, "
+          f"{int((orn & ~have).sum())} inputs, {int((dn & ~have).sum())} outputs")
     fig, ax = plt.subplots(figsize=(8, 4))
-    ax.scatter(xy[:, 0], xy[:, 1], s=0.05, c="#b0b0b0", lw=0, rasterized=True)
-    ax.scatter(xy[orn, 0], xy[orn, 1], s=1.2, c="#257de0", lw=0, rasterized=True, label=f"inputs: {orn.sum():,} olfactory receptor neurons")
-    ax.scatter(xy[dn, 0], xy[dn, 1], s=1.2, c="#ec4647", lw=0, rasterized=True, label=f"outputs: {dn.sum():,} descending neurons")
+    ax.scatter(xy[have, 0], xy[have, 1], s=0.05, c="#b0b0b0", lw=0, rasterized=True)
+    for m, c, label in [(orn, "#257de0", f"inputs: {orn.sum():,} olfactory receptor neurons"),
+                        (dn, "#ec4647", f"outputs: {dn.sum():,} descending neurons")]:
+        ax.scatter(xy[m & have, 0], xy[m & have, 1], s=1.2, c=c, lw=0, rasterized=True, label=label)
     ax.invert_yaxis()
     ax.set_aspect("equal")
     ax.axis("off")
