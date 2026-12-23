@@ -8,9 +8,8 @@ purpose of the study. Each works alone and sees the images in their own random o
 
 You will look at relief pictures made from airborne laser scans of farmland. Trees and
 buildings have been mostly removed, so you see the shape of the bare ground. The scale is
-1 metre per pixel. Rulers along the top and left edges are in metres. Light comes from the
-upper left. Brown tint means the ground is higher than its immediate surroundings, blue
-means lower. The dashed magenta line is an administrative boundary; ignore it, but note
+1 metre per pixel. Rulers along the top and left edges are in metres. Light grey means the
+ground is higher than its immediate surroundings, dark means lower. The dashed magenta line is an administrative boundary; ignore it, but note
 that earthworks can lie on it. Flat grey areas are blank: there is no data, or the land is
 outside the area to be judged.
 

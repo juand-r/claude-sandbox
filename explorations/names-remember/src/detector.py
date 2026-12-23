@@ -33,9 +33,9 @@ CLEAR_M = 120           # background patches keep this far from any register ent
 
 
 def fold_of(e, n):
-    """Pseudo-random but fixed fold for the 20 km block that holds a point."""
+    """Fold of the 20 km block that holds a point; blocks that share a side are in different folds."""
     a, b = np.floor(np.asarray(e) / BLOCK).astype(int), np.floor(np.asarray(n) / BLOCK).astype(int)
-    return (a * 7 + b * 13 + a * b) % FOLDS
+    return (a + 2 * b) % FOLDS
 
 
 def half_precision():
