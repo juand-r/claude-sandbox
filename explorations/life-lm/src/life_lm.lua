@@ -24,7 +24,14 @@ local OUTNAME = "golly_text.txt"
 local path = g.getpath()
 if path == "" then error("life_lm: open machine.rle first, then run this script", 0) end
 local dir = path:match("^(.*[/\\])") or ""
-local D = dofile(dir .. "machine_data.lua")
+local data_path = dir .. "machine_data.lua"
+local probe_file = io.open(data_path, "r")
+if probe_file == nil then
+    error("life_lm: machine_data.lua must be in the same folder as the open pattern; looked for " .. data_path ..
+          " (if Golly opened machine.rle from inside a zip file, unpack the folder first)", 0)
+end
+probe_file:close()
+local D = dofile(data_path)
 local out_path = dir .. OUTNAME
 
 local N, R, K, L, NB, P, NG = D.N, D.R, D.K, D.L, D.NB, D.P, D.NG
@@ -248,3 +255,9 @@ end
 write_text(string.format("DONE: %d characters per story, %s generations, %d frames checked, %.0f s",
                          n_chars, g.getgen(","), checked, os.clock() - t_start))
 status(last_story)
+if LIFE_LM_CHARS == nil then             -- asked interactively, so show the result
+    local lines = {}
+    for c = 1, D.m do lines[c] = string.format("%d. [%s]%s", c, D.prompts[c], stories[c]) end
+    g.note(string.format("%d characters per story, %s generations, %d frames checked, all equal to the network.\n\n%s",
+                         n_chars, g.getgen(","), checked, table.concat(lines, "\n")), false)
+end

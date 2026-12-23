@@ -75,3 +75,15 @@ The v1 architecture below this list (block latch, Dale's law) was replaced by v3
             planted threshold fault stops the reader at frame 12.
         [ ] Full length in Golly (300 characters per story, about 109 million generations): running since 06:25.
         [ ] Folder for the new model; README section; send the user a zip.
+
+Paused at 06:55 on 2026-12-23 at the user's request. State at the pause:
+- Running, and they finish on their own: k3 (K = 3, about 07:00), k2m (K = 2 mixed, 20k, about 07:30),
+  k2mL (K = 2 mixed, 60k, about 09:20), and the full-length Golly reader run of b14 (about 20:40; the log
+  ends up in data/out/golly128/reader_full.log). Logs are in data/runs/<name>.log.
+- Best finished model: k2 (K = 2), exported as data/runs/best_N128_F64_K2: teacher-forced 0.5138 (b14: 0.4646),
+  free-running trigram cross-entropy 5.32 bits/char (b14: 8.64). A 6-step machine run with it checked frames 3 to 84,
+  all equal to the network.
+- src/life_lm.lua has two edits since its last Golly test (a message if machine_data.lua is missing, a closing
+  dialog); syntax checked, not yet rerun in Golly. golly/b14/life_lm.lua is the tested version.
+- Next on resuming: evaluate k3, k2m, k2mL with feedback_eval.py; pick the model; make_golly.py for it; full
+  run_lm.py run (--steps 600 for K = 2); Golly reader check; then TRAINING.md section 9, report, page, artifact.
