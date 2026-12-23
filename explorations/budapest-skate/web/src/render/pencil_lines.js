@@ -1,4 +1,4 @@
-// The edges of buildings as lines, for the strokes of the pencil drawing.  Runs in a worker (one message per region) and in Node.
+// The edges of buildings as lines, for the strokes of the pencil drawing.  Used by pencil_worker.js; runs in Node as well.
 //
 // Input are the corners that the city sends to the graphics chip (see world/city_worker.js): walls 20 bytes, roofs 12 bytes per
 // corner.  Output are 16 bytes per line: x, z, y of the start and a random number, x, z, y of the end and its flags.
@@ -60,8 +60,4 @@ export function buildingLines({ walls, roofs }) {
     tiles.push([first, out.length / 8 - first]);
   }
   return { data: Uint16Array.from(out), tiles };
-}
-
-if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
-  onmessage = ({ data }) => { const r = buildingLines(data); postMessage({ key: data.key, ...r }, [r.data.buffer]); };
 }
