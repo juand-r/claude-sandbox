@@ -40,11 +40,12 @@ def load_split(path):
 
 def load_model(path):
     z = np.load(path)
-    return ExactModel(z["W"], z["theta"], z["h0"], z["code"], int(z["R"]) if "R" in z else 1)
+    return ExactModel(z["W"], z["theta"], z["h0"], z["code"], int(z["R"]) if "R" in z else 1,
+                      int(z["K"]) if "K" in z else 1)
 
 
 class ExactModel:
-    def __init__(self, W, theta, h0, code, R=1):
+    def __init__(self, W, theta, h0, code, R=1, K=1):
         self.W = np.asarray(W).astype(np.int64)
         theta = np.asarray(theta).astype(np.int64)
         self.h0 = np.asarray(h0).astype(np.int64)
@@ -57,6 +58,8 @@ class ExactModel:
         assert self.F & (self.F - 1) == 0 and self.F <= N, "F must be a power of two <= N"
         assert R % 2 == 1, "R must be odd (majority decoding)"
         self.R, self.nc = R, NB * R
+        assert K >= 1
+        self.K = K                                  # network steps per character
         assert self.h0.shape == (N - self.nc,) and np.isin(self.h0, (0, 1)).all()
         assert self.code.shape == (len(ALPHA),) and len(set(self.code.tolist())) == len(ALPHA)
         assert self.code.min() >= 0 and self.code.max() < 2 ** NB
@@ -87,12 +90,14 @@ class ExactModel:
         return self.decode.get(int((self.bits_of(x) << np.arange(NB)).sum()), "#")
 
     def teacher_forced(self, chars):
-        """Run one continuous teacher-forced stream from x(0) over the alphabet indices `chars`;
-        the prediction made from x(t) is compared with chars[t]. Returns (#all 5 bits right, #bits right)."""
+        """Run one continuous teacher-forced stream from x(0) over the alphabet indices `chars`; after K steps
+        the state's char units are compared with chars[t] and then overwritten with it.
+        Returns (#all 5 bits right, #bits right)."""
         x = self.x0()
         ok = okbits = 0
         for c in chars:
-            x = self.step(x)
+            for _ in range(self.K):
+                x = self.step(x)
             nb = int((self.bits_of(x) == self.bits[c]).sum())
             okbits += nb
             ok += nb == NB
@@ -104,15 +109,18 @@ class ExactModel:
         hold the last prompt character. With an empty prompt this is x(0)."""
         x = self.x0()
         for c in prompt:
-            x = self.step(x)
+            for _ in range(self.K):
+                x = self.step(x)
             x[:self.nc] = self.xbits[ALPHA.index(c)]
         return x
 
     def run_free(self, x, n):
-        """Greedy generation of n characters from state x; each new state is fed back as computed."""
+        """Greedy generation of n characters from state x; every state is fed back as computed, and every K-th
+        state is read as a character."""
         out = []
         for _ in range(n):
-            x = self.step(x)
+            for _ in range(self.K):
+                x = self.step(x)
             out.append(self.char_of(x))
         return "".join(out)
 

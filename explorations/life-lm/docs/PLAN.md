@@ -44,3 +44,22 @@ The v1 architecture below this list (block latch, Dale's law) was replaced by v3
         restructured. Final figure of the unit in (04:30). Second review (three reviewers, 193 findings) applied
         05:40 (NOTES.md). To do: Golly's full-length result, final PDF.
 14. [x] README with how to rebuild everything; RLE of the final pattern (data/out/run128/machine.rle.gz).
+15. [ ] Experiment (05:40): does training with the computed copies fed back improve free-running text? The report
+        (Section 9) names the mismatch: training always feeds five equal copies of each character bit, but in free
+        running the copies disagree in 98% of states. Mode "mixed" in src/train_bin.py: at each step the input
+        copies are the copies the network computed, except for bits whose majority is wrong, which get the true
+        bit (free running without its own mistakes). Runs: b14 settings with --feedback mixed, seeds 0 and 1, and
+        b14 itself with seed 1 for the seed spread. Measures: teacher-forced val accuracy (the report's metric),
+        val accuracy with mixed feedback, and for the free-running texts from the 13 stored prompts the share of
+        words that occur in the corpus and the cycle lengths. The machine is not rebuilt in this step.
+16. [ ] A better language model (user's request, 05:30): same machine, better network. Main idea: K network steps
+        per character (K = 2 or 3). Then a character passes through hidden units before the prediction, which the
+        report names as the main limit (one layer). The pattern is unchanged in size; the machine just runs K
+        steps per character, and the decoder reads every K-th state. Steps:
+        a. [ ] train_bin.py: general recurrence (full state, char units computed at the steps between characters,
+               optional mixed feedback); K = 1 must reproduce the old recurrence exactly (test).
+        b. [ ] exact_model.py, train_bin_export.py, lm.py: K steps per character; feedback_eval.py with K.
+        c. [ ] Train K = 2 and K = 3 (R = 5, F = 64, N = 128), with and without mixed feedback; compare with b14
+               on teacher-forced accuracy and on free-running text (words, trigram cross-entropy).
+        d. [ ] If clearly better: rebuild and rerun the machine (run_lm.py with K), check every frame, Golly at
+               1,000,000 generations, videos, report, page. Keep the old machine's results as they are.

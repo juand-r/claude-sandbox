@@ -389,8 +389,8 @@ The bus carries the network state in frames. A frame is $2N + 7$ slots: $2N$ dat
 guard slots. For $N = 128$ a frame is $263 \times 115 = 30{,}245$ generations long, and we call this time the frame period.
 Unit $j$ owns two data slots, $X_j$ and $Y_j$. Every state is sent in two frames, A and then B. In frame A, slot
 $X_j$ holds a glider if $x_j = 1$, and slot $Y_j$ holds one if $x_j = 0$.
-Frame B carries the complement of frame A (Figure~\ref{fig:timing}). Every frame therefore holds exactly $N$
-gliders, one in each pair.
+Frame B carries the complement of frame A (Figure~\ref{fig:timing}). Every frame that carries a state therefore
+holds exactly $N$ gliders, one in each pair.
 
 The complement appears at two levels. Within a frame, unit $j$'s two slots hold $x_j$ and $1 - x_j$, so a unit
 gives unit $j$ the weight $-1$ by using slot $Y_j$ (Section~\ref{sec:definition}). Across frames, frame B
@@ -493,8 +493,9 @@ also be a value that six stages can hold, 0 to 63, which is why training keeps $
 
 The bus source fills every data slot of every frame it emits, and each unit deletes exactly one of its two
 gliders per frame. Suppose unit $i$ fires, so $x_i(t+1) = 1$. Its counter overflows in frame A, so the latch is set
-when the clock glider arrives after frame A, and the reset output deletes the glider in slot $Y_i$. The frame it
-writes into is a frame A too, because $L$ is even (Section~\ref{sec:timing}). That frame keeps the glider in slot
+when the clock glider arrives after frame A, and the reset output deletes the glider in slot $Y_i$. A unit writes what
+it computes from frame $f$ into frame $f + L$, where the latency $L$ is even (Section~\ref{sec:timing}), so the
+frame it writes into is a frame A too. That frame keeps the glider in slot
 $X_i$, as frame A must when the unit is on. The clock glider has also reset the latch, and the counter does not
 overflow in frame B, so the latch is home when the clock glider arrives after frame B. The pass output then deletes
 the glider in slot $X_i$. The next written frame keeps the glider in slot $Y_i$, which is the complement. If the unit does not fire, the two cases swap. Either

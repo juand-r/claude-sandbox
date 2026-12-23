@@ -10,6 +10,11 @@ Training is stateful truncated BPTT: B parallel streams through the training tex
 the (binary) hidden state carried over between updates.
 
 Diagnostic modes (not exportable): --wq float (unconstrained float W and theta), --unit sigmoid (continuous units).
+
+--feedback mixed (training only; evaluation stays teacher-forced): the character units fed in at each step are the
+copies the network computed at the previous step, except that for a bit whose majority over the R copies is wrong
+all R copies get the true bit. This is free running with the network's own mistakes corrected; it shows training
+the disagreeing copies that free running feeds back (docs/PLAN.md item 15).
 """
 import argparse, json, math, os, sys, time
 import numpy as np, torch, torch.nn.functional as Fn
@@ -61,12 +66,72 @@ class Recurrence(torch.autograd.Function):
         return gU, gWh, gh, None, None, None, None
 
 
+class RecurrenceK(torch.autograd.Function):
+    """General recurrence over the full state x(s) = [char units, hidden units], s = 0..K*T-1, with K network steps
+    per character: u_s = bias + x(s) W^T, and every unit of x(s+1) is step(u_s), except that at the steps where a
+    character is read (s + 1 a multiple of K) the char units are replaced by the input:
+      feedback 'true':  the true character's bits (teacher forcing);
+      feedback 'mixed': the computed copies, except for bits whose majority is wrong, which get the true bit.
+    At the other steps the char units are computed like hidden units and fed back as they are; this is what the
+    machine does in free running. Fed-in char units carry no gradient. The surrogate derivative
+    sigmoid'(u/tau)/tau is used for every computed unit. With K = 1 and feedback 'true' this is Recurrence.
+    xtrue (B, T, nc): the true char units of characters 0..T-1. Returns u of the char units at the steps that
+    predict characters 1..T, (B, T, nc), and the hidden units of x(K*T)."""
+    @staticmethod
+    def forward(ctx, bias, W, h, xtrue, tau, noise, nc, R, K, mixed):
+        B, T, _ = xtrue.shape
+        N, S = W.shape[0], K * T
+        U = torch.empty(B, S, N)
+        X = torch.empty(B, S, N)
+        WT = W.t().contiguous()
+        x = torch.cat([xtrue[:, 0], h], 1)
+        for t in range(S):
+            X[:, t] = x
+            u = torch.addmm(bias, x, WT)
+            if noise > 0:
+                u[:, nc:] += noise * torch.randn(B, N - nc)
+            U[:, t] = u
+            x = (u > 0).to(u.dtype)
+            if (t + 1) % K == 0 and t + 1 < S:
+                true = xtrue[:, (t + 1) // K]
+                if mixed:
+                    comp = x[:, :nc].reshape(B, R, NB)
+                    majority = (2 * comp.sum(1) > R).to(u.dtype)
+                    right = (majority == true.reshape(B, R, NB)[:, 0]).unsqueeze(1)
+                    x[:, :nc] = torch.where(right, comp, true.reshape(B, R, NB)).reshape(B, nc)
+                else:
+                    x[:, :nc] = true
+        ctx.save_for_backward(U, X, W)
+        ctx.tau, ctx.nc, ctx.K = tau, nc, K
+        return U[:, K - 1::K, :nc].clone(), x[:, nc:]
+
+    @staticmethod
+    def backward(ctx, g_out, g_h):
+        U, X, W = ctx.saved_tensors
+        B, S, N = U.shape
+        nc, K = ctx.nc, ctx.K
+        sg = torch.sigmoid(U / ctx.tau)
+        D = sg * (1 - sg) / ctx.tau                     # dx(s+1)/du_s for computed units (surrogate)
+        gU = torch.zeros_like(U)
+        gU[:, K - 1::K, :nc] = g_out
+        gx = torch.zeros(B, N)                          # dL/dx(s+1), excluding the path through u_{s+1} added below
+        if g_h is not None:
+            gx[:, nc:] = g_h
+        for t in range(S - 1, -1, -1):
+            if (t + 1) % K == 0:
+                gx[:, :nc] = 0                          # char units of x(t+1) were fed in, not computed
+            gU[:, t] += gx * D[:, t]
+            gx = gU[:, t] @ W
+        gW = gU.reshape(-1, N).t() @ X.reshape(-1, N)
+        return gU.sum((0, 1)), gW, gx[:, nc:], None, None, None, None, None, None, None
+
+
 class Net(torch.nn.Module):
-    def __init__(s, N, F, code, wq="ternary", unit="step", seed=0, init_scale=1.0, R=1):
+    def __init__(s, N, F, code, wq="ternary", unit="step", seed=0, init_scale=1.0, R=1, K=1):
         super().__init__()
         g = torch.Generator().manual_seed(seed)
         assert R % 2 == 1, "R copies per char bit: odd, so that the majority is defined"
-        s.N, s.F, s.wq, s.unit, s.R, s.nc = N, F, wq, unit, R, NB * R
+        s.N, s.F, s.wq, s.unit, s.R, s.nc, s.K = N, F, wq, unit, R, NB * R, K
         s.code = list(code)
         scale = init_scale if wq == "ternary" else 1 / math.sqrt(N)
         s.A = torch.nn.Parameter(torch.randn(N, N, generator=g) * scale)
@@ -96,10 +161,16 @@ class Net(torch.nn.Module):
     def exact(s):
         return s.unit == "step" and (s.wq == "ternary" or (s.wq == "blend" and s.lam == 1.0))
 
-    def run(s, chars, h, tau=1.0, noise=0.0):
+    def run(s, chars, h, tau=1.0, noise=0.0, feedback="true"):
         """chars (B, T+1) alphabet indices, h (B, N-nc) hidden state at the time of chars[:, 0].
-        Returns u of the char units (B, T, nc), predicting chars[:, 1:], and the final hidden state."""
+        Returns u of the char units (B, T, nc), predicting chars[:, 1:], and the final hidden state.
+        feedback: 'true' (teacher forcing) or 'mixed' (see the module docstring)."""
         W, theta = s.hard()
+        assert feedback in ("true", "mixed"), feedback
+        if feedback == "mixed" or s.K > 1:
+            assert s.unit == "step", "K > 1 and mixed feedback are implemented for step units only"
+            return RecurrenceK.apply(0.5 - theta, W, h, s.xbits[chars[:, :-1]], tau, noise, s.nc, s.R, s.K,
+                                     feedback == "mixed")
         pre = s.xbits[chars[:, :-1]] @ W[:, :s.nc].t() - theta + 0.5   # (B, T, N): char-unit part + threshold
         return Recurrence.apply(pre, W[:, s.nc:], h, tau, noise, s.unit == "sigmoid", s.nc)
 
@@ -132,7 +203,7 @@ class Net(torch.nn.Module):
         assert s.exact()
         W, theta = s.hard()
         return dict(W=W.round().to(torch.int8).numpy(), theta=theta.round().to(torch.int32).numpy(),
-                    h0=s.h0.round().to(torch.uint8).numpy(), code=np.array(s.code, dtype=np.int64), R=s.R)
+                    h0=s.h0.round().to(torch.uint8).numpy(), code=np.array(s.code, dtype=np.int64), R=s.R, K=s.K)
 
 
 def fast_eval(m, val, nseq=64, L=4096, burn=128):
@@ -206,6 +277,9 @@ def main():
     ap.add_argument("--sel", default="val", choices=["val", "tail"],
                     help="checkpoint selection on the val split or on the last SEL_CHARS training chars (held out)")
     ap.add_argument("--ema", type=float, default=0.0, help="if > 0: EMA decay of the latents; evaluate/save the EMA")
+    ap.add_argument("--K", type=int, default=1, help="network steps per character (the machine runs K per character)")
+    ap.add_argument("--feedback", default="true", choices=["true", "mixed"],
+                    help="character units fed in during training (evaluation is always teacher-forced)")
     ap.add_argument("--threads", type=int, default=1)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--name", required=True)
@@ -220,7 +294,7 @@ def main():
     else:
         sel = val
     code = parse_code(a.code)
-    m = Net(a.N, a.F, code, a.wq, a.unit, a.seed, a.init_scale, a.R)
+    m = Net(a.N, a.F, code, a.wq, a.unit, a.seed, a.init_scale, a.R, a.K)
     if a.init:
         ck = torch.load(a.init)
         st = ck["state"]
@@ -274,7 +348,7 @@ def main():
             g["lr"] = b * max(f, 0.02)
         chars = dtr[(pos[:, None] + ar) % Ltr]
         pos = (pos + a.T) % Ltr
-        u, h = m.run(chars, h, a.tau, a.noise)
+        u, h = m.run(chars, h, a.tau, a.noise, a.feedback)
         h = h.detach()
         loss = Fn.binary_cross_entropy_with_logits(a.s_out * u, m.xbits[chars[:, 1:]])
         opt.zero_grad()
@@ -297,7 +371,7 @@ def main():
         em = m.export()
         np.savez(out + ".npz", **{k: np.asarray(em[k]).astype(dt) for k, dt in
                                   [("W", np.int8), ("theta", np.int32), ("h0", np.uint8), ("code", np.int64),
-                                   ("R", np.int64)]})
+                                   ("R", np.int64), ("K", np.int64)]})
         ex = load_model(out + ".npz")
         ok2, okbits = ex.teacher_forced(val)
         print(f"full val: torch {ok}/{n} = {ok / n:.4f}; exact_model {ok2}/{len(val)} = {ok2 / len(val):.4f}")
