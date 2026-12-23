@@ -918,9 +918,13 @@ def _write_mesh(path, v, n, f, m, palette, lights):
             np.ascontiguousarray(a, t).tofile(fh)
 
 
-def _run(build, lod):
+def _run(build, lod, least=None):
     k = Kit(lod)
+    if least is not None:
+        k.min = least
     build(k)
+    if not k.v:
+        raise ValueError(f"level {lod} is empty, everything in it was too small: draw something simple with `if k.lod == {lod}:`")
     if len(k.palette) > 64:
         raise ValueError(f"{len(k.palette)} materials; the limit is 64")
     return k
@@ -1057,13 +1061,19 @@ def index_array(f, n):
     return f.reshape(-1).astype(np.uint16 if n < 65536 else np.uint32)
 
 
-def export(name, build, e=None, n=None, front=180, ground=None, out=None, rays=(96, 48, 32), group="landmarks", replaces=(), solid_level=1, info=None, threads=2):
+def export(name, build, e=None, n=None, front=180, ground=None, out=None, rays=(96, 48, 32), group="landmarks", replaces=(), solid_level=1, info=None, threads=2, deck=(), cut=(), pads=()):
     """Builds all levels, bakes the light and writes web/data/<group>/<name>.bin and .json.
 
     e, n: position of the local origin in the city; front: compass direction in which the facade (-y) looks.
     ground: altitude of z = 0, or None for the height of the terrain at the origin. replaces: OSM ids of the buildings that this model stands for.
-    solid_level: level of detail used for collisions (0 for things one skates on closely)."""
-    kits = [_run(build, i) for i in range(3)]
+    solid_level: level of detail used for collisions (0 for things one skates on closely).
+    deck: for bridges, one or more lines along the middle of the way over them, each [(x, y, altitude of the surface in metres above the sea), ...]; the ground step lays the road there.
+    cut: polygons [(x, y), ...] where the model brings its own floor or water: the ground of the city is left out there.
+    pads: [(polygon, z), ...] where the ground of the city is levelled to the height z of the local frame, with a slope of 3 m around it."""
+    first = _run(build, 0)
+    span = float(np.ptp(np.concatenate(first.v), 0).max())
+    fine = group in ("props", "vehicles")                           # small things: the coarse levels keep more than those of a building
+    kits = [first, *(_run(build, i, min(span / (60, 14)[i - 1], (0.05, 0.15)[i - 1]) if fine else None) for i in (1, 2))]
     ext = max(np.abs(np.concatenate(k.v)).max() for k in kits)
     unit = max(0.001, math.ceil(ext / 32700 * 10000) / 10000)
     arrays, lods = {}, []
@@ -1085,8 +1095,15 @@ def export(name, build, e=None, n=None, front=180, ground=None, out=None, rays=(
     if e is not None:
         if ground is None:
             import packlib
-            ground = float(packlib.Terrain().height(e, n))
+            ground = float(packlib.Terrain(pads=False).height(e, n))
         meta["place"] = {"x": round(e, 3), "y": round(ground, 3), "z": round(-n, 3), "yaw": round((180 - front) % 360, 3), "replaces": list(replaces)}
+    if deck or cut or pads:
+        from kit.site import Site
+        s = Site(e, n, front)
+        world = lambda poly: [[round(float(q), 3) for q in s.to_world(x, y)] for x, y in poly]                                # east, north
+        meta["deck"] = [[[*world([(x, y)])[0], round(float(h), 3)] for x, y, h in line] for line in deck]                      # east, north, altitude
+        meta["cut"] = [world(p) for p in cut]
+        meta["pads"] = [[world(p), round(ground + z, 3)] for p, z in pads]                                                    # polygon, altitude
     d = Path(out) if out else common.DATA / group
     d.mkdir(parents=True, exist_ok=True)
     size, _ = container.write(d / f"{name}.bin", meta, arrays)

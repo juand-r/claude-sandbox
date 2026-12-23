@@ -23,6 +23,7 @@ Materials are fixed, the building gives the colours:
     wall    rendered or brick wall of the house        frame   painted window joinery           iron   railings, brackets
     trim    surrounds, cornices, stucco                 glass   panes                            wood   gates and shutters
     stone   plinth, steps, stone shop fronts            sign    board with a shop's name         cloth  awnings
+    bars    flat panels in which the shader cuts a railing: drawn by k.railing(path, h, z, pattern); names of the patterns: RAILINGS
 The relief picture has room for wall, trim, frame, glass and one more (`special`: one of iron, wood, stone, sign, cloth); others are mapped by `slots`.
 
     python -m modules.base bake [names]        relief and meshes -> BUILD/modules/<name>.npz
@@ -31,6 +32,7 @@ The relief picture has room for wall, trim, frame, glass and one more (`special`
 import argparse
 import hashlib
 import importlib
+import os
 import subprocess
 import sys
 import tempfile
@@ -47,20 +49,22 @@ import common  # noqa: E402
 from kit import Kit  # noqa: E402
 from kit import kit as K  # noqa: E402
 
-MATERIALS = {"wall": "#cdb48a", "trim": "#dccfb4", "frame": "#6a4a35", "glass": "#1c2226", "iron": "#26282a", "wood": "#4d3625", "stone": "#a89c86", "sign": "#7a2f2a", "cloth": "#8d3b32"}
+MATERIALS = {"wall": "#cdb48a", "trim": "#dccfb4", "frame": "#6a4a35", "glass": "#1c2226", "iron": "#26282a", "wood": "#4d3625", "stone": "#a89c86", "sign": "#7a2f2a", "cloth": "#8d3b32", "bars": "#26282a"}
 SPECIAL = ("iron", "wood", "stone", "sign", "cloth")
+RAILINGS = ("bars", "rings", "scrolls", "lyre", "tubes", "sheet", "whiplash", "volutes", "mesh", "glass", "flats")     # drawn by web/src/world/facade/railings.js, same order there
 ROLES = ("upper", "ground", "gate", "shop", "balcony", "attic", "blind", "stair")      # where a piece may stand
 PIXELS = (256, 320)                                                # of the relief picture, whatever the size of the cell
 BUDGET = (900, 90)                                                 # triangles at level 0 and 1
 FILES = ("samples", "eclectic", "secession", "modern", "houses", "ground", "balconies")          # one file for each author; files that do not exist yet are skipped
 OUT = common.BUILD / "modules"
+VERSION = 3                                                        # of the baking; a new number bakes everything again
 REGISTRY = {}
 
 
 class Module:
     def __init__(self, name, build, cell, role, slots, special, tags):
         self.name, self.build, self.cell, self.role, self.special, self.tags = name, build, cell, role, special, tags
-        self.slots = {"stone": "trim", "iron": "frame", "wood": "frame", "sign": "trim", "cloth": "trim", **(slots or {})}
+        self.slots = {"stone": "trim", "iron": "frame", "wood": "frame", "sign": "trim", "cloth": "trim", "bars": "frame", **(slots or {})}
         if special:
             self.slots[special] = "special"
 
@@ -110,6 +114,23 @@ class PieceKit(Kit):
                      [z0 + (z1 - z0) * (transom or 1) * i / (panes + 1) for i in range(1, panes + 1)], frame, bar, mat)
         return p
 
+    def railing(self, path, h=1.0, z=0, pattern="bars"):
+        """Railing along a path [(x, y), ...], cut out of a flat panel by the shader (two triangles for each side of each stretch); its handrail is real at level 0."""
+        if self.level == "relief":
+            return super().fence(path, h, z, step=0.12, bar=0.018)
+        n = RAILINGS.index(pattern)
+        for a, b in zip(path[:-1], path[1:]):
+            with self.along(a, b, z) as L, self.use("bars"):
+                q, uv = [[0, 0, 0], [L, 0, 0], [L, 0, h], [0, 0, h]], [[n, 0], [n, 0], [n, 1], [n, 1]]
+                self.face(q, uv)
+                self.face([q[1], q[0], q[3], q[2]], [uv[1], uv[0], uv[3], uv[2]])
+                if self.level == 0:
+                    with self.use("iron"):
+                        self.beam((0, 0, h - 0.015), (L, 0, h - 0.015), 0.05, 0.03)
+
+    def fence(self, path, h=1.1, z=0, **how):
+        return self.railing(path, h, z) if self.level == 1 else super().fence(path, h, z, **how)
+
     def joinery(self, p, depth, posts, rails, bars, frame=0.075, bar=0.05, mat="frame"):
         """Frame along the outline, posts (x), rails (z) and thin bars (z) in the plane y = depth, glass 5 cm behind."""
         x0, z0, x1, z1 = p.bounds
@@ -125,8 +146,9 @@ class PieceKit(Kit):
 
 
 def load(names=None):
+    """All pieces, or those named.  PIECES=eclectic,ground in the environment reads only these files (somebody else's may be in the middle of a change)."""
     here = Path(__file__).resolve().parent
-    for f in FILES:
+    for f in os.environ["PIECES"].split(",") if os.environ.get("PIECES") else FILES:
         if (here / f"{f}.py").exists():
             importlib.import_module(f"modules.{f}")
     missing = [n for n in names or [] if n not in REGISTRY]
@@ -195,13 +217,12 @@ def ends(p):
 
 def bake(m, force=False, threads=2):
     path = OUT / f"{m.name}.npz"
-    mesh, mark = {}, hashlib.sha1(repr((PIXELS, m.cell, m.role, m.special, sorted(m.slots.items()), m.tags)).encode())
+    mesh, mark = {}, hashlib.sha1(repr((VERSION, PIXELS, m.cell, m.role, m.special, sorted(m.slots.items()), m.tags)).encode())
     ks = {level: built(m, level) for level in ("relief", 0, 1)}
     for k in ks.values():
         for part in (*k.v, *k.f, *k.m):
             mark.update(np.ascontiguousarray(part).tobytes())
         mark.update(repr([(o.wkt, d) for o, d in k.openings]).encode())
-    mark.update(K.TOOL.read_bytes()[:0])
     mark = mark.hexdigest()
     if path.exists() and not force and str(np.load(path)["mark"]) == mark:
         return f"{m.name}: unchanged"
@@ -227,6 +248,8 @@ def bake(m, force=False, threads=2):
         openness = np.clip(light / np.maximum(free * (0.5 - 0.5 * np.minimum(n[:, 1], 0) + 0.25), 1e-3), 0, 1)
         m_v = np.zeros(len(v), np.int32)
         m_v[f.reshape(-1)] = np.repeat(mat, 3)
+        bars = m_v == list(MATERIALS).index("bars")
+        openness[bars] = uv[bars, 1]                                # height within the panel; the pattern stays in uv[0]
         rec = np.column_stack([v, n, openness, m_v, uv]).astype(np.float32)
         u, inv = np.unique(np.round(rec, 4), axis=0, return_inverse=True)
         mesh[f"v{level}"], mesh[f"i{level}"] = u, inv.reshape(-1)[f].astype(np.int32)

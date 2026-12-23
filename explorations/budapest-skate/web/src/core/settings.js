@@ -3,10 +3,10 @@ import { clamp } from './math.js';
 
 // maxOutput: megapixels of the finished picture; scale: largest and smallest share of it that is really drawn (per side)
 export const TIERS = {
-  low:    { maxOutput: 1.3, scale: [0.72, 0.42], shadowSize: 1024, citySize: 2048, shadowTaps: 4, ao: [1, 3], near: 90, mid: 1200, trees: 0.5, clouds: 0.5, reflections: 0, probe: 64, cars: 0.5 },
-  medium: { maxOutput: 2.1, scale: [0.80, 0.50], shadowSize: 1536, citySize: 2048, shadowTaps: 6, ao: [1, 4], near: 130, mid: 1600, trees: 0.75, clouds: 0.75, reflections: 1, probe: 96, cars: 0.8 },
-  high:   { maxOutput: 3.7, scale: [0.90, 0.55], shadowSize: 2048, citySize: 4096, shadowTaps: 8, ao: [2, 4], near: 170, mid: 2000, trees: 1, clouds: 1, reflections: 1, probe: 128, cars: 1 },
-  ultra:  { maxOutput: 8.3, scale: [1.00, 0.67], shadowSize: 2048, citySize: 4096, shadowTaps: 12, ao: [2, 6], near: 240, mid: 2600, trees: 1.25, clouds: 1, reflections: 1, probe: 128, cars: 1 },
+  low:    { maxOutput: 1.3, scale: [0.72, 0.42], shadowSize: 1024, citySize: 2048, shadowTaps: 4, ao: [1, 3], near: 90, mid: 1200, trees: 0.5, clouds: 0.5, reflections: 0, probe: 64, cars: 0.5, materials: 256, aniso: 2 },
+  medium: { maxOutput: 2.1, scale: [0.80, 0.50], shadowSize: 1536, citySize: 2048, shadowTaps: 6, ao: [1, 4], near: 130, mid: 1600, trees: 0.75, clouds: 0.75, reflections: 1, probe: 96, cars: 0.8, materials: 512, aniso: 4 },
+  high:   { maxOutput: 3.7, scale: [0.90, 0.55], shadowSize: 2048, citySize: 4096, shadowTaps: 8, ao: [2, 4], near: 170, mid: 2000, trees: 1, clouds: 1, reflections: 1, probe: 128, cars: 1, materials: 512, aniso: 8 },
+  ultra:  { maxOutput: 8.3, scale: [1.00, 0.67], shadowSize: 2048, citySize: 4096, shadowTaps: 12, ao: [2, 6], near: 240, mid: 2600, trees: 1.25, clouds: 1, reflections: 1, probe: 128, cars: 1, materials: 512, aniso: 16 },
 };
 
 // First guess from the name of the graphics chip; the controller corrects it afterwards.

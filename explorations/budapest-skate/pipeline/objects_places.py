@@ -1,0 +1,487 @@
+"""Shops, restaurants, offices and public houses on the walls they belong to; doors, kiosks and cafe tables.
+
+Every place of OpenStreetMap gets a stretch of wall: the house that contains it, the wall that looks out on the street
+nearest to it, a width by kind. Places on the same wall are pushed apart and share the space. Places deep inside large
+houses (malls, market halls, underpasses) have no front and are left out.
+Result: BUILD/objects_cache/places.pkl with `shop`, `door`, `kiosk`, `table`.
+"""
+import pickle
+import sys
+import time
+import zlib
+
+import numpy as np
+import shapely
+from scipy.spatial import cKDTree
+
+import objects_furniture as F
+import objects_osm as O
+import objects_streets as T
+from objects_fronts import Fronts
+from objects_kerbs import rays
+
+OUT = O.CACHE / "places.pkl"
+
+# kind: (usual width of the front in metres, importance on a map 0..100, tag values). The first match in this order counts.
+KINDS = {
+    "supermarket": (14, 34, "shop=supermarket shop=wholesale"),
+    "mall": (24, 60, "shop=mall shop=department_store amenity=marketplace"),
+    "convenience": (7, 14, "shop=convenience shop=kiosk shop=general shop=farm shop=frozen_food shop=dairy shop=health_food"),
+    "bakery": (5, 16, "shop=bakery craft=bakery shop=pasta"),
+    "pastry": (6.5, 24, "shop=pastry shop=confectionery shop=chocolate shop=coffee shop=tea craft=confectionery amenity=ice_cream shop=ice_cream"),
+    "butcher": (5.5, 13, "shop=butcher shop=deli shop=cheese shop=seafood shop=spices"),
+    "greengrocer": (5, 12, "shop=greengrocer"),
+    "wine": (5, 13, "shop=wine shop=alcohol shop=beverages craft=winery craft=brewery craft=distillery"),
+    "tobacco": (4.5, 12, "shop=tobacco shop=e-cigarette shop=hookah"),
+    "florist": (4.5, 14, "shop=florist shop=garden_centre shop=agrarian"),
+    "clothes": (7.5, 18, "shop=clothes shop=boutique shop=fashion shop=second_hand shop=baby_goods shop=charity shop=wedding shop=bridal"),
+    "shoes": (6, 15, "shop=shoes shop=bag shop=leather shop=fashion_accessories"),
+    "jewelry": (4.5, 14, "shop=jewelry shop=watches craft=jeweller craft=watchmaker craft=clockmaker"),
+    "books": (6.5, 22, "shop=books shop=music shop=newsagent shop=comics shop=games shop=video_games shop=collector shop=video"),
+    "gift": (5.5, 15, "shop=gift shop=souvenir shop=party shop=pottery shop=craft"),
+    "antiques": (6, 18, "shop=antiques shop=art shop=frame tourism=gallery shop=auction_house"),
+    "optician": (5.5, 14, "shop=optician shop=hearing_aids healthcare=optometrist healthcare=audiologist"),
+    "drugstore": (9, 16, "shop=chemist shop=perfumery shop=cosmetics shop=nutrition_supplements shop=herbalist shop=soap"),
+    "pharmacy": (7, 22, "amenity=pharmacy healthcare=pharmacy"),
+    "medical_supply": (6, 11, "shop=medical_supply"),
+    "hairdresser": (5, 11, "shop=hairdresser shop=hairdresser_supply"),
+    "beauty": (4.5, 10, "shop=beauty shop=massage shop=tattoo shop=tanning leisure=tanning_salon leisure=sauna shop=wigs shop=erotic"),
+    "electronics": (6.5, 14, "shop=electronics shop=mobile_phone shop=computer shop=hifi shop=telecommunication shop=appliance shop=electrical "
+                             "shop=photo shop=camera craft=electronics_repair craft=photographer craft=photographic_laboratory shop=radiotechnics"),
+    "furniture": (9, 14, "shop=furniture shop=interior_decoration shop=bed shop=carpet shop=curtain shop=lighting shop=kitchen shop=houseware "
+                         "shop=bathroom_furnishing shop=household_linen shop=window_blind shop=fireplace craft=upholsterer"),
+    "hardware": (7, 12, "shop=hardware shop=doityourself shop=paint shop=tool_hire shop=trade shop=locksmith shop=glaziery shop=flooring shop=tiles "
+                        "shop=doors shop=building_materials shop=security shop=plumbing shop=tools craft=glaziery craft=window_construction "
+                        "craft=joiner craft=carpenter craft=electrician craft=hvac craft=plumber craft=metal_construction craft=stonemason"),
+    "bicycle": (7, 16, "shop=bicycle amenity=bicycle_rental_shop"),
+    "car": (14, 14, "shop=car shop=motorcycle shop=boat shop=caravan amenity=car_rental"),
+    "car_service": (9, 10, "shop=car_repair shop=tyres shop=car_parts shop=motorcycle_repair amenity=car_wash amenity=vehicle_inspection"),
+    "sports": (7.5, 15, "shop=sports shop=outdoor shop=fishing shop=hunting shop=weapons shop=scuba_diving shop=swimming_pool shop=ski shop=fuel"),
+    "toys": (6.5, 15, "shop=toys shop=model"),
+    "pet": (5.5, 13, "shop=pet shop=pet_grooming amenity=veterinary"),
+    "stationery": (5.5, 12, "shop=stationery shop=copyshop shop=printing shop=printer_ink"),
+    "variety": (6.5, 12, "shop=variety_store shop=yes shop=discount shop=rental shop=musical_instrument shop=fabric shop=sewing shop=haberdashery shop=bag_repair"),
+    "lottery": (3.5, 9, "shop=lottery shop=bookmaker amenity=gambling leisure=adult_gaming_centre leisure=amusement_arcade amenity=casino"),
+    "travel": (5.5, 12, "shop=travel_agency shop=ticket office=travel_agent tourism=information_office"),
+    "pawnbroker": (4.5, 10, "shop=pawnbroker shop=money_lender shop=gold_buyer"),
+    "laundry": (5.5, 11, "shop=laundry shop=dry_cleaning"),
+    "repair": (3.8, 10, "shop=tailor shop=shoe_repair shop=repair craft=key_cutter craft=tailor craft=shoemaker craft=dressmaker craft=shoemaker;locksmith "
+                        "craft=locksmith craft=handicraft craft=leather craft=bookbinder craft=musical_instrument craft=grinder craft=pottery"),
+    "funeral": (5.5, 8, "shop=funeral_directors"),
+    "restaurant": (9, 26, "amenity=restaurant amenity=food_court amenity=biergarten"),
+    "cafe": (6.5, 25, "amenity=cafe leisure=hackerspace"),
+    "fast_food": (5.5, 19, "amenity=fast_food"),
+    "pub": (7, 22, "amenity=pub"),
+    "bar": (6.5, 22, "amenity=bar amenity=nightclub amenity=stripclub amenity=hookah_lounge amenity=lounge"),
+    "bank": (10, 20, "amenity=bank"),
+    "exchange": (3.5, 11, "amenity=bureau_de_change amenity=money_transfer"),
+    "post_office": (9, 28, "amenity=post_office shop=outpost"),
+    "theatre": (16, 58, "amenity=theatre amenity=concert_hall amenity=music_venue"),
+    "cinema": (12, 50, "amenity=cinema club=cinema"),
+    "museum": (14, 60, "tourism=museum tourism=aquarium"),
+    "library": (10, 34, "amenity=library"),
+    "arts_centre": (10, 36, "amenity=arts_centre amenity=events_venue amenity=conference_centre amenity=exhibition_centre amenity=studio"),
+    "hotel": (13, 32, "tourism=hotel tourism=motel"),
+    "hostel": (5.5, 18, "tourism=hostel tourism=guest_house tourism=apartment tourism=chalet"),
+    "school": (12, 26, "amenity=school amenity=music_school amenity=language_school amenity=prep_school amenity=driving_school amenity=dancing_school "
+                       "leisure=dance amenity=training"),
+    "kindergarten": (9, 18, "amenity=kindergarten amenity=childcare"),
+    "university": (18, 48, "amenity=university amenity=college amenity=research_institute office=research office=educational_institution"),
+    "hospital": (16, 42, "amenity=hospital healthcare=hospital"),
+    "doctor": (5, 14, "amenity=clinic amenity=doctors healthcare=clinic healthcare=doctor healthcare=centre healthcare=laboratory healthcare=physiotherapist "
+                      "healthcare=alternative healthcare=yes healthcare=psychotherapist healthcare=blood_donation healthcare=sample_collection office=physician"),
+    "dentist": (4.5, 12, "amenity=dentist healthcare=dentist"),
+    "government": (14, 34, "office=government amenity=townhall amenity=courthouse office=quango office=administrative amenity=prison"),
+    "police": (10, 34, "amenity=police amenity=fire_station office=security"),
+    "embassy": (8, 24, "office=diplomatic amenity=embassy"),
+    "church": (9, 40, "amenity=place_of_worship office=religion amenity=monastery"),
+    "social": (8, 16, "amenity=social_facility amenity=community_centre amenity=social_centre amenity=nursing_home office=ngo office=association "
+                      "office=foundation office=political_party office=charity club=social club=culture club=music club=board_games club=sport club=scout"),
+    "gym": (8, 16, "leisure=fitness_centre leisure=sports_centre leisure=sports_hall leisure=bowling_alley leisure=escape_game leisure=indoor_play "
+                   "leisure=trampoline_park leisure=ice_rink"),
+    "bath": (18, 62, "amenity=public_bath leisure=water_park leisure=spa"),
+    "office": (6.5, 9, "office=*"),
+    "vacant": (6, 2, "shop=vacant disused:shop=*"),
+    "other_shop": (6, 10, "shop=* craft=*"),
+}
+KIND_CODE = {k: i for i, k in enumerate(KINDS)}
+WIDTH = np.array([v[0] for v in KINDS.values()], float)
+IMPORTANCE = np.array([v[1] for v in KINDS.values()])
+FOOD = {KIND_CODE[k] for k in ("restaurant", "cafe", "fast_food", "pub", "bar", "pastry")}
+# Mostly on upper floors or behind the house door: they get a plate beside the door and no shop window.
+PLATE = {KIND_CODE[k] for k in ("doctor", "dentist", "office", "embassy", "hostel", "social")}
+PLATE_WIDTH = 1.4
+SHOP = np.dtype([("e", "f4"), ("n", "f4"), ("dir", "f4"), ("width", "f4"), ("kind", "u1"), ("importance", "u1"), ("floor", "i1"),
+                 ("plate", "u1"), ("tables", "u1"), ("source", "u1"), ("name", "O"), ("brand", "O"), ("building", "O"), ("edge", "i4"),
+                 ("along", "f4")])
+
+DOORS = {"main": 0, "yes": 1, "staircase": 1, "home": 1, "secondary": 1, "shop": 2, "service": 3, "exit": 3, "emergency": 3, "garage": 4,
+         "parking": 4, "gate": 4}
+DOOR_WIDTH = {0: 2.2, 1: 1.5, 2: 1.6, 3: 1.4, 4: 3.2}
+DOOR = np.dtype([("e", "f4"), ("n", "f4"), ("dir", "f4"), ("width", "f4"), ("kind", "u1"), ("building", "O"), ("edge", "i4"), ("along", "f4")])
+
+KIOSK = np.dtype([("e", "f4"), ("n", "f4"), ("dir", "f4"), ("width", "f4"), ("depth", "f4"), ("kind", "u1"), ("name", "O"), ("source", "u1")])
+KIOSK_SIZE = {"florist": (3.0, 2.4), "tobacco": (2.8, 2.4), "books": (2.8, 2.2), "fast_food": (4.0, 2.4), "bar": (4.5, 2.6), "restaurant": (6.0, 3.0)}
+KIOSK_DEFAULT = (3.2, 2.4)
+KIOSK_KEYS = ("shop", "amenity", "craft", "tourism")   # an office or doctor in the open is a wrong point, not a kiosk
+KIOSK_CLEAR = {"road": 1.9, "track": 1.9, "house": 1.6, "water": 1.6}
+
+TABLE = np.dtype([("e", "f4"), ("n", "f4"), ("dir", "f4"), ("seats", "u1"), ("umbrella", "u1"), ("color", "u1"), ("place", "i4")])
+UMBRELLAS = ("cream", "dark_red", "dark_green", "white", "black", "yellow", "navy")
+UMBRELLA_SHARE = (0.34, 0.16, 0.14, 0.14, 0.10, 0.07, 0.05)
+TABLE_STEP = 1.75            # metres from table to table
+WALK_FREE = 1.7              # metres of the pavement that stay free between tables and kerb
+TERRACE_DEPTH = (1.3, 5.0)
+SEATING = {"yes", "sidewalk", "street", "pedestrian_zone", "garden", "patio", "terrace", "parklet", "limited", "covered", "roof;sidewalk"}
+
+HOUSE_REACH = 7.0            # a place in the open this near to a house belongs to it
+NEAR_WALL = 9.0              # places deeper than this inside a crowded house have no front of their own
+CROWDED, LARGE = 6, 1400.0   # places in one house, square metres
+MIN_WIDTH = 2.3
+MARGIN = 0.25
+
+
+def tag_table():
+    """(key, value) -> kind; value * stands for any other value."""
+    out = {}
+    for kind, (_, _, tags) in KINDS.items():
+        for s in tags.split():
+            k, v = s.split("=")
+            out.setdefault((k, v), KIND_CODE[kind])
+    return out
+
+
+TAGS = tag_table()
+KEYS = ("shop", "amenity", "tourism", "healthcare", "craft", "leisure", "club", "office", "disused:shop")
+
+
+def kind_of(t):
+    """Kind of a place, or None."""
+    for wild in (False, True):
+        for k in KEYS:
+            if k in t and t[k] != "no":
+                c = TAGS.get((k, "*" if wild else t[k].split(";")[0]))
+                if c is not None:
+                    return c
+    return None
+
+
+def floor_of(t):
+    """Storey of a place: 0 ground floor. None when it is not said."""
+    v = t.get("level", t.get("addr:floor"))
+    if v is None:
+        return None
+    levels = [x for x in (T.number(p) for p in v.replace("-", " -").replace(";", " ").split()) if x is not None]
+    if not levels:
+        return None
+    return 0 if any(-1 < x < 1 for x in levels) else int(np.clip(min(levels, key=abs), -5, 60))
+
+
+def gather(fronts):
+    """All places with a kind: list of (position, area polygon or None, kind, tags)."""
+    out = []
+    for _, e, n, t in O.load("points"):
+        k = kind_of(t)
+        if k is not None:
+            out.append((np.array([e, n]), None, k, t))
+    for _, g, t in O.load("areas"):
+        k = kind_of(t)
+        if k is None or T.number(t.get("layer", "0").split(";")[0], 0) < 0 or t.get("location") == "underground":
+            continue
+        out.append((np.array(g.representative_point().coords[0]), g, k, t))
+    print(f"{len(out)} places in the map")
+    return out
+
+
+def main_house(fronts, g, d_max=25.0):
+    """The house a mapped area stands for: itself, or the largest house on a plot, measured by its share inside. Houses with
+    a wall that looks at a street go first: the largest part of a landmark may lie between its courtyards."""
+    j = fronts.index.query(g, predicate="intersects")
+    if len(j) == 0:
+        return -1
+    inside = shapely.area(shapely.intersection(fronts.polys[j], g))
+    ok = inside > 0.5 * np.minimum(shapely.area(fronts.polys[j]), g.area)
+    if not ok.any():
+        return int(j[inside.argmax()]) if inside.max() > 5 else -1
+    on_street = np.array([np.isfinite(fronts.dist[fronts.of(h)]).any() for h in j])
+    best = ok & on_street if (ok & on_street).any() else ok
+    return int(j[best][inside[best].argmax()])
+
+
+def fix_doors(fronts, inside_zone):
+    """Mapped entrances on the walls of the houses."""
+    rows = [(e, n, DOORS[t["entrance"]]) for _, e, n, t in O.load("points") if t.get("entrance") in DOORS and T.number(t.get("level", "0"), 0) == 0]
+    xy = np.array([r[:2] for r in rows])
+    house, dist = fronts.house_at(xy, 1.5)
+    ring = shapely.distance(shapely.get_exterior_ring(fronts.polys[np.maximum(house, 0)]), shapely.points(xy))
+    out = []
+    for i in np.flatnonzero((house >= 0) & (ring < 1.5)):
+        s = fronts.choose(house[i], xy[i], far=0.0)
+        if s < 0:
+            continue
+        w = DOOR_WIDTH[rows[i][2]]
+        at, _ = fronts.on_wall(s, xy[i], w / 2)
+        p, u = fronts.point(s, at), fronts.normal[s]
+        if np.hypot(*(p - xy[i])) < 2.5:
+            out.append((p[0], p[1], np.arctan2(u[1], u[0]), w, rows[i][2], fronts.ids[house[i]], fronts.edge[s], at))
+    a = np.array(out, DOOR)
+    a = a[inside_zone(a["e"], a["n"])]
+    print(f"{len(a)} mapped doors of {len(rows)} on the walls", {k: int((a['kind'] == v).sum()) for k, v in (("main", 0), ("side", 1), ("shop", 2))})
+    return a
+
+
+def share_wall(x, least, want, rank, length):
+    """Places on one wall: middles x, least and wanted widths. Returns (middle, width) for each; width 0 for those that find
+    no room. The most important ones stay."""
+    n = len(x)
+    alive = np.ones(n, bool)
+    room = length - 2 * MARGIN
+    for i in np.argsort(rank, kind="stable"):
+        if least[alive].sum() <= room or alive.sum() == 1:
+            break
+        alive[i] = False
+    k = np.flatnonzero(alive)
+    k = k[np.argsort(x[k], kind="stable")]
+    m = np.minimum(least[k], room)
+    shift = np.concatenate([[0], np.cumsum((m[:-1] + m[1:]) / 2)])
+    y = np.clip(isotonic(x[k] - shift), MARGIN + m[0] / 2, length - MARGIN - m[-1] / 2 - shift[-1])
+    c = y + shift
+    free = np.diff(c) - (m[:-1] + m[1:]) / 2
+    more = np.maximum(want[k] - m, 0) + 1e-6
+    border = c[:-1] + m[:-1] / 2 + free * more[:-1] / (more[:-1] + more[1:])
+    lo = np.maximum(c - want[k] / 2, np.concatenate([[MARGIN], border]))
+    hi = np.minimum(c + want[k] / 2, np.concatenate([border, [length - MARGIN]]))
+    middle, width = np.zeros(n), np.zeros(n)
+    middle[k], width[k] = (lo + hi) / 2, np.maximum(hi - lo, 0)
+    return middle, width
+
+
+def isotonic(y):
+    """Nearest rising sequence (pool adjacent violators)."""
+    level, weight = [], []
+    for v in y:
+        level.append(float(v))
+        weight.append(1)
+        while len(level) > 1 and level[-2] > level[-1]:
+            a, b = weight[-2], weight[-1]
+            level[-2:] = [(level[-2] * a + level[-1] * b) / (a + b)]
+            weight[-2:] = [a + b]
+    return np.repeat(level, weight)
+
+
+def brand_of(t):
+    return t.get("brand", t.get("operator", "") if t.get("amenity") in ("bank", "post_office", "fuel") else "")
+
+
+def fix_places(fronts, places, doors, inside_zone):
+    """Shops on walls, and the places in the open that become kiosks."""
+    xy = np.array([p[0] for p in places])
+    house, dist = fronts.house_at(xy, HOUSE_REACH)
+    for i, (_, g, _, _) in enumerate(places):
+        if g is not None:
+            house[i] = main_house(fronts, g)
+    ok = inside_zone(xy[:, 0], xy[:, 1])
+    crowd = np.bincount(house[(house >= 0) & ok], minlength=len(fronts.ids))
+    size = shapely.area(fronts.polys)
+    door_at = {}
+    for i, d in enumerate(doors):
+        door_at.setdefault((d["building"], int(d["edge"])), []).append(i)
+    count = dict(inside=0, underground=0, upstairs=0, no_wall=0, twice=0, no_room=0)
+    rows, open_air, seen = [], [], set()
+    order = sorted(np.flatnonzero(ok), key=lambda i: (places[i][1] is None, -IMPORTANCE[places[i][2]]))
+    for i in order:
+        q, g, kind, t = places[i]
+        name = t.get("name", t.get("brand", t.get("operator", "")))
+        floor = floor_of(t)
+        layer = T.number(t.get("layer", "0").split(";")[0], 0)
+        h = house[i]
+        if h < 0:
+            if (floor or 0) < 0 or layer < 0 or t.get("location") == "underground":
+                count["underground"] += 1
+            elif g is None:
+                open_air.append(i)
+            continue
+        if name and (h, name) in seen:
+            count["twice"] += 1
+            continue
+        street = t.get("addr:street")
+        if g is not None and g.area > 0.6 * size[h]:       # the whole house: its front on the street, at the main door when known
+            s = main_front(fronts, h, street, doors, door_at)
+        else:
+            s = fronts.choose(h, q, street, far=0.35)
+        if s < 0:
+            count["no_wall"] += 1
+            continue
+        at, ln = fronts.on_wall(s, q if g is None or g.area <= 0.6 * size[h] else fronts.xy[s])
+        depth = float(np.hypot(*(fronts.point(s, at) - q)))
+        if g is None and crowd[h] >= CROWDED and size[h] > LARGE and depth > NEAR_WALL:
+            count["inside"] += 1
+            continue
+        if (floor or 0) <= -2 or floor is not None and floor >= 1 and kind not in FOOD | PLATE and crowd[h] >= CROWDED:
+            count["upstairs"] += 1
+            continue
+        if name:
+            seen.add((h, name))
+        plate = kind in PLATE and g is None or (floor or 0) >= 1
+        want = PLATE_WIDTH if plate else WIDTH[kind] if g is None else np.clip(1.1 * np.sqrt(min(g.area, size[h])), 0.7 * WIDTH[kind], 2.2 * WIDTH[kind])
+        rows.append((s, at, ln, float(want), kind, i, floor or 0, plate, name))
+    print(f"{len(rows)} places on walls, {len(open_air)} in the open, left out:", count)
+    return pack_walls(fronts, places, rows, doors, door_at, count), open_air
+
+
+def main_front(fronts, h, street, doors, door_at):
+    """Sample in the middle of the best front of a house: at its main door, else the longest wall on the street."""
+    k = fronts.of(h)
+    if len(k) == 0:
+        return -1
+    best, at = None, None
+    for e in np.unique(fronts.edge[k]):
+        for i in door_at.get((fronts.ids[h], int(e)), ()):
+            if doors["kind"][i] == 0:
+                kk = k[fronts.edge[k] == e]
+                j = kk[np.abs(fronts.at[kk] - doors["along"][i]).argmin()]
+                if best is None or fronts.dist[j] < best:
+                    best, at = fronts.dist[j], j
+    if at is not None:
+        return int(at)
+    seen = np.isfinite(fronts.dist[k])
+    if street and (fronts.names[fronts.street[k]] == street)[seen].any():
+        seen &= fronts.names[fronts.street[k]] == street
+    kk = k[seen] if seen.any() else k
+    edges, n = np.unique(fronts.edge[kk], return_counts=True)
+    near = np.array([fronts.dist[kk][fronts.edge[kk] == e].min() for e in edges])
+    e = edges[(n * 3.0 - 0.5 * np.minimum(near, 60)).argmax()]
+    kk = kk[fronts.edge[kk] == e]
+    return int(kk[len(kk) // 2])
+
+
+def pack_walls(fronts, places, rows, doors, door_at, count):
+    walls = {}
+    for r in rows:
+        walls.setdefault((int(fronts.house[r[0]]), int(fronts.edge[r[0]])), []).append(r)
+    out = []
+    for (h, e), rs in walls.items():
+        ds = [doors[i] for i in door_at.get((fronts.ids[h], e), ()) if doors["kind"][i] in (0, 1, 4)]
+        x = np.array([r[1] for r in rs] + [d["along"] for d in ds], float)
+        want = np.array([r[3] for r in rs] + [d["width"] for d in ds], float)
+        least = np.minimum(np.array([MIN_WIDTH] * len(rs) + [d["width"] for d in ds], float), want)
+        rank = np.array([IMPORTANCE[r[4]] + 5 * bool(r[8]) for r in rs] + [200] * len(ds), float)
+        middle, width = share_wall(x, least, want, rank, rs[0][2])
+        for r, m, w in zip(rs, middle, width):
+            s, _, _, _, kind, i, floor, plate, name = r
+            if w < 0.8:
+                count["no_room"] += 1
+                continue
+            t = places[i][3]
+            p, u = fronts.point(s, m), fronts.normal[s]
+            boost = 8 * ("wikidata" in t) + 6 * ("wikipedia" in t)
+            out.append((p[0], p[1], np.arctan2(u[1], u[0]), w, kind, min(IMPORTANCE[kind] + boost, 100), np.clip(floor, -5, 60), plate,
+                        t.get("outdoor_seating", "no") in SEATING, 0, name, brand_of(t), fronts.ids[h], e, m))
+    print(f"{len(out)} places have a front, {count['no_room']} found no room on their wall")
+    return np.array(out, SHOP)
+
+
+def fix_kiosks(layers, places, open_air):
+    """Places in the open: small huts that open towards the nearest way."""
+    ways = [(p, t) for _, p, _, t in O.load("lines") if "highway" in t and not T.is_underground(t)]
+    tree = shapely.STRtree([shapely.LineString(p) for p, _ in ways])
+    names = list(KINDS)
+    rows = []
+    for i in open_air:
+        q, _, kind, t = places[i]
+        if not any(k in t for k in KIOSK_KEYS) or kind in PLATE or names[kind] in (
+                "car_service", "car", "museum", "school", "church", "theatre", "university", "hospital", "government", "bath", "gym", "vacant", "mall", "hotel"):
+            continue
+        w, d = KIOSK_SIZE.get(names[kind], KIOSK_DEFAULT)
+        k = tree.nearest(shapely.Point(q))
+        line = tree.geometries[k]
+        to = np.array(line.interpolate(line.project(shapely.Point(q))).coords[0]) - q
+        if np.hypot(*to) < 0.5:
+            c = np.array(line.interpolate(line.project(shapely.Point(q)) + 1).coords[0]) - q
+            to = np.array([-c[1], c[0]])
+        rows.append((q[0], q[1], np.arctan2(to[1], to[0]), w, d, kind, t.get("name", ""), 0))
+    a = np.array(rows, KIOSK)
+    xy, free = T.settle(layers, np.column_stack([a["e"], a["n"]]), KIOSK_CLEAR)
+    free &= np.hypot(xy[:, 0] - a["e"], xy[:, 1] - a["n"]) < 5
+    free &= shapely.contains_xy(O.playable(), xy[:, 0], xy[:, 1])
+    a["e"], a["n"] = xy.T
+    a = a[free]
+    keep = np.ones(len(a), bool)
+    for i, j in cKDTree(np.column_stack([a["e"], a["n"]])).query_pairs(4.5):
+        if keep[i] and keep[j]:
+            keep[j] = False
+    a = a[keep]
+    print(f"{len(a)} kiosks, {int((~free).sum())} could not be placed")
+    return a
+
+
+def set_tables(layers, shops, doors, rng):
+    """Tables on the pavement in front of places with seats outside, and in mapped seating areas."""
+    ax = np.column_stack([np.cos(shops["dir"]), np.sin(shops["dir"])])
+    base = np.column_stack([shops["e"], shops["n"]]).astype(float)
+    has = np.flatnonzero((shops["tables"] > 0) & (np.abs(shops["floor"]) < 1))
+    free = np.full(len(shops), 12.0)
+    for name in ("drive", "track", "house", "water"):
+        free[has] = np.minimum(free[has], rays(layers[name], base[has] + 0.5 * ax[has], ax[has], 12.0) + 0.5)
+    rows = []
+    for i in has:
+        depth = min(free[i] - WALK_FREE, TERRACE_DEPTH[1])
+        if depth < TERRACE_DEPTH[0]:
+            continue
+        u, v = ax[i], np.array([-ax[i, 1], ax[i, 0]])
+        color = rng.choice(len(UMBRELLAS), p=UMBRELLA_SHARE)
+        umbrella = depth > 1.8 and rng.random() < 0.75
+        across = max(1, int(min(shops["width"][i] + 1.0, 11.0) // TABLE_STEP))
+        for r in range(max(1, int(depth // TABLE_STEP))):
+            for c in range(across):
+                if across > 2 and c == across // 2 and r == 0:
+                    continue    # the way to the door
+                p = base[i] + u * (0.35 + TABLE_STEP * (r + 0.5)) + v * ((c - (across - 1) / 2) * TABLE_STEP)
+                rows.append((p[0], p[1], np.arctan2(u[1], u[0]), 4 if depth > 1.8 else 2, umbrella and (r + c) % 2 == 0, color, i))
+    seating = [g for _, g, t in O.load("areas") if t.get("leisure") == "outdoor_seating" and g.area < 1500]
+    for g in seating:
+        e0, n0, e1, n1 = g.bounds
+        color = rng.choice(len(UMBRELLAS), p=UMBRELLA_SHARE)
+        x, y = np.meshgrid(np.arange(e0 + 1, e1, 2.1), np.arange(n0 + 1, n1, 2.1))
+        inside = shapely.contains_xy(shapely.buffer(g, -0.7), x.ravel(), y.ravel())
+        rows += [(px, py, 0.0, 4, (k % 2) == 0, color, -1) for k, (px, py) in enumerate(zip(x.ravel()[inside], y.ravel()[inside]))]
+    a = np.array(rows, TABLE)
+    xy = np.column_stack([a["e"], a["n"]]).astype(float)
+    ok = shapely.contains_xy(O.playable(), xy[:, 0], xy[:, 1])
+    for name, clear in (("house", 0.35), ("drive", 0.9), ("track", 1.2), ("water", 0.6)):
+        d, *_ = layers[name].nearest(xy, 2.0)
+        ok &= d > clear
+    ok &= cKDTree(F.posts()).query(xy)[0] > 0.85
+    main = doors[doors["kind"] <= 1]
+    ok &= cKDTree(np.column_stack([main["e"], main["n"]])).query(xy)[0] > 1.7
+    a, xy = a[ok], xy[ok]
+    keep = np.ones(len(a), bool)
+    for i, j in sorted(cKDTree(xy).query_pairs(1.45)):
+        if keep[i] and keep[j]:
+            keep[j] = False
+    a = a[keep]
+    print(f"{len(a)} tables for {len(np.unique(a['place']))} places, {len(has)} have seats outside")
+    return a
+
+
+def build():
+    t0 = time.time()
+    rng = np.random.default_rng(zlib.crc32(b"tables"))
+    layers, _ = T.load()
+    fronts = Fronts()
+    zone = O.playable()
+    inside = lambda e, n: shapely.contains_xy(zone, e, n)
+    doors = fix_doors(fronts, inside)
+    places = gather(fronts)
+    shops, open_air = fix_places(fronts, places, doors, inside)
+    kiosks = fix_kiosks(layers, places, open_air)
+    tables = set_tables(layers, shops, doors, rng)
+    with open(OUT, "wb") as f:
+        pickle.dump({"shop": shops, "door": doors, "kiosk": kiosks, "table": tables}, f, protocol=5)
+    c = np.bincount(shops["kind"], minlength=len(KINDS))
+    print({k: int(c[v]) for k, v in KIND_CODE.items() if c[v]})
+    print("width of the fronts, percentiles 5 25 50 75 95:", np.round(np.percentile(shops["width"][shops["plate"] == 0], [5, 25, 50, 75, 95]), 1), f"{time.time() - t0:.0f} s")
+
+
+if __name__ == "__main__":
+    sys.exit(build())

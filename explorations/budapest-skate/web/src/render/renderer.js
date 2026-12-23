@@ -25,7 +25,7 @@ export class Renderer {
       full: (fb, w, h, prog, set) => { gpu.bindTarget(fb, w, h); const u = gpu.use(prog); set(u); gpu.fullscreen(); },
       tex: (u, name, unit, t) => { if (u[name]) { gpu.bind(unit, t); gpu.gl.uniform1i(u[name], unit); } },
     };
-    this.look = { bloom: 0.045, sharpen: 0.55, vignette: 0.35, saturation: 1.12 };
+    this.look = { bloom: 0.045, sharpen: 0.55, vignette: 0.35, saturation: 1.4 };
   }
 
   build() {                                                        // programs that depend on what the features plugged in
@@ -98,17 +98,17 @@ export class Renderer {
     gpu.stats.draws = 0; gpu.stats.tris = 0;
     const { vp, now } = this.camera(cam), prev = this.prev ?? { now, pos: cam.pos };
     const L = this.light = g.sky.light(g.air, g.night), x = this.reset ? g.sky.expose(L, 0, true) : g.sky.expose(L, dt, false);
-    const wb = this.whiteBalance(L);
     F.set(vp, A.uVP); F.set(now, A.uVPNow); F.set(invert(vp), A.uInvVP);
     F.set(mul(prev.now, translation([cam.pos[0] - prev.pos[0], cam.pos[1] - prev.pos[1], cam.pos[2] - prev.pos[2]])), A.uVPPrev);
     const put = (name, ...v) => v.forEach((n, i) => { F[A[name] + i] = n; });
     put('uCam', ...cam.pos, g.time); put('uRes', this.w, this.h, 1 / this.w, 1 / this.h);
     put('uScale', this.w / this.aw, this.h / this.ah, this.jitter[0], this.jitter[1]);
     put('uSunDir', ...L.dir, L.isMoon ? 0 : 1);
-    put('uSunCol', ...L.direct.map((c, i) => c * x / Math.PI * wb[i]), 0.0047 + 0.05 * L.grey);
-    for (let i = 0; i < 9; i++) for (let k = 0; k < 3; k++) F[A.uSH + i * 4 + k] = L.sh[i][k] * x * wb[k];
-    put('uFog', g.air.fog + g.air.haze * 1.0e-5, 1 / 900, 95, 0);
+    put('uSunCol', ...L.direct.map((c) => c * x / Math.PI), 0.0047 + 0.05 * L.grey);
+    for (let i = 0; i < 9; i++) for (let k = 0; k < 3; k++) F[A.uSH + i * 4 + k] = L.sh[i][k] * x;
+    const [haze, fog] = g.sky.fog(g.air, L); put('uFog', ...haze); put('uFog2', ...fog);
     put('uWeather', g.air.wet, g.air.snow, g.air.cover, g.air.wind);
+    put('uFall', g.air.rain, g.air.flakes, Math.sin(g.air.windDir), -Math.cos(g.air.windDir));
     put('uSeason', ...g.season, g.clock.day / 365);
     put('uNight', g.night, g.windows, 1.1e-3 * x, g.clock.hour);
     put('uPaint', ...(g.paint?.uniform ?? [0, 0, 0, 0]));
@@ -118,6 +118,7 @@ export class Renderer {
     this.shadows.update(cam, L.dir, (v) => this.drawAll(v), g.cityReady ? (v) => this.drawAll(v) : null, this.reset);
     this.shadows.write(F, A, cam);
     gpu.upload(this.frameU);
+    g.sky.prepare(this);
     for (const f of g.features) f.prepare?.(g, this);              // passes of their own: probe, clouds, lamps, painting
 
     // surfaces
@@ -128,7 +129,7 @@ export class Renderer {
     for (let i = 0; i < 4; i++) gl.clearBufferfv(gl.COLOR, i, [0, 0, 0, 0]);
     gpu.clearDepth();
     const view = this.view = { kind: 'main', vp, origin: cam.pos, planes: frustumPlanes(now), eye: cam.pos, reach: 1e9 };
-    this.setView(view);
+    this.setView(view); g.materials.bind();
     for (const f of g.features) f.draw?.(g, view);
     gpu.bindTarget(B.gv, this.w, this.h);
     for (const f of g.features) f.drawMoving?.(g, view);
@@ -173,6 +174,7 @@ export class Renderer {
       tex(u, 'tIn', 0, done); tex(u, 'tBloom', 1, T.bloom[0]); gl.uniform4f(u.uOut, this.W, this.H, 1 / this.W, 1 / this.H);
       gl.uniform4f(u.uLook, this.look.bloom / T.bloom.length * 2, this.look.sharpen, this.look.vignette, this.look.saturation);
     });
+    for (const f of g.features) f.drawOver?.(g, this);             // over the finished picture: rain, snow
     if (this.debug) full(null, this.W, this.H, this.p.debug, (u) => { gbuf(u); tex(u, 'tAo', 5, T.ao2); tex(u, 'tLit', 6, lit); tex(u, 'tIn', 7, done); gl.uniform1i(u.uWhat, P.DEBUG.indexOf(this.debug)); });
     this.prev = { now, pos: [...cam.pos] }; this.index++; this.reset = false;
   }
@@ -181,8 +183,8 @@ export class Renderer {
 
   lightInputs(u) {                                                 // what the light pass needs beside the surfaces
     const { gpu, sky } = this.g, gl = gpu.gl;
-    this.helpers.tex(u, 'tSky', 6, sky.tex); this.helpers.tex(u, 'tCloudShadow', 7, this.cloudShadow);
-    gl.uniform4f(u.uCloudMap, ...this.cloudMap); sky.uniforms(u, this);
+    this.helpers.tex(u, 'tSkyPic', 6, sky.picture); this.helpers.tex(u, 'tCloudShadow', 7, this.cloudShadow);
+    gl.uniform4f(u.uCloudMap, ...this.cloudMap);
     this.hooks.light.lamps?.bind(u, this); this.hooks.light.reflect?.bind(u, this);
   }
 
@@ -190,12 +192,6 @@ export class Renderer {
     const g = this.g; this.setView(view);
     for (const f of g.features) f.draw?.(g, view);
     if (view.cascade < 3) for (const f of g.features) f.drawMoving?.(g, view);
-  }
-
-  // A camera set to daylight: white in noon sun, warm at sunset, but never as orange as the numbers say.
-  whiteBalance(L) {
-    const m = [0, 1, 2].map((c) => L.direct[c] / Math.PI * Math.max(L.dir[1], 0.15) + L.sh[0][c] + 1e-9), mean = (m[0] + m[1] + m[2]) / 3, k = L.isMoon ? 0.35 : 0.55;
-    return m.map((v) => Math.pow(mean / v, k));
   }
 
   meter(small) {                                                   // read one pixel a few frames late, without waiting for the graphics chip
