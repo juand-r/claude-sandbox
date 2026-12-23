@@ -108,8 +108,9 @@ void main() {
 #endif
 }`;
 
-// Brighter leaves are also more yellow.
+// Brighter leaves are also more yellow.  Leaves have a skin of wax: in the shade much of what one sees of them is the reflected sky.
 const LEAF_LIGHT = `
+const float LEAF_ROUGH = 0.6;
 vec3 leafLight(vec3 c, float shade) { return c * mix(vec3(0.88, 0.97, 1.05), vec3(1.10, 1.03, 0.82), saturate(shade - 0.4)) * shade; }
 `;
 
@@ -143,7 +144,7 @@ void main() {
     float leaf = smoothstep(0.2, 0.3, c.g), shade = max(0.0, c.g - 0.3) / 0.7 * 1.6;
     vec3 eye = -normalize(relPos(gl_FragCoord.xy * uRes.zw, gl_FragCoord.z));                // thin twigs are round: the side that one sees faces the eye, wherever they stand in the crown
     s.normal = normalize(mix(eye * 0.7, normalize(vN) * 0.67, leaf) + (T * m.x + B * m.y));
-    s.albedo = mix(snowOnTwig(mix(vBarkA, vBarkB, 0.35) * (0.5 + c.g * 3.0), (T * m.x + B * m.y).y), leafLight(vLeaf, shade) * vMore.y, leaf); s.rough = 0.92; s.ao = min(1.0, vAo * mix(0.9, 0.55 + 0.45 * shade, leaf)); s.model = leaf > 0.5 ? MODEL_FOLIAGE : MODEL_STANDARD;
+    s.albedo = mix(snowOnTwig(mix(vBarkA, vBarkB, 0.35) * (0.5 + c.g * 3.0), (T * m.x + B * m.y).y), leafLight(vLeaf, shade) * vMore.y, leaf); s.rough = mix(0.92, LEAF_ROUGH, leaf); s.ao = min(1.0, vAo * mix(0.9, 0.55 + 0.45 * shade, leaf)); s.model = leaf > 0.5 ? MODEL_FOLIAGE : MODEL_STANDARD;
   }
   s.sky = vSky; writeSurface(s); vel = (vNow.xy / vNow.z - vOld.xy / vOld.z) * 0.5;
 }`;
@@ -215,7 +216,7 @@ void main() {
   s.normal = normalize(vRight * nn.x + vUp * nn.y + vOut * sqrt(max(0.05, 1.0 - dot(nn, nn))));
   float one = hash12(floor(vec2(vU.x, v) * vec2(vMore.z, vMore.w) * 2.0 + vMore.y * 97.0));
   s.albedo = mix(snowOnTwig(vBark * (0.5 + b * 3.0), 0.0), leafLight(mix(vLeaf, vLeaf2, one), shade), leaf);
-  s.ao = m.g * mix(1.0, mix(0.35, 1.0, smoothstep(0.25, 0.95, vHigh.x)), vMore.x); s.rough = 0.92; s.model = leaf > 0.5 ? MODEL_FOLIAGE : MODEL_STANDARD; s.extra = leaf > 0.5 ? saturate((1.0 - m.g) * vMore.z * 0.9 / LEAF_DEPTH) : 0.0; s.sky = vHigh.y;
+  s.ao = m.g * mix(1.0, mix(0.35, 1.0, smoothstep(0.25, 0.95, vHigh.x)), vMore.x); s.rough = mix(0.92, LEAF_ROUGH, leaf); s.model = leaf > 0.5 ? MODEL_FOLIAGE : MODEL_STANDARD; s.extra = leaf > 0.5 ? saturate((1.0 - m.g) * vMore.z * 0.9 / LEAF_DEPTH) : 0.0; s.sky = vHigh.y;
   writeSurface(s);
 }`;
 
