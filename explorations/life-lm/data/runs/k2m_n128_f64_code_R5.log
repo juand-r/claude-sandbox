@@ -173,3 +173,50 @@ step 15400 loss 0.4644 train_acc 0.4279 t=2394s
 step 15500 loss 0.4644 train_acc 0.4373 t=2407s
 step 15600 loss 0.4666 train_acc 0.4365 t=2418s
 step 15700 loss 0.4681 train_acc 0.4191 t=2429s
+step 15800 loss 0.4641 train_acc 0.4342 t=2439s
+step 15900 loss 0.4823 train_acc 0.3947 t=2450s
+{"step": 16000, "t": 2464, "fast_acc": 0.4717, "raw_acc": 0.4663, "use_ema": true, "lam": 1.0, "sample": "onke upon a time, the e wa  a zing wa\ne named momed mamed to phon  a  a sig was a zittle war a beg in o ie an ni ne nonenwayw named memefeme ve mefffffffefmfffe"}
+step 16000 loss 0.4711 train_acc 0.4322 t=2465s
+step 16100 loss 0.4588 train_acc 0.4359 t=2477s
+step 16200 loss 0.4510 train_acc 0.4552 t=2489s
+step 16300 loss 0.4616 train_acc 0.4456 t=2503s
+step 16400 loss 0.4713 train_acc 0.4403 t=2517s
+step 16500 loss 0.4536 train_acc 0.4573 t=2528s
+step 16600 loss 0.4817 train_acc 0.4118 t=2539s
+step 16700 loss 0.4721 train_acc 0.4220 t=2550s
+step 16800 loss 0.4641 train_acc 0.4196 t=2564s
+step 16900 loss 0.4569 train_acc 0.4589 t=2579s
+{"step": 17000, "t": 2596, "fast_acc": 0.4845, "raw_acc": 0.4845, "use_ema": false, "lam": 1.0, "sample": "onve dod named to o d ywdr ameg tamed to on da\n a lig a was a lig a was a lig a was a lig a was a lig a was a lig a was a lig a was a lig a was a lig a was a li"}
+step 17000 loss 0.4454 train_acc 0.4673 t=2597s
+step 17100 loss 0.4598 train_acc 0.4653 t=2610s
+step 17200 loss 0.4532 train_acc 0.4585 t=2622s
+step 17300 loss 0.4477 train_acc 0.4686 t=2633s
+step 17400 loss 0.4605 train_acc 0.4376 t=2645s
+step 17500 loss 0.4578 train_acc 0.4469 t=2658s
+step 17600 loss 0.4801 train_acc 0.4095 t=2673s
+step 17700 loss 0.4586 train_acc 0.4464 t=2687s
+step 17800 loss 0.4660 train_acc 0.4269 t=2700s
+step 17900 loss 0.4393 train_acc 0.4683 t=2715s
+{"step": 18000, "t": 2735, "fast_acc": 0.4847, "raw_acc": 0.4618, "use_ema": true, "lam": 1.0, "sample": "once upon a time, there was a zittle #ay named to play waz a zitnwed to . v od  a sawry wa\n a qe  innnnarr o  a sit war a big  amed to qhay dig ditr tamed to ul"}
+step 18000 loss 0.4612 train_acc 0.4316 t=2735s
+step 18100 loss 0.4635 train_acc 0.4446 t=2749s
+step 18200 loss 0.4652 train_acc 0.4303 t=2764s
+step 18300 loss 0.4644 train_acc 0.4291 t=2778s
+step 18400 loss 0.4554 train_acc 0.4567 t=2792s
+step 18500 loss 0.4748 train_acc 0.4243 t=2806s
+step 18600 loss 0.4582 train_acc 0.4404 t=2820s
+step 18700 loss 0.4668 train_acc 0.4370 t=2835s
+step 18800 loss 0.4535 train_acc 0.4553 t=2848s
+step 18900 loss 0.4541 train_acc 0.4576 t=2863s
+{"step": 19000, "t": 2882, "fast_acc": 0.4886, "raw_acc": 0.4648, "use_ema": true, "lam": 1.0, "sample": "onke upon a time, the hay na se, no nhe fa ze girr named te re ie  a hittle day no sdw na ed ta qhaj named to qhay named mo qhaj named to qhay named mo qhaj nam"}
+step 19000 loss 0.4626 train_acc 0.4405 t=2882s
+step 19100 loss 0.4723 train_acc 0.4283 t=2896s
+step 19200 loss 0.4774 train_acc 0.4171 t=2908s
+step 19300 loss 0.4791 train_acc 0.4011 t=2923s
+step 19400 loss 0.4761 train_acc 0.4149 t=2939s
+step 19500 loss 0.4646 train_acc 0.4324 t=2954s
+step 19600 loss 0.4686 train_acc 0.4247 t=2969s
+step 19700 loss 0.4659 train_acc 0.4323 t=2983s
+step 19800 loss 0.4616 train_acc 0.4377 t=2998s
+step 19900 loss 0.4672 train_acc 0.4420 t=3013s
+{"step": 20000, "t": 3032, "fast_acc": 0.4933, "raw_acc": 0.4518, "use_ema": true, "lam": 1.0, "sample": "once upon a time, the fe nnd wittle wammwas a little want.  was a little want.  was a little want.  was a little want.  was a little want.  was a little want.  "}

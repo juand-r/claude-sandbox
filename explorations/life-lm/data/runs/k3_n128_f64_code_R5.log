@@ -220,3 +220,5 @@ step 19700 loss 0.4625 train_acc 0.4445 t=3854s
 step 19800 loss 0.4697 train_acc 0.4174 t=3873s
 step 19900 loss 0.4548 train_acc 0.4483 t=3889s
 {"step": 20000, "t": 3907, "fast_acc": 0.4518, "raw_acc": 0.4225, "use_ema": true, "lam": 1.0, "sample": "onuont damed time  timeg wamed named timed timed  a named timed timew timed timed  a named timed timew timed timed  a named timed timew timed timed  a named tim"}
+full val: torch 452265/997181 = 0.4535; exact_model 452265/997181 = 0.4535
+'onn wimed timed timed teeunnefe fenefefeveffeefeeffmfeeffeefeoffefenvfefenv efennefffefffefefefmfffffefefffe  in a ge was daym ann dar a #e damed do  a wa  at a wa  at a wa  at a wa  at a wa  at a wa  at a wa  at a wa  at a wa  at a wa  at a wa  at a wa  at a wa  at a wa  at a wa  at a wa  at a wa  '
