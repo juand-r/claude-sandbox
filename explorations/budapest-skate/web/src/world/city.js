@@ -125,7 +125,7 @@ export class City {
       const b = r.box[t];
       if (b[1] > b[4]) continue;
       if (view.kind === 'probe' && Math.hypot(Math.max(b[0] - o[0], 0, o[0] - b[3]), Math.max(b[2] - o[2], 0, o[2] - b[5])) > view.reach) continue;
-      if (boxVisible(view.planes, b[0] - o[0], b[1] - o[1], b[2] - o[2], b[3] - o[0], b[4] - o[1], b[5] - o[2])) bits |= 1 << t;
+      if (boxVisible(view.planes, b[0] - o[0], b[1] - o[1], b[2] - o[2], b[3] - o[0], b[4] - o[1], b[5] - o[2]) && !view.hidden?.(...b)) bits |= 1 << t;
     }
     return bits;
   }
