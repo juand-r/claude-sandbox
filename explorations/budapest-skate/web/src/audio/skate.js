@@ -15,8 +15,8 @@ const ROOF = { tile_red: 'tiles', tile_brown: 'tiles', tile_grey: 'tiles', slate
 // Recordings of wheels on joints ring for 10 to 20 ms at 500 to 700 Hz and weaker above, hence the Q of the second and third.
 const FRAME = [[330, 2, 3], [690, 4.5, 7.5], [1750, 6, 6], [3300, 6, 4.5]];
 const VOICE = {
-  asphalt: { gain: 0, peaks: FRAME, low: 9000, land: 'hard' },
-  smooth: { gain: -4.5, peaks: FRAME, low: 10000, land: 'hard' },
+  asphalt: { gain: 0, peaks: FRAME, low: 13000, land: 'hard' },
+  smooth: { gain: -4.5, peaks: FRAME, low: 13000, land: 'hard' },
   concrete: { gain: -2.5, peaks: [[300, 3, 6], [700, 6, 9], [1800, 7, 7], [3300, 7, 5]], low: 10000, land: 'hard' },
   slabs: { gain: -1, peaks: [[290, 3, 5], [660, 7, 10], [1700, 8, 8], [3400, 8, 6]], low: 11000, land: 'hard' },
   setts: { gain: 4.5, peaks: [[230, 2, 3], [580, 5, 9], [1500, 6, 8], [3100, 6, 6]], low: 9000, land: 'hard' },
@@ -55,7 +55,7 @@ export class Skate {
     this.in = ctx.createGain(); let n = this.in;
     this.peaks = VOICE.asphalt.peaks.map(([f, q, a]) => { const b = ctx.createBiquadFilter(); b.type = 'peaking'; n = n.connect(b); return { f: new Knob(ctx, b.frequency, f, 0.03), q: new Knob(ctx, b.Q, q, 0.03), a: new Knob(ctx, b.gain, a, 0.03) }; });
     const low = ctx.createBiquadFilter(), high = ctx.createBiquadFilter(), out = this.out = ctx.createGain(), send = ctx.createGain();
-    low.type = 'lowpass'; low.Q.value = -4; high.type = 'highpass'; high.Q.value = -3; high.frequency.value = 70; send.gain.value = dB(-7);
+    low.type = 'lowpass'; low.Q.value = -4; high.type = 'highpass'; high.Q.value = -3; high.frequency.value = 100; send.gain.value = dB(-7);
     n.connect(low).connect(high).connect(out).connect(m.bus.effects.in); out.connect(send).connect(m.bus.effects.send);
     this.k = { low: new Knob(ctx, low.frequency, 9000, 0.03), out: new Knob(ctx, out.gain, 0, 0.02) };
     this.deck = null; this.crack = 2; this.stone = 1; this.shift = 0; this.lean = [0, 0]; this.sway = [0, 0]; this.phase = 0; this.wheels = 0; this.turned = 0; this.speed = 0; this.edge = null; this.spread = 0;
@@ -101,7 +101,7 @@ export class Skate {
     } else if (this.deck && (!touch || v < 0.12)) { this.drop(this.deck, touch ? 0.08 : 0.005); this.deck = null; }
     if (this.deck) {
       const V = VOICE[this.deck.name], s = clamp(p.stride?.strength ?? 0, 0, 1), [a, b] = this.stride(p.stride?.phase ?? 0, s, v), load = 1 + 0.18 * Math.abs(p.lean ?? 0);
-      const [i, j] = this.drift(dt); this.deck.fade.set(1); this.deck.k[0].set(a * (1 + 0.42 * i)); this.deck.k[1].set(b * (1 + 0.42 * j)); this.deck.rate.set(this.rate(v));
+      const [i, j] = this.drift(dt); this.deck.fade.set(1); this.deck.k[0].set(a * (1 + 0.25 * i)); this.deck.k[1].set(b * (1 + 0.25 * j)); this.deck.rate.set(this.rate(v));
       this.meet(this.deck, v, dt);
       this.k.out.set(smooth(0.1, 1.3, v) * load * (state === 'manual' ? 0.75 : 1) * dB(ROLL + V.gain - 4 * snow + RISE * Math.log10(Math.max(v, 0.5) / 5)));
       this.k.low.set(clamp(V.low * (0.55 + 0.09 * v) * (1 - 0.6 * snow), 800, 18000));
@@ -130,12 +130,11 @@ export class Skate {
     return out;
   }
 
-  // What lies in the way at random: cracks, repairs and covers every few metres, small stones more often; most are hardly heard, a few are loud.
-  // In recordings of wheels on asphalt one to six strikes a second stand 15 dB above the running noise; without them it sounds like a fan.
+  // What lies in the way at random: cracks, repairs and covers every few metres, small stones more often.  Not louder: a road that crackles sounds like fireworks.
   meet(d, v, dt) {
     if (v < 0.8) return; const { m } = this, rate = this.rate(v), chance = () => -Math.log(1 - m.r());
-    if (SEAMS[d.name] && (this.crack -= v * dt) < 0) { this.crack = SEAMS[d.name] * (0.25 + chance()); m.vary('seam', 3, { gain: 8 + 10 * (m.r() - 0.5), rate, wobble: 0, out: d.out }); }
-    if (STONES[d.name] && (this.stone -= v * dt) < 0) { this.stone = STONES[d.name] * (0.05 + chance()); m.vary('pebble', 5, { gain: Math.min(23, 8 + 4.3 * chance()), rate: rate * lerp(0.7, 1.4, m.r()), wobble: 0, out: d.out }); }
+    if (SEAMS[d.name] && (this.crack -= v * dt) < 0) { this.crack = SEAMS[d.name] * (0.25 + chance()); m.vary('seam', 3, { gain: 1 + 8 * (m.r() - 0.5), rate, wobble: 0, out: d.out }); }
+    if (STONES[d.name] && (this.stone -= v * dt) < 0) { this.stone = STONES[d.name] * (0.05 + chance()); m.vary('pebble', 5, { gain: Math.min(6, -8 + 4.3 * chance()), rate: rate * lerp(0.7, 1.4, m.r()), wobble: 0, out: d.out }); }
   }
   // The weight wanders between the skates, and the street is worn here and dusty there: slow changes of a few dB, different for both.
   drift(dt) {
@@ -194,8 +193,8 @@ export class Skate {
     const { m } = this;
     if (v > 2.5 && !this.wind) { const f = this.filter('lowpass', 400, -3), l = this.layer('rush', 0.12, [f]); if (l) this.wind = Object.assign(l, { f: new Knob(m.ctx, f.frequency, 400, 0.12) }); }
     if (this.wind) {
-      // as loud as the wheels on asphalt at 12 m/s; in a long fall it is all one hears
-      this.wind.g.set(v > 1.5 ? dB(lufs(Math.min(-14, -27 + 36 * Math.log10(v / 10)))) * (1 + 0.4 * flying) : 0); this.wind.f.set(260 + 130 * Math.min(v, 30)); this.wind.rate.set(0.7 + 0.03 * Math.min(v, 30));
+      // as loud as the wheels on asphalt at 13 m/s; in a long fall it is all one hears
+      this.wind.g.set(v > 1.5 ? dB(lufs(Math.min(-14, -29 + 38 * Math.log10(v / 10)))) * (1 + 0.4 * flying) : 0); this.wind.f.set(260 + 130 * Math.min(v, 30)); this.wind.rate.set(0.7 + 0.03 * Math.min(v, 30));
       if (v < 1) { this.wind.end(0.12); this.wind = null; }
     }
     if (flying && this.wheels > 1 && !this.spin) this.spin = this.layer('bearing', 0.03);

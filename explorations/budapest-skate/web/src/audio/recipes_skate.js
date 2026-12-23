@@ -3,30 +3,28 @@
 // Surfaces are stored over distance, not over time: a buffer holds what the four wheels of one skate meet on the way, sampled so that
 // it sounds right when played at its own rate at V_REF.  The game plays it faster or slower with the speed of the skate, while the
 // resonances of boot and frame are filters that stay where they are (skate.js).  That is how the real thing works.
-import { TAU, between, gauss, noiseLoop, filterLoop, filter, white, mode, burst, gain, level, peakTo, mix, finish, loud, rms, clamp, LOOP_LUFS } from './dsp.js';
+import { TAU, between, gauss, noiseLoop, movingNoise, filterLoop, filter, white, mode, burst, gain, level, peakTo, mix, finish, loud, rms, clamp, LOOP_LUFS } from './dsp.js';
 
 export const V_REF = 10;                                           // m/s at which a surface plays at its natural rate
 const WHEELS = [0, 0.08, 0.16, 0.24], N = 1 << 17;                 // positions of the wheels on the frame, metres
-const TAIL = 0.62, STRONGEST = 26;                                 // how uneven the strikes are: a power law, cut off at this many times the weakest
-const FOLLOW = 0.07, WHEEL = 0.08;                                 // metres: how far the right skate rolls behind the left one; size of a wheel
+const FOLLOW = 0.07;                                               // metres: how far the right skate rolls behind the left one
+const MOVE = [[100, 1], [450, 0.8], [900, 0.9], [3000, 1.2], [9000, 1.5]];              // how far the bands of the noise swell and drop: measured on wheels on asphalt (dsp.js, movingNoise)
 
-// bed: spectrum of the fine roughness at V_REF [Hz, dB].  patch: unevenness of the roughness over 0.4 to 14 metres, 0..1.
-// grit: [strikes per metre, share of the level, spectrum].  bumps: [spectrum, level] of the slow ups and downs.
+// bed: spectrum of the fine roughness at V_REF [Hz, dB].  uneven: how much more it moves than asphalt.
+// grit: [strikes per metre, share of the level, spectrum]: only where grains really break; on a hard road it sounds like fireworks.
+// bumps: [spectrum, level] of the slow ups and downs.
 // joints: gaps every `step` metres.  Each wheel meets each gap a little differently: it dips (thump), strikes the far edge (tick), and
 // the skate rattles.  Sizes in metres; a pulse of width s sounds up to about 0.13 * speed / s.
 // Two channels, one for each skate: they meet the same joints but not the same stones.
-function surface({ rate = 48000, n = N, bed, patch = 0.3, grit = null, joints = [], bumps = null }, r) {
-  const perM = rate / V_REF, metres = n / perM, out = [];
+function surface({ rate = 48000, n = N, bed, uneven = 1, grit = null, joints = [], bumps = null }, r) {
+  const perM = rate / V_REF, metres = n / perM, out = [], move = MOVE.map(([f, a]) => [f, a * uneven]);
   const gaps = joints.map(({ step, jitter = 0.03, depth, spread = 0.35 }) => Array.from({ length: Math.max(1, Math.round(metres / step)) }, (_, k, count = Math.max(1, Math.round(metres / step))) =>
     [(k + 0.5 + between(r, -1, 1) * jitter) * n / count, depth * Math.exp(gauss(r) * spread) * (r() < 0.5 ? -1 : 1), Math.exp(gauss(r) * 0.3)]));
-  for (let skate = 0, beat = 1; skate < 2; skate++) {
-    const x = level(noiseLoop(n, rate, bed, r), 1), slow = noiseLoop(n, rate, [[V_REF / 14, 0], [V_REF / 2, 0], [V_REF / 0.4, -5], [V_REF / 0.15, -30]], r);
-    // no wheel is quite round: each beats once in a turn, and as they are worn differently the beats drift against each other
-    const turns = WHEELS.map((_, k) => [TAU * (Math.round(metres / (Math.PI * WHEEL)) + k - 1) / n, r() * TAU]);
-    for (let i = 0; i < n; i++) { let round = 1; if (!(i % 16)) { for (const [w, p] of turns) round += 0.08 * Math.sin(w * i + p); beat = round; } x[i] *= clamp(1 + patch * slow[i] / 0.2, 0.25, 3) * beat; }
-    if (grit) {                                                    // single stones that stick out: many weak strikes, few strong ones.  Recorded wheels crackle; even noise does not.
+  for (let skate = 0; skate < 2; skate++) {
+    const x = level(movingNoise(n, rate, bed, move, 0.7 * uneven, r), 1);
+    if (grit) {
       const g = new Float32Array(n), count = Math.round(metres * grit[0]);
-      for (let k = 0; k < count; k++) g[Math.floor(r() * n)] += Math.min(STRONGEST, (1 - r()) ** -TAIL) * (r() < 0.5 ? -1 : 1);
+      for (let k = 0; k < count; k++) g[Math.floor(r() * n)] += Math.exp(gauss(r) * 0.9) * (r() < 0.5 ? -1 : 1);
       mix(x, level(filterLoop(g, rate, grit[2] ?? bed), grit[1]));
     }
     if (joints[0]?.step < 1) for (let i = 0, g = 1; i < n; i++) { g += (gaps[0][Math.floor(i * gaps[0].length / n)][2] - g) * 0.02; x[i] *= g; }      // every slab has its own finish
@@ -80,25 +78,25 @@ function crack(x, at, a, tau, r) {                                 // a tiny bur
 
 // Spectra at 10 m/s.  Wavelength = 10 m/s / frequency: 1000 Hz is 1 cm, the size of the stones in asphalt.  A soft wheel cannot
 // feel anything much shorter than its contact (about 7 mm), so everything falls steeply above 1.5 kHz; what is left is a thin hiss.
-const ROUGH = [[60, -22], [200, -10], [600, -1], [1100, 0], [1700, -3], [2600, -11], [4000, -19], [8000, -24], [16000, -28], [24000, -34]];
-const FINE = [[60, -26], [200, -14], [700, -4], [1500, 0], [2300, -2], [3500, -9], [6000, -16], [10000, -20], [16000, -24], [24000, -32]];
+const ROUGH = [[60, -28], [140, -15], [250, -7], [600, -1], [1100, 0], [1700, -3], [2600, -11], [4000, -18], [8000, -21], [16000, -23], [24000, -28]];
+const FINE = [[60, -31], [140, -19], [250, -11], [700, -4], [1500, 0], [2300, -2], [3500, -9], [6000, -16], [10000, -19], [16000, -22], [24000, -28]];
 const SOFT = [[40, -6], [100, 0], [250, -4], [600, -16], [1500, -22], [3000, -21], [6000, -24], [12000, -34], [24000, -50]];
 const CRUNCH = [[60, -14], [300, -6], [900, -2], [2200, 0], [4500, -2], [8000, -8], [14000, -16], [24000, -30]];
 
 const SURFACES = {
-  asphalt: { bed: ROUGH, patch: 0.36, grit: [220, 0.9] },
-  smooth: { bed: FINE, grit: [70, 0.7] },
-  concrete: { bed: FINE, grit: [110, 0.7], joints: [{ step: 3.4, jitter: 0.02, depth: 17, spread: 0.2, gap: 0.01 }] },
-  slabs: { bed: FINE, grit: [80, 0.65], joints: [{ step: 0.5, jitter: 0.03, depth: 14, spread: 0.45 }] },
-  setts: { bed: ROUGH, grit: [160, 0.8], bumps: [[[30, -14], [60, -4], [110, 0], [220, -6], [450, -16], [1200, -34], [3000, -50]], 1.7],
+  asphalt: { bed: ROUGH, uneven: 1.15 },
+  smooth: { bed: FINE },
+  concrete: { bed: FINE, joints: [{ step: 3.4, jitter: 0.02, depth: 17, spread: 0.2, gap: 0.01 }] },
+  slabs: { bed: FINE, joints: [{ step: 0.5, jitter: 0.03, depth: 14, spread: 0.45 }] },
+  setts: { bed: ROUGH, uneven: 1.2, bumps: [[[30, -14], [60, -4], [110, 0], [220, -6], [450, -16], [1200, -34], [3000, -50]], 1.7],
     joints: [{ step: 0.105, jitter: 0.16, depth: 6, spread: 0.55, gap: 0.011, width: 0.0014, rattle: 4, reach: 0.05 }] },
   stairs: { bed: FINE, joints: [{ step: 0.32, jitter: 0.015, depth: 26, spread: 0.3, gap: 0.02, width: 0.0018, rattle: 9, reach: 0.08 }] },
-  wood: { bed: FINE, grit: [30, 0.5], joints: [{ step: 0.12, jitter: 0.04, depth: 5, spread: 0.4, gap: 0.006, width: 0.0014, tick: 0.5 }] },
-  metal: { bed: FINE, grit: [90, 0.5], joints: [{ step: 0.6, jitter: 0.02, depth: 9, spread: 0.3, gap: 0.005 }, { step: 0.035, jitter: 0.03, depth: 0.9, spread: 0.2, gap: 0.004, rattle: 0 }] },
-  tiles: { bed: FINE, grit: [120, 0.7], joints: [{ step: 0.22, jitter: 0.06, depth: 10, spread: 0.55, gap: 0.008, width: 0.0008, tick: 1.1, rattle: 6, reach: 0.06 }] },
-  grit: { bed: ROUGH, patch: 0.4, grit: [420, 1.0, CRUNCH] },
-  plaster: { bed: ROUGH, patch: 0.35, grit: [300, 0.9] },
-  grass: { rate: 24000, n: N / 2, bed: SOFT, patch: 0.45, grit: [140, 0.35, CRUNCH] },
+  wood: { bed: FINE, joints: [{ step: 0.12, jitter: 0.04, depth: 5, spread: 0.4, gap: 0.006, width: 0.0014, tick: 0.5 }] },
+  metal: { bed: FINE, joints: [{ step: 0.6, jitter: 0.02, depth: 9, spread: 0.3, gap: 0.005 }, { step: 0.035, jitter: 0.03, depth: 0.9, spread: 0.2, gap: 0.004, rattle: 0 }] },
+  tiles: { bed: FINE, uneven: 1.2, joints: [{ step: 0.22, jitter: 0.06, depth: 10, spread: 0.55, gap: 0.008, width: 0.0008, tick: 1.1, rattle: 6, reach: 0.06 }] },
+  grit: { bed: ROUGH, uneven: 1.6, grit: [420, 0.8, CRUNCH] },
+  plaster: { bed: ROUGH, uneven: 1.4, grit: [300, 0.35] },
+  grass: { rate: 24000, n: N / 2, bed: SOFT, uneven: 1.6, grit: [140, 0.35, CRUNCH] },
 };
 
 // Loose stones: every wheel pushes and breaks grains, each a tiny crack of its own pitch.  Most are weak, some are loud.

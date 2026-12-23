@@ -57,6 +57,33 @@ export function noiseLoop(n, rate, curve, r) {
   return level(Float32Array.from(re), 0.2);
 }
 
+// Chance motion for noise: `count` values, `fr` of them a second, that swell and drop by 1 dB in every octave of the rate from lo to hi Hz.
+function wander(count, fr, lo, hi, r) {
+  const re = new Float64Array(count), im = new Float64Array(count);
+  for (let k = 1; k < count / 2; k++) { const f = k * fr / count; if (f < lo || f > hi) continue; const m = count * Math.sqrt(-0.5 * Math.log2((k + 0.5) / (k - 0.5)) * Math.log(1 - r())), p = TAU * r(); re[k] = re[count - k] = m * Math.cos(p); im[k] = m * Math.sin(p); im[count - k] = -im[k]; }
+  fft(re, im, true); return re;
+}
+// Noise whose spectrum moves, and that repeats without a seam.  This is what tells wheels from wind: in recordings the bands above 1 kHz
+// swell and drop by 1 to 1.5 dB in every octave of the rate, up to 50 times a second, half of it together; the lower bands move each by itself.
+//   move: [Hz, dB for an octave of the rate];  swell: slow motion of the whole, dB
+// Short frames of noise are laid over each other.  They are independent, so the squares of their windows add up to one.
+const FRAME = 512, LOWEST = 90, HIGHEST = 12000, TOGETHER = [450, 1300], SHARE = 0.45, NEAR = 0.6;      // Hz: from where to where the bands begin to move together; share of that; likeness of neighbours half an octave apart
+export function movingNoise(n, rate, curve, move, swell, r) {
+  const hop = FRAME / 2, count = n / hop, fr = rate / hop, g = response(FRAME, rate, curve), out = new Float32Array(n), re = new Float64Array(FRAME), im = new Float64Array(FRAME), bands = Math.ceil(2 * Math.log2(HIGHEST / LOWEST)) + 1;
+  const whole = wander(count, fr, 0, 1, r), high = wander(count, fr, 1, fr, r), field = []; let last = null;
+  for (let b = 0; b < bands; b++) {
+    const f = LOWEST * 2 ** (b / 2), t = clamp(Math.log(f / TOGETHER[0]) / Math.log(TOGETHER[1] / TOGETHER[0]), 0, 1), a = curveAt(move, f, true), own = wander(count, fr, 1, fr, r); if (last) for (let i = 0; i < count; i++) own[i] = NEAR * last[i] + Math.sqrt(1 - NEAR * NEAR) * own[i];
+    last = own; field.push(own.map((v, i) => a * (Math.sqrt(1 - SHARE * t) * v + Math.sqrt(SHARE) * t * high[i]) + swell * whole[i]));
+  }
+  const band = Float64Array.from({ length: hop }, (_, k) => clamp(2 * Math.log2(Math.max(k * rate / FRAME, LOWEST) / LOWEST), 0, bands - 1.001)), window = Float64Array.from({ length: FRAME }, (_, i) => Math.sin(Math.PI * (i + 0.5) / FRAME));
+  for (let j = 0; j < count; j++) {
+    re.fill(0); im.fill(0);
+    for (let k = 1; k < hop; k++) { const b = Math.floor(band[k]), m = g[k] * dB(lerp(field[b][j], field[b + 1][j], band[k] - b)), p = TAU * r(); re[k] = re[FRAME - k] = m * Math.cos(p); im[k] = m * Math.sin(p); im[FRAME - k] = -im[k]; }
+    fft(re, im, true); for (let i = 0; i < FRAME; i++) out[(j * hop + i) % n] += re[i] * window[i];
+  }
+  return level(out, 0.2);
+}
+
 // Circular filter with a given magnitude and no phase shift: for loops and for spatial profiles.
 export function filterLoop(x, rate, curve) {
   const n = x.length, re = Float64Array.from(x), im = new Float64Array(n), g = response(n, rate, curve);
