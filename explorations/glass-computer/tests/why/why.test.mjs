@@ -42,19 +42,21 @@ function scripted(image, list) {
 const isSleeping = machine => machine.halted ? machine.fault === 0 : decode(machine.rom[machine.pc >>> 2]).name === "wfi";
 const stepsOf = story => [...story.steps, ...story.branches.flatMap(b => b.steps.slice(1))];
 
-/** The world at the moment of a story as it would be without some presses, or with a change
- *  by hand: { machine, isKnown }. */
+const padsOf = (history, gone) => gone.length > 0 ? padsWithout(presses(history), gone) : c => history.keysAt(c);
+
+/** The state before a cycle as it would be without some presses, or with a change by hand. */
+const stateIn = (history, cycle, gone = [], change = undefined) => plainRun(history, cycle, padsOf(history, gone), change);
+
+/** The same at the moment of a story, or when the program rests for the next time: { machine, isKnown }. */
 function world(history, { moment }, gone = [], change = undefined) {
-  const pads = gone.length > 0 ? padsWithout(presses(history), gone) : c => history.keysAt(c), machine = plainRun(history, moment, pads, change);
-  if (isSleeping(plainRun(history, moment)) && !isSleeping(machine)) return { machine, isKnown: rest(machine, pads, PATIENCE + 1) };
+  const machine = stateIn(history, moment, gone, change);
+  if (isSleeping(plainRun(history, moment)) && !isSleeping(machine)) return { machine, isKnown: rest(machine, padsOf(history, gone), PATIENCE + 1) };
   return { machine, isKnown: machine.fault === 0 };
 }
 
-/** The change of a step, done by hand. */
-function byHand(history, story, { press, skipWriteAt, writeAt, value, flipAt, to }) {
-  if (press) return world(history, story, [press]);
-  return world(history, story, [], flipAt !== undefined ? goTo(flipAt, to) : writeOther(skipWriteAt ?? writeAt, value));
-}
+/** The change of a step, done by hand: what world() and stateIn() need for it. */
+const byHand = ({ press, skipWriteAt, writeAt, value, flipAt, to }) =>
+  press ? [[press]] : [[], flipAt !== undefined ? goTo(flipAt, to) : writeOther(skipWriteAt ?? writeAt, value)];
 
 /** What a story must be like in any case. */
 function assertGood(story, where) {
@@ -76,6 +78,7 @@ function assertGood(story, where) {
 function assertTrue(history, story, where, count) {
   const { machine: real } = world(history, story), { look } = targetOf(programOf(history.image), story.subject), now = look(real), screen = screenOf(real);
   const tally = name => { count[name] = (count[name] ?? 0) + 1; };
+  if (isSleeping(real) && !real.halted) assert.equal(real.time % TICK_CYCLES, TICK_CYCLES - 1, `${where}: compared too early`);
   for (const step of stepsOf(story)) {
     const check = checkStep(history, story, step);
     if (step.change === null) {
@@ -89,13 +92,22 @@ function assertTrue(history, story, where, count) {
       assert.deepEqual([check.outcome, check.failure], ["no verdict", "work"], where);
       continue;
     }
-    const { machine, isKnown } = byHand(history, story, step.change), what = `${where}: ${step.text}`;
+    const { machine, isKnown } = world(history, story, ...byHand(step.change)), what = `${where}: ${step.text}`;
     assert.equal(check.outcome, !isKnown ? "no verdict" : look(machine) === now ? "not needed" : "confirmed", what);
     if (!isKnown) continue;
     assert.deepEqual([check.pixelBefore, check.pixelAfter], [now, look(machine)], what);
     const changed = screenOf(machine);
     assert.deepEqual(check.screen, changed, what);
     assert.equal(check.differing, changed.reduce((n, colour, i) => n + (colour !== screen[i]), 0), what);
+    if (check.outcome === "not needed") {
+      // What gives the pixel its colour then? The state before and after that instruction tells.
+      const { cycle, pc, isBefore } = check.instead ?? { ...story.steps[0], isBefore: false };
+      const other = isBefore ? [] : byHand(step.change), [then, after] = [cycle, cycle + 1].map(c => stateIn(history, c, ...other));
+      const isIt = then.pc === pc && look(then) !== now && look(after) === now;
+      // If it is not another store, it is the same one, or none at all.
+      if (check.instead) assert.ok(isIt && cycle !== story.steps[0].cycle, `${what} ${check.text}`); else assert.ok(isIt || look(then) === now, `${what} ${check.text}`);
+      if (check.instead) tally(isBefore ? "it had been so before" : "something else would have done it");
+    }
     if (check.pair?.press) {
       const values = [[check.pair.press], [check.pair.press, step.press]].map(list => look(world(history, story, list).machine));
       assert.deepEqual(values, [now, check.pair.value], what);
@@ -371,6 +383,19 @@ fun main():
       "Why this colour?": ["It was painted teal because the program says so: `dot(3, 4, 0x5555)`."],
     }],
   }, {
+    // It is no answer that the pixel was dark before.
+    habit: "something that is added to the picture", keys: [[10, 0]], subject: [1, 0], source: `
+fun main():
+    screen[0] += 3              # a white dot
+    screen[0] += 4              # a teal one beside it
+    while 1:
+        sleep()
+`,
+    told: ["Because the program does this when it starts, 0.2 seconds ago.", [
+      "This pixel was painted teal 0.2 seconds ago, by `main`.",
+      "It was painted at that moment because the program does this once, when it starts.",
+    ], {}],
+  }, {
     // It is no answer that gaps began with 0. That the key mattered is not in the way back from
     // the pixel, because it kept a statement from being run. It is found by leaving it out.
     habit: "a number that was counted up, and a statement that did not run", keys: [[9.5, 1], [3, 0], [10, 0]], subject: [0, 3], source: `
@@ -467,6 +492,35 @@ fun main():
       "`level` changed from 0 to 1 (slow), 0.3 seconds ago.",
       "`level` changed at that moment because you pressed the start key 0.3 seconds ago.",
     ], {}],
+  }, {
+    // The last key that was needed kept the lamp from going out: no way leads there. So the
+    // story goes to an earlier one, although the clock is nearer.
+    habit: "a key further back than the clock", keys: [[9.5, 1], [3, 0], [9, 2], [3, 0], [50, 0]], subject: [0, 0], source: `
+var next_look = 1               # the colour that comes next
+var look = 1                    # the colour of the lamp
+var held                        # 1 when it must not go out
+
+fun main():
+    while 1:
+        sleep()
+        if KEYS & 1:
+            next_look = 3
+        if KEYS & 2:
+            held = 1
+        if (TIME >> 19) >= 1:
+            look = next_look
+        if (TIME >> 19) >= 2 and held == 0:
+            look = 0
+        screen[0] = look
+`,
+    told: ["Because you pressed the left key 1 second ago.", [
+      "This pixel was painted white 0.7 seconds ago, by `main`.",
+      "It was painted white because `look` (the colour of the lamp) had changed from 1 to 3.",
+      "`look` got this value because `next_look` (the colour that comes next) had changed from 1 to 3, 0.3 seconds earlier.",
+      "`next_look` changed at that moment because you pressed the left key 1 second ago.",
+    ], {
+      "Why at that moment?": ["It was painted at that moment because the clock ticked: the program does this at every tick, 64 times a second."],
+    }, "If you had not pressed the right key 0.8 seconds ago, this pixel would be dark."],
   },
 ];
 
@@ -563,6 +617,43 @@ test("two keys of which one would have been enough", () => {
   assert.equal(check.text, "Tested: this pixel would look the same without this key press. `main` would have painted it white 0.4 seconds later. But if you had not pressed the right key 1 second ago either, it would be dark.");
 });
 
+test("a key press whose work the next one would have done", () => {
+  const image = compile(`
+var place                       # where the pair stands
+
+fun dot(x):                     # paints one dot
+    screen[x] = 0xFFFF
+
+fun pair(x):                    # paints two dots
+    dot(x)
+    dot(x + 1)
+
+fun main():
+    while 1:
+        sleep()
+        if KEYS & 2:
+            place += 1
+            pair(place)
+`, { name: "pair" });
+  // The third dot is painted with the first press, and with the second one again.
+  const history = scripted(image, [[9.5, 2], [1, 0], [12, 2], [1, 0], [10, 0]]), [, second] = presses(history), story = explainPixel(history, history.cycle, 2 * 8, 0);
+  assert.equal(story.steps[0].text, "This pixel was painted white 0.4 seconds ago, by `pair` (paints two dots).");
+  const { instead, pair, text } = checkStep(history, story, story.steps.at(-1));
+  assert.deepEqual([instead.fn, instead.code, instead.isBefore, pair], ["pair", "screen[x] = 0xFFFF", false, { press: second, value: 0 }]);
+  assert.equal(text, "Tested: this pixel would look the same without this key press. `pair` would have painted it white 0.2 seconds later. But if you had not pressed the right key 0.2 seconds ago either, it would be dark.");
+});
+
+test("the key that starts a game, pressed again", () => {
+  const image = compile("fun main():\n    while 1:\n        sleep()\n        if KEYS & 32:\n            screen[0] = 0\n            screen[0] = 3\n", { name: "start" });
+  // Between the two there are more presses than those that are tried out around every press.
+  const others = Array.from({ length: 10 }, () => [[2, 1], [2, 0]]).flat(), history = scripted(image, [[9.5, 32], [2, 0], ...others, [9, 32], [1, 0], [9, 0]]);
+  const story = explainPixel(history, history.cycle, 0, 0), all = presses(history), key = story.steps.at(-1);
+  assert.deepEqual([key.press, story.isNeeded, story.either, story.also], [all.at(-1), false, null, null]);
+  const { outcome, instead, pair, text } = checkStep(history, story, key);
+  assert.deepEqual([outcome, instead.isBefore, pair], ["not needed", true, { press: all[0], value: 0 }]);
+  assert.equal(text, "Tested: this pixel would look the same without this key press. `main` had painted it white 0.8 seconds earlier, and nothing would have changed that. But if you had not pressed the start key 1 second ago either, it would be dark.");
+});
+
 test("what nothing has changed since the start, and what was written again", () => {
   const history = scripted(compile("var a = 7\nvar b\n\nfun main():\n    while 1:\n        sleep()\n        a = 7\n        if KEYS & 1:\n            b = 5\n", { name: "again" }), [[10, 1], [6, 0], [10, 0]]);
   const { steps, answer, isNeeded, branches } = explainVariable(history, history.cycle, "a");
@@ -656,6 +747,7 @@ test("the search finds the cheapest way", () => {
     }
     const further = search();
     further.to(() => false);                     // it has been everywhere, and still gives only what was asked for
+    ends.forEach((c, end) => assert.equal(further.to(({ id }) => id === end, most) !== null, c <= most));
     for (const s of [search(), further]) assert.deepEqual(s.all(() => true, most).map(way => way.link.node.id).sort(), ends.flatMap((c, i) => c <= most ? [i] : []));
   }
 });

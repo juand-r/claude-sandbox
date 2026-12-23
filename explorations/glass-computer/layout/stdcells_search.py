@@ -56,7 +56,7 @@ COST = {"metal": 2,            # a place on the grid, and a step up to the next 
         "bend": 4,
         "poly contact": 8,     # poly conducts badly, and a contact costs room
         "bar": 4,              # poly between two gates of one node
-        "single": 4,           # a drain of the p row with one contact instead of two
+        "single": 5,           # a drain of the p row with one contact; a second one costs two "metal"
         "single vdd": 1,
         "off centre": 1}       # per track between the middle and a contact; twice that for a pin
 
@@ -637,8 +637,10 @@ def search(name, landing=3, sideways=False, gaps=None, some=slice(None), conflic
     cell, start, least, plan = CELLS[name], time.time(), math.inf, None
     columns = len(_rows(cell)["n"][0])                   # there is room for one gap less
     for gaps in range(columns) if gaps is None else [gaps]:
-        found = sorted(orders(cell, gaps), key=lambda o: (spread(o), str(o)))
-        different = list({pattern(o, cell.pins): o for o in reversed(found)}.values())[::-1]
+        found, first = sorted(orders(cell, gaps), key=lambda o: (spread(o), str(o))), {}
+        for order in found:
+            first.setdefault(pattern(order, cell.pins), order)
+        different = list(first.values())
         chosen, can = range(len(different))[some], 0
         tell(f"{name}: {len(found)} orders with {gaps} gaps, {len(different)} different ones, {len(chosen)} to try")
         for i in chosen:

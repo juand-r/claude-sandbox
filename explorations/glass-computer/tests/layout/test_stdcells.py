@@ -6,7 +6,6 @@ The checks themselves (drc, lvs) are tested in test_check.py.
 import json
 import os
 import random
-import subprocess
 import sys
 from dataclasses import replace
 
@@ -18,9 +17,9 @@ import stdcells                                                                 
 import stdcells_search as search                                                 # noqa: E402
 from cells import CELLS, GND, VDD, fets                                          # noqa: E402
 from check import drc, extract, lvs                                              # noqa: E402
-from rules import GRID, ROW_H, WIRE                                              # noqa: E402
+from rules import GRID, ROW_H                                                    # noqa: E402
 from shapes import draw, label, new_layout, place, rect, stack, wire             # noqa: E402
-from stdcells import FILLS, NAMES, cell_shapes, choose                           # noqa: E402
+from stdcells import NAMES, cell_shapes, choose                                  # noqa: E402
 
 ABSTRACT = stdcells.abstract()
 

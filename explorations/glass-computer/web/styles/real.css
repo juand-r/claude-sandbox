@@ -1,1 +1,25 @@
-/* Styles of web/src/real.js. */
+/* The ring on a lit pixel of the falling piece, a hairline, and the question. */
+#ring { position: fixed; z-index: 2; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; color: var(--amber); opacity: 0; pointer-events: none; transition: opacity .25s; }
+#ring.shown { opacity: 1; pointer-events: auto; }
+#ring > * { position: absolute; display: block; }
+#ring i { inset: calc(50% - var(--r)); border: 2px solid #fffaf0; border-radius: 50%; box-shadow: 0 0 0 2px rgba(6, 6, 8, .7), inset 0 0 0 2px rgba(6, 6, 8, .5), 0 0 14px rgba(6, 6, 8, .8); }
+#ring b { left: calc(50% - .5px); bottom: calc(50% + var(--r) + 1px); width: 1px; height: var(--line); background: #fffaf0; box-shadow: 0 0 2px #000; opacity: .8; }
+#ring span { left: 50%; bottom: calc(50% + var(--r) + var(--line)); height: 26px; padding: 0 4px; transform: translateX(calc(var(--shift) - 50%)); white-space: nowrap; font-weight: 500; line-height: 24px; text-shadow: var(--shadow), 0 0 12px #000; }
+#ring:hover { color: var(--ink); }
+#ring:focus-visible { outline: none; }
+#ring:focus-visible i { outline: 2px solid var(--amber); outline-offset: 3px; }
+#ring.shown i { animation: ring-comes .7s cubic-bezier(.2, .7, .2, 1); }
+@keyframes ring-comes { from { transform: scale(2.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #ring.shown i { animation: none; } }
+
+/* What is real here. A dot stands at the simulator that is at work now. */
+.engines p { position: relative; }
+.engines p::before { content: ""; position: absolute; left: -12px; top: .52em; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); opacity: 0; transition: opacity .3s; }
+.engines p.now::before { opacity: 1; }
+.prose .counts { padding: 10px 0; line-height: 1.7; }
+.counts b, .checks .result { font: 500 15px/1.5 Code; color: var(--ink); }
+.checks { margin: 0; padding: 0; list-style: none; }
+.checks li { margin: 0 0 16px; }
+.checks b { font-weight: 600; color: var(--ink); }
+.prose .checks p { margin: 2px 0 0; }
+.prose .checks .result { font-size: 14px; }

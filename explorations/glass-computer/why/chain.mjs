@@ -10,7 +10,6 @@
 //
 // Runs in node and in a web worker.
 
-import { RAM_BASE, RAM_BYTES } from "../emu/machine.mjs";
 import { reasons } from "./gates.mjs";
 import { graphOf } from "./graph.mjs";
 import { targetOf } from "./moment.mjs";
@@ -160,16 +159,17 @@ function stationsOf(way, { subject }) {
  *    takes         id -> what it took over: [{ from, register } or { from, address, size } or
  *                  { from }]. from: the instruction that had left it. The last one is the place
  *                  in the program: `from` is a branch or a call that led there */
-class Way {
+export class Way {
   constructor(history, story) {
     this.graph = graphOf(history);
     this.program = programOf(history.image);
     this.press = story.steps.at(-1).press ?? null;
     this.takes = new Map();
     const [last, ...stops] = this.stops(story);
-    this.last = last;
+    this.last = this.first = last;               // first moves back in time from stop to stop
     this.takes.set(last, []);
-    this.first = stops.reduce((at, stop) => this.goOn(at, stop), last);
+    this.asksWhy = false;                        // is the question now why its statement ran at all, and not where a number came from?
+    stops.forEach((stop, i) => this.goOn(stop, i === stops.length - 1));
   }
 
   /** What the story names, the latest first. */
@@ -185,40 +185,62 @@ class Way {
     ]).filter(id => !isIdle(id));
   }
 
-  /** From an instruction on the way to the next thing that the story names. Returns the
-   *  instruction from which it goes on. */
-  goOn(at, stop) {
-    const { graph, program } = this, isSame = graph.instanceOf(stop) === graph.instanceOf(at);
-    if (stop === at) return at;
-    if ((!isSame || this.readsOutside(stop)) && (this.findNumbers(at, stop) || this.findChoices(at, stop))) return stop;
-    if (isSame) return at;                       // the question is why this statement ran at all. The next stop has the answer
-    for (let call = graph.callOf(at); call !== null && call >= stop; call = graph.callOf(at)) at = this.cameFrom(at, call);
-    if (graph.instanceOf(at) === graph.instanceOf(stop)) return at;
-    const branch = graph.branchesOf(graph.instanceOf(stop)).findLast(b => !program.isInner(graph.at(b.id)))?.id ?? stop;
-    if (!this.isFork(branch)) throw new Error(`no way from instruction ${graph.at(stop)} in cycle ${graph.cycle(stop)} to instruction ${graph.at(at)} in cycle ${graph.cycle(at)}`);
-    return this.cameFrom(at, branch);
+  /** Goes back to the next thing that the story names. isEnd: it is the last one. */
+  goOn(stop, isEnd) {
+    const { graph, first } = this, isSame = graph.instanceOf(stop) === graph.instanceOf(first), isRepeat = graph.statement(stop) === graph.statement(first);
+    if (this.asksWhy) this.findWhatLed(stop);
+    else if (stop !== first && (isEnd || !isSame) && (this.findNumbers(first, stop) || this.findChoices(first, stop))) this.first = stop;
+    else if (isSame) this.asksWhy = true;        // the next stop has the answer
+    // A step that stands for several repeats does not say what handed the number on between them.
+    else if (isRepeat && this.findNumbers(first, stop, () => true)) this.first = stop;
+    else throw new Error(`no number went from ${this.say(stop)} to ${this.say(first)}`);
   }
 
-  /** The program was at this instruction because of a branch or a call, or because a tick came. */
-  cameFrom(at, from) {
-    this.takes.get(at).push({ from });
+  say(id) {
+    return `instruction ${this.graph.at(id)} in cycle ${this.graph.cycle(id)}`;
+  }
+
+  /** The program came to the instruction `first` because of a test, a call, a tick or the end
+   *  of a loop that the story names. */
+  findWhatLed(stop) {
+    const { graph, program } = this, instance = graph.instanceOf(stop);
+    for (let call = graph.callOf(this.first); call !== null && call >= stop; call = graph.callOf(call)) this.cameFrom(call);
+    if (graph.instanceOf(this.first) === instance) return;
+    const branch = graph.branchesOf(instance).findLast(b => !program.isInner(graph.at(b.id)))?.id;
+    if (branch !== undefined) {
+      // If the other way of this branch can lead here, too, then the way it went had to pass
+      // another test. That one let the program come here, and this branch let it come there.
+      for (const inner of graph.openBranches(graph.instanceOf(this.first))) if (inner > branch && !this.hangsOn(branch)) this.cameFrom(inner);
+      this.cameFrom(branch);
+      this.asksWhy = false;
+    } else if (this.isFork(stop)) {
+      this.cameFrom(stop);                       // a tick, or the jump of a `break`
+    }                                            // else it is a `return` that ended a loop. The next stop says why it ran
+  }
+
+  /** Can the program only come to the instruction `first` if a branch goes the way it did? */
+  hangsOn(branch) {
+    const { graph, program: { code } } = this, at = graph.at(branch), taken = graph.at(graph.next(branch));
+    const other = [at + 1, at + code[at].imm / WORD].find(place => place !== taken);
+    return !this.reachedFrom([other], at).has(graph.at(this.first));
+  }
+
+  /** The program was at the instruction `first` because of another one, a branch, a call, a jump or a sleep. */
+  cameFrom(from) {
+    this.takes.get(this.first).push({ from });
     this.takes.set(from, []);
-    return from;
+    this.first = from;
   }
 
-  /** Does an instruction read the keys, the time or a table? */
-  readsOutside(id) {
-    const offset = this.graph.address(id) - RAM_BASE;
-    return this.program.code[this.graph.at(id)].isLoad && !(offset >= 0 && offset < RAM_BYTES);
-  }
-
-  /** Finds all instructions through which a number went from `stop` to `at`. Returns false if
-   *  there are none. */
-  findNumbers(at, stop) {
-    const known = new Map([[stop, true]]), found = new Map();
+  /** Finds all instructions through which a number went from `stop` to `at`. Between the two may
+   *  lie only instructions of the statement of `at`, and those that merely hand on, or those
+   *  that pass another test. Returns false if there are none. */
+  findNumbers(at, stop, isAllowed = null) {
+    const { graph, program: { handsOn, runtime } } = this, statement = graph.instanceOf(at), known = new Map([[stop, true]]), found = new Map();
+    const isInside = isAllowed ?? (id => handsOn[graph.at(id)] || runtime[graph.at(id)] || graph.instanceOf(id) === statement);
     const arrives = id => {                      // does something from `stop` arrive at this instruction?
       if (known.has(id)) return known.get(id);
-      const good = this.sources(id, stop).filter(({ from }) => from === stop || from > stop && this.isInside(from, id) && arrives(from));
+      const good = this.sources(id, stop).filter(({ from }) => from === stop || from > stop && isInside(from) && arrives(from));
       if (good.length > 0) found.set(id, good);
       known.set(id, good.length > 0);
       return good.length > 0;
@@ -244,13 +266,6 @@ class Way {
       }
     }
     return isFound;
-  }
-
-  /** Between two things that the story names lie only instructions of the same statement, and
-   *  those that merely hand on. */
-  isInside(from, id) {
-    const { graph, program: { handsOn, runtime } } = this, at = graph.at(from);
-    return handsOn[at] || runtime[at] || graph.instanceOf(from) === graph.instanceOf(id);
   }
 
   /** Everything that an instruction could have taken over. */
@@ -288,8 +303,8 @@ class Way {
    *  been another number. In a and b with two zeros it would not. Then the last branch counts,
    *  as in graph.reads(). */
   choices(from, register, reader) {
-    const { graph } = this, instance = graph.instanceOf(from), isInside = graph.instanceOf(reader) === instance;
-    const passed = graph.branchesOf(instance).filter(b => b.id < reader && from < b.joined && (b.joined <= reader || !isInside)).map(b => b.id);
+    const { graph } = this, instance = graph.instanceOf(from), isOver = reader > graph.lastOf(instance);
+    const passed = graph.branchesOf(instance).filter(b => b.id < reader && from < b.joined && (b.joined <= reader || isOver)).map(b => b.id);
     const decisive = passed.filter(branch => {
       const other = graph.flipped(branch);
       return other === null || other.regs[register] !== graph.written(from);
@@ -308,15 +323,21 @@ class Way {
 
   /** Is there a way from a branch in a routine to its end that does not lead through instruction `at`? */
   canAvoid(branch, at) {
-    const { code } = this.program, target = i => i + code[i].imm / WORD, open = [branch + 1, target(branch)], seen = new Set([at]);
-    for (const i of open) {
-      if (seen.has(i)) continue;
-      seen.add(i);
-      if (code[i].name === "jalr") return true;
-      if (code[i].isBranch || code[i].name === "jal") open.push(target(i));
-      if (code[i].name !== "jal") open.push(i + 1);
+    const { code } = this.program;
+    return [...this.reachedFrom([branch], at)].some(i => code[i].name === "jalr");
+  }
+
+  /** All instructions of a function to which some of them can lead, but not through instruction `wall`. */
+  reachedFrom(open, wall) {
+    const { code } = this.program, reached = new Set();
+    while (open.length > 0) {
+      const i = open.pop(), { name, rd, imm, isBranch } = code[i] ?? {}, isJump = name === "jal" && rd === 0;
+      if (i === wall || reached.has(i)) continue;
+      reached.add(i);
+      if (isBranch || isJump) open.push(i + imm / WORD);
+      if (!isJump && name !== "jalr" && name !== "ecall") open.push(i + 1);
     }
-    return false;
+    return reached;
   }
 
   /** Does an instruction leave the place where the program goes on? */

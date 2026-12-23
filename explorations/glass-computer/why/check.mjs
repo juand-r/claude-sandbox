@@ -10,9 +10,10 @@
 // looked at in the same moment, when both programs are at rest.
 
 import { BEFORE, graphOf } from "./graph.mjs";
-import { fork, presses } from "./history.mjs";
+import { beginOf, fork, presses } from "./history.mjs";
 import { momentOf, targetOf, without } from "./moment.mjs";
 import { programOf } from "./program.mjs";
+import { painterOf } from "./steps.mjs";
 import { Words } from "./words.mjs";
 
 const PRESSES_AROUND = 6;                        // so many before and so many after a key press are tried out together with it
@@ -50,16 +51,23 @@ class Check {
     return { ...result, pixelBefore: before, text: new Words(program, { cycle, subject, value: before, who }).tested(step, result) };
   }
 
-  /** The store that gives the target its value without the step: { cycle, pc, line, code, fn, usual }.
-   *  usual: the cycle of the store that did so in the story. null if it is the same one. */
+  /** The store that gives the target its value without the step: { cycle, pc, line, code, fn, usual,
+   *  isBefore }. usual: the cycle of the store that did so in the story. isBefore: it really
+   *  happened, before the step, and nothing would have changed the target since then. null if it
+   *  is the same store as in the story, or if the target would be as it was at the start. */
   instead(until) {
-    const { history, step, story: { steps: [last] }, program, target: { address, mask } } = this;
-    const graph = graphOf(fork(history, step.change, until)), store = graph.lastStoreTo(address, mask, until);
-    const id = store === BEFORE ? BEFORE : graph.lastChange(address, mask, store);
-    if (id === BEFORE) return null;
+    const { history, step, story: { steps: [last], subject }, program, target: { address, mask } } = this;
+    const lastChange = (graph, cycle) => {
+      const store = graph.lastStoreTo(address, mask, cycle);
+      return { graph, id: store === BEFORE ? BEFORE : graph.lastChange(address, mask, store) };
+    };
+    const world = lastChange(graphOf(fork(history, step.change, until)), until), isBefore = world.id === BEFORE;
+    const { graph, id } = isBefore ? lastChange(graphOf(history), beginOf(step.change)) : world;
+    if (id === BEFORE || program.inStart(graph.at(id))) return null;
     const cycle = graph.cycle(id), at = graph.at(id), statement = program.statements[program.stmt[at]];
     if (cycle === last.cycle && 4 * at === last.pc) return null;
-    return { cycle, pc: 4 * at, line: statement.line, code: statement.text, fn: program.functions[program.fn[at]].name, usual: last.cycle };
+    const fn = subject.name === undefined ? painterOf(graph, id) : program.functions[program.fn[at]].name;
+    return { cycle, pc: 4 * at, line: statement.line, code: statement.text, fn, usual: last.cycle, isBefore };
   }
 
   /** What the target would be without several things, or its present value if that cannot be found out. */
@@ -68,11 +76,13 @@ class Check {
     return failure === null ? this.target.look(machine) : this.before;
   }
 
-  /** Another key press that is not needed either, but one of the two is: { press, value }, or null. */
+  /** Another key press that is not needed either, but one of the two is: { press, value }, or
+   *  null. Tried are the ones around it, and the last one of the same key before it: the key
+   *  that starts a game is not pressed often, but it does the same each time. */
   withPress() {
-    const { history, step: { press }, before, moment } = this, all = presses(history).filter(p => p.down < moment.cycle);
-    const near = all.filter(p => p.index !== press.index && Math.abs(p.index - press.index) <= PRESSES_AROUND);
-    near.sort((a, b) => Math.abs(a.index - press.index) - Math.abs(b.index - press.index) || b.index - a.index);
+    const { history, step: { press }, before, moment } = this, others = presses(history).filter(p => p.down < moment.cycle && p.index !== press.index);
+    const distance = p => Math.abs(p.index - press.index), same = others.findLast(p => p.key === press.key && p.index < press.index);
+    const near = others.filter(p => distance(p) <= PRESSES_AROUND || p === same).sort((a, b) => distance(a) - distance(b) || b.index - a.index);
     for (const other of near) {
       const value = this.valueWithout([{ press }, { press: other }]);
       if (value !== before && this.valueWithout({ press: other }) === before) return { press: other, value };

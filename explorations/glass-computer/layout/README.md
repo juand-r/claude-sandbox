@@ -12,6 +12,71 @@ Three files are the ground for everything drawn on the chip.
 `tests/layout/test_check.py`: `.venv/bin/python -m pytest -q tests/layout/test_check.py`
 takes about half a minute.
 
+The parts of the chip are drawn by `stdcells.py`, `rom.py` and `ram.py`. Four more files make
+one drawing of it and take the transistors out again. They are explained in the next section.
+
+| file | what it does |
+|---|---|
+| `chip.py` | puts the whole chip together, `build/glass.oas`, and checks it |
+| `extract.py` | reads the transistors out of `build/glass.oas` and writes `build/extracted.tnet` |
+| `compare.py` | compares a list of drawn transistors with the circuit and finds the names of the nets |
+| `build.sh` | the whole chain, from the sources to the checked chip |
+
+## The whole chip
+
+    layout/build.sh                         everything, with the game
+    layout/build.sh PROGRAM.pane            everything, with another program
+    layout/build.sh PROGRAM.pane program    only what a new program changes; cells and wires stay
+
+The promise of this project is that the transistors on the page are the ones that were checked.
+So the drawing is made once and is then read again by everything that follows:
+
+    placement.json, routes.json, program  ->  chip.py draw   ->  glass.oas
+    glass.oas  ->  chip.py check     design rules, and KLayout compares it with the circuit
+    glass.oas  ->  extract.py        extracted.tnet, which engine T runs in the checks and on the page
+    chip.json  ->  tests/chip/page_data.py     compares what the page draws with glass.oas
+
+**The drawing.** The top cell holds one copy of each gate, filler and memory, where
+`placement.json` puts it, and one flat cell with all wires. A filler is a gate without
+transistors. It continues the wells and the supply rails through the gaps. The bits of the
+program are transistors in the memories. The word GLASS and the year stand on metal 5 near the
+edge. `chip.py` looks for the free place that is nearest to the lower right corner, so that they
+stay 16 lambda away from all other metal of this layer. They are connected to nothing.
+
+**Two comparisons.** Both look at every transistor, with its width and length. They share the drawing
+and the circuit, but nothing between.
+
+| | `chip.py check` | `extract.py` |
+|---|---|---|
+| finds the transistors with | KLayout | counting painted points, see its first lines |
+| knows of the names | all of them, written into the drawing before | those of the 13 pads |
+| compares with | KLayout's NetlistComparer | `compare.py` |
+| then looks at | | the name at every pin of every gate and memory |
+
+The second one finds the name of a net from the way it is connected. Nothing else flows from the
+circuit into `extracted.tnet`. A few nets could be exchanged with each other and the circuit would be
+the same, for example two bits of the instruction that are 1 in every instruction. There the
+place decides.
+
+**Strength.** Engine T wants to know how strong a transistor is. That is read off its drawn size
+(`strength()` in `tsim/process.py`): a p transistor longer than 2 lambda is weak (1), an n transistor
+4 wide opens the way to a memory cell (2), every other is ordinary (3). If a transistor is drawn as
+several fingers, the sum of their widths counts.
+
+**Capacitance.** Each net has the capacitance of its drawn metal and poly, by area and edge, of its
+sources and drains, and of the gates that it works. The constants and their sources are in
+`tsim/process.py`. Half of the sides of all wires are taken to have a neighbour.
+
+**The page.** `tests/chip/page_data.py` loads `chip.json` and `chip.bin` with the page's own programs, puts
+all rectangles and all tiles together again, and compares every layer point by point with `glass.oas`. Every
+rectangle must lie on the net that the page gives it, and every transistor must be where the drawing has it,
+with the same net at its gate. It also makes sure that `glass.oas` is the file that passed the check, and that
+the page simulates the transistors that were extracted from it.
+
+**Tests.** `.venv/bin/python -m pytest -q tests/chip` builds a small chip, 851 gates with real memories,
+in the same way, and damages it. The list of damages is at the top of `tests/chip/test_chip.py`. It takes
+a little more than a minute on a quiet core.
+
 ## Shapes
 
 A drawing is a list of rectangles `(layer, x0, y0, x1, y1, node)`. Coordinates

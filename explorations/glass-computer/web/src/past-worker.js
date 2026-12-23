@@ -142,8 +142,8 @@ const answer = {
    *  chip.nets, or like ram.q[3][17] and rom2.bl[5] inside a memory block; gates as in
    *  chip.cells.names; transistors { cell, n, gate } or { block, part, row, col, n, gate }, where
    *  gate is the net that switches it. */
-  chain({ story: number }) {
-    const { history: then, story } = find(stories, number, "story"), found = chain(then, story, theChip());
+  chain({ story: number, branch }) {
+    const { history: then, story } = find(stories, number, "story"), found = chain(then, branch < 0 ? story : { ...story, steps: story.branches[branch].steps }, theChip());
     if (!found) return null;
     const { circuit } = chip, { cells } = circuit.netlist, name = (net) => circuit.name(net);
     const where = (fet) => {

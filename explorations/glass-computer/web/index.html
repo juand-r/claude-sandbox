@@ -20,50 +20,62 @@
   <canvas id="text"></canvas>
 </main>
 
+<!-- The part of the window that is left for the chip. The camera asks for its place (insets in ui.js). -->
+<div id="free"></div>
+
 <header id="intro">
   <h1>Glass</h1>
-  <p>This is one computer chip, and this is the game it is running. <span id="invite"></span></p>
+  <p>This is one computer chip, and this is the game it is running.</p>
+  <p><span class="mouse">Click</span><span class="finger">Tap</span> any lit pixel to ask why it is lit.</p>
 </header>
 
 <nav id="where" aria-label="Where you are"></nav>
 
-<nav id="tools" aria-label="Tools"></nav>
+<div id="side">
+  <nav id="tools" aria-label="Tools"></nav>
+  <section id="zoom" aria-label="Zoom">
+    <button id="closer" type="button" title="Closer (+)" aria-label="Closer"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <div id="ruler">
+      <div id="levels"></div>
+      <div id="track" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Zoom" aria-valuemin="0" aria-valuemax="100"><canvas></canvas></div>
+    </div>
+    <button id="further" type="button" title="Further away (-)" aria-label="Further away"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button id="whole" type="button" title="The whole chip (0)" aria-label="The whole chip"><svg viewBox="0 0 24 24"><path d="M5 9V5h4M15 5h4v4M19 15v4h-4M9 19H5v-4"/></svg></button>
+  </section>
+</div>
 
 <section id="scale" aria-label="Scale">
   <div id="bar"><i></i><span></span></div>
-  <p id="clock"></p>
+  <p id="clock"><span></span> <button id="present" type="button" hidden>Back to now</button></p>
 </section>
+
+<p id="player" aria-live="polite"></p>
 
 <section id="transport" aria-label="Time">
-  <button id="pause" type="button" title="Pause or go on (P)"><svg viewBox="0 0 24 24"><path class="on" d="M8 5v14M16 5v14"/><path class="off" d="M8 5l11 7-11 7z"/></svg><span class="hidden">Pause</span></button>
-  <button id="step" type="button" title="One instruction (.)"><svg viewBox="0 0 24 24"><path d="M6 5l9 7-9 7zM18.5 5v14"/></svg><span class="hidden">One instruction</span></button>
+  <button id="tick-back" type="button" title="Back by one tick, 1/64 second (&lt;)" aria-label="Back by one tick"><svg viewBox="0 0 24 24"><path d="M20 6.5L13 12l7 5.5zM11.5 6.5l-7 5.5 7 5.5z"/></svg></button>
+  <button id="step-back" type="button" title="Back by one instruction (,)" aria-label="Back by one instruction"><svg viewBox="0 0 24 24"><path d="M17 6l-8 6 8 6zM6 6v12"/></svg></button>
+  <button id="pause" type="button" title="Pause or go on (P)" aria-label="Pause"><svg viewBox="0 0 24 24"><path class="on" d="M8.5 5v14M15.5 5v14"/><path class="off" d="M8 5l11 7-11 7z"/></svg></button>
+  <button id="step" type="button" title="One instruction (.)" aria-label="One instruction"><svg viewBox="0 0 24 24"><path d="M7 6l8 6-8 6zM18 6v12"/></svg></button>
+  <button id="tick" type="button" title="One tick, 1/64 second (&gt;)" aria-label="One tick"><svg viewBox="0 0 24 24"><path d="M4 6.5l7 5.5-7 5.5zM12.5 6.5l7 5.5-7 5.5z"/></svg></button>
   <label id="speed"><span class="hidden">Speed of the chip</span><input type="range" min="0" step="1"></label>
   <button id="auto" type="button" title="Let the zoom set the speed" aria-pressed="true">follows zoom</button>
-  <button id="gauge" type="button" title="Speed" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4.5 17a8.5 8.5 0 1 1 15 0M12 14l4-5"/></svg><span class="hidden">Speed</span></button>
-</section>
-
-<section id="zoom" aria-label="Zoom">
-  <button id="closer" type="button" title="Closer (+)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="hidden">Closer</span></button>
-  <div id="ruler" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Zoom" aria-valuemin="0" aria-valuemax="100"></div>
-  <button id="further" type="button" title="Further away (-)"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg><span class="hidden">Further away</span></button>
-  <button id="whole" type="button" title="The whole chip (0)"><svg viewBox="0 0 24 24"><path d="M5 9V5h4M15 5h4v4M19 15v4h-4M9 19H5v-4"/></svg><span class="hidden">The whole chip</span></button>
+  <button id="gauge" type="button" title="Speed" aria-label="Speed" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4.5 17a8.5 8.5 0 1 1 15 0M12 14l4-5"/></svg></button>
 </section>
 
 <section id="pads" aria-label="Game keys">
+  <button type="button" data-key="left" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button type="button" data-key="right" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
   <button type="button" data-key="start">Start</button>
-  <div>
-    <button type="button" data-key="left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span class="hidden">Left</span></button>
-    <button type="button" data-key="right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><span class="hidden">Right</span></button>
-  </div>
-  <div>
-    <button type="button" data-key="down"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg><span class="hidden">Down</span></button>
-    <button type="button" data-key="drop"><svg viewBox="0 0 24 24"><path d="M6 6l6 6 6-6M6 12l6 6 6-6"/></svg><span class="hidden">Drop</span></button>
-    <button type="button" data-key="turn"><svg viewBox="0 0 24 24"><path d="M18.5 12a6.5 6.5 0 1 1-2.2-4.9M16.8 3.4v4h-4"/></svg><span class="hidden">Turn</span></button>
-  </div>
+  <button type="button" data-key="down" aria-label="Down"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
+  <button type="button" data-key="drop" aria-label="Drop"><svg viewBox="0 0 24 24"><path d="M6 6l6 6 6-6M6 12l6 6 6-6"/></svg></button>
+  <button type="button" data-key="turn" aria-label="Turn"><svg viewBox="0 0 24 24"><path d="M18.5 12a6.5 6.5 0 1 1-2.2-4.9M16.8 3.4v4h-4"/></svg></button>
 </section>
 
-<aside id="card" aria-live="polite" hidden></aside>
+<section id="growth" aria-label="How much differs" hidden></section>
+<section id="strip" aria-label="The last minute"></section>
+
 <aside id="panel" hidden></aside>
+<aside id="card" aria-live="polite" hidden></aside>
 <p id="caption" aria-live="polite" hidden></p>
 <button id="leave" type="button">Leave the dive</button>
 <div id="error" role="alert" hidden></div>

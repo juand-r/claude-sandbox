@@ -620,10 +620,13 @@ export class Labels {
     const { pen, camera } = this, { left, right, top, bottom } = camera.inset, r = BADGE / 2 + 6;
     const at = this.thread.stops.map(({ rect: [x0, y0, x1, y1] }) => camera.toScreen((x0 + x1) / 2, (y0 + y1) / 2));
     this.badges = at.map(([x, y], index) => ({ x: clamp(x, left + r, this.width - right - r) - BADGE / 2, y: clamp(y, top + r, this.height - bottom - r) - BADGE / 2, w: BADGE, h: BADGE, index }));
+    // Without a line, a number at the edge of the window would point at nothing.
+    if (!this.thread.joined) this.badges = this.badges.filter(({ index }) => at[index][0] > left - r && at[index][0] < this.width - right + r && at[index][1] > top - r && at[index][1] < this.height - bottom + r);
     for (let round = 0; round < 40; round++) for (const a of this.badges) for (const b of this.badges) if (a !== b) {
       const dx = b.x - a.x + 0.01 * (b.index - a.index), dy = b.y - a.y, d = Math.hypot(dx, dy), need = BADGE + 4 - d;
       if (need > 0) for (const [o, s] of [[a, -0.5], [b, 0.5]]) { o.x += (s * need * dx) / d; o.y += (s * need * dy) / d; }
     }
+    if (!this.thread.joined) return;
     const points = this.badges.map((b) => [b.x + BADGE / 2, b.y + BADGE / 2]);
     pen.strokeStyle = INK; pen.lineWidth = 1; pen.globalAlpha = 0.7 * lamp;
     pen.beginPath();

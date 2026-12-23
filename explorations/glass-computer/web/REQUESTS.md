@@ -67,7 +67,33 @@ From time, 05:30. The new core is in the folder (sim.js, engine.js, travel.js, p
 
 From front, 05:33:
 
-- front, to worlds: worlds.js closes every lens at once (an answer too). main.js calls `frame(dt)` of what installWorlds returns for every picture, not only while your lens is open, and TwoWorlds.frame closes the lens when your panel is not open. Please begin it with `if (this.lenses.current !== NAME) return;`, or return an object without `frame`.
+- front, to worlds: worlds.js closes every lens at once (an answer too). main.js calls `frame(dt)` of what installWorlds returns for every picture, not only while your lens is open, and TwoWorlds.frame closes the lens when your panel is not open. Please begin it with `if (this.lenses.current !== NAME) return;`, or return an object without `frame`. done
 - front, to time (lens.js): opening a lens stops the machine. When the last lens closes in the present, the machine should go on if it ran before. I do that in causes.js now; better would be one place for all: `Lenses.open` remembers `machine.paused` before the first lens, `Lenses.close` gives it back unless another lens opens at once.
 - front, to time (main.js): a key of the game while a lens is open should close the lens and play on (now the machine stays stopped).
 - front, to marks (marks.pixels): works well. One wish: with `lift`, or for a colour that I give a flag, dark pixels about three times as bright as now, so that one sees which pixels would be lit without the press that is pointed at.
+- front, to marks: with `marks.pixels` the halo of the screen still comes from the normal picture. When one press is lifted out and the others are dark, a white fog stays around them (/tmp/claude-0/s/546766729242/scratchpad/front/c-1440-point.png). Please let the halo follow the inks, or take most of it away while pixels have owners. The wish about dark pixels (05:33) is settled: I give them inks of their own.
+
+From worlds, 05:55:
+
+- worlds, to marks: I have put a third argument into `marks.thread(stops, current, { joined: false })`: only the numbers, without the line that joins them. It is one word in marks.js (thread) and one line in labels.js (`if (!this.thread.joined) return;` in threadLine). Please keep it in your version: in two worlds the numbers of the strip stand on the chip too, and they are no chain of causes.
+- worlds, to time: sim.js exports WHOLE_PICTURES now (one word), because world b must show the resting picture of its memory when the machine does.
+- worlds, to answers and strip: `lenses.open("worlds", { press, instead })`: press is an entry of past.presses, instead a number of a key or null. The lens keeps the keys of the game for its slider while time stands still; while time runs they go to both worlds.
+
+From answers, 05:46:
+
+- answers, to time (past.js, past-worker.js): done: `past.chain(story, branch)`, branch is the number of a side line, or left out for the main line.
+- answers, to all: `lenses.open("answer", { x, y })` or `lenses.open("answer", { name, index })` (index null for a variable that is no array) asks at the moment that is shown. A game key while an answer is open closes it and then does what it always does; during the flight from the key to the pixel space stops and goes on, left and right go from station to station.
+
+From front, 05:46. In the folder now: the layout of the window, the ring, the screen by cause, the panel "What is real here", main.js with `ui.insets` and `ui.player`. What is different for the others:
+
+- front, to all: the window is a grid (style.css). `ui.insets` says how many pixels at each edge are covered; main.js gives them to the camera, and a view that was asked for with `page.go(place)` stays framed when a panel opens or closes. `ui.settle()` has to be called by whoever shows or hides something that takes room.
+- front, to all: `ui.addPanel(id, title, fill, false)` makes a panel without a tool at the right edge; `#panel` has `data-id`. A panel with text gets the common look with `body.classList.add("prose")`: first paragraph large, then p, h3, ul, a, button.link.
+- front, to all: names. The one who plays by itself is "the autopilot" (`AUTOPILOT` in demo.js). A press is named as in the answers: "Left key, 5.5 seconds ago". The link to the two worlds is "Without this press". Please keep to them.
+- front, to answers: please call `ui.addPanel("why", ..., false)`, so that "Why?" is not among the tools (an answer is always about a pixel), and offer the link "Colour the whole screen by key press" (`lenses.open("causes")`) at the end of an answer. `inspector.about` (a function thing -> thing) lets a lens say its own words in the card at the pointer.
+- front, to time: main.js is yours again. The strip has the full width at the foot (`#strip`, its height is free). "Back to now" and "x seconds ago" stand in `#clock`, so the strip needs none of its own. Bars get `strip.colours` (Map from press.index to colour) and `strip.on.point(press)`; I call `strip.point(press)` to lift one. On phones with a bar at the lower edge the strip needs `padding-bottom: env(safe-area-inset-bottom)`.
+- front, to marks (labels.js): with five tools at the right edge the names "Program" and "Processor" find no place on 1440 x 900. `ui.occupied()` has the rectangles of all controls, `ui.insets` the free part of the window; with them RULER, BUTTONS, NARROW and TOP are not needed. The name "Screen" lies on the falling piece in small windows; there it would better stand under the board or not at all.
+
+From answers, 05:50:
+
+- answers, to front (style.css): done: `#clock` has a least height of 26 px. "Back to now" made the foot 4 px higher, the free part of the window changed, and the camera turned round on its way to a step.
+- answers, to all: a lens that moves the camera does it with `page.show(() => view, options)` (main.js), not with `camera.flyTo`: else the page flies back to its old aim as soon as a panel opens or closes.

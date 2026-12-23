@@ -416,6 +416,21 @@ def test_capacitance_agrees_with_klayout(what, tmp_path):
     assert compared == len(ours), sorted(set(ours) - set(nets))[:5]
 
 
+# ---- strengths ------------------------------------------------------------------------------------------
+
+def test_a_finger_has_the_strength_of_the_whole_transistor():
+    """Nets: 1 gnd, 2 vdd, 3 to 5 signals. (type, gate, source, drain, width, length) -> strength."""
+    wanted = [((0, 3, 1, 4, 4, 2), 3), ((0, 3, 4, 1, 4, 2), 3),       # two fingers of 4, one turned over: 8 wide
+              ((0, 3, 4, 5, 4, 2), 2),                                # 4 wide and alone: the way to a memory cell
+              ((1, 1, 2, 4, 4, 8), 1), ((1, 1, 2, 4, 4, 8), 1),       # two loads side by side stay weak
+              ((1, 3, 2, 4, 16, 2), 3)]
+    columns = np.array([t for t, _ in wanted]).T
+    drawn = extract.Drawn(*columns, box=np.zeros((len(wanted), 4), int), cap=np.zeros(6), seen={})
+    names, arrays = extract.simulator_file(drawn, ["", "gnd", "vdd", "a", "b", "c"])
+    assert names == ["gnd", "vdd", "a", "b", "c"]
+    assert arrays["strength"].tolist() == [s for _, s in wanted]
+
+
 # ---- the page ---------------------------------------------------------------------------------------------
 
 def test_the_page_shows_the_drawing(folder):
@@ -454,6 +469,26 @@ def test_damaged_page_data_are_found(folder, parts):
     wrong, _ = page_data.check(folder, os.path.join(folder, "program.json"), page)
     missing = [e for e in expected if not any(line.startswith(e) for line in wrong)]
     assert not missing, (missing, wrong[:10])
+
+
+def test_files_that_do_not_belong_together_are_found(folder, tmp_path):
+    names = [chip.FILE] + [kind + end for kind in ("chip", "extracted") for end in (".tnet", ".tnet.json")]
+    for name in names:
+        shutil.copy(os.path.join(folder, name), tmp_path)
+
+    def checked(ok, file):
+        with open(tmp_path / chip.CHECKED_FILE, "w") as f:
+            json.dump({"ok": ok, "file": file}, f)
+        return page_data.other_files(str(tmp_path))
+    good = chip.fingerprint(tmp_path / chip.FILE)
+    assert checked(True, good) == []
+    assert checked(False, good) == checked(True, "another") == [f"{chip.FILE} is not the drawing that passed layout/chip.py check"]
+    with open(tmp_path / "chip.tnet", "r+b") as f:                 # the strength of one transistor
+        f.seek(5000)
+        byte = f.read(1)[0]
+        f.seek(5000)
+        f.write(bytes([byte ^ 1]))
+    assert checked(True, good) == ["chip.tnet is not extracted.tnet"]
 
 
 def test_the_page_with_another_program_is_found(folder, parts, tmp_path):

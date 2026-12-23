@@ -11,7 +11,9 @@ tile of every array, turned and left out as the page does it. Then
 - the page must have exactly the transistors of build/extracted.tnet: same place, same type,
   same net at the gate, the ones in the memory blocks included,
 - the numbers that lead from the nets of the page to those of the simulator must be right,
-- the page must have every gate of the netlist where placement.json puts it.
+- the page must have every gate of the netlist where placement.json puts it,
+- build/glass.oas must be the file that passed "layout/chip.py check", and chip.tnet, which the page
+  simulates, must be extracted.tnet.
 """
 import argparse
 import json
@@ -27,7 +29,7 @@ sys.path[:0] = [os.path.join(ROOT, d) for d in ("layout", "hw", "tsim")]
 import flatten                                                         # noqa: E402
 import ram                                                             # noqa: E402
 import rom                                                             # noqa: E402
-from chip import FILE, LETTERS_FILE, bank_words, load                  # noqa: E402
+from chip import CHECKED_FILE, FILE, LETTERS_FILE, bank_words, fingerprint, load      # noqa: E402
 from extract import extract, paint, read_boxes, sheet_size             # noqa: E402
 
 NOTHING = -1                       # net of a rectangle without one
@@ -169,6 +171,8 @@ def check(folder, program, page=None):
         there, wanted = own[seen], np.concatenate(page.nets[layer])
         for k in np.flatnonzero(wanted == NOTHING).tolist() if layer != "nwell" else []:
             place = (layer, *shown[layer][k].tolist())
+            if place in letters and there[k] != NOTHING:
+                wrong.append(f"the letters touch {names[there[k]]} at {place}")
             wanted[k] = page.inner.get(place, NOTHING)
             if wanted[k] == NOTHING and layer not in SILENT and place not in letters:
                 wrong.append(f"{place} has no net on the page")
@@ -191,6 +195,16 @@ def check(folder, program, page=None):
                    f"compared with {sum(map(len, boxes.values()))} rectangles and {len(in_drawing)} transistors of the drawing")
 
 
+def other_files(folder):
+    """What is wrong with the files: the page must simulate the transistors of the drawing that passed the checks."""
+    def of(name):
+        return fingerprint(os.path.join(folder, name))
+    with open(os.path.join(folder, CHECKED_FILE)) as f:
+        checked = json.load(f)
+    wrong = [] if checked["ok"] and checked["file"] == of(FILE) else [f"{FILE} is not the drawing that passed layout/chip.py check"]
+    return wrong + [f"chip{end} is not extracted{end}" for end in (".tnet", ".tnet.json") if of("chip" + end) != of("extracted" + end)]
+
+
 def own_numbers(drawn, arrays, places):
     """For each net of the fresh extraction its number in extracted.tnet. Also makes sure that the file belongs to this drawing."""
     with np.load(places) as f:
@@ -211,6 +225,7 @@ if __name__ == "__main__":
     p.add_argument("--build", default=os.path.join(ROOT, "build"))
     a = p.parse_args()
     wrong, numbers = check(a.build, a.program)
+    wrong += other_files(a.build)
     print("\n".join(wrong[:40]) + f"\n{len(wrong)} things are wrong" if wrong else "The page shows the checked drawing.")
     print(numbers)
     sys.exit(1 if wrong else 0)

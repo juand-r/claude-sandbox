@@ -1,15 +1,17 @@
 // The speaker: a square wave with the frequency that the tone generator of the chip
-// has now. It starts only after the viewer has touched something, as browsers demand.
+// has now. It is silent until the viewer switches it on.
 import { CLOCK } from "./engine.js";
 
 const VOLUME = 0.05, SOFT = 0.004;              // SOFT: seconds of fading, against clicks
 const LOWEST = 30, HIGHEST = 9000;              // Hz that are worth playing
 
 export class Speaker {
-  constructor() { this.muted = false; this.context = null; }
+  constructor() { this.on = false; this.context = null; }
 
-  /** Call this from a click or key press. */
+  /** On or off. Call this from a click or key press, or the browser keeps it silent. Returns whether it is on. */
+  toggle() { this.on = !this.on; this.wake(); return this.on; }
   wake() {
+    if (!this.on) return;
     if (!this.context) {
       const context = this.context = new AudioContext();
       this.wave = new OscillatorNode(context, { type: "square", frequency: 440 });
@@ -24,7 +26,7 @@ export class Speaker {
   /** tone: the TONE register (half period in cycles, minus one). rate: cycles per second now. */
   follow(tone, rate) {
     if (!this.context) return;
-    const pitch = rate / 2 / (tone + 1), on = tone > 0 && !this.muted && rate > CLOCK / 8 && pitch > LOWEST && pitch < HIGHEST;
+    const pitch = rate / 2 / (tone + 1), on = tone > 0 && this.on && rate > CLOCK / 8 && pitch > LOWEST && pitch < HIGHEST;
     const now = this.context.currentTime;
     if (on) this.wave.frequency.setValueAtTime(pitch, now);
     this.gain.gain.setTargetAtTime(on ? VOLUME : 0, now, SOFT);

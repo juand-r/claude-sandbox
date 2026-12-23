@@ -1,17 +1,20 @@
-// The opening of two worlds: about sixteen seconds in which one wire that differs grows into another
+// The opening of two worlds: about eighteen seconds in which one wire that differs grows into another
 // picture. The camera goes the way of the difference: from the pad along its wire to two flip-flops,
 // then to the rows of the program where the ways part. From there it goes back until the whole
-// chip is in view, and time runs faster and faster, on the logarithmic clock of the strip.
+// chip is in view, and time runs faster and faster, on the logarithmic clock of the strip. It stands
+// still for a moment at everything that has a name.
 //
 // The film begins while the worker still looks for what it will show. If the next scene is not
 // known yet, the present one stands a little longer.
 import { KEY_DELAY } from "../../why/history.mjs";
 import { TICK } from "./engine.js";
 
-const PAD_SEEN = 2600, FLIPFLOPS_SEEN = 1500;          // lambda; how much of the chip is in view beside the thing itself
+const PAD_SEEN = 2600, FLIPFLOPS_SEEN = 1000;          // lambda; how much of the chip is in view beside the thing itself
 const THING_SEEN = [900, 600];                         // the same for a variable or a pixel
 const ROWS_SEEN = 22;                                  // rows of the program in view where the ways part
 const STEPS = 9;                                       // instructions before the ways part that are shown one by one
+const HOLD = 1.6;                                      // seconds for which time stands still at a moment that has a name
+const HOMEWARD = 1.5, THROUGH = 1.2;                   // seconds: at least until the first of these moments, while the camera goes back; and for the whole tick after that
 const REEL = 44;                                       // moments of the last scene
 const REEL_SHARE = 0.72;                               // part of the last scene in which time runs; then it stands still
 const EASE = (t) => t * t * (3 - 2 * t);
@@ -23,24 +26,47 @@ export function around(rects, width = 0, height = 0) {
   return [x0 - dx, y0 - dy, x1 + dx, y1 + dy];
 }
 
-/** What to look at for a moment of world-words.js: a rectangle of the chip. */
-export function rectOf(places, { id, place }) {
-  if (id === "wire") return around([places.resolve(place)], PAD_SEEN, PAD_SEEN * 0.6);
-  const rects = (place.places ?? [place]).map((p) => places.resolve(p)), row = places.instruction(0);
-  return id === "ways" ? around(rects, 0, ROWS_SEEN * (row[3] - row[1])) : around(rects, ...THING_SEEN);
+/** Where a moment of world-words.js happens: a rectangle of the chip. */
+export const placeOf = (places, { place }) => around((place.places ?? [place]).map((p) => places.resolve(p)));
+/** The same with as much around it as one wants to see. */
+export function viewRect(places, moment) {
+  const rect = placeOf(places, moment), row = places.instruction(0);
+  return { wire: () => around([rect], PAD_SEEN, PAD_SEEN * 0.6), ways: () => around([rect], 0, ROWS_SEEN * (row[3] - row[1])) }[moment.id]?.() ?? around([rect], ...THING_SEEN);
+}
+
+/** Time on the logarithmic clock from one cycle to another, with a stop at every moment in between.
+ *  Returns { seconds, at(t), moment(t) }: the cycle after t seconds, and the latest moment, or null. */
+export function clockThrough({ zero, from, to, moments }) {
+  const log = (cycle) => Math.log(cycle - zero), all = log(to) - log(from), legs = [];
+  let start = 0, cycle = from, latest = null;
+  const run = (next, least) => { const seconds = Math.max(least, THROUGH * (log(next) - log(cycle)) / all); legs.push({ start, seconds, from: cycle, to: next, moment: latest }); start += seconds; cycle = next; };
+  for (const moment of moments) {
+    run(moment.cycle, legs.length ? 0 : HOMEWARD);
+    latest = moment;
+    legs.push({ start, seconds: HOLD, from: cycle, to: cycle, moment });
+    start += HOLD;
+  }
+  run(to, legs.length ? 0 : HOMEWARD);
+  const leg = (t) => legs.findLast((l) => t >= l.start) ?? legs[0];
+  return {
+    seconds: start,
+    at(t) { const l = leg(t); return l.from === l.to ? l.to : zero + Math.round(Math.exp(log(l.from) + (log(l.to) - log(l.from)) * EASE(clamp((t - l.start) / l.seconds)))); },
+    moment: (t) => leg(t).moment,
+  };
 }
 
 /** The scenes that can be shown as soon as both worlds stand at the press. A scene is
  *  { id, seconds, view, flight, say, at(u) }
- *    view, flight   where the camera goes, or null to stay, and the seconds that it takes
+ *    view, flight   where the camera goes, as a function, or null to stay, and the seconds that it takes
  *    say            the words under the picture, or a function of u
  *    at(u)          the cycle to be shown at the part u of the scene, from 0 to 1 */
-export function firstScenes({ change: { press }, places, camera, until }, question, wire) {
-  const { down } = press, last = until - 1, cells = ["k1", "k2"].map((name) => places.netRect(`${name}[${press.key}]`));
+export function firstScenes({ change: { press }, places, camera, inspector, chip, until }, question, wire) {
+  const { down } = press, last = until - 1, flipflops = ["k1", "k2"].map((name) => places.cellRect(inspector.driver[chip.netIndex.get(`${name}[${press.key}]`)]));
   return [
-    { id: "question", seconds: 2.4, flight: 2.2, view: camera.viewOf(rectOf(places, wire), 0), say: `${question.what} ${question.if}`, at: () => down },
-    { id: "wire", seconds: 2, flight: 0, view: null, say: wire.short, at: () => down },
-    { id: "flipflops", seconds: 2.4, flight: 1.6, view: camera.viewOf(around(cells, FLIPFLOPS_SEEN, FLIPFLOPS_SEEN * 0.6), 0), say: "One clock cycle later a flip-flop has it, and then a second one.", at: (u) => Math.min(last, down + Math.min(KEY_DELAY, Math.floor(1.35 * u * (KEY_DELAY + 1)))) },
+    { id: "question", seconds: 2.4, flight: 2.2, view: () => camera.viewOf(viewRect(places, wire), 0), say: question.short, at: () => down },
+    { id: "wire", seconds: 1.8, flight: 0, view: null, say: wire.short, at: () => down },
+    // The key passes from one to the other after the camera has come near.
+    { id: "flipflops", seconds: 2.8, flight: 1.4, view: () => camera.viewOf(around(flipflops, FLIPFLOPS_SEEN, FLIPFLOPS_SEEN * 0.6), 0), say: "Then two flip-flops, one clock cycle after the other.", at: (u) => Math.min(last, down + (u < 0.4 ? 0 : u < 0.65 ? 1 : KEY_DELAY)) },
   ];
 }
 
@@ -49,16 +75,16 @@ export function firstScenes({ change: { press }, places, camera, until }, questi
 export function laterScenes({ change: { press }, places, camera, home, until }, { moments, look, end }) {
   const by = Object.fromEntries(moments.map((m) => [m.id, m])), { ways } = by, zero = look ?? press.down, last = until - 1, scenes = [];
   // While time is logarithmic it passes through the tick in which the program looked at the key, then on to now.
-  const from = (ways?.cycle ?? zero + 1) - zero, worked = Math.min(last - zero, TICK), spreads = ways && worked > from, late = [by.number, by.pixel].filter(Boolean);
+  const from = (ways?.cycle ?? zero + 1) - zero, worked = Math.min(last - zero, TICK), spreads = ways && worked > from;
   if (ways) {
-    const first = Math.max(zero, ways.cycle - STEPS);
-    scenes.push({ id: "ways", seconds: 2.9, flight: 1.5, view: camera.viewOf(rectOf(places, ways), 0.02), say: ways.short, at: (u) => Math.min(last, first + Math.round(clamp((u - 0.3) / 0.4) * (ways.cycle - first))) });
+    const first = Math.max(zero, ways.cycle - STEPS), at = (u) => Math.min(last, first + Math.round(clamp((u - 0.3) / 0.25) * (ways.cycle - first)));
+    scenes.push({ id: "ways", seconds: 3.2, flight: 1.4, view: () => camera.viewOf(viewRect(places, ways), 0.02), say: (u) => (at(u) < ways.cycle ? "The program looks at the keys." : ways.short), at });
   }
   if (spreads) {
-    const at = (u) => zero + Math.round(from * Math.exp(EASE(u) * Math.log(worked / from)));
-    scenes.push({ id: "spread", seconds: 1 + 1.5 * Math.max(1, late.length), flight: 1.8, view: home(), say: (u) => late.filter(({ cycle }) => cycle <= at(u)).at(-1)?.short ?? null, at });
+    const clock = clockThrough({ zero, from: ways.cycle, to: zero + worked, moments: moments.filter(({ cycle }) => cycle > ways.cycle && cycle <= zero + worked) }), { seconds } = clock;
+    scenes.push({ id: "spread", seconds, flight: 1.6, view: home, say: (u) => (clock.moment(u * seconds) ?? ways).short, at: (u) => clock.at(u * seconds) });
   }
-  scenes.push({ id: "end", seconds: 4.4, flight: 1.5, view: spreads ? null : home(), say: (u) => (u > 0.4 ? end.short : null), from: Math.min(until, zero + Math.max(1, worked)), at: null });
+  scenes.push({ id: "end", seconds: 4, flight: 1.5, view: spreads ? null : home, say: (u) => (u > 0.35 ? end.short : null), from: Math.min(until, zero + Math.max(1, worked)), at: null });
   return scenes;
 }
 
@@ -109,18 +135,18 @@ export class Film {
     this.t += dt;
     const isOver = this.k < 0 || (this.t >= scenes[this.k].seconds && (this.k < scenes.length - 1 || this.complete));
     if (isOver && this.k === scenes.length - 1) {
-      if (this.complete && this.wound === this.cycles.length - 1) worlds.finishFilm();
+      if (this.complete && this.wound === this.cycles.length - 1) worlds.leaveFilm();
       return;
     }
     if (isOver) { this.k++; this.t = 0; this.enter(scenes[this.k]); }
     const scene = scenes[this.k], u = clamp(this.t / scene.seconds), said = typeof scene.say === "function" ? scene.say(u) : scene.say;
-    if (said !== this.said) { worlds.ui.showCaption(said && said.replaceAll("`", "")); this.said = said; }
+    if (said !== this.said) { worlds.ui.showCaption(said && said.replace(/`([^`]*)`/g, "\u201c$1\u201d")); this.said = said; }
     if (scene.at) worlds.runTo(scene.at(u)); else this.wind(u);
   }
   enter({ view, flight }) {
     if (!view) return;
     const mine = ++this.flight;                        // a flight that a later scene has ended is no interruption
-    this.worlds.camera.flyTo(view, { seconds: flight }).then((arrived) => { if (!arrived && mine === this.flight && this.worlds.film === this) this.worlds.leaveFilm(); });
+    this.worlds.go(view, { seconds: flight }).then((arrived) => { if (!arrived && mine === this.flight && this.worlds.film === this) this.worlds.leaveFilm(); });
   }
   /** Shows the state of the reel that belongs to this part of the last scene. */
   wind(u) {

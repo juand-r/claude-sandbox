@@ -17,6 +17,7 @@ const LANE = 24, GAP = 5, AXIS = 21;                   // pixels: a lane, the sp
 export const HEIGHT = 3 * LANE + 2 * GAP + AXIS;
 const WIDE = 700;                                      // pixels; below this the strip leaves out what is not needed
 const PADS_SHARE = 0.45;                               // part of the left piece for the two flip-flops; the rest is sleep
+const LETTER = 6.6;                                    // pixels, about the width of a letter below the strip
 const DECADE = 62;                                     // pixels that a power of ten needs for a number of its own
 const NUDGE = 1 / 60, LEAP = 1 / 8;                    // of the strip: arrow keys, page keys
 const CLOSE = 13;                                      // pixels between two marks in a lane that would touch
@@ -110,6 +111,8 @@ export class Growth {
       this.nudge(by);
     });
   }
+  /** How far a key moves the slider. */
+  get step() { return NUDGE; }
   /** Moves the slider by a part of the strip, at least by one clock cycle. */
   nudge(by) {
     const { clock, cursor } = this, to = clock.cycleAt(clock.x(cursor) + by * clock.width);
@@ -135,16 +138,17 @@ export class Growth {
     }
     this.cut = svg("rect", { x: 0, y: -2, width, height: foot + 4 });
     const still = [...this.lanes.map(({ y }) => line(0, y + 0.5, width, y + 0.5, "base"))];
-    const word = (x, text, anchor = "middle") => still.push(svg("text", { x, y: foot + 17, "text-anchor": anchor }, text));
+    this.words = [];
+    const word = (x, text, anchor = "middle") => { const node = svg("text", { x, y: foot + 17, "text-anchor": anchor }, text), w = LETTER * text.length, x0 = anchor === "start" ? x : x - w / 2; still.push(node); this.words.push({ node, x0, x1: x0 + w }); };
     let free = 0;                                      // from here on there is room for the next number
-    const say = (x, text, half) => { if (x - half < free || x + half > width) return; word(x, text); free = x + half + 6; };
+    const say = (x, text) => { const half = LETTER * text.length / 2; if (x - half < free || x + half > width) return; word(x, text); free = x + half + 10; };
     if (clock.before) {
       still.push(line(Math.round(clock.before) + 0.5, 0, Math.round(clock.before) + 0.5, foot + 5, "look"));
       if (slept > KEY_DELAY && roomy) { word(0, "press", "start"); word((clock.pads + clock.before) / 2 - 2, `sleeps ${brief(slept)}`); free = clock.before; }
     }
     for (const { x, label } of clock.ticks()) {
       still.push(line(x, foot, x, foot + (label ? 5 : 3), "tick"));
-      if (label) say(x, label, 4 + 3.6 * label.length);
+      if (label) say(x, label);
     }
     if (meet !== null && meet !== undefined) still.push(line(clock.x(meet), 0, clock.x(meet), foot, "meet"));
     picture.setAttribute("width", width);
@@ -184,6 +188,7 @@ export class Growth {
     // The time stays inside the strip.
     const half = this.time.offsetWidth / 2, shift = Math.min(clock.width - half - x, Math.max(half - x, 0));
     this.time.style.transform = `translateX(calc(-50% + ${shift.toFixed(1)}px))`;
+    for (const { node, x0, x1 } of this.words) node.toggleAttribute("hidden", x1 > x + shift - half && x0 < x + shift + half);
     this.cut.setAttribute("width", this.growing ? Math.max(0, x) : clock.width);
     for (const b of this.marks.children) b.hidden = this.growing && parseFloat(b.style.left) > x + 1;
     this.track.setAttribute("aria-valuenow", Math.round(100 * x / clock.width));

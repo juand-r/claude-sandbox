@@ -80,7 +80,8 @@ left out.
 | `values`, `sum` | the numbers that were in play, `[{ name, value }]`, and the calculation as text, `4 = 5 - 1` |
 | `result` | `{ name, index, value, before }`: what the statement gave which variable, and what had been there. For a test the value is 1 or 0 |
 | `repeat` | `{ count, firstCycle }` if the same statement moved the same variable several times, as when a piece falls row by row. All of them are one step. `cycle` is that of the last one. Else `null` |
-| `source` | `{ name, index }` if the value was handed on unchanged from this element of the same array |
+| `isMove` | the statement added something to the old value or took something away, as in `x += 1`. The sentence says "had gone from 3 to 2" then, and else "had changed" |
+| `source` | `{ name, index }` if the value was handed on unchanged from this element of the same array. For `isInitial` `{ name, index, value }`, the variable itself |
 | `repeats` | how many later writes wrote the same value again |
 | `bits` | a number if the step is only about these bits of the variable, because the program has picked them out, as in `keys & 1` |
 | `change` | what has to be done differently to take the step away, in the form that `replay` takes. `null` if it cannot be taken away |
@@ -89,6 +90,7 @@ left out.
 | `isTick`, `isPause`, `time` | only `clock`: it was a tick that the program had waited for, it was the last tick of a pause, or else the time that it read |
 | `isInitial`, `isConstant`, `table`, `loop` | only `program`: a variable that still has its first value, a number that stands in a statement, `{ name, index, value }` in a table, or `{ name, value }` of a loop |
 | `part`, `relation` | what the step has to do with the one above it: which of the questions about the pixel, and `value`, `place`, `index`, `test`, or `control` if it says why the statement ran at all |
+| `isGuarded` | there were tests on the way to the step above. For the clock the sentence says then that the program looks at every tick whether to do this |
 | `via` | the statements between this step and the one above it, which only handed something on |
 | `chain`, `exit` | for `chain.mjs`: the instructions behind a repeated step, and from which of them the story goes on |
 
@@ -104,8 +106,8 @@ same `moment`. It returns `null` for the clock and for the program itself, which
 | `failure` | why there is no verdict: `fault` (the program stops with an error), `unrest` (it does not come to rest within 16 ticks), `work` (the story `isInWork`) |
 | `pixelBefore`, `pixelAfter` | the colour or value with and without the step |
 | `screen`, `differing` | the whole screen without the step, 128 * 144 colours line by line, and the number of pixels in which it differs |
-| `instead` | what gave the pixel its colour without the step: `{ cycle, pc, line, code, fn, usual }`. `usual` is the cycle in which it had really got it |
-| `pair` | for a step that is not needed: `{ press, value }` or `{ store, value }`, something that is not needed either, but one of the two is. `value`: the colour without both |
+| `instead` | for a step that is not needed: what gives the pixel its colour without it, `{ cycle, pc, line, code, fn, usual, isBefore }`. `fn` is named as `by` in a step. `usual` is the cycle in which the pixel really got its colour. `isBefore`: this other store really happened, before the step, and nothing would have changed the pixel since then. `null` if it is the same store as in the story, or if the pixel would be as it was at the start |
+| `pair` | for a step that is not needed: `{ press, value }` or `{ store, value }`, something that is not needed either, but one of the two is. `value`: the colour without both. For a key the six presses before it and after it are tried, and the last one of the same key |
 | `text` | all this in words |
 
 `who(press)`, for all functions with this option, names the one who pressed the key, if it was not "you".
@@ -161,6 +163,7 @@ Prices, from `search.mjs`:
 |---|---|
 | 1 | a value that was used, or that a test looked at |
 | 0.2 | handing on: an argument, a result, a copy |
+| 0.1 | every local variable that a value went through between the last global one and the store of the pixel |
 | 0.01 | one more step of the same statement on the same variable |
 | 0.1 | for every second between a deed and its cause |
 | 6 | a value that only said which element of an array was read |
@@ -209,3 +212,7 @@ STORIES
     node --test tests/why/why.test.mjs           the stories and their checks, against runs from power-up
     node --test tests/why/causemap.test.mjs      the screen by cause, against its definition
     node --test tests/why/                       these and the tests of the gates and of the two worlds
+
+    node tests/why/stories.mjs read long 10 7    ten random stories of a recorded game, with their checks
+    node tests/why/stories.mjs count long 100 7  how the checks of a hundred stories come out
+    node tests/why/stories.mjs speed long 100 7  how long they take

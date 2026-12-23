@@ -8,10 +8,12 @@ out with a switch-level solver and compared with these Verilog modules:
 
 gates           all input values
 storage cells   all states, and after every change of an input all orders in which the
-                nodes inside can move
-ROM bank        all 256 addresses, all 32 bits, with random contents and their complement
-RAM             all rows, all words, all 49152 cells with every combination of old bit, new
-                bit and write enable, in four orders of opening and closing
+                nodes inside can move. While a cell holds, its data pins may do anything
+ROM bank        all 256 addresses: exactly the right row line is high. All bits of all rows as
+                0 and as 1
+RAM             the same for rows and words. All 49152 cells with every combination of old bit,
+                new bit and write enable, in two orders of opening and closing. While the RAM is
+                closed, all its other pins may do anything
 
 The solver knows two strengths. A transistor is weak if it is one of the long p-type
 pull-ups, or if it passes the value that its type passes badly (n a one, p a zero). A node
@@ -173,10 +175,13 @@ class Explorer:
         self.nodes = self.circuit.numbers(self.names)
         self.known = {}
 
+    def put(self, state):
+        self.circuit.put(self.nodes, np.array([-v % 2**CASES for v in state], np.uint64))
+
     def moves(self, state):
         """The states after one of the unstable nodes has moved."""
         if state not in self.known:
-            self.circuit.put(self.nodes, np.array([-v % 2**CASES for v in state], np.uint64))
+            self.put(state)
             low, high = self.circuit.targets()
             low, high = low[self.nodes], high[self.nodes]
             if np.any(low & high):
@@ -211,16 +216,32 @@ class Explorer:
         return dict(zip(self.names, final[0])), moved
 
 
+    def keeps(self, state, node, pins):
+        """Whether a node keeps its value whatever these pins do. An unknown value stands
+        for any value and for any movement."""
+        self.put(state)
+        self.circuit.put(self.circuit.numbers(pins), None)
+        self.circuit.settle()
+        return self.circuit.get(self.circuit.index[node]) & np.uint64(1) == state[self.names.index(node)]
+
+
+# Storage cells: the node with the bit, the pin that lets a new bit in, and the data pins. A
+# flip-flop takes a new bit only when its clock rises, so it holds at both levels.
+STORAGE = {"DFF": ("Q", None, ["D"]), "LAT": ("Q", "G", ["D"]), "REGBIT": ("q", "WL", ["RA", "RB", "W", "WN"])}
+
+
 def check_storage_cells(stubs):
     """Every input of every stable state is changed. The modules in storage.v say what a
     cell shows and holds. While it has to hold, the stored bit must not move at all. A latch
     may flicker when it opens, and it can; nothing is written at that time."""
     counts = []
-    for name, held_node in (("DFF", "Q"), ("LAT", "Q"), ("REGBIT", "q")):
+    for name, (held_node, lets_in, data_pins) in STORAGE.items():
         cell, changes = Explorer(name), 0
         stable = cell.stable()
         for state in stable:
             before = dict(zip(cell.names, state))
+            if not (lets_in and before[lets_in]) and not cell.keeps(state, held_node, data_pins):
+                raise ValueError(f"{name}: the data pins change what it holds in {before}")
             for pins in [(p,) for p in cell.inputs] + ([("W", "WN")] if name == "REGBIT" else []):
                 now = {**before, **{p: 1 - before[p] for p in pins}}
                 if name == "REGBIT" and now["WL"] and now["W"] == now["WN"]:
@@ -268,7 +289,7 @@ def check_rom_bank(words, stub, change=lambda transistors: transistors):
     transistors, pins = rom_bank(words)
     lines = [f"gbl[{k}]" for k in range(ROM_BITS)]
     circuit = Switches(change(transistors) + [load(x) for x in lines], [p for p in pins if p not in lines])
-    lines = circuit.numbers(lines)
+    lines, rows = circuit.numbers(lines), circuit.numbers([f"r[{r}]" for r in range(ROM_ROWS)])
 
     def compare(what, dis, en, contents):
         circuit.settle()
@@ -285,10 +306,14 @@ def check_rom_bank(words, stub, change=lambda transistors: transistors):
         circuit.put(circuit.index["en"], on)
         address_pins(circuit, addresses)
         compare(f"addresses {first} to {first + CASES - 1}", 0, on, [words[a] for a in addresses])
+        if not np.array_equal(circuit.get(rows), one_case_each(addresses, ROM_ROWS)):
+            raise ValueError(f"ROM bank: wrong row, addresses from {first}")
     # Switched off in either way, whatever the address lines are.
     address_pins(circuit, None)
     circuit.put(circuit.index["dis"], on)
     compare("dis", on, on, [0] * CASES)
+    if circuit.get(rows).any():
+        raise ValueError("ROM bank: a row is open in spite of dis")
     circuit.put(circuit.index["dis"], None)
     circuit.put(circuit.index["en"], 0)
     compare("not en", on, 0, [0] * CASES)
@@ -307,7 +332,8 @@ class Ram:
         number = self.circuit.numbers
         self.lines, self.ws = number(lines), number([f"ws[{w}]" for w in range(ROW_WORDS)])
         self.we, self.d, self.dn = (number([f"{x}[{i}]" for i in range(32)]) for x in ("we", "d", "dn"))
-        self.dis = self.circuit.index["dis"]
+        self.at, self.ac = (number([f"{x}[{k}]" for k in range(BYTE)]) for x in ("at", "ac"))
+        self.dis, self.rows = self.circuit.index["dis"], number([f"wl[{r}]" for r in range(RAM_ROWS)])
         self.q, self.qb = (number([f"{x}[{r}][{c}]" for r in range(RAM_ROWS) for c in range(RAM_COLS)])
                            .reshape(RAM_ROWS, RAM_COLS) for x in ("q", "qb"))
 
@@ -324,13 +350,25 @@ class Ram:
         self.circuit.settle()
         self.expect(contents, "filled")
 
+    def compare(self, stub, when, words=None):
+        """The read lines show what the module in storage.v says. words: what the chosen row
+        and word hold, a number per case; None if the lines should not depend on it."""
+        inputs = {None: int(ALL), "dis": int(self.circuit.get(self.dis))}
+        for name in ("at", "ac", "ws", "we", "d", "dn"):
+            inputs |= {f"{name}[{i}]": int(x) for i, x in enumerate(self.circuit.get(getattr(self, name)))}
+        for filler in (0, int(ALL)):
+            word = [filler] * WORD if words is None else [int(x) for x in columns(words, WORD)]
+            shown = stub.evaluate(inputs | {f"word[{k}]": x for k, x in enumerate(word)}, stub.group("rdl"))
+            if [int(v) for v in self.circuit.get(self.lines)] != list(shown.values()):
+                raise ValueError(f"RAM: wrong word, {when}")
+
     def expect(self, contents, when):
         if not np.array_equal(self.circuit.get(self.q), contents) or not np.array_equal(self.circuit.get(self.qb), ~contents):
             raise ValueError(f"RAM: a cell does not hold the right bit, {when}")
 
 
 def random_words(rng, *shape):
-    return rng.integers(0, 2**CASES, shape, np.uint64, endpoint=False) if shape else rng.integers(0, 2**CASES, dtype=np.uint64)
+    return rng.integers(0, int(ALL), shape, np.uint64, endpoint=True)
 
 
 def one_case_each(selected, count):
@@ -339,42 +377,44 @@ def one_case_each(selected, count):
 
 
 def check_ram_reads(ram, stub, rng):
-    """Every word of every address, with random contents and their complement."""
+    """Every word of every address, with random contents and their complement. The write
+    enables are low, so the data lines must not matter."""
     cases = [(a, w, flip) for a in range(ADDRESSES) for w in range(ROW_WORDS) for flip in (0, 1)]
     pattern = rng.integers(0, 2, (RAM_ROWS, RAM_COLS), np.uint64)
     for first in range(0, len(cases), CASES):
         address, word, flip = zip(*cases[first:first + CASES])
         contents = np.where(pattern, ALL, np.uint64(0)) ^ columns(flip, 1)[0]
         ram.fill(contents)
-        silent = {f"{x}[{i}]": 0 for x, n in (("at", 8), ("ac", 8), ("we", 32), ("d", 32), ("dn", 32)) for i in range(n)}
-
-        def compare(when, dis, ws, words):
-            shown = stub.evaluate({None: int(ALL), **silent, "dis": dis, **{f"ws[{i}]": int(x) for i, x in enumerate(ws)},
-                                   **{f"word[{k}]": int(x) for k, x in enumerate(columns(words, WORD))}}, stub.group("rdl"))
-            if [int(v) for v in ram.circuit.get(ram.lines)] != list(shown.values()):
-                raise ValueError(f"RAM: wrong word, {when}")
-
         selects = one_case_each(word, ROW_WORDS)
-        compare("all rows closed", int(ALL), 0 * selects, [0] * CASES)
+        ram.compare(stub, "all rows closed")
         address_pins(ram.circuit, address)
         ram.circuit.put(ram.dis, 0)
         ram.circuit.put(ram.ws, selects)
+        ram.circuit.put(ram.d, random_words(rng, WORD))
+        ram.circuit.put(ram.dn, random_words(rng, WORD))
         ram.circuit.settle()
+        if not np.array_equal(ram.circuit.get(ram.rows), one_case_each(address, ADDRESSES)[:RAM_ROWS]):
+            raise ValueError(f"RAM: wrong row, cases from {cases[first]}")
         # Rows from 192 on do not exist and read as zero.
         words = [sum((int(pattern[a, WORD * w + k]) ^ f) << k for k in range(WORD)) if a < RAM_ROWS else 0
                  for a, w, f in zip(address, word, flip)]
-        compare(f"cases from {cases[first]}", 0, selects, words)
+        ram.compare(stub, f"cases from {cases[first]}", words)
         ram.expect(contents, "after reading")
         ram.circuit.put(ram.ws, 0)
         ram.circuit.settle()
-        compare("no word chosen", 0, 0 * selects, [0] * CASES)
+        ram.compare(stub, "no word chosen")
+        ram.circuit.put(ram.ws, selects)
+        ram.circuit.put(ram.dis, ALL)
+        ram.circuit.settle()
+        ram.compare(stub, "rows closed again")
     return len(cases)
 
 
-def check_ram_writes(ram, rng, row_first):
+def check_ram_writes(ram, stub, rng, row_first):
     """In eight cases per row, every cell sees each combination of old bit, new bit and
     write enable once. All cells of all rows are looked at afterwards. row_first: the row
-    opens before the write enables rise, and closes before they fall."""
+    opens before the write enables rise, and closes before they fall. The read lines stay
+    high all the time."""
     cases = [(row, n) for row in range(ADDRESSES) for n in range(8)]
     seen = np.zeros((RAM_ROWS, RAM_COLS, 8), bool)
     old_pattern = rng.integers(0, 2, (RAM_ROWS, RAM_COLS))
@@ -401,6 +441,7 @@ def check_ram_writes(ram, rng, row_first):
             else:
                 put(ram.we, enable)
             settle()
+            ram.compare(stub, "while writing")
         ram.expect(expected, f"while writing, cases from {cases[first]}")
         for step in (0, 1):
             if (step == 0) == row_first:
@@ -419,6 +460,24 @@ def check_ram_writes(ram, rng, row_first):
     return seen.size
 
 
+def check_ram_holds(ram, rng):
+    """No row is open and nothing is written: no cell changes, whatever the other pins do."""
+    contents = random_words(rng, RAM_ROWS, RAM_COLS)
+    ram.fill(contents)
+    address_pins(ram.circuit, None)
+    for pins in (ram.ws, ram.d, ram.dn):
+        ram.circuit.put(pins, None)
+    ram.circuit.settle()
+    ram.expect(contents, "closed")
+    return contents.size
+
+
+def storage_modules(folder):
+    """The modules of storage.v: name -> Graph."""
+    paths = translate(["DFF", "LAT", "REGBIT", "ROM", "RAM"], [HERE / "storage.v"], folder)
+    return {name: Graph(path) for name, path in paths.items()}
+
+
 def main():
     rng, start = np.random.default_rng(1), time.time()
 
@@ -426,14 +485,14 @@ def main():
         print(f"{text}  ({time.time() - start:.0f} s)", flush=True)
 
     text = (BUILD / "glass_netlist.v").read_text()
-    cells = OUT / "cells.v"
-    OUT.mkdir(exist_ok=True)
+    folder = OUT / "cells"
+    folder.mkdir(parents=True, exist_ok=True)
+    cells = folder / "cells.v"
     cells.write_text(text[:text.index("module glass(")])
     used = [name for name in re.findall(r"^module (\w+)", cells.read_text(), re.M) if name in CELLS]
     gates = [name for name in used if CELLS[name].stages and not CELLS[name].seq]
-    verilog = {name: Graph(path) for name, path in translate(gates, [cells]).items()}
-    stubs = {name: Graph(path) for name, path in
-             translate(["DFF", "LAT", "REGBIT", "ROM", "RAM"], [HERE / "storage.v"]).items()}
+    verilog = {name: Graph(path) for name, path in translate(gates, [cells], folder).items()}
+    stubs = storage_modules(folder)
     report(f"gates: {check_gates(verilog)}")
     report(f"storage cells: {check_storage_cells(stubs)}")
     words = [random.Random(1).getrandbits(ROM_BITS) for _ in range(ROM_ROWS)]
@@ -442,8 +501,9 @@ def main():
     report(f"ROM bank: {ADDRESSES} addresses, 2 contents, {size} transistors")
     ram = Ram()
     report(f"RAM: {check_ram_reads(ram, stubs['RAM'], rng)} reads, {ram.transistors} transistors")
+    report(f"RAM: {check_ram_holds(ram, rng)} cells keep their bits while it is closed")
     for row_first in (True, False):
-        combinations = check_ram_writes(ram, rng, row_first)
+        combinations = check_ram_writes(ram, stubs["RAM"], rng, row_first)
         report(f"RAM: {combinations} combinations of cell, old bit, new bit and write enable, "
                f"{'row' if row_first else 'write enables'} first")
 

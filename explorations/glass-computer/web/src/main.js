@@ -25,7 +25,7 @@ import { installWorlds } from "./worlds.js";
 import { installStrip } from "./strip.js";
 import { installReal } from "./real.js";
 
-const IDLE = 30;                                   // seconds without a key after which the recorded player goes on
+const IDLE = 30;                                   // seconds without a key after which the autopilot goes on
 const DOUBLE_ZOOM = 4;                             // a double click comes closer by this factor
 const MARGIN = 0.2, MARGIN_LARGE = 0.02;           // share of the window left free around a small place, and around half the chip
 const STEP_UP = 1.25;                              // Escape goes to the next view that is smaller at least by this factor
@@ -33,7 +33,6 @@ const DIM = 0.45;                                  // how far the rest steps bac
 const FADE = 0.08;                                 // seconds in which the highlight and this shade come and go
 const LAMP = 0.9;                                  // seconds until the lamp of the microscope is fully on
 const LONGEST_FRAME = 0.05;                        // seconds; after a pause of the browser the machine does not catch up
-const FOOT = 58;                                   // pixels under the chip that belong to the controls
 const RATIOS = [2, 1.5, 1.25, 1, 0.8];             // device pixels per CSS pixel, less when the graphics card is slow
 const SLOW_FRAME = 0.022, FRAMES_WATCHED = 45;     // seconds, frames
 const LOOK_ROUND = 9;                               // frames between two looks at where the controls are
@@ -70,6 +69,7 @@ const setCalm = () => { camera.calm = machine.calm = calm.matches; };
 calm.addEventListener("change", setCalm);
 setCalm();
 
+let aim = home;                                    // the view that was asked for: it stays in the middle of what is left of the window. null: moved by hand
 let ownRate = null;                                // cycles per second chosen by the viewer, or null
 let pads = 0, keyboard = 0;                        // keys held on the screen and on the keyboard
 let idle = 0;                                      // seconds since the last sign of the viewer
@@ -79,25 +79,28 @@ let glow = 0, shade = 0;                           // the same, but coming and g
 
 const ui = new Ui({
   pause() { machine.paused = !machine.paused; },
-  step() { travel.byInstructions(1); },
+  step(n) { travel.byInstructions(n); },
+  tick(n) { travel.byTicks(n); },
+  present() { travel.back(); },
   speed(rate) { ownRate = rate; machine.rate = rate ?? rateFor(camera.z); if (rate) machine.paused = false; },
   zoomBy(f) { camera.zoomBy(f); used(); },
   zoomTo(z) { camera.zoomBy(z / (camera.goal?.z ?? camera.z)); used(); },
-  whole() { camera.flyTo(home()); },
+  whole() { show(home); },
   press(bit, on) { pads = on ? pads | bit : pads & ~bit; keysChanged(); },
   go(place) { go(place); },
   unpin() { pin(null); },
-  mute() { speaker.wake(); return (speaker.muted = !speaker.muted); },
+  sound() { return speaker.toggle(); },
   leave() { dive.end(); },
-  covered() { const whole = camera.z < 1.1 * camera.fit; layout(); if (whole) camera.flyTo(home()); },
-}, chip.lambdaUm);
+  covered() { aim ??= camera.z < 1.1 * camera.fit ? home : null; layout(); if (aim) camera.flyTo(aim()); },
+}, chip);
 
 const dive = new Dive({
   chip, camera, machine, places, inspector,
   speed: ui.actions.speed,
   light(thing) { dimmed = light(thing) > 0; },
   caption(text) { ui.showCaption(text); },
-  started() { pin(null); ui.closePanel(); document.body.classList.add("diving"); },
+  room(text) { return ui.captionRoom(text); },
+  started() { aim = null; pin(null); ui.closePanel(); document.body.classList.add("diving"); },
   ended() { document.body.classList.remove("diving"); },
 });
 ui.addTool("dive", "Guided dive", () => dive.play(), ICONS.dive);
@@ -106,7 +109,11 @@ function keysChanged() {
   const bits = pads | keyboard;
   speaker.wake();
   if (lenses.keys(bits)) return;
-  if (bits) dive.end();
+  if (bits) {                                      // whatever is open or stands still, the game goes on
+    dive.end();
+    lenses.close();
+    if (travel.isNow) machine.paused = false;
+  }
   if (!travel.isNow) {                             // a key in the past: the game goes on from there
     if (!bits) return;
     travel.playOn();
@@ -122,26 +129,25 @@ function keysChanged() {
   idle = 0;
   hand.hold(bits);
 }
-/** From now on the viewer plays, not the recorded player. */
+/** From now on the viewer plays, not the autopilot. */
 function takeOver() {
   if (!demo.on) return;
   demo.end();
   past.hand("you");
   hand.begin();
-  ui.invite(touch() ? "You are playing now." : "You are playing now. Arrows move and turn, space drops, Enter starts and pauses.");
-  if (touch() && innerWidth < innerHeight && camera.z < 1.3 * camera.fit) camera.flyTo(camera.viewOf(places.screen, 0.02));     // large enough to play
+  ui.player("you");
+  if (touch() && innerWidth < innerHeight && camera.z < 1.3 * camera.fit) show(() => camera.viewOf(places.screen, 0.02));     // large enough to play
 }
-/** The recorded player goes on when nobody has touched anything for a while, the whole
+/** The autopilot goes on with the game when nobody has touched anything for a while, the whole
  *  chip is in view and time runs at its own pace. It only knows the program of the page. */
 function watchIdle(dt) {
   const away = !demo.on && travel.isNow && !lenses.current && machine.program === program && !(pads | keyboard) && !machine.paused && ownRate === null && camera.z < 1.3 * camera.fit;
   idle = away ? idle + dt : 0;
   if (idle < IDLE) return;
   demo.goOn();
-  ui.invite(`Nobody pressed a key for ${IDLE} seconds, so the recorded player goes on. ${INVITE()}`);
+  ui.player("again");
 }
 const touch = () => document.body.classList.contains("touch");
-const INVITE = () => (touch() ? "Press a button to take over." : "Press any key to take over.");
 
 /** Puts another program into the chip, as `compile` of lang/pane.mjs returns it, and
  *  switches the power on again. This is the place for an editor of the source. */
@@ -162,7 +168,9 @@ function viewOf(place, margin = null) {
   const rect = places.resolve(place), share = Math.min(1, 2 * Math.max((rect[2] - rect[0]) / chip.die.w, (rect[3] - rect[1]) / chip.die.h));
   return camera.viewOf(rect, margin ?? MARGIN + (MARGIN_LARGE - MARGIN) * share);
 }
-function go(place) { used(); return camera.flyTo(viewOf(place)); }
+function go(place) { return show(() => viewOf(place)); }
+/** view: a function that returns where to go. The view stays framed when a panel opens. */
+function show(view, options) { used(); aim = view; return camera.flyTo(view(), options); }
 /** Double click: fly to the thing under the pointer; if it fills the window already, or
  *  is a wire, which has no one place, just come closer there. */
 function flyInto(x, y) {
@@ -181,7 +189,7 @@ function back() {
   camera.flyTo(inspector.path().map(([, place]) => viewOf(place)).reverse().find((v) => v.z < camera.z / STEP_UP) ?? home());
 }
 /** The viewer has moved the camera. */
-function used() { idle = 0; dive.end(); }
+function used() { idle = 0; aim = null; dive.end(); }
 
 /** Lights up a thing of the inspector, or nothing. Returns the number of its shapes. With
  *  `live` its shapes have a net as fifth number and show the value of that net. */
@@ -212,7 +220,7 @@ listen(stage, camera, {
   keys(bits) { keyboard = bits; keysChanged(); },
   key(event) {
     if (dive.on && !["Tab", "Shift"].includes(event.key)) return dive.end();
-    const run = { p: () => ui.actions.pause(), 0: () => ui.actions.whole(), Home: () => ui.actions.whole(), m: () => ui.sound.click(), Escape: back }[event.key];
+    const run = { ...ui.shortcuts, Escape: back }[event.key];
     const [ticks, instructions] = STEPS[event.key] ?? STEPS[`${event.shiftKey ? "Shift" : ""}${event.code}`] ?? [];
     if (ticks) travel.byTicks(ticks); else if (instructions) travel.byInstructions(instructions); else if (run) run(); else if (event.key.length === 1) takeOver();         // any key does it
   },
@@ -229,14 +237,13 @@ listen(stage, camera, {
   used,
 });
 if (matchMedia("(pointer: coarse)").matches) document.body.classList.add("touch");
-ui.invite(INVITE());
+ui.player("autopilot");
 
 // -- the loop --------------------------------------------------------------------
 
 let ratioStep = Math.max(0, RATIOS.findIndex((r) => r <= devicePixelRatio)), frames = 0, watched = 0;
 function layout() {
-  const upright = innerWidth < innerHeight, { right, bottom } = ui.panelSize;
-  camera.resize(innerWidth, innerHeight, { left: 0, right, top: upright ? 96 : 0, bottom: Math.max(bottom, upright ? 190 : FOOT) });
+  camera.resize(innerWidth, innerHeight, ui.insets);
   renderer.resize(innerWidth, innerHeight, RATIOS[ratioStep]);
   labels.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio));
 }
@@ -269,7 +276,7 @@ function frame(dt) {
   document.body.classList.toggle("inside", z > camera.fit * 1.25);
   document.body.classList.toggle("close", z > 1.3 * camera.viewOf(places.screen, 0).z);      // too close to play
   ui.showWhere(inspector.path(dive.at ?? camera).map(([name, place]) => [name, () => go(place)]));
-  ui.update({ z, minZ: camera.minZ, maxZ: camera.maxZ, scale: machine.scale, rate: machine.rate, auto: ownRate === null, paused: machine.paused, stopped: machine.engine.state.halted !== 0 });
+  ui.update({ z, minZ: camera.minZ, maxZ: camera.maxZ, scale: machine.scale, rate: machine.rate, auto: ownRate === null, paused: machine.paused, stopped: machine.engine.state.halted !== 0, behind: past.now - travel.cycle });
   speaker.follow(machine.engine.state.tone, machine.paused ? 0 : machine.rate);
 }
 
@@ -294,7 +301,7 @@ function loop(now) {
  *  lens (lens.js), a panel (ui.js) and a function to `taps`, which gets the thing of the
  *  inspector that was clicked and returns true if it has taken care of it. What it returns
  *  is kept as page[name], and its frame(dt), if there is one, is called for every picture. */
-const page = { data, chip, program, machine, past, travel, demo, camera, renderer, places, words, labels, inspector, marks, lenses, ui, speaker, dive, taps, go, viewOf, pin, home, calm };
+const page = { data, chip, program, machine, past, travel, demo, camera, renderer, places, words, labels, inspector, marks, lenses, ui, speaker, dive, taps, go, show, viewOf, pin, home, calm };
 const parts = [];
 for (const [name, install] of Object.entries({ strip: installStrip, answers: installAnswers, causes: installCauses, worlds: installWorlds, real: installReal })) parts.push(page[name] = install(page) ?? {});
 

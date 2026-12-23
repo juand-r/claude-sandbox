@@ -145,6 +145,9 @@ test("no tick takes too long, whatever the piece, the place and the keys", t => 
   while (pair.model.flash > 0) pair.round();
   report(t, pair);
   happened(pair, { end: 500, "4 rows": 1 });
+  const title = new Player(image).machine.time;
+  t.diagnostic(`the title is painted ${title} cycles after power on`);
+  assert.ok(title < 2 * TICK_CYCLES);
 });
 
 test("at every level an undisturbed piece falls and settles as slowly as the rules say", t => {
@@ -200,7 +203,7 @@ test("a pause changes nothing, in whatever tick it comes, even while rows are ta
     pause();
   }
   report(t, pair);
-  happened(pair, { "4 rows": 5 * (FLASH + 1), "pause in a flash": 5 * FLASH - 5, "go on": 5 * (FLASH + 1) + ROWS - 4 });
+  happened(pair, { "4 rows": 5 * (FLASH + 1), "pause in a flash": 5 * FLASH, "go on": 5 * (FLASH + 1) + ROWS - 4 });
 });
 
 test("every set of full rows is taken out, at every level and score", t => {
@@ -245,7 +248,7 @@ test("the demo player, disturbed by other keys, plays by the rules", t => {
     for (let i = 0; i < 12_000; i++) pair.round(pilot.keys(pair.player.machine.ram) ^ fingers.keys(pair.model.mode));
   }
   report(t, pair);
-  // Three and four rows at once are rare here. The test of all patterns below makes sure of them.
+  // Three and four rows at once are rare here. The test of every set of full rows makes sure of them.
   happened(pair, { settle: 500, "1 rows": 20, "2 rows": 10, repeat: 300, pause: 20 });
 });
 

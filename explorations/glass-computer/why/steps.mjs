@@ -227,5 +227,14 @@ export class Steps {
   }
 }
 
+/** The function that painted. If all that its caller does is to paint, it is the caller, and
+ *  so on: the one that paints a whole piece says more than the one that paints a square. */
+export function painterOf(graph, store) {
+  const { program } = graph, functionOf = id => program.fn[graph.at(id)];
+  let f = functionOf(store);
+  for (let call = graph.callOf(store); call !== null && program.paints[functionOf(call)]; call = graph.callOf(call)) f = functionOf(call);
+  return program.functions[f].name;
+}
+
 /** What not every kind of step has. */
-export const EMPTY = { pc: null, stmt: null, line: 0, code: "", comment: "", fn: "", values: [], sum: null, result: null, isMove: false, repeat: null, repeats: 0, bits: null, chain: [], source: null, exit: null, change: null, part: null, relation: null, via: [] };
+export const EMPTY = { pc: null, stmt: null, line: 0, code: "", comment: "", fn: "", values: [], sum: null, result: null, isMove: false, repeat: null, repeats: 0, bits: null, chain: [], source: null, exit: null, change: null, part: null, relation: null, isGuarded: false, via: [] };

@@ -8,8 +8,6 @@ import re
 import subprocess
 from typing import NamedTuple
 
-from cut import OUT
-
 NICE = ["nice", "-n", "10"]
 SATISFIABLE, UNSATISFIABLE = 10, 20                  # exit codes of a SAT solver
 # Literals of an and-inverter graph, as in the AIGER format: 2 * node, plus 1 if inverted.
@@ -17,12 +15,11 @@ FALSE, TRUE = 0, 1
 
 
 # ------------------------------------------------------------------ translation
-def translate(modules, files):
-    """Verilog -> one and-inverter graph per module, as a file: name -> path. Stops with an
-    error if a net has no driver or several, if there is a loop of gates, or if undefined
-    bits are left."""
-    OUT.mkdir(exist_ok=True)
-    paths = {module: OUT / f"{module}.aig" for module in modules}
+def translate(modules, files, folder):
+    """Verilog -> one and-inverter graph per module, as a file in the folder: name -> path.
+    Stops with an error if a net has no driver or several, if there is a loop of gates, or if
+    undefined bits are left."""
+    paths = {module: folder / f"{module}.aig" for module in modules}
     script = [f"read_verilog {file}" for file in files] + ["design -save all"]
     for module, path in paths.items():
         script += ["design -load all", f"hierarchy -check -top {module}",
@@ -133,25 +130,28 @@ class Graph:
 
 class Reduced:
     """The same graph with equal gates merged and constants worked in. fixed gives
-    inputs a constant value: name -> 0 or 1."""
+    inputs a constant value: name -> 0 or 1. base is another reduction of the same graph,
+    whose gates are used again: an output with the same literal in both has the same logic."""
 
-    def __init__(self, graph, fixed=None):
+    def __init__(self, graph, fixed=None, base=None):
         self.graph, self.fixed = graph, fixed or {}
+        self.last = graph.ands[-1][0] + (base.last if base else 0)
+        shift = base.last if base else 0                          # new gates get numbers of their own
         self.new = {0: FALSE}                                     # node -> literal in this graph
         for name, literal in graph.inputs.items():
             self.new[literal >> 1] = self.fixed.get(name, literal)
-        self.ands, known = {}, {}
+        self.ands, self.known = (dict(base.ands), dict(base.known)) if base else ({}, {})
         for gate, left, right in graph.ands:
             a, b = sorted((self.literal(left), self.literal(right)))
             if a == FALSE or a == b ^ 1:
                 result = FALSE
             elif a == TRUE or a == b:
                 result = b
-            elif (a, b) in known:
-                result = known[a, b]
+            elif (a, b) in self.known:
+                result = self.known[a, b]
             else:
-                result = known[a, b] = gate
-                self.ands[gate >> 1] = (a, b)
+                result = self.known[a, b] = gate + shift
+                self.ands[result >> 1] = (a, b)
             self.new[gate >> 1] = result
 
     def literal(self, old):

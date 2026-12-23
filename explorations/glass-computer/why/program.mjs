@@ -60,6 +60,8 @@ class Program {
     this.join = new Int32Array(this.count).fill(NOWHERE);   // of a deciding branch: where its two ways meet. NOWHERE: only when the function has ended
     this.controllers = Array.from({ length: this.count }, () => []);      // the branches that decide whether an instruction is reached
     for (const f of debug.functions) if (!isRuntime(f)) this.findControl(f);
+    this.ways = this.statements.map(() => []);   // the branches of a statement that lead out of it in both directions
+    this.decides.forEach((decides, i) => { if (decides && this.stmt[i] !== NO_STATEMENT && !this.isInner(i)) this.ways[this.stmt[i]].push(i); });
 
     this.tree = parse(debug.source);             // for the words; its statements have the same numbers
     this.children = this.statements.map(() => []);
@@ -114,11 +116,8 @@ class Program {
   /** The places in the program to which the test of a statement can lead: its block, and
    *  where it goes on if the block does not run. */
   exits(s) {
-    const places = new Set(), isOutside = at => this.stmt[at] !== s || this.role[at] === "jump";
-    this.decides.forEach((decides, i) => {
-      if (decides && this.stmt[i] === s && !this.isInner(i)) for (const at of [i + 1, i + this.code[i].imm / WORD]) if (isOutside(at)) places.add(at);
-    });
-    return [...places];
+    const isOutside = at => this.stmt[at] !== s || this.role[at] === "jump";
+    return [...new Set(this.ways[s].flatMap(i => [i + 1, i + this.code[i].imm / WORD].filter(isOutside)))];
   }
 
   /** The instruction that a place leads to, behind any number of plain jumps. */

@@ -36,7 +36,7 @@ function idsOf(graph, history) {
 
 const runs = [
   ...Array.from({ length: PROGRAMS }, (_, i) => [`random program ${FIRST + i}`, randomHistory(FIRST + i)]),
-  ...GAMES.map(file => [file, again(played(file, 1.5, 5), 150000)]),
+  ...GAMES.map(file => [file, again(played(file, 1.5, 5), 20011)]),        // a window ends in every tick or so, and in every part of the work
 ].map(([name, history]) => {
   const graph = graphOf(history);
   return { name, history, graph, ...idsOf(graph, history), reference: new Reference(history) };
@@ -194,6 +194,78 @@ test("the bits of an `and` and an `or`", () => {
   assert.deepEqual(usesOf("both"), { a: { mask: ~4, sure: 10, isPart: true }, b: { mask: ~2, sure: 12, isPart: true } });
   // 12 | 10: the other way round.
   assert.deepEqual(usesOf("any"), { a: { mask: ~2, sure: ~10, isPart: true }, b: { mask: ~4, sure: ~12, isPart: true } });
+});
+
+test("the bits that matter in a calculation, against the same one with one bit changed", () => {
+  // Written as in the program, and in JavaScript.
+  const formulas = {
+    "a & b": (a, b) => a & b, "a | b": (a, b) => a | b, "a ^ b": (a, b) => a ^ b, "(a << 4) & 240": a => a << 4 & 240, "((a >> 3) & 31) | (b << 9)": (a, b) => a >> 3 & 31 | b << 9,
+    "a << 28": a => a << 28, "(a + b) & 48": (a, b) => a + b & 48, "(a - b) & 7": (a, b) => a - b & 7, "(a & b) << 2": (a, b) => (a & b) << 2, "(a >> 28) & 9": a => a >> 28 & 9,
+    "(a >> b) & 6": (a, b) => a >> (b & 31) & 6, "(a << b) & 0xFF00": (a, b) => a << (b & 31) & 0xFF00, "(a * 12) & 0x1F0": a => Math.imul(a, 12) & 0x1F0,
+  };
+  const names = Object.keys(formulas), random = randomFrom(31), count = { sure: 0, "does not matter": 0 };
+  for (let round = 0; round < 20; round++) {
+    const [a, b] = [random(), random()].map(x => Math.floor(x * 2 ** 32) | 0), source = names.map((text, i) => `    r[${i}] = ${text}\n`).join("");
+    const image = compile(`var a = ${a}\nvar b = ${b}\nvar r words[${names.length}]\n\nfun main():\n${source}`, { name: "bits" }), history = new History(image);
+    history.advance(20000);
+    const graph = graphOf(history), { addr } = image.debug.globals.find(({ name }) => name === "r");
+    names.forEach((text, i) => {
+      const id = graph.lastStoreTo(addr + 4 * i, ALL, history.cycle), value = formulas[text](a, b), what = `${text} with a = ${a}, b = ${b}`;
+      assert.equal(graph.written(id), value, what);
+      const uses = graph.reads(graph.instanceOf(id), [{ id, mask: ALL }]);
+      for (let bit = 0; bit < 32; bit++) {
+        const flip = 1 << bit;
+        for (const [name, other] of [["a", formulas[text](a ^ flip, b)], ["b", formulas[text](a, b ^ flip)]]) {
+          const { mask, sure } = uses.find(use => use.name === name) ?? { mask: 0, sure: 0 };
+          // How far to shift is a number and no set of bits. Another number can lead to the same result.
+          const isDistance = name === "b" && />> b|<< b/.test(text);
+          if (sure & flip && !isDistance) assert.notEqual(other, value, `${what}: bit ${bit} of ${name} is sure to matter`);
+          if (!(mask & flip)) assert.equal(other, value, `${what}: bit ${bit} of ${name} does not matter`);
+          if (sure & flip) count.sure++; else if (!(mask & flip)) count["does not matter"]++;
+        }
+      }
+    });
+  }
+  console.log(`# ${JSON.stringify(count)}`);
+  assert.ok(count.sure > 2000 && count["does not matter"] > 5000);
+});
+
+test("what decided a test with `and`, `or` and `not`, against the same one with one variable changed", () => {
+  const formulas = {
+    "a or b": (a, b) => a || b, "a and b": (a, b) => a && b, "a and (b or c)": (a, b, c) => a && (b || c), "(a and b) or c": (a, b, c) => (a && b) || c,
+    "not a and b": (a, b) => !a && b, "not (a or b) or c": (a, b, c) => !(a || b) || c, "a or (not b and c)": (a, b, c) => a || (!b && c),
+  };
+  let alone = 0, together = 0;
+  for (const [text, decide] of Object.entries(formulas)) {
+    for (let n = 0; n < 8; n++) {
+      const values = [n >> 2 & 1, n >> 1 & 1, n & 1], [a, b, c] = values, what = `${text} with ${values}`;
+      const history = new History(compile(`var a = ${a}\nvar b = ${b}\nvar c = ${c}\nvar x\n\nfun main():\n    if ${text}:\n        x = 1\n    else:\n        x = 2\n`, { name: "decide" }));
+      history.advance(20000);
+      const graph = graphOf(history), { program } = graph, x = graph.lastStoreTo(history.image.debug.globals.find(({ name }) => name === "x").addr, ALL, history.cycle);
+      assert.equal(graph.written(x) === 1, Boolean(decide(a, b, c)), what);
+      const instance = graph.instanceOf(graph.openBranches(graph.instanceOf(x))[0]);
+      assert.equal(program.statements[graph.statement(instance)].kind, "if");
+      const uses = graph.reads(instance, graph.tests(instance)), sure = uses.filter(use => use.sure !== 0).map(({ name }) => name).sort();
+      const decisive = ["a", "b", "c"].filter((_, i) => Boolean(decide(...values.map((v, k) => k === i ? 1 - v : v))) !== Boolean(decide(a, b, c)));
+      assert.deepEqual(sure, decisive, what);
+      // If none would have been enough alone, one of them is still named.
+      if (decisive.length > 0) alone++; else together++;
+      assert.ok(uses.length > 0, what);
+    }
+  }
+  assert.ok(alone > 30 && together > 8, `${alone}, ${together}`);
+});
+
+test("a word whose bytes come from four stores", () => {
+  // A compiled program never reads more at once than it has written at once. So one of its
+  // instructions is changed by hand: the last lbu becomes a lw.
+  const image = compile("var parts bytes[4]\nvar whole\n\nfun main():\n    for i in 0..4:\n        parts[i] = i + 1\n    whole = parts[0]\n", { name: "parts" }), LBU_TO_LW = (4 ^ 2) << 12;
+  const at = image.rom.findLastIndex(word => decode(word)?.name === "lbu"), history = new History({ ...image, rom: image.rom.map((word, i) => i === at ? word ^ LBU_TO_LW : word) });
+  history.advance(20000);
+  const graph = graphOf(history), addressOf = name => image.debug.globals.find(g => g.name === name).addr, id = graph.lastStoreTo(addressOf("whole"), ALL, history.cycle);
+  assert.equal(graph.written(id), 0x04030201);
+  const uses = graph.reads(graph.instanceOf(id), [{ id, mask: ALL }]).filter(({ role }) => role === "value");
+  assert.deepEqual(uses.map(({ from, mask }) => [graph.address(from) - addressOf("parts"), graph.written(from), mask]).sort(), [0, 1, 2, 3].map(b => [b, b + 1, 0xFF << 8 * b]));
 });
 
 test("the store that last changed a pixel or a variable, against a list of all stores", () => {

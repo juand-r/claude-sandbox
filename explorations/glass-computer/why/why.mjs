@@ -18,7 +18,7 @@ import { BEFORE } from "./graph.mjs";
 import { FIRST_CYCLE } from "./history.mjs";
 import { LINE_BYTES, momentOf, targetOf, without } from "./moment.mjs";
 import { causesOf, COST, isCause, isEnd, linksOf, Search } from "./search.mjs";
-import { EMPTY, Steps, tickOf } from "./steps.mjs";
+import { EMPTY, painterOf, Steps, tickOf } from "./steps.mjs";
 import { Words } from "./words.mjs";
 
 export { checkStep } from "./check.mjs";
@@ -119,17 +119,8 @@ class Explanation {
 
   tell(store, repeats, way) {
     const steps = new Steps(this.history, this.causes).along(store, linksOf(way));
-    Object.assign(steps[0], { repeats }, this.isPixel ? { kind: "paint", by: this.painterOf(store), place: { pixel: [this.subject.x, this.subject.y] } } : {});
+    Object.assign(steps[0], { repeats }, this.isPixel ? { kind: "paint", by: painterOf(this.graph, store), place: { pixel: [this.subject.x, this.subject.y] } } : {});
     return this.newWords().tell(steps);
-  }
-
-  /** The function that painted. If all that its caller does is to paint, it is the caller, and
-   *  so on: the one that paints a whole piece says more than the one that paints a square. */
-  painterOf(store) {
-    const { graph, program } = this, functionOf = id => program.fn[graph.at(id)];
-    let f = functionOf(store);
-    for (let call = graph.callOf(store); call !== null && program.paints[functionOf(call)]; call = graph.callOf(call)) f = functionOf(call);
-    return program.functions[f].name;
   }
 
   // ---- which way
@@ -154,6 +145,8 @@ class Explanation {
     while (open.length > 0) {
       const { use, factor, isColour, extra, isStarter, via } = open.shift(), local = this.localOf(use);
       if (use.role === "index") continue;        // What an element holds is the reason, and not which one it was.
+      // Something was added to the picture. That the pixel had been dark before is no reason for its colour.
+      if (isColour && use.address === graph.address(store) && (use.value & mask) === 0) continue;
       const part = isColour ? "colour" : directionOf(factor, use.value);
       const add = links => parts[part].push(...withPart(links.map(link => ({ ...link, cost: link.cost + extra, via })), part));
       if (local === null) {

@@ -11,6 +11,8 @@ games. Both explain themselves in their first lines.
 
 ## Build, play, test
 
+In the folder `glass-computer`:
+
     node lang/cli.mjs game/blocks.pane            writes build/blocks.json
     node game/record.mjs                          records the games in tests/runs/ again
 
@@ -80,6 +82,17 @@ and the game takes its next step in the first tick after the pause.
 
 They are listed from the least to the most important one. A sound begins only if none that is as
 important is playing. Even if one runs into the next, there is silence within a second.
+
+## Size and time
+
+The game takes 1200 of the 4096 instructions, 856 of the 2048 bytes for tables and 308 of the
+1536 bytes for variables. The stack needs at most 68 bytes.
+
+A tick has 16384 clock cycles. The tests look for the ticks with the most work, with every piece
+in every place. One in which a piece moves needs at most 5268 cycles. The slowest of all needs
+15755: every key but start is pressed in the same moment, the piece falls to the bottom, and the
+game is over. So in none of these cases is the game late. Only the title needs a tick and a
+half, once, when the power comes on. `rules.test.mjs` and `text.test.mjs` print these numbers.
 
 ## Names that others may read
 

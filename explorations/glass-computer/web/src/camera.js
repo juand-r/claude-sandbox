@@ -162,6 +162,13 @@ export class Camera {
     this.glide = { vx: (last.x - first.x) / dt, vy: (last.y - first.y) / dt, vz: Math.log(last.z / first.z) / dt, sx: last.x, sy: last.y };
   }
 
+  /** Push the picture by so many pixels, as somebody who throws it does. */
+  push(dx, dy) {
+    this.stop();
+    if (this.calm) this.pin(...this.toChip(this.midX - dx, this.midY - dy), this.midX, this.midY);
+    else this.glide = { vx: dx / PAN_GLIDE, vy: dy / PAN_GLIDE, vz: 0, sx: this.midX, sy: this.midY };
+  }
+
   // -- flights ----------------------------------------------------------------
 
   /** The view that shows a rectangle of the chip in the free part of the window. */

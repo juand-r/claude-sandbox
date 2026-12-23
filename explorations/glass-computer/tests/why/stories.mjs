@@ -1,9 +1,10 @@
 // Asks a recorded game about random pixels: what the stories say, how their checks come
-// out, and how long it takes.
+// out, how long it takes, and how much memory.
 //
 //   node tests/why/stories.mjs read long 10 7 [lit|dark|variables]     ten stories, with what the checks found
 //   node tests/why/stories.mjs count long 100 7 [lit|dark|variables]   how the checks of a hundred stories come out
-//   node --expose-gc tests/why/stories.mjs speed long 100 7            how long it takes, and how large the history gets
+//   node tests/why/stories.mjs speed long 100 7                        how long a hundred answers and their checks take
+//   node --expose-gc tests/why/stories.mjs size long 10                how large the history of ten minutes is
 //
 // long: the name of a run in tests/runs/. 7: where the random numbers start. The runs belong
 // to one version of the game. With another one the script stops.
@@ -93,8 +94,6 @@ const commands = {
   },
 
   speed() {
-    const { gc } = globalThis;
-    if (!gc) throw new Error("start node with --expose-gc");
     const wall = {}, work = {};
     const time = (row, doIt) => {
       const start = performance.now(), before = process.cpuUsage(), result = doIt(), { user, system } = process.cpuUsage(before);
@@ -113,24 +112,32 @@ const commands = {
       for (const step of story.steps) if (step.change) time(step.kind === "key" ? "check of a key press" : "check of another step", () => checkStep(h, story, step));
     }
     for (let i = 0; i < 10; i++) {
-      const h = recorded(image, run), first = performance.now(), map = time("the screen by cause, at the end of the run", () => causeMap(h, h.cycle, () => { wall["until the first press is done"] ??= []; if (wall["until the first press is done"].length <= i) wall["until the first press is done"].push(performance.now() - first); }));
+      const h = recorded(image, run), start = performance.now();
+      let first = null;
+      const map = time("the screen by cause, at the end of the run", () => causeMap(h, h.cycle, () => { first ??= performance.now() - start; }));
+      (wall["until the first press of it is done"] ??= []).push(first);
       if (i === 0) console.log(`${map.presses.length} presses, ${new Set(map.owner.filter(o => o !== NOBODY)).size} of them own something`);
     }
     console.log(`${name}: ${seconds(run.cycles)} seconds of play with ${presses(history).length} presses. node ${process.version}`);
     table("milliseconds on the clock", wall);
     table("milliseconds of work", work);
+  },
 
-    const MINUTES = 10, used = () => { gc(); gc(); const { heapUsed, arrayBuffers } = process.memoryUsage(); return heapUsed + arrayBuffers; };
+  size() {
+    const { gc } = globalThis;
+    if (!gc) throw new Error("start node with --expose-gc");
+    const used = () => { gc(); const { heapUsed, arrayBuffers } = process.memoryUsage(); return heapUsed + arrayBuffers; };
     const before = used(), long = new History(image);
-    // The run again and again, with the keys as they come, so that the game goes on.
-    while (long.cycle < MINUTES * 60 * CYCLES_PER_SECOND) {
+    // The run again and again, with the keys as they come. The game goes on from where it is.
+    while (long.cycle < N * 60 * CYCLES_PER_SECOND) {
       const start = long.cycle;
       for (const [cycle, bits] of run.keys) { long.advance(start + cycle - long.cycle); long.setKeys(bits); }
       long.advance(start + run.cycles - long.cycle);
     }
     const played = used();
     for (let k = 0; k < long.snapshots.length; k++) long.record(k);
-    console.log(`\n${MINUTES} minutes of play: ${long.snapshots.length} snapshots and ${long.keyEvents.length} key changes take ${((played - before) / 1e6).toFixed(2)} MB, with all records of what was written ${((used() - before) / 1e6).toFixed(2)} MB`);
+    const megabytes = bytes => (bytes / 1e6).toFixed(2);
+    console.log(`${seconds(long.cycle)} seconds of play: ${long.snapshots.length} snapshots and ${long.keyEvents.length} key changes take ${megabytes(played - before)} MB, with all records of what was written ${megabytes(used() - before)} MB`);
   },
 };
 

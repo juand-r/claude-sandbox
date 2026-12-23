@@ -10,7 +10,7 @@
 //   marks.wave("answer", { colour, steps: [{ nets }, { nets }, ...], seconds: 2 });   { progress, stop() }
 //   marks.pixels({ owner, colours, lift })            owner: for every pixel a place in colours, or -1
 //   marks.differ({ nets, lines, bits })               two worlds; null to end it
-//   marks.thread([{ place, label }, ...], 0)          a line through places, stops numbered from 1
+//   marks.thread([{ place, label }, ...], 0)          a line through places, stops numbered from 1; with { joined: false } only the numbers
 //   marks.thread.on = (index) => ...                  what a click on a number does
 //   marks.numbersOf(names)                            names of wires -> { nets, lines, bits, unknown }
 //
@@ -55,7 +55,7 @@ export class Marks {
     this.boxes = new Map();                      // line of a memory block -> its rectangles
     this.linesOf = new Map();                    // net -> the lines by which it goes on inside memory blocks
     for (const [net, at] of chip.macroPins) this.linesOf.set(net, [...(this.linesOf.get(net) ?? []), at]);
-    this.thread = Object.assign((stops, current = null) => { labels.thread = stops?.length ? { stops: stops.map(({ place, label }) => ({ rect: places.resolve(place), label })), current } : null; }, { on: null });
+    this.thread = Object.assign((stops, current = null, { joined = true } = {}) => { labels.thread = stops?.length ? { stops: stops.map(({ place, label }) => ({ rect: places.resolve(place), label })), current, joined } : null; }, { on: null });
   }
 
   get calm() { return this.labels.camera.calm; }

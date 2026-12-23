@@ -600,11 +600,12 @@ export class Graph {
 
   /** The branches that led out of a test the way it went: [{ id, sure }]. In `if a or b`
    *  with a = 0 and b = 1 only that of b counts: with another a the block would have run
-   *  all the same. sure is false if no single one would have changed the way. */
+   *  all the same. sure is false if no single one would have changed the way, as with a = 1
+   *  and b = 1, where b was not even looked at. */
   tests(instance) {
     const list = this.branchesOf(instance).filter(b => !this.program.isInner(this.at(b.id)));
     if (list.length === 0) throw new Error(`the statement at instruction ${this.at(instance)} tests nothing`);
-    if (list.length === 1) return [{ id: list[0].id, sure: true }];
+    if (this.program.ways[this.statement(instance)].length === 1) return [{ id: list[0].id, sure: true }];
     const after = this.next(this.lastOf(instance));
     if (after === null) return [{ id: list.at(-1).id, sure: false }];
     const way = this.program.behindJumps(this.at(after));

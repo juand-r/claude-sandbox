@@ -5,14 +5,13 @@
 // of the program.
 import { CLOCK, TICK } from "./engine.js";
 import { brief } from "./growth.js";
-import { KEY_NAMES, count } from "./words.js";
+import { KEY_NAMES, ago, capital, count } from "./words.js";
 
 const LISTED = 5;                                      // most names in one sentence
 const LOOKS = CLOCK / TICK;                            // how often in a second the program wakes up
 const LONG_WAIT = 16;                                  // cycles between the press and the look that are worth a word
 
 const code = (text) => `\`${text}\``;
-const capital = (text) => text[0].toUpperCase() + text.slice(1);
 export const nameOf = ({ name, index }) => (index === null || index === undefined ? name : `${name}[${index}]`);
 /** "a", "a and b", "a, b and c", "a, b and 7 more" */
 export function listed(names, most = LISTED) {
@@ -30,12 +29,13 @@ export function worldNames({ press, instead }) {
   return instead === null ? ["with the press", "without it"] : [`with the ${KEY_NAMES[press.key]} key`, `with the ${KEY_NAMES[instead]} key`];
 }
 
-/** The question that a pair of worlds answers. who: "you", or "the autopilot". now: the present cycle. */
+/** The question that a pair of worlds answers. who: "you", or "the autopilot". now: the present cycle.
+ *  short: for the opening, which shows the key meanwhile. */
 export function question({ press, instead }, who, now) {
-  const ago = now - press.down;
   return {
-    what: `${capital(who)} pressed the ${KEY_NAMES[press.key]} key ${brief(ago).replace(/ s$/, " seconds")} ago.`,
+    what: `${capital(who)} pressed the ${KEY_NAMES[press.key]} key ${ago(now - press.down)}.`,
     if: instead === null ? `What if ${who === "you" ? "you" : "it"} had not?` : `What if it had been the ${KEY_NAMES[instead]} key?`,
+    short: instead === null ? `What if ${who} had not pressed this key?` : `What if it had been the ${KEY_NAMES[instead]} key?`,
   };
 }
 
@@ -58,17 +58,18 @@ export function decisive({ variables, instruction }, story = null) {
  *  [{ id, lane, cycle, title, code, text, short, place }]
  *    cycle   what is on the wires and in the memory there shows it
  *    lane    of the strip, see growth.js
- *    short   the same in a few words, for the opening
+ *    short   the same in a few words, for the opening: it has to be read in two seconds
  *    place   for Places.resolve, or { places: [...] } for more than one
  *  found: { firsts, variable, wires }, from past.split and decisive(); wires: how many differ in the first cycle.
  *  As long as firsts is null only the first moment is known. */
 export function momentsOf({ program, change, wireCount }, { firsts, variable, wires }) {
   const { press, instead } = change, [a, b] = worldNames(change), key = KEY_NAMES[press.key], out = [], wait = firsts?.read ? firsts.read.cycle - press.down : 0;
+  const alone = instead === null ? [a, "without the press"] : [a, b];
   out.push({
     id: "wire", lane: "wires", cycle: press.down, title: "One pad", place: { pad: `key[${press.key}]` }, code: null,
     text: `${instead === null ? `The pad of the ${key} key is high ${a} and low ${b}.` : `The pad of the ${key} key is high in one world, that of the ${KEY_NAMES[instead]} key in the other.`} On the whole chip ${count(wires)} wires of ${count(wireCount)} differ.`
       + (wait > LONG_WAIT ? ` The program looks at the keys ${count(LOOKS)} times a second and sleeps in between. It saw this press ${brief(wait)} later.` : ""),
-    short: instead === null ? "It begins with one pad: high with the press, low without it." : "It begins with two pads: in each world another one is high.",
+    short: `At first ${count(wires)} wires of ${count(wireCount)} differ.`,
   });
 
   if (!firsts) return out;
@@ -81,7 +82,7 @@ export function momentsOf({ program, change, wireCount }, { firsts, variable, wi
       : [instruction.a, instruction.b].some((at) => at === null) ? `In one of the two worlds the program stops here.` : `${capital(a)} the program goes on at instruction ${instruction.a}, ${b} at ${instruction.b}.`;
     out.push({
       id: "ways", lane: "wires", cycle: instruction.cycle + 1, title: "The ways part", code: here && { line: here.line, text: here.text }, text: `${way} Now two rows of the program are lit, one for each world.`,
-      short: "Here the ways part: two rows of the program are lit, not one.", place: { places: [instruction.a, instruction.b].filter((at) => at !== null).map((at) => ({ instruction: at })) },
+      short: "Here the ways part: two rows are lit, not one.", place: { places: [instruction.a, instruction.b].filter((at) => at !== null).map((at) => ({ instruction: at })) },
     });
   }
   if (variable) {
@@ -90,21 +91,21 @@ export function momentsOf({ program, change, wireCount }, { firsts, variable, wi
     out.push({
       id: "number", lane: "memory", cycle: variable.cycle + 1, title: "A number", code: wrote && { line: wrote.line, text: wrote.text, doc: wrote.doc },
       text: `${code(nameOf(variable))}${doc ? ` (${short(doc)})` : ""} is ${value(variable.a)} ${a} and ${value(variable.b)} ${b}.${others.length ? ` Before it ${listed(others)} ${others.length > 1 ? "have" : "has"} begun to differ.` : ""}`,
-      short: `Then a number: ${code(nameOf(variable))} is ${value(variable.a)} ${a} and ${value(variable.b)} ${b}.`, place: { variable: variable.name, index: variable.index },
+      short: `Then a number: ${code(nameOf(variable))} is ${value(variable.a)} ${a}, ${value(variable.b)} ${b}.`, place: { variable: variable.name, index: variable.index },
     });
   }
   if (pixel) {
     out.push({
       id: "pixel", lane: "pixels", cycle: pixel.cycle + 1, title: "The first pixel", code: null, text: `The pixel in column ${pixel.x}, line ${pixel.y} of the screen is ${lit(pixel, a, b)}.`,
-      short: `Then the picture: one pixel is ${lit(pixel, a, b)}.`, place: { pixel: [pixel.x, pixel.y] },
+      short: `The first pixel: ${pixel.a && pixel.b ? "another colour in each world" : `lit ${alone[pixel.a ? 0 : 1]}`}.`, place: { pixel: [pixel.x, pixel.y] },
     });
   }
   return out.sort((x, y) => x.cycle - y.cycle);
 }
 
 /** What is to be said about the end: { title, text, short }. counts: what differs now, see Twin.count().
- *  meet: the cycle from which on nothing differs, or null. points: the curve. */
-export function endOf({ change, totals }, { firsts, meet, until, counts, points }) {
+ *  meet: the cycle from which on nothing differs, or null. */
+export function endOf({ change, totals }, { firsts, meet, until, counts }) {
   const { press } = change, passed = until - press.down;
   if (meet !== null) {
     const unseen = !firsts.read;
@@ -114,13 +115,13 @@ export function endOf({ change, totals }, { firsts, meet, until, counts, points 
       short: `${brief(meet - press.down)} later both worlds are the same again. The press has left no trace.`,
     };
   }
-  const { pixels, memory } = counts, late = points.filter(({ cycle }) => cycle > press.down + 2 * TICK), quiet = late.length > 0 && late.at(-1).peak === 0;
+  const { pixels, memory, registers, wires } = counts, quiet = memory && !registers && wires === 0;
   const state = memory === 0
     ? "The memory is the same in both worlds."
     : `${count(memory)} bits of memory of ${count(totals.memory)} and ${count(pixels)} pixels of ${count(totals.pixels)} differ.`;
   return {
     title: `Now, ${brief(passed)} after the press`,
-    text: `${state}${quiet && memory ? " The wires do the same in both worlds again. Only the memory still knows of the press." : ""}`,
+    text: `${state}${quiet ? " At this moment no wire differs. Only the memory keeps the difference." : ""}`,
     short: `${brief(passed)} later ${count(pixels)} pixels and ${count(memory)} bits of memory differ.`,
   };
 }

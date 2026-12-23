@@ -27,6 +27,9 @@ is read off its size, by strength() in tsim/process.py:
     2 access     an n transistor 4 lambda wide
     3 ordinary   every other
 
+Gate areas side by side, with the same gate, source, drain and length, are fingers of one transistor. Each
+finger has the strength that follows from the sum of their widths.
+
 extracted.npz has more, for the tests of the page: the gate area of each transistor (x0, y0, x1, y1)
 in the same order.
 """
@@ -383,7 +386,9 @@ def compare(path, netlist, placement, image, **_):
     wanted_names, wanted = flatten.flatten(netlist, image["rom"], image["tables"])
     result = match(drawn._asdict(), wanted, wanted_names, pads, drawn.box, {name: net for name, net, *_ in found})
     differences = result.differences or misplaced(found, result.names)
-    return drawn, result.names, differences, f"{result.summary}; {len(found)} places with a name"
+    alone = len(drawn.cap) - 1 - len(np.unique(np.concatenate([drawn.gate, drawn.source, drawn.drain])))
+    return drawn, result.names, differences, (f"{result.summary}; {len(found)} places with a name; "
+                                              f"{alone} pieces of metal without a transistor, like the letters")
 
 
 def misplaced(found, names):
@@ -394,6 +399,14 @@ def misplaced(found, names):
 
 # ---- the file for the simulator --------------------------------------------------------------
 
+def whole_width(drawn):
+    """For each gate area the width of the transistor that it belongs to, with all its fingers."""
+    ends = np.minimum(drawn.source, drawn.drain), np.maximum(drawn.source, drawn.drain)
+    keys = np.stack([drawn.type, *ends, drawn.gate, drawn.length], 1).astype(np.int64)
+    belongs = np.unique(keys, axis=0, return_inverse=True)[1].ravel()
+    return np.bincount(belongs, drawn.width)[belongs].astype(np.int64)
+
+
 def simulator_file(drawn, names):
     """(names, arrays) as tsim/flatten.py writes them. Metal without a transistor, like the letters, is left out.
 
@@ -403,7 +416,7 @@ def simulator_file(drawn, names):
     order = np.array(supplies + [i for i in works if i not in supplies])
     new = np.full(len(names), -1, np.int64)
     new[order] = np.arange(len(order))
-    sizes = zip(drawn.type.tolist(), drawn.width.tolist(), drawn.length.tolist())
+    sizes = zip(drawn.type.tolist(), whole_width(drawn).tolist(), drawn.length.tolist())
     arrays = {"type": drawn.type, "strength": np.array([strength("np"[t], w, l) for t, w, l in sizes], np.uint8),
               "gate": new[drawn.gate].astype(np.int32), "source": new[drawn.source].astype(np.int32), "drain": new[drawn.drain].astype(np.int32),
               "width": drawn.width.astype(np.uint16), "length": drawn.length.astype(np.uint16), "cap": drawn.cap[order].astype(np.float32)}

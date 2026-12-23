@@ -1,4 +1,6 @@
 // Everything the page says in plain words: values, instructions, units, wires, gates.
+import { duration as span } from "../../why/words.mjs";
+import { TICK } from "./engine.js";
 import { RAM_BASE, SCREEN_BYTES } from "./places.js";
 
 export const REGISTER = "zero ra sp gp tp t0 t1 t2 s0 s1 a0 a1 a2 a3 a4 a5".split(" ");
@@ -27,6 +29,18 @@ export function duration(seconds) {
   for (const [limit, unit, name] of [[1, 1, "second"], [1e-3, 1e-3, "millisecond"], [1e-6, 1e-6, "microsecond"], [0, 1e-9, "nanosecond"]])
     if (seconds >= limit * 0.995) { const v = round(seconds / unit); return `${v} ${name}${v === "1" ? "" : "s"}`; }
 }
+
+/** How long ago, as the answers say it: "just now", "4.1 seconds ago". */
+export const ago = (cycles) => (cycles < TICK ? "just now" : `${span(cycles)} ago`);
+export const capital = (s) => s[0].toUpperCase() + s.slice(1);
+
+/** Who has the keys of the game, and what one can do about it. touch: there are buttons on the screen. */
+export const PLAYING = {
+  autopilot: (touch) => `The autopilot is playing. ${takeOver(touch)}`,
+  you: (touch) => (touch ? "You are playing." : "You are playing. Arrows move and turn, space drops, Enter starts and pauses."),
+  again: (touch) => `The autopilot plays on. ${takeOver(touch)}`,
+};
+const takeOver = (touch) => `Press ${touch ? "a button" : "any key"} to take over.`;
 
 /** Splits an RV32E instruction word into its parts. */
 export function decode(ir) {

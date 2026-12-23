@@ -85,18 +85,20 @@ def main():
     parser.add_argument("--netlist", type=Path, default=BUILD / "glass_netlist.v")
     parser.add_argument("--only", default="", help="only groups of claims with this in the name")
     parser.add_argument("--abc", action="store_true", help="prove everything a second time with ABC")
+    parser.add_argument("--folder", type=Path, default=OUT, help="for the files on the way")
     options = parser.parse_args()
     check_summary()
     text = options.netlist.read_text()
     print(f"{options.netlist.name}: SHA-256 {hashlib.sha256(text.encode()).hexdigest()}")
     check_wiring(text)
-    OUT.mkdir(exist_ok=True)
-    (OUT / "glass_cut.v").write_text(cut(text, named_buses()))
+    options.folder.mkdir(exist_ok=True)
+    circuit = options.folder / "glass_cut.v"
+    circuit.write_text(cut(text, named_buses()))
 
     claims, failed, begin = 0, [], time.time()
     for module in MODULES:
         start = time.time()
-        path = translate([module], [HERE / "storage.v", OUT / "glass_cut.v", HERE / "spec.v", HERE / "theorem.v"])[module]
+        path = translate([module], [HERE / "storage.v", circuit, HERE / "spec.v", HERE / "theorem.v"], options.folder)[module]
         graph = Graph(path)
         print(f"{module}: {len(graph.inputs)} free input bits, {len(Reduced(graph).ands)} AND gates, "
               f"translated in {time.time() - start:.0f} s", flush=True)

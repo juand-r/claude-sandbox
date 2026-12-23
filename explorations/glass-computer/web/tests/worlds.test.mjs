@@ -6,16 +6,17 @@ import { History, presses } from "../../why/history.mjs";
 import { Circuit } from "../../why/wires.mjs";
 import { Worlds } from "../../why/worlds.mjs";
 import { collect } from "../files.mjs";
-import { startGates } from "../src/engine.js";
+import { startGates, WaveEngine } from "../src/engine.js";
 import { ONLY_A, ONLY_B, SAME, Twin } from "../src/twin.js";
+import { TwinWaves } from "../src/twin-waves.js";
 import { boot, dice, which } from "./node.mjs";
 
 const SECOND = 2 ** 20, TICK = 16384, PLAYED = 60 * SECOND;
-let machine, twin, history, chip, past, list;
+let machine, twin, twinWaves, history, chip, past, list;
 
 before(async () => {
   const files = collect(which), json = (name) => JSON.parse(files[name].toString()), program = json("program.json"), run = json("demo.json");
-  ({ machine } = await boot());
+  ({ machine } = await boot({ slow: true }));
   machine.recorded = null;
   history = new History(program);
   for (const [cycle, bits] of run.keys.filter(([at]) => at < PLAYED)) { history.advance(cycle - history.cycle); history.setKeys(bits); }
@@ -23,12 +24,14 @@ before(async () => {
   chip = { circuit: new Circuit({ netlist: json("netlist.json"), gates: json("gates.json"), fets: json("fets.json") }, program), module: new WebAssembly.Module(files["gates.wasm"]) };
   past = { keyEvents: history.keyEvents, keysAt: (cycle) => history.keysAt(cycle) };
   twin = new Twin(machine, await startGates({ gates: json("gates.json"), wasm: Uint8Array.from(files["gates.wasm"]).buffer, program }), past);
+  const bytes = (name) => Uint8Array.from(files[name]).buffer;
+  twinWaves = new TwinWaves(twin, await WaveEngine.start({ wasm: bytes("tsim.wasm"), netlist: bytes("chip.tnet"), map: new Uint32Array(bytes("chip.map")) }, machine.chip));
   list = presses(history);
 });
 
 const state = (m) => m.snapshot();
 /** World a goes on by itself as travel.js does it, with the recorded keys, and world b goes along. */
-const record = { room: () => history.nextEvent(machine.engine.cycle) - machine.engine.cycle, proceed() { machine.engine.setKeys(history.keysAt(machine.engine.cycle)); } };
+const record = { room: () => history.nextEvent(machine.engine.cycle) - machine.engine.cycle, proceed() { machine.pads(history.keysAt(machine.engine.cycle)); } };
 
 test("world b stays in step with the worlds of why/worlds.mjs, over key changes and any number of cycles", (t) => {
   const roll = dice(11);
@@ -94,4 +97,65 @@ test("a memory cell is marked for the world in which it is one, and no longer wh
   other.ram[word] = before;
   twin.collect();
   assert.ok(twin.differ.bits.every((v) => v === SAME));
+});
+
+/** Plays one more clock cycle in slow motion. Returns how many wires of the page differ at every moment of the wave
+ *  that is shown, and what is shown at its end. */
+function playWave() {
+  const { SHOWN_FRAMES } = playWave, seen = [];
+  machine.step();
+  do {
+    machine.advance(1 / machine.rate / SHOWN_FRAMES);
+    if (!twinWaves.frame()) break;
+    twinWaves.collect();
+    seen.push(machine.netId.reduce((n, net) => n + (twin.differ.nets[net] !== SAME), 0));
+  } while (!machine.paused);
+  return seen;
+}
+playWave.SHOWN_FRAMES = 25;
+
+test("in slow motion the difference spreads inside one clock cycle, and ends where the gate-level engines are", (t) => {
+  machine.rate = 1;
+  for (const press of [list[3], list[20], list[41]]) {
+    const worlds = new Worlds(history, { press, instead: null }, chip), { instruction } = worlds.firsts(), both = worlds.at(instruction.cycle - 2);
+    twin.begin({ press, instead: null });
+    twin.put({ a: state(both.a), b: state(both.b) });
+    machine.recorded = twin.along(record);
+    const waves = [];
+    for (let k = 0; k < 6; k++) {
+      const seen = playWave(), { words } = twin.other, { nets } = twinWaves.values, now = worlds.at(machine.engine.shown);
+      assert.ok(twin.inStep);
+      machine.netId.forEach((net, i) => assert.equal(nets[net], (words[machine.netWord[i]] >>> machine.netBit[i]) & 1, `${machine.chip.nets[net]} in cycle ${machine.engine.shown} of world b`));
+      twinWaves.collect();
+      assert.equal(machine.netId.reduce((n, net) => n + (twin.differ.nets[net] !== SAME), 0), now.countWires(), "at the end of the wave the same wires differ as in why/worlds.mjs");
+      waves.push(seen);
+    }
+    t.diagnostic(`wires that differ during six clock cycles from the test of the key on: ${waves.map((seen) => `${seen[0]}..${seen[Math.floor(seen.length / 3)]}..${seen.at(-1)}`).join(" | ")}`);
+    assert.ok(waves.some((seen) => new Set(seen).size > 5), "the difference grows step by step inside a cycle");
+  }
+});
+
+test("in slow motion the time asleep is left out only while both worlds sleep", (t) => {
+  const press = list[20], worlds = new Worlds(history, { press, instead: null }, chip), { read } = worlds.firsts();
+  // The two worlds do not fall asleep in the same cycle. We begin where one sleeps and the other still has three cycles to go.
+  const scout = worlds.at(read.cycle);
+  while (!scout.isAtRest(scout.a) || !scout.isAtRest(scout.b)) scout.step();
+  const from = scout.cycle - 3, both = worlds.at(from);
+  assert.notEqual(both.isAtRest(both.a), both.isAtRest(both.b));
+  machine.rate = 1;
+  twin.begin({ press, instead: null });
+  twin.put({ a: state(both.a), b: state(both.b) });
+  machine.recorded = twin.along(record);
+  let played = 0, jumped = 0;
+  for (let k = 0; k < 10 && !jumped; k++) {
+    const { shown } = machine.engine;
+    playWave();
+    played++;
+    if (machine.engine.shown === shown + 1) continue;
+    jumped = machine.engine.shown - shown;
+    const then = worlds.at(shown + 1);
+    assert.ok(then.isAtRest(then.a) && then.isAtRest(then.b), `both worlds slept when time was left out after cycle ${shown}`);
+  }
+  t.diagnostic(`from cycle ${from} on ${played} cycles were played before ${jumped} cycles were left out`);
+  assert.ok(played > 1 && jumped > 1000);
 });

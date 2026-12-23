@@ -79,8 +79,10 @@ export class Inspector {
 
   // -- finding ----------------------------------------------------------------------
 
-  /** The thing at a point of the window; reach: pixels by which one may miss it. */
-  at(sx, sy, reach) {
+  /** The thing at a point of the window; reach: pixels by which one may miss it. A lens may have
+   *  something else to say about it: then it sets `about`, a function from thing to thing. */
+  at(sx, sy, reach) { const thing = this.find(sx, sy, reach); return this.about ? this.about(thing) : thing; }
+  find(sx, sy, reach) {
     const { camera, chip, places } = this, { z } = camera, [x, y] = camera.toChip(sx, sy);
     if (!inside(places.whole, x, y)) return null;
     const pad = chip.pads.find((p) => inside([p.x, p.y, p.x + p.w, p.y + p.h], x, y));

@@ -14,7 +14,13 @@ means that all is right. So yosys has to translate the circuit only once.
 A change is rejected if some claim of theorem.v is not true any more. Random states show
 this for most. Only if they do not, the solver has to look for a state, or to prove that
 there is none. Then the change has survived: the changed circuit also does what the
-specification says, or the claims have a hole. Survivors are listed with all details.
+specification says, or the claims have a hole. So for every survivor the program finds out
+
+- when the changed cell gives another value than the right one: never, only while no
+  instruction is carried out, or also while one is, and in which instructions,
+- whether wiring.py has something against it,
+- whether the changed chip as a whole, not cut into pieces, runs random programs in step
+  with the specification.
 """
 import random
 import re
@@ -22,7 +28,8 @@ import sys
 import time
 from itertools import combinations, product
 
-from aig import FALSE, Graph, Reduced, can_be_one, translate
+import whole_chip
+from aig import Graph, Reduced, can_be_one, translate
 from cut import BUILD, HERE, INSTANCE, OUT, cut, named_buses
 from wiring import CHECKS, LOW, check_order, drives, from_verilog, order, used
 
@@ -31,12 +38,14 @@ import programs  # noqa: E402
 from cells import CELLS, logic  # noqa: E402
 
 MODULES = ("clock_low", "clock_high")
+FOLDER = OUT / "mutants"
 # Types with the same pins. INV and INV4 have the same function and are never exchanged.
 FAMILIES = [("INV", "BUF4"), ("INV4", "BUF4"), ("NAND2", "NOR2", "AND2", "OR2", "XOR2", "XNOR2"), ("NAND3", "NOR3"),
             ("NAND4", "AOI22")]
 CONSTANTS = {"gnd": "1'b0", "vdd": "1'b1"}
 NUMBER_BITS = 12                             # of the input "mutant"
 RANDOM_STATES = 4096
+WHOLE_CHIP = (1, 4, 600)                     # seed, programs and cycles that a survivor has to run
 
 
 # ------------------------------------------------------------------ one change
@@ -126,11 +135,21 @@ def side_by_side(number, good, bad):
         out.append(f"  {kind} \\{name}{'.changed' * which} ({', '.join(inner)});")
     for connection, (right, changed) in sources.items():
         out.append(f"  assign {connection} = mutant == {number} ? {changed} : {right};")
-    return "\n".join(out)
+    different = " || ".join(f"{right} != {changed}" for right, changed in sources.values())
+    return "\n".join([*out, f"  wire mutant{number}_differs = mutant == {number} && ({different});"])
+
+
+def insert(text, where, addition):
+    """Puts something after a text that is there once."""
+    if text.count(where) != 1:
+        raise ValueError(f"{where} is there {text.count(where)} times")
+    return text.replace(where, where + addition)
 
 
 def with_all(changer, changes):
-    """glass_cut.v and theorem.v with the input "mutant"."""
+    """glass_cut.v and theorem.v with the input "mutant" and two more outputs. "differs": the
+    changed cell gives another value than the right one. "differs_at_work": it does while an
+    instruction is carried out."""
     good, bad = (cut(text, named_buses()).splitlines() for text in (changer.text, changer.changed(changes)))
     numbers = {name: k for k, (name, *_) in enumerate(changes, 1)}
     lines, found = [], 0
@@ -143,18 +162,20 @@ def with_all(changer, changes):
             found += 1
     if found != len(changes):
         raise ValueError(f"{len(changes)} changes, but {found} lines differ")
+    number = f"[{NUMBER_BITS - 1}:0] mutant"
+    differences = ", ".join(f"mutant{k}_differs" for k in numbers.values())
+    circuit = insert("\n".join(lines) + "\n", "module glass_cut(", "mutant, differs, ")
+    circuit = insert(circuit, "  input \\clk ;\n", f"  input {number};\n  output differs;\n  assign differs = |{{{differences}}};\n")
 
-    def insert(text, before, addition, count):
-        if text.count(before) != count:
-            raise ValueError(f"{before} is there {text.count(before)} times")
-        return text.replace(before, before + addition)
-
-    circuit = insert("\n".join(lines) + "\n", "module glass_cut(", "mutant, ", 1)
-    circuit = insert(circuit, "  input \\clk ;\n", f"  input [{NUMBER_BITS - 1}:0] mutant;\n", 1)
     theorem = (HERE / "theorem.v").read_text()
     for module in MODULES:
-        theorem = insert(theorem, f"module {module} (", f"\n    input wire [{NUMBER_BITS - 1}:0] mutant,", 1)
-    return circuit, insert(theorem, "glass_cut circuit (", ".mutant(mutant), ", len(MODULES))
+        theorem = insert(theorem, f"module {module} (", f"\n    input wire {number}, output wire differs, differs_at_work,")
+    instance = "    glass_cut circuit ("
+    first, second, third = theorem.split(instance)
+    # Only in the half with the clock low the specification says whether something is carried out.
+    low, high = (f"    assign differs_at_work = {condition};\n{instance}.mutant(mutant), .differs(differs), "
+                 for condition in ("differs && go", "1'b0"))
+    return circuit, first + low + second + high + third
 
 
 # --------------------------------------------------------------- random states
@@ -198,22 +219,76 @@ def number_bits(number):
     return {f"mutant[{i}]": number >> i & 1 for i in range(NUMBER_BITS)}
 
 
-def verdict(graphs, columns, number):
-    """Who rejects a change, and which claims are wrong. (None, None) if it survives."""
-    for module, graph in graphs.items():
-        every = columns[module][None]
-        values = columns[module] | {n: every * bit for n, bit in number_bits(number).items()}
-        claims = graph.claims()
-        for name, value in graph.evaluate(values, [bit for group in claims for bit in graph.group(group)]).items():
-            if value:
-                return "random states", name.split("[")[0]
-    for graph in graphs.values():
-        reduced = Reduced(graph, number_bits(number))
-        for group in graph.claims():
-            names = graph.group(group)
-            if any(reduced.output(n) != FALSE for n in names) and can_be_one(reduced, names):
-                return "solver", group
-    return None, None
+class Judge:
+    """Knows the graphs with all changes in them, and random states to try first."""
+
+    def __init__(self, graphs, rng):
+        self.graphs = graphs
+        self.cases = {module: random_inputs(rng, graph.ports, RANDOM_STATES) for module, graph in graphs.items()}
+        self.columns = {module: to_columns(graph, self.cases[module]) for module, graph in graphs.items()}
+        self.right = {module: None for module in graphs}
+        if self.verdict(0) != (None, None):
+            raise RuntimeError("the circuit without a change is rejected")
+        self.right = {module: Reduced(graph, number_bits(0)) for module, graph in graphs.items()}
+
+    def outputs(self, module, number, names):
+        """Values of outputs in all random states."""
+        columns = self.columns[module]
+        chosen = {n: columns[None] * bit for n, bit in number_bits(number).items()}
+        return self.graphs[module].evaluate(columns | chosen, names)
+
+    def verdict(self, number):
+        """Who rejects a change, and which claims are wrong. (None, None) if it survives."""
+        for module, graph in self.graphs.items():
+            claims = [bit for group in graph.claims() for bit in graph.group(group)]
+            wrong = [name for name, value in self.outputs(module, number, claims).items() if value]
+            if wrong:
+                return "random states", wrong[0].split("[")[0]
+        for module, graph in self.graphs.items():
+            right, changed = self.right[module], Reduced(graph, number_bits(number), self.right[module])
+            for group in graph.claims():
+                # What has the same logic as in the right circuit has been proved already.
+                names = [n for n in graph.group(group) if not right or changed.output(n) != right.output(n)]
+                if names and can_be_one(changed, names):
+                    return "solver", group
+        return None, None
+
+    def difference(self, number):
+        """When the changed cell gives another value than the right one."""
+        def possible(module, output):
+            return can_be_one(Reduced(self.graphs[module], number_bits(number)), [output]) is not None
+
+        if possible("clock_low", "differs_at_work"):
+            column = self.outputs("clock_low", number, ["differs_at_work"])["differs_at_work"]
+            words = [case["ir"] for c, case in enumerate(self.cases["clock_low"]) if column >> c & 1]
+            names = sorted({programs.kind_of(word) for word in words})
+            return f"also while an instruction is carried out, in {len(words)} random states: {' '.join(names)}"
+        if possible("clock_low", "differs"):
+            return "only while no instruction is carried out"
+        return "only with the clock high" if possible("clock_high", "differs") else "never"
+
+
+def refused(check, *arguments):
+    """What a check has against something, or None. Here its error is the result."""
+    try:
+        check(*arguments)
+    except (ValueError, whole_chip.Difference) as error:
+        return str(error)
+    return None
+
+
+def report_survivor(changer, judge, number, change):
+    cell, what, old, _ = change
+    text = changer.changed([change])
+    netlist = FOLDER / "survivor.v"
+    netlist.write_text(text)
+    complaints = {name: refused(check, from_verilog(text)) for name, check in CHECKS.items()}
+    wrong = refused(whole_chip.run, netlist, *WHOLE_CHIP)
+    print(f"""  {number}  {cell}: {what}
+       {old.strip()}
+       gives another value: {judge.difference(number)}
+       wiring.py: {'; '.join(f'{n}: {c}' for n, c in complaints.items() if c) or 'nothing against it'}
+       whole chip: {wrong or 'in step with the specification'}""", flush=True)
 
 
 def main(seed=1, count=400):
@@ -221,37 +296,27 @@ def main(seed=1, count=400):
     changer = Changer((BUILD / "glass_netlist.v").read_text())
     changes = changer.random_changes(rng, count)
     circuit, theorem = with_all(changer, changes)
-    OUT.mkdir(exist_ok=True)
-    files = [HERE / "storage.v", OUT / "mutants_cut.v", HERE / "spec.v", OUT / "mutants_theorem.v"]
+    FOLDER.mkdir(parents=True, exist_ok=True)
+    files = [HERE / "storage.v", FOLDER / "glass_cut.v", HERE / "spec.v", FOLDER / "theorem.v"]
     files[1].write_text(circuit)
     files[3].write_text(theorem)
-    graphs = {module: Graph(path) for module, path in translate(MODULES, files).items()}
-    columns = {module: to_columns(graph, random_inputs(rng, graph.ports, RANDOM_STATES)) for module, graph in graphs.items()}
-    print(f"{count} changes in one circuit, {time.time() - start:.0f} s", flush=True)
-    if verdict(graphs, columns, 0) != (None, None):
-        raise RuntimeError("the circuit without a change is rejected")
-    print(f"without a change all claims are true, {time.time() - start:.0f} s", flush=True)
+    judge = Judge({module: Graph(path) for module, path in translate(MODULES, files, FOLDER).items()}, rng)
+    print(f"{count} changes in one circuit. Without a change all claims are true. {time.time() - start:.0f} s", flush=True)
 
     survivors, by = [], {"random states": 0, "solver": 0}
-    with open(OUT / "mutants.txt", "w") as log:
+    with open(FOLDER / f"changes_{seed}.txt", "w") as log:
         for number, change in enumerate(changes, 1):
-            who, claims = verdict(graphs, columns, number)
+            who, claims = judge.verdict(number)
             print(f"{number:4d}  {change[0]}: {change[1]}  ->  {f'{claims} is wrong, found by {who}' if who else 'SURVIVES'}", file=log, flush=True)
             if who:
                 by[who] += 1
             else:
-                survivors.append(change)
-    print(f"{sum(by.values())} of {count} changes rejected, {by['random states']} with {RANDOM_STATES} random states and "
-          f"{by['solver']} by the solver. {len(survivors)} survive. {time.time() - start:.0f} s")
-    for change in survivors:
-        found = []
-        circuit = from_verilog(changer.changed([change]))
-        for name, check in CHECKS.items():
-            try:
-                check(circuit)
-            except ValueError as error:       # here an error is the result
-                found.append(f"{name}: {error}")
-        print(f"  {change[0]}: {change[1]}\n     {change[2].strip()}\n     wiring.py: {found or 'nothing'}")
+                survivors.append((number, change))
+    print(f"{sum(by.values())} of {count} changes rejected, {by['random states']} by {RANDOM_STATES} random states and "
+          f"{by['solver']} by the solver. {len(survivors)} survive. {time.time() - start:.0f} s", flush=True)
+    for number, change in survivors:
+        report_survivor(changer, judge, number, change)
+    print(f"{time.time() - start:.0f} s")
 
 
 if __name__ == "__main__":

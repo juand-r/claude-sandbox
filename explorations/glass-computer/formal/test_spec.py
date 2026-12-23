@@ -211,7 +211,7 @@ def test_in_step_with_engine_e(tmp_path):
     (tmp_path / "cases.json").write_text(json.dumps(cases))
     subprocess.run(["node", HERE / "engine_e.mjs", tmp_path / "cases.json", tmp_path / "out"], check=True)
     out = np.fromfile(tmp_path / "out", np.uint32)
-    spec = Graph(translate(["glass_spec"], [HERE / "spec.v"])["glass_spec"])
+    spec = Graph(translate(["glass_spec"], [HERE / "spec.v"], tmp_path)["glass_spec"])
     reached, position = np.zeros(5, int), 0
     for case in cases:
         ram, position = out[position:position + RAM_WORDS], position + RAM_WORDS

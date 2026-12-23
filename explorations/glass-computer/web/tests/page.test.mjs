@@ -71,7 +71,7 @@ test("one open page", async (t) => {
     assert.deepEqual(await p.page.evaluate(() => [scrollX, scrollY]), [0, 0]);
   });
 
-  await t.test("a key takes over from the recorded player and reaches the chip", async () => {
+  await t.test("a key takes over from the autopilot and reaches the chip", async () => {
     assert.equal(await p.page.evaluate(() => glass.demo.on), true);
     await p.page.keyboard.down("ArrowLeft");
     const during = await p.page.evaluate(() => { glass.speed(1048576); glass.frame(0.05); return { on: glass.demo.on, keys: glass.machine.engine.state.keys, scroll: scrollY }; });
@@ -205,28 +205,31 @@ test("one open page", async (t) => {
     assert.deepEqual(found, { wrong: 0, halted: 0, fault: 0, demo: false, line: true, rows: image.rom.length, lit: true });
   });
 
-  await t.test("a panel is a sheet from below in a small window and stands beside the chip in a large one", async () => {
+  await t.test("a panel is a sheet from below in an upright window and stands beside the chip in a wide one", async () => {
     const show = () => p.page.evaluate(() => {
-      const { ui, camera } = glass, button = document.getElementById("tool-test"), at = [2000, 3000];
+      const { ui, camera } = glass, at = [2000, 3000], place = (id) => { const { left, top, width, height } = document.getElementById(id).getBoundingClientRect(); return { left, top, width, height }; };
       let frames = 0;
-      if (!button) ui.addPanel("test", "A test", (body) => { body.textContent = "Words."; return () => { frames++; }; });
+      if (!document.getElementById("tool-test")) ui.addPanel("test", "A test", (body) => { body.textContent = "Words."; return () => { frames++; }; });
       Object.assign(camera, camera.viewOf(glass.places.unit("adder"), 0.1));
       const before = camera.toScreen(...at), free = [camera.freeWidth, camera.freeHeight];
       document.getElementById("tool-test").click();
       for (let i = 0; i < 3; i++) glass.frame(0.05);
-      const after = camera.toScreen(...at), box = document.getElementById("panel").getBoundingClientRect(), transport = document.getElementById("transport").getBoundingClientRect();
-      return { moved: Math.hypot(after[0] - before[0], after[1] - before[1]), right: free[0] - camera.freeWidth, below: free[1] - camera.freeHeight, box: [box.left, box.top, box.width, box.height], under: transport.right > box.left && transport.bottom > box.top };
+      const after = camera.toScreen(...at);
+      return { frames, moved: Math.hypot(after[0] - before[0], after[1] - before[1]), narrower: free[0] - camera.freeWidth, lower: free[1] - camera.freeHeight, panel: place("panel"), transport: place("transport"), strip: place("strip") };
     });
-    const sheet = await show();
-    assert.ok(sheet.moved < 1 && sheet.right === 0 && sheet.below > 100 && sheet.box[0] === 0 && sheet.box[2] === 700, JSON.stringify(sheet));
+    await p.page.setViewportSize({ width: 500, height: 700 });
+    const sheet = await show(), bottom = sheet.panel.top + sheet.panel.height;
+    assert.ok(sheet.frames === 3 && sheet.moved < 1 && sheet.narrower === 0 && sheet.lower > 100, JSON.stringify(sheet));
+    assert.ok(sheet.panel.left === 0 && sheet.panel.width === 500 && Math.abs(bottom - sheet.strip.top) < 1, `the sheet does not stand on the strip: ${JSON.stringify(sheet)}`);
     await p.page.keyboard.press("Escape");
     assert.equal(await p.page.locator("#panel").isHidden(), true);
     await p.page.setViewportSize({ width: 1400, height: 800 });
-    const side = await show();
-    assert.ok(side.moved < 1 && side.below === 0 && side.right === side.box[2] && side.box[3] === 800 && !side.under, JSON.stringify(side));
+    const side = await show(), { panel, transport, strip } = side;
+    assert.ok(side.moved < 1 && side.lower === 0 && side.narrower === panel.width && panel.top === 0 && Math.abs(panel.height - strip.top) < 1, JSON.stringify(side));
+    assert.ok(transport.left + transport.width <= panel.left, "the controls of time are under the panel");
     await p.page.keyboard.press("Escape");
     assert.equal(await p.page.evaluate(() => glass.camera.freeWidth), 1400);
-    await p.page.setViewportSize({ width: 700, height: 450 });
+    await p.page.setViewportSize({ width: SMALL.width, height: SMALL.height });
     assert.deepEqual(p.errors, []);
   });
 

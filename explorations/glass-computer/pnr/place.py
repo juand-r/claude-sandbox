@@ -75,6 +75,10 @@ class Design:
         used = np.bincount(self.pin_net, minlength=len(netlist["nets"]))
         self.net_start, self.net_pin = csr(self.pin_net, len(netlist["nets"]))
         self.live = used > 1                      # nets with something to connect
+        # the same without the pins of free cells, for the time when these have no place yet
+        fixed = np.array([k for k, i in enumerate(pin_cell) if i < 0 or not is_free(*cells[i][3:])], np.int32)
+        start, member = csr(self.pin_net[fixed], len(netlist["nets"]))
+        self.fixed_start, self.fixed_pin = start, fixed[member]
         self.cell_start, self.cell_pin = csr(self.pin_cell[:self.n_cell_pins], n)
 
         self.row_y = np.array([r["y"] for r in fp["rows"]], np.int32)
@@ -305,19 +309,22 @@ class Block:
             room, k = room - 1, k + 1
         assert room == 0, f"block {self.spec['name']} is wider than its place"
 
-    def _args(self):
-        d = self.d
-        return (self.cell_col, self.cell_dx, d.cw, d.site, d.pin_cell, d.ox, d.mir, d.px, self.nets, d.net_start, d.net_pin)
+    def _args(self, only_fixed=False):
+        d, nets = self.d, self.nets
+        start, pin = (d.fixed_start, d.fixed_pin) if only_fixed else (d.net_start, d.net_pin)
+        return (self.cell_col, self.cell_dx, d.cw, d.site, d.pin_cell, d.ox, d.mir, d.px, nets[np.diff(start)[nets] > 1], start, pin)
 
     def cost(self):
         return _span_cost(self.order, self.col_w, self.gap, self.x0, self.mir, *self._args())
 
-    def anneal(self, seed, moves, t0, t1, keep_bands):
+    def anneal(self, seed, moves, t0, t1, keep_bands, only_fixed=False):
+        """only_fixed: pay no attention to the free cells."""
         frozen = np.array([len(c["cells"]) > 4 * self.spec["bits"] for c in self.cols])
         cost = _order_anneal(seed, moves, t0, t1, keep_bands, self.order, self.band, self.col_w, self.gap, self.x0, self.mir,
-                             frozen, *self._args())
+                             frozen, *self._args(only_fixed))
         self.spread()
-        return self.cost() or cost
+        self.cost()                                # also sets the positions
+        return cost
 
     def occupy(self):
         for c in self.cols:
@@ -611,7 +618,7 @@ def place(netlist, abstract, fp, effort=1.0, seed=1, log=print, keep_bands=True)
     for k in range(rounds):
         hot = 1.0 / 4 ** k
         for b in blocks:
-            b.anneal(seed + k, int(effort * (60000 if b is blocks[0] else 4000)), 3000 * hot, 30, keep_bands)
+            b.anneal(seed + k, int(effort * (60000 if b is blocks[0] else 4000)), 3000 * hot, 30, keep_bands, only_fixed=k == 0)
         d.update()
         log(f"round {k}: columns, length {d.length()}")
         free.anneal(seed + k, int(effort * 6_000_000), 2000 * hot, 10, 6000 * hot, 80)

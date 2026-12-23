@@ -3,8 +3,8 @@
     .venv/bin/python -m pytest formal -q -s -p no:cacheprovider
 
 - Do the two provers give the right answer when it is known?
-- Does yosys, and the reader in prove.py, understand Verilog as iverilog does?
-- Do the checks in wiring.py and blocks.py fail when something is broken?
+- Does yosys, and the reader in aig.py, understand Verilog as iverilog does?
+- Do prove.py, wiring.py and blocks.py fail when something is broken?
 - Does the whole netlist, with its storage and memory blocks and with a moving clock, run
   programs in step with the specification? The proof only knows the two halves of a cycle.
 """
@@ -19,15 +19,15 @@ import numpy as np
 import pytest
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent
-sys.path[:0] = [str(HERE), str(ROOT / "tests/hw")]
+sys.path.insert(0, str(HERE))
 import blocks  # noqa: E402
-import programs  # noqa: E402
+import whole_chip  # noqa: E402
 import wiring  # noqa: E402
-from cells import CELLS  # noqa: E402
-from cut import BUILD, OUT, cut, named_buses  # noqa: E402
-from macros import ROM_ROWS  # noqa: E402
 from aig import Graph, Reduced, abc_proves, can_be_one, translate  # noqa: E402
+from cells import CELLS  # noqa: E402
+from cut import BUILD, cut, named_buses  # noqa: E402
+from macros import ROM_ROWS  # noqa: E402
+from mutate import random_inputs, to_columns  # noqa: E402
 
 NETLIST = BUILD / "glass_netlist.v"
 
@@ -47,7 +47,7 @@ endmodule
 
 def test_provers_on_known_answers(tmp_path):
     (tmp_path / "known.v").write_text(KNOWN)
-    path = translate(["known"], [tmp_path / "known.v"])["known"]
+    path = translate(["known"], [tmp_path / "known.v"], tmp_path)["known"]
     graph = Graph(path)
     for name in graph.outputs:
         never = name.startswith("never")
@@ -56,109 +56,64 @@ def test_provers_on_known_answers(tmp_path):
 
 
 # ---------------------------------------------------------------- translation
-PORT = re.compile(r"^\s*(input|output)\s+(?:wire|reg)?\s*(?:\[(\d+):(\d+)\])?\s*(\\\S+|\w+)", re.M)
-
-
-def ports_of(text, module):
-    """[(direction, name, lowest bit, highest bit)]; the last two are None for a single bit."""
-    text = text[re.search(rf"^module {module}\b", text, re.M).start():]
-    text = text[:text.index("endmodule")]
-    return [(d, name, low and int(low), high and int(high)) for d, high, low, name in PORT.findall(text)]
-
-
-def width(port):
-    return 1 if port[2] in (None, "") else port[3] - port[2] + 1
-
-
-def simulate(folder, module, files, ports, vectors):
-    """Outputs of a circuit without storage, from iverilog: a number per case and port."""
-    wires, position = [], {"input": 0, "output": 0}
-    for port in ports:
-        name = {"input": "in", "output": "out"}[port[0]]
-        wires.append(f".{port[1]} ({name}[{position[port[0]]} +: {width(port)}])")
-        position[port[0]] += width(port)
-    rows = []
-    for vector in vectors:
-        row = shift = 0
-        for port in ports:
-            if port[0] == "input":
-                row |= vector[port[1]] << shift
-                shift += width(port)
-        rows.append(f"{row:x}")
-    (folder / "in.hex").write_text("\n".join(rows))
+def simulate(folder, module, graph, files, cases):
+    """The outputs of a circuit without storage from iverilog, as Graph.evaluate gives them:
+    bit -> a word with a bit per case."""
+    wires, rows, width = [], [0] * len(cases), {"input": 0, "output": 0}
+    for port in graph.ports:
+        size, place = port.high - port.low + 1, width[port.direction]
+        wires.append(f".\\{port.name} ({port.direction}s[{place} +: {size}])")
+        width[port.direction] += size
+        if port.direction == "input":
+            rows = [row | case[port.name] << place for row, case in zip(rows, cases)]
+    (folder / "inputs.hex").write_text("\n".join(f"{row:x}" for row in rows))
     (folder / "bench.v").write_text(f"""module bench;
-  reg [{position['input'] - 1}:0] in, vectors [0:{len(vectors) - 1}];
-  wire [{position['output'] - 1}:0] out;
+  reg [{width['input'] - 1}:0] inputs, all [0:{len(cases) - 1}];
+  wire [{width['output'] - 1}:0] outputs;
   integer i;
   {module} dut ({', '.join(wires)});
   initial begin
-    $readmemh("{folder / 'in.hex'}", vectors);
-    for (i = 0; i < {len(vectors)}; i = i + 1) begin in = vectors[i]; #1 $display("%h", out); end
+    $readmemh("{folder / 'inputs.hex'}", all);
+    for (i = 0; i < {len(cases)}; i = i + 1) begin inputs = all[i]; #1 $display("%b", outputs); end
   end
 endmodule
 """)
     subprocess.run(["iverilog", "-g2005", "-s", "bench", "-o", folder / "bench.vvp", folder / "bench.v", *files], check=True)
     lines = subprocess.run(["vvp", "-n", folder / "bench.vvp"], check=True, capture_output=True, text=True).stdout.split()
-    out = []
-    for line in lines:
-        value, row = int(line, 16), {}                            # an x or z is an error here
-        for port in ports:
-            if port[0] == "output":
-                row[port[1]] = value & (1 << width(port)) - 1
-                value >>= width(port)
-        out.append(row)
-    assert len(out) == len(vectors)
-    return out
+    assert len(lines) == len(cases)
+    columns = ["".join(column) for column in zip(*reversed(lines))][::-1]
+    bits = [bit for port in graph.ports if port.direction == "output" for bit in port.bits().values()]
+    return {bit: int(column, 2) for bit, column in zip(bits, columns, strict=True)}      # an x or z is an error
 
 
-def bit_names(port):
-    name = port[1].lstrip("\\")
-    return [name] if width(port) == 1 else [f"{name}[{i}]" for i in range(port[2], port[3] + 1)]
+@pytest.mark.parametrize("module, count", [("glass_cut", 1000), ("glass_spec", 3000)])
+def test_yosys_and_iverilog_read_the_same(module, count, tmp_path):
+    """glass_cut is the circuit without storage. Every output, for random states."""
+    (tmp_path / "glass_cut.v").write_text(cut(NETLIST.read_text(), named_buses()))
+    files = {"glass_cut": [HERE / "storage.v", tmp_path / "glass_cut.v"], "glass_spec": [HERE / "spec.v"]}[module]
+    graph = Graph(translate([module], files, tmp_path)[module])
+    cases = random_inputs(random.Random(module), graph.ports, count)
+    ours = graph.evaluate(to_columns(graph, cases), graph.outputs)
+    theirs = simulate(tmp_path, module, graph, files, cases)
+    assert ours.keys() == theirs.keys()
+    assert not [name for name in ours if ours[name] != theirs[name]]
+    moving = sum(0 < value < (1 << count) - 1 for value in ours.values())
+    print(f"\n{module}: {count} cases, {len(ours)} output bits the same, {moving} of them both 0 and 1 at times")
+    assert moving > 0.8 * len(ours)
 
 
-def random_vectors(rng, ports, count):
-    """Random states with a real instruction most of the time, so that things happen."""
-    vectors = []
-    for _ in range(count):
-        word, name, rs1, rs2, imm = programs.random_instruction(rng)
-        state = programs.fuzz_state(rng, 4 * rng.randrange(4096), word, name, rs1, rs2, imm)
-        registers = sum(value << 32 * (r - 1) for r, value in enumerate(state["regs"]) if r)
-        likely = {"reset": 0, "ir": word, "rom_word": sum(word << 32 * bank for bank in range(16)),
-                  "pc": state["pc"], "pc_held": state["pc"] >> 2, "now": state["time"], "time_held": state["time"],
-                  "halted": 0, "halted_held": 0, "rs1": state["regs"][rs1], "rs2": state["regs"][rs2],
-                  "regs_x_held": registers, "regs_x_shown": registers}
-        vectors.append({port[1]: likely[port[1]] if port[1] in likely and rng.random() < 0.95 else rng.getrandbits(width(port))
-                        for port in ports if port[0] == "input"})
-    return vectors
-
-
-@pytest.mark.parametrize("module", ["glass_cut", "glass_spec"])
-def test_yosys_and_iverilog_read_the_same(module, tmp_path):
-    """glass_cut is the circuit without storage. Every output, for random inputs."""
-    OUT.mkdir(exist_ok=True)
-    (OUT / "glass_cut.v").write_text(cut(NETLIST.read_text(), named_buses()))
-    files = {"glass_cut": [HERE / "storage.v", OUT / "glass_cut.v"], "glass_spec": [HERE / "spec.v"]}[module]
-    ports = ports_of(files[-1].read_text(), module)
-    count, rng = 3000, random.Random(module)
-    vectors = random_vectors(rng, ports, count)
-    simulated = simulate(tmp_path, module, files, ports, vectors)
-
-    graph = Graph(translate([module], files)[module])
-    values = {name: rng.getrandbits(count) for name in graph.inputs if name.startswith("undefined")} | {None: (1 << count) - 1}
-    for port in ports:
-        if port[0] == "input":
-            for i, name in enumerate(bit_names(port)):
-                values[name] = sum((v[port[1]] >> i & 1) << c for c, v in enumerate(vectors))
-    assert values.keys() - {None} == graph.inputs.keys()
-    ours, outputs, moving = graph.evaluate(values, graph.outputs), 0, 0
-    for port in ports:
-        if port[0] == "output":
-            for i, name in enumerate(bit_names(port)):
-                theirs = sum((row[port[1]] >> i & 1) << c for c, row in enumerate(simulated))
-                assert ours[name] == theirs, f"{name}, case {((ours[name] ^ theirs) & -(ours[name] ^ theirs)).bit_length() - 1}"
-                outputs, moving = outputs + 1, moving + (0 < theirs < (1 << count) - 1)
-    assert outputs == len(graph.outputs)
-    print(f"\n{module}: {count} cases, {outputs} output bits the same, {moving} of them both 0 and 1 at times")
+def test_prove_reports_a_broken_circuit(tmp_path):
+    """Register 7 is written when register 6 should be. prove.py has to say so."""
+    text, count = re.subn(r"(BUF4 \\regs\.write\[7\]\.cell .*\\regs\.write_early)\[7\]", r"\1[6]", NETLIST.read_text())
+    assert count == 1
+    (tmp_path / "broken.v").write_text(text)
+    run = subprocess.run([sys.executable, HERE / "prove.py", "--netlist", tmp_path / "broken.v", "--only", "registers",
+                          "--folder", tmp_path], capture_output=True, text=True)
+    assert run.returncode == 1, run.stdout + run.stderr
+    assert "NOT TRUE: ['wrong_registers']" in run.stdout
+    bits = [int(n) for n in re.findall(r"wrong_registers\[(\d+)\]", run.stdout)]
+    number = int(re.search(r"^ *number = 0x(\w)$", run.stdout, re.M)[1], 16)
+    assert {bit // 32 for bit in bits} == {7} and number in (6, 7), run.stdout
 
 
 # ---------------------------------------------------------------- wiring.py
@@ -192,8 +147,8 @@ def test_broken_wiring_is_found(check, old, new):
 
 # ---------------------------------------------------------------- blocks.py
 @pytest.fixture(scope="module")
-def stubs():
-    return {name: Graph(path) for name, path in translate(["DFF", "LAT", "REGBIT", "ROM", "RAM"], [HERE / "storage.v"]).items()}
+def stubs(tmp_path_factory):
+    return blocks.storage_modules(tmp_path_factory.mktemp("storage"))
 
 
 def without(gate, *nodes):
@@ -232,6 +187,7 @@ def test_broken_rom_bank_is_found(change, stubs):
     ("reads", other_gate("ws[3]", ("rdl[5]", "xa[101]"), "ws[4]")),   # a column that listens to the wrong word
     ("writes", without("wl[1]", "blb[77]", "qb[1][77]")),         # a cell that cannot be set to one
     ("writes", other_gate("we[9]", ("blb[75]", "wa[75]"), "we[8]")),  # a column in the wrong byte
+    ("writes", other_gate("ws[3]", ("rdl[5]", "xa[101]"), "we[12]")),  # a read line that shows what is written
 ])
 def test_broken_ram_is_found(found_by, change, stubs):
     ram, rng = blocks.Ram(change), np.random.default_rng(1)
@@ -239,7 +195,7 @@ def test_broken_ram_is_found(found_by, change, stubs):
         if found_by == "reads":
             blocks.check_ram_reads(ram, stubs["RAM"], rng)
         else:
-            blocks.check_ram_writes(ram, rng, True)
+            blocks.check_ram_writes(ram, stubs["RAM"], rng, True)
 
 
 @pytest.mark.parametrize("name, stage, expression", [
@@ -251,7 +207,7 @@ def test_broken_storage_cell_is_found(name, stage, expression, stubs, monkeypatc
     stages = tuple((out, expression if out == stage else e) for out, e in CELLS[name].stages)
     assert stages != CELLS[name].stages
     monkeypatch.setitem(CELLS, name, replace(CELLS[name], stages=stages))
-    with pytest.raises((ValueError, KeyError)):
+    with pytest.raises(ValueError):
         blocks.check_storage_cells(stubs)
 
 

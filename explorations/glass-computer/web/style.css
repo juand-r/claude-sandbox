@@ -8,24 +8,28 @@
 :root {
   --ink: #efe7d9; --ink2: #b3aa9b; --ink3: #857d71; --line: rgba(239, 231, 217, .24);
   --teal: #63d3d2; --amber: #f8b56a; --ground: #060608; --panel: rgba(13, 11, 15, .9);
-  --edge: max(18px, env(safe-area-inset-left)); --foot: max(16px, env(safe-area-inset-bottom));
-  --side: 0px;                       /* width of the panel while it stands beside the chip */
+  --edge: max(18px, env(safe-area-inset-left)); --right: max(12px, env(safe-area-inset-right));
+  --shadow: 0 0 6px #000, 0 0 2px #000;      /* under words that may stand on a bright chip */
+  --margin: 220px;                           /* free space at each side of the whole chip; ui.js keeps it right */
 }
-body.beside { --side: min(440px, 42vw); }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ground); color: var(--ink); overscroll-behavior: none; }
-body { font: 400 15px/1.4 Plate, sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
 [hidden] { display: none !important; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* Dark edges behind the controls while the chip fills the window. */
-body::before, body::after { content: ""; position: fixed; z-index: 1; left: 0; right: 0; pointer-events: none; opacity: 0; transition: opacity .5s; }
-body::before { top: 0; height: 88px; background: linear-gradient(rgba(6, 6, 8, .86), rgba(6, 6, 8, .6) 45%, transparent); }
-body::after { bottom: 0; height: 120px; background: linear-gradient(transparent, rgba(6, 6, 8, .62) 45%, rgba(6, 6, 8, .9)); }
-body.inside::before, body.inside::after { opacity: 1; }
-#stage::after { content: ""; position: absolute; top: 0; right: var(--side); bottom: 0; width: 190px; pointer-events: none; opacity: 0; transition: opacity .5s; background: linear-gradient(to left, rgba(6, 6, 8, .7), rgba(6, 6, 8, .5) 40%, transparent); }
-body.inside #stage::after { opacity: 1; }
-#intro, #where, #tools, #scale, #transport, #zoom, #pads { z-index: 2; }
+/* The window. #free is what is left for the chip, and the camera asks for its place. Everything
+   that stands on the chip lies in the same field, at its edges. The chip itself fills the window. */
+body {
+  font: 400 15px/1.4 Plate, sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
+  display: grid; grid: "free panel" minmax(0, 1fr) [foot-start] "row panel" auto "growth growth" auto "strip strip" auto / minmax(0, 1fr) auto;
+}
+#free, #intro, #where, #side, #pads, #caption, #leave { grid-area: free; }
+#free { pointer-events: none; }
+#scale, #transport, #player { grid-area: row; }
+#panel { grid-area: panel; }
+#growth { grid-area: growth; min-width: 0; }
+#strip { grid-area: strip; min-width: 0; }
+#intro, #where, #side, #scale, #transport, #player, #pads, #growth, #strip, #leave, #caption { position: relative; z-index: 2; }
 
 #stage { position: fixed; inset: 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; outline: none; }
 #stage.dragging { cursor: grabbing; }
@@ -33,125 +37,178 @@ body.inside #stage::after { opacity: 1; }
 #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #text { pointer-events: none; }
 
+/* Dark edges behind the controls while the chip fills the window. */
+body::before, body::after, #side::before { content: ""; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .5s; }
+body::before { position: fixed; inset: 0 0 auto; height: 88px; background: linear-gradient(rgba(6, 6, 8, .86), rgba(6, 6, 8, .6) 45%, transparent); }
+body::after { grid-row: foot-start / strip-end; grid-column: 1 / -1; margin-top: -56px; background: linear-gradient(transparent, rgba(6, 6, 8, .62) 60px, rgba(6, 6, 8, .9)); }
+#side::before { position: absolute; z-index: -1; inset: 0 0 0 auto; width: 190px; background: linear-gradient(to left, rgba(6, 6, 8, .7), rgba(6, 6, 8, .5) 40%, transparent); }
+body.inside::before, body.inside::after, body.inside #side::before { opacity: 1; }
+
 button { font: inherit; color: var(--ink2); background: none; border: 0; padding: 0; cursor: pointer; border-radius: 6px; touch-action: manipulation; }
 button:hover { color: var(--ink); }
 button[aria-pressed=true] { color: var(--amber); }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 :focus:not(:focus-visible) { outline: none; }
 svg { width: 22px; height: 22px; display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.finger, body.touch .mouse { display: none; }
+body.touch .finger { display: inline; }
 
 /* The words that explain the first picture. They step back when the viewer starts to look around. */
-#intro { position: fixed; left: var(--edge); top: clamp(18px, 5vh, 46px); width: min(190px, calc(50vw - 46vh - 24px)); transition: opacity .6s; pointer-events: none; }
+#intro { justify-self: start; align-self: start; width: min(222px, calc(var(--margin) - 14px)); margin: clamp(16px, 5vh, 46px) 0 0; padding-left: var(--edge); transition: opacity .6s; pointer-events: none; }
 #intro h1 { margin: 0 0 14px; font: 600 15px/1 Plate; letter-spacing: .34em; text-transform: uppercase; }
 #intro h1::after { content: ""; display: block; width: 34px; height: 1px; margin-top: 14px; background: var(--ink); opacity: .55; }
-#intro p { margin: 0; font-size: 18px; line-height: 1.36; text-wrap: pretty; }
-#invite { display: block; margin-top: .6em; color: var(--amber); }
-body.inside #intro { opacity: 0; }
+#intro p { margin: 0 0 .5em; font-size: 18px; line-height: 1.36; text-wrap: balance; }
+body.inside #intro, body[data-lens] #intro { opacity: 0; }
 
-#where { position: fixed; left: var(--edge); top: 16px; right: calc(var(--side) + 220px); font-size: 14px; color: var(--ink3); opacity: 0; transition: opacity .5s; pointer-events: none; text-shadow: 0 0 6px #000, 0 0 2px #000; }
+#where { justify-self: start; align-self: start; max-width: calc(100% - 200px); margin: 16px 0 0 var(--edge); font-size: 14px; color: var(--ink3); opacity: 0; transition: opacity .5s; pointer-events: none; text-shadow: var(--shadow); }
 body.inside #where { opacity: 1; }
 body.inside #where button { pointer-events: auto; }
 #where button { font-weight: 500; }
 #where button:last-child { color: var(--ink); }
 #where i { margin: 0 7px; font-style: normal; opacity: .6; }
 
-#tools { position: fixed; right: calc(var(--side) + max(12px, env(safe-area-inset-right))); top: 10px; display: flex; gap: 2px; }
-#tools button { min-width: 40px; min-height: 40px; padding: 0 10px; font-weight: 500; text-shadow: 0 0 6px #000; }
+/* Right edge: the tools, and how close. */
+#side { justify-self: end; display: flex; flex-direction: column; align-items: flex-end; padding: 10px var(--right) 0 0; pointer-events: none; }
+#side > * { pointer-events: auto; }
+#tools { display: flex; flex-direction: column; align-items: flex-end; }
+#tools button { min-width: 40px; min-height: 32px; padding: 0 6px; font-weight: 500; text-shadow: var(--shadow); }
+#tools svg { display: none; }
+body.icons #tools { flex-direction: row; }
+body.icons #tools button { width: 42px; min-height: 42px; padding: 0; }
+body.icons #tools svg { display: block; filter: drop-shadow(0 0 3px #000) drop-shadow(0 0 1px #000); }
+body.icons #tools :is(span, button:not(.pictured)) { display: none; }
+#zoom { flex: 0 1 auto; min-height: 0; margin: auto 0; padding: 8px 0; display: flex; flex-direction: column; align-items: flex-end; }
+#zoom button { flex: none; }
+#zoom > button { width: 40px; height: 36px; }
+#ruler { flex: 0 1 300px; min-height: 112px; width: 132px; position: relative; }
+#track { position: absolute; inset: 0 0 0 auto; width: 40px; cursor: ns-resize; touch-action: none; border-radius: 4px; }
+#track canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#levels button { position: absolute; right: 38px; transform: translateY(-50%); font-size: 13px; line-height: 18px; color: var(--ink2); white-space: nowrap; text-shadow: var(--shadow); }
+#levels button:hover, #levels button.near { color: var(--ink); }
 
-#tools .pictured svg { display: none; }
-
-/* During the guided dive only the caption, the scale and the place are shown. */
-body.diving :is(#intro, #tools, #transport, #zoom, #pads) { opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s; }
-#leave { position: fixed; z-index: 2; right: max(12px, env(safe-area-inset-right)); top: 10px; min-height: 40px; padding: 0 10px; font-weight: 500; text-shadow: 0 0 6px #000; opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s; }
-body.diving #leave { opacity: 1; visibility: visible; }
-
-/* Lower left: how large and how fast. */
-#scale { position: fixed; left: var(--edge); bottom: var(--foot); pointer-events: none; text-shadow: 0 0 6px #000, 0 0 2px #000; }
+/* The row at the foot. Left: how large and how fast. Middle: the controls of time. Right: who plays. */
+#scale, #transport, #player { align-self: end; margin-bottom: 8px; }
+#scale { justify-self: start; padding-left: var(--edge); pointer-events: none; text-shadow: var(--shadow); }
 #bar { display: flex; align-items: center; gap: 9px; font-size: 14px; }
 #bar i { height: 7px; border: 1px solid var(--ink); border-top: 0; }
-#clock { margin: 6px 0 0; font-size: 14px; color: var(--ink2); text-wrap: balance; }
-#clock b { font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
-
-#transport { position: fixed; left: calc(50% - var(--side) / 2); bottom: calc(var(--foot) - 6px); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 0 8px; border-radius: 22px; }
+#clock { min-height: 26px; margin: 3px 0 0; font-size: 14px; color: var(--ink2); }
+#present { min-height: 24px; margin-left: 6px; font-size: 14px; font-weight: 500; color: var(--amber); pointer-events: auto; }
+#transport { justify-self: center; display: flex; align-items: center; }
 #transport button { height: 40px; min-width: 40px; }
 #transport .on { display: block; } #transport .off { display: none; }
 #transport .stopped .on { display: none; } #transport .stopped .off { display: block; fill: currentColor; }
 #auto { padding: 0 8px; font-size: 13px; }
 #gauge { display: none; }
-input[type=range] { -webkit-appearance: none; appearance: none; width: 170px; height: 40px; margin: 0 6px; background: none; cursor: pointer; display: block; }
+/* Its height is fixed, and longer words grow upwards, so that the chip does not move when they change. */
+#player { justify-self: end; display: flex; align-items: flex-end; justify-content: flex-end; height: 40px; max-width: 232px; margin: 0 var(--right) 8px 0; padding: 0 6px 2px 0; font-size: 14px; line-height: 1.32; text-align: right; text-wrap: balance; color: var(--amber); pointer-events: none; text-shadow: var(--shadow); transition: opacity .6s; }
+body.inside #player, body[data-lens] #player { opacity: 0; }
+
+input[type=range] { -webkit-appearance: none; appearance: none; width: 150px; height: 40px; margin: 0 6px 0 10px; background: none; cursor: pointer; display: block; }
 input[type=range]::-webkit-slider-runnable-track { height: 13px; background: linear-gradient(var(--line), var(--line)) 0 6px / 100% 1px no-repeat, repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px calc((100% - 1px) / 15)); }
 input[type=range]::-moz-range-track { height: 13px; background: linear-gradient(var(--line), var(--line)) 0 6px / 100% 1px no-repeat, repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px calc((100% - 1px) / 15)); }
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 3px; height: 19px; margin-top: -3px; background: var(--amber); border: 0; border-radius: 1px; box-shadow: 0 0 0 5px transparent; }
 input[type=range]::-moz-range-thumb { width: 3px; height: 19px; background: var(--amber); border: 0; border-radius: 1px; }
 
-#zoom { position: fixed; right: calc(var(--side) + max(10px, env(safe-area-inset-right))); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-#zoom button { width: 40px; height: 40px; }
-#ruler { width: 92px; height: 300px; margin-right: 8px; cursor: ns-resize; touch-action: none; border-radius: 4px; }
-#ruler canvas { display: block; width: 92px; height: 300px; }
-
 /* Keys of the game for fingers. Shown on devices without a mouse, or after the first touch. */
-#pads { position: fixed; left: 0; right: 0; bottom: calc(var(--foot) + 62px); display: none; justify-content: space-between; padding: 0 14px; pointer-events: none; }
+#pads { --key: 58px; align-self: end; display: none; align-items: end; gap: 10px; padding: 0 max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left)); pointer-events: none; }
 body.touch #pads { display: flex; }
-#pads div { display: flex; gap: 10px; align-items: flex-end; }
-#pads button { width: 58px; height: 58px; border-radius: 50%; color: var(--ink); background: rgba(6, 6, 8, .5); border: 1px solid rgba(239, 231, 217, .42); pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
-#pads [data-key=start] { position: absolute; left: 14px; bottom: calc(100% + 12px); width: auto; height: 40px; padding: 0 18px; border-radius: 20px; font-size: 14px; font-weight: 500; }
+#pads button { flex: none; width: var(--key); height: var(--key); border-radius: 50%; color: var(--ink); background: rgba(6, 6, 8, .5); border: 1px solid rgba(239, 231, 217, .42); pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+#pads [data-key=start] { order: -1; position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: calc(var(--key) + 22px); width: auto; height: 40px; padding: 0 16px; border-radius: 20px; font-size: 14px; font-weight: 500; }
+#pads [data-key=down] { margin-left: auto; }
 #pads button:active, #pads button.down { background: rgba(248, 181, 106, .3); border-color: var(--amber); }
 body.close #pads { opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
 
 #card { position: fixed; z-index: 3; width: 300px; padding: 12px 14px 13px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; pointer-events: none; }
 #card.pinned { pointer-events: auto; }
 #card h2 { margin: 0; font: 600 16px/1.25 Plate; overflow-wrap: anywhere; }
+#card.pinned h2 { padding-right: 26px; }
 #card p { margin: 5px 0 0; font-size: 14px; line-height: 1.38; color: var(--ink2); text-wrap: pretty; }
 #card .value { color: var(--ink); font: 500 13px/1.4 Code; }
-#card .value em { font-style: normal; color: var(--amber); }
 #card .actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 9px; }
 #card .actions button { min-height: 28px; font-size: 14px; font-weight: 500; color: var(--amber); }
 #card .close { position: absolute; right: 2px; top: 2px; width: 34px; height: 34px; }
 #card svg { width: 16px; height: 16px; }
 
-#panel { position: fixed; z-index: 4; right: 0; top: 0; bottom: 0; width: var(--side); display: flex; flex-direction: column; background: var(--panel); border-left: 1px solid var(--line); }
+/* The panel stands beside the chip, above the strip. In an upright window it is a sheet that
+   lies on the controls and leaves the chip and the strip free. */
+#panel { position: relative; z-index: 4; width: clamp(300px, 42vw, 440px); min-height: 0; display: flex; flex-direction: column; background: var(--panel); border-left: 1px solid var(--line); }
 #panel header { display: flex; align-items: center; justify-content: space-between; padding: 12px 10px 10px 18px; }
-#panel h2 { margin: 0; font: 600 17px/1.2 Plate; }
+#panel h2 { margin: 0; font: 600 17px/1.2 Plate; outline: none; }
 #panel header button { width: 40px; height: 40px; }
-#panel .body { flex: 1; overflow: auto; overscroll-behavior: contain; padding: 0 0 24px; }
+#panel .body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 0 24px; }
+/* A panel with text to read. The first sentence says it all. */
+#panel .prose { padding: 2px 18px 24px; line-height: 1.45; color: var(--ink2); }
+.prose p { margin: 0 0 11px; text-wrap: pretty; }
+.prose > p:first-child { color: var(--ink); font-size: 17px; line-height: 1.4; }
+.prose h3 { margin: 24px 0 8px; font: 600 15px/1.3 Plate; color: var(--ink); }
+.prose ul { margin: 0; padding: 0; list-style: none; }
+.prose ul li { margin: 0 0 10px; text-wrap: pretty; }
+.prose :is(a, .link) { display: inline; min-height: 0; padding: 0; font: inherit; font-weight: 500; color: var(--amber); text-decoration: none; }
+.prose :is(a, .link):hover { text-decoration: underline; text-underline-offset: 3px; }
+body.beside #transport { justify-self: end; margin-right: 8px; }
+body.beside #player { display: none; }
 
-#caption { position: fixed; z-index: 2; left: 50%; bottom: 13vh; transform: translateX(-50%); width: min(560px, calc(100vw - 36px)); margin: 0; padding: 14px 20px; font-size: 21px; line-height: 1.35; text-align: center; text-wrap: balance; background: radial-gradient(closest-side, rgba(6, 6, 8, .85), rgba(6, 6, 8, .6) 60%, transparent); }
+/* During the guided dive only the caption, the scale and the place are shown. */
+body.diving :is(#intro, #tools, #transport, #zoom, #pads, #player, #growth, #strip, #ring) { opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s; }
+#leave { justify-self: end; align-self: start; margin: 10px var(--right) 0 0; min-height: 40px; padding: 0 10px; font-weight: 500; text-shadow: var(--shadow); opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s; }
+body.diving #leave { opacity: 1; visibility: visible; }
+#caption { align-self: end; justify-self: center; width: min(560px, calc(100vw - 36px)); margin: 0 0 1.5vh; padding: 14px 20px; font-size: 21px; line-height: 1.35; text-align: center; text-wrap: balance; background: radial-gradient(closest-side, rgba(6, 6, 8, .85), rgba(6, 6, 8, .6) 60%, transparent); pointer-events: none; }
 
 #error { position: fixed; z-index: 9; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 32px)); max-height: 80vh; overflow: auto; padding: 18px 20px; background: #1a0d0c; border: 1px solid #c65b45; border-radius: 3px; }
 #error h2 { margin: 0 0 6px; font: 600 17px/1.3 Plate; }
-#error pre { margin: 10px 0 0; font: 12px/1.45 Code; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink2); }
+#error pre { margin: 10px 0 0; font: 13px/1.45 Code; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink2); }
 
-/* Upright windows: the words stand above the chip, not beside it. */
-@media (max-aspect-ratio: 11/10) {
-  #intro { top: max(14px, env(safe-area-inset-top)); width: auto; right: 72px; }
-  #intro h1 { margin-bottom: 8px; font-size: 13px; }
-  #intro h1::after { display: none; }
-  #intro p { font-size: 16px; line-height: 1.32; }
-  #invite { margin-top: .25em; }
-}
-/* Small windows: no ruler, larger buttons, the speed in a drawer. */
-@media (max-width: 860px), (max-height: 520px), (max-aspect-ratio: 11/10) {
+/* Not so wide: the words beside the chip are smaller, and with a panel the speed moves into a drawer. */
+@media (max-width: 1180px) {
   #intro p { font-size: 16px; }
-  #where { top: max(16px, env(safe-area-inset-top)); right: 110px; }
-  body.beside { --side: 0px; }
-  #panel { left: 0; top: auto; width: auto; height: min(54vh, 460px); border-left: 0; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
-  #leave { top: auto; bottom: calc(var(--foot) - 10px); right: 6px; }
-  #tools .pictured svg { display: block; }
-  #tools .pictured span { display: none; }
+  body.beside :is(#speed, #auto) { display: none; }
+  body.beside #gauge { display: block; }
+}
+/* Small windows: pictures in place of the names of the tools, no ruler, the speed in a drawer. */
+@media (max-width: 860px), (max-height: 520px) {
+  #intro { margin-top: max(16px, env(safe-area-inset-top)); }
+  #intro h1 { margin-bottom: 8px; font-size: 13px; line-height: 28px; }
+  #intro h1::after { display: none; }
+  #intro p { font-size: 15px; line-height: 1.32; }
+  #where { max-width: calc(100% - 190px); }
+  #side { padding-top: max(6px, env(safe-area-inset-top)); }
   #ruler { display: none; }
-  #zoom { top: calc(max(10px, env(safe-area-inset-top)) + 44px); transform: none; }
-  #stage::after { display: none; }
-  #zoom button { width: 44px; height: 44px; filter: drop-shadow(0 0 3px #000) drop-shadow(0 0 1px #000); }
+  #zoom > button { width: 42px; height: 42px; filter: drop-shadow(0 0 3px #000) drop-shadow(0 0 1px #000); }
   #speed, #auto { display: none; }
   #gauge { display: block; }
-  #transport { left: auto; right: 6px; transform: none; padding: 0; gap: 0; }
-  #transport button { min-width: 44px; height: 44px; }
-  #transport.open { flex-wrap: wrap; justify-content: flex-end; width: min(340px, calc(100vw - 12px)); padding: 6px 6px 0; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); }
+  #transport button { min-width: 42px; height: 42px; }
+  #transport.open { flex-wrap: wrap; justify-content: flex-end; width: min(330px, calc(100vw - 12px)); padding: 6px 6px 0; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); }
   #transport.open #speed { display: block; order: -2; flex: 0 0 100%; }
   #transport.open #auto { display: block; order: -1; margin-right: auto; }
-  #transport.open input { width: 100%; margin: 0; }
-  #clock { max-width: calc(100vw - 170px); }
-  #card { left: 10px !important; right: 10px; top: auto !important; bottom: calc(var(--foot) + 60px); width: auto; }
-  #caption { font-size: 18px; bottom: 20vh; }
+  #transport.open input { width: calc(100% - 16px); margin: 0 8px; }
+  #card { position: relative; grid-area: free; align-self: end; left: 0 !important; top: 0 !important; width: auto; margin: 10px; }
+  #caption { font-size: 18px; }
+}
+/* No room beside the chip, because a panel is open. */
+@media (min-aspect-ratio: 11/10) { body.tight #intro { opacity: 0; } }
+body.tight #zoom:not(:hover, :focus-within) #levels { opacity: 0; }
+/* Upright windows: the words stand above the chip, the controls below it. */
+@media (max-aspect-ratio: 11/10) {
+  body { grid: "intro" auto "free" minmax(0, 1fr) "foot" auto "player" auto "pads" auto "row" auto "growth" auto "strip" auto / minmax(0, 1fr); }
+  #intro { grid-area: intro; width: auto; margin: max(10px, env(safe-area-inset-top)) var(--edge) 6px 0; }
+  #intro h1 { margin-bottom: 6px; line-height: 40px; }
+  #intro h1::after { display: none; }
+  #intro p { display: inline; margin: 0; }
+  #where { grid-area: intro; margin-top: max(20px, env(safe-area-inset-top)); }
+  #side { display: contents; }
+  #tools { grid-area: intro; z-index: 2; justify-self: end; align-self: start; margin: max(10px, env(safe-area-inset-top)) var(--right) 0 0; }
+  #scale { grid-area: foot; max-width: calc(100% - 150px); margin-bottom: 6px; }
+  #clock { text-wrap: balance; line-height: 1.25; }
+  #zoom { grid-area: foot; z-index: 2; justify-self: end; align-self: end; flex-direction: row; margin: 0 var(--right) 0 0; padding: 0; }
+  #ruler { display: none; }
+  #player { grid-area: player; justify-self: center; height: 20px; max-width: none; margin: 0 14px 8px; padding: 0; text-align: center; }
+  #pads { --key: min(58px, calc((100vw - 28px - 60px - 40px) / 5)); grid-area: pads; gap: 8px; }
+  #pads [data-key=start] { order: 0; position: static; width: 60px; padding: 0; margin: 0 auto; align-self: center; }
+  #pads [data-key=down] { margin-left: 0; }
+  #panel { grid-row: free-start / row-end; grid-column: 1; align-self: end; width: auto; height: min(46vh, 430px); border-left: 0; border-top: 1px solid var(--line); }
+  #leave { grid-area: intro; }
+  body.beside #transport { justify-self: center; margin-right: 0; }
+  /* The words are gone while a panel is open, and the chip gets their room. */
+  body.beside #free { grid-row: intro-start / free-end; margin-top: 52px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

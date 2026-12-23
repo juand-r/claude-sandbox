@@ -136,8 +136,9 @@ export class Past {
     if (branch < 0) throw new Error("This step is not part of the story");
     return this.ask("check", { story: story.id, at: [branch - 1, [story, ...story.branches][branch].steps.indexOf(step)] });
   }
-  /** The way of the key press through the gates, see why/chain.mjs. Takes about a second. */
-  chain(story) { return this.ask("chain", { story: story.id }); }
+  /** The way of the key press through the gates, see why/chain.mjs. Takes about a second.
+   *  branch: the number of a side line of the story; -1 is the main line. */
+  chain(story, branch = -1) { return this.ask("chain", { story: story.id, branch }); }
   /** Which press is each pixel due to? See why/causemap.mjs. onProgress({ done, total, owner }) */
   causes(cycle, onProgress) { return this.ask("causes", { cycle }, { onProgress }); }
   /** Two worlds: this run, and the same with a press taken out or with another key in its place. */

@@ -12,8 +12,7 @@ const LOOK_AHEAD = 40000;                 // cycles in which it is searched
 const SLOW = 0.18;                        // cycles per second, slow enough to follow a wave
 const CARRY_PACE = 0.06;                  // the same for the carry
 const BIT = 5;                            // the bit of the adder that is shown
-const CAPTION_ROOM = 0.2;                 // share of the window at the bottom that belongs to the caption when a thing is framed,
-const CAPTION_HEIGHT = 120;               // but at least so many pixels: two lines of it and the space below them
+const MEMORY = "The screen is made of memory. Every pixel lies on top of the two memory cells that hold it.";
 // Pixels per lambda at which something is seen best (look.js and labels.js):
 const STRIPES = 1.25;                     // the stripes of a pixel are still solid
 const LINES = 2.2;                        // the source lines stand on their instructions
@@ -28,15 +27,14 @@ const MOVES = [/^column = column - 1$/, /^column -= 1$/, /^column = column\b/];
  *    rate     clock cycles per second, or null if the zoom decides
  *    stay     seconds
  *    closest, least   bounds for the zoom
- *    below    share of the height that is kept free for the caption (none, or captionRoom
- *             if something is framed)
+ *    clear    the caption must not lie on the place (as always when something is framed)
  *    seconds  how long the flight takes
  *    frame    place that gets a frame
  *    wires    nets that show their values while everything else steps back
  *    hold     the machine stands still during the flight */
 export const STOPS = [
   ({ chip }) => ({ place: { whole: true }, margin: 0.015, rate: CLOCK, stay: 5.5, caption: `This is one computer chip, ${round(chip.die.w * chip.lambdaUm / 1000)} millimetres across. The game runs on it, and you see all of it at work.` }),
-  (dive) => ({ place: dive.landing(), margin: 0.01, below: dive.captionRoom, rate: CLOCK, stay: 5, caption: "The screen is made of memory. Every pixel lies on top of the two memory cells that hold it." }),
+  (dive) => ({ place: dive.landing(MEMORY), margin: 0.01, clear: true, rate: CLOCK, stay: 5, caption: MEMORY }),
   (dive) => ((dive.lit = { pixel: dive.litPixel() }), { place: dive.lit, frame: dive.lit, margin: 0.1, closest: STRIPES, rate: CLOCK, stay: 5, caption: "One pixel: a teal stripe and an amber stripe. Each stripe is one bit." }),
   ({ lit: { pixel: [x, y] } }) => { const cell = { ram: RAM_BASE + y * ROW_BYTES + (x >> 2), bit: 2 * (x & 3) + 1 }; return { place: cell, frame: cell, margin: 0.18, rate: CLOCK, stay: 6.5, caption: "Under the stripe, six transistors hold the bit. Two pairs lean against each other, and so they remember." }; },
   ({ places }) => ({ place: { area: "programMemory" }, margin: 0.03, rate: CLOCK, stay: 6, caption: `This is the program. Each row is one instruction, ${count(places.program.rom.length)} in all. The row that lights up is the one being carried out.` }),
@@ -53,7 +51,8 @@ export const STOPS = [
 
 export class Dive {
   /** parts: { chip, camera, machine, places, inspector, speed(rate or null),
-   *  light(thing or null), caption(text or null), started(), ended() } */
+   *  light(thing or null), caption(text or null), room(text): height of a caption in pixels,
+   *  started(), ended() } */
   constructor(parts) { Object.assign(this, parts, { on: false, at: null }); }
 
   async play(stops = STOPS) {
@@ -64,12 +63,12 @@ export class Dive {
     for (const stop of stops) {
       // Engine T is loaded after the first picture. Nobody gets this deep before it is there, except on a slow line.
       while (!machine.waves) { await this.wait(0.2); if (over()) return; }
-      const { place, margin, closest = Infinity, least = 0, rate = null, seconds = null, stay, caption, frame = null, wires = null, hold = false, below = frame ? this.captionRoom : 0 } = stop(this);
+      const { place, margin, closest = Infinity, least = 0, rate = null, seconds = null, stay, caption, frame = null, wires = null, hold = false, clear = !!frame } = stop(this);
       this.speed(rate);
       machine.paused = hold;
       const rect = this.places.resolve(place);
       this.at = null;
-      const arrived = await this.camera.flyTo(this.viewOf(rect, margin, below, least, closest), { speed: FLIGHT_SPEED, seconds });
+      const arrived = await this.camera.flyTo(this.viewOf(rect, margin, clear ? this.room(caption) : 0, least, closest), { speed: FLIGHT_SPEED, seconds });
       if (over()) return;
       if (!arrived) return this.end();
       machine.paused = false;
@@ -97,13 +96,11 @@ export class Dive {
     this.ended();
   }
 
-  get captionRoom() { return Math.max(CAPTION_ROOM, CAPTION_HEIGHT / this.camera.freeHeight); }
-
-  /** The view of a rectangle in the window without its lowest part (`below`: share of the height). */
+  /** The view of a rectangle in the window without its lowest part, which has `below` pixels. */
   viewOf(rect, margin, below, least, closest) {
-    const { camera } = this, view = camera.viewOf(rect, margin), height = camera.freeHeight;
-    view.z = Math.max(least, Math.min(view.z, closest, height * (1 - below) * (1 - 2 * margin) / (rect[3] - rect[1])));
-    view.y -= below * height / 2 / view.z;
+    const { camera } = this, view = camera.viewOf(rect, margin);
+    view.z = Math.max(least, Math.min(view.z, closest, (camera.freeHeight - below) * (1 - 2 * margin) / (rect[3] - rect[1])));
+    view.y -= below / 2 / view.z;
     return view;
   }
 
@@ -122,8 +119,8 @@ export class Dive {
 
   /** The lower part of the screen, where the pieces land, as much of it as the window can
    *  show in full width above the caption. */
-  landing() {
-    const { freeWidth, freeHeight } = this.camera, rows = Math.min(SCREEN_H, Math.round(SCREEN_W * freeHeight * (1 - this.captionRoom) / freeWidth));
+  landing(caption) {
+    const { freeWidth, freeHeight } = this.camera, rows = Math.min(SCREEN_H, Math.round(SCREEN_W * (freeHeight - this.room(caption)) / freeWidth));
     const [x0, , , y1] = this.places.pixel(0, SCREEN_H - rows), [, y0, x1] = this.places.pixel(SCREEN_W - 1, SCREEN_H - 1);
     return { rect: [x0, y0, x1, y1] };
   }

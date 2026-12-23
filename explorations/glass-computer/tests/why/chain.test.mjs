@@ -12,16 +12,17 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { decode } from "../../emu/machine.mjs";
 import { compile } from "../../lang/pane.mjs";
-import { chain } from "../../why/chain.mjs";
+import { chain, Way } from "../../why/chain.mjs";
 import { reasons } from "../../why/gates.mjs";
 import { History } from "../../why/history.mjs";
 import { screenOf } from "../../why/moment.mjs";
 import { explainPixel, explainVariable } from "../../why/why.mjs";
 import { chipWith } from "./chip.mjs";
-import { GAMES, json, played, program, randomFrom, ROOT } from "./play.mjs";
+import { GAMES, json, played, program, randomFrom, randomHistory, ROOT } from "./play.mjs";
 
 const TICK = 16384, RAM = 0x20000, WIDTH = 128, HEIGHT = 144;
-const PIXELS = 6, VARIABLES = 2;                             // so many questions about each game
+const THROUGH_GATES = 8, WITHOUT = 100;                      // so many questions about each game
+const PROGRAMS = [100, 110], PER_PROGRAM = 30;               // random programs: the first number, the one after the last, and questions about each
 const module = new WebAssembly.Module(readFileSync(join(ROOT, "build/gates.wasm")));
 const { cells, macros } = json("build/netlist.json");
 
@@ -31,31 +32,30 @@ function told(history, story) {
   return { history, story, found: chain(history, story, { circuit, module }) };
 }
 
-/** Stories about pixels and variables at random moments, and all their side branches. Most of
- *  the pixels are lit. */
-function randomStories(file, i) {
-  const history = played(file, 20, 5 + i), random = randomFrom(71), list = [];
-  const variables = history.image.debug.globals.filter(({ name }) => name !== "screen"), below = n => Math.floor(random() * n);
-  for (let asked = 0; asked < PIXELS + VARIABLES;) {
+/** Answers to questions about random moments, two of three about pixels, most of them lit, the
+ *  others about variables. A side branch of an answer is an answer of its own. */
+function randomStories(history, count, seed) {
+  const random = randomFrom(seed), below = n => Math.floor(random() * n), list = [];
+  const variables = history.image.debug.globals.filter(({ name }) => name !== "screen");
+  for (let asked = 0, tries = 0; asked < count && tries < 100 * count; tries++) {
     const cycle = Math.floor((0.1 + 0.9 * random()) * history.cycle);
     let story;
-    if (asked < PIXELS) {
+    if (asked % 3 < 2) {
       const screen = screenOf(history.stateAt(cycle)), p = below(screen.length);
       if (screen[p] === 0 && random() < 0.98) continue;
       story = explainPixel(history, cycle, p % WIDTH, Math.floor(p / WIDTH));
     } else {
-      const { name, array, count } = variables[below(variables.length)];
-      story = explainVariable(history, cycle, name, array ? below(count) : null);
+      const { name, array, count: elements } = variables[below(variables.length)];
+      story = explainVariable(history, cycle, name, array ? below(elements) : null);
     }
     if (story.steps[0].pc === null) continue;
     asked++;
-    for (const { steps } of [story, ...story.branches]) {
-      list.push(told(history, { ...story, steps }));
-      assert.ok(list.at(-1).found, `${file}, cycle ${cycle}, ${JSON.stringify(story.subject)}: the way does not lead to the end`);
-    }
+    for (const { steps } of [story, ...story.branches]) list.push({ ...story, steps });
   }
   return list;
 }
+
+const aboutOf = ({ question, cycle, subject }) => `${question} (cycle ${cycle}, ${JSON.stringify(subject)})`;
 
 /** The story of a dash in the first line of the screen. `body` is what the program does in
  *  every tick, dash the number of the dash. The right key goes down after three ticks, or
@@ -66,6 +66,11 @@ var factor = 37
 var divisor = 11
 fun leaf(n):
     return n + divisor
+fun wait_for_right():
+    while 1:
+        sleep()
+        if KEYS & 2:
+            return
 fun main():
     while 1:
         sleep()
@@ -80,15 +85,22 @@ fun main():
 }
 
 // title.pane has loops that wait for a key.
-const games = [...GAMES, "tests/why/title.pane"].map((file, i) => ({ file, stories: randomStories(file, i) }));
+const runs = [...GAMES, "tests/why/title.pane"].map((file, i) => ({ file, history: played(file, 20, 5 + i) }));
+const games = runs.map(({ file, history }) => ({ file, stories: randomStories(history, THROUGH_GATES, 71).map(story => told(history, story)) }));
+for (const { file, stories } of games) for (const { story, found } of stories) assert.ok(found, `${file}, ${aboutOf(story)}: the way does not lead to the end`);
 games.push({ file: "a multiplication and a division", stories: [storyOf(["x = (KEYS & 3) * factor", "screen[x % divisor] = 0x5555"], 2 * 37 % 11)] });
 games.push({ file: "choices inside a statement", stories: [
   storyOf(["both = KEYS & 2 and factor", "screen[2 + both] = 0x5555"], 3),
   storyOf(["any = KEYS & 2 or divisor < 5", "screen[2 + any] = 0x5555"], 3),              // here the number is older than the choice
   storyOf(["screen[(KEYS & 2 and factor > 5) + (KEYS & 1 or divisor < 5) + 6] = 0x5555"], 7),
 ] });
-// The `break` is a jump to the next instruction. The way must not end there.
-games.push({ file: "a loop that a key ends", stories: [storyOf(["while 1:", "    sleep()", "    if KEYS & 2:", "        break", "screen[3] = 0x5555"], 3)] });
+// The first `break` is a jump to the next instruction. The way must not end there. The second
+// one leads past something, and the third loop ends with a `return`, which hands nothing on.
+games.push({ file: "a loop that a key ends", stories: [
+  storyOf(["while 1:", "    sleep()", "    if KEYS & 2:", "        break", "screen[3] = 0x5555"], 3),
+  storyOf(["while 1:", "    sleep()", "    if KEYS & 2:", "        break", "    factor += 1", "screen[3] = 0x5555"], 3),
+  storyOf(["wait_for_right()", "screen[3] = 0x5555"], 3),
+] });
 const others = [..."abcdefghij"];                            // so many variables that the registers are not enough
 games.push({ file: "a number on the stack", stories: [storyOf(["k = KEYS & 2", ...others.map((v, i) => `${v} = leaf(${i})`), "screen[2 + k] = 0x5555", `factor = ${others.join(" ^ ")}`], 4)] });
 
@@ -115,35 +127,48 @@ function walk(history, machine, end, visit, keys = undefined) {
   return false;
 }
 
-/** Is a register or a bit of the RAM still what one cycle had left when a later one begins? */
-function isKept(history, { register, address, bit }, from, to) {
-  const machine = history.stateAt(from + 1), look = () => machine.ram8[address - RAM] >>> bit & 1, before = register === undefined ? look() : null;
-  return !walk(history, machine, to, (_, { rd, format }) => register === undefined ? look() !== before : rd === register && format !== "S" && format !== "B")
-    && (register !== undefined || look() === before);
+const writes = ({ rd, format }, register) => rd === register && format !== "S" && format !== "B";
+
+/** Is a register still what one cycle had left when a later one begins? */
+function isKept(history, register, from, to) {
+  return !walk(history, history.stateAt(from + 1), to, (_, ins) => writes(ins, register));
 }
 
-/** Did the instruction of cycle `to` run because of that of cycle `from`, a branch, a call or a sleep? */
+/** The bits of a byte in the RAM that had another value at some time between two cycles. */
+function changedBits(history, address, from, to) {
+  const machine = history.stateAt(from + 1), before = machine.ram8[address - RAM];
+  let changed = 0;
+  walk(history, machine, to, () => { changed |= machine.ram8[address - RAM] ^ before; });
+  return changed | machine.ram8[address - RAM] ^ before;
+}
+
+/** Did the instruction of cycle `to` run because of that of cycle `from`, a branch, a jump, a call or a sleep? */
 function letItRun(history, from, to) {
-  const code = codeOf(history.image), start = history.stateAt(from), at = start.pc / 4, { name, imm, format } = code[at];
+  const code = codeOf(history.image), start = history.stateAt(from), at = start.pc / 4, { name, rd, imm, format } = code[at];
   const target = history.stateAt(to).pc / 4, inBetween = [];
-  let depth = 0;
-  walk(history, history.stateAt(from), to + 1, (machine, ins, place, d) => { inBetween.push([place, d, ins.name]); depth = d; });
+  walk(history, history.stateAt(from), to + 1, (machine, ins, place, d) => { inBetween.push([place, d, ins.name]); });
+  const depth = inBetween.at(-1)[1];
   const between = inBetween.slice(1, -1);
   if (name === "wfi") return between.every(([, , other]) => other !== "wfi");
-  if (name === "jal") return depth === 1 && between.every(([, d]) => d >= 1);           // still in the function that was called
-  assert.equal(format, "B", `${name} leads nowhere`);
+  if (name === "jal" && rd > 0) return depth === 1 && between.every(([, d]) => d >= 1);           // still in the function that was called
+  assert.ok(format === "B" || name === "jal", `${name} leads nowhere`);
   if (between.some(([place, d]) => place === at && d === 0)) return false;             // it was decided again later
-  const machine = history.stateAt(from);
+  const machine = history.stateAt(from), pads = machine.keys;
   machine.run(1);
   machine.pc = machine.pc === 4 * (at + 1) ? 4 * at + imm : 4 * (at + 1);
-  const other = { pads: machine.keys }, isOver = (_, ins, place, d) => (place === at && d === 0) || d < Math.min(0, depth);
-  let ran = false;
-  const ended = walk(history, machine, from + 200 * TICK, (m, ins, place, d) => {
-    if (isOver(m, ins, place, d)) return true;
+  // It is over when the branch decides once more, when the function returns to a caller that
+  // had not come up to there, and when a loop around both begins its next round.
+  const level = Math.min(0, depth), mine = inBetween.findLast(([, d]) => d === level)[0];
+  let ran = false, last = level === 0 ? at : -1;
+  walk(history, machine, from + 200 * TICK, (m, ins, place, d) => {                    // it may wait for a key and never come here
+    if (d < level || place === at && d === 0) return true;
+    if (d === level) {
+      if (place <= mine && mine <= last) return true;                                  // it went back from `last` to `place`
+      last = place;
+    }
     ran ||= place === target && d === depth;
     return ran;
-  }, () => other.pads);
-  assert.ok(ended || machine.halted, `the other way of the branch in cycle ${from} has no end`);
+  }, () => pads);
   return !ran;
 }
 
@@ -156,9 +181,9 @@ function onOtherWay(history, from, to, register) {
   machine.run(1);
   machine.pc = machine.pc === 4 * (at + 1) ? 4 * at + imm : 4 * (at + 1);
   let isWritten = false;
-  const hasMet = walk(history, machine, from + TICK, (m, { rd, format }, place, depth) => {
+  const hasMet = walk(history, machine, from + TICK, (m, ins, place, depth) => {
     if (depth === 0 && 4 * place === real.pc) return true;
-    isWritten ||= rd === register && format !== "S" && format !== "B";
+    isWritten ||= writes(ins, register);
     return false;
   }, () => machine.keys);
   assert.ok(hasMet, "the other way does not come here");
@@ -171,7 +196,7 @@ test("what one cycle left is what a later one took over", t => {
   for (const { file, stories } of games) {
     const count = { stories: 0, cycles: 0, registers: 0, memory: 0, places: 0, choices: 0 };
     for (const { history, story, found } of stories) {
-      const { links } = found, { subject } = story, about = `${story.question} (cycle ${story.cycle}, ${JSON.stringify(subject)})`, { press } = story.steps.at(-1);
+      const { links } = found, { subject } = story, about = aboutOf(story), { press } = story.steps.at(-1);
       if (press) {
         assert.deepEqual(links[0].took.map(({ name }) => name), [`key[${press.key}]`], about);
         assert.deepEqual(links.slice(0, 3).map(({ cycle, at }) => [cycle, at === null]), [[press.down, true], [press.down + 1, true], [story.steps.at(-1).seen, false]], about);
@@ -195,7 +220,8 @@ test("what one cycle left is what a later one took over", t => {
           const name = `${isPlace ? "place" : bit.kind === "register" ? `register ${bit.register}` : nameOf(bit)} ${from}`;
           if (done.has(name) || bit.kind === "flipflop" && !isPlace) continue;
           done.add(name);
-          const isGood = isPlace ? letItRun(history, from, link.cycle) : isFork ? isChosen(history, from, link.cycle, bit.register) : isKept(history, bit, from, link.cycle);
+          const isGood = isPlace ? letItRun(history, from, link.cycle) : isFork ? onOtherWay(history, from, link.cycle, bit.register) !== "the same"
+            : bit.kind === "register" ? isKept(history, bit.register, from, link.cycle) : (changedBits(history, bit.address, from, link.cycle) >>> bit.bit & 1) === 0;
           assert.ok(isGood, `${what} is not what cycle ${from} had left`);
           count[isPlace ? "places" : isFork ? "choices" : bit.kind === "register" ? "registers" : "memory"]++;
         }
@@ -209,6 +235,53 @@ test("what one cycle left is what a later one took over", t => {
     const special = { "choices inside a statement": "choices", "a number on the stack": "memory" }[file];
     assert.ok(!special || count[special] > 0, `no story of "${file}" has what it is here for`);
   }
+});
+
+test("the ways of hundreds of stories, without the gates", t => {
+  const list = runs.map(({ file, history }) => ({ file, history, count: WITHOUT }));
+  for (let seed = PROGRAMS[0]; seed < PROGRAMS[1]; seed++) list.push({ file: "random programs", history: randomHistory(seed), count: PER_PROGRAM });
+  const counts = {};
+  for (const { file, history, count: asked } of list) {
+    const { stmt, source } = history.image.debug, tried = new Set(), lines = source.split("\n");
+    const count = counts[file] ??= { ways: 0, registers: 0, memory: 0, places: 0, choices: 0, sameNumber: 0, notPassed: 0 };
+    for (const story of randomStories(history, asked, 72)) {
+      const way = new Way(history, story), { graph } = way, about = aboutOf(story), used = new Set([...way.takes.values()].flat().map(({ from }) => from));
+      for (const [id, takes] of way.takes) {
+        assert.ok(id === way.first || takes.length > 0, `${about}: nothing led to cycle ${graph.cycle(id)}`);
+        assert.ok(id === way.last || used.has(id), `${about}: nobody needed cycle ${graph.cycle(id)}`);
+        for (const { from, register, address, size } of takes) {
+          const [before, after] = [from, id].map(i => graph.cycle(i)), what = `${file}, ${about}: from cycle ${before} to ${after}`, name = [before, after, register, address, size].join();
+          if (tried.has(name)) continue;                     // many stories share a part of their ways
+          tried.add(name);
+          if (address !== undefined) {
+            const isBit = (b, k) => way.isKept(id, from, { address: address + k, bit: b }), bits = Array.from({ length: size }, (_, k) => changedBits(history, address + k, before, after));
+            for (let b = 0; b < 8 * size; b++) assert.equal(isBit(b & 7, b >> 3), (bits[b >> 3] >>> (b & 7) & 1) === 0, `${what}: bit ${b} from address ${address}`);
+            count.memory++;
+          } else if (register === undefined) {
+            assert.ok(letItRun(history, before, after), `${what}: it ran all the same`);
+            count.places++;
+          } else if (way.isFork(from)) {
+            const would = onOtherWay(history, before, after, register);
+            assert.notEqual(would, "the same", `${what}: this branch did not choose what x${register} held`);
+            count[would === "another number" ? "choices" : "sameNumber"]++;
+          } else {
+            assert.ok(isKept(history, register, before, after), `${what}: x${register} was written in between`);
+            count.registers++;
+          }
+        }
+      }
+      // It goes through every statement that the story names, but for the `break` or `return`
+      // that ended a loop: they only jump.
+      const passed = new Set([...way.takes.keys()].map(id => stmt[graph.at(id)]));
+      for (const place of story.steps.flatMap(step => [...step.via, step])) {
+        if (passed.has(place.stmt)) continue;
+        assert.match(place.code, /^(break|return)\b/, `${about}: the way leads past line ${place.line}, ${lines[place.line - 1]}`);
+        count.notPassed++;
+      }
+      count.ways++;
+    }
+  }
+  for (const [file, count] of Object.entries(counts)) t.diagnostic(`${file}: ${JSON.stringify(count)}`);
 });
 
 test("the wires, gates and transistors on the way", t => {

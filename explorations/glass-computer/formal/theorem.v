@@ -72,10 +72,15 @@ module clock_low (
     output wire [511:32] wrong_registers,
     output wire [18:0]   wrong_rows,
     output wire [2:0]    wrong_pads,
-    output wire [2:0]    wrong_names,
+    // The wires with fixed names show what their names say.
+    output wire [6:0]    wrong_signals,
+    output wire [31:0]   wrong_name_pc, wrong_name_ir, wrong_name_time, wrong_name_pcplus4, wrong_name_nextpc,
+    output wire [31:0]   wrong_name_rs1, wrong_name_rs2, wrong_name_imm, wrong_name_opb, wrong_name_sum,
+    output wire [31:0]   wrong_name_target, wrong_name_result, wrong_name_loaded, wrong_name_memrdata,
+    output wire [31:0]   wrong_name_storedata,
 
     output wire          wrong,
-    output wire [10:0]   possible
+    output wire [20:0]   possible
 );
     // --------------------------------------------------------- specification
     wire [11:0] rom_index;
@@ -125,7 +130,11 @@ module clock_low (
     wire          c_spk, c_halted, c_fault, c_reg_write;
     wire [3:0]    c_reg_number;
     wire [36:0]   latch_open;
-    wire          pad_spk, pad_halted, pad_fault, bus_go, bus_stall, bus_tick;
+    wire          pad_spk, pad_halted, pad_fault;
+    // The wires with fixed names; bus_halted, bus_fault and bus_spk are the pads.
+    wire          bus_go, bus_stall, bus_tick, bus_taken, bus_regwrite, bus_memwrite, bus_memread;
+    wire [31:0]   bus_pc, bus_ir, bus_time, bus_pcplus4, bus_nextpc, bus_rs1, bus_rs2, bus_imm, bus_opb, bus_sum,
+                  bus_target, bus_result, bus_loaded, bus_memrdata, bus_storedata;
 
     glass_cut circuit (
         .\clk (1'b0), .\reset (reset), .\key[0] (key[0]), .\key[1] (key[1]), .\key[2] (key[2]),
@@ -145,7 +154,12 @@ module clock_low (
         .rom_word({16{ir}}), .rom_pins(rom_pins), .tab_word(tab_word), .tab_pins(tab_pins),
         .ram_word(ram_word), .ram_row_pins(ram_row_pins), .ram_ws_pins(ram_ws_pins),
         .ram_we_pins(ram_we_pins), .ram_d_pins(ram_d_pins), .ram_dn_pins(ram_dn_pins),
-        .bus_go(bus_go), .bus_stall(bus_stall), .bus_tick(bus_tick)
+        .bus_go(bus_go), .bus_stall(bus_stall), .bus_tick(bus_tick), .bus_taken(bus_taken),
+        .bus_regwrite(bus_regwrite), .bus_memwrite(bus_memwrite), .bus_memread(bus_memread),
+        .bus_pc(bus_pc), .bus_ir(bus_ir), .bus_time(bus_time), .bus_pcplus4(bus_pcplus4), .bus_nextpc(bus_nextpc),
+        .bus_rs1(bus_rs1), .bus_rs2(bus_rs2), .bus_imm(bus_imm), .bus_opb(bus_opb), .bus_sum(bus_sum),
+        .bus_target(bus_target), .bus_result(bus_result), .bus_loaded(bus_loaded), .bus_memrdata(bus_memrdata),
+        .bus_storedata(bus_storedata)
     );
 
     // ---------------------------------------------------------------- claims
@@ -184,12 +198,12 @@ module clock_low (
     assign wrong_reg_value = {32{reg_write}} & (c_reg_value ^ reg_value);
 
     // RAM: write enable 4 * word + byte is up exactly for the bytes to be stored. If any
-    // is, the row is right, and in these bytes one line of each pair carries the bit
-    // and the other its opposite.
+    // is, the row is right, and the lines d carry these bytes. The lines dn always carry
+    // the opposite of d.
     always @*
         for (i = 0; i < 32; i = i + 1) begin
             wrong_ram_we[i] = ram_we_pins[i] ^ (ram_write[i % 4] && ram_index[2:0] == i / 4);
-            wrong_ram_data[i] = ram_write[i / 8] && {ram_d_pins[i], ram_dn_pins[i]} != {ram_data[i], ~ram_data[i]};
+            wrong_ram_data[i] = ram_dn_pins[i] == ram_d_pins[i] || ram_write[i / 8] && ram_d_pins[i] != ram_data[i];
         end
     assign wrong_ram_write_row = {17{ram_write != 0}} & (ram_row_pins ^ ram_row);
 
@@ -210,19 +224,77 @@ module clock_low (
     endgenerate
     assign wrong_rows[18] = !`ONE_ROW(ram_row_pins[16], ram_row_pins[15:8], ram_row_pins[7:0]);
 
-    // The pads show the state. Three nets have the values that section 2 of the
-    // architecture gives them; stall only if nothing is wrong, because it is also high
-    // for three illegal words that differ from wfi in their last two bits.
+    // The pads show the state.
     assign wrong_pads  = {pad_spk, pad_halted, pad_fault} ^ {spk, halted, fault};
-    assign wrong_names = {bus_go ^ go, (bus_stall ^ stall) && !bad, bus_tick ^ tick};
+
+    // ---------------------------------------------------- wires with fixed names
+    // Section 3 of the architecture gives some wires fixed names, and the page tells in
+    // words what they show. So that has to be true, at least while an instruction is
+    // carried out and uses the wire. As the instruction is legal then, its lowest seven
+    // bits are enough to know its kind.
+    wire is_op     = go && ir[6:0] == 7'b0110011, is_op_imm = go && ir[6:0] == 7'b0010011;
+    wire is_load   = go && ir[6:0] == 7'b0000011, is_store  = go && ir[6:0] == 7'b0100011;
+    wire is_branch = go && ir[6:0] == 7'b1100011, is_jalr   = go && ir[6:0] == 7'b1100111;
+    wire is_jal    = go && ir[6:0] == 7'b1101111;
+    wire is_lui    = go && ir[6:0] == 7'b0110111, is_auipc  = go && ir[6:0] == 7'b0010111;
+
+    // The number in the instruction, from the figure in the manual.
+    wire [31:0] number =
+        is_store  ? {{21{ir[31]}}, ir[30:25], ir[11:7]} :
+        is_branch ? {{20{ir[31]}}, ir[7], ir[30:25], ir[11:8], 1'b0} :
+        is_jal    ? {{12{ir[31]}}, ir[19:12], ir[20], ir[30:21], 1'b0} :
+        is_lui || is_auipc ? {ir[31:12], 12'd0} :
+                    {{21{ir[31]}}, ir[30:20]};
+    wire has_number = is_op_imm || is_load || is_store || is_branch || is_jalr || is_jal || is_lui || is_auipc;
+    wire uses_rs1   = is_op || is_op_imm || is_load || is_store || is_branch || is_jalr;
+    wire uses_rs2   = is_op || is_store || is_branch;
+    wire has_answer = is_op || is_op_imm || is_load || is_jal || is_jalr || is_lui || is_auipc;
+    // To compare, the machine subtracts.
+    wire compares   = is_branch || (is_op || is_op_imm) && (ir[14:12] == 3'b010 || ir[14:12] == 3'b011);
+    wire subtracts  = compares || is_op && ir[14:12] == 3'b000 && ir[30];
+    wire holds      = ir[14:12] == 3'b000 ?  (rs1 == rs2) :             // beq
+                      ir[14:12] == 3'b001 ? !(rs1 == rs2) :             // bne
+                      ir[14:12] == 3'b100 ?  ($signed(rs1) < $signed(rs2)) :
+                      ir[14:12] == 3'b101 ? !($signed(rs1) < $signed(rs2)) :
+                      ir[14:12] == 3'b110 ?  (rs1 < rs2) : !(rs1 < rs2);
+
+    // stall is also high for three illegal words that differ from wfi in their last two
+    // bits. The machine stops there all the same.
+    assign wrong_signals = {bus_go ^ go, (bus_stall ^ stall) && !bad, bus_tick ^ tick,
+                            go && bus_taken != (is_jal || is_jalr || is_branch && holds),
+                            bus_regwrite ^ has_answer, bus_memwrite ^ is_store, go && bus_memread != is_load};
+
+    assign wrong_name_pc        = bus_pc ^ {pc, 2'b00};
+    assign wrong_name_ir        = bus_ir ^ ir;
+    assign wrong_name_time      = bus_time ^ now;
+    assign wrong_name_pcplus4   = {32{go}} & (bus_pcplus4 ^ ({pc, 2'b00} + 32'd4));
+    assign wrong_name_nextpc    = {32{!reset}} & (bus_nextpc ^ next_pc);
+    assign wrong_name_rs1       = {32{uses_rs1}} & (bus_rs1 ^ rs1);
+    assign wrong_name_rs2       = {32{uses_rs2}} & (bus_rs2 ^ rs2);
+    assign wrong_name_imm       = {32{has_number}} & (bus_imm ^ number);
+    assign wrong_name_opb       = {32{uses_rs1}} & (bus_opb ^ (is_op || is_branch ? rs2 : number));
+    assign wrong_name_sum       = {32{go}} & (bus_sum ^ (subtracts ? bus_rs1 - bus_opb : bus_rs1 + bus_opb));
+    assign wrong_name_target    = {32{is_branch || is_jal || is_auipc}} & (bus_target ^ ({pc, 2'b00} + number));
+    assign wrong_name_result    = {32{has_answer}} & (bus_result ^ reg_value);
+    assign wrong_name_loaded    = {32{is_load}} & (bus_loaded ^ reg_value);
+    assign wrong_name_memrdata  = {32{go && !is_load}} & bus_memrdata
+                                | {32{table_read}} & (bus_memrdata ^ (table_index[8] ? tab_word[63:32] : tab_word[31:0]))
+                                | {32{ram_read}} & (bus_memrdata ^ ram_word);
+    assign wrong_name_storedata = {{8{ram_write[3]}}, {8{ram_write[2]}}, {8{ram_write[1]}}, {8{ram_write[0]}}}
+                                & (bus_storedata ^ ram_data);
 
     assign wrong = |{wrong_rom_pins, wrong_table_pins, wrong_ram_read_pins, wrong_pc, wrong_time,
                      wrong_tone_p, wrong_tone_c, wrong_spk, wrong_halted, wrong_fault, wrong_k1,
                      wrong_k2, wrong_reg_number, wrong_reg_value, wrong_ram_we, wrong_ram_write_row,
                      wrong_ram_data, wrong_clock, wrong_latch, wrong_registers, wrong_rows,
-                     wrong_pads, wrong_names};
+                     wrong_pads, wrong_signals, wrong_name_pc, wrong_name_ir, wrong_name_time,
+                     wrong_name_pcplus4, wrong_name_nextpc, wrong_name_rs1, wrong_name_rs2, wrong_name_imm,
+                     wrong_name_opb, wrong_name_sum, wrong_name_target, wrong_name_result, wrong_name_loaded,
+                     wrong_name_memrdata, wrong_name_storedata};
 
-    assign possible = {table_read && table_index[8], table_read && !table_index[8], ram_read,
+    assign possible = {is_op, is_op_imm, is_load, is_store, is_branch && holds, is_branch && !holds,
+                       is_jal, is_jalr, is_lui, is_auipc,
+                       table_read && table_index[8], table_read && !table_index[8], ram_read,
                        ram_write, ram_write == 4'b1111, reg_write, stall, go};
 endmodule
 
@@ -277,7 +349,8 @@ module clock_high (
     );
 
     // All clock pins are high. The latches are closed and the RAM is not written
-    // (wrong_latch and wrong_ram_we are connected above).
+    // (wrong_latch and wrong_ram_we are connected above). It has no row open either: dis is
+    // high.
     assign wrong_clock = ~clock;
 
     // The register with the latched number takes the latched value if that is allowed.
@@ -289,7 +362,7 @@ module clock_high (
                 wrong_registers[32*r + i] = x_clash[32*r + i]
                     || x_after[32*r + i] != (allowed && number == r ? data[i] : x[32*r + i]);
 
-    // No memory block has more than one row open.
+    // No bank of program or table memory has more than one row open.
     genvar g;
     generate
         for (g = 0; g < 16; g = g + 1) begin : rom_rows
@@ -299,7 +372,7 @@ module clock_high (
             assign wrong_rows[16 + g] = !`ONE_ROW(tab_pins[18*g + 16], tab_pins[18*g + 8 +: 8], tab_pins[18*g +: 8]);
         end
     endgenerate
-    assign wrong_rows[18] = !`ONE_ROW(ram_row_pins[16], ram_row_pins[15:8], ram_row_pins[7:0]);
+    assign wrong_rows[18] = !ram_row_pins[16];
 
     assign wrong = |{wrong_clock, wrong_latch, wrong_registers, wrong_ram_we, wrong_rows};
 endmodule

@@ -227,8 +227,12 @@ export class Words {
 
   /** What takes the place of a step that is not needed. */
   instead({ instead, pair }) {
-    const later = instead ? instead.cycle - instead.usual : 0, when = Math.abs(later) < TICK_CYCLES ? "at the same moment" : `${duration(Math.abs(later))} ${later > 0 ? "later" : "earlier"}`;
-    const store = instead === null ? "" : ` ${capital(code(instead.fn))} would have ${this.isPixel ? "painted it" : "set it to"} ${this.as(this.value)} ${when}.`;
+    let store = "";
+    if (instead !== null) {
+      const { cycle, usual, isBefore, fn } = instead, by = Math.abs(cycle - usual), what = `${this.isPixel ? "painted it" : "set it to"} ${this.as(this.value)}`;
+      const when = by < TICK_CYCLES ? (isBefore ? "just before" : "at the same moment") : `${duration(by)} ${cycle > usual ? "later" : "earlier"}`;
+      store = isBefore ? ` ${code(fn)} had ${what} ${when}, and nothing would have changed that.` : ` ${code(fn)} would have ${what} ${when}.`;
+    }
     if (pair === null) return store;
     return `${store} ${pair.press ? `But ${this.unpressed(pair.press)} either, it` : "Without that too it"} would be ${this.as(pair.value)}.`;
   }

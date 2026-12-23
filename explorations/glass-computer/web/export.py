@@ -6,8 +6,9 @@ FOLDER (build/ if not given) must hold netlist.json, gates.json, abstract.json w
 drawings of the memory blocks, placement.json, routes.json and chip.tnet.json, the names
 of the nets in the transistor netlist. chip.json and chip.bin are written there too.
 
-The gates and the fill between them are drawn from layout/stdcells.py; "--cells standin"
-takes the invented drawings of web/standin/shapes.py.
+The gates and the fill between them are drawn from layout/stdcells.py, and the letters on
+metal 5 are where letters.json says (layout/chip.py). "--cells standin" takes the invented
+drawings of web/standin/shapes.py and has no letters.
 """
 import argparse
 import json

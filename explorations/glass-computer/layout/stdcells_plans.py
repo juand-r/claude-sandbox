@@ -2,6 +2,20 @@
 
 All positions are "x,y" in lambda. Gates stand at x = 8, 16, ..., sources and
 drains at x = 4, 12, ...
+
+REGBIT and LOAD were drawn by hand. The others were found by stdcells_search.py and
+are copied from what it prints. For the small cells it tried every order of the
+gates. For the large ones there are thousands of orders, and these commands wire the
+best one that was found:
+
+    python layout/stdcells_search.py XOR2  --gaps 2 --orders 10 11 1
+    python layout/stdcells_search.py XNOR2 --gaps 2 --orders 9 10 1
+    python layout/stdcells_search.py MUX2  --gaps 2 --orders 65 66 1
+    python layout/stdcells_search.py LAT   --gaps 1 --orders 3 4 1
+    python layout/stdcells_search.py DFF   --gaps 2 --orders 100 101 1 --landing 2 --sideways
+
+Every pin has three landing points for the router in a vertical line. Only in the
+flip-flop, the tightest cell, two in any direction had to do.
 """
 from typing import NamedTuple
 
@@ -38,8 +52,8 @@ PLANS = {
                   cont={"A": "4,36", "B": "16,20", "C": "28,36", "Y": "4,10 4,62 20,62"}),
     "NAND4": Plan(40, "Y A Y.n1 B Y.n2 C Y.n3 D gnd", "vdd A Y B vdd C Y D vdd",
                   m1={"A": ["4,36 4,52"], "B": ["16,20 20,20 20,36"], "C": ["28,28 28,44 24,44"], "D": ["36,28 36,44"],
-                      "Y": ["4,10 4,28 12,28 12,62 28,62"]},
-                  cont={"A": "4,36", "B": "16,20", "C": "24,44", "D": "36,36", "Y": "4,10 12,62 28,62"}),
+                      "Y": ["4,10 4,28 12,28 12,70", "12,62 28,62"]},
+                  cont={"A": "4,36", "B": "16,20", "C": "24,44", "D": "36,36", "Y": "4,10 12,62 12,70 28,62"}),
     "NOR2": Plan(24, "gnd A Y B gnd", "Y A Y.p1 B vdd",
                  m1={"A": ["4,28 4,44"], "B": ["20,28 20,44"], "Y": ["12,10 12,62 4,62"]},
                  cont={"A": "4,36", "B": "20,36", "Y": "4,62 12,10"}),
@@ -70,19 +84,19 @@ PLANS = {
                   cont={"Y.n1": "20,10 36,10", "B": "36,36", "A": "20,36", "C": "4,36", "Y": "4,10 12,62"}),
     "XOR2": Plan(72, "an A gnd - gnd an Y.n2 bn Y A Y.n1 B gnd - bn B gnd",
                  "an A vdd - Y.p1 an Y bn Y.p1 A vdd B Y.p1 - bn B vdd",
-                 m1={"bn": ["60,10 60,62", "32,52 60,52"], "B": ["68,28 68,44"], "Y.p1": ["52,62 36,62 36,70 20,70"],
-                     "A": ["28,20 28,36 16,36", "28,36 40,36"], "Y": ["36,10 36,20 52,20 52,44 20,44 20,62 28,62"],
-                     "an": ["4,10 4,70", "4,28 16,28"]},
-                 cont={"bn": "60,10 60,62 32,52", "B": "68,36", "Y.p1": "20,70 36,62 36,70 52,62", "A": "16,36 40,36",
-                       "Y": "28,62 36,10", "an": "4,10 4,62 4,70 16,28"},
+                 m1={"A": ["28,20 28,36 16,36", "28,36 40,36"], "B": ["68,28 68,44"],
+                     "Y": ["36,10 36,20 52,20 52,44 20,44 20,62 28,62"], "Y.p1": ["52,62 36,62 36,70 20,70"],
+                     "an": ["4,10 4,70", "4,28 16,28"], "bn": ["60,10 60,62", "32,52 60,52"]},
+                 cont={"A": "16,36 40,36", "B": "68,36", "Y": "28,62 36,10", "Y.p1": "20,70 36,62 36,70 52,62",
+                       "an": "4,10 4,62 4,70 16,28", "bn": "60,10 60,62 32,52"},
                  bars={"B": ["48,36 64,36"]}),
     "XNOR2": Plan(72, "an A gnd - gnd A Y.n1 bn Y an Y.n2 B gnd - bn B gnd",
                   "an A vdd - Y.p1 A vdd bn Y.p1 an Y B Y.p1 - bn B vdd",
-                  m1={"Y.p1": ["20,62 36,62 36,70 52,70"], "an": ["4,10 4,70", "4,52 40,52"], "A": ["12,28 12,44"],
-                      "Y": ["36,10 36,20 20,20 20,44 52,44 52,62 44,62"], "B": ["68,28 68,44"],
-                      "bn": ["60,10 60,62", "32,36 60,36"]},
-                  cont={"Y.p1": "20,62 36,62 36,70 52,70", "an": "4,10 4,62 4,70 40,52", "A": "12,36",
-                        "Y": "36,10 44,62", "B": "68,36", "bn": "60,10 60,62 32,36"},
+                  m1={"A": ["12,28 12,44"], "B": ["68,28 68,44"], "Y": ["36,10 36,20 20,20 20,44 52,44 52,62 44,62"],
+                      "Y.p1": ["20,62 36,62 36,70 52,70"], "an": ["4,10 4,70", "4,52 40,52"],
+                      "bn": ["60,10 60,70", "32,36 60,36"]},
+                  cont={"A": "12,36", "B": "68,36", "Y": "36,10 44,62", "Y.p1": "20,62 36,62 36,70 52,70",
+                        "an": "4,10 4,62 4,70 40,52", "bn": "60,10 60,62 60,70 32,36"},
                   bars={"A": ["8,36 24,36"], "B": ["48,36 64,36"]}),
     "MUX2": Plan(72, "sn S gnd S yn.n2 B yn - gnd sn yn.n1 A yn - gnd yn Y",
                  "sn S vdd S yn.p1 B vdd - yn sn yn.p1 A yn - Y yn vdd",

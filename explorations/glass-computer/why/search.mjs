@@ -297,7 +297,7 @@ export class Search {
   /** The cheapest way to an end that passes the test, or null if none costs at most so much. */
   to(isWanted, most = Infinity) {
     const isIt = way => isEnd(way.link.node) && isWanted(way.link.node), found = this.ends.find(isIt);
-    if (found) return found;
+    if (found) return found.cost <= most ? found : null;
     for (let way = this.step(most); way; way = this.step(most)) if (isIt(way)) return way;
     return null;
   }

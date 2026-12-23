@@ -39,7 +39,8 @@ the machine stops at an `ebreak`, and `image.debug.line[pc / 4]` is the line.
 
 They need the GNU assembler (`riscv64-unknown-elf-as`) and playwright with Chromium. Most
 of them run a program twice, compiled on engine E and in an interpreter that shares only
-the parser with the compiler (`tests/lang/interp.mjs`), and compare.
+the parser with the compiler (`tests/lang/interp.mjs`), and compare. `game.test.mjs` does this
+with `game/blocks.pane` while the demo player of `game/autopilot.mjs` plays it.
 
 ## What the compiler records
 

@@ -50,7 +50,7 @@ from stdcells import FILLS, cell_shapes                                # noqa: E
 MIRROR, FLIP = 1, 2                    # bits of an orientation in placement.json
 PINS_AT = {0: "bottom", FLIP: "top"}   # the two forms of a ROM bank. In both, row 0 is at the top
 TOP = "GLASS"
-FILE, LETTERS_FILE = "glass.oas", "letters.json"
+FILE, LETTERS_FILE, CHECKED_FILE = "glass.oas", "letters.json", "glass.check.json"
 
 # The letters in metal 5. A # is a square of STROKE x STROKE.
 WORDS, STROKE = ("GLASS", "2026"), 32
@@ -268,6 +268,13 @@ def fingerprint(path):
         return hashlib.sha256(f.read()).hexdigest()
 
 
+def rectangles(cell):
+    """How many rectangles the drawing has, counting every copy of every cell."""
+    layout = cell.layout()
+    own = sum(cell.shapes(layout.layer(layer_info(name))).size() for name in LAYERS)
+    return own + sum(max(i.na, 1) * max(i.nb, 1) * rectangles(i.cell) for i in cell.each_inst())
+
+
 # ---- command line -------------------------------------------------------------------
 
 def report(start, text):
@@ -287,18 +294,19 @@ def do_draw(folder, program):
 
 
 def do_check(folder, program):
-    """Design rules and comparison. Writes what was found, and of which file, to glass.check.json."""
+    """Design rules and comparison. Writes to CHECKED_FILE what was found, and in which file."""
     start, parts = time.time(), load(folder, program)
     path = os.path.join(folder, FILE)
     top = read(path)
+    count = rectangles(top)
     violations = drc(top)
-    report(start, f"{len(violations)} design rule violations")
+    report(start, f"{len(violations)} design rule violations among {count} rectangles")
     for v in violations[:100]:
         print("  ", v)
     result = compare(top, **parts)
     report(start, str(result)[:8000])
     ok = result.ok and not violations
-    with open(os.path.join(folder, "glass.check.json"), "w") as f:
+    with open(os.path.join(folder, CHECKED_FILE), "w") as f:
         json.dump({"file": fingerprint(path), "ok": ok, "violations": [str(v) for v in violations], "differences": result.differences[:1000],
                    "summary": result.summary}, f, indent=1)
     return ok
