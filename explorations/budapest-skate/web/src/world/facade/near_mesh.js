@@ -1,13 +1,14 @@
 // Real geometry for the facades near the camera: one mesh for each block of 32 m, made in the region worker.
 // Level 0 (first 35 m): holes, joinery, ornament, cornices with brackets.  Level 1 (to about 170 m): what stands out of the wall.
 import { BLOCK, BLOCKS, FLAG, KIND, PIER_UNIT, REGION, STRETCH, storey } from './layout.js';
+import { SHUTTER_AT, SHUTTER_TALLEST } from './shutters.js';
 import { AWNING, CORNICES, COURSE, GALLERY, PARAPETS, PIPE, courseLevels } from './profiles.js';
 
 // 20 bytes for each corner: position relative to the block (3 x i16, 1/256 m) | house, material << 12 (u16) | normal (octahedral, 2 x i8), piece, openness (u8)
 //                           | place in the relief picture (2 x u16) | seed of the field, axis and storey in it (u16) | metres along the house (u16, cm), for the surface textures
 // Railings (material bars) are flat panels: openness = height within the panel, first number of the place = pattern / 255.  Cornices of level 1: second number = height within the cornice.
 export const NEAR_STRIDE = 20, NEAR_UNIT = 1 / 256;
-export const MAT = { wall: 0, trim: 1, frame: 2, glass: 3, iron: 4, wood: 5, stone: 6, sign: 7, cloth: 8, bars: 9, pipe: 10, cornice: 11, yard: 12 };   // the first ten as in pipeline/modules/base.py; cornice: brackets and dentils are drawn by the shader; yard: wall of a courtyard
+export const MAT = { wall: 0, trim: 1, frame: 2, glass: 3, iron: 4, wood: 5, stone: 6, sign: 7, cloth: 8, bars: 9, pipe: 10, cornice: 11, yard: 12, shutter: 13 };   // the first ten as in pipeline/modules/base.py; cornice: brackets and dentils are drawn by the shader; yard: wall of a courtyard; shutter: the first number of the place = height of the window, the second = 0 below, 1 above
 export const fieldSeed = (seed, i, j) => (seed * 31 + i * 1009 + j * 9176) & 65535;
 
 class Writer {
@@ -55,6 +56,10 @@ export function nearMesh(R, b, level, pieces) {
             mat === MAT.bars ? (v[o + 5] >> 8 & 255) / 255 : r * 0.001 / P.cell[0] + 0.5, up / P.cell[1], seed, run + u + (Math.abs(nr) > 0.7 ? out : 0));     // the sides of an ornament go on into the depth
         }
         for (let c = 0; c < m.i.length; c++) W.ib[W.k++] = first + m.i[c];
+        if (!level) for (const [at, sill, width, height] of P.shutters ?? []) {
+          W.room(4, 6); const f = W.n; for (const [s, t] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { const u = mid + (at + s * width / 2) * k; W.vertex(x0 + tx * u - nx * SHUTTER_AT, Y + y0 + (sill + t * height) * kz, z0 + tz * u - nz * SHUTTER_AT, nx, 0, nz, id, MAT.shutter, 0, 215, height * kz / SHUTTER_TALLEST, t, seed, run + u); }
+          W.ib.set([f, f + 1, f + 2, f, f + 2, f + 3], W.k); W.k += 6;
+        }
       }
     }
     if (kind === KIND.fire || top - bottom < 1.5) continue;

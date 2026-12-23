@@ -76,7 +76,7 @@ void main() {
     float fresh = hashU(r) < 0.18 + 0.3 * age ? smoothstep(0.05 + px, -0.05 - px, max(abs(f.x) - 0.4 - 1.7 * hashU(r + 1u), abs(f.y) - 0.3 - 1.1 * hashU(r + 2u)) + 0.25 * (big.a - 0.5)) : 0.0;
     float grime = saturate((0.25 + 0.5 * age) * (0.5 + 1.4 * (big.g - 0.47) + 0.8 * (big.b - 0.5))) * (1.0 - 0.8 * fresh); c *= mix(vec3(1.0), SOOT * 1.15, grime); c *= 1.0 + fresh * (0.1 + 0.25 * (hashU(r + 3u) - 0.3));
     float wet = saturate(0.5 - 0.6 * dot(n, vec3(0.0, 0.0, -1.0)) * -1.0), moss = smoothstep(0.66, 0.84, big.g + 0.10 * wet + 0.12 * (age - 0.5) + 0.10 * smoothstep(1.2, 0.0, low));          // most on the north side, at the eave and on old roofs
-    c = mix(c, uMat[MAT_MOSS].rgb * vec3(0.95, 1.0, 0.8), 0.75 * mix(moss, above(0.75), smoothstep(0.2, 0.5, px)));
+    c = mix(c, vec3(0.105, 0.11, 0.062) * m.colour, 0.6 * mix(moss, above(0.75), smoothstep(0.2, 0.5, px)));
     if (ridge < 0.13 && px < 0.4) { float e = fract(p.x / 0.36), bow = (ridge - 0.02) / 0.11; c *= 1.05 - 0.3 * smoothstep(0.93, 1.0, e); m.slope = vec2(0.0, 0.5 - bow); }                         // ridge tiles
   } else if (metal) { c *= 1.0 + 0.35 * (big.b - 0.5); s.rough = 0.45; if (mat == ROOF_METAL_RED) c = mix(c, vec3(0.16, 0.07, 0.035), 0.5 * smoothstep(0.66, 0.74, big.g)); }
   else if (mat == ROOF_GLASS) { float bar = max(line(abs(fract(p.x / 0.6) - 0.5) * 0.6, 0.05, 0.6, px), line(abs(fract(p.y / 2.4) - 0.5) * 2.4, 0.06, 2.4, px)); c = mix(vec3(0.03, 0.035, 0.035), vec3(0.2), bar); if (bar < 0.5) { s.model = MODEL_GLASS; s.glow = vec3(1.0, 0.85, 0.6) * uNight.z * 0.25 * uNight.x; } }

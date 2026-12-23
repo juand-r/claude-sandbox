@@ -2,6 +2,7 @@
 import { load } from '../../core/container.js';
 import { FULLSCREEN_VS } from '../../core/gl.js';
 import { COMMON } from '../../core/glsl.js';
+import { WINDOW, shutterHoles } from './shutters.js';
 
 const PUT_FS = `${COMMON}
 uniform sampler2D tA, tB, tC, tD; uniform ivec2 uAt, uSize; layout(location = 0) out vec4 a; layout(location = 1) out vec4 b;
@@ -18,7 +19,7 @@ export class Pieces {
     const [head, file, ...pics] = await Promise.all([get('pieces.json').then((r) => r.json()), load(dir + 'pieces.bin'),
       ...['a', 'b', 'c', 'd'].map(async (n) => createImageBitmap(await (await get(n + '.webp')).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))]);
     this.head = head; this.list = head.pieces; this.pics = pics;
-    this.meshes = this.list.map((p, k) => (k ? { cell: p.cell, mesh: [0, 1].map((l) => (file.arrays[`v${k}_${l}`] ? { v: file.arrays[`v${k}_${l}`].slice(), i: file.arrays[`i${k}_${l}`].slice() } : null)) } : null));
+    this.meshes = this.list.map((p, k) => (k ? { cell: p.cell, shutters: shutterHoles(p), mesh: [0, 1].map((l) => (file.arrays[`v${k}_${l}`] ? { v: file.arrays[`v${k}_${l}`].slice(), i: file.arrays[`i${k}_${l}`].slice() } : null)) } : null));
     this.prog = gpu.program('putPieces', FULLSCREEN_VS, PUT_FS);
   }
 
@@ -38,8 +39,9 @@ export class Pieces {
     // holes and sizes, read by the shaders with texelFetch(tOpen, ivec2(k, piece), 0)
     const o = new Float32Array(d * OPEN_TEXELS * 4);
     this.list.forEach((p, k) => {
-      const [a, b] = p.openings, m = this.head.materials.indexOf(p.special);
-      o.set([...(a ? a.slice(0, 4) : [0, -1e3, 0, 0]), a?.[4] ?? 0, a?.[5] ?? 0, ...p.cell, Math.max(m, 0), p.openings.length, b?.[4] ?? 0, 0, ...(b ? b.slice(0, 4) : [0, -1e3, 0, 0])], k * OPEN_TEXELS * 4);
+      const [a, b] = p.openings, m = Math.max(this.head.materials.indexOf(p.special), 0) + (shutterHoles(p).length ? WINDOW : 0);
+      let most = 0; for (let v = this.meshes[k]?.mesh[0]?.v, c = 2; c < v?.length; c += 6) most = Math.max(most, v[c] / 1000);          // how far the piece stands out of the wall: no shadow comes from further out
+      o.set([...(a ? a.slice(0, 4) : [0, -1e3, 0, 0]), a?.[4] ?? 0, a?.[5] ?? 0, ...p.cell, m, p.openings.length, b?.[4] ?? 0, most, ...(b ? b.slice(0, 4) : [0, -1e3, 0, 0])], k * OPEN_TEXELS * 4);
     });
     this.open = gpu.texture({ format: gl.RGBA32F, w: OPEN_TEXELS, h: d, filter: gl.NEAREST });
     gl.bindTexture(gl.TEXTURE_2D, this.open.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, OPEN_TEXELS, d, gl.RGBA, gl.FLOAT, o);

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { axes, balconies, endKind, houseReader, outline, shopAxes, shopLamps, wallMesh, END, FLAG, KIND, PIER_UNIT, storey, WALL_STRIDE, BLOCKS } from '../web/src/world/facade/layout.js';
 import { nearMesh, NEAR_STRIDE, MAT, blockCentre } from '../web/src/world/facade/near_mesh.js';
+import { SHUTTER_AT, shutterHoles } from '../web/src/world/facade/shutters.js';
 import { CORNICES } from '../web/src/world/facade/profiles.js';
 import { ROOF_STRIDE, roofMesh } from '../web/src/world/roof_mesh.js';
 
@@ -82,6 +83,15 @@ test('near mesh: pieces stand in the middle of their fields, on their storey, ou
     const [y0, H] = storey(h, j), u = -10 + pier * PIER_UNIT + (i + 0.5) * w, want = [[u - 0.5 * k, 1, 6], [u + 0.5 * k, 1, 6], [u + 0.5 * k, 3, 6.1]];
     for (const [x, up, z] of want) assert.ok(south.some((v) => Math.abs(v.x - x) < 0.01 && Math.abs(v.z - z) < 0.01 && Math.abs(v.y - (100 + y0 + up * H / 4)) < 0.01), `storey ${j}, axis ${i}: ${x.toFixed(2)} ${up} ${z}`);
   }
+});
+
+test('a sheet for the shutter hangs in each window close by, just behind the face of the wall', () => {
+  const holes = [[0, 1, 1.2, 2, 0, 0.15], [0, 0.2, 0.8, 0.5, 0, 0.15], [0, 1, 2.6, 1.5, 0, 1.2]];
+  assert.deepEqual(shutterHoles({ role: 'upper', openings: holes }), [holes[0]], 'neither cellar windows nor loggias'); assert.deepEqual(shutterHoles({ role: 'shop', openings: holes }), []);
+  const m = wallMesh(walls([KIND.street, KIND.fire, KIND.yard, KIND.open]), house(HOUSE), [[0, 4]], read), R = m.keep, own = PIECES.map((p) => p && { ...p, shutters: [holes[0]] }), n = [0, 2].map((w) => R.grid[w].n * R.grid[w].storeys);
+  const all = (level) => [...R.byBlock.keys()].flatMap((b) => vertices(nearMesh(R, b, level, own))).filter((v) => v.mat === MAT.shutter);
+  assert.equal(all(1).length, 0); const v = all(0), south = v.filter((c) => Math.abs(c.z - (6 - SHUTTER_AT)) < 0.01); assert.equal(south.length, n[0] * 4); assert.equal(v.length, (n[0] + n[1] + 4 * R.grid[3].n) * 4);
+  for (let i = 0; i < south.length; i += 4) { const q = south.slice(i, i + 4), h = q[2].y - q[1].y; assert.ok(Math.abs(q[0].y - q[1].y) < 0.01 && h > 1.7 && h < 2.4, `${h} m high`); }
 });
 
 test('cornices meet at the corners and look outwards', () => {
