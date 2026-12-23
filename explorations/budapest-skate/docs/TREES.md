@@ -15,6 +15,7 @@ Trees, forests, hedges, grass, flowers, fallen leaves. Two features: `Trees` (`w
 
 Rebuild the shapes with `pipeline/trees/build.py`. The places of the whole city are one command: `pipeline/pack_trees.py` (10 seconds of computing, 700 MB of memory). It writes the part `trees`
 of every region, which `pipeline/pack.py base` then joins with the other parts; 604 thousand trees, 254 km of hedges and 35 km2 of forest add 4.5 MB to all region files together (39 kB to the largest).
+Afterwards run `pipeline/pack_albedo.py k/n` and `pack_albedo.py base` again: the pictures of the far ground show the same forests.
 It reads `objects.pkl`, the canopy map of the objects step and the hedges from `ground_lines.py part`, and stops when one of them is missing.
 
 ## Levels of detail of a tree
@@ -63,3 +64,16 @@ reflections). Grass and leaves on the ground come on top: 4 to 5 draws and at mo
 | Above the Buda hills | 257 000 | 4 | 204 000 |
 
 The inside of the forest is the only place above the budget of 500 thousand triangles; there are few houses there.
+
+The main thread needs 0.2 to 0.3 ms for one frame in Pest and 0.8 ms inside the forest (processor time in node, not in a browser). Shapes and pictures of twigs and bark are 2.8 MB on the wire.
+
+## Light on leaves
+Crowns are drawn on cards and pictures, which are flat. Two things hide that in the light pass (`render/passes.js`): `extra` tells how deep a leaf of a picture lies behind the surface that
+was drawn, and the shadow is looked up with some play in the depth, more of it further away. Without the play, shadows of twigs run over the crowns as long stripes along the light.
+The shadow of a far tree has holes about a hand wide (`SPOTS` in `tree_shaders.js`), because the outline of the light mesh is denser than a real crown.
+
+## Open points
+- One species has one to three shapes; two trees of the same shape side by side differ only by turn, size and colour.
+- Beyond 2.5 to 2.9 km there are no trees; from there on the far ground carries the colour and the height of the woods.
+- Fallen leaves lie on the ground only within 42 m; further away the ground keeps its summer look in October.
+- Nothing grows in the city's flower boxes and on its balconies.
