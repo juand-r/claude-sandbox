@@ -149,6 +149,25 @@ loss.backward()             # gradients reach q0 and v0 through the orbits
 
 # 3. Building blocks
 
+Table 2 lists the computations of celestial mechanics used in this work and the job each one
+does in a network.
+
+| computation from celestial mechanics | role in a network | where |
+|:--------------------------------|:--------------------------------|:-----------|
+| acceleration of a body in a cluster | token mixing, in place of attention | 3.1, 6.2, 6.4 |
+| restricted problem (test particles) | separate queries and keys; causal masking | 3.1, 6.4 |
+| field of a fixed mass distribution | nonlinear reading of an input image | 4.1, 5.2 |
+| field of isothermal sheets | the MLP of a Hamiltonian network | 3.3 |
+| gravity in more dimensions (Gauss's law) | value vectors; a more selective kernel | 3.1 |
+| leapfrog integration | depth: one step per layer | 3.2 |
+| time reversal of the leapfrog | backpropagation without stored activations | 3.4 |
+| particle-mesh solver | mixing of $N$ bodies in $O(N \log N)$ time | 3.5 |
+| energy conservation, smaller time steps | tests that a model computes with physics | 4.3 |
+| Lyapunov exponents | how chaotic a trained model is | 4.4 |
+| photograph of a star field | turning bodies back into an image | 5.2 |
+
+Table: Computations of celestial mechanics and their roles; section numbers in the last column.
+
 ## 3.1 Gravitational token mixing
 
 In a transformer each token is a vector $z_i \in \mathbb{R}^d$. Gravitational mixing (`GravMix`)
@@ -160,7 +179,7 @@ $$ a_i = G_h \sum_j w_{ij} (x_j - x_i), \qquad w_{ij} = \frac{m_j}{(|x_i - x_j|^
 $G_h$ and $\epsilon_h$ are learned per head. The heads' outputs are concatenated and mapped back
 to $d$ dimensions by a linear layer, as in attention.
 
-Table 2 sets this beside softmax attention.
+Table 3 sets this beside softmax attention.
 
 | | softmax attention | gravitational mixing |
 |---|---|---|
@@ -334,7 +353,7 @@ Two controls separate the contribution of the motion from that of the read-out:
 
 ## 4.2 Accuracy
 
-Table 3 gives test accuracy on the 10,000 MNIST test images. All models were trained on the
+Table 4 gives test accuracy on the 10,000 MNIST test images. All models were trained on the
 first 55,000 training images; the last 5,000 served for validation.
 
 | model | learned numbers | test accuracy |
@@ -576,7 +595,7 @@ nanoGPT. The loss is cross-entropy in nats per character, estimated on a fixed s
 validation windows of 128 characters. Every transformer model sees the same 12.3 million
 training characters (3,000 steps of 32 windows of 128 characters).
 
-Smoothed n-gram models give a sense of scale. Table 4 lists them; the smoothing constant was
+Smoothed n-gram models give a sense of scale. Table 5 lists them; the smoothing constant was
 chosen on the validation set, which flatters these baselines slightly.
 
 | model | validation loss (nats/char) |
@@ -592,7 +611,7 @@ Table: Character n-gram models with additive smoothing.
 
 ## 6.2 Level 2: the gravity transformer
 
-All models in Table 5 have 4 layers of width 128, a context of 128 characters, and the same
+All models in Table 6 have 4 layers of width 128, a context of 128 characters, and the same
 optimiser, schedule and budget. Only the token mixer changes.
 
 | token mixer | learned numbers | validation loss |
@@ -600,15 +619,33 @@ optimiser, schedule and budget. Only the token mixer changes.
 | softmax attention, 4 heads | 816,000 | 1.566 |
 | gravity, restricted, values in 29 extra dimensions, 4 heads | 693,168 | 1.740 |
 | gravity, N-body, 8 heads | 582,624 | 1.890 |
-| gravity, restricted, 8 heads | TODO | TODO |
+| gravity, restricted, 8 heads | 594,912 | 1.924 |
 | gravity, restricted with values, normalised weights | TODO | TODO |
 | gravity, restricted with values, Gauss law in 32 dimensions | TODO | TODO |
 
 Table: Character-level language models on TinyShakespeare, equal training budget.
 
-TODO: interpretation once all rows are in. The gap of 0.17 nats between softmax and the
-first gravity variant is large: it is about the gap between the 5-gram model and the softmax
-transformer.
+Every gravity variant learns: all of them beat the 3-gram model (2.046), and the best one, with
+values, ties the best n-gram model (1.750 against 1.740). None comes close to softmax attention.
+The gap between softmax and the best gravity variant, 0.17 nats per character, is about as
+large as the gap between the best n-gram model and softmax.
+
+The value dimensions make the largest difference. Restricted gravity improves from 1.924 to
+1.740 nats when each head gets 29 extra dimensions for values, even though the model with
+values has half as many heads. My interpretation is bandwidth. Without value dimensions a head
+can only pass a three-dimensional displacement, so 8 heads deliver 24 numbers per token per
+layer. With values, each head delivers a 32-dimensional acceleration, and 4 heads deliver 128
+numbers, as many as softmax attention with 4 heads of width 32. The two runs also differ in
+head count and in size (595,000 against 693,000 learned numbers), and I did not run the
+variant that would separate these factors.
+
+The N-body variant, in which each token is one body that attracts and is attracted, does
+slightly better than the restricted variant with separate query and key positions (1.890
+against 1.924). The difference is small for single runs, and I do not interpret it.
+
+TODO: the normalised and Gauss-law variants test two explanations for the remaining gap:
+that the unnormalised weights make the total pull on a token vary too much, and that the
+three-dimensional force law gives distant tokens too much weight.
 
 ## 6.3 Level 1: the Hamiltonian language model
 

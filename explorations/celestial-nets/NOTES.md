@@ -394,3 +394,23 @@ from memory or from inference at the moment of writing. Fix in practice: (1) the
 02:00 (look up at the moment of writing), (2) a claims audit as a separate pass before the
 final PDF (added to PLAN.md), (3) for any claim about another paper's content beyond its
 abstract, read the relevant section first or drop the claim.
+
+## 03:23 UTC: queue changes
+
+- Reordered (backups in trash/queue_before_reorder_0310.txt and _0325.txt): after the Level 0
+  LM come the classifier controls (reservoir, T = 1, T = 2), the moons read-out and a second
+  seed of the main classifier, then the Level 1 LM, the generator comparisons, the MNIST ViTs,
+  the two benchmarks, the CIFAR ViTs, the LM ablations, the H scan and Fashion-MNIST.
+- Added lm_newtonian_T0: the Level 0 LM with 0 leapfrog steps. Without motion the read-out
+  sees only the current character, so this model can be at best a bigram model; the gap to
+  lm_newtonian measures what gravity contributes.
+- Rough finishing estimate for the whole queue (my inference from step times so far): early
+  afternoon UTC.
+
+## 03:31 UTC: restricted gravity LM (no values) finished
+
+lm_grav_restr (8 heads, d_head 3, no value dims): 1.924 (594,912 params, 2,097 s).
+Curve 2.497 / 2.413 / 2.282 / 2.218 / 2.169 / 2.126 / 2.072 / 2.027 / 1.992 / 1.963 / 1.940 / 1.924
+every 250 steps. Report 6.2 now interprets the four rows: values matter most (1.924 -> 1.740,
+confounded with heads 8 -> 4 and size); N-body vs restricted 0.034 nats, not interpreted.
+lm_newtonian started 03:30.

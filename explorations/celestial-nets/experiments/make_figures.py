@@ -231,7 +231,8 @@ def fig_level0_flight_time():
 LM_RUNS = [("lm_softmax", "softmax attention"), ("lm_grav_rv", "gravity, restricted + values"),
            ("lm_grav_nbody", "gravity, N-body"), ("lm_grav_restr", "gravity, restricted"),
            ("lm_hamiltonian", "Hamiltonian (Level 1)"), ("lm_grav_rv_norm", "gravity, normalised"),
-           ("lm_newtonian", "Newtonian (Level 0)")]
+           ("lm_grav_rv_gauss", "gravity, Gauss law"),
+           ("lm_newtonian", "Newtonian (Level 0; 64-character windows)")]
 
 
 def fig_lm_curves():
@@ -247,7 +248,6 @@ def fig_lm_curves():
         if pts:
             s, v = zip(*pts)
             ax.plot(s, v, color=SERIES[k], label=f"{label}: {v[-1]:.3f}")
-    best = min(ng.values(), key=lambda r: r["val_loss"])
     for n in ("3-gram", "5-gram"):
         v = ng[n]["val_loss"]
         ax.axhline(v, color=INK2, linewidth=0.8, linestyle=(0, (3, 3)))
