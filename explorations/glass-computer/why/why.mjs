@@ -25,16 +25,18 @@ export { checkStep } from "./check.mjs";
 export { History, presses } from "./history.mjs";
 export { screenOf } from "./moment.mjs";
 
-const SLACK = 5;                                 // a way to a key press may cost so much more than the cheapest way to any end (search.mjs has the prices)
+const LIMIT = 12;                                // a way to a key press may cost so much (search.mjs has the prices)
+const MOST_PRESSES = 24;                         // so many of the latest key presses are tried out
+const NEAR = 3;                                  // others may cost so much more than the cheapest way
 const MOST_IN_PAIRS = 6;                         // so many presses that are not needed alone are tried out in pairs
 const MOST_FOR_DARK = 12;                        // so many are tried out if nothing has ever been painted
 const LOCAL = 0.1;                               // price of every local variable that a value goes through on its way to the store
 
 // What can be asked about the store of a pixel, and what is added to the price of a way
-// that begins there: what is cheap is told first. If a pixel was wiped out, the moment says
-// more than the place.
+// that begins there: what is cheap is told first. If a pixel was wiped out, it matters more
+// what made the program do so than why it had been painted there.
 const PARTS = { column: 0, row: 0, place: 0, colour: 0.5, time: 1.7 };
-const PARTS_OF_DARK = { column: 1, row: 1, place: 1, colour: 0.5, time: 0.7 };
+const PARTS_OF_DARK = { column: 3, row: 3, place: 3, colour: 0.5, time: 0.7 };
 const TITLES = {
   column: "Why in this column?", row: "Why in this row?", place: "Why in this place?", colour: "Why this colour?", time: "Why at that moment?",
   value: "Why this value?",
@@ -86,22 +88,23 @@ class Explanation {
   }
 
   changed(story, { id, repeats }) {
-    const parts = this.partsOf(id), { way, isNeeded, either } = this.mainWay(Object.values(parts).flat());
+    const parts = this.partsOf(id), { way, isNeeded, either } = this.mainWay(Object.values(parts).flat(), this.graph.cycle(id));
     const main = linksOf(way)[0].part;
-    story.steps = this.tell(id, way);
-    story.steps[0].repeats = repeats;
+    story.steps = this.tell(id, repeats, way);
     story.answer = this.newWords().answer(story.steps.at(-1), { isNeeded, either, value: this.now });
     Object.assign(story, { isNeeded, either });
     for (const [part, links] of Object.entries(parts)) {
-      if (part === main || part === "time" || links.length === 0) continue;
-      story.branches.push({ title: TITLES[part], part, steps: this.tell(id, new Search(this.causes, links).to(isEnd)) });
+      // That something was done at this moment is a question of its own only if nothing else can be asked.
+      if (part === main || links.length === 0 || (part === "time" && this.isPixel && story.branches.length > 0)) continue;
+      const steps = this.tell(id, repeats, new Search(this.causes, links).to(isEnd));
+      if (!isSameEnd(steps, story.steps)) story.branches.push({ title: TITLES[part], part, steps });
     }
     return story;
   }
 
-  tell(store, way) {
+  tell(store, repeats, way) {
     const steps = new Steps(this.history, this.causes).along(store, linksOf(way));
-    if (this.isPixel) Object.assign(steps[0], { kind: "paint", place: { pixel: [this.subject.x, this.subject.y] } });
+    Object.assign(steps[0], { repeats }, this.isPixel ? { kind: "paint", place: { pixel: [this.subject.x, this.subject.y] } } : {});
     return this.newWords().tell(steps);
   }
 
@@ -148,18 +151,23 @@ class Explanation {
   }
 
   /** The way that is told first: { way, isNeeded, either }. It leads to the most recent press
-   *  among those not too far away without which the target would be different now. isNeeded:
-   *  false if there is none; then it is the cheapest way to any end. null if nothing could be
-   *  tried out. either: a second press, if one of the two would have been enough. */
-  mainWay(links) {
-    const search = new Search(this.causes, links), cheapest = search.to(isEnd), most = cheapest.cost + SLACK;
+   *  without which the target would be different now. If none can be reached, it is the
+   *  cheapest way to any end. isNeeded: is the press at its end needed? null if the end is no
+   *  press, or if nothing could be tried out. either: a second press, if one of the two would
+   *  have been enough. */
+  mainWay(links, changed) {
     const isKey = ({ kind }) => kind === "key", pressOf = way => way.link.node.press;
-    if (this.isInWork) return { way: search.to(isKey, most) ?? cheapest, isNeeded: null, either: null };
-    const ways = search.all(isKey, most).sort((a, b) => pressOf(b).down - pressOf(a).down);
-    const way = ways.find(way => this.isNeeded([pressOf(way)]));
+    const search = new Search(this.causes, links), cheapest = search.to(isEnd);
+    if (this.isInWork) return { way: search.to(isKey, LIMIT) ?? cheapest, isNeeded: null, either: null };
+    const earlier = this.causes.presses.filter(p => p.down < changed).slice(-MOST_PRESSES).reverse();
+    const needed = earlier.find(press => this.isNeeded([press])), way = needed && search.to(node => isKey(node) && node.press === needed, LIMIT);
     if (way) return { way, isNeeded: true, either: null };
+    // Others that are close.
+    const ways = search.all(isKey, cheapest.cost + NEAR).sort((a, b) => pressOf(b).down - pressOf(a).down);
+    const other = ways.find(way => this.isNeeded([pressOf(way)]));
+    if (other) return { way: other, isNeeded: true, either: null };
     const pair = this.eitherOf(ways.slice(0, MOST_IN_PAIRS));
-    return pair ? { way: pair[0], isNeeded: false, either: pressOf(pair[1]) } : { way: cheapest, isNeeded: false, either: null };
+    return pair ? { way: pair[0], isNeeded: false, either: pressOf(pair[1]) } : { way: cheapest, isNeeded: isKey(cheapest.link.node) ? false : null, either: null };
   }
 
   /** Two ways to presses of which each alone would have been enough. */
@@ -175,7 +183,7 @@ class Explanation {
     const name = list.map(({ index }) => index).join();
     if (!this.tried.has(name)) {
       const world = without(this.history, list.map(press => ({ press })), this.moment);
-      this.tried.set(name, world !== null && this.target.look(world.machine) !== this.now);
+      this.tried.set(name, world.failure === null && this.target.look(world.machine) !== this.now);
     }
     return this.tried.get(name);
   }
@@ -202,3 +210,6 @@ class Explanation {
 }
 
 const withPart = (links, part) => links.map(link => ({ ...link, part }));
+
+/** Do two lines of steps come to the same thing? */
+const isSameEnd = (a, b) => ["kind", "cycle", "pc"].every(field => a.at(-1)[field] === b.at(-1)[field]);

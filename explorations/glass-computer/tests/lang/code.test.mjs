@@ -123,6 +123,9 @@ test("conditions compare and branch at once", () => {
     ["x = small[y] or 5", "add a0, a1, gp; lbu a0, 4(a0); li a0, 1"],
     ["while x > 0:\n    x -= 1", "blez a0, +3; addi a0, a0, -1; j -2"],
     ["for i in 0..4:\n    g += i", "li a1, 0; li a3, 4; lw a2, 0(gp); add a2, a2, a1; sw a2, 0(gp); addi a1, a1, 1; blt a1, a3, -4"],
+    // A byte is always less than 256, so the first loop runs for certain.
+    ["for i in small[y]..256:\n    g = i", "add a1, a1, gp; lbu a1, 4(a1); li a2, 256; sw a1, 0(gp); addi a1, a1, 1; blt a1, a2, -2"],
+    ["for i in small[y]..255:\n    g = i", "add a1, a1, gp; lbu a1, 4(a1); li a2, 255; bge a1, a2, +4; sw a1, 0(gp); addi a1, a1, 1; blt a1, a2, -2"],
     ["for i in x..y:\n    g += i", "mv a2, a0; bge a2, a1, +6; lw a3, 0(gp); add a3, a3, a2; sw a3, 0(gp); addi a2, a2, 1; blt a2, a1, -4"],
   ]);
 });

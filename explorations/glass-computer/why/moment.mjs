@@ -6,10 +6,10 @@
 //
 //   const moment = momentOf(history, cycle);      the end of the tick with this cycle
 //   const world = without(history, change, moment);
-//   world?.screen[128 * y + x]                    colour of a pixel without the step, 0 to 3
+//   world.screen[128 * y + x]                     colour of a pixel without the step, 0 to 3
 
 import { decode, RAM_BASE, TICK_CYCLES } from "../emu/machine.mjs";
-import { replay } from "./history.mjs";
+import { beginOf, replay } from "./history.mjs";
 
 export const WIDTH = 128, HEIGHT = 144, LINE_BYTES = 32;
 const PIXELS_PER_BYTE = 4, WORD = 4;
@@ -79,14 +79,14 @@ export function momentOf(history, asked) {
   return { cycle: machine.cycle, asked, isRest, screen: screenOf(machine), machine };
 }
 
-/** The first cycle that a change or a list of changes (see replay) can make different. */
-export const beginOf = change => Math.min(...[change].flat().map(c => c.press?.down ?? c.skipWriteAt ?? c.writeAt ?? c.flipAt));
-
-/** The world at a moment as it would be with a change (see replay): { screen, machine }, or
- *  null if there is no such moment: the run stops with a fault or does not come to rest. */
+/** The world at a moment as it would be with a change (see replay): { failure, screen, machine }.
+ *  failure is null if there is such a moment. Else it says why not: "fault" if the program
+ *  stops with a fault, "unrest" if it does not come to rest, "missed" if one of several
+ *  changes found another instruction in its cycle. */
 export function without(history, change, moment) {
   const run = replay(history, change, beginOf(change)), { machine } = run;
   run.advanceTo(moment.cycle);
-  const isThere = moment.isRest ? isAtRest(machine) || goToRest(machine, cycle => run.advanceTo(cycle)) : !run.faulted;
-  return isThere && run.missed === 0 ? { screen: screenOf(machine), machine } : null;
+  const isAtMoment = !moment.isRest || isAtRest(machine) || goToRest(machine, cycle => run.advanceTo(cycle));
+  const failure = run.faulted ? "fault" : !isAtMoment ? "unrest" : run.missed > 0 ? "missed" : null;
+  return { failure, screen: screenOf(machine), machine };
 }

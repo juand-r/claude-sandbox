@@ -146,6 +146,19 @@ test("every instruction knows its line, its statement and its role", () => {
   assert.ok(frame.every(i => debug.role[i] === "frame" && debug.stmt[i] === -1));
 });
 
+test("the routines for multiplying and dividing belong to no line, and their roles fit", () => {
+  const { asm, debug } = compile("var a\nvar b\nfun main():\n    a = a * b + a / b\n");
+  const routines = debug.functions.filter(f => f.name === "_multiply" || f.name === "_divide");
+  assert.equal(routines.length, 2);
+  for (const { line, start, end } of routines) {
+    assert.equal(line, 0);
+    for (let i = start; i < end; i++) {
+      const role = /^b/.test(asm[i]) ? "test" : /^(j|jr) /.test(asm[i]) ? "jump" : "value";
+      assert.deepEqual([debug.line[i], debug.stmt[i], debug.role[i]], [0, -1, role], asm[i]);
+    }
+  }
+});
+
 test("a test whose block has no instructions can lead to two places", () => {
   const image = compile(`const SOUND = 0
 var a

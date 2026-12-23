@@ -13,7 +13,7 @@ const FN_NAMES = [0.1, 0.16];             // zoom at which the names of the long
 const FN_ASIDE = [1.0, 1.7];              // zoom at which a function's name appears beside its bits
 const SOURCE_ASIDE = [2.3, 3.5];          // the same for source lines; the assembly text comes at this point
 const TWO_LINES = [34, 39];               // height of a row, in pixels, at which its explanation comes under the instruction
-const DIGITS = [4, 5.5];                  // zoom at which the bits of the program show their 0 or 1
+const DIGITS = [2.8, 3.4];                  // zoom at which the bits of the program show their 0 or 1
 const GATE_SYMBOL = [2.0, 2.9], GATE_LEAVES = [8, 13];
 const PIN_NAMES = [4.2, 5.5], WIRE_NAMES = [3.4, 4.4], SWITCH_NAMES = [8, 11];
 const RAM_BYTES = 6144;
@@ -467,8 +467,9 @@ export class Labels {
       if (u.id === "romsel" || u.id === "tabsel") return;
       const b = this.box(places.unit(u.id));
       if (!b) return;
-      const share = all ? (inView.get(u.id) ?? 0) / all : 1, alpha = names * leaves * fade(share + 1e-6, 0.05, 0.12);
-      const l = Math.max(b.l, 0), r = Math.min(b.r, this.width), t = Math.max(b.t, TOP), d = Math.min(b.b, this.height - 60);
+      const share = all ? (inView.get(u.id) ?? 0) / all : 1, likely = names * leaves * fade(share + 1e-6, 0.05, 0.12);
+      const l = Math.max(b.l, 0), r = Math.min(b.r, this.width), t = Math.max(b.t, TOP), d = Math.min(b.b, this.height - 60), seen = fade(Math.max(d - t, 1) / Math.min(b.h, 120), 0.4, 0.9);
+      const alpha = likely * seen;
       // Neighbours stand side by side, so their labels take turns in height.
       const rows = [[u.title, plate(14.5, 600)]], step = b.h > 260 ? (i % 4) * 46 : 0, now = values && words.unit(u.id);
       if (now) rows.push([now, code(SMALLEST), AMBER, values]);
@@ -486,14 +487,14 @@ export class Labels {
 
   /** Name and value over the column of each register. */
   registers() {
-    const { z, places, machine, chip } = this, name = plate(14.5, 600), font = code(SMALLEST), widest = Math.max(...REGISTER.slice(1, 16).map((r) => this.measure(r, name)));
-    const alpha = fade(chip.cells.w[places.registers[1][0]] * z / (widest + 4), 1, 1.3) * (1 - fade(z, 9, 14));       // as soon as the names fit
+    const { z, places, machine, chip } = this, wide = chip.cells.w[places.registers[1][0]] * z, name = plate(clamp(0.6 * wide, SMALLEST, 14.5), 600), font = code(SMALLEST), widest = Math.max(...REGISTER.slice(1, 16).map((r) => this.measure(r, name)));
+    const alpha = fade(wide / (widest + 2), 1, 1.15) * (1 - fade(z, 9, 14)), values = wide > 50;       // as soon as the names fit
     if (!alpha) return;
     places.registers.forEach((cells, n) => {
       const b = this.box(places.register(n));
       if (!b || b.w > 2 * this.chip.cells.w[cells[0]] * z) return;       // not drawn as one column
       const value = number(machine.engine.regs[n]), rows = [[REGISTER[n], name]];
-      if (this.measure(value, font) + 6 < b.w) rows.push([value, font, AMBER]);
+      if (values && this.measure(value, font) + 6 < b.w) rows.push([value, font, AMBER]);
       const y = Math.max(b.t, TOP) + 22;
       if (y < b.b) this.add(`register ${n}`, b.x, y, rows, { alpha, rank: 27, strip: 0.6 });
     });
@@ -509,17 +510,16 @@ export class Labels {
       if (!b || b.r < 0 || b.l > this.width) continue;
       const type = cells.types[cells.type[i]], name = gateName(type), size = clamp(b.h * 0.11, SMALLEST, 15), font = plate(size, 600);
       const fits = fade(b.w / (this.measure(name, font) + 5), 1, 1.2) * (type === "REGBIT" ? fade(z, 2.2, 3) : fade(z, 1.3, 1.9));
-      const deep = fade(z, ...GATE_LEAVES);
-      const y = b.y + symbols * Math.min(46, b.h * 0.19);
+      const deep = fade(z, ...GATE_LEAVES), pins = fade(z, ...PIN_NAMES) * (1 - fade(z, 26, 40));
+      const middle = b.y - pins * b.h * 0.27, y = middle + symbols * Math.min(46, b.h * 0.19);      // up, out of the way of the values at the pins
       this.add(`gate ${i}`, deep ? Math.max(b.l, 0) + 12 + this.measure(name, font) / 2 : b.x, deep > 0.5 ? Math.max(b.t, TOP) + 16 : y, [[name, font]], { alpha: fits * (deep > 0.5 ? deep * 2 - 1 : 1 - deep * 2), rank: 12 });
       if (symbols > 0 && b.w > 24) {
         const s = clamp(Math.min(b.w * 0.36, b.h * 0.15), 9, 40);
         pen.globalAlpha = symbols;
-        for (const [colour, width] of [[`rgba(${SHADE},.7)`, 5], [INK, 1.6]]) { pen.strokeStyle = colour; pen.lineWidth = width; strokeSymbol(pen, type, b.x, b.y - s * 0.1, s); }
+        for (const [colour, width] of [[`rgba(${SHADE},.7)`, 5], [INK, 1.6]]) { pen.strokeStyle = colour; pen.lineWidth = width; strokeSymbol(pen, type, b.x, middle - s * 0.1, s); }
         pen.globalAlpha = 1;
-        if (symbols > 0.3) this.symbols.push({ x: b.x - 1.4 * s, y: b.y - 1.1 * s, w: 2.8 * s, h: 2 * s });
+        if (symbols > 0.3) this.symbols.push({ x: b.x - 1.4 * s, y: middle - 1.1 * s, w: 2.8 * s, h: 2 * s });
       }
-      const pins = fade(z, ...PIN_NAMES) * (1 - fade(z, 26, 40));
       if (pins > 0) this.pinLabels(i, type, pins);
     }
   }

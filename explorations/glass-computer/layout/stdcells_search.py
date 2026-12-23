@@ -27,6 +27,7 @@ x = 4 k, so k is odd over sources and drains and even over gates, and row HEIGHT
 import argparse
 import itertools
 import json
+import math
 import os
 import subprocess
 import sys
@@ -46,7 +47,8 @@ N_ROW, TRACKS, P_ROWS = 0, range(1, 6), (6, 7)
 MIDDLE = 3                                     # the track in the middle
 
 # What a wiring costs. Short and straight wires first, then few contacts.
-COST = {"metal": 2,            # a piece of 4 lambda
+COST = {"metal": 2,            # a place on the grid, and a step up to the next track
+        "over gate": 3,        # a step up on top of a gate, which it would hide
         "bend": 4,
         "poly contact": 6,     # poly conducts badly, and a contact costs room
         "bar": 4,              # poly between two gates of one node
@@ -325,7 +327,8 @@ class Model:
                 e = self.wire_up[node, k, r] = self.edge(node, ("m1", k, r), ("m1", k, r + 1))
                 for y in (x, self.own[node, k, r + 1], self.up[k, r]):
                     f.add(-e, y)
-        self.costs += [(COST["metal"], x) for x in [*self.taken.values(), *self.up.values()]]
+        self.costs += [(COST["metal"], x) for x in self.taken.values()]
+        self.costs += [(COST["metal"] + COST["over gate"] * (k % 2 == 0), x) for (k, r), x in self.up.items()]
         for k, r in self.taken:
             bend = f.new()
             for a in ((k - 1, r), (k, r)):
@@ -548,30 +551,32 @@ class Model:
         return out
 
 
-def wire_up(cell, order, landing, sideways, straps, conflicts, below=None, say=lambda text: None):
+def wire_up(cell, order, landing, sideways, straps, conflicts, below=math.inf, say=lambda text: None):
     """The cheapest wiring of one order: (cost, plan, whether it is proven to be the cheapest).
 
     None if there is no wiring that costs less than `below`, or none was found.
     """
-    best, floor, bound = None, 0, None                   # no wiring costs less than `floor`
-    while best is None or floor < min(best[0], below or best[0]):
+    cost, plan, floor, bound = math.inf, None, 0, None   # no wiring costs less than `floor`
+    while floor < cost:
         model = Model(cell, order, landing, sideways, straps)
         if bound is not None:                            # the first question is only: can it be wired?
             model.f.sum_at_most(model.costs, bound)
         start = time.time()
         true = model.f.solve(conflicts)
-        say(f"    cost at most {bound}: {'none' if true is False else 'gave up' if true is None else model.cost(true)}, {time.time() - start:.1f} s")
         if true:
-            best = model.cost(true), model.plan(true)
-        elif best is None:
-            return None
-        elif true is None:
-            return (*best, False) if best[0] < (below or best[0] + 1) else None
-        else:
+            cost, plan = model.cost(true), model.plan(true)
+        say(f"    cost at most {bound}: {cost if true else 'none' if true is False else 'gave up'}, {time.time() - start:.1f} s")
+        if not true:
+            if cost >= below:
+                return None
+            if true is None:
+                return cost, plan, False
             floor = bound + 1
-        goal = min(best[0], below or best[0])            # only wirings cheaper than this are of interest
-        bound = (floor + goal - 1) // 2 if floor else goal * 4 // 5
-    return (*best, True) if best[0] < (below or best[0] + 1) else None
+        if cost >= below:                                # the second: for less than the best so far?
+            bound = below - 1
+        else:
+            bound = (floor + cost - 1) // 2 if floor else cost * 4 // 5
+    return cost, plan, True
 
 
 def show(name, cost, plan):
@@ -594,19 +599,19 @@ def main():
     a = ap.parse_args()
     say = (lambda text: print(text, flush=True)) if a.verbose else (lambda text: None)
     for name in a.cells:
-        cell, start, best = CELLS[name], time.time(), None
+        cell, start, best = CELLS[name], time.time(), (math.inf, None)
         for gaps in itertools.count() if a.gaps is None else [a.gaps]:
             found = sorted(orders(cell, gaps), key=lambda o: (spread(o), str(o)))
             different = list({pattern(o, cell.pins): o for o in reversed(found)}.values())[::-1]
             print(f"{name}: {len(found)} orders with {gaps} gaps, {len(different)} different ones", flush=True)
             for o in different[:a.orders]:
-                got = wire_up(cell, o, a.landing, a.sideways, a.straps, a.conflicts, best and best[0], say)
+                got = wire_up(cell, o, a.landing, a.sideways, a.straps, a.conflicts, best[0], say)
                 if got:
                     best = got[:2]
                     print(f"  cost {best[0]}{'' if got[2] else ' (perhaps not the least)'}, {time.time() - start:.0f} s", flush=True)
-            if best:
+            if best[1]:
                 break
-        print(show(name, *best) if best else "    no wiring found", flush=True)
+        print(show(name, *best) if best[1] else "    no wiring found", flush=True)
 
 
 if __name__ == "__main__":

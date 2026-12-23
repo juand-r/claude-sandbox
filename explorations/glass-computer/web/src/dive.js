@@ -2,48 +2,49 @@
 // back, with a caption at every stop (docs/DIVE.md). It uses the running machine, so
 // what is seen is what the game is doing. Whatever the viewer does ends it.
 import { CLOCK } from "./engine.js";
-import { RAM_BASE, ROW_BYTES, SCREEN_BYTES, SCREEN_H, SCREEN_W } from "./places.js";
+import { RAM_BASE, ROW_BYTES, SCREEN_H, SCREEN_W } from "./places.js";
 import { count, decode, round } from "./words.js";
 
 const FLIGHT_SPEED = 1.5;                 // units of the flight path per second; the paper found 0.9 the most pleasant (camera.js)
 const LAST_FLIGHT = 10;                   // seconds
-const LATELY = 0.1;                       // seconds; changes of the screen that came together
-const RESTING = 1.5;                      // seconds after which a pixel counts as standing still
-const AROUND = [56, 64], ABOVE = 0.35;    // pixels shown around the piece, and the share of them above it
 const LONG_CARRY = [24, 12, 4];           // how many bits a carry should climb over; the longest that can be found soon
 const LOOK_AHEAD = 40000;                 // cycles in which it is searched
 const SLOW = 0.18;                        // cycles per second, slow enough to follow a wave
 const CARRY_PACE = 0.1;                   // the same for the carry
 const BIT = 5;                            // the bit of the adder that is shown
-const LEAST_CELL = 3;                     // pixels per lambda at which the places of an instruction can be told apart
+const CAPTION_ROOM = 0.07;                // share of the window by which a framed thing stands higher, above the caption
+// Pixels per lambda at which something is seen best (look.js and labels.js):
+const STRIPES = 1.25;                     // the stripes of a pixel are still solid
+const LINES = 2.2;                        // the source lines stand on their instructions
+const LEAST_CELL = 3.2;                   // the places of an instruction can be told apart
 // The lines of the game that move the piece. Another program shows any line that changes a variable.
 const MOVES = [/^column = column - 1$/, /^column -= 1$/, /^column = column\b/];
 
 /** The stops, in order. Every entry is a function, called when its turn comes, that returns
- *  { place, margin, rate, caption, stay }, and maybe { seconds, frame, wires, hold }.
+ *  { place, margin, rate, caption, stay }, and maybe { closest, seconds, frame, wires, hold }.
  *  rate: clock cycles per second, or null if the zoom decides; margin: free share of the
- *  window at each side; stay: seconds; seconds: how long the flight takes; frame: place
- *  that gets a frame; wires: nets that show their values while everything else steps
- *  back; hold: the machine stands still during the flight. */
+ *  window at each side; closest: largest zoom; stay: seconds; seconds: how long the flight
+ *  takes; frame: place that gets a frame; wires: nets that show their values while
+ *  everything else steps back; hold: the machine stands still during the flight. */
 export const STOPS = [
   ({ chip }) => ({ place: { whole: true }, margin: 0.015, rate: CLOCK, stay: 5.5, caption: `This is one computer chip, ${round(chip.die.w * chip.lambdaUm / 1000)} millimetres across. The game runs on it, and you see all of it at work.` }),
-  (dive) => ({ place: dive.movingPart(), margin: 0.02, rate: CLOCK, stay: 5, caption: "The screen is made of memory. Every pixel lies on top of the two memory cells that hold it." }),
-  (dive) => ((dive.lit = { pixel: dive.litPixel() }), { place: dive.lit, frame: dive.lit, margin: 0.42, rate: CLOCK, stay: 5, caption: "One pixel: a teal stripe and an amber stripe. Each stripe is one bit." }),
-  ({ lit: { pixel: [x, y] } }) => { const cell = { ram: RAM_BASE + y * ROW_BYTES + (x >> 2), bit: 2 * (x & 3) + 1 }; return { place: cell, frame: cell, margin: 0.14, rate: CLOCK, stay: 6.5, caption: "Under the stripe, six transistors hold the bit. Two pairs lean against each other, and so they remember." }; },
+  (dive) => ({ place: dive.landing(), margin: 0.01, rate: CLOCK, stay: 5, caption: "The screen is made of memory. Every pixel lies on top of the two memory cells that hold it." }),
+  (dive) => ((dive.lit = { pixel: dive.litPixel() }), { place: dive.lit, frame: dive.lit, margin: 0.1, closest: STRIPES, rate: CLOCK, stay: 5, caption: "One pixel: a teal stripe and an amber stripe. Each stripe is one bit." }),
+  ({ lit: { pixel: [x, y] } }) => { const cell = { ram: RAM_BASE + y * ROW_BYTES + (x >> 2), bit: 2 * (x & 3) + 1 }; return { place: cell, frame: cell, margin: 0.18, rate: CLOCK, stay: 6.5, caption: "Under the stripe, six transistors hold the bit. Two pairs lean against each other, and so they remember." }; },
   ({ places }) => ({ place: { area: "programMemory" }, margin: 0.03, rate: CLOCK, stay: 6, caption: `This is the program. Each row is one instruction, ${count(places.program.rom.length)} in all. The row that lights up is the one being carried out.` }),
-  (dive) => ({ place: { function: dive.statement().fn }, margin: 0.04, rate: 8, stay: 5.5, caption: "Close enough to read. The source line is printed over the instructions made from it." }),
+  (dive) => ({ place: { function: dive.statement().fn }, margin: 0.04, closest: LINES, rate: 8, stay: 5.5, caption: "Close enough to read. The source line is printed over the instructions made from it." }),
   (dive) => { const row = { instruction: dive.instructionOf(dive.statement()) }; return { ...dive.rowView(row), frame: row, rate: 1, stay: 7, caption: `One instruction of the line \u201c${dive.statement().text}\u201d. Thirty\u2011two places. A transistor is a one, a gap is a zero.` }; },
   () => ({ place: { area: "processor" }, margin: 0.03, rate: 1, stay: 6, caption: "The instruction arrives here. Each clock cycle sends one wave through these gates, and that is one instruction." }),
   () => ({ place: { unit: "regs" }, margin: 0.03, rate: SLOW, frame: { unit: "regs" }, stay: 6, caption: "Fifteen numbers of 32 bits, one column each. Two are read and one is written in every cycle." }),
   (dive) => { dive.seekCarry(); return { place: { unit: "adder" }, margin: 0.03, rate: CARRY_PACE, hold: true, frame: { unit: "adder" }, wires: dive.chip.buses.get("adder.carry").nets, stay: 10, caption: "The adder. Watch the carry climb from bit to bit, as when you add on paper." }; },
-  () => ({ place: { unit: "adder", bit: BIT }, margin: 0.1, rate: SLOW, frame: { unit: "adder", bit: BIT }, stay: 6.5, caption: "One bit of the sum: two XOR gates and three NAND gates." }),
+  () => ({ place: { unit: "adder", bit: BIT }, margin: 0.12, rate: SLOW, frame: { unit: "adder", bit: BIT }, stay: 6.5, caption: "One bit of the sum: two XOR gates and three NAND gates." }),
   (dive) => ({ place: { cell: dive.nandGate() }, margin: 0.18, rate: SLOW, frame: { cell: dive.nandGate() }, stay: 6.5, caption: "One gate, four transistors. Its output is low only when both inputs are high." }),
   (dive) => { const one = { transistor: [dive.nandGate(), 0] }; return { place: one, frame: one, margin: 0.26, rate: SLOW, stay: 6.5, caption: `One transistor: a switch, ${dive.gateLength()} micrometres long. The chip has ${count(dive.machine.waves.transistors)} of them and nothing else.` }; },
   () => ({ place: { whole: true }, margin: 0.015, seconds: LAST_FLIGHT, stay: 6, caption: "All of it, again, at one million instructions per second." }),
 ];
 
 export class Dive {
-  /** parts: { chip, camera, machine, places, inspector, viewOf(place, margin), speed(rate or null),
+  /** parts: { chip, camera, machine, places, inspector, speed(rate or null),
    *  light(thing or null), caption(text or null), started(), ended() } */
   constructor(parts) { Object.assign(this, parts, { on: false }); }
 
@@ -51,18 +52,17 @@ export class Dive {
     this.end();
     const run = this.run = {}, over = () => this.run !== run, { machine } = this;      // a second dive may have begun in the meantime
     this.on = true;
-    this.clock = 0;
-    this.picture = machine.engine.ram.slice(0, SCREEN_BYTES / 4);
-    this.changed = this.picture.map(() => 0);                    // which pixels of a word changed last
-    this.changedAt = new Float64Array(this.picture.length).fill(-Infinity);
     this.started();
     for (const stop of stops) {
       // Engine T is loaded after the first picture. Nobody gets this deep before it is there, except on a slow line.
       while (!machine.waves) { await this.wait(0.2); if (over()) return; }
-      const { place, view = null, margin, rate = null, seconds = null, stay, caption, frame = null, wires = null, hold = false } = stop(this);
+      const { place, margin, closest = Infinity, rate = null, seconds = null, stay, caption, frame = null, wires = null, hold = false } = stop(this);
       this.speed(rate);
       machine.paused = hold;
-      const arrived = await this.camera.flyTo(view ?? this.viewOf(place, margin), { speed: FLIGHT_SPEED, seconds });
+      const view = this.camera.viewOf(this.places.resolve(place), margin);
+      view.z = Math.min(view.z, closest);
+      if (frame) view.y -= CAPTION_ROOM * this.camera.freeHeight / view.z;
+      const arrived = await this.camera.flyTo(view, { speed: FLIGHT_SPEED, seconds });
       if (over()) return;
       if (!arrived) return this.end();
       machine.paused = false;
@@ -94,10 +94,6 @@ export class Dive {
 
   /** Called in every frame. */
   update(dt) {
-    if (!this.on) return;
-    this.clock += dt;
-    const { picture, changed, changedAt } = this, { ram } = this.machine.engine;
-    for (let i = 0; i < picture.length; i++) if (ram[i] !== picture[i]) { changed[i] = ram[i] ^ picture[i]; changedAt[i] = this.clock; picture[i] = ram[i]; }
     const w = this.waiting;
     if (w && (w.left -= dt) <= 0) { this.waiting = null; w.done(); }
   }
@@ -106,30 +102,22 @@ export class Dive {
 
   // -- finding the places ------------------------------------------------------------------
 
-  /** The two bits of a pixel in a copy of the screen memory. */
-  pixel(words, x, y) { return (words[(y * SCREEN_W + x) >> 4] >>> (2 * (x & 15))) & 3; }
-
-  /** The middle of the pixels that changed last: the piece that is falling. */
-  movingPart() {
-    const { changed, changedAt } = this, last = Math.max(...changedAt);
-    if (last === -Infinity) return { area: "screen" };              // nothing moves
-    let sx = 0, sy = 0, n = 0;
-    for (let y = 0; y < SCREEN_H; y++) for (let x = 0; x < SCREEN_W; x++) if (changedAt[(y * SCREEN_W + x) >> 4] > last - LATELY && this.pixel(changed, x, y)) { sx += x; sy += y; n++; }
-    this.middle = [sx / n, sy / n];
-    const [w, h] = AROUND, x = Math.round(Math.min(SCREEN_W - w, Math.max(0, sx / n - w / 2))), y = Math.round(Math.min(SCREEN_H - h, Math.max(0, sy / n - ABOVE * h)));
-    const [x0, , , y1] = this.places.pixel(x, y), [, y0, x1] = this.places.pixel(x + w - 1, y + h - 1);
+  /** The lower part of the screen, where the pieces land, as much of it as the window can
+   *  show in full width. */
+  landing() {
+    const { freeWidth, freeHeight } = this.camera, rows = Math.min(SCREEN_H, Math.round(SCREEN_W * freeHeight / freeWidth));
+    const [x0, , , y1] = this.places.pixel(0, SCREEN_H - rows), [, y0, x1] = this.places.pixel(SCREEN_W - 1, SCREEN_H - 1);
     return { rect: [x0, y0, x1, y1] };
   }
 
-  /** A pixel with both stripes lit that stands still, as close to the moving piece as possible. */
+  /** A lit pixel, with both stripes if there is one, close to the middle of the bottom, where
+   *  the pieces lie still. If the screen is dark, the pixel at that place. */
   litPixel() {
-    const now = this.machine.engine.ram, [mx, my] = this.middle ?? [SCREEN_W / 2, SCREEN_H / 2];
-    let best = [SCREEN_W / 2, SCREEN_H - 1], least = Infinity;
+    const { ram } = this.machine.engine, at = [SCREEN_W / 2, SCREEN_H - 1];
+    let best = at, least = Infinity;
     for (let y = 0; y < SCREEN_H; y++) for (let x = 0; x < SCREEN_W; x++) {
-      const v = this.pixel(now, x, y);
-      if (!v || this.changedAt[(y * SCREEN_W + x) >> 4] > this.clock - RESTING) continue;
-      const d = Math.hypot(x - mx, y - my) + (v === 3 ? 0 : SCREEN_W);
-      if (d < least) { least = d; best = [x, y]; }
+      const v = (ram[(y * SCREEN_W + x) >> 4] >>> (2 * (x & 15))) & 3, d = Math.hypot(x - at[0], 3 * (y - at[1])) + (v === 3 ? 0 : SCREEN_W);
+      if (v && d < least) { least = d; best = [x, y]; }
     }
     return best;
   }
@@ -147,11 +135,11 @@ export class Dive {
     const { debug, rom } = this.places.program, own = [...rom.keys()].filter((i) => debug.stmt[i] === id);
     return own.find((i) => /^op/.test(decode(rom[i]).kind)) ?? own.at(-1);
   }
-  /** One row of the program with its text at the right and its source line at the left. */
+  /** One row of the program with its source line at the left and its text at the right. A
+   *  window that is too small for all of it shows the middle. */
   rowView(row) {
-    const rect = this.places.resolve(row), view = this.viewOf(row, 0.02), wide = rect[2] - rect[0];
-    if (view.z > LEAST_CELL) return { place: { rect: [rect[0] - 0.3 * wide, rect[1], rect[2] + 0.36 * wide, rect[3]] }, margin: 0 };
-    return { view: { ...view, z: LEAST_CELL } };                        // a small window shows only the middle of it
+    const [x0, y0, x1, y1] = this.places.resolve(row), wide = x1 - x0, all = [x0 - 0.3 * wide, y0, x1 + 0.36 * wide, y1], room = this.camera.freeWidth / LEAST_CELL;
+    return room > all[2] - all[0] ? { place: { rect: all }, margin: 0 } : { place: { rect: [(x0 + x1 - room) / 2, y0, (x0 + x1 + room) / 2, y1] }, margin: 0 };
   }
 
   nandGate() {

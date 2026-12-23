@@ -14,6 +14,8 @@ import { decode, Machine, RAM_BASE, RAM_BYTES, TONE } from "../emu/machine.mjs";
 
 /** The history begins here: reset is on in cycles 0 and 1 (docs/ARCHITECTURE.md, 7.6). */
 export const FIRST_CYCLE = 2;
+/** Of machine time: the clock runs at 2^20 Hz. */
+export const CYCLES_PER_SECOND = 2 ** 20;
 /** The key pads by number, which is also their bit in setKeys and in KEYS. */
 export const KEY_NAMES = ["left", "right", "down", "turn", "drop", "start"];
 /** A program sees a key two cycles after the pad changed: k1, k2, KEYS. */
@@ -22,18 +24,29 @@ export const KEY_DELAY = 2;
 const NO_KEYS = 0;
 
 export class History {
-  /** image: a compiled program (docs/ARCHITECTURE.md, 7.1). */
-  constructor(image, { snapshotEvery = 2 ** 20 } = {}) {
+  /** image: a compiled program (docs/ARCHITECTURE.md, 7.1). start: a machine in whose state
+   *  the history begins, instead of the power-up. */
+  constructor(image, { snapshotEvery = CYCLES_PER_SECOND, start = null } = {}) {
     if (!Number.isInteger(snapshotEvery) || snapshotEvery < 1) throw new RangeError(`cannot take a snapshot every ${snapshotEvery} cycles`);
     this.image = image;
     this.snapshotEvery = snapshotEvery;
     this.keyEvents = [];                           // [[cycle, bits], ...]: the pads change before this cycle starts
     this.machine = new Machine(image);             // the present; others must not change it
-    this.machine.setReset(1);
-    this.machine.run(FIRST_CYCLE);
-    this.machine.setReset(0);
-    this.snapshots = [this.machine.snapshot()];    // number k is the state before cycle FIRST_CYCLE + k * snapshotEvery
+    if (start) {
+      this.machine.restore(start.snapshot());
+      this.keyEvents.push([start.cycle, start.keys]);
+    } else {
+      this.machine.setReset(1);
+      this.machine.run(FIRST_CYCLE);
+      this.machine.setReset(0);
+    }
+    this.snapshots = [this.machine.snapshot()];    // number k is the state before cycle first + k * snapshotEvery
     this.records = [];                             // see record()
+  }
+
+  /** The cycle in which the history begins. */
+  get first() {
+    return this.snapshots[0].cycle;
   }
 
   /** Number of the cycle that runs next, counted from power-up. */
@@ -80,8 +93,8 @@ export class History {
   /** A new machine in the state before a past cycle, with the key pads of that cycle. It
    *  is free to run on; its key pads then stay as they are. */
   stateAt(cycle) {
-    if (!Number.isInteger(cycle) || cycle < FIRST_CYCLE || cycle > this.cycle) {
-      throw new RangeError(`there is no state before cycle ${cycle}; the history goes from ${FIRST_CYCLE} to ${this.cycle}`);
+    if (!Number.isInteger(cycle) || cycle < this.first || cycle > this.cycle) {
+      throw new RangeError(`there is no state before cycle ${cycle}; the history goes from ${this.first} to ${this.cycle}`);
     }
     const machine = new Machine(this.image);
     machine.restore(this.snapshots[this.windowOf(cycle)]);
@@ -109,7 +122,7 @@ export class History {
 
   windowOf(cycle) {
     // A snapshot is missing if the program stopped before it was due.
-    return Math.min(Math.floor((cycle - FIRST_CYCLE) / this.snapshotEvery), this.snapshots.length - 1);
+    return Math.min(Math.floor((cycle - this.first) / this.snapshotEvery), this.snapshots.length - 1);
   }
 
   /** The cycle behind the last cycle of window k that has been run. */
@@ -229,7 +242,7 @@ export function changedKeys(history, change) {
  *  A change must not lie before `from`. The run may go on past the present of the
  *  history, and it sees keys that the history records later. */
 export function replay(history, change, from) {
-  const changes = [change ?? []].flat(), begin = c => c.press?.down ?? c.skipWriteAt ?? c.writeAt ?? c.flipAt;
+  const changes = [change ?? []].flat();
   for (const c of changes) {
     if (begin(c) === undefined) throw new Error(`replay: unknown change ${JSON.stringify(c)}`);
     if (begin(c) < from) throw new RangeError(`replay: the change in cycle ${begin(c)} lies before the start in cycle ${from}`);
@@ -267,6 +280,25 @@ export function replay(history, change, from) {
       return machine.cycle === cycle;
     },
   };
+}
+
+const begin = change => change.press?.down ?? change.skipWriteAt ?? change.writeAt ?? change.flipAt;
+
+/** The first cycle that a change or a list of changes can make different. */
+export const beginOf = change => Math.min(...[change].flat().map(begin));
+
+/** The world with a change as a history of its own, up to a cycle. It begins with the state
+ *  after the change, or with the press that is taken out. */
+export function fork(history, change, until) {
+  const from = beginOf(change), run = replay(history, change, from), keys = changedKeys(history, change.press ? change : []);
+  if (!change.press) run.advanceTo(from + 1);
+  const world = new History(history.image, { snapshotEvery: history.snapshotEvery, start: run.machine });
+  for (let next = history.nextEvent(world.cycle); next < until; next = history.nextEvent(next)) {
+    world.advance(next - world.cycle);
+    world.setKeys(keys(next));
+  }
+  world.advance(until - world.cycle);
+  return world;
 }
 
 const instructionAt = machine => decode(machine.rom[machine.pc >>> 2]);

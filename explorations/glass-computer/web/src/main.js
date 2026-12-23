@@ -74,7 +74,7 @@ const ui = new Ui({
 }, chip.lambdaUm);
 
 const dive = new Dive({
-  chip, camera, machine, places, inspector, viewOf,
+  chip, camera, machine, places, inspector,
   speed: ui.actions.speed,
   light(thing) { dimmed = light(thing) > 0; },
   caption(text) { ui.showCaption(text); },

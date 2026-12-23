@@ -19,17 +19,18 @@
 //   { kind: "program", id }      an end: a number of the program, or something it does once at its start
 
 import { FROM_KEYS, FROM_TABLE, FROM_TIME, graphOf } from "./graph.mjs";
-import { KEY_DELAY, KEY_NAMES, presses } from "./history.mjs";
+import { CYCLES_PER_SECOND, KEY_DELAY, KEY_NAMES, presses } from "./history.mjs";
 import { NO_STATEMENT } from "./program.mjs";
 
 export const COST = {
   use: 1,                        // a value that helped to work out a value or a place, or that a test looked at
   index: 1.2,                    // a value that said which element was read
   pass: 0.2,                     // an argument, a result of a function, a copy
-  again: 0.1,                    // the same statement did it to the same variable once more
-  loop: 5,                       // loop counters, and tests of for loops
+  again: 0.1,                    // the same statement had moved the same variable once before, as in x += 1
+  second: 0.1,                   // more for every second between a deed and its cause
+  loop: 9,                       // loop counters, and tests of for loops
   counter: 8,                    // to end with a loop counter: the program goes through all of its values
-  unsure: 2,                     // more, if something else would have made up for the value
+  unsure: 1,                     // more, if something else would have made up for the value
   why: 0.3,                      // from what a statement did to why it ran at all
   whyTested: 2,                  // the same for a test, if it looked at variables: they say more
   answer: 2,                     // more for a test that rests on what a function gave back
@@ -38,7 +39,7 @@ export const COST = {
   outer: 0.3,                    // more for every test further out
   tick: 3,                       // it runs once in every tick
   after: 1,                      // it had to wait until a loop before it came to its end
-  table: 4,                      // constant data
+  table: 8,                      // to end with constant data
   start: 1,                      // the program does it once, at its start
   begin: 4,                      // a variable still has the value that it began with
 };
@@ -124,7 +125,7 @@ class Causes {
   behind(use, statement = NO_STATEMENT) {
     const { graph } = this, { role, reader, from, mask, sure, symbol, address } = use;
     if (mask === 0) return [];
-    const extra = sure === 0 ? COST.unsure : 0, weight = role === "index" ? COST.index : COST.use;
+    const extra = sure === 0 ? COST.unsure : 0, weight = role === "index" ? COST.index : COST.use, now = graph.cycle(reader);
     if (from === FROM_KEYS) return this.pressesIn(use).map(press => ({ role, cost: weight + extra, use, node: { kind: "key", press, id: reader } }));
     if (from === FROM_TIME) return [{ role, cost: weight + extra, use, node: { kind: "clock", id: reader } }];
     if (from === FROM_TABLE) return [{ role, cost: COST.table, use, node: { kind: "program", id: reader } }];
@@ -132,7 +133,8 @@ class Causes {
     const { id, repeats } = symbol ? graph.lastChange(address, mask, from) : { id: from, repeats: 0 };
     if (id < 0) return [];
     const node = { kind: "write", id, mask: symbol ? this.moved(mask, address, id) : mask, repeats };
-    const links = [{ role, cost: weight * this.costOf(id, statement) + extra, use, node }];
+    const cost = weight * this.costOf(id, statement, use.factor) + extra + COST.second * (now - graph.cycle(id)) / CYCLES_PER_SECOND;
+    const links = [{ role, cost, use, node }];
     if (this.program.statements[graph.statement(id)]?.kind === "for") links.push({ role, cost: COST.counter, use, node: { kind: "loop", id } });
     return links;
   }
@@ -144,10 +146,10 @@ class Causes {
   }
 
   /** How far is it from a statement to the instruction that wrote a value for it? */
-  costOf(writer, statement) {
+  costOf(writer, statement, factor) {
     const s = this.graph.statement(writer);
     if (s === NO_STATEMENT) return COST.use;
-    if (s === statement) return this.program.statements[s].kind === "for" ? COST.loop : COST.again;
+    if (s === statement && factor === 1 && this.program.statements[s].kind !== "for") return COST.again;
     if (this.isPassing(writer)) return COST.pass;
     return this.program.statements[s].kind === "for" ? COST.loop : COST.use;
   }

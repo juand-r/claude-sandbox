@@ -6,9 +6,9 @@
 // the function.
 
 import { TICK_CYCLES } from "../emu/machine.mjs";
-import { FIRST_CYCLE, KEY_NAMES } from "./history.mjs";
+import { CYCLES_PER_SECOND, FIRST_CYCLE, KEY_NAMES } from "./history.mjs";
 
-const CYCLES_PER_SECOND = 2 ** 20, TICKS_PER_SECOND = CYCLES_PER_SECOND / TICK_CYCLES;
+const TICKS_PER_SECOND = CYCLES_PER_SECOND / TICK_CYCLES;
 const HELD = 2 * TICK_CYCLES;                    // a key that is seen later than this after the press is being held
 export const COLOURS = ["dark", "teal", "amber", "white"];
 
@@ -75,7 +75,8 @@ export class Words {
     const { name, value, before } = result, own = nameOf(result), variable = this.program.byName.get(name);
     const steps = repeat ? ` in ${repeat.count} steps` : "", note = comment ? ` (${short(comment)})` : "";
     const about = note ? "" : this.explain(name, variable?.doc);
-    if (before === null || before === value) return `${code(own)}${about} ${isBefore ? "had been" : "was"} set to ${value}${note}`;
+    if (before === value && repeat) return `${code(own)}${about} ${isBefore ? "had gone away" : "went away"} from ${value} and ${isBefore ? "come" : "came"} back${steps}${note}`;
+    if (before === null) return `${code(own)}${about} ${isBefore ? "had been" : "was"} set to ${value}${note}`;
     const span = `from ${before} to ${value}${steps}${note}`;
     const by = note || about ? "" : this.explain(fn, this.functionNamed(fn).doc);
     if (by) return `${code(fn)}${by} ${isBefore ? "had changed" : "changed"} ${code(own)} ${span}`;
@@ -155,7 +156,7 @@ export class Words {
     switch (kind) {
       case "key":
         if (either) return `Because ${pressed(press)}, or because ${pressed(either)}: one of the two would have been enough.`;
-        if (isNeeded === false) return `It became so when ${pressed(press)}. But it would be ${this.colour === null ? value : COLOURS[value]} now without that too.`;
+        if (isNeeded === false) return `The ${KEY_NAMES[press.key]} key that ${this.who(press)} pressed ${this.ago(press.down)} led to this. But without it this ${this.colour === null ? `value would be ${value}` : `pixel would be ${COLOURS[value]}`} now too.`;
         return `Because ${pressed(press)}.`;
       case "clock": return isTick ? "Because time passed: the program did this by itself." : "Because of the time that the clock showed.";
       case "program":
@@ -177,5 +178,12 @@ export class Words {
   otherwise(press, value) {
     const what = this.colour !== null ? `this pixel would be ${COLOURS[value]}` : `it would be ${value}`;
     return `If ${this.who(press)} had not pressed the ${KEY_NAMES[press.key]} key ${this.ago(press.down)}, ${what}.`;
+  }
+
+  /** The result of a check in words. result: see check.mjs. */
+  tested(step, { outcome, failure, pixelBefore, pixelAfter, differing, instead, pair }) {
+    const isPixel = this.colour !== null, isKey = step.kind === "key", it = isPixel ? "this pixel" : `${code(nameOf(step.subject ?? {}))}`;
+    const as = value => isPixel ? COLOURS[value] : String(value);
+    return { it, as, isKey };
   }
 }

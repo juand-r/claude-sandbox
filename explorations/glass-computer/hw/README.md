@@ -24,7 +24,7 @@ section 3 how the circuit is divided, section 7 what the files look like.
     .venv/bin/python -m pytest tests/hw               about a minute and a half
     node tests/hw/speed.mjs                           speed of engine G
     .venv/bin/python tests/hw/mutation.py state 3 400      do the tests notice small mistakes? 12 minutes
-    .venv/bin/python tests/hw/mutation.py nets 2 250       the same for the comparison net by net, 4 minutes
+    .venv/bin/python tests/hw/mutation.py nets 2 250       the same for the comparison net by net, 5 minutes
 
 `build.sh` writes `netlist.json`, `gates.c`, `gates.json`, `gates.so`, `gates.wasm`
 and `glass_netlist.v` into `build/`. They belong together: the numbers of nets and
@@ -179,8 +179,8 @@ and the keys have settled, only the time and the tone generator change, and `g_r
 moves them ahead by a formula. The tests compare this with engine E, and with
 `g_step`, which has no such short cut: all state and all words must be the same.
 
-In node, programs that never sleep run at 7.7 to 8.5 million cycles per second of
-processor time, and at 4.0 to 4.2 million if all words are written in every cycle
+In node, programs that never sleep run at 7.7 to 8.6 million cycles per second of
+processor time, and at 4.0 to 4.3 million if all words are written in every cycle
 (`tests/hw/speed.mjs`). The contract asks for 1.5 million.
 
 `gates.json` has `buses`, a list of `{"name", "word"}`, and for every net `netWord`
