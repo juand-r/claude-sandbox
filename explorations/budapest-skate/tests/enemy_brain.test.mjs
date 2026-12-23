@@ -131,6 +131,20 @@ test('when he is angry he goes after a player who stands off, and strikes only w
   }
 });
 
+test('his turning is shown by a camera shot when it happens behind the player, but not in the middle of a combo, and not when it is seen anyway', () => {
+  for (const [away, combo, shots] of [[true, null, 1], [true, {}, 0], [false, null, 0]]) {
+    const g = fight(2), b = g.brain, p = g.player; g.run(9); p.pos = [2, 100, b.pos[2] + 9]; g.cam = { pos: [2, 102, p.pos[2]], yaw: 0 }; const look = () => { g.cam.yaw = Math.atan2(b.pos[0] - 2, -(b.pos[2] - p.pos[2])) + (away ? Math.PI : 0); }; look();
+    g.score = { combo }; const held = []; g.skate = { held: false, hold(on) { this.held = on; held.push(on); } }; g.shots.length = 0; g.chase.shot = (s) => { g.shots.push(s); return new Promise(() => {}); };
+    b.colour = 1; b.full(); g.run(6, { each: look }); assert.equal(g.shots.length, shots, `away ${away}, combo ${!!combo}`); assert.deepEqual(held, shots ? [true, false] : []);
+    if (shots) assert.ok(Math.hypot(g.shots[0].look[0] - b.pos[0], g.shots[0].look[2] - b.pos[2]) < 4 && g.shots[0].from.every(Number.isFinite));
+  }
+});
+
+test('he does not strike at somebody who will have passed him before the blow falls', () => {
+  const g = fight(1), b = g.brain, p = g.player; g.run(9); b.anger = 2; b.cool = b.mercy = 0; b.turned = false; p.pos = [b.pos[0] + 3, 100, b.pos[2] + 3.5]; p.vel = [0, 0, -10]; b.far = 4.6; g.cam = { pos: [p.pos[0], 102, p.pos[2] + 4.8], yaw: 0 };
+  assert.ok(b.watched() && !b.watched(0.6)); assert.equal(b.mayAttack(p), false); p.vel = [0, 0, -2]; assert.equal(b.mayAttack(p), true);
+});
+
 test('a new game: he is gone, and nothing of the old city comes back', () => {
   const g = fight(1); g.run(20); g.brain.restart(); assert.ok(over(g)); assert.equal(g.count('enemy', 'gone'), 1); assert.equal(g.brain.debts.length, 0); assert.equal(g.lines.size, 0); const n = g.paint.painted.length; g.emit('comboEnd', { size: 0.5, points: 1, count: 1, clean: 1, pos: [0, 100, -60] }); g.run(5); assert.equal(g.paint.painted.length, n);
 });

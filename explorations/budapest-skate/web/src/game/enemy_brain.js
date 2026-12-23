@@ -35,6 +35,8 @@ const FRONT = 12;                                                  // a front is
 const STROLL = 1.9, HURRY = 4.6, ANGRY = 0.6, SIDEWAYS = 2.4;      // m/s; ANGRY: so much faster for each step of anger
 const AFTER = { from: 13, to: 8, far: 48, time: 3.5, wide: 14 };   // when he is angry he goes after a player who is between `from` and `far` metres away, up to `to`, for so many seconds; wide: beside his street
 const VIEW = 0.8;                                                  // radians to each side of the middle of the picture: only there the player sees him
+const SIGHT = 0.6;                                                 // the shortest warning, seconds: so long the player has to have him in the picture
+const REVEAL = { far: 22, within: 8, time: 3.4 };                  // his turning is seen when he is nearer than this; else it is shown within so many seconds, for so long
 const DEEP = 12.5;                                                 // so deep in his puddle nothing of him can be seen, metres
 
 const SAY = {
@@ -48,7 +50,7 @@ const SAY = {
 export class Brain {
   constructor(g, { seed = 1 } = {}) {
     this.g = g; this.random = rng(seed); this.rig = new Rig(); this.streets = null;
-    this.active = false; this.since = RULES.apart * 0.75; this.look = 0; this.visits = 0; this.debts = []; this.fx = [];
+    this.active = false; this.since = RULES.apart * 0.75; this.look = 0; this.holds = 0; this.visits = 0; this.debts = []; this.fx = [];
     this.reset();
   }
 
@@ -56,7 +58,7 @@ export class Brain {
     Object.assign(this, {
       pos: null, heading: 0, vel: [0, 0], path: null, s: 0, d: 0, vs: 0, vd: 0, way: 1, side: 1, act: { name: 'stand', t: 0 }, task: 'mop', own: false,
       colour: 0, shown: 0, anger: 0, ease: 1, hits: 0, falls: 0, close: 99, tricks: 0, thrown: 0, down: null, circles: 0, sorry: false, time: 0, away: 0, cool: 6, mercy: 0, dodged: false, turned: false, noticed: false, goal: null, block: 0,
-      wave: null, puddles: [], blobs: [], taken: null, giving: null, round: 0, roundTime: 0, bearing: null, wasAbove: false, sliding: 0, touched: 0, nearest: 99, lap: 0, rail: false, tick: 0, duck: 0,
+      wave: null, puddles: [], blobs: [], taken: null, giving: null, round: 0, roundTime: 0, bearing: null, wasAbove: false, sliding: 0, touched: 0, nearest: 99, lap: 0, rail: false, tick: 0, duck: 0, proud: 0,
     });
   }
 
@@ -86,12 +88,22 @@ export class Brain {
     if (paint) { const n = path.length; let white = 0, all = 0; for (let s = 0; s <= n; s += 6) { all++; if (!this.painted(s)) white++; } if (white > all * 0.35) this.giving = { path, from: this.s, a: this.s, b: this.s, lo: Math.max(0, this.s - 90), hi: Math.min(n, this.s + 90) }; }
     this.go('enter'); this.puddle('door', this.pos[0], this.pos[2], 3.1, TIME.enter + 0.6);
     this.tell('coming'); const street = path.name; if (street) this.say(SAY.coming, { street }, 4.5); if (this.visits <= 2) this.later = { t: 5, text: SAY.how };
-    const [a, b] = path.room(this.s + this.way * 13, 1.5), from = path.at(this.s + this.way * 13.5, clamp(3.2, a, b), {});        // seen from the street in front of him, from the height of a person
-    const over = this.g.chase?.shot({ from: [from.x, this.height(from.x, from.z) + 1.7, from.z], look: [this.pos[0], this.pos[1] + 4.6, this.pos[2]], time: TIME.enter + 0.2 }), { skate } = this.g;
-    if (over && skate && !skate.held) { skate.hold(true); this.holds = true; over.then(() => this.letGo()); }                      // nobody has to skate on blind meanwhile
+    this.film(this.way, TIME.enter + 0.2);
   }
 
-  letGo() { if (this.holds) { this.holds = false; this.g.skate.hold(false); } }
+  // A camera shot shows him, from the street on that side of him, from the height of a person.  Nobody has to skate on blind meanwhile.
+  film(way, time) {
+    const { path } = this, s = this.s + way * 13.5, [a, b] = path.room(s, 1.5), from = path.at(s, clamp(3.2, a, b), {});
+    const over = this.g.chase?.shot({ from: [from.x, this.height(from.x, from.z) + 1.7, from.z], look: [this.pos[0], this.pos[1] + 4.6, this.pos[2]], time }), { skate } = this.g;
+    if (over && skate && !skate.held) { skate.hold(true); this.holds = time; over.then(() => this.letGo()); }
+  }
+  letGo() { if (this.holds) { this.holds = 0; this.g.skate.hold(false); } }
+
+  // Nobody should miss how he turns: when it happens outside the picture, a shot shows it, as soon as the player rolls and has no combo to lose.
+  reveal(dt, p) {
+    this.proud -= dt; if (this.watched() && this.far < REVEAL.far) this.proud = 0;
+    else if (p?.state === 'ride' && !this.g.score?.combo) { const s = this.path.locate(p.pos[0], p.pos[2], this.s, 60).s, way = Math.sign(s - this.s) || 1, room = (w) => this.s + w * 13.5 > 0 && this.s + w * 13.5 < this.path.length; this.proud = 0; this.film(room(way) ? way : -way, REVEAL.time); }
+  }
 
   // How slippery the ground is, 0..1: his flood.
   slippery(x, z) { let k = 0; for (const p of this.puddles) if (p.kind === 'flood') k = Math.max(k, 1 - smooth(p.r - 0.8, p.r, Math.hypot(x - p.x, z - p.z))); return k; }
@@ -128,8 +140,8 @@ export class Brain {
   step(dt) {
     const p = this.player, a = this.act; this.time += dt; a.t += dt; this.tick += dt; this.touched = Math.max(0, this.touched - dt); this.cool -= dt; this.mercy = Math.max(0, this.mercy - dt);
     if (this.later && (this.later.t -= dt) < 0) { this.say(this.later.text, {}, 5); this.later = null; }
-    if (this.holds && a.name !== 'enter') this.letGo();            // at the latest when he has come out
-    this.sense(p, dt); if (this.down) { const at = this.down; this.down = null; if (this.tricks) this.landing(at); }
+    if (this.holds && (this.holds -= dt) <= 0) this.letGo();
+    this.sense(p, dt); if (this.proud > 0) this.reveal(dt, p); if (this.down) { const at = this.down; this.down = null; if (this.tricks) this.landing(at); }
     const f = ACTS[a.name]; if (!f) throw new Error(`enemy: no rule for the act ${a.name}`);
     const now = a.t, before = now - dt, at = (t) => before < t && now >= t;                       // at(t): true in the one step that passes t
     f.call(this, dt, a, at, p); if (!this.active) return;
@@ -226,9 +238,9 @@ export class Brain {
   }
 
   // ---- attacks: fair and readable ----
-  mayAttack(p) { return p && this.anger > 0 && this.cool <= 0 && this.mercy <= 0 && p.state !== 'bail' && !this.wave && this.far < WAVE.reach - 4 && !this.turned && this.watched(); }
-  // Nobody can get out of the way of a blow that he does not see coming, so he strikes only when he is in the picture.
-  watched() { const c = this.g.cam; return !c || !this.g.chase || Math.abs(wrapAngle(Math.atan2(this.pos[0] - c.pos[0], -(this.pos[2] - c.pos[2])) - c.yaw)) < VIEW; }
+  mayAttack(p) { return p && this.anger > 0 && this.cool <= 0 && this.mercy <= 0 && p.state !== 'bail' && !this.wave && this.far < WAVE.reach - 4 && !this.turned && this.watched() && this.watched(SIGHT); }
+  // Nobody can get out of the way of a blow that he does not see coming, so he strikes only when he is in the picture, now and `after` seconds later.
+  watched(after = 0) { const c = this.g.cam, v = this.g.player?.vel; return !c || !this.g.chase || Math.abs(wrapAngle(Math.atan2(this.pos[0] - c.pos[0] - (v ? v[0] * after : 0), -(this.pos[2] - c.pos[2] - (v ? v[2] * after : 0))) - c.yaw)) < VIEW; }
   warn(name, more) { this.cool = RULES.pause[this.anger] * (0.8 + 0.4 * this.ease); this.go(name, more); this.note('warn', { of: name }); return true; }
   // He aims at the place where the player will be when the warning is over.  Nothing comes from behind: somebody who rides away from him is left alone.
   attack(p) {
@@ -287,7 +299,7 @@ export class Brain {
     if (this.hits >= RULES.three && n !== 'slap' && n !== 'stagger') { this.hits = 0; this.go('stagger'); this.mark('dizzy', TIME.stagger); this.note('stagger'); this.lay(false); } else if (!STEADY.has(n)) { this.go('hit', { from: a, much: clamp(gain * 5, 0, 1) }); this.mark('shock', 0.55); this.lay(false); this.cool = Math.max(this.cool, 1.8); }
   }
   extra(gain, name) { this.splash(gain * Math.min(1.5, this.ease), this.player.pos, 0.5, Math.floor(this.random() * 5)); this.note('extra', { name }); }
-  full() { this.turned = true; this.wave = null; this.lay(false); this.puddles.forEach((p) => { if (p.kind === 'flood') p.stays = Math.min(p.stays, p.t); }); this.go('full'); this.mark('shock', 0.8); this.tell('turned'); this.say(SAY.turned, {}, 4); }
+  full() { this.turned = true; this.proud = REVEAL.within; this.wave = null; this.lay(false); this.puddles.forEach((p) => { if (p.kind === 'flood') p.stays = Math.min(p.stays, p.t); }); this.go('full'); this.mark('shock', 0.8); this.tell('turned'); this.say(SAY.turned, {}, 4); }
   mark(what, time) { this.fx.push({ what: 'mark', mark: what, time }); }
 
   // What the player does beside combos: jumps over him, slides on his pole, rides around him, touches him.

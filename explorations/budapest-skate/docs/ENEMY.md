@@ -20,14 +20,15 @@ after a player who is 13 to 48 m away and wipes what lies between them.
 | flood | 0.9 s: he looks into his bucket, a dashed ring shows the place | a slippery puddle of 9.5 m for 8 s | ride around it |
 
 A blow costs the combo, nothing else. After one he waits at least 3.5 s. He strikes only when he is angry, which begins with
-the first colour on him, never at somebody who rides away, and only while the player has him in the picture. His skirt is solid:
+the first colour on him, never at somebody who rides away, and only when the player has him in the picture now and
+will still have him there when the warning ends. His skirt is solid:
 whoever rides into it bounces off, without a fall.
 
 **The one way to beat him is colour.** Every landing with a trick within 30 m splashes him at once, and the end of the combo throws
 the rest: most within 9 m, more for a big combo. A lost combo throws nothing more. Extra counts: a jump over him or over his lying
 pole, a slide on the pole, a full circle around him (each further one without a trick half as much). Three good hits make him stagger,
 and then everything counts 1.6 times. Full of colour he is shocked, then delighted, dances for a minute, gives back every place
-that he has whitened, and dives into a puddle of paint.
+that he has whitened, and dives into a puddle of paint. If his turning happens outside the picture, a camera shot of 3.4 s shows it.
 
 It gets easier with time and with every blow that hits the player: up to 2.6 times as much colour for each hit, longer warnings,
 longer pauses. He leaves after 60 s without the player and after four minutes at the latest. What he took comes back with one
