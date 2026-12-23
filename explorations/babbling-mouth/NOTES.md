@@ -91,3 +91,10 @@ verdicts are noisy. 3000 utterances take 15 seconds. Verdicts after practice (0 
 With my first guess the plans would not have learned to bend at all. "Pairs" means that the variations come as opposites (z and -z), paired anew for each sound;
 this costs nothing and is now part of `talk.py`. A second idea, a network that learns to predict the verdicts and is then used to improve the plans, was slower
 on the same problem and was dropped.
+
+## The listeners were the slow part (03:48 to 03:55)
+One practice utterance (16 versions of 1.9 s) cost 2.7 s of processor time: physics 0.24 s, small listener 0.10 s, big listener 2.34 s. Two thirds of the big
+listener went into its first seven layers, plain convolutions over the waveform, for which the library does not use the processor's matrix unit well.
+`listener/fast.py` computes the same layers as matrix products. The big listener now takes 0.93 s instead of 2.1 s, the third listener (data2vec) 0.89 s
+instead of 3.3 s. Checked on 16 pieces of human speech: the filters' output differs from the exact 32-bit result by 0.95% (the library's own 16-bit version:
+2.3%), and verdicts on the simulated voice correlate at 0.9999 (sounds) and 0.998 (words) with the ones before. From the sentence stage on the third listener takes part.

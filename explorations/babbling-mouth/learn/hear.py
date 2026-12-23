@@ -79,10 +79,12 @@ def read_words(q, words, margin=0.06):
 class BigEar:
     def __init__(self, path, seed=0, letters=True):
         import big
+        from fast import Filters
         from transformers import Wav2Vec2ForCTC
         self.net = big.load(path); self.g = torch.Generator().manual_seed(seed); self.TOP, self.LOW = big.TOP, big.LOW; self.ctc = None
         if letters:                                                    # keep all twelve layers and the published letter output
             full = Wav2Vec2ForCTC.from_pretrained(big.BASE).eval(); self.ctc = full.lm_head; self.net.body = full.wav2vec2
+        self.net.body.feature_extractor = Filters(self.net.body.feature_extractor)
 
     def run(self, audio24, noise, letters):
         """-> log probabilities of phonemes [B, F, P] and of letters [B, F, letters] (or None), every 20 ms"""
@@ -110,8 +112,9 @@ class Reader:
     NAME = "facebook/data2vec-audio-base-960h"
 
     def __init__(self, seed=0):
+        from fast import Filters
         from transformers import Data2VecAudioForCTC
-        self.net = Data2VecAudioForCTC.from_pretrained(self.NAME).eval(); self.g = torch.Generator().manual_seed(seed)
+        self.net = Data2VecAudioForCTC.from_pretrained(self.NAME).eval(); body = self.net.data2vec_audio; body.feature_extractor = Filters(body.feature_extractor); self.g = torch.Generator().manual_seed(seed)
 
     def listen(self, audio24, phones, bounds, noise=0, words=None):
         """-> None (no verdict on single sounds); how well each word is read [B, W], or None"""
