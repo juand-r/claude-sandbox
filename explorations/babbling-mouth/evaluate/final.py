@@ -71,11 +71,16 @@ def judge(out, system, model, threads=4):
 
 
 def report(out):
+    """Word error rates with 95% intervals (sentences drawn again 2000 times) -> printed, and written to evaluate/results/exam.json with every answer"""
     import jiwer
-    ref = json.load(open(f"{out}/reference.json")); r = np.random.default_rng(0)
+    ref = json.load(open(f"{out}/reference.json")); r = np.random.default_rng(0); K = sorted(ref); res = {}
     for f in sorted(glob.glob(f"{out}/heard_*.json")):
-        h = json.load(open(f)); K = sorted(ref); E = np.array([[(lambda o: (o.substitutions + o.deletions + o.insertions, o.substitutions + o.deletions + o.hits))(jiwer.process_words(norm(ref[k]), norm(h[k])))][0] for k in K]); w = E[:, 0].sum() / E[:, 1].sum()
-        B = [(lambda q: E[q, 0].sum() / E[q, 1].sum())(r.integers(0, len(K), len(K))) for _ in range(2000)]; print(f"{os.path.basename(f)[6:-5]:28s} word error rate {100 * w:5.1f}%  (95% interval {100 * np.percentile(B, 2.5):.1f} to {100 * np.percentile(B, 97.5):.1f}), sentences fully right {100 * np.mean(E[:, 0] == 0):.0f}%")
+        name = os.path.basename(f)[6:-5]; model = name.rsplit("_", 1)[1]; h = json.load(open(f)); E = np.array([(lambda o: (o.substitutions + o.deletions + o.insertions, o.substitutions + o.deletions + o.hits))(jiwer.process_words(norm(ref[k]), norm(h[k]))) for k in K]); w = E[:, 0].sum() / E[:, 1].sum()
+        B = [(lambda q: E[q, 0].sum() / E[q, 1].sum())(r.integers(0, len(K), len(K))) for _ in range(2000)]; lo, hi = np.percentile(B, [2.5, 97.5]); right = float(np.mean(E[:, 0] == 0))
+        res[name] = dict(system=name.rsplit("_", 1)[0], judge=f"whisper-{model}", wer=float(w), low=float(lo), high=float(hi), all_right=right, errors=E[:, 0].tolist(), words=E[:, 1].tolist()); print(f"{name:28s} word error rate {100 * w:5.1f}%  (95% interval {100 * lo:.1f} to {100 * hi:.1f}), sentences fully right {100 * right:.0f}%")
+    os.makedirs(HERE + "/results", exist_ok=True); json.dump(dict(sentences=len(K), results=res), open(HERE + "/results/exam.json", "w"), indent=1)
+    if "mouth_medium.en" in res:                                       # every sentence with what was heard, for reading
+        h = json.load(open(f"{out}/heard_mouth_medium.en.json")); e = res["mouth_medium.en"]["errors"]; open(HERE + "/results/exam_answers.md", "w").write("Every sentence of the exam, and what Whisper medium.en wrote down.\n\n| wrong words | sentence | heard |\n|---|---|---|\n" + "".join(f"| {e[i]} | {ref[k]} | {h[k]} |\n" for i, k in enumerate(K)))
 
 
 if __name__ == "__main__":

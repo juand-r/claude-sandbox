@@ -73,5 +73,18 @@ def learning():
     f.tight_layout(); save(f, "learning")
 
 
+def exam(path=HERE + "/../evaluate/results/exam.json", name="exam"):
+    """Word error rate of every voice under both judges, with 95% intervals"""
+    R = json.load(open(path))["results"]; V = [("mouth", "This mouth"), ("mouth_8k", "This mouth, telephone quality"), ("espeak", "eSpeak, a formant synthesiser"), ("espeak_8k", "eSpeak, telephone quality"), ("human_8k", "Human recordings, telephone quality")]
+    J = [("whisper-medium.en", BLUE, "Whisper medium", -.14), ("whisper-small.en", ORANGE, "Whisper small", .14)]; f, ax = plt.subplots(figsize=(6.3, 2.5)); top = 0
+    for i, (v, label) in enumerate(V):
+        for judge, col, _, dy in J:
+            r = next((x for x in R.values() if x["system"] == v and x["judge"] == judge), None)
+            if r is None: continue
+            y = len(V) - 1 - i - dy; ax.plot([100 * r["low"], 100 * r["high"]], [y, y], color=col, lw=1.6, solid_capstyle="round", zorder=2); ax.plot(100 * r["wer"], y, "o", ms=5.5, color=col, mec="white", mew=.8, zorder=3); ax.annotate(f"{100 * r['wer']:.1f}", (100 * r["high"], y), xytext=(5, -2.6), textcoords="offset points", fontsize=7.5, color=INK); top = max(top, 100 * r["high"])
+    ax.set_yticks(range(len(V))); ax.set_yticklabels([l for _, l in V][::-1], color=INK); ax.tick_params(axis="y", length=0); ax.spines["left"].set_visible(False); ax.xaxis.grid(True, color=GRID, lw=.6); ax.set_axisbelow(True); ax.set_xlim(0, top * 1.12); ax.set_ylim(-.5, len(V) - .5); ax.set_xlabel("words wrong (%)")
+    f.legend(handles=[plt.Line2D([], [], color=c, marker="o", ms=5, lw=1.6, label=l) for _, c, l, _ in J], loc="upper right", ncol=2, frameon=False, fontsize=8, bbox_to_anchor=(.98, 1.06)); f.tight_layout(); save(f, name)
+
+
 if __name__ == "__main__":
     globals()[sys.argv[1]](*sys.argv[2:])
