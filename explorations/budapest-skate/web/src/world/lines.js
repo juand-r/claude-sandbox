@@ -10,7 +10,7 @@ import { load } from '../core/container.js';
 import { DATA } from './city.js';
 import { PATTERN } from './models.js';
 import { Chunk, SURF } from './collide.js';
-import { WORDS, panels, solids, edges } from './lines_build.js';
+import { WORDS, making, solids, edges } from './lines_build.js';
 
 const REGION = 1024, TILE = 256, OVER = 40;                        // a line belongs to one tile and may reach this far out of it
 const WIDTH = 1024, HEAD = 2, TEXELS = WORDS / 4;                  // texture of the panels: texels per row (a multiple of TEXELS is used); rows with the table of draws
@@ -102,7 +102,7 @@ void main() {
 export class Lines {
   name = 'lines';
 
-  constructor(g) { this.g = g; this.regions = new Map(); this.at = [1e9, 0, 1e9]; this.table = []; this.lists = null; this.solid = null; this.job = null; this.total = 0; this.done = true; }
+  constructor(g) { this.g = g; this.regions = new Map(); this.at = [1e9, 0, 1e9]; this.table = []; this.lists = null; this.solid = null; this.job = null; this.tile = null; this.total = 0; this.done = true; }
 
   async init(g) {
     const { gpu } = g, gl = gpu.gl, multi = this.multi = gpu.ext.multi ?? null, attribs = { aPos: 0, aOct: 1, aUv: 2, aMat: 3 }, { meta, arrays: a } = await load(DATA + 'lines/library.bin'), s = 16;
@@ -130,16 +130,27 @@ export class Lines {
   remove(key) { this.regions.delete(key); this.at[0] = 1e9; }
 
   update(g) {
-    const p = g.cam.pos; let one = g.tool ? 1e9 : 1; this.done = true;                                               // one tile per frame gets its panels
-    this.each(p, FARTHEST, (r, t) => { if (r.made[t]) return; if (one-- > 0) { const [l, n, q] = r.tiles[t]; r.made[t] = panels(this.kinds, r, l, n, q); this.at[0] = 1e9; } else this.done = false; });
-    if (Math.hypot(p[0] - this.at[0], p[1] - this.at[1], p[2] - this.at[2]) > MOVE) { this.at = [...p]; this.fill(p); }
-    this.collide(g);
+    const p = g.cam.pos; this.done = this.build(p, g.tool ? Infinity : performance.now() + MS);
+    const moved = Math.hypot(p[0] - this.at[0], p[1] - this.at[1], p[2] - this.at[2]) > MOVE; if (moved) { this.at = [...p]; this.fill(p); }
+    if (!moved || g.tool) this.collide(g);                         // not both in one frame
+  }
+
+  // Sets the panels of the tiles within sight, the nearest first, until the time is over.  -> true when none is left
+  build(p, end) {
+    for (;;) {
+      if (!this.tile) {
+        let best = null, d = Infinity; this.each(p, FARTHEST, (r, t, away) => { if (!r.made[t] && away < d) { best = [r, t]; d = away; } }); if (!best) return true;
+        const [r, t] = best; this.tile = { r, t, job: making(this.kinds, r, ...r.tiles[t].slice(0, 3)) };
+      }
+      const { r, t, job } = this.tile; let s; do s = job.next(); while (!s.done && performance.now() < end); if (!s.done) return false;
+      r.made[t] = s.value; this.tile = null; this.at[0] = 1e9; if (performance.now() >= end) return false;
+    }
   }
 
   each(p, reach, f) {                                              // tiles with lines within reach of a place
     for (const r of this.regions.values()) for (let t = 0; t < 16; t++) {
       if (!r.tiles[t][1]) continue;
-      const tx = r.rx * REGION + (t % 4 + 0.5) * TILE, tz = -(r.rn * REGION + (Math.floor(t / 4) + 0.5) * TILE); if (Math.max(Math.abs(tx - p[0]), Math.abs(tz - p[2])) - TILE / 2 - OVER < reach) f(r, t);
+      const tx = r.rx * REGION + (t % 4 + 0.5) * TILE, tz = -(r.rn * REGION + (Math.floor(t / 4) + 0.5) * TILE), away = Math.max(Math.abs(tx - p[0]), Math.abs(tz - p[2])) - TILE / 2 - OVER; if (away < reach) f(r, t, away);
     }
   }
 

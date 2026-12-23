@@ -14,14 +14,18 @@ export const unmitre = (v) => [(Math.floor(v / 4096) - HALF) / MITRE, (v % 4096 
 const clamp = (v) => Math.max(-STEEP, Math.min(STEEP, v));
 
 // All panels of a tile, positions relative to the centre of the region.  kinds: from the library; r: {lh, lp, lk}; [line, lines, point] of the tile -> {n, D, K}
-export function panels(kinds, r, line, lines, point) {
+export function panels(kinds, r, line, lines, point) { const job = making(kinds, r, line, lines, point); for (;;) { const s = job.next(); if (s.done) return s.value; } }
+
+// The same a little at a time: a tile of a big railway yard has 9000 panels.
+export function * making(kinds, r, line, lines, point) {
   const D = [], K = []; let p = point * 3;
   for (let l = line; l < line + lines; l++) {
     const o = l * 5, kind = r.lh[o] & 255, tint = r.lh[o] >> 8, n = r.lh[o + 1], h = r.lh[o + 2] / 1000, w = r.lh[o + 3] / 1000, flags = r.lh[o + 4], k = kinds[kind];
     if (!k) throw new Error(`Line of an unknown kind ${kind}`);
-    row(k, kind, tint, r, p / 3, n, h, w, flags, D, K); p += n * 3;
+    row(k, kind, tint, r, p / 3, n, h, w, flags, D, K); p += n * 3; if (l % 8 === 7) yield;
   }
-  return { n: K.length, D: Float32Array.from(D), K: Uint8Array.from(K) };
+  yield;
+  return { n: K.length, D: new Float32Array(D), K: new Uint8Array(K) };
 }
 
 function row(k, kind, tint, r, first, n, h, w, flags, D, K) {

@@ -73,6 +73,7 @@ test('real data: whole tiles', (t) => {
       for (let i = 0; i < m; i++) {
         for (let j = 0; j < WORDS; j++) assert.ok(Number.isFinite(D[i * WORDS + j]), `${f} ${kinds[K[i]].name}`);
         assert.ok(D[i * WORDS + 1] > 80 && D[i * WORDS + 1] < 540, `${f} ${kinds[K[i]].name} at ${D[i * WORDS + 1]} m`); solids(kinds[K[i]], D, i * WORDS, 0, 0, tri); edges(kinds[K[i]], D, i * WORDS, 0, 0, list);
+        if (kinds[K[i]].stepped) { const rise = D[i * WORDS + 7], tread = Math.hypot(D[i * WORDS + 4], D[i * WORDS + 6]); assert.ok(rise > 0.09 && rise < 0.25, `${f}: a step of ${rise} m`); assert.ok(tread > 0.09, `${f}: a tread of ${tread} m`); }
       }
       assert.ok(tri.every(Number.isFinite));
     }

@@ -224,6 +224,8 @@ class Region:
         self.rx, self.rn, self.near, self.s = rx, rn, near, Surface(rx, rn)
         self.rows, self.waiting = [], []
         self.lost = {}
+        guards = [shapely.linestrings(np.asarray(x["line"])[:, :2]) for k in ("railing", "fence") for x in self.s.part[k] if len(x["line"]) > 1 and x["kind"] != "handrail"]
+        self.fences = shapely.STRtree(guards) if guards else None
 
     # -- what is where
     def ground(self, e, n):
@@ -291,7 +293,7 @@ class Region:
         i = np.clip(((p[:, 0] - self.rx * P.REGION) / 4).astype(int), 0, 255)
         first = np.r_[0, np.cumsum(lh[:, 1])]
         tiles = [[a, n, int(first[a]), int(first[a + n] - first[a])] for a, n in P.ranges(tile).tolist()]
-        return dict(lh=P.to_u16(lh, "lines"), lp=np.column_stack([P.to_i16(P.qx(p[:, 0], self.rx), "lines"), P.to_i16(P.qz(p[:, 1], self.rn), "lines"), P.to_i16(P.qy(p[:, 2]), "height of lines")]),
+        return dict(lh=P.to_u16(lh, "lines"), lp=np.column_stack([P.to_i16(P.qx(p[:, 0], self.rx), "lines"), P.to_i16(P.qz(p[:, 1], self.rn), "lines"), P.to_u16(P.qy(p[:, 2]), "height of lines").view(np.int16)]),
                     lk=sky[j, i] // 16 * 17, tiles=np.array(tiles, np.int32))
 
 
@@ -382,6 +384,13 @@ def retaining(R, kind, c, h, x):
         top = np.maximum(np.convolve(np.pad(top, 1, "edge"), k, "valid"), high + 0.1)
     tall = float(np.clip((top - low).max(), least, 14.0))
     R.line(kind, c, None, tall, y=top - tall)
+    if x["kind"] == "retaining" and np.median(top - low) > 1.1:    # who walks above it is kept from falling: usual, but on the map only sometimes
+        s, m = (1 if y[-1].mean() > y[0].mean() else -1), len(c) // 2
+        above = R.classes(c + nrm * s * 1.5)
+        mapped = R.fences.query(shapely.linestrings(c[[0, -1]] if len(c) < 3 else c[[0, m, -1]]), predicate="dwithin", distance=1.5) if R.fences else []
+        if np.isin(above, list(WALKED)).mean() > 0.6 and not len(mapped):
+            quay = "water" in R.classes(np.vstack([c[m] + nrm[m] * d for d in range(-120, 121, 15)]))
+            R.line("rail_cast" if quay else "rail_bars", c, paint(rnd(x["id"], 5), "green", "green", "grey") if quay else paint(rnd(x["id"], 5), "black", "green", "grey"), 0.95, y=top - 0.01)
 
 
 def gates(R, part, ends):
@@ -502,15 +511,18 @@ def flight(R, x):
     if L / N <= 0.42 and (even <= pos + 0.03).all():
         s = even
     else:
-        t = min(max(min(L / N, TREAD[1]), TREAD[0]), L / N)
         room = min(1.2, 0.25 * L)
-        s, nxt = np.zeros(N), L
-        for k in range(N - 1, -1, -1):
-            s[k] = nxt - t
-            if s[k] > pos[k]:                                      # a landing, long enough for some regular steps below it
-                s[k] = max(pos[k] - room, k * t) if nxt - pos[k] > 2 * t else pos[k]
-            s[k] = max(min(s[k], nxt - t), k * t)
-            nxt = s[k]
+        for t in (min(L / N, TREAD[1]), 0.31, TREAD[0], 0.24):     # shorter treads only where the ground is steeper than the flight
+            t = min(t, L / N)
+            s, nxt = np.zeros(N), L
+            for k in range(N - 1, -1, -1):
+                s[k] = nxt - t
+                if s[k] > pos[k]:                                  # a landing, long enough for some regular steps below it
+                    s[k] = max(pos[k] - room, k * t) if nxt - pos[k] > 2 * t else pos[k]
+                s[k] = max(min(s[k], nxt - t), k * t)
+                nxt = s[k]
+            if (s <= pos + 0.2).all():
+                break
     sp = np.r_[s, L]
     q = np.column_stack([np.interp(sp, at, p[:, 0]), np.interp(sp, at, p[:, 1]), g[0] + r * np.r_[np.arange(1, N + 1), N]])
     return q, r
