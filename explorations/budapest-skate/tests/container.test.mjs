@@ -19,7 +19,7 @@ test('every code gives back the numbers', () => {
   const list = [0, 1, 2, 2, 1, 3, 0, 1, 2], p = [...steps(places), ...walk(of), ...steps(rows.map((r) => r.slice(3)))];
   const { meta, arrays: a } = parse(file({
     plain: [{ t: 'u8', n: 3 }, [1, 2, 3]], delta: [{ t: 'u16', n: 16, k: 4 }, steps(rows, false)], steps: [{ t: 'u16', n: 16, k: 4, z: 1 }, steps(rows)],
-    corners: [{ t: 'i16', n: 16, k: 4, p: 3, b: p.length }, p], index: [{ t: 'u16', n: 9, s: [0, 6] }, (() => { const x = walk(list.slice(0, 6)), y = walk(list.slice(6)); return [...x.slice(0, 6), ...y.slice(0, 3), ...x.slice(6), ...y.slice(3)]; })()],
+    corners: [{ t: 'i16', n: 16, k: 4, p: 3, w: 2, b: p.length }, p], index: [{ t: 'u16', n: 9, s: [0, 6], w: 2, b: 18 }, (() => { const x = walk(list.slice(0, 6)), y = walk(list.slice(6)); return [...x.slice(0, 6), ...y.slice(0, 3), ...x.slice(6), ...y.slice(3)]; })()],
   }));
   const u = rows.flat().map((x) => x & 65535);
   assert.equal(meta.a, 1); assert.deepEqual([...a.plain], [1, 2, 3]); assert.deepEqual([...a.delta], u); assert.deepEqual([...a.steps], u);

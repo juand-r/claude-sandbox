@@ -40,14 +40,14 @@ export function parse(buf, url = 'container') {
   for (const [name, e] of Object.entries(head.arrays)) {
     const at = 8 + n + e.o, T = TYPE[e.t];
     if (!e.k && !e.s) { out[name] = new T(buf, at, e.n); continue; }
-    const src = new Uint8Array(buf, at, e.b ?? e.n * 2), dst = new Uint16Array(e.n);
+    const src = new Uint8Array(buf, at, e.b ?? e.n * 2), dst = e.t === 'u32' ? new Uint32Array(e.n) : new Uint16Array(e.n), third = e.w === 3;      // third: numbers of three bytes
     if (e.s) {                                                     // list of corners in the order of their first use: distances below the next new number
       const hi = e.n;
-      for (let j = 0; j < e.s.length; j++) for (let i = e.s[j], end = e.s[j + 1] ?? e.n, next = 0; i < end; i++) { const d = src[i] | src[hi + i] << 8; dst[i] = next - d; if (!d) next++; }
+      for (let j = 0; j < e.s.length; j++) for (let i = e.s[j], end = e.s[j + 1] ?? e.n, next = 0; i < end; i++) { const d = src[i] | src[hi + i] << 8 | (third ? src[2 * hi + i] << 16 : 0); dst[i] = next - d; if (!d) next++; }
     } else if (e.p) {                                              // corners of a mesh: places, number of the place of each row, other columns
       const rows = e.n / e.k, places = new Uint16Array(e.p * 3), of = src.subarray(e.p * 6); columns(src, 3, e.p, true, places, 3, 0);
-      for (let r = 0, o = 0, next = 0; r < rows; r++, o += e.k) { const d = of[r] | of[rows + r] << 8, p = (next - d) * 3; if (!d) next++; dst[o] = places[p]; dst[o + 1] = places[p + 1]; dst[o + 2] = places[p + 2]; }
-      columns(of.subarray(rows * 2), e.k - 3, rows, true, dst, e.k, 3);
+      for (let r = 0, o = 0, next = 0; r < rows; r++, o += e.k) { const d = of[r] | of[rows + r] << 8 | (third ? of[2 * rows + r] << 16 : 0), p = (next - d) * 3; if (!d) next++; dst[o] = places[p]; dst[o + 1] = places[p + 1]; dst[o + 2] = places[p + 2]; }
+      columns(of.subarray(rows * e.w), e.k - 3, rows, true, dst, e.k, 3);
     } else columns(src, e.k, e.n / e.k, e.z, dst, e.k, 0);
     out[name] = e.t === 'i16' ? new Int16Array(dst.buffer) : dst;
   }
