@@ -13,9 +13,10 @@ const STILL = 2 * CLOCK;                               // a picture that has not
 export const CHIPS = { names: ["on the sound chip", "on the broken chip"], labels: ["sound chip", "broken chip"] };
 
 /** gate: the thing of the inspector: { title, where }. now: the present cycle. first: the first cycle of the record. */
-export function brokenQuestion({ value, from }, { title, where }, now, first) {
+export function brokenQuestion({ value, from, pin }, { title, where }, now, first) {
+  const output = pin ? `output ${pin}` : "output";
   const since = from === first ? "since the power went on" : now - from < TICK ? `for the last ${brief(now - from)}` : `for the last ${span(now - from)}`;
-  return { what: `${title}. Part of: ${where}.`, if: `What if its output had been stuck at ${value} ${since}?`, short: `What if the output of this gate had been stuck at ${value} ${since}?` };
+  return { what: `${title}. Part of: ${where}.`, if: `What if its ${output} had been stuck at ${value} ${since}?`, short: `What if the ${output} of this gate had been stuck at ${value} ${since}?` };
 }
 
 /** Why the broken chip has stopped, after "it": see reasonOf in broken.js. */
@@ -45,7 +46,7 @@ export function brokenMoments({ program, change: { value, cell, from }, wireCoun
   out.push(...laterMoments({ program, names: CHIPS.names, alone: CHIPS.names, each: "chip" }, { instruction: parted, variable, variables, pixel }));
   if (stop) {
     const here = statement(program, stop.at), why = REASONS[stop.why](stop);
-    out.push({ id: "stop", lane: "wires", cycle: stop.cycle, title: "The broken chip stops", place: { pad: "halted" }, code: here && { line: here.line, text: here.text }, text: `It ${why}.`, short: `The broken chip stops: it ${why}.` });
+    out.push({ id: "stop", lane: "wires", cycle: stop.cycle + 1, title: "The broken chip stops", place: { pad: "halted" }, code: here && { line: here.line, text: here.text }, text: `It ${why}.`, short: `The broken chip stops: it ${why}.` });
   }
   if (clash) out.push({ id: "clash", lane: "wires", cycle: clash.cycle, title: "The simulation ends", place, code: null, text: `In this clock cycle ${CLASH}.`, short: "Here the simulation of the broken chip ends." });
   return out.sort((x, y) => x.cycle - y.cycle);

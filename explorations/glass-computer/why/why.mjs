@@ -96,7 +96,7 @@ class Explanation {
   changed(story, id, repeats) {
     const parts = this.partsOf(id), { way, isNeeded, either } = this.mainWay(id, Object.values(parts).flat()), links = linksOf(way);
     // A way that goes straight to a tick, or to what the program does once, is about the moment, whatever it began with.
-    if (MOMENTS.has(links.at(-1).role) && this.stepsOf(id, way).length === 2) links[0] = { ...links[0], part: "time" };
+    if (MOMENTS.has(links.at(-1).role) && this.stepsOf(id, links).length === 2) links[0] = { ...links[0], part: "time" };
     const main = links[0].part;
     story.steps = this.tell(id, repeats, links);
     story.answer = this.newWords().answer(story.steps.at(-1), { isNeeded, either });
@@ -121,12 +121,13 @@ class Explanation {
     return a !== null && a === b;
   }
 
-  stepsOf(store, way) {
-    return new Steps(this.history, this.causes).along(store, linksOf(way));
+  stepsOf(store, links) {
+    return new Steps(this.history, this.causes).along(store, links);
   }
 
+  /** The same with a sentence in every step. */
   tell(store, repeats, links) {
-    const steps = new Steps(this.history, this.causes).along(store, links);
+    const steps = this.stepsOf(store, links);
     Object.assign(steps[0], { repeats }, this.isPixel ? { kind: "paint", by: painterOf(this.graph, store), place: { pixel: [this.subject.x, this.subject.y] } } : {});
     return this.newWords().tell(steps);
   }
@@ -197,7 +198,7 @@ class Explanation {
    *  have been enough. */
   mainWay(store, links) {
     const pressOf = way => way.link.node.press, changed = this.graph.cycle(store);
-    const isShort = way => this.stepsOf(store, way).length <= MOST_STEPS;
+    const isShort = way => this.stepsOf(store, linksOf(way)).length <= MOST_STEPS;
     const search = new Search(this.causes, links), cheapest = search.to(isCause) ?? search.to(isEnd);
     if (this.isInWork) return { way: search.to(isKey, LIMIT) ?? cheapest, isNeeded: null, either: null };
     const earlier = this.causes.presses.filter(p => p.down < changed).slice(-MOST_PRESSES).reverse();

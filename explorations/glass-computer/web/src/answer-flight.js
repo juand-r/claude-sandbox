@@ -69,10 +69,11 @@ class Sign {
     const { camera, rect, beside, w, h, side, box, line, ring } = this;
     if (!rect) return;
     const { inset, width, height } = camera, [x0, y1] = camera.toScreen(rect[0], rect[1]), [x1, y0] = camera.toScreen(rect[2], rect[3]);
-    // A thing that is too small to be seen gets a ring.
-    const isSmall = x1 - x0 < RING;
+    // A thing that is too small to be seen gets a ring; a number in the memory, seen from far away, is only a stroke and gets a long one.
+    const isStroke = !!beside && x1 - x0 >= RING && y1 - y0 < RING, isSmall = x1 - x0 < RING || isStroke, long = isStroke ? Math.round(x1 - x0) : 0;
     ring.hidden = !isSmall;
-    if (isSmall) ring.style.transform = `translate(${(x0 + x1) / 2}px, ${(y0 + y1) / 2}px)`;
+    if (this.stroke !== long) ring.style.width = `${2 * RING + (this.stroke = long)}px`;
+    if (isSmall) ring.style.transform = `translate(${(x0 + x1 - long) / 2}px, ${(y0 + y1) / 2}px)`;
     if (box.classList.contains("below")) return;
     const inX = (x) => clamp(x, inset.left + RIM, width - inset.right - RIM - w), inY = (y) => clamp(y, inset.top + RIM, height - inset.bottom - RIM - h), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     const [outer] = camera.toScreen(beside?.[side === "right" ? 2 : 0] ?? 0, 0), l = beside ? outer : x0, r = beside ? outer : x1;
@@ -80,8 +81,8 @@ class Sign {
     Object.assign(this.area, { x, y, w, h });
     box.style.transform = `translate(${x}px, ${y}px)`;
     // From the edge of the words straight to the edge of the thing.
-    const flat = side === "right" || side === "left", space = isSmall ? RING : 0, [from, to] = { right: [x1 + space, x], left: [x + w, x0 - space], under: [y1, y], over: [y + h, y0] }[side], long = Math.max(0, to - from);
-    line.style.transform = flat ? `translate(${from}px, ${clamp(cy, y, y + h)}px) scale(${long}, 1)` : `translate(${clamp(cx, x, x + w)}px, ${from}px) scale(1, ${long})`;
+    const flat = side === "right" || side === "left", space = isSmall ? RING : 0, [from, to] = { right: [x1 + space, x], left: [x + w, x0 - space], under: [y1, y], over: [y + h, y0] }[side], length = Math.max(0, to - from);
+    line.style.transform = flat ? `translate(${from}px, ${clamp(cy, y, y + h)}px) scale(${length}, 1)` : `translate(${clamp(cx, x, x + w)}px, ${from}px) scale(1, ${length})`;
   }
 }
 

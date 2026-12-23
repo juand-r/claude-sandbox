@@ -293,19 +293,19 @@ export class Way {
   }
 
   /** In x = KEYS & 1 or y the number can be a 1 that stood in the register before the key was
-   *  looked at. Then a branch chose it, and those who took it over took the choice. Finds the
-   *  branches behind instruction `at` that chose the number it had left because of something
-   *  from `stop`. Returns false if there are none. */
+   *  looked at. Then nothing went through instruction `at`, which had put it there. But those
+   *  who took it over took what a branch had chosen. Finds the branches behind `at` that chose
+   *  it because of something from `stop`. Returns false if there are none. */
   findChoices(at, stop) {
-    const readers = [...this.takes].flatMap(([id, takes]) => takes.filter(({ from, register }) => from === at && register !== undefined).map(({ register }) => ({ id, register })));
-    let isFound = false;
-    for (const { id, register } of readers) {
-      for (const choice of this.choices(at, register, id)) {
-        if (choice.from < at || !this.findNumbers(choice.from, stop)) continue;
-        this.takes.get(id).push(choice);
-        isFound = true;
-      }
+    let isFound = false, isUsed = false;         // isUsed: does anything still take over the number itself?
+    for (const [id, takes] of [...this.takes]) {
+      const { register } = takes.find(({ from }) => from === at) ?? {};
+      if (register === undefined) continue;
+      const choices = this.choices(at, register, id).filter(choice => choice.from > at && this.findNumbers(choice.from, stop));
+      if (choices.length > 0) this.takes.set(id, [...takes.filter(({ from }) => from !== at), ...choices]);
+      if (choices.length > 0) isFound = true; else isUsed = true;
     }
+    if (isFound && !isUsed) this.takes.delete(at);
     return isFound;
   }
 

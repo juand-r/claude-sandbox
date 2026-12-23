@@ -1,13 +1,14 @@
 """Placement of the standard cells.
 
-    python pnr/place.py            build/{netlist,abstract,floorplan}.json -> build/placement.json
+    python pnr/place.py                    build/{netlist,abstract,floorplan}.json -> build/placement.json
+    python pnr/place.py --search-order 12  looks for a better order of the units, writes nothing
 
 Three kinds of cells are treated differently:
 
 1. Cells of the structured units (one row per bit). Cells that do the same job
    for different bits form a column. The order of the columns inside a unit is
-   improved by simulated annealing; the columns stay straight. The order of the units
-   comes from the floorplan. With --free-order it may change too: that is how it was found.
+   improved by simulated annealing; the columns stay straight. The order of the
+   units is part of the floorplan. See search_order.
 2. Address gates of the ROM banks and of the tables. The gates of one bank form a
    tile, and every bank gets the same tile (the lower row of banks its mirror image).
    The two tables share another tile.
@@ -607,7 +608,24 @@ class FreeCells:
                             d.ox, d.oy, d.px, d.py, d.net_start, d.net_pin, d.occ, d.zone)
 
 
-def place(netlist, abstract, fp, effort=1.0, seed=1, log=print, keep_bands=True):
+def search_order(netlist, abstract, fp, seeds):
+    """Orders of the datapath units, the best first: [(length, units from left to right)].
+
+    Every seed starts from another shuffled order, and whole units may change places. Only the columns are
+    looked at: the gates without a bit number are left out, so the lengths are smaller than those of place()."""
+    out = []
+    for seed in range(1, seeds + 1):
+        d = Design(netlist, abstract, fp)
+        shuffled = [str(u) for u in np.random.default_rng(seed).permutation(fp["blocks"][0]["units"])]
+        datapath = [Block(d, b) for b in [{**fp["blocks"][0], "units": shuffled}] + fp["blocks"][1:]][0]
+        place_across(d)
+        d.update()
+        length = datapath.anneal(seed, 200_000, 6000, 30, keep_bands=False, only_fixed=True)
+        out.append((length, sorted(datapath.bands(), key=lambda u: datapath.bands()[u])))
+    return sorted(out)
+
+
+def place(netlist, abstract, fp, effort=1.0, seed=1, log=print):
     d = Design(netlist, abstract, fp)
     blocks = [Block(d, b) for b in fp["blocks"]]
     place_across(d)
@@ -619,7 +637,7 @@ def place(netlist, abstract, fp, effort=1.0, seed=1, log=print, keep_bands=True)
     for k in range(rounds):
         hot = 1.0 / 4 ** k
         for b in blocks:
-            b.anneal(seed + k, int(effort * (60000 if b is blocks[0] else 4000)), 3000 * hot, 30, keep_bands, only_fixed=k == 0)
+            b.anneal(seed + k, int(effort * (60000 if b is blocks[0] else 4000)), 3000 * hot, 30, keep_bands=True, only_fixed=k == 0)
         d.update()
         log(f"round {k}: columns, length {d.length()}")
         free.anneal(seed + k, int(effort * 6_000_000), 2000 * hot, 10, 6000 * hot, 80)
@@ -687,9 +705,12 @@ if __name__ == "__main__":
     ap.add_argument("--build", default=BUILD)
     ap.add_argument("--effort", type=float, default=1.0)
     ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--free-order", action="store_true", help="let the annealer exchange whole units of the datapath")
+    ap.add_argument("--search-order", type=int, metavar="N", help="only print the orders of the datapath units that N seeds find")
     a = ap.parse_args()
     with open(os.path.join(a.build, "floorplan.json")) as f:
         floor = json.load(f)
-    out = place(*load(a.build), floor, a.effort, a.seed, keep_bands=not a.free_order)
-    write(a.build, "placement", out)
+    if a.search_order:
+        for length, units in search_order(*load(a.build), floor, a.search_order):
+            print(length, *units)
+    else:
+        write(a.build, "placement", place(*load(a.build), floor, a.effort, a.seed))

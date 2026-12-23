@@ -51,6 +51,8 @@ drawings of the gates in `layout/stdcells.py`.
 | `src/inspector.js`, `words.js` | from a point to the thing there, with a name, a sentence and a value |
 | `src/ui.js` | buttons, readouts, the card, the panel, errors |
 | `src/dive.js` | the guided dive of `docs/DIVE.md` |
+| `src/real.js` | the ring with the question "Why is this lit?", and the panel "What is real here" |
+| `src/causes.js` | the screen coloured by key press |
 | `build.mjs`, `serve.mjs`, `files.mjs` | one file for publishing; server for development; the list of data files |
 | `chipfile.py`, `export.py`, `cells.py`, `record.mjs` | make the data |
 | `standin/` | the invented drawing |
@@ -138,9 +140,18 @@ Add the case there; the words themselves belong into `words.js`. `picking.test.m
 keeps labels apart (`rank`: the higher one stays), away from the controls, and fades them in and out. Take the opacity from
 `fade(z, from, to)`, so that nothing pops. No text under 13 pixels.
 
-**A button or a panel.** `ui.addTool(id, title, run, icon)` puts a button into the upper right corner.
-`ui.addPanel(id, title, fill, icon)` adds a panel with its button; `fill(body)` may return a function that is
-then called for every picture while the panel is open.
+**A button or a panel.** `ui.addTool(id, title, run, icon)` puts a button into the upper right corner. In narrow windows
+only its icon is seen. `ui.addPanel(id, title, fill, icon)` adds a panel with its button; `fill(body)` may return a function
+that is then called for every picture while the panel is open. With `false` in place of the icon there is no button. Give
+the body the class `prose` for running text.
+
+**Room for the chip.** The controls stand in a grid (`style.css`), and its cell `#free` is what is left for the chip.
+`ui.insets` says how much is covered at each edge, `ui.occupied()` gives the rectangles of all controls, and
+`ui.captionRoom` is the room for a caption. If the free part changes, `ui.settle()` tells the camera, and a view that was
+asked for with `page.show()` comes back into the middle.
+
+**A key for a tool.** `ui.shortcuts["?"] = run`, with the `key` of the keyboard event. The arrows, space and Enter belong
+to the game, and any letter without a meaning takes over from the autopilot.
 
 **A highlight.** `inspector` things light up by themselves when `glass.pin(thing)` is called. For anything else see
 `marks` in `docs/PAGE_MODULES.md`.
@@ -161,6 +172,9 @@ they are played.
 
     node --test web/tests/camera.test.mjs web/tests/picking.test.mjs web/tests/machine.test.mjs       one minute
     node --test web/tests/page.test.mjs                                                               four to six minutes
+    node --test web/tests/front.test.mjs                                                              four to six minutes
+    node --test web/tests/dive.test.mjs                                                               two seconds
+    node --test web/tests/answer-way.test.mjs web/tests/answer.test.mjs                               two to four minutes
     node web/tests/cost.mjs standin 1400 900                         what each view costs, one by one
     node web/tests/shots.mjs web/tests/shots all build               the pictures in web/tests/shots/
 
@@ -175,6 +189,8 @@ routed in a trial run, because the final layout was not there yet.
 | `picking` | a wire, transistor, bit, row or gate that is named wrongly; a thing without words; a path to nowhere |
 | `machine` | a game that ends differently on the page than on engine E, slow motion that disagrees with full speed, a wrong time readout, waits that are too long |
 | `page` | errors while loading, a picture that is too expensive, keys that scroll the page, missing labels, a dive that says something else than `docs/DIVE.md`, a bundle that asks for files from outside |
+| `front` | a ring beside the piece or on a dark pixel, a pixel with the wrong key press (compared with the definition, by running the game again without each press), controls that cover each other in one of eight windows from 360 to 2560 pixels, a control that the keyboard does not reach, a number in "What is real here" that is not in `results/checks.json` |
+| `dive` | a caption that counts wrongly: transistors of a memory cell and of a gate, registers, gates of one bit of the adder |
 
 The page needs WebGL 2. Text and controls work from 360 pixels width on. With "reduce motion" set, flights are cuts and
 nothing glitters.

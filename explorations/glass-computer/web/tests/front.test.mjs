@@ -78,6 +78,26 @@ test("the first seconds", async (t) => {
     assert.equal(await p.page.evaluate(() => glass.machine.paused), false);
   });
 
+  await t.test("a click while the piece is painted elsewhere asks about a lit pixel all the same", async () => {
+    const found = await p.page.evaluate(() => {
+      const { machine, real: { ring }, lenses } = glass, open = lenses.open.bind(lenses), out = [];
+      lenses.open = (name, { x, y }) => { machine.paused = true; out.push(ring.colour([x, y])); machine.paused = false; };
+      let moved = 0;
+      for (let k = 0; k < 4000 && moved < 4; k++) {        // steps of a sixteenth of a tick, so that some end in the middle of the painting
+        machine.run(1024);
+        if (!machine.awake) { ring.pixel = ring.onPiece(); continue; }
+        if (!ring.pixel) continue;
+        const before = ring.pixel;
+        ring.ask();
+        if (String(before) !== String(ring.pixel)) moved++;
+      }
+      delete lenses.open;
+      return { moved, out };
+    });
+    assert.equal(found.moved, 4, "the piece never moved during a click, so nothing was tested");
+    assert.ok(found.out.every((colour) => colour > 0), "the answer would be about a dark pixel");
+  });
+
   await t.test("a click on it asks about its pixel, and after that it is gone", async () => {
     await frames(p.page, 0.5);
     const asked = await p.page.evaluate(() => {

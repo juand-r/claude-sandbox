@@ -290,3 +290,10 @@ def test_search_finds_the_plan_in_use(name):
     said = []
     assert search.search(name, tell=said.append)[1] == stdcells.PLANS[name]
     assert any("nothing cheaper for this order" in line for line in said)
+
+
+def test_a_search_cut_short_says_so():
+    """No wiring found is not the same as no wiring possible. A NAND2 has two orders: Y or vdd in the middle of the upper row."""
+    said = []
+    assert search.search("NAND2", gaps=0, conflicts=0, tell=said.append) == (float("inf"), None)
+    assert "0 of these orders can be wired, 2 undecided" in said[-1], said

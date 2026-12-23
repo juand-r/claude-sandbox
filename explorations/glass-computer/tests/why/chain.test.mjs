@@ -113,6 +113,8 @@ const small = {
     // Here the number is older than the choice.
     [["any = KEYS & 2 or divisor < 5", "screen[2 + any] = 0x5555"], 3, ["any = KEYS & 2 or divisor < 5", "screen[2 + any] = 0x5555"]],
     [["screen[(KEYS & 2 and factor > 5) + (KEYS & 1 or divisor < 5) + 6] = 0x5555"], 7, ["screen[(KEYS & 2 and factor > 5) + (KEYS & 1 or divisor < 5) + 6] = 0x5555"]],
+    // Two zeros. Without the first one it would be 0 all the same.
+    [["mark = 1 - (KEYS >> 1 & 1)", "both = mark and mark", "screen[2 + both] = 0x5555"], 2, ["mark = 1 - (KEYS >> 1 & 1)", "both = mark and mark", "screen[2 + both] = 0x5555"]],
   ],
   "a loop that a key ends": [
     // This `break` is a jump to the next instruction. The way must not end there.
@@ -231,6 +233,13 @@ function chosenBits(history, from, to, register) {
   return !hasMet || differing === 0 && isWritten ? ALL : differing;
 }
 
+/** The bits of the program counter that are as they are because a branch went this way, because
+ *  there was a jump, a call or a return, or because a tick came. */
+function forkedBits(history, cycle) {
+  const { pc } = history.stateAt(cycle), next = history.stateAt(cycle + 1).pc, { name, format, imm } = codeOf(history.image)[pc / 4];
+  return next ^ (name === "wfi" ? pc : format === "B" && next === pc + 4 ? pc + imm : pc + 4);
+}
+
 const nameOf = ({ register, ram, address = ram, flipflop, name = flipflop, bit }) => `${register ?? address ?? name} ${bit}`;
 
 test("what one cycle left is what a later one took over", t => {
@@ -271,6 +280,7 @@ test("what one cycle left is what a later one took over", t => {
           assert.ok(isGood, `${what} is not what cycle ${from} had left`);
           count[isPlace ? "places" : isFork ? "choices" : bit.kind === "register" ? "registers" : "memory"]++;
         }
+        for (const { flipflop, bit } of link.left) if (flipflop === "pc") assert.ok(forkedBits(history, link.cycle) >>> bit & 1, `${about}: nothing happened to pc.${bit} in cycle ${link.cycle}`);
         // Everything on the way was of use.
         if (link !== last) assert.ok(links.some(({ took }) => took.some(({ from }) => from === link.cycle)), `${about}: nobody needed cycle ${link.cycle}`);
       }

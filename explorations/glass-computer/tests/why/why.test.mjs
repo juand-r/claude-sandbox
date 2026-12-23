@@ -320,6 +320,18 @@ test("a bar that was moved with the left key", () => {
   assert.equal(explainPixel(history, history.cycle, ...middle(1, 0), { who: () => "the autopilot" }).answer, "Because the autopilot pressed the left key 0.2 seconds ago.");
 });
 
+test("a bar that was moved and then turned", () => {
+  // A loop paints a square line by line and works out the next place each time. That is one
+  // and the same reason for all lines. And that it was painted again for the turn key is no
+  // reason for its place.
+  const history = scripted(SQUARES, [[3, 0], [0.5, 1], [3, 0], [5, 8], [2, 0], [5, 0]]), [x] = middle(1, 0);
+  for (let y = 0; y < 7; y++) {
+    const { answer, branches } = explainPixel(history, history.cycle, x, y);
+    assert.equal(answer, "Because you pressed the left key 0.2 seconds ago.");
+    assert.deepEqual(branches.map(({ title }) => title), ["Why in this row?", "Why this colour?"], `line ${y}`);
+  }
+});
+
 test("a program that waits for keys in loops and in a function", () => {
   // left, start, right, start, right
   const history = scripted(program("tests/why/title.pane"), [[5, 0], [10, 1], [3, 0], [20, 32], [4, 0], [17, 2], [5, 0], [9, 32], [2, 0], [31, 2], [2, 0], [20, 0]]);

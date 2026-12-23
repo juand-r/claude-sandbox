@@ -9,6 +9,7 @@
 //   question(lens)            { what, if, short }
 //   choices(lens)             { label, chosen, options: [[name, change], ...] }: what else could be changed
 //   lookOf(firsts)            the cycle in which the logarithmic clock begins, or null: with the change
+//   jumpsTo(firsts)           points of the curve in that cycle, if it does not grow from there on but jumps
 //   moments(lens, found), end(lens, found)      see world-words.js and broken-words.js
 //   isOpen(lens, isSame)      can the worker know more about it now, after more time has passed?
 //   firstScenes(lens), laterScenes(lens)        of the opening, see world-film.js
@@ -46,6 +47,7 @@ export class OtherPress {
     return { label: "In its place:", chosen: instead, options: [["nothing", null], ...KEY_NAMES.flatMap((name, key) => (key === press.key ? [] : [[name, key]]))].map(([name, key]) => ({ name, id: key, change: new OtherPress({ press, instead: key }) })) };
   }
   lookOf(firsts) { return firsts.read?.cycle ?? null; }
+  jumpsTo() { return []; }
   moments({ machine: { program }, totals }, { firsts, variable, wires }) { return momentsOf({ program, change: this, wireCount: totals.wires }, { firsts, variable, wires }); }
   end({ totals }, found) { return endOf({ change: this, totals }, found); }
   isOpen({ moments, meet }, isSame) { return moments.length < MOMENTS || (isSame && meet === null); }
@@ -53,22 +55,27 @@ export class OtherPress {
   laterScenes(lens) { return laterScenes(lens, lens); }
 }
 
-/** A gate whose output is held at 0 or 1 from a cycle on. net: number of its output in build/netlist.json, cell: its name. */
+/** A gate whose output is held at 0 or 1 from a cycle on. net: number of the output in build/netlist.json. cell: name of
+ *  the gate. pin: name of the output, if the gate has more than one. */
 export class BrokenGate {
-  constructor({ net, value, cell, from }) {
-    Object.assign(this, { net, value, cell, from, delay: 0, ...CHIPS, clock: { start: "break", wait: "no effect for", clock: "Time since the output was wrong for the first time, logarithmic" } });
+  constructor({ net, value, cell, from, pin = null }) {
+    Object.assign(this, { net, value, cell, from, pin, delay: 0, ...CHIPS, clock: { start: "break", wait: "no effect for", clock: "Time since the output was wrong for the first time, logarithmic" } });
   }
   async split({ machine, past }) {
     const files = await forcedFiles(), engine = await engineOf("broken", async () => new BrokenEngine(files, machine.program), machine.program);
     engine.hold(this.net, this.value);
     return { engine, split: await past.breakGate(this, files) };
   }
-  question({ inspector, past }) { return brokenQuestion(this, inspector.about1(this.cell), past.now, past.first); }
+  question({ chip: { cells, cellIndex, unitById }, inspector, past }) {
+    const c = cellIndex.get(this.cell), bit = cells.bit[c], where = `${unitById.get(cells.unit[c]).title}${bit >= 0 ? `, bit ${bit}` : ""}`;
+    return brokenQuestion(this, { title: inspector.gate(c).title, where }, past.now, past.first);
+  }
   choices() { return { label: "Its output stays at:", chosen: this.value, options: [0, 1].map((value) => ({ name: String(value), id: value, change: new BrokenGate({ ...this, value }) })) }; }
   lookOf({ wire: { cycle } }) { return cycle === null || cycle === this.from ? null : cycle; }
+  jumpsTo({ wire: { cycle, wires } }) { return cycle === null ? [] : [{ cycle, wires, peak: wires, registers: 0, memory: 0, pixels: 0 }]; }
   moments({ machine: { program }, totals }, found) { return brokenMoments({ program, change: this, wireCount: totals.wires }, found); }
   end({ totals }, found) { return brokenEnd({ change: this, totals }, found); }
-  isOpen({ firsts }) { return !firsts?.stop && !firsts?.clash; }
+  isOpen({ firsts: { stop, clash, pixel } }) { return !clash && !(stop && pixel); }
   firstScenes(lens) { return [questionScene(lens, this.question(lens).short)]; }
   laterScenes(lens) { return brokenScenes(lens, lens); }
 }

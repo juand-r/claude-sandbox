@@ -162,6 +162,10 @@ Two notes for others came out. The tightest race in the chip is between the latc
 arriving (four gates); a slower clock does not help there, so it has to be looked at in the drawing with its real
 delays. And for `lui` the wires `rs1` show 0 instead of the register, so the page must not show them as a register then.
 
+## 06:52 Paused
+
+All work stopped to save tokens. `docs/HANDOVER.md` says what works, what was interrupted and how to go on.
+
 ## Things learned while building
 
 - A cross-coupled pair (flip-flop, latch) that starts with both sides equal makes a

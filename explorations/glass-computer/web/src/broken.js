@@ -79,7 +79,7 @@ class Player {
 export class BrokenWorlds {
   constructor(history, change, files) {
     const { net, value, from } = change, { table } = files;
-    Object.assign(this, { history, change, from, sound: new Player(history, files), broken: new Player(history, files), visitor: new Player(history, files), program: programOf(history.image) });
+    Object.assign(this, { history, change, from, table, sound: new Player(history, files), broken: new Player(history, files), visitor: new Player(history, files), program: programOf(history.image) });
     // `sound` and `broken` go through the record. `visitor` is a second broken one for single moments, which may be asked for meanwhile.
     for (const player of [this.broken, this.visitor]) player.hold(net, value);
     this.isNet = new Uint32Array(table.words);         // some buses are wider than the wires that they have
@@ -108,8 +108,8 @@ export class BrokenWorlds {
 
   // ---- what differs first
 
-  /** { wire, read, instruction, variable, variables, pixel } as in why/worlds.mjs. wire is { cycle, wires, always }:
-   *  the first cycle in which the output should have the other value, and how many wires differ then. It is null if
+  /** { wire, read, instruction, variable, variables, pixel } as in why/worlds.mjs. wire is { cycle, wires, nets, always }:
+   *  the first cycle in which the output should have the other value, and the wires that differ then. cycle is null if
    *  there is none up to now; always says whether every cycle was looked at. And
    *    stop    { cycle, at, fault, why, value }: the broken chip has stopped in this cycle, at instruction `at`. See reasonOf
    *    clash   { cycle }: the gates do something in this cycle that depends on currents. World b ends there
@@ -163,10 +163,10 @@ export class BrokenWorlds {
     for (let steps = 1; sound.cycle < to; steps++) {
       if (steps % PIECE === 0) yield;
       sound.step();
-      if (sound.chip.value(net) !== value) return { cycle: sound.cycle - 1, wires: this.wiresAt(sound.cycle - 1), always: true, until: to };
+      if (sound.chip.value(net) !== value) { const cycle = sound.cycle - 1, nets = this.netsAt(cycle); return { cycle, wires: nets.length, nets, always: true, until: to }; }
       if (sound.idles && (!byGates || ++asleep > SEARCHED)) sound.to(Math.min(to, Math.max(sound.cycle, endOfTick(sound.cycle))));
     }
-    return { cycle: null, wires: 0, always: asleep <= SEARCHED, until: to };
+    return { cycle: null, wires: 0, nets: [], always: asleep <= SEARCHED, until: to };
   }
 
   /** The two chips go through a stretch side by side. visit(cycle) hears of every cycle in which one of them works, or
@@ -258,11 +258,12 @@ export class BrokenWorlds {
     for (let w = 0; w < isNet.length; w++) { const x = (a[w] ^ b[w]) & isNet[w]; if (x) n += ones(x); }
     return n;
   }
-  /** The same for a cycle before which both worlds are equal. */
-  wiresAt(cycle) {
-    const state = this.history.stateAt(cycle);
-    for (const player of [this.sound, this.broken]) { player.put(state); player.chip.settle(); }
-    return this.wires;
+  /** Which ones they are, in a cycle before which both worlds are equal. */
+  netsAt(cycle) {
+    const { sound, broken, table: { netWord } } = this, state = this.history.stateAt(cycle), nets = [];
+    for (const player of [sound, broken]) { player.put(state); player.chip.settle(); }
+    for (let n = 2; n < netWord.length; n++) if (sound.chip.value(n) !== broken.chip.value(n)) nets.push(n);
+    return nets;
   }
 
   /** As in why/worlds.mjs: [{ cycle, after, wires, peak, registers, memory, pixels }]. */

@@ -70,7 +70,10 @@ Demo
 Dive
 
 - The captions keep the lowest fifth of the window for themselves, or 120 pixels if that is more. Before, they covered the thing they spoke about.
-- It takes 111 seconds, not the ninety of docs/DIVE.md. Reading the captions alone takes about 88.
+- It took 111 seconds, not the ninety of docs/DIVE.md. Since 06:20 it takes 95: a caption appears 1.2 seconds before the
+  camera arrives, so reading and flying go on at the same time. The test wants 75 to 100.
+- Two captions were wrong and are corrected: all six transistors of a memory cell "hold the bit" (four do, two let it in and
+  out), and "two are read and one is written" in every cycle (at most).
 
 ## What went wrong, and what now catches it
 
@@ -115,3 +118,62 @@ Decisions
   nothing else could be seen.
 - When time stands, left and right move the slider and every other game key closes the lens. When both worlds run, the keys go
   to both.
+
+## Answers
+
+Files: answer.js (the lens), answer-panel.js, answer-way.js (the stations between a key and a pixel, and their words),
+answer-code.js (the instructions of a step), answer-flight.js (the flight and its words), styles/answer.css. Tests: answer,
+answer-way.
+
+- [x] Question, answer, steps with source line, numbers, time and test, the other reasons, what lies between.
+- [x] The screen without the press beside the answer. A click opens the two worlds.
+- [x] A click on a step: its moment, its place, the wires of its last clock cycle, its instructions one by one.
+- [x] The flight from the key to the pixel. Pause, stations, keys, once more.
+- [x] Variables, also by a click on a single memory cell; dark pixels; stories that begin at the program or at the clock.
+- [ ] Look again on the finished layout. All pictures so far are of the stand-in drawing.
+- [ ] A story of twelve stations takes longer than thirty seconds, because the words must be read.
+
+Decisions
+
+- The machine stands during an answer, at the end of the 1/64 second in which one has asked. A key of the game ends the
+  answer. A lens of its own that runs on beside the words was not better: the pixel is gone while one reads.
+- A station shows the wires of its clock cycle before the clock signal rises, so that the numbers stand on the wires. A quarter
+  of a second after the light has arrived the result is stored, and one sees the memory cells change.
+- The light runs through the wires in the order in which chain.mjs gives them, in at most 14 parts for one clock cycle. Many wires at
+  once are drawn weaker, or the adder is only an orange block.
+- What has been passed stays lit, weaker the more wires there are. In the last picture the light runs along the whole way
+  once, and then only this trail stays.
+- The numbers under a source line are those that why/ has read. The instructions below it are read from the wires of
+  engine G at that moment. The tests compare both with the machine.
+- Beginning and end of a flight are the same views as those of a visit, so that a pause in the flight is a visit.
+- The words of the last picture stand beside the chip. On the chip they hid half of the way.
+
+## The first seconds, the screen by cause, what is real, the controls
+
+Files: real.js, causes.js, styles/real.css, styles/causes.css, index.html, style.css, ui.js, input.js, inspector.js, words.js,
+dive.js, sound.js. Tests: front, dive, parts of page.
+
+- [x] The ring on a lit pixel of the falling piece, with the question. Gone after the first answer, back after the dive.
+- [x] With the keyboard: the question mark, arrows, Enter.
+- [x] The screen by cause, with the strip in the same colours, a legend, the exact meaning and a list of the presses.
+- [x] What is real here: running count, checks from results/checks.json, what is not real, earlier works.
+- [x] A grid for all controls, from 360 to 2560 pixels, upright and on the side.
+- [x] The dive against the machine, in 95 seconds.
+- [ ] Look at it on a real phone. Here only a browser that pretends to be one was available.
+
+Decisions
+
+- The colour of a press is its age on a logarithmic scale, from light (now) to violet (a minute). One ramp, checked for
+  colour blindness on the ground of the chip. Neighbours in time differ by lightness, too. Amber and teal are not in it.
+- A press has two inks: full for lit pixels, dim for dark ones. A dark pixel can have a cause as well: something was wiped away.
+- Asking stops the machine at the end of the 1/64 second. The ring looks for its pixel again at that moment, because the
+  piece may have moved on in it. Before, a click while the piece was being painted elsewhere asked about a dark pixel.
+- The ring is away for a quarter of a second when the piece jumps to the top or is dropped. Sliding over the whole board drew
+  the eye more than the game did.
+- Row heights at the foot are fixed. When the words there changed the height, the chip moved.
+
+| what | found by | now caught by |
+|---|---|---|
+| the chip kept its old size after the window had changed | the test of all windows | `front` |
+| an answer stayed open after a double click | `page` | `page`: a double click |
+| the question was cut at the upper edge on a phone on its side | looking | `front` |

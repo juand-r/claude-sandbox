@@ -1,33 +1,39 @@
 // Two worlds on one chip: what happened, and what would have happened if one key press had not
-// been made, or had been another key (docs/PAGE.md, section 5).
+// been made, or had been another key (docs/PAGE.md, section 5), or if one gate had been broken.
 //
-//   lenses.open("worlds", { press, instead });   press: an entry of past.presses. instead: the
-//                                                number of another key, or null for no press
+//   lenses.open("worlds", { press, instead });        press: an entry of past.presses. instead: the
+//                                                     number of another key, or null for no press
+//   lenses.open("worlds", { net, value, cell, from }) net number `net` of build/netlist.json, the output of the
+//                                                     gate `cell`, stays at 0 or 1 from a cycle on
 //
 // World a is the machine of the page, world b a second engine that goes through the same clock
 // cycles (twin.js). What differs has the ink of the world in which it is high. The strip at the
-// foot is a logarithmic clock and a slider (growth.js), the words are in world-words.js, the
-// opening is in world-film.js. A moment that lies further back comes from the worker (past.split).
-import { KEY_DELAY } from "../../why/history.mjs";
-import { loadTransistors } from "./data.js";
-import { startGates, TICK, WaveEngine } from "./engine.js";
+// foot is a logarithmic clock and a slider (growth.js), the opening is in world-film.js. In what
+// the two kinds of change are different is said in world-changes.js. A moment that lies further
+// back comes from the worker (past.split, past.breakGate).
+import { FIRST_CYCLE } from "../../why/history.mjs";
+import { amounts } from "./bits.js";
+import { forcedFiles } from "./broken-engine.js";
+import { loadTransistors, NO_NET } from "./data.js";
+import { CLOCK, TICK, WaveEngine } from "./engine.js";
 import { Growth } from "./growth.js";
 import { unlessCancelled } from "./past.js";
 import { SCREEN_H, SCREEN_W } from "./places.js";
-import { amounts } from "./bits.js";
 import { Twin } from "./twin.js";
 import { TwinWaves } from "./twin-waves.js";
 import { el } from "./ui.js";
-import { around, Film, firstScenes, laterScenes, placeOf, viewRect } from "./world-film.js";
-import { decisive, endOf, momentsOf, question, worldNames } from "./world-words.js";
-import { KEY_NAMES } from "./words.js";
+import { BrokenGate, OtherPress } from "./world-changes.js";
+import { around, Film, placeOf, viewRect } from "./world-film.js";
+import { decisive } from "./world-words.js";
 
-const NAME = "worlds";
+const NAME = "worlds", CHIPS = "chips";                // the lens, and its panel; and the panel about a broken chip
 const LOOKS = 12;                                      // cycles of one picture whose differences are seen while time runs in the film
 const MORE = 1.04;                                     // the curve gets a new point when so much more time has passed
 const GATE_BY_GATE = 0.25;                             // clock cycles per second at which one can watch a difference spread
 const KEYS_THAT_MOVE = { 1: -1, 2: 1 };                // the left and the right key of the game move the slider while time stands still
 const SHARPER = 3;                                     // the small screens are painted so much larger than shown, so that they stay crisp
+const HINDSIGHT = 10 * CLOCK;                          // so long ago a gate breaks if the page shows the present
+const LOAD_AFTER = 2500;                               // milliseconds until the engine for broken gates is loaded
 // Colours of the small screens: what is the same in both worlds, what is lit only in this one, only in the other one.
 const INK = [239, 231, 217], AMBER = [248, 181, 106], TEAL = [99, 211, 210], DARK = [13, 12, 16];
 const LIT = [0, 0.34, 0.46, 0.78], LIT_ALONE = [0, 0.62, 0.78, 1], GHOST = 0.2;       // brightness by the value of the pixel
@@ -39,31 +45,41 @@ const button = (text, onclick, className = "") => el("button", { type: "button",
 export function installWorlds(page) {
   const lens = new TwoWorlds(page);
   page.lenses.add(NAME, lens);
+  page.taps.push((thing) => { lens.offer(thing); return false; });
   return { lens };                                     // not the lens itself: main.js calls frame() of what it gets here, also when another lens is open
 }
 
 class TwoWorlds {
   constructor(page) {
-    const { data, chip, machine, past, travel, demo, camera, places, inspector, marks, lenses, ui, home, calm } = page;
-    Object.assign(this, { data, chip, machine, past, travel, demo, camera, places, inspector, marks, lenses, ui, home, calm, go: page.show });
+    const { data, chip, machine, past, travel, demo, camera, places, inspector, marks, lenses, ui, home, calm, pin } = page;
+    Object.assign(this, { data, chip, machine, past, travel, demo, camera, places, inspector, marks, lenses, ui, home, calm, pin, go: page.show });
     Object.assign(this, { turn: 0, twin: null, twinWaves: null, split: null, film: null, ready: false, wanted: null, going: null, learning: false });
     this.box = document.getElementById("growth") ?? document.body.appendChild(el("section", { id: "growth", hidden: true }));
     this.totals = { wires: machine.netWord.length, memory: 32 * machine.engine.ram.length, pixels: SCREEN_W * SCREEN_H };
     this.growth = new Growth(this.box, this.totals, { seek: (cycle) => this.seek(cycle), visit: (moment) => this.visit(moment) });
-    ui.addPanel(NAME, "Two worlds", (body) => this.fill(body), false);
+    this.breakable = null;                             // see findBreakable
+    setTimeout(() => this.findBreakable(), LOAD_AFTER);
+    for (const [id, title] of [[NAME, "Two worlds"], [CHIPS, "Two chips"]]) ui.addPanel(id, title, (body) => this.fill(body), false);
   }
+
+  /** The panel that belongs to the change. */
+  get panel() { return this.change.press ? NAME : CHIPS; }
 
   // ---- what lens.js calls
 
-  open({ press, instead = null }) {
-    const { machine, travel } = this;
+  open(what) {
+    const { machine, travel, calm } = this, change = what.press ? new OtherPress(what) : new BrokenGate(what), isKnown = !what.press && this.hasBroken;
     this.ran = !(travel.isNow ? machine : travel.present).paused;
     this.box.hidden = false;
     this.ui.settle();
     this.marks.grey = 1;
     this.marks.thread.on = (index) => this.visit(this.moments[index]);
-    if (this.calm.matches) this.ui.openPanel(NAME); else this.film = new Film(this);
-    return this.start({ press, instead }).catch(unlessCancelled);
+    // Who breaks one gate after the other has seen the opening once and wants to know what happens.
+    this.film = calm.matches || isKnown ? null : new Film(this);
+    this.hasBroken ||= !what.press;
+    this.change = change;
+    if (!this.film) this.ui.openPanel(this.panel);
+    return this.start(change).catch(unlessCancelled);
   }
 
   close() {
@@ -81,7 +97,7 @@ class TwoWorlds {
     if (this.ownSpeed) this.setSpeed(null);
     this.split?.forget();
     this.split = null;
-    if (ui.open === NAME) ui.closePanel();
+    if (ui.open === this.panel) ui.closePanel();
     ui.settle();
   }
 
@@ -113,11 +129,13 @@ class TwoWorlds {
   }
 
   frame(dt) {
-    if (!this.film && this.ui.open !== NAME) { this.lenses.close(); return; }          // somebody has closed the panel
+    if (!this.film && this.ui.open !== this.panel) { this.lenses.close(); return; }          // somebody has closed the panel
     this.film?.frame(dt);
     if (!this.ready) return;
+    const { twin, travel, past, firsts } = this;
+    if (travel.isNow && firsts?.clash) { this.lenses.close(); return; }                // world b has ended before the present
     this.hitch();
-    const { twin, travel, past } = this;
+    if (twin.isOver) { this.ends(); return; }
     if (!twin.inStep) this.catchUp();
     if (travel.isNow && past.now !== this.until) this.goesOn();
     if (this.playsWaves()) { this.showWave(); return; }
@@ -129,42 +147,41 @@ class TwoWorlds {
   /** Everything about one change, from the worker. What is known already is shown meanwhile.
    *  at: the cycle to be shown in the end, if there is no film; null: the present. */
   async start(change, at = null) {
-    const turn = ++this.turn, isGone = () => turn !== this.turn, { press, instead } = change, { past, travel, machine } = this, { down } = press;
+    const turn = ++this.turn, isGone = () => turn !== this.turn, { past, travel, machine } = this, { from } = change;
     this.split?.forget();
-    Object.assign(this, { change, ready: false, split: null, moments: [], points: [], end: null, meet: null, look: null, firsts: null });
+    Object.assign(this, { change, ready: false, split: null, moments: [], points: [], end: null, meet: null, look: null, firsts: null, decided: null });
     this.fillWords();
-    travel.to(down);                                   // the present is kept, and time stands still
+    travel.leave();                                    // the present is kept, and time stands still
+    if (from < past.now) travel.to(from);
     machine.byHand = !!this.film;
-    this.twin ??= new Twin(machine, await startGates(this.data), past);
-    const { twin } = this;
-    if (this.loaded !== machine.program) { twin.other.load(machine.program); this.loaded = machine.program; }
-    const split = await past.split(press, instead);
+    const { engine, split } = await change.split(this);
     if (isGone()) return split.forget();
     Object.assign(this, { split, until: past.now });
-    const first = await split.both(down);
+    const first = await split.both(from);
     if (isGone()) return;
-    twin.begin(change);
-    this.pads = this.behindThePad(first);
+    const twin = this.twin ??= new Twin(machine, engine, past);
+    twin.begin(change, engine);
+    this.pads = this.firstCycles(first);
     this.put(first);
     this.points = this.pads;
-    this.moments = this.wordsFor(null, null);
+    this.moments = this.momentsFor(null, null);
     this.ready = true;
     this.drawGrowth();
-    this.film?.add(firstScenes(this, question(change, past.playerOf(press), this.until), this.moments[0]));
+    this.film?.add(change.firstScenes(this));
     await this.learn();
     if (isGone()) return;
     this.fillWords();
-    if (this.film) this.film.add(laterScenes(this, this), true); else await this.seek(at ?? this.until);
+    if (this.film) this.film.add(change.laterScenes(this), true); else await this.seek(at ?? this.until);
   }
 
   /** What differs in the first cycles, in which two flip-flops behind the pad take over the key one after the other. */
-  behindThePad(first) {
-    const { twin, machine, until, change: { press: { down } } } = this, points = [];
+  firstCycles(first) {
+    const { twin, machine, until, change: { from, delay } } = this, points = [];
     this.put(first);
-    for (let k = 0; k <= KEY_DELAY && down + k < until; k++) {
+    for (let k = 0; k <= delay; k++) {
       const counts = twin.count();
-      points.push({ cycle: down + k, peak: counts.wires, ...counts });
-      if (down + k + 1 >= until) break;
+      points.push({ cycle: from + k, peak: counts.wires, ...counts });
+      if (from + k + 1 >= until) break;
       machine.run(1);
       machine.engine.settle();
       twin.other.settle();
@@ -173,27 +190,29 @@ class TwoWorlds {
   }
 
   /** Asks the worker for the moments that have a name, for the curve and for the end. */
-  async learn() {
-    const { split, turn, pads, twin, change: { press: { down } } } = this, isGone = () => turn !== this.turn || split !== this.split, until = this.past.now;
+  async learn(withCurve = true) {
+    const { split, turn, pads, twin, change, past: { now } } = this, isGone = () => turn !== this.turn || split !== this.split;
     const firsts = await split.firsts();
     if (isGone()) return;
-    const variable = await this.variableOf(firsts, split), meet = await split.reunion();
+    const until = Math.min(now, firsts.until ?? now), look = change.lookOf(firsts), last = pads.at(-1);          // a broken chip may have come to an end
+    const variable = this.decided ?? await this.variableOf(firsts, split), meet = await split.reunion();
     if (isGone()) return;
-    const look = firsts.read?.cycle ?? null, curve = await split.curve(look ?? down), now = await split.both(until), last = pads.at(-1);
+    const curve = withCurve ? await split.curve(look ?? change.from) : null, both = await split.both(until);
     if (isGone()) return;
-    Object.assign(this, { firsts, look, meet });
-    this.points = [...pads.filter(({ cycle }) => cycle < (look ?? Infinity)), ...(look > last.cycle ? [{ ...last, cycle: look }] : []), ...curve.filter(({ cycle }) => cycle > last.cycle)];
-    this.moments = this.wordsFor(firsts, variable);
-    this.setEnd({ ...amounts(now.a, now.b), wires: curve.at(-1)?.wires });
+    Object.assign(this, { firsts, look, meet, decided: firsts.pixel ? variable : null });
+    if (firsts.clash) this.until = until;
+    if (curve) this.points = [...pads.filter(({ cycle }) => cycle < (look ?? Infinity)), ...(look > last.cycle ? [{ ...last, cycle: look }, ...change.jumpsTo(firsts)] : []), ...curve.filter(({ cycle }) => cycle > last.cycle)];
+    this.moments = this.momentsFor(firsts, variable);
+    this.setEnd({ ...amounts(both.a, both.b), wires: curve?.at(-1)?.wires }, until);
     this.drawGrowth();
     this.changed = true;
     twin.peak = 0;
   }
-  wordsFor(firsts, variable) { return momentsOf({ program: this.machine.program, change: this.change, wireCount: this.totals.wires }, { firsts, variable, wires: this.pads[0].wires }); }
-  setEnd(counts) { this.end = endOf(this, { counts, firsts: this.firsts, meet: this.meet, until: this.until }); }
-  drawGrowth() { this.growth.show({ down: this.change.press.down, look: this.look, until: this.until, points: this.points, moments: this.moments, meet: this.meet }); }
+  momentsFor(firsts, variable) { return this.change.moments(this, { firsts, variable, wires: this.pads[0].wires }); }
+  setEnd(counts, until) { this.end = this.change.end(this, { counts, firsts: this.firsts, meet: this.meet, until }); }
+  drawGrowth() { const { change: { from, delay, clock }, look, until, points, moments, meet } = this; this.growth.show({ down: from, delay, words: clock, look, until, points, moments, meet }); }
 
-  /** The variable through which the press reaches the picture, see decisive() in world-words.js. */
+  /** The variable through which the change reaches the picture, see decisive() in world-words.js. */
   async variableOf(firsts, split) {
     const { pixel, variables } = firsts, { past } = this;
     if (!pixel || variables.length < 2) return decisive(firsts);
@@ -256,9 +275,8 @@ class TwoWorlds {
   seek(cycle) {
     if (!this.split) return Promise.resolve();
     if (this.film) this.leaveFilm();
-    const { travel, past } = this;
-    travel.leave();                                    // keeps the present, and stands
-    this.wanted = Math.min(cycle, past.now);
+    this.travel.leave();                               // keeps the present, and stands
+    this.wanted = Math.min(cycle, this.until);
     return (this.going ??= this.fetch().finally(() => { this.going = null; }));
   }
   async fetch() {
@@ -277,33 +295,43 @@ class TwoWorlds {
   /** The machine has run on in the present, or the record has been cut because the visitor has played on from an
    *  earlier moment. */
   goesOn() {
-    const { twin, past, change: { press }, until } = this, { now } = past, zero = this.look ?? press.down;
-    if (now <= press.down) { this.lenses.close(); return; }                // the press itself has gone
+    const { twin, past, change, until } = this, { now } = past, zero = this.look ?? change.from;
+    if (now <= change.from) { this.lenses.close(); return; }               // the press itself has gone
     this.until = now;
     if (now < until) { this.renew(); return; }
     if (now - zero < MORE * (this.points.at(-1).cycle - zero)) return;
     const counts = twin.count(), isSame = !(counts.wires + counts.registers + counts.memory);
     this.points.push({ cycle: now, peak: Math.max(counts.wires, twin.peak), ...counts });
     twin.peak = 0;
-    this.setEnd(counts);
     this.drawGrowth();
-    this.fillEnd();
+    if (change.press) { this.setEnd(counts, now); this.fillEnd(); }        // about a broken chip only the worker knows enough
     // Something may have happened now that had not yet happened when the worker was asked.
-    const isOpen = this.moments.length < 4 || (isSame && this.meet === null);
-    if (!isOpen || this.learning) return;
+    if (this.learning || !change.isOpen(this, isSame)) return;
+    this.learnMore();
+  }
+  async learnMore() {
+    const { turn, moments: { length } } = this;
     this.learning = true;
-    this.learn().then(() => this.fillWords()).catch(unlessCancelled).finally(() => { this.learning = false; });
+    try { await this.learn(false); } finally { this.learning = false; }
+    if (turn === this.turn) if (this.moments.length === length) this.fillEnd(); else this.fillWords();
   }
   /** The worker forgets what the record was before it was cut, so it gets the same question again. */
   async renew() {
-    const { past, change: { press, instead }, turn } = this;
+    const { change, turn } = this;
     this.split?.forget();
-    this.split = null;
-    const split = await past.split(press, instead);
+    this.split = this.decided = null;
+    const { split } = await change.split(this);
     if (turn !== this.turn) return split.forget();
     this.split = split;
     await this.learn();
     this.fillWords();
+  }
+  /** The gates of the broken chip do something that this simulation cannot follow, and world b ends. */
+  async ends() {
+    this.machine.paused = true;
+    if (this.learning) return;
+    await this.learnMore();
+    await this.seek(this.until);
   }
 
   // ---- what is shown
@@ -337,7 +365,7 @@ class TwoWorlds {
   /** In slow motion: is a clock cycle being played, by two engines T? The second one is loaded when it is needed. */
   playsWaves() {
     const { machine, twin, twinWaves } = this;
-    if (!machine.slow) return false;
+    if (!machine.slow || !twin.hasWaves) return false;
     if (twinWaves) return twin.inStep && twinWaves.frame();
     this.secondEngine();
     return false;
@@ -378,7 +406,7 @@ class TwoWorlds {
   /** The film ends here, because it is over or because the visitor goes his own way. Both worlds stay where they are. */
   leaveFilm() {
     this.stopFilm();
-    this.ui.openPanel(NAME);
+    this.ui.openPanel(this.panel);
   }
   stopFilm() {
     if (!this.film) return;
@@ -389,14 +417,14 @@ class TwoWorlds {
   }
   /** The film once more. */
   async again() {
-    const { split, change, past } = this, first = await split.both(change.press.down);
+    const { split, change } = this, first = await split.both(change.from);
     if (split !== this.split) return;
     this.travel.leave();
     this.film = new Film(this);
     this.ui.closePanel();
     this.machine.byHand = true;
     this.put(first);
-    this.film.add([...firstScenes(this, question(change, past.playerOf(change.press), this.until), this.moments[0]), ...laterScenes(this, this)], true);
+    this.film.add([...change.firstScenes(this), ...change.laterScenes(this)], true);
   }
 
   // ---- the panel
@@ -406,41 +434,43 @@ class TwoWorlds {
     if (this.change) this.fillWords();
   }
   fillWords() {
-    const { body, change, past, moments, growth } = this, names = worldNames(change);
-    growth.name(names);
+    const { body, change, moments, growth } = this, { names, labels } = change;
+    growth.name(labels);
     if (!body) return;
-    const { press, instead } = change, words = question(change, past.playerOf(press), past.now);
-    this.screens = names.map((name, k) => {
+    const words = change.question(this), { label, chosen, options } = change.choices(), isBroken = !change.press;
+    this.screens = labels.map((text, k) => {
       const canvas = el("canvas", { width: SHARPER * SCREEN_W, height: SHARPER * SCREEN_H });
       canvas.setAttribute("role", "img");
-      canvas.setAttribute("aria-label", `The screen ${name}`);
-      return { canvas, figure: el("figure", { className: "ab"[k] }, canvas, el("figcaption", { textContent: name })) };
+      canvas.setAttribute("aria-label", `The screen ${names[k]}`);
+      return { canvas, figure: el("figure", { className: "ab"[k] }, canvas, el("figcaption", { textContent: text })) };
     });
-    const choice = (name, key) => { const b = button(name, () => this.start({ press, instead: key }, this.travel.isNow ? null : this.twin.cycle).catch(unlessCancelled)); b.setAttribute("aria-pressed", key === instead); return b; };
-    const keys = [choice("nothing", null), ...KEY_NAMES.flatMap((name, key) => (key === press.key ? [] : [choice(name, key)]))];
+    const choices = options.map(({ name, id, change: other }) => { const b = button(name, () => this.start(other, this.travel.isNow ? null : this.twin.cycle).catch(unlessCancelled)); b.setAttribute("aria-pressed", id === chosen); return b; });
     this.panelRows = moments.map((m, i) => ({ id: m.id, row: el("li", {},
       el("button", { type: "button", className: "moment", onclick: () => this.visit(m) }, el("b", { textContent: i + 1 }), el("span", { textContent: m.title }), el("time", { textContent: growth.say(m.cycle) })),
       ...(m.code ? [el("pre", { textContent: m.code.text })] : []), el("p", {}, ...rich(m.text)),
-      ...(m.id === "ways" ? [button("Watch it spread from gate to gate", () => this.gateByGate(m), "more")] : [])) }));
-    this.endBox = el("div", { className: "end" });
+      ...(m.id === "ways" && !isBroken ? [button("Watch it spread from gate to gate", () => this.gateByGate(m), "more")] : [])) }));
+    this.endBox = el("div", { className: isBroken ? "end first" : "end" });
+    const screens = el("div", { className: "screens" }, ...this.screens.map(({ figure }) => figure), ...(isBroken
+      ? [this.firsts?.clash ? "" : button("Let both chips run on", () => this.runOn()), button("Break another gate", () => this.breakAnother())]
+      : [button("Let both worlds run on", () => this.runOn()), button("Go on in this world", () => this.adopt().catch(unlessCancelled))]));
+    const rows = el("ol", {}, ...this.panelRows.map(({ row }) => row));
     body.replaceChildren(el("div", { className: "worlds" },
       el("p", { className: "what", textContent: words.what }), el("h3", { textContent: words.if }),
-      el("div", { className: "instead", role: "group" }, el("span", { textContent: "In its place:" }), ...keys),
-      el("div", { className: "screens" }, ...this.screens.map(({ figure }) => figure),
-        button("Let both worlds run on", () => this.runOn()), button("Go on in this world", () => this.adopt().catch(unlessCancelled))),
-      el("ol", {}, ...this.panelRows.map(({ row }) => row)), this.endBox,
+      el("div", { className: "instead", role: "group" }, el("span", { textContent: label }), ...choices),
+      ...(isBroken ? [this.endBox, screens, rows] : [screens, rows, this.endBox]),
       button("Show how it began once more", () => this.again().catch(unlessCancelled), "more")));
     this.fillEnd();
     this.changed = true;
   }
   fillEnd() {
-    if (this.endBox && this.end) this.endBox.replaceChildren(el("h4", { textContent: this.end.title }), el("p", {}, ...rich(this.end.text)));
+    const { endBox, end, change } = this;
+    if (end) endBox?.replaceChildren(el("h4", { textContent: end.title }), el("p", {}, ...rich(end.text))); else if (!change.press) endBox?.replaceChildren(el("p", { textContent: "The game since then runs again on the broken chip. This can take a few seconds." }));
   }
 
   /** The two small screens. What is the same is grey, what differs has the ink of the world in which it is lit. */
   paint() {
     const { twin, screens } = this;
-    if (!screens || this.ui.open !== NAME) return;
+    if (!screens || this.ui.open !== this.panel) return;
     const inks = [AMBER, TEAL], { memories } = twin, small = (this.small ??= new OffscreenCanvas(SCREEN_W, SCREEN_H)).getContext("2d");
     const shade = (ink, s) => (0xFF000000 | ink.map((v, k) => Math.round(DARK[k] + (v - DARK[k]) * s)).reduce((all, v, k) => all | (v << (8 * k)), 0)) >>> 0;
     screens.forEach(({ canvas }, k) => {
@@ -479,5 +509,47 @@ class TwoWorlds {
     this.split = null;
     this.ran = true;
     this.lenses.close();
+  }
+
+  // ---- a gate to break
+
+  /** Which outputs of gates can the engine for broken chips hold? By number of the net and by name of the gate:
+   *  { net, cell, pin }, where pin is null if the gate has only one output; or null if it cannot be held. */
+  async findBreakable() {
+    const { table: { force } } = await forcedFiles(), { chip: { cells, cellTypes, nets }, data: { netlist } } = this, number = new Map(netlist.nets.map((name, n) => [name, n])), byNet = new Map(), byCell = new Map();
+    for (let c = 0; c < cells.count; c++) {
+      const { inputs, outputs } = cellTypes[cells.types[cells.type[c]]];
+      outputs.forEach((pin, k) => {
+        const own = cells.pins[c][inputs.length + k], net = own === NO_NET ? undefined : number.get(nets[own]), cell = cells.names[c];
+        if (net === undefined) return;
+        const fault = force[net] ? { net, cell, pin: outputs.length > 1 ? pin : null } : null;
+        byNet.set(own, fault);
+        if (!byCell.has(cell)) byCell.set(cell, fault);
+      });
+    }
+    this.breakable = { byNet, byCell };
+  }
+  /** Adds to the card of a gate, or of the wire at its output, what one can do to it. */
+  offer(thing) {
+    if (!thing || !this.breakable) return;
+    const { byNet, byCell } = this.breakable, isWire = thing.key.startsWith("net "), fault = isWire ? byNet.get(Number(thing.key.slice(4))) : byCell.get(thing.place?.cell);
+    if (fault === undefined) return;
+    if (fault === null) { thing.text += " It moves with the clock signal, so the page cannot hold it still."; return; }
+    const hold = (value) => () => { const from = this.momentOfBreak; this.pin(null); this.lenses.open(NAME, { ...fault, value, from }); };
+    thing.actions.push([`Hold ${isWire ? "it" : "its output"} at 0`, hold(0)], ["at 1", hold(1)]);
+  }
+  /** One gate after the other breaks at the same moment. The first one breaks at the moment that is shown, if it is an
+   *  earlier one, else some seconds ago, when the program woke up. */
+  get momentOfBreak() {
+    const { lenses, travel, past, change } = this;
+    if (lenses.current === NAME && !change.press) return change.from;
+    if (!travel.isNow) return Math.min(travel.cycle, past.now);
+    const long = Math.max(0, past.now - HINDSIGHT - FIRST_CYCLE);
+    return FIRST_CYCLE + long - long % TICK;
+  }
+  breakAnother() {
+    const { breakable: { byNet }, change: { from }, camera, places } = this, faults = [...byNet.values()].filter(Boolean), fault = faults[Math.floor(Math.random() * faults.length)];
+    this.go(() => camera.viewOf(viewRect(places, { id: "gate", place: { cell: fault.cell } }), 0));
+    this.start(new BrokenGate({ ...fault, value: Math.random() < 0.5 ? 0 : 1, from })).catch(unlessCancelled);
   }
 }

@@ -641,11 +641,12 @@ def search(name, landing=3, sideways=False, gaps=None, some=slice(None), conflic
         for order in found:
             first.setdefault(pattern(order, cell.pins), order)
         different = list(first.values())
-        chosen, can = range(len(different))[some], 0
+        chosen, can, unknown = range(len(different))[some], 0, 0
         tell(f"{name}: {len(found)} orders with {gaps} gaps, {len(different)} different ones, {len(chosen)} to try")
         for i in chosen:
             order = different[i]
             wires = Model(cell, order, landing, sideways).solve(conflicts)
+            unknown += wires is None
             if wires:
                 can += 1
                 say(f"  order {i}, spread {spread(order)}: {' '.join(c[0] for c in order)}")
@@ -654,7 +655,7 @@ def search(name, landing=3, sideways=False, gaps=None, some=slice(None), conflic
                     least, plan = cost, plan_of(cell, order, wires)
                     tell(f"  order {i}: cost {cost}{', nothing cheaper for this order' if proven else ''}, {time.time() - start:.0f} s")
                     tell(show(name, cost, plan))
-        tell(f"  {can} of these orders can be wired, {time.time() - start:.0f} s")
+        tell(f"  {can} of these orders can be wired, {unknown} undecided, {time.time() - start:.0f} s")
         if plan:
             break
     return least, plan

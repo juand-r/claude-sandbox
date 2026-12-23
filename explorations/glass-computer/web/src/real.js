@@ -64,6 +64,12 @@ class Ring {
 
   colour([x, y]) { return (this.page.machine.engine.ram[(y * SCREEN_W + x) >> 4] >>> (2 * (x & 15))) & 3; }
   ask() {
+    const { machine } = this.page;
+    if (!machine.paused) {                         // the answer looks at the finished picture, and in it the piece may have moved on
+      machine.paused = true;
+      this.pixel = this.onPiece() ?? this.pixel;
+      machine.paused = false;
+    }
     const [x, y] = this.pixel;
     this.page.lenses.open("answer", { x, y });
   }
@@ -101,8 +107,8 @@ class Ring {
 
   /** The lit pixel closest to the middle of the highest square of the piece. */
   onPiece() {
-    const { machine } = this.page, awake = !(machine.engine.words[machine.engine.busWord.stall] & 1);
-    if (awake) return this.pixel;                  // the program is at work, and the picture and the variables may not agree
+    const { machine } = this.page;
+    if (machine.awake) return this.pixel;                  // the program is at work, and the picture and the variables may not agree
     const squares = this.piece.squares()?.filter(([, row]) => row >= 0);
     if (!squares?.length) return null;
     const [column, row] = squares[0], middle = (SQUARE - 1) / 2, far = ([x, y]) => Math.hypot(x % SQUARE - middle, y % SQUARE - middle);

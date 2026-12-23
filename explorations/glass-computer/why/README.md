@@ -140,7 +140,7 @@ if it returns `false`. With `since` only the presses after this cycle count, for
 - `history.record(k)`: which bytes the program wrote in second k, and which it changed.
 
 Before you let the visitor ask, let the machine run to the end of its tick (`momentOf(history, cycle).cycle` says where that is).
-Then the picture that he sees is finished, and it is the picture that is compared.
+Then the picture on the screen is finished, and it is the picture that is compared.
 
 ## How the story is chosen
 
@@ -189,8 +189,9 @@ column, because where something is says more to a player. For a dark pixel it is
 ## What the sentences may say
 
 Only what stands in the program or was measured: comments, names, values and times. The comment of a statement explains what it
-did. If it has none, the comment of the variable or of the function is told, once in a story. So the comments of a program are
-part of its answers, and `game/blocks.pane` is written for that.
+did. If it has none, the comment of the variable or of the function is told, once in a story. A number from a table comes with the
+comment of the table, and a loop with that of its line or of the constant that says how far it goes. So the comments of a program
+are part of its answers, and `game/blocks.pane` is written for that.
 
 ## Limits
 
@@ -201,6 +202,8 @@ part of its answers, and `game/blocks.pane` is written for that.
 - "`column` had gone from 3 to 5 in 2 steps" names all steps of one statement in one direction. Steps back begin a new sentence.
 - Most steps in the middle of a fall are "not needed", because the piece would have moved a tick later. The check of the key
   press is the one that matters.
+- A number that stands in the painting statement itself, as in `screen[40] = 3`, is not told as a reason. The first step shows
+  the line.
 - The words are made for programs like this game. A program without comments gets stories that are true but dry.
 
 ## Numbers
@@ -479,3 +482,4 @@ Why this colour?
     node tests/why/stories.mjs read long 10 7    ten random stories of a recorded game, with their checks
     node tests/why/stories.mjs count long 100 7  how the checks of a hundred stories come out
     node tests/why/stories.mjs speed long 100 7  how long they take
+    node --expose-gc tests/why/stories.mjs size long 10     how much memory the history of ten minutes needs

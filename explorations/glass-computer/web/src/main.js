@@ -206,7 +206,7 @@ function pin(thing, x, y) {
   pinned = thing;
   hovered = null;
   dimmed = light(thing) > 0;
-  ui.showCard(thing && { ...thing, actions: thing.actions.map(([label, place]) => [label, () => go(place)]) }, x, y, true);
+  ui.showCard(thing && { ...thing, actions: thing.actions.map(([label, to]) => [label, typeof to === "function" ? to : () => go(to)]) }, x, y, true);
 }
 function hover(x, y) {
   if (pinned || camera.moving || dive.on) return;

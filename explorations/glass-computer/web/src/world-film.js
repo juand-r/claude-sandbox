@@ -5,16 +5,19 @@
 // still for a moment at everything that has a name.
 //
 // The film begins while the worker still looks for what it will show. If the next scene is not
-// known yet, the present one stands a little longer.
+// known yet, the present one stands a little longer. A broken gate has a film of the same kind,
+// which begins at this gate.
 import { KEY_DELAY } from "../../why/history.mjs";
 import { TICK } from "./engine.js";
 
 const PAD_SEEN = 2600, FLIPFLOPS_SEEN = 1000;          // lambda; how much of the chip is in view beside the thing itself
 const THING_SEEN = [900, 600];                         // the same for a variable or a pixel
+const GATE_SEEN = [700, 420];                          // and for a gate
 const ROWS_SEEN = 22;                                  // rows of the program in view where the ways part
 const STEPS = 9;                                       // instructions before the ways part that are shown one by one
 const HOLD = 1.4;                                      // seconds for which time stands still at a moment that has a name
 const HOMEWARD = 1.4, THROUGH = 0.9;                   // seconds: at least until the first of these moments, while the camera goes back; and for the whole tick after that
+const LATER = 2;                                       // seconds for a moment that comes long after the others
 const REEL = 44;                                       // moments of the last scene
 const REEL_SHARE = 0.72;                               // part of the last scene in which time runs; then it stands still
 const EASE = (t) => t * t * (3 - 2 * t);
@@ -31,7 +34,8 @@ export const placeOf = (places, { place }) => around((place.places ?? [place]).m
 /** The same with as much around it as one wants to see. */
 export function viewRect(places, moment) {
   const rect = placeOf(places, moment), row = places.instruction(0);
-  return { wire: () => around([rect], PAD_SEEN, PAD_SEEN * 0.6), ways: () => around([rect], 0, ROWS_SEEN * (row[3] - row[1])) }[moment.id]?.() ?? around([rect], ...THING_SEEN);
+  const pad = () => around([rect], PAD_SEEN, PAD_SEEN * 0.6), gate = () => around([rect], ...GATE_SEEN);
+  return { wire: pad, stop: pad, gate, clash: gate, ways: () => around([rect], 0, ROWS_SEEN * (row[3] - row[1])) }[moment.id]?.() ?? around([rect], ...THING_SEEN);
 }
 
 /** Time on the logarithmic clock from one cycle to another, with a stop at every moment in between.
@@ -56,36 +60,66 @@ export function clockThrough({ zero, from, to, moments }) {
 }
 
 /** The scenes that can be shown as soon as both worlds stand at the press. A scene is
- *  { id, seconds, view, flight, say, at(u) }
+ *  { id, seconds, view, flight, say, start, at(u), from }
  *    view, flight   where the camera goes, as a function, or null to stay, and the seconds that it takes
  *    say            the words under the picture, or a function of u
- *    at(u)          the cycle to be shown at the part u of the scene, from 0 to 1 */
+ *    start          the cycle that is shown at first, if it is too far away to run there. It comes from the worker
+ *    at(u)          the cycle to be shown at the part u of the scene, from 0 to 1
+ *    from           only in the last scene: it goes from this cycle to the present, in steps */
 export function firstScenes({ change: { press }, places, camera, inspector, chip, until }, question, wire) {
   const { down } = press, last = until - 1, flipflops = ["k1", "k2"].map((name) => places.cellRect(inspector.driver[chip.netIndex.get(`${name}[${press.key}]`)]));
   return [
-    { id: "question", seconds: 2, flight: 1.8, view: () => camera.viewOf(viewRect(places, wire), 0), say: question.short, at: () => down },
+    { id: "question", seconds: 2, flight: 1.8, view: () => camera.viewOf(viewRect(places, wire), 0), say: question, at: () => down },
     { id: "wire", seconds: 1.5, flight: 0, view: null, say: wire.short, at: () => down },
     // The key passes from one to the other after the camera has come near.
     { id: "flipflops", seconds: 2.4, flight: 1.2, view: () => camera.viewOf(around(flipflops, FLIPFLOPS_SEEN, FLIPFLOPS_SEEN * 0.6), 0), say: "Then two flip-flops, one clock cycle after the other.", at: (u) => Math.min(last, down + (u < 0.4 ? 0 : u < 0.65 ? 1 : KEY_DELAY)) },
   ];
 }
+/** The same for a broken gate: the gate and what surrounds it. */
+export function questionScene({ change: { cell, from }, places, camera }, question) {
+  return { id: "question", seconds: 2.8, flight: 1.6, view: () => camera.viewOf(viewRect(places, { id: "gate", place: { cell } }), 0), say: question, at: () => from };
+}
+
+/** The instructions before the ways part, one by one, and the two after it. */
+function waysScene({ places, camera, until }, ways, zero, before) {
+  const last = until - 1, first = Math.max(zero, ways.cycle - STEPS), at = (u) => Math.min(last, first + Math.round(clamp((u - 0.3) / 0.25) * (ways.cycle - first)));
+  return { id: "ways", seconds: 2.7, flight: 1.2, start: first, view: () => camera.viewOf(viewRect(places, ways), 0.02), say: (u) => (at(u) < ways.cycle ? before : ways.short), at };
+}
+/** The whole chip, while time runs through a tick on the logarithmic clock. */
+function spreadScene({ home }, { zero, from, to, moments, said }) {
+  const clock = clockThrough({ zero, from, to, moments }), { seconds } = clock;
+  return { id: "spread", seconds, flight: 1.4, view: home, say: (u) => (clock.moment(u * seconds) ?? { short: said }).short, at: (u) => clock.at(u * seconds) };
+}
+const endScene = (view, end, from) => ({ id: "end", seconds: 3.4, flight: 1.4, view, say: (u) => (u > 0.35 ? end.short : null), at: null, from });
 
 /** The rest: where the ways part, how the difference spreads, and what has become of it.
  *  known: { moments, look, end }, see worlds.js. */
-export function laterScenes({ change: { press }, places, camera, home, until }, { moments, look, end }) {
-  const by = Object.fromEntries(moments.map((m) => [m.id, m])), { ways } = by, zero = look ?? press.down, last = until - 1, scenes = [];
+export function laterScenes(worlds, { moments, look, end }) {
+  const { change: { press }, home, until } = worlds, { ways } = Object.fromEntries(moments.map((m) => [m.id, m])), zero = look ?? press.down, last = until - 1, scenes = [];
   // While time is logarithmic it passes through the tick in which the program looked at the key, then on to now.
-  const from = (ways?.cycle ?? zero + 1) - zero, worked = Math.min(last - zero, TICK), spreads = ways && worked > from;
-  if (ways) {
-    const first = Math.max(zero, ways.cycle - STEPS), at = (u) => Math.min(last, first + Math.round(clamp((u - 0.3) / 0.25) * (ways.cycle - first)));
-    scenes.push({ id: "ways", seconds: 2.7, flight: 1.2, view: () => camera.viewOf(viewRect(places, ways), 0.02), say: (u) => (at(u) < ways.cycle ? "The program looks at the keys." : ways.short), at });
+  const worked = Math.min(last - zero, TICK), spreads = ways && worked > ways.cycle - zero;
+  if (ways) scenes.push({ ...waysScene(worlds, ways, zero, "The program looks at the keys."), start: null });       // near enough to run there
+  if (spreads) scenes.push(spreadScene(worlds, { zero, from: ways.cycle, to: zero + worked, moments: moments.filter(({ cycle }) => cycle > ways.cycle && cycle <= zero + worked), said: ways.short }));
+  return [...scenes, endScene(spreads ? null : home, end, Math.min(until, zero + Math.max(1, worked)))];
+}
+
+/** The same for a broken gate. What it does may begin at any time, and there may be no more than one wire to show. */
+export function brokenScenes(worlds, { moments, look, end, firsts }) {
+  const { change: { from }, home, until, places, camera, data: { netlist }, chip, inspector } = worlds, zero = look ?? from, soon = Math.min(until - 1, zero + TICK), scenes = [];
+  const [gate, ...others] = moments[0]?.id === "gate" ? moments : [null, ...moments];
+  let shown = zero;
+  if (gate) {
+    const touched = () => firsts.wire.nets.map((n) => inspector.driver[chip.netIndex.get(netlist.nets[n])]).filter((c) => c >= 0).map((c) => places.cellRect(c));
+    scenes.push({ id: "gate", seconds: 2.6, flight: 1.3, start: gate.cycle, view: () => camera.viewOf(around([placeOf(places, gate), ...touched()], ...GATE_SEEN), 0.05), say: gate.short, at: null });
   }
-  if (spreads) {
-    const clock = clockThrough({ zero, from: ways.cycle, to: zero + worked, moments: moments.filter(({ cycle }) => cycle > ways.cycle && cycle <= zero + worked) }), { seconds } = clock;
-    scenes.push({ id: "spread", seconds, flight: 1.4, view: home, say: (u) => (clock.moment(u * seconds) ?? ways).short, at: (u) => clock.at(u * seconds) });
+  const early = others.filter(({ cycle }) => cycle <= soon), before = "The program goes on as before.";
+  if (early[0]?.id === "ways") { const ways = early.shift(); scenes.push(waysScene(worlds, ways, zero, before)); shown = ways.cycle; }
+  if (early.length) { scenes.push({ ...spreadScene(worlds, { zero, from: Math.max(shown, zero + 1), to: soon, moments: early, said: scenes.at(-1)?.id === "ways" ? null : gate?.short }), start: shown }); shown = soon; }
+  for (const moment of others.filter(({ cycle }) => cycle > soon)) {
+    scenes.push(moment.id === "ways" ? waysScene(worlds, moment, zero, before) : { id: moment.id, seconds: LATER, flight: 1.2, view: home, start: moment.cycle, say: moment.short, at: null });
+    shown = moment.cycle;
   }
-  scenes.push({ id: "end", seconds: 3.4, flight: 1.4, view: spreads ? null : home, say: (u) => (u > 0.35 ? end.short : null), from: Math.min(until, zero + Math.max(1, worked)), at: null });
-  return scenes;
+  return [...scenes, endScene(moments.length ? home : null, end, Math.min(until, Math.max(shown, zero + 1)))];
 }
 
 /** Cycles for the last scene, evenly spaced on the logarithmic clock. Where they are more than a tick apart it is
@@ -103,7 +137,7 @@ export function reelOf({ zero, from, until }, workingAt, count = REEL) {
 export class Film {
   /** worlds: the lens. The first flight, to the pad, needs nothing from the worker. */
   constructor(worlds) {
-    Object.assign(this, { worlds, scenes: [], complete: false, k: -1, t: 0, said: null, flight: 0, cycles: [], reel: [], wound: -1, ears: new AbortController() });
+    Object.assign(this, { worlds, scenes: [], complete: false, k: -1, t: 0, said: null, flight: 0, states: new Map(), cycles: [], wound: -1, ears: new AbortController() });
     worlds.growth.growing = true;
     // Whoever touches the chip wants to go his own way, and his touch counts already. A key only ends the film:
     // it would else be a key of the game, and the record would be cut off here.
@@ -117,23 +151,23 @@ export class Film {
     this.scenes.push(...scenes);
     if (!complete) return;
     this.complete = true;
-    const { look, change, moments, until } = this.worlds, { from } = this.scenes.at(-1), working = moments.find(({ id }) => id === "number") ?? moments.find(({ id }) => id === "ways");
-    this.cycles = reelOf({ zero: look ?? change.press.down, from, until }, working?.cycle ?? from);
-    this.fetch();
+    const { look, change, moments, until } = this.worlds, { from } = this.scenes.at(-1), working = ["number", "ways", "gate"].map((name) => moments.find(({ id }) => id === name)).find(Boolean);
+    this.cycles = reelOf({ zero: look ?? change.from, from, until }, working?.cycle ?? from);
+    this.fetch([...scenes.map(({ start }) => start ?? null).filter((cycle) => cycle !== null), ...this.cycles]);
   }
-  /** The states of the last scene, one after the other, while the earlier ones are shown. */
-  async fetch() {
-    const { worlds } = this, { split } = worlds;
-    for (const cycle of this.cycles) {
+  /** The states that the scenes need, one after the other, while the earlier ones are shown. */
+  async fetch(cycles) {
+    const { worlds, states } = this, { split } = worlds;
+    for (const cycle of cycles) {
       if (worlds.film !== this) return;
-      this.reel.push(await split.both(cycle));
+      if (!states.has(cycle)) states.set(cycle, await split.both(cycle));
     }
   }
 
   frame(dt) {
-    const { worlds, scenes } = this;
+    const { worlds, scenes, states } = this, next = scenes[this.k + 1];
     this.t += dt;
-    const isOver = this.k < 0 || (this.t >= scenes[this.k].seconds && (this.k < scenes.length - 1 || this.complete));
+    const isReady = next ? (next.start ?? null) === null || states.has(next.start) : this.complete, isOver = this.k < 0 || (this.t >= scenes[this.k].seconds && isReady);
     if (isOver && this.k === scenes.length - 1) {
       if (this.complete && this.wound === this.cycles.length - 1) worlds.leaveFilm();
       return;
@@ -141,18 +175,21 @@ export class Film {
     if (isOver) { this.k++; this.t = 0; this.enter(scenes[this.k]); }
     const scene = scenes[this.k], u = clamp(this.t / scene.seconds), said = typeof scene.say === "function" ? scene.say(u) : scene.say;
     if (said !== this.said) { worlds.ui.showCaption(said && said.replace(/`([^`]*)`/g, "\u201c$1\u201d")); this.said = said; }
-    if (scene.at) worlds.runTo(scene.at(u)); else this.wind(u);
+    if (scene.at) worlds.runTo(scene.at(u)); else if (scene.from !== undefined) this.wind(u);
   }
-  enter({ view, flight }) {
+  enter({ view, flight, start = null }) {
+    if (start !== null) this.worlds.put(this.states.get(start));
     if (!view) return;
     const mine = ++this.flight;                        // a flight that a later scene has ended is no interruption
     this.worlds.go(view, { seconds: flight }).then((arrived) => { if (!arrived && mine === this.flight && this.worlds.film === this) this.worlds.leaveFilm(); });
   }
   /** Shows the state of the reel that belongs to this part of the last scene. */
   wind(u) {
-    const at = Math.min(this.reel.length - 1, Math.floor(u / REEL_SHARE * this.cycles.length));
+    const { cycles, states } = this;
+    let at = Math.min(cycles.length - 1, Math.floor(u / REEL_SHARE * cycles.length));
+    while (at > this.wound && !states.has(cycles[at])) at--;       // not here yet
     if (at <= this.wound) return;
     this.wound = at;
-    this.worlds.put(this.reel[at]);
+    this.worlds.put(states.get(cycles[at]));
   }
 }

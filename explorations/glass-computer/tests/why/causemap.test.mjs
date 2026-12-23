@@ -11,7 +11,7 @@ import { causeMap, NOBODY } from "../../why/causemap.mjs";
 import { History, presses } from "../../why/history.mjs";
 import { screenOf } from "../../why/moment.mjs";
 import { padsWithout, plainRun, rest } from "./plain.mjs";
-import { GAMES, played, randomFrom } from "./play.mjs";
+import { GAMES, played, program, randomFrom } from "./play.mjs";
 
 const SECOND = 2 ** 20, SECONDS = 8, MOMENTS = 3;
 
@@ -46,6 +46,18 @@ for (const file of GAMES) {
     }
   });
 }
+
+test("a key that goes down in the very cycle of a snapshot", () => {
+  const history = new History(program(GAMES[0]));
+  for (const [cycles, keys] of [[SECOND, 1], [SECOND / 8, 0], [SECOND, 0]]) {
+    history.advance(cycles);
+    history.setKeys(keys);
+  }
+  assert.ok(history.snapshots.some(({ cycle }) => cycle === presses(history)[0].down));
+  const { owner } = causeMap(history, history.cycle);
+  assert.deepEqual([...owner], byBruteForce(history, history.cycle).owner);
+  assert.ok(owner.includes(0));
+});
 
 test("only the presses since a moment, step by step, and a stop on the way", () => {
   const history = played(GAMES[0], SECONDS, 6), { owner, presses: all } = causeMap(history, history.cycle);
