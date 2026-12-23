@@ -75,3 +75,17 @@ mornings, longest in autumn; it is torn into patches that drift.
 
 At night the fog is lit by the lamps of the city. The nearest 72 lamps get a halo each: light that is scattered once on its way to the eye falls off with 1 / distance from the lamp. It is drawn only
 in fog or mist.
+
+## Cost
+
+Counted, not timed on a graphics card (there was none). At 1080p, tier `high`, per frame:
+
+| Part | Texture reads, millions |
+|---|---|
+| tiles of the next key frame and rows of the shadow map | 0.15 clear, 0.5 fair, 0.6 broken, 1.2 overcast, 1.3 rain, 1.5 snow |
+| small picture of the finished sky | about 0.5 |
+| sky pass | 8 for each pixel of sky |
+| haze pass | 3 for each pixel |
+
+Memory: about 30 MB of textures at 1080p, 25 of them the three key frames. On the main thread the light for the hour takes about 0.1 ms, an answer of the sky worker
+(they come only while the sun or the haze changes) another 0.1 ms; everything else is below what the clock of the browser can measure. Rain is one draw of 24 000 triangles, snow one of 33 000, splashes one of 2 000.
