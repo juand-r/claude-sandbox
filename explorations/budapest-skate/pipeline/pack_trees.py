@@ -22,6 +22,7 @@ from rasterio.transform import from_origin
 import objects_canopy
 import objects_crowns
 import packlib as P
+from pack_ground import load_part
 
 CELLS = 128
 CELL = P.REGION / CELLS                                            # 8 m
@@ -45,8 +46,8 @@ def morton(i, j):
 
 def load():
     """Trees and forests of the objects step; fences and hedges of the ground step by region."""
-    d, g = P.load("objects.pkl"), P.load("ground.pkl")
-    return d["tree"], d["forest"], {r: g[r]["fence"] for r in P.regions()}
+    d = P.load("objects.pkl")
+    return d["tree"], d["forest"], {r: load_part(*r)["fence"] for r in P.regions()}
 
 
 class Canopy:

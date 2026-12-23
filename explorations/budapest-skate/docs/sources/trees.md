@@ -18,7 +18,7 @@ Birch bark is painted by code (`pipeline/trees/bark.py`).
 ## Everything else is our own
 - Shapes of the trees: grown by `pipeline/trees/grow.py`. The growth by competing for free points in space follows the idea of A. Runions, B. Lane and P. Prusinkiewicz,
   "Modeling Trees with a Space Colonization Algorithm" (2007); the program is written from scratch.
-- Leaves and twigs: drawn by code (`pipeline/trees/leaves.py`, `pipeline/trees/twigs.py`) from the outlines that botanical descriptions give for each species.
+- Leaves and twigs: drawn by code (`pipeline/trees/leaves.py`, `pipeline/trees/twigs.py`) ; the outline and size of each species' leaf are our own drawing from general knowledge, not traced from a picture.
 - Grass, flowers, fallen leaves, tree pits: made in the shader (`web/src/world/grass_shaders.js`).
 
 ## Places of the trees

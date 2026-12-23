@@ -17,7 +17,7 @@ export class TreeModels {
     const { gpu } = this.g, gl = gpu.gl, r = await fetch(DATA + 'trees/trees.json'); if (!r.ok) throw new Error('data/trees/trees.json: ' + r.status);
     const info = this.info = await r.json(), packed = !!gpu.ext.rgtc, drop = packed ? 0 : 1, side = info.layerSize >> drop, n = info.layers.length;
     this.instances = gpu.buffer(maxInstances * 48, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW);
-    const tex = (s) => gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: packed ? RGTC2 : gl.RG8, w: s, h: s, d: n, levels: Math.log2(s) - 1, filter: gl.LINEAR_MIPMAP_LINEAR, wrap: gl.REPEAT, aniso: 2 });
+    const tex = (s) => gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: packed ? RGTC2 : gl.RG8, bytes: packed ? 1 : 2, w: s, h: s, d: n, levels: Math.log2(s) - 1, filter: gl.LINEAR_MIPMAP_LINEAR, wrap: gl.REPEAT, aniso: 2 });
     this.twig = tex(side); this.twigN = tex(side / 2); this.layersLeft = n;
     const worker = new Worker(new URL('./tree_worker.js', import.meta.url), { type: 'module' });
     await new Promise((done, fail) => {

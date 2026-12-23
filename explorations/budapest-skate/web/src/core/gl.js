@@ -267,7 +267,6 @@ const G = WebGL2RenderingContext;
 const BYTES = {
   [G.RGBA8]: 4, [G.SRGB8_ALPHA8]: 4, [G.RGB10_A2]: 4, [G.R11F_G11F_B10F]: 4, [G.RGBA16F]: 8, [G.RGBA32F]: 16, [G.RG16F]: 4, [G.R16F]: 2,
   [G.R32F]: 4, [G.RG8]: 2, [G.R8]: 1, [G.DEPTH_COMPONENT16]: 2, [G.DEPTH_COMPONENT24]: 4, [G.DEPTH_COMPONENT32F]: 4,
-  [G.RGB565]: 2, 0x8DBD: 1,                                       // 0x8DBD: RGTC2, two channels in blocks of 4 x 4 (EXT_texture_compression_rgtc)
   [G.RGBA8UI]: 4, [G.RGBA16UI]: 8, [G.RGBA32UI]: 16, [G.R16UI]: 2, [G.R32UI]: 4,
 };
 

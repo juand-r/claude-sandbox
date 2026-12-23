@@ -288,21 +288,3 @@ void main() {
   o = vec4(1.0, b, 0.0, 1.0); o1 = vec4(nn.x * 0.5 + 0.5, min(1.0, vAo * shade), nn.y * 0.5 + 0.5, 1.0);
 #endif
 }`;
-// Two channels of a finished picture as blocks of the format RGTC2 (BC5): for each channel the largest and the smallest value of 4 x 4 texels and sixteen
-// numbers of three bits; one block is one texel of an integer target (tree_impostors.js, tested against the decoder in tests/trees.page.mjs).
-export const PRESS_FS = `
-uniform sampler2D tIn; uniform int uLevel; layout(location = 0) out uvec4 o;
-uvec2 block(float v[16]) {
-  float lo = 1.0, hi = 0.0; for (int i = 0; i < 16; i++) { lo = min(lo, v[i]); hi = max(hi, v[i]); }
-  uvec2 w = uvec2(uint(hi * 255.0 + 0.5) | uint(lo * 255.0 + 0.5) << 8, 0u); if (hi - lo < 0.5 / 255.0) return w;
-  for (int i = 0; i < 16; i++) {
-    uint s = uint((hi - v[i]) / (hi - lo) * 7.0 + 0.5), c = s == 0u ? 0u : s == 7u ? 1u : s + 1u; int at = 16 + 3 * i;                    // the numbers begin at bit 16
-    if (at < 32) w.x |= c << at; if (at >= 32) w.y |= c << (at - 32); else if (at > 29) w.y |= c >> (32 - at);
-  }
-  return w;
-}
-void main() {
-  ivec2 p = ivec2(gl_FragCoord.xy) * 4; float a[16], b[16];
-  for (int i = 0; i < 16; i++) { vec2 t = texelFetch(tIn, p + ivec2(i & 3, i >> 2), uLevel).rg; a[i] = t.r; b[i] = t.g; }
-  o = uvec4(block(a), block(b));
-}`;

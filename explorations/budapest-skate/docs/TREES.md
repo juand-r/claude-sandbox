@@ -9,11 +9,11 @@ Trees, forests, hedges, grass, flowers, fallen leaves. Two features: `Trees` (`w
 | Shapes | `pipeline/trees/` (`build.py`) | grows 29 shapes and paints leaves, twigs and bark -> `web/data/trees/` (`models.bin`, three `.webp`, `trees.json`) |
 | Places | `pipeline/pack_trees.py` | `objects.pkl` (trees, forests) and `ground.pkl` (hedges) -> arrays `tr*`, `tf*` in each region file |
 | Growing | `web/src/world/tree_field.js` | in the city worker: puts trees on the ground, grows forests from a map with 8 m cells |
-| Low plants | `web/src/world/tree_ground.js` | in the city worker: squares of 4 m with green ground, which tree drops its leaves where, turn of tree pits |
+| Low plants | `web/src/world/tree_ground.js` | what grows on which look of the ground (`PLANTS`); in the city worker: squares of 4 m with something on them, which tree drops its leaves where, turn of tree pits |
 | Drawing | `trees.js`, `tree_shaders.js`, `tree_models.js`, `tree_impostors.js` | levels of detail, seasons, wind, shadows |
 | Collision | `tree_trunks.js` | trunks and hedges within 60 m of the skater become part of `g.solid.world` |
 
-Rebuild the shapes with `pipeline/trees/build.py` (about 4 minutes) and the places with `pipeline/pack_trees.py`, then `pipeline/pack.py`.
+Rebuild the shapes with `pipeline/trees/build.py` and the places with `pipeline/pack_trees.py`, then `pipeline/pack.py`. Without `ground.pkl` there are no hedges, and `pack_trees.py` stops.
 
 ## Levels of detail of a tree
 1. **Mesh** (3000 to 7000 triangles) while the tree is higher than 430 pixels: tubes of bark and cards with twigs.
@@ -24,8 +24,11 @@ Rebuild the shapes with `pipeline/trees/build.py` (about 4 minutes) and the plac
 The levels change into each other with a dither pattern that temporal anti-aliasing smooths. Where many trees stand close together, all distances shrink (`tight`) until the meshes
 in the picture fit into 270 thousand triangles (times `q.trees`). In the distance the woods become thinner and the remaining trees wider.
 
-The views are not downloaded. The browser takes them from the light mesh when a shape is first needed, and again when the leaves come or fall. The same is done for four outlines
-as the sun sees them; these throw the shadows. Only trees within 42 m throw the shadow of their mesh, into the first cascade.
+The views are not downloaded. The browser takes them from the light mesh when a shape is first needed, and again when the leaves come or fall; the graphics chip presses them into
+BC5 blocks where it can (`core/compress.js`). The same is done for four outlines as the sun sees them; these throw the shadows. Only trees within 42 m throw the shadow
+of their mesh, into the first cascade.
+
+The records of the trees lie in one texture that starts with 128 rows (2 MB) and grows when a region needs more; the Buda hills need the most, 326 rows at 2000 m.
 
 ## Coverage of leaves
 Edges are decided by comparing the coverage of the twig picture with a noise that changes every frame. The smaller versions of a picture hold the mean coverage and are used as they
@@ -38,8 +41,9 @@ deviation. `tree_models.js` writes one row of colours for each species into a sm
 ## Low plants
 Nothing is stored for a blade of grass. For each square of 4 m within 42 m the vertex shader throws tufts that are always the same ones, and finds the ground in a map (384 x 384 texels,
 96 m) that is drawn from above when the camera has moved on by 8 m. A tuft is six strips of five blades, three flowers or six fallen leaves. Where the blades end, nothing changes in colour,
-because the ground shader uses the same function (`lawn()` in `grass_shaders.js`).
+because the ground shader uses the same function (`lawn()` in `grass_shaders.js`) and the same colours (`ground_look.py`). Yards and gardens have places without grass (`trodden()`), and the
+blades leave them out.
 
 ## Checks
-- `node --test tests/trees.test.mjs`: placement, forests, squares, texture blocks.
+- `node --test tests/trees.test.mjs`: placement, forests, squares, texture blocks. `python tests/test_trees.py`: the packer. `node tests/trees.page.mjs`: pressed pictures equal the drawn ones.
 - `g.trees.only = 0 | 1 | 2` in the console draws every tree with one level of detail, to compare them.

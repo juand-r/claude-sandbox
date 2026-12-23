@@ -1,4 +1,4 @@
-// Pictures of the trees on the graphics chip: the pressed blocks give the views back, and crowns keep their coverage in the smaller versions.
+// Pictures of the trees on the graphics chip: the compressed blocks give the views back, and crowns keep their coverage in the smaller versions.
 //   node tests/trees.page.mjs
 import assert from 'node:assert/strict';
 import { open } from '../tools/shot.mjs';
@@ -8,7 +8,7 @@ const g = await open({ size: '320x180', tier: 'low', quiet: true });
 try {
   const got = await g.page.evaluate(async () => {
     const { FULLSCREEN_VS } = await import('./src/core/gl.js'), { gpu, trees } = window.game, gl = gpu.gl, p = trees.pictures, n = p.view.w, out = [];
-    if (!p.packed) return out;
+    if (!p.pack) return out;
     const show = gpu.program('testShow', FULLSCREEN_VS, 'uniform sampler2DArray tIn; uniform ivec2 uAt; layout(location = 0) out vec4 o; void main() { o = vec4(texelFetch(tIn, ivec3(ivec2(gl_FragCoord.xy), uAt.x), uAt.y).rg, 0.0, 1.0); }');
     await gpu.allReady(); const fb = gpu.target([gpu.texture({ format: gl.RGBA8, w: n, h: n, filter: gl.NEAREST })]), read = (s) => { const a = new Uint8Array(s * s * 4); gl.readPixels(0, 0, s, s, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
     for (const set of [0, 5, 12]) {
@@ -24,7 +24,7 @@ try {
   });
   if (!got.length) console.log('SKIPPED: this browser has no texture blocks of the format RGTC');
   for (const x of got) {
-    assert.ok(x.worst <= STEP && x.mean < 4, 'pressed picture differs: ' + JSON.stringify(x)); const first = got.find((y) => y.set === x.set && y.level === 0).cover;
+    assert.ok(x.worst <= STEP && x.mean < 4, 'compressed picture differs: ' + JSON.stringify(x)); const first = got.find((y) => y.set === x.set && y.level === 0).cover;
     assert.ok(first > 0.05 && first < 0.8, `coverage of set ${x.set}: ${first}`); assert.ok(Math.abs(x.cover - first) < 0.015, `coverage changes from ${first} to ${x.cover} at level ${x.level}`);
   }
   assert.deepEqual(g.errors, []);
