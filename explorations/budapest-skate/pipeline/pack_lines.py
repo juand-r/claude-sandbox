@@ -37,6 +37,7 @@ INNER = {"eclectic", "secession", "baroque", "palace", "church"}
 ESTATE = {"slab60", "panel", "socreal"}
 WORKS = {"industrial_brick", "industrial_shed", "box"}
 SOFT = {"grass", "garden", "scrub", "forest", "sand", "dirt"}
+DRIVEN = {"road", "setts", "tram_paved"}
 WALKED = {"path", "sidewalk", "plaza", "road", "setts", "stairs", "tram_paved", "parking", "concrete"}
 TRACK = {"ballast", "tram_grass"}
 GAUGE = 1.505                                                      # between the middles of two rails
@@ -219,9 +220,20 @@ def thin(p):
     return p[keep]
 
 
+class Ground(Surface):
+    def ground(self, e, n):
+        """As in surface.py, but five times as fast: the polygons are prepared, not the points."""
+        out, geo = np.full(len(e), -1), self.tree.geometries
+        shapely.prepare(geo)
+        i, k = self.tree.query(shapely.points(e, n))
+        hit = shapely.intersects_xy(geo[k], np.asarray(e)[i], np.asarray(n)[i])
+        out[i[hit]] = k[hit]
+        return out
+
+
 class Region:
     def __init__(self, rx, rn, near):
-        self.rx, self.rn, self.near, self.s = rx, rn, near, Surface(rx, rn)
+        self.rx, self.rn, self.near, self.s = rx, rn, near, Ground(rx, rn)
         self.rows, self.waiting = [], []
         self.lost = {}
         guards = [shapely.linestrings(np.asarray(x["line"])[:, :2]) for k in ("railing", "fence") for x in self.s.part[k] if len(x["line"]) > 1 and x["kind"] != "handrail"]
@@ -298,6 +310,24 @@ class Region:
 
 
 # ---- fences and walls ----
+def clear_of(R, lines, classes, beside=0.0, step=1.0):
+    """The parts of each line that do not lie on ground of these classes.  beside: only where the ground is of these classes this far on both sides as well"""
+    if not lines:
+        return []
+    at = [np.linspace(0, lengths(c)[-1], max(int(lengths(c)[-1] / step), 1) + 1) for c in lines]
+    pts = [np.column_stack([np.interp(a, lengths(c), c[:, k]) for k in (0, 1)]) for a, c in zip(at, lines)]
+    on = np.isin(R.classes(np.concatenate(pts)), list(classes))
+    if beside:
+        side = np.concatenate([normals(p) for p in pts]) * beside
+        for d in (side, -side):
+            on &= np.isin(R.classes(np.concatenate(pts) + d), list(classes))
+    out = []
+    for c, a, hit in zip(lines, at, np.split(on, np.cumsum([len(a) for a in at])[:-1])):
+        edge = np.flatnonzero(np.diff(np.r_[1, hit.astype(int), 1]))                                   # free from edge[0] up to before edge[1], and so on
+        out.append([c] if not hit.any() else [cut(c, a[i], a[j - 1]) for i, j in zip(edge[::2], edge[1::2]) if a[j - 1] - a[i] > 1.5])
+    return out
+
+
 def plots(c, seed):
     """Lengths of street front with one owner: -> [(a, b, number)]"""
     total, at, out, i = lengths(c)[-1], 0.0, [], 0
@@ -310,7 +340,7 @@ def plots(c, seed):
 
 
 def barriers(R, part):
-    items = []                                                     # (line, entry, seed, guessed)
+    items = []                                                     # (line, entry, seed, front of a whole plot)
     for key in ("fence", "wall", "railing"):
         for x in part[key]:
             if x["kind"] == "handrail":
@@ -321,6 +351,10 @@ def barriers(R, part):
                 items += [(cut(c, a, b), x, (*seed, i), True) for a, b, i in plots(c, seed)]
             else:
                 items.append((c, x, x["id"], False))
+    # Plots and streets come from different sources: what stands in the middle of a street is left out.
+    whole = [i for i, x in enumerate(items) if x[1]["kind"] in ("fence", "hedge", "chain_link", "concrete", "wood", "brick", "wall")]
+    parts = dict(zip(whole, clear_of(R, [items[i][0] for i in whole], DRIVEN, 0.8, 0.5)))
+    items = [(c, x, seed, guess and c is line) for i, (line, x, seed, guess) in enumerate(items) for q in [parts.get(i, [line])] for c in q]
     if not items:
         return []
     look = [R.sides(c) for c, *_ in items]
@@ -333,7 +367,7 @@ def barriers(R, part):
     ends = []
     for k, (c, x, seed, guess) in enumerate(items):
         wet = "water" in (far_l[k], far_r[k], cl[k], cr[k]) or "quay" in (cl[k], cr[k])
-        if guess:
+        if x["id"] == "guess":
             kind, tint, h = of_plot(style[k], bool(hill[k]), rnd(seed, 1)), None, None
             h_of = 0.88 + 0.26 * rnd(seed, 3)
         else:
@@ -593,18 +627,6 @@ def steps(R, part, handrails):
 
 
 # ---- tracks ----
-def off_paving(R, lines):
-    """The parts of each line that do not cross a street or a path: there a rail lies level with the paving."""
-    at = [np.linspace(0, lengths(c)[-1], max(int(lengths(c)[-1]), 1) + 1) for c in lines]
-    pts = np.concatenate([np.column_stack([np.interp(a, lengths(c), c[:, k]) for k in (0, 1)]) for a, c in zip(at, lines)])
-    paved = np.split(np.isin(R.classes(pts), list(WALKED)), np.cumsum([len(a) for a in at])[:-1])
-    out = []
-    for c, a, on in zip(lines, at, paved):
-        edge = np.flatnonzero(np.diff(np.r_[1, on.astype(int), 1]))                                    # free from edge[0] up to before edge[1], and so on
-        out.append([cut(c, a[i], a[j - 1]) for i, j in zip(edge[::2], edge[1::2]) if a[j - 1] - a[i] > 1.5])
-    return out
-
-
 def tracks(R, part):
     """Rails that do not lie in paving, one line for each, and the sleepers below them."""
     rails = [np.asarray(r["line"], float)[:, :2] for r in part["rail"] if len(r["line"]) > 1 and not r["embedded"]]
@@ -614,7 +636,7 @@ def tracks(R, part):
     g = np.array([shapely.linestrings(x) for x in rails], object)
     tree, mid = shapely.STRtree(g), shapely.line_interpolate_point(g, 0.5, normalized=True)
     done = set()
-    free = off_paving(R, rails)
+    free = clear_of(R, rails, WALKED)                              # on a street or a path a rail lies level with the paving
     for i, c in enumerate(rails):
         for q in free[i]:
             R.line("rail", q, None, 0.13, shift=0.02)

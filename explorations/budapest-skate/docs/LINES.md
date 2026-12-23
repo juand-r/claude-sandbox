@@ -48,10 +48,14 @@ Not built: 219 flights that lead below the ground (the ground has no holes), and
 The map says it for 1 % only. `choose()` and `of_plot()` decide it, always the same for the same place: from the ground on both sides (sports pitch, playground, railway, cemetery, park), else from the style of the nearest house within 60 m and whether the plot lies on the hills of Buda.
 Fences in front of plots are cut every 13 to 24 m, and each owner has his own. The shares are guesses by eye, not counts. Openings of 3.3 to 6.4 m between two pieces in front of a house are drives and get a gate in 80 % of the cases; narrower openings stay open unless the map has a gate there.
 
+Pieces of fences and hedges that lie in the middle of a street are left out: plots and streets come from different sources, and about 3 % of the length did.
+
+Where people walk above a retaining wall higher than 1.1 m and the map has no railing, the wall gets one: cast iron within 120 m of water, bars elsewhere. The barrier of steel tube on tram platforms is not on the map either (`platforms()`): it stands on the street side of platforms that are 30 cm high in the ground step.
+
 Retaining walls: the terrain slopes where the wall has a step. The top lies 25 cm above the higher side (measured 1.2 m beside the wall), and at least 75 cm above the lower one. The walls of the castle: 90 cm above the ground 4 m inside.
 
 Heights and colours of the panels: usual sizes, from memory and photographs, none measured. Railings of the eight big bridges belong to their models; other bridges get theirs here.
 
 ## Tracks
 
-Rails that the map step does not call `embedded` lie on sleepers: foot of the rail 2 cm above the ground, top 15 cm above the ground (`terrain + lift of the ballast + 0.15`). Drawn up to 75 m; beyond that the flat drawing of `marks.js` stays. Rails in paving are drawn by `marks.js` alone, level with the street.
+Rails that the map step does not call `embedded` lie on sleepers: foot of the rail 2 cm above the ground, top 15 cm above the ground (`terrain + lift of the ballast + 0.15`). Drawn up to 85 m; beyond that the flat drawing of `marks.js` stays. `marks.js` leaves out its flat sleepers in the two finest maps (up to about 70 m), because they would lie between the real ones. Rails in paving, and where a street or a path crosses the track, are drawn by `marks.js` alone, level with the street.

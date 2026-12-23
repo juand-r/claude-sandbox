@@ -78,13 +78,13 @@ void main() {
     m.pattern = 0;
   }
   if (look == ${LOOK.leaf.toFixed(1)}) {
-    vec2 uv = vec2(vUv.x, vLeaf.y) + (abs(N.y) > 0.6 ? vec2(0.0, vUv.y) : vec2(0.0)); float near = saturate(1.6 - px / 0.02);
-    vec4 a = leaves(uv, 0.052); float lump = vnoise(vLeaf.xz * 3.1 + vLeaf.y * 2.7), old = vnoise(vLeaf.xz * 0.23 + 7.0);
+    vec2 uv = vec2(vUv.x, vLeaf.y) + (abs(N.y) > 0.6 ? vec2(0.0, vUv.y) : vec2(0.0)); float near = saturate(1.6 - px / 0.014);
+    vec4 a = leaves(uv, 0.036); float lump = vnoise(vLeaf.xz * 3.1 + vLeaf.y * 2.7), old = vnoise(vLeaf.xz * 0.23 + 7.0), tuft = vnoise(uv * 9.0) * 0.6 + vnoise(uv * 23.0) * 0.4;
     if (near > 0.0 && a.y > 0.62 + 0.5 * abs(dot(N, normalize(vRel))) ) discard;                                                         // the outline is torn
-    vec3 c = mix(m.c2, m.c, 0.45 + 0.55 * lump); c = mix(c, m.c3, smoothstep(0.55, 1.0, a.x) * 0.55 * near); c *= mix(1.0, 1.15 - 0.85 * a.y, near) * (0.82 + 0.36 * old);
+    vec3 c = mix(m.c2, m.c, 0.45 + 0.55 * lump); c = mix(c, m.c3, mix(0.12, smoothstep(0.55, 1.0, a.x) * 0.55, near)); c *= mix(0.72, 1.15 - 0.85 * a.y, near) * (0.55 + 0.9 * tuft) * (0.82 + 0.36 * old);
     c = mix(c, c * vec3(1.25, 0.92, 0.62) + 0.012, 0.5 * (1.0 - uSeason.x) + 0.25 * uSeason.y);                                          // winter: privet turns brownish and thin
-    s.albedo = c; s.rough = 0.62; s.model = MODEL_FOLIAGE; s.ao = mix(1.0, 1.0 - 0.7 * a.y, near) * mix(0.55, 1.0, smoothstep(0.0, 0.5, vSky.y)) * (0.7 + 0.3 * lump);
-    s.normal = normalize(N + (T * a.z + B * a.w) * near * 0.8 + (T * (lump - 0.5) + B * (old - 0.5)) * 0.5);
+    s.albedo = c; s.rough = 0.62; s.model = MODEL_FOLIAGE; s.ao = mix(0.66, 1.0 - 0.7 * a.y, near) * mix(0.55, 1.0, smoothstep(0.0, 0.5, vSky.y)) * (0.7 + 0.3 * lump);
+    s.normal = normalize(N + (T * a.z + B * a.w) * near * 0.8 + (T * (lump - 0.5) + B * (old - 0.5)) * 0.5 + (T * (tuft - 0.5) - B * (vnoise(uv * 11.0 + 5.0) - 0.5)) * 0.9);
   } else {
     applyPattern(s, m, vUv, T, B, px); s.albedo = mix(s.albedo, s.albedo * vTint * 2.0, m.tint);
     float foot = smoothstep(0.35, 0.0, vSky.y + 0.25 * vnoise(vUv * vec2(1.7, 0.6)) - 0.12);                                            // splashed dirt at the foot

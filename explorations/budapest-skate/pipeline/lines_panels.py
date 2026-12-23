@@ -30,7 +30,7 @@ LONG = 1.15                                                        # a panel may
 TINTS = {"none": "#ffffff", "green": "#2f4a3a", "black": "#26292a", "grey": "#7f8583", "white": "#d4d3cc", "brown": "#4c3527", "moss": "#4a5d45", "anthracite": "#3d4245", "rust": "#5b4437",
          "galvanised": "#9aa09f", "yellow": "#c9a227", "red": "#8f2f2a", "blue": "#2f4f77",
          "plaster_grey": "#b5b0a4", "plaster_yellow": "#cdb98a", "plaster_white": "#d6d2c6", "plaster_ochre": "#b99a6b", "plaster_rose": "#c3a593",
-         "wood_brown": "#6a4a31", "wood_grey": "#85796a", "wood_honey": "#97683c", "wood_dark": "#453426"}
+         "wood_brown": "#5e4c3e", "wood_grey": "#857b6e", "wood_honey": "#83694d", "wood_dark": "#43392f"}
 TINT = {k: i for i, k in enumerate(TINTS)}
 
 
@@ -46,7 +46,7 @@ def materials(k):
     k.material("concrete_old", "#8e897c", rough=0.95, vary=0.24)
     k.material("ashlar", "#a19b8c", rough=0.92, pattern="ashlar", size=(0.62, 0.31), line=0.014, vary=0.13, color2="#7f7766")
     k.material("rubble", "#938a79", rough=0.95, pattern="ashlar", size=(0.36, 0.19), line=0.022, vary=0.22, color2="#8c8473", lit=IVY)
-    k.material("rampart", "#9c9382", rough=0.95, pattern="ashlar", size=(0.48, 0.24), line=0.018, vary=0.22, color2="#8d8371", lit=IVY)
+    k.material("rampart", "#989286", rough=0.95, pattern="ashlar", size=(0.44, 0.21), line=0.016, vary=0.26, color2="#857f73", lit=IVY)
     k.material("coping", "#a5a094", rough=0.9, pattern="paving", size=(1.25, 9.0), line=0.008, vary=0.12)
     k.material("brick", "#8f5745", rough=0.92, pattern="brick", size=(0.26, 0.077), line=0.011, vary=0.16, color2="#a59c8d")
     k.material("plaster", "#ffffff", rough=0.95, tint=True, vary=0.12, lit=IVY)
@@ -531,9 +531,14 @@ def boom(k, L=4.0):
 
 
 # ---- tracks ----
-@panel("rail", 2.4, 0.05, 0.13, near=75, far=75, shade=0, edges=[(0, 0.13, "track")], solid=[(0, None, -0.036, 0.036, -0.02, 0.13)])
+@panel("rail", 2.4, 0.05, 0.13, near=28, far=85, shade=0, edges=[(0, 0.13, "track")], solid=[(0, None, -0.036, 0.036, -0.02, 0.13)])
 def rail(k, L=2.8):
     """Rail on sleepers; its foot lies on the sleeper 2 cm above the gravel."""
+    if k.lod:
+        for m, p in (("rail_side", [(0.068, 0.01), (0.034, 0.098), (0.036, 0.13)]), ("rail_head", [(0.036, 0.13), (-0.036, 0.13)]), ("rail_side", [(-0.036, 0.13), (-0.034, 0.098), (-0.068, 0.01)])):
+            with k.use(m):
+                k.sweep(p, [(0, 0), (L, 0)], caps=False)
+        return
     for m, p in (("rail_side", [(0.068, 0.0), (0.068, 0.020), (0.012, 0.034), (0.010, 0.085), (0.034, 0.098), (0.036, 0.125)]), ("rail_head", [(0.036, 0.125), (0.026, 0.13), (-0.026, 0.13), (-0.036, 0.125)]),
                  ("rail_side", [(-0.036, 0.125), (-0.034, 0.098), (-0.010, 0.085), (-0.012, 0.034), (-0.068, 0.020), (-0.068, 0.0)])):
         with k.use(m):
@@ -542,9 +547,13 @@ def rail(k, L=2.8):
 
 def sleepers(mat, w, h):
     def build(k):
-        if k.lod:
+        if k.lod:                                                  # top and the two long sides
             with k.use(mat):
-                return k.box(0.25, 2 * 1.28, 0.02, 0.3, 0, 0)
+                for i in range(5):
+                    a, b = 0.3 + i * 0.6 - w / 2, 0.3 + i * 0.6 + w / 2
+                    for p in ([[a, -1.28, h], [b, -1.28, h], [b, 1.28, h], [a, 1.28, h]], [[a, 1.28, -0.05], [a, -1.28, -0.05], [a, -1.28, h], [a, 1.28, h]], [[b, -1.28, -0.05], [b, 1.28, -0.05], [b, 1.28, h], [b, -1.28, h]]):
+                        k.face(p)
+            return
         for i in range(5):
             x = 0.3 + i * 0.6
             with k.use(mat):
@@ -561,8 +570,8 @@ def sleepers(mat, w, h):
     return build
 
 
-panel("sleepers", 2.4, 0.6, 0.02, near=60, far=60, shade=0)(sleepers("sleeper", 0.26, 0.02))
-panel("sleepers_wood", 2.4, 0.6, 0.02, near=60, far=60, shade=0)(sleepers("sleeper_wood", 0.24, 0.02))
+panel("sleepers", 2.4, 0.6, 0.02, near=22, far=85, shade=0)(sleepers("sleeper", 0.26, 0.02))
+panel("sleepers_wood", 2.4, 0.6, 0.02, near=22, far=85, shade=0)(sleepers("sleeper_wood", 0.24, 0.02))
 
 
 # ---- steps ----

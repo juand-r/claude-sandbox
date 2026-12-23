@@ -39,6 +39,7 @@ void main() { vec2 p = aPos * uTo.z + uTo.xy; vW = aPos * 0.02; vUv = aUv; vK = 
 const FS = `${COMMON}
 in vec2 vUv; in vec2 vW; flat in uint vK; layout(location = 0) out vec4 oA; layout(location = 1) out vec4 oB;
 uniform float uTexel;                                              // metres
+uniform float uBare;                                               // 1: near the camera lines.js lays real sleepers
 float within(float v, float a, float b, float w) { return saturate((min(v + 0.5 * w, b) - max(v - 0.5 * w, a)) / w); }           // share of a texel of width w at v that lies between a and b
 float bars(float v, float period, float full, float w) { float n = floor(v / period + 0.5), x = v - n * period; return w > period * 0.7 ? full / period : within(x, -0.5 * full, 0.5 * full, w); }
 void main() {
@@ -47,7 +48,7 @@ void main() {
   if (kind == 0u) { float d = float(shade) / 7.0; c = mix(vec3(0.052, 0.052, 0.053), vec3(0.125, 0.122, 0.116), d); a = 0.62; rough = mix(0.72, 0.95, d); }
   else if (kind == 1u) { c = vec3(0.016); a = 0.8; rough = 0.42; }
   else if (kind == 2u) {                                           // sleepers in the ballast, each 60 cm
-    float n = floor(q.x / 60.0 + 0.5), k = bars(q.x, 60.0, 24.0, cm) * within(q.y, -124.0, 124.0, cm); c = mix(vec3(0.21, 0.20, 0.185), vec3(0.085, 0.065, 0.05), step(0.62, hash12(vec2(floor(n / 180.0), 3.0)))) * (0.8 + 0.4 * hash12(vec2(n, 7.0))); a = k; rough = 0.92;
+    float n = floor(q.x / 60.0 + 0.5), k = bars(q.x, 60.0, 24.0, cm) * within(q.y, -124.0, 124.0, cm); c = mix(vec3(0.21, 0.20, 0.185), vec3(0.085, 0.065, 0.05), step(0.62, hash12(vec2(floor(n / 180.0), 3.0)))) * (0.8 + 0.4 * hash12(vec2(n, 7.0))); a = k * (1.0 - uBare); rough = 0.92;
   } else if (kind == 3u) {                                         // rail in the street: head, groove, guard
     float head = within(q.y, -37.0, 34.0, mm), groove = within(q.y, 34.0, 66.0, mm), lip = within(q.y, 66.0, 80.0, mm), seam = within(q.y, -55.0, -37.0, mm) + within(q.y, 80.0, 86.0, mm), shine = within(q.y, -26.0, 26.0, mm);
     c = mix(vec3(0.19, 0.155, 0.13), vec3(0.56, 0.55, 0.54), shine) * head + vec3(0.008) * groove + vec3(0.30, 0.27, 0.25) * lip + vec3(0.02) * seam;
@@ -129,7 +130,7 @@ export class Marks {
     const { gpu } = this.g, gl = gpu.gl, n = this.size, x0 = m.x - m.side / 2, z0 = m.z - m.side / 2;
     gpu.depthTest(false, false); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gpu.bindTarget(this.ms.fb, n, n); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]); gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
-    const u = gpu.use(this.prog); gl.uniform1f(u.uTexel, m.texel);
+    const u = gpu.use(this.prog); gl.uniform1f(u.uTexel, m.texel); gl.uniform1f(u.uBare, this.g.lines && m.side < 150 ? 1 : 0);
     for (const r of this.regions.values()) {
       const { cx, cz } = r; if (Math.abs(cx - m.x) > (REGION + m.side) / 2 + 40 || Math.abs(cz - m.z) > (REGION + m.side) / 2 + 40) continue;
       gl.uniform4f(u.uTo, (cx - x0) / m.side, (cz - z0) / m.side, 0.02 / m.side, 0); gl.bindVertexArray(r.vao);
