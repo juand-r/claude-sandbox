@@ -102,6 +102,24 @@ textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </section>
 </div></main>
 
+<section class="band alt"><div class="wrap">
+<h2>Four steps, all of them physics</h2>
+<div class="steps">
+<div><h3>Light becomes mass</h3><p>Each of the 784 pixels sits on a grid in the plane z = 0 with mass equal to its brightness times one trained mass-to-light ratio. The digit is a small flat galaxy.</p></div>
+<div><h3>Probes are launched</h3><p>Sixty-four massless probes start at trained positions above and below the plane, with trained velocities. Their launch positions and velocities, the mass-to-light ratio and the read-out are everything the system learns.</p></div>
+<div><h3>Gravity acts</h3><p>The probes move under softened Newtonian gravity, a = &Sigma; m (s &minus; x) / (|s &minus; x|&sup2; + &epsilon;&sup2;)<sup>3/2</sup>, integrated with the leapfrog method. Probes that pass near strokes are deflected and oscillate through the plane.</p></div>
+<div><h3>Where they land decides</h3><p>The final positions and velocities of the probes, 384 numbers, go through one linear map to ten scores. The highest score is the answer.</p></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2 id="cmp-title">How good is it?</h2>
+<p id="cmp-text"></p>
+<div class="cmp" id="cmp"></div>
+<p class="note" id="cmp-note"></p>
+</div></section>
+
+
 <section class="band alt" id="gen-band"><div class="wrap">
 <h2>The same physics draws digits</h2>
 <p>Pick a digit. The page starts from random noise and repeats one move <span id="g-nsteps">25</span> times. The noisy image becomes a mass distribution; <span id="g-nstars">128</span> stars, launched from positions trained for that digit, fall through its gravity; a photograph of where they land is the guess of the finished digit. The image takes a step toward the guess, and the stars fall again. Nothing else computes.</p>
@@ -130,29 +148,13 @@ textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <textarea id="l-text" spellcheck="false"></textarea>
 <div class="row"><button id="l-write">Write 300 characters</button><button id="l-stop" disabled>Stop</button></div>
 <p class="note" id="l-quality" style="margin-top:10px"></p>
+<p class="note">Training text: TinyShakespeare, 1.1 million characters from Andrej Karpathy's char-rnn repository; the model never saw the last 10%, on which its quality is measured.</p>
 </div>
 </div>
-</div></section>
-
-<section class="band alt"><div class="wrap">
-<h2>Four steps, all of them physics</h2>
-<div class="steps">
-<div><h3>Light becomes mass</h3><p>Each of the 784 pixels sits on a grid in the plane z = 0 with mass equal to its brightness times one trained mass-to-light ratio. The digit is a small flat galaxy.</p></div>
-<div><h3>Probes are launched</h3><p>Sixty-four massless probes start at trained positions above and below the plane, with trained velocities. They are the only learned part of the system, apart from the read-out.</p></div>
-<div><h3>Gravity acts</h3><p>The probes move under softened Newtonian gravity, a = &Sigma; m (s &minus; x) / (|s &minus; x|&sup2; + &epsilon;&sup2;)<sup>3/2</sup>, integrated with the leapfrog method. Probes that pass near strokes are deflected and oscillate through the plane.</p></div>
-<div><h3>Where they land decides</h3><p>The final positions and velocities of the probes, 384 numbers, go through one linear map to ten scores. The highest score is the answer.</p></div>
-</div>
-</div></section>
-
-<section class="band"><div class="wrap">
-<h2 id="cmp-title">How good is it?</h2>
-<p id="cmp-text"></p>
-<div class="cmp" id="cmp"></div>
-<p class="note" id="cmp-note"></p>
 </div></section>
 
 <footer class="band alt"><div class="wrap">
-<p class="note">Data: MNIST handwritten digits (LeCun, Cortes and Burges). The model was trained by backpropagation through the leapfrog integrator in PyTorch; this page re-runs the same trained system in your browser. Code: explorations/celestial-nets in the sandbox repository.</p>
+<p class="note">Data: MNIST handwritten digits (LeCun, Cortes and Burges). The models were trained by backpropagation through the leapfrog integrator in PyTorch; this page re-runs the same trained systems in your browser. Code: explorations/celestial-nets in the sandbox repository.</p>
 </div></footer>
 
 <span id="c-acc" style="color:var(--acc)" hidden></span><span id="c-mute" style="color:var(--mute)" hidden></span>

@@ -693,9 +693,12 @@ with three differences: a ten times larger peak learning rate ($10^{-2}$), which
 for a model this small and did not tune; no weight decay, which would pull every body towards
 the origin; and windows of 64 characters instead of 128, because the cost grows with the
 square of the number of bodies. It therefore saw half as many training characters (6.1 million), and its validation
-loss is measured on 64-character windows. Positions early in a window have little context,
-so this measurement is somewhat less favourable than the transformers' 128-character windows.
-The comparison with the n-gram models is unaffected.
+loss is measured on 64-character windows. The loss is averaged over every position of a
+window, and early positions have little history, so this measurement is somewhat less
+favourable than the transformers' 128-character windows. The comparison with the n-gram
+models is nearly unaffected: the 5-gram model conditions on the four previous characters,
+and every prediction in a 64-character window except the first three has at least that much
+history.
 
 TODO: result and sample.
 
