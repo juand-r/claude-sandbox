@@ -1,0 +1,60 @@
+<!DOCTYPE html><base href="/"><meta charset="utf-8"><title>The marks of the tasks on a bare stage</title>
+<style>html, body { margin: 0; height: 100%; background: #222 } #view { position: fixed; inset: 0; width: 100%; height: 100% }</style>
+<canvas id="view"></canvas>
+<script type="module">
+// What is seen of the tasks (mission_marks.js, mission_shapes.js, mission_rivals.js) without the city: asphalt and the wall of a house.  The steps are the real
+// ones, the other parts of the game are stand-ins.  Pictures of all scenes, from the folder of the game; needs little memory:
+//   DATA_DIR=tests/missions_marks node tools/shot.mjs OUTDIR --page data/stage.html --list tests/missions_marks/scenes.json --size 640x360
+import { Game } from '/src/core/loop.js';
+import { COMMON, GBUFFER_OUT } from '/src/core/glsl.js';
+import { Marks } from '/src/game/mission_marks.js';
+import { KINDS } from '/src/game/mission_steps.js';
+
+const HEIGHT = 100, HALL = 1.6;                                    // metres above the sea; the eyes of the camera above the street
+class Floor {
+  name = 'solid'; done = true;
+  init({ gpu }) {
+    this.plane = gpu.program('stage', `${COMMON}
+      uniform vec3 uO; out vec3 vP; out vec3 vN;
+      const vec3 Q[12] = vec3[](vec3(-300, 0, -300), vec3(-300, 0, 300), vec3(300, 0, -300), vec3(300, 0, -300), vec3(-300, 0, 300), vec3(300, 0, 300), vec3(-300, 18, -90), vec3(-300, 0, -90), vec3(300, 18, -90), vec3(300, 18, -90), vec3(-300, 0, -90), vec3(300, 0, -90));
+      void main() { vP = Q[gl_VertexID]; vN = gl_VertexID < 6 ? vec3(0, 1, 0) : vec3(0, 0, 1); gl_Position = vVP * vec4(vP + uO, 1.0); }`, `${COMMON}${GBUFFER_OUT}
+      in vec3 vP; in vec3 vN;
+      void main() {
+        Surface s = surface(); s.normal = vN; s.rough = 0.9;
+        if (vN.y > 0.5) { s.albedo = vec3(0.10) * (0.75 + 0.4 * vnoise(vP.xz * 1.3)) * (0.8 + 0.4 * vnoise(vP.xz * 30.0)); float line = smoothstep(0.07, 0.06, abs(fract(vP.x / 7.0) - 0.5) * 7.0) * step(0.5, fract(vP.z / 6.0)); s.albedo = mix(s.albedo, vec3(0.6), line); }
+        else s.albedo = mix(vec3(0.36, 0.30, 0.20), vec3(0.05), step(0.6, fract(vP.x / 3.0)) * step(0.4, fract(vP.y / 3.6)));
+        writeSurface(s);
+      }`);
+  }
+  heightAt() { return HEIGHT; }
+  draw({ gpu }, view) { if (view.kind !== 'main') return; const { gl } = gpu, o = view.origin, u = gpu.use(this.plane); gl.uniform3f(u.uO, -o[0], HEIGHT - o[1], -o[2]); gl.bindVertexArray(gpu.emptyVao); gpu.arrays(gl.TRIANGLES, 0, 12); gl.bindVertexArray(null); }
+}
+
+// Ways lead north, away from the camera (z gets smaller).
+const at = (x, d, yaw) => [x, HEIGHT, -d, ...(yaw === undefined ? [] : [yaw])], way = (f, n, every = 8) => Array.from({ length: Math.ceil(n / every) }, (_, i) => at(f(i * every), i * every));
+const bend = (s) => 9 * Math.sin(s / 38), rival = (vehicle, speed, x = -4) => ({ kind: 'race', text: '', path: way(() => 0, 200), goal: at(0, 190, 0), rival: { path: way((s) => x + s * 0.25, 240, 5), speed, vehicle, wait: 0.1, seconds: 60, name: '' } });
+const SCENES = {
+  hoops: { kind: 'go', text: '', path: way(bend, 180), gates: [22, 52, 84].map((s) => at(bend(s), s, 0.2 * Math.cos(s / 38))) },
+  area: { kind: 'tricks', text: '', area: [...at(0, 24), 16], want: 'jumps', n: 3 },
+  blots: { kind: 'collect', text: '', spots: [5, 9, 14, 20, 28, 40].map((s, i) => at(i % 2 ? 1.6 : -1.4, s)) },
+  rail: { kind: 'slide', text: '', lines: [[at(1, 3), at(0, 14), at(-3, 30)]], metres: 12, edge: 'rail', up: 0.9 },
+  parapet: { kind: 'slide', text: '', lines: [[at(1, 3), at(0, 14), at(-3, 30)]], metres: 12, edge: 'ledge', up: 1 },
+  tram: rival('tram', 7), long: rival('long', 7), metro: rival('metro', 7), cog: rival('cog', 7), funicular: rival('funicular', 5), car: rival('car', 5, -1),
+};
+
+try {
+  const g = window.game = new Game(document.getElementById('view'), { tool: true, tier: new URLSearchParams(location.search).get('tier'), features: [Floor, Marks], materials: false });
+  g.player = { pos: at(0, 0), vel: [0, 0, 0], heading: 0, state: 'ride' }; g.edges = { add() {}, remove() {} }; g.score = { ease: 0 };
+  g.districts = { list: (await (await fetch('/data/game/districts.json')).json()), show: null }; if (!Array.isArray(g.districts.list)) g.districts.list = g.districts.list.districts ?? g.districts.list.list;
+  g.missions = { g, step: null, task: null, offers: [], flock: [], follow() {}, got() {} };
+  g.mode = 'play'; g.cam.pos = [0, HEIGHT + HALL, 5]; await g.init();
+  // One scene: district gives the colour, seconds pass before the picture is taken
+  g.stage = (name, { district = 'VI', seconds = 2.5, move = 0, x = 0, up = HALL, back = 5, yaw = 0, pitch = -0.06 } = {}) => {
+    const m = g.missions; m.task = null; m.step = null; m.offers = []; m.flock = []; g.player.pos = at(0, move);
+    if (name === 'offer') m.offers = [{ district, start: at(0, 14, 0), away: 14 }, { district: 'IX', start: at(-14, 70, 0), away: 70 }, { district: 'I', start: at(12, 40, 0), away: 40, result: {} }];
+    else { m.task = { district }; m.step = new KINDS[SCENES[name].kind](m, SCENES[name], 0); if (name === 'blots') { m.flock = [1, 2, 3].map(() => ({ from: at(0, 0), t: 9 })); for (let s = 0; s < 9; s += 0.2) { g.player.pos = at(2.5 * Math.cos(s / 3), s - 3); g.marks.update(g, 0.02); } } }
+    g.cam.pos = at(x, move - back); g.cam.pos[1] += up; g.cam.yaw = yaw; g.cam.pitch = pitch;
+    for (let i = 0; i < seconds * 60; i++) { g.time += 1 / 60; m.step?.update?.(1 / 60); g.marks.update(g, 1 / 60); }
+  };
+} catch (e) { window.gameError = e.stack ?? String(e); throw e; }
+</script>

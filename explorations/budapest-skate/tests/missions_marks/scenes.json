@@ -1,0 +1,16 @@
+[
+  { "name": "offer", "hour": 15, "js": "game.stage('offer')" },
+  { "name": "hoops", "hour": 15, "js": "game.stage('hoops', { up: 2.2 })" },
+  { "name": "hoops_night", "hour": 22.5, "js": "game.stage('hoops', { up: 2.2, district: 'V' })" },
+  { "name": "area", "hour": 15, "js": "game.stage('area', { up: 3, pitch: -0.15, district: 'XI' })" },
+  { "name": "blots", "hour": 15, "js": "game.stage('blots', { up: 2.2, pitch: -0.15, district: 'VII' })" },
+  { "name": "rail", "hour": 15, "js": "game.stage('rail', { pitch: -0.12, district: 'V' })" },
+  { "name": "parapet", "hour": 15, "js": "game.stage('parapet', { pitch: -0.12, district: 'I' })" },
+  { "name": "tram", "hour": 15, "js": "game.stage('tram', { district: 'V', seconds: 4 })" },
+  { "name": "long", "hour": 15, "js": "game.stage('long', { district: 'VII', seconds: 4 })" },
+  { "name": "metro", "hour": 15, "js": "game.stage('metro', { district: 'VI', seconds: 4 })" },
+  { "name": "cog", "hour": 15, "js": "game.stage('cog', { district: 'XII', seconds: 4 })" },
+  { "name": "funicular", "hour": 15, "js": "game.stage('funicular', { district: 'I', seconds: 3 })" },
+  { "name": "car", "hour": 15, "js": "game.stage('car', { district: 'XIV', seconds: 2 })" },
+  { "name": "tram_night", "hour": 22.5, "js": "game.stage('tram', { district: 'V', seconds: 4 })" }
+]

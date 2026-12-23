@@ -255,9 +255,9 @@ simple mode, straight at its target and round whatever stands in the way. Result
 | Task | Robot | Par | What was learnt |
 |---|---|---|---|
 | v1 The Korzó | 31 s | 60 s | first landing after 6 s; the start had to be turned, because whoever rolled straight on got caught at the low house beside the promenade |
-| vi1 | 19 s | 53 s | |
-| i2 Seven towers | 86 s | 82 s | |
-| i1 The western wall | ROBOT_I1 | 99 s | the parapet lay on the slope below the promenade, because the terrain makes a slope of the castle wall; it follows the end of the level ground now |
+| vi1 A show in three acts | 19 s | 53 s | |
+| i2 Seven towers | 86 s | 82 s | the robot had to learn to go round the church; the game itself had no fault |
+| i1 The western wall | 105 s, before 359 s or never | 100 s | the parapet lay on the slope below the promenade, because the terrain makes a slope of the castle wall. It follows the end of the level ground now (`brink()` in `game/author.py`), and the way keeps farther from it |
 
 Measured with the scripted player:
 
@@ -283,6 +283,8 @@ Measured with the scripted player:
   40 when all regions of the city exist, and look at every task that it does not finish.
 - The four tasks with the enemy were tested only against a stand-in.
 - xiv1 needs the roof of the Museum of Ethnography as a surface that one can ride on.
+- ix1 and xiv2 need level ground beside the water. In the terrain of 23 December, 02:43, the quay beside the Bálna falls away to the river by up to 78 % across the way, and the path
+  around the lake island of Vajdahunyad by up to 46 %. `check.py` prints a note for every way that lies on the side of a slope.
 - v2, xi1 and the last run have notes about steep ground in the map data (up to 24 % near the Chain Bridge, 76 to 78 % at the ends of Szabadság híd, whose deck is not in the terrain). Run
   `pack_game.py` again when the terrain and the bridges are final.
 - The vehicles of the races are simple. When the traffic has its own models, `mission_rivals.js` can use them.
