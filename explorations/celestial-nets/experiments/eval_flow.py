@@ -64,6 +64,8 @@ def main():
     torch.set_num_threads(args.threads)
     from train_flow import build_model, load_data     # here, not at the top: train_flow imports this module
     run = ROOT / "results" / args.name
+    # ema.pt is also written during training (every 2,000 steps); final.json only at the end
+    assert (run / "final.json").exists(), f"{args.name} has not finished training"
     cfg = json.loads((run / "config.json").read_text())
     model = build_model(argparse.Namespace(**cfg))
     model.load_state_dict(torch.load(run / "ema.pt"))
