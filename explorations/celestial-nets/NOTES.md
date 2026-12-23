@@ -455,3 +455,19 @@ model.pt log_upsilon). With spacing L and a full pixel of mass rho L^3 (a cube o
 filling its cell), one time unit = sqrt(L^3/(G M)) with M = rho L^3/upsilon, i.e.
 sqrt(upsilon/(G rho)), independent of L. Flight T = 3: water 13,878 s = 3.85 h; osmium
 (22.59 g/cm^3, Guinness and Wikipedia via web search) 2,920 s = 48.7 min. G = 6.674e-11.
+
+## 04:12 UTC: preview of the main star generator from checkpoints
+
+Small checks on flow_mnist_newtonian's EMA weights (100 samples, 10 per class, evaluation CNN,
+same sampler as train_flow; scratch script, 1 thread):
+  step 1750, guidance 2: 70%    step 2000, guidance 2: 80%    step 2000, guidance 1: 85%
+  (the last two share weights and noise; 100 samples, so differences of ~5 points are noise)
+Pilot (64 stars, 400 steps) for comparison: 77.0% of 200 samples. Samples look like thick
+blobs: camera at step 1750 b = 1.45, s = 0.92, s_z = 0.62 (EMA); pilot b = 0.95, s = 1.18,
+s_z = 0.69. My guess: more stars and a brighter exposure saturate. No change to the run.
+To do after the run: evaluate the final model with guidance 1 as well as 2.
+
+Observation (exact): the last Euler step starts at t = 1 - 1/K, so its step length equals
+1 - t and the finished image is the guided estimate itself: x_1 = 2 x1_hat(class) -
+x1_hat(no class), clipped to [-1, 1]. Without guidance every sample is literally one
+photograph of the star field.
