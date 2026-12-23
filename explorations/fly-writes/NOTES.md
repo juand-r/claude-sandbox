@@ -286,3 +286,26 @@ synapse position (1 receptor neuron, 2 descending neurons), which plots.py had d
 block per model (docs/samples_*.tex). All 64 code answers of the fly at step 2,000 are the
 same string; 110 of 114 syllogism answers are "Unknowt th". A read-only fact-check workflow
 of the finished sections started at 21:33.
+
+21:55 Fact-check workflow (read-only, 4 checkers, each with a skeptic; started 21:33). Fixed
+so far, after checking each finding myself:
+- First experiment: the letter's signal reaches two synapses before the readout, not three
+  (brain.py adds the input after the sparse product, as model.py does): 0.07% of visual
+  neurons, not 15%. The leak-0.8 runs were lost to a time limit, not skipped. The frozen fly
+  matches a 4-to-8-letter readout at leak 0.8 (only at leak 0.5 is it near one letter). The
+  "nonlinear mixing" explanation is now marked untested; "largely feed-forward" dropped.
+- Sum twins: a twin counts only if the generator can make it. 814+49 has twin 49+814, which
+  math_problem never makes (a first operand below 100 forces both below 100). Corrected:
+  168 of 256 test sums have a twin in training, 88 do not (I had 170 and 86 at 20:56). The
+  page had the same rule and is fixed; tasks.math_generable is now the one definition, and
+  web/test_keys.py checks it.
+- Introduction: gradient descent trains more than the strengths (biases, speeds, input code,
+  readout: 19% of the trained numbers); FlyWire's map has the 54.5 million synapses between
+  its proofread neurons, not every synapse (about 130 million); FlyGPT's GRU won only on best
+  validation loss and then overfitted; the prior-work tally now counts consistently (prior_art.md
+  2.2); the novelty claim about the layered control is narrowed.
+- Methods: the five-synapse threshold is FlyWire's "reasonable but arbitrary" convention, not
+  a filter for reconstruction errors; only one learning rate was tested; the gradient check
+  uses a small random network; TinyStories V2 is GPT-4 only per the dataset card.
+- README: step.so build line, King James download and mkdir were missing; figures now read
+  committed files (results/grid.jsonl, results/positions.npz).
