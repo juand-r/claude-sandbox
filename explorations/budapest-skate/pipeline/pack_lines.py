@@ -2,8 +2,7 @@
 
 The browser gets lines, not meshes: a line is a row of points on the ground and the number of a panel (lines_panels.py), and lines.js sets the panels between them.
 
-Arrays:  lh  u16 [n, 5]   kind | paint << 8, number of points, height (mm), width (mm, 1000 = as drawn), flags (1: another piece follows, no post at the end; 2: a piece came before;
-                          4: public, one can pass: collision only for what is higher than 0.3 m)
+Arrays:  lh  u16 [n, 5]   kind | paint << 8, number of points, height (mm), width (mm, 1000 = as drawn), flags (1: another piece follows, no post at the end; 2: a piece came before)
          lp  i16 [m, 3]   points: x, z (2 cm from the centre of the region), y (cm above the sea)
          lk  u8  [m]      visible share of the sky at each point
          lines (tiles)    16 x [first line, lines, first point, points]

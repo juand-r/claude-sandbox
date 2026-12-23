@@ -585,7 +585,7 @@ def step(mat, nose):
 
 
 for name, mat, nose in (("step_stone", "step_stone", True), ("step_concrete", "step_concrete", False)):
-    panel(name, LANDING, 0.01, 1.0, near=38, far=260, shade=1, stepped=True)(step(mat, nose))
+    panel(name, LANDING, 0.01, 1.0, near=38, far=260, shade=1, stepped=True, solid=[(0, None, -0.5, 0.5, -1.6, 0)])(step(mat, nose))
 KINDS["step_stone"]["most"] = KINDS["step_concrete"]["most"] = int(LANDING * 100)
 KINDS["step_stone"]["model"] = KINDS["step_concrete"]["model"] = LANDING
 
