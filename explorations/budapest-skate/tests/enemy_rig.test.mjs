@@ -1,7 +1,7 @@
 // node --test tests/enemy_rig.test.mjs     The body of the Meszelo: poses, steps, bristles, pole, bucket, and the shapes that are drawn.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BONE, GUIDES, NODES, REACH, Rig, ROW, ROWS, SIZE, WIDTH } from '../web/src/game/enemy_rig.js';
+import { BONE, GUIDES, NODES, REACH, Rig, ROW, ROWS, Shown, SIZE, WIDTH } from '../web/src/game/enemy_rig.js';
 import { NAMES, TIME } from '../web/src/game/enemy_moves.js';
 import { MATERIAL, PART, STRANDS, STRAND_FLOATS, stiffParts, strands } from '../web/src/game/enemy_mesh.js';
 import { SKIN, Skin } from '../web/src/game/enemy_skin.js';
@@ -96,4 +96,16 @@ test('the cameras for pictures stay in the street, and he is in the picture from
     const far = Math.hypot(c.pos[0] - d, c.pos[2]); for (const y of [0.3, 8.2]) assert.ok(Math.abs(Math.atan2(100 + y - c.pos[1], far) - c.pitch) < c.fov / 2, `${what}: ${y} m above the ground is outside of the picture`);
   }
   const free = camera(VIEWS.side, [0, 100, 0], 0); assert.ok(Math.abs(free.pos[0] - 15) < 1e-9 && !free.mirror, 'without houses the view is as written');
+});
+
+test('he is drawn moving evenly, whatever the rhythm of the pictures', () => {
+  for (const dt of [() => 1 / 60, (i) => 1 / 60 + (i % 3 - 1) * 2e-4, () => 1 / 144, () => 1 / 75, () => 1 / 30]) {
+    const rig = new Rig(), shown = new Shown(), at = { pos: [0, 100, 0], heading: 0, vel: [0, -4.6] }; let was = null, least = 9, most = 0, tips = 0;
+    for (let i = 0, t = 0; t < 3; i++) {
+      const h = dt(i); t += h; at.pos = [0, 100, -4.6 * t]; rig.update(h, at, { name: 'walk', t }, flat); shown.take(rig, i === 0);
+      if (was && t > 1) { const v = Math.hypot(shown.pos[0] - was[0], shown.pos[2] - was[2]) / h; least = Math.min(least, v); most = Math.max(most, v); }
+      was = [...shown.pos]; for (const v of shown.data) if (!Number.isFinite(v)) tips++;
+    }
+    assert.ok(least > 4.5 && most < 4.7, `between ${least.toFixed(2)} and ${most.toFixed(2)} m/s at ${(1 / dt(1)).toFixed(0)} pictures/s`); assert.equal(tips, 0);
+  }
 });

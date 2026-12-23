@@ -57,10 +57,10 @@ export class Rig {
     const jump = Math.hypot(at.pos[0] - this.pos[0], at.pos[1] - this.pos[1], at.pos[2] - this.pos[2]) > 6;
     if (this.fresh || jump) this.settle(at, act, ground);
     this.rest = Math.min(this.rest + dt, STEP * MOST);
-    const n = Math.floor(this.rest / STEP + 1e-9), from = this.pos, turn = wrapAngle(at.heading - this.heading), h0 = this.heading; if (!n) return;
+    const n = Math.floor(this.rest / STEP + 1e-9), from = this.pos, turn = wrapAngle(at.heading - this.heading), h0 = this.heading, all = this.rest; if (!n) return;
     this.rest -= n * STEP;
     for (let i = 1; i <= n; i++) {
-      const k = i / n;
+      const k = Math.min(1, i * STEP / all);                       // `at` is where he is now, a little after the last step
       this.shift([lerp(from[0], at.pos[0], k), lerp(from[1], at.pos[1], k), lerp(from[2], at.pos[2], k)]);
       this.heading = h0 + turn * k; this.vel = at.vel;
       this.step({ ...act, t: act.t - (n - i) * STEP }, ground);
@@ -310,3 +310,19 @@ export class Rig {
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+
+// What is drawn: the body between two of its steps, one step late.  Pictures do not come in time with the steps, and without this he would halt in some of
+// them and jump in others, on fast screens in every second one.
+export class Shown {
+  constructor() { const state = () => ({ data: new Float32Array(ROWS * WIDTH * 4), pos: [0, 0, 0], time: 0 }); this.data = new Float32Array(ROWS * WIDTH * 4); this.pos = [0, 0, 0]; this.last = state(); this.next = state(); }
+  // Returns true when he stands somewhere else all of a sudden, and nothing lies between.
+  take(rig, fresh) {
+    const jump = fresh || Math.hypot(rig.pos[0] - this.next.pos[0], rig.pos[2] - this.next.pos[2]) > 6;
+    if (jump || rig.time !== this.next.time) { const s = this.last; this.last = this.next; this.next = s; rig.write(s.data); s.time = rig.time; for (let k = 0; k < 3; k++) s.pos[k] = rig.pos[k]; }
+    const { last, next, data, pos } = this, u = jump ? 1 : clamp((rig.time + rig.rest - STEP - last.time) / (next.time - last.time), 0, 1);
+    if (jump) { last.data.set(next.data); last.time = next.time - STEP; for (let k = 0; k < 3; k++) last.pos[k] = next.pos[k]; }
+    for (let i = 0; i < data.length; i++) data[i] = last.data[i] + (next.data[i] - last.data[i]) * u;
+    for (let k = 0; k < 3; k++) pos[k] = last.pos[k] + (next.pos[k] - last.pos[k]) * u;
+    return jump;
+  }
+}

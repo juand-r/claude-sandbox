@@ -7,7 +7,7 @@ import { Touch } from './enemy_touch.js';
 import { Brain } from './enemy_brain.js';
 import { Lime } from './enemy_lime.js';
 import { STRANDS, STRAND_FLOATS, stiffParts, strands } from './enemy_mesh.js';
-import { REACH, ROWS, TAILS, WIDTH } from './enemy_rig.js';
+import { REACH, ROWS, Shown, TAILS, WIDTH } from './enemy_rig.js';
 import * as S from './enemy_shaders.js';
 import { SKIN, Skin } from './enemy_skin.js';
 import { Streets } from './enemy_streets.js';
@@ -23,7 +23,7 @@ export class Enemy {
   name = 'enemy';
 
   constructor(g) {
-    this.g = g; this.brain = new Brain(g); this.skin = new Skin(); this.lime = new Lime(); this.data = new Float32Array(ROWS * WIDTH * 4);
+    this.g = g; this.brain = new Brain(g); this.skin = new Skin(); this.lime = new Lime(); this.shown = new Shown();
     this.at = [0, 0, 0]; this.atWas = [0, 0, 0]; this.visible = this.moved = false; this.fresh = true; this.sunny = 1; this.free = true; this.beat = 0; this.key = [0, 1, 0, 0];
   }
 
@@ -74,9 +74,9 @@ export class Enemy {
   }
 
   upload() {
-    const { gpu } = this.g, gl = gpu.gl, { rig } = this.brain, first = this.fresh || Math.hypot(rig.pos[0] - this.at[0], rig.pos[2] - this.at[2]) > 6;
-    this.atWas = first ? [...rig.pos] : this.at; this.at = [...rig.pos]; rig.write(this.data); this.state.reverse(); gl.activeTexture(gl.TEXTURE0);
-    for (const t of first ? this.state : [this.state[0]]) { gl.bindTexture(gl.TEXTURE_2D, t.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, WIDTH, ROWS, gl.RGBA, gl.FLOAT, this.data); }
+    const { gpu } = this.g, gl = gpu.gl, first = this.shown.take(this.brain.rig, this.fresh), { data, pos } = this.shown;
+    this.atWas = first ? [...pos] : this.at; this.at = [...pos]; this.state.reverse(); gl.activeTexture(gl.TEXTURE0);
+    for (const t of first ? this.state : [this.state[0]]) { gl.bindTexture(gl.TEXTURE_2D, t.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, WIDTH, ROWS, gl.RGBA, gl.FLOAT, data); }
     if (this.skin.dirty) { this.skin.dirty = false; gl.bindTexture(gl.TEXTURE_2D, this.splashes.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SKIN.w, SKIN.h, gl.RGBA, gl.UNSIGNED_BYTE, this.skin.data); }
     this.moved = true; this.fresh = false;
   }
