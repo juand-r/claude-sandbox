@@ -96,3 +96,22 @@ docs/TRAINING.md (kept by the training agent).
   docs/SOURCES.md. No earlier neural network or language model built in B3/S23 was found; the conwaylife.com
   forums, LifeWiki search and Reddit could not be searched directly. The machine places only Snark variant 0,
   Playle's original.
+- 03:05 Viewer page created as a claude.ai artifact (private to its owner):
+  https://claude.ai/artifact/Y4xArhZjxNnk9LxztYnJBD, from web/site/index.html, web/counter.js,
+  web/counter.json, the two videos and their posters. Checked in the artifact viewer: both videos load
+  (60.2 s, 35.8 s), both posters load, counter.json loads (demo 21 + 10 = 31), no console errors, no
+  horizontal overflow at the default width and at 400 px in the dark theme.
+- 03:05 The 1,801 characters, checked again from text.jsonl: the first 300 of each computation equal the
+  exported 300-character continuations; computation 0 wrote one more, equal to the 301st character of
+  lm.py's greedy continuation. Computations 2-5 were checked at steps 0-300, computation 0 at 1-301,
+  computation 1 at 1-300 (the paper said "every computation had taken 301 steps"; corrected).
+- 03:05 Population after generation 2 M: mean 287,886, standard deviation 98; least-squares slope -0.018
+  cells per million generations (-2 cells over the run); first half 287,887, second half 287,885.
+
+Lessons from this stretch (kept here so they are not repeated):
+- Write a number into a document only after computing it. I typed "1,773 samples" before counting
+  (1,779) and wrote that the counter demo is checked against lifelib (it is the dense stepper). Both were
+  caught at once, but both came from writing ahead of the check.
+- Before concluding that a display is broken, sample it densely. I thought the close-up never showed the
+  latch as set because frames 300, 500, 900 and 1073 all read "home"; the set state lasts from frame
+  ~520 to ~780, and frame 650 shows it. The diagnostic cost 8 minutes and changed nothing.

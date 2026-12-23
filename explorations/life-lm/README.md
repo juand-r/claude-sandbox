@@ -31,6 +31,8 @@ The full write-up is `docs/paper/main.pdf`.
   its URL, and the search for earlier work.
 - `web/site/index.html`, `web/counter.js`, `web/counter.json`: the viewer page and its counter demo (a real
   six-stage semi-Snark counter run cell by cell in the browser; `src/demo_export.py` writes counter.json).
+  To view it locally, put these three files, the two videos and the two posters (`web/site/*.jpg`) in one
+  folder and serve it (`python3 -m http.server`); it is also a claude.ai artifact (see docs/PLAN.md).
 - Logs of the checks: `data/out/machine_checks.log` (random networks), `data/out/golly64/log.txt` and
   `data/out/golly128/log_run1.txt` (Golly), `data/out/run128.log` (the language-model run).
 - `docs/ARCHITECTURE.md`: the machine design. `docs/TRAINING.md`: the model and its training.
