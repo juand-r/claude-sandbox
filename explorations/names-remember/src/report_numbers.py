@@ -116,6 +116,10 @@ def blind():
         ratio("EyeHard", strict); ratio("EyeLoose", h4["exploratory: mean confidence 20 or more"])
         put("EyeStrictNamed", strict["named_positive"]); put("EyeStrictControl", strict["control_positive"])
         b = result("h4_bound")
+        fair = result("h4_golf")
+        ratio("EyeFair", fair["without golf"]); put("EyeFairNamedN", fair["without golf"]["named_positive"]); put("EyeFairControlN", fair["without golf"]["control_positive"])
+        put("VetNet", fair["network finds"]); pct("VetNetShare", fair["network finds rated 50 or more"] / fair["network finds"])
+        put("VetEye", fair["raters' spots only"]); put("VetEyeKept", fair["raters' spots rated 50 or more"])
         put("BoundExpected", b["expected_if_all_hide_one"]); pct("BoundUpper", b["share_upper_95"])
 
 

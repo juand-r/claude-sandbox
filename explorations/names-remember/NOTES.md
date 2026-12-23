@@ -144,3 +144,9 @@
   itself is then not clean, so neither H5 nor H5b counts as evidence. Real against block: p = 0.00001.
 - H6 with teachers that are unrelated and more than 3,000 km away (exploratory): 22.0% first, 47.6% within three;
   shuffled 4.5% (highest of 200: 7.0%); median 19 training languages.
+- Review (02:35 UTC, run wf_ccf67a75-aa1, four reviewers). H6 re-implemented from the signatures alone: 28.3% first,
+  56.0% within three. Controls now in src/h6_checks.py: random places in the same numbers 5.2% first; 25
+  places for every word 17.5%. Privacy: nothing identifying in git. Corrections made: the unplanned strict cut of H4
+  (3.23) is now in the report; one rater mark lay on a golf course (without golf 11 against 32 townlands, odds
+  ratio 0.98 [0.52, 1.92]); the matching rule for Spanish and Swedish was described wrongly; the result is weaker
+  outside Europe and western Asia (17% of 126 first); 9% of the network's finds were accepted, not 11%, which included raters' spots.

@@ -1,0 +1,19 @@
+{
+ "without golf": {
+  "or": 0.9838603713846762,
+  "lo": 0.5233369917111833,
+  "hi": 1.9216521051207767,
+  "p_one_sided": 0.5175626718884552,
+  "sets": 162,
+  "informative_sets": 37,
+  "named_positive": 11,
+  "named": 162,
+  "control_positive": 32,
+  "controls": 469,
+  "p_permutation": 0.5756712164391781
+ },
+ "network finds": 1378,
+ "network finds rated 50 or more": 124,
+ "raters' spots only": 52,
+ "raters' spots rated 50 or more": 27
+}

@@ -22,7 +22,7 @@ Every script in `src/` says at its top what it does, what it writes and how to c
 
 - Names and register: `fetch_*.py`, `analyze_names.py`, `h2_checks.py`, `memory.py`, `learn_words.py`
 - Laser scans: `grid.py`, `coverage.py`, `detector.py`, `run_scans.sh`, `candidates.py`
-- Blind test: `blind_sample.py`, `blind_images.py`, `workflows/rate.js`, `h4_raters.py`, `h3_detector.py`, `h3_checks.py`
+- Blind test: `blind_sample.py`, `blind_images.py`, `workflows/rate.js`, `h4_raters.py`, `h3_detector.py`, `h3_checks.py`, `h4_golf.py`
 - Candidates: `vet.py`, `workflows/vet.js`, `catalogue.py`
 - Word matching: `signatures.py`, `workflows/match.js`
 - 55 languages: `world_lists.py`, `world_names.py`, `run_land.sh`, `world_land.py ranks`, `world_read.py`, `world_pieces.py`, `h6_checks.py`
