@@ -87,4 +87,4 @@ mesh takes about 70 ms there, once while the game loads.
 `node --test tests/pamacs.test.mjs`: bones keep their lengths and planted wheels stay on the ground in every scene; hands reach the skates in every grab with
 either side; turns are those of the physics; no sudden turns when the physics breaks one off; rolls touch the ground; the coat stays whole with uneven
 frames, 42 rad/s, falls and being set down elsewhere; it hangs the same at 30, 60 and 144 frames per second; he stands still behind a menu and fades
-in front of a close camera.
+in front of a close camera; the demo ends at the place asked for with the wheels on its ground.
