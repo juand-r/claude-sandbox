@@ -172,7 +172,7 @@ def middle(k, L):
             k.wall(L, CORN - UP, [rect(x, UP + 0.05, 1.5, 3.6) for x in xs], 0.25, 0, UP)
         for x, s in ((0, 1), (L, -1)):
             q = [[x, 0.5, UP], [x, d, UP], [x, d, CORN - 0.4], [x, 0.5, CORN - 0.4]]
-            k.face(q[::-1] if s > 0 else q)
+            k.face(q if s > 0 else q[::-1])
         k.flat([(0, 0.5), (L, 0.5), (L, d), (0, d)], CORN - 0.4, up=False)
     with k.use("floor"):
         k.flat([(0, 0.0), (L, 0.0), (L, d), (0, d)], UP + 0.01)
@@ -247,6 +247,10 @@ def pavilion(k):
         with k.use("trim"):
             for o in ops:
                 s8.frame(k, o, 0.18, 0.08)
+    with k.use("cream"):                                             # pier inside the hall where this wall meets it
+        k.box(0.95, 0.6, CLEAR + 2.2, x0 + 2.05, y2 - 0.1, -1.0)
+        with k.along((x0 + 2.2, HY0), (x0, HY0)) as L:               # and the piece of wall beside the glass gable, seen from inside
+            k.wall(L, CLEAR + 2.2, (), 0.2, 0, -1.0)
     with k.along((x0, HY0), (x0, y0)) as L:                          # beside the glass gable
         tower_face(k, L)
     out = [(x0, HY0), (x0, y0), (x1, y0), (x1, ym), (x2, ym), (x2, y0), (x3, y0), (x3, y1), (x4, y1), (x4, y2), (x0 + 1.7, y2)]
@@ -321,7 +325,7 @@ def clock(k, x, y, z, r):
     with k.use("black"):
         s8.relief(k, [(x + r * 1.18 * p, z + r * 1.18 * q) for p, q in c], 0.12, y)
     with k.use("face"):
-        k.face([[x + r * p, y - 0.13, z + r * q] for p, q in c])
+        k.face([[x + r * p, y - 0.13, z + r * q] for p, q in c]); k.face([[x + r * 1.18 * p, y + 0.02, z + r * 1.18 * q] for p, q in c][::-1])
     if k.lod == 0:
         with k.use("black"), k.at(x, y - 0.14, z):
             for i in range(12):
@@ -436,7 +440,7 @@ def canopy(k):
                     k.face([[x + 0.42 * math.cos(t), y - 0.02, zt + 0.24 + 0.8 * math.sin(t)] for t in np.linspace(0, math.pi, 8)][::-1])
     upright(k, x0, x1, zt + 0.24, zt + 0.62, y - 0.05, "lace")
     with k.use("wood"):
-        k.flat(s8._rect((x0, y, x1, HY0)), 6.15, up=False)
+        k.flat(s8._rect((x0, y, x1, HY0)), zt + 0.02, up=False)
     with k.use("zinc"):
         k.flat(s8._rect((x0, y, x1, HY0)), zt + 0.05)
     for i in range(0, 8, 2):
@@ -461,6 +465,10 @@ def hall_roof(k):
                     k.face(p, uv=[[c[1], r] for c, r in zip(p, run)])
         slab(e, q, *ends)
         slab(q, RX, ends[0], SKY0); slab(q, RX, SKY1, ends[1])
+        with k.use("rib"):                                             # verges
+            for y, turn in zip(ends, (1, -1)):
+                p = [[e, y, roof(e) - drop], [RX, y, APEX - drop], [RX, y, APEX], [e, y, roof(e)]]
+                k.face(p if s * turn < 0 else p[::-1])
         lift = 0.55
         with k.use("sky"):
             both(k, [[q, SKY0, roof(q) + lift], [RX, SKY0, APEX + lift], [RX, SKY1, APEX + lift], [q, SKY1, roof(q) + lift]])
@@ -551,9 +559,9 @@ def hall_walls(k):
                     if i < 2:
                         high.append(rect(at(y), 8.9, 2.0, 2.7))
             with k.use("cream"):
-                k.wall(L, WALL + 1.2, low, 0.3, 0, -1.2)
+                k.wall(L, WALL + 1.2, low, 0.22, 0, -1.2)
                 x2 = at(HY0 + 2 * BAY)
-                k.wall(2 * BAY, CLEAR - WALL + 0.3, [(o[0], *o[1:]) for o in high], 0.25, min(at(HY0), x2), WALL)
+                k.wall(2 * BAY, CLEAR - WALL + 1.25, [(o[0], *o[1:]) for o in high], 0.25, min(at(HY0), x2), WALL)
                 if k.lod < 2:
                     k.sweep([(0, 0), (0.1, 0.04), (0.14, 0.3), (0.36, 0.42), (0.4, 0.58), (0, 0.62)], [(0, 0), (L, 0)], z=WALL - 0.55)
                     k.sweep([(0, 0), (0.12, 0.03), (0.16, 0.14), (0, 0.18)], [(0, 0), (L, 0)], z=5.2)
@@ -561,6 +569,8 @@ def hall_walls(k):
                     s8.frame(k, o, 0.24, 0.1)
                     x0, z0, x1, z1 = o[0].bounds
                     s8.hood(k, (x0 + x1) / 2, z1 + 0.3, x1 - x0 + 0.8, "flat", 0.24, 0.18)
+                if k.lod < 2:                                              # top of the wall, seen over the roofs of the wings
+                    k.box(L, 0.3, 1.6, L / 2, 0.17, WALL - 1.58)
             # glass above the wall
             g0, g1 = sorted((at(HY0 + 2 * BAY), at(HY1)))
             upright(k, g0, g1, WALL + 0.05, CLEAR, 0.1, "grid")
@@ -600,7 +610,7 @@ def ground_floor(k):
             for x, s in ((x0, 1), (x1, -1)):
                 for a, b in zip(ys[2:-1], ys[3:]):
                     q = [[x, a, bed(a) - 0.3], [x, b, bed(b) - 0.3], [x, b, floor(b)], [x, a, floor(a)]]
-                    k.face(q if s < 0 else q[::-1])
+                    k.face(q if s > 0 else q[::-1])
                     if k.lod < 2:
                         t = [[x, a, floor(a) + 0.012], [x - s * 0.4, a, floor(a) + 0.012], [x - s * 0.4, b, floor(b) + 0.012], [x, b, floor(b) + 0.012]]
                         k.face(t if s < 0 else t[::-1])
@@ -989,6 +999,6 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
-        s8.export("nyugati_station", build, e=E, n=N, front=FRONT, replaces=["w24000268", "w1510924481", "w1510924486", "w1510924487", "w1510924494"],
+        s8.export("nyugati_station", build, smallest=0.25, e=E, n=N, front=FRONT, replaces=["w24000268", "w1510924481", "w1510924486", "w1510924487", "w1510924494"],
                cut=[[(HX0, HY0 + 0.3), (HX1, HY0 + 0.3), (HX1, HY1), (HX0, HY1)]],
                rays=(56, 32, 24), info={"name": "Nyugati pályaudvar", "name_en": "Nyugati railway station", "year": 1877, "architect": "August de Serres"})

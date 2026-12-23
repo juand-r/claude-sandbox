@@ -2,6 +2,8 @@
 
     python objects.py          run every step whose result is missing or out of date, then write objects.pkl. Steps that do
                                not need each other run side by side. What they say is kept in objects_cache/log
+    python objects.py keep     the same, but keep the street layers although ground.pkl or buildings.pkl is newer: for after
+                               a small repair of these files
     python objects.py all      run every step again (the canopy map is only downloaded when it is missing)
     python objects.py join     only put the finished parts together
 
@@ -60,8 +62,8 @@ STEPS = {
 ONLY_WHEN_MISSING = ("objects_fetch",)                   # a download, the same every time
 OUTSIDE = {"objects_osm": (C.OSM,), "objects_streets": (T.GROUND, T.BUILDINGS)}      # files made by others
 LOGS = objects_osm.CACHE / "log"
-MOST_AT_ONCE = 4          # steps that run side by side
-ROOM = 3.0                # GB of memory that must be free for one more step
+MOST_AT_ONCE = 3          # steps that run side by side
+ROOM = 4.5                # GB of memory that must be free for one more step; the largest one takes 2.4 GB
 WARM_UP = 40.0            # seconds until a step has taken most of its memory
 
 MAPPED = {0: "mapped", 1: "by rule"}
@@ -96,15 +98,15 @@ def newest(paths):
     return max((p.stat().st_mtime for p in paths if p.exists()), default=0.0)
 
 
-def out_of_date(again):
+def out_of_date(again, keep=False):
     """The steps that have to run. A result is out of date when its script, a file made by others or the result of a step that it
-    reads is newer, or when such a step has to run."""
+    reads is newer, or when such a step has to run. keep: newer files made by others do not count."""
     here, todo = Path(__file__).parent, []
     for name, (result, needs) in STEPS.items():
         if name in ONLY_WHEN_MISSING:
             old = not result.exists()
         else:
-            sources = (here / f"{name}.py", *OUTSIDE.get(name, ()), *(STEPS[k][0] for k in needs))
+            sources = (here / f"{name}.py", *(() if keep else OUTSIDE.get(name, ())), *(STEPS[k][0] for k in needs))
             old = again or not result.exists() or result.stat().st_mtime < newest(sources) or any(k in todo for k in needs)
         if old:
             todo.append(name)
@@ -117,9 +119,9 @@ def free_memory():
     return int(text.split("MemAvailable:")[1].split()[0]) / 1e6
 
 
-def run(again):
+def run(again, keep=False):
     """Runs the steps that are out of date, side by side where they do not need each other and there is memory for them."""
-    todo, running = out_of_date(again), {}
+    todo, running = out_of_date(again, keep), {}
     print("steps to run:", ", ".join(todo) or "none", flush=True)
     LOGS.mkdir(parents=True, exist_ok=True)
     try:
@@ -199,9 +201,9 @@ if __name__ == "__main__":
     signal.signal(signal.SIGTERM, lambda *_: sys.exit("stopped"))
     t0 = time.time()
     what = sys.argv[1:] or ["update"]
-    if what[0] not in ("update", "all", "join"):
+    if what[0] not in ("update", "keep", "all", "join"):
         sys.exit(__doc__)
     if what[0] != "join":
-        run(what[0] == "all")
+        run(what[0] == "all", what[0] == "keep")
     join()
     print(f"{time.time() - t0:.0f} s")

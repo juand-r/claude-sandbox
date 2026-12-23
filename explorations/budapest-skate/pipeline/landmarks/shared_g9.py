@@ -119,7 +119,7 @@ class Fig:
         os.replace(q.name, f)
         return v, t, n
 
-    def draw(self, k, tris=3000, res=0.02, lod=(1, 0.16, 0.05), least=60, far=False):
+    def draw(self, k, tris=3000, res=0.02, lod=(1, 0.13, 0.05), least=60, far=False):
         """Draws the figure in the current frame of the kit k. res: cell size in the figure's own metres. far: also a real figure at the coarsest level."""
         size = np.max([p["hi"] for p in self.parts], 0) - np.min([p["lo"] for p in self.parts], 0)
         if k.small(*size):
@@ -129,7 +129,10 @@ class Fig:
                 with k.at(x, y, z, yaw=yaw):
                     k.box(w, d, h, bottom=True)
             return
-        v, f, n = self.mesh(res * (1, 1.6, 4.0)[k.lod], max(least, int(tris * lod[k.lod])))
+        want = max(least, int(tris * lod[k.lod])); v, f, n = self.mesh(res * (1, 1.6, 4.0)[k.lod], want)
+        for agg in (6, 7, 8, 9, 10):                               # the first, careful pass stops early when only few triangles are wanted
+            if len(f) > 1.15 * want:
+                v, f, n = _fewer(v, f, want, agg)
         with k.nocollide():
             k.mesh(v, f, n=n)
         if k.lod == 1:                                             # the collision mesh is made from level 1
@@ -181,9 +184,19 @@ def _distance(p, s):
     raise ValueError(kind)
 
 
+def _fewer(v, f, tris, agg):
+    """Surface with about `tris` triangles, and its normals."""
+    import fast_simplification
+    v, f = fast_simplification.simplify(np.asarray(v, np.float32), np.asarray(f, np.int32), target_count=int(tris), agg=agg)
+    v, f = np.asarray(v, float), np.asarray(f); p = v[f]; fn = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]); n = np.zeros_like(v)
+    for i in range(3):
+        np.add.at(n, f[:, i], fn)
+    l = np.linalg.norm(n, axis=1); lost = l < 1e-12; n[lost], l[lost] = (0, 0, 1), 1.0                   # corners of collapsed triangles
+    return v, f, n / l[:, None]
+
+
 def _surface(parts, gk, res, tris):
     from skimage import measure
-    import fast_simplification
     lo, hi = np.min([p["lo"] for p in parts], 0) - 3 * res, np.max([p["hi"] for p in parts], 0) + 3 * res
     dims = np.ceil((hi - lo) / res).astype(int) + 1
     if np.prod(dims) > 4e7:
@@ -211,14 +224,15 @@ def _surface(parts, gk, res, tris):
     p = v[f]
     if (np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]) * p.mean(1)).sum() < 0:       # signed volume: the outside is where the normals look
         f = f[:, ::-1]
-    if tris and len(f) > tris:
-        v, f = fast_simplification.simplify(v.astype(np.float32), f.astype(np.int32), target_count=int(tris), agg=4)
-    v, f = np.asarray(v, float), np.asarray(f)
-    p = v[f]; fn = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]); n = np.zeros_like(v)
-    for i in range(3):
-        np.add.at(n, f[:, i], fn)
-    l = np.linalg.norm(n, axis=1); lost = l < 1e-12; n[lost], l[lost] = (0, 0, 1), 1.0                   # corners of collapsed triangles
-    return v, f, n / l[:, None]
+    return _fewer(v, f, tris if tris and len(f) > tris else len(f), 4)
+
+
+def export(name, build, refine=(2.5, 16.0, 0.18, 3), **options):
+    """export of the kit with a coarser splitting of faces for the baked light.  With the kit's own values (1.0, 9.0, 0.09, 5) the Museum of Ethnography grew from 9 000 to 37 000 triangles
+    and Heroes' Square by a third.  refine: shortest edge that is split, longest that may stay, tolerance of the light, rounds; None: nothing is split."""
+    import kit.kit as module
+    module.REFINE = [refine, refine and (6.0, 40.0, 0.20, 2), None]
+    return module.export(name, build, **options)
 
 
 # ---- horse ---------------------------------------------------------------------------------------------------------------------------------
@@ -498,7 +512,7 @@ LEAF = ((0.00, 0.00, 0.60), (0.03, 0.40, 0.66), (0.10, 0.74, 0.60), (0.30, 0.96,
 
 def leaf(k, a, r, z, h, out, w, fine=True):
     """One leaf of a capital at the angle a (radians) on a bell of radius r: rises h, bends outwards by `out`, w wide."""
-    side = LEAF if fine == 1 else (LEAF[0], LEAF[2], LEAF[4], LEAF[5])
+    side = LEAF if fine == 1 else (LEAF[0], LEAF[2], LEAF[4], LEAF[5]) if fine else (LEAF[0], LEAF[3], LEAF[5])
     e, t = np.array([math.cos(a), math.sin(a), 0]), np.array([-math.sin(a), math.cos(a), 0]); v = []
     for o, u, b in side:
         m = e * (r + out * o) + [0, 0, z + h * u]
@@ -523,21 +537,24 @@ def hollow_square(a, hollow, cut, n=5):
 
 def capital(k, r, h, z=0, leaves=8, square=False, fine=False):
     """Corinthian capital on a shaft of radius r (or a pillar of half width r): bell, two rings of leaves, volutes at the corners, hollowed abacus.
-    fine: 1 about 1400 triangles, for a capital that is seen by itself; 0.5 about 700 for a portico; 0 about 350."""
+    fine: 1 about 1400 triangles, for a capital that is seen by itself; 0.5 about 600 for a portico; 0 about 270;
+    None about 150 for rows that are seen from the street only."""
     if k.small(2 * r, 2 * r, h) or k.lod == 2:
         return
     with k.at(0, 0, z):
         if k.lod == 1:
-            k.lathe([(r, 0), (r * 1.15, h * 0.45), (r * 1.55, h * 0.88)], 12); k.box(3.1 * r, 3.1 * r, h * 0.12, z=h * 0.88, bottom=True)
+            k.lathe([(r, 0), (r * 1.15, h * 0.45), (r * 1.55, h * 0.88)], 8); k.box(3.1 * r, 3.1 * r, h * 0.12, z=h * 0.88, bottom=True)
             return
         k.lathe([(r * 1.0, 0), (r * 1.10, h * 0.03), (r * 1.10, h * 0.07), (r * 0.98, h * 0.09), (r * 1.03, h * 0.5), (r * 1.30, h * 0.87)] if fine else [(r * 1.08, 0), (r * 1.0, h * 0.09), (r * 1.30, h * 0.87)], (16 if fine == 1 else 12) if fine else 10, crease=40)
-        for top, out, off in ((0.46, 0.50, 0.0), (0.74, 0.56, 0.5)):
+        for top, out, off in ((0.46, 0.50, 0.0), (0.74, 0.56, 0.5)) if fine is not None else ((0.60, 0.54, 0.0),):
             for i in range(leaves):
                 leaf(k, 2 * math.pi * (i + off) / leaves, r * 1.03, h * 0.07, h * (top - 0.07), r * out, 2 * math.pi * r / leaves * 0.92, fine)
         for i in range(4):
             a = math.radians(45 + 90 * i); e, t = np.array([math.cos(a), math.sin(a), 0]), np.array([-math.sin(a), math.cos(a), 0])
             leaf(k, a, r * 1.04, h * 0.45, h * 0.42, r * 0.62, r * 0.34, fine)
-            c = e * r * 1.58 + [0, 0, h * 0.755]; disc(k, c, t, h * 0.125, r * 0.40, 12 if fine else 7)
+            c = e * r * 1.58 + [0, 0, h * 0.755]
+            if fine is not None:
+                disc(k, c, t, h * 0.125, r * 0.40, 10 if fine else 5)
             if fine == 1:
                 disc(k, c, t, h * 0.055, r * 0.50, 8)
         for i in range(4 if fine == 1 else 0):                                         # flower in the middle of each side
@@ -556,11 +573,11 @@ FLAT = ((0.0, 0.0), (0.16, 0.0), (0.5, 1.0), (0.84, 0.0))
 def shaft(k, h, r0, r1, flutes=24, rings=2, swell=0.02, form=FLUTE):
     """Fluted shaft; the flutes end below and above in a round. form: ZIGZAG for small columns."""
     if k.lod:
-        return k.lathe([(r0, 0), ((r0 + r1) / 2 + swell * r0, h / 2), (r1, h)], 16, crease=60)
-    end = 1.2 * r0 / h * 0.25
-    t = np.concatenate([[0, end], np.linspace(end, 1 - end, rings + 1)[1:-1], [1 - end, 1]]); u = np.array([(i + p) * 2 * math.pi / flutes for i in range(flutes) for p, _ in form]); d = np.tile([q for _, q in form], flutes); m = len(u); v = []
+        return k.lathe([(r0, 0), (r1, h)] if h < 15 else [(r0, 0), ((r0 + r1) / 2 + swell * r0, h / 2), (r1, h)], 10 if h < 15 else 16, crease=60)
+    end = 1.2 * r0 / h * 0.25                                      # rings = 0: flutes from end to end, for small columns
+    t = np.concatenate([[0, end], np.linspace(end, 1 - end, rings + 1)[1:-1], [1 - end, 1]]) if rings else np.array([0.0, 1.0]); u = np.array([(i + p) * 2 * math.pi / flutes for i in range(flutes) for p, _ in form]); d = np.tile([q for _, q in form], flutes); m = len(u); v = []
     for j, s in enumerate(t):
-        R = r0 + (r1 - r0) * s + swell * r0 * math.sin(math.pi * s); q = R - d * (0 if j in (0, len(t) - 1) else 0.30 * 2 * math.pi * R / flutes); v.append(np.column_stack([q * np.cos(u), q * np.sin(u), np.full(m, h * s)]))
+        R = r0 + (r1 - r0) * s + swell * r0 * math.sin(math.pi * s); q = R - d * (0 if rings and j in (0, len(t) - 1) else 0.30 * 2 * math.pi * R / flutes); v.append(np.column_stack([q * np.cos(u), q * np.sin(u), np.full(m, h * s)]))
     i = np.arange(m); n = (i + 1) % m; f = []
     for j in range(len(t) - 1):
         f += [np.column_stack([i, n, n + m]) + j * m, np.column_stack([i, n + m, i + m]) + j * m]
@@ -580,12 +597,12 @@ def column(k, h, r, x=0, y=0, z=0, cap=None, flutes=0, leaves=8, taper=0.86, cap
             k.box(2.45 * r, 2.45 * r, 0.40 * r, z=0.26 * r); k.box(2 * r, 2 * r, h - cap - 0.6 * r, z=0.6 * r, top=False)
         else:
             k.lathe([(1.36 * r, 0.26 * r), (r, b)] if k.lod else [(1.38 * r, 0.26 * r), (1.42 * r, 0.38 * r), (1.36 * r, 0.52 * r), (1.16 * r, 0.56 * r), (1.14 * r, 0.66 * r), (1.24 * r, 0.72 * r), (1.25 * r, 0.80 * r), (1.08 * r, 0.88 * r), (r, b)] if fine
-                    else [(1.42 * r, 0.30 * r), (1.36 * r, 0.54 * r), (1.12 * r, 0.60 * r), (1.24 * r, 0.80 * r), (r, b)], 14 if fine else 10, crease=50)
+                    else [(1.42 * r, 0.30 * r), (1.36 * r, 0.54 * r), (1.12 * r, 0.60 * r), (1.24 * r, 0.80 * r), (r, b)] if fine is not None else [(1.40 * r, 0.26 * r), (1.10 * r, 0.62 * r), (r, b)], (14 if fine else 10) if k.lod == 0 else 8, crease=50)
             with k.at(0, 0, b):
                 if flutes:
-                    shaft(k, h - cap - b, r, r1, flutes, 1, form=form)
+                    shaft(k, h - cap - b, r, r1, flutes, 1 if fine == 1 else 0, form=form)
                 else:
-                    k.lathe([(r, 0), (r * 0.985, (h - cap - b) * 0.45), (r1, h - cap - b)] if k.lod == 0 else [(r, 0), (r1, h - cap - b)], 14, crease=60)
+                    k.lathe([(r, 0), (r * 0.985, (h - cap - b) * 0.45), (r1, h - cap - b)] if k.lod == 0 else [(r, 0), (r1, h - cap - b)], 14 if k.lod == 0 else 10, crease=60)
         with k.use(cap_mat) if cap_mat else contextlib.nullcontext():
             capital(k, r1, cap, h - cap, leaves, square, fine)
 
@@ -606,9 +623,9 @@ def dentils(k, path, z, out=0.0, w=0.19, d=0.16, h=0.17, step=0.36, closed=False
         k.mesh(np.array(V), F)
 
 
-def paved(k, height, outline, parts, base, far, cell=12.0, skirt=0.7):
+def paved(k, height, outline, parts, base, far, cell=12.0, skirt=0.7, up=True):
     """Patterned floor that follows the terrain. height(x, y): surface; parts: [(material, geometry), ...], later ones lie over earlier ones; base: material of the rest;
-    far: material of the whole at the coarsest level.  All edges are shared by both neighbours, so nothing gapes.  A skirt closes the edge of the city's ground."""
+    far: material of the whole at the coarsest level.  All edges are shared by both neighbours, so nothing gapes.  A skirt closes the edge of the city's ground (0: none).  up=False: a ceiling, seen from below."""
     from shapely import ops
     from kit.kit import _earcut
     import shapely
@@ -634,7 +651,9 @@ def paved(k, height, outline, parts, base, far, cell=12.0, skirt=0.7):
         if V:
             v = np.concatenate(V)
             with k.use(name):
-                k.mesh(np.column_stack([v, height(v[:, 0], v[:, 1])]), np.concatenate(F))
+                k.mesh(np.column_stack([v, height(v[:, 0], v[:, 1])]), np.concatenate(F)[:, :: 1 if up else -1])
+    if not skirt:
+        return
     rim = np.array([(a, b) for a, b in edges if (b, a) not in edges], float) / 100
     with k.use(base):
         za, zb = height(rim[:, 0, 0], rim[:, 0, 1]), height(rim[:, 1, 0], rim[:, 1, 1]); n = len(rim); i = np.arange(n)
@@ -650,6 +669,8 @@ GLYPHS = {
     "M": (0.84, [[(0, 0), (.08, 1), (.42, .20), (.76, 1), (.84, 0)]]), "N": (0.62, [[(0, 0), (0, 1), (.62, 0), (.62, 1)]]),
     "O": (0.70, [[(.35, 1), (.10, .87), (0, .5), (.10, .13), (.35, 0), (.60, .13), (.70, .5), (.60, .87), (.35, 1)]]), "P": (0.58, [[(0, 0), (0, 1), (.40, 1), (.58, .85), (.58, .65), (.40, .5), (0, .5)]]),
     "R": (0.62, [[(0, 0), (0, 1), (.40, 1), (.58, .85), (.58, .65), (.40, .5), (0, .5)], [(.30, .5), (.62, 0)]]), "S": (0.55, [[(.55, .85), (.35, 1), (.10, .93), (.04, .72), (.30, .52), (.55, .30), (.50, .07), (.25, 0), (0, .14)]]),
+    "D": (0.64, [[(0, 0), (0, 1), (.36, 1), (.64, .72), (.64, .28), (.36, 0), (0, 0)]]), "G": (0.68, [[(.65, .85), (.45, 1), (.20, .95), (0, .65), (0, .35), (.20, .05), (.45, 0), (.66, .12), (.66, .45), (.42, .45)]]),
+    "X": (0.62, [[(0, 0), (.62, 1)], [(0, 1), (.62, 0)]]), "Y": (0.64, [[(0, 1), (.32, .48), (.64, 1)], [(.32, .48), (.32, 0)]]),
     "T": (0.66, [[(0, 1), (.66, 1)], [(.33, 1), (.33, 0)]]), "U": (0.64, [[(0, 1), (0, .30), (.12, .05), (.32, 0), (.52, .05), (.64, .30), (.64, 1)]]), "V": (0.68, [[(0, 1), (.34, 0), (.68, 1)]]),
     "Z": (0.62, [[(.02, 1), (.60, 1), (0, 0), (.62, 0)]]), " ": (0.35, []),
 }
@@ -694,7 +715,7 @@ def entablature(k, path, z, h, out, closed=False, teeth=0.4, frieze=None):
 
 def gable(k, half, y, z, rise, t, out, back, roof, tympanum=None):
     """Pediment over an entablature. half: half width with the cornice; y: front edge of the cornice; z: its top; t: thickness of the sloping cornice; out: how far it stands before the tympanum;
-    back: y where the roof ends; roof: material."""
+    back: y where the roof ends, closed with a wall; roof: material."""
     import shapely
     big = shapely.Polygon([(-half, z), (half, z), (0, z + rise)]); L = math.hypot(half, rise)
     def inner(d):                                                  # triangle whose slopes lie d below the outer ones
@@ -706,7 +727,12 @@ def gable(k, half, y, z, rise, t, out, back, roof, tympanum=None):
     with k.use(tympanum) if tympanum else contextlib.nullcontext():
         k.face([[-half, y + out, z], [half, y + out, z], [0, y + out, z + rise]])
     with k.use(roof):
-        e = 0.05; k.face([[0, back, z + rise + e], [-half, back, z + e], [-half, y, z + e], [0, y, z + rise + e]]); k.face([[half, y, z + e], [half, back, z + e], [0, back, z + rise + e], [0, y, z + rise + e]])
+        e = 0.05
+        for a, b in (((-half, z), (0, z + rise)), ((0, z + rise), (half, z))):                               # front edge of the sheets
+            k.face([[a[0], y, a[1] - 0.02], [b[0], y, b[1] - 0.02], [b[0], y, b[1] + e], [a[0], y, a[1] + e]])
+        k.face([[0, back, z + rise + e], [-half, back, z + e], [-half, y, z + e], [0, y, z + rise + e]]); k.face([[half, y, z + e], [half, back, z + e], [0, back, z + rise + e], [0, y, z + rise + e]])
+        k.face([[half, y, z - 0.02], [half, back, z - 0.02], [half, back, z + e], [half, y, z + e]]); k.face([[-half, back, z - 0.02], [-half, y, z - 0.02], [-half, y, z + e], [-half, back, z + e]])          # eaves
+    k.face([[half, back, z], [-half, back, z], [0, back, z + rise + e]])
 
 
 def parapet(k, path, h, z, step=0.5, post=3.6, w=0.30, closed=False, bars=True):

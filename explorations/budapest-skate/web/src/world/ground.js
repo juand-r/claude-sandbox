@@ -3,6 +3,7 @@
 import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
 import { WATER } from '../render/water.js';
 import { PLACE, SKYVIS } from './shaders.js';
+import { MARKS_GLSL } from './marks.js';
 
 const LOOKS = 64;                                                  // size of the uniform array
 
@@ -32,6 +33,7 @@ uniform vec2 uCentre;                                              // of the reg
 uniform vec4 uLook[${LOOKS}];                                       // colour (linear mean) | texture layer * 4 + mode
 ${Object.entries(index.ground).map(([k, v]) => `#define G_${k.toUpperCase()} ${v}`).join('\n')}
 ${index.looks.map((l, i) => `#define L_${l.name.toUpperCase()} ${i}`).join('\n')}
+${MARKS_GLSL}
 struct Skin { vec3 colour; float rough; vec2 slope; float height; };   // slope along x and z of the world
 
 Skin skin(int look, vec2 p, float angle, vec2 dx, vec2 dy) {
@@ -63,7 +65,7 @@ void main() {
       if (look == L_FOREST) a = blend(a, skin(L_MEADOW, w, 0.0, dx, dy), 0.55 * smoothstep(0.45, 0.65, mid) * uSeason.x);
     }
     a.colour *= (0.84 + 0.32 * mid) * (0.93 + 0.14 * quick);        // stains and wear
-    s.albedo = a.colour; s.rough = a.rough; vec3 n = s.normal; s.normal = normalize(n + vec3(a.slope.x, 0.0, a.slope.y));
+    s.albedo = a.colour; s.rough = a.rough; marks(s, a.slope, w, dx, dy, px, vK.z, a.height, 0.6 * mid + 0.4 * slow); vec3 n = s.normal; s.normal = normalize(n + vec3(a.slope.x, 0.0, a.slope.y));
   } else if (vK.y == 2) { s.albedo = uLook[L_BRIDGE].rgb * (0.8 + 0.4 * vnoise(w * 0.7)); s.rough = 0.9; s.sky = 0.35 * s.sky; }
   else {                                                           // kerbs, quays, sides of bridges
     vec3 t = vec3(-s.normal.z, 0.0, s.normal.x); vec2 q = vec2(dot(vec3(w.x, 0.0, w.y), -t), vUp), qx = dFdx(q), qy = dFdy(q); int layer = MAT_GRANITE; vec3 c = uLook[L_KERB].rgb; float joint = 1.0;

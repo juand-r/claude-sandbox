@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.kit import _earcut, preview  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, coarse_light, beside, FOOTWAY, WATER, Road, bar, bars, battered, bulbs, drape, land, loft, nose, scaled, skirt, strips, veil, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, calm, coarse_light, beside, FOOTWAY, WATER, Road, bar, bars, battered, bulbs, drape, halved, land, loft, eyes, pins, rings, sheets, strips, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 263.20, 120.87, 164.2
 site = Site(E, N, FRONT)
@@ -92,7 +92,8 @@ def materials(k):
     k.material("dark", "#4d5a5d", pattern="none", vary=0.1, rough=0.6)
     k.material("slab", "#aaa69c", pattern="paving", size=(1.2, 2.4), line=0.012, vary=0.08, rough=0.92)
     k.material("under", "#6f7c7d", pattern="planks", size=(3.6, 1.1), line=0.03, color2="#454f50", vary=0.1, rough=0.7)
-    k.material("web", "#7d8f92", pattern="lattice", size=(1, 1), line=0.2, rough=0.5)
+    k.material("web", "#7d8f92", pattern="lattice", size=(1, 1), line=0.145, rough=0.5)
+    k.material("cross", "#85979a", pattern="lattice", size=(1, 1), line=0.075, rough=0.5)
     k.material("rods", "#7d8f92", pattern="lattice", size=(1, 1000), line=0.055, rough=0.5)
     k.material("lion", "#cabfab", pattern="none", vary=0.17, rough=0.95)
     k.material("bronze", "#4a4840", pattern="none", vary=0.12, rough=0.6, metal=0.5)
@@ -145,13 +146,14 @@ def block_rows(k, length, z0, rows, h, size, depth=0.14, start=0.5):
         for a, b in zip(edges[:-1], edges[1:]):
             w, z = b - a - 0.07, z0 + r * h + 0.035
             x = (a + b) / 2
-            c = [(-w / 2, 0), (w / 2, 0), (w / 2, h - 0.07), (-w / 2, h - 0.07)]
-            q = [(-w / 2 + 0.07, 0.06), (w / 2 - 0.07, 0.06), (w / 2 - 0.07, h - 0.13), (-w / 2 + 0.07, h - 0.13)]
-            A, B = [(x + p, 0.0, z + e) for p, e in c], [(x + p, -depth, z + e) for p, e in q]
-            k.face(B)
-            for i in range(4):
-                j = (i + 1) % 4
-                k.face([A[i], A[j], B[j], B[i]])
+            u, up = np.array([-1, 1, 1, -1]), np.array([0, 0, 1, 1])
+            foot = np.column_stack([x + u * w / 2, 0.0 * u, z + up * (h - 0.07)])
+            face = np.column_stack([x + u * (w / 2 - 0.07), 0.0 * u - depth, z + 0.06 + up * (h - 0.19)])
+            # the corners are shared between the face and its bevels: the light runs softly round the edges as on split stone
+            lean = np.column_stack([u, 0.0 * u, up * 2.0 - 1])
+            n = np.concatenate([lean + [0, -0.5, 0], lean * 0.45 + [0, -1, 0]])
+            f = [[4, 5, 6], [4, 6, 7]] + [t for i in range(4) for t in ([i, (i + 1) % 4, (i + 1) % 4 + 4], [i, (i + 1) % 4 + 4, i + 4])]
+            k.mesh(np.concatenate([foot, face]), f, None, n / np.linalg.norm(n, axis=1)[:, None])
 
 
 def arms(k):
@@ -163,7 +165,7 @@ def arms(k):
         for t in np.linspace(0, 1, 6):
             c.append(("cap", s * (0.55 + 0.1 * t), 0, 0.1 + 1.3 * t, s * (0.95 + 0.2 * math.sin(3 * t)), -0.05, 0.42 + 1.35 * t, 0.15, 0.08))
         c.append(("cap", s * 0.2, 0, -0.02, s * 1.1, 0, 0.16, 0.12, 0.08))
-    k.blobs(c, 0.055, tris=800)
+    k.blobs(c, 0.055, tris=560 if k.lod == 0 else 160)
     if k.lod == 0:
         for z, w in ((0.72, 0.6), (1.0, 0.72), (1.28, 0.7)):          # stripes of the shield
             k.box(w / 2, 0.08, 0.1, -w / 4, -0.13, z, bottom=True)
@@ -172,7 +174,7 @@ def arms(k):
 
 def lion_head(k):
     k.blobs([(0, -0.1, 0, 0.62, 0.4, 0.72), (0, -0.42, 0.08, 0.36, 0.3, 0.4), (0, -0.66, -0.12, 0.2, 0.2, 0.17), (0, -0.55, -0.4, 0.16, 0.16, 0.14), (-0.17, -0.62, 0.16, 0.09, 0.09, 0.07), (0.17, -0.62, 0.16, 0.09, 0.09, 0.07),
-             ("cap", -0.42, -0.25, 0.3, -0.5, -0.2, -0.6, 0.2, 0.12), ("cap", 0.42, -0.25, 0.3, 0.5, -0.2, -0.6, 0.2, 0.12)], 0.07, tris=450)
+             ("cap", -0.42, -0.25, 0.3, -0.5, -0.2, -0.6, 0.2, 0.12), ("cap", 0.42, -0.25, 0.3, 0.5, -0.2, -0.6, 0.2, 0.12)], 0.07, tris=320)
 
 
 def tower(k):
@@ -274,10 +276,10 @@ def tower(k):
                     with k.along(a, b) as L:
                         for i in range(n):
                             x = 0.22 + (L - 0.44) * i / (n - 1)
-                            k.box(0.34, 0.3, 1.1, x, -0.15, 17.1, bottom=True); k.box(0.4, 0.5, 0.26, x, -0.25, 18.08, bottom=True)
-                        step = (L + 1.0) / round((L + 1.0) / 0.42)
+                            k.box(0.34, 0.3, 1.1, x, -0.15, 17.1, bottom=True, top=False); k.box(0.4, 0.5, 0.26, x, -0.25, 18.08, bottom=True, top=False)
+                        step = (L + 1.0) / round((L + 1.0) / 0.52)
                         for i in range(round((L + 1.0) / step)):
-                            k.box(0.24, 0.24, 0.26, -0.5 + step * (i + 0.5), -0.7, 18.58, bottom=True)
+                            k.box(0.29, 0.24, 0.26, -0.5 + step * (i + 0.5), -0.7, 18.58, bottom=True, top=False)
                         with k.use("bronze"):
                             for i in range(n - 1):
                                 x = 0.22 + (L - 0.44) * (i + 0.5) / (n - 1)
@@ -289,7 +291,7 @@ def tower(k):
     with k.use("trim"):
         cap = [(0, 0), (0.1, 0.05), (0.14, 0.16), (0.32, 0.22), (0.4, 0.44), (0.4, 0.52)] if k.lod == 0 else [(0, 0), (0.4, 0.3), (0.4, 0.52)]
         k.sweep(cap, rect(3.3, 8.85), True, 22.05); k.sweep(cap, rect(3.78, 6.9), True, 22.05)
-        k.flat(Polygon(rect(3.71, 9.26)).union(Polygon(rect(4.19, 7.31))), 22.57)
+        k.flat(Polygon(rect(3.69, 9.24)).union(Polygon(rect(4.17, 7.29))), 22.57)
     with k.use("roof"):
         k.hip_roof(Polygon(rect(3.6, 9.1)), 0.35, 22.575)
         k.sweep([(1.75, 1.33), (0.2, 1.66)], rect(fx, fy), True, 18.52)
@@ -299,7 +301,6 @@ def pier(k):
     """Pier of a tower below the road, frame of the tower."""
     z = lambda alt: alt - WATER - float(road.z(TOWERS[0]))
     top, base = z(106.9), z(93.0)
-    n = 3 if k.lod else 1
     with k.use("pier"):
         body = [(5.4, -10.0), (5.4, 10.0), (-5.4, 10.0), (-5.4, -10.0)]
         grow = lambda q: [(x + math.copysign(0.15 * (top - q), x), y + math.copysign(0.076 * (top - q), y)) for x, y in body]
@@ -355,7 +356,8 @@ def aedicule(k, x, y, w, h):
     """Cast iron post in the parapet with a round top and a shell in it."""
     d = 0.62
     with k.at(x, y, 0.05):
-        k.box(w * 1.12, d * 1.15, h * 0.12); k.box(w * 1.06, d * 1.08, h * 0.05, z=h * 0.68, bottom=True)
+        if k.lod == 0:
+            k.box(w * 1.12, d * 1.15, h * 0.12); k.box(w * 1.06, d * 1.08, h * 0.05, z=h * 0.68, bottom=True)
         r = w / 2
         out = [(-r, h * 0.12), (r, h * 0.12)] + [(r * math.cos(t), h - r * 0.8 + r * 0.8 * math.sin(t)) for t in np.linspace(0, math.pi, 7 if k.lod == 0 else 4)]
         with k.at(0, -d / 2):
@@ -364,7 +366,7 @@ def aedicule(k, x, y, w, h):
             for yaw in (0, 180):
                 with k.at(yaw=yaw), k.use("dark"), k.nocollide():
                     k.box(w * 0.62, 0.05, h * 0.36, 0, -d / 2 - 0.02, h * 0.24, bottom=True)
-                    for t in np.linspace(0.3, math.pi - 0.3, 5):
+                    for t in (0.5, math.pi / 2, math.pi - 0.5):
                         k.beam((0, -d / 2 - 0.02, h * 0.79), (0.36 * w * math.cos(t), -d / 2 - 0.02, h * 0.79 + 0.3 * w * math.sin(t)), 0.05, 0.07, caps=False)
 
 
@@ -376,17 +378,19 @@ def lantern(k, x, y, z, s=3.0):
     with k.at(x, y, z, scale=s / 2.1):
         with k.use("iron"):
             if k.lod == 0:
-                k.lathe([(0.25, 0), (0.13, 0.12), (0.2, 0.36), (0.085, 0.75), (0.08, 1.04), (0.27, 1.27)], 6, crease=60)
+                k.lathe([(0.25, 0), (0.13, 0.12), (0.2, 0.36), (0.085, 0.75), (0.08, 1.04), (0.27, 1.27)], 5, crease=100)
             else:
-                k.lathe([(0.2, 0), (0.1, 1.0), (0.26, 1.25)], 6)
+                k.lathe([(0.16, 0), (0.26, 1.25)], 4)
         with k.use("glass"):
-            k.frustum([(-0.2, -0.2), (0.2, -0.2), (0.2, 0.2), (-0.2, 0.2)], 0.55, 1.42, 1.27, top=False)
+            foot = [(-0.2, -0.2), (0.2, -0.2), (0.2, 0.2), (-0.2, 0.2)]
+            k.frustum(foot, 0.55, 1.42, 1.27, top=False); k.face([(a, b, 1.27) for a, b in foot[::-1]])
         with k.use("dark"):
-            k.box(0.64, 0.64, 0.07, z=1.8, bottom=True); k.pyramid([(-0.3, -0.3), (0.3, -0.3), (0.3, 0.3), (-0.3, 0.3)], 0.2, 1.87)
             if k.lod == 0:
-                for a in (-1, 1):
-                    for b in (-1, 1):
-                        k.beam((a * 0.2, b * 0.2, 1.27), (a * 0.285, b * 0.285, 1.82), 0.035, caps=False)
+                k.box(0.64, 0.64, 0.07, z=1.8, bottom=True)
+            k.pyramid([(-0.3, -0.3), (0.3, -0.3), (0.3, 0.3), (-0.3, 0.3)], 0.2, 1.87)
+            if k.lod == 0:
+                edge = np.array(foot)
+                bars(k, np.column_stack([edge, 0 * edge[:, 0] + 1.27]), np.column_stack([edge * 1.425, 0 * edge[:, 0] + 1.82]), 0.035)
 
 
 # ---- lions ------------------------------------------------------------------------------------------------------------------------------------
@@ -411,7 +415,7 @@ def lion(k, length=4.6):
     c += [("cap", 0.3, 1.62, 0.3, 0.72, 1.3, 0.1, 0.07, 0.06), ("cap", 0.72, 1.3, 0.1, 0.74, 0.75, 0.1, 0.06, 0.1)]
     s = length / 3.4
     with k.at(scale=s):
-        k.blobs(c, 0.044, smooth=0.3, tris=2700)
+        k.blobs(c, 0.044, smooth=0.3, tris=2300 if k.lod == 0 else 600)
 
 
 def lion_block(k):
@@ -456,6 +460,7 @@ def girder(k):
     """Stiffening girders, cross girders, brackets of the footways and railings between two supports."""
     for a, b in SPANS:
         x = np.unique(np.concatenate([[a, b], road.x[(road.x > a + 1) & (road.x < b - 1)]]))
+        x = x if k.lod == 0 else halved(x)
         if k.lod == 2:
             x = np.linspace(a, b, 3 + 6 * (b - a > 150))
         z = road.z(x)
@@ -469,9 +474,8 @@ def girder(k):
                 bar(k, x, y, z - GIRDER_DOWN, 0.96, 0.32)
                 if k.lod == 0:
                     lo, hi = zp - GIRDER_DOWN + 0.3, zp + GIRDER_UP - 0.42
-                    for d in (-0.42, 0.42):
-                        q = np.column_stack([P, 0 * P + y + d, lo]), np.column_stack([P, 0 * P + y + d, hi])
-                        bars(k, q[0][:-1], q[1][1:], 0.05, 0.19, sides=(1, 2, 3)); bars(k, q[1][:-1], q[0][1:], 0.05, 0.19, sides=(1, 2, 3))
+                    for d in (-0.42, 0.42):                          # crossed flat bars, 19 cm wide
+                        veil(k, np.column_stack([P, 0 * P + y + d, lo]), np.column_stack([P, 0 * P + y + d, hi]), PANEL, "web")
                     bars(k, np.column_stack([P, 0 * P + y, lo]), np.column_stack([P, 0 * P + y, hi]), 0.24, 0.9, up=(0, 1, 0))
                     with k.nocollide():                              # rows of rivets under the flange read as a fine line
                         bar(k, x, y, z + GIRDER_UP - 0.29, 0.97, 0.05, caps=False)
@@ -483,9 +487,9 @@ def girder(k):
             continue
         # body of the deck: road plate between the girders, footway plates outside
         with k.use("under"):
-            bar(k, x, 0, z - 0.42, 8.3, 0.42 - BELOW, caps=False)
+            bar(k, x, 0, z - 0.42, 8.3, 0.42 - BELOW, mats=["under", "under", "slab", "under"], caps=False)
             for s in (-1, 1):
-                bar(k, x, s * 6.2, z - 0.12, 2.3, 0.12 + 0.04, caps=False)
+                bar(k, x, s * 6.2, z - 0.12, 2.3, 0.12 + 0.04, mats=["under", "under", "slab", "under"], caps=False)
         with k.use("iron"):
             for s in (-1, 1):                                       # edge of the footway: the ledge on which the railing stands
                 o = s
@@ -500,7 +504,7 @@ def girder(k):
                     bars(k, np.column_stack([q, 0 * q - 4.2, zq - 0.78]), np.column_stack([q, 0 * q + 4.2, zq - 0.78]), 0.3, 0.74, sides=(0, 1, 3))
                     for y in (-2.6, -0.9, 0.9, 2.6):
                         bar(k, x, y, z - 0.72, 0.2, 0.3, caps=False)
-                    shape = [(5.05, -0.1), (5.05, -1.02), (5.35, -0.98), (5.9, -0.62), (6.6, -0.4), (7.2, -0.38), (7.2, -0.1)]
+                    shape = [(5.05, -0.1), (5.05, -1.02), (5.8, -0.66), (7.2, -0.38), (7.2, -0.1)]
                     for s in (-1, 1):
                         for xx, zz in zip(q, zq):
                             p = [(xx + s * 0.012, s * y, zz + h) for y, h in shape]
@@ -511,7 +515,7 @@ def girder(k):
 
 def railing(k, a, b):
     """Cast iron railing of the footways: posts every 1.2 m, a stronger one every 3.6 m, crossed bars with a rosette, broad handrail."""
-    P = stations(a + 0.6, b - 0.6, 1.2)
+    P = np.linspace(a + 0.6, b - 0.6, 3 * round((b - a - 1.2) / 3.6) + 1)
     H = 1.1
     for s in (-1, 1):
         y = s * RAIL_Y
@@ -519,24 +523,21 @@ def railing(k, a, b):
         L = np.column_stack([P, 0 * P + y, z])
         with k.use("iron"):
             x = np.unique(np.concatenate([P[[0, -1]], road.x[(road.x > P[0] + 1) & (road.x < P[-1] - 1)]]))
-            x = x if k.lod < 2 else np.linspace(P[0], P[-1], 7)
+            x = (x, halved(x), np.linspace(P[0], P[-1], 7))[k.lod]
             bar(k, x, y, road.z(x) + 0.15 + H - 0.1, 0.13, 0.1)
             if k.lod:
                 veil(k, L[:: 3 if k.lod == 1 else 12], L[:: 3 if k.lod == 1 else 12] + [0, 0, H - 0.08], 1.2, "web")
                 continue
             up = np.array([0, 0, H - 0.1])
-            bars(k, L[:-1] + [0, 0.006, 0.06], L[1:] + up + [0, 0.006, 0], 0.01, 0.075, sides=(1, 3)); bars(k, L[:-1] + up - [0, 0.006, 0], L[1:] + [0, -0.006, 0.06], 0.01, 0.075, sides=(1, 3))
+            low = np.array([0, 0, 0.06])
+            sheets(k, L[:-3:3] + low, L[3::3] + low, L[3::3] + up, L[:-3:3] + up, 1.2, "cross")
             main = np.arange(len(P)) % 3 == 0
-            bars(k, L[~main], L[~main] + up, 0.075)
+            bars(k, L[~main], L[~main] + up, 0.03, 0.075, sides=(1, 3))
             bars(k, L[main], L[main] + up, 0.12)
             for p in L[main]:
                 k.lathe([(0.09, H), (0, H + 0.14)], 4, *p)
             m = (L[:-1] + L[1:]) / 2 + [0, 0, H / 2 - 0.02]
-            t = np.linspace(0, 2 * math.pi, 7)[:-1]
-            for q in m:
-                for d in (-1, 1):
-                    r = np.column_stack([q[0] + 0.1 * np.cos(t), 0 * t + q[1] + d * 0.045, q[2] + 0.1 * np.sin(t)])
-                    k.face(r if d < 0 else r[::-1])
+            rings(k, m, 0.0, 0.1, 4, thick=0.035)
 
 
 def hangers(k, P):
@@ -552,9 +553,7 @@ def hangers(k, P):
             if k.lod == 0:
                 for d in (-0.49, 0.49):
                     bars(k, np.column_stack([q, 0 * q + y + d, foot - 0.4]), np.column_stack([q, 0 * q + y + d, up]), 0.06, 0.085, up=(1, 0, 0))
-                    for a, b in zip(q, up):
-                        with k.at(a, y + d + math.copysign(0.0, d), b, pitch=90 if d < 0 else -90):
-                            k.lathe([(0.13, -0.02), (0, 0.1)], 6, crease=20)
+                pins(k, np.column_stack([q, 0 * q + y, up]), 0.48)
             else:
                 part = np.split(np.arange(len(q)), np.flatnonzero(np.diff(q) > 2 * PANEL) + 1)
                 for i in part:
@@ -582,13 +581,9 @@ def chains(k):
                 with k.use("iron"):
                     bar(k, q, y, zq - h / 2, w, h, mats=["plates", "iron", "plates" if lower else "iron", "iron"], across=(0, 2))
                     if k.lod == 0:                                   # eyes
-                        t = np.linspace(0, 2 * math.pi, 7)[:-1]
-                        for xx, zz in zip(q[1:-1], zq[1:-1]):
-                            c = Polygon([(xx + 0.33 * math.cos(u), zz - 0.04 + 0.27 * math.sin(u)) for u in t])
-                            with k.at(0, y - w / 2 - 0.03):
-                                k.plate(c, w + 0.06)
+                        eyes(k, np.column_stack([q[1:-1], 0 * q[1:-1] + y, zq[1:-1] - 0.04]), 0.33, 0.27, w / 2 + 0.03)
         # lamps on the outer upper edge of the upper chain
-        step, r = ((1.8, 0.08), (2.4, 0.13), (10.8, 0.3))[k.lod]
+        step, r = ((1.8, 0.08), (5.4, 0.2), (10.8, 0.3))[k.lod]
         q = np.arange(a + 1.5, b - 0.6, step)
         for s in (-1, 1):
             bulbs(k, np.column_stack([q, 0 * q + s * (CHAIN_Y + CHAIN_W / 2 - 0.02), chain_z(q) + CHAIN_H / 2 + r + 0.05]), r, "bulb")
@@ -608,17 +603,15 @@ def chains(k):
                         lamp_y = s * CHAIN_Y
                     if k.lod < 2:
                         with k.at(x, lamp_y, z):
-                            k.box(0.95, 0.95, 0.24, bottom=True)
-                            k.frustum([(-0.33, -0.33), (0.33, -0.33), (0.33, 0.33), (-0.33, 0.33)], h - 0.34, 0.86, 0.24)
-                            k.box(0.7, 0.7, 0.1, z=h - 0.1, bottom=True)
+                            if k.lod == 0:
+                                k.box(0.95, 0.95, 0.24, bottom=True); k.box(0.7, 0.7, 0.1, z=h - 0.1, bottom=True)
+                            k.frustum([(-0.33, -0.33), (0.33, -0.33), (0.33, 0.33), (-0.33, 0.33)], h - 0.34 * (k.lod == 0), 0.86, 0.24 * (k.lod == 0))
                     lantern(k, x, lamp_y, z + h, 2.0)
 
 
 def abutments(k, laid):
     """Stone bodies at both ends: river wall with rustic blocks, cornice, parapets, lions. The city ends follow the mapped outline."""
     for side, x0 in ((-1, ENDS[0]), (1, ENDS[1])):
-        with k.use("rustic"):
-            pass
         X = lambda q: x0 + side * q                                  # q metres towards the city
         wide = 10.0
         body = Polygon([(X(0), -wide), (X(9.5), -wide), (X(9.5), -8.3), (X(30), -8.6), (X(36), -13.4), (X(41), -13.4), (X(41), 13.4), (X(36), 13.4), (X(30), 8.6), (X(9.5), 8.3), (X(9.5), wide), (X(0), wide)]).buffer(0)
@@ -629,7 +622,6 @@ def abutments(k, laid):
             with k.use("under"):                                     # rough floor under the road of the ground step
                 drape(k, body, road, -BELOW - 0.02)
         c = np.asarray(body.exterior.coords)
-        city = [abs(p[0] - X(41)) < 0.1 for p in c]
         for i, (a, b) in enumerate(zip(c[:-1], c[1:])):
             if abs(a[0] - X(41)) < 0.1 and abs(b[0] - X(41)) < 0.1:
                 continue
@@ -648,6 +640,7 @@ def abutments(k, laid):
                     prof = [(0, -0.5), (0.1, -0.45), (0.3, -0.16), (0.32, 0.0), (-0.02, 0.0)]
                     rows = np.array([[(*(np.asarray(e) + o * u), t + w) for u, w in prof] for e, t in ((p, top[j]), (q, top[j + 1]))])
                     loft(k, rows[::-1], closed=False)
+                    k.face(rows[0]); k.face(rows[1][::-1])
                     if not river:                                    # parapet with a coping
                         prof = [(0.02, 0.0), (0.02, 0.92), (0.1, 0.96), (0.1, 1.12), (-0.5, 1.12), (-0.5, 0.96), (-0.42, 0.92), (-0.42, 0.0)]
                         if side * (np.mean([p[0], q[0]]) - X(0)) < 9.0 and abs(p[1]) > 9:
@@ -660,7 +653,7 @@ def abutments(k, laid):
                 top = float(road.z(x0)) - 0.3
                 for a, b in (((X(0), side * wide), (X(0), -side * wide)), ((X(0), -side * wide), (X(9.5), -side * wide)), ((X(9.5), side * wide), (X(0), side * wide))):
                     with k.along(a, b) as L:
-                        block_rows(k, L, top - 0.6 - 9 * 0.62, 9, 0.62, 1.3, 0.16)
+                        block_rows(k, L, top - 0.6 - 5 * 1.0, 5, 1.0, 2.0, 0.18)
         for s in (-1, 1):
             with k.at(X(4.2), s * 8.55, float(road.z(X(4.2))) + FOOTWAY, yaw=90 * side):
                 lion_block(k)
@@ -695,6 +688,7 @@ def build(k):
                     y = sorted((s * 2.0, s * 7.2))
                     with k.use("slab"):
                         drape(k, shapely.box(a, y[0], b, y[1]).difference(laid), road, FOOTWAY - 0.004)
+    calm(k)
 
 
 def lights(k):
@@ -714,7 +708,7 @@ def main(argv):
         lod = int(argv[2]) if len(argv) > 2 else 0
         preview(build, argv[1], lod=lod)
         return
-    coarse_light(6.0, 18.0, 0.2, 1)
+    coarse_light()
     export("chain_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), replaces=["w197110387", "w197110388"], deck=[road.deck(), *[beside(road.deck(), w) for w in WALKS]],
            info={"name": "Szechenyi Chain Bridge", "local": "Széchenyi lánchíd", "year": 1849, "by": "William Tierney Clark, Adam Clark"})
 

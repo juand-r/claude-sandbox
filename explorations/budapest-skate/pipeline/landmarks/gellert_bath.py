@@ -1,7 +1,7 @@
 """Gellert Bath and Hotel (1912-1918; Hegedus, Sebestyen, Sterk).
 
-Frame: x runs north along the river front, y into the block (west), z = 0 lies 110.3 m above the sea, which is the level of Szent Gellert ter
-before the main door. The bath door on Kelenhegyi ut lies 6 m higher.
+Frame: x runs north along the river front, y into the block (west), z = 0 lies 107.1 m above the sea, which is the level of the street
+before the main door (laser heights). The bath door on Kelenhegyi ut lies 6 m higher.
 
 Dimensions
 - Footprint: OpenStreetMap w46769968 (river front 101.5 m between the outer sides of the round towers, bath front 21.7 m wide).
@@ -24,11 +24,11 @@ from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kit import arched, export, polygon, rect, round_, segmental  # noqa: E402
+from kit import export, polygon, rect, round_  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_5 import balcony, bent, inset_roof, loft, parapet_bay, rail, ring_shape, sign, grid_mesh  # noqa: E402
+from shared_5 import arched, balcony, balustrade, bent, frame, grid_mesh, inset_roof, loft, parapet_bay, rail, ring_shape, round_wall, save_weight, segmental, sign, wall  # noqa: E402
 
-E, N, FRONT, GROUND = 902.73, -1563.47, 83.3, 110.3
+E, N, FRONT, GROUND = 902.73, -1563.47, 83.3, 107.1
 LOW = -3.2                                                         # foot of all walls
 FLOOR2, EAVES = 11.0, 26.9                                         # ledge over the high ground floor; eaves
 R1, R2, R3 = (12.1, 2.7), (15.4, 3.0), (19.2, 3.1)                 # sill and height of the windows in the three main storeys
@@ -42,9 +42,10 @@ def materials(k):
     k.material("glass", "#2a343c", rough=0.1, kind="window", pattern="panes", size=(0.775, 1.0), color2="#e6e2d8", line=0.1, lit=0.45)
     k.material("tall", "#2c3a48", rough=0.1, kind="window", pattern="panes", size=(0.77, 1.35), color2="#ded8ca", line=0.12, lit=0.7)
     k.material("gate", "#14181a", rough=0.2, kind="window", pattern="panes", size=(1.07, 2.2), color2="#1b1d1e", line=0.14, lit=1.0)
-    k.material("blind", "#a8663f", pattern="planks", size=(3.0, 0.06), line=0.012, color2="#6d3f26", vary=0.04)
+    k.material("blind", "#96593a", pattern="planks", size=(3.0, 0.06), line=0.012, color2="#6d3f26", vary=0.04)
     k.material("red", "#93503a", pattern="tiles", size=(0.2, 0.33), vary=0.16, color2="#5a3023")
-    k.material("brown", "#5a423b", pattern="tiles", size=(0.2, 0.33), vary=0.16, color2="#3d2b26")
+    k.material("brown", "#66564f", pattern="tiles", size=(0.2, 0.33), vary=0.16, color2="#3d2b26")
+    k.material("mansard", "#3b302c", pattern="tiles", size=(0.2, 0.33), vary=0.14, color2="#231c1a")
     k.material("copper", "#84b09b", rough=0.6, pattern="seams", size=(0.62, 6.0), line=0.05, color2="#5d8a78", vary=0.1)
     k.material("verdigris", "#79a791", rough=0.6, vary=0.12)
     k.material("dome", "#a59b86", vary=0.12, pattern="seams", size=(0.6, 9.0), line=0.05)
@@ -67,16 +68,9 @@ def materials(k):
 
 
 # ---- pieces of the fronts, drawn on a wall that looks towards -y ----------------------------------------------------------------------
-def openings(k, w, z0, z1, holes, x=0.0, depth=0.3, glass="glass", door="gate", back=None):
-    """A wall with openings; at level 2 a plain wall with the panes laid on it."""
-    if k.lod < 2:
-        return k.wall(w, z1 - z0, holes, depth=depth, x=x, z=z0, glass=glass, door=door, back=back)
-    k.mesh([[x, 0, z0], [x + w, 0, z0], [x + w, 0, z1], [x, 0, z1]], [[0, 1, 2], [0, 2, 3]])
-    with k.use(glass):
-        for p, _ in holes:
-            a, b, c, d = p.bounds
-            if c - a > 1.0:
-                k.mesh([[a, -0.05, b], [c, -0.05, b], [c, -0.05, d], [a, -0.05, d]], [[0, 1, 2], [0, 2, 3]], uv=[[0, 0], [c - a, 0], [c - a, d - b], [0, d - b]], aux=k.rng.random())
+def openings(k, w, z0, z1, holes, x=0.0, depth=0.3, glass="glass", door="gate", back=None, plain=False):
+    """A wall between the heights z0 and z1. plain: for the courtyard, panes laid on the wall."""
+    wall(k, w, z1 - z0, holes, depth, x, z0, glass=glass, door=door, back=back, far=plain)
 
 
 def eared(x, z, w, h, c=0.32):
@@ -113,12 +107,12 @@ def _flat(p):
     return _earcut(p)
 
 
-def crest(k, x0, x1, knots, z0, low, high, d=0.32, n=10, wide=0.62):
+def crest(k, x0, x1, knots, z0, low, high, d=0.32, wide=0.62):
     """Wavy top of the main cornice: one scroll at every knot."""
     if k.lod == 2:
         return k.box(x1 - x0, d, (low + high) / 2 - z0, (x0 + x1) / 2, d / 2, z0)
-    n = (n, 3, 3)[k.lod]
-    xs = np.unique(np.round(np.concatenate([np.linspace(x0, x1, max(2, int((x1 - x0) / 4.5 * n))), *[np.array([-1.6, -1.0, -0.62, -0.3, 0, 0.3, 0.62, 1.0, 1.6][:: 1 if k.lod == 0 else 2]) * wide / 0.62 + q for q in knots]]), 3))
+    n = (4, 1, 1)[k.lod]
+    xs = np.unique(np.round(np.concatenate([np.linspace(x0, x1, max(2, int((x1 - x0) / 4.5 * n))), *[np.array([-1.6, -0.9, -0.4, 0, 0.4, 0.9, 1.6][:: 1 if k.lod == 0 else 2]) * wide / 0.62 + q for q in knots]]), 3))
     xs = xs[(xs >= x0) & (xs <= x1)]
     top = np.full(len(xs), low)
     for q in knots:
@@ -140,7 +134,7 @@ def cups(k, x0, x1, z0, posts, n=3):
         m = n if b - a > 3 else max(1, round((b - a) / 1.45))
         for i in range(m):
             p, q = a + (b - a) * i / m, a + (b - a) * (i + 1) / m
-            for t in np.linspace(0, 1, 7 if not k.lod else 3)[:-1]:
+            for t in np.linspace(0, 1, 5 if not k.lod else 3)[:-1]:
                 line.append((p + (q - p) * t, z0 + 0.75 + (0.75 * (2 * t - 1) ** 2 if t else 0.95)))
     line.append((x1, z0 + 1.6))
     k.plate(Polygon(pts + line[::-1]).buffer(0), 0.24)
@@ -149,7 +143,7 @@ def cups(k, x0, x1, z0, posts, n=3):
             for y, o in ((0.1, 1), (0.14, -1)):
                 k.mesh([[x0, y, z0 + 0.7], [x1, y, z0 + 0.7], [x1, y, z0 + 1.45], [x0, y, z0 + 1.45]], [[0, 1, 2], [0, 2, 3]] if o > 0 else [[2, 1, 0], [3, 2, 0]], uv=[[x0, 0], [x1, 0], [x1, .75], [x0, .75]])
     for p in posts:
-        k.lathe([(0.36, z0 - 0.2), (0.36, z0 + 1.5), (0.3, z0 + 1.6), (0.36, z0 + 1.75), (0.5, z0 + 1.95), (0.5, z0 + 2.15), (0.3, z0 + 2.25)], 8, p, 0.1)
+        k.lathe([(0.36, z0 - 0.2), (0.34, z0 + 1.6), (0.5, z0 + 1.95), (0.5, z0 + 2.15), (0.3, z0 + 2.25)], 6, p, 0.1)
         with k.use("green"), k.nocollide():
             k.cone(0.34, 1.25, p, 0.1, z0 + 2.2, 6)
 
@@ -175,14 +169,14 @@ def loggia(k, x, w=3.0):
             parapet_bay(k, out, 15.1, 16.25, 0.16)
             if not k.lod:
                 for sx in (-0.82, 0.82):
-                    k.lathe([(0.16, 15.1), (0.16, 16.3), (0.2, 16.4), (0.12, 16.6), (0, 16.66)], 6, sx, -1.0)
+                    k.lathe([(0.16, 15.1), (0.19, 16.4), (0, 16.66)], 4, sx, -1.0)
 
 
 def niche(x, w=3.0):
     return polygon([(x - w / 2, 12.0), (x + w / 2, 12.0), (x + w / 2, 18.1), (x + w / 4, 19.1), (x - w / 4, 19.1), (x - w / 2, 18.1)], "open")
 
 
-def wing(k, L, axes, loggias=(), low=LOW, shops=0.9, arches=True, recess=0.9, posts=None, cup=True, tubs=True):
+def wing(k, L, axes, loggias=(), low=LOW, shops=0.9, arches=True, recess=0.9, posts=None, cup=True):
     """One wing of the hotel: length L, positions of the axes, numbers of those with a loggia."""
     mid = [(a + b) / 2 for a, b in zip(axes[:-1], axes[1:])]
     lower = ([segmental(x, shops, 2.6, 3.2) for x in axes] if shops is not None else []) + ([arched(x, 6.6, 2.3, 4.1) for x in axes] if arches else [])
@@ -194,11 +188,11 @@ def wing(k, L, axes, loggias=(), low=LOW, shops=0.9, arches=True, recess=0.9, po
             k.cornice([(0, 0), (L, 0)], 0.3, 0.45, z=FLOOR2 - 0.5, kind="simple")
             k.box(L, 0.22, 0.9, L / 2, -0.1, low + 3.2)
             for w in lower if not k.lod else ():
-                k.surround(w, 0.2, 0.07)
+                frame(k, w, 0.2, 0.07)
             if arches and not k.lod:
                 for q in mid:                                        # half round pillars in pairs between the arches
                     for s in (-0.42, 0.42):
-                        k.lathe([(0.34, 4.9), (0.34, 5.4), (0.26, 5.45), (0.26, 10.4), (0.36, 10.6)], 5, q + s, 0.05, a0=180, a1=360)
+                        k.lathe([(0.34, 4.9), (0.26, 5.45), (0.26, 10.4), (0.36, 10.6)], 5, q + s, 0.05, a0=180, a1=360)
     if cup:
         with k.use("trim"), k.at(0, -0.15, 0):
             cups(k, 0, L, FLOOR2, mid if posts is None else posts)
@@ -209,7 +203,7 @@ def wing(k, L, axes, loggias=(), low=LOW, shops=0.9, arches=True, recess=0.9, po
         holes = [eared(x, z, ww, h) for x in outer for z, h in (R1, R2, R3)] + [eared(x, 20.75, 1.9, 1.6, 0.25) for x in inner] + [niche(x) for x in inner]
         with k.use("trim"):
             if k.lod < 2:
-                k.wall(L, 23.3 - FLOOR2, holes, depth=0.32, z=FLOOR2, glass="glass", back=1.5)
+                wall(k, L, 23.3 - FLOOR2, holes, depth=0.32, z=FLOOR2, glass="glass", back=1.5)
             else:
                 openings(k, L, FLOOR2, 23.3, holes)
             for x in outer:
@@ -223,9 +217,9 @@ def wing(k, L, axes, loggias=(), low=LOW, shops=0.9, arches=True, recess=0.9, po
         if k.lod == 0:
             with k.use("trim"):
                 for x in outer:
-                    k.surround(polygon([(x - 0.98, 11.95), (x + 0.98, 11.95), (x + 0.98, 22.3), (x + 0.6, 22.62), (x - 0.6, 22.62), (x - 0.98, 22.3)]), 0.12, 0.08, sill=False)
+                    frame(k, polygon([(x - 0.98, 11.95), (x + 0.98, 11.95), (x + 0.98, 22.3), (x + 0.6, 22.62), (x - 0.6, 22.62), (x - 0.98, 22.3)]), 0.12, 0.08, sill=False)
                 for x in inner:
-                    k.surround(niche(x), 0.14, 0.1, sill=False)
+                    frame(k, niche(x), 0.14, 0.1, sill=False)
         edge = [0.35] + [q for a, b in zip(range(len(axes) - 1), range(1, len(axes))) for q in (axes[a] + (1.78 if a in loggias else 1.22), axes[b] - (1.78 if b in loggias else 1.22))] + [L - 0.35]
         edge.insert(1, axes[0] - (1.78 if 0 in loggias else 1.22)); edge.insert(-1, axes[-1] + (1.78 if len(axes) - 1 in loggias else 1.22))
         for a, b in zip(edge[::2], edge[1::2]):
@@ -236,7 +230,7 @@ def wing(k, L, axes, loggias=(), low=LOW, shops=0.9, arches=True, recess=0.9, po
                 k.cornice([(a, 0), (b, 0)], 0.34, 0.42, z=19.85, kind="simple")
                 if not k.lod:
                     for q in [inner[0] - 1.9, *[(p + r) / 2 for p, r in zip(inner[:-1], inner[1:])], inner[-1] + 1.9]:
-                        k.lathe([(0.1, 19.5), (0.42, 20.0), (0.42, 20.55), (0.3, 20.6), (0.3, 20.45), (0, 20.45)], 6, q, -0.35)
+                        k.lathe([(0.1, 19.5), (0.42, 20.0), (0.42, 20.55), (0, 20.45)], 6, q, -0.35)
         for x in outer:
             for z in (R2[0], R3[0]):
                 balcony(k, x, z - 0.12, 2.2, 0.85, 0.95)
@@ -250,10 +244,6 @@ def wing(k, L, axes, loggias=(), low=LOW, shops=0.9, arches=True, recess=0.9, po
             small = [segmental(x, 24.72, 1.3, 1.25) for x in axes]
             with k.use("plaster"):
                 openings(k, L, 23.4, EAVES, small, depth=0.2)
-            if k.lod == 0:
-                with k.use("trim"):
-                    for w in small:
-                        k.surround(w, 0.13, 0.05)
             with k.use("trim"):
                 k.cornice([(0, 0), (L, 0)], 0.45, 0.28, z=EAVES - 0.3, kind="simple")
 
@@ -271,36 +261,39 @@ def tower(k, x, y, middle, sweep=180, shops=0.9):
             with k.at(x + radius * math.cos(t), y + radius * math.sin(t), 0, yaw=math.degrees(t) + 90):
                 yield i
     low = [segmental(0, shops, 1.9, 3.0), arched(0, 6.3, 1.9, 4.3)]
+    rows = ((12.1, 2.7), (15.6, 2.5), (19.0, 2.6), (22.75, 2.8))
     shift = lambda o, q: (shapely.affinity.translate(o[0], q, 0), o[1])
     folds = [a + math.radians(q) for a in ax for q in ((-12, 12), (-12, 12), (18,))[k.lod]]
+    folds = [a for a in folds if a < math.radians(sweep) - 0.02]
+    with k.use("stone"):
+        round_wall(k, R, x, y, a0, [0, *[a * R for a in folds], W], LOW, FLOOR2 + 0.02, [shift(h, a * R) for a in ax for h in low], glass="tall", depth=0.35)
+    with k.use("plaster"):
+        round_wall(k, r, x, y, a0, [0, *[a * r for a in folds], w], FLOOR2, EAVES + 0.1, [eared(a * r, z, 1.45, h) for a in ax for z, h in rows], depth=0.3)
     with bent(k, R, x, y, a0, cuts=[a * R for a in folds]):
-        with k.use("stone"):
-            openings(k, W, LOW, FLOOR2 + 0.02, [shift(h, a * R) for a in ax for h in low], glass="tall", depth=0.35)
         if k.lod < 2:
             with k.use("trim"):
-                k.cornice([(0, 0), (W, 0)], 0.75, 0.75, z=FLOOR2 - 0.62)
+                line = [0, *[a * R for a in folds], W]                # with a point at every fold, so that no long face has to be cut
+                k.cornice([(c, 0) for c in line], 0.75, 0.75, z=FLOOR2 - 0.62, kind="simple")
                 with k.at(0, -0.62, 0):                               # balcony all around with a wavy stone parapet
-                    crest(k, 0, W, [(p + q) / 2 * R for p, q in zip(ax[:-1], ax[1:])] + [ax[0] * R - 1.6, ax[-1] * R + 1.6], FLOOR2, FLOOR2 + 0.75, FLOOR2 + 1.35, 0.18, wide=0.42)
+                    for p, q in zip(line[:-1], line[1:]):
+                        crest(k, p, q, [(a + b) / 2 * R for a, b in zip(ax[:-1], ax[1:])] + [ax[0] * R - 1.6, ax[-1] * R + 1.6], FLOOR2, FLOOR2 + 0.75, FLOOR2 + 1.35, 0.18, wide=0.42)
     if not k.lod:
         for i in axis(R - 0.08):
             with k.use("trim"):
                 for h in low:
-                    k.surround(h, 0.18, 0.1)
+                    frame(k, h, 0.18, 0.1)
     with k.use("trim"):
         k.lathe([(R + 0.62, FLOOR2 + 0.06), (r - 0.1, FLOOR2 + 0.06)], 32, x, y, a0=a0, a1=a0 + sweep)
-    rows = ((12.1, 2.7), (15.6, 2.5), (19.0, 2.6), (22.75, 2.8))
     with bent(k, r, x, y, a0, cuts=[a * r for a in folds]):
-        with k.use("plaster"):
-            openings(k, w, FLOOR2, EAVES + 0.1, [eared(a * r, z, 1.45, h) for a in ax for z, h in rows], depth=0.3)
         with k.use("trim"):
-            k.cornice([(0, 0), (w, 0)], 0.5, 0.55, z=EAVES - 0.25)
+            k.cornice([(c, 0) for c in (0, *[a * r for a in folds], w)], 0.5, 0.55, z=EAVES - 0.25)
     for i in axis(r - 0.06):
         for z, h in rows:
             blind(k, 0, z, 1.45, h, 0.24)
         if k.lod == 0:
             with k.use("trim"):                                       # stone band that joins the windows of an axis
-                k.surround(polygon([(-0.86, 12.0), (0.86, 12.0), (0.86, 21.7), (0.5, 22.0), (-0.5, 22.0), (-0.86, 21.7)]), 0.14, 0.09, sill=False)
-                k.surround(eared(0, 22.75, 1.45, 2.8), 0.14, 0.08, sill=False)
+                frame(k, polygon([(-0.86, 12.0), (0.86, 12.0), (0.86, 21.7), (0.5, 22.0), (-0.5, 22.0), (-0.86, 21.7)]), 0.14, 0.09, sill=False)
+                frame(k, eared(0, 22.75, 1.45, 2.8), 0.14, 0.08, sill=False)
                 for z in (15.0, 18.35):
                     k.box(1.6, 0.16, 0.42, 0, -0.03, z)
         if i != 2:
@@ -310,14 +303,14 @@ def tower(k, x, y, middle, sweep=180, shops=0.9):
     # the cap: bell-shaped skirt of copper sheet, rim, lobed top
     z = EAVES + 0.3
     with k.use("copper"):
-        k.lathe([(4.75, z), (4.5, z + 0.12), (4.25, z + 0.7), (3.75, z + 2.2), (3.3, z + 3.6), (2.95, z + 4.7), (2.75, z + 5.1)], 32, x, y, crease=60)
+        k.lathe([(4.75, z), (4.5, z + 0.12), (4.25, z + 0.7), (3.75, z + 2.2), (3.3, z + 3.6), (2.95, z + 4.7), (2.75, z + 5.1)], 24, x, y, crease=60)
         if k.lod == 0:
-            for i in range(24):                                       # round seams of the skirt
-                a = 2 * math.pi * i / 24
-                k.tube([(x + q * math.cos(a), y + q * math.sin(a), z + u) for q, u in ((4.34, 0.55), (3.78, 2.2), (3.32, 3.6), (2.84, 4.95))], 0.09, 4, caps=False)
+            for i in range(18):                                       # round seams of the skirt
+                a = 2 * math.pi * i / 18
+                k.tube([(x + q * math.cos(a), y + q * math.sin(a), z + u) for q, u in ((4.34, 0.55), (3.74, 2.3), (2.84, 4.95))], 0.1, 3, caps=False)
     with k.use("verdigris"):
-        k.lathe([(2.75, z + 5.05), (3.02, z + 5.2), (3.02, z + 5.42), (2.7, z + 5.55)], 32, x, y)
-        n = k.seg(40, 10)
+        k.lathe([(2.75, z + 5.05), (3.02, z + 5.2), (3.02, z + 5.42), (2.7, z + 5.55)], 24, x, y)
+        n = k.seg(30, 10)
         loft(k, [(ring_shape(n, q, lobes=10, depth=0.07), z + u) for q, u in ((2.62, 5.5), (2.5, 6.0), (2.15, 6.6), (1.6, 7.05), (0.9, 7.35), (0.05, 7.5))], x, y)
 
 
@@ -334,7 +327,7 @@ def main_block(k):
         with k.use("trim"):
             if k.lod < 2:
                 for w in low[1:] if not k.lod else ():
-                    k.surround(w, 0.22, 0.09)
+                    frame(k, w, 0.22, 0.09)
                 k.box(L, 0.3, 1.0, c, -0.12, LOW + 3.0)
                 for s in (-1, 1):
                     for q in (2.35, 7.6):
@@ -361,13 +354,13 @@ def main_block(k):
                 if k.lod == 0:
                     with k.use("trim"):
                         for h in holes:
-                            k.surround(h, 0.14, 0.06)
+                            frame(k, h, 0.14, 0.06)
                         for s in (-4.65, 0, 4.65):
                             parapet_bay(k, [(c + s - (0.9 if s else 1.5), 0.1), (c + s - (0.8 if s else 1.3), -0.6), (c + s + (0.8 if s else 1.3), -0.6), (c + s + (0.9 if s else 1.5), 0.1)], 15.35, 16.3, 0.14)
                             k.flat([(c + s - 0.9, -0.6), (c + s + 0.9, -0.6), (c + s + 0.9, 0), (c + s - 0.9, 0)], 15.36)
         with k.use("trim"):
             for q in (c - 2.7, c + 2.7, a + 0.1, b - 0.1):
-                k.column(22.6 - 11.7, 0.66, q, 0.62, 11.7, n=14)
+                k.column(22.6 - 11.7, 0.66, q, 0.62, 11.7, n=10)
             k.flat([(a, 0), (b, 0), (b, rec), (a, rec)], 22.6, up=False)
             k.box(L, 0.05, 0.1, c, 0.02, 22.6, top=False)
             k.cornice([(0, 4.6), (0, 0), (L, 0), (L, 4.6)], 0.85, 1.3, z=22.65)
@@ -378,10 +371,10 @@ def main_block(k):
             wave = [(x, 27.65 + 0.35 * math.cos((x - c) / 4.7 * 2 * math.pi) * (1 if abs(x - c) < 7 else 0) + (0.35 if abs(x - c) < 2.4 else 0)) for x in xs]
             out = Polygon([(0, 24.0), (L, 24.0), (L, 27.7), *wave[::-1], (0, 27.7)])
             if k.lod < 2:
-                k.wall(L, 4, attic, depth=0.3, outline=out)
+                wall(k, L, 4, attic, depth=0.3, outline=out)
                 with k.use("trim"):
                     for h in attic:
-                        k.surround(h, 0.2, 0.08)
+                        frame(k, h, 0.2, 0.08)
                     with k.at(0, -0.22, 0):
                         k.plate(Polygon([*[(x, z - 0.12) for x, z in wave], *[(x, z + 0.2) for x, z in wave[::-1]]]), 0.5)
             else:
@@ -401,7 +394,7 @@ def main_block(k):
                     k.box(1.5, 1.4, 3.3, x, 1.5, 28.9)
                 else:
                     for q in (-0.5, 0.5):
-                        k.statue(3.0, "robe", x + q, 1.3, 28.9, yaw=q * 60, tris=480)
+                        k.statue(3.0, "robe", x + q, 1.3, 28.9, yaw=q * 60, tris=240)
                     k.box(0.9, 0.35, 1.3, x, 0.75, 29.3)
                     k.lathe([(0.55, 0), (0.4, 0.15), (0.62, 0.4), (0.5, 0.75), (0.15, 0.95)], 8, x, 1.4, 31.6)
         with k.at(c, -0.05, 0):
@@ -423,13 +416,13 @@ def canopy(k, x, y):
     """Glass roof over the hotel door: a hood of copper and small panes that rises from the ground on both sides of the door."""
     if k.lod == 2:
         return
-    m, n = k.seg(12, 5), k.seg(16, 7)
+    m, n = k.seg(9, 5), k.seg(12, 7)
     rows, rim = [], [[], []]
     for v in np.linspace(0, 1, m + 1):
         half, top, out = 2.25 + 0.75 * v, 4.9 + 0.75 * v, 5.2 * v ** 0.85
         a0 = math.radians(64) * v ** 0.55
-        a = np.linspace(-math.pi / 2 - 0.0 + a0, math.pi / 2 - a0, n + 1)
-        row = np.column_stack([x + half * np.sin(a) * (1 + 0.06 * np.cos(2 * a)), np.full(n + 1, y - 0.05 - out), 0.1 + (top - 0.1) * np.cos(a) ** 0.62 + 0.0 * a])
+        a = np.linspace(-math.pi / 2 + a0, math.pi / 2 - a0, n + 1)
+        row = np.column_stack([x + half * np.sin(a) * (1 + 0.06 * np.cos(2 * a)), np.full(n + 1, y - 0.05 - out), 0.1 + (top - 0.1) * np.cos(a) ** 0.62])
         rows.append(row); rim[0].append(row[0]); rim[1].append(row[-1])
     g = np.array(rows)
     with k.nocollide():
@@ -463,10 +456,10 @@ def main_roof(k):
         with k.use("brown"):
             for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
                 k.tube([(x + sx * h, y + sy * h, z + 0.05) for h, z in bell], 0.14, 5, caps=False)
-                for t in np.linspace(0.04, 0.96, 22):
+                for t in np.linspace(0.05, 0.95, 11):
                     h, z = np.interp(t, np.linspace(0, 1, 4), [b[0] for b in bell]), np.interp(t, np.linspace(0, 1, 4), [b[1] for b in bell])
                     k.box(0.16, 0.16, 0.34, x + sx * h, y + sy * h, z + 0.05)
-    n = k.seg(32, 8)
+    n = k.seg(24, 8)
     ring = lambda h, s=0.75: ring_shape(n, h, square=s)
     with k.use("copper"):
         loft(k, [(ring(3.55, 1), 38.3), (ring(3.2, 1), 38.75), (ring(2.95, 0.9), 40.1)], x, y)
@@ -475,16 +468,14 @@ def main_roof(k):
         with k.use("verdigris"):
             loft(k, [(ring(2.7), 40.1), (ring(2.75), 44.0), (ring(2.3), 45.3), (ring(1.2), 46.1), (ring(0.05), 46.3)], x, y)
         return
-    with k.use("dark"):
-        k.box(3.9, 3.9, 3.6, x, y, 40.1)
-    with k.use("verdigris"):
+    with k.use("verdigris"):                                          # one sees the sky through the lantern
         for sx in (-1, 1):
             for sy in (-1, 1):
                 k.lathe([(0.55, 40.1), (0.5, 43.5)], 8, x + sx * 2.22, y + sy * 2.22)
         for i in range(4):
             with k.at(x, y, 40.1, yaw=90 * i):
                 for q in (-1.32, -0.66, 0, 0.66, 1.32):
-                    k.column(3.4, 0.17, q, -2.55, 0, "doric", n=6)
+                    k.lathe([(0.2, 0), (0.16, 0.2), (0.15, 3.1), (0.25, 3.4)], 5, q, -2.55, crease=50)
                 k.box(4.4, 0.25, 0.7, 0, -2.62, 0)
         loft(k, [(ring(2.65), 43.4), (ring(2.85), 43.5), (ring(2.85), 44.15), (ring(2.72), 44.25), (ring(2.62), 44.75), (ring(2.35), 45.35), (ring(1.85), 45.85), (ring(1.15), 46.15), (ring(0.05), 46.3)], x, y)
         k.flat(Polygon(ring(2.65) + [x, y]), 43.4, up=False)
@@ -505,7 +496,7 @@ def bath_front(k):
         c, a, b, rec = L / 2, 5.35, L - 5.35, 1.35
         blocks = (2.65, L - 2.65)
         with k.use("trim"):
-            openings(k, L, 1.0, 8.0, [], depth=0.4) if k.lod == 2 else k.wall(L, 7.0, [arched(c, 0, 6.1, 14.1, "open")], x=0, z=1.0, depth=1.6)
+            openings(k, L, 1.0, 8.0, [], depth=0.4) if k.lod == 2 else wall(k, L, 7.0, [arched(c, 0, 6.1, 14.1, "open")], x=0, z=1.0, depth=1.6)
         with k.use("rustic"):
             hole = [arched(c, 0, 6.1, 14.1, "open")]
             openings(k, L, 8.0, 10.6, hole, depth=1.6)
@@ -515,7 +506,7 @@ def bath_front(k):
         hollow = [rect((a + b) / 2, 15.9, b - a, 10.0, "open")]
         with k.use("stone"):
             if k.lod < 2:
-                k.wall(L, 27.0 - 10.6, low + up + hollow + [arched(c, 0, 6.1, 14.1, "open")], z=10.6, depth=0.35, back=rec)
+                wall(k, L, 27.0 - 10.6, low + up + hollow + [arched(c, 0, 6.1, 14.1, "open")], z=10.6, depth=0.35, back=rec)
             else:
                 openings(k, L, 10.6, 27.0, low + up)
             with k.at(0, rec, 0):
@@ -525,7 +516,7 @@ def bath_front(k):
         if k.lod < 2:
             for w in low + up:
                 with k.use("trim"):
-                    k.surround(w, 0.17, 0.07)
+                    frame(k, w, 0.17, 0.07)
             for q in blocks:                                          # stone balcony, stone bowl, iron balcony over one another
                 with k.use("trim"):
                     k.box(4.1, 1.05, 0.3, q, -0.5, 14.0, bottom=True); k.box(3.2, 0.7, 0.35, q, -0.35, 13.65, bottom=True); k.box(0.8, 0.5, 0.7, q, -0.25, 12.95, bottom=True)
@@ -540,9 +531,9 @@ def bath_front(k):
                         balcony(k, c, 19.15, w + 0.8, 0.85)
         with k.use("trim"):
             for q in (c - 2.45, c + 2.45):
-                k.column(9.95, 0.6, q, 0.55, 15.95, n=14)
+                k.column(9.95, 0.6, q, 0.55, 15.95, n=10)
             for q in (a + 0.15, b - 0.15):
-                k.column(9.95, 0.5, q, 0.6, 15.95, n=10)
+                k.column(9.95, 0.5, q, 0.6, 15.95, n=8)
             k.cornice([(a - 0.3, 0), (b + 0.3, 0)], 0.35, 0.4, z=15.6, kind="simple")
             for p, q in ((-0.0, a), (b, L)):
                 k.cornice([(p, 0), (q, 0)], 0.4, 0.5, z=26.9, kind="simple")
@@ -560,7 +551,7 @@ def bath_front(k):
         out = Polygon([(0, 27.3), (L, 27.3), *top[::-1]]).buffer(0)
         with k.use("stone"):
             if k.lod < 2:
-                k.wall(L, 5, slits, depth=0.3, outline=out)
+                wall(k, L, 5, slits, depth=0.3, outline=out)
             else:
                 k.plate(out, 0.6)
         if k.lod < 2:
@@ -575,7 +566,7 @@ def bath_front(k):
             if not k.lod:
                 with k.use("trim"):                                   # arms held by two griffins
                     k.blobs([(c, 0, 31.2, 0.75, 0.22, 0.95), (c, -0.05, 32.2, 0.4, 0.25, 0.3), ("cap", c - 1.0, -0.05, 30.6, c - 1.35, -0.1, 31.7, 0.32, 0.22), ("cap", c + 1.0, -0.05, 30.6, c + 1.35, -0.1, 31.7, 0.32, 0.22),
-                             ("cap", c - 1.35, -0.05, 31.7, c - 2.1, 0, 31.5, 0.2, 0.1), ("cap", c + 1.35, -0.05, 31.7, c + 2.1, 0, 31.5, 0.2, 0.1), (c - 1.2, 0, 30.3, 0.9, 0.2, 0.2), (c + 1.2, 0, 30.3, 0.9, 0.2, 0.2)], 0.1, tris=900)
+                             ("cap", c - 1.35, -0.05, 31.7, c - 2.1, 0, 31.5, 0.2, 0.1), ("cap", c + 1.35, -0.05, 31.7, c + 2.1, 0, 31.5, 0.2, 0.1), (c - 1.2, 0, 30.3, 0.9, 0.2, 0.2), (c + 1.2, 0, 30.3, 0.9, 0.2, 0.2)], 0.1, tris=450)
         portal(k, c, G)
     # sides and flat roof of the block
     for p, q in (((41.5, Y0), (X0, Y0)), ((X0, Y1), (40.6, Y1))):
@@ -610,15 +601,15 @@ def portal(k, c, g):
                     ring = Polygon([(4.75 * math.cos(t), 4.75 * math.sin(t)) for t in np.linspace(0, math.pi, k.seg(28, 10))] + [(3.75 * math.cos(t), 3.75 * math.sin(t)) for t in np.linspace(math.pi, 0, k.seg(28, 10))]).buffer(0)
                     k.plate(ring, 0.6)
                 # outer ring: cushions with three rolls between them
-                a = np.linspace(0.0, math.pi, k.seg(57, 15))
+                a = np.linspace(0.0, math.pi, k.seg(41, 15))
                 r = 0.5 + 0.11 * np.abs(np.sin(a * 8)) ** 0.5
-                k.tube([(5.0 * math.cos(t), -0.2, z + 5.0 * math.sin(t)) for t in a], r, 8)
+                k.tube([(5.0 * math.cos(t), -0.2, z + 5.0 * math.sin(t)) for t in a], r, 6)
                 if not k.lod:
                     for t in np.linspace(0, math.pi, 9)[1:-1]:
                         with k.at(4.22 * math.cos(t), -0.5, z + 4.22 * math.sin(t), roll=math.degrees(t) - 90):
                             k.lathe([(0.0, 0.0), (0.34, 0.02)], 8)
                             for q in range(4):
-                                k.sphere(0.2, 0.2 * math.cos(q * math.pi / 2), 0, 0.2 * math.sin(q * math.pi / 2), 5, 0.9)
+                                k.sphere(0.2, 0.2 * math.cos(q * math.pi / 2), 0, 0.2 * math.sin(q * math.pi / 2), 4, 0.9)
             for s in (-1, 1):
                 x = c + s * 4.75
                 k.lathe([(1.75, g - 2.5), (1.75, g + 1.7), (1.62, g + 1.8), (1.3, g + 1.85), (1.3, g + 4.7), (1.6, g + 4.8), (1.62, g + 5.0), (1.78, g + 5.15), (1.78, g + 5.35), (1.6, g + 5.4), (0, g + 5.4)], 20, x, 0.05, a0=180, a1=360)
@@ -628,13 +619,13 @@ def portal(k, c, g):
                         k.box(0.12, 0.12, 0.16, x + 1.66 * math.cos(t), 0.05 + 1.66 * math.sin(t), g + 4.88)
                 for i, t in enumerate(np.radians([196, 232, 268, 306, 344])):
                     pose = ("standing", "robe", "robe", "standing", "robe")[(i + (s > 0)) % 5]
-                    k.statue(2.95 - 0.35 * (i % 2), pose, x + 1.42 * math.cos(t), 0.05 + 1.35 * math.sin(t), g + 1.8, yaw=math.degrees(t) + 90, tris=380)
+                    k.statue(2.95 - 0.35 * (i % 2), pose, x + 1.42 * math.cos(t), 0.05 + 1.35 * math.sin(t), g + 1.8, yaw=math.degrees(t) + 90, tris=250)
         with k.use("gate"), k.at(0, 1.5, 0):
             p = arched(c, g, 4.3, 6.85)[0]
             v, f = _flat(p)
             k.mesh(np.column_stack([v[:, 0], np.zeros(len(v)), v[:, 1]]), f, uv=v - [c - 2.15, g], aux=0.3)
             with k.use("iron"):
-                k.surround(p, 0.12, 0.12, sill=False); k.box(4.3, 0.16, 0.45, c, -0.06, g + 2.75, bottom=True)
+                frame(k, p, 0.12, 0.12, sill=False); k.box(4.3, 0.16, 0.45, c, -0.06, g + 2.75, bottom=True)
                 for s in (-1.07, 0, 1.07):
                     k.box(0.1, 0.12, 2.75, c + s, -0.05, g)
         with k.use("gold"):
@@ -661,31 +652,31 @@ def bath_dome(k):
     """Main dome on its drum with round windows, eight turrets, and two small domes behind the gable."""
     x, y = 39.05, 0.7
     with k.use("stone"):
-        k.lathe([(7.0, 30.4), (7.0, 34.1), (6.35, 34.4), (6.35, 38.2)], (40, 36, 34)[k.lod], x, y)
+        k.lathe([(7.0, 30.4), (7.0, 34.1), (6.35, 34.4), (6.35, 38.2)], (32, 24, 16)[k.lod], x, y)
     with k.use("trim"):
-        k.lathe([(6.35, 38.1), (6.75, 38.35), (6.75, 38.7), (6.3, 38.85)], 40, x, y)
-        k.lathe([(7.0, 33.7), (7.3, 33.9), (7.3, 34.2), (6.8, 34.35)], 40, x, y)
+        k.lathe([(6.35, 38.1), (6.75, 38.35), (6.75, 38.7), (6.3, 38.85)], (32, 24, 16)[k.lod], x, y)
+        k.lathe([(7.0, 33.7), (7.3, 33.9), (7.3, 34.2), (6.8, 34.35)], (32, 24, 16)[k.lod], x, y)
         for i in range(8):
             a = math.radians(22.5 + 45 * i)
-            k.lathe([(0.8, 30.4), (0.8, 34.9), (0.95, 35.0), (0.95, 35.25), (0.72, 35.4), (0.72, 35.9), (0.5, 36.3), (0.0, 36.55)], 10, x + 7.0 * math.cos(a), y + 7.0 * math.sin(a))
+            k.lathe([(0.8, 30.4), (0.8, 34.9), (0.95, 35.0), (0.95, 35.25), (0.72, 35.4), (0.72, 35.9), (0.5, 36.3), (0.0, 36.55)], 7, x + 7.0 * math.cos(a), y + 7.0 * math.sin(a))
     if k.lod < 2:
         for i in range(16):
             a = 360 * i / 16
             t = math.radians(a)
             with k.at(x + 6.36 * math.cos(t), y + 6.36 * math.sin(t), 36.4, yaw=a + 90):
-                p = round_(0, 0, 0.72, n=k.seg(12, 8))[0]
+                p = round_(0, 0, 0.72, n=8)[0]
                 with k.use("dark"):
                     v, f = _flat(p)
                     k.mesh(np.column_stack([v[:, 0], np.full(len(v), -0.09), v[:, 1]]), f)
                 with k.use("trim"):
-                    k.surround(p, 0.2, 0.2, sill=False)
+                    frame(k, p, 0.2, 0.2, sill=False)
                     if not k.lod:
                         k.box(0.5, 0.25, 0.5, 1.24, -0.05, -1.5); k.box(0.35, 0.22, 2.0, 1.24, -0.05, -1.0)
     prof = [(6.12, 38.8), (6.05, 39.8), (5.75, 41.2), (5.15, 42.7), (4.25, 44.1), (3.3, 45.05), (2.5, 45.55)]
     with k.use("dome"):
-        k.lathe(prof, 48, x, y, crease=60)
+        k.lathe(prof, 40, x, y, crease=60)
         k.lathe([(2.55, 45.5), (2.72, 45.6), (2.65, 45.75), (1.3, 46.25), (0.35, 46.45), (0.0, 46.75)], 24, x, y)
-    if k.lod < 2:
+    if k.lod == 0:
         with k.use("trim"):
             for i in range(16):                                       # broad ribs, and the fluting of the lower half
                 a = 2 * math.pi * (i + 0.5) / 16
@@ -696,7 +687,7 @@ def bath_dome(k):
                 for i in range(80):
                     if i % 5:
                         a = 2 * math.pi * (i + 2.5) / 80
-                        k.tube([(x + q * math.cos(a), y + q * math.sin(a), z) for q, z in ((6.1, 38.95), (5.95, 40.5), (5.42, 42.15), (5.28, 42.4))], [0.13, 0.13, 0.12, 0.03], 4, caps=False)
+                        k.tube([(x + q * math.cos(a), y + q * math.sin(a), z) for q, z in ((6.1, 38.95), (5.72, 41.3), (5.28, 42.4))], [0.15, 0.14, 0.03], 3, caps=False)
             with k.use("dark"), k.nocollide():
                 for i in range(16):
                     a = 360 * i / 16
@@ -707,7 +698,7 @@ def bath_dome(k):
         with k.use("stone"):
             k.lathe([(2.15, 30.4), (2.15, 32.3), (2.3, 32.4), (2.3, 32.65), (2.05, 32.7)], 24, 44.5, q)
         with k.use(m):
-            k.dome(2.1, 2.75, 44.5, q, 32.7, n=24, rows=6, ribs=12 if k.lod == 0 else 0, rib=(0.14, 0.06))
+            k.dome(2.1, 2.75, 44.5, q, 32.7, n=18, rows=5, ribs=9 if k.lod == 0 else 0, rib=(0.14, 0.06))
 
 
 def west_tower(k):
@@ -743,10 +734,6 @@ def west_tower(k):
                     k.box(0.5, 0.08, 1.2, 0, 0, 35.6)
     with k.use("dome"):
         k.lathe([(2.92, 37.8), (2.9, 38.7), (2.65, 39.7), (2.1, 40.7), (1.2, 41.5), (0.4, 41.9), (0.0, 42.1)], 28, x, y, crease=60)
-        if k.lod == 0:
-            for i in range(14):
-                a = 2 * math.pi * i / 14
-                k.tube([(x + q * math.cos(a), y + q * math.sin(a), z) for q, z in ((2.9, 38.0), (2.88, 38.7), (2.63, 39.7), (2.08, 40.7))], 0.09, 4, caps=False)
 
 
 def terrace(k):
@@ -758,7 +745,7 @@ def terrace(k):
     with k.use("terrace"):
         k.flat(p, 4.55)
     with k.use("trim"):
-        k.balustrade(edge[:-2], 1.0, 4.55, step=0.42, post=3.2)
+        balustrade(k, edge[:-2], 1.0, 4.55, step=0.42, post=3.2)
         if k.lod < 2:
             k.sweep([(0.0, 0.0), (0.14, 0.05), (0.14, 0.25), (0, 0.3)], edge[:-2], z=4.2)
         for q in edge[1:-2:2]:
@@ -767,7 +754,7 @@ def terrace(k):
     if k.lod == 0:                                                   # steps from the street beside the bath door
         with k.use("terrace"):
             for i in range(4):
-                k.box(1.6, 0.34, 0.6, 51.6, -9.6 + 0.34 * i, 4.0 - 0.16 * i + 0.0)
+                k.box(1.6, 0.34, 0.6, 51.6, -9.6 + 0.34 * i, 4.0 - 0.16 * i)
 
 
 def back(k):
@@ -777,13 +764,13 @@ def back(k):
         court = [(3.0, -8.0), (-42.0, -10.6)]
         with k.along(*court) as L:
             holes = [rect(x, z, 1.5, 2.1) for x in np.arange(3.0, L - 2, 3.6) for z in (15.6, 19.2, 22.9)]
-            openings(k, L, 12.0, top, holes if k.lod < 2 else holes[::2], depth=0.2)
+            openings(k, L, 12.0, top, holes if k.lod < 2 else holes[::2], plain=True)
             crest(k, 0, L, [8.0, 13.5, 24.0, 32.0, 36.5], top, top + 0.7, top + 2.2, 0.4, wide=1.6)
         for p, q in (((27.6, -9.9), (27.6, -27.0)), ((27.6, 11.8), (27.6, -9.9)), ((27.6, 36.2), (27.6, 11.8)), ((27.6, -27.0), (3.0, -27.0)), ((3.0, -27.0), (3.0, -8.0))):
             with k.along(p, q) as L:
-                openings(k, L, 12.0, EAVES, [rect(x, z, 1.4, 2.0) for x in np.arange(2.2, L - 1, 3.6) for z in (15.6, 19.2, 22.9)] if k.lod < 2 else [], depth=0.2)
+                openings(k, L, 12.0, EAVES, [rect(x, z, 1.4, 2.0) for x in np.arange(2.2, L - 1, 3.6) for z in (15.6, 19.2, 22.9)] if k.lod < 2 else [], plain=True)
         with k.along((-42.0, -10.6), (-50.6, -7.9)) as L:
-            openings(k, L, 1.0, top, [rect(x, z, 1.4, 2.0) for x in (2, 5.6) for z in (12.0, 15.6, 19.2, 22.9)], depth=0.2)
+            openings(k, L, 1.0, top, [rect(x, z, 1.4, 2.0) for x in (2, 5.6) for z in (12.0, 15.6, 19.2, 22.9)], plain=True)
     with k.use("flat"):
         k.flat([(-42.0, -27.0), (-42.0, -10.6), (3.0, -8.0), (3.0, -27.0)], top)
     with k.use("greenroof"):                                          # low metal roof between the stair towers
@@ -792,7 +779,7 @@ def back(k):
         with k.use("plaster"):
             k.box(6.4, 5.6, 5.0, x, -11.6, top - 1.0)
         with k.use("copper"):
-            n = k.seg(28, 8)
+            n = k.seg(18, 8)
             loft(k, [(ring_shape(n, r, 0.8), z) for r, z in ((3.4, top + 3.9), (2.9, top + 4.5), (2.35, top + 5.2), (2.2, top + 6.0), (1.9, top + 6.7), (1.1, top + 7.2), (0.05, top + 7.4))], x, -11.6)
     # halls: outer walls, flat roofs, the long glass vault from the door to the south, the glass roof of the pool
     low = Polygon([(23.0, 35.9), (22.7, 40.3), (20.8, 40.3), (20.6, 46.6), (1.3, 46.2), (-0.1, 47.3), (-16.8, 47.1), (-18.2, 45.9), (-37.7, 45.9), (-37.7, 40.5), (-40.0, 40.5),
@@ -801,7 +788,7 @@ def back(k):
     if k.lod < 2:
         with k.use("plaster"):
             for L in k.sides(low.simplify(0.6)):
-                openings(k, L, 0.0, h, [arched(x, 10.3, 1.7, 3.2) for x in np.arange(2.3, L - 1.5, 4.2)] if k.lod == 0 else [], depth=0.25, glass="tall")
+                openings(k, L, 0.0, h, [arched(x, 10.3, 1.7, 3.2) for x in np.arange(2.8, L - 1.5, 7.2)] if k.lod == 0 else [], depth=0.25, glass="tall")
                 with k.use("trim"):
                     k.cornice([(0, 0), (L, 0)], 0.35, 0.4, z=h - 0.6, kind="simple")
     else:
@@ -818,9 +805,9 @@ def back(k):
         with k.at(-40.5, 1.0, 0, yaw=-90):
             k.plate(Polygon([(-5.6, h - 0.5), (5.6, h - 0.5), *[(5.6 * math.cos(t), h - 0.4 + 3.9 * math.sin(t)) for t in a]]), 0.4)
     with k.use("slate"):                                              # oval roof over the crossing
-        loft(k, [(ring_shape(k.seg(32, 10), 1, 0.0) * [7.2 * r, 5.9 * r], z) for r, z in ((1.0, 18.4), (0.97, 19.3), (0.8, 21.6), (0.5, 23.4), (0.22, 24.3), (0.01, 24.6))], 1.5, 1.0)
+        loft(k, [(ring_shape(k.seg(22, 10), 1, 0.0) * [7.2 * r, 5.9 * r], z) for r, z in ((1.0, 18.4), (0.97, 19.3), (0.8, 21.6), (0.5, 23.4), (0.22, 24.3), (0.01, 24.6))], 1.5, 1.0)
     with k.use("trim"):
-        loft(k, [(ring_shape(k.seg(32, 10), 1, 0.0) * [7.5, 6.2], z) for z in (h - 0.5, 18.5)], 1.5, 1.0)
+        loft(k, [(ring_shape(k.seg(22, 10), 1, 0.0) * [7.5, 6.2], z) for z in (h - 0.5, 18.5)], 1.5, 1.0)
     with k.use("skylight"):
         inset_roof(k, -37.0, -13.0, 11.0, 36.0, [(0.0, h), (12.0, h + 4.2)], hips=(True, True))
     with k.use("trim"):
@@ -830,16 +817,14 @@ def back(k):
         with k.use("trim"):
             k.box(4.4, 4.4, 3.0, x, y, h - 0.5)
         with k.use("slate"):
-            k.dome(2.1, 2.2, x, y, h + 2.5, n=16, rows=5)
+            k.dome(2.1, 2.2, x, y, h + 2.5, n=12, rows=3)
 
 
 def roofs(k):
-    steps = [(-0.45, EAVES - 0.1), (3.9, 30.6), (7.6, 32.3)]
-    if k.lod == 2:
-        steps = [steps[0], (7.6, 32.3)]
-    for x0, x1, m in ((-49.5, -17.6, "brown"), (2.0, 34.0, "brown")):
-        with k.use(m):
-            inset_roof(k, x0, x1, -41.4, -26.2, steps)
+    for x0, x1 in ((-49.5, -17.6), (2.0, 34.0)):                      # river wings: red tiles at the eaves, a steep dark band, flat brown top (heights from photograph 01)
+        for m, *steps in (("red", (-0.45, EAVES - 0.1), (0.9, 27.85)), ("mansard", (0.9, 27.85), (1.8, 30.1)), ("brown", (1.8, 30.1), (7.6, 32.8))):
+            with k.use(m):
+                inset_roof(k, x0, x1, -41.4, -26.2, steps)
     with k.use("red"):
         inset_roof(k, 26.5, 40.0, -41.0, -8.6, [(-0.45, EAVES - 0.1), (3.6, 30.6), (6.75, 32.0)][:: 1 if k.lod < 2 else 2], hips=(True, True))
         inset_roof(k, 26.5, 39.2, 9.0, 37.0, [(-0.45, EAVES - 0.1), (3.6, 30.6), (6.35, 31.8)][:: 1 if k.lod < 2 else 2], hips=(True, True))
@@ -849,7 +834,7 @@ def roofs(k):
         k.hip_roof([a, d, c, b], 5.2, EAVES - 0.1, 0.3)
     if k.lod == 0:                                                   # spikes on the ends of the ridges and little roof windows
         with k.use("iron"):
-            for x, y, z in ((-41.9, -33.8, 32.3), (-25.2, -33.8, 32.3), (9.6, -33.8, 32.3), (26.4, -33.8, 32.3), (33.2, -15.4, 32.0), (33.2, -34.2, 32.0), (32.9, 15.4, 31.8), (32.9, 30.6, 31.8)):
+            for x, y, z in ((-41.9, -33.8, 32.8), (-25.2, -33.8, 32.8), (9.6, -33.8, 32.8), (26.4, -33.8, 32.8), (33.2, -15.4, 32.0), (33.2, -34.2, 32.0), (32.9, 15.4, 31.8), (32.9, 30.6, 31.8)):
                 k.lathe([(0.08, -0.2), (0.05, 0.6), (0.14, 0.75), (0.05, 0.9), (0.0, 1.9)], 5, x, y, z)
         for x in (-41, -33.5, -26, 10, 18, 26):
             with k.use("trim"):
@@ -872,7 +857,7 @@ def build(k):
         wing(k, L, [2.9, 7.6, 12.3, 17.0, 21.6], (), low=1.0, shops=None, arches=False, cup=False)
     for p, q, ax in (((-50.1, -5.7), (-53.4, -20.4), 3), ((-53.4, -20.4), (-57.7, -37.9), 4)):
         with k.along(p, q) as L:
-            wing(k, L, [L * (i + 0.5) / ax for i in range(ax)], (), shops=None, tubs=False)
+            wing(k, L, [L * (i + 0.5) / ax for i in range(ax)], (), shops=None)
     main_block(k); main_roof(k); bath_front(k); bath_dome(k); west_tower(k); terrace(k); back(k); roofs(k)
     # flood lights: at the foot of the fronts and between the storeys
     for x in (-46, -34, -23, 7, 18, 29):
@@ -891,10 +876,11 @@ def build(k):
 SITE = Site(E, N, FRONT)
 OUTLINE = [(-58.4, -38.2), (-57.0, -42.4), (-53.0, -44.0), (-18.5, -43.6), (-18.4, -47.5), (2.9, -47.5), (2.9, -43.6), (37.5, -43.7), (41.5, -42.6), (43.4, -39.4), (43.5, -34.9), (50.0, -34.9), (54.4, -33.6), (57.7, -29.5), (58.4, -23.5),
            (57.0, -18.0), (54.1, -15.0), (50.8, -14.1), (50.8, -9.9), (47.6, -9.9), (47.5, 11.9), (41.0, 11.9), (41.2, 44.4), (20.8, 46.8), (-37.9, 46.1), (-40.2, 40.5), (-40.0, 9.8), (-43.5, 8.4), (-42.2, -5.3), (-50.3, -5.6), (-53.6, -20.3)]
-PADS = [([(-49, -63), (-24, -63), (-24, -42), (-49, -42)], -0.9), ([(-20, -64), (6, -64), (6, -42), (-20, -42)], -0.05), ([(10, -63), (44, -63), (44, -42), (10, -42)], 0.9),
-        ([(47, -46), (60, -46), (60, -37), (47, -37)], 1.8), ([(56.5, -34), (62, -34), (62, -24), (56.5, -24)], 3.2), ([(55, -20), (60, -20), (60, -13), (52, -13)], 4.2),
-        ([(47.5, -9), (59, -9), (59, -4), (47.5, -4)], 5.2), ([(47.5, -3), (57, -3), (57, 5), (47.5, 5)], 5.8), ([(47.5, 6.5), (54, 6.5), (54, 12), (47.5, 12)], 6.6)]
+PADS = [([(-49, -56), (-24, -56), (-24, -42), (-49, -42)], 0.0), ([(-20, -57), (6, -57), (6, -42), (-20, -42)], -0.05), ([(10, -56), (44, -56), (44, -42), (10, -42)], 0.3),   # pavement: river front,
+        ([(47, -44), (58, -44), (58, -37), (47, -37)], 1.2), ([(56.5, -34), (62, -34), (62, -24), (56.5, -24)], 2.2), ([(55, -20), (60, -20), (60, -13), (52, -13)], 3.5),                  # round the terrace,
+        ([(47.5, -9), (59, -9), (59, -4), (47.5, -4)], 4.9), ([(47.5, -3), (57, -3), (57, 5), (47.5, 5)], 5.8), ([(47.5, 6.5), (54, 6.5), (54, 12), (47.5, 12)], 6.5)]                       # at the bath door
 
 if __name__ == "__main__":
+    save_weight()
     export("gellert_bath", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["w46769968"], cut=[OUTLINE], pads=PADS,
            info={"name": "Gellért Bath and Hotel", "year": 1918, "architect": "Ármin Hegedűs, Artúr Sebestyén, Izidor Sterk"})

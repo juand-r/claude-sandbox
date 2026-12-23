@@ -16,7 +16,6 @@ import shapely
 from shapely.geometry import LineString, Point, Polygon, box as rectangle
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1])); sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
 import shared_g9 as S  # noqa: E402
 
@@ -79,7 +78,7 @@ def profile(k, what):
 def entablature(k, poly):
     """Over a pier: entablature round a footprint, closed below and above."""
     k.sweep(profile(k, "ent"), poly, closed=True, z=SOFFIT); k.flat(poly, SOFFIT, up=False); k.flat(Polygon(poly).buffer(0.06, join_style="mitre"), ROOF)
-    S.dentils(k, poly, SOFFIT + 1.45, 0.11, step=0.45, closed=True)
+    S.dentils(k, poly, SOFFIT + 1.45, 0.11, step=0.52, w=0.24, closed=True)
     if k.lod == 0:
         with k.use("ornament"):
             k.sweep([(0.055, 0.33), (0.055, 0.61)], poly, closed=True, z=SOFFIT)
@@ -103,7 +102,7 @@ def colonnade(k):
     ent = profile(k, "ent"); half = 1.25
     with k.use("stone"):
         k.sweep([(half + o, u) for o, u in ent] + [(-half - o, u) for o, u in ent[::-1]] + [(half, 0)], line(22.3), z=SOFFIT, caps=False)
-        S.dentils(k, line(22.3 - half), SOFFIT + 1.45, 0.11, step=0.45); S.dentils(k, line(22.3 + half)[::-1], SOFFIT + 1.45, 0.11, step=0.45)
+        S.dentils(k, line(22.3 - half), SOFFIT + 1.45, 0.11, step=0.52, w=0.24); S.dentils(k, line(22.3 + half)[::-1], SOFFIT + 1.45, 0.11, step=0.52, w=0.24)
     with k.use("cover"):
         k.sweep([(half + 0.1, 0), (half + 0.1, 0.07), (-half - 0.1, 0.07), (-half - 0.1, 0)], line(22.3), z=ROOF, caps=False)
     if k.lod == 0:
@@ -118,7 +117,7 @@ def colonnade(k):
     for i in range(7 if k.lod < 2 else 0):
         a = STEP * i
         with k.at(*pol(21.8, a), LEDGE, yaw=turn(a)), k.use("plinth"):
-            k.lathe([(0.94, 0), (0.94, 0.09), (0.82, 0.15), (0.80, 0.45), (0.88, 0.51), (0.88, 0.56), (0, 0.56)], 18)
+            k.lathe([(0.94, 0), (0.94, 0.09), (0.82, 0.15), (0.80, 0.45), (0.88, 0.51), (0.88, 0.56), (0, 0.56)], 16)
 
 
 def inner_pier(k):
@@ -207,13 +206,13 @@ def pillar(k):
         k.sweep([(0.03, 10.86), (0.10, 10.93), (0.18, 11.08), (0.46, 11.18), (0.46, 11.52), (0.54, 11.72), (0.54, 11.80), (0, 11.88)], die(0), closed=True); k.prism(die(-0.12), 11.8, 12.4)
         k.lathe([(1.84, 12.4), (1.92, 12.52), (1.90, 12.74), (1.70, 12.82), (1.60, 12.95), (1.55, 13.08), (1.62, 13.12), (1.64, 13.26), (1.50, 13.34), (1.30, 13.38), (1.24, 13.45)], 32, 0, AXIS, crease=50)
         with k.at(0, AXIS, 13.45):
-            S.shaft(k, 19.5, 1.225, 1.075, 24, rings=3)
+            S.shaft(k, 19.5, 1.225, 1.075, 24, rings=2)
     with k.use("dark"):
         with k.at(0, AXIS, 32.95):
             if k.lod == 2:
                 k.box(2.9, 2.9, 2.95, bottom=True)
             else:
-                S.capital(k, 1.075, 2.95, fine=True)
+                S.capital(k, 1.075, 2.95, fine=1)
         k.sphere(0.76, 0, AXIS, 36.52, 20)
     if k.lod == 0:
         with k.use("iron"), k.nocollide():                          # floodlights on the cornice of the pedestal
@@ -239,13 +238,13 @@ def bay(k, w, h=0.95, gate=False):
                 n = np.array([-(e - a)[1], (e - a)[0]]); n = n / np.linalg.norm(n) * b / 2; m = len(V); V += [[*q2[:1], 0, q2[1]] for q2 in (a - n, e - n, e + n, a + n)]; F += [(m, m + 1, m + 2), (m, m + 2, m + 3), (m + 2, m + 1, m), (m + 3, m + 2, m)]
             k.mesh(np.array(V), F)
         c = (w / 2, h / 2)
-        strip(S.arc(*c, 0.135, 0, 360, 6))
+        strip(S.arc(*c, 0.135, 0, 360, 5))
         for (x, z), a in (((w / 2, 0), 0), ((w, h / 2), 90), ((w / 2, h), 180), ((0, h / 2), 270)):
             strip(S.arc(x, z, 0.27, a, a + 180, 2))
         strip([(w / 2, 0), (w / 2, h / 2 - 0.13)]); strip([(w / 2, h / 2 + 0.13), (w / 2, h)]); strip([(0, h / 2), (w / 2 - 0.13, h / 2)]); strip([(w / 2 + 0.13, h / 2), (w, h / 2)])
 
 
-POST = [(0.13, 0), (0.07, 0.10), (0.125, 0.28), (0.055, 0.44), (0.052, 0.98), (0.085, 1.03), (0.05, 1.16), (0.085, 1.27), (0, 1.36)]
+POST = [(0.13, 0), (0.07, 0.10), (0.125, 0.28), (0.055, 0.44), (0.055, 1.10), (0.09, 1.24), (0, 1.36)]
 
 
 def enclosure(k):
@@ -284,13 +283,13 @@ def enclosure(k):
 # ---- figures -------------------------------------------------------------------------------------------------------------------------------
 
 RIDERS = [  # name, x, y, yaw, triangles, scale, horse, rider
-    ("Arpad", 0.0, -21.35, 0, 3600, 1.70, dict(pose="stand", head=0.55), dict(hat="plume", beard=0.5, prop="sword", shield=True, cloak=1.15, right=((-0.44, -0.04, 1.98), (-0.44, -0.34, 1.96)))),
-    ("Elod", 3.35, -20.7, -8, 2800, 1.60, dict(pose="walk", head=0.75, turn=-10), dict(hat="crow", beard=0.9, prop="mace", cloak=0.8)),
-    ("Ond", 5.35, -18.6, 44, 2800, 1.60, dict(pose="stand", head=0.35, antlers=True), dict(hat="wings", beard=0.7, prop="spear", cloak=0.7, right=((-0.42, 0.02, 2.00), (-0.42, -0.26, 2.14)))),
-    ("Kond", 5.15, -15.4, 74, 2700, 1.60, dict(pose="step", head=0.45), dict(hat="horns", beard=0.4, prop="mace", cloak=0.6, quiver=True, right=((-0.38, -0.08, 1.88), (-0.36, -0.42, 1.80)))),
-    ("Tas", -3.30, -20.7, 10, 2800, 1.60, dict(pose="stand", head=0.6, turn=14), dict(hat="cap", beard=0.3, cloak=1.0, look=8)),
-    ("Huba", -5.30, -18.4, -52, 2800, 1.60, dict(pose="walk", head=0.5), dict(hat="fur", beard=0.6, prop="flag", cloak=0.7, right=((-0.36, -0.04, 1.98), (-0.34, -0.26, 2.12)))),
-    ("Tohotom", -5.15, -15.3, -76, 2700, 1.60, dict(pose="stand", head=0.7), dict(hat="helmet", beard=0.8, cloak=0.9, prop="bow", quiver=True)),
+    ("Arpad", 0.0, -21.35, 0, 3100, 1.70, dict(pose="stand", head=0.55), dict(hat="plume", beard=0.5, prop="sword", shield=True, cloak=1.15, right=((-0.44, -0.04, 1.98), (-0.44, -0.34, 1.96)))),
+    ("Elod", 3.35, -20.7, -8, 2300, 1.60, dict(pose="walk", head=0.75, turn=-10), dict(hat="crow", beard=0.9, prop="mace", cloak=0.8)),
+    ("Ond", 5.35, -18.6, 44, 2300, 1.60, dict(pose="stand", head=0.35, antlers=True), dict(hat="wings", beard=0.7, prop="spear", cloak=0.7, right=((-0.42, 0.02, 2.00), (-0.42, -0.26, 2.14)))),
+    ("Kond", 5.15, -15.4, 74, 2200, 1.60, dict(pose="step", head=0.45), dict(hat="horns", beard=0.4, prop="mace", cloak=0.6, quiver=True, right=((-0.38, -0.08, 1.88), (-0.36, -0.42, 1.80)))),
+    ("Tas", -3.30, -20.7, 10, 2300, 1.60, dict(pose="stand", head=0.6, turn=14), dict(hat="cap", beard=0.3, cloak=1.0, look=8)),
+    ("Huba", -5.30, -18.4, -52, 2300, 1.60, dict(pose="walk", head=0.5), dict(hat="fur", beard=0.6, prop="flag", cloak=0.7, right=((-0.36, -0.04, 1.98), (-0.34, -0.26, 2.12)))),
+    ("Tohotom", -5.15, -15.3, -76, 2200, 1.60, dict(pose="stand", head=0.7), dict(hat="helmet", beard=0.8, cloak=0.9, prop="bow", quiver=True)),
 ]
 
 UP = ((0.36, -0.06, 1.40), (0.42, -0.24, 1.62))
@@ -411,23 +410,23 @@ def figures(k):
         for s, i, king in KINGS:
             f = S.Fig(); S.king(f, **king); a = STEP * i; x, y = pol(21.8, a)
             with k.at(s * x, y, LEDGE + 0.56, yaw=turn(a, s), scale=1.55):
-                f.draw(k, 1150, res=0.019)
+                f.draw(k, 960, res=0.019)
         if k.lod < 2:
             for s in (-1, 1):
                 for i in range(7):
                     f = S.Fig(); relief(f, 20 + 10 * s + i); a = STEP * i; x, y = pol(19.80, a)
                     with k.at(s * x, y, 1.98, yaw=turn(a, s)):
-                        f.draw(k, 230, res=0.02)
+                        f.draw(k, 190, res=0.02, least=40)
         for s in (-1, 1):                                          # War on the left, Peace on the right; both drive towards the gap
             f = S.Fig(); biga(f, s < 0)
             with k.at(s * 16.7, 19.92, 16.0, yaw=-s * 90, scale=2.05):
-                f.draw(k, 4000, res=0.028)
+                f.draw(k, 3200, res=0.028)
             f = S.Fig(); couple(f, s < 0); x, y = pol(22.3, 73.2)
             with k.at(s * x, y, 16.2, yaw=turn(73.2, s), scale=1.65):
-                f.draw(k, 1900, res=0.021)
+                f.draw(k, 1600, res=0.021)
         f = S.Fig(); archangel(f)
         with k.at(0, AXIS, 37.2, scale=1.95):
-            f.draw(k, 3400, res=0.024, far=True)
+            f.draw(k, 3000, res=0.024, far=True)
             with k.nocollide():
                 k.tube([(0.36, -0.15, 1.10), (0.38, -0.15, 2.22)], 0.018, 6)
     if k.lod < 2:
@@ -512,4 +511,4 @@ def build(k):
 
 
 if __name__ == "__main__":
-    export("heroes_square", build, e=E, n=N, front=FRONT, info={"name": "Hősök tere, Millenniumi emlékmű", "year": 1906}, cut=[SQUARE])
+    S.export("heroes_square", build, e=E, n=N, front=FRONT, info={"name": "Hősök tere, Millenniumi emlékmű", "year": 1906}, cut=[SQUARE])

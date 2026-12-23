@@ -15,7 +15,7 @@ from shapely.geometry.polygon import orient
 
 from kit import kit as K
 from kit import rect
-from modules.base import module
+from modules.base import PIXELS, module
 
 FRAME = 0.06            # width of a fixed window frame that stays visible, m
 LEAF = 0.05             # width of the frame of one leaf
@@ -47,10 +47,9 @@ def bar(k, x0, x1, z0, z1, y, back):
     front(k, shapely.box(x0, z0, x1, z1), y, back)
 
 
-def level(k, z, x0, x1, y0, y1, up=True):
-    """Level surface at height z (floors and soffits)."""
-    p = [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]]
-    k.face(p if up else p[::-1])
+def soffit(k, z, x0, x1, y0, y1):
+    """Level surface at height z, seen from below."""
+    k.face([[x0, y1, z], [x1, y1, z], [x1, y0, z], [x0, y0, z]])
 
 
 def pane(k, x0, x1, z0, z1, y):
@@ -58,23 +57,21 @@ def pane(k, x0, x1, z0, z1, y):
         k.mesh([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], [[0, 1, 2], [0, 2, 3]], uv=[[0, 0], [x1 - x0, 0], [x1 - x0, z1 - z0], [0, z1 - z0]], aux=0.5)
 
 
-def leaves(k, box, depth, xs, post=0.1, frame=FRAME, leaf=LEAF, fixed=(), transom=None, mat="frame", edge=(True, True)):
+def leaves(k, box, depth, xs, post=0.1, frame=FRAME, leaf=LEAF, fixed=()):
     """Joinery of a rectangular window in the plane y = depth.
     box: x0, z0, x1, z1 of the opening.  xs: middles of the posts between the leaves; post: their width, one number or one for each.
-    fixed: numbers of leaves without a frame of their own (they do not open).  transom: height of a cross bar above the lower edge, m.
-    edge: False leaves out the frame on the left or right side (the window goes on in the neighbour)."""
+    fixed: numbers of leaves without a frame of their own (they do not open)."""
     x0, z0, x1, z1 = box
     widths = np.broadcast_to(np.asarray(post, float), len(xs))
-    left = [x0 + (frame if edge[0] else 0)] + [x + w / 2 for x, w in zip(xs, widths)]
-    right = [x - w / 2 for x, w in zip(xs, widths)] + [x1 - (frame if edge[1] else 0)]
-    rows = [(z0 + frame, z1 - frame)] if transom is None else [(z0 + frame, z0 + transom - frame * 0.6), (z0 + transom + frame * 0.6, z1 - frame)]
-    lights = [(i, a, b, c, d) for i, (a, b) in enumerate(zip(left, right)) for c, d in rows]
-    with k.use(mat):
-        front(k, shapely.box(*box).difference(shapely.union_all([shapely.box(a, c, b, d) for _, a, b, c, d in lights])), depth, depth + GLASS)
-        for i, a, b, c, d in lights:
+    left, right = [x0 + frame] + [x + w / 2 for x, w in zip(xs, widths)], [x - w / 2 for x, w in zip(xs, widths)] + [x1 - frame]
+    lights = [shapely.box(a, z0 + frame, b, z1 - frame) for a, b in zip(left, right)]
+    with k.use("frame"):
+        front(k, shapely.box(*box).difference(shapely.union_all(lights)), depth, depth + GLASS)
+        for i, p in enumerate(lights):
             if i not in fixed:
-                front(k, shapely.box(a, c, b, d).buffer(0.008, join_style="mitre").difference(shapely.box(a, c, b, d).buffer(-leaf, join_style="mitre")), depth - STEP, depth + GLASS)
-    for _, a, b, c, d in lights:
+                front(k, p.buffer(0.008, join_style="mitre").difference(p.buffer(-leaf, join_style="mitre")), depth - STEP, depth + GLASS)
+    for p in lights:
+        a, c, b, d = p.bounds
         pane(k, a, b, c, d, depth + GLASS)
 
 
@@ -86,7 +83,7 @@ def sill(k, w, z, h, out, depth, mat="stone", x=0):
             k.box(w - 0.05, out * 0.55, 0.03, x, -out * 0.275, z - h - 0.03, bottom=True)
 
 
-def slats(k, x0, x1, z0, z1, y, mat, bottom=True):
+def slats(k, x0, x1, z0, z1, y, mat):
     """Roller shutter let down from z1 to z0, face at y.  The slats are relief; the near mesh takes them from there."""
     with k.use(mat):
         if k.level == "relief":
@@ -98,8 +95,7 @@ def slats(k, x0, x1, z0, z1, y, mat, bottom=True):
                 k.face([[x0, y + 0.012, a], [x1, y + 0.012, a], [x1, y, a + h * 0.15], [x0, y, a + h * 0.15]])
         else:
             bar(k, x0, x1, z0, z1, y, y + 0.02)
-        if bottom:
-            bar(k, x0, x1, z0 - 0.035, z0, y - 0.008, y + 0.02)     # end bar
+        bar(k, x0, x1, z0 - 0.035, z0, y - 0.008, y + 0.02)         # end bar
 
 
 def shutter_slot(k, x0, x1, z0, z1, y, depth, groups=1, post=0.1, shown=0.12):
@@ -114,7 +110,7 @@ def shutter_slot(k, x0, x1, z0, z1, y, depth, groups=1, post=0.1, shown=0.12):
             bar(k, c - post / 2, c + post / 2, k.sill, z1, y - 0.012, depth)
         for g in range(groups):                                      # lining board behind the shutter closes the box from below
             a = x0 + g * (w + post)
-            level(k, z0, a, a + w, y, depth, up=False)
+            soffit(k, z0, a, a + w, y, depth)
     for g in range(groups):
         a = x0 + g * (w + post)
         with k.use("iron"):                                          # the dark slot itself
@@ -122,21 +118,25 @@ def shutter_slot(k, x0, x1, z0, z1, y, depth, groups=1, post=0.1, shown=0.12):
         slats(k, a + (0 if g else rail), a + w - (0 if g < groups - 1 else rail), z0 + 0.035, z0 + shown, y, "trim")
 
 
-def shutter_box(k, x0, x1, z, h, y, depth, mat="frame"):
-    """Box of a roller shutter that was added later: white plastic, flush with the wall or a little in front of it, guides on both sides."""
-    with k.use(mat):
+def shutter_box(k, x0, x1, z, h, y, depth):
+    """Roller shutter that the owner had fitted later: a box of white plastic in the head of the opening, y in front of the wall, with guide rails down to k.sill.
+    Its curtain is rolled up; only the end bar looks out below the box."""
+    with k.use("frame"):
         bar(k, x0, x1, z, z + h, y, depth)
+        for a, b in ((x0, x0 + 0.045), (x1 - 0.045, x1)):
+            bar(k, a, b, k.sill, z, 0.01, depth)
+        bar(k, x0 + 0.045, x1 - 0.045, z - 0.03, z, 0.025, depth)                                                 # end bar
         if k.level == "relief":
-            bar(k, x0 + 0.02, x1 - 0.02, z + h * 0.52, z + h * 0.56, y - 0.004, y)                                # seam of the flap
-            bar(k, x0, x1, z, z + 0.018, y - 0.006, y)
+            bar(k, x0 + 0.02, x1 - 0.02, z + 0.02, z + h * 0.5, y - 0.005, y)                                     # flap for repairs
 
 
-def joints(k, w, h, d=JOINT_DEEP, gap=JOINT, holes=()):
+def joints(k, w, h, holes=()):
     """Concrete panel as large as the cell: it stands out of the wall by the depth of the joint, so that the joint shows around it."""
     if k.level == "relief":
-        p = shapely.box(-w / 2 + gap / 2, gap / 2, w / 2 - gap / 2, h - gap / 2)
+        g = JOINT / 2
+        p = shapely.box(-w / 2 + g, g, w / 2 - g, h - g)
         with k.use("wall"):
-            front(k, p.difference(shapely.union_all(list(holes))) if holes else p, -d, 0)
+            front(k, p.difference(shapely.union_all(list(holes))) if holes else p, -JOINT_DEEP, 0)
 
 
 def opening(k, x, z, w, h, depth):
@@ -194,14 +194,17 @@ def _(k):
 
 @module("mod_french", cell=(2.66, 3.4), role="upper", special="iron", tags=("modern30", "upper", "main"))
 def _(k):
-    x0, z0, x1, z1 = opening(k, 0, 0.15, 1.15, 2.6, 0.16)
+    x0, z0, x1, z1 = opening(k, 0, 0.15, 1.15, 2.6, M30)
     if k.level == 1:
         return
-    with k.use("trim"):
-        ring = shapely.box(x0, z0, x1, z1).buffer(0.1, join_style="mitre").difference(shapely.box(x0, z0, x1, z1))
-        front(k, ring, -0.04, 0)
-    sill(k, 1.43, 0.12, 0.08, 0.09, 0)
-    leaves(k, (x0, z0, x1, z1), 0.16, [0], post=0.05, transom=2.08)
+    with k.use("trim"):                                              # thin frame that stands out of the wall like the rim of a box (Attila ut 57)
+        ring = shapely.box(x0, z0, x1, z1).buffer(0.08, join_style="mitre").difference(shapely.box(x0, z0, x1, z1))
+        front(k, ring, -0.08, 0)
+    sill(k, 1.43, 0.12, 0.08, 0.12, 0)
+    shutter_slot(k, x0, x1, 2.45, z1, SHUT30, M30)
+    leaves(k, (x0 + 0.03, z0, x1 - 0.03, 2.45), M30, [0], post=0.05)
+    with k.use("frame"):                                             # one bar across the panes at knee height
+        bar(k, x0 + 0.09, x1 - 0.09, z0 + 0.42, z0 + 0.48, M30 - STEP, M30 + GLASS)
     with k.use("iron"):
         k.railing([(x0 + 0.02, 0.04), (x1 - 0.02, 0.04)], 0.9, 0.2, "bars")
 
@@ -291,13 +294,16 @@ def _(k):
 PANEL = 0.08            # recess of the window in a bare panel
 
 
-def panel_window(k, w, h, ow, xs, post, fixed=()):
+def panel_window(k, w, h, ow, xs, post, fixed=(), box=0.0):
+    """box: height of a roller shutter box in the head of the opening, 0 for none."""
     x0, z0, x1, z1 = opening(k, 0, 0.85, ow, 1.35, PANEL)
     if k.level == 1:
         return
     joints(k, w, h, holes=[shapely.box(x0, z0, x1, z1)])
     sill(k, ow + 0.06, 0.85, 0.03, 0.04, PANEL, "frame")
-    leaves(k, (x0, z0 + LIFT, x1, z1), PANEL, xs, post=post, frame=0.055, leaf=0.055, fixed=fixed)
+    if box:
+        shutter_box(k, x0, x1, z1 - box, box, -0.05, PANEL)
+    leaves(k, (x0, z0 + LIFT, x1, z1 - box), PANEL, xs, post=post, frame=0.055, leaf=0.055, fixed=fixed)
 
 
 @module("pan_two", cell=(3.0, 2.75), role="upper", tags=("panel", "upper", "main", "top"))
@@ -307,7 +313,7 @@ def _(k):
 
 @module("pan_three", cell=(3.4, 2.75), role="upper", tags=("panel", "upper", "main", "top"))
 def _(k):
-    panel_window(k, 3.4, 2.75, 2.1, [-0.45, 0.45], 0.05, fixed=(1,))
+    panel_window(k, 3.4, 2.75, 2.1, [-0.45, 0.45], 0.05, fixed=(1,), box=0.16)     # living room: the window that most owners gave a shutter
 
 
 @module("pan_small", cell=(2.4, 2.75), role="upper", tags=("panel", "upper", "main", "top"))
@@ -333,6 +339,12 @@ def loggia_parapet(k, w, z0=0.1, z1=1.1):
         bar(k, -a, a, z0, z0 + 0.04, -0.045, 0)
 
 
+def loggia_back(k, a, z0, z1, deep, holes):
+    """Back wall of a loggia with holes for its windows.  In front of the parapet region the wall of the house goes on, so nothing below z0 can be seen and nothing is built there."""
+    with k.use("wall"):
+        front(k, shapely.box(-a, z0 - 0.1, a, z1).difference(shapely.union_all([shapely.box(*h) for h in holes])), deep, deep + 0.06)
+
+
 @module("pan_loggia", cell=(3.0, 2.75), role="balcony", special="iron", tags=("panel", "balcony"))
 def _(k):
     deep, a = 1.2, 1.3
@@ -343,14 +355,10 @@ def _(k):
     joints(k, 3.0, 2.75, holes=[shapely.box(-a, 0.1, a, z1)])
     with k.use("iron"):
         bar(k, -a, a, 1.1, 1.15, -0.05, 0.02)
-    with k.use("wall"):
-        level(k, 0.1, -a, a, 0, deep)
-        for s in k.mirrored("x"):
-            k.face([[a, 0, 0.1], [a, 0, z0], [a, deep, z0], [a, deep, 0.1]])
-        back = shapely.box(-a, 0.1, a, z1).difference(shapely.union_all([shapely.box(-1.2, 0.85, 0.1, 2.25), shapely.box(0.35, 0.1, 1.15, 2.25)]))
-        front(k, back, deep, deep + 0.06)
-    leaves(k, (-1.2, 0.85, 0.1, 2.25), deep + 0.05, [-0.4], post=0.05)
-    leaves(k, (0.35, 0.1, 1.15, 2.25), deep + 0.05, [])
+    window, door = (-1.2, z0 - 0.1, 0.1, 2.25), (0.35, z0 - 0.1, 1.15, 2.25)
+    loggia_back(k, a, z0, z1, deep, [window, door])
+    leaves(k, window, deep + 0.05, [-0.4], post=0.05)
+    leaves(k, door, deep + 0.05, [])
 
 
 @module("pan_loggia_glazed", cell=(3.0, 2.75), role="balcony", special="iron", tags=("panel", "slab60", "balcony"))
@@ -394,41 +402,48 @@ def _(k):
     sill(k, 1.16, 0.08, 0.03, 0.04, 0.16, "frame")
     leaves(k, (x0, z0 + LIFT, x1, z1), 0.16, [])
     with k.use("iron"):
-        k.railing([(-0.58, -0.03), (0.58, -0.03)], 1.0, 0.12, "bars")
+        k.railing([(-0.58, -0.03), (0.58, -0.03)], 1.0, 0.12, "flats")
 
 
 @module("new_colour", cell=(3.4, 2.95), role="upper", tags=("new_res", "upper", "main", "top"))
 def _(k):
-    x0, z0, x1, z1 = opening(k, -0.45, 0.85, 1.4, 1.45, 0.14)
+    deep, between = 0.05, 0.25                                       # window and panel lie side by side in one shallow recess (Viva, Vaci ut)
+    x0, z0, x1, z1 = opening(k, 0.05, 0.85, 2.4, 1.45, deep)
     if k.level == 1:
         return
-    sill(k, 2.46, 0.85, 0.03, 0.04, 0.0, "frame", x=0.05)
-    sill(k, 1.4, 0.85, 0.03, 0.0, 0.14, "frame", x=-0.45)
-    leaves(k, (x0, z0 + LIFT, x1, z1), 0.14, [-0.45], post=0.03, frame=0.05, leaf=0.05)
-    if k.level == "relief":
-        with k.use("trim"):
-            bar(k, 0.27, 1.25, 0.87, 2.28, -0.012, 0)
+    sill(k, 2.46, 0.85, 0.03, 0.04, deep, "frame", x=0.05)
+    leaves(k, (x0, z0 + LIFT, between, z1), deep, [x0 + (between - x0) * 0.62], post=0.04, frame=0.06, leaf=0.05)
+    with k.use("trim"):
+        bar(k, between, x1, z0 + LIFT, z1, 0.02, deep)
+
+
+def tint(k, x0, x1, z0, z1, y, cell):
+    """Tinted glass for the relief picture: covers one of three samples of each pixel, so that a third of the pixel is iron and the rest shows what is behind."""
+    px = cell / PIXELS[0]
+    for i in range(int(np.ceil((x0 + cell / 2) / px)), int((x1 + cell / 2) / px)):
+        c = (i + 0.5) * px - cell / 2
+        bar(k, c - px / 7, c + px / 7, z0, z1, y, y + 0.005)
 
 
 @module("new_loggia", cell=(3.4, 2.95), role="balcony", special="iron", tags=("new_res", "balcony"))
 def _(k):
     deep, a, edge = 1.5, 1.55, 1.7
-    x0, z0, x1, z1 = opening(k, 0, 1.05, 2 * a, 1.58, deep)          # above the parapet
+    x0, z0, x1, z1 = opening(k, 0, 1.05, 2 * a, 1.58, deep)          # above the parapet: the shader would shift everything in a hole by its full depth
     if k.level == 1:
         return
     with k.use("trim"):                                              # edges of the slabs below and above
-        bar(k, -edge, edge, 0, 0.08, -0.02, 0)
-        bar(k, -edge, edge, 2.73, 2.95, -0.02, 0)
-    pane(k, -a, a, 0.12, 1.02, -0.012)
-    with k.use("iron"):
-        bar(k, -a, a, 1.02, 1.06, -0.03, 0.02)
-        bar(k, -a, a, 0.09, 0.12, -0.03, 0)
-    with k.use("wall"):
-        level(k, 0.08, -a, a, 0, deep)
-        for s in k.mirrored("x"):
-            k.face([[a, 0, 0.08], [a, 0, z0], [a, deep, z0], [a, deep, 0.08]])
-        front(k, shapely.box(-a, 0.08, a, z1).difference(shapely.box(-1.2, 0.1, 1.2, 2.35)), deep, deep + 0.06)
-    leaves(k, (-1.2, 0.1, 1.2, 2.35), deep + 0.05, [0], post=0.03, frame=0.05)
+        bar(k, -edge, edge, 0, 0.08, -0.025, 0)
+        bar(k, -edge, edge, 2.73, 2.95, -0.025, 0)
+    with k.use("iron"):                                              # parapet of milky glass: a tint on the wall plane, near and far
+        if k.level == "relief":
+            tint(k, -a, a, 0.11, 1.0, -0.02, 3.4)
+            for x in (-a / 3, a / 3):                                # gaps between the panes
+                bar(k, x - 0.012, x + 0.012, 0.11, 1.0, -0.022, -0.02)
+        bar(k, -a, a, 1.0, 1.05, -0.04, 0.02)
+        bar(k, -a, a, 0.08, 0.11, -0.035, 0)
+    door = (-1.2, z0 - 0.1, 1.2, 2.35)
+    loggia_back(k, a, z0, z1, deep, [door])
+    leaves(k, door, deep + 0.05, [0], post=0.03, frame=0.05)
 
 
 # ---- offices ----
@@ -452,13 +467,13 @@ def _(k):
     if k.level == 1:
         return
     if k.level == "relief":
-        g = 0.006
+        g = 0.009                                                    # half a joint
         with k.use("wall"):
             for a, b, c, d in ((-1.35, 1.35, 0, 0.8), (-1.35, 1.35, 2.7, 3.5)):
                 for u, v in ((a, x0), (x0, x1), (x1, b)):
-                    bar(k, u + g, v - g, c + g, d - g, -0.01, 0)
+                    bar(k, u + g, v - g, c + g, d - g, -0.015, 0)
             for u, v in ((-1.35, x0), (x1, 1.35)):
                 for c, d in ((0.8, 1.75), (1.75, 2.7)):
-                    bar(k, u + g, v - (g if v > 1 else 0), c + g, d - g, -0.01, 0)
+                    bar(k, u + (g if u < -1 else 0), v - (g if v > 1 else 0), c + g, d - g, -0.015, 0)
     sill(k, 1.5, 0.8, 0.03, 0.03, 0.22, "frame")
     leaves(k, (x0, z0 + LIFT, x1, z1), 0.22, [-0.75 + 1.5 * 0.7], post=0.05, frame=0.05, fixed=(0,))

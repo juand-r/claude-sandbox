@@ -45,6 +45,8 @@ def materials(k):
         k.material(n + "base", base, pattern="rustic", size=(1.1, 0.5), color2="#5a5146" if n in "wn" else "#8d8577", vary=0.09, line=0.014)
         k.material(n + "trim", trim, vary=0.09)
         k.material(n + "upper", upper, pattern="brick" if n in "ws" else "none", size=(0.27, 0.08), color2="#5b4634" if n == "w" else "#8f7a50", vary=0.1)
+    for n, trim in (("n", "#a98f68"), ("e", "#dccfb3")):
+        k.material(n + "rail", trim, vary=0.05, pattern="lattice", size=(0.44, 3.0), line=0.19)             # balusters on the edge of the roof
     k.material("glass", "#20262b", rough=0.1, kind="window", pattern="panes", size=(0.62, 0.85), color2="#d9d3c4", line=0.08, lit=0.4)
     k.material("door", "#4a3223", rough=0.6, pattern="planks", size=(0.9, 0.22), color2="#2f1f15", vary=0.08)
     k.material("slate", "#5c626b", rough=0.6, pattern="scales", size=(0.3, 0.24), vary=0.1)
@@ -69,7 +71,8 @@ STYLE = {
 BALCONY = ("e", "s")
 
 
-def openings(L, st, door=False):
+def openings(k, L, st, door=False):
+    arc = 4 if k.lod == 0 else 2
     n = max(1, round(L / st["step"]))
     ops = []
     for f, (z, h, w, kind, hood) in enumerate(st["floors"]):
@@ -78,20 +81,25 @@ def openings(L, st, door=False):
             if f == 0 and door and i == n // 2:
                 ops.append((f, i, arched(x, 0.05, 1.9, 3.9, "door", n=6)))
             elif kind == "p" and L / n > 3.0:
-                ops += [(f, i, arched(x - 0.62, z, w, h, n=4)), (f, i, arched(x + 0.62, z, w, h, n=4))]
+                ops += [(f, i, arched(x - 0.62, z, w, h, n=arc)), (f, i, arched(x + 0.62, z, w, h, n=arc))]
             else:
-                ops.append((f, i, rect(x, z, w, h) if kind == "r" else arched(x, z, w, h, n=6 if f == 0 else 4)))
+                ops.append((f, i, rect(x, z, w, h) if kind == "r" else arched(x, z, w, h, n=6 if f == 0 and k.lod == 0 else arc)))
     return n, ops
 
 
 def front(k, L, s, door=False):
     """One street wall in its wall frame: base, brick or plaster, trim, windows."""
     st = STYLE[s]
-    n, ops = openings(L, st, door)
+    n, ops = openings(k, L, st, door)
     b0, bt, corn = st["belts"][0], st["belts"][-1], st["corn"]
+    if k.lod == 2:                                                        # far away: one dark strip for the three upper storeys of each axis
+        z0, z1 = st["floors"][1][0], st["floors"][3][0] + st["floors"][3][1]
+        with k.use(s + "wall"):
+            k.wall(L, corn + 1.5, [rect(L * (i + 0.5) / n, z0, 1.0, z1 - z0) for i in range(n)], 0.28, 0, -1.5)
+        return
     for mat, z0, z1, floors in ((s + "base", -1.5, b0, (0,)), (s + "wall", b0, bt, (1, 2)), (s + "upper", bt, corn, (3,))):
         with k.use(mat):
-            k.wall(L, z1 - z0, [o for f, i, o in ops if f in floors], 0.28, 0, z0)
+            s8.wall(k, L, z1 - z0, [o for f, i, o in ops if f in floors], 0.28, 0, z0)
     with k.use(s + "trim"):
         for f, i, o in ops:
             x0, z0, x1, z1 = o[0].bounds
@@ -99,7 +107,7 @@ def front(k, L, s, door=False):
             if f:
                 if f < 3 or s == "n":
                     s8.frame(k, o, 0.3 if s == "s" else 0.2, 0.09)
-                s8.sill(k, c, z0, x1 - x0 + 0.6, 0.24, 0.18)
+                    s8.sill(k, c, z0, x1 - x0 + 0.6, 0.24, 0.18)
                 hood = st["floors"][f][4]
                 if hood:
                     s8.hood(k, c, z1 + 0.35, x1 - x0 + 0.9, hood if (i % 2 == 0 or hood == "flat") else "flat", 0.35, 0.2, 0.42)
@@ -108,9 +116,10 @@ def front(k, L, s, door=False):
         if s == "s":                                                      # white quoins between the red panels
             for i in range(n + 1):
                 x = min(max(L * i / n, 0.32), L - 0.32)
-                if k.lod == 0:
-                    for j in range(6):
-                        s8.block(k, x - (0.34 if j % 2 else 0.2), x + (0.34 if j % 2 else 0.2), 5.9 + 1.5 * j, 7.4 + 1.5 * j, 0.07)
+                if k.lod == 0:                                            # toothed outline in one flat piece
+                    edge = [(0.34 if j % 2 else 0.2, 5.9 + 0.97 * (j + t)) for j in range(9) for t in (0, 1)]
+                    v = [(x + e, -0.05, z) for e, z in edge] + [(x - e, -0.05, z) for e, z in edge[::-1]]
+                    k.face(v)
                 else:
                     s8.block(k, x - 0.26, x + 0.26, 5.9, 14.6, 0.1)
         elif s in "en":
@@ -121,7 +130,8 @@ def front(k, L, s, door=False):
             for i in range(n):
                 x = L * (i + 0.5) / n
                 for q in (-1, 1):
-                    s8.block(k, x + q * 1.15 - 0.09, x + q * 1.15 + 0.09, 15.1, 18.7, 0.06)
+                    c = x + q * 1.15
+                    k.face([[c - 0.09, -0.05, 15.1], [c + 0.09, -0.05, 15.1], [c + 0.09, -0.05, 18.7], [c - 0.09, -0.05, 18.7]])
 
 
 def house(k, ring, s, first, last, yards, roof, slope=(3.4, 4.6), doors=()):
@@ -137,18 +147,21 @@ def house(k, ring, s, first, last, yards, roof, slope=(3.4, 4.6), doors=()):
                 front(k, L, s, i in doors)
             else:
                 with k.use(s + "upper"):
-                    k.wall(L, st["top"] + 1.5, (), 0.2, 0, -1.5)
+                    k.wall(L, st["top"] + 1.38, (), 0.2, 0, -1.5)
     path = p[first:last + 1] if last < n else p[first:] + p[:last - n + 1]
     with k.use(s + "trim"):
-        for z in st["belts"]:
+        for z in st["belts"] if k.lod < 2 else ():
             k.sweep([(0, 0), (0.14, 0.05), (0.14, 0.2), (0.3, 0.3), (0, 0.36)], path, z=z - 0.1)
-        k.sweep([(0, 0), (0.12, 0.05), (0.18, 0.25), (0.5, 0.35), (0.85, 0.5), (0.95, 0.85), (0, 0.95)], path, z=st["corn"] - 0.05)
+        k.sweep([(0, 0), (0.12, 0.05), (0.18, 0.25), (0.5, 0.35), (0.85, 0.5), (0.95, 0.85), (0, 0.95)] if k.lod < 2 else [(0, 0.2), (0.95, 0.6), (0.95, 0.95), (0, 0.95)], path, z=st["corn"] - 0.05)
         s8.modillions(k, path, 1.9, 0.36, 0.6, 0.34, st["corn"] - 0.02)
-    with k.use(s + "base"):
-        k.sweep([(0, 0), (0.12, 0), (0.12, 2.1), (0, 2.2)], path, z=-1.5)
+    if k.lod < 2:
+        with k.use(s + "base"):
+            k.sweep([(0, 0), (0.12, 0), (0.12, 2.1), (0, 2.2)], path, z=-1.5)
     holes = [orient(Polygon(h), -1).exterior.coords[:-1] for h in yards]
     d, h = slope
     inner = s8.inset(p, d)
+    if not Polygon(inner).is_valid:
+        raise ValueError(f"roof of house {s}: a slope of {d} m is too wide for the narrow parts of the outline")
     z = st["top"]
     with k.use(roof):
         s8.skirt(k, p, z - 0.1, inner, z + h)
@@ -163,12 +176,12 @@ def house(k, ring, s, first, last, yards, roof, slope=(3.4, 4.6), doors=()):
             c = [tuple(q) for q in orient(Polygon(y), -1).exterior.coords]
             for a, b in zip(c[:-1], c[1:]):
                 with k.along(a, b) as L:
-                    m = max(1, round(L / 3.6))
+                    m = max(1, round(L / 5.0))
                     k.wall(L, z + h + 0.5, [rect(L * (j + 0.5) / m, 2.2 + 4.4 * f, 1.1, 2.0) for j in range(m) for f in (2, 3)] if k.lod < 2 else (), 0.2, 0, -0.5)
     if st["parapet"]:
         with k.use(s + "trim"):
             q = p[first:last + 1]
-            s8.balusters(k, s8_line(q, 0.35), st["parapet"], z - 0.02, step=0.55, post=3.7, w=0.3, r=0.13, simple=True)
+            s8.balusters(k, s8_line(q, 0.35), st["parapet"], z - 0.02, post=3.7, w=0.3, r=0.11, lace=s + "rail")
     # dormers along the fronts, chimneys on the flat
     for i in range(first, last):
         a, b = np.array(p[i]), np.array(p[(i + 1) % n])
@@ -214,8 +227,8 @@ def chimneys(k, pts, z, mat, h=2.6):
                 k.box(2.4, 1.0, 0.2, z=h - 0.5, bottom=True)
             if k.lod == 0:
                 with k.use("iron"):
-                    for i in range(4):
-                        k.cylinder(0.12, 0.7, -0.75 + 0.5 * i, 0, h, 6)
+                    for i in range(2):
+                        k.cylinder(0.14, 0.7, -0.55 + 1.1 * i, 0, h, 5)
 
 
 def bay_tower(k, s, w, z1, x, y, tx=0.0, ty=0.0, out=0.7):
@@ -230,7 +243,7 @@ def bay_tower(k, s, w, z1, x, y, tx=0.0, ty=0.0, out=0.7):
                 if i == 0:
                     ops += [arched(L / 2, z, 1.3, h, n=4) for z, h, *_ in st["floors"]]
                 with k.use(s + "upper"):
-                    k.wall(L, z1 - z0, ops, 0.28, 0, z0)
+                    s8.wall(k, L, z1 - z0, ops, 0.28, 0, z0)
                 with k.use(s + "trim"):
                     for o in ops:
                         s8.frame(k, o, 0.22, 0.09)
@@ -243,7 +256,7 @@ def bay_tower(k, s, w, z1, x, y, tx=0.0, ty=0.0, out=0.7):
                 f = [[a[0], -out, -1.5], [a[0], 0.6, -1.5], [a[0], 0.6, st["top"]], [a[0], -out, st["top"]]]
                 k.face(f if q > 0 else f[::-1])
         with k.use(s + "trim"):
-            for z in st["belts"]:
+            for z in st["belts"] if k.lod < 2 else ():
                 k.sweep([(0, 0), (0.14, 0.05), (0.14, 0.2), (0.3, 0.3), (0, 0.36)], c, closed=True, z=z - 0.1)
             k.sweep([(0, 0), (0.12, 0.05), (0.2, 0.3), (0.55, 0.45), (0.6, 0.7), (0, 0.8)], c, closed=True, z=st["corn"])
             k.sweep([(0, 0), (0.12, 0.05), (0.2, 0.3), (0.65, 0.45), (0.75, 0.75), (0, 0.85)], c, closed=True, z=z1 - 0.1)
@@ -317,7 +330,7 @@ def columns_loggia(k, x, y):
 
 
 def north(k):
-    house(k, NORTH, "n", 0, 4, YARDS["north"], "slate", (3.2, 2.4), doors=(3,))
+    house(k, NORTH, "n", 0, 4, YARDS["north"], "slate", (2.6, 2.1), doors=(3,))
     for x, y in ((28.0, -63.0), (43.0, -50.6)):
         mansard_tower(k, "n", 6.4, 22.4, x, y, 4.4, 0.55)
         columns_loggia(k, x, y)
@@ -335,7 +348,7 @@ def balconies(k, x, y, yaw, zs, s, w=3.6):
 
 
 def east(k):
-    house(k, EAST, "e", 0, 9, YARDS["east"], "darkslate", (4.2, 3.6), doors=(0,))
+    house(k, EAST, "e", 0, 9, YARDS["east"], "darkslate", (2.9, 2.9), doors=(0,))
     z = STYLE["e"]["top"]
     for x, y in ((-30.6, -61.6), (-30.4, -82.0), (-61.5, -28.4), (-68.8, -5.0)):
         with k.at(x, y, z):
@@ -354,7 +367,7 @@ def east(k):
     for c in bay_tower(k, "e", w, z1, x, y):
         with k.at(0, w / 2 - 0.7, z1 + 0.7):
             with k.use("etrim"):
-                s8.balusters(k, [(-3.5, -3.5), (3.5, -3.5), (3.5, 3.5), (-3.5, 3.5)], 0.95, 0, step=0.45, post=3.5, w=0.3, r=0.11, n=4, closed=True, grade="far")
+                s8.balusters(k, [(-3.5, -3.5), (3.5, -3.5), (3.5, 3.5), (-3.5, 3.5)], 0.95, 0, post=3.5, w=0.3, r=0.11, closed=True, lace="erail")
             with k.use("darkslate"):
                 s8.mansard(k, (-3.2, -3.2, 3.2, 3.2), (-0.9, -0.9, 0.9, 0.9), 0.0, 3.6, 6, 0.95, top=True)
             with k.use("zinc"):
