@@ -15,7 +15,7 @@ usage: talk.py LISTENERS START.json OUT_DIR MINUTES WORKERS STAGE [key=value ...
   average=0.95  memory of the running average that is saved, per update
   state=FILE.npz  go on with the shape of the variations that an earlier run saved (each run saves OUT_DIR/state.npz)
   bend=16,0.01  let the plans also learn how to bend toward their neighbours: size of the table, rate of learning"""
-import json, multiprocessing as mp, os, sys, time
+import json, multiprocessing as mp, os, queue, sys, time
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + "/../speak"]
 import numpy as np
@@ -137,12 +137,18 @@ def main():
     def write():
         np.savez(f"{out}/state.npz", **{f"L{q}": x for q, x in enumerate(L)})
         avg.save(f"{out}/plans_{k:02d}.json", round=k, stage=f"talk: {stage}", listeners=listeners, minutes=round((time.time() - t0) / 60, 1), spoken_hours=round(spoken * LANES / 3600, 2), start=start, total_minutes=round(was.get("total_minutes", 0) + (time.time() - t0) / 60, 1), total_spoken_hours=round(was.get("total_spoken_hours", 0) + spoken * LANES / 3600, 2), credit={m.name(q): round(float(np.exp(np.mean(c[-30:]))), 3) for q, c in credit.items()})
+    # two utterances always wait in line, so that no worker stands idle while the others finish; a verdict may then belong to plans one update old
+    sigma = s0; back = queue.SimpleQueue()
+    launch = lambda: pool.apply_async(utter, (((pl.T.copy(), pl.W.copy(), pl.D.copy(), pl.F, pl.C), list(L), sigma, int(r.integers(1 << 60)), stage, int(r.choice(used)), opt),), callback=back.put, error_callback=back.put)
+    for _ in range(workers + 2): launch()
     while True:
         fr = (time.time() - t0) / 60 / minutes
         if fr >= 1: break
-        sigma = s0 * (s1 / s0) ** fr; jobs = [((pl.T, pl.W, pl.D, pl.F, pl.C), L, sigma, int(r.integers(1 << 60)), stage, int(r.choice(used)), opt) for _ in range(batch)]
-        pushed = []
-        for res, h, kr, rd, sound in pool.imap_unordered(utter, jobs):
+        sigma = s0 * (s1 / s0) ** fr; pushed = []
+        for _ in range(batch):
+            got = back.get(); launch()
+            if isinstance(got, BaseException): raise got
+            res, h, kr, rd, sound = got
             for q, a in res.items():
                 b = acc.setdefault(q, [0, 0, 0]); b[0] += a[0]; b[1] = b[1] + a[1]; b[2] = b[2] + a[2]; credit.setdefault(q, []).append(a[3] / a[0])
             hab.append(h); tally.append((kr, rd)); spoken += sound[1][-1]; pushed.append(sound)

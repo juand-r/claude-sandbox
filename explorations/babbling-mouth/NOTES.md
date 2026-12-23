@@ -111,3 +111,28 @@ so the pitch control was fine. In the song the voice stopped altogether after so
 shut and the pressure below them could not open them again. More pressure and a slightly wider opening cure it. Notes in tune for the soprano: 47% at 10 cm of
 water, 87% at 14, 95% at 18. New settings: soprano 18, alto 16, tenor 14, bass 12. All sixteen singers now have 93 to 100% of their long notes in tune.
 In speech the same thing hardly happens: vowels are silent for 0.4% of their time.
+
+## It talks (04:00 to 04:32)
+Practice on sentences (three to nine words of LibriSpeech text, durations of the human reader), three cores. Development sentences were never practised.
+Moonshine, 60 sentences, durations of the human reader: word error rate 0.40 (0.34 to 0.47) after 27 minutes of sentences. Before sentences it was 0.79, before syllables 1.02.
+Examples (said / heard):
+"i dare say it's quite true that there's never been any one else" / "but they're saying it's quite true that there's never been anyone else";
+"alexander slipped his arm about her" / "alexander sipped his arm about her";
+"his vision of truth had grown so intense that the sound of a strange voice failed to rout it this time" / "visiting a true head brown so intense that the sound of a trainer was ..."
+
+`evaluate/heard.py` compares intended and heard sounds. Mean probability that the two training listeners give to the intended sound: 0.63 for the human recordings,
+0.30 for the mouth after 9 minutes of sentences, 0.38 after 18. Weakest: final "g", "v", "th", "j", "k" at the end of words.
+
+## A bug in the reading score, found at 04:30
+The practice also rewards words that can be read letter by letter by the two published recognisers. That score did not improve while everything else did.
+Test on human speech: perfectly read words got terrible scores too (-9.6 per letter for "in"). Cause: the score looks at the time of the word plus 60 ms on both sides, and
+when a letter of the neighbouring word falls into this window, the alignment has to pay for it. So for 30 minutes this part of the reward was mostly noise.
+Now a joker at both ends of the window absorbs foreign letters. Human words score about 0, the mouth's about -1.
+
+## Tried and dropped: air pushed by moving walls (04:20 to 04:28)
+When the tongue or the larynx moves, the volume of the cavity changes, and that pushes air. The engine leaves this out. Speakers use it to keep the voice alive while the mouth is closed (b, d, g).
+I added the term in a copy of the engine. A thorough search for a good final "g" did not succeed with it either (0.02), and the piecewise straight movements (one step every 5 ms)
+turned it into audible clicks. The published engine stays without it. In this mouth the voice goes on for 30 to 110 ms after the lips close, and for 0 to 60 ms behind a closed "g".
+
+## More accidents do not help a stuck sound
+`learn/relook.py` tries all remembered accidents of a sound again, in real words, against its practised movement. For the final "g" none of 222 candidates was better.

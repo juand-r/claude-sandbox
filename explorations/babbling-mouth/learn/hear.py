@@ -64,16 +64,19 @@ def hum(audio24, noise, g):
     return (x - x.mean(1, keepdim=True)) / (x.std(1, keepdim=True) + 1e-7)
 
 
-def read_words(q, words, margin=0.06):
+def read_words(q, words, margin=0.06, inside=0.04):
     """How well each word is read: mean log likelihood per letter, looking only at the time around the word.
-    q: log probabilities of letters [B, F, letters], every 20 ms; words: list of (text, begin, end in seconds) -> [B, W]"""
+    q: log probabilities of letters [B, F, letters], every 20 ms; words: list of (text, begin, end in seconds) -> [B, W]
+    Near its two ends the window may contain letters of the neighbouring words. A joker before and after the word absorbs them at no cost.
+    The joker can stop at several moments, which adds about 4 to the log likelihood of a well read word; that is taken off again."""
     B, F, C = q.shape; bar = ABC["|"]; q = q.clone(); q[:, :, 0] = torch.logaddexp(q[:, :, 0], q[:, :, bar]); q[:, :, bar] = -1e4          # a gap between words is as good as silence
-    cut = [(max(0, int((a - margin) / .02)), min(F, int(np.ceil((b + margin) / .02)))) for _, a, b in words]; ids = [[ABC[c] for c in w.upper() if c in ABC] for w, _, _ in words]
-    T = max(b - a for a, b in cut); L = max(map(len, ids)); N = len(words); l = torch.zeros(T, N, B, C); y = torch.zeros(N, L, dtype=torch.long)
-    for i, (a, b) in enumerate(cut): l[:b - a, i] = q[:, a:b].transpose(0, 1); y[i, :len(ids[i])] = torch.tensor(ids[i])
+    cut = [(max(0, int((a - margin) / .02)), min(F, int(np.ceil((b + margin) / .02)))) for _, a, b in words]; ids = [[C] + [ABC[c] for c in w.upper() if c in ABC] + [C] for w, _, _ in words]
+    T = max(b - a for a, b in cut); L = max(map(len, ids)); N = len(words); l = torch.zeros(T, N, B, C + 1); l[..., C] = -1e4; y = torch.zeros(N, L, dtype=torch.long)
+    for i, (a, b) in enumerate(cut):
+        n = b - a; e = int(round((margin + inside) / .02)); l[:n, i, :, :C] = q[:, a:b].transpose(0, 1); l[:min(e, n), i, :, C] = 0; l[max(0, n - e):n, i, :, C] = 0; y[i, :len(ids[i])] = torch.tensor(ids[i])
     nT = torch.tensor([b - a for a, b in cut]).repeat_interleave(B); nL = torch.tensor([len(i) for i in ids]).repeat_interleave(B)
-    r = torch.nn.functional.ctc_loss(l.reshape(T, N * B, C), y.repeat_interleave(B, 0), nT, nL, reduction="none", zero_infinity=False)
-    return np.maximum(-r.reshape(N, B).T.numpy() / np.array([len(i) for i in ids]), -12.0)
+    r = torch.nn.functional.ctc_loss(l.reshape(T, N * B, C + 1), y.repeat_interleave(B, 0), nT, nL, reduction="none", zero_infinity=False)
+    return np.maximum((-r.reshape(N, B).T.numpy() - 4) / np.array([len(i) - 2 for i in ids]), -12.0)
 
 
 class BigEar:
