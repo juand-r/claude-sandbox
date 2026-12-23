@@ -1,0 +1,109 @@
+{
+ "loch": {
+  "townlands": 300,
+  "thing": "water_near",
+  "share": 0.03728648160044623,
+  "expected": 0.022079746674335803,
+  "with_any_water": 0.4,
+  "with_any_water_expected": 0.233663465679277,
+  "meaning": "lake"
+ },
+ "muileann": {
+  "townlands": 228,
+  "thing": "mill",
+  "share": 0.08771929824561403,
+  "expected": 0.011811124452839177,
+  "meaning": "mill"
+ },
+ "coill": {
+  "townlands": 1234,
+  "thing": "trees",
+  "share": 0.19708484284987943,
+  "expected": 0.17192933456445508,
+  "meaning": "wood"
+ },
+ "doire": {
+  "townlands": 857,
+  "thing": "trees",
+  "share": 0.21459556439842362,
+  "expected": 0.19086724433257868,
+  "meaning": "oak-wood"
+ },
+ "garran": {
+  "townlands": 298,
+  "thing": "trees",
+  "share": 0.1462465707371466,
+  "expected": 0.1465241744586371,
+  "meaning": "grove"
+ },
+ "lios": {
+  "townlands": 860,
+  "thing": "ringfort or enclosure",
+  "share": 0.7744186046511627,
+  "expected": 0.5022598492844267,
+  "meaning": "ring-fort"
+ },
+ "rath": {
+  "townlands": 858,
+  "thing": "ringfort or enclosure",
+  "share": 0.6585081585081585,
+  "expected": 0.48421085835859784,
+  "meaning": "ring-fort"
+ },
+ "raithin": {
+  "townlands": 202,
+  "thing": "ringfort or enclosure",
+  "share": 0.4306930693069307,
+  "expected": 0.3782378659191881,
+  "meaning": "small ring-fort"
+ },
+ "dun": {
+  "townlands": 407,
+  "thing": "ringfort or enclosure",
+  "share": 0.5823095823095823,
+  "expected": 0.5000707274458945,
+  "meaning": "fort"
+ },
+ "cill": {
+  "townlands": 1595,
+  "thing": "church or church site",
+  "share": 0.43448275862068964,
+  "expected": 0.10239020326753534,
+  "meaning": "church"
+ },
+ "teampall": {
+  "townlands": 176,
+  "thing": "church or church site",
+  "share": 0.7045454545454546,
+  "expected": 0.09511475715100626,
+  "meaning": "church"
+ },
+ "gleib": {
+  "townlands": 151,
+  "thing": "church or church site",
+  "share": 0.33774834437086093,
+  "expected": 0.03349195577309518,
+  "meaning": "glebe (church land)"
+ },
+ "caislean": {
+  "townlands": 365,
+  "thing": "castle",
+  "share": 0.589041095890411,
+  "expected": 0.09093260013473337,
+  "meaning": "castle"
+ },
+ "crois": {
+  "townlands": 144,
+  "thing": "wayside or high cross",
+  "share": 0.05555555555555555,
+  "expected": 0.01795088561143786,
+  "meaning": "cross, crossroads"
+ },
+ "tobar": {
+  "townlands": 216,
+  "thing": "holy well",
+  "share": 0.2638888888888889,
+  "expected": 0.0467466996368413,
+  "meaning": "well"
+ }
+}
