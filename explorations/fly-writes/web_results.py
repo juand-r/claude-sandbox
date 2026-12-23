@@ -13,7 +13,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--matched", type=int, default=2000)
 args = ap.parse_args()
 DOMAINS = [("story", "Stories"), ("math", "Sums"), ("code", "Python code"), ("logic", "Logic puzzles")]
-TASKS = [("math", "Sums, e.g. 37+48="), ("logic", "Logic puzzles, e.g. who is tallest?"), ("code_correct", "Python functions that work")]
+TASKS = [("math", "Sums, e.g. 22+49="), ("logic", "Logic puzzles, e.g. who is tallest?"), ("code_correct", "Python functions that work")]
 
 
 def evals(run):
@@ -25,6 +25,10 @@ def full_at(run, step=None):
     """The full evaluation at a given step (or the last full one)."""
     rs = [r for r in evals(run) if "math" in r and (step is None or r["step"] == step)]
     return rs[-1] if rs else None
+
+
+def pct(v):
+    return f"{100 * v:.1f}%" if v < 0.1 else f"{100 * v:.0f}%"
 
 
 def unigram_bits():
@@ -41,8 +45,8 @@ models = []
 fly_last = full_at("fly")
 if fly_last and fly_last["step"] != args.matched:
     models.append({"label": f"Fly wiring, {fly_last['step']:,} steps", "me": True, "run": "fly", **fly_last})
-for run, label in [("fly", "Fly wiring"), ("degree", "Shuffled wiring"), ("frozen", "Fly wiring, strengths frozen"),
-                   ("gru", "Ordinary network (GRU)")]:
+for run, label in [("fly", "Fly wiring"), ("degree", "Shuffled wiring"), ("layered", "Shuffled wiring, distances kept"),
+                   ("frozen", "Fly wiring, strengths frozen"), ("gru", "Ordinary network (GRU)")]:
     r = full_at(run, args.matched)
     if r:
         models.append({"label": label + (f", {args.matched:,} steps" if run == "fly" else ""), "me": run == "fly" and not models,
@@ -73,16 +77,18 @@ res = {
              f"({chars / 1e6:.1f} million characters). The controls were trained the same way for {args.matched:,} steps."),
     "figures": [
         {"value": f"{best['bits']['story']:.2f}", "label": "bits per character on held-out stories"},
-        {"value": f"{100 * best.get('math', 0):.0f}%", "label": "of held-out sums answered exactly"},
-        {"value": f"{100 * best.get('logic', 0):.0f}%", "label": "of held-out logic puzzles answered exactly"},
-        {"value": f"{100 * best.get('code_correct', 0):.0f}%", "label": "of held-out functions that run correctly"},
+        {"value": pct(best.get("math", 0)), "label": "of held-out sums answered exactly"},
+        {"value": pct(best.get("logic", 0)), "label": "of held-out logic puzzles answered exactly"},
+        {"value": pct(best.get("code_correct", 0)), "label": "of held-out functions that run correctly"},
     ] if "math" in best else [],
     "domains": [{"key": k, "label": l} for k, l in DOMAINS],
     "tasks": [{"key": k, "label": l} for k, l in TASKS],
     "models": models,
     "samples": samples,
     "controls": ("Controls: the shuffled wiring keeps every neuron's number of inputs and outputs and the signs, "
-                 "but connects them at random; the frozen fly keeps its initial strengths and trains only the readout; "
+                 "but connects them at random, which also brings the output neurons much closer to the input; "
+                 "the second shuffle keeps, in addition, every neuron's distance from the input; "
+                 "the frozen fly keeps its initial strengths and trains only the readout; "
                  "the GRU is an ordinary recurrent network with about as many trained numbers as the fly brain."),
     "trained": f"Trained for {best.get('step', 0):,} steps ({chars / 1e6:.1f} million characters) on four processor cores.",
     "footer": "Code, training logs and a full report with the methods and caveats accompany this page.",

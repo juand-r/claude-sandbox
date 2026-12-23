@@ -6,6 +6,8 @@
   compare A B          paired bootstrap of the per-document difference between two perdoc files
   ablate RUN CKPT [N]  silence one brain region at a time; held-out bits per character (N documents per kind)
   graph WIRING [SEED]  reciprocity and distance from the inputs, for the real or a rewired graph
+  answers RUN CKPT     every held-out answer (sums, puzzles, code), same problems as the training-time evaluation
+  breakdown FILE       partial credit in an answers file: digits of sums, kinds of puzzles
 
 RUN is a run directory (runs/fly, runs/degree, ...); its config.json says how to build the model.
 """
@@ -198,6 +200,65 @@ def graph(wiring="fly", seed=0, min_syn=5, max_hops=6):
     print(json.dumps(out))
 
 
+def answers(run, ckpt):
+    """Every held-out answer, on the same problems as the training-time evaluation, for breakdowns."""
+    net, _, cfg, d = build(run, ckpt)
+    acc_m, m = evaluate.exact(net, tasks.math_problem, 256, 11, 6)
+    acc_l, l = evaluate.exact(net, tasks.logic_problem, 256, 12, 10)
+    runs, correct, c = evaluate.code_score(net)
+    out = {"run": run, "step": d.get("step"), "math": m, "logic": l, "code": c,
+           "acc": {"math": acc_m, "logic": acc_l, "code_runs": runs, "code_correct": correct}}
+    path = f"{OUT}/answers_{name_of(run, d)}.json"
+    json.dump(out, open(path, "w"), indent=1)
+    print("wrote", path, out["acc"])
+
+
+def breakdown(path):
+    """Partial credit in the saved answers: digits of sums, kinds of puzzles, shape of code."""
+    A = json.load(open(path))
+    res = {"step": A["step"]}
+    # sums: exact, right length, last digit right, first digit right; by operator
+    rows = []
+    for p, want, got in A["math"]:
+        op = next(o for o in "+-*" if o in p)
+        rows.append({"op": op, "exact": got == want, "len": len(got) == len(want),
+                     "last": bool(got) and got[-1] == want[-1], "first": bool(got) and got[0] == want[0]})
+    df = pd.DataFrame(rows)
+    wants = pd.DataFrame([{"op": next(o for o in "+-*" if o in p), "last": w[-1], "first": w[0], "len": len(w)}
+                          for p, w, _ in A["math"]])
+    best_const = lambda col: float(wants.groupby("op")[col].agg(lambda x: x.value_counts().iloc[0]).sum() / len(wants))
+    res["sums"] = {"all": df[["exact", "len", "last", "first"]].mean().round(3).to_dict(),
+                   "by_op": df.groupby("op")[["exact", "last"]].mean().round(3).to_dict(), "n_by_op": df.op.value_counts().to_dict(),
+                   # the best constant guess per operator, chosen knowing the test answers (an optimistic baseline)
+                   "baseline_best_constant": {c: round(best_const(c), 3) for c in ("last", "first", "len")}}
+    # puzzles: order puzzles name a person; syllogisms answer Yes, No or Unknown
+    rows = []
+    for p, want, got in A["logic"]:
+        kind = "order" if "Who is" in p else "syllogism"
+        names = {w.strip(".?") for w in p.split() if w[:1].isupper()} - {"Who"}
+        # well formed: an order answer names someone from the prompt; a syllogism answer is Yes, No or Unknown
+        rows.append({"kind": kind, "exact": got == want, "want": want, "got": got,
+                     "well_formed": got in names if kind == "order" else got in ("Yes", "No", "Unknown")})
+    df = pd.DataFrame(rows)
+    order = [(p, w) for p, w, _ in A["logic"] if "Who is" in p]
+    seq = [list(dict.fromkeys(x.strip(".?") for x in p.split("Who is")[0].split() if x[:1].isupper())) for p, _ in order]
+    syl = df[df.kind == "syllogism"]
+    res["puzzle_baselines"] = {"order_always_first_name": round(float(np.mean([q[0] == w for q, (_, w) in zip(seq, order)])), 3),
+                               "order_always_last_name": round(float(np.mean([q[-1] == w for q, (_, w) in zip(seq, order)])), 3),
+                               "order_random_name": round(1 / 3, 3),
+                               "syllogism_majority_answer": round(float(syl.want.value_counts().iloc[0] / len(syl)), 3)}
+    res["puzzles"] = {"by_kind": df.groupby("kind")[["exact", "well_formed"]].mean().round(3).to_dict(),
+                      "n_by_kind": df.kind.value_counts().to_dict(),
+                      "syllogism_answers": df[df.kind == "syllogism"].got.value_counts().head(6).to_dict(),
+                      "syllogism_truth": df[df.kind == "syllogism"].want.value_counts().to_dict()}
+    # code: does the answer look like a function body?
+    gens = [g for _, _, g in A["code"]]
+    res["code"] = {"has_return": float(np.mean(["return" in g for g in gens])), **A["acc"]}
+    out = path.replace("answers_", "breakdown_")
+    json.dump(res, open(out, "w"), indent=1)
+    print(json.dumps(res, indent=1))
+
+
 def sp_counts(W, net):
     """Synapse counts in the model's CSR order."""
     import scipy.sparse as sp
@@ -210,4 +271,5 @@ def sp_counts(W, net):
 
 if __name__ == "__main__":
     cmd = sys.argv[1]
-    {"perdoc": perdoc, "activity": activity, "strengths": strengths, "compare": compare, "ablate": ablate, "graph": graph}[cmd](*sys.argv[2:])
+    {"perdoc": perdoc, "activity": activity, "strengths": strengths, "compare": compare, "ablate": ablate, "graph": graph,
+     "answers": answers, "breakdown": breakdown}[cmd](*sys.argv[2:])

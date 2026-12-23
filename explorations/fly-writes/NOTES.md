@@ -172,3 +172,29 @@ degree measures what the distance itself is worth.
 Cost: 2,000 steps, ~2.6 h. Paid for by ending the fly and the GRU at 8,000 steps instead
 of 10,000 (night5.sh).
 20:18 corrected three timestamps written as estimates (NOTES 20:20/20:25, PLAN and night5.sh header 20:30) to the logged 20:12-20:13
+
+20:24 Partial-credit analysis (`analysis.py answers`, then `breakdown`), tested on the
+step-382 checkpoint with training paused for 29 s. It saves every held-out answer and
+scores them more finely than exact match, next to simple baselines. Each baseline is
+computed on the same held-out problems; the best constant digit per operator is chosen
+knowing the test answers, so it is an optimistic bar.
+
+| step 382 | network | best simple guess |
+|---|---|---|
+| sums exact | 1.2% | - |
+| sums, last digit right | 18.0% | 17.6% (best constant digit per operator) |
+| sums, first digit right | 38.3% | 42.2% |
+| sums, right number of digits | 62.9% | 64.1% |
+| order puzzles exact (142) | 0.0% | 45.1% (always the last name mentioned), 33.3% (a random name) |
+| syllogisms exact (114) | 6.1% | 42.1% (always "Unknown") |
+| syllogisms, answer is Yes/No/Unknown | 42.1% | - |
+
+So at step 382 the network's sums are no better than a constant guess. The order-puzzle
+baseline is 45%, not 33%, because of how puzzles are written: the two facts come in random
+order and the answer is the top or bottom person with equal chance, so the last-mentioned
+name is right half the time in expectation (first-mentioned: a quarter). Exact-answer
+accuracies in the report must be read against these bars.
+20:25 night5.sh replaced by night6.sh, which adds answers + breakdown after each model;
+the run order is unchanged. 20:38 renamed the puzzle measure "in_prompt" to "well_formed"
+(it meant "names someone from the prompt" for order puzzles and "is Yes/No/Unknown" for
+syllogisms).

@@ -45,7 +45,7 @@ puzzles. Then:
 
 ## Compute budget (4 cores, no GPU; ~4.3 s per training step of 2,560 characters)
 
-Revised 20:13 (driver `night5.sh`; times after 21:10 are estimates):
+Revised 20:13, driver updated 20:25 (`night6.sh`; times after 21:10 are estimates):
 
 | when | run |
 |---|---|
@@ -65,7 +65,8 @@ Revised 20:13 (driver `night5.sh`; times after 21:10 are estimates):
 
 Drivers: `night.sh` (18:21, replaced at 18:24: its GRU run had no stop at M), `night2.sh`
 (replaced 19:21: seed replicates), `night3.sh` and `morning.sh` (replaced 20:06: analyses
-between runs), `night4.sh` (replaced 20:12: layered control), `night5.sh`. The fly's
+between runs), `night4.sh` (replaced 20:12: layered control), `night5.sh` (replaced 20:25:
+answer breakdowns after every model), `night6.sh`. The fly's
 config.json says 11000 steps; part 2 runs with `--steps 8000`. Up to step 2,000 every
 schedule is the same flat rate.
 
@@ -79,12 +80,19 @@ schedule is the same flat rate.
 - [x] Tasks and held-out split (`tasks.py`), evaluation (`evaluate.py`), training loop (`train.py`)
 - [x] GRU control (`gru.py`); output bias now starts at letter frequencies like the fly's
 - [x] Learning-rate test (NOTES 18:00-18:20)
-- [ ] Main run (running), controls (queued in `night2.sh`)
+- [ ] Main run (running), controls (queued in `night6.sh`)
 - [x] Neuron positions (`positions.py`: mean synapse location; 280 neurons have none)
 - [x] Browser version of the brain (`web/brain.js`, `web/worker.js`): matches numpy to 3e-6
       in log-probability; float16 weights change log p by at most 3e-3
 - [x] Page drafted and created as a private artifact (early brain)
-- [ ] Page: final brain, results, samples; decide whether to re-encode brain.bin so a
-      public link works (the server does not serve .bin files to public visitors)
-- [ ] Prior art read in full (research workflow, running) -> docs/prior_art.md
-- [ ] Report: methods drafted (`docs/methods.tex`); results, figures (`plots.py`), PDF
+- [x] Brain re-encoded as brain.json (base64), since the server does not serve .bin files
+      to public visitors; artifact updated with the step-382 brain
+- [x] Page shows the five most likely next characters (in the repository, not yet in the artifact)
+- [ ] Page: step-2,000 brain, then the final brain, results and samples
+- [x] Prior art read in full (research workflow) -> docs/prior_art.md, docs/prior_art_sources.json
+- [x] Layered control (`run.py rewire layered`, tested in `test_rewire.py`)
+- [x] Analyses (`analysis.py`: perdoc, compare, activity, ablate, strengths, graph, answers,
+      breakdown) and report numbers (`report_numbers.py`)
+- [ ] Read-only correctness review of the code (workflow, running 20:27)
+- [ ] Report: methods drafted (`docs/methods.tex`), distance section written; results,
+      discussion, summary, figures (`plots.py`), PDF

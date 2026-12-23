@@ -1,4 +1,63 @@
-% Discussion.
+% Discussion: included by report.tex.
 \section{Discussion}
 \label{sec:discussion}
-\todo{interpretation, prior work, limitations}
+
+\subsection{What the results say}
+
+\todo{interpretation, after the matched comparisons and the layered control}
+
+\subsection{How this fits with earlier work}
+
+\todo{relate to Cho et al., FlyGPT, fly-arithmetic, fly-distill once the results are in}
+
+\subsection{Limitations}
+
+Each limitation below sits next to the claim it weakens in the results; this list gathers
+them.
+
+One run per condition. Every comparison at step \Matched{} rests on a single run of each
+network. A second seed of the fly network and of the degree-preserving shuffle, trained to
+step 500, gives a rough idea of run-to-run variation, but variation at step 500 need not equal
+variation at step \Matched{}, and the layered shuffle, the frozen fly and the GRU have no
+second run at all. A difference smaller than the seed spread should be read as no difference.
+
+Tuning favoured the fly network. Its learning rates came from two short tests on the fly
+wiring itself (Appendix~\ref{app:tuning}) and were reused unchanged for both shuffles; the
+GRU's was the better of two values after 300 steps. \citet{liu2026} show that the way free
+parameters are tuned can reverse a verdict about wiring, and here, if anything, the tuning
+helps the real wiring.
+
+The interface decides what a shuffle changes. Characters enter at the olfactory receptor
+neurons and predictions leave from the descending neurons after three ticks. That choice fixes
+the distances measured in Section~\ref{sec:distance}, and through them how much the
+degree-preserving shuffle helps. More ticks per character, or other input and output
+neurons, would change the comparison. The layered shuffle removes the distance difference
+for this interface; it does not show that the interface is a natural one for a fly.
+
+The wiring is simplified. Connections of fewer than five synapses are dropped, which removes
+37\% of all synapses. Signs come from predicted transmitters, which are right for about 94\%
+of neurons \citep{eckstein2024}. Glutamate is treated as inhibitory; serotonin, dopamine and
+octopamine neurons are treated as excitatory, and so are the 14\% of neurons with no
+prediction. There are no electrical
+synapses, no neuromodulation and no spikes. And because every strength is trained, the
+trained network need not behave like a fly at all: it keeps the fly's partners and signs,
+not its physiology.
+
+Short training. The comparison is made at \MatchedChars{} million characters and the final fly
+network saw \FlyFChars{} million. Neither run had converged, and a ranking early in training
+can change later: in FlyGPT an early lead of the real wiring disappeared with more training
+\citep{flygpt}.
+
+Reciprocity is not controlled. Both shuffles remove almost all reciprocal connections, so any
+remaining difference between the fly and the layered shuffle could come from reciprocity as
+well as from the particular partners.
+
+The corpus. The stories are TinyStories, character by character. SimpleStories may be a
+better small corpus \todo{verified facts on SimpleStories}; the choice affects the absolute
+numbers, and probably not the comparison between wirings, since all networks saw the same
+text (an inference, not tested).
+
+\subsection{What would settle the question}
+
+\todo{more seeds of each condition; a null that also keeps reciprocity; more ticks per
+character; tuning per wiring; longer training}

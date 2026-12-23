@@ -1,0 +1,75 @@
+{
+ "step": 382,
+ "sums": {
+  "all": {
+   "exact": 0.012,
+   "len": 0.629,
+   "last": 0.18,
+   "first": 0.383
+  },
+  "by_op": {
+   "exact": {
+    "*": 0.0,
+    "+": 0.023,
+    "-": 0.0
+   },
+   "last": {
+    "*": 0.31,
+    "+": 0.121,
+    "-": 0.182
+   }
+  },
+  "n_by_op": {
+   "+": 132,
+   "-": 66,
+   "*": 58
+  },
+  "baseline_best_constant": {
+   "last": 0.176,
+   "first": 0.422,
+   "len": 0.641
+  }
+ },
+ "puzzle_baselines": {
+  "order_always_first_name": 0.232,
+  "order_always_last_name": 0.451,
+  "order_random_name": 0.333,
+  "syllogism_majority_answer": 0.421
+ },
+ "puzzles": {
+  "by_kind": {
+   "exact": {
+    "order": 0.0,
+    "syllogism": 0.061
+   },
+   "well_formed": {
+    "order": 0.0,
+    "syllogism": 0.421
+   }
+  },
+  "n_by_kind": {
+   "order": 142,
+   "syllogism": 114
+  },
+  "syllogism_answers": {
+   "Yes": 48,
+   "Unkn xs as": 25,
+   "Ne": 15,
+   "Ne but he ": 9,
+   "Uek and th": 7,
+   "Uak in the": 6
+  },
+  "syllogism_truth": {
+   "Unknown": 48,
+   "No": 33,
+   "Yes": 33
+  }
+ },
+ "code": {
+  "has_return": 0.0,
+  "math": 0.01171875,
+  "logic": 0.02734375,
+  "code_runs": 0.0,
+  "code_correct": 0.0
+ }
+}

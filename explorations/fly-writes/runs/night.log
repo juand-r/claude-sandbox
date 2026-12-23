@@ -5,3 +5,4 @@
 19:35 grid.sh was killed by the background-task time limit (paused run.py counts 0.8 lost); morning.sh now reruns counts and random at leak 0.8 after the GRU
 20:06 night3.sh and morning.sh replaced by night4.sh: same runs, plus analyses run between trainings (never alongside: 20:00 ablation test next to training slowed it to 14 s/step), plus page export after the final fly
 20:12 night4.sh replaced by night5.sh: adds the layered control (2000 steps, after degree); fly and GRU end at 8000 steps instead of 10000
+20:25 night5.sh replaced by night6.sh: same runs; adds answers + breakdown (partial credit with baselines) after every model

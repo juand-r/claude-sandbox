@@ -363,7 +363,7 @@ async function results() {
   $("bits").innerHTML = D.map((d) => `<p style="margin:14px 0 0;font-weight:600">${esc(d.label)}</p>` +
     rows(M.filter((m) => m.bits[d.key] != null).map((m) => [esc(m.label), m.bits[d.key], m.me]), Math.max(...M.map((m) => m.bits[d.key] || 0)), (v) => v.toFixed(2))).join("");
   $("acc").innerHTML = R.tasks.map((t) => `<p style="margin:14px 0 0;font-weight:600">${esc(t.label)}</p>` +
-    rows(M.filter((m) => m[t.key] != null).map((m) => [esc(m.label), 100 * m[t.key], m.me]), 100, (v) => v.toFixed(0) + "%")).join("");
+    rows(M.filter((m) => m[t.key] != null).map((m) => [esc(m.label), 100 * m[t.key], m.me]), 100, (v) => (v < 10 ? v.toFixed(1) : v.toFixed(0)) + "%")).join("");
   $("samples").innerHTML = R.samples.map((s) => `<p class="mute" style="margin:0">${esc(s.label)}</p><div class="samp">${esc(s.text)}</div>`).join("");
   $("controls-note").textContent = R.controls;
   $("foot-run").textContent = R.footer;
