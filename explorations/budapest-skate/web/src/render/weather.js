@@ -41,7 +41,7 @@ void weatherSurface(inout Surface s, vec3 world, vec3 toSun, vec3 toEye, float d
   if (uWeather.y > 0.0) {
     float fine = vnoise(p * 5.3), broad = vnoise(p * 0.6 + world.y * 0.3);
     float lie = smoothstep(0.30, 0.68, up + (fine - 0.5) * 0.25) * smoothstep(0.15, 0.55, s.sky) * (s.model == MODEL_FOLIAGE ? 0.75 : 1.0);
-    lie *= smoothstep(0.0, 0.22, uWeather.y * 1.45 - s.bare * 1.5 - broad * 0.35 - fine * mix(0.12, 0.34, smoothstep(0.0, 0.3, s.bare)));                      // where it is driven or trodden on, snow lies in patches
+    lie *= smoothstep(0.0, 0.22, uWeather.y * 1.45 - s.bare * 1.5 - broad * 0.35 - fine * mix(0.12, 0.34, smoothstep(0.0, 0.3, s.bare)));   // where it is driven or trodden on, snow lies in patches
     float e = 0.12; vec2 soft = dist < 60.0 ? vec2(vnoise(p * 2.1 + vec2(e, 0.0)) - vnoise(p * 2.1 - vec2(e, 0.0)), vnoise(p * 2.1 + vec2(0.0, e)) - vnoise(p * 2.1 - vec2(0.0, e))) * 0.35 : vec2(0.0);
     s.normal = normalize(mix(s.normal, normalize(s.normal + vec3(-soft.x, 1.2, -soft.y)), lie));
     s.albedo = mix(s.albedo, mix(vec3(0.84, 0.865, 0.89), vec3(0.40, 0.385, 0.36), smoothstep(0.15, 0.75, s.bare + (broad - 0.5) * 0.3)) * (0.94 + 0.06 * fine), lie); s.rough = mix(s.rough, 0.62, lie); s.metal *= 1.0 - lie; s.ao = mix(s.ao, 1.0, 0.6 * lie);

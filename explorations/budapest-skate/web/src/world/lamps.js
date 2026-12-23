@@ -29,10 +29,8 @@ vec3 lampLight(vec3 world, vec3 n) {                               // what a whi
 }
 `;
 
-const GLARE = '2.5';                                               // as the eye sees a lamp in the dark
-
 const POINT_VS = `${COMMON}
-#define GLARE ${GLARE}
+const float GLARE = 2.5;                                           // a lamp in the dark looks brighter than it is
 in uvec2 aXz; in uvec4 aMore; in uvec4 aKind;                      // half metres; fractions of x and z, altitude (low, high byte); height, kind, 100 lumen, tint
 uniform vec3 uCorner; uniform vec2 uSize;                          // corner of the grid minus the origin of the view; height of the picture in pixels, pixels per metre at 1 m
 flat out vec3 vC;
