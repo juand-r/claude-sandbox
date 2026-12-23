@@ -261,15 +261,17 @@ The robot rides like a careful beginner in the simple mode. It finds its ways wi
 
 On the city of 23 December, 04:44, with the landmarks, all places of all 40 tasks are reached. One note is left: the third hoop of ix1 hangs 2 m too high over the slope of the quay.
 
-Seconds of the robot / par time. The robot tries no short cuts and rides slowly round corners, so a player who knows his way is faster:
+Seconds of the robot / par time. The seconds of tasks that failed first include the lost tries. The robot tries no short cuts and rides slowly round corners, so a player who knows his way is faster:
 
 | City | Task and seconds / par |
 |---|---|
-| packed 04:44 | v2 114/131, vi1 19/53, iii1 100/62, iii3 41/87, vii1 119/114, ix3 168/85, x2 46/58, xi1 88/56, xi3 76/78, xii3 137/60, xiii1 138/144, xiii3 52/87, xiv1 84/59, xiv2 154/70, last 110/81, xii2 327/229, x3 34/87 |
+| packed 04:44 | v2 114/131, vi1 19/53, iii1 100/62, iii3 41/87, vii1 119/114, ix3 168/85, x2 46/58, xi1 88/56, xi2 176/117, xi3 76/78, xii3 137/60, xiii1 138/144, xiii3 52/87, xiv1 84/59, xiv2 154/70, last 110/81, xii2 327/229, xiv3 71/95, x3 34/87 |
 | packed 03:25 | v1 12/60, v3 123/125, i1 134/100, i2 101/83, i3 157/66, ii1 145/120, ii2 353/75, ii3 73/62, iii2 38/70, vi2 122/169, vii2 132/64, vii3 74/109, viii1 116/59, viii2 74/60, viii3 90/87, ix1 119/107, ix2 178/94, xiii2 78/67 |
 
 iii3, viii3, x3 and xiii3 were won against the real enemy. In xii1 the robot follows the strokes to the end and comes 5 to 6 s after the cogwheel train, twice; a player who takes the curves without braking wins.
-In x1 it went round in 126 s before it learnt to follow the strokes, and needs more than 156 s since; the rival takes 156 s. @@LAST@@
+In x1 an earlier version of the robot went round in 126 s; the present one brakes too much there and needs more than the 156 s of the rival.
+It did not finish two tasks in their last form. vi3 wants one combo over four hoops: it was won twice on the older city (151 and 196 s) and lost seven times on this one, so it is the hardest task for a beginner. In ix3 the
+fourth blot was moved out of the pool after the ride of 168 s; now the way leads over the small bridge, which has no railing, and the robot falls off its edge again and again.
 
 `tests/missions_marks/stage.html` shows the marks and the rivals on a bare stage, without the city and with little memory; the command for the pictures stands at its top.
 
@@ -303,6 +305,6 @@ Measured with the scripted player:
 - Transfers between closed kerbs go on without end: near (420, -4870) on Fő tér the robot slid round for 420 s and had a combo of 8849 points times ten. The clock of a combo stands still on a line, and a repeated move
   still pays a small part. If players use this, let the clock run after the fifth transfer (`Score.update`).
 - The vehicles of the races are simple bodies. When the traffic has its own models, `mission_rivals.js` can use them.
-- The marks have been seen on the bare stage only, by day and by night, not between houses.
+- The marks have been seen on the bare stage, and in the city only in two tasks (v1, vi3) by day.
 - `check.py` prints a note for every way that lies on the side of a slope or is steep. What is left: the quay beside the Bálna (ix1), the path at the lake of Vajdahunyad (xiv2), the ramps of Szabadság híd (xi1, last run).
   The way search reaches all their gates.
