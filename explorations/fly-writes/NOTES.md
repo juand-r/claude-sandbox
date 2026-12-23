@@ -137,7 +137,7 @@ or test that uses more than a sliver of one core while a training run is going; 
 driver now runs analyses between trainings. Small single-threaded checks run with
 OMP_NUM_THREADS=1 nice -n 19 and cost about 1% of a step.
 
-20:20 What the shuffle changes (analysis.py graph; results/analysis/graph_*.json; the
+20:13 What the shuffle changes (analysis.py graph; results/analysis/graph_*.json; the
 model's own graph, >= 5 synapses). Neurons within k synapses of an olfactory receptor
 neuron (ORN):
 
@@ -160,7 +160,7 @@ sensory-to-output paths" and destroys reciprocity).
 e.g. 864 vs 865 descending within 3; I could not reconstruct its edge set. The numbers here
 come from the model's graph through committed code, so the report uses these.)
 
-20:25 New control, "layered": each connection's source is replaced by a random source
+20:13 New control, "layered": each connection's source is replaced by a random source
 from the same layer, where a neuron's layer is its distance in synapses from the nearest
 ORN (unreachable neurons form one more layer). Each target keeps its inputs' layers, so
 by induction on the BFS every neuron keeps its exact distance from the inputs (checked:
@@ -171,3 +171,4 @@ vs 2,700,513). Reading: fly vs layered isolates partners at fixed distance; laye
 degree measures what the distance itself is worth.
 Cost: 2,000 steps, ~2.6 h. Paid for by ending the fly and the GRU at 8,000 steps instead
 of 10,000 (night5.sh).
+20:18 corrected three timestamps written as estimates (NOTES 20:20/20:25, PLAN and night5.sh header 20:30) to the logged 20:12-20:13

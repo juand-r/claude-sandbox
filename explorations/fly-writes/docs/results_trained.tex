@@ -1,0 +1,72 @@
+% Results of the main experiment: included by report.tex after the first experiment.
+
+\subsection{What the trained fly network learned}
+\label{sec:learned}
+
+\todo{after step 2000 and the final run: learning curves (Figure curves), exact answers,
+samples}
+
+\subsection{Does the fly's wiring help?}
+\label{sec:wiring}
+
+\todo{fly, degree shuffle, frozen fly and GRU at step \Matched; bootstrap intervals; seed
+spread at step 500}
+
+\subsection{The shuffle also moves the outputs closer to the input}
+\label{sec:distance}
+
+The degree-preserving shuffle keeps every neuron's sign and its numbers of inputs and
+outputs, so it looks like a control that changes only who connects to whom. It also changes
+something that matters a great deal for this task: how far the outputs are from the input.
+
+Figure~\ref{fig:distance} counts the descending neurons within a given number of synapses
+of the nearest olfactory receptor neuron. In the fly, \DnFlyOne{} descending neuron is one
+synapse away and \DnFlyTwo{} are within two; most are three or four synapses away. In the
+shuffled brain, \DnDegOne{} are one synapse away and \DnDegTwo{} within two.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\linewidth]{fig/distance.pdf}
+\caption{Distance from input to output. Descending neurons (the outputs) within a given
+number of synapses of the nearest olfactory receptor neuron (the inputs), counting
+connections of at least five synapses. While a character is held, its effect can reach only
+neurons within two synapses of the input before the prediction is read (grey band). The
+degree-preserving shuffle puts most outputs in that band; in the fly, and in the shuffle that
+keeps distances, only \DnFlyTwo{} of 1,303 are there.}
+\label{fig:distance}
+\end{figure}
+
+The timing of the network makes this distance decisive. A character drives the receptor
+neurons in the first of its three ticks, and each later tick carries its effect one synapse
+further. When the readout looks at the descending neurons after the third tick, only those
+within two synapses of a receptor neuron can carry any trace of the character just read: in
+the fly network \DnFlyTwo{} of the 1,303 outputs, in the shuffled network \DnDegTwo{}.
+Everything else the fly network learns about the latest character reaches its outputs at
+least one character late.
+
+The shuffle changes two other things. Reciprocal connections, whose reverse also exists, are
+\RecipFly\% of the fly's connections and \RecipDeg\% of the shuffled brain's. And the visual
+system, which holds more than half of the fly's connections (\VisVisFly\% join two visual
+neurons) but lies far from the olfactory input (\VisFlyThree\% of visual neurons within three
+synapses), is pulled close: in the shuffle, \VisDegTwo\% of visual neurons are within two
+synapses of a receptor neuron.
+
+The layered shuffle (Section~\ref{sec:methods}) separates the distance from the partners. Its
+distance curve is identical to the fly's, at every step and for every neuron, while its
+partners are random within each layer. It does not restore reciprocity (\RecipLay\%), so
+reciprocity remains a difference between the fly and both shuffles.
+
+\subsection{Keeping the distances}
+\label{sec:layered}
+
+\todo{layered shuffle against fly and degree shuffle, at step \Matched}
+
+\subsection{Where the trained network does its work}
+\label{sec:ablation}
+
+\todo{activity by region (Table tab\_activity) and silencing (Table tab\_ablate)}
+
+\subsection{How much training changed the connections}
+\label{sec:strengths}
+
+\todo{strength changes: correlation with the starting strengths, share changed twofold}

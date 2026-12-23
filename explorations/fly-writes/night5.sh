@@ -1,5 +1,5 @@
 #!/bin/sh
-# Overnight driver, started 20:30; replaces night4.sh. Adds the layered control (sources
+# Overnight driver, started 20:12; replaces night4.sh. Adds the layered control (sources
 # shuffled only among neurons equally far from the inputs, so every neuron keeps its
 # distance from the olfactory receptors) and ends the fly, and the GRU, at 8,000 steps to
 # pay for it. Analyses run between trainings, never alongside (NOTES, 20:03).

@@ -11,6 +11,7 @@
 \usepackage[hidelinks]{hyperref}
 \usepackage[round,authoryear]{natbib}
 \renewcommand{\emph}[1]{#1}   % no italics anywhere in this report
+\newcommand{\todo}[1]{\textcolor{red}{[to do: #1]}}   % must not survive into the final PDF
 \setlength{\parskip}{0.5em}
 \setlength{\parindent}{0pt}
 \input{numbers}
@@ -45,6 +46,42 @@ better than a shuffled one, then the experiment says little about the fly and mu
 about the generic power of trained recurrent networks. So every result below is paired
 with controls trained the same way: the same brain with its wiring shuffled, the real
 wiring with frozen strengths, and an ordinary recurrent network of the same size.
+
+The idea is not new, and in the autumn of 2026 it became popular. A search for related work
+(summarised in \texttt{docs/prior\_art.md}, where a second reader checked every claim against
+its source) found more than a dozen projects that train networks built on a fly connectome
+to model text or to do arithmetic. Almost all of them are reports on GitHub or Hugging Face
+that have not been peer reviewed; the closest formal work is a preprint. Their results
+disagree.
+
+The clearest positive result is from \citet{cho2026}. They trained one number per connection
+of the connectome of a male fly's whole central nervous system (166,700 neurons, 25.6 million
+connections) on bounded addition and on a small, controlled language of 109 symbols. The real
+wiring beat degree-preserving rewirings by a wide margin: 92.8\% against 67.9\% on held-out
+sums. They also report that their rewiring cut reciprocal connections from 29.9\% to about
+0.5\% and shortened the average path from sensory input to output from 2.55 to 1.38 steps.
+
+The closest analogue to this report, FlyGPT \citep{flygpt}, trained a 5,000-neuron core of the
+same connectome as a character-level model of the Tiny Shakespeare text, against a
+degree-preserving scramble, with five paired seeds and a decision rule fixed in advance. It
+found no wiring effect (1.609 against 1.613 nats per character), and a GRU of the same size
+did better. Other reports on text found no advantage, or a disadvantage, for the real wiring
+\citep{flm,flymind,flyscope}; two found advantages, one after only 1,000 training updates and
+one with a single run per condition \citep{flyasalm,nanofly}. In a readout-only arithmetic
+study with olfactory input, the author attributes the random graph's large advantage to
+shorter paths from input to readout \citep{flyarithmetic}; a study on the larval connectome
+measured that its random graph reached the outputs in about 1.1 steps against 3.4 for the
+real wiring \citep{flydistill}. Two methodological papers bear on the design:
+\citet{bertamini2026} show that the usual rewiring control mixes the wiring with the placement
+of the weights, and \citet{liu2026} show that how the remaining free parameters are tuned
+can reverse a verdict.
+
+What this report adds is narrower than its title. Among the works the search found, it is
+the first to train the connection strengths of the FlyWire whole-brain connectome, with signs
+fixed from predicted transmitters, as one character-level model of mixed stories, arithmetic,
+code and logic puzzles, and to compare it with a frozen reservoir, a degree-preserving
+shuffle and a GRU. It also uses a control that none of the works found used: a shuffle that
+keeps every neuron's distance from the input (Section~\ref{sec:distance}).
 
 The first experiment, done before the training code existed, asked a narrower version:
 with no training of the connections at all, how good a memory for text is the fly brain?

@@ -1,6 +1,6 @@
 """Figures for the report, from the run logs. Writes docs/fig/*.pdf (and .png).
 
-usage: plots.py [curves] [grid] [tasks] [brain]   (default: all)
+usage: plots.py [curves] [grid] [tasks] [brain] [distance] [ablation_fly_2000]   (default: the first five)
 """
 import json, os, sys
 import numpy as np
@@ -12,7 +12,8 @@ OUT = "docs/fig"
 os.makedirs(OUT, exist_ok=True)
 # categorical slots 1-4 of the validated reference palette (light), in fixed order
 RUNS = [("fly", "fly wiring", "#257de0"), ("degree", "shuffled wiring", "#f47230"),
-        ("frozen", "fly wiring, frozen", "#00b894"), ("gru", "GRU", "#f2a600")]
+        ("frozen", "fly wiring, frozen", "#00b894"), ("gru", "GRU", "#f2a600"),
+        ("layered", "shuffled, distances kept", "#ee7fac")]
 INK, MUTE, GRID = "#191919", "#666666", "#e7e7e7"
 DOMAINS = [("story", "stories"), ("math", "sums"), ("code", "Python code"), ("logic", "logic puzzles")]
 plt.rcParams.update({"font.size": 9, "axes.edgecolor": "#c2c2c2", "axes.labelcolor": MUTE, "xtick.color": MUTE,
@@ -60,7 +61,7 @@ def curves():
     axs[0].text(0.02, base["story"], "letter frequencies", color=MUTE, fontsize=7.5, va="bottom",
                 transform=axs[0].get_yaxis_transform())
     h, l = axs[0].get_legend_handles_labels()
-    fig.legend(h, l, loc="upper center", ncol=4, frameon=False, bbox_to_anchor=(0.5, 1.08))
+    fig.legend(h, l, loc="upper center", ncol=len(h), frameon=False, bbox_to_anchor=(0.5, 1.08))
     save(fig, "curves")
 
 
@@ -105,16 +106,58 @@ def task_bars(step):
         if not r:
             continue
         v = [100 * r[-1][k] for k, _ in items]
-        xs = np.arange(len(items)) + (j - 1.5) * 0.2
-        ax.bar(xs, v, width=0.18, color=c, edgecolor="white", lw=0.6, label=label)
+        w = 0.8 / len(RUNS)
+        xs = np.arange(len(items)) + (j - (len(RUNS) - 1) / 2) * w
+        ax.bar(xs, v, width=0.9 * w, color=c, edgecolor="white", lw=0.6, label=label)
         for x, y in zip(xs, v):
             ax.text(x, y + 1, f"{y:.0f}", ha="center", fontsize=7, color=INK)
     ax.set_xticks(range(len(items)), [i[1] for i in items])
     ax.set_ylabel(f"% of held-out problems\n(step {step:,})")
     ax.set_ylim(0, 105)
     ax.grid(axis="y", color=GRID, lw=0.6)
-    ax.legend(frameon=False, ncol=4, loc="upper center", bbox_to_anchor=(0.5, 1.18))
+    ax.legend(frameon=False, ncol=len(RUNS), loc="upper center", bbox_to_anchor=(0.5, 1.18))
     save(fig, f"tasks_{step}")
+
+
+def distance():
+    """Descending neurons within k synapses of an olfactory receptor neuron, real and shuffled graphs."""
+    A = "results/analysis"
+    fly, deg, lay = (json.load(open(f"{A}/graph_{w}_s0.json")) for w in ("fly", "degree", "layered"))
+    assert [h["descending"] for h in fly["hops"]] == [h["descending"] for h in lay["hops"]], "layered must keep distances"
+    fig, ax = plt.subplots(figsize=(4.6, 2.8))
+    for g, label, c, at, va in [(fly, "fly wiring, and the shuffle\nthat keeps distances (identical)", "#257de0", (3.2, 700), "top"),
+                                (deg, "degree-preserving shuffle", "#f47230", (3.0, 1290), "bottom")]:
+        k = [0] + [h["within"] for h in g["hops"]]
+        n = [0] + [h["descending"] for h in g["hops"]]
+        ax.plot(k, n, color=c, lw=2, marker="o", ms=4)
+        ax.text(*at, label, fontsize=7.5, color=INK, va=va)
+    ax.axvspan(-0.2, 2.2, color="#f3f3f3", zorder=0)
+    ax.text(0.05, 1150, "reached while one\ncharacter is held\n(three ticks)", fontsize=7.5, color=MUTE, va="top")
+    ax.set_xlim(-0.2, 6.2)
+    ax.set_ylim(0, 1400)
+    ax.set_xlabel("synapses from the nearest olfactory receptor neuron")
+    ax.set_ylabel("descending neurons reached\n(of 1,303)")
+    ax.grid(axis="y", color=GRID, lw=0.6)
+    save(fig, "distance")
+
+
+def ablation(tag):
+    """Increase in held-out bits per character when one group of neurons is silenced."""
+    res = json.load(open(f"results/analysis/ablate_{tag}.json"))
+    base = res.pop("none")
+    doms = [d for d, _ in DOMAINS]
+    names = sorted(res, key=lambda k: np.mean([res[k][d] - base[d] for d in doms]))
+    fig, ax = plt.subplots(figsize=(7, 0.32 * len(names) + 0.8))
+    y = np.arange(len(names))
+    v = [np.mean([res[k][d] - base[d] for d in doms]) for k in names]
+    ax.barh(y, v, color=["#9a9a9a" if k.startswith("random") else "#257de0" for k in names], height=0.6)
+    for yy, vv in zip(y, v):
+        ax.text(vv, yy, f" {vv:+.2f}", va="center", fontsize=7.5, color=INK)
+    ax.set_yticks(y, [f"{k} ({res[k]['neurons']:,})" for k in names], fontsize=8)
+    ax.set_xlabel("increase in bits per character when silenced (mean of the four kinds of text)")
+    ax.axvline(0, color="#c2c2c2", lw=0.8)
+    ax.grid(axis="x", color=GRID, lw=0.6)
+    save(fig, f"ablation_{tag}")
 
 
 def brain():
@@ -138,9 +181,11 @@ def brain():
 
 
 if __name__ == "__main__":
-    what = sys.argv[1:] or ["curves", "grid", "tasks", "brain"]
+    what = sys.argv[1:] or ["curves", "grid", "tasks", "brain", "distance"]
     for w in what:
         if w == "tasks":
             task_bars(2000)
+        elif w.startswith("ablation_"):
+            ablation(w[len("ablation_"):])
         else:
             globals()[w]()

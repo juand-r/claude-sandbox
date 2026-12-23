@@ -45,7 +45,7 @@ puzzles. Then:
 
 ## Compute budget (4 cores, no GPU; ~4.3 s per training step of 2,560 characters)
 
-Revised 20:30 (driver `night5.sh`; times after 21:10 are estimates):
+Revised 20:13 (driver `night5.sh`; times after 21:10 are estimates):
 
 | when | run |
 |---|---|
@@ -65,7 +65,7 @@ Revised 20:30 (driver `night5.sh`; times after 21:10 are estimates):
 
 Drivers: `night.sh` (18:21, replaced at 18:24: its GRU run had no stop at M), `night2.sh`
 (replaced 19:21: seed replicates), `night3.sh` and `morning.sh` (replaced 20:06: analyses
-between runs), `night4.sh` (replaced 20:30: layered control), `night5.sh`. The fly's
+between runs), `night4.sh` (replaced 20:12: layered control), `night5.sh`. The fly's
 config.json says 11000 steps; part 2 runs with `--steps 8000`. Up to step 2,000 every
 schedule is the same flat rate.
 

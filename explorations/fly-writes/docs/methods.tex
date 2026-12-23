@@ -127,7 +127,7 @@ Every model is evaluated the same way, on held-out material only.
 
 \subsection{Controls}
 
-The question is whether the fly's particular wiring helps. Three networks answer it, each
+The question is whether the fly's particular wiring helps. Four networks answer it, each
 trained exactly like the fly on the same data stream for the same number of steps:
 \begin{itemize}[leftmargin=1.5em]
 \item Shuffled wiring. Every connection keeps its target neuron and synapse count, but its
@@ -135,9 +135,29 @@ trained exactly like the fly on the same data stream for the same number of step
   connections. Each neuron keeps its sign and its numbers of inputs and outputs (apart from
   rare duplicate pairs, which merge); who connects to whom is random. Inputs,
   outputs, neuron model and training are unchanged.
+\item Shuffled wiring with distances kept. The degree-preserving shuffle above also changes how
+  far the outputs are from the inputs (Section~\ref{sec:distance}). In this control, a
+  connection's source is replaced only by a source equally far from the input: each neuron's
+  layer is its distance, in synapses, from the nearest olfactory receptor neuron, and sources
+  are shuffled within each layer. Every neuron then keeps exactly its distance from the input
+  (each target keeps the layers of its inputs, and the claim follows by induction on the
+  distance), as well as its sign and its numbers of inputs and outputs. Who connects to whom,
+  within those constraints, is random. Below it is called the layered shuffle.
 \item Frozen fly. The real wiring at its initial strengths, with only the readout trained.
   This measures what the untrained connectome provides on its own.
 \item GRU. A standard gated recurrent network with 1,000 units and 3,394,097 parameters,
   about as many as the fly network trains, reading one character per step. Its learning rate
   was the better of $10^{-3}$ and $3\times10^{-3}$ after 300 steps.
 \end{itemize}
+
+All controls were trained for \Matched{} steps (\MatchedChars{} million characters), the
+point at which the comparisons below are made; the fly network, and later the GRU, then
+continued to 8,000 steps. Two kinds of uncertainty matter. The first is sampling: the
+held-out documents are a sample, so each comparison comes with a 95\% interval from a
+paired bootstrap, which resamples documents (10,000 resamples) and recomputes the
+difference in bits per character between two models on the same documents. The second is
+the run itself: a different random start, data order and, for a shuffle, a different
+shuffled graph could give a different result. Two-thousand-step runs were too expensive to
+repeat, so the fly network and the degree-preserving shuffle were each run a second time,
+with a different seed, for 500 steps; the spread between the two seeds at step 500 is a rough
+guide to run-to-run variation.

@@ -1,0 +1,48 @@
+\begin{thebibliography}{6}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Betancourt(2026)]{betancourt2026}
+Jose Betancourt.
+\newblock Heavy-tailed connections support robust neural communication.
+\newblock Zenodo dataset, record 23427197, 2026.
+\newblock Unmodified copy of the FlyWire tables used by the paper of the same
+  title; CC BY 4.0.
+
+\bibitem[Dorkenwald et~al.(2024)]{dorkenwald2024}
+Sven Dorkenwald et~al.
+\newblock Neuronal wiring diagram of an adult brain.
+\newblock \emph{Nature}, 634\penalty0 (8032):\penalty0 124--138, 2024.
+\newblock \doi{10.1038/s41586-024-07558-y}.
+
+\bibitem[Eckstein et~al.(2024)]{eckstein2024}
+Nils Eckstein et~al.
+\newblock Neurotransmitter classification from electron microscopy images at
+  synaptic sites in {Drosophila melanogaster}.
+\newblock \emph{Cell}, 187\penalty0 (10):\penalty0 2574--2594.e23, 2024.
+\newblock \doi{10.1016/j.cell.2024.03.016}.
+
+\bibitem[Eldan and Li(2023)]{eldan2023}
+Ronen Eldan and Yuanzhi Li.
+\newblock {TinyStories}: How small can language models be and still speak
+  coherent {English}?
+\newblock arXiv:2305.07759, 2023.
+
+\bibitem[Schlegel et~al.(2024)]{schlegel2024}
+Philipp Schlegel et~al.
+\newblock Whole-brain annotation and multi-connectome cell typing of
+  {Drosophila}.
+\newblock \emph{Nature}, 634\penalty0 (8032):\penalty0 139--152, 2024.
+\newblock \doi{10.1038/s41586-024-07686-5}.
+
+\bibitem[Shiu et~al.(2024)]{shiu2024}
+Philip~K. Shiu et~al.
+\newblock A {Drosophila} computational brain model reveals sensorimotor
+  processing.
+\newblock \emph{Nature}, 634\penalty0 (8032):\penalty0 210--219, 2024.
+\newblock \doi{10.1038/s41586-024-07763-9}.
+
+\end{thebibliography}

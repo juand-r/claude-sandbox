@@ -3,6 +3,7 @@
  "seed": 1,
  "connections": 2692632,
  "reciprocity": 0.0029714420685782537,
+ "visual_to_visual_share": 0.32834230596680125,
  "hops": [
   {
    "within": 1,
