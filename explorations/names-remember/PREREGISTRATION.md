@@ -139,3 +139,55 @@ H5. Numbers about the land carry the meaning of place-name words.
 - Known-fort townlands used for calibration are left out of the hidden known cases.
 - Whether raters opened anything but their pictures will be checked in their
   transcripts, and any that did will be reported and rated again.
+
+## Amendment 4, 2026-12-23 01:30 UTC: a new test, H6, added before any land was measured outside Ireland
+
+H6. A word for a kind of landscape can be read from the land alone, by a reader that has
+only seen the land around such words in languages of other families.
+
+What has been looked at so far: the word lists, the number of places per word and random
+examples of matched names. No terrain or land cover of any place has been read.
+
+- Languages: the 55 in `src/world_lists.py`, each standing for the places of the regions
+  where it is the main language of place names. Places are the localities of the Overture
+  Maps release of 16 December 2026, which come from OpenStreetMap (for Irish: the townlands
+  with an official Irish name; for Japanese also quarters).
+- Words: I choose none. They are the translations in the English Wiktionary (as extracted by
+  kaikki.org) of the English words and senses listed in `src/world_lists.py`. The lists were
+  fixed for 27 kinds of landscape; two kinds were merged when ten or more languages have a
+  word listed under both, which leaves 24. A word listed under two of the 24 in one language
+  is left out. The words are in `results/world_forms.json`.
+- Which places have a word: the rules in `src/world_names.py`. They depend on how a language
+  builds names (general word last, general word first, no spaces), never on the land. A word
+  of fewer than three letters is not used, except in Chinese, Japanese, Korean and Vietnamese.
+- One case is one kind of landscape in one language, with at least 25 places. There are
+  610 cases.
+- Measures of the land at a place, 28 of them. From the Copernicus 90 m terrain model:
+  height; height above the mean of the square reaching 300 m, 1, 3 and 8 km in each
+  direction; mean slope within 300 m; standard deviation of height within 1 and 3 km; height
+  above the lowest and below the highest point within 1 and 3 km. From ESA WorldCover 2021,
+  within 500 m and 2 km: the shares of trees, grass or shrub, crops, buildings, bare ground,
+  wetland, fresh water and sea.
+- Each measure is turned into a rank among the place and its 100 nearest places of the same
+  language, from 0 to 1, ties in the middle. The signature of a case is the mean rank over
+  its places.
+- Reader: linear discriminant analysis with equal priors and automatic (Ledoit-Wolf)
+  shrinkage, as in scikit-learn, with no settings to choose. For a case in a given language it
+  is trained on the signatures of the languages of all other top-level families (Glottolog),
+  so Hungarian is read by a reader that knows neither Finnish nor Estonian, and German by one
+  that knows no Indo-European language. Only kinds of landscape found in at least three of the
+  training languages can be answered.
+- German, Finnish and Irish are for building and checking the program. They train the reader
+  for the others and are not counted as test cases.
+- Statistic: the share of test cases whose true meaning is ranked first.
+- Null: the meanings are shuffled among the cases of each language, in all languages at once,
+  the readers are trained again and the statistic is computed again, 10,000 times. One-sided,
+  0.05. H6 is a separate question and is in no Holm family.
+- Secondary, all to be reported: the share ranked among the first three; the mean over
+  languages; results per kind of landscape and per language; terrain only and land cover only;
+  readers that may also use the other languages of the family.
+- Exploratory: reading frequent name elements with no dictionary at all.
+
+What would count against the idea: a share of first places no higher than under shuffling, or
+a result that comes only from land cover (forest words among trees, water words by water) with
+nothing from the shape of the ground.

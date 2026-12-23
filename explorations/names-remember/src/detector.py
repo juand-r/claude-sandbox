@@ -197,9 +197,15 @@ def scan(fold, threads=None, limit=None):
     net = RingNet().to(memory_format=torch.channels_last)
     net.load_state_dict(torch.load(DET / f"net{fold}.pt"))
     net.eval()
-    rows, area, t0 = [], [], time.time()
+    t0, part = time.time(), DET / f"scan{fold}.part.pkl"
+    done, rows, area = pd.read_pickle(part) if part.exists() else (0, [], [])          # a stopped scan goes on where it was saved
     cells = [(s, c) for s in grid.SURVEY_ORDER for c in sorted(grid.index()[s]) if fold_of(*c) == fold]
     for k, (s, (e, n)) in enumerate(cells[:limit]):
+        if k < done:
+            continue
+        if k % 200 == 0 and k > done:
+            pd.to_pickle((k, rows, area), part)
+            print(f"fold {fold} {k}/{len(cells)} {time.time() - t0:.0f}s", flush=True)
         m = MARGIN * CELL
         z = grid.window(s, e - m, n + TILE + m, TILE + 2 * m, TILE + 2 * m)
         ok = np.isfinite(z)[MARGIN:-MARGIN, MARGIN:-MARGIN]
@@ -214,12 +220,11 @@ def scan(fold, threads=None, limit=None):
         okc = ok.reshape(p.shape[0], STRIDE, p.shape[1], STRIDE).all((1, 3))
         i, j, v = peaks(p, okc)
         rows += [(s, e + (b + 0.5) * STRIDE * CELL, n + TILE - (a + 0.5) * STRIDE * CELL, float(q)) for a, b, q in zip(i, j, v)]
-        if k % 200 == 0:
-            print(f"fold {fold} {k}/{len(cells)} {time.time() - t0:.0f}s", flush=True)
     d = pd.DataFrame(rows, columns=["survey", "E", "N", "score"])
     d["fold"] = fold
     d.to_pickle(DET / f"scan{fold}.pkl")
     pd.DataFrame(area, columns=["survey", "E0", "N0", "km2"]).to_pickle(DET / f"area{fold}.pkl")
+    part.unlink(missing_ok=True)
     print(f"fold {fold}: {len(d)} peaks, {sum(a[3] for a in area):.0f} km2 (surveys counted separately), {time.time() - t0:.0f}s")
 
 

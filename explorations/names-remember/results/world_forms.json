@@ -1,0 +1,6272 @@
+{
+ "words": {
+  "de": {
+   "hill or mountain": [
+    "berg",
+    "hugel"
+   ],
+   "ridge": [
+    "bergkette",
+    "grat"
+   ],
+   "valley or gorge": [
+    "klamm",
+    "schlucht",
+    "senke",
+    "siepen",
+    "tal",
+    "tobel"
+   ],
+   "mountain pass": [
+    "bergpass",
+    "gebirgspass",
+    "pass"
+   ],
+   "stone or rock": [
+    "fels",
+    "felsblock",
+    "felsbrocken",
+    "felsen",
+    "findling",
+    "gestein",
+    "klippe",
+    "schdaa",
+    "stain",
+    "stein"
+   ],
+   "river or stream": [
+    "bach",
+    "fluss",
+    "strom"
+   ],
+   "spring or well": [
+    "bohrloch",
+    "brunnen",
+    "brunnenschacht",
+    "quelle"
+   ],
+   "ford": [
+    "furt"
+   ],
+   "bridge": [
+    "brucke",
+    "brugg"
+   ],
+   "mill": [
+    "mahlwerk",
+    "muhle",
+    "wassermuhle"
+   ],
+   "lake": [
+    "see"
+   ],
+   "marsh": [
+    "bruch",
+    "hochmoor",
+    "marsch",
+    "moor",
+    "sumpf",
+    "sumpfgebiet",
+    "sumpfland"
+   ],
+   "island": [
+    "insel",
+    "insl",
+    "insle"
+   ],
+   "cape": [
+    "huk",
+    "kap",
+    "landspitze",
+    "landzunge"
+   ],
+   "bay": [
+    "ausbuchtung",
+    "bucht",
+    "steilkustenbucht"
+   ],
+   "beach or shore": [
+    "kuste",
+    "strand",
+    "ufer"
+   ],
+   "harbour": [
+    "hafen"
+   ],
+   "sand": [
+    "sand"
+   ],
+   "forest": [
+    "forst",
+    "geholz",
+    "hain",
+    "wald",
+    "waldchen",
+    "waldland",
+    "waldung",
+    "woid"
+   ],
+   "field or pasture": [
+    "acker",
+    "ackerland",
+    "aue",
+    "esch",
+    "fald",
+    "feld",
+    "flur",
+    "foi",
+    "foid",
+    "fojd",
+    "gefilde",
+    "heide",
+    "heideland",
+    "trade",
+    "weide",
+    "weideland",
+    "wiese"
+   ],
+   "plain": [
+    "ebene"
+   ],
+   "castle or fort": [
+    "burg",
+    "festung",
+    "fort",
+    "schloss"
+   ],
+   "church or monastery": [
+    "chilche",
+    "chile",
+    "kapelle",
+    "kirche",
+    "kirech",
+    "kloster"
+   ],
+   "village": [
+    "dorf",
+    "kaff",
+    "kirchdorf",
+    "weiler"
+   ]
+  },
+  "nl": {
+   "hill or mountain": [
+    "berg",
+    "heuvel"
+   ],
+   "ridge": [
+    "bergkam",
+    "bergrug",
+    "heuvelkam",
+    "heuvelrug"
+   ],
+   "valley or gorge": [
+    "dal",
+    "kloof",
+    "kloofdal",
+    "ravijn",
+    "vallei"
+   ],
+   "stone or rock": [
+    "gesteente",
+    "klif",
+    "rots",
+    "steen",
+    "steentje",
+    "vels"
+   ],
+   "river or stream": [
+    "beek",
+    "rivier",
+    "stroom"
+   ],
+   "spring or well": [
+    "bron",
+    "put",
+    "wel"
+   ],
+   "ford": [
+    "voorde"
+   ],
+   "bridge": [
+    "brug"
+   ],
+   "mill": [
+    "molen",
+    "watermolen"
+   ],
+   "lake": [
+    "meer"
+   ],
+   "marsh": [
+    "moer",
+    "moeras",
+    "zomp",
+    "zwamp"
+   ],
+   "island": [
+    "eiland"
+   ],
+   "cape": [
+    "kaap",
+    "landtong"
+   ],
+   "bay": [
+    "baai",
+    "inham",
+    "kreek",
+    "slenk"
+   ],
+   "beach or shore": [
+    "kust",
+    "kustlijn",
+    "oever",
+    "strand",
+    "zeekant",
+    "zeekust"
+   ],
+   "harbour": [
+    "haven"
+   ],
+   "sand": [
+    "zand",
+    "zavel"
+   ],
+   "forest": [
+    "bos",
+    "bosje",
+    "horst",
+    "loo",
+    "woud",
+    "woudland"
+   ],
+   "field or pasture": [
+    "akker",
+    "veld",
+    "wei",
+    "weide",
+    "weiland"
+   ],
+   "plain": [
+    "vlakte"
+   ],
+   "castle or fort": [
+    "burcht",
+    "fort",
+    "kasteel",
+    "slot",
+    "vesting"
+   ],
+   "church or monastery": [
+    "kapel",
+    "kerk",
+    "klooster"
+   ],
+   "village": [
+    "dorp",
+    "gehucht",
+    "kerkdorp",
+    "negorij",
+    "uithoek"
+   ]
+  },
+  "da": {
+   "hill or mountain": [
+    "bakke",
+    "bjerg"
+   ],
+   "valley or gorge": [
+    "dal",
+    "kløft",
+    "ravine",
+    "slugt"
+   ],
+   "mountain pass": [
+    "bjergpas",
+    "pas"
+   ],
+   "stone or rock": [
+    "kampesten",
+    "klippe",
+    "sten",
+    "stenblok"
+   ],
+   "river or stream": [
+    "bæk",
+    "elv",
+    "flod",
+    "strøm"
+   ],
+   "spring or well": [
+    "brønd",
+    "kilde"
+   ],
+   "ford": [
+    "vadested"
+   ],
+   "bridge": [
+    "bro"
+   ],
+   "mill": [
+    "mølle",
+    "vandmølle"
+   ],
+   "marsh": [
+    "mose",
+    "sump"
+   ],
+   "island": [
+    "holm",
+    "skær"
+   ],
+   "cape": [
+    "kap"
+   ],
+   "bay": [
+    "bugt"
+   ],
+   "beach or shore": [
+    "bred",
+    "kyst",
+    "strand"
+   ],
+   "harbour": [
+    "havn",
+    "port"
+   ],
+   "sand": [
+    "sand"
+   ],
+   "forest": [
+    "lund",
+    "skov"
+   ],
+   "field or pasture": [
+    "ager",
+    "eng",
+    "felt",
+    "græsgang",
+    "mark"
+   ],
+   "plain": [
+    "slette"
+   ],
+   "castle or fort": [
+    "borg",
+    "fort",
+    "fæstning",
+    "herregard",
+    "slot"
+   ],
+   "church or monastery": [
+    "kapel",
+    "kirke",
+    "kloster"
+   ],
+   "village": [
+    "bygd",
+    "landsby"
+   ]
+  },
+  "sv": {
+   "hill or mountain": [
+    "hojd",
+    "kulle"
+   ],
+   "ridge": [
+    "bergsrygg",
+    "rygg"
+   ],
+   "valley or gorge": [
+    "dal",
+    "pass",
+    "ravin"
+   ],
+   "mountain pass": [
+    "bergspass"
+   ],
+   "stone or rock": [
+    "klippa",
+    "klippblock",
+    "sten",
+    "stenblock"
+   ],
+   "river or stream": [
+    "alv",
+    "back",
+    "flod",
+    "flode",
+    "strom"
+   ],
+   "spring or well": [
+    "brunn",
+    "kalla"
+   ],
+   "ford": [
+    "vadstalle"
+   ],
+   "bridge": [
+    "bro"
+   ],
+   "mill": [
+    "kvarn",
+    "molla",
+    "vattenkvarn",
+    "vattenmolla"
+   ],
+   "lake": [
+    "insjo",
+    "sjo",
+    "tjarn",
+    "vatten"
+   ],
+   "marsh": [
+    "karr",
+    "mosse",
+    "myr",
+    "sumpmark",
+    "trask"
+   ],
+   "cape": [
+    "kap",
+    "udde"
+   ],
+   "bay": [
+    "bukt",
+    "golf",
+    "vik"
+   ],
+   "beach or shore": [
+    "kust",
+    "sandstrand",
+    "strand"
+   ],
+   "harbour": [
+    "hamn"
+   ],
+   "sand": [
+    "sand"
+   ],
+   "forest": [
+    "dunge",
+    "lund",
+    "skog",
+    "skogsdunge"
+   ],
+   "field or pasture": [
+    "aker",
+    "ang",
+    "bete",
+    "beteshage",
+    "betesmark",
+    "falt"
+   ],
+   "plain": [
+    "slatt"
+   ],
+   "castle or fort": [
+    "befastning",
+    "borg",
+    "faste",
+    "fastning",
+    "fort",
+    "slott"
+   ],
+   "church or monastery": [
+    "kapell",
+    "kloster",
+    "kyrka"
+   ]
+  },
+  "no": {
+   "hill or mountain": [
+    "fjell"
+   ],
+   "ridge": [
+    "askam",
+    "asrygg",
+    "rygg"
+   ],
+   "valley or gorge": [
+    "dal",
+    "kløft",
+    "slukt"
+   ],
+   "mountain pass": [
+    "fjellovergang",
+    "fjellpass"
+   ],
+   "stone or rock": [
+    "kampestein",
+    "klippe",
+    "stein",
+    "sten"
+   ],
+   "river or stream": [
+    "bekk",
+    "elv",
+    "flod"
+   ],
+   "spring or well": [
+    "brunn",
+    "brønn",
+    "kilde"
+   ],
+   "ford": [
+    "vadeplass",
+    "vadested"
+   ],
+   "bridge": [
+    "bro",
+    "bru"
+   ],
+   "mill": [
+    "mylne",
+    "mølle",
+    "vannmølle"
+   ],
+   "lake": [
+    "ferskvann",
+    "innsjø",
+    "tjern",
+    "tjørn",
+    "vann",
+    "vatn"
+   ],
+   "marsh": [
+    "kjerr",
+    "mersk",
+    "myr",
+    "sump"
+   ],
+   "cape": [
+    "forberg",
+    "kapp",
+    "nes",
+    "odde",
+    "tange"
+   ],
+   "bay": [
+    "bukt"
+   ],
+   "beach or shore": [
+    "bredd",
+    "kyst",
+    "strand"
+   ],
+   "harbour": [
+    "havn",
+    "port"
+   ],
+   "sand": [
+    "sand"
+   ],
+   "forest": [
+    "lund",
+    "skau",
+    "skog"
+   ],
+   "field or pasture": [
+    "aker",
+    "beite",
+    "beitemark",
+    "eng",
+    "vang",
+    "voll"
+   ],
+   "plain": [
+    "slett",
+    "slette"
+   ],
+   "castle or fort": [
+    "borg",
+    "festning",
+    "fort",
+    "slott"
+   ],
+   "church or monastery": [
+    "kapell",
+    "kirke",
+    "kloster",
+    "kyrkje"
+   ],
+   "village": [
+    "grend",
+    "landsby",
+    "torp"
+   ]
+  },
+  "en": {
+   "hill or mountain": [
+    "hill",
+    "mountain"
+   ],
+   "ridge": [
+    "ridge"
+   ],
+   "valley or gorge": [
+    "dale",
+    "glen",
+    "gorge",
+    "ravine",
+    "valley"
+   ],
+   "stone or rock": [
+    "rock",
+    "stone"
+   ],
+   "river or stream": [
+    "brook",
+    "river",
+    "stream"
+   ],
+   "spring or well": [
+    "spring",
+    "well"
+   ],
+   "ford": [
+    "ford"
+   ],
+   "bridge": [
+    "bridge"
+   ],
+   "mill": [
+    "mill",
+    "watermill"
+   ],
+   "lake": [
+    "lake"
+   ],
+   "marsh": [
+    "bog",
+    "marsh",
+    "swamp"
+   ],
+   "island": [
+    "island"
+   ],
+   "cape": [
+    "cape",
+    "headland"
+   ],
+   "bay": [
+    "bay",
+    "cove"
+   ],
+   "beach or shore": [
+    "beach",
+    "coast",
+    "shore"
+   ],
+   "harbour": [
+    "harbor",
+    "harbour",
+    "port"
+   ],
+   "sand": [
+    "sand"
+   ],
+   "forest": [
+    "forest",
+    "grove",
+    "wood"
+   ],
+   "field or pasture": [
+    "field",
+    "meadow",
+    "pasture"
+   ],
+   "plain": [
+    "plain"
+   ],
+   "castle or fort": [
+    "castle",
+    "fort",
+    "fortress"
+   ],
+   "church or monastery": [
+    "chapel",
+    "church",
+    "monastery"
+   ],
+   "village": [
+    "hamlet",
+    "village"
+   ]
+  },
+  "cy": {
+   "hill or mountain": [
+    "bryn",
+    "mynydd",
+    "rhiw"
+   ],
+   "valley or gorge": [
+    "cwm",
+    "dyffryn",
+    "glyn"
+   ],
+   "stone or rock": [
+    "carreg",
+    "craig"
+   ],
+   "river or stream": [
+    "afon",
+    "afonig",
+    "ffrwd",
+    "nant"
+   ],
+   "spring or well": [
+    "ffynnon"
+   ],
+   "ford": [
+    "rhyd"
+   ],
+   "bridge": [
+    "pont"
+   ],
+   "mill": [
+    "melin"
+   ],
+   "lake": [
+    "llyn"
+   ],
+   "marsh": [
+    "cors",
+    "gwern",
+    "mign",
+    "siglen"
+   ],
+   "island": [
+    "ynys"
+   ],
+   "cape": [
+    "penrhyn",
+    "pentir"
+   ],
+   "bay": [
+    "bae",
+    "cildraeth"
+   ],
+   "beach or shore": [
+    "arfordir",
+    "goror",
+    "mordir",
+    "traeth"
+   ],
+   "harbour": [
+    "harbwr",
+    "porth"
+   ],
+   "sand": [
+    "tywod"
+   ],
+   "forest": [
+    "celli",
+    "coedwig",
+    "fforest",
+    "llwyn",
+    "prysg"
+   ],
+   "field or pasture": [
+    "cae",
+    "gweirglodd",
+    "maes",
+    "porfa"
+   ],
+   "plain": [
+    "gwastad",
+    "gwastadedd",
+    "gwastatir"
+   ],
+   "castle or fort": [
+    "amddiffynfa",
+    "caer",
+    "castell"
+   ],
+   "church or monastery": [
+    "bangeibr",
+    "betws",
+    "capel",
+    "eglwys",
+    "mynachlog"
+   ],
+   "village": [
+    "pentref"
+   ]
+  },
+  "br": {
+   "hill or mountain": [
+    "menez",
+    "torgenn"
+   ],
+   "stone or rock": [
+    "kailhenn",
+    "maen",
+    "mein"
+   ],
+   "river or stream": [
+    "aven",
+    "avon",
+    "ster"
+   ],
+   "spring or well": [
+    "andon",
+    "mammenn",
+    "puns"
+   ],
+   "ford": [
+    "red",
+    "roudouz"
+   ],
+   "bridge": [
+    "pont"
+   ],
+   "mill": [
+    "milin"
+   ],
+   "lake": [
+    "lenn"
+   ],
+   "island": [
+    "enez"
+   ],
+   "cape": [
+    "kab"
+   ],
+   "beach or shore": [
+    "traezhenn"
+   ],
+   "harbour": [
+    "porzh"
+   ],
+   "sand": [
+    "traezh"
+   ],
+   "forest": [
+    "koad"
+   ],
+   "castle or fort": [
+    "kastell",
+    "kestell",
+    "krenvlech"
+   ],
+   "church or monastery": [
+    "iliz"
+   ],
+   "village": [
+    "bourch",
+    "gwig",
+    "pennker"
+   ]
+  },
+  "ga": {
+   "hill or mountain": [
+    "cnoc",
+    "sliabh"
+   ],
+   "ridge": [
+    "droim",
+    "iomaire"
+   ],
+   "valley or gorge": [
+    "ailt",
+    "altan",
+    "gleann"
+   ],
+   "mountain pass": [
+    "bearnas",
+    "mam"
+   ],
+   "stone or rock": [
+    "carraig",
+    "cloch"
+   ],
+   "river or stream": [
+    "abhainn",
+    "sruth",
+    "sruthan"
+   ],
+   "spring or well": [
+    "foinse",
+    "tobar"
+   ],
+   "ford": [
+    "ath"
+   ],
+   "bridge": [
+    "droichead"
+   ],
+   "mill": [
+    "muileann"
+   ],
+   "lake": [
+    "loch"
+   ],
+   "marsh": [
+    "bogach",
+    "corcach",
+    "corrach",
+    "eanach",
+    "portach",
+    "riasc",
+    "seascann"
+   ],
+   "island": [
+    "oilean"
+   ],
+   "cape": [
+    "rinn"
+   ],
+   "bay": [
+    "cuainin"
+   ],
+   "beach or shore": [
+    "cladach",
+    "costa",
+    "tra"
+   ],
+   "harbour": [
+    "calafort",
+    "port"
+   ],
+   "sand": [
+    "gaineamh"
+   ],
+   "forest": [
+    "coill",
+    "foraois",
+    "ros"
+   ],
+   "field or pasture": [
+    "buaile",
+    "cluain",
+    "cuibhreann",
+    "fal",
+    "fearach",
+    "garrai",
+    "gort",
+    "moinear",
+    "pairc",
+    "tuar"
+   ],
+   "plain": [
+    "machaire"
+   ],
+   "castle or fort": [
+    "caislean",
+    "daingean",
+    "dun"
+   ],
+   "church or monastery": [
+    "eaglais",
+    "mainistir",
+    "seipeal",
+    "teampall"
+   ],
+   "village": [
+    "graig",
+    "graigbhaile",
+    "sraidbhaile"
+   ]
+  },
+  "fr": {
+   "hill or mountain": [
+    "colline",
+    "mont",
+    "montagne"
+   ],
+   "ridge": [
+    "crete"
+   ],
+   "valley or gorge": [
+    "gorge",
+    "ravin",
+    "val",
+    "vallee",
+    "vallon"
+   ],
+   "mountain pass": [
+    "col"
+   ],
+   "stone or rock": [
+    "caillou",
+    "pierre",
+    "roc",
+    "roche",
+    "rocher"
+   ],
+   "river or stream": [
+    "fleuve",
+    "riviere",
+    "ruisseau",
+    "ruisselet",
+    "rupt"
+   ],
+   "spring or well": [
+    "puits",
+    "source"
+   ],
+   "ford": [
+    "gue"
+   ],
+   "bridge": [
+    "pont"
+   ],
+   "mill": [
+    "moulin"
+   ],
+   "lake": [
+    "lac"
+   ],
+   "marsh": [
+    "marais",
+    "marecage",
+    "tourbiere"
+   ],
+   "island": [
+    "ile"
+   ],
+   "cape": [
+    "cap",
+    "promontoire"
+   ],
+   "bay": [
+    "anse",
+    "baie",
+    "crique"
+   ],
+   "beach or shore": [
+    "bord",
+    "cote",
+    "plage",
+    "rivage",
+    "rive"
+   ],
+   "harbour": [
+    "port",
+    "quai"
+   ],
+   "sand": [
+    "sable"
+   ],
+   "forest": [
+    "bois",
+    "bosquet",
+    "brousse",
+    "foret",
+    "sylve"
+   ],
+   "field or pasture": [
+    "champ",
+    "paturage",
+    "pature",
+    "prairie",
+    "pre"
+   ],
+   "plain": [
+    "plaine"
+   ],
+   "castle or fort": [
+    "chateau",
+    "fort",
+    "forteresse"
+   ],
+   "church or monastery": [
+    "chapelle",
+    "eglise",
+    "monastere"
+   ],
+   "village": [
+    "hameau",
+    "village"
+   ]
+  },
+  "es": {
+   "hill or mountain": [
+    "alcor",
+    "altozano",
+    "cerro",
+    "colina",
+    "loma",
+    "lomada",
+    "lomba",
+    "montana",
+    "otero"
+   ],
+   "ridge": [
+    "arista",
+    "cordillera",
+    "cresta",
+    "sierra"
+   ],
+   "valley or gorge": [
+    "barranca",
+    "barranco",
+    "canada",
+    "desfiladero",
+    "garganta",
+    "gorja",
+    "valle"
+   ],
+   "mountain pass": [
+    "collada"
+   ],
+   "stone or rock": [
+    "loncha",
+    "molon",
+    "pedrusco",
+    "pena",
+    "penasco",
+    "piedra",
+    "roca"
+   ],
+   "river or stream": [
+    "arroyo",
+    "arroyuelo",
+    "corriente",
+    "flujo",
+    "riachuelo",
+    "rio"
+   ],
+   "spring or well": [
+    "alfaguara",
+    "aljibe",
+    "fontana",
+    "fontanal",
+    "fontanar",
+    "fuente",
+    "hontanar",
+    "mana",
+    "manadero",
+    "manantial",
+    "pozo",
+    "venera",
+    "venero",
+    "vertiente"
+   ],
+   "ford": [
+    "vado"
+   ],
+   "bridge": [
+    "boveda",
+    "puente"
+   ],
+   "mill": [
+    "acena",
+    "aguaducho",
+    "cena",
+    "cenia",
+    "molino"
+   ],
+   "lake": [
+    "lago"
+   ],
+   "marsh": [
+    "akalche",
+    "almarjal",
+    "armajal",
+    "cenagal",
+    "certeneja",
+    "cienaga",
+    "cienega",
+    "cienego",
+    "embalsadero",
+    "marisma",
+    "marjal",
+    "pantano",
+    "popal",
+    "suampo"
+   ],
+   "island": [
+    "insula",
+    "isla"
+   ],
+   "cape": [
+    "cabo",
+    "promontorio"
+   ],
+   "bay": [
+    "bahia",
+    "caleta",
+    "ensenada"
+   ],
+   "beach or shore": [
+    "costa",
+    "litoral",
+    "orilla",
+    "playa",
+    "playero",
+    "vera"
+   ],
+   "sand": [
+    "arena"
+   ],
+   "forest": [
+    "arboleda",
+    "bosque",
+    "caa",
+    "floresta",
+    "foresta",
+    "kaa",
+    "selva"
+   ],
+   "field or pasture": [
+    "acampo",
+    "ademprio",
+    "agro",
+    "alijar",
+    "alijares",
+    "campo",
+    "chacara",
+    "chacra",
+    "chagra",
+    "dehesa",
+    "herbazal",
+    "hierbazal",
+    "pajonal",
+    "pastizal",
+    "pasto",
+    "pradera",
+    "prado",
+    "vega",
+    "yerbazal",
+    "zacatal"
+   ],
+   "plain": [
+    "llanura",
+    "pampa",
+    "planicie"
+   ],
+   "castle or fort": [
+    "castillo",
+    "castro",
+    "fortaleza",
+    "fortin",
+    "fuerte"
+   ],
+   "church or monastery": [
+    "capilla",
+    "iglesia",
+    "monasterio"
+   ],
+   "village": [
+    "aldea",
+    "aldehuela",
+    "caserio",
+    "pueblito",
+    "pueblo",
+    "villar"
+   ]
+  },
+  "gl": {
+   "hill or mountain": [
+    "bean",
+    "bicano",
+    "castrelo",
+    "cemba",
+    "cuina",
+    "galaio",
+    "gomelon",
+    "lomba",
+    "lombeiro",
+    "maderno",
+    "montana",
+    "monticulo",
+    "outan",
+    "outeiro",
+    "penela",
+    "penelo",
+    "tarouxolo",
+    "touticeira",
+    "toutizo"
+   ],
+   "ridge": [
+    "aresta",
+    "aspra",
+    "cordal",
+    "encorgada",
+    "fial",
+    "serra"
+   ],
+   "valley or gorge": [
+    "caivanca",
+    "cal",
+    "campia",
+    "canllada",
+    "cavorco",
+    "comba",
+    "dala",
+    "engroba",
+    "engrobia",
+    "golga",
+    "ozca",
+    "quenllada",
+    "vaganta",
+    "vagoada",
+    "val",
+    "valga",
+    "valgada",
+    "veiga"
+   ],
+   "mountain pass": [
+    "portela"
+   ],
+   "stone or rock": [
+    "callao",
+    "coio",
+    "con",
+    "croio",
+    "pedra",
+    "pelouro",
+    "pena",
+    "penedo",
+    "roca",
+    "rocha",
+    "seixo"
+   ],
+   "river or stream": [
+    "arroio",
+    "barbana",
+    "bullon",
+    "dioivo",
+    "doira",
+    "enxurrada",
+    "regacho",
+    "regato",
+    "rego",
+    "regueiro",
+    "rio"
+   ],
+   "spring or well": [
+    "fonte",
+    "gorgolo",
+    "manadeiro",
+    "manancial",
+    "olleiro",
+    "pozo",
+    "rieiro",
+    "troa",
+    "xurre"
+   ],
+   "ford": [
+    "abanqueiro",
+    "vao"
+   ],
+   "bridge": [
+    "ponte"
+   ],
+   "mill": [
+    "acea",
+    "muino"
+   ],
+   "lake": [
+    "lago"
+   ],
+   "marsh": [
+    "aluteiro",
+    "boedo",
+    "brana",
+    "bufedal",
+    "groteiro",
+    "groto",
+    "lagorza",
+    "lagumeiro",
+    "lamazal",
+    "lameiro",
+    "lenteiro",
+    "marnel",
+    "pantano",
+    "trembora",
+    "tremedal",
+    "trolla",
+    "ullo"
+   ],
+   "island": [
+    "ieste",
+    "illa",
+    "insua"
+   ],
+   "cape": [
+    "cabo"
+   ],
+   "bay": [
+    "anco",
+    "angra",
+    "badia",
+    "cala",
+    "caleiro",
+    "doca",
+    "enseada",
+    "ria",
+    "seo"
+   ],
+   "beach or shore": [
+    "areal",
+    "arnela",
+    "beira",
+    "beiramar",
+    "costa",
+    "grau",
+    "litoral",
+    "marina",
+    "obre",
+    "praia"
+   ],
+   "sand": [
+    "area",
+    "xabre"
+   ],
+   "forest": [
+    "albogo",
+    "bosque",
+    "bravadego",
+    "fraga",
+    "frondia",
+    "lubre",
+    "mouta",
+    "quinta",
+    "selva",
+    "souto",
+    "touza",
+    "vedramio"
+   ],
+   "field or pasture": [
+    "agro",
+    "anello",
+    "campo",
+    "camposa",
+    "folgada",
+    "lamela",
+    "leira",
+    "lucho",
+    "panasca",
+    "pasto",
+    "poulo",
+    "prado",
+    "ranadoiro",
+    "terreo",
+    "trulleiro"
+   ],
+   "plain": [
+    "chaira",
+    "chanzada",
+    "chaura",
+    "zua"
+   ],
+   "castle or fort": [
+    "castelo",
+    "fortaleza",
+    "forte"
+   ],
+   "church or monastery": [
+    "capela",
+    "igrexa",
+    "mosteiro"
+   ],
+   "village": [
+    "aldea",
+    "casal",
+    "lugar",
+    "poubea",
+    "vila",
+    "vilar"
+   ]
+  },
+  "ca": {
+   "hill or mountain": [
+    "muntanya",
+    "puig",
+    "turo"
+   ],
+   "ridge": [
+    "carena",
+    "serra",
+    "serralada"
+   ],
+   "valley or gorge": [
+    "barranc",
+    "congost",
+    "gorja",
+    "vall"
+   ],
+   "stone or rock": [
+    "pedra",
+    "penya",
+    "quer",
+    "roc",
+    "roca"
+   ],
+   "river or stream": [
+    "corrent",
+    "riera",
+    "rierol",
+    "riu"
+   ],
+   "spring or well": [
+    "deu",
+    "font",
+    "pou"
+   ],
+   "ford": [
+    "gual"
+   ],
+   "bridge": [
+    "pont"
+   ],
+   "mill": [
+    "moli"
+   ],
+   "lake": [
+    "llac"
+   ],
+   "marsh": [
+    "aiguamoll",
+    "marjal",
+    "panta"
+   ],
+   "island": [
+    "illa"
+   ],
+   "cape": [
+    "cap"
+   ],
+   "bay": [
+    "badia",
+    "cala"
+   ],
+   "beach or shore": [
+    "costa",
+    "platja",
+    "riba",
+    "vora",
+    "vorera"
+   ],
+   "harbour": [
+    "port"
+   ],
+   "sand": [
+    "arena",
+    "sorra"
+   ],
+   "forest": [
+    "arbreda",
+    "bosc",
+    "forest",
+    "selva"
+   ],
+   "field or pasture": [
+    "camp",
+    "pastura",
+    "prat"
+   ],
+   "plain": [
+    "plana",
+    "planicia",
+    "planura"
+   ],
+   "castle or fort": [
+    "castell",
+    "fort",
+    "fortalesa"
+   ],
+   "church or monastery": [
+    "capella",
+    "esglesia",
+    "monestir"
+   ],
+   "village": [
+    "poble",
+    "poblet"
+   ]
+  },
+  "pt": {
+   "hill or mountain": [
+    "colina",
+    "montanha",
+    "monte",
+    "morro"
+   ],
+   "ridge": [
+    "aresta",
+    "cordilheira",
+    "cresta",
+    "espinhaco",
+    "serra",
+    "serro"
+   ],
+   "valley or gorge": [
+    "barranco",
+    "canion",
+    "entremontes",
+    "garganta",
+    "ravina",
+    "vale"
+   ],
+   "mountain pass": [
+    "colo",
+    "passo",
+    "portela"
+   ],
+   "stone or rock": [
+    "calhau",
+    "pedra",
+    "rocha",
+    "seixo"
+   ],
+   "river or stream": [
+    "corgo",
+    "corrego",
+    "correnteza",
+    "flume",
+    "riacho",
+    "rio"
+   ],
+   "spring or well": [
+    "fonte",
+    "manancial",
+    "poco",
+    "vertedouro",
+    "vertente"
+   ],
+   "ford": [
+    "vau"
+   ],
+   "bridge": [
+    "ponte"
+   ],
+   "mill": [
+    "moenda",
+    "moinho"
+   ],
+   "lake": [
+    "lago"
+   ],
+   "marsh": [
+    "alverca",
+    "marisma",
+    "pantano",
+    "paul",
+    "turfeira"
+   ],
+   "island": [
+    "ilha"
+   ],
+   "cape": [
+    "cabo",
+    "promontorio"
+   ],
+   "bay": [
+    "baia",
+    "enseada"
+   ],
+   "beach or shore": [
+    "beira",
+    "costa",
+    "margem",
+    "orla",
+    "praia"
+   ],
+   "harbour": [
+    "cais",
+    "porto"
+   ],
+   "sand": [
+    "areia"
+   ],
+   "forest": [
+    "bosque",
+    "bosquete",
+    "floresta",
+    "mata",
+    "selva"
+   ],
+   "field or pasture": [
+    "campo",
+    "pastadoiro",
+    "pastadouro",
+    "pasto",
+    "prado",
+    "terreno"
+   ],
+   "plain": [
+    "planicie"
+   ],
+   "castle or fort": [
+    "castelo",
+    "fortaleza",
+    "forte"
+   ],
+   "church or monastery": [
+    "capela",
+    "igreja",
+    "monasterio",
+    "mosteiro",
+    "templo"
+   ],
+   "village": [
+    "aldeia",
+    "aldeola",
+    "aldeota",
+    "arraial",
+    "lugarejo",
+    "povoado",
+    "vila"
+   ]
+  },
+  "it": {
+   "hill or mountain": [
+    "colle",
+    "collina",
+    "montagna",
+    "monte"
+   ],
+   "ridge": [
+    "catena",
+    "costone",
+    "cresta",
+    "crinale"
+   ],
+   "valley or gorge": [
+    "burrone",
+    "calanco",
+    "canalone",
+    "forra",
+    "gola",
+    "gravina",
+    "vallata",
+    "valle"
+   ],
+   "mountain pass": [
+    "valico"
+   ],
+   "stone or rock": [
+    "pietra",
+    "roccia",
+    "sasso",
+    "sassolino"
+   ],
+   "river or stream": [
+    "corrente",
+    "fiume",
+    "fiumicello",
+    "rio",
+    "rivo",
+    "ruscello"
+   ],
+   "spring or well": [
+    "fonte",
+    "pozzo",
+    "sorgente"
+   ],
+   "ford": [
+    "guado"
+   ],
+   "bridge": [
+    "ponte"
+   ],
+   "mill": [
+    "macina",
+    "macinatoio",
+    "mola",
+    "mulino"
+   ],
+   "lake": [
+    "lago"
+   ],
+   "marsh": [
+    "palude",
+    "torbiera"
+   ],
+   "island": [
+    "isola"
+   ],
+   "cape": [
+    "capo",
+    "promontorio"
+   ],
+   "bay": [
+    "baia",
+    "calanca",
+    "golfo",
+    "insenatura"
+   ],
+   "beach or shore": [
+    "costa",
+    "costiera",
+    "litorale",
+    "riva",
+    "spiaggia"
+   ],
+   "harbour": [
+    "porto"
+   ],
+   "sand": [
+    "rena",
+    "sabbia"
+   ],
+   "forest": [
+    "boschetto",
+    "bosco",
+    "foresta",
+    "piantagione",
+    "selva"
+   ],
+   "field or pasture": [
+    "campo",
+    "pascolo",
+    "pastura",
+    "prato"
+   ],
+   "plain": [
+    "pianura"
+   ],
+   "castle or fort": [
+    "bicocca",
+    "castello",
+    "forte",
+    "fortezza",
+    "fortilizio",
+    "fortino",
+    "piazzaforte",
+    "ridotta",
+    "rocca"
+   ],
+   "church or monastery": [
+    "cappella",
+    "certosa",
+    "chiesa",
+    "chiesetta",
+    "monastero"
+   ],
+   "village": [
+    "borgata",
+    "borgo",
+    "casale",
+    "frazione",
+    "localita",
+    "paese",
+    "villaggio"
+   ]
+  },
+  "ro": {
+   "hill or mountain": [
+    "colina",
+    "deal",
+    "munte"
+   ],
+   "ridge": [
+    "creasta"
+   ],
+   "valley or gorge": [
+    "defileu",
+    "rapa",
+    "ravena",
+    "vale"
+   ],
+   "mountain pass": [
+    "pas",
+    "trecatoare"
+   ],
+   "stone or rock": [
+    "piatra",
+    "roca",
+    "stana",
+    "stanca"
+   ],
+   "river or stream": [
+    "curent",
+    "fluviu",
+    "parau",
+    "rau",
+    "suvoi",
+    "torent"
+   ],
+   "spring or well": [
+    "fantana",
+    "izvor",
+    "put"
+   ],
+   "ford": [
+    "vad"
+   ],
+   "bridge": [
+    "pod",
+    "punte"
+   ],
+   "mill": [
+    "moara"
+   ],
+   "lake": [
+    "lac"
+   ],
+   "marsh": [
+    "mlastina",
+    "smarc"
+   ],
+   "island": [
+    "insula"
+   ],
+   "cape": [
+    "cap",
+    "promontoriu"
+   ],
+   "bay": [
+    "golf"
+   ],
+   "beach or shore": [
+    "coasta",
+    "hotar",
+    "liman",
+    "limita",
+    "mal",
+    "plaja",
+    "tarm"
+   ],
+   "harbour": [
+    "port"
+   ],
+   "sand": [
+    "arina",
+    "nisip"
+   ],
+   "forest": [
+    "arboret",
+    "codru",
+    "crang",
+    "dumbrava",
+    "padure",
+    "padurice",
+    "silva",
+    "tufis"
+   ],
+   "field or pasture": [
+    "agru",
+    "camp",
+    "imas",
+    "livada",
+    "pajiste",
+    "pasune"
+   ],
+   "plain": [
+    "campie",
+    "ses"
+   ],
+   "castle or fort": [
+    "castel",
+    "cetate",
+    "fortareata"
+   ],
+   "church or monastery": [
+    "biserica",
+    "capela",
+    "manastire"
+   ],
+   "village": [
+    "sat"
+   ]
+  },
+  "pl": {
+   "hill or mountain": [
+    "gora",
+    "gorka",
+    "kopiec",
+    "pagorek",
+    "wzgorze"
+   ],
+   "ridge": [
+    "grzbiet",
+    "pasmo"
+   ],
+   "valley or gorge": [
+    "dolina",
+    "jar",
+    "wawoz"
+   ],
+   "mountain pass": [
+    "przełecz"
+   ],
+   "stone or rock": [
+    "głaz",
+    "kamien",
+    "kamyk",
+    "skała"
+   ],
+   "river or stream": [
+    "ciek",
+    "potok",
+    "ruczaj",
+    "rzeczka",
+    "rzeka",
+    "strumien",
+    "strumyk"
+   ],
+   "spring or well": [
+    "krynica",
+    "studnia",
+    "zdroj",
+    "zrodło"
+   ],
+   "ford": [
+    "brod"
+   ],
+   "bridge": [
+    "most"
+   ],
+   "mill": [
+    "mielnica",
+    "młyn"
+   ],
+   "lake": [
+    "jezioro"
+   ],
+   "marsh": [
+    "bagnisko",
+    "bagno",
+    "bajoro",
+    "błota",
+    "błoto",
+    "moczar",
+    "mokradło",
+    "torfowisko",
+    "trzesawisko"
+   ],
+   "island": [
+    "wyspa"
+   ],
+   "cape": [
+    "cypel",
+    "przyladek"
+   ],
+   "bay": [
+    "zatoczka",
+    "zatoka"
+   ],
+   "beach or shore": [
+    "brzeg",
+    "plaza",
+    "wybrzeze"
+   ],
+   "harbour": [
+    "port",
+    "przystan"
+   ],
+   "sand": [
+    "piasek"
+   ],
+   "forest": [
+    "bor",
+    "gaj",
+    "knieja",
+    "las",
+    "lasek"
+   ],
+   "field or pasture": [
+    "pastwisko",
+    "pole",
+    "łaka"
+   ],
+   "plain": [
+    "rownina"
+   ],
+   "castle or fort": [
+    "fort",
+    "forteca",
+    "twierdza",
+    "warownia",
+    "zamek"
+   ],
+   "church or monastery": [
+    "cerkiew",
+    "kaplica",
+    "klasztor",
+    "koscioł",
+    "monaster",
+    "zbor"
+   ],
+   "village": [
+    "osada",
+    "przysiołek",
+    "siodło",
+    "sioło",
+    "wies",
+    "wioska"
+   ]
+  },
+  "cs": {
+   "hill or mountain": [
+    "hora",
+    "kopec",
+    "pahorek",
+    "vrch"
+   ],
+   "ridge": [
+    "hreben"
+   ],
+   "valley or gorge": [
+    "dol",
+    "dolina",
+    "rokle",
+    "roklina",
+    "souteska",
+    "strz",
+    "udoli"
+   ],
+   "mountain pass": [
+    "prusmyk"
+   ],
+   "stone or rock": [
+    "balvan",
+    "hornina",
+    "kamen",
+    "skala"
+   ],
+   "river or stream": [
+    "potok",
+    "reka"
+   ],
+   "spring or well": [
+    "pramen",
+    "studanka",
+    "studna",
+    "vrt",
+    "zridlo"
+   ],
+   "ford": [
+    "brod"
+   ],
+   "bridge": [
+    "most"
+   ],
+   "mill": [
+    "mlyn"
+   ],
+   "lake": [
+    "jezero"
+   ],
+   "marsh": [
+    "bahno",
+    "bazina",
+    "mocal",
+    "mokrad",
+    "mokrina",
+    "raseliniste",
+    "vrchoviste"
+   ],
+   "island": [
+    "ostrov"
+   ],
+   "cape": [
+    "mys",
+    "ostroh"
+   ],
+   "bay": [
+    "zaliv",
+    "zatoka"
+   ],
+   "beach or shore": [
+    "breh",
+    "plaz",
+    "pobrezi"
+   ],
+   "harbour": [
+    "pristav"
+   ],
+   "sand": [
+    "pisek"
+   ],
+   "forest": [
+    "haj",
+    "les",
+    "lesik"
+   ],
+   "field or pasture": [
+    "louka",
+    "pastvina",
+    "pole"
+   ],
+   "plain": [
+    "plan",
+    "planina",
+    "rovina"
+   ],
+   "castle or fort": [
+    "hrad",
+    "pevnost",
+    "zamek"
+   ],
+   "church or monastery": [
+    "cerkev",
+    "chram",
+    "kaple",
+    "klaster",
+    "kostel",
+    "monastyr"
+   ],
+   "village": [
+    "dedina",
+    "dedinka",
+    "kolonie",
+    "kostelec",
+    "osada",
+    "ves",
+    "vesnice",
+    "vesnicka",
+    "viska"
+   ]
+  },
+  "sk": {
+   "hill or mountain": [
+    "kopec",
+    "vrch",
+    "vrsok"
+   ],
+   "valley or gorge": [
+    "dolina",
+    "roklina",
+    "strz",
+    "udolie"
+   ],
+   "stone or rock": [
+    "kamen",
+    "skala"
+   ],
+   "river or stream": [
+    "potok",
+    "rieka"
+   ],
+   "spring or well": [
+    "pramen",
+    "studna",
+    "zriedlo"
+   ],
+   "ford": [
+    "brod"
+   ],
+   "bridge": [
+    "most"
+   ],
+   "mill": [
+    "mlyn"
+   ],
+   "lake": [
+    "jazero"
+   ],
+   "marsh": [
+    "bahnisko",
+    "mociar"
+   ],
+   "island": [
+    "ostrov"
+   ],
+   "cape": [
+    "mys"
+   ],
+   "bay": [
+    "zaliv"
+   ],
+   "beach or shore": [
+    "breh",
+    "plaz",
+    "pobrezie"
+   ],
+   "harbour": [
+    "pristav"
+   ],
+   "sand": [
+    "piesok"
+   ],
+   "forest": [
+    "haj",
+    "les",
+    "lesik"
+   ],
+   "field or pasture": [
+    "luka",
+    "pasienok",
+    "pastvina",
+    "pole",
+    "rola"
+   ],
+   "plain": [
+    "planina",
+    "rovina"
+   ],
+   "castle or fort": [
+    "hrad",
+    "pevnost",
+    "tvrdza",
+    "zamok"
+   ],
+   "church or monastery": [
+    "kaplnka",
+    "klastor",
+    "kostol",
+    "monastier"
+   ],
+   "village": [
+    "dedina",
+    "ves"
+   ]
+  },
+  "sl": {
+   "hill or mountain": [
+    "gora",
+    "gric",
+    "hrib"
+   ],
+   "ridge": [
+    "greben"
+   ],
+   "valley or gorge": [
+    "dolina",
+    "soteska",
+    "vintgar"
+   ],
+   "stone or rock": [
+    "kamen",
+    "skala"
+   ],
+   "river or stream": [
+    "potok",
+    "recica",
+    "reka"
+   ],
+   "spring or well": [
+    "izvir",
+    "vodnjak",
+    "vrtina"
+   ],
+   "ford": [
+    "brod"
+   ],
+   "bridge": [
+    "most"
+   ],
+   "mill": [
+    "mlin"
+   ],
+   "lake": [
+    "jezero"
+   ],
+   "marsh": [
+    "mocvirje"
+   ],
+   "island": [
+    "otok"
+   ],
+   "bay": [
+    "zaliv"
+   ],
+   "beach or shore": [
+    "breg",
+    "obala",
+    "plaza"
+   ],
+   "harbour": [
+    "luka",
+    "pristan",
+    "pristanisce"
+   ],
+   "sand": [
+    "pesek"
+   ],
+   "forest": [
+    "gaj",
+    "gozd",
+    "hosta",
+    "les"
+   ],
+   "field or pasture": [
+    "pasnik",
+    "polje",
+    "travnik"
+   ],
+   "plain": [
+    "rovina"
+   ],
+   "castle or fort": [
+    "grad",
+    "utrdba"
+   ],
+   "church or monastery": [
+    "cerkev",
+    "kapela",
+    "samostan"
+   ],
+   "village": [
+    "vas",
+    "vasica",
+    "zaselek"
+   ]
+  },
+  "sh": {
+   "hill or mountain": [
+    "brdo",
+    "breg",
+    "brijeg",
+    "gora",
+    "planina",
+    "брдо",
+    "гора",
+    "планина"
+   ],
+   "valley or gorge": [
+    "dol",
+    "dolina",
+    "gudura",
+    "jaruga",
+    "klanac",
+    "klisura",
+    "tesnac",
+    "tjesnac",
+    "udolina",
+    "дол",
+    "долина",
+    "кланац",
+    "клисура",
+    "теснац",
+    "тјеснац",
+    "јаруга"
+   ],
+   "stone or rock": [
+    "kamen",
+    "kamenica",
+    "skala",
+    "stena",
+    "stijena",
+    "камен",
+    "стена",
+    "стијена"
+   ],
+   "river or stream": [
+    "potok",
+    "reka",
+    "rijeka",
+    "поток",
+    "река",
+    "ријека"
+   ],
+   "spring or well": [
+    "bunar",
+    "izvor",
+    "studenac",
+    "vrelo",
+    "vrutak",
+    "zdenac",
+    "бунар",
+    "врело",
+    "врутак",
+    "зденац",
+    "извор",
+    "студенац"
+   ],
+   "ford": [
+    "brod",
+    "gaz",
+    "брод",
+    "газ"
+   ],
+   "bridge": [
+    "brv",
+    "brvno",
+    "cuprija",
+    "most",
+    "мост",
+    "ћуприја"
+   ],
+   "mill": [
+    "mlin",
+    "vodenica",
+    "воденица",
+    "млин"
+   ],
+   "lake": [
+    "jezero",
+    "језеро"
+   ],
+   "marsh": [
+    "bara",
+    "mocvara",
+    "tresetiste",
+    "бара",
+    "мочвара"
+   ],
+   "island": [
+    "ostrvo",
+    "otok",
+    "острво",
+    "оток"
+   ],
+   "bay": [
+    "uvala",
+    "zaliv",
+    "zaljev",
+    "залив"
+   ],
+   "beach or shore": [
+    "obala",
+    "plaza",
+    "zal",
+    "zalo",
+    "жал",
+    "жало",
+    "обала",
+    "плажа"
+   ],
+   "harbour": [
+    "luka",
+    "pristaniste",
+    "лука",
+    "пристаниште"
+   ],
+   "sand": [
+    "pesak",
+    "pijesak",
+    "песак",
+    "пијесак"
+   ],
+   "forest": [
+    "gaj",
+    "les",
+    "lijes",
+    "lug",
+    "suma",
+    "sumarak",
+    "sumica",
+    "гај",
+    "лес",
+    "лијес",
+    "луг",
+    "шума",
+    "шумарак",
+    "шумица"
+   ],
+   "field or pasture": [
+    "livada",
+    "pasnjak",
+    "poljana",
+    "polje",
+    "ливада",
+    "пашњак",
+    "пољана",
+    "поље"
+   ],
+   "plain": [
+    "ravnica",
+    "равница"
+   ],
+   "castle or fort": [
+    "dvorac",
+    "tvrđa",
+    "tvrđava",
+    "utvrda",
+    "дворац",
+    "тврђа",
+    "тврђава",
+    "утврда"
+   ],
+   "church or monastery": [
+    "crkva",
+    "kapela",
+    "manastir",
+    "samostan",
+    "капела",
+    "манастир",
+    "самостан",
+    "црква"
+   ],
+   "village": [
+    "naselje",
+    "selo",
+    "seoce",
+    "vas",
+    "ves",
+    "zaselak",
+    "вас",
+    "вес",
+    "заселак",
+    "насеље",
+    "село",
+    "сеоце"
+   ]
+  },
+  "bg": {
+   "hill or mountain": [
+    "възвишение",
+    "планина",
+    "хълм"
+   ],
+   "ridge": [
+    "хребет"
+   ],
+   "valley or gorge": [
+    "дефиле",
+    "дол",
+    "долина",
+    "долчинка",
+    "клисура",
+    "пролом"
+   ],
+   "mountain pass": [
+    "пролoм"
+   ],
+   "stone or rock": [
+    "камък",
+    "скала"
+   ],
+   "river or stream": [
+    "поток",
+    "река",
+    "ручеи"
+   ],
+   "spring or well": [
+    "извор",
+    "източник",
+    "кладенец"
+   ],
+   "ford": [
+    "брод"
+   ],
+   "bridge": [
+    "мост"
+   ],
+   "mill": [
+    "воденица",
+    "жерка",
+    "мелница"
+   ],
+   "lake": [
+    "езеро"
+   ],
+   "marsh": [
+    "блато",
+    "мочурище",
+    "тресавище"
+   ],
+   "island": [
+    "остров"
+   ],
+   "cape": [
+    "нос"
+   ],
+   "bay": [
+    "бухта",
+    "залив",
+    "заливче"
+   ],
+   "beach or shore": [
+    "бряг",
+    "краибрежие",
+    "плаж"
+   ],
+   "harbour": [
+    "порт",
+    "пристан",
+    "пристанище"
+   ],
+   "sand": [
+    "пясък"
+   ],
+   "forest": [
+    "гора",
+    "горичка",
+    "лес"
+   ],
+   "field or pasture": [
+    "кър",
+    "ливада",
+    "лъка",
+    "нива",
+    "пасбище",
+    "пасище",
+    "паша",
+    "поле",
+    "поляна"
+   ],
+   "plain": [
+    "равнина"
+   ],
+   "castle or fort": [
+    "замък",
+    "крепост",
+    "форт"
+   ],
+   "church or monastery": [
+    "манастир",
+    "параклис",
+    "църква",
+    "черква"
+   ],
+   "village": [
+    "вес",
+    "село",
+    "селце"
+   ]
+  },
+  "mk": {
+   "hill or mountain": [
+    "гора",
+    "планина",
+    "рид"
+   ],
+   "ridge": [
+    "верига"
+   ],
+   "valley or gorge": [
+    "глен",
+    "дол",
+    "долина",
+    "клисура",
+    "теснец"
+   ],
+   "stone or rock": [
+    "камен",
+    "карпа"
+   ],
+   "river or stream": [
+    "поток",
+    "река",
+    "рекичка"
+   ],
+   "spring or well": [
+    "бунар",
+    "вруток",
+    "извор"
+   ],
+   "ford": [
+    "брод"
+   ],
+   "bridge": [
+    "каменик",
+    "мост"
+   ],
+   "mill": [
+    "воденица",
+    "мелница",
+    "млин"
+   ],
+   "lake": [
+    "езеро"
+   ],
+   "marsh": [
+    "млачиште",
+    "мочуриште",
+    "тресетиште"
+   ],
+   "island": [
+    "остров"
+   ],
+   "cape": [
+    "нос"
+   ],
+   "bay": [
+    "залив",
+    "заливче"
+   ],
+   "beach or shore": [
+    "брег",
+    "крајбрежје",
+    "плажа"
+   ],
+   "harbour": [
+    "пристаниште"
+   ],
+   "sand": [
+    "песок"
+   ],
+   "forest": [
+    "горичка",
+    "забел",
+    "китка",
+    "кичер",
+    "корија",
+    "лаг",
+    "шума",
+    "шумичка",
+    "шумјак"
+   ],
+   "field or pasture": [
+    "ливада",
+    "нива",
+    "пасиште",
+    "поле"
+   ],
+   "plain": [
+    "рамнина"
+   ],
+   "castle or fort": [
+    "замок",
+    "кале",
+    "крепост",
+    "тврдина"
+   ],
+   "church or monastery": [
+    "капела",
+    "манастир",
+    "параклис",
+    "црква"
+   ],
+   "village": [
+    "заселок",
+    "катун",
+    "село",
+    "селце"
+   ]
+  },
+  "ru": {
+   "hill or mountain": [
+    "возвышение",
+    "высота",
+    "гора",
+    "горка",
+    "пригорок",
+    "холм"
+   ],
+   "ridge": [
+    "гребень",
+    "хребет"
+   ],
+   "valley or gorge": [
+    "баирак",
+    "буерак",
+    "дол",
+    "долина",
+    "ложбина",
+    "лощина",
+    "овраг",
+    "промоина",
+    "ущелье"
+   ],
+   "mountain pass": [
+    "перевал"
+   ],
+   "stone or rock": [
+    "валун",
+    "камень",
+    "камешек",
+    "порода",
+    "скала",
+    "утес"
+   ],
+   "river or stream": [
+    "поток",
+    "река",
+    "речка",
+    "речушка",
+    "ручеи"
+   ],
+   "spring or well": [
+    "источник",
+    "ключ",
+    "колодец",
+    "родник",
+    "скважина",
+    "студенец"
+   ],
+   "ford": [
+    "брод",
+    "переправа"
+   ],
+   "bridge": [
+    "мост"
+   ],
+   "mill": [
+    "дробилка",
+    "мельница"
+   ],
+   "lake": [
+    "озеро"
+   ],
+   "marsh": [
+    "бара",
+    "болото",
+    "топь",
+    "трясина"
+   ],
+   "island": [
+    "остров"
+   ],
+   "cape": [
+    "мыс",
+    "нос"
+   ],
+   "bay": [
+    "бухта",
+    "бухточка",
+    "залив"
+   ],
+   "beach or shore": [
+    "берег",
+    "взморье",
+    "пляж",
+    "побережье"
+   ],
+   "harbour": [
+    "гавань",
+    "порт"
+   ],
+   "sand": [
+    "песок"
+   ],
+   "forest": [
+    "гаи",
+    "лес",
+    "лесок",
+    "роща"
+   ],
+   "field or pasture": [
+    "выгон",
+    "выпас",
+    "луг",
+    "лука",
+    "нива",
+    "пастбище",
+    "поле",
+    "поляна"
+   ],
+   "plain": [
+    "равнина"
+   ],
+   "castle or fort": [
+    "замок",
+    "крепость",
+    "форт"
+   ],
+   "church or monastery": [
+    "капелла",
+    "каплица",
+    "кирха",
+    "костел",
+    "монастырь",
+    "церква",
+    "церковь",
+    "часовня"
+   ],
+   "village": [
+    "аул",
+    "веска",
+    "веслина",
+    "весца",
+    "весь",
+    "деревня",
+    "деревушка",
+    "кишлак",
+    "селение",
+    "село",
+    "сельцо",
+    "слобода",
+    "станица",
+    "хутор"
+   ]
+  },
+  "uk": {
+   "hill or mountain": [
+    "гора",
+    "гірка",
+    "пагорб",
+    "пагорок"
+   ],
+   "valley or gorge": [
+    "баирак",
+    "долина",
+    "падь",
+    "ущелина",
+    "яруга"
+   ],
+   "stone or rock": [
+    "каменюка",
+    "камінець",
+    "камінь",
+    "порода",
+    "скеля"
+   ],
+   "river or stream": [
+    "бурчак",
+    "поточина",
+    "потік",
+    "ручаи",
+    "ріка",
+    "річка",
+    "струмок",
+    "струмінь",
+    "течія"
+   ],
+   "spring or well": [
+    "джерело",
+    "колодець",
+    "колодязь",
+    "криниця"
+   ],
+   "ford": [
+    "брід"
+   ],
+   "bridge": [
+    "міст"
+   ],
+   "mill": [
+    "млин"
+   ],
+   "lake": [
+    "озеро"
+   ],
+   "marsh": [
+    "багно",
+    "болото"
+   ],
+   "island": [
+    "острів"
+   ],
+   "cape": [
+    "мис"
+   ],
+   "bay": [
+    "бухта",
+    "затока"
+   ],
+   "beach or shore": [
+    "берег",
+    "беріг",
+    "мілина",
+    "надморя",
+    "обмілина",
+    "пляж",
+    "пляжа",
+    "побережжя",
+    "узбережжя",
+    "узморя"
+   ],
+   "harbour": [
+    "гавань",
+    "порт"
+   ],
+   "sand": [
+    "пісок"
+   ],
+   "forest": [
+    "гаи",
+    "ліс",
+    "лісок"
+   ],
+   "field or pasture": [
+    "вигін",
+    "випас",
+    "лан",
+    "луг",
+    "лука",
+    "пасовисько",
+    "пасовище",
+    "поле",
+    "поляна"
+   ],
+   "plain": [
+    "рівнина"
+   ],
+   "castle or fort": [
+    "замок",
+    "кріпость",
+    "твердиня",
+    "форт",
+    "фортеця"
+   ],
+   "church or monastery": [
+    "каплиця",
+    "костьол",
+    "монастир",
+    "церква"
+   ],
+   "village": [
+    "авул",
+    "весь",
+    "кишлак",
+    "оселя",
+    "поселення",
+    "присілочок",
+    "селище",
+    "село",
+    "сільце",
+    "хутір"
+   ]
+  },
+  "be": {
+   "hill or mountain": [
+    "гара",
+    "горка",
+    "пагорак"
+   ],
+   "valley or gorge": [
+    "даліна",
+    "раучак",
+    "цясніна"
+   ],
+   "stone or rock": [
+    "камень"
+   ],
+   "river or stream": [
+    "паток",
+    "рака",
+    "раучук",
+    "ручаи",
+    "ручаіна",
+    "рэкі",
+    "рэчка"
+   ],
+   "spring or well": [
+    "жарало",
+    "калодзеж",
+    "калодзезь",
+    "крыніца",
+    "студзень",
+    "студня"
+   ],
+   "ford": [
+    "брод"
+   ],
+   "bridge": [
+    "мост"
+   ],
+   "mill": [
+    "млын"
+   ],
+   "lake": [
+    "возера"
+   ],
+   "marsh": [
+    "балота"
+   ],
+   "island": [
+    "вострау",
+    "выспа"
+   ],
+   "cape": [
+    "мыс"
+   ],
+   "bay": [
+    "бухта",
+    "заліу"
+   ],
+   "beach or shore": [
+    "бераг",
+    "пляж",
+    "прыбярэжжа",
+    "узбярэжжа",
+    "узьбярэжжа"
+   ],
+   "harbour": [
+    "гавань",
+    "порт"
+   ],
+   "sand": [
+    "пясок"
+   ],
+   "forest": [
+    "гаи",
+    "лес",
+    "лясок"
+   ],
+   "field or pasture": [
+    "выган",
+    "выгул",
+    "выпас",
+    "луг",
+    "лука",
+    "паляна",
+    "паша",
+    "поле"
+   ],
+   "plain": [
+    "рауніна"
+   ],
+   "castle or fort": [
+    "замак",
+    "крэпасць",
+    "фартэца",
+    "фартэцыя",
+    "форт",
+    "цвердзь"
+   ],
+   "church or monastery": [
+    "капліца",
+    "касцел",
+    "манастыр",
+    "царква"
+   ],
+   "village": [
+    "весачка",
+    "веска",
+    "весь",
+    "дзярэуня",
+    "паселiшча",
+    "селiшча",
+    "сяло",
+    "хутар"
+   ]
+  },
+  "lt": {
+   "hill or mountain": [
+    "kalnas",
+    "kalva"
+   ],
+   "valley or gorge": [
+    "slenis"
+   ],
+   "stone or rock": [
+    "akmuo",
+    "uola"
+   ],
+   "river or stream": [
+    "srove",
+    "upe",
+    "upelis",
+    "upoksnis"
+   ],
+   "spring or well": [
+    "saltinis",
+    "sulinys",
+    "verdene",
+    "versme"
+   ],
+   "ford": [
+    "brasta"
+   ],
+   "bridge": [
+    "tiltas"
+   ],
+   "mill": [
+    "malunas"
+   ],
+   "lake": [
+    "ezeras"
+   ],
+   "marsh": [
+    "palios",
+    "pelke",
+    "raistas"
+   ],
+   "island": [
+    "sala"
+   ],
+   "cape": [
+    "kysulys"
+   ],
+   "bay": [
+    "ilanka"
+   ],
+   "beach or shore": [
+    "krantas",
+    "pajuris",
+    "papludimys"
+   ],
+   "harbour": [
+    "uostas"
+   ],
+   "sand": [
+    "smelis"
+   ],
+   "forest": [
+    "gojus",
+    "miskas"
+   ],
+   "field or pasture": [
+    "ganykla",
+    "laukas",
+    "pieva"
+   ],
+   "plain": [
+    "lyguma"
+   ],
+   "castle or fort": [
+    "fortas",
+    "pilis",
+    "tvirtove"
+   ],
+   "church or monastery": [
+    "baznycia",
+    "koplycia",
+    "vienuolynas"
+   ],
+   "village": [
+    "kaimas"
+   ]
+  },
+  "lv": {
+   "hill or mountain": [
+    "kalns",
+    "paugurs"
+   ],
+   "valley or gorge": [
+    "ieleja"
+   ],
+   "stone or rock": [
+    "akmens",
+    "iezi",
+    "klints",
+    "laukakmens"
+   ],
+   "river or stream": [
+    "strauts",
+    "upe"
+   ],
+   "spring or well": [
+    "aka",
+    "avots"
+   ],
+   "ford": [
+    "brasls"
+   ],
+   "bridge": [
+    "tilts"
+   ],
+   "mill": [
+    "dzirnavas",
+    "malejs",
+    "udensdzirnavas"
+   ],
+   "lake": [
+    "ezers"
+   ],
+   "marsh": [
+    "muklajs",
+    "purvajs",
+    "purvs",
+    "staignums"
+   ],
+   "island": [
+    "sala"
+   ],
+   "cape": [
+    "zemesrags"
+   ],
+   "bay": [
+    "licis"
+   ],
+   "beach or shore": [
+    "krasts",
+    "piekraste",
+    "pludmale"
+   ],
+   "harbour": [
+    "osta"
+   ],
+   "sand": [
+    "smiltis"
+   ],
+   "forest": [
+    "birzs",
+    "mezs"
+   ],
+   "field or pasture": [
+    "ganibas",
+    "lauks",
+    "plava",
+    "tirums"
+   ],
+   "plain": [
+    "lidzenums"
+   ],
+   "castle or fort": [
+    "cietoksnis",
+    "forts",
+    "pils"
+   ],
+   "church or monastery": [
+    "baznica",
+    "kapela",
+    "klosteris"
+   ],
+   "village": [
+    "ciems",
+    "sadza"
+   ]
+  },
+  "el": {
+   "hill or mountain": [
+    "βουνο",
+    "λοφος",
+    "ορος"
+   ],
+   "valley or gorge": [
+    "κοιλαδα",
+    "λαγκαδα",
+    "λαγκαδι",
+    "ρεματια",
+    "φαραγγι"
+   ],
+   "stone or rock": [
+    "βραχος",
+    "λιθος",
+    "πετρα"
+   ],
+   "river or stream": [
+    "ποταμι",
+    "ποταμος",
+    "ρυακι"
+   ],
+   "spring or well": [
+    "βρυση",
+    "κρηνη",
+    "νερομανα",
+    "πηγαδι",
+    "πηγη"
+   ],
+   "bridge": [
+    "γεφυρα"
+   ],
+   "mill": [
+    "μυλος",
+    "νερομυλος"
+   ],
+   "lake": [
+    "λιμνη"
+   ],
+   "marsh": [
+    "βαλτος",
+    "ελος"
+   ],
+   "island": [
+    "νησι",
+    "νησος"
+   ],
+   "cape": [
+    "ακρωτηρι"
+   ],
+   "bay": [
+    "κολπος",
+    "ορμος"
+   ],
+   "beach or shore": [
+    "ακρογιαλια",
+    "ακτη",
+    "αμμουδια",
+    "παραλια"
+   ],
+   "harbour": [
+    "λιμανι",
+    "λιμενας"
+   ],
+   "sand": [
+    "αμμος"
+   ],
+   "forest": [
+    "αλσος",
+    "δασος",
+    "δρυμος",
+    "συδεντρο",
+    "υλη"
+   ],
+   "field or pasture": [
+    "αγρος",
+    "βοσκοτοπος",
+    "λιβαδι",
+    "χωραφι"
+   ],
+   "plain": [
+    "πεδιαδα",
+    "πεδιο"
+   ],
+   "castle or fort": [
+    "καστρο",
+    "φρουριο"
+   ],
+   "church or monastery": [
+    "εκκλησια",
+    "εξωκκλησι",
+    "μοναστηρι",
+    "μονη",
+    "ναος",
+    "παρεκκλησι"
+   ],
+   "village": [
+    "χωριο",
+    "χωριουδακι"
+   ]
+  },
+  "sq": {
+   "hill or mountain": [
+    "bjeshke",
+    "koder",
+    "mal",
+    "suke"
+   ],
+   "ridge": [
+    "kreshte"
+   ],
+   "valley or gorge": [
+    "gryka",
+    "lake",
+    "lugine",
+    "val"
+   ],
+   "mountain pass": [
+    "qafe"
+   ],
+   "stone or rock": [
+    "gur",
+    "shkemb"
+   ],
+   "river or stream": [
+    "lise",
+    "lume",
+    "lumth",
+    "perrua",
+    "rrjedhe",
+    "rrua",
+    "rryme"
+   ],
+   "spring or well": [
+    "burim",
+    "burishte",
+    "buronje",
+    "pus",
+    "ubel"
+   ],
+   "bridge": [
+    "ure"
+   ],
+   "mill": [
+    "mulli",
+    "thyese"
+   ],
+   "lake": [
+    "liqen"
+   ],
+   "marsh": [
+    "berrake",
+    "kenete",
+    "mocal",
+    "ujesire",
+    "zhyme"
+   ],
+   "island": [
+    "ansuje",
+    "ceke",
+    "ishull",
+    "nisi",
+    "ujdhese"
+   ],
+   "cape": [
+    "kepi"
+   ],
+   "bay": [
+    "gji",
+    "zgjic"
+   ],
+   "beach or shore": [
+    "breg",
+    "bregdet",
+    "buze",
+    "mat",
+    "plazh"
+   ],
+   "harbour": [
+    "liman",
+    "port"
+   ],
+   "sand": [
+    "rere"
+   ],
+   "forest": [
+    "pyll"
+   ],
+   "field or pasture": [
+    "cair",
+    "fushe",
+    "lamth",
+    "livadh",
+    "luadh",
+    "shtrunge"
+   ],
+   "plain": [
+    "rrafsh",
+    "rrah"
+   ],
+   "castle or fort": [
+    "fortese",
+    "kala",
+    "keshqel",
+    "keshtjelle"
+   ],
+   "church or monastery": [
+    "kishe",
+    "manastir",
+    "tempull"
+   ],
+   "village": [
+    "fshat",
+    "katund",
+    "treve"
+   ]
+  },
+  "hy": {
+   "hill or mountain": [
+    "բլուր",
+    "լեռ",
+    "սար"
+   ],
+   "valley or gorge": [
+    "լեռնագոգ",
+    "հովիտ",
+    "ձոր"
+   ],
+   "mountain pass": [
+    "լեռնանցք",
+    "կապան"
+   ],
+   "stone or rock": [
+    "ապար",
+    "ժայռ",
+    "վեմ",
+    "քար"
+   ],
+   "river or stream": [
+    "գետ",
+    "գետակ"
+   ],
+   "spring or well": [
+    "ակունք",
+    "աղբյուր",
+    "ջրհոր"
+   ],
+   "ford": [
+    "ծանծաղուտ"
+   ],
+   "bridge": [
+    "կամուրջ"
+   ],
+   "mill": [
+    "աղաց",
+    "ջրաղաց"
+   ],
+   "lake": [
+    "լիճ"
+   ],
+   "marsh": [
+    "ճահիճ",
+    "ճահճուտ"
+   ],
+   "island": [
+    "կղզի"
+   ],
+   "cape": [
+    "հրվանդան"
+   ],
+   "bay": [
+    "ծոց"
+   ],
+   "beach or shore": [
+    "լողափ"
+   ],
+   "harbour": [
+    "նավահանգիստ"
+   ],
+   "sand": [
+    "ավազ"
+   ],
+   "forest": [
+    "անտառ",
+    "թավուտ",
+    "պուրակ"
+   ],
+   "field or pasture": [
+    "արոտ",
+    "արոտավայր",
+    "արտ",
+    "դաշտ",
+    "հանդ",
+    "մարգ",
+    "մարգագետին"
+   ],
+   "plain": [
+    "դաշտավայր",
+    "հարթավայր"
+   ],
+   "castle or fort": [
+    "ամրոց",
+    "բերդ",
+    "դղյակ"
+   ],
+   "church or monastery": [
+    "եկեղեցի",
+    "մատուռ",
+    "վանք"
+   ],
+   "village": [
+    "գյուղ",
+    "գյուղակ",
+    "շեն"
+   ]
+  },
+  "fa": {
+   "ridge": [
+    "گریوه"
+   ],
+   "valley or gorge": [
+    "تنگه",
+    "دره",
+    "گلوگاه"
+   ],
+   "stone or rock": [
+    "برد",
+    "سنگ",
+    "سنگریزه"
+   ],
+   "river or stream": [
+    "دریا",
+    "رود",
+    "رودخانه",
+    "نهر"
+   ],
+   "spring or well": [
+    "خانی",
+    "عین",
+    "چاه",
+    "چشمه"
+   ],
+   "ford": [
+    "فرناد",
+    "پایاب",
+    "گدار"
+   ],
+   "mill": [
+    "اسیاب"
+   ],
+   "lake": [
+    "دریااک",
+    "دریاچه",
+    "دریاژه"
+   ],
+   "marsh": [
+    "خلاش",
+    "مانداب",
+    "مرداب",
+    "هور"
+   ],
+   "island": [
+    "جزیره",
+    "گنگ"
+   ],
+   "cape": [
+    "دماغه"
+   ],
+   "bay": [
+    "خلیج"
+   ],
+   "harbour": [
+    "بندر",
+    "بندرگاه"
+   ],
+   "forest": [
+    "بیشه",
+    "جنگل",
+    "درختزار"
+   ],
+   "field or pasture": [
+    "میدان"
+   ],
+   "church or monastery": [
+    "مصلی",
+    "نمازخانه",
+    "نمازگاه",
+    "کلیسا"
+   ],
+   "village": [
+    "دهکده"
+   ]
+  },
+  "fi": {
+   "hill or mountain": [
+    "kukkula",
+    "kumpu",
+    "maki",
+    "vuori"
+   ],
+   "ridge": [
+    "harjanne",
+    "selka",
+    "vuorijono"
+   ],
+   "valley or gorge": [
+    "kuru",
+    "laakso",
+    "notko",
+    "rotko"
+   ],
+   "mountain pass": [
+    "sola"
+   ],
+   "stone or rock": [
+    "kallio",
+    "kari",
+    "kivenlohkare",
+    "kivi",
+    "lohkare",
+    "luoto"
+   ],
+   "river or stream": [
+    "joki",
+    "noro",
+    "oja",
+    "puro"
+   ],
+   "spring or well": [
+    "kaivo",
+    "lahde"
+   ],
+   "ford": [
+    "kahlaamo",
+    "kahlauspaikka",
+    "kahluupaikka"
+   ],
+   "bridge": [
+    "silta"
+   ],
+   "mill": [
+    "mylly",
+    "vesimylly"
+   ],
+   "lake": [
+    "jarvi"
+   ],
+   "marsh": [
+    "marskimaa",
+    "neva",
+    "rame",
+    "suo"
+   ],
+   "island": [
+    "saari"
+   ],
+   "cape": [
+    "niemeke",
+    "niemi"
+   ],
+   "bay": [
+    "lahti",
+    "merenlahti",
+    "poukama"
+   ],
+   "beach or shore": [
+    "hiekkaranta",
+    "merenrannikko",
+    "rannikko",
+    "ranta"
+   ],
+   "harbour": [
+    "satama"
+   ],
+   "sand": [
+    "hiekka"
+   ],
+   "forest": [
+    "korpi",
+    "metsa",
+    "metsikko",
+    "salo",
+    "selkonen"
+   ],
+   "field or pasture": [
+    "heinamaa",
+    "kentta",
+    "laidun",
+    "laidunmaa",
+    "niitty",
+    "pelto"
+   ],
+   "plain": [
+    "tasamaa",
+    "tasanko"
+   ],
+   "castle or fort": [
+    "linna",
+    "linnake",
+    "linnoitus"
+   ],
+   "church or monastery": [
+    "kappeli",
+    "kirkko",
+    "luostari",
+    "rukoushuone",
+    "tsasouna"
+   ],
+   "village": [
+    "kirkonkyla",
+    "kyla",
+    "kylapahanen",
+    "pikkukyla"
+   ]
+  },
+  "et": {
+   "hill or mountain": [
+    "kungas",
+    "magi"
+   ],
+   "ridge": [
+    "seljak",
+    "seljandik"
+   ],
+   "valley or gorge": [
+    "kuru",
+    "org"
+   ],
+   "stone or rock": [
+    "kivi"
+   ],
+   "river or stream": [
+    "jogi",
+    "oja"
+   ],
+   "spring or well": [
+    "allikas",
+    "kaev",
+    "late",
+    "veesilm"
+   ],
+   "ford": [
+    "koolmekoht"
+   ],
+   "bridge": [
+    "sild"
+   ],
+   "mill": [
+    "vesiveski",
+    "veski"
+   ],
+   "lake": [
+    "jarv"
+   ],
+   "marsh": [
+    "lodu",
+    "raba",
+    "soo"
+   ],
+   "island": [
+    "saar"
+   ],
+   "cape": [
+    "neem"
+   ],
+   "bay": [
+    "laht"
+   ],
+   "beach or shore": [
+    "kallas",
+    "rand",
+    "rannik"
+   ],
+   "harbour": [
+    "sadam"
+   ],
+   "sand": [
+    "liiv"
+   ],
+   "forest": [
+    "mets"
+   ],
+   "field or pasture": [
+    "aas",
+    "aiamaa",
+    "avamaa",
+    "karjamaa",
+    "koppel",
+    "lagendik",
+    "luht",
+    "niit",
+    "nurm",
+    "pold",
+    "tara",
+    "vali"
+   ],
+   "plain": [
+    "tasandik"
+   ],
+   "castle or fort": [
+    "kindlus",
+    "linnus"
+   ],
+   "church or monastery": [
+    "kabel",
+    "kirik",
+    "klooster"
+   ],
+   "village": [
+    "kula"
+   ]
+  },
+  "hu": {
+   "hill or mountain": [
+    "domb",
+    "hegy",
+    "hegyseg"
+   ],
+   "ridge": [
+    "gerinc",
+    "hegygerinc",
+    "hegyhat",
+    "hegylanc"
+   ],
+   "valley or gorge": [
+    "szurdok",
+    "volgy"
+   ],
+   "mountain pass": [
+    "hago"
+   ],
+   "stone or rock": [
+    "kavics",
+    "kozet",
+    "szikla"
+   ],
+   "river or stream": [
+    "csermely",
+    "folyam",
+    "folyo",
+    "patak"
+   ],
+   "spring or well": [
+    "forras",
+    "kut"
+   ],
+   "ford": [
+    "atjaro",
+    "gazlo"
+   ],
+   "bridge": [
+    "hid"
+   ],
+   "mill": [
+    "daralo",
+    "malom",
+    "orlo",
+    "passzirozo",
+    "vizimalom"
+   ],
+   "marsh": [
+    "ingovany",
+    "lap",
+    "mocsar"
+   ],
+   "island": [
+    "sziget"
+   ],
+   "cape": [
+    "fok",
+    "foldnyelv"
+   ],
+   "bay": [
+    "obol"
+   ],
+   "beach or shore": [
+    "folyopart",
+    "part",
+    "partvidek",
+    "strand",
+    "tengerpart",
+    "topart"
+   ],
+   "harbour": [
+    "kikoto"
+   ],
+   "sand": [
+    "homok"
+   ],
+   "forest": [
+    "berek",
+    "erdo",
+    "erdoseg",
+    "liget",
+    "pagony"
+   ],
+   "field or pasture": [
+    "fold",
+    "kaszalo",
+    "legelo",
+    "mezo",
+    "puszta",
+    "ret",
+    "szabad",
+    "taj",
+    "videk"
+   ],
+   "plain": [
+    "alfold",
+    "siksag"
+   ],
+   "castle or fort": [
+    "erod",
+    "eroditmeny",
+    "kastely",
+    "var"
+   ],
+   "church or monastery": [
+    "kapolna",
+    "kolostor",
+    "templom"
+   ],
+   "village": [
+    "aprofalu",
+    "falu",
+    "falucska",
+    "torpefalu"
+   ]
+  },
+  "tr": {
+   "hill or mountain": [
+    "dag",
+    "tepe",
+    "yokus"
+   ],
+   "ridge": [
+    "sirt"
+   ],
+   "valley or gorge": [
+    "cukur",
+    "kanyon",
+    "koyak",
+    "vadi"
+   ],
+   "mountain pass": [
+    "argit",
+    "derbent"
+   ],
+   "stone or rock": [
+    "tas"
+   ],
+   "river or stream": [
+    "cay",
+    "dere",
+    "irmak",
+    "nehir"
+   ],
+   "spring or well": [
+    "bulak",
+    "goze",
+    "kaynak",
+    "kuyu",
+    "memba",
+    "pinar"
+   ],
+   "bridge": [
+    "kopru"
+   ],
+   "mill": [
+    "degirmen"
+   ],
+   "lake": [
+    "gol"
+   ],
+   "marsh": [
+    "batak",
+    "bataklik"
+   ],
+   "island": [
+    "ada",
+    "aral",
+    "cezire"
+   ],
+   "cape": [
+    "burun"
+   ],
+   "beach or shore": [
+    "kenar",
+    "kiyi",
+    "kumbasi",
+    "kumla",
+    "kumluk",
+    "kumsal",
+    "plaj",
+    "sahil"
+   ],
+   "harbour": [
+    "liman"
+   ],
+   "sand": [
+    "kum"
+   ],
+   "forest": [
+    "koru",
+    "orman"
+   ],
+   "field or pasture": [
+    "alan",
+    "cayir",
+    "mera",
+    "otlak",
+    "saha",
+    "tarla"
+   ],
+   "plain": [
+    "duzluk",
+    "ova"
+   ],
+   "castle or fort": [
+    "hisar",
+    "kale",
+    "kermen",
+    "korugan",
+    "saray",
+    "sato"
+   ],
+   "church or monastery": [
+    "kesishane",
+    "kilise",
+    "manastir",
+    "musalla",
+    "sapel"
+   ],
+   "village": [
+    "mezra",
+    "nahiye"
+   ]
+  },
+  "az": {
+   "hill or mountain": [
+    "dag",
+    "təpə"
+   ],
+   "valley or gorge": [
+    "dərə",
+    "qobu",
+    "vadi"
+   ],
+   "mountain pass": [
+    "asirim"
+   ],
+   "stone or rock": [
+    "das",
+    "qaya",
+    "suxur"
+   ],
+   "river or stream": [
+    "axin",
+    "cay",
+    "irmaq"
+   ],
+   "spring or well": [
+    "bulaq",
+    "quyu"
+   ],
+   "ford": [
+    "bərə"
+   ],
+   "bridge": [
+    "korpu"
+   ],
+   "mill": [
+    "dəyirman"
+   ],
+   "lake": [
+    "gol"
+   ],
+   "marsh": [
+    "bataq",
+    "bataqliq",
+    "sucuq",
+    "sucuqluq"
+   ],
+   "island": [
+    "ada"
+   ],
+   "cape": [
+    "burun"
+   ],
+   "beach or shore": [
+    "cimərlik",
+    "kənar",
+    "sahil"
+   ],
+   "harbour": [
+    "havan",
+    "liman",
+    "port"
+   ],
+   "sand": [
+    "qum"
+   ],
+   "forest": [
+    "agacliq",
+    "mesə",
+    "orman"
+   ],
+   "field or pasture": [
+    "cayir",
+    "cəmən",
+    "cəmənlik",
+    "orus",
+    "otlaq",
+    "sahə",
+    "tarla"
+   ],
+   "plain": [
+    "duzən",
+    "duzənlik"
+   ],
+   "castle or fort": [
+    "qala",
+    "qəsr",
+    "saray"
+   ],
+   "church or monastery": [
+    "ibadətgah",
+    "kapella",
+    "kilsə",
+    "monastir",
+    "musalla"
+   ],
+   "village": [
+    "kənd",
+    "oba",
+    "qislaq"
+   ]
+  },
+  "kk": {
+   "hill or mountain": [
+    "тау",
+    "төбе"
+   ],
+   "valley or gorge": [
+    "алқап",
+    "аңғар",
+    "саи",
+    "шатқал"
+   ],
+   "mountain pass": [
+    "асу"
+   ],
+   "stone or rock": [
+    "тас"
+   ],
+   "river or stream": [
+    "ағын",
+    "өзен",
+    "وزەن"
+   ],
+   "spring or well": [
+    "құдық"
+   ],
+   "ford": [
+    "өткел"
+   ],
+   "bridge": [
+    "көпір"
+   ],
+   "mill": [
+    "диірмен"
+   ],
+   "lake": [
+    "көл"
+   ],
+   "marsh": [
+    "батпақ",
+    "саз"
+   ],
+   "island": [
+    "арал",
+    "атау"
+   ],
+   "cape": [
+    "мүиіс"
+   ],
+   "beach or shore": [
+    "жаға",
+    "жағажаи",
+    "жағалау",
+    "жиек"
+   ],
+   "harbour": [
+    "гавань",
+    "кемежаи",
+    "порт"
+   ],
+   "sand": [
+    "құм"
+   ],
+   "forest": [
+    "ағаш",
+    "орман"
+   ],
+   "field or pasture": [
+    "дала",
+    "жаиылым",
+    "шабындық",
+    "шалғын"
+   ],
+   "plain": [
+    "жазаң",
+    "жазық",
+    "тегістік"
+   ],
+   "castle or fort": [
+    "бекініс",
+    "сараи",
+    "қамал"
+   ],
+   "church or monastery": [
+    "монастырь",
+    "шіркеу",
+    "ғибадатхана"
+   ],
+   "village": [
+    "ауыл",
+    "қыстау"
+   ]
+  },
+  "uz": {
+   "hill or mountain": [
+    "tepalik",
+    "tog"
+   ],
+   "valley or gorge": [
+    "dara",
+    "vodiy"
+   ],
+   "stone or rock": [
+    "tosh"
+   ],
+   "river or stream": [
+    "ariq",
+    "daryo",
+    "soy"
+   ],
+   "spring or well": [
+    "buloq",
+    "chashma",
+    "chuqur",
+    "quduq"
+   ],
+   "ford": [
+    "kechik"
+   ],
+   "bridge": [
+    "koprik"
+   ],
+   "mill": [
+    "tegirmon",
+    "xaraz"
+   ],
+   "lake": [
+    "kol"
+   ],
+   "marsh": [
+    "botqoq",
+    "botqoqlik"
+   ],
+   "island": [
+    "jazira",
+    "orol"
+   ],
+   "beach or shore": [
+    "plyaj",
+    "qirgoq",
+    "sohil"
+   ],
+   "harbour": [
+    "bandargoh",
+    "gavan",
+    "liman",
+    "port"
+   ],
+   "sand": [
+    "qum"
+   ],
+   "forest": [
+    "ormon"
+   ],
+   "field or pasture": [
+    "dala",
+    "maydon",
+    "maysazor",
+    "otloq",
+    "otzor",
+    "yaylov"
+   ],
+   "plain": [
+    "tekislik"
+   ],
+   "castle or fort": [
+    "qala",
+    "qasr",
+    "saroy"
+   ],
+   "church or monastery": [
+    "butxona",
+    "cherkov",
+    "ibodatxona",
+    "monastir",
+    "musallo",
+    "xonaqoh"
+   ],
+   "village": [
+    "qishloq"
+   ]
+  },
+  "ky": {
+   "hill or mountain": [
+    "дөбө",
+    "дөңсөө",
+    "тоо"
+   ],
+   "valley or gorge": [
+    "капчыгаи",
+    "кобу",
+    "өрөөн"
+   ],
+   "stone or rock": [
+    "таш"
+   ],
+   "river or stream": [
+    "агым",
+    "даира",
+    "дарыя",
+    "кол",
+    "суу",
+    "өзөн"
+   ],
+   "spring or well": [
+    "булак",
+    "кудук"
+   ],
+   "ford": [
+    "кечүү"
+   ],
+   "bridge": [
+    "көпүрө"
+   ],
+   "mill": [
+    "тегирмен"
+   ],
+   "lake": [
+    "көл"
+   ],
+   "marsh": [
+    "баткак",
+    "саз"
+   ],
+   "island": [
+    "арал"
+   ],
+   "bay": [
+    "булуң"
+   ],
+   "beach or shore": [
+    "жака",
+    "жээк",
+    "кашат",
+    "кумжээк",
+    "пляж"
+   ],
+   "harbour": [
+    "гавань",
+    "порт"
+   ],
+   "sand": [
+    "кум",
+    "кумак"
+   ],
+   "forest": [
+    "ормон",
+    "токои"
+   ],
+   "field or pasture": [
+    "жаилоо",
+    "жаиыт",
+    "талаа"
+   ],
+   "plain": [
+    "түздүк",
+    "түзөң"
+   ],
+   "castle or fort": [
+    "замок",
+    "коргон",
+    "сараи",
+    "сепил"
+   ],
+   "church or monastery": [
+    "ибадаткана",
+    "монастырь",
+    "чиркөө"
+   ],
+   "village": [
+    "аиыл",
+    "деревня",
+    "кыштак"
+   ]
+  },
+  "ka": {
+   "hill or mountain": [
+    "ბორა",
+    "ბორცვი",
+    "გორა",
+    "მთა",
+    "სერი"
+   ],
+   "valley or gorge": [
+    "ხევი",
+    "ხეობა",
+    "ხრამი"
+   ],
+   "mountain pass": [
+    "უღელტეხილი"
+   ],
+   "stone or rock": [
+    "ქანი",
+    "ქვა"
+   ],
+   "river or stream": [
+    "მდინარე",
+    "ნაკადული"
+   ],
+   "spring or well": [
+    "წყალსატევი",
+    "წყარო"
+   ],
+   "ford": [
+    "ფონი"
+   ],
+   "bridge": [
+    "ხიდი"
+   ],
+   "mill": [
+    "წისქვილი"
+   ],
+   "lake": [
+    "ტბა"
+   ],
+   "marsh": [
+    "ჭანჭრობი",
+    "ჭაობი"
+   ],
+   "island": [
+    "კუნძული"
+   ],
+   "cape": [
+    "კონცხი"
+   ],
+   "bay": [
+    "უბე",
+    "ყურე"
+   ],
+   "beach or shore": [
+    "ნაპირი",
+    "პლაჟი",
+    "სანაპირო"
+   ],
+   "harbour": [
+    "ნავსადგური",
+    "პორტი"
+   ],
+   "sand": [
+    "სილა",
+    "ქვიშა"
+   ],
+   "forest": [
+    "კორომი",
+    "ტყე"
+   ],
+   "field or pasture": [
+    "ველი",
+    "მდელო",
+    "მინდორი",
+    "საძოვარი"
+   ],
+   "plain": [
+    "ვაკე"
+   ],
+   "castle or fort": [
+    "კოშკი",
+    "ციხესიმაგრე"
+   ],
+   "church or monastery": [
+    "ეკლესია",
+    "კაპელა",
+    "მონასტერი",
+    "სამლოცველო"
+   ],
+   "village": [
+    "სოფელი",
+    "შენი"
+   ]
+  },
+  "eu": {
+   "hill or mountain": [
+    "gain",
+    "mendi",
+    "mendixka",
+    "muino"
+   ],
+   "valley or gorge": [
+    "haran",
+    "ibar"
+   ],
+   "mountain pass": [
+    "mendate"
+   ],
+   "stone or rock": [
+    "harri"
+   ],
+   "river or stream": [
+    "erreka",
+    "ibai",
+    "latsa"
+   ],
+   "spring or well": [
+    "iturri",
+    "putzu"
+   ],
+   "ford": [
+    "ibi"
+   ],
+   "bridge": [
+    "zubi"
+   ],
+   "mill": [
+    "eihera",
+    "errota"
+   ],
+   "lake": [
+    "aintzira"
+   ],
+   "marsh": [
+    "zohikaztegi"
+   ],
+   "island": [
+    "irla",
+    "uharte"
+   ],
+   "cape": [
+    "lurmutur"
+   ],
+   "bay": [
+    "badia",
+    "senaia"
+   ],
+   "beach or shore": [
+    "hondartza",
+    "itsasalde",
+    "plaia"
+   ],
+   "harbour": [
+    "portu"
+   ],
+   "sand": [
+    "harea",
+    "hondar"
+   ],
+   "forest": [
+    "baso",
+    "oihan"
+   ],
+   "field or pasture": [
+    "alor"
+   ],
+   "castle or fort": [
+    "gaztelu",
+    "gotorleku"
+   ],
+   "church or monastery": [
+    "eliza",
+    "monasterio"
+   ],
+   "village": [
+    "herrixka"
+   ]
+  },
+  "ar": {
+   "hill or mountain": [
+    "اکمة",
+    "جبل",
+    "طور",
+    "هضبة"
+   ],
+   "valley or gorge": [
+    "اخدود",
+    "ثنیة",
+    "وادی",
+    "وهدة"
+   ],
+   "stone or rock": [
+    "حجر",
+    "حجرة",
+    "حصی",
+    "صخر",
+    "صخرة",
+    "طوبة"
+   ],
+   "river or stream": [
+    "انهار",
+    "انهر",
+    "جدول",
+    "غدیر",
+    "نهر"
+   ],
+   "spring or well": [
+    "بیر",
+    "جلیب",
+    "عین",
+    "ینبوع"
+   ],
+   "ford": [
+    "مخاضة"
+   ],
+   "bridge": [
+    "جسر",
+    "قنطرة",
+    "کوبری"
+   ],
+   "mill": [
+    "رحی",
+    "طاحونة",
+    "مطحنة"
+   ],
+   "lake": [
+    "بحیرة",
+    "ضایة"
+   ],
+   "marsh": [
+    "مستنقع",
+    "نعصة"
+   ],
+   "island": [
+    "جزیرة"
+   ],
+   "cape": [
+    "راس"
+   ],
+   "bay": [
+    "جون",
+    "خلیج",
+    "خور",
+    "شرم"
+   ],
+   "beach or shore": [
+    "ساحل",
+    "شاطی"
+   ],
+   "harbour": [
+    "مرسی",
+    "مرفا",
+    "مینا",
+    "میناء"
+   ],
+   "sand": [
+    "رمل"
+   ],
+   "forest": [
+    "حرش",
+    "غابة"
+   ],
+   "field or pasture": [
+    "حقل",
+    "غیط",
+    "مرج",
+    "مرعی",
+    "مسرح",
+    "میدان"
+   ],
+   "castle or fort": [
+    "برج",
+    "حصن",
+    "قصر",
+    "قلعة"
+   ],
+   "church or monastery": [
+    "بیعة",
+    "دیر",
+    "مصلی",
+    "کنایس",
+    "کنیسة"
+   ],
+   "village": [
+    "دشرة",
+    "قریة",
+    "کفر"
+   ]
+  },
+  "he": {
+   "hill or mountain": [
+    "גבעה"
+   ],
+   "valley or gorge": [
+    "גיא",
+    "עמק"
+   ],
+   "stone or rock": [
+    "אבן",
+    "סלע"
+   ],
+   "river or stream": [
+    "נהר",
+    "נחל",
+    "פלג"
+   ],
+   "spring or well": [
+    "באר",
+    "מעין",
+    "עין"
+   ],
+   "ford": [
+    "מעבר"
+   ],
+   "bridge": [
+    "גשר"
+   ],
+   "mill": [
+    "טחנה"
+   ],
+   "lake": [
+    "אגם",
+    "ימה"
+   ],
+   "marsh": [
+    "ביצה"
+   ],
+   "bay": [
+    "מפרץ"
+   ],
+   "beach or shore": [
+    "חוף"
+   ],
+   "harbour": [
+    "נמל"
+   ],
+   "sand": [
+    "חול"
+   ],
+   "forest": [
+    "חרש",
+    "יער"
+   ],
+   "field or pasture": [
+    "אחו",
+    "שדה"
+   ],
+   "plain": [
+    "מישור",
+    "ערבה"
+   ],
+   "castle or fort": [
+    "טירה",
+    "מבצר",
+    "מצודה",
+    "משגב"
+   ],
+   "church or monastery": [
+    "כנסיה",
+    "מנזר",
+    "קפלה"
+   ],
+   "village": [
+    "כפר"
+   ]
+  },
+  "ja": {
+   "hill or mountain": [
+    "丘",
+    "小山",
+    "山",
+    "山地",
+    "山岳"
+   ],
+   "valley or gorge": [
+    "峡谷",
+    "渓谷",
+    "谷"
+   ],
+   "mountain pass": [
+    "とうげ",
+    "峠"
+   ],
+   "stone or rock": [
+    "小石",
+    "岩",
+    "岩石",
+    "石"
+   ],
+   "river or stream": [
+    "小川",
+    "川",
+    "流れ"
+   ],
+   "spring or well": [
+    "井戸",
+    "泉",
+    "温泉"
+   ],
+   "ford": [
+    "洗い越し",
+    "浅瀬"
+   ],
+   "bridge": [
+    "橋",
+    "橋梁"
+   ],
+   "mill": [
+    "ミル",
+    "水車場",
+    "水車小屋",
+    "粉砕機",
+    "製粉所"
+   ],
+   "lake": [
+    "湖"
+   ],
+   "marsh": [
+    "沼",
+    "沼地",
+    "沼沢",
+    "湿原",
+    "湿地"
+   ],
+   "island": [
+    "島"
+   ],
+   "cape": [
+    "岬",
+    "崎",
+    "鼻"
+   ],
+   "bay": [
+    "入り江",
+    "入江",
+    "湾"
+   ],
+   "beach or shore": [
+    "ビーチ",
+    "岸",
+    "河岸",
+    "浜",
+    "海岸",
+    "海浜",
+    "湖岸"
+   ],
+   "harbour": [
+    "ハーバー",
+    "港"
+   ],
+   "sand": [
+    "砂"
+   ],
+   "forest": [
+    "木立",
+    "林",
+    "森",
+    "森林"
+   ],
+   "field or pasture": [
+    "原",
+    "原野",
+    "牧草",
+    "牧草地",
+    "畑",
+    "耕地",
+    "草原",
+    "草地",
+    "野",
+    "野原"
+   ],
+   "plain": [
+    "平地",
+    "平野"
+   ],
+   "castle or fort": [
+    "城",
+    "城塞",
+    "城郭",
+    "要塞"
+   ],
+   "church or monastery": [
+    "チャペル",
+    "修道院",
+    "僧院",
+    "教会",
+    "教会堂",
+    "礼拝堂",
+    "聖堂"
+   ],
+   "village": [
+    "小村",
+    "村",
+    "村落",
+    "田舎",
+    "集落"
+   ]
+  },
+  "ko": {
+   "hill or mountain": [
+    "산",
+    "산언덕",
+    "소산",
+    "언덕"
+   ],
+   "valley or gorge": [
+    "계곡",
+    "골시내",
+    "골짜기",
+    "산골짜기",
+    "협곡"
+   ],
+   "mountain pass": [
+    "고개"
+   ],
+   "stone or rock": [
+    "돌",
+    "바위"
+   ],
+   "river or stream": [
+    "가람",
+    "강",
+    "개울",
+    "수",
+    "시내"
+   ],
+   "spring or well": [
+    "샘",
+    "우물"
+   ],
+   "bridge": [
+    "교량",
+    "다리"
+   ],
+   "mill": [
+    "물레방아",
+    "물방아",
+    "방아",
+    "방앗간",
+    "제분소"
+   ],
+   "lake": [
+    "호수"
+   ],
+   "marsh": [
+    "늪",
+    "늪지",
+    "소택",
+    "습지"
+   ],
+   "island": [
+    "도",
+    "섬"
+   ],
+   "cape": [
+    "갑",
+    "곶"
+   ],
+   "bay": [
+    "만"
+   ],
+   "beach or shore": [
+    "물가",
+    "바다가",
+    "바닷가",
+    "연안",
+    "해변",
+    "해안"
+   ],
+   "harbour": [
+    "항",
+    "항구"
+   ],
+   "sand": [
+    "모래"
+   ],
+   "forest": [
+    "삼림",
+    "수풀",
+    "숲"
+   ],
+   "field or pasture": [
+    "들",
+    "들판",
+    "목장",
+    "목초지",
+    "밭",
+    "초지",
+    "필드"
+   ],
+   "plain": [
+    "평야",
+    "평지"
+   ],
+   "castle or fort": [
+    "성",
+    "성곽",
+    "성새",
+    "요새"
+   ],
+   "church or monastery": [
+    "교회",
+    "례배당",
+    "성당",
+    "수도원",
+    "승원",
+    "예배당",
+    "채플"
+   ],
+   "village": [
+    "마을",
+    "촌락"
+   ]
+  },
+  "zh": {
+   "hill or mountain": [
+    "小山",
+    "山",
+    "山丘"
+   ],
+   "ridge": [
+    "山脊",
+    "脊"
+   ],
+   "valley or gorge": [
+    "山沟",
+    "山溝",
+    "山谷",
+    "峡谷",
+    "峽谷",
+    "幽谷",
+    "溪谷"
+   ],
+   "mountain pass": [
+    "山口",
+    "达坂",
+    "达阪",
+    "達坂",
+    "達阪"
+   ],
+   "stone or rock": [
+    "石",
+    "石头",
+    "石頭"
+   ],
+   "river or stream": [
+    "小河",
+    "小溪",
+    "川",
+    "水流",
+    "江",
+    "江河",
+    "河",
+    "河川",
+    "河流",
+    "溪",
+    "溪流"
+   ],
+   "spring or well": [
+    "井",
+    "泉",
+    "源泉"
+   ],
+   "ford": [
+    "津",
+    "浅滩",
+    "淺灘"
+   ],
+   "bridge": [
+    "桥",
+    "桥梁",
+    "橋",
+    "橋樑"
+   ],
+   "mill": [
+    "水力磨坊",
+    "水車",
+    "水车",
+    "磨坊",
+    "磨机",
+    "磨機",
+    "粉碎机",
+    "粉碎機"
+   ],
+   "lake": [
+    "湖",
+    "湖泊"
+   ],
+   "marsh": [
+    "沼泽",
+    "沼泽地",
+    "沼澤",
+    "沼澤地"
+   ],
+   "island": [
+    "岛",
+    "岛屿",
+    "島",
+    "島嶼",
+    "海岛",
+    "海島"
+   ],
+   "cape": [
+    "海岬",
+    "海角",
+    "海鼻",
+    "角",
+    "陆岬"
+   ],
+   "bay": [
+    "小海湾",
+    "小海灣",
+    "小湾",
+    "小灣",
+    "海湾",
+    "海灣",
+    "湾",
+    "灣"
+   ],
+   "beach or shore": [
+    "岸",
+    "沙滩",
+    "沙灘",
+    "河岸",
+    "海墘",
+    "海岸",
+    "海滨",
+    "海滩",
+    "海濱",
+    "海灘",
+    "海皮",
+    "海边",
+    "海邊",
+    "湖岸",
+    "滩",
+    "灘"
+   ],
+   "harbour": [
+    "口岸",
+    "海港",
+    "港",
+    "港口",
+    "港埠"
+   ],
+   "sand": [
+    "沙",
+    "沙仔",
+    "沙子"
+   ],
+   "forest": [
+    "小树林",
+    "小樹林",
+    "林",
+    "林子",
+    "森林"
+   ],
+   "field or pasture": [
+    "牧场",
+    "牧場",
+    "牧草地",
+    "田",
+    "田野",
+    "田間",
+    "田间",
+    "草地",
+    "草甸",
+    "野",
+    "野外"
+   ],
+   "plain": [
+    "平原",
+    "平野"
+   ],
+   "castle or fort": [
+    "城堡",
+    "堡垒",
+    "堡壘",
+    "炮台",
+    "炮臺",
+    "碉堡",
+    "要塞"
+   ],
+   "church or monastery": [
+    "修道院",
+    "僧院",
+    "寺",
+    "寺院",
+    "庵",
+    "教会",
+    "教堂",
+    "教會",
+    "礼拜堂",
+    "禮拜堂"
+   ],
+   "village": [
+    "乡庄",
+    "乡村",
+    "农村",
+    "小村",
+    "屯落",
+    "庄头",
+    "村",
+    "村子",
+    "村庄",
+    "村莊",
+    "村落",
+    "社里",
+    "莊頭",
+    "農村",
+    "部落无教会的小村庄",
+    "部落無教會的小村莊",
+    "鄉村",
+    "鄉莊"
+   ]
+  },
+  "my": {
+   "hill or mountain": [
+    "ကုန်းနိမ့်",
+    "တောင်",
+    "တောင်ကုန်း"
+   ],
+   "valley or gorge": [
+    "တောင်ကြား"
+   ],
+   "stone or rock": [
+    "ကျောက်"
+   ],
+   "river or stream": [
+    "ချောင်း",
+    "မြစ်"
+   ],
+   "spring or well": [
+    "တွင်း",
+    "ရေတွင်း"
+   ],
+   "bridge": [
+    "တံတား"
+   ],
+   "lake": [
+    "ကန်",
+    "အင်း"
+   ],
+   "marsh": [
+    "စိမ့်",
+    "ပြားတော"
+   ],
+   "island": [
+    "ကျွန်း",
+    "ဒီပါ"
+   ],
+   "cape": [
+    "အငူ"
+   ],
+   "bay": [
+    "ပင်လယ်အော်"
+   ],
+   "beach or shore": [
+    "ကမ်း",
+    "ကမ်းခြေ"
+   ],
+   "harbour": [
+    "ဆိပ်",
+    "ဆိပ်ကမ်း",
+    "သင်္ဘောဆိပ်"
+   ],
+   "forest": [
+    "တော",
+    "သစ်တော"
+   ],
+   "field or pasture": [
+    "စားကျက်",
+    "ပြင်",
+    "မြက်ခင်း",
+    "လယ်",
+    "လယ်ပြင်",
+    "လယ်ယာ"
+   ],
+   "plain": [
+    "မြေပြန့်"
+   ],
+   "castle or fort": [
+    "ခံတပ်",
+    "ခံမြို့",
+    "ရဲတိုက်"
+   ],
+   "church or monastery": [
+    "ဘုန်းကြီးကျောင်း",
+    "အသင်းတော်ကို"
+   ],
+   "village": [
+    "ဇနပုဒ်",
+    "ရွာ"
+   ]
+  },
+  "th": {
+   "hill or mountain": [
+    "ดอย",
+    "ภูเขา",
+    "เขา",
+    "เนิน",
+    "เนินเขา"
+   ],
+   "valley or gorge": [
+    "หุบ",
+    "หุบเขา",
+    "หุบเหว"
+   ],
+   "mountain pass": [
+    "ช่องเขา"
+   ],
+   "stone or rock": [
+    "ก้อนหิน",
+    "ศิลา",
+    "หิน"
+   ],
+   "river or stream": [
+    "ธาร",
+    "ลำธาร",
+    "แม่น้ำ"
+   ],
+   "spring or well": [
+    "ตระพัง",
+    "ตะพัง",
+    "น้ำพุ",
+    "บ่อน้ำ"
+   ],
+   "bridge": [
+    "ขัว",
+    "สะพาน"
+   ],
+   "mill": [
+    "โรงสี"
+   ],
+   "lake": [
+    "ทะเลสาบ",
+    "สาบ"
+   ],
+   "marsh": [
+    "กระพัง",
+    "บึง",
+    "มาบ",
+    "หนอง"
+   ],
+   "island": [
+    "เกาะ"
+   ],
+   "cape": [
+    "แหลม"
+   ],
+   "bay": [
+    "อ่าว"
+   ],
+   "beach or shore": [
+    "ชายฝั่ง",
+    "ชายหาด",
+    "ตลิ่ง",
+    "ทางลาดเอียง",
+    "ฝั่ง",
+    "หาด"
+   ],
+   "harbour": [
+    "ท่า",
+    "ท่าเรือ",
+    "พอร์ต"
+   ],
+   "sand": [
+    "ทราย"
+   ],
+   "forest": [
+    "ป่า",
+    "ป่าไม้"
+   ],
+   "field or pasture": [
+    "ทุ่ง",
+    "ทุ่งหญ้า",
+    "ทุ่งหญ้าเลี้ยงสัตว์",
+    "ทุ่งเลี้ยงสัตว์",
+    "สนาม",
+    "ไร่"
+   ],
+   "plain": [
+    "ที่ราบ"
+   ],
+   "castle or fort": [
+    "ปราการ",
+    "ปราสาท",
+    "ป้อม"
+   ],
+   "church or monastery": [
+    "วัด",
+    "อาราม",
+    "โบสถ์",
+    "โบสถ์คริสต์",
+    "โบสถ์น้อย"
+   ],
+   "village": [
+    "หมู่บ้าน"
+   ]
+  },
+  "lo": {
+   "hill or mountain": [
+    "ພູເຂົາ",
+    "ເຂົາ",
+    "ເນີນ",
+    "ໂຄກ",
+    "ໂນນ"
+   ],
+   "valley or gorge": [
+    "ຫຸບເຂົາ",
+    "ຮ່ອມພູ"
+   ],
+   "stone or rock": [
+    "ກ້ອນຫີນ",
+    "ຫີນ"
+   ],
+   "river or stream": [
+    "ທາລາ",
+    "ທ້າງ",
+    "ລະຫານ",
+    "ແມ່ນ້ຳ"
+   ],
+   "spring or well": [
+    "ນ້ຳບໍ່",
+    "ນ້ຳພຸ",
+    "ນ້ຳສ້າງ",
+    "ນໍ້າສ້າງ"
+   ],
+   "bridge": [
+    "ຂົວ",
+    "ສະພານ"
+   ],
+   "mill": [
+    "ໂຮງສີ"
+   ],
+   "lake": [
+    "ທະເລສາບ",
+    "ໜອງ"
+   ],
+   "marsh": [
+    "ທົມ",
+    "ບວມ",
+    "ບຶງ",
+    "ບຸ່ງ"
+   ],
+   "island": [
+    "ດອນ",
+    "ເກາະ"
+   ],
+   "bay": [
+    "ອ່າວ"
+   ],
+   "beach or shore": [
+    "ຈີມ",
+    "ຕລິ່ງ",
+    "ຝັ່ງ",
+    "ຫາດ",
+    "ຫາດຊາຍ",
+    "ເດັຽຣະ",
+    "ແຄມ"
+   ],
+   "harbour": [
+    "ທ່າ",
+    "ທ່າເຮືອ"
+   ],
+   "sand": [
+    "ຊາຍ",
+    "ດິນຊາຍ"
+   ],
+   "forest": [
+    "ປ່າ",
+    "ປ່າໄມ້"
+   ],
+   "field or pasture": [
+    "ທົ່ງ",
+    "ທົ່ງຫຍ້າ",
+    "ທົ່ງຫຍ້າລ້ຽງສັດ",
+    "ສະໜາມ",
+    "ເຖື່ອນຫຍ້າ",
+    "ໂຄຈະຣະພູມ"
+   ],
+   "plain": [
+    "ທີ່ຮາບ"
+   ],
+   "castle or fort": [
+    "ບຸລະ",
+    "ປາງ",
+    "ປາສາດ",
+    "ປ້ອມ",
+    "ຜາສາດ",
+    "ມຸນທຽນ"
+   ],
+   "church or monastery": [
+    "ວັດ",
+    "ໂບດ"
+   ],
+   "village": [
+    "ບ້ານ",
+    "ໝູ່ບ້ານ"
+   ]
+  },
+  "vi": {
+   "hill or mountain": [
+    "núi",
+    "đồi"
+   ],
+   "mountain pass": [
+    "đèo"
+   ],
+   "stone or rock": [
+    "đá"
+   ],
+   "river or stream": [
+    "giang",
+    "hà",
+    "lạch",
+    "suối",
+    "sông"
+   ],
+   "spring or well": [
+    "giếng"
+   ],
+   "bridge": [
+    "cầu"
+   ],
+   "lake": [
+    "hồ"
+   ],
+   "island": [
+    "đảo"
+   ],
+   "cape": [
+    "mũi"
+   ],
+   "bay": [
+    "vịnh"
+   ],
+   "beach or shore": [
+    "bờ"
+   ],
+   "harbour": [
+    "cảng"
+   ],
+   "sand": [
+    "cát"
+   ],
+   "forest": [
+    "rừng"
+   ],
+   "field or pasture": [
+    "ruộng"
+   ],
+   "village": [
+    "buôn",
+    "bản",
+    "làng",
+    "sóc",
+    "thôn",
+    "xóm",
+    "ấp"
+   ]
+  },
+  "km": {
+   "hill or mountain": [
+    "ទួល",
+    "ផ្នូក",
+    "ភ្នំ"
+   ],
+   "valley or gorge": [
+    "ជ្រលងភ្នំ"
+   ],
+   "stone or rock": [
+    "ដុំថ្ម",
+    "ថ្ម"
+   ],
+   "river or stream": [
+    "ទន្លេ",
+    "ព្រែក",
+    "ស្ទឹង",
+    "អូរ"
+   ],
+   "spring or well": [
+    "អណ្ដូង"
+   ],
+   "bridge": [
+    "ស្ពាន"
+   ],
+   "mill": [
+    "ម៉ាស៊ីនកិនស្រូវ"
+   ],
+   "marsh": [
+    "ត្រពាំង",
+    "មមោក",
+    "វាលភក់"
+   ],
+   "island": [
+    "កោះ"
+   ],
+   "bay": [
+    "ឈូងសមុទ្រ"
+   ],
+   "beach or shore": [
+    "ច្រាំង",
+    "ឆ្នេរ",
+    "ឆ្នេរសមុទ្រ",
+    "ត្រើយ",
+    "មាត់",
+    "មាត់សមុទ្រ"
+   ],
+   "harbour": [
+    "កំពង់",
+    "កំពង់ផែ"
+   ],
+   "sand": [
+    "ខ្សាច់",
+    "ដីខ្សាច់"
+   ],
+   "forest": [
+    "ច្បារ",
+    "ព្រៃ"
+   ],
+   "field or pasture": [
+    "ចំការ",
+    "តិណភូមិ",
+    "វាលស្មៅ"
+   ],
+   "plain": [
+    "វាលទំនាប",
+    "វាលរាប"
+   ],
+   "castle or fort": [
+    "បន្ទាយ",
+    "ប្រាសាទ",
+    "វិមាន"
+   ],
+   "church or monastery": [
+    "វត្ត",
+    "វិហារ",
+    "វិហារគ្រិស្ត"
+   ],
+   "village": [
+    "កូនភូមិ",
+    "ភូមិ"
+   ]
+  },
+  "id": {
+   "hill or mountain": [
+    "bukit",
+    "gunung"
+   ],
+   "valley or gorge": [
+    "gorge",
+    "lembah"
+   ],
+   "stone or rock": [
+    "batu",
+    "bebatuan"
+   ],
+   "river or stream": [
+    "sungai"
+   ],
+   "spring or well": [
+    "sumur"
+   ],
+   "bridge": [
+    "jembatan"
+   ],
+   "mill": [
+    "kincir"
+   ],
+   "lake": [
+    "danau",
+    "telaga"
+   ],
+   "marsh": [
+    "paya",
+    "rawa"
+   ],
+   "island": [
+    "nusa",
+    "pulau"
+   ],
+   "cape": [
+    "tanjung"
+   ],
+   "beach or shore": [
+    "pantai",
+    "tepi"
+   ],
+   "harbour": [
+    "bandar",
+    "pelabuhan"
+   ],
+   "sand": [
+    "pasir"
+   ],
+   "forest": [
+    "hutan",
+    "pepohonan"
+   ],
+   "field or pasture": [
+    "bidang",
+    "ladang",
+    "padang"
+   ],
+   "plain": [
+    "dataran"
+   ],
+   "castle or fort": [
+    "benteng",
+    "kastil",
+    "puri"
+   ],
+   "church or monastery": [
+    "biara",
+    "gereja",
+    "kapel",
+    "musala",
+    "wihara"
+   ],
+   "village": [
+    "desa",
+    "kampung"
+   ]
+  },
+  "mg": {
+   "hill or mountain": [
+    "tendrombohitra"
+   ],
+   "stone or rock": [
+    "vato"
+   ],
+   "river or stream": [
+    "mivory"
+   ],
+   "bridge": [
+    "tetezana"
+   ],
+   "mill": [
+    "bakaka"
+   ],
+   "lake": [
+    "farihy"
+   ],
+   "island": [
+    "nosy"
+   ],
+   "cape": [
+    "tanjona"
+   ],
+   "beach or shore": [
+    "morona"
+   ],
+   "sand": [
+    "fasika"
+   ],
+   "forest": [
+    "ala"
+   ],
+   "church or monastery": [
+    "fiangonana"
+   ]
+  },
+  "mi": {
+   "hill or mountain": [
+    "maunga",
+    "puke",
+    "rangaranga"
+   ],
+   "ridge": [
+    "hiwi",
+    "kahiwi",
+    "kaka",
+    "miki",
+    "taukahiwi",
+    "taupae",
+    "tuahiwi",
+    "tuatua",
+    "tutuatanga"
+   ],
+   "valley or gorge": [
+    "apiti",
+    "awaawa",
+    "haemanga",
+    "koaka",
+    "kopi",
+    "nukuao",
+    "parari",
+    "tawharua"
+   ],
+   "stone or rock": [
+    "kamaka",
+    "kohatu",
+    "kowhatu",
+    "whatu"
+   ],
+   "river or stream": [
+    "awa"
+   ],
+   "spring or well": [
+    "komanawa",
+    "matatiki",
+    "matawai",
+    "puna"
+   ],
+   "ford": [
+    "kauanga",
+    "kauranga"
+   ],
+   "bridge": [
+    "arahanga",
+    "arawhata",
+    "arawhiti",
+    "piriti"
+   ],
+   "mill": [
+    "mira"
+   ],
+   "lake": [
+    "roto"
+   ],
+   "marsh": [
+    "huhi",
+    "korepo",
+    "mato",
+    "repo",
+    "wairepo"
+   ],
+   "island": [
+    "motu",
+    "mou"
+   ],
+   "cape": [
+    "koraenga",
+    "kumore",
+    "kumu",
+    "kurae",
+    "rae",
+    "tumu",
+    "whakaihu"
+   ],
+   "bay": [
+    "kokori",
+    "kokoru",
+    "matatikerewhanga"
+   ],
+   "beach or shore": [
+    "taihua",
+    "tatahi"
+   ],
+   "harbour": [
+    "wahapu"
+   ],
+   "sand": [
+    "one"
+   ],
+   "forest": [
+    "aropa",
+    "hapua",
+    "nehenehe",
+    "ngahengahe",
+    "ngahere",
+    "ngaherehere",
+    "uru",
+    "urupuia",
+    "wao"
+   ],
+   "field or pasture": [
+    "patiki",
+    "tahua",
+    "whira"
+   ],
+   "plain": [
+    "manaha",
+    "mania",
+    "pakihi"
+   ],
+   "castle or fort": [
+    "apaapatu"
+   ],
+   "village": [
+    "kainga"
+   ]
+  }
+ },
+ "left out because listed under two meanings": {
+  "de": {},
+  "nl": {
+   "broek": [
+    "river or stream",
+    "marsh"
+   ]
+  },
+  "da": {},
+  "sv": {
+   "berg": [
+    "hill or mountain",
+    "stone or rock"
+   ]
+  },
+  "no": {
+   "berg": [
+    "hill or mountain",
+    "stone or rock"
+   ]
+  },
+  "en": {
+   "creek": [
+    "river or stream",
+    "bay"
+   ]
+  },
+  "cy": {
+   "dol": [
+    "valley or gorge",
+    "field or pasture"
+   ],
+   "llan": [
+    "church or monastery",
+    "village"
+   ]
+  },
+  "br": {},
+  "ga": {},
+  "fr": {},
+  "es": {
+   "collado": [
+    "hill or mountain",
+    "mountain pass"
+   ],
+   "puerto": [
+    "mountain pass",
+    "harbour"
+   ]
+  },
+  "gl": {
+   "abra": [
+    "valley or gorge",
+    "bay",
+    "harbour"
+   ],
+   "bioca": [
+    "valley or gorge",
+    "river or stream"
+   ],
+   "corga": [
+    "hill or mountain",
+    "spring or well"
+   ],
+   "corgo": [
+    "valley or gorge",
+    "river or stream",
+    "marsh"
+   ],
+   "porto": [
+    "ford",
+    "harbour"
+   ]
+  },
+  "ca": {},
+  "pt": {},
+  "it": {},
+  "ro": {},
+  "pl": {},
+  "cs": {},
+  "sk": {
+   "hora": [
+    "hill or mountain",
+    "forest"
+   ]
+  },
+  "sl": {},
+  "sh": {},
+  "bg": {},
+  "mk": {},
+  "ru": {
+   "яр": [
+    "valley or gorge",
+    "beach or shore"
+   ]
+  },
+  "uk": {},
+  "be": {},
+  "lt": {},
+  "lv": {},
+  "el": {},
+  "sq": {
+   "are": [
+    "field or pasture",
+    "plain"
+   ],
+   "gryke": [
+    "valley or gorge",
+    "bay"
+   ]
+  },
+  "hy": {},
+  "fa": {},
+  "fi": {},
+  "et": {},
+  "hu": {
+   "rona": [
+    "field or pasture",
+    "plain"
+   ]
+  },
+  "tr": {
+   "gecit": [
+    "mountain pass",
+    "ford"
+   ],
+   "koy": [
+    "bay",
+    "village"
+   ]
+  },
+  "az": {},
+  "kk": {
+   "бұлақ": [
+    "river or stream",
+    "spring or well"
+   ]
+  },
+  "uz": {},
+  "ky": {},
+  "ka": {
+   "ბარი": [
+    "valley or gorge",
+    "plain"
+   ]
+  },
+  "eu": {
+   "zingira": [
+    "lake",
+    "marsh"
+   ]
+  },
+  "ar": {
+   "سهل": [
+    "field or pasture",
+    "plain"
+   ],
+   "ضیعة": [
+    "field or pasture",
+    "village"
+   ],
+   "واد": [
+    "valley or gorge",
+    "river or stream"
+   ]
+  },
+  "he": {},
+  "ja": {},
+  "ko": {},
+  "zh": {},
+  "my": {},
+  "th": {},
+  "lo": {},
+  "vi": {},
+  "km": {
+   "បឹង": [
+    "lake",
+    "marsh"
+   ],
+   "វាល": [
+    "field or pasture",
+    "plain"
+   ]
+  },
+  "id": {},
+  "mg": {},
+  "mi": {
+   "whanga": [
+    "bay",
+    "harbour"
+   ]
+  }
+ }
+}

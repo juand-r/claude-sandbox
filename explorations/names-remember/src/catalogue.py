@@ -21,8 +21,8 @@ from lexicon import WORDS
 
 KEEP = 50                      # mean rating needed to be listed
 STRONG = 70
-SURVEY_NAME = {"GSI": "Geological Survey", "GSI2": "Geological Survey, phase 2", "WH": "Westport House", "NASC": "OPW, flood study",
-               "OPW": "OPW 2006-07", "TII": "Transport Infrastructure Ireland 2010-11", "CORK": "OPW Cork"}
+SURVEY_NAME = {"GSI": "Geological Survey 2015-17", "GSI2": "Geological Survey 2018", "WH": "Westmeath County Council 2020", "NASC": "Office of Public Works 2011",
+               "OPW": "Office of Public Works 2006-07", "TII": "Transport Infrastructure Ireland 2010-11", "CORK": "Office of Public Works, Cork 2007"}
 ESTATE = r"Country house|Demesne|Designed landscape|Landscape feature|tree-ring"
 FORT = {"lios": "lios, ringfort", "rath": "ráth, ringfort", "cathair": "cathair, stone fort", "caiseal": "caiseal, stone fort", "dun": "dún, fort"}
 
