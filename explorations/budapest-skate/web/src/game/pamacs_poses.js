@@ -124,7 +124,7 @@ function ride(T, s) {
   curve(T, s);
   over(T, s, s.brake, brake);
   over(T, s, smooth(0.45, 0.85, Math.abs(Math.sin(s.slip))) * smooth(1.5, 3, s.speed), powerslide);
-  T[P.hYaw] += 1.55 * Math.sign(s.slip) * smooth(1.9, 2.6, Math.abs(s.slip)); T[P.cYaw] += 0.45 * Math.sign(s.slip) * smooth(1.9, 2.6, Math.abs(s.slip));        // backwards: he looks where he goes
+  T[P.hYaw] += 1.35 * Math.sign(s.slip) * smooth(1.9, 2.6, Math.abs(s.slip)); T[P.cYaw] += 0.55 * Math.sign(s.slip) * smooth(1.9, 2.6, Math.abs(s.slip));        // backwards: he looks where he goes
   over(T, s, s.crouch, crouch);
   if (s.wobble > 0.01) wobble(T, s);
   if (s.act) ACTS[s.act](T, s, s.actT);
@@ -327,6 +327,7 @@ export function pose(T, s) {
   const pant = s.effort * (0.5 + 0.5 * wave(s.time * 2.6));
   STATES[s.state](T, s);
   if (s.state === 'ride') face(T, Math.max(T[P.mouth], 0.25 + 0.55 * s.effort + 0.15 * pant), Math.max(T[P.tongue], 0.2 + 0.8 * s.effort), T[P.eyes] === 0 && s.act === 'shake' ? 0 : 1, Math.max(T[P.peek], 0.8 * smooth(6, 12, s.speed)));
+  for (const i of SIDES) if (T[FOOT[i] + 7] === 1 && T[FOOT[i] + 1] > 0.005) T[FOOT[i] + 7] = 0;                // half of a step that begins or ends: this skate is above the ground
   // small things that never stop
   T[P.wag] += (0.10 + 0.25 * s.joy) * wave(s.time * (1.3 + 1.6 * s.joy)); T[P.tail] = 1 - 0.35 * smooth(4, 13, s.speed) + (s.state === 'air' ? 0.15 : 0);
   T[P.cPitch] += (0.6 + 1.6 * pant) * DEG * wave(s.time * lerp(0.34, 2.6, s.effort));

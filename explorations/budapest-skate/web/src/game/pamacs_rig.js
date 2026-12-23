@@ -55,6 +55,10 @@ function joint(a, b, l1, l2, to, mid) {
   for (let k = 0; k < 3; k++) mid[k] = a[k] + d[k] * x + q[k] * h;
 }
 
+// What can touch the ground in a roll: bone, place in it, radius with the coat
+const ROUND = [['head', 0, 0, 0, 0.13], ['chest', 0, 0.02, 0, 0.15], ['pelvis', 0, 0, 0, 0.14], ...SIDES.flatMap((i) => [['shin', 0, 0, 0, 0.055], ['fore', 0, -SIZE.fore, 0, 0.045], ...[0, 3].map((a) => ['skate', 0, SIZE.wheel, SIZE.axles[a], SIZE.wheel])].map(([n, ...x]) => [BONE[n] + i, ...x]))]
+  .map(([n, ...x]) => [(typeof n === 'string' ? BONE[n] : n) * 12, ...x]);
+
 // ---- how fast each number of a pose settles after a change: angular frequency (1/s) and damping (1 = no overshoot) ----
 const OMEGA = new Float64Array(COUNT).fill(13), ZETA = new Float64Array(COUNT).fill(0.85);
 const tune = (list, w, z) => { for (const k of list) { OMEGA[k] = w; ZETA[k] = z; } };
@@ -81,7 +85,7 @@ export class Rig {
       grab: null, stance: GRINDS.frontside, trickT: 0, grips: [null, null], act: null, actT: 0, toCamera: 0, effort: 0, joy: 0, blink: 1, look: { yaw: 0, pitch: 0, eyeX: 0, eyeY: 0 } };
     this.sway = [0, 0, 0]; this.swayV = [0, 0, 0];                 // his own weight, a little behind what the wheels do
     this.normal = [0, 1, 0]; this.up = [0, 1, 0]; this.decel = 0; this.fall = 14; this.key = ''; this.inAir = 0; this.wheels = [0, 0]; this.wheelV = [0, 0]; this.wag = [0, 0, 0, 0, 0];
-    this.footWas = [[0, 0], [0, 0]]; this.footYaw = [0, 0]; this.step = [0, 0]; this.nextAct = 4; this.fresh = true; this.touch = [[0, 0, 0], [0, 0, 0]]; this.drop = 0; this.turns = 0; this.lastGrip = [null, null]; this.contactWas = [0, 0];
+    this.footWas = [[0, 0], [0, 0]]; this.footYaw = [0, 0]; this.step = [0, 0]; this.nextAct = 4; this.fresh = true; this.touch = [[0, 0, 0], [0, 0, 0]]; this.drop = 0; this.lies = 0; this.turns = 0; this.lastGrip = [null, null]; this.contactWas = [0, 0];
   }
 
   act(name) { if (!(name in ACTS)) throw new Error(`Pamacs cannot "${name}". Known: ${Object.keys(ACTS).join(', ')}`); this.s.act = name; this.s.actT = 0; }
@@ -96,7 +100,7 @@ export class Rig {
     if (this.fresh) { O.fill(0); W.fill(0); } else {
       // A change of state, side or trick moves the target at once; the difference is kept and dies away (inertialization, Bollo 2018).
       // Not so the turns that the physics makes during a flight: they are followed as they are, unless it breaks one off.
-      const flying = s.state === 'air' && s.t > 0, sudden = (d) => (Math.abs(d) < (flying ? 1.2 : 0.6) ? 0 : d), key = [s.state, s.grab?.name, s.stance.y, s.lead, s.side, s.wallSide].join();
+      const flying = s.state === 'air' && s.t > 0, most = Math.max(0.1, (flying ? 50 : 25) * dt), sudden = (d) => (Math.abs(d) < most ? 0 : d), key = [s.state, s.grab?.name, s.stance.y, s.lead, s.side, s.wallSide].join();
       const aside = wrapAngle(yawBefore - this.yaw), ahead = wrapAngle(tumbleBefore - this.tumble);
       if (key !== this.key) for (let k = 0; k < COUNT; k++) { O[k] = before[k] - T[k]; W[k] = 0.6 * this.V[k]; }
       if (key !== this.key || sudden(aside)) { O[P.turn] = wrapAngle(before[P.turn] + (flying ? sudden(aside) : aside) - T[P.turn]); W[P.turn] = 0; }
@@ -227,7 +231,7 @@ export class Rig {
       let turn = d * X[o + 3];
       if (rolls) turn = this.rolling(p, i, x, z, turn, dt); else this.footYaw[i] = turn;
       this.footWas[i][0] = x; this.footWas[i][1] = z;
-      const y = X[o + 1] + this.bump(p, i, x, z, X[o + 7], dt, env);
+      const y = (rolls ? Math.max(0, X[o + 1]) : X[o + 1]) + this.bump(p, i, x, z, X[o + 7], dt, env);
       child(B, k, S, 0, x, 0, z, X[o + 4], turn, 0);
       // a skate boot does not bend sideways: the skate leans with the leg
       for (let c = 0; c < 3; c++) q[c] = hip[i][c] - B[k + 9 + c];
@@ -254,14 +258,24 @@ export class Rig {
       this.turnWheels(p, i, k, dt);
     }
     this.upperBody(B, I, X, s);
+    this.lie(B, s, dt);
+  }
+
+  // Rolling over the ground he touches it all the time with whatever is lowest; in a fall he bounces a little.
+  lie(B, s, dt) {
+    this.lies = damp(this.lies, s.state === 'bail' ? 1 : s.state === 'ride' ? s.over : 0, 22, dt); if (this.lies < 0.002) return;
+    const n = this.up, q = [0, 0, 0]; let low = 1e9;
+    for (const [bone, x, y, z, r] of ROUND) { point(B, bone, x, y, z, q); low = Math.min(low, q[0] * n[0] + q[1] * n[1] + q[2] * n[2] - r); }
+    const hop = s.state === 'bail' ? 0.11 * Math.abs(Math.sin(Math.PI * s.t / 0.29)) * Math.max(0, 1 - s.t / BAIL.rolled) : 0, up = this.lies * (hop - low);
+    for (let b = 0; b < BONES; b++) for (let k = 0; k < 3; k++) B[b * 12 + 9 + k] += up * n[k];
   }
 
   // The direction away from the wall that he rides on: the level part of the up vector.  The physics turns that vector softly from the ground
-  // to the wall, so at first only its change tells the direction.  null: not on a wall, or it has not begun to turn yet.
+  // to the wall, so at first only its change tells the direction.  null: not on a wall, or it has hardly begun to turn (for one or two frames).
   wallNormal(p) {
     if (p.state !== 'wall') { this.upBefore = [...p.up]; return null; }
-    const up = p.up, b = this.upBefore ?? [0, 1, 0], x = up[0] - b[0], z = up[2] - b[2], rest = 1 - smooth(0, 0.6, Math.hypot(x, z)), n = [up[0] - b[0] * rest, 0, up[2] - b[2] * rest];
-    if (Math.hypot(n[0], n[2]) < 1e-5) return this.wallN ?? null;
+    const up = p.up, b = this.upBefore ?? [0, 1, 0], turned = Math.hypot(up[0] - b[0], up[2] - b[2]), rest = 1 - smooth(0, 0.6, turned), n = [up[0] - b[0] * rest, 0, up[2] - b[2] * rest];
+    if (!this.wallN && turned < 0.06) return null;
     unit(n, 0); return n;
   }
 
@@ -270,7 +284,7 @@ export class Rig {
   alongWall(p, n, f, dt) {
     const v = p.vel, side = -n[2] * v[0] + n[0] * v[2], to = Math.atan2(side, v[1]);                       // angles from straight up towards (-nz, 0, nx)
     if (this.fresh || this.wallFirst) this.wayA = Math.atan2(-n[2] * f[0] + n[0] * f[2], -n[0] * f[0] - n[2] * f[2]);
-    if (Math.hypot(side, v[1]) > 0.5) this.wayA += wrapAngle(to - this.wayA + 1e-3) * (1 - Math.exp(-14 * dt));
+    if (Math.hypot(side, v[1]) > 0.5) this.wayA += clamp(wrapAngle(to - this.wayA + 1e-3) * (1 - Math.exp(-14 * dt)), -16 * dt, 16 * dt);
     this.way = [-n[2] * Math.sin(this.wayA), Math.cos(this.wayA), n[0] * Math.sin(this.wayA)];
   }
 

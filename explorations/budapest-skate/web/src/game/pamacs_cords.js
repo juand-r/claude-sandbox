@@ -156,6 +156,7 @@ export class Cords {
 
   step(h, f, sx, sy, sz, env) {
     const { N, root, was, seg, rad, layer, kind, first, on, capsMid: C, caps, capsWas, phase, table } = this, wet = env.wet ?? 0, floor = env.floor;
+    this.apart();                                                  // before the points are set to their distances, so that no cord ends up longer
     for (let i = 0; i < C.length; i++) C[i] = capsWas[i] + (caps[i] - capsWas[i]) * f;
     const wx = env.wind[0], wy = env.wind[1], wz = env.wind[2], hx = sx / h, hy = sy / h, hz = sz / h;   // wind and his own speed, m/s
     const ax0 = wx - hx, ay0 = wy - hy, az0 = wz - hz, air = Math.hypot(ax0, ay0, az0), lx = air > 0.1 ? -az0 / air : 1, lz = air > 0.1 ? ax0 / air : 0;          // across the stream of air
@@ -198,7 +199,7 @@ export class Cords {
         ex = (nx - ax) / L; ey = (ny - ay) / L; ez = (nz - az) / L; ax = nx; ay = ny; az = nz;
       }
     }
-    this.apart(); this.weave();
+    this.weave();
   }
 
   apart() {                                                        // neighbours in a ring do not lie inside each other
