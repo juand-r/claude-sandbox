@@ -104,8 +104,8 @@ test('settings: values are checked, kept, told and applied', () => {
   s.apply(); assert.equal(g.skate.simple, false); assert.equal(g.cam.fov, undefined, 'while skating the camera is not touched');
   g.mode = 'explore'; g.emit('mode', { mode: 'explore' }); assert.equal(g.cam.fov, 70 * DEG);
   s.set('quality', 'low'); assert.deepEqual(g.renderer.tiers, ['low']); assert.equal(g.save.kept.settings.quality, 'low'); assert.deepEqual(g.said.at(-1), ['setting', { key: 'quality', value: 'low' }]);
-  assert.throws(() => s.set('fov', 200)); assert.throws(() => s.set('colour', 1)); assert.throws(() => s.get('colour')); assert.equal(s.less, true, 'follows the system');
-  s.set('motion', 'full'); assert.equal(s.less, false);
+  assert.throws(() => s.set('fov', 200)); assert.throws(() => s.set('colour', 1)); assert.throws(() => s.get('colour')); assert.equal(s.calm, true, 'follows the system');
+  s.set('motion', 'full'); assert.equal(s.calm, false);
   g.save.kept = {}; g.emit('save', { what: 'cleared' }); assert.equal(g.save.kept.settings.fov, 70, 'a new game keeps the settings');
 });
 

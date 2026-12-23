@@ -1,6 +1,6 @@
 // The interface: decides which screen is open, who gets the keys, and passes the game's news to the pieces on the screen.
 //
-//   g.ui.screen                 'title' 'play' 'pause' 'settings' 'keys' 'credits' 'again' 'map' 'photo'; 'play' also while exploring: nothing is open
+//   g.ui.screen                 'title' 'play' 'pause' 'settings' 'keys' 'credits' 'again' 'map' 'photo' 'places' 'bar'; 'play' also while exploring: nothing is open
 //   g.ui.open('map')            opens a screen; g.ui.back() closes it
 //   g.ui.say(text, seconds)     a spoken line at the lower edge
 //   g.ui.travel({x, z, yaw, y, look})   brings the player or the walker to a place, with a soft change
@@ -10,7 +10,7 @@ import { h, flag } from './dom.js';
 import { Hud } from './hud.js';
 import { Menu } from './menu.js';
 import { MapPage } from './map_page.js';
-import { ExploreBar } from './explore_bar.js';
+import { ExploreBar, Places } from './explore_bar.js';
 import { Photo } from './photo.js';
 import { Touch } from './touch.js';
 import { TitleView } from './title_view.js';
@@ -21,7 +21,7 @@ import { readLayout } from './keys.js';
 import { note } from './trouble.js';
 import { BUTTONS } from '../core/input.js';
 
-const STILL = new Set(['pause', 'settings', 'keys', 'credits', 'again', 'map', 'photo']);         // behind these the world stands still
+const STILL = new Set(['pause', 'settings', 'keys', 'credits', 'again', 'map', 'photo', 'places']);        // behind these the world stands still; behind the bar the light moves
 const REPEAT = [0.42, 0.13];                                       // seconds until a held direction moves the focus again, then between two moves
 
 export class Ui {
@@ -31,8 +31,8 @@ export class Ui {
     this.g = g; this.screen = g.tool ? 'play' : 'title'; this.trail = []; this.hidden = false; this.deaf = false; this.on = !document.documentElement.classList.contains('tool');
     if (!this.on) return;
     this.root = document.getElementById('ui'); this.streets = new StreetMap(); this.travels = new Travel(g, this);
-    this.hud = new Hud(g, this); this.menu = new Menu(g, this); this.map = new MapPage(g, this); this.bar = new ExploreBar(g, this); this.photo = new Photo(g, this); this.touch = new Touch(g, this);
-    this.pages = { pause: this.menu, settings: this.menu, keys: this.menu, credits: this.menu, again: this.menu, map: this.map, photo: this.photo };
+    this.hud = new Hud(g, this); this.menu = new Menu(g, this); this.map = new MapPage(g, this); this.bar = new ExploreBar(g, this); this.places = new Places(g, this); this.photo = new Photo(g, this); this.touch = new Touch(g, this);
+    this.pages = { pause: this.menu, settings: this.menu, keys: this.menu, credits: this.menu, again: this.menu, map: this.map, photo: this.photo, bar: this.bar, places: this.places };
     this.parts = [this.hud, this.bar, this.touch, this.map, this.photo, this.menu, this.travels];
     this.listen();
   }
@@ -84,7 +84,7 @@ export class Ui {
   // ---- for the other parts ----
   say(text, seconds = 4) { if (this.on) this.hud.said.say(text, seconds); }
   travel(to) { if (this.on) this.travels.go(to); }
-  hide(on = !this.hidden) { if (!this.on) return; this.hidden = on; flag(this.root, 'bare', on); if (on) this.say('The interface is hidden. H brings it back.', 3); }
+  hide(on = !this.hidden) { if (!this.on) return; this.hidden = on; flag(this.root, 'bare', on); if (on) this.say(`${{ touch: 'A tap', pad: 'The menu' }[this.device] ?? 'H'} brings the interface back.`, 3); }
 
   // ---- input ----
   get device() { return this.g.input.device; }
@@ -92,7 +92,10 @@ export class Ui {
 
   listen() {
     const g = this.g, c = g.gpu.canvas;
-    c.addEventListener('click', () => { if (this.screen === 'play' && !g.input.captured && this.device !== 'touch' && !this.dragged) this.catch(); });
+    c.addEventListener('click', () => {
+      if (this.dragged) return; if (this.screen === 'bar') { this.back(); return; } if (this.screen !== 'play') return;
+      if (this.device !== 'touch') { if (!g.input.captured) this.catch(); } else if (this.hidden) this.hide(false);
+    });
     c.addEventListener('pointerdown', (e) => { this.dragged = false; this.pressed = [e.clientX, e.clientY]; if (e.pointerType === 'touch') g.input.device = 'touch'; });
     c.addEventListener('pointermove', (e) => { if (e.buttons && this.pressed && Math.hypot(e.clientX - this.pressed[0], e.clientY - this.pressed[1]) > 5) this.dragged = true; });
     document.addEventListener('pointerlockchange', () => {
@@ -102,7 +105,10 @@ export class Ui {
     document.addEventListener('pointerlockerror', () => { if (!this.refused) { this.refused = true; note('This page may not catch the mouse. Hold a button and drag to look around.', { time: 8 }); } });
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.screen === 'play' && g.mode === 'play') this.open('pause'); });
     // Keys that a button or a slider under the focus uses must not reach the game.
-    this.root.addEventListener('keydown', (e) => { if (/^(Space|Enter|Arrow|Home|End|Page)/.test(e.code)) { this.arrows(e); e.stopPropagation(); } });
+    this.root.addEventListener('keydown', (e) => {
+      if (/^(Space|Enter|Arrow|Home|End|Page)/.test(e.code)) { this.arrows(e); e.stopPropagation(); }
+      if (e.code === 'Escape' && e.target.matches('input') && this.screen !== 'title') { e.stopPropagation(); this.back(); }        // the game does not listen while a control has the focus
+    });
     addEventListener('keydown', (e) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input:not([type=range]), textarea, select')) return;
       if (e.code === 'KeyH' && this.screen === 'play') this.hide(); if (e.code === 'KeyO' && (this.screen === 'play' || this.screen === 'photo')) { if (this.screen === 'photo') this.back(); else this.open('photo'); }
@@ -118,7 +124,7 @@ export class Ui {
   get area() { return this.screen === 'title' ? document.getElementById('title') : this.pages[this.screen]?.el ?? this.root; }
 
   looks() {
-    const s = this.g.settings, e = document.documentElement; e.style.setProperty('--text', s.get('text')); e.classList.toggle('less', s.less);
+    const s = this.g.settings, e = document.documentElement; e.style.setProperty('--text', s.get('text')); e.classList.toggle('calm', s.calm);
   }
 
   // ---- every frame ----
@@ -127,7 +133,7 @@ export class Ui {
     const now = performance.now() / 1000, real = Math.min(0.1, now - (this.last ?? now)), i = g.input; this.last = now;
     if (this.screen === 'play') {
       if (this.deaf) this.deaf = BUTTONS.some((b) => i[b].down);   // the key that closed a page is still down: it is not a jump
-      else if (i.pause.pressed) this.open('pause'); else if (i.map.pressed) this.open('map');
+      else if (i.pause.pressed) this.open('pause'); else if (i.map.pressed) this.open('map'); else if (g.mode === 'explore' && i.interact.pressed) this.open('bar');
     } else this.steer(i, now);
     this.title?.update(real); for (const p of this.parts) p.update?.(real, now);
     if (this.screen !== 'play' || this.deaf || this.travels.busy) this.silence(i);
@@ -137,7 +143,7 @@ export class Ui {
   // A page is open: the gamepad moves the focus, presses and goes back.
   steer(i, now) {
     if (this.deaf) { this.deaf = BUTTONS.some((b) => i[b].down); return; }
-    if (i.pause.pressed || i.map.pressed && this.screen === 'map') { if (this.screen !== 'title') this.back(); return; }
+    if (i.pause.pressed || i.map.pressed && this.screen === 'map' || i.interact.pressed && this.screen === 'bar') { if (this.screen !== 'title') this.back(); return; }
     if (i.device !== 'pad' || this.pages[this.screen]?.ownPad) return;
     if (i.down.pressed && this.screen !== 'title') { this.back(); return; }
     if (i.jump.pressed) { document.activeElement?.click?.(); return; }

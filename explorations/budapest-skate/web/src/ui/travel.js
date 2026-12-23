@@ -4,7 +4,14 @@ import { note } from './trouble.js';
 import { DEG, wrapAngle } from '../core/math.js';
 
 const FADE = 0.38, FRAMES = 14, SLOW = 1.6, LONG = 25;             // seconds of the paper; frames before it goes; after so many seconds a line explains the wait, then a note
+const NEAR = 330, EXTRA = 3;                                       // metres around a place where the houses must be there; seconds that things of other parts (trees, lamps) are waited for after that
 const HIGH = 95, BACK = 170;                                       // where a flying visitor looks at a place from: metres above the ground and away from it
+
+// [how many regions of the city are there, how many are needed] around some places; what lies farther away is drawn as a simple shape until it arrives
+export function regionsNear({ city }, places, r = NEAR) {
+  let here = 0, all = 0; for (const x of city.index.regions) if (places.some((p) => city.distance(x, p) < r)) { all++; if (city.regions.get(x.rx + ',' + x.rn)?.state === 'ready') here++; }
+  return [here, all];
+}
 
 export class Travel {
   constructor(g, ui) { this.g = g; this.ui = ui; this.busy = false; this.job = null; }
@@ -31,7 +38,8 @@ export class Travel {
     if (j.step === 'cover' && (j.cover || j.t > FADE)) { j.step = 'wait'; j.t = 0; g.pause(false); g.skate?.hold?.(true); j.put(); return; }
     if (j.step === 'wait') {
       j.frames++; if (j.t > SLOW) text(this.line, 'The streets are being drawn'); if (j.t > LONG && !j.told) { j.told = true; note('This takes long. The connection may be slow.', { key: 'slow', time: 10 }); }
-      if (j.frames < 3 || g.features.some((f) => f.done === false) || !j.here()) { j.ready = j.frames; return; }
+      const [here, all] = regionsNear(g, [g.player?.pos ?? g.cam.pos]); if (j.frames < 3 || here < all || !j.here()) { j.ready = j.frames; j.there = j.t; return; }
+      if (j.t - j.there < EXTRA && g.features.some((f) => f !== g.city && f !== g.solid && f.done === false)) { j.ready = j.frames; return; }
       if (j.frames - j.ready < FRAMES) return;                     // a few frames for sharp edges
       j.step = 'show'; j.t = 0; g.skate?.hold?.(false); if (j.cover) ui.close(); flag(this.el, 'on', false);
     }

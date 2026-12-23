@@ -20,10 +20,18 @@ function noon(day) {                                               // the sun is
 // {rise, set, noon} in hours of the clock in Budapest (summer time from the end of March to the end of October)
 export function sun(day) { const n = noon(day); return { rise: passing(day, -0.83, n - 11, n), set: passing(day, -0.83, n, n + 11), noon: n }; }
 
-// The hours of the buttons.
+// The hours of the buttons.  Night is early enough that many windows are still lit.
 export function moments(day) {
   const { noon: n, set } = sun(day);
-  return { dawn: passing(day, 1.5, n - 11, n), noon: n, golden: passing(day, 6, n, n + 11), blue: passing(day, -4.5, n, n + 11), night: Math.min(23.5, Math.max(22, set + 2.4)) };
+  return { dawn: passing(day, 1.5, n - 11, n), noon: n, golden: passing(day, 6, n, n + 11), blue: passing(day, -4.5, n, n + 11), night: Math.min(23.5, Math.max(21.5, set + 2.4)) };
+}
+
+// Words along a ruler: each as near to its own point as its neighbours allow.  at: wanted middles, in order; wide: widths.  -> left edges
+export function spread(at, wide, gap, length) {
+  const left = at.map((x, i) => x - wide[i] / 2), n = left.length;
+  for (let i = 0, least = 0; i < n; i++) { left[i] = Math.max(left[i], least); least = left[i] + wide[i] + gap; }
+  for (let i = n - 1, most = length; i >= 0; i--) { left[i] = Math.min(left[i], most - wide[i]); most = left[i] - gap; }
+  return left;
 }
 
 // Colour of the sky for a height of the sun, for the band behind the hour slider: night, blue hour, red at the horizon, gold, day.

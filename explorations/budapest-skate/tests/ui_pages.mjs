@@ -1,0 +1,74 @@
+// Pictures of every screen of the interface on the demo page (no city needed), with checks that a machine can do:
+// nothing is cut off, nothing lies on top of something else, every text has a contrast of at least 4.5 to 1 against what is really behind it.
+//   node tests/ui_pages.mjs [--scenes map,pause] [--sizes 1280x720,390x844] [--out dir] [--css "extra rules"] [--quick]     --quick: no contrast
+import { createRequire } from 'module';
+import fs from 'fs';
+import path from 'path';
+import { slot, args } from '../tools/shot.mjs';
+import { serve } from '../tools/serve.mjs';
+
+const { chromium } = createRequire(new URL('../tools/shot.mjs', import.meta.url))('playwright');
+const SIZES = ['1920x1080', '1280x720', '390x844', '844x390', '820x1180'], LEAST = 4.5;
+const FINGERS = /^touch/, SETTLE = { map: 5200, 'map-walk': 5200, search: 6500, found: 6500, print: 1500, combo: 900, cover: 2600 };          // milliseconds until a scene stands still
+
+// Runs in the page: everything that carries text, with the paper it stands on.
+function survey() {
+  const seen = (e) => { for (let x = e; x && x !== document.documentElement; x = x.parentElement) { const s = getComputedStyle(x); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity < 0.06) return false; } return true; };
+  const W = innerWidth, H = innerHeight, box = (r) => [r.left, r.top, r.right, r.bottom], out = { texts: [], cut: [], blocks: [], size: [W, H] }, root = document.getElementById('ui');
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walker.nextNode());) {
+    const s = n.textContent.trim(), e = n.parentElement; if (!s || e.closest('svg, noscript') || !seen(e)) continue;
+    const range = document.createRange(); range.selectNodeContents(n); const c = getComputedStyle(e), holder = e.closest('.leaf, .index, .found, #places ul, .sheet, #bar.small'), rects = [...range.getClientRects()].filter((r) => r.width > 1);
+    const clip = holder?.getBoundingClientRect(), hidden = (r) => clip && (r.bottom > clip.bottom + 1 || r.top < clip.top - 1);
+    const paper = e.closest('.strip, .plate, .count, .hints, .combo, .thirteen li, .slip, .menu, .tool, .pad, .ticket, .book, .sheet, .print, #bar, .mark span, kbd')?.getBoundingClientRect();
+    for (const r of rects) {
+      if (hidden(r)) { if (r.right > clip.right + 1) out.cut.push([s, 'wider than its page']); continue; }
+      if (r.left < -0.5 || r.top < -0.5 || r.right > W + 0.5 || r.bottom > H + 0.5) out.cut.push([s, 'outside of the window', box(r).map(Math.round)]);
+      else if (paper && (r.left < paper.left - 1 || r.right > paper.right + 1 || r.top < paper.top - 3 || r.bottom > paper.bottom + 3)) out.cut.push([s, 'outside of its paper', box(r).map(Math.round), box(paper).map(Math.round)]);
+      out.texts.push({ s: s.slice(0, 40), color: c.webkitTextFillColor || c.color, box: box(r), size: parseFloat(c.fontSize) });
+    }
+  }
+  for (const i of root.querySelectorAll('input[type=search]')) if (seen(i)) out.texts.push({ s: i.value || i.placeholder, color: i.value ? getComputedStyle(i).color : getComputedStyle(i, '::placeholder').color, box: box(i.getBoundingClientRect()), size: 16, input: true });
+  const solid = '#title .word, #title .line, .ticket, #load, #foot, .dial, .task, .score .strip, .pot, .menu, .rate, .plate.in, .said, .hints, .combo, .mark b, #bar, #tag, .pad, .cartouche, .tools, .shut, .tip, .source, .panel, .print, .slip, .ruler .word, .ruler .sun span, .stick';
+  const covered = document.querySelector('.page:not([hidden]):not(#map):not(#photo)'), list = [...root.querySelectorAll(solid)].filter((e) => seen(e) && e.getClientRects().length && (!covered || covered.contains(e) || e.closest('#notes')));
+  for (let a = 0; a < list.length; a++) for (let b = a + 1; b < list.length; b++) {
+    if (list[a].contains(list[b]) || list[b].contains(list[a])) continue; const p = list[a].getBoundingClientRect(), q = list[b].getBoundingClientRect(), x = Math.min(p.right, q.right) - Math.max(p.left, q.left), y = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
+    const name = (e) => (e.id ? '#' + e.id : '.' + [...e.classList].join('.')) + ' "' + e.textContent.trim().slice(0, 18) + '"'; if (x > 1.5 && y > 1.5) out.blocks.push(`${name(list[a])} and ${name(list[b])} overlap by ${Math.round(x)} x ${Math.round(y)}`);
+  }
+  return out;
+}
+
+// Runs in an empty page: worst contrast of each text against the picture without texts.
+async function contrasts([url, texts, W]) {
+  const i = new Image(); i.src = url; await i.decode(); const c = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height }).getContext('2d', { willReadFrequently: true }); c.drawImage(i, 0, 0); const k = i.width / W;
+  const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }, lum = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  return texts.map((t) => {
+    const [x0, y0, x1, y1] = t.box.map((v) => Math.round(v * k)), w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0), d = c.getImageData(x0, y0, w, h).data, [r, g, b] = t.color.match(/[\d.]+/g).map(Number), a = lum(r, g, b), all = [];
+    for (let p = 0; p < d.length; p += 4 * Math.max(1, Math.floor(w * h / 3000))) { const l = lum(d[p], d[p + 1], d[p + 2]); all.push((Math.max(a, l) + 0.05) / (Math.min(a, l) + 0.05)); }
+    all.sort((p, q) => p - q); return all[Math.floor(all.length * 0.04)];                             // a thin pencil line behind a letter does not matter
+  });
+}
+
+const a = args(process.argv.slice(2)), sizes = a.sizes?.split(',') ?? SIZES, out = a.out ?? path.join(process.env.TMPDIR ?? '/tmp', 'pamacs-ui'); fs.mkdirSync(out, { recursive: true });
+const release = await slot(), { server, port } = await serve(), browser = await chromium.launch(), bad = []; let count = 0, worst = [99];
+try {
+  const plain = await browser.newPage(), names = await (async () => { const p = await browser.newPage(); p.on('pageerror', (e) => console.error('[page error]', e.message)); await p.goto(`http://127.0.0.1:${port}/src/ui/demo.html`); await p.waitForFunction(() => window.demo); const l = await p.evaluate(() => window.demo.scenes); await p.close(); return l; })();
+  for (const size of sizes) {
+    const [width, height] = size.split('x').map(Number), phone = Math.min(width, height) < 500;
+    for (const scene of a.scenes?.split(',') ?? names) {
+      if (!names.includes(scene)) throw new Error(`No scene is called ${scene}`); if (!a.scenes && FINGERS.test(scene) && width > 1000 && height < width) continue;
+      const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: phone ? 2 : 1, hasTouch: phone, isMobile: phone }), page = await context.newPage(), say = (...x) => { bad.push([size, scene, ...x]); };
+      page.on('pageerror', (e) => say('error', e.message)); page.on('console', (m) => { if (m.type() === 'error') say('console', m.text()); });
+      await page.goto(`http://127.0.0.1:${port}/src/ui/demo.html`); await page.waitForFunction(() => window.demo); if (a.css) await page.addStyleTag({ content: a.css });
+      await page.evaluate((s) => window.demo.scene(s), scene); await page.waitForTimeout(SETTLE[scene] ?? 1100); await page.screenshot({ path: path.join(out, `${scene}_${size}.png`) }); count++;
+      const s = await page.evaluate(survey); for (const c of s.cut) say('cut', ...c); for (const b of s.blocks) say('overlap', b);
+      if (!a.quick) {
+        await page.addStyleTag({ content: '#ui *, #ui *::before, #ui *::after, #ui *::placeholder { transition: none !important; } #ui *:not(svg):not(svg *) { color: transparent !important; -webkit-text-fill-color: transparent !important; }' }); await page.waitForTimeout(60);
+        const url = 'data:image/png;base64,' + (await page.screenshot()).toString('base64'), c = await plain.evaluate(contrasts, [url, s.texts, width]);
+        c.forEach((v, i) => { if (v < worst[0]) worst = [v, size, scene, s.texts[i].s]; if (v < LEAST) say('contrast', v.toFixed(2), s.texts[i].s, s.texts[i].color); });
+      }
+      await context.close();
+    }
+  }
+} finally { await browser.close(); server.close(); release(); }
+const lines = [...new Set(bad.map((b) => b.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' | ')))]; console.log(lines.slice(0, 120).join('\n')); console.log(`${count} pictures in ${out}, ${lines.length} complaints, lowest contrast ${worst.map((v) => (typeof v === 'number' ? v.toFixed(2) : v)).join(' ')}`); process.exitCode = lines.length ? 1 : 0;

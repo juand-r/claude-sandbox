@@ -23,7 +23,7 @@ export class Menu {
     const { g, ui } = this, title = g.mode === 'title', play = g.mode === 'play', go = (n) => () => (n === this.name ? null : ui.open(n));
     const item = (label, fn, key = '') => h('li', {}, button(label, fn, { 'aria-current': key && key === name ? 'page' : null }));
     const items = [
-      item(title ? 'Back to the title' : play ? 'Skate on' : 'Go on', () => ui.close(), title ? '' : 'pause'), !title && item('Map', go('map')), item('Keys', go('keys'), 'keys'), item('Settings', go('settings'), 'settings'), !title && item('Photo', go('photo')),
+      item(title ? 'Back to the title' : play ? 'Skate on' : 'Go on', () => ui.close(), title ? '' : 'pause'), !title && item('Map', go('map')), item('Keys', go('keys'), 'keys'), item('Settings', go('settings'), 'settings'), !title && item('Photo', go('photo')), ui.hidden && item('Show the interface', () => { ui.close(); ui.hide(false); }),
       !title && item(play ? 'Explore from here' : 'Skate from here', () => this.change()), g.save && item('Start again', go('again'), 'again'), item('Credits', go('credits'), 'credits'), !title && item('To the title', () => ui.leave()),
     ];
     this.index.replaceChildren(h('ul', {}, ...items.filter(Boolean)), h('div', { class: 'edge' }, this.fullButton('link') ?? ''));

@@ -48,7 +48,7 @@ export class MapPage {
   }
   home(now) { const p = this.me(); this.look(p[0], p[2], Math.min(this.w, this.h) / 2600, now); }
   whole() { this.look((CITY.x0 + CITY.x1) / 2, (CITY.z0 + CITY.z1) / 2, Math.min(this.w / (CITY.x1 - CITY.x0), this.h / (CITY.z1 - CITY.z0)) * 0.96); }
-  look(x, z, s, now = false) { this.to = { x, z, s: clamp(s, ...SCALE) }; if (now || this.g.settings.less) this.at = { ...this.to }; this.dirty = true; }
+  look(x, z, s, now = false) { this.to = { x, z, s: clamp(s, ...SCALE) }; if (now || this.g.settings.calm) this.at = { ...this.to }; this.dirty = true; }
   zoom(k, px = this.w / 2, py = this.h / 2) { const t = this.to, s = clamp(t.s * k, ...SCALE), x = t.x + (px - this.w / 2) / t.s, z = t.z + (py - this.h / 2) / t.s; this.to = { x: x - (px - this.w / 2) / s, z: z - (py - this.h / 2) / s, s }; this.keep(); }
   keep() { this.to.x = clamp(this.to.x, CITY.x0, CITY.x1); this.to.z = clamp(this.to.z, CITY.z0, CITY.z1); this.dirty = true; }
   world(px, py) { return [this.at.x + (px - this.w / 2) / this.at.s, this.at.z + (py - this.h / 2) / this.at.s]; }

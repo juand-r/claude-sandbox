@@ -41,7 +41,7 @@ export class ResolutionControl {
 }
 
 // ---- what the player can choose ----
-//   g.settings.get('fov')   g.settings.set('fov', 70)   message `setting` {key, value}   g.settings.less: less motion is wanted
+//   g.settings.get('fov')   g.settings.set('fov', 70)   message `setting` {key, value}   g.settings.calm: less motion is wanted   g.settings.fov: field of view in radians
 // Each entry: the value at the start, then what is allowed: a list, or a range [from, to].
 export const CHOICES = {
   quality: ['auto', ['auto', ...Object.keys(TIERS)]],
@@ -77,7 +77,8 @@ export class Settings {
   }
 
   get tier() { return this.values.quality === 'auto' ? this.g.guess : this.values.quality; }
-  get less() { return this.values.motion === 'less' || this.values.motion === 'system' && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  get fov() { return this.values.fov * DEG; }
+  get calm() { return this.values.motion === 'less' || this.values.motion === 'system' && matchMedia('(prefers-reduced-motion: reduce)').matches; }
 
   apply() { for (const k of ['resolution', 'fov', 'look', 'invert', 'tricks']) this.show(k); }
 
@@ -86,7 +87,7 @@ export class Settings {
     const { g, values: v } = this, r = g.renderer;
     if (key === 'quality') r.setTier(this.tier);
     if (key === 'resolution' && r.control.share !== v.resolution) { r.control.limit(v.resolution); r.W = 0; }
-    if (key === 'fov' && g.mode === 'explore' && !g.tool) g.cam.fov = v.fov * DEG;                       // while skating the camera of game/chase.js reads it
+    if (key === 'fov' && g.mode === 'explore' && !g.tool) g.cam.fov = this.fov;                       // while skating the camera of game/chase.js reads it
     if (key === 'look') g.input.sensitivity = v.look;
     if (key === 'invert') g.input.invert = v.invert;
     if (key === 'tricks' && g.skate) g.skate.simple = v.tricks === 'simple';

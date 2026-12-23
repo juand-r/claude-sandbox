@@ -4,7 +4,6 @@ import { h, svg, text, flag, style, hide } from './dom.js';
 import { MiniMap } from './minimap.js';
 import { Hints } from './hints.js';
 import { aim, distance } from './aim.js';
-import { nameOf } from './keys.js';
 import { clamp } from '../core/math.js';
 
 const NUMBER = new Intl.NumberFormat('en-GB', { useGrouping: true }), number = (n) => NUMBER.format(Math.round(n)).replaceAll(',', '\u202f');        // thin spaces, as in Hungary
@@ -12,8 +11,8 @@ const AWAKE = 7;                                                   // seconds th
 const MOVES = 4;                                                   // last moves of a combo that are written out
 const LINE = 2.4;                                                  // seconds of a full pencil line under the combo (RULES.hold in game/score.js)
 const PLATE = 3.4, AGAIN = 150;                                    // a sign stays so long; the same street is announced again after so many seconds
+const REST = 2.5;                                                  // who stands still so long wants to read: everything comes back
 const HERE = 14, LOOK = 0.4;                                       // metres to the middle of a street; seconds between two looks at the map
-const ROMAN = ['I', 'II', 'III', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV'];
 
 export class Hud {
   constructor(g, ui) { this.g = g; this.ui = ui; }
@@ -42,8 +41,8 @@ export class Hud {
     const { g, ui } = this, play = g.mode === 'play';
     flag(this.el, 'play', play); hide(this.el, g.mode === 'title');
     this.said.update(dt); if (g.mode === 'title') return;
-    if (ui.screen === 'play') { this.sleep(dt); this.plate.update(dt); this.hints.update(dt); this.mini.update(dt, now); if ((this.look = (this.look ?? 0) - dt) <= 0) { this.look = LOOK; this.streets(now); } }
-    if (play) { this.tell(); this.combo.update(dt); }
+    if (ui.screen === 'play' || ui.screen === 'bar') { this.sleep(dt); this.plate.update(dt); this.hints.update(dt); this.mini.update(dt, now); if ((this.look = (this.look ?? 0) - dt) <= 0) { this.look = LOOK; this.streets(now); } }
+    if (play) { this.tell(); this.combo.update(dt); this.still = g.player?.speed > 0.6 ? 0 : (this.still ?? 0) + dt; if (this.still > REST) { this.wake(this.task, 1); this.wake(this.score, 1); } }
     this.speed(dt);
   }
 
@@ -60,7 +59,7 @@ export class Hud {
     if (step !== this.step.shown) this.wake(this.task, 12);
     text(this.title, title); text(this.step, step); text(this.count, count); text(this.clock, clock); text(this.hint, aside); hide(this.hint, !aside); hide(this.count.parentNode, !count && !clock);
     hide(this.task, !step); flag(this.task, 'free', !a); flag(this.clock, 'late', a?.left < 10);
-    if (s) { const p = number(s.points); if (p !== this.points.shown) { if (this.points.shown) this.wake(this.score); text(this.points, p); } this.pot.fill(s.pot, s.wide); }
+    if (s) { const p = number(s.points); if (p !== this.points.shown) { if (this.points.shown) this.wake(this.score); text(this.points, p); } this.pot.fill(s.pot, s.wide); flag(this.pot.el, 'near', s.pot > 0.6 || s.wide > 0); }
   }
 
   mission({ what }) {
@@ -101,8 +100,8 @@ class Mark {
   place() {
     const { g, el } = this, a = g.missions?.active, o = !a && g.missions?.offers?.find((x) => !x.result) || !a && g.missions?.next, t = a ? a.target : o?.start;
     const show = g.mode === 'play' && this.ui.screen === 'play' && !!t && !g.districts?.show; hide(el, !show); if (!show) return;
-    const w = g.gpu.canvas.clientWidth, H = g.gpu.canvas.clientHeight, u = this.unit ??= parseFloat(getComputedStyle(el).fontSize), p = this.at;
-    if (this.w !== w || this.h !== H) { this.w = w; this.h = H; this.unit = null; this.edge = { l: u * 3, r: u * 3, t: u * 4, b: u * (H < 480 ? 3 : 6) }; }
+    const w = g.gpu.canvas.clientWidth, H = g.gpu.canvas.clientHeight, size = g.settings.get('text'), p = this.at;
+    if (this.w !== w || this.h !== H || this.size !== size) { this.w = w; this.h = H; this.size = size; const u = parseFloat(getComputedStyle(document.documentElement).fontSize); this.edge = { l: u * 3, r: u * 3, t: Math.min(u * 13, H * 0.34), b: Math.min(u * 6, H * 0.2) }; }        // free of what stands at the border
     this.goal[0] = t[0]; this.goal[1] = t[1] + LIFT; this.goal[2] = t[2]; g.cam.aspect = w / H;
     aim(g.cam, this.goal, w, H, this.edge, p);
     el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`; flag(el, 'out', !p.inside); if (!p.inside) this.arrow.style.transform = `rotate(${p.turn.toFixed(2)}rad)`;
@@ -162,4 +161,3 @@ class Said {
   }
 }
 
-export { ROMAN, nameOf };
