@@ -90,7 +90,7 @@ export class City {
         return [x0 - MARGIN, Math.min(gy[0], b[0]), z1 - TILE - MARGIN, x0 + TILE + MARGIN, Math.max(gy[1], b[1]), z1 + MARGIN];
       });
       r.solid = { ground: d.ground, walls: d.walls, roofs: d.roofs };  // kept for collisions
-      r.state = 'ready'; r.data = { meta: d.meta, firstBuilding: d.firstBuilding, table: d.table };
+      r.state = 'ready'; r.data = { meta: d.meta, firstBuilding: d.firstBuilding, table: d.table, trees: d.trees };
       for (const f of this.listeners) f(r);
       this.g.renderer.shadows.cityDirty = true;
     });

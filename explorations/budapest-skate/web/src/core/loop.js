@@ -6,6 +6,7 @@ import { guessTier, TIERS } from './settings.js';
 import { DEG, lerp, smooth, clamp } from './math.js';
 import { sunPosition } from '../render/atmosphere.js';
 import { FEATURES } from '../features.js';
+import { seasonAt } from './season.js';
 import { Input } from './input.js';
 
 export class Game {
@@ -52,8 +53,7 @@ export class Game {
     this.night = smooth(0.5, -5, el);
     const h = c.hour, late = h < 5 ? 0.12 : h < 7 ? lerp(0.12, 0.45, (h - 5) / 2) : h < 21.5 ? 0.62 : lerp(0.62, 0.12, clamp((h - 21.5) / 3.5, 0, 1));
     this.windows = late * smooth(6, -4, el);
-    const d = c.day;                                               // leaves: out by the end of April, coloured in October, gone by late November
-    this.season = [smooth(88, 122, d) * (1 - smooth(300, 332, d)), smooth(262, 300, d), clamp(smooth(170, 215, d) - smooth(250, 290, d), 0, 1)];
+    this.season = seasonAt(c.day);
     this.sky.update(c, this.air);
   }
 

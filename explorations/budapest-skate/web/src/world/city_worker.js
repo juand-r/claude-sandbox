@@ -1,5 +1,6 @@
 // Loads region files off the main thread and turns them into arrays that go to the graphics chip unchanged.
 import { load } from '../core/container.js';
+import { placeTrees } from './tree_field.js';
 
 const u16 = (a) => new Uint16Array(a.buffer, a.byteOffset, a.length);
 
@@ -49,6 +50,7 @@ async function region({ url, id }) {
     out.table = a.bt.slice();
     move.push(out.walls.vb, out.walls.ib.buffer, out.roofs.vb, out.roofs.ib.buffer, out.table.buffer);
   }
+  if (a.trp) { out.trees = placeTrees(a, out.ground, meta); move.push(out.trees.rec.buffer); }
   if (a.sky) { out.sky = a.sky.slice(); move.push(out.sky.buffer); }
   postMessage(out, move);
 }

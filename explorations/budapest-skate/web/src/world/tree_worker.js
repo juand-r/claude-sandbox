@@ -57,8 +57,19 @@ export function build(a, m, level) {
     for (let c = 0; c < 4; c++) { U.set(card.subarray(i * 4, i * 4 + 4), (v + c) * 10); B.set([e[0], e[1], e[2], e[3], e[4], e[5], e[7], e[8], e[9], e[10], c | e[6] << 2, 0], (v + c) * STRIDE + 8); }
     idx[k++] = v; idx[k++] = v + 1; idx[k++] = v + 2; idx[k++] = v; idx[k++] = v + 2; idx[k++] = v + 3; v += 4;
   }
-  return { vb: out, ib: idx };
+  return { vb: out, ib: idx, size: extent(card, ci, c0, cn, box) };
 }
+
+// Highest point and largest distance from the axis: the frame of the pictures that stand for the tree in the distance.
+function extent(card, ci, first, n, box) {
+  let top = 0, wide = 0;
+  for (let i = first; i < first + n; i++) {
+    const s = card[i * 4 + 3] / 65535 * box, d = unoct(ci[i * 11], ci[i * 11 + 1]), p = [0, 1, 2].map((c) => (card[i * 4 + c] / 65535 - (c === 1 ? 0.06 : 0.5)) * box);
+    for (const [k, w] of [[0, 0.2], [0.6, 0.42], [0.95, 0.15]]) { top = Math.max(top, p[1] + d[1] * s * k + w * s * Math.hypot(d[0], d[2])); wide = Math.max(wide, Math.hypot(p[0] + d[0] * s * k, p[2] + d[2] * s * k) + w * s * 0.8); }
+  }
+  return { top: top * 1.01, wide: wide * 1.01 };
+}
+const unoct = (u, v) => { const x = u / 127.5 - 1, z = v / 127.5 - 1, y = 1 - Math.abs(x) - Math.abs(z), t = Math.max(-y, 0), a = x + (x >= 0 ? -t : t), b = z + (z >= 0 ? -t : t), l = Math.hypot(a, y, b); return [a / l, y / l, b / l]; };
 
 // ---- pictures ----
 async function grey(url) {

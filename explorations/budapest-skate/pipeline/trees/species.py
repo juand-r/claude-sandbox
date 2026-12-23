@@ -2,6 +2,8 @@
 
 The species codes are those of pipeline/objects_species.py (39 species of Budapest).  Several species share a shape.
 """
+import numpy as np
+
 from grow import Habit as H
 
 # name: (habit, leaf kind, twig cards near, size of a card against the cell of its leaf kind, kind of twig arrangement, options)
@@ -40,10 +42,19 @@ MODELS = {
 BARKS = ["plane", "hackberry", "furrowed", "deep", "smooth", "pine", "birch"]
 
 
+def darker(hex_, k):
+    """The colours below were chosen by eye from pictures of sunlit crowns; as a share of reflected light green leaves are darker (8 to 10 percent in the green)."""
+    c = np.array([int(hex_[i:i + 2], 16) for i in (1, 3, 5)]) / 255
+    l = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4) * k
+    l = l + (l.mean() - l) * 0.12
+    s = np.where(l <= 0.0031308, l * 12.92, 1.055 * l ** (1 / 2.4) - 0.055)
+    return "#" + "".join(f"{round(float(v) * 255):02x}" for v in s)
+
+
 def look(leaf, bark, summer, autumn, autumn2, spring="#86a045", wood=("#4a443c", "#8f8779"), under=1.25, shift=0, evergreen=False, keep=0.0, dense=1.0):
     """under: brightness of the lower side of the leaves; shift: days that this species is later (+) or earlier (-) than the calendar of the game;
     keep: share of dead leaves that stay on in winter; dense: share of the twigs that are drawn."""
-    return dict(leaf=leaf, bark=bark, summer=summer, autumn=autumn, autumn2=autumn2, spring=spring, wood=wood, under=under, shift=shift, evergreen=evergreen, keep=keep, dense=dense)
+    return dict(leaf=leaf, bark=bark, summer=darker(summer, 0.55), autumn=darker(autumn, 0.75), autumn2=darker(autumn2, 0.75), spring=darker(spring, 0.62), wood=wood, under=under, shift=shift, evergreen=evergreen, keep=keep, dense=dense)
 
 
 GREY = ("#45423d", "#8d877c")
