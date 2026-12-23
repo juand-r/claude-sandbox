@@ -108,8 +108,8 @@ export class Edges {
 
   // ---- questions ----
   near(p, r, fn) {
-    for (const s of this.list) {
-      const b = s.box;
+    for (let l = 0; l < this.list.length; l++) {
+      const s = this.list[l], b = s.box;
       if (!s.n || p[0] + r < b[0] || p[0] - r > b[3] || p[1] + r < b[1] || p[1] - r > b[4] || p[2] + r < b[2] || p[2] - r > b[5]) continue;
       const i0 = Math.max(0, Math.floor((p[0] - r - b[0]) / CELL)), i1 = Math.min(s.nx - 1, Math.floor((p[0] + r - b[0]) / CELL)), j0 = Math.max(0, Math.floor((p[2] - r - b[2]) / CELL)), j1 = Math.min(s.nz - 1, Math.floor((p[2] + r - b[2]) / CELL)), m = ++s.mark, P = s.P;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (let c = j * s.nx + i, k = s.start[c]; k < s.start[c + 1]; k++) {

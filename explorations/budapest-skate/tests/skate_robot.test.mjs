@@ -28,10 +28,10 @@ for (const [name, player, simple] of [['random, simple mode', randomPlayer, true
   });
 }
 
-test('a step of the physics costs little and leaves nothing behind for the collector', async () => {
+test('skating and camera cost little and keep no memory', async () => {
   const { setFlagsFromString } = await import('node:v8'), { runInNewContext } = await import('node:vm'); setFlagsFromString('--expose-gc'); const gc = runInNewContext('gc');
   const g = new Game([Edges, Skate, Chase]); await g.load(regions.slice(0, 1)); await g.init(); const [x, z, yaw] = places(g, 1, 3)[0]; g.skate.place(x, z, yaw); for (let i = 0; i < 400 && (g.skate.waiting || !g.solid.done); i++) g.frame(0);
-  const input = g.input, roll = (n) => { for (let i = 0; i < n; i++) { input.fingers.move[0] = Math.sin(i / 40) * 0.8; input.fingers.move[1] = 1; input.move[0] = input.fingers.move[0]; input.move[1] = 1; g.skate.update(g, 1 / 60); g.chase.update(g, 1 / 60); } };
-  roll(3000); gc(); const before = process.memoryUsage().heapUsed, c = process.cpuUsage(); roll(6000); const d = process.cpuUsage(c), left = (process.memoryUsage().heapUsed - before) / 6000;
-  console.log(`skating and camera: ${((d.user + d.system) / 6000).toFixed(1)} microseconds a frame, ${left.toFixed(0)} bytes a frame`); assert.ok(left < 400, `${left} bytes a frame`);
+  const input = g.input, roll = (n) => { for (let i = 0; i < n; i++) { input.fingers.move[0] = Math.sin(i / 40) * 0.8; input.fingers.move[1] = 1; input.move[0] = input.fingers.move[0]; input.move[1] = 1; g.skate.update(g, 1 / 60); g.chase.update(g, 1 / 60); } g.log.length = 0; gc(); return process.memoryUsage().heapUsed; };
+  roll(9000); const before = roll(9000), c = process.cpuUsage(), kept = (roll(9000) - before) / 9000, d = process.cpuUsage(c);
+  console.log(`skating and camera: ${((d.user + d.system) / 9000).toFixed(1)} microseconds a frame, ${kept.toFixed(1)} bytes a frame are kept`); assert.ok(kept < 20, `${kept} bytes a frame`);
 });

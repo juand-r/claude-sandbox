@@ -58,7 +58,8 @@ export class CollisionWorld {
 
   down(x, z, y, out) {
     let best = -1e9;
-    for (const c of this.list) {
+    for (let l = 0; l < this.list.length; l++) {
+      const c = this.list[l];
       if (x < c.x0 || x > c.x1 || z < c.z0 || z > c.z1 || y < c.y0 || best > c.y1) continue;
       const cell = clampI((z - c.z0) / CELL, c.nz) * c.nx + clampI((x - c.x0) / CELL, c.nx), T = c.tri;
       for (let k = c.start[cell]; k < c.start[cell + 1]; k++) {
@@ -78,7 +79,8 @@ export class CollisionWorld {
 
   ray(o, d, far, out) {
     let best = far, hit = null, tri = 0;
-    for (const c of this.list) {
+    for (let l = 0; l < this.list.length; l++) {
+      const c = this.list[l];
       // clip the ray to the box of the chunk
       let t0 = 0, t1 = best;
       for (let a = 0; a < 3; a++) {
@@ -115,7 +117,8 @@ export class CollisionWorld {
   }
 
   sphere(p, r, cb) {
-    for (const c of this.list) {
+    for (let l = 0; l < this.list.length; l++) {
+      const c = this.list[l];
       if (p[0] + r < c.x0 || p[0] - r > c.x1 || p[2] + r < c.z0 || p[2] - r > c.z1 || p[1] + r < c.y0 || p[1] - r > c.y1) continue;
       const i0 = clampI((p[0] - r - c.x0) / CELL, c.nx), i1 = clampI((p[0] + r - c.x0) / CELL, c.nx), j0 = clampI((p[2] - r - c.z0) / CELL, c.nz), j1 = clampI((p[2] + r - c.z0) / CELL, c.nz), m = ++this.mark, T = c.tri;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {

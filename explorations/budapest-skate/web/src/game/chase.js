@@ -126,11 +126,11 @@ export class Chase {
     // time, so it starts early and moves evenly instead of jumping when the wall is there.  What lies farther ahead is less certain and brings it less near.
     const rate = dt > 0 ? clamp(wrapAngle(yaw - this.yawWas) / dt, -SWING, SWING) : 0; this.yawWas = yaw; this.rate = damp(this.rate, rate, 12, dt);
     let rush = 0, near = free;
-    for (const t of LATER) {
-      const f = this.future; for (let i = 0; i < 3; i++) f[i] = pivot[i] + p.vel[i] * t;
+    for (let k = 0; k < LATER.length; k++) {
+      const t = LATER[k], f = this.future; for (let i = 0; i < 3; i++) f[i] = pivot[i] + p.vel[i] * t;
       if (p.state === 'air') f[1] -= FEEL.fall / 2 * t * t * (1 - p.glide);
       const stop = this.between(pivot[0], pivot[1], pivot[2], f); if (stop) { if (this.hit.n[1] < 0.5) break; for (let i = 0; i < 3; i++) f[i] = this.hit.p[i] + this.hit.n[i] * HIGH; }          // he lands before that
-      for (const [a, b] of FEELERS) { this.aim(yaw + this.rate * t + a, pitch + b); const d = Math.max(this.glance(f, full), t * 4.5); near = Math.min(near, d); rush = Math.max(rush, (this.dist - d) / t); }
+      for (let j = 0; j < FEELERS.length; j += 2) { this.aim(yaw + this.rate * t + FEELERS[j], pitch + FEELERS[j + 1]); const d = Math.max(this.glance(f, full), t * 4.5); near = Math.min(near, d); rush = Math.max(rush, (this.dist - d) / t); }
       if (stop) break;
     }
     this.aim(yaw, pitch);
@@ -160,8 +160,8 @@ export class Chase {
   choose(p, full) {
     const f = this.future; for (let i = 0; i < 3; i++) f[i] = this.pivot[i] + p.vel[i] * 0.22;
     const later = !this.between(this.pivot[0], this.pivot[1], this.pivot[2], f), was = this.view, own = this.looking || p.state === 'wall'; let best = -9;
-    for (const v of VIEWS) {
-      if (own && v !== VIEWS[0]) break;                            // the player looks himself; on a wall there is always room
+    for (let j = 0; j < (own ? 1 : VIEWS.length); j++) {
+      const v = VIEWS[j];                            // the player looks himself; on a wall there is always room
       this.aim(this.yaw + v.side, Math.max(this.pitch - v.down, -1.35)); f[0] = this.pivot[0] + p.vel[0] * 0.22; f[1] = this.pivot[1] + p.vel[1] * 0.22; f[2] = this.pivot[2] + p.vel[2] * 0.22;
       const now = this.glance(this.pivot, full), score = Math.min(1, Math.min(now, later ? this.glance(f, full) + 0.8 : now) / (full * 0.8)) - v.cost + (v === was ? 0.08 : 0);
       if (score > best) { best = score; this.view = v; }
@@ -207,6 +207,6 @@ export class Chase {
     c.yaw = wrapAngle(s.yaw + wrapAngle(yaw - s.yaw) * u); c.pitch = lerp(s.pitch, pitch, u); c.roll = 0; c.fov = lerp(c.fov, g.settings?.fov ?? FOV, u);
   }
 }
-const FEELERS = [[-0.07, 0], [0.07, 0], [0, 0.06]], LATER = [0.07, 0.16, 0.27, 0.4, 0.55];                          // radians to both sides and below, as wide as the camera; seconds
+const FEELERS = [-0.07, 0, 0.07, 0, 0, 0.06], LATER = [0.07, 0.16, 0.27, 0.4, 0.55];                                // radians sideways and down, as wide as the camera; seconds
 const step = (x, to, rate, dt) => x + clamp((to - x) * rate, -2, 2) * dt;                         // towards `to`, but not faster than 2 rad/s
 const ball = (s) => Math.min(BALL, 0.08 + s * 0.2);                // small beside him, where a wall may be near

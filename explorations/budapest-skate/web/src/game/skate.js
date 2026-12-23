@@ -20,6 +20,7 @@ import { newCursor } from '../world/edges.js';
 const START = { x: 1090, z: -420, yaw: 1 };                        // used when nobody has called place(): beside the Basilica
 const SAFE = 24, SAFE_WAY = 4;                                     // places that he remembers, metres between two of them
 const NEAR = 0.8;                                                  // metres from the middle of his body to something that he only just misses
+const SOFT = 0.6;                                                  // metres by which the picture may differ from the physics while a correction fades
 const STUCK = 5, STUCK_WAY = 1.2;                                  // seconds within so many metres although he wants to move
 const FROZEN = new Set(['pause', 'map', 'settings', 'photo', 'credits']);                    // screens of the interface behind which time stands still
 // What is interpolated for the picture.
@@ -104,7 +105,7 @@ export class Skate {
     STATES[this.state](this, dt); this.keepOut(dt);
     // whatever the world corrected, the picture goes on without a jump
     const ex = p[0] + soft[0] - x - v[0] * dt, ey = p[1] + soft[1] - y - v[1] * dt, ez = p[2] + soft[2] - z - v[2] * dt;
-    if (ex * ex + ey * ey + ez * ez > 0.0025 && this.state !== 'back') { soft[0] -= ex; soft[1] -= ey; soft[2] -= ez; }
+    if (ex * ex + ey * ey + ez * ez > 0.0025 && this.state !== 'back') { soft[0] -= ex; soft[1] -= ey; soft[2] -= ez; const far = Math.hypot(soft[0], soft[1], soft[2]); if (far > SOFT) for (let i = 0; i < 3; i++) soft[i] *= SOFT / far; }
     this.pose(dt); this.watch(dt); this.passing();
     const I = this.I; I.keyHit = I.sprintHit = I.trickHit = I.grabHit = I.grindHit = false;
     this.record();
@@ -228,8 +229,8 @@ export class Skate {
     const n = state === 'wall' ? this.wl.n : null, x = p[0] + (n ? n[0] * 0.12 : 0), z = p[2] + (n ? n[2] * 0.12 : 0), y = p[1] + 0.6;
     if (body.floor(x, z, y)) { good[0] = p[0]; good[1] = p[2]; this.void = 0; return; }
     p[0] = good[0]; p[2] = good[1];
-    if (!this.g.solid.ready(x, z)) return;                         // that part of the city is still on its way
-    v[0] = v[2] = 0; this.s = 0; this.aim.on = false; if (state === 'wall' || state === 'grind') { this.display(null); this.g.emit(state + 'End', { along: 0 }); this.leave(); }
+    v[0] = v[2] = 0; this.s = 0; if (!this.g.solid.ready(x, z)) { this.still = 0; return; }           // that part of the city is still on its way: he waits
+    this.aim.on = false; if (state === 'wall' || state === 'grind') { this.display(null); this.g.emit(state + 'End', { along: 0 }); this.leave(); }
     if (!body.floor(p[0], p[2], y)) this.void += dt;
   }
 
