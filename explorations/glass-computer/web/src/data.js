@@ -16,7 +16,8 @@ export const LINES_W = 1024;
 export const LINES = { row: 0, colA: 256, colB: 512, at: 768, ac: 776, dis: 784, en: 785, ws: 792, gbl: 800, d: 800, dn: 832, rdl: 864, we: 896 };
 
 // What a net of engine T is on the page (chip.map): kind in the upper four bits, index below.
-export const SHOWN = { net: 1, line: 2, bit: 3 }, SHOWN_SHIFT = 28;
+// "opposite" is the other side of a memory cell. It is not shown, but engine T must be told its value.
+export const SHOWN = { net: 1, line: 2, bit: 3, opposite: 4 }, SHOWN_SHIFT = 28;
 
 async function bytes(name) {
   const inline = globalThis.GLASS_FILES?.[name];
@@ -33,15 +34,21 @@ const json = async (name) => JSON.parse(await text(name));
 
 /** Everything needed for the first picture. */
 export async function loadAll() {
-  const [layout, bin, gates, wasm, netlist, fets, cellTypes, program, demo] = await Promise.all([
-    json("chip.json"), bytes("chip.bin"), json("gates.json"), bytes("gates.wasm"), json("netlist.json"), json("fets.json"), json("cells.json"), json("program.json"), json("demo.json")]);
-  return { chip: new Chip(layout, bin, netlist, cellTypes), gates, wasm, netlist, fets, program, demo };
+  const [layout, bin, gates, wasm, netlist, fets, cellTypes, program, demo, checks, { transistorsFrom }] = await Promise.all([
+    json("chip.json"), bytes("chip.bin"), json("gates.json"), bytes("gates.wasm"), json("netlist.json"), json("fets.json"), json("cells.json"), json("program.json"), json("demo.json"), json("checks.json"), json("origin.json")]);
+  return { chip: new Chip(layout, bin, netlist, cellTypes), gates, wasm, netlist, fets, program, demo, checks, transistorsFrom };
 }
 
 /** Engine T and its transistors: large, and needed only in slow motion. */
 export async function loadTransistors() {
   const [wasm, netlist, map] = await Promise.all([bytes("tsim.wasm"), bytes("chip.tnet"), bytes("chip.map")]);
   return { wasm, netlist, map: new Uint32Array(map) };
+}
+
+/** The variant of engine G in which the output of any gate can be held at 0 or 1 (hw/forced.mjs). */
+export async function loadForced() {
+  const [wasm, gates] = await Promise.all([bytes("gates_forced.wasm"), json("gates_forced.json")]);
+  return { wasm, gates };
 }
 
 /** The layout with everything needed to draw it and to find things on it. */

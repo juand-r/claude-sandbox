@@ -76,10 +76,10 @@ and the game takes its next step in the first tick after the pause.
 | a piece has landed | 116 for 1, 87 for 2 |
 | a row is full | 262, 330, 392 for 4 each, 523 for 8 |
 | the next level | 392, 523, 659 for 5 each, 784 for 9 |
-| the end | 392, 330, 294 for 8 each, 262 for 20 |
+| the end | 392, 330, 294 for 8 each, 262 for 16 |
 
 They are listed from the least to the most important one. A sound begins only if none that is as
-important is playing.
+important is playing. Even if one runs into the next, there is silence within a second.
 
 ## Names that others may read
 

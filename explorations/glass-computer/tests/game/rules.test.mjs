@@ -158,6 +158,27 @@ test("at every level an undisturbed piece falls and settles as slowly as the rul
   }
 });
 
+test("two sounds that run into each other stop within a second, too", t => {
+  const pair = new Pair(), LEVEL_SOUND = 24, BLOCK = 1;        // ticks, a kind
+  for (let wait = 0; wait <= LEVEL_SOUND + 1; wait++) {
+    pair.begin();
+    // A bar fills one row, and the next level begins. The next piece has just enough room, and
+    // when it is dropped the game is over: the longest sound comes on top of the second longest.
+    const isPane = (x, y) => y > 0 && x > 0 && (x < COLS - 1 || y === ROWS - 1);
+    pair.arrange({
+      kind: 0, turns: 1, column: -2, row: 0, next_kind: BLOCK, waited: 0, hurry: 0, level: 1, lines: 7, score: 0,
+      rows: Array.from({ length: ROWS }, (_, y) => Array.from({ length: COLS }, (_, x) => isPane(x, y) ? 1 + (x + y) % KINDS : 0)),
+    });
+    pair.round(KEY.drop);
+    while (pair.model.flash > 0) pair.round();
+    for (let i = 0; i < wait; i++) pair.round();
+    pair.round(KEY.drop);
+    while (pair.model.hertz > 0 || pair.model.notes.length > 0) pair.round();
+  }
+  report(t, pair);
+  happened(pair, { "1 rows": LEVEL_SOUND + 2, end: LEVEL_SOUND + 2 });
+});
+
 test("a pause changes nothing, in whatever tick it comes, even while rows are taken out", t => {
   const pair = new Pair(), dice = new Dice(9), bar = { kind: 0, turns: 1, column: -2, waited: 0, hurry: 0, lines: 0, score: 0, level: 1 };
   const pause = () => { for (const keys of [KEY.start, 0, KEY.left, 0, KEY.start, 0]) pair.round(keys); };

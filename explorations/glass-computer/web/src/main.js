@@ -16,6 +16,7 @@ import { KEY, listen } from "./input.js";
 import { rateFor } from "./time.js";
 import { Past } from "./past.js";
 import { Travel } from "./travel.js";
+import { Hand } from "./hand.js";
 import { Lenses } from "./lens.js";
 import { Marks } from "./marks.js";
 import { installAnswers } from "./answer.js";
@@ -37,6 +38,9 @@ const RATIOS = [2, 1.5, 1.25, 1, 0.8];             // device pixels per CSS pixe
 const SLOW_FRAME = 0.022, FRAMES_WATCHED = 45;     // seconds, frames
 const LOOK_ROUND = 9;                               // frames between two looks at where the controls are
 const LOAD_TRANSISTORS_AFTER = 1500;               // milliseconds after the first picture
+// Keys that step through time: [ticks, instructions]. The names with a capital are places on the
+// keyboard, for layouts on which the signs are elsewhere.
+const STEPS = { ",": [0, -1], ".": [0, 1], "<": [-1, 0], ">": [1, 0], Comma: [0, -1], Period: [0, 1], ShiftComma: [-1, 0], ShiftPeriod: [1, 0] };
 
 const stage = document.getElementById("stage");
 addEventListener("error", (event) => showError(event.error ?? new Error(event.message)));
@@ -49,7 +53,6 @@ const { chip, program } = data;
 const machine = new Machine(chip, await startGates(data), program);
 const past = machine.past = Past.start(data);
 const demo = new Demo(machine, data.demo, program);
-machine.recorded = demo;
 demo.begin(data.demo.open);
 
 const renderer = new Renderer(document.getElementById("chip"), chip);
@@ -59,6 +62,7 @@ const labels = new Labels(document.getElementById("text"), { chip, camera, machi
 const inspector = new Inspector({ chip, camera, machine, places, words });
 const marks = new Marks({ chip, renderer, places, labels });
 const travel = new Travel(machine, past, () => { idle = 0; if (travel.isNow) keysChanged(); });
+const hand = machine.hand = new Hand(machine, () => travel.isNow && !demo.on);
 const lenses = new Lenses(() => { idle = 0; dive.end(); });
 const taps = [];                                   // the features that want to know what was clicked, see `page` below
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -74,9 +78,9 @@ let lit = false, dimmed = false;                   // is something highlighted, 
 let glow = 0, shade = 0;                           // the same, but coming and going softly
 
 const ui = new Ui({
-  pause() { if (!machine.paused) machine.paused = true; else if (travel.isNow) machine.paused = false; else travel.resume(); },
-  step() { machine.step(); },
-  speed(rate) { ownRate = rate; if (rate) machine.paused = false; },
+  pause() { machine.paused = !machine.paused; },
+  step() { travel.byInstructions(1); },
+  speed(rate) { ownRate = rate; machine.rate = rate ?? rateFor(camera.z); if (rate) machine.paused = false; },
   zoomBy(f) { camera.zoomBy(f); used(); },
   zoomTo(z) { camera.zoomBy(z / (camera.goal?.z ?? camera.z)); used(); },
   whole() { camera.flyTo(home()); },
@@ -101,12 +105,14 @@ ui.addTool("dive", "Guided dive", () => dive.play(), ICONS.dive);
 function keysChanged() {
   const bits = pads | keyboard;
   speaker.wake();
+  if (lenses.keys(bits)) return;
   if (bits) dive.end();
   if (!travel.isNow) {                             // a key in the past: the game goes on from there
     if (!bits) return;
-    demo.end();
     travel.playOn();
+    demo.end();
     past.hand("you");
+    hand.begin();
   }
   if (demo.on) {
     if (!bits) return;
@@ -114,13 +120,14 @@ function keysChanged() {
     if (bits === KEY.start) return;                // it would only pause the game that the viewer has just got
   }
   idle = 0;
-  machine.setKeys(bits);
+  hand.hold(bits);
 }
 /** From now on the viewer plays, not the recorded player. */
 function takeOver() {
   if (!demo.on) return;
   demo.end();
   past.hand("you");
+  hand.begin();
   ui.invite(touch() ? "You are playing now." : "You are playing now. Arrows move and turn, space drops, Enter starts and pauses.");
   if (touch() && innerWidth < innerHeight && camera.z < 1.3 * camera.fit) camera.flyTo(camera.viewOf(places.screen, 0.02));     // large enough to play
 }
@@ -130,7 +137,7 @@ function watchIdle(dt) {
   const away = !demo.on && travel.isNow && !lenses.current && machine.program === program && !(pads | keyboard) && !machine.paused && ownRate === null && camera.z < 1.3 * camera.fit;
   idle = away ? idle + dt : 0;
   if (idle < IDLE) return;
-  demo.begin(data.demo.open);
+  demo.goOn();
   ui.invite(`Nobody pressed a key for ${IDLE} seconds, so the recorded player goes on. ${INVITE()}`);
 }
 const touch = () => document.body.classList.contains("touch");
@@ -140,6 +147,7 @@ const INVITE = () => (touch() ? "Press a button to take over." : "Press any key 
  *  switches the power on again. This is the place for an editor of the source. */
 function loadProgram(image) {
   pin(null);
+  travel.back();
   demo.end();
   machine.restart(image);
   renderer.setRom(machine.engine.rom, machine.engine.tables);
@@ -204,12 +212,14 @@ listen(stage, camera, {
   keys(bits) { keyboard = bits; keysChanged(); },
   key(event) {
     if (dive.on && !["Tab", "Shift"].includes(event.key)) return dive.end();
-    const run = { p: () => ui.actions.pause(), ".": () => ui.actions.step(), 0: () => ui.actions.whole(), Home: () => ui.actions.whole(), m: () => ui.sound.click(), Escape: back }[event.key];
-    if (run) run(); else if (event.key.length === 1) takeOver();         // any key does it
+    const run = { p: () => ui.actions.pause(), 0: () => ui.actions.whole(), Home: () => ui.actions.whole(), m: () => ui.sound.click(), Escape: back }[event.key];
+    const [ticks, instructions] = STEPS[event.key] ?? STEPS[`${event.shiftKey ? "Shift" : ""}${event.code}`] ?? [];
+    if (ticks) travel.byTicks(ticks); else if (instructions) travel.byInstructions(instructions); else if (run) run(); else if (event.key.length === 1) takeOver();         // any key does it
   },
   double: flyInto,
   down() { const { on } = dive; dive.end(); return on; },
   tap(x, y, touch) {
+    if (marks.tap(x, y)) return;
     const thing = inspector.at(x, y, touch ? 14 : 5);
     if (!taps.some((take) => take(thing, x, y))) pin(thing, x, y);
   },
@@ -242,7 +252,7 @@ function frame(dt) {
   const { z } = camera;
   machine.rate = ownRate ?? rateFor(z);
   machine.advance(dt);
-  if (travel.isNow) past.follow(machine.engine);
+  past.follow(machine.engine);
   watchIdle(dt);
   lenses.frame(dt);
   marks.frame(dt);

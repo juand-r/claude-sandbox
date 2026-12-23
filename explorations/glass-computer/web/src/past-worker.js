@@ -11,6 +11,7 @@
 // takes long is done in pieces. Between them the worker reads its messages, and a question
 // can be taken back with { kind: "cancel", id }.
 
+import { TICK_CYCLES, Trace } from "../../emu/machine.mjs";
 import { causeSteps } from "../../why/causemap.mjs";
 import { chain, COUNTED } from "../../why/chain.mjs";
 import { History, presses } from "../../why/history.mjs";
@@ -30,6 +31,8 @@ const compared = { cycles: 0, times: 0, differences: 0, first: null };
 const stories = new Map();                       // number of the question -> { history, story }
 const splits = new Map();                        // the same for two worlds: { worlds, both }
 const cancelled = new Set();
+
+const instructions = new Trace(TICK_CYCLES);     // the last ones before some cycle, see `before`
 
 const gate = new MessageChannel(), waiting = [];
 gate.port1.onmessage = () => waiting.shift()();
@@ -107,6 +110,16 @@ const answer = {
   },
 
   state({ cycle }) { return plain(history.stateAt(cycle)); },
+  /** The last cycle before this one in which an instruction was carried out, or null. Every tick
+   *  wakes the program, so there is one among the last cycles of a tick, unless it has just begun. */
+  before({ cycle }) {
+    const machine = history.stateAt(Math.max(history.first, cycle - TICK_CYCLES));
+    instructions.clear();
+    history.follow(machine, cycle, undefined, (n) => machine.runTraced(n, instructions));
+    if (!instructions.count) return null;
+    const found = instructions.cycle[instructions.count - 1];
+    return { cycle: found, state: plain(history.stateAt(found)) };
+  },
 
   /** The moment at which a question about this cycle is answered: the end of its tick. */
   moment({ cycle }) { const { cycle: at, isRest, machine } = momentOf(history, cycle); return { cycle: at, isRest, state: plain(machine) }; },

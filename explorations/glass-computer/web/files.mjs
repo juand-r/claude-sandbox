@@ -12,12 +12,16 @@ export const LAYOUTS = { standin: join(HERE, "standin", "build"), build: BUILD }
 /** The name in the folder, where it is not the one on the page: the program is the game. */
 const NAMES = { "program.json": "blocks.json" };
 
+/** Loaded only when a feature needs them, see src/data.js. */
+const BROKEN = ["gates_forced.json", "gates_forced.wasm"];
+
 /** which: "standin", "build", or the path of another folder with the same files. */
 export function collect(which) {
   const own = LAYOUTS[which] ?? which;
   if (!existsSync(own)) throw new Error(`No data set "${which}": it is ${Object.keys(LAYOUTS).join(", ")} or a folder`);
   const files = {};
-  for (const name of ["chip.json", "chip.bin", "chip.tnet", "program.json", "demo.json", "netlist.json", "gates.json", "gates.wasm", "fets.json", "tsim.wasm"]) files[name] = readFileSync(join(own, NAMES[name] ?? name));
+  for (const name of ["chip.json", "chip.bin", "chip.tnet", "program.json", "demo.json", "netlist.json", "gates.json", "gates.wasm", "fets.json", "tsim.wasm", "origin.json", ...BROKEN]) files[name] = readFileSync(join(own, NAMES[name] ?? name));
+  files["checks.json"] = readFileSync(join(ROOT, "results", "checks.json"));
   files["cells.json"] = execFileSync(join(ROOT, ".venv", "bin", "python"), [join(HERE, "cells.py")]);
   files["chip.map"] = transistorMap(JSON.parse(readFileSync(join(own, "chip.tnet.json"), "utf8")).nets, JSON.parse(files["chip.json"]));
   return files;
@@ -33,7 +37,8 @@ function transistorMap(names, { nets, macros }) {
     if (page.has(name)) { map[i] = SHOWN.net * 2 ** SHOWN_SHIFT + page.get(name); return; }
     const [, block, line, a, b] = /^(\w+)\.(\w+)\[(\d+)\](?:\[(\d+)\])?$/.exec(name) ?? [];
     if (!row.has(block)) { lost++; return; }              // a net that the layout does not show
-    if (line === "q") map[i] = SHOWN.bit * 2 ** SHOWN_SHIFT + Number(a) * 256 + Number(b);
+    const side = { q: SHOWN.bit, qb: SHOWN.opposite }[line];
+    if (side) map[i] = side * 2 ** SHOWN_SHIFT + Number(a) * 256 + Number(b);
     const base = kinds[`${macros[row.get(block)].bank === undefined ? "ram" : "rom"}.${line}`];
     if (base !== undefined) map[i] = SHOWN.line * 2 ** SHOWN_SHIFT + row.get(block) * LINES_W + base + Number(a);
   });

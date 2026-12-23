@@ -10,6 +10,13 @@
 // Slow (below SLOW cycles per second): engine T works out every single cycle as a
 // list of timed events, and they are played one after the other. The time after
 // the wave, when the chip only waits for the next clock edge, is left out.
+//
+// Standing: the chip shows one cycle at its end, with every wire settled. `engine.shown` is
+// its number. Either its result is stored already (after a run), or not yet (after show()).
+//
+// The program paints the picture while it is awake and then sleeps until the next tick. A
+// picture taken in between would be torn. So at speed the picture memory is shown as it was
+// when the program last went to sleep, and a pause waits for the end of the work.
 import { CLOCK, TICK } from "./engine.js";
 import { LINES, LINES_W, NO_NET, SHOWN, SHOWN_SHIFT } from "./data.js";
 
@@ -26,13 +33,23 @@ const GLITTER = 0.22;                     // share of the nets switching in the 
 const PHOSPHOR = 0.035;                   // seconds; a stripe goes out this slowly
 const ROW_GLOW = 0.12;                    // seconds; how long a row of memory stays lit after it was read
 const HOLD = 0.3;                         // seconds that labels keep a value while the machine runs fast
+const WHOLE_PICTURES = CLOCK / 8;         // cycles per second from which on only finished pictures are shown: the work of a tick is over in one or two frames
+const LONGEST_WORK = 2 * TICK;            // cycles; a program that has not slept for so long is shown as it is
+const QUIET = 0.12;                       // seconds that the machine must stand in one moment before engine T takes over
 const SUPPLY = 0.35;                      // the supply is always high; shown half lit so that it does not drown the signals
 const KINDS = SHOWN_SHIFT, INDEX = 2 ** SHOWN_SHIFT - 1;
 const UNKNOWN = 2;                        // value of a net in engine T that is neither 0 nor 1
 
 export class Machine {
   constructor(chip, engine, program) {
-    Object.assign(this, { chip, engine, program, rate: CLOCK, paused: false, debt: 0, waves: null, wave: null, stepping: false, scale: 1, byHand: false });      // byHand: somebody else runs the engine (worlds.js), so the page shows what is on its wires and plays nothing
+    Object.assign(this, { chip, engine, program, rate: CLOCK, debt: 0, waves: null, wave: null, stepping: false, scale: 1, recorded: null, hand: null });
+    this.stands = false;                        // see `paused`
+    this.byHand = false;                        // true: somebody else runs the engine (worlds.js), so the page shows what is on its wires and plays nothing
+    this.synced = false;                        // does engine T stand where engine G stands?
+    this.quiet = QUIET;                         // seconds since another moment was shown
+    this.jumped = false;                        // has another moment been shown since the last picture?
+    this.still = engine.ram.slice();            // the RAM when the program last went to sleep,
+    this.stillAt = -Infinity;                   // and the cycle in which that was seen
     const n = chip.nets.length, lines = LINES_W * chip.macros.length, bits = 32 * engine.ram.length;
     this.level = new Float32Array(n);           // brightness 0..1 of every net of the page
     this.spark = new Float32Array(n);           // glint 0..1
@@ -46,6 +63,11 @@ export class Machine {
     this.netWord = Uint32Array.from(known, (k) => k[1]);
     this.netBit = Uint8Array.from(known, (k) => k[2]);
     this.ones = new Uint16Array(known.length);
+    // The two sides of every register bit: engine G keeps the registers apart. The other nets are inside gates.
+    const netOf = (name) => { const net = chip.netIndex.get(name); if (net === undefined) throw new Error(`The chip has no net ${name}`); return net; };
+    this.registers = Uint32Array.from(Array.from({ length: 15 * 32 }, (_, i) => i + 32).flatMap((i) => ["q", "qb"].flatMap((side, k) => [netOf(`regs.x${i >> 5}[${i & 31}].${side}`), i, k])));
+    const seen = new Set([0, 1, ...this.netId, ...this.registers.filter((_, i) => i % 3 === 0)]);
+    this.inside = Uint32Array.from(chip.nets.keys()).filter((net) => !seen.has(net));
     this.before = engine.words.slice();         // the words before the cycle that is looked at closely
     this.switched = new Uint32Array(engine.words.length);     // which bits changed in it
     this.calm = false;                          // true: no glitter
@@ -88,41 +110,84 @@ export class Machine {
 
   // -- controls ------------------------------------------------------------------
 
+  /** Somebody presses or releases keys. bits: all that are down now. */
   setKeys(bits) {
-    this.keys = bits;
     this.past?.keys(this.engine.cycle, bits);
+    this.pads(bits);
+  }
+  /** Puts the keys on the pads of the chip, without a note in the record. */
+  pads(bits) {
+    this.keys = bits;
     this.engine.setKeys(bits);
     this.waves?.setKeys(bits);
   }
-  /** Shows another moment: a state from engine.snapshot() or from the past (past.js). */
-  show(state) {
+  /** Shows another moment: a state from engine.snapshot() or from the past (past.js). done: the cycle that
+   *  begins there is carried out, so that its instruction is shown together with its result. */
+  show(state, done = false) {
     this.engine.put(state);
-    this.keys = state.keys;
-    this.waves?.setKeys(state.keys);
+    if (done) this.engine.run(1);
+    this.pads(state.keys);
     this.held.set(this.engine.words);
-    this.wave = null;
-    this.synced = false;
-    this.debt = 0;
+    this.forget();
   }
-  step() { this.paused = false; this.stepping = true; }
-  /** Runs up to n cycles and returns how many: not past the next key change of the
-   *  recorded run that is being played (`recorded`, see demo.js). */
+  /** Nothing of what was shown last goes on. */
+  forget() {
+    this.wave = null;
+    this.synced = this.stepping = false;
+    this.debt = this.quiet = 0;
+    this.jumped = true;
+    this.stillAt = -Infinity;
+  }
+
+  /** Does the machine stand still? At a speed at which only finished pictures are shown it first does the
+   *  rest of its work in this tick. When this is set back to false, time goes on: in the past the record is
+   *  played again (travel.js). */
+  get paused() { return this.stands; }
+  set paused(on) {
+    if (on && !this.stands && this.rate >= WHOLE_PICTURES) this.rest();
+    this.stands = on;
+    if (!on) this.stepping = false;
+  }
+  /** On to the moment at which the program sleeps, at most a tick. */
+  rest() {
+    for (let k = 0; k < TICK && this.awake; k++) this.run(1);
+    this.past?.follow(this.engine);
+  }
+  get awake() { return !this.engine.state.halted && !(this.engine.words[this.engine.busWord.stall] & 1); }
+
+  /** Carries out one more instruction, and stands. A machine that sleeps is woken by the next tick. */
+  step() { this.stands = false; this.stepping = true; }
+  /** Runs up to n cycles and returns how many: not past the next key change of the recorded run
+   *  that is being played (`recorded`, see demo.js and travel.js), or of the visitor (`hand`, see hand.js). */
   run(n) {
-    const step = Math.min(n, this.recorded?.room() ?? n);
+    const step = Math.min(n, this.recorded?.room() ?? n, this.hand?.room() ?? n);
     if (step) this.engine.run(step);
     this.recorded?.proceed();
+    this.hand?.proceed();
     return step;
   }
+  /** Runs n cycles, with all recorded keys. Returns false if it stops before, because the program has
+   *  halted or a replay has come to the present. */
+  go(n) {
+    const { recorded, engine } = this;
+    for (let left = n; left > 0;) {
+      if (engine.state.halted || this.recorded !== recorded) return false;
+      left -= this.run(left);
+    }
+    return true;
+  }
+  /** Cycles until the one with the tick is the next: so long a machine that sleeps goes on sleeping. */
+  get untilTick() { return TICK - 1 - (this.engine.state.time % TICK); }
   /** Goes on, without showing it, so far that the next cycle played in slow motion is one
    *  that passes `test`. test gets a function that gives the value of a bus. Looks at most
    *  `limit` cycles ahead, and not past the next recorded key. Returns whether there is one. */
   seek(test, limit) {
     const { engine } = this, saved = engine.save(), most = Math.min(limit, this.recorded?.room() ?? limit), word = (name) => engine.words[engine.busWord[name]];
     let found = 0;
-    for (let n = 1; n <= most && !found && engine.run(1); n++) if (n > 2 && !(word("stall") & 1) && test(word)) found = n;
+    for (let n = 1; n <= most && !found && engine.run(1); n++) if (n > 1 && !(word("stall") & 1) && test(word)) found = n;
     engine.restore(saved);
     if (!found) return false;
-    this.run(found - 2);                        // synchronise() runs one cycle, and then the next one is shown
+    this.go(found - 1);                         // engine T takes over the one before
     this.wave = null;
     this.synced = false;
     return true;
@@ -133,8 +198,7 @@ export class Machine {
     this.program = program;
     this.engine.load(program);
     this.setKeys(this.keys);
-    this.wave = null;
-    this.synced = false;
+    this.forget();
     this.heldFor = HOLD;
   }
 
@@ -153,13 +217,13 @@ export class Machine {
   // -- fast ------------------------------------------------------------------------
 
   runFast(dt) {
-    const { engine, ones, netWord, netBit, lineSum, before, switched } = this, words = engine.words, stall = engine.busWord.stall;
+    const { engine, ones, netWord, netBit, lineSum, before, switched, still } = this, words = engine.words, stall = engine.busWord.stall;
     let left = 0;                               // clock cycles that may still run in this frame
     if (this.stepping) {
-      this.wakeUp();
-      left = 1;
-      this.stepping = false; this.paused = true; this.heldFor = HOLD;
-    } else if (!this.paused) left = this.debt + dt * this.rate;
+      this.carryOut();
+      this.stand();
+      this.heldFor = HOLD;
+    } else if (!this.stands) left = this.debt + dt * this.rate;
     this.scale = this.rate / CLOCK;
     // Below real time nobody wants to wait for a chip that sleeps: its cycles pass faster.
     const nap = Math.min(1, this.rate / SLEEP_PACE);
@@ -167,6 +231,7 @@ export class Machine {
     let points = 0, awake = 0, stride = FIRST_STRIDE, cost = 1;
     do {
       const asleep = words[stall] & 1;
+      if (asleep) { still.set(engine.ram); this.stillAt = engine.cycle; }
       cost = asleep ? nap : 1;
       const most = Math.floor(left / cost), run = asleep ? TICK - (engine.state.time % TICK) : points < SAMPLES ? Math.ceil(stride) : most;
       left -= cost * this.run(Math.min(most, run));
@@ -185,24 +250,36 @@ export class Machine {
       if (!(words[stall] & 1) && this.heldFor >= HOLD && points % 5 === 4) { this.held.set(words); this.heldFor = 0; }
       cost = words[stall] & 1 ? nap : 1;
     } while (left >= cost && !engine.state.halted);
-    this.debt = this.paused || engine.state.halted ? 0 : left;
+    if (words[stall] & 1) { still.set(engine.ram); this.stillAt = engine.cycle; }
+    this.debt = this.stands || engine.state.halted ? 0 : left;
     points = Math.min(points, SAMPLES);
     this.heldFor += dt;
-    if (this.heldFor > 2 * HOLD || this.paused) this.held.set(words);        // asleep for long
+    if (this.heldFor > 2 * HOLD || this.stands) this.held.set(words);        // asleep for long
     const follow = 1 - Math.exp(-dt / SETTLE), fade = Math.exp(-dt / GLINT), { level, spark, netId } = this;
     for (let i = 0; i < netId.length; i++) {
       const id = netId[i];
       level[id] += (ones[i] / points - level[id]) * follow;
       spark[id] = (switched[netWord[i]] >>> netBit[i]) & 1 && !this.calm && Math.random() < GLITTER ? 1 : spark[id] * fade;
     }
-    this.followMemory(dt, points);
+    const { registers, inside } = this, { regs } = engine;
+    for (let i = 0; i < registers.length; i += 3) {
+      const id = registers[i], at = registers[i + 1];
+      level[id] += ((((regs[at >> 5] >>> (at & 31)) & 1) ^ registers[i + 2]) - level[id]) * follow;
+      spark[id] *= fade;
+    }
+    for (const id of inside) { level[id] -= level[id] * follow; spark[id] *= fade; }       // engine G knows nothing about them
+    const isWhole = this.rate >= WHOLE_PICTURES && !this.stands && engine.cycle - this.stillAt < LONGEST_WORK;
+    this.followMemory(dt, points, isWhole ? still : engine.ram);
   }
 
-  /** On to the next cycle in which the machine is awake. Only the counters move while it sleeps. */
-  wakeUp() {
-    const { engine } = this, { words } = engine, { stall } = engine.busWord;
-    while (words[stall] & 1 && !engine.state.halted) for (let left = TICK - (engine.state.time % TICK); left > 0;) left -= this.run(left);
+  /** On to the end of the next cycle in which an instruction is carried out. */
+  carryOut() {
+    const { engine, recorded } = this;
+    if (engine.shown === engine.cycle && !this.go(1)) return;        // the one that stands on the wires already
+    do if (!this.go(this.awake ? 1 : this.untilTick + 1)) return; while (!this.awake && this.recorded === recorded);
   }
+  /** Stands here, wherever that is. */
+  stand() { this.stepping = false; this.stands = true; }
 
   /** Row and column lines of the memory that is read in this cycle. */
   countLines() {
@@ -222,14 +299,16 @@ export class Machine {
     for (let c = 0; c < 256; c++) lineSum[base + ((engine.ram[row * 8 + (c >> 5)] >>> (c & 31)) & 1 ? LINES.colB : LINES.colA) + c]++;
   }
 
-  followMemory(dt, points) {
-    const { ram } = this.engine, { bit, bitSpark, lineLevel, lineSpark, lineSum, chip } = this;
+  /** ram: the words that the picture memory and the working memory show. */
+  followMemory(dt, points, ram) {
+    const { bit, bitSpark, lineLevel, lineSpark, lineSum, chip, jumped } = this;
     const off = 1 - Math.exp(-dt / PHOSPHOR), fade = Math.exp(-dt / GLINT), rowFade = Math.exp(-dt / ROW_GLOW), follow = 1 - Math.exp(-dt / SETTLE);
     for (let w = 0, i = 0; w < ram.length; w++) for (let k = 0, v = ram[w]; k < 32; k++, i++, v >>>= 1) {
       const on = v & 1;
-      bitSpark[i] = Math.abs(on - bit[i]) > 0.9 ? 1 : bitSpark[i] * fade;
+      bitSpark[i] = !jumped && Math.abs(on - bit[i]) > 0.9 ? 1 : bitSpark[i] * fade;       // another moment is no change in the memory
       bit[i] += (on - bit[i]) * (on ? 1 : off);
     }
+    this.jumped = false;
     chip.macros.forEach((m, r) => {
       const base = r * LINES_W;
       for (let j = 0; j < 256; j++) lineLevel[base + j] = Math.max(lineLevel[base + j] * rowFade, Math.min(1, (lineSum[base + j] / points) * 6));
@@ -243,14 +322,14 @@ export class Machine {
   // -- slow motion --------------------------------------------------------------------
 
   play(dt) {
-    if (!this.synced) this.synchronise();
-    const period = 1 / this.rate;
-    if (!this.wave && !this.paused) this.nextWave();
+    this.quiet += dt;
+    if (!this.synced) if (this.stands && this.quiet < QUIET) this.showGates(); else this.takeOver();
+    if (!this.wave && !this.stands) this.nextWave();
     const { wave } = this;
-    if (wave && !this.paused) {
+    if (wave && !this.stands) {
       // Close to SLOW the wave passes as fast as it really would at this rate; further
       // down it is stretched until it fills most of the cycle's playing time.
-      const real = this.rate * 1e12 / CLOCK, filled = this.waveLength * this.rate / WAVE_SHARE;
+      const period = 1 / this.rate, real = this.rate * 1e12 / CLOCK, filled = this.waveLength * this.rate / WAVE_SHARE;
       const t = Math.min(1, Math.max(0, Math.log(SLOW / this.rate) / Math.log(SLOW / WAVE_ONLY)));
       const speed = Math.exp(Math.log(real) * (1 - t) + Math.log(filled) * t);    // picoseconds per second
       this.scale = speed * 1e-12;
@@ -260,7 +339,7 @@ export class Machine {
       if (this.wavePs >= wave.irSettled) this.held.set(this.engine.words);
       if (this.wavePs >= wave.end && this.waveFor >= period) {
         this.wave = null;
-        if (this.stepping) { this.stepping = false; this.paused = true; }
+        if (this.stepping) this.stand();
       }
     }
     const follow = 1 - Math.exp(-dt / SWITCH), fade = Math.exp(-dt / SLOW_GLINT);
@@ -268,33 +347,56 @@ export class Machine {
     approach(this.level, this.spark, this.goal);
     approach(this.lineLevel, this.lineSpark, this.lineGoal);
     approach(this.bit, this.bitSpark, this.bitGoal);
+    this.jumped = false;
     this.level[1] = SUPPLY;
     for (const [net, at] of this.chip.macroPins) { this.lineLevel[at] = this.level[net]; this.lineSpark[at] = this.spark[net]; }
   }
 
-  /** Let engine T take over the present state, on a cycle in which the machine is awake. */
-  synchronise() {
-    const { engine, waves } = this;
-    let regs;
-    do {
-      // Only the counters move while the machine sleeps, so nothing is missed by going on to the tick.
-      if (engine.words[engine.busWord.stall] & 1) for (let left = TICK - 1 - (engine.state.time % TICK); left > 0;) left -= this.run(left);
-      regs = engine.regs.slice();
-      this.run(1);
-    } while (engine.words[engine.busWord.stall] & 1);
-    waves.inject(engine.words, regs, engine.ram);
+  /** Engine T takes over what stands on the wires. Engine G does not move. */
+  takeOver() {
+    const { engine, waves } = this, saved = engine.shown === engine.cycle && engine.snapshot();
+    if (saved) engine.run(1);                   // engine T needs the cycle with its end, when the result is stored
+    waves.inject(engine.words, engine.before, engine.ram);
+    if (saved) engine.put(saved);
     waves.setKeys(this.keys);
     waves.eachValue((what, value) => this.put(what, value === UNKNOWN ? 0.5 : value, false));
+    this.showBits();                            // here it may not be stored yet
     this.held.set(engine.words);
     this.synced = true;
   }
+  showBits() {
+    const { bitGoal, engine: { ram } } = this;
+    for (let i = 0; i < bitGoal.length; i++) bitGoal[i] = (ram[i >> 5] >>> (i & 31)) & 1;
+  }
+  /** What engine G knows of this moment, for as long as engine T has not taken over. The nets inside gates keep their value. */
+  showGates() {
+    const { engine, goal, lineGoal, lineSum, netId, netWord, netBit, registers } = this, { words, regs } = engine;
+    for (let i = 0; i < netId.length; i++) goal[netId[i]] = (words[netWord[i]] >>> netBit[i]) & 1;
+    for (let i = 0; i < registers.length; i += 3) goal[registers[i]] = ((regs[registers[i + 1] >> 5] >>> (registers[i + 1] & 31)) & 1) ^ registers[i + 2];
+    lineSum.fill(0);
+    this.countLines();
+    this.chip.macros.forEach((_, r) => { for (let c = 0, at = r * LINES_W; c < LINES.at; c++, at++) lineGoal[at] = c < LINES.colA ? lineSum[at] : 1 - lineSum[at]; });
+    this.showBits();
+    this.held.set(words);
+  }
 
+  /** The next cycle as a wave. Only the counters move while the machine sleeps, so of the time asleep
+   *  only the cycle in which it falls asleep and the one with the tick are played. But if somebody else
+   *  is awake (`recorded.awake`, a second world in worlds.js), nothing is left out. */
   nextWave() {
-    const { engine, waves } = this;
-    if (engine.words[engine.busWord.stall] & 1) this.synchronise();
-    this.run(1);
+    const { engine, waves, recorded } = this, over = () => engine.state.halted || this.recorded !== recorded;
+    const sleepOn = () => { if (this.untilTick > 0 && !recorded?.awake) { this.go(this.untilTick); this.takeOver(); } };
+    if (engine.shown === engine.cycle) this.go(1);          // this cycle stands on the wires already
+    if (!over() && !this.awake) sleepOn();
+    if (over()) return this.stand();
+    this.go(1);
+    if (this.stepping && !this.awake && !over()) {          // a step does not end in the sleep
+      sleepOn();
+      if (over()) return this.stand();
+      this.go(1);
+    }
     const wave = this.wave = waves.cycle(), different = waves.differences(engine.words);
-    if (different.length) throw new Error(`The two simulators disagree in cycle ${engine.state.time + 1} about ${different.join(", ")}`);
+    if (different.length) throw new Error(`The two simulators disagree in cycle ${engine.shown} about ${different.join(", ")}`);
     wave.irSettled = 0;
     for (let i = 0; i < wave.count; i++) if (wave.what[i] >>> KINDS === SHOWN.net && this.irNets.has(wave.what[i] & INDEX)) wave.irSettled = wave.time[i];
     this.waveLength = Math.max(this.waveLength * 0.97, wave.end);

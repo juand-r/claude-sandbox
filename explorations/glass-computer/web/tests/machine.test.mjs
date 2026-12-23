@@ -17,8 +17,7 @@ test("the recorded game ends in the recorded state, with slow motion in between"
   const { machine, demo, run } = await boot({ slow: true }), random = dice(7);
   let ended = null, slowCycles = 0;
   demo.begin();
-  const begin = demo.begin;
-  demo.begin = () => { ended ??= state(machine); begin.call(demo); };        // called when the recording is over
+  demo.goOn = () => { ended = state(machine); demo.end(); };                 // called when the recording is over
   for (let frame = 0; !ended; frame++) {
     // Every now and then somebody zooms in: a few cycles are played one by one.
     const slow = frame % 97 === 50;
@@ -99,14 +98,14 @@ test("one step is one instruction, and a pause holds everything", async () => {
     assert.equal(machine.engine.state.time, time, "the machine went on during the pause");
     if (rate === 2) while (machine.wave) { machine.paused = false; machine.advance(0.01); machine.paused = true; }
     for (let k = 0; k < 50; k++) {
-      const { engine } = machine, from = engine.state.time, asleep = engine.words[engine.busWord.stall] & 1;
+      const { engine } = machine, from = engine.state.time;
       machine.step();
       for (let i = 0; i < 40 && !machine.paused; i++) machine.advance(0.05);
       const passed = engine.state.time - from;
       assert.ok(machine.paused, "still running after one step");
-      // A step out of sleep goes to the first instruction after the next tick.
-      if (asleep) assert.ok(passed > 1 && passed <= TICK + 1 && !(engine.words[engine.busWord.stall] & 1), `${passed} cycles in a step out of sleep`);
-      else assert.equal(passed, 1);
+      assert.ok(machine.awake, "no instruction is carried out in the cycle that is shown");
+      // The next cycle, or, if the program goes to sleep in it, the one with the tick, which wakes it.
+      assert.ok(passed === 1 || (passed <= TICK && engine.state.time % TICK === 0), `${passed} cycles in a step`);
     }
   }
 });

@@ -18,7 +18,7 @@ export function serve(port, which, folder = HERE) {
     const send = (body) => reply.writeHead(200, { "content-type": TYPES[extname(path)] ?? "application/octet-stream", "cache-control": "no-store" }).end(body);
     if (path.startsWith("/data/") && data[path.slice(6)]) return send(data[path.slice(6)]);
     // Modules of the other parts are reached as ../../emu/... from src/, which the browser shortens to /emu/...
-    const file = /^\/(emu|lang|why)\//.test(path) ? join(HERE, "..", path) : join(folder, path);
+    const file = /^\/(emu|game|hw|lang|why)\//.test(path) ? join(HERE, "..", path) : join(folder, path);
     try {
       send(await readFile(file));
     } catch (error) {

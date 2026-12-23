@@ -6,8 +6,9 @@
 //   lenses.current                         "answer", or null
 //
 // open() may be asynchronous. escape() is called for the Escape key and returns true if the
-// lens has done something with it; otherwise the lens is closed. All parts but open and
-// close may be left out.
+// lens has done something with it; otherwise the lens is closed. keys(bits) is called when the
+// keys of the game change and returns true if the lens has taken care of them; otherwise they go
+// to the machine. All parts but open and close may be left out.
 
 export class Lenses {
   /** changed(name): called after a lens has opened or closed, with its name or null. */
@@ -35,6 +36,8 @@ export class Lenses {
     this.changed(null);
   }
   frame(dt) { this.all.get(this.current)?.frame?.(dt); }
+  /** Returns true if the lens has used the keys. */
+  keys(bits) { return this.all.get(this.current)?.keys?.(bits) ?? false; }
   /** Returns true if there was something to leave. */
   escape() {
     if (!this.current) return false;

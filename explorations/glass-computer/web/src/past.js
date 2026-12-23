@@ -18,13 +18,17 @@ export class Cancelled extends Error {
 /** For the end of a chain of promises: a question taken back is no mistake. */
 export const unlessCancelled = (error) => { if (!(error instanceof Cancelled)) throw error; };
 
+/** The published page is one file: there the text of the worker stands in the page, with
+ *  everything it imports. It is no module then, because a page opened from a file cannot start one. */
+function startWorker() {
+  const text = globalThis.GLASS_WORKER;
+  return text ? new Worker(URL.createObjectURL(new Blob([text], { type: "text/javascript" }))) : new Worker(new URL("./past-worker.js", import.meta.url), { type: "module" });
+}
+
 export class Past {
   /** program: the compiled program; netlist, gates, fets, wasm: build/netlist.json, gates.json,
    *  fets.json and the bytes of gates.wasm. */
-  static start({ program, netlist, gates, fets, wasm }) {
-    // The published page is one file: there the text of the worker stands in the page, with
-    // everything it imports. It is no module then, because a page opened from a file cannot start one.
-    const text = globalThis.GLASS_WORKER, worker = text ? new Worker(URL.createObjectURL(new Blob([text], { type: "text/javascript" }))) : new Worker(new URL("./past-worker.js", import.meta.url), { type: "module" });
+  static start({ program, netlist, gates, fets, wasm }, worker = startWorker()) {
     const past = new Past(worker);
     past.ask("begin", { program, parts: { netlist, gates, fets, wasm } });
     past.powerUp();
@@ -96,9 +100,10 @@ export class Past {
   /** Every press of a single key, oldest first: { index, key, down, up }, see why/history.mjs. */
   get presses() { return (this.known ??= presses(this)); }
 
-  /** The engine has gone on and is in the present: the worker follows, and compares. */
+  /** The engine has gone on: the worker follows, and compares. While the page shows an earlier
+   *  moment, there is nothing new. */
   follow(engine) {
-    if (engine.cycle === this.now && this.sent === this.keyEvents.length) return;
+    if (engine.cycle < this.now || (engine.cycle === this.now && this.sent === this.keyEvents.length)) return;
     this.now = engine.cycle;
     const state = engine.take();
     this.ask("follow", { keys: this.keyEvents.slice(this.sent), cycle: this.now, state, players: this.newPlayers ? this.players : null }, { transfer: [state.buffer] }).then((compared) => { this.compared = compared; });
@@ -119,6 +124,9 @@ export class Past {
 
   /** The state in a cycle, for engine.put(). */
   state(cycle) { return this.ask("state", { cycle }); }
+  /** The last cycle before this one in which an instruction was carried out: { cycle, state }, or
+   *  null at the beginning. While the machine sleeps, it carries out none. */
+  before(cycle) { return this.ask("before", { cycle }); }
   /** Why does a pixel or a variable look as it does in a cycle? subject: { x, y } or
    *  { name, index }. A story as in why/README.md. */
   story(cycle, subject) { return this.ask("story", { cycle, subject }); }
