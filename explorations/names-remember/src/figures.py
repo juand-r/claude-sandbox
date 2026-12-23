@@ -67,8 +67,11 @@ def tests():
             ("  without finds that lean on old\n  surveys or local tradition", "check, not planned", c["no name, old survey, name book or local tradition mentioned"], "or", False)]
     if (RESULTS / "h3.json").exists():
         rows.append(("Blind: rings found by the network", "planned (H3)", json.loads((RESULTS / "h3.json").read_text()), "rate_ratio", True))
+        rows.append(("  without golf courses", "check, not planned", json.loads((RESULTS / "h3_checks.json").read_text())["golf"]["without golf"], "rate_ratio", False))
     if (RESULTS / "h4.json").exists():
         rows.append(("Blind: rings seen by the raters", "planned (H4)", next(iter(json.loads((RESULTS / "h4.json").read_text()).values())), "or", True))
+    if (RESULTS / "third_look.json").exists():
+        rows.append(("Blind: network finds that raters\n  judge to be rings", "exploratory", json.loads((RESULTS / "third_look.json").read_text())["planned: mean rating 50 or more"], "rate_ratio", False))
     fig, ax = plt.subplots(figsize=(6.6, .52 * len(rows) + .7))
     for i, (name, kind, r, est, planned) in enumerate(rows):
         lo = max(r["lo"], .25)

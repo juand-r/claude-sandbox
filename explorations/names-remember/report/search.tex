@@ -1,0 +1,12 @@
+The same scans can be searched for rings anywhere, whatever the name. The network went over all \nScanKm{} km\textsuperscript{2}. Of this, \nCountKm{} km\textsuperscript{2} lie away from anything on the register. A detection there is either an unrecorded monument or a mistake.
+
+Figure~\ref{fig:network} shows how the network trades one for the other. The stricter the threshold, the fewer places it flags, and the fewer recorded forts it finds. It always finds more of the standing forts than of those the register calls gone.
+
+\begin{figure}[t]\centering
+\includegraphics[width=.62\textwidth]{fig/network}
+\caption{Share of recorded rings that the network finds against the number of places it flags where nothing is recorded, as the threshold changes. Every place is judged by a network trained without its 20 km block. A lenient network finds about half of the standing forts at the price of thousands of flags.}\label{fig:network}
+\end{figure}
+
+I took all detections above a strict threshold, a longer list from the townlands of the blind test, and the spots that two raters had marked there, and left out golf courses. That made \nVetCandidate{} places. Mixed among them were \nVetRecorded{} recorded rings that the network had also found and \nVetRandom{} random spots. Three fresh raters, again AI agents, judged close-up pictures of all of them without knowing which was which.
+
+They gave 50 or more out of 100 to \nVetRecordedShare\% of the recorded rings, \nVetCandidateShare\% of the unrecorded detections and \nVetRandomShare\% of the random spots. So most of what the network flags on empty land is not a ring, and \nVetKept{} places remain that look like one to the raters. They are candidates. Nobody with training in archaeology has looked at them, and some will turn out to be on another list, to be modern, or to be nothing.

@@ -6,4 +6,18 @@ The interval is wide, and a modest effect could hide in it. What the result does
 
 Put the other way, at most about \nBoundUpper\% of the puzzling names can hide a fort that is as visible as the recorded levelled ones.\footnote{This is the upper 95\% limit of a simple calculation made after the test. It treats the shares of townlands with a ring and the share of levelled forts seen as unknown, with flat priors, and assumes that a fort still unknown is as visible as the recorded ones that are gone. If unknown forts are harder to see, more of the names could hide one.}
 
-A stricter cut would have told a prettier story. If a ring counts only when the raters' mean confidence is 70 or more, the puzzling townlands lead by \nEyeStrictNamed{} in \nBlindNamed{} to \nEyeStrictControl{} in \nBlindControl. I had not planned that cut, I looked at three, and a handful of townlands decides it. It is a reason to repeat the test on sharper scans, and no more than that.
+\subsection{What the network saw, and why I do not believe it}
+
+The network seemed to disagree. It flagged \nNetNamedN{} places on \nNetNamedKm{} km\textsuperscript{2} of puzzling townlands, and \nNetControlN{} on \nNetControlKm{} km\textsuperscript{2} of controls. Per square kilometre that is \nNetEst{} times as many (95\% interval \nNetLo{} to \nNetHi, one-sided $p$ \nNetP). By the rules I had committed in advance, this is strong support.
+
+It is a mistake. Eleven of the \nNetNamedN{} places lay in a single townland, so I looked at that one. It is a golf course on the edge of a town. The network had flagged its greens, which are round, raised and about the size of a small fort. A second townland with four of the places holds another course.
+
+To correct this without favouring either side, I took the outlines of all golf courses in Ireland from open map data~\cite{overture} and removed that land everywhere. Golf covers \nGolfLand\% of the land that was searched and holds \nGolfHits\% of everything the network flags in the country. It holds \nGolfNamed{} of the \nNetNamedN{} detections in the puzzling townlands and \nGolfControl{} of the \nNetControlN{} in the controls. With the threshold set again by the same rule on the land that is left, there are \nNetFairNamedN{} detections against \nNetFairControlN. The ratio is \nNetFairEst{} (\nNetFairLo{} to \nNetFairHi), and moving the names at random among the townlands of each set gives a ratio this high in \nNetFairMoved\% of cases.
+
+A plan fixed in advance keeps an investigator from choosing the answer. It does not keep golf courses out of the data. My plan also treated detections as if they were independent of each other, which they are not: they come in clusters, and one odd townland can carry a result.
+
+THIRDLOOK
+
+\subsection{The verdict}
+
+VERDICT

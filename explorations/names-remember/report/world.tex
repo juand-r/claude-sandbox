@@ -1,4 +1,4 @@
-The readers of the last section knew no Irish, but they were language models. They know what a hill is, and that mills stand by streams. This section takes even that away. Can a plain statistical rule, which knows nothing except the land around words in other languages, tell what a word in a new language means?
+The readers of the last section knew too much. They are language models, they had met Irish names before, and they know that mills stand by streams. This section takes all of that away. Can a plain statistical rule, which knows nothing except the land around words in other languages, tell what a word in a new language means?
 
 The idea is that people name what they see, and that the ground is much the same everywhere. A bridge stands where a river has to be crossed, whatever the people there call it. If the Hungarian places named \textbf{híd} lie on the same kind of ground as the Turkish places named \textbf{köprü}, then a rule that has learned bridges from Turkish names should recognise the Hungarian word for bridge without ever being told a word of Hungarian.
 
@@ -18,12 +18,33 @@ The languages, the word lists, the measures, the reader and the rule for success
 
 \subsection{What the land says}
 
-RESULT
+The right meaning came first in \nWorldFirst\% of the \nWorldTested{} cases, and among the first three in \nWorldThree\%. With shuffled meanings the averages are \nWorldShufFirst\% and \nWorldShufThree\%. In 10,000 shuffled runs the share of first places never went above \nWorldShufMax\% (one-sided $p$ \nWorldP, the smallest value that 10,000 runs can give; Figure~\ref{fig:world}).
+
+\begin{figure}[p]\centering
+\includegraphics[width=.86\textwidth]{fig/world}
+\caption{Every language against every kind of landscape. Each language is read by a rule trained only on languages of other families. Mills, hills and valleys are right at the first answer in more than half of the languages. Fords, ridges, bays, capes, churches and mountain passes never are.}\label{fig:world}
+\end{figure}
+
+Hungarian shows what this looks like. The reader had no Uralic language to learn from. It put the right meaning first for \textbf{hegy} (hill), \textbf{völgy} (valley), \textbf{vár} (castle) and \textbf{puszta} (listed under pasture), second for \textbf{erdő} (forest), and third for \textbf{sziget} (island), \textbf{kút} (well) and \textbf{falu} (village).
+
+The result does not depend on Europe alone. Among the \nWorldOtherCases{} cases outside the Indo-European family, \nWorldOtherFirst\% came first and \nWorldOtherThree\% were among the first three.
+
+The shape of the ground does most of the work. With the twelve terrain numbers alone, \nWorldTerrain\% come first; with land cover alone, \nWorldCover\%. This matters because land cover would be a cheap way to succeed: a word for forest among trees. If the reader may also learn from relatives of the language it reads, the share rises to \nWorldSame\%.
+
+One worry is that neighbours share both land and habits of naming, even when their languages are unrelated. So I ran a check that I had not planned. Here each reader learns only from unrelated languages whose regions have their centres more than 3,000 km away. It has about \nFarTeachers{} languages left to learn from. It still puts \nFarFirst\% first and \nFarThree\% among the first three, against \nFarShuf\% first with shuffled meanings.
 
 \subsection{Reading with no dictionary at all}
 
-PIECES
+The next step was exploratory. Here the program gets no word list. It cuts the names of a language into frequent beginnings and endings, reads the land around each, and proposes the piece that fits best for every meaning.
+
+It is right far less often, but more often than chance. In \nPieceBest{} of \nPieceCases{} attempts the best-fitting piece is a dictionary word for that meaning, where \nPieceBestChance{} would be expected by luck. A dictionary word is among the best five in \nPieceFive{} attempts, where \nPieceFiveChance{} would be expected. Among the pieces it found this way are Danish \textbf{strand} and Portuguese \textbf{praia} for beach, Swedish \textbf{hamn} for harbour, Latvian \textbf{ezer} for lake and Spanish \textbf{barranco} for ravine. Most attempts fail, so this is no way to decipher a language.
 
 \subsection{What this does and does not show}
 
-LIMITS
+\textbf{Observation.} In names, words for the same kind of landscape stand on measurably similar ground across unrelated languages. The likeness is strong enough to pick the meaning out of \nWorldMeanings{} about \nWorldFirst\% of the time.
+
+\textbf{Interpretation.} The simplest reading is that people in very different places name after the same features. The reader may also use things that go along with a feature, such as the way settlements sit near mills or castles. It does not follow that the words mean exactly the same thing in each language.
+
+\textbf{Limits.} The reader is wrong about its first answer in most cases. The meanings come from an English list, and the test covers only words that occur in at least 25 settlement names. Most cases are European. No language of the Americas, sub-Saharan Africa or India is included. Languages of one region are not independent of each other, although the shuffling was done within languages. Matching words by spelling makes mistakes: many Chinese names with the sign for bay lie far inland. Such errors should mostly blur the result, not create it.
+
+\textbf{Earlier work.} Others have compared place-name words by the land. A study of Welsh villages found that names with \textbf{bryn} (hill) or \textbf{mynydd} (mountain) stand 24 metres higher above their surroundings than names with words for valley or hollow~\cite{welsh}. A thesis from Zurich compared German and Italian mountain words in Switzerland and concluded that they often do not translate~\cite{wang}; an earlier study there had been more hopeful~\cite{derungs}. Two Malay words for hill have been compared across Indonesia and Malaysia~\cite{feng}. A recent review leans to the view that landscape words are not universal~\cite{falcinelli}. In my search I found no study that trains on some languages and reads the words of another family. That is a statement about my search, not proof that none exists.

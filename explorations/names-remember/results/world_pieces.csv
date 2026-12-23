@@ -1,0 +1,532 @@
+lang,meaning,pieces,right_pieces,rank_of_first_right,best_piece,score,best_eight,first_right
+de,hill or mountain,2681,123,2,koog,42.90904568814075,koog sonnberg eland evitz atal karlshof sruh luch,sonnberg
+de,valley or gorge,2681,12,15,koog,49.5641198678766,koog kmuhle nsmuhle ersmuhle evitz tenmuhle eland nermuhle,etal
+de,mountain pass,2681,1,453,koog,50.2305713101979,koog sonnberg evitz ahrens luch atal ziegelei sruh,pass
+de,stone or rock,2681,23,124,koog,49.30497008700347,koog sonnberg siel evitz eland luch ahrens num,steiner
+de,river or stream,2681,95,55,koog,53.47400031983473,koog nsmuhle kmuhle siel evitz luch sonnberg eland,auerbach
+de,spring or well,2681,1,376,koog,55.9648830455174,koog evitz eland sonnberg luch hochstadt karlshof siel,brunnen
+de,bridge,2681,5,144,koog,63.94431338093726,koog nsmuhle siel eland ersmuhle karlshof kmuhle norder,brucke
+de,mill,2681,31,2,koog,55.11635399377043,koog nsmuhle ersmuhle kmuhle karlshof nermuhle evitz eland,nsmuhle
+de,lake,2681,4,89,koog,62.71333211737618,koog siel eland ziegelei evitz ahrens luch sonnberg,ersee
+de,marsh,2681,6,28,koog,73.89095127338828,koog evitz eland karlshof siel norder luch nsmuhle,ermoor
+de,harbour,2681,1,298,koog,49.41268386768196,koog siel neckar stran norder ziegelei nsmuhle hude,hafen
+de,sand,2681,2,448,koog,62.39222483449642,koog siel eland luch evitz norder nsmuhle sonnberg,sande
+de,forest,2681,18,14,koog,52.942616450897276,koog sonnberg eland evitz sruh karlshof atal luch,forster
+de,field or pasture,2681,32,48,koog,68.81236873323077,koog evitz karlshof eland siel luch sonnberg atal,felder
+de,castle or fort,2681,21,41,koog,53.395044757537846,koog sonnberg siel evitz eland atal verwaltungsgemeinschaft luch,burger
+de,church or monastery,2681,5,945,koog,49.51852181925837,koog sonnberg evitz eland sruh siel atal ziegelei,kloster
+de,village,2681,132,106,koog,60.24126354505184,koog siel evitz eland karlshof sonnberg atal luch,mmendorf
+nl,hill or mountain,153,4,42,zijl,50.77945989582096,zijl woude rum aren moer ssel endijk sluis,heuvel
+nl,stone or rock,153,1,85,zijl,59.46416945451175,zijl woude rum moer sluis aren endijk ssel,steen
+nl,river or stream,153,1,129,zijl,56.527993021608864,zijl woude moer rum sluis endijk aren ssel,beek
+nl,bridge,153,1,31,zijl,64.69259807083859,zijl woude moer sluis rum endijk aren tum,brug
+nl,mill,153,1,119,zijl,51.242555107775416,zijl woude moer rum endijk sluis aren weer,molen
+nl,lake,153,1,109,zijl,69.633496869124,zijl woude sluis moer rum endijk maas veer,meer
+nl,marsh,153,1,2,zijl,66.41748535559259,zijl moer woude endijk sluis rum aren achter,moer
+nl,sand,153,1,99,zijl,64.28099089682678,zijl woude rum moer sluis endijk ssel aren,zand
+nl,forest,153,4,2,zijl,53.95777647985717,zijl woude rum moer aren ssel endijk sluis,woude
+nl,field or pasture,153,2,12,zijl,63.85558220039238,zijl woude moer rum endijk sluis aren ssel,erveld
+nl,church or monastery,153,3,48,zijl,54.594336179448106,zijl woude rum moer aren sluis ssel maas,kerk
+nl,village,153,1,140,zijl,61.66145111624856,zijl woude rum moer endijk sluis aren ssel,dorp
+da,hill or mountain,149,6,31,by,76.04394233589144,by strand torp erby havn vig leby sund,lbjerg
+da,valley or gorge,149,1,54,strand,68.41006295184403,strand by havn vig erby torp land sing,dal
+da,stone or rock,149,1,74,by,85.1270162291037,by strand havn vig erby torp sund land,sten
+da,river or stream,149,3,11,by,86.54744692085828,by strand havn vig erby sund torp land,rbæk
+da,bridge,149,2,78,by,84.80177596118497,by strand havn vig torp erby sund nord,ebro
+da,mill,149,1,60,by,69.98530545575349,by strand havn erby vig torp sund nord,mølle
+da,marsh,149,2,33,by,83.10208416877285,by strand erby torp havn vig land emark,emose
+da,island,149,2,44,by,127.34418639462487,by strand havn sund vig erby hoved næs,holm
+da,beach or shore,149,1,1,strand,122.05514911981977,strand by havn vig sund erby hoved næs,strand
+da,harbour,149,1,3,by,118.58906545006408,by strand havn sund vig erby hoved næs,havn
+da,sand,149,1,50,by,101.08774896805764,by strand havn vig erby sund torp land,sand
+da,forest,149,6,8,by,78.95686074786909,by strand torp erby havn vig egarde skovhuse,skovhuse
+da,field or pasture,149,4,8,by,86.21901591632525,by strand torp erby havn vig leby emark,emark
+da,castle or fort,149,2,60,by,91.14861914072773,by strand havn erby sund vig torp nord,borg
+da,church or monastery,149,1,108,by,84.05689326582058,by strand havn erby torp vig sund erne,kirkeby
+sv,hill or mountain,895,5,204,hamn,63.97693399916166,hamn ksjo anger myran veda nasby vastera gott,kulle
+sv,valley or gorge,895,3,315,hamn,69.72833658902537,hamn ksjo lock anger avik sandviken myran strask,edal
+sv,stone or rock,895,4,352,hamn,78.46064188852786,hamn ksjo anger sjobo udden sandviken nasby sandvik,stena
+sv,river or stream,895,11,123,hamn,79.94103768644796,hamn ksjo anger sjobo udden avik sandviken lock,kalv
+sv,spring or well,895,7,66,hamn,66.22985753859673,hamn ksjo anger rtrask nasby veda rabo myran,kallb
+sv,bridge,895,3,107,hamn,83.03951723018226,hamn ksjo anger sandviken avik udden sjobo lfors,sbro
+sv,mill,895,4,20,hamn,80.15089778894223,hamn lfors ksjo sandviken avik gott udden lock,kvarna
+sv,lake,895,19,2,hamn,76.96976510371042,hamn ksjo sjobo udden rtrask nasby sandviken jarvi,ksjo
+sv,marsh,895,10,22,hamn,65.72665112963792,hamn anger ksjo myran sjobo nasby lfors udden,rtrask
+sv,cape,895,2,2,hamn,96.2186848520911,hamn udden ksjo nasby sandviken sjobo anger sandvik,udden
+sv,bay,895,9,5,hamn,102.59582795675776,hamn sandviken udden sandvik avik ksjo rviken salt,avik
+sv,beach or shore,895,1,19,hamn,114.7481366266816,hamn udden sandviken sandvik sjobo avik ksjo udde,strand
+sv,harbour,895,1,1,hamn,113.53177341591038,hamn sandviken udden sandvik sjobo ksjo avik udde,hamn
+sv,sand,895,6,3,hamn,91.0496503335548,hamn ksjo sandviken udden nasby anger sjobo sandvik,sandviken
+sv,forest,895,13,100,hamn,67.47904293045208,hamn ksjo myran anger sjon sjobo veda nsjon,lunden
+sv,field or pasture,895,11,109,hamn,72.90029238583712,hamn ksjo nasby anger veda udden sandviken kesta,akers
+sv,plain,895,3,233,hamn,77.83602054521059,hamn ksjo anger nasby gott sandviken avik myran,slatta
+sv,castle or fort,895,3,129,hamn,84.8632489181861,hamn ksjo sandviken udden sandvik nasby anger sjobo,eborg
+sv,church or monastery,895,2,569,hamn,79.44531928215456,hamn ksjo sandviken veda sandvik sjobo rtrask gott,kyrk
+no,hill or mountain,380,1,77,vatnet,142.5488076538721,vatnet stranda sneset vass sjøen vikan vatn neset,fjell
+no,valley or gorge,380,7,65,vatnet,141.2707686269719,vatnet vass stranda vikan sjøen vatn efjord sneset,erdal
+no,stone or rock,380,3,234,vatnet,144.6978992470754,vatnet stranda vass vikan sjøen sneset vatn efjord,sten
+no,river or stream,380,3,171,vatnet,144.5325171581791,vatnet vass stranda sjøen vikan sneset vatn efjord,selv
+no,lake,380,2,1,vatnet,168.26970895298012,vatnet vass vatn sjøen stranda sneset vikan neset,vatnet
+no,cape,380,14,13,vatnet,145.05380226683135,vatnet sneset stranda sjøen vass vær neset vikan,kenes
+no,bay,380,2,17,vatnet,127.84334974318588,vatnet sneset stranda vikan sjøen neset vass vær,bukt
+no,beach or shore,380,2,2,vatnet,146.0086828382875,vatnet stranda sneset vass sjøen vikan vatn neset,stranda
+no,sand,380,4,13,vatnet,145.0767476086182,vatnet stranda vass vikan sjøen sneset vatn efjord,sandnes
+no,forest,380,4,121,vatnet,146.59270963789837,vatnet vass stranda sjøen vikan sneset vatn ssætra,skogen
+no,field or pasture,380,8,86,vatnet,142.8690846977067,vatnet sneset stranda vass sjøen vikan vatn neset,vollan
+no,plain,380,2,162,vatnet,122.32101425186508,vatnet stranda vikan sneset sjøen vass efjord neset,sletta
+no,castle or fort,380,1,315,vatnet,144.43047659466896,vatnet stranda sneset vass sjøen vikan vatn neset,borg
+no,village,380,3,244,vatnet,143.27399744765788,vatnet stranda vass sneset sjøen vikan vatn neset,grend
+en,hill or mountain,575,5,128,bay,35.948119329918924,bay trev slow thall loe kes treg buckland,hills
+en,valley or gorge,575,3,13,bay,34.71423483731523,bay trev booth coombe gill borne port kes,sdale
+en,stone or rock,575,9,23,bay,55.48021636252277,bay trev booth mouth port mont kes buckland,dstone
+en,river or stream,575,3,64,bay,52.4299368469015,bay trev port lethorpe booth mouth mont kes,brooke
+en,spring or well,575,6,39,bay,37.150487650754215,bay trev booth kes buckland dstone leys mont,twell
+en,bridge,575,2,22,bay,54.254769549081274,bay mouth lethorpe trev port mont marston kes,mbridge
+en,mill,575,2,39,bay,40.60788041213162,bay mont lethorpe trev port fford mouth marston,mills
+en,lake,575,1,140,bay,59.009973656486935,bay trev kes mouth cottages lethorpe vern mont,lake
+en,marsh,575,1,255,bay,36.44285720797295,bay trev lethorpe mont berton booth kes borne,marsh
+en,bay,575,1,1,bay,65.88091342840495,bay mouth port trev kes booth lethorpe mont,bay
+en,beach or shore,575,1,154,bay,91.77558576550972,bay mouth port sea lethorpe ferr trev salt,shor
+en,harbour,575,1,3,bay,88.74688568308012,bay mouth port sea trev lethorpe ferr kes,port
+en,sand,575,1,246,bay,57.47540102965469,bay trev mouth port lethorpe kes leys michael,sand
+en,forest,575,9,19,bay,34.05804227394536,bay trev mont loe kes thall slow buckland,woods
+en,field or pasture,575,9,40,bay,47.079330800700134,bay trev kes leys treg slow thall oston,efield
+en,castle or fort,575,2,50,bay,61.666466643233775,bay trev mouth port kes mont hilton ferr,forth
+en,church or monastery,575,2,231,bay,50.00707561554252,bay trev mont kes port leys mouth hilton,chapel
+en,village,575,1,551,bay,48.46625855845234,bay trev kes lethorpe mont port booth mouth,village
+cy,hill or mountain,21,1,11,pant,6.457640666840575,pant llanb cefn nant rhos coed and pen,bryn
+cy,valley or gorge,21,1,6,nant,14.842132035874158,nant llanb rhyd pont pant cwm pentre aber,cwm
+cy,river or stream,21,1,2,llanb,11.075451306021385,llanb nant pont pant coed aber pentre rhyd,nant
+cy,bridge,21,1,3,llanb,11.678058681138388,llanb nant pont aber coed pentre llang pant,pont
+br,hill or mountain,703,1,305,crann,26.543114356325695,crann mezou kergad kervenn kerzi resta kergroas claire,menez
+br,river or stream,703,1,68,palud,37.5973826147454,palud pass crann mezou rosco kergad kergoat kervenn,ster
+br,bridge,703,2,179,palud,31.73099815176765,palud pass crann mezou morel kergad rosco lez,ponti
+br,mill,703,1,31,pass,30.288023321490044,pass crann palud mezou lez kergoat rosco men,milin
+br,forest,703,1,395,crann,27.186159551306567,crann mezou kergad pass kergroas kerzi kervenn kersu,koad
+ga,hill or mountain,549,3,61,com,21.146772299557774,com ghleanna madadh gabhlan gcrann ardach iarthach duinin,sliabh
+ga,valley or gorge,549,2,139,com,23.887000738632373,com duinin gabhlan ghiolla ghleanna gcrann iarthach abhainn,gleann
+ga,stone or rock,549,7,260,com,21.352588612903105,com ghleanna tra ghiolla iarthach gabhlan madadh gcrann,clochar
+ga,river or stream,549,2,7,tra,23.919290124943316,tra ghiolla inis gcrann iarthach duinin abhainn imleach,abhainn
+ga,spring or well,549,1,271,com,27.28295468792679,com gabhlan ghleanna duinin iarthach ghiolla eamainn madadh,tobar
+ga,mill,549,1,38,inis,27.19962185660482,inis tra abhainn ghiolla gcrann imleach duinin iarthach,muileann
+ga,lake,549,3,151,inis,25.86651608389556,inis tra com iarthach madadh duinin gcrann ghiolla,lochan
+ga,marsh,549,2,11,tra,22.712253936868038,tra inis duinin imleach gcrann abhainn ghiolla cham,riasc
+ga,island,549,1,3,inis,54.8217672837997,inis tra oilean coinicear iarthach rinn imleach chalaidh,oilean
+ga,cape,549,1,7,inis,43.74119193057166,inis tra oilean iarthach imleach coinicear rinn trea,rinn
+ga,beach or shore,549,1,1,tra,59.21455842566094,tra inis oilean coinicear rinn chalaidh iarthach imleach,tra
+ga,harbour,549,1,31,inis,46.88268826086562,inis tra oilean coinicear iarthach rinn chalaidh imleach,port
+ga,forest,549,8,25,com,21.360023272873377,com ghleanna gcrann ghiolla duinin madadh inis iarthach,coilleadh
+ga,field or pasture,549,10,22,inis,26.426401222869828,inis tra iarthach duinin gcrann imleach ghiolla eamainn,cluainte
+ga,plain,549,1,294,tra,25.827942410362382,tra inis imleach ghiolla duinin cuirte gcrann eamainn,machaire
+ga,castle or fort,549,3,310,inis,26.684111115309108,inis tra iarthach ghiolla gcrann madadh eamainn ghleanna,dun
+ga,church or monastery,549,2,139,inis,21.789546721295764,inis ghleanna gcrann tra iarthach ghiolla duinin com,mainistir
+ga,village,549,1,415,inis,23.207979861974167,inis tra duinin ghiolla gcrann iarthach imleach ghleanna,graig
+fr,hill or mountain,2476,57,15,station,23.280157847985905,station boissa brandes poiriers briqueterie challe lacoste pauli,montee
+fr,valley or gorge,2476,6,279,boissa,14.4342425727163,boissa sante gaze lacoste challe corre vareilles corbieres,vallees
+fr,mountain pass,2476,1,234,boissa,18.548145552529988,boissa brandes station sante lacoste gaze plaines tuileries,col
+fr,stone or rock,2476,15,21,boissa,17.97068076323724,boissa lacoste challe lauriere pauli station sante gaze,rochere
+fr,river or stream,2476,3,109,lacoste,16.1866460132954,lacoste boissa sante gaze challe lauriere feuillet rochere,rivieres
+fr,spring or well,2476,2,397,boissa,20.620661307567033,boissa brandes station challe pauli sante vexin corre,source
+fr,bridge,2476,7,376,sante,15.044616372012136,sante gaze tress challe boissa rene lacoste vexin,ponto
+fr,mill,2476,4,8,sante,18.036109108297346,sante lacoste gaze rene challe boissa feuillet moulinet,moulinet
+fr,lake,2476,1,233,boissa,22.242566453666242,boissa station brandes pauli tress challe corre plaines,lac
+fr,marsh,2476,1,1119,boissa,19.544550428127053,boissa brandes challe pauli sante plaines noires queyr,marais
+fr,island,2476,1,4,tress,16.046707258952978,tress boissa mer ile lacoste lile plage brandes,ile
+fr,cape,2476,1,110,boissa,17.426092489983418,boissa tress mer pauli challe brandes lacoste briqueterie,cap
+fr,beach or shore,2476,12,2,ile,30.04716317177605,ile plage meuse mer lile salin mareuil saone,plage
+fr,harbour,2476,4,98,mer,21.85158025180005,mer plage ile meuse sarthe saone boissa lacoste,port
+fr,sand,2476,6,592,boissa,19.217911091863627,boissa sante lacoste challe station brandes gaze tress,sablonniere
+fr,forest,2476,12,3,station,23.246925695906015,station brandes boissa lacoste challe plaines tuileries sante,boissa
+fr,field or pasture,2476,14,53,boissa,21.88962549377554,boissa brandes briqueterie vexin challe pauli tress station,champion
+fr,plain,2476,2,22,vexin,19.668021060829965,vexin sante challe boissa rene tress corre brandes,plaines
+fr,castle or fort,2476,4,921,boissa,20.924162243048045,boissa lacoste challe station sante vexin tress victor,chateau
+fr,church or monastery,2476,3,123,station,20.667448953718186,station boissa lacoste brandes challe sante vexin tuileries,chapelles
+fr,village,2476,2,2145,boissa,19.82503063162177,boissa sante brandes pauli station lacoste challe plaines,village
+es,hill or mountain,170,2,31,comunidad,20.160555514310673,comunidad vera navas robledo cabeza duero solana parad,cerro
+es,valley or gorge,170,3,1,barranco,8.133861130980932,barranco ebro solana duero rueda robledo valdea rosa,barranco
+es,mountain pass,170,1,49,comunidad,11.95106561301678,comunidad duero solana rueda ebro rosa navas robledo,collado
+es,stone or rock,170,2,29,duero,7.461435789351995,duero solana robledo comunidad navas vera ebro barranco,piedra
+es,river or stream,170,2,17,duero,11.332381833322046,duero ebro solana comunidad rueda barranco villo valdea,rio
+es,spring or well,170,3,31,comunidad,5.671895863070176,comunidad navas solana barranco robledo card valverde rosa,fuentes
+es,bridge,170,1,9,ebro,19.245932357053093,ebro duero estacion comunidad nuevo esteban carri sala,puente
+es,beach or shore,170,1,4,ebro,24.444655196164092,ebro duero roque vera terr baja comunidad puente,vera
+es,field or pasture,170,6,24,comunidad,13.931601622214643,comunidad paramo vera pedros pozo estacion losa rosa,campos
+es,castle or fort,170,3,37,duero,14.303437285719454,duero vera comunidad ebro solana parad rueda don,castro
+es,village,170,4,126,comunidad,10.136335602584808,comunidad duero ebro vera rosa rueda navas solana,puebla
+gl,hill or mountain,352,6,9,senra,22.830098963081397,senra corral redonda hedr espino mourel couce vilacha,castrelo
+gl,valley or gorge,352,4,67,corral,17.348344425711005,corral senra redonda corredoira ferreria hedr requeixo portoc,cal
+gl,mountain pass,352,1,198,senra,22.482318800140774,senra corral redonda laxes corredoira espino auga couce,portela
+gl,stone or rock,352,10,75,senra,18.363367948603333,senra corral xunqueira redonda couce cent hedr quinteiro,rocha
+gl,river or stream,352,4,43,senra,14.049294514168729,senra corral redonda xunqueira telleira cent couce corredoira,regueira
+gl,spring or well,352,5,122,senra,20.977698115713416,senra corral redonda hedr quinteiro xunqueira couce laxes,fontao
+gl,bridge,352,1,228,redonda,12.327198963943573,redonda telleira xunqueira senra corral hedr gond portoc,ponte
+gl,mill,352,2,137,hedr,10.434473884453446,hedr gond telleira redonda queir corral couce cabal,muino
+gl,lake,352,1,82,senra,21.169912336647677,senra xunqueira redonda corral vilacha cent telleira hedr,lagoa
+gl,marsh,352,3,43,senra,16.26122641855202,senra redonda corral hedr corredoira feal telleira xunqueira,brana
+gl,island,352,1,205,senra,13.496901502819405,senra xunqueira telleira redonda cabal lourido area cent,insua
+gl,cape,352,1,120,senra,18.433098878483705,senra xunqueira redonda telleira lourido cent couce vilacha,cabo
+gl,beach or shore,352,2,36,xunqueira,15.346042875306907,xunqueira area telleira portoc senra redonda cent cabal,marina
+gl,sand,352,1,22,senra,17.69673095011766,senra xunqueira redonda corral telleira cent hedr feal,area
+gl,forest,352,9,13,senra,20.086263205175044,senra redonda corral hedr couce espino auga vilacha,quinteiro
+gl,field or pasture,352,8,50,senra,22.604447662962656,senra redonda corral vilacha telleira feal xunqueira espino,lamela
+gl,castle or fort,352,1,175,senra,19.41015523060406,senra corral xunqueira redonda cent couce telleira hedr,castelo
+gl,church or monastery,352,4,195,senra,18.933442942758134,senra redonda corral hedr couce queir traba mourel,igrexario
+gl,village,352,14,15,senra,21.056554641063812,senra corral redonda telleira xunqueira cent couce hedr,vilacha
+ca,hill or mountain,40,1,6,port,25.338048839111778,port cala es vilar font puig can plan,puig
+ca,valley or gorge,40,1,9,port,33.8228029283961,port cala veinat es son vilar pere cases,vall
+ca,spring or well,40,1,9,port,27.458928454136966,port cala es son veinat vilar pere plan,font
+ca,bay,40,1,2,port,52.82228961988943,port cala es pere veinat vilar son sa,cala
+ca,harbour,40,1,1,port,63.8612685458333,port cala es sa pere vilar veinat baix,port
+ca,field or pasture,40,1,12,port,27.592476298370727,port cala es son los veinat vilar can,camp
+ca,plain,40,1,10,port,27.521056864202066,port cala es veinat son baix camp joan,plan
+ca,castle or fort,40,1,15,port,42.38275100642445,port cala es vilar veinat plan puig camp,castell
+pt,hill or mountain,230,3,71,praia,54.029582342584234,praia charneca barba card douro ventos faja carreira,montinho
+pt,valley or gorge,230,2,120,praia,48.88564119121648,praia faja fundo covelo valongo mouro charneca mend,vales
+pt,mountain pass,230,1,110,praia,60.8948234074831,praia faja charneca valongo fundo redondo cimo covo,portela
+pt,stone or rock,230,4,37,praia,72.11183889101662,praia faja covelo fundo charneca douro ermida mend,seixo
+pt,river or stream,230,1,103,praia,72.46624536948028,praia faja covelo fundo ermida charneca valongo mend,rio
+pt,spring or well,230,3,45,praia,52.5995171802291,praia faja fundo charneca valongo carreira covelo macieira,fontes
+pt,bridge,230,1,104,praia,76.65872853205755,praia faja charneca fundo barc almo cane paul,ponte
+pt,mill,230,1,54,praia,56.83929660607981,praia faja barc fundo charneca ermida almo carreira,moinhos
+pt,lake,230,1,120,praia,77.67817355908664,praia faja charneca fundo valongo card castanheira covo,lagoa
+pt,marsh,230,1,26,praia,58.661208375641905,praia faja fundo charneca covelo carreira macieira alva,paul
+pt,beach or shore,230,3,1,praia,113.77247654829041,praia faja barc foz ermida cane mira almo,praia
+pt,harbour,230,1,73,praia,107.31911864933973,praia faja barc charneca cane valongo covo douro,porto
+pt,forest,230,1,96,praia,54.68663026173928,praia charneca faja covelo macieira redondo valongo lugar,mata
+pt,field or pasture,230,1,133,praia,70.42327183223566,praia charneca faja fundo macieira barba laje alva,campo
+pt,castle or fort,230,1,59,praia,77.84416479064564,praia faja charneca card fundo barc douro oliveira,castelo
+pt,church or monastery,230,2,45,praia,67.75065965458157,praia charneca faja card valongo cimo fundo almo,igreja
+pt,village,230,4,155,praia,67.3844624215433,praia faja charneca fundo alva carreira card macieira,vilar
+it,hill or mountain,710,25,44,lido,51.621419904651276,lido marina baia piave bricco damon caser conca,collett
+it,valley or gorge,710,5,35,lido,50.36914207610815,lido marina baia botta possessione brag pess prada,vallon
+it,stone or rock,710,3,301,lido,72.47742043626133,lido marina baia pess punta conca rovere piave,pietra
+it,river or stream,710,3,50,lido,73.97672553880167,lido marina baia botta punta pess po possessione,rivo
+it,spring or well,710,5,59,lido,52.78955096315886,lido marina baia conca centro pess strade vecchie,pozza
+it,bridge,710,2,150,lido,80.78585026217812,lido marina baia botta vecchie possessione punta saint,ponti
+it,mill,710,2,477,lido,58.94941970476489,lido marina baia botta possessione vecchie saint brag,mola
+it,lake,710,1,83,lido,88.1045845763862,lido marina baia punta vecchie po conca centro,lago
+it,island,710,1,437,lido,108.55033965804108,lido marina baia punta mare porto vecchie po,isola
+it,cape,710,1,135,lido,99.464167017211,lido marina baia punta mare porto vecchie piave,capo
+it,bay,710,1,3,lido,90.94073759819636,lido marina baia punta mare porto botta piave,baia
+it,beach or shore,710,3,76,lido,127.680557524887,lido marina baia punta porto mare po botta,riva
+it,harbour,710,1,5,lido,122.38944731263157,lido marina baia punta porto mare po piave,porto
+it,sand,710,1,140,lido,83.2916689560983,lido marina baia punta botta vecchie po mare,sabbion
+it,forest,710,4,105,lido,54.379199193016376,lido marina baia vecchie piave live conca pess,boschi
+it,field or pasture,710,11,23,lido,68.36089489050298,lido marina baia centro vecchie possessione strade punta,prati
+it,castle or fort,710,11,138,lido,80.52970249085487,lido marina baia piave po curt punta vecchie,fort
+it,church or monastery,710,4,89,lido,74.33027459468798,lido marina baia piave po vecchie curt live,cappella
+it,village,710,9,49,lido,69.83924518532052,lido marina baia vecchie possessione centro botta punta,frazione
+ro,hill or mountain,80,2,40,voda,8.660043959097955,voda gher frasin din ples lui fund negre,dealu
+ro,valley or gorge,80,2,14,voda,5.043742872619767,voda padureni gher stra drago buda piatra din,valea
+ro,stone or rock,80,3,6,gher,6.666335705386885,gher frasin din stra voda piatra costesti lui,piatra
+ro,spring or well,80,2,18,voda,9.103429210093054,voda movil gher drago fund negre stefan stra,fantanele
+ro,forest,80,2,7,voda,10.75573069519222,voda gher movil frasin stra costesti padureni fund,padureni
+ro,field or pasture,80,1,42,voda,9.648971498533363,voda stra gher movil сельскии frasin ungureni stefan,camp
+pl,hill or mountain,1180,5,564,zurawie,22.05047856144776,zurawie zakow tymi milewo gniew hektary buczek niwka,pagorek
+pl,valley or gorge,1180,1,774,tymi,25.08249967056019,tymi załeze zurawie boze zydow hucisko łazek zakow,dolina
+pl,stone or rock,1180,7,192,tymi,24.150696393547463,tymi gard załeze zydow gniew zakow zurawie kram,skała
+pl,river or stream,1180,5,187,tymi,25.507134254474636,tymi załeze gard gniew zurawie zydow draz skarb,rzeki
+pl,spring or well,1180,2,185,tymi,21.904003004869267,tymi zurawie zakow załeze gniew zydow milewo hektary,krynic
+pl,bridge,1180,2,522,tymi,26.11959392843164,tymi załeze zurawie milewo marcinkow zydow zakow czworaki,most
+pl,mill,1180,4,31,tymi,21.16594188394589,tymi załeze zurawie milewo draz marcinkow boze olszanka,młynek
+pl,lake,1180,5,97,tymi,23.644584938577765,tymi gniew rybaki zurawie podwale załeze kram zydow,jezioro
+pl,marsh,1180,4,42,tymi,29.22155526370922,tymi załeze zurawie hektary zakow zydow milewo niwka,błota
+pl,beach or shore,1180,2,316,rybaki,26.334605277920588,rybaki tymi nadb podwale grobla rybi załeze nadr,brzeg
+pl,sand,1180,1,47,tymi,28.298658794604705,tymi zurawie załeze milewo gniew zakow zydow gard,piasek
+pl,forest,1180,4,345,tymi,24.07167638585409,tymi zurawie milewo zakow gniew załeze niwka hucisko,las
+pl,field or pasture,1180,4,70,tymi,26.029952396885314,tymi milewo hektary zakow zurawie załeze niwka gniew,polesie
+pl,castle or fort,1180,1,53,tymi,23.228315868166256,tymi zurawie zakow milewo załeze gniew koscielny gard,zamek
+pl,village,1180,2,1011,tymi,26.990291035003878,tymi zurawie milewo załeze zakow hektary gniew niwka,wies
+cs,hill or mountain,120,2,6,viska,9.663061558841797,viska hradiste chalupy bukova vranov vrch dvur hory,vrch
+cs,valley or gorge,120,1,81,podh,11.75117394158675,podh mlyn vranov hradiste zadni libo chalupy mokr,udoli
+cs,stone or rock,120,2,36,vranov,14.416497750017257,vranov hradiste podh viska libo sobe vele stara,skal
+cs,bridge,120,1,22,mlyn,11.410075745758725,mlyn libo podh chalupy dvur vranov hradiste brod,most
+cs,mill,120,1,1,mlyn,15.67162059029318,mlyn podh hradiste vranov libo chalupy dvur brod,mlyn
+cs,island,120,1,53,vranov,10.063664066350704,vranov dvur viska libo hradiste stara blat chalupy,ostrov
+cs,field or pasture,120,1,13,viska,10.098437804012683,viska dvur libo knez chalupy stara maly vranov,pole
+cs,plain,120,1,37,hradiste,5.56663719249925,hradiste libo chalupy mlyn viska knez dvur podh,plan
+cs,castle or fort,120,2,1,hradiste,10.407006792653114,hradiste vranov viska libo podh stara sobe dvur,hradiste
+cs,village,120,3,2,vranov,9.716116716386693,vranov viska hradiste chalupy dvur libo podh stara,viska
+sk,valley or gorge,23,1,4,lehota,-0.7973426261442711,lehota horne mala dolina nizn kamen vysn pod,dolina
+sk,stone or rock,23,1,5,horne,1.154911762484062,horne mala lehota pod kamen brez dvor velky,kamen
+sk,village,23,1,7,horne,2.9001493854743927,horne mala dvor lehota brez pod ves nizn,ves
+sl,hill or mountain,66,2,38,planina,19.5010499873746,planina velika brezje sveti ravne velike kost brezovica,hrib
+sl,river or stream,66,1,33,kost,4.9015711588891975,kost velike srednj dobrava brezje dolnj velika hrast,potok
+sl,beach or shore,66,1,26,dobrava,6.606038883432106,dobrava kost velike naselje hrast dolenje dolnj male,breg
+sl,field or pasture,66,1,21,dobrava,7.085621710528002,dobrava velike brezje velika planina kost dolenje hrast,polj
+sl,castle or fort,66,2,13,dobrava,4.013854400649748,dobrava velika velike brezje kost hrast dolnj sveti,gradisce
+sl,village,66,1,48,velike,5.635682744816805,velike dobrava velika brezje kost srednj dolenje selo,vas
+sh,hill or mountain,256,4,48,gradski,23.5008135909856,gradski kotar staje dolovi sveta korita pod dvori,gora
+sh,valley or gorge,256,2,13,korita,8.222550520914837,korita dubok poda dolovi staje pavici dvori mlin,dolina
+sh,stone or rock,256,2,65,gradski,12.152282769610892,gradski sveta poda stran staje pod dolovi korita,kamenica
+sh,river or stream,256,3,66,gradski,6.310160006037549,gradski poda stran sveta stancija pod korita jelov,река
+sh,bridge,256,1,68,gradski,19.694936346493776,gradski kotar stancija hrast kosi gran greda dvori,most
+sh,mill,256,1,13,gradski,13.077383673375081,gradski stancija kotar kosi brat gran pavici dvori,mlin
+sh,marsh,256,1,247,gradski,10.131016250435366,gradski staje hrast korita gran dolovi stancija dvori,bara
+sh,harbour,256,2,55,gradski,36.546639981454845,gradski kotar sveta stancija jura kosov stran dolovi,luka
+sh,forest,256,2,78,staje,16.47404084101214,staje gradski dolovi kotar korita kuce jelov pod,gaj
+sh,field or pasture,256,3,32,gradski,28.185410492430876,gradski kotar hrast staje stancija dvori pod dolovi,поље
+sh,church or monastery,256,1,36,gradski,27.41520055293607,gradski kotar staje sveta dolovi stancija kuce kosi,crkv
+sh,village,256,4,109,gradski,25.545405979265766,gradski kotar hrast dolovi sveta staje stancija dvori,seoc
+bg,valley or gorge,33,1,9,долни,-2.8446776630053563,долни кара извор камен село върб голям ново,дол
+bg,river or stream,33,1,31,з,9.165088415177436,з в кара голям горни долни камен извор,река
+bg,spring or well,33,1,5,върб,-0.46386028188453565,върб з горни кара извор равн голям в,извор
+bg,field or pasture,33,2,14,з,6.997733536638151,з в върб равн голям драго кара кост,поле
+bg,village,33,1,25,з,9.728102980777706,з в кара върб извор голям горни равн,село
+mk,village,4,1,4,горно,-6.539956111080613,горно долно ново село,село
+ru,hill or mountain,1478,5,53,приозерныи,33.41853246929112,приозерныи слудка дворы карга юдино арда ростов нагорныи,холмы
+ru,valley or gorge,1478,1,360,любов,22.346330337104327,любов приозерныи ширяево сава бережок ростов жданово ефремово,долина
+ru,stone or rock,1478,7,210,приозерныи,39.05048546858751,приозерныи слудка жданово нижнека юдино ростов сава бережок,каменец
+ru,river or stream,1478,3,121,приозерныи,34.39751437828653,приозерныи слудка бережок жданово любов сава нижнека ростов,речки
+ru,spring or well,1478,7,39,приозерныи,30.645933633442255,приозерныи слудка карга барк ростов жданово крутои сава,ключевск
+ru,bridge,1478,2,330,приозерныи,31.927447167308586,приозерныи любов юдино бережок карга слудка сава ростов,мостовая
+ru,mill,1478,1,233,любов,25.925654455764388,любов сава приозерныи карга на бережок казмаляр писарев,мельница
+ru,lake,1478,7,4,приозерныи,51.819078289139654,приозерныи слудка заозерье озерное юдино моховое ростов богатыр,озерное
+ru,marsh,1478,4,534,приозерныи,32.50813411923846,приозерныи любов разъезд слудка моховое замошье юдино луговои,барановка
+ru,island,1478,1,167,приозерныи,46.49550351043858,приозерныи слудка озерное заозерье затон плесо бережок карга,остров
+ru,cape,1478,1,27,приозерныи,53.62669031983718,приозерныи слудка озерное заозерье юдино бережок ростов луговое,мыс
+ru,forest,1478,2,226,приозерныи,32.17395900830384,приозерныи слудка дворы разъезд сава карга моховое барк,гаи
+ru,field or pasture,1478,7,56,приозерныи,33.38486923068825,приозерныи дворы карга слудка юдино моховое любов замошье,луг
+ru,church or monastery,1478,1,871,приозерныи,31.670330822389616,приозерныи слудка карга барк на крутои любов затон,монастыр
+ru,village,1478,8,43,приозерныи,36.75286667143794,приозерныи слудка карга любов юдино ростов жданово сава,аул
+uk,hill or mountain,235,1,49,піски,15.942324018666483,піски клин зарічне попівка друж топол кут корч,гора
+uk,valley or gorge,235,1,60,кут,23.630847331072502,кут новоіванівка попівка перша лозов зарічне піски новосілка,долина
+uk,mill,235,1,18,заріччя,16.199233500086763,заріччя кут поле нижня піски новоіванівка водяне попівка,млин
+uk,lake,235,1,79,новоіванівка,22.96223126564056,новоіванівка піски кут зарічне перша гребля заріччя лозов,озер
+uk,island,235,1,18,піски,25.406169504436974,піски зарічне заріччя гребля кут млин заріч нижня,острів
+uk,forest,235,1,221,клин,18.872108696347922,клин піски кут попівка корч топол зарічне заріччя,гаи
+uk,field or pasture,235,3,6,клин,23.577960440625134,клин степове глибок топол новосілка поле кут новоіванівка,поле
+uk,church or monastery,235,1,30,клин,16.444156269717062,клин піски топол водяне новоіванівка друж зарічне заріччя,монастир
+uk,village,235,2,197,кут,20.86257693597983,кут піски заріччя зарічне новоіванівка попівка лозов перша,хутір
+be,hill or mountain,117,3,20,азяр,14.235147269453535,азяр дама бераз дзер чарна казло лука гарба,горкі
+be,stone or rock,117,1,54,бераз,11.159885422335222,бераз чарна азяр дзер вуглы старое лука дама,каменка
+be,island,117,1,39,лука,12.805579477483583,лука азяр дама чарна вуглы астрав гарба наві,вострау
+be,forest,117,1,19,азяр,13.56444741928712,азяр бераз лука чарна вуглы гута дама буда,лес
+be,field or pasture,117,2,4,чарна,11.803045755123776,чарна азяр дама лука бераз гарба буда дзер,лука
+be,village,117,1,44,чарна,13.751770876336607,чарна азяр лука бераз дзер дама буда вуглы,сяло
+lt,hill or mountain,427,4,27,gudeliai,15.861004066662971,gudeliai lka ruciai utiskiai esiai gis leikiai vilai,kalniskiai
+lt,river or stream,427,1,9,gudeliai,18.46359561884961,gudeliai lka esiai buda ruciai pakr utiskiai leikiai,upe
+lt,forest,427,3,27,lka,22.15661089595777,lka buda gudeliai leikiai utiskiai inka ruciai svir,miskiniai
+lt,field or pasture,427,4,67,gudeliai,21.86529757878334,gudeliai utiskiai leikiai esiai ruciai padvari buda lka,laukiai
+lt,village,427,1,171,gudeliai,22.08760189773365,gudeliai lka esiai utiskiai leikiai ruciai buda slabada,kaimis
+lv,hill or mountain,136,5,15,ezer,29.152859645494075,ezer gova riski pani ozol lielie veri tova,kalne
+lv,river or stream,136,1,17,ezer,40.3295039764795,ezer pani gova ste zovka tova ozol kuli,upe
+lv,lake,136,1,1,ezer,51.26028066045029,ezer pani ozol gova ste krogs inova dani,ezer
+lv,island,136,1,20,ezer,53.75279555266415,ezer pani gova ste ozol balt inova dani,sala
+lv,castle or fort,136,1,97,ezer,41.8786570828573,ezer pani gova ozol ste riski tova lielie,pils
+lv,village,136,2,29,ezer,41.09627413613859,ezer pani gova ste ozol riski tova zovka,nciems
+el,hill or mountain,243,3,16,παραλια,97.8327072077241,παραλια ατικα σκαλα χωριο μεγαλο γιανν αμμο αδος,βουν
+el,stone or rock,243,3,85,παραλια,117.43319395244535,παραλια ατικα σκαλα αμμο μπου παρα μεγαλο χωριο,πετρα
+el,river or stream,243,1,160,παραλια,122.95240466127424,παραλια ατικα σκαλα αμμο μπου παρα κοινοτητα κωνσταντινος,ποταμια
+el,spring or well,243,3,33,παραλια,106.32536308551292,παραλια ατικα σκαλα αμμο μεγαλο μπου χωριο αδος,οβρυση
+el,lake,243,1,23,παραλια,131.50327695095584,παραλια ατικα σκαλα αμμο παρα μπου κοινοτητα κωνσταντινος,λιμν
+el,beach or shore,243,1,1,παραλια,176.98690722339776,παραλια ατικα σκαλα αμμο παρα μπου κοινοτητα ονια,παραλια
+el,forest,243,1,43,παραλια,103.63869014430205,παραλια ατικα σκαλα καρυα κοινοτητα γιανν αμμο χωριο,υλη
+el,field or pasture,243,1,36,παραλια,124.21081779812607,παραλια ατικα σκαλα αμμο μπου κοινοτητα παρα κωνσταντινος,λιβαδι
+el,castle or fort,243,2,207,παραλια,123.77472575747416,παραλια ατικα σκαλα αμμο κοινοτητα μπου παρα αλι,οκαστρο
+el,church or monastery,243,1,75,παραλια,116.02799813174911,παραλια ατικα σκαλα αμμο κοινοτητα μπου αλι γιανν,μονη
+el,village,243,1,14,παραλια,123.49211432821397,παραλια ατικα σκαλα αμμο κοινοτητα μπου παρα κωνσταντινος,χωριο
+sq,beach or shore,19,1,2,dush,-1.3682244996955717,dush breg re shen mali lagjja vogel poshtme,breg
+sq,field or pasture,19,1,19,shen,1.7675499152464553,shen mali breg re dush lagjja katund ri,fushe
+sq,village,19,1,6,shen,4.016946656650298,shen dush mali breg re katund lagjja madhe,katund
+hy,valley or gorge,5,1,1,աձոր,-2.1375976524386715,աձոր ուտ յան ավան աշեն,աձոր
+hy,village,5,1,5,աձոր,-2.910143138131289,աձոր յան ավան ուտ աշեն,աշեն
+fa,valley or gorge,780,1,123,سرتنگ,24.828636055705942,سرتنگ کلار ام احمدیانی رمک سته ابگرم طرح,دره
+fa,stone or rock,780,1,357,سرتنگ,24.029707957660378,سرتنگ کلار احمدیانی رمک ام مرده ابگرم سته,سنگ
+fa,river or stream,780,5,29,سرتنگ,26.644814595187995,سرتنگ کلار ام مرده رمک رمحمد احمدیانی ابگرم,درود
+fa,spring or well,780,4,277,کلار,23.680362375368823,کلار سرتنگ ام مرده اسر ابگرم رستاق دهستان,چشمه
+fa,mill,780,2,7,سرتنگ,20.11300137074832,سرتنگ کلار ام درزی قوش رمحمد سراسیاب درود,سراسیاب
+fa,marsh,780,2,11,کلار,24.101527806230564,کلار سرتنگ حومه ام رکن مرده رستاق قوش,کهور
+fa,harbour,780,1,2,کلار,21.414391760532233,کلار بندر ام سرتنگ چم رمحمد الش حومه,بندر
+fa,forest,780,2,142,کلار,24.698163904364932,کلار سرتنگ رکن مرده رستاق حومه دهستان ام,جنگل
+fa,field or pasture,780,1,92,کلار,27.358828197520502,کلار سرتنگ ام حومه رکن مرده دهستان رستاق,میدان
+fa,village,780,1,739,کلار,22.35436971721228,کلار سرتنگ ام مرده رکن رمحمد اسر رستاق,دهکده
+fi,hill or mountain,200,13,7,lax,24.548811280410398,lax aniemi luoto anniemi oniemi lla vuor linna,vuor
+fi,mountain pass,200,1,121,lax,27.659992017572108,lax luoto aniemi anniemi onen opera vuor aho,sola
+fi,stone or rock,200,4,4,lax,30.24093056815611,lax anniemi aniemi luoto oniemi lla nranta sby,luoto
+fi,river or stream,200,6,8,lax,37.3203517406345,lax anniemi aniemi luoto oniemi sby lla puro,puro
+fi,bridge,200,1,12,lax,36.01081777946357,lax luoto anniemi lla nranta puro oniemi keskusta,silta
+fi,mill,200,2,25,lax,34.28888971367742,lax luoto anniemi puro lla sby oniemi aniemi,myllykyla
+fi,lake,200,8,4,anniemi,37.09279052397819,anniemi luoto aniemi kajarvi lax oniemi nranta nniemi,kajarvi
+fi,marsh,200,2,17,lax,36.523374464680785,lax luoto anniemi aniemi oniemi lla nranta sby,asuo
+fi,island,200,2,8,luoto,46.4396109125349,luoto anniemi oniemi aniemi lax nranta nniemi nsaari,nsaari
+fi,cape,200,7,2,luoto,41.24800728104324,luoto anniemi aniemi oniemi nniemi nranta kajarvi aranta,anniemi
+fi,bay,200,4,35,luoto,31.613489868042038,luoto anniemi aniemi oniemi lax keskusta vik nniemi,ilahti
+fi,beach or shore,200,3,5,luoto,41.67036652910156,luoto anniemi oniemi aniemi nranta lax nniemi nsaari,nranta
+fi,forest,200,3,71,lax,30.892771924123878,lax anniemi luoto aniemi lla oniemi vuor kajarvi,metsakulma
+fi,field or pasture,200,1,35,lax,32.533261867251866,lax luoto anniemi oniemi aniemi lla nranta sby,pelto
+fi,castle or fort,200,1,11,lax,24.842097639684937,lax anniemi luoto aniemi oniemi lla nranta nniemi,linna
+fi,village,200,12,49,lax,32.18833428084373,lax luoto anniemi aniemi oniemi lla nranta sby,alankyla
+et,lake,63,1,2,ranna,67.98164823526508,ranna jarve ssaare itsa ova valja ari stu,jarve
+et,marsh,63,1,8,ranna,61.54260436241472,ranna ikula ova skula ssaare valja itsa soo,soo
+et,forest,63,1,25,ranna,61.7595586946146,ranna ikula skula stu valja ova ssaare ksi,metsa
+et,field or pasture,63,1,36,ranna,60.52107077528942,ranna ikula skula stu ova itsa valja soo,nurme
+et,village,63,6,2,ranna,64.69102785478712,ranna ikula ova stu skula valja amae ssaare,ikula
+hu,hill or mountain,49,1,4,tisza,25.90819678970673,tisza nyir balaton hegy somogy csa nagyk kut,hegy
+hu,spring or well,49,1,5,tisza,25.666367765631193,tisza nyir balaton csa kut acs nagyk enye,kut
+hu,island,49,1,6,tisza,26.635434586977553,tisza balaton otelep nagyk csa sziget enye telek,sziget
+hu,forest,49,1,26,tisza,26.755829792818545,tisza nyir balaton otelep csa acs kut nagyk,erdo
+hu,field or pasture,49,4,38,tisza,23.08729106337811,tisza nyir balaton nagyk acs and csa telek,spuszta
+hu,castle or fort,49,1,10,tisza,28.618308023505023,tisza balaton nyir csa nagyk somogy otelep szeg,var
+hu,village,49,2,11,tisza,27.394438799252846,tisza nyir balaton nagyk csa acs somogy otelep,ujfalu
+tr,hill or mountain,962,21,4,avdan,5.916495978615799,avdan bulut kayalar altepe baglica kayacik kuplu acak,altepe
+tr,valley or gorge,962,3,2,indere,4.880062792859562,indere cukurca yesildere zdere sazak gokdere iyayla avdan,cukurca
+tr,mountain pass,962,1,690,iyayla,9.13658427129512,iyayla avdan sazak sogukpinar kayalar bulut cal agaci,derbent
+tr,stone or rock,962,8,21,avdan,5.907371527983479,avdan baglica altepe utlar kayalar muslu karabur oglak,iktas
+tr,river or stream,962,24,2,kozu,5.157244181088615,kozu yesildere zdere indere bahceli gokdere asu karabur,yesildere
+tr,spring or well,962,25,29,avdan,10.047322856544625,avdan kayalar oglak bulut altepe canakci cal kilicli,taspinar
+tr,bridge,962,2,3,kozu,3.832425921044205,kozu bahceli koprubasi oglan asu akent ayvali subasi,koprubasi
+tr,mill,962,1,17,bahceli,2.7181603719830747,bahceli derekoy kozu andere derin asu karabur karadere,degirmen
+tr,lake,962,1,32,kiyi,5.650138334739751,kiyi avdan deniz turna akcaka seydi oglan ovacik,gol
+tr,cape,962,1,61,kiyi,4.111398104253112,kiyi deniz kuplu golbasi altepe diken sarib sazli,burun
+tr,beach or shore,962,2,1,kiyi,5.659530550803495,kiyi deniz tuzla izler karabur altepe muslu kuplu,kiyi
+tr,forest,962,2,520,kilicli,4.183845683760055,kilicli iyayla baglica sazak kuplu altepe avdan oglak,koru
+tr,field or pasture,962,12,96,avdan,5.482517324026453,avdan oglan akcaka seydi kilicli bahceli ucu anoglu,cayiri
+tr,plain,962,3,511,avdan,6.129470964931919,avdan kilicli canakci oglak kayalar bulut altepe dil,kova
+tr,castle or fort,962,8,78,kuplu,4.808128052306088,kuplu altepe uzumlu baglica ziyaret kayalar ibeyli kasim,akale
+tr,village,962,1,872,avdan,6.8688116607017236,avdan altepe kayalar akcaka oglan kizik kuplu seydi,mezra
+az,valley or gorge,55,1,5,kohnə,7.640930498514848,kohnə qaya qəsəbəsi ərəb dərə ilər molla ikənd,dərə
+az,stone or rock,55,1,5,kohnə,2.2003507290256437,kohnə birinci qəsəbəsi ərəb qaya arli ikənd tan,qaya
+az,spring or well,55,1,4,kohnə,3.309543956054455,kohnə ərəb qəsəbəsi bulaq birinci ikənd molla qaya,bulaq
+az,castle or fort,55,1,14,birinci,2.2023170181167586,birinci ərəb qəsəbəsi ikənd yan kurd tan tala,qala
+az,village,55,4,5,qəsəbəsi,3.639176862872347,qəsəbəsi ərəb birinci molla ikənd arli kohnə yan,ikənd
+kk,hill or mountain,113,3,48,алтын,8.630095818624767,алтын ақсу ьевка булак ыкөл суат дала ата,төбе
+kk,valley or gorge,113,2,18,ердәулет,21.99763622654686,ердәулет булак льное ьевка ұзын бело қан ата,ысаи
+kk,stone or rock,113,1,90,ердәулет,15.731078289635462,ердәулет булак ата алтын ьевка ұзын льное дала,тас
+kk,spring or well,113,1,107,ьевка,7.832814470786857,ьевка ердәулет қан ұзын алтын бело льное булак,құдық
+kk,lake,113,3,1,ыкөл,17.72800258360452,ыкөл ьевка суат овое қан бело ердәулет ман,ыкөл
+kk,island,113,1,6,ыкөл,17.392901259263866,ыкөл ердәулет дала суат өзек арал құм ұзын,арал
+kk,sand,113,1,5,ұзын,7.823084836386073,ұзын ыкөл суат ердәулет құм ьевка дала ата,құм
+kk,forest,113,1,44,қан,7.181680461949455,қан ұзын ьевка ево овское льное бело суат,ағаш
+kk,field or pasture,113,1,2,ұзын,10.648565509740564,ұзын дала ердәулет ыкөл ьевка қан ево суат,дала
+kk,village,113,2,95,ердәулет,11.193011512617119,ердәулет ұзын ыкөл суат қан ьевка алтын дала,ауылы
+uz,stone or rock,120,1,78,стан,20.9643417013514,стан sovxoz don nchi ana bozor yli quduq,tosh
+uz,river or stream,120,2,95,sovxoz,20.31046365308233,sovxoz стан don ana ash quduq bozor arabxona,soy
+uz,spring or well,120,2,12,стан,20.051913307109004,стан sovxoz ana don yli lak bozor arabxona,quduq
+uz,lake,120,1,93,стан,50.91293578330155,стан sovxoz ana arabxona bozor lak nchi dostlik,kol
+uz,castle or fort,120,2,40,стан,33.63806574102583,стан sovxoz nchi bozor ana don dostlik yli,qala
+uz,village,120,2,84,стан,30.72003477866116,стан sovxoz nchi ana bozor arabxona don yli,yangiqishloq
+ky,hill or mountain,17,1,11,суу,1.7873235607498401,суу көк арык коргон кара жар сары булак,дөбө
+ky,stone or rock,17,1,13,суу,5.812651558043271,суу көк саи сары коргон кара арык жар,таш
+ky,river or stream,17,1,1,суу,4.670001910190408,суу көк саи сары кара терек дөбө булак,суу
+ky,spring or well,17,1,7,суу,3.219033218825274,суу көк кара дөбө сары саи булак коргон,булак
+ky,castle or fort,17,1,2,көк,2.5047577478614613,көк коргон суу овка арык кызыл жар кара,коргон
+ka,valley or gorge,49,1,3,ილი,1.1145676698285598,ილი ალა ხევი ავი იში თუბანი ზედა აში,ხევი
+ka,spring or well,49,1,6,ალა,-1.035324940627035,ალა ილი სოფელი ება ონი წყარო იში აში,წყარო
+ka,field or pasture,49,1,19,ება,0.5192611807748051,ება ალა ონი ისუბანი ილი პატარა სოფელი აში,ველი
+ka,village,49,1,6,ება,0.08740638966355618,ება ალა ილი ონი პატარა სოფელი აში ავი,სოფელი
+eu,hill or mountain,22,1,3,fazeria,4.077079651263986,fazeria ano mendi otz itz san aga aran,mendi
+eu,valley or gorge,22,1,2,aran,-2.4898981005750045,aran ibar la fazeria egi ieta eta tza,ibar
+ar,hill or mountain,752,3,169,خور,13.071214152781153,خور منطقة ناحیة bir سور بدع village العر,جبل
+ar,valley or gorge,752,1,279,bir,17.098734792493204,bir village ژووری خور علیوی وطیة طوی ناحیة,وادی
+ar,stone or rock,752,2,321,خور,13.145624114845695,خور bir ناحیة منطقة village بدع وطیة علیوی,حجرة
+ar,river or stream,752,1,133,bir,13.249769364269866,bir منطقة خور village علیوی قریه وطیة طوی,غدیر
+ar,spring or well,752,2,501,bir,16.007499447302393,bir خور منطقة village ناحیة علیوی ژووری سور,عین
+ar,island,752,1,4,خور,23.545109782073965,خور منطقة bir جزیرة village ساحل سور عریض,جزیرة
+ar,cape,752,1,467,خور,20.436706931362465,خور منطقة جزیرة ساحل سور bir village عریض,راس
+ar,bay,752,1,1,خور,19.931003104636133,خور منطقة جزیرة ساحل village سور ناحیة bir,خور
+ar,beach or shore,752,2,4,خور,23.059936457935834,خور منطقة جزیرة ساحل village سور عریض bir,ساحل
+ar,field or pasture,752,4,187,bir,22.35373943335,bir خور منطقة سور علیوی village طوی سیح,مرعی
+ar,castle or fort,752,4,455,منطقة,17.833830507024487,منطقة خور ناحیة village سور سیح ساحل بدع,قصر
+ar,church or monastery,752,2,232,منطقة,16.01252802243809,منطقة خور سور ناحیة علیوی سیح bir بدع,مصلی
+ar,village,752,2,450,خور,18.14155375025794,خور منطقة سور bir علیوی village ناحیة سیح,کفر
+he,spring or well,4,1,1,עין,-1.1689636172718565,עין כפר בית אזורית,עין
+he,village,4,1,2,עין,3.3263055044599454,עין כפר בית אזורית,כפר
+ja,hill or mountain,1002,2,421,灘,120.98627493916348,灘 拾 弐 茨 簾 舌 港 勧,丘
+ja,valley or gorge,1002,1,621,灘,116.35265852762363,灘 拾 弐 茨 舌 簾 飾 勧,谷
+ja,mountain pass,1002,1,979,灘,118.67807145008035,灘 拾 弐 茨 簾 舌 港 飾,峠
+ja,stone or rock,1002,2,666,灘,123.26416877011609,灘 拾 弐 茨 舌 簾 港 飾,岩
+ja,river or stream,1002,1,669,灘,115.5748265096683,灘 拾 弐 茨 簾 舌 港 飾,川
+ja,spring or well,1002,1,781,灘,118.39464039402633,灘 拾 弐 茨 舌 簾 飾 港,泉
+ja,bridge,1002,1,410,灘,97.98093208552106,灘 拾 弐 茨 舌 勧 港 簾,橋
+ja,lake,1002,1,73,灘,104.78805479851576,灘 拾 弐 舌 茨 簾 港 飾,湖
+ja,marsh,1002,1,567,灘,109.96316709872676,灘 拾 弐 茨 舌 簾 港 飾,沼
+ja,island,1002,1,209,灘,119.25625188285863,灘 拾 弐 港 茨 舌 簾 飾,島
+ja,cape,1002,3,14,灘,124.67546681820488,灘 拾 弐 茨 港 簾 舌 飾,岬
+ja,beach or shore,1002,2,32,灘,123.17246795836971,灘 拾 茨 港 弐 舌 簾 飾,浜
+ja,harbour,1002,1,3,灘,124.00048390807049,灘 拾 港 茨 弐 舌 飾 簾,港
+ja,sand,1002,1,322,灘,118.5977377019295,灘 拾 茨 弐 港 舌 飾 簾,砂
+ja,forest,1002,2,654,灘,117.39398832754449,灘 拾 弐 茨 舌 簾 飾 勧,森
+ja,field or pasture,1002,3,746,灘,110.22486926214962,灘 拾 弐 舌 茨 簾 港 飾,原
+ja,castle or fort,1002,1,628,灘,115.27462824414197,灘 拾 弐 茨 舌 簾 港 勧,城
+ja,village,1002,1,741,灘,114.99086883657627,灘 拾 弐 茨 舌 簾 港 飾,村
+ko,hill or mountain,225,1,146,랑,14.6688298498849,랑 충 국 범 입 응 변 독,산
+ko,river or stream,225,2,119,랑,13.829731857355625,랑 충 애 약 응 래 범 판,수
+ko,island,225,1,7,랑,16.225925156764845,랑 잠 충 독 변 애 도 벽,도
+ko,cape,225,1,12,랑,15.741199740802955,랑 잠 충 변 독 애 범 래,갑
+ko,bay,225,1,154,랑,15.410985217063072,랑 충 애 변 잠 독 도 차,만
+ko,harbour,225,1,22,랑,12.771772267840703,랑 변 애 충 앙 잠 도 독,항
+ko,castle or fort,225,1,144,랑,15.750412857581921,랑 충 변 범 잠 애 입 응,성
+zh,hill or mountain,2244,1,796,ۅ,28.4016564176462,ۅ 塭 𨟠 畅 爽 坐 域 진,山
+zh,ridge,2244,1,250,ۅ,29.7595154334997,ۅ 塭 𨟠 爽 畅 坐 域 ء,脊
+zh,stone or rock,2244,1,1390,ۅ,37.92298318283895,ۅ 爽 塭 畅 𨟠 域 莘 澳,石
+zh,river or stream,2244,4,748,ۅ,33.2926746274737,ۅ 爽 塭 畅 𨟠 域 礁 ء,溪
+zh,spring or well,2244,2,1109,ۅ,32.387798515378606,ۅ 爽 塭 𨟠 畅 域 坐 澳,泉
+zh,ford,2244,1,1095,ۅ,28.613363580524748,ۅ 塭 爽 畅 𨟠 监 域 礁,津
+zh,bridge,2244,2,506,爽,23.87998610831876,爽 畅 塭 监 𨟠 རྫོ ۅ ཞ,橋
+zh,lake,2244,1,746,塭,33.33056576435341,塭 ۅ 畅 རྫོ 爽 𨟠 ཆུ 蘆,湖
+zh,island,2244,1,13,塭,39.06334780191703,塭 𨟠 畅 ۅ 屿 监 域 礁,岛
+zh,cape,2244,1,1406,塭,36.37346099308188,塭 ۅ 𨟠 屿 蘆 域 畅 진,角
+zh,bay,2244,2,575,塭,34.27224049934788,塭 ۅ 礁 𨟠 澳 畅 屿 域,灣
+zh,beach or shore,2244,2,500,塭,37.5361253133778,塭 ۅ 域 𨟠 畅 屿 澳 진,滩
+zh,harbour,2244,1,326,塭,36.58643581302482,塭 ۅ རྫོ 澳 𨟠 礁 畅 域,港
+zh,sand,2244,1,1276,塭,35.71842232298048,塭 ۅ 畅 𨟠 爽 域 རྫོ 澳,沙
+zh,forest,2244,1,1404,塭,28.107279886319425,塭 ۅ 爽 畅 𨟠 坐 礁 微,林
+zh,field or pasture,2244,2,1549,塭,30.585617789630717,塭 ۅ 𨟠 畅 爽 莘 监 域,田
+zh,church or monastery,2244,2,1593,ۅ,26.700517199645645,ۅ 塭 爽 𨟠 畅 域 莘 ء,寺
+zh,village,2244,1,1863,塭,29.830454421398755,塭 ۅ 𨟠 爽 畅 莘 域 ء,村
+my,hill or mountain,833,1,493,ရွက်,31.709836307217486,ရွက် မြွေ ဒင် မွေး လှဲ ချိုင် မှတ် ကျက်,တောင်
+my,stone or rock,833,1,427,ရွက်,36.42791811517301,ရွက် မွေး မြွေ ဒင် ဒမ်း မှတ် လှဲ ချိန်,ကျောက်
+my,river or stream,833,2,46,ရွက်,32.62191656321801,ရွက် ဒင် မွေး ဒမ်း ထု သျှစ် ကျက် မှတ်,မြစ်
+my,spring or well,833,1,472,ရွက်,36.527762547046486,ရွက် မွေး ဒင် မြွေ ထု ချိုင် မှတ် လှဲ,တွင်း
+my,lake,833,2,584,ရွက်,33.68899764537525,ရွက် မြွေ ဒင် လှဲ ကျက် ချိန် ဒေါက် နီး,အင်း
+my,island,833,1,107,ရွက်,39.20711390542077,ရွက် မြွေ ကျက် လှဲ ဒင် ချိန် တို့ ဆတ်,ကျွန်း
+my,beach or shore,833,1,37,ရွက်,40.15784111826913,ရွက် မြွေ ဒင် ကျက် လှဲ တို့ ချိုင် ချိန်,ကမ်း
+my,harbour,833,1,113,ရွက်,38.326953659232636,ရွက် ဒင် မြွေ ချိုင် တို့ လှဲ ကျက် မြစ်,ဆိပ်
+my,forest,833,1,754,ရွက်,34.026890784380505,ရွက် ဒင် မြွေ မွေး လှဲ ကျက် ချိုင် ချိန်,တော
+my,field or pasture,833,2,481,ရွက်,38.377837278930905,ရွက် မြွေ ကျက် ဒင် လှဲ မွေး မှတ် ထု,ပြင်
+my,village,833,1,674,ရွက်,35.66046017973685,ရွက် မြွေ ဒင် ကျက် မွေး လှဲ မှတ် ထု,ရွာ
+th,hill or mountain,214,4,11,อ่าว,76.86376324358214,อ่าว หาด เทศบาลนคร แขวงบาง แหลม โคกสูง โนนทอง อี,เนินส
+th,stone or rock,214,1,74,อ่าว,78.11936256966119,อ่าว หาด เทศบาลนคร แขวงบาง แหลม โนนทอง ตำบลคลอง ป่าไ,หิน
+th,marsh,214,26,13,อ่าว,60.58158206890671,อ่าว แหลม ตำบลหนอง หาด โนนทอง แขวงบาง ตำบลคลอง ตำบลส,หนองขาม
+th,island,214,1,9,อ่าว,75.92029718186537,อ่าว แหลม หาด โนนทอง แขวงบาง แค ตำบลหนอง โรง,เกาะ
+th,cape,214,1,3,อ่าว,90.11669081043978,อ่าว หาด แหลม แขวงบาง เทศบาลนคร โนนทอง ท่ามะ เกาะ,แหลม
+th,bay,214,1,1,อ่าว,85.22956360920817,อ่าว หาด แหลม เทศบาลนคร โนนทอง แขวงบาง จอม บางเ,อ่าว
+th,beach or shore,214,1,3,อ่าว,77.28854738942955,อ่าว แหลม หาด โนนทอง แขวงบาง เทศบาลนคร เกาะ จอม,หาด
+th,harbour,214,3,8,อ่าว,98.57061872660067,อ่าว หาด แหลม เทศบาลนคร โนนทอง แขวงบาง จอม ท่ามะ,ท่ามะ
+th,sand,214,1,113,อ่าว,77.78415464489392,อ่าว หาด แหลม เทศบาลนคร แขวงบาง โนนทอง จอม เนินส,ทราย
+th,forest,214,3,35,อ่าว,79.73429603797759,อ่าว หาด แขวงบาง โนนทอง แหลม นิคม ตำบลคลอง เนินส,ป่าไ
+th,field or pasture,214,4,18,อ่าว,65.06286025511297,อ่าว แขวงบาง หาด แหลม โนนทอง ตำบลหนอง เทศบาลนคร ตำบลคลอง,ทุ่งม
+th,church or monastery,214,1,83,อ่าว,71.32465853382531,อ่าว หาด แขวงบาง เทศบาลนคร แหลม โนนทอง อี ท่ามะ,วัด
+th,village,214,1,60,อ่าว,67.49755318146721,อ่าว หาด แขวงบาง เทศบาลนคร แหลม โนนทอง ตำบลคลอง หนองโน,หมู่บ้าน
+lo,hill or mountain,45,1,3,ຫາດ,6.294832971121551,ຫາດ ແກ້ງ ໂນນ ປ່າ ສາ ແສນ nong ມົກ,ໂນນ
+lo,island,45,1,11,ແກ້ງ,17.084197916616148,ແກ້ງ ຫາດ ປາກ ນາຫ ສີ ທ່າ ພຽງ ດົງ,ດອນ
+lo,beach or shore,45,1,2,ແກ້ງ,16.267519122488423,ແກ້ງ ຫາດ ປາກ ທ່າ ສີ ນາຫ ພຽງ ຈອມ,ຫາດ
+lo,harbour,45,1,3,ຫາດ,13.61298475912767,ຫາດ ແກ້ງ ທ່າ ປາກ ສີ ພຽງ ຈອມ ຊຽງ,ທ່າ
+lo,forest,45,1,14,ແກ້ງ,10.14898904882444,ແກ້ງ ຫາດ ໂນນ nong ຈອມ ພຽງ ສາ ຕາ,ປ່າ
+lo,field or pasture,45,1,10,ແກ້ງ,8.584150360806241,ແກ້ງ ຫາດ ນາຫ ນາກ ນໍ້າ ສີ ໂນນ ພຽງ,ທົ່ງ
+vi,stone or rock,193,1,14,bãi,50.1270627578607,bãi anh xẻo khu giao tuy ia bến,đá
+vi,river or stream,193,4,62,bãi,56.76589831514589,bãi anh xẻo tuy giao ia khu hải,sông
+vi,bridge,193,1,146,bãi,41.25254676198867,bãi anh xẻo tuy hóa giao ia hải,cầu
+vi,lake,193,1,36,xẻo,37.15829210519723,xẻo anh bãi tuy giao khu hóa ia,hồ
+vi,sand,193,1,88,bãi,45.064419369810864,bãi xẻo anh khu tuy giao hải bến,cát
+vi,village,193,6,53,bãi,43.00037011813407,bãi anh xẻo giao khu tuy hải ia,buôn
+km,village,7,4,1,ភូមិស្,9.262234924964716,ភូមិស្ ភូមិតា ភូមិព្រៃ សង្កាត់ ស្រុក ភូមិ ឃុំ,ភូមិស្
+id,hill or mountain,1256,4,271,mattiro,47.96917133485468,mattiro bajo hutan lingkungan watuk meunasahb jangka lamu,gunungsari
+id,valley or gorge,1256,1,379,mattiro,48.26086410265991,mattiro meunasahb hutan jangka tunong paloh watuk beba,lembah
+id,stone or rock,1256,6,147,mattiro,48.30186319018635,mattiro meunasahb lingkungan jangka watuk bajo hutan beba,batum
+id,river or stream,1256,1,857,mattiro,50.793544378610804,mattiro meunasahb lingkungan watuk jangka tunong beba mare,sungai
+id,spring or well,1256,1,486,mattiro,50.13659840821714,mattiro meunasahb lingkungan jangka bajo watuk beba hutan,sumur
+id,lake,1256,2,355,mattiro,42.61367891581982,mattiro lingkungan bajo watuk buka meunasahb jangka samu,telaga
+id,marsh,1256,3,31,mattiro,61.52396018429768,mattiro lingkungan bajo jangka watuk suak meunasahb beba,payab
+id,island,1256,2,47,mattiro,64.78707160848055,mattiro bajo lingkungan buka watuk jangka kuala labuan,pulau
+id,cape,1256,3,80,mattiro,58.66740579338641,mattiro bajo lingkungan buka watuk labuan kuala jangka,tanjungan
+id,beach or shore,1256,1,9,mattiro,54.59542324736539,mattiro bajo lingkungan watuk jangka kuala beba labuan,pantai
+id,harbour,1256,1,838,mattiro,59.00642829687963,mattiro bajo lingkungan watuk beba labuan jangka kuala,bandar
+id,sand,1256,2,468,mattiro,56.53539029392984,mattiro bajo lingkungan jangka watuk meunasahb beba samu,pasira
+id,forest,1256,1,2,mattiro,57.87277173747346,mattiro hutan meunasahb watuk jangka lingkungan bajo ciben,hutan
+id,field or pasture,1256,2,341,mattiro,57.519533194733896,mattiro lingkungan bajo meunasahb watuk ciben jangka cida,ladang
+id,castle or fort,1256,2,23,mattiro,49.22183708872589,mattiro lingkungan bajo watuk meunasahb jangka beba ciben,puri
+id,village,1256,4,271,mattiro,52.892364288374395,mattiro lingkungan bajo meunasahb watuk jangka ciben beba,kampungbaru
+mg,stone or rock,236,1,130,anandr,14.827132836613565,anandr ambinanindrano ambatomitsangana antamboho manambo mahavanona ambodiriana ambatoman,vato
+mi,hill or mountain,12,1,11,beach,105.96938250779674,beach point mata rang mount te bay flat,puke

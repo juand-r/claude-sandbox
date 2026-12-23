@@ -99,6 +99,12 @@ def blind():
         ratio("Net", h3, "rate_ratio")
         put("NetNamedN", h3["named_detections"]); put("NetControlN", h3["control_detections"])
         put("NetNamedKm", h3["named_km2"]); put("NetControlKm", h3["control_km2"])
+        c = result("h3_checks")["golf"]
+        fair = c["without golf"]
+        put("GolfLand", 100 * c["share_of_land"], 1); pct("GolfHits", c["share_of_all_detections_on_golf_land"])
+        put("GolfNamed", c["named_detections_on_golf"]); put("GolfControl", c["control_detections_on_golf"])
+        put("NetFairNamedN", fair["named"]); put("NetFairControlN", fair["control"]); put("NetFairEst", fair["rate_ratio"], 2)
+        put("NetFairLo", fair["lo"], 2); put("NetFairHi", fair["hi"], 2); pct("NetFairMoved", fair["p_label_moved"])
     if h4:
         r, known = next(iter(h4.values())), h4["hidden known rings"]
         ratio("Eye", r)
@@ -111,8 +117,46 @@ def blind():
         put("BoundExpected", b["expected_if_all_hide_one"]); pct("BoundUpper", b["share_upper_95"])
 
 
+def world():
+    from world_lists import LANGUAGES, MEANINGS
+    d = pd.read_csv(RESULTS / "world_signatures.csv")
+    put("WorldLanguages", len(LANGUAGES)); put("WorldFamilies", len({v[1] for v in LANGUAGES.values()})); put("WorldMeanings", len(MEANINGS))
+    put("WorldPlaces", sum(len(pd.read_parquet(DATA / "world" / "places" / f"{c}.parquet", columns=["lon"])) for c in LANGUAGES)); put("WorldCases", len(d))
+    h = result("h6")
+    if not h:
+        return
+    m, n = h["main"], h["shuffled"]
+    put("WorldTested", m["cases"]); put("WorldTestedLanguages", m["languages"]); pct("WorldFirst", m["first"]); pct("WorldThree", m["first_three"])
+    pct("WorldMeanLanguage", m["mean_over_languages"]); pct("WorldShufFirst", n["first_mean"], 1); pct("WorldShufMax", n["first_max"], 1)
+    pct("WorldShufThree", n["first_three_mean"], 1); put("WorldP", f"= {n['p_first']:.4f}"); pct("WorldTerrain", h["terrain_only"]["first"]); pct("WorldCover", h["cover_only"]["first"])
+    pct("WorldSame", h["same_family_allowed"]["first"])
+    q = pd.read_csv(RESULTS / "h6_cases.csv").query("test and family != 'Indo-European'")
+    put("WorldOtherCases", len(q)); pct("WorldOtherFirst", (q.place_of_truth == 1).mean()); pct("WorldOtherThree", (q.place_of_truth <= 3).mean())
+    e = next(iter(result("h6_explore").values()))
+    pct("FarFirst", e["first"]); pct("FarThree", e["first_three"]); pct("FarShuf", e["shuffled_mean"], 1); pct("FarShufMax", e["shuffled_max"], 1); put("FarTeachers", e["training_languages_median"])
+    b = result("world_pieces")["all languages"]
+    put("PieceCases", b["cases"]); put("PieceBest", b["best_piece_right"]); put("PieceBestChance", b["expected_by_chance"], 0)
+    put("PieceFive", b["right_among_first_five"]); put("PieceFiveChance", b["expected_first_five"], 0)
+
+
+def vetting():
+    v = result("vetting")
+    if v:
+        for g in ("candidate", "recorded", "random"):
+            put("Vet" + g.title(), v["n"][g]); pct("Vet" + g.title() + "Share", v["share_rated_50_or_more"][g])
+        put("VetKept", v["n"]["candidate"] * v["share_rated_50_or_more"]["candidate"])
+    t = result("third_look")
+    if t:
+        r = t["planned: mean rating 50 or more"]
+        ratio("Third", {**r, "p_one_sided": r["p_label_moved"]}, "rate_ratio"); put("ThirdNamedN", r["named"]); put("ThirdControlN", r["control"])
+    h = result("h5b")
+    if h:
+        for g, k in (("real", "Real"), ("block", "Block"), ("random", "Random")):
+            put("Again" + k + "Hits", " and ".join(map(str, h[g]["hits"])) if len(h[g]["hits"]) == 2 else ", ".join(map(str, h[g]["hits"]))); put("Again" + k + "Mean", h[g]["mean_hits"], 1)
+
+
 def main():
-    for part in (register_and_names, comparisons, words, lidar, blind):
+    for part in (register_and_names, comparisons, words, lidar, blind, world, vetting):
         part()
     f = ROOT / "report" / "numbers.tex"
     f.write_text("% written by src/report_numbers.py; do not edit\n" + "".join(f"\\newcommand{{\\n{k}}}{{{v}}}\n" for k, v in OUT.items()))

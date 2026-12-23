@@ -73,6 +73,14 @@ def tests():
     if h3:
         rows.append(["No recorded fort: rings flagged by the network, per km²", True, h3["named_detections"] / h3["named_km2"],
                      h3["control_detections"] / h3["control_km2"], h3["rate_ratio"], h3["lo"], h3["hi"]])
+        r = read("h3_checks")["golf"]["without golf"]
+        rows.append(["The same without golf courses, whose greens look like forts, per km²", False, r["named"] / r["named_km2"], r["control"] / r["control_km2"],
+                     r["rate_ratio"], r["lo"], r["hi"]])
+    t = read("third_look")
+    if t:
+        r = t["planned: mean rating 50 or more"]
+        rows.append(["Third blind look: network finds that raters judge to be rings, per km²", False, r["named"] / r["named_km2"], r["control"] / r["control_km2"],
+                     r["rate_ratio"], r["lo"], r["hi"]])
     return rows
 
 

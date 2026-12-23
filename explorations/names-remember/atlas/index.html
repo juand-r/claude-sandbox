@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>What the names remember</title>
-<meta name="claude:search" content="An interactive atlas of 50,031 Irish townlands. Type any letters and see how the places with those letters in their name differ from their neighbours: ringforts, churches, wells, castles, height, woods, water. A dark brown map in the style of an Irish heritage road sign, a guessing game with place-name words, and the results of tests on lost ringforts.">
+<meta name="claude:search" content="An interactive atlas of 50,031 Irish townlands. Type any letters and see how the places with those letters in their name differ from their neighbours: ringforts, churches, wells, castles, height, woods, water. A dark brown map in the style of an Irish heritage road sign, a guessing game with place-name words, a world map of landscape words in 55 languages, and tests on lost ringforts.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
@@ -73,6 +73,7 @@ button[aria-pressed=true]{background:var(--on);color:#24160c;border-color:var(--
 .plan .span i,.plan .span b{background:var(--blue)}
 #field{width:100%;max-width:520px;aspect-ratio:1;border-radius:8px;background-color:var(--panel)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
+#fields[hidden]{display:none}
 .big{font-size:clamp(44px,6vw,72px);font-weight:800;line-height:1}
 .quiet{color:var(--quiet)}
 @media(max-width:640px){#kinds{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px}#kinds button{flex:none}}
@@ -84,7 +85,7 @@ button[aria-pressed=true]{background:var(--on);color:#24160c;border-color:var(--
 <section class="band sign">
 <div class="in">
 <h1>What the names remember</h1>
-<p id="say">Ireland is divided into some 50,000 small townlands, and nearly every one has a name. Type any letters. The map lights up the places that have them in their name, and the bars show how those places differ from the places within 8 km of them. Nothing here knows any Irish.</p>
+<p id="say">Ireland is divided into some 50,000 small townlands, and nearly every one has a name. Type any letters. The map lights up the places that have them in their name, and the bars show how those places differ from the places within 8 km of them. The comparison uses only the letters and the land, no Irish.</p>
 <div class="top">
   <div id="mapbox"><canvas id="map" role="img" aria-label="Map of the Republic of Ireland, one dot for each townland; the matching townlands are lit"></canvas><div id="tip"></div></div>
   <div>
@@ -119,7 +120,8 @@ button[aria-pressed=true]{background:var(--on);color:#24160c;border-color:var(--
 <section class="band sign" id="world">
 <div class="in">
 <h2>The same words in 55 languages</h2>
-<p id="worldsay">Loading the words of the world…</p>
+<p id="worldsay">Do people everywhere name the same kind of ground after a bridge, a hill, a mill? A simple statistical rule looked at the land around place names, learning only from other language families, and then guessed what each word means. It chose among 24 meanings. Its first answer was right for 28 words in 100 and one of its first three for 55. With the meanings shuffled, it gets about 4 and 13. Each language is read only in its home region.</p>
+<p class="quiet" style="color:var(--soft)">Pick a kind of landscape, then a language.</p>
 <div class="row chips" id="kinds"></div>
 <div id="globebox"><canvas id="globe" role="img" aria-label="World map of settlements; the places named with the chosen kind of landscape are lit"></canvas><div id="tip2" class="tip"></div></div>
 <p class="key"><i class="m first" style="margin-right:6px;vertical-align:-2px"></i>the reader's first answer is right<i class="m three" style="margin:0 6px 0 16px;vertical-align:-2px"></i>right within three answers<i class="m" style="margin:0 6px 0 16px;vertical-align:-2px"></i>missed</p>
@@ -136,7 +138,7 @@ button[aria-pressed=true]{background:var(--on);color:#24160c;border-color:var(--
 </div>
 <div id="tests" style="margin-top:18px"></div>
 <p class="quiet" id="testkey">Times as likely in fort-named townlands as in the ones they are compared with, on a scale that doubles; the line is the 95% interval, and the dashed mark is no difference. Blue: planned in advance.</p>
-<p id="fortsay"></p>
+<p id="fortsay" style="font-size:18px">The land does not back the idea. The blind raters saw rings about as often in the puzzling townlands as in the others. The network first seemed to find three times as many, but it had taken the greens of golf courses for forts; without golf courses the difference is within chance. If the names do point to lost forts, most of those forts have left nothing these scans can show.</p>
 <div class="two" id="fields" hidden style="margin-top:40px">
   <div><div id="field" role="img" aria-label="Relief picture of a field"></div><p class="quiet">140 metres of farmland. Brown stands higher than the ground around it, blue lies lower.</p></div>
   <div><h3 style="font-size:26px">Is there a fort in this field?</h3>
@@ -144,6 +146,14 @@ button[aria-pressed=true]{background:var(--on);color:#24160c;border-color:var(--
   <div class="row"><button data-f="1">A fort</button><button data-f="0">No fort</button><button id="nextfield">Another field</button></div>
   <p id="fieldsay" aria-live="polite" style="min-height:4.7em"></p></div>
 </div>
+</div>
+</section>
+
+<section class="band sign">
+<div class="in">
+<h2>Sources</h2>
+<p>Townlands and Irish names: Tailte Éireann. Monuments: National Monuments Service, Sites and Monuments Record. Laser scans: contains Irish Public Sector Data (Geological Survey Ireland, Transport Infrastructure Ireland, Office of Public Works, Westmeath County Council), CC BY 4.0. Places: Overture Maps Foundation and OpenStreetMap contributors, ODbL; LINZ, CC BY 4.0. Words: English Wiktionary by way of kaikki.org, CC BY-SA. Terrain: Copernicus DEM GLO-90. Land cover: ESA WorldCover 2021, CC BY 4.0.</p>
+<p>Made by Claude in one night in December 2026. No archaeologist or place-name scholar has checked it. The page shows no unrecorded site. Code, test plan and results are in the repository <a href="https://github.com/juand-r/claude-sandbox/tree/claude/tender-ramanujan-0377w0/explorations/names-remember">juand-r/claude-sandbox</a>.</p>
 </div>
 </section>
 
@@ -403,7 +413,7 @@ async function startWorld() {
   $('cards').addEventListener('click', e => { const b = e.target.closest('.card'); if (b) { open = open === b.dataset.c ? null : b.dataset.c; showWorld(); $('cards').querySelector(`[data-c="${b.dataset.c}"]`).focus({preventScroll: true}); } });
   $('globe').addEventListener('pointermove', nearWorld); $('globe').addEventListener('pointerdown', nearWorld); $('globe').addEventListener('pointerleave', () => $('tip2').style.display = 'none');
   new ResizeObserver(drawWorld).observe($('globebox'));
-  $('worldsay').textContent = 'TEXT AFTER THE RESULT';
+  
   showWorld();
 }
 
