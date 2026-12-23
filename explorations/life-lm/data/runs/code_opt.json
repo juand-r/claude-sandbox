@@ -1,4 +1,5 @@
 {
+ "cmd": "src/train_bin_codes.py --iters 1500 --nchars 4000000 --out data/runs/code_opt.json",
  "code": [
   21,
   6,

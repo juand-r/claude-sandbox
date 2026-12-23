@@ -156,3 +156,14 @@ step 13900 loss 0.6597 train_acc 0.1881 t=346s
 {"step": 14000, "t": 349, "fast_acc": 0.2096, "raw_acc": 0.2054, "use_ema": true, "lam": 1.0, "sample": "  iw \ne  a wa na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na"}
 step 14000 loss 0.6182 train_acc 0.2065 t=349s
 step 14100 loss 0.6701 train_acc 0.0990 t=352s
+step 14200 loss 0.6398 train_acc 0.1422 t=354s
+step 14300 loss 0.6131 train_acc 0.2015 t=356s
+step 14400 loss 0.6728 train_acc 0.1448 t=358s
+step 14500 loss 0.6275 train_acc 0.1617 t=360s
+step 14600 loss 0.6331 train_acc 0.1362 t=362s
+step 14700 loss 0.6646 train_acc 0.1885 t=365s
+step 14800 loss 0.7463 train_acc 0.0549 t=367s
+step 14900 loss 0.6923 train_acc 0.1859 t=369s
+{"step": 15000, "t": 372, "fast_acc": 0.2125, "raw_acc": 0.1289, "use_ema": true, "lam": 1.0, "sample": "  iw \ne  a wa na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na"}
+full val: torch 213195/997181 = 0.2138; exact_model 213195/997181 = 0.2138
+'  in on a ti  inwwwnd ad wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd'

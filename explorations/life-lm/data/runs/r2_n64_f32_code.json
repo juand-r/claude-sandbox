@@ -1,0 +1,228 @@
+{
+ "cmd": "src/train_bin.py --name r2_n64_f32_code --N 64 --F 32 --code data/runs/code_opt.json --init data/runs/b6_n64_f32_code.pt --steps 10000 --lr 1e-3 --tau 1 --eval_every 500 --ema 0.999",
+ "args": {
+  "data": "data/open_k1000.txt",
+  "N": 64,
+  "F": 32,
+  "code": "data/runs/code_opt.json",
+  "wq": "ternary",
+  "blend": "0,0.3",
+  "unit": "step",
+  "steps": 10000,
+  "bs": 128,
+  "T": 128,
+  "lr": 0.001,
+  "lr_theta": 3.0,
+  "warmup": 300,
+  "tau": 1.0,
+  "noise": 0.0,
+  "s_out": 0.5,
+  "clip": 1.0,
+  "init_scale": 1.0,
+  "eval_every": 500,
+  "init": "data/runs/b6_n64_f32_code.pt",
+  "ema": 0.999,
+  "threads": 1,
+  "seed": 0,
+  "name": "r2_n64_f32_code"
+ },
+ "best_step": 1500,
+ "fast_acc": 0.3025965392589569,
+ "log": [
+  {
+   "step": 0,
+   "t": 2,
+   "fast_acc": 0.2936,
+   "raw_acc": 0.2936,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "e one dny  aadm in w ta  d ti  d ,etwe wi wi  i  a timew mi wwd wdnd gem mi w  a ti  we wa mi  wi g mie w a dw ta  d gem mi w  a ti  we wa mi  wi g mie w a dw t"
+  },
+  {
+   "step": 500,
+   "t": 20,
+   "fast_acc": 0.2845,
+   "raw_acc": 0.2517,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": " nue aod o  i  i  w ti  w to ew na  wwnn ea  a  adn na  wot  a en a a d te i w mi  w mi  w mi  w mi  w mi  w mi  w mi  w mi  w mi  w mi  w mi  w mi  w mi  w mi "
+  },
+  {
+   "step": 1000,
+   "t": 39,
+   "fast_acc": 0.2983,
+   "raw_acc": 0.2645,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": " nue war a  io  an ea  a mim , w no o onwan  on eon  on  o  a tem , mie wn en we w ti  w ti  wot wo  a a d get ea  a  i  w ta  i g  a mi  wet  o  a ,emennn on n"
+  },
+  {
+   "step": 1500,
+   "t": 54,
+   "fast_acc": 0.3026,
+   "raw_acc": 0.2785,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "  oe ana dan wod a wannw on andw ta  wan wanwwtnwe wnt enwwdw na ww ta  wan wanwwtnwe wnt enwwdw na ww ta  wan wanwwtnwe wnt enwwdw na ww ta  wan wanwwtnwe wnt "
+  },
+  {
+   "step": 2000,
+   "t": 71,
+   "fast_acc": 0.3015,
+   "raw_acc": 0.2647,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "e od wan  a tw  , ti  wammi  w ta  i ti  wmnwm , t  a  a  i  a gi  i  i mi  i ni  i  i mi  i ni  i  i mi  i ni  i  i mi  i ni  i  i mi  i ni  i  i mi  i ni  i  "
+  },
+  {
+   "step": 2500,
+   "t": 90,
+   "fast_acc": 0.2845,
+   "raw_acc": 0.2494,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "  a  a te oe oan  on  a mi  i  i  w  i  i  w  i  i  w  i  i  w  i  i  w  i  i  w  i  i  w  i  i  w  i  i  w  i  i  w  i  i  w  i  i  w  i  i  w  i  i  w  i  i  "
+  },
+  {
+   "step": 3000,
+   "t": 104,
+   "fast_acc": 0.2872,
+   "raw_acc": 0.2744,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "e oe an i ti  i nw  innwe wan wen na  a ti  mam i  i ti  i nw  innwe wan wen na  a ti  mam i  i ti  i nw  innwe wan wen na  a ti  mam i  i ti  i nw  innwe wan w"
+  },
+  {
+   "step": 3500,
+   "t": 124,
+   "fast_acc": 0.2955,
+   "raw_acc": 0.285,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "enoe ppon a timew mie ea mi   anmi   a  a  a ma  a ti   o nam d eojinnwe w daj  a  a  a  annd  wim ie  i  ion anti   am a  a min ti  ionw  anmea mam w  a ti   a"
+  },
+  {
+   "step": 4000,
+   "t": 143,
+   "fast_acc": 0.2987,
+   "raw_acc": 0.2762,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "  o  a ta  ia  a ta  a ta  ia  a ta  a ta  ia  a ta  a ta  ia  a ta  a ta  ia  a ta  a ta  ia  a ta  a ta  ia  a ta  a ta  ia  a ta  a ta  ia  a ta  a ta  ia  a"
+  },
+  {
+   "step": 4500,
+   "t": 162,
+   "fast_acc": 0.2884,
+   "raw_acc": 0.2809,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "enue opon a tim ,eti  wa ma  i ti  i na  a ni ni  intwennd  a  annnn  an inwim w in dar a  a ti  ma  a na  a ti   a time, ti ri ni  wa  a  a  a mi ni ni  intwen"
+  },
+  {
+   "step": 5000,
+   "t": 178,
+   "fast_acc": 0.3015,
+   "raw_acc": 0.2672,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "e uenaynna  aend na  a mim wa ta  iotw on aoy nam a tim deti  dnn nam a timem there was a tam a timem mierenor on  aa  aotw o  a timem mierenor on  aa  aotw o  "
+  },
+  {
+   "step": 5500,
+   "t": 190,
+   "fast_acc": 0.2959,
+   "raw_acc": 0.2448,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": " no  a timew tie wa wantee wa ta  aan na  a timemenw e dot  a nam a timemenw e dot  a nam a timemenw e dot  a nam a timemenw e dot  a nam a timemenw e dot  a na"
+  },
+  {
+   "step": 6000,
+   "t": 202,
+   "fast_acc": 0.2952,
+   "raw_acc": 0.2618,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "  an a  a tim w there was a mif wa tim wit  a tim wit  a tim wit  a tim wit  a tim wit  a tim wit  a tim wit  a tim wit  a tim wit  a tim wit  a tim wit  a tim "
+  },
+  {
+   "step": 6500,
+   "t": 215,
+   "fast_acc": 0.2959,
+   "raw_acc": 0.2642,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": ".no  apn  a  a  d ti  wan ionnn  an iani aoj na  i ti em a timem oh  aoj nam ante  aon doj  apn oo oaon a timem oh  aoj nam ante  aon doj  apn oo oaon a timem o"
+  },
+  {
+   "step": 7000,
+   "t": 234,
+   "fast_acc": 0.2974,
+   "raw_acc": 0.2574,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "onoe apon a timew ore war a timew oj no  a timew ti   antimew ore war a timew oj no  a timew ti   antimew ore war a timew oj no  a timew ti   antimew ore war a "
+  },
+  {
+   "step": 7500,
+   "t": 254,
+   "fast_acc": 0.2932,
+   "raw_acc": 0.277,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": " oo  a  a timew th ren a  a ta ew th re wa  a  a nn  on enn  on enn  on enn  on enn  on enn  on enn  on enn  on enn  on enn  on enn  on enn  on enn  on enn  on "
+  },
+  {
+   "step": 8000,
+   "t": 268,
+   "fast_acc": 0.2979,
+   "raw_acc": 0.2804,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": ". npe  a ti  dnn  on  a ea ma  won na ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew"
+  },
+  {
+   "step": 8500,
+   "t": 284,
+   "fast_acc": 0.3004,
+   "raw_acc": 0.2566,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "e np onno  ae  enn o  a  a timew t.e e was a d no ea ni oim we  on on eon  on norenoon onnn onnedn e no ea to  a ma na  w th   on  a timew th  ea ma  a  a timew"
+  },
+  {
+   "step": 9000,
+   "t": 299,
+   "fast_acc": 0.2704,
+   "raw_acc": 0.2445,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": ". oe auo  a ti e ea  a  a timew th re was a hen no  a timew th re was a hen no  a timew th re was a hen no  a timew th re was a hen no  a timew th re was a hen "
+  },
+  {
+   "step": 9500,
+   "t": 315,
+   "fast_acc": 0.2856,
+   "raw_acc": 0.2699,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": ". oe ajo  a temem ee war a a wod  o na  a ti ewnne nomew ma  dnn ann anj no  a ma ea  a  iet do ean won na ea ma ea to epno no ea to e a eor  o  a a to  wan onw"
+  },
+  {
+   "step": 10000,
+   "t": 333,
+   "fast_acc": 0.2971,
+   "raw_acc": 0.2883,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": ". oe ajo  armewnne nomed to  laj  a timew te o onoedn a  a temew ti  ior a  a temew ti  ior a  a temew ti  ior a  a temew ti  ior a  a temew ti  ior a  a temew "
+  }
+ ],
+ "val_acc": 0.3026200860224974,
+ "val_correct": 301767,
+ "val_chars": 997181,
+ "val_bit_acc": 0.7343350906204591,
+ "clamped": 0,
+ "sample": "  oe ana dan wod a wannw on andw ta  wan wanwwtnwe wnt enwwdw na ww ta  wan wanwwtnwe wnt enwwdw na ww ta  wan wanwwtnwe wnt enwwdw na ww ta  wan wanwwtnwe wnt enwwdw na ww ta  wan wanwwtnwe wnt enwwdw na ww ta  wan wanwwtnwe wnt enwwdw na ww ta  wan wanwwtnwe wnt enwwdw na ww ta  wan wanwwtnwe wnt "
+}

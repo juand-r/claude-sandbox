@@ -99,17 +99,26 @@ class ExactModel:
             x[:self.nc] = self.xbits[c]
         return ok, okbits
 
-    def generate(self, n, prompt=""):
-        """Teacher-force the prompt (after the initial '\\n'), then generate n characters greedily."""
+    def prompt_state(self, prompt=""):
+        """State after teacher-forcing the prompt, starting from x(0) (which encodes '\\n'): its char units
+        hold the last prompt character. With an empty prompt this is x(0)."""
         x = self.x0()
         for c in prompt:
             x = self.step(x)
             x[:self.nc] = self.xbits[ALPHA.index(c)]
+        return x
+
+    def run_free(self, x, n):
+        """Greedy generation of n characters from state x; each new state is fed back as computed."""
         out = []
         for _ in range(n):
             x = self.step(x)
             out.append(self.char_of(x))
-        return prompt + "".join(out)
+        return "".join(out)
+
+    def generate(self, n, prompt=""):
+        """Teacher-force the prompt (after the initial '\\n'), then generate n characters greedily."""
+        return prompt + self.run_free(self.prompt_state(prompt), n)
 
 
 def main():

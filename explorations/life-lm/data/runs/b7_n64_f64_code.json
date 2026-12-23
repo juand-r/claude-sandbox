@@ -1,0 +1,183 @@
+{
+ "cmd": "src/train_bin.py --name b7_n64_f64_code --N 64 --F 64 --code data/runs/code_opt.json --steps 15000 --tau 1 --eval_every 1000 --ema 0.999",
+ "args": {
+  "data": "data/open_k1000.txt",
+  "N": 64,
+  "F": 64,
+  "code": "data/runs/code_opt.json",
+  "wq": "ternary",
+  "blend": "0,0.3",
+  "unit": "step",
+  "steps": 15000,
+  "bs": 128,
+  "T": 128,
+  "lr": 0.003,
+  "lr_theta": 3.0,
+  "warmup": 300,
+  "tau": 1.0,
+  "noise": 0.0,
+  "s_out": 0.5,
+  "clip": 1.0,
+  "init_scale": 1.0,
+  "eval_every": 1000,
+  "init": "",
+  "ema": 0.999,
+  "threads": 1,
+  "seed": 0,
+  "name": "b7_n64_f64_code"
+ },
+ "best_step": 13000,
+ "fast_acc": 0.2135324776172638,
+ "log": [
+  {
+   "step": 0,
+   "t": 2,
+   "fast_acc": 0.0224,
+   "raw_acc": 0.0224,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "bzkbmhllhlbzzzzlhlhlhllllllhlhlslhlllhllzllhhlllhzhlhbbzbllblbzbzhbshllllzlhzhbzbz.bzhllhzlllllhzblbzlhlhlhzhbshzshllllzzzlhlllllllhllhzsbbzbskbmhslllllhlbzlblh"
+  },
+  {
+   "step": 1000,
+   "t": 23,
+   "fast_acc": 0.1315,
+   "raw_acc": 0.1315,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "j a dannnnnmo,omosnnwa li naid na,eyi wdanmdaom. ndiedannnnnmo,omosnnwa li naid na,eyi wdanmdaom. ndiedannnnnmo,omosnnwa li naid na,eyi wdanmdaom. ndiedannnnnmo"
+  },
+  {
+   "step": 2000,
+   "t": 46,
+   "fast_acc": 0.1495,
+   "raw_acc": 0.1495,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "ondwedodd da tannddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  },
+  {
+   "step": 3000,
+   "t": 68,
+   "fast_acc": 0.1607,
+   "raw_acc": 0.1607,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "eeaw oa ea  ao na ea  ao na ea  ao na ea  ao na ea  ao na ea  ao na ea  ao na ea  ao na ea  ao na ea  ao na ea  ao na ea  ao na ea  ao na ea  ao na ea  ao na ea"
+  },
+  {
+   "step": 4000,
+   "t": 95,
+   "fast_acc": 0.1729,
+   "raw_acc": 0.1729,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "  i www wfl,ew tif ,efeg wi wiww, ,ew ae a w witwwi witw i ,e w, ,eww tii ,it witwwi witw i ,e w, ,eww tii ,it witwwi witw i ,e w, ,eww tii ,it witwwi witw i ,e"
+  },
+  {
+   "step": 5000,
+   "t": 121,
+   "fast_acc": 0.1662,
+   "raw_acc": 0.1662,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "  i brl wwnzeww  iew , ,iwmhrl  a  i mi w wwmfw  iew , ,iwmhrl  a  i mi w wwmfw  iew , ,iwmhrl  a  i mi w wwmfw  iew , ,iwmhrl  a  i mi w wwmfw  iew , ,iwmhrl  "
+  },
+  {
+   "step": 6000,
+   "t": 147,
+   "fast_acc": 0.168,
+   "raw_acc": 0.168,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "en arwwm w #lw ae wwmw  ww den eari  aswwwmw  ww den eari  aswwwmw  ww den eari  aswwwmw  ww den eari  aswwwmw  ww den eari  aswwwmw  ww den eari  aswwwmw  ww d"
+  },
+  {
+   "step": 7000,
+   "t": 179,
+   "fast_acc": 0.1753,
+   "raw_acc": 0.1753,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "w w e  im  wimiwww #w,  wimiwww #w,  wimiwww #w,  wimiwww #w,  wimiwww #w,  wimiwww #w,  wimiwww #w,  wimiwww #w,  wimiwww #w,  wimiwww #w,  wimiwww #w,  wimiww"
+  },
+  {
+   "step": 8000,
+   "t": 204,
+   "fast_acc": 0.1697,
+   "raw_acc": 0.1089,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": " eannn p wi  i w iiw ia wanlwwmlw adwnjennn p wi  i w iiw ia wanlwwmlw adwnjennn p wi  i w iiw ia wanlwwmlw adwnjennn p wi  i w iiw ia wanlwwmlw adwnjennn p wi "
+  },
+  {
+   "step": 9000,
+   "t": 227,
+   "fast_acc": 0.1888,
+   "raw_acc": 0.0923,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": " wev  o wn\nen aj dnn en aj dnn en aj dnn en aj dnn en aj dnn en aj dnn en aj dnn en aj dnn en aj dnn en aj dnn en aj dnn en aj dnn en aj dnn en aj dnn en aj dnn"
+  },
+  {
+   "step": 10000,
+   "t": 258,
+   "fast_acc": 0.2105,
+   "raw_acc": 0.0527,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": " dd wa  a  at an an wa  a  at an an wa  a  at an an wa  a  at an an wa  a  at an an wa  a  at an an wa  a  at an an wa  a  at an an wa  a  at an an wa  a  at an"
+  },
+  {
+   "step": 11000,
+   "t": 283,
+   "fast_acc": 0.2041,
+   "raw_acc": 0.1065,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "  in  aj  o  i  an a na  a e#  o na  an d wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd w"
+  },
+  {
+   "step": 12000,
+   "t": 306,
+   "fast_acc": 0.2037,
+   "raw_acc": 0.1517,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "  a nd nw an na  a nen den  a w oj  a  a wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd"
+  },
+  {
+   "step": 13000,
+   "t": 327,
+   "fast_acc": 0.2135,
+   "raw_acc": 0.1352,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "  in on a ti  inwwwnd ad wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd "
+  },
+  {
+   "step": 14000,
+   "t": 349,
+   "fast_acc": 0.2096,
+   "raw_acc": 0.2054,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "  iw \ne  a wa na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na"
+  },
+  {
+   "step": 15000,
+   "t": 372,
+   "fast_acc": 0.2125,
+   "raw_acc": 0.1289,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "  iw \ne  a wa na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na  a dn na"
+  }
+ ],
+ "val_acc": 0.2137976957041901,
+ "val_correct": 213195,
+ "val_chars": 997181,
+ "val_bit_acc": 0.6920649310406035,
+ "clamped": 0,
+ "sample": "  in on a ti  inwwwnd ad wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd wd"
+}

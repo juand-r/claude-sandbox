@@ -1,0 +1,124 @@
+src/train_bin.py --name r2_n64_f32_code --N 64 --F 32 --code data/runs/code_opt.json --init data/runs/b6_n64_f32_code.pt --steps 10000 --lr 1e-3 --tau 1 --eval_every 500 --ema 0.999
+{"step": 0, "t": 2, "fast_acc": 0.2936, "raw_acc": 0.2936, "use_ema": false, "lam": 1.0, "sample": "e one dny  aadm in w ta  d ti  d ,etwe wi wi  i  a timew mi wwd wdnd gem mi w  a ti  we wa mi  wi g mie w a dw ta  d gem mi w  a ti  we wa mi  wi g mie w a dw t"}
+step 0 loss 0.5461 train_acc 0.2922 t=2s
+step 100 loss 0.5449 train_acc 0.2753 t=5s
+step 200 loss 0.5514 train_acc 0.2781 t=9s
+step 300 loss 0.5643 train_acc 0.2479 t=12s
+step 400 loss 0.5557 train_acc 0.2560 t=15s
+{"step": 500, "t": 20, "fast_acc": 0.2845, "raw_acc": 0.2517, "use_ema": true, "lam": 1.0, "sample": " nue aod o  i  i  w ti  w to ew na  wwnn ea  a  adn na  wot  a en a a d te i w mi  w mi  w mi  w mi  w mi  w mi  w mi  w mi  w mi  w mi  w mi  w mi  w mi  w mi "}
+step 500 loss 0.5561 train_acc 0.2484 t=20s
+step 600 loss 0.5665 train_acc 0.2481 t=23s
+step 700 loss 0.5452 train_acc 0.2820 t=27s
+step 800 loss 0.5415 train_acc 0.2911 t=31s
+step 900 loss 0.5529 train_acc 0.2675 t=34s
+{"step": 1000, "t": 39, "fast_acc": 0.2983, "raw_acc": 0.2645, "use_ema": true, "lam": 1.0, "sample": " nue war a  io  an ea  a mim , w no o onwan  on eon  on  o  a tem , mie wn en we w ti  w ti  wot wo  a a d get ea  a  i  w ta  i g  a mi  wet  o  a ,emennn on n"}
+step 1000 loss 0.5556 train_acc 0.2731 t=39s
+step 1100 loss 0.5583 train_acc 0.2530 t=41s
+step 1200 loss 0.5689 train_acc 0.2561 t=43s
+step 1300 loss 0.5536 train_acc 0.2769 t=46s
+step 1400 loss 0.5447 train_acc 0.2761 t=49s
+{"step": 1500, "t": 54, "fast_acc": 0.3026, "raw_acc": 0.2785, "use_ema": true, "lam": 1.0, "sample": "  oe ana dan wod a wannw on andw ta  wan wanwwtnwe wnt enwwdw na ww ta  wan wanwwtnwe wnt enwwdw na ww ta  wan wanwwtnwe wnt enwwdw na ww ta  wan wanwwtnwe wnt "}
+step 1500 loss 0.5581 train_acc 0.2775 t=54s
+step 1600 loss 0.5558 train_acc 0.2535 t=56s
+step 1700 loss 0.5567 train_acc 0.2593 t=59s
+step 1800 loss 0.5769 train_acc 0.2069 t=61s
+step 1900 loss 0.5428 train_acc 0.2819 t=65s
+{"step": 2000, "t": 71, "fast_acc": 0.3015, "raw_acc": 0.2647, "use_ema": true, "lam": 1.0, "sample": "e od wan  a tw  , ti  wammi  w ta  i ti  wmnwm , t  a  a  i  a gi  i  i mi  i ni  i  i mi  i ni  i  i mi  i ni  i  i mi  i ni  i  i mi  i ni  i  i mi  i ni  i  "}
+step 2000 loss 0.5522 train_acc 0.2635 t=71s
+step 2100 loss 0.5588 train_acc 0.2663 t=74s
+step 2200 loss 0.5554 train_acc 0.2710 t=78s
+step 2300 loss 0.5549 train_acc 0.2568 t=81s
+step 2400 loss 0.5664 train_acc 0.2307 t=85s
+{"step": 2500, "t": 90, "fast_acc": 0.2845, "raw_acc": 0.2494, "use_ema": true, "lam": 1.0, "sample": "  a  a te oe oan  on  a mi  i  i  w  i  i  w  i  i  w  i  i  w  i  i  w  i  i  w  i  i  w  i  i  w  i  i  w  i  i  w  i  i  w  i  i  w  i  i  w  i  i  w  i  i  "}
+step 2500 loss 0.5608 train_acc 0.2510 t=90s
+step 2600 loss 0.5604 train_acc 0.2438 t=93s
+step 2700 loss 0.5583 train_acc 0.2532 t=95s
+step 2800 loss 0.5552 train_acc 0.2629 t=98s
+step 2900 loss 0.5833 train_acc 0.2379 t=101s
+{"step": 3000, "t": 104, "fast_acc": 0.2872, "raw_acc": 0.2744, "use_ema": true, "lam": 1.0, "sample": "e oe an i ti  i nw  innwe wan wen na  a ti  mam i  i ti  i nw  innwe wan wen na  a ti  mam i  i ti  i nw  innwe wan wen na  a ti  mam i  i ti  i nw  innwe wan w"}
+step 3000 loss 0.5493 train_acc 0.2661 t=104s
+step 3100 loss 0.5455 train_acc 0.2867 t=108s
+step 3200 loss 0.5562 train_acc 0.2722 t=111s
+step 3300 loss 0.5524 train_acc 0.2645 t=115s
+step 3400 loss 0.5622 train_acc 0.2662 t=118s
+{"step": 3500, "t": 124, "fast_acc": 0.2955, "raw_acc": 0.285, "use_ema": true, "lam": 1.0, "sample": "enoe ppon a timew mie ea mi   anmi   a  a  a ma  a ti   o nam d eojinnwe w daj  a  a  a  annd  wim ie  i  ion anti   am a  a min ti  ionw  anmea mam w  a ti   a"}
+step 3500 loss 0.5409 train_acc 0.2886 t=124s
+step 3600 loss 0.5593 train_acc 0.2354 t=127s
+step 3700 loss 0.5476 train_acc 0.2645 t=130s
+step 3800 loss 0.5626 train_acc 0.2490 t=134s
+step 3900 loss 0.5481 train_acc 0.2571 t=137s
+{"step": 4000, "t": 143, "fast_acc": 0.2987, "raw_acc": 0.2762, "use_ema": true, "lam": 1.0, "sample": "  o  a ta  ia  a ta  a ta  ia  a ta  a ta  ia  a ta  a ta  ia  a ta  a ta  ia  a ta  a ta  ia  a ta  a ta  ia  a ta  a ta  ia  a ta  a ta  ia  a ta  a ta  ia  a"}
+step 4000 loss 0.5637 train_acc 0.2706 t=143s
+step 4100 loss 0.5586 train_acc 0.2523 t=146s
+step 4200 loss 0.5663 train_acc 0.2520 t=150s
+step 4300 loss 0.5546 train_acc 0.2625 t=153s
+step 4400 loss 0.5532 train_acc 0.2544 t=156s
+{"step": 4500, "t": 162, "fast_acc": 0.2884, "raw_acc": 0.2809, "use_ema": true, "lam": 1.0, "sample": "enue opon a tim ,eti  wa ma  i ti  i na  a ni ni  intwennd  a  annnn  an inwim w in dar a  a ti  ma  a na  a ti   a time, ti ri ni  wa  a  a  a mi ni ni  intwen"}
+step 4500 loss 0.5505 train_acc 0.2726 t=162s
+step 4600 loss 0.5473 train_acc 0.2905 t=165s
+step 4700 loss 0.5547 train_acc 0.2762 t=168s
+step 4800 loss 0.5392 train_acc 0.2964 t=172s
+step 4900 loss 0.5438 train_acc 0.2985 t=174s
+{"step": 5000, "t": 178, "fast_acc": 0.3015, "raw_acc": 0.2672, "use_ema": true, "lam": 1.0, "sample": "e uenaynna  aend na  a mim wa ta  iotw on aoy nam a tim deti  dnn nam a timem there was a tam a timem mierenor on  aa  aotw o  a timem mierenor on  aa  aotw o  "}
+step 5000 loss 0.5505 train_acc 0.2686 t=178s
+step 5100 loss 0.5622 train_acc 0.2523 t=180s
+step 5200 loss 0.5483 train_acc 0.2564 t=182s
+step 5300 loss 0.5394 train_acc 0.2924 t=184s
+step 5400 loss 0.5611 train_acc 0.2837 t=186s
+{"step": 5500, "t": 190, "fast_acc": 0.2959, "raw_acc": 0.2448, "use_ema": true, "lam": 1.0, "sample": " no  a timew tie wa wantee wa ta  aan na  a timemenw e dot  a nam a timemenw e dot  a nam a timemenw e dot  a nam a timemenw e dot  a nam a timemenw e dot  a na"}
+step 5500 loss 0.5528 train_acc 0.2513 t=190s
+step 5600 loss 0.5523 train_acc 0.2471 t=192s
+step 5700 loss 0.5461 train_acc 0.2858 t=194s
+step 5800 loss 0.5661 train_acc 0.2264 t=197s
+step 5900 loss 0.5398 train_acc 0.2814 t=199s
+{"step": 6000, "t": 202, "fast_acc": 0.2952, "raw_acc": 0.2618, "use_ema": true, "lam": 1.0, "sample": "  an a  a tim w there was a mif wa tim wit  a tim wit  a tim wit  a tim wit  a tim wit  a tim wit  a tim wit  a tim wit  a tim wit  a tim wit  a tim wit  a tim "}
+step 6000 loss 0.5472 train_acc 0.2606 t=202s
+step 6100 loss 0.5548 train_acc 0.2452 t=205s
+step 6200 loss 0.5444 train_acc 0.2787 t=207s
+step 6300 loss 0.5522 train_acc 0.2721 t=209s
+step 6400 loss 0.5581 train_acc 0.2784 t=212s
+{"step": 6500, "t": 215, "fast_acc": 0.2959, "raw_acc": 0.2642, "use_ema": true, "lam": 1.0, "sample": ".no  apn  a  a  d ti  wan ionnn  an iani aoj na  i ti em a timem oh  aoj nam ante  aon doj  apn oo oaon a timem oh  aoj nam ante  aon doj  apn oo oaon a timem o"}
+step 6500 loss 0.5524 train_acc 0.2701 t=215s
+step 6600 loss 0.5464 train_acc 0.2656 t=218s
+step 6700 loss 0.5547 train_acc 0.2704 t=221s
+step 6800 loss 0.5339 train_acc 0.3015 t=224s
+step 6900 loss 0.5413 train_acc 0.2904 t=228s
+{"step": 7000, "t": 234, "fast_acc": 0.2974, "raw_acc": 0.2574, "use_ema": true, "lam": 1.0, "sample": "onoe apon a timew ore war a timew oj no  a timew ti   antimew ore war a timew oj no  a timew ti   antimew ore war a timew oj no  a timew ti   antimew ore war a "}
+step 7000 loss 0.5605 train_acc 0.2499 t=235s
+step 7100 loss 0.5688 train_acc 0.2363 t=239s
+step 7200 loss 0.5434 train_acc 0.2678 t=243s
+step 7300 loss 0.5509 train_acc 0.2650 t=247s
+step 7400 loss 0.5572 train_acc 0.2664 t=250s
+{"step": 7500, "t": 254, "fast_acc": 0.2932, "raw_acc": 0.277, "use_ema": true, "lam": 1.0, "sample": " oo  a  a timew th ren a  a ta ew th re wa  a  a nn  on enn  on enn  on enn  on enn  on enn  on enn  on enn  on enn  on enn  on enn  on enn  on enn  on enn  on "}
+step 7500 loss 0.5453 train_acc 0.2849 t=254s
+step 7600 loss 0.5508 train_acc 0.2641 t=256s
+step 7700 loss 0.5698 train_acc 0.2474 t=258s
+step 7800 loss 0.5484 train_acc 0.2784 t=260s
+step 7900 loss 0.5431 train_acc 0.2862 t=263s
+{"step": 8000, "t": 268, "fast_acc": 0.2979, "raw_acc": 0.2804, "use_ema": true, "lam": 1.0, "sample": ". npe  a ti  dnn  on  a ea ma  won na ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew ta ew"}
+step 8000 loss 0.5414 train_acc 0.2836 t=268s
+step 8100 loss 0.5639 train_acc 0.2625 t=270s
+step 8200 loss 0.5401 train_acc 0.2880 t=273s
+step 8300 loss 0.5437 train_acc 0.2722 t=277s
+step 8400 loss 0.5529 train_acc 0.3007 t=280s
+{"step": 8500, "t": 284, "fast_acc": 0.3004, "raw_acc": 0.2566, "use_ema": true, "lam": 1.0, "sample": "e np onno  ae  enn o  a  a timew t.e e was a d no ea ni oim we  on on eon  on norenoon onnn onnedn e no ea to  a ma na  w th   on  a timew th  ea ma  a  a timew"}
+step 8500 loss 0.5553 train_acc 0.2560 t=284s
+step 8600 loss 0.5559 train_acc 0.2604 t=286s
+step 8700 loss 0.5491 train_acc 0.2662 t=288s
+step 8800 loss 0.5425 train_acc 0.2827 t=291s
+step 8900 loss 0.5555 train_acc 0.2497 t=294s
+{"step": 9000, "t": 299, "fast_acc": 0.2704, "raw_acc": 0.2445, "use_ema": true, "lam": 1.0, "sample": ". oe auo  a ti e ea  a  a timew th re was a hen no  a timew th re was a hen no  a timew th re was a hen no  a timew th re was a hen no  a timew th re was a hen "}
+step 9000 loss 0.5524 train_acc 0.2495 t=299s
+step 9100 loss 0.5471 train_acc 0.2869 t=302s
+step 9200 loss 0.5445 train_acc 0.2792 t=305s
+step 9300 loss 0.5767 train_acc 0.2098 t=307s
+step 9400 loss 0.5424 train_acc 0.2698 t=310s
+{"step": 9500, "t": 315, "fast_acc": 0.2856, "raw_acc": 0.2699, "use_ema": true, "lam": 1.0, "sample": ". oe ajo  a temem ee war a a wod  o na  a ti ewnne nomew ma  dnn ann anj no  a ma ea  a  iet do ean won na ea ma ea to epno no ea to e a eor  o  a a to  wan onw"}
+step 9500 loss 0.5530 train_acc 0.2683 t=315s
+step 9600 loss 0.5451 train_acc 0.2918 t=319s
+step 9700 loss 0.5401 train_acc 0.3005 t=322s
+step 9800 loss 0.5369 train_acc 0.2877 t=325s
+step 9900 loss 0.5555 train_acc 0.2627 t=328s
+{"step": 10000, "t": 333, "fast_acc": 0.2971, "raw_acc": 0.2883, "use_ema": true, "lam": 1.0, "sample": ". oe ajo  armewnne nomed to  laj  a timew te o onoedn a  a temew ti  ior a  a temew ti  ior a  a temew ti  ior a  a temew ti  ior a  a temew ti  ior a  a temew "}
+full val: torch 301767/997181 = 0.3026; exact_model 301767/997181 = 0.3026
+'  oe ana dan wod a wannw on andw ta  wan wanwwtnwe wnt enwwdw na ww ta  wan wanwwtnwe wnt enwwdw na ww ta  wan wanwwtnwe wnt enwwdw na ww ta  wan wanwwtnwe wnt enwwdw na ww ta  wan wanwwtnwe wnt enwwdw na ww ta  wan wanwwtnwe wnt enwwdw na ww ta  wan wanwwtnwe wnt enwwdw na ww ta  wan wanwwtnwe wnt '

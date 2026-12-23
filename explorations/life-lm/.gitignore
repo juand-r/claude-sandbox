@@ -4,3 +4,4 @@ __pycache__/
 data/*.txt
 data/runs/*.pt
 trash/
+data/out/*/frames/
