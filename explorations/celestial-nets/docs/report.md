@@ -572,6 +572,12 @@ Everything that is learned is a launch condition, a mass-to-light ratio or a cam
 With 128 stars that is $11 \times 128 \times 12 + 2 + 3 = 16{,}901$ numbers. The training loss is the
 mean squared error of $\hat x_1$, which is the usual velocity loss weighted by $(1-t)^2$.
 
+The finished sample is itself a photograph. The last Euler step starts at $t = 1 - 1/K$ (with
+$K$ steps), so its length equals $1 - t$, and it carries the image exactly onto the guided
+estimate: with guidance weight 2 the sample is twice the photograph taken with the class minus
+the photograph taken without it, clipped to the range of the images. Without guidance every
+sample is one photograph of 128 stars.
+
 A pilot with 64 stars, trained for 400 steps (about 4 minutes), already draws recognisable
 digits: 77.0% of 200 samples were read as the class that was asked for. Its CNN-FD was 540
 against a floor of 44 at that sample size, so the samples are far from the real distribution

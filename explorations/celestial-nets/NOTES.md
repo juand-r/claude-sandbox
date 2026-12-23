@@ -471,3 +471,20 @@ Observation (exact): the last Euler step starts at t = 1 - 1/K, so its step leng
 1 - t and the finished image is the guided estimate itself: x_1 = 2 x1_hat(class) -
 x1_hat(no class), clipped to [-1, 1]. Without guidance every sample is literally one
 photograph of the star field.
+
+## 04:17 UTC: generator evaluation refactor; guidance-1 evaluations queued
+
+- The sampler (velocity, sample) moved from experiments/train_flow.py to orrery/flow.py;
+  data loading and model building became functions (load_data, build_model); the
+  end-of-training evaluation moved to experiments/eval_flow.py (evaluate()), which can also
+  run on a finished run's ema.pt at another guidance weight (eval_w<w>.json).
+- Checked: the old script (git HEAD) and the new one on the same tiny config (8 stars, 20
+  steps, n_eval 20) give identical final.json numbers and an identical sample grid; eval_flow
+  on the saved weights reproduces them exactly; export_flow.py output for the pilot is
+  byte-identical; 41 tests pass. Smoke files in trash/smoke_flow_refactor/. The running
+  flow_mnist_newtonian process keeps the old code in memory; a resume would use the new code,
+  which is equivalent.
+- Queued guidance-1 evaluations of all four generators (backup of the queue:
+  trash/queue_before_evals_0430.txt): the star generator's after lm_hamiltonian, the other
+  three after vit_cifar_grav_rv, so that each starts after its training run has finished.
+  eval_flow.py fails loudly if ema.pt is missing.

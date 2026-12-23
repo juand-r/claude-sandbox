@@ -14,7 +14,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from orrery.newtonian_flow import NewtonianFlow
-from train_flow import sample
+from orrery.flow import sample
 
 RESULTS = Path(__file__).resolve().parent.parent / "results"
 

@@ -16,6 +16,7 @@ nc_mnist_h64_T2 | .venv/bin/python experiments/train_newtonian.py --name nc_mnis
 nc_mnist_h64_moons | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h64_moons --probes 64 --readout moons --interacting --epochs 4 --threads 2
 nc_mnist_h64_free_s1 | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h64_free_s1 --probes 64 --epochs 4 --threads 2 --seed 1
 lm_hamiltonian | .venv/bin/python experiments/train_lm.py --name lm_hamiltonian --arch hamiltonian --heads 8
+eval_flow_mnist_newtonian_w1 | .venv/bin/python experiments/eval_flow.py --name flow_mnist_newtonian --cfg 1
 flow_mnist_softmax | .venv/bin/python experiments/train_flow.py --name flow_mnist_softmax --mixer softmax --heads 4 --steps 4000 --sample_steps 20
 flow_mnist_grav_rv | .venv/bin/python experiments/train_flow.py --name flow_mnist_grav_rv --mixer grav --mode restricted --heads 4 --d_value 29 --steps 4000 --sample_steps 20
 flow_mnist_hamiltonian | .venv/bin/python experiments/train_flow.py --name flow_mnist_hamiltonian --arch hamiltonian --heads 8 --steps 4000 --sample_steps 20
@@ -25,6 +26,9 @@ bench_reversible | .venv/bin/python experiments/bench_reversible.py
 bench_pm | .venv/bin/python experiments/bench_pm.py --threads 2
 vit_cifar_softmax | .venv/bin/python experiments/train_vision.py --name vit_cifar_softmax --dataset cifar10 --mixer softmax --heads 4 --epochs 15
 vit_cifar_grav_rv | .venv/bin/python experiments/train_vision.py --name vit_cifar_grav_rv --dataset cifar10 --mixer grav --mode restricted --heads 4 --d_value 29 --epochs 15
+eval_flow_mnist_softmax_w1 | .venv/bin/python experiments/eval_flow.py --name flow_mnist_softmax --cfg 1
+eval_flow_mnist_grav_rv_w1 | .venv/bin/python experiments/eval_flow.py --name flow_mnist_grav_rv --cfg 1
+eval_flow_mnist_hamiltonian_w1 | .venv/bin/python experiments/eval_flow.py --name flow_mnist_hamiltonian --cfg 1
 lm_grav_rv_norm | .venv/bin/python experiments/train_lm.py --name lm_grav_rv_norm --mixer grav --mode restricted --heads 4 --d_value 29 --normalize
 lm_grav_rv_gauss | .venv/bin/python experiments/train_lm.py --name lm_grav_rv_gauss --mixer grav --mode restricted --heads 4 --d_value 29 --law gauss
 nc_mnist_h16_free | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h16_free --probes 16 --epochs 4 --threads 2

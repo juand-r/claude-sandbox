@@ -29,7 +29,8 @@ from orrery.data import load_mnist
 from orrery.transformer import FlowNet
 from orrery.hamiltonian import HamiltonianFlowNet
 from orrery.newtonian_flow import NewtonianFlow
-from eval_cnn import load_eval_cnn, cnn_features, frechet_distance, balanced_split
+from orrery.flow import sample, velocity     # noqa: F401 (re-exported for older callers)
+from eval_flow import evaluate
 from ckpt import save_ckpt, load_ckpt, open_log
 
 RESULTS = Path(__file__).resolve().parent.parent / "results"
@@ -74,32 +75,30 @@ def get_args():
     return p.parse_args()
 
 
-def velocity(model, x, t, y):
-    """Flow velocity. Models with predicts_x1 return the clean-image estimate x1_hat, and
-    v = (x1_hat - x_t) / (1 - t); during sampling t <= 1 - 1/steps, so 1 - t > 0."""
-    out = model(x, t, y)
-    if getattr(model, "predicts_x1", False):
-        return (out - x) / (1 - t)[:, None, None, None]
-    return out
+def load_data(dataset):
+    """Training and test images scaled to [-1, 1] with shape (N, 1, 28, 28), and their labels."""
+    xtr, ytr, xte, yte = load_mnist(dataset)
+    prep = lambda x: torch.tensor(x, dtype=torch.float32)[:, None] / 127.5 - 1.0
+    xtr, xte = prep(xtr), prep(xte)
+    ytr, yte = torch.tensor(ytr, dtype=torch.long), torch.tensor(yte, dtype=torch.long)
+    return xtr, ytr, xte, yte
 
 
-@torch.no_grad()
-def sample(model, y, steps, cfg, null_class=10, seed=0):
-    """Euler integration of the learned flow with classifier-free guidance."""
-    g = torch.Generator().manual_seed(seed)
-    x = torch.randn(len(y), 1, 28, 28, generator=g)
-    null = torch.full_like(y, null_class)
-    for k in range(steps):
-        t = torch.full((len(y),), k / steps)
-        vel = lambda labels: velocity(model, x, t, labels)
-        vc = vel(y)
-        if cfg == 1.0:
-            v = vc
-        else:
-            vu = vel(null)
-            v = vu + cfg * (vc - vu)
-        x = x + v / steps
-    return x.clamp(-1, 1)
+def build_model(args):
+    kw = {}
+    if args.mixer == "grav":
+        kw = dict(mode=args.mode, d_head=args.d_head, d_value=args.d_value,
+                  normalize=args.normalize, eps=args.eps)
+    if args.arch == "newtonian":
+        return NewtonianFlow(side=28, n_probes=args.probes, n_steps=args.sim_steps, dt=args.sim_dt,
+                             eps=args.eps, readout=args.readout, seed=args.seed)
+    if args.arch == "hamiltonian":
+        return HamiltonianFlowNet(img_size=28, patch=args.patch, channels=1, n_classes=10, d=args.d,
+                                  n_layers=args.layers, n_heads=args.heads, n_sheets=args.n_sheets,
+                                  d_head=args.d_head, eps=args.eps)
+    return FlowNet(img_size=28, patch=args.patch, channels=1, n_classes=10, d=args.d,
+                   n_layers=args.layers, n_heads=args.heads, mixer=args.mixer, mixer_kw=kw,
+                   mlp=args.mlp, order=args.order)
 
 
 def main():
@@ -109,25 +108,8 @@ def main():
     out = RESULTS / args.name
     out.mkdir(parents=True, exist_ok=True)
     (out / "config.json").write_text(json.dumps(vars(args), indent=2))
-    xtr, ytr, xte, yte = load_mnist(args.dataset)
-    prep = lambda x: torch.tensor(x, dtype=torch.float32)[:, None] / 127.5 - 1.0
-    xtr, xte = prep(xtr), prep(xte)
-    ytr, yte = torch.tensor(ytr, dtype=torch.long), torch.tensor(yte, dtype=torch.long)
-    kw = {}
-    if args.mixer == "grav":
-        kw = dict(mode=args.mode, d_head=args.d_head, d_value=args.d_value,
-                  normalize=args.normalize, eps=args.eps)
-    if args.arch == "newtonian":
-        model = NewtonianFlow(side=28, n_probes=args.probes, n_steps=args.sim_steps, dt=args.sim_dt,
-                              eps=args.eps, readout=args.readout, seed=args.seed)
-    elif args.arch == "hamiltonian":
-        model = HamiltonianFlowNet(img_size=28, patch=args.patch, channels=1, n_classes=10, d=args.d,
-                                   n_layers=args.layers, n_heads=args.heads, n_sheets=args.n_sheets,
-                                   d_head=args.d_head, eps=args.eps)
-    else:
-        model = FlowNet(img_size=28, patch=args.patch, channels=1, n_classes=10, d=args.d,
-                        n_layers=args.layers, n_heads=args.heads, mixer=args.mixer, mixer_kw=kw,
-                        mlp=args.mlp, order=args.order)
+    xtr, ytr, xte, yte = load_data(args.dataset)
+    model = build_model(args)
     predicts_x1 = getattr(model, "predicts_x1", False)
     ema = copy.deepcopy(model).requires_grad_(False)
     fwd = torch.compile(model)
@@ -184,29 +166,11 @@ def main():
                       {"elapsed": time.time() - t0, "ema_loss": ema_loss})
     train_time = time.time() - t0
 
-    # evaluation with the EMA weights
-    cnn = load_eval_cnn(args.dataset)
-    y_eval = torch.arange(10).repeat_interleave(args.n_eval // 10)
-    t1 = time.time()
-    ema_c = torch.compile(ema)          # sampling is many forward passes: compile them too
-    xs = torch.cat([sample(ema_c, y_eval[i:i + 200], args.sample_steps, args.cfg, seed=i)
-                    for i in range(0, len(y_eval), 200)])
-    sample_time = time.time() - t1
-    with torch.no_grad():
-        pred = torch.cat([cnn(xs[i:i + 500]).argmax(-1) for i in range(0, len(xs), 500)])
-    cond_acc = (pred == y_eval).float().mean().item()
-    # reference: a random class-balanced set of real test images (same size and class mix as
-    # the samples); the floor is the distance between two such disjoint real sets
-    ref_a, ref_b = balanced_split(yte.numpy(), args.n_eval // 10)
-    f_ref = cnn_features(cnn, xte[ref_a])
-    fd = frechet_distance(cnn_features(cnn, xs), f_ref)
-    fd_floor = frechet_distance(cnn_features(cnn, xte[ref_b]), f_ref)
-    np.save(out / "samples_grid.npy", sample(ema_c, torch.arange(10).repeat(10), args.sample_steps,
-                                              args.cfg, seed=999).numpy())
-    final = {"name": args.name, "params": n_params, "final_loss_ema": ema_loss,
-             "cond_class_acc": cond_acc, "cnn_fd": fd, "cnn_fd_real_floor": fd_floor, "cfg": args.cfg,
-             "sample_steps": args.sample_steps, "train_time_s": train_time,
-             "sample_time_s": sample_time}
+    # evaluation with the EMA weights (experiments/eval_flow.py)
+    metrics, grid = evaluate(ema, xte, yte, args.n_eval, args.sample_steps, args.cfg, args.dataset)
+    np.save(out / "samples_grid.npy", grid)
+    final = {"name": args.name, "params": n_params, "final_loss_ema": ema_loss, **metrics,
+             "train_time_s": train_time}
     (out / "final.json").write_text(json.dumps(final, indent=2))
     print(json.dumps(final, indent=2), flush=True)
 
