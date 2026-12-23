@@ -77,7 +77,7 @@ def main():
             c, half = divmod(r, 2)
             ok = bool(np.array_equal(x, ref[c][k]))
             if half == 0:
-                rec = dict(computation=c, step=k, frame=f, t=int(t), char=lm.char(x) if k > 0 else None,
+                rec = dict(computation=c, step=k, frame=f, t=int(t), char=lm.char(x) if k > 0 and k % lm.K == 0 else None,
                            exact=ok)
                 out.write(json.dumps(rec) + '\n')
                 out.flush()

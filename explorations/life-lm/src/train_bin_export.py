@@ -42,7 +42,7 @@ def main():
         assert m.generate(N_CONT, p) == p + cont
         boots.append(dict(prompt=p, state_after_prompt=x.tolist(), greedy_continuation=cont))
     side = dict(
-        source_run=a.run, N=m.N, F=m.F, R=m.R,
+        source_run=a.run, N=m.N, F=m.F, R=m.R, K=m.K,
         arrays="npz: W int8 (N x N, -1/0/+1, exactly F nonzeros per row), theta int32 (N), h0 uint8 (N - 5R), "
                "code int64 (30: the code of each symbol of ALPHA, in ALPHA order), R int64",
         alphabet=ALPHA,
@@ -66,9 +66,10 @@ def main():
                     "ties. code = sum_k bit_k * 2^k; char = the symbol with that code; the 2 unused codes decode "
                     "as '#'. In free-running generation the new state is fed back exactly as computed: copies "
                     "that disagree are not made consistent and an unused code is not corrected.",
-        prompt_rule="state_after_prompt: start at x(0), then for each prompt char c: x = step(x), then teacher-force "
-                    "c into the char units; the state after the last prompt char is stored. Booting there and "
-                    f"running {N_CONT} free steps gives greedy_continuation (decode_rule on each new state).",
+        prompt_rule=f"state_after_prompt: start at x(0), then for each prompt char c: K = {m.K} times x = step(x), then "
+                    "teacher-force c into the char units; the state after the last prompt char is stored. Booting "
+                    f"there and running {N_CONT} x K free steps gives greedy_continuation (decode_rule on every K-th "
+                    "state).",
         boot_states=boots,
         training_commands=["python " + c for c in cmds],
         val_split=f"first {len(val)} chars of {r['args']['data']} (len // 20)",

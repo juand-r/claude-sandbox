@@ -56,10 +56,22 @@ The v1 architecture below this list (block latch, Dale's law) was replaced by v3
         per character (K = 2 or 3). Then a character passes through hidden units before the prediction, which the
         report names as the main limit (one layer). The pattern is unchanged in size; the machine just runs K
         steps per character, and the decoder reads every K-th state. Steps:
-        a. [ ] train_bin.py: general recurrence (full state, char units computed at the steps between characters,
+        a. [x] train_bin.py: general recurrence (full state, char units computed at the steps between characters,
                optional mixed feedback); K = 1 must reproduce the old recurrence exactly (test).
-        b. [ ] exact_model.py, train_bin_export.py, lm.py: K steps per character; feedback_eval.py with K.
+               tests/recurrence_check.py: OK (also K = 1..3 against an autograd reference, and K = 2, 3 integer
+               models against the training code).
+        b. [x] exact_model.py, train_bin_export.py, lm.py, run_lm.py: K steps per character; feedback_eval.py with K.
+               K = 1 unchanged: b14 still 463,333 right with the same text; tests/lm_check.py ALL OK.
         c. [ ] Train K = 2 and K = 3 (R = 5, F = 64, N = 128), with and without mixed feedback; compare with b14
                on teacher-forced accuracy and on free-running text (words, trigram cross-entropy).
+               Done: k2 (K = 2, 20k updates): 0.5138. Running: k3 (K = 3, 20k), k2m (K = 2 mixed, 20k),
+               k2mL (K = 2 mixed, 60k updates; the candidate for the machine).
         d. [ ] If clearly better: rebuild and rerun the machine (run_lm.py with K), check every frame, Golly at
                1,000,000 generations, videos, report, page. Keep the old machine's results as they are.
+17. [ ] Model-to-Golly tool (user's idea, 05:40): src/make_golly.py MODEL.npz OUT writes machine.rle and a Lua
+        reader for Golly that checks every frame against the network and writes the text.
+        [x] b14 folder golly/b14: machine.rle byte-identical to data/out/run128/machine.rle.
+        [x] tests/golly_reader_check.py in the real Golly 3.3 (Xvfb): 2 characters per story equal the model; a
+            planted threshold fault stops the reader at frame 12.
+        [ ] Full length in Golly (300 characters per story, about 109 million generations): running since 06:25.
+        [ ] Folder for the new model; README section; send the user a zip.
