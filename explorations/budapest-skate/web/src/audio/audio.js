@@ -10,16 +10,17 @@
 import { Bank } from './bank.js';
 import { Engine, MESSAGES } from './engine.js';
 import { Fleet } from './sources.js';
+import { clamp } from '../core/math.js';
 
 const KEYS = { KeyN: 'music', KeyB: 'mute' };
 const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'];
 
 export class Audio {
-  name = 'audio';
+  name = 'audio'; awake = true;                                    // goes on behind menus: the music and the city stay, the skates fall silent
 
   constructor(g) {
     this.g = g; this.done = true; this.volume = { master: 0.8, effects: 1, city: 1, music: 0.8 }; this.mute = false; this.music = true;
-    this.bank = new Bank(); this.fleet = new Fleet(); this.ctx = null; this.engine = null; this.state = 'asleep'; this.why = '';
+    this.bank = new Bank(); this.fleet = new Fleet(); this.ctx = null; this.engine = null; this.heard = 0; this.state = 'asleep'; this.why = '';
   }
 
   async init(g) {
@@ -57,7 +58,8 @@ export class Audio {
       if (this.ctx?.state !== 'running' || !g.city?.index) return;
       this.engine = new Engine(this.ctx, this.bank, this.fleet, g.city.index); this.apply(); this.engine.m.open(!this.mute, 0.4);
     }
-    if (this.ctx.state === 'running') this.engine.update(g, dt);
+    if (this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime; this.engine.update(g, g.paused ? clamp(now - this.heard, 0, 0.05) : dt); this.heard = now;      // while the world stands still (dt = 0) the sound goes by its own clock
   }
 
   // ---- for the interface and other parts ----

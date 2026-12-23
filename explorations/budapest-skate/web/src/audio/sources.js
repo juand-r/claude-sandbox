@@ -18,7 +18,7 @@ const TRAM_SIGNALS = { doors: ['tram_doors', -22], gong: ['tram_gong', -17], bra
 // long: half the length of a train, which is heard from its nearest wheels.
 // loops: [sound, level(v, s) in dB, rate(v, s)] where v = speed and s = the source (s.curve: 1 / radius of its path; s.pull: accelerates, 0..1; s.k: its own chance 0..1).
 const KINDS = {
-  tram: { ref: 8, size: 6, long: 18, at: -9, signals: TRAM_SIGNALS, joints: 13, loops: [
+  tram: { ref: 8, size: 6, long: 18, at: -11, signals: TRAM_SIGNALS, joints: 13, loops: [
     ['tram_roll', (v) => -12 + up(v, 10, 28), (v) => 0.72 + 0.028 * v], ['tram_gear', (v, s) => -26 + up(v, 8, 12) + 5 * s.pull, (v) => 0.1 + v / 11], ['tram_power', (v, s) => -25 + 6 * s.pull + (v < 0.2 ? -4 : 0), () => 1],
     ['tram_squeal', (v, s) => (s.curve > 0.018 && v > 1.5 ? -21 + 9 * smooth(0.018, 0.045, s.curve) : -80), (v, s) => 0.8 + 0.45 * s.k + 0.006 * v]] },
   car: { ref: 7, size: 2, at: -27, signals: {}, loops: [['tyre', (v) => up(v, 13, 32), (v) => 0.75 + 0.02 * v, true], ['engine_car', (v, s) => -11 + 4 * s.pull + (v < 0.5 ? -4 : 0), (v, s) => 0.42 + ((v * (0.055 + 0.02 * s.k)) % 0.62) * (v > 3 ? 1 : 0.6)]] },
@@ -67,6 +67,9 @@ export class Fleet {
     if ((this.wait -= dt) < 0) { this.wait = 0.25; this.choose(ear); }
     for (const s of this.list) { if (!s.pos) continue; s.follow(dt); if (s.voice) this.play(g, s, ear, dt); }
   }
+
+  // The world stands still behind a menu: nothing rolls.  With the next update the nearest ones are heard again.
+  rest() { for (const s of this.list) if (s.voice) this.hush(s); this.wait = 0; }
 
   choose(ear) {
     const worth = (s) => { const d = Math.hypot(s.pos[0] - ear.pos[0], s.pos[1] - ear.pos[1], s.pos[2] - ear.pos[2]); s.d = d; return s.K.at - 20 * Math.log10(Math.max(d, s.K.ref) / s.K.ref) + (s.voice ? 3 : 0) + (s.speed < 0.3 ? -5 : 0); };

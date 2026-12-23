@@ -123,7 +123,7 @@ export class City {
     const a = l > 0.5 ? Math.atan2(gz, gx) + (m.r() - 0.5) * 1.4 : m.r() * 6.28, d = lerp(150, 34, clamp((n.noise - 48) / 18, 0, 1)) * lerp(0.7, 1.8, m.r()), way = m.r() < 0.5 ? -1 : 1, v = lerp(8, 15, m.r()) * (heavy ? 0.8 : 1);
     const gap = lerp(9, 60, smooth(0.45, 0.9, n.green)) * lerp(0.7, 1.4, m.r()) / v + 0.35, spot = new Spot(m, { ref: 7, size: 3, echo: -2 }), k = m.ctx.createGain(), tyre = m.loop(tyreName), engine = m.loop(kind);
     k.gain.value = kind === 'engine_car' ? 0.45 : heavy ? 1 : 1.4; tyre.connect(spot.in); engine.connect(k).connect(spot.in); engine.playbackRate.value = lerp(0.5, 0.95, m.r()) * (heavy ? 1.5 : kind === 'engine_moto' ? 1.4 : 1); tyre.playbackRate.value = lerp(0.85, 1.1, m.r()) * (heavy ? 0.8 : 1);
-    this.passing.push({ spot, tyre, engine, t: 0, T: 6 * gap + 2, gap, v, level: lufs(-13) + 4 * m.r(), at: [px + Math.cos(a) * d, pz + Math.sin(a) * d], way: [-Math.sin(a) * way, Math.cos(a) * way] });
+    this.passing.push({ spot, tyre, engine, t: 0, T: 6 * gap + 2, gap, v, level: lufs(-22) + 5 * m.r(), at: [px + Math.cos(a) * d, pz + Math.sin(a) * d], way: [-Math.sin(a) * way, Math.cos(a) * way] });
   }
 
   // Thunder far away while it rains in the warm half of the year.  Another part may send a message 'lightning' with the distance in metres.

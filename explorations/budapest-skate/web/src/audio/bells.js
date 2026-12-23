@@ -60,7 +60,7 @@ export class Bells {
     this.ring((at, [name, rate], gain, short) => this.queue.push({ at, name, rate, gain, church: key, short }), this.m.ctx.currentTime + 1.2 + d / 343, Bells.peal(c), 26); this.queue.sort((a, b) => a.at - b.at);
   }
   // The sound comes down over the roofs, so houses in between take little of it.
-  tower(c) { return { spot: this.space.watch(new Spot(this.m, { ref: 75, size: 4, echo: -4, gain: -2, shade: 0.4 })), pos: [c[1], c[3], c[2]], until: 0 }; }
+  tower(c) { return { spot: this.space.watch(new Spot(this.m, { ref: 75, size: 4, echo: -4, gain: -5, shade: 0.4 })), pos: [c[1], c[3], c[2]], until: 0 }; }
 
   // Swinging bells: every bell keeps its own time, so the pattern never repeats; they start one after the other and run out at the end.
   ring(add, start, bells, seconds) {

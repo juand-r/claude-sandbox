@@ -235,13 +235,13 @@ CITY.bell_small = bell(BELLS.bell_small, 6.5, 24000, 0.3);
 // ---- a walker's shoes, for the free walk ----
 for (let k = 0; k < 4; k++) CITY['shoe_' + k] = (r) => {           // heel, then the ball of the foot
   const rate = 32000, x = new Float32Array(Math.round(0.32 * rate)), roll = between(r, 0.075, 0.11);
-  burst(x, rate, 0.002, 0.0012, 0.06, 1.8, [['low', between(r, 260, 340), 0.8]], r); burst(x, rate, 0.002, 0.0005, 0.02, 0.3, [['band', between(r, 1100, 1700), 0.7]], r); mode(x, rate, 0.002, between(r, 170, 215), 0.06, 0.5, 0, 0.002);
-  burst(x, rate, roll, 0.012, 0.07, 0.16, [['band', between(r, 500, 900), 0.6]], r); burst(x, rate, roll + 0.01, 0.02, 0.08, 0.05, [['band', 2600, 0.5]], r);
+  burst(x, rate, 0.002, 0.0012, 0.05, 1.1, [['low', between(r, 260, 340), 0.8]], r); burst(x, rate, 0.002, 0.0005, 0.02, 0.8, [['band', between(r, 1400, 2300), 0.7]], r); mode(x, rate, 0.002, between(r, 170, 215), 0.06, 0.5, 0, 0.002);
+  burst(x, rate, roll, 0.012, 0.07, 0.3, [['band', between(r, 500, 900), 0.6]], r); burst(x, rate, roll + 0.01, 0.02, 0.08, 0.05, [['band', 2600, 0.5]], r);
   return shot(x, rate);
 };
 for (let k = 0; k < 4; k++) CITY['crunch_' + k] = (r) => {         // the same foot on gravel, leaves or grass
   const rate = 32000, x = new Float32Array(Math.round(0.42 * rate));
   for (let q = 0; q < 34; q++) burst(x, rate, 0.004 + 0.26 * r() ** 1.3, 0.0008, between(r, 0.008, 0.03), Math.exp(gauss(r) * 0.6) * 0.22, [['band', between(r, 1200, 5200), 0.9]], r);
-  burst(x, rate, 0.003, 0.02, 0.1, 0.5, [['low', 300, 0.7]], r);
+  burst(x, rate, 0.003, 0.02, 0.09, 0.18, [['low', 300, 0.7]], r);
   return shot(x, rate);
 };

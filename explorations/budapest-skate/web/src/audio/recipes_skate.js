@@ -21,7 +21,7 @@ function surface({ rate = 48000, n = N, bed, uneven = 1, grit = null, joints = [
   const gaps = joints.map(({ step, jitter = 0.03, depth, spread = 0.35 }) => Array.from({ length: Math.max(1, Math.round(metres / step)) }, (_, k, count = Math.max(1, Math.round(metres / step))) =>
     [(k + 0.5 + between(r, -1, 1) * jitter) * n / count, depth * Math.exp(gauss(r) * spread) * (r() < 0.5 ? -1 : 1), Math.exp(gauss(r) * 0.3)]));
   for (let skate = 0; skate < 2; skate++) {
-    const x = level(movingNoise(n, rate, bed, move, r, { swell: 0.7 * uneven }), 1);
+    const x = level(movingNoise(n, rate, bed, move, r, { swell: 0.7 * uneven, tilt: 0.3 }), 1);
     if (grit) {
       const g = new Float32Array(n), count = Math.round(metres * grit[0]);
       for (let k = 0; k < count; k++) g[Math.floor(r() * n)] += Math.exp(gauss(r) * 0.9) * (r() < 0.5 ? -1 : 1);
@@ -84,7 +84,7 @@ const SOFT = [[40, -6], [100, 0], [250, -4], [600, -16], [1500, -22], [3000, -21
 const CRUNCH = [[60, -14], [300, -6], [900, -2], [2200, 0], [4500, -2], [8000, -8], [14000, -16], [24000, -30]];
 
 const SURFACES = {
-  asphalt: { bed: ROUGH, uneven: 0.95 },
+  asphalt: { bed: ROUGH, uneven: 0.9 },
   smooth: { bed: FINE },
   concrete: { bed: FINE, joints: [{ step: 3.4, jitter: 0.02, depth: 17, spread: 0.2, gap: 0.01 }] },
   slabs: { bed: FINE, joints: [{ step: 0.5, jitter: 0.03, depth: 14, spread: 0.45 }] },
@@ -170,7 +170,7 @@ function slide(r) {
 
 // The frame scrapes along an edge.  Only the roughness: the ringing of rail or stone is added by resonators in the live graph.
 function scrape(r, steel) {
-  const rate = 48000, x = movingNoise(N, rate, steel ? [[100, -24], [500, -11], [1500, -4], [4000, 0], [8000, -3], [14000, -10], [22000, -22]] : [[80, -16], [300, -3], [600, 0], [1500, -3], [3500, -6], [6000, -13], [12000, -22], [22000, -34]], steel ? [[100, 1.6], [1000, 2.2], [6000, 2.6]] : [[100, 1.8], [1000, 2.6], [6000, 3]], r, ALONG);
+  const rate = 48000, x = movingNoise(N, rate, steel ? [[100, -24], [500, -11], [1500, -4], [4000, 0], [8000, -3], [14000, -10], [22000, -22]] : [[80, -16], [300, -3], [600, 0], [1500, -3], [3500, -6], [6000, -13], [12000, -22], [22000, -34]], steel ? [[100, 1.6], [1000, 2.2], [6000, 2.6]] : [[100, 1.1], [1000, 1.6], [6000, 1.9]], r, ALONG);
   return { rate, channels: loud([x], rate, LOOP_LUFS), loop: true };
 }
 
