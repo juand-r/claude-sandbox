@@ -31,6 +31,13 @@ test('the eraser takes away what was painted', () => {
   assert.equal(m.at(X, Z), 0); near(m.at(X + 8.5, Z), 0.5, 0.12, 'edge of the hole'); near(full - m.area, Math.PI * 64, 60, 'area of the hole'); assert.equal(m.at(X + 15, Z), 1);
 });
 
+test('whitewash remembers where colour was, and new paint on it is wet again', () => {
+  const m = fresh(), lime = (x, z) => cell(m, x, z, 1) - cell(m, x, z, 0); m.splat(X, Z, 30, 120); m.settle(); m.erase(X, Z, 12); m.settle();
+  assert.equal(lime(X, Z), 255); assert.equal(lime(X + 22, Z), 0, 'colour that is still there'); assert.equal(lime(X + 60, Z), 0, 'paper that was never painted');
+  m.splat(X, Z, 20, 120); m.step(0.05); assert.ok(m.at(X, Z) > 0.9); assert.ok(cell(m, X, Z, 1) < 60, 'dries from the beginning');
+  m.settle(); assert.equal(lime(X, Z), 0); assert.equal(m.at(X, Z), 1);
+});
+
 test('the window moves with the player and nothing is lost', () => {
   const m = fresh(); m.splat(X, Z, 25, 120); m.settle(); const a = m.area;
   for (let i = 1; i <= 30; i++) m.center(X + i * 90, Z + i * 40);
@@ -52,6 +59,11 @@ test('a wave paints an area and only the area', () => {
   m.settle(); assert.equal(m.waves.length, 0); near(m.area, 3000 * 1200, 90000, 'area');
   for (const [x, z, v] of [[X, Z, 1], [X + 2050, Z, 1], [X - 880, Z - 680, 1], [X - 940, Z, 0], [X, Z + 540, 0], [X + 2140, Z, 0]]) near(m.at(x, z), v, 0.02, `at ${x - X} ${z - Z}`);
   assert.ok(worst < 150, `slowest step ${worst} ms`);
+});
+
+test('a wave without a speed paints everything at once', () => {
+  const m = fresh(); m.wave((x, z) => Math.hypot(x - X, z - Z) < 700, X, Z, Infinity); m.step(0); m.settle();
+  near(m.area, Math.PI * 490000, 60000, 'area'); assert.equal(m.at(X + 600, Z), 1); assert.equal(m.waves.length, 0);
 });
 
 test('saving and reading gives the same map', () => {

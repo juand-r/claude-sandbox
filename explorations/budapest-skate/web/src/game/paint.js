@@ -5,7 +5,10 @@
 //
 // The value is not a mask but a slope: 0.5 is the edge of the paint, 1 is reached SOFT metres inside, 0 is reached REACH metres
 // outside.  The picture needs both sides: the inside gives the pale rim of a wash, the outside lets walls and roofs take paint
-// from the street in front of them (see `paintLevel` in render/pencil.js), and noise turns the slope into a ragged edge.
+// from the street in front of them (see `paintLevel` in render/pencil_shaders.js), and noise turns the slope into a ragged edge.
+//
+// A second value runs after the first one while the paint dries.  Where paint is taken away the dried value stays, so a dried value
+// above the value means: here was colour, and whitewash covers it.  That is how the picture knows where the Meszelo has been.
 import { clamp, damp, smooth } from '../core/math.js';
 
 export const WORLD = { x: -8704, z: -12544, w: 22528, h: 20480 };  // the area that the maps know, metres
@@ -35,7 +38,7 @@ const profile = (s, r, d) => (s.sign > 0 ? slope(d - r, s.reach, s.soft) : slope
 const width = (s) => (s.sign > 0 ? s.reach : s.soft);              // how far beyond its radius a splat has an effect
 // How far up the walls a splat reaches, metres: twice its radius, and from 15 m on all the way.
 const tall = (r) => (r >= 15 ? HIGH : Math.min(HIGH, Math.max(1, Math.round((r - 1) * 2))));
-const LASTS = 8;                                                   // paint that does not reach higher than this (the trail) is not kept in the coarse map
+const LASTS = 6;                                                   // paint that does not reach higher than this (the thin trail of the skates) is not kept in the coarse map
 // Painted share of a cell of 8 m, from its mean value.  An edge along one side of the cell gives a mean of 76 when the cell is
 // outside and of 219 when it is inside, and almost a straight line between.
 const covered = (v) => clamp((v - 76) / 143, 0, 1);
@@ -56,7 +59,7 @@ export class PaintMap {
   }
 
   // ---- painting ----
-  // y: height of the place, from which the paint climbs
+  // y: height of the place, from which the paint climbs; erasing covers the place with whitewash
   splat(x, z, radius, y = 0) { this.add(x, z, radius, y, 1); }
   erase(x, z, radius) { this.add(x, z, radius, 0, -1); }
 
@@ -97,9 +100,9 @@ export class PaintMap {
         const o = (row + (x & FINE - 1)) * 4, v = profile(s, R, Math.sqrt(q));
         if (up) {
           if (F[o + 1] < 26) F[o + 2] = base;                      // dry paint keeps its place, wet paint climbs from the newest splat
-          if (v > F[o]) F[o] = v;
+          if (v > F[o]) { if (F[o + 1] > F[o] && v >= 128) F[o + 1] = 0; F[o] = v; }       // paint over whitewash is fresh again
           if (top > F[o + 3]) F[o + 3] = top;
-        } else if (v < F[o]) { F[o] = v; if (v < F[o + 1]) F[o + 1] = v; if (v < 1) F[o + 3] = 0; }
+        } else if (v < F[o]) { F[o] = v; if (v < 1) F[o + 3] = 0; }
       }
     }
   }
@@ -127,9 +130,9 @@ export class PaintMap {
   }
 
   // Paints an area as a growing ring.  inside(x, z) says which places belong to it, speed is in metres per second.
-  // The area is found on the way in blocks of 64 m, so that a whole district costs little per frame.
+  // The area is found on the way in blocks of 64 m, so that a whole district costs little per frame.  speed = Infinity: all at once.
   wave(inside, x, z, speed) {
-    const w = { inside, x, z, speed, R: 0, last: 0, seen: new Uint8Array(W / AREA * (H / AREA)), mask: new Map(), queue: [], open: new Set() };
+    const w = { inside, x, z, speed, done: speed === Infinity, R: 0, last: 0, seen: new Uint8Array(W / AREA * (H / AREA)), mask: new Map(), queue: [], open: new Set() };
     this.waves.push(w); this.reachBlock(w, Math.floor((x - WORLD.x) / COARSE / AREA), Math.floor((z - WORLD.z) / COARSE / AREA), 0);
   }
 
@@ -198,6 +201,7 @@ export class PaintMap {
         const o = (((z + b) & FINE - 1) * FINE + ((x + a) & FINE - 1)) * 4;
         if (v <= F[o]) continue;
         if (F[o + 1] < 26) F[o + 2] = 0;
+        if (F[o + 1] > F[o] && v >= 128) F[o + 1] = 0;
         F[o] = v; F[o + 3] = HIGH;
       }
     }
@@ -322,8 +326,6 @@ export const MAP = { W, H, BLOCK, BLOCKS, REACH, SOFT, SPREAD, CURE };
 const KEY = 'pamacs.paint', VERSION = 'P1:';
 const SKY_FROM = 90;                                               // metres around the player that decide about the colour of the sky
 const WASH = 1.8;                                                  // seconds in which the whole city turns real or back when the mode changes
-const TRAIL = { r: 1.6, every: 1.3, speed: 1.5 };                  // rolling leaves a thin trail: radius, distance between splats, least speed
-const brush = (size) => 14 + 46 * clamp(size, 0, 1) ** 1.8;        // radius that a finished combo paints, metres: one trick about 17, the best 60
 
 export class Paint {
   name = 'paint';
@@ -332,8 +334,7 @@ export class Paint {
     this.g = g; this.map = new PaintMap();
     this.sky = 0; this.around = 0; this.tick = 0;                  // how far the sky has taken colour, from the paint around the player
     this.outside = 0;                                              // strength of the pencil world: 0 everything is real, 1 only what is painted
-    this.late = 0; this.last = null;
-    g.on('comboEnd', (e) => this.splat(e.pos[0], e.pos[2], brush(e.size), e.pos[1]));
+    this.late = 0;
   }
 
   init(g) {
@@ -359,19 +360,11 @@ export class Paint {
   // Uniform block: corner of the fine map, one over its size, strength of the pencil world.
   get uniform() { return [this.map.x0, this.map.z0, 1 / FINE, this.outside]; }
 
-  trail(g) {
-    const p = g.player;
-    if (g.mode !== 'play' || !p || p.state === 'air' || p.state === 'bail' || Math.hypot(p.vel[0], p.vel[2]) < TRAIL.speed) return;
-    if (this.last && Math.hypot(p.pos[0] - this.last[0], p.pos[2] - this.last[1]) < TRAIL.every) return;
-    this.last = [p.pos[0], p.pos[2]]; this.map.splat(p.pos[0], p.pos[2], TRAIL.r, p.pos[1]);
-  }
-
   update(g, dt) {
     const p = g.player?.pos ?? g.cam.pos, m = this.map, want = this.wanted();
     this.outside = g.tool ? want : clamp(this.outside + Math.sign(want - this.outside) * dt / WASH, 0, 1);
     if (this.outside === 0) return;
     m.center(p[0], p[2]);
-    this.trail(g);
     m.step(dt);
     this.upload(dt);
     // a few times per second: the mean of the paint within SKY_FROM metres
