@@ -47,6 +47,9 @@ export const WEATHER = {
 
 const EXPOSURE_KEY = 1.5;                                          // brightness that the exposure aims at
 const SKY_GAIN = 1.35;                                             // the model's sky is a little darker than measured skies
+// Light is measured in units of the sun above the air: 1 = 133 000 lux, as radiance 133 000 cd/m2 (times pi).  A lit street has about 20 lux = 1.5e-4,
+// a floodlit wall 15 cd/m2 = 1.1e-4, a lit window 150 cd/m2 = 1.1e-3 (see uNight.z).  At night the eye adapts to the lamps, not to the moon:
+const LAMP_LEVEL = 2.2e-5;                                         // gives an exposure of about 5000: windows bright, walls under floodlight normal, side streets dark
 
 export class Sky {
   constructor(g) {
@@ -59,7 +62,7 @@ export class Sky {
     this.worker.onmessage = (e) => this.receive(e.data);
     this.worker.onerror = (e) => { throw new Error('Sky worker: ' + e.message); };
     this.asked = null; this.busy = false; this.state = null;
-    this.exposure = 1; this.metered = null;
+    this.exposure = 1; this.metered = null; this.indoor = 0;
   }
 
   // Ask for a new sky when the sun has moved by more than a twentieth of a degree or the air has changed.
@@ -95,14 +98,15 @@ export class Sky {
     const glowNight = 1.6e-5 * night;                              // the city lights up the air above it
     [1.0, 0.72, 0.46].forEach((k, c) => { sh[0][c] += glowNight * k * (1 + 2 * cover); sh[0][c] += 1.2e-6 * [0.6, 0.8, 1.2][c]; });
     const c = Math.cos(sun.azimuth - Math.PI / 2), s = Math.sin(sun.azimuth - Math.PI / 2);     // the map's x axis points to the sun
-    return { dir, sunDir: sun.dir, isMoon: moonUp, direct: direct.map((v) => v * weather.sun), sh: rotateSH(sh, c, s), grey, moon, zenith: evalSH(sh, 0, 1, 0) };
+    return { dir, sunDir: sun.dir, isMoon: moonUp, direct: direct.map((v) => v * weather.sun), sh: rotateSH(sh, c, s), grey, moon, zenith: evalSH(sh, 0, 1, 0), lamps: LAMP_LEVEL * night };
   }
 
   // Exposure like a camera on automatic: from the light that falls on a street, then corrected by what the picture really shows.
+  // g.sky.indoor (0..1, set by the interiors) lets it open much further, for rooms on a sunny day.
   expose(light, dt, snap) {
     const e = (light.zenith[1] + light.direct[1] / Math.PI * Math.max(light.dir[1], 0.12)) * 0.30 + (light.lamps ?? 0);
     const base = EXPOSURE_KEY / Math.pow(Math.max(e, 1e-7), 0.86) * 0.33;
-    if (this.metered !== null && !snap) this.trim = clamp((this.trim ?? 1) * Math.pow(2, clamp(Math.log2(0.2) - this.metered, -1, 1) * dt * 1.2), 0.55, 2.1);
+    if (this.metered !== null && !snap) this.trim = clamp((this.trim ?? 1) * Math.pow(2, clamp(Math.log2(0.2) - this.metered, -1, 1) * dt * 1.2), 0.55, lerp(2.1, 60, this.indoor));
     const want = base * (this.trim ?? 1);
     this.exposure = snap ? want : Math.exp(lerp(Math.log(want), Math.log(this.exposure), Math.exp(-dt * 2.5)));
     return this.exposure;

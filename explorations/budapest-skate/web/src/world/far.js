@@ -1,0 +1,265 @@
+// The distance: everything outside the regions that are loaded in detail.  Made by pipeline/pack_far.py and pack_albedo.py.
+//   - buildings as boxes with a roof, 16 bytes each, read from a texture by the vertex shader, one multi-draw for all cells
+//   - terrain on a 16 m grid, drawn as square patches of 1024 m with four levels of detail and skirts
+//   - hills on the horizon, 60 km x 60 km
+import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
+import { load } from '../core/container.js';
+import { boxVisible } from '../core/math.js';
+import { DATA } from './city.js';
+
+const REGION = 1024, WIDTH = 2048;                                 // texels in a row of the box texture
+const CORNERS = 42;                                                // of one box: four walls, two gables, two slopes
+const PIXELS = 520;                                                // boxes smaller than distance / PIXELS are left out
+const LODS = [[1700, 64], [3000, 32], [6500, 16], [1e9, 8]];       // up to this distance: squares per side of a patch
+const LAYERS = { low: 40, medium: 64, high: 96, ultra: 128 }, SHARP = 4200;       // ground pictures of 4 m per pixel within this distance
+
+const BOX_VS = `${COMMON}
+uniform highp usampler2D tBox; uniform vec3 uCorner;               // corner of the box grid minus the origin of the view (y: minus its height)
+#ifndef DEPTH_ONLY
+out vec3 vN; out vec2 vUv; flat out vec3 vWall, vRoof; flat out ivec4 vInfo; out float vUp;
+#endif
+// for each corner: along (+-1), across (+-1, 0 for the ridge), level (0 foot, 1 eave, 2 ridge), face
+const int C[42] = int[42](${boxCorners().join(',')});
+vec3 rgb565(uint c) { return toLinear(vec3(float(c >> 11), float((c >> 5) & 63u) * 0.5, float(c & 31u)) / 31.0); }
+void main() {
+  int id = gl_VertexID / ${CORNERS}, c = C[gl_VertexID - id * ${CORNERS}], level = (c >> 4) & 3, face = c >> 6;
+  uvec4 b = texelFetch(tBox, ivec2(id % ${WIDTH}, id / ${WIDTH}), 0);
+  float along = float(c & 3) - 1.0, across = float((c >> 2) & 3) - 1.0, a = float(b.y & 255u) * 0.5, w = float((b.y >> 8) & 255u) * 0.5, dir = float((b.y >> 16) & 255u) * PI / 256.0, wall = float(b.y >> 24) * 0.5;
+  float base = float(b.z & 65535u) * 0.1, roof = float((b.z >> 16) & 255u) * 0.25; int kind = int(b.z >> 24) & 3;
+  if (level == 2 && kind == 2) along *= max(0.0, 1.0 - w / a);
+  vec2 d = vec2(cos(dir), -sin(dir)), s = vec2(-sin(dir), -cos(dir));                                       // along and across in x, z
+  float h = level == 0 ? 0.0 : level == 1 ? wall : wall + roof;
+  vec3 p = vec3(float(b.x & 65535u) * 0.5, base + h, float(b.x >> 16) * 0.5); p.xz += d * (along * a) + s * (across * w);
+  gl_Position = vVP * vec4(p + uCorner, 1.0);
+#ifndef DEPTH_ONLY
+  // normals: the walls look along +-s, +-d; the slopes lean outwards; a hip has a sloping end
+  vec2 q = face == 0 ? -s : face == 1 ? s : face == 2 || face == 4 ? d : face == 3 || face == 5 ? -d : face == 6 ? -s : s; float up = 0.0;
+  if (face >= 6) up = w / max(roof, 0.01); else if (face >= 4 && kind == 2) up = min(a, w) / max(roof, 0.01);
+  vN = normalize(vec3(q.x, up, q.y)); if (face >= 6 && roof < 0.1) vN = vec3(0, 1, 0);
+  vUv = vec2(face < 2 ? along * a : across * w, h); vUp = h; vWall = rgb565(b.w & 65535u); vRoof = rgb565(b.w >> 16);
+  vInfo = ivec4(id, face >= 6 || face >= 4 && kind == 2 ? 1 : 0, int(b.z >> 26) & 63, int(wall * 2.0));
+#endif
+}`;
+
+function boxCorners() {
+  const f = [], q = (face, a, b, c, d) => { for (const p of d ? [a, b, c, a, c, d] : [a, b, c]) f.push((p[0] + 1) | (p[1] + 1) << 2 | p[2] << 4 | face << 6); };
+  q(0, [-1, -1, 0], [1, -1, 0], [1, -1, 1], [-1, -1, 1]); q(1, [1, 1, 0], [-1, 1, 0], [-1, 1, 1], [1, 1, 1]); q(2, [1, -1, 0], [1, 1, 0], [1, 1, 1], [1, -1, 1]); q(3, [-1, 1, 0], [-1, -1, 0], [-1, -1, 1], [-1, 1, 1]);
+  q(4, [1, -1, 1], [1, 1, 1], [1, 0, 2]); q(5, [-1, 1, 1], [-1, -1, 1], [-1, 0, 2]); q(6, [-1, -1, 1], [1, -1, 1], [1, 0, 2], [-1, 0, 2]); q(7, [1, 1, 1], [-1, 1, 1], [-1, 0, 2], [1, 0, 2]);
+  return f;
+}
+
+const BOX_FS = `${COMMON}${GBUFFER_OUT}
+in vec3 vN; in vec2 vUv; flat in vec3 vWall, vRoof; flat in ivec4 vInfo; in float vUp;
+void main() {
+  Surface s = surface(); s.normal = normalize(vN); s.rough = 0.85;
+  if (vInfo.y == 1) { s.albedo = vRoof * (0.85 + 0.3 * vnoise(vUv * 0.5)); s.sky = 1.0; }
+  else {
+    float wall = float(vInfo.w) * 0.5, px = max(fwidth(vUv.x), fwidth(vUv.y));
+    vec2 cell = vec2(3.1, 3.5), q = vUv / cell, f = fract(q) - 0.5; float seen = saturate(1.4 - px / 2.0);
+    float win = smoothstep(px, -px, abs(f.x) * cell.x - 0.62) * smoothstep(px, -px, abs(f.y) * cell.y - 0.95), share = 0.22;
+    win = mix(share, win, seen) * float(vInfo.z & 1) * step(vUv.y, wall - 1.0);
+    s.albedo = mix(vWall, vec3(0.035, 0.04, 0.05), win); s.rough = mix(0.85, 0.25, win * seen); s.sky = mix(0.45, 0.95, saturate(vUp / max(wall, 4.0)));
+    // lit windows: when many fall into one pixel, groups of them share one random number, so that the city keeps its glitter
+    float group = exp2(floor(max(0.0, log2(px / 1.6)))); ivec2 id = ivec2(floor(q / group)); float n = group * group, p = uNight.y * 0.55, r = hashU(uint(vInfo.x) * 7919u + uint(id.x + 512) * 131u + uint(id.y + 64)), k = saturate(p + (step(r, p) - p) / sqrt(n));
+    s.glow = mix(vec3(1.0, 0.62, 0.30), vec3(1.0, 0.84, 0.6), fract(r * 17.0)) * uNight.z * 0.8 * k * win;
+  }
+  writeSurface(s);
+}`;
+
+// Terrain patch: gl_VertexID counts through strips of a grid with one more ring of corners for the skirt.
+const LAND_VS = `${COMMON}
+uniform highp usampler2D tHeight; uniform highp sampler2D tBase; uniform vec4 uGrid; uniform ivec2 uSize;               // uGrid: x and z of height (0, 0) minus the origin of the view, minus its height, step
+layout(location = 0) in ivec4 aPatch;                              // first column and row in the height grid, stride, layer of the sharp picture (-1: none)
+layout(location = 1) in ivec2 aCorner;                             // 0..n+2 on each side, the outer ring hangs down
+uniform int uCount;
+#ifndef DEPTH_ONLY
+out vec3 vN; out vec2 vBase, vLocal; flat out int vLayer; out vec3 vWorld;
+#endif
+float at(ivec2 i) { return float(texelFetch(tHeight, clamp(i, ivec2(0), uSize - 1), 0).r) * 0.1; }
+void main() {
+  ivec2 g = clamp(aCorner - 1, ivec2(0), ivec2(uCount)); bool skirt = any(notEqual(g, aCorner - 1)); ivec2 i = aPatch.xy + g * aPatch.z; float step = uGrid.w;
+  vec2 uv = (vec2(i) + 0.5) / vec2(uSize); float y = at(i), canopy = textureLod(tBase, uv, 0.0).a; canopy = canopy > 0.01 ? canopy * 24.0 : 0.0;
+  vec3 p = vec3(uGrid.x + float(i.x) * step, y + canopy + uGrid.z - (skirt ? 14.0 : 0.0), uGrid.y - float(i.y) * step);
+  gl_Position = vVP * vec4(p, 1.0);
+#ifndef DEPTH_ONLY
+  int d = aPatch.z; vN = normalize(vec3(at(i - ivec2(d, 0)) - at(i + ivec2(d, 0)), 2.0 * step * float(d), at(i + ivec2(0, d)) - at(i - ivec2(0, d))));
+  vBase = uv; vLocal = vec2(g) / float(uCount); vLayer = aPatch.w; vWorld = p + vOrigin.xyz;
+#endif
+}`;
+
+const GROUND_LOOK = `
+uniform highp sampler2D tBase; uniform highp sampler2DArray tSharp;
+// rgb: colour (sRGB), a: 0 = open water, 1/255 = no trees, above: height of the canopy / 24 m
+void ground(inout Surface s, vec4 c, vec2 p) {
+  vec3 a = toLinear(c.rgb); float tree = smoothstep(0.02, 0.10, c.a);
+  if (c.a < 0.002) { s.albedo = vec3(0.022, 0.030, 0.024); s.rough = 0.12; s.model = MODEL_WATER; s.normal = vec3(0, 1, 0); return; }
+  // crowns: bumps of about 8 m, and the colour of the season
+  vec2 e = vec2(1.2, 0.0); float h = vnoise(p * 0.14), hx = vnoise((p + e.xy) * 0.14), hz = vnoise((p + e.yx) * 0.14), r = vnoise(p * 0.05 + 9.0);
+  vec3 leaf = a * (0.7 + 0.6 * h), fall = mix(vec3(0.20, 0.10, 0.025), vec3(0.16, 0.055, 0.02), r), bare = vec3(0.085, 0.072, 0.058) * (0.7 + 0.6 * h);
+  leaf = mix(leaf, fall * (0.7 + 0.6 * h), uSeason.y * 0.8); a = mix(a, mix(bare, leaf, uSeason.x), tree);
+  a = mix(a, a * vec3(1.5, 1.25, 0.9), uSeason.z * 0.5 * (1.0 - tree) * step(a.r * 1.08, a.g));                    // dry grass
+  s.albedo = a; s.rough = 0.92; s.model = tree > 0.5 ? MODEL_FOLIAGE : MODEL_STANDARD; s.normal = normalize(s.normal + tree * vec3(h - hx, 0.0, h - hz) * 1.6); s.sky = mix(0.92, 0.75, tree);
+}`;
+
+const LAND_FS = `${COMMON}${GBUFFER_OUT}${GROUND_LOOK}
+in vec3 vN; in vec2 vBase, vLocal; flat in int vLayer; in vec3 vWorld;
+void main() {
+  Surface s = surface(); s.normal = normalize(vN);
+  vec4 c = vLayer >= 0 ? texture(tSharp, vec3(vLocal.x, 1.0 - vLocal.y, float(vLayer))) : texture(tBase, vBase);
+  ground(s, c, vWorld.xz); writeSurface(s);
+}`;
+
+const HILL_VS = `${COMMON}
+uniform vec3 uOrigin; in vec3 aPos; in vec3 aNormal;
+#ifndef DEPTH_ONLY
+out vec3 vN, vWorld;
+#endif
+void main() {
+  gl_Position = vVP * vec4(aPos + uOrigin, 1.0);
+#ifndef DEPTH_ONLY
+  vN = aNormal; vWorld = aPos;
+#endif
+}`;
+const HILL_FS = `${COMMON}${GBUFFER_OUT}
+in vec3 vN, vWorld;
+void main() {                                                      // woods on the slopes and heights, fields and villages below
+  Surface s = surface(); s.normal = normalize(vN); vec2 p = vWorld.xz; float slope = 1.0 - s.normal.y, n = vnoise(p / 900.0) * 0.6 + vnoise(p / 260.0) * 0.4;
+  float wood = smoothstep(0.42, 0.62, n * 0.7 + smoothstep(150.0, 330.0, vWorld.y) * 0.5 + slope * 6.0);
+  vec2 f = p / vec2(420.0, 310.0); vec3 field = mix(vec3(0.10, 0.115, 0.045), vec3(0.19, 0.165, 0.09), hash12(floor(f + vnoise(p / 700.0)))), leaf = vec3(0.035, 0.055, 0.018), fall = vec3(0.14, 0.075, 0.025), bare = vec3(0.075, 0.066, 0.055);
+  s.albedo = mix(field, mix(bare, mix(leaf, fall, uSeason.y * 0.8), uSeason.x), wood); s.rough = 0.95; writeSurface(s);
+}`;
+
+export class Far {
+  name = 'far';
+
+  constructor(g) { this.g = g; this.done = true; this.layerOf = new Map(); this.wanted = 0; }
+
+  async init(g) {
+    const { gpu } = g, gl = gpu.gl, { meta, arrays } = await load(DATA + 'far/far.bin');
+    this.meta = meta; this.ny = meta.ny; this.nx = meta.nx;
+    const rows = Math.max(1, Math.ceil(arrays.box.length / 8 / WIDTH)), box = new Uint32Array(rows * WIDTH * 4); box.set(new Uint32Array(arrays.box.buffer, arrays.box.byteOffset, arrays.box.length / 2));
+    this.box = gpu.texture({ format: gl.RGBA32UI, w: WIDTH, h: rows, filter: gl.NEAREST });
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, WIDTH, rows, gl.RGBA_INTEGER, gl.UNSIGNED_INT, box);
+    this.heights = undoSlope(arrays.h, meta.nx); this.height = gpu.texture({ format: gl.R16UI, w: meta.nx, h: meta.ny, filter: gl.NEAREST });
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, meta.nx, meta.ny, gl.RED_INTEGER, gl.UNSIGNED_SHORT, this.heights); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    this.base = await this.picture(DATA + 'far/ground.webp', meta.nx, meta.ny);
+    const n = LAYERS[g.renderer.tier] ?? 64; this.free = Array.from({ length: n }, (_, i) => i);
+    this.sharp = gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: gl.RGBA8, w: 256, h: 256, d: n, levels: 9, filter: gl.LINEAR_MIPMAP_LINEAR });
+    // cells: bounds for culling, with the lowest and highest terrain in them
+    this.cells = meta.cells.map(([rx, rn, first, ...count]) => ({ key: rx + ',' + rn, rx, rn, first, count }));
+    const have = new Map(this.cells.map((c) => [c.key, c])), side = REGION / meta.step;
+    this.patches = [];
+    for (let j = 0; (j + 1) * side < meta.ny; j++) for (let i = 0; (i + 1) * side < meta.nx; i++) {
+      const x = meta.origin[0] + i * REGION, z = -(meta.origin[1] + j * REGION), rx = Math.round(x / REGION), rn = Math.round(-z / REGION); let lo = 1e9, hi = 0;
+      for (let v = j * side; v <= (j + 1) * side; v += 2) for (let u = i * side; u <= (i + 1) * side; u += 2) { const h = this.heights[v * meta.nx + u] * 0.1; lo = Math.min(lo, h); hi = Math.max(hi, h); }
+      const p = { key: rx + ',' + rn, col: i * side, row: j * side, box: [x - 40, lo - 16, z - REGION - 40, x + REGION + 40, hi + 26, z + 40], x: x + REGION / 2, z: z - REGION / 2, cell: have.get(rx + ',' + rn) };
+      if (p.cell) { p.cell.patch = p; p.box[4] = hi + 130; } this.patches.push(p);
+    }
+    this.grids = LODS.map(([, count]) => this.grid(count)); this.patchData = new Int16Array(this.patches.length * 4);
+    this.hills = this.hillMesh(undoSlope(arrays.hills, meta.hills.n), meta.hills);
+    const p = (name, vs, fs, attribs) => ({ full: gpu.program(name, vs, fs, { attribs }), depth: gpu.program(name + 'Depth', vs, 'void main() {}', { attribs, defines: { DEPTH_ONLY: 1 } }) });
+    this.prog = { box: p('farBox', BOX_VS, BOX_FS), land: p('farLand', LAND_VS, LAND_FS), hills: p('farHills', HILL_VS, HILL_FS, { aPos: 0, aNormal: 1 }) };
+    this.empty = gl.createVertexArray();
+  }
+
+  async picture(url, w, h) {
+    const { gpu } = this.g, gl = gpu.gl, r = await fetch(url); if (!r.ok) throw new Error(url + ': ' + r.status);
+    const b = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'flipY' }), t = gpu.texture({ format: gl.RGBA8, w, h, levels: Math.floor(Math.log2(Math.max(w, h))) + 1, filter: gl.LINEAR_MIPMAP_LINEAR });
+    if (b.width !== w || b.height !== h) throw new Error(`${url} is ${b.width} x ${b.height}, expected ${w} x ${h}`);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.generateMipmap(gl.TEXTURE_2D); b.close();
+    return t;
+  }
+
+  grid(count) {                                                    // corners -1..count+1 on both sides, as triangles
+    const { gpu } = this.g, gl = gpu.gl, n = count + 3, v = new Int16Array(n * n * 2), ix = [];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { v[(j * n + i) * 2] = i; v[(j * n + i) * 2 + 1] = j; }
+    for (let j = 0; j + 1 < n; j++) for (let i = 0; i + 1 < n; i++) { const a = j * n + i; if ((i === 0 || i === n - 2) && (j === 0 || j === n - 2)) continue; ix.push(a, a + 1, a + n + 1, a, a + n + 1, a + n); }
+    const vb = gpu.buffer(v), ib = gpu.buffer(new Uint16Array(ix), gl.ELEMENT_ARRAY_BUFFER), inst = gpu.buffer(this.patches.length * 8, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW);
+    return { count, n: ix.length, inst, vao: gpu.vao([{ loc: 0, size: 4, type: gl.SHORT, integer: true, stride: 8, divisor: 1, buffer: inst }, { loc: 1, size: 2, type: gl.SHORT, integer: true, stride: 4, buffer: vb }], ib) };
+  }
+
+  hillMesh(h, { n, step }) {                                       // everything outside the terrain grid
+    const { gpu } = this.g, gl = gpu.gl, m = this.meta, v = new Float32Array(n * n * 6), ix = [], half = (n - 1) / 2 * step, at = (i, j) => h[Math.min(n - 1, Math.max(0, j)) * n + Math.min(n - 1, Math.max(0, i))] * 0.1;
+    const x0 = m.origin[0], x1 = x0 + (m.nx - 1) * m.step, z1 = -m.origin[1], z0 = z1 - (m.ny - 1) * m.step, S = 1.5 * step;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const o = (j * n + i) * 6, x = -half + i * step, z = half - j * step, inside = x > x0 && x < x1 && z > z0 && z < z1; let nx = at(i - 1, j) - at(i + 1, j), nz = at(i, j + 1) - at(i, j - 1); const l = Math.hypot(nx, 2 * step, nz);
+      v.set([x, at(i, j) - (inside ? 25 : 0), z, nx / l, 2 * step / l, nz / l], o);                                       // the rim lies under the terrain grid
+      if (i + 1 < n && j + 1 < n && !(x > x0 + S && x + step < x1 - S && z - step > z0 + S && z < z1 - S)) { const a = j * n + i; ix.push(a, a + 1, a + n + 1, a, a + n + 1, a + n); }
+    }
+    const vb = gpu.buffer(v), ib = gpu.buffer(new Uint32Array(ix), gl.ELEMENT_ARRAY_BUFFER);
+    return { n: ix.length, vao: gpu.vao([{ loc: 0, size: 3, type: gl.FLOAT, stride: 24, buffer: vb }, { loc: 1, size: 3, type: gl.FLOAT, stride: 24, offset: 12, buffer: vb }], ib) };
+  }
+
+  // Height of the coarse terrain: for the camera and for things where no detailed region is loaded.
+  heightAt(x, z) {
+    const m = this.meta; if (!m) return undefined;
+    const u = (x - m.origin[0]) / m.step, v = (-z - m.origin[1]) / m.step, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i + 1 >= m.nx || j + 1 >= m.ny) return undefined;
+    const H = this.heights, a = j * m.nx + i, fu = u - i, fv = v - j; return ((H[a] * (1 - fu) + H[a + 1] * fu) * (1 - fv) + (H[a + m.nx] * (1 - fu) + H[a + m.nx + 1] * fu) * fv) * 0.1;
+  }
+
+  detailed(key) { return this.g.city?.regions.get(key)?.state === 'ready'; }
+
+  update(g) {                                                      // sharp ground pictures for the patches nearby
+    this.sharpKeys ??= new Set(g.city.index.regions.map((r) => r.rx + ',' + r.rn));
+    const p = g.cam.pos; let near = null, best = 1e9;
+    for (const q of this.patches) {
+      q.dist = Math.hypot(Math.max(0, Math.abs(p[0] - q.x) - REGION / 2), Math.max(0, Math.abs(p[2] - q.z) - REGION / 2));
+      if (!this.sharpKeys.has(q.key)) continue;
+      const have = this.layerOf.get(q.key);
+      if (have !== undefined && q.dist > SHARP * 1.25) { this.layerOf.delete(q.key); if (have >= 0) this.free.push(have); }
+      if (have === undefined && q.dist < SHARP && !this.detailed(q.key) && q.dist < best) { best = q.dist; near = q; }
+    }
+    if (near && this.wanted < 3 && this.free.length) this.fetch(near);
+    this.done = !this.wanted && (!near || !this.free.length);
+  }
+
+  async fetch(q) {
+    const layer = this.free.pop(); this.layerOf.set(q.key, -1); this.wanted++;
+    const url = `${DATA}far/g_${q.key.replace(',', '_')}.webp`, r = await fetch(url); if (!r.ok) throw new Error(url + ': ' + r.status);
+    const b = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), gl = this.g.gpu.gl;
+    this.wanted--;
+    if (!this.layerOf.has(q.key)) { this.free.push(layer); b.close(); return; }                                          // flown past in the meantime
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.sharp.t); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, 256, 256, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); b.close();
+    this.layerOf.set(q.key, layer); this.stale = true;
+  }
+
+  draw(g, view) {
+    const shadow = view.kind === 'shadow'; if (shadow && view.cascade < 3) return;
+    const { gpu } = g, gl = gpu.gl, o = view.origin, m = this.meta, which = shadow ? 'depth' : 'full', e = view.eye;
+    if (this.stale) { this.stale = false; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.sharp.t); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); }
+    const inside = (b) => boxVisible(view.planes, b[0] - o[0], b[1] - o[1], b[2] - o[2], b[3] - o[0], b[4] - o[1], b[5] - o[2]);
+    const shown = this.patches.filter((q) => !this.detailed(q.key) && inside(q.box));
+    // buildings
+    const first = [], count = []; let total = 0;
+    for (const q of shown) {
+      const c = q.cell; if (!c) continue;
+      const need = q.dist / PIXELS * (shadow ? 2 : 1); let k = m.sizes.length - 1; while (k > 0 && m.sizes[k - 1] <= need) k--;
+      const n = m.sizes[k] <= need || k === m.sizes.length - 1 ? c.count[k] : c.count[k + 1]; if (n) { first.push(c.first * CORNERS); count.push(n * CORNERS); total += n; }
+    }
+    if (total) {
+      const u = gpu.use(this.prog.box[which]); gpu.bind(0, this.box); gl.uniform1i(u.tBox, 0); gl.uniform3f(u.uCorner, m.corner[0] - o[0], -o[1], m.corner[1] - o[2]);
+      gl.bindVertexArray(this.empty);
+      if (gpu.ext.multi) { gpu.ext.multi.multiDrawArraysWEBGL(gl.TRIANGLES, first, 0, count, 0, first.length); gpu.stats.draws++; } else { first.forEach((f, i) => gl.drawArrays(gl.TRIANGLES, f, count[i])); gpu.stats.draws += first.length; }
+      gpu.stats.tris += total * 14;
+    }
+    // terrain
+    const u = gpu.use(this.prog.land[which]); gpu.bind(0, this.height); gl.uniform1i(u.tHeight, 0); gpu.bind(1, this.base); gl.uniform1i(u.tBase, 1); if (u.tSharp) { gpu.bind(2, this.sharp); gl.uniform1i(u.tSharp, 2); }
+    gl.uniform4f(u.uGrid, m.origin[0] - o[0], -m.origin[1] - o[2], -o[1], m.step); gl.uniform2i(u.uSize, m.nx, m.ny);
+    let from = 0;
+    this.grids.forEach((G, l) => {
+      const d = this.patchData; let n = 0;
+      for (const q of shown) if (q.dist >= from && q.dist < LODS[l][0]) { d[n * 4] = q.col; d[n * 4 + 1] = q.row; d[n * 4 + 2] = REGION / m.step / G.count; d[n * 4 + 3] = this.layerOf.get(q.key) ?? -1; n++; }
+      from = LODS[l][0]; if (!n) return;
+      gl.bindBuffer(gl.ARRAY_BUFFER, G.inst.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, n * 4);
+      gl.uniform1i(u.uCount, G.count); gl.bindVertexArray(G.vao); gpu.elements(G.n, gl.UNSIGNED_SHORT, 0, n);
+    });
+    if (!shadow) { const h = gpu.use(this.prog.hills.full); gl.uniform3f(h.uOrigin, -o[0], -o[1], -o[2]); gl.bindVertexArray(this.hills.vao); gpu.elements(this.hills.n, gl.UNSIGNED_INT); }
+    gl.bindVertexArray(null);
+  }
+}
+
+function undoSlope(a, width) {                                     // see slope() in pipeline/pack_far.py
+  const out = new Uint16Array(a.length);
+  for (let i = 0; i < a.length; i++) out[i] = i % width ? out[i - 1] + a[i] : a[i];
+  return out;
+}
