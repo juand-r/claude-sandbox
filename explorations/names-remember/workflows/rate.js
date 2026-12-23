@@ -27,5 +27,6 @@ return await parallel(args.map(b => async () => {
     log(`${b.folder.split('/').pop()}: ${count} of ${b.n} rated, asking again`)
     r = await run(b, ' An earlier attempt left some files out; make sure that every file has an entry.')
   }
-  return { ...b, ratings: r ? r.ratings : null }
+  // the ratings themselves are in the run's journal.jsonl; return only what is needed to check the run
+  return { folder: b.folder.split('/').pop(), pictures: b.n, rated: r ? new Set(r.ratings.map(x => x.image)).size : 0 }
 }))
