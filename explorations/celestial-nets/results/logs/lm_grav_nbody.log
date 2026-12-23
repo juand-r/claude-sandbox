@@ -12,3 +12,38 @@ params 582624
 {"step": 2250, "train_loss_ema": 1.826143890311751, "val_loss": 1.9525197833776473, "gnorm": 1.971508264541626, "lr": 0.00024053524351595946, "time": 3191.6552546024323}
 {"step": 2500, "train_loss_ema": 1.7861855525498003, "val_loss": 1.9297806024551392, "gnorm": 2.219966173171997, "lr": 0.00016441427072458494, "time": 3395.4530107975006}
 {"step": 2750, "train_loss_ema": 1.756715749627899, "val_loss": 1.9028979122638703, "gnorm": 2.0248758792877197, "lr": 0.0001164025033663497, "time": 3582.8243174552917}
+{"step": 3000, "train_loss_ema": 1.7356360169792193, "val_loss": 1.8897072970867157, "gnorm": 2.231985569000244, "lr": 0.0001, "time": 3756.998579978943}
+{
+  "name": "lm_grav_nbody",
+  "params": 582624,
+  "final_val_loss": 1.8897072970867157,
+  "best_val_loss": 1.8897072970867157,
+  "train_time_s": 3761.2186846733093,
+  "tokens_seen": 12288000
+}
+ROMEO:
+Thy, must know sell it on meer,
+And in thelse to your would for beare hath this be
+Which good in strath, your we peremaces is
+And trone-d have soo we whot to arm whice to gake!
+
+SICINIUS:
+Whus no.
+
+SICINIUS:
+That this thou snot say, if come?
+
+GRICHARD:
+' is I presese sit in be your foungs?
+
+TYOREO:
+Hell, thou will he love looke the fortsts my to
+I brane hear is maid fullood well wile was him,
+Thin, I not the now here for his;
+So grareing this lody and puresfome,
+Whooush and looke.
+
+SOXFFOR:
+Well, come thou her, fore itilly on be dacke
+Wich in is your beish a cony that day wowen?
+Them sell in i

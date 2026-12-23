@@ -21,6 +21,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--model", required=True)
     p.add_argument("--gen", default=None, help="star-field generator run with export.json (optional)")
+    p.add_argument("--lm", default=None, help="Level 0 language model run with export_lm.json (optional)")
     args = p.parse_args()
     model = json.loads((RES / args.model / "export.json").read_text())
     final = json.loads((RES / args.model / "final.json").read_text()) if (RES / args.model / "final.json").exists() else {}
@@ -69,6 +70,16 @@ def main():
                               f"in PyTorch as the digit that was asked for "
                               f"({g['sample_steps']} flow steps there; the page uses {gen['page_steps']}).")
     html = html.replace("/*GEN_JSON*/", json.dumps(gen, separators=(",", ":")))
+    lm = None
+    if args.lm:
+        lm = json.loads((RES / args.lm / "export_lm.json").read_text())
+        n_params = json.loads((RES / args.lm / "final.json").read_text())["params"]
+        ngram = json.loads((RES / "baselines_ngram_shakespeare" / "final.json").read_text())
+        lm["quality"] = (f"How good it is: {lm['val_loss']:.3f} nats per character on held-out text "
+                         f"(lower is better; {n_params:,} learned numbers). Counting which character follows "
+                         f"the current one gives {ngram['2-gram']['val_loss']:.3f}; counting what follows "
+                         f"the last four characters gives {ngram['5-gram']['val_loss']:.3f}.")
+    html = html.replace("/*LM_JSON*/", json.dumps(lm, separators=(",", ":")))
     (ROOT / "web" / "index.html").write_text(html)
     print("wrote web/index.html", len(html) // 1024, "KB")
 

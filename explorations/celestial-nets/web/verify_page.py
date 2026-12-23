@@ -2,8 +2,10 @@
 
 Computes the PyTorch class probabilities for the ten example digits, then loads the page in
 headless Chromium (Playwright, via node), clicks each example and reads the probabilities the
-page displays (rounded to 0.1%). Prints the largest difference and any console errors, and
-saves a screenshot. Exits non-zero if they disagree by more than the display rounding.
+page displays (rounded to 0.1%). If the page has a generator, it re-generates the exported
+reference sample; if it has a language model, it recomputes the exported float64 reference
+(next-character log-probabilities after the prompt, and a greedy continuation). Prints the
+differences and any console errors, and saves a screenshot. Exits non-zero on a mismatch.
 
   python web/verify_page.py --model nc_mnist_h64_free
 """
@@ -45,11 +47,18 @@ const fs = require('fs');
     const img = window.__stars.sampleWith(r.noise, r.class);
     return Math.max(...img.map((v, i) => Math.abs(v - r.image[i])));
   });
+  const lm = await page.evaluate(() => {
+    if (!window.__lm) return null;
+    const L = window.__lm, r = L.reference;
+    const logp = L.flight(L.context(L.encode(r.prompt))).logp;
+    const greedy = L.greedy(r.prompt, r.greedy.length);
+    return { logp_diff: Math.max(...logp.map((v, i) => Math.abs(v - r.logp_next[i]))), greedy, greedy_ref: r.greedy };
+  });
   await page.locator('[data-i="3"]').click();
   await page.waitForTimeout(2600);
   await page.screenshot({ path: shot });
   await browser.close();
-  console.log(JSON.stringify({ js, errors, gen }));
+  console.log(JSON.stringify({ js, errors, gen, lm }));
 })();
 """
 
@@ -82,6 +91,12 @@ def main():
         print(f"generator: max |x_page - x_torch| over 784 pixels of the reference sample = {res['gen']:.2e}")
         if res["gen"] > 1e-3:
             sys.exit("page generator does not match the model")
+    if res["lm"] is not None:
+        lm = res["lm"]
+        print(f"language model: max |logp_page - logp_torch64| after the prompt = {lm['logp_diff']:.2e}; "
+              f"greedy continuation identical: {lm['greedy'] == lm['greedy_ref']}")
+        if lm["logp_diff"] > 1e-9 or lm["greedy"] != lm["greedy_ref"]:
+            sys.exit(f"page language model does not match the model: {lm}")
     if diff > 0.0006 or res["errors"] or (js.argmax(1) != ref.argmax(1)).any():
         sys.exit("page does not match the model")
 

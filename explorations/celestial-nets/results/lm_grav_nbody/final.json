@@ -1,0 +1,8 @@
+{
+  "name": "lm_grav_nbody",
+  "params": 582624,
+  "final_val_loss": 1.8897072970867157,
+  "best_val_loss": 1.8897072970867157,
+  "train_time_s": 3761.2186846733093,
+  "tokens_seen": 12288000
+}
