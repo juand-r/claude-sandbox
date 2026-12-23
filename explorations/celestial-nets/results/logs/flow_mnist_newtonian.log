@@ -11,3 +11,4 @@ Terminated
 === launched 2026-12-23 02:08:15 ===
 params 16901
 resumed from /home/user/claude-sandbox/explorations/celestial-nets/results/flow_mnist_newtonian/ckpt.pt at step 250
+{"step": 400, "loss_ema": 0.1537827989759762, "lr": 0.0009755282581475768, "time": 2627.642463684082}

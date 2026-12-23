@@ -105,6 +105,48 @@ Table 1 lists the models built at each level.
 
 Table: The models, by level and kind; section numbers in parentheses.
 
+**A recipe.** Every model in this report was designed by answering the same five questions.
+
+1. Where does the input go? Either into masses (the brightness of a pixel, or of a noisy
+   pixel, becomes mass) or into initial conditions (a character launches its constellation).
+2. What is trained? Physical quantities: launch positions and velocities, masses, and
+   conversion factors such as a mass-to-light ratio.
+3. Who feels whom? All bodies feel all others (N-body), test particles feel fixed masses
+   (restricted), or later bodies feel earlier ones (causal).
+4. What is measured? Final positions and velocities, a photograph, or the height a body
+   reaches.
+5. Is it still physics? Halve or quarter the time step and check that the answers do not
+   change, and check that energy is conserved where it should be.
+
+Training is backpropagation through the leapfrog integrator. In code, a complete Level 0
+classifier is a few lines (given a batch of images `x` and labels `y`, this runs as written
+from the project directory):
+
+```python
+import torch
+import torch.nn.functional as F
+from orrery import gravity as gr
+from orrery.newtonian import pixel_sites
+
+H = 64
+sites = pixel_sites(28)                    # pixel centres on the plane z = 0
+lo, hi = torch.tensor([-14., -14., -3.]), torch.tensor([14., 14., 3.])
+q0 = torch.nn.Parameter(lo + (hi - lo) * torch.rand(H, 3))   # launch positions
+v0 = torch.nn.Parameter(0.1 * torch.randn(H, 3))             # launch velocities
+readout = torch.nn.Linear(6 * H, 10)
+
+def classify(images):                      # (B, 28, 28), brightness in [0, 1]
+    m = images.flatten(1)                  # brightness is mass
+    accel = lambda q: gr.cross_accel(q, sites, m, G=1.0, eps=1.0)
+    B = len(m)
+    q, v = gr.leapfrog(q0.expand(B, -1, -1), v0.expand(B, -1, -1), accel,
+                       dt=0.1, n_steps=30)
+    return readout(torch.cat([q, v], -1).flatten(1))
+
+loss = F.cross_entropy(classify(x), y)
+loss.backward()             # gradients reach q0 and v0 through the orbits
+```
+
 # 3. Building blocks
 
 ## 3.1 Gravitational token mixing
@@ -286,7 +328,7 @@ Table 3 gives test accuracy on the 10,000 MNIST test images. All models were tra
 first 55,000 training images; the last 5,000 served for validation.
 
 | model | learned numbers | test accuracy |
-|---|---:|---:|
+|:----------------------------------------------|---------:|---------:|
 | Newtonian computer, 64 test-particle probes | 4,235 | 97.12% |
 | same, interacting probes | 4,299 | 97.08% |
 | same, moons read-out (fully physical) | TODO | TODO |
@@ -405,8 +447,17 @@ its baselines.
 
 ## 4.6 Level 2: gravity inside a vision transformer
 
-TODO: patch transformer with softmax attention against gravitational mixing (N-body and
-restricted with values), MNIST and CIFAR-10, equal size and training budget.
+The Level 0 classifier is one physical system per image. The Level 2 test asks a different
+question: inside a standard vision transformer, can gravitational mixing (Section 3.1) do the
+job of softmax attention? The model cuts the image into 4 by 4 patches (49 tokens for MNIST, 64
+for CIFAR-10), embeds each, and applies 4 transformer layers of width 128 with LayerNorm and an
+MLP; the mean of the final tokens goes to a linear classifier. Only the token mixer changes
+between models. Training: AdamW, learning rate $10^{-3}$ with warm-up and cosine decay, batch
+128, 5 epochs on MNIST and 15 on CIFAR-10 (with random crops and flips), 5,000 training images
+held out for validation.
+
+TODO: results table (softmax; gravity N-body; gravity restricted with values) and
+interpretation.
 
 # 5. Image generators
 
@@ -505,7 +556,7 @@ All models in Table 5 have 4 layers of width 128, a context of 128 characters, a
 optimiser, schedule and budget. Only the token mixer changes.
 
 | token mixer | learned numbers | validation loss |
-|---|---:|---:|
+|:----------------------------------------------|---------:|---------:|
 | softmax attention, 4 heads | 816,000 | 1.566 |
 | gravity, restricted, values in 29 extra dimensions, 4 heads | 693,168 | 1.740 |
 | gravity, N-body, 8 heads | TODO | TODO |
@@ -546,7 +597,30 @@ TODO: result and sample.
 
 ## 6.5 Samples
 
-TODO: 300 characters from each model, same prompt and seed.
+Each model continued the prompt "ROMEO:" for 600 characters (random seed 0, temperature 0.8,
+sampling from the 20 most likely characters). The first lines of each:
+
+softmax attention (1.566 nats per character):
+
+    ROMEO:
+    Thou must it wisely daughteress:
+    I am will strange of thy hount bear? he hath
+    been have said him stands, your waked many send
+    And true nemitions of the stone.
+
+gravity, restricted with values (1.740 nats per character):
+
+    ROMEO:
+    Thy forfends whenl fild callears by in the stren
+    Thou would for bear chang think of lifes.
+
+    Shepherd:
+    No your wake a a comend with a none hands
+
+Both have learned the format of the play (speaker names in capitals, verse lines) and most
+short English words. The softmax model invents fewer words: 90% of the words in its sample
+occur somewhere in the training text, against 75% for the gravity model (one sample of about
+115 words each, so this is a rough measure). TODO: samples of the other models.
 
 # 7. Related work
 
@@ -631,6 +705,13 @@ is not known from these experiments.
 Differences of a few tenths of a percent on MNIST (tens of test images), or a few hundredths
 of a nat per character, are within the variation that a different seed could produce. I say
 so next to each comparison where it applies. TODO: revisit once all results are in.
+
+**No tuning.** The optimiser settings of the transformer models (learning rate $10^{-3}$, AdamW,
+cosine schedule, batch 32, 3,000 steps) are the usual ones for small softmax transformers and
+were not tuned for gravity. Over the last 1,000 steps the validation loss of the gravity model
+(restricted, with values) fell by 0.108 nats against 0.058 for softmax, so a longer budget or
+a tuned learning rate might narrow the gap. The comparison is at equal settings, which may favour the
+architecture the settings were designed for.
 
 **"Could be built."** The Level 0 models are simulations of Newtonian gravity, and the
 checks of Section 4.3 show that they compute with the continuous dynamics. They are still

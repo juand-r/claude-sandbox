@@ -3,7 +3,7 @@
 Every run with a `final.json`, in alphabetical order. Parameters are as counted by the training script (for the field control this includes 192 unused launch velocities). Training time is wall-clock hours on 2 threads, with another job running.
 
 | run | kind | parameters | result | hours |
-|---|---|---:|---|---:|
+|:--------------------|:-------------|-------:|:------------------------------------|-----:|
 | `lm_grav_rv` | language model | 693,168 | val loss 1.740 nats/char | 0.31 |
 | `lm_softmax` | language model | 816,000 | val loss 1.566 nats/char | 0.26 |
 | `nc_mnist_h64_field` | classifier (Level 0) | 2,315 | test accuracy 91.89% | 0.10 |

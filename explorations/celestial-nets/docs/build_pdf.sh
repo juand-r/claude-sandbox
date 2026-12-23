@@ -8,5 +8,5 @@ mkdir -p build
 pandoc report.md runs.md -o build/report.pdf --pdf-engine=pdflatex \
   -V geometry:margin=1in -V fontsize=11pt -V fontfamily=mathpazo \
   -V colorlinks=true -V linkcolor=blue -V urlcolor=blue \
-  -H pdf_header.tex --resource-path=.
+  --highlight-style=kate -H pdf_header.tex --resource-path=.   # kate: no italics
 echo "wrote docs/build/report.pdf ($(pdfinfo build/report.pdf | awk '/Pages/ {print $2}') pages)"

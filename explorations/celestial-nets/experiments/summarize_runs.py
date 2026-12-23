@@ -53,7 +53,8 @@ def main():
            "Every run with a `final.json`, in alphabetical order. Parameters are as counted by the "
            "training script (for the field control this includes 192 unused launch velocities). "
            "Training time is wall-clock hours on 2 threads, with another job running.", "",
-           "| run | kind | parameters | result | hours |", "|---|---|---:|---|---:|"] + rows
+           "| run | kind | parameters | result | hours |",
+           "|:--------------------|:-------------|-------:|:------------------------------------|-----:|"] + rows
     (ROOT / "docs" / "runs.md").write_text("\n".join(out) + "\n")
     print("\n".join(out))
 
