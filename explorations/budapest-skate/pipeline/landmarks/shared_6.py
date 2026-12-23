@@ -61,9 +61,21 @@ def panes(k, openings, glass="glass", door="door"):
 
 
 def _wall(self, w, h, openings=(), depth=0.25, x=0, z=0, plain=Kit.wall, **kw):
-    """Kit.wall, but at level 2 windows and doors are flat panes instead of holes with sides; only fill "open" stays a hole."""
+    """Kit.wall with two changes: at level 2 windows and doors are flat panes instead of holes with sides (only fill "open" stays a hole); and an opening that reaches the
+    edge of the wall gets no side there. The kit draws one, a thin sheet across the opening, for example where a door goes through the plinth and the wall above it."""
     if self.lod < 2:
-        return plain(self, w, h, openings, depth, x, z, **kw)
+        outline = kw.get("outline")
+        rim = (outline if isinstance(outline, shapely.Geometry) else Polygon(outline) if outline is not None else shapely.box(x, z, x + w, z + h)).boundary
+        face = self.face
+
+        def side(q, *a, **b):
+            if rim.distance(shapely.Point((q[0][0] + q[1][0]) / 2, (q[0][2] + q[1][2]) / 2)) > 1e-6:
+                face(q, *a, **b)
+        self.face = side
+        try:
+            return plain(self, w, h, openings, depth, x, z, **kw)
+        finally:
+            del self.face
     plain(self, w, h, [o for o in openings if o[1] == "open"], depth, x, z, **kw)
     panes(self, openings, **{q: v for q, v in kw.items() if q in ("glass", "door")})
 
@@ -444,12 +456,12 @@ def disc(k, r, d, x, z, n=12, y=0.0, hollow=0.0):
         k.lathe([(r, 0), (r * 0.94, d)] + ([(hollow, d), (hollow * 0.9, d * 0.5), (0, d * 0.5)] if hollow and not k.lod else [(0, d * 1.02)]), n, crease=40)
 
 
-def ledge(k, w, d, h, x, z):
-    """Sill or lintel on the wall y = 0 without back and ends: front, top and underside, 6 triangles."""
+def ledge(k, w, d, h, x, z, back=0.0):
+    """Sill or lintel on the wall y = 0 without back and ends: front, top and underside, 6 triangles. back: y of the face behind it, if that is not the wall."""
     if k.small(w, h, 1e3):
         return
     a, b = x - w / 2, x + w / 2
-    k.face([(a, -d, z), (b, -d, z), (b, -d, z + h), (a, -d, z + h)]); k.face([(a, -d, z + h), (b, -d, z + h), (b, 0, z + h), (a, 0, z + h)]); k.face([(a, 0, z), (b, 0, z), (b, -d, z), (a, -d, z)])
+    k.face([(a, -d, z), (b, -d, z), (b, -d, z + h), (a, -d, z + h)]); k.face([(a, -d, z + h), (b, -d, z + h), (b, back, z + h), (a, back, z + h)]); k.face([(a, back, z), (b, back, z), (b, -d, z), (a, -d, z)])
 
 
 def block(k, w, d, h, x, y, z, top=True, bottom=False):

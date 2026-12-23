@@ -39,21 +39,21 @@ COARSE = {"base": ([(0.88, -1.6), (0.88, 1.3), (0.30, 1.62), (0, 1.84), (0, 3.1)
 
 
 def materials(k):
-    k.material("stone", "#d2c2a2", rough=0.9, pattern="ashlar", size=(1.25, 0.46), line=0.012, vary=0.11, color2="#a39273")
-    k.material("plinth", "#dbd1bc", rough=0.88, pattern="ashlar", size=(1.55, 0.64), line=0.014, vary=0.10, color2="#a59a84")
-    k.material("trim", "#d9caab", rough=0.88, vary=0.10)
+    k.material("stone", "#d3c4a6", rough=0.9, pattern="ashlar", size=(1.25, 0.46), line=0.012, vary=0.11, color2="#a39273")
+    k.material("plinth", "#dfd7c6", rough=0.88, pattern="ashlar", size=(1.55, 0.64), line=0.014, vary=0.10, color2="#a59a84")
+    k.material("trim", "#dccfb5", rough=0.88, vary=0.10)
     k.material("rough", "#c9b592", rough=0.95, pattern="ashlar", size=(1.05, 0.60), line=0.02, vary=0.19, color2="#a18f70")
     k.material("ornament", "#cdbb97", rough=0.92, pattern="scales", size=(0.30, 0.31), color2="#9c8a69", color3="#b8a681", vary=0.12)
-    k.material("bronze", "#789b8a", rough=0.62, metal=0.3, vary=0.16)
-    k.material("dark", "#5d7b6c", rough=0.6, metal=0.35, vary=0.14)
+    k.material("bronze", "#5f7a6d", rough=0.62, metal=0.3, vary=0.30)
+    k.material("dark", "#4a6257", rough=0.6, metal=0.35, vary=0.24)
     k.material("gold", "#d2aa48", rough=0.32, metal=1.0, vary=0.04)
     k.material("cover", "#4c4f4a", rough=0.55, metal=0.4, pattern="seams", size=(0.6, 2.0), color2="#383b37")
     k.material("iron", "#94a4ac", rough=0.5, metal=0.3, vary=0.06)
     k.material("grille", "#94a4ac", rough=0.5, metal=0.3, pattern="lattice", size=(0.93, 0.93), line=0.045)
-    k.material("granite", "#74776e", rough=0.72, pattern="paving", size=(0.96, 0.48), line=0.010, vary=0.10, color2="#54564f")
+    k.material("granite", "#64665e", rough=0.72, pattern="paving", size=(0.96, 0.48), line=0.010, vary=0.10, color2="#484a44")
     k.material("stripe", "#c9c0ae", rough=0.78, pattern="paving", size=(0.48, 0.48), line=0.010, vary=0.08, color2="#8f887a")
     k.material("cobble", "#89867d", rough=0.9, pattern="paving", size=(0.12, 0.12), line=0.014, vary=0.16, color2="#5f5c54")
-    k.material("paving_far", "#86867d", rough=0.78, vary=0.08)
+    k.material("paving_far", "#7a7a72", rough=0.78, vary=0.08)
 
 
 def ground(x, y):
@@ -88,7 +88,7 @@ def foot(k, poly):
     with k.use("plinth"):
         k.sweep(profile(k, "base"), poly, closed=True); k.flat(Polygon(poly).buffer(0.24, join_style="mitre"), LEDGE)
     with k.use("cover"):
-        k.sweep([(0.30, LEDGE - 0.03), (0.30, LEDGE + 0.04), (-0.05, LEDGE + 0.05)], poly, closed=True)
+        k.sweep([(0.15, LEDGE - 0.03), (0.30, LEDGE - 0.03), (0.30, LEDGE + 0.04), (-0.05, LEDGE + 0.05)], poly, closed=True)
 
 
 def colonnade(k):
@@ -98,13 +98,13 @@ def colonnade(k):
     with k.use("plinth"):
         k.sweep(front + back, line(20.0), caps=False)
     with k.use("cover"):
-        k.sweep([(0.42, LEDGE - 0.03), (0.42, LEDGE + 0.04), (0.02, LEDGE + 0.05)], line(20.0), caps=False)
+        k.sweep([(0.27, LEDGE - 0.03), (0.42, LEDGE - 0.03), (0.42, LEDGE + 0.04), (0.02, LEDGE + 0.05)], line(20.0), caps=False)
     ent = profile(k, "ent"); half = 1.25
     with k.use("stone"):
         k.sweep([(half + o, u) for o, u in ent] + [(-half - o, u) for o, u in ent[::-1]] + [(half, 0)], line(22.3), z=SOFFIT, caps=False)
         S.dentils(k, line(22.3 - half), SOFFIT + 1.45, 0.11, step=0.52, w=0.24); S.dentils(k, line(22.3 + half)[::-1], SOFFIT + 1.45, 0.11, step=0.52, w=0.24)
     with k.use("cover"):
-        k.sweep([(half + 0.1, 0), (half + 0.1, 0.07), (-half - 0.1, 0.07), (-half - 0.1, 0)], line(22.3), z=ROOF, caps=False)
+        k.sweep([(half + 0.1, 0), (half + 0.1, 0.07), (-half - 0.1, 0.07), (-half - 0.1, 0), (half + 0.1, 0)], line(22.3), z=ROOF, caps=False)
     if k.lod == 0:
         with k.use("ornament"):
             k.sweep([(half + 0.055, 0.33), (half + 0.055, 0.61)], line(22.3), z=SOFFIT)
@@ -142,7 +142,7 @@ def inner_pier(k):
     yc, xc = 19.92, 14.9
     drum = lambda w, e=0.0: [(19.05 + e, yc - w), (19.05 + e, yc + w), *S.arc(xc, yc, w, 90, 270, k.seg(14, 5))]
     with k.use("trim"):
-        k.prism(drum(2.95, 0.1), 13.4, 14.0)
+        k.prism(drum(2.95, 0.1), 13.2, 14.0)
         k.sweep([(0.16, 0), (0.16, 0.10), (0, 0.2), (0, 1.36), (0.08, 1.42), (0.2, 1.50), (0.2, 1.64)], drum(2.5), closed=True, z=14.0); k.flat(Polygon(drum(2.5)).buffer(0.2), 15.64)
     if k.lod == 0:
         with k.use("ornament"):
@@ -201,7 +201,7 @@ def pillar(k):
     with k.use("rough"):
         k.prism(die(0), 5.0, 10.4, top=False)
     with k.use("ornament"):
-        k.sweep([(0.03, 10.4), (0.03, 10.88)], die(0), closed=True)
+        k.sweep([(0, 10.4), (0.03, 10.4), (0.03, 10.88)], die(0), closed=True)
     with k.use("trim"):
         k.sweep([(0.03, 10.86), (0.10, 10.93), (0.18, 11.08), (0.46, 11.18), (0.46, 11.52), (0.54, 11.72), (0.54, 11.80), (0, 11.88)], die(0), closed=True); k.prism(die(-0.12), 11.8, 12.4)
         k.lathe([(1.84, 12.4), (1.92, 12.52), (1.90, 12.74), (1.70, 12.82), (1.60, 12.95), (1.55, 13.08), (1.62, 13.12), (1.64, 13.26), (1.50, 13.34), (1.30, 13.38), (1.24, 13.45)], 32, 0, AXIS, crease=50)
@@ -228,7 +228,7 @@ def bay(k, w, h=0.95, gate=False):
     """One square panel of the cast-iron fence: frame, diagonals (drawn by the lattice pattern), a ring in the middle, half circles on the four sides."""
     with k.use("grille"):
         q = [[0, 0, 0], [w, 0, 0], [w, 0, h], [0, 0, h]]; uv = [[0, 0], [0.93, 0], [0.93, 0.93], [0, 0.93]]
-        k.mesh(np.subtract(q, (0, 0.008, 0)), [[0, 1, 2], [0, 2, 3]], uv=uv); k.mesh(np.add(q, (0, 0.008, 0)), [[2, 1, 0], [3, 2, 0]], uv=uv)
+        k.mesh(np.subtract(q, (0, 0.001, 0)), [[0, 1, 2], [0, 2, 3]], uv=uv); k.mesh(np.add(q, (0, 0.001, 0)), [[2, 1, 0], [3, 2, 0]], uv=uv)
     if k.lod:
         return
     with k.nocollide(), k.use("iron"):
@@ -388,17 +388,23 @@ def couple(f, work):
 
 
 def relief(f, seed):
-    """Bronze panel of the plinth, 1.94 x 0.94 m: a crowd of small figures and a horse in half relief."""
-    rng = np.random.default_rng(seed)
-    f.group(0.02, crease=0.008); f.box((0, 0.04, 0.47), (0.97, 0.04, 0.47), round_=0.012)
-    for j in range(8):
-        x, h, l = -0.82 + 0.234 * j + rng.uniform(-0.04, 0.04), rng.uniform(0.46, 0.64), rng.uniform(-0.12, 0.12); f.group(0.02, crease=0.006)
-        f.chain([(x, -0.01, 0.10, 0.045), (x + l * 0.4, -0.03, 0.10 + h * 0.45, 0.062), (x + l, -0.03, 0.10 + h * 0.76, 0.066)]); f.ell((x + l * 1.1, -0.045, 0.12 + h * 0.95), (0.048, 0.048, 0.058)); f.cap((x, -0.01, 0.32), (x + 0.08 * rng.choice([-1, 1]), -0.02, 0.08), 0.045, 0.03)
-        e = rng.uniform(-0.22, 0.22); f.chain([(x + l, -0.05, 0.10 + h * 0.72, 0.034), (x + l + e * 0.6, -0.065, 0.10 + h * 0.55, 0.028), (x + l + e, -0.06, 0.10 + h * rng.uniform(0.4, 1.15), 0.022)])
-    s, x = rng.choice([-1, 1]), rng.uniform(-0.35, 0.35); f.group(0.03, crease=0.006)
-    f.ell((x, -0.05, 0.42), (0.24, 0.06, 0.12)); f.chain([(x + s * 0.18, -0.06, 0.48, 0.08), (x + s * 0.32, -0.07, 0.70, 0.055), (x + s * 0.44, -0.07, 0.64, 0.035)])
-    for d in (-0.18, -0.10, 0.12, 0.20):
-        f.chain([(x + d, -0.05, 0.36, 0.045), (x + d + rng.uniform(-0.1, 0.1), -0.05, 0.22, 0.026), (x + d, -0.04, 0.08, 0.024)])
+    """Bronze panel of the plinth, 1.94 x 0.94 m, in half relief: a horseman and people beside him, or (every third) only people.  The scenes themselves are not copied."""
+    q = np.random.default_rng(seed); s = int(q.choice([-1, 1])); f.group(0.02, crease=0.008); f.box((0, 0.04, 0.47), (0.97, 0.04, 0.47), round_=0.012)
+    first = 0.34 if seed % 3 else -0.72
+    if seed % 3:
+        P = lambda u, y, z, r: (s * (u - 0.38), y, z, r); f.group(0.03, crease=0.008)
+        for u, z, a, b in ((-0.22, 0.47, 0.17, 0.16), (0, 0.46, 0.24, 0.13), (0.22, 0.49, 0.16, 0.16)):
+            f.ell(P(u, -0.05, z, 0)[:3], (a, 0.10, b))
+        f.chain([P(0.27, -0.08, 0.56, 0.11), P(0.42, -0.09, 0.73, 0.075), P(0.50, -0.09, 0.79, 0.055)]); f.chain([P(0.48, -0.09, 0.80, 0.055), P(0.62, -0.09, 0.66, 0.036)])
+        for legs in ([(0.24, 0.38, 0.07), (0.46, 0.34, 0.042), (0.44, 0.17, 0.030)], [(0.18, 0.36, 0.06), (0.22, 0.20, 0.036), (0.30, 0.07, 0.030)], [(-0.24, 0.40, 0.085), (-0.34, 0.22, 0.042), (-0.27, 0.06, 0.032)], [(-0.16, 0.36, 0.07), (-0.12, 0.20, 0.036), (-0.18, 0.06, 0.030)]):
+            f.chain([P(u, -0.06, z, r) for u, z, r in legs])
+        f.chain([P(-0.36, -0.06, 0.54, 0.05), P(-0.47, -0.07, 0.42, 0.045), P(-0.50, -0.06, 0.24, 0.02)]); f.group(0.02, crease=0.008)
+        f.chain([P(0.02, -0.13, 0.56, 0.075), P(-0.02, -0.14, 0.76, 0.085)]); f.ell(P(0, -0.15, 0.875, 0)[:3], (0.048, 0.048, 0.055)); f.chain([P(0.04, -0.15, 0.56, 0.06), P(0.12, -0.16, 0.40, 0.045), P(0.06, -0.15, 0.24, 0.035)])
+        f.chain([P(0, -0.16, 0.78, 0.045), P(0.14, -0.17, 0.70 + q.uniform(0, 0.12), 0.034), P(0.26, -0.16, 0.80 + q.uniform(-0.1, 0.08), 0.026)]); f.chain([P(-0.06, -0.12, 0.78, 0.07), P(-0.22, -0.10, 0.70, 0.085), P(-0.38, -0.08, 0.72 + q.uniform(-0.1, 0.1), 0.05)])
+    for u in np.arange(first, 0.84, 0.20):
+        x, h, l = s * (u + q.uniform(-0.03, 0.03)), q.uniform(0.70, 0.84), q.uniform(-0.05, 0.05); y = -0.05 - 0.04 * (round((u - first) / 0.20) % 2); f.group(0.02, crease=0.008)
+        f.chain([(x, y + 0.02, 0.10, 0.085), (x + l * 0.4, y, h * 0.55, 0.070), (x + l, y - 0.01, h * 0.80, 0.080)]); f.ell((x + l, y - 0.03, h + 0.03), (0.046, 0.050, 0.056))
+        e = q.uniform(-0.18, 0.18) if abs(x) < 0.7 else -0.12 * np.sign(x); f.chain([(x + l, y - 0.05, h * 0.82, 0.040), (x + l + e * 0.6, y - 0.07, h * 0.62, 0.032), (x + l + e, y - 0.06, h * q.uniform(0.45, 1.0), 0.026)])
 
 
 def figures(k):
@@ -415,8 +421,8 @@ def figures(k):
             for s in (-1, 1):
                 for i in range(7):
                     f = S.Fig(); relief(f, 20 + 10 * s + i); a = STEP * i; x, y = pol(19.80, a)
-                    with k.at(s * x, y, 1.98, yaw=turn(a, s)):
-                        f.draw(k, 190, res=0.02, least=40)
+                    with k.at(s * x, y, 1.98, yaw=turn(a, s), scale=(1, 0.65, 1)):
+                        f.draw(k, 520, res=0.018, least=60)
         for s in (-1, 1):                                          # War on the left, Peace on the right; both drive towards the gap
             f = S.Fig(); biga(f, s < 0)
             with k.at(s * 16.7, 19.92, 16.0, yaw=-s * 90, scale=2.05):

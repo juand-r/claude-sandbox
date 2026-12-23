@@ -63,8 +63,9 @@ Material material(int k, vec2 p, vec2 dx, vec2 dy) {
 }
 // The same without a visible repeat, for surfaces without a pattern (asphalt, grass, gravel): two places of the layer, mixed by a slow noise.
 Material materialFree(int k, vec2 p, vec2 dx, vec2 dy) {
-  float l = vnoise(p * 0.45) * 8.0, i = floor(l), f = fract(l); vec2 o0 = sin(vec2(3.0, 7.0) * i) * 13.0, o1 = sin(vec2(3.0, 7.0) * (i + 1.0)) * 13.0;
-  Material a = material(k, p + o0, dx, dy), b = material(k, p + o1, dx, dy); float w = smoothstep(0.25, 0.75, f - 0.12 * dot(a.colour - b.colour, vec3(1.0)));
+  float l = vnoise(p * 0.45) * 8.0, i = floor(l), f = l - i; vec2 o0 = sin(vec2(3.0, 7.0) * i) * 13.0, o1 = sin(vec2(3.0, 7.0) * (i + 1.0)) * 13.0;
+  if (f < 0.25) return material(k, p + o0, dx, dy); if (f > 0.75) return material(k, p + o1, dx, dy);        // half of the area needs one place only
+  Material a = material(k, p + o0, dx, dy), b = material(k, p + o1, dx, dy); float w = smoothstep(0.0, 1.0, saturate(2.0 * f - 0.5 - 0.5 * (1.0 - abs(4.0 * f - 2.0)) * dot(a.colour - b.colour, vec3(1.0))));
   return Material(mix(a.colour, b.colour, w), mix(a.height, b.height, w), mix(a.slope, b.slope, w), a.rough);
 }
 vec3 bump(vec3 n, vec3 right, vec3 up, vec2 slope) { return normalize(right * slope.x + up * slope.y + n * sqrt(max(0.01, 1.0 - dot(slope, slope)))); }

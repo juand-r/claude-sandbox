@@ -322,9 +322,9 @@ def dormer(k, x, z, w=1.35, h=1.75, d=1.6, mat="copper", glass="glass", kind="fl
                 k.box(w, d, h, 0, d / 2)
             else:
                 for x0, x1, y0, y1 in ((-w / 2, w / 2, 0, 0), (w / 2, w / 2, 0, d), (-w / 2, -w / 2, d, 0)):
-                    quad(k, [x0, y0, 0], [x1, y1, 0], [x1, y1, h], [x0, y0, h])
+                    quad(k, [x0, y0, 0], [x1, y1, 0], [x1, y1, h + 0.14], [x0, y0, h + 0.14])
                 slab(k, 0, h, w + 0.3, 0.2, 0.14)
-                quad(k, [-w / 2 - 0.15, 0, h + 0.14], [w / 2 + 0.15, 0, h + 0.14], [w / 2 + 0.15, d, h + 0.14], [-w / 2 - 0.15, d, h + 0.14])
+                quad(k, [-w / 2, 0, h + 0.14], [w / 2, 0, h + 0.14], [w / 2, d, h + 0.14], [-w / 2, d, h + 0.14])
                 if kind == "curve":
                     k.plate([(-w / 2 - 0.1, h + 0.14), (w / 2 + 0.1, h + 0.14)] + [((w / 2 + 0.1) * math.cos(t), h + 0.14 + 0.35 * math.sin(t)) for t in np.linspace(0, math.pi, 6)[1:-1]], d, -0.05)
         if k.lod < 2:
