@@ -110,7 +110,7 @@ void main() {
 
 // Brighter leaves are also more yellow.  Leaves have a skin of wax: in the shade much of what one sees of them is the reflected sky.
 const LEAF_LIGHT = `
-const float LEAF_ROUGH = 0.6;
+const float LEAF_ROUGH = 0.72;
 vec3 leafLight(vec3 c, float shade) { return c * mix(vec3(0.88, 0.97, 1.05), vec3(1.10, 1.03, 0.82), saturate(shade - 0.4)) * shade; }
 `;
 
@@ -233,12 +233,14 @@ void main() {
   vec3 R = normalize(vec3(uSun.z, 0.0, -uSun.x) + vec3(1e-5, 0.0, 0.0)), U = cross(uSun, R); vec2 c = CORNER[corner], real = vec2(-hh * cos(e), H); float y = c.y * H;
   gl_Position = vVP * vec4(mid + R * (c.x * rr) + U * y, 1.0);
   vec2 k = rows(shape.x, shape.y, e, real); int turnNo = int(floor((uSunTurn + t.yaw) / 1.5707963 + 0.5)) & 3;
-  vAt = vec3((vec2(float(turnNo & 1), float(turnNo >> 1)) + vec2(c.x * 0.5 + 0.5, y * k.x + k.y)) * 0.5, float(t.set)); vDeep = vec2(max(hh, rr) * (vVP * vec4(uSun, 0.0)).z, 0.0); vSeed = t.seed;
+  vAt = vec3((vec2(float(turnNo & 1), float(turnNo >> 1)) + vec2(c.x * 0.5 + 0.5, y * k.x + k.y)) * 0.5, float(t.set)); vDeep = vec2(max(hh, rr) * (vVP * vec4(uSun, 0.0)).z, rr); vSeed = t.seed;
 }`;
 export const SHADE_FS = `${COMMON}
+const float SPOTS = ${(TURNS * 2 / 0.3).toFixed(1)};                               // outlines are measured in widths of their sheet; two gaps are 0.3 m apart at least
 in vec3 vAt; flat in vec2 vDeep; flat in float vSeed; uniform sampler2DArray tShade;                                       // front, coverage, back: how far towards the sun
 void main() {                                                      // a random depth inside the crown: leaves deeper in the crown lie in more shadow
   vec3 c = texture(tShade, vAt).rgb; float n = hash12(gl_FragCoord.xy + vSeed * 57.0); if (n >= c.g) discard;
+  if (vnoise(vAt.xy * vDeep.y * SPOTS + vSeed * 91.0) < 0.21) discard;                                                     // the light spots under a tree: gaps as wide as a hand, about a twelfth of the crown
   float front = c.r / max(c.g, 0.03) * 2.0 - 1.0, back = 1.0 - c.b / max(c.g, 0.03) * 2.0, at = mix(back, front, 0.75 * hash12(gl_FragCoord.yx * 1.37 + 11.0));
 #if REVERSED_Z
   gl_FragDepth = gl_FragCoord.z + at * vDeep.x + 2e-5;

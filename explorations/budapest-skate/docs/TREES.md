@@ -13,7 +13,9 @@ Trees, forests, hedges, grass, flowers, fallen leaves. Two features: `Trees` (`w
 | Drawing | `trees.js`, `tree_shaders.js`, `tree_models.js`, `tree_impostors.js` | levels of detail, seasons, wind, shadows |
 | Collision | `tree_trunks.js` | trunks and hedges within 60 m of the skater become part of `g.solid.world` |
 
-Rebuild the shapes with `pipeline/trees/build.py` and the places with `pipeline/pack_trees.py`, then `pipeline/pack.py`. The hedges need `ground_lines.py part` to have run; `pack_trees.py` stops when a part is missing.
+Rebuild the shapes with `pipeline/trees/build.py`. The places of the whole city are one command: `pipeline/pack_trees.py` (10 seconds of computing, 700 MB of memory). It writes the part `trees`
+of every region, which `pipeline/pack.py base` then joins with the other parts; 604 thousand trees, 254 km of hedges and 35 km2 of forest add 4.5 MB to all region files together (39 kB to the largest).
+It reads `objects.pkl`, the canopy map of the objects step and the hedges from `ground_lines.py part`, and stops when one of them is missing.
 
 ## Levels of detail of a tree
 1. **Mesh** (3000 to 7000 triangles) while the tree is higher than 430 pixels: tubes of bark and cards with twigs.
