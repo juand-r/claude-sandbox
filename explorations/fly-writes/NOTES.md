@@ -342,3 +342,6 @@ script agreed with the checker's counts exactly.
   0%/90% (yet silencing them costs <0.06 bits); central complex and visual system 4 synapses
   on median, about 1% and 0% within two. Distance explains part of the silencing pattern, not
   all of it.
+
+22:22 Page: artifact updated (index.html only, version 1797999751-c8d1) with the twin rule of
+d21632f; the other four files are unchanged (sha256 checked against the local copies).
