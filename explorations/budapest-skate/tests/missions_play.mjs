@@ -54,7 +54,12 @@ function steer(g, to, m) {
   let i = -1; if (m.way && off(m.to, to) < ROUND + 0.1 * off(p.pos, to)) { let least = LOST; for (let k = Math.max(0, m.i - 4); k < Math.min(m.way.length, m.i + 30); k++) { const r = off(p.pos, m.way[k]); if (r < least) { least = r; i = k; } } }
   if (i < 0) { if (p.state !== 'ride' && m.way) return p.heading; const f = m.ways.find(p.pos, to); if (!f.done) m.blocked = f; m.way = f.way; m.to = [...to]; i = 0; }
   m.i = i; const W = m.way; let k = Math.min(W.length - 1, i + Math.round(3 + p.speed * 0.5)); while (k > i + 2 && !clear(g, p.pos, W[k])) k--;
-  const a = turn(W[k]), bend = Math.abs(wrap(a - p.heading)); if (bend > 0.6 && p.speed > 4) m.slow = 0.3; return a;          // slower round a corner
+  const a = turn(W[k]), bend = Math.abs(wrap(a - p.heading)); if (bend > 0.8 && p.speed > 5) m.slow = 0.6; return a;          // slower round a corner
+}
+
+// The stick for a direction in the world.  The skating reads it from the way he goes, and from the camera as long as that looks elsewhere (steer() in game/skate.js).
+function stick(g, want, far = 1) {
+  const h = g.player.heading, cam = g.cam.yaw, a = Math.abs(wrap(h - cam)) > 1.2 ? wrap(want - cam) : Math.max(-1.8, Math.min(1.8, wrap(want - h))); return [Math.sin(a) * far, Math.cos(a) * far];
 }
 
 // Inside a circle: the free way that needs the least turning, and never out of the circle.
@@ -87,14 +92,14 @@ function robot(g) {
         const q = l.at(at), yaw = q.yaw + (way < 0 ? Math.PI : 0), side = Math.sign((p.pos[0] - q[0]) * Math.cos(yaw) + (p.pos[2] - q[2]) * Math.sin(yaw)) || 1; to = [on[0] + Math.cos(yaw) * side * 0.9, on[1], on[2] + Math.sin(yaw) * side * 0.9];
         if (r[0] < 1.8 && p.speed > 3.5 && Math.abs(wrap(p.heading - yaw)) < 0.5 && t > jump + 1.2) jump = t;
       }
-      if (t < jump + 0.2) b.jump = true; const a = wrap(steer(g, to, m) - g.cam.yaw); keys(input, { move: [Math.sin(a), Math.cos(a)], ...b }); return;
+      if (t < jump + 0.2) b.jump = true; keys(input, { move: stick(g, steer(g, to, m)), ...b }); return;
     }
     if (tricks && p.state === 'ride' && p.speed > 4 && t > jump + 1.1) jump = t;
     if (t < jump + 0.42) b.jump = true;
     if (p.state === 'air' && t > jump + 0.45 && t > trick + 0.5 && (tricks)) { trick = t; n++; } if (t < trick + 0.15) b[['trick', 'grab'][n % 2]] = true;
-    if (d.speed && p.speed < d.speed + 1 || d.kind === 'race') b.sprint = true;
-    const a = wrap(steer(g, to, m) - g.cam.yaw); if (tricks && p.state === 'air') { const k = n % 4; keys(input, { move: [[0, 1], [1, 0.3], [-1, 0.3], [0, -1]][k], ...b }); return; }
-    keys(input, { move: [Math.sin(a) * m.slow, Math.cos(a) * m.slow], ...b });
+    if (d.speed && p.speed < d.speed + 1 || d.time || d.kind === 'race') b.sprint = true;
+    if (tricks && p.state === 'air') { const k = n % 4; keys(input, { move: [[0, 1], [1, 0.3], [-1, 0.3], [0, -1]][k], ...b }); return; }
+    const a = steer(g, to, m); keys(input, { move: stick(g, a, m.slow), ...b });
   };
 }
 

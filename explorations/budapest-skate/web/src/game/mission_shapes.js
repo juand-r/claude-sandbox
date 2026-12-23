@@ -68,7 +68,16 @@ function racer() {
 export function meshes() {
   const strip = (n) => new Mesh().grid(n, 2, (u, v) => [[u, v * 2 - 1, 0], [0, 0, 1], 0]);
   const tube = new Mesh().loft([[0.5, 0.42, 0.02, 0.97], [0.485, 0.485, 0, 1], [0.4, 0.5, 0, 1], [-0.4, 0.5, 0, 1], [-0.485, 0.485, 0, 1], [-0.5, 0.42, 0.02, 0.97]], 9, 0, 0, 36);
-  return [strip(72), strip(6), box(new Mesh()), new Mesh().ball([0, 0, 0], 1, 0, 16, 10), strip(14), tube, racer()].map(({ v, i }) => ({ v: new Float32Array(v), i: new Uint16Array(i) }));
+  return [strip(72), strip(6), box(new Mesh()), new Mesh().ball([0, 0, 0], 1, 0, 16, 10), strip(14), tube, racer()].map(outwards).map(({ v, i }) => ({ v: new Float32Array(v), i: new Uint16Array(i) }));
+}
+// The graphics chip leaves out triangles that turn their back to the camera.  Which side is the front follows from the normals of their corners.
+function outwards(m) {
+  const { v, i } = m, at = (c, o) => [0, 1, 2].map((k) => v[c * 7 + o + k]);
+  for (let t = 0; t < i.length; t += 3) {
+    const [a, b, c] = [i[t], i[t + 1], i[t + 2]], n = cross(sub(at(b, 0), at(a, 0)), sub(at(c, 0), at(a, 0))), out = [a, b, c].reduce((s, q) => s + at(q, 3).reduce((e, x, k) => e + x * n[k], 0), 0);
+    if (out < 0) { i[t + 1] = c; i[t + 2] = b; }
+  }
+  return m;
 }
 
 // ---- shaders ----
@@ -94,8 +103,8 @@ void main() {
     float w = (1.0 - pow(abs(u * 2.0 - 1.0), 3.0) * (u > 0.5 ? 0.9 : 0.35)) * (0.9 + 0.1 * sin(iMore.w * 50.0 + u * 9.0));
     p = turned(vec3(v * 0.5 * iSize.x * w, 0.0, (0.5 - u) * iSize.z)); n = vec3(0.0, 1.0, 0.0);
   } else if (uShape == RUN) {                                      // hangs in the air and turns to the viewer
-    vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), -vec3(at.x, 0.0, at.z) + vec3(1e-4))); float w = 0.5 * iSize.x * (0.45 + 0.55 * smoothstep(0.0, 0.10, u) - 0.35 * smoothstep(0.08, 0.35, u) + 0.4 * smoothstep(0.4, 1.0, u));
-    p = side * v * w + vec3(0.0, u * iSize.y, 0.0) + side * 0.05 * iSize.x * sin(u * 5.0 + iMore.w * 20.0 + uCam.w * 1.3) * u; n = normalize(-at) + side * v * 0.6;
+    vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), -vec3(at.x, 0.0, at.z) + vec3(1e-4))); float w = 0.5 * iSize.x * (1.0 - 0.3 * smoothstep(0.0, 0.5, u) + 0.2 * smoothstep(0.5, 1.0, u));
+    p = side * v * w + vec3(0.0, u * iSize.y, 0.0) + side * 0.05 * iSize.x * sin(u * 5.0 + iMore.w * 20.0 + uCam.w * 1.3) * u; n = normalize(-at) * 0.6 + side * v * 0.25 + vec3(0.0, 0.7, 0.0);          // half upwards: it has to be bright from all sides
   } else { p = turned(aCorner * (uShape == RACER ? vec3(1.0) : iSize.xyz)); n = turned(aNormal / (uShape == RACER ? vec3(1.0) : iSize.xyz)); }
   p += at; gl_Position = vVP * vec4(p, 1.0);
 #ifndef DEPTH_ONLY
@@ -131,9 +140,11 @@ vec3 body(inout Surface s, vec3 n) {
 void main() {
   vec3 n = normalize(vN), c = vColour.rgb; Surface s = surface(); float noise = ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0)), keep = 1.0; s.extra = 0.85;
   if (uShape == HOOP || uShape == STROKE || uShape == RUN) {       // hairs of the brush leave streaks, and towards the end it runs dry
+    float drip = 1.0;
+    if (uShape == RUN) { float q = vAt.y * 3.5 + 3.5, e = fract(q) - 0.5; drip = smoothstep(-0.006, 0.006, vAt.x - 0.20 * vnoise(vec2(floor(q) * 5.7 + 0.5, vOwn * 53.0)) - 0.12 * e * e * e * e * 16.0); }          // it hangs down in seven drops
     float along = uShape == HOOP ? 14.0 : uShape == RUN ? 5.0 : 2.0, hair = vnoise(vec2(vAt.y * 6.0 + vOwn * 91.0, vAt.x * along)) * 0.65 + vnoise(vec2(vAt.y * 17.0 + vOwn * 37.0, vAt.x * along * 2.0)) * 0.35;
     float dry = uShape == RUN ? smoothstep(0.35, 1.0, vAt.x) : smoothstep(0.45, 1.05, vAt.x) * 0.8, rim = 1.0 - smoothstep(0.80, 1.0, abs(vAt.y) + 0.25 * (hair - 0.5));
-    keep = smoothstep(dry - 0.12, dry + 0.12, hair * 0.8 + 0.16) * rim * vColour.a; c *= 0.80 + 0.40 * hair; s.extra = 0.6;
+    keep = smoothstep(dry - 0.12, dry + 0.12, hair * 0.8 + 0.16) * rim * drip * vColour.a; c *= 0.50 + 0.85 * hair; s.extra = 0.6;
     s.glow = c * uNight.x * uNight.z * 0.30;                       // paint that can be found at night
   } else if (uShape == CAR) c = body(s, n);
   else if (uShape == RACER) { int p = int(vPart + 0.5); c = p == 1 ? vec3(0.018) : p == 2 ? vec3(0.42, 0.42, 0.40) : p == 3 ? vec3(0.20, 0.085, 0.035) : p == 4 ? vec3(0.50, 0.47, 0.40) : c; }

@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Stage, Storage, gameData } from './missions_stage.mjs';
 import { KINDS } from '../web/src/game/mission_steps.js';
-import { SHAPE, WORDS } from '../web/src/game/mission_shapes.js';
+import { SHAPE, WORDS, meshes } from '../web/src/game/mission_shapes.js';
 
 const missions = gameData('missions'), districts = gameData('districts'), respect = gameData('respect'), EASY = 8.5, BRISK = 10, DOWNHILL = 21;
 const spots = missions.flatMap((d) => [d.start, d.arrive, ...d.steps.map((s) => s.from)]).filter(Boolean);
@@ -72,6 +72,13 @@ test('rivals need the time that the map says', () => {
     rows.push(`${m.id} ${s.rival.name} ${t.toFixed(1)} s, map ${s.rival.seconds}`); assert.ok(Math.abs(t / s.rival.seconds - 1) < 0.03, rows.at(-1)); g.missions.cancel();
   });
   assert.ok(rows.length >= 5); console.log('# ' + rows.join('; '));
+});
+
+test('the triangles of all shapes show their front, or the graphics chip leaves them out', () => {
+  meshes().forEach(({ v, i }, k) => { for (let t = 0; t < i.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((q) => v.subarray(i[t + q] * 7, i[t + q] * 7 + 6)), x = [0, 1, 2].map((q) => b[q] - a[q]), y = [0, 1, 2].map((q) => c[q] - a[q]), n = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]];
+    assert.ok(n.reduce((s, q, j) => s + q * (a[3 + j] + b[3 + j] + c[3 + j]), 0) >= -1e-9, `${Object.keys(SHAPE)[k]}, triangle ${t / 3}`);
+  } });
 });
 
 test('everything that is drawn for the tasks has a place and room', () => {

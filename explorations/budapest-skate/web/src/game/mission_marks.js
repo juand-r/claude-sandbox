@@ -10,9 +10,9 @@ const NAMES = Object.keys(SHAPE), N = NAMES.length;
 export const ROOM = { hoop: 80, stroke: 420, bar: 420, drop: 80, run: 24, car: 8, racer: 1 };         // the most of each kind at a time
 const ABOVE = 4, BELOW = 5;                                        // the street is looked for so many metres above and below its place on the map
 const LIFT = 0.07;                                                 // strokes lie so high over the street
-const AHEAD = 150, EVERY = 14, WAVE = 26, BEHIND = 8;              // strokes along the way: metres in front of Pamacs, metres between two, speed of the wave in m/s; a gate so many metres back was missed
+const AHEAD = 150, EVERY = 10, WAVE = 26, BEHIND = 8;              // strokes along the way: metres in front of Pamacs, metres between two, speed of the wave in m/s; a gate so many metres back was missed
 const GATE = 2.6, GOAL = 3.4;                                      // radius of the hoops; the reach of a gate is larger, see mission_steps.js
-const OFFER = 4.5, OFFER_STROKES = 9, RUN = 15;                    // the mark of a task: radius, strokes around it, metres that the paint hangs over it
+const OFFER = 4.5, OFFER_STROKES = 8, RUN = 15;                    // the mark of a task: radius, strokes around it, metres that the paint hangs over it
 const DASH = 5.5;                                                  // metres between the strokes of a circle
 const BLOT = 0.5, DUCK = 0.27, DUCK_FIRST = 1.5, DUCK_EVERY = 0.85, TRAIL = 0.35;                    // radius of a blot before and after; how they follow, metres
 const POP = 0.35, GROW = 0.35;                                     // seconds: a hoop that was passed bursts, a new one is painted
@@ -89,7 +89,7 @@ export class MissionMarks {
     if (goal) { this.put(SHAPE.hoop, q, yaw, (r - 0.75) * grow * beat, 1, 0.3, 0, c, 0.62 + 0.38 * next, k.own + 0.4 - (k.next ? this.time * 0.2 : 0)); this.hang(k.pos, q[1] + r + 0.8, c, 0.55 + 0.45 * next, k.own); }
   }
   center(k, r) { this.ground(k, k.pos, 1.5); return [k.pos[0], k.y + r * 0.93, k.pos[2]]; }
-  hang(pos, y, c, strength, own, high = RUN) { this.put(SHAPE.run, [pos[0], y, pos[2]], 0, 1.7, high, 1, 0, c, strength, own); }
+  hang(pos, y, c, strength, own, high = RUN) { this.put(SHAPE.run, [pos[0], y, pos[2]], 0, 2.2, high, 1, 0, c, strength, own); }
 
   // Strokes of a brush on the street in front of Pamacs.  A wave runs along them, so that the way has a direction also from the side.
   // When the next gate lies behind him they lead back to it.
@@ -99,7 +99,7 @@ export class MissionMarks {
     for (let s = Math.ceil((back ? gate : step.gone + 5) / EVERY) * EVERY; s < end; s += EVERY) {
       let k = step.stones.get(s); if (!k) { const q = path.at(s, [0, 0, 0]); step.stones.set(s, k = { p: q, yaw: q.yaw }); }
       this.ground(k, k.p, 1.6); const d = Math.abs(s - step.gone), wave = Math.max(0, 1 - Math.abs(((d - this.time * WAVE) % 60 + 60) % 60 - 10) / 10), far = clamp((AHEAD - d) / 40, 0, 1);
-      this.lay(k, k.p[0], k.p[2], 0, 0, k.yaw, 0.42 + 0.3 * wave, 3.2 + 0.9 * wave, c, far * (0.72 + 0.28 * wave), (s * 0.137) % 1);
+      this.lay(k, k.p[0], k.p[2], 0, 0, k.yaw, 0.85 + 0.5 * wave, 4.6 + 1.2 * wave, c, far * (0.72 + 0.28 * wave), (s * 0.137) % 1);
     }
   }
   // Metres along a path, without jumping to another part of it where it crosses itself or comes back.
@@ -114,7 +114,7 @@ export class MissionMarks {
     const n = Math.round(2 * Math.PI * k.r / DASH); k.dots ??= Array.from({ length: n }, () => ({})); const inside = away(p[0], p[2], k.pos) < k.r, beat = inside ? 0.8 : 0.8 + 0.2 * Math.sin(this.time * 5);
     k.dots.forEach((q, i) => {
       const a = i / n * 2 * Math.PI, x = k.pos[0] + Math.sin(a) * k.r, z = k.pos[2] - Math.cos(a) * k.r; if (away(p[0], p[2], [x, z]) > 160) return;
-      this.ground(q, [x, k.pos[1], z], 1.4); this.lay(q, x, z, 0, 0, a + Math.PI / 2, 0.42, DASH * 0.62, c, beat, (i * 0.31) % 1);
+      this.ground(q, [x, k.pos[1], z], 1.4); this.lay(q, x, z, 0, 0, a + Math.PI / 2, 0.85, DASH * 0.66, c, beat, (i * 0.31) % 1);
     });
   }
 
@@ -156,7 +156,7 @@ export class MissionMarks {
   // Where a task begins: strokes that go around slowly, and colour that hangs in the air as long as the task is not done.
   offer(d) {
     const c = this.colour(d.district), k = d.mark ??= { own: (d.start[0] * 0.37 + d.start[2] * 0.73) % 1 }, far = clamp((420 - d.away) / 60, 0, 1), strength = d.result ? 0.45 : 1; this.ground(k, d.start, OFFER);
-    if (d.away < 140) for (let i = 0; i < OFFER_STROKES; i++) { const a = i / OFFER_STROKES * 2 * Math.PI + this.time * 0.14; this.lay(k, d.start[0], d.start[2], Math.sin(a) * OFFER, -Math.cos(a) * OFFER, a + Math.PI / 2, d.result ? 0.28 : 0.5, 2.1, c, strength, (i * 0.31) % 1); }
+    if (d.away < 140) for (let i = 0; i < OFFER_STROKES; i++) { const a = i / OFFER_STROKES * 2 * Math.PI + this.time * 0.14; this.lay(k, d.start[0], d.start[2], Math.sin(a) * OFFER, -Math.cos(a) * OFFER, a + Math.PI / 2, d.result ? 0.4 : 1.0, 2.7, c, strength, (i * 0.31) % 1); }
     if (!d.result) this.hang(d.start, k.y + 2.4, c, far, k.own, RUN * (1 + d.away / 400));
   }
 

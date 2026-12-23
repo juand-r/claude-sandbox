@@ -92,7 +92,7 @@ A step is an object in `missions.json` with `kind`, `text` and the fields of its
 
 | Kind | Fields | Done when |
 |---|---|---|
-| `go` | `gates` [[x, y, z, yaw]], `path`, `r`, `up`, `strict`, `combo`, `speed` | all gates are reached in their order. A shortcut may leave out up to three gates, unless the step is `strict`, wants `speed` (m/s at each gate) or one `combo` from first to last |
+| `go` | `gates` [[x, y, z, yaw]], `path`, `r`, `up`, `strict`, `combo`, `speed` | all gates are reached in their order. A shortcut may leave out up to three gates, unless the step is `strict`, wants `speed` (m/s at each gate) or one `combo` from first to last. In such a combo every gate gives the clock of the combo its full time back |
 | `tricks` | `area` [x, y, z, radius], `want` one of `jumps`, `tidy`, `moves`, `points`, `drop`, `group` + `n` | so many landings, clean landings with a move, different moves in one combo, points in one combo, metres of fall, moves of one group |
 | `slide` | `lines`, `edge`, `metres`, `up`, `once` | so many metres on these lines, in all or in one go |
 | `collect` | `spots`, `need`, `path` | so many blots are gathered; they hop behind Pamacs until the end of the task |
@@ -225,7 +225,10 @@ key ended it.
     python game/tasks.py --draw v1 --out DIR    draws a task on the map, to look at it
 
 The tasks are written in `game/tasks.py` with the small words of `game/author.py`. Places are named by map coordinates or by names in the map, and every way is a route
-along streets and paths of OpenStreetMap, so nobody has to type a line by hand. Times come from a player who only holds "forward".
+along streets and paths of OpenStreetMap, so nobody has to type a line by hand. Times come from a player who only holds "forward"; a limit is 1.25 times as long as his ride, and 4 s more.
+
+Heights are those of the packed city (`Terrain` in `packlib.py`, `decks.py` for bridges). `with over():` says that the places inside lie on the bridge that covers them, `with over("ethnography_museum"):` that they lie
+on the roof of this landmark; its height is read from the body that the game collides with. Run `pack_game.py` again when the terrain, the bridges or that roof change.
 
 `game/check.py` looks at every task before it is packed. Nothing is written when one of these is true:
 
@@ -248,19 +251,14 @@ skating. The tests win and lose every kind of step, save and load, refuse storag
 `tests/missions_data.test.mjs` plays the real data: all 40 tasks are won at the first try by a slow player (8.5 m/s, 10 m/s in races, slower uphill as in the movement table), within 1.45 times the par time;
 the rivals need the time that was planned for them; and the game goes from the first task to the end and survives a reload.
 
-`node tests/missions_play.mjs v1 i1` lets a robot play tasks with the real skating, camera, enemy and collision data of the city, still without a browser. It needs the
-branches of the skating (`tests/skate_world.mjs`) and of the enemy (`game/enemy_brain.js`) and the packed regions of the city (`DATA_DIR`, see the head of the file); `VERBOSE=1` prints every second. The robot rides like a careful beginner in the
-simple mode, straight at its target and round whatever stands in the way. Results so far, with the five regions of the real city that existed:
+`node tests/missions_play.mjs v1 i1` lets a robot play tasks with the real skating, camera, enemy and collision data of the city and of the landmarks, still without a browser. It needs the
+branches of the skating (`tests/skate_world.mjs`) and of the enemy (`game/enemy_brain.js`) and the packed regions of the city (`DATA_DIR`, see the head of the file); `--all` plays all 40, `VERBOSE=1` prints every second.
+The robot rides like a careful beginner in the simple mode. It finds its ways with `tests/missions_way.mjs`: a search over the real ground in cells of one metre, which knows walls, water, steps and bridges.
 
-| Task | Robot | Par | What was learnt |
-|---|---|---|---|
-| v1 The Korzó | 31 s | 60 s | first landing after 6 s; the start had to be turned, because whoever rolled straight on got caught at the low house beside the promenade |
-| vi1 A show in three acts | 19 s | 53 s | |
-| i2 Seven towers | 86 s | 82 s | the robot had to learn to go round the church; the game itself had no fault |
-| i1 The western wall | 105 s, before 359 s or never | 100 s | the parapet lay on the slope below the promenade, because the terrain makes a slope of the castle wall. It follows the end of the level ground now (`brink()` in `game/author.py`), and the way keeps farther from it |
+`node tests/missions_play.mjs --reach --all` does not play. It asks for every place of every task whether there is a way over the real ground from the place before, how long it is, and whether the ground lies more than
+1.5 m beside the height in the data. This is the check to run after each packing of the city.
 
-The four tasks with the enemy lie in regions that did not exist yet. A trial task of the same kind on Andrássy út was won by the robot after 53 seconds: the size of its combos, the colour of the
-enemy and the messages `turned` and `gone` fit together.
+(results of the robot follow)
 
 `tests/missions_marks/stage.html` shows the marks and the rivals on a bare stage, without the city and with little memory; the command for the pictures stands at its top.
 
@@ -277,18 +275,12 @@ Measured with the scripted player:
 - A lap that ends where it begins could be finished in no time, because later gates were allowed to count from the start. Now a shortcut can leave out three gates at most, and
   the check looks for laps that are too short for this.
 - The strokes on the street led forward even when a gate had been missed. Now they lead back to it. The scripted player lost 74 seconds this way in "Tables on the street".
+- The strokes on the street and round the mark of a task were so narrow that the first pictures showed almost nothing of them. They are twice as wide now. The same pictures showed that the bodies of the trams, the blots and half
+  of the bars were turned inside out; a test looks after this now.
+- One combo from gate to gate over 130 m could only be won by somebody who knows many moves, because the time between two moves gets shorter. So a gate gives the full time back.
 - A step that wants a combo of a certain size counts only when Pamacs is back on the ground. Otherwise a fall on the landing would not matter.
 - Several of the first routes ran through houses or water (ii2, ix1, xi1 and the last run), and one blot was walled in (vii1). The check found them; the routes were changed.
 - The views for the picture from above were first set by eye, and some pointed up to 130 m beside their building. Now they are found by the names in the map, and none of them stands in a house.
 - "Paint" was first timed like a ride along the street. Painting takes 1.6 to 2 times as long, because one has to jump on the way, so the par times were raised.
 
 ## Open points
-
-- Nobody has played the tasks by hand with the real skating yet. The par times rest on the movement table and the scripted player. The robot has played four of them; run it on all
-  40 when all regions of the city exist, and look at every task that it does not finish.
-- xiv1 needs the roof of the Museum of Ethnography as a surface that one can ride on.
-- ix1 and xiv2 need level ground beside the water. In the terrain of 23 December, 02:43, the quay beside the Bálna falls away to the river by up to 78 % across the way, and the path
-  around the lake island of Vajdahunyad by up to 46 %. `check.py` prints a note for every way that lies on the side of a slope.
-- v2, xi1 and the last run have notes about steep ground in the map data (up to 24 % near the Chain Bridge, 76 to 78 % at the ends of Szabadság híd, whose deck is not in the terrain). Run
-  `pack_game.py` again when the terrain and the bridges are final.
-- The vehicles of the races are simple. When the traffic has its own models, `mission_rivals.js` can use them.
