@@ -1,0 +1,30 @@
+# Test material for why/: programs often wait for a key before anything happens. This one
+# waits in three ways, one after the other: in a loop of its own, in a function, and in a
+# loop that a break ends.
+
+const ROW = 16                  # one line of the screen is 16 numbers
+
+var round                       # how often the game was played
+
+fun bar(line, colour):          # paints a line across the screen
+    for i in 0..ROW:
+        screen[line * ROW + i] = colour
+
+fun wait_for_start():           # returns when the start key goes down
+    while not KEYS & 32:
+        sleep()
+
+fun main():
+    bar(1, 0x5555)
+    while not KEYS & 1:         # first the left key
+        sleep()
+    bar(3, 0x5555)
+    while 1:
+        wait_for_start()
+        round += 1
+        bar(5 + (round & 7), 0xAAAA)
+        while 1:
+            sleep()
+            if KEYS & 2:        # the right key ends the round
+                break
+        bar(20 + (round & 7), 0xFFFF)

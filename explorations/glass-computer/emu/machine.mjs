@@ -280,7 +280,7 @@ export class Machine {
 
   /** Time and key synchronisers, k cycles on. k is at least 1. */
   advance(k) {
-    this.time = (this.time + k) % 2 ** 32;
+    this.time = this.time + k >>> 0;               // the low 32 bits
     this.cycle += k;
     this.k2 = k === 1 ? this.k1 : this.keys;
     this.k1 = this.keys;

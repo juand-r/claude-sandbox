@@ -35,7 +35,9 @@ const single = mask => (mask & mask - 1) === 0;
 const graphs = new WeakMap();
 export function graphOf(history) {
   if (!graphs.has(history)) graphs.set(history, new Graph(history));
-  return graphs.get(history);
+  const graph = graphs.get(history);
+  graph.catchUp();
+  return graph;
 }
 
 // ------------------------------------------------------------- one window
@@ -52,11 +54,12 @@ class Window {
     this.instance = new Int32Array(count);       // the first instruction of its instance, as far as this window can tell
     this.last = new Int32Array(count).fill(OPEN);       // for the first instruction of an instance: the last one
     this.region = new Int32Array(count).fill(OLDER);    // for the first instruction of an instance: the innermost region it lies in
-    this.regions = [];                           // { branch, join, below }: from a test to the place where its ways meet again
+    this.regions = [];                           // { branch, join, haveMet, below }: from a test to the place where its ways meet again
     this.frame = new Int32Array(count);          // the call it belongs to, a place in frames
     this.frames = [];
     this.previousStore = new Int32Array(count).fill(NONE);     // for a store: the one before it to the same word
     this.lastStore = new Int32Array(RAM_WORDS).fill(NONE);
+    this.sleeps = [];                            // where the program had slept until a tick
     this.cut(history.snapshots[k]);
   }
 
@@ -97,13 +100,14 @@ class Window {
         this.previousStore[i] = this.lastStore[word];
         this.lastStore[word] = i;
       }
+      if (ins.name === "wfi") this.sleeps.push(i);
       this.frame[i] = frame.number;
       if (runtime[at]) {                         // part of the statement that multiplies or divides
         instance[i] = frame.open;
         frame.final = i;
         continue;
       }
-      while (frame.region >= 0 && regions[frame.region].join === at) frame.region = regions[frame.region].below;
+      while (frame.region >= 0 && this.isOver(regions[frame.region], at)) frame.region = regions[frame.region].below;
       if (round[at] !== NO_STATEMENT) {          // what was decided in the last round of a loop is over
         while (frame.region >= 0 && program.isWithin(this.tested(frame.region), round[at])) frame.region = regions[frame.region].below;
       }
@@ -122,7 +126,7 @@ class Window {
       if (decides[at]) {
         // Of the branches of one test only the last one counts.
         const below = frame.region >= 0 && this.tested(frame.region) === stmt[at] ? regions[frame.region].below : frame.region;
-        frame.region = regions.push({ branch: i, join: join[at], below }) - 1;
+        frame.region = regions.push({ branch: i, join: join[at], haveMet: false, below }) - 1;
       }
       if (enters[at] !== null) {
         frame = this.newFrame(i + 1, i, null);
@@ -141,6 +145,14 @@ class Window {
   /** The statement whose test opened a region. */
   tested(region) {
     return this.program.stmt[this.at(this.regions[region].branch)];
+  }
+
+  /** Is a test over when the instruction at a place of the program comes? Then its two ways
+   *  have met again. But that alone is not enough: in a loop that only a `break` can end, all
+   *  ways lead to this `break`, and still it runs because of the `if` around it. */
+  isOver(region, at) {
+    region.haveMet ||= region.join === at;
+    return region.haveMet && !this.program.isInBlock(at, this.at(region.branch));
   }
 }
 
@@ -177,6 +189,14 @@ export class Graph {
     this.machine = new Machine(history.image);
     this.branches = new Map();                   // see branchesOf() and flipped()
     this.flips = new Map();
+  }
+
+  /** The history may have gone on. Then a statement that was at work at its end has more
+   *  instructions now. */
+  catchUp() {
+    if (this.until === this.history.cycle) return;
+    this.until = this.history.cycle;
+    this.branches.clear();
   }
 
   window(k) {
@@ -258,6 +278,29 @@ export class Graph {
       i = w.count;
     }
     return this.id(w, i - 1);
+  }
+
+  /** The last sleep before an instruction: the `wfi`, which counts from the tick on that
+   *  ended it. null if there was none. */
+  sleepBefore(id) {
+    let { w, i } = this.entry(id);
+    for (;;) {
+      const sleep = w.sleeps.findLast(s => s < i);
+      if (sleep !== undefined) return this.id(w, sleep);
+      if (w.k === 0) return null;
+      w = this.window(w.k - 1);
+      i = w.count;
+    }
+  }
+
+  /** The last instruction before another one that belongs to a statement or to one inside it. */
+  lastWithin(statement, id) {
+    const { program } = this;
+    for (let p = this.previous(id); p !== null; p = this.previous(p)) {
+      const at = this.at(p), s = program.stmt[at];
+      if (s !== NO_STATEMENT && !program.runtime[at] && program.isWithin(s, statement)) return p;
+    }
+    return null;
   }
 
   next(id) {
@@ -360,7 +403,7 @@ export class Graph {
 
   /** The branches that decided that an instance runs, the latest first: the last test of
    *  every if and loop around it, and tests that could have led past it by return, break or
-   *  continue. Tests in earlier rounds of a loop are left out. */
+   *  continue. Tests in earlier rounds of a loop are left out, except for that of the loop. */
   openBranches(instance) {
     const { stmt, join, roundsAround } = this.program;
     const list = [], seen = new Set();                        // seen: the statements of these tests
@@ -373,8 +416,8 @@ export class Graph {
 
     // If the call began before this window, look back for tests of that time.
     const passed = new Set();                                 // instructions of this call that ran since then
-    const isOver = branch => passed.has(join[branch]) || roundsAround[stmt[branch]].some(at => passed.has(at));
-    const deciders = this.program.deciders(this.at(instance));
+    const at = this.at(instance), deciders = this.program.deciders(at);
+    const isOver = branch => !this.program.isInBlock(at, branch) && (passed.has(join[branch]) || roundsAround[stmt[branch]].some(place => passed.has(place)));
     for (let end = i + 1; region !== NO_REGION;) {
       for (let e = frame.first; e < end; e++) if (w.frame[e] === frame.number) passed.add(w.at(e));
       if (deciders.every(branch => seen.has(stmt[branch]) || isOver(branch))) break;
@@ -415,6 +458,21 @@ export class Graph {
     if (from >= 0) return this.id(w, from);
     if (from !== BEFORE) return from;
     return w.trace.address[i] === TONE ? this.toneBefore(w.k) : this.byteBefore(w.k, w.trace.address[i] + b - RAM_BASE);
+  }
+
+  /** The last store before a cycle to one of the bytes from an address on whose bits are in the mask, or BEFORE. */
+  lastStoreTo(address, mask, cycle) {
+    const offset = address - RAM_BASE, wanted = [0, 1, 2, 3].filter(b => mask >>> 8 * b & 0xFF).map(b => offset + b);
+    for (let k = this.history.windowOf(cycle); k >= 0; k--) {
+      const { written } = this.history.record(k);
+      if (!wanted.some(b => hasByte(written, b))) continue;
+      const w = this.window(k), { trace } = w;
+      for (let i = w.lastStore[offset >>> 2]; i !== NONE; i = w.previousStore[i]) {
+        const from = trace.address[i] - RAM_BASE, to = from + this.program.code[w.at(i)].size;
+        if (trace.cycle[i] < cycle && wanted.some(b => b >= from && b < to)) return this.id(w, i);
+      }
+    }
+    return BEFORE;
   }
 
   byteBefore(k, offset) {

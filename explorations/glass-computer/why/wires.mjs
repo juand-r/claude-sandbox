@@ -380,15 +380,23 @@ export class Wires {
   /** Takes the state of an engine E that is about to run a cycle, with its key pads and
    *  reset, and works out every net at the end of that cycle. */
   load(machine) {
-    const { g, circuit, values } = this;
+    this.loadOutside(machine);
+    this.settle();
+    return this;
+  }
+
+  /** The same for the nets between the gates only, which engine G knows by itself. That
+   *  takes a microsecond. They stand in `words`, and `values` does not change: net n of
+   *  build/netlist.json is bit netBit[n] of word netWord[n]. */
+  loadOutside(machine) {
+    const { g } = this;
     this.cycle = machine.cycle;
     STATE.forEach(([name], i) => { this.state[i] = machine[name]; });
     this.regs.set(machine.regs);
     this.ram.set(machine.ram);
     g.g_set_reset(machine.reset);
     g.g_set_keys(machine.keys);
-    this.settle();
-    return this;
+    g.g_settle();
   }
 
   /** The same for the state that stands in `state`, `regs` and `ram`. */

@@ -176,6 +176,7 @@ const ARRAY_BYTES = 400;                 // leaves enough of the memory for deep
 const STEPS = { function: 150, main: 6000 };       // so many statements run at most, usually far fewer
 const ROUNDS = 4;
 const LARGE = 12;                        // so many times longer is main in a large program
+const HALT = 0.03;                       // chance that a halt() may stand at a place: they end the test early
 const DEEPEST_CALL = 4;                  // how often a function may call itself inside itself
 const NUMBERS = 32;                      // in the table from which the variables and arrays are filled
 const FILLED = 32;                       // elements of the screen that are filled, too; most lines use these
@@ -393,7 +394,7 @@ class Inventor {
     const room = here.depth < 4 && here.spent < here.limit;
     const kind = random.weighted({
       local: 12, global: 6, store: 8, tone: 1, call: 5, if: room ? 8 : 0, for: room ? 5 : 0, while: room ? 3 : 0,
-      leave: here.inLoop || (here.depth > 0 && !here.stays) ? 2 : 0, sleep: here.weight === 1 && here.sleeps.left > 0 ? 6 : 0, halt: here.depth > 1 && random.chance(0.03) ? 1 : 0,
+      leave: here.inLoop || (here.depth > 0 && !here.stays) ? 2 : 0, sleep: here.weight === 1 && here.sleeps.left > 0 ? 6 : 0, halt: here.depth > 1 && random.chance(this.large ? HALT / LARGE : HALT) ? 1 : 0,
     });
     const op = () => random.weighted({ "=": 4, "+=": 1, "-=": 1 });
     const size = () => random.between(0, 4);

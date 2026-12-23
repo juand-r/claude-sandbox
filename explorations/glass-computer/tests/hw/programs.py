@@ -13,11 +13,14 @@ A case is a dict:
                         state: {...}        values forced into pc, time, tone_p, tone_c,
                                             spk, k1, k2, halted, fault, regs (16 words)
 
-There are three kinds. A program is a sequence of instructions that mostly makes
+There are five kinds. A program is a sequence of instructions that mostly makes
 sense: pointers into every memory, loops, jumps, sleep, and now and then a fault.
 A fuzz case runs 4096 unrelated instructions; before each one the whole state is
-replaced by a random one that suits the instruction, or nearly so. The flips are
-the same with every instruction that differs from a proper one in one or two bits.
+replaced by a random one that suits the instruction, or nearly so. The next two do
+the same, but leave nothing to luck: the flips are all instructions that differ from
+a proper one in one or two bits, the accesses are all loads and stores at the ends of
+every memory and at every address that differs from these in one bit. The sleeper only
+sleeps, while everything around it changes. It is for the short cut in g_run.
 
 Encodings: RISC-V unprivileged specification, chapter "RV32/64G Instruction Set
 Listings"; wfi from the privileged specification.
@@ -28,6 +31,7 @@ import sys
 
 RAM, TABLES, DEVICES = 0x20000, 0x10000, 0x40000
 RAM_BYTES, TABLE_BYTES, ROM_WORDS, TABLE_WORDS = 6144, 2048, 4096, 512
+DEVICE_BYTES = 16              # three words of devices, and the fourth address after them, where there is none
 ECALL, EBREAK, WFI = 0x00000073, 0x00100073, 0x10500073
 MASK = 0xFFFFFFFF
 
@@ -68,6 +72,15 @@ def encode(name, rd=0, rs1=0, rs2=0, imm=0):
     return (imm & 0xFFF) << 20 | rs1 << 15 | funct3 << 12 | rd << 7 | opcode
 
 
+def kind_of(word):
+    """The name of an instruction word. The register numbers are not looked at."""
+    for name in KINDS:
+        mask = MASK if name in ("ecall", "ebreak", "wfi") else 0x7F if name in ("lui", "auipc", "jal") else 0xFE00707F if name in OP or name in SHIFT_IMM else 0x707F
+        if (word ^ encode(name)) & mask == 0:
+            return name
+    raise ValueError(f"0x{word:08x} is no instruction")
+
+
 def signed(rng, bits):
     return rng.randrange(-1 << bits - 1, 1 << bits - 1)
 
@@ -103,8 +116,7 @@ def random_value(rng):
 
 def random_address(rng, size):
     """An address for a load or store, right most of the time."""
-    # Three words of devices, and the fourth address after them, where there is none.
-    base, length = rng.choice([(RAM, RAM_BYTES), (RAM, RAM_BYTES), (TABLES, TABLE_BYTES), (DEVICES, 16)])
+    base, length = rng.choice([(RAM, RAM_BYTES), (RAM, RAM_BYTES), (TABLES, TABLE_BYTES), (DEVICES, DEVICE_BYTES)])
     a = base + rng.randrange(length)
     p = rng.random()
     if p < 0.8:
@@ -314,11 +326,49 @@ def flips(rng, name):
         yield one_by_one(rng, f"{name}, part {start // ROM_WORDS}", todo[start:start + ROM_WORDS])
 
 
+def accesses(rng, name):
+    """Every load and store at the first and last word of every memory, at every device,
+    and at the words just outside; at each byte of these words, and at every address that
+    differs from them in one bit. An address check that forgets one bit cannot pass."""
+    words = {DEVICES + 4, DEVICES + 8}
+    for base, length in ((TABLES, TABLE_BYTES), (RAM, RAM_BYTES), (DEVICES, DEVICE_BYTES)):
+        words |= {base - 4, base, base + length - 4, base + length}
+    todo = [(kind, word ^ change) for kind in SIZE for word in sorted(words) for change in (0, 3, *[1 << k for k in range(32)])]
+    instructions = []
+    for kind, _ in todo:
+        rs1 = 0
+        while rs1 == 0:                # register 0 cannot hold an address
+            word, _, rs1, rs2, imm = random_instruction(rng, kind)
+        instructions.append((word, kind, rs1, rs2, imm))
+    case = one_by_one(rng, name, instructions)
+    for (cycle, change), (_, _, rs1, _, imm), (_, address) in zip(case["events"], instructions, todo):
+        change["state"]["regs"][rs1] = address - imm & MASK
+        change["state"].update(pc=4 * cycle, halted=0, fault=0)
+    return case
+
+
+def sleeper(rng, name):
+    """A machine that only sleeps, beginning at address 0, where a reset puts it too.
+    Meanwhile keys, tones, resets and jumps of the clock counter come and go."""
+    cycles, events = 5000, []
+    for cycle in sorted(rng.sample(range(cycles), 150)):
+        events.append([cycle, rng.choice([
+            lambda: {"keys": rng.choice([0, rng.getrandbits(6)])},
+            lambda: {"reset": int(rng.random() < 0.3)},
+            lambda: {"state": {"time": rng.getrandbits(32) | 0x3F00}},
+            lambda: {"state": {"tone_p": rng.choice([0, rng.randrange(1, 40), rng.getrandbits(16)]), "tone_c": rng.randrange(100), "spk": rng.getrandbits(1)}},
+        ])()])
+    return {"name": name, "rom": [WFI, encode("addi", 1, 1, imm=1), encode("jal", 0, imm=-8)], "tables": [], "cycles": cycles, "events": events}
+
+
 def cases(seed, programs, fuzzes, cycles=600):
-    """The same cases for the same arguments. The bit flips are always among them."""
+    """The same cases for the same arguments. The bit flips, the accesses and the sleeper
+    are always among them. The fuzz cases come last."""
     for k in range(programs):
         yield random_program(random.Random(f"program {seed} {k}"), f"program {seed}/{k}", cycles)
     yield from flips(random.Random(f"flips {seed}"), f"flips {seed}")
+    yield accesses(random.Random(f"accesses {seed}"), f"accesses {seed}")
+    yield sleeper(random.Random(f"sleeper {seed}"), f"sleeper {seed}")
     for k in range(fuzzes):
         yield fuzz(random.Random(f"fuzz {seed} {k}"), f"fuzz {seed}/{k}")
 

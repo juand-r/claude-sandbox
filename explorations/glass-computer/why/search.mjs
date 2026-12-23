@@ -1,0 +1,296 @@
+// From what a statement did back to its causes, and the cheapest way through them to a key
+// press, the clock or the program itself (docs/WHY.md, section 4).
+//
+//   const search = new Search(causesOf(history), links);      links: where to begin
+//   const way = search.to(node => node.kind === "key");       { cost, link, before } or null
+//   linksOf(way);                                             the same as a list of links
+//
+// A link says: this happened because of `node`. Every link is a real dependence of the run
+// (graph.mjs). The costs only decide what is told first.
+//
+// A node is a question about one executed statement, or an end:
+//   { kind: "write", id, mask, repeats }   why has what instruction `id` wrote this value, in the
+//                                bits of mask? repeats: later stores of the same value
+//   { kind: "test", instance }   why did this test come out the way it did?
+//   { kind: "run", instance }    why did this statement run?
+//   { kind: "key", press, id }   an end: somebody pressed a key; id is the instruction that read it
+//   { kind: "clock", id }        an end: the program read the time, or a tick came
+//   { kind: "loop", id }         an end: a for loop had come to this number
+//   { kind: "program", id }      an end: a number of the program, or something it does once at its start
+
+import { FROM_KEYS, FROM_TABLE, FROM_TIME, graphOf } from "./graph.mjs";
+import { KEY_DELAY, KEY_NAMES, presses } from "./history.mjs";
+import { NO_STATEMENT } from "./program.mjs";
+
+export const COST = {
+  use: 1,                        // a value that helped to work out a value or a place, or that a test looked at
+  index: 1.2,                    // a value that said which element was read
+  pass: 0.2,                     // an argument, a result of a function, a copy
+  again: 0.1,                    // the same statement did it to the same variable once more
+  loop: 5,                       // loop counters, and tests of for loops
+  counter: 8,                    // to end with a loop counter: the program goes through all of its values
+  unsure: 2,                     // more, if something else would have made up for the value
+  why: 0.3,                      // from what a statement did to why it ran at all
+  whyTested: 2,                  // the same for a test, if it looked at variables: they say more
+  answer: 2,                     // more for a test that rests on what a function gave back
+  call: 0.2,                     // it ran because this call was made
+  test: 1.5,                     // it ran because this test came out as it did
+  outer: 0.3,                    // more for every test further out
+  tick: 3,                       // it runs once in every tick
+  after: 1,                      // it had to wait until a loop before it came to its end
+  table: 4,                      // constant data
+  start: 1,                      // the program does it once, at its start
+  begin: 4,                      // a variable still has the value that it began with
+};
+
+const known = new WeakMap();
+
+/** The causes in a history. What has been worked out is kept until the history goes on. */
+export function causesOf(history) {
+  let causes = known.get(history);
+  if (causes?.until !== history.cycle) known.set(history, causes = new Causes(history));
+  return causes;
+}
+
+/** Two nodes that ask the same have the same name. */
+export function nameOf({ kind, id, mask, instance, press }) {
+  switch (kind) {
+    case "write": return `write ${id} ${mask}`;
+    case "key": return `key ${press.index}`;
+    case "test": case "run": return `${kind} ${instance}`;
+    default: return `${kind} ${id}`;
+  }
+}
+
+export const isEnd = ({ kind }) => kind === "key" || kind === "clock" || kind === "loop" || kind === "program";
+
+class Causes {
+  constructor(history) {
+    this.history = history;
+    this.until = history.cycle;
+    this.graph = graphOf(history);
+    this.program = this.graph.program;
+    this.presses = presses(history);
+    this.links = new Map();                      // name of a node -> its links
+  }
+
+  /** The causes of a node: [{ role, cost, node, use }]. use: what graph.reads says, for a
+   *  value. role: "value", "place", "index" or "test" for a value that was used, "ran" for
+   *  the way from a deed to the question why the statement ran at all, "if" for a test and
+   *  "call" for a call that let it run, "after" for a loop that it had to wait for, "tick"
+   *  and "start" for the last question of all, "begin" for a value that a variable had from
+   *  the start. */
+  of(node) {
+    const name = nameOf(node);
+    if (!this.links.has(name)) this.links.set(name, this.find(node));
+    return this.links.get(name);
+  }
+
+  find(node) {
+    const { graph, program } = this;
+    switch (node.kind) {
+      case "write": {
+        if (this.isStart(node.id)) return [{ role: "begin", cost: COST.begin, node: { kind: "program", id: node.id } }];
+        const instance = graph.instanceOf(node.id);
+        return [...this.uses(instance, [node]), this.ran(instance)];
+      }
+      case "test": {
+        const isAnswer = ({ node: { kind, id } }) => kind === "write" && program.statements[graph.statement(id)]?.kind === "return";
+        const links = this.uses(node.instance, graph.tests(node.instance)), why = links.some(isAnswer) ? COST.why : COST.whyTested;
+        return [...links.map(link => isAnswer(link) ? { ...link, cost: link.cost + COST.answer } : link), { ...this.ran(node.instance), cost: why }];
+      }
+      case "run": return this.reasonsToRun(node.instance);
+      default: throw new Error(`a ${node.kind} has no causes`);
+    }
+  }
+
+  ran(instance) {
+    return { role: "ran", cost: COST.why, node: { kind: "run", instance } };
+  }
+
+  /** Does an instruction belong to what the program does before main: clearing the memory,
+   *  start values of variables? */
+  isStart(id) {
+    return this.program.inStart(this.graph.at(id));
+  }
+
+  /** One link for everything from outside that a statement used. roots: see graph.reads. */
+  uses(instance, roots) {
+    const statement = this.graph.statement(instance);
+    return this.graph.reads(instance, roots).flatMap(use => this.behind(use, statement));
+  }
+
+  /** The links from a value that was read to where it came from. */
+  behind(use, statement = NO_STATEMENT) {
+    const { graph } = this, { role, reader, from, mask, sure, symbol, address } = use;
+    if (mask === 0) return [];
+    const extra = sure === 0 ? COST.unsure : 0, weight = role === "index" ? COST.index : COST.use;
+    if (from === FROM_KEYS) return this.pressesIn(use).map(press => ({ role, cost: weight + extra, use, node: { kind: "key", press, id: reader } }));
+    if (from === FROM_TIME) return [{ role, cost: weight + extra, use, node: { kind: "clock", id: reader } }];
+    if (from === FROM_TABLE) return [{ role, cost: COST.table, use, node: { kind: "program", id: reader } }];
+    if (from < 0) return [];                     // the random bits of the power-up: nobody's deed
+    const { id, repeats } = symbol ? graph.lastChange(address, mask, from) : { id: from, repeats: 0 };
+    if (id < 0) return [];
+    const node = { kind: "write", id, mask: symbol ? this.moved(mask, address, id) : mask, repeats };
+    const links = [{ role, cost: weight * this.costOf(id, statement) + extra, use, node }];
+    if (this.program.statements[graph.statement(id)]?.kind === "for") links.push({ role, cost: COST.counter, use, node: { kind: "loop", id } });
+    return links;
+  }
+
+  /** The bits of what a store stored, if `mask` are those of the bytes from `address` on. */
+  moved(mask, address, store) {
+    const by = address - this.graph.address(store);
+    return by >= 0 ? mask << 8 * by : mask >>> -8 * by;
+  }
+
+  /** How far is it from a statement to the instruction that wrote a value for it? */
+  costOf(writer, statement) {
+    const s = this.graph.statement(writer);
+    if (s === NO_STATEMENT) return COST.use;
+    if (s === statement) return this.program.statements[s].kind === "for" ? COST.loop : COST.again;
+    if (this.isPassing(writer)) return COST.pass;
+    return this.program.statements[s].kind === "for" ? COST.loop : COST.use;
+  }
+
+  /** Does an instruction only hand a value on: an argument, a result of a function, a copy
+   *  from one variable to another? */
+  isPassing(id) {
+    const s = this.program.statements[this.graph.statement(id)];
+    if (s === undefined) return false;
+    if (s.kind === "assign") return this.program.copied(s.id) !== null;
+    return s.kind !== "store" && s.kind !== "for" && s.kind !== "init";
+  }
+
+  /** The key presses that a program saw when it read KEYS: those of the keys that were down
+   *  among the bits that matter. */
+  pressesIn({ reader, mask, value }) {
+    const cycle = this.graph.cycle(reader) - KEY_DELAY;
+    return KEY_NAMES.flatMap((_, key) => {
+      if ((mask & value) >>> key & 1) {
+        const press = this.presses.findLast(p => p.key === key && p.down <= cycle);
+        if (press && cycle < press.up) return [press];
+      }
+      return [];
+    });
+  }
+
+  /** Why a statement ran: the tests that let it, the call of its function, and what the
+   *  program had waited for. If nothing of that applies, it is something that the program
+   *  does once. */
+  reasonsToRun(instance) {
+    const { graph, program } = this, links = [], statement = graph.statement(instance), kindOf = s => program.statements[s].kind;
+    const tests = [...new Set(graph.openBranches(instance).map(branch => graph.instanceOf(branch)))].filter(test => test !== instance);
+    for (const test of tests) {
+      const cost = kindOf(graph.statement(test)) === "for" ? COST.loop : COST.test;
+      links.push({ role: "if", cost: cost + COST.outer * links.length, node: { kind: "test", instance: test } });
+    }
+    // If the statement stands in the block of a test, the test is the reason. The call, or the
+    // tick, is in turn the reason for the test.
+    const around = statement === NO_STATEMENT ? [] : program.around(statement);
+    const guards = tests.map(test => graph.statement(test)).filter(t => around.includes(t) && kindOf(t) !== "for");
+    const call = graph.callOf(instance);
+    if (call !== null && guards.length === 0) links.push({ role: "call", cost: COST.call, node: { kind: "run", instance: graph.instanceOf(call) } });
+    links.push(...this.waited(instance, call, guards));
+    if (links.length === 0) links.push({ role: "start", cost: COST.start, node: { kind: "program", id: instance } });
+    return links;
+  }
+
+  /** If the program has slept since the function was called, a statement also had to wait
+   *  for that. Either it stands in the same loop as the sleep, and runs at every tick. Or
+   *  it comes after a loop that had slept until something happened, like a key; then this
+   *  is the reason why it ran only now. */
+  waited(instance, call, guards) {
+    const { graph, program } = this, statement = graph.statement(instance), sleep = graph.sleepBefore(instance);
+    if (statement === NO_STATEMENT || sleep === null || (call !== null && sleep < call)) return [];
+    let at = sleep, waiting = null;              // waiting: a loop that is over and had slept
+    while (graph.callOf(at) !== call) {          // up to the call of this function, if another one that it called had slept
+      waiting ??= program.clockAround(graph.statement(at));
+      at = graph.callOf(at);
+    }
+    const loop = program.clockAround(graph.statement(at)), isInside = loop !== null && program.isWithin(statement, loop);
+    if (guards.some(t => !isInside || (t !== loop && program.isWithin(t, loop)))) return [];
+    if (!isInside) waiting ??= loop;
+    if (waiting === null || program.statements[waiting].kind === "for") return [{ role: "tick", cost: COST.tick, node: { kind: "clock", id: sleep } }];
+    const last = graph.instanceOf(graph.lastWithin(waiting, instance)), isTest = graph.statement(last) === waiting;
+    return [{ role: "after", cost: COST.after, node: { kind: isTest ? "test" : "run", instance: last } }];
+  }
+}
+
+/** Dijkstra's algorithm. It looks at nodes in the order of their distance, and only as far
+ *  as it has to; ask again to go further. */
+export class Search {
+  constructor(causes, links) {
+    this.causes = causes;
+    this.heap = [];                              // ways that lead on, the cheapest first: { cost, link, before }
+    this.done = new Set();                       // names of the nodes that have been reached
+    this.ends = [];                              // the cheapest ways to the ends reached so far, the cheapest first
+    this.add(null, links);
+  }
+
+  add(before, links) {
+    const start = before?.cost ?? 0;
+    for (const link of links) if (!this.done.has(nameOf(link.node))) push(this.heap, { cost: start + link.cost, link, before });
+  }
+
+  /** Reaches one more node and returns the way to it, or null if there is none that costs at most so much. */
+  step(most = Infinity) {
+    while (this.heap.length > 0 && this.heap[0].cost <= most) {
+      const way = pop(this.heap), { node } = way.link, name = nameOf(node);
+      if (this.done.has(name)) continue;
+      this.done.add(name);
+      if (isEnd(node)) this.ends.push(way); else this.add(way, this.causes.of(node));
+      return way;
+    }
+    return null;
+  }
+
+  /** The cheapest way to an end that passes the test, or null if none costs at most so much. */
+  to(isWanted, most = Infinity) {
+    const isIt = way => isEnd(way.link.node) && isWanted(way.link.node), found = this.ends.find(isIt);
+    if (found) return found;
+    for (let way = this.step(most); way; way = this.step(most)) if (isIt(way)) return way;
+    return null;
+  }
+
+  /** The cheapest way to each of the ends that pass the test and cost at most so much. */
+  all(isWanted, most) {
+    while (this.step(most));
+    return this.ends.filter(way => isWanted(way.link.node));
+  }
+}
+
+/** The links of a way, from its beginning on. */
+export function linksOf(way) {
+  const list = [];
+  for (let w = way; w; w = w.before) list.unshift(w.link);
+  return list;
+}
+
+// ---- a heap: every entry is cheaper than the two below it, at 2i + 1 and 2i + 2
+
+function push(heap, entry) {
+  let i = heap.push(entry) - 1;
+  while (i > 0) {
+    const above = i - 1 >>> 1;
+    if (heap[above].cost <= entry.cost) break;
+    heap[i] = heap[above];
+    i = above;
+  }
+  heap[i] = entry;
+}
+
+function pop(heap) {
+  const [top] = heap, entry = heap.pop();
+  if (heap.length === 0) return top;
+  let i = 0;
+  for (;;) {
+    let below = 2 * i + 1;
+    if (below >= heap.length) break;
+    if (below + 1 < heap.length && heap[below + 1].cost < heap[below].cost) below++;
+    if (heap[below].cost >= entry.cost) break;
+    heap[i] = heap[below];
+    i = below;
+  }
+  heap[i] = entry;
+  return top;
+}

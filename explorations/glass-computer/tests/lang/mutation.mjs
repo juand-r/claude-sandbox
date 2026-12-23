@@ -52,7 +52,8 @@ for (const name of ["emu", "lang", "tests/lang"]) cpSync(project + name, join(fo
 
 const sources = Object.fromEntries(FILES.map(file => [file, readFileSync(`${project}lang/${file}.mjs`, "utf8")]));
 const changes = FILES.flatMap(file => [...sources[file].matchAll(TOKEN)].flatMap(({ 0: token, index }) => {
-  const change = /^\d/.test(token) ? String(Number(token) + 1) : Object.hasOwn(SWAPS, token) ? SWAPS[token] : undefined;
+  const isNumber = /^(\d+|0x[0-9A-F]+)$/.test(token);
+  const change = isNumber ? String(Number(token) + 1) : Object.hasOwn(SWAPS, token) ? SWAPS[token] : undefined;
   return change === undefined ? [] : [{ file, index, token, change }];
 }));
 

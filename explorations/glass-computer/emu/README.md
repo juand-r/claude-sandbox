@@ -53,8 +53,9 @@ who wrote each of them last.
 
     node --test --test-concurrency=1 tests/emu/*.test.mjs      about a minute
     node tests/emu/speed.mjs                                   instructions per second
-    node tests/emu/mutation.mjs                                do the tests notice small changes?
+    node tests/emu/mutation.mjs machine                        do the tests notice small changes to machine.mjs?
 
 They need `qemu-riscv32`, `llvm-mc`, `riscv64-unknown-elf-gcc` and `google-chrome`. The
 first run downloads the official RISC-V tests into `build/riscv-tests/`; `node
-tests/emu/riscv-tests/build.mjs` builds only these.
+tests/emu/riscv-tests/build.mjs` builds only these. The mutation check takes 40 minutes
+for `machine`, and a few for `disasm`, `crc` and `runs`.

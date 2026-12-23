@@ -8,7 +8,7 @@
 // turns linear light into the picture. Geometry is uploaded once. Per frame only
 // three small textures change: net values, RAM bits, and row and column lines.
 import { LINES, LINES_W, NO_NET, TILE } from "./data.js";
-import { AMBER, CAVITY, FILM, LAYERS, PAD, PAD_LIT, PLATE, RAM_NEAR, ROM_NEAR, SUBSTRATE, TEAL, curve, exposure, fade, filmAt, glint, linear, plateAlpha, steady } from "./look.js";
+import { AMBER, CAVITY, FILM, LAYERS, PAD, PAD_LIT, PLATE, RAM_NEAR, ROM_FOCUS, ROM_NEAR, SUBSTRATE, TEAL, curve, etch, exposure, fade, filmAt, glint, linear, plateAlpha, steady } from "./look.js";
 import * as S from "./shaders.js";
 
 const STRIDE = 12;                          // bytes per static rectangle: 4 x i16, net, spare
@@ -183,7 +183,7 @@ export class Renderer {
     const rows = Math.ceil(texels.length / 4 / SHAPES_W), data = new Int16Array(SHAPES_W * rows * 4);
     data.set(texels);
     this.shapeTexture = this.texture(gl.RGBA16I, SHAPES_W, rows, gl.SHORT, data);
-    this.arrays = chip.arrays.map((v) => ({ ...v, shapes: this.shapes[v.template], gates: gates[v.kindSlot], whenCode: v.when ? WHEN[v.when] : 0, near: v.macro.kind === "ram" ? RAM_NEAR : ROM_NEAR }));
+    this.arrays = chip.arrays.map((v) => ({ ...v, shapes: this.shapes[v.template], gates: gates[v.kindSlot], whenCode: v.when ? WHEN[v.when] : 0, near: v.macro.kind === "ram" ? RAM_NEAR : ROM_NEAR, focus: v.macro.kind === "ram" ? 1 : ROM_FOCUS }));
   }
 
   /** Pictures of each repeated cell group for the view from far. The colour of a
@@ -265,13 +265,15 @@ export class Renderer {
     this.upload(this.lineTexture, lines);
   }
 
-  /** Rectangles to show on top: { rects: [[x0, y0, x1, y1], ...] } in chip units. */
-  setHighlight(rects) {
+  /** Rectangles to show on top: [[x0, y0, x1, y1], ...] in chip units. With `live` each one
+   *  has a net as fifth number, and it is bright only while that net is high. */
+  setHighlight(rects, live = false) {
     const { gl } = this, n = rects.length, buffer = new ArrayBuffer(Math.max(1, n) * STRIDE), s = new Int16Array(buffer), u = new Uint16Array(buffer);
-    rects.forEach((r, i) => { s.set(r.slice(0, 4), i * 6); u[i * 6 + 4] = NO_NET; });
+    rects.forEach((r, i) => { s.set(r.slice(0, 4), i * 6); u[i * 6 + 4] = live ? r[4] : NO_NET; });
     gl.bindBuffer(gl.ARRAY_BUFFER, this.hotBuffer.vbo);
     gl.bufferData(gl.ARRAY_BUFFER, buffer, gl.DYNAMIC_DRAW);
     this.hotCount = n;
+    this.hotLow = live ? [HOT_HALO.map((c) => 0.08 * c), HOT_ZERO] : [HOT_HALO, HOT];
   }
 
   /** Draw one frame. look: { dim 0..1 how much the rest steps back, hot 0..1, time }. */
@@ -301,30 +303,30 @@ export class Renderer {
     const relief = fade(z, RELIEF_FROM, RELIEF_FROM * 2.2);
     for (const layer of chip.layers) {
       const look = LAYERS[layer.name], alpha = look.alpha(z);
-      if (alpha > 0.004) {
-        const near = visible.map((v) => ({ ...v, alpha: alpha * fade(z, v.a.near[0], Math.sqrt(v.a.near[0] * v.a.near[1])) })).filter((v) => v.alpha > 0.004 && v.a.shapes.layers[layer.name]);
-        const list = ranges(layer, z > 0.5);
-        const soft = look.soft(z) * ratio;
-        const glass = look.glass(z), film = look.metal ? FILM.logic : null;
+      const near = visible.map(({ a, range }) => ({ a, range, alpha: look.alpha(z * a.focus) * fade(z, a.near[0], Math.sqrt(a.near[0] * a.near[1])), soft: look.soft(z * a.focus) * ratio, glass: look.glass(z * a.focus) })).filter((v) => v.alpha > 0.004 && v.a.shapes.layers[layer.name]);
+      if (alpha > 0.004 || near.length) {
+        const list = alpha > 0.004 ? ranges(layer, z > 0.5) : [], film = look.metal ? FILM.logic : null, own = { alpha, soft: look.soft(z) * ratio, glass: look.glass(z) };
+        // options: what is drawn, from how far out of focus and how glassy the layer is there
         const pass = (options) => {
-          this.drawRects(this.rectBuffer, list, view, { low: look.low, high: look.high, alpha, soft, ...options });
-          for (const v of near) this.drawArray(v.a, layer.name, view, { cell0: v.range.cell0, cells: v.range.cells, alpha: v.alpha, soft, ...options });
+          this.drawRects(this.rectBuffer, list, view, { low: look.low, high: look.high, alpha, ...options(own) });
+          for (const v of near) this.drawArray(v.a, layer.name, view, { cell0: v.range.cell0, cells: v.range.cells, alpha: v.alpha, ...options(v) });
         };
         if (relief > 0 && look.raise) {
           const px = Math.min(1.6, 0.5 + 0.07 * z) * ratio, drop = look.raise * Math.min(z, 14) * 0.22 * ratio;
-          pass({ tone: [0, 0, 0.7 * relief * (1 - 0.7 * glass)], shift: [drop * 0.7, -drop], soft: soft + drop * 0.6 });
-          pass({ tone: [1.7, 0.015, relief * (1 - glass)], shift: [-px * 0.7, px] });
+          pass(({ soft, glass }) => ({ tone: [0, 0, 0.7 * relief * (1 - 0.7 * glass)], shift: [drop * 0.7, -drop], soft: soft + drop * 0.6 }));
+          pass(({ soft, glass }) => ({ tone: [1.7, 0.015, relief * (1 - glass)], shift: [-px * 0.7, px], soft }));
         }
-        pass({ grow: 0.35 * relief, grain: (look.metal ? 0.22 : 0.12) * fade(z, 0.5, 2), glass, film });
+        pass(({ soft, glass }) => ({ grow: 0.35 * relief, grain: (look.metal ? 0.22 : 0.12) * fade(z, 0.5, 2), glass, film, soft }));
       }
       if (layer.name === "poly") this.drawChannels(view, visible, ranges);
       if (layer.name === "m5") { this.drawPads(view, [x0, y0, x1, y1]); this.drawScreen(view, z); }
     }
-    if (dim > 0) this.quad("die", view, [x0 - 1, y0 - 1, x1 + 1, y1 + 1], (u) => u.vec3("u_base", [0, 0, 0]), dim);
-    if (hot > 0 && this.hotCount) {
+    if (dim > 0.004) this.quad("die", view, [x0 - 1, y0 - 1, x1 + 1, y1 + 1], (u) => u.vec3("u_base", [0, 0, 0]), dim);
+    if (hot > 0.004 && this.hotCount) {
       const all = [[0, this.hotCount]], px = Math.max(1, 0.16 * z) * ratio;
-      this.drawRects(this.hotBuffer, all, view, { low: HOT_HALO, high: HOT_HALO, alpha: 0.34 * hot, soft: 2.5 * px, grow: 1.5 * px, additive: true });
-      this.drawRects(this.hotBuffer, all, view, { low: HOT, high: HOT, alpha: 0.95 * hot, grow: 0.4 * ratio });
+      const [halo, wire] = this.hotLow;
+      this.drawRects(this.hotBuffer, all, view, { low: halo, high: HOT_HALO, alpha: 0.34 * hot, soft: 2.5 * px, grow: 1.5 * px, additive: true, lit: 1 });
+      this.drawRects(this.hotBuffer, all, view, { low: wire, high: HOT, alpha: 0.95 * hot, grow: 0.4 * ratio, lit: 1 });
     }
     this.finish(z, look);
   }
@@ -372,9 +374,9 @@ export class Renderer {
     } else this.strip(1);
   }
 
-  setPaint(u, view, { low, high, alpha, soft = 0, grow = 0, shift = [0, 0], tone = [1, 0, 1], grain = 0, glass = 0, film = null }) {
+  setPaint(u, view, { low, high, alpha, soft = 0, grow = 0, shift = [0, 0], tone = [1, 0, 1], grain = 0, glass = 0, film = null, lit = steady(view.look) }) {
     this.setView(u, view);
-    u.vec3("u_low", low); u.vec3("u_high", high); u.f("u_alpha", alpha); u.f("u_steady", steady(view.look)); u.f("u_glint", glint(view.look));
+    u.vec3("u_low", low); u.vec3("u_high", high); u.f("u_alpha", alpha); u.f("u_steady", lit); u.f("u_glint", glint(view.look));
     u.vec4("u_tone", [...tone, 0]); u.f("u_soft", soft); u.f("u_grow", grow); u.vec2("u_shift", shift); u.f("u_grain", grain); u.f("u_glass", glass); u.f("u_rim", Math.max(1.5, 0.45 * view.z));
     u.vec3("u_film", film ? [film[0] * filmAt(view.look), film[1], view.size[1]] : [0, 0, 1]);
     u.vec2("u_camChip", [(view.camI[0] % 1024) + view.camF[0], (view.camI[1] % 1024) + view.camF[1]]);
@@ -446,6 +448,7 @@ export class Renderer {
       u.i("u_row", f.row); u.i("u_bank", f.bank); u.i("u_kind", cells);
       const columns = cells === 1 || f.template === "ram_column" ? [LINES.colA, LINES.colB] : cells === 2 || f.template === "rom_head" ? [LINES.colA, -1] : [-1, -1];
       u.f("u_columnGain", 0.12 + 0.88 * fade(z, 0.4, f.near[0]));
+      u.f("u_etch", cells === 1 ? etch.ram(z) : cells === 2 ? etch.rom(z) : 0);
       // A single lit row must stay visible when rows are thinner than a pixel.
       u.vec4("u_bases", [f.ny > 1 ? LINES.row : -1, ...columns, 1 + 5 * (1 - fade(z, 0.05, 0.6))]);
     });
@@ -526,7 +529,7 @@ export class Renderer {
 }
 
 const CELL_LOW = linear("#4a4450"), CELL_HIGH = linear("#c4a78f");
-const HOT = [1.5, 1.42, 1.25], HOT_HALO = [0.9, 0.75, 0.5];
+const HOT = [1.5, 1.42, 1.25], HOT_HALO = [0.9, 0.75, 0.5], HOT_ZERO = [0.17, 0.14, 0.11];
 const N_ON = linear("#8ff2cd").map((c) => c * 1.1), P_ON = linear("#ffc27d").map((c) => c * 1.1);
 const LAMP = curve([[0.12, 1.55], [0.5, 1.05], [2, 0.9]]), GLOW = 1.0;
 

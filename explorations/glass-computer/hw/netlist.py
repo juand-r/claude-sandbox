@@ -217,23 +217,29 @@ def pin_load():
     return out
 
 
-def order(d):
-    """Combinational cells and memory blocks in an order in which every one comes
-    after its inputs. Flip-flops are starting points, latches are looked through
-    (they are open when values are settled). Raises if there is a loop."""
-    drivers, uses, waiting = {}, defaultdict(list), {}
+def links(d):
+    """What the combinational cells and the memory blocks need and what they drive:
+    ("cell" or "macro", number) -> (input nets, output nets). Flip-flops are left out,
+    signals start and end there. Latches are open when values are settled."""
+    out = {}
     for k, (name, kind, nets, _, _) in enumerate(d["cells"]):
         cell = CELLS[kind]
         if kind in ("LOAD", "DFF"):
             continue
         pins = dict(zip(cell.pins, nets))
         inputs = [pins["RA"], pins["RB"]] if kind == "REGBIT" else [pins["D"]] if kind == "LAT" else [pins[p] for p in cell.inputs]
-        outputs = [pins[p] for p in cell.outputs + cell.inout]
-        drivers[("cell", k)] = (inputs, outputs)
+        out["cell", k] = (inputs, [pins[p] for p in cell.outputs + cell.inout])
     for k, m in enumerate(d["macros"]):
-        out = "gbl" if m["kind"] == "rom" else "rdl"
-        drivers[("macro", k)] = ([n for p, n in m["pins"].items() if not p.startswith(out)],
-                                 [n for p, n in m["pins"].items() if p.startswith(out)])
+        lines = "gbl" if m["kind"] == "rom" else "rdl"
+        out["macro", k] = ([n for p, n in m["pins"].items() if not p.startswith(lines)],
+                           [n for p, n in m["pins"].items() if p.startswith(lines)])
+    return out
+
+
+def order(d):
+    """Combinational cells and memory blocks in an order in which every one comes
+    after its inputs. Raises if there is a loop."""
+    drivers, uses, waiting = links(d), defaultdict(list), {}
     pending = Counter()        # how many drivers of a net have not been placed yet
     for inputs, outputs in drivers.values():
         for n in outputs:
@@ -258,6 +264,19 @@ def order(d):
         stuck = [d["cells"][k[1]][0] if k[0] == "cell" else d["macros"][k[1]]["name"] for k, w in waiting.items() if w]
         raise ValueError(f"loop through {len(stuck)} cells, among them {stuck[:8]}")
     return done
+
+
+def longest_chain(d):
+    """The longest way of a signal in one clock cycle: names of the cells and memory
+    blocks that it goes through."""
+    needs, chain = links(d), defaultdict(list)         # net -> longest chain that ends there
+    for what, k in order(d):
+        inputs, outputs = needs[what, k]
+        name = d["cells"][k][0] if what == "cell" else d["macros"][k]["name"]
+        here = max((chain[n] for n in inputs), key=len, default=[]) + [name]
+        for n in outputs:
+            chain[n] = max(chain[n], here, key=len)
+    return max(chain.values(), key=len)
 
 
 def problems(d):

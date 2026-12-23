@@ -1,9 +1,11 @@
 // Runs the machine at the chosen speed and turns its state into brightness.
 //
 // Fast: engine G runs many cycles per frame and is stopped at some points inside
-// the frame. Every net shows its average over these samples, and how often it
-// changed becomes a glint. The samples are taken mostly while the machine is
-// awake; the time asleep, when nothing moves, would only dim the picture.
+// the frame. Every net shows its average over these samples. They are taken mostly
+// while the machine is awake; the time asleep, when nothing moves, would only dim
+// the picture. Averages stand still, but the machine does not. So one clock cycle of
+// every frame, chosen at random, is looked at closely, and some of the nets that
+// switched in it flash up. That is the glitter: a small sample of real changes.
 //
 // Slow (below SLOW cycles per second): engine T works out every single cycle as a
 // list of timed events, and they are played one after the other. The time after
@@ -12,13 +14,15 @@ import { CLOCK, TICK } from "./engine.js";
 import { LINES, LINES_W, NO_NET, SHOWN, SHOWN_SHIFT } from "./data.js";
 
 export const SLOW = 30;                   // cycles per second below which single cycles are played
+const SLEEP_PACE = 4 * TICK;              // cycles per second at which the machine sleeps at least: four ticks
 const WAVE_ONLY = 6;                      // cycles per second below which the waiting time is left out completely
 const WAVE_SHARE = 0.82;                  // part of a cycle's playing time that the wave takes
 const SAMPLES = 32;                       // most points inside a frame at which the nets are read
 const FIRST_STRIDE = 5, STRIDE_GROWTH = 1.32;   // cycles between two samples while awake
 const SETTLE = 0.045;                     // seconds; brightness follows the average with this delay
 const SWITCH = 0.035;                     // the same in slow motion
-const GLINT = 0.16, SLOW_GLINT = 0.45;    // seconds; how long a glint lasts
+const GLINT = 0.09, SLOW_GLINT = 0.45;    // seconds; how long a glint lasts
+const GLITTER = 0.22;                     // share of the nets switching in the chosen cycle that flash up
 const PHOSPHOR = 0.035;                   // seconds; a stripe goes out this slowly
 const ROW_GLOW = 0.12;                    // seconds; how long a row of memory stays lit after it was read
 const HOLD = 0.3;                         // seconds that labels keep a value while the machine runs fast
@@ -41,8 +45,10 @@ export class Machine {
     this.netId = Uint32Array.from(known, (k) => k[0]);
     this.netWord = Uint32Array.from(known, (k) => k[1]);
     this.netBit = Uint8Array.from(known, (k) => k[2]);
-    this.ones = new Uint16Array(known.length); this.flips = new Uint16Array(known.length);
-    this.last = engine.words.slice();
+    this.ones = new Uint16Array(known.length);
+    this.before = engine.words.slice();         // the words before the cycle that is looked at closely
+    this.switched = new Uint32Array(engine.words.length);     // which bits changed in it
+    this.calm = false;                          // true: no glitter
     this.held = engine.words.slice();           // the words that labels show
     this.heldFor = HOLD;                        // seconds since the labels got new values
     this.lineSum = new Uint16Array(lines);
@@ -56,7 +62,8 @@ export class Machine {
 
   // -- what the labels ask -------------------------------------------------------
 
-  get slow() { return this.rate < SLOW && !!this.waves; }
+  /** Is every cycle played as a wave? Not once the machine has halted: then there are no cycles any more. */
+  get slow() { return this.rate < SLOW && !!this.waves && !this.engine.state.halted; }
   /** Settled value of a bus in the cycle that is shown. */
   word(name) {
     const at = this.engine.busWord[name];
@@ -89,6 +96,20 @@ export class Machine {
     this.recorded?.proceed();
     return step;
   }
+  /** Goes on, without showing it, so far that the next cycle played in slow motion is one
+   *  that passes `test`. test gets a function that gives the value of a bus. Looks at most
+   *  `limit` cycles ahead, and not past the next recorded key. Returns whether there is one. */
+  seek(test, limit) {
+    const { engine } = this, saved = engine.save(), most = Math.min(limit, this.recorded?.room() ?? limit), word = (name) => engine.words[engine.busWord[name]];
+    let found = 0;
+    for (let n = 1; n <= most && !found && engine.run(1); n++) if (n > 2 && !(word("stall") & 1) && test(word)) found = n;
+    engine.restore(saved);
+    if (!found) return false;
+    this.run(found - 2);                        // synchronise() runs one cycle, and then the next one is shown
+    this.wave = null;
+    this.synced = false;
+    return true;
+  }
   /** Another program, or the same one from the start. */
   restart(program = this.program) {
     this.program = program;
@@ -113,31 +134,39 @@ export class Machine {
   // -- fast ------------------------------------------------------------------------
 
   runFast(dt) {
-    let n = 0;
-    if (this.stepping) { n = 1; this.stepping = false; this.paused = true; this.heldFor = HOLD; }
-    else if (!this.paused) {
-      this.debt += dt * this.rate;
-      n = Math.floor(this.debt);
-      this.debt -= n;
-    }
+    const { engine, ones, netWord, netBit, lineSum, before, switched } = this, words = engine.words, stall = engine.busWord.stall;
+    let left = 0;                               // clock cycles that may still run in this frame
+    if (this.stepping) {
+      this.wakeUp();
+      left = 1;
+      this.stepping = false; this.paused = true; this.heldFor = HOLD;
+    } else if (!this.paused) left = this.debt + dt * this.rate;
     this.scale = this.rate / CLOCK;
-    const { engine, ones, flips, netWord, netBit, last, lineSum } = this, words = engine.words, stall = engine.busWord.stall;
-    ones.fill(0); flips.fill(0); lineSum.fill(0);
-    let points = 0, stride = FIRST_STRIDE;
+    // Below real time nobody wants to wait for a chip that sleeps: its cycles pass faster.
+    const nap = Math.min(1, this.rate / SLEEP_PACE);
+    ones.fill(0); lineSum.fill(0); switched.fill(0);
+    let points = 0, awake = 0, stride = FIRST_STRIDE, cost = 1;
     do {
       const asleep = words[stall] & 1;
-      const run = asleep ? TICK - (engine.state.time % TICK) : points < SAMPLES ? Math.ceil(stride) : n;
-      n -= this.run(Math.min(n, run));
+      cost = asleep ? nap : 1;
+      const most = Math.floor(left / cost), run = asleep ? TICK - (engine.state.time % TICK) : points < SAMPLES ? Math.ceil(stride) : most;
+      left -= cost * this.run(Math.min(most, run));
       if (!asleep) stride *= STRIDE_GROWTH;
-      if (points++ < SAMPLES) for (let i = 0; i < netWord.length; i++) {
-        const w = words[netWord[i]], b = netBit[i];
-        ones[i] += (w >>> b) & 1;
-        flips[i] += ((w ^ last[netWord[i]]) >>> b) & 1;
+      // Each waking sample gets the same chance to be the one that is looked at closely.
+      if (left >= 1 && !(words[stall] & 1) && Math.random() * ++awake < 1) {
+        before.set(words);
+        left -= this.run(1);
+        for (let w = 0; w < words.length; w++) switched[w] = words[w] ^ before[w];
       }
-      if (points <= SAMPLES) { last.set(words); this.countLines(); }
+      if (points++ < SAMPLES) {
+        for (let i = 0; i < netWord.length; i++) ones[i] += (words[netWord[i]] >>> netBit[i]) & 1;
+        this.countLines();
+      }
       // Not the first sample: that is always the instruction that slept.
       if (!(words[stall] & 1) && this.heldFor >= HOLD && points % 5 === 4) { this.held.set(words); this.heldFor = 0; }
-    } while (n > 0);
+      cost = words[stall] & 1 ? nap : 1;
+    } while (left >= cost && !engine.state.halted);
+    this.debt = this.paused || engine.state.halted ? 0 : left;
     points = Math.min(points, SAMPLES);
     this.heldFor += dt;
     if (this.heldFor > 2 * HOLD || this.paused) this.held.set(words);        // asleep for long
@@ -145,9 +174,15 @@ export class Machine {
     for (let i = 0; i < netId.length; i++) {
       const id = netId[i];
       level[id] += (ones[i] / points - level[id]) * follow;
-      spark[id] = Math.max(spark[id] * fade, Math.min(1, (flips[i] / points) * 2.2));
+      spark[id] = (switched[netWord[i]] >>> netBit[i]) & 1 && !this.calm && Math.random() < GLITTER ? 1 : spark[id] * fade;
     }
     this.followMemory(dt, points);
+  }
+
+  /** On to the next cycle in which the machine is awake. Only the counters move while it sleeps. */
+  wakeUp() {
+    const { engine } = this, { words } = engine, { stall } = engine.busWord;
+    while (words[stall] & 1 && !engine.state.halted) for (let left = TICK - (engine.state.time % TICK); left > 0;) left -= this.run(left);
   }
 
   /** Row and column lines of the memory that is read in this cycle. */

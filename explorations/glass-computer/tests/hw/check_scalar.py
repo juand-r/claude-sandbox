@@ -3,13 +3,15 @@ cycle, and the whole state after every cycle.
 
     python tests/hw/check_scalar.py [SEED PROGRAMS FUZZES CYCLES]
 
-CYCLES is the length of a random program. Prints the counts, and coverage: the
-nets that had the same settled value in all cycles, and those among them that did
-not even change while the clock was high.
+CYCLES is the length of a random program. Prints the counts, and coverage: how often
+the rarest kind of instruction was carried out, the nets that had the same settled
+value in all cycles, and those among them that did not even change while the clock
+was high.
 """
 import os
 import sys
 import time
+from collections import Counter
 
 import numpy as np
 
@@ -17,7 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "..", "hw")]
 from native import STATE, Gates  # noqa: E402
 from netlist import load  # noqa: E402
-from programs import cases  # noqa: E402
+from programs import KINDS, cases, kind_of  # noqa: E402
 from scalar import Scalar  # noqa: E402
 
 
@@ -26,13 +28,15 @@ class Mismatch(Exception):
 
 
 def nothing_seen(s):
-    """Empty lists for run_case: settled and any_time, each for the values 0 and 1."""
-    return [[np.zeros(len(s.nets), bool) for _ in range(2)] for _ in range(2)]
+    """For run_case: empty lists settled and any_time, each for the values 0 and 1, and
+    an empty count of instructions."""
+    return *([np.zeros(len(s.nets), bool) for _ in range(2)] for _ in range(2)), Counter()
 
 
-def run_case(case, g, s, settled, any_time):
+def run_case(case, g, s, settled, any_time, carried_out):
     """Runs one case on both. settled[v] collects which nets had the value v at the
-    end of a cycle, any_time[v] also those that had it while the clock was high."""
+    end of a cycle, any_time[v] also those that had it while the clock was high.
+    carried_out counts instruction words, those that did nothing wrong."""
     g.power_up()
     g.load(case["rom"], case["tables"])
     s.rom[:], s.tables[:], s.ram[:] = g.rom, g.tables, g.ram
@@ -66,6 +70,8 @@ def run_case(case, g, s, settled, any_time):
             bad = checked[mine != plain]
             raise Mismatch(f"{case['name']} cycle {cycle}: {len(bad)} nets differ, among them "
                            + ", ".join(f"{s.nets[n]} (engine G {g.nets()[n]}, plain {s.v[n]})" for n in bad[:12]))
+        if g.words[g.bus["decode.awake"]] and not g.words[g.bus["decode.bad"]]:
+            carried_out[int(g.words[g.bus["ir"]])] += 1
         for value in (0, 1):
             settled[value] |= s.v == value
         s.high(reset, keys)
@@ -83,19 +89,24 @@ def run_case(case, g, s, settled, any_time):
 
 def main(seed=1, programs=30, fuzzes=2, cycles=400):
     g, s = Gates(), Scalar(load())
-    settled, any_time = nothing_seen(s)
+    settled, any_time, carried_out = seen = nothing_seen(s)
     start, total, number = time.time(), 0, 0
     for case in cases(seed, programs, fuzzes, cycles):
-        total += run_case(case, g, s, settled, any_time)
+        total += run_case(case, g, s, *seen)
         number += 1
+    kinds = Counter()
+    for word, times in carried_out.items():
+        kinds[kind_of(word)] += times
 
     def constant(seen):
         """All nets but the two supplies that never had one of the two values."""
         return [s.nets[n] for n in range(2, len(s.nets)) if not (seen[0][n] and seen[1][n])]
     print(f"{number} cases, {total} cycles, {len(s.nets) - 2} nets compared in each, no difference, {time.time() - start:.0f} s")
+    rarest = min(KINDS, key=lambda k: kinds[k])
+    print(f"{kinds.total()} instructions carried out, {len(kinds)} of {len(KINDS)} kinds, the rarest ({rarest}) {kinds[rarest]} times")
     print(f"{len(constant(settled))} nets always had the same settled value: {' '.join(constant(settled))}")
     print(f"{len(constant(any_time))} of them did not change while the clock was high either: {' '.join(constant(any_time))}")
-    return total, constant(settled), constant(any_time)
+    return total, kinds, constant(settled), constant(any_time)
 
 
 if __name__ == "__main__":

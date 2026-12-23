@@ -1,5 +1,6 @@
 // How fast is the emulator? Prints millions of instructions per second for a few
-// loops, and ends with an error if one of them is below the required 40.
+// loops, and ends with an error if one of them is below the required 40. Counts
+// processor time, because other programs may be running on the same computer.
 //
 //   node tests/emu/speed.mjs
 
@@ -64,8 +65,8 @@ for (const [name, source] of Object.entries(PROGRAMS)) {
   const program = { rom: assemble(source), tables: [] };
   const machine = new Machine(program), trace = new Trace(1e6);
   const rate = work => {
-    const start = performance.now();
-    return work() / (performance.now() - start) / 1000;
+    const before = process.cpuUsage(), instructions = work(), { user, system } = process.cpuUsage(before);
+    return instructions / (user + system);         // these are microseconds
   };
   const speeds = Array.from({ length: ROUNDS }, () => rate(() => machine.run(CYCLES)));
   if (machine.halted) throw new Error(`"${name}" must not stop`);

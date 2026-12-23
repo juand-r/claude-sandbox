@@ -14,7 +14,8 @@ raster of one lambda per point, and looks for
               something that is not a pin or rail of the same net
   open nets   pins that are not joined to the rest of their net (shapes of a net are
               grouped by touching, and by vias)
-  supply      rails, macro pins and pads that are not joined to vdd or gnd
+  supply      rails, macro pins and pads that are not joined to vdd or gnd, and supply pins of
+              macros that share a thin wire instead of having a link of their own
 """
 import argparse
 import collections
@@ -33,6 +34,7 @@ from rules import METAL_SPACE, METAL_WIDTH, METALS, VIA_ABOVE, VIA_SIZE, VIA_SPA
 GRID = 8
 SUPPLY = ("vdd", "gnd")
 RAIL_HALF = 2                 # at least this much rail on both sides of a row boundary
+THIN = 4                      # wires of the router; straps, rings and rails are wider
 SHOW = 12                     # problems printed per kind
 
 
@@ -278,12 +280,31 @@ class Check:
                 if shapes["rects"]:
                     self.bad("open nets", f"{name} has one pin and yet some wires")
                 continue
-            self.connect(net, name, pins, shapes)
+            self.connect(name, pins, shapes)
+            if name in SUPPLY:
+                self.check_links(name, pins, shapes)
         for name in self.shapes:
             if self.net_of[name] not in self.pins:
                 self.bad("open nets", f"{name} has wires but no pins")
 
-    def connect(self, net, name, pins, shapes):
+    def check_links(self, name, pins, shapes):
+        """Without straps, rings and rails, the supply must fall into pieces with one macro pin each."""
+        thin = {"rects": [r for r in shapes["rects"] if min(r[3] - r[1], r[4] - r[2]) <= THIN], "vias": shapes["vias"]}
+        n, inner = len(thin["rects"]), [p for p in pins if p[1] is None]
+        for g in self.groups(name, inner, thin, bad=lambda *_: None):
+            here = [inner[i - n][0] for i in g if i >= n]
+            if len(here) > 1:
+                self.bad("supply", f"{name}: {len(here)} pins hang on one thin wire: {here[:4]}")
+
+    def connect(self, name, pins, shapes):
+        groups, n = self.groups(name, pins, shapes, self.bad), len(shapes["rects"])
+        for g in sorted(groups, key=len)[:-1]:
+            lost = [pins[i - n][0] for i in g if i >= n]
+            where = f"pins {lost[:4]}" if lost else f"a loose wire at {shapes['rects'][g[0]]}"
+            self.bad("supply" if name in SUPPLY else "open nets", f"{name}: {where} not connected")
+
+    def groups(self, name, pins, shapes, bad):
+        """What is joined: lists of numbers, first those of the rectangles, then those of the pins."""
         rects, vias = shapes["rects"], shapes["vias"]
         parent = list(range(len(rects) + len(pins)))
 
@@ -319,7 +340,7 @@ class Check:
             elif layer == "pad":                           # needs a plate of its size; wires must touch the plate
                 plates = [j for j, r in enumerate(rects) if tuple(r) == ("m5", *pts)]
                 if not plates:
-                    self.bad("open nets", f"{pin} has no metal")
+                    bad("open nets", f"{pin} has no metal")
                 for j in plates:
                     parent[find(j)] = find(i)
             else:
@@ -333,19 +354,13 @@ class Check:
             if cut == "v1" and (x, y) in pin_at:
                 ends.append(pin_at[(x, y)])
             elif not lower:
-                self.bad("vias", f"{cut} of {name} at {x},{y} lands on nothing")
+                bad("vias", f"{cut} of {name} at {x},{y} lands on nothing")
             for i in ends[1:]:
                 parent[find(i)] = find(ends[0])
-        groups = collections.defaultdict(list)
+        joined = collections.defaultdict(list)
         for i in range(len(parent)):
-            groups[find(i)].append(i)
-        if len(groups) > 1:
-            main = max(groups.values(), key=len)
-            for g in groups.values():
-                if g is not main:
-                    lost = [pins[i - len(rects)][0] for i in g if i >= len(rects)]
-                    where = f"pins {lost[:4]}" if lost else f"a loose wire at {rects[g[0]]}"
-                    self.bad("supply" if name in SUPPLY else "open nets", f"{name}: {where} not connected")
+            joined[find(i)].append(i)
+        return list(joined.values())
 
 
 def check(netlist, abstract, placement, routes):

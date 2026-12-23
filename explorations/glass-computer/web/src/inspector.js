@@ -90,7 +90,7 @@ export class Inspector {
     if (z >= DEEP) { const t = this.transistorAt(x, y); if (t >= 0) return this.transistor(t); }
     if (z >= WIRE_ZOOM) { const r = this.wireAt(x, y, reach / z); if (r >= 0) return this.wire(chip.rects.net[r]); }
     if (z >= GATE_ZOOM) { const c = this.cellAt(x, y); if (c >= 0) return this.gate(c); }
-    const unit = chip.units.find((u) => inside(places.unit(u.id), x, y));
+    const unit = places.unitAt(x, y);
     if (unit) return this.unit(unit);
     if (z >= GATE_ZOOM) { const r = this.wireAt(x, y, reach / z); if (r >= 0) return this.wire(chip.rects.net[r]); }
     return null;
@@ -148,11 +148,14 @@ export class Inspector {
       if (bank < 16 && z > 1.5 && f) out.push([`instruction ${index}`, { instruction: index }]);
       return out;
     }
-    // A gate names its unit; between gates the unit is the one whose area this is.
-    const c = z > 0.6 ? this.cellAt(x, y) : -1, unit = chip.unitById.get(chip.cells.unit[c]) ?? chip.units.find((u) => inside(places.unit(u.id), x, y));
+    const c = z > 0.6 ? this.cellAt(x, y) : -1, unit = places.unitAt(x, y);
     if (!unit) return out;
-    if (!["romsel", "tabsel", "timer", "tone", "keys"].includes(unit.id)) out.push(["Processor", { area: "processor" }]);
-    out.push([unit.title, { unit: unit.id }]);
+    const memory = { romsel: ["Program", { area: "programMemory" }], tabsel: ["Tables", { area: "tables" }] }[unit.id];
+    if (memory) out.push(memory, ["Choice of the block", { unit: unit.id }]);
+    else {
+      if (!["timer", "tone", "keys"].includes(unit.id)) out.push(["Processor", { area: "processor" }]);
+      out.push([unit.title, { unit: unit.id }]);
+    }
     if (c < 0) return out;
     const { cells } = chip;
     if (cells.bit[c] >= 0) out.push([`bit ${cells.bit[c]}`, { unit: unit.id, bit: cells.bit[c] }]);
@@ -169,7 +172,7 @@ export class Inspector {
     return this.thing(`pad ${p.name}`, title, text, { shapes: () => this.netShapes(p.net), value: () => this.level(p.net), place: { pad: p.name } });
   }
 
-  unit(u) { return this.thing(`unit ${u.id}`, u.title, u.desc, { outline: [this.places.unit(u.id)], value: () => this.words.unit(u.id), place: { unit: u.id } }); }
+  unit(u) { return this.thing(`unit ${u.id}`, u.title, u.desc, { outline: this.places.unitRows.get(u.id), value: () => this.words.unit(u.id), place: { unit: u.id } }); }
 
   /** A net in words: "sum, bit 5" and what the bus is for. */
   netName(net) {

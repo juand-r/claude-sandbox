@@ -11,7 +11,8 @@ supply straps and the pads go. Section 5 of docs/ARCHITECTURE.md as data.
     |       |  control rows                        | s |
     |       |  datapath, one row per bit, 31 at top|   |
     |       |  control rows                        |   |
-    |       |  memctl tab0 tab1 tabsel timer tone keys |
+    |       |  memctl | tabsel    | timer tone keys |   |
+    |       |         | tab0 tab1 |                 |   |
     +-------+--------------------------------------+---+
 
 All numbers are in lambda. The routing grid has its points at 4 + 8i, so every
@@ -42,19 +43,20 @@ PITCH = 8
 # the same order from left to right costs 18 %.
 DATAPATH = ["memctl", "storealign", "loadalign", "result", "shifter", "logic", "compare", "adder",
             "opsel", "regs", "imm", "target", "pcinc", "pc"]
-SMALL_BLOCKS = [["tabsel"], ["timer"], ["tone"], ["keys"]]
+SMALL_UNITS = ["timer", "tone", "keys"]      # these have bit rows of their own, at the bottom
 
 # Areas for cells that belong to no bit row. Units that are not listed use the
 # control rows next to the datapath.
 AREA_OF_UNIT = {"romsel": "strip", "decode": "decode", "memctl": "memctl", "tabsel": "tabsel",
-                "timer": "small", "tone": "small", "keys": "small"}
-# The bit cells of these units (read line to instruction bit) stand side by side in
-# one row under the ROM, bit 0 at the left as in the ROM.
-ACROSS = ["romsel"]
+                **{u: u for u in SMALL_UNITS}}
+# The bit cells of these units belong to the read lines of the ROM and of the tables. They
+# stand side by side in one row next to the memory, bit 0 at the left as in the memory.
+ACROSS = ["romsel", "tabsel"]
 PINS_BELOW, PINS_ABOVE = 0, 2        # orientations of a ROM bank
 
 # Share of an area that cells may cover, counting CELL_ROOM beside each of them.
-FILL = {"strip": 0.88, "decode": 0.84, "control": 0.80, "memctl": 0.62, "tabsel": 0.62}
+FILL = {"strip": 0.88, "decode": 0.84, "control": 0.80, "memctl": 0.62, "tabsel": 0.70,
+        **{u: 0.70 for u in SMALL_UNITS}}
 FILL_DATAPATH = 0.86
 FILL_SMALL = 0.80
 CELL_ROOM = 1                # grid steps kept free beside every free cell
@@ -71,6 +73,7 @@ CHANNEL = 12 * PITCH         # free height above and below the ROM rows for wire
 WIRES_BELOW = 0.75           # tracks of height per pin that leaves a macro downwards (two layers share them)
 RAM_CHANNEL = 32 * PITCH     # free width between RAM and the right side
 RIGHT_CHANNEL = 10 * PITCH   # free width between the right side and the ring
+SMALL_GAP = 8 * PITCH        # least space between the small units
 PAD, PAD_GAP = 400, 80       # bond pads: 60 micrometres square
 EDGE = 80                    # from pads and rings to the die edge
 PAD_ORDER = ["halted", "fault", "clk", "reset", "spk", "key[0]", "key[1]", "key[2]", "key[3]", "key[4]", "key[5]",
@@ -143,11 +146,11 @@ def columns(netlist, abstract, units):
 
 def make_blocks(netlist, abstract):
     """Blocks of structured units with their size in bits and the width of their columns."""
-    known = {u for units in [DATAPATH] + SMALL_BLOCKS for u in units}
-    lost = {c[3] for c in netlist["cells"] if in_bit_row(c[3], c[4])} - known
+    groups = [DATAPATH] + [[u] for u in SMALL_UNITS]
+    lost = {c[3] for c in netlist["cells"] if in_bit_row(c[3], c[4])} - {u for units in groups for u in units}
     assert not lost, f"units with bit rows but no place in the floorplan: {sorted(lost)}"
     blocks = []
-    for units in [DATAPATH] + SMALL_BLOCKS:
+    for units in groups:
         cols = columns(netlist, abstract, units)
         here = [u for u in units if cols[u]]
         if here:
@@ -176,32 +179,29 @@ def make(netlist, abstract):
     assert per_row * 2 == len(banks), "the ROM banks form two equal rows"
 
     need = collections.Counter()                   # row length that the free cells of an area need
+    widest = collections.Counter()
     for _, typ, _, unit, bit in netlist["cells"]:
         if is_free(unit, bit):
-            need[area_of(unit)] += abstract["cells"][typ]["w"] + CELL_ROOM * PITCH
+            w = abstract["cells"][typ]["w"] + CELL_ROOM * PITCH
+            need[area_of(unit)] += w
+            widest[area_of(unit)] = max(widest[area_of(unit)], w)
     datapath, *small = make_blocks(netlist, abstract)
     bits = datapath["bits"]
 
     # ---- widths. The right side is divided into columns as wide as a ROM bank
-    # plus a gap; the blocks at the bottom use the same columns, so that the
-    # supply straps in the gaps reach everything.
+    # plus a gap. The supply straps run in the gaps. At the bottom the RAM control
+    # stands in the first columns, the tables in the next ones, and the small units
+    # share the rest.
     bank_w = up(rom["w"])
-    bottom_rows = max(up(rom["h"], row_h) // row_h, max((b["bits"] for b in small), default=0))
-    bottom = []                                     # (kind, name, columns, width)
-    share = lambda w: -(-w // bank_w)
-    for a in ("memctl", "tables", "tabsel"):
-        if a == "tables":
-            bottom += [("table", t, 1, bank_w) for t in tables]
-        elif need[a]:
-            w = max(up(need[a] / FILL[a] / bottom_rows), 160)
-            bottom.append(("area", a, share(w), w))
-    for b in small:
-        w = up(b["used"] / FILL_SMALL)
-        if bottom[-1][:2] == ("area", b["name"]) and bottom[-1][3] + w <= bottom[-1][2] * bank_w:
-            bottom.append(("block", b["name"], 0, w))      # beside the free cells of the same unit
-        else:
-            bottom.append(("block", b["name"], share(w), w))
-    n_col = max(per_row, sum(n for _, _, n, _ in bottom))
+    table_rows = up(rom["h"] + 2 * PITCH, row_h) // row_h
+    least_rows = max([table_rows + 1] + [b["bits"] for b in small])
+    ctl_columns = up(need["memctl"] / FILL["memctl"] / least_rows, bank_w) // bank_w
+    for b in small:                                 # free cells at the left, then the bit rows
+        area = b["name"]
+        b["free_w"] = max(up(need[area] / FILL[area] / b["bits"]), widest[area])
+        b["w"] = b["free_w"] + up(b["used"] / FILL_SMALL)
+    small_w = sum(b["w"] + SMALL_GAP for b in small) + SMALL_GAP
+    n_col = max(per_row, ctl_columns + len(tables) + -(-small_w // (bank_w + BANK_GAP)))
     margin = up(EDGE + 2 * RING_W + 3 * RING_GAP)
     pitch = max(bank_w + BANK_GAP, up(datapath["used"] / FILL_DATAPATH / n_col))
     gap = pitch - bank_w
@@ -212,52 +212,50 @@ def make(netlist, abstract):
     die_w = x1 + RIGHT_CHANNEL + margin + PAD + EDGE
 
     # ---- rows, from the bottom of the right side upwards
-    macros, rows, y = {}, [], margin
+    macros, rows, across, y = {}, [], [], margin
 
-    def add_rows(n, area, flip0=0):
+    def add_rows(n, area):
         """n rows over the full width; area: name of the free area, or None."""
         nonlocal y
         for k in range(n):
-            rows.append({"y": y, "flip": (flip0 + k) % 2, "x": [[x0, x1]], "areas": [[x0, x1, area]] if area else []})
+            rows.append({"y": y, "flip": len(rows) % 2, "x": [[x0, x1]], "areas": [[x0, x1, area]] if area else []})
             y += row_h
 
-    count = lambda a, share=1.0: math.ceil(need[a] * share / FILL[a] / right_w)
-    above, below = max(count("control", 0.5), 1), max(count("control", 0.5), 1)
-    strip = max(count("strip") + count("strip") % 2, 2)
-    decode = count("decode")
+    count = lambda a, width, share=1.0: math.ceil(need[a] * share / FILL[a] / width)
+    above, below = max(count("control", right_w, 0.5), 1), max(count("control", right_w, 0.5), 1)
+    strip = max(count("strip", right_w), 2)
+    strip += strip % 2                              # one half for each row of banks
+    decode = count("decode", right_w)
+    tables_x = x0 + ctl_columns * pitch, x0 + (ctl_columns + len(tables)) * pitch
+    bottom_rows = max(least_rows, table_rows + 1 + count("tabsel", tables_x[1] - tables_x[0]))
     height = 2 * up(rom["h"]) + 4 * CHANNEL + (bottom_rows + below + bits + above + decode + 1 + strip) * row_h
     bottom_rows += max(0, room_below(ram) + up(ram["h"]) - height) // row_h      # the RAM is taller: more room at the bottom
 
     add_rows(bottom_rows, None)
-    col, cuts, end = 0, [], x0
-    for kind, name, n, w in bottom:
-        a, b = x0 + col * pitch + inset, x0 + (col + n) * pitch - gap + inset      # inside of its columns
-        if kind == "area":
-            for r in rows:
-                r["areas"].append([a, a + w, name])
-        elif kind == "table":
-            macros[name] = [a, margin, PINS_ABOVE]
-            table_top = margin + up(rom["h"]) + 2 * PITCH
-            cuts += [a - inset, a - inset + pitch]
-        else:
-            block = next(q for q in small if q["name"] == name)
-            a = end + PITCH if n == 0 else a + (b - a - w) // 2 // PITCH * PITCH
-            block.update(x0=a, x1=a + w, row0=0)
-            for r in rows[block["bits"]:]:
-                r["areas"].append([a, a + w, "small"])
-        end = a + w
-        col += n
-    if tables:                                      # no rows where the tables stand
-        for r in rows:
-            if r["y"] < table_top:
-                r["x"] = [[a, b] for a, b in ([x0, min(cuts)], [max(cuts), x1]) if b > a]
-    add_rows(below, "control", len(rows) % 2)
+    for r in rows:
+        r["areas"].append([x0 + inset, tables_x[0] - gap + inset, "memctl"])
+    for i, name in enumerate(tables):
+        macros[name] = [tables_x[0] + i * pitch + inset, margin, PINS_ABOVE]
+    for r in rows[:table_rows]:                     # no rows where the tables stand
+        r["x"] = [[x0, tables_x[0]], [tables_x[1], x1]]
+    across.append({"unit": "tabsel", "x0": tables_x[0], "x1": tables_x[1], "row0": table_rows})
+    for r in rows[table_rows + 1:]:
+        r["areas"].append([*tables_x, "tabsel"])
+    # The small units hang below the datapath, with equal spaces between them.
+    space = (x1 - tables_x[1] - sum(b["w"] for b in small)) // (len(small) + 1) // PITCH * PITCH
+    x = tables_x[1] + space
+    for b in small:
+        b.update(x0=x + b["free_w"], x1=x + b["w"], row0=bottom_rows - b["bits"])
+        for r in rows[b["row0"]:]:
+            r["areas"].append([x, b["x0"], b["name"]])
+        x += b["w"] + space
+    add_rows(below, "control")
     datapath.update(x0=x0, x1=x1, row0=len(rows))
-    add_rows(bits, None, len(rows) % 2)
-    add_rows(above, "control", len(rows) % 2)
-    add_rows(decode, "decode", len(rows) % 2)
-    across = {"name": "across", "units": ACROSS, "bits": bits, "x0": x0, "x1": x1, "row0": len(rows)}
-    add_rows(1, None, len(rows) % 2)
+    add_rows(bits, None)
+    add_rows(above, "control")
+    add_rows(decode, "decode")
+    across.append({"unit": "romsel", "x0": x0, "x1": x1, "row0": len(rows)})
+    add_rows(1, None)
     channels = []
     for k, group in enumerate((banks[per_row:], banks[:per_row])):      # the lower row first
         y += CHANNEL
@@ -299,4 +297,4 @@ if __name__ == "__main__":
     rows_in = collections.Counter(name for r in fp["rows"] for _, _, name in r["areas"])
     print(f"die {fp['die'][0]} x {fp['die'][1]}, {len(fp['rows'])} rows, rows with an area: {dict(rows_in)}")
     for b in fp["blocks"]:
-        print(f"  {b['name']:10s} {b['bits']:2d} bits, columns {b['used']} of {b['x1'] - b['x0']} wide")
+        print(f"  {b['name']:10s} {b['bits']:2d} bits, columns {b['used']} of {b['x1'] - b['x0']} wide, at x = {b['x0']}, row {b['row0']}")

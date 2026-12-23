@@ -7,14 +7,15 @@ Three kinds of cells are treated differently:
 1. Cells of the structured units (one row per bit). Cells that do the same job
    for different bits form a column. The order of the columns inside a unit, and
    of the units, is improved by simulated annealing; the columns stay straight.
-2. Address gates of the ROM banks. The gates of one bank form a tile, and every
-   bank gets the same tile (the lower row of banks its mirror image).
+2. Address gates of the ROM banks and of the tables. The gates of one bank form a
+   tile, and every bank gets the same tile (the lower row of banks its mirror image).
+   The two tables share another tile.
 3. All other control cells. They sit in the rows above and below the datapath and
    at the bottom, and move freely.
 
-2 and 3 are moved by the same annealer: an object is one cell, or the 16 copies
-of a cell in 16 tiles, and the cost is the wire length, measured for each net as
-half the outline of its pins. No overlap is ever allowed, so every state is legal.
+2 and 3 are moved by the same annealer: an object is one cell, or the copies of a
+cell in all tiles, and the cost is the wire length, measured for each net as half
+the outline of its pins. No overlap is ever allowed, so every state is legal.
 """
 import argparse
 import collections
@@ -31,6 +32,7 @@ from cells import CELLS  # noqa: E402
 from floorplan import ACROSS, BUILD, CELL_ROOM, PITCH, area_of, columns, is_free, load  # noqa: E402
 
 MIRROR, FLIP = 1, 2          # orientation bits: mirrored in x, flipped in y
+TILED = {"rom": "strip", "tab": "tabsel"}      # memories (first letters of the name) -> area of their address gates
 
 BAND_GAP = 2                 # sites between units (a site is 8 lambda)
 
@@ -336,22 +338,25 @@ class Block:
 
 def place_across(d):
     """Bit cells that stand side by side in one row: equal shares of the width, bit 0 at the left."""
-    spec, by_bit = d.fp["across"], collections.defaultdict(list)
-    for i, (_, typ, _, unit, bit) in enumerate(d.netlist["cells"]):
-        if unit in ACROSS and bit >= 0:
-            by_bit[bit].append((typ != "LOAD", i))
-    share = (spec["x1"] - spec["x0"]) // spec["bits"] // PITCH
-    for bit, cells in by_bit.items():
-        s = spec["x0"] // PITCH + bit * share + (share - sum(d.w[i] for _, i in cells)) // 2
-        for _, i in sorted(cells):
-            d.put(i, spec["row0"], s)
-            s += d.w[i]
+    for spec in d.fp["across"]:
+        by_bit = collections.defaultdict(list)
+        for i, (_, typ, _, unit, bit) in enumerate(d.netlist["cells"]):
+            if unit == spec["unit"] and bit >= 0:
+                by_bit[bit].append((typ != "LOAD", i))
+        share = (spec["x1"] - spec["x0"]) // len(by_bit) // PITCH
+        for bit, cells in by_bit.items():
+            wide = sum(d.w[i] for _, i in cells)
+            assert wide <= share, f"{spec['unit']}: the cells of bit {bit} need {wide} sites, there are {share}"
+            s = spec["x0"] // PITCH + bit * share + (share - wide) // 2
+            for _, i in sorted(cells):
+                d.put(i, spec["row0"], s)
+                s += d.w[i]
 
 
 # ---------------------------------------------------------------- free cells
 
-def bank_tiles(d):
-    """Gates that serve exactly one ROM bank, matched between banks: [{bank: cell}, ...].
+def bank_tiles(d, family):
+    """Gates that serve exactly one bank of a family, matched between banks: [{bank: cell}, ...].
 
     Found by walking back from the pins of each bank, so it does not depend on
     cell names. Two gates match when the same path leads to them.
@@ -363,9 +368,8 @@ def bank_tiles(d):
             if p in CELLS[typ].outputs and unit in ACROSS:
                 driver[net] = i
     paths = collections.defaultdict(dict)          # cell -> bank -> shortest path from a pin of the bank
-    for m in d.netlist["macros"]:
-        if not m["name"].startswith("rom"):
-            continue
+    banks = [m for m in d.netlist["macros"] if m["name"].startswith(family)]
+    for m in banks:
         todo = [(net, (p,)) for p, net in sorted(m["pins"].items())]
         while todo:
             net, path = todo.pop(0)
@@ -380,7 +384,6 @@ def bank_tiles(d):
         if len(by_bank) == 1 and is_free(*cells[i][3:]):
             (bank, path), = by_bank.items()
             tiles[(path, cells[i][1])][bank] = i
-    banks = [m["name"] for m in d.netlist["macros"] if m["name"].startswith("rom")]
     return [t for _, t in sorted(tiles.items()) if len(t) == len(banks)]
 
 
@@ -542,14 +545,15 @@ class FreeCells:
         objs, masks, seen = [], [], set()
         low = lower_banks(fp)
         x_of = {n: p[0] // PITCH for n, p in fp["macros"].items()}
-        self.tiles = bank_tiles(d)
-        for t in self.tiles:
-            home = min(t, key=lambda b: (b in low, x_of[b]))
-            order = [home] + [b for b in t if b != home]
-            objs.append([(t[b], x_of[b] - x_of[home], strip[0] + strip[-1] if b in low else 0, -1 if b in low else 1)
-                         for b in order])
-            masks.append(d.areas["strip"])
-            seen |= set(t.values())
+        self.tiles = {area: bank_tiles(d, family) for family, area in TILED.items()}
+        for area, tiles in self.tiles.items():
+            for t in tiles:
+                home = min(t, key=lambda b: (b in low, x_of[b]))
+                order = [home] + [b for b in t if b != home]
+                objs.append([(t[b], x_of[b] - x_of[home], strip[0] + strip[-1] if b in low else 0, -1 if b in low else 1)
+                             for b in order])
+                masks.append(d.areas[area])
+                seen |= set(t.values())
         for i in range(len(cells)):
             if is_free(*cells[i][3:]) and i not in seen:
                 objs.append([(i, 0, 0, 1)])
@@ -602,7 +606,7 @@ def place(netlist, abstract, fp, effort=1.0, seed=1, log=print, keep_bands=True)
     free = FreeCells(d)
     free.pack(seed)
     d.update()
-    log(f"start: length {d.length()}, {len(free.r)} free objects, {len(free.tiles)} gates per ROM tile")
+    log(f"start: length {d.length()}, {len(free.r)} free objects, gates per tile: { {a: len(t) for a, t in free.tiles.items()} }")
     rounds = 3
     for k in range(rounds):
         hot = 1.0 / 4 ** k

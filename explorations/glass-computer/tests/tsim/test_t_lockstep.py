@@ -10,8 +10,9 @@ import sys
 import numpy as np
 import pytest
 from bench import ROOT
+from engine import Engine
 from flatten import flatten
-from lockstep import Difference, Lockstep, load_json
+from lockstep import PADS, Difference, Lockstep, load_json
 
 sys.path.insert(0, os.path.join(ROOT, "tests", "hw"))
 import programs  # noqa: E402
@@ -107,6 +108,60 @@ def test_other_delays(netlist, seed):
     report(f"other delays {seed}", both)
 
 
+def like_a_layout(names, arrays, r):
+    """The same circuit as an extraction from drawn shapes would give it: nets and transistors
+    in another order, source and drain changed about, wide transistors drawn as two fingers,
+    some stacks drawn as two narrow ones side by side, no names inside stacks, and other
+    capacitances."""
+    names, cap, works = list(names), arrays["cap"].tolist(), set(arrays["gate"].tolist())
+    fields = [k for k in arrays if k != "cap"]                 # type, strength, gate, source, drain, width, length
+    assert fields == ["type", "strength", "gate", "source", "drain", "width", "length"]
+    fets = list(zip(*(arrays[k].tolist() for k in fields)))
+    widths = {}
+    for _, _, _, a, b, w, _ in fets:
+        widths.setdefault(a, []).append(w)
+        widths.setdefault(b, []).append(w)
+    twin = {}                                                  # net inside a stack -> the same place in the second stack
+    for n, around in widths.items():
+        if n > 1 and n not in works and len(around) == 2:
+            names[n] = ""
+            if min(around) >= 8 and r.random() < 0.3:
+                twin[n] = len(names)
+                names.append("")
+                cap.append(cap[n])
+    drawn = []
+    for kind, strength, gate, a, b, w, l in fets:
+        parts = [(a, b, w)]
+        if w >= 16 or a in twin or b in twin:
+            parts = [(a, b, w // 2), (twin.get(a, a), twin.get(b, b), w - w // 2)]
+        for one, other, width in parts:
+            drawn.append((kind, strength, gate, *r.sample((one, other), 2), width, l))
+    r.shuffle(drawn)
+    order = list(range(2, len(names)))
+    r.shuffle(order)
+    order = [0, 1, *order]                                     # which old net gets number k
+    place = np.argsort(order)
+    out = {k: np.array(v, arrays[k].dtype) for k, v in zip(fields, zip(*drawn))}
+    for k in ("gate", "source", "drain"):
+        out[k] = place[out[k]].astype(arrays[k].dtype)
+    out["cap"] = np.array([cap[n] * r.uniform(0.7, 1.4) for n in order], arrays["cap"].dtype)
+    return [names[n] or f"${k}" for k, n in enumerate(order)], out
+
+
+def test_netlist_from_a_layout(netlist):
+    """Nothing depends on the order of the file, on names inside stacks, or on how a transistor
+    is drawn. Only the nets that work a gate need the names of the schematic."""
+    image, events = case(0)
+    names, arrays = flatten(netlist, image["rom"], image["tables"])
+    other_names, other = like_a_layout(names, arrays, random.Random("tsim layout"))
+    assert len(other["type"]) > len(arrays["type"]) + 1000 and len(other_names) > len(names) + 100
+    both = Lockstep(other_names, other, image, netlist)
+    both.run(events, 1, CYCLES)
+    assert both.stats.cycles == CYCLES - 2
+    print(f"\n{len(names)} nets and {len(arrays['type'])} transistors became {len(other_names)} and {len(other['type'])}")
+    report("as from a layout", both)
+
+
 def test_pieces(netlist):
     """A run that starts in the middle, from the state of G, meets the same values, and
     the same times: nothing that matters is missing from the state."""
@@ -181,3 +236,35 @@ def test_missing_transistor(netlist, node):
         a["source"][t] = a["drain"][t]
     image, events = case(5)
     fails(engines(netlist, image, cut), events)
+
+
+def test_shortcut_finds_the_same(netlist):
+    """Most of the time only nets that have just changed are compared. On broken netlists
+    this must end in the same cycle and with the same words as comparing all nets after
+    every cycle. The faults: a transistor of the logic is missing, or works by another net."""
+    image, events = case(6)
+    both = engines(netlist, image)
+    names, good = both.t.names, both.t.arrays
+    r = random.Random("tsim faults")
+    logic = [n for n, name in enumerate(names) if n > 1 and not re.match(r"(ram|rom\d|tab\d)\.", name)]
+    candidates = np.flatnonzero(np.isin(good["gate"], logic) & np.isin(good["drain"], logic))
+    found = []
+    for k in range(24):
+        broken = {key: a.copy() for key, a in good.items()}
+        t = r.choice(candidates)
+        if k % 2:
+            broken["gate"][t] = r.choice(logic)
+        else:
+            broken["source"][t] = broken["drain"][t]
+        both.t = Engine(names, broken, PADS, both.lib)
+        ends = []
+        for both.all_after in (1, 100):
+            try:
+                both.run(events, 1, CYCLES)
+                ends.append("no difference")
+            except Difference as e:
+                ends.append(str(e))
+        assert ends[0] == ends[1]
+        found.append(ends[0] != "no difference")
+    print(f"\n{sum(found)} of {len(found)} faults noticed")
+    assert sum(found) > len(found) / 3

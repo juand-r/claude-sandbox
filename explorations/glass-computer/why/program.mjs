@@ -108,6 +108,16 @@ class Program {
     return join > branch && this.stmt[join] === this.stmt[branch];
   }
 
+  /** The places in the program to which the test of a statement can lead: its block, and
+   *  where it goes on if the block does not run. */
+  exits(s) {
+    const places = new Set(), isOutside = at => this.stmt[at] !== s || this.role[at] === "jump";
+    this.decides.forEach((decides, i) => {
+      if (decides && this.stmt[i] === s && !this.isInner(i)) for (const at of [i + 1, i + this.code[i].imm / WORD]) if (isOutside(at)) places.add(at);
+    });
+    return [...places];
+  }
+
   /** The instruction that a place leads to, behind any number of plain jumps. */
   behindJumps(i) {
     while (this.code[i]?.name === "jal" && this.code[i].rd === 0) i += this.code[i].imm / WORD;
@@ -115,12 +125,22 @@ class Program {
   }
 
   /** All branches that can have had a say in whether instruction i is reached: those that
-   *  decide it, and those that decide whether these are reached, and so on. */
+   *  decide it, those of the tests around it, and those that decide whether these are
+   *  reached, and so on. */
   deciders(i) {
     if (this.allDeciders[i]) return this.allDeciders[i];
     const all = new Set(this.controllers[i]);
+    this.decides.forEach((decides, b) => { if (decides && this.isInBlock(i, b)) all.add(b); });
     for (const b of all) for (const c of this.controllers[b]) all.add(c);          // a Set also visits what is added on the way
     return this.allDeciders[i] = [...all];
+  }
+
+  /** Does instruction i belong to the block of an if or while that a branch is part of? Such
+   *  a block can only be entered through its test. That of a `for` can also begin without
+   *  one, if it is certain that it runs. */
+  isInBlock(i, branch) {
+    const [s, tested] = [this.stmt[i], this.stmt[branch]];
+    return s !== NO_STATEMENT && tested !== NO_STATEMENT && this.statements[tested].kind !== "for" && this.around(s).includes(tested);
   }
 
   /** Where the rounds of loops begin: at the branches of its test, or at the first
@@ -194,6 +214,21 @@ class Program {
     this.tables = tables;
     this.localsOf = this.functions.map(() => []);
     for (const l of locals) this.localsOf[this.functions.findIndex(f => f.name === l.fn)].push(l);
+  }
+
+  isTable(name) {
+    return this.tables.some(t => t.name === name);
+  }
+
+  /** The variable that a statement only copies to another one, or null. */
+  copied(s) {
+    const { kind, op, value } = this.tree.statements[s];
+    return kind === "assign" && op === "=" && value.kind === "name" && !this.constants.has(value.name) ? value.name : null;
+  }
+
+  /** Is this the name of something that all functions share, and not of a local variable? */
+  isShared(name) {
+    return this.byName.has(name) || name === "KEYS" || name === "TIME" || name === "TONE";
   }
 
   /** What lies at a memory address: { name, index, symbol }, or null for the stack. index is

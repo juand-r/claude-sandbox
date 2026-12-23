@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { finalState } from "../../emu/runs.mjs";
-import { CLOCK } from "../src/engine.js";
+import { compile } from "../../lang/pane.mjs";
+import { CLOCK, TICK } from "../src/engine.js";
 import { rateFor } from "../src/time.js";
 import { boot, dice } from "./node.mjs";
 
@@ -87,13 +88,74 @@ test("one step is one instruction, and a pause holds everything", async () => {
     for (let i = 0; i < 20; i++) machine.advance(0.05);
     assert.equal(machine.engine.state.time, time, "the machine went on during the pause");
     if (rate === 2) while (machine.wave) { machine.paused = false; machine.advance(0.01); machine.paused = true; }
-    const from = machine.engine.state.time;
-    machine.step();
-    for (let i = 0; i < 40; i++) machine.advance(0.05);
-    const passed = machine.engine.state.time - from;
-    assert.ok(machine.paused, "still running after one step");
-    assert.ok(passed === 1 || (rate === 2 && passed > 1 && passed <= 16384), `${passed} cycles in one step`);
+    for (let k = 0; k < 50; k++) {
+      const { engine } = machine, from = engine.state.time, asleep = engine.words[engine.busWord.stall] & 1;
+      machine.step();
+      for (let i = 0; i < 40 && !machine.paused; i++) machine.advance(0.05);
+      const passed = engine.state.time - from;
+      assert.ok(machine.paused, "still running after one step");
+      // A step out of sleep goes to the first instruction after the next tick.
+      if (asleep) assert.ok(passed > 1 && passed <= TICK + 1 && !(engine.words[engine.busWord.stall] & 1), `${passed} cycles in a step out of sleep`);
+      else assert.equal(passed, 1);
+    }
   }
+});
+
+test("a program that halts stops the machine, not the page", async () => {
+  const { machine } = await boot({ slow: true }), image = compile("fun main():\n  halt()\n");
+  machine.recorded = null;
+  for (const rate of [CLOCK, 1000, 2]) {
+    machine.restart(image);
+    machine.rate = CLOCK;
+    if (rate === 2) while (!machine.engine.state.halted) { machine.engine.run(1); }
+    machine.advance(0.05);
+    machine.rate = rate;
+    for (let i = 0; i < 30; i++) machine.advance(0.1);                  // must come back
+    assert.equal(machine.engine.state.halted, 1);
+    machine.step();
+    machine.advance(0.1);
+    machine.paused = false;
+  }
+});
+
+test("below real time the machine sleeps for a quarter of a second at most", async () => {
+  const { machine } = await boot(), { engine } = machine, { words, busWord } = engine;
+  machine.recorded = null;
+  // A program that does nothing but sleep. How many cycles is it awake in every tick?
+  machine.restart(compile("fun main():\n  while 1:\n    sleep()\n"));
+  const asleep = () => words[busWord.stall] & 1, toTick = () => { do engine.run(1); while (engine.state.time % TICK); };
+  toTick();
+  let awake = 0;
+  for (let k = 0; k < TICK; k++) { engine.run(1); if (!asleep()) awake++; }
+  assert.ok(awake > 1 && awake < 20);
+  for (const rate of [30000, 2000, 40]) {
+    machine.rate = rate;
+    const from = engine.state.time, seconds = 20;
+    for (let i = 0; i < 60 * seconds; i++) machine.advance(1 / 60);
+    const ticks = (engine.state.time - from) / TICK, expected = seconds / (0.25 + awake / rate);
+    console.log(`  ${rate} cycles per second: ${ticks.toFixed(1)} ticks in ${seconds} s, awake for ${awake} cycles in each`);
+    assert.ok(Math.abs(ticks - expected) < 0.03 * expected, `${ticks} ticks instead of ${expected}`);
+  }
+});
+
+test("only wires that really switched flash up, and none for viewers who want no movement", async () => {
+  const { machine, demo } = await boot(), { engine, netId, netWord, netBit, spark } = machine;
+  demo.begin(5 * CLOCK);
+  machine.rate = CLOCK;
+  // Watch the engine from outside: what changed in each single cycle that was run by itself.
+  const run = machine.run, single = [];
+  machine.run = function (n) { const before = engine.words.slice(), done = run.call(this, n); if (n === 1) single.push(engine.words.map((w, i) => w ^ before[i])); return done; };
+  let flashes = 0;
+  for (let frame = 0; frame < 200; frame++) {
+    single.length = 0;
+    machine.advance(1 / 60);
+    const last = single.at(-1);
+    netId.forEach((id, k) => { if (spark[id] === 1) { flashes++; assert.ok(last && (last[netWord[k]] >>> netBit[k]) & 1, machine.chip.nets[id]); } });
+  }
+  console.log(`  ${(flashes / 200).toFixed(1)} of ${netId.length} wires flash up per frame`);
+  assert.ok(flashes / 200 > 0.005 * netId.length && flashes / 200 < 0.2 * netId.length);
+  machine.calm = true;
+  for (let frame = 0; frame < 60; frame++) { machine.advance(1 / 60); if (frame > 40) assert.ok(netId.every((id) => spark[id] < 0.02)); }
 });
 
 test("the stripes on the picture are the bits of the screen memory", async () => {

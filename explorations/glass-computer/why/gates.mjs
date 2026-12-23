@@ -268,9 +268,10 @@ class Search {
 
   /** Chooses a way for every node that is needed: with as few nets as possible that depend
    *  on data, and then with few nets in all. So a chooser is explained by where it is
-   *  switched to, and not by the chance that its other input had the same value. In the end
-   *  no net can be left out: without it the others no longer decide the target. First come
-   *  the good reasons, then the quiet ones, which use what is there already for free. */
+   *  switched to, and not by the chance that its other input had the same value. First come
+   *  the good reasons, then the quiet ones, which use what is there already for free. In the
+   *  end no good reason can be left out: the others would no longer decide the target,
+   *  unless a quiet one became a good one in its place. */
   choose(targets) {
     const picked = new Map(), users = new Map();       // node -> its way, and how many chosen nodes need it
     this.pick(targets, way => way.needs, picked, users);

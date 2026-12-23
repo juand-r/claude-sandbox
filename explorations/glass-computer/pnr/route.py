@@ -31,6 +31,7 @@ FREE, BLOCKED = -1, -2
 HALF = WIRE // 2
 OUTSIDE_RING = 3             # extra cost of a step between the ring and the pads
 PAD_POINTS = 5               # landing points on the inner edge of a bond pad
+STRAP_REACH = 100            # how far from a supply pin to look for a strap, in grid steps
 
 
 def covered(lo, hi, reach):
@@ -238,22 +239,41 @@ class Grid:
             self.terms.setdefault(net, []).append(term)
 
     def strap_points(self, net):
-        """Grid rectangles on the m4 straps, m5 straps and ring where supply wires may begin."""
+        """Grid rectangles on the m4 straps, m5 straps and ring where supply wires may begin.
+
+        A strap covers two tracks except for the last lambda at each side, so a via there
+        gets a pad of its own (see to_shapes)."""
         out = []
         for layer, x0, y0, x1, y1 in self.supply[net]["rects"]:
             if layer in ("m4", "m5"):
-                (a, b), (c, d) = covered(x0, x1, -WIRE + 1), covered(y0, y1, -WIRE + 1)
+                (a, b), (c, d) = covered(x0, x1, -WIRE + 2), covered(y0, y1, -WIRE + 2)
                 if b > a and d > c:
                     out.append((LAYERS.index(layer), a, c, b - 1, d - 1))
                     self.own[LAYERS.index(layer), c:d, a:b] = self.id[net]
         return out
 
-    def problem(self):
-        fixed = {self.id[n]: self.strap_points(n) for n in ("vdd", "gnd")}
-        fixed.update((net, [self.points(*r) for r in line["rects"]]) for net, line in self.lines.items())
+    @staticmethod
+    def near(rects, term):
+        """The parts of the straps that are not far from a pin. The router need not look at the others."""
+        ix, iy = term[0][1:]
         out = []
-        for net, terms in sorted(self.terms.items()):
-            start = fixed.get(net, [])
+        for layer, x0, y0, x1, y1 in rects:
+            a, b, c, d = max(x0, ix - STRAP_REACH), max(y0, iy - STRAP_REACH), min(x1, ix + STRAP_REACH), min(y1, iy + STRAP_REACH)
+            if a <= c and b <= d:
+                out.append((layer, a, b, c, d))
+        assert out, f"no supply strap within {STRAP_REACH * PITCH} of the pin at grid point {ix},{iy}"
+        return out
+
+    def problem(self):
+        """The input of route.cpp. Each supply pin is a task of its own, from the pin to a strap.
+        As tasks may not share a point, no two pins hang on the same thin wire."""
+        drawn = {net: [self.points(*r) for r in line["rects"]] for net, line in self.lines.items()}
+        tasks = [(net, terms, drawn.get(net, [])) for net, terms in self.terms.items() if self.netlist["nets"][net] not in self.supply]
+        for n in self.supply:
+            straps = self.strap_points(n)
+            tasks += [(self.id[n], [t], self.near(straps, t)) for t in self.terms.get(self.id[n], [])]
+        out = []
+        for net, terms, start in sorted(tasks, key=lambda t: t[0]):
             if len(terms) + bool(start) < 2:
                 continue
             out.append(f"net {net} {len(terms)}")
@@ -294,7 +314,8 @@ def to_shapes(grid, text):
     for line in text.splitlines():
         word, *v = line.split()
         if word == "net":
-            cur = nets.setdefault(grid.netlist["nets"][int(v[0])], {"rects": [], "vias": []})
+            name = grid.netlist["nets"][int(v[0])]
+            cur = nets.setdefault(name, {"rects": [], "vias": []})
         elif word == "seg":
             layer = LAYERS[int(v[0])]
             x0, y0, x1, y1 = map(at, v[1:])
@@ -304,6 +325,9 @@ def to_shapes(grid, text):
             cut = f"v{int(v[0]) + 1}"
             cur["vias"].append([cut, at(v[1]), at(v[2])])
             vias[cut] = vias.get(cut, 0) + 1
+        elif word == "landing" and name in grid.supply:
+            x, y = at(v[1]), at(v[2])
+            cur["rects"].append([LAYERS[int(v[0])], x - HALF, y - HALF, x + HALF, y + HALF])
         elif word == "shared":
             shared.append([grid.netlist["nets"][int(v[0])], LAYERS[int(v[1])], at(v[2]), at(v[3])])
     drawn = [*grid.supply.items(), *((grid.netlist["nets"][n], line) for n, line in grid.lines.items())]

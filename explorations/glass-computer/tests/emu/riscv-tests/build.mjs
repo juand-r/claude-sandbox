@@ -1,7 +1,8 @@
 // Builds the official RISC-V tests (rv32ui) as program images for the Glass
 // computer: build/riscv-tests/<name>.json with "name", "rom" and "tables".
 // Any engine can run them: a test has passed when the machine has halted
-// without a fault and a0 is 0 and gp is 1.
+// without a fault and a0 is 0 and gp is 1. The ELF file next to each image is
+// for riscv64-unknown-elf-objdump -d, to look at a test that fails.
 //
 //   node tests/emu/riscv-tests/build.mjs
 //
@@ -9,7 +10,7 @@
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const COMMIT = "d11abcf43810c3f3abcb3e033d4b7de165cd07e7";                          // master on 23 December 2026
@@ -25,28 +26,31 @@ export const NOT_APPLICABLE = {
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const out = fileURLToPath(new URL("../../../build/riscv-tests/", import.meta.url));
-const source = `${out}source/`;
+const archive = `${out}source.tar.gz`;
 
-function download() {
-  if (existsSync(`${source}isa`)) return;
-  mkdirSync(source, { recursive: true });
-  execFileSync("curl", ["-sSfL", "-o", `${out}source.tar.gz`, URL_OF_COMMIT]);
-  execFileSync("tar", ["-xzf", `${out}source.tar.gz`, "-C", source, "--strip-components=1"]);
-}
-
-function checkSource() {
+/** Unpacks the official tests into the folder `work` and returns where they are.
+ *  Downloads them if this has not been done yet. */
+function unpackSource(work) {
+  if (!existsSync(archive)) {
+    execFileSync("curl", ["-sSfL", "-o", `${work}download`, URL_OF_COMMIT]);
+    renameSync(`${work}download`, archive);
+  }
+  const source = `${work}source/`;
+  mkdirSync(source);
+  execFileSync("tar", ["-xzf", archive, "-C", source, "--strip-components=1"]);
   const files = ["isa/macros/scalar/test_macros.h"];
   for (const folder of ["isa/rv32ui", "isa/rv64ui"]) files.push(...readdirSync(source + folder).map(name => `${folder}/${name}`));
   const hash = createHash("sha256");
   for (const file of files.sort()) hash.update(readFileSync(source + file));
   const found = hash.digest("hex");
-  if (found !== EXPECTED_HASH) throw new Error(`the downloaded tests are not the expected ones: SHA-256 ${found}`);
+  if (found !== EXPECTED_HASH) throw new Error(`the tests in ${archive} are not the expected ones: SHA-256 ${found}`);
+  return source;
 }
 
 const wordsOf = bytes => Array.from({ length: Math.ceil(bytes.length / 4) }, (_, i) => Buffer.concat([bytes, Buffer.alloc(3)]).readUInt32LE(4 * i));
 
-function build(name) {
-  const elf = `${out}${name}.elf`, binary = `${out}section.bin`;
+function build(name, source, work) {
+  const elf = `${work}${name}.elf`, json = `${work}${name}.json`, binary = `${work}section.bin`;
   execFileSync("riscv64-unknown-elf-gcc", [
     "-march=rv32e", "-mabi=ilp32e", "-mcmodel=medany", "-static", "-nostdlib", "-nostartfiles",
     "-Wl,--no-relax",                             // otherwise the linker replaces auipc by lui
@@ -57,16 +61,26 @@ function build(name) {
     return wordsOf(readFileSync(binary));
   };
   const image = { name, rom: section(".text"), tables: section(".data") };
-  writeFileSync(`${out}${name}.json`, JSON.stringify(image));
+  writeFileSync(json, JSON.stringify(image));
+  renameSync(elf, `${out}${name}.elf`);
+  renameSync(json, `${out}${name}.json`);
   return image;
 }
 
-/** Builds all tests that apply and returns their images. */
+/** Builds all tests that apply and returns their images.
+ *
+ *  tests/hw builds them too, and often at the same moment. So every build works
+ *  in a folder of its own and moves only finished files to their place. */
 export function buildAll() {
-  download();
-  checkSource();
-  const names = readdirSync(`${source}isa/rv32ui`).filter(file => file.endsWith(".S")).map(file => file.slice(0, -2));
-  return names.filter(name => !(name in NOT_APPLICABLE)).map(build);
+  mkdirSync(out, { recursive: true });
+  const work = mkdtempSync(`${out}work-`) + "/";
+  try {
+    const source = unpackSource(work);
+    const names = readdirSync(`${source}isa/rv32ui`).filter(file => file.endsWith(".S")).map(file => file.slice(0, -2));
+    return names.filter(name => !(name in NOT_APPLICABLE)).map(name => build(name, source, work));
+  } finally {
+    rmSync(work, { recursive: true });
+  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

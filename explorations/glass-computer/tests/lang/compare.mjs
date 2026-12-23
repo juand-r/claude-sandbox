@@ -4,7 +4,7 @@
 // every array, the screen, and TONE.
 //
 // With trace: true also the way there, and whether the debug information tells the truth.
-// The why engine relies on these promises (docs/LANGUAGE.md, section 9):
+// The why engine relies on these promises (lang/README.md):
 //   - both runs begin the same statements in the same order
 //   - each time every local variable has its value at the place that locals names
 //   - a statement gets values only from variables, arguments and calls, never from
@@ -115,15 +115,16 @@ function decode(word) {
 
 /** Checks the promise about tests for all if, elif and while. Returns what is wrong, or null. */
 export function lookAtTests({ asm, debug: { stmt, role, stmts } }) {
-  const belongsTo = (id, owner) => id >= 0 && (id === owner || belongsTo(stmts[id].parent, owner));
+  // An elif or else has the if before it as parent, but does not stand in its block.
+  const isInBlock = (id, owner) => id >= 0 && ((stmts[id].parent === owner && !["elif", "else"].includes(stmts[id].kind)) || isInBlock(stmts[id].parent, owner));
   for (const { id, kind, line } of stmts) {
     if (!["if", "elif", "while"].includes(kind)) continue;
     const test = stmt.flatMap((s, k) => s === id && role[k] !== "jump" ? [k] : []);        // not the jump back, nor the way around an elif
     if (test.length === 0) continue;
     const start = test[0], behind = test.at(-1) + 1;
     if (behind - start !== test.length) return `the test in line ${line} is in several pieces`;
-    const hasBlock = stmt.some((s, k) => k >= behind && s !== id && belongsTo(s, id));
-    if (hasBlock && !belongsTo(stmt[behind], id)) return `the block of line ${line} does not begin behind its test`;
+    const hasBlock = stmt.some(s => isInBlock(s, id));
+    if (hasBlock && !isInBlock(stmt[behind], id)) return `the block of line ${line} does not begin behind its test`;
     const targets = test.flatMap(k => /^(b\w+|j) /.test(asm[k]) ? [Number(asm[k].split(" ").at(-1)) / 4] : []);
     const ways = new Set(targets.filter(k => k < start || k > behind));
     if (ways.size > (hasBlock ? 1 : 2)) return `the test in line ${line} leads to ${ways.size} places outside`;

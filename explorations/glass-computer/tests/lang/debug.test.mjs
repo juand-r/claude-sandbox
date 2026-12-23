@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { compile } from "../../lang/pane.mjs";
-import { compareRuns } from "./compare.mjs";
+import { compareRuns, lookAtTests } from "./compare.mjs";
 
 const SOURCE = `# Width of the board.
 const COLS = 10
@@ -146,6 +146,26 @@ test("every instruction knows its line, its statement and its role", () => {
   assert.ok(frame.every(i => debug.role[i] === "frame" && debug.stmt[i] === -1));
 });
 
+test("a test whose block has no instructions can lead to two places", () => {
+  const image = compile(`const SOUND = 0
+var a
+var b
+var c
+fun main():
+    if a or b:
+        if SOUND:
+            TONE = 1000
+    elif c:
+        c = 2
+`);
+  const rows = image.asm.flatMap((text, i) => image.debug.stmt[i] >= 0 ? [`${image.debug.line[i]} ${text} (${image.debug.role[i]})`] : []);
+  assert.deepEqual(rows, [
+    "6 lw a0, 0(gp) (test)", "6 bnez a0, 0x4c (test)", "6 lw a0, 4(gp) (test)", "6 beqz a0, 0x3c (test)",
+    "9 j 0x4c (jump)", "9 lw a0, 8(gp) (test)", "9 beqz a0, 0x4c (test)", "10 li a0, 2 (value)", "10 sw a0, 8(gp) (value)",
+  ]);
+  assert.equal(lookAtTests(image), null);
+});
+
 test("local variables", () => {
   const { start, end } = debug.functions.find(f => f.name === "fits");
   const entries = name => debug.locals.filter(l => l.fn === "fits" && l.name === name);
@@ -181,10 +201,14 @@ test("a local variable that is on the stack", () => {
 
 test("a variable is not forgotten when a loop counts to it", () => {
   // The loop keeps a copy of a, because a line inside changes a. That line never runs, so
-  // the copy may be in the same place as a.
-  const source = crowded("    for z in 0..a:\n        if z > 100:\n            continue\n            a = 0\n        screen[z] = same(z)\n");
+  // the copy can stay in the same place as a, here on the stack: z and b need the registers.
+  const source = crowded("    for z in 0..a:\n        if z > 100:\n            continue\n            a = 0\n        screen[z + b] = same(z + b)\n");
   assert.equal(compareRuns(source, { trace: true }).difference, null);
   const { asm, debug: { locals, functions } } = compile(source);
-  const { end } = functions.find(f => f.name === "main"), lastStore = asm.lastIndexOf("sh a0, 0(tp)", end);
-  assert.ok(lastStore > 0 && locals.some(l => l.name === "a" && l.stack !== null && l.from < lastStore && lastStore <= l.to));
+  const { start, end } = functions.find(f => f.name === "main");
+  const entries = locals.filter(l => l.fn === "main" && l.name === "a");
+  assert.equal(entries.length, 1);
+  const [{ stack, to }] = entries;
+  assert.ok(stack !== null && to === asm.indexOf("ret", start), "a is on the stack from its first line to the end");
+  assert.equal(asm.slice(start, end).filter(text => new RegExp(`^sw .*, ${stack}\\(sp\\)$`).test(text)).length, 1, "nobody stores it twice");
 });

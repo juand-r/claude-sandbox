@@ -266,7 +266,9 @@ function moveToStack(code, homeless, nodes, symbols, pinned, slots) {
     };
 
     if (ins.op === "mv" && moved(ins.rd)) {
-      put(moved(ins.rs1) ? fetch(fresh(), ins.rs1) : ins.rs1, ins.rd);
+      const slot = slotOf.get(ins.rd - FIRST_VIRTUAL), symbol = symbols[ins.rd - FIRST_VIRTUAL];
+      if (slot !== slotOf.get(ins.rs1 - FIRST_VIRTUAL)) put(moved(ins.rs1) ? fetch(fresh(), ins.rs1) : ins.rs1, ins.rd);
+      else if (symbol) result.push({ op: "nothing", slot, sets: symbol });
     } else if (ins.op === "mv" && moved(ins.rs1)) {
       fetch(ins.rd, ins.rs1);
     } else {
@@ -287,8 +289,8 @@ function moveToStack(code, homeless, nodes, symbols, pinned, slots) {
  *  Returns { code, slots, saved, changed }: the code with real registers, the number of
  *  stack slots, the kept registers it uses, and all registers it changes. New in the
  *  code: loads and stores with a slot instead of imm, sets on every instruction that
- *  gives a local variable its value, and the op "nothing" where a move was not needed
- *  but a variable has its value from here on. */
+ *  gives a local variable its value, and the op "nothing" (with rd or slot) where a move
+ *  was not needed but a variable has its value from here on. */
 export function allocate(code, symbols, { keeps }) {
   symbols = [...symbols];
   const pinned = new Set(), slots = { count: 0 };
@@ -327,7 +329,7 @@ export function allocate(code, symbols, { keeps }) {
  *  into its place or its loop ends, and only if that is so on every way that leads here. */
 export function findVariables(code) {
   const places = new Map();                      // variable -> { reg } or { slot }
-  for (const ins of code) if (ins.sets) places.set(ins.sets, ins.op === "sw" ? { slot: ins.slot } : { reg: ins.rd });
+  for (const ins of code) if (ins.sets) places.set(ins.sets, ins.rd === undefined ? { slot: ins.slot } : { reg: ins.rd });
   const available = code.map(() => []);
   if (places.size === 0) return available;
 

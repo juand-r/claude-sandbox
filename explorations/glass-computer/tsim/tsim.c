@@ -65,7 +65,7 @@ static const u32 OHMS[2][2] = {{8840, 19960}, {58920, 21950}};
 enum { INPUT, STAGE, LINE, INNER, STACK };   /* INNER, STACK: inside a transistor stack */
 
 typedef struct {
-  u32 time, next, prev;                      /* the change on its way, and its place in the queue */
+  u32 time, next;                            /* when the change on its way arrives, and the next net in the same slot */
   u32 seen;                                  /* last evaluation round that touched this net */
   u32 fan, dfan;                             /* stages and line transistors worked by this net */
   u16 nfan, ndfan;
@@ -153,6 +153,7 @@ static u32 last, last_net;                   /* time and net of the last event *
 static u32 reference;
 static u32 pin[8], want[8];                  /* clk, reset, key 0 to 5 */
 static u32 *log_buf, log_cap, log_n;
+static u32 *change_buf, change_cap, change_n;
 
 /* What the caller can read after every call. */
 enum { LAST_HIGH, LAST_LOW, LAST_HIGH_NET, LAST_LOW_NET, EVENTS, LATE_HIGH, LATE_LOW, CYCLES,
@@ -177,55 +178,61 @@ static void report(u32 kind, u32 n) {
 
 /* ---- queue ------------------------------------------------------------- */
 
-/* A ring of buckets, 4 ps each. A net has at most one change on its way, so the
-   net itself is the entry. Within a bucket the order is time, then net number:
-   it must not depend on the order in which changes were found. The entries of a
-   bucket form a closed ring; new ones are placed from its end, because the bits
-   of a word tend to come one after the other at the same time. */
-#define BUCKET_SHIFT 2
-#define BUCKETS (1u << 16)
-#define MAX_DELAY ((BUCKETS - 2) << BUCKET_SHIFT)
-static u32 head[BUCKETS];
-static u64 filled[BUCKETS / 64];
+/* A ring with one slot for every picosecond. A slot holds the nets that change in it,
+   as a list. A net has at most one change on its way, so the list goes through the
+   nets themselves. */
+#define SLOTS (1u << 18)
+#define MAX_DELAY (SLOTS - 2)
+static u32 slot[SLOTS];                      /* the net added last, 0 = none */
+static u64 filled[SLOTS / 64];               /* one bit for every slot that is not empty */
+static u32 *batch;                           /* the nets that change now, taken out of the ring */
+static u32 delivering;                       /* 1 while this is going on */
 
-static inline int before(u32 t, u32 n, u32 other) {
-  i32 d = (i32)(t - net[other].time);        /* time wraps around */
-  return d < 0 || (d == 0 && n < other);
+static void clear_queue(void) {
+  for (u32 s = 0; s < SLOTS; s++) slot[s] = 0;
+  for (u32 w = 0; w < SLOTS / 64; w++) filled[w] = 0;
+  npend = 0;
 }
 
 static inline void enqueue(u32 n, u32 t) {
-  Net *p = &net[n];
-  u32 b = (t >> BUCKET_SHIFT) & (BUCKETS - 1), first = head[b];
+  u32 s = t & (SLOTS - 1);
+  net[n].time = t; net[n].next = slot[s];
+  slot[s] = n;
+  filled[s >> 6] |= 1ull << (s & 63);
   npend++;
-  p->time = t;
-  if (!first) {
-    p->next = p->prev = head[b] = n;
-    filled[b >> 6] |= 1ull << (b & 63);
-    return;
-  }
-  u32 at = net[first].prev;                  /* the last one */
-  if (before(t, n, at)) {
-    if (before(t, n, first)) head[b] = n;    /* new first one: its place in the ring is after the last */
-    else do at = net[at].prev; while (before(t, n, at));
-  }
-  p->prev = at; p->next = net[at].next;
-  net[p->next].prev = n; net[at].next = n;
 }
 
-static inline void unlink(u32 n) {
-  Net *p = &net[n];
-  u32 b = (p->time >> BUCKET_SHIFT) & (BUCKETS - 1);
+/* Only 3 of 100 changes are taken back, so nothing is kept ready for finding them. */
+static void unlink(u32 n) {
+  u32 s = net[n].time & (SLOTS - 1), *at = &slot[s];
   npend--;
-  if (p->next == n) { head[b] = 0; filled[b >> 6] &= ~(1ull << (b & 63)); return; }
-  net[p->prev].next = p->next; net[p->next].prev = p->prev;
-  if (head[b] == n) head[b] = p->next;
+  if (delivering && net[n].time == now) return;        /* it is in batch[]; run() passes over it */
+  while (*at != n) at = &net[*at].next;
+  *at = net[n].next;
+  if (!slot[s]) filled[s >> 6] &= ~(1ull << (s & 63));
 }
 
-static inline u32 earliest(void) {           /* there must be one */
-  u32 b = (now >> BUCKET_SHIFT) & (BUCKETS - 1), w = b >> 6;
-  u64 m = filled[w] & (~0ull << (b & 63));
-  while (!m) { w = (w + 1) & (BUCKETS / 64 - 1); m = filled[w]; }
-  return head[(w << 6) + (u32)__builtin_ctzll(m)];
+static inline u32 next_slot(void) {          /* the first one from now on that is not empty; there must be one */
+  u32 s = now & (SLOTS - 1), w = s >> 6;
+  u64 m = filled[w] & (~0ull << (s & 63));
+  while (!m) { w = (w + 1) & (SLOTS / 64 - 1); m = filled[w]; }
+  return (w << 6) + (u32)__builtin_ctzll(m);
+}
+
+/* Empties a slot into the end of batch[] and returns where it begins there. The order is
+   that of the net numbers: it must not depend on the order in which changes were found. */
+static u32 *take_slot(u32 s) {
+  u32 *b = batch + nn;
+  for (u32 n = slot[s]; n; n = net[n].next) *--b = n;        /* oldest first, which is nearly right already */
+  slot[s] = 0; filled[s >> 6] &= ~(1ull << (s & 63));
+  u32 count = (u32)(batch + nn - b);
+  for (u32 gap = count > 64 ? count / 3 : 1; gap; gap = gap > 3 ? gap / 3 : gap > 1)      /* insertion sort; long lists first in wide steps */
+    for (u32 i = gap; i < count; i++) {
+      u32 n = b[i], j = i;
+      for (; j >= gap && b[j - gap] > n; j -= gap) b[j] = b[j - gap];
+      b[j] = n;
+    }
+  return b;
 }
 
 static inline u32 to_ps(u64 rc) {
@@ -594,6 +601,7 @@ static void switch_unknown(const Net *p, u32 old, u32 v) {
 static inline void fire(u32 n, Net *p, u32 v) {
   u32 old = p->val;
   p->val = flat[n] = (u8)v;
+  if (change_buf) { if (change_n < change_cap) change_buf[change_n] = n; change_n++; }
   next_round();
   if ((old | v) < UNKNOWN) {
     switch_stages(p);
@@ -617,22 +625,27 @@ static void note(u32 n, u32 v) {             /* writes the event into the log */
 
 /* Runs until nothing is on its way, or up to the given time. */
 static void run(u32 end) {
-  u32 count = 0;
+  u32 limit = info[EVENTS] + RUNAWAY;
   while (npend) {
-    u32 n = earliest();
-    Net *p = &net[n];
-    if ((i32)(p->time - end) >= 0) break;
-    if (count == RUNAWAY) { report(UNSTABLE, n); break; }
-    u32 v = p->pend;
-    now = p->time;
-    drop(n);
-    if (log_buf) { event = log_n; note(n, v); }
-    if (p->kind >= INNER) { p->shown = (u8)v; continue; }
-    count++;
-    last = now; last_net = n;
-    fire(n, p, v);
+    u32 s = next_slot(), t = now + ((s - now) & (SLOTS - 1));
+    if ((i32)(t - end) >= 0) break;
+    if (info[EVENTS] >= limit) { report(UNSTABLE, slot[s]); break; }
+    now = t;
+    delivering = 1;
+    for (const u32 *b = take_slot(s), *stop = batch + nn; b < stop; b++) {
+      u32 n = *b;
+      Net *p = &net[n];
+      u32 v = p->pend;
+      if (v == NOTHING || p->time != now) continue;    /* another change of this moment has dropped it or put it off */
+      p->pend = NOTHING; npend--;
+      if (log_buf) { event = log_n; note(n, v); }
+      if (p->kind >= INNER) { p->shown = (u8)v; continue; }
+      info[EVENTS]++;
+      last = now; last_net = n;
+      fire(n, p, v);
+    }
+    delivering = 0;
   }
-  info[EVENTS] += count;
 }
 
 static void start(void) {                    /* time and event log start here */
@@ -698,6 +711,7 @@ static void lay_out(void) {
   row_inner = take(sizeof *row_inner * MAX_TYPES * ROWS);
   node = take(sizeof(Node) * (u64)(nn > 4 ? nn : 4)); edge = take(sizeof(Edge) * (u64)(between + STAGE_FETS));
   todo = take(4ull * (nn + 2ull * 0xFFFF));   /* a net works at most 0xFFFF line transistors */
+  batch = take(4ull * nn);
 }
 
 static u32 find(u32 x) {
@@ -1016,10 +1030,8 @@ API u32 t_load(const u8 *file, u8 *memory, u32 size) {
   lay_out();
   for (u32 i = 0; i < INFO_WORDS; i++) info[i] = 0;
   for (u32 i = 0; i < 8; i++) pin[i] = want[i] = 0;
-  log_buf = 0; reference = 0; round_no = 0;
-  for (u32 b = 0; b < BUCKETS; b++) head[b] = 0;
-  for (u32 w = 0; w < BUCKETS / 64; w++) filled[w] = 0;
-  npend = now = 0;
+  log_buf = change_buf = 0; reference = 0; round_no = 0; now = 0;
+  clear_queue();
   return (u32)build();
 }
 
@@ -1038,9 +1050,7 @@ API u32 t_pins(const u32 *ids) {
 API u32 t_inject(const u8 *given) {
   u32 *keep_log = log_buf;
   log_buf = 0;
-  for (u32 b = 0; b < BUCKETS; b++) head[b] = 0;
-  for (u32 w = 0; w < BUCKETS / 64; w++) filled[w] = 0;
-  npend = 0;
+  clear_queue();
   for (u32 i = FIGHTS; i <= GUESSED; i++) info[i] = 0;
   for (u32 n = 0; n < nn; n++) flat[n] = given[n] > HIGH ? UNKNOWN : given[n];
   flat[GND] = LOW; flat[VDD] = HIGH;
@@ -1056,7 +1066,7 @@ API u32 t_inject(const u8 *given) {
   }
   info[MOVED] = npend;
   run(now + SETTLE_LIMIT);
-  if (npend) report(UNSTABLE, earliest());
+  if (npend) report(UNSTABLE, slot[next_slot()]);
   log_buf = keep_log;
   for (u32 n = 0; n < nn; n++) net[n].shown = (u8)value(n);
   return info[GUESSED] + info[MOVED];
@@ -1128,6 +1138,14 @@ API void t_log(u32 *buffer, u32 entries) {
   for (u32 n = 0; n < nn; n++) { net[n].shown = (u8)value(n); cause[n] = NO_CAUSE; }
 }
 API u32 t_log_count(void) { return log_n; }
+
+/* From now on writes the number of every net that changes into a list, for a comparison
+   that need not look at all nets. A net can be on it more than once; nets inside stacks are
+   not. A null list switches it off. */
+API void t_list_changes(u32 *list, u32 entries) { change_buf = entries ? list : 0; change_cap = entries; change_n = 0; }
+
+/* How many changes there were since the last call. If they are more than the list has room for, the rest is missing. */
+API u32 t_changes(void) { u32 n = change_n; change_n = 0; return n; }
 
 /* For the tests: work everything out from zero instead of using tables and masks. */
 API void t_reference(u32 on) {

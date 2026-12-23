@@ -38,6 +38,18 @@ test("the interpreter follows the RISC-V manual where division and shifts are aw
   for (const [text, expected] of Object.entries(cases)) assert.equal(value(text), expected, text);
 });
 
+test("the ways to write a number", () => {
+  const cases = {
+    "180": 180, "007": 7, "1_000": 1000, "12_34_56": 123456, "2147483647": HIGHEST, "-2147483648": LOWEST,
+    "0x0F00": 3840, "0xfF_Ff": 65535, "0x7FFFFFFF": HIGHEST, "0x80000000": LOWEST, "0xFFFFFFFF": -1,
+    "0b0110": 6, "0b1111_0000": 240, ["0b" + "1".repeat(32)]: -1,
+  };
+  for (const [text, expected] of Object.entries(cases)) {
+    const { constants } = compile(`const N = ${text}\nfun main():\n    halt()\n`).debug;
+    assert.equal(constants[0].value, expected, text);
+  }
+});
+
 test("two variables", () => {
   for (const op of OPERATORS) {
     agree(`table numbers words = ${AWKWARD.join(", ")}

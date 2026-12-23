@@ -8,7 +8,7 @@ import { count, duration, length, round } from "./words.js";
 const $ = (id) => document.getElementById(id);
 export const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 const icon = (d) => { const t = document.createElement("template"); t.innerHTML = `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`; return t.content.firstChild; };
-export const ICONS = { close: "M6 6l12 12M18 6L6 18", sound: "M5 10v4h3l4 4V6l-4 4zM15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10", mute: "M5 10v4h3l4 4V6l-4 4zM16 10l4 4M20 10l-4 4" };
+export const ICONS = { close: "M6 6l12 12M18 6L6 18", dive: "M4.5 5h15M7 8.5h10M9.5 12h5M12 12v7.5M9 16.8l3 3 3-3", sound: "M5 10v4h3l4 4V6l-4 4zM15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10", mute: "M5 10v4h3l4 4V6l-4 4zM16 10l4 4M20 10l-4 4" };
 
 /** Shows what went wrong, in words and with the details. Nothing is hidden. */
 export function showError(error) {
@@ -22,6 +22,7 @@ export function showError(error) {
 // Names on the zoom ruler: from this zoom (pixels per lambda) on you can see it.
 const LANDMARKS = [[0.35, "functions"], [1.5, "source lines"], [3.2, "gates"], [11, "transistors"]];
 const BAR_LONGEST = 150;                           // pixels
+const RULER_SIZE = [92, 300];                      // pixels, as in style.css
 const NARROW = 700;                                // pixels; the path is shortened below this width
 const CARD_GAP = 18;                               // pixels between the pointer and the card
 
@@ -45,11 +46,13 @@ export class Ui {
     this.sound.replaceChildren(icon(ICONS.sound));
   }
 
-  /** A button in the upper right corner. */
-  addTool(id, title, run) {
-    const button = el("button", { type: "button", id: `tool-${id}`, title, textContent: title, onclick: run });
+  /** A button in the upper right corner. picture: the path of an icon, which stands for
+   *  the title on small windows. */
+  addTool(id, title, run, picture = null) {
+    const button = el("button", { type: "button", id: `tool-${id}`, title, onclick: run }, ...(picture ? [icon(picture)] : []), el("span", { textContent: title }));
     button.setAttribute("aria-label", title);
-    $("tools").append(button);
+    button.classList.toggle("pictured", !!picture);
+    $("tools").prepend(button);
     return button;
   }
 
@@ -170,23 +173,29 @@ export class Ui {
 
   drawRuler({ z, minZ, maxZ }) {
     this.zoomRange = { minZ, maxZ };
-    const pen = this.rulerPen, w = 74, h = 300, ratio = Math.min(2, devicePixelRatio), key = `${z.toPrecision(4)} ${minZ} ${ratio}`;
+    const pen = this.rulerPen, [w, h] = RULER_SIZE, ratio = Math.min(2, devicePixelRatio), key = `${z.toPrecision(4)} ${minZ} ${ratio}`;
     if (key === this.rulerKey || !this.ruler.offsetParent) return;
     this.rulerKey = key;
     pen.canvas.width = w * ratio; pen.canvas.height = h * ratio;
     pen.setTransform(ratio, 0, 0, ratio, 0, 0);
     const place = (v) => h - 8 - (h - 16) * Math.log(v / minZ) / Math.log(maxZ / minZ);
-    pen.shadowColor = "#000"; pen.shadowBlur = 5;
-    pen.strokeStyle = "rgba(239,231,217,.5)"; pen.lineWidth = 1;
     pen.beginPath();
     const fit = minZ / 0.75;
-    for (let k = 0, v = fit; v <= maxZ * 1.001; k++, v = fit * 2 ** (k / 2)) { const y = Math.round(place(v)) + 0.5; pen.moveTo(w - (k % 2 ? 5 : 9), y); pen.lineTo(w, y); }
-    pen.stroke();
-    pen.font = "400 12px Plate"; pen.textAlign = "right"; pen.textBaseline = "middle";
+    for (let k = 0, v = fit; v <= maxZ * 1.001; k++, v = fit * 2 ** (k / 2)) { const y = Math.round(place(v)) + 0.5; pen.moveTo(w - (k % 2 ? 5 : 9), y); pen.lineTo(w - 1, y); }
+    // A dark line under every light one keeps the scale readable over a bright chip.
+    const stroke = (colour, width) => { pen.strokeStyle = colour; pen.lineWidth = width; pen.stroke(); };
+    stroke("rgba(6,6,8,.55)", 3);
+    stroke("rgba(239,231,217,.62)", 1);
+    pen.font = "400 13px Plate"; pen.textAlign = "right"; pen.textBaseline = "middle"; pen.lineJoin = "round";
     const here = place(z);
-    for (const [v, name] of [[fit, "whole chip"], ...LANDMARKS]) { const y = place(v); pen.fillStyle = `rgba(239,231,217,${0.45 + 0.5 * Math.max(0, 1 - Math.abs(y - here) / 26)})`; pen.fillText(name, w - 13, y); }
-    pen.strokeStyle = "#f8b56a"; pen.lineWidth = 1.5;
-    pen.beginPath(); pen.moveTo(w - 16, here); pen.lineTo(w, here); pen.stroke();
+    for (const [v, name] of [[fit, "whole chip"], ...LANDMARKS]) {
+      const y = place(v);
+      pen.strokeStyle = "rgba(6,6,8,.7)"; pen.lineWidth = 3.5; pen.strokeText(name, w - 19, y);
+      pen.fillStyle = `rgba(239,231,217,${0.62 + 0.38 * Math.max(0, 1 - Math.abs(y - here) / 26)})`; pen.fillText(name, w - 19, y);
+    }
+    pen.beginPath(); pen.moveTo(w - 16, here); pen.lineTo(w - 1, here);
+    stroke("rgba(6,6,8,.8)", 4.5);
+    stroke("#f8b56a", 2);
     this.ruler.setAttribute("aria-valuenow", Math.round(100 * Math.log(z / minZ) / Math.log(maxZ / minZ)));
     this.ruler.setAttribute("aria-valuetext", `${round(z / fit)} times`);
   }

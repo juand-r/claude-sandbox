@@ -12,7 +12,7 @@ import sys
 import control
 import datapath
 import memories
-from netlist import BUILD, Bus, Netlist, problems, report
+from netlist import BUILD, Bus, Netlist, longest_chain, problems, report
 
 # Order of the units in the documentation and, from left to right, on the chip.
 UNITS = ("pc pcinc target imm regs opsel adder compare logic shifter result loadalign storealign "
@@ -82,6 +82,9 @@ def main():
     c.write(os.path.join(BUILD, "netlist.json"))
     print(report(c.as_dict()))
     print(f"{len(c.nets)} nets, {len(c.buses)} described buses")
+    chain = longest_chain(c.as_dict())
+    carry = sum(name.startswith(("adder.carry", "adder.pass_n")) for name in chain)
+    print(f"longest chain: {len(chain)} cells and memory blocks, from {chain[0]} to {chain[-1]}; {carry} of them carry a one through the adder")
 
 
 if __name__ == "__main__":

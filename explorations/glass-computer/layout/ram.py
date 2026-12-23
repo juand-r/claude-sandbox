@@ -1,8 +1,14 @@
 """The RAM, which is also the screen: ram_block() of hw/macros.py as a drawing.
 
-    .venv/bin/python layout/ram.py                      writes the key macros.ram of build/abstract.json, and build/ram.gds
+    .venv/bin/python layout/ram.py                      writes the key macros.ram of build/abstract.json
     .venv/bin/python layout/ram.py check [ROWS COLS]    design rules, and comparison with the schematic
     .venv/bin/python layout/ram.py pictures FOLDER      pictures to look at
+
+For other programs:
+
+    ram_shapes()            (width, height, shapes): the drawing as a list of shapes
+    draw_ram(layout, name)  the same as a KLayout cell made of tiles; checks run on this one
+    abstract()              outline, pins, places of the rows and columns, data for the page
 
 The block is made of tiles that repeat, and of the wires that do not (wiring()):
 
@@ -28,8 +34,10 @@ Which wire runs where:
     m3  left to right: 96 data lines below the array, address lines to the right edge
     m4  up and down: supply over the drivers, taps of the select lines
     m5  the plates of the screen; below them supply bands and select lines
-The word line stays in poly over the whole row. That is slow (see tests/layout/
-test_ram.py for the estimate) but far faster than the clock of this chip.
+The word line stays in poly over the whole row. A real memory would run metal over it,
+because poly is slow, but this chip has time: in a SPICE simulation of the farthest column
+(tests/layout/test_ram.py) the data is there 15 ns after a row begins to open, and the bit
+lines have recovered 60 ns after it closes. Half a clock cycle is 477 ns.
 """
 import json
 import os
@@ -46,7 +54,7 @@ from check import drc, lvs  # noqa: E402
 from macros import RAM_COLS, RAM_ROWS, ram_block  # noqa: E402
 from rules import GRID, LAYERS, METALS, ROW_H, WIRE  # noqa: E402
 from shapes import (draw, flip, label, mirror, new_layout, place, rect, render, square, stack,  # noqa: E402
-                    translate, transpose, write_gds)
+                    translate, transpose)
 
 GND, VDD = "gnd", "vdd"
 HALF = WIRE // 2
@@ -181,7 +189,7 @@ def driver():
 
     r (row line of the decoder) -> rn -> wl. The word line comes in from the left in poly.
     """
-    s = [rect("nwell", -2, 24, 56, CELL_H + TOP)]
+    s = [rect("nwell", 0, 24, 56, CELL_H + TOP)]          # the well of the last cell reaches into it
     s += [rect("m1", 8, -2, DRIVER_W, 2, GND), rect("m1", 0, 50, 51, 54, VDD)]
     s += [rect("m4", 2, 0, 16, CELL_H, GND), rect("m4", 22, 0, 38, CELL_H, VDD)]
     s += stack("ptap", "m4", 12, 0, GND) + stack("ptap", "m1", 40, 0, GND)
@@ -376,8 +384,8 @@ def wiring(rows, cols):
 # ---- the block as shapes, as KLayout cells, as data for others -----------------------------
 
 def ram_shapes(rows=RAM_ROWS, cols=RAM_COLS):
-    """(width, height, shapes) of the whole block, flat, with the node names of ram_block()."""
-    out = []
+    """(width, height, shapes) of the whole block, with the node names of ram_block()."""
+    out = wiring(rows, cols)[0]
     for t in tiles(rows, cols):
         ways = {(mx, my): turn(t.shapes, t, mx, my) for mx in (False, True) for my in (False, True)}
         roles = {s[5] for s in t.shapes}
@@ -386,7 +394,7 @@ def ram_shapes(rows=RAM_ROWS, cols=RAM_COLS):
                 if t.used(i, j):
                     x, y, name = t.x + i * t.dx, t.y + j * t.dy, {role: node(role, i, j) for role in roles}
                     out += [(l, a + x, b + y, c + x, d + y, name[n]) for l, a, b, c, d, n in ways[t.turned(i, j)]]
-    return *size(rows, cols), out + wiring(rows, cols)[0]
+    return *size(rows, cols), list(dict.fromkeys(out))          # neighbours draw what they share twice
 
 
 def turn(shapes, tile, mirrored, flipped):
@@ -413,8 +421,8 @@ def ram_names(rows=RAM_ROWS, cols=RAM_COLS):
     return out + [(layer, x, y, name) for name, points in wiring(rows, cols)[1].items() for layer, x, y in points]
 
 
-def ram_cell(layout, rows=RAM_ROWS, cols=RAM_COLS, name="RAM"):
-    """The block as a KLayout cell made of tiles, with a label on every node."""
+def draw_ram(layout, name="RAM", rows=RAM_ROWS, cols=RAM_COLS):
+    """The same drawing as a new KLayout cell made of tiles, with a label on every node."""
     top = draw(layout, name, wiring(rows, cols)[0])
     for t in tiles(rows, cols):
         child = draw(layout, f"{name}_{t.template}", t.shapes)
@@ -498,7 +506,7 @@ def abstract(rows=RAM_ROWS, cols=RAM_COLS):
 
 def check(rows, cols):
     start = time.time()
-    top = ram_cell(new_layout(), rows, cols)
+    top = draw_ram(new_layout(), rows=rows, cols=cols)
     violations = drc(top)
     print(f"{rows} rows, {cols} columns: {len(violations)} design rule violations, {time.time() - start:.0f} s", flush=True)
     for v in violations:
@@ -512,7 +520,7 @@ def check(rows, cols):
 def pictures(folder):
     """A cell, two pixels with their plates, and the lower right corner of a small block."""
     def show(name, box, layers=LAYERS):
-        render(ram_cell(new_layout(), 8, 32), os.path.join(folder, name), box, layers=layers, names=False)
+        render(draw_ram(new_layout(), rows=8, cols=32), os.path.join(folder, name), box, layers=layers, names=False)
 
     x, y, right = LEFT + 2 * CELL_W, COLUMN_H + 6 * CELL_H, LEFT + 32 * CELL_W
     below_plates = LAYERS[:LAYERS.index("v2")]
@@ -546,10 +554,8 @@ def main(args):
     if args:
         print(__doc__)
         return 2
-    build = os.path.join(ROOT, "build")
-    write(os.path.join(build, "abstract.json"))
-    write_gds(ram_cell(new_layout()), os.path.join(build, "ram.gds"))
-    print("RAM %d x %d, %d pins" % (*size(RAM_ROWS, RAM_COLS), len(wiring(RAM_ROWS, RAM_COLS)[1])))
+    write(os.path.join(ROOT, "build", "abstract.json"))
+    print("macros.ram written: %d x %d, %d pins" % (*size(RAM_ROWS, RAM_COLS), len(wiring(RAM_ROWS, RAM_COLS)[1])))
     return 0
 
 

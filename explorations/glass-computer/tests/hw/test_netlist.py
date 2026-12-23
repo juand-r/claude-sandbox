@@ -5,6 +5,7 @@ and engine G's interface.
 """
 import copy
 import os
+import random
 import re
 import sys
 from collections import Counter
@@ -17,8 +18,8 @@ sys.path[:0] = [HERE, os.path.join(HERE, "..", "..", "hw")]
 import gates  # noqa: E402
 import glass  # noqa: E402
 from native import STATE, Gates  # noqa: E402
-from netlist import dumps, load, problems, report  # noqa: E402
-from programs import RAM, encode  # noqa: E402
+from netlist import dumps, links, load, longest_chain, problems, report  # noqa: E402
+from programs import RAM, encode, random_program, sleeper  # noqa: E402
 
 WIDE = "pc ir imm rs1 rs2 opb sum result target pcplus4 nextpc memrdata loaded storedata time".split()
 SINGLE = "go stall halted fault tick spk taken regwrite memwrite memread".split()
@@ -99,6 +100,8 @@ def test_names_in_the_contract(netlist):
     for name in SINGLE:
         assert bus[name]["width"] == 1
     assert [u["id"] for u in netlist["units"]] == UNITS
+    for u in netlist["units"]:                   # a title and one or two sentences
+        assert u["title"] and len(re.findall(r"\.(?: |$)", u["desc"])) in (1, 2), u["desc"]
     assert set(netlist["ports"]) == {"clk", "reset", "spk", "halted", "fault", *[f"key[{i}]" for i in range(6)]}
     assert {m["name"]: m["kind"] for m in netlist["macros"]} == {"ram": "ram", "tab0": "rom", "tab1": "rom", **{f"rom{b}": "rom" for b in range(16)}}
     for b in netlist["buses"]:
@@ -132,6 +135,23 @@ def test_counts_in_the_readme(netlist):
         unit, cells, transistors = line.split()[:3]
         assert f"| {unit} | {cells} | {transistors} |" in text
     assert f"a list of {len(netlist['cells'])} logic" in text
+    assert f"has {len(longest_chain(netlist))} links" in text
+
+
+def test_longest_chain(netlist):
+    """Every link drives the next one. A second method gives the same length: number the
+    nets so that each is one higher than the highest input of what drives it."""
+    chain, part = longest_chain(netlist), {}
+    for (what, k), both in links(netlist).items():
+        part[netlist["cells"][k][0] if what == "cell" else netlist["macros"][k]["name"]] = both
+    assert all(set(part[a][1]) & set(part[b][0]) for a, b in zip(chain, chain[1:]))
+    height, before = Counter(), None
+    while height != before:
+        before = Counter(height)
+        for inputs, outputs in part.values():
+            for n in outputs:
+                height[n] = max(height[n], 1 + max(height[i] for i in inputs))
+    assert max(height.values()) == len(chain)
 
 
 # ---------------------------------------------------------- engine G's interface
@@ -181,6 +201,39 @@ def test_words_after_run(g, rom):
         start(g, rom)
         assert g.run(n) == n
         assert everything(g) == slow, n
+
+
+def played(g, case, run):
+    """Everything that can be seen in a case of programs.py, looked at after stretches of
+    random length. run(n) carries out n cycles, or fewer, and returns how many."""
+    rng, cycle, seen = random.Random(case["name"]), 0, []
+    g.power_up()
+    g.load(case["rom"], case["tables"])
+    for until, change in [*case["events"], [case["cycles"], {}]]:
+        while cycle < until:
+            n = min(until - cycle, rng.randrange(1, 400))
+            seen.append((run(n), everything(g)))
+            cycle += n                           # a halted machine waits for the next event
+        if "reset" in change:
+            g.set_reset(change["reset"])
+        if "keys" in change:
+            g.set_keys(change["keys"])
+        g.force(change.get("state", {}))
+    return seen
+
+
+def test_run_is_step(g):
+    """g_run does the same as g_step, only faster, and it stops when the machine does. All
+    state and all words are compared, also those that change while the machine sleeps."""
+    for case in [*(random_program(random.Random(k), f"program {k}", 600) for k in range(60)), *(sleeper(random.Random(k), f"sleeper {k}") for k in range(5))]:
+        fast = played(g, case, g.run)
+        lengths = iter([n for n, _ in fast])
+
+        def step(_):
+            n = next(lengths)
+            g.step(n)
+            return n
+        assert played(g, case, step) == fast, case["name"]
 
 
 def test_settle(g):

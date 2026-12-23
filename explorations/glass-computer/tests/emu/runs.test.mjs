@@ -59,6 +59,7 @@ test("a run is played as section 7.6 says", () => {
     }
     const run = record(machine, { program: "random", cycles, keys: keys.filter(([c]) => c <= cycles) });
     assert.deepEqual(run.final, final, `seed ${seed}`);
+    assert.equal(machine.reset, 0, "the machine can go on from there");
     check(machine, run);
     check(new Machine(program), JSON.parse(JSON.stringify(run)));
     whole++;
@@ -93,9 +94,13 @@ test("check notices every difference", () => {
 
 test("a malformed run is refused", () => {
   const machine = new Machine(PROGRAM);
-  for (const [cycles, keys] of [[1, []], [2.5, []], [undefined, []], [100, [[50, 1], [49, 0]]], [100, [[101, 1]]], [100, [[-1, 1]]], [100, [[5.5, 1]]], [100, [[5, 64]]], [100, [[5]]]]) {
-    assert.throws(() => play(machine, { cycles, keys }), RangeError, JSON.stringify([cycles, keys]));
-  }
+  const refused = [
+    [1, [], /cannot have 1 cycles/], [2.5, [], /cannot have 2\.5 cycles/], [undefined, [], /cannot have undefined cycles/],
+    [100, [[50, 1], [49, 0]], /change at cycle 49:/], [100, [[101, 1]], /change at cycle 101:/], [100, [[-1, 1]], /change at cycle -1:/],
+    [100, [[5.5, 1]], /change at cycle 5\.5:/], [100, [[undefined, 1]], /change at cycle undefined:/],
+    [100, [[5, 64]], /key pads: 64/], [100, [[5]], /key pads: undefined/],
+  ];
+  for (const [cycles, keys, message] of refused) assert.throws(() => play(machine, { cycles, keys }), { name: "RangeError", message });
 });
 
 test("all recorded runs of the project", () => {

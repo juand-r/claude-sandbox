@@ -56,16 +56,16 @@ const NUMBER = /[0-9][0-9A-Za-z_]*/y;
 const NAME = /[A-Za-z_][A-Za-z0-9_]*/y;
 const OPERATOR = />>>|<<|>>|<=|>=|==|!=|\+=|-=|\.\.|[-+*/%&|^~<>=()[\]:,]/y;
 
-// Signs from printed mathematics, and what to write instead.
-const PRINTED = { "×": "*", "÷": "/", "≤": "<=", "≥": ">=", "≠": "!=" };
-
-// Things people know from other languages, and what to write in Pane.
+// Things people know from other languages and from mathematics, and what to write in Pane.
+const INSTEAD = {
+  "&&": '"and"', "||": '"or"', "===": "==", "!==": "!=", "<>": "!=", "=>": ">=", "=<": "<=",
+  "×": "*", "÷": "/", "≤": "<=", "≥": ">=", "≠": "!=",
+};
 const FOREIGN = [
-  [new RegExp(`[${Object.keys(PRINTED).join("")}]`, "y"), ([sign]) => `write ${PRINTED[sign]} instead of ${sign}`],
-  [/[\u2212\u2013\u2014]/y, () => "this is a printed dash; type the minus sign of the keyboard instead"],
-  [/&&/y, () => `write "and" instead of &&`],
-  [/\|\|/y, () => `write "or" instead of ||`],
+  [/&&|\|\||===|!==|<>|=>|=<|[×÷≤≥≠]/y, ([sign]) => `write ${INSTEAD[sign]} instead of ${sign}`],
   [/!(?!=)/y, () => `write "not" instead of !`],
+  [/[\u2212\u2013\u2014]/y, () => "this is a printed dash; type the minus sign of the keyboard instead"],
+  [/\?/y, () => "Pane has no ? to choose between two values; write an if and an else block"],
   [/\/[/*]/y, () => "a comment starts with #, and a single / divides"],
   [/\*\*/y, () => "Pane has no ** for powers; multiply, or shift with << for powers of two"],
   [/\+\+/y, () => "write += 1 instead of ++"],
@@ -75,20 +75,23 @@ const FOREIGN = [
   [/[{}]/y, () => "a block is marked by indentation, not by { }"],
   [/\.\.\./y, () => "write two dots, not three: for i in 0..10:"],
   [/\.\d/y, () => "Pane has only whole numbers"],
+  [/\.(?=[A-Za-z_])/y, () => "a name cannot have a dot in it; write _ instead"],
+  [/(?![A-Za-z])\p{Letter}/uy, ([letter]) => `names are made of the letters a to z, digits and _, without ${letter}`],
   [/\t/y, () => "use spaces, not tabs"],
 ];
 
 const LARGEST = 2147483647;
 
 function numberValue(text, line) {
-  const digits = text.replaceAll("_", "").toLowerCase();
-  if (/^(0x[0-9a-f]+|0b[01]+)$/.test(digits)) {
-    const value = Number(digits);
+  const digits = text.toLowerCase();
+  if (!/^(0x[0-9a-f]+(_[0-9a-f]+)*|0b[01]+(_[01]+)*|[0-9]+(_[0-9]+)*)$/.test(digits)) {
+    throw new PaneError(line, `"${text}" is neither a number nor a name; names start with a letter`);
+  }
+  const value = Number(digits.replaceAll("_", ""));
+  if (/^0[xb]/.test(digits)) {
     if (value > 0xFFFFFFFF) throw new PaneError(line, `${text} has more than 32 bits`);
     return value | 0;
   }
-  if (!/^[0-9]+$/.test(digits)) throw new PaneError(line, `"${text}" is neither a number nor a name; names start with a letter`);
-  const value = Number(digits);
   // 2147483648 is right only behind a minus sign. The parser looks after that.
   if (value > LARGEST + 1) throw new PaneError(line, `${text} is too large; numbers go up to ${LARGEST}`);
   return value;
@@ -364,6 +367,7 @@ class Parser {
     if (this.token.kind === "newline") return this.next();
     if (this.is("=")) this.fail("to compare two values write ==; a single = gives a variable a value");
     if (this.is(":")) this.fail("this line opens no block, leave out the colon");
+    if (this.is("if")) this.fail("an if cannot stand inside a line; write an if and an else block");
     if (this.is(")", "]")) this.fail(`there is a ${this.token.text} too many`);
     return this.fail(`${this.found()} does not fit here; the statement was complete before it`);
   }
@@ -403,7 +407,7 @@ class Parser {
         statement.index = this.expression();
         this.closeIndex(name);
       }
-      if (!this.is("=", "+=", "-=")) this.notAnAssignment(name, line);
+      if (!this.is("=", "+=", "-=")) this.notAnAssignment(statement);
       statement.op = this.next().text;
       statement.value = this.expression();
     }
@@ -411,14 +415,17 @@ class Parser {
     return statement;
   }
 
-  notAnAssignment(name, line) {
+  notAnAssignment({ kind, name, line }) {
     if (name === "elseif" || name === "elsif") this.fail(`write "elif" instead of "${name}"`, line);
     if (name === "let" || name === "int") this.fail("a local variable just gets a value: x = 0", line);
     if (name === "pass") this.fail("Pane has no pass; leave the block out", line);
     if (this.is("==")) this.fail(`a single = gives ${name} a value; == only compares`);
+    if (this.is(",")) this.fail("give a value to one variable at a time, each on a line of its own");
     if (this.is("-") && this.tokens[this.at + 1].text === "-") this.fail("write -= 1 instead of --");
-    if (this.token.kind === "newline") this.fail(`this line does nothing; to give ${name} a value write ${name} = 1, to call it write ${name}()`);
-    this.fail(`after "${name}" there should be =, +=, -=, [ or (, not ${this.found()}`);
+    const isElement = kind === "store", isEnd = this.token.kind === "newline";
+    if (isEnd && isElement) this.fail(`this line does nothing; to give an element of ${name} a value write ${name}[0] = 1`);
+    if (isEnd) this.fail(`this line does nothing; to give ${name} a value write ${name} = 1, to call it write ${name}()`);
+    this.fail(`after "${name}${isElement ? "[...]" : ""}" there should be ${isElement ? "=, += or -=" : "=, +=, -=, [ or ("}, not ${this.found()}`);
   }
 
   ifStatement(parent) {

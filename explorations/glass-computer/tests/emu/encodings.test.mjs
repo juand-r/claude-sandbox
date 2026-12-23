@@ -133,11 +133,9 @@ test("LLVM's RV32E disassembler accepts the same words", () => {
 
 test("the disassembler writes what objdump writes", () => {
   const random = new Random(4);
-  const words = wordsPerInstruction(random, 400).filter(word => {
-    if (decode(word) === null) return false;
-    // objdump knows no FENCE with reserved settings.
-    return (word & 0x7F) !== OPCODE_FENCE || (word & 0xF00FFF80) === 0;
-  });
+  const words = wordsPerInstruction(random, 400).filter(word => decode(word) !== null && (word & 0x7F) !== OPCODE_FENCE);
+  // Hardly any random fence is one that objdump knows. These are all of them.
+  for (let sets = 0; sets < 256; sets++) words.push((sets << 20 | OPCODE_FENCE) >>> 0);
   words.push(0x8330000F);                                      // fence.tso
   const folder = mkdtempSync(join(tmpdir(), "glass-objdump-"));
   const file = join(folder, "words.bin");
@@ -155,6 +153,14 @@ test("the disassembler writes what objdump writes", () => {
     assert.equal(disassemble(words[i], 4 * i), theirs);
   });
   console.log(`${words.length} lines`);
+});
+
+test("a fence with reserved settings is shown as the ordinary fence that it acts as", () => {
+  // "Base implementations shall treat all such reserved configurations as FENCE
+  // instructions (with fm=0000)" (chapter RV32I).
+  assert.equal(disassemble(0x8320000F, 0), "fence rw, r");     // the mode of fence.tso with other sets
+  assert.equal(disassemble(0x1330000F, 0), "fence rw, rw");
+  assert.equal(disassemble(0x0F58880F, 0), "fence iorw, ow");  // with register numbers
 });
 
 test("illegal words are shown as data", () => {
@@ -176,6 +182,10 @@ test("encode is the inverse of decode and refuses what does not fit", () => {
     ["lui", { rd: 1, imm: 0x1001 }], ["sw", { rd: 1, rs1: 1, rs2: 1 }], ["mul", { rd: 1, rs1: 1, rs2: 1 }],
   ];
   for (const [name, operands] of refused) assert.throws(() => encode(name, operands), `${name} ${JSON.stringify(operands)}`);
+});
+
+test("operands that are left out are zero", () => {
+  for (const { name, bits } of SPEC) assert.equal(hex(encode(name)), hex(bits), name);
 });
 
 test("the text can be assembled again", () => {

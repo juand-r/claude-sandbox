@@ -179,7 +179,7 @@ def netlist(bits=32, regs=15, banks=16, ram_words=8, seed=1):
     for i in B:
         b.cell(f"memctl.rload[{i}]", "LOAD", "memctl", i, f"ram.rdl[{i}]")
         b.cell(f"memctl.rinv[{i}]", "INV", "memctl", i, f"ram.rdl[{i}]", f"memctl.ram[{i}]")
-        b.cell(f"memctl.ma[{i}]", "AOI22", "memctl", i, f"memctl.ram[{i}]", sel[0](i), f"tabsel.q[{i}]", sel[1](i), f"memctl.ma[{i}]")
+        b.cell(f"memctl.ma[{i}]", "AOI22", "memctl", i, f"memctl.ram[{i}]", sel[0](i), f"tabsel.gbl[{i}]", sel[1](i), f"memctl.ma[{i}]")
         tone = f"tone.p[{i}]" if i < bits // 2 else "tone.p[0]"
         b.cell(f"memctl.mb[{i}]", "AOI22", "memctl", i, f"time[{i}]", sel[2](i), tone, sel[3](i), f"memctl.mb[{i}]")
         b.cell(f"memctl.my[{i}]", "NAND2", "memctl", i, f"memctl.ma[{i}]", f"memctl.mb[{i}]", f"memrdata[{i}]")
@@ -287,7 +287,6 @@ def netlist(bits=32, regs=15, banks=16, ram_words=8, seed=1):
         b.cell(f"romsel.load[{i}]", "LOAD", "romsel", i, f"romsel.gbl[{i}]")
         b.cell(f"romsel.inv[{i}]", "INV4", "romsel", i, f"romsel.gbl[{i}]", f"ir[{i}]")
         b.cell(f"tabsel.load[{i}]", "LOAD", "tabsel", i, f"tabsel.gbl[{i}]")
-        b.cell(f"tabsel.inv[{i}]", "INV", "tabsel", i, f"tabsel.gbl[{i}]", f"tabsel.q[{i}]")
     for r in range(2):
         b.cell(f"tab{r}.sel", "NAND2", "tabsel", -1, f"sum[{min(10, bits - 1)}]", pool[-1 - r], f"tab{r}.seln")
         b.cell(f"tab{r}.en", "INV4", "tabsel", -1, f"tab{r}.seln", f"tab{r}.en")

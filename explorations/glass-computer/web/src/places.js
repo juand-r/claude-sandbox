@@ -6,6 +6,10 @@
 
 export const RAM_BASE = 0x20000, SCREEN_W = 128, SCREEN_H = 144, SCREEN_BYTES = 4608, ROW_BYTES = 32;
 
+const STRAY_X = 0.03, STRAY_Y = 0.01;    // share of a unit's gates on each side that may stand apart from the others
+const JOIN = 48;                         // lambda; gaps between gates of the same unit up to this width are filled
+const NEAR = 240;                        // lambda; three rows of gates
+
 const union = (rects) => {
   if (!rects.length) throw new Error("No rectangles to join");
   return rects.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
@@ -17,7 +21,7 @@ export class Places {
     this.ram = chip.arrayOf("ram", "ram_cell");
     this.banks = [];
     for (const m of chip.macros) if (m.bank !== undefined) this.banks[m.bank] = chip.arrayOf(m.name, "rom_cell");
-    this.unitRect = new Map(chip.units.map((u) => [u.id, [u.x, u.y, u.x + u.w, u.y + u.h]]));
+    this.prepareUnits();
     this.registers = [];                   // [number][bit] -> cell index
     chip.cells.type.forEach((t, i) => {
       if (chip.cells.types[t] !== "REGBIT") return;
@@ -26,6 +30,36 @@ export class Places {
       (this.registers[+m[1]] ??= [])[+m[2]] = i;
     });
     this.setProgram(program);
+  }
+
+  /** Where the gates of each unit are. unitRows: rectangles that follow the gates row by row.
+   *  unitRect: the area without the few gates that stand far from the others. */
+  prepareUnits() {
+    const { cells, units, rowHeight } = this.chip, own = new Map(units.map((u) => [u.id, []]));
+    for (let i = 0; i < cells.count; i++) own.get(cells.unit[i])?.push(i);
+    this.unitRect = new Map(); this.unitRows = new Map();
+    const at = (list, share) => list.sort((p, q) => p - q)[Math.round(share * (list.length - 1))];
+    for (const [id, list] of own) {
+      if (!list.length) throw new Error(`The unit "${id}" has no gates`);
+      const left = (i) => cells.x[i], right = (i) => cells.x[i] + cells.w[i], y = (i) => cells.y[i];
+      this.unitRect.set(id, [at(list.map(left), STRAY_X), at(list.map(y), STRAY_Y), at(list.map(right), 1 - STRAY_X), at(list.map(y), 1 - STRAY_Y) + rowHeight]);
+      const rows = [];
+      for (const i of list.sort((p, q) => y(p) - y(q) || left(p) - left(q))) {
+        const last = rows.at(-1);
+        if (last && last[1] === y(i) && left(i) - last[2] <= JOIN) last[2] = Math.max(last[2], right(i)); else rows.push([left(i), y(i), right(i), y(i) + rowHeight]);
+      }
+      this.unitRows.set(id, rows);
+    }
+  }
+  /** The unit to which the nearest gate belongs, or null when there is none near. */
+  unitAt(x, y) {
+    const { cells, cellGrid } = this.chip;
+    let best = null, least = NEAR;
+    cellGrid.near(x - NEAR, y - NEAR, x + NEAR, y + NEAR, (i) => {
+      const [x0, y0, x1, y1] = this.cellRect(i), d = Math.hypot(Math.max(x0 - x, x - x1, 0), Math.max(y0 - y, y - y1, 0));
+      if (d < least) { least = d; best = cells.unit[i]; }
+    });
+    return this.chip.unitById.get(best) ?? null;
   }
 
   setProgram(program) {
@@ -113,9 +147,10 @@ export class Places {
     return [...found].sort((a, b) => t.x0[a] - t.x0[b] || t.y0[a] - t.y0[b]);
   }
 
-  /** Rectangle for a place name of docs/DIVE.md. */
+  /** Rectangle for a place name of docs/DIVE.md, or for { rect: [x0, y0, x1, y1] }. */
   resolve(place) {
     if (place.whole) return this.whole;
+    if (place.rect) return place.rect;
     if (place.pixel) return this.pixel(...place.pixel);
     if (place.ram !== undefined) return place.bit === undefined ? this.ramBits(place.ram, 0, 8) : this.ramBits(place.ram + (place.bit >> 3), place.bit & 7, 1);
     if (place.variable) return union(this.variable(place.variable, place.index ?? null));

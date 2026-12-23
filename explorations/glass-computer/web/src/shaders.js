@@ -226,7 +226,7 @@ uniform vec4 u_box;                         // the array on the die
 uniform vec2 u_first, u_step, u_group;      // corner of cell (0,0); step; cells per picture
 uniform sampler2DArray u_picture; uniform sampler2D u_lines, u_ram, u_rom;
 uniform int u_row, u_bank, u_kind;          // kind: 0 plain, 1 RAM bits, 2 ROM bits
-uniform float u_columnGain;
+uniform float u_columnGain, u_etch;            // light of the column lines; how much more a one stands out from far
 uniform vec4 u_bases;                       // first texel of the row line, column line and second column line, -1 when absent
 in vec2 v_chip; out vec4 color;
 float line(float base, float index) { return base < 0.0 ? 0.0 : texelFetch(u_lines, ivec2(int(base) + int(index), u_row), 0).r; }
@@ -250,7 +250,7 @@ void main() {
   uv.z = 2.0; vec3 withRow = texture(u_picture, uv).rgb - c;
   uv.z = 3.0; vec3 withCol = texture(u_picture, uv).rgb - c;
   uv.z = 4.0; vec3 withCol2 = texture(u_picture, uv).rgb - c;
-  c += withBit * bit;
+  c = (c + withBit * bit) * (1.0 + u_etch * (bit - 0.35));
   if (u_bases.x >= 0.0) {
     // Several rows may fall into one pixel: take their sum of light, not one of them.
     float n = max(1.0, px.y), first = floor(g.y - 0.5 * n + 0.5), sum = 0.0;

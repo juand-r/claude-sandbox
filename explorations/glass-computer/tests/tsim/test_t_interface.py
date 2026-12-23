@@ -9,10 +9,10 @@ import numpy as np
 import pytest
 from bench import ROOT, Bench
 from flatten import encode, flatten, read, write
-from lockstep import HALF, Lockstep, load_json
+from engine import u32p
+from lockstep import HALF, PADS, Lockstep, load_json
 from test_t_lockstep import case
 
-PINS = ["clk", "reset"] + [f"key[{i}]" for i in range(6)]
 NONE = 0xFFFFFFFF
 
 
@@ -25,8 +25,8 @@ def divider():
     b.cell("NOR2", "off", "reset", "k", "z")
     for i in range(1, 6):
         b.cell("INV", f"unused{i}", f"key[{i}]", f"u[{i}]")
-    t = b.engine(pins=PINS)
-    assert t.inject({**{p: 0 for p in PINS}, "q": 0, "k": 0}) == 0
+    t = b.engine(pins=PADS)
+    assert t.inject({**{p: 0 for p in PADS}, "q": 0, "k": 0}) == 0
     return t
 
 
@@ -75,6 +75,45 @@ def test_log_that_is_too_small():
     assert t.lib.t_log_count() == 5 and t.problems()["log_lost"] > 0
 
 
+def test_list_of_changes():
+    """The list names every net that changes, in the order of the log. Only nets inside stacks
+    are missing. It counts on when there is no room left, and it can be switched off."""
+    t = divider()
+    stacks, room = t.in_stack(), 15
+    changed = np.zeros(room, np.uint32)
+    t.log()
+    t.lib.t_list_changes(changed.ctypes.data_as(u32p), room)
+    most = 0
+    for i in range(8):
+        before = t.values()
+        t.lib.t_set_keys(i & 1)
+        assert t.cycle(20000, 20000) == 0
+        logged = [n for _, n, _, _ in t.events().tolist() if not stacks[n]]
+        count = t.lib.t_changes()
+        assert count == len(logged) and t.lib.t_changes() == 0
+        assert changed[:min(count, room)].tolist() == logged[:room]
+        moved = np.flatnonzero((before != t.values()) & ~stacks)
+        assert set(moved) <= set(logged)
+        most = max(most, count)
+    assert most > room
+    t.lib.t_list_changes(None, 0)
+    assert t.cycle(20000, 20000) == 0 and t.lib.t_changes() == 0
+
+
+def test_second_netlist():
+    """What was on its way in one netlist does not turn up in the next one."""
+    def first_cycle():
+        t = divider()
+        t.log()
+        assert t.lib.t_settle(20000) == 0                 # nothing left over
+        assert t.cycle(20000, 20000) == 0
+        return t, t.events().tolist()
+    t, events = first_cycle()
+    t.lib.t_cycle(100, 1)                                  # stopped in full flight
+    assert t.info["late_low"] > 0
+    assert first_cycle()[1] == events
+
+
 def test_file_format(tmp_path):
     """Section 7.4 of the contract, byte by byte."""
     b = Bench()
@@ -119,7 +158,7 @@ def test_wasm_and_native_are_the_same(tmp_path):
     (tmp_path / "chip.tnet").write_bytes(encode(arrays))
     (tmp_path / "state.bin").write_bytes(state.tobytes())
     (tmp_path / "events.bin").write_bytes(np.concatenate(logs).tobytes())
-    (tmp_path / "run.json").write_text(json.dumps({"pins": [t.ids[p] for p in PINS], "cycles": cycles, "half": HALF}))
+    (tmp_path / "run.json").write_text(json.dumps({"pins": [t.ids[p] for p in PADS], "cycles": cycles, "half": HALF}))
     run = subprocess.run(["node", os.path.join(ROOT, "tests", "tsim", "wasm.mjs"), os.path.join(ROOT, "build", "tsim.wasm"), str(tmp_path)],
                          capture_output=True, text=True)
     assert run.returncode == 0, run.stderr

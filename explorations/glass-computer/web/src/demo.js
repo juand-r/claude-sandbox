@@ -5,13 +5,14 @@
 const START = 2;                                // the first cycle after the reset
 
 export class Demo {
-  constructor(machine, run) { Object.assign(this, { machine, run, on: false }); }
+  /** run: the recording; program: the one it was made with. */
+  constructor(machine, run, program = machine.program) { Object.assign(this, { machine, run, program, on: false }); }
 
   get cycle() { return this.machine.engine.state.time + START; }
 
   /** Power on, and go to `seconds` into the game at once. */
   begin(cycle = START) {
-    this.machine.restart();
+    this.machine.restart(this.program);
     this.on = true;
     this.next = 0;
     this.machine.setKeys(0);

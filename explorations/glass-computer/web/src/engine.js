@@ -45,6 +45,9 @@ class GateEngine {
   /** Runs n cycles. Afterwards `words` holds the settled values of the last one. */
   run(n) { return this.exports.g_run(n); }
   settle() { this.exports.g_settle(); }
+  /** The whole state, to come back to it later with restore(). */
+  save() { return this.exports.memory.buffer.slice(0); }
+  restore(saved) { new Uint8Array(this.exports.memory.buffer).set(new Uint8Array(saved)); }
 }
 
 /** Engine T plays single clock cycles as lists of timed events. */
@@ -67,6 +70,7 @@ export class WaveEngine {
     new Uint8Array(exports.memory.buffer, at, file.length).set(file);
     const size = exports.t_size(at);
     if (!size) throw new Error("The transistor netlist is damaged");
+    this.transistors = new DataView(file.buffer, file.byteOffset).getUint32(12, true);      // section 7.4 of the contract
     const error = exports.t_load(at, need(size), size);
     if (error) throw new Error(`Engine T cannot load the transistors: error ${error}`);
     this.nets = map.length;

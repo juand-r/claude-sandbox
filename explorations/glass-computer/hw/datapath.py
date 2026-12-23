@@ -67,7 +67,7 @@ def jump_target(c, pc, imm):
 def adder(c, a, b, subtract):
     u = c.unit("adder", "Adder",
                "Adds two numbers bit by bit, the way you do on paper: each column hands its carry to the next. "
-               "It also subtracts. The second number then comes in with every bit flipped, and a carry is put in at the right end.")
+               "To subtract, it takes the second number with every bit flipped and puts a carry in at the right end.")
     total = u.wires("sum", WORD, "sum of the two numbers, or their difference")
     carry = u.wires(".carry", range(1, 32), "carry into each bit from the bit to its right", known={0: subtract})
     half, both_n, pass_n = add_row(u, total, a, b, carry, last=31)
@@ -83,11 +83,11 @@ def immediate(c, ir, d):
                "This unit collects the bits and puts them in order.")
     upper = u.make("OR2", ".upper", "high when the instruction carries the upper 20 bits of a number", d.is_lui, d.is_auipc)
     upper_n = u.make("INV", ".upper_n", "opposite of imm.upper", upper)
-    middle = u.make("OR2", ".middle", "high when bits 12 to 19 stand in the instruction", upper, d.is_jal)
-    split = u.make("OR2", ".split", "high when bits 1 to 4 stand on the right, where other instructions name the register to write",
+    middle = u.make("OR2", ".middle", "high when the instruction contains bits 12 to 19 of the number", upper, d.is_jal)
+    split = u.make("OR2", ".split", "high when bits 1 to 4 of the number stand on the right, where other instructions name the register to write",
                    d.is_store, d.is_branch)
-    whole = u.make("NOR2", ".whole", "high when bits 1 to 4 stand next to bits 5 to 10", split, upper)
-    lowest = u.make("NOR2", ".lowest", "high when bit 0 stands next to them too. Jumps and branches have no bit 0", split, middle)
+    whole = u.make("NOR2", ".whole", "high when bits 1 to 4 of the number stand right next to bits 5 to 10", split, upper)
+    lowest = u.make("NOR2", ".lowest", "high when bit 0 of the number stands next to bits 1 to 4. Jumps and branches have no bit 0", split, middle)
     small = u.make("NOR3", ".small", "high for a number of 12 bits, where bit 11 is the sign", upper, d.is_jal, d.is_branch)
     sign = u.copies(".sign", "the leftmost bit of the instruction. It is the sign of the number and fills all bits the number does not reach",
                     ir[31], range(11, 32))
@@ -98,9 +98,9 @@ def immediate(c, ir, d):
     u.drive("MUX2", imm.part(12, 19), sign, ir, u.copies(".take_middle", "high when bits 12 to 19 come from the instruction, low when they repeat the sign",
                                                          middle, range(12, 20)))
     u.drive("NAND3", imm[11],
-            u.make("NAND2", ".sign11_n", "low when bit 11 is one and comes from the sign", sign[11], small, bit=11),
-            u.make("NAND2", ".branch11_n", "low when bit 11 is one and comes from its place in a branch", ir[7], d.is_branch, bit=11),
-            u.make("NAND2", ".jump11_n", "low when bit 11 is one and comes from its place in a jump", ir[20], d.is_jal, bit=11), bit=11)
+            u.make("NAND2", ".sign11_n", "low when bit 11 of the number is one and comes from the sign", sign[11], small, bit=11),
+            u.make("NAND2", ".branch11_n", "low when bit 11 of the number is one and comes from its place in a branch", ir[7], d.is_branch, bit=11),
+            u.make("NAND2", ".jump11_n", "low when bit 11 of the number is one and comes from its place in a jump", ir[20], d.is_jal, bit=11), bit=11)
     u.drive("AND2", imm.part(5, 10), ir.moved(-20), upper_n)
     right_n = u.make("AOI22", ".right_n", "opposite of bits 0 to 4 of the number",
                      ir.part(20, 24).moved(-20), Bus({0: lowest, **{i: whole for i in range(1, 5)}}),
@@ -111,8 +111,8 @@ def immediate(c, ir, d):
 
 def registers(c, clk, ir, d, result, regwrite):
     u = c.unit("regs", "Registers",
-               "Fifteen numbers of 32 bits that the processor has at hand. In every cycle it reads two of them and can change one. "
-               "Register 0 has no cells: reading it gives zero.")
+               "Fifteen numbers of 32 bits that the processor has at hand: in every cycle it reads two of them and can change one. "
+               "A sixteenth, register 0, has no cells and always reads as zero.")
     numbers = range(1, 16)
     line_a = u.shared(".line_a", WORD, "read lines for the first number. The chosen register pulls a line low where it holds a one")
     line_b = u.shared(".line_b", WORD, "read lines for the second number. The chosen register pulls a line low where it holds a one")
@@ -143,18 +143,18 @@ def registers(c, clk, ir, d, result, regwrite):
                       ir.part(7, 10).moved(-7), opened.part(32, 35).moved(-32), bit=-1)
     allowed, _ = u.make("LAT", ".allowed", "high when the instruction writes a register, held while the clock is high", regwrite, opened[36])
     shut = u.make("BUF4", ".shut", "low while a register may be written",
-                  u.make("NAND2", ".shut_early", "low while a register may be written, before the driver", ck, allowed))
+                  u.make("NAND2", ".shut_early", "low while a register may be written. regs.shut is a stronger copy", ck, allowed))
     other = u.make("NAND4", ".write_n", "low for the register to write", *codes(rd, rd_n, numbers), bit=-1)
     write = u.make("BUF4", ".write", "word lines. A register takes the new number while its line is high",
-                   u.make("NOR2", ".write_early", "word lines before their drivers", other, shut, bit=-1), bit=-1)
+                   u.make("NOR2", ".write_early", "word lines of the registers, still weak. regs.write are the strong copies", other, shut, bit=-1), bit=-1)
     new = u.make("INV4", ".new", "bit lines that carry the new number to all registers", data_n)
     new_n = u.make("INV4", ".new_n", "bit lines that carry the opposite of the new number", data)
 
     for r in numbers:
         for i in WORD:
             u.place("REGBIT", f".x{r}[{i}]", [write[r], read_a[r], read_b[r], new[i], new_n[i], line_a[i], line_b[i]], i)
-    return (u.make("INV", "rs1", "first number: the register named first in the instruction", line_a),
-            u.make("INV", "rs2", "second register named in the instruction", line_b))
+    return (u.make("INV", "rs1", "first number to work with: what is in the register that the instruction names first", line_a),
+            u.make("INV", "rs2", "what is in the register that the instruction names second", line_b))
 
 
 def second_operand(c, rs2, imm, d):
@@ -172,7 +172,7 @@ def second_operand(c, rs2, imm, d):
 
 def comparison(c, difference, signs_equal, carry_out, funct3, d):
     u = c.unit("compare", "Comparison",
-               "Looks at the difference of the two numbers. They are equal if all its bits are zero. The last carry and the signs "
+               "Looks at the difference of the two numbers: if all its bits are zero they are equal, and the last carry and the signs "
                "tell which one is less. This also decides whether a branch is taken.")
     pair = u.make("NOR2", ".pair", "high when two neighbouring bits of the difference are zero",
                   every(difference, range(0, 32, 2)), every(difference.moved(-1), range(0, 32, 2)))
@@ -186,7 +186,7 @@ def comparison(c, difference, signs_equal, carry_out, funct3, d):
     unsigned = u.make("MUX2", ".unsigned", "high when the numbers are taken without a sign", funct3[0], funct3[1], d.is_branch)
     direct = u.make("OR2", ".direct", "high when no carry means less, low when it is the other way round", signs_equal, unsigned)
     less = u.make("XOR2", ".less", "high when the first number is less than the second", carry_out, direct)
-    holds = u.make("MUX2", ".holds", "high when the numbers are equal, or less, whichever the branch asks about", equal, less, funct3[2])
+    holds = u.make("MUX2", ".holds", "high when the numbers are equal, or when the first is less, whichever the branch asks about", equal, less, funct3[2])
     condition = u.make("XOR2", ".condition", "high when the condition of the branch is true", holds, funct3[0])
     taken = u.make("NAND2", "taken", "high when the program goes on somewhere else: a jump, or a branch whose condition is true",
                    u.make("NAND2", ".branch_n", "low when a branch is taken", d.is_branch, condition), d.link_n)
@@ -204,7 +204,7 @@ def bit_logic(c, a, b):
 def shifter(c, number, distance, left, arithmetic):
     u = c.unit("shifter", "Shifter",
                "Moves all bits of a number to the left or to the right. Five rows of switches turn the word around by "
-               "1, 2, 4, 8 and 16 places. A mask then blanks the bits that came in again at the other end.")
+               "1, 2, 4, 8 and 16 places, and a mask blanks the bits that came in again at the other end.")
     # The word is always turned to the right. To move n places to the left it is
     # turned by 32 - n, which is n with its bits flipped above the lowest one.
     some = u.wires(".some", range(2, 6), "high when any lower bit of the distance is one", known={1: distance[0]})
@@ -237,7 +237,7 @@ def shifter(c, number, distance, left, arithmetic):
     keep = u.wires(".keep", WORD, "high where the turned word is used, low where it is blanked")
     u.drive("INV", keep[0], swap[0], bit=0)
     u.drive("XOR2", keep.part(1, 31), inside, swap)
-    fill = u.make("AND2", ".fill_bit", "what goes into the blanked bits: a copy of the sign, or zero, before the drivers", arithmetic, number[31])
+    fill = u.make("AND2", ".fill_bit", "what goes into the blanked bits: a copy of the sign, or zero. shifter.fill are stronger copies", arithmetic, number[31])
     return u.make("MUX2", ".out", "the number after the move",
                   u.copies(".fill", "what goes into the blanked bits: a copy of the sign, or zero", fill, WORD), word, keep)
 
@@ -297,7 +297,7 @@ def load_align(c, d, ram_line, table_line, time, tone_period, keys, address, fun
     byte = u.make("BUF4", ".byte", "high when a single byte was asked for", d.is_byte)
     top = u.make("MUX2", ".top", "leftmost bit of the byte or half word", half[15], loaded[7], byte)
     fill = u.copies(".fill", "what goes into the empty bits on the left: a copy of the sign, or zero",
-                    u.make("AND2", ".fill_bit", "what goes into the empty bits on the left: a copy of the sign, or zero, before the drivers", top, funct3_n[2]), range(8, 32))
+                    u.make("AND2", ".fill_bit", "what goes into the empty bits on the left: a copy of the sign, or zero. loadalign.fill are stronger copies", top, funct3_n[2]), range(8, 32))
     u.drive("MUX2", loaded.part(8, 15), half, fill, byte)
     u.drive("MUX2", loaded.part(16, 31), fill, word, u.copies(".whole", "high when a whole word was asked for", d.is_word, range(16, 32)))
     return loaded

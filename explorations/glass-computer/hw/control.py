@@ -48,10 +48,10 @@ def decoder(c, ir):
 
     # Three bits, funct3, tell apart the instructions of one kind.
     d.funct3, d.funct3_n = ir.part(12, 14).moved(-12), ir_n.part(12, 14).moved(-12)
-    f = u.make("NOR3", ".funct3", "one line for each value of the three bits that tell apart the instructions of one kind",
+    f = u.make("NOR3", ".funct3", "the function code, bits 12 to 14 of the instruction, which tell apart the instructions of one kind. One line for each value",
                *codes(d.funct3_n, d.funct3, range(8)), bit=-1)
-    asks_shift = u.make("OR2", ".asks_shift", "high when these three bits ask for a shift, if the instruction is arithmetic", f[1], f[5])
-    asks_less = u.make("OR2", ".asks_less", "high when these three bits ask for a comparison, if the instruction is arithmetic", f[2], f[3])
+    asks_shift = u.make("OR2", ".asks_shift", "high when the function code asks for a shift, provided that the instruction is arithmetic", f[1], f[5])
+    asks_less = u.make("OR2", ".asks_less", "high when the function code asks for a comparison, provided that the instruction is arithmetic", f[2], f[3])
     d.is_byte = u.make("NOR2", ".is_byte", "high when a load or store moves one byte", ir[12], ir[13])
     d.byte_n = u.make("INV", ".byte_n", "opposite of decode.is_byte", d.is_byte)
     d.is_word, d.word_n = ir[13], ir_n[13]
@@ -93,7 +93,7 @@ def decoder(c, ir):
                              u.make("NOR2", ".no_load_jalr", "high when the instruction is neither a load nor a jump to a register", d.is_load, d.is_jalr)))
     code_ok = u.make("AOI22", ".code_ok", "high unless a branch, a fence or a jump to a register has a function code that does not exist",
                      u.make("OR2", ".jalr_fence", "high for instructions that have only one valid function code", d.is_jalr, d.is_fence),
-                     u.make("INV", ".funct3_some", "high when the function code is not zero", f[0]), d.is_branch, asks_less)
+                     u.make("INV", ".funct3_some", "high when the function code, bits 12 to 14 of the instruction, is not zero", f[0]), d.is_branch, asks_less)
     size_ok = u.make("AOI22", ".size_ok", "high unless a load or store asks for something other than 1, 2 or 4 bytes", d.is_load,
                      u.make("NOR2", ".load_size_bad", "high when the function code is not one of a load", ir_n[13],
                             u.make("NOR2", ".signed_even", "high when bits 12 and 14 of the instruction are zero", ir[12], ir[14])),
@@ -114,10 +114,10 @@ def decoder(c, ir):
     # The three system instructions are fixed words. All have these bits zero.
     zeros = u.make("NOR3", ".zeros", "high when three bits are zero that must be zero in a system instruction",
                    *[Bus(enumerate(ir[i] for i in bits)) for bits in ((24, 19, 16, 11, 9), (25, 21, 17, 15, 8), (26, 23, 18, 10, 7))], bit=-1)
-    system_n = u.make("NAND2", ".system_n", "low for a system instruction with all these zeros", d.is_system,
+    system_n = u.make("NAND2", ".system_n", "low for a system instruction in which every bit is zero that must be zero", d.is_system,
                       u.make("NOR2", ".zero", "high when all bits are zero that must be zero in a system instruction",
-                             u.make("NAND4", ".zero1_n", "low when half of these bits are zero", zeros[0], zeros[1], zeros[2], left_a),
-                             u.make("NAND4", ".zero2_n", "low when the other half of these bits are zero", zeros[3], zeros[4], f[0],
+                             u.make("NAND4", ".zero1_n", "low when the first half of the bits are zero that must be zero in a system instruction", zeros[0], zeros[1], zeros[2], left_a),
+                             u.make("NAND4", ".zero2_n", "low when the second half of the bits are zero that must be zero in a system instruction", zeros[3], zeros[4], f[0],
                                     u.make("INV", ".bit30_n", "high when bit 30 of the instruction is zero", ir[30]))))
     d.is_wfi = u.make("NOR2", ".is_wfi", "high for the instruction that sleeps until the next tick (wfi)", system_n,
                       u.make("NAND3", ".sleep_code_n", "low when bits 20, 22 and 28 of the instruction are one", ir[20], ir[22], ir[28]))
@@ -200,7 +200,7 @@ TICK_BIT = 14                  # a tick comes when bits 0 to 13 of the clock cou
 
 def timer(c, clk, reset):
     u = c.unit("timer", "Clock counter",
-               "Counts clock cycles. Every 16384th cycle gives a tick, which wakes the machine when it sleeps. That is 64 times a second.")
+               "Counts clock cycles. Every 16384th cycle, 64 times a second, gives a tick that wakes the machine when it sleeps.")
     time, time_n = u.state("time", WORD, "number of clock cycles since the last reset")
     more, carry = plus_one(u, ".more", "clock counter plus one", time, time_n)
     following = u.make("AND2", ".in", "what the clock counter takes at the end of the cycle", more,
@@ -211,7 +211,7 @@ def timer(c, clk, reset):
 
 def tone_generator(c, clk, reset, number, write):
     u = c.unit("tone", "Tone generator",
-               "Makes the sound. A counter runs down to zero, flips the speaker line and starts again. The higher it starts, the lower the tone.")
+               "Makes the sound: a counter runs down to zero, flips the speaker line and starts again. The higher it starts, the lower the tone.")
     bits = range(16)
     period, period_n = u.state("tone_p", bits, "where the tone counter starts: half a period of the tone, minus one. Zero is silence")
     count, count_n = u.state("tone_c", bits, "tone counter: clock cycles until the speaker line may flip")

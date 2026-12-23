@@ -53,7 +53,7 @@ the whole circuit.
 
 The longest chain of cells runs from the program counter to the bit lines of the
 registers and has 113 links, two of them memory blocks. 62 links are the carry that
-walks through the adder.
+walks through the adder. `hw/glass.py` works these numbers out.
 
 ### The clock
 
@@ -155,9 +155,9 @@ around it, `gates_frame.c`, has the memory blocks and the interface.
 5. For a carry the C code makes a guess with one ordinary addition. Then it evaluates
    all gates of the chain with this guess, again and again, until no carry changes.
    The loop ends only when every gate of the chain agrees with its inputs, so the
-   result comes from the gates and not from the guess. A test puts in a guess that is
-   nearly always wrong and gets the same results. The real guess was right every time
-   in the 419616 cases that were counted.
+   result comes from the gates and not from the guess. Two tests look at this. One puts
+   in a guess that is nearly always wrong and gets the same results. The other makes the
+   engine stop if the real guess is ever wrong, and it never is.
 6. The gates between the latches and the registers are evaluated a second time with
    the clock high, because that is when a register is written.
 
@@ -177,7 +177,7 @@ cycles, also when the machine has halted, and writes all words in each of them.
 There is one place where engine G does not follow the gates. While the machine sleeps
 and the keys have settled, only the time and the tone generator change, and `g_run`
 moves them ahead by a formula. The tests compare this with engine E, and with
-`g_step`, which has no such short cut.
+`g_step`, which has no such short cut: all state and all words must be the same.
 
 In node, programs that never sleep run at 7.7 to 8.5 million cycles per second of
 processor time, and at 4.0 to 4.2 million if all words are written in every cycle
@@ -193,6 +193,7 @@ All of these are in `tests/hw/`.
 | file | compares | finds |
 |---|---|---|
 | `test_netlist.py` | the netlist with the rules and names of the contract | inputs tied to a supply, nets with two drivers or too many gates, loops, missing names |
+| the same file | `g_run` with `g_step`: all state and all words | mistakes in the frame of engine G |
 | `check_scalar.py` | engine G with `scalar.py`: every net, every cycle, and all state | mistakes of the generator |
 | `lockstep.mjs` | engine G with engine E: all state after every cycle | mistakes in the circuit |
 | `images.test.mjs` | the same, for the official RISC-V tests and for compiled programs | the same |
@@ -204,14 +205,26 @@ All of these are in `tests/hw/`.
 the cells one by one from the expressions in `cells.py`, and treats flip-flops as the
 six cross-coupled gates they are made of. The clock really goes up and down.
 
-`programs.py` makes the test cases. Some are programs that mostly make sense, with
-loops, jumps, sleep and a fault now and then. Others are unrelated instructions, each
-with a random state made for it. A third kind takes every instruction and inverts
-each single bit and each pair of bits of its word.
+`programs.py` makes the test cases, of five kinds:
 
-The third kind is there because of a mistake that these tests found. The decoder did
-not look at bit 30 of the system instructions, so the illegal word 0x50500073 put the
-machine to sleep. Random cases met it only by luck.
+1. programs that mostly make sense, with loops, jumps, sleep and a fault now and then;
+2. unrelated instructions, each with a random state made for it;
+3. every instruction with each single bit and each pair of bits of its word inverted;
+4. every load and store at the first and last word of each memory and at each device, at
+   the words just outside, and at every address that differs from these in one bit;
+5. a machine that only sleeps, while keys, tones, resets and the clock counter change
+   around it. This is for the short cut in `g_run`.
+
+The third and the fourth kind leave nothing to luck. The third is there because of a
+mistake that these tests found. The decoder did not look at bit 30 of the system
+instructions, so the illegal word 0x50500073 put the machine to sleep. Random cases met
+it only by chance. The fourth is there because no random case stored a byte in the tone
+register any more after a small change in the tests.
+
+The comparison with engine E also checks its own reach. It sorts all cycles by what
+happened in them: which instruction, a branch taken or not, which memory, a fault or not.
+The list must be exactly the one that follows from the contract. For example, `lw KEYS`
+and `lb KEYS, fault` must occur, and `lw KEYS, fault` must not.
 
 ### Do the tests reach every gate?
 

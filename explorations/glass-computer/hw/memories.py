@@ -33,7 +33,7 @@ def bank_lines(c, u, block, chosen_n, row, row_n, lines, what):
 def program_memory(c, pc, pc_n):
     u = c.unit("romsel", "Program memory",
                "The program counter picks one of 16 banks of the program memory and one of 256 rows in it. "
-               "That row is the instruction: it pulls down one line for every one in it.")
+               "That row is the instruction: wherever it has a one, it pulls a line down.")
     bank = u.make("BUF4", ".bank", "number of the bank to read", pc.part(10, 13).moved(-10), bit=-1)
     bank_n = u.make("BUF4", ".bank_n", "opposite of the number of the bank to read", pc_n.part(10, 13).moved(-10), bit=-1)
     chosen_n = u.make("NAND4", ".chosen_n", "low for the bank that is read", *codes(bank, bank_n, range(ROM_BANKS)), bit=-1)
@@ -96,7 +96,8 @@ def memory_control(c, d, clk, address):
 
     # Devices.
     read_device = u.make("AND2", ".read_device", "high when a device is read", d.is_load, in_devices)
-    d.read_keys = u.make("AND2", ".read_keys", "high when the keys are read", read_device, u.make("AND2", ".first", "high when bits 2 and 3 of the address are both zero, as in the address of the keys", a_n[2], a_n[3]))
+    d.read_keys = u.make("AND2", ".read_keys", "high when the keys are read", read_device,
+                         u.make("AND2", ".first", "high when bits 2 and 3 of the address are both zero, as in the address of the keys", a_n[2], a_n[3]))
     d.read_time = u.make("AND2", ".read_time", "high when the clock counter is read", read_device, a[2])
     d.read_tone = u.make("AND2", ".read_tone", "high when the tone register is read", read_device, a[3])
     d.write_tone = u.make("AND2", ".write_tone", "high when the tone register is written", d.memwrite, in_devices)
@@ -121,7 +122,7 @@ def ram(c, u, d, clk, address, address_n, in_ram, uses, enable, data, data_n):
         pins.update({f"{pin}[{k}]": line[k] for k in PINS})
     low = u.make("INV", ".clock_low", "high while the clock is low", clk)
     pins["dis"] = u.make("BUF4", ".dis", "high while no row of the RAM may open",
-                         u.make("NAND2", ".closed", "high while no row of the RAM may open, before the driver", ram_on, low))
+                         u.make("NAND2", ".closed", "high while no row of the RAM may open. memctl.dis is a stronger copy", ram_on, low))
 
     words = range(RAM_WORDS_PER_ROW)
     word = u.make("NOR3", ".word", "one line for each word of a row: which one is meant", *codes(address_n.part(2, 4), address.part(2, 4), words), bit=-1)

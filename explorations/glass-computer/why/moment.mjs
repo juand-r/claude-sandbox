@@ -1,5 +1,4 @@
-// The moment at which two runs are compared, and how a run without some step gets there
-// (docs/WHY.md, section 5).
+// What is looked at when two runs are compared, and when (docs/WHY.md, section 5).
 //
 // The program works after each tick and then sleeps. While it works, the screen can be
 // half painted. So runs are compared at rest: in the last cycle before a tick, if the
@@ -9,13 +8,39 @@
 //   const world = without(history, change, moment);
 //   world?.screen[128 * y + x]                    colour of a pixel without the step, 0 to 3
 
-import { decode, TICK_CYCLES } from "../emu/machine.mjs";
+import { decode, RAM_BASE, TICK_CYCLES } from "../emu/machine.mjs";
 import { replay } from "./history.mjs";
 
-export const WIDTH = 128, HEIGHT = 144;
+export const WIDTH = 128, HEIGHT = 144, LINE_BYTES = 32;
+const PIXELS_PER_BYTE = 4, WORD = 4;
 /** For so many more ticks a run may go on working before the comparison is given up. */
 export const PATIENCE = 16;
-const BYTES_PER_LINE = 32, PIXELS_PER_BYTE = 4;
+
+// ---- what
+
+/** What a question is about: { address, mask, look }. mask: its bits, the lowest bit of the
+ *  byte at `address` first. look(machine): the colour of the pixel, 0 to 3, or the value of
+ *  the variable. subject: { x, y }, or { name, index } with index null for a single variable. */
+export function targetOf(program, { x, y, name, index }) {
+  if (name === undefined) {
+    const isOnScreen = Number.isInteger(x) && x >= 0 && x < WIDTH && Number.isInteger(y) && y >= 0 && y < HEIGHT;
+    if (!isOnScreen) throw new RangeError(`there is no pixel ${x}, ${y}`);
+    const offset = LINE_BYTES * y + Math.floor(x / PIXELS_PER_BYTE), shift = 2 * (x % PIXELS_PER_BYTE);
+    return { address: RAM_BASE + offset, mask: 3 << shift, look: ({ ram8 }) => ram8[offset] >>> shift & 3 };
+  }
+  const symbol = program.globals.find(g => g.name === name);
+  if (!symbol) throw new RangeError(`the program has no global variable "${name}"`);
+  if (symbol.array !== (index !== null)) throw new RangeError(symbol.array ? `${name} is an array and needs an index` : `${name} is no array`);
+  if (symbol.array && !(Number.isInteger(index) && index >= 0 && index < symbol.count)) throw new RangeError(`there is no ${name}[${index}]`);
+  const { addr, elem } = symbol, address = addr + elem * (index ?? 0);
+  return { address, mask: elem === WORD ? -1 : 2 ** (8 * elem) - 1, look: machine => valueAt(machine, address, elem) };
+}
+
+/** An element of 1, 2 or 4 bytes of the RAM. Only the last kind can be negative. */
+export function valueAt({ ram8, ram16, ramS32 }, address, size) {
+  const offset = address - RAM_BASE;
+  return size === 1 ? ram8[offset] : size === 2 ? ram16[offset >>> 1] : ramS32[offset >>> 2];
+}
 
 /** The colours of all pixels, line by line, 0 to 3. */
 export function screenOf({ ram8 }) {
@@ -23,6 +48,8 @@ export function screenOf({ ram8 }) {
   for (let i = 0; i < screen.length; i++) screen[i] = ram8[i >>> 2] >>> 2 * (i & 3) & 3;
   return screen;
 }
+
+// ---- when
 
 /** Is the work done? The program sleeps, or it has come to its end. */
 export function isAtRest(machine) {
@@ -52,11 +79,13 @@ export function momentOf(history, asked) {
   return { cycle: machine.cycle, asked, isRest, screen: screenOf(machine), machine };
 }
 
+/** The first cycle that a change or a list of changes (see replay) can make different. */
+export const beginOf = change => Math.min(...[change].flat().map(c => c.press?.down ?? c.skipWriteAt ?? c.writeAt ?? c.flipAt));
+
 /** The world at a moment as it would be with a change (see replay): { screen, machine }, or
  *  null if there is no such moment: the run stops with a fault or does not come to rest. */
 export function without(history, change, moment) {
-  const from = Math.min(...[change].flat().map(c => c.press?.down ?? c.skipWriteAt ?? c.writeAt ?? c.flipAt));
-  const run = replay(history, change, from), { machine } = run;
+  const run = replay(history, change, beginOf(change)), { machine } = run;
   run.advanceTo(moment.cycle);
   const isThere = moment.isRest ? isAtRest(machine) || goToRest(machine, cycle => run.advanceTo(cycle)) : !run.faulted;
   return isThere && run.missed === 0 ? { screen: screenOf(machine), machine } : null;

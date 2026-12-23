@@ -1,34 +1,39 @@
 """The program memory bank: 256 instructions of 32 bits, one instruction to a row.
 
-It is the block rom_bank(words) of hw/macros.py. The tables of a program are kept
-in the same block. Row 0 is at the top, bit 0 at the left.
+It is the block rom_bank(words) of hw/macros.py. Two more banks of the same kind hold
+the tables of the program. Row 0 is at the top, bit 0 at the left.
 
     y                                                            (pins at the bottom)
     2144 +--------+--------------------------+----------------------------------+
          | supply | ground                   | loads of the columns             |  head
     2096 +--------+--------------------------+----------------------------------+
          | loads  | row decoder: 8 times     | row 0     bit 0 ... bit 31       |  g
-         | of the | ground, at[k], ground,   | row 1                            |  n
+         | of the | a ground line, at[k],    | row 1                            |  n
          | rows,  | ac[k]                    | ...                              |  d
          | dis    |                          | row 255                          |
       48 +--------+--------------------------+----------------------------------+
          | pins dis, at, ac                  | en, pass transistors, pins gbl   |  foot
        0 +--------+--------------------------+----------------------------------+
-         0        56                         200                                464  x
+         0        56                         199                                464  x
 
 A bit is 8 x 8. Its row line runs across it in poly, its column line down in m2.
-A one is a transistor under the crossing: from the column contact through the row
-line to a ground line in m1. A zero is the crossing without the transistor. Two
-rows share their column contacts, the next two their ground line, so odd rows are
-even rows upside down.
+A one is a transistor under the row line, from a contact of the column line to a
+ground line in m1. A zero is the same place without the transistor. Two rows share
+their column contacts, the next two their ground line, so odd rows are even rows
+upside down.
 
 The decoder is the same fabric turned by a quarter: address lines down in poly,
 ground lines down in m1, row lines across in m2. A row has one transistor for each
 address bit, on the line that is high when the address is a wrong one. So exactly
 one row stays high.
 
+In both planes the m2 line runs beside the transistors and covers only a quarter of
+them. So the program can be seen from above: a one is a transistor, a zero a gap.
+
 pins_at says at which short edge the signal pins are. With "top" the foot and the
 head change places and are turned upside down. The rows stay as they are.
+
+Two banks may touch, in any orientation. Standard cells must stay 8 away.
 
     rom_shapes(words, pins_at)            the drawing as a list of shapes
     draw_rom(layout, name, words, ...)    the same as a KLayout cell made of tiles
@@ -45,7 +50,7 @@ sys.path[:0] = [HERE, os.path.join(HERE, "..", "hw")]
 from cells import GND, L_LOAD, VDD                                     # noqa: E402
 from macros import ROM_BITS, ROM_ROWS                                  # noqa: E402
 from rules import CONT_SIZE, GRID, WIRE                                # noqa: E402
-from shapes import draw, finger, flip, label, mirror, place, rect, square, stack, transpose  # noqa: E402
+from shapes import draw, finger, flip, label, mirror, place, rect, square, stack, translate, transpose  # noqa: E402
 
 ABSTRACT = os.path.join(HERE, "..", "build", "abstract.json")
 
@@ -58,12 +63,16 @@ H = TOP + EDGE
 
 # Centres of vertical lines, and where the two planes begin.
 X_VDD, X_LOAD, X_DIS, X_DECODER = 12, 25, 52, 56
-X_ROW_CONTACT, X_EN, X_BITS, X_GND = 192, 196, 200, 460
+X_ROW_CONTACT, X_EN, X_GND = 192, 196, 460
+X_PINS = 200                               # from here one pin gbl and one pass transistor every P, on the routing grid
+X_BITS = X_PINS - 1                        # 1 further left, or the last column line would come too close to the supply pins
+X_END = X_BITS + ROM_BITS * P
+X_BUS = 457                                # left edge of the ground bus at the right; X_GND is where its contacts stand
 SUPPLY_PINS = range(180, TOP, 256)         # heights of the supply pins, each in the middle of a row
 
 
 def x_of_bit(k):
-    """Left edge of column k; the column line is centred P / 2 further right."""
+    """Left edge of column k. A transistor in it is centred P / 2 further right."""
     return X_BITS + P * k
 
 
@@ -77,76 +86,102 @@ def x_of_ground(k):
     return X_DECODER + 2 * P * k
 
 
-# ---- tiles --------------------------------------------------------------------
-# Nodes in tiles are roles: "r" is the row line of the row in which the tile is put.
-# ROLES below turns them into node names.
+# ---- the fabric of both planes ---------------------------------------------------
+# Drawn for the decoder, where the m2 lines run from left to right. transpose() turns
+# it for the bits. A row is 8 high: its contacts stand at height 4, its vias at 5, and
+# its m2 line runs from 5 to 8. Every piece of m1 or m2 on a row line then stays between
+# 2 and 8, and the gap to the next row is 3, the smallest that is allowed.
 
 def cut(layer, x, y, node):
     return square(layer, x, y, CONT_SIZE, node)
 
 
-def up_to_m2(x, y, node):
-    """What stands on a contact between a diffusion and a line in m2."""
-    return [cut("cont", x, y, node), square("m1", x, y, WIRE, node), cut("v1", x, y, node)]
+def line(x0, x1, y, node):
+    """The m2 line beside contacts at height y."""
+    return rect("m2", x0, y + 1, x1, y + 4, node)
+
+
+def to_line(x, y, node):
+    """From a contact at (x, y) up to the m2 line beside it."""
+    return [cut("cont", x, y, node), rect("m1", x - 2, y - 2, x + 2, y + 3, node),
+            cut("v1", x, y + 1, node), square("m2", x, y + 1, WIRE, node)]
+
+
+def ground_bus(y0, y1):
+    """A piece of the bus at the right edge, to which all ground lines lead."""
+    return rect("m1", X_BUS, y0, X_GND + 2, y1, GND)
 
 
 def diffusion(shapes):
+    """A transistor without its gate, for places where a long poly line is the gate of many."""
     return [s for s in shapes if s[0] != "poly"]
 
 
-# One bit in an even row. The row line, half of the ground line, the column line.
-ZERO = [rect("poly", 0, 3, 8, 5, "r"), rect("m1", 0, 6, 8, 8, GND), rect("m2", 2, 0, 6, 8, "bl")]
+def pull_down(gate, node):
+    """The transistor: from a contact of the m2 line at x = 0, under a poly line at 4, to a ground line at 8."""
+    return diffusion(finger("n", 4, 2, 6, gate, node, GND)) + [cut("cont", 8, 4, GND)]
 
-# What a one adds: a transistor from the column contact below to the ground line above.
-BIT = (diffusion(transpose(finger("n", 4, 2, 6, "r", "bl", GND)))
-       + up_to_m2(4, 0, "bl") + [cut("cont", 4, 8, GND)])
+
+# ---- tiles --------------------------------------------------------------------
+# Nodes in tiles are roles: "r" is the row line of the row in which the tile is put.
+# ROLES below turns them into node names.
+
+# One bit in an even row: the row line, the lower half of the ground line, the column line.
+ZERO = transpose([rect("poly", 3, 0, 5, P, "r"), rect("m1", 6, 0, 8, P, GND), line(0, P, 4, "bl")])
+
+# What a one adds.
+BIT = transpose(pull_down("r", "bl") + to_line(0, 4, "bl"))
 
 # One row and one address bit of the decoder. Exactly one of the two transistors is there.
-DECODER = [rect("m1", 0, 0, 2, 8, GND), rect("poly", 3, 0, 5, 8, "at"), rect("poly", 11, 0, 13, 8, "ac"),
-           rect("m1", 14, 0, 16, 8, GND), rect("m2", 0, 2, 16, 6, "r")] + up_to_m2(8, 4, "r")
-DECODER_AT = diffusion(finger("n", 4, 2, 6, "at", GND, "r")) + [cut("cont", 0, 4, GND)]
-DECODER_AC = [s[:5] + ("ac" if s[5] == "at" else s[5],) for s in mirror(DECODER_AT, 16)]
+DECODER = [rect("m1", 0, 0, 2, P, GND), rect("poly", 3, 0, 5, P, "at"), rect("poly", 11, 0, 13, P, "ac"),
+           rect("m1", 14, 0, 16, P, GND), line(0, 2 * P, 4, "r")] + to_line(8, 4, "r")
+DECODER_AC = translate(pull_down("ac", "r"), 8, 0)
+DECODER_AT = mirror(translate(pull_down("at", "r"), 8, 0), 2 * P)
 
-# What a row has once, in an even row.
+# The left part of a row, up to its first bit.
 ROW = (
     # The load, a weak p transistor. Its gate is one broad poly line for all rows.
-    [rect("m1", 10, 0, 19, 8, VDD), rect("ntap", 10, 2, 14, 6, VDD), cut("cont", X_VDD, 4, VDD), cut("cont", 17, 4, VDD)]
-    + finger("p", X_LOAD, 2, 6, "dis", VDD, "r", l=L_LOAD, reach_left=7) + up_to_m2(32, 4, "r")
-    # The transistor that holds the row low while the bank is off. Its source is on ground line 0.
-    + finger("n", X_DIS, 2, 6, "dis", "r", GND) + up_to_m2(48, 4, "r") + [cut("cont", X_DECODER, 4, GND)]
-    # The row line before and after the decoder, then down to poly, and the outer halves of two ground lines.
-    + [rect("m2", 30, 2, X_DECODER, 6, "r"), rect("m2", 184, 2, 194, 6, "r")]
-    + [rect("m1", 54, 0, X_DECODER, 8, GND), rect("m1", 184, 0, 186, 8, GND)]
-    + up_to_m2(X_ROW_CONTACT, 4, "r") + [square("poly", X_ROW_CONTACT, 4, WIRE, "r"), rect("poly", 194, 3, X_BITS, 5, "r")]
-    # The ground bus at the right, with a contact to the substrate and a link to the ground line.
-    + [rect("m1", 457, 0, 462, 8, GND), rect("m1", 456, 6, 457, 8, GND)]
-    + [square("ptap", X_GND, 4, WIRE, GND), cut("cont", X_GND, 4, GND)])
+    [rect("m1", 10, 0, 19, P, VDD), rect("ntap", 10, 2, 14, 6, VDD), cut("cont", X_VDD, 4, VDD), cut("cont", 17, 4, VDD)]
+    + finger("p", X_LOAD, 2, 6, "dis", VDD, "r", l=L_LOAD, reach_left=7) + to_line(32, 4, "r")
+    # The transistor that holds the row low while the bank is off. It ends on ground line 0 of the decoder.
+    + [rect("poly", X_DIS - 1, 0, X_DIS + 1, P, "dis")] + translate(pull_down("dis", "r"), X_DIS - 4, 0) + to_line(X_DIS - 4, 4, "r")
+    # The row line before and after the decoder, then down to poly.
+    + [line(30, X_DECODER, 4, "r"), line(x_of_ground(8), X_ROW_CONTACT + 2, 4, "r")]
+    + to_line(X_ROW_CONTACT, 4, "r") + [square("poly", X_ROW_CONTACT, 4, WIRE, "r"), rect("poly", X_ROW_CONTACT + 2, 3, X_BITS, 5, "r")]
+    # The outer halves of the first and the last ground line of the decoder.
+    + [rect("m1", x_of_ground(0) - 2, 0, x_of_ground(0), P, GND), rect("m1", x_of_ground(8), 0, x_of_ground(8) + 2, P, GND)])
 
-# Load of a column, above row 0. The gate is always on.
+# The right end of an even row: the ground bus, tied to the substrate, and a link to the ground line.
+END = translate([ground_bus(0, P), rect("m1", X_END, 6, X_BUS, P, GND), square("ptap", X_GND, 4, WIRE, GND),
+                 cut("cont", X_GND, 4, GND)], -X_END, 0)
+
+# The load of a column, above row 0. Its gate is always on.
 COLUMN_LOAD = (
-    transpose(finger("p", 23, 2, 6, GND, "bl", VDD, l=L_LOAD, reach_right=7))
-    + up_to_m2(4, 16, "bl") + [rect("m2", 2, 0, 6, 18, "bl")]
-    + [rect("ntap", 2, 34, 6, 38, VDD), cut("cont", 4, 31, VDD), cut("cont", 4, 36, VDD), rect("m1", 0, 29, 8, 38, VDD)])
+    transpose(finger("p", 23, 2, 6, GND, "bl", VDD, l=L_LOAD, reach_right=7) + to_line(16, 4, "bl") + [line(0, 18, 4, "bl")])
+    + [rect("ntap", 2, 34, 6, 38, VDD), cut("cont", 4, 31, VDD), cut("cont", 4, 36, VDD), rect("m1", 0, 29, P, 38, VDD)])
 
 
 def _pass_transistor(x, y, gbl, bl):
-    """From the column line above to the pin below, with its gate at height y.
+    """From the column line above to the pin below, with its gate at height y. x is on the grid of the pins.
 
     The transistor is as wide as a column, so two neighbours cannot stand side by side.
     """
-    return (diffusion(transpose(finger("n", y, x, x + 8, "en", gbl, bl)))
-            + up_to_m2(x + 4, y - 4, gbl) + [rect("m2", x + 2, 2, x + 6, y - 2, gbl)]
-            + up_to_m2(x + 4, y + 4, bl) + [rect("m2", x + 2, y + 2, x + 6, EDGE, bl)])
+    def contact(y, node):
+        return [cut("cont", x + 4, y, node)] + stack("m1", "m2", x + 4, y, node)
+
+    return (diffusion(transpose(finger("n", y, x, x + P, "en", gbl, bl)))
+            + contact(y - 4, gbl) + [rect("m2", x + 2, 2, x + 6, y - 2, gbl)]
+            + contact(y + 4, bl) + [rect("m2", x + 4, y + 2, x + 7, EDGE, bl)])
 
 
 EN_LINES = (32, 16)                        # heights of the gates of even and of odd columns
-PASS_PAIR = ([rect("poly", 0, y - 1, 16, y + 1, "en") for y in EN_LINES]
+PASS_PAIR = ([rect("poly", 0, y - 1, 2 * P, y + 1, "en") for y in EN_LINES]
              + _pass_transistor(0, EN_LINES[0], "gbl_even", "bl_even")
-             + _pass_transistor(8, EN_LINES[1], "gbl_odd", "bl_odd"))
+             + _pass_transistor(P, EN_LINES[1], "gbl_odd", "bl_odd"))
 
 # Name -> (width, height, shapes). parts() says where they go.
 TILES = {
-    "rom_row": (W, P, ROW),
+    "rom_row": (X_BITS, P, ROW), "rom_end": (W - X_END, P, END),
     "rom_cell": (P, P, ZERO), "rom_bit": (P, P, BIT),
     "rom_dec": (2 * P, P, DECODER), "rom_dec_at": (2 * P, P, DECODER_AT), "rom_dec_ac": (2 * P, P, DECODER_AC),
     "rom_foot": (2 * P, EDGE, PASS_PAIR), "rom_head": (P, EDGE, COLUMN_LOAD)}
@@ -175,19 +210,20 @@ def _foot():
     # dis also drives the gate line of the row loads, which are p transistors and off when it is high.
     s += [rect("poly", 21, 26, 29, EDGE, "dis"), cut("cont", X_LOAD, 28, "dis"), rect("m1", 23, 26, X_DIS, 30, "dis")]
     s += [rect("m2", X_EN - 2, 2, X_EN + 2, 34, "en")]
+    last = X_PINS + ROM_BITS * P           # the gate lines end 2 beyond the last pass transistor
     for y in EN_LINES:
-        s += stack("poly", "m2", X_EN, y, "en") + [rect("poly", 198, y - 1, X_BITS, y + 1, "en"), rect("poly", 456, y - 1, 458, y + 1, "en")]
-    s += [rect("m1", 54, 41, 202, 47, GND), rect("m1", X_BITS, 41, 458, 50, GND), rect("m1", 457, 41, 462, EDGE, GND)]
-    return s + _ground_ends(41, EDGE, 44)
+        s += stack("poly", "m2", X_EN, y, "en") + [rect("poly", X_EN + 2, y - 1, X_PINS, y + 1, "en"), rect("poly", last, y - 1, last + 2, y + 1, "en")]
+    s += [rect("m1", 54, 40, X_BITS, 46, GND), rect("m1", X_BITS, 41, X_BUS, 50, GND), ground_bus(41, EDGE)]
+    return s + _ground_ends(40, EDGE, 43)
 
 
 def _head():
     """Above the rows: the ground lines joined, the supply of the loads, the gate line of the column loads."""
-    s = [rect("m1", 54, TOP + 1, 202, TOP + 7, GND), rect("m1", X_BITS, TOP - 2, 458, TOP + 7, GND)]
-    s += [rect("m1", 457, TOP, 462, TOP + 25, GND), rect("poly", 456, TOP + 19, 462, TOP + 27, GND), cut("cont", X_GND, TOP + 23, GND)]
+    s = [rect("m1", 54, TOP + 2, X_BITS, TOP + 8, GND), rect("m1", X_BITS, TOP - 2, X_BUS, TOP + 7, GND), ground_bus(TOP, TOP + 25)]
+    s += [rect("poly", X_END, TOP + 19, X_GND + 2, TOP + 27, GND), cut("cont", X_GND, TOP + 23, GND)]
     s += [rect("m1", 10, TOP, 19, TOP + 38, VDD), rect("m1", 10, TOP + 29, X_BITS, TOP + 38, VDD)]
-    s += [rect("nwell", 196, TOP + 8, 460, TOP + 41)]
-    return s + _ground_ends(TOP, TOP + 7, TOP + 4)
+    s += [rect("nwell", X_BITS - 4, TOP + 8, X_END + 4, TOP + 41)]
+    return s + _ground_ends(TOP, TOP + 8, TOP + 5)
 
 
 def _ground_ends(y0, y1, y_tap):
@@ -221,21 +257,21 @@ def _substrate_contacts():
 def parts(pins_at="bottom"):
     """The block as (arrays, single shapes).
 
-    An array is a dict in the format of the page (section 7.7 of docs/ARCHITECTURE.md,
-    "macroKinds"): the tile at column i and row j has its lower left corner at
+    An array is a dict: the tile at column i and row j has its lower left corner at
     (x + i dx, y + j dy). flipy "odd" turns the tiles of odd rows upside down, "all"
     all of them. when "bit" draws the tile only if bit i of row j is a one, "row0"
-    and "row1" only if bit i of the number j is 0 or 1.
+    and "row1" only if bit i of the number j is 0 or 1. The page uses the same dicts.
     """
     assert pins_at in ("bottom", "top"), pins_at
     rows = {"y": y_of_row(0), "dy": -P, "ny": ROM_ROWS}
     bits = {"x": X_BITS, "dx": P, "nx": ROM_BITS, "flipy": "odd", **rows}
     address = {"x": X_DECODER, "dx": 2 * P, "nx": ADDRESS_BITS, **rows}
-    arrays = [{"template": "rom_row", "x": 0, "dx": W, "nx": 1, "flipy": "odd", **rows},
+    arrays = [{"template": "rom_row", "x": 0, "dx": X_BITS, "nx": 1, **rows},
               {"template": "rom_cell", **bits}, {"template": "rom_bit", "when": "bit", **bits},
               {"template": "rom_dec", **address}, {"template": "rom_dec_at", "when": "row0", **address},
-              {"template": "rom_dec_ac", "when": "row1", **address}]
-    ends = [{"template": "rom_foot", "x": X_BITS, "y": 0, "dx": 2 * P, "dy": EDGE, "nx": ROM_BITS // 2, "ny": 1},
+              {"template": "rom_dec_ac", "when": "row1", **address},
+              {"template": "rom_end", "x": X_END, "dx": W - X_END, "nx": 1, "flipy": "odd", **rows}]
+    ends = [{"template": "rom_foot", "x": X_PINS, "y": 0, "dx": 2 * P, "dy": EDGE, "nx": ROM_BITS // 2, "ny": 1},
             {"template": "rom_head", "x": X_BITS, "y": TOP, "dx": P, "dy": EDGE, "nx": ROM_BITS, "ny": 1}]
     single = _foot() + _head() + _supplies()
     if pins_at == "top":
@@ -281,8 +317,8 @@ def rom_shapes(words, pins_at="bottom"):
 
 def inner_labels():
     """(layer, x, y, node) for the nodes that have no pin: one place on each row and column line."""
-    return ([("m2", X_DECODER, y_of_row(r) + 4, f"r[{r}]") for r in range(ROM_ROWS)]
-            + [("m2", x_of_bit(k) + 4, EDGE + 4, f"bl[{k}]") for k in range(ROM_BITS)])
+    return ([("m2", X_DECODER, y_of_row(r) + 6, f"r[{r}]") for r in range(ROM_ROWS)]
+            + [("m2", x_of_bit(k) + 6, EDGE + 4, f"bl[{k}]") for k in range(ROM_BITS)])
 
 
 def draw_rom(layout, name, words, pins_at="bottom"):
@@ -307,25 +343,21 @@ def draw_rom(layout, name, words, pins_at="bottom"):
             for j in range(step):
                 place(bank, cell, a["x"], a["y"] + j * a["dy"], w, h, flipped=_is_flipped(a, j),
                       nx=a["nx"], ny=a["ny"] // step, dx=a["dx"], dy=step * a["dy"])
-    for layer, x, y, node in inner_labels() + [("m2", x_of_bit(k) + 4, _pin_y(pins_at), f"gbl[{k}]") for k in range(ROM_BITS)]:
+    for layer, x, y, node in inner_labels() + [(*pins(pins_at)[f"gbl[{k}]"][0], f"gbl[{k}]") for k in range(ROM_BITS)]:
         label(bank, layer, x, y, node)
     return bank
 
 
 # ---- for the placer, the router and the page --------------------------------------
 
-def _pin_y(pins_at):
-    return {"bottom": 4, "top": H - 4}[pins_at]
-
-
 def pins(pins_at="bottom"):
     """Pin -> [[layer, x, y], ...], all on the routing grid. Every supply point has to be connected."""
-    y = _pin_y(pins_at)
+    y = {"bottom": 4, "top": H - 4}[pins_at]
     out = {"dis": [["m2", X_DIS, y]], "en": [["m2", X_EN, y]]}
     for k in range(ADDRESS_BITS):
         out[f"at[{k}]"], out[f"ac[{k}]"] = [["m2", x_of_ground(k) + 4, y]], [["m2", x_of_ground(k) + 12, y]]
     for k in range(ROM_BITS):
-        out[f"gbl[{k}]"] = [["m2", x_of_bit(k) + 4, y]]
+        out[f"gbl[{k}]"] = [["m2", X_PINS + P * k + 4, y]]
     heights = [v if pins_at == "bottom" else H - v for v in SUPPLY_PINS]
     return {**out, VDD: [["m3", 4, v] for v in heights], GND: [["m3", X_GND, v] for v in heights]}
 
@@ -357,9 +389,10 @@ def main():
             known = json.load(f)
     known.setdefault("macros", {})["rom"] = abstract()
     os.makedirs(os.path.dirname(ABSTRACT), exist_ok=True)
-    with open(ABSTRACT + ".rom", "w") as f:
+    fresh = f"{ABSTRACT}.{os.getpid()}"
+    with open(fresh, "w") as f:
         json.dump(known, f, separators=(",", ":"))
-    os.replace(ABSTRACT + ".rom", ABSTRACT)
+    os.replace(fresh, ABSTRACT)            # in one step: others read this file
     print(f"macros.rom written: {W} x {H}, {len(pins())} pins")
 
 

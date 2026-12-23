@@ -3,6 +3,8 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { decode, INSTRUCTIONS, Machine } from "../../emu/machine.mjs";
 import { buildAll, NOT_APPLICABLE } from "./riscv-tests/build.mjs";
 
@@ -32,4 +34,12 @@ test("the official tests are complete", () => {
   assert.deepEqual(Object.keys(NOT_APPLICABLE), ["fence_i", "ma_data"]);
   const missing = INSTRUCTIONS.map(i => i.name).filter(name => !executed.has(name));
   assert.deepEqual(missing, ["ebreak", "wfi"], "instructions that no official test executes");
+});
+
+test("builds that run at the same moment do not disturb each other", async () => {
+  // tests/hw builds the same images and may run beside this.
+  const program = `import { buildAll } from ${JSON.stringify(new URL("riscv-tests/build.mjs", import.meta.url))};
+    process.stdout.write(JSON.stringify(buildAll()));`;
+  const build = () => promisify(execFile)(process.execPath, ["--input-type=module", "-e", program], { maxBuffer: 1e8 });
+  for (const { stdout } of await Promise.all([build(), build()])) assert.equal(stdout, JSON.stringify(images));
 });

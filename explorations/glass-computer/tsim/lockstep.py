@@ -39,9 +39,11 @@ LIBRARY = os.path.join(flatten.BUILD, "lockstep.so")
 CLOCK_HZ = 1_048_576
 HALF = round(1e12 / CLOCK_HZ / 2)          # half a clock period in ps
 RESET_CYCLES = 2
+PADS = ["clk", "reset"] + [f"key[{i}]" for i in range(6)]
 RAM_WORDS, WORD = RAM_ROWS * RAM_COLS // 32, 32
 REGS, LINE_WORDS = 16, 8                   # LINE_WORDS: for the row lines of a block, for bl and for blb
 SHOWN = 20                                 # differences printed
+ALL_AFTER = 4096                           # cycles from one comparison of all nets to the next, see lockstep.c
 PROGRAM, TABLES, RAM = range(3)
 STATE = ["pc", "time", "tone_p", "tone_c", "spk", "k1", "k2", "halted", "fault"]      # g_state()
 SAME, INVERTED = 0b10, 0b01                # values of a rule with one input
@@ -51,7 +53,7 @@ BLOCK = np.dtype([("at", "u4", 8), ("ac", "u4", 8)] + [(n, "u4") for n in ("dis"
 
 
 class Plan(ctypes.Structure):
-    _fields_ = [(n, ctypes.c_void_p) for n in ("truth", "before", "rule", "user_at", "user", "block", "expected", "compared", "seen", "list")] \
+    _fields_ = [(n, ctypes.c_void_p) for n in ("truth", "before", "rule", "user_at", "user", "block", "expected", "compared", "seen", "list", "changes")] \
         + [(n, u32) for n in ("nets", "rules", "blocks", "words", "list_room", "g_words", "regs_at", "ram_at")]
 
 
@@ -103,18 +105,19 @@ class Lockstep:
         self.gates = gates or load_json(os.path.join(flatten.BUILD, "gates.json"))
         self.lib = library(LIBRARY)
         for name, result, *args in (("l_plan", None, ctypes.POINTER(Plan)), ("l_stats", ctypes.POINTER(Stats)), ("l_differences", u32),
-                                    ("l_clear", None), ("l_start", u32), ("l_run", u32, u32, u32, u32, u32), ("g_power_up", None), ("g_set_reset", None, u32),
+                                    ("l_clear", None), ("l_start", u32), ("l_run", u32, u32, u32, u32, u32, u32), ("g_power_up", None), ("g_set_reset", None, u32),
                                     ("g_set_keys", None, u32), ("g_run", u32, u32), ("g_step", None, u32), ("g_words", u32p), ("g_rom", u32p),
                                     ("g_tables", u32p), ("g_ram", u32p), ("g_regs", u32p), ("g_state", u32p)):
             f = getattr(self.lib, name)
             f.restype, f.argtypes = result, args
-        self.t = Engine(names, arrays, ["clk", "reset"] + [f"key[{i}]" for i in range(6)], self.lib)
+        self.t = Engine(names, arrays, PADS, self.lib)
         self.words, self.rom, self.tables, self.ram, self.regs, self.state = (
             np.ctypeslib.as_array(getattr(self.lib, "g_" + n)(), (count,))
             for n, count in (("words", self.gates["words"]), ("rom", 4096), ("tables", 512), ("ram", RAM_WORDS), ("regs", REGS), ("state", len(STATE))))
         for memory, contents in ((self.rom, image["rom"]), (self.tables, image["tables"])):
             memory[:] = 0
             memory[:len(contents)] = contents
+        self.all_after = ALL_AFTER
         self.make_plan()
         self.power_up()
 
@@ -199,7 +202,8 @@ class Lockstep:
         self.arrays = a = {
             "truth": np.zeros(words, np.uint32), "before": np.zeros(words, np.uint32), "rule": rule,
             "user_at": np.searchsorted(bits[user], np.arange(WORD * words + 1)).astype(np.uint32), "user": (user // 4).astype(np.uint32),
-            "block": np.array(blocks, BLOCK), "expected": np.zeros(count, np.uint8), "compared": compared, "seen": np.zeros(count, np.uint8), "list": np.zeros(1000, np.uint32)}
+            "block": np.array(blocks, BLOCK), "expected": np.zeros(count, np.uint8), "compared": compared, "seen": np.zeros(count, np.uint8),
+            "list": np.zeros(1000, np.uint32), "changes": np.zeros(count, np.uint32)}
         self.lib.l_plan(ctypes.byref(Plan(**{k: v.ctypes.data for k, v in a.items()}, nets=count, rules=len(rule), blocks=len(blocks), words=words,
                                           list_room=len(a["list"]), g_words=g_words, regs_at=regs_at, ram_at=ram_at)))
 
@@ -231,7 +235,7 @@ class Lockstep:
         self.cycle += 1
 
     def both(self, cycles, high=HALF, low=HALF):
-        good = self.lib.l_run(self.cycle, cycles, high, low)
+        good = self.lib.l_run(self.cycle, cycles, high, low, self.all_after)
         self.cycle += good
         self.check(good == cycles, "engines T and G differ")
 

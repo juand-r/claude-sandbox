@@ -1,5 +1,5 @@
 // Test material: programs, and games played by a random but patient player.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { TICK_CYCLES } from "../../emu/machine.mjs";
 import { compile } from "../../lang/pane.mjs";
@@ -12,6 +12,10 @@ export const json = file => JSON.parse(readFileSync(join(ROOT, file), "utf8"));
 export function program(file) {
   return compile(readFileSync(join(ROOT, file), "utf8"), { name: file.replace(/^.*\/|\.pane$/g, "") });
 }
+
+/** The games to test with: the small one of this folder, and the real one as soon as it is
+ *  there. The environment can name others: GAMES=web/standin/blocks.pane */
+export const GAMES = process.env.GAMES?.split(",") ?? ["tests/why/squares.pane", "game/blocks.pane"].filter(file => existsSync(join(ROOT, file)));
 
 /** Uniform numbers below one from a fixed start, so that runs can be repeated. */
 export function randomFrom(seed) {

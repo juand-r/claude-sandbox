@@ -21,6 +21,7 @@
 #include <iostream>
 #include <queue>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 using namespace std;
@@ -316,6 +317,11 @@ static void writeWires() {
         for (int n : net.nodes)
             if (!binary_search(touched.begin(), touched.end(), n))
                 printf("seg %d %d %d %d %d\n", layerOf(n), xOf(n), yOf(n), xOf(n), yOf(n));
+        // where a via lands on a shape that was there before
+        unordered_set<int> own(net.nodes.begin(), net.nodes.end());
+        for (auto& e : net.edges)
+            for (int n : {e.first, e.second})
+                if (layerOf(e.first) != layerOf(e.second) && !own.count(n)) printf("landing %d %d %d\n", layerOf(n), xOf(n), yOf(n));
     }
 }
 

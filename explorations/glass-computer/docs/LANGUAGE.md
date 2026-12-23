@@ -3,10 +3,8 @@
 Programs for the Glass computer are written in Pane. The source text is printed on
 the chip, next to the instructions it turns into. So the language is small, and it
 is made to be read by people who do not program. It looks like Python, but every
-value is a whole number. A program is a text file whose name ends in `.pane`.
-`lang/examples/` has some. This compiles one of them to `build/ball.json` and prints the
-instructions next to the lines they come from: `node lang/cli.mjs lang/examples/ball.pane
---list`.
+value is a whole number. A program is a text file whose name ends in `.pane`. There are
+some in `lang/examples/`, and `lang/README.md` says how to compile them.
 
     # A teal line moves up and down the screen.
     const ROW = 16                # one row of the screen is 16 numbers
@@ -36,7 +34,7 @@ instructions next to the lines they come from: `node lang/cli.mjs lang/examples/
   comment at its end. The page shows these comments as explanations.
 - A line that ends with a colon opens a block. The lines of the block are indented
   with spaces, all by the same amount. Tabs are not allowed.
-- A name starts with a letter and goes on with letters, digits and underscores.
+- Names are made of the letters a to z, digits and underscores, and begin with a letter.
   Capital and small letters are different.
 - A name means one thing. A parameter or a local variable cannot have the name of a
   constant, a global variable, a table or a function. Two functions may use the same
@@ -118,8 +116,8 @@ at a time; they cannot be copied, compared or passed to a function as a whole.
 
 - `for i in a..b` works out a and then b, once, before the loop. Then i counts up by
   one from a and stops before b. If a is not less than b, the block does not run. The
-  loop variable exists only inside its loop, cannot be given a value there, and cannot
-  share its name with another variable of the function.
+  loop variable exists only inside its loop and cannot be given a value there. A later
+  loop may use the name again, another variable of the function may not.
 - `break` leaves the innermost loop. `continue` skips the rest of the block and goes on
   with the next round of the innermost loop.
 - An assignment works out the right side first, then the index, then it stores.
@@ -175,79 +173,13 @@ and arrays share 1536 bytes with the stack, where functions keep what does not f
 registers. Every global takes a multiple of 4 bytes. One expression can have up to 300
 operators.
 
+The machine carries out one instruction in a clock cycle, 16384 in a tick. A simple line
+takes 1 to 10. Most multiplications by a constant take at most 8, others 10 to 200. A
+division by 2, 4, 8 and so on takes at most 6, others 20 to 360.
+
 The compiler refuses what is certainly wrong: a constant index outside the array,
-division by the constant 0, a shift by a constant outside 0 to 31. An index that is
-wrong only when the program runs is not noticed: the program reads or changes some other
-memory, or the machine stops with a fault. In checked mode, meant for testing, the
-program tests every index first. If one is wrong, or if functions that call themselves
-use up the stack, the machine stops at an `ebreak` instruction instead of using the wrong
-memory, and `debug.line[pc / 4]` is the line. The option is `--checked`, or
-`compile(source, { checked: true })`.
-
-## 9. What the compiler records
-
-This part is for people who work on the page. `docs/ARCHITECTURE.md`, section 7.1, has
-the format. The tests compare most of this with what the machine does while random
-programs run.
-
-**Statements**
-
-- Every instruction belongs to one line and, except in the runtime and at the start and
-  end of a function, to one statement. A statement that can run has at least one
-  instruction, except `else`, `if` and `while` with a constant condition. Lines that can
-  never run get no instructions.
-- Statements hand values to each other only through variables, arrays, arguments and
-  return values, never through a register that has no name in the source.
-- `parent` of a statement is the `if`, `elif`, `else`, `while` or `for` whose block it
-  stands in. `parent` of an `elif` or `else` is the `if` or `elif` before it, because
-  that one's test decides whether it is reached. An `else` has no test of its own.
-- `target` is the variable or array that a statement writes, or `TONE`; for `for` it is
-  the loop variable.
-
-**Roles**
-
-| role | what the instruction does |
-|---|---|
-| `value` | works out a value or stores it |
-| `address` | finds the place of an array element |
-| `test` | works out a condition or branches on it |
-| `loop` | starts, counts or ends a `for` loop |
-| `jump` | goes somewhere else in the same function, or returns |
-| `call` | puts an argument into its register, calls, sleeps or halts |
-| `frame` | makes room on the stack, saves and restores registers |
-
-- The test of an `if`, `elif` or `while` is one piece: all instructions of that statement
-  whose role is not `jump`. Its block begins directly behind it. Every branch that leaves
-  the test goes to the block or to one other place, where the program goes on if the
-  condition is false. (Only a block without instructions is an exception.)
-- An `elif` or `else` can begin with a `j` of role `jump`. That is the way around it for
-  the block above. The `j` of role `jump` at the end of a `while` leads back to the test.
-- The start of a `for` puts a into the loop variable, works out b and has a `bge` to the
-  end of the loop. If it is certain that the block runs, there is no `bge`. The end of
-  each round is `addi` and `blt`.
-
-**Names and places**
-
-- `locals` says where a local variable is: in register `reg` or at address sp + `stack`.
-  An entry holds whenever an instruction with an index from `from` up to but not including
-  `to` is about to run. Outside its ranges the variable has no value, or its place is used
-  for something else.
-- `globals` begins with `screen`, which has line 0. `array` tells whether a name needs an
-  index, because an array can have a single element.
-- `memory.variables` is the number of bytes that the global variables take.
-  `memory.stack` is the most that the stack can take, or null if functions call themselves.
-- In `asm`, a branch or `j` shows the address it leads to, and a call shows the name of the
-  function.
-- `_start` clears the memory, gives variables their start values and calls `main`.
-  `_multiply` and `_divide` are there only if they are needed. In these three `line` is 0
-  and `stmt` is -1, except for the start values, which are statements of the kind `init`.
-
-**Registers**
-
-- gp always holds 0x21200, where the variables begin, and tp 0x20000, where the screen
-  begins. sp starts at 0x21800, the end of the memory.
-- Arguments arrive in a0 to a5, and a value is given back in a0. ra has the address to
-  return to. A function leaves s0, s1 and sp as they were, except that `main` may change s0
-  and s1. All other registers may be different after a call.
-- `_multiply` and `_divide` take a0 and a1 and return through t0. `_divide` gives back the
-  quotient in a0 and the remainder in a1.
+division by the constant 0, a shift by a constant outside 0 to 31, a loop like `9..0`. An
+index that is wrong only when the program runs is not noticed: the program reads or
+changes some other memory, or the machine stops with a fault. In checked mode, meant for
+testing, the program tests every index first. If one is wrong, or if functions that call
+themselves use up the stack, the machine stops there, before any wrong memory is used.

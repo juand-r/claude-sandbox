@@ -50,7 +50,7 @@ def simulate(lines, watch, end, step=STEP):
         with open(circuit, "w") as f:
             f.write("\n".join(["* engine T against SPICE", *lines, ".options temp=25 reltol=0.002 method=gear", f".tran {step}p {end}p uic", ".control",
                                "set wr_singlescale", "run", f"wrdata {out} " + " ".join(f"v({n})" for n in watch), "quit", ".endc", ".end"]) + "\n")
-        run = subprocess.run(["ngspice", "-b", circuit], capture_output=True, text=True)
+        run = subprocess.run(["ngspice", "-b", circuit], capture_output=True, text=True, cwd=folder)       # it writes a log where it runs
         assert os.path.exists(out), run.stdout + run.stderr
         data = np.loadtxt(out)
     return data[:, 0] * 1e12, data[:, 1:].T

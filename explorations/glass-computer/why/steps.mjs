@@ -1,0 +1,193 @@
+// From a way through the graph to the steps of a story (docs/WHY.md, sections 1 and 4).
+//
+//   const steps = new Steps(history, causesOf(history)).along(store, linksOf(way));
+//
+// A way leads through every statement that handed something on, often a dozen of them. Told
+// are only those that changed something which stays, a question that a function answered,
+// and the end. The others stand in `via` of the next step.
+
+import { RAM_BASE, SCREEN_BYTES, TICK_CYCLES } from "../emu/machine.mjs";
+import { FIRST_CYCLE } from "./history.mjs";
+import { valueAt } from "./moment.mjs";
+import { NO_STATEMENT } from "./program.mjs";
+import { workOut } from "./values.mjs";
+
+const ALL_BITS = { 1: 0xFF, 2: 0xFFFF, 4: -1 };  // of an element of so many bytes
+const MOST_REPEATS = 200;                        // so many repeats of a step are looked for
+const CONTROL = new Set(["ran", "if", "call", "after", "tick", "start"]);       // links that say why something ran, not where a value came from
+
+const tickOf = cycle => Math.floor((cycle - FIRST_CYCLE) / TICK_CYCLES);
+
+export class Steps {
+  constructor(history, causes) {
+    Object.assign(this, { history, causes, graph: causes.graph, program: causes.program });
+  }
+
+  /** The steps of a way, the latest first, without words.
+   *  store: the instruction that wrote what the question is about. links: how it goes on from there. */
+  along(store, links) {
+    const steps = [this.ofStore(store)];
+    let since = [], passed = [];                 // links and nodes since the last step
+    links.forEach((link, i) => {
+      const { node, via = [] } = link, above = steps.at(-1);
+      since.push(link);
+      const isValue = node.kind === "write" && since.every(({ role }) => !CONTROL.has(role));
+      if (isValue && this.isSameStep(above, node.id)) {
+        if (!above.chain.includes(node.id)) this.lengthen(above, node.id);
+        above.exit = { index: above.chain.indexOf(node.id), cycle: this.graph.cycle(node.id) };     // the way goes on from this repeat
+      } else if (this.isTold(link, links[i + 1])) {
+        steps.push({
+          ...this.of(link), isGuarded: since.some(({ role }) => role === "if"), part: since[0].part ?? null, relation: isValue || since.every(({ role }) => !CONTROL.has(role)) ? since[0].role : "control",
+          via: [...passed, ...via].map(n => this.placeOf(n.id ?? n.instance)),
+        });
+      } else {
+        passed.push(...via, node);
+        return;
+      }
+      since = [];
+      passed = [];
+    });
+    return steps;
+  }
+
+  /** Is a node a step of its own? next: the link that leads on from it. */
+  isTold({ node, use }, next) {
+    const { graph, program } = this;
+    switch (node.kind) {
+      case "write": {
+        if (this.causes.isStart(node.id)) return false;       // the end comes next: the program begins with this value
+        // What a local variable holds is only on its way to somewhere, unless it is kept from one tick to the next.
+        if (!use.symbol) return tickOf(graph.cycle(node.id)) < tickOf(graph.cycle(use.reader));
+        const copied = program.copied(graph.statement(node.id));
+        return copied === null || !program.isShared(copied) || next === undefined;
+      }
+      // A test that rests on what a function gave back.
+      case "test": return next?.node.kind === "write" && program.statements[graph.statement(next.node.id)]?.kind === "return";
+      case "run": return false;
+      default: return true;
+    }
+  }
+
+  // ---- one step
+
+  of({ node, role, use }) {
+    const { graph } = this;
+    switch (node.kind) {
+      case "write": return use.symbol ? { ...this.ofStore(node.id), repeats: node.repeats } : this.ofLocal(node.id, use.name);
+      case "test": {
+        const { id, to } = this.wayOut(node.instance), { pc, cycle, ...rest } = this.placeOf(id), paper = this.onPaper(node.instance);
+        return {
+          ...EMPTY, kind: "test", cycle, pc, ...rest, values: paper.values, sum: paper.sum, result: { name: null, index: null, value: paper.result, before: null },
+          change: { flipAt: cycle, to: 4 * to, pc }, place: { instruction: pc / 4 },
+        };
+      }
+      case "key": {
+        const { press, id } = node, { values, sum } = this.onPaper(graph.instanceOf(id));
+        return { ...EMPTY, kind: "key", ...this.placeOf(id), values, sum, cycle: press.down, seen: graph.cycle(id), press, change: { press }, place: { pad: `key[${press.key}]` } };
+      }
+      case "loop": {
+        const place = this.placeOf(node.id);
+        return { ...EMPTY, kind: "program", ...place, loop: { name: use.name, value: use.value }, values: [{ name: use.name, value: use.value }], place: { instruction: place.pc / 4 } };
+      }
+      case "clock": {
+        const isTick = role === "tick", { values, sum } = this.onPaper(graph.instanceOf(node.id));
+        return { ...EMPTY, kind: "clock", ...this.placeOf(node.id), values, sum, isTick, time: isTick ? null : use.value, place: { unit: "timer" } };
+      }
+      case "program": {
+        const table = use?.symbol ? { name: use.name, index: use.index, value: use.value } : null, place = this.placeOf(node.id);
+        const { values, sum } = this.onPaper(graph.instanceOf(node.id));
+        return { ...EMPTY, kind: "program", ...place, values, sum, table, isInitial: role === "begin", place: { instruction: place.pc / 4 } };
+      }
+      default: throw new Error(`a ${node.kind} is no step`);
+    }
+  }
+
+  /** The step of a store into the screen, a variable or an array. */
+  ofStore(id) {
+    const { graph, program } = this, address = graph.address(id), { size } = program.code[graph.at(id)];
+    const { name, index } = program.memoryAt(address), place = this.placeOf(id), value = graph.written(id);
+    const { values, sum, result } = this.onPaper(graph.instanceOf(id));
+    if (result !== null && result !== value) throw new Error(`line ${place.line} stored ${value}, but on paper it is ${result}`);
+    const step = {
+      ...EMPTY, kind: index === null ? "assign" : "store", ...place, values, sum, result: { name, index, value, before: null }, isMove: this.moved(id) !== null, chain: [],
+      change: { skipWriteAt: place.cycle, pc: place.pc }, place: index === null ? { variable: name } : { variable: name, index },
+    };
+    return this.lengthen(step, id);
+  }
+
+  /** Adds a store of the same statement into the same variable to a step, and those before it
+   *  that belong together with it. */
+  lengthen(step, id) {
+    const { graph, program, history } = this;
+    step.chain.push(...this.chain(id));
+    const first = step.chain.at(-1), firstCycle = graph.cycle(first);
+    step.result.before = valueAt(history.stateAt(firstCycle), graph.address(first), program.code[graph.at(first)].size);
+    if (step.chain.length > 1) step.repeat = { count: step.chain.length, firstCycle };
+    return step;
+  }
+
+  isSameStep({ chain, stmt }, id) {
+    const { graph } = this;
+    return chain.length > 0 && graph.statement(id) === stmt && graph.address(id) === graph.address(chain[0]);
+  }
+
+  /** The step that gave a local variable its value. */
+  ofLocal(id, name) {
+    const { graph, program, history } = this, instance = graph.instanceOf(id), at = graph.at(id), place = this.placeOf(id);
+    const { values, sum } = this.onPaper(instance), { rd, isStore } = program.code[at];
+    const hadValue = program.localsAt(graph.at(instance)).some(l => l.name === name);
+    // A register is often used for an intermediate result first, so the old value comes from before the statement.
+    const old = isStore ? null : history.stateAt(graph.cycle(instance)).regs[rd];
+    return {
+      ...EMPTY, kind: "assign", ...place, values, sum, result: { name, index: null, value: graph.written(id), before: hadValue ? old : null },
+      change: isStore ? { skipWriteAt: place.cycle, pc: place.pc } : { writeAt: place.cycle, value: old, pc: place.pc },
+      place: isStore ? { instruction: at } : { register: rd },
+    };
+  }
+
+  placeOf(id) {
+    const { graph, program } = this, at = graph.at(id), stmt = program.stmt[at], s = program.statements[stmt];
+    return { cycle: graph.cycle(id), pc: 4 * at, stmt, line: s?.line ?? 0, code: s?.text ?? "", comment: s?.doc ?? "", fn: program.functions[program.fn[at]].name };
+  }
+
+  onPaper(instance) {
+    return workOut(this.history, instance) ?? { values: [], sum: null, result: null };
+  }
+
+  /** The last branch of a test, and the place in the program where the test did not lead: { id, to }. */
+  wayOut(instance) {
+    const { graph, program } = this, id = graph.branchesOf(instance).findLast(b => !program.isInner(graph.at(b.id))).id;
+    const taken = graph.at(graph.next(id)), others = program.exits(graph.statement(instance)).filter(at => at !== taken);
+    if (others.length !== 1) throw new Error(`the test in line ${this.placeOf(id).line} has ${others.length + 1} ways out`);
+    return { id, to: others[0] };
+  }
+
+  // ---- repeats
+
+  /** What a store took from the old value of its own variable, or null. Only if it added
+   *  something to it or took something away, as in x += 1. */
+  moved(id) {
+    const { graph, program } = this, address = graph.address(id), mask = ALL_BITS[program.code[graph.at(id)].size];
+    if (address < RAM_BASE + SCREEN_BYTES || program.inStart(graph.at(id))) return null;
+    return graph.reads(graph.instanceOf(id), [{ id, mask }]).find(use => use.address === address && use.role === "value" && use.factor === 1) ?? null;
+  }
+
+  /** A store and those before it by which the same statement had moved the same variable in
+   *  the same direction, as when a piece falls line by line: their ids, the latest first. */
+  chain(id) {
+    const { graph } = this, list = [id];
+    let use = this.moved(id), after = graph.written(id);
+    while (use?.from >= 0 && list.length < MOST_REPEATS) {
+      const { id: earlier } = graph.lastChange(graph.address(id), use.mask, use.from);
+      if (earlier < 0 || graph.statement(earlier) !== graph.statement(id)) break;
+      const previous = this.moved(earlier);
+      if (!previous || Math.sign(after - use.value) !== Math.sign(use.value - previous.value)) break;
+      list.push(earlier);
+      [use, after] = [previous, use.value];
+    }
+    return list;
+  }
+}
+
+/** What not every kind of step has. */
+export const EMPTY = { pc: null, stmt: null, line: 0, code: "", comment: "", fn: "", values: [], sum: null, result: null, isMove: false, repeat: null, repeats: 0, chain: [], exit: null, change: null, part: null, relation: null, via: [] };

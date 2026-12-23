@@ -270,8 +270,11 @@ class Checker {
         break;
       }
       case "for": {
-        this.expression(s.from);
-        this.expression(s.to);
+        const from = this.expression(s.from), to = this.expression(s.to);
+        // With constants an empty loop can make sense, as in 0..LIVES - 1. With plain numbers it cannot.
+        if (s.from.kind === "number" && s.to.kind === "number" && from > to) {
+          this.fail(s.line, "a for loop counts up, so this one never runs; to count down use while");
+        }
         const before = this.sure;
         const breaks = this.loop(s.symbol, before, s.body);
         this.sure = meet(before, breaks);
@@ -431,7 +434,8 @@ class Checker {
   call(e, needsValue) {
     const symbol = this.lookUp(e.name);
     if (symbol === null) {
-      const near = closest(e.name, [...this.globals.values()].filter(s => s.kind === "fun" || s.kind === "builtin").map(s => s.name));
+      const isCallable = ({ kind, name }) => (kind === "fun" && name !== "main") || kind === "builtin";
+      const near = closest(e.name, [...this.globals.values()].filter(isCallable).map(s => s.name));
       this.fail(e.line, `there is no function "${e.name}"; ${near ? `did you mean "${near}"?` : `write one: fun ${e.name}(...):`}`);
     }
     if (symbol.kind !== "fun" && symbol.kind !== "builtin") {

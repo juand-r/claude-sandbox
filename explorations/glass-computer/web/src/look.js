@@ -51,10 +51,13 @@ export const LAYERS = {
 // How much brighter a wire is that stays high. Seen from further away the steady ones
 // step back, so that the screen and what changes are the brightest things.
 export const steady = curve([[0.08, 0.2], [0.3, 0.3], [2, 0.5], [6, 1]]);
-export const glint = curve([[0.08, 0.16], [0.5, 0.4], [3, 0.9]]);
+export const glint = curve([[0.08, 0.8], [0.5, 0.6], [3, 0.9]]);
+// Seen from far the ones of a memory stand out more than their shapes alone would make
+// them, as they do in photographs of dies: the program becomes visible as a texture.
+export const etch = { ram: curve([[0.07, 0.9], [0.3, 0.5], [0.9, 0]]), rom: curve([[0.07, 1.5], [0.4, 0.7], [1.6, 0]]) };
 
 // Iridescence: how strongly each kind of block splits light, and its phase.
-export const FILM = { logic: [0.42, 0.93], ram_cell: [0.62, 0.02], ram_dec: [0.5, 0.5], ram_driver: [0.5, 0.55], ram_column: [0.5, 0.2], rom_cell: [0.66, 0.66], rom_dec: [0.6, 0.1], rom_foot: [0.5, 0.4], rom_head: [0.5, 0.4], block: [0.4, 0.3] };
+export const FILM = { logic: [0.55, 0.93], ram_cell: [0.8, 0.02], ram_dec: [0.6, 0.5], ram_driver: [0.6, 0.55], ram_column: [0.6, 0.2], rom_cell: [0.85, 0.72], rom_dec: [0.8, 0.16], rom_foot: [0.6, 0.4], rom_head: [0.6, 0.4], block: [0.5, 0.3] };
 export const filmAt = curve([[0.12, 1], [0.8, 0.55], [2.5, 0]]);
 
 export const SUBSTRATE = linear("#15121a");
@@ -63,10 +66,10 @@ export const CAVITY = linear("#060608");            // the dark around the die
 // The two stripes of a pixel. Together they give a warm white.
 export const TEAL = [0.015, 0.53, 0.59], AMBER = [1.0, 0.45, 0.12];
 /** How long the picture is exposed: from far for the screen, near by for the metals. */
-export const exposure = curve([[0.1, 1.75], [0.45, 1.2], [2.5, 1.25], [10, 1.6]]);
+export const exposure = curve([[0.1, 2.2], [0.45, 1.3], [2.5, 1.25], [10, 1.6]]);
 
 export const PAD = linear("#a39a8c"), PAD_LIT = linear("#ffce93");
-export const PLATE = linear("#201d24");             // a stripe that is off
+export const PLATE = linear("#1a171e");             // a stripe that is off
 
 // Opacity of the stripes: solid seen whole, then more and more like glass.
 export const plateAlpha = curve([[1.1, 1], [3.2, 0.22], [12, 0.08], [40, 0.05]]);
@@ -74,5 +77,8 @@ export const plateAlpha = curve([[1.1, 1], [3.2, 0.22], [12, 0.08], [40, 0.05]])
 // From this zoom on the memory blocks are drawn from their rectangles instead of
 // from textures; between the two values both are shown.
 export const RAM_NEAR = [0.9, 1.3], ROM_NEAR = [1.6, 2.4];
+// The cells of the program are only 8 wide. So there the upper layers turn to glass
+// earlier than elsewhere, as if the zoom were larger by this factor.
+export const ROM_FOCUS = 2;
 
 
