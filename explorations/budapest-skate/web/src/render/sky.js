@@ -52,12 +52,12 @@ float fogDepth(float ya, float yb, float dist, float mist) { return dist * (uFog
 float airPass(vec3 dir, float dist) { float ya = uCam.y, yb = ya + dir.y * dist; return exp(-uFog.x * dist * layerMean(ya, yb, uFog.z, 1.0 / uFog.y) - fogDepth(ya, yb, dist, uFog.w)); }
 `;
 export const HAZE_LOOKUP = `${FOG_LAYERS}
-// Fog is white, lit by the sky and by the sun, which shines through it when the layer is thin.
 float wisps(vec3 dir, float dist) {                                // mist over the river is torn and drifts slowly; looked up where the ray enters it
   float t = clamp((101.0 - uCam.y) / (abs(dir.y) > 1e-4 ? dir.y : 1e-4), 0.0, dir.y < 0.0 && uCam.y > 101.0 ? dist : min(dist, 90.0));
   vec2 p = uCam.xz + dir.xz * t - uFall.zw * uCam.w * 0.6; float n = vnoise(p / 130.0) * 0.5 + vnoise(p / 47.0 + 3.7) * 0.32 + vnoise(p / 17.0 + 9.1) * 0.18;
   return mix(1.0, mix(0.15, 2.1, smoothstep(0.28, 0.72, n)), smoothstep(5000.0, 1200.0, t));
 }
+// Fog is white, lit by the sky and by the sun, which shines through it when the layer is thin.
 vec4 fogBetween(vec3 dir, float dist) {
   float ya = uCam.y, mu = dot(dir, uSunDir.xyz), t = exp(-fogDepth(ya, ya + dir.y * dist, dist, uFog.w > 0.0 ? uFog.w * wisps(dir, dist) : 0.0));
   float y = clamp(ya + dir.y * min(dist, 60.0) * 0.5, 90.0, uFog2.y + uFog2.z), deep = uFog2.x * (uFog2.z - layerSum(y, uFog2.y, uFog2.z));   // fog above, as optical depth
