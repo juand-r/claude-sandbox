@@ -16,30 +16,25 @@ RIVAL = 1.6                                                        # m/s2: how f
 FASTEST = 40.0                                                     # m/s of a rival, or m/s2 sideways: more is not believable
 
 
-# The way over a bridge: both ends of the deck and its height in the middle (metres above the sea, about).  The game looks for the real
-# surface near every place; here it only has to be clear that the deck is meant and not the river.
-BRIDGES = {"Szabadság híd": ((976, -1455), (1243, -1252), 109.0)}
-_over = []
+_on = []
 
 
 @contextmanager
-def over(name):
-    """Places inside of this lie on the bridge as long as they are between its ends."""
-    _over.append(BRIDGES[name])
+def over(landmark=None):
+    """Places inside of this lie on top: on the bridge that covers them, or on the roof of this landmark."""
+    _on.append(landmark)
     yield
-    _over.pop()
+    _on.pop()
 
 
 def ground(e, n):
-    h = float(P.height(e, n))
-    if _over:
-        a, b, top = _over[-1]
-        d = np.subtract(b, a)
-        t = float(np.dot(np.subtract((e, n), a), d) / np.dot(d, d))
-        if 0 < t < 1:
-            ends = [float(P.height(*q)) for q in (np.subtract(a, d * 0.03), np.add(b, d * 0.03))]
-            h = ends[0] + (ends[1] - ends[0]) * t + (top - sum(ends) / 2) * 4 * t * (1 - t)
-    return round(h, 1)
+    """Altitude of the surface that is meant at a place: the street, a bridge over water, and with over() any bridge or the roof of a landmark."""
+    h, top = float(P.height(e, n)), None
+    if _on and _on[-1]:
+        top = P.on_landmark(_on[-1], e, n)
+    elif _on or P.in_water(e, n):
+        top = P.deck(e, n)
+    return round(h if top is None else max(h, top), 1)
 
 
 def spot(e, n, toward=None, up=0.0):
@@ -176,8 +171,8 @@ def ride(line, base):
 
 
 # ---- steps ----
-def go(text, line, every=70, first=None, gates=None, clock=False, slack=1.12, r=None, up=None, **kw):
-    """Along a line, a gate every so many metres.  clock: a limit that a player who only holds "forward" can just keep."""
+def go(text, line, every=70, first=None, gates=None, clock=False, slack=1.25, r=None, up=None, **kw):
+    """Along a line, a gate every so many metres.  clock: a limit that a player who only holds "forward" can keep without hurry."""
     n = R.length(line)
     marks = gates or [*np.arange(first or every, n - every * 0.6, every), n]
     s = {"kind": "go", "text": text, "path": world(line), "gates": [on(line, m) for m in marks], **kw}

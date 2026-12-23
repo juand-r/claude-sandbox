@@ -12,11 +12,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "game"))
 import check
+import common
 import districts
 import places as P
 import tasks
 
-OUT = P.MAIN.parent / "web" / "data" / "game"
+OUT = common.DATA / "game"
 
 
 def write(name, data):

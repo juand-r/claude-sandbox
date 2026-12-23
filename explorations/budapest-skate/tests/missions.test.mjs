@@ -40,6 +40,7 @@ test('go with speed: a slow pass does not count and says why', () => {
 
 test('go in one combo: won with moves between the gates, lost when the combo ends; more time to breathe after a failure', () => {
   let g = stage([{ kind: 'go', combo: true, gates: line(4) }]); g.run(show(['A', 'B', 'C', 'D', 'E'], chase), done, 40);
+  const left = []; g = stage([{ kind: 'go', combo: true, gates: line(4) }]); g.on('pickup', () => left.push(g.score.combo?.left)); g.run(show(['A', 'B', 'C', 'D', 'E'], chase), done, 40); assert.ok(left.slice(0, 3).every((t) => t > 2.3), `a gate gives the combo its time back: ${left}`);
   g = stage([{ kind: 'go', combo: true, gates: line(4) }]); g.run(chase, failed(), 20); assert.ok(g.said.some((t) => t.startsWith('The combo ended')));
   g.wait(2); assert.ok(g.score.ease > 0); g.missions.cancel(); assert.equal(g.score.ease, 0);
 });

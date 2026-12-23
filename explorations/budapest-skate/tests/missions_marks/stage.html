@@ -8,6 +8,7 @@
 import { Game } from '/src/core/loop.js';
 import { COMMON, GBUFFER_OUT } from '/src/core/glsl.js';
 import { MissionMarks } from '/src/game/mission_marks.js';
+import { Clouds } from '/src/render/clouds.js';                    // the sky cannot do without them
 import { KINDS } from '/src/game/mission_steps.js';
 
 const HEIGHT = 100, HALL = 1.6;                                    // metres above the sea; the eyes of the camera above the street
@@ -43,7 +44,7 @@ const SCENES = {
 };
 
 try {
-  const g = window.game = new Game(document.getElementById('view'), { tool: true, tier: new URLSearchParams(location.search).get('tier'), features: [Floor, MissionMarks], materials: false });
+  const g = window.game = new Game(document.getElementById('view'), { tool: true, tier: new URLSearchParams(location.search).get('tier'), features: [Clouds, Floor, MissionMarks], materials: false });
   g.player = { pos: at(0, 0), vel: [0, 0, 0], heading: 0, state: 'ride' }; g.edges = { add() {}, remove() {} }; g.score = { ease: 0 };
   g.districts = { list: (await (await fetch('/data/game/districts.json')).json()), show: null }; if (!Array.isArray(g.districts.list)) g.districts.list = g.districts.list.districts ?? g.districts.list.list;
   g.missions = { g, step: null, task: null, offers: [], flock: [], follow() {}, got() {} };

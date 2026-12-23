@@ -240,7 +240,7 @@ def x():
 def xi():
     bridge = R.route([(935, -1480), ("straight", (976, -1455)), ("straight", (1243, -1252)), ("straight", (1262, -1238))])          # the middle of the road, through both iron gates
     gates = [shapely.LineString(bridge).project(shapely.Point(p)) for p in ((1038.5, -1407), (1178, -1300))]                       # 175 m apart
-    with over("Szabadság híd"):
+    with over():
         task("xi1", "XI", "The silver rivet", "Szabadság híd", "In 1896 Franz Joseph pressed a button here, and a machine drove in the last rivet. It was made of silver.", (bridge, 0), [
             go("Onto the green bridge, to its first tower.", cut(bridge, 0, gates[0]), every=70, r=8),
             go("From tower to tower in one combo. The birds on top are turuls, and they are watching.", cut(bridge, *gates), every=44, combo=True, r=8),
@@ -304,13 +304,14 @@ def xiii():
 # ---- XIV. Zugló --------------------------------------------------------------------------------------------------------
 def xiv():
     a, b = [(3101, 1510), (3125, 1485), (3185, 1409)], [(3185, 1409), (3125, 1485), (3080, 1545), (3018, 1625)]
-    task("xiv1", "XIV", "The bent roof", "Néprajzi Múzeum", "The roof is a garden in two wings, bent along a circle of one kilometre. The exhibitions lie deep in the ground below it.", (3090, 1500, (3125, 1485)), [
-        go("Up one wing of the roof.", R.tidy(a), every=45, r=9, up=12),
-        tricks("The hollow in the middle is an invitation: 2500 points in one combo.", 3115, 1495, 55, points=2500),
-        go("Down again, through the hollow and up the other wing.", R.tidy(b), every=60, r=9, up=12),
-    ], roof=True)
+    with over("ethnography_museum"):
+        task("xiv1", "XIV", "The bent roof", "Néprajzi Múzeum", "The roof is a garden in two wings, bent along a circle of one kilometre. The exhibitions lie deep in the ground below it.", (3090, 1500, (3125, 1485)), [
+            go("Up one wing of the roof.", R.tidy(a), every=45, r=9, up=12),
+            tricks("The hollow in the middle is an invitation: 2500 points in one combo.", 3115, 1495, 55, points=2500),
+            go("Down again, through the hollow and up the other wing.", R.tidy(b), every=60, r=9, up=12),
+        ], roof=True)
 
-    lake = shore(["r390317", "r14683628"], 4.5, (2939, 1992), end=(2966, 2030), clip=(2800, 1995, 2965, 2300))
+    lake = shore(["r390317", "r14683628"], 4.5, (2897, 1996), end=(2966, 2030), clip=(2800, 1995, 2965, 2300))
     n = R.length(lake)
     task("xiv2", "XIV", "Warm water", "Városligeti-tó", "The used water of the Széchenyi bath feeds this lake. It stays warm in winter, and tropical fish live in it that somebody got tired of.", (lake, 0), [
         collect("Nine blots along the shore of the lake. Seven are enough.", [at(lake, n * (k + 0.7) / 9.2)[0] for k in range(9)], need=7, path=lake),
@@ -327,7 +328,7 @@ def xiv():
 def last():
     down = R.route([(500, -1250), (612, -1417), (700, -1448), (755, -1469), (884, -1507), (945, -1481), ("straight", (976, -1455)), ("straight", (1108, -1354))])
     n = R.length(down)
-    with over("Szabadság híd"):
+    with over():
         task("last", None, "Last run", "Citadella to the Danube", "All thirteen districts are real. The city is yours, for as long as you like.", (down, 0), [
             go("The lamps go on. Roll down the hill to the river. There is no hurry.", cut(down, 0, n - 170), every=130, r=9),
             go("And to the middle of the bridge.", cut(down, n - 170, n), gates=[166], r=9),

@@ -59,6 +59,8 @@ export class Score {
     this.g.emit('combo', { points: this.worth(c), mult: c.mult, count: c.moves.length, name });
   }
 
+  refresh() { const c = this.run; if (c) c.left = Math.max(c.left, RULES.hold + this.ease); }                  // a gate of a task that wants one combo gives the time back
+
   lose() { const c = this.run, points = c ? this.worth(c) : 0; this.drop(); if (c) this.g.emit('comboLost', { points }); }
 
   close() {

@@ -1,6 +1,8 @@
 // Plays tasks with the real skating, camera and collision data of the city, without a browser:   node tests/missions_play.mjs v1 i1 ...
 // A robot holds the keys like a careful beginner in the simple mode.  Prints for each step what it took, and what went wrong.
 // The enemy is the real one without its picture, the paint is the stand-in of missions_stage.mjs.  Regions that do not exist yet are named; their tasks are left out.
+//   --reach v1 i1 ...    does not play, but looks whether every place of a task can be reached over the real ground, and how far it is
+//   --all                all tasks
 import { Game, keys, cityDir } from './skate_world.mjs';
 import { gameData, Paint, Storage } from './missions_stage.mjs';
 import { Edges } from '../web/src/world/edges.js';
@@ -13,6 +15,7 @@ import { Save } from '../web/src/core/save.js';
 import { Brain } from '../web/src/game/enemy_brain.js';
 import { Streets } from '../web/src/game/enemy_streets.js';
 import { parse } from '../web/src/core/container.js';
+import { addLandmarks, Ways } from './missions_way.mjs';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 
@@ -38,13 +41,20 @@ class Enemy {                                                      // game/enemy
   slippery(x, z) { return this.brain.slippery(x, z); }
 }
 
-// Where to steer: towards the target; round whatever stands in the way, and always by the same side until the straight way is free.  m.side: the robot's memory.
+// Where to steer: along a way that was found over the real ground.  m: the robot's memory {way, i, to, since}.
+const LOST = 5, ROUND = 3;                                         // metres beside the way after which a new one is looked for; metres that a goal may move before the same
+function clear(g, a, b) {                                          // can he roll straight from a to b?
+  const w = g.solid.world, hit = { n: [0, 0, 0], p: [0, 0, 0] }, l = off(a, b); if (l < 0.5) return true; const d = [(b[0] - a[0]) / l, 0, (b[2] - a[2]) / l];
+  for (const r of [-0.5, 0.5]) for (const h of [0.35, 1]) if (w.ray([a[0] - d[2] * r, a[1] + h, a[2] + d[0] * r], d, l, hit) && Math.abs(hit.n[1]) < 0.6) return false;
+  return true;
+}
 function steer(g, to, m) {
-  const p = g.player, w = g.solid.world, hit = { n: [0, 0, 0], p: [0, 0, 0] }, want = Math.atan2(to[0] - p.pos[0], p.pos[2] - to[2]), near = Math.min(off(p.pos, to), 14);
-  const free = (a, far) => { const x = Math.sin(a), z = -Math.cos(a); let t = far; for (const r of [-0.4, 0.4]) if (w.ray([p.pos[0] - z * r, p.pos[1] + 0.8, p.pos[2] + x * r], [x, 0, z], far, hit) && Math.abs(hit.n[1]) < 0.6) t = Math.min(t, hit.t); return t; };
-  if (free(want, near) > near - 0.5) { m.side = 0; return want; }
-  for (let k = 1; k <= 14; k++) for (const s of m.side ? [m.side] : [1, -1]) if (free(want + s * k * 0.2, 9) > 8.5) { m.side = s; return want + s * k * 0.2; }
-  return want;
+  const p = g.player, turn = (q) => Math.atan2(q[0] - p.pos[0], p.pos[2] - q[2]); m.slow = 1;
+  if (off(p.pos, to) < 25 && Math.abs(to[1] - p.pos[1]) < 1.5 && clear(g, p.pos, to)) { m.way = null; return turn(to); }
+  let i = -1; if (m.way && off(m.to, to) < ROUND + 0.1 * off(p.pos, to)) { let least = LOST; for (let k = Math.max(0, m.i - 4); k < Math.min(m.way.length, m.i + 30); k++) { const r = off(p.pos, m.way[k]); if (r < least) { least = r; i = k; } } }
+  if (i < 0) { if (p.state !== 'ride' && m.way) return p.heading; const f = m.ways.find(p.pos, to); if (!f.done) m.blocked = f; m.way = f.way; m.to = [...to]; i = 0; }
+  m.i = i; const W = m.way; let k = Math.min(W.length - 1, i + Math.round(3 + p.speed * 0.5)); while (k > i + 2 && !clear(g, p.pos, W[k])) k--;
+  const a = turn(W[k]), bend = Math.abs(wrap(a - p.heading)); if (bend > 0.6 && p.speed > 4) m.slow = 0.3; return a;          // slower round a corner
 }
 
 // Inside a circle: the free way that needs the least turning, and never out of the circle.
@@ -58,15 +68,12 @@ function roam(g, area) {
 }
 
 function robot(g) {
-  const m = { side: 0 }; let step = null, s = 0, jump = -9, trick = -9, n = 0, way = 0;
+  const m = { ways: new Ways(g), slow: 1 }; let step = null, jump = -9, trick = -9, n = 0, way = 0;
   return (input, t) => {
-    const st = g.missions.step, p = g.player; if (!st || g.missions.pause > 0) { keys(input); return; } if (st !== step) { step = st; s = 0; way = 0; }
-    const d = st.d, b = {}; let to = st.target, tricks = false, slow = 1;
-    if (st.path && ['go', 'race', 'paint'].includes(d.kind)) {      // along the way, a little ahead; back to a gate that was missed
-      let least = 1e9, at = s; for (let q = Math.max(0, s - 10); q <= Math.min(st.path.length, s + 30); q++) { const r = off(p.pos, st.path.at(q)); if (r < least) { least = r; at = q; } } s = at;
-      if (d.kind !== 'paint' && !(st.along?.[st.count] < s - 8) && s < st.path.length - 3) to = [...st.path.at(Math.min(st.path.length, s + 4 + p.speed * 0.5))].slice(0, 3);
-    }
-    if (d.kind === 'tricks') { tricks = off(p.pos, st.area) < st.area[3] * 0.85; if (tricks) to = roam(g, st.area); }
+    const st = g.missions.step, p = g.player; if (!st || g.missions.pause > 0) { keys(input); return; } if (st !== step) { step = st; way = 0; }
+    const d = st.d, b = {}; let to = d.kind === 'find' ? d.at : st.target, tricks = false;          // who looks for a place finds it at once here
+    if (d.kind === 'collect') to = st.marks.find((k) => k.on)?.pos ?? to;          // in their order along the way, not always the nearest: that one may lie behind a house
+    if (d.kind === 'tricks') { tricks = off(p.pos, st.area) < st.area[3] * 0.85; if (tricks) to = roam(g, st.area); const c = g.score.combo; if (c && (d.want.moves && new Set(c.moves).size >= st.total || d.want.points && c.points >= st.total)) tricks = false; }          // enough: land and roll
     if (d.kind === 'paint' || d.combo) tricks = true;
     if (d.kind === 'enemy') {                                       // past it with a trick, four metres beside it, and back again
       const q = st.target, r = off(p.pos, q), a = Math.atan2(q[0] - p.pos[0], p.pos[2] - q[2]), h = p.heading; tricks = r < 26;
@@ -87,17 +94,33 @@ function robot(g) {
     if (p.state === 'air' && t > jump + 0.45 && t > trick + 0.5 && (tricks)) { trick = t; n++; } if (t < trick + 0.15) b[['trick', 'grab'][n % 2]] = true;
     if (d.speed && p.speed < d.speed + 1 || d.kind === 'race') b.sprint = true;
     const a = wrap(steer(g, to, m) - g.cam.yaw); if (tricks && p.state === 'air') { const k = n % 4; keys(input, { move: [[0, 1], [1, 0.3], [-1, 0.3], [0, -1]][k], ...b }); return; }
-    keys(input, { move: [Math.sin(a) * slow, Math.cos(a) * slow], ...b });
+    keys(input, { move: [Math.sin(a) * m.slow, Math.cos(a) * m.slow], ...b });
   };
 }
 
+const need = (d) => [...new Set([d.start, ...d.steps.flatMap((s) => [...(s.gates ?? []), ...(s.spots ?? []), ...(s.path ?? []), ...(s.rival?.path ?? []), ...(s.enemy ?? []), ...(s.lines ?? []).flat(), ...(s.area ? [s.area] : []), ...(s.at ? [s.at] : [])])].map((p) => `${Math.floor(p[0] / 1024)}_${Math.floor(-p[2] / 1024)}`))];
+async function city(id) {                                          // the game with all regions of a task, or null
+  const g = new Game([Kept, Edges, Skate, Chase, Paint, Enemy, Score, Districts, Missions]); g.clock = { day: 172, hour: 15, speed: 0 }; g.ui = { say() {}, open() {} };
+  const d = gameData('missions').find((m) => m.id === id), list = need(d), missing = list.filter((k) => !fs.existsSync(`${cityDir()}/r_${k}.bin`)); if (missing.length) { console.log(`${id}: no region ${missing}`); return null; }
+  await g.load(list.map((k) => k.split('_').map(Number))); addLandmarks(g, g.solid.world); await g.init(); return { g, d };
+}
+
+// Every place of a task in its order: a way from the last one, its length, and where the ground lies higher or lower than the map says
+async function reach(id) {
+  const c = await city(id); if (!c) return; const { g, d } = c, ways = new Ways(g), out = []; let at = d.start, sum = 0;
+  const go = (what, q, r = 2) => {
+    const f = ways.find(at, q, r), end = f.way.at(-1); sum += f.length; if (!f.done) { out.push(`${what} at ${q.slice(0, 3).map(Math.round)} NOT REACHED from ${at.slice(0, 3).map(Math.round)}: ${off(end, q).toFixed(0)} m away at ${end.map(Math.round)}`); return; }
+    if (Math.abs(end[1] - q[1]) > 1.5) out.push(`${what} at ${q.slice(0, 3).map(Math.round)}: ground ${(end[1] - q[1]).toFixed(1)} m beside the map`); if (f.length > 60 + 2.5 * off(at, q)) out.push(`${what}: a detour, ${f.length.toFixed(0)} m for ${off(at, q).toFixed(0)}`); at = end;
+  };
+  ways.stand(Math.floor(at[0]), Math.floor(at[2]), at[1] + 1, 0.9) ?? out.push('no room at the start'); go('start', at, 3);
+  d.steps.forEach((s, i) => { const n = `step ${i + 1} ${s.kind}`; (s.gates ?? []).forEach((q, k) => go(`${n}, gate ${k + 1}`, q, 3)); (s.spots ?? []).forEach((q, k) => go(`${n}, blot ${k + 1}`, q)); if (s.area) go(`${n}, middle`, s.area, 8); if (s.goal) go(`${n}, goal`, s.goal, 3); if (s.at) go(`${n}, place`, s.at, 3); (s.lines ?? []).forEach((l) => { go(`${n}, line`, l[0], 3.5); go(`${n}, line's end`, l.at(-1), 3.5); }); if (s.kind === 'paint') { const l = s.path; for (let k = 0; k < l.length; k += 3) go(`${n}, street`, l[k], 3); } });
+  console.log(`${id}: ${out.length ? out.length + ' notes' : 'all places reached'}, ${sum.toFixed(0)} m${out.map((t) => '\n   ' + t).join('')}`);
+}
+
 async function play(id) {
-  const g = new Game([Kept, Edges, Skate, Chase, Paint, Enemy, Score, Districts, Missions]); g.clock = { day: 172, hour: 15, speed: 0 }; const said = []; g.ui = { say: (t) => said.push(t), open() {} };
-  const d = gameData('missions').find((m) => m.id === id), pts = [d.start, ...d.steps.flatMap((s) => [...(s.gates ?? []), ...(s.spots ?? []), ...(s.path ?? []), ...(s.rival?.path ?? []), ...(s.enemy ?? []), ...(s.lines ?? []).flat(), ...(s.area ? [s.area] : []), ...(s.at ? [s.at] : [])])];
-  const need = [...new Set(pts.map((p) => `${Math.floor(p[0] / 1024)}_${Math.floor(-p[2] / 1024)}`))], missing = need.filter((k) => !fs.existsSync(`${cityDir()}/r_${k}.bin`)); if (missing.length) { console.log(`${id}: no region ${missing}`); return; }
-  await g.load(need.map((k) => k.split('_').map(Number))); await g.init(); g.skate.ready?.(g); g.missions.travel(id); for (let i = 0; i < 900 && (g.skate.waiting || !g.solid.done); i++) g.frame(0);
+  const c = await city(id); if (!c) return; const { g, d } = c; g.missions.travel(id); for (let i = 0; i < 900 && (g.skate.waiting || !g.solid.done); i++) g.frame(0);
   if (!g.missions.active) g.missions.start(id);
-  const t0 = g.time, r = robot(g), steps = []; let step = -1, from = 0, fails = 0, falls = 0, last = null, stuck = 0, spot = null; g.on('bail', () => falls++); g.on('mission', (e) => { if (e.what === 'failed') fails++; });
+  const t0 = g.time, r = robot(g), trail = [], steps = []; let step = -1, from = 0, fails = 0, falls = 0, last = null, stuck = 0, spot = null; g.on('bail', () => falls++); g.on('mission', (e) => { if (e.what === 'failed') fails++; });
   g.input.script((i) => r(i, g.time - t0, g));
   while (!g.missions.last && g.time - t0 < LONGEST) {
     g.frame(1 / 60); const a = g.missions.active, t = g.time - t0; if (!a) break; if (a.step !== step) { if (step >= 0) steps.push(`${last} ${(t - from).toFixed(0)} s`); step = a.step; from = t; last = a.kind; }
@@ -109,4 +132,5 @@ async function play(id) {
   console.log(`${id}: ${done ? 'done' : `STOPPED in step ${a?.step} (${a?.kind} ${a?.count}/${a?.total}) at ${g.player.pos.map(Math.round)}, target ${a?.target?.map(Math.round)}, ${g.player.state}`} after ${t.toFixed(0)} s, par ${d.par}; ${steps.join(', ')}; failed ${fails}, fell ${falls}, points ${g.score.points}, first landing ${land ? (land.at - t0).toFixed(1) + ' s' : 'none'}, moves: ${moves.join(' ')}`);
 }
 
-for (const id of process.argv.slice(2)) await play(id);
+const args = process.argv.slice(2), ids = args.includes('--all') ? gameData('missions').map((m) => m.id) : args.filter((a) => !a.startsWith('--'));
+for (const id of ids) await (args.includes('--reach') ? reach(id) : play(id));

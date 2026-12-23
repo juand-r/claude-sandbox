@@ -66,6 +66,7 @@ class Go extends Step {
   pass(i) {
     for (let k = this.count; k <= i; k++) this.marks[k].on = false;
     this.count = i + 1; this.hint = ''; this.target = this.gates[Math.min(this.count, this.total - 1)]; if (this.marks[this.count]) this.marks[this.count].next = true;
+    if (this.d.combo) { this.g.score.refresh(); this.hint = 'Keep it going. Every hoop gives the combo new time.'; }
     this.m.got('gate', this.gates[i], 6);
   }
   end() { this.g.score.ease = 0; }

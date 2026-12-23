@@ -1,4 +1,5 @@
 """What the scripts of the rules share: the extract of the map, places by name, heights, houses and water.  Points are (e, n) in metres."""
+import json
 import pickle
 import sys
 from functools import lru_cache
@@ -13,7 +14,9 @@ import common
 from common import BUILD
 
 HERE = BUILD / "game"
-MAIN = Path("/home/user/claude-sandbox/explorations/budapest-skate/pipeline")   # terrain.py lives there until the branches are merged
+MAIN = Path("/home/user/claude-sandbox/explorations/budapest-skate/web/data")
+if not (common.DATA / "landmarks").exists():                       # a git worktree: the data are not in git, all worktrees share those of the main checkout
+    common.DATA = MAIN
 
 
 @lru_cache(maxsize=1)
@@ -25,18 +28,52 @@ def osm():
 # ---- heights ----
 @lru_cache(maxsize=1)
 def _terrain():
-    done = BUILD / "terrain.npz"
-    if done.exists():
-        with np.load(done) as z:
-            return z["h"], "terrain.npz"
-    with np.load(BUILD / "terrain_cache" / "base_1.npz") as z:     # first round of the terrain, before the laser corrections
-        return z["h"], "base_1.npz (provisional)"
+    import packlib
+    return packlib.Terrain()
 
 
 def height(e, n):
-    sys.path.insert(0, str(MAIN))
-    import terrain
-    return terrain.bilinear(_terrain()[0], e, n)
+    """Altitude of the ground as it is packed, with the exact ways at bridges and the levelled places of the landmarks."""
+    return _terrain().height(e, n)
+
+
+@lru_cache(maxsize=1)
+def _decks():
+    import decks
+    d = decks.load()                                               # the deck of a bridge with a model goes on beyond the outline in the map, down to the street
+    return d, STRtree([shapely.union_all([x["outline"], *[shapely.LineString(l[:, :2]).buffer(6.0) for l in x["lines"]]]) if x["own"] else x["outline"] for x in d])
+
+
+def deck(e, n):
+    """Altitude of the highest bridge over a point, or None."""
+    import decks
+    all_, tree = _decks()
+    top = [float(decks.height(all_[k]["lines"], [e], [n])[0]) for k in tree.query(shapely.Point(e, n), predicate="intersects")]
+    return max(top, default=None)
+
+
+@lru_cache(maxsize=None)
+def _solid(name):
+    """The body of a landmark that the game collides with: triangles [k, 3, 3] of east, north, altitude"""
+    import container
+    d = common.DATA / "landmarks"
+    meta, (_, a) = json.loads((d / f"{name}.json").read_text()), container.read(d / f"{name}.bin")
+    p, v, yaw = meta["place"], a["cv"].reshape(-1, 3) * meta["unit"], np.radians(meta["place"]["yaw"])
+    x, z = v[:, 0] * np.cos(yaw) + v[:, 2] * np.sin(yaw), -v[:, 0] * np.sin(yaw) + v[:, 2] * np.cos(yaw)          # as yawQuat() in world/models.js turns it
+    return np.stack([x + p["x"], -(z + p["z"]), v[:, 1] + p["y"]], 1)[a["ci"].reshape(-1, 3).astype(int)]
+
+
+def on_landmark(name, e, n):
+    """Altitude of the highest surface of a landmark at a point, or None."""
+    t = _solid(name)
+    a, b, c = t[:, 0], t[:, 1], t[:, 2]
+    d = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (b[:, 1] - a[:, 1])
+    with np.errstate(divide="ignore", invalid="ignore"):
+        u = ((e - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (n - a[:, 1])) / d
+        w = ((b[:, 0] - a[:, 0]) * (n - a[:, 1]) - (e - a[:, 0]) * (b[:, 1] - a[:, 1])) / d
+        hit = (np.abs(d) > 1e-6) & (u >= 0) & (w >= 0) & (u + w <= 1)
+        h = (a[:, 2] + u * (b[:, 2] - a[:, 2]) + w * (c[:, 2] - a[:, 2]))[hit]
+    return float(h.max()) if len(h) else None
 
 
 # ---- houses and water ----
