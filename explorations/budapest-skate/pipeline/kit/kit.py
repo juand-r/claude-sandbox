@@ -631,7 +631,9 @@ class Kit:
 
     def plate(self, poly, depth, y=0):
         """A shape in x, z made solid from y to y + depth, front towards -y."""
-        for p in _parts(as_poly(poly)):
+        if depth <= 0:
+            raise ValueError("plate: the depth must be positive; move the frame with k.at(y=...) to let it stand out of a wall")
+        for p in _parts(poly if isinstance(poly, shapely.Geometry) else Polygon(poly)):
             p = orient(p)
             v, f = _earcut(p)
             self.mesh(np.column_stack([v[:, 0], np.full(len(v), y), v[:, 1]]), f, uv=v)

@@ -202,15 +202,6 @@ export class Skate {
     return false;
   }
 
-  tell(name, scale = 1) { const t = ALL[name]; if (!t) throw new Error(`No trick is called "${name}"`); this.landTricks++; this.g.emit('trick', { name, group: t.group, base: Math.round(t.base * scale) }); }
-  display(name, group) { const t = this.trick; if (!name) { this.shown = false; return; } if (this.shown && t.name === name) return; t.name = name; t.group = group; t.t = 0; this.shown = true; }
-
-  fall(why, speed = Math.hypot(this.v[0], this.v[1], this.v[2])) {
-    this.g.emit('bail', { speed, why });
-    this.mv.def = null; this.aim.on = false; this.sliding = false; this.glide = 0; this.open = false; this.display(null);
-    this.go('bail'); this.crouchHit = 1;
-  }
-
   // ---- the body's posture, for the picture ---------------------------------------------------------------------------
   pose(dt) {
     const { up, state } = this, fly = state === 'air' || state === 'back';

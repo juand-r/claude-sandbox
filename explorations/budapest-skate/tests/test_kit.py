@@ -21,6 +21,7 @@ CLOSED = {
     "tube": (lambda k: k.tube([(0, 0, 0), (0, 0, 3)], 0.5, 48), 0.75 * math.pi),
     "beam": (lambda k: k.beam((0, 0, 0), (3, 1, 2), 0.5, 0.4), 0.2 * math.sqrt(14)),
     "plate": (lambda k: k.plate(rect(0, 0, 2, 3)[0].difference(round_(0, 1.5, 0.5, n=64)[0]), 0.5), 0.5 * (6 - math.pi / 4)),
+    "round arch": (lambda k: k.arch(2, 3, 0.4, 0.5, n=48), 0.5 * (math.pi / 2 * (1.4 ** 2 - 1) + 2 * 0.4 * 2)),
     "blobs": (lambda k: k.blobs([(0, 0, 1, 1, 1, 1)], 0.06), 4 / 3 * math.pi),
     "mirrored box": (lambda k: [k.box(2, 1, 1, 3, bottom=True) for _ in k.mirrored("x")], 4),
     "stairs": (lambda k: (k.stairs(2, 4, 0.2, 0.3), k.face([[1, 1.2, 0], [-1, 1.2, 0], [-1, 1.2, 0.8], [1, 1.2, 0.8]]), k.flat([(-1, 0), (1, 0), (1, 1.2), (-1, 1.2)], 0, up=False)), 2 * 0.3 * 0.2 * 10),
@@ -42,6 +43,13 @@ def new():
     k = Kit()
     k.material("a", "#ffffff"); k.material("glass", "#202020", kind="window"); k.material("door", "#503020")
     return k
+
+
+def test_arches_of_every_kind():
+    for kind in ("round", "pointed", "segmental"):
+        for w, h in ((2.2, 3.7), (1.0, 1.2), (3.0, 2.0)):
+            k = new(); k.arch(w, h, 0.28, 0.07, kind=kind)
+            assert len(k.arrays()[4]) > 10, f"{kind} arch {w} x {h} is empty"
 
 
 def test_volume():
