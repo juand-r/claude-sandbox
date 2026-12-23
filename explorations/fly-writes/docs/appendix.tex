@@ -66,7 +66,8 @@ Then, in order:
   2000,4000,6000,8000,10000} (started by \texttt{night.sh}).
 \item \texttt{./by\_hand.sh before} runs the analyses that no driver runs: those of the fly
   network at step 2,000 (\texttt{night6.sh} ran six of them before a machine restart stopped
-  it, strengths and breakdown were rerun by hand later, and readout was added by hand), and the
+  it, strengths and breakdown were rerun by hand later, and the readout and latest-character
+  analyses were added by hand), and the
   graph analyses (distances from the input, reciprocity, the silencing groups' distances) and
   signs analyses, which were run by hand. Of these,
   \texttt{night8.sh} needs only the per-document file; the rest feed the report.
@@ -85,7 +86,8 @@ Then, in order:
   Each run writes \texttt{runs/<name>/log.jsonl} (training), \texttt{eval.jsonl} (held-out
   tests) and \texttt{samples.txt}; analyses go to \texttt{results/analysis/}.
 \item \texttt{./by\_hand.sh after} runs the analyses that need the output of
-  \texttt{night8.sh} and that no driver runs, and copies the grid's live results file,
+  \texttt{night8.sh} and that no driver runs (the share of the gap that the layered shuffle
+  keeps, and the latest-character analysis of both shuffles with its paired comparisons), and copies the grid's live results file,
   \texttt{results.jsonl}, to \texttt{results/grid.jsonl}, which the report reads.
 \item \texttt{python report\_numbers.py} and \texttt{python plots.py} regenerate the numbers
   in \texttt{numbers.tex}, the generated tables and the figures from those files. The

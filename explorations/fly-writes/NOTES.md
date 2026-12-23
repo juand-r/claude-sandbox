@@ -529,3 +529,12 @@ account's mechanism. L_0 difference with an interval containing zero: the networ
 character equally, and access to it does not separate them, whatever the bits-per-character gap.
 A negative difference contradicts the account.
 Fly rerun at 23:41 (log time) to store per-story values (needed for the pairing).
+
+23:55 Paused at the user's request. Review workflow wtmv2fqpm stopped part way. The code
+reviewer's six findings, all minor and not yet verified or fixed: (F1) latest files do not record
+which stories, positions and replacements they used, so latest_compare cannot check the pairing;
+(F2) plots.py latest clips values below zero; (F3) the Lat..CI macros lack math mode; (F4)
+LatShareFly should come from the fly file itself; (F5) stories are cut to 299 characters plus the
+start symbol, not 300; (F6) the costs at k = 3 to 5 are small but their intervals exclude zero,
+so "close to nothing" and "stops mattering about three characters after" overstate. The claims and
+reading-rule reviews did not finish. night8.sh keeps running on its own.
