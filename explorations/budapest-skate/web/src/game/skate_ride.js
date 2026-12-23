@@ -183,9 +183,9 @@ function hole(k, x0, y0, z0, hx, hz, dt) {
   if (there) for (let i = 0; i < ASIDE.length * 2; i++) {
     const side = i & 1 ? -k.border : k.border, a = ASIDE[i >> 1] * side, c = Math.cos(a), s = Math.sin(a), dx = hx * c - hz * s, dz = hz * c + hx * s;
     p[0] = x0 + dx * l * c; p[2] = z0 + dz * l * c;
-    if (body.floor(p[0], p[2], y) && Math.abs(G.y - y0) < 0.6) { k.border = side; k.snap(p[0], G.y, p[2]); k.a = Math.atan2(dx, -dz); k.s = Math.min(k.s, 1.05 * l / dt) * c; k.w = 0; return; }
+    if (body.floor(p[0], p[2], y) && Math.abs(G.y - y0) < 0.6) { k.border = side; k.snap(p[0], G.y, p[2]); k.a = Math.atan2(dx, -dz); k.s = Math.min(k.s, 1.05 * l / dt) * c; return; }
   }
-  p[0] = x0; p[1] = y0; p[2] = z0; if (there) { k.s = 0; k.w = 0; }
+  p[0] = x0; p[1] = y0; p[2] = z0; if (there) k.s = 0;           // he can still turn
 }
 const ASIDE = [0.05, 0.2, 0.5, 1, 1.5];                            // radians to either side
 

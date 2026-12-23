@@ -123,3 +123,14 @@ test('along a wall he slides without losing much, into a corner he does not shak
   const c = await stage([plain(), new Mesh().quad([-60, 100, -2], [60, 100, -2], [60, 101.4, -2], [-60, 101.4, -2], WALL).quad([3, 100, 60], [3, 100, -60], [3, 101.4, -60], [3, 101.4, 60], WALL)], { yaw: 0.9, speed: 3 });
   c.play(1.5, hold({ move: [0, 0.6] })); let move = 0; const a = [...c.player.pos]; c.play(1, hold({ move: [0, 0.6] }), (p) => { move = Math.max(move, Math.hypot(p.pos[0] - a[0], p.pos[2] - a[2])); }); assert.ok(move < 0.05 || c.player.pos[1] > 101, `shakes by ${move}`);
 });
+// The ground ends along a line at 45 degrees, without a wall: a house whose wall is missing in the data.
+const torn = () => new Mesh().quad([-40, 100, 60], [40, 100, -20], [40, 100, -60], [-40, 100, -60], C.yard);
+test('where the ground just ends he glides along the border at any angle, and gets away from it at once', async () => {
+  for (const yaw of [0.8, 1.2, 1.57, 2.0]) { const g = await stage(torn(), { x: -6, z: 18, yaw, speed: 6 }), far = () => (g.player.pos[0] + g.player.pos[2] - 20) / Math.SQRT2; let out = -9; g.play(3, hold(FORWARD), () => { out = Math.max(out, far()); }); assert.ok(out < 0.24, `${yaw}: ${out} m out`); assert.ok(g.player.pos[2] < 6 && g.player.speed > 5, `${yaw}: ${g.player.pos} at ${g.player.speed}`); }
+  const tip = new Mesh().quad([-20, 100, 8], [0, 100, 0], [-20, 100, -8], [-30, 100, 0], C.yard), g = await stage(tip, { x: -8, yaw: 1.5, speed: 6 }); let rest = 0;       // into the tip of a wedge: he comes out along the other side
+  g.play(3.5, hold(FORWARD), (p, t) => { assert.ok(p.pos[0] < 0.24, `${p.pos}`); if (t > 0.5 && p.speed < 0.5) rest += 1 / 60; }); assert.ok(rest < 0.3, `rests for ${rest} s`); assert.ok(g.player.pos[0] < -2, `out of it: ${g.player.pos}`);
+});
+test('held between a wall and the end of the ground he gathers no speed that he does not have', async () => {
+  const g = await stage([torn(), new Mesh().quad([-60, 100, 0], [60, 100, 0], [60, 120, 0], [-60, 120, 0], WALL)], { x: 10, z: 6, yaw: 1.2, speed: 4 }); g.play(2, hold(FORWARD)); const p = [...g.player.pos]; let top = 0;
+  g.play(1, hold(FORWARD), (q) => { if (q.state === 'ride') top = Math.max(top, q.speed); }); if (Math.hypot(g.player.pos[0] - p[0], g.player.pos[2] - p[2]) < 0.5) assert.ok(top < 3, `${top} m/s on the spot`);
+});

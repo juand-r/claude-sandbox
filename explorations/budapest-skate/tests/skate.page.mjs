@@ -1,5 +1,6 @@
 // Skates in the running game, by keys, and looks at it: node tests/skate.page.mjs [directory for pictures] [size] [tier]
 // Needs a city in web/data, or DATA_DIR with a street made by pipeline/test_street.py; START=x,z,yaw says where he begins.
+// SCENES=file.json: [{name, at: [x, z, yaw, y], press: [[from, to, {move, jump, trick, ...}], ...], state, after}], a picture `after` seconds in that state.  SECONDS=0: no robot.
 // As long as the hero's model is not there, an upright box stands for him (here, not in the game).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -18,7 +19,7 @@ function setup(robot) {
   S.keys = (i, { move = [0, 0], look = [0, 0], ...b } = {}) => { i.fingers.move = move; i.fingers.look[0] += look[0]; i.fingers.look[1] += look[1]; for (const n of ['jump', 'grab', 'grind', 'trick', 'brake', 'sprint', 'reset', 'camera']) i.hold(n, !!b[n]); };
   S.player = (seed) => { let s = seed >>> 0; const rng = () => () => { s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; return new Function('rng', 'keys', 'wrap', `return ${robot}`)(rng, S.keys, wrap)(seed); };
   if (!G.pamacs) {                                                 // 1.15 m high, as tall as he is for the physics
-    const P = { color: [226, 98, 44], color2: [226, 98, 44], color3: [226, 98, 44], rough: 0.8, metal: 0, vary: 0, line: 0, strength: 0, size: [1, 1], pattern: 0, kind: 0, texScale: 1, tint: false, lit: 0 };
+    const P = { color: [0.75, 0.2, 0.06], color2: [0.75, 0.2, 0.06], color3: [0.75, 0.2, 0.06], rough: 0.8, metal: 0, vary: 0, line: 0, strength: 0, size: [1, 1], pattern: 0, kind: 0, texScale: 1, tint: false, lit: 0 };
     const v = new ArrayBuffer(24 * 16), D = new DataView(v), ix = [], half = [22, 57, 14]; let n = 0;
     for (let a = 0; a < 3; a++) for (const s of [-1, 1]) {
       const b = (a + 1) % 3, c = (a + 2) % 3, at = n;
@@ -63,6 +64,15 @@ try {
     const r = await g.page.evaluate(({ want, have }) => { const S = window.stage, G = window.game; let n = 0; for (; n < 600; n++) { S.step(S.play); const k = G.skate; if (want[k.state] !== undefined && !have[k.state] && k.t > want[k.state]) { n++; break; } } return { n, state: G.skate.state, t: G.skate.t }; }, { want, have });
     done += r.n / 60; if (want[r.state] !== undefined && !have[r.state] && r.t > want[r.state]) { have[r.state] = true; await shot(r.state); }
   }
+  for (const c of process.env.SCENES ? JSON.parse(fs.readFileSync(process.env.SCENES, 'utf8')) : []) {
+    const r = await g.page.evaluate(async (c) => {
+      const G = window.game, S = window.stage; G.skate.place(...c.at); G.input.script(() => {}); await G.pose({ frames: 1 }); G.skate.place(...c.at); G.chase.last[0] = 1e9;
+      const play = (i, t) => { const now = c.press.filter(([a, b]) => t >= a && t < b).map((x) => x[2]); S.keys(i, Object.assign({}, ...now)); }; let line = '', was = '';
+      for (S.t = 0; S.t < 12;) { S.step(play); const k = G.skate; if (k.state !== was) { was = k.state; line += ` ${S.t.toFixed(2)} ${was}`; } if (k.state === c.state && k.t > c.after && (c.above === undefined || G.player.pos[1] > c.above)) return line; }
+      return `never: ${line}`;
+    }, c); console.log(c.name, r); await shot(c.name);
+  }
+  if (!seconds) { assert.deepEqual(g.errors, []); console.log('ok'); await g.close(); process.exit(0); }
   const r = await g.page.evaluate(() => { const S = window.stage; return { seen: S.seen, tricks: [...(S.tricks ?? [])], ms: +(S.ms / S.frames).toFixed(3), near: +(S.near / S.t).toFixed(4), hidden: +(S.hidden / S.t).toFixed(4), seconds: +S.t.toFixed(0) }; });
   console.log(JSON.stringify(r));
   assert(r.seen.ride > seconds * 0.3, 'he skates'); assert(r.seen.jump && r.seen.land, 'he jumps and lands'); assert(r.tricks.length > 3, 'tricks are announced'); assert(r.near < 0.08 && r.hidden < 0.05, 'the camera sees him');
