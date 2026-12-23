@@ -15,13 +15,16 @@ export const listen = (fn) => { ears.push(fn); };
 
 const sleep = (s) => new Promise((done) => setTimeout(done, s * 1000));
 
-export async function getFile(url, read = (r) => r.arrayBuffer(), { get = fetch, wait = sleep } = {}) {
+// How much came over the line.  Some servers do not say it (claude.ai does not for JSON); then the content counts, and a wrapped file as large as it was before (tools/release.mjs).
+const size = (url, r, body) => +r.headers.get('content-length') || Math.round(body.byteLength * (String(url).endsWith('.bin.json') ? 3 / 4 : 1));
+
+export async function getFile(url, read = null, { get = fetch, wait = sleep } = {}) {
   for (let k = 0; ; k++) {
     try {
       const r = await get(url);
       if (!r.ok) throw new Error(`the server answers ${r.status}`);
-      const data = await read(r);
-      tell({ url: String(url), what: 'here', bytes: +r.headers.get('content-length') });
+      const body = await r.arrayBuffer(), bytes = size(url, r, body), data = read ? await read(new Response(body, { headers: r.headers })) : body;
+      tell({ url: String(url), what: 'here', bytes });
       return data;
     } catch (e) {
       const last = k === WAITS.length;

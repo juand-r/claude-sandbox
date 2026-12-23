@@ -10,6 +10,7 @@ import { clamp, damp } from '../core/math.js';
 
 const TILE = 512, LEVELS = [-5, 1], WORK = 9;                      // pixels of a tile; powers of two of the pixels per metre; milliseconds of drawing per frame (the world stands still)
 const SCALE = [0.026, 2.2], WHEEL = 1.0016, SNAP = 160;            // pixels per metre, smallest and largest; metres to the next street
+const SHORT = 4, LONG = 34;                                        // letters of a second name that is worth showing: no abbreviations, and it has to fit
 const GRID = 128, PAN = 520;                                       // samples of the paint across a tile; pixels per second with keys and gamepad
 const CITY = { x0: -8700, x1: 13700, z0: -12500, z1: 7800 };       // the thirteen districts
 
@@ -60,7 +61,7 @@ export class MapPage {
     const c = this.canvas, P = this.pointers; let moved = 0;
     c.addEventListener('pointerdown', (e) => { if (e.button) return; if (!P.size) moved = 0; P.set(e.pointerId, [e.clientX, e.clientY]); c.setPointerCapture(e.pointerId); this.g.input.device = e.pointerType === 'touch' ? 'touch' : 'keyboard'; });
     c.addEventListener('pointermove', (e) => {
-      const p = P.get(e.pointerId); if (!p) { if (e.pointerType !== 'touch') this.point(e.clientX, e.clientY); return; }
+      const p = P.get(e.pointerId); if (!p) { if (e.pointerType !== 'touch' && (e.movementX || e.movementY)) this.point(e.clientX, e.clientY); return; }        // browsers send a move of their own when the page changes under a mouse that lies still
       const dx = e.clientX - p[0], dy = e.clientY - p[1], n = P.size, other = [...P].find(([id]) => id !== e.pointerId)?.[1]; moved += Math.abs(dx) + Math.abs(dy);
       if (other) { const a = Math.hypot(p[0] - other[0], p[1] - other[1]), b = Math.hypot(e.clientX - other[0], e.clientY - other[1]); if (a > 5) this.zoom(b / a, (e.clientX + other[0]) / 2, (e.clientY + other[1]) / 2); }
       P.set(e.pointerId, [e.clientX, e.clientY]); this.to.x -= dx / n / this.to.s; this.to.z -= dy / n / this.to.s; this.keep(); this.at = { ...this.to }; if (moved > 6) { hide(this.tip, true); this.hover = null; flag(c, 'held', true); }
@@ -106,7 +107,7 @@ export class MapPage {
   // ---- search ----
   search() {
     const found = this.town.ready ? this.town.find(this.field.value, innerHeight < 480 ? 4 : 8) : []; hide(this.list, !this.field.value.trim()); this.found = found; this.cursor = -1;
-    this.list.replaceChildren(...(found.length ? found.map((f) => h('li', { role: 'option' }, h('button', { type: 'button', onclick: () => this.pickFound(f) }, h('b', {}, f.name), h('span', {}, f.kind === 'street' ? this.numerals(f.mask) : f.also[0] && f.also[0].length < 34 ? f.also[0] : f.kind)))) : [h('li', { class: 'none' }, this.town.ready ? 'Nothing has that name.' : 'The map is still unfolding.')]));
+    this.list.replaceChildren(...(found.length ? found.map((f) => h('li', { role: 'option' }, h('button', { type: 'button', onclick: () => this.pickFound(f) }, h('b', {}, f.name), h('span', {}, f.kind === 'street' ? this.numerals(f.mask) : f.also.find((a) => a.length > SHORT && a.length < LONG) ?? f.kind)))) : [h('li', { class: 'none' }, this.town.ready ? 'Nothing has that name.' : 'The map is still unfolding.')]));
   }
   numerals(mask) { return ROMAN.filter((_, k) => mask >> k & 1).slice(0, 4).join(', '); }
   pickFound(f) { this.field.blur(); hide(this.list, true); this.field.value = f.name; this.look(f.x, f.z, f.kind === 'street' ? clamp(this.h * 0.5 / Math.max(300, f.length ?? 300), 0.25, 0.9) : 0.6, true); this.choose({ name: f.name, sub: f.kind === 'street' ? this.numerals(f.mask) + '. ker.' : f.kind, x: f.x, z: f.z }); this.tipGo.focus(); }

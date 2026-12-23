@@ -57,14 +57,14 @@ async function contrasts([url, texts, W]) {
 }
 
 const a = args(process.argv.slice(2)), sizes = a.sizes?.split(',') ?? SIZES, out = a.out ?? path.join(process.env.TMPDIR ?? '/tmp', 'pamacs-ui'); fs.mkdirSync(out, { recursive: true });
-const release = await slot(), { server, port } = await serve(), browser = await chromium.launch(), bad = []; let count = 0, worst = [99];
+const release = await slot(), { server, port } = await serve(), browser = await chromium.launch(), lines = new Set(); let count = 0, worst = [99];
 try {
   const plain = await browser.newPage(), names = await (async () => { const p = await browser.newPage(); p.on('pageerror', (e) => console.error('[page error]', e.message)); await p.goto(`http://127.0.0.1:${port}/src/ui/demo.html`); await p.waitForFunction(() => window.demo); const l = await p.evaluate(() => window.demo.scenes); await p.close(); return l; })();
   for (const size of sizes) {
     const [width, height] = size.split('x').map(Number), phone = Math.min(width, height) < 500;
     for (const scene of a.scenes?.split(',') ?? names) {
       if (!names.includes(scene)) throw new Error(`No scene is called ${scene}`); if (!a.scenes && FINGERS.test(scene) && width > 1000 && height < width) continue;
-      const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: phone ? 2 : 1, hasTouch: phone, isMobile: phone }), page = await context.newPage(), say = (...x) => { bad.push([size, scene, ...x]); };
+      const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: phone ? 2 : 1, hasTouch: phone, isMobile: phone }), page = await context.newPage(), say = (...x) => { const line = [size, scene, ...x].map((v) => (typeof v === 'string' ? v : JSON.stringify(v))).join(' | '); if (!lines.has(line)) console.log(line); lines.add(line); };
       page.on('pageerror', (e) => say('error', e.message)); page.on('console', (m) => { if (m.type() === 'error') say('console', m.text()); });
       await page.goto(`http://127.0.0.1:${port}/src/ui/demo.html`); await page.waitForFunction(() => window.demo); if (!phone) await page.mouse.move(width * 0.62, height * 0.47); if (a.css) await page.addStyleTag({ content: a.css });
       await page.evaluate((s) => window.demo.scene(s), scene); await page.waitForTimeout(150); await settle(page, scene); await page.screenshot({ path: path.join(out, `${scene}_${size}.png`) }); count++;
@@ -78,4 +78,4 @@ try {
     }
   }
 } finally { await browser.close(); server.close(); release(); }
-const lines = [...new Set(bad.map((b) => b.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' | ')))]; console.log(lines.slice(0, 120).join('\n')); console.log(`${count} pictures in ${out}, ${lines.length} complaints, lowest contrast ${worst.map((v) => (typeof v === 'number' ? v.toFixed(2) : v)).join(' ')}`); process.exitCode = lines.length ? 1 : 0;
+console.log(`${count} pictures in ${out}, ${lines.size} complaints, lowest contrast ${worst.map((v) => (typeof v === 'number' ? v.toFixed(2) : v)).join(' ')}`); process.exitCode = lines.size ? 1 : 0;

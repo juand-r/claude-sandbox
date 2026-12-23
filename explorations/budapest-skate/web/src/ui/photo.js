@@ -1,7 +1,8 @@
 // The photo mode: the world stands still, the camera is free within a few metres, and the picture can be kept.
 //
 // Some hosts forbid downloads and do not say so.  Therefore every picture is shown as a print first: the button saves it, and where that does
-// nothing, the browser's own menu on the print does.
+// nothing, the browser's own menu on the print does.  claude.ai has a way of its own for pages that were published with the capability "downloads";
+// without that permission the button goes away there.
 import { h, text, hide, button } from './dom.js';
 import { clockText, dateOf } from './day.js';
 import { note } from './trouble.js';
@@ -20,8 +21,13 @@ export class Photo {
       this.panel = h('div', { class: 'panel strip' }, row('Lens', { ...LENS, value: 62, show: (v) => `${v}°`, set: (v) => this.lens(v) }), row('Tilt', { ...TILT, show: (v) => `${signed(v, 0)}°`, set: (v) => { this.g.cam.roll = v * DEG; this.g.redraw(); } }),
         row('Light', { ...LIGHT, show: (v) => signed(v, 1), set: (v) => { this.g.renderer.look.gain = 2 ** v; this.g.redraw(); } }), h('p', { class: 'do' }, button('Take the picture', () => this.take(), { class: 'go' }), button('Back', () => this.ui.back(), { class: 'link' }))),
       this.print = h('figure', { class: 'print', hidden: true }, this.image = h('img', { alt: 'The picture you took' }), h('figcaption', {}, this.where = h('b'), this.when = h('span')),
-        h('p', { class: 'do' }, this.save = h('a', { class: 'go', download: '' }, 'Save'), button('Take another', () => this.again(), { class: 'link' }), button('Done', () => this.ui.back(), { class: 'link' })), this.how = h('p', { class: 'aside' })));
-    this.ui.root.append(this.el);
+        h('p', { class: 'do' }, this.save = h('a', { class: 'go', download: '', hidden: !!window.claude?.use, onclick: (e) => this.keep(e) }, 'Save'), this.other = button('Take another', () => this.again(), { class: 'link' }), button('Done', () => this.ui.back(), { class: 'link' })), this.how = h('p', { class: 'aside' })));
+    this.ui.root.append(this.el); window.claude?.use?.('downloads').then((d) => { this.host = d; hide(this.save, !d); });
+  }
+
+  async keep(e) {
+    if (!this.host) return; e.preventDefault();                     // everywhere else the link does it
+    try { await this.host.save({ filename: this.save.download, data: this.blob }); } catch (x) { if (x.code !== 'declined') note(`The picture was not saved: ${x.message}`, { time: 6 }); }
   }
 
   enter() {
@@ -53,12 +59,12 @@ export class Photo {
     const { g } = this; g.redraw(); g.frame(1 / 60);
     g.gpu.canvas.toBlob((blob) => {
       if (!blob) { note('The browser could not make a picture of this size. A smaller window helps.', { time: 8 }); return; }
-      this.forget(); this.address = URL.createObjectURL(blob); const near = this.ui.streets.ready ? this.ui.streets.near(g.cam.pos[0], g.cam.pos[2], 120) : null, t = clockText(g.clock.hour), name = near?.name ?? 'Budapest';
+      this.forget(); this.blob = blob; this.address = URL.createObjectURL(blob); const near = this.ui.streets.ready ? this.ui.streets.near(g.cam.pos[0], g.cam.pos[2], 120) : null, t = clockText(g.clock.hour), name = near?.name ?? 'Budapest';
       this.image.src = this.address; text(this.where, name); text(this.when, `${dateOf(g.clock.day)}, ${t}`); this.save.href = this.address; this.save.download = `pamacs ${name} ${t.replace(':', '.')}.png`;
-      text(this.how, this.ui.device === 'touch' ? 'If nothing is saved: hold a finger on the picture and choose Save.' : 'If nothing is saved: click the picture with the right button and choose Save image.');
-      hide(this.panel, true); hide(this.print, false); this.save.focus({ preventScroll: true }); this.g.emit('ui', { what: 'photo' });
+      const button = !this.save.hidden, way = this.ui.device === 'touch' ? 'hold a finger on the picture and choose Save.' : 'click the picture with the right button and choose Save image.'; text(this.how, `${button ? 'If nothing is saved' : 'To keep it'}: ${way}`);
+      hide(this.panel, true); hide(this.print, false); (button ? this.save : this.other).focus({ preventScroll: true }); this.g.emit('ui', { what: 'photo' });
     }, 'image/png');
   }
   again() { hide(this.print, true); hide(this.panel, false); this.forget(); }
-  forget() { if (this.address) URL.revokeObjectURL(this.address); this.address = null; }
+  forget() { if (this.address) URL.revokeObjectURL(this.address); this.address = this.blob = null; }
 }
