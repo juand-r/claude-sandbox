@@ -152,7 +152,7 @@ Format, materials and levels of detail are described in `docs/LANDMARK_KIT.md`.
 | `pos` | world position of the wheels, middle between the skates |
 | `vel` | velocity, m/s |
 | `heading` | direction of travel, radians, 0 north, clockwise seen from above (like `cam.yaw`) |
-| `facing` | direction the body looks (differs in spins and when riding backwards) |
+| `facing` | direction the body looks (differs from `heading` when riding backwards or on an edge); without the turn of the flight, which is in `spin`: seen from outside he looks along `facing + spin` |
 | `up` | up vector of the body: ground normal when riding, wall normal mixed in when wall riding |
 | `lean` | sideways lean into the curve, radians, positive to the right |
 | `crouch` | 0 standing .. 1 deep crouch |
@@ -160,7 +160,7 @@ Format, materials and levels of detail are described in `docs/LANDMARK_KIT.md`.
 | `glide` | 0..1: cords spread in a long fall |
 | `stride` | `{phase, strength}`: skating steps, phase 0..1 for left and right push, strength 0 rolling .. 1 sprint |
 | `spin`, `flip` | turns made in the air, radians |
-| `trick` | null or `{name, group: 'grab' 'grind' 'spin' 'flip' 'wall' 'manual', t}` with `t` = seconds since it started |
+| `trick` | null or `{name, group: 'grab' 'grind' 'spin' 'flip' 'wall' 'manual', t}` with `t` = seconds since it started; `side` -1 or 1: which hand grabs, to which side he turns on an edge |
 | `grind` | null or `{kind, along, surf}`: name of the grind, direction of the edge |
 | `surf` | code of the surface under the wheels (`SURF` in `world/collide.js` + ground class) |
 | `airTime`, `height` | seconds in the air, metres above the ground |
