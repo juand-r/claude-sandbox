@@ -61,7 +61,7 @@ export class Watch {
   }
 }
 
-const NEAR = [[0, 0], [0.1, 0], [-0.1, 0], [0, 0.1], [0, -0.1]];      // the edges of two surfaces may lie some centimetres apart
+const NEAR = [[0, 0], [0.24, 0], [-0.24, 0], [0, 0.24], [0, -0.24], [0.17, 0.17], [-0.17, 0.17], [0.17, -0.17], [-0.17, -0.17]];          // as far as skate_body.js forgives a slit between two surfaces
 
 // The camera of these tests: turns after him, and with the mouse.
 export function camera(g, dt = 1 / 60) { g.cam.yaw += g.input.look[0]; g.cam.yaw += wrap(g.player.heading - g.cam.yaw) * (1 - Math.exp(-2.4 * dt)); }

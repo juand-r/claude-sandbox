@@ -226,11 +226,11 @@ export class Skate {
   keepOut(dt) {
     const { p, v, good, body, state } = this; if (state === 'back' || this.waiting) return;
     const n = state === 'wall' ? this.wl.n : null, x = p[0] + (n ? n[0] * 0.12 : 0), z = p[2] + (n ? n[2] * 0.12 : 0), y = p[1] + 0.6;
-    if (body.under(x, z, y) || body.under(x + 0.06, z, y) || body.under(x - 0.06, z, y) || body.under(x, z + 0.06, y) || body.under(x, z - 0.06, y)) { good[0] = p[0]; good[1] = p[2]; this.void = 0; return; }
+    if (body.floor(x, z, y)) { good[0] = p[0]; good[1] = p[2]; this.void = 0; return; }
     p[0] = good[0]; p[2] = good[1];
     if (!this.g.solid.ready(x, z)) return;                         // that part of the city is still on its way
     v[0] = v[2] = 0; this.s = 0; this.aim.on = false; if (state === 'wall' || state === 'grind') { this.display(null); this.g.emit(state + 'End', { along: 0 }); this.leave(); }
-    if (!body.under(p[0], p[2], y)) this.void += dt;
+    if (!body.floor(p[0], p[2], y)) this.void += dt;
   }
 
   // ---- places to come back to, and when he has to --------------------------------------------------------------------

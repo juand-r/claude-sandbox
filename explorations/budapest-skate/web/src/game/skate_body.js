@@ -1,6 +1,7 @@
 // The body of the skater against the solid world: two balls above the wheels, and a feeler for the ground.  Nothing here allocates.
 export const BODY = { radius: 0.27, low: 0.5, high: 0.88, tall: 1.15, step: 0.42 };   // step: what is lower than this is stepped on, not run into
 const WALLISH = 0.55;                                              // a normal that points up more than this belongs to ground (up to 56 degrees)
+const BESIDE = [[0, 0], [0.08, 0], [-0.08, 0], [0, 0.08], [0, -0.08], [0.22, 0], [-0.22, 0], [0, 0.22], [0, -0.22], [0.16, 0.16], [-0.16, 0.16], [0.16, -0.16], [-0.16, -0.16]];
 
 export class Body {
   constructor(world) {
@@ -18,8 +19,11 @@ export class Body {
   // The highest surface at x, z that is not above y.
   under(x, z, y) { return this.world.down(x, z, y, this.ground); }
 
+  // The same, but a slit between two surfaces (a wall and its roof, two tiles) is no hole: then the surface beside it counts.
+  floor(x, z, y) { for (const [a, b] of BESIDE) if (this.under(x + a, z + b, y)) return true; return false; }
+
   // The surface below the wheels p.  Where there is none at all (a house without its wall, the end of the city) he goes back to x, z, where there was one: this.out.
-  below(p, x, z, y) { this.out = !this.under(p[0], p[2], y); if (!this.out) return true; p[0] = x; p[2] = z; return this.under(x, z, y); }
+  below(p, x, z, y) { this.out = !this.floor(p[0], p[2], y); if (!this.out) return true; p[0] = x; p[2] = z; return this.floor(x, z, y); }
 
   // First thing hit from o along d (length 1).
   look(o, dx, dy, dz, far) { const r = this.r; r[0] = dx; r[1] = dy; r[2] = dz; return this.world.ray(o, r, far, this.seen); }

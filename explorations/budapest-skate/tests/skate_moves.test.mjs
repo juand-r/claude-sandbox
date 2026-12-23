@@ -84,7 +84,7 @@ test('water: a splash, and within 2 s he stands on the bank again', async () => 
 });
 test('a pit without a way out: after 5 s he is brought back; the end of the world is a wall', async () => {
   const pit = new Mesh().level(-60, -60, 60, 60, 100, C.road), g = await stage(pit, { z: 20 }); g.play(2, hold({ move: [0, 1] })); g.skate.p[1] = 60; g.play(3); assert.ok(Math.abs(g.player.pos[1] - 100) < 0.01, `${g.player.pos}`);
-  const e = await stage(pit, { z: -50, speed: 12 }); e.play(3, hold({ move: [0.3, 1] })); assert.ok(e.player.pos[2] > -60.1 && e.player.pos[1] === 100, `${e.player.pos}`);
+  const e = await stage(pit, { z: -50, speed: 12 }); e.play(3, hold({ move: [0.3, 1] })); assert.ok(e.player.pos[2] > -60.3 && e.player.pos[1] === 100, `${e.player.pos}`);
   const box = new Mesh().level(-60, -60, 60, 60, 100, C.road), c = await stage([box, new Mesh().quad([-0.45, 100, -0.45], [0.45, 100, -0.45], [0.45, 130, -0.45], [-0.45, 130, -0.45], WALL).quad([0.45, 100, 0.45], [-0.45, 100, 0.45], [-0.45, 130, 0.45], [0.45, 130, 0.45], WALL).quad([0.45, 100, -0.45], [0.45, 100, 0.45], [0.45, 130, 0.45], [0.45, 130, -0.45], WALL).quad([-0.45, 100, 0.45], [-0.45, 100, -0.45], [-0.45, 130, -0.45], [-0.45, 130, 0.45], WALL)], { z: 30 });
   c.play(3, hold({ move: [0, 1] })); const p = c.skate.p; p[0] = p[2] = 0; p[1] = 100; let back = 0; c.play(8, hold({ move: [1, 0.5] }), (q, t) => { if (!back && c.skate.state === 'back') back = t; }); between(back, 4.9, 8, 'seconds until he is brought back'); assert.ok(Math.hypot(c.player.pos[0], c.player.pos[2]) > 2);
 });
@@ -136,7 +136,7 @@ test('every trick of the list can be performed by a player', async () => {
   const done = new Set(), took = (g) => { for (const n of names(g)) done.add(n); };
   // advanced mode: the key and a direction, from roofs of several heights
   for (const h of [9, 14, 26]) for (let d = 0; d < 9; d++) for (const key of ['grab', 'trick', 'spin', 'twice', 'twist']) {
-    const g = await stage(high(h), { z: 6, y: 120, speed: 8, simple: false }); let t0 = 0;
+    const g = await stage(high(h), { z: 6, y: 101 + h, speed: 8, simple: false }); let t0 = 0;
     g.play(4, (i, t) => { if (!t0 && g.player.state === 'air') t0 = t; const u = t0 ? t - t0 : -1, k = { move: u < 0 ? [0, 1] : [0, 0] };
       if (key === 'grab') { if (u > 0.1 && u < 0.7) { k.move = DIR[d]; k.grab = true; } } else if (key === 'trick') { if (u > 0.1 && u < 0.25) { k.move = DIR[d]; k.trick = true; } }
       else if (key === 'twice') { if (u > 0.1 && u < 0.2 || u > 0.3 && u < 0.4) { k.move = DIR[d === 5 ? 5 : 1]; k.trick = true; } } else if (key === 'twist') { if (u > 0.1 && u < 0.2) { k.move = DIR[d === 5 ? 5 : 1]; k.trick = true; } else if (u > 0.2 && u < 0.9) k.move = [1, 0]; }

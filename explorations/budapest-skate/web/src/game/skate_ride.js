@@ -47,7 +47,7 @@ export function ride(k, dt) {
   if (k.hop) { k.hopT += dt; v[1] -= (v[1] > 0 ? FEEL.rise : FEEL.fall) * dt; } else v[1] = rise * flat;
   v[0] = hx * flat; v[2] = hz * flat;
   if (body.move(p, v[0] * dt, v[1] * dt, v[2] * dt) && bump(k, hx, hz, flat)) return;
-  if (!body.under(p[0], p[2], Math.max(y0, p[1]) + BODY.step)) { hole(k, x0, y0, z0, hx, hz, dt); return; }
+  if (!body.floor(p[0], p[2], Math.max(y0, p[1]) + BODY.step)) { hole(k, x0, y0, z0, hx, hz, dt); return; }
   contact(k, rise, dt);
   if (k.state !== 'ride' && k.state !== 'manual') return;
 
@@ -176,10 +176,9 @@ function kerb(k, hx, rise, hz, flat) {
   v[0] = hx * flat; v[2] = hz * flat; v[1] = (h + 0.12) / time + 0.5 * FEEL.rise * time; k.leave(); k.jumped = true; k.cut = false; k.cutOff = true; k.vault = true; k.g.emit('jump', { power: 0.4 });
 }
 
-// Nothing below him: a slit between two triangles, a house without its wall, the end of the city, or a tile that is still on its way.
+// Nothing below him: a house without its wall, the end of the city, or a tile that is still on its way.
 function hole(k, x0, y0, z0, hx, hz, dt) {
   const { p, body } = k, G = body.ground, x = p[0], z = p[2], y = y0 + BODY.step;
-  for (const d of SLIT) if (body.under(x + hx * d, z + hz * d, y) && Math.abs(G.y - y0) < 0.4) { p[1] = G.y; return; }
   // along the border, if that is possible
   const turn = Math.abs(hx) > Math.abs(hz);
   for (let i = 0; i < 2; i++) {
@@ -188,7 +187,6 @@ function hole(k, x0, y0, z0, hx, hz, dt) {
   }
   p[0] = x0; p[1] = y0; p[2] = z0; if (k.g.solid.ready(x, z)) { k.s = 0; k.w = 0; }
 }
-const SLIT = [0.15, 0.35];
 
 // ---- something in the way --------------------------------------------------------------------------------------------
 // True when he has left the ground because of it.
