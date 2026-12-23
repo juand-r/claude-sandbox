@@ -21,7 +21,7 @@ export class Renderer {
     this.hooks = { light: {}, pencil: null };                      // filled by features before build()
     this.t = {}; this.fb = {};
     this.index = 0; this.reset = true;
-    this.look = { bloom: 0.045, sharpen: 0.55, vignette: 0.35, saturation: 1.12 };
+    this.look = { bloom: 0.045, sharpen: 0.55, vignette: 0.35, saturation: 1.4 };
   }
 
   build() {                                                        // programs that depend on what the features plugged in
@@ -101,7 +101,7 @@ export class Renderer {
     put('uSunDir', ...L.dir, L.isMoon ? 0 : 1);
     put('uSunCol', ...L.direct.map((c) => c * x / Math.PI), 0.0047 + 0.05 * L.grey);
     for (let i = 0; i < 9; i++) for (let k = 0; k < 3; k++) F[A.uSH + i * 4 + k] = L.sh[i][k] * x;
-    const [haze, fog] = g.sky.fog(g.air); put('uFog', ...haze); put('uFog2', ...fog);
+    const [haze, fog] = g.sky.fog(g.air, L); put('uFog', ...haze); put('uFog2', ...fog);
     put('uWeather', g.air.wet, g.air.snow, g.air.cover, g.air.wind);
     put('uFall', g.air.rain, g.air.flakes, Math.sin(g.air.windDir), -Math.cos(g.air.windDir));
     put('uSeason', ...g.season, g.clock.day / 365);
@@ -141,6 +141,7 @@ export class Renderer {
     full(B.hdr, this.w, this.h, this.p.light, (u) => {
       gbuf(u); tex(u, 'tAo', 5, T.ao2); tex(u, 'tSky', 6, g.sky.tex); tex(u, 'tCloudShadow', 7, this.cloudShadow);
       gl.uniform4f(u.uHalf, ...half); gl.uniform4f(u.uCloudMap, ...this.cloudMap); g.sky.uniforms(u, this);
+      if (u.tCloudA) g.clouds.uniforms(u, 16);                     // units 16 and up are free in every program (at least 32 exist)
       this.hooks.light.bind?.(u, this);
     });
     g.sky.draw(this);
@@ -171,6 +172,7 @@ export class Renderer {
       tex(u, 'tIn', 0, done); tex(u, 'tBloom', 1, T.bloom[0]); gl.uniform4f(u.uOut, this.W, this.H, 1 / this.W, 1 / this.H);
       gl.uniform4f(u.uLook, this.look.bloom / T.bloom.length * 2, this.look.sharpen, this.look.vignette, this.look.saturation);
     });
+    for (const f of g.features) f.drawOver?.(g, this);             // over the finished picture: rain, snow
     if (this.debug) full(null, this.W, this.H, this.p.debug, (u) => { gbuf(u); tex(u, 'tAo', 5, T.ao2); tex(u, 'tLit', 6, lit); tex(u, 'tIn', 7, done); gl.uniform1i(u.uWhat, P.DEBUG.indexOf(this.debug)); });
     this.prev = { now, pos: [...cam.pos] }; this.index++; this.reset = false;
   }

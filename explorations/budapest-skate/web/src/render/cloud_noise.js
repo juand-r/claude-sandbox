@@ -64,18 +64,20 @@ export function billow2(N, p, seed, gain = 1, out = new Float32Array(N * N), wei
   return out;
 }
 
+// The same in the plane, as a function of the place (0..1 across the tile): p cells across, q down
+export function gradientAt(p, q, seed) {
+  const r = rng(seed), G = new Float32Array(p * q * 2);
+  for (let i = 0; i < p * q; i++) { const a = 2 * Math.PI * r(); G[i * 2] = Math.cos(a); G[i * 2 + 1] = Math.sin(a); }
+  const at = (i, j, x, y) => { const o = (((j % q) + q) % q * p + ((i % p) + p) % p) * 2; return G[o] * x + G[o + 1] * y; };
+  return (u, v) => {
+    const x = u * p, y = v * q, i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, tx = fade(fx);
+    const a = at(i, j, fx, fy), b = at(i + 1, j, fx - 1, fy), c = at(i, j + 1, fx, fy - 1), d = at(i + 1, j + 1, fx - 1, fy - 1), e = a + (b - a) * tx;
+    return 1.4 * (e + (c + (d - c) * tx - e) * fade(fy));
+  };
+}
 export function gradient2(N, p, seed, gain = 1, out = new Float32Array(N * N)) {
-  const r = rng(seed), G = new Float32Array(p * p * 2);
-  for (let i = 0; i < p * p; i++) { const a = 2 * Math.PI * r(); G[i * 2] = Math.cos(a); G[i * 2 + 1] = Math.sin(a); }
-  const at = (i, j, x, y) => { const o = ((j % p) * p + i % p) * 2; return G[o] * x + G[o + 1] * y; };
-  for (let v = 0, o = 0; v < N; v++) {
-    const y = (v + 0.5) * p / N, j = Math.floor(y), fy = y - j, ty = fade(fy);
-    for (let u = 0; u < N; u++, o++) {
-      const x = (u + 0.5) * p / N, i = Math.floor(x), fx = x - i, tx = fade(fx);
-      const a = at(i, j, fx, fy), b = at(i + 1, j, fx - 1, fy), c = at(i, j + 1, fx, fy - 1), d = at(i + 1, j + 1, fx - 1, fy - 1);
-      out[o] += gain * 1.4 * (a + (b - a) * tx + ((c + (d - c) * tx) - (a + (b - a) * tx)) * ty);
-    }
-  }
+  const f = gradientAt(p, p, seed);
+  for (let v = 0, o = 0; v < N; v++) for (let u = 0; u < N; u++, o++) out[o] += gain * f((u + 0.5) / N, (v + 0.5) / N);
   return out;
 }
 
@@ -94,18 +96,18 @@ const byte = (v) => Math.min(255, Math.max(0, Math.round(v * 255)));
 
 // ---- the four textures ----
 export function shapeNoise(N = 96) {
-  const b = billow3(N, 7, 11, 0.52); billow3(N, 14, 12, 0.30, b); billow3(N, 28, 13, 0.18, b);
+  const b = billow3(N, 7, 11, 0.46); billow3(N, 14, 12, 0.32, b); billow3(N, 28, 13, 0.22, b);
   gradient3(N, 4, 14, 0.16, b); gradient3(N, 9, 15, 0.08, b);
   return Uint8Array.from(spread(b), byte);
 }
 
 export function detailNoise(N = 64) {
-  const b = billow3(N, 5, 21, 0.52); billow3(N, 10, 22, 0.30, b); billow3(N, 20, 23, 0.18, b);
+  const b = billow3(N, 6, 21, 0.46); billow3(N, 12, 22, 0.32, b); billow3(N, 24, 23, 0.22, b);
   return Uint8Array.from(spread(b), byte);
 }
 
 export function weatherMap(N = 512) {
-  const heaps = billow2(N, 13, 31, 0.62, undefined, (r) => 0.35 + 0.65 * r); billow2(N, 29, 32, 0.24, heaps); billow2(N, 61, 33, 0.12, heaps);
+  const heaps = billow2(N, 19, 31, 0.62, undefined, (r) => 0.35 + 0.65 * r); billow2(N, 41, 32, 0.26, heaps); billow2(N, 87, 33, 0.14, heaps);
   gradient2(N, 5, 34, 0.26, heaps); gradient2(N, 11, 35, 0.16, heaps);
   const rolls = billow2(N, 34, 41, 0.5); billow2(N, 70, 42, 0.24, rolls); gradient2(N, 9, 43, 0.34, rolls); gradient2(N, 21, 44, 0.2, rolls); gradient2(N, 47, 45, 0.12, rolls);
   const tall = gradient2(N, 7, 51, 0.6); gradient2(N, 17, 52, 0.45, tall);
@@ -115,22 +117,16 @@ export function weatherMap(N = 512) {
   return out;
 }
 
-// Ice crystals fall from small sources and are drawn out into long curved threads by the wind, which differs with height.
+// Ice crystals are drawn out into long threads by the wind; the threads bend where it turns.
 export function cirrusMap(N = 512) {
-  const r = rng(71), seeds = new Float32Array(N * N), bend = gradient2(N, 3, 72, 0.9); gradient2(N, 7, 73, 0.45, bend); gradient2(N, 23, 77, 0.12, bend);
-  for (let i = 0; i < N * N; i++) seeds[i] = r() ** 5;
-  const body = gradient2(N, 8, 74, 0.6); gradient2(N, 19, 75, 0.4, body);
-  const out = new Float32Array(N * N), W = 90;
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {          // walk up the wind and gather what falls from there
-    let x = i, y = j, s = 0, w = 0;
-    for (let k = 0; k < W; k++) {
-      const at = (Math.floor(y) % N + N) % N * N + (Math.floor(x) % N + N) % N, a = 0.25 + 0.75 * bend[at], g = Math.exp(-k / 26);
-      s += g * seeds[at] * Math.max(0, 0.35 + body[at]); w += g; x -= Math.cos(a) * 1.15; y -= Math.sin(a) * 1.15;
-    }
-    out[j * N + i] = s / w;
+  const out = new Float32Array(N * N), bendX = [gradientAt(3, 3, 71), gradientAt(7, 7, 72)], bendY = [gradientAt(3, 3, 73), gradientAt(8, 8, 74), gradientAt(21, 21, 75)];
+  const threads = [[3, 14, 0.40], [5, 31, 0.30], [9, 67, 0.20], [17, 131, 0.13]].map(([p, q, gain], i) => [gradientAt(p, q, 76 + i), gain]);
+  for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++, o++) {
+    const u = (i + 0.5) / N, v = (j + 0.5) / N, x = u + 0.08 * bendX[0](u, v) + 0.03 * bendX[1](u, v), y = v + 0.065 * bendY[0](u, v) + 0.018 * bendY[1](u, v) + 0.005 * bendY[2](u, v);
+    for (const [f, gain] of threads) out[o] += gain * f(x, y);
   }
-  const patches = gradient2(N, 4, 81, 0.6); gradient2(N, 9, 82, 0.34, patches); gradient2(N, 20, 83, 0.16, patches);
-  const a = spread(out, 0.02, 0.998), b = rank(patches), q = new Uint8Array(N * N * 2);
+  const patches = gradient2(N, 3, 81, 0.6); gradient2(N, 7, 82, 0.4, patches); gradient2(N, 17, 83, 0.22, patches); gradient2(N, 41, 84, 0.1, patches);
+  const a = spread(out), b = rank(patches), q = new Uint8Array(N * N * 2);
   for (let i = 0; i < N * N; i++) { q[i * 2] = byte(a[i]); q[i * 2 + 1] = byte(b[i]); }
   return q;
 }

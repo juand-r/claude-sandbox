@@ -1,7 +1,8 @@
 // Full-screen shaders: ambient occlusion, light, temporal upscaling, bloom, tone curve.
-import { COMMON, GBUFFER_IN, LIGHT, SHADOW } from '../core/glsl.js';
+import { COMMON, GBUFFER_IN, LIGHT, SHADOW, TONE } from '../core/glsl.js';
 import { SKY_LOOKUP, HAZE_LOOKUP } from './sky.js';
-import { CLOUD_PLANE } from './clouds.js';
+import { CLOUD_PLANE, CLOUD_LOOKUP } from './clouds.js';
+import { SURFACE_WEATHER } from './weather.js';
 
 export { SKY_LOOKUP };
 
@@ -53,10 +54,17 @@ void main() {
 
 // ---- light ----
 // Hooks for other modules: LAMPS (light of the street lamps), EXTRA (anything else added to the light of a point).
-export const lightFs = ({ lampsDecl = '', lamps = 'vec3(0.0)', reflectDecl = '', reflect = 'skyMap(r) ' } = {}) => `${COMMON}${GBUFFER_IN}${LIGHT}${SHADOW}
+export const lightFs = ({ lampsDecl = '', lamps = 'vec3(0.0)', reflectDecl = '', reflect = 'openSky(r, s.rough, sky, ground)' } = {}) => `${COMMON}${GBUFFER_IN}${LIGHT}${SHADOW}
 in vec2 vUv; layout(location = 0) out vec4 o;
 uniform sampler2D tAo; uniform vec4 uHalf; uniform vec4 uSunSky; uniform sampler2D tCloudShadow; uniform vec4 uCloudMap;
-${SKY_LOOKUP}
+${SKY_LOOKUP}${HAZE_LOOKUP}${CLOUD_LOOKUP}${SURFACE_WEATHER}
+// What a surface mirrors when nothing better is known: the sky above a skyline of even height, and house walls below it.
+// open: share of the sky that is visible; for a skyline at the angle e that is the square of cos(e).
+vec3 openSky(vec3 r, float rough, float open, vec3 ground) {
+  float line = sqrt(max(1.0 - open, 0.0)), soft = 0.10 + 0.6 * rough; vec3 c = skyIrradiance(r);
+  if (rough < 0.55) { vec3 d = normalize(vec3(r.x, max(r.y, 0.01), r.z)); vec4 m = cloudsAt(d); c = mix(skyMap(d) * m.a + m.rgb, c, smoothstep(0.2, 0.55, rough)); }
+  return mix(ground * 0.17, c, smoothstep(line - soft, line + soft, r.y + soft * 0.5));
+}
 ${lampsDecl}
 ${reflectDecl}
 float aoAt(vec2 uv, float z) {                                     // half resolution, weighted by depth
@@ -75,13 +83,10 @@ void main() {
   if (s.model == MODEL_UNLIT) { o = vec4(glow, 1.0); return; }
   vec3 rel = relPos(uv, d), v = normalize(-rel), world = rel + uCam.xyz;
   float dist = length(rel), z = viewZ(d), noise = ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0));
-  float ao = min(s.ao, aoAt(uv, z)), sky = s.sky;
-  vec3 n = s.normal, l = uSunDir.xyz, h = normalize(l + v);
+  vec3 l = uSunDir.xyz, h = normalize(l + v);
+  weatherSurface(s, world, l, v, dist);                            // rain and snow change the surface itself
+  float ao = min(s.ao, aoAt(uv, z)), sky = s.sky; vec3 n = s.normal;
   float nl = dot(n, l), nv = max(dot(n, v), 0.02), nh = saturate(dot(n, h)), vh = saturate(dot(v, h));
-  // snow and rain change the surface itself
-  float snow = uWeather.y * smoothstep(0.35, 0.75, n.y) * smoothstep(0.25, 0.7, sky) * (s.model == MODEL_WATER || s.model == MODEL_TOON ? 0.0 : 1.0);
-  snow *= smoothstep(0.0, 0.35, uWeather.y * 1.3 - vnoise(world.xz * 0.7) * 0.35 - vnoise(world.xz * 5.0) * 0.2);
-  s.albedo = mix(s.albedo, vec3(0.82, 0.86, 0.9), snow); s.rough = mix(s.rough, 0.75, snow); s.metal *= 1.0 - snow;
   vec3 f0 = mix(vec3(s.model == MODEL_GLASS ? 0.06 : 0.04), s.albedo, s.metal), diff = s.albedo * (1.0 - s.metal);
   float a = max(s.rough * s.rough, 0.002);
   float sh = 0.0;
@@ -90,14 +95,15 @@ void main() {
     vec2 cu = (world.xz + l.xz / max(l.y, 0.08) * (${CLOUD_PLANE}.0 - world.y)) * uCloudMap.z + uCloudMap.xy;
     sh *= mix(1.0, texture(tCloudShadow, cu).r, uCloudMap.w);
   }
-  vec3 sun = uSunCol.rgb * sh, c;
+  float misty = uFog2.x > 0.0 ? sunInFog(world.y) : 1.0;           // share of the direct light that the fog lets through; the rest comes from all sides
+  vec3 sun = uSunCol.rgb * sh * misty, c;
   if (s.model == MODEL_FOLIAGE) {                                  // leaves let light through
     float wrap = saturate(nl * 0.6 + 0.4), back = pow(saturate(dot(-v, l)), 4.0);
     c = diff * sun * (wrap * 0.8 + 0.35 + back * 1.6 * vec3(0.9, 1.0, 0.35));
   } else c = diff * sun * saturate(nl);
   // light of the sky, less in narrow streets; what the sunlit street throws back
-  vec3 amb = skyIrradiance(n) * sky, ground = skyIrradiance(vec3(0, 1, 0)) * sky + uSunCol.rgb * max(l.y, 0.0) * mix(0.25, 0.8, sky);
-  amb += ground * 0.17 * (0.5 - 0.5 * n.y) + ground * 0.05 * (1.0 - sky);
+  vec3 amb = (skyIrradiance(n) + uSunCol.rgb * uFog2.w * max(l.y, 0.0) * (1.0 - misty) * (0.45 + 0.2 * n.y)) * sky, ground = skyIrradiance(vec3(0, 1, 0)) * sky + uSunCol.rgb * max(l.y, 0.0) * mix(0.25, 0.8, sky);
+  amb += ground * mix(0.17, 0.55, uWeather.y) * (0.5 - 0.5 * n.y) + ground * 0.05 * (1.0 - sky);
   vec3 multi = max(vec3(ao), ((ao * (2.0404 * s.albedo - 0.3324) + (-4.7951 * s.albedo + 0.6417)) * ao + (2.7552 * s.albedo + 0.6903)) * ao);
   c += diff * amb * multi;
   // reflections
@@ -105,7 +111,7 @@ void main() {
   float occ = mix(1.0, so, s.rough) * mix(1.0, saturate(sky * 1.4), smoothstep(-0.2, 0.7, r.y) < 0.99 ? 0.75 : 0.4);
   vec3 env = ${reflect};
   c += env * envBRDF(f0, s.rough, nv) * occ;
-  if (nl > 0.0) c += sun * PI * min(D_GGX(a, nh) * V_SmithFast(a, nv, nl), 60.0) * F_Schlick(f0, vh) * nl;
+  if (nl > 0.0) c += sun * PI * (min(D_GGX(a, nh) * V_SmithFast(a, nv, nl), 60.0) * F_Schlick(f0, vh) * nl + sparkle * 1.6);
   c += diff * (${lamps});
   c += glow;
   o = vec4(c, 1.0);
@@ -185,14 +191,7 @@ void main() { float s = 0.0, w = 0.0; for (int y = 0; y < 8; y++) for (int x = 0
 // ---- the last step: bloom, tone curve, sharpening ----
 export const FINAL_FS = `${COMMON}
 in vec2 vUv; layout(location = 0) out vec4 o; uniform sampler2D tIn, tBloom; uniform vec4 uOut; uniform vec4 uLook;   // bloom, sharpness, vignette, saturation
-vec3 agx(vec3 v) {                                                 // AgX tone curve (Sobotka; polynomial by Wrensch), a little more contrast
-  const mat3 M = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104);
-  const mat3 I = mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
-  v = M * v; v = clamp(log2(max(v, 1e-10)), -12.47393, 4.026069); v = (v + 12.47393) / 16.5;
-  vec3 x2 = v * v, x4 = x2 * x2; v = 15.5 * x4 * x2 - 40.14 * x4 * v + 31.96 * x4 - 6.868 * x2 * v + 0.4298 * x2 + 0.1191 * v - 0.00232;
-  float l = lum(v); v = pow(max(v, 0.0), vec3(1.22)); v = lum(v) + uLook.w * (v - lum(v));
-  return I * v;
-}
+${TONE}
 vec3 at(vec2 uv) { return texture(tIn, uv).rgb; }
 void main() {
   vec3 c = at(vUv), n = at(vUv + vec2(0, uOut.w)), s = at(vUv - vec2(0, uOut.w)), e = at(vUv + vec2(uOut.z, 0)), w = at(vUv - vec2(uOut.z, 0));
@@ -201,7 +200,7 @@ void main() {
   float k = -amp * uLook.y * 0.2; c = max((c + (n + s + e + w) * k) / (1.0 + 4.0 * k), 0.0);
   c = mix(c, texture(tBloom, vUv).rgb, uLook.x);
   vec2 q = vUv - 0.5; c *= 1.0 - uLook.z * dot(q, q);
-  c = agx(c); c = pow(max(c, 0.0), vec3(2.2)); c = toSrgb(c);
+  c = toneMap(c, uLook.w);
   o = vec4(c + (ign(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }`;
 

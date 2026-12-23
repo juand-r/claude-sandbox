@@ -2,5 +2,6 @@
 import { City } from './world/city.js';
 import { Solid } from './world/solid.js';
 import { Clouds } from './render/clouds.js';
+import { Weather } from './render/weather.js';
 
-export const FEATURES = [Clouds, City, Solid];
+export const FEATURES = [Clouds, City, Solid, Weather];

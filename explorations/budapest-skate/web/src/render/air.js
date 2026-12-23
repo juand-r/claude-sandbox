@@ -10,15 +10,15 @@
 //   mist      morning mist over the river 0..1              wind      0 calm .. 1 storm;  windDir: where it blows to, like cam.yaw
 import { clamp, lerp, smooth } from '../core/math.js';
 
-const CLOUDLESS = { cover: 0.10, heaps: 1, base: 1500, thick: 480, ext: 0.060, billow: 300, fray: 64, wave: 40, ice: 0.42 };
+const CLOUDLESS = { cover: 0.09, heaps: 1, base: 1500, thick: 480, ext: 0.055, billow: 300, fray: 130, wave: 40, ice: 0.42 };
 export const WEATHER = {
   clear:    { ...CLOUDLESS, haze: 0.09, sun: 1.00, rain: 0, flakes: 0, fog: 0, fogTop: 125, wind: 0.25 },
-  fair:     { cover: 0.36, heaps: 1, base: 1300, thick: 900, ext: 0.070, billow: 340, fray: 70, wave: 60, ice: 0.30, haze: 0.12, sun: 0.75, rain: 0, flakes: 0, fog: 0, fogTop: 125, wind: 0.40 },
-  broken:   { cover: 0.70, heaps: 0.20, base: 1350, thick: 460, ext: 0.045, billow: 230, fray: 60, wave: 120, ice: 0.30, haze: 0.14, sun: 0.35, rain: 0, flakes: 0, fog: 0, fogTop: 125, wind: 0.50 },
-  overcast: { cover: 1.00, heaps: 0.05, base: 1000, thick: 800, ext: 0.040, billow: 260, fray: 60, wave: 180, ice: 0.30, haze: 0.18, sun: 0.02, rain: 0, flakes: 0, fog: 0, fogTop: 125, wind: 0.45 },
-  rain:     { cover: 1.00, heaps: 0.15, base: 720, thick: 1500, ext: 0.050, billow: 340, fray: 70, wave: 260, ice: 0.30, haze: 0.22, sun: 0.01, rain: 1, flakes: 0, fog: 0.00016, fogTop: 400, wind: 0.65 },
-  fog:      { ...CLOUDLESS, cover: 0.06, haze: 0.16, sun: 0.30, rain: 0, flakes: 0, fog: 0.0075, fogTop: 138, wind: 0.05 },
-  snow:     { cover: 1.00, heaps: 0.05, base: 800, thick: 800, ext: 0.030, billow: 260, fray: 60, wave: 160, ice: 0.30, haze: 0.16, sun: 0.02, rain: 0, flakes: 1, fog: 0.00042, fogTop: 500, wind: 0.30 },
+  fair:     { cover: 0.30, heaps: 1, base: 1300, thick: 850, ext: 0.065, billow: 360, fray: 150, wave: 60, ice: 0.30, haze: 0.12, sun: 0.75, rain: 0, flakes: 0, fog: 0, fogTop: 125, wind: 0.40 },
+  broken:   { cover: 0.72, heaps: 0.20, base: 1350, thick: 560, ext: 0.055, billow: 260, fray: 110, wave: 120, ice: 0.30, haze: 0.14, sun: 0.35, rain: 0, flakes: 0, fog: 0, fogTop: 125, wind: 0.50 },
+  overcast: { cover: 1.00, heaps: 0.05, base: 1000, thick: 800, ext: 0.045, billow: 280, fray: 100, wave: 200, ice: 0.30, haze: 0.18, sun: 0.02, rain: 0, flakes: 0, fog: 0, fogTop: 125, wind: 0.45 },
+  rain:     { cover: 1.00, heaps: 0.15, base: 720, thick: 1500, ext: 0.050, billow: 360, fray: 120, wave: 320, ice: 0.30, haze: 0.22, sun: 0.01, rain: 1, flakes: 0, fog: 0.00042, fogTop: 500, wind: 0.65 },
+  fog:      { ...CLOUDLESS, cover: 0.06, haze: 0.16, sun: 0.30, rain: 0, flakes: 0, fog: 0.0125, fogTop: 136, wind: 0.05 },
+  snow:     { cover: 1.00, heaps: 0.05, base: 800, thick: 800, ext: 0.030, billow: 260, fray: 100, wave: 160, ice: 0.30, haze: 0.16, sun: 0.02, rain: 0, flakes: 1, fog: 0.00095, fogTop: 600, wind: 0.30 },
 };
 
 // Seconds after which two thirds of a change are done.
@@ -57,4 +57,4 @@ export function mistAt(air, day, hour, elevation) {
 }
 
 // How much cloud the volume gets: a closed cover needs more than the last per cent.
-export const closedCover = (cover) => cover + lerp(0, 0.28, smooth(0.86, 1, cover));
+export const closedCover = (cover) => cover + lerp(0, 0.55, smooth(0.86, 1, cover));

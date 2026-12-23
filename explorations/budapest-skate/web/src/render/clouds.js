@@ -11,7 +11,7 @@ import { SIZE } from './cloud_noise.js';
 import { closedCover } from './air.js';
 
 export const W_TILE = 36864;                                       // metres after which the weather map repeats; the other sizes divide it
-const B_TILE = 4096, D_TILE = 576, C_TILE = 24576;                 // billows, small billows, ice clouds
+const B_TILE = 4096, D_TILE = 768, C_TILE = 36864;                 // billows, small billows, ice clouds
 export const CLOUD_PLANE = 1500;                                   // height above the sea at which the maps are pinned to the clouds
 const ICE_HEIGHT = 9000;
 const SHADOW_SPAN = 18432, SHADOW_SIZE = 512;                      // metres and texels of the shadow map (it repeats)
@@ -24,25 +24,28 @@ uniform sampler3D tShape, tDetail; uniform sampler2D tWeather;
 uniform vec4 uForm;                                                // cover, 0 layers .. 1 heaps, height of the base, thickness
 uniform vec4 uForm2;                                               // extinction per metre, depth of the billows, depth of the small ones, waviness of the base
 uniform vec3 uDrift;                                               // slow change of the billows
-#define RIM 2100.0
+#define RIM 1700.0
 // Metres inside the smooth outline of the cloud (negative: outside).  up: metres to its top, low: metres above its base
 float hull(vec3 p, out float up, out float low) {
   vec4 w = textureLod(tWeather, p.xz / ${W_TILE}.0, 0.0);
-  float rim = (mix(w.g, w.r, uForm.y) - 1.0 + uForm.x) * RIM, base = uForm.z + (w.a - 0.5) * uForm2.w;
-  float rise = uForm.w * (0.5 + w.b) * mix(0.25 + 0.75 * saturate(rim / 1500.0), 1.0 - exp(-max(rim, 0.0) / 300.0), uForm.y);   // layers are thin in the seams between their lumps
+  float m = mix(w.g, w.r, uForm.y) - 1.0 + uForm.x, rim = m * RIM, deep = saturate(m / uForm.x), base = uForm.z + (w.a - 0.5) * uForm2.w;
+  float rise = uForm.w * (0.5 + w.b) * mix(0.14 + 0.86 * deep * sqrt(deep), 1.0 - exp(-max(rim, 0.0) / 260.0), uForm.y);   // layers are thin in the seams between their lumps
   low = p.y - base; up = base + rise - p.y;
-  return min(rim, min(up, low * 3.5));
+  return min(rim, min(up, low * 2.5));
 }
-// The same with billows cut into it.
-float body(vec3 p, float lod, out float up, out float low) {
-  float d = hull(p, up, low); if (d < -60.0) return d;
-  float n = textureLod(tShape, (p + uDrift) / ${B_TILE}.0, lod).r;
-  return d - (1.0 - n) * uForm2.y * mix(0.4, 1.0, saturate(low / 260.0));
+// The same with billows cut into it.  soft: metres over which the edge fades: crisp on the billows, torn between them
+float body(vec3 p, float lod, out float up, out float low, out float soft) {
+  float d = hull(p, up, low); soft = 40.0; if (d < -60.0) return d;
+  float n = 1.0 - textureLod(tShape, (p + uDrift) / ${B_TILE}.0, lod).r;
+  soft = 14.0 + 150.0 * n * n;
+  return d - n * uForm2.y * mix(0.3, 1.0, saturate(low / 260.0));
 }
 float fray(vec3 p, float lod, float low) {                         // small billows at the edge; threads at the base
   float n = textureLod(tDetail, (p + uDrift * 1.7) / ${D_TILE}.0, lod).r;
-  return mix(n * 0.6, 1.0 - n, saturate(low / 90.0)) * uForm2.z;
+  return mix(n, 1.0 - n, saturate(low / 90.0)) * uForm2.z;
 }
+// Drops grow on their way up, so a cloud is thin at its base.
+float water(float d, float soft, float low) { return saturate(d / soft) * mix(0.22, 1.0, saturate(low / 240.0)); }
 `;
 
 const HEMI = `
@@ -58,8 +61,8 @@ float shell(float y, float mu) { float c = (y - uEye.y) * (2.0 * ${RADIUS}.0 + y
 float thick(vec3 p, float t) {                                     // optical depth from a point towards the light
   float s = 0.0, len = 14.0, at = 0.0;
   for (int i = 0; i < 6; i++) {
-    at += len * 0.5; vec3 q = p + uLight * at; float up, low, d = body(q, 0.0, up, low); if (i < 3 && d > 0.0) d -= fray(q, 0.0, low);
-    s += saturate(d / 20.0) * len; at += len * 0.5; len *= 2.1;
+    at += len * 0.5; vec3 q = p + uLight * at; float up, low, soft, d = body(q, 0.0, up, low, soft); if (i < 3 && d > 0.0) d -= fray(q, 0.0, low);
+    s += water(d, soft, low) * len; at += len * 0.5; len *= 2.1;
   }
   return s * uForm2.x;
 }
@@ -74,15 +77,15 @@ void main() {
   for (int i = 0; i < STEPS; i++) {
     if (t > end || T < 0.012) break;
     vec3 p = uEye + dir * t; p.y += t * t * (1.0 - mu * mu) / (2.0 * ${RADIUS}.0);
-    float up, low, lod = max(0.0, log2(t * foot / 43.0)), d = body(p, lod, up, low), fine = max(11.0, t * foot * 1.2);
+    float up, low, soft, lod = max(0.0, log2(t * foot / 43.0)), d = body(p, lod, up, low, soft), fine = max(11.0, t * foot * 1.2);
     if (d < -8.0) { t += clamp(-d * 0.55, fine, 420.0 + t * 0.012); continue; }
-    d -= fray(p, max(0.0, log2(t * foot / 9.0)), low);
-    float ramp = max(16.0, t * foot * 1.6), k = saturate(d / ramp);
+    d -= fray(p, max(0.0, log2(t * foot / 12.0)), low);
+    float k = water(d, max(soft, t * foot * 1.6), low);
     if (k > 0.0) {
-      float ext = k * uForm2.x, e = exp(-ext * fine), tau = thick(p, t), above = max(up, 0.0) * uForm2.x * 0.55;
-      float inner = saturate(d / 160.0);
-      float sun = once * exp(-tau) + half1 * 0.55 * exp(-0.30 * tau) + 0.125 * exp(-0.07 * tau) * (0.5 + 0.5 * inner);
-      sun += 0.30 * (1.0 - uForm.y) * max(uLight.y, 0.0) / (1.0 + 0.11 * above);
+      float ext = k * uForm2.x, e = exp(-ext * fine), tau = thick(p, t), above = max(up, 0.0) * uForm2.x * 0.8;
+      float inner = 0.55 + 0.45 * saturate(d / 90.0);              // light gathers inside a billow and leaves it at the edge
+      float sun = once * exp(-tau) + half1 * 0.55 * exp(-0.33 * tau) + (0.095 * exp(-0.15 * tau) + 0.05 * exp(-0.04 * tau)) * inner;
+      sun += 0.30 * (1.0 - 0.5 * uForm.y) * max(uLight.y, 0.0) / (1.0 + 0.20 * above);                               // what seeps through from above
       float sky = mix(1.0 / (1.0 + 0.10 * above), 0.35, 0.25 * uForm.y), gnd = exp(-low * uForm2.x * 0.10);
       L += T * (1.0 - e) * vec3(sun, sky, gnd); T *= e;
     }
@@ -100,8 +103,8 @@ void main() {
   vec2 q = gl_FragCoord.xy / ${SHADOW_SIZE}.0 * ${SHADOW_SPAN}.0; q += round((uCenter - q) / ${SHADOW_SPAN}.0) * ${SHADOW_SPAN}.0;
   float lo = uForm.z - uForm2.w * 0.5, hi = uForm.z + uForm2.w * 0.5 + uForm.w * 1.5, dy = (hi - lo) / float(TAPS), s = 0.0; vec2 slope = uLight.xz / max(uLight.y, 0.08);
   for (int i = 0; i < TAPS; i++) {
-    float y = lo + (float(i) + 0.5) * dy, up, low; vec3 p = vec3(q + slope * (y - ${CLOUD_PLANE}.0), y).xzy;
-    s += saturate((body(p, 0.0, up, low) - uForm2.z * 0.4) / 60.0);
+    float y = lo + (float(i) + 0.5) * dy, up, low, soft; vec3 p = vec3(q + slope * (y - ${CLOUD_PLANE}.0), y).xzy;
+    s += saturate((body(p, 0.0, up, low, soft) - uForm2.z * 0.4) / 60.0);
   }
   o = vec4(exp(-s * dy * uForm2.x / max(uLight.y, 0.08) * 0.35));
 }`;
@@ -135,9 +138,9 @@ vec4 cloudsAt(vec3 d) {                                            // colour (pr
 }
 vec4 iceAt(vec3 d, float mu) {                                     // thin fibres high above
   vec2 q = (d.xz * shellAt(d.y, uIce.z) + uIce.xy) / ${C_TILE}.0;
-  vec2 a = texture(tIce, q).rg, b = texture(tIce, q.yx * 0.23 + 0.31).rg; float fine = texture(tIce, q * 3.7 + 0.17).r;
-  float n = a.r * (0.65 + 0.7 * fine) * smoothstep(1.0 - uIce.w, 1.35 - uIce.w, b.g * 0.75 + a.g * 0.25);
-  float od = n * n * 1.1 * smoothstep(0.01, 0.10, d.y), ph = 0.55 + 0.35 * mu * mu + 0.9 * pow(saturate(mu), 24.0);
+  vec2 a = texture(tIce, q).rg, b = texture(tIce, q * 0.31 + 0.31).rg; float fine = texture(tIce, q * 2.7 + 0.17).r * 0.6 + a.r * 0.4;
+  float where = saturate((b.g * 0.55 + a.g * 0.45 - 1.0 + uIce.w) / 0.6), n = where * where * (0.15 + 1.1 * a.r * a.r) + where * fine * fine * a.r;
+  float od = n * 0.62 * smoothstep(0.01, 0.10, d.y), ph = 0.55 + 0.35 * mu * mu + 0.9 * pow(saturate(mu), 24.0);
   return vec4((uIceSun * ph + uCloudSky * 0.8) * (1.0 - exp(-od)), exp(-od));
 }
 // c: all that lies behind the clouds; air: colour of the open sky in this direction
@@ -161,7 +164,6 @@ export class Clouds {
 
   constructor(g) {
     this.g = g; const { gpu } = g, q = g.renderer.q, F = FULLSCREEN_VS;
-    this.size = Math.round(1024 * Math.sqrt(q.clouds) / 128) * 128;
     this.prog = {
       map: gpu.program('cloudMap', F, MAP_FS, { defines: { STEPS: 90 } }), shadow: gpu.program('cloudShadow', F, SHADOW_FS, { defines: { TAPS: 12 } }),
       seen: gpu.program('cloudSeen', F, SEEN_FS),
@@ -184,10 +186,18 @@ export class Clouds {
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, s, s, layout, gl.UNSIGNED_BYTE, data); gl.generateMipmap(gl.TEXTURE_2D); return t;
     };
     this.tex = { shape: vol(n.shape, SIZE.shape), detail: vol(n.detail, SIZE.detail), weather: flat(n.weather, SIZE.weather, gl.RGBA8, gl.RGBA), ice: flat(n.cirrus, SIZE.cirrus, gl.RG8, gl.RG) };
-    this.keys = Array.from({ length: 3 }, () => { const tex = gpu.texture({ format: gl.RGBA16F, w: this.size, h: this.size }); return { tex, fb: gpu.target([tex]) }; });
+    this.keys = [{}, {}, {}]; this.resize(this.g, this.g.renderer);
     this.shade = gpu.texture({ format: gl.R8, w: SHADOW_SIZE, h: SHADOW_SIZE, wrap: gl.REPEAT }); this.shadeFb = gpu.target([this.shade]);
     this.seenFb = gpu.target([gpu.texture({ format: gl.RGBA8, w: SECTORS, h: BANDS, filter: gl.NEAREST })]);
     this.pbo = gpu.buffer(SECTORS * BANDS * 4, gl.PIXEL_PACK_BUFFER, gl.STREAM_READ); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  }
+
+  resize(g, r) {                                                   // about two pixels of the picture for one texel of the map
+    if (!this.keys || !r.H) return;                                // too early: init() comes back to it
+    const { gpu } = g, gl = gpu.gl, size = clamp(Math.round(1024 * Math.sqrt(r.q.clouds) * Math.min(1, r.H / 1080) / 128), 4, 16) * 128; if (size === this.size) return;
+    this.size = size;
+    for (const k of this.keys) { if (k.tex) { gpu.free(k.tex); gl.deleteFramebuffer(k.fb); } k.tex = gpu.texture({ format: gl.RGBA16F, w: size, h: size }); k.fb = gpu.target([k.tex]); }
+    r.reset = true;
   }
 
   update(g, dt) {
@@ -285,7 +295,7 @@ export class Clouds {
     const { gpu, cam, sky, renderer, air } = this.g, gl = gpu.gl, L = renderer.light, x = sky.exposure, A = this.keys[0], B = this.keys[this.alone ? 0 : 1], rgb = (loc, c) => { if (loc) gl.uniform3f(loc, c[0] * x, c[1] * x, c[2] * x); };
     [['tCloudA', A.tex], ['tCloudB', B.tex], ['tIce', this.tex.ice]].forEach(([n, t], i) => { if (u[n]) { gpu.bind(unit + i, t); gl.uniform1i(u[n], unit + i); } });
     const shift = (loc, k) => gl.uniform4f(loc, cam.pos[0] - k.cam[0] - (this.wind[0] - k.wind[0]), cam.pos[1] - k.cam[1], cam.pos[2] - k.cam[2] - (this.wind[1] - k.wind[1]), Math.max(300, air.base + 0.35 * air.thick - cam.pos[1]));
-    shift(u.uCloudShiftA, A); shift(u.uCloudShiftB, B);
+    if (u.uCloudShiftA) { shift(u.uCloudShiftA, A); shift(u.uCloudShiftB, B); }
     gl.uniform4f(u.uCloudMix, smooth(0, 1, this.t), air.haze * 0.55 / 1200 + 1.0e-5, A.moon ? 1 : 0, B.moon ? 1 : 0);
     if (u.uCloudSun) gl.uniform3fv(u.uCloudSun, [...L.cloudSun, ...L.cloudNear, ...L.cloudFar].map((c) => c * x));
     rgb(u.uCloudMoon, L.cloudMoonlight); rgb(u.uCloudSky, L.cloudSky); rgb(u.uCloudGround, L.cloudGround);

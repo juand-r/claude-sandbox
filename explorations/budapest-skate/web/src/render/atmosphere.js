@@ -10,7 +10,7 @@ const R = 6360, TOP = 6460;                                        // radius of 
 export const RAY = [7.63e-3, 13.56e-3, 28.9e-3], HR = 8;           // Rayleigh scattering per km and its scale height
 export const HM = 1.2;                                             // haze scale height
 export const HAZE_COLOR = [0.83, 1, 1.28];                         // small particles stop blue light more than red (Angstrom exponent 1.3)
-const OZ = [2.0e-3, 1.88e-3, 0.11e-3];                             // ozone absorption: it keeps the dusk blue
+const OZ = [2.9e-3, 1.88e-3, 0.11e-3];                             // ozone absorption, strongest in orange: it makes the blue hour blue
 const SUN = [1.0, 0.98, 0.95];                                     // colour of sunlight outside the air (close to white in sRGB)
 
 // How haze throws light: mostly forward, with a small bright patch around the sun.  The same numbers go into the shader (SKY_LOOKUP).
@@ -35,6 +35,9 @@ function airmass(r, mu, H) {
   const x0 = x * Math.sqrt(1 - mu * mu);
   return 2 * Math.sqrt(Math.PI / 2 * x0) * Math.exp(x - x0) - c / (1 - (c - 1) * mu);
 }
+
+// Pictures and memory show the sky with more colour than a light meter does.
+const VIVID = 1.35, vivid = (c) => { const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; for (let i = 0; i < 3; i++) c[i] = Math.max(l + VIVID * (c[i] - l), 0.02 * l); };
 
 export class Atmosphere {
   // haze: optical depth of the haze straight up in green light. 0.06 very clean, 0.1 a clear day in Budapest, 0.2 a hazy summer day
@@ -131,7 +134,7 @@ export class Atmosphere {
       const dEl = Math.PI / 2 * 2 * Math.abs(v) * 2 / H;           // width of the row in elevation
       for (let i = 0; i < W; i++) {
         const az = (i + 0.5) / W * Math.PI, dir = [c * Math.cos(az), y, c * Math.sin(az)], { L, M } = this.march(dir, sun, 24, height);
-        map.set([L[0], L[1], L[2], 1], (j * W + i) * 4); map.set([M[0], M[1], M[2], 1], ((H + j) * W + i) * 4);
+        vivid(L); vivid(M); map.set([L[0], L[1], L[2], 1], (j * W + i) * 4); map.set([M[0], M[1], M[2], 1], ((H + j) * W + i) * 4);
         const dw = dEl * c * (Math.PI / W), p = hazePhase(dir[0] * sun[0] + y * sun[1]), all = L.map((v, k) => v + M[k] * p);
         if (y > 0) for (const s of [1, -1]) addSH(sh, dir[0], dir[1], dir[2] * s, all, dw);
       }

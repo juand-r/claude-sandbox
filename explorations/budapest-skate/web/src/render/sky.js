@@ -24,7 +24,7 @@ vec3 skyMap(vec3 d) {                                              // columns: a
   float az = acos(clamp(dot(uSunSky.xy, d.xz) * inversesqrt(max(dot(uSunSky.xy, uSunSky.xy) * dot(d.xz, d.xz), 1e-12)), -1.0, 1.0)) / PI;
   float mu = dot(d, vec3(uSunSky.x, uSunSky.w, uSunSky.y));
   return (textureLod(tSky, vec2(az, 0.25 + v), 0.0).rgb + textureLod(tSky, vec2(az, 0.75 + v), 0.0).rgb * hazePhase(mu)) * uSkyGain
-    + uSkyGlow * (0.16 + exp(-5.5 * abs(d.y))) + uSkyDark;
+    + uSkyGlow * (0.05 + exp(-6.5 * abs(d.y))) + uSkyDark;
 }
 `;
 
@@ -44,7 +44,7 @@ vec4 fogBetween(vec3 dir, float dist) {
   float t = exp(-uFog2.x * dist * layerMean(ya, yb, uFog2.y, uFog2.z) - uFog.w * dist * layerMean(ya, yb, 98.0, 3.5));
   float y = clamp(ya + dir.y * min(dist, 60.0) * 0.5, 90.0, uFog2.y + uFog2.z), deep = uFog2.x * (uFog2.z - layerSum(y, uFog2.y, uFog2.z));   // fog above, as optical depth
   float glow = 0.75 * 0.0796 * (1.0 - 0.5776) / pow(1.5776 - 1.52 * mu, 1.5) + 0.02;
-  vec3 lit = skyIrradiance(vec3(0, 1, 0)) * (0.55 + 0.45 / (1.0 + 0.3 * deep)) + uSunCol.rgb * PI * (glow * exp(-0.5 * deep / max(uSunDir.y, 0.10)) + 0.16 * max(uSunDir.y, 0.0) / (1.0 + 0.25 * deep)) + uSkyGlow * 1.5;
+  vec3 lit = skyIrradiance(vec3(0, 1, 0)) * (0.55 + 0.45 / (1.0 + 0.3 * deep)) + uSunCol.rgb * PI * uFog2.w * (glow * exp(-0.5 * deep / max(uSunDir.y, 0.10)) + 0.16 * max(uSunDir.y, 0.0) / (1.0 + 0.25 * deep)) + uSkyGlow * 1.5;
   return vec4(lit * (1.0 - t), t);
 }
 // Haze and clean air: the light of the horizon in this direction moves in front of things.
@@ -107,9 +107,10 @@ const STARS = [
 ];
 
 const SKY_GAIN = 1.12;                                             // the model leaves out some light that is scattered many times
-const MOONLIGHT = [6.2e-6, 7.4e-6, 9.6e-6];                        // stronger than in reality, so that nights keep some shape
+const MOONLIGHT = [1.15e-5, 1.45e-5, 2.0e-5];                      // stronger than in reality, so that nights keep some shape
 const MOON_FROM = -0.028, CLOUD_MOON_FROM = -0.075;                // height of the sun (radians) below which the moon lights the city, the clouds
-const CITY_GLOW = [2.5e-6, 1.72e-6, 1.02e-6], DARK_SKY = [0.34e-6, 0.52e-6, 1.0e-6];   // light in the air above the city, near the horizon; moonlit air
+const CITY_GLOW = [2.3e-6, 1.6e-6, 1.0e-6], DARK_SKY = [0.46e-6, 0.85e-6, 1.9e-6];     // light in the air above the city, near the horizon; moonlit air
+const LAMP_COLOR = [1.35, 0.95, 0.55];                             // colour of the light that lit streets send up
 const LAMP_LEVEL = 4.5e-6;                                         // brightness of a street under lamps, until the lamps report it (g.sky.lamps)
 const NOON = 0.095, KEY = 0.80;                                    // brightness of a street in full sun, and what the exposure makes of it
 
@@ -210,14 +211,15 @@ export class Sky {
     for (let j = 0, y0 = 0; j < BANDS; j++) {
       const y1 = Math.sqrt((j + 1) / BANDS), y = Math.sqrt((j + 0.5) / BANDS), dw = (y1 - y0) * 2 * Math.PI / SECTORS, r = Math.sqrt(1 - y * y); y0 = y1;
       for (let i = 0; i < SECTORS; i++) {
-        const a = (i + 0.5) / SECTORS * 2 * Math.PI, d = [Math.cos(a) * r, y, Math.sin(a) * r], own = glow.map((v, q) => v * (0.16 + Math.exp(-5.5 * y)) + dark[q]);
+        const a = (i + 0.5) / SECTORS * 2 * Math.PI, d = [Math.cos(a) * r, y, Math.sin(a) * r], own = glow.map((v, q) => v * (0.05 + Math.exp(-6.5 * y)) + dark[q]);
         const o = (j * SECTORS + i) * 4, m = seen.data, back = this.look(a - (sun.azimuth - Math.PI / 2), y), src = cloudMoon ? moonlight : st.cloud;
         addSH(more, ...d, back.map((v, q) => (m[o + 3] - 1) * v * k + m[o + 3] * own[q] + m[o] * src[q] + m[o + 1] * clear[q] + m[o + 2] * street[q]), dw);
       }
     }
     irradiance(more).forEach((v, i) => v.forEach((x, q) => { sh[i][q] += x; }));
-    L.sh = sh; L.zenith = evalSH(sh, 0, 1, 0).map((v) => Math.max(v, 1e-9));
     L.lamps = this.lamps ?? LAMP_LEVEL * night;
+    LAMP_COLOR.forEach((c, q) => { const up = c * L.lamps * 0.35; sh[0][q] += up / 2; sh[1][q] -= up / 2; });   // lit streets shine on the facades from below
+    L.sh = sh; L.zenith = evalSH(sh, 0, 1, 0).map((v) => Math.max(v, 1e-9));
     this.balance(L, el);
     return L;
   }
@@ -226,7 +228,7 @@ export class Sky {
   // It is applied to all light alike, so that sky and streets belong together.
   balance(L, el) {
     const m = [0, 1, 2].map((c) => L.direct[c] / Math.PI * Math.max(L.dir[1], 0.2) * (0.3 + 0.7 * L.share) + L.zenith[c] + 1e-9), mean = (m[0] + m[1] + m[2]) / 3;
-    const k = lerp(0.10, 0.36, smooth(-4 * DEG, 5 * DEG, el)) * smooth(-14 * DEG, -6 * DEG, el), wb = L.wb = m.map((v) => Math.pow(mean / v, k));
+    const k = lerp(0.06, 0.36, smooth(-4 * DEG, 20 * DEG, el)) * smooth(-14 * DEG, -6 * DEG, el), wb = L.wb = m.map((v) => Math.pow(mean / v, k));
     for (const n of ['direct', 'cloudSun', 'cloudNear', 'cloudFar', 'cloudMoonlight', 'iceSun', 'cloudSky', 'cloudGround', 'glow', 'dark', 'zenith']) L[n] = L[n].map((v, c) => v * wb[c]);
     L.sh = L.sh.map((v) => v.map((x, c) => x * wb[c]));
   }
@@ -234,8 +236,8 @@ export class Sky {
   // Exposure from the light that falls on a street, so it does not jump with the direction of view; what the picture shows corrects it slowly and only a little.
   expose(light, dt, snap) {
     const e = (light.zenith[1] + light.direct[1] / Math.PI * Math.max(light.dir[1], 0.12) * (0.25 + 0.75 * light.share)) * 0.30 + light.lamps;
-    // like the eye and a good photographer, the exposure follows the light but not all the way: rain is 0.6 stops darker than the sun, dusk 1.5, night 2.2
-    const less = Math.max(0, Math.log2(NOON / Math.max(e, 1e-8))), base = KEY / Math.max(e, 1e-8) * Math.pow(2, -2.3 * (1 - Math.exp(-less / 6)));
+    // like the eye and a good photographer, the exposure follows the light but not all the way: rain is a stop darker than the sun, dusk 2, night 2.7
+    const less = Math.max(0, Math.log2(NOON / Math.max(e, 1e-8))), base = KEY * (1 + 0.45 * this.g.air.snow * light.grey) / Math.max(e, 1e-8) * Math.pow(2, -3 * (1 - Math.exp(-less / 6)));   // snow must look white
     if (this.metered !== null && !snap) this.trim = clamp(this.trim * Math.pow(2, clamp(Math.log2(0.2) - this.metered, -1, 1) * dt * 0.35), 0.8, 1.35);
     const want = base * this.trim;
     this.exposure = snap ? want : Math.exp(lerp(Math.log(want), Math.log(this.exposure), Math.exp(-dt * 2)));
@@ -276,8 +278,8 @@ export class Sky {
   }
 
   // Extinction for the uniform block: haze per metre at the ground, 1 / its scale height, ground level, mist over the river;
-  // fog per metre, height up to which it is thick, metres over which it thins out above.
-  fog(air) { return [[air.haze / (HM * 1000), 1 / (HM * 1000), 105, air.mist * 0.022], [air.fog, air.fogTop, lerp(14, 120, smooth(150, 350, air.fogTop)), 0]]; }
+  // fog per metre, height up to which it is thick, metres over which it thins out above, share of the sun that comes through the clouds.
+  fog(air, light) { return [[air.haze / (HM * 1000), 1 / (HM * 1000), 105, air.mist * 0.022], [air.fog, air.fogTop, lerp(14, 120, smooth(150, 350, air.fogTop)), light.share]]; }
 }
 
 // Turn the harmonics about the vertical axis. Order: 1, y, z, x, xy, yz, 3zz-1, xz, xx-yy (degree 2 is rebuilt from samples).
