@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import arched, rect, round_  # noqa: E402
 from kit.kit import preview  # noqa: E402
-from shared_lipotvaros import (_crockets, balusters, buttress, colonnette, coping, corbels, cornice, cresting, finial, flagpole, gablet, gallery, gate_rim, half_pinnacle, hood, ngon, ogive, panel, pinnacle, plate2,  # noqa: E402
+from shared_lipotvaros import (PAVEMENT, _crockets, balusters, buttress, colonnette, coping, corbels, cornice, cresting, finial, flagpole, gablet, gallery, gate_rim, half_pinnacle, hood, ngon, ogive, panel, pinnacle, plate2,  # noqa: E402
                                poly_face, quads, quatre_parapet, quatrefoil, relief_balustrade, rim, shield, slab_yz, spire, stamp, street_lamp, tracery, write)
 
 E, N, FRONT, GROUND = 431.10, 1019.76, 96.4, 106.1
@@ -1222,12 +1222,18 @@ def main_entrance(k):
 
 
 def seated_lion(k, x, y, z):
-    """Lion that sits upright and looks towards -y (Bela Markup, bronze)."""
-    c = [(0, 0.55, 0.45, 0.42, 0.55, 0.42), ("cap", 0, 0.5, 0.6, 0, -0.25, 1.35, 0.42, 0.4), (0, -0.35, 1.65, 0.44, 0.38, 0.5), (0, -0.55, 2.0, 0.27, 0.3, 0.29), (0, -0.82, 1.93, 0.15, 0.16, 0.14),
-         ("cap", -0.24, -0.42, 1.2, -0.25, -0.62, 0.12, 0.17, 0.12), ("cap", 0.24, -0.42, 1.2, 0.25, -0.62, 0.12, 0.17, 0.12), ("cap", -0.4, 0.45, 0.4, -0.45, -0.25, 0.14, 0.24, 0.12), ("cap", 0.4, 0.45, 0.4, 0.45, -0.25, 0.14, 0.24, 0.12),
-         ("cap", 0.1, 1.0, 0.2, 0.7, 0.8, 0.1, 0.07, 0.07)]
+    """Lion that sits upright and looks towards -y, 2.5 m high (Bela Markup, bronze; height from photograph 4, details guessed)."""
+    c = [(0, 0.6, 0.45, 0.36, 0.42, 0.4), ("cap", 0, 0.5, 0.62, 0, -0.15, 1.35, 0.38, 0.33), (0, -0.28, 1.15, 0.29, 0.25, 0.42)]                    # rump, back, chest
+    for s in (-1, 1):
+        c += [(s * 0.33, 0.42, 0.42, 0.21, 0.46, 0.4), ("cap", s * 0.42, 0.25, 0.13, s * 0.44, -0.2, 0.1, 0.14, 0.12),                                 # hind leg
+              ("cap", s * 0.23, -0.36, 1.1, s * 0.24, -0.5, 0.15, 0.17, 0.12), (s * 0.24, -0.62, 0.09, 0.13, 0.2, 0.1),                                # foreleg, paw
+              (s * 0.23, -0.52, 2.15, 0.08, 0.06, 0.1), (s * 0.1, -0.7, 2.02, 0.075, 0.06, 0.05), (s * 0.2, -0.48, 1.36, 0.15, 0.15, 0.24)]          # ear, brow, mane on the chest
+    for r, y0, n, w in ((0.31, -0.46, 9, 0.14), (0.36, -0.2, 9, 0.19)):                                                                                # mane: two rings of locks
+        c += [(r * math.sin(t), y0, 1.8 + r * math.cos(t), w, 0.15, w * 1.15) for t in np.arange(n) * 2 * math.pi / n + 0.35]
+    c += [(0, -0.3, 1.8, 0.3, 0.2, 0.33), (0, -0.55, 1.88, 0.22, 0.2, 0.25), ("cap", -0.05, -0.66, 1.79, -0.06, -0.77, 1.76, 0.13, 0.11), ("cap", 0.05, -0.66, 1.79, 0.06, -0.77, 1.76, 0.13, 0.11), (0, -0.52, 1.25, 0.16, 0.14, 0.3),     # head, muzzle
+          ("cap", 0.1, 1.0, 0.12, 0.62, 0.75, 0.1, 0.07, 0.07), ("cap", 0.62, 0.75, 0.1, 0.66, 0.2, 0.1, 0.07, 0.12)]                                 # tail
     with k.at(x, y, z, scale=1.05):
-        k.blobs(c, 0.06, tris=900)
+        k.blobs(c, 0.045, 0.35, tris=2200)
 
 
 def candelabrum(k):
@@ -2175,7 +2181,7 @@ def ground_plan():
     cut = full(shapely.union_all([OUTLINE.buffer(-0.45, join_style="mitre"), TERRACE.buffer(-0.05), stairs, B(133.0, 56.0, 142.6, 61.9)])).buffer(0.02, join_style="mitre").simplify(0.05)
     city = Polygon([(-150, -78), (150, -78), (150, 40), (134, 56), (133, 40), (20, 30), (-20, 30), (-133, 40), (-134, 56), (-150, 40)])
     quay = Polygon([(-146, 60), (146, 60), (146, 72.3), (-146, 72.3)])
-    return [list(cut.exterior.coords)[:-1]], [(list(city.exterior.coords)[:-1], 0.0), (list(quay.exterior.coords)[:-1], QUAY)]
+    return [list(cut.exterior.coords)[:-1]], [(list(city.exterior.coords)[:-1], -PAVEMENT), (list(quay.exterior.coords)[:-1], QUAY - PAVEMENT)]
 
 
 VIEWS = {"river": ((0, 477, 0.5), (0, 0, 46.5), 15.2), "roof": ((-155.4, -134.7, 26.4), (-96.0, -54.3, 27.2), 50.2), "front": ((-30, -120, 1.7), (-8, -50, 20), 52), "walk": ((66, 74, -2.8), (56, 40, 12), 65),

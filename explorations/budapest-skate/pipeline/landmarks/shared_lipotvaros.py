@@ -99,6 +99,14 @@ def sweep(k, profile, path, closed=False, z=0.0):
         k.face([(x0 + ox * o, y0 + oy * o, z + u) for o, u in profile][::turn])
 
 
+def far_windows(k, openings):
+    """Level 2 only: windows that are too small to be holes in the wall, as dark rectangles on it (a wall without any looks blank from the other bank)."""
+    if k.lod == 2:
+        with k.use("glass"):
+            for x0, z0, x1, z1 in (o[0].bounds for o in openings):
+                k.face([(x0, -0.06, z0), (x1, -0.06, z0), (x1, -0.06, z1), (x0, -0.06, z1)])
+
+
 def cornice(k, path, *args, **kw):
     """k.cornice with the end caps of sweep()."""
     k.sweep = lambda *a: sweep(k, *a)
@@ -512,6 +520,7 @@ def street_lamp(k, h=4.2):
 
 # ---- writing the file ---------------------------------------------------------------------------------------------------------------------
 
+PAVEMENT = 0.12                                                      # the game lays pavements this much above the levelled ground (kerbs.PAVEMENT): a pad at z = -PAVEMENT gives a pavement at z = 0
 REFINE = [(4.0, 26.0, 0.2, 2), (10.0, 50.0, 0.25, 1), None]          # splitting of faces for the light, see kit.kit.REFINE: the parts are small already
 HIDDEN = 4.0                                                         # only faces with edges shorter than this are tested
 LIGHT_STEP = 5 / 255                                                 # steps in which the light is stored; finer ones are the noise of the 64 rays and cost bytes
@@ -525,13 +534,14 @@ def drop_hidden(k):
     edge = np.linalg.norm(p - np.roll(p, 1, 1), axis=2).max(1)
     normal = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
     normal /= np.linalg.norm(normal, axis=1)[:, None]
-    small = np.flatnonzero(edge < HIDDEN)
+    keep = edge >= HIDDEN
     a, b = 0.04, 0.44
     corner = np.array([[1 / 3] * 3, [1 - 2 * a, a, a], [a, 1 - 2 * a, a], [a, a, 1 - 2 * a], [b, b, 1 - 2 * b], [b, 1 - 2 * b, b], [1 - 2 * b, b, b]])
-    points = np.einsum("ab,fbc->fac", corner, p[small]).reshape(-1, 3)
-    sky = kit.kit.bake(np.concatenate([v, points]), np.concatenate([n, np.repeat(normal[small], len(corner), 0)]), f, m, k.palette, [], 40, 2, len(v))[:, 0]
-    keep = np.ones(len(f), bool)
-    keep[small] = sky.reshape(-1, len(corner)).max(1) > 0
+    for rays in (6, 40):                                             # most faces are seen by the first few rays, the others are looked at again
+        small = np.flatnonzero(~keep)
+        points = np.einsum("ab,fbc->fac", corner, p[small]).reshape(-1, 3)
+        sky = kit.kit.bake(np.concatenate([v, points]), np.concatenate([n, np.repeat(normal[small], len(corner), 0)]), f, m, k.palette, [], rays, 2, len(v))[:, 0]
+        keep[small] = sky.reshape(-1, len(corner)).max(1) > 0
     print(f"level {k.lod}: {len(f)} faces, {(~keep).sum()} of them hidden")
     n = n + (0.001, 0.0007, 0.0005)                                   # two opposite normals at the ends of an edge would have no mean
     n /= np.linalg.norm(n, axis=1)[:, None]

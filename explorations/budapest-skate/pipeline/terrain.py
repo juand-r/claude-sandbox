@@ -6,7 +6,9 @@
 
 The files are made by terrain_build.py. This module only reads them, so that it stays light to import.
 """
+import os
 from functools import lru_cache
+from pathlib import Path
 
 import numpy as np
 
@@ -21,8 +23,12 @@ FAR_E0, FAR_N0 = -30000.0, -30000.0
 FAR_CELL = 120.0
 FAR_N = 501
 
-TERRAIN = BUILD / "terrain.npz"
-TERRAIN_FAR = BUILD / "terrain_far.npz"
+# Where the last steps (known, roads, grid, strips) write, and where height() reads. TERRAIN_STAGE names another folder, so that a
+# new version can be made and checked while everyone else goes on with the present one.
+OUT = Path(os.environ.get("TERRAIN_STAGE", BUILD))
+OUT_CACHE = OUT / "terrain_cache"
+TERRAIN = OUT / "terrain.npz"
+TERRAIN_FAR = OUT / "terrain_far.npz"
 
 
 def bilinear(grid, e, n, e0=E0, n0=N0, cell=CELL):

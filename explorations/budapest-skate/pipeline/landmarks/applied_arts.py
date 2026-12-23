@@ -34,14 +34,14 @@ FIT = 0.94                                                           # the level
 
 def materials(k):
     m = k.material
-    m("stone", "#6e6557", 0.92, pattern="ashlar", size=(0.95, 0.42), color2="#453f37", vary=0.24, line=0.014)
-    m("carved", "#7a705f", 0.92, vary=0.26)
-    m("cream", "#cdbd94", 0.42, pattern="brick", size=(0.3, 0.095), color2="#a08f69", vary=0.12, line=0.01)
+    m("stone", "#61594d", 0.92, pattern="ashlar", size=(0.95, 0.42), color2="#3d3831", vary=0.24, line=0.014)
+    m("carved", "#6f6656", 0.92, vary=0.26)
+    m("cream", "#cfc3a2", 0.42, pattern="brick", size=(0.3, 0.095), color2="#a08f69", vary=0.12, line=0.01)
     m("pink", "#b1958a", 0.75, pattern="ashlar", size=(1.4, 0.55), color2="#7f6a62", vary=0.12, line=0.01)
     m("ceramic", "#c9c6b2", 0.3, vary=0.08)
     m("gold", "#b98d3b", 0.3, vary=0.14)
     m("vine", "#45605c", 0.35, vary=0.2)
-    m("roof", "#2f6650", 0.24, pattern="scales", size=(0.24, 0.2), color2="#1d4436", color3="#3f7d66", vary=0.22, line=0.02)
+    m("roof", "#365a4c", 0.24, pattern="scales", size=(0.24, 0.2), color2="#223f34", color3="#4d7566", vary=0.22, line=0.02)
     m("yellow", "#c5a04a", 0.25, pattern="scales", size=(0.24, 0.2), color2="#94742f", vary=0.14, line=0.02)
     m("ochre", "#a87334", 0.32, vary=0.2)
     m("glass", "#28323a", 0.1, pattern="panes", size=(0.5, 1.05), color2="#5f7d72", line=0.06, kind="window", lit=0.2)

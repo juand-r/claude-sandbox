@@ -14,7 +14,7 @@ The network is used to flatten the terrain across the streets (terrain_grid.py),
 Needs BUILD/ground_cache/decks.pkl (bridges and what passes below, made by ground_decks.py).
 
 Usage: python terrain_roads.py
-Result: BUILD/terrain_cache/roads_z.pkl: dict id -> {"xyz": array [k,3], "tags": ..., "half": half width in metres}
+Result: terrain_cache/roads_z.pkl: dict id -> {"xyz": array [k,3], "tags": ..., "half": half width in metres}
 """
 import pickle
 from dataclasses import dataclass
@@ -28,13 +28,13 @@ from scipy.spatial import cKDTree
 
 from common import core
 from ground_decks import CLEARANCE, DECK_DEPTH, DECKS
-from terrain import CELL, E0, N0, NX, NY, bilinear
+from terrain import CELL, E0, N0, NX, NY, OUT_CACHE, bilinear
 from terrain_base import ERROR_BY_DISTANCE, Prior, hilliness
-from terrain_dem import CACHE
+from terrain_known import level_points
 from terrain_lines import CUTS, all_edges, blur_at
 from terrain_masks import EXTRA, is_bridge, osm, width
 
-OUT = CACHE / "roads_z.pkl"
+OUT = OUT_CACHE / "roads_z.pkl"
 SPACING = 10.0  # m, largest distance between two height points
 MARGIN = 500.0  # m around the core, and around the bridges outside it
 # Usual radius of a vertical curve in the hills in metres: larger is smoother. In the plain streets are smoother by the
@@ -70,6 +70,12 @@ CLEAR_WIDTH = 3.0  # m to each side of the crossing: here the bridge must have i
 FARTHEST, FARTHEST_ERROR = 10.0, 0.02  # m: no way moves more than this, even if the bridge then stays too low
 ROOM_ROUNDS = 14
 DAMP = 0.6  # share of each round's change that is taken over, so that a demand that was just met is not forgotten at once
+# A way that ends at the middle line of a wider street really begins at its edge, and is level with the street up to there.
+EDGE_LEAST = 0.4  # m, difference of the half widths from which a street counts as wider
+STRAIGHT_ON, SIDEWAYS = 0.9, 0.8  # cosines: a street goes through a crossing, another one ends at it from the side
+EDGE_REACH = 3.0  # half widths: how far from the common corner the edge is looked for, for ways that leave at a small angle
+EDGE_ERROR = 0.04  # m
+SIDE_ERROR = 0.5  # m, by which the points of side streets may move for it
 KNOWN_ERROR = 0.1  # m, of the streets whose height is set by hand in terrain_extra.json
 ROUNDS = 4  # for the whole network
 
@@ -140,6 +146,103 @@ class Network:
         self.xy = np.array(xy)
 
 
+def is_street(t):
+    """A way with a carriageway, on which others end at its edge."""
+    return kind_of(t) != "steps" and "railway" not in t
+
+
+def through_streets(at):
+    """at: the arms of a corner, [(street, direction)]. The streets that go through it nearly straight, with the directions of both arms."""
+    out = []
+    for x, (a, u) in enumerate(at):
+        for b, v in at[x + 1:]:
+            if u @ v < -STRAIGHT_ON:
+                out.append(((a, b), u))
+    return out
+
+
+def wider_at(ways):
+    """For every way: its corners on streets that belong to the crossing more than the way itself: [(corner, [numbers of these streets])].
+
+    These are wider streets, and streets of the same width that go through where the way ends."""
+    corner = lambda p: (round(p[0], 2), round(p[1], 2))
+    half = [half_width(t) for _, t, _ in ways]
+    coords = [np.array(g.coords)[:, :2] for g, _, _ in ways]
+    at = {}
+    for m, (_, t, _) in enumerate(ways):
+        if is_street(t):
+            c = coords[m]
+            for k in range(len(c)):
+                arms = at.setdefault(corner(c[k]), [])
+                for j in (k - 1, k + 1):
+                    if 0 <= j < len(c):
+                        d = c[j] - c[k]
+                        arms.append((m, d / max(np.hypot(*d), 1e-6)))
+    for i, (_, t, _) in enumerate(ways):
+        c, out = coords[i], []
+        for k in range(len(c)) if "railway" not in t else ():
+            arms = at.get(corner(c[k]), ())
+            over = {m for m, _ in arms if half[m] > half[i] + EDGE_LEAST}
+            if not over and k in (0, len(c) - 1) and len(arms) > 2:
+                d = c[1 if k == 0 else k - 1] - c[k]
+                d = d / max(np.hypot(*d), 1e-6)
+                for pair, u in through_streets([x for x in arms if x[0] != i]):
+                    if min(half[m] for m in pair) > half[i] - EDGE_LEAST and abs(u @ d) < SIDEWAYS:
+                        over.update(pair)
+            if over:
+                out.append((k, sorted(over)))
+        yield out
+
+
+def with_edges(ways):
+    """The same ways with a corner more where they cross the edge of a wider street that they meet: there they really begin."""
+    out, half = [], [half_width(t) for _, t, _ in ways]
+    for (g, t, i), meets in zip(ways, wider_at(ways)):
+        c = np.array(g.coords)[:, :2]
+        s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(c, axis=0).T))])
+        new = []
+        for k, streets in meets:
+            for d in (-1, 1):
+                q = s[k] + d * np.arange(0.5, EDGE_REACH * max(half[m] for m in streets), 0.5)
+                q = q[(q > 0.5) & (q < s[-1] - 0.5)]
+                p = shapely.points(np.interp(q, s, c[:, 0]), np.interp(q, s, c[:, 1]))
+                on = np.logical_or.reduce([shapely.distance(p, ways[m][0]) < half[m] for m in streets])
+                if len(q) and not on.all():
+                    new.append(q[np.argmin(on)])
+        new = [q for q in new if np.abs(s - q).min() > 0.5]
+        if new:
+            q = np.unique(np.concatenate([s, new]))
+            g = shapely.LineString(np.column_stack([np.interp(q, s, c[:, 0]), np.interp(q, s, c[:, 1])]))
+        out.append((g, t, i))
+    return out
+
+
+def edge_rows(net, ways):
+    """Height points of a way that lie on a wider street which it meets: they are level with that street."""
+    rows, part, at, value = 0, [], [], []
+    lines = [shapely.LineString(net.xy[ids]) for ids, _, _ in net.ways]
+    s = [np.concatenate([[0], np.cumsum(np.hypot(*np.diff(net.xy[ids], axis=0).T))]) for ids, _, _ in net.ways]
+    for i, meets in enumerate(wider_at(ways)):
+        ids = net.ways[i][0]
+        for k, streets in meets:
+            here = shapely.Point(ways[i][0].coords[k])
+            half = np.array([half_width(net.ways[m][1]) for m in streets])
+            near = ids[np.hypot(*(net.xy[ids] - [here.x, here.y]).T) < EDGE_REACH * half.max()]
+            d = np.array([shapely.distance(shapely.points(net.xy[near]), lines[m]) for m in streets])
+            for j, m in zip(near, d.argmin(0)):
+                n = net.ways[streets[m]][0]
+                if j in n or d[m, near == j][0] > half[m] + 0.6:
+                    continue
+                q = lines[streets[m]].project(shapely.Point(net.xy[j]))
+                b = min(max(np.searchsorted(s[streets[m]], q), 1), len(n) - 1)
+                f = (q - s[streets[m]][b - 1]) / (s[streets[m]][b] - s[streets[m]][b - 1])
+                part += [rows] * 3
+                at += [j, n[b - 1], n[b]]
+                value += [1.0, f - 1, -f]
+                rows += 1
+    return sparse.csr_matrix((value, (part, at)), shape=(rows, len(net.xy)))
+
+
 def curvature_rows(net):
     """Bend at every inner height point: (left, middle, right, weights, strength)."""
     L, M, R, A, B, S = [], [], [], [], [], []
@@ -175,6 +278,14 @@ def through_rows(net):
                     m = (a + b) / 2
                     rows.append((u, v, w, 1 / (a * m), 1 / (b * m), min(RADIUS[k1], RADIUS[k2]) * np.sqrt(m / SPACING)))
     return [np.array(x) for x in zip(*rows)]
+
+
+def bend_rows(net, plain):
+    """Row matrix whose product with the heights is the bend of the ways, against the usual one. plain: as in wishes_of()."""
+    u, v, w, a, b, k = [np.concatenate(x) for x in zip(curvature_rows(net), through_rows(net))]
+    k = k * (1 + (PLAIN - 1) * plain[v])
+    row = np.arange(len(u))
+    return sparse.csr_matrix((np.concatenate([a, -(a + b), b]) * np.tile(k, 3), (np.tile(row, 3), np.concatenate([u, v, w]))), shape=(len(u), len(net.xy)))
 
 
 def laser_rows(net, obs):
@@ -253,18 +364,25 @@ def step_rows(net, base):
     return [np.array(x) for x in zip(*rows)]
 
 
-def known_streets(net):
-    """Height points of streets with a height set by hand: [(point, height)]."""
+def known_heights(net):
+    """Height points of streets whose height is set by hand in terrain_extra.json: [(point, height, error)]."""
     out = {}
     for s in EXTRA["streets"]:
         e0, n0, e1, n1 = s["box"]
         for ids, t, _ in net.ways:
             if t.get("name") == s["name"] and "tunnel" not in t:
                 x, y = net.xy[ids].T
-                out.update((k, s["z"]) for k in ids[(x > e0) & (x < e1) & (y > n0) & (y < n1)])
+                out.update((k, (s["z"], KNOWN_ERROR)) for k in ids[(x > e0) & (x < e1) & (y > n0) & (y < n1)])
     if EXTRA["streets"] and not out:
         raise ValueError("no street of terrain_extra.json is in the network")
-    return list(out.items())
+    flat = np.unique(np.concatenate([ids for ids, t, _ in net.ways if kind_of(t) not in ("steps", "tram", "funicular")]))  # the trams have a tunnel there
+    for level in EXTRA["levels"]:
+        if level.get("reach", 0) > 0:
+            near, z = level_points(level, net.xy[flat])
+            if not near.any():
+                raise ValueError(f"no way near the level {level['name']} of terrain_extra.json")
+            out.update((k, (v, level["error"])) for k, v in zip(flat[near], z[near]))
+    return [(k, z, e) for k, (z, e) in out.items()]
 
 
 def solve_sparse(H, b):
@@ -320,11 +438,7 @@ def wishes_of(net, base, err, slope, plain, obs, blur):
     """
     n = len(net.xy)
     berr = np.sqrt(BASE_ERROR ** 2 + (4.0 * bilinear(slope, net.xy[:, 0], net.xy[:, 1])) ** 2 + np.minimum(SAME_ERROR * err, WORST_ERROR) ** 2)
-    u, v, w, a, b, k = [np.concatenate(x) for x in zip(curvature_rows(net), through_rows(net))]
-    k = k * (1 + (PLAIN - 1) * plain[v])
-    row = np.arange(len(u))
-    D = sparse.csr_matrix((np.concatenate([a, -(a + b), b]) * np.tile(k, 3),
-                           (np.tile(row, 3), np.concatenate([u, v, w]))), shape=(len(u), n))
+    D = bend_rows(net, plain)
     A, zl, trust, pl = laser_rows(net, obs)
     lerr = np.sqrt(LASER_ERROR ** 2 + (4.0 * bilinear(slope, pl[:, 0], pl[:, 1])) ** 2)
     f, l, rise, rerr = step_rows(net, base)
@@ -332,12 +446,12 @@ def wishes_of(net, base, err, slope, plain, obs, blur):
     C = sparse.csr_matrix((np.concatenate([-np.ones(len(f)), np.ones(len(f))]),
                            (np.tile(row, 2), np.concatenate([f, l]))), shape=(len(f), n))
     T, terr = tie_rows(net, blur)
-    known = known_streets(net)
-    P = sparse.csr_matrix((np.ones(len(known)), (np.arange(len(known)), [k for k, _ in known])), shape=(len(known), n))
+    known = known_heights(net)
+    P = sparse.csr_matrix((np.ones(len(known)), (np.arange(len(known)), [k for k, _, _ in known])), shape=(len(known), n))
     print(f"{n} height points, {len(net.ways)} ways, {len(zl)} laser points on ways, {len(f)} counted flights, {len(terr)} ties", flush=True)
     return {"surface": Wish(sparse.identity(n, format="csr"), base, berr), "bend": Wish(D, np.zeros(D.shape[0]), np.ones(D.shape[0])),
             "laser": Wish(A, zl, lerr, trust), "steps": Wish(C, rise, rerr), "ties": Wish(T, np.zeros(len(terr)), terr, 1.0, 2),
-            "known": Wish(P, np.array([z for _, z in known]), np.full(len(known), KNOWN_ERROR), 1.0, 0)}
+            "known": Wish(P, *np.array([(z, e) for _, z, e in known]).T, 1.0, 0)}
 
 
 def spans(ways):
@@ -391,10 +505,13 @@ def bridge_rows(net):
     lines = shapely.linestrings(net.xy[seg[:, :2]])
     trees = {rail: (np.flatnonzero(seg[:, 2] == rail), shapely.STRtree(lines[seg[:, 2] == rail])) for rail in (False, True)}
     nodes = cKDTree(net.xy)
+    no_bridge = shapely.union_all([shapely.Point(x["at"]).buffer(x["radius"]) for x in EXTRA["no_room"]])
     rows, chords, lost = [], [], 0
     for below, place, one, d1, climb1, two, d2, climb2, both in (x for d in decks for x in spans(d["way"])):
         (off1, off2), (a, b) = nodes.query([one, two])
         p = shapely.Point(place)
+        if no_bridge.contains(p):
+            continue
         which, tree = trees[below in RAILWAY]
         k = tree.query_nearest(p, max_distance=3.0)
         if max(off1, off2) > 0.6 or not len(k):
@@ -407,7 +524,7 @@ def bridge_rows(net):
     for w in (w for d in decks for w in d["way"] if all(w["on_ground"])):
         line = np.asarray(w["line"])
         (off1, off2), (a, b) = nodes.query(line[[0, -1]])
-        if max(off1, off2) <= 0.6 and a != b:
+        if max(off1, off2) <= 0.6 and a != b and not no_bridge.contains(shapely.Point(line.mean(0))):
             length = np.hypot(*np.diff(line, axis=0).T).sum()
             chords.append((a, b, CHORD * CREST.get(w["kind"], CREST_OTHER) * length, *line.mean(0)))
     r, c = np.array(rows), np.array(chords)
@@ -453,23 +570,43 @@ def make_room(net, z, wishes):
     return new
 
 
+def level_to_edges(ways, net, z):
+    """Makes the first metres of every side street level with the main street, up to its edge. Everything else changes as little as possible.
+
+    Returns a new network, which has a point more at each edge, and its heights."""
+    more = Network(with_edges(ways))
+    old = np.empty(len(more.xy))
+    for (ids, _, i), (new, _, j) in zip(net.ways, more.ways, strict=True):
+        assert i == j
+        s, q = (np.concatenate([[0], np.cumsum(np.hypot(*np.diff(n.xy[k], axis=0).T))]) for n, k in ((net, ids), (more, new)))
+        old[new] = np.interp(q * (s[-1] / q[-1]), s, z[ids])
+    E, D = edge_rows(more, ways), bend_rows(more, np.zeros(len(old)))
+    error = np.full(len(old), SIDE_ERROR)
+    error[E.indices[E.data < 0]] = EDGE_ERROR  # the points of the main streets
+    new = fulfil([Wish(sparse.identity(len(old), format="csr"), old, error, 1.0, 0), Wish(D, D @ old, np.ones(D.shape[0])), Wish(E, np.zeros(E.shape[0]), np.full(E.shape[0], EDGE_ERROR), 1.0, 0)], old, 2)
+    print(f"{E.shape[0]} points on wider streets, {(np.abs(E @ old) > 0.1).sum()} were off by more than 0.1 m, now {(np.abs(E @ new) > 0.1).sum()}; "
+          f"{(np.abs(new - old) > 0.05).mean():.1%} of all points moved by more than 5 cm, {(np.abs(new - old) > 0.3).mean():.1%} by more than 30 cm")
+    return more, new
+
+
 def prepare():
-    """(network, wishes, height of the smooth surface at its points)"""
-    with np.load(CACHE / "base_2.npz") as d:
+    """(ways, network, wishes, height of the smooth surface at its points)"""
+    with np.load(OUT_CACHE / "base_3.npz") as d:
         h, err = d["h"], d["err"]
-    with np.load(CACHE / "ground_obs_2.npz") as d:
+    with np.load(OUT_CACHE / "ground_obs_3.npz") as d:
         obs = {k: d[k] for k in d.files}
     with open(DECKS, "rb") as f:
         bridges = [d["outline"] for d in pickle.load(f)["deck"]]
     area, grid = shapely.union_all([core().buffer(MARGIN), *shapely.buffer(bridges, MARGIN)]), shapely.box(*INSIDE)
     shapely.prepare([area, grid])
-    net = Network([(g, t, i) for g, t, i in osm()["line"] if on_ground(t) and area.intersects(g) and grid.contains(g)])
+    ways = [(g, t, i) for g, t, i in osm()["line"] if on_ground(t) and area.intersects(g) and grid.contains(g)]
+    net = Network(ways)
     e, n = net.xy.T
     slope = np.hypot(*np.gradient(ndimage.gaussian_filter(h, 2), CELL))
     blur = blur_at(net.xy)
     base = bilinear(h, e, n)
     far = np.maximum(bilinear(err, e, n) - ERROR_BY_DISTANCE[0], 0)
-    return net, wishes_of(net, base, np.hypot(far, blur), slope, 1 - bilinear(hilliness(h, Prior()), e, n), obs, blur), base
+    return ways, net, wishes_of(net, base, np.hypot(far, blur), slope, 1 - bilinear(hilliness(h, Prior()), e, n), obs, blur), base
 
 
 def write(net, z):
@@ -481,12 +618,12 @@ def write(net, z):
 
 
 def main():
-    net, wishes, base = prepare()
+    ways, net, wishes, base = prepare()
     z = fulfil(wishes.values(), base, ROUNDS)
     e = wishes["laser"].M @ z - wishes["laser"].target
     print(f"laser points minus way: median {np.median(-e):.2f}, middle 90 % {np.percentile(-e, 5):.2f} to "
           f"{np.percentile(-e, 95):.2f} m; way minus smooth surface: rms {np.std(z - base):.2f} m", flush=True)
-    write(net, make_room(net, z, wishes))
+    write(*level_to_edges(ways, net, make_room(net, z, wishes)))
 
 
 def grades(roads):

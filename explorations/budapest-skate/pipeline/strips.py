@@ -1,0 +1,90 @@
+"""Exact heights along streets, for the places that the 8 m grid of the terrain cannot show: beside walls and quays, on steep hills, at bridges.
+
+    s = Strips(path, slope); s.apply(e, n, h)      # changes the heights h (from the grid) of the points near a strip
+
+The file is BUILD/terrain_strips.pkl, made by terrain_strips.py: list of {"line": [k, 2] east and north, "z": [k], "half": half width of the way,
+"id", "what", "fade": (metres at the start, metres at the end)}. A strip counts fully within its half width and fades out over `slope` metres
+beside it and past its ends. An end that lies in the middle of a street fades out before the end, over the length in "fade" (0: not).
+Where strips overlap, each point takes a mean in which the strip whose middle is near counts most. So the ground has no steps anywhere.
+A way that passes under a bridge ("under") keeps its full width: the end of the bridge beside it must not reach into it.
+"""
+import pickle
+
+import numpy as np
+import shapely
+
+PIECE = 40.0        # m: a way that turns back meets itself again, so it is cut into pieces that are mixed like different ways
+NEAR = 0.5          # share of the half width within which a point counts as being in the middle of the way
+SHARP = 4           # how fast the say of a strip falls with the distance from its middle
+UNDER = 100         # how many times the say of others a way under a bridge has
+CHUNK = 200_000
+
+
+class Strips:
+    def __init__(self, path, slope):
+        with open(path, "rb") as f:
+            s = [x for x in pickle.load(f) if len(x["line"]) > 1]
+        self.use(s, slope)
+
+    @classmethod
+    def of(cls, strips, slope):
+        out = cls.__new__(cls)
+        out.use(strips, slope)
+        return out
+
+    def use(self, s, slope):
+        cat = lambda f: np.concatenate([f(x) for x in s])
+        self.a, self.b = cat(lambda x: x["line"][:-1]), cat(lambda x: x["line"][1:])
+        self.za, self.zb = cat(lambda x: np.asarray(x["z"], float)[:-1]), cat(lambda x: np.asarray(x["z"], float)[1:])
+        self.half = cat(lambda x: np.full(len(x["line"]) - 1, float(x["half"])))
+        self.under = cat(lambda x: np.full(len(x["line"]) - 1, x["what"] == "under"))
+        self.length = np.maximum(np.hypot(*(self.b - self.a).T), 1e-6)
+        way = np.repeat(np.arange(len(s)), [len(x["line"]) - 1 for x in s])
+        end = np.cumsum(self.length)
+        start = (end - self.length)[np.searchsorted(way, np.arange(len(s)))]
+        start_at = end - self.length - start[way]  # of each segment, from the start of its strip
+        piece = ((start_at + self.length / 2) // PIECE).astype(int)
+        self.first = np.concatenate([[True], (way[1:] != way[:-1]) | (piece[1:] != piece[:-1])])
+        self.last = np.concatenate([self.first[1:], [True]])
+        self.piece = np.cumsum(self.first)
+        self.at, whole = start_at, (end[np.searchsorted(way, np.arange(len(s)), side="right") - 1] - start)[way]
+        fade = np.array([x.get("fade", (0, 0)) for x in s], float)[way]
+        self.to_end, self.fade = whole - start_at, np.maximum(fade, 1e-6)
+        self.slope = slope
+        r = (self.half + slope)[:, None]
+        lo, hi = np.minimum(self.a, self.b) - r, np.maximum(self.a, self.b) + r
+        self.tree = shapely.STRtree(shapely.box(lo[:, 0], lo[:, 1], hi[:, 0], hi[:, 1]))
+
+    def apply(self, e, n, h):
+        for k in range(0, len(e), CHUNK):
+            part = slice(k, k + CHUNK)
+            self._apply(e[part], n[part], h[part])
+
+    def _apply(self, e, n, h):
+        p, k = self.tree.query(shapely.points(e, n))
+        d, length = (self.b[k] - self.a[k]) / self.length[k][:, None], self.length[k]
+        q = np.column_stack([e[p], n[p]]) - self.a[k]
+        along, side = (q * d).sum(1), np.abs(q[:, 1] * d[:, 0] - q[:, 0] * d[:, 1])
+        before, after = np.maximum(-along, 0), np.maximum(along - length, 0)
+        over = np.where(self.first[k], before, 0) + np.where(self.last[k], after, 0)      # past the end of the piece
+        bend = np.where(self.first[k], 0, before) + np.where(self.last[k], 0, after)      # past the end of a segment in the middle
+        off = np.hypot(side, bend)
+        w = np.clip(1 - (off - self.half[k]) / self.slope, 0, 1) * np.clip(1 - over / self.slope, 0, 1)
+        i = np.flatnonzero(w > 0)
+        i = i[np.lexsort((np.hypot(off[i], over[i]), self.piece[k[i]], p[i]))]
+        if not len(i):
+            return
+        i = i[np.concatenate([[True], (p[i[1:]] != p[i[:-1]]) | (self.piece[k[i[1:]]] != self.piece[k[i[:-1]]])])]      # the nearest segment of each piece
+        p, k, off, over, bend, along, length, w = (x[i] for x in (p, k, off, over, bend, along, length, w))
+        q = np.clip(along, 0, length)
+        w *= np.minimum(1, (self.at[k] + q + 1e-6) / self.fade[k, 0]) * np.minimum(1, (self.to_end[k] - q + 1e-6) / self.fade[k, 1])
+        t = np.where(over > 0, along, np.clip(along, 0, length)) / length                 # the slope goes on past the end
+        limit = self.slope / np.maximum(length, self.slope)
+        z = self.za[k] + (self.zb[k] - self.za[k]) * np.clip(t, -limit, 1 + limit)
+        half = self.half[k]
+        say = w ** 2 * half * (half / np.maximum(np.hypot(off, over), NEAR * half)) ** SHARP
+        say = np.where(self.under[k], say * (1 + UNDER * w ** 12), say)                   # inside its width only: w falls below 1 outside
+        total, mean, most = np.bincount(p, say, len(h)), np.bincount(p, say * z, len(h)), np.zeros(len(h))
+        np.maximum.at(most, p, w)
+        on = np.flatnonzero(total)
+        h[on] += (mean[on] / total[on] - h[on]) * most[on]

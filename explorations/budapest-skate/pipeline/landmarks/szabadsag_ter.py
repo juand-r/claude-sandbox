@@ -3,7 +3,7 @@ interactive fountain.
 
     python landmarks/szabadsag_ter.py                    writes web/data/landmarks/szabadsag_ter.bin and .json
 
-Frame: origin in the middle of the Exchange, -y = the square (compass 81.7 degrees), z = 0 is 106.3 m above the sea. The National Bank stands across the square and
+Frame: origin in the middle of the Exchange, -y = the square (compass 81.7 degrees), z = 0 is 106.45 m above the sea. The National Bank stands across the square and
 shows its front to +y.
 
 Sources. Outlines and courtyards: OpenStreetMap r11832 (144.2 x 71.6 m) and r11844. Laser points: 24.8, 29.1 and 35.9 m above the ground. Heights read from photograph 01 with
@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import arched, rect, round_, segmental  # noqa: E402
 from shared_lipotvaros import balusters, balustrade_path, corbels, hood, panel, plate2, poly_face, quads, rim, stamp, sweep, write  # noqa: E402
 
-E, N, FRONT, GROUND = 676.95, 646.29, 81.7, 106.3
+E, N, FRONT, GROUND = 676.95, 646.29, 81.7, 106.45
 
 OUT = [(-72.1, -28.7), (-15.8, -28.7), (-15.8, -35.8), (15.8, -35.8), (15.8, -28.7), (72.1, -28.7), (72.1, 33.3), (23.0, 33.3), (23.0, 35.8), (-23.0, 35.8), (-23.0, 33.3), (-72.1, 33.3)]
 COURTS = [B(s * 28 - 8.6, y, s * 28 + 8.6, y + 8.2) for s in (-1, 1) for y in (-13.9, 9.5)]
@@ -510,7 +510,7 @@ def exchange(k):
 # ---- National Bank ------------------------------------------------------------------------------------------------------------------------
 
 B_BASE, B_ORDER, B_TOP = 6.6, 18.4, 24.0
-BANK_Z = -0.4                                                        # pavement in front of the Bank
+BANK_Z = -0.5                                                        # pavement in front of the Bank
 
 
 def bank_bay(k, W, kind="column", rich=True):
@@ -770,9 +770,9 @@ def build(k):
         bank(k)
     with k.at(85, -99.4, yaw=-8):
         soviet_memorial(k)
-    with k.at(-78.5, -99.1, -0.3, yaw=180):
+    with k.at(-78.5, -99.1, -0.36, yaw=180):
         occupation_memorial(k)
-    with k.at(-93.6, -101.1, -0.3):
+    with k.at(-93.6, -101.1, -0.38):
         fountain(k)
 
 

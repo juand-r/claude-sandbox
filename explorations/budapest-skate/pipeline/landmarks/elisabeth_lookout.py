@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.kit import arched, rect, round_  # noqa: E402
 from shared_4 import light_weight  # noqa: E402
-from shared_14 import place, relief, ring_xz, sheet  # noqa: E402
+from shared_14 import arcs, on, place, relief, sheet  # noqa: E402
 
 R1, R2, R3, R4 = 8.35, 3.6, 2.72, 1.12                               # radii of the four steps
 T1, T2, T3, TOP = 8.7, 15.6, 19.9, 23.4                              # floors of the terraces, top of the dome
@@ -26,30 +26,19 @@ DOOR = 3.6                                                           # floor of 
 FOOT = -1.0
 
 
-def on(r, a):
-    return r * math.cos(math.radians(a)), r * math.sin(math.radians(a))
-
-
-def arcs(k, r, start, sweep, n):
-    """n flat pieces of a round wall, counter-clockwise from `start` degrees: gives (number, length) inside the frame of each piece."""
-    for i in range(n):
-        with k.along(on(r, start + sweep * i / n), on(r, start + sweep * (i + 1) / n)) as L:
-            yield i, L
-
-
 def materials(k):
-    k.material("smooth", "#c9c4b6", pattern="ashlar", size=(1.0, 0.48), line=0.01, color2="#948e7f", vary=0.16, rough=0.92)
-    k.material("trim", "#cfcabd", vary=0.1, rough=0.9)
-    k.material("rock", "#b3a483", pattern="rustic", size=(0.95, 0.5), line=0.03, color2="#72684f", color3="#a17f55", vary=0.42, rough=0.95)
-    k.material("rough", "#a3967a", pattern="rustic", size=(0.75, 0.62), line=0.05, color2="#655c49", color3="#8f7450", vary=0.5, rough=0.96)
-    k.material("paving", "#aaa496", pattern="paving", size=(0.8, 0.8), line=0.012, color2="#847e70", vary=0.14, rough=0.95)
+    k.material("smooth", "#a8a396", pattern="ashlar", size=(1.0, 0.48), line=0.01, color2="#7b7669", vary=0.16, rough=0.92)
+    k.material("trim", "#aeaa9d", vary=0.1, rough=0.9)
+    k.material("rock", "#8d877a", pattern="rustic", size=(0.95, 0.5), line=0.03, color2="#6b665a", color3="#867868", vary=0.42, rough=0.95)
+    k.material("rough", "#827d71", pattern="rustic", size=(0.75, 0.62), line=0.05, color2="#625d52", color3="#776a5b", vary=0.5, rough=0.96)
+    k.material("paving", "#96918a", pattern="paving", size=(0.8, 0.8), line=0.012, color2="#847e70", vary=0.14, rough=0.95)
     k.material("shade", "#6e695e", vary=0.1, rough=0.95)
     k.material("glass", "#2a3036", rough=0.12, kind="window", pattern="panes", size=(0.8, 1.0), color2="#3f3128", line=0.05, lit=0.35)
     k.material("frame", "#43352b", rough=0.6)
     k.material("door", "#5a4230", pattern="planks", size=(0.16, 3.0), line=0.012, color2="#35261b", vary=0.12, rough=0.75)
     k.material("iron", "#33332f", rough=0.5, metal=0.6)
     k.material("fence", "#33332f", pattern="lattice", size=(1.0, 1.0), line=0.2, rough=0.5, metal=0.4)
-    k.material("flag", "#c8c2b8", rough=0.9)
+    k.material("flag", "#a8a49c", rough=0.9)
 
 
 def parapet(k, r, z, h, n, hole, thick=0.28, start=0.0, sweep=360.0, square=False):
@@ -60,21 +49,22 @@ def parapet(k, r, z, h, n, hole, thick=0.28, start=0.0, sweep=360.0, square=Fals
             k.lathe([(r, z - 0.1), (r, z + h), (r - thick, z + h), (r - thick, z)], 14, a0=a0, a1=a1, crease=20)
         return
     with k.use("trim"):
-        for i, L in arcs(k, r, start, sweep, n if k.lod == 0 else n // 2):
-            face = box(0, z, L, z + h)
-            holes = [round_(L / 2, z + h * 0.47, hole, n=12, fill="open")] if k.lod == 0 else []
+        m = n if k.lod == 0 else n // 2
+        for i, L in arcs(k, r, start, sweep, m):
+            holes = [round_(L / 2, z + h * 0.47, hole, n=8, fill="open")] if k.lod == 0 else []
             k.wall(L, h, holes, thick, z=z)
+            slip = thick * math.tan(math.radians(sweep / m / 2))           # the pieces of the inner side are shorter
+            face = box(slip, z, L - slip, z + h)
             if k.lod == 0:
                 p = holes[0][0]
                 sheet(k, face.difference(p), thick, back=True)
                 if square:
                     q = 0.36
-                    relief(k, Polygon([(L / 2 - q, z + h * 0.47 - q), (L / 2 + q, z + h * 0.47 - q), (L / 2 + q, z + h * 0.47 + q), (L / 2 - q, z + h * 0.47 + q)]).difference(p.buffer(0.1)), 0.05)
+                    relief(k, Polygon([(L / 2 - q, z + h * 0.47 - q), (L / 2 + q, z + h * 0.47 - q), (L / 2 + q, z + h * 0.47 + q), (L / 2 - q, z + h * 0.47 + q)]).difference(p.buffer(0.1, join_style="mitre")), 0.05)
                 else:
-                    relief(k, p.buffer(0.11).difference(p), 0.05)
+                    relief(k, p.buffer(0.11, join_style="mitre").difference(p), 0.05)
             else:
                 sheet(k, face, thick, back=True)
-        m = n if k.lod == 0 else n // 2
         k.lathe([(r + 0.0, z + h - 0.02), (r + 0.07, z + h + 0.03), (r + 0.07, z + h + 0.12), (r - thick / 2, z + h + 0.2), (r - thick - 0.07, z + h + 0.12), (r - thick - 0.07, z + h + 0.03), (r - thick, z + h - 0.02)], m, a0=a0, a1=a1, crease=20)
 
 
@@ -83,7 +73,7 @@ def ring_cornice(k, r, z, out, h, n, teeth=0):
         if k.lod == 2:
             k.lathe([(r, z), (r + out, z + h)], 14)
             return
-        k.lathe([(r, z), (r + out * 0.35, z + h * 0.22), (r + out * 0.35, z + h * 0.45), (r + out, z + h * 0.7), (r + out, z + h), (r - 0.05, z + h + 0.03)], n, crease=25)
+        k.lathe([(r - 0.4, z), (r, z), (r + out * 0.35, z + h * 0.22), (r + out * 0.35, z + h * 0.45), (r + out, z + h * 0.7), (r + out, z + h), (r - 0.05, z + h + 0.03)], n, crease=25)
         if teeth and k.lod == 0:
             for _ in k.ring(teeth, r + out * 0.35):
                 with k.nocollide():
@@ -127,12 +117,12 @@ def lowest(k):
                     with k.use("trim"):
                         if entrance:
                             o = high[0][0]
-                            relief(k, o.buffer(0.42).difference(o).intersection(box(0, DOOR, w, 9)), 0.12)
+                            relief(k, o.buffer(0.42, join_style="mitre").difference(o).intersection(box(0, DOOR, w, 9)), 0.12)
                             for s in (-1, 1):
                                 k.column(2.1, 0.11, w / 2 + s * 0.86, -0.18, DOOR, order="corinthian", n=8)
                         else:
                             g = high[0][0].union(high[1][0]).union(high[2][0])
-                            relief(k, g.buffer(0.2).difference(g).intersection(box(0, 4.24, w, 9)), 0.07)
+                            relief(k, g.buffer(0.2, join_style="mitre").difference(g).intersection(box(0, 4.24, w, 9)), 0.07)
                             k.box(3.6, 0.2, 0.16, w / 2, -0.08, 4.08, bottom=True)
                             k.box(3.3, 0.16, 0.3, w / 2, -0.05, 2.5, bottom=True)
                             for d in (-0.52, 0.52):
@@ -153,10 +143,10 @@ def lowest(k):
     with k.use("trim"):                                              # thin course between the storeys
         if k.lod < 2:
             k.lathe([(R1, 7.0), (R1 + 0.06, 7.03), (R1 + 0.06, 7.12), (R1, 7.15)], 30)
-    ring_cornice(k, R1 - 0.02, 7.93, 0.24, 0.72, 48, 150)
+    ring_cornice(k, R1 - 0.02, 7.93, 0.24, 0.72, 48, 96)
     for b in range(6):
         gap = 3.4
-        parapet(k, R1 + 0.1, T1, 1.02, 8, 0.42, 0.3, -120 + 60 * b + gap, 60 - 2 * gap)
+        parapet(k, R1 + 0.1, T1, 1.02, 8, 0.25, 0.3, -120 + 60 * b + gap, 60 - 2 * gap)
     with k.use("paving"):
         k.flat(Polygon([on(R1 + 0.02, a) for a in np.arange(0, 360, 6 if k.lod < 2 else 24)]), T1)
 
@@ -173,15 +163,15 @@ def stairs(k):
             a, b = (a_foot + (a_top - a_foot) * t / n for t in (i, i + 1))
             z, y = (z0 + (DOOR - z0) * t / n for t in (i, i + 1))
             if k.lod == 2:
-                k.face([P(outer, a, z), P(inner, a, z), P(inner, b, y), P(outer, b, y)][::-1])
+                k.face([P(outer, a, z), P(inner, a, z), P(inner, b, y), P(outer, b, y)])
             else:
-                k.face([P(outer, a, z), P(outer, a, y), P(inner, a, y), P(inner, a, z)])
-                k.face([P(outer, a, y), P(outer, b, y), P(inner, b, y), P(inner, a, y)])
+                k.face([P(inner, a, z), P(inner, a, y), P(outer, a, y), P(outer, a, z)])
+                k.face([P(inner, a, y), P(inner, b, y), P(outer, b, y), P(outer, a, y)])
     m = {0: 8, 1: 4, 2: 2}[k.lod]
     c = np.linspace(a_top, a_end, m)
     with k.use("paving"):
         for a, b in zip(c[:-1], c[1:]):
-            k.face([P(outer, a, DOOR), P(outer, b, DOOR), P(inner, b, DOOR), P(inner, a, DOOR)])
+            k.face([P(inner, a, DOOR), P(inner, b, DOOR), P(outer, b, DOOR), P(outer, a, DOOR)])
     # outer wall with its rail, and the wall at the end of the landing
     q = np.concatenate([np.linspace(a_foot + 1, a_top, m), c[1:]])
     top = np.interp(-q, [-a_foot - 1, -a_top, -a_end], [z0 + 1.0, DOOR + 1.0, DOOR + 1.0])
@@ -203,7 +193,7 @@ def stairs(k):
     with k.use("trim"):                                              # block at the foot of the rail
         a = a_foot + 1.0
         with k.at(*on(outer + wall / 2, a), yaw=a + 90):
-            k.box(0.55, 0.55, z0 + 1.2, 0, 0, FOOT * 0 - 0.3 + 0.0)
+            k.box(0.55, 0.55, z0 + 1.5, 0, 0, -0.3)
         # round steps before the front
         steps = 5
         for i in range(steps if k.lod < 2 else 2):
@@ -242,7 +232,7 @@ def shaft(k):
                     p = box(0, arch_z, L, 14.9).difference(o)
                     sheet(k, p)
                     if fine:
-                        relief(k, o.buffer(0.09).difference(o).intersection(box(0, arch_z, L, 15)), 0.04)
+                        relief(k, o.buffer(0.09, join_style="mitre").difference(o).intersection(box(0, arch_z, L, 15)), 0.04)
                     c = [(L / 2 + w / 2 * math.cos(t), crown - w / 2 + w / 2 * math.sin(t)) for t in np.linspace(0, math.pi, 9 if fine else 5)]
                     c = [(L / 2 + w / 2, arch_z), *c, (L / 2 - w / 2, arch_z)]
                     for (x0, z0), (x1, z1) in zip(c[:-1], c[1:]):       # soffit of the arch
@@ -261,10 +251,10 @@ def shaft(k):
                         relief(k, box(-0.27, z - 0.12, 0.27, z + 0.98).difference(box(-0.16, z, 0.16, z + 0.86)), 0.06)
                     with k.use("glass"):
                         sheet(k, box(-0.16, z, 0.16, z + 0.86), -0.02)
-    ring_cornice(k, R2 + out, 14.88, 0.26, 0.72, 40, 72)
+    ring_cornice(k, R2 + out, 14.88, 0.26, 0.72, 40, 48)
     with k.use("paving"):
         k.flat(Polygon([on(R2 + out + 0.05, a) for a in np.arange(0, 360, 9 if k.lod < 2 else 24)]), T2)
-    parapet(k, R2 + out + 0.12, T2, 1.0, 24, 0.24, 0.28, square=True)
+    parapet(k, R2 + out + 0.12, T2, 1.0, 24, 0.14, 0.28, square=True)
 
 
 def gallery(k):
@@ -282,20 +272,21 @@ def gallery(k):
             for i, L in arcs(k, R3, -90 - 11.25, 360, n):
                 holes = [arched(L / 2, T2 + (0.9 if i % 4 else 0.02), 0.76, 1.15 if i % 4 else 2.03, n=8, fill="open")]
                 if i % 2:
-                    holes.append(round_(L / 2, 18.45, 0.5, n=12, fill="open"))
+                    holes.append(round_(L / 2, 18.45, 0.33, n=10, fill="open"))
                 k.wall(L, top - T2, holes, 0.42, z=T2, reveal="trim")
                 if k.lod == 0:
-                    p = box(0, T2, L, top)
+                    slip = 0.42 * math.tan(math.radians(180 / n))
+                    p = box(slip, T2, L - slip, top)
                     for h, _ in holes:
                         p = p.difference(h)
                         with k.use("trim"):
-                            relief(k, h.buffer(0.09).difference(h).intersection(box(0, T2, L, top)), 0.045)
+                            relief(k, h.buffer(0.09, join_style="mitre").difference(h).intersection(box(0, T2, L, top)), 0.045)
                     with k.use("shade"):
                         sheet(k, p, 0.42, back=True)
-    ring_cornice(k, R3 - 0.02, top - 0.02, 0.26, 0.7, 32, 56)
+    ring_cornice(k, R3 - 0.02, top - 0.02, 0.26, 0.7, 32, 36)
     with k.use("paving"):
         k.flat(Polygon([on(R3 + 0.03, a) for a in np.arange(0, 360, 11.25 if k.lod < 2 else 30)]), T3)
-    parapet(k, R3 + 0.12, T3, 0.98, 20, 0.26, 0.24)
+    parapet(k, R3 + 0.12, T3, 0.98, 20, 0.15, 0.24)
     for a in (-60, 30, 120, 210):
         if k.lod == 0:
             with k.at(*on(R3 + 0.2, a), yaw=a + 90), k.use("trim"), k.nocollide():
@@ -316,6 +307,9 @@ def lantern(k):
                     k.box(0.1, 0.12, 0.2, 0, -0.05, z + 1.72, bottom=True)
         for i, L in arcs(k, R4, 0, 360, 12 if k.lod < 2 else 1) if k.lod < 2 else ():
             k.wall(L, 0.78, [arched(L / 2, z + 2.42, 0.34, 0.56, n=6, fill="open")] if k.lod == 0 else [], 0.2, z=z + 2.34)
+            if k.lod == 0:
+                slip = 0.2 * math.tan(math.radians(15))
+                sheet(k, box(slip, z + 2.34, L - slip, z + 3.12).difference(arched(L / 2, z + 2.42, 0.34, 0.56, n=6)[0]), 0.2, back=True)
         if k.lod == 2:
             k.lathe([(R4, z + 2.3), (R4, z + 3.1)], n)
         k.lathe([(R4, z + 3.1), (R4 + 0.09, z + 3.14), (R4 + 0.09, z + 3.22), (0.8, z + 3.42), (0.0, TOP + 0.08)], n, crease=40)

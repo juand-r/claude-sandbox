@@ -1,6 +1,6 @@
 """Waves in the streets: how far does the ground, as the game shows it, lie above or below the ground 3 m before and behind?
 
-Uses the final height of packlib.Terrain (grid, strips at bridges, levelled places of the landmarks), which surface.py and
+Uses the final height of packlib.Terrain (grid, strips, levelled places of the landmarks), which surface.py and
 pack_ground.py use too. The kerbs that surface.py adds are left out: they are wanted steps of 12 cm.
 All streets, pavements, paths and cycle ways on the ground are looked at, every metre along their middle line and along two lines
 beside it. Flights of steps and railways are left out.
@@ -12,6 +12,7 @@ import pickle
 import sys
 
 import numpy as np
+import shapely
 
 import common
 import packlib as P
@@ -77,8 +78,6 @@ def main():
     terrain = P.Terrain()
     k, w, g = waves(heights(terrain, xy), line)
     xy, way = xy[k], way[k]
-    inside = np.zeros(len(k), bool)
-    import shapely
     core = common.core()
     shapely.prepare(core)
     inside = shapely.contains_xy(core, *xy.T)

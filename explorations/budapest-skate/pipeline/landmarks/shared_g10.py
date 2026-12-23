@@ -19,6 +19,19 @@ import shared_4 as g4                                               # noqa: E402
 from kit import kit as _kit                                         # noqa: E402
 from kit.kit import arched, polygon, rect, round_, segmental        # noqa: E402,F401
 
+_mesh = _kit.Kit.mesh
+
+
+def _solid_mesh(self, v, f, uv=None, n=None, aux=0):
+    """Kit.mesh without triangles of no area: k.statue makes a few at level 1, and their normals become NaN."""
+    v, f = np.asarray(v, float), np.asarray(f, int)
+    if len(f):
+        f = f[np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1) > 1e-9]
+    if len(f):
+        _mesh(self, v, f, uv=uv, n=n, aux=aux)
+
+
+_kit.Kit.mesh = _solid_mesh
 PLACES = json.loads((Path(__file__).resolve().parents[2] / "docs" / "landmarks.json").read_text())["landmarks"]
 
 
@@ -244,4 +257,5 @@ def export(name, build, **options):
     p = place(name)
     options.setdefault("replaces", p["replaces"])
     options.setdefault("info", {"name": p["en"], "hu": p["hu"], "year": p.get("year"), "by": p.get("by")})
+    options["cut"] = [ccw(q.exterior.coords) if isinstance(q, Polygon) else q for q in options.get("cut", ())]
     g8.export(name, build, e=p["e"], n=p["n"], front=p["front"], ground=p["ground"], rays=(64, 32, 24), **options)

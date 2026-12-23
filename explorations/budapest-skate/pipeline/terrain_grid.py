@@ -8,8 +8,8 @@ it. The correction bends like a thin elastic plate that is cut along the mapped 
 - to the laser points again
 - to the bed of the river and of the lakes
 
-An 8 m grid cannot show a wall, only a steep slope one cell wide. The streets pull hardest, so this slope falls where nobody skates:
-under houses, and into the river beside a quay.
+An 8 m grid cannot show a wall, only a steep slope one cell wide. The streets pull hardest, so this slope falls under houses and into the
+river beside a quay, as far as there is room. Where a way still differs from the grid, terrain_strips.py gives it its exact heights.
 
 Usage: python terrain_grid.py
 Result: BUILD/terrain.npz (h, water) and BUILD/terrain_far.npz (h), see docs/CONTRACT.md
@@ -24,9 +24,9 @@ from scipy import ndimage
 from scipy.spatial import cKDTree
 
 from ground_decks import DECKS
-from terrain import CELL, E0, FAR_CELL, FAR_E0, FAR_N, FAR_N0, N0, NX, NY, TERRAIN, TERRAIN_FAR, bilinear
+from terrain import CELL, E0, FAR_CELL, FAR_E0, FAR_N, FAR_N0, N0, NX, NY, OUT_CACHE, TERRAIN, TERRAIN_FAR, bilinear
 from terrain_base import GRID, ground_probability
-from terrain_dem import CACHE, resample
+from terrain_dem import resample
 from terrain_lines import CUTS, SMOOTH_ERROR, all_edges, edges_in, wall_zone
 from terrain_masks import burn
 from terrain_solver import Points, plate
@@ -124,7 +124,7 @@ def bridge_ends():
 
 def street_points():
     """Points spread over the streets with the height of their middle line: (e, n, z, weight)."""
-    with open(CACHE / "roads_z.pkl", "rb") as f:
+    with open(OUT_CACHE / "roads_z.pkl", "rb") as f:
         roads = pickle.load(f)
     bridges = bridge_ends()
     out = []
@@ -159,7 +159,7 @@ def near_grid():
     def say(what):
         print(f"  {time.time() - t0:5.0f} s  {what}", flush=True)
 
-    with np.load(CACHE / "base_2.npz") as d:
+    with np.load(OUT_CACHE / "base_3.npz") as d:
         smooth, far = d["h"].astype(np.float32), d["err"]
     edges = all_edges()[0]
     masks = bends(*grid_cuts([g for g, k in edges if k in CUTS]))
@@ -186,7 +186,7 @@ def near_grid():
     on_water = wet[np.rint((n - N0) / CELL).astype(int), np.rint((e - E0) / CELL).astype(int)]
     p.gather(np.where(on_water & (z < QUAY_TOP - 3), 0, w), z - p.read(smooth), matrix, rhs)  # no landing stages
     say(f"{len(z)} street points")
-    with np.load(CACHE / "ground_obs_2.npz") as d:
+    with np.load(OUT_CACHE / "ground_obs_3.npz") as d:
         o = {k: d[k] for k in d.files}
     walls = shapely.STRtree([g for g, k in edges if k in CUTS])
     clear = np.ones(len(o["z"]), bool)
@@ -203,7 +203,18 @@ def near_grid():
         d, left = plate(*masks, pull, STIFF, system, right, d, steps)
         prob = ground_probability(v - p.read(d), np.hypot(LASER_SPREAD, np.sqrt(err2)), o["start"])
         say(f"solved, remaining error {left:.1e}")
-    return smooth + d, level
+    return level_to_edge(smooth + d, wet, free), level
+
+
+def level_to_edge(h, wet, edge):
+    """Gives the nodes in the water beside a quay the height of the nearest land.
+
+    The land in a cell at the quay is a mean of nodes on both sides of the wall. If those in the water lie in the river bed, the quay
+    dips by metres at every second node, and streets on it get waves."""
+    near = ndimage.distance_transform_edt(wet, return_distances=False, return_indices=True)
+    out = h.copy()
+    out[edge] = h[tuple(near)][edge]
+    return out
 
 
 def far_grid(h, water):

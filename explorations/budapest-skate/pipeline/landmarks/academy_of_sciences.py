@@ -2,7 +2,7 @@
 
     python landmarks/academy_of_sciences.py             writes web/data/landmarks/academy_of_sciences.bin and .json
 
-Frame: origin in the middle of the building, -y = Szechenyi Istvan ter (compass 171.2 degrees), -x = the Danube, z = 0 is 104.45 m above the sea.
+Frame: origin in the middle of the building, -y = Szechenyi Istvan ter (compass 171.2 degrees), -x = the Danube, z = 0 is 104.55 m above the sea.
 
 Sources. Outline: OpenStreetMap r11772. Heights and axes: photograph 01 with a solved camera (15 points, error below 0.4 m): ledge of the ground floor 5.4, cornice of the
 middle storey 18.5, cornice of the block 28.0, its railing 30.0; wings: ledges 5.4 and 11.9, cornice 18.7, railing 20.5 m. Middle block: five axes of 6 m, wings four axes of
@@ -19,9 +19,9 @@ from shapely.geometry import Polygon, box as B
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import arched, round_  # noqa: E402
-from shared_lipotvaros import balusters, corbels, gate_rim, hood, panel, plate2, poly_face, stamp, sweep, write  # noqa: E402
+from shared_lipotvaros import balusters, corbels, far_windows, gate_rim, hood, panel, plate2, poly_face, stamp, sweep, write  # noqa: E402
 
-E, N, FRONT, GROUND = 470.75, 373.30, 171.2, 104.45
+E, N, FRONT, GROUND = 470.75, 373.30, 171.2, 104.55
 
 LW, LE, YW = -30.8, 33.1, -21.15                                      # front of the wings: west corner, east corner, y
 MW, ME, YM = -14.8, 17.1, -29.3                                       # middle block
@@ -67,6 +67,7 @@ def wing_bay(k, W, statue=False, top="wall"):
         panel(k, W, L1 - 0.3, [g], 0.35, x=-W / 2)
     with k.use("wall"):
         panel(k, W, LC - 1.6 - L1, [m] + t, 0.38, x=-W / 2, z=L1)
+    far_windows(k, [g, *t])
     hood(k, g, 0.24, 0.08, "rough", foot=2.9)
     hood(k, m, 0.28, 0.12, "trim", foot=9.4)
     for o in t:
@@ -179,6 +180,7 @@ def block_bay(k, W, door):
         panel(k, W, L1 - 0.3, [gate], 0.7, x=-W / 2)
         panel(k, W, CAPS - L1, [great], 0.45, x=-W / 2, z=L1)
         panel(k, W, TOP - 1.7 - M1, t, 0.4, x=-W / 2, z=M1)
+    far_windows(k, t)
     hood(k, gate, 0.36, 0.12, "trim", foot=3.0)
     hood(k, great, 0.34, 0.16, "trim", foot=7.0)
     for o in t:
@@ -275,7 +277,7 @@ def middle_block(k):
     ring = [(MW, YM), (ME, YM), (ME, -8.0), (MW, -8.0)]
     band(k, [(MW, YW), (MW, YM), (ME, YM), (ME, YW)], L1)
     with k.use("trim"):                                               # beam with the inscription
-        sweep(k, [(0.1, 0), (0.1, 0.55), (0.22, 0.6), (0.18, 1.35), (0.6, 1.6), (0.7, 1.85), (0, 1.95)], [(MW, YW), (MW, YM), (ME, YM), (ME, YW)], False, CAPS)
+        sweep(k, [(-0.05, 0), (0.1, 0), (0.1, 0.55), (0.22, 0.6), (0.18, 1.35), (0.6, 1.6), (0.7, 1.85), (0, 1.95)], [(MW, YW), (MW, YM), (ME, YM), (ME, YW)], False, CAPS)
     crown(k, ring, TOP - 1.7, True, 0.9)
     for a, b in zip(ring, ring[1:] + ring[:1]):
         rail(k, a, b, TOP, RAIL - TOP, 5.98 if abs(a[1] - b[1]) < 1 else 5.3)

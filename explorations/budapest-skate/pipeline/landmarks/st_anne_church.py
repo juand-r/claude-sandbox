@@ -82,7 +82,7 @@ def entablature(k, path, z0, z1, out, y=0.0):
     h = z1 - z0
     if k.lod == 2:
         with k.use("lilac"):
-            k.sweep([(0, 0), (0.1, 0), (0.1, h * 0.6), (out, h * 0.72), (out, h), (0, h)], path, caps=False)
+            k.sweep([(0, 0), (0.1, 0), (0.1, h * 0.6), (out, h * 0.72), (out, h), (0, h)], path, z=z0, caps=False)
         return
     with k.use("stone"):
         k.sweep([(0, 0), (0.1, 0), (0.1, h * 0.16), (0.2, h * 0.2), (0.2, h * 0.26), (0, h * 0.28)], path, z=z0, caps=False)
@@ -305,7 +305,7 @@ def tower(k):
         k.sweep(scaled(STRING, 0.2, 0.3), [(-a, -a), (a, -a), (a, a), (-a, a)], closed=True, z=28.85)
         if k.lod == 0:
             k.frustum(sq(a), 0.1, 0.96, 29.0)
-    wavy = lambda half, z: [(-half, z), (-1.75, z), (-1.45, z + 0.12)] + [(1.25 * math.cos(t), z + 0.25 + 0.62 * math.sin(t)) for t in np.linspace(math.pi, 0, k.seg(8, 4) + 1)] + [(1.45, z + 0.12), (1.75, z), (half, z)]
+    wavy = lambda half, z: [(-half, z), (-1.6, z), (0.0, z + 0.87), (1.6, z), (half, z)] if k.lod == 2 else [(-half, z), (-1.75, z), (-1.45, z + 0.12)] + [(1.25 * math.cos(t), z + 0.25 + 0.62 * math.sin(t)) for t in np.linspace(math.pi, 0, k.seg(8, 4) + 1)] + [(1.45, z + 0.12), (1.75, z), (half, z)]
     for i in range(4):
         with k.at(yaw=90 * i), k.at(0, -b, 0):
             o = arched(0, 29.35, 1.85, 4.0, n=8)

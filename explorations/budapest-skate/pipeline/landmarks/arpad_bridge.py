@@ -20,6 +20,7 @@ from pathlib import Path
 
 import numpy as np
 import shapely
+from scipy.interpolate import RegularGridInterpolator
 from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -127,6 +128,25 @@ def lines():
     return [l for i, l in enumerate(out) if i == 0 or not (ends[i] in inner or ends[i] in ends[:i])]
 
 
+@functools.lru_cache(maxsize=1)
+def long_lines():
+    return [np.array(decks.extended(np.array(l), (True, True))) for l in lines()]
+
+
+@functools.lru_cache(maxsize=1)
+def surface():
+    """Heights of the approaches on a grid of 2 m round the deck (asking the lines for every corner takes minutes)."""
+    o, _ = plan()
+    near = o.simplify(0.5).buffer(7)
+    x0, y0, x1, y1 = near.bounds
+    x, y = np.arange(x0, x1 + 2, 2.0), np.arange(y0, y1 + 2, 2.0)
+    X, Y = np.meshgrid(x, y, indexing="ij")
+    m = shapely.contains_xy(near, X, Y)
+    z = np.full(X.shape, np.nan)
+    z[m] = decks.height(long_lines(), X[m], Y[m]) - WATER
+    return RegularGridInterpolator((x, y), z, bounds_error=False, fill_value=np.nan)
+
+
 def height(x, y):
     """Road surface in the frame of the model at any points of the deck; the same rule as in decks.py."""
     x, y = np.asarray(x, float).ravel(), np.asarray(y, float).ravel()
@@ -134,7 +154,11 @@ def height(x, y):
     river = (np.abs(x) < 455) & ((x < 66) | (x > 168))
     z[river] = road.z(x[river])
     if (~river).any():
-        z[~river] = decks.height([np.array(decks.extended(np.array(l), (True, True))) for l in lines()], x[~river], y[~river]) - WATER
+        q = surface()(np.column_stack([x[~river], y[~river]]))
+        off = np.isnan(q)                                              # places outside the grid
+        if off.any():
+            q[off] = decks.height(long_lines(), x[~river][off], y[~river][off]) - WATER
+        z[~river] = q
     return z
 
 
@@ -199,7 +223,7 @@ def soffit(x):
 
 
 def stations():
-    s = [np.linspace(-END, END, 80), BANK_PIERS]
+    s = [np.linspace(-END, END, 26), BANK_PIERS]
     for p in RIVER_PIERS:
         s.append(p + np.array([-19.5, -15, -11, -7.5, -4.5, -2.2, -0.9, 0.9, 2.2, 4.5, 7.5, 11, 15, 19.5]))
     s = np.unique(np.round(np.concatenate(s), 2))
@@ -214,13 +238,15 @@ def girders(k):
         keep = np.unique(np.concatenate([BANK_PIERS, [-END, END], *[p + np.array([-19.5, -8, -1, 1, 8, 19.5]) for p in RIVER_PIERS]]))
         X = keep[np.abs(keep) <= END]
     for a, b in ((-END, 70.0), (160.0, END)):
-        x = X[(X >= a) & (X <= b)]
-        low, m, r = soffit(x), mid(x), road.z(x)
-        for t in GIRDERS if k.lod < 2 else (-14.6, 14.6):
+        for t in GIRDERS if k.lod == 0 else (-14.6, 14.6):
             outer = abs(t) > 14
+            x = X[(X >= a) & (X <= b)]
+            if not outer:                                              # the inner ones with half the stations
+                x = np.unique(np.concatenate([x[::2], x[-1:]]))
+            low, m, r = soffit(x), mid(x), road.z(x)
             with k.use("web"):
                 bar(k, x, m + t, low + 0.1, 0.4 if k.lod < 2 else 2.0, r - 0.55 - low - 0.1, caps=False)
-            if k.lod < 2:
+            if k.lod == 0 and outer:
                 with k.use("steel"):
                     bar(k, x, m + t, low, 0.95, 0.12, caps=False)
         if k.lod == 2:
@@ -233,14 +259,14 @@ def girders(k):
             if k.lod == 0:
                 for t0, t1 in zip(GIRDERS[:-1], GIRDERS[1:]):
                     if t1 - t0 < 7:
-                        bars(k, f(t0, lz + 0.35), f(t1, lz + 0.35), 0.25, 0.3, sides=(0, 1, 3))
-                        bars(k, f(t0, lz + 0.5), f(t1, rz - 1.3), 0.16, 0.16, sides=(0, 1, 3))
+                        bars(k, f(t0, lz + 0.35)[::2], f(t1, lz + 0.35)[::2], 0.25, 0.3, sides=(0, 1, 3))
+                        bars(k, f(t0, lz + 0.5)[::2], f(t1, rz - 1.3)[::2], 0.16, 0.16, sides=(0, 1, 3))
         with k.use("steel"):
             for s in (-1, 1):                                       # brackets under the footways, stiffeners of the outer girders
                 foot, tip = f(s * 14.7, rz - 1.5), f(s * (HALF - 0.2), rz - 0.5)
-                bars(k, foot, tip, 0.2, 0.26, sides=(0, 1, 3))
+                bars(k, foot[::1 + k.lod], tip[::1 + k.lod], 0.2, 0.26, sides=(0, 1, 3))
                 if k.lod == 0:
-                    bars(k, f(s * 14.9, lz + 0.1), f(s * 14.9, rz - 0.6), 0.16, 0.2, up=(0, 1, 0), sides=(0, 1, 3))
+                    bars(k, f(s * 14.9, lz + 0.1)[::2], f(s * 14.9, rz - 0.6)[::2], 0.16, 0.2, up=(0, 1, 0), sides=(0, 1, 3))
     for a, b in ((-END, 70.0), (160.0, END)):                       # slab with its edges
         x = X[(X >= a) & (X <= b)]
         x = x if k.lod < 2 else np.linspace(a, b, 12)
@@ -254,6 +280,8 @@ def girders(k):
 
 def pieces(poly, cell):
     """The polygon cut into the cells of a grid."""
+    if poly.is_empty:
+        return []
     x0, y0, x1, y1 = poly.bounds
     out = []
     for i in np.arange(math.floor(x0 / cell), math.ceil(x1 / cell)):
@@ -286,13 +314,14 @@ def approaches(k):
     body = o.difference(river)
     thick = 0.95
     gaps = under_ways(site)
-    if k.lod == 2:
-        body = body.simplify(1.0)
-    cell = (12.0, 24.0, 60.0)[k.lod]
+    body = body.simplify((0.2, 0.5, 1.0)[k.lod])
+    cell = (30.0, 45.0, 90.0)[k.lod]
     fill = []
     for p in pieces(body, cell):
         c = np.array(p.exterior.coords)
         z, g = height(*c.T), ground(*c.T)
+        with k.use("asphalt"):                                       # the city lays its road surfaces 7 cm above this
+            draped(k, p, -BELOW)
         clear = float((z - thick - g).mean())
         if clear < 2.6:                                             # low parts are walls filled with earth
             fill.append(p)
@@ -312,17 +341,24 @@ def approaches(k):
     rings = [o.exterior] + [r for r in o.interiors if Polygon(r).area > 60 and Polygon(r).buffer(-2).area > 5]
     for ring in rings:
         ring = shapely.geometry.polygon.orient(Polygon(ring), 1 if ring is o.exterior else -1).exterior
-        ring = ring.simplify(0.05 if k.lod == 0 else 0.4 if k.lod == 1 else 1.5)
+        ring = ring.simplify((0.25, 0.6, 1.5)[k.lod])
         with k.use("concrete"):
-            walls(k, ring, lambda x, y: height(x, y) + FOOTWAY + 0.12, lambda x, y, top: height(x, y) - thick, (8.0, 18.0, 60.0)[k.lod], skip=river)
-        if k.lod == 2:
-            continue
-        c = shapely.segmentize(ring, 8.0 if k.lod == 0 else 18.0)
+            walls(k, ring, lambda x, y: height(x, y) + FOOTWAY + 0.12, lambda x, y, top: height(x, y) - thick, (12.0, 20.0, 60.0)[k.lod], skip=river)
+        c = shapely.segmentize(ring, (12.0, 20.0, 60.0)[k.lod])
         c = np.array(c.coords)
         z, g = height(*c.T), ground(*c.T)
         free = (z - g > 0.75) & ~shapely.contains_xy(mouths, c[:, 0], c[:, 1])
         d = np.gradient(c, axis=0)
         n = np.column_stack([d[:, 1], -d[:, 0]]) / np.maximum(np.hypot(*d.T), 1e-6)[:, None]                                   # outwards
+        inner = np.column_stack([c - n * 0.34, z + FOOTWAY + 0.12])       # top and inner face of the edge beam
+        out, foot = np.column_stack([c, inner[:, 2]]), inner - [0, 0, 0.34]
+        if k.lod:
+            continue
+        with k.use("concrete"):
+            for i in range(len(c) - 1):
+                if math.dist(c[i], c[i + 1]) > 0.02 and not shapely.contains_xy(river, *((c[i] + c[i + 1]) / 2)):
+                    k.face([out[i], out[i + 1], inner[i + 1], inner[i]])
+                    k.face([inner[i], inner[i + 1], foot[i + 1], foot[i]])
         P = np.column_stack([c - n * 0.14, z + FOOTWAY + 0.06])
         i = 0
         while i < len(P):                                           # one fence for each run of free points
@@ -330,14 +366,14 @@ def approaches(k):
             while j < len(P) and free[j]:
                 j += 1
             if j - i > 1:
-                slab_fence(k, P[i:j], 1.1, 2.6, "rail", "fence", 0.15, 0.1)
+                slab_fence(k, P[i:j], 1.1, 12.0, "rail", "fence", 0.15, 0.1)
             i = j + 1
     if k.lod == 2:
         return
     # what the map leaves bare between the lanes
     with k.use("grey"):
-        for p in pieces(body.difference(laid.buffer(0.02)), 24.0):
-            if p.area > 1.0:
+        for p in pieces(body.difference(laid.buffer(0.02)).simplify(0.25), 40.0):
+            if p.area > 3.0:
                 draped(k, p, FOOTWAY - 0.004)
     columns(k, o, river, gaps, thick)
 
@@ -374,7 +410,7 @@ def columns(k, o, river, gaps, thick):
                     continue
                 placed.append((x, y))
                 with k.use("concrete"):
-                    k.lathe([(0.42, g - 0.8), (0.42, z - 0.35), (0.75, z)], 10, x, y, crease=60)
+                    k.lathe([(0.42, g - 0.8), (0.42, z - 0.35), (0.75, z)], (8, 5, 4)[k.lod], x, y, crease=60)
 
 
 def piers(k):
@@ -426,7 +462,7 @@ def furniture(k):
     """Low rail beside the roadway, lamps, poles of the tram."""
     if k.lod == 0:
         for a, b in ((-470.0, 62.0), (172.0, 470.0)):
-            x = np.linspace(a, b, round((b - a) / 14) + 1)
+            x = np.linspace(a, b, round((b - a) / 28) + 1)
             lo, hi = edges(x)
             for y, s in ((lo, -1), (hi, 1)):
                 y = np.where(np.abs(y - np.median(y)) > 1.0, np.median(y), y) + s * 0.22
@@ -434,7 +470,7 @@ def furniture(k):
                 with k.use("rail"):
                     for h, w in ((0.95, 0.07), (0.55, 0.055)):
                         bar(k, x, y, z + h, w, w, caps=False)
-                    q = np.linspace(a, b, round((b - a) / 3.0) + 1)
+                    q = np.linspace(a, b, round((b - a) / 12.0) + 1)
                     v = np.column_stack([q, np.interp(q, x, y), road.z(q) + FOOTWAY - 0.05])
                     bars(k, v, v + [0, 0, 1.05], 0.08)
                 with k.use("pole"):
@@ -463,7 +499,7 @@ def furniture(k):
                         k.beam((x + 17.5, m - 3.2, zz + 6.35), (x + 17.5, m, zz + 7.5), 0.035); k.beam((x + 17.5, m + 3.2, zz + 6.35), (x + 17.5, m, zz + 7.5), 0.035)
     if k.lod == 0:                                                  # contact wires
         with k.use("pole"), k.nocollide():
-            x = np.linspace(-455, 455, 53)
+            x = np.linspace(-455, 455, 27)
             for t in (-2.9, 2.9):
                 P = np.column_stack([x, mid(x) + t, road.z(x) + 5.9])
                 bars(k, P[:-1], P[1:], 0.025)
@@ -490,5 +526,5 @@ def build(k):
 
 
 if __name__ == "__main__":
-    coarse_light(8.0, 26.0)
+    coarse_light(14.0, 40.0)
     export("arpad_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(40, 24, 24), deck=lines(), pads=pads(), info={"name": "Arpad Bridge", "local": "Árpád híd", "year": 1950, "by": "János Kossalka"})

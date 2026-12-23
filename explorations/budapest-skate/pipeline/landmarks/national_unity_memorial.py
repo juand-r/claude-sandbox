@@ -5,7 +5,7 @@
 A smooth ramp goes down between two dark granite walls with the names of 12,537 places. At its foot stands a block split in two; behind it, in a small open chamber, burns
 a flame in a bowl of stones. From above, the chamber is a star shaped gap between large dark slabs.
 
-Frame: -y = Kossuth ter (compass 260.9 degrees), +y = down the ramp, z = 0 is 106.05 m above the sea (the pavement at the start of the ramp). The street falls by 0.7 m
+Frame: -y = Kossuth ter (compass 260.9 degrees), +y = down the ramp, z = 0 is 106.17 m above the sea (the pavement at the start of the ramp). The street falls by 0.7 m
 towards +y.
 
 Sources. Ramp 4 m wide: Wikipedia. Outline 6.4 x 119 m: OpenStreetMap w844980636. Depth 4.7 m and block 4.5 m high: photographs 05 and 06, with the width of the ramp as scale.
@@ -21,14 +21,14 @@ from shapely.geometry import LineString, Polygon, box as B
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from shared_lipotvaros import poly_face, quads, write  # noqa: E402
+from shared_lipotvaros import PAVEMENT, poly_face, quads, write  # noqa: E402
 
-E, N, FRONT, GROUND = 652.23, 1038.38, 260.9, 106.05
+E, N, FRONT, GROUND = 652.23, 1038.38, 260.9, 106.17
 
 HALF, WALL = 2.0, 0.65                                               # half width of the ramp, thickness of its walls
 START, LEVEL, FOOT, END = -55.0, -51.0, 44.0, 54.0                   # the walls begin; the ramp begins to fall; its foot; back wall of the chamber
 DEPTH = 4.7                                                          # floor of the chamber below z = 0
-STREET = ((-60.0, 0.03), (60.0, -0.64))                               # height of the pavement along y, from the terrain
+STREET = ((-60.0, 0.0), (60.0, -0.65))                                # height of the pavement along y, from the packed ground of the game
 STEP = 7.0                                                           # the tops of the walls follow the street in level lengths
 STAR = [(-0.55, 44.9), (0.6, 44.9), (0.75, 47.3), (2.05, 46.4), (1.35, 48.6), (2.3, 50.4), (0.8, 49.9), (0.1, 52.6), (-0.6, 50.1), (-2.2, 51.3), (-1.3, 48.9), (-2.1, 46.9), (-0.7, 47.5)]
 SLABS = (4.1, 44.0, 55.4)                                            # half width, start and end of the field of dark slabs over the chamber
@@ -181,7 +181,7 @@ def forecourt(k):
         for a, b in zip(ys[:-1], ys[1:]):
             k.face([(-HALF, a, floor(a)), (HALF, a, floor(a)), (HALF, b, floor(b)), (-HALF, b, floor(b))])
     with k.use("slab"):
-        k.box(4.4, 2.5, 0.07, 0, START - 3.6, -0.05)
+        k.box(4.4, 2.5, 0.08, 0, START - 3.6, -0.05)
     if k.lod == 0:
         with k.use("letters"), k.nocollide():                          # the inscription: seven lines and the year, as rows of short strokes
             rng = np.random.default_rng(5)
@@ -191,7 +191,7 @@ def forecourt(k):
                     x = -half + 2 * half * (j + 0.5) / n
                     if rng.random() < 0.86:
                         w = half / n * rng.uniform(0.9, 1.4)
-                        k.flat(B(x - w / 2, y - 0.075, x + w / 2, y + 0.075).difference(B(x - w / 2 + 0.022, y - 0.05, x + w / 2 - (0.022 if j % 3 else -0.1), y + 0.05)), 0.024)
+                        k.flat(B(x - w / 2, y - 0.075, x + w / 2, y + 0.075).difference(B(x - w / 2 + 0.022, y - 0.05, x + w / 2 - (0.022 if j % 3 else -0.1), y + 0.05)), 0.036)
 
 
 def beds(k):
@@ -267,7 +267,7 @@ VIEWS = {"start": ((0.6, -66, 1.6), (0, -40, 0.0), 55), "foot": ((0.3, 33, -2.6)
 
 
 def main(argv):
-    write("national_unity_memorial", build, e=E, n=N, front=FRONT, ground=GROUND, cut=[HOLE], pads=[(FORECOURT, 0.0)], solid_level=0,
+    write("national_unity_memorial", build, e=E, n=N, front=FRONT, ground=GROUND, cut=[HOLE], pads=[(FORECOURT, -PAVEMENT)], solid_level=0,
           info={"name": "Memorial of National Unity", "local": "Összetartozás Emlékhelye", "year": 2020, "by": "Tamás Wachsler"})
 
 

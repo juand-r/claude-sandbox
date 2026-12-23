@@ -261,6 +261,35 @@ def upright_bars(k, name, color="#26282a", step=0.15, bar=0.03):
     k.material(name, color, rough=0.6, metal=0.3, pattern="lattice", size=(step, 100.0), line=bar)
 
 
+def headed(x, z, w, h, rise, n=10):
+    """Shape of an opening with a round or elliptical head: h height of the straight sides, rise height of the head."""
+    a = np.linspace(0, math.pi, n + 1)
+    return Polygon([(x - w / 2, z), (x + w / 2, z), *[(x + w / 2 * math.cos(t), z + h + rise * math.sin(t)) for t in a]]).buffer(0)
+
+
+def square(k, prof, depth=1.0, top=False):
+    """Four-sided body around the origin from a profile [(half width, height), ...] from bottom to top; depth: ratio of the other half width."""
+    for (a, z0), (b, z1) in zip(prof[:-1], prof[1:]):
+        for (px, py), (qx, qy) in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
+            e = [[px * a, py * a * depth, z0], [qx * a, qy * a * depth, z0], [qx * b, qy * b * depth, z1], [px * b, py * b * depth, z1]]
+            if b < 1e-6:
+                e = e[:3]
+            elif a < 1e-6:
+                e = [e[0], e[2], e[3]]
+            k.face(e)
+    if top:
+        a, z = prof[-1]
+        k.flat([(-a, -a * depth), (a, -a * depth), (a, a * depth), (-a, a * depth)], z)
+
+
+def four(k, half, depth=1.0):
+    """The four sides of a body around the origin, each as a frame whose x runs from the middle of the side (outside is -y); yields the side number."""
+    for i in range(4):
+        r = half * depth if i % 2 == 0 else half
+        with k.at(*((0, -r), (r, 0), (0, r), (-r, 0))[i], 0, yaw=90 * i):
+            yield i
+
+
 def export(name, build, **options):
     """g8.export: coarse splitting for the light, small file. Level 1 leaves out what is smaller than 0.4 m."""
     g8.export(name, build, threads=2, **options)

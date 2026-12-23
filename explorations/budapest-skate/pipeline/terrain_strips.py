@@ -1,12 +1,13 @@
-"""Heights along the ways at bridges, which the 8 m grid cannot show: the embankment and the street that passes under it.
+"""Heights along the ways, wherever the 8 m grid cannot show them: at bridges, beside walls and quays, on steep hills.
 
 "approach": the last metres of every way before a place where a bridge meets the ground, starting at that place.
 "under": every way that passes under a bridge, on both sides of the crossing.
-The heights are those of terrain_roads.py. A strip goes on along the street until its height is that of the grid, so that
-no step is left at its end.
+"street": every other stretch of a way on which the grid is not level with the way or makes waves in it.
+The heights are those of terrain_roads.py, which have no waves. strips.py blends the strips into the grid.
 
 Usage: python terrain_strips.py
-Result: BUILD/terrain_strips.pkl: list of {"line": [k, 2] east and north, "z": [k], "half": half width, "id": way, "what": see above}
+Result: terrain_strips.pkl: list of {"line": [k, 2] east and north, "z": [k], "half": half width, "id": way, "what": see above,
+"fade": metres over which its ends fade out, see strips.py}
 """
 import os
 import pickle
@@ -14,18 +15,25 @@ import pickle
 import numpy as np
 import shapely
 
-from common import BUILD
 from ground_decks import DECKS
-from terrain import height
-from terrain_dem import CACHE
+from strips import Strips
+from terrain import OUT as FOLDER, OUT_CACHE, height
 
-OUT = BUILD / "terrain_strips.pkl"
+OUT = FOLDER / "terrain_strips.pkl"
 APPROACH, UNDER = 16.0, 12.0  # m, least length of a strip before a bridge, and on each side of a crossing
-LONGEST = 80.0  # m: a strip that has not met the grid by then is bent to it ...
-BEND = 24.0  # ... over its last metres
+LONGEST = 80.0  # m: if a strip has not met the grid by then, a "street" goes on from there
 SAME = 0.15  # m between strip and grid
 STEP = 3.0  # m between the points of a strip
 AT_END = 0.5  # m: this close to a place where the bridge meets the ground a way does not pass under it
+# Where the grid is left for a "street", all in m:
+SAMPLE = 2.0  # between the places looked at
+WAVE_REACH = 4.0  # before and behind a place: how far the grid lies above or below the mean of these two
+WAVE, OFF, OFF_SIDE = 0.06, 0.10, 0.25  # wave, middle of the way against the grid, the same at SIDE times the half width
+SIDE = 0.7
+GROW, GAP = 10.0, 24.0  # a stretch goes on this far, and shorter gaps are closed
+FADE = 10.0  # over which a strip that ends in the middle of a way gives way to the grid
+SLOPE = 3.0  # width of the blend beside a strip, as in packlib.Terrain
+ROUNDS = 4  # a strip also moves the ways beside it, so they are looked at again
 STRAIGHT = 0.5  # cosine of the sharpest turn that a strip follows from one way to the next
 
 
@@ -37,7 +45,7 @@ class Ways:
     """The ways of the street network, which can be followed from one to the next."""
 
     def __init__(self):
-        with open(CACHE / "roads_z.pkl", "rb") as f:
+        with open(OUT_CACHE / "roads_z.pkl", "rb") as f:
             self.ways = {i: r for i, r in pickle.load(f).items() if r["tags"].get("railway") != "abandoned"}  # no way today
         self.at = {}
         for i, r in self.ways.items():
@@ -69,7 +77,7 @@ class Ways:
                 heading = out[-1][:2] - out[-2][:2] if len(out) > 1 else np.zeros(2)
                 go = self.onward(i, heading / max(np.hypot(*heading), 1e-6), out[-1])
                 if go is None or go[0] in seen:
-                    return np.array(out), True  # the street ends here
+                    break  # the street ends here
                 i, k, d = go[0], go[1] + go[2], go[2]
                 seen.add(i)
                 continue
@@ -78,30 +86,16 @@ class Ways:
             for t in np.arange(1, max(int(np.ceil(length / STEP)), 1) + 1) / max(int(np.ceil(length / STEP)), 1):
                 out.append(p + (q - p) * t)
                 if gone + t * length >= least and abs(height(*out[-1][:2]) - out[-1][2]) < SAME:
-                    return np.array(out), True
+                    return np.array(out)
             gone += length
             k += d
-        return np.array(out), False
+        return np.array(out)
 
 
-def to_grid(p):
-    """Bend the far end of a strip to the grid."""
-    s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p[:, :2], axis=0).T))])
-    t = np.clip((s - s[-1]) / BEND + 1, 0, 1)
-    p = p.copy()
-    p[:, 2] += t * (height(p[-1, 0], p[-1, 1]) - p[-1, 2])
-    return p
-
-
-def side(net, i, k, d, start, least):
-    p, met = net.follow(i, k, d, start, least)
-    return p if met else to_grid(p)
-
-
-def strip(net, i, p, what):
+def strip(net, i, p, what, fade=(0.0, 0.0)):
     keep = np.concatenate([[True], np.hypot(*np.diff(p[:, :2], axis=0).T) > 0.05])
     p = p[keep]
-    return {"line": p[:, :2], "z": p[:, 2], "half": net.ways[i]["half"], "id": i, "what": what} if len(p) > 1 else None
+    return {"line": p[:, :2], "z": p[:, 2], "half": net.ways[i]["half"], "id": i, "what": what, "fade": fade} if len(p) > 1 else None
 
 
 def approaches(net, ends):
@@ -109,7 +103,7 @@ def approaches(net, ends):
         for i, k in net.at.get(key(p), []):
             for d in (-1, 1):
                 if 0 <= k + d < len(net.ways[i]["xyz"]):
-                    yield strip(net, i, side(net, i, k + d, d, net.ways[i]["xyz"][k], APPROACH), "approach")
+                    yield strip(net, i, net.follow(i, k + d, d, net.ways[i]["xyz"][k], APPROACH), "approach")
 
 
 def crossings(net, bridges, ends):
@@ -136,9 +130,66 @@ def under(net, places):
             lo, hi = group[0], group[-1]
             q = np.unique(np.concatenate([[lo, hi], s[(s > lo) & (s < hi)], np.arange(lo, hi, STEP)]))
             mid = np.column_stack([np.interp(q, s, x[:, c]) for c in range(3)])
-            left = side(net, i, int(np.searchsorted(s, lo, side="left")) - 1, -1, mid[0], UNDER)
-            right = side(net, i, int(np.searchsorted(s, hi, side="right")), 1, mid[-1], UNDER)
+            left = net.follow(i, int(np.searchsorted(s, lo, side="left")) - 1, -1, mid[0], UNDER)
+            right = net.follow(i, int(np.searchsorted(s, hi, side="right")), 1, mid[-1], UNDER)
             yield strip(net, i, np.vstack([left[::-1], mid, right]), "under")
+
+
+class Samples:
+    """Places every SAMPLE metres along all ways: in the middle and at both sides."""
+
+    def __init__(self, net):
+        self.ids = list(net.ways)
+        way, at, mid, u = [], [], [], []
+        for j, i in enumerate(self.ids):
+            x = net.ways[i]["xyz"]
+            s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(x[:, :2], axis=0).T))])
+            q = np.linspace(0, s[-1], max(int(np.ceil(s[-1] / SAMPLE)), 1) + 1)
+            p = np.column_stack([np.interp(q, s, x[:, c]) for c in range(3)])
+            d = np.gradient(p[:, :2], axis=0)
+            way.append(np.full(len(q), j)), at.append(q), mid.append(p), u.append(d / np.maximum(np.hypot(*d.T), 1e-6)[:, None])
+        self.way, self.at, self.mid, u = (np.concatenate(v) for v in (way, at, mid, u))
+        self.first = np.searchsorted(self.way, np.arange(len(self.ids)))
+        half = np.array([net.ways[i]["half"] for i in self.ids])[self.way][:, None] * SIDE
+        across = np.column_stack([-u[:, 1], u[:, 0]]) * half
+        self.places = [self.mid[:, :2], self.mid[:, :2] + across, self.mid[:, :2] - across]
+
+    def wrong(self, ground):
+        """True where the ground does not follow the way."""
+        z = ground(*self.places[0].T)
+        out = np.abs(z - self.mid[:, 2]) > OFF
+        k = int(WAVE_REACH / SAMPLE)
+        same = np.flatnonzero(self.way[2 * k:] == self.way[:-2 * k]) + k
+        out[same] |= np.abs(z[same] - (z[same - k] + z[same + k]) / 2 - self.mid[same, 2] + (self.mid[same - k, 2] + self.mid[same + k, 2]) / 2) > WAVE
+        for p in self.places[1:]:
+            out |= np.abs(ground(*p.T) - self.mid[:, 2]) > OFF_SIDE
+        return out
+
+    def stretches(self, net, wrong):
+        """Strips for all stretches that are marked."""
+        for j in np.unique(self.way[wrong]):
+            part = slice(self.first[j], self.first[j + 1] if j + 1 < len(self.first) else len(self.way))
+            s, bad = self.at[part], wrong[part]
+            b = s[bad]
+            cut = np.flatnonzero(np.diff(b) > GAP + 2 * GROW)
+            for lo, hi in zip(b[np.concatenate([[0], cut + 1])] - GROW, b[np.concatenate([cut, [len(b) - 1]])] + GROW):
+                x = net.ways[self.ids[j]]["xyz"]
+                t = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(x[:, :2], axis=0).T))])
+                lo, hi = max(lo, 0.0), min(hi, t[-1])
+                q = np.concatenate([[lo], t[(t > lo) & (t < hi)], [hi]])
+                p = np.column_stack([np.interp(q, t, x[:, c]) for c in range(3)])
+                yield strip(net, self.ids[j], p, "street", (FADE * (lo > 0), FADE * (hi < t[-1])))
+
+
+def blended(strips):
+    """The final height, without the levelled places of the landmarks."""
+    s = Strips.of(strips, SLOPE)
+
+    def ground(e, n):
+        h = np.array(height(e, n), float)
+        s.apply(e, n, h)
+        return h
+    return ground
 
 
 def main():
@@ -147,12 +198,21 @@ def main():
         ways = [w for d in pickle.load(f)["deck"] for w in d["way"]]
     ends = {key(np.asarray(w["line"])[k]) for w in ways for k, on in zip((0, -1), w["on_ground"]) if on}
     bridges = np.array([shapely.LineString(w["line"]) for w in ways])
-    out = [s for s in [*approaches(net, ends), *under(net, crossings(net, bridges, ends))] if s]
+    at_bridges = [s for s in [*approaches(net, ends), *under(net, crossings(net, bridges, ends))] if s]
+    samples = Samples(net)
+    wrong, out = samples.wrong(height), at_bridges
+    print(f"{len(wrong)} places along the ways, the grid is wrong at {wrong.sum()}", flush=True)
+    for k in range(ROUNDS):
+        out = at_bridges + [s for s in samples.stretches(net, wrong) if s]
+        left = samples.wrong(blended(out))
+        print(f"  round {k + 1}: {len(out)} strips, {sum(np.hypot(*np.diff(s['line'], axis=0).T).sum() for s in out) / 1000:.0f} km; still wrong at {left.sum()} places, "
+              f"{(left & ~wrong).sum()} of them without a strip", flush=True)
+        wrong |= left
     tmp = OUT.with_suffix(".new")
     with open(tmp, "wb") as f:
         pickle.dump(out, f)
     os.replace(tmp, OUT)
-    report(net, out, len(ends), len({p for p in ends if p in net.at}))
+    report(net, at_bridges, len(ends), len({p for p in ends if p in net.at}))
 
 
 def report(net, strips, ends, known):

@@ -164,7 +164,7 @@ Moving lights (headlights, trams) and special lamps: `g.lights` in `render/light
 ## Landmark meshes
 
 One container per landmark in `web/data/landmarks/`, made by Python scripts in `pipeline/landmarks/` with the kit in `pipeline/kit/`. Format, materials and levels of detail are described in `docs/LANDMARK_KIT.md`.
-`pack_landmarks.py` turns them into what the game loads, `sights/`: `index.json`; `far.bin` with the coarse level of all, loaded at the start; `<name>.bin` with level 1 and the collision mesh, loaded within 1100 m;
+`pack_landmarks.py` turns them into what the game loads, `sights/`: `far.bin` with the list of all models (places, materials) and the coarse level of each, loaded at the start; `index.json`, the same list for tools and tests; `<name>.bin` with level 1 and the collision mesh, loaded within 1100 m;
 `<name>_0.bin` with level 0, loaded shortly before it is needed.
 
 ## Solid world (`world/collide.js`, `g.solid.world`)

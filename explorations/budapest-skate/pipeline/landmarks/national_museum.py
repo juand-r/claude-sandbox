@@ -129,7 +129,7 @@ def portico(k):
     with k.at(CX, y0):
         with k.use("roof"):
             for sx in k.mirrored("x"):
-                k.face([[0, -out, zc + rise + 0.5], [half, -out, zc + 0.5], [half, 24.0, zc + 0.5], [0, 24.0, zc + rise + 0.5]][::-1])
+                k.face([[0, -out, zc + rise + 0.5], [half, -out, zc + 0.5], [half, 24.0, zc + 0.5], [0, 24.0, zc + rise + 0.5]])
         with k.use("panel"):
             s.plane(k, Polygon([(-half + 1.2, zc), (half - 1.2, zc), (0, zc + rise * (1 - 1.2 / half))]), 0.0 if k.lod == 2 else 0.35)
         with k.use("trim"):
@@ -455,7 +455,7 @@ def arany(k, x, y, yaw=0.0):
             k.blobs([("cap", -0.3, 0.1, 6.9, -0.45, 0.25, 5.2, 0.26, 0.36), ("cap", 0.3, 0.1, 6.9, 0.45, 0.25, 5.2, 0.26, 0.36), (0, 0.15, 6.2, 0.5, 0.35, 0.8)], 0.09, tris=600)       # coat
             for sx, pose in ((-1, "seated"), (1, "seated")):
                 k.box(0.9, 0.9, 0.95, sx * 1.95, -0.1, 1.34)
-                k.statue(2.45, pose, sx * 1.95, -0.25, 1.75, yaw=sx * 38, tris=1500)
+                k.statue(2.9, pose, sx * 2.0, -0.25, 1.65, yaw=sx * 38, tris=1500)
             k.blobs([("cap", -1.95, -0.3, 2.3, -2.2, -0.9, 1.4, 0.3, 0.42)], 0.09, tris=300)
             k.eagle(2.5, 0, -1.65, 1.36, tris=1100)
 
@@ -481,7 +481,7 @@ def flag(k, x, y, eu):
                     k.face(p if not back else p[::-1])
 
 
-ARANY = (0.35, -76.0, 0.0)                     # place of the monument: from OpenStreetMap if known
+ARANY = (-1.9, -70.7, 0.0)                     # place of the monument (OpenStreetMap)
 
 
 def build(k):

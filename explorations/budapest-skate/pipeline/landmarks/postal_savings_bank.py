@@ -2,7 +2,7 @@
 
     python landmarks/postal_savings_bank.py             writes web/data/landmarks/postal_savings_bank.bin and .json
 
-Frame: origin in the middle of the building, -y = Hold utca (compass 82.2 degrees), z = 0 is 105.3 m above the sea.
+Frame: origin in the middle of the building, -y = Hold utca (compass 82.2 degrees), z = 0 is 105.4 m above the sea.
 
 Sources. Outline: OpenStreetMap r11846 (65.4 x 39.4 m, courtyard). Heights and axes: photograph 01 with a solved camera (8 points): wavy ledge 14.4, valleys of the crest 26.3,
 its lobes 28.5 and 29.4, corner gables 31.0, beehives 30.0, gable 36.7, ridge 33.3, corner spires 41.5, middle tower 43.3 m. The laser points agree (29.5 / 32.5 / 32.6 m).
@@ -21,9 +21,9 @@ from shapely.geometry import LineString, Point, Polygon, box as B
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import arched, rect, round_, segmental  # noqa: E402
-from shared_lipotvaros import gate_rim, hood, panel, plate2, poly_face, quads, stamp, sweep, tris, write  # noqa: E402
+from shared_lipotvaros import far_windows, gate_rim, hood, panel, plate2, poly_face, quads, stamp, sweep, tris, write  # noqa: E402
 
-E, N, FRONT, GROUND = 898.38, 721.05, 82.2, 105.3
+E, N, FRONT, GROUND = 898.38, 721.05, 82.2, 105.4
 
 HX, YF, YB = 32.65, -19.6, 19.5                                       # half length, front, back
 COURT = B(-18.5, -5.5, 20.2, 8.4)
@@ -161,6 +161,7 @@ def axis(k, W, pair=False, top=28.6, door=False, crested=True):
         panel(k, W, LEDGE, ops, 0.32, x=-W / 2)
     with k.use("white"):
         panel(k, W, WALL - LEDGE, up, 0.32, x=-W / 2, z=LEDGE)
+    far_windows(k, ops[door:] + up)
     if k.lod == 0:
         for z, h in ROWS[3:]:
             if pair:

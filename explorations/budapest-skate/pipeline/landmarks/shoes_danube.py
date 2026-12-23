@@ -17,7 +17,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from shared_lipotvaros import quads, stamp, write  # noqa: E402
+from shared_lipotvaros import PAVEMENT, quads, stamp, write  # noqa: E402
 
 E, N, FRONT, GROUND = 345.85, 675.04, 262.0, 102.0
 
@@ -229,7 +229,7 @@ VIEWS = {"row": ((-8.6, -3.3, 1.5), (-4.5, -4.6, 0.05), 60), "near": ((-1.6, -3.
 
 
 def main(argv):
-    write("shoes_danube", build, e=E, n=N, front=FRONT, ground=GROUND, pads=[([(-HALF, EDGE + 3.2), (HALF, EDGE + 3.2), (HALF, BACK), (-HALF, BACK)], -0.03)],
+    write("shoes_danube", build, e=E, n=N, front=FRONT, ground=GROUND, pads=[([(-HALF, EDGE + 3.2), (HALF, EDGE + 3.2), (HALF, BACK), (-HALF, BACK)], -0.03 - PAVEMENT)],
           info={"name": "Shoes on the Danube Bank", "local": "Cipők a Duna-parton", "year": 2005, "by": "Can Togay, Gyula Pauer"})
 
 

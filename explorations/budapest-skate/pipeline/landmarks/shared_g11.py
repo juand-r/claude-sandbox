@@ -70,7 +70,7 @@ def layered(k, layers, ops=(), outline=None, depth=0.35, glass="glass", reveal=N
       "hole"    nothing at all (the caller fills it)
       "door"    pane of the material "door"."""
     ops = [(o[0], o[1], o[2] if len(o) > 2 else None) for o in ops]
-    cuts = [p for p, fill, _ in ops if k.lod == 0 or fill == "open" and k.lod == 1]
+    cuts = [p for p, fill, _ in ops if k.lod == 0]
     hole = shapely.union_all(cuts) if cuts else None
     for l in layers:
         shape, mat = (sbox(l[0], l[2], l[1], l[3]), l[4]) if len(l) == 5 else l
@@ -84,9 +84,12 @@ def layered(k, layers, ops=(), outline=None, depth=0.35, glass="glass", reveal=N
         if fill == "hole":
             continue
         if fill == "open":
-            if k.lod < 2:
+            if k.lod == 0:
                 with using(k, reveal):
                     edge(k, p, 0, extra or through or depth, floor=p.bounds[1] > 0.6)
+            elif p.area > (0.9 if k.lod == 1 else 7):               # far away the depth behind a gate is only dark
+                with k.use("shade"):
+                    flat_shape(k, p.simplify(0.15 if k.lod == 1 else 0.5), -0.05)
             continue
         if k.lod == 0:
             with using(k, reveal):

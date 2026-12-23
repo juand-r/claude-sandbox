@@ -66,7 +66,7 @@ def materials(k):
     k.material("shade", "#a59f91", rough=0.95, vary=0.12)
     k.material("statue", "#c9c3b4", rough=0.9, vary=0.12)
     k.material("plinth", "#9d978a", pattern="ashlar", size=(1.2, 0.5), color2="#7a7468", vary=0.09)
-    k.material("yellow", "#c2a166", pattern="rustic", size=(1.35, 0.46), color2="#8f7443", vary=0.1, line=0.03)
+    k.material("yellow", "#bba06c", pattern="rustic", size=(1.35, 0.46), color2="#8f7443", vary=0.1, line=0.03)
     k.material("plaster", "#c6a76c", rough=0.92, vary=0.12)
     k.material("cream", "#cbbd97", rough=0.9, vary=0.09)
     k.material("glass", "#262c30", rough=0.1, kind="window", pattern="panes", size=(0.62, 1.05), color2="#6f7468", line=0.08, lit=0.4)
@@ -115,13 +115,16 @@ def tower(k):
     with k.use("trim"):
         for z, (a, b), y, o, h in ((7.9, lo, yl, 0.4, 0.75), (15.5, mid, ym, 0.4, 0.9)):
             k.cornice([(a, Y1), (a, y), (b, y), (b, Y1)], o, h, z, kind="simple")
-        k.prism(g12.rect_ring(up[0] - 0.15, up[1] + 0.15, yu - 0.35, Y1), 16.3, 17.2)
+        k.prism(g12.rect_ring(up[0] - 0.15, up[1] + 0.15, yu - 0.72, Y1), 16.3, 17.2)
+        k.face([[mid[1] - 0.4, Y1 + 0.05, 7.5], [lo[1] + 0.2, Y1 + 0.05, 7.5], [lo[1] + 0.2, Y1 + 0.05, 17.2], [mid[1] - 0.4, Y1 + 0.05, 17.2]])
         # tablet with the year
         with k.at(c, ym, 0):
             s8.block(k, -1.25, 1.25, 10.7, 12.5, 0.14)
             s8.hood(k, 0, 12.6, 3.0, "segment", 0.3, 0.2, 0.45)
             if k.lod == 0:
                 s8.relief(k, [(-0.9, 10.7), (-0.5, 10.25), (0, 10.05), (0.5, 10.25), (0.9, 10.7)], 0.16)
+                with k.at(0, -0.14, 0), k.use("black"):
+                    g12.word(k, "1884", 0.7, 0, 11.25, 0.04, wide=1.0)
     with k.use("stone"):
         ops = [arched(c - up[0], 20.2, 2.75, 6.7, "open", 8)]
         g12.shell(k, *up, yu, Y1, 17.2, CAP, front=ops, depth=0.05, skip="b")
@@ -141,8 +144,9 @@ def tower(k):
                 k.statue(3.0, "standing", 0, 0, 22.25, res=0.05, tris=750)
     with k.use("trim"):
         for x in (up[0] + 1.0, up[1] - 1.0):
-            s8.column(k, CAP - 17.2, 0.58, x, yu - 0.18, 17.2, cap=1.55, n=16)
+            s8.column(k, CAP - 17.2, 0.56, x, yu + 0.05, 17.2, cap=1.55, n=16)
         ent(k, [(up[0], WALLY), (up[0], yu - 0.3), (up[1] + 0.05, yu - 0.3), (up[1] + 0.05, Y1)])
+        k.flat(g12.rect_ring(up[0], up[1] + 0.05, yu - 0.3, yu + 0.05), CAP, up=False)
         attic(k, up)
     with k.use("lead"):
         k.flat(g12.rect_ring(up[0] + 0.1, up[1] - 0.1, yu, Y1), ATTIC - 0.05)
@@ -226,8 +230,8 @@ def middle(k):
                         with k.at((out + 0.5) * math.cos(a), -0.23, SPRING + (out + 0.5) * math.sin(a), roll=math.degrees(a) - 90):
                             k.mesh([[-0.3, 0, -0.16], [0.3, 0, -0.16], [0.3, 0, 0.16], [-0.3, 0, 0.16], [0, -0.17, 0]], [[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]])
         with k.use("trim"), k.at(0, WALLY, 0):                      # keystone
-            s8.relief(k, [(-0.75, SPRING + RAD + 0.6), (0.75, SPRING + RAD + 0.6), (0.95, SPRING + RAD + 2.7), (-0.95, SPRING + RAD + 2.7)], 0.75)
-            s8.block(k, -1.15, 1.15, SPRING + RAD + 2.7, SPRING + RAD + 3.0, 0.9)
+            s8.relief(k, [(-0.75, SPRING + RAD + 0.6), (0.75, SPRING + RAD + 0.6), (0.9, SPRING + RAD + 2.0), (-0.9, SPRING + RAD + 2.0)], 0.62)
+            s8.block(k, -1.1, 1.1, SPRING + RAD + 2.0, SPRING + RAD + 2.25, 0.75)
             if k.lod == 0:
                 with k.nocollide():
                     for i in range(1, 22):                          # rosettes in the soffit
@@ -499,7 +503,7 @@ def facade(k, L, n):
     a = [arched(x, 1.75, w, 4.6, n=6 if k.lod == 0 else 4) for x in xs]
     b = [arched(x, 9.35, w, 4.4, n=6 if k.lod == 0 else 4) for x in xs]
     with k.use("plinth"):
-        s8.block(k, -0.12, L + 0.12, -1.5, 1.2, 0.14); 
+        s8.block(k, -0.12, L + 0.12, -1.5, 1.2, 0.14)
     with k.use("yellow"):
         s8.wall(k, L, 9.7, a, deep(k, 0.35), 0, -1.5)
     with k.use("plaster"):
@@ -532,8 +536,8 @@ def facade(k, L, n):
         for x in stops[1:-1]:
             with k.at(x, -0.12, 8.8):
                 if k.lod == 0:
-                    k.lathe([(0.4, 0), (0.4, 0.2), (0.33, 0.3), (0.28, 5.65), (0.36, 5.75)], 10, crease=50)
-                    k.box(0.95, 0.6, 0.18, z=5.98, bottom=True); k.box(0.86, 0.5, 0.24, z=5.75, bottom=True)
+                    k.lathe([(0.4, 0), (0.33, 0.3), (0.28, 5.75)], 9, crease=50)
+                    k.box(0.9, 0.6, 0.4, z=5.75, bottom=True)
                 else:
                     k.box(0.6, 0.5, 6.1)
     if k.lod == 0:
@@ -573,7 +577,7 @@ def wing(k, x0, x1, y0, y1, n, side, H=12.4):
                     s8.block(k, x - 0.32, x + 0.32, 7.45, H - 0.8, 0.1)
         with k.use("cream"):
             k.cornice(wall, 0.6, 0.85, H - 0.75, kind="simple")
-    z1 = 15.6
+    z1 = 16.1
     if side == "r":
         roof_ = [[x1 + 0.3, y0, H + 0.1], [x1 + 0.3, y1, H + 0.1], [x0, y1, z1], [x0, y0, z1]]
     else:
@@ -710,7 +714,7 @@ def trusses(k):
 def hall_walls(k):
     """Side walls with an arcade below and arched windows between pilasters above, seen from inside."""
     for s in (-1, 1):
-        x = s * (HALF - 0.05)
+        x = s * (HALF - 0.45)
         a, b = ((x, Y1), (x, Y2)) if s < 0 else ((x, Y2), (x, Y1))
         with k.along(a, b) as L:
             if k.lod == 2:

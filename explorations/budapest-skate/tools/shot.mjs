@@ -15,6 +15,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const SLOTS = +(process.env.PAMACS_SLOTS ?? 3), LOCKS = path.join(os.tmpdir(), 'pamacs-shot-locks');
 const ROOM = 4.5e6;                                                // kB of memory that must be free before a second browser starts: a full page needs 2 to 3 GB, and a full machine stops everyone
 
+if (!(SLOTS > 0)) throw new Error(`PAMACS_SLOTS=${process.env.PAMACS_SLOTS}: give the number of places`);
 export async function slot() {                                     // a counting lock made of files that hold the owner's process id
   fs.mkdirSync(LOCKS, { recursive: true });
   for (;;) {

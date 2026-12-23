@@ -1,11 +1,13 @@
 """Stage 2, landmarks: the models written by kit.export (web/data/landmarks) -> the files that the game loads, in BUILD/web/sights/.
 
-index.json        everything but the meshes
-far.bin           the coarse level (2) of all models: loaded at the start
+far.bin           the list of all models with their places and materials, and the coarse level (2) of each: loaded at the start
+index.json        the same list for tools and tests; the game does not load it
 <name>.bin        level 1 and the collision mesh: loaded about a kilometre away
 <name>_0.bin      level 0: loaded some hundred metres away
 
-    python pack_landmarks.py [name ...]        only these again (index and far.bin are always written for all)
+    python pack_landmarks.py [all | name ...]
+
+Writes the files of the models that have none yet or changed since, and of those that are named. index.json and far.bin are always written.
 """
 import json
 import sys
@@ -41,6 +43,11 @@ def small(name):
     return container.write(OUT / f"{name}.bin", {}, far)[0], container.write(OUT / f"{name}_0.bin", {}, near)[0]
 
 
+def old(name):
+    files = [OUT / f"{name}.bin", OUT / f"{name}_0.bin"]
+    return not all(f.exists() and f.stat().st_mtime > (FROM / f"{name}.bin").stat().st_mtime for f in files)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     names = sorted(p.stem for p in FROM.glob("*.json") if p.stem != "index")
@@ -56,9 +63,10 @@ def main():
         index.append({k: meta[k] for k in ("name", "unit", "palette", "min", "max", "place", "info", "lods")})
         if meta["lods"][2]["triangles"] > 6000:
             print(f"warning: {name} has {meta['lods'][2]['triangles']} triangles in its coarse level")
-    todo = [n for n in names if n in sys.argv[1:]] if len(sys.argv) > 1 else names
-    if set(sys.argv[1:]) - set(names):
-        raise SystemExit(f"no such model: {', '.join(set(sys.argv[1:]) - set(names))}")
+    named = set(sys.argv[1:]) - {"all"}
+    if named - set(names):
+        raise SystemExit(f"no such model: {', '.join(named - set(names))}")
+    todo = [n for n in names if "all" in sys.argv[1:] or n in named or old(n)]
     with Pool(3) as pool:
         sizes = dict(zip(todo, pool.map(small, todo, chunksize=1)))
     if index:                                                      # a city without landmarks is valid while they are being made
@@ -67,7 +75,7 @@ def main():
         arrays = {"v": (V, "places"), "i": (I, "walk", starts)}
     else:
         arrays = {"v": np.zeros((0, 8), np.int16), "i": np.zeros(0, np.uint32)}
-    size, _ = container.write(OUT / "far.bin", {"list": table}, arrays)
+    size, _ = container.write(OUT / "far.bin", {"list": [{**x, **t} for x, t in zip(index, table)]}, arrays)
     (OUT / "index.json").write_text(json.dumps({"list": index}, separators=(",", ":")))
     print(f"{len(index)} landmarks, coarse level of all: {ni // 3} triangles, {size / 1024:.0f} KB; {len(todo)} written: level 1 {sum(a for a, _ in sizes.values()) / 1e6:.1f} MB, level 0 {sum(b for _, b in sizes.values()) / 1e6:.1f} MB, "
           f"largest {', '.join(f'{n} {sum(sizes[n]) / 1e6:.2f}' for n in sorted(sizes, key=lambda n: -sum(sizes[n]))[:6])}")

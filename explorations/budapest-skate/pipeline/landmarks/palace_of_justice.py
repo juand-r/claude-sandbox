@@ -2,7 +2,7 @@
 
     python landmarks/palace_of_justice.py                writes web/data/landmarks/palace_of_justice.bin and .json
 
-Frame: origin in the middle of the building, -y = Kossuth ter (compass 268.4 degrees), z = 0 is 106.4 m above the sea.
+Frame: origin in the middle of the building, -y = Kossuth ter (compass 268.4 degrees), z = 0 is 106.55 m above the sea.
 
 Sources. Outline: OpenStreetMap r11766, 129.4 x 67.4 m. All heights come from photograph 10 with a solved camera, scaled by the length of the front (129 m): cornice of the
 wings 26.0, attic 28.2, pavilion blocks 33.0, balls on them 38.2, gable 32.3, foot of the chariot 37.2, torch 43.7, cornice of the towers 42.5, balls of the towers 48.8 m
@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import arched, rect, round_  # noqa: E402
 from shared_lipotvaros import balusters, colonnette, corbels, gate_rim, hood, panel, plate2, poly_face, stamp, sweep, write  # noqa: E402
 
-E, N, FRONT, GROUND = 621.07, 1107.69, 268.4, 106.4
+E, N, FRONT, GROUND = 621.07, 1107.69, 268.4, 106.55
 
 LEDGE, FOOT, CAP, CORNICE, ATTIC = 10.9, 12.9, 23.2, 26.0, 28.2      # ledge over the base, foot and top of the columns, cornice, top of the attic
 TI, TO, TY = 17.2, 24.6, -33.4                                        # tower: inner and outer edge, front

@@ -221,3 +221,86 @@ def compare(build, path, photo, eye, at, fov, crop=None, height=900, **kw):
     s = Image.new("RGB", (2 * w + 10, height))
     s.paste(a, (0, 0)); s.paste(b, (w + 10, 0))
     s.save(path)
+
+
+# ---- round buildings ----------------------------------------------------------------------------------------------------------------------------
+
+def on(r, a):
+    """Point of a circle, a in degrees (0 = +x, -90 = front)."""
+    return r * math.cos(math.radians(a)), r * math.sin(math.radians(a))
+
+
+def disc(r, n):
+    return Polygon([on(r, 360 * i / n) for i in range(n)])
+
+
+def arcs(k, r, start, sweep, n):
+    """n flat pieces of a round wall, counter-clockwise from `start` degrees: gives (number, length) inside the frame of each piece."""
+    for i in range(n):
+        with k.along(on(r, start + sweep * i / n), on(r, start + sweep * (i + 1) / n)) as L:
+            yield i, L
+
+
+def facing(k, r, a, z=0.0):
+    """Frame on a circle: -y looks outwards at the direction a."""
+    return k.at(*on(r, a), z, yaw=a + 90)
+
+
+@contextlib.contextmanager
+def leaning(k, deg):
+    """Frame whose wall leans back by `deg` degrees, for windows in a steep roof."""
+    a, old = math.radians(-deg), k.M
+    R = np.eye(4)
+    R[1:3, 1:3] = [[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]]
+    k.M = old @ R
+    yield k
+    k.M = old
+
+
+@contextlib.contextmanager
+def mirror(k):
+    """Frame seen in a mirror: x runs the other way."""
+    old = k.M
+    k.M = old @ np.diag([-1.0, 1.0, 1.0, 1.0])
+    yield k
+    k.M = old
+
+
+# ---- ruins --------------------------------------------------------------------------------------------------------------------------------------
+
+def jitter(x, y, step=0.12, seed=0):
+    """Repeatable number in 0..1 for a place, the same for all corners within a metre: heights of a broken wall."""
+    return float(np.random.default_rng([int(round(x / 1.5)) + 9000, int(round(y / 1.5)) + 9000, seed]).random() // step * step)
+
+
+def ruin(k, poly, top, foot, step=2.4, wall="ruin", crown="crown"):
+    """Remains of a wall over the footprint `poly`: upright faces and a broken top. top(x, y) = height of the top at a place, foot = lower edge."""
+    from shapely.geometry.polygon import orient
+    for p in _parts(poly):
+        p = orient(p.simplify((0.05, 0.4, 1.2)[k.lod]))
+        if p.is_empty or p.area < 0.05:
+            continue
+        ring = shapely.segmentize(p, step * (1, 2.0, 50)[k.lod])
+        c = np.asarray(ring.exterior.coords)
+        z = np.array([top(x, y) for x, y in c])
+        run = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(c, axis=0).T))])
+        d = np.diff(c, axis=0) / np.diff(run)[:, None]
+        with k.use(wall):
+            i = 0
+            while i < len(d):                                         # straight stretches share their corners
+                j = i + 1
+                while j < len(d) and d[i] @ d[j] > 0.9995:
+                    j += 1
+                m = j - i + 1
+                v = np.concatenate([np.column_stack([c[i:j + 1], np.full(m, foot)]), np.column_stack([c[i:j + 1], z[i:j + 1]])])
+                f = [t for q in range(m - 1) for t in ([q, q + 1, m + q + 1], [q, m + q + 1, m + q])]
+                k.mesh(v, f, uv=np.column_stack([np.tile(run[i:j + 1], 2), v[:, 2]]), n=np.tile([d[i][1], -d[i][0], 0.0], (2 * m, 1)))
+                i = j
+        with k.use(crown):
+            v, f = _earcut(ring)
+            v = np.column_stack([v, [top(x, y) for x, y in v]])
+            n = np.zeros_like(v)
+            fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+            for q in range(3):
+                np.add.at(n, f[:, q], fn)
+            k.mesh(v, f, uv=v[:, :2], n=n + [0, 0, 1e-6])

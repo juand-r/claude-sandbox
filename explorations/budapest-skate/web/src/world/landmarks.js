@@ -8,27 +8,33 @@ import { Chunk, SURF } from './collide.js';
 // Metres from the outside of the landmark: files with their levels, the distance at which they are loaded and at which they are given back
 const FILES = [{ tail: '', level: 1, load: 1100, drop: 1500 }, { tail: '_0', level: 0, load: LOD_DISTANCE[0] + 130, drop: LOD_DISTANCE[0] + 350 }], SOLID = 160;
 
+// Models that turn round their own z axis: seconds of a full turn, and how often the shape repeats in it.  The Eye only turns by one of its 14 parts and jumps back unseen, so that the cabins,
+// which belong to the wheel, stay nearly upright.
+const TURNING = { budapest_eye_wheel: { seconds: 480, parts: 14 } };
+
+const turned = (yaw, a) => { const [, s, , c] = yawQuat(yaw), t = Math.sin(a / 2), u = Math.cos(a / 2); return [s * t, s * u, c * t, c * u]; };                         // first round z by a, then upright by yaw
+
 export class Landmarks {
   name = 'landmarks';
 
   constructor(g) { this.g = g; this.list = []; this.done = false; }
 
   async init(g) {
-    const r = await fetch(DATA + 'sights/index.json');
-    if (!r.ok) throw new Error('sights/index.json: ' + r.status);
-    const index = await r.json(), far = await load(DATA + 'sights/far.bin');
-    index.list.forEach((x, k) => {
-      const e = far.meta.list[k], p = x.place, model = { path: 'sights/' + x.name, meta: x, unit: x.unit, min: x.min, max: x.max, levels: [], row: g.models.addPalette(x.palette) };
+    const far = await load(DATA + 'sights/far.bin');
+    far.meta.list.forEach((x) => {
+      const p = x.place, model = { path: 'sights/' + x.name, meta: x, unit: x.unit, min: x.min, max: x.max, levels: [], row: g.models.addPalette(x.palette) };
       model.size = Math.hypot(x.max[0] - x.min[0], x.max[1] - x.min[1], x.max[2] - x.min[2]);
-      model.levels[2] = g.models.mesh(far.arrays.v.subarray(e.v * 8, (e.v + e.nv) * 8), far.arrays.i.subarray(e.i, e.i + e.ni));
+      model.levels[2] = g.models.mesh(far.arrays.v.subarray(x.v * 8, (x.v + x.nv) * 8), far.arrays.i.subarray(x.i, x.i + x.ni));
       const one = g.models.one(model, { pos: [p.x, p.y, p.z], yaw: p.yaw });
-      this.list.push({ name: x.name, info: x.info, model, one, state: ['far', 'far'], solid: false });
+      this.list.push({ name: x.name, info: x.info, model, one, yaw: p.yaw, state: ['far', 'far'], solid: false });
     });
   }
 
   update(g) {
     const p = g.cam.pos, q = g.player?.pos ?? p; let busy = false;
     for (const l of this.list) {
+      const turn = TURNING[l.name];
+      if (turn) { const step = 2 * Math.PI / turn.parts, a = (g.time * 2 * Math.PI / turn.seconds) % step - step / 2; l.one.quat = turned(l.yaw, a); }
       const o = l.one, d = Math.hypot(o.center[0] - p[0], o.center[2] - p[2]) - o.radius, dq = Math.hypot(o.center[0] - q[0], o.center[2] - q[2]) - o.radius;
       FILES.forEach((f, k) => {
         if (d < f.load && l.state[k] === 'far') {

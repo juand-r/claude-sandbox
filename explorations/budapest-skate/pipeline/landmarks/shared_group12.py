@@ -13,7 +13,9 @@ import shapely.affinity
 from shapely.geometry import Polygon
 
 from kit.kit import _earcut
+from landmarks import shared_4 as s4
 from landmarks import shared_group8 as s8
+from landmarks import shared_lipotvaros as lipot
 from landmarks.shared_5 import grid_mesh
 
 FACTS = json.loads((Path(__file__).resolve().parents[2] / "docs" / "landmarks.json").read_text())["landmarks"]
@@ -156,3 +158,41 @@ def quad_strip(k, a, b, uv=None):
     """Surface between two lines of points with the same number of corners; a below b, both running to the right as seen from outside."""
     g = np.stack([np.asarray(a, float), np.asarray(b, float)])
     grid_mesh(k, g, uv=uv)
+
+
+# ---- brick churches ----
+def lancet_wall(k, a, b, z0, z1, windows=(), gable=0.0, top=None):
+    """Wall from a to b (left to right as seen from outside) with pointed or round windows. windows: dicts for shared_4.gothic_window (x counted from the left end);
+    gable: height of a triangle on top; top: other outline of the upper edge as points (x, z) from right to left. -> length."""
+    with k.along(a, b) as L:
+        holes = [s4.gothic_window(k, **w) for w in windows] if k.lod < 2 or len(windows) < 3 else []
+        up = top if top is not None else [(L, z1), (L / 2, z1 + gable), (0, z1)] if gable else [(L, z1), (0, z1)]
+        s4.pierced(k, [(0, z0), (L, z0), *up], holes)
+    return L
+
+
+def saddle(k, x, y0, y1, eave, ridge, out=0.3, mat="roof"):
+    """Saddle roof with its ridge along y over |x'| <= x, without gables. Its eaves reach `out` further along the slope."""
+    drop = (ridge - eave) / x * out
+    w = x + out
+    with k.use(mat):
+        k.face([[w, y0, eave - drop], [w, y1, eave - drop], [0, y1, ridge], [0, y0, ridge]]); k.face([[-w, y1, eave - drop], [-w, y0, eave - drop], [0, y0, ridge], [0, y1, ridge]])
+
+
+def octagon(r, turn=0.0):
+    """Corners of a regular octagon with distance r from the middle to its sides; one side looks to -y."""
+    return [tuple(p) for p in np.array(lipot.ngon(8, r / math.cos(math.pi / 8), turn))]
+
+
+def sides(points):
+    """(a, b) for each side of a closed counter-clockwise line, so that k.along(a, b) looks outwards."""
+    return list(zip(points, [*points[1:], points[0]]))
+
+
+def steps(k, x0, x1, y, z, n, tread=0.34, sides_too=True):
+    """Flight of n steps that comes down towards -y from the height z at y; at the ends they turn round the corner."""
+    h = z / n
+    for i in range(n - 1):
+        g = tread * (i + 1)
+        s = g if sides_too else 0.0
+        k.box(x1 - x0 + 2 * s, g, h, (x0 + x1) / 2, y - g / 2, z - h * (i + 2))

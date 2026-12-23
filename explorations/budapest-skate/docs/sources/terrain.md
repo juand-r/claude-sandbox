@@ -4,14 +4,18 @@ What this step makes: the height of the bare ground for the whole city, without 
 
 - `BUILD/terrain.npz`: 8 m grid, `h` (ground, and the river bed under water) and `water` (surface of the water, NaN on land).
 - `BUILD/terrain_far.npz`: 120 m grid, 60 km x 60 km, for the hills on the horizon.
-- `BUILD/terrain_strips.pkl`: 3,082 exact height profiles of the ways at bridges, which the 8 m grid cannot show.
-- `pipeline/terrain.py`: `height(e, n)` and `water_level(e, n)` for arrays of points.
+- `BUILD/terrain_strips.pkl`: @STRIPS@ exact height profiles (@STRIPKM@ km) of the ways wherever the 8 m grid cannot show them. `pipeline/strips.py` blends them into the grid.
+- `pipeline/terrain.py`: `height(e, n)` of the grid alone and `water_level(e, n)` for arrays of points. The final height, with strips and with the levelled places of
+  the landmarks, is `packlib.Terrain().height(e, n)`.
 - Extra files that others may use, in `BUILD/terrain_cache`: `roads_z.pkl` (every street, path and track with its own height along the middle
   line and its half width), `edges.pkl` (all walls, quays, cliffs and shores as lines).
 
 Rebuild everything with `python pipeline/terrain_build.py`. A name as argument starts at a later step, for example `terrain_build.py water`.
 The step for the streets needs the list of bridges `BUILD/ground_cache/decks.pkl`, which `ground_decks.py` makes without the terrain.
-Heights that were set by hand are in `pipeline/terrain_extra.json`, each with its reason.
+Heights that were set by hand are in `pipeline/terrain_extra.json`, each with its reason, and with a word that says whether it was measured, published or inferred.
+
+To try a change without touching the files that others use, name another folder: `TERRAIN_STAGE=<folder> python terrain_build.py known` writes everything from the step
+"known" on into it. `BUDAPEST_BUILD=<folder> python terrain_waves.py` counts the waves in the streets of that terrain.
 
 ## Sources
 
@@ -24,6 +28,8 @@ Heights that were set by hand are in `pipeline/terrain_extra.json`, each with it
 | OpenStreetMap | bp.osm.pbf in RAW | ODbL, (c) OpenStreetMap contributors | streets, walls, cliffs, embankments, water, steps, houses, spot heights |
 | Decree 74/2014 (XII. 23.) BM, design flood levels of the Danube | njt.jog.gov.hu/jogszabaly/2014-74-20-0A | law, free of copyright | places of the river kilometres |
 | Hungarian geoid 2014 (BME) | cdn.proj.org/hu_bme_geoid2014.tif | CC BY-SA 4.0 | comparison only: the Hungarian height system differs from EGM2008 by 2 to 5 cm in the city |
+| Tunnel under the Castle hill: falls 1.8 percent, 6.1 m, towards the Danube | hu.wikipedia.org/wiki/Budai_Váralagút | facts only | height of its two gates |
+| Funicular: track of 95 m, 50 m between its stations | hu.wikipedia.org/wiki/Budavári_Sikló | facts only | height of Clark Ádám tér |
 | Newspapers on the gauge at Vigado ter (zero at 94.97 m) | economx.hu, vg.hu | facts only | choice of the normal level |
 
 All were downloaded on 22 and 23 December 2026.
@@ -43,22 +49,30 @@ radar data. The national 1 m laser survey (Lechner centre) is sold, not free. Th
    limits come from the quays that the laser did see farther up and down the river: 101.4 to 102.3 m and 103.4 to 105.7 m.
 3. `terrain_water.py` reads the river level from the laser. The level itself changed by several metres between the passes, but the fall along the
    river was the same. The game uses this fall, set to 96.5 m at Vigado ter. Lakes have their own level.
-4. `terrain_roads.py` gives every street a smooth profile. Laser points on the street count most. Steps get the rise that their mapped number of
+4. `terrain_known.py` bends the smooth surface to heights that are known from elsewhere: streets and squares at the foot of the Castle hill, on its plateau and in the Tabán, and
+   the summits in OpenStreetMap. The bend fades out within 15 to 100 m and leaves good laser points alone. A summit is taken from the map only if no laser point is within 25 m
+   and if the satellites do not see the top lower. The script also takes off three mounds that rest on laser points on roofs.
+5. `terrain_roads.py` gives every street a smooth profile. Laser points on the street count most. Steps get the rise that their mapped number of
    treads asks for. Lanes, pavements and tram tracks side by side get one level. Seven quay streets have a height set by hand. Two of them rest on laser
-   points nearby. Four lower quays near the Chain Bridge were set to 101.9 m like the measured ones, and a part of Bem rakpart to 105.0 m by estimate.
-5. The same script makes room under bridges. The satellites blur an embankment and the street beside it into one height. So the ends of the bridge must
+   points nearby. Four lower quays near the Chain Bridge were set to 101.9 m like the measured ones, and a part of Bem rakpart to 105.0 m by estimate. The lines of step 4 hold the streets on them as well.
+   A side street begins at the edge of the main street, not at its middle line. So the first metres of a way, up to the edge of a wider street or of one that goes
+   straight on, are level with that street.
+6. The same script makes room under bridges. The satellites blur an embankment and the street beside it into one height. So the ends of the bridge must
    rise or the way below must sink until the clearance is there (4.9 m over a street, 6.2 m over a railway, plus 0.9 m for the bridge itself). The one
    whose height is known less well moves more. The slopes near the bridge should stay below 1.5 % for railways, 6 % for main streets and 10 % for others.
    The two ends of a bridge may not differ much in height either. This rule also holds for bridges over streams.
-6. `terrain_grid.py` makes the final 8 m grid. It adds a correction to the smooth surface. The correction bends like a thin plate which is cut along the
+7. `terrain_grid.py` makes the final 8 m grid. It adds a correction to the smooth surface. The correction bends like a thin plate which is cut along the
    mapped walls, quays and cliffs. Streets pull on it over their whole width, so they come out level from side to side. Beside a wall the blurred
    satellite model is hardly trusted. The two sides take their height from the ground farther away, from laser points and from streets.
-7. `terrain_strips.py` writes the height profiles at bridges. "approach" is the last 16 m or more of a way before a place where a bridge meets the
-   ground. "under" is a way that passes under a bridge, from 12 m before to 12 m after the crossing. A strip goes on until its height is that of the grid.
-   Use a strip inside its half width, with square ends. Where strips overlap, use the one whose middle line is nearest.
+8. `terrain_strips.py` writes exact height profiles. "approach" is the last 16 m or more of a way before a place where a bridge meets the
+   ground. "under" is a way that passes under a bridge, from 12 m before to 12 m after the crossing. "street" is any other stretch of a way where the grid lies more than 10 cm
+   above or below the way, or makes waves in it, or is tilted sideways by more than 25 cm. The script looks at a place every 2 m of all ways, with the strips already in place,
+   and goes on for four rounds, because a strip also moves the ways beside it.
+9. `strips.py` blends the strips into the grid. A strip counts fully inside its half width and fades out over the next 3 m. Where strips overlap, the height is a mean in which
+   the strip whose middle line is near counts most. So the ground has no steps. Before, only the strongest strip counted, which made steps where another one took over.
 
 An 8 m grid cannot hold a vertical wall. A wall becomes a steep slope one or two cells wide. The nodes in the water that are within 12 m of a quay wall
-keep the height of the quay, so that the quay is level up to its edge. So `h` is not the river bed there. Compare with `water` before you use `h` as a bed.
+have the height of the nearest land, so that the quay is level up to its edge. So `h` is not the river bed there. Compare with `water` before you use `h` as a bed.
 
 ## Measured quality
 

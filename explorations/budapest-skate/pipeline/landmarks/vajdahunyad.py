@@ -11,15 +11,18 @@ Heights above z = 0 (metres). P: solved from photographs 01 and 14 with the plan
   Baroque wing: eaves 18.4, north dome to 32.5, middle pavilion to 38, German tower: Wikipedia says 50 m, photographs give rather 41 to 45 above the ground; 46 is used
   Jak chapel: portal gable 10.3, bell tower 19.5 above the court (photographs 06 and 07, from the width of the front, 13.5 m)
 Guessed: the backs that no photograph shows (outer side of the cloister and of the knights' house), the two courtyards of the Baroque wing.
+Anonymus stands where photograph 13 was taken, give or take 5 m.
 The Catherine tower (w1344462350) belongs to the castle too and is modelled and replaced here.
 """
 import sys
+from functools import lru_cache
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
 from shared_g10 import *                                            # noqa: E402,F401,F403
 from shared_g10 import _kit                                         # noqa: E402
 from kit.kit import preview                                         # noqa: E402
+from kit.site import Site                                           # noqa: E402
 
 COURT = 3.3
 FOOT = -3.0                                                         # walls beside the lake begin here
@@ -27,24 +30,24 @@ FOOT = -3.0                                                         # walls besi
 
 def materials(k):
     m = k.material
-    m("rubble", "#81766a", rough=0.95, pattern="ashlar", size=(0.75, 0.36), color2="#5d554b", vary=0.2, line=0.02)        # Nyebojsza tower, foot of the palace
+    m("rubble", "#8c8071", rough=0.95, pattern="ashlar", size=(0.75, 0.36), color2="#5d554b", vary=0.2, line=0.02)        # Nyebojsza tower, foot of the palace
     m("stone", "#c3baa4", rough=0.9, pattern="ashlar", size=(0.95, 0.42), color2="#968d78", vary=0.13, line=0.012)       # light limestone
     m("trim", "#cbc3ae", rough=0.88, vary=0.12)
-    m("rustic", "#aca491", rough=0.95, pattern="rustic", size=(0.95, 0.46), color2="#7d7565", vary=0.17, line=0.03)       # blunt tower
+    m("rustic", "#a39b89", rough=0.95, pattern="ashlar", size=(0.66, 0.36), color2="#6f6758", vary=0.24, line=0.022)       # blunt tower
     m("grey", "#a0a39e", rough=0.92, vary=0.11)                                                                           # cement plaster
     m("cream", "#cdc6b1", rough=0.92, vary=0.11)
     m("brick", "#96584a", rough=0.92, pattern="brick", size=(0.27, 0.078), color2="#b9a994", vary=0.14, line=0.012)
     m("redpaint", "#9c5747", rough=0.9, vary=0.12)
-    m("tile", "#6c4e45", rough=0.85, pattern="tiles", size=(0.22, 0.3), color2="#473430", vary=0.2)
-    m("tile_red", "#9d5a43", rough=0.85, pattern="tiles", size=(0.22, 0.3), color2="#6d3c2d", vary=0.18)
+    m("tile", "#5f493d", rough=0.85, pattern="tiles", size=(0.22, 0.3), color2="#40322a", vary=0.2)
+    m("tile_red", "#8c5a45", rough=0.85, pattern="tiles", size=(0.22, 0.3), color2="#6d3c2d", vary=0.18)
     m("tile_gold", "#8b7253", rough=0.8, pattern="tiles", size=(0.22, 0.3), color2="#5f4c37", vary=0.2)                   # gate tower
-    m("tile_diamond", "#64463c", rough=0.7, pattern="diamond", size=(0.7, 1.1), color2="#55605a", color3="#a58d5f", vary=0.12, line=0.05)
-    m("ridge", "#7d5647", rough=0.85, vary=0.12)
+    m("tile_diamond", "#5c463b", rough=0.7, pattern="diamond", size=(0.7, 1.1), color2="#55605a", color3="#a58d5f", vary=0.12, line=0.05)
+    m("ridge", "#6d5143", rough=0.85, vary=0.12)
     m("copper", "#86ab9b", rough=0.6, pattern="seams", size=(0.5, 1.2), color2="#6b8d7f", vary=0.12)
-    m("lead", "#98a2ab", rough=0.5, metal=0.1, pattern="ashlar", size=(0.9, 0.5), color2="#79838c", vary=0.1, line=0.02)
-    m("leadplain", "#a3abb2", rough=0.5, metal=0.1, vary=0.1)
-    m("yellow", "#cdb684", rough=0.92, vary=0.09)
-    m("yellowband", "#c5ae7e", rough=0.92, pattern="rustic", size=(3.0, 0.62), color2="#98845b", vary=0.08, line=0.035)
+    m("lead", "#8a949c", rough=0.5, metal=0.1, pattern="ashlar", size=(0.9, 0.5), color2="#79838c", vary=0.1, line=0.02)
+    m("leadplain", "#838b92", rough=0.5, metal=0.1, vary=0.1)
+    m("yellow", "#c4b08a", rough=0.92, vary=0.09)
+    m("yellowband", "#bca985", rough=0.92, pattern="rustic", size=(3.0, 0.62), color2="#98845b", vary=0.08, line=0.035)
     m("cap", "#d3c39c", rough=0.9, vary=0.1)                                                                              # yellow stone parts
     m("glass", "#2b3238", rough=0.12, kind="window", pattern="panes", size=(0.24, 0.3), color2="#8b8474", line=0.03, lit=0.35)      # leaded glass
     m("window", "#3b444b", rough=0.1, kind="window", pattern="panes", size=(0.55, 0.7), color2="#dcd8cb", line=0.07, lit=0.45)     # white bars of the Baroque wing
@@ -61,8 +64,12 @@ def materials(k):
     m("court", "#a59c8b", rough=0.95, pattern="paving", size=(0.3, 0.3), color2="#7f7768", vary=0.12)
 
 
-def ground_at(site, zero, x, y):
-    return float(site.altitude() + site.ground(x, y)) - zero
+@lru_cache(maxsize=None)
+def k_ground(x, y):
+    """Height of the measured terrain in the frame of the model."""
+    p = place("vajdahunyad")
+    s = Site(p["e"], p["n"], p["front"])
+    return float(s.altitude() + s.ground(x, y)) - p["ground"]
 
 
 def to_ridge(k, ring, z, a, b, over=0.4, mat=None):
@@ -266,6 +273,8 @@ def lake_hall(k):
                 flat_windows(k, [o]); g8.dressed(k, o, "trim", 0.25, 0.1)
             with k.use("trim"):
                 g4.string(k, L, 9.0, 0.2, 0.35)
+    with k.along(d, a) as L, k.use("rubble"):                         # end wall behind the tower
+        k.face([(0, 0, FOOT), (L, 0, FOOT), (L, 0, 16.8), (0, 0, 16.8)])
     with k.use("trim"):
         k.cornice(inner, 0.4, 0.5, z=20.0, closed=True, kind="simple")
     R0, R1 = hipped(k, inner, 20.5, 11.1, 6.6, 0.55, "tile", ridge="ridge")
@@ -647,7 +656,7 @@ def gate_tower(k):
             g8.wall(k, L, 19.0 - FOOT, w + ([(ops[0], "door")] if i in (0, 3) else []) if k.lod < 2 else [], 0.25, 0, FOOT)
             for s, x in ((1, 0), (-1, L)):
                 with k.use("trim"):
-                    quoins(k, x, FOOT + 3, 18.8, s)
+                    quoins(k, x, COURT - 0.5, 18.8, s, h=0.62)
             if k.lod == 0:
                 for o in w:
                     g8.dressed(k, o, "trim", 0.2, 0.07)
@@ -770,7 +779,7 @@ def knights_house(k):
                 n = max(1, round(L / 3.4))
                 ops = [arched(x + s, 7.6 if eaves > 11 else 6.4, 0.75, 1.9, n=5) for x in g4.spread(L, n, 0.4) for s in (-0.5, 0.5)] + [arched(x, COURT + 0.9, 1.0, 1.9, n=5) for x in g4.spread(L, n, 0.4)]
                 g8.wall(k, L, eaves - 0.0 + 2.0, ops if k.lod < 2 else [], 0.3, 0, -2.0)
-            g4.frieze(k, L, eaves - 0.8, 0.7, 0.7, 0.14, sharp=0.5, mat="trim")
+            g4.frieze(k, L, eaves - 0.8, 1.1, 0.7, 0.14, sharp=0.5, mat="trim")
         hipped(k, ring, eaves, rise, 0, 0.35, mat, ridge="ridge")
     house([long_[1], long_[2], long_[3], long_[0]], 11.0, 4.6, "tile")
     house([short[1], short[2], short[3], short[0]], 9.6, 4.6, "tile_red")
@@ -803,7 +812,7 @@ def knights_house(k):
 
 
 def lombard(k, L, z, out=0.14):
-    g4.frieze(k, L, z, 0.62, 0.55, out, sharp=0.5, mat="trim")
+    g4.frieze(k, L, z, 0.85, 0.62, out, sharp=0.5, mat="trim")
 
 
 def cloister(k):
@@ -822,7 +831,14 @@ def cloister(k):
         lombard(k, L, h - 0.9)
         if front:
             with k.use("trim"):
-                g4.string(k, L, h - 0.3, 0.22, 0.3); k.box(L + 0.3, 0.7, 0.2, L / 2, 0.2, h + 1.2, bottom=True)
+                g4.string(k, L, h - 0.3, 0.22, 0.3); k.box(L + 0.3, 0.7, 0.2, L / 2, 0.2, h + 1.2, bottom=True); k.box(L, 0.5, 1.6, L / 2, 0.3, h - 0.4)
+            with k.use("grey"):                                        # vaulted passage behind the arches
+                k.face([(0, 3.4, -3), (L, 3.4, -3), (L, 3.4, h), (0, 3.4, h)]); k.face([(0, 3.4, h - 0.2), (L, 3.4, h - 0.2), (L, 0.6, h - 0.2), (0, 0.6, h - 0.2)])
+                k.face([(0, 0.6, -3), (0, 3.4, -3), (0, 3.4, h), (0, 0.6, h)]); k.face([(L, 3.4, -3), (L, 0.6, -3), (L, 0.6, h), (L, 3.4, h)])
+            with k.use("court"):
+                k.face([(0, 0, COURT - 0.02), (L, 0, COURT - 0.02), (L, 3.4, COURT - 0.02), (0, 3.4, COURT - 0.02)])
+            with k.at(0, 3.38, 0):
+                flat_windows(k, [arched(x, COURT, 1.6, 2.9, n=6) for x in (2.6, 7.8, 13.0)], "dark")
             shed(k, -0.1, L, -1.0, h - 0.5, 0, h + 0.35, "tile_red")
             if k.lod == 0:
                 with k.use("trim"):
@@ -892,6 +908,8 @@ def jak(k):
                     if k.lod < 2:
                         k.cornice(ring, 0.18, 0.3, z=G + 5.45, closed=True, kind="simple")
                     k.cornice(ring, 0.28, 0.4, z=tz - 0.3, closed=True, kind="simple")
+                with k.use("leadplain"):
+                    k.flat(ring, tz + 0.1)
                 # open lantern with four gablets and the spire
                 b = 1.35
                 with k.use("trim"):
@@ -905,6 +923,9 @@ def jak(k):
                                     with k.use("statue"):
                                         k.statue(0.9, "robe", 0, 0.1, tz + 3.0, tris=110)
                     k.pyramid([(-b * 0.8, -b * 0.8), (b * 0.8, -b * 0.8), (b * 0.8, b * 0.8), (-b * 0.8, b * 0.8)], 5.0, tz + 1.7)
+                if k.lod < 2:
+                    with k.use("dark"):                             # dark inside, up to the foot of the spire
+                        k.box(1.6 * b, 1.6 * b, 1.61, z=tz + 0.1, top=False)
                 if k.lod < 2:
                     with k.use("statue"):
                         k.statue(1.3, "robe", 0, 0, tz + 6.5, tris=160)
@@ -929,7 +950,7 @@ def jak(k):
                         zf = G + 6.15 - abs(i) * 0.47
                         small.append(arched(x, zf, 0.58, 1.75, n=5)[0])
                 with k.use("stone"):
-                    g4.sheet(k, front.difference(shapely.union_all([hole, *small]))); g4.sheet(k, front.intersection(shapely.box(-9, eave - 1, 9, 99)), 0.7, back=True)
+                    g4.sheet(k, front.difference(shapely.union_all([hole, *small]))); g4.sheet(k, front.intersection(shapely.box(-9, eave, 9, 99)), 0.7, back=True)
                     for x in (-gw / 2, gw / 2):
                         k.face([(x, 0, -2), (x, 0.8, -2), (x, 0.8, eave), (x, 0, eave)][::1 if x > 0 else -1])
                 for q in small:
@@ -1059,9 +1080,7 @@ def jak(k):
             with k.use("tile"):
                 y0, y1 = -bw / 2 + 0.3, bw / 2 + 0.1
                 for s in k.mirrored("x"):
-                    k.face([(bw / 2 + 0.3, y0, z2 - 0.3), (bw / 2 + 0.3, y1, z2 - 0.3), (0, y1, z2 + 3.15), (0, y0, z2 + 3.15)])
-                    if k.lod == 0:
-                        k.face([(bw / 2 + 0.3, y1, z2 - 0.42), (bw / 2 + 0.3, y0, z2 - 0.42), (0, y0, z2 + 3.0), (0, y1, z2 + 3.0)])
+                    g4.sloped(k, [(bw / 2 + 0.3, y0, z2 - 0.3), (bw / 2 + 0.3, y1, z2 - 0.3), (0, y1, z2 + 3.15), (0, y0, z2 + 3.15)], 0.14)
             with k.use("trim"):
                 with k.at(0, -bw / 2 + 0.6, 0):
                     g4.gable_coping(k, bw + 0.3, 3.1, z2 - 0.05, 0.25, 0.2, 0.25)
@@ -1093,7 +1112,7 @@ def apostles_tower(k):
             door = [(Polygon(g4.lancet(L / 2, COURT - 0.3, 3.0, 4.4, 0.75, 5)), "door")] if i in (2, 3) and k.lod < 2 else []
             g8.wall(k, L, 20.5 - FOOT, ops + door, 0.3, 0, FOOT, glass="glass")
         with k.use("trim"):
-            quoins(k, 0, COURT, 20.4, 1, (0.9, 0.55), 0.55); quoins(k, L, COURT, 20.4, -1, (0.9, 0.55), 0.55)
+            quoins(k, 0, COURT, 20.4, 1, (0.9, 0.55), 0.72); quoins(k, L, COURT, 20.4, -1, (0.9, 0.55), 0.72)
             if k.lod == 0 and door:
                 g8.relief(k, Polygon(g4.lancet(L / 2, COURT - 0.3, 3.7, 4.9, 0.75, 5)).difference(door[0][0]), 0.15)
         with k.use("brick"):
@@ -1137,17 +1156,20 @@ def apostles_tower(k):
             b = 0.85
             sq = [(-b, -b), (b, -b), (b, b), (-b, b)]
             with k.use("tile"):
-                k.frustum(shrunk(sq, 1.25), 3.0, 0.62, 26.6, top=False)
+                k.frustum(shrunk(sq, 1.25), 3.0, 0.62, 26.6)
             with k.use("dark"):
                 k.prism(ngon(6, 0.52), 29.4, 30.6, top=False)
             if k.lod == 0:
                 with k.use("copper"):
                     for a in k.ring(6, 0.62):
                         k.box(0.1, 0.1, 1.2, 0, 0, 29.4)
+            if k.lod == 0:
+                with k.use("copper"):
+                    k.lathe([(0, 30.5), (0.97, 30.52)], 8)
             onion(k, 0.95, 30.5, "copper", 8, 0.85)
     with k.at(*c, 0):                                                # lantern, bell, second lantern, needle
         with k.use("copper"):
-            k.lathe([(1.35, 35.2), (1.6, 35.4), (1.6, 35.7), (1.3, 35.75)], 10)
+            k.lathe([(0.6, 35.1), (1.35, 35.2), (1.6, 35.4), (1.6, 35.7), (1.3, 35.75)], 10)
         with k.use("dark"):
             k.lathe([(1.0, 35.7), (1.0, 37.0)], 10)
         if k.lod < 2:
@@ -1155,12 +1177,12 @@ def apostles_tower(k):
                 for a in k.ring(10, 1.25):
                     k.box(0.16, 0.16, 1.4, 0, 0, 35.7)
         with k.use("copper"):
-            k.lathe([(1.3, 36.9), (1.85, 37.1), (1.9, 37.5), (1.6, 38.2), (1.0, 39.0), (0.62, 39.6), (0.6, 39.8)] if k.lod < 2 else [(1.85, 37.0), (0.6, 39.7)], 12, crease=50)
+            k.lathe([(0, 36.9), (1.3, 36.9), (1.85, 37.1), (1.9, 37.5), (1.6, 38.2), (1.0, 39.0), (0.62, 39.6), (0.6, 39.8)] if k.lod < 2 else [(1.85, 37.0), (0.6, 39.7)], 12, crease=50)
             if k.lod < 2:
                 for a in k.ring(6, 0.46):
                     k.box(0.1, 0.1, 1.2, 0, 0, 39.7)
                 k.lathe([(0.28, 39.7), (0.28, 40.9)], 6)
-                k.lathe([(0.55, 40.8), (0.78, 41.0), (0.6, 41.6), (0.3, 42.0), (0.22, 42.4)], 8, crease=50)
+                k.lathe([(0, 40.8), (0.55, 40.8), (0.78, 41.0), (0.6, 41.6), (0.3, 42.0), (0.22, 42.4)], 8, crease=50)
             else:
                 k.lathe([(0.5, 39.7), (0.3, 42.3)], 5)
             k.lathe([(0.22, 42.3), (0.05, 45.4), (0, 45.6)], 5)
@@ -1185,7 +1207,7 @@ def renaissance_house(k):
                 g8.dressed(k, o, "trim", 0.2, 0.08, "triangle" if j < len(xs) else "flat", top_d=0.22, top_h=0.16)
         with k.use("trim"):
             g4.string(k, L, 8.0, 0.16, 0.3); g4.string(k, L, top - 0.35, 0.3, 0.45)
-            quoins(k, 0, COURT + 1.0, top - 0.4, 1); quoins(k, L, COURT + 1.0, top - 0.4, -1)
+            quoins(k, 0, COURT + 1.0, top - 0.4, 1, h=0.62); quoins(k, L, COURT + 1.0, top - 0.4, -1, h=0.62)
         with k.use("brick"):
             merlons(k, [(0, 0), (L, 0)], top, 1.5, 1.3, 1.0, 0.4, cap="trim")
         if k.lod == 0:
@@ -1289,17 +1311,17 @@ def yellow_bay(k, L, columns=False, door=False, w=2.5, statues=True, rail=True):
                 k.statue(2.0, "robe", 0, -0.28, 14.4, tris=170)
 
 
-def yellow_top(k, path, statues=True, rail=True, closed=False, back=False):
-    """Cornice, balustrade and figures along a path (outside on its right)."""
+def yellow_top(k, path, statues=(), rail=True, closed=False):
+    """Cornice and balustrade along a path (outside on its right), figures over the points `statues`."""
     with k.use("cap"):
         k.cornice(path, 0.75, 1.0, z=EAVES - 0.4, closed=closed)
         if k.lod == 0:
             g8.modillions(k, path, 0.75, 0.24, 0.5, 0.26, EAVES - 0.38, closed)
         if rail:
-            g8.balusters(k, path, 1.05, EAVES + 0.65, 0.42, 4.5, closed=closed, r=0.11, n=5, grade="far")
+            g8.balusters(k, path, 1.05, EAVES + 0.65, 0.52, 4.5, closed=closed, r=0.12, n=5, grade="far")
     if statues and k.lod < 2:
         with k.use("statue"):
-            for i, p in enumerate(path):
+            for i, p in enumerate(statues):
                 with k.at(*p, EAVES + 1.7):
                     if k.lod == 0:
                         k.statue(2.1, ("raised", "robe", "standing")[i % 3], yaw=180 + 0 * i, tris=230)
@@ -1320,7 +1342,7 @@ def paired_columns(k, x, z0, z1, gap=1.1, out=0.75, r=0.36):
         k.box(gap + 1.1, out + 0.5, EAVES - z1 + 0.6, x, -(out + 0.5) / 2, z1, bottom=True)
 
 
-def figure_group(k, x, y, z, h, yaw=0, n=3, tris=240):
+def figure_group(k, x, y, z, h, yaw=0, n=3, tris=150):
     if k.lod == 2:
         return
     with k.use("statue"):
@@ -1339,7 +1361,7 @@ def round_pavilion(k):
             yellow_bay(k, L, door=False, w=2.3 if i != 2 else 2.6, statues=False)
             if k.lod < 2:
                 paired_columns(k, 0.0, MIDDLE, 16.9, 0.0, 0.5, 0.33) if i else None
-    yellow_top(k, pts, statues=False)
+    yellow_top(k, pts)
     ring = ngon(20, 5.0)
     with k.use("leadplain"):
         k.flat([(r * math.cos(t), r * math.sin(t)) for t in np.radians(np.linspace(0, 360, 21)[:-1])], EAVES + 0.6)
@@ -1424,8 +1446,8 @@ def centre_pavilion(k):
                 (x0, z0), (x1, z1) = arcp[i], arcp[i + 1]
                 f = 1.1
                 k.face([(x0 * f, -0.45, 21.6 + (z0 - 21.6) * 1.14), (x1 * f, -0.45, 21.6 + (z1 - 21.6) * 1.14), (x1, -0.45, z1), (x0, -0.45, z0)])
-                k.face([(x1 * f, -0.45, 21.6 + (z1 - 21.6) * 1.14), (x1 * f, 0.9, 21.6 + (z1 - 21.6) * 1.14), (x0 * f, 0.9, 21.6 + (z0 - 21.6) * 1.14), (x0 * f, -0.45, 21.6 + (z0 - 21.6) * 1.14)])
-                k.face([(x0, 0, z0), (x1, 0, z1), (x1, -0.45, z1), (x0, -0.45, z0)])
+                k.face([(x0 * f, -0.45, 21.6 + (z0 - 21.6) * 1.14), (x0 * f, 0.9, 21.6 + (z0 - 21.6) * 1.14), (x1 * f, 0.9, 21.6 + (z1 - 21.6) * 1.14), (x1 * f, -0.45, 21.6 + (z1 - 21.6) * 1.14)])
+                k.face([(x0, -0.45, z0), (x1, -0.45, z1), (x1, 0, z1), (x0, 0, z0)])
         with k.use("statue"):
             if k.lod == 0:                                          # arms of the country with two angels
                 with k.at(0, -0.45, 0):
@@ -1544,7 +1566,7 @@ def catherine_tower(k):
             g8.wall(k, L, 26.4 - 7.5, ops if k.lod < 2 else [], 0.3, 0, 7.5)
         with k.use("trim"):
             g4.string(k, L, 7.3, 0.25, 0.4); g4.string(k, L, 23.4, 0.25, 0.35)
-            quoins(k, 0, 7.7, 26.2, 1, (0.9, 0.5), 0.5); quoins(k, L, 7.7, 26.2, -1, (0.9, 0.5), 0.5)
+            quoins(k, 0, 7.7, 26.2, 1, (0.9, 0.5), 0.8); quoins(k, L, 7.7, 26.2, -1, (0.9, 0.5), 0.8)
         g4.frieze(k, L, 25.4, 0.9, 0.8, 0.2, mat="trim")
         if k.lod == 0:
             for o in ops[:4]:
@@ -1610,11 +1632,11 @@ def baroque(k):
                 near = i == 0 if s > 0 else i == len(path) - 2
                 with k.along(a, b) as L:
                     yellow_bay(k, L, door=near, w=2.5)
-            yellow_top(k, path[1:] if s > 0 else path[:-1], statues=True)
+            yellow_top(k, path, statues=path[1:] if s > 0 else path[:-1])
             with k.at(32.4 * s, 0.3, 0):
                 round_pavilion(k)
         # flat roof behind the court front
-        deck = ccw([(-26.4, 0.9), (-20.9, 2.9), (-15.6, 4.5), (-10.2, 4.3), (10.2, 4.3), (15.6, 4.5), (20.9, 2.9), (26.4, 0.9), (38.4, 1.0), (38.4, 9.0), (-37.9, 9.0), (-37.9, 1.0)])
+        deck = ccw([(-26.4, 0.9), (-20.9, 2.9), (-15.6, 4.5), (-10.2, 4.3), (10.2, 4.3), (15.6, 4.5), (20.9, 2.9), (26.4, 0.9), (38.4, 1.0), (38.4, 17.6), (-37.9, 17.6), (-37.9, 1.0)])
         with k.use("leadplain"):
             k.flat(deck, EAVES + 0.62)
         # two courtyards
@@ -1705,7 +1727,31 @@ def anonymus(k, x, y, z, yaw):
                 k.sphere(0.15, 0, -0.2, 2.92, 8)
 
 
-BRIDGE = [(-103.5, -13.6), (-78.5, -24.6)]
+def lion_bridge(k):
+    """Stone parapets of the bridge before the gate with four sitting lions on their ends; the roadway belongs to the city (axis and width after its deck, 27.5 x 4.3 m)."""
+    a, b = (-105.0, -24.8), (-77.6, -14.4)
+    lo, hi = -2.6, 3.75
+    with k.along(a, b) as L:
+        for side, y in ((0, -2.75), (1, 2.25)):
+            with k.at(0, y, 0):
+                spans = [arched(L * (i + 0.5) / 3, lo, L / 3 - 1.8, 3.9, "open", 8)[0] for i in range(3)]
+                wall_ = shapely.box(0, lo, L, 2.2)
+                with k.use("rustic"):
+                    g4.slab(k, wall_.difference(shapely.union_all(spans)) if k.lod < 2 else wall_, 0, 0.5)
+                with k.use("stone"):
+                    k.box(L, 0.5, hi - 2.2, L / 2, 0.25, 2.2)
+                with k.use("trim"):
+                    k.box(L + 0.1, 0.66, 0.16, L / 2, 0.25, hi, bottom=True)
+                    if k.lod < 2:
+                        k.box(L, 0.62, 0.22, L / 2, 0.25, 2.1, bottom=True)
+                    for x in (0.0, L):
+                        k.box(1.3, 1.3, hi + 0.75 - lo, x, 0.25, lo); k.box(1.5, 1.5, 0.18, x, 0.25, hi + 0.75, bottom=True)
+                if k.lod < 2:
+                    with k.use("statue"):
+                        for x, yaw in ((0.0, -90), (L, 90)):
+                            k.lion(1.5, x, 0.25, hi + 0.93, yaw, tris=420 if k.lod == 0 else 100)
+
+
 
 
 def build(k):
@@ -1725,6 +1771,8 @@ def build(k):
     renaissance_house(k)
     yard(k)
     baroque(k)
+    lion_bridge(k)
+    anonymus(k, 30.3, 56.0, k_ground(30.3, 56.0), 47.6)
     # light at night: warm floodlight on the towers and the lake front
     for x, y, z, power, aim in LIGHTS:
         k.flood(x, y, z, power, aim)

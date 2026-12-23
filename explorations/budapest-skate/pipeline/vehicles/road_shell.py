@@ -19,7 +19,7 @@ from shapely.geometry import Polygon, box
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
-FALL = 0.55                                                        # metres behind the front over which its slope runs out
+FALL = 0.55                                                        # metres behind the front over which its slope runs out, at least; 2.2 times the slope, or the skin would fold
 
 
 def parts(g):
@@ -40,7 +40,7 @@ def disc(s, z, r, n=10, flat=1.0):
 
 
 class Shell:
-    def __init__(self, width, length, profile, front, rear, z0=0.3, eave=2.78, top=3.0, inset=0.28, rf=0.28, rr=0.18, bulge=0.1, rbulge=0.03, detail=0, rf_deep=None):
+    def __init__(self, width, length, profile, front, rear, z0=0.3, eave=2.78, top=3.0, inset=0.28, rf=0.28, rr=0.18, bulge=0.1, rbulge=0.03, detail=0, rf_deep=None, edges=None):
         self.W, self.L, self.z0, self.eave, self.top, self.inset, self.detail = width, length, z0, eave, top, inset, detail
         self.profile, self.front, self.rear, self.rf, self.rr = profile, front, rear, rf, rr
         deep = rf_deep or rf                                        # how far the corner reaches back
@@ -68,7 +68,8 @@ class Shell:
         self.s_corner, self.s_side = float(self.t[i0]), float(self.t[i1])            # the front corner lies between these
         self.y_back = length - rbulge - rr
         self.s_back, self.s_tail = float(self.t[i1 + 1]), float(self.t[i1 + n])
-        self.layers = []
+        self.layers, self.edges = [], edges
+        self.fall = [max(FALL, 2.2 * (max(v for _, v in q) + inset)) for q in (front, rear)]
 
     # ---- places in the drawing ----
     def S(self, y):
@@ -116,8 +117,8 @@ class Shell:
         f, r = np.interp(z, fz, fv), np.interp(z, rz, rv)
         u = np.clip((z - self.eave) / (self.top - self.eave), 0, 1)
         d = self.inset * (1 - np.sqrt(1 - u * u))
-        g = 1 - np.clip(y / FALL, 0, 1) ** 2
-        h = 1 - np.clip((self.L - y) / FALL, 0, 1) ** 2
+        g = (1 - np.clip(y / self.fall[0], 0, 1)) ** 2 if self.fall[0] > FALL else 1 - np.clip(y / FALL, 0, 1) ** 2
+        h = (1 - np.clip((self.L - y) / self.fall[1], 0, 1)) ** 2 if self.fall[1] > FALL else 1 - np.clip((self.L - y) / FALL, 0, 1) ** 2
         return np.column_stack([np.where(s < 0, -1.0, 1.0) * x * (w - d / (self.W / 2)), y + (f + d) * g - (r + d) * h, z])
 
     def normal(self, s, z, e=0.004):
@@ -129,9 +130,10 @@ class Shell:
 
     def cuts(self):
         """Lines at which the drawing is cut because the skin bends there."""
-        n_corner, n_front, n_edge = [(5, 2, 4), (3, 1, 2), (2, 1, 1)][self.detail]
-        s = list(np.linspace(0, self.s_corner, n_front + 1)) + list(np.linspace(self.s_corner, self.s_side, n_corner + 1)) + ([self.S(FALL)] if self.y_front < FALL else [])
-        s += list(np.linspace(self.s_back, self.s_tail, [3, 2, 1][self.detail] + 1)) + [self.S(self.L - FALL), self.T]
+        n_corner, n_front, n_edge = [(5, 2, 4), (2, 1, 1), (2, 1, 1)][self.detail]
+        n_edge = self.edges or n_edge
+        s = list(np.linspace(0, self.s_corner, n_front + 1)) + list(np.linspace(self.s_corner, self.s_side, n_corner + 1)) + [self.S(v) for v in (self.fall[0] / 3, self.fall[0]) if v > self.y_front]
+        s += list(np.linspace(self.s_back, self.s_tail, [3, 2, 1][self.detail] + 1)) + [self.S(self.L - v) for v in (self.fall[1] / 3, self.fall[1]) if self.L - v < self.y_back] + [self.T]
         s = np.unique(np.round(s, 6))
         z = [self.z0, self.eave, *[p[0] for q in (self.profile, self.front, self.rear) for p in q]]
         z += [self.eave + (self.top - self.eave) * math.sin(a) for a in np.linspace(0, math.pi / 2, n_edge + 1)]

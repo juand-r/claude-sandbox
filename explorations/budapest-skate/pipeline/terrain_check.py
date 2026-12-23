@@ -17,7 +17,7 @@ from scipy import ndimage
 from scipy.spatial import cKDTree
 
 from common import core, to_local
-from terrain import CELL, bilinear, height
+from terrain import CELL, OUT_CACHE, bilinear, height
 from terrain_base import Prior, built_share, fit, hilliness, load_obs
 from terrain_dem import CACHE, model_grid
 from terrain_masks import mask_at, osm
@@ -130,7 +130,7 @@ def rtk():
 
 def samples():
     """Points every 4 m on the ways on the ground in the core: (points, direction, class index, way index, ids)."""
-    with open(CACHE / "roads_z.pkl", "rb") as f:
+    with open(OUT_CACHE / "roads_z.pkl", "rb") as f:
         roads = pickle.load(f)
     area = core()
     shapely.prepare(area)

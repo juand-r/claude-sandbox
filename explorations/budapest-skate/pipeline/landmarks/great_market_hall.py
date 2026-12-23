@@ -76,7 +76,7 @@ def materials(k):
     k.material("iron", "#4b5450", rough=0.55, vary=0.06)
     k.material("lace", "#434b48", rough=0.6, pattern="lattice", size=(0.24, 0.24), line=0.055)
     k.material("web", "#4b5450", rough=0.6, pattern="lattice", size=(0.62, 0.62), line=0.13)
-    k.material("plaster", "#c08d3c", rough=0.9, vary=0.07)
+    k.material("plaster", "#b2976a", rough=0.9, vary=0.07)
     k.material("wood", "#a8623a", rough=0.75, pattern="planks", size=(4.0, 0.16), color2="#6d3d24", vary=0.09, line=0.015)
     k.material("floor", "#8f8a80", rough=0.55, pattern="paving", size=(0.6, 0.6), color2="#6d6960", vary=0.07)
     k.material("deck", "#7f7a70", rough=0.7, pattern="paving", size=(0.4, 0.4), color2="#66615a", vary=0.06)
@@ -314,11 +314,14 @@ def portal(k):
         text(k, "I.SZÁMÚ", 0.3, 1.18); text(k, "VÁSÁRCSARNOK", 0.42, 0.5)
 
 
-def text(k, words, h, z):
+def text(k, words, h, z, widest=3.2):
     from landmarks.shared_5 import letters
     shapes = letters(words, h)
     shape = shapely.union_all(shapes) if isinstance(shapes, (list, tuple)) else shapes
     x0, _, x1, _ = shape.bounds
+    if x1 - x0 > widest:
+        shape = shapely.affinity.scale(shape, widest / (x1 - x0), 1, origin=(0, 0))
+        x0, _, x1, _ = shape.bounds
     with k.use("sign"):
         g.flat_shape(k, shapely.affinity.translate(shape, -(x0 + x1) / 2, z), -0.2)
 
@@ -528,6 +531,9 @@ def side_gable(k):
     for x in (-5.4, 0, 5.2):
         ring(k, arch_line(x, 2.9, 1.36, 4.2, 3.4, 10), 0.6, mat="red")
     if k.lod == 0:
+        with k.use("brick"):
+            for a, b in ((-GH - 0.3, -GH + 0.2), (GH - 0.2, GH + 0.3)):
+                g.flat_shape(k, sbox(a, 9.9, b, 12.5), 0.42, back=True)
         with k.use("majolica"):
             for z in (8.9, 9.7):
                 for a, b in ((-3.9, -2.65), (2.65, 3.9), (-GH - 0.3, -6.85), (6.85, GH + 0.3)):
@@ -569,7 +575,7 @@ def side_gap(k, w, first):
     """Low part between two gables: loggia window above, one arch below; wall frame from 0 to w."""
     m = w / 2
     layered(k, rows(0, w, -3.4), [(arch_shape(m, 0.9, 2.1, 4.2, 3.4, 9), "grid")], depth=0.4, glass="panes", reveal="red")
-    layered(k, [(0, w, STR, 9.9, "brick")], [(sbox(m - 1.5, 6.5, m + 1.5, 8.6), "window")], depth=0.5, reveal="trim")
+    layered(k, [(0, w, STR, 9.9, "brick")], [(sbox(m - 1.5, 6.5, m + 1.5, 8.6), "grid")], depth=0.5, reveal="trim")
     ring(k, arch_line(m, 2.9, 1.06, 4.2, 3.4, 9), 0.6, mat="red")
     if k.lod == 0:
         with k.use("trim"):
@@ -615,7 +621,10 @@ def side(k):
             k.flat(sbox(A - 0.2, a, W + 0.1, b), 9.9)
         if k.lod == 2:
             with k.use("panes"):
-                quad(k, (A, b, 9.9), (W, b, 9.9), (W, b, 12.45), (A, b, 12.45)); quad(k, (W, a, 9.9), (A, a, 9.9), (A, a, 12.45), (W, a, 12.45))
+                if i < NG:
+                    quad(k, (A, b, 9.9), (W, b, 9.9), (W, b, 12.45), (A, b, 12.45))
+                if i:
+                    quad(k, (W, a, 9.9), (A, a, 9.9), (A, a, 12.45), (W, a, 12.45))
 
 
 def nave_roof(k):
@@ -651,7 +660,7 @@ def nave_roof(k):
             with k.nocollide(), k.use("zinc"):                      # walkway beside it
                 k.beam((m + 0.55, y0, RIDGE + 0.05), (m + 0.55, y1, RIDGE + 0.05), 0.7, 0.05)
             g.rail(k, [(m + 0.9, y0), (m + 0.9, y1)], RIDGE, 0.9, lace="web", post=9)
-    curve = [(m + 0.5, 22.35), (m - 0.2, 22.85), (m - 1.7, 23.25), (0, MON)] if k.lod < 2 else [(m + 0.5, 22.0), (0, MON)]
+    curve = [(m + 0.5, 22.35), (m - 0.2, 22.85), (m - 1.7, 23.25), (0, MON)] if k.lod < 2 else [(m + 0.3, RIDGE - 0.15), (0, MON)]
     with k.use("seam"):
         for (x0, z0), (x1, z1) in zip(curve[:-1], curve[1:]):
             quad(k, (x0, y0, z0), (x0, y1, z0), (x1, y1, z1), (x1, y0, z1))
@@ -722,6 +731,9 @@ def annex(k):
                     ops.append((o, "grid"))
                 ring(k, arch_line(x, LOW + 3.0, w / 2 + 0.02, LOW + 6.3, LOW + 6.3 - w / 2, 12), 0.85, mat="voussoir")
             layered(k, layers, ops, depth=0.5, glass="panes", reveal="red")
+            if k.lod == 0 and L > 1.0:
+                with k.use("brick"):
+                    g.flat_shape(k, sbox(0, LOW, L, E + 0.2).difference(shapely.union_all([o[0] for o in ops] + [Polygon()])), 0.5, back=True)
     g.moulding(k, pts, E + 0.3, 0.55, 0.3, "dark")
     if k.lod == 0:
         for a, b in zip(pts[:-1], pts[1:]):
@@ -741,6 +753,8 @@ def annex(k):
         strip(hi, z1, hi, z1 + 1.0, "panes")
     e1 = np.asarray(inset(5.7))
     mid = np.asarray(inset(7.0))
+    if k.lod < 2:
+        strip(hi, z1 + 0.98, e1, z1 + 0.94, "wood")
     strip(e1, z1 + 0.95, mid, z1 + 1.45, "seam"); strip(mid, z1 + 1.45, top, z1 + 1.65, "seam")
     with k.use("seam"):
         k.flat(Polygon([*top, (top[-1][0], END), (top[0][0], END)]).buffer(0), z1 + 1.65)
@@ -763,7 +777,7 @@ def annex(k):
                 k.lathe([(0.24, E + 5.9), (0.3, E + 6.05), (0.12, E + 6.4), (0.16, E + 6.6), (0, E + 7.5)], 6)
     with k.at(17.0, 54.0):                                          # chimney
         with k.use("brick"):
-            k.lathe([(1.35, 7.0), (1.2, 17.0)], 8, crease=10)
+            k.lathe([(1.35, LOW), (1.2, 17.0)], 8, crease=10)
         if k.lod == 0:
             with k.use("red"), k.nocollide():
                 for i in range(8):
@@ -820,8 +834,8 @@ def stall(k, kind, awning):
             with k.use("counter"):
                 quad(k, (x - 0.35, 0.02, 0.85), (x + 0.35, 0.02, 0.85), (x + 0.35, 0.02, 0.93), (x - 0.35, 0.02, 0.93))
             with k.use(m):                                          # a heap: three slopes
-                a, b, c = (x - 0.34, 0.04), (x + 0.34, 0.95), (0.06, 0.3)
-                quad(k, (a[0], a[1], 0.9), (b[0], a[1], 0.9), (b[0] - 0.08, 0.5, 1.12 + c[0]), (a[0] + 0.08, 0.5, 1.12 + c[0])); quad(k, (a[0] + 0.08, 0.5, 1.18), (b[0] - 0.08, 0.5, 1.18), (b[0], b[1], 1.34), (a[0], b[1], 1.34))
+                a, b = (x - 0.34, 0.04), (x + 0.34, 0.95)
+                quad(k, (a[0], a[1], 0.9), (b[0], a[1], 0.9), (b[0], b[1], 1.3), (a[0], b[1], 1.3), both=True)
         if kind in ("meat", "paprika"):                             # strings of paprika or sausages from the roof
             with k.use("paprika" if kind == "paprika" else "sausage"):
                 quad(k, (-1.35, 0.35, 1.85), (1.35, 0.35, 1.85), (1.35, 0.35, 2.5), (-1.35, 0.35, 2.5), uv=[[0, 0], [0, 2.7], [0.65, 2.7], [0.65, 0]], both=True)
@@ -1098,8 +1112,11 @@ def inside(k):
                 with k.at(x, c, 0, yaw=90):
                     stamp(k, transept_truss)
             for s2 in (-1, 1):                                      # girders under the glass of the transepts
-                with k.use("web"), k.nocollide():
-                    quad(k, (A, c + s2 * GH, 9.0), (W - 0.4, c + s2 * GH, 9.0), (W - 0.4, c + s2 * GH, 9.9), (A, c + s2 * GH, 9.9), uv=[[0, 0], [17.5, 0], [17.5, 0.9], [0, 0.9]], both=True)
+                with k.use("plaster"), k.nocollide():
+                    quad(k, (A, c + s2 * GH, 9.0), (W - 0.4, c + s2 * GH, 9.0), (W - 0.4, c + s2 * GH, 9.95), (A, c + s2 * GH, 9.95), both=True)
+                with k.use("wood"):
+                    y = sorted((c + s2 * GH, c + s2 * 9.0))
+                    k.flat(sbox(A, y[0], W + 0.35, y[1]), 12.4, up=False)
             with k.use("web"), k.nocollide(), k.at(A - 0.3, c, 0, yaw=90):   # arch between the big columns towards the transept
                 g.sheet_shape(k, Polygon([(-GH, 11.0), (-GH, 12.6), (0, 17.0), (GH, 12.6), (GH, 11.0)]).difference(Polygon([(-GH + 0.3, 9), (-GH + 0.3, 11.4), (0, 15.9), (GH - 0.3, 11.4), (GH - 0.3, 9)])), 0)
         with k.use("web"), k.nocollide():
@@ -1191,7 +1208,7 @@ def build(k):
         nave_roof(k)
     with k.use("seam"):
         for y in (FB + 1.8, END):
-            g_ = [(-4.0, 22.35), (4.0, 22.35), (0, MON)]
+            g_ = [(-4.0, 22.35), (4.0, 22.35), (0, MON)] if k.lod < 2 else [(-3.8, RIDGE - 0.15), (3.8, RIDGE - 0.15), (0, MON)]
             k.face([(x, y, z) for x, z in (g_ if y < 0 else g_[::-1])])
     back_gable(k)
     annex(k)
