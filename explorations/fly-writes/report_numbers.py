@@ -144,6 +144,10 @@ for name, tag in [(f"fly_{M}", "FlyM"), (f"degree_{M}", "DegM"), (f"layered_{M}"
     put("StrSame" + tag, f"{100 * st['share_unchanged']:.0f}" if st and "share_unchanged" in st else None)
     put("StrLo" + tag, f"{np.exp(st['change_quantiles']['0.01']):.2f}" if st else None)
     put("StrHi" + tag, f"{np.exp(st['change_quantiles']['0.99']):.2f}" if st else None)
+    put("BiasLo" + tag, f"${st['bias_quantiles']['0.01']:+.2f}$" if st else None)
+    put("BiasHi" + tag, f"${st['bias_quantiles']['0.99']:+.2f}$" if st else None)
+    put("SpeedLo" + tag, f"{st['leak_quantiles']['0.01']:.2f}" if st else None)
+    put("SpeedHi" + tag, f"{st['leak_quantiles']['0.99']:.2f}" if st else None)
 
 
 def table(path, head, rows):

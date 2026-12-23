@@ -69,4 +69,22 @@ reciprocity remains a difference between the fly and both shuffles.
 \subsection{How much training changed the connections}
 \label{sec:strengths}
 
-\todo{strength changes: correlation with the starting strengths, share changed twofold}
+Training changed the fly network's connection strengths very little. After \Matched{} steps
+the trained log-strengths correlate with their starting values at \StrCorrFlyM{}. Between the
+1st and 99th percentiles, a connection's strength ended between \StrLoFlyM{} and \StrHiFlyM{}
+times its starting value; \StrTwofoldFlyM\% of connections changed by a factor of two or
+more, and \StrSameFlyM\% did not change at all. The biases and speeds stayed close to where
+they started as well. Between the same percentiles, biases ended between \BiasLoFlyM{} and
+\BiasHiFlyM{}, from a start of 0, and speeds between \SpeedLoFlyM{} and \SpeedHiFlyM{}, from
+a start of 0.5.
+
+A connection gets no gradient if, while the text is read, its source never fires, its target
+never rises above threshold, or nothing its target reaches affects the readout within the
+80 characters over which gradients are carried. That is presumably why so many strengths did
+not move at all, though I did not check it connection by connection. The input patterns and
+the readout have larger learning rates and no such restriction, so they may carry much of
+what was learned; I did not measure this directly. The frozen fly network, in which nothing
+but the readout trains, measures how much the changes everywhere else are worth
+(Section~\ref{sec:wiring}).
+
+\todo{the shuffles' strength changes at step \Matched; the fly at step \FlyFStep}
