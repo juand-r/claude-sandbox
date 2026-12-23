@@ -82,6 +82,7 @@ def land(site, x0, alt0, sign, slope=0.055, step=4.0, mid=lambda x: 0.0, first=N
     return pts
 
 
+UNDER_ROAD = 2.8
 PAD_SLOPE = 3.0                                                    # metres in which the ground beside a pad returns to the terrain (packlib.Terrain.SLOPE)
 
 
@@ -120,12 +121,15 @@ def fan(place, end, alt, out, slope=0.07, reach=80.0, cell=1.5, keep=None, skip=
                 if p.geom_type == "Polygon" and p.area > 3.0:
                     pads.append((_solid(p.simplify(0.25)), n, alt + sign * slope * n * PAD_SLOPE - WATER))
     pads.sort(key=lambda q: -q[1])
-    a, b = (np.array(end[i]) - [out * 3.1, 0] for i in (0, 1))
-    low = shapely.Polygon([a, b, b - [out * 1.5, 0], a - [out * 1.5, 0]])
     q, u = (v.ravel() for v in np.meshgrid(np.arange(0, 7.0), np.linspace(0, 1, 30)))
     near = np.add.outer(1 - u, [0, 0]) * end[0] + u[:, None] * end[1] - np.column_stack([out * q, 0 * q])                  # points of the deck up to 6 m from its end
     if place.altitude() + _ground(place, *near.T).max() > alt - 0.3:
-        pads.append((low, -1, (alt - 1.2 if under is None else under) - WATER))
+        a, b = (np.array(p) - [out * 3.1, 0] for p in end)
+        cuts = np.linspace(0, 1, 2 if under is not None else round(math.dist(a, b) / 3) + 1)[:, None]
+        for p, r in zip((a + (b - a) * cuts)[:-1], (a + (b - a) * cuts)[1:]):                # slices of 3 m, for this pad must not lift what already lies lower
+            low = shapely.Polygon([p, r, r - [out * 1.5, 0], p - [out * 1.5, 0]])
+            floor = place.altitude() + _ground(place, *np.array(low.segmentize(0.7).exterior.coords).T).min()
+            pads.append((low, -1, (min(alt - 1.2, floor) if under is None else under) - WATER))
     return [([tuple(map(float, _world(place, *c))) for c in p.exterior.coords[:-1]], float(z)) for p, _, z in pads]
 
 
@@ -365,8 +369,9 @@ def drape(k, poly, road, lift=0.0, up=True):
             k.mesh(w, f if up else f[:, ::-1], uv=v)
 
 
-def wall_to_ground(k, path, top, site, depth=1.5, gaps=None, lintel=0.9):
-    """Upright wall along a plan line [(x, y), ...] (outside on the right) from the given heights `top` down to `depth` below the terrain.
+def wall_to_ground(k, path, top, site, depth=1.5, gaps=None, lintel=0.9, foot=1e9):
+    """Upright wall along a plan line [(x, y), ...] (outside on the right) from the given heights `top` down to `depth` below the terrain, but at least UNDER_ROAD
+    below the top, for the pads of fan() lower the ground behind the end of a deck, and at least to z = foot.
     gaps: polygon of the ways that pass through; only a lintel of the given height stays above them."""
     P = np.asarray(path, float)
     top = np.broadcast_to(np.asarray(top, float), len(P))
@@ -382,12 +387,13 @@ def wall_to_ground(k, path, top, site, depth=1.5, gaps=None, lintel=0.9):
                 v, u = [[*a, ha - lintel], [*b, hb - lintel], [*b, hb], [*a, ha]], math.dist(a, b)
                 k.mesh(v, [[0, 1, 2], [0, 2, 3]], uv=[[0, v[0][2]], [u, v[1][2]], [u, v[2][2]], [0, v[3][2]]])
             else:
-                wall_to_ground(k, [tuple(a), tuple(b)], [ha, hb], site, depth)
+                wall_to_ground(k, [tuple(a), tuple(b)], [ha, hb], site, depth, foot=foot)
         return
     gz = np.array([site.altitude() + float(site.ground(x, y)) - WATER for x, y in P]) - depth
+    gz = np.minimum(np.minimum(gz, top - UNDER_ROAD), foot)
     run = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(P, axis=0).T))])
     for i in range(len(P) - 1):
-        v = [[*P[i], min(gz[i], top[i] - 0.1)], [*P[i + 1], min(gz[i + 1], top[i + 1] - 0.1)], [*P[i + 1], top[i + 1]], [*P[i], top[i]]]
+        v = [[*P[i], gz[i]], [*P[i + 1], gz[i + 1]], [*P[i + 1], top[i + 1]], [*P[i], top[i]]]
         k.mesh(v, [[0, 1, 2], [0, 2, 3]], uv=[[run[i], v[0][2]], [run[i + 1], v[1][2]], [run[i + 1], v[2][2]], [run[i], v[3][2]]])
 
 

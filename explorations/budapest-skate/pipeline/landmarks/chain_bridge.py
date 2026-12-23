@@ -47,6 +47,7 @@ RAIL_Y = 7.36
 PEST_END = [(186.8, -7.6), (182.4, -8.6), (189.7, -8.5), (189.7, -7.8), (217.7, -9.3), (217.7, -13.9), (228.4, -13.9), (228.2, 13.5), (217.6, 13.4), (217.6, 8.9), (189.6, 7.9), (189.6, 8.6), (182.3, 8.6), (186.8, 7.6)]
 
 
+UNDERPASS = 104.9                                                   # floor of the pedestrian underpass at x = -219 (terrain step)
 BUDA_X, PEST_X = -226.3, 228.0                                     # ends of the deck (map)
 TUNNEL = (-304.0, 115.5)                                           # forecourt of the tunnel and its altitude (pads of siklo_tunnel.py)
 
@@ -71,7 +72,7 @@ def road_line():
 road = road_line()
 GAPS = under_ways(site, skip=("w346284006",))                      # paths under the ends; the quay road runs in front of the river wall
 SQUARE = Polygon([(-226, -62), (-262, -62), (-292, -34), (-292, 13), (-284, 15), (-268, 24), (-261, 36), (-257, 56), (-243, 56), (-242, 42), (-226, 42)])      # up to the fronts of the houses
-PADS = [*fan(site, [(BUDA_X, -14.0), (BUDA_X, 15.5)], float(road.z(BUDA_X)) + WATER, -1, slope=0.08, reach=62.0, signs=(1,), keep=SQUARE, under=104.9),
+PADS = [*fan(site, [(BUDA_X, -14.0), (BUDA_X, 15.5)], float(road.z(BUDA_X)) + WATER, -1, slope=0.08, reach=62.0, signs=(1,), keep=SQUARE, under=UNDERPASS),
         *fan(site, [(TUNNEL[0], -15.0), (TUNNEL[0], 8.0)], TUNNEL[1], 1, slope=0.084, reach=26.0, signs=(-1,), keep=shapely.box(-304, -18, -276, 11)),
         *fan(site, [(PEST_X, -14.0), (PEST_X, 15.5)], float(road.z(PEST_X)) + WATER, 1, slope=0.05, reach=30.0, signs=(1,))]
 # middle lines of the two footways, which the map shows as decks of their own (the loops around the towers left out)
@@ -649,7 +650,7 @@ def abutments(k, laid):
             path = [tuple(a + (b - a) * t) for t in np.linspace(0, 1, m + 1)]
             top = road.z(np.array([p[0] for p in path])) + FOOTWAY
             with k.use("pier"):
-                wall_to_ground(k, path, top - 0.3, site, gaps=GAPS, lintel=0.6)
+                wall_to_ground(k, path, top - 0.3, site, gaps=GAPS, lintel=0.6, foot=UNDERPASS - WATER - 0.6 if side < 0 else 1e9)
             river = abs(a[0] - X(0)) < 0.1 and abs(b[0] - X(0)) < 0.1
             with k.use("trim"):
                 for j in range(m if k.lod < 2 else 0):
