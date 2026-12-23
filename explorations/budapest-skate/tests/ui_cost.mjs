@@ -12,7 +12,7 @@ const LIMIT = 0.2, DIALS = 5 / 60;                                 // millisecon
 const release = await slot(), { server, port } = await serve(), browser = await chromium.launch();
 try {
   for (const scene of ['skate', 'combo', 'walk', 'bar', 'touch']) {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }); await page.goto(`http://127.0.0.1:${port}/src/ui/demo.html`); await page.waitForFunction(() => window.demo); await page.evaluate((s) => window.demo.scene(s), scene);
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }); page.setDefaultTimeout(180000); await page.goto(`http://127.0.0.1:${port}/src/ui/demo.html`); await page.waitForFunction(() => window.demo); await page.evaluate((s) => window.demo.scene(s), scene);
     await page.waitForFunction(() => !window.demo.ui.travels.busy); await page.waitForTimeout(1500);
     const [still, moving, dial] = await page.evaluate(() => {
       const { g, ui } = window.demo, m = ui.hud.mini, draw = m.update, best = (n, fn) => { let least = 1e9; for (let k = 0; k < 15; k++) { const t = performance.now(); for (let i = 0; i < n; i++) fn(i); least = Math.min(least, (performance.now() - t) / n); } return least; };

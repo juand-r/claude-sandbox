@@ -85,3 +85,21 @@ The names of the scenes are the keys of `SCENES` in `demo.js`.
 - **Keys** are named as they are printed on the keyboard in use, where the browser tells (`navigator.keyboard`), with the signs of a
   PlayStation pad when one is connected, and with the words on the buttons for touch.
 
+## State on 23 December 2026
+
+- [x] Title with two tickets, true share of the loading, a click before the end is kept, slow flight over the drawn city behind it
+- [x] While skating: small map, task, mark in the world, combo, points, pot of paint, signs of districts and streets, spoken lines, keys of the first minutes
+- [x] Town map with search, journeys, tasks and the painted part of the city
+- [x] Free walk: hour, day, weather, now in Budapest, 29 places to see, photo mode, everything hidden with one key
+- [x] Menu, settings, help, credits, starting again
+- [x] Mouse, keyboard, gamepad, touch; less motion, more contrast, forced colours; letters from 85 to 160 %
+- [x] Pages and slips for no WebGL2, a lost graphics chip, missing files, refused storage, mouse, sound and full screen
+- [ ] The flight behind the title and the 29 views have not been seen on the real city
+- [ ] `FIRST_LOAD` has to be measured again with all parts and the whole city
+
+| Measured | Value | How |
+|---|---|---|
+| First paint of the title | 0.49 to 0.94 s | `ui_start.mjs`, four runs on a test machine with about 75 programs for 4 cores |
+| Own code | 225 KB, about 70 KB compressed | 25 scripts, `net.js`, `ui.css`, `index.html` |
+| Fonts and drawings | 93 KB | `web/data/ui` |
+| Map of the whole city | 0.34 MB with the title (names, small map), 0.56 MB when the large map opens | `web/data/map` |
