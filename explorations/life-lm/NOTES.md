@@ -13,7 +13,8 @@ docs/TRAINING.md (kept by the training agent).
 ## Component facts (all measured by simulation)
 - Splitter (from the Life Lexicon): NE input lane 0, tau 0 -> forward NE lane +22 tau 37, back SW
   lane +48 tau 167. Needs >= 78 ticks between input gliders.
-- Snark (4 pruned variants, data/snarks.json): every variant preserves lane parity. A SE glider can
+- Snark (4 pruned variants, data/snarks.json; the machine places only variant 0, Playle's original, drawn at the
+  top of the Lexicon diagram): every variant preserves lane parity. A SE glider can
   pass a quiescent Snark at 18 lanes (9 steps) on either side; closer is unsafe.
 - Counter: chain of CC semi-Snarks. Overflow output leaves SE for even k and NE for odd k. The delay
   from the trigger glider to the latch set input is the same for every preset (164 ticks, k = 6).
@@ -79,4 +80,19 @@ docs/TRAINING.md (kept by the training agent).
 - 02:05 Golly cross-check, N = 128 language-model machine (tests/golly_check.py): after G = 1,000,000
   generations bgolly and lifelib give identical patterns (288,018 cells; bgolly 248 s, lifelib 231 s),
   and frames 36 and 37 decoded from Golly's result equal the exact network. Log: data/out/golly128/log_run1.txt.
-  N = 64 machine (data/out/test64): identical at G = 100,000 and 1,000,000.
+  N = 64 machine (data/out/test64): identical at G = 100,000 and 1,000,000 (rerun at 03:00 with a log,
+  data/out/golly64/log.txt, because the first run's output was not saved).
+- 02:45 Reran the random-network machine checks with the current code (data/out/machine_checks.log;
+  tests/machine_check.py now prints the fraction of units on): N = 8 (4 steps, seed 0) 47/47 frames, units on
+  0.69 on average (0.38-0.88); N = 64 (2 steps, seed 0) 33/33, 0.52 (0.42-0.62); N = 128, F = 64 (2 steps,
+  seed 0) 33/33, 0.56 (0.51-0.62). The trained model running freely has 0.19 of its units on.
+- 02:40 Latch labels were swapped in closeup.py. Simulation: a set glider turns a boat into a block, so the
+  home state is the boat and the set state the block (as in the Life Lexicon's description of Callahan's
+  switch). Fixed the label text; the close-up is re-rendered (old frames in trash/).
+- 02:40 Counter demo for the viewer page: a carry takes 106 generations per stage, so the count is only
+  readable once the ripple has settled (up to ~600 generations for 63 -> 0). Clipping the grid edge cut the
+  overflow glider into a block, so the demo has a real eater on the overflow lane.
+- 02:50 Citation and prior-art check (workflow): all cited facts verified except three noted in
+  docs/SOURCES.md. No earlier neural network or language model built in B3/S23 was found; the conwaylife.com
+  forums, LifeWiki search and Reddit could not be searched directly. The machine places only Snark variant 0,
+  Playle's original.

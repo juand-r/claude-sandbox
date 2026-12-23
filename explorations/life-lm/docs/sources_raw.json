@@ -1,0 +1,1744 @@
+{
+ "groups": [
+  {
+   "key": "life-history",
+   "data": {
+    "citations": [
+     {
+      "key": "gardner1970",
+      "bibtex": "@article{gardner1970,\n  author  = {Gardner, Martin},\n  title   = {Mathematical Games: The fantastic combinations of {John Conway's} new solitaire game ``life''},\n  journal = {Scientific American},\n  volume  = {223},\n  number  = {4},\n  pages   = {120--123},\n  year    = {1970},\n  month   = oct,\n  doi     = {10.1038/scientificamerican1070-120},\n  issn    = {0036-8733}\n}",
+      "facts": [
+       {
+        "claim": "Bibliographic data: Gardner, 'Mathematical Games', Scientific American vol. 223, no. 4, pp. 120-123, October 1970.",
+        "status": "verified",
+        "evidence": "Crossref record: title \"Mathematical Games\", author Martin Gardner, container \"Scientific American\", volume 223, issue 4, page \"120-123\", published-print [1970, 10], DOI 10.1038/scientificamerican1070-120, ISSN 0036-8733.",
+        "url": "https://api.crossref.org/works/10.1038/scientificamerican1070-120"
+       },
+       {
+        "claim": "The column's subtitle is 'The fantastic combinations of John Conway's new solitaire game \"life\"'.",
+        "status": "verified",
+        "evidence": "Publisher page: title \"Mathematical Games\", subtitle \"The fantastic combinations of John Conway's new solitaire game \"life\"\", Martin Gardner, \"Scientific American Magazine Vol. 223 No. 4 (October 1970)\", p. 120, doi:10.1038/scientificamerican1070-120.",
+        "url": "https://www.scientificamerican.com/article/mathematical-games-1970-10"
+       },
+       {
+        "claim": "This column introduced Life to a wide public.",
+        "status": "verified",
+        "evidence": "LifeWiki (mirror of conwaylife.com oldid=166310): \"The game made its first public appearance in the October 1970 issue of Scientific American, in Martin Gardner's \"Mathematical Games\" column, under the title of The fantastic combinations of John Conway's new solitaire game \"life\".\"",
+        "url": "https://conwaylife.njohnston.ca/wiki/Conway%27s_Game_of_Life"
+       },
+       {
+        "claim": "This column introduced Life to a wide public (corroboration).",
+        "status": "verified",
+        "evidence": "MathWorld: Life was \"popularized in Martin Gardner's Scientific American column starting in October 1970\".",
+        "url": "https://mathworld.wolfram.com/GameofLife.html"
+       },
+       {
+        "claim": "The rule given is birth on exactly 3 neighbours and survival on 2 or 3 (B3/S23).",
+        "status": "verified",
+        "evidence": "Transcription of the column: \"Survivals. Every counter with two or three neighboring counters survives for the next generation.\" \"Each counter with four or more neighbors dies (is removed) from overpopulation.\" \"Every counter with one neighbor or none dies from isolation.\" \"Births. Each empty cell adjacent to exactly three neighbors--no more, no fewer--is a birth cell.\"",
+        "url": "https://www.ibiblio.org/lifepatterns/october1970.html"
+       },
+       {
+        "claim": "The rule is B3/S23 (corroboration).",
+        "status": "verified",
+        "evidence": "LifeWiki: \"The standard Game of Life, in which a cell is \"born\" if it has exactly 3 neighbours, stays alive if it has 2 or 3 living neighbours, and dies otherwise, is symbolised as \"B3/S23\".\"",
+        "url": "https://conwaylife.njohnston.ca/wiki/Conway%27s_Game_of_Life"
+       }
+      ],
+      "notes": "Re-checked all six facts myself. All are verified and the BibTeX is unchanged. Crossref (fetched again) gives the title only as 'Mathematical Games', with no subtitle, plus vol. 223, issue 4, pp. 120-123, October 1970 and ISSN 0036-8733. The Scientific American page gives the subtitle and 'Vol. 223 No. 4 (October 1970)', p. 120. The full text is paywalled there, so the rule wording comes from the ibiblio transcription. CHANGED (earlier note): on the ibiblio page the header is 'Conway's Game of Life: Scientific American, October 1970'; 'Scientific American 223 (October 1970): 120-123.' is the citation line below the byline. conwaylife.com still answers with a Cloudflare challenge (HTTP 403, retested with both WebFetch and curl), so LifeWiki was read from the mirror conwaylife.njohnston.ca, which names its source as conwaylife.com oldid=166310. CHANGED: the evidence for facts 3 and 6 now quotes the full LifeWiki sentences instead of fragments. EXTRA, if the report needs it: the February 1971 follow-up column is Sci. Am. 224(2): 112-117, DOI 10.1038/scientificamerican0271-112 (per Crossref, which misspells the author as 'Martin Cardner'). Gosper 1984, ref. [1], cites it as '224, No. 2 (1971) 112'."
+     },
+     {
+      "key": "berlekamp1982",
+      "bibtex": "@incollection{berlekamp1982,\n  author    = {Berlekamp, Elwyn R. and Conway, John H. and Guy, Richard K.},\n  title     = {What is Life?},\n  booktitle = {Winning Ways for Your Mathematical Plays, Volume 2: Games in Particular},\n  chapter   = {25},\n  pages     = {817--849},\n  publisher = {Academic Press},\n  address   = {London and New York},\n  year      = {1982},\n  isbn      = {0-12-091152-3}\n}",
+      "facts": [
+       {
+        "claim": "Winning Ways for Your Mathematical Plays, Volume 2 ('Games in Particular'), Academic Press, 1982.",
+        "status": "verified",
+        "evidence": "Google Books: \"Winning Ways, for Your Mathematical Plays: Games in particular\", Elwyn R. Berlekamp, John Horton Conway, Richard K. Guy, Academic Press, 1982, \"Volume 2 of Winning Ways\", 850 pages, ISBN 0120911523 / 9780120911523. The visible contents start with \"GAMES IN CLUBS, 427\", so the page numbers carry on from Volume 1.",
+        "url": "https://books.google.com/books/about/Winning_Ways_for_Your_Mathematical_Plays.html?id=1PfuAAAAMAAJ"
+       },
+       {
+        "claim": "Publisher place for the 1982 Volume 2.",
+        "status": "verified",
+        "evidence": "Internet Archive record: title \"Winning ways, for your mathematical plays\", Volume \"2\", creators Berlekamp; Conway; Guy, publisher \"London ; New York : Academic Press\", publication date 1982. (The same record's ISBN field, 0120911507, and its note \"v. 1. Games in general\" belong to volume 1, so only the imprint is taken from it.)",
+        "url": "https://archive.org/details/winningwaysforyo02berl"
+       },
+       {
+        "claim": "Chapter 25 is titled 'What Is Life?'.",
+        "status": "verified",
+        "evidence": "Routledge page for the 2nd edition, Volume 4 (Copyright 2004), table of contents: \"23 Purging Pegs Properly, 24 Pursuing Puzzles Purposefully, 25 What is Life?\"",
+        "url": "https://www.routledge.com/Winning-Ways-for-Your-Mathematical-Plays-Volume-4/Berlekamp-Conway-Guy/p/book/9781568811444"
+       },
+       {
+        "claim": "Chapter 25, on Life, is in Volume 2 of the 1982 edition.",
+        "status": "verified",
+        "evidence": "MathWorld reference list: Berlekamp, E. R.; Conway, J. H.; and Guy, R. K. \"What Is Life?\" Ch. 25 in Winning Ways for Your Mathematical Plays, Vol. 2: Games in Particular. London, England: Academic Press, 1982.",
+        "url": "https://mathworld.wolfram.com/GameofLife.html"
+       },
+       {
+        "claim": "The Life chapter spans pp. 817-849 of Volume 2.",
+        "status": "verified",
+        "evidence": "Gosper (1984), reference [2]: \"Berlekamp, Conway, & Guy, Winning Ways, Academic Press, Vol. 2, 817-849. Contains design of a Turing machine in Life.\" (This is a single citation. The book's own contents page was not seen.)",
+        "url": "https://gwern.net/doc/cs/cellular-automaton/1984-gosper.pdf"
+       },
+       {
+        "claim": "The chapter argues that Life is computation universal (by sketching a universal computer).",
+        "status": "verified",
+        "evidence": "LifeWiki 'Universal computer' (URM redirects there; source oldid=172442): \"In 1982, John Conway proved in Winning Ways that the Game of Life has a (finite) universal computer, as well as a universal constructor.\" \"The universal computer uses glider logic and a sliding block memory, and the proof of its existence is also outlined in The Recursive Universe.\"",
+        "url": "https://conwaylife.njohnston.ca/wiki/URM"
+       },
+       {
+        "claim": "The treatment is a sketch or outline of a proof.",
+        "status": "verified",
+        "evidence": "MathWorld: \"The outlines of a proof for life's universality were given by Berlekamp et al. (1982)\" (the sentence goes on to mention Gosper).",
+        "url": "https://mathworld.wolfram.com/GameofLife.html"
+       },
+       {
+        "claim": "The construction uses glider streams as signals and eaters.",
+        "status": "verified",
+        "evidence": "Durand & Roka, LIP ENS Lyon Research Report 98-01 (January 1998), presenting the ideas of [2] = Winning Ways vol. 2 (1982): \"In Life, 1. pulses are represented by gliders\" ... \"3. the rule of the clock is played by a Glider Gun\"; \"an eater, as its name shows, can eat many other patterns\". The not, and and or gates are built from three reactions: glider crash, glider meets eater, and kickback. They add that the full machine \"is described in details in [2]\".",
+        "url": "https://www.phil.uu.nl/~iemhoff/College/LogCom/2010/gameoflife.pdf"
+       }
+      ],
+      "notes": "All eight facts are verified, with the caveats below. The BibTeX is unchanged.\n\nCHANGES:\n(a) Fact 4: the URL was the York reading-list page, a weak personal page (its line 'Chapter 25 is devoted to the Game of Life' is real and confirmed). It is replaced by MathWorld's reference entry, which places chapter 25 in Vol. 2 of the 1982 Academic Press edition.\n(b) Fact 2: added a caveat. The Internet Archive record is labelled volume 2 and gives the imprint 'London ; New York : Academic Press', but its ISBN (0120911507) and note ('v. 1. Games in general') belong to volume 1.\n(c) Fact 8: Durand & Roka build the gates from three reactions (crash, eater and kickback), not only from crashes and eaters, so the evidence was reworded.\n(d) Fact 6: now quotes both LifeWiki sentences in full.\n\nPAGE RANGE: 817-849 rests on one source, Gosper's reference list. The book's own contents page could not be seen. The range fits Connelly's review (Amer. Math. Monthly 93(5), May 1986, pp. 411-414), which gives 'Volume II, xxxi + 424 pp.', i.e. pp. 427-850. It also fits Google Books (850 pages, contents starting at p. 427). The earlier notes said some works give 817-850; I found no source for that, so treat it as unconfirmed.\n\nISBN: Google Books gives 0120911523 for Vol. 2. The Utah sciam1970 bibliography lists '0-12-091150-7 (vol. 1), 0-12-091152-3 (vol. 2)'. Wikipedia lists 0-12-091152-3 as the Vol. 2 hardback (paperback 0-12-091102-7).\n\nCHAPTER NOT READ: the Internet Archive copy is borrow-only, Google Books search returned a CAPTCHA, and a copy at digilander.libero.it returned HTTP 410. The content claims therefore rest on descriptions of the chapter: LifeWiki, MathWorld, Gosper 1984, Durand & Roka, and the Utah bibliography ('Volume II contains the proof that the game of LIFE is computation universal').\n\nDURAND & ROKA CAVEATS, checked against the report text: the memory stack is 'very complicated and difficult to check'. As far as the authors understood it, the proof 'contains an error', because in Conway's construction glider-gun size is proportional to gun period. They also say universality is not defined precisely. So write 'sketches' or 'outlines', not 'proves rigorously'. They also say Conway 'chooses to simulate 2-Registers Machines', with blocks as storage. This backs the earlier wording point: do not say Winning Ways built a Turing machine, even though Gosper's ref. [2] calls it a 'design of a Turing machine'.\n\nOTHER RECORDS CONFIRMED: the published version of Durand & Roka is on Crossref as 'The Game of Life: Universality Revisited', in Cellular Automata, Springer Netherlands, 1999, pp. 51-74, DOI 10.1007/978-94-015-9153-9_2. Crossref confirms that DOI 10.1201/9780429487309 is Winning Ways Volume 4 (2nd edition, A K Peters/CRC Press, issued 2004-03-30).\n\nSTYLE: Routledge prints 'What is Life?' and MathWorld prints 'What Is Life?'. @inbook would fit a chapter of a book by the same authors better than @incollection, but the current entry is not wrong."
+     },
+     {
+      "key": "gosper1984",
+      "bibtex": "@article{gosper1984,\n  author  = {Gosper, R. Wm.},\n  title   = {Exploiting regularities in large cellular spaces},\n  journal = {Physica D: Nonlinear Phenomena},\n  volume  = {10},\n  number  = {1--2},\n  pages   = {75--80},\n  year    = {1984},\n  month   = jan,\n  doi     = {10.1016/0167-2789(84)90251-3}\n}",
+      "facts": [
+       {
+        "claim": "Gosper (1984), 'Exploiting regularities in large cellular spaces', Physica D 10(1-2): 75-80.",
+        "status": "verified",
+        "evidence": "Crossref: title \"Exploiting regularities in large cellular spaces\", author R.Wm. Gosper, container \"Physica D: Nonlinear Phenomena\", volume 10, issue 1-2, page 75-80, published-print [1984, 1], DOI 10.1016/0167-2789(84)90251-3, ISSN 0167-2789, publisher Elsevier BV.",
+        "url": "https://api.crossref.org/works/10.1016/0167-2789(84)90251-3"
+       },
+       {
+        "claim": "The paper describes memoized quadtrees: a hash mechanism plus 2^n x 2^n macro-cells made of four quadrant pointers and a cached RESULT.",
+        "status": "verified",
+        "evidence": "Scan header: \"Physica 10D (1984) 75--80, North-Holland, Amsterdam\". Text: \"There are two key components-a hash mechanism and macro-cells. The hash mechanism prevents the recomputation of indistinguishable scenarios.\" A macro-cell of size 2^n holds \"(pointers to) the four macro-cells of size 2^(n-1) which comprise the four quadrants, and, if we are lucky (and n > 1), the RESULT\".",
+        "url": "https://gwern.net/doc/cs/cellular-automaton/1984-gosper.pdf"
+       },
+       {
+        "claim": "Identical quadrants are shared through the hash (canonical nodes), so cached results are reused.",
+        "status": "verified",
+        "evidence": "\"a macro-cell is never created if one having the same quadrants already exists\" ... \"the hash mechanism notices the coincidence and returns the old cell instead of a new one. Most importantly, this old cell may already know its RESULT\".",
+        "url": "https://gwern.net/doc/cs/cellular-automaton/1984-gosper.pdf"
+       },
+       {
+        "claim": "This algorithm is the one now called HashLife.",
+        "status": "verified",
+        "evidence": "LifeWiki 'HashLife' (mirror; source oldid=163831): \"HashLife is an algorithm created by Bill Gosper in 1984 for simulating the Game of Life.\" Reference 1: \"R. Wm. Gosper, Exploiting Regularities in Large Cellular Spaces. Physica 10D (1984) 75-80.\"",
+        "url": "https://conwaylife.njohnston.ca/wiki/HashLife"
+       },
+       {
+        "claim": "HashLife = quadtrees + memoization, attributed to this paper (corroboration).",
+        "status": "verified",
+        "evidence": "Rokicki, 'An Algorithm for Compressing Space and Time', Dr. Dobb's Journal, April 2006: \"A simple algorithm called \"HashLife,\" invented by William Gosper (\"Exploiting Regularities in Large Cellular Spaces,\" Physica 10D, 1984)\", which \"combines quadtrees and memoization to yield astronomical speedup to the Game of Life\".",
+        "url": "https://jacobfilipp.com/DrDobbs/articles/DDJ/2006/0604/0604b/0604b.html"
+       }
+      ],
+      "notes": "All five facts are verified. The BibTeX is unchanged and matches Crossref (author 'R.Wm. Gosper', Physica D: Nonlinear Phenomena 10(1-2): 75-80, published-print January 1984, Elsevier BV).\n\nHOW READ: the gwern.net copy is a scan. I extracted its text layer with pdftotext, and all quoted passages are in it, though the OCR is garbled in places (e.g. exponents). ScienceDirect returned HTTP 403.\n\nTERMINOLOGY: the paper never uses the name 'HashLife'. The word appears only in keywords that the hosting site added to the PDF metadata. So the report should say the paper 'introduced the algorithm now known as HashLife'.\n\nOTHER DETAILS: the affiliation is printed as 'Symbolics Inc, 845 Page Mill Road, Polo [sic] Alto, California 94304, and Lawrence Livermore National Laboratory, Livermore, California 94550, USA'. Footnote [4] states the rule: 'If two of your eight nearest neighbors are on, don't change. If three are on, turn on. Otherwise, turn off.' Section 1 mentions 'the proven Turing-universality of Life on infinite grids'.\n\nCHANGES: added the Rokicki article's title and ISSN 0167-2789 to the evidence. The LifeWiki HashLife page was read from the mirror (source oldid=163831), because conwaylife.com returns a Cloudflare 403. The Rokicki article was read from the jacobfilipp.com archive; www.drdobbs.com does not resolve in this session."
+     },
+     {
+      "key": "rendell2016",
+      "bibtex": "@book{rendell2016,\n  author    = {Rendell, Paul},\n  title     = {Turing Machine Universality of the Game of Life},\n  series    = {Emergence, Complexity and Computation},\n  volume    = {18},\n  publisher = {Springer International Publishing},\n  address   = {Cham},\n  year      = {2016},\n  isbn      = {978-3-319-19841-5},\n  doi       = {10.1007/978-3-319-19842-2}\n}",
+      "facts": [
+       {
+        "claim": "Rendell's Turing machine in Life was built in 2000.",
+        "status": "verified",
+        "evidence": "LifeWiki 'Turing machine' (mirror; source oldid=154487): \"It was created by Paul Rendell and its construction was completed on April 2, 2000.\"",
+        "url": "https://conwaylife.njohnston.ca/wiki/Turing_machine"
+       },
+       {
+        "claim": "Built in 2000 (corroboration).",
+        "status": "verified",
+        "evidence": "LifeWiki 'Universal computer' (source oldid=172442): \"In April 2000, Paul Rendell constructed a direct implementation of a Turing machine.\" Reference: Paul Rendell (April 2, 2000), \"A Turing Machine in Conway's Game of Life\". MathWorld separately says \"Around 2000\".",
+        "url": "https://conwaylife.njohnston.ca/wiki/URM"
+       },
+       {
+        "claim": "His universal Turing machine dates from 2010.",
+        "status": "verified",
+        "evidence": "LifeWiki 'Turing machine': \"On February 10, 2010 the Turing machine was extended into a universal Turing machine and can itself be simulated within it.\"",
+        "url": "https://conwaylife.njohnston.ca/wiki/Turing_machine"
+       },
+       {
+        "claim": "Universal TM published in 2010 (corroboration).",
+        "status": "verified",
+        "evidence": "Crossref: Paul Rendell, \"A Simple Universal Turing Machine for the Game of Life Turing Machine\", in Game of Life Cellular Automata, Springer London, 2010, pp. 519-545, DOI 10.1007/978-1-84996-217-9_26. The Springer chapter page adds editor Andrew Adamatzky and \"\u00a9 2010 Springer-Verlag London Limited\".",
+        "url": "https://api.crossref.org/works/10.1007/978-1-84996-217-9_26"
+       },
+       {
+        "claim": "Book: 'Turing Machine Universality of the Game of Life', Springer, series Emergence, Complexity and Computation, volume 18.",
+        "status": "verified",
+        "evidence": "Springer page: Paul Rendell, series \"Emergence, Complexity and Computation\" (ECC), volume 18, Springer Cham, DOI 10.1007/978-3-319-19842-2, hardcover ISBN 978-3-319-19841-5, XV + 177 pages, edition 1.",
+        "url": "https://link.springer.com/book/10.1007/978-3-319-19842-2"
+       },
+       {
+        "claim": "Year printed by Springer: 2016 (not 2015).",
+        "status": "verified",
+        "evidence": "Springer page: \"\u00a9 2016, Springer International Publishing Switzerland\". It also lists the eBook as published 21 July 2015, the hardcover 30 July 2015 and the softcover (ISBN 978-3-319-37044-6) 15 October 2016. Crossref: published-print 2016, issued 2016.",
+        "url": "https://link.springer.com/book/10.1007/978-3-319-19842-2"
+       }
+      ],
+      "notes": "All six facts are verified. The BibTeX is unchanged. Crossref gives Springer International Publishing, Cham, issued 2016, print ISBN 9783319198415 and electronic ISBN 9783319198422. Cite the book as 2016, while noting that it appeared online and in hardcover in July 2015.\n\nSOURCES: Rendell's own pages returned HTTP 503 again, under http and https, with and without www. The UWE repository returned 403. So the exact dates (2 April 2000 and 10 February 2010) come from LifeWiki via the mirror (Turing machine oldid=154487; Universal computer oldid=172442). MathWorld separately gives 'Around 2000'. The 2010 chapter's abstract says its UTM fits within the design limits of the Turing machine the author built in Life: 8 symbols and 16 states.\n\nCHANGES:\n(a) The earlier note on the 'fully universal' machine is reworded. LifeWiki's 'Fully universal Turing machine' page (oldid=161344) gives 2011 as the year of discovery and says it was voted Pattern of the Year for 2011. It says the tape's memory cells 'are continuously produced by two complex rake convoys' (an expanding stack constructor). It does not use the words 'unbounded initial pattern', so paraphrase it as a version whose tape is built as the machine runs.\n(b) Fact 4 evidence now includes the editor and copyright line from the Springer chapter page.\n\nOTHER RECORDS: Crossref confirms P. Rendell, 'Turing Universality of the Game of Life', in Collision-Based Computing, Springer London, 2002, pp. 513-539, DOI 10.1007/978-1-4471-0129-1_18. Secondary sources that date the machine to 2001 seem to follow later publications. The claim that the book grew out of a 2014 PhD thesis at UWE Bristol is still unverified: it comes from search snippets only, because the repository returned 403."
+     },
+     {
+      "key": "qft2017",
+      "bibtex": "@misc{qft2017,\n  author       = {{Quest for Tetris team}},\n  title        = {Answer to ``Build a working game of {Tetris} in {Conway's} {Game of Life}''},\n  howpublished = {Code Golf Stack Exchange},\n  year         = {2017},\n  month        = sep,\n  url          = {https://codegolf.stackexchange.com/questions/11880/build-a-working-game-of-tetris-in-conways-game-of-life},\n  note         = {Six-part answer. The community-wiki Overview part (\\url{https://codegolf.stackexchange.com/a/142673}) credits PhiNotPi, El'endia Starman, K Zhang, Muddyfish, Kritixi Lithos, Mego and Quartata. Source: \\url{https://github.com/QuestForTetris/QFT}}\n}",
+      "facts": [
+       {
+        "claim": "A Code Golf Stack Exchange team built a programmable computer in Life that runs Tetris.",
+        "status": "verified",
+        "evidence": "QFT README: \"The Quest for Tetris is an ongoing attempt to create a programmable computer in Conway's Game of Life.\" The team's write-up repository is described as \"A place to draft the answers for the tetris PPCG challenge\" (PPCG = Programming Puzzles & Code Golf).",
+        "url": "https://github.com/QuestForTetris/QFT"
+       },
+       {
+        "claim": "Completed in 2017.",
+        "status": "verified",
+        "evidence": "QFT commit history: commit \"TETRIS!!!!!\" (140cfb8) by kennyzzhang on Aug 4, 2017. The first history page runs from Jul 30, 2017 to Apr 12, 2021 and links to older commits.",
+        "url": "https://github.com/QuestForTetris/QFT/commits/master"
+       },
+       {
+        "claim": "Completed in 2017 (corroboration; secondary).",
+        "status": "verified",
+        "evidence": "Hackaday, John Baichtal, September 17, 2017, 'Building A Working Game Of Tetris In Conway's Game Of Life', reports the finished project and links the Code Golf question. (Secondary news.)",
+        "url": "https://hackaday.com/2017/09/17/building-a-working-game-of-tetris-in-conways-game-of-life"
+       },
+       {
+        "claim": "Question URL: https://codegolf.stackexchange.com/questions/11880/build-a-working-game-of-tetris-in-conways-game-of-life",
+        "status": "verified",
+        "evidence": "I Programmer (Mike James, 24 Sept 2017) and Hackaday (17 Sept 2017) both link https://codegolf.stackexchange.com/questions/11880/build-a-working-game-of-tetris-in-conways-game-of-life. A third-party cached copy of that URL (tompaton.com, about Oct 2017) shows the question title \"Build a working game of Tetris in Conway's Game of Life\". Stack Exchange itself could not be fetched.",
+        "url": "https://i-programmer.info/news/112-theory/11157-tetris-on-game-of-life-a-great-achievement.html"
+       },
+       {
+        "claim": "The assembly language is called QFTASM.",
+        "status": "verified",
+        "evidence": "Team write-up (Overview): \"We created an assembly language, known as QFTASM (Quest for Tetris Assembly), which guided the construction of our processor.\" The same sentence is in the posted Overview answer (cached copy).",
+        "url": "https://raw.githubusercontent.com/QuestForTetris/tetris-writeup/master/Overview.md"
+       },
+       {
+        "claim": "The high-level language is called Cogol.",
+        "status": "verified",
+        "evidence": "Team write-up (Part 4): \"Thus I created Cogol.\" \"The name is both a pun on \"COBOL\" and an acronym for \"C of Game of Life\"\"; \"The final Tetris program was written in Cogol\", and the compiled QFTASM code is linked. The same wording is in the posted Part 4 by PhiNotPi (cached copy).",
+        "url": "https://raw.githubusercontent.com/QuestForTetris/tetris-writeup/master/QFTASM_Cogol.md"
+       },
+       {
+        "claim": "The computer was first built in a multistate rule (VarLife) and then converted to Life with OTCA metapixels.",
+        "status": "verified",
+        "evidence": "VarLife write-up: \"I built an online simulator of Life-like rules where you could make any cell behave according to any life-like rule\", called \"Variations of Life\", later \"shortened to \"VarLife\"\". \"All in all, the VarLife computer only needs four cell types! Eight states in all counting the dead/alive states.\" The four types are B/S, B1/S, B2/S and B12/S1.",
+        "url": "https://raw.githubusercontent.com/QuestForTetris/tetris-writeup/master/VarLife.md"
+       },
+       {
+        "claim": "Conversion from VarLife/metapixels to Life (corroboration).",
+        "status": "verified",
+        "evidence": "Team write-up, Part 5 (Mego): \"So, the final step is to convert each cell in Varlife to a metapixel in Game of Life.\" \"the rule for each metapixel is generated on a cell-by-cell basis for Varlife.\" The computer \"has a bounding box of 1,436 x 5,082\" VarLife cells, and \"the final product will have a bounding box of 2,940,928 x 10,407,936\". The same sentences are in the posted Part 5 (cached copy).",
+        "url": "https://raw.githubusercontent.com/QuestForTetris/tetris-writeup/master/AssemblyTranslationFuture.md"
+       },
+       {
+        "claim": "The question was posted on Code Golf Stack Exchange on 18 June 2013 by Joe Z. (added fact)",
+        "status": "verified",
+        "evidence": "Third-party cached copy of the question page: \"Build a working game of Tetris in Conway's Game of Life\", asked \"Jun 18 '13 at 3:08\" by Joe Z.; the header says asked \"4 years, 3 months ago\" with last activity 2017-10-02 17:41:03Z. This is a cached copy, not the live page, which could not be fetched.",
+        "url": "https://tompaton.com/blog/cached/codegolf.stackexchange.com/questions/11880/build-a-working-game-of-tetris-in-conways-game-of-life.html"
+       },
+       {
+        "claim": "The team's multi-part answer was posted in September 2017. (added fact)",
+        "status": "verified",
+        "evidence": "Same cached copy: six answers. Parts 2-6 (El'endia Starman, K Zhang, PhiNotPi, Mego, muddyfish) are dated \"Sep 14\". The year is not shown, but the page's latest timestamp is 2017-10-02. The community-wiki Overview (a/142673) shows \"edited Sep 22\" and credits all seven team members.",
+        "url": "https://tompaton.com/blog/cached/codegolf.stackexchange.com/questions/11880/build-a-working-game-of-tetris-in-conways-game-of-life.html"
+       }
+      ],
+      "notes": "All original facts are verified. Two facts were added and the BibTeX was updated.\n\nACCESS: WebFetch refuses codegolf.stackexchange.com and api.stackexchange.com, and the GitHub API returned 403 for this repository. The posted answers were therefore read from a third-party cached copy of the question page at tompaton.com, made around 2 October 2017. It is not a primary source, so I say so wherever it is used. The GitHub pages and raw files were read directly.\n\nCHANGES:\n(a) Fact 4: the evidence now includes the cached copy, which confirms the question title used in the BibTeX.\n(b) Fact 8: the URL changed from the write-up README to AssemblyTranslationFuture.md. The Overview sentences quoted before are in Overview.md, not in the README. The direct evidence for the conversion is Mego's sentence about converting each VarLife cell to a metapixel. The README's topic line 'The generation of the final GoL file, all the way from the assembly to the ROM and from VarLife to GoL' is confirmed.\n(c) Facts 9 and 10 were added: the question date and the date the answers were posted. The earlier notes had left the 2013 question date unconfirmed.\n(d) BibTeX: added month = sep. Replaced 'team list per the team's write-up draft' with the credit line of the posted Overview and its permalink (a/142673, taken from the cached copy).\n(e) Facts 5 and 6 now say that the posted answers match the draft wording.\n\nSIZE (correction to the earlier note): the draft and the posted Part 5 give 2,940,928 x 10,407,936, which is 1,436 x 5,082 VarLife cells at 2048 each. The posted Overview heading in the cached copy instead reads 'Quest for Tetris Processor, 2,940,928 x 10,295,296'; that answer was edited on 22 September. If the report gives a size, it should say which figure it uses.\n\nDATE: 2017 rests on the 'TETRIS!!!!!' commit (4 Aug 2017), on answers dated 14 September 2017, and on coverage dated 17 September (Hackaday) and 24 September 2017 (I Programmer). I Programmer only says the challenge was issued 'over a year ago'.\n\nOTHER: the README still calls the project 'ongoing', and the Overview says an LLVM backend was under construction. Both the draft and the posted answer say the work took 'the past 1 & 1/2 years'. Reading of 'multistate': VarLife lets each cell follow its own Life-like rule. The computer uses four cell types, which makes eight states counting alive and dead. Each VarLife cell becomes an OTCA metapixel programmed with that cell's rule. The QFT repository contains Varlife.rule, Varlife2RLE.py, MetafierV2.py and TetrisOTCAMP.mc."
+     },
+     {
+      "key": "otcametapixel",
+      "bibtex": "@misc{otcametapixel,\n  author       = {Due, Brice},\n  title        = {{OTCA} metapixel},\n  year         = {2006},\n  howpublished = {Life pattern; described at LifeWiki},\n  url          = {https://conwaylife.com/wiki/OTCA_metapixel},\n  note         = {2048 x 2048, period-35328 unit cell, constructed between autumn 2005 and spring 2006. LifeWiki revision oldid=120876 (last edited 15 December 2022), read 2026-12-23 via the mirror \\url{https://conwaylife.njohnston.ca/wiki/OTCA_metapixel}}\n}",
+      "facts": [
+       {
+        "claim": "Built by Brice Due in 2006.",
+        "status": "verified",
+        "evidence": "LifeWiki: the OTCA metapixel \"is a 2048 \u00d7 2048 period-35328 unit cell that was constructed by Brice Due between the autumn of 2005 and the spring of 2006.\" Infobox: \"Discovered by Brice Due\", \"Year of discovery 2006\".",
+        "url": "https://conwaylife.njohnston.ca/wiki/OTCA_metapixel"
+       },
+       {
+        "claim": "It is a 2048 x 2048 unit cell.",
+        "status": "verified",
+        "evidence": "LifeWiki infobox: \"Pattern type Unit cell\", \"Cell size 2048 \u00d7 2048\", \"Bounding box 2058 \u00d7 2058\". Text: the unit cells \"will physically overlap by 5 cells in every direction.\"",
+        "url": "https://conwaylife.njohnston.ca/wiki/OTCA_metapixel"
+       },
+       {
+        "claim": "Its period is 35328.",
+        "status": "verified",
+        "evidence": "LifeWiki infobox: \"Period 35328\"; text: \"2048 \u00d7 2048 period-35328 unit cell\".",
+        "url": "https://conwaylife.njohnston.ca/wiki/OTCA_metapixel"
+       },
+       {
+        "claim": "It can be programmed to emulate any Life-like rule.",
+        "status": "verified",
+        "evidence": "LifeWiki: it has \"the ability to emulate any Life-like cellular automaton\". \"The rule is encoded in two columns, each of nine eater 1s, where one column corresponds to the 'Birth' rule and the other corresponds to 'Survival'.\"",
+        "url": "https://conwaylife.njohnston.ca/wiki/OTCA_metapixel"
+       },
+       {
+        "claim": "Date nuance: another LifeWiki page puts construction 'around 2005'.",
+        "status": "verified",
+        "evidence": "LifeWiki 'Unit cell' (source oldid=163941): \"Around 2005, the OTCA metapixel was constructed, which can simulate any Life-like cellular automaton.\" It cites Brice Due (May 28, 2006), \"How Does It Work?\", OTCAmetapixel.",
+        "url": "https://conwaylife.njohnston.ca/wiki/Unit_cell"
+       },
+       {
+        "claim": "Contemporary 2006 corroboration of builder, construction period, size, period and programmability. (added fact)",
+        "status": "verified",
+        "evidence": "Dave Greene, \"Brice Due's Game-of-Life Metapixel -- Sample Patterns\", blog Conway's Life: Work in Progress, 09 September 2006: \"OTCAmetapixel unit cell by Brice Due (fall 2005 - spring 2006).\" \"Dimensions: 2048x2048 but physically 2058x2058\"; \"Period: p35328 = 2^9 * 3 * 23\"; \"B/S RULE: Any outer totalistic rule can be programmed.\"",
+        "url": "https://b3s23life.blogspot.com/2006/09/brice-dues-game-of-life-metapixel.html"
+       }
+      ],
+      "notes": "All original facts are verified. One fact was added and the BibTeX is unchanged.\n\nSOURCES: LifeWiki was read via the mirror (OTCA metapixel oldid=120876, last edited 15 December 2022 at 02:50; Unit cell oldid=163941). conwaylife.com, including the Life Lexicon at conwaylife.com/ref/lexicon, returned a Cloudflare 403. The lexicon page at playgameoflife.com returned 404, and Brice Due's otcametapixel.blogspot.com also returned 404, so neither was used.\n\nCHANGES:\n(a) Added fact 6: Dave Greene's 9 September 2006 blog post, cited by LifeWiki and opened directly. It is a source from the time of construction and confirms the builder, the dates, the size, the period and the programmability. 'Any outer totalistic rule' means the same as 'any Life-like rule'.\n(b) Fact 2 now quotes the overlap sentence directly.\n(c) Correction to the earlier note: LifeWiki says some meta-patterns 'come packaged with Golly under Patterns/HashLife/Metacell folder', and it tells readers to run Scripts/Lua/metafier.lua or Scripts/Python/metafier.py. It does not say outright that Golly ships those scripts.\n\nOTHER DETAILS CONFIRMED: Note 1 reads 'Also sometimes \"OTCAMP\" (for \"Outer Totalistic Cellular Automaton Meta-Pixel\")'. The page says the metapixel 'is designed to run quickly under the Hashlife algorithm'. The infobox gives 64691 cells, which matches Hackaday's 64,691.\n\nDATE ADVICE (unchanged): construction ran from autumn 2005 to spring 2006, so write 'built by Brice Due in 2005-2006' or 'completed in 2006', not anything that implies it was started in 2006."
+     }
+    ]
+   }
+  },
+  {
+   "key": "components-tools",
+   "data": {
+    "citations": [
+     {
+      "key": "lifewikiGlider",
+      "bibtex": "@misc{lifewikiGlider,\n  title        = {Glider},\n  howpublished = {LifeWiki},\n  year         = {2026},\n  url          = {https://conwaylife.com/w/index.php?title=Glider&oldid=177145},\n  note         = {Revision 177145, last edited 21 December 2026. Accessed 23 December 2026}\n}",
+      "facts": [
+       {
+        "claim": "LifeWiki credits the discovery of the glider to Richard K. Guy.",
+        "status": "verified",
+        "evidence": "Infobox 'Discovered by: Richard K. Guy'. Discovery section: \"The glider was found by Richard K. Guy in 1969 while Conway's group was attempting to track the evolution of the R-pentomino.\"",
+        "url": "https://conwaylife.njohnston.ca/wiki/Glider"
+       },
+       {
+        "claim": "LifeWiki gives the year of discovery as 1969, not 1970.",
+        "status": "verified",
+        "evidence": "Infobox 'Year of discovery: 1969'. Lead: \"One of the four standard spaceships, it was discovered by Richard K. Guy in 1969 and named by John Conway.\"",
+        "url": "https://conwaylife.njohnston.ca/wiki/Glider"
+       },
+       {
+        "claim": "Month: LifeWiki gives no calendar month in its own text. It quotes Conway's biography, which places the discovery late in the fall of 1969.",
+        "status": "verified",
+        "evidence": "Block quote from Genius at Play: \"Late in the fall of 1969, as the group was still on the trail of the r-pentomino, the elder Guy's attention to detail paid off.\" LifeWiki's own historical note says only \"An R-pentomino tracked past T = 69 in late 1969 certainly implies that the glider ... were first seen by Conway's group before 1970.\" No calendar month appears.",
+        "url": "https://conwaylife.njohnston.ca/wiki/Glider"
+       },
+       {
+        "claim": "LifeWiki explains why 1970 is often given: it is a conventional date for early objects.",
+        "status": "verified",
+        "evidence": "\"for most objects it is difficult to pinpoint a definite date of discovery, so the LifeWiki and other sources traditionally use 1970 as the official figure for any objects known at the time of publication of Martin Gardner's first Scientific American article in October 1970.\"",
+        "url": "https://conwaylife.njohnston.ca/wiki/Glider"
+       },
+       {
+        "claim": "The Life Lexicon gives 1970 as the year of discovery.",
+        "status": "verified",
+        "evidence": "Lexicon entry 'glider': \"The smallest, most common and first discovered spaceship. This was found by Richard Guy in 1970 while Conway's group was attempting to track the evolution of the R-pentomino.\"",
+        "url": "https://conwaylife.njohnston.ca/ref/lexicon/lex_g.htm"
+       }
+      ],
+      "notes": "I re-checked all five facts myself on 23 December 2026. All are confirmed. I changed no statuses and no BibTeX fields; I only made the evidence for facts 2 to 4 more complete. Access: conwaylife.com still returns HTTP 403 to both curl and WebFetch (a Cloudflare 'Just a moment...' challenge). I read the same MediaWiki at conwaylife.njohnston.ca. Its footer reads 'Retrieved from https://conwaylife.com/w/index.php?title=Glider&oldid=177145' and 'This page was last edited on 21 December 2026, at 19:50.' The mirror's MediaWiki API returns revid 177145 with timestamp 2026-12-21T19:50:53Z. The mirror briefly gave 'Cannot access the database' errors, which cleared on retry. I could not compare the mirror with conwaylife.com directly because conwaylife.com is blocked; the mirror's footers point to conwaylife.com permalinks. The quote's source, read directly in the page's reference list: Siobhan Roberts (2015), Genius at Play: The Curious Mind of John Horton Conway, Bloomsbury, pp. 125-126, ISBN 978-1-62040-593-2. Open Library's record for ISBN 9781620405932 agrees on the title, publisher and year. I did not check the book's pages. Suggested wording stands: discovered by Richard K. Guy in 1969 according to LifeWiki ('late in the fall' per the biography it quotes); the Life Lexicon gives the conventional date of 1970."
+     },
+     {
+      "key": "lifewikiEater1",
+      "bibtex": "@misc{lifewikiEater1,\n  title        = {Eater 1},\n  howpublished = {LifeWiki},\n  year         = {2026},\n  url          = {https://conwaylife.com/w/index.php?title=Eater_1&oldid=176066},\n  note         = {Revision 176066, last edited 28 October 2026. Accessed 23 December 2026}\n}",
+      "facts": [
+       {
+        "claim": "LifeWiki credits eater 1 (fishhook) to Bill Gosper, 1971.",
+        "status": "verified",
+        "evidence": "Infobox: 'Discovered by: Bill Gosper'; 'Year of discovery: 1971'.",
+        "url": "https://conwaylife.njohnston.ca/wiki/Eater_1"
+       },
+       {
+        "claim": "LifeWiki separates two events: several people saw the still life in 1971, and Gosper found late in 1971 that it eats gliders.",
+        "status": "verified",
+        "evidence": "\"Eater 1 (or fishhook or simply eater) is a 7-cell still life and the smallest asymmetric still life, observed independently by several Life enthusiasts in 1971.\" and \"A fishhook's ability to eat various objects was discovered by Bill Gosper late in 1971, which made it the first discovered glider eater.\"",
+        "url": "https://conwaylife.njohnston.ca/wiki/Eater_1"
+       },
+       {
+        "claim": "The name 'fishhook' was suggested by Clement A. Lessner III and William P. Webb.",
+        "status": "verified",
+        "evidence": "\"The name \"fishhook\", which is also used, was suggested by Clement A. Lessner III and William P. Webb.\" (LifeWiki cites Robert Wainwright (June 1971), Lifeline, vol 2, page 3.)",
+        "url": "https://conwaylife.njohnston.ca/wiki/Eater_1"
+       },
+       {
+        "claim": "The Life Lexicon also credits Gosper, 1971.",
+        "status": "verified",
+        "evidence": "Lexicon entry 'eater1': \"Usually simply called an eater, and also called a fishhook.\" and \"Its ability to eat various objects was discovered by Bill Gosper in 1971.\"",
+        "url": "https://conwaylife.njohnston.ca/ref/lexicon/lex_e.htm"
+       }
+      ],
+      "notes": "I re-checked all four facts myself. All are confirmed. I changed nothing except adding to fact 3 the reference that LifeWiki gives for the name. Read through the conwaylife.njohnston.ca mirror because conwaylife.com returns a Cloudflare 403. Footer: 'Retrieved from https://conwaylife.com/w/index.php?title=Eater_1&oldid=176066', last edited 28 October 2026 at 23:14. The mirror's MediaWiki API confirms revid 176066 with timestamp 2026-10-28T23:14:32Z. Infobox: 7 cells, 4 x 4 bounding box. The suggested precise wording stands: 'eater 1 (fishhook), whose glider-eating ability was discovered by Bill Gosper in 1971'."
+     },
+     {
+      "key": "lifewikiSnark",
+      "bibtex": "@misc{lifewikiSnark,\n  title        = {Snark},\n  howpublished = {LifeWiki},\n  year         = {2026},\n  url          = {https://conwaylife.com/w/index.php?title=Snark&oldid=169425},\n  note         = {Revision 169425, last edited 1 February 2026. Accessed 23 December 2026}\n}",
+      "facts": [
+       {
+        "claim": "The Snark is a stable 90-degree glider reflector found by Mike Playle in 2013. The exact date is 25 April 2013.",
+        "status": "verified",
+        "evidence": "\"The Snark is a 90\u00b0 stable glider reflector discovered by Mike Playle on April 25, 2013.\" \"It is made up of two eater 1s, a block and a 31.4, the \"heart\" of the Snark.\" Infobox: 'Discovered by: Mike Playle', 'Year of discovery: 2013', 52 cells, 23 x 17.",
+        "url": "https://conwaylife.njohnston.ca/wiki/Snark"
+       },
+       {
+        "claim": "The search program Bellman was used to find it.",
+        "status": "verified",
+        "evidence": "\"The base reaction was discovered by Dietrich Leithner about 1998\" ... \"A catalyst that could restore the missing block in Leithner's reaction was found with Bellman, a program for searching catalytic reactions developed by Mike Playle.\"",
+        "url": "https://conwaylife.njohnston.ca/wiki/Snark"
+       },
+       {
+        "claim": "The Life Lexicon gives the same date, the same use of Bellman, and a repeat time of 43.",
+        "status": "verified",
+        "evidence": "Lexicon entry 'Snark': \"A small stable 90-degree glider reflector with a repeat time of 43 ticks, discovered by Mike Playle on 25 April 2013 using a search utility he wrote called Bellman.\"",
+        "url": "https://conwaylife.njohnston.ca/ref/lexicon/lex_s.htm"
+       },
+       {
+        "claim": "Its repeat time is 43 generations.",
+        "status": "verified",
+        "evidence": "Infobox 'Repeat time: 43'. Text: \"While the repeat time is 43, a continuous period-38 stream triples the period to 114\".",
+        "url": "https://conwaylife.njohnston.ca/wiki/Snark"
+       },
+       {
+        "claim": "Repeat time and recovery time name the same quantity.",
+        "status": "verified",
+        "evidence": "\"The repeat time, also called the recovery time or compression of a functional object is the minimum number of generations between repeated uses of said object.\"",
+        "url": "https://conwaylife.njohnston.ca/wiki/Repeat_time"
+       },
+       {
+        "claim": "LifeWiki's recovery-time page treats the two terms as near-synonyms.",
+        "status": "verified",
+        "evidence": "\"For the most part this is a synonym for repeat time. However, overclocking a complex circuit can often allow it to be used at a repeat time much lower than its safe recovery time.\"",
+        "url": "https://conwaylife.njohnston.ca/wiki/Recovery_time"
+       },
+       {
+        "claim": "Playle announced the Snark on the ConwayLife.com forums on 25 April 2013.",
+        "status": "verified",
+        "evidence": "Thread 'Just the place for a Snark!'. First post by MikeP, 'April 25th, 2013, 7:46 pm'. Its pattern comments read '#C Four \"Snark\" reflectors form a loop' and '#C Mike Playle, 26/4/2013'. Reply by Sokwe, April 25th, 2013, 8:29 pm: \"And with a repeat time of 43! Amazing!\"",
+        "url": "https://conwaylife.njohnston.ca/forums/viewtopic.php?p=7843"
+       }
+      ],
+      "notes": "I re-checked all seven facts myself. All are confirmed. I changed no statuses and no BibTeX fields; I only replaced the paraphrases in facts 5 and 6 with verbatim quotes. The mirror's MediaWiki API confirms revid 169425 with timestamp 2026-02-01T05:28:46Z. The forum thread gave curl a bot-verification page, but WebFetch read it at the mirror. In the same thread, MikeP posted on April 27th, 2013 at 5:48 am: 'Source code for my search program is now online:'. I did not check the thread's address on conwaylife.com, which is blocked. Extra corroboration: the LifeWiki Bellman page (oldid=162616) lists 'Created by: Mike Playle' (with Michael Simkin and Simon Ekstr\u00f6m) and says 'True to its name, Bellman did indeed succeed at finding the Snark.' LifeWiki uses 'repeat time'. If the report says 'recovery time', LifeWiki treats it as essentially the same quantity, with the overclocking caveat."
+     },
+     {
+      "key": "lifewikiCCsemiSnark",
+      "bibtex": "@misc{lifewikiCCsemiSnark,\n  title        = {{CC} semi-{Snark}},\n  howpublished = {LifeWiki},\n  year         = {2024},\n  url          = {https://conwaylife.com/w/index.php?title=CC_semi-Snark&oldid=144275},\n  note         = {Revision 144275, last edited 10 January 2024. Accessed 23 December 2026}\n}",
+      "facts": [
+       {
+        "claim": "A semi-Snark is a stable device that emits one output glider for every two input gliders, with a 90-degree turn. That makes it a period doubler.",
+        "status": "verified",
+        "evidence": "\"A semi-Snark is any small stable signal conduit that produces one output glider for every two input gliders, with a 90 degree reflection. These can act as period-doublers for any glider stream whose period is at least equal to their repeat time\"",
+        "url": "https://conwaylife.njohnston.ca/wiki/Semi-Snark"
+       },
+       {
+        "claim": "The sources describe the semi-Snark as a 'toggle'.",
+        "status": "verified",
+        "evidence": "Lexicon entry 'toggle circuit': \"Any signal-processing circuit that switches back and forth between two possible states or outputs. An early example is the boat-bit. More recent discoveries include the semi-Snarks, which alternate between reflecting and absorbing input gliders.\"",
+        "url": "https://conwaylife.njohnston.ca/ref/lexicon/lex_t.htm"
+       },
+       {
+        "claim": "The (CC) semi-Snark was found by Sergei Petrov in 2013.",
+        "status": "verified",
+        "evidence": "Infobox 'Discovered by: Sergey Petrov', 'Year of discovery: 2013'. Text: \"It was discovered by Sergey Petrov on 1 July 2013, using a custom-written search utility called CollisionsSearch\".",
+        "url": "https://conwaylife.njohnston.ca/wiki/CC_semi-Snark"
+       },
+       {
+        "claim": "The name 'CC semi-Snark' exists. It means the colour-changing semi-Snark, the first one found.",
+        "status": "verified",
+        "evidence": "\"The CC semi-Snark was the first one found, and the term \"semi-Snark\" is often used specifically for this object. The \"CC\" prefix stands for colour-changing, by contrast with the more recently discovered colour-preserving CP semi-Snark.\"",
+        "url": "https://conwaylife.njohnston.ca/wiki/Semi-Snark"
+       },
+       {
+        "claim": "The CC semi-Snark needs two same-lane input gliders for each output glider. It has 31 cells and a repeat time of 51.",
+        "status": "verified",
+        "evidence": "\"The colour-changing (CC) semi-Snark is a small, Spartan 90-degree colour-changing glider reflector requiring two input gliders on the same lane for each output glider.\" \"It functions as a very compact period doubler\". Infobox: 31 cells, 19 x 19, repeat time 51, period multiplier 2x.",
+        "url": "https://conwaylife.njohnston.ca/wiki/CC_semi-Snark"
+       },
+       {
+        "claim": "Faster semi-Snarks (semi-cenarks) were found by Tanner Jacobi in November 2017.",
+        "status": "verified",
+        "evidence": "\"A semi-cenark is either of two semi-Snark variants discovered by Tanner Jacobi in November 2017.\" \"The minimum safe repeat time is 43 ticks for the smaller initial catalyst shown in CC semi-cenark and CP semi-cenark, or 42 ticks with the slightly larger catalyst variant\". The cited source is Tanner Jacobi's forum post of November 3, 2017.",
+        "url": "https://conwaylife.njohnston.ca/wiki/Semi-cenark"
+       },
+       {
+        "claim": "The Life Lexicon gives the same definition.",
+        "status": "verified",
+        "evidence": "Lexicon entry 'semi-Snark': \"Any small stable signal conduit that produces one output glider for every two input gliders, with a 90 degree reflection\"; \"The CC semi-Snark was the first one found\". This entry names no discoverer, but the Lexicon's separate 'CC semi-Snark' entry does (next fact).",
+        "url": "https://conwaylife.njohnston.ca/ref/lexicon/lex_s.htm"
+       },
+       {
+        "claim": "The Life Lexicon's own CC semi-Snark entry credits Sergei Petrov (this spelling), 1 July 2013.",
+        "status": "verified",
+        "evidence": "Lexicon entry 'CC semi-Snark': \"It was discovered by Sergei Petrov on 1 July 2013, using a custom-written search utility. It functions as a very compact period doubler in some signal circuitry\".",
+        "url": "https://conwaylife.njohnston.ca/ref/lexicon/lex_c.htm"
+       }
+      ],
+      "notes": "Changes. (1) Fact 2 ('toggle') goes from unverifiable to verified. The previous agent searched only the semi-Snark pages. The Lexicon's 'toggle circuit' entry explicitly names the semi-Snarks as toggle circuits. LifeWiki's semi-Snark pages do not use the word; its navigation box files semi-Snarks under 'Pulse dividers (Period multipliers)', 2x. (2) Fact 6 now cites the Semi-cenark page (oldid=111342). That page says unambiguously that Tanner Jacobi discovered the two variants in November 2017. The Semi-Snark page's wording ('based on a two gliders-to-century converter discovered by Tanner Jacobi in November 2017') leaves unclear whether the date belongs to the converter or the semi-Snarks. The Semi-Snark page also calls semi-cenarks 'the fastest semi-Snarks known as of the end of 2024'. Caveat: the CC and CP semi-cenark infoboxes list 'Repeat time 56', which disagrees with the 43/42 in the text; if the report quotes a number for semi-cenarks, give its definition. (3) Added fact 8 and corrected the old spelling note. The Lexicon's CC semi-Snark entry spells the name 'Sergei Petrov', as does its 'glider to block' entry, while LifeWiki writes 'Sergey Petrov'. Both spellings occur in primary sources, so 'Sergei' is not an error. Not checked before, now checked: the CP semi-Snark was 'found by Tanner Jacobi in October 2017', repeat time 48 (LifeWiki CP_semi-Snark, oldid=111345, and the Lexicon's 'CP semi-Snark' entry). If the machine's counter stages are CC semi-Snarks, credit Petrov, 1 July 2013. BibTeX unchanged. The mirror's MediaWiki API confirms revid 144275 (2024-01-10T10:06:16Z) and Semi-Snark revid 163973 (2025-09-13T21:46:30Z)."
+     },
+     {
+      "key": "lifewikiBistableSwitch",
+      "bibtex": "@misc{lifewikiBistableSwitch,\n  title        = {Bistable switch},\n  howpublished = {LifeWiki},\n  year         = {2024},\n  url          = {https://conwaylife.com/w/index.php?title=Bistable_switch&oldid=154392},\n  note         = {Revision 154392, last edited 21 August 2024. Accessed 23 December 2026}\n}",
+      "facts": [
+       {
+        "claim": "LifeWiki credits the bistable switch to Paul Callahan, 1994.",
+        "status": "verified",
+        "evidence": "\"The bistable switch is a partial stable reflector discovered in 1994 by Paul Callahan.\" Infobox: 'Discovered by: Paul Callahan', 'Year of discovery: 1994', 43 cells, pattern type 'Memory cell'.",
+        "url": "https://conwaylife.njohnston.ca/wiki/Bistable_switch"
+       },
+       {
+        "claim": "It is a stable device that holds one bit, stored as either a block or a boat.",
+        "status": "verified",
+        "evidence": "\"The switch consists of elementary still lifes.\" \"In addition to these permanent catalysts, there is an extra still-life to represent the state. This can either be a block or boat, depending on the state.\"",
+        "url": "https://conwaylife.njohnston.ca/wiki/Bistable_switch"
+       },
+       {
+        "claim": "Gliders set and reset it.",
+        "status": "verified",
+        "evidence": "\"When the glider collides with the boat, it is converted into a block and a glider is emitted perpendicular to the incident glider. When a glider (on a different path) collides with the block, it restores the boat, producing an output glider in the same direction to the input glider.\" \"Let the inputs be called SET and RESET.\"",
+        "url": "https://conwaylife.njohnston.ca/wiki/Bistable_switch"
+       },
+       {
+        "claim": "A glider sent while the switch is already in the target state passes through and leaves it unchanged.",
+        "status": "verified",
+        "evidence": "\"If a glider enters the switch when it is in the wrong state, the glider merely permeates through the device without affecting it.\"",
+        "url": "https://conwaylife.njohnston.ca/wiki/Bistable_switch"
+       },
+       {
+        "claim": "The Life Lexicon also credits Paul Callahan, 1994.",
+        "status": "verified",
+        "evidence": "Lexicon entry 'bistable switch': \"A Spartan memory cell found by Paul Callahan in 1994. It can be in one of two states, containing either a boat or a block.\" \"Unlike many memory cells, attempts to change the state to the one it is already in are ignored with the glider passing through with no reaction.\"",
+        "url": "https://conwaylife.njohnston.ca/ref/lexicon/lex_b.htm"
+       }
+      ],
+      "notes": "I re-checked all five facts myself. All are confirmed. I changed no statuses and no BibTeX fields. The mirror's MediaWiki API confirms revid 154392 with timestamp 2024-08-21T15:40:22Z. The variants the previous agent did not check, now checked: \"In June 2013, Ivan Fomichev found a more compact century eater to replace the constellation comprising a beehive surrounded by three eaters\" and \"In November 2017, Adam P. Goucher noticed that the century eater could be replaced by a century-to-glider converter, releasing another glider.\" If the machine uses one of these forms, credit the variant as well. Terminology: the Lexicon's 'switch' entry calls the bistable switch 'a very robust and versatile toggle switch with two input lanes and four possible outputs'. It is a set/reset memory cell, not a device toggled by one input. If the report calls the semi-Snarks 'toggles', it should not use that word for the bistable switch without explanation."
+     },
+     {
+      "key": "lexiconSplitter",
+      "bibtex": "@misc{lexiconSplitter,\n  author       = {Silver, Stephen A. and Greene, Dave and Bell, David},\n  title        = {Life Lexicon entries ``splitter'' and ``syringe''},\n  howpublished = {Life Lexicon, Release 29},\n  year         = {2018},\n  month        = jul,\n  url          = {https://conwaylife.com/ref/lexicon/lex_s.htm},\n  note         = {Accessed 23 December 2026 via the mirror https://conwaylife.njohnston.ca/ref/lexicon/lex_s.htm}\n}",
+      "facts": [
+       {
+        "claim": "The Lexicon's general definition of a splitter.",
+        "status": "verified",
+        "evidence": "\"A signal converter that accepts a single input signal and produces two or more output signals, usually of the same type as the input. An older term for this is fanout, or \"fanout device\".\"",
+        "url": "https://conwaylife.njohnston.ca/ref/lexicon/lex_s.htm"
+       },
+       {
+        "claim": "The Lexicon's 'splitter' entry describes a splitter as 'a syringe attached to an SE7T14 converter combined with an NW31 converter'.",
+        "status": "verified",
+        "evidence": "\"The following combination, a syringe attached to an SE7T14 converter combined with an NW31 converter, is one of the smallest known glider splitters as of July 2018.\" The words match exactly once the link markup is stripped.",
+        "url": "https://conwaylife.njohnston.ca/ref/lexicon/lex_s.htm"
+       },
+       {
+        "claim": "The syringe was found by Tanner Jacobi in March 2015.",
+        "status": "verified",
+        "evidence": "Lexicon entry 'syringe': \"A small stable converter found by Tanner Jacobi in March 2015, accepting a glider as input and producing an output Herschel\".",
+        "url": "https://conwaylife.njohnston.ca/ref/lexicon/lex_s.htm"
+       },
+       {
+        "claim": "The syringe's repeat time.",
+        "status": "verified",
+        "evidence": "\"A second glider can safely follow the first any time after 78 ticks, but overclocking also allows the syringe to work at a repeat time of 74 or 75 ticks.\"",
+        "url": "https://conwaylife.njohnston.ca/ref/lexicon/lex_s.htm"
+       }
+      ],
+      "notes": "I re-checked all four facts myself. All are confirmed. Changed: the BibTeX url, from the mirror to the canonical https://conwaylife.com/ref/lexicon/lex_s.htm. The mirror address now sits in the note field. Evidence for the canonical address: the Lexicon's introduction names its home page as http://conwaylife.com/ref/lexicon/lex_home.htm, and the Wayback Machine availability API lists a capture of https://conwaylife.com/ref/lexicon/lex_s.htm with HTTP 200 on 2026-12-08. I could not read the canonical copy itself: conwaylife.com returns a Cloudflare 403, and web.archive.org was unreachable through this session's proxy. The content was therefore read at the mirror. The previous point still holds: the quoted phrase describes one particular splitter, 'one of the smallest known glider splitters as of July 2018', and is not a definition of the term. Extra corroboration: LifeWiki's Syringe page (oldid=176489) gives the exact date, 'a glider-to-Herschel converter discovered by Tanner Jacobi on March 19, 2015', repeat time 78, overclockable to 74 or 75. It adds that Jeremy Tan coined the name 'syringe'. LifeWiki's Splitter page (oldid=143271) uses 'splitter' mainly for one-time slow-salvo constellations. It says the term is 'also sometimes used for stable signal circuits that produce two or more output signals for one input signal'. The report should therefore say 'stable glider splitter' or cite the Lexicon's sense."
+     },
+     {
+      "key": "golly33",
+      "bibtex": "@misc{golly33,\n  author       = {{The Golly Gang}},\n  title        = {Golly, version 3.3},\n  year         = {2019},\n  month        = sep,\n  url          = {http://golly.sourceforge.net/},\n  note         = {Open-source, cross-platform application for exploring the Game of Life and other cellular automata, by Andrew Trevorrow, Tom Rokicki and others; includes bgolly, a GUI-less command-line version. Initial version 0.1 released July 2005. GNU GPL, version 2 or later}\n}",
+      "facts": [
+       {
+        "claim": "Golly is an open-source, cross-platform Life simulator.",
+        "status": "verified",
+        "evidence": "\"This is Golly version 3.3\" ... \"Golly is an open source, cross-platform application for exploring the Game of Life and other cellular automata.\"",
+        "url": "https://sources.debian.org/data/main/g/golly/3.3-1/Help/about.html"
+       },
+       {
+        "claim": "Its authors are Andrew Trevorrow, Tom Rokicki and others, together called 'The Golly Gang'.",
+        "status": "verified",
+        "evidence": "\"\u00a9 2005-2019 The Golly Gang: Tom Rokicki, Andrew Trevorrow, Tim Hutton, Dave Greene, Jason Summers, Maks Verver, Robert Munafo, Chris Rowett.\"",
+        "url": "https://sources.debian.org/data/main/g/golly/3.3-1/Help/about.html"
+       },
+       {
+        "claim": "How the work was split between Rokicki and Trevorrow.",
+        "status": "verified",
+        "evidence": "\"Tom Rokicki wrote most of the complicated stuff.\" \"Golly is essentially the merging of two of Tom's programs (hlife and qlife).\" \"The HashLife algorithm is based on an idea by Bill Gosper.\" \"Andrew Trevorrow wrote the cross-platform GUI code using wxWidgets.\"",
+        "url": "https://sources.debian.org/data/main/g/golly/3.3-1/Help/credits.html"
+       },
+       {
+        "claim": "Golly was first released in 2005.",
+        "status": "verified",
+        "evidence": "\"Initial version 0.1 released July 2005\"; \"Changes in version 1.0 (released June 2006)\".",
+        "url": "https://sources.debian.org/data/main/g/golly/3.3-1/Help/changes.html"
+       },
+       {
+        "claim": "Version 3.3 exists and was released in 2019.",
+        "status": "verified",
+        "evidence": "3.3 source tree: \"Changes in version 3.3 (September 2019)\". The current Golly source tree (Help/changes.html at master on SourceForge) reads \"Changes in version 3.3 (released September 2019)\".",
+        "url": "https://sources.debian.org/data/main/g/golly/3.3-1/Help/changes.html"
+       },
+       {
+        "claim": "bgolly is Golly's command-line program.",
+        "status": "verified",
+        "evidence": "\"We also provide bgolly, a GUI-less version of Golly that can be run from the command line.\" The ReadMe is signed by Andrew Trevorrow and Tom Rokicki '(on behalf of The Golly Gang)' and gives the website http://golly.sourceforge.net/. The Debian sources API lists cmdline/bgolly.cpp in golly 3.3-1.",
+        "url": "https://sources.debian.org/data/main/g/golly/3.3-1/docs/ReadMe.html"
+       },
+       {
+        "claim": "Golly is licensed under the GNU GPL.",
+        "status": "verified",
+        "evidence": "\"Copyright (C) 2005-2019 The Golly Gang (Andrew Trevorrow, Tomas Rokicki, Tim Hutton, Dave Greene, Jason Summers, Maks Verver, Robert Munafo, Brenton Bostick, Chris Rowett).\" \"under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License (see below), or (at your option) any later version.\"",
+        "url": "https://sources.debian.org/data/main/g/golly/3.3-1/docs/License.html"
+       },
+       {
+        "claim": "The 1.0 release announcement on SourceForge.",
+        "status": "verified",
+        "evidence": "News post \"Golly 1.0 has been released.\" by Andrew Trevorrow, 2006-06-18. The most recent post on the news page is \"Golly 3.2 has been released.\" (2018-07-08).",
+        "url": "https://sourceforge.net/p/golly/news/"
+       },
+       {
+        "claim": "3.3 is not the latest version.",
+        "status": "verified",
+        "evidence": "The SourceForge file folders include golly-3.3 (modified 2019-10-10) and later folders: golly-3.4, 4.0, 4.1, 4.2, 4.3, 5.0 (2025-10-26) and 5.1 (2026-11-15). The current changes.html reads \"Changes in version 5.1 (released November 2026)\".",
+        "url": "https://sourceforge.net/projects/golly/files/golly/"
+       }
+      ],
+      "notes": "I re-checked all nine facts myself. All are confirmed. I changed no statuses and no BibTeX fields. Release month: Golly's own changelog says September 2019, both in the 3.3 tree and in the current master at https://sourceforge.net/p/golly/code/ci/master/tree/Help/changes.html, so month = sep is supported. Two other dates point to October: every file in the SourceForge golly-3.3 folder is dated 2019-10-10, and FreeBSD's port moved to 3.3 on 2019-10-18 (reviews.freebsd.org/rP514725). The downloads may therefore have been posted in early October; the project's own statement is September 2019. Local check on the machine that ran the cross-check: Debian package golly 3.3-1.1build3 is installed, and 'bgolly -h' prints 'This is bgolly 3.3 Copyright 2005-2019 The Golly Gang.'. Version 3.3 is therefore the right one to cite. golly.sourceforge.io still returns 403 (Cloudflare). The member list varies by file and version: the 3.3 About page lists 8 names, the 3.3 License page adds Brenton Bostick, and the current (5.1) About page lists 10 (adding Brenton Bostick and Dongook Lee). LifeWiki's Golly page (oldid=163297) agrees: 'first released July, 2005 ... written by Andrew Trevorrow and Tomas Rokicki, with contributions by Dave Greene, Jason Summers, Tim Hutton, Maks Verver, Robert Munafo, Chris Rowett and Dongook Lee, collectively known as the Golly Gang'."
+     },
+     {
+      "key": "goucherLifelib",
+      "bibtex": "@misc{goucherLifelib,\n  author       = {Goucher, Adam P.},\n  title        = {lifelib: A fast {C++} library for simulation and manipulation of patterns in cellular automata},\n  howpublished = {GitLab repository},\n  year         = {2022},\n  url          = {https://gitlab.com/apgoucher/lifelib},\n  note         = {Python package python-lifelib on PyPI, version 2.5.6, released 21 December 2022. MIT License. Accessed 23 December 2026}\n}",
+      "facts": [
+       {
+        "claim": "lifelib is a library for simulating cellular automata.",
+        "status": "verified",
+        "evidence": "GitLab project record: name 'lifelib', description \"A fast C++ library for simulation and manipulation of patterns in cellular automata\", namespace 'Adam P. Goucher' (user apgoucher), license 'MIT License', created 2017-08-03.",
+        "url": "https://gitlab.com/api/v4/projects/apgoucher%2Flifelib?license=true"
+       },
+       {
+        "claim": "The README describes it as a collection of simulation algorithms that can be used from Python.",
+        "status": "verified",
+        "evidence": "\"`lifelib` is a collection of algorithms for simulating and manipulating patterns in cellular automata.\" \"`lifelib` can be imported as a Python package, and is compatible with both Python 2.7 and Python 3.5 (and beyond).\"",
+        "url": "https://gitlab.com/apgoucher/lifelib/-/raw/master/README.md"
+       },
+       {
+        "claim": "The author is Adam P. Goucher, and the Python package is called python-lifelib.",
+        "status": "verified",
+        "evidence": "PyPI JSON: name 'python-lifelib', version '2.5.6' (uploaded 2022-12-21T13:16:05), author 'Adam P. Goucher', ownership role Owner 'apgoucher', summary 'Algorithms for manipulating and simulating patterns in cellular automata', license 'MIT', home page https://gitlab.com/apgoucher/lifelib.",
+        "url": "https://pypi.org/pypi/python-lifelib/json"
+       },
+       {
+        "claim": "lifelib powers apgsearch.",
+        "status": "verified",
+        "evidence": "README, 'C++ header files' option: \"This approach is used by the apgsearch soup searcher and the slmake glider synthesis compiler.\" The PyPI description contains the same sentence.",
+        "url": "https://gitlab.com/apgoucher/lifelib/-/raw/master/README.md"
+       },
+       {
+        "claim": "LifeWiki confirms that apgsearch 4.x and later run on lifelib.",
+        "status": "verified",
+        "evidence": "\"Versions 4.x and later of apgsearch use a backend known as lifelib to simulate soups\"; \"apgsearch v4.x, codenamed apgluxe and based on lifelib\". apgsearch is \"an automated search program created by Adam P. Goucher.\"",
+        "url": "https://conwaylife.njohnston.ca/wiki/Apgsearch"
+       },
+       {
+        "claim": "lifelib powers Catagolue.",
+        "status": "unverifiable",
+        "evidence": "LifeWiki: \"Catagolue is primarily fed by apgsearch 5.x (apgluxe).\" Catagolue is \"conducted by Adam P. Goucher\" and \"became operative on February 20, 2015.\" No source I could read says that Catagolue's server runs on lifelib. The only link is indirect, through apgsearch.",
+        "url": "https://conwaylife.njohnston.ca/wiki/Catagolue"
+       },
+       {
+        "claim": "lifelib simulates patterns with HashLife.",
+        "status": "verified",
+        "evidence": "\"There are two containers which are compatible with ulife, namely the HashLife-based pattern and the more conventional upattern.\" \"Advancing a pattern uses a HashLife-inspired algorithm, falling back on the ulife iterator for the base case of returning the 16 \u00d7 16 centre of a 32 \u00d7 32 quartet of leaves.\"",
+        "url": "https://conwaylife.njohnston.ca/wiki/Lifelib"
+       }
+      ],
+      "notes": "I re-checked all seven facts myself. Statuses are unchanged. Changed: facts 1, 3 and 4 now give the URLs I actually read. For fact 1 that is the GitLab API record. For fact 3 it is the PyPI JSON API, because the PyPI HTML page returned a bot 'Client Challenge' page. For fact 4 it is the raw README, whose text the PyPI description repeats. The JSON maintainer field is empty, but its ownership block lists 'apgoucher' as Owner. I could not see the literal 'pip install python-lifelib' line, since the HTML page was blocked, but the PyPI project name is python-lifelib. Fact 6 stays unverifiable: no Catagolue page I could load mentions lifelib (the home page is mostly empty and /home returned HTTP 500). Primary sources do support the indirect chain. lifelib's README says apgsearch uses it. apgsearch's own README (https://gitlab.com/apgoucher/apgmera/-/raw/master/README.md) says the program 'periodically uploads results to a remote server', links https://catagolue.hatsya.com/, and states 'The software `apgluxe` and `lifelib` are both written by Adam P. Goucher and available under an MIT licence.' Suggested wording: 'lifelib, the simulation backend of apgsearch (version 4 and later), the soup searcher that feeds Catagolue'. Fact 7: LifeWiki calls the pattern container 'HashLife-based' and its advance algorithm 'HashLife-inspired'. 'HashLife-based' is therefore fair; plain 'HashLife' is a slight simplification. Version: the project's requirements.txt pins python-lifelib==2.5.6, which matches the BibTeX; that is the latest PyPI release. The GitLab master has later commits, the latest on 2025-01-05. LifeWiki permalinks (all read via the mirror): Lifelib oldid=164013 (2025-09-13), Apgsearch oldid=167237 (last edited 10 January 2026), Catagolue oldid=172423 (last edited 18 April 2026)."
+     },
+     {
+      "key": "silverLifeLexicon",
+      "bibtex": "@misc{silverLifeLexicon,\n  author       = {Silver, Stephen A. and Greene, Dave and Bell, David},\n  title        = {Life Lexicon},\n  howpublished = {Release 29},\n  year         = {2018},\n  month        = jul,\n  url          = {https://conwaylife.com/ref/lexicon/lex.htm},\n  note         = {Release 29, 2 July 2018. Originally compiled 1997--2006 by Stephen A. Silver; updated 2016--18 by Dave Greene and David Bell. CC BY-SA 3.0. Accessed 23 December 2026 via the mirror https://conwaylife.njohnston.ca/ref/lexicon/lex.htm}\n}",
+      "facts": [
+       {
+        "claim": "The original author was Stephen Silver.",
+        "status": "verified",
+        "evidence": "\"This lexicon was originally compiled between 1997 and 2006 by Stephen A. Silver, and was updated in 2016-18 by Dave Greene and David Bell.\"",
+        "url": "https://conwaylife.njohnston.ca/ref/lexicon/lex.htm"
+       },
+       {
+        "claim": "The current maintainers are Dave Greene and David Bell, as of the latest release.",
+        "status": "verified",
+        "evidence": "Same sentence ('updated in 2016-18 by Dave Greene and David Bell'), plus \"As of June 2018 this email address is monitored by Dave Greene.\" The Lexicon home page (lex_home.htm) ends: \"This page is maintained by Dave Greene\" and \"Last updated: 2018 July 2\".",
+        "url": "https://conwaylife.njohnston.ca/ref/lexicon/lex.htm"
+       },
+       {
+        "claim": "LifeWiki's account of the Lexicon's history.",
+        "status": "verified",
+        "evidence": "\"It was founded in 1997 by Stephen Silver\" ... \"The lexicon was maintained by Silver until 2006, then lay dormant for a decade before being taken over and maintained by Dave Greene and David Bell.\" \"The current instantiation of the lexicon is actively maintained and available both online and in the documentation of Golly.\"",
+        "url": "https://conwaylife.njohnston.ca/wiki/Life_Lexicon"
+       },
+       {
+        "claim": "The latest release is Release 29 of 2 July 2018.",
+        "status": "verified",
+        "evidence": "\"Release 29, 2018 July 2\"",
+        "url": "https://conwaylife.njohnston.ca/ref/lexicon/lex.htm"
+       },
+       {
+        "claim": "Copyright and licence.",
+        "status": "verified",
+        "evidence": "\"This lexicon is copyright (C) Stephen Silver, 1997-2018. It may be freely copied, modified and distributed under the terms of the Creative Commons Attribution-ShareAlike 3.0 Unported licence (CC BY-SA 3.0), as long as due credit is given.\"",
+        "url": "https://conwaylife.njohnston.ca/ref/lexicon/lex.htm"
+       },
+       {
+        "claim": "A working copy is kept on GitHub.",
+        "status": "verified",
+        "evidence": "Repository dvgrn/life-lexicon, About: \"Plaintext working copy of current version of Life Lexicon\" (9 commits; no date shown). Its lexicon-changelog.txt begins \"Changes post-Release 29:\".",
+        "url": "https://github.com/dvgrn/life-lexicon"
+       }
+      ],
+      "notes": "I re-checked all six facts myself. All are confirmed. Changed: the BibTeX url, from the mirror to the canonical https://conwaylife.com/ref/lexicon/lex.htm, with the mirror named in the note. Evidence for the canonical address: the introduction says the latest versions 'should be available from the Life Lexicon Home Page' and links http://conwaylife.com/ref/lexicon/lex_home.htm. The Wayback Machine availability API lists HTTP-200 captures of https://conwaylife.com/ref/lexicon/lex.htm (2026-12-09) and lex_home.htm (2026-11-13). I could not read either canonical copy: conwaylife.com returns a Cloudflare 403, and web.archive.org was unreachable through the proxy. The text was therefore read at the mirror. I found no Release 30. The GitHub working copy's changelog lists only 'Changes post-Release 29', which fits Release 29 being the latest published release. I cannot rule out that conwaylife.com serves a newer release than the mirror. The GitHub page names its owner only as 'dvgrn'. Other details from the introduction: Alan Hensel's glossary was 'The largest single source for the early versions of this lexicon', and post-Version 25 definitions 'may well be Dave Greene's fault'. LifeWiki 'Life Lexicon' permalink: https://conwaylife.com/w/index.php?title=Life_Lexicon&oldid=128129 (the mirror's MediaWiki API confirms revid 128129, 2023-04-01T16:58:07Z)."
+     }
+    ]
+   }
+  },
+  {
+   "key": "ml",
+   "data": {
+    "citations": [
+     {
+      "key": "eldan2023tinystories",
+      "bibtex": "@misc{eldan2023tinystories,\n  author        = {Eldan, Ronen and Li, Yuanzhi},\n  title         = {{TinyStories}: How Small Can Language Models Be and Still Speak Coherent {English}?},\n  year          = {2023},\n  eprint        = {2305.07759},\n  archivePrefix = {arXiv},\n  primaryClass  = {cs.CL},\n  doi           = {10.48550/arXiv.2305.07759},\n  url           = {https://arxiv.org/abs/2305.07759}\n}",
+      "facts": [
+       {
+        "claim": "Authors are Ronen Eldan and Yuanzhi Li",
+        "status": "verified",
+        "evidence": "arXiv abstract page lists 'Authors: Ronen Eldan, Yuanzhi Li'. The arXiv API record gives the same two authors in the same order.",
+        "url": "https://arxiv.org/abs/2305.07759"
+       },
+       {
+        "claim": "Title is 'TinyStories: How Small Can Language Models Be and Still Speak Coherent English?'",
+        "status": "verified",
+        "evidence": "arXiv title: 'TinyStories: How Small Can Language Models Be and Still Speak Coherent English?'",
+        "url": "https://arxiv.org/abs/2305.07759"
+       },
+       {
+        "claim": "Year 2023; identifier arXiv:2305.07759",
+        "status": "verified",
+        "evidence": "Submission history: v1 Fri, 12 May 2023; v2 (current) Wed, 24 May 2023. DOI 10.48550/arXiv.2305.07759 resolves (HTTP 302) to arxiv.org/abs/2305.07759. Primary class cs.CL; cs.AI and cs.LG are also listed.",
+        "url": "https://arxiv.org/abs/2305.07759"
+       },
+       {
+        "claim": "Venue: arXiv preprint",
+        "status": "verified",
+        "evidence": "Neither the arXiv abstract page nor the arXiv API record has a journal-ref or a comments field.",
+        "url": "https://arxiv.org/abs/2305.07759"
+       },
+       {
+        "claim": "TinyStories is a dataset of short stories generated by GPT-3.5 and GPT-4 using words a typical 3 to 4 year old understands",
+        "status": "verified",
+        "evidence": "Abstract: 'In this work, we introduce TinyStories, a synthetic dataset of short stories that only contain words that a typical 3 to 4-year-olds usually understand, generated by GPT-3.5 and GPT-4.'",
+        "url": "https://arxiv.org/abs/2305.07759"
+       },
+       {
+        "claim": "The authors' institution (Microsoft Research) also lists the venue as arXiv",
+        "status": "verified",
+        "evidence": "Microsoft Research publication page: 'Ronen Eldan, Yuanzhi Li', 'May 2023', 'arXiv'.",
+        "url": "https://www.microsoft.com/en-us/research/publication/tinystories-how-small-can-language-models-be-and-still-speak-coherent-english/"
+       }
+      ],
+      "notes": "I re-checked everything independently against the arXiv abstract page, the arXiv API record, doi.org and the Microsoft Research publication page. Every original status holds, and the BibTeX is unchanged. I added one fact: Microsoft Research also lists the venue as 'arXiv'. A web search found no later peer-reviewed version, so cite it as an arXiv preprint. The abstract's wording '3 to 4-year-olds' is quoted as written (sic). The current version is v2 (24 May 2023)."
+     },
+     {
+      "key": "bengio2013estimating",
+      "bibtex": "@misc{bengio2013estimating,\n  author        = {Bengio, Yoshua and L{\\'e}onard, Nicholas and Courville, Aaron},\n  title         = {Estimating or Propagating Gradients Through Stochastic Neurons for Conditional Computation},\n  year          = {2013},\n  eprint        = {1308.3432},\n  archivePrefix = {arXiv},\n  primaryClass  = {cs.LG},\n  doi           = {10.48550/arXiv.1308.3432},\n  url           = {https://arxiv.org/abs/1308.3432}\n}",
+      "facts": [
+       {
+        "claim": "Authors are Yoshua Bengio, Nicholas Leonard, Aaron Courville",
+        "status": "verified",
+        "evidence": "arXiv lists 'Yoshua Bengio, Nicholas L\u00e9onard, Aaron Courville'. The second surname carries an acute accent (L\u00e9onard), and the arXiv API record matches.",
+        "url": "https://arxiv.org/abs/1308.3432"
+       },
+       {
+        "claim": "Title is 'Estimating or Propagating Gradients Through Stochastic Neurons for Conditional Computation'",
+        "status": "verified",
+        "evidence": "arXiv title: 'Estimating or Propagating Gradients Through Stochastic Neurons for Conditional Computation'",
+        "url": "https://arxiv.org/abs/1308.3432"
+       },
+       {
+        "claim": "Year 2013; identifier arXiv:1308.3432",
+        "status": "verified",
+        "evidence": "Only one version, v1, submitted Thu, 15 Aug 2013. DOI 10.48550/arXiv.1308.3432 resolves (HTTP 302) to arxiv.org/abs/1308.3432. Primary category cs.LG. No journal-ref.",
+        "url": "https://arxiv.org/abs/1308.3432"
+       },
+       {
+        "claim": "The paper discusses the straight-through estimator",
+        "status": "verified",
+        "evidence": "Abstract: 'A fourth approach heuristically copies the gradient with respect to the stochastic output directly as an estimator of the gradient with respect to the sigmoid argument (we call this the straight-through estimator).'",
+        "url": "https://arxiv.org/abs/1308.3432"
+       }
+      ],
+      "notes": "I re-checked everything independently on the arXiv abstract page, the arXiv API record and doi.org, and every original status holds. One BibTeX change: I added primaryClass = {cs.LG}, the arXiv primary category, to match the other arXiv @misc entries. No existing field was wrong. The paper is arXiv-only with no journal-ref. Its comments field reads 'arXiv admin note: substantial text overlap with arXiv:1305.2982'. Keep L{\\'e}onard in the BibTeX."
+     },
+     {
+      "key": "courbariaux2015binaryconnect",
+      "bibtex": "@inproceedings{courbariaux2015binaryconnect,\n  author        = {Courbariaux, Matthieu and Bengio, Yoshua and David, Jean-Pierre},\n  title         = {{BinaryConnect}: Training Deep Neural Networks with binary weights during propagations},\n  booktitle     = {Advances in Neural Information Processing Systems},\n  editor        = {C. Cortes and N. Lawrence and D. Lee and M. Sugiyama and R. Garnett},\n  publisher     = {Curran Associates, Inc.},\n  volume        = {28},\n  pages         = {3123--3131},\n  year          = {2015},\n  eprint        = {1511.00363},\n  archivePrefix = {arXiv},\n  url           = {https://proceedings.neurips.cc/paper/2015/hash/3e15cc11f979ed25912dff5b0669f2cd-Abstract.html}\n}",
+      "facts": [
+       {
+        "claim": "Authors are Courbariaux, Bengio, David",
+        "status": "verified",
+        "evidence": "The proceedings page lists Matthieu Courbariaux, Yoshua Bengio, Jean-Pierre David, in that order.",
+        "url": "https://proceedings.neurips.cc/paper/2015/hash/3e15cc11f979ed25912dff5b0669f2cd-Abstract.html"
+       },
+       {
+        "claim": "Title is 'BinaryConnect: Training Deep Neural Networks with binary weights during propagations'",
+        "status": "verified",
+        "evidence": "Proceedings title: 'BinaryConnect: Training Deep Neural Networks with binary weights during propagations'",
+        "url": "https://proceedings.neurips.cc/paper/2015/hash/3e15cc11f979ed25912dff5b0669f2cd-Abstract.html"
+       },
+       {
+        "claim": "Venue NeurIPS 2015",
+        "status": "verified",
+        "evidence": "The page states 'Advances in Neural Information Processing Systems 28 (NIPS 2015)'. The conference was called NIPS at the time.",
+        "url": "https://proceedings.neurips.cc/paper/2015/hash/3e15cc11f979ed25912dff5b0669f2cd-Abstract.html"
+       },
+       {
+        "claim": "Pages 3123-3131",
+        "status": "verified",
+        "evidence": "Official metadata: 'page_first: 3123', 'page_last: 3131', 'book: Advances in Neural Information Processing Systems'.",
+        "url": "https://papers.nips.cc/paper_files/paper/2015/file/3e15cc11f979ed25912dff5b0669f2cd-Metadata.json"
+       },
+       {
+        "claim": "arXiv version is arXiv:1511.00363",
+        "status": "verified",
+        "evidence": "arXiv 1511.00363 has the same title and authors. v1 Mon, 2 Nov 2015; v3 Mon, 18 Apr 2016. Comments: 'Accepted at NIPS 2015, 9 pages, 3 figures'.",
+        "url": "https://arxiv.org/abs/1511.00363"
+       },
+       {
+        "claim": "Official proceedings BibTeX gives volume 28, publisher and editors (used in corrected BibTeX)",
+        "status": "verified",
+        "evidence": "Official BibTeX: 'booktitle = {Advances in Neural Information Processing Systems}', 'editor = {C. Cortes and N. Lawrence and D. Lee and M. Sugiyama and R. Garnett}', 'publisher = {Curran Associates, Inc.}', 'volume = {28}', 'year = {2015}'. Its pages field is empty.",
+        "url": "https://papers.nips.cc/paper_files/paper/2015/file/3e15cc11f979ed25912dff5b0669f2cd-Bibtex.bib"
+       }
+      ],
+      "notes": "I re-checked everything independently on the proceedings page, the official Metadata.json and BibTeX files, and the arXiv abstract page. Every original status holds. BibTeX changes: I added editor and publisher, copied from the official NeurIPS BibTeX file. No existing field was wrong. That file leaves pages empty, so pages 3123--3131 come from the official Metadata.json. In the arXiv fact, I replaced the long arXiv API query URL with the abstract page I opened. The proceedings page and the official BibTeX give no DOI, so the proceedings URL and arXiv:1511.00363 serve as identifiers. The original claim gives no identifier."
+     },
+     {
+      "key": "hubara2016binarized",
+      "bibtex": "@inproceedings{hubara2016binarized,\n  author    = {Hubara, Itay and Courbariaux, Matthieu and Soudry, Daniel and El-Yaniv, Ran and Bengio, Yoshua},\n  title     = {Binarized Neural Networks},\n  booktitle = {Advances in Neural Information Processing Systems},\n  editor    = {D. Lee and M. Sugiyama and U. Luxburg and I. Guyon and R. Garnett},\n  publisher = {Curran Associates, Inc.},\n  volume    = {29},\n  pages     = {4107--4115},\n  year      = {2016},\n  url       = {https://papers.nips.cc/paper/2016/hash/d8330f857a17c53d217014ee776bfd50-Abstract.html}\n}",
+      "facts": [
+       {
+        "claim": "Authors are Hubara, Courbariaux, Soudry, El-Yaniv, Bengio (in that order)",
+        "status": "verified",
+        "evidence": "The proceedings page lists Itay Hubara, Matthieu Courbariaux, Daniel Soudry, Ran El-Yaniv, Yoshua Bengio.",
+        "url": "https://papers.nips.cc/paper/2016/hash/d8330f857a17c53d217014ee776bfd50-Abstract.html"
+       },
+       {
+        "claim": "Title is 'Binarized Neural Networks'",
+        "status": "verified",
+        "evidence": "Proceedings title: 'Binarized Neural Networks'",
+        "url": "https://papers.nips.cc/paper/2016/hash/d8330f857a17c53d217014ee776bfd50-Abstract.html"
+       },
+       {
+        "claim": "Venue NeurIPS 2016",
+        "status": "verified",
+        "evidence": "The page states 'Advances in Neural Information Processing Systems 29 (NIPS 2016)'.",
+        "url": "https://papers.nips.cc/paper/2016/hash/d8330f857a17c53d217014ee776bfd50-Abstract.html"
+       },
+       {
+        "claim": "Pages 4107-4115",
+        "status": "verified",
+        "evidence": "Official metadata: 'page_first: 4107', 'page_last: 4115'. The paper text in the same file marks Hubara and Courbariaux with '(*) Indicates equal contribution.'",
+        "url": "https://papers.nips.cc/paper_files/paper/2016/file/d8330f857a17c53d217014ee776bfd50-Metadata.json"
+       },
+       {
+        "claim": "The arXiv preprint 1602.02830 differs from the NIPS paper in title and author order",
+        "status": "verified",
+        "evidence": "arXiv 1602.02830 title: 'Binarized Neural Networks: Training Deep Neural Networks with Weights and Activations Constrained to +1 or -1'. Authors in order: Matthieu Courbariaux, Itay Hubara, Daniel Soudry, Ran El-Yaniv, Yoshua Bengio. v1 Tue, 9 Feb 2016; v3 Thu, 17 Mar 2016.",
+        "url": "https://arxiv.org/abs/1602.02830"
+       },
+       {
+        "claim": "arXiv:1602.02505, also titled 'Binarized Neural Networks', is a withdrawn earlier version",
+        "status": "verified",
+        "evidence": "Authors: Itay Hubara, Daniel Soudry, Ran El Yaniv. Comments: 'This is an obsolete version, up to date version is available here: arXiv:1602.02830'. The page states 'This paper has been withdrawn by Itay Hubara', and v3 (Thu, 10 Mar 2016) is marked withdrawn.",
+        "url": "https://arxiv.org/abs/1602.02505"
+       },
+       {
+        "claim": "Official proceedings BibTeX gives volume 29, publisher and editors (used in corrected BibTeX)",
+        "status": "verified",
+        "evidence": "Official BibTeX: 'editor = {D. Lee and M. Sugiyama and U. Luxburg and I. Guyon and R. Garnett}', 'publisher = {Curran Associates, Inc.}', 'volume = {29}', 'year = {2016}'. Its pages field is empty.",
+        "url": "https://papers.nips.cc/paper_files/paper/2016/file/d8330f857a17c53d217014ee776bfd50-Bibtex.bib"
+       }
+      ],
+      "notes": "I re-checked everything independently on the proceedings page, the official Metadata.json and BibTeX files, and the arXiv abstract pages for 1602.02830 and 1602.02505. Every original status holds. BibTeX changes: I added editor and publisher, copied from the official NeurIPS BibTeX. No existing field was wrong. The pages come from Metadata.json. In the 1602.02830 fact, I replaced the long arXiv API query URL with the abstract page. The NIPS paper marks Hubara and Courbariaux as equal contributors, which explains why the author order differs from arXiv 1602.02830 (Courbariaux first, longer title). Do not attach that arXiv id as if it had the same title and author order. arXiv:1602.02505 is withdrawn. The proceedings give no DOI."
+     },
+     {
+      "key": "li2016ternary",
+      "bibtex": "@misc{li2016ternary,\n  author        = {Li, Fengfu and Zhang, Bo and Liu, Bin},\n  title         = {Ternary Weight Networks},\n  year          = {2016},\n  eprint        = {1605.04711},\n  archivePrefix = {arXiv},\n  primaryClass  = {cs.CV},\n  doi           = {10.48550/arXiv.1605.04711},\n  url           = {https://arxiv.org/abs/1605.04711v2},\n  note          = {Version 2, 19 November 2016}\n}",
+      "facts": [
+       {
+        "claim": "Title is 'Ternary Weight Networks'",
+        "status": "verified",
+        "evidence": "arXiv title: 'Ternary Weight Networks'. The v2 PDF prints it as 'Ternary weight networks'.",
+        "url": "https://arxiv.org/abs/1605.04711"
+       },
+       {
+        "claim": "Identifier arXiv:1605.04711",
+        "status": "verified",
+        "evidence": "arXiv ID 1605.04711 [cs.CV]. DOI 10.48550/arXiv.1605.04711 resolves (HTTP 302) to arxiv.org/abs/1605.04711, the unversioned (current v3) record.",
+        "url": "https://arxiv.org/abs/1605.04711"
+       },
+       {
+        "claim": "Year 2016",
+        "status": "verified",
+        "evidence": "Submission history: v1 Mon, 16 May 2016; v2 Sat, 19 Nov 2016; v3 Sun, 20 Nov 2022.",
+        "url": "https://arxiv.org/abs/1605.04711"
+       },
+       {
+        "claim": "Authors are Fengfu Li, Bo Zhang, Bin Liu (in that order)",
+        "status": "verified",
+        "evidence": "This holds for v2 only. The v2 PDF byline reads 'Fengfu Li and Bo Zhang' (Institute of Applied Math., AMSS, CAS) and 'Bin Liu' (Moshanghua Tech Co., Ltd.), with the stamp 'arXiv:1605.04711v2 [cs.CV] 19 Nov 2016'. The v2 abstract page lists 'Fengfu Li, Bo Zhang, Bin Liu'.",
+        "url": "https://arxiv.org/pdf/1605.04711v2"
+       },
+       {
+        "claim": "Li, Zhang, Liu is the paper's current author list",
+        "status": "contradicted",
+        "evidence": "The v1 abstract page and v1 PDF list only 'Fengfu Li' and 'Bin Liu'. The current v3 (20 Nov 2022) lists 'Fengfu Li, Bin Liu, Xiaoxing Wang, Bo Zhang, Junchi Yan'; its PDF byline reads 'Fengfu Li1\u2020, Bin Liu2\u2020, Xiaoxing Wang2, Bo Zhang1\u2217, Junchi Yan2\u2217'.",
+        "url": "https://arxiv.org/abs/1605.04711"
+       },
+       {
+        "claim": "A peer-reviewed version exists (the claim gives arXiv only)",
+        "status": "verified",
+        "evidence": "Crossref: 'Ternary Weight Networks', proceedings-article in 'ICASSP 2023 - 2023 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)', pages 1-5, event in Rhodes Island, Greece, 4-10 June 2023, DOI 10.1109/ICASSP49357.2023.10094626 (resolves to ieeexplore.ieee.org/document/10094626/). Authors in order: Bin Liu, Fengfu Li, Xiaoxing Wang, Bo Zhang, Junchi Yan.",
+        "url": "https://api.crossref.org/works/10.1109/icassp49357.2023.10094626"
+       },
+       {
+        "claim": "arXiv v2 is not a NIPS 2016 proceedings paper, although its PDF footer names NIPS 2016",
+        "status": "verified",
+        "evidence": "The v2 PDF footer reads '30th Conference on Neural Information Processing Systems (NIPS 2016), Barcelona, Spain.' However, the NIPS 2016 proceedings index lists 569 paper titles and none contains 'Ternary'.",
+        "url": "https://papers.nips.cc/paper_files/paper/2016"
+       }
+      ],
+      "notes": "I re-checked everything independently on the arXiv abstract pages for v1, v2 and v3, on the v1, v2 and v3 PDFs (bylines read directly), on Crossref and at doi.org. Every original status holds, including the 'contradicted' one: the three-author list Li, Zhang, Liu belongs to v2 only. v1 had two authors, and v3 and the ICASSP 2023 paper have five. The BibTeX is unchanged and correctly pins v2. Caveat: the arXiv DOI in the BibTeX resolves to the unversioned record, which shows the five-author v3, so the v2 url field is the precise pointer. The v2 abstract page also has a stray byline, 'by Fengfu Li and 1 other authors', while listing three names; the v2 PDF confirms three. I added one fact: the v2 PDF carries a NIPS 2016 style footer, but the paper is not in the NIPS 2016 proceedings, so do not cite it as NIPS 2016. If a peer-reviewed source is preferred, cite the ICASSP 2023 paper (DOI 10.1109/ICASSP49357.2023.10094626) with its five authors. Its author order (Bin Liu first) comes only from the publisher's Crossref deposit: IEEE Xplore returned HTTP 202 with an empty body to my requests, so I could not check the order on the typeset paper. The arXiv comments field reads '5 pages, 3 fitures, conference' (sic)."
+     },
+     {
+      "key": "mcculloch1943logical",
+      "bibtex": "@article{mcculloch1943logical,\n  author  = {McCulloch, Warren S. and Pitts, Walter},\n  title   = {A logical calculus of the ideas immanent in nervous activity},\n  journal = {Bulletin of Mathematical Biophysics},\n  volume  = {5},\n  number  = {4},\n  pages   = {115--133},\n  year    = {1943},\n  month   = dec,\n  doi     = {10.1007/BF02478259}\n}",
+      "facts": [
+       {
+        "claim": "Authors are Warren S. McCulloch and Walter Pitts",
+        "status": "verified",
+        "evidence": "Springer page metadata: citation_author 'McCulloch, Warren S.' and 'Pitts, Walter'. Crossref gives the same order.",
+        "url": "https://link.springer.com/article/10.1007/BF02478259"
+       },
+       {
+        "claim": "Title is 'A logical calculus of the ideas immanent in nervous activity'",
+        "status": "verified",
+        "evidence": "citation_title: 'A logical calculus of the ideas immanent in nervous activity'",
+        "url": "https://link.springer.com/article/10.1007/BF02478259"
+       },
+       {
+        "claim": "Bulletin of Mathematical Biophysics 5: 115-133",
+        "status": "verified",
+        "evidence": "citation_journal_title 'The bulletin of mathematical biophysics'; citation_journal_abbrev 'Bulletin of Mathematical Biophysics'; citation_volume 5; citation_issue 4; citation_firstpage 115; citation_lastpage 133.",
+        "url": "https://link.springer.com/article/10.1007/BF02478259"
+       },
+       {
+        "claim": "Year 1943",
+        "status": "verified",
+        "evidence": "The Springer page says 'Published: December 1943'. Crossref gives published-print 1943-12.",
+        "url": "https://api.crossref.org/works/10.1007/BF02478259"
+       },
+       {
+        "claim": "DOI 10.1007/BF02478259",
+        "status": "verified",
+        "evidence": "citation_doi '10.1007/BF02478259'. A Crossref record exists, and doi.org resolves (HTTP 302) to link.springer.com/article/10.1007/BF02478259.",
+        "url": "https://api.crossref.org/works/10.1007/BF02478259"
+       },
+       {
+        "claim": "The paper describes networks of threshold units (all-or-none behaviour)",
+        "status": "verified",
+        "evidence": "Springer abstract: 'Because of the \u201call-or-none\u201d character of nervous activity, neural events and the relations among them can be treated by means of propositional logic.'",
+        "url": "https://link.springer.com/article/10.1007/BF02478259"
+       },
+       {
+        "claim": "The paper gives each neuron a firing threshold",
+        "status": "verified",
+        "evidence": "Full text (OCR scan): 'At any instant a neuron has some threshold, which excitation must exceed to initiate an impulse.' Assumption 2: 'A certain fixed number of synapses must be excited within the period of latent addition in order to excite a neuron at any time'.",
+        "url": "https://jontallen.ece.illinois.edu/uploads/498-NS.S21/McCulloch-Pitts-1943-neural-networks-ocr.pdf"
+       }
+      ],
+      "notes": "I re-checked everything independently. Every original status holds, and the BibTeX is unchanged. A plain fetch of the Springer page only redirected to a cookie and login step (HTTP 303 to idp.springer.com), so I read the page's citation metadata through a cookie-enabled request instead. Crossref and doi.org agree with it. The publisher's full text is paywalled, so the threshold quotes come from an OCR scan of the 1943 article on a University of Illinois course page, not from the publisher. I searched that scan's text and found both passages verbatim."
+     },
+     {
+      "key": "kingma2015adam",
+      "bibtex": "@inproceedings{kingma2015adam,\n  author        = {Kingma, Diederik P. and Ba, Jimmy},\n  title         = {Adam: A Method for Stochastic Optimization},\n  booktitle     = {3rd International Conference on Learning Representations ({ICLR} 2015)},\n  address       = {San Diego},\n  month         = may,\n  year          = {2015},\n  eprint        = {1412.6980},\n  archivePrefix = {arXiv},\n  url           = {https://arxiv.org/abs/1412.6980}\n}",
+      "facts": [
+       {
+        "claim": "Authors are Diederik P. Kingma and Jimmy Ba",
+        "status": "verified",
+        "evidence": "arXiv lists 'Diederik P. Kingma, Jimmy Ba'.",
+        "url": "https://arxiv.org/abs/1412.6980"
+       },
+       {
+        "claim": "Title is 'Adam: A Method for Stochastic Optimization'",
+        "status": "verified",
+        "evidence": "arXiv title: 'Adam: A Method for Stochastic Optimization'",
+        "url": "https://arxiv.org/abs/1412.6980"
+       },
+       {
+        "claim": "Identifier arXiv:1412.6980",
+        "status": "verified",
+        "evidence": "v1 Mon, 22 Dec 2014; latest v9 Mon, 30 Jan 2017. Primary category cs.LG.",
+        "url": "https://arxiv.org/abs/1412.6980"
+       },
+       {
+        "claim": "Venue ICLR 2015",
+        "status": "verified",
+        "evidence": "arXiv comments: 'Published as a conference paper at the 3rd International Conference for Learning Representations, San Diego, 2015'.",
+        "url": "https://arxiv.org/abs/1412.6980"
+       },
+       {
+        "claim": "ICLR 2015 accepted it (conference track)",
+        "status": "verified",
+        "evidence": "Under the heading 'Main Conference - Poster Presentations': 'Adam: A Method for Stochastic Optimization, Jimmy Ba and Diederik Kingma'.",
+        "url": "https://iclr.cc/archive/www/doku.php%3Fid=iclr2015:accepted-main.html"
+       },
+       {
+        "claim": "ICLR 2015 date and place (used in BibTeX)",
+        "status": "verified",
+        "evidence": "ICLR 2015 page: 'May 7 - 9, 2015', 'The Hilton San Diego Resort & Spa'.",
+        "url": "https://iclr.cc/archive/www/doku.php%3Fid=iclr2015:main.html"
+       }
+      ],
+      "notes": "I re-checked everything independently on the arXiv abstract page, the arXiv API record and the archived ICLR 2015 pages. I parsed those pages' HTML myself to confirm the section heading and the dates. Every original status holds, and the BibTeX is unchanged. The ICLR accepted-papers list gives the authors in reverse order ('Jimmy Ba and Diederik Kingma'), but the paper and arXiv put Kingma first, so keep Kingma, Ba. The arXiv comment says 'for' where the conference name has 'on'. I found no formal proceedings volume or publisher DOI, so the arXiv id is the identifier. DBLP was blocked by a bot challenge, so I could not compare its booktitle string."
+     },
+     {
+      "key": "cho2014learning",
+      "bibtex": "@inproceedings{cho2014learning,\n  author        = {Cho, Kyunghyun and van Merri{\\\"e}nboer, Bart and Gulcehre, Caglar and Bahdanau, Dzmitry and Bougares, Fethi and Schwenk, Holger and Bengio, Yoshua},\n  title         = {Learning Phrase Representations using {RNN} Encoder--Decoder for Statistical Machine Translation},\n  editor        = {Moschitti, Alessandro and Pang, Bo and Daelemans, Walter},\n  booktitle     = {Proceedings of the 2014 Conference on Empirical Methods in Natural Language Processing ({EMNLP})},\n  month         = oct,\n  year          = {2014},\n  address       = {Doha, Qatar},\n  publisher     = {Association for Computational Linguistics},\n  pages         = {1724--1734},\n  doi           = {10.3115/v1/D14-1179},\n  url           = {https://aclanthology.org/D14-1179/},\n  eprint        = {1406.1078},\n  archivePrefix = {arXiv}\n}",
+      "facts": [
+       {
+        "claim": "Authors are Cho et al.",
+        "status": "verified",
+        "evidence": "ACL Anthology: Kyunghyun Cho, Bart van Merri\u00ebnboer, Caglar Gulcehre, Dzmitry Bahdanau, Fethi Bougares, Holger Schwenk, Yoshua Bengio.",
+        "url": "https://aclanthology.org/D14-1179/"
+       },
+       {
+        "claim": "Title is 'Learning Phrase Representations using RNN Encoder-Decoder for Statistical Machine Translation'",
+        "status": "verified",
+        "evidence": "The official title uses an en dash: 'Learning Phrase Representations using RNN Encoder\u2013Decoder for Statistical Machine Translation'. The arXiv title uses a hyphen.",
+        "url": "https://aclanthology.org/D14-1179/"
+       },
+       {
+        "claim": "Venue EMNLP 2014",
+        "status": "verified",
+        "evidence": "Paper footer: 'Proceedings of the 2014 Conference on Empirical Methods in Natural Language Processing (EMNLP), pages 1724\u20131734, October 25-29, 2014, Doha, Qatar.'",
+        "url": "https://aclanthology.org/D14-1179.pdf"
+       },
+       {
+        "claim": "DOI 10.3115/v1/D14-1179",
+        "status": "verified",
+        "evidence": "ACL Anthology lists DOI 10.3115/v1/D14-1179. Crossref gives pages 1724-1734 and publisher Association for Computational Linguistics, and doi.org resolves (HTTP 302) to aclweb.org/anthology/D14-1179.",
+        "url": "https://api.crossref.org/works/10.3115/v1/D14-1179"
+       },
+       {
+        "claim": "arXiv version is arXiv:1406.1078",
+        "status": "verified",
+        "evidence": "arXiv 1406.1078 has the same title (with a hyphen) and the same seven authors, with 'Bart van Merrienboer' spelled without the diaeresis. v1 Tue, 3 Jun 2014; v3 Wed, 3 Sep 2014. Comments: 'EMNLP 2014'.",
+        "url": "https://arxiv.org/abs/1406.1078"
+       },
+       {
+        "claim": "The paper introduces the GRU",
+        "status": "verified",
+        "evidence": "Section 2.3, 'Hidden Unit that Adaptively Remembers and Forgets': 'In addition to a novel model architecture, we also propose a new type of hidden unit (f in Eq. (1)) that has been motivated by the LSTM unit but is much simpler to compute and implement.' The unit has a reset gate r and an update gate z. The strings 'GRU' and 'gated recurrent' never occur in the paper text.",
+        "url": "https://aclanthology.org/D14-1179.pdf"
+       },
+       {
+        "claim": "The name 'gated recurrent unit (GRU)' comes from later work",
+        "status": "verified",
+        "evidence": "Chung, Gulcehre, Cho, Bengio, arXiv:1412.3555 (11 Dec 2014): 'another type of recurrent unit, to which we refer as a gated recurrent unit (GRU), was proposed by Cho et al. [2014]'. Their reference list resolves 'Cho et al. [2014]' to arXiv:1409.1259 ('On the properties of neural machine translation: Encoder-decoder approaches'), not to the EMNLP paper.",
+        "url": "https://arxiv.org/pdf/1412.3555v1"
+       },
+       {
+        "claim": "arXiv:1409.1259 (Cho, van Merrienboer, Bahdanau, Bengio; SSST-8 workshop, Sept 2014) credits the gated unit to the EMNLP paper",
+        "status": "verified",
+        "evidence": "'Recently, in (Cho et al., 2014) a new activation function for RNNs was proposed. The new activation function augments the usual logistic sigmoid activation function with two gating units called reset, r, and update, z, gates.' The reference list resolves this Cho et al., 2014 to 'Learning phrase representations using rnn encoder-decoder for statistical machine translation'.",
+        "url": "https://arxiv.org/pdf/1409.1259"
+       }
+      ],
+      "notes": "I re-checked everything independently: the ACL Anthology page and its BibTeX, the paper PDF (text extracted and searched), Crossref, doi.org, and the arXiv pages for 1406.1078, 1412.3555 and 1409.1259. Every original status holds, and the BibTeX is unchanged: it matches the ACL Anthology BibTeX, including van Merri{\\\"e}nboer and Encoder--Decoder. One correction to the evidence: Chung et al. 2014, which coined or popularised the name GRU, attribute the unit to arXiv:1409.1259, not directly to this EMNLP paper. arXiv:1409.1259 in turn credits the reset/update-gate unit to this EMNLP paper, which was posted earlier (arXiv v1, 3 Jun 2014). So 'introduces the GRU' is accurate in substance, but the paper never uses the name. If the report says who named it, cite Chung et al. (arXiv:1412.3555) and do not claim that Chung et al. cite this paper directly. Crossref and arXiv spell the name 'van Merrienboer' without the diaeresis; the ACL Anthology uses 'van Merri\u00ebnboer'."
+     },
+     {
+      "key": "neftci2019surrogate",
+      "bibtex": "@article{neftci2019surrogate,\n  author        = {Neftci, Emre O. and Mostafa, Hesham and Zenke, Friedemann},\n  title         = {Surrogate Gradient Learning in Spiking Neural Networks: Bringing the Power of Gradient-Based Optimization to Spiking Neural Networks},\n  journal       = {IEEE Signal Processing Magazine},\n  volume        = {36},\n  number        = {6},\n  pages         = {51--63},\n  year          = {2019},\n  month         = nov,\n  doi           = {10.1109/MSP.2019.2931595},\n  eprint        = {1901.09948},\n  archivePrefix = {arXiv}\n}",
+      "facts": [
+       {
+        "claim": "Authors are Emre O. Neftci, Hesham Mostafa, Friedemann Zenke",
+        "status": "verified",
+        "evidence": "Crossref authors: Emre O. Neftci; Hesham Mostafa; Friedemann Zenke.",
+        "url": "https://api.crossref.org/works/10.1109/MSP.2019.2931595"
+       },
+       {
+        "claim": "Title is 'Surrogate Gradient Learning in Spiking Neural Networks'",
+        "status": "verified",
+        "evidence": "This is the arXiv title. The journal title adds a subtitle: 'Surrogate Gradient Learning in Spiking Neural Networks: Bringing the Power of Gradient-Based Optimization to Spiking Neural Networks'.",
+        "url": "https://api.crossref.org/works/10.1109/MSP.2019.2931595"
+       },
+       {
+        "claim": "IEEE Signal Processing Magazine 36(6), 2019",
+        "status": "verified",
+        "evidence": "Crossref: container 'IEEE Signal Processing Magazine', volume 36, issue 6, pages 51-63, published-print 2019-11, publisher IEEE.",
+        "url": "https://api.crossref.org/works/10.1109/MSP.2019.2931595"
+       },
+       {
+        "claim": "DOI 10.1109/MSP.2019.2931595; arXiv 1901.09948",
+        "status": "verified",
+        "evidence": "A Crossref record exists for 10.1109/msp.2019.2931595, and doi.org resolves (HTTP 302) to ieeexplore.ieee.org/document/8891809/. arXiv 1901.09948 lists the same three authors: v1 Mon, 28 Jan 2019; v2 Fri, 3 May 2019. The arXiv page shows no journal-ref.",
+        "url": "https://arxiv.org/abs/1901.09948"
+       },
+       {
+        "claim": "The paper covers surrogate gradients for networks with step nonlinearities",
+        "status": "verified",
+        "evidence": "'S(U(t)) = \u0398(U(t) \u2212 \u03d1), whose derivative is zero everywhere except at U = \u03d1, where it is ill defined'; 'The same issue occurs in binary neurons'; 'each occurrence of the derivative of the spiking nonlinearity is replaced by the derivative of a smooth function'. \u0398 is defined as the Heaviside step function.",
+        "url": "https://arxiv.org/pdf/1901.09948v2"
+       }
+      ],
+      "notes": "I re-checked everything independently. Every original status holds, and the BibTeX is unchanged. In the DOI/arXiv fact, I replaced the long arXiv API query URL with the arXiv abstract page. The content quotes come from arXiv v2 (text extracted from the PDF), not from the IEEE typeset version. Authors, venue, pages, year and DOI come from Crossref, the publisher's deposit, plus doi.org. IEEE Xplore returned HTTP 202 with an empty body, and the author-accepted-manuscript link in Crossref led to an IEEE login page. The claim's short title lacks the journal subtitle: use the full title for the magazine version, or the short title when citing arXiv."
+     },
+     {
+      "key": "williams1990efficient",
+      "bibtex": "@article{williams1990efficient,\n  author  = {Williams, Ronald J. and Peng, Jing},\n  title   = {An Efficient Gradient-Based Algorithm for On-Line Training of Recurrent Network Trajectories},\n  journal = {Neural Computation},\n  volume  = {2},\n  number  = {4},\n  pages   = {490--501},\n  year    = {1990},\n  month   = dec,\n  doi     = {10.1162/neco.1990.2.4.490}\n}",
+      "facts": [
+       {
+        "claim": "Authors are Ronald J. Williams and Jing Peng",
+        "status": "verified",
+        "evidence": "Crossref authors: Ronald J. Williams; Jing Peng. The author's own publication list reads 'Williams, R. J. and Peng, J. (1990).'",
+        "url": "https://api.crossref.org/works/10.1162/neco.1990.2.4.490"
+       },
+       {
+        "claim": "Title is 'An efficient gradient-based algorithm for on-line training of recurrent network trajectories'",
+        "status": "verified",
+        "evidence": "Crossref title: 'An Efficient Gradient-Based Algorithm for On-Line Training of Recurrent Network Trajectories'.",
+        "url": "https://api.crossref.org/works/10.1162/neco.1990.2.4.490"
+       },
+       {
+        "claim": "Neural Computation 2(4), 1990",
+        "status": "verified",
+        "evidence": "Crossref: Neural Computation, volume 2, issue 4, pages 490-501, published-print 1990-12, publisher MIT Press - Journals.",
+        "url": "https://api.crossref.org/works/10.1162/neco.1990.2.4.490"
+       },
+       {
+        "claim": "DOI 10.1162/neco.1990.2.4.490",
+        "status": "verified",
+        "evidence": "doi.org resolves (HTTP 302) to direct.mit.edu/neco/article/2/4/490-501/5561, and the Crossref record exists.",
+        "url": "https://api.crossref.org/works/10.1162/neco.1990.2.4.490"
+       },
+       {
+        "claim": "The paper concerns truncated backpropagation through time",
+        "status": "verified",
+        "evidence": "Abstract (Crossref deposit): 'A novel variant of the familiar backpropagation-through-time approach to training recurrent networks is described. ... This algorithm can be viewed as a cross between epochwise backpropagation through time ... and the widely used on-line gradient approximation technique of truncated backpropagation through time.'",
+        "url": "https://api.crossref.org/works/10.1162/neco.1990.2.4.490"
+       },
+       {
+        "claim": "Author's own listing agrees on journal, volume and pages",
+        "status": "verified",
+        "evidence": "'Publications of Ronald J. Williams Available For Downloading': 'Williams, R. J. and Peng, J. (1990). An efficient gradient-based algorithm for on-line training of recurrent network trajectories. Neural Computation, 2, 490-501.'",
+        "url": "https://www.khoury.northeastern.edu/home/rjw/pubs.html"
+       }
+      ],
+      "notes": "I re-checked everything independently against Crossref (the MIT Press deposit), doi.org and the author's own publication page. Every original status holds, and the BibTeX is unchanged. The MIT Press article page returned HTTP 403. Scope caveat: the abstract calls truncated BPTT an existing, 'widely used' technique and presents a new hybrid of it with epochwise BPTT. Cite this paper for a variant of truncated BPTT or for the on-line BPTT algorithm, not as the origin of truncated BPTT."
+     }
+    ]
+   }
+  },
+  {
+   "key": "neighbours",
+   "data": {
+    "citations": [
+     {
+      "key": "sammyuri2025craftgpt",
+      "bibtex": "@misc{sammyuri2025craftgpt,\n  author       = {{sammyuri}},\n  title        = {{CraftGPT}: Small language model built in {Minecraft}},\n  year         = {2025},\n  month        = sep,\n  howpublished = {GitHub repository, \\url{https://github.com/sammyuri/craftgpt}},\n  note         = {MIT License; repository created and both commits dated 28 September 2025. Showcase video: ``I built ChatGPT with Minecraft redstone!'' (YouTube channel sammyuri, published 28 September 2025), \\url{https://www.youtube.com/watch?v=VaeI9YgE1o8}}\n}\n\n@misc{sammyuri2025craftgptvideo,\n  author       = {{sammyuri}},\n  title        = {I built {ChatGPT} with {Minecraft} redstone!},\n  year         = {2025},\n  month        = sep,\n  howpublished = {YouTube video, \\url{https://www.youtube.com/watch?v=VaeI9YgE1o8}},\n  note         = {Published 28 September 2025. The video description gives the parameter count, build volume, weight precision and response time}\n}",
+      "facts": [
+       {
+        "claim": "CraftGPT is a small language model built to run in Minecraft, published by sammyuri on GitHub under the MIT license",
+        "status": "verified",
+        "evidence": "Repo About: \"Small language model built in Minecraft.\" README: \"A small language model built to run in Minecraft, trained on the [TinyChat dataset]...\". The sidebar and the GitHub search API both give the license as MIT.",
+        "url": "https://github.com/sammyuri/craftgpt"
+       },
+       {
+        "claim": "Year 2025",
+        "status": "verified",
+        "evidence": "Commits page: \"Commits on Sep 28, 2025\", with two commits by sammyuri, \"Upload files\" and \"Initial commit\". GitHub search API: created 2025-09-28T13:23:19Z. The showcase video's watch page gives \"publishDate\":\"2025-09-28T11:00:34-07:00\".",
+        "url": "https://github.com/sammyuri/craftgpt/commits/main"
+       },
+       {
+        "claim": "Parameter count 5,087,280 (about 5 million)",
+        "status": "verified",
+        "evidence": "Author's video description: \"The model has 5,087,280 parameters\". The README gives no count, but emulator.py's shapes reproduce the figure exactly: 1920x240 token embedding (460,800) + 64x240 position embedding (15,360) + 6 blocks x 691,680 (four 240x240 attention matrices, 240x960 and 960x240 MLP matrices, two 240-element LayerNorm scales, no biases) + 240 (final LayerNorm) + 1920x240 untied lm_head (460,800) = 5,087,280.",
+        "url": "https://www.youtube.com/watch?v=VaeI9YgE1o8"
+       },
+       {
+        "claim": "Vocabulary size 1,920 tokens",
+        "status": "verified",
+        "evidence": "emulator.py: \"VOCAB_SIZE = 1920\". The token embedding is loaded from 60 files x 32 rows = 1,920 rows. Video description: \"vocabulary of 1920 tokens\". Caveat: tokens.txt has only 1,906 lines (checked with wc -l). That the other 14 rows are padding is an inference; the author does not say so.",
+        "url": "https://raw.githubusercontent.com/sammyuri/craftgpt/main/emulator.py"
+       },
+       {
+        "claim": "Architecture: 6-layer GPT-style transformer, embedding 240, 5 heads, 64-token context",
+        "status": "verified",
+        "evidence": "emulator.py: \"LAYERS = 6\", \"HEADS = 5\", \"EMBED_SIZE = 240\", \"assert(0 <= pos < 64)\". Each Block applies ln_1 then attention, and ln_2 then a ReLU MLP, each followed by a residual add (GPT-2-style pre-LayerNorm). Video description: \"embedding dimension of 240 ... consists of 6 layers. The context window size is 64 tokens\". README: \"a very small context window of only 64 tokens\".",
+        "url": "https://raw.githubusercontent.com/sammyuri/craftgpt/main/emulator.py"
+       },
+       {
+        "claim": "Training data: TinyChat dataset",
+        "status": "verified",
+        "evidence": "README: \"trained on the [TinyChat dataset](https://huggingface.co/datasets/starhopp3r/TinyChat)\". Video description: \"trained in Python on the TinyChat dataset of basic English conversations\". The Hugging Face dataset card calls it a \"Synthetic Short Chat Conversations Dataset using BASIC English.\" The dataset is TinyChat, not TinyStories.",
+        "url": "https://github.com/sammyuri/craftgpt"
+       },
+       {
+        "claim": "Most weights are 8-bit; embeddings and LayerNorm are stored at higher precision",
+        "status": "verified",
+        "evidence": "Video description: \"Most weights were quantized to 8 bits, although the embedding and LayerNorm weights are stored at 18 and 24 bits respectively.\" emulator.py agrees. Attention, MLP and lm_head weights are read 1 byte each (f.read(1)) and decoded as a sign bit plus a 7-bit code. Embedding values are read as 3 bytes and sign-extended from 18 bits. LayerNorm values are read as 3 bytes. Arithmetic uses FIXED_POINT_SIZE = 24.",
+        "url": "https://www.youtube.com/watch?v=VaeI9YgE1o8"
+       },
+       {
+        "claim": "Physical size 1,020 x 260 x 1,656 blocks (a bounding volume of about 439 million block positions)",
+        "status": "verified",
+        "evidence": "Video description: \"The build occupies a volume of 1020x260x1656 blocks.\" 1020 x 260 x 1656 = 439,171,200 is our own arithmetic. It is the bounding box, air included, not a count of placed blocks. The README gives no size.",
+        "url": "https://www.youtube.com/watch?v=VaeI9YgE1o8"
+       },
+       {
+        "claim": "Built with vanilla redstone mechanics",
+        "status": "verified",
+        "evidence": "README: \"It's built using vanilla redstone mechanics, and should work in vanilla\".",
+        "url": "https://github.com/sammyuri/craftgpt"
+       },
+       {
+        "claim": "No command blocks or data packs",
+        "status": "verified",
+        "evidence": "Video description, first line: \"I built a small language model in Minecraft using no command blocks or datapacks!\" It also says \"the Distant Horizons mod was used to capture footage of the whole build\", so a mod was used only for filming.",
+        "url": "https://www.youtube.com/watch?v=VaeI9YgE1o8"
+       },
+       {
+        "claim": "Response time: hours even on the accelerated MCHPRS server; over 10 years at normal tick rate",
+        "status": "verified",
+        "evidence": "README: \"Even with MCHPRS it can still take hours to generate a response\"; \"Wait a couple hours for the response to be generated\"; in vanilla \"it could take upwards of 10 years to generate a response without increasing the tick rate\".",
+        "url": "https://github.com/sammyuri/craftgpt"
+       },
+       {
+        "claim": "About 2 hours per response at about 40,000x tick rate via MCHPRS",
+        "status": "verified",
+        "evidence": "Video description: \"It can produce a response in about 2 hours when the tick rate is increased using MCHPRS (Minecraft High Performance Redstone Server) to about 40,000x speed.\" This is consistent with the README's vanilla figure: 2 h x 40,000 is about 9 years.",
+        "url": "https://www.youtube.com/watch?v=VaeI9YgE1o8"
+       },
+       {
+        "claim": "Showcase video 'I built ChatGPT with Minecraft redstone!' by sammyuri",
+        "status": "verified",
+        "evidence": "YouTube oEmbed: {\"title\":\"I built ChatGPT with Minecraft redstone!\",\"author_name\":\"sammyuri\"}. The watch page (https://www.youtube.com/watch?v=VaeI9YgE1o8) gives publishDate 2025-09-28T11:00:34-07:00. Its description links \"Emulator, weights and guide to running the model: https://github.com/sammyuri/craftgpt\". The README refers to \"the showcase video\".",
+        "url": "https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=VaeI9YgE1o8&format=json"
+       },
+       {
+        "claim": "Running it needs at least 32 GB RAM and MCHPRS for Minecraft 1.20.4, with plot scale 7",
+        "status": "verified",
+        "evidence": "README: \"at least 32GB of RAM to even load the server, but ideally you'd want 64GB or more\"; \"set the plot scale to 7\"; \"Log on to MCHPRS (version 1.20.4)\". The MCHPRS README (https://github.com/MCHPR/MCHPRS) reads \"A Minecraft 1.20.4 creative server built for redstone\". So 1.20.4 is the Minecraft version, not an MCHPRS release number.",
+        "url": "https://github.com/sammyuri/craftgpt"
+       }
+      ],
+      "notes": "Changes from the previous version. (1) The YouTube watch page loaded on one request, and its full description was read; later YouTube requests got a CAPTCHA. The description is the author's own primary source. Three claims therefore move from unverifiable to verified: the 1020x260x1656-block volume, 'no command blocks or datapacks', and about 2 hours at about 40,000x on MCHPRS. (2) Those claims, and the parameter-count claim, now cite the video page instead of 80.lv, Decrypt and a tollbit.theregister.com address. The secondary press was not re-read, and no claim now rests on it. (3) The precision evidence now quotes the author (embedding 18 bits, LayerNorm 24 bits); emulator.py agrees. (4) The unchecked remark 'press coverage starts 29 Sep 2025 (Decrypt)' was dropped. The year now rests on the commits page, the GitHub search API creation time and the video publish date. (5) The MCHPRS claim was reworded: 1.20.4 is the Minecraft version MCHPRS serves. (6) The size claim was reworded to make clear that 439,171,200 is a bounding volume. (7) The architecture claim now cites emulator.py, the only source for HEADS = 5. (8) BibTeX: added month = sep and the video publish date. Added a second record, sammyuri2025craftgptvideo, because several facts now cite the video description. emulator.py and tokens.txt were read as text and never run. Suggested wording: a 5,087,280-parameter, 6-layer GPT-style transformer (d = 240, 5 heads, 1,920-token vocabulary, 64-token context) trained on TinyChat. It is built from vanilla redstone with no command blocks or data packs, fills a 1020 x 260 x 1656-block volume, and takes about 2 hours per reply at about 40,000x speed on MCHPRS."
+     },
+     {
+      "key": "springer2021hard",
+      "bibtex": "@inproceedings{springer2021hard,\n  author        = {Springer, Jacob M. and Kenyon, Garrett T.},\n  title         = {It's Hard for Neural Networks to Learn the {Game of Life}},\n  booktitle     = {2021 International Joint Conference on Neural Networks (IJCNN)},\n  year          = {2021},\n  month         = jul,\n  pages         = {1--8},\n  publisher     = {IEEE},\n  address       = {Shenzhen, China},\n  doi           = {10.1109/IJCNN52387.2021.9534060},\n  eprint        = {2009.01398},\n  archivePrefix = {arXiv},\n  primaryClass  = {cs.LG}\n}",
+      "facts": [
+       {
+        "claim": "Authors Jacob M. Springer and Garrett T. Kenyon; title 'It's Hard for Neural Networks to Learn the Game of Life'; arXiv:2009.01398",
+        "status": "verified",
+        "evidence": "arXiv abstract page: Title \"It's Hard for Neural Networks To Learn the Game of Life\"; Authors: Jacob M. Springer, Garrett T. Kenyon. Crossref gives the same two authors for the IJCNN version.",
+        "url": "https://arxiv.org/abs/2009.01398"
+       },
+       {
+        "claim": "arXiv preprint submitted 3 Sep 2020 (one version), 12 pages, 6 figures, cs.LG",
+        "status": "verified",
+        "evidence": "\"[v1] Thu, 3 Sep 2020 00:47:08 UTC (2,026 KB)\", the only version listed. Comments: \"12 pages, 6 figures\". Subjects: Machine Learning (cs.LG); Machine Learning (stat.ML). No Journal-ref is listed.",
+        "url": "https://arxiv.org/abs/2009.01398"
+       },
+       {
+        "claim": "Published at IJCNN 2021",
+        "status": "verified",
+        "evidence": "Crossref: type proceedings-article; title \"It's Hard for Neural Networks to Learn the Game of Life\"; container-title \"2021 International Joint Conference on Neural Networks (IJCNN)\"; publisher IEEE; page \"1-8\"; event location \"Shenzhen, China\", 2021-07-18 to 2021-07-22; DOI 10.1109/ijcnn52387.2021.9534060.",
+        "url": "https://api.crossref.org/works/10.1109%2FIJCNN52387.2021.9534060"
+       },
+       {
+        "claim": "The DOI resolves to IEEE Xplore document 9534060",
+        "status": "verified",
+        "evidence": "doi.org returns HTTP 302 with Location: https://ieeexplore.ieee.org/document/9534060/",
+        "url": "https://doi.org/10.1109/IJCNN52387.2021.9534060"
+       },
+       {
+        "claim": "Main finding: small networks trained to predict Life rarely converge",
+        "status": "verified",
+        "evidence": "Abstract: \"We find that networks of this architecture trained on this task rarely converge.\"",
+        "url": "https://arxiv.org/abs/2009.01398"
+       }
+      ],
+      "notes": "No BibTeX changes. Every field matches Crossref: title, both authors, booktitle, IEEE, pages 1-8, Shenzhen, China, July 2021, and the DOI. Re-checked on the arXiv abstract page, the Crossref API and the doi.org redirect. The IEEE Xplore page again returned no content to WebFetch, and the Semantic Scholar API returned HTTP 429, so neither was used. arXiv capitalizes 'To' in the title; the IEEE/Crossref record uses 'to'. Cite the IJCNN version and keep the arXiv eprint as an open-access pointer."
+     },
+     {
+      "key": "berkovich2025lifegpt",
+      "bibtex": "@article{berkovich2025lifegpt,\n  author        = {Berkovich, Jaime A. and Buehler, Markus J.},\n  title         = {{LifeGPT}: topology-agnostic generative pretrained transformer model for cellular automata},\n  journal       = {npj Artificial Intelligence},\n  volume        = {1},\n  number        = {1},\n  pages         = {23},\n  year          = {2025},\n  month         = sep,\n  doi           = {10.1038/s44387-025-00014-w},\n  eprint        = {2409.12182},\n  archivePrefix = {arXiv},\n  primaryClass  = {cs.AI}\n}",
+      "facts": [
+       {
+        "claim": "LifeGPT by Jaime A. Berkovich and Markus J. Buehler, arXiv:2409.12182, 2024",
+        "status": "verified",
+        "evidence": "arXiv: \"LifeGPT: Topology-Agnostic Generative Pretrained Transformer Model for Cellular Automata\"; Authors: Jaime A. Berkovich, Markus J. Buehler. v1 Tue, 3 Sep 2024; v2 Thu, 17 Oct 2024. Primary subject Artificial Intelligence (cs.AI). arXiv DOI 10.48550/arXiv.2409.12182. No journal-ref is listed.",
+        "url": "https://arxiv.org/abs/2409.12182"
+       },
+       {
+        "claim": "A transformer trained to simulate Conway's Game of Life",
+        "status": "verified",
+        "evidence": "Journal abstract: \"We introduce LifeGPT, a decoder-only generative pretrained transformer (GPT) model with rotary positional embedding (RoPE) and forgetful causal masking (FCM), capable of computing a single-timestep global state transition in Life on a toroidal grid without prior knowledge of grid size or boundary conditions.\" Body: \"predict the outcomes of Life, played on a 32 \u00d7 32 toroidal grid\".",
+        "url": "https://www.nature.com/articles/s44387-025-00014-w"
+       },
+       {
+        "claim": "A peer-reviewed version exists: npj Artificial Intelligence 1, article 23 (2025)",
+        "status": "verified",
+        "evidence": "Crossref: journal-article in \"npj Artificial Intelligence\", volume 1, issue 1, article-number 23, published-online 2025-09-01, DOI 10.1038/s44387-025-00014-w, license CC BY-NC-ND 4.0. The article page reads \"npj Artif. Intell. 1, 23 (2025)\" and \"Received: 21 February 2025 Accepted: 08 June 2025 Published: 01 September 2025\".",
+        "url": "https://api.crossref.org/works/10.1038%2Fs44387-025-00014-w"
+       },
+       {
+        "claim": "'Or other cellular automata': multi-rule CA work is a separate follow-up (AutomataGPT)",
+        "status": "verified",
+        "evidence": "arXiv:2506.17333, \"AutomataGPT: Forecasting and Ruleset Inference for Two-Dimensional Cellular Automata\", by Jaime A. Berkovich, Noah S. David and Markus J. Buehler. Submitted 19 Jun 2025 (v1 only); primary cs.LG. The abstract describes \"a decoder-only transformer pretrained on around 1 million simulated trajectories\" spanning 100 distinct 2D binary deterministic CA rules on toroidal grids.",
+        "url": "https://arxiv.org/abs/2506.17333"
+       }
+      ],
+      "notes": "BibTeX: added month = sep. All other fields match Crossref and the nature.com citation meta tags: npj Artificial Intelligence, vol. 1, issue 1, article 23, 2025, DOI 10.1038/s44387-025-00014-w, authors Berkovich, Jaime A. and Buehler, Markus J. The belief (Berkovich and Buehler, arXiv, 2024) is right for the preprint, but the version of record is the September 2025 journal article. The arXiv page has no journal-ref pointing to it; the titles and authors match. The 32x32 toroidal grid, previously only a WebFetch summary, is now quoted from the article body. The paper also says its 'training and testing data only encompass 2 \u00d7 2, 4 \u00d7 4, 8 \u00d7 8, 16 \u00d7 16, and 32 \u00d7 32 toroidal grids'. LifeGPT itself is about Conway's Life. Multi-rule CA modelling is in the separate AutomataGPT preprint. WebFetch of nature.com hit an authorization redirect, so the page was fetched with curl and read as text."
+     },
+     {
+      "key": "radcliffe2024lifetransformer",
+      "bibtex": "@misc{radcliffe2024lifetransformer,\n  author       = {Radcliffe, Sidney},\n  title        = {Transformer neural net learns to run {Conway's Game of Life} just from examples},\n  year         = {2024},\n  month        = jul,\n  howpublished = {Blog post, \\url{https://sidsite.com/posts/life-transformer/}},\n  note         = {Code: \\url{https://github.com/sradc/life-transformer}}\n}\n\n@misc{cgollm2026,\n  author       = {{12leocheung}},\n  title        = {{CGOL-LM}},\n  year         = {2026},\n  howpublished = {GitHub repository, \\url{https://github.com/12leocheung/CGOL-LM}},\n  note         = {Repository description: ``A small-scale experiment to see if a hybrid architecture of Conways Game of Life and Hyper-Dimensional Computing can be used to make a Language Model.''}\n}",
+      "facts": [
+       {
+        "claim": "'life-transformer' is a GitHub repository: github.com/sradc/life-transformer",
+        "status": "verified",
+        "evidence": "GitHub search API: sradc/life-transformer, description \"Transformer neural net learns to run Conway's Game of Life just from examples, https://sidsite.com/posts/life-transformer/\", created 2024-07-07T21:29:33Z, 13 stars, Jupyter Notebook. README: \"This code accompanies the blog post: https://sidsite.com/posts/life-transformer/\".",
+        "url": "https://github.com/sradc/life-transformer"
+       },
+       {
+        "claim": "Owner sradc is Sidney Radcliffe, who wrote the accompanying blog post (7 July 2024)",
+        "status": "verified",
+        "evidence": "Blog post \"Transformer neural net learns to run Conway's Game of Life just from examples\": \"Published: Jul 7, 2024 Last edited: May 18, 2025\". The site footer names Sidney Radcliffe with the handle sradc, and the post links github.com/sradc/life-transformer.",
+        "url": "https://sidsite.com/posts/life-transformer/"
+       },
+       {
+        "claim": "What life-transformer does: a simplified transformer learns Life's update rule from random examples",
+        "status": "verified",
+        "evidence": "Blog: \"We find that a highly simplified transformer neural network is able to compute Conway's Game of Life, just from being trained on examples of the game\". \"Life grids are generated randomly, to provide a limitless source of training pairs, (life_grid, next_life_grid)\". \"the model consistently achieves perfect accuracy (100%) when tasked with predicting the next state of entirely new, randomly generated Life grids\". \"The largest grid size we successfully trained was 16x16.\"",
+        "url": "https://sidsite.com/posts/life-transformer/"
+       },
+       {
+        "claim": "'CGOL-LM' is a GitHub repository: github.com/12leocheung/CGOL-LM",
+        "status": "verified",
+        "evidence": "GitHub search API: 12leocheung/CGOL-LM, description \"A small-scale experiment to see if a hybrid architecture of Conways Game of Life and Hyper-Dimensional Computing can be used to make a Language Model.\", created 2026-09-06T05:20:55Z, 0 stars, license MIT, Python. The repo page shows \"3 Commits\".",
+        "url": "https://api.github.com/search/repositories?q=CGOL-LM+in:name"
+       },
+       {
+        "claim": "What CGOL-LM does: a gradient-free hyperdimensional-computing word model with a Life-inspired grid rule",
+        "status": "verified",
+        "evidence": "README: \"Instead of gradient descent and matrix multiplication, CGOL-LM represents each word as a high-dimensional bipolar vector and places it on a 2D grid\" (d = 10000). Each word moves one cell per epoch toward its semantic group's centroid, \"but only if none of its known next-words ... are already sitting in an adjacent cell\". \"Text is then generated by walking across that grid\". Status: \"an early-stage, working prototype ... no beam search, no perplexity evaluation\".",
+        "url": "https://github.com/12leocheung/CGOL-LM"
+       }
+      ],
+      "notes": "No BibTeX changes. Both repositories exist; the README of each was re-read as text. life-transformer (owner sradc, Sidney Radcliffe, July 2024) is the code for a blog post. In it, a highly simplified transformer learns Life's one-step update from randomly generated example grids, reaches 100% accuracy on new random grids, and trained successfully up to 16x16. CGOL-LM (owner 12leocheung, created 6 Sep 2026) is an experimental, gradient-free, word-level language model. It uses hyperdimensional computing (10,000-dimensional bipolar vectors) and a 'Game-of-Life-inspired' movement rule that arranges words on a grid. The rule has no B3/S23 birth/survival counts and no neural network, so CGOL-LM is not a precedent for a language model running inside a Life pattern. The author's own suggested citation, on both the README and the blog, uses a different title ('Training a Simple Transformer Neural Net on Conway's Game of Life') and misspells the author as 'Radclffe, Sidney'. The BibTeX keeps the post's displayed title and the correct spelling. For CGOL-LM, the GitHub sidebar and search API show an MIT license, but the README says 'No license file is currently included in this repository.' No real name is given, so the handle is used as author."
+     },
+     {
+      "key": "kilcher2021minecraftnn",
+      "bibtex": "@misc{kilcher2021minecraftnn,\n  author       = {Kilcher, Yannic},\n  title        = {minecraft-neural-network: Analog neural network implemented in {Minecraft} redstone, including backpropagation and gradient descent},\n  year         = {2021},\n  howpublished = {GitHub repository, \\url{https://github.com/yk/minecraft-neural-network}},\n  note         = {Minecraft 1.16.5 world files. Accompanying video: ``I BUILT A NEURAL NETWORK IN MINECRAFT \\textbar{} Analog Redstone Network w/ Backprop \\& Optimizer (NO MODS)'', YouTube, \\url{https://www.youtube.com/watch?v=7OdhtAiPfWY}}\n}\n\n@misc{leamoon2022stochasticnet,\n  author       = {{leamoon}},\n  title        = {{StochasticNet}},\n  year         = {2022},\n  howpublished = {GitHub repository, \\url{https://github.com/leamoon/StochasticNet}},\n  note         = {Stochastic-computing network code, part of a pure-redstone convolutional neural network (LeNet-5 architecture) recognizing 15$\\times$15 handwritten digits in {Minecraft}. Video on Bilibili, published 1 July 2022: \\url{https://www.bilibili.com/video/BV1yv4y1u7ZX/}. A YouTube copy by the channel Cohomology0 (relation to the authors not confirmed): \\url{https://www.youtube.com/watch?v=xnnrk_6k480}}\n}",
+      "facts": [
+       {
+        "claim": "Yannic Kilcher's video 'I BUILT A NEURAL NETWORK IN MINECRAFT | Analog Redstone Network w/ Backprop & Optimizer (NO MODS)'",
+        "status": "verified",
+        "evidence": "YouTube oEmbed: title \"I BUILT A NEURAL NETWORK IN MINECRAFT | Analog Redstone Network w/ Backprop & Optimizer (NO MODS)\", author_name \"Yannic Kilcher\", author_url https://www.youtube.com/@YannicKilcher.",
+        "url": "https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=7OdhtAiPfWY&format=json"
+       },
+       {
+        "claim": "Kilcher's world files: analog redstone network with backpropagation and gradient descent, Minecraft 1.16.5, 2021",
+        "status": "verified",
+        "evidence": "Repo description: \"Analog neural network implemented in minecraft redstone, including backpropagation and gradient descent.\" README: \"The files in this repository are Minecraft 1.16.5 worlds and are in order of how I built the network.\" GitHub search API: created 2021-04-14T12:14:54Z. The github.com/yk profile's display name is Yannic Kilcher.",
+        "url": "https://github.com/yk/minecraft-neural-network"
+       },
+       {
+        "claim": "Upload date of Kilcher's video",
+        "status": "unverifiable",
+        "evidence": "oEmbed gives no date. The watch page returned Google's 'unusual traffic' CAPTCHA page, the Wayback Machine could not be reached through this session's proxy, and a Class Central listing returned HTTP 403. Only the repository creation date (2021-04-14, GitHub search API) is confirmed.",
+        "url": "https://www.youtube.com/watch?v=7OdhtAiPfWY"
+       },
+       {
+        "claim": "2022 redstone CNN for handwritten digits (StochasticNet)",
+        "status": "verified",
+        "evidence": "README: \"This project is the part of the redstonic convolutional neural network in Minecraft. We built the world first redstonic convolutional neural network, the task being the recognition of 15\u00d715 hand-written digits. LeNet-5 as its architecture, the network can achieve an accuracy up to 80%.\" It uses \"the stochastic computing\". \"The recognition time is 5 minutes per figure theoretically\", but \"the real running time exceeds 20 minutes\". GitHub search API: created 2022-01-24T12:59:08Z, license MIT.",
+        "url": "https://github.com/leamoon/StochasticNet"
+       },
+       {
+        "claim": "Bilibili video of the redstone CNN, 1 July 2022",
+        "status": "verified",
+        "evidence": "Title \"\u3010Minecraft\u3011\u4e16\u754c\u9996\u4e2a\u7eaf\u7ea2\u77f3\u795e\u7ecf\u7f51\u7edc\uff01\u771f\u6b63\u7684\u7ea2\u77f3\u4eba\u5de5\u667a\u80fd(\u4e2d\u6587/English)(4K)\", uploader \u8fb0\u5360\u9ccc\u5934, published \"2022-07-01 22:25:00\". The description says \"\u8fd9\u5927\u6982\u662f\u4e16\u754c\u4e0a\u7b2c\u4e00\u4e2a\u7eaf\u7ea2\u77f3\u7684\u795e\u7ecf\u7f51\u7edc\uff08\u6392\u9664\u4e00\u4e9b\u53ea\u6709\u4e09\u4e94\u4e2a\u795e\u7ecf\u5143\u7684\u73a9\u5177\uff09\" (\"probably the world's first pure-redstone neural network, excluding toys with only three to five neurons\") and \"\u9879\u76ee\u4ee3\u7801\u5c06\u4e0a\u4f20\u81f3\uff1ahttps://github.com/leamoon/StochasticNet\" (\"the project code will be uploaded to\" that repository).",
+        "url": "https://www.bilibili.com/video/BV1yv4y1u7ZX/"
+       },
+       {
+        "claim": "YouTube upload of the redstone CNN video",
+        "status": "verified",
+        "evidence": "YouTube oEmbed: title \"\u3010Minecraft\u3011World first pure redstone convolutional neural network (\u4e2d\u6587/English)(4K)\", author_name \"Cohomology0\". Only the title and channel are verified. Whether this channel belongs to the builders could not be confirmed, because the watch page was blocked by a CAPTCHA.",
+        "url": "https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=xnnrk_6k480&format=json"
+       }
+      ],
+      "notes": "This entry holds two BibTeX records, kilcher2021minecraftnn and leamoon2022stochasticnet. Both projects predate CraftGPT (September 2025). (1) Yannic Kilcher's analog redstone network trains in-game with backpropagation and gradient descent; its world files are for Minecraft 1.16.5 and the repository dates from April 2021. (2) The 2022 pure-redstone LeNet-5-style CNN uses stochastic computing to recognize 15x15 handwritten digits; its Bilibili video is dated 1 July 2022 and its code repository was created in January 2022. Changes: (a) The Bilibili-GitHub link is now confirmed in both directions: the video description points to github.com/leamoon/StochasticNet, and the README links the Bilibili video. The YouTube channel Cohomology0 is still unconfirmed, and the BibTeX note now says so. (b) The README quote now uses its own '15\u00d715'. (c) The leamoon note now describes StochasticNet as the stochastic-computing code that is 'part of' the redstone CNN project, which is how its README puts it. The '|' in Kilcher's video title is now \\textbar{}, so it renders correctly in OT1-encoded LaTeX. (d) The earlier remark about a 2019 command-block digit recognizer covered by Gigazine was never checked against a primary source, so it was removed. (e) 'World first' is the builders' own claim, and their Bilibili description hedges it ('probably', excluding toys with three to five neurons). Kilcher's April 2021 network came earlier. The Kilcher video's upload date remains unverifiable."
+     }
+    ]
+   }
+  }
+ ],
+ "prior": {
+  "searches_run": [
+   "WebSearch (general web): \"neural network built as a pattern in Conway's Game of Life\" -> only networks that learn or represent Life (arXiv 2408.12778, 2009.01398, 1809.02942, janbogar, ConwayNet)",
+   "WebSearch: \"perceptron Game of Life glider logic gates\" -> glider logic gates only (Rennard cs/0406009, Carlini blog, arXiv 2504.00263); no perceptron",
+   "WebSearch: \"language model running inside Game of Life pattern\" -> Lisp in Life (closest), LifeGPT (opposite direction); no LM in Life",
+   "WebSearch: \"\\\"GPT\\\" in Game of Life cellular automaton pattern Golly transformer implemented with gliders\" -> LifeGPT, AutomataGPT (opposite direction)",
+   "WebSearch: \"conwaylife.com forums neural network perceptron pattern\" -> no relevant forum thread surfaced",
+   "WebSearch: \"neural net built in Golly Game of Life\" -> only networks that learn Life",
+   "WebSearch: \"site:github.com neural network implemented in Conway's Game of Life gliders Golly pattern\" -> only repos that train networks to predict Life",
+   "WebSearch: \"Hacker News neural network inside Game of Life\" -> bdtechtalks/Springer-Kenyon coverage only",
+   "WebSearch: \"reddit r/cellular_automata neural network built in Game of Life\" -> no Reddit results returned",
+   "WebSearch: \"reddit r/GameOfLife perceptron OR \\\"neural network\\\" made of gliders\" -> no Reddit results returned",
+   "WebSearch: \"youtube \\\"neural network\\\" running in Conway's Game of Life computer\" -> no matching video",
+   "WebSearch: \"Quest for Tetris Game of Life computer neural network program\" -> QFT repo; no NN link",
+   "WebSearch: \"site:conwaylife.com neural network\" and \"site:conwaylife.com perceptron\" -> site operator not honored; no conwaylife pages",
+   "WebSearch: \"arxiv threshold logic neuron implemented with glider streams Game of Life universal computer\" -> Baumgarten & Bornholdt 2112.05558 (gliders inside a threshold network, reverse direction)",
+   "WebSearch restricted to conwaylife.com: \"neural network pattern\" -> only Brian's Brain (different CA) and unrelated pages",
+   "WebSearch restricted to conwaylife.com: \"perceptron neuron machine learning Life pattern\" -> nothing relevant",
+   "WebSearch restricted to conwaylife.com: \"machine learning AI inside Life circuitry thread\" -> circuitry threads, APGsembly/GPC page; no NN",
+   "WebSearch restricted to conwaylife.com: \"\\\"neural net\\\" Life forum thread\" -> 'how about a sir robin synthesis?' (NN proposed as a search heuristic, not in Life)",
+   "WebSearch restricted to conwaylife.com: \"\\\"machine learning\\\" OR \\\"language model\\\" OR GPT forums viewtopic\" -> passing mentions only (GPT-4 writing a Makefile, apgsearch self-optimisation)",
+   "Direct fetch of LifeWiki Special:Search and the conwaylife.com forum search.php for 'neural network' -> HTTP 403 (Cloudflare challenge); not searchable",
+   "WebSearch: \"Lisp in Life woodrush Game of Life Lisp interpreter QFT\" -> Lisp in Life (analogue)",
+   "WebSearch (extended): \"\\\"Game of Life\\\" perceptron Golly pattern glider guns weights threshold\" -> nothing on perceptrons",
+   "WebSearch: \"MNIST digit classifier implemented as a Conway's Game of Life pattern\" -> only neural CA and ConwayNet; no Life-pattern classifier",
+   "WebSearch: \"transformer OR LLM \\\"inside Conway's Game of Life\\\"\" -> LifeGPT, AutomataGPT only",
+   "Hacker News Algolia API: query 'neural network game of life' (50 hits) -> learning/simulating Life stories and a 2023 'Cellular FPGA' text post; no NN built in Life",
+   "Hacker News Algolia API: 'perceptron \"game of life\"' -> 14 hits, none relevant",
+   "Hacker News Algolia API: '\"neural network\" \"in the game of life\" gliders' -> 0 hits",
+   "Hacker News Algolia API: 'neural' within the Dave Greene AMA (story 40131597) -> 2 comments, about NNs applied to Life search, not built in Life",
+   "WebSearch restricted to news.ycombinator.com: \"neural network implemented in Game of Life\" -> transformer learns Life (2025), Lisp in Life thread, Dave Greene AMA",
+   "GitHub (gh search repos): '\"neural network\" \"game of life\"' (60 results) -> all networks that learn, play or reverse Life, or CA-as-NN",
+   "GitHub (gh search repos): 'perceptron \"game of life\" glider', 'neural network golly pattern', 'neural network in game of life gliders', 'game of life computer neural network', 'perceptron golly', 'neuron conway life rle' -> no relevant repos",
+   "GitHub (gh search repos): 'perceptron conway', 'neural network glider logic', 'game of life circuit neural', 'game of life language model pattern', 'gpt game of life pattern', 'neural network golly' -> only ECE210-ttsky (perceptron hardware for Life, opposite direction)",
+   "GitHub (gh search code): 'neural extension:rle', '\"neural network\" extension:rle', 'perceptron extension:rle', 'language model extension:rle', 'neural extension:mc', 'perceptron extension:mc', 'neural network \"rule = B3/S23\"' -> no Life pattern files implementing networks (.mc hits were other languages)",
+   "GitHub (gh search code): '\"import golly\" neural', '\"import golly\" perceptron', 'golly neuron glider', '\"lifelib\" neural network pattern', 'hashlife perceptron' -> irrelevant word-list noise",
+   "WebSearch: \"run neural network on Quest for Tetris computer QFTASM ELVM Game of Life\" -> nothing on NNs run on QFT",
+   "WebSearch: \"llama2.c OR \\\"neural network\\\" compiled to Game of Life pattern ELVM woodrush\" -> nothing",
+   "WebSearch: \"\\\"I built a neural network\\\" \\\"Game of Life\\\" youtube gliders\" -> nothing relevant",
+   "WebSearch: \"CraftGPT sammyuri language model Minecraft redstone\" -> CraftGPT (LM in Minecraft redstone, other substrate)",
+   "WebSearch: \"Hopfield OR \\\"spiking neural network\\\" OR \\\"binary neural network\\\" implemented in Conway's Game of Life glider streams\" -> nothing in Life",
+   "WebSearch (extended): \"\\\"Game of Life\\\" \\\"neural network\\\" built from glider guns eaters reflectors \\\"in Life\\\" 2025 OR 2026\" -> Loizeau GOL computer, LifeWiki status page; no NN",
+   "WebSearch (extended): \"\\\"first\\\" neural network running entirely in Conway's Game of Life pattern Golly 2026\" -> nothing",
+   "WebSearch: \"\\\"Show HN\\\" Game of Life computer runs neural network OR perceptron OR \\\"language model\\\"\" -> nothing",
+   "WebSearch: \"\\\"Game of Life\\\" majority gate OR \\\"threshold gate\\\" glider stream weighted sum counter pattern\" -> Carlini gates; majority-gate adder in B2/S2345 (not B3/S23)",
+   "WebSearch: \"Mart\u00ednez Adamatzky Morita Margenstern majority gates binary adder Life-like rule B2/S2345 computation with competing patterns\" -> arXiv 1106.3046, UC 2010 majority adder",
+   "WebSearch: \"Differentiable Logic Cellular Automata Game of Life Google research 2025\" -> arXiv 2506.04912 (opposite direction)",
+   "WebSearch restricted to youtube.com: \"neural network built inside Conway's Game of Life\" -> Rendell UTM video, Loizeau computer videos, Life in life; no NN",
+   "WebSearch restricted to youtube.com: \"perceptron Game of Life gliders\" -> generic glider videos only",
+   "WebSearch restricted to youtube.com: \"language model OR GPT running in Conway's Game of Life Golly\" -> LifeGPT talk, Lisp interpreter video; no LM in Life",
+   "WebSearch restricted to reddit.com: \"Game of Life neural network pattern gliders\" -> FAILED: reddit.com not accessible to the search tool",
+   "WebFetch of reddit.com/r/cellular_automata search -> FAILED: tool cannot fetch reddit.com",
+   "arXiv search UI (all fields): '\"game of life\" perceptron' -> 0 results",
+   "arXiv search UI (abstracts): '\"game of life\" \"neural network\"' -> 12 results, none builds a network inside Life",
+   "arXiv search UI (abstracts): '\"game of life\" \"language model\"' -> 4 results, none builds an LM inside Life",
+   "arXiv export API queries -> FAILED (timeout, then HTTP 429)",
+   "WebFetch codegolf.stackexchange.com (QFT answer) -> FAILED: tool cannot fetch that domain"
+  ],
+  "items": [
+   {
+    "title": "The Quest for Tetris (QFT) - GitHub repository README",
+    "url": "https://github.com/QuestForTetris/QFT",
+    "date": "Commits visible from 2017-07-30 to 2021-04-12 (GitHub commits page); the README itself is undated",
+    "what": "[Analogue: programmable computer in Life] README: \"The Quest for Tetris is an ongoing attempt to create a programmable computer in Conway's Game of Life.\" The repo holds Varlife.rule, Varlife2RLE.py and metafier scripts, and it says nothing about neural networks. The LifeWiki QFT page (HTTP 403) and the Code Golf SE answer (fetch blocked) could not be opened.",
+    "runs_inside_life": true,
+    "is_neural_or_lm": false,
+    "checked_by_opening": true
+   },
+   {
+    "title": "Building A Working Game Of Tetris In Conway's Game Of Life (Hackaday, secondary source)",
+    "url": "https://hackaday.com/2017/09/17/building-a-working-game-of-tetris-in-conways-game-of-life",
+    "date": "2017-09-17",
+    "what": "[Analogue, SECONDARY source, used because codegolf.stackexchange.com could not be fetched] Hackaday: \"They built a RISC computer out of Game of Life elements, as well as am [sic] assembler and compiler for it\", using OTCA metapixels. Neither the article nor its comments mention neural networks.",
+    "runs_inside_life": true,
+    "is_neural_or_lm": false,
+    "checked_by_opening": true
+   },
+   {
+    "title": "Lisp in Life (woodrush blog post)",
+    "url": "https://woodrush.github.io/blog/posts/2022-01-12-lisp-in-life.html",
+    "date": "2022-01-12",
+    "what": "[Analogue: program interpreter in Life] \"Lisp in Life is a Lisp interpreter implemented in Conway's Game of Life\". The author calls it, to their knowledge, \"the first time a high-level programming language was interpreted in Conway's Game of Life.\" It runs on a QFT-derived CPU, compiled with an extended ELVM through VarLife, and its print.lisp run takes about 6 hours in Life. No neural networks are mentioned.",
+    "runs_inside_life": true,
+    "is_neural_or_lm": false,
+    "checked_by_opening": true
+   },
+   {
+    "title": "woodrush/lisp-in-life - GitHub README",
+    "url": "https://github.com/woodrush/lisp-in-life",
+    "date": "2022 (per the companion blog post; README undated)",
+    "what": "[Analogue] A C Lisp interpreter is \"compiled to an assembly language for a CPU architecture implemented in the Game of Life\" via an extended ELVM, and \"each VarLife cell is mapped to an OTCA Metapixel\" (2048x2048 Life cells; one VarLife generation is 35,328 Life generations). print.lisp takes 382.415 minutes in Life. No neural networks are mentioned.",
+    "runs_inside_life": true,
+    "is_neural_or_lm": false,
+    "checked_by_opening": true
+   },
+   {
+    "title": "A Simple CPU on the Game of Life - Part 4 (Nicholas Carlini)",
+    "url": "https://nicholas.carlini.com/writing/2021/unlimited-register-machine-game-of-life.html",
+    "date": "2021-12-30",
+    "what": "[Analogue: CPU in Life] Builds \"a (2-stage pipelined) unlimited register machine\" from Life logic gates, with 16 four-bit registers and a ROM of up to 128 instructions. The demo program factors 15. No neural networks are mentioned.",
+    "runs_inside_life": true,
+    "is_neural_or_lm": false,
+    "checked_by_opening": true
+   },
+   {
+    "title": "Digital Logic Gates on Conway's Game of Life - Part 1 (Nicholas Carlini)",
+    "url": "https://nicholas.carlini.com/writing/2020/digital-logic-game-of-life.html",
+    "date": "2020-04-01",
+    "what": "[Analogue: logic gates in Life] Builds \"standard basic digital logic gates (e.g., AND / OR / NOT gates)\", a crossover, a duplicator and a four-bit adder, with the stated goal of emulating an Intel 4004. No neural networks are mentioned.",
+    "runs_inside_life": true,
+    "is_neural_or_lm": false,
+    "checked_by_opening": true
+   },
+   {
+    "title": "Multiplexing Circuits on the Game of Life - Part 5 (Nicholas Carlini)",
+    "url": "https://nicholas.carlini.com/writing/2022/multiplexing-circuits-game-of-life.html",
+    "date": "2022-02-27",
+    "what": "[Analogue: circuit in Life] A \"Fibonacci counter circuit\" with registers, adders and seven-segment displays, built in Life. No neural networks are mentioned.",
+    "runs_inside_life": true,
+    "is_neural_or_lm": false,
+    "checked_by_opening": true
+   },
+   {
+    "title": "Nicolas Loizeau - GOL computer",
+    "url": "https://www.nicolasloizeau.com/gol-computer",
+    "date": "undated on page (the YouTube video 'Game of life: programmable computer' by Nicolas Loizeau was confirmed only by title and author)",
+    "what": "[Analogue: programmable computer in Life] A computer built from glider logic gates, meant to \"illustrate the Turing completeness of game of life with a more impressive example\". It has a memory of \"64 memory units in 8 lines and 8 columns\" and is programmed with a Golly Python script, assembly.py. No neural networks are mentioned.",
+    "runs_inside_life": true,
+    "is_neural_or_lm": false,
+    "checked_by_opening": true
+   },
+   {
+    "title": "GOL in GOL in HOL: Verified Circuits in Conway's Game of Life (Myreen & Carneiro)",
+    "url": "https://arxiv.org/abs/2504.00263",
+    "date": "2025-03-31 (arXiv v1, 'submitted to ITP 2025'; a LIPIcs ITP 2025 PDF appeared in search results but was not opened)",
+    "what": "[Analogue: formally verified Life circuitry] The authors \"build an implementation of GOL within GOL, via logic circuits, fully formally verified within the HOL4 theorem prover\", giving a verified \"GOL in GOL compiler\". No neural networks are mentioned.",
+    "runs_inside_life": true,
+    "is_neural_or_lm": false,
+    "checked_by_opening": true
+   },
+   {
+    "title": "Implementation of Logical Functions in the Game of Life (J.-P. Rennard)",
+    "url": "https://arxiv.org/abs/cs/0406009",
+    "date": "2004-06-04",
+    "what": "[Analogue: glider-stream logic] \"We show how to construct the basic logical operations, AND, OR, NOT in space-time configurations of the cellular automaton\", with a \"binary adder, realized via collision of glider streams.\" No neural networks are mentioned.",
+    "runs_inside_life": true,
+    "is_neural_or_lm": false,
+    "checked_by_opening": true
+   },
+   {
+    "title": "Paul Rendell - Turing machine / Universal Turing machine in Conway's Game of Life",
+    "url": "http://rendell-attic.org/gol/tm.htm",
+    "date": "unverifiable (search snippets say the universal TM was designed in 2010)",
+    "what": "[Analogue: Turing machine in Life] UNVERIFIABLE: rendell-attic.org returned HTTP 503 twice, and the Springer book page redirected to a login. Only the YouTube title 'Game of Life - Universal Turing Machine' (channel TheCommuator) was confirmed, via oEmbed.",
+    "runs_inside_life": true,
+    "is_neural_or_lm": false,
+    "checked_by_opening": false
+   },
+   {
+    "title": "APGsembly / General purpose calculator (LifeWiki)",
+    "url": "https://conwaylife.com/wiki/APGsembly",
+    "date": "unverifiable",
+    "what": "[Analogue: programmable calculator in Life] Search snippet only: the GPC is a Turing-complete circuit built in Life and programmed in APGsembly. NOT OPENED: conwaylife.com returned HTTP 403 (Cloudflare challenge).",
+    "runs_inside_life": true,
+    "is_neural_or_lm": false,
+    "checked_by_opening": false
+   },
+   {
+    "title": "CraftGPT (sammyuri) - small language model in Minecraft redstone",
+    "url": "https://github.com/sammyuri/craftgpt",
+    "date": "README undated; news coverage dated late Sep to early Oct 2025 (e.g. a The Register URL dated 2025/10/02, not opened)",
+    "what": "[Closest NN analogue, DIFFERENT substrate: Minecraft, not Life] README: \"A small language model built to run in Minecraft, trained on the TinyChat dataset\", \"built using vanilla redstone mechanics\", with a 64-token context, and with MCHPRS \"it can still take hours to generate a response.\" The README does not state the parameter count; the ~5 million figure comes from a secondary headline (Tom's Hardware).",
+    "runs_inside_life": false,
+    "is_neural_or_lm": true,
+    "checked_by_opening": true
+   },
+   {
+    "title": "Computation with competing patterns in Life-like automaton (Martinez, Adamatzky, Morita, Margenstern)",
+    "url": "https://arxiv.org/abs/1106.3046",
+    "date": "2011-06-15 (arXiv); chapter in Game of Life Cellular Automata, Springer 2010, pp. 547-572",
+    "what": "[Threshold-logic analogue, DIFFERENT rule B2/S2345, not B3/S23] \"Implementations of logical gates and binary adders are illustrated explicitly.\" A related UC 2010 paper on a majority-gate adder in B2/S2345, reportedly following a NOT-MAJORITY design by Minsky, was seen only in search snippets. Its Springer and UWE pages were not opened (redirect or 403).",
+    "runs_inside_life": false,
+    "is_neural_or_lm": false,
+    "checked_by_opening": true
+   },
+   {
+    "title": "Universal computation using localized limit-cycle attractors in neural networks (Baumgarten & Bornholdt)",
+    "url": "https://arxiv.org/abs/2112.05558",
+    "date": "2021-12-10",
+    "what": "[Reverse analogue: Life-style glider computing inside a threshold network] \"interacting localized attractors in threshold networks can result in universal computation\". Gliders and glider guns are activity patterns in a 2D random threshold network, not in Life.",
+    "runs_inside_life": false,
+    "is_neural_or_lm": true,
+    "checked_by_opening": true
+   },
+   {
+    "title": "Conway's FPGA game of logical life with Neural Nets (HN text post by daly)",
+    "url": "https://news.ycombinator.com/item?id=36399767",
+    "date": "2023-06-20",
+    "what": "[Proposal, not B3/S23] A text post proposing a 'Cellular FPGA' of lookup-table cells that could host neural networks. It notes that \"People have created a whole CPU in the game\" but builds nothing in Life. It was read through the HN Algolia API.",
+    "runs_inside_life": false,
+    "is_neural_or_lm": true,
+    "checked_by_opening": true
+   },
+   {
+    "title": "Dave Greene (dvgrn) comment in HN AMA on Conway's Game of Life",
+    "url": "https://news.ycombinator.com/item?id=40148636",
+    "date": "2024-04-24",
+    "what": "[Context: NNs applied to Life search] \"Game of Life problems seem to be highly resistant to neural-net types of solutions.\" It discusses training NNs to recognize spaceships, not building NNs in Life. It was read through the HN Algolia API.",
+    "runs_inside_life": false,
+    "is_neural_or_lm": true,
+    "checked_by_opening": true
+   },
+   {
+    "title": "It's Hard for Neural Networks To Learn the Game of Life (Springer & Kenyon)",
+    "url": "https://arxiv.org/abs/2009.01398",
+    "date": "2020-09 (arXiv v1; the arXiv listing and the abstract-page summary disagreed between 2 and 3 Sep 2020)",
+    "what": "[Opposite direction: NN learns Life] Small CNNs are \"trained to predict n steps of the two-dimensional cellular automaton Conway's Game of Life\"; networks of the minimal architecture \"rarely converge.\"",
+    "runs_inside_life": false,
+    "is_neural_or_lm": true,
+    "checked_by_opening": true
+   },
+   {
+    "title": "Cellular automata as convolutional neural networks (W. Gilpin)",
+    "url": "https://arxiv.org/abs/1809.02942",
+    "date": "2018-09-09 (Phys. Rev. E 100, 032402, 2019)",
+    "what": "[Opposite direction: CA represented as a CNN] \"We show that any CA may readily be represented using a convolutional neural network with a network-in-network architecture.\"",
+    "runs_inside_life": false,
+    "is_neural_or_lm": true,
+    "checked_by_opening": true
+   },
+   {
+    "title": "LifeGPT: Topology-Agnostic Generative Pretrained Transformer Model for Cellular Automata (Berkovich & Buehler)",
+    "url": "https://arxiv.org/abs/2409.12182",
+    "date": "2024-09-03 (v1; revised 2024-10-17)",
+    "what": "[Opposite direction: transformer simulates Life] A decoder-only GPT that can \"simulate Life on a toroidal grid with no prior knowledge on the size of the grid.\"",
+    "runs_inside_life": false,
+    "is_neural_or_lm": true,
+    "checked_by_opening": true
+   },
+   {
+    "title": "AutomataGPT: Forecasting and Ruleset Inference for Two-Dimensional Cellular Automata",
+    "url": "https://arxiv.org/abs/2506.17333",
+    "date": "2025-06-19",
+    "what": "[Opposite direction] \"a decoder-only transformer pretrained on around 1 million simulated trajectories\" spanning 100 2D binary CA rules.",
+    "runs_inside_life": false,
+    "is_neural_or_lm": true,
+    "checked_by_opening": true
+   },
+   {
+    "title": "Differentiable Logic Cellular Automata: From Game of Life to Pattern Generation (Miotti, Niklasson, Randazzo, Mordvintsev)",
+    "url": "https://arxiv.org/abs/2506.04912",
+    "date": "2025-06-05",
+    "what": "[Opposite direction: learned logic-gate circuit computes the Life rule] The first milestone listed is \"fully learning the rules of Conway's Game of Life\" with differentiable logic gate networks. The learned circuit implements the Life rule and is not itself a Life pattern.",
+    "runs_inside_life": false,
+    "is_neural_or_lm": true,
+    "checked_by_opening": true
+   },
+   {
+    "title": "Transformer neural net learns to run Conway's Game of Life just from examples (sidsite)",
+    "url": "https://sidsite.com/posts/life-transformer/",
+    "date": "2024-07-07 (edited 2025-05-18; HN submission 2025-05-17)",
+    "what": "[Opposite direction] \"a highly simplified transformer neural network is able to compute Conway's Game of Life.\"",
+    "runs_inside_life": false,
+    "is_neural_or_lm": true,
+    "checked_by_opening": true
+   },
+   {
+    "title": "Neural networks vs Conway's Game of Life (Jan Bogar)",
+    "url": "https://janbogar.github.io/nn-vs-conway",
+    "date": "2020-09-23",
+    "what": "[Opposite direction] A PyTorch network whose weights are \"set by hand, so it perfectly emulates the rules of the game\", plus attempts to train one from random initialization.",
+    "runs_inside_life": false,
+    "is_neural_or_lm": true,
+    "checked_by_opening": true
+   },
+   {
+    "title": "Learning Game of Life with a Convolutional Neural Network (Daniel Rapp)",
+    "url": "https://danielrapp.github.io/cnn-gol/",
+    "date": "undated on page (HN submission 2015-09-29)",
+    "what": "[Opposite direction] A ConvNetJS CNN (20 ReLU 3x3 filters plus a linear output) that learns to output the next Life generation.",
+    "runs_inside_life": false,
+    "is_neural_or_lm": true,
+    "checked_by_opening": true
+   },
+   {
+    "title": "AaronLS/CellularAutomataAsNeuralNetwork",
+    "url": "https://github.com/AaronLS/CellularAutomataAsNeuralNetwork",
+    "date": "undated (README cites .NET 1.1 / VS 2003, later tested with VS 2012)",
+    "what": "[Opposite direction: Life rule run as a neural network] It runs Life where \"internally cells states are represented as neuron firing states\" and rules are \"converted to neuron waits and firing function thresholds.\"",
+    "runs_inside_life": false,
+    "is_neural_or_lm": true,
+    "checked_by_opening": true
+   },
+   {
+    "title": "AyeayeTheAwesome/ECE210-ttsky - perceptron-powered Game of Life (Tiny Tapeout Verilog)",
+    "url": "https://github.com/AyeayeTheAwesome/ECE210-ttsky",
+    "date": "repo last updated 2026-03-07 (GitHub search metadata)",
+    "what": "[Opposite direction: hardware] \"These verilog files and tiny-tapeout components create a perceptron-powered version of Conway's Game of Life!\" It is a 3x3 grid in which each cell is a perceptron.",
+    "runs_inside_life": false,
+    "is_neural_or_lm": true,
+    "checked_by_opening": true
+   },
+   {
+    "title": "Data-Centric Approach to Constrained Machine Learning: A Case Study on Conway's Game of Life (Bibin & Dereventsov)",
+    "url": "https://arxiv.org/abs/2408.12778",
+    "date": "2024-08-23",
+    "what": "[Opposite direction] \"training a minimal architecture network to learn the transition rules of Game of Life for a given number of steps ahead\". The '23 trainable parameters' figure came from a search snippet of the PDF, not from the abstract.",
+    "runs_inside_life": false,
+    "is_neural_or_lm": true,
+    "checked_by_opening": true
+   },
+   {
+    "title": "ConwayNet: ... Game-of-Life-Inspired Lateral Inhibition in Artificial Neural Networks (Cohen & Gilmore)",
+    "url": "https://arxiv.org/abs/2611.10760",
+    "date": "2026-11-07",
+    "what": "[Opposite direction: Life-inspired layer in ordinary ANNs] \"a lateral inhibition in neural networks based on continuous Game-of-Life rules\". It is not a Life pattern.",
+    "runs_inside_life": false,
+    "is_neural_or_lm": true,
+    "checked_by_opening": true
+   },
+   {
+    "title": "conwaylife.com forum thread 'how about a sir robin synthesis?'",
+    "url": "https://conwaylife.com/forums/viewtopic.php?p=57435",
+    "date": "unverifiable (snippet suggests a January 2021 post)",
+    "what": "[Context: NN proposed as a search heuristic] Snippet: a search metric \"sounds almost exactly like a good problem for a deep-learning neural net\". NOT OPENED: HTTP 403 (Cloudflare challenge).",
+    "runs_inside_life": false,
+    "is_neural_or_lm": true,
+    "checked_by_opening": false
+   },
+   {
+    "title": "conwaylife.com forum thread 'ChatGPT 3.5 and Google Bard on Life'",
+    "url": "https://conwaylife.com/forums/viewtopic.php?p=206342",
+    "date": "unverifiable",
+    "what": "[Context] Known from its search-result title only; it appears to discuss what chatbots say about Life. NOT OPENED: HTTP 403 (Cloudflare challenge).",
+    "runs_inside_life": false,
+    "is_neural_or_lm": true,
+    "checked_by_opening": false
+   },
+   {
+    "title": "Brian's Brain (LifeWiki)",
+    "url": "https://conwaylife.com/wiki/Brian's_Brain",
+    "date": "unverifiable",
+    "what": "[Neural-inspired CA, different 3-state rule, not B3/S23] Snippet: it \"can be thought of as emulating a neural network\" (ready, firing and refractory states). NOT OPENED: HTTP 403 (Cloudflare challenge).",
+    "runs_inside_life": false,
+    "is_neural_or_lm": false,
+    "checked_by_opening": false
+   }
+  ],
+  "conclusion": "I found no prior instance of a neural network, perceptron, or language model built as a B3/S23 Life pattern, or of one run on a Life computer. Search date: 2026-12-23. This reflects the searches below only and does not prove that none exists.\n\nWhat was searched: about 50 queries across six kinds of source.\n- General web: WebSearch, including 3 extended-mode queries.\n- arXiv: the search UI over abstracts and all metadata fields. \"game of life\" perceptron gave 0 results; \"game of life\" \"neural network\" gave 12 results and \"game of life\" \"language model\" gave 4, and none of them builds a network inside Life.\n- GitHub: repository and code search through gh. It found about 60 repos on \"neural network\" plus \"game of life\", all of which learn, play, reverse or emulate Life. Code search found no .rle or .mc Life pattern that implements a network.\n- Hacker News: the Algolia API plus domain-restricted web search.\n- YouTube: domain-restricted web search, with titles confirmed through oEmbed.\n- conwaylife.com: domain-restricted web search only.\n\nWhat could not be searched or opened:\n- The LifeWiki and the conwaylife.com forums are probably the likeliest place for such work. Their own search pages, the LifeWiki article pages and the Life Lexicon all returned HTTP 403 (Cloudflare challenge). I saw only search-engine snippets of forum and wiki pages.\n- Reddit (r/cellular_automata, r/GameOfLife) is blocked for both the search and fetch tools.\n- The Code Golf Stack Exchange QFT answer could not be fetched.\n- The arXiv API timed out and then returned HTTP 429.\n- Paul Rendell's site returned HTTP 503.\n- Full texts of papers, Discord, non-English sources and untitled videos were not searched.\n\nFindings, in three groups:\n1. Neural networks or language models built as B3/S23 patterns: none found.\n2. Neural networks run on a Life computer: none found. This covers QFT (2017), Lisp in Life (2022), Carlini's register machine (2021), Loizeau's computer, and the APGsembly/GPC calculator, which I could not open. None of the sources I opened mentions neural networks.\n3. Closest analogues:\n   - Programmable computers and interpreters in Life: QFT; Lisp in Life, which is QFT-derived and calls itself the first high-level language interpreted in Life; Carlini's CPU.\n   - Glider-stream logic and verified circuits: Rennard 2004; GOL in GOL in HOL 2025.\n   - Threshold logic: majority-gate adders exist in the different rule B2/S2345 (Martinez et al.), not in B3/S23.\n   - Reverse direction: gliders inside a threshold network (Baumgarten & Bornholdt 2021).\n   - Different substrate: CraftGPT (2025), a small language model built in Minecraft redstone, is the nearest precedent for an LM in an unusual substrate.\n\nThe opposite direction, networks that learn, simulate or implement the Life rule, is a large body of work. Examples are Springer & Kenyon 2020, Gilpin 2018/2019, LifeGPT 2024, AutomataGPT 2025, DiffLogic CA 2025, the sidsite transformer and many hobby repos. I listed these as runs_inside_life: false.\n\nRecommended phrasing for the report: \"to our knowledge, and based on searches up to 2026-12-23, we found no earlier neural network or language model built in B3/S23.\" Avoid an unqualified \"first\", given that the forums and Reddit could not be checked directly."
+ }
+}

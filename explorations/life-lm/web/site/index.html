@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Language model in Life</title>
+<meta name="claude:search" content="An illustrated explainer of a Conway's Game of Life pattern that runs a small trained language model and writes text. Visitors watch a time-lapse of the whole machine and a close-up of one neuron, read the six stories it wrote, and run the real counter circuit cell by cell in the browser. White page with large figures and dark video panels; related to cellular automata, Golly patterns, glider logic and neural networks.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141518);--ink:light-dark(#121417,#eceae6);--mute:light-dark(#5b616b,#a3a7ae);
+--tint:light-dark(#f2f1ee,#1d1f23);--acc:light-dark(#d4421f,#ff8a5c);--cell:light-dark(#3a3f47,#9aa0a8);--line:light-dark(#d9d7d2,#33363c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.6vw,52px);line-height:1.05;font-weight:600;margin:0 0 18px;max-width:22ch}
+h2{font-size:clamp(26px,3vw,36px);line-height:1.1;font-weight:600;margin:0 0 16px;max-width:30ch}
+p{margin:0 0 14px;max-width:68ch}
+.lead{font-size:clamp(18px,1.6vw,20px);max-width:62ch}
+.mute{color:var(--mute)}
+figure{margin:0}
+video,img{display:block;width:100%;height:auto;max-width:100%;border-radius:6px;background:#0b0d12}
+figcaption{color:var(--mute);font-size:15px;margin-top:10px;max-width:90ch}
+.hero{margin-top:26px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px 28px;margin-top:30px}
+.fig b{display:block;font-size:clamp(30px,3.4vw,42px);line-height:1.05;font-weight:600}
+.fig span{color:var(--mute);font-size:15px}
+.tint{background:var(--tint)}
+.stories{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:22px}
+.story{background:var(--bg);border-radius:6px;padding:14px 16px;font:14px/1.55 "IBM Plex Mono",ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+.story .p{color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start;margin-top:22px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+ol.steps{margin:0;padding-left:1.3em}
+ol.steps li{margin-bottom:10px}
+.demo{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start;margin-top:22px}
+@media(max-width:900px){.demo{grid-template-columns:minmax(0,1fr)}}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:6px;background:var(--bg)}
+.bits{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:4px 0 6px}
+.bit{font:600 clamp(26px,3vw,34px)/1.2 "IBM Plex Mono",monospace;text-align:center;background:var(--bg);border-radius:6px;padding:6px 0}
+.bit.on{color:var(--acc)}
+.w{font:13px "IBM Plex Mono",monospace;color:var(--mute);text-align:center}
+.read{font:16px/1.7 "IBM Plex Mono",monospace;margin:12px 0}
+.read b{font-weight:600}
+.flash{color:var(--acc);font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+button,select,input{font:16px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 14px}
+button{cursor:pointer;font-weight:600}
+button.primary{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#141518)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input{width:5.5em}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+label{font-size:15px;color:var(--mute);display:flex;align-items:center;gap:8px}
+.rows{display:grid;gap:18px;margin-top:22px}
+.row{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:8px 28px;align-items:baseline;border-top:1px solid var(--line);padding-top:16px}
+.row b{font-size:clamp(28px,3vw,38px);line-height:1.1;font-weight:600}
+.row b.ok{color:var(--acc)}
+@media(max-width:640px){.row{grid-template-columns:minmax(0,1fr)}}
+ul.lim{padding-left:1.2em;margin:0;max-width:72ch}
+ul.lim li{margin-bottom:10px}
+code{font:15px "IBM Plex Mono",monospace;overflow-wrap:anywhere}
+footer{font-size:15px}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="band">
+<div class="wrap">
+<h1>A language model running in Conway's Game of Life</h1>
+<p class="lead">This is one Game of Life pattern of 282,224 live cells, and nothing else. It computes a trained
+recurrent network of 128 neurons and writes six stories at once, one character per story every 362,940
+generations. We ran it for 109 million generations and checked every character it wrote against the network.</p>
+<figure class="hero">
+<video id="tl" src="timelapse.mp4" poster="timelapse.jpg" muted loop playsinline controls preload="metadata"></video>
+<figcaption>The whole machine, 40,998 by 39,343 cells, over 109 million generations, in 60 seconds. Grey cells are
+still lifes; amber cells are gliders, which carry every signal. The text at the bottom is read from the pattern
+as it runs.</figcaption>
+</figure>
+<div class="figs">
+<div class="fig"><b>128</b><span>neurons, each on or off</span></div>
+<div class="fig"><b>282,224</b><span>live cells at the start</span></div>
+<div class="fig"><b>362,940</b><span>generations per character</span></div>
+<div class="fig"><b>1,801</b><span>characters written, each equal to the network's own output</span></div>
+</div>
+</div>
+</header>
+
+<section class="band tint" id="text">
+<div class="wrap">
+<h2>The pattern writes exactly what the network writes, and the network writes badly</h2>
+<p>Each story starts from the state the network is in after reading a prompt (grey). Everything after that was
+written by the pattern: 300 characters per story, read off the gliders as they pass. A slash marks a newline.</p>
+<div class="stories" id="stories"></div>
+<p style="margin-top:22px">The network is small and of a simple kind. Each neuron is on or off, and has exactly 64
+weights, each +1 or −1. It guesses 46.5% of next characters correctly on held-out text; a standard recurrent
+network of the same size (a GRU) gets about 83%. Left to itself, its text decays into letter salad and then
+repeats exactly, which any finite deterministic machine must do eventually. Three of the stories fall into the
+same sequence of characters, and two others into the same 34-character cycle. The pattern is faithful to the
+network; a better writer would need a better network and a bigger pattern.</p>
+</div>
+</section>
+
+<section class="band" id="neuron">
+<div class="wrap">
+<h2>Each neuron is a counter, a latch and a loop of weights</h2>
+<div class="two">
+<figure>
+<video src="closeup.mp4" poster="closeup.jpg" muted loop playsinline controls preload="metadata"></video>
+<figcaption>Neuron 64 of 128 at the end of one frame, cell by cell, over 4,300 generations. Its threshold is 43, so
+its counter started the frame at 21; the video opens at 63, one glider short of overflowing. The next glider
+starts a carry through all six stages, the overflow sets the latch, and the clock reads the latch and resets
+it.</figcaption>
+</figure>
+<div>
+<p>The network's state travels along a diagonal bus as a stream of gliders, two slots per neuron: one holds a
+glider when the neuron is on, the other when it is off. Each neuron sits beside the bus.</p>
+<ol class="steps">
+<li>A splitter copies every glider that passes.</li>
+<li>A loop of gliders, the neuron's weights, crosses the copies and deletes those from slots the neuron does
+not use. It keeps 64 of the 256: the on-slot of a neuron with weight +1, the off-slot of one with weight −1.</li>
+<li>A six-stage binary counter counts the gliders that get through. It starts at 64 − T, so it overflows on the
+T-th glider, where T is the neuron's threshold.</li>
+<li>The overflow glider sets a latch.</li>
+<li>At the end of the frame a clock glider reads the latch and resets it. The result deletes one of the neuron's
+two slots in the next frame, which starts full.</li>
+</ol>
+<p>Frames alternate between the state and its complement. Over two frames each kept slot therefore sends exactly
+one glider, so the counter receives exactly 64, overflows exactly once, and ends where it started.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band tint" id="counter">
+<div class="wrap">
+<h2>Run a neuron's counter</h2>
+<p>This is the counter from the video, cell for cell: six semi-Snarks, small still lifes that flip between two
+states when a glider hits them. Every second glider that hits a stage sends a carry to the next, so the stages
+count in binary, about 106 generations per carry. Here an eater absorbs the overflow glider; in the machine it
+sets the latch. The simulation runs in your browser, and we checked it against our own Life program, cell for
+cell.</p>
+<div class="demo">
+<canvas id="cv" aria-label="The six-stage counter, simulated cell by cell"></canvas>
+<div>
+<div class="bits" id="bits"></div>
+<div class="bits w"><span>32</span><span>16</span><span>8</span><span>4</span><span>2</span><span>1</span></div>
+<div class="read" id="read"></div>
+<div class="ctl">
+<button class="primary" id="one">Send a glider</button>
+<button id="ten">Send 10</button>
+<button id="stream" aria-pressed="false">Keep sending</button>
+</div>
+<div class="ctl">
+<label for="th">Threshold T <input id="th" type="number" min="1" max="64" value="43"></label>
+<button id="reset">Reset</button>
+<label for="speed">Speed <select id="speed"><option value="1">slow</option><option value="4" selected>normal</option><option value="16">fast</option><option value="60">very fast</option></select></label>
+</div>
+<p class="mute" style="font-size:15px">Gliders enter at the left, 120 generations apart, as on the bus. Each stage is
+labelled with the value of its bit. A dot means that stage is changing.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="checks">
+<div class="wrap">
+<h2>Checked three ways</h2>
+<p>The claim is that the pattern computes the network exactly. We tested it by reading the network's state off
+the pattern at every step and comparing it with the network run on an ordinary computer.</p>
+<div class="rows">
+<div class="row"><b class="ok">3,610 of 3,610</b><span>bus frames of the 128-neuron machine, over 109 million generations,
+equal to the network's state.</span></div>
+<div class="row"><b class="ok">113 of 113</b><span>frames of machines built for random networks of 8, 64 and 128 neurons,
+whose neurons are on more than half the time on average.</span></div>
+<div class="row"><b class="ok">3 simulators</b><span>agree cell for cell. lifelib (HashLife) ran everything above.
+Golly ran the saved pattern files of the 64- and 128-neuron machines for a million generations, and a plain grid
+stepper we wrote ran the 8-neuron machine for 79,350 generations; both match lifelib exactly.</span></div>
+<div class="row"><b>287,551 to 288,218</b><span>live cells from generation 2 million to the end: the population
+stays flat, with no sign of debris building up.</span></div>
+</div>
+</div>
+</section>
+
+<section class="band tint" id="limits">
+<div class="wrap">
+<h2>What it does not do</h2>
+<ul class="lim">
+<li>It does not read its prompts. A computer runs the network over each prompt and writes the resulting states
+into the pattern at the start.</li>
+<li>Each of the five bits of a character is computed by five neurons, and the decoder outside the pattern takes
+the majority vote.</li>
+<li>It does not draw letters. The characters exist as gliders on the bus, and a decoder reads them.</li>
+<li>Correctness is tested, not proved: for the networks and starting states we ran, for 109 million generations.</li>
+</ul>
+</div>
+</section>
+
+<footer class="band" id="build">
+<div class="wrap">
+<h2>How it is built</h2>
+<p>A compiler turns the network into the pattern. It places 128 identical units along the bus, writes each
+neuron's weights into its glider loop and its threshold into its counter, times every path to the generation,
+and checks the layout for collisions. Another program assembles the machine from gliders, which takes about 3
+minutes, and HashLife then runs the 109 million generations in about 18 minutes on one processor core.</p>
+<p>The pattern file (<code>machine.rle.gz</code>, 294 KB), the code, the tests and a report are in the project's
+repository under <code>explorations/life-lm</code>. Unpacked, the file runs in Golly.</p>
+<p class="mute" id="credits">The parts are other people's discoveries. The glider was found by Richard K. Guy
+(1969), eater 1 by Bill Gosper (1971), the Snark by Mike Playle (2013), the CC semi-Snark by Sergei Petrov
+(2013) and the bistable switch by Paul Callahan (1994). The splitter is the one drawn in the Life Lexicon, built
+around Tanner Jacobi's syringe (2015). The patterns of the Snark, semi-Snark, switch and splitter come from the
+Life Lexicon by Stephen Silver, Dave Greene and David Bell. HashLife is Bill Gosper's algorithm (1984); the
+runs used Adam P. Goucher's lifelib, and one of the checks used Golly 3.3. The training text comes from
+TinyStories, by Ronen Eldan and Yuanzhi Li (2023).</p>
+</div>
+</footer>
+
+<script type="application/json" id="stories-data">[{"prompt": "once upon a time", "text": ", there was a zittl wen w  e a nw aod dowe  o  enwe  nn en onn  i wam n w   e te cen e w   w onn  i wam n w   e te cen e w   w onn  i wam n w   e te cen e w   w onn  i wam n w   e te cen e w   w onn  i wam n w   e te cen e w   w onn  i wam n w   e te cen e w   w onn  i wam n w   e te cen e w   w onn"}, {"prompt": "once upon a time, there was a ", "text": "little aay  a idww     w e  ament  o  wni se o o  i wann  d dwww e mo ea fe v  i wi   n  non nanme a   ni e i eenw a d wenn o we\nennn a nandw i i  i aonn  aon i ddd l a a d na de i enw d  i a d nan  a io tendw   w e  ament  o  wni se o o  i wann  d dwww e mo ea fe v  i wi   n  non nanme a   ni e i e"}, {"prompt": "one day, ", "text": "a wi a ad wo e iow wi e   nn  a n w  w e  ament  o  wni se o o  i wann  d dwww e mo ea fe v  i wi   n  non nanme a   ni e i eenw a d wenn o we\nennn a nandw i i  i aonn  aon i ddd l a a d na de i enw d  i a d nan  a io tendw   w e  ament  o  wni se o o  i wann  d dwww e mo ea fe v  i wi   n  non nanm"}, {"prompt": "one day, a little girl named lily ", "text": " ated ma wd   w e  ament  o  wni se o o  i wann  d dwww e mo ea fe v  i wi   n  non nanme a   ni e i eenw a d wenn o we\nennn a nandw i i  i aonn  aon i ddd l a a d na de i enw d  i a d nan  a io tendw   w e  ament  o  wni se o o  i wann  d dwww e mo ea fe v  i wi   n  non nanme a   ni e i eenw a d w"}, {"prompt": "lily", "text": " dad wa a na io d wa wan meeny wa w d d  i d  i dod i wi en i en  a ea v dw ed  o wit na won n own n   e v de i ann e ienn v denn  a weeen  a yadme ew i i nn ind ia ma o to ujo w d d  i d  i dod i wi en i en  a ea v dw ed  o wit na won n own n   e v de i ann e ienn v denn  a weeen  a yadme ew i i nn"}, {"prompt": "lily and ben ", "text": "wanmea to ti e me ont  e nn w   e te cen e w   w onn  i wam n w   e te cen e w   w onn  i wam n w   e te cen e w   w onn  i wam n w   e te cen e w   w onn  i wam n w   e te cen e w   w onn  i wam n w   e te cen e w   w onn  i wam n w   e te cen e w   w onn  i wam n w   e te cen e w   w onn  i wam n "}]</script>
+<script src="counter.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+
+  // ---- stories
+  const stories = JSON.parse($('stories-data').textContent);
+  for (const s of stories) {
+    const d = document.createElement('div'), p = document.createElement('span');
+    d.className = 'story'; p.className = 'p';
+    p.textContent = s.prompt.replace(/\n/g, '/');
+    d.append(p, document.createTextNode(s.text.replace(/\n/g, '/')));
+    $('stories').append(d);
+  }
+
+  // ---- videos: autoplay unless the viewer prefers reduced motion
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const v of document.querySelectorAll('video')) { v.autoplay = true; v.play().catch(() => {}); }
+  }
+
+  // ---- counter demo
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const state = { T: 43, speed: 4 };
+  let C = null, data = null, view = null, rowMid = 0, queue = 0, stream = false, sinceInject = 1e9, flashUntil = 0;
+  const PX = 5;
+
+  function colours() {
+    const probe = document.createElement('i');
+    document.body.append(probe);
+    const res = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };
+    const out = { bg: res('--bg'), cell: res('--cell'), acc: res('--acc'), mute: res('--mute') };
+    probe.remove();
+    return out;
+  }
+  let col = null;
+
+  function setup(d) {
+    data = d;
+    C = LifeCounter(data);
+    const pts = [].concat(...data.stages.map(s => s[0].concat(s[1])), data.eater, data.glider);
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    view = { x0: Math.min(...xs) - 12, y0: Math.min(...ys) - 10, x1: Math.max(...xs) + 9, y1: Math.max(...ys) + 10 };
+    const cys = data.stages.map(s => { const y = s[0].map(p => p[1]); return (Math.min(...y) + Math.max(...y)) / 2; });
+    rowMid = (Math.min(...cys) + Math.max(...cys)) / 2;
+    cv.width = (view.x1 - view.x0) * PX; cv.height = (view.y1 - view.y0) * PX;
+    col = colours();
+    reset();
+    requestAnimationFrame(loop);
+  }
+
+  function reset() {
+    const T = Math.max(1, Math.min(64, Math.round(+$('th').value) || 43));
+    $('th').value = T; state.T = T;
+    C.reset(64 - T);
+    queue = 0; sinceInject = 1e9; flashUntil = 0;
+    draw(); readout();
+  }
+
+  function moving() {
+    for (let i = 0; i < C.W * C.H; i++) if (C.alive(i) && !C.isStatic[i]) return true;
+    return false;
+  }
+
+  function loop() {
+    const busy = queue > 0 || stream || moving() || C.value() === null;
+    if (busy) {
+      for (let k = 0; k < state.speed; k++) {
+        if ((queue > 0 || stream) && sinceInject >= data.gap) { C.inject(); sinceInject = 0; if (queue > 0) queue--; }
+        const before = C.overflows;
+        C.step(); sinceInject++;
+        if (C.overflows > before) flashUntil = C.generation + 400;
+      }
+      draw(); readout();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function draw() {
+    ctx.fillStyle = col.bg; ctx.fillRect(0, 0, cv.width, cv.height);
+    for (let y = view.y0; y < view.y1; y++) {
+      for (let x = view.x0; x < view.x1; x++) {
+        const i = (y - C.y0) * C.W + (x - C.x0);
+        if (!C.alive(i)) continue;
+        ctx.fillStyle = C.isStatic[i] ? col.cell : col.acc;
+        ctx.fillRect((x - view.x0) * PX, (y - view.y0) * PX, PX - 1, PX - 1);
+      }
+    }
+    ctx.fillStyle = col.mute; ctx.font = `${3 * PX}px "IBM Plex Sans", sans-serif`; ctx.textAlign = 'center';
+    data.stages.forEach((s, m) => {        // stages alternate between a lower and an upper row
+      const c = s[0].concat(s[1]), xs = c.map(p => p[0]), ys = c.map(p => p[1]);
+      const cx = (Math.min(...xs) + Math.max(...xs)) / 2 - view.x0;
+      const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+      const lower = cy > rowMid;
+      const y = lower ? Math.max(...ys) - view.y0 + 5 : Math.min(...ys) - view.y0 - 2;
+      ctx.fillText(String(1 << m), cx * PX, y * PX);
+    });
+    const ex = data.eater.map(p => p[0]), ey = data.eater.map(p => p[1]);
+    ctx.fillText('eater', ((Math.min(...ex) + Math.max(...ex)) / 2 - view.x0) * PX, (Math.max(...ey) - view.y0 + 5) * PX);
+    const gx = data.glider.map(p => p[0]), gy = data.glider.map(p => p[1]);
+    ctx.fillText('gliders in', ((Math.min(...gx) + Math.max(...gx)) / 2 - view.x0) * PX, (Math.min(...gy) - view.y0 - 2) * PX);
+  }
+
+  function readout() {
+    const b = C.bits();
+    $('bits').innerHTML = '';
+    for (let m = 5; m >= 0; m--) {
+      const e = document.createElement('div');
+      e.className = 'bit' + (b[m] === 1 ? ' on' : '');
+      e.textContent = b[m] === null ? '·' : String(b[m]);
+      $('bits').append(e);
+    }
+    const v = C.value();
+    const lines = [
+      ['count', v === null ? 'changing' : String(v)],
+      ['started at', `64 − ${state.T} = ${64 - state.T}`],
+      ['gliders sent', String(C.injected)],
+      ['overflows', String(C.overflows)],
+      ['generation', C.generation.toLocaleString('en-US')]
+    ];
+    const r = $('read');
+    r.innerHTML = '';
+    for (const [k, val] of lines) {
+      const d = document.createElement('div'), s = document.createElement('b');
+      d.textContent = k + ': '; s.textContent = val; d.append(s); r.append(d);
+    }
+    const f = document.createElement('div');
+    const fl = C.generation < flashUntil;
+    f.className = fl ? 'flash' : 'mute';
+    f.textContent = fl ? 'overflow: in the machine, the neuron would fire' : `it overflows on glider ${state.T}`;
+    r.append(f);
+  }
+
+  $('one').onclick = () => { queue += 1; };
+  $('ten').onclick = () => { queue += 10; };
+  $('stream').onclick = () => { stream = !stream; $('stream').setAttribute('aria-pressed', String(stream)); };
+  $('reset').onclick = () => { stream = false; $('stream').setAttribute('aria-pressed', 'false'); reset(); };
+  $('th').onchange = () => { stream = false; $('stream').setAttribute('aria-pressed', 'false'); reset(); };
+  $('speed').onchange = () => { state.speed = +$('speed').value; };
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { col = colours(); draw(); });
+  new MutationObserver(() => { col = colours(); if (C) draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  function start(saved) {
+    if (saved && saved.T) $('th').value = saved.T;
+    if (saved && saved.speed) { $('speed').value = String(saved.speed); state.speed = saved.speed; }
+    fetch('counter.json').then(r => { if (!r.ok) throw new Error('counter.json: ' + r.status); return r.json(); }).then(setup)
+      .catch(e => { $('read').textContent = 'The counter data did not load (' + e.message + ').'; });
+  }
+  window.claude?.hot?.snapshot?.(() => ({ T: state.T, speed: state.speed }));
+  window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

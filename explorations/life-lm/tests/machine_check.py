@@ -55,6 +55,8 @@ def main(steps=3, seed=0, N=64, F=None):
             print('  MISMATCH frame %d (computation %d, step %d): %d units differ'
                   % (f, c, k, int((x != ref[c][k]).sum())))
     print('frames decoded: %d, match reference: %d, mismatches: %d' % (len(states), n_ok, n_bad))
+    on = [ref[f % C.L // 2][f // C.L].mean() for f in states]
+    print('units on in the checked frames: mean %.2f (min %.2f, max %.2f)' % (np.mean(on), min(on), max(on)))
     print('frame range', min(states), max(states))
     return n_bad == 0 and n_ok > 0
 

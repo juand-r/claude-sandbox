@@ -9,23 +9,30 @@ unit, thresholds are counter presets. The pattern writes 6 texts side by side; e
 network step, which takes 362,940 generations.
 
 Status (2026-12-23): complete and verified.
-- A 109.6-million-generation run decoded 3,610 bus frames from the pattern; every one equals the exact
-  integer model, and the 1,801 characters written equal the model's own greedy output.
-- Three simulators agree: lifelib (HashLife, main), our dense C++ stepper (N = 8 machine) and Golly's
-  bgolly (on the saved pattern files).
+- A run of 109.2 million generations after assembly decoded 3,610 bus frames from the pattern; every one
+  equals the exact integer model, and the 1,801 characters written equal the model's own greedy output.
+- Three simulators agree where we compared them: lifelib (HashLife, used for everything), our dense C++
+  stepper (the N = 8 machine, 79,350 generations) and Golly's bgolly (the saved N = 64 and N = 128 pattern
+  files after 1,000,000 generations; N = 64 also after 100,000).
 - The language model is weak (46.5% next-character accuracy under teacher forcing; free-running text turns
   into letter salad and then repeats).
 
 The full write-up is `docs/paper/main.pdf`.
 
 ## Files
-- `data/out/run128/machine.rle.gz`: the pattern (the machine at generation 393,106 of its assembly). Open it
-  in Golly or any Life program that reads RLE.
+- `data/out/run128/machine.rle.gz`: the pattern (the machine at generation 393,106 of its assembly). Unpack
+  it and open it in Golly or any Life program that reads RLE.
 - `data/out/run128/text.jsonl`: every character decoded from the pattern, with its generation and the result
   of the check against the exact model. `meta.json`: geometry and timing.
-- `data/out/run128/timelapse.mp4`: the whole machine over 109.6 million generations, with the text it writes.
+- `data/out/run128/timelapse.mp4`: the whole machine over the 109.2 million generations of the run, with the
+  text it writes.
 - `data/out/closeup/closeup.mp4`: one unit at the cell level, counting and firing.
-- `docs/paper/`: the report (LaTeX source, figures, PDF).
+- `docs/paper/`: the report (LaTeX source, figures, PDF). `docs/SOURCES.md`: every cited fact, checked, with
+  its URL, and the search for earlier work.
+- `web/site/index.html`, `web/counter.js`, `web/counter.json`: the viewer page and its counter demo (a real
+  six-stage semi-Snark counter run cell by cell in the browser; `src/demo_export.py` writes counter.json).
+- Logs of the checks: `data/out/machine_checks.log` (random networks), `data/out/golly64/log.txt` and
+  `data/out/golly128/log_run1.txt` (Golly), `data/out/run128.log` (the language-model run).
 - `docs/ARCHITECTURE.md`: the machine design. `docs/TRAINING.md`: the model and its training.
   `NOTES.md`: findings, constraints and bugs. `docs/PLAN.md`: the plan with check-offs.
 
@@ -47,6 +54,8 @@ The full write-up is `docs/paper/main.pdf`.
 - `tests/engine_check.py`: dense stepper vs lifelib, cell for cell (N = 8 machine).
 - `tests/golly_check.py`: bgolly vs lifelib on a saved machine.rle, plus frames decoded from Golly's result.
 - `tests/assembly_check.py`: grouped vs plain assembly. `tests/lm_check.py`: model loader vs the export.
+- `tests/demo_check.js` (node): the page's counter demo against the same counter run by the dense stepper
+  (`src/demo_export.py`), at 19 checkpoints.
 
 ## Setup
     python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
@@ -60,5 +69,5 @@ The full write-up is `docs/paper/main.pdf`.
     .venv/bin/python src/closeup.py --model data/runs/best_N128_F64 --unit 64 --out data/out/closeup
 
 The N = 128 run needs about 6 GB of memory (set `LIFE_MEMORY_MB` to change lifelib's limit); do not run two
-N = 128 simulations at once in 16 GB. Assembly takes about 3 minutes; the 109.6-million-generation run about
-18 minutes on one core.
+N = 128 simulations at once in 16 GB. Assembly takes about 3 minutes; the run of 109.2 million generations
+about 18 minutes on one core.

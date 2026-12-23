@@ -1,0 +1,79 @@
+N = 8, F = 8, latency L = 10 frames, 5 computations
+  8 ROM loops filled separately, 0.0 s
+  assembly: 9 / 90 injections, t = 5370, 0 s
+  assembly: 18 / 90 injections, t = 9050, 0 s
+  assembly: 27 / 90 injections, t = 11925, 0 s
+  assembly: 36 / 90 injections, t = 14800, 0 s
+  assembly: 45 / 90 injections, t = 17560, 0 s
+  assembly: 54 / 90 injections, t = 20550, 0 s
+  assembly: 63 / 90 injections, t = 23310, 0 s
+  assembly: 72 / 90 injections, t = 26185, 0 s
+  assembly: 81 / 90 injections, t = 27781, 0 s
+assembled (groups): 161 injections, t_snap = 29016, population 9880, 0.4 s
+ran to t = 161266 (0.8 s), population 10113
+frames decoded: 47, match reference: 47, mismatches: 0
+units on in the checked frames: mean 0.69 (min 0.38, max 0.88)
+frame range 3 49
+ALL OK
+N = 64, F = 64, latency L = 12 frames, 6 computations
+  64 ROM loops filled separately, 2.6 s
+  assembly: 6 / 64 injections, t = 2265, 3 s
+  assembly: 12 / 64 injections, t = 3645, 3 s
+  assembly: 18 / 64 injections, t = 5025, 3 s
+  assembly: 24 / 64 injections, t = 6290, 3 s
+  assembly: 30 / 64 injections, t = 7785, 3 s
+  assembly: 36 / 64 injections, t = 9050, 3 s
+  assembly: 42 / 64 injections, t = 10545, 3 s
+  assembly: 48 / 64 injections, t = 11925, 3 s
+  assembly: 54 / 64 injections, t = 13305, 3 s
+  assembly: 60 / 64 injections, t = 14570, 3 s
+  assembly: 83 / 833 injections, t = 36305, 10 s
+  assembly: 166 / 833 injections, t = 56200, 13 s
+  assembly: 249 / 833 injections, t = 76095, 15 s
+  assembly: 332 / 833 injections, t = 96795, 16 s
+  assembly: 415 / 833 injections, t = 116575, 18 s
+  assembly: 498 / 833 injections, t = 136470, 19 s
+  assembly: 581 / 833 injections, t = 157285, 20 s
+  assembly: 664 / 833 injections, t = 177180, 21 s
+  assembly: 747 / 833 injections, t = 191771, 25 s
+  assembly: 830 / 833 injections, t = 201201, 29 s
+assembled (groups): 4993 injections, t_snap = 201746, population 99818, 29.4 s
+ran to t = 760646 (53.6 s), population 102388
+frames decoded: 33, match reference: 33, mismatches: 0
+units on in the checked frames: mean 0.52 (min 0.42, max 0.62)
+frame range 4 36
+ALL OK
+N = 128, F = 64, latency L = 12 frames, 6 computations
+  128 ROM loops filled separately, 28.0 s
+  assembly: 12 / 128 injections, t = 3530, 28 s
+  assembly: 24 / 128 injections, t = 6405, 28 s
+  assembly: 36 / 128 injections, t = 9050, 28 s
+  assembly: 48 / 128 injections, t = 11810, 29 s
+  assembly: 60 / 128 injections, t = 14685, 29 s
+  assembly: 72 / 128 injections, t = 17330, 29 s
+  assembly: 84 / 128 injections, t = 20205, 29 s
+  assembly: 96 / 128 injections, t = 22965, 29 s
+  assembly: 108 / 128 injections, t = 25725, 29 s
+  assembly: 120 / 128 injections, t = 28370, 29 s
+  assembly: 166 / 1665 injections, t = 70000, 61 s
+  assembly: 332 / 1665 injections, t = 108985, 84 s
+  assembly: 498 / 1665 injections, t = 148085, 95 s
+  assembly: 664 / 1665 injections, t = 187875, 105 s
+  assembly: 830 / 1665 injections, t = 226745, 113 s
+  assembly: 996 / 1665 injections, t = 265845, 121 s
+  assembly: 1162 / 1665 injections, t = 305520, 128 s
+  assembly: 1328 / 1665 injections, t = 344505, 134 s
+  assembly: 1494 / 1665 injections, t = 373356, 158 s
+  assembly: 1660 / 1665 injections, t = 392331, 183 s
+assembled (groups): 26369 injections, t_snap = 393106, population 282605, 184.2 s
+Applying garbage collection from level 0 upwards:
+ -- emptying tree...
+ -- marking important nodes...
+ -- removing surplus nodes...
+ -- completed.
+Hypertree memory reduced from 6357313792 to 1803236208 bytes.
+ran to t = 1481926 (341.7 s), population 288099
+frames decoded: 33, match reference: 33, mismatches: 0
+units on in the checked frames: mean 0.56 (min 0.51, max 0.62)
+frame range 4 36
+ALL OK

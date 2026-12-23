@@ -1,0 +1,20 @@
+machine.rle: 106079 cells (matches meta.json), t_snap = 201746
+This is bgolly 3.3 Copyright 2005-2019 The Golly Gang.
+- bgolly -a HashLife -M 1500 -q -q -m 100000 -i 100000 -o /tmp/golly_t9mbotuy/g100000.rle data/out/test64/machine.rle
+(->/tmp/golly_t9mbotuy/g100000.rle)G = 100000: bgolly 107852 cells (19 s), lifelib 107852 cells (15 s), identical: True (placement (-3636, -16295))
+  frame 9 (computation 4, step 0): equals the exact network: True
+  frame 10 (computation 5, step 0): equals the exact network: True
+  frame 11 (computation 5, step 0): equals the exact network: True
+This is bgolly 3.3 Copyright 2005-2019 The Golly Gang.
+- bgolly -a HashLife -M 1500 -q -q -m 1000000 -i 1000000 -o /tmp/golly_t9mbotuy/g1000000.rle data/out/test64/machine.rle
+(->/tmp/golly_t9mbotuy/g1000000.rle)Applying garbage collection from level 0 upwards:
+ -- emptying tree...
+ -- marking important nodes...
+ -- removing surplus nodes...
+ -- completed.
+Hypertree memory reduced from 3147414160 to 851185568 bytes.
+G = 1000000: bgolly 108141 cells (106 s), lifelib 108141 cells (96 s), identical: True (placement (-3636, -16295))
+  frame 67 (computation 3, step 5, character 'i'): equals the exact network: True
+  frame 68 (computation 4, step 5, character ' '): equals the exact network: True
+  frame 69 (computation 4, step 5, character ' '): equals the exact network: True
+ALL OK

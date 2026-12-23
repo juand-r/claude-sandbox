@@ -175,7 +175,7 @@ def main():
                  'counter  %s' % ('-' if V_last is None else '%s = %d' % (format(V_last, '0%db' % g.k), V_last)),
                  'overflow at %d' % 2 ** g.k,
                  'threshold  T = %d, preset %d' % (int(C.T[U]), 2 ** g.k - int(C.T[U])),
-                 'latch  %s' % ({'home': 'home (block)', 'set': 'set (boat)'}.get(latch_last, '-')),
+                 'latch  %s' % ({'home': 'home (boat)', 'set': 'set (block)'}.get(latch_last, '-')),
                  '',
                  'now: %s' % phase,
                  '',

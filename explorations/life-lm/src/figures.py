@@ -1,8 +1,9 @@
 """Figures for the report (docs/paper). Each function writes one file into docs/paper/figs/.
 
-    .venv/bin/python src/figures.py components timing
-    .venv/bin/python src/figures.py overview data/out/run128 <sample index>
-    .venv/bin/python src/figures.py unit data/out/closeup <image index>
+    .venv/bin/python src/figures.py components timing overview
+
+docs/paper/figs/unit.png is not made here: it is frame 0 of the close-up (data/out/closeup/png/00000.png),
+copied unchanged.
 """
 import json, os, sys
 import numpy as np

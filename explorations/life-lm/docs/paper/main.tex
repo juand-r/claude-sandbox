@@ -41,12 +41,13 @@ Every signal in it is a glider. The network state circulates on a bus as a strea
 the 128 units is a block of stable circuitry that copies the bus, keeps only the gliders its weights
 select, counts them with a ripple counter of six semi-Snarks, and holds the result in a bistable switch
 until a clock glider reads it out. Weights are stored as gliders circulating in one loop per unit;
-thresholds are counter presets. The pattern runs six text generations side by side, each starting from
-a different prompt, and each advances by one character every 362,940 generations. We simulated
-109.6 million generations and decoded the network state from the pattern 3,610 times. Every decoded state
-equals the state of the exact integer model, and the 1,801 characters the pattern wrote equal the model's
-own greedy output. A second simulator agrees with the first cell for cell on a small machine, and a third
-(Golly) agrees on the saved pattern files. The language model itself is weak: it predicts 46.5\% of
+thresholds are counter presets. The pattern writes six texts side by side, each starting from a different
+prompt, and each text advances by one character every 362,940 generations. We ran the machine for 109.2
+million generations after assembly and decoded all 3,610 frames of the bus that passed in that time. Every
+decoded frame carries exactly the state of the integer model, and the 1,801 characters the pattern wrote
+equal the model's own greedy output. A second simulator agrees with the first cell for cell on an 8-unit
+machine, and a third, Golly, gives the same pattern as the first after a million generations of the saved
+64- and 128-unit machines. The language model itself is weak: it predicts 46.5\% of
 validation characters correctly when it is fed the true text, and when it runs on its own output its text
 turns into letter salad within a few words and then repeats exactly.
 \end{abstract}
@@ -55,13 +56,110 @@ turns into letter salad within a few words and then repeats exactly.
 \section{Introduction}
 \label{sec:intro}
 
-%INTRO%
+This report describes a single pattern in Conway's Game of Life that runs a trained language model. The
+pattern contains 282,224 live cells and no other machinery: it evolves under the ordinary rule, and its
+gliders and still lifes do all the work. It computes a recurrent network of 128 binary threshold units that
+was trained to predict the next character of short stories, and it writes six texts side by side, each from
+its own prompt, at one character per text every 362,940 generations.
+
+Life has been known to be capable of any computation since the early 1980s, when Berlekamp, Conway and Guy
+sketched how to build a universal computer from glider streams~\cite{berlekamp1982}. Since then people have
+built working Turing machines in Life~\cite{rendell2016}, a programmable computer that plays
+Tetris~\cite{qft2017}, and a Lisp interpreter that runs on a descendant of that computer~\cite{lispinlife}.
+Universality guarantees that a language model can run in Life in principle. It says nothing about the size of
+the pattern or the number of generations a character would take, and those decide whether the model can be
+run at all.
+
+We did not build a general-purpose computer and program it. Instead we compiled the network directly into
+circuitry: one unit of glider logic per neuron, the weights stored as gliders circulating in a loop beside
+each unit, and each threshold stored as the starting value of a counter. In the other direction, we chose the
+network to suit the hardware. Its units are on or off, its weights are $+1$, $0$ or $-1$, and every unit has
+exactly 64 nonzero weights, so every unit is the same circuit with a different loop of gliders and a different
+counter preset.
+
+The report makes four contributions.
+\begin{enumerate}[leftmargin=*]
+\item A character-level recurrent network of binary threshold units with exactly 64 nonzero ternary weights
+per unit, trained on TinyStories, and an exact integer version of it (Section~\ref{sec:model}).
+\item A unit made of glider circuitry that computes a threshold function of 64 inputs. Its counter resets
+itself because the bus alternates between the network state and its complement (Section~\ref{sec:unit}). A
+bus carries six interleaved computations past 128 such units (Section~\ref{sec:bus}).
+\item A compiler that turns the integer model into a pattern, with checks of timing and layout
+(Section~\ref{sec:compiler}).
+\item A verification: every frame of a run of 109 million generations carries the state of the integer
+model. Two further Life simulators, which share no code with the main one, agree with it on the machines we
+ran them on (Section~\ref{sec:verification}).
+\end{enumerate}
+
+The language model itself is weak (Section~\ref{sec:results}). What the report shows is that a trained
+network can be compiled into a Life pattern that runs it exactly, and that HashLife runs the pattern fast
+enough to watch it write: the run of 109 million generations wrote its 1,801 characters in about 18 minutes.
 
 % ------------------------------------------------------------------------------------------------
 \section{Life, gliders and circuits}
 \label{sec:background}
 
-%BACKGROUND%
+\subsection{The rule}
+
+Life is played on an infinite square grid of cells, each alive or dead. At every generation, a dead cell with
+exactly three live neighbours becomes alive, a live cell with two or three live neighbours stays alive, and
+every other cell dies or stays dead. The rule, written B3/S23, reached a wide public through Martin Gardner's
+column in Scientific American of October 1970~\cite{gardner1970}.
+
+\subsection{Gliders and stable circuitry}
+
+A glider is a pattern of five cells that reappears every four generations moved one cell diagonally. It was
+found by Richard Guy in 1969, while Conway's group was following the evolution of the
+R-pentomino~\cite{lifewikiGlider}. Gliders are the signals of Life circuitry: a stream of gliders on a fixed
+diagonal lane carries one bit per time slot. Stable patterns, which do not change until a glider hits them,
+process the streams. An eater absorbs a glider and repairs itself; eater 1 was the first one found, by Bill
+Gosper in 1971~\cite{lifewikiEater1}. A reflector turns a glider through 90 degrees and returns to its original
+state. The Snark, found by Mike Playle in 2013, is a small stable reflector that can be reused every 43
+generations~\cite{lifewikiSnark}. A semi-Snark reflects every second glider and absorbs the others, so it
+halves the number of gliders in a stream; the first one, the CC semi-Snark, was found by Sergei Petrov in
+2013~\cite{lifewikiCCsemiSnark}. Paul Callahan's bistable switch of 1994 holds one bit as either a block or
+a boat: a glider on one lane changes it one way and a glider on another lane changes it back, and a glider
+that would not change the state passes through~\cite{lifewikiBistableSwitch}. A splitter makes two gliders
+from one; ours is a combination built around Tanner Jacobi's syringe~\cite{lexiconSplitter}.
+Appendix~\ref{app:credits} lists the parts we used and their sources.
+
+\subsection{Computers in Life}
+
+Berlekamp, Conway and Guy outlined a universal computer made of glider streams, eaters and
+guns~\cite{berlekamp1982}. Paul Rendell built a Turing machine in Life in 2000 and a universal Turing machine in
+2010~\cite{rendell2016}. In 2017 a team on Code Golf Stack Exchange completed a programmable computer that runs
+Tetris~\cite{qft2017}. They designed it in a multistate rule, VarLife, and converted it to Life with the OTCA
+metapixel, a unit cell of 2048 by 2048 cells and period 35,328 that Brice Due built in 2006 and that can be
+set to emulate any Life-like rule~\cite{otcametapixel}. Lisp in Life (2022) interprets Lisp on a computer
+derived from that design~\cite{lispinlife}. These machines are general-purpose and programmable. Ours is not:
+it computes one network, and a different network gives a different pattern.
+
+Life patterns this large are simulated with HashLife, Gosper's algorithm that stores the pattern as a quadtree
+and caches the future of every distinct square block it has seen~\cite{gosper1984}. A machine like ours,
+which repeats the same units and moves the same gliders through them again and again, suits it well. We used
+the HashLife implementation in Adam Goucher's lifelib~\cite{goucherLifelib} and, as an independent check, the
+command-line version of Golly~\cite{golly33}.
+
+\subsection{Related work}
+
+We found no earlier neural network or language model built as a pattern in B3/S23. Our search, done on 23
+December 2026, covered the general web, arXiv, GitHub, Hacker News and YouTube; it could not reach the
+conwaylife.com forums, the LifeWiki search or Reddit directly, so it does not rule out earlier work there
+(\code{docs/SOURCES.md} lists the searches). The nearest precedents run networks in a different substrate,
+the redstone circuitry of the game Minecraft. CraftGPT (2025) is a six-layer transformer language model with
+about 5 million parameters built from ordinary redstone; one response takes about two hours on a server that
+runs redstone about 40,000 times faster than the game~\cite{sammyuri2025craftgpt}. Earlier redstone builds
+include an analog network that trains itself by backpropagation~\cite{kilcher2021minecraftnn} and a
+convolutional network that recognises handwritten digits~\cite{leamoon2022stochasticnet}. Much more work goes in
+the opposite direction, teaching neural networks to simulate Life: small convolutional networks find it hard to
+learn~\cite{springer2021hard}, and transformers have been trained to compute it~\cite{radcliffe2024lifetransformer,
+berkovich2025lifegpt}.
+
+Our network belongs to an old family. McCulloch and Pitts described networks of all-or-none threshold units in
+1943~\cite{mcculloch1943logical}. Deep learning has since trained networks with binary
+weights~\cite{courbariaux2015binaryconnect}, with binary weights and activations~\cite{hubara2016binarized},
+and with ternary weights~\cite{li2016ternary}. Our training (Section~\ref{sec:model}) uses the same kind of
+straight-through gradient~\cite{bengio2013estimating}.
 
 % ------------------------------------------------------------------------------------------------
 \section{The network the machine computes}
@@ -140,9 +238,9 @@ The metric is next-character accuracy under teacher forcing: the exact model rea
 one continuous stream, and a prediction counts only if all five bits are right (for the redundant code,
 after the majority vote). Table~\ref{tab:models} lists the models we trained. The best one, used in the
 machine, gets 463,333 of the 997,181 validation characters right (0.4646). For comparison, a floating-point
-GRU~\cite{cho2014gru} with 128 units, trained for 4,000 updates on the same data, reached 0.829 argmax
-accuracy on 64 validation windows of 384 characters (\code{data/runs/base\_gru.log}; a different but
-comparable metric).
+GRU~\cite{cho2014learning} with 128 units, trained for 4,000 updates on the same data, reached 0.829 argmax
+accuracy on 64 validation windows of 384 characters (\code{data/runs/base\_gru.log}). Argmax accuracy over
+characters is a different metric, but the closest analogue for a model with a softmax output.
 
 \begin{table}[t]
 \centering\small
@@ -170,14 +268,17 @@ training settings of each run.}
 \label{tab:models}
 \end{table}
 
-The diagnostic rows explain most of the gap to the GRU. Even with real-valued weights, this recurrence
-reaches only about 0.54, because the prediction of the next character is a single threshold layer applied
-to the current state, and the hidden units in that state were computed before the current character was
-known. A GRU has two layers between the current character and its prediction. The ternary weights cost more:
+The diagnostic rows suggest that most of the gap to the GRU comes from the model class. Even with real-valued
+weights, this recurrence reaches only about 0.54. Our explanation is structural: the prediction of the next
+character is a single threshold layer applied to the current state, and the hidden units in that state were
+computed before the current character was known, whereas a GRU has two layers between the current character
+and its prediction. The ternary weights cost more:
 with all weights equal to $\pm 1$, a unit cannot weight the five character bits more strongly than any of
 its other 59 inputs. The redundant code relaxes this, since a unit that reads all five copies of a bit
-weights it up to five times, and it raised the accuracy from 0.349 to 0.465 under the same training budget.
-\code{docs/TRAINING.md} gives the experiments behind these statements.
+weights it up to five times. With the same number of updates it raised the accuracy from 0.349 (run b5,
+$R = 1$) to 0.465 (run b14, $R = 5$). Run b14 also averaged its weights over training, but weight averaging
+added only 1.5 points when we tried it with the plain code (run r1, 0.365). \code{docs/TRAINING.md} gives the
+experiments behind these statements.
 
 % ------------------------------------------------------------------------------------------------
 \section{From a threshold unit to glider circuitry}
@@ -238,11 +339,13 @@ glider in slot $X_i$, $O_2$ the glider in slot $Y_i$.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figs/unit.png}
-\caption{One unit of the 128-unit machine at the cell level, in the middle of a frame. Grey cells are
-still lifes at rest; orange cells are gliders and parts in action. Bus gliders arrive from the lower left
-and leave toward the upper right; the clock enters at the left. The panel on the right is read from the
-cells: the counter value is decoded from the six semi-Snark states, the latch state from the switch.
-The ROM loop extends far below the picture.}
+\caption{Unit 64 of the 128-unit machine at the cell level, at generation 1,641,738, while slot 241 of
+frame 40 passes. The counter holds 63, one glider short of overflowing; it overflows at slot 250, so in this
+frame the unit fires. The latch is still at home (a boat). Grey cells are still lifes at rest; amber cells
+are gliders and parts in action. Bus gliders arrive from the lower left; the clock enters at the left. The
+panel on the right is read from the cells: the counter value from the states of the six semi-Snarks, the
+latch state from the switch. The ROM loop extends far below the picture. The picture is the first image of
+the video \code{closeup.mp4}.}
 \label{fig:unit}
 \end{figure}
 
@@ -270,9 +373,9 @@ frames carries $x(t+1)$ and its complement, which is what every unit needs at th
 The clock read must come after the latest possible set, which happens when the overflow is caused by the
 last data slot of frame A, and before the earliest possible set in the next frame. The seven empty guard
 slots at the end of each frame make room for this. We measured the clock timings for which the unit works
-in both worst cases (\code{tests/clock\_window.py}): for the six-stage counter, the clock copy must arrive
-320 to 680 generations after the copy of the last data slot. The compiler keeps 80 generations of margin on
-both sides. Every unit is a translated copy of unit 0; units differ only in their ROM contents and their
+in both worst cases (\code{tests/clock\_window.py}), on a grid of 20 generations: for the six-stage counter,
+every timing from 320 to 680 generations after the copy of the last data slot works. The compiler keeps 80
+generations of margin inside this window on both sides. Every unit is a translated copy of unit 0; units differ only in their ROM contents and their
 counter presets.
 
 % ------------------------------------------------------------------------------------------------
@@ -412,7 +515,7 @@ frame length (generations) & 2,645 & 15,525 & 30,245 \\
 latency $L$ (frames) and computations $L/2$ & 10, 5 & 12, 6 & 12, 6 \\
 generations per network step & 26,450 & 186,300 & 362,940 \\
 live cells in the machine & 9,880 & 106,079 & 282,224 \\
-bounding box (cells) & & 21,053 $\times$ 20,245 & 40,998 $\times$ 39,343 \\
+bounding box (cells) & 2,941 $\times$ 2,875 & 21,053 $\times$ 20,245 & 40,998 $\times$ 39,343 \\
 \bottomrule
 \end{tabular}
 \caption{Size and timing of three machines built by the compiler. The $N = 8$ machine runs a random network
@@ -436,7 +539,7 @@ repeats some of the simulations with independent simulators.
 
 \begin{table}[t]
 \centering\small
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.2cm}}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.8cm}}
 \toprule
 check & what is compared & result \\
 \midrule
@@ -449,12 +552,13 @@ clock window (\code{tests/clock\_window.py}) & latch read in the two worst cases
 random network, $N = 8$, $F = 8$ & every frame decoded from the pattern against the integer model & 47 of 47 frames \\
 random network, $N = 64$, $F = 64$ & as above & 33 of 33 frames \\
 random network, $N = 128$, $F = 64$ & as above & 33 of 33 frames \\
-language model, $N = 128$ & every frame of 109.6 million generations; the characters against the model's
-greedy output & 3,610 of 3,610 frames; 1,801 of 1,801 characters \\
+language model, $N = 128$ & every frame that passed in 109.2 million generations; the characters against
+the model's greedy output & 3,610 of 3,610 frames; 1,801 of 1,801 characters \\
 dense stepper against lifelib (\code{tests/engine\_check.py}) & the whole $N = 8$ machine, cell for cell, at
 the end of assembly and at 15 checkpoints over 79,350 generations & identical \\
 Golly against lifelib (\code{tests/golly\_check.py}) & the saved \code{machine.rle}, cell for cell, after $G$
-generations; frames decoded from Golly's result & identical: $N = 64$ at $G = 10^5$ and $10^6$; $N = 128$ at $G = 10^6$, decoded frames equal \\
+generations; frames decoded from Golly's result & identical: $N = 64$ at $G = 10^5$ and $10^6$, $N = 128$ at
+$G = 10^6$; decoded frames equal \\
 \bottomrule
 \end{tabularx}
 \caption{Verification. ``Frame'' means a frame decoded from the pattern and compared with the integer model's
@@ -476,28 +580,37 @@ timings inside this range with a margin.
 The machine check builds a complete machine for a random network with exactly $F$ nonzeros per row and
 random thresholds, runs it with HashLife, decodes every frame that passes the return path, and compares
 it with the integer model. All frames agree for $N = 8$, 64 and 128. Random networks exercise the machine
-more than the trained one does: in these tests 53 to 73\% of the units are on at a step, on average, against
-19\% for the trained model when it runs freely (11\% of its hidden units).
+more than the trained one does: on average 69\%, 52\% and 56\% of the units are on at a step in the checked
+frames for $N = 8$, 64 and 128 (\code{data/out/machine\_checks.log}), against 19\% for the trained model when it
+runs freely (11\% of its hidden units).
 
 \subsection{The language model machine}
 
-We ran the 128-unit machine for 109.6 million generations, from the end of assembly to the point where every
-computation had taken 301 steps. Every two frames we decoded the gliders on the return path. Each of the 3,610
-frames that passed was checked: every unit's pair of slots held exactly one glider, and the state equalled the
-integer model's state. The run stops at the first difference; there was none. The characters decoded from
-the states, 300 for each computation and one more for the first, equal the 300-character greedy continuations
-that \code{src/exact\_model.py}, the training code's own implementation of the integer model, wrote for the
-same prompts. The population of the pattern stayed between 287,551 and 288,218 cells after the start-up
-transient (generations 2 million to 109.6 million), with no trend, so no debris built up.
+We ran the 128-unit machine for 109.2 million generations, from the end of assembly (generation 393,106)
+to generation 109,577,556, long enough for every computation to write 300 characters. Every two frame
+periods (60,490 generations) we read the gliders on the return path. Each of the 3,610 frames that passed in
+that time was checked: every unit's pair of slots held exactly one glider, and the state equalled the
+integer model's state. The run stops at the first difference; there was none.
+
+The run decoded 1,801 characters, 300 for each computation and one more for the first. The first 300
+characters of each computation equal the 300-character greedy continuations that \code{src/exact\_model.py},
+the training code's implementation of the integer model, wrote for the same prompts. The extra character
+equals the 301st character of the greedy continuation computed by \code{src/lm.py}, the implementation the
+compiler uses, which \code{tests/lm\_check.py} checks against the training code's.
+
+The population of the pattern stayed between 287,551 and 288,218 cells after the start-up transient, from
+generation 2 million to the end. A least-squares line through the 1,779 population samples of that stretch
+changes by 2 cells over the 107.6 million generations, against a standard deviation of 98 cells, so we see no
+sign that debris builds up.
 
 \subsection{Independent simulators}
 
-Our main simulator is lifelib~\cite{goucher_lifelib}, which implements HashLife~\cite{gosper1984exploiting}.
+Our main simulator is lifelib~\cite{goucherLifelib}, which implements HashLife~\cite{gosper1984}.
 A wrong result from it would invalidate everything above, so we repeated parts of the work with two
 simulators that share no code with it. The first is a dense stepper we wrote in C++
 (\code{src/lifekit.cpp}), which updates every cell of a bounded grid each generation. On the 8-unit machine
 it agrees with lifelib cell for cell over 79,350 generations. The second is \code{bgolly}, the command-line
-version of Golly~\cite{golly}, which reads the saved pattern file \code{machine.rle}. Its results agree with
+version of Golly~\cite{golly33}, which reads the saved pattern file \code{machine.rle}. Its results agree with
 lifelib's cell for cell (Table~\ref{tab:verification}), and the frames decoded from Golly's result for the
 128-unit machine equal the integer model's. This also checks that the saved file is the machine we tested.
 
@@ -505,7 +618,7 @@ lifelib's cell for cell (Table~\ref{tab:verification}), and the frames decoded f
 
 The checks are tests, not a proof. We have not shown that the machine works for every network or every
 starting state, only for the networks and states we ran; but the random networks, with more than half of
-their units on at a typical step, make every part switch often. We have not run the machine beyond 109.6 million generations.
+their units on at a typical step, make every part switch often. We have not run the machine beyond generation 109.6 million.
 The machine returns all its parts to their initial states once per cycle, which the unit test checks, so we
 know of no mechanism that would make it fail later; the flat population supports this, but it is not a proof.
 Finally, the starting states and the majority vote are computed outside the pattern (Section~\ref{sec:limits}).
@@ -558,7 +671,7 @@ starts from ``lily'' stays different over its 300 characters.
 
 The machine is slow in generations and fast in practice. A character takes 362,940 generations per
 computation, or 60,490 generations per character over the six computations together. HashLife handles this
-well: the run of 109.6 million generations took about 18 minutes on one processor core, including the
+well: the run of 109.2 million generations took about 18 minutes on one processor core, including the
 decoding and an overview image every two frames.
 
 % ------------------------------------------------------------------------------------------------
@@ -593,21 +706,163 @@ and $F$ a power of two.
 Everything runs from \code{explorations/life-lm} in the repository, with a Python virtual environment
 (\code{requirements.txt}) and a C++ compiler for the dense stepper. The main commands:
 
-\begin{small}
+\begin{footnotesize}
 \begin{verbatim}
-python src/run_lm.py --model data/runs/best_N128_F64 --steps 300 --out data/out/run128 --images
+python src/run_lm.py --model data/runs/best_N128_F64 --steps 300 \
+                     --out data/out/run128 --images
 python tests/golly_check.py data/out/run128 1000000
 python src/timelapse.py data/out/run128
 python src/closeup.py --model data/runs/best_N128_F64 --unit 64 --out data/out/closeup
-python tests/machine_check.py ...; python tests/engine_check.py; python tests/unit_check.py
+python tests/machine_check.py 4 0 8          # steps, seed, N (and F)
+python tests/machine_check.py 2 0
+python tests/machine_check.py 2 0 128 64
+python tests/engine_check.py
+python tests/unit_check.py --rom synth 1 2 3 4 5 6 7
+python tests/unit_check.py --rom loop 1 2 3 4
 \end{verbatim}
-\end{small}
+\end{footnotesize}
 
-\noindent \code{run\_lm.py} compiles the model, assembles the machine (about 3 minutes), saves it as
-\code{machine.rle}, runs it and checks every frame. The saved pattern of the 128-unit machine is
-\code{data/out/run128/machine.rle.gz}; any Life program that reads RLE can run it. The training commands are
+\noindent The first command compiles the model, assembles the machine (about 3 minutes), saves it as
+\code{machine.rle}, runs it and checks every frame. The saved pattern of the 128-unit machine is in the
+directory \code{data/out/run128}, compressed as \code{machine.rle.gz}; any Life program that reads RLE can run
+it. The training commands are
 in \code{docs/TRAINING.md}; the design notes in \code{docs/ARCHITECTURE.md} and \code{NOTES.md}.
 
-%BIBLIOGRAPHY%
+\begin{thebibliography}{99}
+\small
+\setlength{\itemsep}{2pt}
+
+\bibitem{bengio2013estimating} Yoshua Bengio, Nicholas L\'eonard and Aaron Courville. Estimating or propagating
+gradients through stochastic neurons for conditional computation. arXiv:1308.3432, 2013.
+
+\bibitem{berkovich2025lifegpt} Jaime A. Berkovich and Markus J. Buehler. LifeGPT: topology-agnostic generative
+pretrained transformer model for cellular automata. npj Artificial Intelligence 1, article 23, 2025.
+arXiv:2409.12182.
+
+\bibitem{berlekamp1982} Elwyn R. Berlekamp, John H. Conway and Richard K. Guy. What is Life? Chapter 25 of
+Winning Ways for Your Mathematical Plays, Volume 2: Games in Particular, pages 817--849. Academic Press, London
+and New York, 1982.
+
+\bibitem{cho2014learning} Kyunghyun Cho, Bart van Merri\"enboer, Caglar Gulcehre, Dzmitry Bahdanau, Fethi
+Bougares, Holger Schwenk and Yoshua Bengio. Learning phrase representations using RNN encoder--decoder for
+statistical machine translation. In Proceedings of the 2014 Conference on Empirical Methods in Natural
+Language Processing (EMNLP), pages 1724--1734, 2014.
+
+\bibitem{courbariaux2015binaryconnect} Matthieu Courbariaux, Yoshua Bengio and Jean-Pierre David. BinaryConnect:
+training deep neural networks with binary weights during propagations. In Advances in Neural Information
+Processing Systems 28, pages 3123--3131, 2015.
+
+\bibitem{otcametapixel} Brice Due. OTCA metapixel. Life pattern, 2006. Described at LifeWiki,
+\url{https://conwaylife.com/wiki/OTCA_metapixel} (revision 120876).
+
+\bibitem{eldan2023tinystories} Ronen Eldan and Yuanzhi Li. TinyStories: how small can language models be and
+still speak coherent English? arXiv:2305.07759, 2023.
+
+\bibitem{gardner1970} Martin Gardner. Mathematical Games: The fantastic combinations of John Conway's new
+solitaire game ``life''. Scientific American 223(4):120--123, October 1970.
+
+\bibitem{golly33} The Golly Gang (Andrew Trevorrow, Tom Rokicki and others). Golly, version 3.3, with the
+command-line program bgolly. September 2019. \url{http://golly.sourceforge.net/}.
+
+\bibitem{gosper1984} R. Wm. Gosper. Exploiting regularities in large cellular spaces. Physica D 10(1--2):75--80,
+1984.
+
+\bibitem{goucherLifelib} Adam P. Goucher. lifelib: a fast C++ library for simulation and manipulation of patterns
+in cellular automata. \url{https://gitlab.com/apgoucher/lifelib}. Python package python-lifelib, version 2.5.6,
+2022.
+
+\bibitem{hubara2016binarized} Itay Hubara, Matthieu Courbariaux, Daniel Soudry, Ran El-Yaniv and Yoshua Bengio.
+Binarized neural networks. In Advances in Neural Information Processing Systems 29, pages 4107--4115, 2016.
+
+\bibitem{kilcher2021minecraftnn} Yannic Kilcher. minecraft-neural-network: analog neural network implemented in
+Minecraft redstone, including backpropagation and gradient descent. GitHub repository, 2021.
+\url{https://github.com/yk/minecraft-neural-network}.
+
+\bibitem{kingma2015adam} Diederik P. Kingma and Jimmy Ba. Adam: a method for stochastic optimization. In 3rd
+International Conference on Learning Representations (ICLR), 2015. arXiv:1412.6980.
+
+\bibitem{leamoon2022stochasticnet} leamoon. StochasticNet. GitHub repository, 2022.
+\url{https://github.com/leamoon/StochasticNet}. Code of a convolutional network built in Minecraft redstone that
+recognises handwritten digits of 15 by 15 pixels; video on Bilibili, 1 July 2022.
+
+\bibitem{li2016ternary} Fengfu Li, Bo Zhang and Bin Liu. Ternary weight networks. arXiv:1605.04711, version 2,
+2016.
+
+\bibitem{lifewikiBistableSwitch} LifeWiki. Bistable switch. Revision 154392, 21 August 2024.
+\url{https://conwaylife.com/w/index.php?title=Bistable_switch&oldid=154392}.
+
+\bibitem{lifewikiCCsemiSnark} LifeWiki. CC semi-Snark. Revision 144275, 10 January 2024.
+\url{https://conwaylife.com/w/index.php?title=CC_semi-Snark&oldid=144275}.
+
+\bibitem{lifewikiEater1} LifeWiki. Eater 1. Revision 176066, 28 October 2026.
+\url{https://conwaylife.com/w/index.php?title=Eater_1&oldid=176066}.
+
+\bibitem{lifewikiGlider} LifeWiki. Glider. Revision 177145, 21 December 2026.
+\url{https://conwaylife.com/w/index.php?title=Glider&oldid=177145}.
+
+\bibitem{lifewikiSnark} LifeWiki. Snark. Revision 169425, 1 February 2026.
+\url{https://conwaylife.com/w/index.php?title=Snark&oldid=169425}.
+
+\bibitem{mcculloch1943logical} Warren S. McCulloch and Walter Pitts. A logical calculus of the ideas immanent in
+nervous activity. Bulletin of Mathematical Biophysics 5(4):115--133, 1943.
+
+\bibitem{neftci2019surrogate} Emre O. Neftci, Hesham Mostafa and Friedemann Zenke. Surrogate gradient learning in
+spiking neural networks. IEEE Signal Processing Magazine 36(6):51--63, 2019.
+
+\bibitem{qft2017} The Quest for Tetris team (PhiNotPi, El'endia Starman, K Zhang, Muddyfish, Kritixi Lithos,
+Mego and Quartata). Answer to ``Build a working game of Tetris in Conway's Game of Life''. Code Golf Stack
+Exchange, September 2017. \url{https://codegolf.stackexchange.com/questions/11880}. Source:
+\url{https://github.com/QuestForTetris/QFT}.
+
+\bibitem{radcliffe2024lifetransformer} Sidney Radcliffe. Transformer neural net learns to run Conway's Game of
+Life just from examples. Blog post, July 2024. \url{https://sidsite.com/posts/life-transformer/}.
+
+\bibitem{rendell2016} Paul Rendell. Turing Machine Universality of the Game of Life. Springer, 2016.
+
+\bibitem{sammyuri2025craftgpt} sammyuri. CraftGPT: small language model built in Minecraft. GitHub repository,
+September 2025, \url{https://github.com/sammyuri/craftgpt}; video ``I built ChatGPT with Minecraft redstone!'',
+28 September 2025, \url{https://www.youtube.com/watch?v=VaeI9YgE1o8}.
+
+\bibitem{silverLifeLexicon} Stephen A. Silver, Dave Greene and David Bell. Life Lexicon, Release 29, July 2018.
+\url{https://conwaylife.com/ref/lexicon/lex.htm}.
+
+\bibitem{lexiconSplitter} Stephen A. Silver, Dave Greene and David Bell. Life Lexicon, Release 29, entries
+``splitter'' and ``syringe''. \url{https://conwaylife.com/ref/lexicon/lex_s.htm}.
+
+\bibitem{springer2021hard} Jacob M. Springer and Garrett T. Kenyon. It's hard for neural networks to learn the
+Game of Life. In 2021 International Joint Conference on Neural Networks (IJCNN), pages 1--8. IEEE, 2021.
+
+\bibitem{lispinlife} woodrush. Lisp in Life. Blog post, 12 January 2022.
+\url{https://woodrush.github.io/blog/posts/2022-01-12-lisp-in-life.html}.
+
+\end{thebibliography}
+
+\noindent The conwaylife.com pages (LifeWiki and the Life Lexicon) refused automated access; we read the cited
+revisions through the mirror \url{https://conwaylife.njohnston.ca} on 23 December 2026.
+
+\appendix
+\section{Parts and sources}
+\label{app:credits}
+
+The stable parts of the machine were all found by others. We took their patterns from the Life
+Lexicon~\cite{silverLifeLexicon} and LifeWiki; the facts below were checked against those sources on 23
+December 2026.
+
+\begin{itemize}[leftmargin=*]
+\item Glider: Richard K. Guy, 1969~\cite{lifewikiGlider}. The Lexicon gives 1970, the date conventionally used
+for objects known when Gardner's column appeared.
+\item Eater 1 (fishhook): its ability to eat gliders was found by Bill Gosper in 1971~\cite{lifewikiEater1}.
+\item Snark: Mike Playle, 25 April 2013, found with his search program Bellman, completing a reaction that
+Dietrich Leithner found around 1998~\cite{lifewikiSnark}. Every Snark in the machine is Playle's original form,
+the one drawn at the top of the Lexicon's Snark diagram~\cite{silverLifeLexicon}.
+\item CC semi-Snark: Sergei Petrov, 1 July 2013~\cite{lifewikiCCsemiSnark}.
+\item Bistable switch: Paul Callahan, 1994, in its original form as shown in the Lexicon~\cite{lifewikiBistableSwitch}.
+\item Splitter: the combination shown in the Lexicon's ``splitter'' entry, a syringe (Tanner Jacobi, March
+2015) with an SE7T14 and an NW31 converter~\cite{lexiconSplitter}.
+\end{itemize}
+
+\noindent The software: lifelib by Adam P. Goucher~\cite{goucherLifelib}; Golly 3.3 and its command-line program
+\code{bgolly}, by Andrew Trevorrow, Tom Rokicki and the other members of the Golly Gang~\cite{golly33}. The dense
+stepper (\code{src/lifekit.cpp}), the compiler, the training code and the tests are ours.
 
 \end{document}

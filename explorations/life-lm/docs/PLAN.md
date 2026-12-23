@@ -22,14 +22,18 @@ The v1 architecture below this list (block latch, Dale's law) was replaced by v3
        k = 6: 320..680 (tests/clock_window.py). Layout checks for every glider leg (check_layout).
 8. [x] Second engine: N = 8 machine, dense stepper vs HashLife, identical over 79,350 ticks
        (tests/engine_check.py). Third engine: Golly's bgolly runs the saved machine.rle; identical
-       to lifelib (tests/golly_check.py; N = 64 done, N = 128 running).
+       to lifelib (tests/golly_check.py): N = 64 at 10^5 and 10^6 generations, N = 128 at 10^6.
+       A 54-million-generation comparison for N = 128 was started; its lifelib side ran out of memory
+       (see NOTES.md, 02:08), and bgolly's side is still running.
 9. [x] Final model compiled (N = 128, F = 64), run for 109 M generations: 6 stories x 300
        characters, 3,610 frames all equal to the exact network, text equal to the exported
        greedy continuations (data/out/run128).
 10. [x] Faster assembly: each unit's ROM loop filled in its own small simulation (16x faster,
         identical result; tests/assembly_check.py).
-11. [ ] Pictures and video: time-lapse (src/timelapse.py) and unit close-up (src/closeup.py)
-        work on N = 64; N = 128 versions in progress.
-12. [ ] Viewer page (artifact).
-13. [ ] Report: LaTeX, compiled to PDF.
-14. [ ] README with how to rebuild everything; RLE of the final pattern.
+11. [x] Pictures and video for N = 128: time-lapse (data/out/run128/timelapse.mp4) and unit close-up
+        (data/out/closeup/closeup.mp4; first render had the latch labels swapped, re-rendered).
+12. [ ] Viewer page (web/site/index.html): written and tested in a browser (400 px, 1280 px, dark
+        theme); counter demo checked against the dense stepper (tests/demo_check.js). To publish.
+13. [ ] Report (docs/paper/main.tex): all sections, bibliography and credits written; facts checked
+        (docs/SOURCES.md). To do: final figure of the unit, revision passes, final PDF.
+14. [x] README with how to rebuild everything; RLE of the final pattern (data/out/run128/machine.rle.gz).
