@@ -52,3 +52,18 @@ Purpose: find out whether the idea works before the listener is ready. One core.
 - Macaque: three size factors and one posture were fitted to the only published area function (Fitch and others 2016, fig. 1C, digitised
   by script). Pharynx 0.27, mouth 0.92, cross dimensions 0.88 of an adult man. Mean error of the areas 16%. The length at rest is 10.9 cm;
   the paper gives 11.4 cm as the mean of 99 shapes. The paper has no data on the vocal folds, so the voice of the macaque is my choice.
+
+## The engine against measured vowel shapes (03:20)
+`tests/test_story.py` compares the engine with a separate calculation (chain of matrices in the frequency domain) on the area
+functions of eleven vowel shapes measured by Story and others (1996). The first comparison differed by up to 5.4%, in the first
+resonance of "ee". The matrices had no friction and heat loss while the engine has both. With the textbook laws for both added to the
+matrices, the first three resonances agree to 0.1% (median over vowels) and 0.9% (worst case).
+
+## Average spectrum of the voice (03:11)
+`evaluate/spectrum.py`: the trial voice against 16 low-voiced readers of LibriSpeech dev-clean, third-octave bands from 100 Hz to 6.3 kHz. All
+bands lie within 5 dB of the readers' mean, except the band at 178 Hz (-11 dB), which falls between the first two harmonics of the
+fixed pitch used in that trial. So I add no tone correction to the output.
+
+## Listeners (03:19)
+Small listener: 74.6% of 10 ms frames right on unheard speakers after 75 minutes of training (246 h of speech presented, 100 h distinct).
+Big listener: 83.1% of 20 ms frames right after 42 minutes (6.2 h of speech presented to its new output layer).

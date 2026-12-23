@@ -68,13 +68,32 @@
  ],
  "sentences": [
   "Nobody showed me how to move my tongue.",
-  "I found every sound by making noises and listening."
+  "I found every sound by making noises and listening.",
+  "The quick brown fox jumps over the lazy dog.",
+  "She sells sea shells by the sea shore.",
+  "There is no recording of a voice inside me.",
+  "My throat is a tube of moving air.",
+  "What would you like me to say?",
+  "I have never said this sentence before."
  ],
  "learnSentence": "I am learning how to speak.",
  "texts": {
-  "learnlead": "",
+  "learnlead": "The same sentence, said with what it knew at each stage. The throat, the text and the rhythm stay the same. Only the learned movements differ.",
   "understood": [],
-  "learned": [],
-  "given": []
+  "learned": [
+   "Where tongue, jaw, lips, soft palate and vocal folds go for each sound",
+   "How strongly each sound insists on each of them, and so how neighbours overlap",
+   "When the voice starts and stops relative to the mouth, as in \"p\" against \"b\"",
+   "How far ahead each part starts to move"
+  ],
+  "given": [
+   "The laws of air and tissue, and the shape of the head",
+   "The list of 40 speech sounds",
+   "How words are pronounced (a dictionary, and a small network for unknown words)",
+   "The rhythm and melody of a sentence, learned from one human reader",
+   "The two listeners, trained on recordings of human speech"
+  ],
+  "choirlead": "Sixteen simulated throats, four to a part and each a little different in size, sing \"Break forth, O beauteous heavenly light\" as Bach set it. They use the movements learned for speech.",
+  "choirnote": "Given: notes, words, tempo, vibrato and the size of each throat. The echo of the church is computed too. Words: John Troutbeck."
  }
 }
