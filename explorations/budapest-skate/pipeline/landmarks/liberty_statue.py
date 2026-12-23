@@ -259,9 +259,8 @@ def terrace(k):
     with k.use("trim"):
         block(k, HAND.intersection(shapely.box(-40, -33.8, 40, -33.4)).difference(shapely.box(4.2, -34, 6.4, -33)), LOOKOUT, STREET + 0.45)
     edge = np.array(HAND.exterior.coords)[::-1]                       # counter-clockwise or not: the wall is a closed band, only its line matters
-    edge = [tuple(p) for p in edge if p[1] < 3.3]
-    k0 = int(np.argmax([abs(a[0] - b[0]) > 20 for a, b in zip(edge, edge[1:] + edge[:1])]))
-    edge = edge[k0 + 1:] + edge[:k0 + 1]
+    edge = [tuple(p) for p in edge[1:]]                               # from the right end of the road behind the monument round the front to its left end
+    assert edge[0][0] > 17 and edge[-1][0] < -19
     line = shapely.LineString(edge)
     with k.use("trim"):
         flat = line.difference(shapely.box(-40, RAMP, 40, 40))

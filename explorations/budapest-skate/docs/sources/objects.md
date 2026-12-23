@@ -9,14 +9,16 @@ street name plates and the names for the map.
 ```
 cd pipeline
 python objects.py          # runs the steps whose result is missing or out of date, then writes BUILD/objects.pkl
+python objects.py keep     # the same, but keeps the street layers after a small repair of ground.pkl or buildings.pkl
 python objects.py all      # runs every step again
 python objects_check.py    # counts and comparisons
 python objects_check.py pictures oktogon var villa      # top views in BUILD/preview/obj_<name>.png
 ```
 
-A full run needs about @CPU@ minutes of computing time. Steps that do not need each other run side by side, up to three at once.
-A further step only starts when 4.5 GB of memory are free. The largest step takes @PEAK@ GB. The results of the steps are kept in
-BUILD/objects_cache, and what they print is kept in BUILD/objects_cache/log.
+The eleven steps from the street layers on need 557 s of computing time. One step after the other took 11 minutes, on a machine that was busy with other work.
+Reading the map takes 75 s more. The time for finding the crowns was not measured. Steps that do not need each other run side by side,
+up to three at once. A further step only starts when 4.5 GB of memory are free. The largest step takes 2.7 GB. The results of the steps
+are kept in BUILD/objects_cache, and what they print is kept in BUILD/objects_cache/log.
 
 `python objects.py` looks at the dates of the files. A step runs again when its script, the OpenStreetMap file, ground.pkl,
 buildings.pkl or the result of a step that it reads is newer than its own result. After a small repair of the ground or of a
@@ -66,6 +68,10 @@ A tree comes from one of four sources, in this order of trust.
 4. All other crowns in the canopy height map. Its pixels are about 0.8 m wide. A crown is a local peak of the height. Crowns that are too wide for their height are
    split into several trees.
 
+The canopy map takes edges of roofs for small crowns. Close to the walls of houses it shows many more small crowns than farther away,
+but not more wide ones. Small crowns right at a wall are therefore left out: 14,814 in all. By our estimate about half of them are real
+trees that are lost by this rule. Crowns within 3 m of a mapped statue are left out too, 39 in all.
+
 The canopy map lies beside the true place by up to 6 m, in most parts of the city by about 3 m to the south. It is therefore first moved, region by region, onto the mapped trees and houses.
 
 Trees keep clear of houses, carriageways, tracks and water. Street trees stand about 1 m behind the kerb.
@@ -104,6 +110,7 @@ runs from house to house, elsewhere between two masts. A mast that would stand w
 Benches, bins, bicycle stands, post boxes, fountains, playground devices, machines, hydrants, advertising columns and statues are
 mapped as points. They are moved by at most 3 m to stand clear. Things that belong to a house, such as cash points and lockers, are pushed onto the
 nearest wall. Playgrounds without mapped devices get a usual set of them. Some inner streets get a row of bollards by rule.
+Mapped bollards near the edge of a road are set behind its kerb. Those on the line of a street stay, because they close it.
 
 ### Parked cars
 
@@ -111,7 +118,8 @@ About 400 km of kerb have mapped parking rules: in the lane, half on the kerb or
 Cars follow them. In other small streets the width of the road and of the pavement decides. No cars are set by guess in
 streets that are closed to traffic, in the large parks, on Margaret Island or on Heroes' Square.
 
-Where the ground step has painted bays, cars stand exactly in these bays. Elsewhere they are lined up here.
+Where the ground step has painted bays, cars stand exactly in these bays. Elsewhere they are lined up here. These cars keep driveways
+and the aisles of car parks free.
 
 The share of places that are taken is an estimate: 88 % in the inner city, 74 % in housing estates, 36 % in villa districts and 30 % in
 streets of family houses. Types and colours are also estimates.
@@ -161,4 +169,75 @@ The meaning of every code is in `meta["codes"][array][field]`.
 
 `building` is the `id` in buildings.pkl. `edge` is the number of the edge in the outer ring of its polygon, `along` the distance in metres from the start of that edge.
 
-@RESULTS@
+## How good it is
+
+All numbers are from the file of 23 December 2026, 04:24 UTC. It is made from the ground.pkl of 04:11 and the buildings.pkl of 01:55.
+Where another version was measured, the text says so.
+
+### How much is mapped and how much is set by rule
+
+| Thing | Number | Mapped | By rule |
+|---|---|---|---|
+| Trees, one by one | 604,108 | 21,610 | 1,384 in known avenues, 21,624 in mapped rows, 559,490 seen in the canopy map |
+| Trees in 1,700 woods, 32.9 km2 | 734,359 when filled in | the outlines follow the canopy map | all |
+| Lamps | 82,595 | 15,178 | 67,417 |
+| Traffic lights | 7,684 | 6,078 | 1,606 |
+| Signs | 13,312 | 2,449 | 10,863 |
+| Shelters | 1,504 | 510 | 994, where a stop has the tag for a shelter |
+| Masts for wires | 14,230 | 1,144 | 13,086 |
+| Bollards | 6,011 | 2,438 | 3,573 |
+| Playground devices | 3,272 | 1,611 | 1,661 |
+| Parked cars | 206,778 | 0 | all: 47,739 where parking is mapped or painted, 59,167 on mapped car parks, 191 at taxi stands, 99,681 by guess |
+| Name plates | 25,310 | 0 | all; the names are mapped |
+| Tables | 7,093 | 0 | all, at 897 places that are mapped with seats outside |
+
+Everything else is mapped: 7,059 crossings, 3,123 stops, 10,479 benches, 8,784 bins, 8,659 hydrants, 2,862 machines, 2,853 statues and plaques,
+2,216 bicycle stands, 1,486 power poles, 1,480 advertising columns and boards, 20,207 places with a front, 9,933 doors, 249 kiosks, 74,530 addresses
+and smaller groups. The kind, the direction or the size of a mapped thing is often set by rule.
+
+### Nothing stands where it should not
+
+`objects_check.py` tests the foot of every thing that stands on the ground.
+
+- In houses: 0 of all things. The houses are read directly from buildings.pkl.
+- On carriageways: 0 trees, lamps, lights, signs, stops, masts, benches and hydrants. There are 300 mapped bollards and 3 cycle barriers. Most of these
+  bollards close a street. There are also 86 cars on car parks whose middle lies on an aisle.
+- On tracks: 3 fountains, 2 cycle barriers and 1 mirror.
+- In water: 37 fountains and 8 statues in ponds, and 4 machines.
+- Things on bridges, on wires and on walls, and plates that lie flat in the ground are not part of this test.
+
+The same test with the region files of the ground step, without the layers of this step, gives the same: only bollards, cycle barriers and 63 cars.
+Of the cars that belong in the lane, 99.1 % have their middle on a carriageway.
+
+All 120,358 shops, doors, house numbers and wall plates lie on their wall. Their numbers `building`, `edge` and `along` lead to the same point in buildings.pkl.
+136 of them look into another house that stands less than 0.8 m away.
+
+Of the cars, 32 touch a house. None touches another car or a trunk.
+
+### Comparison with other sources
+
+- Stops: the timetable of BKK has 3,019 stops in the core. A stop post stands within 10 m of 68.5 % and within 25 m of 89.5 % of them. 146 are farther than 40 m.
+  Some of these are gates of depots.
+- Lamps: 96.8 % of the main streets and 95.7 % of the small streets have a lamp within 25 m. For pedestrian streets it is 90.6 %.
+- Boulevard trees: the study of 2020 counts 691 trees on the Grand Boulevard. An earlier version of the rule gave 642 without Ferenc korut. This was not counted again.
+- Tree heights: the heights of the canopy map were compared with laser heights of ICESat-2 along 4,890 pieces of its path without houses. In dense wood
+  the middle heights agree within about 2 m, for example 13.0 and 13.9 m, 19.0 and 18.0 m, 22.1 and 20.2 m. For single pieces the agreement is weak, the correlation is 0.49.
+- Pictures: Oktogon, Varosliget, Margaret Island, the Castle, a street of villas, Heroes' Square and Kossuth ter were drawn from this file,
+  seen from above, and looked at. The game itself was not looked at.
+
+## What is wrong or unsure
+
+- Trees from the canopy map have the right place within a few metres, but the species is a guess.
+- All trees from the canopy map show the state of one satellite image of 15 October 2019. This is the date in the files beside the map. Trees that
+  were planted or felled later are wrong. In mid October some trees may already have lost leaves.
+- Some false trees are still there. Five small ones stand at the walls of the Parliament.
+- 1,640 pairs of posts stand closer than 0.5 m. In 468 of them a mast shares the post of a lamp, as intended.
+  In about 320 both posts are mapped so close. In the others, about 740, at least one was set by rule, and these could be improved.
+- 1.5 % of the length of the main streets and 2.9 % of the small streets have no lamp within 45 m.
+- The kinds of lamps are set by rules for places and streets. No register of lamps was used.
+- The number of parked cars, their types and their colours are estimates. Nobody counted cars.
+- Cars keep 1.2 m free on each side of the middle of a driveway. A car may still stand close to the corner of its mouth.
+- 43 of the 232 entrances of the underground lie inside a house. They carry `building` = 1. 25 have no known direction.
+- Of 11,871 mapped doors, 1,938 (16 %) found no wall and are not in the file. Of 83,648 mapped house numbers, 9,118 (11 %) are not in the file.
+  Another 2,710 house numbers are in the file but have no wall.
+- Statues of monuments and lamps on bridges may stand twice when the model of the landmark has them too.

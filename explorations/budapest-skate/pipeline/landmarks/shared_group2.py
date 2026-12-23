@@ -4,14 +4,19 @@ All bridges are modelled in the frame of docs/landmarks.md: x along the bridge, 
 The ground step lays the road, the footways and the tracks on the line that `Road` describes; everything here goes beside or below it.
 """
 import math
+import pickle
 import sys
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 import shapely
+import shapely.affinity
+import shapely.ops
 from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import common  # noqa: E402
 import kit.kit as _kit  # noqa: E402
 from kit.kit import _earcut  # noqa: E402
 
@@ -80,35 +85,47 @@ def land(site, x0, alt0, sign, slope=0.055, step=4.0, mid=lambda x: 0.0, first=N
 PAD_SLOPE = 3.0                                                    # metres in which the ground beside a pad returns to the terrain (packlib.Terrain.SLOPE)
 
 
-def fan(place, end, alt, out, slope=0.07, reach=80.0, cell=1.5, keep=None):
+def fan(place, end, alt, out, slope=0.07, reach=80.0, cell=1.5, keep=None, skip=(), signs=(-1, 1), under=None, side=1.0):
     """Pads for export(pads=...) that lead the ground of the city to the end of a deck, up or down, so that streets, tracks and paths run on without a wall or a step.
 
     end: the edge of the deck [(x, y), (x, y)] in the frame of `place`, alt: its altitude, out: +1 or -1, the side of x on which the city lies. The ground changes only where it
-    lies outside a cone of the given slope around that edge. A pad is level, but the 3 m beside it slope to the pad below: rings 3 m apart, written from the widest to the
-    narrowest, therefore give an even slope. The ways under the bridge (terrain_strips.pkl) keep their height. keep: polygon to which the change is limited."""
+    lies outside a cone of the given slope around that edge. A pad is level, but the 3 m beside it slope to the pad below: rings of 3 m, written from the widest to the
+    narrowest, therefore give an even slope. The ways under the bridge (terrain_strips.pkl) keep their height, except straight behind the deck, where the abutment stands between
+    them and the fan. keep: polygon to which the change is limited; skip: ids of ways that count as part of the approach;
+    signs: -1 to fill up, 1 to cut down. Where the terrain reaches up into the deck, a last pad holds it down behind the edge: at the altitude `under`, else 1.2 m below the end.
+    side: the slope to the left and right of the end is steeper by this factor, so that the fan does not reach the streets beside the bridge."""
+    wide = lambda g, f: shapely.affinity.scale(g, 1, f, origin=(0, 0))
     seg = shapely.LineString(end)
     x0, y0, x1, y1 = seg.buffer(reach).bounds
     X, Y = np.meshgrid(np.arange(x0, x1, cell), np.arange(y0, y1, cell))
     X, Y = X.ravel(), Y.ravel()
     edge = np.interp(Y, *np.array(sorted(((y, x) for x, y in end))).T)                 # x of the edge at each y
-    free = under_ways(place).buffer(PAD_SLOPE + 0.3)
+    ys = [y for _, y in end]
+    free = under_ways(place, skip).buffer(PAD_SLOPE + 0.3).difference(shapely.box(x0, min(ys), x1, max(ys)))
     use = (out * (X - edge) > 0) & ~shapely.contains_xy(free, X, Y) & (True if keep is None else shapely.contains_xy(keep, X, Y))
     X, Y = X[use], Y[use]
-    d = shapely.distance(shapely.points(X, Y), seg)
+    seg = wide(seg, side)                                          # distances are measured in a plan stretched sideways
+    d = shapely.distance(shapely.points(X, Y * side), seg)
     t = place.altitude() + _ground(place, X, Y)
     beyond = shapely.box(*((min(x for x, _ in end) - 0.6, y0, x1, y1) if out > 0 else (x0, y0, max(x for x, _ in end) + 0.6, y1)))
     pads = []
-    for sign in (-1, 1):                                            # filled up, cut down
+    for sign in signs:
         off = (d < reach) & (t < alt - slope * d - 0.04 if sign < 0 else t > alt + slope * d + 0.04)
         if off.sum() * cell * cell < 12:
             continue
         area = shapely.union_all(shapely.box(X[off] - cell / 2, Y[off] - cell / 2, X[off] + cell / 2, Y[off] + cell / 2)).buffer(1.2).buffer(-1.2).intersection(beyond).simplify(0.6)
         for n in range(int(np.ceil(d[off].max() / PAD_SLOPE)), -1, -1):
-            ring = area.intersection(seg.buffer(max(n * PAD_SLOPE, 0.8)))
+            ring = area.intersection(wide(seg.buffer(max(n * PAD_SLOPE, 0.8)), 1 / side)).difference(wide(seg.buffer(max((n - 1) * PAD_SLOPE - 0.4, 0.01)), 1 / side))
             for p in shapely.get_parts(ring):
                 if p.geom_type == "Polygon" and p.area > 3.0:
                     pads.append((_solid(p.simplify(0.25)), n, alt + sign * slope * n * PAD_SLOPE - WATER))
     pads.sort(key=lambda q: -q[1])
+    a, b = (np.array(end[i]) - [out * 3.1, 0] for i in (0, 1))
+    low = shapely.Polygon([a, b, b - [out * 1.5, 0], a - [out * 1.5, 0]])
+    q, u = (v.ravel() for v in np.meshgrid(np.arange(0, 7.0), np.linspace(0, 1, 30)))
+    near = np.add.outer(1 - u, [0, 0]) * end[0] + u[:, None] * end[1] - np.column_stack([out * q, 0 * q])                  # points of the deck up to 6 m from its end
+    if place.altitude() + _ground(place, *near.T).max() > alt - 0.3:
+        pads.append((low, -1, (alt - 1.2 if under is None else under) - WATER))
     return [([tuple(map(float, _world(place, *c))) for c in p.exterior.coords[:-1]], float(z)) for p, _, z in pads]
 
 
@@ -135,24 +152,27 @@ def _ground(place, x, y):
 
 
 @lru_cache(maxsize=None)
-def under_ways(place, more=0.4):
-    """Streets, tracks and paths that the terrain step has laid under bridges near the place, with their widths: one polygon in the frame of `place`."""
+def under_ways(place, skip=(), more=0.4):
+    """Streets, tracks and paths that the terrain step has laid under bridges near the place, with their widths: one polygon in the frame of `place`. skip: ids to leave out.
+    The strips end at the edge of the mapped deck; they are drawn 4 m longer, so that they also pass the walls beside it."""
     site = place.site if isinstance(place, Turned) else place
     out = []
     with open(common.BUILD / "terrain_strips.pkl", "rb") as f:
         for w in pickle.load(f):
-            if w["what"] != "under" or np.hypot(*(np.asarray(w["line"]) - site.o).T).min() > 480:
+            if w["what"] != "under" or w["id"] in skip or np.hypot(*(np.asarray(w["line"]) - site.o).T).min() > 480:
                 continue
             p = np.column_stack(site.to_local(w["line"][:, 0], w["line"][:, 1]))
             if isinstance(place, Turned):
                 p = np.column_stack([(p - place.o) @ place.u, (p - place.o) @ place.v])
+            a, b = p[0] - p[1], p[-1] - p[-2]
+            p = np.vstack([p[0] + 4 * a / np.hypot(*a), p, p[-1] + 4 * b / np.hypot(*b)])
             out.append(shapely.LineString(p).buffer(w["half"] + more, cap_style="flat"))
     return shapely.union_all(out)
 
 
-def openings(k, body, road, place, mat, ceiling, lintel=0.9):
-    """Passages through an abutment (plan `body`) for the ways under it: ceiling and side walls. The openings in its outer walls come from wall_to_ground(..., gaps=True)."""
-    for p in shapely.get_parts(shapely.make_valid(under_ways(place).intersection(body))):
+def openings(k, body, gaps, road, place, mat, ceiling, lintel=0.9):
+    """Passages through an abutment (plan `body`) for the ways under it (polygon `gaps`): ceiling and side walls. The openings in its outer walls come from wall_to_ground(gaps=...)."""
+    for p in shapely.get_parts(shapely.make_valid(gaps.intersection(body))):
         if p.geom_type != "Polygon" or p.area < 2:
             continue
         p = shapely.geometry.polygon.orient(p.simplify(0.1), -1)     # clockwise: the walls look into the passage
@@ -345,20 +365,20 @@ def drape(k, poly, road, lift=0.0, up=True):
             k.mesh(w, f if up else f[:, ::-1], uv=v)
 
 
-def wall_to_ground(k, path, top, site, depth=1.5, gaps=False, lintel=0.9):
+def wall_to_ground(k, path, top, site, depth=1.5, gaps=None, lintel=0.9):
     """Upright wall along a plan line [(x, y), ...] (outside on the right) from the given heights `top` down to `depth` below the terrain.
-    gaps: leave openings where ways pass under the bridge; only a lintel of the given height stays above them."""
+    gaps: polygon of the ways that pass through; only a lintel of the given height stays above them."""
     P = np.asarray(path, float)
     top = np.broadcast_to(np.asarray(top, float), len(P))
-    if gaps:
+    if gaps is not None:
         run = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(P, axis=0).T))])
-        cut = shapely.LineString(P).intersection(under_ways(site))
-        at = [run[-1] * shapely.line_locate_point(shapely.LineString(P), shapely.Point(c), normalized=True) for g in shapely.get_parts(cut) for c in g.coords]
+        cut = shapely.LineString(P).intersection(gaps)
+        at = shapely.line_locate_point(shapely.LineString(P), shapely.points(shapely.get_coordinates(cut)))
         s = np.unique(np.concatenate([run, at]))
         s = s[np.concatenate([[True], np.diff(s) > 0.02])]
         Q, h = np.column_stack([np.interp(s, run, P[:, 0]), np.interp(s, run, P[:, 1])]), np.interp(s, run, top)
         for a, b, ha, hb in zip(Q[:-1], Q[1:], h[:-1], h[1:]):
-            if shapely.contains_xy(under_ways(site), *((a + b) / 2)):
+            if shapely.contains_xy(gaps, *((a + b) / 2)):
                 v, u = [[*a, ha - lintel], [*b, hb - lintel], [*b, hb], [*a, ha]], math.dist(a, b)
                 k.mesh(v, [[0, 1, 2], [0, 2, 3]], uv=[[0, v[0][2]], [u, v[1][2]], [u, v[2][2]], [0, v[3][2]]])
             else:

@@ -82,6 +82,9 @@ def portals(k):
                 k.lathe([(0.2, 16.7), (0.13, 16.95), (0.12, 18.4), (0.22, 18.85)], 8, x, 0.25)
         for s, a in zip((-1, 1), small):
             doorway(k, a, 0.0, 0.4)
+        with k.use("trim"):
+            for e in eyes:
+                rim(k, e, 0, 0.2)
         with k.use("glass"):
             for e in eyes:
                 sheet(k, e, 0.2)
@@ -155,7 +158,7 @@ def lattice_spire(k, r, z0, z1, tip):
                 holes = [Polygon(foil(0, z0 + h * (i + 0.5), min(hw, h / 2) * 0.88, 4, 4)) for i in range(3)]
                 holes += [Polygon([(-hw * 0.72, z0 + h * i), (0, z0 + h * i - h * 0.2), (hw * 0.72, z0 + h * i), (0, z0 + h * i + h * 0.2)]) for i in (1, 2)]
                 panel = box(-hw, z0, hw, mid).difference(shapely.union_all(holes))
-                sheet(k, panel); sheet(k, panel, 0.12, back=True)
+                sheet(k, panel); sheet(k, panel, 0.03, back=True)
             ts = np.linspace(0, 1, 7)
             for a in range(8):
                 c, s = math.cos(math.radians(22.5 + 45 * a)), math.sin(math.radians(22.5 + 45 * a))

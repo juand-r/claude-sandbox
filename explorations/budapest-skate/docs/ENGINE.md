@@ -109,7 +109,17 @@ Three kinds of files, all containers (`pipeline/container.py`, `core/container.j
 | `city/n_<rx>_<rn>.bin` | 900 m | what is only seen near the camera: ground marks, street furniture, fences, wires, signs (`docs/STREET.md`) |
 
 `pack.py` joins the parts that the scripts `pack_<part>.py` leave in `BUILD/pack/<part>/r_<rx>_<rn>.npz` and writes them to `BUILD/web/city`, where `tools/serve.mjs` finds them. `pack.py near` renews only the near files.
-Array names must be unique; an array called `tiles` goes into the header as `meta.<part>`. Arrays of 16-bit records listed in `DELTA` in `pack.py` are stored as differences, which makes them about half as large.
+Array names must be unique; an array called `tiles` goes into the header as `meta.<part>`.
+
+**Fewer bytes.** `container.write` takes a filter for each array, and `core/container.js` undoes it. The arrays that arrive are the same as without a filter.
+
+| Filter | For | What is stored |
+|---|---|---|
+| `delta`, `steps` | records of k 16-bit numbers | differences to the record before, column by column, low bytes first; `steps` puts the sign into the lowest bit |
+| `walk` | corner numbers of triangles, when the corners are numbered in the order of their first use (`meshcode.order` arranges that) | how far each lies below the next new number; 0 means a new corner |
+| `places` | corners whose first three columns are x, z, y | every different place once, then which place each corner has, then the other columns |
+
+`meshcode.order` also sorts the triangles so that each shares an edge with the one before, where it can. The files of the regions became a third smaller this way, those of the landmarks half as large.
 
 Units: `x`, `z` in 2 cm from the centre of the region (`z` points south), `y` in cm above sea level. Tiles: a region has 4 x 4 tiles of 256 m, index `4 * j + i`, `i` to the east, `j` to the north.
 
@@ -155,8 +165,9 @@ Moving lights (headlights, trams) and special lamps: `g.lights` in `render/light
 
 ## Landmark meshes
 
-`web/data/landmarks/index.json` and one container per landmark, made by Python scripts in `pipeline/landmarks/` with the kit in `pipeline/kit/`.
-Format, materials and levels of detail are described in `docs/LANDMARK_KIT.md`.
+One container per landmark in `web/data/landmarks/`, made by Python scripts in `pipeline/landmarks/` with the kit in `pipeline/kit/`. Format, materials and levels of detail are described in `docs/LANDMARK_KIT.md`.
+`pack_landmarks.py` turns them into what the game loads, `sights/`: `index.json`; `far.bin` with the coarse level of all, loaded at the start; `<name>.bin` with level 1 and the collision mesh, loaded within 1100 m;
+`<name>_0.bin` with level 0, loaded shortly before it is needed.
 
 ## Solid world (`world/collide.js`, `g.solid.world`)
 

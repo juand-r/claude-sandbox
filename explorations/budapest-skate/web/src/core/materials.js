@@ -87,7 +87,8 @@ vec3 bump(vec3 n, vec3 right, vec3 up, vec2 slope) { return normalize(right * sl
   }
 
   put([k, a, b]) {
-    const { gpu } = this.g, gl = gpu.gl, n = a.width, side = this.side;
+    const { gpu } = this.g, gl = gpu.gl, n = b.width / 2, side = this.side;       // n: side of the maps in the grey picture, which can be smaller than the colours
+    if (b.height !== n * 1.5) throw new Error(`${this.layers[k].name}_b.webp has ${b.width} x ${b.height} pixels`);
     const src = [[a, gl.SRGB8_ALPHA8], [b, gl.RGBA8]].map(([pic, format]) => { const t = gpu.texture({ format, w: pic.width, h: pic.height, wrap: gl.REPEAT }); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, pic); pic.close(); return t; });
     gl.disable(gl.BLEND); gpu.depthTest(false, false); gpu.bindTarget(this.fb, side, side);
     const u = gpu.use(this.prog); src.forEach((t, i) => { gpu.bind(i, t); gl.uniform1i(u['t' + 'AB'[i]], i); }); gl.uniform1f(u.uSide, side); gl.uniform1f(u.uN, n); gpu.fullscreen();
