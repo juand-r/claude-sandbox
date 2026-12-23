@@ -22,7 +22,8 @@ D_WRITE = 4 * T_WRITE[0] + HAIRPIN_DTAU  # same for the write leg
 assert D_WRITE - D_READ - 4 * (DRIFT_WRITE - DRIFT_READ) == 2 * P_SLOT
 
 CLK_OFF = 127 * P_SLOT + 500    # clock (G2) tau minus the copy tau of the frame's slot 0 (window: tests)
-TB_WRITE = 3                    # bus tau - latch output tau at the write crossing (even b: clean, scan)
+TB_EVEN, TB_ODD = 3, 8          # bus tau - latch output tau at the write crossing, for even / odd
+                                # b = (write lane) - (output lane); both clean in the annihilation scan
 
 
 def frame_len(N):
@@ -32,19 +33,22 @@ def frame_len(N):
 class Geometry:
     """Unit 0's static parts and named trajectories (all taus for a read-leg slot-0 tau of 0)."""
 
-    def __init__(s, N, v_write=1990):
-        s.N = N
+    def __init__(s, N, k=6, write_clear=38.5):
+        s.N, s.k = N, k
         s.H = frame_len(N)
         s.R0 = ((1, -1), 0, 0)
-        s.front = build_front(s.R0)
+        s.front = build_front(s.R0, k=k)
         s.clock = build_clock(s.front['trs']['G2'])
         s.rom = build_rom(s.front, s.H)
+        v_write = int(vrange(s.rom['cells'])[1] + write_clear)   # 1990 for N = 64
         tr = dict(s.front['trs']); tr.update(s.clock['trs'])
         s.trs = tr
         # write leg: NE on an EVEN lane. Splitters and Snarks preserve lane parity, and the bus must
         # return to the read leg on lane 0, so the write leg's lane is even too (b = Lw - 82 even).
         Lw = 2 * v_write
         s.Lw = Lw
+        assert (tr['P'][1] - tr['O2'][1]) % 2 == 0
+        s.tb_write = TB_EVEN if (Lw - tr['P'][1]) % 2 == 0 else TB_ODD
         hp = hairpin(((1, -1), 0, 0), HAIRPIN_DTAU)
         hp_trs = dict(i=((1, -1), 0, 0), o=hp['out'])
         umin_needed = max(tr['P'][1], tr['O2'][1]) / 2 + 12
@@ -103,10 +107,12 @@ class Geometry:
 def counter_cells(front, preset):
     """Counter cells with the given preset at the position build_front chose."""
     cc0 = front['parts']['counter']
-    base = counter(6, preset=0)[0]
+    k = front['k']
+    assert 0 <= preset < 2 ** k
+    base = counter(k, preset=0)[0]
     off = (min(x for x, y in cc0) - min(x for x, y in base), min(y for x, y in cc0) - min(y for x, y in base))
     assert shift(base, *off) == cc0
-    return shift(counter(6, preset=preset)[0], *off)
+    return shift(counter(k, preset=preset)[0], *off)
 
 
 def slide_loop_to(L, umax=None, umin=None):

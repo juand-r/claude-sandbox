@@ -28,7 +28,11 @@ def main():
     cmds = [json.load(open(f"data/runs/{c}.json"))["cmd"] for c in a.chain.split(",") if c] + [r["cmd"]]
     if r["args"]["code"].endswith(".json"):              # the code table search that produced --code
         cmds = [json.load(open(r["args"]["code"]))["cmd"]] + cmds
-    side = dict(source_run=a.run, N=m.N, F=m.F, training_commands=["python " + c for c in cmds],
+    side = dict(source_run=a.run, N=m.N, F=m.F, R=m.R,
+                char_units=f"unit 5*j + k holds bit k of the current char's code, copy j = 0..{m.R - 1}; "
+                           f"units {m.nc}..{m.N - 1} are hidden; a state's char = majority over the copies "
+                           "of each bit, decoded with `code`; codes not in the table decode as '#'",
+                training_commands=["python " + c for c in cmds],
                 val_split=f"first {len(val)} chars of {r['args']['data']} (len // 20)",
                 val_tf_exact_acc=ok / len(val), val_correct=ok, val_chars=len(val),
                 val_bit_acc=okbits / (NB * len(val)), thresholds_clamped=m.n_clamped,

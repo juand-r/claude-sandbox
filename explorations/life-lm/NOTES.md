@@ -1,0 +1,76 @@
+# Notes (life-lm)
+
+Working log of findings and decisions. Times are UTC. Training notes are in data/runs/NOTES.md and
+docs/TRAINING.md (kept by the training agent).
+
+## Coordinates and conventions
+- Glider trajectory tr = (d, L, tau): direction d, lane L (x - y if d is SE or NW, x + y if NE or SW),
+  tau = t - 4 dx x for the phase-0 corner. Two perpendicular gliders meet with a relative timing that
+  does not change under translation.
+- Rotated coordinates for layout: u = (x - y)/2 grows toward NE, v = (x + y)/2 toward SE.
+- "Slide k" moves a part k diagonal steps along its input lane.
+
+## Component facts (all measured by simulation)
+- Splitter (from the Life Lexicon): NE input lane 0, tau 0 -> forward NE lane +22 tau 37, back SW
+  lane +48 tau 167. Needs >= 78 ticks between input gliders.
+- Snark (4 pruned variants, data/snarks.json): every variant preserves lane parity. A SE glider can
+  pass a quiescent Snark at 18 lanes (9 steps) on either side; closer is unsafe.
+- Counter: chain of CC semi-Snarks. Overflow output leaves SE for even k and NE for odd k. The delay
+  from the trigger glider to the latch set input is the same for every preset (164 ticks, k = 6).
+- Latch: Callahan's bistable switch. Read on the home state passes the read glider (output P); read on
+  the set state resets it and emits O2, 115 ticks later and 8 lanes further. Set alone emits O1.
+- Perpendicular annihilation (SE glider A on lane 0, NE glider B on lane b, relative tau tb): 886 clean
+  configurations. Valid tb depends only on the parity of b: even b {-9,-2,1,3,6,13}, odd b sixteen
+  values. All stay clean with neighbours 115 ticks away in both streams. Used: AND crossing tb = 3
+  (even), write crossing tb = 3 (even b) or 8 (odd b).
+
+## Timing constraints
+- Every splitter + 4-Snark loop has period 5 (mod 8), so the frame length H = (2N + 7) * 115 must be
+  5 (mod 8). Since 115 = 3 (mod 8), this holds exactly when 2N + 7 = 7 (mod 8), i.e. when N is a
+  multiple of 4. N = 8, 64 and 128 qualify (H = 2645, 15525, 30245).
+- Snark-only NE -> NE paths shift tau by a multiple of 8; a splitter shifts by 5 (mod 8). The write leg
+  per unit must run 2 slots (230 ticks) behind the read leg, which needs a splitter's back output in
+  the write leg: the hairpin (splitter back output turned SE then NE), tau shift 267.
+- Lane drift: the read leg moves 11 steps SE per unit (splitter lane +22), the write leg 42 (hairpin
+  lane +84). The unit bodies are translates by (U + 11, -U + 11); the hairpins by (U + 42, -U + 42).
+  The latch outputs P and O2 travel SE through empty space from the body to the write leg, so their
+  path is 31 steps longer per unit. An SE glider travelling d steps further is the same trajectory
+  delayed by 4d ticks, so the slot shift per unit is (D_WRITE - D_READ - 124) / 115 = 2 exactly.
+  (Checked in src/machine.py by an assert, and in tests/write_check.py on 4 units.)
+- Lane parity: splitters and Snarks preserve lane parity, so the bus returns to the read lane (0)
+  only if the write leg is on an even lane. The first version used an odd write lane; the return
+  path could not close. Fixed 2026-12-23 00:47.
+- Latency L (frames from reading frame f to writing it as frame f + L) must be even. The counter
+  pairs consecutive frames by its own phase (V = V0 at the start of every A frame); written pairs keep
+  that alignment only if L is even. L is set by the return path length (8 ticks per step) and the
+  clock offset (any tick inside the read window), so any even L above the minimum is reachable.
+- Clock read window, measured with worst cases (overflow on the last data slot of frame A; overflow
+  on slot 0 of frame B), tests/clock_window.py. N = 64, k = 6: the clock copy's tau may be 320..690
+  ticks after slot 2N-1's copy tau. 700..720 fails (the clock crosses the read leg together with the
+  next frame's slot 0). The compiler keeps 80 ticks of margin on each side.
+
+## Construction of the initial state
+- Assembly by injection: start with all static parts, then add gliders one at a time at their own
+  times: ROM loop fills (just upstream of each loop's splitter), the boot frames on the write-in lane
+  (as if the bus source had emitted them), the bus source's gliders timed so that its first emission is
+  frame L, and the clock source's glider timed for frame 0. Run to t_snap after the last injection;
+  that state is the machine. No local snapshots are needed.
+- Bug found 00:59: upstream() only delays a trajectory, so when the start trajectory's t = 0 glider
+  was already upstream of the splitter (outside the loop, behind its last Snark) the injected glider
+  hit the Snark. just_upstream() positions it exactly. The ROM loops had worked by chance.
+
+## Verification so far
+- tests/unit_check.py: one unit, two cycles, random rows: synthetic ROM (7 seeds) and real ROM loop
+  (4 seeds): latch outputs exact, all parts restored.
+- tests/write_check.py: 2, 3 and 4 units with real ROM loops and the write leg: the stream leaving the
+  last hairpin is exactly the expected one glider by glider.
+- tests/machine_check.py: whole machine, N = 64, random dense +-1 network, 6 computations. Assembly
+  4993 injections in 92 s; HashLife run of 560k ticks in 35 s; 33 frames decoded from the pattern
+  (frames 4..36), all equal to the exact network. 2026-12-23 00:50.
+
+## Bugs that the tests caught (kept here so they are not repeated)
+- write_check used i * D_READ for unit i's copy tau; the right value is the translated trajectory's
+  tau (translation changes tau by -4 ax). Symptom: unit 1 counted every glider.
+- Assembly test placed the t = 0 input gliders at the start of the fill window (-H) instead of t = 0.
+- build_front: the counter size parameter k was overwritten by a slide-search loop variable.
+- Generalised cell (small counters): the clock lane only cleared the counter and J1, not the read tap.

@@ -22,13 +22,13 @@ SEL_CHARS = 300_000        # held-out tail of the training split for checkpoint 
 
 
 class Recurrence(torch.autograd.Function):
-    """u_t = pre_t + h(t) Wh^T,  h(t+1) = f(u_t[:, NB:]) for t = 0..T-1.
+    """u_t = pre_t + h(t) Wh^T,  h(t+1) = f(u_t[:, nc:]) for t = 0..T-1 (units 0..nc-1 are the char units).
     f = exact step (u > 0) with surrogate derivative sigmoid'(u/tau)/tau in the backward pass, or (diagnostic)
     f = sigmoid(u/tau), whose exact derivative is the same formula. Optional Gaussian noise is added to the
     hidden pre-activations before f (forward and backward use the noisy value).
-    Returns u of units 0..NB-1 (B, T, NB) and h(T)."""
+    Returns u of units 0..nc-1 (B, T, nc) and h(T)."""
     @staticmethod
-    def forward(ctx, pre, Wh, h, tau, noise, sigmoid_units):
+    def forward(ctx, pre, Wh, h, tau, noise, sigmoid_units, nc):
         B, T, N = pre.shape
         U = torch.empty_like(pre)
         H = torch.empty(B, T, Wh.shape[1])
@@ -37,41 +37,45 @@ class Recurrence(torch.autograd.Function):
             H[:, t] = h
             u = torch.addmm(pre[:, t], h, WhT)
             if noise > 0:
-                u[:, NB:] += noise * torch.randn(B, N - NB)
+                u[:, nc:] += noise * torch.randn(B, N - nc)
             U[:, t] = u
-            h = torch.sigmoid(u[:, NB:] / tau) if sigmoid_units else (u[:, NB:] > 0).to(u.dtype)
+            h = torch.sigmoid(u[:, nc:] / tau) if sigmoid_units else (u[:, nc:] > 0).to(u.dtype)
         ctx.save_for_backward(U, H, Wh)
-        ctx.tau = tau
-        return U[:, :, :NB].clone(), h
+        ctx.tau, ctx.nc = tau, nc
+        return U[:, :, :nc].clone(), h
 
     @staticmethod
     def backward(ctx, g_out, g_h):
         U, H, Wh = ctx.saved_tensors
         B, T, N = U.shape
-        s = torch.sigmoid(U[:, :, NB:] / ctx.tau)
+        nc = ctx.nc
+        s = torch.sigmoid(U[:, :, nc:] / ctx.tau)
         D = s * (1 - s) / ctx.tau                      # dh(t+1)/du_t (surrogate for the step)
         gU = torch.zeros_like(U)
-        gU[:, :, :NB] = g_out
-        gh = torch.zeros(B, N - NB) if g_h is None else g_h
+        gU[:, :, :nc] = g_out
+        gh = torch.zeros(B, N - nc) if g_h is None else g_h
         for t in range(T - 1, -1, -1):
-            gU[:, t, NB:] = gh * D[:, t]
+            gU[:, t, nc:] = gh * D[:, t]
             gh = gU[:, t] @ Wh
-        gWh = gU.reshape(-1, N).t() @ H.reshape(-1, N - NB)
-        return gU, gWh, gh, None, None, None
+        gWh = gU.reshape(-1, N).t() @ H.reshape(-1, N - nc)
+        return gU, gWh, gh, None, None, None, None
 
 
 class Net(torch.nn.Module):
-    def __init__(s, N, F, code, wq="ternary", unit="step", seed=0, init_scale=1.0):
+    def __init__(s, N, F, code, wq="ternary", unit="step", seed=0, init_scale=1.0, R=1):
         super().__init__()
         g = torch.Generator().manual_seed(seed)
-        s.N, s.F, s.wq, s.unit = N, F, wq, unit
+        assert R % 2 == 1, "R copies per char bit: odd, so that the majority is defined"
+        s.N, s.F, s.wq, s.unit, s.R, s.nc = N, F, wq, unit, R, NB * R
         s.code = list(code)
         scale = init_scale if wq == "ternary" else 1 / math.sqrt(N)
         s.A = torch.nn.Parameter(torch.randn(N, N, generator=g) * scale)
         s.theta = torch.nn.Parameter(torch.zeros(N))
         bits = torch.tensor([[(c >> k) & 1 for k in range(NB)] for c in code], dtype=torch.float32)
         s.register_buffer("bits", bits)                      # (30, NB)
-        s.register_buffer("h0", torch.zeros(N - NB))         # set by choose_h0 before export
+        # state of the char units: copy j of bit k is unit j*NB + k (units 0..4 = copy 0)
+        s.register_buffer("xbits", bits.repeat(1, R), persistent=False)   # (30, NB*R)
+        s.register_buffer("h0", torch.zeros(N - s.nc))       # set by choose_h0 before export
         s.lam = 1.0                                           # blend factor for wq == 'blend'
 
     def hard(s):
@@ -93,11 +97,16 @@ class Net(torch.nn.Module):
         return s.unit == "step" and (s.wq == "ternary" or (s.wq == "blend" and s.lam == 1.0))
 
     def run(s, chars, h, tau=1.0, noise=0.0):
-        """chars (B, T+1) alphabet indices, h (B, N-NB) hidden state at the time of chars[:, 0].
-        Returns u of units 0..4 (B, T, NB), predicting chars[:, 1:], and the final hidden state."""
+        """chars (B, T+1) alphabet indices, h (B, N-nc) hidden state at the time of chars[:, 0].
+        Returns u of the char units (B, T, nc), predicting chars[:, 1:], and the final hidden state."""
         W, theta = s.hard()
-        pre = s.bits[chars[:, :-1]] @ W[:, :NB].t() - theta + 0.5      # (B, T, N): char-bit part + threshold
-        return Recurrence.apply(pre, W[:, NB:], h, tau, noise, s.unit == "sigmoid")
+        pre = s.xbits[chars[:, :-1]] @ W[:, :s.nc].t() - theta + 0.5   # (B, T, N): char-unit part + threshold
+        return Recurrence.apply(pre, W[:, s.nc:], h, tau, noise, s.unit == "sigmoid", s.nc)
+
+    def decode(s, u):
+        """Predicted bits (..., NB) from char-unit pre-activations (..., nc): majority over the R copies."""
+        votes = (u > 0).float().reshape(*u.shape[:-1], s.R, NB).sum(-2)
+        return (2 * votes > s.R).float()
 
     @torch.no_grad()
     def tf_eval(s, chars, h, chunk=8192):
@@ -107,7 +116,7 @@ class Net(torch.nn.Module):
         for i in range(0, chars.shape[1] - 1, chunk):
             c = chars[:, i:i + chunk + 1]
             u, h = s.run(c, h)
-            res.append(((u > 0).float() == s.bits[c[:, 1:]]).all(-1))
+            res.append((s.decode(u) == s.bits[c[:, 1:]]).all(-1))
         return torch.cat(res, 1), h
 
     @torch.no_grad()
@@ -115,7 +124,7 @@ class Net(torch.nn.Module):
         """h0 := the hidden state at the last '\\n' of the first n training chars, running from zeros."""
         c = torch.from_numpy(train[:n])
         last = int(np.nonzero(train[:n] == NL)[0][-1])
-        _, h = s.run(c[None, :last + 1], torch.zeros(1, s.N - NB))   # state at the time of chars[last]
+        _, h = s.run(c[None, :last + 1], torch.zeros(1, s.N - s.nc))   # state at the time of chars[last]
         s.h0.copy_(h[0])
 
     @torch.no_grad()
@@ -123,7 +132,7 @@ class Net(torch.nn.Module):
         assert s.exact()
         W, theta = s.hard()
         return dict(W=W.round().to(torch.int8).numpy(), theta=theta.round().to(torch.int32).numpy(),
-                    h0=s.h0.round().to(torch.uint8).numpy(), code=np.array(s.code, dtype=np.int64))
+                    h0=s.h0.round().to(torch.uint8).numpy(), code=np.array(s.code, dtype=np.int64), R=s.R)
 
 
 def fast_eval(m, val, nseq=64, L=4096, burn=128):
@@ -175,6 +184,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data/open_k1000.txt")
     ap.add_argument("--N", type=int, default=128)
+    ap.add_argument("--R", type=int, default=1, help="copies of each char bit (units j*5+k, odd; majority decode)")
     ap.add_argument("--F", type=int, default=64)
     ap.add_argument("--code", default="default", help="'default', comma list of 30 codes, or a .json with 'code'")
     ap.add_argument("--wq", default="ternary", choices=["ternary", "float", "blend"])
@@ -210,7 +220,7 @@ def main():
     else:
         sel = val
     code = parse_code(a.code)
-    m = Net(a.N, a.F, code, a.wq, a.unit, a.seed, a.init_scale)
+    m = Net(a.N, a.F, code, a.wq, a.unit, a.seed, a.init_scale, a.R)
     if a.init:
         ck = torch.load(a.init)
         st = ck["state"]
@@ -224,7 +234,7 @@ def main():
     Ltr = len(train)
     pos = torch.from_numpy(rng.integers(0, Ltr, a.bs))
     ar = torch.arange(a.T + 1)
-    h = torch.zeros(a.bs, a.N - NB)
+    h = torch.zeros(a.bs, a.N - m.nc)
     log, t0, best = [], time.time(), -1.0
     ema = {k: getattr(m, k).detach().clone() for k in ("A", "theta")} if a.ema else {}
     print(" ".join(sys.argv), flush=True)
@@ -266,7 +276,7 @@ def main():
         pos = (pos + a.T) % Ltr
         u, h = m.run(chars, h, a.tau, a.noise)
         h = h.detach()
-        loss = Fn.binary_cross_entropy_with_logits(a.s_out * u, m.bits[chars[:, 1:]])
+        loss = Fn.binary_cross_entropy_with_logits(a.s_out * u, m.xbits[chars[:, 1:]])
         opt.zero_grad()
         loss.backward()
         torch.nn.utils.clip_grad_norm_(m.parameters(), a.clip)
@@ -274,7 +284,7 @@ def main():
         for k, v in ema.items():
             v.mul_(a.ema).add_(getattr(m, k).detach(), alpha=1 - a.ema)
         if step % 100 == 0:
-            tacc = ((u > 0).float() == m.bits[chars[:, 1:]]).all(-1).float().mean().item()
+            tacc = (m.decode(u) == m.bits[chars[:, 1:]]).all(-1).float().mean().item()
             print(f"step {step} loss {loss.item():.4f} train_acc {tacc:.4f} t={time.time() - t0:.0f}s", flush=True)
     # final: best checkpoint (by fast eval), exact export, full-val eval in torch and in exact_model.py
     ck = torch.load(out + ".pt")
@@ -285,8 +295,9 @@ def main():
     if m.exact():
         ok, n = full_eval(m, val)
         em = m.export()
-        np.savez(out + ".npz", **{k: em[k].astype(dt) for k, dt in
-                                  [("W", np.int8), ("theta", np.int32), ("h0", np.uint8), ("code", np.int64)]})
+        np.savez(out + ".npz", **{k: np.asarray(em[k]).astype(dt) for k, dt in
+                                  [("W", np.int8), ("theta", np.int32), ("h0", np.uint8), ("code", np.int64),
+                                   ("R", np.int64)]})
         ex = load_model(out + ".npz")
         ok2, okbits = ex.teacher_forced(val)
         print(f"full val: torch {ok}/{n} = {ok / n:.4f}; exact_model {ok2}/{len(val)} = {ok2 / len(val):.4f}")

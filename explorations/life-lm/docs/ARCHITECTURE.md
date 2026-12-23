@@ -1,4 +1,4 @@
-# Machine architecture (v3, 2026-12-23 00:40 UTC)
+# Machine architecture (v3.1, 2026-12-23 01:30 UTC)
 
 v2 (U-shaped bus, one clock loop per unit) is superseded; the reasons are in "Why v3" below.
 
@@ -28,10 +28,15 @@ A then B; frame B carries the complement of frame A. Constraints that fix these 
 
 Per unit the read leg and the clock line pass one splitter (tau shift 37, lane +22). The write leg
 passes a "hairpin": a splitter whose back output is turned SE and then NE to continue the bus
-(forward output eaten). Its tau shift is 267 = 37 + 2P (verified with a 6-glider stream). Because
-every unit is a translate of unit 0 delayed by the read-leg delay, unit i's latch outputs meet the
-write leg 2P later in bus time than unit i-1's, so unit i writes slots X_i = 2N-2-2i and
-Y_i = 2N-1-2i. All units are identical up to ROM contents and counter presets.
+(forward output eaten). Its tau shift is 267 = 37 + 2P (verified with a 6-glider stream). Unit
+bodies are translates by T_BODY = (U + 11, -U + 11), U = 200; hairpins by T_WRITE = (U + 42, -U + 42),
+because the hairpin moves the bus 42 steps SE where the read splitter moves it 11. The latch outputs
+travel SE through empty space from the body to the write leg, 31 steps further for each unit. With
+these numbers unit i writes slots X_i = 2N-2-2i and Y_i = 2N-1-2i (derivation in NOTES.md). All
+units are identical up to ROM contents and counter presets.
+
+Splitters and Snarks preserve lane parity, so the write leg is on an even lane like the read leg
+(lane 0 at unit 0). Unit 0's write lane is 3980 (v = 1990, just SE of the ROM loops).
 
 ## Unit
 * Read tap -> Snark (SW to SE) -> AND crossing with the ROM stream -> counter input.
@@ -47,12 +52,32 @@ Y_i = 2N-1-2i. All units are identical up to ROM contents and counter presets.
   and writes Y_i. A read must come >= 116 ticks after a set and >= 4 ticks before the next set; the
   guard slots give a window of (g+1)P - 120 = 800 ticks.
 
+## Global parts
+* Bus source: a loop of period H holding 2N gliders; its splitter's back output is the write leg.
+  It sits SE of the write leg, just SW of unit 0's crossing.
+* Clock source: a mirrored loop of period H holding one glider, body NW of the clock line, SW of
+  unit 0's clock tap.
+* Return path: after the last hairpin, 4 Snarks: NE -> NW (just past the last unit), NW leg up to
+  v_ret (NW of the clock source), NW -> SW, SW leg back past all units, SW -> SE (SW of the clock
+  source), SE leg, SE -> NE onto lane 0 into unit 0's read tap. Eaters end the read leg and the clock
+  line after the last unit.
+* Timing: with D_wr the tau shift from unit 0's write lane to unit 0's read lane and CLK the clock
+  offset, unit 0's outputs from frame f meet frame f + L when
+  D_wr + CLK = L H + (2N-2) P - 245 - tb   (245: copy-lane delay; tb: write-crossing timing).
+  The compiler picks the smallest even L that fits, lengthens the NW leg (8 ticks per step) and
+  takes CLK inside the measured read window. N = 64: L = 12, 6 interleaved computations.
+
 ## Start-up (no special hardware)
 The machine starts with every counter at its preset, every latch home, the ROM and source loops
-full, and the first frames already written on the bus upstream of the read leg. The clock line holds
-gliders only from frame 0 on, so a unit does nothing until frame 0 reaches it. The bus latency is
-several cycles, so the bus carries m interleaved, independent copies of the computation (m set by
-the geometry); each is started from its own pre-written frames.
+full, and the first L frames (the boot frames) already on the bus. The clock line holds gliders only
+from frame 0 on, so a unit does nothing until frame 0 reaches it. The bus carries m = L/2
+interleaved, independent copies of the computation; computation c is started by boot frames 2c
+(state x) and 2c+1 (its complement).
+
+The initial pattern is built by an assembly simulation: start from the static parts and inject
+gliders one at a time (ROM fills, boot frames as if emitted by the bus source, the bus source's own
+gliders timed so its first emission is frame L, the clock glider for frame 0). The state after the
+last injection is the machine (src/compiler.py).
 
 ## Why v3
 * U-shaped bus (v2): the read-to-write delay of unit i grows with its distance from the turn, by

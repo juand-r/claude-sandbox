@@ -15,28 +15,35 @@ import numpy as np
 from machine import *
 from hl import to_pattern, from_pattern
 
-F_IN = 64          # nonzeros per row (counter of 6 stages)
+CLK_WINDOW = {6: (320, 690)}     # measured clock read window per counter size k (ticks after
+                                 # the frame's last data slot); tests/clock_window.py
 
 
 class Compiled:
-    def __init__(s, W, theta, boot, v_ret0=-1975, u_t=-45, L=None, phase=1000):
+    def __init__(s, W, theta, boot, u_t=-45, L=None, phase=1000, margin=80, ret_clear=36):
         W = np.asarray(W, dtype=int)
         N = W.shape[0]
         assert W.shape == (N, N) and set(np.unique(W)) <= {-1, 0, 1}
-        assert all((W != 0).sum(1) == F_IN), 'every row needs exactly %d nonzeros' % F_IN
+        F = int((W[0] != 0).sum())
+        k = int(round(math.log2(F)))
+        assert 2 ** k == F and all((W != 0).sum(1) == F), 'every row needs exactly F = 2^k nonzeros'
+        assert k in CLK_WINDOW, 'clock window not measured for k = %d' % k
+        s.F, s.k = F, k
         s.W, s.theta, s.N = W, np.asarray(theta, dtype=int), N
         s.T = s.theta + (W == -1).sum(1)              # hardware threshold on the frame-A count
-        assert s.T.min() >= 1 and s.T.max() <= F_IN, ('thresholds out of range', s.T.min(), s.T.max())
-        g = Geometry(N)
+        assert s.T.min() >= 1 and s.T.max() <= F, ('thresholds out of range', s.T.min(), s.T.max())
+        g = Geometry(N, k)
         s.g, H, P = g, g.H, P_SLOT
         s.src, s.clk = build_sources(g)
         # ---- timing: D_wr (write-in tau 0 at unit 0 -> read tau at unit 0) and the clock offset
         CP = g.trs['copy']
+        v_ret0 = int(vrange(s.clk['cells'])[0] - ret_clear)     # -1975 for N = 64
         R = build_return(g, N, v_ret0, u_t)
         D0 = R['out'][2]
-        lo = (2 * N - 1) * P + 400                      # clock window (measured 320..690), margins
-        hi = (2 * N - 1) * P + 610
-        rhs = lambda L: L * H + (2 * N - 2) * P - CP[2] - TB_WRITE   # D_wr + CLK = rhs(L)
+        w0, w1 = CLK_WINDOW[k]
+        lo = (2 * N - 1) * P + w0 + margin              # clock window with margins
+        hi = (2 * N - 1) * P + w1 - margin
+        rhs = lambda L: L * H + (2 * N - 2) * P - CP[2] - g.tb_write   # D_wr + CLK = rhs(L)
         if L is None:
             L = 2
             while rhs(L) - lo < D0:
@@ -77,7 +84,7 @@ class Compiled:
         inj = []
         CP = g.trs['copy']
         for i in range(N):
-            static |= g.body_cells(i, F_IN - int(s.T[i]), include_rom=False)
+            static |= g.body_cells(i, F - int(s.T[i]), include_rom=False)
             static |= g.hairpin_cells(i)
             Lr = shift_loop(g.rom, i * T_BODY[0], i * T_BODY[1])
             static |= Lr['cells']

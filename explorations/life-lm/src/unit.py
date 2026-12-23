@@ -110,10 +110,11 @@ def place_after(make, prev_cells, direction_cells_gap, start=-300, stop=600):
     raise ValueError('no slide found')
 
 
-def build_front(R0, v_and=40, gap=10, clock_clear=10):
-    """Read tap, copy Snark, counter (after the AND crossing at v = v_and), overflow jog, mirrored
+def build_front(R0, v_and=40, gap=10, clock_clear=10, k=6):
+    """Read tap, copy Snark, counter of k stages (after the AND crossing at v = v_and), overflow jog,
     latch, O1 eater. Returns dict of parts (cells) and trajectories. The ROM stream lane is NE-going
     on lane 2*v_and; the clock must arrive SE-going on trs['G2'] (lane fixed, timing free)."""
+    ksize = k            # counter stages; k is reused below as a slide index
     parts, trs = {}, {}
     c_tap, R1, bk = split(R0, 0)
     parts['tap'] = c_tap
@@ -124,7 +125,7 @@ def build_front(R0, v_and=40, gap=10, clock_clear=10):
     trs['rom'] = ((1, -1), 2 * v_and, 0)          # lane only; timing set by the ROM loop
     assert vrange(c_Sc)[1] + 6 <= v_and, 'AND crossing too close to the copy Snark'
     # counter: first stage at least 8 steps past the crossing
-    cc, ctin, cout, _ = counter(6)
+    cc, ctin, cout, _ = counter(k)
     ctr = lambda k: place_part(cc, dict(tin=ctin, out=cout), 'id', 'tin', CP, k)
     k = -200
     while vrange(ctr(k).cells)[0] < v_and + 8:
@@ -135,9 +136,13 @@ def build_front(R0, v_and=40, gap=10, clock_clear=10):
     trs['ovf'] = C.trs['out']          # lane only (timing measured later)
     # overflow jog: SE -> NE (J1), NE -> SE (J2). The native latch reads on the lane 18 SW of G1,
     # so the clock passes J2 on its SW side at 18 lanes (safe for every Snark variant, measured).
-    c_J1, j1 = turn_after(C.cells, trs['ovf'], NE, gap)
-    parts['J1'] = c_J1
-    umax = max(urange(C.cells)[1], urange(c_J1)[1])
+    if trs['ovf'][0] == SE:              # even k: the overflow leaves SE; jog it NE first
+        c_J1, j1 = turn_after(C.cells, trs['ovf'], NE, gap)
+        parts['J1'] = c_J1
+    else:                                # odd k: it already leaves NE
+        c_J1, j1 = frozenset(), trs['ovf']
+    # the clock copy runs SE past the tap, the copy Snark, the counter and J1: clear all of them
+    umax = max(urange(c)[1] for c in (c_tap, c_Sc, C.cells) + ((c_J1,) if c_J1 else ()))
     for kk in range(-100, 400):
         c_J2, j2 = turn(j1, SE, kk)
         if near(c_J2, c_J1 | C.cells, 4):
@@ -157,7 +162,7 @@ def build_front(R0, v_and=40, gap=10, clock_clear=10):
     parts['e_O1'] = _eater_at(trs['O1'], urange(Lt.cells)[1] + 4)
     # ROM survivors' eater, NE of the crossing
     parts['e_rom'] = _eater_at(trs['rom'], CP[1] / 2 + 14)
-    return dict(parts=parts, trs=trs)
+    return dict(parts=parts, trs=trs, k=ksize)
 
 
 def _eater_at(tr, u_at):

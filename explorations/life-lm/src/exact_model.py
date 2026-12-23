@@ -1,15 +1,18 @@
 """Exact integer model of the Life machine's binary threshold network (numpy only).
 
 Checkpoint (.npz): W (int8, N x N, entries -1/0/+1, exactly F nonzeros per row), theta (int32, N),
-h0 (uint8, N-5), code (30 ints: the 5-bit code of each symbol of ALPHA, in ALPHA order).
+h0 (uint8, N-5R), code (30 ints: the 5-bit code of each symbol of ALPHA, in ALPHA order), and optionally R
+(copies of each char bit, default 1).
 
 Semantics (what the hardware computes), all units at once:
     C_i(t) = #{j : W_ij = +1, x_j(t) = 1} + #{j : W_ij = -1, x_j(t) = 0}
     T_i    = clip(theta_i + I_i, 1, F),   I_i = #{j : W_ij = -1}
     x_i(t+1) = 1 iff C_i(t) >= T_i
-Units 0..4 hold bit k of the current character's code; units 5..N-1 are hidden.
-Generation starts from x(0) = [code('\\n'), h0] and feeds the whole new state back each step.
-Teacher forcing: units 0..4 of every new state are overwritten with the true character.
+Char units: unit j*5 + k (j = 0..R-1, k = 0..4) holds bit k of the current character's code (with R = 1:
+units 0..4); units 5R..N-1 are hidden. The character a state encodes is read bit by bit as the majority over
+the R copies (R odd). Generation starts from x(0) = [code('\\n') in all copies, h0] and feeds the whole new
+state back each step, copies as computed. Teacher forcing: all char units of every new state are overwritten
+with the true character.
 
 usage:
   python src/exact_model.py CKPT.npz --data data/open_k1000.txt     # teacher-forced accuracy on the val split
@@ -37,11 +40,11 @@ def load_split(path):
 
 def load_model(path):
     z = np.load(path)
-    return ExactModel(z["W"], z["theta"], z["h0"], z["code"])
+    return ExactModel(z["W"], z["theta"], z["h0"], z["code"], int(z["R"]) if "R" in z else 1)
 
 
 class ExactModel:
-    def __init__(self, W, theta, h0, code):
+    def __init__(self, W, theta, h0, code, R=1):
         self.W = np.asarray(W).astype(np.int64)
         theta = np.asarray(theta).astype(np.int64)
         self.h0 = np.asarray(h0).astype(np.int64)
@@ -52,7 +55,9 @@ class ExactModel:
         self.F = int(nnz[0])
         assert (nnz == self.F).all(), "rows must have exactly F nonzeros"
         assert self.F & (self.F - 1) == 0 and self.F <= N, "F must be a power of two <= N"
-        assert self.h0.shape == (N - NB,) and np.isin(self.h0, (0, 1)).all()
+        assert R % 2 == 1, "R must be odd (majority decoding)"
+        self.R, self.nc = R, NB * R
+        assert self.h0.shape == (N - self.nc,) and np.isin(self.h0, (0, 1)).all()
         assert self.code.shape == (len(ALPHA),) and len(set(self.code.tolist())) == len(ALPHA)
         assert self.code.min() >= 0 and self.code.max() < 2 ** NB
         self.N = N
@@ -64,6 +69,7 @@ class ExactModel:
         self.T = np.clip(self.T_raw, 1, self.F)
         self.decode = {int(c): ALPHA[i] for i, c in enumerate(self.code)}   # unknown codes -> '#'
         self.bits = (self.code[:, None] >> np.arange(NB)) & 1                # (30, NB) bits of each symbol
+        self.xbits = np.tile(self.bits, (1, R))                               # (30, 5R) char-unit states
 
     def step(self, x):
         """One synchronous update of all units: x(t) -> x(t+1)."""
@@ -71,10 +77,14 @@ class ExactModel:
         return (C >= self.T).astype(np.int64)
 
     def x0(self):
-        return np.concatenate([self.bits[ALPHA.index("\n")], self.h0])
+        return np.concatenate([self.xbits[ALPHA.index("\n")], self.h0])
+
+    def bits_of(self, x):
+        """The 5 bits a state encodes: majority over the R copies of each bit."""
+        return (2 * x[:self.nc].reshape(self.R, NB).sum(0) > self.R).astype(np.int64)
 
     def char_of(self, x):
-        return self.decode.get(int((x[:NB] << np.arange(NB)).sum()), "#")
+        return self.decode.get(int((self.bits_of(x) << np.arange(NB)).sum()), "#")
 
     def teacher_forced(self, chars):
         """Run one continuous teacher-forced stream from x(0) over the alphabet indices `chars`;
@@ -83,11 +93,10 @@ class ExactModel:
         ok = okbits = 0
         for c in chars:
             x = self.step(x)
-            tb = self.bits[c]
-            nb = int((x[:NB] == tb).sum())
+            nb = int((self.bits_of(x) == self.bits[c]).sum())
             okbits += nb
             ok += nb == NB
-            x[:NB] = tb
+            x[:self.nc] = self.xbits[c]
         return ok, okbits
 
     def generate(self, n, prompt=""):
@@ -95,7 +104,7 @@ class ExactModel:
         x = self.x0()
         for c in prompt:
             x = self.step(x)
-            x[:NB] = self.bits[ALPHA.index(c)]
+            x[:self.nc] = self.xbits[ALPHA.index(c)]
         out = []
         for _ in range(n):
             x = self.step(x)
@@ -112,7 +121,7 @@ def main():
     ap.add_argument("--prompt", default="")
     a = ap.parse_args()
     m = load_model(a.ckpt)
-    print(f"{a.ckpt}: N={m.N} F={m.F} thresholds clamped to [1,F]: {m.n_clamped}")
+    print(f"{a.ckpt}: N={m.N} F={m.F} R={m.R} thresholds clamped to [1,F]: {m.n_clamped}")
     if a.gen:
         print(repr(m.generate(a.gen, a.prompt)))
         return

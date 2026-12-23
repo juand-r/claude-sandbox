@@ -53,7 +53,7 @@ def main(n_units=2, seed=1, n_cycles=2):
         g2 = CP[2] + TAU0 + f * H + CLK_OFF
         free.append(tr_delay(Kin, g2 - g.trs['clk'][2]))
     tauP0 = CP[2] + TAU0 + CLK_OFF                      # unit 0's P (= G2 trajectory) for frame 0
-    E0 = tauP0 + TB_WRITE - (2 * N - 2) * P             # write-leg tau of slot 0 of write frame 0
+    E0 = tauP0 + g.tb_write - (2 * N - 2) * P             # write-leg tau of slot 0 of write frame 0
     for f in range(2 * n_cycles):
         for s in range(2 * N):
             free.append(g.write_in(0, E0 + f * H + s * P))
