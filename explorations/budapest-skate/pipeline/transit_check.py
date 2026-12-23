@@ -18,7 +18,7 @@ import transit_pack
 import transit_paths
 import transit_vehicles
 from common import REPO, to_local
-from transit_base import BUILD, CACHE, MODE_COG, MODE_HEV, MODE_TRAM, MODE_TROLLEY, arc_length, point_at, project
+from transit_base import BUILD, CACHE, MODE_BUS, MODE_COG, MODE_HEV, MODE_TRAM, MODE_TROLLEY, arc_length, point_at, project
 from transit_rails import rail_kind
 from transit_web import HU_WIKI, api
 
@@ -29,6 +29,9 @@ PUBLISHED_LINES = {("60", MODE_COG): 3.7, ("H7", MODE_HEV): 6.7, ("Gyermekvasút
 CLOCKS = ("08:00", "14:00", "23:30")
 MAX_BYTES = 1.5e6             # before compression
 PARALLEL = 14.0               # metres to each side in which another track belongs to the same street
+EDGE = 60.0                   # metres from the border of the drawn area in which lines may be cut
+MAX_MISSING = 0.006           # share of the departures; lines 114, 168E and H8 leave the drawn area and come back
+NEAR_CUT = 100.0              # metres; a stop so near to the end of the drawn part belongs to it
 SQUARE = 170.0                # metres; the article gives the middle of a square, the stop may lie at its edge
 KNOWN = {  # Hungarian Wikipedia article with coordinates -> name of the stop in the timetable
     "Oktogon": "Oktogon", "Blaha Lujza tér": "Blaha Lujza tér", "Nyugati tér": "Nyugati pályaudvar", "Széll Kálmán tér": "Széll Kálmán tér",
@@ -164,6 +167,60 @@ def on_routes():
     return total[1] / total[0], total[2] / total[0], sorted(worst)[:5]
 
 
+def lost_ends():
+    """Trips per day that miss their first or last stop although it lies in the drawn area: (by mistake, for a good reason).
+
+    A good reason: the line leaves the area and comes back. We draw only its longest part, so its other end is far away.
+    """
+    g, region = transit_gtfs.load(), transit_paths.area()
+    full = {(p["id"], p["route"]): p for p in g["patterns"]}
+    mistakes, returns = Counter(), Counter()
+    for p in transit_paths.load()["patterns"]:
+        whole = full[(p["id"], p["route"])]
+        for k, beyond in ((0, p["clip"][0] - p["dist"][0]), (-1, p["dist"][-1] - p["clip"][1])):
+            stop = g["stops"][whole["stops"][k]]
+            if p["stops"][k] != whole["stops"][k] and region.contains(shapely.Point(stop["e"], stop["n"])):
+                (returns if beyond > NEAR_CUT else mistakes)[(p["ref"], stop["name"])] += len(whole["trips"])
+    return mistakes, returns
+
+
+def departures(data, reader, inside):
+    """Every departure in the browser data against the timetable: (differences in s, {line: missing}, {line: too many}).
+
+    This looks at the two ends of the whole pipeline only. It counts the stops in the drawn area; at the last stop the arrival.
+    """
+    g = transit_gtfs.load()
+    drawn = {(p["mode"], p["line"]) for p in data["patterns"]}
+    plan, ours = defaultdict(list), defaultdict(list)
+    for p in g["patterns"]:
+        r = g["routes"][p["route"]]
+        if (r["mode"], r["ref"]) in drawn:
+            for *_, arrive, depart in p["trips"]:
+                for k, stop in enumerate(p["stops"]):
+                    if stop in inside:
+                        plan[(r["mode"], r["ref"], stop)].append(int(arrive[k] if k == len(p["stops"]) - 1 else depart[k]))
+    a, u = reader.a, reader.h["units"]
+    for leg, profile in enumerate(a["leg_profile"]):
+        pattern = a["profile_pattern"][profile]
+        p = data["patterns"][pattern]
+        if p["with_passengers"] and p["mode"] in (MODE_TRAM, MODE_COG, MODE_HEV, MODE_TROLLEY, MODE_BUS):
+            x, n = int(a["profile_first"][profile]), len(p["points"]) - 1
+            run, dwell = a["run"][x:x + n].astype(int), a["dwell"][x:x + n].astype(int) * u["dwell"]
+            t = int(a["leg_start"][leg]) * u["start"] + np.concatenate(([0], np.cumsum(run + dwell)))
+            t[-1] -= dwell[-1]
+            for stop, when in zip(p["stops"], t):
+                if stop in inside:
+                    ours[(p["mode"], p["line"], stop)].append(int(when))
+    diff, missing, extra = [], Counter(), Counter()
+    for key in plan.keys() | ours.keys():
+        x, y = np.sort(plan[key]), np.sort(ours[key])
+        if len(x) == len(y):
+            diff.append(y - x)
+        else:
+            (missing if len(x) > len(y) else extra)[key[1]] += abs(len(x) - len(y))
+    return np.concatenate(diff), dict(missing), dict(extra)
+
+
 def known_stops(data):
     """Distance from squares and stations with coordinates in Wikipedia to the nearest stop of that name on our lines."""
     titles = [t for t, stop in KNOWN.items() if stop]
@@ -191,17 +248,40 @@ def known_stops(data):
     return rows
 
 
-def in_timetable(clock):
-    """Vehicles that are on a trip according to the timetable alone, by mode, for the lines that we draw."""
+def vanishing(data, reader):
+    """Trips per day on which a vehicle appears or vanishes while it drives: (within EDGE of the border of the area, elsewhere)."""
+    border, a = transit_paths.area().boundary, reader.a
+    trips = np.bincount(a["profile_pattern"][a["leg_profile"]], minlength=len(data["patterns"]))
+    at_border, elsewhere = 0, Counter()
+    for p, flags, n in zip(data["patterns"], a["pattern_flags"], trips):
+        path = data["paths"][p["path"]]
+        for flag, q in ((transit_pack.FLAG_ENTERS, p["points"][0]), (transit_pack.FLAG_LEAVES, p["points"][-1])):
+            if flags & flag:
+                if border.distance(shapely.Point(point_at(path["xy"], path["s"], [q])[0])) < EDGE:
+                    at_border += int(n)
+                else:
+                    elsewhere[(p["mode"], p["line"])] += int(n)
+    return at_border, elsewhere
+
+
+def in_area():
+    """Stop ids of the timetable that lie in the drawn area."""
+    region = transit_paths.area()
+    shapely.prepare(region)
+    return {i for i, s in transit_gtfs.load()["stops"].items() if region.contains(shapely.Point(s["e"], s["n"]))}
+
+
+def in_timetable(clock, data, inside):
+    """Vehicles that are on a trip between two stops in the drawn area, from the timetable alone: by mode, for our lines."""
     g = transit_gtfs.load()
-    chosen = {(m, ref) for m, lines in transit_vehicles.LINES.items() for ref in lines}
+    ours = {(p["mode"], p["line"]) for p in data["patterns"]}
     c = Counter()
     for p in g["patterns"]:
         r = g["routes"][p["route"]]
-        if (r["mode"], r["ref"]) in chosen:
-            for t in p["trips"]:
-                end = t[0] + int(t[5][-1] - t[5][0])
-                c[r["mode"]] += any(t[0] <= x < end for x in (clock, clock + 86400))
+        at = [k for k, stop in enumerate(p["stops"]) if stop in inside]
+        if (r["mode"], r["ref"]) in ours and at:
+            for *_, arrive, depart in p["trips"]:
+                c[r["mode"]] += any(depart[at[0]] <= x < arrive[at[-1]] for x in (clock, clock + 86400))
     return c
 
 
@@ -214,7 +294,7 @@ def main():
     assert size < MAX_BYTES, "too large for the browser"
 
     reader = transit_pack.Reader(data["header"], data["body"])
-    clocks = [int(c[:2]) * 3600 + int(c[3:]) * 60 for c in CLOCKS] + [1800, 86399]
+    clocks = [int(c[:2]) * 3600 + int(c[3:]) * 60 for c in CLOCKS] + [0, 1800, 86400]
     js = browser(data, clocks)
     worst = 0.0
     for clock, rows in zip(clocks, js["same"]):
@@ -226,10 +306,20 @@ def main():
     print(f"  browser decoder: same vehicles as Reader, largest difference {worst * 1000:.1f} mm, {js['ms']:.2f} ms for all vehicles once")
     assert worst < 0.02
 
+    at_border, elsewhere = vanishing(data, reader)
+    print(f"  vehicles appear or vanish while driving: {at_border} times at the border of the drawn area, elsewhere {dict(elsewhere)}")
+    assert not elsewhere
+    inside = in_area()
+    diff, missing, extra = departures(data, reader, inside)
+    low, mid, high = np.percentile(diff, [1, 50, 99])
+    print(f"  departures in the browser data: {len(diff)} compared with the timetable, {mid:.0f} s after the printed minute "
+          f"(1 % before {low:.0f}, 99 % before {high:.0f}, all {diff.min()} to {diff.max()}); missing {missing}, too many {extra}")
+    assert not extra and sum(missing.values()) < MAX_MISSING * len(diff)
+
     for name, clock in zip(CLOCKS, clocks):
         v = reader.vehicles(clock)
         seen, trip = Counter(x[2]["mode"] for x in v), Counter(x[2]["mode"] for x in v if x[5])
-        plan = in_timetable(clock)
+        plan = in_timetable(clock, data, inside)
         print(f"  {name}: " + ", ".join(f"{m} {seen[m]} seen, {trip[m]} on a trip (timetable {plan[m]})" for m in sorted(seen)))
         out = Counter()
         for x in v:
@@ -253,6 +343,10 @@ def main():
         have = max([v for (ref, m), v in ours.items() if m == mode and ref.startswith(line)], default=0.0)
         print(f"  line {line}: {have:.2f} km, published {published}")
         assert abs(have / published - 1) < 0.05, line
+    mistakes, returns = lost_ends()
+    print(f"  trips that miss a terminus inside the drawn area: {sum(mistakes.values())} {dict(mistakes)}, "
+          f"and {sum(returns.values())} of lines that leave the area and return: {dict(returns)}")
+    assert not mistakes
     line, direction, worst = on_routes()
     print(f"  rail lines on their route in OSM: {line:.1%} of the length, {direction:.1%} in the same direction, worst {worst}")
     assert direction > 0.97

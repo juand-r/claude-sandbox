@@ -108,19 +108,34 @@ def quatrefoil(x, z, r, lobes=4, n=3, turn=0.0):
     return Polygon(pts).buffer(0)
 
 
+def gate_rim(k, poly, y0, y1):
+    """Reveal of a gate or an arch that stands on the floor: all edges but the lowest one. With y1 < y0 it is the outer edge of a moulding."""
+    p = orient(poly)
+    c = np.asarray(p.exterior.coords)
+    a, b = c[:-1], c[1:]
+    keep = ~((np.abs(a[:, 1] - b[:, 1]) < 1e-6) & (a[:, 1] < p.bounds[1] + 1e-6))
+    at = lambda s, y: np.column_stack([s[:, 0], np.full(len(s), y), s[:, 1]])
+    quads(k, np.stack([at(a, y0), at(b, y0), at(b, y1), at(a, y1)], 1)[keep])                 # y1 < y0 turns the faces outwards
+
+
 def panel(k, w, h, ops=(), depth=0.35, glass="glass", x=0.0, z=0.0, outline=None, reveal=None, door="door", back=None, flat=0.07):
-    """Wall with openings like k.wall, and one more kind of filling: "cut" leaves a hole without reveal at level 0 (tracery() fills it).
-    At the coarser levels windows and doors are surfaces just in front of a whole wall; only "open" stays a hole."""
+    """Wall with openings like k.wall, with these differences: "open" is a gate that stands on the floor (reveal without a sill, `back` deep);
+    "cut" leaves a hole without reveal at level 0 (tracery() or the caller fills it). At the coarser levels windows and doors are surfaces just in front
+    of a whole wall; only gates stay open."""
     poly = outline if isinstance(outline, shapely.Geometry) else Polygon(outline) if outline is not None else sbox(x, z, x + w, z + h)
-    if k.lod == 0:
-        cuts = [p for p, fill in ops if fill == "cut"]
-        if cuts:
-            poly = poly.difference(shapely.union_all(cuts))
-        for part in _parts(poly):
-            k.wall(w, h, [o for o in ops if o[1] != "cut"], depth, x, z, outline=part, glass=glass, reveal=reveal, door=door, back=back)
-        return
+    gates = [p for p, fill in ops if fill == "open"]
+    holes = gates + [p for p, fill in ops if fill == "cut" and k.lod == 0]
+    if holes:
+        poly = poly.difference(shapely.union_all(holes))
+    rest = [o for o in ops if o[1] not in ("open", "cut")] if k.lod == 0 else []
     for part in _parts(poly):
-        k.wall(w, h, [o for o in ops if o[1] == "open"], depth, x, z, outline=part, back=back, reveal=reveal)
+        k.wall(w, h, rest, depth, x, z, outline=part, glass=glass, reveal=reveal, door=door)
+    if k.lod < 2:
+        for p in gates:
+            with k.use(reveal) if reveal else contextlib.nullcontext():
+                gate_rim(k, p, 0, back or depth)
+    if k.lod == 0:
+        return
     for p, fill in ops:
         if fill in ("window", "door") and (k.lod == 1 and p.area > 0.25 or p.area > 6):
             q = p.simplify(0.18 if k.lod == 1 else 0.6)
@@ -138,7 +153,11 @@ def hood(k, op, w=0.16, d=0.09, mat=None, foot=None):
     out = p.buffer(w, join_style="mitre", mitre_limit=2).simplify(0.01).intersection(clip)
     with k.use(mat) if mat else contextlib.nullcontext():
         poly_face(k, out.difference(p), -d)
-        rim(k, out, -d, 0, inside=False)
+        if foot is None:
+            rim(k, out, -d, 0, inside=False)
+        else:                                                         # the lower ends are two small faces, not one across the opening
+            gate_rim(k, out, 0, -d)
+            quads(k, [[(a, 0, foot), (b, 0, foot), (b, -d, foot), (a, -d, foot)] for a, b in ((x0 - w, x0), (x1, x1 + w))])
 
 
 def plate2(k, poly, y0, y1, back=False):
@@ -149,8 +168,9 @@ def plate2(k, poly, y0, y1, back=False):
         poly_face(k, poly, y1, flip=True)
 
 
-def tracery(k, outer, lights, y0=0.0, y1=0.28, y2=0.42, mat="trim", glass="glass"):
-    """Stone tracery in a deep opening. outer: the opening in the wall (give it to panel() as "cut"), its reveal reaches from y0 to y1; lights: the glazed shapes."""
+def tracery(k, outer, lights, y0=0.0, y1=0.28, y2=0.42, mat="trim", glass="glass", rims=True):
+    """Stone tracery in a deep opening. outer: the opening in the wall (give it to panel() as "cut"), its reveal reaches from y0 to y1; lights: the glazed shapes.
+    rims=False: the glass lies 2 cm behind the stone without reveals of its own (windows high above the ground)."""
     outer = outer[0] if isinstance(outer, tuple) else outer
     lights = [(q[0] if isinstance(q, tuple) else q).intersection(outer.buffer(-0.03)) for q in lights]
     if k.lod:
@@ -163,8 +183,11 @@ def tracery(k, outer, lights, y0=0.0, y1=0.28, y2=0.42, mat="trim", glass="glass
     rim(k, outer, y0, y1)
     with k.use(mat):
         poly_face(k, outer.difference(shapely.union_all(lights)), y1)
-        for q in lights:
-            rim(k, q, y1, y2)
+        if rims:
+            for q in lights:
+                rim(k, q, y1, y2)
+        else:
+            y2 = y1 + 0.02
     with k.use(glass):
         a = k.rng.random()
         for q in lights:
@@ -217,7 +240,7 @@ def _crockets(k, a, b, n, size, out):
     tip, lo, hi = c + out * size + d * size * 0.75, c - d * size * 0.5, c + d * size * 0.45
     t = []
     for s in (-1, 1):                                                 # the foot is thicker than the tip
-        t.append(np.stack([lo + side * s * size * 0.3, tip, hi + side * s * size * 0.3] if s < 0 else [lo + side * s * size * 0.3, hi + side * s * size * 0.3, tip], 1))
+        t.append(np.stack([lo + side * s * size * 0.14, tip, hi + side * s * size * 0.14] if s < 0 else [lo + side * s * size * 0.14, hi + side * s * size * 0.14, tip], 1))
     tris(k, np.concatenate(t))
 
 
@@ -245,6 +268,24 @@ def pinnacle(k, w=0.45, h=3.2, rows=4, shaft=0.4):
     k.lathe([(0, top - f * 0.9), (f, top), (0, h)], 4, crease=20)
 
 
+def half_pinnacle(k, w=0.45, h=3.2, rows=4, shaft=0.45):
+    """Pinnacle carved on a wall: like pinnacle(), but only what stands in front of the plane y = 0."""
+    if k.lod == 2 or k.lod == 1 and w < 0.3:
+        return
+    s, a = h * shaft, w / 2
+    top = h * 0.94
+    quads(k, [[(-a, -a, 0), (a, -a, 0), (a, -a, s), (-a, -a, s)], [(a, -a, 0), (a, 0, 0), (a, 0, s), (a, -a, s)], [(-a, 0, 0), (-a, -a, 0), (-a, -a, s), (-a, 0, s)]])
+    b, g, r = a * 1.25, h * 0.13, a * 0.92
+    if k.lod == 0:
+        tris(k, [[(-b, -b, s), (b, -b, s), (0, -b, s + g)], [(0, -b, s + g), (b, -b, s), (0, 0, s + g)], [(-b, -b, s), (0, -b, s + g), (0, 0, s + g)], [(b, -b, s), (-b, -b, s), (0, 0, s)]])
+    tris(k, [[(-r, -r, s), (r, -r, s), (0, 0, top)], [(r, -r, s), (r, 0, s), (0, 0, top)], [(-r, 0, s), (-r, -r, s), (0, 0, top)]])
+    if k.lod == 0:
+        for d in (-1, 1):
+            _crockets(k, (d * r * 0.82, -r * 0.82, s + (top - s) * 0.18), (d * r * 0.12, -r * 0.12, s + (top - s) * 0.88), rows, max(0.055, w * 0.24), (d, -1, 0.35))
+        f = w * 0.3
+        k.pyramid([(-f, -f), (f, -f), (f, f), (-f, f)], h - top + f, top - f * 0.3)
+
+
 def finial(k, r=0.12, h=0.6):
     """Flower on top of a gable."""
     if k.lod == 0:
@@ -265,13 +306,13 @@ def coping(k, a, b, w=0.3, d=0.4, y=0.0, crockets=0, size=0.18):
 
 
 def gablet(k, w, h, mat="trim", d=0.12, crockets=4, y=0.0):
-    """Small flat gable in front of a wall, foot at z = 0 (over windows and doors)."""
+    """Small flat gable in front of a wall, foot at z = 0 (over windows and doors). Without crockets it is only a plate."""
     if k.lod == 2 or k.small(w, h, 1e3):
         return
     t = Polygon([(-w / 2, 0), (w / 2, 0), (0, h)])
     with k.use(mat):
         plate2(k, t, y - d, y)
-        if k.lod == 0:
+        if k.lod == 0 and crockets:
             for s in (-1, 1):
                 coping(k, (s * w / 2, 0), (0, h), 0.13, d + 0.16, y - d / 2 - 0.04, crockets, 0.13)
             with k.at(0, y - d / 2, h + 0.1):
@@ -285,7 +326,7 @@ def shield(k, x, z, s=0.55):
                            (x + s * 0.42, z - s * 0.12), (x + s * 0.42, z + s * 0.5)]), -0.07, 0)
 
 
-def corbels(k, L, z, h=0.3, w=0.2, d=0.2, step=0.55):
+def corbels(k, L, z, h=0.3, w=0.24, d=0.2, step=0.7):
     """Row of small brackets under a cornice, from x = -L / 2 to L / 2: front, sides and underside."""
     if k.lod:
         return
@@ -351,7 +392,7 @@ def balustrade_path(k, path, z=0.0, h=1.0, post=2.6, closed=False):
 
 
 def quatre_parapet(k, L, n, h=0.8, t=0.22, dark="shade"):
-    """Parapet with a row of n quatrefoils (dark shapes on both faces), centred on x and on y."""
+    """Parapet with a row of n quatrefoils (dark shapes on the front), centred on x and on y."""
     if k.small(t * 1.3, h, 1e3):
         return
     k.box(L, t, h * 0.86, top=False); k.box(L, t * 1.4, h * 0.14, 0, 0, h * 0.86, bottom=k.lod == 0)
@@ -361,7 +402,7 @@ def quatre_parapet(k, L, n, h=0.8, t=0.22, dark="shade"):
     with k.use(dark):
         for i in range(n):
             q = quatrefoil(-L / 2 + L * (i + 0.5) / n, h * 0.46, r, n=2)
-            poly_face(k, q, -t / 2 - 0.012); poly_face(k, q, t / 2 + 0.012, flip=True)
+            poly_face(k, q, -t / 2 - 0.012)
 
 
 def gallery(k, L, n, h=2.4, t=0.34, crest=True, round_=False):

@@ -1,7 +1,8 @@
 // The game object: owns the parts, runs the frame, offers a small interface for the tools (screenshots, tests).
 import { Gpu } from './gl.js';
 import { Renderer } from '../render/renderer.js';
-import { Sky, WEATHER } from '../render/sky.js';
+import { Sky } from '../render/sky.js';
+import { settled } from '../render/air.js';
 import { guessTier, TIERS } from './settings.js';
 import { DEG, lerp, smooth, clamp } from './math.js';
 import { sunPosition } from '../render/atmosphere.js';
@@ -17,7 +18,7 @@ export class Game {
     this.gpu = new Gpu(canvas);
     this.cam = { pos: [600, 130, -400], yaw: 0, pitch: 0, roll: 0, fov: 62 * DEG };
     this.clock = { day: 172, hour: 15.5, speed: 0 };
-    this.weather = 'clear'; this.air = { ...WEATHER.clear, haze: 1.2 };
+    this.weather = 'clear'; this.air = settled(this.weather);    // the chosen weather, and the state of the air on its way there (render/air.js)
     this.time = 0;
     const touch = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
     this.renderer = new Renderer(this, options.tier in TIERS ? options.tier : guessTier(this.gpu.renderer, navigator.hardwareConcurrency, touch));
@@ -51,15 +52,13 @@ export class Game {
   updateWorld(dt) {
     const c = this.clock;
     c.hour += dt * c.speed / 3600; while (c.hour >= 24) { c.hour -= 24; c.day = c.day % 365 + 1; }
-    const w = WEATHER[this.weather], k = dt > 0 ? 1 - Math.exp(-dt * 0.35) : 1;      // the weather changes in a few seconds
-    for (const n in w) this.air[n] = lerp(this.air[n] ?? w[n], w[n], k);
-    this.air.haze = lerp(1.2, 3.2, clamp(this.air.cover * 0.5 + this.air.wet * 0.5, 0, 1));
+    this.sky.weather(dt);
     const el = sunPosition(c.day, c.hour).elevation / DEG;
     this.night = smooth(0.5, -5, el);
     const h = c.hour, late = h < 5 ? 0.12 : h < 7 ? lerp(0.12, 0.45, (h - 5) / 2) : h < 21.5 ? 0.62 : lerp(0.62, 0.12, clamp((h - 21.5) / 3.5, 0, 1));
     this.windows = late * smooth(6, -4, el);
     this.season = seasonAt(c.day);
-    this.sky.update(c, this.air);
+    this.sky.update(c, this.air, dt);
   }
 
   basis() {
@@ -95,7 +94,7 @@ export class Game {
     const num = (s) => (typeof s === 'string' ? s.split(',') : s);
     if (hour !== undefined) this.clock.hour = hour;
     if (day !== undefined) this.clock.day = day;
-    if (weather) { this.weather = weather; this.air = { ...WEATHER[weather], haze: 1.2 }; }
+    if (weather) { this.weather = weather; this.sky.settle(); }
     if (fov) this.cam.fov = fov * DEG;
     if (look) { const [y, p] = num(look).map(Number); this.cam.yaw = y * DEG; this.cam.pitch = p * DEG; }
     let above = null;

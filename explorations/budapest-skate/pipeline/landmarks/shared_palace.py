@@ -366,6 +366,11 @@ def lantern_post(k, x, y, z=0.0, h=4.2, light=6, iron="iron", bulb="bulb"):
             k.lamp(0, 0, h - 0.35, light)
 
 
+def spot(k, x, y, z, power, target):
+    """Floodlight that looks at a target (x, y, ...): the kit wants a direction."""
+    k.flood(x, y, z, power, (target[0] - x, target[1] - y))
+
+
 def common_materials(k):
     """Materials that several landmarks of the group use with the same meaning (iron, light, glass, bronze, floors)."""
     k.material("glass", "#2a3238", rough=0.1, kind="window", pattern="panes", size=(0.85, 1.2), color2="#cfcabc", line=0.09, lit=0.35)
@@ -381,6 +386,14 @@ def common_materials(k):
     k.material("slabs", "#b7ae9d", rough=0.8, pattern="paving", size=(0.8, 0.5), line=0.012, color2="#8d8577", vary=0.1)
     k.material("grass", "#647a3a", rough=1.0, vary=0.22)
     k.material("water", "#31504d", rough=0.04, kind="glass")
+
+
+def publish(name, build, e, n, front, refine=(1.8, 14.0, 0.13, 3), rays=(72, 48, 32), **kw):
+    """kit.export with a coarser rule for splitting faces where the baked light changes. With the rule of the kit the 47 000 triangles of the garden bazaar became
+    188 000; refine = (shortest edge that is split, longest edge that stays, tolerance, rounds) for the nearest level."""
+    from kit import kit as K
+    K.REFINE[0], K.REFINE[1] = refine, (7.0, 40.0, 0.2, 2)
+    return K.export(name, build, e, n, front, rays=rays, **kw)
 
 
 def terrain(k, site, zero, box, cut=(), pads=(), step=2.0, mat="grass"):

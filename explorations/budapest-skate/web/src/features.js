@@ -7,8 +7,10 @@ import { Trees } from './world/trees.js';
 import { Grass } from './world/grass.js';
 import { Models } from './world/models.js';
 import { Landmarks } from './world/landmarks.js';
+import { Clouds } from './render/clouds.js';
+import { Weather } from './render/weather.js';
 import { Lights } from './render/lights.js';
 import { Probe } from './render/reflect.js';
 import { Explore } from './game/explore.js';
 
-export const FEATURES = [City, Far, Lamps, Solid, Trees, Grass, Models, Landmarks, Probe, Lights, Explore];
+export const FEATURES = [Clouds, City, Far, Lamps, Solid, Trees, Grass, Models, Landmarks, Probe, Lights, Explore, Weather];
