@@ -78,13 +78,26 @@ def panel(name, length, pitch, h, post=0.0, near=42, far=420, tint=None, solid=(
 
 
 # ---- pieces ----
+def slab(k, L, a, b, y, h0, h1, top=True, x=0.0):
+    """Far away: two sides and the top of a long box between y = a and b."""
+    k.face([[x, y + a, h0], [L, y + a, h0], [L, y + a, h1], [x, y + a, h1]])
+    k.face([[L, y + b, h0], [x, y + b, h0], [x, y + b, h1], [L, y + b, h1]])
+    if top:
+        k.face([[x, y + a, h1], [L, y + a, h1], [L, y + b, h1], [x, y + b, h1]])
+
+
 def bar(k, L, z, d, h, y=0.0, x=0.0):
+    if k.lod:
+        return slab(k, L, -d / 2, d / 2, y, z, z + h, x=x)
     k.box(L - x, d, h, (L + x) / 2, y, z, bottom=True)
 
 
 def plinth(k, L, h, d, mat, cap=None, over=0.03, deep=0.6):
     with k.use(mat):
-        k.box(L, d, h + deep, L / 2, 0, -deep, top=cap is None)
+        if k.lod:
+            slab(k, L, -d / 2, d / 2, 0, -deep, h, cap is None)
+        else:
+            k.box(L, d, h + deep, L / 2, 0, -deep, top=cap is None)
     if cap:
         with k.use(cap):
             bar(k, L, h, d + 2 * over, 0.055)
@@ -111,6 +124,11 @@ def rods(k, n, pitch, z0, z1, d, tips=0.0, first=1):
 
 
 def pillar(k, w, h, mat, cap="coping", x=0.0):
+    if k.lod:
+        with k.use(mat):
+            k.box(w, w, h + 0.4, x, 0, -0.3, top=False)
+        with k.use(cap):
+            return k.box(w + 0.09, w + 0.09, 0.13, x, 0, h)
     with k.use(mat):
         k.box(w, w, h + 0.6, x, 0, -0.6, top=False)
     with k.use(cap):
@@ -239,7 +257,7 @@ def slats(k, L=2.8):
     """Level boards with gaps, new houses."""
     plinth(k, L, 0.25, 0.20, "concrete", over=0)
     with k.use("wood"):
-        n = 11 if not k.lod else 4
+        n = 11 if not k.lod else 3
         d = 1.32 / n
         for i in range(n):
             bar(k, L, 0.30 + i * d, 0.022, d * (0.84 if not k.lod else 0.92), -0.02)

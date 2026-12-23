@@ -18,7 +18,7 @@ const median = (a) => a.sort((x, y) => x - y)[a.length >> 1];
 for (const place of process.argv.slice(2)) {
   const [x, z] = place.split(',').map(Number), l = new Lines({}), world = new CollisionWorld(), edges = Object.create(Edges.prototype); edges.sets = new Map(); edges.list = [];
   const { meta } = read(find('lines/library.bin')); l.kinds = meta.kinds; l.surfaces = meta.kinds.map(() => 0);
-  const g = l.g = { gpu, cam: { pos: [x, 110, z] }, renderer: { q: { near: 170 } }, solid: { world }, edges, tool: true }; l.rows = 32; l.make();
+  const g = l.g = { gpu, cam: { pos: [x, 110, z] }, renderer: { q: { near: 170 } }, solid: { world }, edges, tool: true }; l.rows = 32; l.size = 1; l.make();
   const rx = Math.floor(x / 1024), rn = Math.floor(-z / 1024);
   for (let i = rx - 1; i <= rx + 1; i++) for (let j = rn - 1; j <= rn + 1; j++) { const f = find(`city/n_${i}_${j}.bin`); if (!f) { console.log(`no file for region ${i},${j}`); continue; } const r = read(f); if (r.arrays.lh) l.add(`${i},${j}`, { rx: i, rn: j, cx: (i + 0.5) * 1024, cz: -(j + 0.5) * 1024 }, r.meta, r.arrays); }
   const t1 = now(); l.update(g); const first = now() - t1; let solid = world.chunks.get('lines');
