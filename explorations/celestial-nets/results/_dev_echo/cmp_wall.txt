@@ -1,0 +1,2 @@
+echo wall 118 s
+autograd wall 84 s

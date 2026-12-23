@@ -1,0 +1,42 @@
+{
+  "name": "_dev_echo/smoke_autograd",
+  "params": 184,
+  "n_sources": 97,
+  "val_acc": 0.189,
+  "test_acc": 0.1732,
+  "test_loss": 2.257670812988281,
+  "test_acc_dt_over_4": 0.173,
+  "energy_rel_error": {
+    "median": 0.0002297628961969167,
+    "p95": 0.00045861146645620465,
+    "max": 0.000572263146750629
+  },
+  "train_time_s": 40.64673328399658,
+  "upsilon": 0.5064892172813416,
+  "grad": "autograd",
+  "echo_step": null,
+  "train_step_s": 0.23799374103546142,
+  "grad_check": {
+    "echo_vs_autograd": {
+      "log_upsilon": 0.0,
+      "q0": 1.306811161640607e-07,
+      "v0": 6.309348721354992e-08,
+      "log_kappa": 0.0,
+      "all": 4.806266928522755e-08
+    },
+    "echo_vs_autograd64": {
+      "log_upsilon": 9.167249289568695e-10,
+      "q0": 5.626480358524602e-11,
+      "v0": 4.3660282218193174e-11,
+      "log_kappa": 0.0,
+      "all": 1.1525628925166123e-10
+    },
+    "autograd_vs_autograd64": {
+      "log_upsilon": 1.912987028934717e-08,
+      "q0": 1.302783730084221e-07,
+      "v0": 5.628274457250024e-08,
+      "log_kappa": 1.1547074959170001e-08,
+      "all": 4.561475983810106e-08
+    }
+  }
+}

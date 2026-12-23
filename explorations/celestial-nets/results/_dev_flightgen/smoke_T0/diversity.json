@@ -1,0 +1,67 @@
+{
+  "name": "_dev_flightgen/smoke_T0",
+  "per_class": [
+    {
+      "class": 0,
+      "generated": 0.0,
+      "real": 18.205057065450504,
+      "ratio": 0.0
+    },
+    {
+      "class": 1,
+      "generated": 0.0,
+      "real": 12.960465015105576,
+      "ratio": 0.0
+    },
+    {
+      "class": 2,
+      "generated": 0.0,
+      "real": 19.423225635336422,
+      "ratio": 0.0
+    },
+    {
+      "class": 3,
+      "generated": 0.0,
+      "real": 17.23427799416292,
+      "ratio": 0.0
+    },
+    {
+      "class": 4,
+      "generated": 0.0,
+      "real": 18.054254151069554,
+      "ratio": 0.0
+    },
+    {
+      "class": 5,
+      "generated": 0.0,
+      "real": 20.23068037980121,
+      "ratio": 0.0
+    },
+    {
+      "class": 6,
+      "generated": 0.0,
+      "real": 20.190640191140762,
+      "ratio": 0.0
+    },
+    {
+      "class": 7,
+      "generated": 0.0,
+      "real": 17.0587257896254,
+      "ratio": 0.0
+    },
+    {
+      "class": 8,
+      "generated": 0.0,
+      "real": 19.72125479551896,
+      "ratio": 0.0
+    },
+    {
+      "class": 9,
+      "generated": 0.0,
+      "real": 16.13598106637129,
+      "ratio": 0.0
+    }
+  ],
+  "mean_ratio": 0.0,
+  "note": "mean pairwise pixel distance within a class, 10 images each; real images drawn with seed 0"
+}

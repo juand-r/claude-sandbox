@@ -1,0 +1,23 @@
+{
+  "name": "_dev_flightgen/smoke",
+  "dataset": "mnist",
+  "stars": 128,
+  "bodies": 8,
+  "sim_steps": 30,
+  "sim_dt": 0.1,
+  "eps": 1.0,
+  "m": 16,
+  "steps": 400,
+  "batch": 32,
+  "lr_phys": 0.03,
+  "lr_log": 0.01,
+  "warmup": 30,
+  "clip": 1.0,
+  "n_val": 200,
+  "val_every": 100,
+  "log_every": 25,
+  "n_eval": 200,
+  "threads": 1,
+  "ckpt_every": 100,
+  "seed": 0
+}

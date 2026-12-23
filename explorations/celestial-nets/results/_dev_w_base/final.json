@@ -1,0 +1,13 @@
+{
+  "name": "_dev_w_base",
+  "machine": "writer",
+  "grad": "echo",
+  "params": 5521,
+  "echo_vs_autograd_first_batch": 7.928242002755717e-07,
+  "train_time_s": 209.98185110092163,
+  "val_loss_monitor": 2.684943908691406,
+  "val_loss": 2.705531955282673,
+  "val_predictions": 111524,
+  "val_loss_tenth": 2.6922858145956736,
+  "val_loss_tenth_dt_over_4": 3.1194960085317223
+}

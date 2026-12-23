@@ -1,0 +1,8 @@
+{
+  "name": "_dev_lm_moons/newtonian_linear_5",
+  "params": 7209,
+  "final_val_loss": 4.812778413295746,
+  "best_val_loss": 4.812778413295746,
+  "train_time_s": 23.683521032333374,
+  "tokens_seen": 10240
+}

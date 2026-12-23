@@ -1,0 +1,23 @@
+{
+  "name": "_dev_echo/cmp_autograd",
+  "grad": "autograd",
+  "echo_step": null,
+  "dataset": "mnist",
+  "side": 14,
+  "probes": 16,
+  "steps": 30,
+  "dt": 0.1,
+  "eps": 1.0,
+  "moons_per_class": 1,
+  "epochs": 1.0,
+  "batch": 128,
+  "lr_phys": 0.03,
+  "lr_log": 0.01,
+  "clip": 1.0,
+  "train_subset": 25600,
+  "threads": 1,
+  "seed": 0,
+  "eval_every": 100,
+  "no_compile": true,
+  "ckpt_every": 100
+}

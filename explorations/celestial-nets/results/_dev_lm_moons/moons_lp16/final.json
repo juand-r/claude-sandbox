@@ -1,0 +1,8 @@
+{
+  "name": "_dev_lm_moons/moons_lp16",
+  "params": 4415,
+  "final_val_loss": 3.853010654449463,
+  "best_val_loss": 3.853010654449463,
+  "train_time_s": 254.02668404579163,
+  "tokens_seen": 102400
+}

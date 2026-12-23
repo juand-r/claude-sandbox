@@ -1,11 +1,20 @@
 """Character-level language modelling on TinyShakespeare (90/10 train/val split, as nanoGPT).
 
 All models see the same number of tokens (steps * batch * ctx). Validation loss is
-estimated on a fixed set of val windows. Loss is in nats per character.
+estimated on a fixed set of val windows, at every position of each window. Loss is in nats
+per character.
+
+The Level 0 model (--arch newtonian, orrery/newtonian_lm.py) has two read-outs (--readout):
+a linear map of the final state (the original), or moons, whose final heights are the scores.
+Flying moons at every position is about 8 times the cost of the constellations, so with the
+moons read-out the training loss uses only --loss_positions positions of each window (default
+8), drawn at random each step, one subset for the whole batch; the training loss is then an
+unbiased estimate of the all-positions loss. Validation always uses all positions.
 
 Example:
   python experiments/train_lm.py --name lm_softmax --mixer softmax --heads 4
   python experiments/train_lm.py --name lm_grav --mixer grav --mode restricted --heads 8 --d_value 13
+  python experiments/train_lm.py --name lm_moons --arch newtonian --readout moons --ctx 64 --eps 0.5 --lr 1e-2 --min_lr 1e-3
 """
 import argparse
 import json
@@ -21,10 +30,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from orrery.data import load_shakespeare
 from orrery.transformer import CharLM
 from orrery.hamiltonian import HamiltonianLM
-from orrery.newtonian_lm import NewtonianLM
+from orrery.newtonian_lm import NewtonianLM, READOUTS
 from ckpt import save_ckpt, load_ckpt, open_log
 
 RESULTS = Path(__file__).resolve().parent.parent / "results"
+MOON_LOSS_POSITIONS = 8     # default --loss_positions with the moons read-out
 
 
 def get_args():
@@ -38,6 +48,11 @@ def get_args():
     p.add_argument("--K", type=int, default=8, help="newtonian arch: bodies per token")
     p.add_argument("--sim_steps", type=int, default=8, help="newtonian arch: leapfrog steps")
     p.add_argument("--dt", type=float, default=0.25, help="newtonian arch: leapfrog step size")
+    p.add_argument("--readout", default="linear", choices=READOUTS,
+                   help="newtonian arch: scores from a linear map of the final state, or the final heights of moons")
+    p.add_argument("--loss_positions", type=int, default=None,
+                   help="newtonian arch: positions per window in the training loss, drawn at random each step "
+                        f"(default {MOON_LOSS_POSITIONS} with --readout moons, all with --readout linear)")
     p.add_argument("--n_sheets", type=int, default=None, help="hamiltonian arch: sheets per layer (default 8d)")
     p.add_argument("--G", type=float, default=0.05, help="hamiltonian arch: initial G")
     p.add_argument("--mixer", default="softmax", choices=["softmax", "grav"])
@@ -61,12 +76,20 @@ def get_args():
     p.add_argument("--eval_batches", type=int, default=40)
     p.add_argument("--threads", type=int, default=2)
     p.add_argument("--seed", type=int, default=0)
-    return p.parse_args()
+    args = p.parse_args()
+    if args.arch != "newtonian" and (args.readout != "linear" or args.loss_positions is not None):
+        p.error("--readout and --loss_positions apply to --arch newtonian only")
+    if args.arch == "newtonian" and args.loss_positions is None:
+        args.loss_positions = MOON_LOSS_POSITIONS if args.readout == "moons" else args.ctx
+    if args.loss_positions is not None and not 1 <= args.loss_positions <= args.ctx:
+        p.error(f"--loss_positions must be between 1 and --ctx ({args.ctx})")
+    return args
 
 
 def build(args, vocab):
     if args.arch == "newtonian":
-        return NewtonianLM(vocab, ctx_len=args.ctx, K=args.K, n_steps=args.sim_steps, dt=args.dt, eps=args.eps)
+        return NewtonianLM(vocab, ctx_len=args.ctx, K=args.K, n_steps=args.sim_steps, dt=args.dt, eps=args.eps,
+                           readout=args.readout)
     if args.arch == "hamiltonian":
         return HamiltonianLM(vocab, d=args.d, n_layers=args.layers, n_heads=args.heads, ctx_len=args.ctx,
                              n_sheets=args.n_sheets, d_head=args.d_head, eps=args.eps, G=args.G)
@@ -123,6 +146,8 @@ def main():
     log = open_log(out / "log.jsonl", start)
     t0 = time.time() - extra.get("elapsed", 0.0)
     best, ema, vl = extra.get("best", float("inf")), extra.get("ema"), extra.get("vl")
+    # NewtonianLM with --loss_positions < --ctx: the loss uses a random subset of positions per step
+    subset = args.loss_positions is not None and args.loss_positions < args.ctx
     for step in range(start + 1, args.steps + 1):
         if step < args.warmup:
             lr = args.lr * step / args.warmup
@@ -132,7 +157,11 @@ def main():
         for gr_ in opt.param_groups:
             gr_["lr"] = lr
         x, y = batch(train, torch.randint(0, len(train) - args.ctx - 1, (args.batch,)))
-        loss = F.cross_entropy(fwd(x).flatten(0, 1), y.flatten())
+        if subset:
+            pos = torch.randperm(args.ctx)[:args.loss_positions]
+            loss = F.cross_entropy(fwd(x, pos).flatten(0, 1), y[:, pos].flatten())
+        else:
+            loss = F.cross_entropy(fwd(x).flatten(0, 1), y.flatten())
         opt.zero_grad(set_to_none=True)
         loss.backward()
         gnorm = torch.nn.utils.clip_grad_norm_(model.parameters(), args.clip).item()

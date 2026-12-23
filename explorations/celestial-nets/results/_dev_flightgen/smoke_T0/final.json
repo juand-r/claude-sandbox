@@ -1,0 +1,21 @@
+{
+  "name": "_dev_flightgen/smoke_T0",
+  "params": 8219,
+  "final_loss_ema": 0.29011486188585833,
+  "final_cand_mse_ema": 0.29011487127405644,
+  "val_nn_mse": 0.26257732936314176,
+  "val_cand_mse": 0.26257736828862405,
+  "cond_class_acc": 0.8999999761581421,
+  "cnn_fd": 1104.3395617909275,
+  "cnn_fd_real_floor": 44.29035213354882,
+  "sim_steps": 0,
+  "sample_time_s": 0.8043520450592041,
+  "mass_mean": 6.0,
+  "sigma_q_mean": 1.0,
+  "sigma_v_mean": 0.30000001192092896,
+  "b": 0.5318787693977356,
+  "s": 0.5920022130012512,
+  "s_z": 2.0,
+  "train_time_s": 138.2530596256256,
+  "time_per_step_s": 0.3359051734209061
+}

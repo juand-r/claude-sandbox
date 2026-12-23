@@ -1,0 +1,15 @@
+{
+  "name": "_dev_painter_smoke",
+  "machine": "painter",
+  "grad": "echo",
+  "params": 8219,
+  "echo_vs_autograd_first_batch": 9.27380595917481e-08,
+  "train_time_s": 31.515964031219482,
+  "val_nearest_mse": 0.5085228681564331,
+  "val_average_mse": 0.578514039516449,
+  "cond_class_acc": 0.1899999976158142,
+  "cnn_fd": 1065.3183204721338,
+  "cnn_fd_real_floor": 71.82270110902255,
+  "sim_steps": 30,
+  "sample_time_s": 0.1528785228729248
+}

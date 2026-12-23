@@ -1,0 +1,8 @@
+{
+  "name": "_dev_lm_moons/transformer_5",
+  "params": 816000,
+  "final_val_loss": 3.9958044052124024,
+  "best_val_loss": 3.9958044052124024,
+  "train_time_s": 40.28312420845032,
+  "tokens_seen": 20480
+}

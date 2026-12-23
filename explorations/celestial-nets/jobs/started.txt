@@ -13,3 +13,5 @@ lm_newtonian
 lm_newtonian_T0
 nc_mnist_h64_reservoir
 nc_mnist_h64_T1
+nc_mnist_h64_T2
+nc_mnist_h64_moons
