@@ -3,13 +3,14 @@ export const BODY = { radius: 0.27, low: 0.5, high: 0.88, tall: 1.15, step: 0.42
 // step: what is lower than this is stepped on, not run into.  over: the ground is looked for up to this height above the wheels, a little higher than the middle of his body,
 // because whatever that gets across must be under his wheels afterwards, not over them.
 const WALLISH = 0.55;                                              // a normal that points up more than this belongs to ground (up to 56 degrees)
+const HEADROOM = 2.3;                                              // metres: no passage is lower than this
 const BESIDE = [0.08, 0, -0.08, 0, 0, 0.08, 0, -0.08, 0.22, 0, -0.22, 0, 0, 0.22, 0, -0.22, 0.16, 0.16, -0.16, 0.16, 0.16, -0.16, -0.16, -0.16];      // x, z: metres around him where a slit is forgiven
 
 export class Body {
   constructor(world) {
     this.world = world; this.out = false;
     this.ground = { y: 0, n: [0, 1, 0], surf: 0 };                 // answer of under()
-    this.seen = { t: 0, n: [0, 0, 0], surf: 0, p: [0, 0, 0] };     // answer of look()
+    this.seen = { t: 0, n: [0, 0, 0], surf: 0, p: [0, 0, 0], back: false };     // answer of look()
     this.wall = { d: 0, n: [0, 0, 0], surf: 0, q: [0, 0, 0] };     // deepest contact of the last move, d = 0: none
     this.c = [0, 0, 0]; this.o = [0, 0, 0]; this.r = [0, 0, 0]; this.low = 0; this.deep = { d: 0, n: [0, 0, 0], surf: 0, q: [0, 0, 0] };
     this.contact = (x, y, z, d, surf, qx, qy, qz) => {
@@ -30,6 +31,13 @@ export class Body {
 
   // The surface below the wheels p.  Where there is none at all (a house without its wall, the end of the city) he goes back to x, z, where there was one: this.out.
   below(p, x, z, y) { this.out = !this.floor(p[0], p[2], y); if (!this.out) return true; p[0] = x; p[2] = z; return this.floor(x, z, y); }
+
+  // Whether p lies under the skin of the ground: where the ground begins with a step that has no face (the border of two regions, a house that is dug into a hill) he could
+  // slip in below it.  Bridges and passages are higher and mostly have an underside; nothing but a hill lies over a roof (surf: what he stands on).
+  buried(p, surf) {
+    const o = this.o; o[0] = p[0]; o[1] = p[1] + BODY.low; o[2] = p[2];
+    return this.look(o, 0, 1, 0, surf >= 512 && surf < 768 ? 15 : HEADROOM - BODY.low) && this.seen.back && this.seen.surf < 256;
+  }
 
   // First thing hit from o along d (length 1).
   look(o, dx, dy, dz, far) { const r = this.r; r[0] = dx; r[1] = dy; r[2] = dz; return this.world.ray(o, r, far, this.seen); }

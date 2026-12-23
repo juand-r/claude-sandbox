@@ -2,7 +2,7 @@
 // All coordinates are world metres.  Queries allocate nothing.
 //
 //   down(x, z, y, out)            highest surface below y (+ a small step)          -> true and out.y, out.n, out.surf
-//   ray(o, d, far, out)           first hit along a ray (d has length 1)            -> true and out.t, out.n, out.surf, out.p
+//   ray(o, d, far, out)           first hit along a ray (d has length 1)            -> true and out.t, out.n, out.surf, out.p, out.back (hit from behind)
 //   sphere(p, r, cb)              cb(nx, ny, nz, depth, surf, qx, qy, qz) for every triangle closer than r
 
 const CELL = 4;
@@ -111,7 +111,7 @@ export class CollisionWorld {
     }
     if (!hit) return false;
     out.t = best; out.surf = hit.surf[tri]; normalOf(hit.tri, tri * 9, out);
-    if (out.n[0] * d[0] + out.n[1] * d[1] + out.n[2] * d[2] > 0) { out.n[0] *= -1; out.n[1] *= -1; out.n[2] *= -1; }
+    out.back = out.n[0] * d[0] + out.n[1] * d[1] + out.n[2] * d[2] > 0; if (out.back) { out.n[0] *= -1; out.n[1] *= -1; out.n[2] *= -1; }
     out.p = out.p ?? [0, 0, 0]; for (let k = 0; k < 3; k++) out.p[k] = o[k] + d[k] * best;
     return true;
   }

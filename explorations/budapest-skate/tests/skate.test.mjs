@@ -134,3 +134,16 @@ test('held between a wall and the end of the ground he gathers no speed that he 
   const g = await stage([torn(), new Mesh().quad([-60, 100, 0], [60, 100, 0], [60, 120, 0], [-60, 120, 0], WALL)], { x: 10, z: 6, yaw: 1.2, speed: 4 }); g.play(2, hold(FORWARD)); const p = [...g.player.pos]; let top = 0;
   g.play(1, hold(FORWARD), (q) => { if (q.state === 'ride') top = Math.max(top, q.speed); }); if (Math.hypot(g.player.pos[0] - p[0], g.player.pos[2] - p[2]) < 0.5) assert.ok(top < 3, `${top} m/s on the spot`);
 });
+
+test('where the ground goes on higher up and nothing closes the step he climbs it or stops, but never slips in below; a high passage stays open', async () => {
+  const go = async (h, more = [], y) => { const g = await stage([new Mesh().level(-60, 0, 60, 60, 100, C.road), new Mesh().level(-60, -60, 60, 0, 100 + h, C.grass), ...more], { z: 6, yaw: 0.3, speed: 9, y }); let deep = 0; g.play(3, hold(FORWARD), () => { const p = g.skate.p; if (p[2] < -0.3) deep = Math.max(deep, 100 + h - p[1]); }); return [g.player.pos, deep]; };
+  for (const h of [0.3, 0.4, 0.9]) { const [p, deep] = await go(h); assert.ok(p[1] > 99.99 + h && p[2] < -5, `${h}: he is at ${p}`); assert.ok(deep < 0.05, `${h}: ${deep} below`); }
+  const [p] = await go(1.9); assert.ok(p[2] > -0.1, `he is at ${p}`);
+  const [q] = await go(4, [new Mesh().level(-60, -60, 60, 0, 100, C.road)], 101); assert.ok(q[2] < -8 && q[1] < 100.1, `the passage: ${q}`);
+  // a roof that ends in the slope of a hill
+  const g = await stage([new Mesh().level(-60, -60, 60, 60, 104, ROOF), new Mesh().level(-60, -60, 60, 0, 107.7, C.grass)], { z: 6, y: 105, speed: 9 }); g.play(3, hold(FORWARD)); assert.ok(g.player.pos[2] > -0.1, `under the hill: ${g.player.pos}`);
+});
+
+test('a low wall from the side leads him along it and the picture does not sink into it', async () => {
+  for (const h of [0.44, 0.47, 0.6, 1.3]) { const g = await stage([plain(), new Mesh().box(-90, -3, 90, 0, 100, 100 + h)], { z: 4, yaw: 1, speed: 3.5, simple: false }); let deep = 0; g.play(4, hold(FORWARD), (p) => { if (p.pos[1] < 100.2) deep = Math.max(deep, 0.27 - p.pos[2]); }); assert.ok(deep < 0.12, `${h}: ${deep.toFixed(2)} m into the wall`); }
+});

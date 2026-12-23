@@ -47,7 +47,7 @@ export function ride(k, dt) {
   if (k.hop) { k.hopT += dt; v[1] -= (v[1] > 0 ? FEEL.rise : FEEL.fall) * dt; } else v[1] = rise * flat;
   v[0] = hx * flat; v[2] = hz * flat;
   if (body.move(p, v[0] * dt, v[1] * dt, v[2] * dt) && bump(k, hx, hz, flat)) return;
-  if (!body.floor(p[0], p[2], Math.max(y0, p[1]) + BODY.over)) { hole(k, x0, y0, z0, hx, hz, dt); return; }
+  if (body.buried(p, k.surf) || !body.floor(p[0], p[2], Math.max(y0, p[1]) + BODY.over)) { if (!climb(k)) { hole(k, x0, y0, z0, hx, hz, dt); return; } }
   contact(k, rise, dt);
   if (k.state !== 'ride' && k.state !== 'manual') return;
   if (Math.hypot(p[0] - x0, p[2] - z0) < 0.5 * flat * dt) k.s *= Math.exp(-12 * dt);          // held by something, whatever it is: speed without a way would shoot him off later
@@ -177,13 +177,20 @@ function kerb(k, hx, rise, hz, flat) {
   v[0] = hx * flat; v[2] = hz * flat; v[1] = (h + 0.12) / time + 0.5 * FEEL.rise * time; k.leave(); k.jumped = true; k.cut = false; k.cutOff = true; k.vault = true; k.g.emit('jump', { power: 0.4 });
 }
 
+// The ground goes on higher up, with nothing between: up he goes, as long as it is no more than a wall that he could vault.
+function climb(k) {
+  const { p, body } = k, G = body.ground; if (!k.g.solid.ready(p[0], p[2]) || !body.under(p[0], p[2], p[1] + LOW + 0.2) || G.surf >= 256 || G.n[1] < 0.55 || G.y < p[1] + 0.1 || k.material(G.surf).water) return false;
+  const y = p[1]; p[1] = G.y; const full = body.touch(p, BODY.step); p[1] = y; if (full) return false;
+  k.s *= 0.7; k.snap(p[0], G.y, p[2]); return true;
+}
+
 // Nothing below him: a house without its wall, the end of the city, or a tile that is still on its way.  He goes on along the border, if that is possible.
 function hole(k, x0, y0, z0, hx, hz, dt) {
   const { p, body } = k, G = body.ground, x = p[0], z = p[2], y = y0 + BODY.over, l = Math.hypot(x - x0, z - z0), there = k.g.solid.ready(x, z);
   if (there) for (let i = 0; i < ASIDE.length * 2; i++) {
     const side = i & 1 ? -k.border : k.border, a = ASIDE[i >> 1] * side, c = Math.cos(a), s = Math.sin(a), dx = hx * c - hz * s, dz = hz * c + hx * s;
     p[0] = x0 + dx * l * c; p[2] = z0 + dz * l * c;
-    if (body.floor(p[0], p[2], y) && Math.abs(G.y - y0) < 0.6) { k.border = side; k.snap(p[0], G.y, p[2]); k.a = Math.atan2(dx, -dz); k.s = Math.min(k.s, 1.05 * l / dt) * c; return; }
+    if (body.floor(p[0], p[2], y) && Math.abs(G.y - y0) < 0.6 && !body.buried(p, k.surf)) { k.border = side; k.snap(p[0], G.y, p[2]); k.a = Math.atan2(dx, -dz); k.s = Math.min(k.s, 1.05 * l / dt) * c; return; }
   }
   p[0] = x0; p[1] = y0; p[2] = z0; if (there) k.s = 0;           // he can still turn
 }
@@ -196,7 +203,7 @@ function bump(k, hx, hz, flat) {
   const nx = W.n[0] / h, nz = W.n[2] / h, into = -(nx * hx + nz * hz);
   if (into <= 0) return false;
   k.w *= 0.5;
-  if (post(k, W, hx, hz)) { k.s *= 1 - 0.5 * into * into * (k.time - k.postAt > 0.3 ? 1 : 0); k.postAt = k.time; return false; }
+  if (post(k, W, hx, hz, nx, nz)) { k.s *= 1 - 0.5 * into * into * (k.time - k.postAt > 0.3 ? 1 : 0); k.postAt = k.time; return false; }
   // Straight at a wall with speed, and he means it: up he goes.
   if (into > 0.6 && flat > 4.2 && k.wish.on && !k.held && k.time - k.wallRest > 0.35 && onWall(k, nx, nz, true)) return true;
   const along = Math.sqrt(Math.max(0, 1 - into * into)), tx = hx + nx * into, tz = hz + nz * into;
@@ -206,10 +213,10 @@ function bump(k, hx, hz, flat) {
   return false;
 }
 
-// Something thin (a post, a tree): he slips past it instead of stopping.
-function post(k, W, hx, hz) {
-  const { body, p } = k, o = k.eye; o[1] = W.q[1];
-  for (const side of THIN) { o[0] = W.q[0] - hz * side - hx * 0.5; o[2] = W.q[2] + hx * side - hz * 0.5; if (body.look(o, hx, 0, hz, 1)) return false; }
+// Something thin (a post, a tree): he slips past it instead of stopping.  nx, nz: away from it.
+function post(k, W, hx, hz, nx, nz) {
+  const { body, p } = k, o = k.eye; o[1] = W.q[1] - 0.04;          // a little lower: a ray along the upper rim of a low wall would miss it
+  for (const side of THIN) { o[0] = W.q[0] + nx * 0.3 - nz * side; o[2] = W.q[2] + nz * 0.3 + nx * side; if (body.look(o, -nx, 0, -nz, 0.65)) return false; }
   const lateral = (p[0] - W.q[0]) * -hz + (p[2] - W.q[2]) * hx, side = Math.abs(lateral) > 0.01 ? Math.sign(lateral) : Math.sign(k.w) || 1;
   k.snap(p[0] - hz * side * 0.035, p[1], p[2] + hx * side * 0.035);
   return true;

@@ -6,6 +6,7 @@ import { direction, grindFor, EDGE, GRINDS } from './tricks.js';
 
 const AHEAD = [0.1, 0.2, 0.32, 0.46, 0.62, 0.8];                   // seconds ahead at which he looks for an edge
 const TURN = 0.5;                                                  // cosine of the largest angle between his way and the edge (60 degrees)
+const DEEP = 5;                                                    // metres: the walls of a quay go on so far below the water
 const SLOWEST = 4.5;                                               // m/s: a slide begins with at least this
 
 // ---- which edge ---------------------------------------------------------------------------------------------------------
@@ -55,7 +56,10 @@ function hidden(k, q) {
 }
 
 // Whether an edge lies below the ground or the water: a kerb on a low bank, a joint of two tiles.  Then body.ground is what covers it.
-function buried(k, q) { const { body } = k; return body.under(q[0], q[2], q[1] + 0.7) && body.ground.y > q[1] + 0.12; }
+function buried(k, q) {
+  const { body } = k, G = body.ground; if (body.under(q[0], q[2], q[1] + 0.7) && G.y > q[1] + 0.12) return true;
+  return body.under(q[0], q[2], q[1] + DEEP) && G.y > q[1] && k.material(G.surf).water;
+}
 
 // On the way to the edge: a flight that ends exactly on it, in the direction of the edge.
 export function fly(k, dt) {
@@ -65,7 +69,10 @@ export function fly(k, dt) {
   v[0] = (X - A.was[0]) / dt; v[1] = A.v[1] - A.g * A.t; v[2] = (Z - A.was[2]) / dt; A.was[0] = X; A.was[2] = Z;          // of the way as planned: a push out of a wall is no speed
   if (Math.hypot(v[0], v[2]) > 0.5) k.a = Math.atan2(v[0], -v[2]);
   k.s = Math.hypot(v[0], v[2]); k.height = Math.max(0.05, p[1] - A.q[1]); k.apex = Math.max(k.apex, p[1]); k.turnTo(k.a, 12, dt);
-  if (body.under(p[0], p[2], Math.max(y0, p[1]) + BODY.over) && p[1] < body.ground.y) p[1] = body.ground.y;                       // the planned way may lead through the slope of a roof
+  if (body.under(p[0], p[2], Math.max(y0, p[1]) + BODY.over) && p[1] < body.ground.y) {                       // the planned way may lead through the slope of a roof
+    const deep = body.ground.y - p[1]; p[1] = body.ground.y;
+    if (deep > 0.15 && u < 0.95) { A.on = false; k.display(null); k.jumped = k.cutOff = true; return; }        // then he lands there
+  }
   if (hit && Math.hypot(p[0] - X, p[2] - Z) > 0.25) { A.on = false; k.display(null); k.jumped = true; k.cutOff = true; return; }          // something stands in the way
   if (u < 1) return;
   A.on = false; begin(k);
