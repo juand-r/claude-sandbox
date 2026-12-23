@@ -1,0 +1,476 @@
+"""Smooth heights along every street, path and railway track that lies on the ground.
+
+All ways form one network that shares its heights at crossings. The heights follow the laser points that fall on the way
+itself, then the bare-earth surface, and they may bend only as sharply as such a way bends in reality: a railway hardly,
+a main road gently, a footpath more. Steps get the rise that their number of treads asks for. Ways that run side by side
+(carriageway, pavement, tram) are tied to one level, unless the data clearly show two levels.
+
+Where a bridge crosses a way on the ground there must be room for what passes below. The satellites do not see that: they blur
+an embankment and the street beside it into one height. So the upper way must rise or the lower way must sink, until the
+clearance is there. Which of them moves is decided by the data: the one whose height is known less well.
+
+The network is used to flatten the terrain across the streets (terrain_grid.py), and it is written out for others.
+
+Needs BUILD/ground_cache/decks.pkl (bridges and what passes below, made by ground_decks.py).
+
+Usage: python terrain_roads.py
+Result: BUILD/terrain_cache/roads_z.pkl: dict id -> {"xyz": array [k,3], "tags": ..., "half": half width in metres}
+"""
+import pickle
+from dataclasses import dataclass
+
+import numpy as np
+import shapely
+from scipy import ndimage, sparse
+from scipy.sparse.csgraph import dijkstra
+from scipy.sparse.linalg import splu
+from scipy.spatial import cKDTree
+
+from common import core
+from ground_decks import CLEARANCE, DECK_DEPTH, DECKS
+from terrain import CELL, bilinear
+from terrain_base import ERROR_BY_DISTANCE, Prior, hilliness
+from terrain_dem import CACHE
+from terrain_lines import CUTS, all_edges, blur_at
+from terrain_masks import EXTRA, is_bridge, osm, width
+
+OUT = CACHE / "roads_z.pkl"
+SPACING = 10.0  # m, largest distance between two height points
+MARGIN = 500.0  # m around the core
+# Usual radius of a vertical curve in the hills in metres: larger is smoother. In the plain streets are smoother by the
+# factor PLAIN. Single sharper bends (ramps, the edge of a terrace) are allowed, see solve().
+PLAIN = 5.0
+RADIUS = {"motorway": 1500, "trunk": 1000, "primary": 900, "secondary": 700, "tertiary": 500, "unclassified": 400,
+          "residential": 400, "living_street": 400, "pedestrian": 400, "service": 150, "track": 100, "cycleway": 200,
+          "busway": 500, "construction": 300, "footway": 100, "path": 50, "bridleway": 50, "steps": 25,
+          "rail": 3000, "light_rail": 2000, "tram": 500, "narrow_gauge": 800, "funicular": 500, "disused": 2000,
+          "abandoned": 1500}
+STEP_RISE = 0.155  # m, usual height of one outdoor step
+BASE_ERROR = 0.35  # m, trust in the smooth surface at a laser point ...
+SAME_ERROR = 3.0  # ... and farther away its expected error, times this, because the error of neighbours is the same
+LASER_ERROR = 0.2
+ON_WAY = 4.0  # m, laser points this close to the middle of a way count as lying on it
+BESIDE = 13.0  # m, parallel ways this close are one street ...
+LEVEL_ERROR = 0.12  # ... and their heights differ by about this much (m)
+RAILWAY = ("rail", "light_rail", "tram", "narrow_gauge", "disused")
+# How steeply a bridge itself may climb to its highest point, on top of the slope between its ends.
+CREST = {"rail": 0.01, "light_rail": 0.015, "tram": 0.03, "street": 0.04}
+CREST_OTHER = 0.07
+# Slopes that the ways near a bridge may reach to make room. Where a way is steeper already, it may stay so.
+RAMP = {"rail": 0.015, "light_rail": 0.03, "disused": 0.015, "narrow_gauge": 0.03, "tram": 0.05, "motorway": 0.05,
+        "trunk": 0.06, "primary": 0.06, "secondary": 0.06, "tertiary": 0.07}
+RAMP_OTHER = 0.10
+ROOM_REACH = 450.0  # m around a bridge that lacks room: the ways that may move
+ROOM_ERROR, RAMP_ERROR = 0.05, 0.003  # how exactly the clearance (m) and the slopes are kept
+ROOM_ROUNDS = 7
+KNOWN_ERROR = 0.1  # m, of the streets whose height is set by hand in terrain_extra.json
+ROUNDS = 4  # for the whole network
+
+
+def kind_of(t):
+    return (t.get("highway") or t.get("railway") or "").replace("_link", "")
+
+
+def on_ground(t):
+    """True for ways whose surface is the ground itself: no bridges, tunnels, corridors, upper floors."""
+    if kind_of(t) not in RADIUS or is_bridge(t):
+        return False
+    if t.get("tunnel", "no") not in ("no", "building_passage", "covered"):
+        return False
+    if t.get("location") in ("underground", "overground", "roof") or t.get("floating") == "yes":
+        return False
+    if t.get("highway") == "corridor" or t.get("conveying"):
+        return False
+    levels = [x for x in t.get("level", "0").replace(",", ";").split(";") if x.strip()]
+    if "0" not in [x.strip() for x in levels]:
+        return False
+    try:
+        return float(t.get("layer", "0")) <= 0
+    except ValueError:
+        return True
+
+
+def half_width(t):
+    """Half of the strip that is level across: the carriageway and a pavement."""
+    k = kind_of(t)
+    if k in ("rail", "light_rail", "disused", "abandoned", "narrow_gauge", "funicular"):
+        return 2.5
+    if k == "tram":
+        return 2.0
+    if k in ("footway", "path", "steps", "bridleway", "cycleway"):
+        return 1.5
+    if k in ("track", "service"):
+        return 2.5
+    return width(t) / 2 + 2.0
+
+
+class Network:
+    """Height points (nodes) along ways. Ways that share an OSM node share the height point."""
+
+    def __init__(self, ways):
+        self.ways, xy, index = [], [], {}
+        for g, t, i in ways:
+            c = np.array(g.coords)[:, :2]
+            ids = []
+            for a, b in zip(c[:-1], c[1:]):
+                k = max(1, int(np.ceil(np.hypot(*(b - a)) / SPACING)))
+                for s in range(k + 1):
+                    if s == 0 and ids:
+                        continue
+                    p = a + (b - a) * s / k
+                    key = (round(p[0], 2), round(p[1], 2)) if s in (0, k) else None
+                    if key is None or key not in index:
+                        if key is not None:
+                            index[key] = len(xy)
+                        ids.append(len(xy))
+                        xy.append(p)
+                    elif not ids or ids[-1] != index[key]:
+                        ids.append(index[key])
+            if len(ids) > 1:
+                self.ways.append((np.array(ids), t, i))
+        self.xy = np.array(xy)
+
+
+def curvature_rows(net):
+    """Bend at every inner height point: (left, middle, right, weights, strength)."""
+    L, M, R, A, B, S = [], [], [], [], [], []
+    for ids, t, _ in net.ways:
+        if len(ids) < 3:
+            continue
+        p = net.xy[ids]
+        d = np.maximum(np.hypot(*np.diff(p, axis=0).T), 0.5)
+        a, b = d[:-1], d[1:]
+        m = (a + b) / 2
+        L.append(ids[:-2]); M.append(ids[1:-1]); R.append(ids[2:])
+        A.append(1 / (a * m)); B.append(1 / (b * m))
+        S.append(RADIUS[kind_of(t)] * np.sqrt(m / SPACING))
+    return [np.concatenate(x) for x in (L, M, R, A, B, S)]
+
+
+def through_rows(net):
+    """Bend at the ends of ways: pairs of ways of the same class that meet and go on nearly straight."""
+    ends = {}
+    for w, (ids, t, _) in enumerate(net.ways):
+        if kind_of(t) == "steps":
+            continue
+        for end, inner in ((ids[0], ids[1]), (ids[-1], ids[-2])):
+            ends.setdefault(end, []).append((inner, kind_of(t)))
+    rows = []
+    for v, arms in ends.items():
+        for x in range(len(arms)):
+            for y in range(x + 1, len(arms)):
+                (u, k1), (w, k2) = arms[x], arms[y]
+                p, q = net.xy[v] - net.xy[u], net.xy[w] - net.xy[v]
+                a, b = max(np.hypot(*p), 0.5), max(np.hypot(*q), 0.5)
+                if u != w and p @ q > 0.8 * a * b:
+                    m = (a + b) / 2
+                    rows.append((u, v, w, 1 / (a * m), 1 / (b * m), min(RADIUS[k1], RADIUS[k2]) * np.sqrt(m / SPACING)))
+    return [np.array(x) for x in zip(*rows)]
+
+
+def laser_rows(net, obs):
+    """Laser ground points on the ways: (row matrix, heights, weights)."""
+    seg = np.concatenate([np.column_stack([ids[:-1], ids[1:]]) for ids, t, _ in net.ways])
+    a, b = net.xy[seg[:, 0]], net.xy[seg[:, 1]]
+    good = obs["prob"] > 0.5
+    p, z, c = np.column_stack([obs["e"], obs["n"]])[good], obs["z"][good], obs["count"][good]
+    tree = cKDTree((a + b) / 2)
+    dist, near = tree.query(p, k=6, distance_upper_bound=SPACING + ON_WAY)
+    best, bs, bf = np.full(len(p), np.inf), np.zeros(len(p), int), np.zeros(len(p))
+    for k in range(near.shape[1]):
+        ok = near[:, k] < len(seg)
+        s = np.where(ok, near[:, k], 0)
+        d = b[s] - a[s]
+        f = np.clip(((p - a[s]) * d).sum(1) / np.maximum((d * d).sum(1), 1e-6), 0, 1)
+        q = np.where(ok, np.hypot(*(p - a[s] - f[:, None] * d).T), np.inf)
+        m = q < best
+        best[m], bs[m], bf[m] = q[m], s[m], f[m]
+    m = best < ON_WAY
+    row = np.arange(m.sum())
+    A = sparse.csr_matrix((np.concatenate([1 - bf[m], bf[m]]),
+                           (np.tile(row, 2), np.concatenate([seg[bs[m], 0], seg[bs[m], 1]]))),
+                          shape=(m.sum(), len(net.xy)))
+    return A, z[m], np.minimum(c[m] / 30, 1), p[m]
+
+
+def tie_rows(net, blur):
+    """Pairs of ways that run side by side: (row matrix whose product with the heights is their difference, error)."""
+    seg = np.concatenate([np.column_stack([ids[:-1], ids[1:], np.full(len(ids) - 1, w)])
+                          for w, (ids, t, _) in enumerate(net.ways) if kind_of(t) != "steps"])
+    a, b = net.xy[seg[:, 0]], net.xy[seg[:, 1]]
+    mid, d = (a + b) / 2, b - a
+    length = np.maximum(np.hypot(*d.T), 0.01)
+    u = d / length[:, None]
+    dist, near = cKDTree(mid).query(mid, k=12, distance_upper_bound=BESIDE + SPACING / 2)
+    pairs = []
+    for k in range(1, near.shape[1]):
+        s = np.flatnonzero(near[:, k] < len(seg))
+        t = near[s, k]
+        f = ((mid[s] - a[t]) * u[t]).sum(1) / length[t]
+        q = np.hypot(*(mid[s] - a[t] - (np.clip(f, 0, 1) * length[t])[:, None] * u[t]).T)
+        ok = (seg[s, 2] != seg[t, 2]) & (np.abs((u[s] * u[t]).sum(1)) > 0.94) & (f > -0.1) & (f < 1.1) & (q < BESIDE) & (q > 0.5)
+        pairs.append(np.column_stack([s, t, np.clip(f, 0, 1), q])[ok])
+    pairs = np.concatenate(pairs)
+    s, t, f, q = pairs[:, 0].astype(int), pairs[:, 1].astype(int), pairs[:, 2], pairs[:, 3]
+    # Beside walls and quays two ways may lie on two levels: there only ways with the same name are tied.
+    names = np.array([t_.get("name", str(k)) for k, (_, t_, _) in enumerate(net.ways)])
+    free = np.maximum(blur[seg[s, 0]], blur[seg[t, 0]]) < 1.0
+    ok = free | (names[seg[s, 2]] == names[seg[t, 2]])
+    # No tie across a mapped wall.
+    walls = shapely.STRtree([g for g, k in all_edges()[0] if k in CUTS])
+    links = shapely.linestrings(np.stack([mid[s], a[t] + (f * length[t])[:, None] * u[t]], 1))
+    ok[np.unique(walls.query(links, predicate="intersects")[0])] = False
+    s, t, f, q = s[ok], t[ok], f[ok], q[ok]
+    row, half = np.arange(len(s)), np.full(len(s), 0.5)
+    T = sparse.csr_matrix((np.concatenate([half, half, f - 1, -f]),
+                           (np.tile(row, 4), np.concatenate([seg[s, 0], seg[s, 1], seg[t, 0], seg[t, 1]]))), shape=(len(s), len(net.xy)))
+    return T, LEVEL_ERROR * (1 + q / BESIDE)
+
+
+def step_rows(net, base):
+    """Rise of the flights of steps whose treads are counted: (first, last, rise, error)."""
+    rows = []
+    for ids, t, _ in net.ways:
+        if kind_of(t) != "steps" or not t.get("step_count", "").isdigit():
+            continue
+        rise = int(t["step_count"]) * STEP_RISE
+        fall = base[ids[-1]] - base[ids[0]]
+        sign = {"up": 1, "down": -1}.get(t.get("incline"), np.sign(fall) if abs(fall) > 0.3 * rise else 0)
+        if sign:
+            rows.append((ids[0], ids[-1], sign * rise, 0.2 + 0.08 * rise))
+    return [np.array(x) for x in zip(*rows)]
+
+
+def known_streets(net):
+    """Height points of streets with a height set by hand: [(point, height)]."""
+    out = {}
+    for s in EXTRA["streets"]:
+        e0, n0, e1, n1 = s["box"]
+        for ids, t, _ in net.ways:
+            if t.get("name") == s["name"] and "tunnel" not in t:
+                x, y = net.xy[ids].T
+                out.update((k, s["z"]) for k in ids[(x > e0) & (x < e1) & (y > n0) & (y < n1)])
+    if EXTRA["streets"] and not out:
+        raise ValueError("no street of terrain_extra.json is in the network")
+    return list(out.items())
+
+
+def solve_sparse(H, b):
+    """Direct solution of a symmetric positive system. Street networks are nearly planar, so the factors stay sparse."""
+    return splu(H.tocsc(), permc_spec="MMD_AT_PLUS_A", diag_pivot_thresh=0.0, options={"SymmetricMode": True}).solve(b)
+
+
+@dataclass
+class Wish:
+    """The wish that M z = target, with a usual error. A wish that is missed by far loses its say: faster with power 2,
+    never with power 0."""
+    M: sparse.csr_matrix
+    target: np.ndarray
+    err: np.ndarray
+    trust: float | np.ndarray = 1.0
+    power: int = 1
+
+    def weight(self, z):
+        return self.trust / self.err ** 2 / (1 + ((self.M @ z - self.target) / (3 * self.err)) ** 2) ** self.power
+
+    def within(self, inside, z):
+        """The same wish for the heights inside only, with all others held at z."""
+        rows = np.flatnonzero(np.diff((abs(self.M[:, inside])).indptr))
+        M = self.M[rows]
+        pick = lambda v: v[rows] if np.ndim(v) else v
+        return type(self)(M[:, inside].tocsr(), pick(self.target) - M[:, ~inside] @ z[~inside], pick(self.err), pick(self.trust), self.power)
+
+
+class AtLeast(Wish):
+    """The demand that M z >= target: counts only where it is not met."""
+
+    def weight(self, z):
+        return np.where(self.M @ z < self.target, 1 / self.err ** 2, 0.0)
+
+
+def fulfil(wishes, z, rounds):
+    """Heights that serve all wishes best. The weights depend on the heights, so it takes a few rounds."""
+    for _ in range(rounds):
+        H, b = 0, 0
+        for wish in wishes:
+            P = wish.M.T @ sparse.diags(wish.weight(z))
+            H, b = H + P @ wish.M, b + P @ wish.target
+        z = solve_sparse(H, b)
+    return z
+
+
+def wishes_of(net, base, err, slope, plain, obs, blur):
+    """All that is known about the heights.
+
+    base, err: height and expected error of the surface at its points; slope: grid; plain: 1 in the plain, 0 in the hills;
+    blur: the part of the error that comes from walls nearby.
+    """
+    n = len(net.xy)
+    berr = np.sqrt(BASE_ERROR ** 2 + (4.0 * bilinear(slope, net.xy[:, 0], net.xy[:, 1])) ** 2 + (SAME_ERROR * err) ** 2)
+    u, v, w, a, b, k = [np.concatenate(x) for x in zip(curvature_rows(net), through_rows(net))]
+    k = k * (1 + (PLAIN - 1) * plain[v])
+    row = np.arange(len(u))
+    D = sparse.csr_matrix((np.concatenate([a, -(a + b), b]) * np.tile(k, 3),
+                           (np.tile(row, 3), np.concatenate([u, v, w]))), shape=(len(u), n))
+    A, zl, trust, pl = laser_rows(net, obs)
+    lerr = np.sqrt(LASER_ERROR ** 2 + (4.0 * bilinear(slope, pl[:, 0], pl[:, 1])) ** 2)
+    f, l, rise, rerr = step_rows(net, base)
+    row = np.arange(len(f))
+    C = sparse.csr_matrix((np.concatenate([-np.ones(len(f)), np.ones(len(f))]),
+                           (np.tile(row, 2), np.concatenate([f, l]))), shape=(len(f), n))
+    T, terr = tie_rows(net, blur)
+    known = known_streets(net)
+    P = sparse.csr_matrix((np.ones(len(known)), (np.arange(len(known)), [k for k, _ in known])), shape=(len(known), n))
+    print(f"{n} height points, {len(net.ways)} ways, {len(zl)} laser points on ways, {len(f)} counted flights, {len(terr)} ties", flush=True)
+    return {"surface": Wish(sparse.identity(n, format="csr"), base, berr), "bend": Wish(D, np.zeros(D.shape[0]), np.ones(D.shape[0])),
+            "laser": Wish(A, zl, lerr, trust), "steps": Wish(C, rise, rerr), "ties": Wish(T, np.zeros(len(terr)), terr, 1.0, 2),
+            "known": Wish(P, np.array([z for _, z in known]), np.full(len(known), KNOWN_ERROR), 1.0, 0)}
+
+
+def spans(ways):
+    """Every place where a bridge crosses something, with the two places where the bridge reaches the ground on either side.
+
+    A bridge can consist of many ways, so its lines are followed as a graph. Yields (kind of the crossing way, kind of the way
+    below, place, ground on one side, distance, ground on the other side, distance).
+    """
+    lines = [np.asarray(w["line"]) for w in ways]
+    corner, index = np.unique(np.round(np.vstack(lines), 1), axis=0, return_inverse=True)
+    index, start = index.ravel(), np.cumsum([0] + [len(l) for l in lines])
+    a = np.concatenate([index[i:j - 1] for i, j in zip(start[:-1], start[1:])])
+    b = np.concatenate([index[i + 1:j] for i, j in zip(start[:-1], start[1:])])
+    length = np.maximum(np.hypot(*(corner[a] - corner[b]).T), 0.01)
+    ground = np.unique([index[k] for w, i, j in zip(ways, start[:-1], start[1:]) for on, k in zip(w["on_ground"], (i, j - 1)) if on])
+    if len(ground) < 2:
+        return
+    for w, line, i in zip(ways, lines, start):
+        s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
+        for at, below in w["below"]:
+            if below == "water":
+                continue
+            k = min(np.searchsorted(s, at, side="right") - 1, len(line) - 2)
+            one, two = index[i + k], index[i + k + 1]
+            here = ((a == one) & (b == two)) | ((a == two) & (b == one))
+            graph = sparse.coo_matrix((length[~here], (a[~here], b[~here])), (len(corner),) * 2).tocsr()
+            d = dijkstra(graph, directed=False, indices=[one, two])[:, ground]
+            g1, g2 = d.argmin(1)
+            if np.isfinite(d[0, g1]) and np.isfinite(d[1, g2]) and g1 != g2:
+                place = line[k] + (line[k + 1] - line[k]) * (at - s[k]) / max(s[k + 1] - s[k], 0.01)
+                yield w["kind"], below, place, corner[ground[g1]], d[0, g1] + at - s[k], corner[ground[g2]], d[1, g2] + s[k + 1] - at
+
+
+def bridge_rows(net):
+    """For every place where a bridge crosses a way on the ground: (row matrix: bridge minus lower way, room needed, place).
+
+    Between the two places where it reaches the ground the bridge is a straight line with a gentle crest.
+    """
+    with open(DECKS, "rb") as f:
+        decks = pickle.load(f)["deck"]
+    seg = np.concatenate([np.column_stack([ids[:-1], ids[1:], np.full(len(ids) - 1, kind_of(t) in RAILWAY)]) for ids, t, _ in net.ways])
+    lines = shapely.linestrings(net.xy[seg[:, :2]])
+    trees = {rail: (np.flatnonzero(seg[:, 2] == rail), shapely.STRtree(lines[seg[:, 2] == rail])) for rail in (False, True)}
+    nodes = cKDTree(net.xy)
+    rows, lost = [], 0
+    for kind, below, place, one, d1, two, d2 in (x for d in decks for x in spans(d["way"])):
+        (off1, off2), (a, b) = nodes.query([one, two])
+        p = shapely.Point(place)
+        which, tree = trees[below in RAILWAY]
+        k = tree.query_nearest(p, max_distance=3.0)
+        if max(off1, off2) > 0.6 or not len(k):
+            lost += 1  # outside the area, or on ways that this network leaves out
+            continue
+        c, d = seg[which[k[0]], :2]
+        g = lines[which[k[0]]].project(p, normalized=True)
+        crest = CREST.get(kind, CREST_OTHER) * min(d1, d2)
+        rows.append((a, b, c, d, d1 / max(d1 + d2, 0.01), g, CLEARANCE.get(below, 3.0) + DECK_DEPTH - crest, *place))
+    r = np.array(rows)
+    f, g, row = r[:, 4], r[:, 5], np.arange(len(r))
+    G = sparse.csr_matrix((np.concatenate([1 - f, f, g - 1, -g]), (np.tile(row, 4), r[:, :4].T.ravel().astype(int))), shape=(len(r), len(net.xy)))
+    print(f"{len(r)} crossings under bridges, {lost} more lie outside the network")
+    return G, r[:, 6], r[:, 7:]
+
+
+def slope_rows(net, inside, z):
+    """Slope of every piece of a way inside: (row matrix, largest slope allowed)."""
+    rows = [(a, b, RAMP.get(kind_of(t), RAMP_OTHER)) for ids, t, _ in net.ways if kind_of(t) != "steps"
+            for a, b in zip(ids[:-1], ids[1:]) if inside[a] and inside[b]]
+    r = np.array(rows)
+    a, b = r[:, 0].astype(int), r[:, 1].astype(int)
+    d = np.maximum(np.hypot(*(net.xy[a] - net.xy[b]).T), 1.0)
+    row = np.arange(len(r))
+    S = sparse.csr_matrix((np.concatenate([-1 / d, 1 / d]), (np.tile(row, 2), np.concatenate([a, b]))), shape=(len(r), len(z)))
+    return S, np.maximum(r[:, 2], np.abs(S @ z))
+
+
+def make_room(net, z, wishes):
+    """Raise the ends of bridges and lower the ways under them until everything fits."""
+    G, need, place = bridge_rows(net)
+    lack = need - G @ z
+    short = lack > ROOM_ERROR
+    inside = np.isfinite(cKDTree(place[short]).query(net.xy, distance_upper_bound=ROOM_REACH)[0])
+    S, limit = slope_rows(net, inside, z)
+    error = np.full(len(limit), RAMP_ERROR)
+    demands = [AtLeast(G, need, np.full(len(need), ROOM_ERROR)), AtLeast(S, -limit, error), AtLeast(-S, -limit, error)]
+    new = z.copy()
+    new[inside] = fulfil([w.within(inside, z) for w in [*wishes.values(), *demands]], z[inside], ROOM_ROUNDS)
+    after = need - G @ new
+    up, down = (new - z)[inside].max(), (new - z)[inside].min()
+    print(f"room under bridges: {short.sum()} of {len(need)} crossings lacked {np.median(lack[short]):.1f} m (median), now "
+          f"{(after > 0.3).sum()} lack more than 0.3 m, worst {after.max():.1f} m. {inside.sum()} height points could move: "
+          f"{(np.abs(new - z) > 0.5).sum()} by more than 0.5 m, highest rise {up:.1f} m, deepest cut {-down:.1f} m")
+    return new
+
+
+def prepare():
+    """(network, wishes, height of the smooth surface at its points)"""
+    with np.load(CACHE / "base_2.npz") as d:
+        h, err = d["h"], d["err"]
+    with np.load(CACHE / "ground_obs_2.npz") as d:
+        obs = {k: d[k] for k in d.files}
+    area = core().buffer(MARGIN)
+    shapely.prepare(area)
+    net = Network([(g, t, i) for g, t, i in osm()["line"] if on_ground(t) and area.intersects(g)])
+    e, n = net.xy.T
+    slope = np.hypot(*np.gradient(ndimage.gaussian_filter(h, 2), CELL))
+    blur = blur_at(net.xy)
+    base = bilinear(h, e, n)
+    far = np.maximum(bilinear(err, e, n) - ERROR_BY_DISTANCE[0], 0)
+    return net, wishes_of(net, base, np.hypot(far, blur), slope, 1 - bilinear(hilliness(h, Prior()), e, n), obs, blur), base
+
+
+def write(net, z):
+    out = {i: {"xyz": np.column_stack([net.xy[ids], z[ids]]), "tags": t, "half": half_width(t)}
+           for ids, t, i in net.ways}
+    with open(OUT, "wb") as f:
+        pickle.dump(out, f)
+    grades(out)
+
+
+def main():
+    net, wishes, base = prepare()
+    z = fulfil(wishes.values(), base, ROUNDS)
+    e = wishes["laser"].M @ z - wishes["laser"].target
+    print(f"laser points minus way: median {np.median(-e):.2f}, middle 90 % {np.percentile(-e, 5):.2f} to "
+          f"{np.percentile(-e, 95):.2f} m; way minus smooth surface: rms {np.std(z - base):.2f} m", flush=True)
+    write(net, make_room(net, z, wishes))
+
+
+def grades(roads):
+    """Print how steep the ways are, by kind."""
+    by = {}
+    for r in roads.values():
+        d = np.diff(r["xyz"], axis=0)
+        l = np.hypot(d[:, 0], d[:, 1])
+        by.setdefault(kind_of(r["tags"]), []).append(np.column_stack([l, np.abs(d[:, 2])]))
+    for k, v in sorted(by.items(), key=lambda x: -sum(len(a) for a in x[1])):
+        a = np.concatenate(v)
+        a = a[a[:, 0] > 1]
+        g = a[:, 1] / a[:, 0] * 100
+        o = np.argsort(g)
+        c = np.cumsum(a[o, 0]) / a[:, 0].sum()
+        q = [g[o][min(np.searchsorted(c, p), len(g) - 1)] for p in (0.5, 0.9, 0.99, 0.999)]
+        print(f"  {k:14s} {a[:, 0].sum() / 1000:7.1f} km  grade % median {q[0]:.1f}  90 % {q[1]:.1f}  99 % {q[2]:.1f}  "
+              f"99.9 % {q[3]:.1f}  max {g.max():.0f}")
+
+
+if __name__ == "__main__":
+    main()

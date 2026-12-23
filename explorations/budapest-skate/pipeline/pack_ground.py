@@ -1,12 +1,24 @@
-"""Stage 2, ground: ground.pkl + terrain.npz -> a triangle mesh for each region.
+"""Stage 2, ground: the regions of the ground step + terrain.npz + bridges -> a triangle mesh for each region.
 
-One constrained triangulation holds all surfaces of a region, so there are no cracks between them; where two surfaces
-lie at different heights (kerb, quay wall) a vertical face joins them.
+Input:  BUILD/ground_cache/part/<rx>_<rn>.pkl   polygons without gaps: "poly" (class -> polygons), "attr" (class -> [(surface, height over the carriageway)]),
+                                                the same with "_outside" for the part of the region beyond the city limit (see ground.py)
+        BUILD/pack/decks.pkl                    bridges with heights (decks.py)
+        web/data/landmarks/*.json               places that a landmark levels or paves itself (packlib.landmark_ground)
 
-Arrays:  gv  [n, 6] i16  x, z, y, normal (east, -north as signed bytes), class | attribute << 8, parameter
+One constrained triangulation holds all surfaces of a region, so there are no cracks between them; where two surfaces lie at different heights (kerb, platform,
+quay wall) a vertical face joins them.  Water is a level sheet of its own that reaches a little under its banks.  Bridges are added layer by layer in the same way.
+
+Arrays:  gv  [n, 6] i16  x, z, y, normal (east, -north as signed bytes), class | kind << 8, parameter
+                         kind: bits 0-1: 0 surface, 1 vertical face, 2 underside; bit 2: part of a bridge
+                         parameter: surface: look (index in "looks" of city/index.json, see ground_look.py) | direction of its pattern << 8 (0..255 for 0..180 degrees from east,
+                         counter-clockwise); vertical face: height above its lower edge in cm
          gi  [m]    u16  corners of the triangles, counted from the first vertex of the tile
          meta: tiles[16] = [first vertex, vertices, first index, indices]
+
+    python pack_ground.py [k/n]       every n-th region, to run several processes
 """
+import json
+import pickle
 import struct
 import subprocess
 import sys
@@ -15,18 +27,45 @@ import numpy as np
 import shapely
 
 import common
+import decks as D
+import ground_look
 import packlib as P
 
 TOL = 0.045                                                        # metres between mesh and terrain on open ground
 UNIT = P.XY_UNIT
+SHEET = 6.0                                                        # metres by which the water reaches under its banks
+NOTHING, WATER = -1, -2                                            # marks of areas without a surface in the ground mesh
+VERTICAL, UNDERSIDE, BRIDGE = 1, 2, 4
+CLASS = {k: n for n, k in P.GROUND_CODE.items()}
+PATTERNED = np.array([v[2] == "pattern" for v in ground_look.LOOKS.values()])      # looks that have a direction
 
 
-def segments(polys, rx, rn):
+def load_part(rx, rn):
+    with open(P.BUILD / "ground_cache" / "part" / f"{rx}_{rn}.pkl", "rb") as f:
+        if f.read(1) != b"\x80":                                   # not the first byte of a pickle: a line with the mark of the program that made it
+            f.readline()
+        else:
+            f.seek(0)
+        return pickle.load(f)
+
+
+def region_ground(rx, rn):
+    """-> polygons, class codes, numbers of the looks, heights over the carriageway, everything else of the region"""
+    r = load_part(rx, rn)
+    polys, code, look, lift = [], [], [], []
+    for tail in ("", "_outside"):
+        for c, items in r.get("poly" + tail, {}).items():
+            for g, (s, l) in zip(items, r["attr" + tail][c]):
+                polys.append(g), code.append(P.GROUND_CODE[c]), look.append(ground_look.NUMBER[ground_look.look(c, s)]), lift.append(l)
+    return np.array(polys, object), np.array(code), np.array(look), np.array(lift, float), r
+
+
+def segments(polys, rx, rn, extra=()):
     """Noded outline segments in units of 2 cm from the region's corner."""
     e0, n0 = rx * P.REGION, rn * P.REGION
     side = int(P.REGION / UNIT)
     step = int(8 / UNIT)
-    lines = shapely.boundary(polys)
+    lines = shapely.boundary(np.concatenate([polys, np.array(list(extra), object)]) if len(extra) else polys)
     lines = shapely.intersection(lines, shapely.box(e0, n0, e0 + P.REGION, n0 + P.REGION))
     lines = shapely.transform(lines, lambda a: np.round((a - [e0, n0]) / UNIT))
     t = np.arange(0, side + 1, step)
@@ -45,162 +84,337 @@ def segments(polys, rx, rn):
     return s[(s[:, 0] != s[:, 2]) | (s[:, 1] != s[:, 3])]
 
 
-def label(rep, tree, codes, attrs):
-    """Class of each enclosed area from a point inside it; -1 for buildings and other holes."""
-    n = len(rep)
-    code, attr = np.full(n, -1), np.zeros((n, 2), int)
+def label(rep, tree):
+    """Polygon that each enclosed area belongs to, from a point inside it; -1 for houses and other holes."""
+    of = np.full(len(rep), -1)
     pts = shapely.points(rep[:, 0], rep[:, 1])
     a, b = tree.query(pts, predicate="intersects")
-    code[a], attr[a] = codes[b], attrs[b]
-    small = np.flatnonzero((code < 0) & (rep[:, 2] < 0.6))         # slivers between two outlines: take the neighbour
+    of[a] = b
+    small = np.flatnonzero((of < 0) & (rep[:, 2] < 0.6))           # slivers between two outlines: take the neighbour
     if len(small):
         a, b = tree.query_nearest(pts[small], max_distance=0.6, all_matches=False)
-        code[small[a]], attr[small[a]] = codes[b], attrs[b]
-    return code, attr
+        of[small[a]] = b
+    return of
 
 
-def build(rx, rn, v, h, f, comp, code, attr, terrain):
-    e0, n0 = rx * P.REGION, rn * P.REGION
-    level = np.array(list(P.GROUND.values()))
-    fc = code[comp]
-    e, n = e0 + v[:, 0] * UNIT, n0 + v[:, 1] * UNIT
-    keep = fc >= 0
-    # neighbours across every edge, before faces are dropped
-    m = len(f)
-    he = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
-    own = np.tile(np.arange(m), 3)
-    key = np.minimum(he[:, 0], he[:, 1]).astype(np.int64) * len(v) + np.maximum(he[:, 0], he[:, 1])
-    order = np.argsort(key, kind="stable")
-    k = key[order]
-    pair = np.flatnonzero(k[1:] == k[:-1])
-    a, b = own[order[pair]], own[order[pair + 1]]
-    edge = he[order[pair]]                                         # direction as in face a (counter-clockwise: a lies on the left)
-    both = (fc[a] >= 0) & (fc[b] >= 0)
-    a, b, edge = a[both], b[both], edge[both]
-    la, lb = level[fc[a]], level[fc[b]]
-    diff = np.abs(la - lb) > 0.004
+class Mesher:
+    """The C++ triangulation with one height grid."""
+    def __init__(self, h, terrain, name):
+        raw = P.PACK / f"{name}.f32"
+        h.astype("<f4").tofile(raw)
+        ny, nx = h.shape
+        self.proc = subprocess.Popen([str(common.BUILD / "bin/groundmesh"), str(raw), str(nx), str(ny), str(terrain.E0), str(terrain.N0), str(terrain.STEP)],
+                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.raw = raw
 
-    ne, nn = terrain.normal(e, n)
-    # surface: one vertex for each (corner, class, attributes)
-    ff, cc = f[keep], comp[keep]
-    vc = np.repeat(fc[keep], 3)
-    at = np.repeat(attr[cc], 3, axis=0)
-    corner = ff.reshape(-1)
-    ce = (e[ff].mean(1), n[ff].mean(1))
-    tile = np.repeat(P.tile_of(*ce, rx, rn), 3)
-    rec = np.column_stack([tile, corner, vc, at])
-    uniq, inv = np.unique(rec, axis=0, return_inverse=True)
-    inv = inv.reshape(-1)
-    c, kl = uniq[:, 1], uniq[:, 2]
-    y = h[c] + level[kl]
-    surf = np.column_stack([P.qx(e[c], rx), P.qz(n[c], rn), P.qy(y), P.pack2(np.round(ne[c] * 127), np.round(-nn[c] * 127)),
-                            P.pack2(kl, uniq[:, 3]), uniq[:, 4] & 65535])
-    s_tile, s_idx = uniq[:, 0], inv.reshape(-1, 3)
-    f_tile = tile[::3]
-
-    # vertical faces: from the lower surface up to the higher one, seen from the lower side
-    a, b, edge, la, lb = a[diff], b[diff], edge[diff], la[diff], lb[diff]
-    swap = la > lb                                                 # let a be the lower side
-    p, q = np.where(swap, edge[:, 1], edge[:, 0]), np.where(swap, edge[:, 0], edge[:, 1])
-    lo, hi = np.minimum(la, lb), np.maximum(la, lb)
-    kind = np.where(lo < -0.5, P.GROUND_CODE["quay"], P.GROUND_CODE["kerb"])
-    d = np.column_stack([e[q] - e[p], n[q] - n[p]])
-    d /= np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-9)[:, None]
-    nx, nn2 = -d[:, 1], d[:, 0]                                     # the low side lies to the left of p -> q
-    wt = P.tile_of((e[p] + e[q]) / 2, (n[p] + n[q]) / 2, rx, rn)
-    nrm = P.pack2(np.round(nx * 127), np.round(-nn2 * 127))
-    # attribute 1 marks a vertical face; the parameter is the height above the lower surface in cm
-    vs = []
-    for corner_, lev, up in ((p, lo, 0), (q, lo, 0), (q, hi, 1), (p, hi, 1)):
-        vs.append(np.column_stack([P.qx(e[corner_], rx), P.qz(n[corner_], rn), P.qy(h[corner_] + lev), nrm, P.pack2(kind, np.ones(len(kind))),
-                                   np.round((hi - lo) * 100 * up)]))
-    wall = np.stack(vs, 1).reshape(-1, 6) if len(p) else np.zeros((0, 6), int)
-    w_tile = np.repeat(wt, 4)
-    q0 = np.arange(len(p)) * 4
-    # the outside (low side) is on the left of p -> q, so the front face runs q, p, p', q'
-    w_idx = np.column_stack([q0 + 1, q0, q0 + 3, q0 + 1, q0 + 3, q0 + 2]).reshape(-1, 3)
-
-    vert = np.concatenate([surf, wall])
-    vtile = np.concatenate([s_tile, w_tile])
-    idx = np.concatenate([s_idx, w_idx + len(surf)])
-    itile = np.concatenate([f_tile, np.repeat(wt, 2)])
-    order = np.lexsort((np.arange(len(vert)), vtile))
-    back = np.empty(len(vert), int)
-    back[order] = np.arange(len(vert))
-    vert, vtile = vert[order], vtile[order]
-    io = np.argsort(itile, kind="stable")
-    idx, itile = back[idx[io]], itile[io]
-    vr, ir = P.ranges(vtile), P.ranges(itile)
-    idx = idx - vr[itile, 0][:, None]
-    if len(idx) and idx.max() > 65535:
-        raise ValueError(f"region {rx},{rn}: a tile has more than 65536 ground vertices")
-    # triangles that share corners next to each other compress and draw better
-    for t in range(16):
-        s, k2 = ir[t]
-        part = idx[s:s + k2]
-        idx[s:s + k2] = part[np.argsort(part.min(1), kind="stable")]
-    vert[:, 0:2] = P.to_i16(vert[:, 0:2], "ground position")
-    out = vert.astype(np.int64)
-    out = np.where(out > 32767, out - 65536, out).astype(np.int16)
-    # the triangulation is counter-clockwise in (e, n) seen from above, which stays counter-clockwise in (x, y, z) with z = -n
-    tiles = np.column_stack([vr, ir * 3])
-    return out, idx.astype(np.uint16).reshape(-1), tiles
-
-
-def main():
-    out_dir = P.part_dir("ground")
-    terrain = P.Terrain()
-    g = P.load("ground.pkl")
-    polys, codes, attrs = [], [], []
-    for cls, items in g.items():
-        if cls not in P.GROUND_CODE:
-            continue
-        for it in items:
-            poly, attr = it if isinstance(it, tuple) else (it, {})
-            polys.append(poly)
-            codes.append(P.GROUND_CODE[cls])
-            attrs.append((attr.get("attr", 0), attr.get("param", 0)))
-    polys, codes, attrs = np.array(polys, object), np.array(codes), np.array(attrs)
-    tree = shapely.STRtree(polys)
-    raw = P.BUILD / "pack" / "terrain.f32"
-    terrain.h.astype("<f4").tofile(raw)
-    ny, nx = terrain.h.shape
-    todo = P.regions()
-    if len(sys.argv) > 1:                                          # "k/n": every n-th region, to run several processes
-        k, n_ = map(int, sys.argv[1].split("/"))
-        todo = todo[k::n_]
-    proc = subprocess.Popen([str(common.BUILD / "bin/groundmesh"), str(raw), str(nx), str(ny), str(terrain.E0), str(terrain.N0), str(terrain.STEP)],
-                            stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-
-    def take(dtype, *shape):
+    def take(self, dtype, *shape):
         cnt = int(np.prod(shape))
-        b = proc.stdout.read(cnt * np.dtype(dtype).itemsize)
+        b = self.proc.stdout.read(cnt * np.dtype(dtype).itemsize)
         if len(b) != cnt * np.dtype(dtype).itemsize:
             raise RuntimeError("groundmesh stopped early")
         return np.frombuffer(b, dtype).reshape(shape)
 
-    total = [0, 0]
-    for rx, rn in todo:
-        box = shapely.box(rx * P.REGION, rn * P.REGION, (rx + 1) * P.REGION, (rn + 1) * P.REGION)
-        near = tree.query(box, predicate="intersects")
-        seg = segments(polys[near], rx, rn)
-        proc.stdin.write(struct.pack("<iiid", rx, rn, len(seg), TOL) + seg.astype("<i4").tobytes())
-        proc.stdin.flush()
-        r0, r1, nv, nf, nc = take("<i4", 5)
+    def __call__(self, rx, rn, seg, tol=TOL):
+        """-> corners (units of 2 cm), heights, faces, area of each face, point inside and size of each area"""
+        self.proc.stdin.write(struct.pack("<iiid", rx, rn, len(seg), tol) + seg.astype("<i4").tobytes())
+        self.proc.stdin.flush()
+        r0, r1, nv, nf, nc = self.take("<i4", 5)
         if (r0, r1) != (rx, rn):
             raise RuntimeError("groundmesh answered for another region")
-        v, h, f, comp, rep = take("<i4", nv, 2), take("<f4", nv), take("<i4", nf, 3), take("<i4", nf), take("<f8", nc, 3)
-        rep = rep + [rx * P.REGION, rn * P.REGION, 0]
-        code, attr = label(rep, tree, codes, attrs)
-        gv, gi, tiles = build(rx, rn, v, h.astype(float), f, comp, code, attr, terrain)
+        v, h, f, comp, rep = self.take("<i4", nv, 2), self.take("<f4", nv), self.take("<i4", nf, 3), self.take("<i4", nf), self.take("<f8", nc, 3)
+        return v, h.astype(float), f, comp, rep + [rx * P.REGION, rn * P.REGION, 0]
+
+    def close(self):
+        self.proc.stdin.close()
+        if self.proc.wait():
+            raise RuntimeError("groundmesh failed")
+        self.raw.unlink()
+
+
+class Mesh:
+    """Collects vertices and triangles of a region, tile by tile."""
+    def __init__(self, rx, rn):
+        self.rx, self.rn = rx, rn
+        self.v, self.vt, self.f, self.ft, self.n = [], [], [], [], 0
+
+    def add(self, vert, vtile, faces, ftile):
+        self.v.append(vert), self.vt.append(vtile), self.f.append(faces + self.n), self.ft.append(ftile)
+        self.n += len(vert)
+
+    def quads(self, p, q, top_p, top_q, low_p, low_q, code, kind):
+        """Vertical faces from p to q (n x 2, metres); the side that is seen lies on the right of p -> q.  Heights above sea level."""
+        if not len(p):
+            return
+        d = q - p
+        d = d / np.maximum(np.hypot(*d.T), 1e-9)[:, None]
+        nrm = P.pack2(np.round(d[:, 1] * 127), np.round(d[:, 0] * 127))           # the right of (de, dn) is (dn, -de); stored as (east, -north)
+        tile = P.tile_of((p[:, 0] + q[:, 0]) / 2, (p[:, 1] + q[:, 1]) / 2, self.rx, self.rn)
+        k = P.pack2(np.broadcast_to(code, len(p)), np.broadcast_to(kind | VERTICAL, len(p)))
+        vs = []
+        for c, y, up in ((p, low_p, 0), (q, low_q, 0), (q, top_q, top_q - low_q), (p, top_p, top_p - low_p)):
+            vs.append(np.column_stack([P.qx(c[:, 0], self.rx), P.qz(c[:, 1], self.rn), P.qy(y), nrm, k, np.minimum(np.round(np.broadcast_to(up, len(p)) * 100), 65535)]))
+        i = np.arange(len(p))[:, None] * 4
+        self.add(np.stack(vs, 1).reshape(-1, 6), np.repeat(tile, 4), (i + [0, 1, 2, 0, 2, 3]).reshape(-1, 3), np.repeat(tile, 2))
+
+    def surface(self, e, n, y, ne, nn, corner, code, kind, param, tile):
+        """Triangles given by corner numbers [m, 3] with one class, kind and parameter each; corners are shared where all of it is equal."""
+        rec = np.column_stack([np.repeat(tile, 3), corner.reshape(-1), np.repeat(code, 3), np.repeat(kind, 3), np.repeat(param, 3), y.reshape(-1)])
+        u, inv = np.unique(rec, axis=0, return_inverse=True)
+        c = u[:, 1].astype(int)
+        self.add(np.column_stack([P.qx(e[c], self.rx), P.qz(n[c], self.rn), u[:, 5], P.pack2(np.round(ne[c] * 127), np.round(-nn[c] * 127)),
+                                  P.pack2(u[:, 2], u[:, 3]), u[:, 4]]).astype(np.int64), u[:, 0].astype(int), inv.reshape(-1, 3), tile)
+
+    def finish(self):
+        """-> gv, gi, tiles"""
+        if not self.v:
+            return np.zeros((0, 6), np.int16), np.zeros(0, np.uint16), np.zeros((16, 4), int)
+        vert, vtile, idx, itile = np.concatenate(self.v).astype(np.int64), np.concatenate(self.vt), np.concatenate(self.f), np.concatenate(self.ft)
+        order = np.argsort(vtile, kind="stable")
+        back = np.empty(len(vert), int)
+        back[order] = np.arange(len(vert))
+        vert, vtile = vert[order], vtile[order]
+        idx = back[idx]
+        first = idx.min(1)                                         # triangles that share corners next to each other compress and draw better
+        io = np.lexsort((first, itile))
+        idx, itile = idx[io], itile[io]
+        vr, ir = P.ranges(vtile), P.ranges(itile)
+        idx = idx - vr[itile, 0][:, None]
+        if idx.max() > 65535:
+            raise ValueError(f"region {self.rx},{self.rn}: a tile has more than 65536 ground vertices")
+        P.to_i16(vert[:, 0:2], "ground position"), P.to_u16(vert[:, 2], "ground height")
+        return np.where(vert > 32767, vert - 65536, vert).astype(np.int16), idx.astype(np.uint16).reshape(-1), np.column_stack([vr, ir * 3])
+
+
+def pairs(f, nv):
+    """Edges between two faces: face a, face b, corners p, q of the edge as they run in face a (which lies on its left); and edges with one face only: face, p, q"""
+    m = len(f)
+    he = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    own = np.tile(np.arange(m), 3)
+    key = np.minimum(he[:, 0], he[:, 1]).astype(np.int64) * nv + np.maximum(he[:, 0], he[:, 1])
+    order = np.argsort(key, kind="stable")
+    k = key[order]
+    i = np.flatnonzero(k[1:] == k[:-1])
+    single = np.ones(len(k), bool)
+    single[i] = single[i + 1] = False
+    s = order[single]
+    return own[order[i]], own[order[i + 1]], he[order[i]], own[s], he[s]
+
+
+def directions(ce, cn, code, polys, of_face, look, kerbs):
+    """Direction of the pattern for each triangle, 0..255 for 0..180 degrees: along the nearest kerb for pavements, else along the longer side of the area."""
+    out = np.zeros(len(ce), int)
+    need = PATTERNED[look[of_face]]
+    walk = need & np.isin(code, [P.GROUND_CODE["sidewalk"], P.GROUND_CODE["road"], P.GROUND_CODE["setts"], P.GROUND_CODE["parking"]]) & bool(len(kerbs))
+    if walk.any():
+        seg = np.concatenate([np.stack([k[:-1], k[1:]], 1) for k in kerbs])
+        seg = seg[np.hypot(*(seg[:, 1] - seg[:, 0]).T) > 1.0]
+        if len(seg):
+            t = shapely.STRtree(shapely.linestrings(seg))
+            a, b = t.query_nearest(shapely.points(ce[walk], cn[walk]), all_matches=False)
+            d = seg[b, 1] - seg[b, 0]
+            ang = np.zeros(walk.sum())
+            ang[a] = np.degrees(np.arctan2(d[:, 1], d[:, 0])) % 180
+            out[walk] = np.round(ang / 180 * 32).astype(int) % 32 * 8     # in steps of 5.6 degrees, so that straight streets stay in one piece
+    rest = np.unique(of_face[need & ~walk])
+    if len(rest):
+        c = shapely.get_coordinates(shapely.get_exterior_ring(shapely.oriented_envelope(polys[rest]))).reshape(len(rest), 5, 2)
+        d0, d1 = c[:, 1] - c[:, 0], c[:, 2] - c[:, 1]
+        d = np.where((np.hypot(*d0.T) > np.hypot(*d1.T))[:, None], d0, d1)
+        ang = np.zeros(len(polys), int)
+        ang[rest] = np.round(np.degrees(np.arctan2(d[:, 1], d[:, 0])) % 180 / 180 * 256).astype(int) % 256
+        out[need & ~walk] = ang[of_face[need & ~walk]]
+    return out
+
+
+class Ground:
+    def __init__(self):
+        self.terrain = P.Terrain()
+        self.cuts = np.array(P.landmark_ground("cut"), object)
+        self.rims = np.array([g for p, _ in P.landmark_ground("pads") for g in (p, p.buffer(P.Terrain.SLOPE, quad_segs=2))], object)
+        self.mesher = Mesher(self.terrain.h, self.terrain, f"ground_{id(self)}")
+        self.parts = {}                                            # region -> Mesh with the bridges, filled by decks()
+
+    # ---- the earth ----
+    def region(self, rx, rn):
+        polys, code, look, lift, r = region_ground(rx, rn)
+        t, m = self.terrain, self.parts.pop((rx, rn), None) or Mesh(rx, rn)
+        box = shapely.box(rx * P.REGION, rn * P.REGION, (rx + 1) * P.REGION, (rn + 1) * P.REGION)
+        cuts = self.cuts[shapely.intersects(self.cuts, box)] if len(self.cuts) else []
+        rims = self.rims[shapely.intersects(self.rims, box)] if len(self.rims) else []
+        v, h, f, comp, rep = self.mesher(rx, rn, segments(polys, rx, rn, [*cuts, *rims]))
+        e, n = rx * P.REGION + v[:, 0] * UNIT, rn * P.REGION + v[:, 1] * UNIT
+        if len(rims):
+            h = t.height(e, n)
+        of = label(rep, shapely.STRtree(polys))
+        c = np.where(of >= 0, code[of], NOTHING)
+        c[c == P.GROUND_CODE["water"]] = WATER
+        if len(cuts):
+            c[shapely.intersects(shapely.union_all(cuts), shapely.points(rep[:, 0], rep[:, 1]))] = NOTHING
+        up, fc = np.where(of >= 0, lift[of], 0.0), c[comp]
+        ne, nn = t.normal(e, n)
+        ce, cn = e[f].mean(1), n[f].mean(1)
+        keep = fc >= 0
+        ang = directions(ce[keep], cn[keep], fc[keep], polys, of[comp[keep]], look, [k["line"] for k in r.get("kerb", [])])
+        m.surface(e, n, P.qy(h[f[keep]] + up[comp[keep]][:, None]), ne, nn, f[keep], fc[keep], np.zeros(keep.sum(), int), look[of[comp[keep]]] | ang << 8, P.tile_of(ce[keep], cn[keep], rx, rn))
+        # steps between two surfaces: from the lower one up to the higher one, seen from the lower side
+        a, b, edge, _, _ = pairs(f, len(v))
+        la, lb = up[comp[a]], up[comp[b]]
+        s = (fc[a] >= 0) & (fc[b] >= 0) & (np.abs(la - lb) > 0.004)
+        p, q = np.where(la > lb, edge[:, 0], edge[:, 1])[s], np.where(la > lb, edge[:, 1], edge[:, 0])[s]       # the lower side on the right of p -> q
+        lo, hi = np.minimum(la, lb)[s], np.maximum(la, lb)[s]
+        at = np.column_stack([e, n])
+        m.quads(at[p], at[q], h[p] + hi, h[q] + hi, h[p] + lo, h[q] + lo, P.GROUND_CODE["kerb"], 0)
+        # walls and banks beside the water
+        s = ((fc[a] == WATER) != (fc[b] == WATER)) & ((fc[a] >= 0) | (fc[b] >= 0))
+        wet_b = fc[b[s]] == WATER
+        p, q, land = np.where(wet_b, edge[s, 0], edge[s, 1]), np.where(wet_b, edge[s, 1], edge[s, 0]), np.where(wet_b, a[s], b[s])
+        lev = self.level(polys, code, of, comp, np.where(wet_b, b[s], a[s]), e, n, h)
+        up_ = up[comp[land]]
+        tp, tq = h[p] + up_, h[q] + up_
+        m.quads(at[p], at[q], tp, tq, np.minimum(tp - 0.05, lev - 1.2), np.minimum(tq - 0.05, lev - 1.2), P.GROUND_CODE["quay"], 0)
+        self.water(m, polys[code == P.GROUND_CODE["water"]], rx, rn)
+        return m.finish()
+
+    def pond(self, g):
+        """Level of a piece of water: the river and the big lakes come with the terrain, a pond lies a little under the lowest point of its shore."""
+        c = shapely.get_coordinates(shapely.point_on_surface(g))[0]
+        w = float(self.terrain.water_level(*c))
+        if np.isfinite(w):
+            return None                                            # follows the grid
+        s = shapely.get_coordinates(shapely.get_exterior_ring(g))
+        return float(np.percentile(self.terrain.height(s[:, 0], s[:, 1]), 10)) - 0.12
+
+    def level(self, polys, code, of, comp, face, e, n, h):
+        lev = self.terrain.water_level(e, n)
+        out = np.full(len(face), np.nan)
+        water = of[comp[face]]
+        ponds = {k: self.pond(polys[k]) for k in np.unique(water)}
+        for i, k in enumerate(water):
+            out[i] = ponds[k] if ponds[k] is not None else np.nan
+        near = np.nanmean(lev) if np.isfinite(lev).any() else np.nan
+        return np.where(np.isfinite(out), out, near)
+
+    def water(self, m, polys, rx, rn):
+        if not len(polys):
+            return
+        lv = [self.pond(g) for g in polys]
+        box = shapely.box(rx * P.REGION, rn * P.REGION, (rx + 1) * P.REGION, (rn + 1) * P.REGION)
+        for group in ([g for g, l in zip(polys, lv) if l is None], *[[g] for g, l in zip(polys, lv) if l is not None]):
+            if not group:
+                continue
+            l = self.pond(group[0])
+            sheet = shapely.intersection(shapely.buffer(shapely.union_all(group), SHEET if l is None else 0.6, quad_segs=2), box)
+            sheet = shapely.simplify(sheet, 0.3)
+            parts = np.array([g for g in shapely.get_parts(sheet) if g.geom_type == "Polygon" and g.area > 0.5], object)
+            if not len(parts):
+                continue
+            v, _, f, comp, rep = self.mesher(rx, rn, segments(parts, rx, rn), 1e6)
+            of = label(rep, shapely.STRtree(parts))
+            keep = of[comp] >= 0
+            e, n = rx * P.REGION + v[:, 0] * UNIT, rn * P.REGION + v[:, 1] * UNIT
+            y = np.full(len(e), l) if l is not None else self.terrain.water_level(e, n)
+            y = np.where(np.isfinite(y), y, np.nanmean(y))
+            z = np.zeros(len(e))
+            k = keep.sum()
+            m.surface(e, n, P.qy(y[f[keep]]), z, z, f[keep], np.full(k, P.GROUND_CODE["water"]), np.zeros(k, int), np.full(k, ground_look.NUMBER["water"]), P.tile_of(e[f[keep]].mean(1), n[f[keep]].mean(1), rx, rn))
+
+    # ---- bridges ----
+    def decks(self, todo):
+        """Adds the meshes of all bridges that touch the regions in `todo`."""
+        all_ = D.load()
+        want = {tuple(r) for r in todo}
+        for layer in range(1, max(d["layer"] for d in all_) + 1 if all_ else 0):
+            ds = [d for d in all_ if d["layer"] == layer]
+            h = np.zeros_like(self.terrain.h)
+            t = Raster(h, self.terrain)
+            regions = {}
+            for d in ds:
+                e0, n0, e1, n1 = shapely.buffer(d["outline"], 12).bounds
+                own = {(x, y) for x in range(int(e0 // P.REGION), int(e1 // P.REGION) + 1) for y in range(int(n0 // P.REGION), int(n1 // P.REGION) + 1)} & want
+                if not own:
+                    continue
+                i, j = np.meshgrid(np.arange(int((e0 - t.E0) // t.STEP), int((e1 - t.E0) // t.STEP) + 2), np.arange(int((n0 - t.N0) // t.STEP), int((n1 - t.N0) // t.STEP) + 2))
+                e, n = t.E0 + i * t.STEP, t.N0 + j * t.STEP
+                ok = shapely.dwithin(d["outline"], shapely.points(e, n), 12.0) & (i >= 0) & (j >= 0) & (i < h.shape[1]) & (j < h.shape[0])
+                h[j[ok], i[ok]] = D.height(d["lines"], e[ok], n[ok])
+                for r in own:
+                    regions.setdefault(r, []).append(d)
+            if not regions:
+                continue
+            mesher = Mesher(h, self.terrain, f"deck_{id(self)}")
+            for (rx, rn), here in sorted(regions.items()):
+                self.deck_region(self.parts.setdefault((rx, rn), Mesh(rx, rn)), mesher, t, here, rx, rn)
+            mesher.close()
+
+    def deck_region(self, m, mesher, t, ds, rx, rn):
+        polys, code, num, lift, body = [], [], [], [], []
+        for d in ds:
+            for c, gs in d["poly"].items():
+                for g, (s, l) in zip(gs, d["attr"][c]):
+                    polys.append(g), code.append(P.GROUND_CODE[c]), num.append(ground_look.NUMBER[ground_look.look(c, s)]), lift.append(l), body.append(0.0 if d["own"] else d["thick"])
+        polys, code, num, lift, body = np.array(polys, object), np.array(code), np.array(num), np.array(lift, float), np.array(body)
+        v, h, f, comp, rep = mesher(rx, rn, segments(polys, rx, rn), 0.02)
+        of = label(rep, shapely.STRtree(polys))
+        e, n = rx * P.REGION + v[:, 0] * UNIT, rn * P.REGION + v[:, 1] * UNIT
+        fo = of[comp]
+        keep = np.flatnonzero(fo >= 0)
+        if not len(keep):
+            return
+        ne, nn = t.normal(e, n)
+        o, ff = fo[keep], f[keep]
+        tile = P.tile_of(e[ff].mean(1), n[ff].mean(1), rx, rn)
+        m.surface(e, n, P.qy(h[ff] + lift[o][:, None]), ne, nn, ff, code[o], np.full(len(o), BRIDGE), num[o], tile)
+        # underside: a body of constant depth; where little room is left under it, it rests on the ground
+        ground = self.terrain.height(e, n)
+        top = np.full(len(e), -1e9)
+        thick = np.zeros(len(e))
+        for k in range(3):
+            np.maximum.at(top, ff[:, k], h[ff[:, k]])
+            np.maximum.at(thick, ff[:, k], body[o])
+        low = np.where(top - ground < 2.6, np.minimum(ground - 0.4, top - thick), top - thick)
+        has = body[o] > 0
+        z = np.zeros(len(e))
+        concrete = P.GROUND_CODE["bridge_deck"]
+        m.surface(e, n, P.qy(low[ff[has]]), z, z, ff[has][:, ::-1], np.full(has.sum(), concrete), np.full(has.sum(), BRIDGE | UNDERSIDE), np.full(has.sum(), ground_look.NUMBER["bridge"]), tile[has])
+        a, b, edge, one, rim = pairs(f, len(v))
+        at = np.column_stack([e, n])
+        la, lb = np.where(fo[a] >= 0, lift[fo[a]], 0), np.where(fo[b] >= 0, lift[fo[b]], 0)
+        s = (fo[a] >= 0) & (fo[b] >= 0) & (np.abs(la - lb) > 0.004)
+        p, q = np.where(la > lb, edge[:, 0], edge[:, 1])[s], np.where(la > lb, edge[:, 1], edge[:, 0])[s]
+        lo, hi = np.minimum(la, lb)[s], np.maximum(la, lb)[s]
+        m.quads(at[p], at[q], h[p] + hi, h[q] + hi, h[p] + lo, h[q] + lo, P.GROUND_CODE["kerb"], BRIDGE)
+        s = (fo[a] >= 0) != (fo[b] >= 0)                           # the rim: its outside lies on the right when the edge runs as in the inner face
+        inner = np.where(fo[a[s]] >= 0, a[s], b[s])
+        p, q = np.where(fo[a[s]] >= 0, edge[s, 0], edge[s, 1]), np.where(fo[a[s]] >= 0, edge[s, 1], edge[s, 0])
+        k = body[fo[inner]] > 0
+        p, q, inner = p[k], q[k], inner[k]
+        up = lift[fo[inner]]
+        m.quads(at[p], at[q], h[p] + up, h[q] + up, low[p], low[q], concrete, BRIDGE)
+
+
+class Raster(P.Terrain):
+    """Heights of the bridges of one layer on the grid of the terrain."""
+    def __init__(self, h, like):
+        self.h, self.water, self.pads = h, like.water, []
+
+
+def main():
+    todo = P.regions()
+    if len(sys.argv) > 1:
+        k, n = map(int, sys.argv[1].split("/"))
+        todo = todo[k::n]
+    out_dir = P.part_dir("ground")
+    g = Ground()
+    g.decks(todo)
+    total = [0, 0]
+    for rx, rn in todo:
+        gv, gi, tiles = g.region(rx, rn)
         np.savez(out_dir / f"r_{rx}_{rn}.npz", gv=gv, gi=gi, tiles=tiles)
         total[0] += len(gv)
         total[1] += len(gi) // 3
         print(f"ground {rx},{rn}: {len(gv)} vertices, {len(gi) // 3} triangles", flush=True)
-    proc.stdin.close()
-    if proc.wait():
-        raise RuntimeError("groundmesh failed")
-    print("ground: all", total)
+    g.mesher.close()
+    print(f"ground: {total[0]} vertices, {total[1]} triangles in {len(todo)} regions")
 
 
 if __name__ == "__main__":

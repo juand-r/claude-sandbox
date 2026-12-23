@@ -1,0 +1,284 @@
+# street|number|style and colour letter (labels.py)|storeys counted on the picture, - = not countable|what is special.   Written by eye from sheets/land_*.jpg and the 960 px pictures.
+Andrássy út|1|eG|5|corner house, round bays at both corners, columns over two floors, balustrade on the roof
+Andrássy út|2|eG|5|giant pilasters over two floors, continuous balconies
+Andrássy út|4|eG|4|row of pediments on the first floor, arched shops
+Andrássy út|5|eY|-|yellow rusticated ground floor with arched shops
+Andrássy út|7|eB|4|salmon brick fields between cream frames, arched shops
+Andrássy út|9|eG|4|giants at the gate, oxblood windows, beige-grey rusticated ground floor, pediments on the first floor, nine equal axes
+Andrássy út|10|eB|4|columned porch with balcony, pediments on the first floor
+Andrássy út|11|eB|4|whole wall jointed like stone, corner house, arched shops
+Andrássy út|12|eB|4|columned porch with balcony, pediments
+Andrássy út|13|eG|4|long sooty front, rusticated ground floor
+Andrássy út|14|eW|4|arched windows on the second floor, arched shops
+Andrássy út|15|eB|4|jointed wall, arched windows on all floors
+Andrássy út|16|eB|4|sooty, iron balconies, flat shop fronts
+Andrássy út|17|eG|4|arched windows in rings of cut blocks on all floors, whole wall jointed, two stone balconies, balustrade on the first floor
+Andrássy út|18|eB|5|arched top floor, smooth first floor, shops of different ages
+Andrássy út|20|eG|4|long balcony on columns over the gate, arched shops, arched top floor
+Andrássy út|21|eT|4|dark brown sooty upper floors over a jointed arcade
+Andrássy út|23|eB|4|pale, pediments on the first floor, arched shops
+Andrássy út|24|eG|4|rusticated arcade, heavy cornice, corner house
+Andrássy út|26|eD|4|dark sooty upper floors, white modern shop front
+Andrássy út|27|eB|4|arched shops, pediments
+Andrássy út|28|eB|4|arched shops, red-brown doors, balcony with balusters
+Andrássy út|29|eD|4|nearly black with soot, large shop fronts
+Andrássy út|31|eG|4|continuous balustrade under the first floor, pilasters between the windows, pediments on the second floor
+Andrássy út|32|eC|5|pairs of arched windows under the cornice, several balconies
+Andrássy út|33|eB|4|jointed ground floor with one large shop
+Andrássy út|34|eC|4|columned porch
+Andrássy út|35|eG|4|light grey corner house, straight hoods in rows
+Andrássy út|36|eC|4|balcony on columns over the gate
+Andrássy út|37|eD|4|nearly black with soot, arched second floor, yellow shop front
+Andrássy út|41|eB|4|thin frames, flat shop fronts
+Andrássy út|52|eB|4|half columns between the windows of the first floor, jointed wall
+Andrássy út|54-58|eG|4|corner pavilion of grey stone, rusticated corners, arched ground floor
+Andrássy út|68|eC|3|columned porch with balcony
+Andrássy út|69|eG|3|palace of grey stone with a balustrade on the roof, behind trees
+Andrássy út|70|eC|3|cream brick with light grey frames
+Andrássy út|72|eC|4|cream corner house
+Andrássy út|74|eC|4|ivory wall on a pinkish base, red-brown gate, pairs of arched windows on the top floor
+Andrássy út|76|eC|4|pale yellow, bay window at the right end, stucco strips
+Andrássy út|80|eB|3|sooty, arched ground floor
+Andrássy út|82|eO|3|ochre render over a sooty ground floor
+Andrássy út|84|eW|4|pediments, arched shops
+Andrássy út|88-90|eD|4|sooty crescent on Kodály körönd with corner towers
+Andrássy út|92-94|eO|4|ochre and sooty crescent on Kodály körönd with towers
+Andrássy út|96|eW|3|white palace, columned porch, balustrade on the roof
+Andrássy út|98|eC|3|two small domes at the ends, arcade on the ground floor
+Andrássy út|102|eO|3|ochre brick, arched windows, wide eaves on brackets
+Andrássy út|110|vW|3|white villa behind trees
+Andrássy út|116|vW|3|white villa behind trees
+Andrássy út|120|vW|3|white villa, high red tiled mansard roof
+Andrássy út|126|vW|3|white villa, curved gable, dark slate roof
+Apáczai Csere János utca|1|fC|8|end wall of the 1960s with a relief and one strip of narrow windows
+Apáczai Csere János utca|7|eC|4|long block of equal fronts, arched ground floor
+Bartók Béla út|29|sW|4|corner bays, thin stucco
+Bartók Béla út|40|sY|5|studio wing with curved gables, yellow with brown brick lines
+Bartók Béla út|42|eY|4|arched windows on all floors
+Bartók Béla út|50|sC|6|court open to the street, arcades, deep wooden eaves, brick chimneys
+Bartók Béla út|51|sW|5|white corner house with a domed turret
+Bartók Béla út|52|sW|6|bay windows at both ends, relief strips on the first floor
+Bartók Béla út|54|sW|6|bay windows over four floors, three arches under the roof
+Bartók Béla út|55|sB|5|four bay windows, bowed balconies, red tiled roof with a row of roof windows
+Belgrád rakpart|2|mG|8|grey stone slabs, windows of four leaves, round balconies at both ends
+Belgrád rakpart|3-4|eL|6|pale yellow brick, balconies with balusters over the full middle part on five floors
+Belgrád rakpart|5|oB|8|office of the 1960s, pink-beige stone, six window bands
+Belgrád rakpart|6-8|eO|6|ochre and brown, arcades over three floors, plain added floors
+Belgrád rakpart|9|sG|6|arched porch with balcony, large arched window
+Belgrád rakpart|10|eW|6|white, two plain floors added on top
+Belgrád rakpart|13-15|sG|6|light grey rough render, crimson window frames, slender columns through the floors
+Belgrád rakpart|16|sC|6|pale cream, bent gables, blue shop fronts, bay windows
+Belgrád rakpart|17|sW|6|curved white gable, two bay windows with balconies between them
+Belgrád rakpart|18|eP|5|pale pink, two gables with small towers, five storeys
+Belgrád rakpart|19|eW|4|straight hoods, segmental hoods and arched windows from floor to floor, eleven axes
+Belgrád rakpart|20|eL|4|brown-yellow brick, sooty arched windows
+Belgrád rakpart|21|eU|4|pale blue-grey, three balconies, garlands
+Belgrád rakpart|22|sB|5|balcony axis with iron flowers, large tiled arch on the top floor
+Belgrád rakpart|23|eC|4|balcony in the middle axis, pediments
+Belgrád rakpart|24|eR|4|bands of red brick between white frames, shallow bay window, new metal attic
+Belgrád rakpart|25|eW|4|small bell-shaped gable in the middle
+Belgrád rakpart|26|sC|8|cream-yellow, windows of three lights under stucco crowns, loggias
+Bem rakpart|30|fG|9|concrete bands and long windows of the 1970s
+Erzsébet körút|1-3|eY|5|pale yellow corner house with a dome
+Erzsébet körút|2|eO|4|ochre corner house, stone pediments
+Erzsébet körút|4|eL|4|yellow brick, grey stone pediments, busts in round niches
+Erzsébet körút|8|eB|5|beige over yellow painted shops, glazed storey on the roof
+Erzsébet körút|15|eD|4|dark grey, curved gable with two round turrets
+Erzsébet körút|17|eG|6|smooth grey front, mansard roof with many dormers
+Erzsébet körút|21|eD|4|dark grey, hoods in rows, heavy cornice
+Erzsébet körút|24|eB|4|giant pilasters, sooty beige
+Erzsébet körút|25-27|eG|5|neo-Gothic bay window with stone balustrades
+Erzsébet körút|26|eD|5|dark sooty stone, heads over the windows, arched top floor
+Erzsébet körút|32|eT|4|brown-grey, groups of three arched windows, bowed balconies
+Erzsébet körút|36|eB|5|arched windows between pilasters, sooty beige
+Erzsébet körút|38|eR|5|red fields between bands of grey stone, arched windows, bay window
+Erzsébet körút|43-49|eG|5|former Hotel Royal: grey stone, ochre fields, three domes
+Erzsébet körút|44-46|eB|5|three curved gables, arched windows
+Ferenc körút|2-4|eC|5|pale upper floors over a yellow base, rounded corner
+Ferenc körút|6|eW|5|pale, two balconies
+Ferenc körút|8|eB|5|pale beige, white arched shops
+Ferenc körút|10|eB|5|beige over sooty lower floors
+Ferenc körút|12|eK|5|brown brick with ochre render, blind arches between pairs of windows, stone balcony on the second floor
+Ferenc körút|13|eB|4|rusticated corner house, sooty beige, pediments
+Ferenc körút|14|eC|6|mansard floor with dormers, long balcony on the second floor
+Ferenc körút|16|eK|4|red-brown brick, cream frames with cartouches, bowed iron balcony
+Ferenc körút|18|eB|4|sooty cream, pairs of windows under shell pediments, medallions with heads
+Ferenc körút|20|eB|4|narrow house, two balconies, arched windows
+Ferenc körút|22|eB|4|long front around a rounded corner, arched windows
+Ferenc körút|23|eK|5|orange brick, two pointed turrets, light base
+Ferenc körút|24|eK|5|salmon brick with white frames, corner house, arched ground floor
+Ferenc körút|25|sC|5|steep gables, corner bay, small iron balconies
+Ferenc körút|26|eC|5|arched shops, balcony over the gate
+Ferenc körút|27|eB|4|mansard roof, balconies, arched shops
+Ferenc körút|28|eK|4|orange brick over a yellow base, white blocks around the windows, arched top floor
+Ferenc körút|29|eB|5|curved gable with white ornament over a dark sooty base
+Ferenc körút|30|eB|4|pairs of arched windows, sooty base
+Ferenc körút|31|eP|4|brick red base and fields, cream frames, medallions
+Ferenc körút|32|eL|4|yellow glazed brick with striped patches, white toothed frames
+Ferenc körút|33|eO|4|ochre and brown, pairs of arched windows, rich stucco
+Ferenc körút|34|eB|4|pale cream over a sooty base, pairs of windows with a common hood or segmental pediment
+Ferenc körút|35|eD|3|dark with soot, behind trees
+Ferenc körút|36|eR|4|old rose red, white frames, bowed balcony, red base
+Ferenc körút|37|eP|5|salmon and cream, small dome over the middle bay
+Ferenc körút|39|eC|5|pale upper floors over a sooty arcade, arched top floor
+Ferenc körút|40|eK|4|brown brick, stone hoods, sooty shops
+Ferenc körút|41|eW|5|white upper floors, yellow base, plain frames
+Ferenc körút|43|eP|5|pink, two bay windows, long balcony
+Ferenc körút|44|eK|5|dark brown brick, two stepped gables
+Fortuna utca|3|bW|2|white with black shutters, letters on the wall, red awning
+Fortuna utca|5|bY|2|yellow fields between white strips, grey stone frames, dark brown windows
+Fortuna utca|6|bU|2|blue between white pilasters, arched fields over the ground floor windows, green gate
+Fortuna utca|7|bW|2|white, stone frames with crowned heads
+Fortuna utca|8|bB|3|beige-grey, brackets under the eave, iron baskets before the ground floor windows
+Fortuna utca|13|bW|2|white, green windows, niches between the windows, orange-red tiles
+Fortuna utca|14|bW|2|white, closed bay with small panes on stone corbels
+Fortuna utca|15|fN|3|pale green house of about 1970, open loggia along the top
+Fortuna utca|17|bP|2|peach with white strips, large gate arch
+Fortuna utca|19|bR|2|brick red with beige pilasters, small gable dormers, vivid tiles
+Fortuna utca|23|bN|2|pale green, dark red windows, eyebrow dormers
+József körút|6|eO|4|ochre and red brick, rounded corner, arched windows
+József körút|7|eB|4|half columns and figures over two floors, balustrade with vases
+József körút|8|eY|5|narrow corner house, ochre yellow
+József körút|9|eC|4|eight bowed iron balconies
+József körút|11|eK|4|red brick with cream frames, arched windows
+József körút|27|eY|5|pale yellow, two balconies
+József körút|30-32|eO|4|ochre rusticated wall, arched shops
+József körút|31|eO|5|ochre corner house
+József körút|33|eB|4|arched middle window under a large segmental gable
+József körút|35|eD|4|dark grey with soot, arched shops
+József körút|36|eO|5|orange-yellow with white frames
+József körút|37-39|eY|5|corner house, yellow between white strips
+József körút|41|eG|4|grey-blue scratched ornament between arches, brick red fields below
+József körút|45|eD|4|dark grey, long front
+József körút|46|eY|4|bright yellow corner house
+József körút|48|eC|4|long cream front, balconies
+József körút|53|eB|4|scratched ornament between white blocks, arched windows
+József körút|63|eG|5|grey, two pointed corner towers, arched windows
+József körút|87|eG|4|white and grey, square tower, arched shops
+Károly körút|5|mW|8|white block with a small tower
+Károly körút|13-15|mK|10|red brick blocks around a garden, regular window grid
+Károly körút|17-19|mK|10|red brick block with a regular window grid
+Múzeum körút|7|eK|3|red-brown brick, arched windows
+Múzeum körút|15|eB|4|rich middle axis with figures, bowed iron balconies
+Országház utca|4|bY|2|mustard yellow, white frames, red-brown gate
+Országház utca|5|bW|2|white with pink fields, dark columned gate
+Országház utca|7|bW|2|smooth white, dark green windows and gate
+Országház utca|8|bG|3|grey-beige with white giant pilasters
+Országház utca|9|bY|2|smooth ochre yellow, stone frames, old arched gate
+Országház utca|10|bG|2|pale grey-green, strips at the corners, three eyebrow dormers
+Országház utca|11|bO|2|orange-ochre, cream frames, row of small brackets under the eave
+Országház utca|16|bY|2|yellow, wooden shop fronts
+Országház utca|19|bC|2|red and white painted strips between the windows, eyebrow dormers
+Országház utca|20|bR|2|orange-red, row of small arches under the upper floor
+Országház utca|22|bW|2|white, closed bay on corbels over the gate
+Országház utca|23|bR|2|orange-red, niche in the middle, front garden
+Országház utca|24|bC|2|pale yellow, giant pilasters
+Országház utca|26|bR|2|red upper floor over a cream base, white cloth ornament
+Országház utca|27|eC|3|straight hoods, three storeys
+Országház utca|28|bW|3|long white front, corner bay
+Országház utca|30|bG|3|long grey-white front, straight hoods
+Pozsonyi út|20|mC|7|corner balconies with solid parapets
+Pozsonyi út|25|mW|7|white, bay windows over five floors
+Pozsonyi út|38-40|mC|7|long pale balconies around the corner, café on the ground floor
+Pozsonyi út|44-46|mG|7|grey, loggias, stone clad ground floor
+Rákóczi út|7|eB|4|pointed arches, loggias in the middle, small turrets on the roof line
+Rákóczi út|11|eB|5|corner house, small pointed turrets
+Rákóczi út|14|mP|6|two giant figures under the cornice, pinkish render
+Rákóczi út|51|mG|7|two tall bays with upright ribs, grey stone
+Rákóczi út|54|eW|5|pale, rich stucco, pediments, balcony in the middle
+Rákóczi út|59|eB|5|bay with a balcony, domed turret, pinkish beige stone
+Rákóczi út|68|eK|5|orange brick, rows of small arches, small tower, white arcade
+Rákóczi út|70-72|oG|8|curved glass wing beside a stone clad block
+Szent István körút|1|eB|5|thick frames, dark windows
+Szent István körút|2|eY|6|pale yellow corner house with a tower, many balconies
+Szent István körút|3|eT|5|tan, closely set windows
+Szent István körút|5|eD|5|dark grey, rounded corner
+Szent István körút|6|eO|4|ochre with white frames, small arches under the cornice
+Szent István körút|7|sU|5|blue-grey, two bay windows
+Szent István körút|8|eO|4|ochre with white frames, like number 6
+Szent István körút|9|eY|5|yellow, straight hoods, sooty lower floors
+Szent István körút|10|eW|5|pale pinkish white, arched porch with balcony
+Szent István körút|11|eK|5|brown brick with cream frames, yellow ground floor
+Szent István körút|12|eW|6|white corner house, rounded, mansard floor
+Szent István körút|13|eG|5|pale grey, two curved gables
+Szent István körút|15|eG|5|pale grey, rounded corner
+Szent István körút|16|eR|5|red-brown render, corner bay
+Szent István körút|17|eC|5|pale cream, green dome over the corner
+Szent István körút|18|eB|5|pale upper floors over a dark rusticated base
+Szent István körút|20|eO|5|bright ochre, pilasters, arched windows
+Szent István körút|24|eC|5|cream, corner strip of red brick under a square tower
+Szent István körút|25|eT|4|brown brick over a white arcade
+Teréz körút|3|eK|5|brown brick, cream bay windows under tiled roofs at both ends
+Teréz körút|11|eR|4|bright orange-red with white frames
+Teréz körút|13|eG|3|dark rusticated stone over the whole wall, Florentine twin lights under large arches
+Teréz körút|25|eC|4|salmon scratched ornament under the cornice, arched windows
+Teréz körút|27|eB|4|triangular and segmental pediments in turn, arched windows between small columns on the second floor, nine axes
+Teréz körút|30|eG|4|figures and rich stucco, balcony over five axes
+Teréz körút|32|eC|5|relief figures between the windows
+Teréz körút|34|eO|4|ochre, sooty
+Teréz körút|35|eC|4|pale cream, arched first floor
+Teréz körút|43|eB|5|corner house, arched second floor
+Teréz körút|45|eC|4|two corner turrets, metal mansard roof
+Teréz körút|56-60|eB|4|beige-brown jointed wall, long corner house
+Tárnok utca|1|bW|2|white, stone gate, dark red windows, eyebrow dormers
+Tárnok utca|3|bW|2|white, strip of dormers
+Tárnok utca|5|bY|2|long yellow front
+Tárnok utca|7|bW|2|grey-white, incised lines around the windows and as pilasters
+Tárnok utca|14|bO|2|painted orange and red pattern of diamonds, upper floor on small arches
+Úri utca|6|bY|2|smooth ochre yellow, stone frames
+Úri utca|15|bN|2|pale green, white frames, red stone base
+Úri utca|17|bT|2|brown scraped render, small iron balcony, bars
+Úri utca|18|bY|2|yellow with white pilasters, pairs of windows under one cornice
+Úri utca|19|bC|2|cream, blind arches over the upper windows, eyebrow dormers
+Úri utca|30|fO|3|orange render over a base of rubble stone
+Úri utca|33|bO|2|orange, curved gable with an oval window, iron balcony
+Úri utca|34|fY|3|yellow front of the 1960s with brown shutters
+Úri utca|36|bG|3|light grey
+Úri utca|39|bC|2|long cream front
+Úri utca|43|bY|2|yellow, stone gate with a relief
+Úri utca|48-50|fC|5|block of the 1970s, glazed loggias
+Úri utca|58|bP|2|peach and white, columned gate with a coat of arms, statues in niches
+Úri utca|64|eP|3|pink jointed ground floor, pediments, blue gate
+Váci utca|3|sG|5|department store, giant columns between wide glass, grey stone
+Váci utca|11B|mG|6|department store, stone ribs, rounded corner
+Váci utca|13|eG|4|grey and white, row of hoods, arched first floor
+Váci utca|38|eB|3|jointed wall, corner pavilion with columns
+Váci utca|40|sW|6|white, loggias in the middle, segmental windows
+Váci utca|42|eG|5|grey, arches over two floors, bowed balconies
+Váci utca|45|eT|4|dark brown, arched gate, wooden shop fronts
+Váci utca|46|mG|6|smooth grey, bay windows
+Váci utca|47|eY|4|pale yellow former convent, columned gate, rusticated corners
+Váci utca|51|eB|3|hoods on brackets, arched shops
+Váci utca|52|eY|6|yellow bay window, dark wooden shop front
+Váci utca|53|eB|3|sooty beige, straight hoods
+Váci utca|54|bC|3|cream, dark green doors in arches
+Váci utca|55|eB|3|arched gate, straight hoods
+Váci utca|56-58|sC|5|arched loggias, cream
+Váci utca|57|eC|3|arched windows on the first floor
+Váci utca|59|eG|3|neoclassical corner house, pale grey
+Váci utca|60|eC|4|cream, small balconies
+Váci utca|61|eC|4|pale upper floors over a yellow base, cut corner
+Váci utca|63|eK|4|red-brown brick, gable in the middle
+Váci utca|65|sT|5|brown tiled wall, corner bay with a turret
+Váci utca|66|eD|4|dark stone, square reliefs over the windows
+Váci utca|67|eB|3|corner house, straight hoods
+Váci utca|68|fC|6|balconies with solid parapets on all floors
+Váci utca|70|eT|4|brown brick, arched windows, orange ground floor
+Váci utca|73|eG|4|grey, balconies
+Váci utca|75|mB|7|front in the shape of an L, balcony over the shops
+Váci utca|76|bW|4|smooth white
+Váci utca|78-80|mB|5|stone clad base, tall shop windows
+Váci utca|79|eY|5|pale yellow, balcony with balusters
+Váci utca|85|sO|6|ochre corner house, broad gable, turret
+Vámház körút|2|eC|3|Corinthian pilasters over two floors
+Vámház körút|5|eB|4|arched windows, balcony with balusters
+Vámház körút|6|eW|4|long white front, pink shop fronts
+Vámház körút|7|eG|4|grey-white, two balconies
+Vámház körút|8|eB|4|sooty beige, closed wooden bay on the second floor
+Vámház körút|9|eB|5|narrow, arched upper windows
+Vámház körút|10|eB|4|beige over a yellow ground floor, blue gate, pediments
+Vámház körút|11|eY|5|bright yellow, long front, balconies
+Vámház körút|13|eG|3|pale grey, straight hoods
+Vámház körút|14|eW|3|white, neoclassical
+Vámház körút|15|eW|3|white, corner bay
+Vámház körút|16|eC|4|pale corner house, straight hoods

@@ -1,0 +1,400 @@
+"""Monument of St Gellert on the slope of Gellert Hill, 1904: bronze bishop with raised cross by Gyula Jankovits on a rock, half circle of columns by Imre
+Francsek, below it the artificial grotto, a balustrade bridge, the waterfall down to the river road, two pillars with eagles and the stairs left and right.
+
+Map: ring of the colonnade (centre (0.5, -7), radius 12.1 to 13.9 m), statue, waterfall, basins, retaining walls, stairs with their numbers of steps.
+Photographs 02, 03, 05, 06, whose cameras were solved together: statue 6.7 m (7 m in docs/landmarks.md), rock 4.5-5 m, pylons 13.5 m with ball, bridge deck 10.9 m
+below the terrace, crown of the lower arch -12.2, crown of the grotto -6.2, foot of the pillars at the road -27.5, their capitals -23. The number of eleven columns (15.3
+degrees apart) is from photographs 02, 05 and 07. The 6 m of the map for the height of the colonnade is wrong: wall 2.7, columns 5.9, beam 2.5 m.
+Guessed: depth of the grottoes, the shape of the rock faces, the line of the lower stairs.
+
+z = 0 is the terrace of the statue, 135.7 m above the sea.
+"""
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+import shapely
+from shapely.geometry import LineString, Polygon
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kit.kit import export  # noqa: E402
+from shared_5 import block, inner_only, lamp_post, rail, rock_sheet  # noqa: E402
+
+E, N, FRONT, GROUND = 390.79, -928.73, 64.7, 135.7
+CX, CY, R0, R1 = 0.5, -7.0, 12.1, 13.9                  # ring of the colonnade
+EDGE = -10.6                                            # front edge of the terrace
+DECK, BRIDGE = -10.9, -26.0                             # bridge: level, line of its front
+BX, HALF = 1.3, 5.1                                     # middle and half length of the bridge
+ROAD = -27.4
+PILLARS = (-4.3, 6.9)                                   # x of the two pillars with eagles
+FRONTWALL = -43.6                                       # line of the walls at the road
+
+
+def materials(k):
+    k.material("stone", "#cfc6b4", pattern="ashlar", size=(1.15, 0.56), line=0.012, color2="#8d8370", vary=0.16)
+    k.material("trim", "#d3cab9", vary=0.14)
+    k.material("column", "#d6cebd", vary=0.12)
+    k.material("rough", "#a79b86", pattern="ashlar", size=(0.72, 0.38), line=0.04, color2="#6a604f", vary=0.3, strength=1.4)      # rustic retaining walls
+    k.material("boulder", "#cfc9bc", vary=0.2)                                                                                    # white rock under the statue
+    k.material("figure", "#dcd6ca", vary=0.08)
+    k.material("rock", "#7c7364", vary=0.34)
+    k.material("wet", "#3d3a33", rough=0.4, vary=0.3)
+    k.material("bronze", "#4f7f70", rough=0.62, metal=0.4, vary=0.24)
+    k.material("darkbronze", "#33413b", rough=0.6, metal=0.45, vary=0.2)
+    k.material("gold", "#c6a24a", rough=0.35, metal=0.7)
+    k.material("paving", "#b3a997", pattern="paving", size=(0.6, 0.6), line=0.014, color2="#8c8271", vary=0.14)
+    k.material("step", "#b9af9d", pattern="ashlar", size=(1.3, 9.0), line=0.012, color2="#8d8371", vary=0.12)
+    k.material("water", "#32505a", rough=0.05, kind="glass", vary=0.03)
+    k.material("fall", "#c9d6da", rough=0.15, vary=0.2)
+    k.material("iron", "#23282a", rough=0.5, metal=0.4)
+    k.material("lattice", "#23282a", rough=0.5, metal=0.4, pattern="lattice", size=(0.42, 0.42), line=0.03)
+    k.material("lamp", "#ffe6b8", kind="light")
+
+
+def ring(r, a0, a1, n):
+    return [(CX + r * math.cos(t), CY + r * math.sin(t)) for t in np.radians(np.linspace(a0, a1, n))]
+
+
+def colonnade(k):
+    """Eleven columns on a curved wall between two pylons, with a heavy beam."""
+    n = (34, 18, 9)[k.lod]
+    a0, a1 = 3.0, 177.0
+    with k.use("stone"):
+        for r, z0, z1, flip in ((12.2, -0.6, 2.5, True), (13.9, -3.5, 2.5, False)):       # wall under the columns, seen from inside and outside
+            p = ring(r, a0, a1, n)
+            p = p[::-1] if flip else p
+            for a, b in zip(p[:-1], p[1:]):
+                with k.along(a, b) as L:
+                    k.wall(L, z1 - z0, z=z0)
+    with k.use("trim"):
+        cap = Polygon(ring(12.05, a0, a1, n) + ring(14.05, a1, a0, n))
+        k.prism(cap, 2.45, 2.72, bottom=True)
+        k.prism(Polygon(ring(11.95, a0, a1, n) + ring(12.3, a1, a0, n)), -0.4, 0.4)             # bench-like foot
+    m = (14, 8, 5)[k.lod]
+    for i in range(11):
+        t = math.radians(90 + 15.3 * (i - 5))
+        with k.at(CX + 13.0 * math.cos(t), CY + 13.0 * math.sin(t), 2.72, yaw=math.degrees(t) + 90), k.use("column"):
+            if k.lod < 2:
+                k.box(1.12, 1.12, 0.16)
+                k.lathe([(0.55, 0.16), (0.56, 0.3), (0.47, 0.42), (0.47, 0.5)], m, crease=50)
+                k.lathe([(0.45, 0.5), (0.445, 2.2), (0.385, 5.2)], m, crease=60)
+                k.lathe([(0.385, 5.2), (0.44, 5.24), (0.44, 5.3), (0.39, 5.34), (0.39, 5.44), (0.56, 5.62)], m, crease=30)
+                k.box(1.16, 1.16, 0.2, z=5.62, bottom=True)
+            else:
+                k.lathe([(0.45, 0), (0.39, 5.8)], 5)
+    # beam: architrave, frieze, cornice with blocks, seen from both sides and from below
+    prof = [(0, 0), (0, 0.42), (0.05, 0.44), (0.05, 0.86), (0.13, 0.9), (0.13, 0.98), (0.02, 1.0), (0.02, 1.5), (0.12, 1.56), (0.2, 1.66), (0.55, 1.72), (0.55, 1.98), (0.68, 2.2), (0.68, 2.32), (0.0, 2.46)]
+    if k.lod:
+        prof = [(0, 0), (0, 1.5), (0.6, 1.72), (0.66, 2.32), (0, 2.46)]
+    z = 2.72 + 5.82
+    with k.use("trim"):
+        k.sweep(prof, ring(13.55, a0, a1, n), z=z, caps=False)
+        k.sweep(prof, ring(12.45, a1, a0, n), z=z, caps=False)
+        band = Polygon(ring(12.45, a0, a1, n) + ring(13.55, a1, a0, n))
+        k.flat(band, z, up=False); k.flat(band, z + 2.46)
+        if k.lod == 0:                                                # blocks under the cornice
+            for r, s in ((13.85, 1), (12.15, -1)):
+                for t in np.arange(5.5, 175, 2.6):
+                    a = math.radians(t)
+                    with k.at(CX + r * math.cos(a), CY + r * math.sin(a), 0, yaw=t + 90):
+                        k.box(0.3, 0.42, 0.2, 0, 0, z + 1.55, bottom=True, top=False)
+
+
+def pylon(k, x, y, yaw, side):
+    """End pylon with leaning sides, cornice, block and stone ball; wrought-iron lamp on its front."""
+    def tier(w0, w1, z0, z1):
+        a, b = [(-w0 / 2, -w0 / 2), (w0 / 2, -w0 / 2), (w0 / 2, w0 / 2), (-w0 / 2, w0 / 2)], [(-w1 / 2, -w1 / 2), (w1 / 2, -w1 / 2), (w1 / 2, w1 / 2), (-w1 / 2, w1 / 2)]
+        for i in range(4):
+            j = (i + 1) % 4
+            k.face([(*a[i], z0), (*a[j], z0), (*b[j], z1), (*b[i], z1)])
+        return b
+    with k.at(x, y, 0, yaw=yaw):
+        with k.use("stone"):
+            tier(2.95, 2.85, -3.5, 2.3); tier(2.85, 2.5, 2.3, 3.0); tier(2.5, 2.08, 3.0, 10.1)
+        with k.use("trim"):
+            sq = [(-1.04, -1.04), (1.04, -1.04), (1.04, 1.04), (-1.04, 1.04)]
+            k.cornice(sq, 0.72, 1.2, z=10.1, closed=True)
+            tier(3.4, 3.4, 11.35, 11.42); k.flat(shapely.box(-1.76, -1.76, 1.76, 1.76), 11.44)
+            tier(1.75, 1.35, 11.42, 12.45); k.flat(shapely.box(-0.68, -0.68, 0.68, 0.68), 12.45)
+            k.lathe([(0.5, 12.45), (0.36, 12.6)], (12, 8, 4)[k.lod])
+            k.sphere(0.58, 0, 0, 13.02, (18, 10, 6)[k.lod])
+        if k.lod < 2:
+            with k.use("iron"):
+                with k.at(0, -1.24, 0):
+                    k.tube([(0, 0.02, 3.6), (0, -0.25, 3.35), (0, -0.55, 3.5), (0, -0.62, 3.95), (0, -0.55, 4.25)], 0.05, 5)
+                    k.tube([(0, 0.05, 4.3), (0, -0.3, 4.05), (0, -0.55, 4.22)], 0.035, 5)
+                    with k.use("lamp"):
+                        k.lathe([(0.12, 4.3), (0.27, 4.95)], 6, 0, -0.55, crease=20)
+                    k.lathe([(0.32, 4.95), (0.12, 5.2), (0.02, 5.36)], 6, 0, -0.55)
+        k.lamp(0, -2.1, 4.7, 16)
+
+
+def statue(k):
+    """Bishop with the cross in his raised right hand (left for the viewer), 6.7 m, on a white rock with the kneeling pagan."""
+    with k.at(0.7, -9.6, 0):
+        with k.use("boulder"):
+            k.blobs([(0, 0.2, 0.9, 2.9, 1.9, 1.7), (-0.5, 0.3, 2.3, 2.2, 1.5, 1.5), (-0.4, 0.35, 3.7, 1.7, 1.2, 1.0), (0.1, 0.3, 4.3, 1.35, 1.0, 0.55), (1.6, -0.1, 1.5, 1.5, 1.3, 1.1), (-1.7, -0.3, 1.2, 1.1, 1.1, 1.0), (-1.4, -0.5, 2.8, 0.7, 0.8, 0.8),
+                     (1.9, -0.4, 0.5, 1.4, 1.2, 0.8), (-2.2, 0, 0.4, 1.1, 1.2, 0.7), (0.4, -0.9, 0.9, 1.0, 0.9, 0.9), (0.5, -0.7, 2.6, 0.7, 0.7, 0.9)], 0.16, smooth=0.32, tris=1900)
+        with k.use("figure"):                                         # half-naked pagan who kneels at the right and looks up
+            k.blobs([(1.75, -0.7, 2.35, 0.5, 0.5, 0.42), ("cap", 1.75, -0.7, 2.6, 1.45, -0.6, 3.55, 0.4, 0.44), (1.3, -0.6, 4.05, 0.24, 0.27, 0.32), ("cap", 1.35, -0.6, 3.7, 1.3, -0.6, 3.95, 0.16, 0.15), ("cap", 1.6, -0.85, 2.3, 2.2, -1.2, 1.55, 0.36, 0.26),
+                     ("cap", 2.2, -1.2, 1.55, 1.6, -1.1, 0.9, 0.24, 0.17), ("cap", 1.15, -0.7, 3.5, 0.6, -0.95, 3.1, 0.17, 0.13), ("cap", 0.6, -0.95, 3.1, 0.75, -1.0, 3.7, 0.12, 0.1), ("cap", 1.8, -0.5, 3.5, 2.15, -0.7, 2.8, 0.17, 0.14), (1.9, -0.4, 1.9, 0.7, 0.6, 0.5)], 0.07, tris=1500)
+        with k.at(0, 0.3, 4.72), k.use("bronze"):
+            robe = [("cap", 0, 0.05, 3.9, 0.02, 0.12, 0.35, 0.62, 0.86), (0, 0, 4.7, 0.78, 0.5, 0.65), (0, -0.05, 5.55, 0.36, 0.33, 0.3),
+                    ("cap", 0, -0.02, 5.2, 0, -0.08, 5.75, 0.24, 0.22), (0, -0.14, 6.15, 0.31, 0.36, 0.42), (0, -0.42, 5.72, 0.22, 0.2, 0.42), (0, 0.02, 6.35, 0.3, 0.33, 0.24),        # head, beard
+                    ("cap", -0.55, 0, 5.05, -1.25, -0.12, 5.75, 0.3, 0.26), ("cap", -1.25, -0.12, 5.75, -1.62, -0.35, 6.95, 0.24, 0.13), (-1.66, -0.4, 7.12, 0.15, 0.15, 0.2),       # raised arm
+                    ("cap", 0.6, 0, 5.0, 1.05, -0.25, 4.15, 0.32, 0.3), ("cap", 1.05, -0.25, 4.15, 0.3, -0.75, 4.35, 0.24, 0.16),                                                  # hand on the breast
+                    ("cap", 0.85, 0.1, 4.6, 1.15, 0.25, 2.3, 0.5, 0.4), ("cap", -0.55, 0.1, 5.0, -1.05, 0.2, 2.6, 0.42, 0.34), ("cap", -1.2, 0.05, 5.5, -1.1, 0.25, 3.6, 0.28, 0.3),      # cope falling from both arms
+                    ("cap", 0, 0.5, 5.0, 0.05, 0.85, 0.5, 0.5, 0.66), ("cap", -0.3, -0.55, 3.6, -0.36, -0.72, 0.4, 0.16, 0.2), ("cap", 0.3, -0.55, 3.8, 0.34, -0.74, 0.4, 0.16, 0.2), ("cap", 0.0, -0.6, 3.2, 0.0, -0.85, 0.35, 0.14, 0.2)]
+            k.blobs(robe, 0.085, smooth=0.45, tris=3600)
+        with k.at(-1.66, -0.12, 4.72 + 7.25), k.use("gold"):          # cross
+            if k.lod < 2:
+                k.box(0.13, 0.13, 1.35, 0, 0, -0.25); k.box(0.72, 0.13, 0.13, 0, 0, 0.62, bottom=True)
+            else:
+                k.box(0.2, 0.2, 1.2, 0, 0, 0)
+
+
+def terrace(k):
+    """Floor inside the half circle, its front wall and railing, path that comes in from both sides, floodlights."""
+    disc = Polygon(ring(12.2, 0, 180, 24) + [(-11.7, EDGE), (12.7, EDGE)])
+    with k.use("paving"):
+        k.flat(disc, 0.0)
+        for x0, x1 in ((-19.0, -11.7), (12.7, 19.5)):
+            k.flat(shapely.box(x0, EDGE, x1, -8.4), 0.0)
+    with k.use("rough"):
+        with k.along((-19.0, EDGE), (19.5, EDGE)) as L:
+            k.wall(L, 5.2, z=-5.2)
+        with k.along((-19.0, -8.4), (-19.0, EDGE)) as L:
+            k.wall(L, 5.2, z=-5.2)
+        with k.along((19.5, EDGE), (19.5, -8.4)) as L:
+            k.wall(L, 5.2, z=-5.2)
+    with k.use("trim"):
+        k.box(38.7, 0.45, 0.22, 0.25, EDGE + 0.1, 0.0)
+    if k.lod < 2:
+        for a, b in (((-19.0, EDGE + 0.1), (-2.6, EDGE + 0.1)), ((4.2, EDGE + 0.1), (19.5, EDGE + 0.1))):
+            rail(k, [(*a, 0.2), (*b, 0.2)], 0.95, solid="iron", post=2.0)
+        for x in (-5.6, 8.0):                                         # floodlights on posts
+            with k.use("iron"):
+                k.lathe([(0.06, 0), (0.05, 2.9)], 6, x, EDGE + 1.0)
+                k.box(1.2, 0.08, 0.08, x, EDGE + 1.0, 2.9)
+                for dx in (-0.42, 0.42):
+                    k.box(0.5, 0.28, 0.42, x + dx, EDGE + 0.9, 3.0, bottom=True)
+
+
+def voussoirs(k, x, z, w, h, t, y, n, mat="rough"):
+    """Ring of rough wedge stones round an arch (ellipse of width w and height h above z)."""
+    if k.lod == 2:
+        return
+    with k.use(mat):
+        for i in range(n):
+            a, b = math.pi * (i + 0.06) / n, math.pi * (i + 0.94) / n
+            q = 0.12 if i % 2 else 0.0
+            p = [(x + (w / 2 + r) * math.cos(u), z + (h + r) * math.sin(u)) for r, u in ((0, a), (t + q, a), (t + q, b), (0, b))]
+            with k.at(0, y - 0.16 - q * 0.6, 0):
+                k.plate(Polygon(p), 0.5)
+
+
+def cave(k, x, z, w, h, y0, y1, mat):
+    """Vault behind an arch, from its front y0 back to y1, closed by rough rock."""
+    n, m = (16, 9, 5)[k.lod], (5, 3, 2)[k.lod]
+    a = np.linspace(math.pi, 0, n)
+    g = np.zeros((m, n, 3))
+    for j, t in enumerate(np.linspace(0, 1, m)):
+        s = 1 - 0.28 * t ** 1.5
+        g[j] = np.column_stack([x + w / 2 * s * np.cos(a), np.full(n, y0 + (y1 - y0) * t), z + h * s * np.sin(a)])
+    with k.use(mat):
+        rock_sheet(k, g, 0.22, 1.3, 3, hold=inner_only(m, n))
+        b = np.zeros((m, n, 3))
+        top = g[-1]
+        for j, t in enumerate(np.linspace(0, 1, m)):
+            b[j] = np.column_stack([top[:, 0], np.full(n, y1 + 0.4), z - 1.0 + (top[:, 2] - z + 1.0) * t])
+        rock_sheet(k, b, 0.3, 1.1, 5, hold=inner_only(m, n))
+
+
+def bridge(k):
+    """Grotto with rustic arch, balustrade bridge on a second arch, two lamps."""
+    x0, x1 = BX - HALF, BX + HALF
+    with k.use("paving"):
+        k.flat(shapely.box(x0 - 0.6, BRIDGE - 0.1, x1 + 0.6, -21.4), DECK)
+        k.flat(shapely.box(x1 + 0.6, BRIDGE - 0.1, x1 + 6.4, BRIDGE + 2.2), DECK)          # way to the stairs on the north side
+        k.flat(shapely.box(x0 - 9.6, BRIDGE - 0.1, x0 - 0.6, BRIDGE + 2.0), DECK)
+    # upper grotto: rough wall with an arch, the vault goes back under the terrace
+    arch = lambda x, z, w, h, n=18: Polygon([(x - w / 2, z - 0.01), (x + w / 2, z - 0.01)] + [(x + w / 2 * math.cos(t), z + h * math.sin(t)) for t in np.linspace(0, math.pi, n)]).buffer(0)
+    with k.use("rough"):
+        outline = Polygon([(x0 - 2.4, DECK - 0.4), (x1 + 2.4, DECK - 0.4), (x1 + 2.2, -8.6), (x1 + 0.2, -6.4), (BX + 2, -4.9), (BX - 2, -4.8), (x0 - 0.4, -6.2), (x0 - 2.3, -8.7)])
+        with k.at(0, -21.6, 0):
+            k.wall(1, 1, [(arch(BX, DECK, 7.2, 4.6), "open")], outline=outline, depth=0.9)
+    voussoirs(k, BX, DECK, 7.2, 4.6, 0.85, -21.6, 19)
+    cave(k, BX, DECK, 7.2, 4.6, -20.8, -17.6, "rock")
+    # lower arch under the bridge
+    spring = -14.9
+    with k.use("rough"):
+        outline = Polygon([(x0 - 1.2, -19.0), (x1 + 1.2, -19.0), (x1 + 1.2, DECK - 0.45), (x0 - 1.2, DECK - 0.45)])
+        with k.at(0, BRIDGE, 0):
+            k.wall(1, 1, [(arch(BX, spring, 8.0, 2.75), "open"), (shapely.box(BX - 4.0, -19.1, BX + 4.0, spring + 0.01), "open")], outline=outline, depth=0.9)
+    voussoirs(k, BX, spring, 8.0, 2.75, 0.75, BRIDGE, 17, "stone")
+    cave(k, BX, spring, 8.0, 2.75, BRIDGE + 0.9, -21.6, "wet")
+    with k.use("trim"):
+        k.box(x1 - x0 + 2.6, 0.6, 0.45, BX, BRIDGE + 0.1, DECK - 0.45, bottom=True)
+        k.balustrade([(x0 + 0.4, BRIDGE + 0.05), (x1 - 0.4, BRIDGE + 0.05)], 1.05, DECK, step=0.34, post=20)
+        for x in (x0, x1):
+            k.box(0.85, 0.85, 1.4, x, BRIDGE + 0.05, DECK); k.box(1.0, 1.0, 0.16, x, BRIDGE + 0.05, DECK + 1.4, bottom=True)
+        k.balustrade([(x1 + 0.45, BRIDGE + 0.05), (x1 + 6.3, BRIDGE + 0.05)], 1.0, DECK, step=0.42, post=3.0)
+        k.balustrade([(x0 - 9.5, BRIDGE + 0.05), (x0 - 0.45, BRIDGE + 0.05)], 1.0, DECK, step=0.42, post=3.0)
+    for x in (x0, x1):
+        lamp_post(k, x, BRIDGE + 0.05, DECK + 1.5, 3.1)
+        k.lamp(x, BRIDGE - 0.1, DECK + 4.6, 22)
+    with k.use("rough"):                                              # walls under the ways left and right of the bridge
+        for a, b in ((x0 - 9.6, x0 - 1.2), (x1 + 1.2, x1 + 6.4)):
+            with k.along((a, BRIDGE), (b, BRIDGE)) as L:
+                k.wall(L, 6.5, z=DECK - 6.5)
+
+
+def slope(x, y):
+    """Height of the natural hillside (z = 0 at the terrace), fitted to the terrain around the monument."""
+    return float(np.interp(y, (-46, -42, -36, -30, -24, -18, -12), (-27.4, -26.3, -23.2, -17.6, -12.4, -7.5, -4.0)) - 0.1 * (x - 1))
+
+
+def waterfall(k):
+    """Rock face with the fall, two stone lips, side rocks and the basin at the road."""
+    rows, cols = ((22, 26), (13, 15), (6, 7))[k.lod]
+    x0, x1 = -7.4, 10.0
+    x = np.linspace(x0, x1, cols)
+    g = np.zeros((rows, cols, 3))
+    line = [(-22.2, -14.6), (-25.4, -16.2), (-29.0, -19.6), (-31.2, -22.2), (-33.4, -22.7), (-34.6, -23.9), (-36.6, -24.3), (-37.6, -27.4), (-40.0, -28.2)]       # (y, z) down the middle
+    s = np.linspace(0, len(line) - 1, rows)
+    py, pz = np.interp(s, range(len(line)), [p[0] for p in line]), np.interp(s, range(len(line)), [p[1] for p in line])
+    for i in range(rows):
+        side = np.clip((np.abs(x - 1.3) - 3.6) / 4.2, 0, 1) ** 1.3    # the sides come forward and rise
+        g[i] = np.column_stack([x, py[i] - 2.4 * side * (i > 1), pz[i] + side * 3.4 * min(1, i / 4)])
+    with k.use("wet"):
+        rock_sheet(k, g[::-1], 0.55, 1.7, 11, hold=inner_only(rows, cols))
+    with k.use("rough"):                                              # rough stone walls that hold the hillside left and right of the fall
+        for s, xa in ((-1, x0), (1, x1)):
+            m = (9, 5, 3)[k.lod]
+            ys = np.linspace(BRIDGE, -42.6, m)
+            for a, b in zip(ys[:-1], ys[1:]):
+                za, zb = slope(xa, a) + 0.9, slope(xa, b) + 0.9
+                q = [(xa, a, za - 7.5), (xa, b, zb - 7.5), (xa, b, zb), (xa, a, za)]
+                k.face(q if s > 0 else q[::-1]); k.face([(p[0] + s * 0.7, *p[1:]) for p in (q[::-1] if s > 0 else q)])
+                t = [(xa, a, za), (xa, b, zb), (xa + s * 0.7, b, zb), (xa + s * 0.7, a, za)]
+                k.face(t if s > 0 else t[::-1])
+    with k.use("trim"):
+        for y, z, w, x in ((-31.2, -21.95, 6.0, 1.0), (-34.6, -23.5, 7.4, 1.4)):
+            k.box(w, 0.7, 0.32, x, y, z, bottom=True)
+        edge = [(-3.6, -41.4), (7.0, -41.4)]
+        block(k, LineString(edge).buffer(0.32, cap_style="flat"), ROAD - 0.6, ROAD + 1.0)
+    with k.use("water"):
+        k.flat(shapely.box(-3.6, -41.4, 7.0, -36.4), ROAD + 0.62)
+        k.flat(shapely.box(-2.0, -34.4, 4.6, -31.4), -23.35)
+    with k.use("fall"), k.nocollide():                                # thin veils of water
+        for xa, w, y, z0, z1 in ((0.2, 1.6, -31.65, -23.4, -21.75), (2.6, 0.9, -31.65, -23.4, -21.75), (0.6, 2.1, -35.05, -26.8, -23.3), (3.2, 1.3, -35.05, -26.8, -23.3), (-1.2, 0.8, -35.05, -26.8, -23.3), (1.0, 1.7, -26.9, -21.4, -15.9)):
+            n = (5, 3, 2)[k.lod]
+            for i in range(n):
+                a, b = i / n, (i + 1) / n
+                lean = lambda t: y - 0.9 * t ** 0.5 if z1 - z0 < 4.5 else y - 3.9 * t
+                za, zb = z1 + (z0 - z1) * a, z1 + (z0 - z1) * b
+                k.face([(xa, lean(b), zb), (xa + w, lean(b), zb), (xa + w * 0.96, lean(a), za), (xa + w * 0.04, lean(a), za)])
+
+
+def eagle_pillar(k, x):
+    """Pillar at the road with fluted shaft, lamps on arms and an eagle with raised wings."""
+    y = FRONTWALL + 0.6
+    with k.at(x, y, ROAD):
+        with k.use("trim"):
+            k.box(1.5, 1.5, 0.5, 0, 0, -0.6); k.box(1.32, 1.32, 1.35, 0, 0, -0.1); k.box(1.5, 1.5, 0.18, 0, 0, 1.25, bottom=True)
+            k.lathe([(0.52, 1.43), (0.55, 1.6), (0.42, 1.75), (0.42, 2.0), (0.46, 2.05), (0.4, 2.15), (0.36, 4.0)], (14, 8, 5)[k.lod], crease=40)
+            k.lathe([(0.36, 4.0), (0.42, 4.08), (0.4, 4.16), (0.62, 4.42)], (14, 8, 5)[k.lod], crease=30)
+            k.box(1.2, 1.2, 0.2, 0, 0, 4.42, bottom=True); k.box(0.8, 0.8, 0.2, 0, 0, 4.62)
+        with k.use("darkbronze"):
+            k.eagle(2.1, 0, 0, 4.8, tris=900)
+        if k.lod < 2:
+            for s in (-1, 1):
+                with k.use("iron"):
+                    k.tube([(s * 0.36, 0, 2.5), (s * 0.7, 0, 2.35), (s * 0.98, 0, 2.5), (s * 1.0, 0, 2.72)], 0.04, 5)
+                    k.lathe([(0.24, 3.2), (0.08, 3.42), (0.02, 3.5)], 6, s * 1.0, 0)
+                with k.use("lamp"):
+                    k.lathe([(0.11, 2.72), (0.22, 3.2)], 6, s * 1.0, 0, crease=20)
+        k.lamp(0, -1.2, 3.1, 18)
+
+
+def stairs(k):
+    """Ten steps between the pillars; long flights along the walls at the road, left (34 + 46 steps) and right (42 steps), with stone balustrades."""
+    with k.use("step"):
+        with k.at((PILLARS[0] + PILLARS[1]) / 2, FRONTWALL + 0.2, 0):
+            k.stairs(PILLARS[1] - PILLARS[0] - 1.4, 5, 0.15, 0.36, z=ROAD)
+        k.flat(shapely.box(PILLARS[0] - 0.7, FRONTWALL + 2.0, PILLARS[1] + 0.7, -41.1), ROAD + 0.75)
+    rise, run = 0.158, 0.36
+    for s, x, n in ((-1, PILLARS[0] - 0.8, 34), (1, PILLARS[1] + 0.8, 42)):
+        w, y = 2.6, FRONTWALL + 0.35
+        rest = 1.6                                                    # landing in the middle of each flight
+        z = ROAD
+        with k.at(x, y, 0, yaw=-90 * s):                              # local +y runs along the wall away from the pillar, local x across the flight
+            across = s * w / 2
+            m = n // 2
+            with k.use("step"):
+                with k.at(-across, 0, 0):
+                    k.stairs(w, m, rise, run, z=z)
+                    k.flat(shapely.box(-w / 2, m * run, w / 2, m * run + rest), z + m * rise)
+                    with k.at(0, m * run + rest, 0):
+                        k.stairs(w, n - m, rise, run, z=z + m * rise)
+                        k.flat(shapely.box(-w / 2, (n - m) * run, w / 2, (n - m) * run + 5.0), z + n * rise)
+        # front wall under the flight, and the balustrade that climbs with it
+        pts = [(0, z), (m * run, z + m * rise), (m * run + rest, z + m * rise), (n * run + rest, z + n * rise), (n * run + rest + 5.0, z + n * rise)]
+        poly = Polygon([(p[0], p[1] + 0.25) for p in pts] + [(pts[-1][0], ROAD - 1.5), (0, ROAD - 1.5)])
+        with k.use("stone"):
+            if s > 0:
+                with k.at(x, FRONTWALL, 0):
+                    k.plate(poly, 0.45)
+            else:
+                with k.at(x, FRONTWALL, 0):
+                    k.plate(Polygon([(-a, b) for a, b in poly.exterior.coords[:-1]]), 0.45)
+        with k.use("trim"):
+            for (a, za), (b, zb) in zip(pts[:-1], pts[1:]):
+                pa, pb = (x + s * a, FRONTWALL + 0.22, za + 0.25), (x + s * b, FRONTWALL + 0.22, zb + 0.25)
+                k.beam((*pa[:2], pa[2] + 0.92), (*pb[:2], pb[2] + 0.92), 0.36, 0.18); k.beam((*pa[:2], pa[2] + 0.06), (*pb[:2], pb[2] + 0.06), 0.36, 0.14)
+                k.box(0.5, 0.5, 1.2, pb[0], pb[1], pb[2]) if k.lod < 2 else None
+                if k.lod == 2:
+                    k.beam((*pa[:2], pa[2] + 0.5), (*pb[:2], pb[2] + 0.5), 0.12, 0.8)
+                    continue
+                count = max(1, int((b - a) / (0.42 if k.lod == 0 else 0.9)))
+                for i in range(count):
+                    t = (i + 0.5) / count
+                    u, v = pa[0] + (pb[0] - pa[0]) * t, pa[2] + (pb[2] - pa[2]) * t
+                    if k.lod:
+                        k.box(0.2, 0.16, 0.76, u, pa[1], v + 0.1, top=False)
+                    else:
+                        k.lathe([(0.075, v + 0.08), (0.11, v + 0.32), (0.055, v + 0.6), (0.09, v + 0.86)], 5, u, pa[1])
+        with k.use("rough"):                                          # wall that holds the hill behind the flight
+            back = Polygon([(p[0], p[1] + 2.6 + 0.05 * p[0]) for p in pts] + [(pts[-1][0], ROAD - 1.5), (0, ROAD - 1.5)])
+            q = back if s > 0 else Polygon([(-a, b) for a, b in back.exterior.coords[:-1]])
+            with k.at(x, FRONTWALL + 0.35 + w, 0):
+                k.plate(q, 0.6)
+
+
+def build(k):
+    materials(k)
+    colonnade(k)
+    pylon(k, CX - 13.0, CY - 0.1, 0, -1)
+    pylon(k, CX + 13.0, CY + 0.2, 0, 1)
+    statue(k)
+    terrace(k)
+    bridge(k)
+    waterfall(k)
+    for x in PILLARS:
+        eagle_pillar(k, x)
+    stairs(k)
+    for x in (-5.6, 8.0):
+        k.flood(x, EDGE + 1.6, 3.2, 95, aim=(0.15 if x < 0 else -0.15, 1))
+    k.flood(0.7, -16.5, 6.0, 75, aim=(0, 1))
+    k.flood(1.3, -38.5, -24.5, 60, aim=(0, 1))
+
+
+if __name__ == "__main__":
+    fall = [(-7.4, BRIDGE), (10.0, BRIDGE), (10.0, -43.0), (-7.4, -43.0)]
+    export("gellert_monument", build, E, N, FRONT, GROUND, replaces=["w722158598"],
+           cut=[fall, [(BX - 4.2, BRIDGE), (BX + 4.2, BRIDGE), (BX + 4.2, -17.0), (BX - 4.2, -17.0)]],
+           pads=[(ring(14.6, 0, 180, 16) + [(-19.4, -7.0), (-19.4, EDGE + 0.2), (19.8, EDGE + 0.2), (19.8, -7.0)], -0.25), ([(-8.6, BRIDGE), (13.2, BRIDGE), (13.2, -22.2), (-8.6, -22.2)], DECK - 0.25),
+                 ([(-30, -48.5), (32, -48.5), (32, FRONTWALL + 0.1), (-30, FRONTWALL + 0.1)], ROAD)],
+           info={"name": "Szent Gellért-szobor", "name_en": "Monument of Saint Gerard", "year": "1904", "architect": "Gyula Jankovits, Imre Francsek"}, solid_level=0)

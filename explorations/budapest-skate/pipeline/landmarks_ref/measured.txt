@@ -51,3 +51,8 @@ geological_institute | 01 | 10 94.5 50 | 92 | eaves = 38; ridge of the blue roof
 rudas_bath | 01 | 37 48.5 12.5 | 59 | eaves of the middle block (scale from the coach in front) = 45; top of the middle block = 38; eaves of the side wings = 48
 memorial_1956 | 03 | 2 78 31 | 84 | top of the steel wedge = 42
 buda_castle | 01 | 19 65.25 131 | 58.5 | cornice of the two big blocks, above the river terrace = 44; ridge of the big blocks = 39.5; foot of the drum = 41.5; crown of the dome = 24; tip of the lantern = 19.5
+vajdahunyad | 01 | 16.7 54.8 42.7 | 90 | Nyebojsza tower (left), tip of the roof = 24; its battlements, foot of the roof = 44; ridge of the Gothic palace = 43.5; its eaves = 60.5; Apostles' tower, foot of its steep roof = 52; tip of its needle = 26
+inner_city_church | 01 | 47.2 78.7 31.9 | 82 | cross of the towers = 9; foot of the copper helmets = 30.5; tip of the gable between them = 41; cornice under the gable = 46
+klotild_palaces | 02 | y 13 98 48 | 98 | main cornice of the houses = 47.5; stone railing at the foot of the open crown = 39
+vigszinhaz | 01 | 13.5 88 38.6 | 98 | eaves of the wings = 46.5; tip of the gable = 25; top of the dome = 12; tip of its ornament = 1
+st_stephens_basilica | 03 | y 2 23.5 17 | 123.5 | foot of the lantern on the dome = 22; foot of the dome shell = 42.5; stone railing round the drum = 50; foot of the tower helmets = 40; cornice under the open bell storey of the towers = 57.5; tip of the front gable = 72; main cornice of the front = 77.5
