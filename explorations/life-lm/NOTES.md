@@ -184,3 +184,28 @@ Lessons from this stretch (kept here so they are not repeated):
   images 0, 200, 400, 650 and 1000: counter 63, carry, latch set, latch home after the read.
 - The old render is in trash/closeup_old_labels. Figure 3 of the report, the page's poster and the artifact's video
   are now made from the new render; the artifact was updated at 04:30 together with the page's wording fixes.
+
+## The full-length Golly comparison was killed (06:05)
+- At generation 30,081,024 (6,418 s), the kernel killed bgolly for lack of memory: bgolly held 9.2 GB (-M 9000) and I
+  started src/make_golly.py, whose assembly peaks at about 4 GB, with 4.3 GB free. My mistake: I had read the free
+  memory and started the job anyway. tests/golly_check.py failed loudly (CalledProcessError, SIGKILL); nothing was
+  compared at the end, so the full-length result does not exist.
+- Rule from now on: before starting any job, add up the resident memory of the running ones (ps -o rss) and the new
+  job's known peak; keep 2 GB spare. Assembly of the N = 128 machine: about 4 GB. bgolly: its -M value plus a little.
+- Instead of the cell-by-cell comparison at one generation, the long Golly check is now the reader below run for the
+  whole length in the Golly GUI, which checks every frame against the network.
+
+## Model to Golly (05:45-)
+- The user asked for "something that takes in a given model and then creates the cellular automata for it", to try on
+  their own machine. src/make_golly.py MODEL.npz OUT writes machine.rle, machine_data.lua, life_lm.lua (a copy of
+  src/life_lm.lua), README.txt and meta.json. check() names the rules a model must meet (F in {8, 32, 64}, N a
+  multiple of 4, room for hidden units); load_model asserts the rest (ternary weights, exactly F nonzeros per row,
+  R odd). The thresholds are the integer model's, clamped as exact_model.py clamps them.
+- For b14 (data/runs/best_N128_F64.npz), golly/b14/machine.rle is byte-identical to data/out/run128/machine.rle.
+- life_lm.lua runs in Golly: HashLife, setbase(2), setstep(16), step(); after each step it probes the 3 x 3 box of every
+  slot on the SW leg (5 glider cells in the expected phase, or nothing; anything else stops it), builds frames, checks
+  each against the network it computes itself, and reads characters. The SW leg is 25,571 diagonal steps long, so a
+  glider spends about 102,000 generations on it; with probes 8 steps inside each end, every slot is seen once or twice
+  per pass at 65,536 generations per step.
+- Golly 3.3 is installed here (/usr/games/golly, Lua 5.3.5) and runs under xvfb-run. Checked there: getpop and getgen
+  return strings, getcell a number; setbase(2), setstep(3), step() advances 8 generations.

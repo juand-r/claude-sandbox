@@ -1,0 +1,62 @@
+machine.rle: 282224 cells (matches meta.json), t_snap = 393106
+  bgolly: This is bgolly 3.3 Copyright 2005-2019 The Golly Gang.
+  bgolly: - bgolly -a HashLife -M 9000 -m 109182976 -i 65536 -o /tmp/golly_flf3wkjd/g109182976.rle data/out/run128/machine.rle
+  bgolly: generation 589824, 287561 cells, 143 s
+  bgolly: generation 1245184, 287412 cells, 304 s
+  bgolly: generation 1900544, 287887 cells, 468 s
+  bgolly: generation 2555904, 287156 cells, 602 s
+  bgolly: generation 3211264, 287343 cells, 721 s
+  bgolly: generation 3866624, 287499 cells, 833 s
+  bgolly: generation 4521984, 287304 cells, 954 s
+  bgolly: generation 5177344, 287872 cells, 1081 s
+  bgolly: generation 5832704, 287588 cells, 1224 s
+  bgolly: generation 6488064, 287518 cells, 1369 s
+  bgolly: generation 7143424, 287638 cells, 1521 s
+  bgolly: generation 7798784, 287581 cells, 1659 s
+  bgolly: generation 8454144, 286820 cells, 1787 s
+  bgolly: generation 9109504, 287862 cells, 1922 s
+  bgolly: generation 9764864, 286832 cells, 2049 s
+  bgolly: generation 10420224, 287489 cells, 2181 s
+  bgolly: generation 11075584, 288044 cells, 2300 s
+  bgolly: generation 11730944, 287752 cells, 2410 s
+  bgolly: generation 12386304, 287352 cells, 2517 s
+  bgolly: generation 13041664, 287403 cells, 2629 s
+  bgolly: generation 13697024, 287647 cells, 2748 s
+  bgolly: generation 14352384, 287686 cells, 2860 s
+  bgolly: generation 15007744, 287440 cells, 3003 s
+  bgolly: generation 15663104, 287361 cells, 3153 s
+  bgolly: generation 16318464, 287658 cells, 3304 s
+  bgolly: generation 16973824, 287705 cells, 3447 s
+  bgolly: generation 17629184, 287351 cells, 3563 s
+  bgolly: generation 18284544, 287403 cells, 3691 s
+  bgolly: generation 18939904, 287575 cells, 3824 s
+  bgolly: generation 19595264, 287123 cells, 3946 s
+  bgolly: generation 20250624, 287626 cells, 4072 s
+  bgolly: generation 20905984, 287444 cells, 4196 s
+  bgolly: generation 21561344, 287619 cells, 4343 s
+  bgolly: generation 22216704, 287822 cells, 4499 s
+  bgolly: generation 22872064, 287714 cells, 4662 s
+  bgolly: generation 23527424, 287637 cells, 4813 s
+  bgolly: generation 24182784, 287521 cells, 4953 s
+  bgolly: generation 24838144, 287561 cells, 5090 s
+  bgolly: generation 25493504, 287692 cells, 5246 s
+  bgolly: generation 26148864, 287376 cells, 5382 s
+  bgolly: generation 26804224, 287456 cells, 5517 s
+  bgolly: generation 27459584, 287840 cells, 5675 s
+  bgolly: generation 28114944, 287242 cells, 5819 s
+  bgolly: generation 28770304, 287210 cells, 5992 s
+  bgolly: generation 29425664, 287804 cells, 6196 s
+  bgolly: generation 30081024, 287918 cells, 6418 s
+  bgolly: generation 30736384, 287094 cells, 6609 s
+  bgolly: generation 31391744, 287505 cells, 6792 s
+  bgolly: generation 32047104, 287488 cells, 6991 s
+Traceback (most recent call last):
+  File "/home/user/claude-sandbox/explorations/life-lm/tests/golly_check.py", line 138, in <module>
+    main()
+    ~~~~^^
+  File "/home/user/claude-sandbox/explorations/life-lm/tests/golly_check.py", line 90, in main
+    dt, pops_g = bgolly(rle, G, out, int(os.environ.get('GOLLY_MEMORY_MB', 3000)), step)
+                 ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/claude-sandbox/explorations/life-lm/tests/golly_check.py", line 58, in bgolly
+    raise subprocess.CalledProcessError(proc.returncode, cmd)
+subprocess.CalledProcessError: Command '['/usr/bin/stdbuf', '-oL', 'bgolly', '-a', 'HashLife', '-M', '9000', '-m', '109182976', '-i', '65536', '-o', '/tmp/golly_flf3wkjd/g109182976.rle', 'data/out/run128/machine.rle']' died with <Signals.SIGKILL: 9>.

@@ -11,8 +11,11 @@ and for the free-running continuations (300 characters after each of the 12 prom
   ce      cross-entropy in bits per character under a character trigram model of the training split
           (add-one smoothing); lower means more like the corpus. The reference line gives the same two numbers
           for the first 12 x 300 characters of the validation split;
+  hash    share of free-running characters that are '#', a code that is not in the table (ce skips trigrams with one);
   split   share of free-running states in which the copies of some character bit disagree;
-  cycles  steps until the free-running state repeats, and the cycle lengths (x(0) and the 12 prompts).
+  cycles  characters until the free-running state repeats, and the cycle lengths (x(0) and the 12 prompts).
+A model with K network steps per character (src/train_bin.py --K) runs K steps per character throughout; only
+every K-th state is read, compared, mixed or checked for repeats.
 """
 import re, sys
 import numpy as np
@@ -30,7 +33,8 @@ def tf_and_mixed(m, val):
         x = m.x0()
         ok = 0
         for c in val:
-            x = m.step(x)
+            for _ in range(m.K):
+                x = m.step(x)
             maj = m.bits_of(x)
             right = maj == m.bits[c]
             ok += right.all()
@@ -50,8 +54,11 @@ class Trigram:
         self.n2 = self.n3.sum(2)
 
     def bits_per_char(self, text):
-        c = np.array([ALPHA.index(ch) for ch in text])
-        p = (self.n3[c[:-2], c[1:-1], c[2:]] + 1) / (self.n2[c[:-2], c[1:-1]] + A)
+        """Mean over the trigrams of text that contain no '#' (a code outside the table)."""
+        c = np.array([ALPHA.index(ch) if ch != "#" else -1 for ch in text])
+        ok = (c[:-2] >= 0) & (c[1:-1] >= 0) & (c[2:] >= 0)
+        a, b, d = c[:-2][ok], c[1:-1][ok], c[2:][ok]
+        p = (self.n3[a, b, d] + 1) / (self.n2[a, b] + A)
         return float(-np.log2(p).mean())
 
 
@@ -66,7 +73,8 @@ def free_running(m):
         x = m.prompt_state(p)
         out = []
         for _ in range(N_CONT):
-            x = m.step(x)
+            for _ in range(m.K):
+                x = m.step(x)
             b = x[:m.nc].reshape(m.R, NB)
             split += (b.min(0) != b.max(0)).any()
             n += 1
@@ -83,7 +91,8 @@ def cycles(m, limit=200_000):
         while x.tobytes() not in seen:
             assert t < limit, "no repeated state found"
             seen[x.tobytes()] = t
-            x = m.step(x)
+            for _ in range(m.K):
+                x = m.step(x)
             t += 1
         res.append((seen[x.tobytes()], t - seen[x.tobytes()]))
     return max(a for a, _ in res), sorted(set(b for _, b in res))
@@ -102,10 +111,11 @@ def main():
         texts, split = free_running(m)
         ws, nw = word_share(texts, vocab)
         ce = np.mean([tri.bits_per_char(t) for t in texts])
+        hashes = sum(t.count("#") for t in texts) / sum(len(t) for t in texts)
         entry, lengths = cycles(m)
-        print(f"{path}: tf {tf:.4f}, mixed {mx:.4f}; free running: words {ws:.3f} of {nw}, ce {ce:.3f}, "
-              f"split {split:.3f}, cycle entered by step {entry}, lengths {lengths}")
-        print(f"  after {PROMPTS[0]!r}: {texts[0][:100]!r}")
+        print(f"{path} (K = {m.K}): tf {tf:.4f}, mixed {mx:.4f}; free running: words {ws:.3f} of {nw}, ce {ce:.3f}, "
+              f"hash {hashes:.3f}, split {split:.3f}, cycle entered by step {entry}, lengths {lengths}")
+        print(f"  after {PROMPTS[0]!r}: {texts[0][:100]!r}", flush=True)
 
 
 if __name__ == "__main__":
