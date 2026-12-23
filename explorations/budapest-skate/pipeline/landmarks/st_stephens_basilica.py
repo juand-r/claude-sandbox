@@ -199,7 +199,7 @@ def dome(k):
     with k.use("wall"):
         k.prism(block, 29.0, 37.0, top=False)
         k.flat(block.buffer(0.8, join_style="mitre"), 37.72)
-    with k.use("trimdark"):
+    with k.use("trimdark"), p6.kept(k):
         k.sweep([(0, 0), (0.15, 0.1), (0.2, 0.35), (0.65, 0.45), (0.7, 0.75), (0, 0.85)], ring, True, 36.9)
     with k.use("trim"):
         k.sweep([(0.0, 0), (0.25, 0), (0.25, 0.35), (0, 0.45)], ring, True, 34.6)

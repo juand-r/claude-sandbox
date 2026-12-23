@@ -62,6 +62,10 @@ uniform sampler2D tAo; uniform vec4 uHalf; uniform sampler2D tCloudShadow; unifo
 ${SKY_PICTURE}${FOG_LAYERS}${SURFACE_WEATHER}
 ${lamps ? lamps.glsl : ''}
 ${reflect ? REFLECT : ''}
+// A drawn figure (MODEL_TOON) brings its own tones; here it only gets the light of the place.  extra = its share of the direct light.
+#define TOON_REACH 1.3                                             // it looks for shadows this many metres towards the sun, so that it throws none on itself
+#define TOON_LEAST 0.40                                            // light it always has (full sun is about 2.9), so that it is never lost in the dark
+#define TOON_SOFT 0.25                                             // how much less it takes of strong light, so that in the sun its colours look as they were drawn
 float aoAt(vec2 uv, float z) {                                     // half resolution, weighted by depth
   vec2 p = uv * uHalf.xy - 0.5; ivec2 b = ivec2(floor(p)); vec2 f = fract(p); float s = 0.0, w = 1e-4;
   for (int i = 0; i < 4; i++) { ivec2 k = ivec2(i & 1, i >> 1); vec2 a = texelFetch(tAo, clamp(b + k, ivec2(0), ivec2(uHalf.xy) - 1), 0).rg;
@@ -83,18 +87,18 @@ void main() {
   if (s.model == MODEL_UNLIT) { o = vec4(glow, 1.0); return; }
   vec3 rel = relPos(uv, d), v = normalize(-rel), world = rel + uCam.xyz;
   float dist = length(rel), z = viewZ(d), noise = ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0));
-  vec3 l = uSunDir.xyz, h = normalize(l + v);
+  vec3 l = uSunDir.xyz, h = normalize(l + v); bool toon = s.model == MODEL_TOON;
   weatherSurface(s, world, l, v, dist);                            // rain and snow change the surface itself
 #ifdef PROBE
   float ao = s.ao, sky = s.sky;
 #else
-  float ao = min(s.ao, aoAt(uv, z)), sky = s.sky;
+  float ao = toon ? s.ao : min(s.ao, aoAt(uv, z)), sky = s.sky;
 #endif
   vec3 n = s.normal;
-  float nl = dot(n, l), nv = max(dot(n, v), 0.02), nh = saturate(dot(n, h)), vh = saturate(dot(v, h));
+  float nl = toon ? s.extra : dot(n, l), nv = max(dot(n, v), 0.02), nh = saturate(dot(n, h)), vh = saturate(dot(v, h));
   vec3 f0 = mix(vec3(s.model == MODEL_GLASS ? 0.11 : 0.04), s.albedo, s.metal), diff = s.albedo * (1.0 - s.metal);
   float a = max(s.rough * s.rough, 0.002);
-  float sh = s.model == MODEL_FOLIAGE || nl > 0.0 ? sunShadow(rel, s.model == MODEL_FOLIAGE ? l : n, dist, noise, SHADOW_TAPS) : 0.0;
+  float sh = s.model == MODEL_FOLIAGE || nl > 0.0 ? sunShadow(toon ? rel + l * TOON_REACH : rel, s.model == MODEL_FOLIAGE ? l : n, dist, noise, SHADOW_TAPS) : 0.0;
   vec2 cu = (world.xz + l.xz / max(l.y, 0.08) * (${CLOUD_PLANE}.0 - world.y)) * uCloudMap.z + uCloudMap.xy;
   vec3 beam = uSunCol.rgb * mix(1.0, texture(tCloudShadow, cu).r, uCloudMap.w);                        // under a cloud the light that the street throws back fades too
   if (s.model == MODEL_STANDARD || s.model == MODEL_GLASS) sh *= 1.0 - s.extra;                          // shadows finer than the shadow maps, computed by the surface itself
@@ -113,10 +117,13 @@ void main() {
   // reflections
   vec3 r = reflect(-v, n); if (s.model == MODEL_WATER) r.y = abs(r.y) + 0.004; r = normalize(mix(r, n, a)); float so = saturate(pow(nv + ao, exp2(-16.0 * s.rough - 1.0)) - 1.0 + ao);
   float occ = mix(1.0, so, s.rough) * mix(1.0, saturate(sky * 1.4), smoothstep(-0.2, 0.7, r.y) < 0.99 ? 0.75 : 0.4);
-  vec3 env = ${reflect ? 'environment(rel, dist, n, r, s.rough, sky, s.model, noise)' : 'skyAt(r, s.rough)'};
-  c += env * envBRDF(f0, s.rough, nv) * occ;
-  if (nl > 0.0) c += sun * PI * (min(D_GGX(a, nh) * V_SmithFast(a, nv, nl), 60.0) * F_Schlick(f0, vh) * nl + sparkle * 1.6);
+  if (!toon) {
+    vec3 env = ${reflect ? 'environment(rel, dist, n, r, s.rough, sky, s.model, noise)' : 'skyAt(r, s.rough)'};
+    c += env * envBRDF(f0, s.rough, nv) * occ;
+    if (nl > 0.0) c += sun * PI * (min(D_GGX(a, nh) * V_SmithFast(a, nv, nl), 60.0) * F_Schlick(f0, vh) * nl + sparkle * 1.6);
+  }
   ${lamps ? 'c += diff * lampLight(world, n) * mix(1.0, ao, 0.7);' : ''}
+  if (toon) { vec3 light = c / max(diff, vec3(1e-3)); float y = lum(light); c = diff * (mix(vec3(y), light, 0.5) / (1.0 + TOON_SOFT * y) + max(0.0, TOON_LEAST - y)); }      // and keeps more of its own colours than a real thing
   c += glow;
   o = vec4(c, 1.0);
 }`;

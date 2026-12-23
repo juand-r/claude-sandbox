@@ -378,16 +378,18 @@ def pull(k, x, z0, z1, y, r=0.016):
             block(k, x - r, x + r, z, z + 0.03, y - 0.02, y + 0.02, sides="tb")
 
 
-def intercom(k, x, y=0.0, sides="lrt"):
-    """Plate with a loudspeaker and bells beside a gate, on the plane y; size and height from ground_floor_things in docs/facades.json, a little narrower."""
+def intercom(k, x, y=0.0, sides="lrt", w=0.16):
+    """Plate with a loudspeaker and bells beside a gate, on the plane y; size and height from ground_floor_things in docs/facades.json, a little narrower.
+    It has to end 9 cm before the edge of the cell: in a wider field the shader repeats the last columns of the relief, seen as a pale patch beside the plate."""
+    a, bell = w / 2, w / 2 - 0.02                                  # the bells stand in two columns, 1 cm apart
     with k.use("stone"):                                           # grey, like the steel plate
-        block(k, x - 0.08, x + 0.08, 1.4, 1.75, y - 0.03, y, sides=sides)
+        block(k, x - a, x + a, 1.4, 1.75, y - 0.03, y, sides=sides)
         if k.level == "relief":
             for i in range(4):
-                block(k, x - 0.05, x + 0.05, 1.655 + 0.018 * i, 1.665 + 0.018 * i, y - 0.036, y - 0.03)
-            for i in range(2):
+                block(k, x - bell, x + bell, 1.655 + 0.018 * i, 1.665 + 0.018 * i, y - 0.036, y - 0.03)
+            for q in (x - bell, x + 0.005):
                 for j in range(5):
-                    block(k, x - 0.06 + 0.065 * i, x - 0.005 + 0.065 * i, 1.42 + 0.042 * j, 1.45 + 0.042 * j, y - 0.038, y - 0.03)
+                    block(k, q, q + bell - 0.005, 1.42 + 0.042 * j, 1.45 + 0.042 * j, y - 0.038, y - 0.03)
 
 
 UNDER = 0.03                                                       # so far a floor goes on under a leaf, which stands 2 cm behind its frame: no light below the door
@@ -567,7 +569,7 @@ def _(k):
     with k.use("wood"):
         block(k, -0.035, 0.035, 0.08, zt - 0.1, depth - 0.03, depth, sides="lr"); block(k, -0.055, 0.055, zt - 0.22, zt - 0.1, depth - 0.05, depth, sides="lrb")
     handle(k, 0.085, 1.1, depth)
-    intercom(k, 1.33)
+    intercom(k, 1.29, w=0.11)
 
 
 @module("gate_baroque", cell=(3.4, 3.9), role="gate", special="wood", slots={"iron": "special"}, tags=("baroque", "gate"))
@@ -575,7 +577,7 @@ def _(k):
     g, depth = Hole(2.45, 3.1, 0.45, n=fine(k, 40, 14)), 0.2
     k.opening(g.poly, depth)
     for s in k.mirrored("x"):
-        guard(k, 1.42, 0.25, 0.6)
+        guard(k, 1.4, 0.23, 0.6)
     with k.use("stone"):
         console(k, 0, 2.98, 3.44, 0.34, 0.12, 0.08)
     if k.level == 1:
@@ -605,7 +607,7 @@ def _(k):
             for s in k.mirrored("x"):
                 block(k, 0.55, 1.2, z - 0.03, z + 0.03, depth - 0.045, depth - 0.02, sides="ltb")
     handle(k, 0.2, 1.15, depth - 0.02)
-    intercom(k, 1.6)
+    intercom(k, 1.555, w=0.11)
 
 
 WHIPLASH = [                                                        # lines of Art Nouveau ironwork in a field one wide and one high, each with its width
@@ -677,7 +679,7 @@ def _(k):
     with k.use("wood"):
         block(k, -0.035, 0.035, 0.08, zt - 0.1, depth - 0.03, depth, sides="lr")
     handle(k, 0.085, 1.1, depth, 0.32)
-    intercom(k, 1.6)
+    intercom(k, 1.555, w=0.11)
 
 
 @module("gate_modern", cell=(3.8, 4.5), role="gate", special="wood", slots={"iron": "special"}, tags=("modern30", "socreal", "slab60", "gate"))
@@ -718,7 +720,7 @@ def _(k):
             bars(k, 0.085, 0.6, 0.32, 2.44, depth + 0.02, 0.074, 0.012)
             for z in (0.75, 2.01):
                 block(k, 0.085, 0.6, z - 0.01, z + 0.01, depth + 0.008, depth + 0.02, sides="tb")
-    intercom(k, 1.77)
+    intercom(k, 1.725, w=0.11)
 
 
 @module("gate_panel", cell=(3.6, 2.9), role="gate", special="wood", slots={"iron": "frame"}, tags=("panel", "slab60", "gate"))

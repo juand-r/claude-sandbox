@@ -1,0 +1,55 @@
+<!DOCTYPE html><base href="/"><meta charset="utf-8"><title>Pamacs on a bare stage</title>
+<style>html, body { margin: 0; height: 100%; background: #222 } #view { position: fixed; inset: 0; width: 100%; height: 100% }</style>
+<canvas id="view"></canvas>
+<script type="module">
+// Pamacs without the city: asphalt with lane marks, the wall of a house, and a rail or a wall where his state needs one.  game.floor.paper = 1: white
+// paper.  Served by tools/serve.mjs as data/stage.html when DATA_DIR is this folder; see tests/pamacs_sheet.mjs.
+import { Game } from '/src/core/loop.js';
+import { COMMON, GBUFFER_OUT } from '/src/core/glsl.js';
+import { Clouds } from '/src/render/clouds.js';
+import { Weather } from '/src/render/weather.js';
+import { Pamacs } from '/src/game/pamacs.js';
+
+const HEIGHT = 100, RAIL = 0.022;                                  // metres above the sea; half the width of the rail
+class Floor {
+  name = 'floor'; paper = 0; done = true;
+  init({ gpu }) {
+    this.plane = gpu.program('stage', `${COMMON}
+      uniform vec3 uO; uniform float uPaper; out vec3 vP; out vec3 vN;
+      const vec3 Q[12] = vec3[](vec3(-80, 0, -80), vec3(-80, 0, 80), vec3(80, 0, -80), vec3(80, 0, -80), vec3(-80, 0, 80), vec3(80, 0, 80), vec3(-80, 60, -40), vec3(-80, 0, -40), vec3(80, 60, -40), vec3(80, 60, -40), vec3(-80, 0, -40), vec3(80, 0, -40));
+      void main() { vP = Q[gl_VertexID] * (uPaper > 0.5 ? 8.0 : 1.0); vN = gl_VertexID < 6 ? vec3(0, 1, 0) : vec3(0, 0, 1); gl_Position = vVP * vec4(vP + uO, 1.0); }`, `${COMMON}${GBUFFER_OUT}
+      in vec3 vP; in vec3 vN; uniform float uPaper;
+      void main() {
+        Surface s = surface(); s.normal = vN; s.rough = 0.9; bool ground = vN.y > 0.5; float grain = vnoise(vP.xz * 30.0);
+        if (ground) { s.albedo = vec3(0.10) * (0.75 + 0.4 * vnoise(vP.xz * 1.3)) * (0.8 + 0.4 * grain); float line = smoothstep(0.07, 0.06, abs(fract(vP.x / 3.0) - 0.5) * 3.0) * step(0.5, fract(vP.z / 6.0)); s.albedo = mix(s.albedo, vec3(0.6), line); }
+        else s.albedo = mix(vec3(0.36, 0.30, 0.20), vec3(0.05), step(0.6, fract(vP.x / 3.0)) * step(0.4, fract(vP.y / 3.6)));
+        if (uPaper > 0.5) { s.model = MODEL_UNLIT; s.glow = vec3(3.2, 3.1, 2.95) * (ground ? 0.97 + 0.03 * grain : 1.0); }
+        writeSurface(s);
+      }`);
+    this.block = gpu.program('stage block', `${COMMON}
+      uniform vec3 uO, uHalf[3]; out vec3 vN;                      // middle of the box, half of its three edges
+      void main() {
+        int f = gl_VertexID / 6, k = gl_VertexID % 6, a = f >> 1; float s = (f & 1) == 0 ? 1.0 : -1.0; vec2 q = vec2(k == 1 || k == 2 || k == 4 ? 1 : -1, k == 2 || k == 4 || k == 5 ? 1 : -1);
+        vN = normalize(uHalf[(a + 2) % 3]) * s; gl_Position = vVP * vec4(uO + uHalf[a] * q.x + uHalf[(a + 1) % 3] * q.y + uHalf[(a + 2) % 3] * s, 1.0);
+      }`, `${COMMON}${GBUFFER_OUT}
+      in vec3 vN; uniform vec3 uColour; void main() { Surface s = surface(); s.normal = normalize(vN); s.albedo = uColour; s.rough = 0.8; writeSurface(s); }`);
+  }
+  heightAt() { return HEIGHT; }
+  draw({ gpu, player: p }, view) {
+    if (view.kind !== 'main') return;
+    const { gl } = gpu, o = view.origin, u = gpu.use(this.plane); gl.uniform3f(u.uO, -o[0], HEIGHT - o[1], -o[2]); gl.uniform1f(u.uPaper, this.paper); gl.bindVertexArray(gpu.emptyVao); gpu.arrays(gl.TRIANGLES, 0, 12);
+    if (p?.state === 'grind') {
+      const [x, y, z] = p.pos, a = p.grind.along, side = [-a[2] * RAIL, 0, a[0] * RAIL], gold = [0.45, 0.40, 0.10]; this.box(gpu, o, [x, y - RAIL, z], [a.map((v) => v * 3), [0, RAIL, 0], side], gold);
+      for (const e of [-2.5, 0, 2.5]) this.box(gpu, o, [x + a[0] * e, (y + HEIGHT) / 2 - RAIL, z + a[2] * e], [a.map((v) => v * RAIL), [0, (y - HEIGHT) / 2, 0], side], gold);
+    } else if (p?.state === 'wall') {
+      const h = Math.hypot(p.up[0], p.up[2]), n = [p.up[0] / h, 0, p.up[2] / h]; this.box(gpu, o, [p.pos[0] - n[0] * 0.1, HEIGHT + 3, p.pos[2] - n[2] * 0.1], [[-n[2] * 5, 0, n[0] * 5], [0, 3, 0], n.map((v) => v * 0.1)], [0.42, 0.30, 0.20]);
+    }
+    gl.bindVertexArray(null);
+  }
+  box(gpu, o, at, half, colour) { const { gl } = gpu, u = gpu.use(this.block); gl.uniform3f(u.uO, at[0] - o[0], at[1] - o[1], at[2] - o[2]); gl.uniform3fv(u.uHalf, half.flat()); gl.uniform3f(u.uColour, ...colour); gl.disable(gl.CULL_FACE); gpu.arrays(gl.TRIANGLES, 0, 36); gl.enable(gl.CULL_FACE); }
+}
+try {
+  const g = window.game = new Game(document.getElementById('view'), { tool: true, tier: new URLSearchParams(location.search).get('tier'), features: [Clouds, Floor, Pamacs, Weather], materials: false });          // needs none of the big textures
+  g.mode = 'play'; g.cam.pos = [0, HEIGHT + 1.5, 5]; await g.init();
+} catch (e) { window.gameError = e.stack ?? String(e); throw e; }
+</script>

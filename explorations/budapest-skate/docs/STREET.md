@@ -78,3 +78,16 @@ No logos or names of companies on models. Names of real shops from the map are a
 - Write only the files you own. Do not use git in the main checkout. In a worktree commit to your branch often.
 - Errors must be loud: no try/except that hides one, no silent replacement.
 - State in your report what you checked, how, and what is not done.
+
+## What the finished parts of the game ask for (added 23 December, 05:30 UTC)
+
+- **The game is a pencil drawing first.** In the play mode the whole picture is drawn as a pencil drawing until paint makes it real (docs/PENCIL.md). Everything written into the
+  G-buffer becomes pencil by itself. Things blended in `drawAfter` are not drawn at all, so wires and other thin things have to go into the G-buffer, at least one pixel wide.
+  Things that move carry `moving = 1`: they are hatched on the paper instead of in the world. Look at your part once in this mode: `--js "game.mode='play';game.paint.reset()"`.
+- **Edges to slide on.** `g.edges.add(key, [{a, b, kind}])`, kinds kerb rail bench ledge quay wire roof track (docs/SKATING.md). Models give theirs in `info.edges`; without them nothing but kerbs,
+  quays and roofs can be used. Benches, planters, rails, barriers, low walls and tables are what a skater looks for: clean straight edges, 0.35 to 1.1 m high.
+- **Sound.** `const s = g.audio?.source(kind)` gives a moving sound: `setPosition(x, y, z)` in every frame, `setSpeed(v)`, `signal(name)`, `stop()`. Kinds: tram (doors, gong, brake), car, bus and
+  trolley (doors, brake), moto, boat (horn). Only the six loudest are played, so give one to each vehicle within about 100 m.
+- **Lamps that hang over the street, the masts of the trams on bridges and all parapets of the eight big bridges** are part of the bridge models (deck = 1 in the objects): leave them out there.
+- **Pictures in the software renderer** use twofold filtering, so the far street looks a little blurred; `aniso=8` in `--query` gives the sharp picture.
+- Colours of the houses and signs were measured on photographs: Budapest is much greyer than one remembers. The mean chroma (CIE Lab) of house walls is 6, only 2 % are over 30. Keep your colours as quiet.

@@ -603,7 +603,7 @@ def side(k, p, q, plain=False):
         g = min(gs)
         if plain:
             with k.use("back"):
-                k.wall(L, 27.3 - g + 1.5, [], z=g - 1.5)
+                k.wall(L, 27.45 - g + 1.5, [], z=g - 1.5)
             return
         m = max(2, round(L / 4.1))
         s = L / m
@@ -620,7 +620,8 @@ def side(k, p, q, plain=False):
             k.wall(L, 27.3 - 8.0, op, 0.28, z=8.0)
         with k.use("trim"):
             k.sweep([(0, 0), (0.25, 0.1), (0.3, 0.35), (0, 0.42)], [(0, 0), (L, 0)], z=7.8); k.sweep([(0, 0), (0.2, 0.1), (0.25, 0.3), (0, 0.36)], [(0, 0), (L, 0)], z=22.9)
-            p6.big_cornice(k, [(0, 0), (L, 0)], 26.5, 0.9, 0.6, 0.8, dentil=None, w=0.2)
+            with p6.kept(k):
+                p6.big_cornice(k, [(0, 0), (L, 0)], 26.5, 0.9, 0.6, 0.8 if k.lod < 2 else 0, dentil=None, w=0.2)
             k.box(L, 0.3, 1.0, L / 2, 0.2, 27.3)
             for x in xs:
                 if k.lod < 2:

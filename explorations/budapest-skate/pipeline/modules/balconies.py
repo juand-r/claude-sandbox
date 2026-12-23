@@ -334,74 +334,19 @@ def bracket(k, x, w, h, out, foot, top, small=False, eye=True):
 
 
 # ---- railings ----
-def ribbon(k, points, w, t=0.012):
-    """Flat iron bar along a line [(x, z), ...] in the plane y = 0 of the local frame."""
-    with k.at(0, -t / 2, 0):
-        k.plate(shapely.LineString(points).buffer(w / 2, cap_style="flat", join_style="round", quad_segs=2), t)
-
-
-def strips(k, pattern, a, b, h, z=0.0):
-    """The pattern of a railing as real bars between a and b, for the relief picture and the contact sheet.  In the game web/src/world/facade/railings.js draws it."""
-    with k.along(a, b, z) as L, k.use("iron"):
-        bar = lambda x, z0, z1, w=0.016: ribbon(k, [(x, z0), (x, z1)], w)
-        rail_ = lambda z_, w=0.02: ribbon(k, [(0, z_), (L, z_)], w)
-        rail_(h - 0.022, 0.042); rail_(0.09, 0.022)
-        if pattern == "tubes":
-            for z_ in (0.31, 0.53, 0.75):
-                rail_(z_ * h, 0.025)
-        elif pattern == "glass":                                   # half of it is wire as thin as a pixel: from afar a tint
-            n = max(1, round(L / 0.026))
-            for i in range(n):
-                bar(L * (i + 0.5) / n, 0.05, h - 0.04, 0.011)
-        elif pattern in ("bars", "rings", "flats"):
-            n = max(1, round(L / 0.12))
-            for i in range(n + 1):
-                bar(L * i / n, 0.09, h * (0.98 if pattern != "rings" else 0.815), 0.016 if pattern != "flats" else 0.012)
-                if pattern == "rings" and i < n:
-                    ribbon(k, arc(L * (i + 0.5) / n, h * 0.886, 0.055, 0, 360, 12), 0.013)
-            if pattern == "rings":
-                rail_(h * 0.815)
-        elif pattern in ("scrolls", "whiplash"):                   # fields that are mirrored about their middle
-            n = max(1, round(L / (0.44 if pattern == "scrolls" else 0.6)))
-            s = L / n
-            for i in range(n + 1):
-                bar(s * i, 0, h, 0.018)
-            if pattern == "scrolls":
-                rail_(0.845 * h, 0.018); rail_(0.205 * h, 0.018)
-                m = max(1, round(L / 0.11))
-                for i in range(m):
-                    for z_ in (0.90, 0.1475):
-                        ribbon(k, arc(L * (i + 0.5) / m, z_ * h, 0.043, 0, 360, 10), 0.012)
-            for i in range(n):
-                for q in (-1, 1):
-                    f = s / (0.44 if pattern == "scrolls" else 0.6)
-                    line = lambda pts, w=0.013: ribbon(k, [(s * (i + 0.5) + q * u * f, v * h) for u, v in pts], w)
-                    if pattern == "scrolls":
-                        for u in (-1, 1):
-                            line([(0, 0.525), (0.22, 0.525 + u * 0.32)], 0.012)
-                            line([(x, 0.525 + u * (y - 0.525)) for x, y in arc(0.066, 0.747, 0.0713, -34, -34 + 576, 26, 0.013)])
-                            line([(x, 0.525 + u * (y - 0.525)) for x, y in arc(0.146, 0.603, 0.0762, 146, 146 - 576, 26, 0.013)])
-                    else:
-                        t = np.linspace(0, 1, 12)
-                        g = t * t * (3 - 2 * t)
-                        line(np.column_stack([0.02 + 0.2 * g, 0.09 + 0.62 * t]), 0.018); line(np.column_stack([0.285 - 0.24 * g, 0.2 + 0.76 * t]), 0.014)
-                        line(arc(0.135, 0.765, 0.095, -26, -26 + 612, 26, 0.02)); line(arc(0.2, 0.2, 0.085, 0, -540, 24, 0.02))
-        else:
-            raise ValueError(f"the pattern {pattern} has no picture in relief yet")
-
-
 def rail(k, path, h, pattern, side=None, belly=0.0, post=True, top=0.045):
-    """Iron railing along a path: flat panels that the shader cuts; at level 0 also the real handrail and corner posts.
-    side: pattern of all stretches but the longest.  belly: how far it swells out above the slab, like a basket."""
+    """Open railing along a path: flat panels that the shader cuts (web/src/world/facade/railings.js); at level 0 also the real handrail and corner posts.
+    side: pattern of all stretches but the longest.  belly: how far it swells out above the slab, like a basket.
+    The relief picture stays without it.  The shader lays that picture on the wall behind the real railing, so every bar would be seen twice; its lowest row also colours the edge of
+    the slab.  From where only the relief is drawn (beyond 90 to 240 m) the slab is missing too, and a railing is a few pixels high."""
+    if k.level == "relief":
+        return
     P, ln = np.asarray(path, float), [math.dist(a, b) for a, b in zip(path[:-1], path[1:])]
     swell = [(0, 0.0), (0.16, 0.62), (0.34, 1.0), (0.56, 0.72), (0.8, 0.18), (1, 0.0)] if belly else [(0, 0.0), (1, 0.0)]      # (share of the height, share of the belly)
     if k.level == 1 and belly:
         swell = [swell[i] for i in (0, 2, 5)]
     for i, l in enumerate(ln):
         name = pattern if side is None or l > max(ln) - 1e-6 else side
-        if k.level == "relief":
-            strips(k, name, grown(path, belly * 0.5)[i] if belly else path[i], grown(path, belly * 0.5)[i + 1] if belly else path[i + 1], h)
-            continue
         n, (dx, dy) = RAILINGS.index(name), (P[i + 1] - P[i]) / l
         for (t0, o0), (t1, o1) in zip(swell[:-1], swell[1:]):
             A, B = np.asarray(grown(path, o0 * belly)), np.asarray(grown(path, o1 * belly))
@@ -489,7 +434,7 @@ def _(k):
     line, half = around(2.36, 0.80), 0.11                          # middle of the balustrade, half its thickness
     with k.use("trim"):
         if k.level != 1:
-            k.box(1.5, 0.04, 0.3, 0, -0.02, 3.1)
+            k.box(1.5, 0.04, 0.3, 0, -0.02, 3.1, bottom=True)
             ledge(k, 2.1, 0.28, 0.24, 3.45, HOOD[k.level])
         for x in (-0.95, 0.95):
             bracket(k, x, 0.26, 0.45, 0.75, 0.12, -0.17, small=k.level == 1, eye=k.level == "relief")
@@ -503,7 +448,7 @@ def _(k):
                 k.face([[a, -0.92, 0], [b, -0.92, 0], [b, -0.92, 0.8], [a, -0.92, 0.8]]); k.face([[b, -0.92, 0], [b, -0.68, 0], [b, -0.68, 0.8], [b, -0.92, 0.8]]); k.face([[a, -0.68, 0], [a, -0.92, 0], [a, -0.92, 0.8], [a, -0.68, 0.8]])
         else:
             for x in (-1.18, 1.18):
-                k.box(0.24, 0.24, 0.80, x, -0.80, 0, top=False)
+                k.box(0.24, 0.24, 0.80, x, -0.80, 0)
             moulded(k, [(half, 0), (half - 0.01, 0.08), (-half, 0.08)], line)
             moulded(k, [(-half, 0.80), (half - 0.03, 0.80), (half, 0.83), (half, 0.91), (half - 0.02, 0.94), (-half, 0.94), (-half, 0.80)], line)
 
@@ -533,7 +478,7 @@ def _(k):
         slab(k, path, 0.16, "plain")
         front = grown(path, -0.025)
         moulded(k, [(0, slit), (0, high), (-thick, high), (-thick, slit)] + [(0, slit)] * (k.level != 1), front)
-        if k.level != 1:
+        if k.level == 0:
             for x in (-1.1, -0.37, 0.37, 1.1):
                 k.box(0.14, thick, slit, x, -1.025 + thick / 2, 0, top=False)
     with k.use("iron"):                                            # tube on top; at level 1 only the side of the street
@@ -580,7 +525,7 @@ def _(k):
             for z in (0.08, 0.92):
                 moulded(k, [(0.012, z), (0.012, z + 0.03), (-0.045, z + 0.03)], path)
             for x in posts:
-                k.box(0.035, 0.035, 0.98, x, -1.06, 0, top=False)
+                k.box(0.035, 0.035, 0.96, x, -1.06, 0.02, top=False)   # not in the lowest row of the relief picture, which colours the edge of the slab
 
 
 @module("bal_glass", cell=(3.4, 2.95), role="balcony", special="iron", tags=("new_res", "new_office", "balcony"))
