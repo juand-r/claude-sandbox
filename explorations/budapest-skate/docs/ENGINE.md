@@ -219,3 +219,11 @@ The rules of the design are in docs/PLAN.md; numbers for the movement in docs/re
 ## Style
 
 Same as the files that exist: short functions, comments that say why, no dead code, numbers with a unit or a name. Errors are loud: throw, never swallow.
+
+## Loading and publishing
+
+Binary files are fetched only with `load(url)` from `core/container.js` (in workers too). The reason: a page on claude.ai may load text, pictures and sound, but its
+visitors do not get binary files (tested on 23 December in the viewer: `.bin` gives status 415; json, txt, csv, wav, wasm, png, webp, jpg and svg are served).
+`node tools/release.mjs <folder>` makes a copy of `web/` for that host in which every `.bin` is wrapped as base64 in a JSON file, and prints the upload batches.
+`WEB_DIR=<folder> DATA_DIR=/nonexistent node tools/shot.mjs ...` runs such a copy. Also tested in the viewer: module workers from own files, WebGL 2, audio worklets,
+`localStorage` and gamepads work; there is no shared memory (`SharedArrayBuffer`).

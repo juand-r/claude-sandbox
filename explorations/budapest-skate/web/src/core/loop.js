@@ -70,14 +70,14 @@ export class Game {
     for (const f of this.features) f.update?.(this, dt);
     this.basis();
     this.renderer.resize(this.gpu.canvas.clientWidth, this.gpu.canvas.clientHeight, this.tool ? 1 : Math.min(devicePixelRatio, 2));
-    if (this.renderer.light !== undefined || this.sky.state) this.renderer.frame(dt);
+    if (this.renderer.light !== undefined || this.sky.state) { this.gpu.timeStart(); this.renderer.frame(dt); this.gpu.timeEnd(); }
   }
 
   run() {
     let last = performance.now();
     const tick = (t) => {
       const ms = t - last; last = t;
-      this.renderer.control.frame(ms);
+      this.renderer.control.frame(ms, this.gpu.ms);
       this.frame(clamp(ms / 1000, 0.001, 0.05));
       this.raf = requestAnimationFrame(tick);
     };

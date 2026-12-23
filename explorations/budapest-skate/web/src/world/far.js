@@ -142,7 +142,7 @@ export class Far {
     this.box = gpu.texture({ format: gl.RGBA32UI, w: WIDTH, h: rows, filter: gl.NEAREST });
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, WIDTH, rows, gl.RGBA_INTEGER, gl.UNSIGNED_INT, box);
     this.heights = undoSlope(arrays.h, meta.nx); this.height = gpu.texture({ format: gl.R16UI, w: meta.nx, h: meta.ny, filter: gl.NEAREST });
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, meta.nx, meta.ny, gl.RED_INTEGER, gl.UNSIGNED_SHORT, this.heights); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, meta.nx, meta.ny, gl.RED_INTEGER, gl.UNSIGNED_SHORT, this.heights);
     this.base = await this.picture(DATA + 'far/ground.webp', meta.nx, meta.ny);
     const n = LAYERS[g.renderer.tier] ?? 64; this.free = Array.from({ length: n }, (_, i) => i);
     this.sharp = gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: gl.RGBA8, w: 256, h: 256, d: n, levels: 9, filter: gl.LINEAR_MIPMAP_LINEAR });
