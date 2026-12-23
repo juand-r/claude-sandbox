@@ -55,8 +55,8 @@ Node, tests on small worlds; `docs/skating.png` shows the ways, a dot for every 
 | straight up a wall with 9.6, 12.5, 15.5, 18.4 m/s | 4.8, 8.2, 12.5, 17.8 m | speed squared / 19 |
 | along a facade | 1.9 s, 17 m long, 2.1 m high | |
 | kerb around a bend | from 9.3 to 5.9 m/s in 3.6 s, less than 1 cm beside the edge | |
-| Hunyadi János út down (540 m, forward held) | up to 16.3 m/s | hills matter |
-| Ostrom utca down (200 m of setts) | up to 14.4 m/s | |
+| Hunyadi János út down (540 m, forward held) | up to 17.2 m/s | hills matter |
+| Ostrom utca down (200 m of setts) | up to 19.2 m/s | |
 
 Cost: about 40 µs of processor time in a frame for skating and camera together (`process.cpuUsage`, 9,000 frames, one core of the build machine), no memory is kept. Collision tiles and their edges are made in slices of 1.2 and 0.5 ms.
 
