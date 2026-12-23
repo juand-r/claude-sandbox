@@ -1,7 +1,9 @@
 == Model (Section 3)
 N = 128, nonzero weights per row 64..64, in all 8192; hardware thresholds T 20..49
+
 == The unit in the figure (Section 4)
 unit 64: T = 43, preset 21, 43 gliders counted in frame 40, so it fires; count after slot 241: 63; overflows at slot 250
+
 == Texts and states of the long run (Sections 7 and 8)
 text 1 'once upon a time'                    301 characters, equal to the model; state cycle of length 34 entered at step 60; text repeats from its character 59 (75 with the prompt)
 text 2 'once upon a time, there was a '      300 characters, equal to the model; state cycle of length 189 entered at step 23; text repeats from its character 21 (51 with the prompt)
@@ -21,6 +23,7 @@ text 3 agrees with text 4, shifted by -23, from its character 36 on
 text 4 agrees with text 2, shifted by 9, from its character 12 on
 text 4 agrees with text 3, shifted by 23, from its character 13 on
 text 6 agrees with text 1, shifted by 44, from its character 27 on
+
 == Cycles of the free-running model (Section 8)
 x(0)                                     enters a cycle of length 189 at step 21
 'once upon a time'                       enters a cycle of length 34 at step 60
@@ -36,6 +39,7 @@ x(0)                                     enters a cycle of length 189 at step 21
 'in a small town, '                      enters a cycle of length 189 at step 35
 'max the dog '                           enters a cycle of length 189 at step 31
 13 starts: latest entry at step 108; lengths [34, 143, 189]
+
 == What follows the prompts in the corpus (Section 8)
 'once upon a time'                     88994 times; most often followed by ', there' (70190), ', in' (12175), ' there' (4749); the machine wrote ', there was a zi'
 'once upon a time, there was a '       68822 times; most often followed by 'little' (36465), 'big' (6639), 'boy' (2609); the machine wrote 'little aay  a id'
@@ -44,12 +48,15 @@ x(0)                                     enters a cycle of length 189 at step 21
 'lily'                                 32646 times; most often followed by '. she' (6615), ' and' (6363), '. lily' (2382); the machine wrote ' dad wa a na io '
 'lily and ben '                         2955 times; most often followed by 'are' (1510), 'were' (1223), 'like' (76); the machine wrote 'wanmea to ti e m'
 'once upon a time, there was a' occurs 69165 times
+
 == Population of the pattern (Section 7)
 at the end of assembly (generation 393106): 282224 cells, 143220 of them moving; 120980 generations later: 288024, 150194 moving
 from generation 2026336 to 109577556: 1779 samples, 287551..288218 cells, standard deviation 98; least-squares line changes by -2.0 cells
+
 == Speed of the long run (Sections 1 and 8)
-first 604900 generations: 9213 generations/s; whole run: 108882000 generations in 17.7 min
+first 604900 generations: 9213 generations/s; up to the last progress line: 108882000 generations in 17.7 min
 from step 203 of the computations on: median 190262 generations/s (59 intervals)
+
 == The saved pattern (Section 5)
 the output leg (Snark B to Snark C) is 3.38 frame periods long
 gliders of each frame on that leg at generation 393106: {2: 84, 3: 128, 4: 128, 5: 94}

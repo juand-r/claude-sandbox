@@ -149,7 +149,7 @@ def speed_facts(ticks_per_char):
             re.finditer(r'^t = (\d+) \([\d.]+%\), (\d+) frames checked, (\d+) ticks/s', open(RUN + '.log').read(), re.M)]
     g = np.array([r[0] for r in rows]); el = g / np.array([r[1] for r in rows])
     inst = np.diff(g) / np.diff(el); step = g[1:] / ticks_per_char
-    print('first %d generations: %.0f generations/s; whole run: %d generations in %.1f min'
+    print('first %d generations: %.0f generations/s; up to the last progress line: %d generations in %.1f min'
           % (g[0], g[0] / el[0], g[-1], el[-1] / 60))
     late = step > 203
     print('from step 203 of the computations on: median %.0f generations/s (%d intervals)' % (np.median(inst[late]), late.sum()))
