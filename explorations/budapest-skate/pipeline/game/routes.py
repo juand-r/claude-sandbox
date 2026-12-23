@@ -24,9 +24,9 @@ UP_STEPS = 4.0
 def usable(t):
     if t.get("highway") not in COST or t.get("area") == "yes":
         return False
-    if t.get("tunnel") not in (None, "no", "building_passage") or t.get("indoor") == "yes" or t.get("covered") == "corridor" or t.get("conveying"):
-        return False
-    if t.get("layer", "0").lstrip("+").startswith("-") and t.get("tunnel") != "building_passage":
+    if t.get("tunnel") not in (None, "no") or t.get("indoor") == "yes" or t.get("covered") == "corridor" or t.get("conveying"):
+        return False                                               # also no passages through houses: the houses of the game are solid
+    if t.get("layer", "0").lstrip("+").startswith("-"):
         return False
     access = t.get("foot", t.get("access", "yes"))
     return access not in ("no", "private", "customers", "permit", "residents")
@@ -147,3 +147,36 @@ def along(line, step):
     s = shapely.LineString(line)
     k = max(1, round(s.length / step))
     return np.array([s.interpolate(i / k, normalized=True).coords[0] for i in range(k + 1)])
+
+
+def rails(relation, a, b):
+    """The tracks of a tram, cogwheel or underground line (number of its route on the map) from the place nearest to a to the one nearest to b."""
+    ways, r = P.osm()["ways"], P.osm()["routes"][relation]
+    at, nxt = {}, {}
+    for k in r["ways"]:
+        w = ways.get(k)
+        if w is None or "railway" not in w["tags"] or w["tags"]["railway"] in ("platform", "stop"):
+            continue
+        for x, p in zip(w["nodes"], w["xy"]):
+            at[x] = (float(p[0]), float(p[1]))
+        for x, y in zip(w["nodes"][:-1], w["nodes"][1:]):
+            l = float(np.hypot(at[x][0] - at[y][0], at[x][1] - at[y][1]))
+            nxt.setdefault(x, []).append((y, l))
+            nxt.setdefault(y, []).append((x, l))
+    near = lambda p: min(nxt, key=lambda x: (at[x][0] - p[0]) ** 2 + (at[x][1] - p[1]) ** 2)
+    s, e = near(a), near(b)
+    best, came, heap = {s: 0.0}, {}, [(0.0, s)]
+    while heap:
+        c, u = heapq.heappop(heap)
+        if u == e:
+            break
+        for v, l in nxt[u]:
+            if c + l < best.get(v, 1e18):
+                best[v], came[v] = c + l, u
+                heapq.heappush(heap, (c + l, v))
+    if e not in best:
+        raise ValueError(f"the tracks of route {relation} do not join {a} and {b}")
+    out = [e]
+    while out[-1] in came:
+        out.append(came[out[-1]])
+    return tidy([at[x] for x in out[::-1]], 0.3)

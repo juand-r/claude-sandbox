@@ -1,0 +1,178 @@
+"""Small words to write tasks with: places on the map become steps with world coordinates (x = e, y, z = -n) and with fair times.
+
+A step is a dictionary as game/mission_steps.js reads it.  Lines follow the streets of the map (routes.py) unless they are given as free points.
+"""
+import numpy as np
+
+import places as P
+import routes as R
+
+# How fast one gets along: a player who only holds "forward", and one who knows the game (docs/reference.md, 8.3)
+EASY, GOOD = 8.5, 13.0
+PUSH, BRAKE, GRIP = 3.0, 6.0, 14.0                                 # m/s2: getting faster, slowing down, sideways in a curve
+RIVAL = 1.6                                                        # m/s2: how fast a tram gains and loses speed
+
+
+def ground(e, n):
+    return round(float(P.height(e, n)), 1)
+
+
+def spot(e, n, toward=None, up=0.0):
+    """[x, y, z] or, with a direction, [x, y, z, yaw]"""
+    out = [round(e, 1), round(ground(e, n) + up, 1), round(-n, 1)]
+    if toward is not None:
+        out.append(round(float(np.arctan2(toward[0] - e, toward[1] - n)), 2))
+    return out
+
+
+def free(e, n):
+    """The nearest place on a street or path: for things that stand on or beside a house."""
+    return R.graph().nearest((e, n))[3]
+
+
+def world(line, up=0.0):
+    return [spot(e, n, up=up) for e, n in line]
+
+
+def cut(line, a, b):
+    """The part of a line between a and b metres."""
+    import shapely
+    from shapely.ops import substring
+    return np.array(substring(shapely.LineString(line), a, b).coords)
+
+
+def at(line, s):
+    """Point and direction after s metres; negative: from the end."""
+    import shapely
+    g = shapely.LineString(line)
+    s = g.length + s if s < 0 else s
+    p, q = g.interpolate(max(0, min(s, g.length - 1))), g.interpolate(min(g.length, s + 4))
+    if s >= g.length - 1:
+        p, q = g.interpolate(g.length), g.interpolate(g.length)
+        b = g.interpolate(g.length - 4)
+        return (p.x, p.y), (p.x * 2 - b.x, p.y * 2 - b.y)
+    return (p.x, p.y), (q.x, q.y)
+
+
+def on(line, s, up=0.0):
+    p, q = at(line, s)
+    return spot(*p, toward=q, up=up)
+
+
+def ride(line, base):
+    """Seconds for a line, starting from rest, with hills and curves."""
+    p = R.along(line, 8.0)
+    d = np.hypot(*np.diff(p, axis=0).T)
+    h = P.height(p[:, 0], p[:, 1])
+    h = np.convolve(np.pad(h, 2, mode="edge"), np.ones(5) / 5, "valid")
+    grade = np.diff(h) / np.maximum(d, 0.1)
+    top = np.where(grade > 0, np.maximum(2.5, base * (1 - 3.3 * grade)), base + (21 - base) * np.minimum(1, -grade / 0.1))
+    v = np.minimum(top, np.sqrt(GRIP / np.maximum(bend(p, 8.0, 1), 1e-4))[:-1]).clip(3.5)
+    for i in range(len(v) - 2, -1, -1):
+        v[i] = min(v[i], np.sqrt(v[i + 1] ** 2 + 2 * BRAKE * d[i]))
+    now, t = 0.0, 0.0
+    for i in range(len(v)):
+        new = min(v[i], np.sqrt(now ** 2 + 2 * PUSH * d[i]))
+        t += d[i] / max(1.0, (now + new) / 2)
+        now = new
+    return float(t)
+
+
+# ---- steps ----
+def go(text, line, every=70, first=None, gates=None, clock=False, slack=1.12, r=None, up=None, **kw):
+    """Along a line, a gate every so many metres.  clock: a limit that a player who only holds "forward" can just keep."""
+    n = R.length(line)
+    marks = gates or [*np.arange(first or every, n - every * 0.6, every), n]
+    s = {"kind": "go", "text": text, "path": world(line), "gates": [on(line, m) for m in marks], **kw}
+    if clock:
+        s["time"] = round(ride(line, EASY) * slack + 4)
+        s["from"] = on(line, 0)
+    if s.get("combo"):
+        s["from"] = on(line, 0)
+    if r:
+        s["r"] = r
+    if up:
+        s["up"] = up
+    return s
+
+
+def tricks(text, e, n, r, **want):
+    extra = {k: want.pop(k) for k in ("time",) if k in want}
+    return {"kind": "tricks", "text": text, "area": [*spot(e, n), r], "want": want, **extra}
+
+
+def slide(text, lines, metres, edge="rail", rail=False, up=0.9, **kw):
+    return {"kind": "slide", "text": text, "lines": [world(l, up) for l in lines], "metres": metres, "edge": edge, **({"rail": True} if rail else {}), **kw}
+
+
+def collect(text, points, need=None, path=None, **kw):
+    if path is not None:
+        kw["path"] = world(path)
+    return {"kind": "collect", "text": text, "spots": [spot(*p) for p in points], **({"need": need} if need else {}), **kw}
+
+
+def bend(p, step, reach=3):
+    """1 / radius at points that lie `step` metres apart, measured over `reach` steps to both sides: the map draws curves with corners."""
+    n, out = len(p), np.zeros(len(p))
+    for i in range(reach, n - reach):
+        a, b = p[i] - p[i - reach], p[i + reach] - p[i]
+        out[i] = abs((np.arctan2(*b) - np.arctan2(*a) + np.pi) % (2 * np.pi) - np.pi) / (reach * step)
+    return out
+
+
+def limits(line, top, grip, step=5.0):
+    """Highest speed of a rival every `step` metres when it slows down for curves (the same rule as in game/mission_steps.js)."""
+    p = R.along(line, step)
+    v = np.full(len(p), float(top))
+    if grip:
+        v = np.minimum(v, np.sqrt(grip / np.maximum(bend(p, step), 1e-4)))
+        for i in range(len(v) - 2, -1, -1):
+            v[i] = min(v[i], np.sqrt(v[i + 1] ** 2 + 2 * RIVAL * step))
+    return v
+
+
+def run(line, top, wait, stops, grip=0, push=None):
+    """Seconds that a rival needs for its line: a copy of Race.run in game/mission_steps.js."""
+    n, v, s, t, dt = R.length(line), 0.0, 0.0, 0.0, 1 / 30
+    lim, stops, push = limits(line, top, grip), [list(x) for x in stops], push or RIVAL
+    while s < n and t < 1200:
+        t += dt
+        if wait > 0:
+            wait -= dt
+            continue
+        room = (stops[0][0] if stops else 1e9) - s
+        if room < 0.5 and v < 0.6:
+            v, wait = 0.0, stops.pop(0)[1]
+            continue
+        v = min(lim[min(len(lim) - 1, int(s / n * (len(lim) - 1)))], v + push * dt, np.sqrt(max(0.2, 2 * RIVAL * max(0.0, room - 0.3))))
+        s += v * dt
+    return t
+
+
+def race(text, rival, line, name, vehicle, seconds=None, stops=(), wait=1.5, goal=None, fair=0.97, grip=0, push=None, **kw):
+    """rival: its line.  line: the way of the player.  It gets the speed with which it needs `seconds`, or `fair` times as long as a player who only holds "forward"."""
+    seconds = seconds or ride(line, EASY) * fair
+    lo, hi = 0.3, 60.0
+    for _ in range(18):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if run(rival, mid, wait, stops, grip, push) > seconds else (lo, mid)
+    r = {"path": world(rival), "speed": round(hi, 2), "name": name, "vehicle": vehicle, "wait": wait, "seconds": round(seconds)}
+    if stops:
+        r["stops"] = [[round(float(a)), b] for a, b in stops]
+    if grip:
+        r["grip"] = grip
+    if push:
+        r["push"] = push
+    return {"kind": "race", "want": "beat", "text": text, "rival": r, "path": world(line), "goal": goal or on(line, R.length(line)), "from": on(line, 0), **kw}
+
+
+def paint(text, line, width, **kw):
+    return {"kind": "paint", "text": text, "path": world(line), "width": width, **kw}
+
+
+def enemy(text, line):
+    return {"kind": "enemy", "text": text, "enemy": world(line)}
+
+
+def find(text, e, n, near, r=6, **kw):
+    return {"kind": "find", "text": text, "at": spot(e, n), "near": [*spot(near[0], near[1]), near[2]], "r": r, **kw}
