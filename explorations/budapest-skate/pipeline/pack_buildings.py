@@ -6,6 +6,7 @@ Arrays:  wl  [n, 9]  i16  x0, z0, x1, z1, bottom, top (cm above sea level, u16),
          bt  [b, 64] u8   building table (facade_table.py)
          meta: tiles[16] = [first wall, walls, first roof vertex, vertices, first index, indices, first building, buildings, lowest cm, highest cm]
 """
+import json
 import sys
 
 import numpy as np
@@ -13,6 +14,16 @@ import shapely
 
 import facade_table
 import packlib as P
+
+
+def replaced():
+    """OSM ids that a finished landmark model stands for (the `replaces` of kit.export)."""
+    out = set()
+    for f in sorted((P.common.DATA / "landmarks").glob("*.json")):
+        d = json.loads(f.read_text())
+        if "place" in d:
+            out.update(d["place"]["replaces"])
+    return out
 
 
 def ground_level(b, walls, terrain):
@@ -44,7 +55,8 @@ def main():
     out_dir = P.part_dir("buildings")
     terrain = P.Terrain()
     buildings, walls, roofs = P.load("buildings.pkl"), P.load("walls.pkl"), P.load("roofs.pkl")
-    buildings = [b for b in buildings if b["zone"] == "core" and not b["landmark"]]
+    gone = replaced()
+    buildings = [b for b in buildings if b["zone"] == "core" and b["id"] not in gone and b["id"].split("/")[0] not in gone]
     c = np.array([[b["poly"].centroid.x, b["poly"].centroid.y] for b in buildings])
     rx, rn = P.region_of(c[:, 0], c[:, 1])
     todo = P.regions()

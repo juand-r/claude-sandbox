@@ -48,7 +48,8 @@ float fray(vec3 p, float lod, float low) {                         // small bill
 float water(float d, float soft, float low) { return saturate(d / soft) * mix(0.22, 1.0, saturate(low / 240.0)); }
 `;
 
-const HEMI = `
+// The upper half of all directions on a square: (0, 0) .. (1, 1), the horizon is its rim.
+export const HEMI = `
 vec3 hemiDir(vec2 uv) { vec2 e = uv * 2.0 - 1.0, p = vec2(e.x + e.y, e.x - e.y) * 0.5; return normalize(vec3(p.x, max(1.0 - abs(p.x) - abs(p.y), 0.0), p.y)); }
 vec2 hemiUv(vec3 d) { vec2 p = d.xz / (abs(d.x) + abs(d.y) + abs(d.z)); return vec2(p.x + p.y, p.x - p.y) * 0.5 + 0.5; }
 `;
@@ -123,7 +124,7 @@ void main() {
 
 // ---- reading the map (sky, reflections) ----
 // Usage: put CLOUD_LOOKUP behind COMMON and SKY_LOOKUP, call g.clouds.uniforms(u, unit) for the program (three texture units from `unit` on).
-// skyWithClouds(d) is the finished sky without the disc of the sun.
+// Reflections and the probe have it cheaper with skyAt() from sky.js, a small picture of the finished sky.
 export const CLOUD_LOOKUP = `${HEMI}
 uniform sampler2D tCloudA, tCloudB, tIce; uniform vec4 uCloudShiftA, uCloudShiftB, uCloudMix, uIce; uniform vec3 uCloudSun[3], uCloudMoon, uCloudSky, uCloudGround, uIceSun; uniform vec2 uCloudAz;
 float shellAt(float mu, float up) { return 2.0 * up / (mu + sqrt(mu * mu + up * ${2 / RADIUS})); }   // distance to a layer that many metres above the camera, on the round earth
@@ -157,9 +158,6 @@ vec3 applyClouds(vec3 c, vec3 air, vec3 d, bool crisp) {
   vec4 m = cloudsAt(d, crisp); float far = exp(-uCloudMix.y * shellAt(d.y, uCloudShiftB.w));                          // the air in front of a far cloud hides it
   return c * m.a + m.rgb * far + air * (1.0 - m.a) * (1.0 - far);
 }
-#ifdef SKY_MAP
-vec3 skyWithClouds(vec3 d) { d.y = max(d.y, 0.0); d = normalize(d); vec3 s = skyMap(d); return applyClouds(s, underClouds(s, d), d, false); }
-#endif
 `;
 
 const CYCLE = 1.7;                                                 // seconds for one key frame

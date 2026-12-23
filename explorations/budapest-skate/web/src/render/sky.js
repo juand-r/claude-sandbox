@@ -1,12 +1,12 @@
 // Sky, sun, moon and stars, and the numbers that light the scene.  The colours come from atmosphere.js, computed in a worker
 // whenever the clock or the haze has moved enough, and are blended so that nothing steps.
 // Units: the sun outside the air gives 1.  What goes to the shaders is multiplied by the exposure and the white balance.
-import { COMMON } from '../core/glsl.js';
+import { COMMON, LIGHT } from '../core/glsl.js';
 import { FULLSCREEN_VS } from '../core/gl.js';
 import { clamp, lerp, smooth, norm, DEG } from '../core/math.js';
 import { sunPosition, evalSH, addSH, irradiance, hazePhase, HAZE_LOBES, HAZE_COLOR, HM, RAY, HR } from './atmosphere.js';
 import { WEATHER, settled, step, mistAt } from './air.js';
-import { CLOUD_LOOKUP, SECTORS, BANDS } from './clouds.js';
+import { CLOUD_LOOKUP, HEMI, SECTORS, BANDS } from './clouds.js';
 
 export { WEATHER };
 
@@ -16,7 +16,6 @@ const f = (x) => (Number.isInteger(x) ? x + '.0' : String(x));
 // ---- colour of the open sky by direction ----
 // The program declares  uniform vec4 uSunSky;  and calls g.sky.uniforms(u, renderer).
 export const SKY_LOOKUP = `
-#define SKY_MAP
 uniform sampler2D tSky; uniform vec3 uSkyGain, uSkyGlow, uSkyDark; // exposure and white balance; light of the city in the air; moonlit air
 uniform vec4 uVeil;                                                // colour of the air below a closed layer of clouds; how closed it is
 float hazePhase(float c) { return ${HAZE_LOBES.map(([w, g]) => `${f(w * (1 - g * g) / (4 * Math.PI))} / pow(${f(1 + g * g)} - ${f(2 * g)} * c, 1.5)`).join(' + ')}; }
@@ -31,16 +30,26 @@ vec3 underClouds(vec3 c, vec3 d) { return mix(c, uVeil.rgb + uSkyGlow * exp(-6.5
 vec3 airLight(vec3 d) { return underClouds(skyMap(d), d); }
 `;
 
+// ---- the finished sky with clouds, fog and mist, without the disc of the sun, as a small picture for everything that mirrors it ----
+// vec3 skyAt(d, rough): one read, blurred for rough surfaces.  The renderer binds tSkyPic for the light pass and the probe.
+const PICTURE = 256;                                               // texels across the upper half of the sky
+export const SKY_PICTURE = `${HEMI}
+uniform sampler2D tSkyPic;
+vec3 skyAt(vec3 d, float rough) { d = normalize(vec3(d.x, max(d.y, 0.0), d.z)); return textureLod(tSkyPic, hemiUv(d), clamp(7.3 + 2.0 * log2(max(rough, 0.05)), 0.0, 5.0)).rgb; }
+`;
+
 // ---- air between the camera and a point: haze, fog, mist over the river ----
 // vec4 airBetween(dir, dist): light added (rgb) and share of the light that passes (a).  For things drawn over the picture:  c = c * a + rgb.
 // fogBetween is the same without haze.
-// Needs COMMON, LIGHT and SKY_LOOKUP.
+// HAZE_LOOKUP needs COMMON, LIGHT and SKY_LOOKUP; FOG_LAYERS, which is a part of it, only COMMON.
 
-export const HAZE_LOOKUP = `
+export const FOG_LAYERS = `
 // Density of a layer that is even up to the height y0 and thins out above it over h metres: its sum over the height, and its mean along a ray.
 float layerSum(float y, float y0, float h) { float d = y - y0; return d < 0.0 ? d : h * (1.0 - exp(-d / h)); }
 float layerMean(float a, float b, float y0, float h) { float dy = b - a; return abs(dy) > 0.5 ? (layerSum(b, y0, h) - layerSum(a, y0, h)) / dy : exp(-max((a + b) * 0.5 - y0, 0.0) / h); }
 float sunInFog(float y) { return exp(-uFog2.x * (uFog2.z - layerSum(y, uFog2.y, uFog2.z)) / max(uSunDir.y, 0.06)); }   // direct light that reaches the height y
+`;
+export const HAZE_LOOKUP = `${FOG_LAYERS}
 // Fog is white, lit by the sky and by the sun, which shines through it when the layer is thin.
 vec4 fogBetween(vec3 dir, float dist) {
   float ya = uCam.y, yb = ya + dir.y * dist, mu = dot(dir, uSunDir.xyz);
@@ -82,6 +91,15 @@ void main() {
   o = vec4(applyClouds(c, underClouds(air, d), d, true), 1.0);
 }`;
 
+const PICTURE_FS = `${COMMON}${LIGHT}
+layout(location = 0) out vec4 o; uniform vec4 uSunSky;
+${SKY_LOOKUP}${CLOUD_LOOKUP}${HAZE_LOOKUP}
+void main() {
+  vec3 d = hemiDir(gl_FragCoord.xy / ${f(PICTURE)}), s = skyMap(d), c = applyClouds(s, underClouds(s, d), d, false);
+  if (uFog2.x + uFog.w > 1e-6) { vec4 m = fogBetween(d, 30000.0); c = c * m.a + m.rgb; }
+  o = vec4(min(c, vec3(500.0)), 1.0);
+}`;
+
 // ---- the brightest stars over Budapest, as points ----
 const STAR_VS = `${COMMON}${CLOUD_LOOKUP}
 layout(location = 0) in vec4 aStar; layout(location = 1) in float aHue; out vec3 vC;
@@ -111,11 +129,14 @@ const STARS = [
 ];
 
 const SKY_GAIN = 1.12;                                             // the model leaves out some light that is scattered many times
-const MOONLIGHT = [1.15e-5, 1.45e-5, 2.0e-5];                      // stronger than in reality, so that nights keep some shape
+// Light is measured in units of the sun above the air: 1 = 133 000 lux, as radiance 133 000 cd/m2 (times pi).  A lit street has about 20 lux = 1.5e-4,
+// a floodlit wall 15 cd/m2 = 1.1e-4, a lit window 150 cd/m2 = 1.1e-3 (see uNight.z).  At night the eye adapts to the lamps, not to the moon:
+const LAMP_LEVEL = 2.2e-5;                                         // gives an exposure of about 6000: windows bright, walls under floodlight normal, side streets dark
+// The moon and the night sky are about a hundred times stronger than in reality, so that nights keep some shape.
+const MOONLIGHT = [4.3e-5, 5.4e-5, 7.4e-5];
 const MOON_FROM = -0.028, CLOUD_MOON_FROM = -0.075;                // height of the sun (radians) below which the moon lights the city, the clouds
-const CITY_GLOW = [2.2e-6, 1.6e-6, 1.05e-6], DARK_SKY = [0.60e-6, 0.98e-6, 1.9e-6];     // light in the air above the city, near the horizon; moonlit air
+const CITY_GLOW = [8.1e-6, 5.9e-6, 3.9e-6], DARK_SKY = [2.2e-6, 3.6e-6, 7.0e-6];     // light in the air above the city, near the horizon; moonlit air
 const LAMP_COLOR = [1.35, 0.95, 0.55];                             // colour of the light that lit streets send up
-const LAMP_LEVEL = 4.5e-6;                                         // brightness of a street under lamps, until the lamps report it (g.sky.lamps)
 const NOON = 0.095, KEY = 0.80;                                    // brightness of a street in full sun, and what the exposure makes of it
 const GOLD = [1.04, 0.92, 0.80];                                   // the tone curve turns bright orange light into lemon yellow; this keeps low sun golden
 
@@ -125,13 +146,15 @@ export class Sky {
     const gl = g.gpu.gl;
     this.prog = g.gpu.program('sky', FULLSCREEN_VS, SKY_FS);
     this.stars = g.gpu.program('stars', STAR_VS, STAR_FS);
+    this.small = g.gpu.program('skyPicture', FULLSCREEN_VS, PICTURE_FS);
+    this.picture = g.gpu.texture({ format: gl.RGBA16F, w: PICTURE, h: PICTURE, levels: 6, filter: gl.LINEAR_MIPMAP_LINEAR }); this.pictureFb = g.gpu.target([this.picture]);
     this.W = W; this.H = H;
     this.tex = g.gpu.texture({ format: gl.RGBA16F, w: W, h: 2 * H });
     this.worker = new Worker(new URL('./atmosphere_worker.js', import.meta.url), { type: 'module' });
     this.worker.onmessage = (e) => this.receive(e.data);
     this.worker.onerror = (e) => { throw new Error('Sky worker: ' + e.message); };
     this.asked = null; this.busy = false; this.state = null;       // state: what is shown now; next: where it goes
-    this.exposure = 1; this.trim = 1; this.metered = null;
+    this.exposure = 1; this.trim = 1; this.metered = null; this.indoor = 0;
     this.lamps = null;                                             // brightness of the streets under lamps around the camera, set by the lamps
     const v = new Float32Array(STARS.flatMap(([ra, dec, m, hue]) => { const a = ra * 15 * DEG, d = dec * DEG; return [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d), m, hue]; }));
     const b = g.gpu.buffer(v);
@@ -241,14 +264,23 @@ export class Sky {
   }
 
   // Exposure from the light that falls on a street, so it does not jump with the direction of view; what the picture shows corrects it slowly and only a little.
+  // g.sky.indoor (0..1, set by the interiors) lets it open much further and faster, for rooms on a sunny day.
   expose(light, dt, snap) {
     const e = (light.zenith[1] + light.direct[1] / Math.PI * Math.max(light.dir[1], 0.12) * (0.25 + 0.75 * light.share)) * 0.30 + light.lamps;
     // like the eye and a good photographer, the exposure follows the light but not all the way: rain is a stop darker than the sun, dusk 2, night 2.7
     const less = Math.max(0, Math.log2(NOON / Math.max(e, 1e-8))), base = KEY * (1 + 0.45 * this.g.air.snow * light.grey) * (1 - 0.22 * this.g.air.rain) / Math.max(e, 1e-8) * Math.pow(2, -3 * (1 - Math.exp(-less / 6)));   // snow must look white, rain gloomy
-    if (this.metered !== null && !snap) this.trim = clamp(this.trim * Math.pow(2, clamp(Math.log2(0.25) - this.metered, -1, 1) * dt * 0.08), 0.88, 1.18);   // a quarter of a stop at most, over some seconds
+    if (this.metered !== null && !snap) this.trim = clamp(this.trim * Math.pow(2, clamp(Math.log2(0.25) - this.metered, -1, 1) * dt * lerp(0.08, 1.2, this.indoor)), 0.88, lerp(1.18, 60, this.indoor));   // outside a quarter of a stop at most, over some seconds
     const want = base * this.trim;
     this.exposure = snap ? want : Math.exp(lerp(Math.log(want), Math.log(this.exposure), Math.exp(-dt * 2)));
     return this.exposure;
+  }
+
+  // The small picture of the sky for this frame, before the probe and the light pass need it.
+  prepare(r) {
+    const { gpu } = this.g, gl = gpu.gl; gpu.depthTest(false, false); gl.disable(gl.BLEND);
+    gpu.bindTarget(this.pictureFb, PICTURE, PICTURE); const u = gpu.use(this.small);
+    gpu.bind(1, this.tex); gl.uniform1i(u.tSky, 1); this.uniforms(u, r); this.g.clouds.uniforms(u, 2); gpu.fullscreen();
+    gpu.bind(1, this.picture); gl.generateMipmap(gl.TEXTURE_2D); gpu.depthTest(true);
   }
 
   draw(r) {

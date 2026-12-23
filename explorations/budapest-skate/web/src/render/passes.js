@@ -1,8 +1,9 @@
 // Full-screen shaders: ambient occlusion, light, temporal upscaling, bloom, tone curve.
 import { COMMON, GBUFFER_IN, LIGHT, SHADOW, TONE } from '../core/glsl.js';
-import { SKY_LOOKUP, HAZE_LOOKUP } from './sky.js';
-import { CLOUD_PLANE, CLOUD_LOOKUP } from './clouds.js';
+import { SKY_LOOKUP, SKY_PICTURE, HAZE_LOOKUP, FOG_LAYERS } from './sky.js';
+import { CLOUD_PLANE } from './clouds.js';
 import { SURFACE_WEATHER } from './weather.js';
+import { REFLECT } from './reflect_glsl.js';
 
 export { SKY_LOOKUP };
 
@@ -53,20 +54,14 @@ void main() {
 }`;
 
 // ---- light ----
-// Hooks for other modules: LAMPS (light of the street lamps), EXTRA (anything else added to the light of a point).
-export const lightFs = ({ lampsDecl = '', lamps = 'vec3(0.0)', reflectDecl = '', reflect = 'openSky(r, s.rough, sky, ground)' } = {}) => `${COMMON}${GBUFFER_IN}${LIGHT}${SHADOW}
+// lamps: {glsl} with a function lampLight(world, normal), from lamps.js.  reflect: the probe and the marched reflections, from reflect.js.
+// With PROBE defined (the number of pixels of a side) the same shader lights the probe.
+export const lightFs = ({ lamps = null, reflect = null } = {}) => `${COMMON}${GBUFFER_IN}${LIGHT}${SHADOW}
 in vec2 vUv; layout(location = 0) out vec4 o;
-uniform sampler2D tAo; uniform vec4 uHalf; uniform vec4 uSunSky; uniform sampler2D tCloudShadow; uniform vec4 uCloudMap;
-${SKY_LOOKUP}${HAZE_LOOKUP}${CLOUD_LOOKUP}${SURFACE_WEATHER}
-// What a surface mirrors when nothing better is known: the sky above a skyline of even height, and house walls below it.
-// open: share of the sky that is visible; for a skyline at the angle e that is the square of cos(e).
-vec3 openSky(vec3 r, float rough, float open, vec3 ground) {
-  float line = sqrt(max(1.0 - open, 0.0)), soft = 0.10 + 0.6 * rough; vec3 c = skyIrradiance(r);
-  if (rough < 0.55) { vec3 d = normalize(vec3(r.x, max(r.y, 0.01), r.z)); vec4 m = cloudsAt(d, false); c = mix(skyMap(d) * m.a + m.rgb, c, smoothstep(0.2, 0.55, rough)); }
-  return mix(ground * 0.17, c, smoothstep(line - soft, line + soft, r.y + soft * 0.5));
-}
-${lampsDecl}
-${reflectDecl}
+uniform sampler2D tAo; uniform vec4 uHalf; uniform sampler2D tCloudShadow; uniform vec4 uCloudMap;
+${SKY_PICTURE}${FOG_LAYERS}${SURFACE_WEATHER}
+${lamps ? lamps.glsl : ''}
+${reflect ? REFLECT : ''}
 float aoAt(vec2 uv, float z) {                                     // half resolution, weighted by depth
   vec2 p = uv * uHalf.xy - 0.5; ivec2 b = ivec2(floor(p)); vec2 f = fract(p); float s = 0.0, w = 1e-4;
   for (int i = 0; i < 4; i++) { ivec2 k = ivec2(i & 1, i >> 1); vec2 a = texelFetch(tAo, clamp(b + k, ivec2(0), ivec2(uHalf.xy) - 1), 0).rg;
@@ -76,8 +71,13 @@ float aoAt(vec2 uv, float z) {                                     // half resol
 void main() {
   ivec2 px = ivec2(gl_FragCoord.xy);
   float d = texelFetch(tDepth, px, 0).r;
-  if (d == SKY_DEPTH) discard;                                     // the sky is drawn by its own pass
+#ifdef PROBE
+  vec2 uv = gl_FragCoord.xy / PROBE;
+  if (d == SKY_DEPTH) { o = vec4(skyAt(relPos(uv, d), 0.0), 1.0); return; }
+#else
   vec2 uv = gl_FragCoord.xy * uRes.zw;
+  if (d == SKY_DEPTH) discard;                                     // the sky is drawn by its own pass
+#endif
   Surface s = readSurface(px);
   vec3 glow = texelFetch(tG3, px, 0).rgb;
   if (s.model == MODEL_UNLIT) { o = vec4(glow, 1.0); return; }
@@ -85,7 +85,12 @@ void main() {
   float dist = length(rel), z = viewZ(d), noise = ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0));
   vec3 l = uSunDir.xyz, h = normalize(l + v);
   weatherSurface(s, world, l, v, dist);                            // rain and snow change the surface itself
-  float ao = min(s.ao, aoAt(uv, z)), sky = s.sky; vec3 n = s.normal;
+#ifdef PROBE
+  float ao = s.ao, sky = s.sky;
+#else
+  float ao = min(s.ao, aoAt(uv, z)), sky = s.sky;
+#endif
+  vec3 n = s.normal;
   float nl = dot(n, l), nv = max(dot(n, v), 0.02), nh = saturate(dot(n, h)), vh = saturate(dot(v, h));
   vec3 f0 = mix(vec3(s.model == MODEL_GLASS ? 0.06 : 0.04), s.albedo, s.metal), diff = s.albedo * (1.0 - s.metal);
   float a = max(s.rough * s.rough, 0.002);
@@ -107,12 +112,12 @@ void main() {
   vec3 multi = max(vec3(ao), ((ao * (2.0404 * s.albedo - 0.3324) + (-4.7951 * s.albedo + 0.6417)) * ao + (2.7552 * s.albedo + 0.6903)) * ao);
   c += diff * amb * multi;
   // reflections
-  vec3 r = reflect(-v, n); r = normalize(mix(r, n, a)); float so = saturate(pow(nv + ao, exp2(-16.0 * s.rough - 1.0)) - 1.0 + ao);
+  vec3 r = reflect(-v, n); if (s.model == MODEL_WATER) r.y = abs(r.y) + 0.004; r = normalize(mix(r, n, a)); float so = saturate(pow(nv + ao, exp2(-16.0 * s.rough - 1.0)) - 1.0 + ao);
   float occ = mix(1.0, so, s.rough) * mix(1.0, saturate(sky * 1.4), smoothstep(-0.2, 0.7, r.y) < 0.99 ? 0.75 : 0.4);
-  vec3 env = ${reflect};
+  vec3 env = ${reflect ? 'environment(rel, dist, n, r, s.rough, sky, s.model, noise)' : 'skyAt(r, s.rough)'};
   c += env * envBRDF(f0, s.rough, nv) * occ;
   if (nl > 0.0) c += sun * PI * (min(D_GGX(a, nh) * V_SmithFast(a, nv, nl), 60.0) * F_Schlick(f0, vh) * nl + sparkle * 1.6);
-  c += diff * (${lamps});
+  ${lamps ? 'c += diff * lampLight(world, n) * mix(1.0, ao, 0.7);' : ''}
   c += glow;
   o = vec4(c, 1.0);
 }`;
