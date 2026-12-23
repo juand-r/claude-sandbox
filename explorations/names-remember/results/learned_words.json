@@ -1,0 +1,643 @@
+{
+ "ringfort or enclosure": {
+  "townlands_with": 21776,
+  "more": [
+   {
+    "string": "^LIS",
+    "townlands": 1085,
+    "with_monument": 833,
+    "expected": 539.1,
+    "ratio": 1.55,
+    "z": 19.7,
+    "irish_word": "lios",
+    "examples": [
+     "LISSANISKA",
+     "COOLE or LISNAGOMMAN",
+     "LISSANARD WEST"
+    ]
+   },
+   {
+    "string": "RATH",
+    "townlands": 791,
+    "with_monument": 517,
+    "expected": 391.5,
+    "ratio": 1.32,
+    "z": 9.9,
+    "irish_word": "rath",
+    "examples": [
+     "RATHKENNY",
+     "RATHMALODE",
+     "RATHSTEWART"
+    ]
+   },
+   {
+    "string": "CASHEL",
+    "townlands": 123,
+    "with_monument": 87,
+    "expected": 51.6,
+    "ratio": 1.69,
+    "z": 7.4,
+    "irish_word": "caiseal",
+    "examples": [
+     "CASHEL NORTH",
+     "CASHEL",
+     "NEWTOWN KILCASHEL"
+    ]
+   },
+   {
+    "string": "CAHER",
+    "townlands": 315,
+    "with_monument": 231,
+    "expected": 179.4,
+    "ratio": 1.29,
+    "z": 6.6,
+    "irish_word": "cathair",
+    "examples": [
+     "CAHERNACREEVY",
+     "CAHERNAMONA",
+     "CAHERMORRIS"
+    ]
+   }
+  ],
+  "fewer": [
+   {
+    "string": "^COMMON",
+    "townlands": 257,
+    "with_monument": 29,
+    "expected": 76.6,
+    "ratio": 0.38,
+    "z": 7.6,
+    "irish_word": "coimin",
+    "examples": [
+     "COMMONS",
+     "BALLYNAHOW COMMONS",
+     "CLOONKEEGHAN COMMONS"
+    ]
+   },
+   {
+    "string": "^DER",
+    "townlands": 1069,
+    "with_monument": 324,
+    "expected": 423.1,
+    "ratio": 0.77,
+    "z": 6.9,
+    "irish_word": "doire",
+    "examples": [
+     "DERRYKEEL",
+     "DERRINTOGHER",
+     "DERREENTUNNY"
+    ]
+   }
+  ]
+ },
+ "church or church site": {
+  "townlands_with": 4094,
+  "more": [
+   {
+    "string": "^KIL",
+    "townlands": 2689,
+    "with_monument": 762,
+    "expected": 246.9,
+    "ratio": 3.09,
+    "z": 35.1,
+    "irish_word": "cill",
+    "examples": [
+     "KILCLEHAUN",
+     "KILLEEN",
+     "KILGOBNET"
+    ]
+   },
+   {
+    "string": "EMPLE",
+    "townlands": 121,
+    "with_monument": 83,
+    "expected": 11.9,
+    "ratio": 6.99,
+    "z": 22.4,
+    "irish_word": "teampall",
+    "examples": [
+     "CURRAGHTEMPLE",
+     "KNOCKATEMPLE",
+     "TEMPLEUSQUE"
+    ]
+   },
+   {
+    "string": "^CHU",
+    "townlands": 68,
+    "with_monument": 45,
+    "expected": 4.4,
+    "ratio": 10.21,
+    "z": 20.4,
+    "irish_word": "teampaill",
+    "examples": [
+     "CHURCHQUARTER",
+     "CHURCHQUARTER",
+     "CHURCHTOWN"
+    ]
+   },
+   {
+    "string": "GLEB",
+    "townlands": 404,
+    "with_monument": 93,
+    "expected": 15.4,
+    "ratio": 6.03,
+    "z": 20.4,
+    "irish_word": "ghleib",
+    "examples": [
+     "GLEBE",
+     "CARN BEG GLEBE",
+     "INCHFARRANNAGLERAGH GLEBE"
+    ]
+   },
+   {
+    "string": "^TOWNP",
+    "townlands": 47,
+    "with_monument": 25,
+    "expected": 4.6,
+    "ratio": 5.48,
+    "z": 10.3,
+    "irish_word": "pairceanna",
+    "examples": [
+     "TOWNPARKS (4th Division)",
+     "TOWNPARKS",
+     "TOWNPARKS"
+    ]
+   },
+   {
+    "string": "^DONA",
+    "townlands": 35,
+    "with_monument": 18,
+    "expected": 3.8,
+    "ratio": 4.68,
+    "z": 7.8,
+    "irish_word": "domhnach",
+    "examples": [
+     "DONARD MOUNTAIN",
+     "DONAGHCUMPER",
+     "DONAGHPATRICK"
+    ]
+   }
+  ],
+  "fewer": []
+ },
+ "monastery or friary": {
+  "townlands_with": 371,
+  "more": [
+   {
+    "string": "ABBEY",
+    "townlands": 88,
+    "with_monument": 53,
+    "expected": 0.6,
+    "ratio": 84.62,
+    "z": 52.4,
+    "irish_word": "mainistreach",
+    "examples": [
+     "SHELTON ABBEY",
+     "ABBEYLANDS",
+     "CAHERABBEY UPPER"
+    ]
+   },
+   {
+    "string": "PARKS",
+    "townlands": 71,
+    "with_monument": 12,
+    "expected": 0.5,
+    "ratio": 23.42,
+    "z": 11.5,
+    "irish_word": "pairceanna",
+    "examples": [
+     "TOWNPARKS (4th Division)",
+     "TOWNPARKS",
+     "TOWNPARKS"
+    ]
+   },
+   {
+    "string": "RIA",
+    "townlands": 72,
+    "with_monument": 11,
+    "expected": 0.5,
+    "ratio": 21.71,
+    "z": 10.5,
+    "irish_word": "mbrathar",
+    "examples": [
+     "FRIARSTOWN",
+     "FRIARSTOWN",
+     "FRIARSPARK"
+    ]
+   }
+  ],
+  "fewer": []
+ },
+ "holy well": {
+  "townlands_with": 2395,
+  "more": [
+   {
+    "string": "^TOBER",
+    "townlands": 120,
+    "with_monument": 46,
+    "expected": 5.7,
+    "ratio": 8.05,
+    "z": 17.4,
+    "irish_word": "tobar",
+    "examples": [
+     "TOBERACREGGAUN",
+     "TOBERANANIA",
+     "TOBERNAVEAN"
+    ]
+   },
+   {
+    "string": "^KIL",
+    "townlands": 2688,
+    "with_monument": 294,
+    "expected": 139.6,
+    "ratio": 2.11,
+    "z": 13.6,
+    "irish_word": "cill",
+    "examples": [
+     "KILCLEHAUN",
+     "KILLEEN",
+     "KILGOBNET"
+    ]
+   },
+   {
+    "string": "WELL",
+    "townlands": 69,
+    "with_monument": 18,
+    "expected": 3.1,
+    "ratio": 5.73,
+    "z": 8.7,
+    "irish_word": "tobar",
+    "examples": [
+     "COLDWELLS",
+     "WELLINGTON",
+     "DISWELLSTOWN"
+    ]
+   },
+   {
+    "string": "^ABB",
+    "townlands": 72,
+    "with_monument": 17,
+    "expected": 3.1,
+    "ratio": 5.51,
+    "z": 8.2,
+    "irish_word": "mainistreach",
+    "examples": [
+     "SHELTON ABBEY",
+     "ABBEYLANDS",
+     "ABBEYLANDS"
+    ]
+   },
+   {
+    "string": "^TEMPLE",
+    "townlands": 74,
+    "with_monument": 17,
+    "expected": 4.2,
+    "ratio": 4.02,
+    "z": 6.5,
+    "irish_word": "teampall",
+    "examples": [
+     "TEMPLEUSQUE",
+     "TEMPLENACROHA",
+     "MOUNT TEMPLE"
+    ]
+   }
+  ],
+  "fewer": []
+ },
+ "castle": {
+  "townlands_with": 3214,
+  "more": [
+   {
+    "string": "CASTL",
+    "townlands": 492,
+    "with_monument": 281,
+    "expected": 44.8,
+    "ratio": 6.27,
+    "z": 38.5,
+    "irish_word": "caislean",
+    "examples": [
+     "BALLAGHMOON CASTLE",
+     "CASTLEHYDE",
+     "NEWCASTLE"
+    ]
+   },
+   {
+    "string": "^MOAT",
+    "townlands": 32,
+    "with_monument": 20,
+    "expected": 2.5,
+    "ratio": 7.87,
+    "z": 11.8,
+    "irish_word": "mota",
+    "examples": [
+     "MOATPARK",
+     "MOATQUARTER",
+     "MOATFARRELL"
+    ]
+   },
+   {
+    "string": "^DUN",
+    "townlands": 249,
+    "with_monument": 62,
+    "expected": 20.8,
+    "ratio": 2.98,
+    "z": 10.0,
+    "irish_word": "dun",
+    "examples": [
+     "DUNEEL",
+     "DUNDAREIRKE",
+     "DUNGARVAN"
+    ]
+   },
+   {
+    "string": "DEM",
+    "townlands": 280,
+    "with_monument": 74,
+    "expected": 29.1,
+    "ratio": 2.55,
+    "z": 9.1,
+    "irish_word": "dimein",
+    "examples": [
+     "CAPPARD DEMESNE",
+     "ACLARE HOUSE DEMESNE",
+     "KILRUDDERY DEMESNE EAST"
+    ]
+   },
+   {
+    "string": "^TOWN",
+    "townlands": 67,
+    "with_monument": 22,
+    "expected": 5.6,
+    "ratio": 3.9,
+    "z": 7.5,
+    "irish_word": "pairceanna",
+    "examples": [
+     "TOWNPARKS (4th Division)",
+     "TOWNPARKS",
+     "TOWNPARKS"
+    ]
+   }
+  ],
+  "fewer": [
+   {
+    "string": "EEN",
+    "townlands": 3336,
+    "with_monument": 94,
+    "expected": 187.1,
+    "ratio": 0.5,
+    "z": 7.2,
+    "irish_word": "goirtin",
+    "examples": [
+     "CLOONEEN",
+     "CLONKEEN",
+     "GURTEEN"
+    ]
+   }
+  ]
+ },
+ "megalithic tomb": {
+  "townlands_with": 1349,
+  "more": [],
+  "fewer": []
+ },
+ "standing stone": {
+  "townlands_with": 2720,
+  "more": [],
+  "fewer": []
+ },
+ "cairn": {
+  "townlands_with": 975,
+  "more": [
+   {
+    "string": "CARN",
+    "townlands": 202,
+    "with_monument": 21,
+    "expected": 4.5,
+    "ratio": 4.72,
+    "z": 8.1,
+    "irish_word": "carn",
+    "examples": [
+     "CARN",
+     "CARN BEG GLEBE",
+     "ARDCARN"
+    ]
+   }
+  ],
+  "fewer": []
+ },
+ "barrow or mound": {
+  "townlands_with": 3224,
+  "more": [],
+  "fewer": []
+ },
+ "souterrain": {
+  "townlands_with": 3362,
+  "more": [
+   {
+    "string": "^LIS",
+    "townlands": 1085,
+    "with_monument": 143,
+    "expected": 83.3,
+    "ratio": 1.72,
+    "z": 7.3,
+    "irish_word": "lios",
+    "examples": [
+     "LISSANISKA",
+     "COOLE or LISNAGOMMAN",
+     "LISSANARD WEST"
+    ]
+   }
+  ],
+  "fewer": []
+ },
+ "children's burial ground": {
+  "townlands_with": 1352,
+  "more": [
+   {
+    "string": "KIL",
+    "townlands": 3101,
+    "with_monument": 168,
+    "expected": 89.4,
+    "ratio": 1.88,
+    "z": 8.9,
+    "irish_word": "cill",
+    "examples": [
+     "KILCLEHAUN",
+     "KILLEEN",
+     "TINNAKILL"
+    ]
+   }
+  ],
+  "fewer": []
+ },
+ "crannog": {
+  "townlands_with": 660,
+  "more": [
+   {
+    "string": "LOUGH",
+    "townlands": 620,
+    "with_monument": 29,
+    "expected": 7.9,
+    "ratio": 3.65,
+    "z": 7.7,
+    "irish_word": "loch",
+    "examples": [
+     "CARROWNLOUGH",
+     "LOUGHROS",
+     "LOUGHRUSHEEN"
+    ]
+   }
+  ],
+  "fewer": []
+ },
+ "mill": {
+  "townlands_with": 736,
+  "more": [
+   {
+    "string": "MIL",
+    "townlands": 252,
+    "with_monument": 22,
+    "expected": 3.4,
+    "ratio": 6.56,
+    "z": 10.3,
+    "irish_word": "mhuilinn",
+    "examples": [
+     "BARKMILL",
+     "MILLTOWN",
+     "MILLEENNAGUN"
+    ]
+   },
+   {
+    "string": "PARKS",
+    "townlands": 71,
+    "with_monument": 10,
+    "expected": 1.0,
+    "ratio": 9.99,
+    "z": 9.0,
+    "irish_word": "pairceanna",
+    "examples": [
+     "TOWNPARKS (4th Division)",
+     "TOWNPARKS",
+     "TOWNPARKS"
+    ]
+   }
+  ],
+  "fewer": []
+ },
+ "bridge": {
+  "townlands_with": 455,
+  "more": [
+   {
+    "string": "PARKS",
+    "townlands": 71,
+    "with_monument": 9,
+    "expected": 0.6,
+    "ratio": 14.97,
+    "z": 8.4,
+    "irish_word": "pairceanna",
+    "examples": [
+     "TOWNPARKS (4th Division)",
+     "TOWNPARKS",
+     "TOWNPARKS"
+    ]
+   }
+  ],
+  "fewer": []
+ },
+ "wayside or high cross": {
+  "townlands_with": 1032,
+  "more": [
+   {
+    "string": "PARKS",
+    "townlands": 71,
+    "with_monument": 12,
+    "expected": 1.3,
+    "ratio": 9.0,
+    "z": 9.4,
+    "irish_word": "pairceanna",
+    "examples": [
+     "TOWNPARKS (4th Division)",
+     "TOWNPARKS",
+     "TOWNPARKS"
+    ]
+   },
+   {
+    "string": "^KIL",
+    "townlands": 2689,
+    "with_monument": 126,
+    "expected": 57.0,
+    "ratio": 2.21,
+    "z": 9.4,
+    "irish_word": "cill",
+    "examples": [
+     "KILCLEHAUN",
+     "KILLEEN",
+     "KILGOBNET"
+    ]
+   },
+   {
+    "string": "LEBE",
+    "townlands": 428,
+    "with_monument": 24,
+    "expected": 6.3,
+    "ratio": 3.79,
+    "z": 7.2,
+    "irish_word": "ghleib",
+    "examples": [
+     "GLEBE",
+     "CARN BEG GLEBE",
+     "INCHFARRANNAGLERAGH GLEBE"
+    ]
+   },
+   {
+    "string": "^INI",
+    "townlands": 70,
+    "with_monument": 11,
+    "expected": 2.2,
+    "ratio": 5.02,
+    "z": 6.4,
+    "irish_word": "inis",
+    "examples": [
+     "INISHLYRE",
+     "INISHLOUNAGHT",
+     "INISHFREE UPPER"
+    ]
+   },
+   {
+    "string": "^ISLAN",
+    "townlands": 179,
+    "with_monument": 15,
+    "expected": 3.4,
+    "ratio": 4.42,
+    "z": 6.5,
+    "irish_word": "oilean",
+    "examples": [
+     "ISLAND",
+     "EIGHTER ISLAND",
+     "ISLAND DROMAGH"
+    ]
+   }
+  ],
+  "fewer": []
+ },
+ "ancient road": {
+  "townlands_with": 682,
+  "more": [
+   {
+    "string": "EAD",
+    "townlands": 144,
+    "with_monument": 9,
+    "expected": 1.4,
+    "ratio": 6.31,
+    "z": 6.6,
+    "irish_word": "moinear",
+    "examples": [
+     "ATHLONE and BIGMEADOW",
+     "ROSSANENY (Reade)",
+     "MEADSTOWN"
+    ]
+   }
+  ],
+  "fewer": []
+ }
+}

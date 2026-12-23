@@ -28,3 +28,11 @@
   Checked on the H2 data: fast interval [1.09, 1.85], 200 full refits
   [1.14, 1.82]. (An earlier version of this note claimed agreement with a slow
   run that had in fact timed out without output. Corrected.)
+- Word learning (exploratory, `src/learn_words.py`): from spellings and monument
+  positions alone, with area and local density accounted for, the strings that mark
+  ringforts are LIS, RATH, CASHEL and CAHER and no others pass the threshold.
+  Churches: KIL, TEMPLE, CHURCH, GLEBE, TOWNP, DONAGH. Holy wells: TOBER first.
+  Castles: CASTLE, MOAT, DUN, DEMESNE, TOWN. Cairns: CARN. DERRY (oak wood) and
+  COMMONS mark fewer ringforts than expected. Oddities kept as they are: PARKS
+  (town parks beside towns) and EAD (meadow) for ancient roads. Nothing passed for
+  megalithic tombs, standing stones, or barrows and mounds.
