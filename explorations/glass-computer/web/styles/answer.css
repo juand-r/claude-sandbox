@@ -15,6 +15,7 @@
 .answer .said { font-size: 25px; line-height: 1.24; font-weight: 500; text-wrap: balance; }
 .answer .said.long { font-size: 19px; line-height: 1.32; }
 .answer .said.waiting { font-weight: 400; }
+.answer .meaning { margin: 2px 0 10px; font-size: 14px; color: var(--ink2); }
 .answer .also { margin-top: 12px; font-size: 14px; color: var(--ink2); }
 .answer .follow { display: flex; text-wrap: balance; font-size: 15px; line-height: 1.25; align-items: center; gap: 8px; min-height: 40px; margin-top: 12px; font-weight: 500; color: var(--amber); text-align: left; }
 .answer figure { width: 130px; margin: 0; }
@@ -71,7 +72,7 @@ body[data-lens=answer] #intro { opacity: 0; }
 .sign b { display: block; font: 500 19px/1.28 Plate; }
 .sign small { display: block; margin-top: 5px; font: 400 14px/1.35 Plate; color: var(--ink2); }
 .sign code { font: 400 .88em Code; }
-.sign-line { background: var(--ink); }
+.sign-line { width: 1px; height: 1px; transform-origin: 0 0; background: var(--ink); }
 .sign-ring { width: 20px; height: 20px; margin: -10px; border: 1.5px solid var(--ink); border-radius: 50%; }
 
 /* During the flight its controls stand where those of time stand otherwise. */

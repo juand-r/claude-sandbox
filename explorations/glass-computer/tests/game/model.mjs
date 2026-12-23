@@ -10,24 +10,27 @@
 export const TITLE = 0, PLAYING = 1, PAUSED = 2, ENDED = 3;
 export const COLS = 10, ROWS = 18, KINDS = 7;
 
-const LEFT = 1, RIGHT = 2, DOWN = 4, TURN = 8, DROP = 16, START = 32;
+const LEFT = 1, RIGHT = 2, DOWN = 4, TURN = 8, DROP = 16, START = 32, SIDEWAYS = LEFT | RIGHT;
 const FIRST_REPEAT = 11, NEXT_REPEAT = 3;          // ticks
 const HURRY = 3, REST = 20;                        // ticks
+/** Where a piece goes when it is turned: [squares to the right, rows down], the first place with room counts. */
+const STEPS = [[0, 0], [1, 0], [-1, 0], [2, 0], [-2, 0], [0, -1], [0, -2]];
 const WHITE = 14, PER_PAIR = 2;                    // ticks: full rows are white, then two columns at a time come down
 export const FLASH = WHITE + PER_PAIR * COLS / 2;
-const SHINE = 8;                                   // what the board says about a square in a full row
+const SHINE = 8;                                   // the look of a square in a full row
 const TICKS_PER_ROW = [48, 41, 35, 30, 25, 21, 18, 15, 12, 10, 8, 7, 6, 5, 4];      // level 1, 2, 3 ...
 const POINTS = [0, 10, 30, 60, 100], MOST_POINTS = 99999, ROWS_PER_LEVEL = 8;
 
 // The sounds, the least important one first: [hertz, ticks] of every note.
 const C4 = 262, D4 = 294, E4 = 330, G4 = 392, C5 = 523, E5 = 659, G5 = 784;
-const [MOVE_SOUND, TURN_SOUND, LAND_SOUND, ROW_SOUND, LEVEL_SOUND, END_SOUND] = [1, 2, 3, 4, 5, 6];
-const SOUNDS = [
+const [MOVE_SOUND, TURN_SOUND, LAND_SOUND, ROW_SOUND, FOUR_SOUND, LEVEL_SOUND, END_SOUND] = [1, 2, 3, 4, 5, 6, 7];
+export const SOUNDS = [
   [],                                              // silence
-  [[181, 1]],
-  [[C4, 1], [E4, 1]],
-  [[116, 1], [87, 2]],
+  [[181, 2]],
+  [[C4, 2], [E4, 2]],
+  [[116, 2], [87, 2]],
   [[C4, 4], [E4, 4], [G4, 4], [C5, 8]],
+  [[C4, 3], [E4, 3], [G4, 3], [C5, 3], [E5, 9]],
   [[G4, 5], [C5, 5], [E5, 5], [G5, 9]],
   [[G4, 8], [E4, 8], [D4, 8], [C4, 16]],
 ];
@@ -73,25 +76,28 @@ const emptyRow = () => Array(COLS).fill(0);
 export class Model {
   mode = TITLE; score = 0; best = 0; lines = 0; level = 0;
   kind = 0; turns = 0; column = 0; row = 0; next_kind = 0; waited = 0; hurry = 0;
-  flash = 0;                                       // ticks until the full rows are gone
-  rows = Array.from({ length: ROWS }, emptyRow);
+  flash = 0;                                       // ticks until the full rows are gone from the screen
+  rows = Array.from({ length: ROWS }, emptyRow);   // the board
+  before = null;                                   // the board with the full rows, while they are on the screen
+  mustPause = false;                               // start was pressed during a flash
   events = [];                                     // what happened in the last round, for the tests
   hertz = 0;                                       // the tone that is heard now, 0 is silence
   playing = 0; notes = [];                         // the number of the present sound, and its tones in the ticks to come
 
   isStarting = false;                              // start was pressed, but the first piece is not there yet
   keys = 0;                                        // in the round before
-  held = 0;                                        // rounds since left or right went down
+  side = 0;                                        // left or right: the one that acts again and again
+  held = 0;                                        // rounds since it went down
 
-  get board() { return this.shown.flat(); }
+  get board() { return this.rows.flat(); }
 
-  /** What lies on the squares. Full rows first shine, then the columns come down, the two in
+  /** What the screen shows of the board. Full rows first shine, then the columns come down, the two in
    *  the middle first and the two at the sides last. */
   get shown() {
     if (this.flash === 0) return this.rows;
-    const since = FLASH - this.flash, down = since < WHITE ? 0 : 1 + Math.floor((since - WHITE) / PER_PAIR), after = this.withoutFullRows();
+    const since = FLASH - this.flash, down = since < WHITE ? 0 : 1 + Math.floor((since - WHITE) / PER_PAIR);
     const isDown = x => Math.abs(x - (COLS - 1) / 2) < down;
-    return this.rows.map((row, y) => row.map((pane, x) => isDown(x) ? after[y][x] : isFull(row) ? SHINE : pane));
+    return this.before.map((row, y) => row.map((pane, x) => isDown(x) ? this.rows[y][x] : isFull(row) ? SHINE : pane));
   }
 
   withoutFullRows() {
@@ -106,26 +112,37 @@ export class Model {
     const pressed = this.look(keys), isStart = (pressed & START) !== 0;
     if (this.mode === TITLE || this.mode === ENDED) {
       if (isStart) this.prepare(seed);
-    } else if (this.mode === PLAYING && isStart) {
+    } else if (this.mode === PAUSED) {             // from the next tick on
+      if (isStart) { this.mode = PLAYING; this.events.push("go on"); }
+    } else if (this.flash > 0) {
+      if (isStart) { this.mustPause = true; this.events.push("start in a flash"); }
+      this.shineOn();
+    } else if (isStart || this.mustPause) {
       this.mode = PAUSED;
-      this.events.push(this.flash > 0 ? "pause in a flash" : "pause");
-    } else if (this.mode === PLAYING) {
+      this.mustPause = false;
+      this.events.push("pause");
+    } else {
       this.goOn(pressed);
-    } else if (isStart) {                          // from the next tick on
-      this.mode = PLAYING;
-      this.events.push("go on");
     }
   }
 
-  /** The keys that act now: those that went down, and left and right again and again while they are held. */
+  /** The keys that act now: those that went down, and left or right again and again while it is
+   *  held. Of the two the one that was pressed last counts. When it is let go, it is the other's turn. */
   look(keys) {
     let pressed = 0;
     for (const key of [LEFT, RIGHT, DOWN, TURN, DROP, START]) if (keys & key && !(this.keys & key)) pressed |= key;
     this.keys = keys;
-    const sideways = keys & (LEFT | RIGHT);
-    this.held = pressed & (LEFT | RIGHT) ? 0 : this.held + (sideways ? 1 : 0);
-    const since = this.held - FIRST_REPEAT;
-    if (sideways && since >= 0 && since % NEXT_REPEAT === 0) { pressed |= sideways; this.events.push("repeat"); }
+    if (pressed & SIDEWAYS) {
+      this.side = pressed & SIDEWAYS;
+      this.held = 0;
+    } else if (keys & this.side) {
+      this.held += 1;
+      const since = this.held - FIRST_REPEAT;
+      if (since >= 0 && since % NEXT_REPEAT === 0) { pressed |= keys & this.side; this.events.push("repeat"); }
+    } else {
+      this.side = keys & SIDEWAYS;
+      if (this.side) this.events.push("the other key's turn");
+    }
     return pressed;
   }
 
@@ -155,24 +172,23 @@ export class Model {
     this.events.push("start");
   }
 
+  shineOn() {
+    this.flash -= 1;
+    if (this.flash > 0) return;
+    this.count();
+    this.nextPiece();
+  }
+
   goOn(pressed) {
-    if (this.flash > 0) {
-      this.flash -= 1;
-      if (this.flash === 0) {
-        this.removeRows();
-        this.nextPiece();
-      }
-      return;
-    }
     this.waited += 1;
     if (pressed & DOWN) this.hurry = 1;
     if (!(this.keys & DOWN)) this.hurry = 0;
     if (pressed & LEFT && this.move(-1, 0)) this.sound(MOVE_SOUND);
     if (pressed & RIGHT && this.move(1, 0)) this.sound(MOVE_SOUND);
     if (pressed & TURN) {
-      const aside = [0, 1, -1].find(aside => this.move(aside, 0, 1));
-      this.events.push(aside === undefined ? "no turn" : `turn ${aside}`);
-      if (aside !== undefined) this.sound(TURN_SOUND);
+      const step = STEPS.find(([dx, dy]) => this.move(dx, dy, 1));
+      this.events.push(step ? `turn ${step}` : "no turn");
+      if (step) this.sound(TURN_SOUND);
     }
     if (pressed & DROP) {
       while (this.move(0, 1));
@@ -181,7 +197,7 @@ export class Model {
     }
     if (this.waited < (this.hurry ? Math.min(HURRY, this.ticksPerRow) : this.ticksPerRow)) return;
     if (this.move(0, 1)) this.waited = 0;
-    else if (this.hurry || this.waited >= REST) this.settle();
+    else if (this.waited >= REST) this.settle();
   }
 
   get ticksPerRow() { return TICKS_PER_ROW[this.level - 1]; }
@@ -209,17 +225,21 @@ export class Model {
     this.events.push("settle");
     this.sound(LAND_SOUND);
     if (this.rows.some(isFull)) {
+      this.before = this.rows;
+      this.rows = this.withoutFullRows();
       this.flash = FLASH;
-      this.sound(ROW_SOUND);
+      this.events.push("rows light up");
+      this.sound(this.before.filter(isFull).length === 4 ? FOUR_SOUND : ROW_SOUND);
     } else {
       this.nextPiece();
     }
   }
 
-  removeRows() {
-    const count = this.rows.filter(isFull).length, { level } = this;
-    this.rows = this.withoutFullRows();
+  /** The points for the full rows. */
+  count() {
+    const count = this.before.filter(isFull).length, { level } = this;
     this.score = Math.min(MOST_POINTS, this.score + POINTS[count] * this.level);
+    this.best = Math.max(this.best, this.score);
     this.lines += count;
     this.level = Math.min(TICKS_PER_ROW.length, 1 + Math.floor(this.lines / ROWS_PER_LEVEL));
     if (this.level > level) this.sound(LEVEL_SOUND);
@@ -233,8 +253,8 @@ export class Model {
       return;
     }
     this.mode = ENDED;
+    this.mustPause = false;
     this.sound(END_SOUND);
-    this.best = Math.max(this.best, this.score);
     this.events.push("end");
   }
 }

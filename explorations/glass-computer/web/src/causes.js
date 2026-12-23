@@ -83,7 +83,7 @@ export function installCauses(page) {
   function lift(k) {
     if (k === lifted) return;
     lifted = k;
-    strip.point?.(k === null ? null : found.presses[k]);
+    strip.point(k === null ? null : found.presses[k]);
     show();
   }
 
@@ -186,7 +186,7 @@ export function installCauses(page) {
       marks.grey = 0;
       marks.pixels(null);
       strip.colours = strip.on = null;
-      strip.point?.(null);
+      strip.point(null);
       inspector.about = null;
       legend.hidden = true;
       ui.settle();

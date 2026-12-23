@@ -1,12 +1,14 @@
 """Proves the claims of theorem.v about the circuit in build/glass_netlist.v.
 
     .venv/bin/python formal/prove.py              everything, about two minutes
-    .venv/bin/python formal/prove.py --abc        then all claims again with a second prover
+    .venv/bin/python formal/prove.py --abc        and all claims again with a second prover
     .venv/bin/python formal/prove.py --only pc    only groups of claims with "pc" in the name
+    .venv/bin/python formal/prove.py --netlist F  for another netlist, for example a broken one
 
 How it goes:
 
-1. wiring.py checks that the circuit can be cut at its storage, and cut.py does it.
+1. wiring.py checks that this is the circuit from which the chip is drawn, and that it can
+   be cut at its storage. cut.py does that.
 2. yosys translates theorem.v, with the circuit and the specification in it, into
    and-inverter graphs: only AND gates and inverters. An undefined bit (x), should there
    be any, becomes one more free input.
@@ -28,6 +30,7 @@ from cut import BUILD, HERE, OUT, cut, named_buses
 from wiring import check_wiring
 
 MODULES = ("clock_low", "clock_high")
+NETLIST = BUILD / "glass_netlist.v"
 
 
 def describe(graph, values, group):
@@ -82,7 +85,7 @@ def check_summary():
 
 def main():
     parser = argparse.ArgumentParser(description="Proves the claims of theorem.v.")
-    parser.add_argument("--netlist", type=Path, default=BUILD / "glass_netlist.v")
+    parser.add_argument("--netlist", type=Path, default=NETLIST)
     parser.add_argument("--only", default="", help="only groups of claims with this in the name")
     parser.add_argument("--abc", action="store_true", help="prove everything a second time with ABC")
     parser.add_argument("--folder", type=Path, default=OUT, help="for the files on the way")
@@ -90,7 +93,7 @@ def main():
     check_summary()
     text = options.netlist.read_text()
     print(f"{options.netlist.name}: SHA-256 {hashlib.sha256(text.encode()).hexdigest()}")
-    check_wiring(text)
+    check_wiring(text, BUILD / "netlist.json" if options.netlist == NETLIST else None)
     options.folder.mkdir(exist_ok=True)
     circuit = options.folder / "glass_cut.v"
     circuit.write_text(cut(text, named_buses()))

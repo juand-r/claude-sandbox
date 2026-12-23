@@ -102,6 +102,9 @@ for (const { file, stories } of games) for (const { story, found } of stories) a
 const small = {
   "a multiplication and a division": [
     [["x = (KEYS & 3) * factor", "screen[x % divisor] = 0x5555"], 2 * 37 % 11, ["x = (KEYS & 3) * factor", "screen[x % divisor] = 0x5555"]],
+    // If a product or a quotient is 0, nothing was ever added to it. Then only branches made it so.
+    [["screen[3 + (2 - (KEYS & 2)) * factor] = 0x5555"], 3, ["screen[3 + (2 - (KEYS & 2)) * factor] = 0x5555"]],
+    [["screen[(factor - (KEYS & 2) * 14) / divisor] = 0x5555"], 0, ["screen[(factor - (KEYS & 2) * 14) / divisor] = 0x5555"]],
   ],
   "choices inside a statement": [
     [["both = KEYS & 2 and factor", "screen[2 + both] = 0x5555"], 3, ["both = KEYS & 2 and factor", "screen[2 + both] = 0x5555"]],
@@ -207,20 +210,21 @@ function letItRun(history, from, to) {
 
 /** What would a register hold in cycle `to` if the branch of cycle `from` had gone the other
  *  way? "another number", "the same from elsewhere" if another instruction would have written
- *  it, or "the same". */
+ *  it, or "the same". Or "nothing": a division never ends if one of its branches errs. */
 function onOtherWay(history, from, to, register) {
   const { imm, format } = codeOf(history.image)[history.stateAt(from).pc / 4], real = history.stateAt(to), machine = history.stateAt(from), at = machine.pc / 4;
   assert.equal(format, "B");
+  let level;                                                 // the second cycle can be in a function that has been called since, or in the caller
+  walk(history, history.stateAt(from), to + 1, (m, ins, place, depth) => { level = depth; });
   machine.run(1);
   machine.pc = machine.pc === 4 * (at + 1) ? 4 * at + imm : 4 * (at + 1);
   let isWritten = false;
   const hasMet = walk(history, machine, from + TICK, (m, ins, place, depth) => {
-    if (depth === 0 && 4 * place === real.pc) return true;
+    if (depth === level && 4 * place === real.pc) return true;
     isWritten ||= ins.rd === register;
     return false;
   }, () => machine.keys);
-  assert.ok(hasMet, "the other way does not come here");
-  return machine.regs[register] !== real.regs[register] ? "another number" : isWritten ? "the same from elsewhere" : "the same";
+  return !hasMet ? "nothing" : machine.regs[register] !== real.regs[register] ? "another number" : isWritten ? "the same from elsewhere" : "the same";
 }
 
 const nameOf = ({ register, ram, address = ram, flipflop, name = flipflop, bit }) => `${register ?? address ?? name} ${bit}`;
@@ -294,7 +298,7 @@ test("the ways of hundreds of stories, without the gates", t => {
           } else if (way.isFork(from)) {
             const would = onOtherWay(history, before, after, register);
             assert.notEqual(would, "the same", `${what}: this branch did not choose what x${register} held`);
-            count[would === "another number" ? "choices" : "sameNumber"]++;
+            count[would === "the same from elsewhere" ? "sameNumber" : "choices"]++;
           } else {
             assert.ok(isKept(history, register, before, after), `${what}: x${register} was written in between`);
             count.registers++;

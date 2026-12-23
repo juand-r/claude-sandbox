@@ -61,6 +61,8 @@ export class AnswerPanel {
     this.title = [...stripes, ...prose(isPixel ? `Why is this pixel ${COLOURS[value]}?` : `Why is ${nameOf({ name, index })} ${number(value)}?`)];
     this.open();
     this.said = el("p", { className: "said waiting", textContent: "Looking for the reason in the record." });
+    const doc = isPixel ? "" : this.page.program.debug.globals.find((g) => g.name === name).doc;
+    const meaning = el("p", { className: "meaning", hidden: !doc }, ...prose(`\`${name}\`: ${doc}`));
     this.also = el("p", { className: "also", hidden: true });
     this.follow = el("button", { type: "button", className: "follow", hidden: true, onclick: () => this.on.follow() });
     this.figure = el("figure", { hidden: true });
@@ -69,7 +71,7 @@ export class AnswerPanel {
     this.back = el("button", { type: "button", className: "back", textContent: "Back to the answer", hidden: true, onclick: () => this.on.part(null) });
     this.more = el("nav");
     this.between = el("div", { className: "between", hidden: true });
-    this.body.replaceChildren(el("div", { className: "reply" }, el("div", {}, this.said, this.also, this.follow), this.figure), el("div", { className: "title" }, this.head, this.back), this.list, this.between, this.more);
+    this.body.replaceChildren(el("div", { className: "reply" }, el("div", {}, meaning, this.said, this.also, this.follow), this.figure), el("div", { className: "title" }, this.head, this.back), this.list, this.between, this.more);
     this.body.scrollTop = 0;
   }
 
@@ -122,7 +124,7 @@ export class AnswerPanel {
     if (!test) return;                           // the visitor looks at other steps meanwhile
     test.classList.remove("waiting");
     test.classList.add(result.outcome.replace(/ /g, "-"));
-    test.replaceChildren(...prose(result.text));
+    test.replaceChildren(...prose(result.text.replace(/\d+(?= other pixels)/, (n) => count(+n))));
   }
 
   /** The instructions of the step that is visited. show(instruction): one of them has been chosen. */

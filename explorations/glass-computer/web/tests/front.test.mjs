@@ -237,9 +237,10 @@ test("the controls", async (t) => {
     const sizes = SIZES.filter((s) => (s[2] === "touch") === touch), p = await open({ which, touch, width: sizes[0][0], height: sizes[0][1] });
     try {
       await blind(p.page);
-      for (const [width, height] of sizes) for (const mode of ["start", "causes", "panel"]) {
+      for (const [width, height] of sizes) for (const mode of ["start", "causes", "panel", "answer"]) {
+        await p.page.evaluate(() => { glass.lenses.close(); glass.ui.closePanel(); });
         await p.page.setViewportSize({ width, height });
-        await p.page.evaluate((mode) => { glass.lenses.close(); glass.ui.closePanel(); if (mode === "causes") glass.lenses.open("causes"); if (mode === "panel") glass.ui.openPanel("real"); }, mode);
+        await p.page.evaluate((mode) => { if (mode === "causes") glass.lenses.open("causes"); if (mode === "panel") glass.ui.openPanel("real"); if (mode === "answer") glass.lenses.open("answer", { x: 90, y: 14 }); }, mode);
         await frames(p.page, 2);
         await p.page.evaluate(() => new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(go))));
         await p.page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
@@ -248,7 +249,7 @@ test("the controls", async (t) => {
           const [z, fit] = await p.page.evaluate(() => [glass.camera.z, glass.camera.fit]);
           assert.ok(z > 0.9 * fit && z < 1.1 * fit, `${where}: the chip has ${(z / fit).toFixed(2)} of the size that fits`);
         }
-        const panel = mode === "panel" ? list.find((c) => c.name === "panel") : null;
+        const panel = mode === "panel" || mode === "answer" ? list.find((c) => c.name === "panel") : null;
         for (const c of list) assert.ok(c.x0 >= -1 && c.y0 >= -1 && c.x1 <= width + 1 && c.y1 <= height + 1, `${where}: ${JSON.stringify(c)} is cut`);
         list.forEach((a, i) => list.slice(i + 1).forEach((b) => {
           if (panel && width < height && (a === panel || b === panel)) return;              // a sheet may lie on the buttons

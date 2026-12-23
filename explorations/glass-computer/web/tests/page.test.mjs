@@ -16,7 +16,7 @@ import { cost, most } from "./cost.mjs";
 // average over the window.
 const BUDGET = { "1400 900": { draws: 200, instances: 300000, layers: 15 }, "2560 1440": { draws: 300, instances: 600000, layers: 15 } };
 const which = process.env.DATA ?? "standin", read = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
-const SMALL = { which, width: 700, height: 450 };
+const SMALL = { which, width: 700, height: 540 };
 
 /** Share of the pixels of the window that pass `want(r, g, b)`. */
 const share = (page, want) => page.evaluate((text) => {
@@ -83,7 +83,7 @@ test("one open page", async (t) => {
   await t.test("a click names the thing under the pointer, the card can be closed with Escape", async () => {
     const at = await p.page.evaluate(() => { const { camera, places } = glass; Object.assign(camera, camera.viewOf(places.resolve({ pad: "key[4]" }), 0.3)); return camera.toScreen(camera.x, camera.y); });
     await p.page.mouse.click(...at);
-    assert.equal(await p.page.locator("#card h2").textContent(), "Key: drop");
+    assert.equal(await p.page.locator("#card h2").textContent(), "Drop key");
     await p.page.keyboard.press("Escape");
     assert.equal(await p.page.locator("#card").isHidden(), true);
   });
@@ -143,24 +143,29 @@ test("one open page", async (t) => {
   await t.test("the guided dive tells what docs/DIVE.md says and gives everything back", async () => {
     const told = [...read("../../docs/DIVE.md").matchAll(/^\| \d+ \|.*\| (?:\(.*?\) )?([^|]+?) \|$/gm)].map((m) => m[1]);
     await picture(p.page, false);                      // the way counts here
-    const { seen, after } = await p.page.evaluate(async () => {
+    const { seen, time, asks, after } = await p.page.evaluate(async () => {
       const { dive, camera, machine, labels } = glass, seen = [], caption = document.getElementById("caption"), pause = (ms) => new Promise((done) => setTimeout(done, ms));
       while (!document.body.dataset.slow) await pause(100);
-      let over = false;
+      let over = false, time = 0;
+      glass.real.ring.done = true;                     // as after a first answer
       dive.play().then(() => { over = true; });
       for (let i = 0; i < 6000 && !over; i++) {
         glass.frame(0.05);
+        time += 0.05;
         await pause(0);
-        if (caption.hidden || caption.textContent === seen.at(-1)?.caption) continue;
+        if (caption.hidden) continue;
+        if (caption.textContent !== seen.at(-1)?.caption) seen.push({ caption: caption.textContent });
         document.getAnimations().forEach((a) => a.finish());          // the controls go softly
         const words = caption.getBoundingClientRect(), under = labels.outline.map((r) => labels.box(r)).filter((b) => b && b.b > words.top && b.t < words.bottom && b.r > words.left && b.l < words.right);
-        seen.push({ caption: caption.textContent, zoom: +(camera.z / camera.fit).toFixed(1), framed: labels.outline.length, under: under.length, controls: getComputedStyle(document.getElementById("tools")).visibility });
+        Object.assign(seen.at(-1), { zoom: +(camera.z / camera.fit).toFixed(1), framed: labels.outline.length, under: under.length, controls: getComputedStyle(document.getElementById("tools")).visibility });
       }
-      return { seen, after: { over, on: dive.on, classes: document.body.classList.contains("diving"), caption: caption.hidden, paused: machine.paused, speed: glass.ownRate, whole: camera.z < 1.1 * camera.fit, framed: labels.outline.length } };
+      return { seen, time, asks: !glass.real.ring.done, after: { over, on: dive.on, classes: document.body.classList.contains("diving"), caption: caption.hidden, paused: machine.paused, speed: glass.ownRate, whole: camera.z < 1.1 * camera.fit, framed: labels.outline.length } };
     });
     await picture(p.page, true);
-    console.log(`  ${seen.length} stops, zoom ${seen.map((s) => s.zoom).join(", ")}`);
+    console.log(`  ${seen.length} stops in ${time.toFixed(0)} seconds, zoom ${seen.map((s) => s.zoom).join(", ")}`);
     assert.ok(told.length > 10, "docs/DIVE.md has no table of stops");
+    assert.ok(time > 75 && time < 100, `the dive takes ${time.toFixed(0)} seconds`);
+    assert.ok(asks, "the ring does not ask again at the end");
     assert.equal(seen.length, told.length);
     // Numbers in braces are filled in; the caption of a stop may say more than the document.
     told.forEach((text, i) => assert.match(seen[i].caption.replace(/\u2011/g, "-"), new RegExp(text.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{[^}]*\}/g, ".+"))));
@@ -210,6 +215,8 @@ test("one open page", async (t) => {
       const { ui, camera } = glass, at = [2000, 3000], place = (id) => { const { left, top, width, height } = document.getElementById(id).getBoundingClientRect(); return { left, top, width, height }; };
       let frames = 0;
       if (!document.getElementById("tool-test")) ui.addPanel("test", "A test", (body) => { body.textContent = "Words."; return () => { frames++; }; });
+      ui.actions.zoomBy(1);                            // moved by hand: then the picture stays where it is
+      camera.stop();
       Object.assign(camera, camera.viewOf(glass.places.unit("adder"), 0.1));
       const before = camera.toScreen(...at), free = [camera.freeWidth, camera.freeHeight];
       document.getElementById("tool-test").click();
@@ -218,12 +225,14 @@ test("one open page", async (t) => {
       return { frames, moved: Math.hypot(after[0] - before[0], after[1] - before[1]), narrower: free[0] - camera.freeWidth, lower: free[1] - camera.freeHeight, panel: place("panel"), transport: place("transport"), strip: place("strip") };
     });
     await p.page.setViewportSize({ width: 500, height: 700 });
+    await p.page.waitForFunction(() => glass.camera.width === 500);
     const sheet = await show(), bottom = sheet.panel.top + sheet.panel.height;
     assert.ok(sheet.frames === 3 && sheet.moved < 1 && sheet.narrower === 0 && sheet.lower > 100, JSON.stringify(sheet));
     assert.ok(sheet.panel.left === 0 && sheet.panel.width === 500 && Math.abs(bottom - sheet.strip.top) < 1, `the sheet does not stand on the strip: ${JSON.stringify(sheet)}`);
     await p.page.keyboard.press("Escape");
     assert.equal(await p.page.locator("#panel").isHidden(), true);
     await p.page.setViewportSize({ width: 1400, height: 800 });
+    await p.page.waitForFunction(() => glass.camera.width === 1400);
     const side = await show(), { panel, transport, strip } = side;
     assert.ok(side.moved < 1 && side.lower === 0 && side.narrower === panel.width && panel.top === 0 && Math.abs(panel.height - strip.top) < 1, JSON.stringify(side));
     assert.ok(transport.left + transport.width <= panel.left, "the controls of time are under the panel");

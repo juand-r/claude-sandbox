@@ -1,1 +1,10 @@
-/* Styles of web/src/strip.js. */
+/* The time strip along the foot of the window, see src/strip.js. It is drawn on a canvas; HEIGHT there is the height here. */
+#strip { --height: 89px; height: calc(var(--height) + env(safe-area-inset-bottom)); }
+#strip canvas { display: block; width: 100%; height: var(--height); cursor: ew-resize; touch-action: none; }
+#strip canvas.press { cursor: pointer; }
+#strip canvas:focus-visible { outline-offset: -2px; }
+#strip .tip { position: absolute; bottom: calc(100% - 14px); z-index: 1; width: max-content; padding: 7px 11px 8px; font-size: 13px; line-height: 1.4; color: var(--ink2); background: #0d0b0f; border: 1px solid var(--line); border-radius: 3px; pointer-events: none; }
+#strip .tip span { display: block; }
+#strip .tip span:first-child { font-weight: 500; font-size: 14px; color: var(--ink); }
+#strip .keys { position: absolute; left: 36px; right: 40px; top: 2px; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; line-height: 15px; color: var(--ink2); text-shadow: 0 0 6px #000, 0 0 2px #000; pointer-events: none; display: none; }
+#strip canvas:focus-visible ~ .keys { display: block; }

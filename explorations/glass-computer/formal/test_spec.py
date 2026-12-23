@@ -130,7 +130,6 @@ def test_official_riscv_test(simulator, tmp_path, path):
 
 
 # ------------------------------------------------------------- against engine E
-RAM_BYTES = 4 * RAM_WORDS
 STATE_BITS = {"pc": 32, "now": 32, "tone_p": 16, "tone_c": 16, "spk": 1, "k1": 6, "k2": 6, "halted": 1, "fault": 1}
 STATE_WORDS = len(STATE_BITS) + 16 + 1                # state, registers, CRC of the RAM
 WORDS_READ = ("ir", "rs1", "rs2", "table_word", "ram_word")

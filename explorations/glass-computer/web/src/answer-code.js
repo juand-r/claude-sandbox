@@ -10,7 +10,7 @@ function work(words, word, functions) {
   const d = decode(word("ir")), at = word("pc") >>> 2, to = (n) => functions.find(({ start }) => start === n)?.name;
   const target = at + d.imm / 4;
   switch (d.kind) {
-    case "load": return ["loadalign", "loaded", `${words.address(word("sum"))} is ${number(word("loaded"))}`];
+    case "load": return ["loadalign", "loaded", `${number(word("loaded"))} from ${words.address(word("sum"))}`];
     case "store": return ["storealign", "storedata", `${number(d.f3 === 2 ? word("rs2") : word("rs2") & (d.f3 ? 0xFFFF : 0xFF))} into ${words.address(word("sum"))}`];
     case "branch": return ["compare", "taken", words.unit("compare")];
     case "jal": return ["target", "target", d.rd ? `calls ${to(target)}` : `goes to instruction ${target}`];

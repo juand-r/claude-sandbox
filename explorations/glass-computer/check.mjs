@@ -33,7 +33,7 @@ const CHECKS = [
     command: "GLASS_PROGRAMS=8000 node --test --test-reporter=tap tests/emu/qemu.test.mjs", amount: /8000 programs, (\d+) instructions/g },
   { id: "compiler", title: "Compiler against interpreter", unit: "programs",
     text: "Random programs give the same result compiled and interpreted.",
-    command: "node tests/lang/random.mjs 1000000 2000", amount: /^(\d+) programs/gm },
+    command: "node --test --test-reporter=tap --test-concurrency=1 tests/lang/random.test.mjs", amount: /^# (\d+) programs, \d+ cycles/gm },
   { id: "design-rules", title: "Design rules", unit: "rectangles",
     text: "Every wire and transistor in the drawing keeps the distances and sizes that the rules of the process ask for.",
     command: CHIP, amount: /0 design rule violations among (\d+) rectangles/g },

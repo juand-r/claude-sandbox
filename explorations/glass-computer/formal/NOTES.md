@@ -125,3 +125,20 @@ fixed names changed nothing here: the same six survive with and without them.
 One change that only the solver had rejected (`memctl.zero[20]`, input B always 0) was also made
 directly in a copy of the netlist and given to `prove.py`. Same verdict, and the counterexample
 fits: a store to 0x22085d, where the changed gate does not see bit 21.
+
+### State at the end
+
+Proved netlist: `build/glass_netlist.v` of 04:04 UTC, 23 December 2026, SHA-256
+`89ea052c16a1f4389a54413da764718544729348a17d581833819ca10f99acce`. `prove.py` prints this
+number, so it is easy to see whether the circuit has changed since. After any change in `hw/`
+the proof has to be run again.
+
+`glass_spec` in `spec.v` is still the frozen text (see the top of this log). Nothing in `hw/` was
+changed for the proof.
+
+Ideas that were not followed:
+
+- All single changes of one kind, for example every input of every cell tied to 0 and to 1,
+  instead of a random sample. That would take a few hours of one core.
+- A proof with delays: the longest path in each half, and the four races, with the
+  capacitances of the real layout.

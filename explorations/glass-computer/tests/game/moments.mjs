@@ -1,4 +1,4 @@
-// Six pictures of a game that the demo player plays: the title, a game, two full rows, the
+// Six pictures of a game that the demo player plays: the title, a game, full rows, the
 // rest coming down, a pause, and the end.
 //
 //   node tests/game/moments.mjs tests/game/shots/panes.png [SEED]

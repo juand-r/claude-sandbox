@@ -21,8 +21,8 @@ if (existsSync(`${ROOT}build/chip.json`)) {
   numbers.NLayers = String(layers.length);
 }
 const amount = Object.fromEntries(json("results/checks.json").checks.map((c) => [c.id, c.amount]));
-if (amount["design-rules"]) numbers.NRects = thousands(amount["design-rules"]);
-if (amount["drawing-circuit"]) numbers.NFets = thousands(amount["drawing-circuit"]);
+numbers.NRects = amount["design-rules"] ? thousands(amount["design-rules"]) : "\\todo{rectangles}";      // not known before check.mjs has run
+numbers.NFets = amount["drawing-circuit"] ? thousands(amount["drawing-circuit"]) : "\\todo{transistors}";
 if (existsSync(`${ROOT}results/speed.json`)) {
   const speed = json("results/speed.json");
   numbers.SpeedG = (speed.gates / 1e6).toFixed(1);

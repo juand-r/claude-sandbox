@@ -33,6 +33,7 @@ const NEAR = 3;                                  // and to one of a pair so much
 const RATHER = 4;                                // a branch leads to a key press rather than to the clock, if that costs at most so much more
 const MOST_IN_PAIRS = 6;                         // so many presses that are not needed alone are tried out in pairs
 const LOCAL = 0.1;                               // price of every local variable that a value goes through on its way to the store
+const MOMENTS = new Set(["tick", "pause", "start"]);     // roles of links that say when something was done, and nothing else
 
 // What can be asked about the store of a pixel, and what is added to the price of a way
 // that begins there: what is cheap is told first. If a pixel was wiped out, it matters more
@@ -93,9 +94,11 @@ class Explanation {
   }
 
   changed(story, id, repeats) {
-    const parts = this.partsOf(id), { way, isNeeded, either } = this.mainWay(id, Object.values(parts).flat());
-    const main = linksOf(way)[0].part;
-    story.steps = this.tell(id, repeats, way);
+    const parts = this.partsOf(id), { way, isNeeded, either } = this.mainWay(id, Object.values(parts).flat()), links = linksOf(way);
+    // A way that goes straight to a tick, or to what the program does once, is about the moment, whatever it began with.
+    if (MOMENTS.has(links.at(-1).role) && this.stepsOf(id, way).length === 2) links[0] = { ...links[0], part: "time" };
+    const main = links[0].part;
+    story.steps = this.tell(id, repeats, links);
     story.answer = this.newWords().answer(story.steps.at(-1), { isNeeded, either });
     Object.assign(story, { isNeeded, either });
     const { branches } = story, branch = (part, links) => ({ title: TITLES[part], part, steps: this.sideSteps(id, repeats, withPart(links, part)) });
@@ -118,8 +121,12 @@ class Explanation {
     return a !== null && a === b;
   }
 
-  tell(store, repeats, way) {
-    const steps = new Steps(this.history, this.causes).along(store, linksOf(way));
+  stepsOf(store, way) {
+    return new Steps(this.history, this.causes).along(store, linksOf(way));
+  }
+
+  tell(store, repeats, links) {
+    const steps = new Steps(this.history, this.causes).along(store, links);
     Object.assign(steps[0], { repeats }, this.isPixel ? { kind: "paint", by: painterOf(this.graph, store), place: { pixel: [this.subject.x, this.subject.y] } } : {});
     return this.newWords().tell(steps);
   }
@@ -190,7 +197,7 @@ class Explanation {
    *  have been enough. */
   mainWay(store, links) {
     const pressOf = way => way.link.node.press, changed = this.graph.cycle(store);
-    const isShort = way => new Steps(this.history, this.causes).along(store, linksOf(way)).length <= MOST_STEPS;
+    const isShort = way => this.stepsOf(store, way).length <= MOST_STEPS;
     const search = new Search(this.causes, links), cheapest = search.to(isCause) ?? search.to(isEnd);
     if (this.isInWork) return { way: search.to(isKey, LIMIT) ?? cheapest, isNeeded: null, either: null };
     const earlier = this.causes.presses.filter(p => p.down < changed).slice(-MOST_PRESSES).reverse();
@@ -207,9 +214,9 @@ class Explanation {
   /** The steps of a branch: the way to the nearest end. That a pause was over, or that something is
    *  asked at every tick, says little. Then it is a key press, if that is not much further away. */
   sideSteps(store, repeats, links) {
-    const search = new Search(this.causes, links), nearest = search.to(isEnd), steps = this.tell(store, repeats, nearest), [above, end] = steps.slice(-2);
+    const search = new Search(this.causes, links), nearest = search.to(isEnd), steps = this.tell(store, repeats, linksOf(nearest)), [above, end] = steps.slice(-2);
     const saysLittle = end.isPause || (end.isTick && above.kind === "test"), press = saysLittle ? search.to(isKey, nearest.cost + RATHER) : null;
-    return press ? this.tell(store, repeats, press) : steps;
+    return press ? this.tell(store, repeats, linksOf(press)) : steps;
   }
 
   /** Two ways to presses of which each alone would have been enough. */

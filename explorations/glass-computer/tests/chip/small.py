@@ -17,9 +17,12 @@ import chip                                                            # noqa: E
 import floorplan                                                       # noqa: E402
 import place                                                           # noqa: E402
 import ram                                                             # noqa: E402
+import rom                                                             # noqa: E402
 import route                                                           # noqa: E402
 import standin                                                         # noqa: E402
+import stdcells                                                        # noqa: E402
 from macros import ROM_BITS, ROM_ROWS, ram_block, rom_bank                 # noqa: E402
+from rules import ROW_H                                                # noqa: E402
 
 BITS, BANKS, RAM_ROWS = 8, 2, 16
 RAM_WORDS = 1                          # with two, an open read line would join two stacks to one from ground to ground
@@ -57,9 +60,9 @@ def program(seed=5):
 
 def write(folder):
     """Writes everything that layout/chip.py needs into the folder. Returns the path of the program."""
-    with open(os.path.join(ROOT, "build", "abstract.json")) as f:
-        real = json.load(f)
-    abstract = {**real, "macros": {"rom": real["macros"]["rom"], "ram": ram.abstract(RAM_ROWS, RAM_WORDS * WORD)}}
+    abstract = {"row_h": ROW_H, "cells": stdcells.abstract(),
+                "macros": {"rom": rom.abstract(), "ram": ram.abstract(RAM_ROWS, RAM_WORDS * WORD)}}
+    abstract = json.loads(json.dumps(abstract))              # as the placer and the router get it, from a file
     n = netlist()
     for name, data in (("netlist", n), ("abstract", abstract), ("program", program()),
                        ("gates", {"netWord": [-1] * len(n["nets"]), "netBit": [0] * len(n["nets"])})):

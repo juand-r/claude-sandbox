@@ -48,7 +48,8 @@ const bitsOf = word => Array.from({ length: 32 }, (_, bit) => bit).filter(bit =>
  *              which the key goes through k1 and k2
  *    took      the bits that came from the press, named like the ends of reasons(), and with
  *              `from`: the cycle that had left it, or null for the first one. For a bit of the
- *              program counter this is the cycle of the branch or call that led here
+ *              program counter this is the cycle of the branch or call that led here. A bit is
+ *              named once more for every branch that had chosen the number it belongs to
  *    left      the bits that a later cycle took over, as targets for reasons(). So
  *              reasons(wires.load(history.stateAt(cycle)), left) tells everything about them
  *    nets, gates, transistors      the numbers of those on the way, in the order in which the
@@ -81,7 +82,7 @@ class Station {
   /** at: see chain(). isFork: what it leaves is the place where the program goes on. */
   constructor(cycle, at, isFork = false) {
     Object.assign(this, { cycle, at, isFork });
-    this.takes = [];                             // { from, isIt(end) }: which bits came from which station, the latest first. from is null for what begins the way
+    this.takes = [];                             // { from, isIt(end) }: which bits came from which station. from is null for what begins the way
     this.targets = new Map();                    // the bits that later ones took over, by name
   }
 
@@ -99,10 +100,11 @@ class Station {
     const { nets, targets } = this.found, isReached = new Uint8Array(nets.length);
     this.took = [];
     for (const { places, ...end } of this.goodEnds()) {
-      const take = this.takes.find(({ from, isIt }) => isIt(end) && (from === null || (from.isFork ? from.left.size > 0 : from.left.has(nameOf(end)))));
-      if (!take) continue;
-      this.took.push({ ...end, from: take.from?.cycle ?? null });
-      for (const i of places) isReached[i] = 1;
+      for (const { from, isIt } of this.takes) {
+        if (!isIt(end) || from && !(from.isFork ? from.left.size > 0 : from.left.has(nameOf(end)))) continue;
+        this.took.push({ ...end, from: from?.cycle ?? null });
+        for (const i of places) isReached[i] = 1;
+      }
     }
     this.nets = new Set();
     this.gates = new Set();
@@ -133,7 +135,6 @@ function stationsOf(way, { subject }) {
         : end => end.name === "pc";
       stations.get(id).takes.push({ from: stations.get(from), isIt });
     }
-    stations.get(id).takes.sort((a, b) => b.from.cycle - a.from.cycle);
     // Where the program goes on matters as a whole, whatever the later ones make of it.
     if (way.isFork(id)) for (const bit of way.forkedBits(id)) stations.get(id).want({ kind: "flipflop", name: "pc", bit });
   }
@@ -193,7 +194,7 @@ export class Way {
     const { graph, first } = this, isSame = graph.instanceOf(stop) === graph.instanceOf(first), isRepeat = graph.statement(stop) === graph.statement(first);
     if (this.asksWhy) this.findWhatLed(stop);
     else if (stop !== first && (isEnd || !isSame) && (this.findNumbers(first, stop) || this.findChoices(first, stop))) this.first = stop;
-    else if (isSame) this.asksWhy = true;        // the next stop has the answer
+    else if (isSame && (!isEnd || stop === first)) this.asksWhy = true;        // the next stop has the answer
     // A step that stands for several repeats does not say what handed the number on between them.
     else if (isRepeat && this.findNumbers(first, stop, () => true)) this.first = stop;
     else if (!this.findWhoseTest(stop)) throw new Error(`no number went from ${this.say(stop)} to ${this.say(first)}`);
@@ -318,14 +319,14 @@ export class Way {
       const first = Math.max(address, graph.address(stop)), end = Math.min(address + size, graph.address(stop) + code[graph.at(stop)].size);
       if (first < end) list.push({ from: stop, address: first, size: end - first });
     }
-    // Branches in the middle of a statement, like the `and` in x = a and b, let this instruction
-    // run, or chose which number it found in a register.
+    // Branches in the middle of a statement, like the `and` in x = a and b, chose which number
+    // this instruction found in a register, or let it run.
+    for (const { from, register } of registers) if (from >= 0) list.push(...this.choices(from, register, id).map(branch => ({ from: branch, register })));
     if (runtime[graph.at(id)]) {
       const branch = this.choiceBefore(id);
       if (branch !== null) list.push({ from: branch });
     } else if (!handsOn[graph.at(id)]) {
       for (const { id: branch, joined } of graph.branchesOf(graph.instanceOf(id))) if (branch < id && id < joined) list.push({ from: branch });
-      for (const { from, register } of registers) if (from >= 0) list.push(...this.choices(from, register, id).map(branch => ({ from: branch, register })));
     }
     return list.filter(({ from }) => from >= 0);
   }
@@ -333,23 +334,37 @@ export class Way {
   /** Does a bit that a load read still have the value that a store had given it? Others may
    *  have stored something there since, but in this bit only the same. */
   isKept(load, store, { address, bit }) {
-    const { graph } = this;
-    return graph.lastChange(address, 1 << bit, graph.byteSource(load, address - graph.address(load))) <= store;
+    const { graph } = this, latest = graph.byteSource(load, address - graph.address(load));
+    return latest === store || graph.lastChange(address, 1 << bit, latest) <= store;
   }
 
   /** The branches of a statement that chose which number a later instruction found in a
    *  register, when it was the one from instruction `from`: on their other way it would have
    *  been another number. In a and b with two zeros it would have been the same, but the one
-   *  of b. Then the last branch that led past another number counts, as in graph.reads(). */
+   *  of b. Then the last branch that led past another number counts, as in graph.reads().
+   *  A product or a quotient is chosen digit by digit, by the branches in its routine. */
   choices(from, register, reader) {
-    const { graph, program: { code, join } } = this, instance = graph.instanceOf(from), isOver = reader > graph.lastOf(instance);
-    const passed = graph.branchesOf(instance).filter(b => b.id < reader && from < b.joined && (b.joined <= reader || isOver)).map(b => b.id);
-    const decisive = passed.filter(branch => {
+    const { graph, program: { code, join, runtime } } = this, instance = graph.instanceOf(from), isOver = reader > graph.lastOf(instance);
+    const isDecisive = branch => {
       const other = graph.flipped(branch);
       return other === null || other.regs[register] !== graph.written(from);
-    });
+    };
+    if (runtime[graph.at(from)]) {
+      const run = this.runOf(from);
+      return reader <= run.at(-1) ? [] : run.filter(id => code[graph.at(id)].isBranch && isDecisive(id));
+    }
+    const passed = graph.branchesOf(instance).filter(b => b.id < reader && from < b.joined && (b.joined <= reader || isOver)).map(b => b.id);
+    const decisive = passed.filter(isDecisive);
     if (decisive.length > 0 || !graph.isConstant(from)) return decisive;
     return passed.filter(branch => [...this.reachedFrom([this.otherWay(branch)], join[graph.at(branch)])].some(i => code[i].rd === register)).slice(-1);
+  }
+
+  /** All instructions of one run of a routine for * or /. It calls nothing, so they follow each other. */
+  runOf(id) {
+    const { graph, program: { runtime } } = this, run = [id];
+    while (runtime[graph.at(graph.previous(run[0]))]) run.unshift(graph.previous(run[0]));
+    while (runtime[graph.at(graph.next(run.at(-1)))]) run.push(graph.next(run.at(-1)));
+    return run;
   }
 
   /** The last branch in a routine for * or / that could have led past an instruction, or null. */

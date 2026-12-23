@@ -43,7 +43,7 @@ from cells import CELLS, GND, VDD, Fet                                 # noqa: E
 from check import drc, lvs                                             # noqa: E402
 from flatten import flatten                                            # noqa: E402
 from macros import ROM_ROWS                                            # noqa: E402
-from rules import CONT_SIZE, LABEL_DATATYPE, LAYERS, WIDE_SPACE        # noqa: E402
+from rules import CONT_SIZE, LAYERS, WIDE_SPACE                        # noqa: E402
 from shapes import draw, label, layer_info, new_layout, place, rect, render, square, translate     # noqa: E402
 from stdcells import FILLS, cell_shapes                                # noqa: E402
 

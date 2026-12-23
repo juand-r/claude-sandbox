@@ -156,7 +156,7 @@ export const GATE = {
   XOR2: ["XOR gate", "Its output is high when the two inputs differ."],
   XNOR2: ["XNOR gate", "Its output is high when the two inputs are equal."],
   MUX2: ["chooser", "It passes on A while S is low, and B while S is high."],
-  DFF: ["flip-flop", "It takes its input at the clock tick and holds it until the next one."],
+  DFF: ["flip-flop", "It takes its input when the clock signal rises, and holds it until the next time."],
   LAT: ["latch", "It follows its input while G is high and holds it while G is low."],
   REGBIT: ["register bit", "It keeps one bit of a register. Two pairs of transistors lean against each other and so remember."],
   LOAD: ["pull-up", "It gently holds a shared line high until something pulls it low."],

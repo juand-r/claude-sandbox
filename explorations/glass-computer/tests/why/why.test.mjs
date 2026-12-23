@@ -571,6 +571,32 @@ fun main():
       ],
     }],
   }, {
+    // What the function looked at says more about its answer than why it was asked.
+    habit: "the answer of a function", keys: [[3.5, 4], [2, 0], [20, 1], [2, 0], [10, 0]], subject: "light", source: `
+var door                        # 1 when it is open
+var light                       # 1 when one can see something
+
+fun is_open():                  # is the door open?
+    return door
+
+fun main():
+    while 1:
+        sleep()
+        if KEYS & 4:
+            door = 1            # somebody opens it
+        if KEYS & 1:
+            light = is_open()   # somebody looks
+`,
+    told: ["Because you pressed the left key 0.2 seconds ago.", [
+      "`light` changed from 0 to 1 (somebody looks), 0.2 seconds ago.",
+      "`light` changed at that moment because you pressed the left key 0.2 seconds ago.",
+    ], {
+      "Why this value?": [
+        "`light` got this value because `door` had changed from 0 to 1 (somebody opens it), 0.3 seconds earlier.",
+        "`door` changed at that moment because you pressed the down key 0.5 seconds ago.",
+      ],
+    }],
+  }, {
     // The program asks at every tick whether there is room. That is not why the leaf moves.
     habit: "a question that is asked at every tick", keys: [[3.5, 2], [2, 0], [15, 4], [3, 0], [1, 0]], subject: [32, 0], source: `
 var column                      # where the leaf is
@@ -618,6 +644,44 @@ for (const { habit, source, keys, subject, told } of HABITS) {
     assertTold(history, diaryOf(history), story, habit, {});
   });
 }
+
+test("what the program says about its loops and numbers", () => {
+  const history = new History(compile(`
+const LINES = 2                 # lines of a dot, there is one more that stays dark
+
+# The pictures of the dots, 2 lines for each. The first one is empty.
+table dots halves = 0, 0, 1, 2, 3, 0x33
+
+# The colours for 0, 1 and 2 dots, 3 in all. They are not mixed.
+table colours bytes = 0, 0b01, 0b11
+
+fun paint_dot(x, kind):         # paints one dot
+    for i in 0..LINES:
+        screen[i * 16 + x] = dots[kind * LINES + i]
+    screen[80 + x] = colours[kind]
+
+fun mark(place):
+    screen[place] = 0x5555
+
+fun main():
+    for x in 0..3:              # one dot after the other, from the left
+        paint_dot(x, x)
+    mark(40)                    # KEYS do not matter here
+    while 1:
+        sleep()
+`, { name: "dots" }));
+  history.advance(4 * TICK_CYCLES);
+  const told = (x, y) => stepsOf(explainPixel(history, history.cycle, x, y)).slice(1).map(({ text }) => text).sort();
+  // Every question has its own answer. That the program does it once says nothing about the column.
+  assert.deepEqual(told(16, 1), [
+    "It was painted at that moment because the program does this once, when it starts.",
+    "It was painted in this column because the loop `for x in 0..3` (one dot after the other) had come to 2.",
+    "It was painted in this row because the loop `for i in 0..LINES` (lines of a dot) had come to 1.",
+    "It was painted white because `dots[5]` (the pictures of the dots) is 51: a number of the program that never changes.",
+  ]);
+  assert.ok(told(16, 5).includes("It was painted white because `colours[2]` (the colours for 0, 1 and 2 dots) is 3: a number of the program that never changes."));
+  assert.ok(told(64, 2).includes("It was painted in this place because the program says so: `mark(40)` (KEYS do not matter here)."));
+});
 
 test("a key that is down for a single cycle", () => {
   // The program sees the pads as they were two cycles before it reads them.

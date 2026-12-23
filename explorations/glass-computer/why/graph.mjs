@@ -23,7 +23,8 @@ const SIGN = 1 << 31;
 export const BITS_OF = { 1: 0xFF, 2: 0xFFFF, 4: ALL };      // all bits of an element of so many bytes
 const SP = 2, T0 = 5, A0 = 10, A1 = 11;
 const FIRST_CAPACITY = 2 ** 16;                  // entries of a trace, doubled when it is full
-const KEPT_ENTRIES = 2 ** 21;                    // of all windows in memory together; an entry takes about 60 bytes
+const KEPT_ENTRIES = 2 ** 20;                    // of all windows in memory together; an entry takes about 100 bytes
+const KEPT_WINDOWS = 2;                          // but so many at least, for a program that never sleeps
 const REMEMBERED = 2 ** 14;                      // results of smaller questions
 const FLIP_CYCLES = 2 ** 18;                     // a test with a function that takes longer than this counts as decisive
 const OPEN = -1;                                 // the instance goes on after the end of the window
@@ -49,12 +50,12 @@ export function graphOf(history) {
 
 /** A trace of one window, cut into statement instances and calls. */
 class Window {
-  constructor(program, history, machine, k) {
+  constructor(program, history, k, trace) {
     this.k = k;
     this.until = history.windowEnd(k);
-    this.trace = traced(history, machine, k, this.until);
+    this.trace = trace;
     this.program = program;
-    this.count = this.trace.count;
+    this.count = trace.count;
     const { count } = this;
     this.instance = new Int32Array(count);       // the first instruction of its instance, as far as this window can tell
     this.last = new Int32Array(count).fill(OPEN);       // for the first instruction of an instance: the last one
@@ -161,25 +162,36 @@ class Window {
   }
 }
 
-function traced(history, machine, k, until) {
-  let trace = new Trace(FIRST_CAPACITY);
-  machine.restore(history.snapshots[k]);
-  machine.setKeys(history.keysAt(machine.cycle));
-  history.follow(machine, until, undefined, n => {
-    machine.runTraced(n, trace);
-    if (trace.count === trace.capacity) trace = grown(trace);
-  });
-  return trace;
+/** Runs windows again in traced mode. It writes into one large trace, again and again. */
+class Tracer {
+  constructor(history) {
+    this.history = history;
+    this.machine = new Machine(history.image);
+    this.trace = new Trace(FIRST_CAPACITY);
+  }
+
+  /** What ran in window k, in a trace that is just as long as it has to be. */
+  of(k) {
+    const { history, machine } = this;
+    this.trace.clear();
+    machine.restore(history.snapshots[k]);
+    machine.setKeys(history.keysAt(machine.cycle));
+    history.follow(machine, history.windowEnd(k), undefined, n => {
+      machine.runTraced(n, this.trace);
+      if (this.trace.count === this.trace.capacity) this.trace = resized(this.trace, 2 * this.trace.capacity);
+    });
+    return resized(this.trace, this.trace.count);
+  }
 }
 
-/** The same trace with room for twice as many entries. */
-function grown(trace) {
-  const larger = new Trace(2 * trace.capacity);
+/** The same trace with room for another number of entries. */
+function resized(trace, capacity) {
+  const other = new Trace(capacity);
   for (const [name, value] of Object.entries(trace)) {
-    if (ArrayBuffer.isView(value)) larger[name].set(value);
-    else if (name !== "capacity") larger[name] = value;
+    if (ArrayBuffer.isView(value)) other[name].set(value.subarray(0, other[name].length));
+    else if (name !== "capacity") other[name] = value;
   }
-  return larger;
+  return other;
 }
 
 // ----------------------------------------------------------- all windows
@@ -191,7 +203,7 @@ export class Graph {
     this.span = history.snapshotEvery;           // no window has more instructions than cycles
     this.windows = new Map();                    // k -> Window, the one used last at the end
     this.kept = 0;
-    this.machine = new Machine(history.image);
+    this.tracer = new Tracer(history);
     this.branches = new Map();                   // see branchesOf() and flipped()
     this.flips = new Map();
   }
@@ -211,12 +223,12 @@ export class Graph {
     windows.delete(k);
     if (w?.until !== history.windowEnd(k)) {
       if (w) this.kept -= w.count;
-      w = new Window(this.program, history, this.machine, k);
+      w = new Window(this.program, history, k, this.tracer.of(k));
       this.kept += w.count;
     }
     windows.set(k, w);
     for (const [other, old] of windows) {
-      if (this.kept <= KEPT_ENTRIES || other === k) break;
+      if (this.kept <= KEPT_ENTRIES || windows.size <= KEPT_WINDOWS) break;
       windows.delete(other);
       this.kept -= old.count;
     }

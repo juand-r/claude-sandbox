@@ -20,8 +20,11 @@ export function duration(cycles) {
   return `${number} ${number === 1 ? "second" : "seconds"}`;
 }
 
-/** The first part of a comment: "colour of every settled square, 0 is empty" -> "colour of every settled square". */
-const short = doc => doc.replace(/^(and|or) /, "").split(/[,;:.](?:\s|$)/)[0].trim();
+/** The first part of a comment, as it can stand in the middle of a sentence:
+ *  "The points for 0, 1 and 2 rows, 4 numbers in all. ..." -> "the points for 0, 1 and 2 rows".
+ *  It ends at the first comma or stop, but not at a comma between two numbers. */
+const short = doc => small(/^(\d, (?=\d)|[,;:.](?=\S)|[^,;:.])*/.exec(doc.replace(/^(and|or) /, ""))[0].trim());
+const small = text => text.replace(/^[A-Z](?![A-Z])/, letter => letter.toLowerCase());       // but KEYS stays KEYS
 
 const isQuestion = doc => doc.trim().endsWith("?");
 const nameOf = ({ name, index }) => index === null ? name : `${name}[${index}]`;
@@ -63,7 +66,7 @@ export class Words {
   explain(name, doc) {
     if (!doc || this.explained.has(name)) return "";
     this.explained.add(name);
-    return ` (${isQuestion(doc) ? doc.trim() : short(doc)})`;
+    return ` (${isQuestion(doc) ? small(doc.trim()) : short(doc)})`;
   }
 
   functionNamed(name) {
@@ -141,9 +144,9 @@ export class Words {
         return step.isGuarded ? `the clock ticked: at every tick, ${TICKS_PER_SECOND} times a second, the program looks whether to do this`
           : `the clock ticked: the program does this at every tick, ${TICKS_PER_SECOND} times a second`;
       case "program":
-        if (step.loop) return `the loop ${code(step.code.replace(/:$/, ""))} had come to ${step.loop.value}`;
-        if (step.table) return `${code(nameOf(step.table))} is ${step.table.value}: a number of the program that never changes`;
-        if (step.isConstant) return `the program says so: ${code(step.code)}`;
+        if (step.loop) return `the loop ${code(step.code.replace(/:$/, ""))}${this.explain(step.code, step.comment || this.limitOf(step.code))} had come to ${step.loop.value}`;
+        if (step.table) return `${code(nameOf(step.table))}${this.explain(step.table.name, this.program.byName.get(step.table.name).doc)} is ${step.table.value}: a number of the program that never changes`;
+        if (step.isConstant) return `the program says so: ${code(step.code)}${this.explain(step.code, step.comment)}`;
         if (step.isInitial) {
           const { source, bits } = step, value = bits === null ? source.value : source.value & bits;
           return `${code(nameOf(source) + picked(bits))}${this.explain(source.name, this.program.byName.get(source.name).doc)} had been ${value} since the start`;
@@ -151,6 +154,12 @@ export class Words {
         return "the program does this once, when it starts";
       default: throw new Error(`no words for a step of the kind ${step.kind}`);
     }
+  }
+
+  /** The comment on the constant that says how far a loop goes, as in `for i in 0..LINES:`. */
+  limitOf(loop) {
+    const name = /\.\.(\w+):$/.exec(loop)?.[1];
+    return this.program.debug.constants.find(c => c.name === name)?.doc;
   }
 
   /** What a function had said when a test asked it. */

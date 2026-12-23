@@ -6,12 +6,13 @@ import { RAM_BASE, ROW_BYTES, SCREEN_H, SCREEN_W } from "./places.js";
 import { count, decode, round } from "./words.js";
 
 const FLIGHT_SPEED = 1.5;                 // units of the flight path per second; the paper found 0.9 the most pleasant (camera.js)
-const LAST_FLIGHT = 10;                   // seconds
+const LAST_FLIGHT = 7;                    // seconds
+const EARLY = 1.2;                        // seconds before the arrival at which the caption appears
 const LONG_CARRY = [24, 12, 4];           // how many bits a carry should climb over; the longest that can be found soon
 const LOOK_AHEAD = 40000;                 // cycles in which it is searched
 const SLOW = 0.18;                        // cycles per second, slow enough to follow a wave
 const CARRY_PACE = 0.06;                  // the same for the carry
-const BIT = 5;                            // the bit of the adder that is shown
+export const BIT = 5;                            // the bit of the adder that is shown
 const MEMORY = "The screen is made of memory. Every pixel lies on top of the two memory cells that hold it.";
 // Pixels per lambda at which something is seen best (look.js and labels.js):
 const STRIPES = 1.25;                     // the stripes of a pixel are still solid
@@ -33,20 +34,20 @@ const MOVES = [/^column = column - 1$/, /^column -= 1$/, /^column = column\b/];
  *    wires    nets that show their values while everything else steps back
  *    hold     the machine stands still during the flight */
 export const STOPS = [
-  ({ chip }) => ({ place: { whole: true }, margin: 0.015, rate: CLOCK, stay: 5.5, caption: `This is one computer chip, ${round(chip.die.w * chip.lambdaUm / 1000)} millimetres across. The game runs on it, and you see all of it at work.` }),
-  (dive) => ({ place: dive.landing(MEMORY), margin: 0.01, clear: true, rate: CLOCK, stay: 5, caption: MEMORY }),
-  (dive) => ((dive.lit = { pixel: dive.litPixel() }), { place: dive.lit, frame: dive.lit, margin: 0.1, closest: STRIPES, rate: CLOCK, stay: 5, caption: "One pixel: a teal stripe and an amber stripe. Each stripe is one bit." }),
-  ({ lit: { pixel: [x, y] } }) => { const cell = { ram: RAM_BASE + y * ROW_BYTES + (x >> 2), bit: 2 * (x & 3) + 1 }; return { place: cell, frame: cell, margin: 0.18, rate: CLOCK, stay: 6.5, caption: "Under the stripe, six transistors hold the bit. Two pairs lean against each other, and so they remember." }; },
-  ({ places }) => ({ place: { area: "programMemory" }, margin: 0.03, rate: CLOCK, stay: 6, caption: `This is the program. Each row is one instruction, ${count(places.program.rom.length)} in all. The row that lights up is the one being carried out.` }),
-  (dive) => ({ place: { function: dive.statement().fn }, margin: 0.04, closest: LINES, rate: 8, stay: 5.5, caption: "Close enough to read. The source line is printed over the instructions made from it." }),
-  (dive) => { const row = { instruction: dive.instructionOf(dive.statement()) }; return { ...dive.rowView(row), frame: row, rate: 1, stay: 7, caption: `One instruction of the line \u201c${dive.statement().text}\u201d. Thirty\u2011two places. A transistor is a one, a gap is a zero.` }; },
-  () => ({ place: { area: "processor" }, margin: 0.03, rate: 1, stay: 6, caption: "The instruction arrives here. Each clock cycle sends one wave through these gates, and that is one instruction." }),
-  () => ({ place: { unit: "regs" }, margin: 0.03, rate: SLOW, frame: { unit: "regs" }, stay: 6, caption: "Fifteen numbers of 32 bits, one column each. Two are read and one is written in every cycle." }),
-  (dive) => { dive.seekCarry(); return { place: { unit: "adder" }, margin: 0.03, rate: CARRY_PACE, hold: true, frame: { unit: "adder" }, wires: dive.chip.buses.get("adder.carry").nets, stay: 10, caption: "The adder. Watch the carry climb from bit to bit, as when you add on paper." }; },
-  () => ({ place: { unit: "adder", bit: BIT }, margin: 0.12, least: SYMBOLS, rate: SLOW, frame: { unit: "adder", bit: BIT }, stay: 6.5, caption: "One bit of the sum: two XOR gates and three NAND gates." }),
-  (dive) => ({ place: { cell: dive.nandGate() }, margin: 0.18, rate: SLOW, frame: { cell: dive.nandGate() }, stay: 6.5, caption: "One gate, four transistors. Its output is low only when both inputs are high." }),
-  (dive) => { const one = { transistor: [dive.nandGate(), 0] }; return { place: one, frame: one, margin: 0.17, rate: SLOW, stay: 6.5, caption: `One transistor: a switch, ${dive.gateLength()} micrometres long. The chip has ${count(dive.machine.waves.transistors)} of them and nothing else.` }; },
-  () => ({ place: { whole: true }, margin: 0.015, seconds: LAST_FLIGHT, stay: 6, caption: "All of it, again, at one million instructions per second." }),
+  ({ chip }) => ({ place: { whole: true }, margin: 0.015, rate: CLOCK, stay: 6, caption: `This is one computer chip, ${round(chip.die.w * chip.lambdaUm / 1000)} millimetres across. The game runs on it, and you see all of it at work.` }),
+  (dive) => ({ place: dive.landing(MEMORY), margin: 0.01, clear: true, rate: CLOCK, stay: 4, caption: MEMORY }),
+  (dive) => ((dive.lit = { pixel: dive.litPixel() }), { place: dive.lit, frame: dive.lit, margin: 0.1, closest: STRIPES, rate: CLOCK, stay: 3.5, caption: "One pixel: a teal stripe and an amber stripe. Each stripe is one bit." }),
+  ({ lit: { pixel: [x, y] } }) => { const cell = { ram: RAM_BASE + y * ROW_BYTES + (x >> 2), bit: 2 * (x & 3) + 1 }; return { place: cell, frame: cell, margin: 0.18, rate: CLOCK, stay: 5.5, caption: "Under the stripe lie six transistors. Four lean against each other in pairs and hold the bit, two let it in and out." }; },
+  ({ places }) => ({ place: { area: "programMemory" }, margin: 0.03, rate: CLOCK, stay: 5, caption: `This is the program. Each row is one instruction, ${count(places.program.rom.length)} in all. The rows that light up are being carried out.` }),
+  (dive) => ({ place: { function: dive.statement().fn }, margin: 0.04, closest: LINES, rate: 8, stay: 4.5, caption: "Close enough to read. The source line is printed over the instructions made from it." }),
+  (dive) => { const row = { instruction: dive.instructionOf(dive.statement()) }; return { ...dive.rowView(row), frame: row, rate: 1, stay: 5.5, caption: `One instruction of the line \u201c${dive.statement().text}\u201d. Thirty\u2011two places. A transistor is a one, a gap is a zero.` }; },
+  () => ({ place: { area: "processor" }, margin: 0.03, rate: 1, stay: 5, caption: "The instruction arrives here. Each clock cycle sends one wave through these gates, and that is one instruction." }),
+  () => ({ place: { unit: "regs" }, margin: 0.03, rate: SLOW, frame: { unit: "regs" }, stay: 5, caption: "Fifteen numbers of 32 bits, one column each. In one cycle two can be read and one written." }),
+  (dive) => { dive.seekCarry(); return { place: { unit: "adder" }, margin: 0.03, rate: CARRY_PACE, hold: true, frame: { unit: "adder" }, wires: dive.chip.buses.get("adder.carry").nets, stay: 8, caption: "The adder. Watch the carry climb from bit to bit, as when you add on paper." }; },
+  () => ({ place: { unit: "adder", bit: BIT }, margin: 0.12, least: SYMBOLS, rate: SLOW, frame: { unit: "adder", bit: BIT }, stay: 4.5, caption: "One bit of the sum: two XOR gates and three NAND gates." }),
+  (dive) => ({ place: { cell: dive.nandGate() }, margin: 0.18, rate: SLOW, frame: { cell: dive.nandGate() }, stay: 5, caption: "One gate, four transistors. Its output is low only when both inputs are high." }),
+  (dive) => { const one = { transistor: [dive.nandGate(), 0] }; return { place: one, frame: one, margin: 0.17, rate: SLOW, stay: 6, caption: `One transistor: a switch, ${dive.gateLength()} micrometres long. The chip is ${count(dive.machine.waves.transistors)} of them and the wires between them.` }; },
+  () => ({ place: { whole: true }, margin: 0.015, seconds: LAST_FLIGHT, stay: 4, caption: "All of it, again, at one million clock cycles per second." }),
 ];
 
 export class Dive {
@@ -68,19 +69,23 @@ export class Dive {
       machine.paused = hold;
       const rect = this.places.resolve(place);
       this.at = null;
-      const arrived = await this.camera.flyTo(this.viewOf(rect, margin, clear ? this.room(caption) : 0, least, closest), { speed: FLIGHT_SPEED, seconds });
+      const flight = this.camera.flyTo(this.viewOf(rect, margin, clear ? this.room(caption) : 0, least, closest), { speed: FLIGHT_SPEED, seconds });
+      // One can begin to read on the last bit of the way.
+      this.wait((this.camera.flight?.duration ?? 0) - EARLY).then(() => { if (!over()) this.caption(caption); });
+      const arrived = await flight;
       if (over()) return;
       if (!arrived) return this.end();
       machine.paused = false;
       this.at = { x: (rect[0] + rect[2]) / 2, y: (rect[1] + rect[3]) / 2 };        // what the stop is about; main.js names it at the top
       this.light(frame && { outline: this.outlineOf(frame), shapes: () => (wires ?? []).flatMap((net) => this.inspector.netShapes(net).map((r) => [...r, net])), live: true });
-      this.caption(caption);
+      this.caption(caption);                 // without flights (reduced motion) it comes only now
       await this.wait(stay);
       if (over()) return;
       this.caption(null);
       this.light(null);
     }
     this.end();
+    this.finished?.();                      // the ring asks its question again (real.js)
   }
 
   end() {

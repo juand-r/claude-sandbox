@@ -1,6 +1,6 @@
 """Compares what the page shows with the drawing that was checked.
 
-    .venv/bin/python tests/chip/page_data.py PROGRAM.json [--build FOLDER]
+    .venv/bin/python tests/chip/page_data.py PROGRAM.json [--build FOLDER] [--page dist/index.html]
 
 page_shapes.mjs loads chip.json and chip.bin with the page's own modules. Here the parts are put
 together again: the rectangles of gates and wires, the wires of the memory blocks, and every
@@ -14,10 +14,16 @@ tile of every array, turned and left out as the page does it. Then
 - the page must have every gate of the netlist where placement.json puts it,
 - build/glass.oas must be the file that passed "layout/chip.py check", and chip.tnet, which the page
   simulates, must be extracted.tnet, taken from this file with this program.
+
+With --page it also looks into the finished page (web/build.mjs) and makes sure that the files inside
+are the ones that were compared here. This is the last thing to do before the page is published.
 """
 import argparse
+import base64
+import gzip
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -211,6 +217,19 @@ def other_files(folder, image):
     return wrong + [f"chip{end} is not extracted{end}" for end in (".tnet", ".tnet.json") if of("chip" + end) != of("extracted" + end)]
 
 
+def finished_page(html, folder, program):
+    """What is wrong with the files inside a finished page."""
+    with open(html) as f:
+        inside = json.loads(re.search(r"globalThis\.GLASS_FILES = (\{[^}]*\});", f.read())[1])
+    wrong = []
+    for name in ("chip.json", "chip.bin", "chip.tnet", "origin.json", "netlist.json", "program.json"):
+        checked = program if name == "program.json" else os.path.join(folder, name)
+        with open(checked, "rb") as f:
+            if gzip.decompress(base64.b64decode(inside[name])) != f.read():
+                wrong.append(f"{name} in {html} is not {checked}")
+    return wrong
+
+
 def own_numbers(drawn, arrays, places):
     """For each net of the fresh extraction its number in extracted.tnet. Also makes sure that the file belongs to this drawing."""
     with np.load(places) as f:
@@ -229,9 +248,11 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("program")
     p.add_argument("--build", default=os.path.join(ROOT, "build"))
+    p.add_argument("--page", help="the finished page, one HTML file")
     a = p.parse_args()
     wrong, numbers = check(a.build, a.program)
     wrong += other_files(a.build, load(a.build, a.program)["image"])
+    wrong += finished_page(a.page, a.build, a.program) if a.page else []
     print("\n".join(wrong[:40]) + f"\n{len(wrong)} things are wrong" if wrong else "The page shows the checked drawing.")
     print(numbers)
     sys.exit(1 if wrong else 0)

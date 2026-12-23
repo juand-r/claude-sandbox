@@ -145,6 +145,14 @@ def test_broken_wiring_is_found(check, old, new):
         checks[check](broken(old, new))
 
 
+def test_another_circuit_than_the_drawn_one_is_found():
+    drawn = wiring.from_json(BUILD / "netlist.json")
+    wiring.check_same(wiring.from_verilog(NETLIST.read_text()), drawn)
+    other = broken(r"(NAND2 \\target\.both_n\[17\]\.cell \(\.A\(\\pc)\[17\]", r"\1[18]")
+    with pytest.raises(ValueError, match="target.both_n"):
+        wiring.check_same(other, drawn)
+
+
 # ---------------------------------------------------------------- blocks.py
 @pytest.fixture(scope="module")
 def stubs(tmp_path_factory):

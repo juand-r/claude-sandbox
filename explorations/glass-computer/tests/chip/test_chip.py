@@ -1,6 +1,6 @@
 """The whole chip as one drawing: does every check find what it is there for?
 
-    .venv/bin/python -m pytest -q tests/chip          about a minute and a half on a quiet core
+    .venv/bin/python -m pytest -q tests/chip          a little more than a minute on a quiet core
 
 A small chip (small.py) goes the same way as the real one, with the same programs. Then it is damaged
 on purpose, and each damage must be found, at the right place:
@@ -13,7 +13,9 @@ all names written into the drawing (layout/check.py, layout/chip.py), and the co
 the pads only and uses nothing of KLayout but the reader of the file (layout/extract.py, layout/compare.py).
 The page data have their own check (page_data.py), and their own damages.
 """
+import base64
 import copy
+import gzip
 import json
 import os
 import random
@@ -36,12 +38,10 @@ import flatten                                                         # noqa: E
 import ram                                                             # noqa: E402
 import stdcells                                                        # noqa: E402
 from check import drc, extract as klayout_extract                      # noqa: E402
-from macros import ram_block                                           # noqa: E402
 from process import diffusion_ff, gate_ff, wire_ff                     # noqa: E402
-from rules import METAL_SPACE, WIRE                                    # noqa: E402
-from shapes import draw, layer_info, new_layout, translate             # noqa: E402
+from rules import GRID as TRACK, WIRE                                  # noqa: E402
+from shapes import draw, layer_info, new_layout                        # noqa: E402
 
-TRACK = 8                                         # distance of the routing tracks
 SUPPLY = ("gnd", "vdd")
 
 
@@ -149,8 +149,8 @@ def gate_at(parts, place, kind):
     for name, k, pins, *_ in parts["netlist"]["cells"]:
         if k == kind:
             x, y, turn = parts["placement"]["cells"][name]
-            w = stdcells.cell_shapes(kind)[0]
-            if (x + w * (turn & 1), y + parts["placement"]["row_h"] * (turn >> 1)) == (place.x, place.y):
+            w, h = stdcells.cell_shapes(kind)[0], parts["placement"]["row_h"]
+            if (x + w * bool(turn & chip.MIRROR), y + h * bool(turn & chip.FLIP)) == (place.x, place.y):
                 return name, [parts["netlist"]["nets"][p] for p in pins]
 
 
@@ -491,6 +491,23 @@ def test_files_that_do_not_belong_together_are_found(folder, parts, tmp_path):
         f.seek(5000)
         f.write(bytes([byte ^ 1]))
     assert checked(True, good) == ["chip.tnet is not extracted.tnet"]
+
+
+def test_a_finished_page_with_other_files_is_found(folder, tmp_path):
+    """Packed as web/build.mjs does it."""
+    program, inside = os.path.join(folder, "program.json"), {}
+    for name in ("chip.json", "chip.bin", "chip.tnet", "origin.json", "netlist.json", "program.json"):
+        with open(os.path.join(folder, name), "rb") as f:
+            inside[name] = f.read()
+
+    def look(**other):
+        packed = {name: base64.b64encode(gzip.compress(data)).decode() for name, data in (inside | other).items()}
+        (tmp_path / "page.html").write_text(f"<script>globalThis.GLASS_FILES = {json.dumps(packed)};\nglobalThis.GLASS_WORKER = \"{{}};\";</script>")
+        return page_data.finished_page(str(tmp_path / "page.html"), folder, program)
+    assert look() == []
+    for name in inside:
+        found = look(**{name: inside[name][:-1] + b" "})
+        assert len(found) == 1 and found[0].startswith(name)
 
 
 def test_the_page_with_another_program_is_found(folder, parts, tmp_path):

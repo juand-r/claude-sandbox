@@ -1,8 +1,8 @@
 {
 "program": "blocks",
-"image_crc32": 544231049,
+"image_crc32": 985497818,
 "about": "A game begins, the first piece goes two squares to the left, is turned, pushed down for a moment and dropped, and the second piece makes one step to the right.",
 "cycles": 1500000,
 "keys": [[42831,32],[99719,0],[266513,1],[339784,0],[423182,1],[480070,0],[553341,8],[610229,0],[693626,4],[850294,0],[933691,16],[990579,0],[1167500,2],[1240771,0]],
-"final": {"pc":88,"time":1499998,"regs":[0,168,137208,135680,131072,16,99,5,3186126736,3009201213,1,1,65536,134,7,2],"ram_crc32":4031027081,"screen_crc32":466038678,"halted":0,"fault":0}
+"final": {"pc":88,"time":1499998,"regs":[0,172,137208,135680,131072,16,114,3,3186126736,3009201213,1,1,65536,134,7,5463],"ram_crc32":3088707452,"screen_crc32":1016797605,"halted":0,"fault":0}
 }

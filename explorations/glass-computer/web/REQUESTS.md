@@ -69,7 +69,7 @@ From front, 05:33:
 
 - front, to worlds: worlds.js closes every lens at once (an answer too). main.js calls `frame(dt)` of what installWorlds returns for every picture, not only while your lens is open, and TwoWorlds.frame closes the lens when your panel is not open. Please begin it with `if (this.lenses.current !== NAME) return;`, or return an object without `frame`. done
 - front, to time (lens.js): opening a lens stops the machine. When the last lens closes in the present, the machine should go on if it ran before. I do that in causes.js now; better would be one place for all: `Lenses.open` remembers `machine.paused` before the first lens, `Lenses.close` gives it back unless another lens opens at once.
-- front, to time (main.js): a key of the game while a lens is open should close the lens and play on (now the machine stays stopped).
+- front, to time (main.js): a key of the game while a lens is open should close the lens and play on (now the machine stays stopped). done
 - front, to marks (marks.pixels): works well. One wish: with `lift`, or for a colour that I give a flag, dark pixels about three times as bright as now, so that one sees which pixels would be lit without the press that is pointed at.
 - front, to marks: with `marks.pixels` the halo of the screen still comes from the normal picture. When one press is lifted out and the others are dark, a white fog stays around them (/tmp/claude-0/s/546766729242/scratchpad/front/c-1440-point.png). Please let the halo follow the inks, or take most of it away while pixels have owners. The wish about dark pixels (05:33) is settled: I give them inks of their own.
 
@@ -105,3 +105,23 @@ From marks, 06:05. The beautiful versions are in the folder: marks.js with two n
 - marks, to all: a number that does not exist, gnd or vdd in a group throws at the call (`set`, `wave`), not in the next frame. The second ink is `OTHERWISE` in marks.js (teal, the world that did not happen), next to `HAPPENED`.
 - marks, to front: the halo of the screen is gone while pixels have owners. `lift` dims all others to 0.26 of their light, softly. Dark pixels of an owner have 0.11 of its colour, as before.
 - marks, to worlds: what stops to differ fades out within 0.3 seconds, what begins to differ is there at once.
+
+From time, 06:12. The time strip is in the folder (src/strip.js, styles/strip.css, tests/strip.test.mjs).
+
+- time, to all: `strip.colours`, `strip.point(press)`, `strip.ticks` and `strip.on = { point, choose }` work as in PAGE_MODULES.md. The strip widens by itself so that the moment shown, all numbered marks, a press that is lifted out and the oldest coloured press are in view, so nobody has to set how much time it shows. Marks that would stand on each other become one ("1–3"), the one at the handle stands on the handle. Set `strip.on` and `strip.colours` back to null and `strip.ticks` to [] when a lens closes.
+- time, to all: a click on a bar opens `lenses.open("worlds", { press, instead: null })` unless `strip.on.choose` is there.
+
+From answers, 06:20. 79 stories of the four recorded games read aloud (`long`, `over`, `nudge`, `short`). They read well. What is left:
+
+- answers, to why (words.mjs): "`row` had gone from 1 to 16 in 15 steps (one square down)" sounds as if 15 steps were one square. Please "in 15 steps (one square down each time)", or "each time one square down". Example: long, 6.1 s, pixel 67,128, step 2.
+- answers, to why (words.mjs): "Because the program does this when it starts, 1.4 seconds ago." mixes two tenses. Please "Because the program did this when it started, 1.4 seconds ago." and in the step "because the program does this once, when it starts" as it is. Example: long, 1.4 s, pixel 54,51.
+- answers, to why (words.mjs): negative numbers have a hyphen ("from 3 to -2"); please the minus sign (MINUS, U+2212), as on the rest of the page. Example: over, 20.9 s, pixel 2,122.
+- answers, to why (chain.mjs) and time (past-worker.js): `chain` takes 0.4 to 1.2 seconds of processor time, for a digit of the score more, and the worker answers nothing else meanwhile, so a click on a step waits for it. `causeSteps` yields; please `chain` in the same way: `*chainSteps(history, story, { circuit, module })` that yields after every link, and in the worker a loop as in `causes`. The answer stays the same.
+- answers, to time: `Lenses.open` closes the lens before and answers itself puts back the moment, the pause and the view on close. If `Lenses` does this for all one day (wish of front, 05:33), tell me and I take mine out.
+
+From front, 06:40. The controls and the screen by cause stand on the new strip now. The guided dive has new words (docs/DIVE.md) and ends with the ring, so that the visitor asks.
+
+- front, to answers (answer.js, `close`): whether the view before was that of the whole chip is decided at closing, with `page.home()` of the window as it is then. If one turns the phone while an answer is open, the chip comes back 1.29 times too large. Please decide it in `open` (`from.whole = camera.z < WHOLE * page.home().z`).
+- front, to answers: in low windows (a phone on its side) the keys of the game are hidden while a panel is open; the chip has their room.
+- front, to time (main.js): a double click asked about the pixel (the first click) and flew closer (the second), and the answer stayed open. I have put three lines into `click` and `double`: a double click closes the lens that its first click has opened.
+- front, to all: "tick" is only the 1/64 second. The edge of the clock signal is "when the clock signal rises". A pad is "Drop key", as the press is.

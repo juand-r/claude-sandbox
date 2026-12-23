@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Autopilot } from "../../game/autopilot.mjs";
-import { Bag, COLS, FLASH, KINDS, Model, PLAYING, ROWS, squaresOf } from "./model.mjs";
+import { Bag, COLS, FLASH, KINDS, Model, PLAYING, ROWS, SOUNDS, squaresOf } from "./model.mjs";
 import { painter } from "./picture.mjs";
 import { TICK_CYCLES } from "../../emu/machine.mjs";
 import { compileGame, KEY, Player } from "./play.mjs";
@@ -17,6 +17,7 @@ import { Dice, Fingers } from "./random.mjs";
 const image = compileGame(), pictureOf = painter(image);
 const MOVING = 6000;                               // cycles that a tick with a moving piece may take
 const SECOND = 64;                                 // ticks
+const USUAL = /^(repeat|turn|no turn|start in|the other)/;           // events of the model that do not make a tick special
 const SAME = ["mode", "kind", "turns", "column", "row", "next_kind", "waited", "hurry", "score", "best", "lines", "level"];
 
 // --------------------------------------------------- program and model side by side
@@ -36,14 +37,14 @@ class Pair {
     model.round(keys, seed);
     this.ticks += 1;
     for (const event of model.events) this.counts[event] = (this.counts[event] ?? 0) + 1;
-    if (model.isStarting) assert.ok((time - seed >>> 0) < work, "the pieces depend on the time at which start was pressed");
+    if (model.isStarting) assert.equal(seed, time - time % TICK_CYCLES, "the pieces depend on the tick in which start was pressed");
     this.compare();
     this.measure(work);
   }
 
   /** Was the tick done in time, and does the sound stop? */
   measure(work) {
-    const { model, slowest, sound, player: { machine: { toneP } } } = this, special = model.events.filter(event => event !== "repeat" && !event.includes("turn"));
+    const { model, slowest, sound, player: { machine: { toneP } } } = this, special = model.events.filter(event => !USUAL.test(event));
     const [usual, limit] = model.mode !== PLAYING ? ["no game", TICK_CYCLES] : model.flash > 0 ? ["rows come down", TICK_CYCLES] : ["a piece moves", MOVING];
     for (const event of special.length > 0 ? special : [usual]) slowest[event] = Math.max(slowest[event] ?? 0, work);
     assert.ok(work < (special.length > 0 ? TICK_CYCLES : limit), `tick ${this.ticks} took ${work} cycles: ${special.length > 0 ? special : usual}`);
@@ -73,7 +74,7 @@ class Pair {
   arrange(changes) {
     const { player, model } = this;
     Object.assign(model, changes);
-    assert.ok(model.rows.every(row => row.includes(0)) && model.fits(), "this cannot happen in a game: a row is full already, or the piece stands in the way of others");
+    assert.ok(model.flash === 0 && !model.mustPause && model.rows.every(row => row.includes(0)) && model.fits(), "this cannot happen in a game: a row is full already, or the piece stands in the way of others");
     for (const name of SAME) player.set(name, model[name]);
     model.board.forEach((pane, i) => player.set("board", pane, i));
     player.machine.ram16.set(pictureOf(model));
@@ -91,7 +92,30 @@ const happened = ({ counts }, least) => { for (const [event, n] of Object.entrie
 
 // ------------------------------------------------------------- the tests, the quick ones first
 
-test("a turn that does not fit steps aside by one square", t => {
+test("a piece can be turned everywhere in an empty frame", t => {
+  const pair = new Pair(), rows = () => Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+  let poses = 0;
+  for (let kind = 0; kind < KINDS; kind++) {
+    for (let turns = 0; turns < 4; turns++) {
+      for (let column = -2; column < COLS; column++) {
+        for (const row of [0, 1, 9, ROWS - 4, ROWS - 3, ROWS - 2, ROWS - 1]) {
+          const change = { kind, turns, column, row, waited: 0, hurry: 0, level: 1 };
+          if (!Object.assign(new Model(), change).fits()) continue;
+          pair.begin();
+          pair.arrange({ ...change, rows: rows() });
+          pair.round(KEY.turn);
+          pair.round();
+          assert.equal(pair.player.get("turns"), (turns + 1) % 4, `kind ${kind}, ${turns} turns, column ${column}, row ${row}`);
+          poses += 1;
+        }
+      }
+    }
+  }
+  report(t, pair);
+  assert.ok(poses > 1000, `only ${poses} poses`);
+});
+
+test("a turn that does not fit steps aside or up", t => {
   const pair = new Pair(), dice = new Dice(8);
   for (let i = 0; i < 1000; i++) {
     pair.begin();
@@ -105,7 +129,7 @@ test("a turn that does not fit steps aside by one square", t => {
     pair.round();
   }
   report(t, pair);
-  happened(pair, { "turn 0": 100, "turn 1": 50, "turn -1": 50, "no turn": 50 });
+  happened(pair, { "turn 0,0": 100, "turn 1,0": 50, "turn -1,0": 50, "turn 2,0": 5, "turn -2,0": 5, "turn 0,-1": 20, "turn 0,-2": 10, "no turn": 20 });
 });
 
 test("no tick takes too long, whatever the piece, the place and the keys", t => {
@@ -132,6 +156,14 @@ test("no tick takes too long, whatever the piece, the place and the keys", t => 
       pair.round();
     }
   }
+  // The same with rows that get full, and with all others coming down.
+  for (const { squares, ...pose } of poses) {
+    pair.begin();
+    pair.arrange({ ...pose, ...numbers, row: 0, waited: 0, hurry: 0, rows: rowsOf(x => !squares.some(([sx]) => sx + pose.column === x)) });
+    pair.round(KEY.left | KEY.right | KEY.down | KEY.turn | KEY.drop);
+    while (pair.model.flash > 0) pair.round();
+    pair.round();
+  }
   // A piece in the open does everything at once.
   for (const { squares, ...pose } of poses) {
     pair.begin();
@@ -139,12 +171,8 @@ test("no tick takes too long, whatever the piece, the place and the keys", t => 
     pair.round(KEY.left | KEY.right | KEY.down | KEY.turn);
     pair.round();
   }
-  // A bar at the left falls to the bottom. Four rows are full, and all others come down.
-  pair.arrange({ ...numbers, kind: 0, turns: 1, column: -2, row: 0, waited: 0, hurry: 0, rows: rowsOf(x => x > 0) });
-  pair.round(KEY.drop);
-  while (pair.model.flash > 0) pair.round();
   report(t, pair);
-  happened(pair, { end: 500, "4 rows": 1 });
+  happened(pair, { end: 500, "4 rows": 10 });
   const title = new Player(image).machine.time;
   t.diagnostic(`the title is painted ${title} cycles after power on`);
   assert.ok(title < 2 * TICK_CYCLES);
@@ -185,6 +213,7 @@ test("two sounds that run into each other stop within a second, too", t => {
 test("a pause changes nothing, in whatever tick it comes, even while rows are taken out", t => {
   const pair = new Pair(), dice = new Dice(9), bar = { kind: 0, turns: 1, column: -2, waited: 0, hurry: 0, lines: 0, score: 0, level: 1 };
   const pause = () => { for (const keys of [KEY.start, 0, KEY.left, 0, KEY.start, 0]) pair.round(keys); };
+  // Start pressed in a flash stops the game when the rows are gone, and pressed again it changes nothing.
   // A bar falls into a shaft at the left and fills four rows. Some of them are behind the word PAUSE.
   for (const top of [4, 6, 7, 8, 9]) {
     for (let wait = 0; wait <= FLASH; wait++) {
@@ -195,15 +224,26 @@ test("a pause changes nothing, in whatever tick it comes, even while rows are ta
       for (let i = 0; i < wait; i++) pair.round();
       pause();
       while (pair.model.flash > 0) pair.round();
+      for (let i = 0; i < 3; i++) pair.round();
     }
   }
+  // Start is pressed in a flash after which there is no room for the next piece. The next game must not begin with a pause.
+  pair.begin();
+  pair.arrange({ ...bar, row: 0, next_kind: 1, rows: Array.from({ length: ROWS }, (_, y) => Array.from({ length: COLS }, (_, x) => x > 0 && (y === ROWS - 1 || x < COLS - 1) ? 1 : 0)) });
+  pair.round(KEY.drop);
+  pair.round(KEY.start);
+  while (pair.model.flash > 0) pair.round();
+  assert.equal(pair.player.get("mode"), 3);
+  pair.begin();
+  for (let i = 0; i < 3; i++) pair.round();
+  assert.equal(pair.player.get("mode"), PLAYING);
   // The same with a piece that is falling behind the word.
   for (let row = 0; row < ROWS - 4; row++) {
     pair.arrange({ ...bar, row, rows: Array.from({ length: ROWS }, () => Array(COLS).fill(0)) });
     pause();
   }
   report(t, pair);
-  happened(pair, { "4 rows": 5 * (FLASH + 1), "pause in a flash": 5 * FLASH, "go on": 5 * (FLASH + 1) + ROWS - 4 });
+  happened(pair, { "4 rows": 5 * (FLASH + 1), "start in a flash": 5 * FLASH, pause: 5 * (FLASH + 1) + ROWS - 4, end: 1 });
 });
 
 test("every set of full rows is taken out, at every level and score", t => {
@@ -225,7 +265,7 @@ test("every set of full rows is taken out, at every level and score", t => {
     pair.arrange({ kind, turns, column, row: 0, waited: 0, hurry: 0, rows, lines, score, level });
     pair.round(KEY.drop);
     const { flash } = pair.model;
-    if (flash > 0) patterns.add(pair.model.rows.map(row => row.includes(0) ? "." : "X").join("").replace(/^\.+|\.+$/g, ""));
+    if (flash > 0) patterns.add(pair.model.before.map(row => row.includes(0) ? "." : "X").join("").replace(/^\.+|\.+$/g, ""));
     for (let k = dice.between(flash, flash + 40); k > 0; k--) pair.round();
   }
   report(t, pair);
@@ -238,7 +278,21 @@ test("somebody who presses keys at random gets a game by the rules", t => {
   const pair = new Pair(), fingers = new Fingers(new Dice(5), { rest: 40, start: 1000 });
   for (let i = 0; i < 40_000; i++) pair.round(fingers.keys(pair.model.mode));
   report(t, pair);
-  happened(pair, { start: 20, end: 20, settle: 500, repeat: 500, pause: 20, "turn 0": 100 });
+  happened(pair, { start: 20, end: 20, settle: 500, repeat: 500, pause: 20, "turn 0,0": 100, "the other key's turn": 50 });
+});
+
+test("of left and right the key that was pressed last counts, and then the other one again", t => {
+  const pair = new Pair(), WAY = 40;               // ticks, enough from one wall to the other
+  pair.begin();
+  pair.arrange({ kind: 1, turns: 0, column: 3, row: 0, waited: 0, hurry: 0, level: 1, rows: Array.from({ length: ROWS }, () => Array(COLS).fill(0)) });
+  const hold = keys => { for (let i = 0; i < WAY; i++) pair.round(keys); return pair.player.get("column"); };
+  const columns = [hold(KEY.left), hold(KEY.left | KEY.right), hold(KEY.left)];
+  assert.deepEqual(columns, [-1, COLS - 3, -1]);   // the block fills the two columns in the middle of its field
+  t.diagnostic(`left, left and right, left again: the block goes to columns ${columns.join(", ")}`);
+});
+
+test("every note is longer than a picture of the page, which looks at the tone 60 times a second", () => {
+  for (const [, ticks] of SOUNDS.flat()) assert.ok(ticks * TICK_CYCLES > 2 ** 20 / 60);
 });
 
 test("the demo player, disturbed by other keys, plays by the rules", t => {
@@ -254,11 +308,13 @@ test("the demo player, disturbed by other keys, plays by the rules", t => {
 
 // ------------------------------------------------------------- the order of the pieces
 
-/** The first pieces of a game that begins at a certain tick, for somebody who presses these keys. */
-function order(start, keysAt, count) {
+/** The first pieces of a game that begins at a certain tick, for somebody who presses these
+ *  keys. `held` are other keys that are down before and while start is pressed. */
+function order(start, keysAt, count, held = 0) {
   const player = new Player(image), found = [];
-  player.rounds(start);
-  player.round(KEY.start);
+  player.rounds(start - 20);
+  player.rounds(20, held);
+  player.round(KEY.start | held);
   let settled = 0, last = -1;
   for (let i = 0; found.length < count; i++) {
     player.round(keysAt(i));
@@ -270,12 +326,16 @@ function order(start, keysAt, count) {
   return found;
 }
 
-test("the order of the pieces depends on the moment of the start and on nothing else", t => {
-  const COUNT = 8, dice = new Dice(7);
+test("the order of the pieces depends on the tick of the start and on nothing else", t => {
+  const COUNT = 8;
   const quiet = order(100, () => 0, COUNT), later = order(101, () => 0, COUNT);
   for (let k = 0; k < 5; k++) {
     const fingers = new Fingers(new Dice(k), { rest: 60, start: null });
     assert.deepEqual(order(100, () => fingers.keys(PLAYING), COUNT), quiet);
+  }
+  // Other keys make the program a few cycles later. That must not matter.
+  for (const held of [KEY.left, KEY.right, KEY.left | KEY.right, KEY.down | KEY.turn | KEY.drop, 31]) {
+    assert.deepEqual(order(100, () => 0, COUNT, held), quiet, `keys ${held} held while start is pressed`);
   }
   assert.notDeepEqual(later, quiet, "a start one tick later should give another order");
   t.diagnostic(`start at tick 100: ${quiet.join(" ")}, at tick 101: ${later.join(" ")}`);
@@ -285,7 +345,7 @@ test("the bag is fair", t => {
   // Every start that a player can choose: one per tick, until the clock comes round again.
   const player = new Player(image);
   player.round(KEY.start);
-  const first = player.get("seed") >>> 0, TICK = 16384, STARTS = 2 ** 32 / TICK;
+  const first = player.get("seed") >>> 0, TICK = TICK_CYCLES, STARTS = 2 ** 32 / TICK;
   const orders = new Map(), places = Array.from({ length: 3 * KINDS }, () => Array(KINDS).fill(0));
   for (let i = 0; i < STARTS; i++) {
     const bag = new Bag((first + i * TICK) % 2 ** 32), pieces = Array.from({ length: 3 * KINDS }, () => bag.draw());

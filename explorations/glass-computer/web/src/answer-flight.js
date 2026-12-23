@@ -79,8 +79,7 @@ class Sign {
     box.style.transform = `translate(${x}px, ${y}px)`;
     // From the edge of the words straight to the edge of the thing.
     const flat = side === "right" || side === "left", space = isSmall ? RING : 0, [from, to] = { right: [x1 + space, x], left: [x + w, x0 - space], under: [y1, y], over: [y + h, y0] }[side], long = Math.max(0, to - from);
-    line.style.transform = flat ? `translate(${from}px, ${clamp(cy, y, y + h)}px)` : `translate(${clamp(cx, x, x + w)}px, ${from}px)`;
-    line.style.width = `${flat ? long : 1}px`; line.style.height = `${flat ? 1 : long}px`;
+    line.style.transform = flat ? `translate(${from}px, ${clamp(cy, y, y + h)}px) scale(${long}, 1)` : `translate(${clamp(cx, x, x + w)}px, ${from}px) scale(1, ${long})`;
   }
 }
 
@@ -98,11 +97,12 @@ export class Flight {
     this.isFlight = !!whole;
     this.stations = whole ? [...stations, { kind: "whole", links: [], step: null, wait: "", text: whole, small: "" }] : stations;
     const { marks } = this.page;
-    // At the adder only the light of that clock cycle runs. The others are there when it comes.
-    for (const s of this.stations) s.steps = s.kind === "whole" ? stations.flatMap(({ steps }) => steps) : (s.sum ? [s.sum] : s.links).flatMap(({ nets }) => {
+    const light = (links) => links.flatMap(({ nets }) => {
       const parts = clamp(Math.round(Math.sqrt(nets.length)), 1, PARTS), each = nets.length / parts;
       return Array.from({ length: parts }, (_, i) => marks.numbersOf(nets.slice(Math.round(i * each), Math.round((i + 1) * each))));
     });
+    // At the adder only the light of that clock cycle runs, the rest is there when it comes. In the last picture all of it runs.
+    for (const s of this.stations) s.steps = light(s.kind === "whole" ? stations.flatMap(({ links }) => links) : s.sum ? [s.sum] : s.links);
   }
 
   // ---- where the camera stands
@@ -149,14 +149,14 @@ export class Flight {
     this.k = k;
     this.on.step(s.step);
     sign.hide();
-    const { rect, view } = this.viewOf(s), move = this.moveTo(view) / pace, stay = this.stayAt(s) / pace, isLast = s.kind === "whole";
+    const { rect, view } = this.viewOf(s), move = calm.matches ? 0 : this.moveTo(view) / pace, stay = this.stayAt(s) / pace, isLast = s.kind === "whole";
     this.light(k, trail);
     // The state before the last clock cycle of the station; its wires are those of that cycle.
     const cycle = (s.sum ?? s.links.at(-1) ?? s.step)?.cycle;
     if (cycle !== undefined) await travel.to(cycle);
     if (isOver()) return false;
     const flight = page.show(() => this.viewOf(s).view, { seconds: move, ease: this.easeInto(view, move, stay) });
-    const wait = async (seconds) => { await this.sleep(calm.matches ? 0 : seconds); return !isOver(); };
+    const wait = async (seconds) => { await this.sleep(seconds); return !isOver(); };
     if (!await wait(SET_OUT * move)) return false;
     if (s.steps.length) marks.wave("way", { colour: HAPPENED, steps: s.steps, seconds: isLast ? ONCE_MORE : (1 - SET_OUT) * move, strength: isLast ? AGAIN : strengthOf(s) });
     if (!await wait((ARRIVE - SET_OUT) * move)) return false;
@@ -202,7 +202,7 @@ export class Flight {
     const slope = Math.min(1, (FADE * Math.log(CREEP) / RHO / stay) * move / Math.max(0.05, this.wayTo(view)));
     return (t) => t * t * (3 - 2 * t) + t * t * (t - 1) * slope;
   }
-  stayAt({ wait, text, small, kind }) { return kind === "whole" ? LAST : SETTLE + READ * `${wait} ${text} ${small}`.split(" ").length; }
+  stayAt(s) { const { text, small } = this.wordsOf(s); return s.kind === "whole" ? LAST : SETTLE + READ * [text, ...small].join(" ").split(" ").length; }
 
   // ---- the flight
 

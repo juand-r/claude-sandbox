@@ -271,6 +271,13 @@ def test_orders_with_the_fewest_gaps():
             assert left[2] == right[1] and left[4] == right[3], "neighbours do not share a node"
 
 
+def test_nodes_in_each_others_way():
+    """The program does not reroute nodes together that are far apart. A long wire over others joins them all."""
+    assert search.apart([(1, 2), (9, 12)])
+    assert not search.apart([(1, 2), (4, 12)])
+    assert not search.apart([(1, 1), (1, 7), (3, 4), (7, 7)])
+
+
 def test_and2_needs_a_gap():
     """The contact on the gate of the output inverter would cut the output in two: no order can be wired."""
     for order in search.orders(CELLS["AND2"], 0):

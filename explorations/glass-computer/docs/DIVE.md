@@ -34,19 +34,22 @@ the data. Time is the machine rate in clock cycles per second.
 | 1 | whole chip | real time | This is one computer chip, {die width} millimetres across. The game runs on it, and you see all of it at work. |
 | 2 | the falling piece on the screen | real time | The screen is made of memory. Every pixel lies on top of the two memory cells that hold it. |
 | 3 | one lit pixel of the piece | real time | One pixel: a teal stripe and an amber stripe. Each stripe is one bit. |
-| 4 | the memory cell under a stripe | real time | Under the stripe, six transistors hold the bit. Two pairs lean against each other, and so they remember. |
-| 5 | the program memory | real time | This is the program. Each row is one instruction, {n instructions} in all. The row that lights up is the one being carried out. |
+| 4 | the memory cell under a stripe | real time | Under the stripe lie six transistors. Four lean against each other in pairs and hold the bit, two let it in and out. |
+| 5 | the program memory | real time | This is the program. Each row is one instruction, {n instructions} in all. The rows that light up are being carried out. |
 | 6 | the function that moves the piece | 8 per second | Close enough to read. The source line is printed over the instructions made from it. |
 | 7 | one instruction: `column = column - 1` | 1 per second | Thirty-two places. A transistor is a one, a gap is a zero. |
 | 8 | the processor | 1 per second | The instruction arrives here. Each clock cycle sends one wave through these gates, and that is one instruction. |
-| 9 | the register file | slow motion | Fifteen numbers of 32 bits, one column each. Two are read and one is written in every cycle. |
+| 9 | the register file | slow motion | Fifteen numbers of 32 bits, one column each. In one cycle two can be read and one written. |
 | 10 | the adder | slow motion | The adder. Watch the carry climb from bit to bit, as when you add on paper. |
 | 11 | one bit of the adder | slow motion | One bit of the sum: two XOR gates and three NAND gates. |
 | 12 | one NAND gate | slow motion | One gate, four transistors. Its output is low only when both inputs are high. |
-| 13 | one transistor | slow motion | One transistor: a switch, {gate length} micrometres long. The chip has {n transistors} of them and nothing else. |
-| 14 | whole chip, in one movement of about ten seconds, time speeding up on the way | to real time | (no caption until the end) All of it, again, at one million instructions per second. |
+| 13 | one transistor | slow motion | One transistor: a switch, {gate length} micrometres long. The chip is {n transistors} of them and the wires between them. |
+| 14 | whole chip, in one movement of about seven seconds, time speeding up on the way | to real time | (no caption until the end) All of it, again, at one million clock cycles per second. |
 
 Stop 10 waits for an instruction that uses the adder with a long carry, so that
 there is something to see. Stop 7 uses the line in the game that moves the piece
 to the left; if the program has been edited and has no such line, any line that
 changes a variable.
+
+A caption appears a little before the camera arrives. After the last stop the page asks: the ring
+comes back to a lit pixel of the falling piece, with the words "Why is this lit?".

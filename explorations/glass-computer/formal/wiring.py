@@ -321,18 +321,14 @@ CHECKS = {"drivers": check_drivers, "order": check_order, "lines that make stora
           "races": check_races}
 
 
-def check_wiring(text):
-    """text: a netlist in Verilog."""
+def check_wiring(text, drawn=None):
+    """text: a netlist in Verilog. drawn: the file netlist.json that has to be the same circuit."""
     circuit = from_verilog(text)
+    if drawn:
+        print(f"same circuit as {drawn.name}: {check_same(circuit, from_json(drawn))}")
     for name, check in CHECKS.items():
         print(f"{name}: {check(circuit)}")
 
 
-def main():
-    text = (BUILD / "glass_netlist.v").read_text()
-    print(f"glass_netlist.v and netlist.json are the same: {check_same(from_verilog(text), from_json(BUILD / 'netlist.json'))}")
-    check_wiring(text)
-
-
 if __name__ == "__main__":
-    main()
+    check_wiring((BUILD / "glass_netlist.v").read_text(), BUILD / "netlist.json")

@@ -73,6 +73,7 @@ let aim = home;                                    // the view that was asked fo
 let ownRate = null;                                // cycles per second chosen by the viewer, or null
 let pads = 0, keyboard = 0;                        // keys held on the screen and on the keyboard
 let idle = 0;                                      // seconds since the last sign of the viewer
+let fresh = false;                                 // has the last click opened a lens
 let pinned = null, hovered = null, pointer = null;  // things of the inspector, and where the mouse is
 let lit = false, dimmed = false;                   // is something highlighted, and does everything else step back
 let glow = 0, shade = 0;                           // the same, but coming and going softly
@@ -224,12 +225,16 @@ listen(stage, camera, {
     const [ticks, instructions] = STEPS[event.key] ?? STEPS[`${event.shiftKey ? "Shift" : ""}${event.code}`] ?? [];
     if (ticks) travel.byTicks(ticks); else if (instructions) travel.byInstructions(instructions); else if (run) run(); else if (event.key.length === 1) takeOver();         // any key does it
   },
-  double: flyInto,
+  double(x, y) {
+    if (fresh) lenses.close();                     // who wants to come closer does not ask
+    flyInto(x, y);
+  },
   down() { const { on } = dive; dive.end(); return on; },
   tap(x, y, touch) {
     if (marks.tap(x, y)) return;
-    const thing = inspector.at(x, y, touch ? 14 : 5);
+    const thing = inspector.at(x, y, touch ? 14 : 5), before = lenses.current;
     if (!taps.some((take) => take(thing, x, y))) pin(thing, x, y);
+    fresh = lenses.current !== before;
   },
   hover(x, y) { pointer = [x, y]; idle = 0; },
   leave() { pointer = null; if (hovered) { hovered = null; light(null); ui.showCard(null); } },

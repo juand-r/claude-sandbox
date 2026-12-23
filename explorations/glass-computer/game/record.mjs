@@ -115,7 +115,7 @@ function playAndWatch(image, player, cycles) {
     game.ticks = tick;
     if (now.mode === OVER && last.mode === PLAYING) game.ends.push(tick);
     if (now.mode === PLAYING && last.mode !== PLAYING) game.starts.push(tick);
-    if (now.squares > last.squares) game.pieces.push(tick);
+    if (last.mode === PLAYING && now.squares !== last.squares) game.pieces.push(tick);          // 4 more, less 10 for every full row
     if (now.lines > last.lines) game.clears.push(now.lines - last.lines);
     if (now.level > last.level && now.level > 1) game.levels.push(tick);
     if (now.mode === PLAYING && last.mode === PLAYING && now.squares === last.squares && !now.flash && !last.flash) {

@@ -8,7 +8,7 @@ import { COLS, ENDED, PAUSED, ROWS, squaresOf, TITLE } from "./model.mjs";
 
 const LINE = 16, SIDE = 8, TALL = 7;               // numbers in a line of the screen, lines per square, lines of a picture
 const TEAL = 0x5555, AMBER = 0xAAAA, WHITE = 0xFFFF;
-const EDGE = 0x0004;                               // one teal pixel right of the board
+const EDGE = 0x0001;                               // one teal pixel right of the board
 const PANEL = 11, LAST = 15;                       // the columns beside the frame
 const IN_THE_MIDDLE = 3;                           // the column where words in the frame begin
 const SIGNS = "0123456789ABCEGILMNPRSTUVX";        // the order of the pictures. O looks like 0
@@ -76,11 +76,11 @@ export function painter(image) {
     if (model.flash === 0 && model.mode !== ENDED) for (const [x, y] of model.squares()) put(x, y, looks, model.kind + 1);
     for (let i = 0; i < SIDE * ROWS; i++) screen[i * LINE + COLS] = EDGE;
     word(PANEL, 1, "NEXT", TEAL);
-    for (const [x, y] of squaresOf(model.next_kind, 0)) put(PANEL + x, 2 + y, looks, model.next_kind + 1);
+    for (const [x, y] of squaresOf(model.next_kind, 0)) put(PANEL + x, 3 + y, looks, model.next_kind + 1);
     entry(6, "SCORE", model.score);
     entry(9, "LINES", model.lines);
     entry(12, "LEVEL", model.level);
-    if (model.best > 0 || model.mode === ENDED) entry(15, "BEST", model.best);
+    entry(15, "BEST", model.best);
     if (model.mode === PAUSED) {
       plate(7, 9);
       word(IN_THE_MIDDLE, 8, "PAUSE", AMBER);

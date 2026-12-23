@@ -213,5 +213,9 @@ body.tight #zoom:not(:hover, :focus-within) #levels { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
-/* A phone on its side with a panel: the time stays, the scale has no room. */
-@media (max-height: 520px) and (min-aspect-ratio: 11/10) { body.beside #bar { display: none; } body.beside #scale { max-width: 200px; } }
+/* A phone on its side: all keys in one row. With a panel the time stays, the scale and the keys have no room. */
+@media (max-height: 520px) and (min-aspect-ratio: 11/10) {
+  #pads [data-key=start] { order: 0; position: static; align-self: center; }
+  body.beside :is(#bar, #pads) { display: none; }
+  body.beside #scale { max-width: 200px; }
+}

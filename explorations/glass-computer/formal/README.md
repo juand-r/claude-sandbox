@@ -20,16 +20,16 @@ comes from `hw/build.sh`. The tests of the specification also use `build/riscv-t
 | command | what it does | time |
 |---|---|---|
 | `.venv/bin/python formal/prove.py` | the proof | 1.5 to 2.5 min |
-| `.venv/bin/python formal/prove.py --abc` | the proof, and everything again with a second solver | 3 to 5 min |
-| `.venv/bin/python formal/blocks.py` | cells and memory blocks, from their transistors | 1.5 to 2 min |
+| `.venv/bin/python formal/prove.py --abc` | the proof, and everything again with a second solver | 3 to 6 min |
+| `.venv/bin/python formal/blocks.py` | cells and memory blocks, from their transistors | 1.5 to 2.5 min |
 | `.venv/bin/python -m pytest formal -q -s -p no:cacheprovider` | tests of the specification and of the proof tools | 5 min |
-| `.venv/bin/python formal/mutate.py 1 400` | 400 random changes of the circuit: does the proof notice? | 7 min |
-| `.venv/bin/python formal/whole_chip.py 1 10 600` | the whole netlist in step with the specification | 0.5 min |
+| `.venv/bin/python formal/mutate.py 1 400` | 400 random changes of the circuit: does the proof notice? | 7 to 9 min |
+| `.venv/bin/python formal/whole_chip.py 1 10 600` | the whole netlist in step with the specification | 40 s |
 
 The times are for one core of a machine that was busy with other work at the time (load
-about 20 on 4 cores). The computing time of the proof itself is about 40 s.
+about 20 on 4 cores). The computing time of the proof itself is 45 s.
 
-`prove.py` ends with a line like `2400 claims proved, none wrong, 95 s`. If a claim is not
+`prove.py` ends with a line like `2400 claims proved, none wrong, 128 s`. If a claim is not
 true, it prints a state and an instruction for which the circuit does something else, and
 ends with an error. `--only registers` proves only the claims with `registers` in their name.
 
@@ -51,12 +51,14 @@ input can make such an output 1. The answer is no for all of them. That is the p
     clock  ____            ____________
                |          |            |
                |__________|            |_____
-                 clock low   clock high
+               second half    first half
+               of cycle n   of cycle n + 1
 
-The circuit uses both halves of the clock. While the clock is low, the result of the
-instruction goes into 37 latches, and a store writes the RAM. When the clock rises, the
-flip-flops take their new values. While it is high, the value in the latches is written into
-its register. So there are two theorems, one for each half:
+A cycle begins when the clock rises. The circuit uses both halves of it. In the second half the
+clock is low, the result of the instruction goes into 37 latches, and a store writes the RAM.
+When the clock rises again, the flip-flops take their new values. In the first half of the
+next cycle the clock is high, and what is in the latches is written into its register. So
+there are two theorems, one for each half:
 
 | clock low (`clock_low`) | claims |
 |---|---|
@@ -94,8 +96,9 @@ the cuts.
 
 **The wiring** (`wiring.py`, part of every run of `prove.py`). The Verilog netlist has the same
 cells and the same 14167 connections as `netlist.json`, from which the chip is drawn. Every
-net has one driver, and each of the 160 shared lines has one weak pull-up. There is no loop of
-gates in either half, so "after all signals have settled" has a meaning. The 659 pins that
+net has one driver. The exceptions are 160 shared lines, which have one weak pull-up each and
+otherwise only cells that pull down. There is no loop of gates in either half, so "after all
+signals have settled" has a meaning. The 659 pins that
 make storage change (clocks, latch enables, word lines, RAM write enables) move at most once
 at an edge of the clock, whatever the delays of the gates are, so they have no glitches.
 
@@ -121,7 +124,8 @@ and not a proof. It would show a mistake in the argument that joins the pieces.
 About the chip:
 
 1. **Time to settle.** In each half of the clock cycle all signals reach their final values
-   before the half ends. This proof knows nothing of delays.
+   before the half ends. For the first half this means above all that address and data for the
+   RAM are ready when the clock falls. This proof knows nothing of delays.
 2. **Four races.** At an edge of the clock, the lines that close a piece of storage have to get
    there before the new data. This is about delays too, but a slower clock does not help, so
    it deserves a look of its own in the timing of the real layout. Counted in gates, all four
@@ -136,7 +140,7 @@ About the chip:
 
    The first one is the tightest. The new data that come after four gates are bit 2 of the
    return address of `jal` and `jalr`, in the latch `regs.data[2]`.
-3. **Strength.** A weak pull-up loses against any path to ground, a RAM cell is not turned over
+3. **Strength.** A weak pull-up loses against any path to ground, a RAM cell does not flip
    when it is read, and a write overpowers it. `blocks.py` takes this from the kind and length
    of each transistor. Only a calculation with currents can show it.
 4. **Pads.** `reset` and the keys change only between cycles, as section 2 of the architecture
@@ -219,8 +223,9 @@ None of these is a fault of the machine.
   machine stops with a fault there all the same.
 - For `lui` no register is put on the wires `rs1`, so that the adder adds zero. What `rs1` shows
   is only claimed for instructions that use it.
-- While the clock is high the address lines of the RAM are not held low. `dis` alone keeps its
-  rows shut. The comment in `hw/macros.py` says that both are used. `dis` alone is enough.
+- `hw/macros.py` says that the address lines of a memory block are held low while the block is
+  off. For the RAM that is so only in cycles that do not use it. In the first half of a load or
+  a store, `dis` alone keeps its rows shut. `blocks.py` shows that this is enough.
 
 ## Files
 

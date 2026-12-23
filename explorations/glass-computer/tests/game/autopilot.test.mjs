@@ -135,9 +135,9 @@ test("it only looks, and never writes into the memory", () => {
 });
 
 test("it plays long games, and the board is worth looking at", () => {
-  const GAMES = 20, LONGEST = 6 * MINUTE, LONG = 5 * MINUTE;
+  const GAMES = 20, LONGEST = 9 * MINUTE, LONG = 4 * MINUTE;
   const FILLED = 20 * SECOND;                       // so long it takes until there is something on the board
-  const lengths = [], boards = [], clears = [0, 0, 0, 0, 0];
+  const lengths = [], levels = [], boards = [], clears = [0, 0, 0, 0, 0];
   let minutes = 0;
   for (let seed = 1; seed <= GAMES; seed++) {
     const show = new Show({ seed });
@@ -152,14 +152,16 @@ test("it plays long games, and the board is worth looking at", () => {
       if (show.tick % 16 === 0 && show.tick - start > FILLED && !show.get("flash")) boards.push(show.board());
     }
     lengths.push(show.tick - start);
+    levels.push(show.get("level"));
     minutes += (show.tick - start) / MINUTE;
   }
   const long = lengths.filter(ticks => ticks >= LONG).length, lines = clears.reduce((sum, n) => sum + n), squares = mean(boards.map(b => b.squares));
   const height = mean(boards.map(b => mean(b.heights))), highest = mean(boards.map(b => Math.max(...b.heights))), holes = mean(boards.map(b => b.holes));
-  console.log(`${GAMES} games of at most ${LONGEST / MINUTE} minutes: ${long} are longer than ${LONG / MINUTE}, the shortest ends after ${Math.round(Math.min(...lengths) / SECOND)} seconds
+  console.log(`${GAMES} games: ${long} are longer than ${LONG / MINUTE} minutes, they last for ${Math.round(Math.min(...lengths) / SECOND)} to ${Math.round(Math.max(...lengths) / SECOND)} seconds and end in level ${Math.min(...levels)} to ${Math.max(...levels)}
     ${(lines / minutes).toFixed(1)} lines per minute; share of the lines that go alone, two, three, four at once: ${clears.slice(1).map(n => percent(n, lines)).join(", ")}
     from second ${FILLED / SECOND} on: ${squares.toFixed(1)} of ${COLS * ROWS} squares filled (${percent(squares, COLS * ROWS)}), ${holes.toFixed(1)} holes, columns ${height.toFixed(1)} rows high, the highest ${highest.toFixed(1)}`);
-  assert.ok(long >= 0.75 * GAMES, "most games shall last for five minutes");
+  assert.ok(long >= 0.75 * GAMES, "most games shall last for some minutes");
+  assert.ok(Math.max(...lengths) < LONGEST, "every game shall end, before it is only a race");
   assert.ok(squares > 42 && squares < 78, "about a third of the board shall be filled");
   assert.ok(highest < 12, "it shall not live dangerously all the time");
   assert.ok(holes < 4, "a good player leaves few holes");
@@ -285,7 +287,7 @@ test("it goes on when somebody else has played for a while", () => {
       for (let i = 0; i < 12 * SECOND; i++) {
         show.step();
         const { squares } = show.board();
-        pieces += squares > before;
+        pieces += squares !== before && squares > 0;             // 4 more, less 10 for every full row. 0: another game
         before = squares;
       }
       settled.push(pieces);
@@ -399,7 +401,7 @@ for (const [name, expected] of Object.entries(EXPECTED)) {
     replay(run, game => {
       const mode = game.get("mode"), now = { squares: game.get("board").filter(look => look > 0).length, lines: game.get("lines") };
       if (mode !== modes.at(-1)) modes.push(mode);
-      if (now.squares > before.squares) found.pieces++;          // four more. When rows are taken out they get fewer
+      if (now.squares !== before.squares && now.squares > 0) found.pieces++;       // 4 more, less 10 for every full row. 0: another game
       if (now.lines > before.lines) found.lines += now.lines - before.lines;
       level = Math.max(level, game.get("level"));
       before = now;

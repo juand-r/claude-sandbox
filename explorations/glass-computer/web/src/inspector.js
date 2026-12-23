@@ -10,7 +10,7 @@ import { LAYERS } from "./look.js";
 import { LINES_W, NO_NET } from "./data.js";
 import { ROLES } from "./renderer.js";
 import { RAM_BASE, SCREEN_H, SCREEN_W } from "./places.js";
-import { GATE, KEY_NAMES, REGISTER, count, decode, explainInstruction, gateName, hex, number } from "./words.js";
+import { GATE, KEY_NAMES, REGISTER, capital, count, decode, explainInstruction, gateName, hex, number } from "./words.js";
 
 const ROW_ZOOM = 0.45;                 // pixels per lambda from which single rows of the program are offered
 const GATE_ZOOM = 0.5, WIRE_ZOOM = 0.9; // the same for gates and wires
@@ -18,7 +18,6 @@ const CELL_ZOOM = 1.6;                 // for single memory cells
 const INSIDE_ZOOM = 4;                 // for the parts of a memory cell
 const DEEP = 6;                        // from here on lower layers win over upper ones, which have turned to glass
 const inside = ([x0, y0, x1, y1], x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
-const capital = (s) => s[0].toUpperCase() + s.slice(1);
 const sentence = (s) => (s ? capital(s) + (/[.!?]$/.test(s) ? "" : ".") : "");
 const plural = (n, word) => `${count(n)} ${word}${n === 1 ? "" : "s"}`;
 
@@ -171,7 +170,7 @@ export class Inspector {
   thing(key, title, text, more = {}) { return { key, title, text, shapes: () => [], outline: [], value: () => "", actions: [], place: null, ...more }; }
 
   pad(p) {
-    const key = /^key\[(\d)\]$/.exec(p.name), [title, text] = key ? [`Key: ${KEY_NAMES[key[1]]}`, "This pad is connected with a key. It is high while the key is held down."] : PADS[p.name];
+    const key = /^key\[(\d)\]$/.exec(p.name), [title, text] = key ? [`${capital(KEY_NAMES[key[1]])} key`, "This pad is connected with a key. It is high while the key is held down."] : PADS[p.name];
     return this.thing(`pad ${p.name}`, title, text, { shapes: () => this.netShapes(p.net), value: () => this.level(p.net), place: { pad: p.name } });
   }
 

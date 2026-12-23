@@ -56,6 +56,7 @@ class Ring {
     this.button.addEventListener("blur", () => this.letGo());
     // An answer that was asked for with the keyboard has been closed: here is the pixel again.
     this.button.addEventListener("focus", () => { if (this.done && !this.chosen) this.choose(this.pixel, this.ran); });
+    page.dive.finished = () => { this.done = false; this.button.classList.add("comes"); };      // the dive ends in the question
     page.ui.shortcuts["?"] = () => this.choose();
     // The wheel zooms here too.
     this.button.addEventListener("wheel", (event) => { event.preventDefault(); document.getElementById("stage").dispatchEvent(new WheelEvent("wheel", event)); }, { passive: false });

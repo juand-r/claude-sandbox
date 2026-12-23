@@ -105,7 +105,34 @@ rules to all of it, and compares the transistors it finds with the circuit.
 
 ## Numbers
 
-QUALITY
+The real chip: 3,698 gates, 18 ROM banks and the RAM, with the cells and memories of `layout/`.
+`pnr/build.sh` prints these numbers. One lambda is 0.15 micrometres.
+
+| | |
+|---|---|
+| die | 12,960 x 11,312 lambda, 1.94 x 1.70 mm |
+| rows of gates | 79. Gates cover 53 % of their length, and 78 % in the 32 rows of the datapath |
+| nets with wires | 3,279, with 14,167 pins |
+| places shared by two nets (overflow) | 7,291 after the first round, 0 after the tenth |
+| wire length | 3,338,160 lambda, 0.50 m |
+| on m2, m3, m4, m5 | 921,096, 1,324,488, 871,680, 220,896 |
+| vias | 28,065: v1 13,053, v2 12,040, v3 2,116, v4 856 |
+| length estimated by the placer | 3,079,136. That is half the outline of the pins, summed over all nets |
+
+The wire length includes the lines of the register file and the wires to the supply pins of the
+memories, but not rails, straps and rings. The signal wires are 7 % longer than the placer's estimate.
+For a net with two pins that estimate is the shortest possible way between the middles of the pins.
+For a net with many pins even the shortest tree is usually longer than the estimate, so the 7 % are
+not all detours.
+
+What the wire length depends on:
+
+| change | wires | measured on |
+|---|---|---|
+| registers at the outer edge instead of in the middle | 10 % shorter | finished wires |
+| gates of the tables above the tables instead of beside them, small units with their own control gates | 5 % shorter | finished wires, with invented gate widths |
+| other seeds (five tried) | within 0.5 % | the placer's estimate |
+| four times the time for annealing | 0.8 % shorter | the placer's estimate, one run |
 
 ## Formats
 
@@ -135,7 +162,7 @@ the cell and is not listed here.
 ## What the abstract must provide
 
 - The ROM bank in its form with the pins at the bottom. Turned over (y to height minus y),
-  the same pins must fit the form with the pins at the top.
+  the same pins must fit the form with the pins at the top. So its height is a multiple of 8.
 - Supply pins of the memories, named `vdd` and `gnd`, each a list of grid points. Every
   point is connected separately.
 - Pins of the memories at the rim, or with a straight way to the rim along their layer.

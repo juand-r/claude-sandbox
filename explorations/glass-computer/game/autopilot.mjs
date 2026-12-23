@@ -38,7 +38,8 @@ export const HABITS = {
   ahead: true,           // also thinks of the next piece
   bold: true,            // builds high for many lines at once. If not, it takes every line it can get
   mood: 0.6,             // how much chance there is in the choice of a place
-};
+  nerves: [10, 4],       // ticks per row. When the pieces fall as fast as the first number it begins to
+};                       // lose its head, and from the second on it hardly thinks any more. So every game ends
 
 /** What the player likes about a board. It could clear every line at once and keep the board
  *  nearly empty, which is safe but dull. So as long as all is well it dislikes a board with few
@@ -63,6 +64,7 @@ const DISLIKES = {
 };
 const HIGH = 10, VERY_HIGH = 13;  // rows. From the first it gets careful, from the second it is
 const FAST = 70;                  // ticks. The same if pieces land sooner than that
+const PANIC = 16;                 // what losing its head adds to the mood
 const LOST = -1e6;                // the piece does not fit under the upper edge of the board
 
 const HOLD_FROM = 3;              // squares
@@ -253,6 +255,7 @@ export class Autopilot {
     this.seen = { mode: -1, falling: false, keys: 0 };
     this.fall = FIRST_GUESS;                       // ticks per row
     this.calm = 1;                                 // less than 1 when it has to hurry
+    this.strain = 0;                               // more than 0 when it loses its head, at most 1
   }
 
   /** The keys for the next tick. ram: the 1536 words of the memory. */
@@ -260,7 +263,8 @@ export class Autopilot {
     const { left, right } = this, before = this.seen, seen = this.seen = this.eyes.look(ram), tick = ++this.tick;
     for (const hand of [left, right]) if (hand.key && tick >= hand.until) hand.rest(tick + this.pause());
     // A piece that settles always changes the number of squares: by 4, less 10 for every line.
-    const same = before.falling && seen.falling && seen.squares === before.squares && seen.kind === before.kind && seen.row >= before.row - 1;
+    // The program can lift a piece by two rows when it is turned.
+    const same = before.falling && seen.falling && seen.squares === before.squares && seen.kind === before.kind && seen.row >= before.row - 2;
     if (before.falling && !same && left.holding) left.press(left.key, tick + this.soon(this.habits.letGo));
     if (seen.mode !== PLAYING) {
       this.wait(seen, before);
@@ -338,6 +342,8 @@ export class Autopilot {
     const top = surface(seen.rows), time = (top - seen.y) * this.fall;       // until it lands if nobody moves it
     this.calm = Math.min(1, Math.max(QUICKEST, time / HURRY));
     this.taste = mix(habits.bold ? Math.min(time / FAST, (VERY_HIGH - (ROWS - top)) / (VERY_HIGH - HIGH)) : 0);
+    const [slow, fast] = habits.nerves;
+    this.strain = Math.min(1, Math.max(0, (slow + 1 - this.fall) / (slow + 1 - fast)));
     const first = tick + this.soon(habits.look), apart = this.between(habits.apart);
     left.from = first + Math.max(0, apart);
     right.from = first + Math.max(0, -apart);
@@ -395,23 +401,23 @@ export class Autopilot {
 
   /** The places that the piece can reach, the best first. There is always one: straight down. */
   compare(seen) {
-    const { habits } = this, after = new Uint16Array(ROWS), found = [];
+    const { habits } = this, after = new Uint16Array(ROWS), found = [], ahead = habits.ahead && !this.chance(this.strain);
     const drift = PRESS_AND_PAUSE * this.calm / this.fall;             // the rows that it falls during one key press
     for (const place of this.places[seen.kind]) {
       const spot = this.nearest(seen, place, drift);
       if (!spot) continue;
       const lines = settle(seen.rows, place, landing(seen.rows, place, seen.row + spot.empty), after);
       const luck = -Math.log(-Math.log(this.random() || 0.5));         // Gumbel distribution: a soft choice of the largest
-      const value = lines < 0 ? LOST : this.taste.lines[lines] + this.worth(after, seen.next);
-      found.push({ place, spot, value: value - DISLIKES.key * effort(seen, spot) + habits.mood * luck });
+      const value = lines < 0 ? LOST : this.taste.lines[lines] + this.worth(after, ahead ? seen.next : null);
+      found.push({ place, spot, value: value - DISLIKES.key * effort(seen, spot) + (habits.mood + PANIC * this.strain) * luck });
     }
     return found.sort((a, b) => b.value - a.value);
   }
 
-  /** How good is a board? With `ahead`, after the next piece has found its best place on it. */
+  /** How good is a board? If the player thinks of the next piece, after that has found its best place on it. */
   worth(rows, next) {
     const { taste } = this;
-    if (!this.habits.ahead) return judge(rows, taste);
+    if (next === null) return judge(rows, taste);
     const after = new Uint16Array(ROWS), top = surface(rows);
     let best = LOST;
     for (const place of this.places[next]) {

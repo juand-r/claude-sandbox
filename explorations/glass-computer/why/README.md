@@ -157,6 +157,9 @@ Each link has a price, and the cheapest way is told. The way that is told first 
 After that the last 24 presses before the question are tried in the same way, and `also` names the most recent one that was
 needed, if the story ends elsewhere.
 
+A branch goes to the nearest end, whatever that is. There is one exception. That a pause was over, or that the program asks
+something at every tick, is true but says little. Then the branch goes to a key press, if that costs at most 4 more.
+
 Prices, from `search.mjs`:
 
 | price | for |
@@ -200,9 +203,268 @@ part of its answers, and `game/blocks.pane` is written for that.
   press is the one that matters.
 - The words are made for programs like this game. A program without comments gets stories that are true but dry.
 
-NUMBERS
+## Numbers
 
-STORIES
+Measured with the recorded games in `tests/runs/`, in node v22.24.0, on 4 cores that were busy with other work at the same time
+(load about 20). So there are two times: what a visitor would have waited, and what the processor worked on it.
+
+### Are the answers right?
+
+The tests find out everything that a story claims in a second way.
+
+| what was compared | how often | wrong |
+|---|---|---|
+| a statement used a value: which instruction had written it last, against a list of all writes | 69,133 | 0 |
+| a written value is changed, 12 times each: does a statement notice that the graph does not know of? | 480 | 0 |
+| only bits are changed that do not matter to a statement, as the graph says: does it notice? | 2,380 | 0 |
+| the store that last changed a pixel or a variable, against a list of all stores | 9,278 | 0 |
+| the outcome of a check, against a run from power-up with the same change | 353 | 0 |
+| which of the last 24 presses were needed for a pixel or a variable, against such runs | 181 | 0 |
+
+The other way round it cannot be proved by experiment. The graph said of 1,022 statements that a changed value mattered to
+them. 998 of them came to another result with at least one of the 12 changes. For the other 24 the 12 were not enough, as in
+`if x < 1000000`.
+
+### Where do the stories end?
+
+A hundred random lit pixels in each of three games, `node tests/why/stories.mjs count long 100 21` and so on:
+
+| | `nudge` | `over` | `long` |
+|---|---|---|---|
+| the main line ends at a key press without which the pixel would be different | 98 | 79 | 97 |
+| at one of two presses of which one was needed | 0 | 1 | 0 |
+| at a press that was not needed | 2 | 19 | 2 |
+| at the clock, or at the start of the program | 0 | 1 | 1 |
+| steps on the main line, median and most | 3, 5 | 3, 6 | 3, 6 |
+| steps before the end of the main line: confirmed, not needed | 170, 34 | 145, 54 | 166, 40 |
+| pixels of the screen that are different without a press that was needed, median | 1,312 | 1,633 | 1,596 |
+
+In `over` the player loses after 27 seconds and begins a second game. Most of the 19 are pixels of the frame and of the words
+beside it. The new game paints them again, but without the second press of the start key they would still be there from the
+first game. The check says so.
+
+### How long does it take, and how much memory?
+
+Milliseconds, for 60 random questions about the last 30 seconds of a game. For the first answer the history was new each time, so
+that nothing had been worked out before.
+
+| | on the clock: median, 9 of 10, worst | work: median, 9 of 10, worst |
+|---|---|---|
+| first answer, `over` | 279, 621, 1,154 | 79, 182, 391 |
+| first answer, `long` | 259, 670, 1,006 | 63, 185, 333 |
+| first answer after ten minutes of play (40 questions) | 547, 896, 1,312 | 167, 253, 423 |
+| second answer about the same moment, `over` | 157, 501, 784 | 46, 145, 249 |
+| check of a key press, `over` | 2, 67, 153 | 2, 17, 45 |
+| check of another step, `over` | 10, 30, 61 | 2, 11, 19 |
+| the screen by cause, all 179 presses of `over` | 1,112, 2,028, 2,036 | 378, 646, 658 |
+| the screen by cause, all 181 presses of `long` | 1,432, 1,954, 2,446 | 493, 584, 703 |
+
+To keep the history costs little: the 57 seconds of `long` take engine E 5.4 milliseconds of work alone and 5.6 with a history. Ten
+minutes of play with 3,795 key changes take 4.6 MB, and 6.0 MB together with the records of what was written in every second.
+
+Answers need more. What has been traced for them is kept, up to a million instructions. That is a minute of this game, and
+about 100 MB. After a hundred questions about ten minutes of play it was between 110 and 170 MB with everything else.
+
+## Ten stories
+
+`node tests/why/stories.mjs read long 10 7` printed these. The pixels and moments are random, and none was left out. In brackets
+stands what the check of each step says.
+
+Some are better than others. Numbers 1, 5, 8 and 9 show the weakest kind of sentence, "the loop had come to 3". When a full row
+is taken out, the columns above it come down two at a time, and there is no better reason for the column than that it was its
+turn. Numbers 2, 4, 6, 7 and 10 have a fall in the middle of the main line that is "not needed". Without its last step the piece
+would have been painted in the same place a moment later. Only the key press at the end shows that the fall mattered.
+
+### 1. pixel 80, 51, 52.0 seconds after the power came on
+
+Why is this pixel teal? Because you pressed the start key 50 seconds ago.
+
+1. This pixel was painted teal 50 seconds ago, by `paint_panel` (paints the edge of the frame and what stands beside it). [confirmed]
+2. It was painted at that moment because you pressed the start key 50 seconds ago. [confirmed]
+
+Why in this row?
+
+- It was painted in this row because the loop `for y in 0..ROWS * SIDE` had come to 51. [nothing to test]
+
+### 2. pixel 72, 28, 49.6 seconds after the power came on
+
+Why is this pixel white? Because you pressed the right key 0.2 seconds ago.
+
+1. This pixel was painted white just now, by `paint_piece` (paints the falling piece). [confirmed]
+2. It was painted in this column because `column` had gone from 3 to 8 in 5 steps (one square to the right), the last one 0.2 seconds earlier. [confirmed]
+3. The last of these steps came because you pressed the right key 0.2 seconds ago. [confirmed]
+
+Why in this row?
+
+- It was painted in this row because `row` had gone from 0 to 3 in 3 steps (one square down). [not needed]
+- The last of these steps came because `hurry` had changed from 0 to 1 (the down key makes the piece fall faster). [not needed]
+- `hurry` changed at that moment because you pressed the down key just now. [not needed]
+
+Why this colour?
+
+- It was painted white because `kind` had changed from 2 to 6 (the next piece came in at the top), 1.6 seconds earlier. [not needed]
+- `kind` changed at that moment because the answer of `fits(6, 14, 0)` (is there room for the falling piece at this place?) was no. [not needed]
+- The answer was this because the clock ticked: at every tick, 64 times a second, the program looks whether to do this. [nothing to test]
+
+### 3. pixel 88, 124, 16.2 seconds after the power came on
+
+Why is this pixel teal? Because you pressed the start key 14 seconds ago.
+
+1. This pixel was painted teal 14 seconds ago, by `paint_panel` (paints the edge of the frame and what stands beside it). [confirmed]
+2. It was painted at that moment because you pressed the start key 14 seconds ago. [confirmed]
+
+Why in this column?
+
+- It was painted in this column because the loop `for i in 0..LETTERS` (letters in every word) had come to 0. [nothing to test]
+
+Why in this row?
+
+- It was painted in this row because the loop `for i in 0..TALL` (lines of a picture) had come to 4. [nothing to test]
+
+Why this colour?
+
+- It was painted teal because the program says so: `paint_word(PANEL, y, word, TEAL)`. [nothing to test]
+
+### 4. pixel 60, 136, 30.8 seconds after the power came on
+
+Why is this pixel white? Because you pressed the drop key 25 seconds ago.
+
+1. This pixel was painted white 25 seconds ago, by `paint_piece` (paints the falling piece). It was painted in the same colour 2 more times after that. That changed nothing. [not needed]
+2. It was painted in this row because `row` had gone from 2 to 16 in 14 steps (one square down). [not needed]
+3. The last of these steps came because you pressed the drop key 25 seconds ago. [confirmed]
+
+Why in this column?
+
+- It was painted in this column because `column` had gone from 3 to 7 in 4 steps (one square to the right), the last one 0.8 seconds earlier. [not needed]
+- Before that, `column` had changed from 2 to 3 (every new piece begins in the middle), 0.4 seconds earlier. [not needed]
+- `column` changed at that moment because you pressed the drop key 26 seconds ago. [confirmed]
+
+Why this colour?
+
+- It was painted white because `kind` had changed from 4 to 6 (the next piece came in at the top), 1.5 seconds earlier. [confirmed]
+- `kind` changed at that moment because you pressed the drop key 26 seconds ago. [confirmed]
+
+### 5. pixel 58, 136, 27.5 seconds after the power came on
+
+Why is this pixel white? Because you pressed the drop key 21 seconds ago.
+
+1. This pixel was painted white 21 seconds ago, by `paint_piece` (paints the falling piece). It was painted in the same colour 2 more times after that. That changed nothing. [not needed]
+2. It was painted in this row because `row` had gone from 2 to 16 in 14 steps (one square down). [not needed]
+3. The last of these steps came because you pressed the drop key 21 seconds ago. [confirmed]
+
+Why in this column?
+
+- It was painted in this column because `column` had gone from 3 to 7 in 4 steps (one square to the right), the last one 0.8 seconds earlier. [not needed]
+- Before that, `column` had changed from 2 to 3 (every new piece begins in the middle), 0.4 seconds earlier. [not needed]
+- `column` changed at that moment because you pressed the drop key 23 seconds ago. [confirmed]
+
+Why this colour?
+
+- It was painted white because `kind` had changed from 4 to 6 (the next piece came in at the top), 1.5 seconds earlier. [confirmed]
+- `kind` changed at that moment because you pressed the drop key 23 seconds ago. [confirmed]
+
+### 6. pixel 20, 142, 10.4 seconds after the power came on
+
+Why is this pixel teal? The start key that you pressed 8.3 seconds ago led to this. But without it this pixel would be teal now too.
+
+1. This pixel was painted teal 6.8 seconds ago, by `paint_piece` (paints the falling piece). [confirmed]
+2. It was painted teal because `kind` had changed from 0 to 5 (the next piece came in at the top), 1.4 seconds earlier. [not needed]
+3. `kind` changed at that moment because you pressed the start key 8.3 seconds ago. [not needed]
+
+Why in this column?
+
+- It was painted in this column because `column` had gone from 3 to 0 in 3 steps (one square to the left), the last one 0.9 seconds earlier. [not needed]
+- Before that, `column` had changed from 0 to 3 (every new piece begins in the middle), 0.2 seconds earlier. [not needed]
+- `column` changed at that moment because you pressed the start key 8.3 seconds ago. [not needed]
+
+Why in this row?
+
+- It was painted in this row because `row` had gone from 0 to 16 in 16 steps (one square down). [not needed]
+- Before that, `row` (the top row of the 4 by 4 field of the falling piece) had been 0 since the start. [nothing to test]
+
+### 7. pixel 4, 134, 52.3 seconds after the power came on
+
+Why is this pixel amber? Because you pressed the drop key 28 seconds ago.
+
+1. This pixel was painted amber 27 seconds ago, by `paint_column` (paints a column of the frame again). [confirmed]
+2. It was painted at that moment because you pressed the drop key 28 seconds ago. [confirmed]
+
+Why in this column?
+
+- It was painted in this column because the loop `for i in 0..COLS / 2` (two columns at a time) had come to 4. [nothing to test]
+
+Why in this row?
+
+- It was painted in this row because the loop `for i in 0..TALL` (lines of a picture) had come to 6. [nothing to test]
+
+Why this colour?
+
+- It was painted amber because the 2 in `board[160]` had come from `board[120]` (a row below was full), 0.3 seconds earlier. [confirmed]
+- Before that, `board[120]` had changed from 0 to 2 (the piece settled here), 9.3 seconds earlier. [confirmed]
+- `board[120]` got this value because `kind` had changed from 4 to 1 (the next piece came in at the top), 1.2 seconds earlier. [confirmed]
+- `kind` changed at that moment because you pressed the drop key 38 seconds ago. [confirmed]
+
+### 8. pixel 14, 138, 50.9 seconds after the power came on
+
+Why is this pixel amber? Because you pressed the drop key 26 seconds ago.
+
+1. This pixel was painted amber 26 seconds ago, by `paint_column` (paints a column of the frame again). [confirmed]
+2. It was painted at that moment because you pressed the drop key 26 seconds ago. [confirmed]
+
+Why in this column?
+
+- It was painted in this column because the loop `for i in 0..COLS / 2` (two columns at a time) had come to 3. [nothing to test]
+
+Why in this row?
+
+- It was painted in this row because the loop `for i in 0..TALL` (lines of a picture) had come to 2. [nothing to test]
+
+Why this colour?
+
+- It was painted amber because the 2 in `board[171]` had come from `board[131]` (a row below was full), 0.3 seconds earlier. [confirmed]
+- Before that, `board[131]` had changed from 0 to 2 (the piece settled here), 16 seconds earlier. [confirmed]
+- `board[131]` got this value because `kind` had changed from 2 to 1 (the next piece came in at the top), 1.6 seconds earlier. [confirmed]
+- `kind` changed at that moment because you pressed the drop key 44 seconds ago. [confirmed]
+
+### 9. pixel 16, 19, 18.0 seconds after the power came on
+
+Why is this pixel teal? Because you pressed the left key 0.2 seconds ago.
+
+1. This pixel was painted teal 0.02 seconds ago, by `paint_piece` (paints the falling piece). [confirmed]
+2. It was painted in this column because `column` had gone from 3 to 1 in 2 steps (one square to the left), the last one 0.2 seconds earlier. [confirmed]
+3. The last of these steps came because you pressed the left key 0.2 seconds ago. [confirmed]
+
+Why in this row?
+
+- It was painted in this row because `row` had gone from 0 to 1 (one square down). [confirmed]
+- Before that, `row` had changed from 8 to 0 (every new piece begins at the top), 0.7 seconds earlier. [confirmed]
+- `row` changed at that moment because the answer of `fits(-1, 9, 1)` (is there room for the falling piece at this place?) was no. [confirmed]
+- The answer was this because the clock ticked: at every tick, 64 times a second, the program looks whether to do this. [nothing to test]
+
+Why this colour?
+
+- It was painted teal because `kind` had changed from 6 to 3 (the next piece came in at the top), 0.7 seconds earlier. [confirmed]
+- `kind` got this value because `next_kind` had changed from 6 to 3 (a new one out of the bag), 1.8 seconds earlier. [confirmed]
+- `next_kind` changed at that moment because you pressed the drop key 2.6 seconds ago. [confirmed]
+
+### 10. pixel 100, 54, 6.7 seconds after the power came on
+
+Why is this pixel teal? Because you pressed the start key 4.6 seconds ago.
+
+1. This pixel was painted teal 4.6 seconds ago, by `paint_panel` (paints the edge of the frame and what stands beside it). [confirmed]
+2. It was painted at that moment because you pressed the start key 4.6 seconds ago. [confirmed]
+
+Why in this column?
+
+- It was painted in this column because the loop `for i in 0..LETTERS` (letters in every word) had come to 1. [nothing to test]
+
+Why in this row?
+
+- It was painted in this row because the loop `for i in 0..TALL` (lines of a picture) had come to 6. [nothing to test]
+
+Why this colour?
+
+- It was painted teal because the program says so: `paint_word(PANEL, y, word, TEAL)`. [nothing to test]
 
 ## Tests
 

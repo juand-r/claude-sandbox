@@ -32,13 +32,15 @@ export function installAnswers(page) {
   let visited = null, isFlying = false;
 
   const lineOf = () => branch ?? story;
+  /** The entry of the record for a press of a story, which is a copy. */
+  const entryOf = (press) => (press ? past.presses.find(({ index }) => index === press.index) : null);
   const panel = new AnswerPanel(page, {
     visit(step) { visit(step === visited ? null : step); },
     part(next) { branch = next; panel.part(next); show(); work(); },
     follow() { fly(); },
     causes() { lenses.open("causes"); },
     /** The world without the press that is shown beside the answer. */
-    world(press) { lenses.open("worlds", { press: past.presses.find(({ index }) => index === press.index), instead: null }); },
+    world(press) { lenses.open("worlds", { press: entryOf(press), instead: null }); },
   });
   const flight = new Flight(page, {
     step() { bar.show(flight); },
@@ -141,17 +143,18 @@ export function installAnswers(page) {
 
   lenses.add("answer", {
     open(subject) {
-      const { paused } = machine;
+      const { paused } = machine, { x, y, z } = camera, view = z < WHOLE * page.home().z ? page.home : () => ({ x, y, z });
       machine.paused = true;                     // at speed the program finishes its picture first
-      from = { subject, paused, view: { x: camera.x, y: camera.y, z: camera.z },  isNow: travel.isNow, cycle: travel.cycle, screen: screenOf(machine.engine.ram) };
+      from = { subject, paused, view,  isNow: travel.isNow, cycle: travel.cycle, screen: screenOf(machine.engine.ram) };
       story = branch = visited = null;
       ways = new Map();
       marks.grey = 1;
       own();
-      panel.ask({ ...subject, value: subject.name === undefined ? from.screen[subject.y * SCREEN_W + subject.x] : subject.value });
+      panel.ask({ ...subject, value: subject.name === undefined ? from.screen[subject.y * SCREEN_W + subject.x] : valueOf(places.globalByName.get(subject.name), subject.index) });
       begin(async (ask) => {
         story = await ask(past.story(from.cycle, subject));
         panel.tell(story);
+        strip.point(entryOf(story.steps.at(-1).press));
         show();
         work();
       });
@@ -165,11 +168,11 @@ export function installAnswers(page) {
       marks.pixels(null);
       marks.thread(null);
       strip.ticks = [];
+      strip.point(null);
       if (machine.paused) {                      // else the visitor lets the machine go on from the moment that is shown
         if (from.isNow) travel.back(); else if (travel.cycle !== from.cycle) travel.to(from.cycle);
         machine.paused = from.paused;
-        const { view } = from;
-        page.show(view.z < WHOLE * page.home().z ? page.home : () => view);
+        page.show(from.view);
       }
       if (ui.open === "why") ui.closePanel();
     },
@@ -201,12 +204,11 @@ export function installAnswers(page) {
     if (!thing) return null;
     if (thing.pixel) return { x: thing.pixel[0], y: thing.pixel[1] };
     const { variable, index } = thing.place ?? {};
-    return variable ? variableOf(places.globalByName.get(variable), index) : null;
+    return variable ? { name: variable, index: places.globalByName.get(variable).array ? index : null } : null;
   }
-  const variableOf = (g, index) => ({ name: g.name, index: g.array ? index : null, value: valueOf(g, index) });
   /** The number that a variable has at the moment. */
-  function valueOf({ addr, elem, signed }, index) {
-    const at = addr + index * elem - RAM_BASE, bits = 8 * elem, value = (machine.engine.ram[at >> 2] >>> 8 * (at & 3)) & (bits === 32 ? -1 : 2 ** bits - 1);
+  function valueOf({ addr, elem, signed }, index = null) {
+    const at = addr + (index ?? 0) * elem - RAM_BASE, bits = 8 * elem, value = (machine.engine.ram[at >> 2] >>> 8 * (at & 3)) & (bits === 32 ? -1 : 2 ** bits - 1);
     return signed ? value : value >>> 0;
   }
   return { get story() { return story; }, get flight() { return flight; }, get ways() { return ways; } };

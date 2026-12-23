@@ -172,11 +172,6 @@ class Reduced:
                 todo += [x >> 1 for x in self.ands[node]]
         return seen
 
-    def support(self, names):
-        """Names of the inputs that the outputs depend on."""
-        cone = self.cone([self.output(n) for n in names])
-        return {name for name, literal in self.graph.inputs.items() if literal >> 1 in cone}
-
 
 # ---------------------------------------------------------------------- solving
 def clauses(reduced, literals):

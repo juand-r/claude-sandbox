@@ -108,6 +108,43 @@ to engine G for 3,000 cycles of the game, every wire compared, no difference.
 `results/` holds the numbers of all checks and experiments. The page and the report read them from there, so that no
 number is typed twice.
 
+## 05:01 to 05:32 Three parts finished
+
+The instruction simulator, the core of the page and the transistor simulator are done. The transistor simulator ran
+the whole of a short recorded game, 1,499,999 clock cycles, next to the gates without a difference in any wire. It also finds
+the slowest thing that the processor does: a branch that compares two numbers. The answer needs a chain of 97
+switchings, one after the other, about 34 ns of the 477 ns that half a clock cycle has.
+
+## 05:20 What becomes of one missing key press
+
+`experiments/growth_of_a_difference.mjs` runs the machine twice, once with one key press left out. For about a tenth of a
+second up to 900 wires differ. Then the wires of the processor agree again, and the difference lives only in the memory and on the
+screen, where it grows: a few hundred bits at first, 2,480 after half a minute. Made with an earlier version of the game;
+the final numbers are in `results/`.
+
+## 05:51 The game, and what was wrong with it
+
+The rules are tested against an independent model after every tick. That found five faults. The most interesting one: the seven
+pieces of a bag could come in only half of the 5,040 possible orders, because of the way the random numbers were used.
+
+## 06:05 A drawing that passes everything
+
+A clean trial from the sources: 6,019,643 rectangles without a violation of the design rules, 391,597 transistors
+equal to the circuit in two independent comparisons, 20,000 cycles of the game without a difference to the gates, and the page shows
+exactly the checked shapes. It will be repeated with the final cells and the final game.
+
+## 06:09 Two critics of the game
+
+One played it, one read its source and about 80 complete answers aloud. The player: a flat piece on the floor cannot be turned, and a bar at
+the left wall cannot either, without any sign. The reader: the answers quote comments of the game's source, up to the first comma, and some of them are
+false when cut there. Also, squares that came down twice were explained with "time passed". What concerns the
+answers is in `why/REQUESTS.md`.
+
+## 06:27 The compiler
+
+3,096 random programs, compiled and interpreted, without a difference. A compiler and an interpreter by the same author could share a
+misreading of the language; the manual `docs/LANGUAGE.md` was written first to make that less likely.
+
 ## Things learned while building
 
 - A cross-coupled pair (flip-flop, latch) that starts with both sides equal makes a

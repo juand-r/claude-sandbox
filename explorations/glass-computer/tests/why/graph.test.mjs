@@ -363,6 +363,32 @@ test("the two ways of a branch meet at the first instruction that is on both, wh
   assert.ok(branches > 100);
 });
 
+test("traces take no more memory than they need, and what was dropped is found again", () => {
+  const WINDOW = 2 ** 16, WINDOWS = 40, KEPT = 2 ** 20 / WINDOW, ENTRY = 70, FIXED = 40000;       // the last two: bytes for each instruction, and for each window
+  // This program never sleeps. One instruction runs in every cycle.
+  const image = compile(`
+var steps
+var turns
+
+fun main():
+    while 1:
+        steps += 1
+        if steps % 1000 == 0:
+            turns += 1
+`, { name: "busy" });
+  const history = new History(image, { snapshotEvery: WINDOW });
+  history.advance(WINDOW * WINDOWS);
+  const graph = graphOf(history), { addr } = image.debug.globals.find(({ name }) => name === "turns");
+  const bytesOf = w => [...Object.values(w), ...Object.values(w.trace)].filter(ArrayBuffer.isView).reduce((sum, { buffer }) => sum + buffer.byteLength, 0);
+  const stores = [], ends = Array.from({ length: WINDOWS }, (_, k) => WINDOW * (k + 1)), lastTurns = () => ends.map(end => graph.cycle(graph.lastStoreTo(addr, ALL, end)));
+  eachStore(history, ({ cycle, address }) => { if (address === addr) stores.push(cycle); });
+  const expected = ends.map(end => stores.findLast(cycle => cycle < end));
+  assert.deepEqual(lastTurns(), expected);
+  assert.equal(graph.windows.size, KEPT);
+  for (const w of graph.windows.values()) assert.ok(bytesOf(w) <= ENTRY * w.count + FIXED, `${bytesOf(w)} bytes for ${w.count} instructions`);
+  assert.deepEqual(lastTurns(), expected);       // the first windows had been dropped
+});
+
 test("the graph knows what happened after it was asked for the first time", () => {
   const whole = played(GAMES[0], 6, 8), { image } = whole, growing = new History(image);
   const mask = 3, address = RAM_BASE + 32 * 20 + 14, random = randomFrom(3);

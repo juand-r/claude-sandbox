@@ -31,7 +31,7 @@ from itertools import combinations, product
 import whole_chip
 from aig import Graph, Reduced, can_be_one, translate
 from cut import BUILD, HERE, INSTANCE, OUT, cut, named_buses
-from wiring import CHECKS, LOW, check_order, drives, from_verilog, order, used
+from wiring import CHECKS, LOW, drives, from_verilog, order, used
 
 sys.path[:0] = [str(HERE.parent / "tests/hw"), str(HERE.parent / "hw")]
 import programs  # noqa: E402

@@ -71,7 +71,10 @@ sources and drains, and of the gates that it works. The constants and their sour
 all rectangles and all tiles together again, and compares every layer point by point with `glass.oas`. Every
 rectangle must lie on the net that the page gives it, and every transistor must be where the drawing has it,
 with the same net at its gate. It also makes sure that `glass.oas` is the file that passed the check, and that
-the page simulates the transistors that were extracted from it.
+the page simulates the transistors that were extracted from it. Before the page is published, this looks
+into the finished file as well:
+
+    .venv/bin/python tests/chip/page_data.py build/blocks.json --page dist/index.html
 
 **Tests.** `.venv/bin/python -m pytest -q tests/chip` builds a small chip, 851 gates with real memories,
 in the same way, and damages it. The list of damages is at the top of `tests/chip/test_chip.py`. It takes
