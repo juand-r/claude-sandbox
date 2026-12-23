@@ -194,7 +194,8 @@ def gather(fronts):
 
 
 def main_house(fronts, g, d_max=25.0):
-    """The house a mapped area stands for: itself, or the largest house on a plot, measured by its share inside."""
+    """The house a mapped area stands for: itself, or the largest house on a plot, measured by its share inside. Houses with
+    a wall that looks at a street go first: the largest part of a landmark may lie between its courtyards."""
     j = fronts.index.query(g, predicate="intersects")
     if len(j) == 0:
         return -1
@@ -202,7 +203,9 @@ def main_house(fronts, g, d_max=25.0):
     ok = inside > 0.5 * np.minimum(shapely.area(fronts.polys[j]), g.area)
     if not ok.any():
         return int(j[inside.argmax()]) if inside.max() > 5 else -1
-    return int(j[ok][inside[ok].argmax()])
+    on_street = np.array([np.isfinite(fronts.dist[fronts.of(h)]).any() for h in j])
+    best = ok & on_street if (ok & on_street).any() else ok
+    return int(j[best][inside[best].argmax()])
 
 
 def fix_doors(fronts, inside_zone):

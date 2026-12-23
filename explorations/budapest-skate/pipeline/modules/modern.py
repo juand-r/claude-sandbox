@@ -23,8 +23,8 @@ STEP = 0.018            # leaves stand out of the fixed frame by this much
 GLASS = 0.03            # glass behind the face of the fixed frame
 LIFT = 0.012            # top of a sill above the lower edge of the opening, so that it covers the wall there
 SLAT = 0.05             # height of a slat of a roller shutter
-JOINT = 0.03            # width of the joint between two concrete panels, half of it in each cell
-JOINT_DEEP = 0.018      # its depth
+JOINT = 0.04            # width of the joint between two concrete panels, half of it in each cell; with the smeared edges of the filler
+JOINT_DEEP = 0.022      # its depth
 
 
 # ---- building blocks ----
@@ -115,13 +115,11 @@ def shutter_slot(k, x0, x1, z0, z1, y, depth, groups=1, post=0.1, shown=0.12):
         for g in range(groups):                                      # lining board behind the shutter closes the box from below
             a = x0 + g * (w + post)
             level(k, z0, a, a + w, y, depth, up=False)
-    with k.use("iron"):                                              # the dark slot itself
-        for g in range(groups):
-            a = x0 + g * (w + post)
-            bar(k, a, a + w, z0 + shown, z1, y + 0.03, y + 0.04)
     for g in range(groups):
         a = x0 + g * (w + post)
-        slats(k, a + rail, a + w - rail, z0 + 0.035, z0 + shown, y, "trim")
+        with k.use("iron"):                                          # the dark slot itself
+            bar(k, a, a + w, z0, z1, y + 0.03, y + 0.04)
+        slats(k, a + (0 if g else rail), a + w - (0 if g < groups - 1 else rail), z0 + 0.035, z0 + shown, y, "trim")
 
 
 def shutter_box(k, x0, x1, z, h, y, depth, mat="frame"):
@@ -204,7 +202,8 @@ def _(k):
         front(k, ring, -0.04, 0)
     sill(k, 1.43, 0.12, 0.08, 0.09, 0)
     leaves(k, (x0, z0, x1, z1), 0.16, [0], post=0.05, transom=2.08)
-    k.railing([(x0 + 0.02, 0.04), (x1 - 0.02, 0.04)], 0.9, 0.2, "bars")
+    with k.use("iron"):
+        k.railing([(x0 + 0.02, 0.04), (x1 - 0.02, 0.04)], 0.9, 0.2, "bars")
 
 
 # ---- socialist realism, 1948 to 1960 ----
@@ -235,7 +234,7 @@ def _(k):
     x0, z0, x1, z1 = opening(k, 0, 0.9, 1.2, 1.6, 0.14)
     with k.use("trim"):
         if k.level == 1:
-            k.box(1.75, 0.14, 0.14, 0, -0.07, 2.6, bottom=True)
+            bar(k, -0.875, 0.875, 2.62, 2.74, -0.14, 0)
             return
         w, top = 1.75 / 2, 2.6                                       # hood: a plate on a hollow moulding, with ends that return to the wall
         k.sweep([(0.04, -0.07), (0.06, -0.02), (0.09, 0.02), (0.125, 0.045), (0.125, 0.06), (0.14, 0.07), (0.14, 0.115), (0, 0.14)],
@@ -255,14 +254,16 @@ def _(k):
 def _(k):
     if k.level == 1:
         return
-    w, z0, z1, out, glass = 1.6, 0.95, 2.13, 0.1, -0.02              # everything stands in front of the wall, see the head of the file
-    leaves(k, (-w, z0, w, z1), glass - GLASS, [-0.8, 0, 0.8], post=[0.045, 0.08, 0.045], frame=0.05, edge=(True, True))
-    with k.use("stone"):
-        bar(k, -w, w, 0, z0 - 0.03, -out, 0)
-    with k.use("wall"):
-        bar(k, -w, w, z1, 2.9, -out, 0)
-    with k.use("frame"):
-        bar(k, -w, w, z0 - 0.03, z0, -out - 0.03, 0)
+    w, h, z0, z1, out, glass, g = 1.6, 2.9, 0.95, 2.13, 0.1, -0.02, 0.008    # everything stands in front of the wall, see the head of the file; g: half a joint
+    leaves(k, (-w, z0, w, z1), glass - GLASS, [-0.8, 0, 0.8], post=[0.045, 0.08, 0.045], frame=0.05)
+    for mat, a, b in (("stone", 0, z0 - 0.04), ("wall", z1, h)):     # plates below and above the glass, 1.6 m wide
+        with k.use(mat):
+            bar(k, -w, w, a, b, -out, 0)
+            if k.level == "relief":
+                for c in (-w, 0):
+                    bar(k, c + g, c + w - g, a + g, b - (g if mat == "wall" else 0), -out - 0.012, -out)
+    with k.use("frame"):                                             # sill of bent sheet
+        bar(k, -w, w, z0 - 0.04, z0, -out - 0.035, 0)
 
 
 @module("s60_three", cell=(3.3, 2.9), role="upper", tags=("slab60", "upper", "main", "top"))
@@ -392,7 +393,8 @@ def _(k):
         return
     sill(k, 1.16, 0.08, 0.03, 0.04, 0.16, "frame")
     leaves(k, (x0, z0 + LIFT, x1, z1), 0.16, [])
-    k.railing([(-0.58, -0.02), (0.58, -0.02)], 1.0, 0.12, "bars")
+    with k.use("iron"):
+        k.railing([(-0.58, -0.03), (0.58, -0.03)], 1.0, 0.12, "bars")
 
 
 @module("new_colour", cell=(3.4, 2.95), role="upper", tags=("new_res", "upper", "main", "top"))

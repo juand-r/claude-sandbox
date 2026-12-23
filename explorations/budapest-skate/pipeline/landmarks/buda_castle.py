@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import Kit, arched, rect, round_, segmental  # noqa: E402, F401
 from kit.kit import preview  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_palace import (candelabrum, column, common_materials, dense, dormer, frame, hood, lantern_post, mansard, offset_line, pilaster, publish, quad, rail, ribbon, slope_rail, spread,  # noqa: E402
+from shared_palace import (candelabrum, column, common_materials, dense, dormer, frame, hood, lantern_post, mansard, offset_line, pilaster, publish, quad, rail, ribbon, slope_rail, spot, spread,  # noqa: E402
                            stepped_wall, stone_wall, urn, wall)
 
 E, N, FRONT, GROUND = -67.07, -230.84, 48.8, 151.0
@@ -1190,21 +1190,21 @@ def court_floor(k):
 def lights(k):
     """Warm floodlight on the fronts, the drum and the walls."""
     for x in (-78, -64, -50, -36, -18, -6, 34, 46, 56, 70, 84, 98):
-        k.flood(x, -84.0 if x < -20 or x > 40 else -74.0, 1.0, 110, (x, -66, 14))
+        spot(k, x, -84.0 if x < -20 or x > 40 else -74.0, 1.0, 110, (x, -66, 14))
     for x in (4.0, 20.5):
-        k.flood(x, -75.0, 1.0, 120, (12.2, -62, 14))
+        spot(k, x, -75.0, 1.0, 120, (12.2, -62, 14))
     for i in range(8):
         a = math.radians(22.5 + 45 * i)
-        k.flood(DOME[0] + 14.5 * math.cos(a), DOME[1] + 14.5 * math.sin(a), 25.5, 70, (*DOME, 36))
+        spot(k, DOME[0] + 14.5 * math.cos(a), DOME[1] + 14.5 * math.sin(a), 25.5, 70, (*DOME, 36))
     for x in (-140, -124, -108, -94):
-        k.flood(x, -58.0 if x < -112 else -62.0, 1.0, 90, (x, -50, 10))
+        spot(k, x, -58.0 if x < -112 else -62.0, 1.0, 90, (x, -50, 10))
     for x in (124, 140, 156):
-        k.flood(x, -68.0, 1.0, 110, (x, -56, 10))
+        spot(k, x, -68.0, 1.0, 110, (x, -56, 10))
     for x, y, a in ((-53, -24, (-53, -37, 10)), (-72, -24, (-72, -37, 10)), (-34, -24, (-34, -37, 10)), (-26, 0, (-12, 0, 9)), (-26, -18, (-12, -18, 9)), (-80, 0, (-94, 0, 9)), (-80, -18, (-94, -18, 9)), (-52, 6, (-52, 19, 9)),
                     (52, -13, (36, -13, 9)), (16, 10, (16, -6, 9)), (14, 14, (2, 8, 9)), (60, -22, (60, -39, 9)), (85, -22, (85, -39, 9))):
-        k.flood(x, y, 1.0, 120, a)
+        spot(k, x, y, 1.0, 120, a)
     for x, y in ((-50, -104), (-34, -104), (-6, -109), (12, -109), (28, -109), (70, -98), (95, -98), (120, -98), (145, -98)):
-        k.flood(x, y, (road_z(x) if x < 45 else ground(x, y)) + 1.0, 70, (x, -88, -2))
+        spot(k, x, y, (road_z(x) if x < 45 else ground(x, y)) + 1.0, 70, (x, -88, -2))
 
 
 def build(k):

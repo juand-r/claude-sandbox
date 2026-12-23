@@ -155,13 +155,13 @@ def wing(k):
         # wall with three rows of windows
         op = []
         for x in xs:
-            op += [segmental(x, 8.5, 1.55, 3.55, 0.35, n=k.seg(8, 4)), rect(x, 14.4, 1.45, 2.3), arched(x, 18.9, 1.45, 2.35, n=k.seg(10, 5))]
+            op += [segmental(x, 8.5, 1.55, 3.55, 0.35, n=k.seg(6, 4)), rect(x, 14.4, 1.45, 2.3), arched(x, 18.9, 1.45, 2.35, n=k.seg(7, 4))]
         with k.use("wall"):
             k.wall(L, 23.3 - 8.0, op, 0.3, z=8.0)
         with k.use("trim"):
             for i, x in enumerate(xs):
                 if k.lod < 2:
-                    p6.raised(k, arched(x, 18.9, 2.25, 2.95, n=k.seg(12, 5))[0].difference(arched(x, 18.8, 1.45, 2.45, n=k.seg(12, 5))[0]), 0.13)
+                    p6.raised(k, arched(x, 18.9, 2.25, 2.95, n=k.seg(6, 4))[0].difference(arched(x, 18.8, 1.45, 2.45, n=k.seg(6, 4))[0]), 0.13)
                     k.box(1.85, 0.42, 0.16, x, -0.21, 18.62, bottom=True)
                     if not k.lod:
                         railing(k, [(x - 0.85, 0), (x - 0.85, -0.36), (x + 0.85, -0.36), (x + 0.85, 0)], 0.42, 18.78)
@@ -181,7 +181,7 @@ def wing(k):
                 for i, x in enumerate(bounds[1:-1]):
                     for j, s in enumerate((-1, 1)):
                         with k.at(x + s * 0.48, -0.02, 12.0, scale=(1.0, 0.75, 1.0)):
-                            k.statue(2.25 - 0.25 * ((i + j) % 2), ("robe", "standing", "raised")[(2 * i + j) % 3], yaw=s * (25 - 10 * (i % 2)), tris=190)
+                            k.statue(2.25 - 0.25 * ((i + j) % 2), ("robe", "standing", "raised")[(2 * i + j) % 3], yaw=s * (25 - 10 * (i % 2)), tris=160)
                 for x in bounds[1:-1]:
                     k.box(1.7, 0.42, 0.25, x, -0.2, 11.78, bottom=True)
         loggia(k, L, xs, bounds)
@@ -214,9 +214,6 @@ def crest(k, a, b, z, h=0.95):
             for i in range(n + 1):
                 x = L * i / n
                 k.box(0.07, 0.07, h, x, 0, 0)
-                if i < n and not k.lod:
-                    for s in (0.25, 0.5, 0.75):
-                        k.beam((x + L / n * (s - 0.25), 0, h * 0.5), (x + L / n * s, 0, h * (0.95 if s == 0.5 else 0.7)), 0.04); k.beam((x + L / n * (s + 0.25), 0, h * 0.5), (x + L / n * s, 0, h * (0.95 if s == 0.5 else 0.7)), 0.04)
 
 
 def loggia(k, L, xs, bounds):
@@ -241,12 +238,11 @@ def loggia(k, L, xs, bounds):
                 if (i == 0 and s < 0) or (i == 5 and s > 0) or k.lod == 2:
                     continue
                 cx = min(max(x + s * 0.38, 0.25), L - 0.25)
-                k.lathe([(0.24, 24.3), (0.2, 24.45), (0.18, 25.7), (0.24, 25.8), (0.3, 26.1), (0.36, 26.4)], 10, cx, 0.2, crease=50)
+                k.lathe([(0.24, 24.3), (0.2, 24.45), (0.18, 25.75), (0.36, 26.4)], 7, cx, 0.2, crease=50)
                 if not k.lod:
                     k.box(0.62, 0.62, 0.14, cx, 0.2, 26.26, bottom=True)
             if 0 < i < 5 and k.lod < 2:
                 p6.raised(k, [(x - 0.6, 24.25), (x - 0.62, 23.4), (x - 0.35, 22.75), (x, 22.45), (x + 0.35, 22.75), (x + 0.62, 23.4), (x + 0.6, 24.25)], 0.22)
-                k.sphere(0.3, x, -0.2, 23.6, 8, 1.3)
         k.box(L, dep + 0.35, 0.9, L / 2, dep / 2 - 0.17, z1, bottom=True)
         k.sweep([(0, 0), (0.12, 0.06), (0.2, 0.2), (0.24, 0.3), (0, 0.36)], [(0, -0.35), (L, -0.35)], z=27.05)
         up = [(0, 28.25)]
@@ -277,7 +273,7 @@ def bay(k, x0, x1, z0, z1, rows, d=0.5):
                 if i != 1:
                     op.append(rect(L / 2, foot, 0.56, h if kind != "arch" else h * 0.76))
                 elif kind == "arch":
-                    op.append(arched(L / 2, foot, min(1.55, L * 0.7), h, n=k.seg(10, 5)))
+                    op.append(arched(L / 2, foot, min(1.55, L * 0.7), h, n=k.seg(7, 4)))
                 else:
                     op += [rect(L / 2 + s * L * 0.24, foot, min(0.6, L * 0.27), h) for s in (-1, 1)]
             with k.use("trim"):
@@ -293,10 +289,10 @@ def bay(k, x0, x1, z0, z1, rows, d=0.5):
 
 def middle(k):
     g = min(floor_at(s * x) for s in (-1, 1) for x in (0, 7.6, 10))
-    arch = arched(0, g - 1.5, 5.95, 7.95 - g + 1.5, fill="open", n=k.seg(22, 8))
-    sides = [arched(s * 7.6, g - 1.5, 3.6, 7.8 - g + 1.5, fill="open", n=k.seg(16, 7)) for s in (-1, 1)]
+    arch = arched(0, g - 1.5, 5.95, 7.95 - g + 1.5, fill="open", n=k.seg(12, 6))
+    sides = [arched(s * 7.6, g - 1.5, 3.6, 7.8 - g + 1.5, fill="open", n=k.seg(12, 6)) for s in (-1, 1)]
     first = [segmental(0, 9.95, 1.8, 2.6, 0.25, n=k.seg(6, 3)), rect(-1.62, 10.0, 0.66, 2.15), rect(1.62, 10.0, 0.66, 2.15)] + [segmental(s * 7.55, 9.95, 2.0, 2.6, 0.25, n=k.seg(6, 3)) for s in (-1, 1)]
-    niche = arched(0, 14.75, 6.7, 27.9 - 14.75, fill="open", n=k.seg(24, 9))
+    niche = arched(0, 14.75, 6.7, 27.9 - 14.75, fill="open", n=k.seg(18, 8))
     attic = [rect(s * 7.6, 23.95, 1.5, 2.05) for s in (-1, 1)]
     with k.use("granite"):
         k.wall(2 * MID, 2.0 - g + 1.5, [arch] + sides, 1.2, x=-MID, z=g - 1.5)
@@ -317,9 +313,9 @@ def middle(k):
     # frames of the arches, gold studs
     with k.use("trim"):
         if k.lod < 2:
-            p6.raised(k, arched(0, g - 0.5, 6.75, 8.35 - g + 0.5, n=k.seg(22, 8))[0].difference(arched(0, g - 1.6, 5.95, 7.95 - g + 1.6, n=k.seg(22, 8))[0]), 0.12)
-            p6.raised(k, arched(0, 14.75, 8.2, 14.05, n=k.seg(24, 9))[0].difference(arched(0, 14.0, 6.7, 13.9, n=k.seg(24, 9))[0]), 0.35)
-            p6.raised(k, arched(0, 22.9, 9.4, 6.6, n=k.seg(24, 9))[0].difference(arched(0, 22.0, 8.2, 6.8, n=k.seg(24, 9))[0]), 0.14)
+            p6.raised(k, arched(0, g - 0.5, 6.75, 8.35 - g + 0.5, n=k.seg(12, 6))[0].difference(arched(0, g - 1.6, 5.95, 7.95 - g + 1.6, n=k.seg(12, 6))[0]), 0.12)
+            p6.raised(k, arched(0, 14.75, 8.2, 14.05, n=k.seg(18, 8))[0].difference(arched(0, 14.0, 6.7, 13.9, n=k.seg(18, 8))[0]), 0.35)
+            p6.raised(k, arched(0, 22.9, 9.4, 6.6, n=k.seg(18, 8))[0].difference(arched(0, 22.0, 8.2, 6.8, n=k.seg(18, 8))[0]), 0.14)
     if not k.lod:
         with k.use("gold"):
             for cx, r, zc in ((0, 3.85, 4.95), (-7.6, 2.4, 6.0), (7.6, 2.4, 6.0)):
@@ -348,7 +344,7 @@ def middle(k):
                     k.frustum(shapely.box(x - 0.42, -1.45, x + 0.42, -0.6), 2.3, 1.25, 22.9)
                     with k.use("relief"):
                         with k.at(x, -1.0, 23.35, yaw=0):
-                            k.blobs([(0, 0, 3.75, 0.23, 0.26, 0.3), ("cap", 0, 0.02, 3.2, 0, 0, 3.55, 0.15, 0.14), (0, 0.02, 2.75, 0.52, 0.3, 0.45), (0, 0, 2.2, 0.42, 0.3, 0.5), ("cap", -0.5, 0, 2.95, -0.45, -0.25, 2.2, 0.15, 0.12), ("cap", 0.5, 0, 2.95, 0.15, -0.35, 2.4, 0.15, 0.12), (0, 0.05, 3.85, 0.29, 0.3, 0.24)], 0.09, tris=420)
+                            k.blobs([(0, 0, 3.75, 0.23, 0.26, 0.3), ("cap", 0, 0.02, 3.2, 0, 0, 3.55, 0.15, 0.14), (0, 0.02, 2.75, 0.52, 0.3, 0.45), (0, 0, 2.2, 0.42, 0.3, 0.5), ("cap", -0.5, 0, 2.95, -0.45, -0.25, 2.2, 0.15, 0.12), ("cap", 0.5, 0, 2.95, 0.15, -0.35, 2.4, 0.15, 0.12), (0, 0.05, 3.85, 0.29, 0.3, 0.24)], 0.09, tris=260)
                 k.sphere(0.14, 7.6, -1.0, 23.9, 6)
         # obelisk at the end of the gable and the curved fire wall behind it
         with k.use("trim"):
@@ -428,7 +424,7 @@ def inner_niche(k):
         with k.at(0, -0.02, 0), k.use("glass"):
             k.mesh([[-1.9, 0, 15.0], [1.9, 0, 15.0], [1.9, 0, 26.0], [-1.9, 0, 26.0]], [[0, 1, 2], [0, 2, 3]], uv=[[0, 0], [3.8, 0], [3.8, 11], [0, 11]], aux=0.4)
         return
-    shape = arched(0, 14.75, 6.7, 27.9 - 14.75, n=k.seg(24, 9))[0]
+    shape = arched(0, 14.75, 6.7, 27.9 - 14.75, n=k.seg(18, 8))[0]
     with k.use("mosaic"):                                          # reveal of the arch
         c = np.asarray(shapely.geometry.polygon.orient(shape).exterior.coords)
         for a, b in zip(c[:-1], c[1:]):
@@ -437,7 +433,7 @@ def inner_niche(k):
             L = math.dist(a, b)
             k.mesh([[a[0], 0.35, a[1]], [b[0], 0.35, b[1]], [b[0], dep, b[1]], [a[0], dep, a[1]]], [[0, 1, 2], [0, 2, 3]], uv=[[0, a[1]], [0, b[1]], [1.3, b[1]], [1.3, a[1]]])
     with k.at(0, dep, 0):
-        op = [rect(0, 14.95, 1.4, 2.3), rect(-1.9, 14.95, 0.68, 2.3), rect(1.9, 14.95, 0.68, 2.3), arched(0, 19.35, 1.5, 2.4, n=k.seg(10, 5)), rect(-1.88, 19.3, 0.78, 1.75), rect(1.88, 19.3, 0.78, 1.75),
+        op = [rect(0, 14.95, 1.4, 2.3), rect(-1.9, 14.95, 0.68, 2.3), rect(1.9, 14.95, 0.68, 2.3), arched(0, 19.35, 1.5, 2.4, n=k.seg(7, 4)), rect(-1.88, 19.3, 0.78, 1.75), rect(1.88, 19.3, 0.78, 1.75),
               segmental(0, 23.2, 1.45, 2.8, 0.2, n=k.seg(6, 3)), segmental(-1.93, 23.2, 0.92, 2.1, 0.25, n=k.seg(6, 3)), segmental(1.93, 23.2, 0.92, 2.1, 0.25, n=k.seg(6, 3))]
         with k.use("wall"):
             k.wall(0, 0, op, 0.22, outline=shape)
@@ -478,7 +474,7 @@ def inner_niche(k):
 def tower_face(k, w, g):
     """Lower part of a corner tower, one face of width w, middle at x = 0."""
     a = w / 2
-    arch = arched(0, g - 1.5, min(4.3, w - 3.4), 7.8 - g + 1.5, fill="open", n=k.seg(16, 7))
+    arch = arched(0, g - 1.5, min(4.3, w - 3.4), 7.8 - g + 1.5, fill="open", n=k.seg(12, 6))
     with k.use("granite"):
         k.wall(w, 2.0 - g + 1.5, [arch], 0.8, x=-a, z=g - 1.5)
         for s in (-1, 1):
@@ -494,7 +490,7 @@ def tower_face(k, w, g):
             k.box(2 * b, 0.2, 0.45, 0, 0.7, 4.9, bottom=True)
         with k.use("trim"):
             r = arch[0].bounds[2]
-            p6.raised(k, arched(0, g - 0.5, 2 * r + 0.7, 8.15 - g + 0.5, n=k.seg(16, 7))[0].difference(arched(0, g - 1.6, 2 * r, 7.8 - g + 1.6, n=k.seg(16, 7))[0]), 0.1)
+            p6.raised(k, arched(0, g - 0.5, 2 * r + 0.7, 8.15 - g + 0.5, n=k.seg(12, 6))[0].difference(arched(0, g - 1.6, 2 * r, 7.8 - g + 1.6, n=k.seg(12, 6))[0]), 0.1)
     hood(k, 0, 13.0, 3.4, 1.0, 0.5)
     for s in (-1, 1):
         round_column(k, s * (a - 1.0), -0.05, 11.6, 20.75, 0.56)
@@ -531,13 +527,13 @@ def tower(k, outer):
     curve = prof + [(-x, z) for x, z in prof[::-1][1:]]
     for i, q in enumerate(k.ring(4, 0, -90)):
         with k.at(0, -c - 0.25, 0):
-            op = [arched(0, 23.8, 3.4, 2.75, n=k.seg(12, 5))]
+            op = [arched(0, 23.8, 3.4, 2.75, n=k.seg(6, 4))]
             with k.use("wall"):
                 k.wall(0, 0, op if k.lod < 2 else [], 0.4, outline=shapely.Polygon([(-c, 22.9), (c, 22.9), *curve]))
             if k.lod < 2:
                 coping(k, curve if not k.lod else curve[::3], 0.2, -0.22, 0.6)
                 with k.use("trim"):
-                    p6.raised(k, arched(0, 23.8, 4.4, 3.3, n=k.seg(12, 5))[0].difference(arched(0, 23.7, 3.4, 2.85, n=k.seg(12, 5))[0]), 0.14)
+                    p6.raised(k, arched(0, 23.8, 4.4, 3.3, n=k.seg(6, 4))[0].difference(arched(0, 23.7, 3.4, 2.85, n=k.seg(6, 4))[0]), 0.14)
                     for s in (-1, 1):
                         k.box(0.3, 0.3, 2.5, s * 0.72, 0.2, 23.8)
                     k.box(2 * c, 0.3, 0.3, 0, -0.1, 27.1, bottom=True)
@@ -549,11 +545,9 @@ def tower(k, outer):
                     with k.use("relief"):
                         if i in (0, 1, 3):
                             with k.at(0, 0.0, 27.6, scale=(1.0, 0.8, 1.0)):
-                                k.statue(3.3, "robe", tris=360 if i < 2 else 160)
+                                k.statue(3.3, "robe", tris=280 if i < 2 else 120)
                         with k.at(0, -0.05, 33.4, pitch=90):       # wreath in the gable
-                            k.lathe([(0.55, 0), (0.62, 0.12), (0.42, 0.2), (0.3, 0.05), (0, 0.12)], 14)
-                        for s in (-1, 1):
-                            k.sphere(0.36, s * 0.85, 0.0, 32.5, 7, 0.8)
+                            k.lathe([(0.6, 0), (0.5, 0.2), (0.3, 0.06), (0, 0.1)], 9)
     # four pinnacles
     for sx in (-1, 1):
         for sy in (-1, 1):
@@ -573,7 +567,7 @@ def tower(k, outer):
                                 if k.lod:
                                     k.box(0.4, 0.4, 1.4, 0, 0, 34.7)
                                 else:
-                                    k.lathe([(0.3, 34.65), (0.24, 35.2), (0.27, 35.65), (0.1, 35.8), (0.2, 36.05), (0, 36.28)], 5, crease=80)
+                                    k.lathe([(0.3, 34.65), (0.24, 35.2), (0.26, 35.7), (0.17, 35.95), (0, 36.28)], 4, crease=80)
                     else:
                         k.box(1.2, 1.2, 4.8, 0, 0, 32.7)
                 if not k.lod:
@@ -616,8 +610,8 @@ def side(k, p, q, plain=False):
         xs = [s * (i + 0.5) for i in range(m)]
         op, low = [], []
         for x in xs:
-            low.append(arched(x, max(gs) - 0.2, 2.6, 6.6 - max(gs), n=k.seg(10, 5)))
-            op += [segmental(x, 9.6, 1.5, 2.5, 0.25, n=k.seg(6, 3)), rect(x, 14.4, 1.45, 2.3), arched(x, 18.9, 1.45, 2.35, n=k.seg(10, 5)), rect(x - 0.6, 24.0, 0.85, 1.9), rect(x + 0.6, 24.0, 0.85, 1.9)]
+            low.append(arched(x, max(gs) - 0.2, 2.6, 6.6 - max(gs), n=k.seg(7, 4)))
+            op += [segmental(x, 9.6, 1.5, 2.5, 0.25, n=k.seg(6, 3)), rect(x, 14.4, 1.45, 2.3), arched(x, 18.9, 1.45, 2.35, n=k.seg(7, 4)), rect(x - 0.6, 24.0, 0.85, 1.9), rect(x + 0.6, 24.0, 0.85, 1.9)]
         with k.use("granite"):
             k.wall(L, 2.0 - g + 1.5, low, 0.4, z=g - 1.5, glass="shop")
         with k.use("wall"):
@@ -630,7 +624,7 @@ def side(k, p, q, plain=False):
             k.box(L, 0.3, 1.0, L / 2, 0.2, 27.3)
             for x in xs:
                 if k.lod < 2:
-                    p6.raised(k, arched(x, 18.9, 2.15, 2.85, n=k.seg(10, 5))[0].difference(arched(x, 18.8, 1.45, 2.45, n=k.seg(10, 5))[0]), 0.1)
+                    p6.raised(k, arched(x, 18.9, 2.15, 2.85, n=k.seg(7, 4))[0].difference(arched(x, 18.8, 1.45, 2.45, n=k.seg(7, 4))[0]), 0.1)
                     k.box(1.8, 0.3, 0.16, x, -0.15, 18.7, bottom=True); k.box(1.8, 0.3, 0.16, x, -0.15, 14.2, bottom=True)
                 if not k.lod:
                     hood(k, x, 12.6, 2.3, 0.6, 0.25)
@@ -687,7 +681,7 @@ def build(k):
 
 
 if __name__ == "__main__":
-    p6.refine(3.0, 25.0, 0.2, 2)
+    p6.refine(5.0, 40.0, 0.3, 1)
     if sys.argv[1:2] == ["preview"]:
         z = G
         views = [((XC, YF - 62, z + 3), (XC, YF, z + 20), 47), ((XC + 60, YF - 45, z + 2), (XC + 10, YF, z + 19), 52), ((XC - 40, YF - 60, z + 60), (XC, YF + 12, z + 18), 52), ((XC - 6, YF - 15, z + 1.7), (XC + 2, YF, z + 17), 75)]

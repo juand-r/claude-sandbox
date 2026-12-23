@@ -209,26 +209,32 @@ class RailTurns:
             out.append((round(float(sideways), 1), int(e), forward, q if forward else s[-1] - q))
         return sorted(out)
 
-    def other_tracks(self, a, qa, before, b, after, busy):
+    def other_tracks(self, a, qa, before, b, after, busy, on_b=True):
         """Other tracks on which a vehicle that arrives on path a can turn back onto path b.
+
+        on_b: False if path b does not begin where path a ends. Then the track of path a itself is a choice as well: the
+        vehicle stays there and crosses over to b when it leaves.
 
         before: distance on a that must not change (the stop before); after: the same on b (the stop after).
         busy(edge) tells whether other lines run through on that edge.
         Returns [(tail, head)]. tail = (x, edges, q): after edge x of a, run over these edges and stop q metres along the last.
         head = (edges, y, rear): begin on these edges with the rear at this distance and go on with edge y of b.
+        tail is None if the vehicle stays on the track of a.
         """
         p = point_at(a["xy"], a["s"], [qa, max(qa - 5.0, 0)])
         heading = (p[0] - p[1]) / max(np.hypot(*(p[0] - p[1])), 1e-9)
         ends_a = np.cumsum([self.size(e) for e, _ in a["edges"]])
         starts_b = np.concatenate(([0.0], np.cumsum([self.size(e) for e, _ in b["edges"]])))
         out = []
-        for _, e, forward, q in self._near(p[0], heading):
+        choices = [(e, f, q, False) for _, e, f, q in self._near(p[0], heading) if not busy(e) and (e, f) not in a["edges"]]
+        if not on_b:
+            i, q = self.locate(a, qa)
+            choices.insert(0, (*a["edges"][i], q, True))
+        for e, forward, q, stays in choices:
             goal, back = (e, forward), (e, not forward)
-            if busy(e) or goal in a["edges"]:
-                continue
             tail = head = None
             for x in reversed(range(len(a["edges"]))):
-                if ends_a[x] < before + 5.0:
+                if stays or ends_a[x] < before + 5.0:
                     break
                 hit = self.m._routes(a["edges"][x], RAIL_REACH).get(goal) if ends_a[x] <= qa else None
                 if hit:
@@ -241,7 +247,7 @@ class RailTurns:
                 if k in onward:
                     head = [back, *onward[k][2]], y, float(self.size(e) - q)
                     break
-            if tail and head:
+            if (tail or stays) and head:
                 out.append((tail, head))
         return out
 

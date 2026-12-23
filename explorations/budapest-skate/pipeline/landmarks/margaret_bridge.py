@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, coarse_light, FOOTWAY, WATER, Road, bar, bars, battered, bulbs, crossbeams, drape, land, lantern4, loft, nose, rings, scaled, sheets, strips, veil, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, coarse_light, beside, FOOTWAY, WATER, Road, Turned, bar, bars, battered, bulbs, crossbeams, drape, land, lantern4, loft, nose, rings, scaled, sheets, strips, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 243.06, 1860.49, 193.2
 site = Site(E, N, FRONT)
@@ -41,20 +41,8 @@ PLINTH = 102.6 - WATER
 ISLAND = (27.0, 101.0)                                             # island arm: first and last y
 
 
-class Turned:
-    """The site seen from the frame of an arm (for the ramps and the walls)."""
-    def __init__(self, yaw, origin):
-        a = math.radians(yaw)
-        self.o, self.u, self.v = np.asarray(origin, float), np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
-
-    def world(self, x, y):
-        return self.o + self.u * x + self.v * y
-
-    def altitude(self):
-        return site.altitude()
-
-    def ground(self, x, y):
-        return site.ground(*self.world(x, y))
+# southern footway, which the map shows as a deck of its own (frame of the site)
+WALK = [(-351.3, -104.5), (-332.9, -99.9), (-319.7, -94.6), (-305.0, -87.6), (-292.7, -79.9), (-12.0, -5.9), (1.0, -4.0), (19.7, -7.4), (237.3, -59.9), (294.3, -75.0), (349.0, -90.1), (358.4, -101.5)]
 
 
 def arm_road(place):
@@ -63,9 +51,9 @@ def arm_road(place):
     return Road(list(zip(s, alt)) + land(place, END, float(alt[-1]), 1, first=0.0275, far=130))
 
 
-PLACE = {name: Turned(yaw, B) for name, yaw in ARMS.items()}
+PLACE = {name: Turned(site, yaw, B) for name, yaw in ARMS.items()}
 ROADS = {name: arm_road(p) for name, p in PLACE.items()}
-ISLE = Turned(90 + math.degrees(math.atan2(3.05, 75.0)), (3.05, 26.0))                    # frame of the island arm: x outwards from y = 26
+ISLE = Turned(site, 90 + math.degrees(math.atan2(3.05, 75.0)), (3.05, 26.0))                    # frame of the island arm: x outwards from y = 26
 ISLE_ROAD = Road([(-14, 115.45), (-6, 115.3), (0, 115.02), (6, 114.7), (20, 113.93)] + land(ISLE, 20, 113.93, 1, first=0.055, far=230))
 
 
@@ -75,13 +63,9 @@ def half_width(s):
 
 
 def deck_lines():
-    out = []
-    for name, flip in (("buda", True), ("pest", False)):
-        r = ROADS[name]
-        p = [(*map(float, PLACE[name].world(x, 0)), float(a)) for x, a in zip(r.x, r.alt)]
-        out += p[::-1] if flip else p[1:]
-    r = ISLE_ROAD
-    return [out, [(*map(float, ISLE.world(x, 0)), float(a)) for x, a in zip(r.x, r.alt) if x >= -8]]
+    main = PLACE["buda"].line(ROADS["buda"])[::-1] + PLACE["pest"].line(ROADS["pest"])[1:]
+    island = [p for p, x in zip(ISLE.line(ISLE_ROAD), ISLE_ROAD.x) if x >= -8]
+    return [main, island, beside(main, WALK)]
 
 
 def materials(k):

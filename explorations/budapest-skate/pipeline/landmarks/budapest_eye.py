@@ -99,16 +99,16 @@ def wheel(k, cabins=True):
     for i in range(SPOKES):
         a = 360 * i / SPOKES
         with k.at(pitch=0, roll=a):                                # spoke upwards along z
-            with k.use("steel"):
-                w = (0.14, 0.2, 0.3)[k.lod]
+            with k.use("steel"), p6.thin(k):
+                w = (0.14, 0.34, 0.75)[k.lod]
                 P = lambda s, u: np.array([0, s * (hub + (HALF - hub) * u), 1.0 + (R - 1.3) * u])
                 for s in (-1, 1):
                     k.beam(P(s, 0), P(s, 1), w)
-                if k.lod < 2:
-                    m = (12, 6)[k.lod]
+                if not k.lod:
+                    m = 12
                     for j in range(m):
                         s = 1 if j % 2 else -1
-                        k.beam(P(s, j / m), P(-s, (j + 1) / m), 0.07 if not k.lod else 0.1)
+                        k.beam(P(s, j / m), P(-s, (j + 1) / m), 0.07)
                     # flat side of the girder: a second chord
                     if not k.lod:
                         for s in (-1, 1):
@@ -117,10 +117,10 @@ def wheel(k, cabins=True):
                                 k.beam(q + [-0.02, 0, 0], q + [0.35 * (1 - j / 7), 0, 0.9], 0.05)
             if k.lod < 2:                                          # polygon of rods between the spokes
                 c, d = 0.56 * R, math.radians(360 / SPOKES)
-                with k.use("steel"):
+                with k.use("steel"), p6.thin(k):
                     for s in (-1, 1):
                         y = s * (hub + (HALF - hub) * 0.56)
-                        k.beam((0, y, c), (c * math.sin(d), y, c * math.cos(d)), 0.07)
+                        k.beam((0, y, c), (c * math.sin(d), y, c * math.cos(d)), (0.07, 0.16)[k.lod])
             with k.use("led"):                                     # ray of light: long pointed leaf on both sides
                 for s in (-1, 1):
                     y = s * (hub + 0.22)
@@ -150,7 +150,7 @@ def one_cabin(k):
 
 def legs(k):
     """Four tubes from the corners of the base plate to the axle, bearings, lattice mast with the ladder."""
-    with k.use("steel"):
+    with k.use("steel"), p6.thin(k):
         for sx in (-1, 1):
             for sy in (-1, 1):
                 foot, top = np.array([sx * 10.4, sy * 8.7, DECK]), np.array([sx * 0.75, sy * 2.75, AXLE - 0.4])
@@ -167,10 +167,10 @@ def legs(k):
                 k.beam(q[0], q[1], 0.28)
         if k.lod < 2:                                              # lattice mast behind the wheel
             y, w, z0, z1 = 4.3, 0.65, DECK, AXLE - 1.2
-            m = 15 if not k.lod else 7
+            m = 15 if not k.lod else 0
             for sx in (-1, 1):
                 for sy in (-1, 1):
-                    k.beam((sx * w, y + sy * w, z0), (sx * w, y + sy * w * 0.8 - 0.7, z1), 0.1 if not k.lod else 0.14)
+                    k.beam((sx * w, y + sy * w, z0), (sx * w, y + sy * w * 0.8 - 0.7, z1), 0.1 if not k.lod else 0.2)
             for i in range(m):
                 a, b = z0 + (z1 - z0) * i / m, z0 + (z1 - z0) * (i + 1) / m
                 u, v = -0.7 * i / m, -0.7 * (i + 1) / m

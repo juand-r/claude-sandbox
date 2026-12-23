@@ -97,7 +97,8 @@ def front(k, L, s, door=False):
             x0, z0, x1, z1 = o[0].bounds
             c = (x0 + x1) / 2
             if f:
-                s8.frame(k, o, 0.3 if s == "s" else 0.2, 0.09)
+                if f < 3 or s == "n":
+                    s8.frame(k, o, 0.3 if s == "s" else 0.2, 0.09)
                 s8.sill(k, c, z0, x1 - x0 + 0.6, 0.24, 0.18)
                 hood = st["floors"][f][4]
                 if hood:
@@ -142,7 +143,7 @@ def house(k, ring, s, first, last, yards, roof, slope=(3.4, 4.6), doors=()):
         for z in st["belts"]:
             k.sweep([(0, 0), (0.14, 0.05), (0.14, 0.2), (0.3, 0.3), (0, 0.36)], path, z=z - 0.1)
         k.sweep([(0, 0), (0.12, 0.05), (0.18, 0.25), (0.5, 0.35), (0.85, 0.5), (0.95, 0.85), (0, 0.95)], path, z=st["corn"] - 0.05)
-        s8.modillions(k, path, 1.2, 0.3, 0.6, 0.34, st["corn"] - 0.02)
+        s8.modillions(k, path, 1.9, 0.36, 0.6, 0.34, st["corn"] - 0.02)
     with k.use(s + "base"):
         k.sweep([(0, 0), (0.12, 0), (0.12, 2.1), (0, 2.2)], path, z=-1.5)
     holes = [orient(Polygon(h), -1).exterior.coords[:-1] for h in yards]
@@ -167,7 +168,7 @@ def house(k, ring, s, first, last, yards, roof, slope=(3.4, 4.6), doors=()):
     if st["parapet"]:
         with k.use(s + "trim"):
             q = p[first:last + 1]
-            s8.balusters(k, s8_line(q, 0.35), st["parapet"], z - 0.02, step=0.6, post=3.7, w=0.3, r=0.12, n=4, grade="far")
+            s8.balusters(k, s8_line(q, 0.35), st["parapet"], z - 0.02, step=0.55, post=3.7, w=0.3, r=0.13, simple=True)
     # dormers along the fronts, chimneys on the flat
     for i in range(first, last):
         a, b = np.array(p[i]), np.array(p[(i + 1) % n])

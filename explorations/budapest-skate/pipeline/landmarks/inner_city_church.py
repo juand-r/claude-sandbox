@@ -98,8 +98,8 @@ def buttress(k, w, d, h, slope=1.5, mat="pier", low=0.0):
             k.face(q if f > 0 else q[::-1])
         k.face([[-a, -d, z0], [a, -d, z0], [a, -d, h - slope], [-a, -d, h - slope]])
         with k.use("trim"):
-            k.box(w + 0.16, 0.16, 0.14, 0, -d - 0.02, h - slope - 0.12, bottom=True)
-            k.face([[-a - 0.08, -d - 0.08, h - slope], [a + 0.08, -d - 0.08, h - slope], [a + 0.08, 0, h + 0.05], [-a - 0.08, 0, h + 0.05]])
+            k.box(w + 0.16, 0.16, 0.16, 0, -d - 0.02, h - slope - 0.12, bottom=True)
+            k.face([[-a, -d, h - slope], [a, -d, h - slope], [a, 0, h], [-a, 0, h]])
 
 
 def hood(k, w, x, z, mat="carved"):
@@ -111,6 +111,8 @@ def hood(k, w, x, z, mat="carved"):
     with k.use(mat):
         for (a, b), (c, d) in zip(path[:-1], path[1:]):
             k.face([[a, -0.34, b], [c, -0.34, d], [c, -0.34, d + 0.2], [a, -0.34, b + 0.2]]); k.face([[a, -0.34, b + 0.2], [c, -0.34, d + 0.2], [c, 0, d + 0.26], [a, 0, b + 0.26]]); k.face([[a, 0, b - 0.05], [c, 0, d - 0.05], [c, -0.34, d], [a, -0.34, b]])
+        for s, (a, b) in ((-1, path[0]), (1, path[-1])):
+            k.face([[a, 0, b - 0.05], [a, -0.34, b], [a, -0.34, b + 0.2], [a, 0, b + 0.26]][::s])
 
 
 def frame(k, w, h, x, z, mat="carved", key=True, sill=True):
@@ -403,7 +405,7 @@ def build(k):
 
 
 if __name__ == "__main__":
-    p6.refine()
+    p6.refine(5.0, 40.0, 0.3, 1)
     if sys.argv[1:2] == ["preview"]:
         views = [((-42, -78, 1.7), (-1, -20, 25), 42), ((0, -52, 1.7), (0, YF, 18), 60), ((40, 62, 8), (0, 0, 16), 48), ((-55, -30, 45), (0, 0, 14), 42), ((3, -34, 1.7), (0, YF, 6), 70)]
         preview(build, sys.argv[2], views, (480, 480), int(sys.argv[3]) if len(sys.argv) > 3 else 0)

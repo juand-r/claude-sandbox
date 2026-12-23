@@ -53,15 +53,17 @@ ON_WAY = 4.0  # m, laser points this close to the middle of a way count as lying
 BESIDE = 13.0  # m, parallel ways this close are one street ...
 LEVEL_ERROR = 0.12  # ... and their heights differ by about this much (m)
 RAILWAY = ("rail", "light_rail", "tram", "narrow_gauge", "disused")
-# How steeply a bridge itself may climb to its highest point, on top of the slope between its ends.
-CREST = {"rail": 0.01, "light_rail": 0.015, "tram": 0.03, "street": 0.04}
-CREST_OTHER = 0.07
+# How steeply a bridge itself may climb to its highest point, on top of the slope between its ends. Many footbridges climb
+# by stairs, which stand on the same street that the bridge crosses.
+CREST = {"rail": 0.01, "light_rail": 0.015, "tram": 0.03, "street": 0.04, "steps": 0.65}
+CREST_OTHER = 0.08
 # Slopes that the ways near a bridge may reach to make room. Where a way is steeper already, it may stay so.
 RAMP = {"rail": 0.015, "light_rail": 0.03, "disused": 0.015, "narrow_gauge": 0.03, "tram": 0.05, "motorway": 0.05,
         "trunk": 0.06, "primary": 0.06, "secondary": 0.06, "tertiary": 0.07}
 RAMP_OTHER = 0.10
 ROOM_REACH = 450.0  # m around a bridge that lacks room: the ways that may move
 ROOM_ERROR, RAMP_ERROR = 0.05, 0.003  # how exactly the clearance (m) and the slopes are kept
+FARTHEST, FARTHEST_ERROR = 10.0, 0.02  # m: no way moves more than this, even if the bridge then stays too low
 ROOM_ROUNDS = 7
 KNOWN_ERROR = 0.1  # m, of the streets whose height is set by hand in terrain_extra.json
 ROUNDS = 4  # for the whole network
@@ -330,8 +332,8 @@ def wishes_of(net, base, err, slope, plain, obs, blur):
 def spans(ways):
     """Every place where a bridge crosses something, with the two places where the bridge reaches the ground on either side.
 
-    A bridge can consist of many ways, so its lines are followed as a graph. Yields (kind of the crossing way, kind of the way
-    below, place, ground on one side, distance, ground on the other side, distance).
+    A bridge can consist of many ways, so its lines are followed as a graph. Yields (kind of the way below, place, and for each
+    side: place on the ground, distance to it, height that the bridge can climb on this distance).
     """
     lines = [np.asarray(w["line"]) for w in ways]
     corner, index = np.unique(np.round(np.vstack(lines), 1), axis=0, return_inverse=True)
@@ -339,23 +341,27 @@ def spans(ways):
     a = np.concatenate([index[i:j - 1] for i, j in zip(start[:-1], start[1:])])
     b = np.concatenate([index[i + 1:j] for i, j in zip(start[:-1], start[1:])])
     length = np.maximum(np.hypot(*(corner[a] - corner[b]).T), 0.01)
+    crest = np.concatenate([np.full(len(l) - 1, CREST.get(w["kind"], CREST_OTHER)) for w, l in zip(ways, lines)])
     ground = np.unique([index[k] for w, i, j in zip(ways, start[:-1], start[1:]) for on, k in zip(w["on_ground"], (i, j - 1)) if on])
     if len(ground) < 2:
         return
     for w, line, i in zip(ways, lines, start):
         s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
+        own = CREST.get(w["kind"], CREST_OTHER)
         for at, below in w["below"]:
             if below == "water":
                 continue
             k = min(np.searchsorted(s, at, side="right") - 1, len(line) - 2)
             one, two = index[i + k], index[i + k + 1]
             here = ((a == one) & (b == two)) | ((a == two) & (b == one))
-            graph = sparse.coo_matrix((length[~here], (a[~here], b[~here])), (len(corner),) * 2).tocsr()
-            d = dijkstra(graph, directed=False, indices=[one, two])[:, ground]
+            d, climb = [dijkstra(sparse.coo_matrix((v[~here], (a[~here], b[~here])), (len(corner),) * 2).tocsr(),
+                                 directed=False, indices=[one, two])[:, ground] for v in (length, length * crest)]
             g1, g2 = d.argmin(1)
             if np.isfinite(d[0, g1]) and np.isfinite(d[1, g2]) and g1 != g2:
-                place = line[k] + (line[k + 1] - line[k]) * (at - s[k]) / max(s[k + 1] - s[k], 0.01)
-                yield w["kind"], below, place, corner[ground[g1]], d[0, g1] + at - s[k], corner[ground[g2]], d[1, g2] + s[k + 1] - at
+                before, after = at - s[k], s[k + 1] - at
+                place = line[k] + (line[k + 1] - line[k]) * before / max(before + after, 0.01)
+                yield (below, place, corner[ground[g1]], d[0, g1] + before, climb[0, g1] + before * own,
+                       corner[ground[g2]], d[1, g2] + after, climb[1, g2] + after * own)
 
 
 def bridge_rows(net):
@@ -370,7 +376,7 @@ def bridge_rows(net):
     trees = {rail: (np.flatnonzero(seg[:, 2] == rail), shapely.STRtree(lines[seg[:, 2] == rail])) for rail in (False, True)}
     nodes = cKDTree(net.xy)
     rows, lost = [], 0
-    for kind, below, place, one, d1, two, d2 in (x for d in decks for x in spans(d["way"])):
+    for below, place, one, d1, climb1, two, d2, climb2 in (x for d in decks for x in spans(d["way"])):
         (off1, off2), (a, b) = nodes.query([one, two])
         p = shapely.Point(place)
         which, tree = trees[below in RAILWAY]
@@ -380,8 +386,7 @@ def bridge_rows(net):
             continue
         c, d = seg[which[k[0]], :2]
         g = lines[which[k[0]]].project(p, normalized=True)
-        crest = CREST.get(kind, CREST_OTHER) * min(d1, d2)
-        rows.append((a, b, c, d, d1 / max(d1 + d2, 0.01), g, CLEARANCE.get(below, 3.0) + DECK_DEPTH - crest, *place))
+        rows.append((a, b, c, d, d1 / max(d1 + d2, 0.01), g, CLEARANCE.get(below, 3.0) + DECK_DEPTH - min(climb1, climb2), *place))
     r = np.array(rows)
     f, g, row = r[:, 4], r[:, 5], np.arange(len(r))
     G = sparse.csr_matrix((np.concatenate([1 - f, f, g - 1, -g]), (np.tile(row, 4), r[:, :4].T.ravel().astype(int))), shape=(len(r), len(net.xy)))
@@ -409,7 +414,9 @@ def make_room(net, z, wishes):
     inside = np.isfinite(cKDTree(place[short]).query(net.xy, distance_upper_bound=ROOM_REACH)[0])
     S, limit = slope_rows(net, inside, z)
     error = np.full(len(limit), RAMP_ERROR)
-    demands = [AtLeast(G, need, np.full(len(need), ROOM_ERROR)), AtLeast(S, -limit, error), AtLeast(-S, -limit, error)]
+    same, firm = sparse.identity(len(z), format="csr"), np.full(len(z), FARTHEST_ERROR)
+    demands = [AtLeast(G, need, np.full(len(need), ROOM_ERROR)), AtLeast(S, -limit, error), AtLeast(-S, -limit, error),
+               AtLeast(same, z - FARTHEST, firm), AtLeast(-same, -z - FARTHEST, firm)]
     new = z.copy()
     new[inside] = fulfil([w.within(inside, z) for w in [*wishes.values(), *demands]], z[inside], ROOM_ROUNDS)
     after = need - G @ new

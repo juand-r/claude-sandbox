@@ -109,13 +109,13 @@ def quatrefoil(x, z, r, lobes=4, n=3, turn=0.0):
 
 
 def gate_rim(k, poly, y0, y1):
-    """Reveal of a gate or an arch that stands on the floor: all edges but the lowest one."""
+    """Reveal of a gate or an arch that stands on the floor: all edges but the lowest one. With y1 < y0 it is the outer edge of a moulding."""
     p = orient(poly)
     c = np.asarray(p.exterior.coords)
     a, b = c[:-1], c[1:]
     keep = ~((np.abs(a[:, 1] - b[:, 1]) < 1e-6) & (a[:, 1] < p.bounds[1] + 1e-6))
     at = lambda s, y: np.column_stack([s[:, 0], np.full(len(s), y), s[:, 1]])
-    quads(k, np.stack([at(a, y0), at(b, y0), at(b, y1), at(a, y1)], 1)[keep])
+    quads(k, np.stack([at(a, y0), at(b, y0), at(b, y1), at(a, y1)], 1)[keep])                 # y1 < y0 turns the faces outwards
 
 
 def panel(k, w, h, ops=(), depth=0.35, glass="glass", x=0.0, z=0.0, outline=None, reveal=None, door="door", back=None, flat=0.07):
@@ -153,7 +153,11 @@ def hood(k, op, w=0.16, d=0.09, mat=None, foot=None):
     out = p.buffer(w, join_style="mitre", mitre_limit=2).simplify(0.01).intersection(clip)
     with k.use(mat) if mat else contextlib.nullcontext():
         poly_face(k, out.difference(p), -d)
-        rim(k, out, -d, 0, inside=False)
+        if foot is None:
+            rim(k, out, -d, 0, inside=False)
+        else:                                                         # the lower ends are two small faces, not one across the opening
+            gate_rim(k, out, 0, -d)
+            quads(k, [[(a, 0, foot), (b, 0, foot), (b, -d, foot), (a, -d, foot)] for a, b in ((x0 - w, x0), (x1, x1 + w))])
 
 
 def plate2(k, poly, y0, y1, back=False):

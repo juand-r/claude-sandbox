@@ -34,7 +34,7 @@ ZB, ZT = UNDER + 0.55, UNDER + HEIGHT - 0.35                       # axes of the
 
 def road_line():
     x = np.linspace(-END, END, 21)
-    return Road([(q, ALT) for q in x] + land(site, -END, ALT, -1, slope=0.02) + land(site, END, ALT, 1, slope=0.02))
+    return Road([(q, ALT) for q in x] + land(site, -END, ALT, -1, slope=0.02, step=8.0, far=200) + land(site, END, ALT, 1, slope=0.02, step=8.0, far=200))
 
 
 road = road_line()
@@ -134,6 +134,8 @@ def build(k):
         if k.lod < 2:
             with k.use("concrete"):
                 drape(k, body.difference(laid), road, -0.03)
+            with k.use("under"):
+                drape(k, body, road, -BELOW - 0.02)
 
 
 if __name__ == "__main__":

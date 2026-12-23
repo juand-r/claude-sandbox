@@ -17,7 +17,7 @@ import transit_gtfs
 import transit_paths
 import transit_times
 import transit_vehicles
-from transit_base import MODE_BUS, MODE_COG, MODE_FUNICULAR, MODE_TRAM, MODE_TROLLEY, RAIL_MODES, arc_length, cached, point_at
+from transit_base import MODE_BUS, MODE_COG, MODE_FUNICULAR, MODE_HEV, MODE_TRAM, MODE_TROLLEY, RAIL_MODES, arc_length, cached, point_at
 from transit_turns import MAX_QUEUE, RAIL_REACH, ROAD_REACH, THROUGH, Ends, RailTurns, RoadTurns
 
 DAY = 86400
@@ -315,8 +315,9 @@ class Day:
                 if p["mode"] not in RAIL_MODES:
                     continue
                 path, at = self.paths[p["path"]], 0.0
-                lo = -1e9 if p["enters"] else p["front"][0] + THROUGH - p["length"]
-                hi = 1e9 if p["leaves"] else p["front"][-1] - THROUGH
+                near = THROUGH + (p["length"] if p["mode"] == MODE_HEV else 0.0)  # its platform tracks are that much longer
+                lo = -1e9 if p["enters"] else p["front"][0] + near - p["length"]
+                hi = 1e9 if p["leaves"] else p["front"][-1] - near
                 for e, _ in path["edges"]:
                     size = self.rail.size(e)
                     if at + size > lo and at < hi:
@@ -349,7 +350,9 @@ class Day:
             a, b = legs[k], legs[k + 1]
             length = transit_vehicles.TYPES[kind]["length"]
             ways = self.turn(a["i"], b["i"], length)
-            if not ways:
+            if not ways and self.data["patterns"][a["i"]]["mode"] in RAIL_MODES:
+                result = self._same_track(a, b, length, on_b=False)
+            elif not ways:
                 result = "no known way"
             elif self.data["patterns"][a["i"]]["mode"] not in RAIL_MODES:
                 result = self._queue(a, b, ways[0], length)
@@ -365,15 +368,20 @@ class Day:
         a["hold"] = int(np.ceil(seconds / HOLD_STEP)) * HOLD_STEP
         a["end"] += a["hold"]
 
-    def _same_track(self, a, b, length):
-        """Trams and trains that turn back where they stopped: on their usual track, or on another one if that is taken."""
+    def _same_track(self, a, b, length, on_b=True):
+        """Trams and trains that turn back where they stopped: on their usual track, or on another one if that is taken.
+
+        on_b: False if the usual tracks for arrival and departure differ. Then one of the two trips uses a crossover.
+        """
         i, j = a["i"], b["i"]
         if (i, j) not in self.tracks:
             p, q = self.data["patterns"][i], self.data["patterns"][j]
             before = float(p["front"][-2]) if len(p["front"]) > 1 else 0.0
             after = float(q["front"][1]) if len(q["front"]) > 1 else 1e9
-            self.tracks[(i, j)] = [(None, None), *self.rail.other_tracks(
-                self.ends.path(i), self.ends.end(i), before, self.ends.path(j), after, self._busy)]
+            others = self.rail.other_tracks(self.ends.path(i), self.ends.end(i), before, self.ends.path(j), after, self._busy, on_b)
+            self.tracks[(i, j)] = [(None, None), *others] if on_b else others
+        if not self.tracks[(i, j)]:
+            return "no known way"
         best = None
         for tail, head in self.tracks[(i, j)]:
             w = self.variant(i, tail=tail)

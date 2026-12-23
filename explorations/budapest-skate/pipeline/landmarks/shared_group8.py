@@ -3,6 +3,7 @@
 The functions take the kit `k` first and draw in its current frame. "Wall frame" means: x along the wall, z up, the outside is -y, the wall face lies in y = 0
 (the frame of k.along and k.wall). All of them look after the levels of detail themselves: small parts disappear at level 1, and level 2 draws nothing but big masses.
 """
+import contextlib
 import json
 import math
 from pathlib import Path
@@ -24,8 +25,8 @@ from kit.kit import PATTERNS, _earcut, _parts
 #    a glass roof would be black inside. The ray caster therefore does not get these faces. (They stay in the model and in the collision mesh.)
 # 2. The kit splits every edge longer than 1 m where the light changes by more than 0.09. On long mouldings under consoles that triples the number of triangles.
 
-REFINE_NEAR = (2.6, 14.0, 0.17, 2)            # shortest edge that may be split, edges that are always split, tolerance, rounds
-REFINE_FAR = (8.0, 40.0, 0.2, 1)
+REFINE_NEAR = (3.6, 26.0, 0.2, 1)             # shortest edge that may be split, edges that are always split, tolerance, rounds
+REFINE_FAR = (10.0, 60.0, 0.25, 1)
 _write_solid = _kit._write_mesh
 
 
@@ -95,17 +96,29 @@ def export(name, build, **options):
     squeeze_file(_kit.common.DATA / "landmarks" / f"{name}.bin")
 
 
+@contextlib.contextmanager
+def coarse(k, size=0.45):
+    """Inside the block level 1 leaves out everything smaller than `size` metres instead of 0.25: for the parts of a building that nobody can touch."""
+    old = k.min
+    if k.lod == 1:
+        k.min = size
+    try:
+        yield
+    finally:
+        k.min = old
+
+
 def box_poly(x0, z0, x1, z1):
     return Polygon([(x0, z0), (x1, z0), (x1, z1), (x0, z1)])
 
 
-def relief(k, poly, d, y=0.0, under=True):
-    """A shape in x, z that stands out from the wall by d metres: front and edges, no back. Wall frame."""
+def relief(k, poly, d, y=0.0, holes=True):
+    """A shape in x, z that stands out from the wall by d metres: front and edges, no back. holes: with the inner edges too. Wall frame."""
     for p in _parts(poly if isinstance(poly, shapely.Geometry) else Polygon(poly)):
         p = orient(p)
         v, f = _earcut(p)
         k.mesh(np.column_stack([v[:, 0], np.full(len(v), y - d), v[:, 1]]), f, uv=v)
-        for ring in [p.exterior, *p.interiors]:
+        for ring in [p.exterior, *(p.interiors if holes else ())]:
             c = np.asarray(ring.coords)
             for a, b in zip(c[:-1], c[1:]):
                 k.face([[a[0], y, a[1]], [b[0], y, b[1]], [b[0], y - d, b[1]], [a[0], y - d, a[1]]])
@@ -143,7 +156,7 @@ def strip(k, w, x, z, h, d, shape=((0, 0), (0.55, 0.35), (1, 0.6), (1, 1))):
 
 def _leaf(k, w, h, out, base=0.0):
     """One acanthus leaf in front of y = 0: rises, bends outwards and curls over; its tip points down a little."""
-    pts = [(w * 0.42, base, 0), (w * 0.5, base + out * 0.12, h * 0.45), (w * 0.4, base + out * 0.45, h * 0.86), (w * 0.12, base + out, h * 0.94)]
+    pts = [(w * 0.45, base, 0), (w * 0.48, base + out * 0.3, h * 0.66), (w * 0.14, base + out, h * 0.94)]
     for (w0, o0, z0), (w1, o1, z1) in zip(pts[:-1], pts[1:]):
         m0, m1 = o0 + w * 0.10, o1 + w * 0.10
         k.face([[-w0, -o0, z0], [0, -m0, z0], [0, -m1, z1], [-w1, -o1, z1]])
@@ -156,7 +169,7 @@ def capital(k, r, h, half=None):
         return
     ab = h * 0.13
     if half is None:
-        k.lathe([(r * 1.0, 0), (r * 1.08, h * 0.03), (r * 0.98, h * 0.07), (r * 1.02, h * 0.55), (r * 1.32, h - ab)], 10, crease=50)
+        k.lathe([(r * 1.0, 0), (r * 1.08, h * 0.03), (r * 0.98, h * 0.07), (r * 1.02, h * 0.55), (r * 1.32, h - ab)], 8, crease=50)
         k.box(2.7 * r, 2.7 * r, ab, z=h - ab, bottom=True)
         if k.lod == 0:
             for _ in k.ring(8, 0, 22.5):
@@ -434,29 +447,28 @@ def mansard(k, foot, head, z0, z1, rows=6, bulge=1.0, top=False, ribs=None, rib_
 
 
 def crest(k, path, h=0.9, z=0.0, closed=True, step=1.05, rings=True):
-    """Cast metal roof railing: two rails with a row of rings between them (or plain posts); far away a low wall."""
+    """Cast metal roof railing: two rails with a row of oval rings between them (or plain posts); far away a low wall."""
     P = [np.asarray(p, float) for p in path] + ([np.asarray(path[0], float)] if closed else [])
+    lo, hi = h * 0.22, h * 0.82
     for a, b in zip(P[:-1], P[1:]):
         with k.along(a, b, z) as L:
             if k.lod:
                 k.box(L, 0.14, h, L / 2)
                 continue
-            k.box(L, 0.24, h * 0.24, L / 2); k.box(L, 0.24, h * 0.2, L / 2, 0, h * 0.8, bottom=True)
-            m = max(1, round(L / step))
-            zc, zh = h * 0.52, h * 0.28
-            for i in range(m if not rings else 0):
-                x = L * (i + 0.5) / m
-                k.box(L / m * 0.5, 0.08, h * 0.56, x, 0, h * 0.24, top=False)
-            for i in range(m if rings else 0):
-                x = L * (i + 0.5) / m
-                w = L / m
-                hole = Polygon([(x + zh * 0.86 * math.cos(t), zc + zh * 0.86 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 6, endpoint=False)])
-                pl = box_poly(x - w / 2, h * 0.24, x + w / 2, h * 0.8).difference(hole)
-                for q in _parts(pl):
+            k.box(L, 0.24, lo, L / 2); k.box(L, 0.24, h - hi, L / 2, 0, hi, bottom=True)
+            m = max(1, round(L / (step * (1.45 if rings else 1))))
+            w = L / m
+            if rings:                                                   # one long plate with six-sided holes, seen from both sides
+                pl = box_poly(0, lo, L, hi)
+                holes = [Polygon([(w * (i + 0.5) + w * 0.4 * math.cos(t), (lo + hi) / 2 + (hi - lo) * 0.46 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 6, endpoint=False)]) for i in range(m)]
+                for q in _parts(pl.difference(shapely.union_all(holes))):
                     v, f = _earcut(orient(q))
                     k.mesh(np.column_stack([v[:, 0], np.full(len(v), -0.05), v[:, 1]]), f, uv=v)
                     k.mesh(np.column_stack([v[:, 0], np.full(len(v), 0.05), v[:, 1]]), f[:, ::-1], uv=v)
-            for x in np.linspace(0, L, max(2, round(L / 3.6) + 1)):
+            else:
+                for i in range(m):
+                    k.box(w * 0.5, 0.08, hi - lo, w * (i + 0.5), 0, lo, top=False)
+            for x in np.linspace(0, L, max(2, round(L / 5) + 1)):
                 k.box(0.34, 0.34, h * 1.08, x)
 
 
@@ -616,10 +628,10 @@ def letters(text, height, font="DejaVu Sans", weight="bold", gap=0.19):
     unit = TextPath((0, 0), "H", size=100, prop=fp).get_extents().height
     out, x = [], 0.0
     for c in text:
-        t = TextPath((0, 0), c, size=100, prop=fp)
         if c == " ":
             x += 0.5 * unit
             continue
+        t = TextPath((0, 0), c, size=100, prop=fp)
         g = None
         for p in Path(t.vertices, t.codes).to_polygons(closed_only=True):
             q = Polygon(p).buffer(0)

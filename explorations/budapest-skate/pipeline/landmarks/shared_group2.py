@@ -20,7 +20,7 @@ FOOTWAY = 0.12                                                     # footways li
 BELOW = 0.07                                                       # the body of the deck ends this much under the line of the road
 
 
-def coarse_light(shortest=4.0, always=16.0, tolerance=0.18, rounds=2):
+def coarse_light(shortest=7.0, always=18.0, tolerance=0.22, rounds=1):
     """Export splits every edge over 1 m where the light changes. A bridge has thousands of thin bars whose light changes all along: the Chain Bridge grew from 95 000 to
     381 000 triangles. This run splits only edges over `shortest` metres, in fewer rounds. (The kit has no parameter for it; report of group 2.)"""
     _kit.REFINE = [(shortest, always, tolerance, rounds), (12.0, 45.0, 0.3, 1), None]
@@ -66,6 +66,16 @@ def land(site, x0, alt0, sign, slope=0.055, step=4.0, mid=lambda x: 0.0, first=N
             return pts
     print(f"WARNING: the ramp from x = {x0:.0f} does not reach the terrain within {far} m; {a - ground(x):.1f} m are left")
     return pts
+
+
+def beside(line, path, step=12.0):
+    """A second deck line along `path` [(x, y), ...] at the altitude of the nearest point of the main line [(x, y, altitude), ...]. The map shows many footways, tracks and
+    roadways of a bridge as decks of their own; pipeline/decks.py gives such a deck the height of a line only if the line runs inside its outline."""
+    L = np.asarray(line, float)
+    run = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(L[:, :2], axis=0).T))])
+    P = pieces([(x, y, 0.0) for x, y in path], step)
+    alt = np.interp(shapely.line_locate_point(shapely.linestrings(L[:, :2]), shapely.points(P[:, :2])), run, L[:, 2])
+    return [(float(x), float(y), float(a)) for (x, y, _), a in zip(P, alt)]
 
 
 def strips(site, r):

@@ -271,7 +271,7 @@ def build(k):
 
 
 if __name__ == "__main__":
-    p6.refine()
+    p6.refine(4.0, 40.0, 0.25, 2)
     if sys.argv[1:2] == ["preview"]:
         views = [((110, -330, 12 + ZM), (150, 0, 22 + ZM), 24), ((72, -48, 2 + ZM), (122, 0, 16 + ZM), 72), ((-270, -100, 14 + ZI), (-160, 0, 16 + ZI), 48), ((60, 150, 90), (140, 0, 15), 50)]
         preview(build, sys.argv[2], views, (640, 420), int(sys.argv[3]) if len(sys.argv) > 3 else 0)
