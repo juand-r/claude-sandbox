@@ -110,6 +110,8 @@ void main() {
   // light: the cord itself, and the place of the cord on the whole figure, so that the mass of the coat has a light and a dark side
   float t = tone(normalize(n * 0.80 + normalize(vAway) * 0.75 + vDir * f * 0.30 * near));
   t += (own - 0.5) * 0.12 - vCord.w * 0.50 * (1.0 - smoothstep(0.05, 0.6, s));
+  float rim = smoothstep(0.80, 0.97, length(cross(normalize(vAway), vTo))) * (1.0 - uKey.w);                    // without the sun the outermost cords are drawn light, or a black dog would be lost in the shade
+  t += 0.30 * rim * smoothstep(-0.9, 0.3, u * lit);
   vec3 c = paint(mat, t, 0.34, mat == ${MATERIAL.coat} ? 0.855 - 0.12 * uMood.y : 0.86);
   // paint on the tips: a few always, more after every trick
   int k = int(vLook.y); float share = fract(own * 31.0) * vLook.w, load = smoothstep(0.62 - 0.62 * uMood.w, 0.72 - 0.62 * uMood.w, share), from = 1.0 - load * (0.13 + 0.17 * max(0.0, vLook.w - 0.8) + 0.30 * uMood.w * fract(own * 53.0)) + 0.02 * sin(u * 5.0 + own * 60.0);
