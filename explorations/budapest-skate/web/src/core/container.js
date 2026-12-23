@@ -24,19 +24,31 @@ function unwrap(text) {
   return b;
 }
 
+// Columns of differences, low bytes first, then high bytes; sign: the sign is the lowest bit.  They go to dst, [rows, wide], from column `first` on.
+function columns(src, k, rows, sign, dst, wide, first) {
+  const hi = k * rows;
+  for (let c = 0; c < k; c++) {
+    let v = 0, i = c * rows;
+    for (let r = 0, o = first + c; r < rows; r++, o += wide, i++) { const d = src[i] | src[hi + i] << 8; v = (v + (sign ? (d >> 1) ^ -(d & 1) : d)) & 65535; dst[o] = v; }
+  }
+}
+
 export function parse(buf, url = 'container') {
   const b = new Uint8Array(buf, 0, 8);
   if (String.fromCharCode(b[0], b[1], b[2], b[3]) !== 'PAM1') throw new Error(`${url} is not a container`);
   const n = new DataView(buf).getUint32(4, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), out = {};
   for (const [name, e] of Object.entries(head.arrays)) {
     const at = 8 + n + e.o, T = TYPE[e.t];
-    if (!e.k) { out[name] = new T(buf, at, e.n); continue; }
-    // undo the delta filter
-    const src = new Uint8Array(buf, at, e.n * 2), dst = new Uint16Array(e.n), rows = e.n / e.k, hi = e.n;
-    for (let c = 0; c < e.k; c++) {
-      let v = 0, i = c * rows;
-      for (let r = 0, o = c; r < rows; r++, o += e.k, i++) { v = (v + src[i] + (src[hi + i] << 8)) & 65535; dst[o] = v; }
-    }
+    if (!e.k && !e.s) { out[name] = new T(buf, at, e.n); continue; }
+    const src = new Uint8Array(buf, at, e.b ?? e.n * 2), dst = new Uint16Array(e.n);
+    if (e.s) {                                                     // list of corners in the order of their first use: distances below the next new number
+      const hi = e.n;
+      for (let j = 0; j < e.s.length; j++) for (let i = e.s[j], end = e.s[j + 1] ?? e.n, next = 0; i < end; i++) { const d = src[i] | src[hi + i] << 8; dst[i] = next - d; if (!d) next++; }
+    } else if (e.p) {                                              // corners of a mesh: places, number of the place of each row, other columns
+      const rows = e.n / e.k, places = new Uint16Array(e.p * 3), of = src.subarray(e.p * 6); columns(src, 3, e.p, true, places, 3, 0);
+      for (let r = 0, o = 0, next = 0; r < rows; r++, o += e.k) { const d = of[r] | of[rows + r] << 8, p = (next - d) * 3; if (!d) next++; dst[o] = places[p]; dst[o + 1] = places[p + 1]; dst[o + 2] = places[p + 2]; }
+      columns(of.subarray(rows * 2), e.k - 3, rows, true, dst, e.k, 3);
+    } else columns(src, e.k, e.n / e.k, e.z, dst, e.k, 0);
     out[name] = e.t === 'i16' ? new Int16Array(dst.buffer) : dst;
   }
   return { meta: head.meta, arrays: out };

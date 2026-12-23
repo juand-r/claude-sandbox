@@ -44,6 +44,14 @@ Skin skin(int look, vec2 p, float angle, vec2 dx, vec2 dy) {
 }
 Skin blend(Skin a, Skin b, float k) { return Skin(mix(a.colour, b.colour, k), mix(a.rough, b.rough, k), mix(a.slope, b.slope, k), mix(a.height, b.height, k)); }
 
+// Share of the lying snow that wheels and feet take away: streets are slush, on pavements people tread paths, parks and yards stay white.
+float trodden(int k, vec2 w, float mid) {
+  float broad = vnoise(w * 0.47 + 5.0);
+  if (k == G_ROAD || k == G_PARKING || k == G_BRIDGE_DECK || k == G_TRAM_PAVED) return (k == G_PARKING ? 0.40 : 0.62) + 0.45 * (broad - 0.5) + 0.3 * (mid - 0.5);
+  if (k == G_SIDEWALK || k == G_PLAZA || k == G_SETTS || k == G_PATH || k == G_STAIRS) return max(0.0, 0.34 + 0.7 * (broad - 0.5) + 0.35 * (mid - 0.5));
+  return 0.0;
+}
+
 void main() {
   Surface s = surface(); s.normal = normalize(vN); s.sky = skyVis(vP.xz); int k = vK.x; vec2 w = vP.xz + uCentre, dx = dFdx(w), dy = dFdy(w); float px = max(length(dx), length(dy));
   if (vK.y == 0) {
@@ -66,6 +74,8 @@ void main() {
     }
     a.colour *= (0.84 + 0.32 * mid) * (0.93 + 0.14 * quick);        // stains and wear
     s.albedo = a.colour; s.rough = a.rough; marks(s, a.slope, w, dx, dy, px, vK.z, a.height, 0.6 * mid + 0.4 * slow); vec3 n = s.normal; s.normal = normalize(n + vec3(a.slope.x, 0.0, a.slope.y));
+    if (uWeather.y > 0.0) s.bare = trodden(k, w, mid);
+    s.bare = max(s.bare, s.metal);                                 // rails and lids keep neither snow nor water
   } else if (vK.y == 2) { s.albedo = uLook[L_BRIDGE].rgb * (0.8 + 0.4 * vnoise(w * 0.7)); s.rough = 0.9; s.sky = 0.35 * s.sky; }
   else {                                                           // kerbs, quays, sides of bridges
     vec3 t = vec3(-s.normal.z, 0.0, s.normal.x); vec2 q = vec2(dot(vec3(w.x, 0.0, w.y), -t), vUp), qx = dFdx(q), qy = dFdy(q); int layer = MAT_GRANITE; vec3 c = uLook[L_KERB].rgb; float joint = 1.0;

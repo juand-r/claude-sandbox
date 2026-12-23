@@ -39,11 +39,11 @@ void weatherSurface(inout Surface s, vec3 world, vec3 toSun, vec3 toEye, float d
   }
   if (uWeather.y > 0.0) {
     float fine = vnoise(p * 5.3), broad = vnoise(p * 0.6 + world.y * 0.3);
-    float lie = smoothstep(0.30, 0.68, up + (fine - 0.5) * 0.25) * smoothstep(0.15, 0.55, s.sky) * held * (s.model == MODEL_FOLIAGE ? 0.75 : 1.0);
-    lie *= smoothstep(0.0, 0.3, uWeather.y * 1.45 - broad * 0.35 - fine * 0.12);
+    float lie = smoothstep(0.30, 0.68, up + (fine - 0.5) * 0.25) * smoothstep(0.15, 0.55, s.sky) * (s.model == MODEL_FOLIAGE ? 0.75 : 1.0);
+    lie *= smoothstep(0.0, 0.3, uWeather.y * 1.45 - s.bare * 1.5 - broad * 0.35 - fine * 0.12);                      // where it is driven or trodden on, snow lies in patches
     float e = 0.12; vec2 soft = dist < 60.0 ? vec2(vnoise(p * 2.1 + vec2(e, 0.0)) - vnoise(p * 2.1 - vec2(e, 0.0)), vnoise(p * 2.1 + vec2(0.0, e)) - vnoise(p * 2.1 - vec2(0.0, e))) * 0.35 : vec2(0.0);
     s.normal = normalize(mix(s.normal, normalize(s.normal + vec3(-soft.x, 1.2, -soft.y)), lie));
-    s.albedo = mix(s.albedo, vec3(0.84, 0.865, 0.89) * (0.94 + 0.06 * fine), lie); s.rough = mix(s.rough, 0.62, lie); s.metal *= 1.0 - lie; s.ao = mix(s.ao, 1.0, 0.6 * lie);
+    s.albedo = mix(s.albedo, mix(vec3(0.84, 0.865, 0.89), vec3(0.40, 0.385, 0.36), smoothstep(0.15, 0.75, s.bare + (broad - 0.5) * 0.3)) * (0.94 + 0.06 * fine), lie); s.rough = mix(s.rough, 0.62, lie); s.metal *= 1.0 - lie; s.ao = mix(s.ao, 1.0, 0.6 * lie);
     if (lie > 0.5 && dist < 22.0) {                                // a crystal shines when it happens to mirror the sun
       vec2 c = floor(p * 95.0), a = hash22(c) * 2.0 - 1.0;
       sparkle = smoothstep(0.9975, 0.9998, dot(normalize(vec3(a.x, 1.1, a.y)), normalize(toSun + toEye))) * smoothstep(22.0, 6.0, dist) * lie;
