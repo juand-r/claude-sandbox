@@ -25,6 +25,12 @@ export class Solid {
     this.done = !todo && g.city.done;
   }
 
+  // Is everything there that the city will ever have at x, z?
+  ready(x, z) {
+    const rx = Math.floor(x / REGION), rn = Math.floor(-z / REGION), t = 4 * Math.floor((-z - rn * REGION) / TILE) + Math.floor((x - rx * REGION) / TILE);
+    return this.world.has(`${rx},${rn}/${t}`) || !(this.g.city.index.regions ?? []).some((r) => r.rx === rx && r.rn === rn);
+  }
+
   tile(r, t) {                                                     // one city tile as triangles
     const { ground, walls, roofs } = r.solid, cx = r.center[0], cz = r.center[1], parts = [[ground, 6, 12], [walls, 10, 20], [roofs, 6, 12]].filter(([m]) => m);
     const n = parts.reduce((s, [m]) => s + m.tiles[t][1] / 3, 0), tri = new Float32Array(n * 9), surf = new Uint16Array(n); let o = 0, f = 0;

@@ -1,0 +1,84 @@
+// Stand-ins for the tests of the skating: small worlds made of a few triangles, the region files of the city, and a game object without a browser.
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { parse } from '../web/src/core/container.js';
+import { Input } from '../web/src/core/input.js';
+import { Chunk } from '../web/src/world/collide.js';
+import { Solid } from '../web/src/world/solid.js';
+
+export const CLASSES = Object.fromEntries(['road', 'sidewalk', 'plaza', 'setts', 'path', 'ballast', 'tram_paved', 'tram_grass', 'parking', 'concrete', 'bridge_deck', 'stairs', 'yard', 'grass', 'forest', 'scrub', 'garden', 'cemetery', 'dirt', 'sand', 'pitch',
+  'playground', 'court', 'rock', 'water', 'kerb', 'quay', 'bed'].map((k, i) => [k, i]));
+export const WALL = 256, ROOF = 512 + 7;
+
+// ---- meshes ----------------------------------------------------------------------------------------------------------
+// Corners counter-clockwise seen from outside.
+export class Mesh {
+  constructor() { this.tri = []; this.surf = []; }
+  quad(a, b, c, d, surf) { for (const p of [a, b, c, a, c, d]) this.tri.push(...p); this.surf.push(surf, surf); return this; }
+  level(x0, z0, x1, z1, y, surf) { return this.slope(x0, z0, x1, z1, () => y, surf); }
+  slope(x0, z0, x1, z1, f, surf) { return this.quad([x0, f(x0, z1), z1], [x1, f(x1, z1), z1], [x1, f(x1, z0), z0], [x0, f(x0, z0), z0], surf); }
+  box(x0, z0, x1, z1, y0, y1, { side = WALL, top = ROOF } = {}) {
+    this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], side).quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], side);
+    this.quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], side).quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], side);
+    return this.level(x0, z0, x1, z1, y1, top);
+  }
+  // A surface from a height function on a grid.
+  field(x0, z0, x1, z1, step, f, surf) {
+    for (let z = z0; z < z1 - 1e-9; z += step) for (let x = x0; x < x1 - 1e-9; x += step) this.quad([x, f(x, z + step), z + step], [x + step, f(x + step, z + step), z + step], [x + step, f(x + step, z), z], [x, f(x, z), z], surf);
+    return this;
+  }
+  chunk(twoSided = false) { return new Chunk(Float32Array.from(this.tri), Uint16Array.from(this.surf), twoSided); }
+}
+
+// ---- the city --------------------------------------------------------------------------------------------------------
+const HERE = path.dirname(new URL(import.meta.url).pathname);
+const PLACES = [process.env.DATA_DIR, path.join(HERE, '../web/data'), '/home/user/claude-sandbox/explorations/budapest-skate/web/data', '/home/user/budapest-build/standin'].filter(Boolean);
+export const cityDir = () => { const d = PLACES.map((p) => path.join(p, 'city')).find((p) => fs.existsSync(path.join(p, 'index.json'))); if (!d) throw new Error('No city data found in ' + PLACES); return d; };
+export const cityIndex = () => JSON.parse(fs.readFileSync(path.join(cityDir(), 'index.json'), 'utf8'));
+
+let wallMesh;                                                      // the worker's module listens for messages as soon as it is loaded
+async function worker() { globalThis.onmessage ??= null; wallMesh ??= (await import('../web/src/world/city_worker.js')).wallMesh; }
+
+const absolute = (ib, tiles, first, count, base) => { const out = new Uint32Array(ib.length); for (const t of tiles) for (let i = t[first], e = i + t[count]; i < e; i++) out[i] = ib[i] + t[base]; return out; };
+export async function region(rx, rn) {                             // the same arrays that world/city.js keeps in region.solid
+  await worker();
+  const raw = zlib.gunzipSync(fs.readFileSync(path.join(cityDir(), `r_${rx}_${rn}.bin`))), { meta, arrays: a } = parse(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), G = meta.ground, B = meta.buildings;
+  return { state: 'ready', center: [(rx + 0.5) * 1024, -(rn + 0.5) * 1024], solid: {
+    ground: G && { vb: a.gv.slice().buffer, ib: absolute(a.gi, G, 2, 3, 0), tiles: G.map((t) => [t[2], t[3]]) },
+    walls: B && wallMesh(a.wl, B), roofs: B && { vb: a.rv.slice().buffer, ib: absolute(a.ri, B, 4, 5, 2), tiles: B.map((t) => [t[4], t[5]]) } } };
+}
+
+// ---- a game without a browser ----------------------------------------------------------------------------------------
+export class Game {
+  // features: classes in the order of features.js.  City tiles are loaded when `regions` names some: [[rx, rn], ...]
+  constructor(features, { meshes = [], twoSided = false } = {}) {
+    this.tool = true; this.time = 0; this.mode = 'play'; this.cam = { pos: [0, 2, 5], yaw: 0, pitch: 0, roll: 0, fov: 1.08 }; this.air = { wet: 0, snow: 0, cover: 0, wind: 0.25 };
+    this.handlers = {}; this.log = []; this.city = { index: { ground: CLASSES }, regions: new Map(), done: true };
+    this.input = new Input(this); this.solid = new Solid(this);
+    meshes.forEach((m, i) => this.solid.world.add('test' + i, m.chunk(twoSided)));
+    this.features = [this.solid, ...features.map((F) => new F(this))];
+    for (const f of this.features) this[f.name] = f;
+  }
+  on(name, fn) { (this.handlers[name] ??= []).push(fn); }
+  emit(name, data = {}) { this.log.push({ name, at: this.time, ...data }); for (const fn of this.handlers[name] ?? []) fn(data); }
+  async load(list) { for (const [rx, rn] of list) this.city.regions.set(rx + ',' + rn, await region(rx, rn)); this.city.index = cityIndex(); }
+
+  async init() { for (const f of this.features) await f.init?.(this); }
+  frame(dt = 1 / 60) { this.time += dt; this.input.update(dt); for (const f of this.features) f.update?.(this, dt); }
+  settle() { for (let i = 0; i < 400; i++) { for (const f of this.features) f.update?.(this, 0); if (this.features.every((f) => f.done !== false)) return; } throw new Error('The test world does not finish loading'); }
+
+  // Plays `seconds` with input from fn(input, t, game); each frame calls look(player, t) afterwards.
+  play(seconds, fn = () => {}, look = () => {}, fps = 60) {
+    const t0 = this.time; this.input.script((i) => fn(i, this.time - t0, this));
+    for (let k = 0; k < Math.round(seconds * fps); k++) { this.frame(1 / fps); look(this.player, this.time - t0); }
+    return this.player;
+  }
+  heard(name) { return this.log.filter((e) => e.name === name); }
+}
+
+// Input for scripts: keys(input, {move: [x, y], look: [dx, dy], jump: true, ...}); buttons that are not named are let go.
+export function keys(input, { move = [0, 0], look = [0, 0], ...buttons } = {}) {
+  input.fingers.move = move; input.fingers.look[0] += look[0]; input.fingers.look[1] += look[1];
+  for (const b of ['jump', 'grab', 'grind', 'trick', 'brake', 'sprint', 'reset', 'camera']) input.hold(b, !!buttons[b]);
+}
