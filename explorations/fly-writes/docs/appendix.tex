@@ -1,8 +1,8 @@
 \section{Tuning}
 \label{app:tuning}
 
-Two short tests on the whole brain, each of 36 to 50 steps with a 20-step warm-up, informed
-the learning rate. The first, with one rate for all parameters and the original readout, led
+Two short tests on the whole brain, with a 20-step warm-up, informed the learning rate: the
+first ran 36 to 40 steps, the second at least 50. The first, with one rate for all parameters and the original readout, led
 to the readout fix described below; the second, after the fix, compared two rates for the
 brain's own parameters (strengths, biases and speeds). The faster rates of the input
 patterns, the readout and the readout biases were set by hand as part of the readout fix, and
@@ -66,16 +66,17 @@ Then, in order:
   2000,4000,6000,8000,10000} (started by \texttt{night.sh}).
 \item \texttt{./by\_hand.sh before} runs the analyses that no driver runs: those of the fly
   network at step 2,000 (\texttt{night6.sh} ran six of them before a machine restart stopped
-  it, strengths and breakdown were rerun by hand later, and readout and group\_hops were added
-  by hand), and the graph and signs analyses, which were run by hand. Of these,
+  it, strengths and breakdown were rerun by hand later, and readout was added by hand), and the
+  graph analyses (distances from the input, reciprocity, the silencing groups' distances) and
+  signs analyses, which were run by hand. Of these,
   \texttt{night8.sh} needs only the per-document file; the rest feed the report.
 \item \texttt{./night8.sh} trains the controls, the second seeds and the second part of the
   fly network's and the GRU's training, and runs the analyses of each model. It descends from
   \texttt{night6.sh}: a machine restart at 21:19 stopped \texttt{night6.sh} in the first
   minutes of the degree-preserving shuffle; that run was discarded and started again by
   \texttt{night7.sh}, which skips finished work and resumes unfinished runs from their last
-  checkpoint. \texttt{night8.sh} replaced it eight minutes later with two changes of plan (it also
-  waits for the degree run already under way): the second
+  checkpoint. \texttt{night8.sh} replaced it at 21:29 with two changes of plan (it also waits for the
+  degree run already under way): the second
   part of training stops at 6,000 steps instead of 8,000, and the GRU's second part and the
   two remaining grid conditions are skipped if they would start after 15:30 CST, so what
   it produces depends on the clock. Earlier drivers (\texttt{night2.sh} to
@@ -101,5 +102,8 @@ Then, in order:
 The first experiment is \texttt{grid.sh}, which calls \texttt{run.py} for each condition and
 appends to \texttt{results.jsonl}; the report reads a copy, \texttt{results/grid.jsonl}
 (made by hand for the first runs, and by \texttt{by\_hand.sh after} once \texttt{night8.sh}
-has rerun the missing conditions).
-\texttt{grid.sh} loops over gains 3, 1.5 and 6; only gain 3 was run.
+has rerun the missing conditions). \texttt{grid.sh} loops over gains 3, 1.5 and 6, and
+\texttt{stop\_grid.sh} stops it after the gain-3 conditions; only gain 3 was run. To
+reproduce the report, run the grid first, before step 4 above: \texttt{night8.sh} appends its
+reruns to the same \texttt{results.jsonl}, and \texttt{by\_hand.sh after} copies the whole
+file over \texttt{results/grid.jsonl}.

@@ -459,3 +459,12 @@ breakdown (file time 22:00:12) and the 22:41 readout rerun; night8 replaced nigh
 minutes later, not ten. Finding 0 (the prior-work tally: flyasalm's advantage is large but
 after 1,000 updates with weights moved by the rewiring; flywordbrain inside its own equivalence
 margin) waits for the timing workflow's verified records on those studies.
+
+23:00 Second fact-check closed except finding edits 0. verify:edits confirmed 0-7, uncertain on 8
+("ten minutes later" is right from the 21:19 restart, eight from night7's start; now "at 21:29").
+Refinements applied: test 2's length past step 50 is not recorded ("the second at least 50");
+group_hops is a graph analysis (loads no checkpoint), grouped with graph and signs; the grid must
+run before the main experiment for by_hand.sh after's copy to be complete (appendix says so;
+stop_grid.sh named). Totals for this fact-check: 26 findings (learned 11, ablation 6, edits 9);
+confirmed 21, refuted 4 (two optional fixes adopted anyway), uncertain 1. One was a real bug in
+an analysis (readout padding), now fixed and rerun.
