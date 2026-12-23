@@ -45,30 +45,30 @@ puzzles. Then:
 
 ## Compute budget (4 cores, no GPU; ~4.3 s per training step of 2,560 characters)
 
-Revised 20:13, driver updated 20:25 and 21:21 (`night7.sh`, after a machine restart; times after 21:10 are estimates):
+Revised 20:13 and 21:30, driver updated 20:25, 21:21 (`night7.sh`, after a machine restart) and 21:29 (`night8.sh`, part 2 to 6,000 steps); times after 21:29 are estimates at about 5.3 s a step:
 
 | when | run |
 |---|---|
 | 18:00 to 18:20 | two learning-rate tests; readout fixed (normalised, frequency start, own rates) |
 | 18:21 to ~21:10 | fly, steps 0 to M = 2000 |
 | ~21:10 to ~21:20 | analyses of the fly at M |
-| ~21:20 to ~00:00 | degree shuffle, steps 0 to M; analyses |
-| ~00:00 to ~02:40 | layered shuffle (distances from the inputs kept), steps 0 to M; analyses |
-| ~02:40 to ~03:10 | GRU: learning-rate check (2 x 300 steps), then steps 0 to M |
-| ~03:10 to ~04:25 | frozen fly, readout only, steps 0 to M |
-| ~04:25 to ~05:50 | second seed of the fly and of the degree shuffle, 500 steps each |
-| ~05:50 to ~13:20 | fly resumes from M to 8,000; learning rate decays over steps 6,400 to 8,000 |
-| ~13:20 to ~13:40 | analyses of the final fly; brain exported for the page |
-| ~13:40 to ~14:20 | GRU resumes from M to 8,000 (same schedule) |
-| ~14:20 to ~15:20 | the two unfinished frozen-reservoir grid conditions |
-| 13:40 to 17:00 | report PDF and page, in parallel (light processor use only) |
+| 21:21 to ~00:40 | degree shuffle, steps 0 to M; analyses |
+| ~00:40 to ~03:40 | layered shuffle (distances from the inputs kept), steps 0 to M; analyses |
+| ~03:40 to ~04:10 | GRU: learning-rate check (2 x 300 steps), then steps 0 to M |
+| ~04:10 to ~05:25 | frozen fly, readout only, steps 0 to M |
+| ~05:25 to ~06:50 | second seed of the fly and of the degree shuffle, 500 steps each |
+| ~06:50 to ~12:45 | fly resumes from M to 6,000; learning rate decays over steps 4,800 to 6,000 |
+| ~12:45 to ~13:15 | analyses of the final fly; brain exported for the page |
+| ~13:15 to ~13:50 | GRU resumes from M to 6,000 (same schedule); skipped if it would start after 15:30 |
+| ~13:50 to ~14:50 | the two unfinished frozen-reservoir grid conditions; skipped after 15:30 |
+| 13:15 to 17:00 | report PDF and page, in parallel (light processor use only) |
 
 Drivers: `night.sh` (18:21, replaced at 18:24: its GRU run had no stop at M), `night2.sh`
 (replaced 19:21: seed replicates), `night3.sh` and `morning.sh` (replaced 20:06: analyses
 between runs), `night4.sh` (replaced 20:12: layered control), `night5.sh` (replaced 20:25:
 answer breakdowns after every model), `night6.sh` (killed by a machine restart at 21:19),
-`night7.sh` (resumable; started 21:21). The fly's
-config.json says 11000 steps; part 2 runs with `--steps 8000`. Up to step 2,000 every
+`night7.sh` (resumable; started 21:21; replaced 21:29), `night8.sh` (part 2 to 6,000 steps). The fly's
+config.json says 11000 steps; part 2 runs with `--steps 6000`. Up to step 2,000 every
 schedule is the same flat rate.
 
 ## Steps
@@ -81,7 +81,7 @@ schedule is the same flat rate.
 - [x] Tasks and held-out split (`tasks.py`), evaluation (`evaluate.py`), training loop (`train.py`)
 - [x] GRU control (`gru.py`); output bias now starts at letter frequencies like the fly's
 - [x] Learning-rate test (NOTES 18:00-18:20)
-- [ ] Main run (running), controls (queued in `night6.sh`)
+- [ ] Main run (part 1 done), controls (running and queued in `night8.sh`)
 - [x] Neuron positions (`positions.py`: mean synapse location; 280 neurons have none)
 - [x] Browser version of the brain (`web/brain.js`, `web/worker.js`): matches numpy to 3e-6
       in log-probability; float16 weights change log p by at most 3e-3

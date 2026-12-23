@@ -1,15 +1,16 @@
 """Every number the report quotes, from the logs, as LaTeX macros in docs/numbers.tex.
 
 A missing result becomes a visible red "??" in the PDF, never a silent blank.
-usage: report_numbers.py [--matched 2000]
+usage: report_numbers.py [--matched 2000] [--final 6000]
 """
 import argparse, json, os
 import numpy as np
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--matched", type=int, default=2000)
+ap.add_argument("--final", type=int, default=6000, help="last step of part 2 of the fly and the GRU (night8.sh)")
 args = ap.parse_args()
-M = args.matched
+M, F = args.matched, args.final
 out = {}
 
 
@@ -129,7 +130,7 @@ final = at("fly")
 FS = final["step"] if final and final["step"] > M else None
 for a, b, tag in [(f"fly_{M}", f"degree_{M}", "FlyDeg"), (f"fly_{M}", f"layered_{M}", "FlyLay"),
                   (f"layered_{M}", f"degree_{M}", "LayDeg"), (f"fly_{M}", f"gru_{M}", "FlyGru"),
-                  (f"fly_{M}", f"frozen_{M}", "FlyFroz"), (f"fly_{FS}", "gru_8000", "FlyGruF")]:
+                  (f"fly_{M}", f"frozen_{M}", "FlyFroz"), (f"fly_{FS}", f"gru_{F}", "FlyGruF")]:
     c = ja(f"compare_{a}_vs_{b}")
     for d, D in list(DOM.items()) + [("story_uncut", "StoryUncut")]:
         put(f"Cmp{tag}{D}", f"${c[d]['diff']:+.3f}$ (${c[d]['lo']:+.3f}$ to ${c[d]['hi']:+.3f}$)" if c and d in c else None)
@@ -205,7 +206,7 @@ for name in (f"fly_{M}", f"fly_{FS}"):
 # partial credit on the exact-answer tasks (analysis.py breakdown), one row per model, with baselines
 BK_ROWS = [(f"fly_{M}", f"fly, {M:,} steps"), (f"degree_{M}", "degree shuffle"), (f"layered_{M}", "shuffle, distances kept"),
            (f"frozen_{M}", "fly, frozen"), (f"gru_{M}", "GRU"), (f"fly_{FS}", f"fly, {FS:,} steps" if FS else "fly, final"),
-           ("gru_8000", "GRU, 8,000 steps")]
+           (f"gru_{F}", f"GRU, {F:,} steps")]
 rows, bk0 = [], None
 for name, label in BK_ROWS:
     b = ja(f"breakdown_{name}")

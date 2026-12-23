@@ -263,3 +263,14 @@ order from the degree run on, but resumable (skips finished runs and analyses; r
 run from its checkpoint and logs it). train.py now saves ckpt.pt every 10 minutes, not 30,
 so a crash costs at most 10 minutes and a resumed run's data stream departs from the
 original at most 10 minutes before the crash. Degree run restarted 21:21.
+
+21:29 Schedule change: night8.sh replaces night7.sh. The degree run's logged step times are
+5.4 to 6.1 seconds in its first 50 steps (some of that while my strengths analysis and the page
+test ran), against 4.8 on average for the fly's first 2,000 steps. At about 5.3 seconds a step
+the fly's part 2 to 8,000 would end near 15:40, leaving no time for the GRU's part 2, the grid
+conditions, the final analyses or a second machine restart. Part 2 of the fly and of the GRU
+now stops at 6,000 steps (15.4 million characters), with the rate lowered over steps 4,800 to
+6,000, the last fifth as before. Matched comparisons at step 2,000 are unaffected. The GRU's
+part 2 and the grid are skipped if they would start after 15:30. I stopped only the night7.sh
+shell; its degree trainer kept running, and night8.sh waits for it before going on.
+Methods, appendix, PLAN timeline, README and report_numbers (--final 6000) updated.

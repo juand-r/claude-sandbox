@@ -68,8 +68,8 @@ context longer than a chunk, though gradients do not reach past it. The optimise
 with learning rate $3\times10^{-3}$ for the log-strengths, biases and speeds, $10^{-2}$ for
 the input patterns and readout weights, and $3\times10^{-2}$ for the readout biases. The rate
 rises linearly over the first 200 steps and then stays constant. The two runs that continue
-to 8,000 steps, the fly network and the GRU, lower it linearly to a tenth of its value between
-steps 6,400 and 8,000. Every comparison at step \Matched{} is therefore between networks
+to 6,000 steps, the fly network and the GRU, lower it linearly to a tenth of its value between
+steps 4,800 and 6,000. Every comparison at step \Matched{} is therefore between networks
 trained at a constant rate. The gradient norm is clipped at 1. These choices came from short
 tests (Appendix~\ref{app:tuning}).
 
@@ -180,7 +180,7 @@ two shuffles and the frozen fly also use the fly's learning rates; the GRU has i
 
 All controls were trained for \Matched{} steps (\MatchedChars{} million characters), the
 point at which the comparisons below are made; the fly network, and later the GRU, then
-continued to 8,000 steps. Two kinds of uncertainty matter. The first is sampling: the
+continued to 6,000 steps. Two kinds of uncertainty matter. The first is sampling: the
 held-out documents are a sample, so each comparison comes with a 95\% interval from a
 paired bootstrap, which resamples documents (10,000 resamples) and recomputes the
 difference in bits per character between two models on the same documents. The second is

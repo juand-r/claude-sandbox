@@ -46,7 +46,7 @@ The C++ kernels compile on first use (g++ with AVX-512 and OpenMP).
 | `run.py`, `grid.sh`, `brain.py`, `probe.py`, `baselines.py` | the first, frozen-brain experiment (readout only, King James text) |
 | `test_rewire.py` | the shuffles keep what they claim to keep (degrees, signs, distances) |
 | `analysis.py` | analyses of checkpoints: per-document bits, bootstrap comparisons, activity, silencing, strength changes, graph distances, signs, held-out answers and their breakdown |
-| `night6.sh` | the overnight driver: controls, second seeds, the rest of the training, every analysis (earlier drivers were replaced before they ran anything; see `runs/night.log`) |
+| `night8.sh` | the overnight driver (after `night6.sh` and `night7.sh`; see PLAN.md): controls, second seeds, the rest of the training, every analysis (earlier drivers were replaced before they ran anything; see `runs/night.log`) |
 | `report_numbers.py`, `plots.py` | every number, table and figure of the report, from the logs and `results/` |
 | `export_web.py`, `web_results.py`, `web/` | the interactive page: the trained brain in the browser (`brain.js`, `worker.js`), its results; `web/test_brain.js`, `web/test_keys.py`, `web/test_page.js` check it |
 | `positions.py` | neuron positions from the FlyWire synapse table (for the page) |

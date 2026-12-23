@@ -57,14 +57,21 @@ Everything is in \texttt{explorations/fly-writes} of the project repository. The
   \texttt{python train.py runs/fly --steps 11000 --warmup 200 --lr 0.003 --lr\_io 0.01
   --lr\_r0 0.03 --eval\_every 500 --tasks\_every 1000 --stop\_at 2000} (started by
   \texttt{night.sh}). Everything after that, the controls, the second seeds, the rest of the
-  fly network's and the GRU's training, and every analysis, is \texttt{./night6.sh}, which
-  waits for that run to end. Earlier drivers (\texttt{night2.sh} to \texttt{night5.sh},
-  \texttt{morning.sh}) were replaced before they ran anything; \texttt{NOTES.md} records why.
+  fly network's and the GRU's training, and every analysis, ran from \texttt{night6.sh}
+  and its successors. A machine restart at 21:19 stopped \texttt{night6.sh} in the first
+  minutes of the degree-preserving shuffle; that run was discarded and started again by
+  \texttt{night7.sh}, which skips finished work and resumes unfinished runs from their last
+  checkpoint. \texttt{night8.sh} replaced it ten minutes later, with one change: the second
+  part of the fly network's and the GRU's training stops at 6,000 steps instead of 8,000, to
+  fit the time left. Running \texttt{./night8.sh} again reproduces everything after the
+  fly network's first 2,000 steps. Earlier drivers (\texttt{night2.sh} to
+  \texttt{night5.sh}, \texttt{morning.sh}) were replaced before they ran anything;
+  \texttt{NOTES.md} records why.
   Each run writes \texttt{runs/<name>/log.jsonl} (training), \texttt{eval.jsonl} (held-out
   tests) and \texttt{samples.txt}; analyses go to \texttt{results/analysis/}.
 \item \texttt{python report\_numbers.py} and \texttt{python plots.py} regenerate every
   number, table and figure in this report from those files.
-\item \texttt{python export\_web.py runs/fly/ckpt\_8000.pt} writes the brain for the
+\item \texttt{python export\_web.py runs/fly/ckpt\_6000.pt} writes the brain for the
   interactive page, and \texttt{node web/test\_brain.js} checks the browser code against the
   original network.
 \end{enumerate}

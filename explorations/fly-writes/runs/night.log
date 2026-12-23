@@ -12,3 +12,5 @@
 21:21 machine restart at 21:19 killed night6.sh and the degree run (step 30, no checkpoint; moved to trash/degree_aborted_2119). night7.sh: same runs from degree on, resumable; train.py now saves ckpt.pt every 10 min instead of 30
 21:21 night7.sh started (after the 21:19 machine restart)
 21:21 degree: training to step 2000
+21:29 night7.sh stopped (its shell only; the degree run keeps going); night8.sh takes over: part 2 of fly and GRU to 6,000 steps, decay over 4,800-6,000, because the degree run is slower than planned
+21:29 night8.sh started (night7.sh with part 2 to 6000 steps)
