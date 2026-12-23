@@ -545,7 +545,7 @@ def capital(k, r, h, z=0, leaves=8, square=False, fine=False):
         if k.lod == 1:
             k.lathe([(r, 0), (r * 1.15, h * 0.45), (r * 1.55, h * 0.88)], 8); k.box(3.1 * r, 3.1 * r, h * 0.12, z=h * 0.88, bottom=True)
             return
-        k.lathe([(r * 1.0, 0), (r * 1.10, h * 0.03), (r * 1.10, h * 0.07), (r * 0.98, h * 0.09), (r * 1.03, h * 0.5), (r * 1.30, h * 0.87)] if fine else [(r * 1.08, 0), (r * 1.0, h * 0.09), (r * 1.30, h * 0.87)], (16 if fine == 1 else 12) if fine else 10, crease=40)
+        k.lathe([(r * 0.95, 0), (r * 1.10, h * 0.03), (r * 1.10, h * 0.07), (r * 0.98, h * 0.09), (r * 1.03, h * 0.5), (r * 1.30, h * 0.87)] if fine else [(r * 0.95, 0), (r * 1.07, h * 0.04), (r * 1.0, h * 0.09), (r * 1.30, h * 0.87)], (16 if fine == 1 else 12) if fine else 10, crease=40)
         for top, out, off in ((0.46, 0.50, 0.0), (0.74, 0.56, 0.5)) if fine is not None else ((0.60, 0.54, 0.0),):
             for i in range(leaves):
                 leaf(k, 2 * math.pi * (i + off) / leaves, r * 1.03, h * 0.07, h * (top - 0.07), r * out, 2 * math.pi * r / leaves * 0.92, fine)
@@ -597,7 +597,7 @@ def column(k, h, r, x=0, y=0, z=0, cap=None, flutes=0, leaves=8, taper=0.86, cap
             k.box(2.45 * r, 2.45 * r, 0.40 * r, z=0.26 * r); k.box(2 * r, 2 * r, h - cap - 0.6 * r, z=0.6 * r, top=False)
         else:
             k.lathe([(1.36 * r, 0.26 * r), (r, b)] if k.lod else [(1.38 * r, 0.26 * r), (1.42 * r, 0.38 * r), (1.36 * r, 0.52 * r), (1.16 * r, 0.56 * r), (1.14 * r, 0.66 * r), (1.24 * r, 0.72 * r), (1.25 * r, 0.80 * r), (1.08 * r, 0.88 * r), (r, b)] if fine
-                    else [(1.42 * r, 0.30 * r), (1.36 * r, 0.54 * r), (1.12 * r, 0.60 * r), (1.24 * r, 0.80 * r), (r, b)] if fine is not None else [(1.40 * r, 0.26 * r), (1.10 * r, 0.62 * r), (r, b)], (14 if fine else 10) if k.lod == 0 else 8, crease=50)
+                    else [(1.39 * r, 0.26 * r), (1.38 * r, 0.52 * r), (1.12 * r, 0.60 * r), (1.24 * r, 0.80 * r), (r, b)] if fine is not None else [(1.40 * r, 0.26 * r), (1.10 * r, 0.62 * r), (r, b)], (14 if fine else 10) if k.lod == 0 else 8, crease=50)
             with k.at(0, 0, b):
                 if flutes:
                     shaft(k, h - cap - b, r, r1, flutes, 1 if fine == 1 else 0, form=form)

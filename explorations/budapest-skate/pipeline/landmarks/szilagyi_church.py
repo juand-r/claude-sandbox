@@ -131,7 +131,7 @@ def pier(k, w, profile, x=0.0):
         with k.use("trim"):
             for (d0, z0), (d1, z1) in zip(profile[:-1], profile[1:]):
                 if abs(d1 - d0) > 0.05:
-                    buttress(k, w + 0.1, [(d0 + 0.06, z0 - 0.22), (d0 + 0.06, z0), (d1 + 0.02, z1 + 0.02)], x)
+                    buttress(k, w + 0.1, [(0, z0 - 0.22), (d0 + 0.06, z0 - 0.22), (d0 + 0.06, z0), (d1 + 0.02, z1 + 0.02)], x)
 
 
 def eaves(k, L):

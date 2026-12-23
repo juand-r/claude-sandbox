@@ -533,6 +533,8 @@ def drop_hidden(k):
     keep = np.ones(len(f), bool)
     keep[small] = sky.reshape(-1, len(corner)).max(1) > 0
     print(f"level {k.lod}: {len(f)} faces, {(~keep).sum()} of them hidden")
+    n = n + (0.001, 0.0007, 0.0005)                                   # two opposite normals at the ends of an edge would have no mean
+    n /= np.linalg.norm(n, axis=1)[:, None]
     k.v, k.n, k.uv, k.aux, k.f, k.m, k.solid = [v], [n], [uv], [aux], [f[keep]], [m[keep]], [s[keep]]
 
 

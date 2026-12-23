@@ -41,7 +41,7 @@ CONVENT = [(-5.6, 51.2), (-9.1, 57.3), (-10.2, 56.7), (-17.0, 69.1), (-24.8, 72.
 
 def materials(k):
     k.material("rock", "#8f7d62", vary=0.42)
-    k.material("cement", "#b8ab95", vary=0.2)                                                         # smooth ring round the mouth
+    k.material("cement", "#a2957f", vary=0.24)                                                         # smooth ring round the mouth
     k.material("rubble", "#a59577", pattern="ashlar", size=(0.55, 0.32), line=0.045, color2="#6b5d47", vary=0.34, strength=1.4)
     k.material("asphalt", "#77756f", vary=0.12)
     k.material("grass", "#6f7a48", vary=0.3)

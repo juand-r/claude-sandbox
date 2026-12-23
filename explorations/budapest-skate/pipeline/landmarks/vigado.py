@@ -159,7 +159,7 @@ def end_block(k):
     with k.use("roof"):
         for s in k.mirrored("x"):
             e = 0.75                                               # eave over the returns at both sides
-            k.face([(a + e, 0.1, 25.4 - e * 3.3 / a), (a + e, 14.1, 25.4 - e * 3.3 / a), (0, 14.1, 28.7), (0, 0.1, 28.7)])
+            k.face([(a + e, 0.1, 25.4 - e * 3.3 / a), (a + e, 14.1, 25.4 - e * 3.3 / a), (0, 14.1, 28.7), (0, 0.1, 28.7)]); k.face([(a - 0.3, 0.1, 25.5), (a - 0.3, 14.1, 25.5), (a + e, 14.1, 25.38 - e * 3.3 / a), (a + e, 0.1, 25.38 - e * 3.3 / a)])
 
 
 def tracery(k, x, y, w, crown):
@@ -324,8 +324,8 @@ def side(k, path, n):
                         p6.raised(k, ring(x, 9.6, 2.3, 6.0, 0.35, k.seg(7, 4)), 0.14)
                         p6.raised(k, shapely.Point(x, 17.8).buffer(1.2, 3).difference(shapely.Point(x, 17.8).buffer(0.85, 3)), 0.12)
                     for i in range(m + 1):
-                        k.box(0.9, 0.3, TOP - 1.0 - BALC, min(max(L * i / m, 0.45), L - 0.45), -0.1, BALC, top=False)
-                        k.box(1.0, 0.4, BALC + 2.4, min(max(L * i / m, 0.5), L - 0.5), -0.1, -2.5, top=False)
+                        k.box(0.9, 0.3, TOP - 1.0 - BALC, min(max(L * i / m, 0.45), L - 0.45), -0.1, BALC)
+                        k.box(1.0, 0.4, BALC + 2.4, min(max(L * i / m, 0.5), L - 0.5), -0.1, -2.5)
 
 
 def build(k):
@@ -342,7 +342,7 @@ def build(k):
             with k.use("wall"):                                    # returns of the end blocks
                 k.face([(IN - 0.4, 1.0, 0), (IN - 0.4, 0.1, 0), (IN - 0.4, 0.1, 26.0), (IN - 0.4, 1.0, 26.0)])
                 k.face([(IN, 1.0, TOP), (IN, 14.0, TOP), (IN, 14.0, 25.4), (IN, 1.0, 25.4)][::-1]); k.face([(OUT + 0.4, 0.2, TOP), (OUT + 0.4, 14.0, TOP), (OUT + 0.4, 14.0, 25.5), (OUT + 0.4, 0.2, 25.5)])
-                k.face([(OUT + 0.4, 14.0, TOP), (IN, 14.0, TOP), (IN, 14.0, 25.4), (BLOCK, 14.0, 28.7), (OUT + 0.4, 14.0, 25.4)])
+                k.face([(OUT + 0.4, 14.0, TOP), (IN, 14.0, TOP), (IN, 14.0, 25.2), (BLOCK, 14.0, 28.5), (OUT + 0.4, 14.0, 25.0)])
         with k.at(-XC, -YF, 0):
             side(k, SIDE_R, 3); side(k, SIDE_L, 3)
             with k.use("wall"):

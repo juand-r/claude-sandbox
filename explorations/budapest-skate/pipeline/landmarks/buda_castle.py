@@ -145,13 +145,16 @@ def entablature(k, path, closed=False, z=ENT, scale=1.0):
         k.sweep([(a * scale, b * scale) for a, b in p], path, closed, z)
 
 
-def strings(k, path, closed=False):
+def strings(k, path, closed=False, gates=()):
+    """String course over the ground floor and plinth at the foot. gates: (x, y, width) of passages, where the plinth stops."""
     if k.lod == 2:
         return
     with k.use("trim"):
         k.sweep([(0, 0), (0.3, 0.12), (0.34, 0.3), (0.34, 0.5), (0.1, 0.6), (0, 0.62)] if k.lod == 0 else [(0, 0), (0.33, 0.2), (0.33, 0.5), (0, 0.6)], path, closed, GF)
         if k.lod == 0:
-            k.sweep([(0, 0), (0.22, 0), (0.22, 0.75), (0.1, 0.9), (0, 0.9)], path, closed, 0.0)
+            foot = shapely.LineString(path).difference(shapely.union_all([shapely.Point(x, y).buffer(w / 2 + 0.35) for x, y, w in gates]))
+            for q in shapely.get_parts(foot):
+                k.sweep([(0, 0), (0.22, 0), (0.22, 0.75), (0.1, 0.9), (0, 0.9)], [tuple(c) for c in q.coords], closed and not gates, 0.0)
 
 
 def tall_block(k, x0, x1, y0, y1, axes, side=5, back=True):
@@ -568,9 +571,9 @@ def lion_court(k):
         court_wing(k, p, q, n, "hall" if n == 8 else "court", doors=())
     for p, q in (((-69.6, 25.1), (-69.6, 18.8)), ((-33.9, 18.8), (-33.9, 25.1))):
         court_wing(k, p, q, 1)
-    entablature(k, [(x1, y1), (x1, y0)]); strings(k, [(x1, y1), (x1, y0)])
+    entablature(k, [(x1, y1), (x1, y0)]); strings(k, [(x1, y1), (x1, y0)], gates=[(x1, y1 - 23.5, 4.6)])
     west = [(x0, y0), (x0, y1), (-69.6, y1), (-69.6, 18.8), (-33.9, 18.8), (-33.9, y1), (x1, y1)]
-    entablature(k, west); strings(k, west)
+    entablature(k, west); strings(k, west, gates=[(x0, y0 + 42.0, 3.0)])
     rail(k, [(x1 + 0.35, y1), (x1 + 0.35, y0)], 1.15, COR, post=6.4)
     rail(k, [(x0 - 0.35, y0), (x0 - 0.35, y1 + 0.35), (-69.95, y1 + 0.35), (-69.95, 19.15), (-33.55, 19.15), (-33.55, y1 + 0.35), (x1, y1 + 0.35)], 1.15, COR, post=6.4)
 
@@ -623,7 +626,7 @@ def hunyadi_court(k):
     with k.along((2.0, -5.8), (2.0, 14.0)) as L:                    # gate, looks north-west
         front(k, L, [2.6, 12.2, 16.6], "court", (0.6, 4.6, 10.1, 14.4, 19.2), passages=[(7.4, 4.6, 5.0)])
         passage(k, 7.4, 4.6, 5.0, 14.1)
-        entablature(k, [(0, 0), (L, 0)]); strings(k, [(0, 0), (L, 0)]); rail(k, [(0, 0.35), (L, 0.35)], 1.15, COR, post=6.4)
+        entablature(k, [(0, 0), (L, 0)]); strings(k, [(0, 0), (L, 0)], gates=[(7.4, 0, 4.6)]); rail(k, [(0, 0.35), (L, 0.35)], 1.15, COR, post=6.4)
         with k.use("trim"):
             for s in (-1, 1) if k.lod < 2 else ():                  # lions outside: calm; inside: roaring
                 k.box(1.7, 3.6, 1.5, 7.4 + s * 3.9, -2.2, 0)
@@ -642,7 +645,9 @@ def hunyadi_court(k):
             front(k, L, ax, "river", between(ax, L), passages=ps)
             for x, w, h in ps:
                 passage(k, x, w, h, 17.2, mat="rust")
-            entablature(k, [(0, 0), (L, 0)]); strings(k, [(0, 0), (L, 0)]); rail(k, [(0, 0.35), (L, 0.35)], 1.15, COR, post=6.4)
+            entablature(k, [(0, 0), (L, 0)]); strings(k, [(0, 0), (L, 0)], gates=[(x, 0, w) for x, w, _ in ps]); rail(k, [(0, 0.35), (L, 0.35)], 1.15, COR, post=6.4)
+    with k.along((2.0, 14.0), (3.4, 14.0)) as L, k.use("ochre"):      # step between the gate wing and the library
+        k.wall(L, COR + 11.0, z=-10.0)
     with k.along((36.2, -39.2), (36.2, -5.8)) as L:                 # wall of the fountain
         c, w = 25.9, 15.0
         ax = spread(0.7, c - w / 2 - 0.1, 4)
@@ -833,7 +838,7 @@ def grounds(k):
     stone_wall(k, [(50.0, -97.6), (48.9, -88.0)], -0.02, foot, 1.2, 0.0, cope=None)
     stone_wall(k, TERRACE_N, -0.02, lambda x, y: min(ground(x, y) - 2.5, -7.0 if x < 104 else -4.4), 1.6, 0.05, cope=None)
     parapet(k, TERRACE[:9])
-    stone_wall(k, [(-169.8, -53.0), (-166.7, -52.1), (-160.0, -53.6), (-160.9, -57.9)], -0.02, lambda x, y: ground(x, y) - 3.0, 1.2, 0.05)
+    stone_wall(k, [(-169.8, -45.0), (-169.8, -53.0), (-166.7, -52.1), (-160.0, -53.6), (-160.9, -57.9)], -0.02, lambda x, y: ground(x, y) - 3.0, 1.2, 0.05)
     rail(k, offset_line(TERRACE[9:], -0.3), 1.05, 0.0, post=4.5, real=True)
     rail(k, offset_line(TERRACE_N, -0.3), 1.05, 0.0, post=4.5)
     # the block at the turn of the road
@@ -1075,6 +1080,8 @@ def fortress(k):
                 hole = arched(c, z - 0.1, 3.8, 4.3, fill="open", n=9)
                 k.wall(L, 7.6, [hole], x=-L / 2, z=z - 2.0, depth=0.7)
                 frame(k, arched(c, z, 3.8, 4.2, n=9), 0.4, 0.1, "trim", key=True)
+        with k.use("masonry"):                                        # both ends of the gate wall
+            quad(k, [0, 1.4, z - 2.0], [0, 0, z - 2.0], [0, 0, z + 5.6], [0, 1.4, z + 5.6]); quad(k, [L, 0, z - 2.0], [L, 1.4, z - 2.0], [L, 1.4, z + 5.6], [L, 0, z + 5.6])
         with k.use("coping"):
             k.box(L + 0.2, 1.7, 0.25, L / 2, 0.7, z + 5.6, bottom=True)
     west = [(-221.0, 16.0), (-185.2, 12.6), (-184.4, 46.4), (-113.3, 50.3), (-113.0, 75.8), (-71.4, 77.3), (-34.0, 77.1), (4.6, 75.0), (6.5, 73.2), (6.6, 64.1), (19.9, 64.4)]
@@ -1114,24 +1121,25 @@ def round_tower(k, x, y, r, h, cone):
 def karakas(k):
     """Karakas pasha tower on the west side, rebuilt in 2024: stone shaft with a timber gallery under a pointed roof; 30 m high."""
     x, y, r = 162.2, 84.0, 7.35
+    n = (28, 20, 10)[k.lod]
     z0 = min(ground(x + r * math.cos(t), y + r * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 9))
     with k.at(x, y):
         with k.use("masonry"):
-            k.lathe([(r * 1.03, z0 - 1.8), (r, z0 + 15.5)], 28)
+            k.lathe([(r * 1.03, z0 - 1.8), (r, z0 + 15.5)], n)
         if k.lod == 0:
             with k.use("dark"):
-                for z, n, w, h in ((z0 + 6.0, 6, 0.7, 1.4), (z0 + 11.0, 8, 0.9, 1.3)):
-                    for a in k.ring(n, r + 0.12):
+                for z, m, w, h in ((z0 + 6.0, 6, 0.7, 1.4), (z0 + 11.0, 8, 0.9, 1.3)):
+                    for a in k.ring(m, r + 0.12):
                         k.mesh([[-w / 2, 0, z], [w / 2, 0, z], [w / 2, 0, z + h], [-w / 2, 0, z + h]], [[0, 1, 2], [0, 2, 3]])
         with k.use("shingle"):
-            k.lathe([(r, z0 + 15.5), (r + 0.9, z0 + 16.2), (r + 0.9, z0 + 17.5)], 28)
-            k.lathe([(r + 0.8, z0 + 17.5), (r - 0.4, z0 + 17.5), (r - 0.4, z0 + 20.0)], 28)
+            k.lathe([(r, z0 + 15.5), (r + 0.9, z0 + 16.2), (r + 0.9, z0 + 17.5)], n)
+            k.lathe([(r + 0.8, z0 + 17.5), (r - 0.4, z0 + 17.5), (r - 0.4, z0 + 20.0)], n)
             if k.lod == 0:
                 for a in k.ring(14, r + 0.75):
                     k.box(0.28, 0.28, 2.6, 0, 0, z0 + 17.4)
-            k.lathe([(r + 0.4, z0 + 20.0), (r + 1.5, z0 + 20.0)], 28)
+            k.lathe([(r + 0.4, z0 + 20.0), (r + 1.5, z0 + 20.0)], n)
         with k.use("rooftile"):
-            k.lathe([(r + 1.5, z0 + 20.0), (r * 0.45, z0 + 25.5), (0.12, z0 + 29.3)], 28, crease=60)
+            k.lathe([(r + 1.5, z0 + 20.0), (r * 0.45, z0 + 25.5), (0.12, z0 + 29.3)], n, crease=60)
         with k.use("copper"):
             k.lathe([(0.2, z0 + 29.0), (0.05, z0 + 29.7), (0.2, z0 + 30.0), (0, z0 + 30.6)], 7) if k.lod == 0 else None
 
