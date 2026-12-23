@@ -102,6 +102,19 @@ test('tree pits turn along their row', () => {
   for (let i = 0; i < 3; i++) { assert.ok(Math.abs((rec[i * 4 + 3] >>> 16 & 255) * Math.PI / 256 - a) < 0.02); assert.equal(rec[i * 4 + 3] & 0xffff, 77 | PIT << 8); }
 });
 
+test('the grass takes every green square near the camera once, with enough tufts', async () => {
+  globalThis.WebGL2RenderingContext ??= {}; const { Grass } = await import('../web/src/world/grass.js'), near = leafCells(placed.rec, placed.tiles), cells = groundCells(ground);
+  const pos = [3 * 1024 + 740, 112, -(-2 + 1) * 1024 + 300], region = { state: 'ready', data: { trees: { ...placed, cells, near } } }, g = { cam: { pos }, renderer: { index: 1 }, city: { regions: new Map([['3,-2', region]]) } }, grass = new Grass(g); grass.zero = 110;
+  const all4 = [[0, 0, 1, 1e9], [0, 1, 0, 1e9]], east = [[1, 0, 0, 0]];                                                    // planes: everything | only what lies east of the camera
+  const squares = (planes) => { const [list, n] = grass.collect({ planes }, 256, [0, 0, 0, 0]), out = []; let at = 0; for (const [tufts, first, count] of list) { assert.equal(first, at); at += count; for (let i = first; i < at; i++) out.push({ x: grass.cells[i * 8], z: grass.cells[i * 8 + 1], tufts, look: grass.cells[i * 8 + 7] }); } assert.equal(at, n); return out; };
+  const got = squares(all4), seen = new Set(got.map((c) => c.x + ',' + c.z)); assert.equal(seen.size, got.length); let want = 0;
+  for (let v = 0; v < CELLS; v++) for (let u = 0; u < CELLS; u++) {
+    const x = 3 * 1024 + u * 4 - pos[0], z = 1024 + v * 4 - pos[2], d = Math.hypot(Math.max(x, 0, -x - 4), Math.max(z, 0, -z - 4)); if (d > 42 || !(cells[v * CELLS + u] & GROWS)) continue;
+    want++; const c = got.find((q) => q.x === x && q.z === z); assert.ok(c, `square ${x},${z} is missing`); assert.ok(c.tufts >= 256 * Math.min(1, (6 / d) ** 1.6) - 1e-6 || c.tufts === 16); assert.equal(c.look >= 0, near[v * CELLS + u] !== NO_TREE);
+  }
+  assert.equal(got.length, want); assert.ok(want > 200); const half = squares(east); assert.ok(half.length < want * 0.65 && half.every((c) => c.x > -5));
+});
+
 test('trunks and hedges stop whoever runs into them', () => {
   const x = 40, z = 50, turn = 32, word = (look) => [Math.floor(x / TILE * 65536) | Math.floor(z / TILE * 65536) << 16, 11000 | 60 << 16 | 40 << 24, look | turn << 16, 255];              // 110 m above the sea, 12 m high, radius 4 m; a hedge would be 8 m long
   const models = { models: [{ trunk: 0.25, radius: 5 }], sets: [{ model: 0 }] }, t = { x: 0, z: 0, first: 0, count: 1 }, world = new CollisionWorld(), solid = new Trunks({ solid: { world } }), out = {};

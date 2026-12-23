@@ -3,16 +3,15 @@
 // Nothing is stored for a blade.  The vertex shader throws tufts over each square, always the same ones, and looks up the ground under them in a small map
 // that is drawn from above whenever the camera has moved on by 8 m.  Close by a square of 4 m has 288 tufts; further away fewer and wider ones, so that the
 // lawn keeps its density in the picture while the number of triangles stays small.  Blades get shorter towards the end and have the colour of the ground.
-import { UNIT } from '../core/gl.js';
+import { FULLSCREEN_VS } from '../core/gl.js';
 import { boxVisible, smooth, clamp } from '../core/math.js';
-import { REGION, TILE, RADIUS, PIT } from './tree_field.js';
+import { REGION, TILE, TILES, RADIUS, PIT } from './tree_field.js';
 import { CELL, CELLS, GROWS, PAVED, NO_TREE, leafReach } from './tree_ground.js';
 import { GROUND_ATTRIBS } from './shaders.js';
 import * as S from './grass_shaders.js';
-import { FULLSCREEN_VS } from '../core/gl.js';
 
 const TUFTS = 288, BATCHES = [1, 0.5, 0.25, 0.125, 0.0625];        // tufts in a square close to the camera; sizes in which squares are drawn
-const ALL_UP_TO = 6, END = 42;                                     // metres: all tufts up to here, none from here on
+const ALL_UP_TO = 6, END = 42, REACH = Math.ceil(END / CELL);      // metres: all tufts up to here, none from here on; the same in squares
 const STEP = 8;                                                    // the map follows the camera in steps of this many metres
 const PIT_END = 48, PIT_HALF = 0.62, PITS = 256;                   // metres, half side of a tree pit, most of them in one picture
 const TOO_HIGH = 60;                                               // a camera this far above the ground sees no blades
@@ -21,7 +20,7 @@ const MOST = 1024;                                                 // squares in
 export class Grass {
   name = 'grass';
 
-  constructor(g) { this.g = g; this.done = true; this.corner = null; this.cells = new Float32Array(MOST * 8); this.pits = new Float32Array(PITS * 4); }
+  constructor(g) { this.g = g; this.done = true; this.corner = null; this.cells = new Float32Array(MOST * 8); this.lists = BATCHES.map(() => new Float32Array(MOST * 8)); this.found = new Uint32Array(BATCHES.length); this.pits = new Float32Array(PITS * 4); }
 
   async init(g) {
     const { gpu } = g, { gl } = gpu, T = { format: gl.RGBA16F, w: S.MAP_SIDE, h: S.MAP_SIDE, filter: gl.NEAREST };
@@ -78,23 +77,29 @@ export class Grass {
     return [lie * late * 0.95, lie * late * (d < 100 ? 0.12 : 0.75), d < 100 ? 0.95 : smooth(310, 345, d) * 0.9, 0];
   }
 
-  // Squares around the camera that hold something and lie in the picture, sorted by the number of tufts they need.
+  // Squares around the camera that hold something and lie in the picture, sorted by the number of tufts they need.  Fills this.cells; returns [tufts, first square, squares] of each batch.
   collect(view, tufts, fallen) {
-    const { g } = this, eye = g.cam.pos, e0 = eye[0], e2 = eye[2], P = view.planes, reach = Math.ceil(END / CELL), i0 = Math.floor(e0 / CELL), j0 = Math.floor(e2 / CELL), by = BATCHES.map(() => []), y0 = this.zero - eye[1], paint = g.paint?.uniform?.[3] ? g.paint : null;
-    for (let j = j0 - reach; j <= j0 + reach; j++) for (let i = i0 - reach; i <= i0 + reach; i++) {
-      const x = i * CELL - e0, z = j * CELL - e2, d = Math.hypot(Math.max(x, 0, -x - CELL), Math.max(z, 0, -z - CELL)); if (d > END) continue;
-      const rx = Math.floor(i / CELLS), rz = Math.floor(j / CELLS), r = g.city.regions.get(rx + ',' + (-rz - 1)); if (r?.state !== 'ready' || !r.data.trees) continue;
-      const t = r.data.trees, c = (j - rz * CELLS) * CELLS + i - rx * CELLS, has = t.cells[c], n = t.near[c]; if (!(has & GROWS) && !(has & PAVED && n !== NO_TREE && fallen[1] > 0.02)) continue;
+    const { g } = this, [ex, , ez] = g.cam.pos, P = view.planes, i0 = Math.floor(ex / CELL), j0 = Math.floor(ez / CELL), y0 = this.zero - g.cam.pos[1], paint = g.paint?.uniform?.[3] ? g.paint : null; this.found.fill(0);
+    for (let j = j0 - REACH; j <= j0 + REACH; j++) for (let i = i0 - REACH; i <= i0 + REACH; i++) {
+      const x = i * CELL - ex, z = j * CELL - ez, d = Math.hypot(Math.max(x, 0, -x - CELL), Math.max(z, 0, -z - CELL)); if (d > END) continue;
+      const rx = Math.floor(i / CELLS), rz = Math.floor(j / CELLS), t = this.regionAt(rx, rz); if (!t) continue;
+      const u = i - rx * CELLS, v = j - rz * CELLS, c = v * CELLS + u, has = t.cells[c], n = t.near[c]; if (!(has & GROWS) && !(has & PAVED && n !== NO_TREE && fallen[1] > 0.02)) continue;
       if (!boxVisible(P, x - 0.5, y0 - 12, z - 0.5, x + CELL + 0.5, y0 + 12, z + CELL + 0.5)) continue;
       const there = paint ? clamp(paint.at((i + 0.5) * CELL, (j + 0.5) * CELL), 0, 1) : 1; if (there < 0.03) continue;
       const want = tufts * Math.min(1, (ALL_UP_TO / Math.max(d, 0.1)) ** 1.6) * (has & GROWS ? 1 : 0.5); let b = 0; while (b < BATCHES.length - 1 && BATCHES[b + 1] * tufts >= want) b++;
-      let tree = [0, 0, 1, -1];
-      if (n !== NO_TREE) { const o = n * 4, T = tileOf(t.tiles, n), p = t.rec[o]; tree = [(T % 8) * TILE + (p & 65535) * TILE / 65536 - ((c % CELLS) * CELL), Math.floor(T / 8) * TILE + (p >>> 16) * TILE / 65536 - Math.floor(c / CELLS) * CELL, leafReach((t.rec[o + 1] >>> 24) * RADIUS), t.rec[o + 2] & 255]; }
-      by[b].push([x, z, ((i & 4095) * 4096 + (j & 4095)) % 16777213, there, ...tree]);
+      if (this.found[b] === MOST) continue; const L = this.lists[b], o = this.found[b]++ * 8; L[o] = x; L[o + 1] = z; L[o + 2] = ((i & 4095) * 4096 + (j & 4095)) % 16777213; L[o + 3] = there; L[o + 4] = L[o + 5] = 0; L[o + 6] = 1; L[o + 7] = -1;
+      if (n !== NO_TREE) {
+        const w = n * 4, T = tileOf(t.tiles, n), p = t.rec[w]; L[o + 4] = (T % TILES) * TILE + (p & 65535) * TILE / 65536 - u * CELL; L[o + 5] = Math.floor(T / TILES) * TILE + (p >>> 16) * TILE / 65536 - v * CELL;
+        L[o + 6] = leafReach((t.rec[w + 1] >>> 24) * RADIUS); L[o + 7] = t.rec[w + 2] & 255;
+      }
     }
-    let k = 0; const out = [];
-    by.forEach((l, b) => { if (!l.length) return; const first = k; for (const c of l) { if (k === MOST) break; this.cells.set(c, k++ * 8); } out.push([Math.round(BATCHES[b] * tufts), first, k - first]); });
+    const out = []; let k = 0;
+    this.found.forEach((n, b) => { n = Math.min(n, MOST - k); if (!n) return; this.cells.set(this.lists[b].subarray(0, n * 8), k * 8); out.push([Math.round(BATCHES[b] * tufts), k, n]); k += n; });
     return [out, k];
+  }
+  regionAt(rx, rz) {                                               // the last answer is mostly the next one
+    const l = this.last ??= { rx: NaN }; if (l.rx !== rx || l.rz !== rz || l.frame !== this.g.renderer.index) { const r = this.g.city.regions.get(rx + ',' + (-rz - 1)); this.last = { rx, rz, frame: this.g.renderer.index, t: r?.state === 'ready' ? r.data.trees : null }; }
+    return this.last.t;
   }
 
   drawTufts(view) {
