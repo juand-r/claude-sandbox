@@ -16,9 +16,9 @@ export const WEATHER = {
   fair:     { cover: 0.30, heaps: 1, base: 1300, thick: 850, ext: 0.065, billow: 360, fray: 150, wave: 60, ice: 0.30, haze: 0.12, sun: 0.75, rain: 0, flakes: 0, fog: 0, fogTop: 125, wind: 0.40 },
   broken:   { cover: 0.72, heaps: 0.20, base: 1350, thick: 560, ext: 0.055, billow: 260, fray: 110, wave: 120, ice: 0.30, haze: 0.14, sun: 0.35, rain: 0, flakes: 0, fog: 0, fogTop: 125, wind: 0.50 },
   overcast: { cover: 1.00, heaps: 0.05, base: 1000, thick: 800, ext: 0.045, billow: 280, fray: 100, wave: 200, ice: 0.30, haze: 0.18, sun: 0.02, rain: 0, flakes: 0, fog: 0, fogTop: 125, wind: 0.45 },
-  rain:     { cover: 1.00, heaps: 0.15, base: 720, thick: 1500, ext: 0.050, billow: 360, fray: 120, wave: 320, ice: 0.30, haze: 0.22, sun: 0.01, rain: 1, flakes: 0, fog: 0.00042, fogTop: 500, wind: 0.65 },
+  rain:     { cover: 1.00, heaps: 0.05, base: 760, thick: 1800, ext: 0.060, billow: 520, fray: 180, wave: 260, ice: 0.30, haze: 0.22, sun: 0.01, rain: 1, flakes: 0, fog: 0.00028, fogTop: 500, wind: 0.65 },
   fog:      { ...CLOUDLESS, cover: 0.06, haze: 0.16, sun: 0.30, rain: 0, flakes: 0, fog: 0.0125, fogTop: 136, wind: 0.05 },
-  snow:     { cover: 1.00, heaps: 0.05, base: 800, thick: 800, ext: 0.030, billow: 260, fray: 100, wave: 160, ice: 0.30, haze: 0.16, sun: 0.02, rain: 0, flakes: 1, fog: 0.00095, fogTop: 600, wind: 0.30 },
+  snow:     { cover: 1.00, heaps: 0.05, base: 800, thick: 1100, ext: 0.045, billow: 420, fray: 140, wave: 200, ice: 0.30, haze: 0.16, sun: 0.02, rain: 0, flakes: 1, fog: 0.00070, fogTop: 600, wind: 0.30 },
 };
 
 // Seconds after which two thirds of a change are done.
@@ -44,7 +44,8 @@ export function step(air, name, dt, hurry = 1) {
   if (air.flakes < 0.004 && !w.flakes) air.flakes = 0;
   const h = dt * Math.max(1, hurry), least = DAMP[name] ?? 0;
   const thaw = air.flakes > 0.05 ? 0 : 1 / MELT + air.rain / 40;
-  air.wet = clamp(air.rain > 0.03 ? air.wet + dt * air.rain / SOAK : air.wet > least ? Math.max(least, air.wet - h / DRY + h * thaw * 0.8 * Math.min(1, air.snow * 4)) : air.wet + dt * 0.01, 0, 1);
+  const melted = h * thaw * 0.8 * Math.min(1, air.snow * 4);       // melting snow keeps the ground wet
+  air.wet = clamp(air.rain > 0.03 ? air.wet + dt * air.rain / SOAK : air.wet < least ? Math.min(least, air.wet + dt * 0.01) : Math.max(least, air.wet - h / DRY + melted), 0, 1);
   air.snow = clamp(air.snow + dt * air.flakes / WHITEN - h * thaw * (air.snow > 0 ? 1 : 0), 0, 1);
   return air;
 }

@@ -67,7 +67,7 @@ float thick(vec3 p, float t) {                                     // optical de
   return s * uForm2.x;
 }
 void main() {
-  vec3 dir = hemiDir(gl_FragCoord.xy / uSize);
+  vec3 dir = hemiDir(gl_FragCoord.xy / uSize); if (dir.y < 0.011) dir = normalize(vec3(dir.x, 0.011, dir.z));             // lower down the clouds are too far away to be traced, and hidden in the haze
   float mu = dir.y, lo = uForm.z - uForm2.w * 0.5 - 5.0, hi = uForm.z + uForm2.w * 0.5 + uForm.w * 1.5;
   float t = shell(lo, mu), end = min(shell(hi, mu), 90000.0), foot = 2.2 / uSize, T = 1.0, c = dot(dir, uLight); vec3 L = vec3(0.0);
   t += ign(gl_FragCoord.xy) * 20.0;
@@ -78,7 +78,7 @@ void main() {
     if (t > end || T < 0.012) break;
     vec3 p = uEye + dir * t; p.y += t * t * (1.0 - mu * mu) / (2.0 * ${RADIUS}.0);
     float up, low, soft, lod = max(0.0, log2(t * foot / 43.0)), d = body(p, lod, up, low, soft), fine = max(11.0, t * foot * 1.2);
-    if (d < -8.0) { t += clamp(-d * 0.55, fine, 420.0 + t * 0.012); continue; }
+    if (d < -8.0) { t += max(clamp(-d * 0.55, fine, 420.0 + t * 0.012), (end - t) / float(STEPS - i) * 0.6); continue; }   // the steps must last to the end of the layer
     d -= fray(p, max(0.0, log2(t * foot / 12.0)), low);
     float k = water(d, max(soft, t * foot * 1.6), low);
     if (k > 0.0) {
@@ -131,11 +131,15 @@ vec2 cloudUv(vec3 d, vec4 shift) {                                 // shift: way
   vec3 q = d * shellAt(d.y, shift.w) + shift.xyz; return hemiUv(vec3(q.x, max(q.y, 0.0), q.z));
 }
 vec2 curl(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash22(i), hash22(i + vec2(1, 0)), f.x), mix(hash22(i + vec2(0, 1)), hash22(i + vec2(1, 1)), f.x), f.y) - 0.5; }
-// Detail finer than the map: its texels are pushed about a little, so that edges look torn instead of blurred.
-vec2 torn(vec2 uv) { vec2 p = uv * float(textureSize(tCloudA, 0).x); return uv + (curl(p * 0.31) * 2.6 + curl(p * 0.83 + 7.7) * 1.3) / float(textureSize(tCloudA, 0).x); }
+// Detail finer than the map: its texels are pushed about a little, and edges are bitten into, so that they look torn instead of blurred.
+vec4 cloudTexel(sampler2D t, vec2 uv, bool crisp) {
+  if (!crisp) return textureLod(t, uv, 0.0);
+  float s = float(textureSize(t, 0).x); vec2 p = uv * s, w = curl(p * 0.27) * 1.5 + curl(p * 0.71 + 7.7) * 0.55;
+  vec4 m = textureLod(t, uv + w / s, 0.0); float a = 1.0 - m.a, n = length(curl(p * 0.61 + 3.1)) + 0.5 * length(curl(p * 1.37 + 5.9));
+  float k = 1.0 - m.a * saturate((n - 0.42) * 2.2); return vec4(m.rgb * k, 1.0 - a * k);
+}
 vec4 cloudsAt(vec3 d, bool crisp) {                                // colour (premultiplied) and what passes through; crisp: for the picture itself, not for reflections
-  vec2 ua = cloudUv(d, uCloudShiftA), ub = cloudUv(d, uCloudShiftB); if (crisp) { ua = torn(ua); ub = torn(ub); }
-  vec4 a = textureLod(tCloudA, ua, 0.0), b = textureLod(tCloudB, ub, 0.0), m = mix(a, b, uCloudMix.x);
+  vec4 a = cloudTexel(tCloudA, cloudUv(d, uCloudShiftA), crisp), b = cloudTexel(tCloudB, cloudUv(d, uCloudShiftB), crisp), m = mix(a, b, uCloudMix.x);
   float x = clamp(dot(uCloudAz, d.xz) * shellAt(d.y, uCloudShiftB.w) / 75000.0, -1.0, 1.0);                    // clouds towards the sun see it higher
   vec3 sun = mix(uCloudSun[0], x > 0.0 ? uCloudSun[1] : uCloudSun[2], abs(x));
   return vec4(mix(a.r * mix(sun, uCloudMoon, uCloudMix.z), b.r * mix(sun, uCloudMoon, uCloudMix.w), uCloudMix.x) + m.g * uCloudSky + m.b * uCloudGround, m.a);
@@ -147,14 +151,14 @@ vec4 iceAt(vec3 d, float mu) {                                     // thin fibre
   float od = n * 0.62 * smoothstep(0.01, 0.10, d.y), ph = 0.55 + 0.35 * mu * mu + 0.9 * pow(saturate(mu), 24.0);
   return vec4((uIceSun * ph + uCloudSky * 0.8) * (1.0 - exp(-od)), exp(-od));
 }
-// c: all that lies behind the clouds; air: colour of the open sky in this direction
+// c: all that lies behind the clouds; air: colour of the air in front of them (airLight)
 vec3 applyClouds(vec3 c, vec3 air, vec3 d, bool crisp) {
   vec4 ice = iceAt(d, dot(d.xz, uCloudAz)); c = c * ice.a + ice.rgb;
   vec4 m = cloudsAt(d, crisp); float far = exp(-uCloudMix.y * shellAt(d.y, uCloudShiftB.w));                          // the air in front of a far cloud hides it
   return c * m.a + m.rgb * far + air * (1.0 - m.a) * (1.0 - far);
 }
 #ifdef SKY_MAP
-vec3 skyWithClouds(vec3 d) { d.y = max(d.y, 0.0); d = normalize(d); vec3 s = skyMap(d); return applyClouds(s, s, d, false); }
+vec3 skyWithClouds(vec3 d) { d.y = max(d.y, 0.0); d = normalize(d); vec3 s = skyMap(d); return applyClouds(s, underClouds(s, d), d, false); }
 #endif
 `;
 
