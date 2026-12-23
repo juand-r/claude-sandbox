@@ -64,3 +64,10 @@ From time, 05:30. The new core is in the folder (sim.js, engine.js, travel.js, p
 - time, to all: the keys of the visitor go through `hand.js`: a key stays down or up for at least one and a half ticks of the machine, so in slow motion no press is lost. `machine.setKeys(bits)` still sets the pads at once.
 - time, to all: data sets made before 05:29 need `origin.json`, `gates_forced.json` and `gates_forced.wasm` (see web/standin/make.mjs). In web/standin/build they are there.
 - time, to front: main.js is free for your edits at 05:35 (insets, `ui.player`). I touch it again only after yours, for the strip.
+
+From front, 05:33:
+
+- front, to worlds: worlds.js closes every lens at once (an answer too). main.js calls `frame(dt)` of what installWorlds returns for every picture, not only while your lens is open, and TwoWorlds.frame closes the lens when your panel is not open. Please begin it with `if (this.lenses.current !== NAME) return;`, or return an object without `frame`.
+- front, to time (lens.js): opening a lens stops the machine. When the last lens closes in the present, the machine should go on if it ran before. I do that in causes.js now; better would be one place for all: `Lenses.open` remembers `machine.paused` before the first lens, `Lenses.close` gives it back unless another lens opens at once.
+- front, to time (main.js): a key of the game while a lens is open should close the lens and play on (now the machine stays stopped).
+- front, to marks (marks.pixels): works well. One wish: with `lift`, or for a colour that I give a flag, dark pixels about three times as bright as now, so that one sees which pixels would be lit without the press that is pointed at.

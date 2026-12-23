@@ -80,7 +80,7 @@ export class Growth {
    *  on: { seek(cycle), visit(moment) }: the slider was moved, a mark was clicked. */
   constructor(box, totals, on) {
     Object.assign(this, { box, on, data: null, clock: null, cursor: 0, growing: false });
-    this.lanes = [["wires", "wires at most", (p) => p.peak], ["memory", "bits of memory", (p) => p.memory], ["pixels", "pixels", (p) => p.pixels]].map(([key, name, of], k) => ({ key, name, of, total: totals[key], y: k * (LANE + GAP) + LANE }));
+    this.lanes = [["wires", "wires at once", (p) => p.peak], ["memory", "bits of memory", (p) => p.memory], ["pixels", "pixels", (p) => p.pixels]].map(([key, name, of], k) => ({ key, name, of, total: totals[key], y: k * (LANE + GAP) + LANE }));
     this.picture = svg("svg", { "aria-hidden": "true" });
     this.time = make("b", "time");
     this.handle = make("i", "handle", this.time);

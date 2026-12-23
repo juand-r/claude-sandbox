@@ -268,7 +268,8 @@ def test_klayout_finds_every_damage(parts):
     a, b = sorted(expected[bridge])
     assert f"short: {a} and {b} are connected" in text
     assert any("rom1.r[5]" in d and "rom1.bl[9]" in d for d in report.differences)
-    assert any(d.startswith("only in the layout: n transistor") and expected[wide_transistor][1] in d for d in report.differences)
+    gate, output = expected[wide_transistor]
+    assert f"wrong size: n transistor, gate {gate} 36/2, from gnd to {output} at " in text
 
 
 def run_into(parts):

@@ -1,6 +1,6 @@
 // A test of the tests: makes one small change at a time in a copy of the game and runs the
-// tests on the copy. They should notice every change that matters. Those they miss are
-// printed, to be judged one by one: some changes do no harm.
+// tests on the copy. They should notice every change that matters. Those they miss have to be
+// judged one by one: some changes do no harm.
 //
 //   nice -n 10 node tests/game/mutation.mjs 10         10 changes chosen at random, about a minute
 //   nice -n 10 node tests/game/mutation.mjs 10 7       10 others (7 is the seed, else 1)
@@ -55,6 +55,7 @@ function chosen(args) {
 
 const folder = mkdtempSync(join(tmpdir(), "game-mutation-"));
 process.on("exit", () => rmSync(folder, { recursive: true }));
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(1));
 for (const name of ["emu", "lang", "game", "tests/game"]) cpSync(project + name, join(folder, name), { recursive: true });
 
 /** The name of the first test that fails, or null. The rest of the tests is not waited for. */
@@ -85,15 +86,14 @@ for (const i of chosen(process.argv.slice(2))) {
   } catch (error) {
     if (!(error instanceof PaneError)) throw error;
     refused += 1;                                  // not a program any more, so it says nothing about the tests
+    console.log(`refused by the compiler: ${i}, line ${at + 1}, ${what}`);
     continue;
   }
   writeFileSync(join(folder, "game/blocks.pane"), changed);
   const by = await firstFailure();
   if (by) caught[by] = (caught[by] ?? 0) + 1;
-  else {
-    missed += 1;
-    console.log(`missed: ${i}, line ${at + 1}, ${what}:  ${lines[at].trim()}`);
-  }
+  else missed += 1;
+  console.log(`${by ? "noticed" : "MISSED"}: ${i}, line ${at + 1}, ${what}:  ${lines[at].trim()}`);
 }
 const sum = Object.values(caught).reduce((a, b) => a + b, 0);
 console.log(`${changes.length} possible changes. Of those that were tried, ${refused} were not accepted by the compiler, ${sum} were noticed, ${missed} missed`);

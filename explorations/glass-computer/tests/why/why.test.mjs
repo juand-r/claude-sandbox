@@ -654,6 +654,8 @@ test("the search finds the cheapest way", () => {
       }
       if (way) assert.equal(sum, way.cost);
     }
-    assert.deepEqual(search().all(() => true, most).map(way => way.link.node.id).sort(), ends.flatMap((c, i) => c <= most ? [i] : []));
+    const further = search();
+    further.to(() => false);                     // it has been everywhere, and still gives only what was asked for
+    for (const s of [search(), further]) assert.deepEqual(s.all(() => true, most).map(way => way.link.node.id).sort(), ends.flatMap((c, i) => c <= most ? [i] : []));
   }
 });

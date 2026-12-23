@@ -182,6 +182,20 @@ test("a changed value reaches exactly the statements that are said to use it", (
   assert.ok(count.confirmed > 0.8 * count.sure, `only ${count.confirmed} of ${count.sure} uses made a difference`);
 });
 
+test("the bits of an `and` and an `or`", () => {
+  const image = compile("var a = 12\nvar b = 10\nvar both\nvar any\n\nfun main():\n    both = a & b\n    any = a | b\n", { name: "bits" }), history = new History(image);
+  history.advance(20000);
+  const graph = graphOf(history), usesOf = name => {
+    const id = graph.lastStoreTo(image.debug.globals.find(g => g.name === name).addr, ALL, history.cycle);
+    return Object.fromEntries(graph.reads(graph.instanceOf(id), [{ id, mask: ALL }]).map(({ name, mask, sure, isPart }) => [name, { mask, sure, isPart }]));
+  };
+  // 12 & 10: a bit of a does not matter where it is 1 and that of b is 0. The 0 comes from b
+  // then. Where both are 0, both are named, and neither is sure.
+  assert.deepEqual(usesOf("both"), { a: { mask: ~4, sure: 10, isPart: true }, b: { mask: ~2, sure: 12, isPart: true } });
+  // 12 | 10: the other way round.
+  assert.deepEqual(usesOf("any"), { a: { mask: ~2, sure: ~10, isPart: true }, b: { mask: ~4, sure: ~12, isPart: true } });
+});
+
 test("the store that last changed a pixel or a variable, against a list of all stores", () => {
   let looked = 0, repeated = 0;
   for (const { name, history, graph } of runs) {

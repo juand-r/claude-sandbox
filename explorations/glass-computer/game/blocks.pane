@@ -23,7 +23,6 @@ fun main():                   # goes on for as long as the power is on
         while mode == PLAYING:
             next_tick()
             steer()
-        show_end()
 
 fun tick():                   # waits for the next tick and looks at the keys
     sleep()                   # there are 64 ticks in a second
@@ -70,6 +69,7 @@ fun pause():                  # stops the game until somebody presses start agai
             paint_square(x, y, board[y * COLS + x])
     if not flash:             # while rows are taken out, no piece is falling
         paint_piece()
+    tick()                    # that was enough work, the game goes on with the next tick
 
 fun show_end():               # says that the game is over and shows the best score
     start_sound(END_SOUND)
@@ -221,13 +221,14 @@ fun next_piece():             # brings the next piece in at the top
     row = 0                   # at the top
     waited = 0
     hurry = 0                 # the down key has to be pressed anew
-    paint_next(EMPTY)
-    next_kind = draw_piece()  # a new one out of the bag
-    paint_next(next_kind + 1)
     if fits(column, row, turns):
         paint_piece()
+        paint_next(EMPTY)
+        next_kind = draw_piece()             # a new one out of the bag
+        paint_next(next_kind + 1)
     else:
         mode = ENDED          # there is no room for this piece
+        show_end()
 
 # ================================================================= which piece comes next
 
@@ -406,8 +407,9 @@ fun paint_square(x, y, look): # paints one square of the screen
 
 fun paint_plate(top, bottom): # makes room for words in the middle of the frame
     for y in top * SIDE..bottom * SIDE:
-        for x in 0..COLS:
-            screen[y * LINE + x] = 0
+        left = y * LINE       # where this line begins
+        for i in left..left + COLS:
+            screen[i] = 0
     for x in 0..COLS:         # one line above the words and one below
         screen[top * SQUARE + x] = TEAL
         screen[bottom * SQUARE - 2 * LINE + x] = TEAL
@@ -613,7 +615,7 @@ table sounds halves = 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     4500, 1, 6000, 2, 0, 0, 0, 0, 0, 0,      # it lands
     2003, 4, 1590, 4, 1337, 4, 1002, 8, 0, 0,              # a row is full
     1337, 5, 1002, 5, 795, 5, 668, 9, 0, 0,  # the next level
-    1337, 8, 1590, 8, 1784, 8, 2003, 20, 0, 0              # the end of the game
+    1337, 8, 1590, 8, 1784, 8, 2003, 16, 0, 0              # the end of the game
 
 const MOVE_SOUND = 1          # the number of the sound of a move
 const TURN_SOUND = 2          # the sound of a turn

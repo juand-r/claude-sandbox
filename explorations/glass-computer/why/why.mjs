@@ -28,7 +28,8 @@ export { screenOf } from "./moment.mjs";
 const MOST_STEPS = 8;                            // a longer way to a key press is not told
 const LIMIT = 24;                                // nor one that costs more than this (search.mjs has the prices)
 const MOST_PRESSES = 24;                         // so many of the key presses before the store are tried out, and before the question
-const NEAR = 3;                                  // others may cost so much more than the cheapest way
+const OTHERS = 10;                               // a way to an earlier press may cost so much more than the cheapest way
+const NEAR = 3;                                  // and to one of a pair so much more
 const MOST_IN_PAIRS = 6;                         // so many presses that are not needed alone are tried out in pairs
 const LOCAL = 0.1;                               // price of every local variable that a value goes through on its way to the store
 
@@ -201,11 +202,11 @@ class Explanation {
     const earlier = this.causes.presses.filter(p => p.down < changed).slice(-MOST_PRESSES).reverse();
     const needed = earlier.find(press => this.isNeeded([press])), way = needed && search.to(node => isKey(node) && node.press === needed, LIMIT);
     if (way && isShort(way)) return { way, isNeeded: true, either: null };
-    // Others that are close.
-    const ways = search.all(isKey, cheapest.cost + NEAR).sort((a, b) => pressOf(b).down - pressOf(a).down);
+    // Earlier ones, if the way is not much longer than it has to be.
+    const ways = search.all(isKey, cheapest.cost + OTHERS).sort((a, b) => pressOf(b).down - pressOf(a).down);
     const other = ways.find(way => isShort(way) && this.isNeeded([pressOf(way)]));
     if (other) return { way: other, isNeeded: true, either: null };
-    const pair = this.eitherOf(ways.slice(0, MOST_IN_PAIRS));
+    const pair = this.eitherOf(ways.filter(({ cost }) => cost <= cheapest.cost + NEAR).slice(0, MOST_IN_PAIRS));
     return pair ? { way: pair[0], isNeeded: false, either: pressOf(pair[1]) } : { way: cheapest, isNeeded: isKey(cheapest.link.node) ? false : null, either: null };
   }
 

@@ -329,6 +329,11 @@ bytes, gate i32, source i32, drain i32, width u16, length u16, then per net:
 capacitance f32 in femtofarads. Nets 0 and 1 are gnd and vdd. The JSON has the
 net names.
 
+Every net that works a gate must have the name it has in the circuit (`<net>`, `<cell>.<node>`
+or `<block>.<node>`). Nets inside a stack of transistors may have any name. The strength
+follows from the size alone, `strength()` in `tsim/process.py`; every finger of a wide
+transistor has the strength of the whole.
+
 ### 7.5 Power-up pattern
 
 xorshift32 with seed 0x9E3779B9: `x ^= x << 13; x ^= x >> 17; x ^= x << 5` (32

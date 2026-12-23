@@ -32,9 +32,9 @@ const rich = (text) => text.split("`").map((part, i) => (i % 2 ? el("code", { te
 const button = (text, onclick, className = "") => el("button", { type: "button", textContent: text, onclick, className });
 
 export function installWorlds(page) {
-  const worlds = new TwoWorlds(page);
-  page.lenses.add(NAME, worlds);
-  return worlds;
+  const lens = new TwoWorlds(page);
+  page.lenses.add(NAME, lens);
+  return { lens };                                     // not the lens itself: main.js calls frame() of what it gets here, also when another lens is open
 }
 
 class TwoWorlds {

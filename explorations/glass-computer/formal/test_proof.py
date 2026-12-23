@@ -256,76 +256,15 @@ def test_broken_storage_cell_is_found(name, stage, expression, stubs, monkeypatc
 
 
 # ------------------------------------------------------------- the whole chip
-def bench(case, start_registers):
-    """The netlist and the specification side by side. After each cycle, with the clock low,
-    all state is compared; the RAM every 64 cycles and at the end."""
-    vectors = {"pc": (31, 2), "time": (31, 0), "tone_p": (15, 0), "tone_c": (15, 0), "k1": (5, 0), "k2": (5, 0)}
-    names = {"time": "now"}
-    ours = [f"chip.\\{v}[{i}] " for v, (high, low) in vectors.items() for i in range(high, low - 1, -1)]
-    theirs = [f"spec.{names.get(v, v)}[{high}:{low}]" for v, (high, low) in vectors.items()]
-    ours += [f"chip.\\regs.x{r}[{i}].cell .q" for r in range(1, 16) for i in range(31, -1, -1)]
-    theirs += [f"spec.x[{r}]" for r in range(1, 16)]
-    load = [f"chip.\\regs.x{r}[{i}].cell .q = {start_registers[r] >> i & 1};" for r in range(1, 16) for i in range(32)]
-    load += [f"spec.x[{r}] = {start_registers[r]};" for r in range(16)]
-    load += [f"for (i = 0; i < 256; i = i + 1) chip.\\{block}{n} .mem[i] = spec.{memory}[256 * {n} + i];"
-             for block, memory, count in (("rom", "rom", 16), ("tab", "tables", 2)) for n in range(count)]
-    events = []
-    for cycle, change in case["events"]:
-        todo = [f"{pad} = {change[pad]};" for pad in ("reset", "keys") if pad in change]
-        for name, value in change.get("state", {}).items():
-            assert name == "time"                                 # the only state that programs.py sets in a program
-            todo += [f"chip.\\time[{i}].cell .Q = {value >> i & 1};" for i in range(32)] + [f"spec.now = 32'd{value};"]
-        events.append(f"if (cycle == {cycle}) begin {' '.join(todo)} end")
-    keys = ", ".join(f".\\key[{i}] (keys[{i}])" for i in range(6))
-    line = "\n      ".join
-    return f"""module bench;
-  reg clk, reset, bad;
-  reg [5:0] keys;
-  integer cycle, i, compared;
-  wire [2:0] pads_c, pads_s;
-  glass chip(.\\clk (clk), .\\reset (reset), {keys}, .\\spk (pads_c[2]), .\\halted (pads_c[1]), .\\fault (pads_c[0]));
-  glass_machine spec(.clk(clk), .reset(reset), .key(keys), .spk(pads_s[2]), .halted(pads_s[1]), .fault(pads_s[0]));
-  initial begin
-    clk = 1; reset = 0; keys = 0; bad = 0; compared = 0;
-    #1 $readmemh("rom.hex", spec.rom); $readmemh("tables.hex", spec.tables); $readmemh("ram.hex", spec.ram);
-    for (i = 0; i < 1536; i = i + 1) chip.ram.mem[i] = spec.ram[i];
-      {line(load)}
-    for (cycle = 0; cycle < {case['cycles']} && !bad; cycle = cycle + 1) begin
-      {line(events)}
-      #10 clk = 0;
-      #10 if (cycle >= 2) begin       // a reset takes two cycles
-        compared = compared + 1;
-        bad = {{pads_c, {', '.join(ours)}}} !== {{pads_s, {', '.join(theirs)}}};
-        if (bad) $display("cycle %0d: state differs, pc %h", cycle, spec.pc);
-      end
-      if (cycle % 64 == 63 || cycle == {case['cycles'] - 1})
-        for (i = 0; i < 1536; i = i + 1)
-          if (chip.ram.mem[i] !== spec.ram[i]) begin bad = 1; $display("cycle %0d: RAM word %0d differs", cycle, i); end
-      clk = 1;
-      #1;
-    end
-    $display("%0d cycles", compared);
-    $finish(0);
-  end
-endmodule
-"""
-
-
-def run_side_by_side(folder, case, netlist):
-    rng = random.Random(case["name"])
-    for name, words, length in (("rom", case["rom"], 4096), ("tables", case["tables"], 512), ("ram", [rng.getrandbits(32) for _ in range(1536)], 1536)):
-        (folder / f"{name}.hex").write_text("\n".join(f"{w:x}" for w in words + [0] * (length - len(words))))
-    (folder / "bench.v").write_text(bench(case, [0] + [rng.getrandbits(32) for _ in range(15)]))
-    subprocess.run(["iverilog", "-g2005", "-s", "bench", "-o", folder / "bench.vvp", folder / "bench.v", HERE / "spec.v", netlist], check=True)
-    return subprocess.run(["vvp", "-n", "bench.vvp"], cwd=folder, check=True, capture_output=True, text=True).stdout.splitlines()
-
-
-def test_whole_chip_in_step_with_the_specification(tmp_path):
-    cycles = 0
-    for case in programs.cases(seed=31, programs=12, fuzzes=0, cycles=600):
-        if case["name"].startswith("program"):
-            *messages, end = run_side_by_side(tmp_path, case, NETLIST)
-            assert not messages, f"{case['name']}: {messages}"
-            cycles += int(end.split()[0])
+def test_whole_chip_in_step_with_the_specification():
+    cycles = whole_chip.run(NETLIST, 31, 12, 600)
     print(f"\nwhole chip: {cycles} cycles, all state the same in each")
-    assert cycles == 12 * (600 - 2)
+
+
+def test_whole_chip_is_not_the_same_after_a_change(tmp_path):
+    """Register 7, bit 3 takes what is meant for bit 4."""
+    line = re.search(r"  REGBIT \\regs\.x7\[3\]\.cell .*", NETLIST.read_text())[0]
+    broken_line = line.replace("regs.new[3] ", "regs.new[4] ").replace("regs.new_n[3] ", "regs.new_n[4] ")
+    (tmp_path / "broken.v").write_text(NETLIST.read_text().replace(line, broken_line))
+    with pytest.raises(whole_chip.Difference):
+        whole_chip.run(tmp_path / "broken.v", 31, 12, 600)

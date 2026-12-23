@@ -305,7 +305,7 @@ export class Search {
   /** The cheapest way to each of the ends that pass the test and cost at most so much. */
   all(isWanted, most) {
     while (this.step(most));
-    return this.ends.filter(way => isWanted(way.link.node));
+    return this.ends.filter(({ cost, link }) => cost <= most && isWanted(link.node));
   }
 }
 
