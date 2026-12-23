@@ -61,7 +61,7 @@ class Stage {
 const LONG = 'Nuvolari takes the big round, in 2 minutes 36 as he did then. You take the small one. Who is back first?', FACT = 'The seven stone towers stand for the seven chieftains who led the Hungarians here. The bastion never saw a battle: it was built from 1899 for the view.';
 const active = (more) => ({ id: 'x1', title: 'Against Nuvolari', place: 'Népliget', steps: 5, step: 1, text: LONG, hint: '', target: [1210, 105, -500], count: 0, total: 0, left: null, kind: 'race', ...more });
 const skate = (g, ui) => { ui.begin('play'); }, walk = (g, ui) => { ui.begin('explore'); }, touch = (g) => { g.input.device = 'touch'; };
-const stay = (ui) => { const p = ui.hud.plate, update = p.update.bind(p); p.update = (dt) => { if (!(p.left > 1)) update(dt); }; };               // a sign that does not go away
+const stay = (ui) => { for (const p of [ui.hud.plate, ui.hud.said]) { const update = p.update.bind(p); p.update = (dt) => { if (!(p.left > 1)) update(dt); }; } };               // signs and lines that do not go away
 const until = (fn) => new Promise((ok) => { const t = setInterval(() => { if (fn()) { clearInterval(t); ok(); } }, 30); });
 const page = (name, start = skate) => async (g, ui) => { start(g, ui); await until(() => !ui.travels.busy); ui.open(name); };
 export const SCENES = {

@@ -55,3 +55,22 @@ Data: `web/data/ui` (`pipeline/pack_ui.py`), `web/data/map` (`pipeline/pack_map.
 contrast below 4.5 to 1. The contrast is measured against a second picture without texts, so it counts what is really behind a
 letter. The names of the scenes are the keys of `SCENES` in `demo.js`.
 
+## Decisions that are not obvious
+
+- **Loading.** The share is true: 4 % for the program, up to 55 % for the parts that report in `Game.init`, the rest for the regions
+  around the title view and around the start of the skating. A ticket that is clicked early is punched and remembered.
+- **Changing the place.** `travel.js` covers the picture with a sheet of paper (or leaves the map open), puts the player there, waits for the
+  regions within 330 m and for `g.skate.waiting`, at most 3 s longer for parts that say `done === false`, then for 14 frames, and opens the paper.
+  A page asked for meanwhile opens afterwards, because a page stops the world and with it the loading.
+- **The world stands still** behind every page except the bar of the free walk, where one wants to see the light move. The engine then
+  draws 24 more frames until the picture is sharp and stops; only parts with `awake` are updated.
+- **Esc** frees the mouse and never reaches the page, so a lost pointer lock opens the menu.
+- **Places to see.** The 29 viewpoints in `places.js` were chosen by hand on the map. A script then took the height of the ground or
+  of the water from the terrain, computed the direction to the sight, and checked against the outlines and heights of all buildings that no
+  camera stands inside a house and that nothing higher stands in the line of view (apart from the last 60 m, which is the sight itself).
+  Trees were not checked, and the views have not been seen on the real city yet.
+- **Photo.** Some hosts forbid downloads and do not say so. The picture is therefore shown as a print first, with the button and a note
+  how to save it with the browser's own menu.
+- **Keys** are named as they are printed on the keyboard in use, where the browser tells (`navigator.keyboard`), with the signs of a
+  PlayStation pad when one is connected, and with the words on the buttons for touch.
+

@@ -4,12 +4,12 @@ import { h, flag, hide } from './dom.js';
 import { nameOf, moveKeys } from './keys.js';
 
 const TIMES = 2, AT_ONCE = 3, PATIENCE = 40, NEEDED = ['move', 'look'];         // a hint is learned after so many uses; so many are shown; seconds after which an unused one goes
-// [name, text, buttons of the input or 'move' 'look', when it is of use]
+// [name, text or function that gives it, button of the input or 'move' 'look', when it is of use]
 const PLAY = [
   ['move', 'push and steer', 'move'], ['look', 'look around', 'look'], ['jump', 'hold, let go: jump', 'jump'], ['trick', 'in the air: trick', 'trick', (g) => g.player?.state === 'air' || g.player?.airTime > 0],
   ['grab', 'in the air: grab', 'grab'], ['grind', 'near an edge: slide', 'grind'], ['sprint', 'push harder', 'sprint'], ['map', 'map', 'map'], ['reset', 'back on the street', 'reset', (g) => g.player?.state === 'bail'],
 ];
-const EXPLORE = [['move', 'walk', 'move'], ['look', 'look around', 'look'], ['fly', 'fly or walk', 'fly'], ['interact', 'hour, day, weather', 'interact', (g) => g.input.device !== 'touch'], ['sprint', 'faster', 'sprint'], ['up', 'up', 'up', (g) => g.explore?.flying], ['down', 'down', 'down', (g) => g.explore?.flying], ['map', 'map', 'map'], ['hide', 'hide all this', 'hide']];
+const EXPLORE = [['move', (g) => (g.explore?.flying ? 'fly' : 'walk'), 'move'], ['look', 'look around', 'look'], ['fly', 'fly or walk', 'fly'], ['interact', 'hour, day, weather', 'interact', (g) => g.input.device !== 'touch'], ['sprint', 'faster', 'sprint'], ['up', 'up', 'up', (g) => g.explore?.flying], ['down', 'down', 'down', (g) => g.explore?.flying], ['map', 'map', 'map'], ['hide', 'hide all this', 'hide']];
 
 export class Hints {
   constructor(g, ui) {
@@ -27,12 +27,12 @@ export class Hints {
     this.wait = (this.wait ?? 0) - dt; if (this.wait > 0) return; this.wait = 0.25;
     const open = list.filter(([name, , , when]) => (this.used[name] ?? 0) < TIMES && (!when || when(g))).slice(0, AT_ONCE);
     for (const [name] of open) if (!NEEDED.includes(name)) { const a = (this.age.get(name) ?? 0) + 0.25; this.age.set(name, a); if (a >= PATIENCE) this.count(name, TIMES); }
-    const key = i.device + g.mode + open.map((o) => o[0]); if (key !== this.key) { this.key = key; this.write(open); }
+    const key = i.device + g.mode + !!g.explore?.flying + open.map((o) => o[0]); if (key !== this.key) { this.key = key; this.write(open); }
   }
 
   write(open) {
     const d = this.g.input.device, pad = navigator.getGamepads?.().find((p) => p?.connected)?.id ?? '';
-    this.el.replaceChildren(...open.map(([, text, b]) => h('li', {}, ...signs(b, d, pad), h('span', {}, text)))); hide(this.el, !open.length); flag(this.el, 'pad', d === 'pad');
+    this.el.replaceChildren(...open.map(([, text, b]) => h('li', {}, h('span', { class: 'signs' }, ...signs(b, d, pad)), h('span', {}, typeof text === 'function' ? text(this.g) : text)))); hide(this.el, !open.length); flag(this.el, 'pad', d === 'pad');
   }
 }
 

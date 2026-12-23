@@ -25,7 +25,7 @@ export class MapPage {
     this.state = h('p', { class: 'state' }); this.wait = h('p', { class: 'unfold', hidden: true }, 'Unfolding the map');
     this.el = h('section', { id: 'map', class: 'page', 'aria-label': 'Map' }, this.canvas, h('i', { class: 'cross', 'aria-hidden': 'true' }), this.wait,
       h('div', { class: 'cartouche strip' }, h('h2', {}, 'Budapest'), this.state, this.field, this.list),
-      h('div', { class: 'tools' }, button('+', () => this.zoom(1.7), { 'aria-label': 'Closer', class: 'tool sign' }), button('−', () => this.zoom(1 / 1.7), { 'aria-label': 'Farther', class: 'tool sign' }), button('Me', () => this.home(), { class: 'tool' }), button('City', () => this.whole(), { class: 'tool' })),
+      h('div', { class: 'tools' }, button('+', () => this.zoom(1.7), { 'aria-label': 'Closer', class: 'tool sign' }), button('–', () => this.zoom(1 / 1.7), { 'aria-label': 'Farther', class: 'tool sign' }), button('Me', () => this.home(), { class: 'tool' }), button('City', () => this.whole(), { class: 'tool' })),
       button('Close', () => this.ui.back(), { class: 'shut strip' }), this.tip, h('p', { class: 'source' }, 'Map data © OpenStreetMap contributors'));
     this.ui.root.append(this.el); this.listen();
   }
@@ -136,7 +136,7 @@ export class MapPage {
   work() {
     const L = this.level(), size = TILE / 2 ** L, [x0, z0] = this.world(0, 0), [x1, z1] = this.world(this.w, this.h), want = [];
     for (let j = Math.floor(z0 / size); j <= z1 / size; j++) for (let i = Math.floor(x0 / size); i <= x1 / size; i++) { const key = `${L}/${i}/${j}`, t = this.tiles.get(key); if (!t?.done) want.push([Math.hypot((i + 0.5) * size - this.at.x, (j + 0.5) * size - this.at.z), key, i, j]); }
-    if (!want.length) return; want.sort((a, b) => a[0] - b[0]); const end = performance.now() + WORK;
+    this.complete = !want.length; if (this.complete) return; want.sort((a, b) => a[0] - b[0]); const end = performance.now() + WORK;
     for (const [, key, i, j] of want) {
       let t = this.tiles.get(key); if (!t) { const canvas = h('canvas', { width: TILE, height: TILE }), c = canvas.getContext('2d'), v = { x0: i * size, z0: j * size, scale: 2 ** L, size: TILE }; t = { L, i, j, canvas, c, v, done: false, steps: drawTile(c, this.town, v) }; this.tiles.set(key, t); }
       while (performance.now() < end) if (t.steps.next().done) { this.pencil(t); t.done = true; t.steps = null; this.dirty = true; break; }

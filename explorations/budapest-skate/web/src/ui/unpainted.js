@@ -1,7 +1,7 @@
 // Where there is no paint yet, a map is a drawing: paler and almost without colour.  Used by the small map and by the tiles of the large one.
 import { h } from './dom.js';
 
-const FADED = 0.66, PALE = 0.4;                                    // how much of the colour goes (water must stay water), how much white lies over the rest
+const FADED = 0.78, PALE = 0.4;                                    // how much of the colour goes (water must stay water), how much white lies over the rest
 export const colour = (paint) => Math.min(1, Math.max(0, (paint - 0.3) / 0.4));       // the edge of the paint lies at 0.5 (game/paint.js)
 
 export class Unpainted {

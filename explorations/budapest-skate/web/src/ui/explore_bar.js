@@ -52,7 +52,7 @@ export class ExploreBar {
   update(dt) {
     const { g, ui } = this, on = g.mode === 'explore' && (ui.screen === 'play' || ui.screen === 'bar');
     if (on && !this.shape) this.fit();
-    hide(this.el, !on || this.small && ui.screen !== 'bar'); hide(this.tag, !on || !this.small || ui.screen === 'bar'); if (!on) return;
+    hide(this.el, !on || this.small && ui.screen !== 'bar'); hide(this.tag, !on || !this.small || ui.screen === 'bar'); flag(ui.root, 'ruled', on && !this.small); if (!on) return;
     if (this.to) { const m = this.to; m.t += dt; const u = Math.min(1, m.t / TURN), k = u * u * (3 - 2 * u); g.clock.hour = m.from + (m.hour - m.from) * k; if (u === 1) this.to = null; }
     this.idle = g.input.captured && !this.to ? this.idle + dt : 0; flag(this.el, 'faded', this.idle > IDLE);
     this.look();

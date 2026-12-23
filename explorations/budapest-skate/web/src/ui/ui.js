@@ -48,7 +48,7 @@ export class Ui {
 
   foot(page) {                                                     // what the title offers beside the two tickets
     const link = (name, label) => h('button', { type: 'button', class: 'link', onclick: () => this.open(name) }, label);
-    page.root.querySelector('#foot').replaceChildren(link('settings', 'Settings'), link('keys', 'Help'), link('credits', 'Credits'), this.menu.fullButton('link') ?? '');
+    page.root.querySelector('#foot').replaceChildren(link('settings', 'Settings'), link('keys', 'Help'), link('credits', 'Credits'), this.menu.fullButton('link') || '');
   }
 
   begin(mode) {

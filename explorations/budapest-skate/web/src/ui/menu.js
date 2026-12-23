@@ -15,8 +15,10 @@ const RULES = [
 ];
 const number = (n) => Math.round(n).toLocaleString('en-GB').replaceAll(',', '\u202f'), percent = (v) => `${Math.round(v * 100)}%`;
 
+const fullLabel = () => (document.fullscreenElement ? 'Leave full screen' : 'Full screen');
+
 export class Menu {
-  constructor(g, ui) { this.g = g; this.ui = ui; this.device = null; }
+  constructor(g, ui) { this.g = g; this.ui = ui; this.device = null; document.addEventListener('fullscreenchange', () => { for (const b of document.querySelectorAll('.full')) text(b, fullLabel()); }); }
 
   enter(name) {
     if (!this.el) { this.index = h('nav', { class: 'index', 'aria-label': 'Menu' }); this.leaf = h('div', { class: 'leaf' }); this.el = h('section', { id: 'book', class: 'page', role: 'dialog', 'aria-label': 'Menu' }, h('div', { class: 'book' }, this.index, this.leaf)); this.ui.root.append(this.el); this.el.addEventListener('pointerdown', (e) => { if (e.target === this.el) this.ui.back(); }); }
@@ -32,7 +34,7 @@ export class Menu {
       item(title ? 'Back to the title' : play ? 'Skate on' : 'Go on', () => ui.close(), title ? '' : 'pause'), !title && item('Map', go('map')), item('Help', go('keys'), 'keys'), item('Settings', go('settings'), 'settings'), !title && item('Photo', go('photo')), ui.hidden && item('Show the interface', () => { ui.close(); ui.hide(false); }),
       !title && item(play ? 'Explore from here' : 'Skate from here', () => this.change()), g.save && item('Start again', go('again'), 'again'), item('Credits', go('credits'), 'credits'), !title && item('To the title', () => ui.leave()),
     ];
-    this.index.replaceChildren(h('ul', {}, ...items.filter(Boolean)), h('div', { class: 'edge' }, this.fullButton('link') ?? ''));
+    this.index.replaceChildren(h('ul', {}, ...items.filter(Boolean)), h('div', { class: 'edge' }, this.fullButton('link') || ''));
     (this.index.querySelector('[aria-current]') ?? this.index.querySelector('button')).focus({ preventScroll: true });
   }
 
@@ -43,9 +45,7 @@ export class Menu {
   }
 
   fullButton(cls) {
-    if (!document.fullscreenEnabled) return null;
-    const label = () => (document.fullscreenElement ? 'Leave full screen' : 'Full screen'), b = button(label(), () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' })).catch((e) => note('This page may not fill the screen: ' + e.message)), { class: cls });
-    document.addEventListener('fullscreenchange', () => text(b, label())); return b;
+    return document.fullscreenEnabled && button(fullLabel(), () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' })).catch((e) => note('This page may not fill the screen: ' + e.message)), { class: cls + ' full' });
   }
 
   // ---- right page ----
@@ -70,7 +70,7 @@ export class Menu {
 
   ticket(d) {
     return h('ol', { class: 'thirteen' }, ...d.list.map((x) => h('li', { class: x.real ? 'real' : '', style: `--of:${x.color ?? 'var(--blue)'}`, 'aria-label': `${x.roman}, ${x.name}: ${x.real ? 'real' : `${x.done ?? 0} of ${x.tasks.length} tasks`}` },
-      h('b', {}, x.roman), h('span', {}, x.name.startsWith(x.roman + '.') ? '' : x.name), h('i', { 'aria-hidden': 'true' }, ...x.tasks.map((_, k) => h('s', { class: k < (x.done ?? 0) ? 'on' : '' }))))),
+      h('b', {}, x.roman), h('span', {}, x.name.startsWith(x.roman + '.') ? '' : x.name.replace(/(?<=\p{L}{3})(?=(város|megyer|vidék)$)/u, '\u00ad')), h('i', { 'aria-hidden': 'true' }, ...x.tasks.map((_, k) => h('s', { class: k < (x.done ?? 0) ? 'on' : '' }))))),
       h('li', { class: 'stamp', 'aria-hidden': 'true' }, h('b', {}, 'Budapest'), h('span', {}, 'one ticket, thirteen districts')));
   }
 
