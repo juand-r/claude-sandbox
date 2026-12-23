@@ -90,13 +90,13 @@ class Slide extends Step {
   constructor(m, d, help) {
     super(m, d, help);
     const lines = d.lines.map((l) => this.settle(l)); this.lines = lines.map((l) => new Path(l)); this.total = Math.round(d.metres * (1 - FEWER * Math.min(help, FREE))); this.sum = 0; this.last = null;
-    this.marks = lines.map((l) => ({ kind: d.rail ? 'rail' : 'line', pos: l[0], line: l, up: d.up, r: 0, on: true })); this.key = 'mission';
+    this.marks = lines.map((l) => ({ kind: 'line', pos: l[0], line: l, edge: d.edge, up: d.up, r: 0, on: true })); this.key = 'mission';
     this.g.edges.add(this.key, lines.flatMap((l) => l.slice(1).map((b, i) => ({ a: l[i], b, kind: d.edge }))));
     this.target = lines[0][0];
   }
   // The map knows heights to a few decimetres; a rail must stand on the street as it is drawn.  A place at the edge of a quay looks a little to all sides.
   settle(l) {
-    const { solid } = this.g, side = [[0, 0], [0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]];
+    if (!(this.d.up >= 0)) throw new Error('A line to slide on needs its height over the ground: up'); const { solid } = this.g, side = [[0, 0], [0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]];
     return l.map(([x, y, z]) => { const at = side.map(([a, b]) => solid.heightAt(x + a, z + b, y + STREET)).filter((h) => h !== undefined && h > y - STREET); return [x, at.length ? Math.max(...at) + this.d.up : y + this.d.up, z]; });
   }
   update(dt) {

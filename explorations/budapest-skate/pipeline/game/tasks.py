@@ -11,37 +11,35 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import shapely
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import routes as R
-from author import at, collect, cut, enemy, find, free, go, on, on_paths, paint, race, ride, shore, slide, spot, tricks
+from author import at, collect, cut, enemy, find, free, go, on, on_paths, over, paint, race, ride, shore, slide, spot, tricks, weave
 
 TASKS = {}
 
 
-def task(id, district, title, place, fact, start, steps, par=None, arrive=None):
-    """start: (line, metres) or (e, n, toward).  par: seconds for a good run; None: worked out from the ways of the steps."""
+def task(id, district, title, place, fact, start, steps, par=None, **more):
+    """start: (line, metres) or (e, n, toward).  par: seconds for a good run; None: worked out from the ways of the steps.  roof=True: parts of it are on top of a building."""
     if id in TASKS:
         raise ValueError(id)
     s = on(*start) if len(start) == 2 else spot(start[0], start[1], toward=start[2])
-    TASKS[id] = {"id": id, "district": district, "title": title, "place": place, "fact": fact, "start": s, "par": par, "steps": steps}
-    if arrive is not None:
-        TASKS[id]["arrive"] = arrive
+    TASKS[id] = {"id": id, "district": district, "title": title, "place": place, "fact": fact, "start": s, "par": par, "steps": steps, **more}
 
 
 # ---- V. Belváros-Lipótváros --------------------------------------------------------------------------------------------
 def v():
     walk = R.tidy([(755, -535), (744, -513), (730, -484), (663, -351), (640, -297), (622, -255), (608, -221), (575, -136), (541, -44), (535, -27), (529, -7), (529, 29), (527, 62), (524, 80), (508, 136), (504, 154)])
     begin = 24.5                                                       # metres from the first point: the start of the game
-    rail = [(702, -441), (656, -347), (628, -283), (610, -240)]        # the railing towards the tram, along the promenade
+    # the railing towards the tram stands beside the promenade
     rail = [(e + 4.6, n + 2.0) for e, n in [(702, -463), (656, -366), (628, -302), (610, -258)]]
     task("v1", "V", "The Korzó", "Dunakorzó", "The grand hotels of this promenade once shared it with nine cafés, and all of them looked at the river.", (walk, begin), [
         go("Hold {move} and roll along the river. What Pamacs touches gets its colour back.", cut(walk, begin, begin + 48), gates=[48], r=7),
         tricks("Jump with {jump}. The landing makes a splash of colour.", *at(walk, begin + 85)[0], 60, jumps=1),
-        slide("Jump at the railing beside the tram and hold {grind}: slide 12 metres.", [rail], 12),
-        tricks("Two different tricks in one go: jump, then {trick} or {grab}.", *at(walk, begin + 330)[0], 130, moves=2),
-        go("On along the river, to the lions of the Chain Bridge.", cut(walk, begin + 260, R.length(walk)), every=90, r=8),
-    ], par=75)
+        tricks("Now press {trick} while you fly. A trick makes the splash larger.", *at(walk, begin + 110)[0], 75, tidy=1),
+        slide("Jump at the railing beside the tram and hold {grind}. Slide 12 metres.", [rail], 12),
+    ], par=60)
 
     tram = R.rails(555642, (519, -2), (1230, -1190))
     way = R.tidy([(529, 20), (529, -7), (535, -27), (541, -44), (575, -136), (608, -221), (622, -255), (640, -297), (663, -351), (730, -484), (755, -535)] + list(R.route([(757, -540), (885, -790), (1235, -1180)])))
@@ -77,6 +75,7 @@ def i():
     way = R.route([(-150, -50), (-249, 111), (-243, 166), (0, 40)])
     task("i3", "I", "Faster than the Sikló", "Szent György tér to Clark Ádám tér", "The Sikló opened in 1870, the second of its kind in Europe. It climbs 50 metres and takes two minutes for it.", (way, 0), [
         race("Be down at the Chain Bridge before the Sikló. Any way is allowed, also stairs.", rail, way, "The Sikló", "funicular", wait=4),
+        tricks("Its passengers have just arrived. Greet them: three different moves in one combo.", 18, 40, 45, moves=3),
     ])
 
 
@@ -87,7 +86,8 @@ def ii():
         go("Down Rózsadomb to Margit híd, before the time is up. Whoever does not brake is right.", hill, every=130, clock=True, r=8),
     ])
 
-    park = R.route([(-868, 1353), (-1066, 1376), (-1190, 1466), (-1221, 1489)])
+    # by hand: the park is dotted with halls, and the mapped paths lead through two of them
+    park = [(-868, 1353), (-874, 1349), (-924, 1349), (-955, 1380), (-967, 1387), (-1048, 1468), (-1094, 1468), (-1170, 1466), (-1202, 1479), (-1221, 1489)]
     task("ii2", "II", "The current of Ganz", "Millenáris park", "The Ganz works stood here. In 1885 their engineers Déri, Bláthy and Zipernowsky built the first transformer.", (park, 0), [
         go("Through the park to the old factory halls.", park, every=90),
         tricks("The machines stand still, so somebody has to make sparks: three clean landings.", -1180, 1490, 55, tidy=3),
@@ -97,6 +97,7 @@ def ii():
     street = R.route([(-4093, 3335), (-3973, 3151)])
     task("ii3", "II", "Sunflower street", "Napraforgó utca", "Twenty-two houses by eighteen architects, built in 1931 to show how a modern family could live.", (street, 2), [
         paint("The builders' street has gone white. Give Napraforgó utca its colour back, from end to end.", street, 8),
+        tricks("Eighteen architects had their own ideas here. Show four of yours: different moves in one combo.", *at(street, 110)[0], 60, moves=4),
     ])
 
 
@@ -148,7 +149,7 @@ def vi():
 
 # ---- VII. Erzsébetváros ------------------------------------------------------------------------------------------------
 def vii():
-    walls = [(1407, -69), (1456, -56), (1601, 115), (1680, 176), (1905, 98), (2018, 137), (2035, 118), (2113, 31), (1944, 223)]
+    walls = [(1456, -56), (1601, 115), (1680, 176), (1905, 98), (2018, 137), (2035, 118), (2113, 31), (1944, 223)]
     spots = [free(*p) for p in walls]
     task("vii1", "VII", "Painted walls", "Erzsébetváros", "Where houses are missing, bare fire walls stay behind. This district began to paint them.", (1430, -62, (1470, -90)), [
         collect("Bare walls with pictures on them: somebody here has the right idea. Visit seven.", spots, need=7),
@@ -157,6 +158,7 @@ def vii():
     street = R.route([(1822, -250), (1727, -44)])
     task("vii2", "VII", "Ruin bars by day", "Kazinczy utca", "The ruin bars of this street opened in houses that were waiting to be pulled down.", (street, 2), [
         paint("Paint Kazinczy utca before the evening guests come.", street, 7),
+        tricks("The first guests are early. Entertain them: 700 points in one combo.", *at(street, 113)[0], 60, points=700),
     ])
 
     tram = R.rails(1102939, (2295, -128), (1674, 901))
@@ -175,8 +177,9 @@ def viii():
 
     walk = R.route([(2596, -1345), (2660, -1345), (2706, -1328), (2800, -1327)])
     task("viii2", "VIII", "The new promenade", "Corvin sétány", "Twenty-two hectares of the old quarter were built anew here from 2004. Every stone is smooth. That helps.", (walk, 3), [
-        tricks("Four clean landings. The paving leaves no excuse.", 2690, -1338, 95, tidy=4),
-        go("Back and through to the end in one combo.", walk, every=40, combo=True, r=8),
+        go("Down the promenade to its end.", walk, every=68),
+        tricks("Four clean landings. The paving leaves no excuse.", 2720, -1330, 95, tidy=4),
+        go("And back to the beginning in one single combo.", walk[::-1], every=40, combo=True, r=8),
     ])
 
     street = R.route([(3060, 197), (2880, 110)])
@@ -188,7 +191,7 @@ def viii():
 # ---- IX. Ferencváros ---------------------------------------------------------------------------------------------------
 def ix():
     quay = R.tidy([(1375, -1440), (1455, -1530), (1633, -1694)])       # the edge of the quay
-    inland = np.array([3.4, 3.7])                                      # five metres towards the houses
+    inland = np.array([1.6, 1.7])                                      # towards the whale, which stands 4.6 m from the edge
     task("ix1", "IX", "The whale on the bank", "Bálna", "Two old warehouses with a whale of glass between them. The Dutch architect Kas Oosterhuis put it there in 2013.", (1380, -1430, (1455, -1530)), [
         go("Along the water to the whale.", quay + inland, every=80),
         slide("Slide 50 metres on the edge of the quay. Left is stone, right is the Danube.", [quay], 50, edge="quay", up=0.3),
@@ -196,13 +199,16 @@ def ix():
     ])
 
     street = R.route([(1638, -988), (1687, -1084), (1742, -1197), (1791, -1292)])
+    between, sides = weave(street[::-1], 34, 2.2)
     task("ix2", "IX", "Tables on the street", "Ráday utca", "This was once the road to Kecskemét. Today it is known for its restaurants.", (street, 3), [
         paint("Ráday utca lost its colour overnight. Paint it from Kálvin tér to the corner.", street, 7),
+        go("And back between the tables: left, right, left. Mind the soup.", between, gates=sides, strict=True, r=3.5),
     ])
 
     task("ix3", "IX", "The sunken theatre", "Bajor Gizi park", "The front of the old National Theatre lies in the pool. The house itself was blown up in 1965, for the metro.", (2230, -2760, (2280, -2900)), [
         collect("Paint for the stage: gather seven blots in the garden of the National Theatre.", on_paths("Bajor Gizi park", [(2242, -2803), (2272, -2854), (2251, -2905), (2300, -2929), (2251, -2965), (2275, -3003), (2275, -3037)])),
-        go("Up the winding road of the tower, to the top.", R.tidy([(2290, -3070), (2276, -3089)]), gates=[18], r=6),
+        tricks("Applause, please. Four different moves in one combo beside the sunken house.", 2262, -2885, 42, moves=4),
+        go("A curtain call: once round the pool, and quickly.", shore(["w469353070"], 6, (2246, -2947)), every=75, clock=True, r=6),
     ])
 
 
@@ -213,7 +219,7 @@ def x():
                    (5103, -2677), (4978, -2677), (4836, -2569), (4713, -2531), (4604, -2483), (4574, -2451), (4563, -2401), (4560, -2346), (4599, -2254), (4637, -2205), (4711, -2079), (4718, -1981), (4766, -1882), (4888, -1856)])
     way = R.route([(4888, -1856), (5101, -1964), (5253, -2088), (5265, -2173), (5236, -2254), (5108, -2257), (4992, -2256), (4980, -2150), (4872, -1865)])
     task("x1", "X", "Against Nuvolari", "Népliget", "In 1936 the first Hungarian Grand Prix was run on the roads of this park. Tazio Nuvolari won. His best lap of five kilometres took 2 minutes 36.", (way, 0), [
-        race("Nuvolari takes the big round, in 2 minutes 36 as he did then. You take the small one. Who is back first?", lap, way, "Nuvolari", "car", seconds=155.7, wait=2, grip=9, push=5),
+        race("Nuvolari takes the big round, in 2 minutes 36 as he did then. You take the small one. Who is back first?", lap, way, "Nuvolari", "car", seconds=155.7, wait=2, top=45, push=7),
     ])
 
     school = R.route([(7743, -1928), (7769, -1897), (7796, -1908), (7839, -1931), (7828, -1949), (7803, -1971), (7793, -1957), (7803, -1942)])
@@ -231,13 +237,14 @@ def x():
 
 # ---- XI. Újbuda --------------------------------------------------------------------------------------------------------
 def xi():
-    bridge = R.route([(935, -1480), (1262, -1240)])
-    tower = [R.length(bridge) * k for k in (0.345, 0.77)]              # the two iron gates, 175 m apart
-    task("xi1", "XI", "The silver rivet", "Szabadság híd", "In 1896 Franz Joseph pressed a button here, and a machine drove in the last rivet. It was made of silver.", (bridge, 0), [
-        go("Onto the green bridge, to its first tower.", cut(bridge, 0, tower[0]), every=70, r=8),
-        go("From tower to tower in one combo. The birds on top are turuls, and they are watching.", cut(bridge, *tower), every=44, combo=True, r=8),
-        go("And off the bridge on the side of Pest, at 11 metres per second.", cut(bridge, tower[1], R.length(bridge)), every=60, speed=11, r=8),
-    ])
+    bridge = R.route([(935, -1480), ("straight", (976, -1455)), ("straight", (1243, -1252)), ("straight", (1262, -1238))])          # the middle of the road, through both iron gates
+    gates = [shapely.LineString(bridge).project(shapely.Point(p)) for p in ((1038.5, -1407), (1178, -1300))]                       # 175 m apart
+    with over("Szabadság híd"):
+        task("xi1", "XI", "The silver rivet", "Szabadság híd", "In 1896 Franz Joseph pressed a button here, and a machine drove in the last rivet. It was made of silver.", (bridge, 0), [
+            go("Onto the green bridge, to its first tower.", cut(bridge, 0, gates[0]), every=70, r=8),
+            go("From tower to tower in one combo. The birds on top are turuls, and they are watching.", cut(bridge, *gates), every=44, combo=True, r=8),
+            go("And off the bridge on the side of Pest, at 11 metres per second.", cut(bridge, gates[1], R.length(bridge)), every=60, speed=11, r=8),
+        ])
 
     lake = shore(["w20828643"], 4.5, (90, -2240))
     n = R.length(lake)
@@ -258,7 +265,7 @@ def xii():
     rail = R.rails(899386, (-3778, 608), (-2091, 1287))
     way = R.route([(-3778, 608), (-2091, 1287)])
     task("xii1", "XII", "The cogwheel railway", "Adonis utca to Városmajor", "It opened in 1874, five years after the first cogwheel railway of the world.", (way, 0), [
-        race("Be at Városmajor before the cogwheel train. It is downhill all the way.", rail, way, "The cogwheel train", "cog", stops=[(470, 8), (780, 6), (1130, 6), (1650, 6)], wait=3),
+        race("The cogwheel train is two stops ahead. Be at Városmajor before it. It is downhill all the way.", cut(rail, 780, R.length(rail)), way, "The cogwheel train", "cog", stops=[(350, 6), (870, 6)], wait=3),
     ])
 
     up = R.route([(-5995, 1990), (-6029, 2079), (-6112, 2200), (-6093, 2240)])
@@ -270,7 +277,7 @@ def xii():
 
     slope = R.route([(-5570, 540), (-5350, 800), (-5150, 1000)])
     task("xii3", "XII", "Casta diva", "Normafa", "In 1840 the singer Rozália Schodel stood under a beech here and sang the great aria from Norma. The tree has had its name ever since.", (-5590, 545, (-5540, 600)), [
-        collect("The notes of an aria have rolled down the meadow. Catch seven.", [at(slope, 60 + k * 60)[0] for k in range(7)], path=slope),
+        collect("The notes of an aria have rolled down the meadow. Catch seven.", [at(slope, 60 + k * 110)[0] for k in range(7)], path=cut(slope, 0, 740)),
     ])
 
 
@@ -282,6 +289,7 @@ def xiii():
     ])
 
     task("xiii2", "XIII", "Modern times", "Szent István park", "The park was laid out in 1934 where a parquet factory had stood. The houses round it had to be modern, by decree.", (870, 2250, (820, 2290)), [
+        collect("Eight blots of paint between the flower beds. Straight lines are shortest.", on_paths("Szent István park", [(850, 2262), (866, 2318), (838, 2345), (800, 2350), (770, 2322), (756, 2288), (780, 2255), (812, 2290)])),
         tricks("Five landings between the flower beds and the river.", 805, 2290, 75, jumps=5),
         tricks("Straight lines, no ornament, 800 points in one combo.", 805, 2290, 75, points=800),
     ])
@@ -297,8 +305,9 @@ def xiv():
     a, b = [(3101, 1510), (3125, 1485), (3185, 1409)], [(3185, 1409), (3125, 1485), (3080, 1545), (3018, 1625)]
     task("xiv1", "XIV", "The bent roof", "Néprajzi Múzeum", "The museum of ethnography is a garden bent like a skateboard, and more than half of it lies under the ground.", (3090, 1500, (3125, 1485)), [
         go("Up one wing of the roof.", R.tidy(a), every=45, r=9, up=12),
+        tricks("The hollow in the middle is an invitation: 600 points in one combo.", 3115, 1495, 55, points=600),
         go("Down again, through the hollow and up the other wing.", R.tidy(b), every=60, r=9, up=12),
-    ])
+    ], roof=True)
 
     lake = shore(["r390317", "r14683628"], 4.5, (2939, 1992), end=(2966, 2030), clip=(2800, 1995, 2965, 2300))
     n = R.length(lake)
@@ -315,11 +324,13 @@ def xiv():
 
 # ---- the end -----------------------------------------------------------------------------------------------------------
 def last():
-    down = R.route([(500, -1250), (612, -1417), (700, -1448), (755, -1469), (884, -1507), (945, -1481), (1106, -1353)])
-    task("last", None, "Last run", "Citadella to the Danube", "All thirteen districts are real. The city is yours, for as long as you like.", (down, 0), [
-        go("The lamps go on. Roll down the hill to the river. There is no hurry.", cut(down, 0, R.length(down) - 170), every=130, r=9),
-        go("And to the middle of the bridge.", cut(down, R.length(down) - 170, R.length(down)), gates=[165], r=9),
-    ])
+    down = R.route([(500, -1250), (612, -1417), (700, -1448), (755, -1469), (884, -1507), (945, -1481), ("straight", (976, -1455)), ("straight", (1108, -1354))])
+    n = R.length(down)
+    with over("Szabadság híd"):
+        task("last", None, "Last run", "Citadella to the Danube", "All thirteen districts are real. The city is yours, for as long as you like.", (down, 0), [
+            go("The lamps go on. Roll down the hill to the river. There is no hurry.", cut(down, 0, n - 170), every=130, r=9),
+            go("And to the middle of the bridge.", cut(down, n - 170, n), gates=[166], r=9),
+        ])
 
 
 DISTRICTS = [v, i, ii, iii, vi, vii, viii, ix, x, xi, xii, xiii, xiv, last]

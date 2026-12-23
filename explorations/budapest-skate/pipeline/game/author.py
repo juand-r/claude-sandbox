@@ -2,6 +2,8 @@
 
 A step is a dictionary as game/mission_steps.js reads it.  Lines follow the streets of the map (routes.py) unless they are given as free points.
 """
+from contextlib import contextmanager
+
 import numpy as np
 
 import places as P
@@ -11,10 +13,33 @@ import routes as R
 EASY, GOOD = 8.5, 13.0
 PUSH, BRAKE, GRIP = 3.0, 6.0, 14.0                                 # m/s2: getting faster, slowing down, sideways in a curve
 RIVAL = 1.6                                                        # m/s2: how fast a tram gains and loses speed
+FASTEST = 40.0                                                     # m/s of a rival, or m/s2 sideways: more is not believable
+
+
+# The way over a bridge: both ends of the deck and its height in the middle (metres above the sea, about).  The game looks for the real
+# surface near every place; here it only has to be clear that the deck is meant and not the river.
+BRIDGES = {"Szabadság híd": ((976, -1455), (1243, -1252), 109.0)}
+_over = []
+
+
+@contextmanager
+def over(name):
+    """Places inside of this lie on the bridge as long as they are between its ends."""
+    _over.append(BRIDGES[name])
+    yield
+    _over.pop()
 
 
 def ground(e, n):
-    return round(float(P.height(e, n)), 1)
+    h = float(P.height(e, n))
+    if _over:
+        a, b, top = _over[-1]
+        d = np.subtract(b, a)
+        t = float(np.dot(np.subtract((e, n), a), d) / np.dot(d, d))
+        if 0 < t < 1:
+            ends = [float(P.height(*q)) for q in (np.subtract(a, d * 0.03), np.add(b, d * 0.03))]
+            h = ends[0] + (ends[1] - ends[0]) * t + (top - sum(ends) / 2) * 4 * t * (1 - t)
+    return round(h, 1)
 
 
 def spot(e, n, toward=None, up=0.0):
@@ -83,6 +108,21 @@ def at(line, s):
     return (p.x, p.y), (q.x, q.y)
 
 
+def weave(line, every, side):
+    """A line that swings `side` metres to the left and to the right of another one.  -> (line, metres along it where it is farthest out)"""
+    n = R.length(line)
+    k = max(2, round(n / every))
+    out = [at(line, 0)[0]]
+    for i in range(k):
+        p, q = at(line, n * (i + 0.5) / k)
+        d = np.array(q) - p
+        d = d / np.hypot(*d) * side * (1 if i % 2 else -1)
+        out.append((p[0] + d[1], p[1] - d[0]))
+    out.append(at(line, n)[0])
+    out = np.array(out)
+    return out, [R.length(out[:i + 2]) for i in range(k)]
+
+
 def on(line, s, up=0.0):
     p, q = at(line, s)
     return spot(*p, toward=q, up=up)
@@ -131,7 +171,8 @@ def tricks(text, e, n, r, **want):
 
 
 def slide(text, lines, metres, edge="rail", rail=False, up=0.9, **kw):
-    return {"kind": "slide", "text": text, "lines": [world(l, up) for l in lines], "metres": metres, "edge": edge, **({"rail": True} if rail else {}), **kw}
+    """lines lie on the ground; the game looks for the real ground there and puts the edge `up` metres above it."""
+    return {"kind": "slide", "text": text, "lines": [world(l) for l in lines], "up": up, "metres": metres, "edge": edge, **({"rail": True} if rail else {}), **kw}
 
 
 def collect(text, points, need=None, path=None, **kw):
@@ -149,21 +190,21 @@ def bend(p, step, reach=3):
     return out
 
 
-def limits(line, top, grip, step=5.0):
+def limits(line, top, grip, push=RIVAL, step=5.0):
     """Highest speed of a rival every `step` metres when it slows down for curves (the same rule as in game/mission_steps.js)."""
     p = R.along(line, step)
     v = np.full(len(p), float(top))
     if grip:
         v = np.minimum(v, np.sqrt(grip / np.maximum(bend(p, step), 1e-4)))
         for i in range(len(v) - 2, -1, -1):
-            v[i] = min(v[i], np.sqrt(v[i + 1] ** 2 + 2 * RIVAL * step))
+            v[i] = min(v[i], np.sqrt(v[i + 1] ** 2 + 2 * push * step))
     return v
 
 
 def run(line, top, wait, stops, grip=0, push=None):
     """Seconds that a rival needs for its line: a copy of Race.run in game/mission_steps.js."""
-    n, v, s, t, dt = R.length(line), 0.0, 0.0, 0.0, 1 / 30
-    lim, stops, push = limits(line, top, grip), [list(x) for x in stops], push or RIVAL
+    n, v, s, t, dt, push = R.length(line), 0.0, 0.0, 0.0, 1 / 30, push or RIVAL
+    lim, stops = limits(line, top, grip, push), [list(x) for x in stops]
     while s < n and t < 1200:
         t += dt
         if wait > 0:
@@ -173,19 +214,24 @@ def run(line, top, wait, stops, grip=0, push=None):
         if room < 0.5 and v < 0.6:
             v, wait = 0.0, stops.pop(0)[1]
             continue
-        v = min(lim[min(len(lim) - 1, int(s / n * (len(lim) - 1)))], v + push * dt, np.sqrt(max(0.2, 2 * RIVAL * max(0.0, room - 0.3))))
+        v = min(lim[min(len(lim) - 1, int(s / n * (len(lim) - 1)))], v + push * dt, np.sqrt(max(0.2, 2 * push * max(0.0, room - 0.3))))
         s += v * dt
     return t
 
 
-def race(text, rival, line, name, vehicle, seconds=None, stops=(), wait=1.5, goal=None, fair=0.97, grip=0, push=None, **kw):
-    """rival: its line.  line: the way of the player.  It gets the speed with which it needs `seconds`, or `fair` times as long as a player who only holds "forward"."""
+def race(text, rival, line, name, vehicle, seconds=None, stops=(), wait=1.5, goal=None, fair=0.97, top=None, push=None, **kw):
+    """rival: its line.  line: the way of the player.  It gets the speed with which it needs `seconds`, or `fair` times as long as a player who only holds "forward".
+    With `top` (its highest speed) it brakes for curves, and what is worked out is how well it holds the road."""
     seconds = seconds or ride(line, EASY) * fair
-    lo, hi = 0.3, 60.0
+    need = lambda x: run(rival, top or x, wait, stops, x if top else 0, push)
+    lo, hi = 0.3, FASTEST
+    if need(hi) > seconds + 1:
+        raise ValueError(f"{name} cannot do {R.length(rival):.0f} m in {seconds:.0f} s, only in {need(hi):.0f}")
     for _ in range(18):
         mid = (lo + hi) / 2
-        lo, hi = (mid, hi) if run(rival, mid, wait, stops, grip, push) > seconds else (lo, mid)
-    r = {"path": world(rival), "speed": round(hi, 2), "name": name, "vehicle": vehicle, "wait": wait, "seconds": round(seconds)}
+        lo, hi = (mid, hi) if need(mid) > seconds else (lo, mid)
+    grip = round(hi, 2) if top else 0
+    r = {"path": world(rival), "speed": top or round(hi, 2), "name": name, "vehicle": vehicle, "wait": wait, "seconds": round(seconds)}
     if stops:
         r["stops"] = [[round(float(a)), b] for a, b in stops]
     if grip:

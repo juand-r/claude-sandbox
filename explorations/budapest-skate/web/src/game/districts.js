@@ -3,12 +3,14 @@
 import { clamp } from '../core/math.js';
 import { loadGame } from './mission_data.js';
 import { Zones, away } from './mission_path.js';
+import { LAST } from './mission_end.js';
 
 const SWEEP = 9, SLOWEST = 120;                                    // seconds that a wave takes to the far end of a district; m/s
 const BREATH = 1.1;                                                // seconds between the end of the last task and the picture from above
 const LEAD = 1.3, STAY = 3.6;                                      // the picture starts so many seconds before the front arrives there, and stays so long after it
 const SETTLE = 1.2;                                                // seconds in a district before it is announced: no flicker along a border
 const AT_ONCE = 1e6;                                               // m/s: a wave that is everywhere in the same frame
+const BEYOND = [2000, 5500];                                       // a place outside the thirteen districts: Csepel island
 const HUSH = 45;                                                   // seconds between two notes about places of respect
 const WHY = { memorial: 'A place to remember: no points for tricks here.', worship: 'A place of worship: no points for tricks here.', cemetery: 'A cemetery: no points for tricks here.' };
 
@@ -83,6 +85,7 @@ export class Districts {
   // A finished district whose colour was lost with the saved map gets it back at once.
   mend() {
     this.mended = true; if (!this.g.paint) return;
+    if (this.g.missions.results[LAST] && this.g.paint.at(BEYOND[0], BEYOND[1]) < 0.5) { this.g.paint.wave(() => true, BEYOND[0], BEYOND[1], AT_ONCE); return; }          // after the last run nothing is a drawing any more
     this.list.forEach((d, i) => { if (d.real && this.g.paint.at(d.center[0], d.center[1]) < 0.5) this.g.paint.wave(this.inside(i), d.center[0], d.center[1], AT_ONCE); });
   }
 

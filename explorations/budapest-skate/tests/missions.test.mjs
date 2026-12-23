@@ -64,10 +64,10 @@ test('tricks outside the area do not count and the game says so', () => {
 });
 
 test('slide: metres on the line count, beside it they do not; the line is there only during the step', () => {
-  const lines = [[[0, 1, -10], [0, 1, -60]]], g = stage([{ kind: 'slide', lines, edge: 'rail', metres: 30 }]);
+  const lines = [[[0, 1, -10], [0, 1, -60]]], g = stage([{ kind: 'slide', lines, up: 0, edge: 'rail', metres: 30 }]);
   g.missions.start('t1'); assert.equal(g.edges.lists.get('mission').length, 1);
   g.run((s, dt) => { s.go([0, 0, -80], dt); s.slide(s.p.pos[2] < -12 && s.p.pos[2] > -55); }, done, 30); assert.equal(g.edges.lists.size, 0);
-  const h = stage([{ kind: 'slide', lines, edge: 'rail', metres: 30, time: 9 }]); h.run((s, dt) => { s.go([30, 0, -80], dt); s.slide(s.p.pos[0] > 8); }, failed(), 12); assert.equal(h.missions.active.count, 0);
+  const h = stage([{ kind: 'slide', lines, up: 0, edge: 'rail', metres: 30, time: 9 }]); h.run((s, dt) => { s.go([30, 0, -80], dt); s.slide(s.p.pos[0] > 8); }, failed(), 12); assert.equal(h.missions.active.count, 0);
 });
 
 test('slide: the line stands on the ground that is really there', () => {
@@ -76,7 +76,7 @@ test('slide: the line stands on the ground that is really there', () => {
 });
 
 test('slide in one go: a pause begins the count again', () => {
-  const g = stage([{ kind: 'slide', once: true, lines: [[[0, 1, 0], [0, 1, -200]]], edge: 'rail', metres: 40 }]);
+  const g = stage([{ kind: 'slide', once: true, lines: [[[0, 1, 0], [0, 1, -200]]], up: 0, edge: 'rail', metres: 40 }]);
   g.run((s, dt) => { s.go([0, 0, -200], dt); s.slide(s.p.pos[2] > -30); }, () => g.player.pos[2] < -32, 20); assert.equal(g.missions.active.count, 0); g.run((s, dt) => { s.go([0, 0, -200], dt); s.slide(true); }, done, 20);
 });
 

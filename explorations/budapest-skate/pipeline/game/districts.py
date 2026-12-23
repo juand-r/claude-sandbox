@@ -16,12 +16,29 @@ from common import CORE_DISTRICTS, core, districts
 FINE = 10.0                                                        # simplification: triangles smaller than FINE x FINE metres are cut off
 
 # Official or usual names: https://hu.wikipedia.org/wiki/Budapest_ker%C3%BCletei.  II and XIII have no name of their own.
-# The colours come from the places: castle roofs, Danube, copper domes, Zsolnay tiles, the yellow of the Szechenyi bath ...
+# The colours come from the places: castle roofs, the hill of roses, Roman clay, the Danube, the gold of the Opera, the green of Ferencváros, forest, the bath in the park ...
 DISTRICTS = {
-    "I": ("Budavár", "#b5523b"), "II": ("II. kerület", "#7fa650"), "III": ("Óbuda-Békásmegyer", "#d08a4e"), "V": ("Belváros-Lipótváros", "#3d6f9e"),
-    "VI": ("Terézváros", "#d9a441"), "VII": ("Erzsébetváros", "#8a5a9c"), "VIII": ("Józsefváros", "#c2476a"), "IX": ("Ferencváros", "#3f8f5f"),
-    "X": ("Kőbánya", "#a8784f"), "XI": ("Újbuda", "#3aa0a0"), "XII": ("Hegyvidék", "#4f7f4a"), "XIII": ("XIII. kerület", "#6fa8dc"), "XIV": ("Zugló", "#e0c05a"),
+    "I": ("Budavár", "#b0402c"), "II": ("II. kerület", "#dd8fa6"), "III": ("Óbuda-Békásmegyer", "#c97b45"), "V": ("Belváros-Lipótváros", "#3d6f9e"),
+    "VI": ("Terézváros", "#d39a2b"), "VII": ("Erzsébetváros", "#7b589c"), "VIII": ("Józsefváros", "#97304f"), "IX": ("Ferencváros", "#3f8f5f"),
+    "X": ("Kőbánya", "#8c6a4a"), "XI": ("Újbuda", "#2f9c9c"), "XII": ("Hegyvidék", "#66803a"), "XIII": ("XIII. kerület", "#6fa8dc"), "XIV": ("Zugló", "#eadb5c"),
 }
+# The picture from above when a district is finished: the point looked at and the place of the camera, (e, n, metres above the ground there).
+VIEWS = {
+    "I": ((-440, 430, 14), (-150, 640, 95)),                       # Matthias Church and Fisherman's Bastion from the river
+    "II": ((-420, 2200, 25), (330, 1760, 75)),                     # the hill of roses over Margaret Bridge
+    "III": ((370, 4850, 5), (215, 4690, 65)),                      # Fő tér of Óbuda
+    "V": ((420, 1020, 28), (-20, 985, 52)),                        # Parliament from the water
+    "VI": ((1440, 520, 14), (1262, 338, 72)),                      # Opera and Andrássy út
+    "VII": ((1450, 85, 16), (1330, -90, 72)),                      # Dohány utca synagogue
+    "VIII": ((1700, -745, 14), (1510, -790, 62)),                  # National Museum
+    "IX": ((1330, -1200, 16), (1165, -1410, 68)),                  # the great market hall
+    "X": ((6930, -1230, 25), (6790, -1420, 80)),                   # St. Ladislaus church of Kőbánya
+    "XI": ((880, -1520, 18), (1190, -1610, 80)),                   # Gellért bath and hill
+    "XII": ((-6093, 2262, 16), (-5950, 2100, 62)),                 # the lookout on János-hegy
+    "XIII": ((738, 3590, 28), (560, 3430, 62)),                    # the water tower on Margaret Island
+    "XIV": ((3110, 2010, 14), (2950, 1880, 62)),                   # Vajdahunyad castle in the lake
+}
+BLOCKED = 4.0                                                      # metres that the line of sight must stay above every roof
 
 
 def outlines():
@@ -39,6 +56,18 @@ def outlines():
     s = shapely.coverage_simplify(g, FINE)
     parts = [max(shapely.get_parts(x), key=lambda p: p.area) if x.geom_type != "Polygon" else x for x in s]
     return dict(zip(keys, parts))
+
+
+def view(roman):
+    """{look, from} in world coordinates; an error when a house stands in the way."""
+    place = lambda e, n, up: [round(e, 1), round(float(P.height(e, n)) + up, 1), round(-n, 1)]
+    look, eye = (place(*p) for p in VIEWS[roman])
+    for t in np.linspace(0, 0.75, 40):                             # the last quarter belongs to the thing itself
+        x, y, z = (a + (b - a) * t for a, b in zip(eye, look))
+        roof = P.in_house(x, -z)
+        if roof and P.height(x, -z) + roof > y - BLOCKED:
+            raise ValueError(f"view of {roman}: a house of {roof:.0f} m stands in the way at {t:.0%}, ({x:.0f}, {-z:.0f})")
+    return {"from": eye, "look": look}
 
 
 def main():
