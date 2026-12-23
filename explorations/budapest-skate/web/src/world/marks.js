@@ -44,7 +44,7 @@ float bars(float v, float period, float full, float w) { float n = floor(v / per
 void main() {
   uint kind = vK & 255u, shade = (vK >> 9u) & 7u; float bridge = float((vK >> 8u) & 1u), cm = uTexel * 100.0, mm = uTexel * 1000.0;
   vec3 c = vec3(0.05); float a = 1.0, rough = 0.85, metal = 0.0, paint = 0.0; vec2 q = vUv, e = abs(vUv);
-  if (kind == 0u) { float d = float(shade) / 7.0; c = mix(vec3(0.030, 0.030, 0.032), vec3(0.125, 0.122, 0.116), d * d); a = 0.72; rough = mix(0.72, 0.95, d); }
+  if (kind == 0u) { float d = float(shade) / 7.0; c = mix(vec3(0.052, 0.052, 0.053), vec3(0.125, 0.122, 0.116), d); a = 0.62; rough = mix(0.72, 0.95, d); }
   else if (kind == 1u) { c = vec3(0.016); a = 0.8; rough = 0.42; }
   else if (kind == 2u) {                                           // sleepers in the ballast, each 60 cm
     float n = floor(q.x / 60.0 + 0.5), k = bars(q.x, 60.0, 24.0, cm) * within(q.y, -124.0, 124.0, cm); c = mix(vec3(0.21, 0.20, 0.185), vec3(0.085, 0.065, 0.05), step(0.62, hash12(vec2(floor(n / 180.0), 3.0)))) * (0.8 + 0.4 * hash12(vec2(n, 7.0))); a = k; rough = 0.92;

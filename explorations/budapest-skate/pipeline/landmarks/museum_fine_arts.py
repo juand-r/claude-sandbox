@@ -269,4 +269,4 @@ def build(k):
 
 
 if __name__ == "__main__":
-    S.export("museum_fine_arts", build, e=E, n=N, front=FRONT, refine=(1.6, 12.0, 0.12, 4), replaces=["w25216718"], info={"name": "Szépművészeti Múzeum", "year": 1906})
+    S.export("museum_fine_arts", build, e=E, n=N, front=FRONT, refine=(2.0, 14.0, 0.16, 3), replaces=["w25216718"], info={"name": "Szépművészeti Múzeum", "year": 1906})

@@ -44,7 +44,7 @@ def streaks(k, seed, path, count, spread, length, width):
 def jet(k, x, y, z, h, r):
     """Jet: a white core that thickens upwards and slivers of water around it."""
     with k.use("spray"), k.nocollide(), k.at(x, y, z):
-        c = 0.16 + 0.10 * r; k.lathe([(0.5 * c, 0), (0.7 * c, 0.3 * h), (1.1 * c, 0.6 * h), (1.35 * c, 0.8 * h), (0.9 * c, 0.93 * h), (0, h)], k.seg(7, 4))
+        c = 0.03 + 0.17 * r; k.lathe([(0.5 * c, 0), (0.7 * c, 0.3 * h), (1.0 * c, 0.6 * h), (1.15 * c, 0.8 * h), (0.7 * c, 0.93 * h), (0, h)], k.seg(7, 4))
         if k.lod < 2:
             streaks(k, int(100 * h + 7 * x), [(0, 0, 0.02 * h), (0, 0, h)], int((22 if k.lod == 0 else 5) * h * (0.4 + r)), (0.10 * r, r), 0.11, 0.05 if k.lod == 0 else 0.12)
     with k.use("foam"), k.nocollide(), k.at(x, y, z):
@@ -96,11 +96,11 @@ BASE, COLUMNS, RING, DOME = 3.9, 7.6, 9.3, 11.5
 
 def well(k):
     k.material("plaster", "#cfc6b4", rough=0.9, vary=0.10)
-    k.material("stone", "#a97f6d", rough=0.8, pattern="ashlar", size=(0.9, 0.3), line=0.010, vary=0.14, color2="#7b5a4d")
-    k.material("marble", "#a4553a", rough=0.35, vary=0.20)
+    k.material("stone", "#b0917f", rough=0.8, pattern="ashlar", size=(0.9, 0.3), line=0.010, vary=0.14, color2="#7b5a4d")
+    k.material("marble", "#8c5a3f", rough=0.35, vary=0.22)
     k.material("cream", "#ddd3ae", rough=0.8, vary=0.07)
-    k.material("copper", "#74917f", rough=0.6, metal=0.2, pattern="seams", size=(0.55, 3.0), color2="#5a7868", vary=0.12)
-    k.material("iron", "#26292a", rough=0.5, metal=0.5)
+    k.material("copper", "#6f8577", rough=0.6, metal=0.2, pattern="seams", size=(0.55, 3.0), color2="#566b5e", vary=0.12)
+    k.material("iron", "#26292a", rough=0.6, metal=0.1)
     k.material("bronze", "#3d423c", rough=0.4, metal=0.9)
     r0, r1, r2 = 4.55, 6.05, 6.35; n = k.seg(40, 14); steps = k.seg(22, 11)
     with k.use("plaster"):
@@ -132,10 +132,17 @@ def well(k):
         for a0, a1 in ((38, 142), (205, 335)):
             m = k.seg(int((a1 - a0) / 5), 6); pts = [(4.42 * math.cos(math.radians(a)), 4.42 * math.sin(math.radians(a))) for a in np.linspace(a0, a1, m)]
             with k.use("iron"):
-                k.fence(pts, 0.95, z=BASE, step=0.24, bar=0.02, rail=0.045, post=1.6)
+                if k.lod == 0:
+                    k.fence(pts, 0.95, z=BASE, step=0.24, bar=0.02, rail=0.045, post=1.6)
+                else:
+                    for z in (0.12, 0.93):
+                        k.tube([(x, y, BASE + z) for x, y in pts], 0.05, 3)
     with k.use("marble"):
         for i in range(8):
             a = math.radians(22.5 + 45 * i)
+            if k.lod == 2:
+                x, y = 2.42 * math.cos(a), 2.42 * math.sin(a); k.prism([(x - 0.24, y - 0.24), (x + 0.24, y - 0.24), (x + 0.24, y + 0.24), (x - 0.24, y + 0.24)], BASE, COLUMNS, top=False)
+                continue
             with k.at(2.42 * math.cos(a), 2.42 * math.sin(a), BASE):
                 k.box(0.62, 0.62, 0.22); k.lathe([(0.27, 0.22), (0.30, 0.30), (0.20, 0.42), (0.21, 1.6), (0.175, 3.35), (0.25, 3.45), (0.25, 3.55)], k.seg(12, 5))
                 with k.use("cream"):

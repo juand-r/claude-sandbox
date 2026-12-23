@@ -120,12 +120,34 @@ def test_neighbours_differ():
     assert not same, same
 
 
+def same_paint(wall, colour):
+    """Is wall the paint colour, as bright and of the same hue, but at most as strong?"""
+    (l, a, b), (l0, a0, b0) = F.lab(wall), F.lab(colour)
+    c, c0 = math.hypot(a, b), math.hypot(a0, b0)
+    return abs(l - l0) < 1.5 and c < c0 + 1 and math.hypot(a - a0 * c / max(c0, 1e-6), b - b0 * c / max(c0, 1e-6)) < 1.5
+
+
 def test_colour_of_the_map_wins():
     f = F.fronts([house(k, color="#c0a060") for k in range(5)])
-    assert {x["wall"] for x in f} == {"#c0a060"}
+    assert all(same_paint(x["wall"], "#c0a060") for x in f)
+    assert F.fronts([house(1, "new_office", color="#2050a0")])[0]["wall"] == "#2050a0"
+    assert not same_paint("#a0a0a0", "#808080") and not same_paint("#a0b0c0", "#c0a060")
     assert not any(x["plaster"].startswith("brick") for x in f)
-    rows = T.rows_of([house(3, color="#c0a060")])[0]
-    assert rows[0, 16:19].tolist() == [0xC0, 0xA0, 0x60]
+    rows, f = T.rows_of([house(3, color="#c0a060")])
+    assert rows[0, 16:19].tolist() == T.hex_rgb(f[0]["wall"])
+
+
+def test_no_heap_of_equal_cornices():
+    """Clipping the bell curve once gave one house in six the least cornice.  Measured: 0.30 to 1.19 m, mean 0.76 m."""
+    c = [round(x["cornice"], 2) for x in F.fronts([house(k, eave=19.0) for k in range(1000)])]
+    assert max(c.count(x) for x in set(c)) < 40 and 0.7 < sum(c) / len(c) < 0.9, (max(c.count(x) for x in set(c)), sum(c) / len(c))
+
+
+def test_walls_are_as_colourful_as_in_photographs():
+    """Mean chroma of 160 fronts looked at closely: 8, of 1081 photographs: 6; over 30: 2 to 3 %."""
+    f = F.fronts([house(k, zone=("main", "side")[k % 2]) for k in range(1500)])
+    c = sorted(F.chroma(x["wall"]) for x in f)
+    assert 5.5 < sum(c) / len(c) < 9.5 and c[750] < 7 and c[1350] < 21 and sum(x > 30 for x in c) < 0.05 * len(c), (sum(c) / len(c), c[750], c[1350], sum(x > 30 for x in c))
 
 
 def test_listed_houses():
@@ -169,7 +191,7 @@ def test_city():
     assert (rows[:, 0].astype(int) + 256 * rows[:, 1].astype(int) == 10000).all()
     of = {b["id"]: k for k, b in enumerate(bs)}
     colour = [k for k, b in enumerate(bs) if b["color"]]
-    assert all(rows[k, 16:19].tolist() == T.hex_rgb(bs[k]["color"]) or bs[k]["id"] in F.known_houses() for k in colour), "colours of the map"
+    assert all(same_paint(F.text_of(rows[k, 16:19]), bs[k]["color"]) or bs[k]["id"] in F.known_houses() for k in colour), "colours of the map"
     names = {v: k for k, v in T.Choice().layer.items()}
     a17 = rows[of["r3478408"]]
     assert names[a17[T.FIELDS["mod1"][0]]] == "ecl_arch_ring"
