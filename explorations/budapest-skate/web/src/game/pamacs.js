@@ -9,7 +9,7 @@ import * as S from './pamacs_shaders.js';
 
 const REACH = 1.6;                                                 // nothing of him is farther from g.player.pos than this, metres
 const LOOK_AHEAD = 1.3;                                            // the light pass looks for shadows from this far towards the sun (see MODEL_TOON in passes.js)
-const WIND = [0.80, 0, 0.60], GALE = 11;                           // usual wind in Budapest blows to the south-east; m/s at full strength
+const GALE = 11;                                                   // wind at full strength, m/s
 
 export class Pamacs {
   name = 'pamacs';
@@ -72,13 +72,13 @@ export class Pamacs {
     if (!this.visible) { this.fresh = true; return; }
     const first = this.fresh, move = first ? [0, 0, 0] : p.pos.map((v, k) => v - this.pos[k]);
     this.posWas = first ? [...p.pos] : this.pos; this.pos = [...p.pos];
-    const wet = g.air.wet, world = g.solid?.world, hit = this.hit ??= { n: [0, 1, 0], y: 0 };
+    const { wet, wind, windDir } = g.air, world = g.solid?.world, hit = this.hit ??= { n: [0, 1, 0], y: 0 };
     rig.update(p, dt, { eye: g.cam.pos, wet, ground: world ? (x, y, z) => (world.down(x, z, y, hit) ? hit.y : undefined) : null });
     // a gust now and then
-    const blow = GALE * g.air.wind * (0.7 + 0.3 * Math.sin(rig.s.time * 0.9) + 0.25 * Math.sin(rig.s.time * 2.3 + 1)), X = rig.X;
+    const blow = GALE * wind * (0.7 + 0.3 * Math.sin(rig.s.time * 0.9) + 0.25 * Math.sin(rig.s.time * 2.3 + 1)), X = rig.X;
     const n = rig.S, high = p.state === 'air' || p.state === 'grind' ? Math.max(0, p.height ?? 0) : 0, floor = p.state === 'grind' ? [0, 1, 0, Math.max(0.35, high)] : [n[3], n[4], n[5], high];
     cords.list.forEach((c, i) => { this.aside[i] = c.part === 'fringe' ? Math.sign(c.p[0] || c.seed - 0.5) * X[P.peek] * 1.1 : 0; });
-    cords.update(dt, rig.bones, { move, wind: WIND.map((v) => v * blow), wet, floor: high > 3 ? null : floor, turn: this.aside, spread: rig.s.glide, tongue: clamp(X[P.tongue], 0, 1) });
+    cords.update(dt, rig.bones, { move, wind: [Math.sin(windDir) * blow, 0, -Math.cos(windDir) * blow], wet, floor: high > 3 ? null : floor, turn: this.aside, spread: rig.s.glide, tongue: clamp(X[P.tongue], 0, 1) });
     this.paint = damp(this.paint, 0, this.spent ? 5 : 0.04, dt); if (this.paint < 0.02) this.spent = false;                // at the end of a combo the paint is on the city, not on him
     if (this.soaked > 0 && p.state === 'ride' && Math.hypot(...p.vel) < 1) { rig.act('shake'); this.soaked = 0; }
     this.upload(first);
@@ -88,7 +88,7 @@ export class Pamacs {
   // The drawing has one main light: the sun when it reaches him, else the open sky above the street.
   light(g, dt) {
     const L = g.renderer.light, world = g.solid?.world; if (!L) return;
-    const c = [this.pos[0], this.pos[1] + 0.7, this.pos[2]], out = this.sunHit ??= {}, sun = L.direct[1] * Math.max(0.1, L.dir[1]) / Math.PI, sky = Math.max(1e-9, L.zenith[1]);
+    const c = [this.pos[0], this.pos[1] + 0.7, this.pos[2]], out = this.sunHit ??= {}, sun = L.direct[1] * L.share * Math.max(0.1, L.dir[1]) / Math.PI, sky = Math.max(1e-9, L.zenith[1]);
     const free = world?.list.length && L.dir[1] > 0.02 ? !world.ray([c[0] + L.dir[0] * LOOK_AHEAD, c[1] + L.dir[1] * LOOK_AHEAD, c[2] + L.dir[2] * LOOK_AHEAD], L.dir, 160, out) : true;
     this.sunny = damp(this.sunny, free ? 1 : 0, 9, dt);
     const share = this.sunny * smooth(0.1, 1.2, sun / sky), r = g.cam.right ?? [1, 0, 0], k = [L.dir[0] * share * 1.15 - r[0] * 0.22, L.dir[1] * share * 0.8 + 0.75, L.dir[2] * share * 1.15 - r[2] * 0.22], l = Math.hypot(...k);   // a little from the left of the picture, as is usual in drawings

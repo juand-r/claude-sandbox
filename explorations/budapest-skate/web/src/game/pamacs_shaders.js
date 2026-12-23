@@ -51,7 +51,7 @@ vec3 paint(int m, float t, float a, float b) { return wash(PAINT[m * 3], PAINT[m
 float street() { return mix(texture(tSkyVis, uStreet).r, 1.0, 0.12); }
 // In a dark place dark paints are mixed lighter, or the coat would be one black spot.  Bright paints stay as they are.
 vec3 lift(vec3 c) {
-  float light = lum(uSunCol.rgb) * uKey.w * 0.7 + lum(max(uSH[0].rgb + uSH[1].rgb, 0.0)) * street();
+  float light = lum(uSunCol.rgb) * uFog2.w * uKey.w * 0.7 + lum(max(uSH[0].rgb + uSH[1].rgb, 0.0)) * street();
   return c * mix(clamp(pow(0.6 / max(light, 0.2), 0.8), 1.0, 2.4), 1.0, smoothstep(0.04, 0.3, lum(c)));
 }
 void figure(vec3 colour, float direct, vec3 glow) {

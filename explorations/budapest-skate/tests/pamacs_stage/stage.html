@@ -6,6 +6,8 @@
 // paper.  Served by tools/serve.mjs as data/stage.html when DATA_DIR is this folder; see tests/pamacs_sheet.mjs.
 import { Game } from '/src/core/loop.js';
 import { COMMON, GBUFFER_OUT } from '/src/core/glsl.js';
+import { Clouds } from '/src/render/clouds.js';
+import { Weather } from '/src/render/weather.js';
 import { Pamacs } from '/src/game/pamacs.js';
 
 const HEIGHT = 100, RAIL = 0.022;                                  // metres above the sea; half the width of the rail
@@ -47,7 +49,7 @@ class Floor {
   box(gpu, o, at, half, colour) { const { gl } = gpu, u = gpu.use(this.block); gl.uniform3f(u.uO, at[0] - o[0], at[1] - o[1], at[2] - o[2]); gl.uniform3fv(u.uHalf, half.flat()); gl.uniform3f(u.uColour, ...colour); gl.disable(gl.CULL_FACE); gpu.arrays(gl.TRIANGLES, 0, 36); gl.enable(gl.CULL_FACE); }
 }
 try {
-  const g = window.game = new Game(document.getElementById('view'), { tool: true, tier: new URLSearchParams(location.search).get('tier'), features: [Floor, Pamacs], materials: false });          // needs none of the big textures
+  const g = window.game = new Game(document.getElementById('view'), { tool: true, tier: new URLSearchParams(location.search).get('tier'), features: [Clouds, Floor, Pamacs, Weather], materials: false });          // needs none of the big textures
   g.mode = 'play'; g.cam.pos = [0, HEIGHT + 1.5, 5]; await g.init();
 } catch (e) { window.gameError = e.stack ?? String(e); throw e; }
 </script>

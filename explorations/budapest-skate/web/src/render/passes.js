@@ -64,7 +64,8 @@ ${lamps ? lamps.glsl : ''}
 ${reflect ? REFLECT : ''}
 // A drawn figure (MODEL_TOON) brings its own tones; here it only gets the light of the place.  extra = its share of the direct light.
 #define TOON_REACH 1.3                                             // it looks for shadows this many metres towards the sun, so that it throws none on itself
-#define TOON_LEAST 0.30                                            // light it always has (sunlight is about 1.2), so that it is never lost in the dark
+#define TOON_LEAST 0.30                                            // light it always has (full sun is about 2.9), so that it is never lost in the dark
+#define TOON_SOFT 0.25                                             // how much less it takes of strong light, so that in the sun its colours look as they were drawn
 float aoAt(vec2 uv, float z) {                                     // half resolution, weighted by depth
   vec2 p = uv * uHalf.xy - 0.5; ivec2 b = ivec2(floor(p)); vec2 f = fract(p); float s = 0.0, w = 1e-4;
   for (int i = 0; i < 4; i++) { ivec2 k = ivec2(i & 1, i >> 1); vec2 a = texelFetch(tAo, clamp(b + k, ivec2(0), ivec2(uHalf.xy) - 1), 0).rg;
@@ -122,7 +123,7 @@ void main() {
     if (nl > 0.0) c += sun * PI * (min(D_GGX(a, nh) * V_SmithFast(a, nv, nl), 60.0) * F_Schlick(f0, vh) * nl + sparkle * 1.6);
   }
   ${lamps ? 'c += diff * lampLight(world, n) * mix(1.0, ao, 0.7);' : ''}
-  if (toon) { vec3 light = c / max(diff, vec3(1e-3)); float y = lum(light); c = diff * (mix(vec3(y), light, 0.5) + max(0.0, TOON_LEAST - y)); }      // and keeps more of its own colours than a real thing
+  if (toon) { vec3 light = c / max(diff, vec3(1e-3)); float y = lum(light); c = diff * (mix(vec3(y), light, 0.5) / (1.0 + TOON_SOFT * y) + max(0.0, TOON_LEAST - y)); }      // and keeps more of its own colours than a real thing
   c += glow;
   o = vec4(c, 1.0);
 }`;
