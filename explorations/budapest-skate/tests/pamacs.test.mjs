@@ -146,3 +146,13 @@ test('behind a menu (dt = 0) he keeps his pose and nothing moves; close to the c
   assert.equal(h.fade, 0); g.cam.pos = [5, 101, player.pos[2] + 0.3]; assert.equal(h.fade, 1, 'the camera is inside him');
   g.cam.pos[2] += 0.6; g.chase = { near: 1 }; assert.ok(h.fade > 0.5 && h.fade < 0.9, 'a veil, so that one sees where one goes');
 });
+
+test('the demo ends at the place asked for, with the wheels on the ground of that place', () => {
+  const ground = (x, z) => 100 + 0.12 * Math.sin(x * 0.4) + 0.05 * Math.cos(z * 0.7), at_ = [30, -40];                 // a street that is not level
+  for (const name of ['stride', 'sprint', 'curveLeft', 'idle']) {
+    const world = { list: [], down: (x, z, y, hit) => { hit.y = ground(x, z); return hit.y <= y; } }, g = { mode: 'play', features: [], cam: { pos: [0, 0, 0] }, air: { wet: 0, wind: 0, windDir: 0 }, renderer: {}, emit() {}, solid: { world, heightAt: ground } }, h = g.pamacs = new Pamacs(g); h.upload = () => {};
+    const demo = new Demo(g, name, 0.2, { view: 'near', at: at_, heading: 45 }); g.player = demo.player; assert.equal(demo.update(1 / 60), true);
+    assert.ok(Math.hypot(h.pos[0] - at_[0], h.pos[2] - at_[1]) < 1e-6, `${name}: ${h.pos}`);
+    for (const i of SIDES) if (h.rig.X[FOOT[i] + 7] === 1) { const [x, y, z] = h.rig.touch[i], gap = h.pos[1] + y - ground(h.pos[0] + x, h.pos[2] + z); assert.ok(Math.abs(gap) < 0.02, `${name}: wheel ${gap.toFixed(3)} m from the ground`); }
+  }
+});

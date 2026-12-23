@@ -65,12 +65,12 @@ export class Demo {
 
   get still() { return !this.play || !this.ready; }
 
+  move(s, dt) { this.dir += (s.turn ?? 0) * dt; this.x += Math.sin(this.dir) * s.speed * dt; this.z -= Math.cos(this.dir) * s.speed * dt; }
+
   tick(dt) {
     const s = this.scene(this.t), p = this.player;
-    this.dir += (s.turn ?? 0) * dt;
-    const d = [Math.sin(this.dir), 0, -Math.cos(this.dir)], v = s.speed;
-    p.vel = [d[0] * v, s.vy ?? 0, d[2] * v]; p.heading = this.dir; p.facing = this.dir + (s.side ?? 0);
-    this.x += p.vel[0] * dt; this.z += p.vel[2] * dt;
+    this.move(s, dt);
+    p.vel = [Math.sin(this.dir) * s.speed, s.vy ?? 0, -Math.cos(this.dir) * s.speed]; p.heading = this.dir; p.facing = this.dir + (s.side ?? 0);
     p.up = s.up ? turnY(s.up, this.dir) : [0, 1, 0]; p.lean = s.lean ?? 0; p.crouch = s.crouch ?? 0; p.state = s.state ?? 'ride'; p.stride = s.stride ?? { phase: 0, strength: 0 }; p.spin = s.spin ?? 0; p.flip = s.flip ?? 0;
     p.trick = s.trick ?? null; p.grind = s.grind ? { ...s.grind, along: turnY(s.grind.along, this.dir) } : null; p.airTime = s.airTime ?? 0; p.height = s.height ?? 0; p.glide = s.glide ?? 0;
     p.pos = [this.at[0] + this.x, this.base + (s.y ?? 0), this.at[1] + this.z];
@@ -84,12 +84,12 @@ export class Demo {
     const { g } = this;
     if (this.ready) { if (this.play) this.tick(dt); return true; }
     if (this.base === undefined) { if (g.features.some((f) => f !== g.pamacs && f.done === false)) return false; this.base = g.solid?.heightAt(...this.at) ?? g.groundHeight(...this.at); }     // the coarse far terrain would answer first
-    // skate up to the moment asked for; then everything is moved so that he is at the place asked for
-    g.pamacs.fresh = true;
-    for (let i = Math.round(this.warm / FRAME); i >= 0; i--) { this.tick(FRAME); g.pamacs.advance(FRAME); }
-    const x = this.x, z = this.z, { cam, renderer } = g; this.x = this.z = 0;
-    for (const q of [this.player.pos, g.pamacs.pos, g.pamacs.posWas, ...(this.view ? [cam.pos] : [])]) { q[0] -= x; q[2] -= z; }
-    renderer.reset = true;
+    // skate up to the moment asked for.  The way is measured first, so that it ends at the place asked for: his feet feel the ground there
+    const frames = Math.round(this.warm / FRAME) + 1, { dir } = this;
+    for (let i = 0; i < frames; i++) this.move(this.scene(this.t + i * FRAME), FRAME);
+    this.dir = dir; this.x = -this.x; this.z = -this.z; g.pamacs.fresh = true;
+    for (let i = 0; i < frames; i++) { this.tick(FRAME); g.pamacs.advance(FRAME); }
+    g.renderer.reset = true;
     return (this.ready = true);
   }
 
