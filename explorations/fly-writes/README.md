@@ -15,7 +15,8 @@ Status: in progress. See `PLAN.md` for the plan and schedule, `NOTES.md` for fin
 ## Setup
 
     uv venv .venv && uv pip install -r requirements.txt
-    # FlyWire tables (Zenodo 23427197, CC-BY 4.0), into data/
+    # FlyWire FAFB tables, release 783 (connections, classification, transmitters, cell types),
+    # from the unmodified copy deposited by Betancourt et al. (Zenodo 23427197, CC BY 4.0), into data/
     for f in fafb_connections fafb_neurotransmitter_types fafb_classification fafb_cell_types; do
       curl -L -o data/$f.csv.gz "https://zenodo.org/api/records/23427197/files/$f.csv.gz/content"; done
     # TinyStories (GPT-4 version): the valid file, and the first 80 MB of the train file

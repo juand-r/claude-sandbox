@@ -1,0 +1,143 @@
+% Methods: included by report.tex. Every number here is from the code, the data files or the run logs.
+\section{Methods}
+\label{sec:methods}
+
+\subsection{The wiring diagram}
+
+The connectome is FlyWire's reconstruction of one adult female Drosophila melanogaster
+brain, release 783 \citep{dorkenwald2024,schlegel2024}. I used FlyWire's tables of
+connections, cell classes and predicted neurotransmitters in the unmodified copy deposited
+by \citet{betancourt2026} (Zenodo record 23427197, CC BY 4.0). The release has 139,255
+neurons. Its connection table lists synapse counts per pair of neurons and per brain region;
+summed over regions, it gives 15,091,983 connected pairs and 54,492,922 synapses. I kept the
+2,700,513 pairs joined by at least five synapses. This removes most weak contacts, which are
+the ones most likely to be reconstruction errors, and it makes the network small enough to
+train on four processor cores.
+
+Each connection takes the sign of its presynaptic neuron's predicted neurotransmitter. Neurons
+predicted to release GABA (16,017 neurons) or glutamate (19,605) are inhibitory. Neurons
+predicted to release acetylcholine (82,298), serotonin (1,021), dopamine (584) or octopamine
+(72) are excitatory, and so are the 19,658 neurons without a prediction. In all, 25.6\% of
+neurons are inhibitory. Treating glutamate as inhibitory and the modulatory transmitters as
+excitatory are simplifications; the first follows earlier whole-brain models of this
+connectome \citep{shiu2024}.
+
+Characters enter the network through the 2,281 olfactory receptor neurons (cells classed as
+olfactory and afferent), and the prediction is read from the 1,303 descending neurons, which
+in the fly carry signals from the brain to the ventral nerve cord. I chose these because they
+are the brain's natural input and output for a stream of discrete symbols: a smell comes in,
+an action goes out. Most descending neurons are three or four synapses away from the nearest
+olfactory receptor neuron (1,220 of 1,303 within four synapses, counting only connections of
+at least five synapses).
+
+\subsection{The network}
+
+Each neuron $i$ has one state variable, a firing rate $x_i$ between 0 and 1. In each tick,
+\begin{align}
+  u_i &= \textstyle\sum_j W_{ij}\, x_j + b_i + e_{c,i}, \\
+  x_i &\leftarrow x_i + a_i\,\bigl(y(u_i) - x_i\bigr), \qquad y(u) = \frac{r}{1+r},\; r = \max(u, 0),
+\end{align}
+where $W_{ij}$ is the strength of the connection from $j$ to $i$ (zero unless the connectome
+has it), $b_i$ is a bias, $a_i \in (0,1)$ sets how fast the neuron follows its input, and
+$e_{c,i}$ is the input for character $c$, nonzero only on the olfactory receptor neurons. A
+character is held for $K=3$ ticks. After the third tick, the rates of the descending neurons
+are standardised across those neurons (subtract their mean, divide by their standard
+deviation), and a linear map gives scores for the 97 possible next characters: a
+start-of-document symbol, the newline and the 95 printable ASCII characters. The state is set
+to zero at the start of every document.
+
+Each strength is $W_{ij} = s_j \exp(\theta_{ij})$, where $s_j = \pm 1$ is the fixed sign of
+neuron $j$. The trained parameters are the log-strengths $\theta$ (one per connection,
+2,700,513 in all), the biases and speeds of all 139,255 neurons ($a_i$ is the logistic
+function of a trained number), the input patterns (97 characters $\times$ 2,281 receptor
+neurons) and the readout (97 $\times$ 1,303 weights and 97 biases): 3,326,768 numbers.
+Training never adds, removes or flips a connection.
+
+At the start, each neuron's incoming strengths are proportional to the synapse counts and sum,
+in absolute value, to 2; biases are zero, every $a_i$ is 0.5, the input patterns are drawn
+from a standard normal distribution, the readout weights are zero, and the readout biases
+are the logarithms of the character frequencies of the training data. The untrained network
+therefore predicts characters by their frequency alone.
+
+\subsection{Training}
+
+The loss is the cross-entropy of the next character. Gradients come from backpropagation
+through time over chunks of 80 characters (240 ticks), with 32 independent streams of text
+per step; each stream carries its state from one chunk to the next, so the network can use
+context longer than a chunk, though gradients do not reach past it. The optimiser is Adam,
+with learning rate $3\times10^{-3}$ for the log-strengths, biases and speeds, $10^{-2}$ for
+the input patterns and readout weights, and $3\times10^{-2}$ for the readout biases. The rate
+rises linearly over the first 200 steps and falls linearly to a tenth of its value over the
+last fifth of the run. The gradient norm is clipped at 1. These choices came from short
+tests (Appendix~\ref{app:tuning}).
+
+Standard deep-learning libraries are slow on a sparse network of this size, so I wrote the
+forward and backward passes in C++ with AVX-512 vector instructions and OpenMP threads. The
+backward pass computes the gradient for every connection and the transposed sparse product
+in a single sweep over the connections. States are stored in 16-bit floating point for the
+backward pass. The gradients agree with PyTorch's automatic differentiation of a dense
+version of the same network. Measured as the norm of the difference divided by the norm of
+the gradient, for each group of parameters, the disagreement is about $10^{-7}$ with 32-bit
+storage and at most $10^{-3}$ with 16-bit storage (\texttt{test\_model.py}). One training step, 2,560 characters,
+takes about 4.3 seconds on the four cores.
+
+\subsection{Training data}
+
+Half of the training characters are stories from TinyStories \citep{eldan2023}, short
+children's stories written by GPT-4 in simple English. I used the first 80 MB of its GPT-4
+training file, 97,458 stories after cleaning (78.5 million characters); test stories come from
+its separate validation file. The other half is generated:
+\begin{itemize}[leftmargin=1.5em]
+\item Sums (20\% of characters): lines such as \texttt{37+48=85}. Addition is twice as common
+  as subtraction or multiplication. Operands have two digits three times in four, otherwise up
+  to three; multiplication uses 0 to 12. Four to eight lines make a document.
+\item Python (15\%): a comment that describes a function, its first line, and its body, for
+  example \texttt{\# take a, multiply by 3, then add b} followed by
+  \texttt{def f(a, b):} and \texttt{return a * 3 + b}. Functions chain arithmetic steps or come
+  from 48 small templates on numbers and lists (the larger of two numbers, the sum of a list,
+  how many items exceed $k$, and so on).
+\item Logic (15\%): two kinds, equally often. Order puzzles chain two comparisons and ask for
+  the extreme (\texttt{Fay is taller than Ned. Ned is taller than Hal. Who is shortest? Hal});
+  syllogisms use nonsense words and may not license a conclusion (\texttt{All wugs are gar.
+  Ned is a wug. Is Ned gar? Yes}, or \texttt{Unknown} when Ned belongs to another category).
+\end{itemize}
+A problem is held out, used only for testing, if the first byte of the SHA-1 hash of its
+defining key is divisible by ten. The key is the operator and operands for a sum, the
+specification for a function, and the names or nonsense words for a puzzle, so a held-out
+puzzle never appears in training with any wording.
+
+\subsection{Evaluation}
+
+Every model is evaluated the same way, on held-out material only.
+\begin{itemize}[leftmargin=1.5em]
+\item Bits per character on 64 documents of each kind (stories cut to 600 characters),
+  including the prediction of the end of each document. This is the cross-entropy in bits;
+  lower is better, and a model that knows only character frequencies scores
+  \FreqStory{} on stories.
+\item Exact answers to 256 held-out sums and 256 held-out puzzles. The problem is the
+  prompt; the model writes its most likely character at each step until a newline, and the
+  answer must match exactly.
+\item Code: for 64 held-out function descriptions, the model writes up to 220 characters
+  greedily. The function is run on 20 inputs with no Python built-in functions available, a
+  one-second time limit, and a few words refused outright (such as \texttt{import},
+  \texttt{while} and \texttt{eval}). It counts as correct if it returns what the reference
+  function returns on all 20 inputs.
+\item Four story samples at temperature 0.7 from fixed opening words.
+\end{itemize}
+
+\subsection{Controls}
+
+The question is whether the fly's particular wiring helps. Three networks answer it, each
+trained exactly like the fly on the same data stream for the same number of steps:
+\begin{itemize}[leftmargin=1.5em]
+\item Shuffled wiring. Every connection keeps its target neuron and synapse count, but its
+  source is replaced by a random draw, without replacement, from the sources of all
+  connections. Each neuron keeps its sign and its numbers of inputs and outputs (apart from
+  rare duplicate pairs, which merge); who connects to whom is random. Inputs,
+  outputs, neuron model and training are unchanged.
+\item Frozen fly. The real wiring at its initial strengths, with only the readout trained.
+  This measures what the untrained connectome provides on its own.
+\item GRU. A standard gated recurrent network with 1,000 units and 3,394,097 parameters,
+  about as many as the fly network trains, reading one character per step. Its learning rate
+  was the better of $10^{-3}$ and $3\times10^{-3}$ after 300 steps.
+\end{itemize}

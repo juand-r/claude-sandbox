@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A fly brain that writes</title>
+<meta name="claude:search" content="An interactive page that runs the complete wiring diagram of an adult fruit fly brain, 139,255 neurons and 2.7 million connections, trained to continue text. You type a prompt or pick a story, a sum, a small Python function or a logic puzzle, and the brain writes a continuation character by character while a map of its neurons lights up. Below are its measured results next to control networks. Also called a connectome language model or a fly brain neural network demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1013);--ink:light-dark(#141414,#ececec);--mute:light-dark(#646464,#9c9c9c);--line:light-dark(#e3e3e3,#2a2b30);--panel:light-dark(#f4f4f2,#17181c);--red:light-dark(#c41e3a,#ff5468);--dot:light-dark(#9a9a9a,#6d6f78)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:800;margin:0 0 12px;letter-spacing:-.01em}
+h2{font-size:clamp(24px,3vw,34px);line-height:1.1;font-weight:800;margin:0 0 14px}
+h3{font-size:18px;margin:0 0 6px}
+p{max-width:68ch;margin:0 0 12px}
+.lede{font-size:17px;color:var(--ink)}
+.mute{color:var(--mute)}
+a{color:var(--red)}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-family:"IBM Plex Mono",ui-monospace,monospace}
+.tool{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start;margin-top:22px}
+@media(max-width:900px){.tool{grid-template-columns:minmax(0,1fr)}}
+.brain{position:relative;background:var(--bg);border-top:3px solid var(--ink);padding-top:10px}
+.brain canvas{display:block;width:100%;height:auto}
+#labs{position:absolute;left:0;top:10px;width:100%;height:calc(100% - 10px);pointer-events:none;overflow:visible}
+#labs text{font:13px "Libre Franklin",system-ui,sans-serif;fill:var(--mute)}#labs text.b{fill:var(--ink);font-weight:600}#labs line{stroke:var(--mute);stroke-width:1}
+.status{font-size:14px;color:var(--mute);min-height:1.5em;margin-top:6px}
+.bar{height:6px;background:var(--line);margin-top:6px}.bar i{display:block;height:100%;width:0;background:var(--red)}
+.panel{background:var(--panel);padding:18px;border-top:3px solid var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+button{font:600 15px "Libre Franklin",system-ui,sans-serif;min-height:44px;padding:0 16px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button.go{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+textarea{width:100%;font:16px/1.45 "IBM Plex Mono",ui-monospace,monospace;padding:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical;min-height:84px}
+label{font-size:14px;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+input[type=range]{width:160px;accent-color:var(--red);height:44px}
+.out{font:15px/1.5 "IBM Plex Mono",ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1.5px solid var(--line);padding:12px;min-height:150px;max-height:360px;overflow-y:auto;margin:0}
+.out .p{color:var(--mute)}.out .g{color:var(--ink)}.out .cur{display:inline-block;width:.6em;background:var(--red);animation:b 1s steps(2) infinite}
+@keyframes b{50%{opacity:0}}@media(prefers-reduced-motion:reduce){.out .cur{animation:none}}
+.verdict{font-size:15px;min-height:1.5em;margin-top:8px}
+.verdict b{color:var(--red)}
+.alt{background:var(--panel)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(16px,3vw,40px)}
+.bars{margin:10px 0 22px}
+.bars .r{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:14px;margin:5px 0}
+.bars .t{height:16px;background:var(--line)}.bars .t i{display:block;height:100%;background:var(--dot)}
+.bars .r.me .t i{background:var(--red)}.bars .r.me{font-weight:600}
+.bars .v{text-align:right;font-variant-numeric:tabular-nums}
+.big{font-size:clamp(34px,5vw,52px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:20px;margin:16px 0 26px}
+.figs div{border-top:3px solid var(--ink);padding-top:8px}
+.figs span{display:block;font-size:14px;color:var(--mute);margin-top:6px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:20px;margin-top:10px}
+.steps div{border-top:3px solid var(--line);padding-top:10px}
+.samp{font:14px/1.5 "IBM Plex Mono",ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-left:3px solid var(--red);padding:10px 12px;margin:8px 0 16px}
+footer{font-size:14px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <h1>A fly brain that writes</h1>
+  <p class="lede">This is the complete wiring diagram of an adult fruit fly's brain, as mapped by the FlyWire project: 139,255 neurons and the 2.7 million pairs of them joined by at least five synapses. Who connects to whom, and whether each connection excites or inhibits, is exactly as mapped. Only the strengths were trained, on children's stories, sums, small Python functions and logic puzzles.</p>
+  <p class="mute" id="trained">Loading the trained brain.</p>
+
+  <div class="tool">
+   <div class="brain" id="brainbox">
+    <canvas id="cv" width="1200" height="600" aria-label="Map of the fly brain's neurons, seen from the front. Neurons light up as the brain reads and writes."></canvas>
+    <svg id="labs" aria-hidden="true"></svg>
+    <div class="status" id="status">Loading the brain: 0 MB</div>
+    <div class="bar" id="loadbar"><i id="loadfill"></i></div>
+   </div>
+
+   <div class="panel">
+    <div class="chips" role="group" aria-label="Kind of prompt">
+     <button id="k-story" aria-pressed="true">Story</button>
+     <button id="k-math" aria-pressed="false">Sum</button>
+     <button id="k-code" aria-pressed="false">Code</button>
+     <button id="k-logic" aria-pressed="false">Logic</button>
+     <button id="another">Another one</button>
+    </div>
+    <label for="prompt">Prompt</label>
+    <textarea id="prompt" spellcheck="false">Once upon a time, there was a little girl named Lily. She</textarea>
+    <div class="row">
+     <button class="go" id="go" disabled>Write</button>
+     <button id="stop" disabled>Stop</button>
+     <label for="temp">Randomness <span id="tempv">0.7</span></label>
+     <input type="range" id="temp" min="0" max="1.5" step="0.05" value="0.7">
+    </div>
+    <pre class="out" id="out" aria-live="polite"></pre>
+    <div class="verdict" id="verdict"></div>
+   </div>
+  </div>
+ </div>
+</header>
+
+<section class="band alt" id="results">
+ <div class="wrap">
+  <h2 id="r-title">What it learned</h2>
+  <p id="r-lede" class="mute">Results load with the page.</p>
+  <div class="figs" id="figs"></div>
+  <div class="grid2">
+   <div>
+    <h3>Bits per character on text it never saw</h3>
+    <p class="mute">How surprised the network is by each next character of held-out text; lower is better. All networks below were trained for the same number of steps on the same data.</p>
+    <div id="bits"></div>
+   </div>
+   <div>
+    <h3>Answers it gets exactly right</h3>
+    <p class="mute">Held-out problems, answered greedily (the single most likely character each time). Code counts as right only if it runs and returns the reference function's output on 20 inputs.</p>
+    <div id="acc"></div>
+   </div>
+  </div>
+  <h3>What it writes</h3>
+  <div id="samples"></div>
+ </div>
+</section>
+
+<section class="band" id="how">
+ <div class="wrap">
+  <h2>How a fly brain reads and writes</h2>
+  <div class="steps">
+   <div><h3>Letters arrive as smells</h3><p>Each character is a learned pattern of activity on the brain's 2,281 olfactory receptor neurons, the cells that normally carry odours from the antennae.</p></div>
+   <div><h3>Activity spreads through the real wiring</h3><p>Each neuron sums its inputs through the mapped connections, with signs set by its predicted neurotransmitter: GABA and glutamate inhibit, the rest excite. Three rounds of this per character.</p></div>
+   <div><h3>The answer leaves through descending neurons</h3><p>The 1,303 descending neurons, which in the living fly carry commands to the body, are read out to predict the next character.</p></div>
+   <div><h3>Training changes strengths only</h3><p>Backpropagation through time adjusts how strong each existing connection is, plus each neuron's threshold and speed. No connection is added, removed or flipped.</p></div>
+  </div>
+  <p class="mute" style="margin-top:18px" id="controls-note"></p>
+ </div>
+</section>
+
+<footer class="band alt">
+ <div class="wrap">
+  <p>Wiring and cell annotations: FlyWire, adult female fly brain, release 783 (Dorkenwald et al. 2024; Schlegel et al. 2024), from the unmodified copy of FlyWire's tables deposited by Betancourt and colleagues (Zenodo 10.5281/zenodo.23427197, CC BY 4.0). Neuron positions: the mean location of each neuron's synapses in FlyWire's synapse table (Zenodo 10.5281/zenodo.10676866, CC BY 4.0). Stories: TinyStories (Eldan and Li 2023). The sums, code and puzzles were generated for this experiment; one problem in ten is held out by a hash of the problem.</p>
+  <p id="foot-run"></p>
+ </div>
+</footer>
+
+<script src="brain.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d");
+const KINDS = {
+  story: { prompt: "Once upon a time, there was a little girl named Lily. She", temp: 0.7, n: 400, stop: "" },
+  math: { prompt: "22+49=", temp: 0, n: 6, stop: "\n" },
+  code: { prompt: "# multiply every number in xs by 3\ndef f(xs):\n", temp: 0, n: 220, stop: "" },
+  logic: { prompt: "Fay is taller than Ned. Ned is taller than Hal. Who is shortest? ", temp: 0, n: 10, stop: "\n" },
+};
+let NAMES = [], REL = [];                     // the puzzle vocabulary, from results.json (tasks.py)
+let kind = "story", brain = null, worker = null, jobId = 0, running = false;
+let pts = null, base = null, heat = null, img = null, prev = null, Wd = 0, Hd = 0, dirty = false;
+const PAD = 64;                                  // CSS pixels under the brain, for labels
+
+// ---------------- held-out check, the same hash as tasks.is_test in the training code
+async function heldOut(key) {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(key)));
+  return d[0] % 10 === 0;
+}
+function mathKey(p) {
+  const m = /^(\d+)([+\-*])(\d+)=$/.exec(p);
+  return m && { key: `('math', np.str_('${m[2]}'), ${+m[1]}, ${+m[3]})`, ans: String(m[2] === "+" ? +m[1] + +m[3] : m[2] === "-" ? +m[1] - +m[3] : +m[1] * +m[3]) };
+}
+function logicKey(p) {
+  const m = /^(\w+) is (\w+) than (\w+)\. (\w+) is \2 than (\w+)\. Who is (\w+)\? $/.exec(p);
+  if (!m) return null;
+  let x, y, z;
+  if (m[3] === m[4]) { x = m[1]; y = m[3]; z = m[5]; } else if (m[5] === m[1]) { x = m[4]; y = m[1]; z = m[3]; } else return null;
+  const r = REL.find((r) => r[0] === m[2]);
+  if (!r || (m[6] !== r[1] && m[6] !== r[2])) return null;
+  return { key: `('order', '${x}', '${y}', '${z}')`, ans: m[6] === r[1] ? x : z };
+}
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+async function anotherProblem() {
+  for (;;) {
+    let p, info;
+    if (kind === "math") {
+      const op = pick(["+", "+", "-", "*"]);
+      let a, b;
+      if (op === "*") { a = Math.floor(Math.random() * 13); b = Math.floor(Math.random() * 13); }
+      else { a = Math.floor(Math.random() * 100); b = Math.floor(Math.random() * 100); }
+      if (op === "-" && b > a) [a, b] = [b, a];
+      p = `${a}${op}${b}=`; info = mathKey(p);
+    } else {
+      const s = [...NAMES].sort(() => Math.random() - 0.5), [x, y, z] = s, r = pick(REL);
+      const f = [`${x} is ${r[0]} than ${y}.`, `${y} is ${r[0]} than ${z}.`];
+      if (Math.random() < 0.5) f.reverse();
+      p = `${f[0]} ${f[1]} Who is ${Math.random() < 0.5 ? r[1] : r[2]}? `; info = logicKey(p);
+    }
+    if (await heldOut(info.key)) return p;
+  }
+}
+
+// ---------------- drawing
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function rgb(c) { const e = document.createElement("i"); e.style.color = c; document.body.append(e); const m = getComputedStyle(e).color.match(/\d+/g).map(Number); e.remove(); return m; }
+function layout() {
+  if (!brain) return;
+  const w = cv.clientWidth, scale = Math.min(window.devicePixelRatio || 1, 1.5);
+  const { pos, has_pos, n } = brain;
+  let x0 = 65535, x1 = 0, y0 = 65535, y1 = 0;
+  for (let i = 0; i < n; i++) if (has_pos[i]) { const x = pos[2 * i], y = pos[2 * i + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (!(x1 > x0 && y1 > y0)) throw new Error("neuron positions are missing from brain.bin");
+  Wd = Math.round(w * scale); const s = (Wd - 8) / (x1 - x0); Hd = Math.round((y1 - y0) * s + 8 + PAD * scale);
+  cv.width = Wd; cv.height = Hd;
+  pts = new Int32Array(n).fill(-1);
+  const dens = new Float32Array(Wd * Hd);
+  for (let i = 0; i < n; i++) if (has_pos[i]) {
+    const px = Math.round((pos[2 * i] - x0) * s + 4), py = Math.round((pos[2 * i + 1] - y0) * s + 4);
+    pts[i] = py * Wd + px; dens[pts[i]] += 1;
+  }
+  const bg = rgb(css("--bg")), dot = rgb(css("--dot"));
+  base = new Uint8ClampedArray(Wd * Hd * 4);
+  for (let p = 0; p < Wd * Hd; p++) {
+    const a = 1 - Math.exp(-dens[p] / 3);
+    for (let k = 0; k < 3; k++) base[4 * p + k] = bg[k] + (dot[k] - bg[k]) * a;
+    base[4 * p + 3] = 255;
+  }
+  heat = new Float32Array(Wd * Hd);
+  img = ctx.createImageData(Wd, Hd);
+  labels(x0, y0, s, scale);
+  dirty = true;
+}
+function labels(x0, y0, s, scale) {
+  const { pos, group, n, meta } = brain, G = meta.groups, sum = {};
+  const at = (i) => [((pos[2 * i] - x0) * s + 4) / scale, ((pos[2 * i + 1] - y0) * s + 4) / scale];
+  const W = cv.clientWidth, H = cv.clientHeight, mid = W / 2;
+  for (let i = 0; i < n; i++) {
+    if (!brain.has_pos[i]) continue;
+    let g = G[group[i]];
+    const [x, y] = at(i);
+    if (g === "optic lobe") g = x < mid ? "optic lobe L" : "optic lobe R";
+    const t = (sum[g] ||= [0, 0, 0]);
+    t[0] += x; t[1] += y; t[2] += 1;
+  }
+  const c = (g) => sum[g] ? [sum[g][0] / sum[g][2], sum[g][1] / sum[g][2]] : null;
+  const ol = c("optic lobe L"), orr = c("optic lobe R"), orn = c("olfactory receptor"), dn = c("descending");
+  const top = 14, bot = H - PAD + 24, svg = [];
+  const text = (x, y, t, cls = "", anchor = "middle") => svg.push(`<text x="${x}" y="${y}" text-anchor="${anchor}" class="${cls}">${t}</text>`);
+  if (ol) text(ol[0], top, "Optic lobe", "b");
+  if (orr) text(orr[0], top, "Optic lobe", "b");
+  text(mid, top, "Central brain", "b");
+  if (orn) {
+    const lx = orn[0] + W * 0.08;
+    svg.push(`<line x1="${orn[0]}" y1="${orn[1]}" x2="${lx}" y2="${bot - 14}"/>`);
+    text(lx, bot, "Letters enter here:", "b", "start"); text(lx, bot + 16, "olfactory receptors", "", "start");
+  }
+  if (dn) {
+    const lx = dn[0] - W * 0.08;
+    svg.push(`<line x1="${dn[0]}" y1="${dn[1]}" x2="${lx}" y2="${bot - 14}"/>`);
+    text(lx, bot, "The answer leaves here:", "b", "end"); text(lx, bot + 16, "descending neurons", "", "end");
+  }
+  $("labs").innerHTML = svg.join("");
+}
+function draw() {
+  requestAnimationFrame(draw);
+  if (!dirty || !img) return;
+  dirty = false;
+  const d = img.data, red = rgb(css("--red"));
+  let live = false;
+  for (let p = 0, q = 0; p < heat.length; p++, q += 4) {
+    const h = heat[p];
+    if (h > 0.004) {
+      live = true;
+      const a = Math.min(1, h);
+      d[q] = base[q] + (red[0] - base[q]) * a; d[q + 1] = base[q + 1] + (red[1] - base[q + 1]) * a; d[q + 2] = base[q + 2] + (red[2] - base[q + 2]) * a; d[q + 3] = 255;
+      heat[p] = h * 0.82;
+    } else { d[q] = base[q]; d[q + 1] = base[q + 1]; d[q + 2] = base[q + 2]; d[q + 3] = 255; heat[p] = 0; }
+  }
+  ctx.putImageData(img, 0, 0);
+  if (live) dirty = true;
+}
+function pulse(act) {
+  if (!pts) return;
+  if (prev) {
+    for (let i = 0; i < act.length; i++) {
+      const p = pts[i];
+      if (p < 0) continue;
+      const dlt = Math.abs(act[i] - prev[i]) / 255 * 6;
+      if (dlt > heat[p]) heat[p] = dlt;
+      if (dlt > 0.25) { const r = p + 1, u = p + Wd; if (dlt > heat[r]) heat[r] = dlt; if (dlt > heat[u]) heat[u] = dlt; if (dlt > heat[u + 1]) heat[u + 1] = dlt; }
+    }
+  }
+  prev = act;
+  dirty = true;
+}
+
+// ---------------- writing
+const out = $("out");
+function clean(s) {
+  return [...s.replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\t/g, "    ")].filter((c) => brain.index.has(c) && c !== brain.meta.chars[brain.meta.bos]).join("");
+}
+function setKind(k) {
+  kind = k;
+  for (const j of Object.keys(KINDS)) $("k-" + j).setAttribute("aria-pressed", j === k);
+  $("prompt").value = KINDS[k].prompt; $("temp").value = KINDS[k].temp; $("tempv").textContent = KINDS[k].temp;
+  $("another").disabled = !(k === "math" || k === "logic");
+  $("verdict").textContent = "";
+}
+let cursor = null, wrote = "";
+function write() {
+  if (!brain) return;
+  const prompt = clean($("prompt").value), K = KINDS[kind];
+  out.textContent = "";
+  const p = document.createElement("span"); p.className = "p"; out.append(p);
+  const g = document.createElement("span"); g.className = "g"; out.append(g);
+  cursor = document.createElement("span"); cursor.className = "cur"; cursor.textContent = " "; out.append(cursor);
+  wrote = ""; prev = null; $("verdict").textContent = "";
+  jobId += 1; running = true; $("go").disabled = true; $("stop").disabled = false;
+  out._p = p; out._g = g;
+  const isTask = !!(mathKey(prompt) || logicKey(prompt));
+  worker.postMessage({ type: "write", id: jobId, prompt, n: isTask ? 8 : K.n, temperature: +$("temp").value, seed: jobId * 7919, stop: isTask ? "\n" : K.stop });
+}
+function finished(why) {
+  running = false; $("go").disabled = false; $("stop").disabled = true;
+  if (cursor) cursor.remove();
+  verdict(why);
+}
+async function verdict(why) {
+  const prompt = clean($("prompt").value), info = mathKey(prompt) || logicKey(prompt), got = wrote.replace(/\n$/, "");
+  const V = $("verdict");
+  if (!info) { V.textContent = why === "end of text" ? "The brain ended the text here." : ""; return; }
+  const held = await heldOut(info.key);
+  V.replaceChildren();
+  const b = document.createElement("b");
+  b.textContent = got === info.ans ? "Right." : `Wrong; the answer is ${info.ans}.`;
+  V.append(b, document.createTextNode(held ? " This problem was held out: the brain never saw it in training." : " This problem is in the training pool, so the brain may have seen it."));
+}
+
+// ---------------- results
+function rows(list, max, fmt) {
+  return `<div class="bars">${list.map(([lab, v, me]) => `<div class="r${me ? " me" : ""}"><span>${lab}</span><span class="t"><i style="width:${Math.max(0.5, 100 * v / max)}%"></i></span><span class="v">${fmt(v)}</span></div>`).join("")}</div>`;
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
+async function results() {
+  const R = await (await fetch("results.json")).json();
+  $("r-title").textContent = R.title;
+  $("r-lede").textContent = R.lede;
+  $("figs").innerHTML = R.figures.map((f) => `<div><span class="big">${esc(f.value)}</span><span>${esc(f.label)}</span></div>`).join("");
+  const M = R.models, D = R.domains;
+  $("bits").innerHTML = D.map((d) => `<p style="margin:14px 0 0;font-weight:600">${esc(d.label)}</p>` +
+    rows(M.filter((m) => m.bits[d.key] != null).map((m) => [esc(m.label), m.bits[d.key], m.me]), Math.max(...M.map((m) => m.bits[d.key] || 0)), (v) => v.toFixed(2))).join("");
+  $("acc").innerHTML = R.tasks.map((t) => `<p style="margin:14px 0 0;font-weight:600">${esc(t.label)}</p>` +
+    rows(M.filter((m) => m[t.key] != null).map((m) => [esc(m.label), 100 * m[t.key], m.me]), 100, (v) => v.toFixed(0) + "%")).join("");
+  $("samples").innerHTML = R.samples.map((s) => `<p class="mute" style="margin:0">${esc(s.label)}</p><div class="samp">${esc(s.text)}</div>`).join("");
+  $("controls-note").textContent = R.controls;
+  $("foot-run").textContent = R.footer;
+  NAMES = R.vocab.names; REL = R.vocab.rel;
+}
+
+// ---------------- start
+for (const k of Object.keys(KINDS)) $("k-" + k).onclick = () => setKind(k);
+$("another").onclick = async () => { $("prompt").value = await anotherProblem(); $("verdict").textContent = ""; };
+$("another").disabled = true;
+$("temp").oninput = () => { $("tempv").textContent = $("temp").value; };
+$("go").onclick = write;
+$("stop").onclick = () => { worker.postMessage({ type: "stop" }); finished("stopped"); };
+results().catch((e) => { $("r-lede").textContent = "Could not load the results: " + e.message; });
+worker = new Worker("worker.js");
+worker.onmessage = (e) => {
+  const m = e.data;
+  if (m.type === "progress") {
+    $("status").textContent = `Loading the brain: ${(m.got / 1e6).toFixed(1)}` + (m.total ? ` of ${(m.total / 1e6).toFixed(1)} MB` : " MB");
+    $("loadfill").style.width = m.total ? Math.min(100, 100 * m.got / m.total) + "%" : "0";
+  }
+  else if (m.type === "ready") {
+    brain = { ...m, n: m.meta.n, index: new Map([...m.meta.chars].map((c, i) => [c, i])) };
+    $("loadbar").remove();
+    $("status").textContent = `${m.meta.n.toLocaleString("en-US")} neurons, ${m.meta.nnz.toLocaleString("en-US")} connections, seen from the front. Red marks neurons whose activity changed with the latest character.`;
+    $("go").disabled = false;
+    $("trained").textContent = `This copy of the brain was trained for ${m.meta.step.toLocaleString("en-US")} steps, on ${(m.meta.chars_seen / 1e6).toFixed(1)} million characters of text.`;
+    layout();
+    const ro = new ResizeObserver(layout); ro.observe($("brainbox"));
+  } else if (m.type === "char") {
+    if (m.id !== jobId) return;
+    pulse(m.act);
+    if (m.kind === "read") out._p.textContent += m.ch;
+    else { out._g.textContent += m.ch; wrote += m.ch; }
+    out.scrollTop = out.scrollHeight;
+  } else if (m.type === "end") { if (m.id === jobId && running) finished(m.why); }
+  else if (m.type === "error") { $("status").textContent = "Error: " + m.message; finished("error"); }
+};
+worker.postMessage({ type: "load", url: "brain.bin" });
+requestAnimationFrame(draw);
+}
+</script>
+</body>
+</html>

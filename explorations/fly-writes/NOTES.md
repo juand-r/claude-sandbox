@@ -79,3 +79,20 @@ connections, the safer value for a long run. Gradient norms 2 to 8, clipped to 1
 wirings) to free the processor. Through block 2, the random graph and the
 degree-preserving shuffle beat the real wiring as frozen reservoirs (descending readout,
 leak 0.5: random 2.68, degree 2.70, counts-shuffled 3.05, fly 3.07 bits per letter).
+
+Held-out split detail: the hash key for arithmetic is repr(("math", op, a, b)) where op
+is a numpy string, so the hashed text is "('math', np.str_('+'), 37, 48)" (numpy 2.5).
+Logic keys use plain strings: "('order', 'Fay', 'Ned', 'Hal')", "('syll', 'wug', 'gar',
+'Ned')". Harmless, but the web page must hash exactly this text to say whether a sum
+was held out.
+
+Provenance check (18:40): Zenodo 23427197, where the fafb_*.csv.gz tables came from, is
+not a FlyWire release. It is the data deposit of Betancourt, Varanasi, Clark and Lynn,
+"Heavy-tailed connections support robust neural communication" (2026), which says it
+holds the unmodified FlyWire FAFB tables (Dorkenwald et al. 2024; Schlegel et al. 2024),
+accessed March 2025. The neuron count, 139,255, matches FlyWire release 783. The
+synapse positions come from FlyWire's own Zenodo record 10676866 (version 783.0).
+
+18:56 Fairness fix before the GRU control runs: its output bias now starts at the log
+letter frequencies, as the fly's readout bias does (gru.py, train.py). GRU parameter
+count at hidden 1000: 3,394,097 (fly trainable: 3,326,768).

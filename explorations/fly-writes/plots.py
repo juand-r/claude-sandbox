@@ -1,0 +1,146 @@
+"""Figures for the report, from the run logs. Writes docs/fig/*.pdf (and .png).
+
+usage: plots.py [curves] [grid] [tasks] [brain]   (default: all)
+"""
+import json, os, sys
+import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+OUT = "docs/fig"
+os.makedirs(OUT, exist_ok=True)
+# categorical slots 1-4 of the validated reference palette (light), in fixed order
+RUNS = [("fly", "fly wiring", "#257de0"), ("degree", "shuffled wiring", "#f47230"),
+        ("frozen", "fly wiring, frozen", "#00b894"), ("gru", "GRU", "#f2a600")]
+INK, MUTE, GRID = "#191919", "#666666", "#e7e7e7"
+DOMAINS = [("story", "stories"), ("math", "sums"), ("code", "Python code"), ("logic", "logic puzzles")]
+plt.rcParams.update({"font.size": 9, "axes.edgecolor": "#c2c2c2", "axes.labelcolor": MUTE, "xtick.color": MUTE,
+                     "ytick.color": MUTE, "axes.spines.top": False, "axes.spines.right": False, "font.family": "DejaVu Sans"})
+
+
+def jl(path):
+    return [json.loads(l) for l in open(path)] if os.path.exists(path) else []
+
+
+def save(fig, name):
+    for ext in ("pdf", "png"):
+        fig.savefig(f"{OUT}/{name}.{ext}", bbox_inches="tight", dpi=200)
+    plt.close(fig)
+    print("wrote", name)
+
+
+def unigram_bits():
+    """Held-out bits per character of the letter-frequency model (the untrained readout)."""
+    r = jl("runs/fly/eval.jsonl")
+    assert r and r[0]["step"] == 0, "fly eval at step 0 is the letter-frequency baseline"
+    return r[0]["bits"]
+
+
+def curves():
+    """Held-out bits per character against characters seen, one panel per domain."""
+    base = unigram_bits()
+    fig, axs = plt.subplots(1, 4, figsize=(10, 2.6), sharex=False)
+    for ax, (d, title) in zip(axs, DOMAINS):
+        for run, label, c in RUNS:
+            r = [x for x in jl(f"runs/{run}/eval.jsonl") if x["step"] > 0]
+            if not r:
+                continue
+            x = [e["chars"] / 1e6 for e in r]
+            y = [e["bits"][d] for e in r]
+            ax.plot(x, y, color=c, lw=2, label=label)
+            ax.annotate(f"{y[-1]:.2f}", (x[-1], y[-1]), xytext=(3, 0), textcoords="offset points", va="center",
+                        fontsize=7.5, color=INK)
+        ax.axhline(base[d], color=MUTE, lw=1, ls=(0, (3, 3)))
+        ax.set_title(title, color=INK, fontsize=10, loc="left")
+        ax.set_xlabel("million characters trained")
+        ax.grid(axis="y", color=GRID, lw=0.6)
+        ax.set_ylim(bottom=0)
+    axs[0].set_ylabel("bits per character (held out)")
+    axs[0].text(0.02, base["story"], "letter frequencies", color=MUTE, fontsize=7.5, va="bottom",
+                transform=axs[0].get_yaxis_transform())
+    h, l = axs[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="upper center", ncol=4, frameon=False, bbox_to_anchor=(0.5, 1.08))
+    save(fig, "curves")
+
+
+def grid():
+    """The first experiment: frozen reservoir, linear readout, King James text."""
+    rows = jl("results.jsonl")
+    keys = [("fly", "fly\nwiring"), ("degree", "partners\nshuffled"), ("counts", "strengths\nshuffled"), ("random", "random\ngraph")]
+    colors = ["#257de0", "#9a9a9a", "#9a9a9a", "#9a9a9a"]              # the fly highlighted; controls named on the axis
+    fig, axs = plt.subplots(1, 2, figsize=(8.5, 2.8), sharey=True)
+    for ax, leak in zip(axs, (0.5, 0.8)):
+        for j, (ro, hatch, lab) in enumerate([("descending", None, "readout: 1,303 descending neurons"),
+                                              ("wide", "////", "readout: 4,000 random neurons")]):
+            vals = []
+            for w, _ in keys:
+                v = [r["val"] for r in rows if r["wiring"] == w and r["readout"] == ro and r["gain"] == 3.0 and r["leak"] == leak]
+                vals.append(v[-1] if v else np.nan)
+            xs = np.arange(len(keys)) + (j - 0.5) * 0.38
+            ax.bar(xs, vals, width=0.36, color=colors, hatch=hatch,
+                   edgecolor="white", lw=0.6, label=lab)
+            for x, v in zip(xs, vals):
+                if np.isfinite(v):
+                    ax.text(x, v + 0.03, f"{v:.2f}", ha="center", fontsize=7, color=INK)
+        ax.set_xticks(range(len(keys)), [k[1] for k in keys])
+        ax.set_title(f"leak {leak}", color=INK, fontsize=10, loc="left")
+        for k, (w, _) in enumerate(keys):
+            if not any(r["wiring"] == w and r["gain"] == 3.0 and r["leak"] == leak for r in rows):
+                ax.text(k, 0.15, "not run", ha="center", fontsize=7.5, color=MUTE)
+        ax.set_ylim(0, 3.5)
+        ax.grid(axis="y", color=GRID, lw=0.6)
+    axs[0].set_ylabel("bits per letter (validation)")
+    h, l = axs[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="upper center", ncol=2, frameon=False, bbox_to_anchor=(0.5, 1.1))
+    save(fig, "grid")
+
+
+def task_bars(step):
+    """Exact answers at a matched step, per model."""
+    items = [("math", "sums"), ("logic", "logic puzzles"), ("code_runs", "code that runs"), ("code_correct", "code that is correct")]
+    fig, ax = plt.subplots(figsize=(8, 2.6))
+    for j, (run, label, c) in enumerate(RUNS):
+        r = [x for x in jl(f"runs/{run}/eval.jsonl") if x["step"] == step and "math" in x]
+        if not r:
+            continue
+        v = [100 * r[-1][k] for k, _ in items]
+        xs = np.arange(len(items)) + (j - 1.5) * 0.2
+        ax.bar(xs, v, width=0.18, color=c, edgecolor="white", lw=0.6, label=label)
+        for x, y in zip(xs, v):
+            ax.text(x, y + 1, f"{y:.0f}", ha="center", fontsize=7, color=INK)
+    ax.set_xticks(range(len(items)), [i[1] for i in items])
+    ax.set_ylabel(f"% of held-out problems\n(step {step:,})")
+    ax.set_ylim(0, 105)
+    ax.grid(axis="y", color=GRID, lw=0.6)
+    ax.legend(frameon=False, ncol=4, loc="upper center", bbox_to_anchor=(0.5, 1.18))
+    save(fig, f"tasks_{step}")
+
+
+def brain():
+    """Neuron positions (frontal view) coloured by group, with inputs and outputs marked."""
+    import pandas as pd
+    P = np.load("data/positions.npz", allow_pickle=True)
+    nr = pd.read_pickle("data/neurons.pkl")
+    xy = P["xyz"][:, :2] / 1000                                   # micrometres
+    sc = nr.super_class.fillna("")
+    orn = ((nr["class"] == "olfactory") & (nr.flow == "afferent")).to_numpy()
+    dn = (sc == "descending").to_numpy()
+    fig, ax = plt.subplots(figsize=(8, 4))
+    ax.scatter(xy[:, 0], xy[:, 1], s=0.05, c="#b0b0b0", lw=0, rasterized=True)
+    ax.scatter(xy[orn, 0], xy[orn, 1], s=1.2, c="#257de0", lw=0, rasterized=True, label=f"inputs: {orn.sum():,} olfactory receptor neurons")
+    ax.scatter(xy[dn, 0], xy[dn, 1], s=1.2, c="#ec4647", lw=0, rasterized=True, label=f"outputs: {dn.sum():,} descending neurons")
+    ax.invert_yaxis()
+    ax.set_aspect("equal")
+    ax.axis("off")
+    ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, -0.12), ncol=2, markerscale=6)
+    save(fig, "brain")
+
+
+if __name__ == "__main__":
+    what = sys.argv[1:] or ["curves", "grid", "tasks", "brain"]
+    for w in what:
+        if w == "tasks":
+            task_bars(2000)
+        else:
+            globals()[w]()

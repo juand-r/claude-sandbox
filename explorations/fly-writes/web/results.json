@@ -1,0 +1,105 @@
+{
+ "title": "What it learned",
+ "lede": "Measured on held-out stories and problems after 0 training steps (0.0 million characters). The controls were trained the same way for 2,000 steps.",
+ "figures": [],
+ "domains": [
+  {
+   "key": "story",
+   "label": "Stories"
+  },
+  {
+   "key": "math",
+   "label": "Sums"
+  },
+  {
+   "key": "code",
+   "label": "Python code"
+  },
+  {
+   "key": "logic",
+   "label": "Logic puzzles"
+  }
+ ],
+ "tasks": [
+  {
+   "key": "math",
+   "label": "Sums, e.g. 37+48="
+  },
+  {
+   "key": "logic",
+   "label": "Logic puzzles, e.g. who is tallest?"
+  },
+  {
+   "key": "code_correct",
+   "label": "Python functions that work"
+  }
+ ],
+ "models": [
+  {
+   "label": "Letter frequencies only",
+   "me": false,
+   "run": "unigram",
+   "bits": {
+    "story": 4.792187481777358,
+    "math": 6.130926387401661,
+    "code": 4.852983951650083,
+    "logic": 5.07142280333831
+   }
+  }
+ ],
+ "samples": [],
+ "controls": "Controls: the shuffled wiring keeps every neuron's number of inputs and outputs and the signs, but connects them at random; the frozen fly keeps its initial strengths and trains only the readout; the GRU is an ordinary recurrent network with about as many trained numbers as the fly brain.",
+ "trained": "Trained for 0 steps (0.0 million characters) on four processor cores.",
+ "footer": "Code, training logs and a full report with the methods and caveats accompany this page.",
+ "vocab": {
+  "names": [
+   "Ann",
+   "Bob",
+   "Cal",
+   "Dan",
+   "Eve",
+   "Fay",
+   "Gus",
+   "Hal",
+   "Ivy",
+   "Jo",
+   "Kim",
+   "Lee",
+   "Max",
+   "Ned",
+   "Ola",
+   "Pam",
+   "Ray",
+   "Sue",
+   "Tom",
+   "Uma",
+   "Vic",
+   "Wes",
+   "Zoe",
+   "Amy",
+   "Ben"
+  ],
+  "rel": [
+   [
+    "taller",
+    "tallest",
+    "shortest"
+   ],
+   [
+    "older",
+    "oldest",
+    "youngest"
+   ],
+   [
+    "faster",
+    "fastest",
+    "slowest"
+   ],
+   [
+    "heavier",
+    "heaviest",
+    "lightest"
+   ]
+  ]
+ }
+}

@@ -8,10 +8,13 @@ from model import V, BOS, decode
 
 
 class GRUNet:
-    def __init__(self, hidden=1000, B=32, seed=0):
+    def __init__(self, hidden=1000, B=32, seed=0, unigram=None):
         torch.manual_seed(seed)
         self.cell = torch.nn.GRUCell(V, hidden)
         self.out = torch.nn.Linear(hidden, V)
+        if unigram is not None:                     # start the output bias at letter frequencies, as in FlyNet
+            with torch.no_grad():
+                self.out.bias.copy_(torch.log(torch.as_tensor(unigram, dtype=torch.float32) + 1e-6))
         self.p = {"cell_" + k: v for k, v in self.cell.named_parameters()} | {"out_" + k: v for k, v in self.out.named_parameters()}
         self.B, self.hidden = B, hidden
         self.state = torch.zeros(B, hidden)

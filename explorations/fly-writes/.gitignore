@@ -9,3 +9,5 @@ data/
 runs/**/*.pt
 runs/*.stdout
 trash/
+web/brain.bin
+web/check.json

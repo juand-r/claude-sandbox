@@ -45,25 +45,37 @@ puzzles. Then:
 
 ## Compute budget (4 cores, no GPU; ~4.3 s per training step of 2,560 characters)
 
-| when (approx.) | run |
+Revised 19:15 (what actually happened, then the estimate for the rest):
+
+| when | run |
 |---|---|
-| 18:15 | learning-rate test (3 x 4 minutes) |
-| 18:30 to 21:00 | fly, steps 0 to milestone M (2.5 h) |
-| 21:00 to 23:30 | shuffled wiring, steps 0 to M |
-| 23:30 to 01:30 | GRU control, same characters as the full fly run |
-| 01:30 to 02:15 | frozen fly, readout only, M steps |
-| 02:15 to 14:30 | fly resumes from M to the end, learning rate decays at the end |
-| 14:30 to 17:00 | final tests, samples, figures, report (PDF), page |
+| 18:00 to 18:20 | two learning-rate tests; readout fixed (normalised, frequency start, own rates) |
+| 18:21 to ~21:00 | fly, steps 0 to M = 2000 (`night.sh`, replaced by `night2.sh` at 18:24) |
+| ~21:00 to ~23:40 | shuffled wiring (degree-preserving), steps 0 to M |
+| ~23:40 to ~00:40 | GRU: learning-rate check (2 x 300 steps), then steps 0 to M |
+| ~00:40 to ~01:30 | frozen fly, readout only, steps 0 to M |
+| ~01:30 to ~13:30 | fly resumes from M to 11,000; learning rate decays over the last 2,200 steps |
+| ~13:30 to 17:00 | final tests, figures, report PDF, page update; the paused grid finishes |
+
+The fly's final step count can still be cut (restart with a smaller `--steps`) any time
+before the decay begins at step 8,800, if the schedule slips.
 
 ## Steps
 
-- [x] Data downloaded (FlyWire tables: Zenodo 23427197, CC-BY 4.0; TinyStories V2)
+- [x] Data downloaded (FlyWire FAFB tables, release 783, from the Betancourt et al. deposit,
+      Zenodo 23427197, CC BY 4.0; TinyStories V2; synapse positions, Zenodo 10676866, md5 checked)
 - [x] Signed connection matrix (`build.py`), checked against the raw table counts
-- [x] Frozen-brain experiment (`run.py`, `grid.sh`)
+- [x] Frozen-brain experiment (`run.py`, `grid.sh`); cut to two blocks, rest paused
 - [x] Training kernels (`flycore.cpp`); gradients checked against PyTorch autograd (`test_model.py`)
 - [x] Tasks and held-out split (`tasks.py`), evaluation (`evaluate.py`), training loop (`train.py`)
-- [x] GRU control (`gru.py`)
-- [ ] Learning-rate test
-- [ ] Main run, controls
-- [ ] Prior art read in full (research workflow, running)
-- [ ] Report (PDF), interactive page with the brain writing
+- [x] GRU control (`gru.py`); output bias now starts at letter frequencies like the fly's
+- [x] Learning-rate test (NOTES 18:00-18:20)
+- [ ] Main run (running), controls (queued in `night2.sh`)
+- [x] Neuron positions (`positions.py`: mean synapse location; 280 neurons have none)
+- [x] Browser version of the brain (`web/brain.js`, `web/worker.js`): matches numpy to 3e-6
+      in log-probability; float16 weights change log p by at most 3e-3
+- [x] Page drafted and created as a private artifact (early brain)
+- [ ] Page: final brain, results, samples; decide whether to re-encode brain.bin so a
+      public link works (the server does not serve .bin files to public visitors)
+- [ ] Prior art read in full (research workflow, running) -> docs/prior_art.md
+- [ ] Report: methods drafted (`docs/methods.tex`); results, figures (`plots.py`), PDF

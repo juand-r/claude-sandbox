@@ -53,7 +53,7 @@ def log(name, rec):
 # ---------------------------------------------------------------- model and data
 if args.model == "gru":
     from gru import GRUNet
-    net = GRUNet(hidden=args.hidden, B=args.B, seed=args.seed)
+    net = GRUNet(hidden=args.hidden, B=args.B, seed=args.seed, unigram=tasks.unigram())
     info = {}
 else:
     W, nr = load(args.min_syn)
@@ -129,6 +129,7 @@ def evaluate_now(full):
                 f.write(f"{p}{g}\n   [reference]\n{ref}\n")
             for s in show["stories"]:
                 f.write(s + "\n---\n")
+        log("samples.jsonl", {"step": step, "chars": chars_seen, "show": show})
     else:
         res = {"bits": evaluate.bits_per_char(net, docs)}
     rec = {"step": step, "chars": chars_seen, "hours": t_used / 3600, **res, "eval_sec": round(time.time() - t, 1)}

@@ -1,1 +1,2 @@
 18:21 fly: steps 0 to 2000
+18:24 night.sh replaced by night2.sh (GRU control now stops at M too); fly part 1 continues as pid 8625
