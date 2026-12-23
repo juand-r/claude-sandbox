@@ -21,6 +21,8 @@ import torch.nn as nn
 
 from . import gravity as gr
 
+INIT_MASS = 0.3         # initial mass of every body
+
 
 class NewtonianLM(nn.Module):
     def __init__(self, vocab, ctx_len=64, K=8, n_steps=8, dt=0.25, eps=0.5, spacing=1.0, seed=0):
@@ -29,7 +31,7 @@ class NewtonianLM(nn.Module):
         self.ctx_len, self.K, self.n_steps, self.dt, self.eps = ctx_len, K, n_steps, dt, eps
         self.Q = nn.Parameter(torch.randn(vocab, K, 3, generator=g) * 0.7)
         self.V = nn.Parameter(torch.zeros(vocab, K, 3))
-        self.log_M = nn.Parameter(torch.full((vocab, K), math.log(0.3)))
+        self.log_M = nn.Parameter(torch.full((vocab, K), math.log(INIT_MASS)))
         P = torch.zeros(ctx_len, 3)
         P[:, 0] = torch.arange(ctx_len) * spacing          # tokens launched along a line
         self.P = nn.Parameter(P)

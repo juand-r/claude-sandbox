@@ -429,3 +429,21 @@ trash/queue_before_drop_0342.txt).
 Added lm_softmax_s1 and lm_grav_rv_s1 (seed 1; validation windows are fixed by their own seed,
 so the evaluation set is identical) to measure seed-to-seed variation for the headline LM
 comparison.
+
+## 03:51 UTC: loss by position (how much history the LMs use)
+
+experiments/loss_by_position.py evaluates a run on train_lm's validation windows (seed 1234,
+40 x 32 windows) and records the mean loss at each window position; its overall mean matches
+final_val_loss to 1e-4 (asserted; matched to 4 decimals for all four runs). Old configs lack
+later options (law); filled from train_lm.get_args() defaults, which equal the old behaviour.
+Binned by history h = position + 1 (1, 2, 3, 4, 5-8, 9-16, 17-32, 33-64, 65-128):
+  softmax     2.593 2.156 1.907 1.724 1.632 1.542 1.555 1.537 1.549
+  grav rv     2.589 2.193 1.947 1.840 1.799 1.720 1.733 1.720 1.726
+  grav nbody  2.582 2.247 2.016 1.939 1.928 1.889 1.891 1.874 1.876
+  grav restr  2.585 2.215 2.087 1.988 2.000 1.929 1.916 1.902 1.913
+  n-gram at h = 1..5: 2.482 2.046 1.779 1.750 1.979
+Findings: no model improves beyond the 9-16 bin; count models beat all trained models at
+h <= 3 (my guess: short histories are 3/128 of training predictions); gap softmax vs grav rv
+grows with history: 0.04 at h = 2-3, 0.12 at h = 4, ~0.18 from h = 9. Per-position noise
+about +-0.04 (one position over 1,280 windows), smaller in wide bins.
+Figure docs/figures/lm_history.png; report 6.2 updated.
