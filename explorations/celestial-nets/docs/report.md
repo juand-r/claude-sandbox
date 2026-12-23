@@ -633,6 +633,15 @@ could be at best a bigram model (2.482 nats per character). Any improvement over
 loss must come from gravity carrying information from earlier characters. The model has
 7,209 learned numbers.
 
+It was trained for the same 3,000 steps with the same schedule shape as the transformers, but
+with three differences: a ten times larger peak learning rate ($10^{-2}$), which I set by hand
+for a model this small and did not tune; no weight decay, which would pull every body towards
+the origin; and windows of 64 characters instead of 128, because the cost grows with the
+square of the number of bodies. It therefore saw half as many training characters (6.1 million), and its validation
+loss is measured on 64-character windows. Positions early in a window have little context,
+so this measurement is somewhat less favourable than the transformers' 128-character windows.
+The comparison with the n-gram models is unaffected.
+
 TODO: result and sample.
 
 ## 6.5 Samples

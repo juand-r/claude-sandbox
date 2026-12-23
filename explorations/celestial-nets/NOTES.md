@@ -383,3 +383,14 @@ Also verified by web search (abstract level): Wright 2022 (optical, mechanical, 
 fixed "acoustic"), Haber & Ruthotto 2017/2018, Jin 2020, Xu 2022, Gomez 2017, Liu 2022,
 Lipman 2022, Ho & Salimans 2022, Geshkovski 2023, Kang 2023, Latifi Jebelli 2026
 (arXiv 2607.13295), Zhang 2026 (arXiv 2603.04805).
+
+## 03:16 UTC: reflection
+
+Errors so far today, all caught by checking rather than by luck: a misattributed citation
+(MacKay for Maclaurin), an inferred cause of death for a run, an assumed default
+(sample_steps), a test that tested its own formula, a wrong reading of two papers' update
+rules, and two statements about seed variation that I never measured. Common cause: writing
+from memory or from inference at the moment of writing. Fix in practice: (1) the rule from
+02:00 (look up at the moment of writing), (2) a claims audit as a separate pass before the
+final PDF (added to PLAN.md), (3) for any claim about another paper's content beyond its
+abstract, read the relevant section first or drop the claim.

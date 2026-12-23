@@ -54,27 +54,24 @@ integrator. Celestial-mechanics tools that become network components:
 
 Legend: [x] done, [~] in progress (see Status below), [ ] not started.
 
-## Status (updated 02:01 UTC Dec 23)
+## Status (updated 03:20 UTC Dec 23)
 
-- 01:33 container restart killed every job. Since then all trainers checkpoint and resume
-  exactly (tested), and the queue reruns interrupted jobs. See NOTES 01:39.
-- P2: main model 97.12% (test particles), 97.08% (interacting); field control 91.89%.
-  Queued: reservoir, flight time T = 1 and 2, moons, H = 16/32/128, Fashion-MNIST.
-  Analysis (FTLE done, launch precision, probe importance) running.
-- P3: softmax 1.566 vs gravity (restricted + values) 1.740 nats/char. Running: N-body.
-  Queued: restricted, Hamiltonian, Newtonian (Level 0), normalised, Gauss law.
-- P4: queued (ViT MNIST x3, CIFAR x2).
-- P5: Level 0 star generator (128 stars, 4000 steps) running; restarted from its step-250
-  checkpoint so that all generators sample with 20 steps. Comparisons queued.
-- P6: particle-mesh done and tested; reversible benchmark now also measures reconstruction
-  error; both benchmarks queued last.
-- P7: page now has the generator panel (pilot model) and is checked against PyTorch; artifact
-  updated. Rebuild with the main generator when it finishes.
-- P8: report restructured by deliverable (summary, building blocks, classifiers, generators,
-  language models, engineering, related work, limitations, appendices); PDF build works
-  (docs/build_pdf.sh). Figure 1 made. TODOs mark the pending numbers.
-- Hedge on the deadline: the check-in time "5:30" is read as 17:30 US Central (23:30 UTC),
-  but a complete first draft of the report is due by about 10:30 UTC in case it is earlier.
+- P2: main model 97.12%, interacting 97.08%, field control 91.89%. dt/4 changes exactly one
+  test prediction for both models (counted). Probe read-out along the flight: 91.7% at
+  t = 0.5 rising to 96.9% at t = 2.5 (Figure 2). Queued: reservoir, T = 1 and 2, moons,
+  H = 16/32/128, Fashion-MNIST, second seed.
+- P3: softmax 1.566, gravity restricted + values 1.740, gravity N-body 1.890 nats/char.
+  Running: restricted (8 heads). Queued: Level 0 (next), Hamiltonian, normalised, Gauss law.
+- P4: queued after the generator comparisons (ViT MNIST softmax / grav rv, then CIFAR).
+- P5: main star generator at step 1000 of 4000 (4.3 s/step, done about 07:00). Comparisons
+  (softmax, grav rv, Hamiltonian) queued next.
+- P6: benchmarks moved up, after the MNIST ViTs.
+- P7: page has a third band for the Level 0 language model (checked against PyTorch to
+  1e-14 with the smoke model); hidden until the trained model exists.
+- P8: fact-check pass of the whole draft done up to Section 9 (see NOTES 03:13-03:16 for the
+  corrections). Remaining: fill TODOs from runs, figures, final revision passes, PDF.
+- [ ] Claims audit before the final PDF: every sentence with a number, a citation or a
+  "because" is checked against its source file or paper; unmeasured things say "not measured".
 
 ## Rules for myself
 
