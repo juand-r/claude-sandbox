@@ -103,7 +103,8 @@ void main() {
   float a = max(s.rough * s.rough, 0.002);
   float sh = 0.0;
   if (s.model == MODEL_FOLIAGE || nl > 0.0) {
-    sh = sunShadow(rel, s.model == MODEL_FOLIAGE ? l : n, dist, noise, SHADOW_TAPS);
+    // far crowns are drawn on a smooth hull; extra tells how deep behind it a leaf lies, so that shadows on it are broken up like on real leaves
+    sh = sunShadow(s.model == MODEL_FOLIAGE ? rel - v * (s.extra * LEAF_DEPTH) : rel, s.model == MODEL_FOLIAGE ? l : n, dist, noise, SHADOW_TAPS);
     vec2 cu = (world.xz + l.xz / max(l.y, 0.08) * (1400.0 - world.y)) * uCloudMap.z + uCloudMap.xy;
     sh *= mix(1.0, texture(tCloudShadow, cu).r, uCloudMap.w);
   }
@@ -115,6 +116,7 @@ void main() {
   // light of the sky, less in narrow streets; what the sunlit street throws back
   vec3 amb = skyIrradiance(n) * sky, ground = skyIrradiance(vec3(0, 1, 0)) * sky + uSunCol.rgb * max(l.y, 0.0) * mix(0.25, 0.8, sky);
   amb += ground * 0.17 * (0.5 - 0.5 * n.y) + ground * 0.05 * (1.0 - sky);
+  if (s.model == MODEL_FOLIAGE) amb += 0.8 * (skyIrradiance(-n) * sky + ground * 0.17 * (0.5 + 0.5 * n.y));    // what falls on the other side of a leaf comes through
   vec3 multi = max(vec3(ao), ((ao * (2.0404 * s.albedo - 0.3324) + (-4.7951 * s.albedo + 0.6417)) * ao + (2.7552 * s.albedo + 0.6903)) * ao);
   c += diff * amb * multi;
   // reflections

@@ -11,6 +11,7 @@ import { Trunks } from './tree_trunks.js';
 import * as S from './tree_shaders.js';
 
 const BLOCK = 64;                                                  // trees in one instance of the far draw
+const DOME = [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4], FLAT = [0, 1, 2, 0, 2, 3];   // corners of a far tree in the picture and in a shadow map
 const ROW = 1024;                                                  // trees in a row of the table on the graphics chip
 const ROWS = { low: 192, medium: 320, high: 512, ultra: 768 };
 const PIXELS = [430, 125];                                         // height of a tree in the picture (pixels) at which the light mesh and the picture take over
@@ -29,6 +30,7 @@ export class Trees {
 
   constructor(g) {
     this.g = g; this.done = false; this.fields = new Map(); this.used = new Set(); this.tight = 1; this.nearFrame = -1;
+    this.only = null;                                              // for comparisons: 0, 1 or 2 draws every tree with this level of detail (tests/tree_levels.mjs)
     this.models = new TreeModels(g); this.pictures = new TreePictures(g, this.models); this.trunks = new Trunks(g);
     this.near = Array.from({ length: NEAR_MAX * 4 }, () => ({}));  // reused every frame
     this.inst = new Float32Array(NEAR_MAX * 2 * 12); this.blocks = new Float32Array(8 * 8192); this.pending = [];
@@ -41,7 +43,7 @@ export class Trees {
       picture: gpu.program('treePicture', S.PICTURE_VS, S.PICTURE_FS, b), shade: gpu.program('treeShade', S.SHADE_VS, S.SHADE_FS, b),
     };
     this.rows = ROWS[g.renderer.tier]; this.table = gpu.texture({ format: gl.RGBA32UI, w: ROW, h: this.rows, filter: gl.NEAREST }); this.free = [[0, this.rows]];
-    const quads = new Uint16Array(BLOCK * 6); for (let i = 0; i < BLOCK; i++) quads.set([0, 1, 2, 0, 2, 3].map((v) => v + i * 4), i * 6);
+    const corners = (list) => Array.from({ length: BLOCK }, (_, i) => list.map((v) => v + i * 5)).flat(), quads = new Uint16Array([...corners(DOME), ...corners(FLAT)]);
     this.blockBuf = gpu.buffer(this.blocks.byteLength, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW);
     this.quadVao = gpu.vao([0, 1].map((loc) => ({ loc, size: 4, type: gl.FLOAT, stride: 32, offset: loc * 16, divisor: 1, buffer: this.blockBuf })), gpu.buffer(quads, gl.ELEMENT_ARRAY_BUFFER));
     g.city.listeners.push((r) => { if (r.data.trees) this.pending.push(r); });
@@ -97,7 +99,7 @@ export class Trees {
 
   gather() {
     const { g } = this, eye = g.cam.pos, F = this.scale() * Math.sqrt(g.renderer.q.trees); let n = 0;
-    this.k0 = F / PIXELS[0]; this.k1 = F / PIXELS[1];
+    this.k0 = F / PIXELS[0]; this.k1 = F / PIXELS[1]; if (this.only !== null) { this.tight = 1; this.k0 = this.only === 0 ? 1e3 : 1e-3; this.k1 = this.only < 2 ? 1e3 : 1e-3; }
     const reach = Math.max(SHADOW_NEAR, 32 * this.k1 * this.tight);
     for (const f of this.fields.values()) for (const t of f.tiles) {
       const b = t.box, d = Math.hypot(Math.max(b[0] - eye[0], 0, eye[0] - b[3]), Math.max(b[1] - eye[1], 0, eye[1] - b[4]), Math.max(b[2] - eye[2], 0, eye[2] - b[5])); if (d > reach) continue;
@@ -137,6 +139,7 @@ export class Trees {
   prepareFrame() {
     const { g } = this; if (this.nearFrame === g.renderer.index) return; this.nearFrame = g.renderer.index;
     const budget = BUDGET * g.renderer.q.trees;
+    if (this.only !== null) { this.gather(); return; }
     for (let i = 0; i < 4; i++) {                                  // the distances shrink until the near trees fit into the budget
       this.gather(); const view = { kind: 'main', origin: g.cam.pos, planes: g.renderer.planes ?? this.cone(), eye: g.cam.pos }, { tris } = this.lists(view), k = clamp(Math.sqrt(budget / Math.max(tris, 1)), 0.6, 1.02);
       const next = clamp(this.tight * (tris > budget ? k : Math.min(k, 1.02)), 0.25, 1); if (Math.abs(next - this.tight) < 0.012 || tris <= budget) { this.tight = next; break; } this.tight = next;
@@ -156,7 +159,7 @@ export class Trees {
     if (shadow) { const c = g.renderer.shadows.casc[view.cascade]; gl.uniform3f(u.uEyeDir, ...c.sun); gl.uniform2f(u.uThin, c.texel * 0.45, 0); } else gl.uniform2f(u.uThin, 0, 0.55 / this.scale());
     gl.disable(gl.CULL_FACE);
     for (const [M, level, first, count] of out) {
-      const l = M.lod[level]; gl.uniform1f(u.uBox, M.box); gl.bindVertexArray(l.vao);
+      const l = M.lod[level]; gl.uniform1f(u.uBox, M.box); gl.uniform2f(u.uDense, ...(level ? M.dense : [1, 1])); gl.bindVertexArray(l.vao);
       for (let k = 0; k < 3; k++) gl.vertexAttribPointer(4 + k, 4, gl.FLOAT, false, 48, first * 48 + k * 16);
       gpu.elements(l.count, gl.UNSIGNED_SHORT, 0, count);
     }
@@ -193,7 +196,7 @@ export class Trees {
       gpu.bind(2, p.view); gl.uniform1i(u.tView, 2); gpu.bind(3, p.viewN); gl.uniform1i(u.tViewN, 3); gpu.bind(4, m.lookTex); gl.uniform1i(u.tLook, 4);
       const k = view.kind === 'main' ? this.k1 * this.tight : 0; gl.uniform3f(u.uEye, e[0] - o[0], e[1] - o[1], e[2] - o[2]); gl.uniform4f(u.uLod, k * FADE - (k ? 0 : 1), k, ...FAR_END);
     }
-    gl.disable(gl.CULL_FACE); gl.bindVertexArray(this.quadVao); gpu.elements(BLOCK * 6, gl.UNSIGNED_SHORT, 0, n); gl.bindVertexArray(null); if (!shadow) gl.enable(gl.CULL_FACE);
+    gl.disable(gl.CULL_FACE); gl.bindVertexArray(this.quadVao); gpu.elements(BLOCK * (shadow ? FLAT : DOME).length, gl.UNSIGNED_SHORT, shadow ? BLOCK * DOME.length * 2 : 0, n); gl.bindVertexArray(null); if (!shadow) gl.enable(gl.CULL_FACE);
   }
 
   draw(g, view) {

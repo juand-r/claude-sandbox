@@ -17,6 +17,8 @@ Look lookOf(int i) {
   vec4 a = texelFetch(tLook, ivec2(0, i), 0), b = texelFetch(tLook, ivec2(1, i), 0), c = texelFetch(tLook, ivec2(2, i), 0), d = texelFetch(tLook, ivec2(3, i), 0), e = texelFetch(tLook, ivec2(4, i), 0), f = texelFetch(tLook, ivec2(5, i), 0);
   return Look(a.rgb, b.rgb, c.rgb, d.rgb, e.rgb, a.w, b.w, c.w, d.w, e.w, f.x);
 }
+// Light that arrives at a place in the crown: computed with all leaves on; a bare crown lets most of it through.
+float lightIn(float open, float leaves) { return mix(0.62 + 0.38 * open, open, leaves); }
 // Neighbours of the same species are never quite at the same day: each tree has its own share of leaves and autumn.
 float leavesOf(Look l, float seed) { return saturate(l.leaves + (fract(seed * 17.3) - 0.5) * 0.9 * l.leaves * (1.0 - l.leaves) * 2.0); }
 vec3 leafColour(Look l, float seed, float one) {
@@ -46,6 +48,7 @@ export const MESH_ATTRIBS = { aPos: 0, aDir: 1, aInfo: 2, aMore: 3, iPos: 4, iSi
 const EXPAND = `
 in vec4 aPos, aDir, aInfo; in uvec4 aMore;
 uniform float uBox;                                                // side of the model's box in metres
+uniform vec2 uDense;                                               // share of leaves and of bare twigs that is drawn (below 1 in the light mesh, see balance() in pipeline/trees/build.py)
 const float BARK = 1.1;                                            // metres of trunk on one bark picture
 #define IS_WOOD ((aMore.z & 16u) != 0u)
 vec3 inModel() { return (aPos.xyz - vec3(0.5, 0.06, 0.5)) * uBox; }
@@ -85,15 +88,15 @@ void main() {
     n = f; b = a; t = cross(a, f); p += f * r;
     vUv = vec2(aInfo.w * float(aMore.w), (aInfo.x + aInfo.y * 256.0) * 255.0 * 0.005 / BARK); vLayer = l.barkLayer;
 #ifndef DEPTH_ONLY
-    vMore = vec4(1.0, 0.0, seed, 1.0); vLeaf = vec3(0.0); vAo = 0.35 + 0.65 * aInfo.z;
+    vMore = vec4(1.0, 0.0, seed, 0.0); vLeaf = vec3(0.0); vAo = lightIn(0.35 + 0.65 * aInfo.z, l.leaves);
 #endif
   } else {
     float under, size = aPos.w * uBox * 0.5 * (iSize.x + iSize.y), order = aInfo.w, w = uWeather.w, k = uCam.w * 5.0 + phase * 50.0;
     a = normalize(a + vec3(sin(k), sin(k * 1.3 + 1.0), sin(k * 0.8 + 2.0)) * 0.10 * w);
     vCover = smoothstep(0.02, 0.30, abs(dot(f, eye))) * 0.999 + 0.001; p += cardCorner(size, a, f, eye, 0.45, t, vUv, under); b = a;
-    bool leafy = order * 0.98 < leavesOf(l, seed); vLayer = leafy ? l.leafLayer : l.bareLayer;
+    bool leafy = order * 0.98 < leavesOf(l, seed); vLayer = leafy ? l.leafLayer : l.bareLayer; vCover *= leafy ? uDense.x : uDense.y;
 #ifndef DEPTH_ONLY
-    n = turn(octDecode(aInfo.xy), cs); vMore = vec4(0.0, mix(1.0, l.under, under), seed, 1.0); vLeaf = leafColour(l, seed, fract(order * 13.7)); vAo = 0.22 + 0.9 * aInfo.z;
+    n = turn(octDecode(aInfo.xy), cs); vMore = vec4(0.0, mix(1.0, l.under, under), seed, fract(order * 57.3 + phase)); vLeaf = leafColour(l, seed, fract(order * 13.7)); vAo = lightIn(0.22 + 0.9 * aInfo.z, l.leaves);
 #endif
   }
   gl_Position = vVP * vec4(p + uShift, 1.0);
@@ -103,9 +106,9 @@ void main() {
 #endif
 }`;
 
-// Brighter leaves are also more yellow; leaves deep in the crown get little of the sun even where the shadow map is too coarse to know it.
+// Brighter leaves are also more yellow.
 const LEAF_LIGHT = `
-vec3 leafLight(vec3 c, float shade, float ao) { return c * mix(vec3(0.86, 0.96, 1.10), vec3(1.10, 1.03, 0.86), saturate(shade - 0.4)) * (shade * mix(0.45, 1.12, smoothstep(0.15, 0.75, ao))); }
+vec3 leafLight(vec3 c, float shade) { return c * mix(vec3(0.88, 0.97, 1.05), vec3(1.10, 1.03, 0.82), saturate(shade - 0.4)) * shade; }
 `;
 
 // Coverage of the twig pictures: sharp edges near by, true shares far away, so that crowns keep their density at every distance.
@@ -113,7 +116,9 @@ const COVER = `
 uniform sampler2DArray tTwig;                                      // coverage, brightness (wood below 0.2, leaves above 0.3)
 float cover(float a, vec2 uv) { vec2 d = fwidth(uv) * float(textureSize(tTwig, 0).x); float k = saturate(log2(max(d.x, d.y)) + 1.0); return mix(saturate((a - 0.5) * 3.0 / max(max(d.x, d.y), 0.35) + 0.5), a, k); }
 #define NOISE ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0))
-bool faded(float f, float n) { return f >= 0.0 ? n >= f : n < 1.0 + f; }               // two levels of detail share the pixels while one replaces the other
+// Two levels of detail share the pixels while one replaces the other: the first keeps the pixels with little noise (f = its share), the second the rest (f = minus its share).
+// Returns the noise spread over 0..1 again for the edges of the leaves, shifted by own so that leaves behind each other cover different pixels; 2 = pixel of the other level.
+float mine(float f, float n, float own) { float k = max(abs(f), 1e-3); n = (f >= 0.0 ? n : n - 1.0 - f) / k; return n < 0.0 || n >= 1.0 ? 2.0 : fract(n + own); }
 `;
 
 export const MESH_FS = `${COMMON}${GBUFFER_OUT}${LEAF_LIGHT}${COVER}
@@ -121,16 +126,17 @@ layout(location = 4) out vec2 vel;
 in vec2 vUv; flat in float vLayer; in float vCover; flat in float vFade; in vec3 vN, vT, vB, vNow, vOld; in float vAo; flat in vec3 vLeaf, vBarkA, vBarkB; flat in vec4 vMore; in float vSky;
 uniform sampler2DArray tTwigN;
 void main() {
-  float noise = NOISE, other = fract(noise * 7.13 + 0.37); if (faded(vFade, noise)) discard;
+  float noise = mine(vFade, NOISE, vMore.w); if (noise > 1.0) discard;
   vec2 c = texture(tTwig, vec3(vUv, vLayer)).rg, m = texture(tTwigN, vec3(vUv, vLayer)).rg * 2.0 - 1.0; bool wood = vMore.x > 0.5;
-  if (wood ? other >= vCover : other >= cover(c.r, vUv) * vCover) discard;
+  if (noise >= (wood ? 1.0 : cover(c.r, vUv)) * vCover) discard;
   Surface s = surface(); vec3 T = normalize(vT), B = normalize(vB);
   if (wood) {
     s.normal = normalize(normalize(vN) * 1.0 + (T * m.x + B * m.y) * 1.1); s.albedo = mix(vBarkA, vBarkB, c.g * c.g) * (0.72 + 0.4 * c.g); s.rough = 0.9; s.ao = vAo * (0.55 + 0.45 * smoothstep(0.1, 0.5, c.g));
   } else {
     float leaf = smoothstep(0.2, 0.3, c.g), shade = max(0.0, c.g - 0.3) / 0.7 * 1.6;
-    s.normal = normalize(normalize(vN) + (T * m.x + B * m.y) * 1.5);
-    s.albedo = mix(mix(vBarkA, vBarkB, 0.35) * (0.5 + c.g * 3.0), leafLight(vLeaf, shade, vAo) * vMore.y, leaf); s.rough = 0.92; s.ao = min(1.0, vAo * mix(0.9, 0.55 + 0.45 * shade, leaf)); s.model = leaf > 0.5 ? MODEL_FOLIAGE : MODEL_STANDARD;
+    vec3 eye = -normalize(relPos(gl_FragCoord.xy * uRes.zw, gl_FragCoord.z));                // thin twigs are round: the side that one sees faces the eye, wherever they stand in the crown
+    s.normal = normalize(mix(eye * 0.7, normalize(vN) * 0.67, leaf) + (T * m.x + B * m.y));
+    s.albedo = mix(mix(vBarkA, vBarkB, 0.35) * (0.5 + c.g * 3.0), leafLight(vLeaf, shade) * vMore.y, leaf); s.rough = 0.92; s.ao = min(1.0, vAo * mix(0.9, 0.55 + 0.45 * shade, leaf)); s.model = leaf > 0.5 ? MODEL_FOLIAGE : MODEL_STANDARD;
   }
   s.sky = vSky; writeSurface(s); vel = (vNow.xy / vNow.z - vOld.xy / vOld.z) * 0.5;
 }`;
@@ -154,7 +160,7 @@ Tree treeAt(int i, vec3 corner) {
 in vec4 iBlock, iRank;                                             // corner of the tile minus origin of the view, first tree | trees in this block, rank of the first, 1 / trees of the tile, share drawn
 // Fewer trees far away, the rest a little wider so that the wood stays closed.  Returns the size of this tree, 0 = not drawn.
 float share(int q) { float rank = (iRank.y + float(q)) * iRank.z, s = iRank.w; return s >= 1.0 ? 1.0 : smoothstep(0.0, 0.08, s - rank) * mix(1.0, sqrt(1.0 / s), 0.8); }
-const vec2 CORNER[4] = vec2[4](vec2(-1, -1), vec2(1, -1), vec2(1, 1), vec2(-1, 1));
+const vec2 CORNER[5] = vec2[5](vec2(-1, -1), vec2(1, -1), vec2(1, 1), vec2(-1, 1), vec2(0, 0));
 // Row of the picture (0..1) for a height y above the middle of the tree, for a picture taken from the height el, so that foot and top fit exactly.
 vec2 rows(float hh, float rr, float el, vec2 real) {               // real: heights of foot and top as they appear now -> scale and offset
   float c = cos(el), s = sin(el), H = hh * c + rr * s, a = (-hh * c / H) * 0.5 + 0.5, b = 1.0; return vec2((b - a) / (real.y - real.x), a - real.x * (b - a) / (real.y - real.x));
@@ -168,14 +174,15 @@ out vec2 vU; out vec2 vV; flat out ivec4 vCell; flat out vec4 vMix; flat out vec
 const float EL[3] = float[3](${RINGS}); const int COUNT[3] = int[3](${VIEWS.map((v) => v[1])}); const int FIRST[3] = int[3](${VIEWS.map((_, i) => VIEWS.slice(0, i).reduce((s, v) => s + v[1], 0))});
 ivec2 around(int ring, float turnTo, out float f) { float n = float(COUNT[ring]), x = fract(turnTo / 6.2831853) * n; int i = int(x); f = x - float(i); return FIRST[ring] + ivec2(i, i + 1 >= COUNT[ring] ? 0 : i + 1); }
 void main() {
-  int q = gl_VertexID >> 2; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vU = vV = vec2(0.0); vCell = ivec4(0); vMix = vec4(0.0); vRight = vUp = vOut = vLeaf = vLeaf2 = vBark = vHigh = vec3(0.0); vMore = vec4(0.0);
+  int q = gl_VertexID / 5, corner = gl_VertexID % 5; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vU = vV = vec2(0.0); vCell = ivec4(0); vMix = vec4(0.0); vRight = vUp = vOut = vLeaf = vLeaf2 = vBark = vHigh = vec3(0.0); vMore = vec4(0.0);
   if (q >= int(iRank.x)) return;
   Tree t = treeAt(int(iBlock.w) + q, iBlock.xyz); vec4 shape = texelFetch(tShape, ivec2(t.set, 0), 0); float grow = share(q); if (grow <= 0.0) return;
   vec3 mid = t.foot + vec3(0.0, t.h * 0.5, 0.0), to = uEye - mid; float d = length(to), show = smoothstep(uLod.x, uLod.y, d / t.h) * (1.0 - smoothstep(uLod.z, uLod.w, d)); if (show <= 0.0) return;
   float sr = t.r / shape.w * grow, sy = t.h / shape.z * mix(1.0, grow, 0.5), hh = shape.x * sy, rr = shape.y * sr; mid.y = t.foot.y + hh;
   vec3 D = to / d, R = normalize(vec3(D.z, 0.0, -D.x) + vec3(1e-5, 0.0, 0.0)), U = cross(D, R); float el = asin(clamp(D.y, -1.0, 1.0)), e = abs(el), H = hh * cos(e) + rr * sin(e);
-  vec2 c = CORNER[gl_VertexID & 3], real = vec2(-hh * cos(e), H); float y = c.y * H;
-  gl_Position = vVP * vec4(mid + R * (c.x * rr) + U * y, 1.0);
+  vec2 c = CORNER[corner], real = vec2(-hh * cos(e), H); float y = c.y * H;
+  vec3 p = mid + R * (c.x * rr) + U * y; if (corner == 4) p = mix(p, uEye, min(0.5, 0.8 * rr / d));      // the middle stands out towards the eye, so that light and shadow fall on a round crown
+  gl_Position = vVP * vec4(p, 1.0);
   // two rings of views around the height of the eye, two neighbours on each
   int r0 = e < EL[1] ? 0 : 1, r1 = min(r0 + 1, 2); float az = atan(D.z, D.x) + t.yaw, f0, f1; ivec2 a0 = around(r0, az, f0), a1 = around(r1, az, f1);
   vCell = ivec4(a0, a1); vMix = vec4(f0, f1, smoothstep(0.25, 0.75, saturate((e - EL[r0]) / (EL[r1] - EL[r0]))), show);
@@ -191,8 +198,8 @@ vec3 cellUv(int cell, vec2 p, float layer) { vec2 e = vec2(1.0 / ${GRID * 128}.0
 export const PICTURE_FS = `${COMMON}${GBUFFER_OUT}${LEAF_LIGHT}${CELLS}${COVER}
 in vec2 vU; in vec2 vV; flat in ivec4 vCell; flat in vec4 vMix; flat in vec3 vRight, vUp, vOut, vLeaf, vLeaf2, vBark; flat in vec4 vMore; in vec3 vHigh;
 void main() {
-  float noise = NOISE; if (noise < 1.0 - vMix.w) discard;
-  float n1 = fract(noise * 7.13 + 0.37), n2 = fract(noise * 3.71 + 0.71), n3 = fract(noise * 13.37 + 0.13); bool high = n1 < vMix.z; ivec2 k = high ? vCell.zw : vCell.xy; float v = high ? vV.y : vV.x;
+  float n3 = mine(-vMix.w, NOISE, vMore.y); if (n3 > 1.0) discard;
+  float n1 = fract(n3 * 7.13 + 0.37), n2 = fract(n3 * 3.71 + 0.71); bool high = n1 < vMix.z; ivec2 k = high ? vCell.zw : vCell.xy; float v = high ? vV.y : vV.x;
   int cell = n2 < (high ? vMix.y : vMix.x) ? k.y : k.x; if (v < 0.0 || v > 1.0) discard;
   vec3 at = cellUv(cell, vec2(vU.x, v), vU.y); vec2 g = vec2(${1 / GRID}) * vec2(dFdx(vU.x), dFdy(high ? vV.y : vV.x));
   vec2 c = textureGrad(tView, at, vec2(g.x, 0.0), vec2(0.0, g.y)).rg; if (n3 >= c.r) discard;
@@ -200,8 +207,8 @@ void main() {
   float b = c.g / max(c.r, 0.004), leaf = smoothstep(0.2, 0.3, b), shade = max(0.0, b - 0.3) / 0.7 * 1.6; Surface s = surface();
   s.normal = normalize(vRight * nn.x + vUp * nn.y + vOut * sqrt(max(0.05, 1.0 - dot(nn, nn))));
   float one = hash12(floor(vec2(vU.x, v) * vec2(vMore.z, vMore.w) * 2.0 + vMore.y * 97.0));
-  s.albedo = mix(vBark * (0.5 + b * 3.0), leafLight(mix(vLeaf, vLeaf2, one), shade, m.g), leaf);
-  s.ao = m.g * mix(1.0, mix(0.35, 1.0, smoothstep(0.25, 0.95, vHigh.x)), vMore.x); s.rough = 0.92; s.model = leaf > 0.5 ? MODEL_FOLIAGE : MODEL_STANDARD; s.sky = vHigh.y;
+  s.albedo = mix(vBark * (0.5 + b * 3.0), leafLight(mix(vLeaf, vLeaf2, one), shade), leaf);
+  s.ao = m.g * mix(1.0, mix(0.35, 1.0, smoothstep(0.25, 0.95, vHigh.x)), vMore.x); s.rough = 0.92; s.model = leaf > 0.5 ? MODEL_FOLIAGE : MODEL_STANDARD; s.extra = saturate((1.0 - m.g) * vMore.z * 0.9 / LEAF_DEPTH); s.sky = vHigh.y;
   writeSurface(s);
 }`;
 
@@ -211,11 +218,11 @@ uniform vec3 uSun; uniform float uSunTurn;                         // direction 
 uniform vec4 uNearest;                                             // eye minus origin; trees closer than w throw the shadow of their mesh
 out vec3 vAt; flat out vec2 vDeep; flat out float vSeed;
 void main() {
-  int q = gl_VertexID >> 2; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vAt = vec3(0.0); vDeep = vec2(0.0); vSeed = 0.0; if (q >= int(iRank.x)) return;
+  int q = gl_VertexID / 5, corner = gl_VertexID % 5; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vAt = vec3(0.0); vDeep = vec2(0.0); vSeed = 0.0; if (q >= int(iRank.x)) return;
   Tree t = treeAt(int(iBlock.w) + q, iBlock.xyz); vec4 shape = texelFetch(tShape, ivec2(t.set, 0), 0); float grow = share(q); if (grow <= 0.0) return;
   vec3 mid = t.foot + vec3(0.0, t.h * 0.5, 0.0); if (uNearest.w > 0.0 && distance(uNearest.xyz, mid) < uNearest.w) return;
   float sr = t.r / shape.w * grow, sy = t.h / shape.z * mix(1.0, grow, 0.5), hh = shape.x * sy, rr = shape.y * sr, e = max(0.0, asin(clamp(uSun.y, -1.0, 1.0))), H = hh * cos(e) + rr * sin(e); mid.y = t.foot.y + hh;
-  vec3 R = normalize(vec3(uSun.z, 0.0, -uSun.x) + vec3(1e-5, 0.0, 0.0)), U = cross(uSun, R); vec2 c = CORNER[gl_VertexID & 3], real = vec2(-hh * cos(e), H); float y = c.y * H;
+  vec3 R = normalize(vec3(uSun.z, 0.0, -uSun.x) + vec3(1e-5, 0.0, 0.0)), U = cross(uSun, R); vec2 c = CORNER[corner], real = vec2(-hh * cos(e), H); float y = c.y * H;
   gl_Position = vVP * vec4(mid + R * (c.x * rr) + U * y, 1.0);
   vec2 k = rows(shape.x, shape.y, e, real); int turnNo = int(floor((uSunTurn + t.yaw) / 1.5707963 + 0.5)) & 3;
   vAt = vec3((vec2(float(turnNo & 1), float(turnNo >> 1)) + vec2(c.x * 0.5 + 0.5, y * k.x + k.y)) * 0.5, float(t.set)); vDeep = vec2(max(hh, rr) * (vVP * vec4(uSun, 0.0)).z, 0.0); vSeed = t.seed;
@@ -235,21 +242,20 @@ void main() {                                                      // a random d
 // ---- taking the pictures ----
 export const BAKE_ATTRIBS = { aPos: 0, aDir: 1, aInfo: 2, aMore: 3 };
 export const BAKE_VS = `${COMMON}${LOOK}${TURN}${EXPAND}
-uniform vec4 uViews[16]; uniform vec4 uSize; uniform vec2 uCells; uniform int uLook;    // direction to the eye, height angle | half height, half width | cells per side, -
+uniform vec4 uViews[4]; uniform vec4 uSize; uniform int uLook;        // direction to the eye, its height angle | half height, half width, pixels of a view, number of views side by side
 out vec2 vUv; flat out float vLayer; out float vCover; out vec3 vN, vT, vB; out float vAo; flat out float vWood; out float vDeep; flat out float vOrder;
 void main() {
   vec4 v = uViews[gl_InstanceID]; vec3 D = v.xyz, R = normalize(cross(vec3(0, 1, 0), D)), U = cross(D, R); float H = uSize.x * cos(v.w) + uSize.y * sin(v.w), texel = uSize.y * 2.0 / uSize.z;
   Look l = lookOf(uLook); vec3 p = inModel(), a = octDecode(aDir.xy), f = octDecode(aDir.zw), n, t, b; float leaves = l.leaves; vWood = 0.0; vCover = 1.0; vOrder = aInfo.w;
   if (IS_WOOD) {
     float r = aPos.w * uBox * 0.25; vCover = min(1.0, r / (0.6 * texel)); r = max(r, 0.6 * texel); n = f; b = a; t = cross(a, f); p += f * r;
-    vUv = vec2(aInfo.w * float(aMore.w), (aInfo.x + aInfo.y * 256.0) * 255.0 * 0.005 / BARK); vLayer = l.barkLayer; vWood = 1.0; vAo = 0.35 + 0.65 * aInfo.z;
+    vUv = vec2(aInfo.w * float(aMore.w), (aInfo.x + aInfo.y * 256.0) * 255.0 * 0.005 / BARK); vLayer = l.barkLayer; vWood = 1.0; vAo = lightIn(0.35 + 0.65 * aInfo.z, leaves);
   } else {
     float under; vCover = smoothstep(0.02, 0.30, abs(dot(f, D))) * 0.999 + 0.001; p += cardCorner(aPos.w * uBox, a, f, D, 0.45, t, vUv, under); b = a; n = octDecode(aInfo.xy);
-    vLayer = aInfo.w * 0.98 < leaves ? l.leafLayer : l.bareLayer; vAo = 0.22 + 0.9 * aInfo.z;
+    bool leafy = aInfo.w * 0.98 < leaves; vLayer = leafy ? l.leafLayer : l.bareLayer; vCover *= leafy ? uDense.x : uDense.y; vAo = lightIn(0.22 + 0.9 * aInfo.z, leaves);
   }
   p.y -= uSize.x; vec2 at = vec2(dot(p, R) / uSize.y, dot(p, U) / H) * 0.5 + 0.5; vDeep = dot(p, D) / max(uSize.x, uSize.y);
-  vec2 cell = vec2(float(gl_InstanceID % int(uCells.x)), float(gl_InstanceID / int(uCells.x)));
-  gl_Position = vec4((cell + at) / uCells.x * 2.0 - 1.0, 0.0, 1.0);
+  gl_Position = vec4((float(gl_InstanceID) + at.x) / uSize.w * 2.0 - 1.0, at.y * 2.0 - 1.0, 0.0, 1.0);
 #if REVERSED_Z
   gl_Position.z = 0.5 + 0.4 * vDeep;
 #else
@@ -270,7 +276,7 @@ void main() {
 #ifdef OUTLINE
   o = vec4(vDeep * 0.5 + 0.5, 1.0, 0.5 - vDeep * 0.5, 1.0);
 #else
-  vec2 m = texture(tTwigN, vec3(vUv, vLayer)).rg * 2.0 - 1.0; vec3 nn = normalize(normalize(vN) + (normalize(vT) * m.x + normalize(vB) * m.y) * 1.3); if (nn.z < 0.0) nn = normalize(vec3(nn.xy, 0.05));
+  vec2 m = texture(tTwigN, vec3(vUv, vLayer)).rg * 2.0 - 1.0; bool leaf = c.g > 0.25; vec3 nn = normalize((vWood > 0.5 || leaf ? normalize(vN) * 0.75 : vec3(0.0, 0.0, 0.7)) + normalize(vT) * m.x + normalize(vB) * m.y); if (nn.z < 0.0) nn = normalize(vec3(nn.xy, 0.05));
   float b = vWood > 0.5 ? 0.2 * c.g : c.g, shade = b > 0.3 ? 0.55 + 0.45 * (b - 0.3) / 0.7 * 1.6 : 0.9;
   o = vec4(1.0, b, 0.0, 1.0); o1 = vec4(nn.x * 0.5 + 0.5, min(1.0, vAo * shade), nn.y * 0.5 + 0.5, 1.0);
 #endif

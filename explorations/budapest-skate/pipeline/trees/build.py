@@ -27,7 +27,7 @@ BARE = list(twigs.STYLES)
 LEAVES = list(twigs.KINDS) + ["pine", "spruce", "thuja"]
 LAYERS = [("leaf", k) for k in LEAVES] + [("bare", k) for k in BARE] + [("bark", k) for k in S.BARKS]
 CACHE = common.BUILD / "trees_cache"
-FAR_LOAD = {"twigs": 8, "hanging": 7, "hedge": 7}                  # most near cards that one far card replaces
+FAR_LOAD = {"twigs": 8, "hanging": 15, "hedge": 7}                 # most near cards that one far card replaces
 QUALITY = {"r": 82, "n": 70, "a": 86}
 
 
@@ -99,6 +99,32 @@ def model(job):
     return out
 
 
+def cover(layer):
+    """Share of each cell (0..2 near, 3 far) that is covered by leaves and by wood."""
+    half = LAYER // 2
+    cells = [layer[half:, :half], layer[half:, half:], layer[:half, :half], layer[:half, half:]]
+    return np.array([[(c[..., 3] * (c[..., 0] > 0.25)).mean(), (c[..., 3] * (c[..., 0] <= 0.25)).mean()] for c in cells])
+
+
+def balance(m, leaf, bare):
+    """How much of the far cards may be drawn so that the light level has as many leaves, and in winter as much wood, as the near one.
+    Without this a tree changes its density while one comes closer."""
+    def area(level):
+        c = m[f"card{level}"][:, 3] / 65535 * m["meta"]["box"]
+        cell = m[f"cinfo{level}"][:, 6]
+        at, wood = 0, 0.0
+        for n, _ in m[f"path{level}"]:
+            q = m[f"node{level}"][at:at + n].astype(float) / 65535 * m["meta"]["box"]
+            r = q[:, 3] / 4
+            wood += (np.linalg.norm(np.diff(q[:, :3], axis=0), axis=1) * (r[1:] + r[:-1]) / 2).sum() * np.pi / 2       # mean outline of a tube at a random angle
+            at += n
+        return (c * c * leaf[cell, 0]).sum(), (c * c * bare[cell].sum(1)).sum() / 2, wood                               # cards at random angles show half their area
+    near, far = area(0), area(1)
+    ground = np.pi * m["meta"]["radius"] ** 2
+    m["meta"]["leafArea"] = round(near[0] / ground, 1)
+    m["meta"]["dense"] = [round(min(1.0, near[0] / far[0]), 3), round(float(np.clip((near[1] + near[2] - far[2]) / far[1], 0.05, 1.0)), 3)]
+
+
 def picture(job):
     """One layer as float [512, 512, 4], from the cache when it is newer than the code that paints it."""
     what, kind = job
@@ -140,13 +166,16 @@ def main():
     arrays, meta = {}, []
     keys = ["card0", "cinfo0", "node0", "ninfo0", "path0", "card1", "cinfo1", "node1", "ninfo1", "path1"]
     at = dict.fromkeys(keys, 0)
+    shares = {name: cover(a) for name, a in zip(LAYERS, layers) if name[0] != "bark"}
     for m in models:
         info = m["meta"]
+        kind = info["kind"]
+        balance(m, shares["leaf", kind], shares["bare", twigs.KINDS[kind][2] if kind in twigs.KINDS else "medium"])
         for k in keys:
             info[k] = [at[k], len(m[k])]
             at[k] += len(m[k])
         meta.append(info)
-        print(f"{info['name']:12s} {info['height']:5.1f} m  near {info['tris0']:5d} triangles ({info['cards0']} cards)  far {info['tris1']:5d} ({info['cards1']} cards)")
+        print(f"{info['name']:12s} {info['height']:5.1f} m  near {info['tris0']:5d} triangles ({info['cards0']} cards)  far {info['tris1']:5d} ({info['cards1']} cards)  leaf area {info['leafArea']:4.1f}  far cards drawn {info['dense']}")
     for k in keys:
         arrays[k] = np.concatenate([m[k] for m in models])
     wire, raw = container.write(out / "models.bin", {}, arrays)

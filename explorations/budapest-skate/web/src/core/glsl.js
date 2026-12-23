@@ -96,7 +96,8 @@ vec3 relPos(vec2 uv, float d) {                                    // picture co
 // 2 rgba8:    metalness, free value of the shading model, sky visibility, shading model
 // 3 hdr:      light given off or already computed
 export const MODEL = { standard: 0, foliage: 1, glass: 2, water: 3, toon: 4, unlit: 5, cloth: 6 };
-const models = Object.entries(MODEL).map(([k, v]) => `#define MODEL_${k.toUpperCase()} ${v}\n`).join('');
+// foliage: extra = how deep the leaf lies behind the surface that was drawn, in shares of LEAF_DEPTH metres (0 for real geometry)
+const models = Object.entries(MODEL).map(([k, v]) => `#define MODEL_${k.toUpperCase()} ${v}\n`).join('') + '#define LEAF_DEPTH 4.0\n';
 
 export const GBUFFER_OUT = `${models}
 layout(location = 0) out vec4 g0;
