@@ -221,3 +221,13 @@ the strict subsets: `breakdown` adds sums_strict (no twin, no identity rule, dis
 and per-description code results; `perdoc` records the final end-of-document cost so that
 `compare` reports stories with and without it ("story_uncut"). Both tested on the step-382
 checkpoint (training paused 40 s at 20:53).
+
+21:03 Review verification finished: every finding confirmed except one left uncertain
+(whether off-by-one code could pass the 20 test inputs). Checked it: for the three
+held-out threshold functions (greater than 1, greater than 2, less than 9; 13 of the 64
+draws), none of the off-by-one bodies (k-1, k+1, >= for >) passes, so none would be scored
+correct. Gradient check rerun on the current code (model.py of 18:08, after the readout
+change; the 17:45 figures predate it): relative error at most 2.6e-7 with 32-bit storage,
+at most 6.3e-4 with 16-bit storage (rho is the worst group); `python test_model.py` prints
+this. Methods updated. Loose wording of the frozen control fixed in report.tex and PLAN.md
+("everything but the readout frozen", not "frozen strengths").

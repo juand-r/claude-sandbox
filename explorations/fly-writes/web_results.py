@@ -13,7 +13,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--matched", type=int, default=2000)
 args = ap.parse_args()
 DOMAINS = [("story", "Stories"), ("math", "Sums"), ("code", "Python code"), ("logic", "Logic puzzles")]
-TASKS = [("math", "Sums, e.g. 22+49="), ("logic", "Logic puzzles, e.g. who is tallest?"), ("code_correct", "Python functions that work")]
+TASKS = [("math", "Sums, e.g. 14+39="), ("logic", "Logic puzzles, e.g. who is tallest?"), ("code_correct", "Python functions that work")]
 
 
 def evals(run):

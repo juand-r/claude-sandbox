@@ -79,9 +79,10 @@ backward pass computes the gradient for every connection and the transposed spar
 in a single sweep over the connections. States are stored in 16-bit floating point for the
 backward pass. The gradients agree with PyTorch's automatic differentiation of a dense
 version of the same network. Measured as the norm of the difference divided by the norm of
-the gradient, for each group of parameters, the disagreement was about $10^{-7}$ with 32-bit
-storage and between $10^{-4}$ and $10^{-3}$ with 16-bit storage when I checked it; the test
-(\texttt{test\_model.py}) requires less than $10^{-4}$ and $5\times10^{-3}$. One training
+the gradient, for each group of parameters, the disagreement on the code used for training
+is at most $3\times10^{-7}$ with 32-bit storage and at most $7\times10^{-4}$ with 16-bit
+storage (\texttt{python test\_model.py} prints it; the tests require less than $10^{-4}$ and
+$5\times10^{-3}$). One training
 step, 2,560 characters, takes about 4.3 seconds on the four cores.
 
 \subsection{Training data}

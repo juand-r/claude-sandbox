@@ -7,10 +7,13 @@ mapped. Training sets only how strong each connection is (plus each neuron's bia
 leak, an input odour per character delivered to the olfactory receptor neurons, and a
 readout from the descending neurons). It is trained on simple stories, arithmetic,
 short Python functions and small logic puzzles, and tested on problems it never saw.
-Controls: the same brain with its wiring shuffled, the frozen brain (readout only), and
-an ordinary recurrent network (GRU) of the same size.
+Controls: the same brain with its wiring shuffled (keeping each neuron's numbers of inputs
+and outputs; and a second shuffle that also keeps every neuron's distance from the input),
+the brain with everything but the readout frozen, and an ordinary recurrent network (GRU)
+of about the same size.
 
-Status: in progress. See `PLAN.md` for the plan and schedule, `NOTES.md` for findings.
+Status: in progress. See `PLAN.md` for the plan and schedule, `NOTES.md` for findings,
+`docs/report.tex` for the report and `docs/prior_art.md` for related work.
 
 ## Setup
 
@@ -41,8 +44,18 @@ The C++ kernels compile on first use (g++ with AVX-512 and OpenMP).
 | `train.py` | training loop, logging, checkpoints; `--wiring degree` for the shuffled brain, `--model gru` for the GRU, `--freeze` for the frozen brain |
 | `gru.py` | the GRU control, same interface as FlyNet |
 | `run.py`, `grid.sh`, `brain.py`, `probe.py`, `baselines.py` | the first, frozen-brain experiment (readout only, King James text) |
+| `test_rewire.py` | the shuffles keep what they claim to keep (degrees, signs, distances) |
+| `analysis.py` | analyses of checkpoints: per-document bits, bootstrap comparisons, activity, silencing, strength changes, graph distances, signs, held-out answers and their breakdown |
+| `night6.sh` | the overnight driver: controls, second seeds, the rest of the training, every analysis (earlier drivers were replaced before they ran anything; see `runs/night.log`) |
+| `report_numbers.py`, `plots.py` | every number, table and figure of the report, from the logs and `results/` |
+| `export_web.py`, `web_results.py`, `web/` | the interactive page: the trained brain in the browser (`brain.js`, `worker.js`), its results; `web/test_brain.js`, `web/test_keys.py`, `web/test_page.js` check it |
 | `positions.py` | neuron positions from the FlyWire synapse table (for the page) |
 | `bench.py` | training speed |
 
 Run directories (`runs/`) hold `config.json`, `log.jsonl` (training), `eval.jsonl`
-(held-out), `samples.txt` and checkpoints; checkpoints are not in git.
+(held-out), `samples.txt` and checkpoints; checkpoints are not in git. Analyses write to
+`results/analysis/`; the first experiment's results are copied from `results.jsonl` (its
+live output) to `results/grid.jsonl`.
+
+To rebuild the report: `python report_numbers.py && python plots.py`, then
+`cd docs && pdflatex report && bibtex report && pdflatex report && pdflatex report`.

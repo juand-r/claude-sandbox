@@ -1,0 +1,12 @@
+{"wiring": "fly", "readout": "descending", "gain": 3.0, "leak": 0.5, "seed": 0, "letters": 55936, "live": 768, "val": 3.0671898463172864, "l2": 1e-06, "sec": 160}
+{"wiring": "fly", "readout": "wide", "gain": 3.0, "leak": 0.5, "seed": 0, "letters": 55936, "live": 1689, "val": 2.9239073162651614, "l2": 1e-06, "sec": 180}
+{"wiring": "degree", "readout": "descending", "gain": 3.0, "leak": 0.5, "seed": 0, "letters": 55936, "live": 1102, "val": 2.703041520599664, "l2": 1e-06, "sec": 156}
+{"wiring": "degree", "readout": "wide", "gain": 3.0, "leak": 0.5, "seed": 0, "letters": 55936, "live": 2832, "val": 2.6938937634002715, "l2": 1e-05, "sec": 185}
+{"wiring": "counts", "readout": "descending", "gain": 3.0, "leak": 0.5, "seed": 0, "letters": 55936, "live": 799, "val": 3.0486539001725945, "l2": 1e-06, "sec": 155}
+{"wiring": "counts", "readout": "wide", "gain": 3.0, "leak": 0.5, "seed": 0, "letters": 55936, "live": 1825, "val": 2.8830614366852445, "l2": 1e-06, "sec": 174}
+{"wiring": "random", "readout": "descending", "gain": 3.0, "leak": 0.5, "seed": 0, "letters": 55936, "live": 1195, "val": 2.6755913696954514, "l2": 1e-06, "sec": 146}
+{"wiring": "random", "readout": "wide", "gain": 3.0, "leak": 0.5, "seed": 0, "letters": 55936, "live": 3731, "val": 2.6410918219150226, "l2": 1e-06, "sec": 197}
+{"wiring": "fly", "readout": "descending", "gain": 3.0, "leak": 0.8, "seed": 0, "letters": 55936, "live": 767, "val": 2.870558297967518, "l2": 1e-06, "sec": 153}
+{"wiring": "fly", "readout": "wide", "gain": 3.0, "leak": 0.8, "seed": 0, "letters": 55936, "live": 1716, "val": 2.8834561368689746, "l2": 0.0001, "sec": 173}
+{"wiring": "degree", "readout": "descending", "gain": 3.0, "leak": 0.8, "seed": 0, "letters": 55936, "live": 1108, "val": 2.5842402049499076, "l2": 1e-06, "sec": 1804}
+{"wiring": "degree", "readout": "wide", "gain": 3.0, "leak": 0.8, "seed": 0, "letters": 55936, "live": 2850, "val": 2.557076921107334, "l2": 1e-05, "sec": 1838}

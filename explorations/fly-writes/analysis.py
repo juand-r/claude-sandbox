@@ -6,6 +6,7 @@
   compare A B          paired bootstrap of the per-document difference between two perdoc files
   ablate RUN CKPT [N]  silence one brain region at a time; held-out bits per character (N documents per kind)
   graph WIRING [SEED]  reciprocity and distance from the inputs, for the real or a rewired graph
+  signs WIRING [SEED]  each neuron's inhibitory share of input, real against rewired
   answers RUN CKPT     every held-out answer (sums, puzzles, code), same problems as the training-time evaluation
   breakdown FILE       partial credit in an answers file: digits of sums, kinds of puzzles
 
@@ -221,6 +222,36 @@ def graph(wiring="fly", seed=0, min_syn=5, max_hops=6):
     print(json.dumps(out))
 
 
+def signs(wiring, seed=0, min_syn=5):
+    """How a rewiring changes each neuron's balance of excitatory and inhibitory input.
+
+    A shuffled connection keeps its target and synapse count but takes its new source's sign,
+    so a neuron keeps its total input count but not its inhibitory share (by synapse count)."""
+    W, nr = load(int(min_syn))
+    orn = np.flatnonzero(((nr["class"] == "olfactory") & (nr.flow == "afferent")).to_numpy())
+    W2 = rewire(W, wiring, int(seed), inputs=orn).tocsr()
+
+    def inh_share(M):
+        M = M.tocsr()
+        tot = np.asarray(abs(M).sum(1)).ravel()
+        inh = np.asarray((-M.minimum(0)).sum(1)).ravel()
+        return inh, tot
+
+    i1, t1 = inh_share(W)
+    i2, t2 = inh_share(W2)
+    has = (t1 > 0) & (t2 > 0)
+    s1, s2 = i1[has] / t1[has], i2[has] / t2[has]
+    out = {"wiring": wiring, "seed": int(seed), "neurons_with_input": int(has.sum()),
+           "total_input_kept": float(np.abs(t2[has] - t1[has]).max()),
+           "inhibitory_synapse_share": {"fly": float(i1.sum() / t1.sum()), wiring: float(i2.sum() / t2.sum())},
+           "per_neuron_inhibitory_share": {"fly_mean": float(s1.mean()), "rewired_mean": float(s2.mean()),
+                                           "corr": float(np.corrcoef(s1, s2)[0, 1]),
+                                           "mean_abs_change": float(np.abs(s2 - s1).mean()),
+                                           "share_changed_by_0.2_or_more": float((np.abs(s2 - s1) >= 0.2).mean())}}
+    json.dump(out, open(f"{OUT}/signs_{wiring}_s{seed}.json", "w"), indent=1)
+    print(json.dumps(out))
+
+
 def answers(run, ckpt):
     """Every held-out answer, on the same problems as the training-time evaluation, for breakdowns."""
     net, _, cfg, d = build(run, ckpt)
@@ -334,4 +365,4 @@ def sp_counts(W, net):
 if __name__ == "__main__":
     cmd = sys.argv[1]
     {"perdoc": perdoc, "activity": activity, "strengths": strengths, "compare": compare, "ablate": ablate, "graph": graph,
-     "answers": answers, "breakdown": breakdown}[cmd](*sys.argv[2:])
+     "answers": answers, "breakdown": breakdown, "signs": signs}[cmd](*sys.argv[2:])

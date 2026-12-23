@@ -58,7 +58,7 @@ mr = at("fly", M)
 put("MatchedChars", f"{mr['chars'] / 1e6:.1f}" if mr else None)
 
 # the frozen-reservoir grid (first experiment, King James text)
-grid = jl("results.jsonl")
+grid = jl("results/grid.jsonl")             # copy of ./results.jsonl, the grid's live output
 for w, W in [("fly", "Fly"), ("degree", "Deg"), ("counts", "Cnt"), ("random", "Rnd")]:
     for ro, R in [("descending", "Desc"), ("wide", "Wide")]:
         for leak, L in [(0.5, "A"), (0.8, "B")]:

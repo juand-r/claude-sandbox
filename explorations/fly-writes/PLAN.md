@@ -26,7 +26,7 @@ puzzles. Then:
 2. Does the real wiring learn better than the same brain with its wiring shuffled
    (every neuron keeps its number of inputs and outputs)?
 3. How does it compare with an ordinary network of the same size (GRU, 3.4M parameters)?
-4. How much does training the connections add over the frozen brain (readout only)?
+4. How much does training everything but the readout (strengths, biases, speeds, input code) add over the frozen brain?
 
 ## Design decisions (and why)
 

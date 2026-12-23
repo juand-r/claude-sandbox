@@ -89,3 +89,17 @@ def test_caller_matrix_untouched():
     before = (W.indptr.copy(), W.indices.copy(), W.data.copy())
     FlyNet(W, inputs=np.arange(5), outputs=np.arange(190, 200), B=16, store16=False)
     assert all((x == y).all() for x, y in zip(before, (W.indptr, W.indices, W.data)))
+
+
+if __name__ == "__main__":                           # print the errors the tests bound (methods, report)
+    for store16 in (False, True):
+        for B in (16, 32):
+            net, W = small_net(store16, B=B)
+            r = np.random.default_rng(5)
+            chars = r.integers(1, V, size=(7, B))
+            chars[3, :4] = BOS
+            chars[0, 5] = BOS
+            ref_loss, ref = reference(net, W, chars)
+            loss = net.train_step(chars)
+            errs = {k: f"{float((net.p[k].grad - g).norm() / g.norm()):.1e}" for k, g in ref.items()}
+            print(f"16-bit storage {store16}, B={B}: loss difference {abs(loss - ref_loss):.1e}; relative gradient error {errs}")
