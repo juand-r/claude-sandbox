@@ -1,0 +1,398 @@
+# Facts for Castle Hill, Gellert Hill and the Buda bank. Codes as in 1_bridges.txt.
+
+@buda_castle
+year: medieval; 1749-1770; 1890-1905; rebuilt 1950-1980
+by: Miklos Ybl and Alajos Hauszmann (royal palace); Lajos Janaky and others (rebuilding and the present dome)
+style: neo-baroque, simplified after the war
+now: National Gallery and Szechenyi Library. The north wing is being rebuilt: steel frames of roof and small domes stood in September 2026, work was then stopped (N). Model the finished state without scaffolds
+dim: 304 | W | length of the main front to the river
+dim: 33 | W | inner diameter of the great round bastion at the south end, walls 5 m thick
+far: a very long pale palace on the edge of the hill above the river with one big green copper dome in the middle, standing on walls and gardens that step down to the river
+street: courtyards behind arches, the Lion Gate, the wall fountain of King Matthias, the rider statue of Eugene of Savoy on the river terrace, the bronze Turul bird by the wrought iron gate next to the funicular, medieval walls and round tower at the south end
+mat: walls | plaster, pale cream to light grey, stone around the windows
+mat: dome and lanterns | green copper
+mat: roofs | low, green copper and grey
+mat: fortress walls | rough grey-yellow stone, brick on top of the round bastion; red tile roofs on the old towers
+mat: terraces | light stone slabs, gravel, lawn
+night: whole river front and the dome in warm yellow light, seen from all of Pest
+skate: river terrace with long stone balustrades and the steps round the Eugene statue; Habsburg stairs beside the Turul; ramps and wall tops of the round bastion; courtyard arches as gaps; long descents through the gardens to the Castle Garden Bazaar
+must: one large ribbed copper dome on a tall round drum with columns and lantern over the middle of the river front | long front with three storeys, columns in the middle and at the ends | terrace walls below | round bastion and Mace tower at the south end | Turul on its high stone post
+build: the river front is one bay repeated; the courts need only simple fronts; dome, Lion Gate, Matthias fountain, Turul and Eugene are five separate small models; the medieval part is a third of the work
+
+@matthias_church
+year: 13th to 15th century; rebuilt 1874-1896
+by: Frigyes Schulek
+style: Gothic and Gothic revival
+now: church and museum, renovated 2006-2013
+dim: 78.16 | W | height of the tower above the church floor (OpenStreetMap has 76.6)
+dim: 46.73 | W | height of the gallery round the tower
+dim: 61.1 | O | length
+dim: 40.5 | O | width with chapels
+dim: 26 | O | ridge of the nave (part tag 24 to 28)
+far: a slim white stone spire like lace beside a steep roof with a bright pattern of tiles
+street: two uneven west towers (the big square one that turns to eight sides, the small Bela tower with its coloured pointed roof), rose window, deep portals, many small gables with pinnacles, animals as water spouts
+mat: walls | pale limestone, nearly white after cleaning
+mat: roofs | glazed tiles in diamonds: orange, dark brown, green, yellow and white
+night: white stone in warm white light, roof darker
+skate: steps of the main door and of the Holy Trinity column; ridge of the tiled roof as a top line reached from the bastion; buttresses as wall-ride banks
+must: Matthias tower: square to the gallery, then eight-sided, then stone spire with pinnacles | tiled roof with diamond pattern in orange, brown, green and white | small Bela tower with its own tiled spire on the other side of the front | rose window between them
+build: the roof pattern must be a texture or coloured tile polygons, plain red does not work; repeat one gabled bay on the south side
+
+@fishermans_bastion
+year: 1895-1902
+by: Frigyes Schulek
+style: neo-Romanesque
+now: open day and night; the upper terrace costs a ticket in the season
+dim: 140 | W | length of the front (south wing 40, north wing 65 to 67, parapet between them 35)
+dim: 8 | W | width of the great stairs
+far: a row of white stone towers with pointed cone roofs like tents on the edge of the hill, in front of Matthias Church
+street: arcades of small round arches with twin columns, wide double stairs down to the lower town, walls with rough stone below, bronze rider King Stephen on a stepped round base with lions
+mat: everything | off-white limestone, the cone roofs of the same stone
+mat: statue | dark green-brown bronze
+night: warm light from below, arches glowing from inside
+skate: the best trick place of the hill: 80 steps in long flights with wide stone balustrades, wall tops, arcades to ride through, gaps from terrace to terrace, cone roofs as launch points
+must: seven towers with stone cone roofs, the biggest at the north end | continuous arcades of round arches | great stairs in the middle in line with the church front | equestrian statue of King Stephen between bastion and church
+build: one arcade bay and one tower used many times in different sizes; put time into stairs and balustrades because people will skate them
+
+@sandor_palace
+year: 1803-1806; rebuilt 1989-2003
+by: Johann Aman, Mihaly Pollack
+style: neoclassical
+now: residence of the president of the republic; guards at the door
+dim: 47.8 | O | length of the front to Szent Gyorgy ter
+dim: 62.6 | O | depth
+far: calm white block next to the funicular on the edge of the hill
+street: flat front with a shallow middle part under a triangular gable, reliefs with Greek scenes over the windows, two guard boxes, balcony on four columns
+mat: walls | white to very light grey plaster on a stone ground floor
+mat: roof | low hipped roof of red-brown tiles
+night: evenly lit in neutral white
+skate: smooth square of small paving stones in front, kerbs, low chains; terrace wall by the funicular
+must: white block with low gable and relief band | four columns at the door with balcony | flag
+build: simple box with good window rhythm
+
+@carmelite_monastery
+year: 1725-1736; theatre 1787; rebuilt 2014-2018
+by: Farkas Kempelen; rebuilding Gabor Zoboki
+style: baroque and late baroque (copf)
+now: office of the prime minister until spring 2026. In May 2026 the barriers around it were taken away and it was opened to visitors at weekends (N). Its later use is not known to us
+dim: 104.6 | O | length
+dim: 51.1 | O | depth
+far: long cream building with a high red roof on the edge of the hill between Sandor Palace and Disz ter
+street: on the street side the theatre front at the right hand (south) end, x 32 to 52: 20 m wide, three storeys, tall pilasters, balcony over the arched door, coat of arms and the word KARMELITA above the cornice, hipped roof with small roof windows; the long plain wing to the left of it; on the river side a terrace with arcade
+mat: walls | cream plaster, light stone frames
+mat: roof | bright red tiles
+night: soft warm light on the fronts
+skate: low walls of the ruin field and long smooth paving; terrace balustrade
+must: high red hipped roof | theatre front with tall middle windows and coat of arms | long plain wing
+build: box and roof, two window types
+
+@riding_hall
+year: 1901, destroyed in the war; rebuilt 2019-2021 (Stoeckl stairs, riding hall, Main Guard)
+by: Alajos Hauszmann; rebuilt after his drawings
+style: neo-baroque and neo-renaissance
+now: open, used for events; the yard is public
+dim: 61.8 | O | length of the riding hall
+dim: 20.4 | O | width of the riding hall
+far: cream-white stone hall with a high dark grey curved roof on the west side of the palace
+street: end front with a round gable, balcony and curved iron canopy; rearing bronze horse with herdsman (Csikos) in front of it; symmetric double stair in a high stone wall (Stoeckl stairs) below the palace; low Main Guard with a row of columns between two gabled ends
+mat: hall | cream-white limestone, large arched windows with dark green frames
+mat: Main Guard | the same cream-white stone; flat roof
+mat: roofs | dark grey metal in fish-scale pattern with small dormers and an iron crest on the ridge
+night: warm wall lamps
+skate: the Stoeckl stairs are a perfect set: symmetric flights, wide stone rails and a landing; smooth new paving in the yard
+must: curved dark roof with corner domes over a cream-white hall with a row of big arched windows | rearing horse statue | double stairs in the high wall | Main Guard with columns
+build: stairs first, exact enough to grind
+
+@siklo_tunnel
+year: funicular 1870, rebuilt 1986; tunnel 1853-1857
+by: Odon Szechenyi, Henrik Wohlfahrt (funicular); Adam Clark (tunnel)
+style: iron and classicist stone gate
+now: both in use; a full renovation of the tunnel is planned (M)
+dim: 95 | W | length of the funicular track
+dim: 50.5 | W | rise between the stations
+dim: 1.435 | W | gauge of each of the two tracks
+dim: 350 | W | length of the tunnel
+dim: 9.5 | W | width of the tunnel
+dim: 7.83 | W | height of the tunnel, 10.6 at the gates
+far: straight cut up the green hill from the bridge to the palace, two tracks with stepped wooden cars, crossed by two footbridges
+street: round square with flower bed (Clark Adam ter), stone gate of the tunnel with four heavy Doric columns, glass roofed lower station, stone ring of kilometre zero
+mat: tunnel gate | big blocks of brown-grey weathered stone, nearly black in the joints
+mat: cars | brown varnished wood and glass, three cabins one above the other like stairs, light grey roofs
+mat: stations | white iron and glass, light stone
+mat: track cut | red-brown brick and rough stone walls whose top goes down in steps like battlements; dark green iron footbridges
+night: line of small lamps along the track; gate lit warm
+skate: the tunnel is a 350 m covered downhill (6 m of fall to the river); the kerbs of the two tracks are 95 m long rails at 30 degrees; two footbridges as gaps
+must: two stepped cars on a steep double track | tunnel gate with columns and heavy lintel | roundabout in front
+build: track as extruded profile; one car model used twice; terrain agent must cut the slope and the tunnel mouth
+
+@castle_garden_bazaar
+year: 1875-1883; restored 2013-2014
+by: Miklos Ybl
+style: neo-renaissance
+now: restored; gardens, events, escalators to the palace
+dim: 215 | O | length along the road, all parts together
+far: long stone arcade along the river road under the palace with ramps and stairs rising left and right to the gardens
+street: arched shop fronts, open pavilion with statues, double ramps with balustrades, lions, mosaics and painted ceilings; opposite, by the river, the Ybl kiosk with its tower-like chimney
+mat: walls | pale yellow limestone, with red-brown and cream plaster fields
+mat: roofs | flat roofs with terraces; the two small domes of the gate pavilion are turquoise copper scales
+mat: terraces | light stone slabs
+night: warm light in the arches, whole front lit
+skate: long flowing ramps with stone balustrades, wide stairs, terrace edges, the new garden above with smooth paths, escalator rails
+must: symmetric middle with a gate pavilion under two small turquoise domes, statues and two curved ramps | long rows of round arches | two small palaces at the south end | Ybl kiosk across the road
+build: one arch bay instanced; ramps and stairs exact, they are the reason to come here
+
+@finance_ministry
+year: 1901-1904; simplified after 1945; rebuilt to the first form 2019-2025
+by: Sandor Fellner
+style: neo-Gothic
+now: rebuilt in its first form with towers and rich gables; Ministry of the Interior since March 2025 (N)
+dim: 158.5 | O | depth of the block
+dim: 78.2 | O | front to Szentharomsag ter
+dim: 14.4 | W | height of the Holy Trinity column in front
+far: big pale block beside Matthias Church with stepped Gothic gables, thin spikes and pointed turrets
+street: Gothic windows, bay windows, balconies with stone lace, the white plague column with crowds of saints on the square
+mat: walls | light limestone and pale plaster
+mat: roofs | steep, dark brown-grey tiles with white zigzag patterns; stone lattice along the edge, thin iron spikes
+mat: column | white-grey limestone
+night: warm light on the front, column lit
+skate: steps and balustrade of the Holy Trinity column; smooth square
+must: two slender stone turrets with pointed tops beside the middle | row of big round arches at the ground floor and an open arcade above | steep dark patterned roof with small pointed corner roofs | Holy Trinity column in front
+build: take the present look from the newest pictures only; older ones show the plain post-war building
+
+@national_archives
+year: 1913-1923
+by: Samu Pecz
+style: neo-Romanesque
+now: in use
+dim: 67.5 | O | length
+dim: 43.1 | O | depth
+far: heavy dark block with a steep roof of green, yellow and brown tiles at the north end of the castle district; it had a tower that was not rebuilt
+street: rough stone walls, big round arches, beside it the Vienna gate (1936), a plain thick arch
+mat: walls | grey-brown rough stone
+mat: roof | glazed tiles, dark red-brown, with diamonds and borders in yellow, green and white
+mat: Vienna gate | pale rough limestone
+night: weak light
+skate: the arch of the Vienna gate with steep street under it, wall tops on both sides
+must: steep patterned roof | round-arched stone front | the gate
+build: roof pattern as texture; gate is a separate small model
+
+@magdalene_tower
+year: 13th to 15th century; church destroyed in 1945, tower restored 1950-1952
+by: unknown
+style: Gothic tower with a baroque top
+now: tower open for visitors; the plan of the church is shown by low walls and one stone window that stands alone
+dim: 50 | O | height of the tower
+dim: 63.5 | O | length of the church plan with the tower
+far: lonely slim tower of mixed stone and brick with a small green helmet at the north end of Castle Hill
+street: ruin garden with knee-high walls, one tall Gothic window frame without a church
+mat: tower | patchwork of grey-yellow rough stone and red brick
+mat: top | green copper helmet
+night: tower lit from below
+skate: ruin walls as ledges at knee height, round the standing window
+must: tower that changes from square to eight sides with buttresses | standing stone window | low walls
+build: small model; irregular stone colour is important
+
+@citadella
+year: 1851-1854; renewed 2021-2026
+by: Emmanuel Zitta, Ferenc Kasselik
+style: fortress
+now: reopened in spring 2026 after five years of work: the walls were cut open with new gates, a park with a water surface lies inside, a visitor centre is in the west bastion (N)
+dim: 220 | W | length
+dim: 60 | W | width
+dim: 14 | W | height of the walls (12 to 16), 4 m thick
+dim: 235 | W | height of the hill top above sea level
+far: long low stone wall on top of the bare rock hill above the river
+street: rough stone walls with small gun windows, new openings, lawn and wide stairs inside, view over the whole city
+mat: walls | rough yellow-grey limestone blocks, smooth new light concrete and stone at the openings
+mat: ground | light gravel, stone slabs, lawn
+night: walls and the statue lit, seen from the whole city
+skate: start of the longest downhill of the city (130 m of drop to the river); wall tops; new ramps, stairs and benches in the park; water basin edge
+must: long U-shaped wall with round bastions at both ends | openings and park | relation to the Liberty Statue on the river side
+build: extrude the footprint; put effort into the wall top and into the way down
+
+@liberty_statue
+year: 1947
+by: Zsigmond Kisfaludi Strobl
+style: monumental realism
+now: restored; clean after 2023 when the cross was put on (N, not checked in detail)
+dim: 14 | W | height of the bronze figure
+dim: 26 | W | height of the pedestal
+far: slim figure of a woman who lifts a long palm leaf above her head with both hands, on a tall narrow white pedestal, on the highest point of the hill
+street: stepped round terrace, two smaller bronze groups at the foot: a runner with a torch and a man fighting a dragon
+mat: figures | green-brown bronze
+mat: pedestal | pale limestone, curved plan
+night: lit bright white, visible from most of the river
+skate: round terrace steps and curved benches; start point of runs down the hill; the palm leaf is the highest grind on the hill for a silly trick
+must: figure with the palm leaf held flat over the head and dress blown back | tall concave pedestal | two side groups
+build: figure of 3000 to 5000 triangles, it is looked at from everywhere as an outline, so the outline has to be right
+
+@gellert_monument
+year: 1904
+by: Gyula Jankovits (figure), Imre Francsek (architecture)
+style: classicist half circle of columns
+now: restored; the waterfall runs from spring to autumn
+dim: 7 | W | height of the bronze figure
+dim: 27.7 | O | width of the colonnade
+dim: 6 | O | height of the colonnade
+dim: 40 | W | height of the monument above the river road
+far: bishop with a raised cross in front of a half circle of white columns in the middle of the cliff, a waterfall under him, exactly on the axis of Elisabeth Bridge
+street: double stairs climb left and right of the waterfall through arches of rough stone to the terrace
+mat: figure | dark bronze, a kneeling pagan at his feet
+mat: columns, stairs, balustrades | pale limestone
+mat: cliff | grey-white dolomite with bushes
+night: statue, columns and waterfall lit warm white
+skate: zigzag stairs with stone balustrades from the terrace to the bridge: long handrail lines, landings, a drop over the waterfall as a special trick
+must: half circle of columns with the bishop holding up a cross | waterfall in steps below | symmetric stairs with arches | steep rock
+build: terrain is steep: agree with the terrain agent on the terrace height and the cliff
+
+@cave_church
+year: 1926-1931
+by: Kalman Lux, Karoly Weichinger
+style: natural cave with a neo-Romanesque convent
+now: church and visitor place
+dim: 14 | O | height tag of the rock front
+far: small castle-like convent with little towers on the rock beside Liberty Bridge, opposite the Gellert hotel
+street: cave mouth behind a fence, terrace with the statue of King Stephen and his horse, white cross on the rock above
+mat: rock | grey-white dolomite
+mat: convent | yellow-grey rough stone, red-brown tiles
+night: warm lamps in the cave mouth
+skate: terrace with low wall over the square, steps down to Szent Gellert ter
+must: cave opening with terrace | convent with small towers at the river corner
+build: mostly rock work; low cost if the terrain gives the cliff
+
+@gellert_bath
+year: 1912-1918; wave pool 1927
+by: Armin Hegedus, Artur Sebestyen, Izidor Sterk
+style: Art Nouveau
+now: closed for rebuilding: the hotel should open again in 2027, the bath in 2028 (N). Model the finished state
+dim: 116.4 | O | length of the front to the river
+dim: 74 | W | length of the bath hall with the glass roof, 11 m wide
+dim: 500 | W | area of the wave pool in square metres
+far: big white-grey palace at the foot of the hill at the end of Liberty Bridge with round corner towers under flattened domes with small lanterns
+street: curved balconies with iron bars, entrance of the bath on the hill side under a big arch with sculpture and a dome with coloured mosaic
+mat: walls | light grey-white plaster and stone
+mat: roofs | red tiles on the steep middle roof and along the edges, the long roofs dark brown; corner caps and middle lantern of green copper; dome of the bath beige with thick ribs
+night: warm lit front, dome lanterns
+skate: wide steps at the bath entrance, terrace of the hotel with balustrade, slope of Kelenhegyi ut beside it, empty wave pool as a bowl while it is closed
+must: two round corner towers with green copper caps at the ends of the river front | steep red middle roof with a green lantern on top and the word GELLERT below it | beige ribbed dome over the bath entrance on the north side | rows of rounded balconies
+build: front in bays; roofs and domes give the outline
+
+@rudas_bath
+year: 1571-1572 (Turkish bath); 1831, 1896; south part 2005-2014
+by: Turkish builders under Sokollu Mustafa Pasha; later Jozsef Danko and Miklos Ybl
+style: Ottoman dome behind a 19th century front
+now: open; pool on the roof at the south end
+dim: 160.8 | O | length along the river road
+dim: 37.9 | O | depth
+dim: 10 | P | diameter of the main Turkish dome
+far: long low yellowish building under the cliff at the Buda end of Elisabeth Bridge, a low dome and a round roof pool
+street: plain front with arched windows, small stone domes behind, drinking hall under the bridge
+mat: walls | pale yellow plaster with stone-coloured columns; the houses at the ends are white with red-brown tiles
+mat: domes | green-grey copper sheet with many small round glass eyes, on a low eight-sided drum of rough brown stone
+night: front softly lit, roof pool glows blue
+skate: roof run over domes: small half spheres as bumps; roof pool edge; long wall to the road
+must: Turkish dome with little glass eyes | roof pool at the south end | long low front
+build: low box, one big and a few small domes
+
+@st_anne_church
+year: 1740-1761
+by: Kristof Hamon, Matyas Nepauer, Mihaly Hamon
+style: Italian baroque
+now: church
+dim: 21.5 | W | width of the front
+dim: 55 | W | height of the two towers
+dim: 46.1 | O | length
+far: two equal baroque towers with green double-bulb helmets right at the river opposite Parliament
+street: curved front with niches, Saint Anne with Mary over the door, God's eye in the gable
+mat: walls | pale yellow-cream plaster with stone parts
+mat: helmets | green copper
+mat: roof | red-brown tiles
+night: warm light, towers bright
+skate: sunken square beside the church with steps and railings, metro entrance walls
+must: two towers with layered onion helmets | gently curved front | cream and green
+build: helmets as turned profiles
+
+@batthyany_market
+year: 1900-1902
+by: Pal Klunzinger
+style: brick market hall of the 1890s
+now: supermarket and shops
+dim: 49.4 | O | width of the front
+dim: 63.3 | O | depth
+far: brick front with one big arch between two low wings, across the square from Parliament's view
+street: big arched window with iron bars, stone coat of arms, yellow and red brick stripes
+mat: walls | red and yellow brick in bands, pale stone trim
+mat: roof | grey metal over an iron hall
+night: warm light under the cornice
+skate: loading ramps and side steps
+must: tall gabled middle with a huge arched window | two low wings with battlement-like edge | brick stripes
+build: small and easy
+
+@kiraly_bath
+year: 1565-1570; front part 1796-1827
+by: Turkish builders (Arslan Pasha); Mathias Schmidt
+style: Ottoman bath and neoclassical house
+now: closed for renovation since 2020; new plans were shown in 2024, no opening date found (N)
+dim: 54.2 | O | front length
+dim: 59.3 | O | depth
+dim: 10 | P | diameter of the main dome
+dim: 10 | P | top of the main dome above the street, rough
+dim: 6 | P | stone walls of the Turkish part, rough
+dim: 14 | P | ridge of the house at the corner, eaves 8, rough
+far: group of low green-grey domes between the houses of Fo utca
+street: rough stone Turkish walls with a dome behind a low wall, yellow neoclassical house at the corner
+mat: Turkish part | grey-yellow rough stone
+mat: domes | green copper or lead, with small six-sided glass eyes and a half moon on top
+mat: house | plaster, light green to the street (photograph 01), yellow in the yard
+night: hardly lit
+skate: domes as round bumps, one big and three small; garden wall
+must: one large and three small domes with glass eyes and half moon | low stone walls | corner house
+build: easy
+
+@bem_statue
+year: 1934
+by: Janos Istok, base by Tibor Muller
+style: bronze figure
+now: in place
+dim: 4.5 | W | height of the figure
+far: man in a long coat who points forward with a stretched arm, high on a stone block, facing the river
+street: small park in front of the ministry
+mat: figure | green bronze
+mat: base | white-grey limestone
+night: lit from below
+skate: base steps, low hedge walls, wide kerbs of the square
+must: pointing arm, hat with feather, long coat | tall block with names
+build: one low figure; can share a body with other figures
+
+@szilagyi_church
+year: 1893-1896
+by: Samu Pecz
+style: neo-Gothic brick
+now: Reformed church
+dim: 62 | W | height of the tower
+dim: 35.5 | O | depth of the plan
+dim: 27.4 | O | width of the plan
+far: red brick church with a slender pointed tower and a steep roof of patterned tiles at the river, exactly opposite Parliament
+street: many-sided plan with gables, buttresses, coloured brick bands
+mat: walls | red brick with yellow-white stone bands
+mat: roofs | glazed tiles, orange-red, with borders and zigzag patterns in yellow and green
+night: tower and front lit warm
+skate: steps to the doors, low wall to the quay road
+must: slim tower at the north-east corner with eight-sided tiled spire | star-like plan with gables under a high tiled tent roof | red brick
+build: roof pattern as texture
+
+@gul_baba
+year: 1543-1548; surroundings renewed 2018
+by: Turkish builders
+style: Ottoman tomb
+now: open, rose garden and terraces
+dim: 7.7 | O | width of the eight-sided tomb
+dim: 8 | P | height with the dome
+far: small dome between arcades on Rose Hill above Margaret Bridge
+street: steep cobbled street, white arcades with columns, fountains, roses, stairs
+mat: tomb | grey-yellow stone, lead dome with gold half moon
+mat: arcades | pale stone
+night: soft warm lamps
+skate: steep cobbled Gul Baba utca is a rough descent; terraces with stairs and low walls
+must: eight-sided tomb with dome | white arcade round the yard
+build: small; the steep street matters more than the tomb

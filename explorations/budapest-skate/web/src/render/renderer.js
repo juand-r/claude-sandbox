@@ -129,7 +129,7 @@ export class Renderer {
     for (let i = 0; i < 4; i++) gl.clearBufferfv(gl.COLOR, i, [0, 0, 0, 0]);
     gpu.clearDepth();
     const view = this.view = { kind: 'main', vp, origin: cam.pos, planes: frustumPlanes(now), eye: cam.pos, reach: 1e9 };
-    this.setView(view);
+    this.setView(view); g.materials.bind();
     for (const f of g.features) f.draw?.(g, view);
     gpu.bindTarget(B.gv, this.w, this.h);
     for (const f of g.features) f.drawMoving?.(g, view);

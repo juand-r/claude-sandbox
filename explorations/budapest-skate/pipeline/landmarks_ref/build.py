@@ -8,23 +8,27 @@ import collections
 import json
 import pickle
 import sys
+import urllib.parse
+from pathlib import Path
 
 import cv2
 import numpy as np
 import shapely
 
 import facts
+import levels
 import look
 import plan
 import readable
 from catalog import LANDMARKS
 from geometry import Frame, by_id, common, metres
-from packlib import Terrain
 from sites import SITES
 
 OUT = common.REPO / "docs"
 LASER = common.BUILD / "landmarks" / "laser.json"
+ARTICLES = common.BUILD / "landmarks" / "articles"
 CITY = common.BUILD / "buildings.pkl"
+SITES_FILE = Path(__file__).with_name("sites.py")
 WATER = 96.5               # metres above sea level, usual level of the Danube in the city: z = 0 of the bridge models
 INSIDE = 0.5               # share of a city building that must lie on the footprint of the landmark
 HEIGHT_WORDS = ("height", "eaves", "ridge", "top", "tip", "tall", "tower", "cornice", "roof", "above", "storey", "crown")   # a dimension that is a height
@@ -103,6 +107,12 @@ def extras(frame):
     return out
 
 
+def articles(key):
+    """Addresses of the Wikipedia articles that were read; articles.py writes a heading "===== hu Title" for each."""
+    heads = [line.split(" ", 2)[1:] for line in (ARTICLES / (key + ".txt")).read_text().splitlines() if line.startswith("===== ")]
+    return ["https://%s.wikipedia.org/wiki/%s" % (lang, urllib.parse.quote(title.strip().replace(" ", "_"), safe="/(),'")) for lang, title in heads]
+
+
 def photographs(key):
     listing = json.loads((look.REF / key / "photos.json").read_text())
     return [{"file": p["file"], "view": p["view"]} for p in listing]
@@ -124,13 +134,12 @@ def entry(key, place, text, measured, colours, laser, city, terrain):
     lon, lat = common.to_lonlat(e, n)
     ids, inside = replaced(frame.site, frame.main, city)
     out = {"hu": hu, "en": en, "tier": tier, **place, "e": e, "n": n, "front": frame.front, "lon": round(float(lon), 6), "lat": round(float(lat), 6),
-           "terrain": round(float(terrain.height(e, n)), 1)}
-    if key.endswith("bridge"):
-        out["ground"] = WATER
+           "terrain": round(float(terrain.height(e, n)), 1), "levels": levels.heights(frame, terrain)}
+    out["ground"] = WATER if key.endswith("bridge") else out["levels"]["front"]
     out |= {"replaces": ids, "on_site": inside, "main": frame.site["main"], "size": size(frame), "extras": extras(frame), "parts": parts(frame),
             **{f: text[f] for f in facts.TEXTS}, "must": text["must"], "dimensions": text["dimensions"], "measured": measured.get(key, []),
             "laser": laser.get(key), "city_model": city_height(frame.main, city), "materials": text["materials"], "colours": colours.get(key, []),
-            "photos": photographs(key), "drawing": (look.REF / key / "drawing.png").exists()}
+            "articles": articles(key), "photos": photographs(key), "drawing": (look.REF / key / "drawing.png").exists()}
     out["gaps"] = gaps(out)
     return out
 
@@ -157,25 +166,34 @@ def write_json(data, path):
     lines = ["{", ' "about": ' + json.dumps(data["about"], ensure_ascii=False) + ",", ' "sources": ' + json.dumps(data["sources"], ensure_ascii=False) + ",",
              ' "groups": ' + text(data["groups"], " ") + ",", ' "landmarks": {']
     blocks = ['  "%s": {\n%s\n  }' % (k, ",\n".join('   "%s": %s' % (f, text(v, "   ")) for f, v in e.items())) for k, e in data["landmarks"].items()]
-    path.write_text("\n".join(lines) + "\n" + ",\n".join(blocks) + "\n }\n}\n")
-    json.loads(path.read_text())
+    whole = "\n".join(lines) + "\n" + ",\n".join(blocks) + "\n }\n}\n"
+    json.loads(whole)
+    put(path, whole)
+
+
+def put(path, whole):
+    """The modellers read these files while we rebuild them, so the new file takes the place of the old one in one move."""
+    part = path.with_suffix(".part")
+    part.write_text(whole)
+    part.replace(path)
 
 
 def pictures(key):
     folder = look.REF / key
     newest = max(p.stat().st_mtime for p in folder.glob("[0-9][0-9].jpg"))
-    for name, draw in (("sheet.jpg", look.sheet), ("plan.png", plan.draw)):
+    for name, draw, needs in (("sheet.jpg", look.sheet, newest), ("plan.png", plan.draw, max(newest, SITES_FILE.stat().st_mtime))):
         path = folder / name
-        if not path.exists() or path.stat().st_mtime < newest:
-            cv2.imwrite(str(path), draw(key), [cv2.IMWRITE_JPEG_QUALITY, 82])
+        if not path.exists() or path.stat().st_mtime < needs:
+            cv2.imwrite(str(path), draw(key))
 
 
 ABOUT = ("Reference for the landmark models, made by pipeline/landmarks_ref/build.py; do not edit. e, n, front go into Site(e, n, front) of the kit; "
          "x, y, box = [x0, y0, x1, y1] are metres in that frame (main facade towards -y). front: compass direction of the main facade. "
-         "terrain: height of the ground at the origin above sea level; ground: use export(..., ground=...) with this altitude. "
+         "ground: altitude for export(..., ground=...): the level in front of the main facade, for bridges the water; read it from here when you export, "
+         "because the terrain may still change. terrain: height of the terrain at the origin; levels: 4 m outside the outline on each side. "
          "replaces: buildings for export(replaces=...); on_site: buildings in the park of the landmark, replace them only if you model them. "
-         "dimensions: from sources, see their codes; measured: read off a photograph; laser: heights above the ground from the satellite, middle, "
-         "90th percentile and top of the points over the footprint; city_model: what the city step would build, only to compare. "
+         "dimensions: from sources, see their codes; measured: read off a photograph; laser: heights above "
+         "the level in front from the satellite, middle, 90th percentile and top of the points over the footprint, sea: the same above sea level; city_model: what the city step would build, only to compare. "
          "colours: middle colour of a small square in the named photograph, not corrected for the light. "
          "Photographs: RAW/ref/landmarks/<key>/ with photos.json (author, licence, address), sheet.jpg (all pictures), plan.png (outline, axes, streets).")
 
@@ -185,13 +203,13 @@ def main():
     place = {k: {"group": int(g["group"]), "work": w} for g in division for k, w in g["keys"].items()}
     if not set(LANDMARKS) == set(text) == set(place) == set(SITES):
         raise ValueError("the hand-written files do not name the same landmarks")
-    laser, city, terrain = json.loads(LASER.read_text()), City(), Terrain()
+    laser, city, terrain = json.loads(LASER.read_text()), City(), levels.bare()
     order = [k for g in division for k in g["keys"]]
     entries = {k: entry(k, place[k], text[k], measured, colours, laser, city, terrain) for k in order}
     groups = [{"group": int(g["group"]), "title": g["title"], "work": sum(g["keys"].values()), "keys": list(g["keys"])} for g in division]
     data = {"about": ABOUT, "sources": facts.SOURCES, "groups": groups, "landmarks": entries}
     write_json(data, OUT / "landmarks.json")
-    (OUT / "landmarks.md").write_text(readable.document(data))
+    put(OUT / "landmarks.md", readable.document(data))
     print("%d landmarks, %d dimensions, %d heights from photographs, %d colours, %d pictures, %d with gaps" % (
         len(entries), sum(len(e["dimensions"]) for e in entries.values()), sum(len(e["measured"]) for e in entries.values()),
         sum(len(e["colours"]) for e in entries.values()), sum(len(e["photos"]) for e in entries.values()), sum(bool(e["gaps"]) for e in entries.values())))

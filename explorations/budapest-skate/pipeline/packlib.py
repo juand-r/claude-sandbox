@@ -168,3 +168,13 @@ def ranges(tile, n_tiles=TILES * TILES):
     start = np.searchsorted(tile, np.arange(n_tiles))
     end = np.searchsorted(tile, np.arange(n_tiles), side="right")
     return np.column_stack([start, end - start])
+
+
+def material_number(name):
+    """Layer of a surface texture (docs/sources/materials.md): what the fields plaster and baseMat of the building table hold."""
+    if name not in _MATERIALS:
+        _MATERIALS.update({x["name"]: x["layer"] for x in json.loads((common.DATA / "tex/materials.json").read_text())["layers"]})
+    return _MATERIALS[name]
+
+
+_MATERIALS = {}

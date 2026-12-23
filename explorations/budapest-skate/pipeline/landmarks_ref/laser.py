@@ -2,7 +2,8 @@
 
 Reads  RAW/terrain/icesat2/*.npz (all photons of every satellite pass over the city, stored by terrain_laser_fetch.py), the terrain of the game
 Writes BUILD/landmarks/photons.npy   e, n, metres above sea level, pass, beam: every photon near a landmark
-       BUILD/landmarks/laser.json    key -> {"photons", "passes", "middle", "high", "top"}: heights above the ground in metres
+       BUILD/landmarks/laser.json    key -> {"photons", "passes", "middle", "high", "top"}: heights above the level in front of the main facade, which
+                                     is z = 0 of the model; "sea": the same three heights above sea level, they do not depend on the terrain
 Usage: laser.py                 all of it
        laser.py bridge <key>    list of the heights on a bridge, for reading the level of the roadway
 A beam is only 11 m wide and passes are far apart, so many landmarks were never hit. The position is good to a few metres.
@@ -13,9 +14,9 @@ import sys
 import numpy as np
 import shapely
 
+import levels
 from geometry import Frame, common
 from sites import SITES
-import packlib
 from terrain_dem import geoid
 
 PASSES = common.RAW / "terrain" / "icesat2"
@@ -44,20 +45,23 @@ def collect():
 
 
 def summary(photons):
-    terrain = packlib.Terrain()
+    """Counts from the front and not from the terrain under the building: there the terrain is too high, because it still holds a part of the building."""
+    terrain = levels.bare()
     out = {}
     for key in SITES:
         f = Frame(key)
         if not f.main.area or key.endswith("bridge"):
             continue
         q = photons[shapely.contains_xy(f.main, photons[:, 0], photons[:, 1])]
-        h = np.array([z - float(terrain.height(e, n)) for e, n, z in q[:, :3]])
+        ground = levels.heights(f, terrain)["front"]
+        h = q[:, 2] - ground
         roof = (h > ROOF[0]) & (h < ROOF[1])
         if roof.sum() < ENOUGH:
             continue
-        middle, high = np.percentile(h[roof], [50, 90])
-        out[key] = {"photons": int(roof.sum()), "passes": len(np.unique(q[roof, 3])), "middle": round(float(middle), 1), "high": round(float(high), 1),
-                    "top": round(float(h[roof].max()), 1)}
+        three = np.percentile(h[roof], [50, 90, 100])
+        middle, high, top = (round(float(v), 1) for v in three)
+        out[key] = {"photons": int(roof.sum()), "passes": len(np.unique(q[roof, 3])), "middle": middle, "high": high, "top": top,
+                    "sea": [round(float(v) + ground, 1) for v in three]}
     return out
 
 

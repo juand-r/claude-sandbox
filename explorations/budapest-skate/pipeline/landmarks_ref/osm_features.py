@@ -79,8 +79,10 @@ def main():
         out[kind] = [{"id": i, "tags": t, "geom": g} for (i, t, _), g in zip(items, geoms)]
         print(kind, len(out[kind]))
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    with open(OUT, "wb") as f:
+    part = OUT.with_suffix(".part")          # renamed at the end, so that another step never reads half a file
+    with open(part, "wb") as f:
         pickle.dump(out, f, protocol=5)
+    part.replace(OUT)
     print("wrote", OUT, OUT.stat().st_size // 1_000_000, "MB")
 
 
