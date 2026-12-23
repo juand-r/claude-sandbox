@@ -328,3 +328,40 @@ Reading: after a short flight the read-out is about as good as a linear model (d
 ~ a t^2 / 2 is linear in the image); the nonlinear gain accrues over the next two time units.
 The dip from 2.5 to 3.0 (0.29 points) is not interpreted: I did not measure how much a
 10,000-image fit varies. Figure: docs/figures/level0_flight_time.png (T1, T2 runs will add the orange series).
+
+## 03:07 UTC: N-body gravity LM finished; page LM band built
+
+lm_grav_nbody (mixer grav, mode nbody, 8 heads, d_head 3, no value dims): final val 1.890
+(582,624 params, 3,761 s). Curve: 2.494 / 2.447 / 2.360 / 2.268 / 2.105 / 1.993 / 1.930 / 1.890
+at steps 250 / 500 / 750 / 1000 / 1500 / 2000 / 2500 / 3000. Worse than restricted with values
+(1.740) and softmax (1.566). Still falling at the end (0.04 nats over the last 500 steps).
+
+Page: added a band for the Level 0 LM (web/template.html, third script block), hidden until
+built with --lm. experiments/export_lm.py exports it and computes the reference in float64
+from the exported (rounded) numbers; the page reproduces it to 1.2e-14 (smoke model) and
+the greedy continuation matches. Export also compares the validation loss of the trained
+float32 model with the exported float64 model (smoke: 2.509143 vs 2.509140).
+Caveat for the report: the Level 0 LM is trained and evaluated with 64-character windows,
+the transformers with 128, so their losses are not exactly comparable (positions early in a
+window have less context). Comparisons with the n-gram models are unaffected.
+
+## 03:10 UTC: Gauss-law test now tests the library
+
+The old test checked a formula written inside the test, not the code. Moved the kernel into
+gravity.gauss_kernel (same expression as before: exp(-p log1p(r2/eps^2))), used by GravMix,
+and the test now calls it: force r*k(r) ~ eps^D r^-(D-1) at large r (D = 7), and
+k = eps^3 * plummer_kernel in D = 3. 41 tests pass. No run has used law="gauss" yet
+(lm_grav_rv_gauss is queued), so no result depends on the old code path.
+Report: fixed the description of that test; Table 2 now says "pairwise forces equal and
+opposite (N-body variant)" instead of the imprecise m_i a_i = -m_j a_j.
+
+## 03:12 UTC: MNIST test-set halves; documentation not checked
+
+Our MNIST test set is in the original IDX order (first test labels 7, 2, 1, 0, 4, 1, 4, 9, 5, 9;
+first training labels 5, 0, 4, 1, 9, ...). The first 5,000 test images are harder for both
+models measured (Newtonian 96.14% vs 98.10%; eval CNN 98.06% vs 99.32%). I wanted to compare
+this with the MNIST web page's description of how the test set was assembled from NIST SD-1 and
+SD-3, but could not read it: yann.lecun.com returned 503 to WebFetch and reset the connection to
+curl, and web.archive.org is refused by WebFetch. I did not cite the page from memory. The
+report states only the measurement, limited to the two models.
+Also removed "which is the scale of a stroke" (unmeasured) from the launch-precision paragraph.

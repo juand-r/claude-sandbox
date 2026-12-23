@@ -28,6 +28,13 @@ def sqdist(a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
     return (a2 + b2 - 2.0 * a @ b.transpose(-1, -2)).clamp_min(0.0)
 
 
+def gauss_kernel(r2: torch.Tensor, eps, power) -> torch.Tensor:
+    """(1 + r^2/eps^2)^(-power): softened gravity in D = 2 * power dimensions, where Gauss's law
+    makes the force of a point mass fall as r^-(D-1). The force r * kernel tends to
+    eps^D r^-(D-1) for r >> eps; in D = 3 the kernel is eps^3 times plummer_kernel."""
+    return torch.exp(-power * torch.log1p(r2 / eps ** 2))
+
+
 def plummer_kernel(r2: torch.Tensor, eps) -> torch.Tensor:
     """(r^2 + eps^2)^(-3/2): the factor multiplying (x_j - x_i) in the acceleration."""
     s = torch.rsqrt(r2 + eps * eps)

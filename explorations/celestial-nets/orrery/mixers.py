@@ -92,7 +92,7 @@ class GravMix(nn.Module):
         G, eps = self.log_G.exp(), self.log_eps.exp()
         # Plain autograd ops (fast under torch.compile); same maths as gravity.plummer_accel.
         if self.law == "gauss":
-            w = torch.exp(-self.power * torch.log1p(gr.sqdist(x, y) / eps ** 2)) * m.unsqueeze(-2)
+            w = gr.gauss_kernel(gr.sqdist(x, y), eps, self.power) * m.unsqueeze(-2)
         else:
             w = gr.plummer_kernel(gr.sqdist(x, y), eps) * m.unsqueeze(-2)
         if mask is not None:

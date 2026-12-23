@@ -152,8 +152,8 @@ loss.backward()             # gradients reach q0 and v0 through the orbits
 ## 3.1 Gravitational token mixing
 
 In a transformer each token is a vector $z_i \in \mathbb{R}^d$. Gravitational mixing (`GravMix`)
-turns tokens into bodies. Each of $H$ heads is a small Euclidean space, three-dimensional by
-default, so each head is literal three-dimensional space. Head $h$ places token $i$ at a point
+turns tokens into bodies. Each of $H$ heads is a Euclidean space, three-dimensional by
+default. Head $h$ places token $i$ at a point
 $x_i = P_h z_i$ and gives it a mass $m_i = \mathrm{softplus}(w_h \cdot z_i + c_h)$. The output of the
 head for token $i$ is the gravitational acceleration of body $i$:
 $$ a_i = G_h \sum_j w_{ij} (x_j - x_i), \qquad w_{ij} = \frac{m_j}{(|x_i - x_j|^2 + \epsilon_h^2)^{3/2}}. $$
@@ -168,7 +168,7 @@ Table 2 sets this beside softmax attention.
 | similarity | dot product | nearness in head space |
 | decay | exponential in the logit | power law, $r^{-3}$ for $r \gg \epsilon$ |
 | what is summed | value vectors $v_j$ | displacements $x_j - x_i$ |
-| symmetry | none | Newton's third law, $m_i a_i = -m_j a_j$ |
+| symmetry | none | pairwise forces equal and opposite (N-body variant) |
 | sign of weights | positive | positive (attraction only) |
 
 Table: Softmax attention and gravitational mixing.
@@ -195,8 +195,9 @@ dimensions, but the force above still uses the three-dimensional law, $r^{-2}$. 
 in $D$ dimensions gives a force that falls as $r^{-(D-1)}$, with weight
 $w_{ij} \propto m_j (1 + r_{ij}^2/\epsilon^2)^{-D/2}$ once the softening is included. For
 $D = 32$ that is a far more selective kernel than the three-dimensional one, and it is still
-the physics of gravity in its own space. The option `law="gauss"` uses it; a test checks that
-the kernel times $r^{D-1}$ tends to a constant at large $r$.
+the physics of gravity in its own space. The option `law="gauss"` uses it. A test checks that
+the library's kernel gives a force falling as $r^{-(D-1)}$ at large $r$, and that in three
+dimensions it reduces to the Plummer kernel.
 
 An option divides the weights by their sum, so a body accelerates toward the local centre
 of mass. That is not Newtonian, and the models that use it say so.
@@ -343,7 +344,7 @@ Table: MNIST test accuracy of the Newtonian computer, its variants and controls,
 
 The Newtonian computer is far better than any linear model of the pixels and as good as a
 one-hidden-layer network with nineteen times as many parameters. (The 0.08-point difference
-from that network is 8 test images, within the variation between training runs.) It is
+from that network is 8 test images. TODO: compare with the spread between two seeds.) It is
 worse than a small convolutional network with half as many parameters. The comparison with
 the convolutional network is the one to keep in mind: gravity is a workable computing medium
 here, not a better one.
@@ -357,10 +358,11 @@ raises the accuracy to 97.12%.
 
 The moving version also measures velocities, so its read-out sees $6H$ numbers instead of
 $3H$. That is not what makes the difference. The field at the launch points is linear in the
-pixel brightness, so the field model is a linear classifier of the image, and no linear
-classifier of MNIST pixels does much better than logistic regression. The 5-point gain comes
-from the motion: a probe's landing point depends nonlinearly on the image, because the
-field it feels at each moment depends on where the image has already moved it.
+pixel brightness, so the field model's scores are linear functions of the pixels. Any such
+classifier, with however many features, is a special case of multinomial logistic regression
+on the pixels, which reaches 92.24%. The 5-point gain comes from the motion: a probe's landing
+point depends nonlinearly on the image, because the field it feels at each moment depends on
+where the image has already moved it.
 
 **When during the flight does the digit become readable?** I recorded the probes' positions
 and velocities every half time unit along the flight of the trained model and fitted a fresh
@@ -376,8 +378,9 @@ time. TODO: T = 1 and T = 2 results.
 
 ![Accuracy against flight time. Blue: the trained system ($T = 3$), with a new linear read-out fitted to the probes' state at time $t$ (10,000 training images; at $t = 0$ the accuracy is 11%, off the scale). Orange: systems trained from scratch for flight time $T$; $T = 0$ is the field read-out, in which the probes do not move.](figures/level0_flight_time.png){width=72%}
 
-(The fresh read-out at $t = 3$ reaches 96.60%, below the trained model's 97.12%, because it is
-fitted to 10,000 images instead of 55,000.)
+(The fresh read-out at $t = 3$ reaches 96.60%, below the trained model's 97.12%. It was
+fitted to 10,000 images instead of 55,000, by a different method, after training; I did not
+test which of these differences accounts for the gap.)
 
 (The field model's parameter count, 2,123, excludes the 192 launch velocities, which it does
 not use. It was trained with the same settings as the main model: optimiser, learning rates,
@@ -386,8 +389,8 @@ not use. It was trained with the same settings as the main model: optimiser, lea
 TODO: reservoir result.
 
 Letting the probes attract one another (each with a trainable mass) gives 97.08%, four test
-images fewer than the test-particle version, which is within the variation between runs. The
-mutual gravity of 64 light probes adds nothing measurable here. This variant also passes the
+images fewer than the test-particle version. The mutual gravity of 64 light probes does not
+improve the classifier here. TODO: compare with the spread between two seeds. This variant also passes the
 physics checks: 97.09% with a four times smaller time step (again exactly one test prediction
 changes), and a median relative change of
 the total energy (including the probes' mutual potential energy) of $2.5 \times 10^{-4}$ over
@@ -441,8 +444,8 @@ the system worse than probes that do not move at all (Figure 3).
 
 Interpretation: the tangent maps of the previous paragraph amplify a launch error by a factor
 of about four over the flight, so a launch error of 0.3 pixel becomes a landing error of
-roughly one pixel, which is the scale of a stroke. This links the two measurements, but I did
-not test it separately.
+roughly one pixel, the softening length. This links the two measurements, but I did not test
+it separately.
 
 **Which probes matter?** To see whether a few probes do most of the work, I replaced the six
 measured numbers of one probe at a time by their mean over the test set and measured the loss
@@ -454,9 +457,10 @@ no single flight decides the class.
 set: 96.14% on the first 5,000 images and 98.10% on the last 5,000. The evaluation network of
 Section 5.1 shows the same split (98.06% and 99.32%), and the Fréchet distance between the two
 halves in its feature space is 44.7, against 3.5 between two random class-balanced sets of
-2,000 test images. So the second half of the MNIST test set is easier than the first, for any
-model. This matters for anyone who evaluates on a part of the test set, and it is why the
-generators in Section 5 are compared against random, class-balanced reference sets.
+2,000 test images. So, for both models I measured, the second half of the MNIST test set
+(in its original order) is easier than the first, and the two halves differ in their
+distribution. This matters for anyone who evaluates on a part of the test set, and it is why
+the generators in Section 5 are compared against random, class-balanced reference sets.
 
 ## 4.5 Scaling with the number of probes, and Fashion-MNIST
 
@@ -586,7 +590,7 @@ optimiser, schedule and budget. Only the token mixer changes.
 |:----------------------------------------------|---------:|---------:|
 | softmax attention, 4 heads | 816,000 | 1.566 |
 | gravity, restricted, values in 29 extra dimensions, 4 heads | 693,168 | 1.740 |
-| gravity, N-body, 8 heads | TODO | TODO |
+| gravity, N-body, 8 heads | 582,624 | 1.890 |
 | gravity, restricted, 8 heads | TODO | TODO |
 | gravity, restricted with values, normalised weights | TODO | TODO |
 | gravity, restricted with values, Gauss law in 32 dimensions | TODO | TODO |
@@ -692,20 +696,25 @@ of N-body methods.
 
 # 8. Engineering notes
 
-**Hardware.** Everything ran on one machine with 4 CPU cores and 15 GB of memory, with no GPU.
-Runs were queued and executed two at a time with 2 threads each, so every timing in this
-report was taken while another job was running.
+**Hardware.** Everything ran on one machine with 4 CPU cores and about 16 GB of memory, with
+no GPU. Runs were queued and executed two at a time with 2 threads each, so most timings in
+this report were taken while another job was running.
 
-**Gravity is expensive on a CPU.** Softmax attention has decades of kernel engineering behind
-it; a gravity head has none. At batch 32, 16 heads and 128 tokens, a fused softmax attention
-call took 3 ms forward and 7 ms backward, against 46 and 87 ms for a compiled gravity head. A
-hand-written gravity kernel with its own backward pass was slower still (139 and 364 ms) than
-plain PyTorch operations (101 and 183 ms), and compiling the plain operations with
-`torch.compile` was fastest. For whole language models the step time ranged from 0.23 s
-(restricted gravity with values, 4 heads) to 0.62 s (N-body gravity, 8 heads), against 0.25 s
-for softmax attention. These are statements about the available software, not about the
-arithmetic: per pair of tokens, a gravity weight costs a few more operations than a softmax
-weight.
+**Gravity is slow on a CPU.** Softmax attention has years of dedicated kernel engineering
+behind it; gravitational mixing has none. At batch 32 and 128 tokens, PyTorch's fused softmax
+attention with 4 heads of width 32 took 3 ms forward and 7 ms backward. Gravitational mixing
+with 16 heads of width 3 took 46 and 87 ms when written in plain PyTorch operations and
+compiled with `torch.compile`, 101 and 183 ms without compiling, and 139 and 364 ms as a
+hand-written kernel with its own backward pass, which I therefore dropped. The two calls do
+different work, but per pair of tokens and per head a three-dimensional gravity weight needs
+fewer arithmetic operations than a softmax weight (a few operations on three coordinates
+against a 32-term dot product and an exponential). I attribute the gap to the software, not
+the arithmetic.
+
+For whole language models, a benchmark of single training steps gave 0.25 s for softmax
+attention, 0.23 s for restricted gravity with values (4 heads) and 0.62 s for N-body gravity
+(8 heads). The full 3,000-step runs, including evaluations and with another job running, took
+16, 19 and 63 minutes.
 
 **Static shapes.** `torch.compile` recompiles when tensor shapes change. MNIST digits have
 different numbers of inked pixels, so the Level 0 models keep the 351 largest pixel masses of
@@ -728,10 +737,11 @@ rerun from the saved weights.
 gravitational token mixing closes the gap to softmax attention at larger scale, or widens it,
 is not known from these experiments.
 
-**One run per configuration.** Every number comes from a single training run with seed 0.
-Differences of a few tenths of a percent on MNIST (tens of test images), or a few hundredths
-of a nat per character, are within the variation that a different seed could produce. I say
-so next to each comparison where it applies. TODO: revisit once all results are in.
+**One run per configuration.** Every number comes from a single training run with seed 0,
+except one repeat of the main classifier with a second seed (TODO: Section 4.2). I did not
+measure the spread between seeds for any other model, so differences of a few tenths of a
+percent on MNIST (tens of test images), or a few hundredths of a nat per character, should not
+be read as differences between the models. I say so next to each comparison where it applies.
 
 **No tuning.** The optimiser settings of the transformer models (learning rate $10^{-3}$, AdamW,
 cosine schedule, batch 32, 3,000 steps) are the usual ones for small softmax transformers and
@@ -754,7 +764,8 @@ mass-to-light ratio, but it is a nonlinear one, and a purist could count it as c
 done outside the physics.
 
 **Untried ideas.** The particle-mesh solver was built and tested but not used inside a
-trained model. The Gauss-law kernel was tried in one language model only.
+trained model. The Gauss-law kernel was tried in one language model only (TODO: confirm once
+it has run).
 
 # Appendix A. Reproduction
 
