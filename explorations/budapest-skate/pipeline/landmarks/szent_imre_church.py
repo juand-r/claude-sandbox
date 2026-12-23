@@ -5,7 +5,7 @@ Heights from photograph 02, which was taken from far away across the lake (16.5 
 top of the cross 52 m above the doors, which lie 10 steps (1.5 m) above the pavement. Doors, porch and windows from photographs 02 and 05.
 Guessed: the back of the church and the windows of its sides, which only photograph 01 shows from the air.
 
-z = 0 is the floor at the doors, 112.3 m above the sea.
+z = 0 is the floor at the doors, 111.8 m above the sea.
 """
 import math
 import sys
@@ -17,9 +17,10 @@ from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kit.kit import arched, export, rect, round_, segmental  # noqa: E402
+from kit.kit import export, rect, round_  # noqa: E402
+from shared_5 import arched, balustrade, calmer_light, frame, segmental, wall  # noqa: E402
 
-E, N, FRONT, GROUND = 156.33, -2116.69, 198.7, 112.3
+E, N, FRONT, GROUND = 156.33, -2116.69, 198.7, 111.8
 W, HALF = 14.6, 8.2                                     # half width of the church, of the nave and the middle of the front
 Y0, Y1 = -22.2, -15.8                                   # front and back of the towers
 MID = -23.0                                             # front of the middle part
@@ -56,7 +57,7 @@ def crest(k, x, z, w):
         if k.lod == 1:
             k.box(w * 1.35, 0.22, 0.3, x, -0.11, z + 0.45, bottom=True)
         return
-    t = np.linspace(0, math.pi, 9)
+    t = np.linspace(0, math.pi, 7)
     top = [(-w * 0.72, 0.42), (-w * 0.5, 0.45)] + [(-w * 0.5 * math.cos(a), 0.45 + 0.62 * w / 1.33 * math.sin(a)) for a in t] + [(w * 0.5, 0.45), (w * 0.72, 0.42)]
     k.sweep([(0, 0), (0.24, 0.06), (0.24, 0.16), (0, 0.2)], [(x + w * 0.72, 0), (x - w * 0.72, 0)][::-1], z=z + 0.24)
     with k.at(x, -0.2, z):
@@ -71,13 +72,13 @@ def front(k):
     op = [rect(x, 7.9, 1.36, 5.4) for x in X] + [arched(x, 15.7, 1.2, 2.1, "blind") for x in X]
     with k.at(0, MID, 0):
         with k.use("plaster"):
-            k.wall(2 * HALF, CORNICE - 1.4 - FOOT, op, 0.38, -HALF, FOOT, outline=shapely.box(-HALF, FOOT, HALF, CORNICE - 1.4), glass="glass", reveal="trim")
+            wall(k, 2 * HALF, CORNICE - 1.4 - FOOT, op, 0.38, -HALF, FOOT, outline=shapely.box(-HALF, FOOT, HALF, CORNICE - 1.4), glass="glass", reveal="trim")
         with k.use("trim"):
             for o, x in zip(op, X):
-                k.surround(o, 0.2, 0.09)
+                frame(k, o, 0.2, 0.09)
                 crest(k, x, 13.5, 1.36)
             for o, x in zip(op[3:], X):
-                k.surround(o, 0.22, 0.12)
+                frame(k, o, 0.22, 0.12)
                 if k.lod == 0:
                     k.box(1.9, 0.34, 0.2, x, -0.17, 15.35, bottom=True)
                     k.prism([(x - 0.5, -0.12), (x + 0.5, -0.12), (x + 0.35, 0), (x - 0.35, 0)], 14.75, 15.35, bottom=True)
@@ -116,20 +117,20 @@ def porch(k):
     op = [rect(x, 0, w, h, "door") for x, w, h in zip(X, (1.65, 2.1, 1.65), (2.95, 3.6, 2.95))] + [arched(x, 4.45, 2.65, 1.36, "open") for x in X]
     with k.at(0, y, 0):
         with k.use("trim"):
-            k.wall(1, 1, op, 0.45, outline=shapely.box(-HALF, -0.05, HALF, BALCONY - 0.9), reveal="portal")
+            wall(k, 1, 1, op, 0.45, outline=shapely.box(-HALF, -0.05, HALF, BALCONY - 0.9), reveal="portal")
         with k.use("dark"):
             for x in X:
                 k.box(2.7, 0.05, 1.4, x, 0.3, 4.42)
         with k.use("portal"):
             for o, x in zip(op, X):
-                k.surround(o, 0.3, 0.16, sill=False)
+                frame(k, o, 0.3, 0.16, sill=False)
                 w = o[0].bounds[2] - o[0].bounds[0]; t = o[0].bounds[3]
                 k.box(w + 1.1, 0.42, 0.22, x, -0.21, t + 0.62, bottom=True)
                 if k.lod == 0:
                     k.sphere(0.32, x, -0.12, t + 1.05, 8, 1.0)
             for x in X:
                 with k.at(x, -0.14, 0):
-                    k.arch(2.65, 1.36, 0.26, 0.3, 4.45, n=12)
+                    k.arch(2.65, 1.36, 0.26, 0.3, 4.45, n=8)
                 k.box(3.3, 0.24, 0.2, x, -0.12, 4.22, bottom=True)
         for x in (-7.45, -2.48, 2.48, 7.45):
             with k.use("portal"):
@@ -151,13 +152,13 @@ def porch(k):
         for s in (-1, 1):
             a, b = ((-HALF, MID), (-HALF, PORCH)) if s < 0 else ((HALF, PORCH), (HALF, MID))
             with k.along(a, b) as L:
-                k.wall(L, BALCONY - 0.95 - FOOT, z=FOOT)
+                wall(k, L, BALCONY - 0.95 - FOOT, z=FOOT)
     with k.use("portal"):
-        k.balustrade([(-HALF - 0.1, MID), (-HALF - 0.1, PORCH - 0.1), (HALF + 0.1, PORCH - 0.1), (HALF + 0.1, MID)], 0.9, BALCONY, step=0.4, post=3.0)
+        balustrade(k, [(-HALF - 0.1, MID), (-HALF - 0.1, PORCH - 0.1), (HALF + 0.1, PORCH - 0.1), (HALF + 0.1, MID)], 0.9, BALCONY, step=0.4, post=3.0)
     with k.use("statue"):
         for x, pose in ((-7.45, "robe"), (-2.48, "robe"), (2.48, "robe"), (7.45, "robe")):
             k.box(0.9, 0.7, 0.95, x, PORCH + 0.1, BALCONY)
-            k.statue(2.9, pose, x, PORCH + 0.1, BALCONY + 0.95, yaw=8 if x < 0 else -8, res=0.07, tris=800)
+            k.statue(2.9, pose, x, PORCH + 0.1, BALCONY + 0.95, yaw=8 if x < 0 else -8, res=0.07, tris=650)
             if k.lod == 0 and abs(x) > 3:
                 k.tube([(x + math.copysign(0.75, x), PORCH, BALCONY + 0.95), (x + math.copysign(0.75, x), PORCH, BALCONY + 4.0), (x + math.copysign(0.95, x), PORCH, BALCONY + 4.25), (x + math.copysign(0.8, x), PORCH, BALCONY + 4.35)], 0.035, 5)
     with k.use("step"), k.at(0, PORCH - 0.8 - 10 * 0.36, 0):
@@ -189,13 +190,13 @@ def tower(k, s):
             up = [rect(m, 8.0, 1.25, 2.9), arched(m, 15.4, 1.15, 1.95)] if seen else []
             z0 = FOOT if seen else (BALCONY if i == 3 or i == 1 else FOOT)
             with k.use("base"):
-                k.wall(L, BALCONY - 0.5 - z0, low, 0.3, z=z0, outline=shapely.box(0, z0, L, BALCONY - 0.5), reveal="base") if z0 < BALCONY else None
+                wall(k, L, BALCONY - 0.5 - z0, low, 0.3, z=z0, outline=shapely.box(0, z0, L, BALCONY - 0.5), reveal="base") if z0 < BALCONY else None
             with k.use("plaster"):
-                k.wall(L, 1, up, 0.32, outline=shapely.box(0, BALCONY - 0.5, L, CORNICE - 1.2), reveal="trim")
+                wall(k, L, 1, up, 0.32, outline=shapely.box(0, BALCONY - 0.5, L, CORNICE - 1.2), reveal="trim")
             if seen:
                 with k.use("trim"):
                     for o in up:
-                        k.surround(o, 0.18, 0.08)
+                        frame(k, o, 0.18, 0.08)
                     crest(k, m, 11.1, 1.25); crest(k, m, 17.2, 1.1)
                 with k.use("quoin"):
                     for xx in (0.45, L - 0.45):
@@ -210,11 +211,11 @@ def tower(k, s):
             m = L / 2
             o = arched(m, 24.0, 1.3, 4.8, "open")
             with k.use("plaster"):
-                k.wall(L, 1, [o], 0.4, outline=shapely.box(0, CORNICE - 0.2, L, EAVES - 0.9), reveal="trim")
+                wall(k, L, 1, [o], 0.4, outline=shapely.box(0, CORNICE - 0.2, L, EAVES - 0.9), reveal="trim")
             with k.use("louvre"):
                 k.box(1.4, 0.06, 4.9, m, 0.3, 23.95)
             with k.use("trim"):
-                k.surround(o, 0.2, 0.09)
+                frame(k, o, 0.2, 0.09)
                 k.box(L + 0.2, 0.2, 0.9, m, -0.08, CORNICE + 0.05); k.box(L + 0.1, 0.12, 0.25, m, -0.06, 23.2, bottom=True)
                 for xx in (0.55, L - 0.55):
                     k.pilaster(0.85, 0.22, EAVES - 0.95 - 21.8, xx, 21.8)
@@ -222,8 +223,8 @@ def tower(k, s):
                         k.box(1.1, 0.36, 0.75, xx, -0.18, EAVES - 1.95, bottom=True)
                 if k.lod < 2:                                         # round shield and round gable over the window
                     with k.at(m, 0, 0):
-                        k.plate(Polygon([(1.0 * math.cos(t), 30.45 + 1.0 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 19)[:-1]]), 0.12, y=-0.12)
-                        t = np.linspace(0, math.pi, 11)
+                        k.plate(Polygon([(1.0 * math.cos(t), 30.45 + 1.0 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 13)[:-1]]), 0.12, y=-0.12)
+                        t = np.linspace(0, math.pi, 8)
                         ring = [(1.45 * math.cos(u), EAVES - 0.75 + 1.35 * math.sin(u)) for u in t]
                         out = [(1.85 * math.cos(u), EAVES - 0.75 + 1.8 * math.sin(u)) for u in t]
                         k.plate(Polygon(ring + out[::-1]).buffer(0), 0.75, y=-0.65)
@@ -268,7 +269,7 @@ def helmet(k, cx, cy):
             for a in range(4):
                 with k.at(yaw=90 * a):
                     with k.at(0, -1.6, e + 5.4):
-                        k.arch(0.9, 2.2, 0.2, 0.25, n=8)
+                        k.arch(0.9, 2.2, 0.2, 0.25, n=6)
                     k.box(0.28, 0.5, 2.6, 1.05, -1.5, e + 5.3)
     oct([(2.0 * c, e + 8.85), (1.3 * c, e + 9.1), (1.25 * c, e + 9.3), (1.75 * c, e + 9.75), (1.7 * c, e + 10.1), (1.05 * c, e + 10.6), (0.98 * c, e + 10.9), (1.32 * c, e + 11.3), (1.28 * c, e + 11.6), (0.78 * c, e + 12.1), (0.72 * c, e + 12.4),
          (1.0 * c, e + 12.8), (0.94 * c, e + 13.1), (0.55 * c, e + 13.6), (0.5 * c, e + 13.9), (0.7 * c, e + 14.25), (0.62 * c, e + 14.5), (0.36, e + 15.0), (0.24, e + 15.9)], "copper", 40)
@@ -291,10 +292,10 @@ def body(k):
             step = L / bays
             op = [arched(step * (i + 0.5), 1.9, 2.0, 3.8) for i in range(bays)]
             with k.use("plaster"):
-                k.wall(L, aisle - FOOT, op, 0.3, z=FOOT, outline=shapely.box(0, FOOT, L, aisle), reveal="trim")
+                wall(k, L, aisle - FOOT, op, 0.3, z=FOOT, outline=shapely.box(0, FOOT, L, aisle), reveal="trim")
             with k.use("trim"):
                 for i, o in enumerate(op):
-                    k.surround(o, 0.22, 0.08)
+                    frame(k, o, 0.22, 0.08)
                 for i in range(bays + 1):
                     k.box(0.7, 0.14, aisle, min(max(step * i, 0.35), L - 0.35), -0.07, 0)
                 k.sweep([(0, 0), (0.3, 0.2), (0.34, 0.5), (0, 0.55)], [(0, 0), (L, 0)], z=aisle - 0.45)
@@ -310,11 +311,11 @@ def body(k):
             for p, q in zip(path[:-1], path[1:]):
                 with k.along(p, q) as L:
                     n = max(1, round(L / 3.4))
-                    k.wall(L, aisle - FOOT, [rect(L * (i + 0.5) / n, 2.4, 1.1, 2.2) for i in range(n)], 0.25, z=FOOT, outline=shapely.box(0, FOOT, L, aisle), reveal="trim")
+                    wall(k, L, aisle - FOOT, [rect(L * (i + 0.5) / n, 2.4, 1.1, 2.2) for i in range(n)], 0.25, z=FOOT, outline=shapely.box(0, FOOT, L, aisle), reveal="trim")
             ends = [((W, 16.0), (13.2, 16.0))] if s > 0 else [((-13.2, 16.0), (-W, 16.0))]
             for p, q in ends:
                 with k.along(p, q) as L:
-                    k.wall(L, aisle - FOOT, z=FOOT)
+                    wall(k, L, aisle - FOOT, z=FOOT)
             # gable ends of the lean-to roofs
             for y, x_out, sgn in ((24.1, 13.2, 1),):
                 k.face([(s * x_out, y, aisle), (s * 6.0, y, aisle), (s * 6.0, y, 9.6)][::s])
@@ -324,7 +325,7 @@ def body(k):
             step = L / bays
             op = [segmental(step * (i + 0.5), 11.2, 1.8, 4.2, 0.4) for i in range(bays)]
             with k.use("plaster"):
-                k.wall(L, 1, op, 0.32, outline=shapely.box(0, 9.0, L, eaves), reveal="trim")
+                wall(k, L, 1, op, 0.32, outline=shapely.box(0, 9.0, L, eaves), reveal="trim")
             with k.use("trim"):
                 for i in range(bays + 1):
                     k.box(0.8, 0.3, eaves - 9.2, min(max(step * i, 0.4), L - 0.4), -0.15, 9.2)
@@ -334,11 +335,11 @@ def body(k):
         for i, (a, b) in enumerate(zip(choir[:-1], choir[1:])):
             with k.along(a, b) as L:
                 op = [segmental(L / 2, 10.8, 1.8, 4.2, 0.4)] if i != 1 else [round_(L / 2, 13.0, 1.3)]
-                k.wall(L, 1, op, 0.32, outline=shapely.box(0, FOOT, L, eaves), reveal="trim")
+                wall(k, L, 1, op, 0.32, outline=shapely.box(0, FOOT, L, eaves), reveal="trim")
         for s in (-1, 1):
             a, b = ((HALF, 16.0), (6.0, 16.0)) if s > 0 else ((-6.0, 16.0), (-HALF, 16.0))
             with k.along(a, b) as L:
-                k.wall(L, eaves - 9.0, z=9.0)
+                wall(k, L, eaves - 9.0, z=9.0)
     with k.use("trim"):
         k.cornice(choir, 0.5, 0.7, z=eaves - 0.6)
     with k.use("tiles"):                                              # one ridge, hipped over the choir
@@ -370,6 +371,7 @@ def build(k):
 
 
 if __name__ == "__main__":
+    calmer_light()
     export("szent_imre_church", build, E, N, FRONT, GROUND, replaces=["w53040448"],
            cut=[[(-14.6, -22.2), (-8.2, -22.2), (-8.2, -26.3), (8.2, -26.3), (8.2, -22.2), (14.6, -22.2), (14.6, 16.0), (13.2, 16.0), (13.2, 24.1), (6.0, 24.1), (6.0, 26.3), (-6.0, 26.3), (-6.0, 24.1), (-13.2, 24.1), (-13.2, 16.0), (-14.6, 16.0)]],
            pads=[([(-8.8, -34.5), (8.8, -34.5), (8.8, PORCH - 0.4), (-8.8, PORCH - 0.4)], -1.5)],

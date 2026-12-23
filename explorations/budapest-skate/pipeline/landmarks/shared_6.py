@@ -10,12 +10,34 @@ import shapely
 from shapely.geometry import Polygon
 from shapely.geometry.polygon import orient
 
+import container
+import kit.kit
 from kit import arched, rect
 from kit.kit import Kit, _earcut, _parts
 
 
+TOLERANCE = (0, 0.1, 0.35)                    # metres by which mouldings and turned parts may be simplified at each level: less than half a pixel at the distance where it is shown
+ABOVE = 6.0                                   # only from this height on, because level 1 is also the mesh for collisions: steps and ledges below stay exact
+
+
+def _simple(k, profile, z):
+    """The profile [(distance, height), ...] without the points that nobody can make out at the current level."""
+    pr = np.asarray(profile, float)
+    if not k.lod or len(pr) < 3 or (k.M @ [0, 0, z + pr[:, 1].min(), 1])[2] < ABOVE:
+        return pr
+    return np.asarray(shapely.LineString(pr).simplify(TOLERANCE[k.lod]).coords)
+
+
+def _lathe(self, profile, n=24, x=0, y=0, z=0, a0=0, a1=360, crease=35, r_uv=None, plain=Kit.lathe):
+    plain(self, _simple(self, profile, z), n, x, y, z, a0, a1, crease, r_uv)
+
+
+Kit.lathe = _lathe
+
+
 def _sweep(self, profile, path, closed=False, z=0, caps=True, plain=Kit.sweep):
     """Kit.sweep winds the end faces of an open moulding inwards, so that they look like holes; here it leaves them out and they are drawn the right way round."""
+    profile = _simple(self, profile, z)
     plain(self, profile, path, closed, z, False)
     pr, P = np.asarray(profile, float), np.asarray(path, float)[:, :2]
     if closed or not caps or len(pr) < 3 or self.small(np.ptp(pr[:, 0]), np.ptp(pr[:, 1]), 1e3):
@@ -29,10 +51,68 @@ def _sweep(self, profile, path, closed=False, z=0, caps=True, plain=Kit.sweep):
 Kit.sweep = _sweep
 
 
+def panes(k, openings, glass="glass", door="door"):
+    """Windows and doors as flat panes just before the wall, two triangles each."""
+    for p, fill in openings:
+        x0, z0, x1, z1 = p.bounds
+        if fill in ("window", "door") and (x1 - x0) * (z1 - z0) > 1.2:
+            with k.use(glass if fill == "window" else door):
+                k.mesh([[x0, -0.03, z0], [x1, -0.03, z0], [x1, -0.03, z1], [x0, -0.03, z1]], [[0, 1, 2], [0, 2, 3]], uv=[[0, 0], [x1 - x0, 0], [x1 - x0, z1 - z0], [0, z1 - z0]], aux=k.rng.random())
+
+
+def _wall(self, w, h, openings=(), depth=0.25, x=0, z=0, plain=Kit.wall, **kw):
+    """Kit.wall, but at level 2 windows and doors are flat panes instead of holes with sides; only fill "open" stays a hole."""
+    if self.lod < 2:
+        return plain(self, w, h, openings, depth, x, z, **kw)
+    plain(self, w, h, [o for o in openings if o[1] == "open"], depth, x, z, **kw)
+    panes(self, openings, **{q: v for q, v in kw.items() if q in ("glass", "door")})
+
+
+Kit.wall = _wall
+
+
+# ---- smaller files ------------------------------------------------------------------------------------------------------------------------------
+# The kit stores the corners sorted by x. Sorted by material, height, normal and x, and with the delta filter on the triangles too, the same mesh takes a third less.
+# (Group 8 found this at the same time, see _squeeze in shared_group8.py; it belongs into the kit.)
+LIGHT_STEPS = 63                              # steps of the stored light, instead of 255
+_pack, _coded, _write = kit.kit.pack, kit.kit._coded, container.write
+
+
+def _by_first(f):
+    """Triangles in the order of their smallest corner, which comes first; the direction round each triangle stays."""
+    r = f.argmin(1)
+    f = np.take_along_axis(f, np.stack([r, (r + 1) % 3, (r + 2) % 3], 1), 1)
+    return f[np.lexsort((f[:, 2], f[:, 1], f[:, 0]))]
+
+
+def _packed(model, palette, unit, light):
+    model[1][np.abs(model[1]).sum(1) < 1e-6] = 0, 0, 1             # corners of small statues whose faces cancel out; the light bake takes them as looking up too
+    v, f = _pack(model, palette, unit, light)
+    order = np.lexsort((v[:, 2], v[:, 0], v[:, 3], v[:, 1], v[:, 6].astype(np.uint16) & 255))
+    back = np.empty(len(order), int)
+    back[order] = np.arange(len(order))
+    return v[order], _by_first(back[f])
+
+
+def _write_small(path, meta, arrays, level=9):
+    """The triangles of level 2 stay without the filter, because pack_landmarks.py joins them as flat lists."""
+    for name in ("i0", "i1", "ci"):
+        if name in arrays and arrays[name].dtype == np.uint16:         # the filter works on 16-bit numbers only
+            arrays[name] = (_by_first(arrays[name].reshape(-1, 3)), "delta")
+    return _write(path, meta, arrays, level)
+
+
+kit.kit.pack = _packed
+kit.kit._coded = lambda light: np.round(_coded(light) * LIGHT_STEPS) / LIGHT_STEPS
+container.write = _write_small
+
+
 def raised(k, shape, d, edge=0.15):
     """A flat shape in x, z that stands d metres out of the wall: front and, from a depth of `edge` metres on, its edges; no back. Thinner ones lie closer to the wall."""
     for p in _parts(shape if isinstance(shape, shapely.Geometry) else Polygon(shape)):
         p = orient(p)
+        if k.lod == 1 and 2 * p.area / p.length < 0.5:                 # narrow frames are not seen from more than 220 m
+            continue
         v, f = _earcut(p)
         k.mesh(np.column_stack([v[:, 0], np.full(len(v), -d if d >= edge else -d * 0.4), v[:, 1]]), f, uv=v)
         if k.lod == 2 or d < edge:
@@ -274,12 +354,14 @@ def thin(k):
     k.min = old
 
 
-def refine(shortest=2.0, always=14.0, tolerance=0.15, rounds=3):
+def refine(shortest=2.0, always=14.0, tolerance=0.15, rounds=3, far=1.1):
     """Coarser splitting of faces for the baked light at level 0 than the kit's own (1.0, 9.0, 0.09, 5), which would more than double the size of these models."""
-    import kit.kit
+    if shortest is None:                                           # nothing is split
+        kit.kit.REFINE[:] = [None] * 3
+        return
     kit.kit.REFINE[0] = (shortest, always, tolerance, rounds)
     kit.kit.REFINE[1] = (8.0, 60.0, 0.3, 1)
-    kit.kit.MIN_SIZE[1] = 0.8                                      # level 1 is seen from more than 220 m: three pixels
+    kit.kit.MIN_SIZE[1:] = [0.8, far]                              # level 1 is seen from more than 220 m: three pixels
 
 
 def bars(k, path, r, n=5):
@@ -347,15 +429,11 @@ def street_lamp(k, h=4.2, x=0, y=0, z=0, iron="iron", glass="lampglass", power=1
 
 
 def facade(k, w, h, openings, depth=0.25, x=0, z=0, glass="glass", flat=False, **kw):
-    """k.wall, but at level 2, and with flat=True at every level, a window is one flat pane on the wall (two triangles) instead of nothing."""
-    if k.lod < 2 and not flat:
+    """k.wall; with flat=True the windows are flat panes on the wall at every level (for back sides)."""
+    if not flat:
         return k.wall(w, h, openings, depth, x, z, glass=glass, **kw)
     k.wall(w, h, [], x=x, z=z, **{q: v for q, v in kw.items() if q == "outline"})
-    for p, fill in openings:
-        x0, z0, x1, z1 = p.bounds
-        if (x1 - x0) * (z1 - z0) > 1.2:
-            with k.use(glass):
-                k.mesh([[x0, -0.03, z0], [x1, -0.03, z0], [x1, -0.03, z1], [x0, -0.03, z1]], [[0, 1, 2], [0, 2, 3]], uv=[[0, 0], [x1 - x0, 0], [x1 - x0, z1 - z0], [0, z1 - z0]], aux=k.rng.random())
+    panes(k, openings, glass, kw.get("door", "door"))
 
 
 def disc(k, r, d, x, z, n=12, y=0.0, hollow=0.0):
@@ -375,7 +453,7 @@ def ledge(k, w, d, h, x, z):
 
 def band(k, w, h, x, z, t=0.22, d=0.03, sill=0.0):
     """Flat frame left, right and above an opening w x h (foot at z), 6 triangles; sill: height of a projecting sill under it."""
-    if k.lod == 2:
+    if k.lod:
         return
     a, y = w / 2, -d
     for q in ([(x - a - t, z), (x - a, z), (x - a, z + h), (x - a - t, z + h)], [(x + a, z), (x + a + t, z), (x + a + t, z + h), (x + a, z + h)], [(x - a - t, z + h), (x + a + t, z + h), (x + a + t, z + h + t), (x - a - t, z + h + t)]):

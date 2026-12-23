@@ -486,3 +486,22 @@ def street_lamp(k, h=4.2):
     with k.use("lamp"):
         k.lathe([(0.12, h * 0.78), (0.24, h - 0.12)], 6, crease=20)
     k.lamp(0, 0, h - 0.4, 9)
+
+
+# ---- writing the file ---------------------------------------------------------------------------------------------------------------------
+
+def write(name, build, **kw):
+    """kit.export for the big models of this group: each pair of place and normal gets its light only once (saves 40 per cent of the baker's time),
+    64 rays instead of 96, and faces are split for the light only where it is worth the bytes."""
+    plain = kit.kit.bake
+
+    def bake(v, n, f, m, palette, lights, rays, threads=2, first=0):
+        scene = len(v) if first == 0 else first
+        key = np.round(np.column_stack([v[first:] * 100, n[first:] * 50])).astype(np.int64)
+        _, i, back = np.unique(key, axis=0, return_index=True, return_inverse=True)
+        i = i + first
+        light = plain(np.concatenate([v[:scene], v[i]]), np.concatenate([n[:scene], n[i]]), f, m, palette, lights, rays, threads, scene)
+        return light[back.reshape(-1)]
+
+    kit.kit.bake, kit.kit.REFINE = bake, [(3.0, 12.0, 0.13, 3), (6.0, 40.0, 0.2, 2), None]
+    kit.export(name, build, rays=(64, 32, 24), **kw)

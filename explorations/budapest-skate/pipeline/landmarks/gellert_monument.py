@@ -20,7 +20,7 @@ from shapely.geometry import LineString, Polygon
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit.kit import export  # noqa: E402
-from shared_5 import block, boulder, inner_only, lamp_post, rail, rock_sheet  # noqa: E402
+from shared_5 import balustrade, block, boulder, calmer_light, inner_only, lamp_post, rail, rock_sheet, wall  # noqa: E402
 
 E, N, FRONT, GROUND = 390.79, -928.73, 64.7, 135.7
 CX, CY, R0, R1 = 0.5, -7.0, 12.1, 13.9                  # ring of the colonnade
@@ -59,7 +59,7 @@ def ring(r, a0, a1, n):
 
 def colonnade(k):
     """Eleven columns on a curved wall between two pylons, with a heavy beam."""
-    n = (34, 18, 9)[k.lod]
+    n = (27, 15, 9)[k.lod]
     a0, a1 = 3.0, 177.0
     with k.use("stone"):
         for r, z0, z1, flip in ((12.2, -0.6, 2.5, True), (13.9, -3.5, 2.5, False)):       # wall under the columns, seen from inside and outside
@@ -67,16 +67,19 @@ def colonnade(k):
             p = p[::-1] if flip else p
             for a, b in zip(p[:-1], p[1:]):
                 with k.along(a, b) as L:
-                    k.wall(L, z1 - z0, z=z0)
+                    wall(k, L, z1 - z0, z=z0)
     with k.use("trim"):
         cap = Polygon(ring(12.05, a0, a1, n) + ring(14.05, a1, a0, n))
         k.prism(cap, 2.45, 2.72, bottom=True)
         k.prism(Polygon(ring(11.95, a0, a1, n) + ring(12.3, a1, a0, n)), -0.4, 0.4)             # bench-like foot
-    m = (14, 8, 5)[k.lod]
+    m = (12, 7, 5)[k.lod]
     for i in range(11):
         t = math.radians(90 + 15.3 * (i - 5))
         with k.at(CX + 13.0 * math.cos(t), CY + 13.0 * math.sin(t), 2.72, yaw=math.degrees(t) + 90), k.use("column"):
-            if k.lod < 2:
+            if k.lod == 1:
+                k.lathe([(0.56, 0), (0.45, 0.5), (0.385, 5.2), (0.56, 5.62)], m, crease=30)
+                k.box(1.16, 1.16, 0.2, z=5.62)
+            elif k.lod == 0:
                 k.box(1.12, 1.12, 0.16)
                 k.lathe([(0.55, 0.16), (0.56, 0.3), (0.47, 0.42), (0.47, 0.5)], m, crease=50)
                 k.lathe([(0.45, 0.5), (0.445, 2.2), (0.385, 5.2)], m, crease=60)
@@ -85,7 +88,7 @@ def colonnade(k):
             else:
                 k.lathe([(0.45, 0), (0.39, 5.8)], 5)
     # beam: architrave, frieze, cornice with blocks, seen from both sides and from below
-    prof = [(0, 0), (0, 0.42), (0.05, 0.44), (0.05, 0.86), (0.13, 0.9), (0.13, 0.98), (0.02, 1.0), (0.02, 1.5), (0.12, 1.56), (0.2, 1.66), (0.55, 1.72), (0.55, 1.98), (0.68, 2.2), (0.68, 2.32), (0.0, 2.46)]
+    prof = [(0, 0), (0, 0.86), (0.13, 0.92), (0.02, 1.0), (0.02, 1.5), (0.2, 1.66), (0.55, 1.72), (0.55, 1.98), (0.68, 2.25), (0.0, 2.46)]
     if k.lod:
         prof = [(0, 0), (0, 1.5), (0.6, 1.72), (0.66, 2.32), (0, 2.46)]
     z = 2.72 + 5.82
@@ -96,7 +99,7 @@ def colonnade(k):
         k.flat(band, z, up=False); k.flat(band, z + 2.46)
         if k.lod == 0:                                                # blocks under the cornice
             for r, s in ((13.85, 1), (12.15, -1)):
-                for t in np.arange(5.5, 175, 2.6):
+                for t in np.arange(5.5, 175, 3.4):
                     a = math.radians(t)
                     with k.at(CX + r * math.cos(a), CY + r * math.sin(a), 0, yaw=t + 90):
                         k.box(0.3, 0.42, 0.2, 0, 0, z + 1.55, bottom=True, top=False)
@@ -148,7 +151,7 @@ def statue(k):
             boulder(k, 2.05, -0.75, -1.7, 1.45, 1.3, 3.5, 21, 11, 0.3); boulder(k, -1.9, -0.9, -1.7, 1.2, 1.1, 3.1, 8, 11, 0.3); boulder(k, 0.4, -1.5, -1.7, 1.3, 0.95, 2.9, 15, 11, 0.3)
         with k.at(0.35, -0.75, 0.05), k.use("figure"):                # half-naked pagan who kneels at the right and looks up
             k.blobs([(1.75, -0.7, 2.35, 0.5, 0.5, 0.42), ("cap", 1.75, -0.7, 2.6, 1.45, -0.6, 3.55, 0.4, 0.44), (1.3, -0.6, 4.05, 0.24, 0.27, 0.32), ("cap", 1.35, -0.6, 3.7, 1.3, -0.6, 3.95, 0.16, 0.15), ("cap", 1.6, -0.85, 2.3, 2.2, -1.2, 1.55, 0.36, 0.26),
-                     ("cap", 2.2, -1.2, 1.55, 1.6, -1.1, 0.9, 0.24, 0.17), ("cap", 1.15, -0.7, 3.5, 0.6, -0.95, 3.1, 0.17, 0.13), ("cap", 0.6, -0.95, 3.1, 0.75, -1.0, 3.7, 0.12, 0.1), ("cap", 1.8, -0.5, 3.5, 2.15, -0.7, 2.8, 0.17, 0.14), (1.9, -0.4, 1.9, 0.7, 0.6, 0.5)], 0.07, tris=1500)
+                     ("cap", 2.2, -1.2, 1.55, 1.6, -1.1, 0.9, 0.24, 0.17), ("cap", 1.15, -0.7, 3.5, 0.6, -0.95, 3.1, 0.17, 0.13), ("cap", 0.6, -0.95, 3.1, 0.75, -1.0, 3.7, 0.12, 0.1), ("cap", 1.8, -0.5, 3.5, 2.15, -0.7, 2.8, 0.17, 0.14), (1.9, -0.4, 1.9, 0.7, 0.6, 0.5)], 0.07, tris=1200)
         with k.at(0, 0.3, 4.72), k.use("bronze"):
             robe = [("cap", 0, 0.05, 3.9, 0.02, 0.12, 0.35, 0.62, 0.86), (0, 0, 4.7, 0.78, 0.5, 0.65), (0, -0.05, 5.55, 0.36, 0.33, 0.3),
                     ("cap", 0, -0.02, 5.2, 0, -0.08, 5.75, 0.24, 0.22), (0, -0.14, 6.15, 0.31, 0.36, 0.42), (0, -0.42, 5.72, 0.22, 0.2, 0.42), (0, 0.02, 6.35, 0.3, 0.33, 0.24),        # head, beard
@@ -156,7 +159,7 @@ def statue(k):
                     ("cap", 0.6, 0, 5.0, 1.05, -0.25, 4.15, 0.32, 0.3), ("cap", 1.05, -0.25, 4.15, 0.3, -0.75, 4.35, 0.24, 0.16),                                                  # hand on the breast
                     ("cap", 0.85, 0.1, 4.6, 1.15, 0.25, 2.3, 0.5, 0.4), ("cap", -0.55, 0.1, 5.0, -1.05, 0.2, 2.6, 0.42, 0.34), ("cap", -1.2, 0.05, 5.5, -1.1, 0.25, 3.6, 0.28, 0.3),      # cope falling from both arms
                     ("cap", 0, 0.5, 5.0, 0.05, 0.85, 0.5, 0.5, 0.66), ("cap", -0.3, -0.55, 3.6, -0.36, -0.72, 0.4, 0.16, 0.2), ("cap", 0.3, -0.55, 3.8, 0.34, -0.74, 0.4, 0.16, 0.2), ("cap", 0.0, -0.6, 3.2, 0.0, -0.85, 0.35, 0.14, 0.2)]
-            k.blobs(robe, 0.085, smooth=0.45, tris=3600)
+            k.blobs(robe, 0.085, smooth=0.45, tris=3000)
         with k.at(-1.66, -0.12, 4.72 + 7.25), k.use("gold"):          # cross
             if k.lod < 2:
                 k.box(0.13, 0.13, 1.35, 0, 0, -0.25); k.box(0.72, 0.13, 0.13, 0, 0, 0.62, bottom=True)
@@ -173,11 +176,11 @@ def terrace(k):
             k.flat(shapely.box(x0, EDGE, x1, -8.4), 0.0)
     with k.use("rough"):
         with k.along((-19.0, EDGE), (19.5, EDGE)) as L:
-            k.wall(L, 8.0, z=-8.0)
+            wall(k, L, 8.0, z=-8.0)
         with k.along((-19.0, -8.4), (-19.0, EDGE)) as L:
-            k.wall(L, 8.0, z=-8.0)
+            wall(k, L, 8.0, z=-8.0)
         with k.along((19.5, EDGE), (19.5, -8.4)) as L:
-            k.wall(L, 8.0, z=-8.0)
+            wall(k, L, 8.0, z=-8.0)
     with k.use("trim"):
         k.box(38.7, 0.45, 0.22, 0.25, EDGE + 0.1, 0.0)
     if k.lod < 2:
@@ -233,7 +236,7 @@ def bridge(k):
     with k.use("rough"):
         outline = Polygon([(x0 - 2.4, DECK - 0.4), (x1 + 2.4, DECK - 0.4), (x1 + 2.2, -8.6), (x1 + 0.2, -6.4), (BX + 2, -4.9), (BX - 2, -4.8), (x0 - 0.4, -6.2), (x0 - 2.3, -8.7)])
         with k.at(0, -21.6, 0):
-            k.wall(1, 1, [(arch(BX, DECK, 7.2, 4.6), "open")], outline=outline, depth=0.9)
+            wall(k, 1, 1, [(arch(BX, DECK, 7.2, 4.6), "open")], outline=outline, depth=0.9)
     voussoirs(k, BX, DECK, 7.2, 4.6, 0.85, -21.6, 19, "stone")
     cave(k, BX, DECK, 7.2, 4.6, -20.8, -17.6, "rock")
     # lower arch under the bridge
@@ -241,23 +244,23 @@ def bridge(k):
     with k.use("rough"):
         outline = Polygon([(x0 - 1.2, -19.0), (x1 + 1.2, -19.0), (x1 + 1.2, DECK - 0.45), (x0 - 1.2, DECK - 0.45)])
         with k.at(0, BRIDGE, 0):
-            k.wall(1, 1, [(arch(BX, spring, 8.0, 2.75).union(shapely.box(BX - 4.0, -18.95, BX + 4.0, spring + 0.01)), "open")], outline=outline, depth=0.9)
+            wall(k, 1, 1, [(arch(BX, spring, 8.0, 2.75).union(shapely.box(BX - 4.0, -18.95, BX + 4.0, spring + 0.01)), "open")], outline=outline, depth=0.9)
     voussoirs(k, BX, spring, 8.0, 2.75, 0.75, BRIDGE, 17, "stone")
     cave(k, BX, spring, 8.0, 2.75, BRIDGE + 0.9, -21.6, "wet")
     with k.use("trim"):
         k.box(x1 - x0 + 2.6, 0.6, 0.45, BX, BRIDGE + 0.1, DECK - 0.45, bottom=True)
-        k.balustrade([(x0 + 0.4, BRIDGE + 0.05), (x1 - 0.4, BRIDGE + 0.05)], 1.05, DECK, step=0.34, post=20)
+        balustrade(k, [(x0 + 0.4, BRIDGE + 0.05), (x1 - 0.4, BRIDGE + 0.05)], 1.05, DECK, step=0.34, post=20)
         for x in (x0, x1):
             k.box(0.85, 0.85, 1.4, x, BRIDGE + 0.05, DECK); k.box(1.0, 1.0, 0.16, x, BRIDGE + 0.05, DECK + 1.4, bottom=True)
-        k.balustrade([(x1 + 0.45, BRIDGE + 0.05), (x1 + 6.3, BRIDGE + 0.05)], 1.0, DECK, step=0.42, post=3.0)
-        k.balustrade([(x0 - 9.5, BRIDGE + 0.05), (x0 - 0.45, BRIDGE + 0.05)], 1.0, DECK, step=0.42, post=3.0)
+        balustrade(k, [(x1 + 0.45, BRIDGE + 0.05), (x1 + 6.3, BRIDGE + 0.05)], 1.0, DECK, step=0.42, post=3.0)
+        balustrade(k, [(x0 - 9.5, BRIDGE + 0.05), (x0 - 0.45, BRIDGE + 0.05)], 1.0, DECK, step=0.42, post=3.0)
     for x in (x0, x1):
         lamp_post(k, x, BRIDGE + 0.05, DECK + 1.5, 3.1)
         k.lamp(x, BRIDGE - 0.1, DECK + 4.6, 22)
     with k.use("rough"):                                              # walls under the ways left and right of the bridge
         for a, b in ((x0 - 9.6, x0 - 1.2), (x1 + 1.2, x1 + 6.4)):
             with k.along((a, BRIDGE), (b, BRIDGE)) as L:
-                k.wall(L, 6.5, z=DECK - 6.5)
+                wall(k, L, 6.5, z=DECK - 6.5)
 
 
 def slope(x, y):
@@ -318,7 +321,7 @@ def eagle_pillar(k, x):
             k.lathe([(0.36, 4.0), (0.42, 4.08), (0.4, 4.16), (0.62, 4.42)], (14, 8, 5)[k.lod], crease=30)
             k.box(1.2, 1.2, 0.2, 0, 0, 4.42, bottom=True); k.box(0.8, 0.8, 0.2, 0, 0, 4.62)
         with k.use("darkbronze"):
-            k.eagle(2.1, 0, 0, 4.8, tris=900)
+            k.eagle(2.1, 0, 0, 4.8, tris=750)
         if k.lod < 2:
             for s in (-1, 1):
                 with k.use("iron"):
@@ -368,14 +371,14 @@ def stairs(k):
                 if k.lod == 2:
                     k.beam((*pa[:2], pa[2] + 0.5), (*pb[:2], pb[2] + 0.5), 0.12, 0.8)
                     continue
-                count = max(1, int((b - a) / (0.42 if k.lod == 0 else 0.9)))
+                count = max(1, int((b - a) / (0.5 if k.lod == 0 else 1.2)))
                 for i in range(count):
                     t = (i + 0.5) / count
                     u, v = pa[0] + (pb[0] - pa[0]) * t, pa[2] + (pb[2] - pa[2]) * t
                     if k.lod:
                         k.box(0.2, 0.16, 0.76, u, pa[1], v + 0.1, top=False)
                     else:
-                        k.lathe([(0.075, v + 0.08), (0.11, v + 0.32), (0.055, v + 0.6), (0.09, v + 0.86)], 5, u, pa[1])
+                        k.lathe([(0.075, v + 0.08), (0.12, v + 0.35), (0.075, v + 0.86)], 5, u, pa[1], crease=80)
         with k.use("rough"):                                          # wall that holds the hill behind the flight
             back = Polygon([(p[0], p[1] + 2.6 + 0.05 * p[0]) for p in pts] + [(pts[-1][0], ROAD - 1.5), (0, ROAD - 1.5)])
             q = back if s > 0 else Polygon([(-a, b) for a, b in back.exterior.coords[:-1]])
@@ -391,13 +394,13 @@ def belvedere(k):
         for a, b in (((x1 - 6.5, FRONTWALL - 0.3), (x1, FRONTWALL - 0.3)), ((x1, FRONTWALL - 0.3), (x1, FRONTWALL + 6)), ((x1 - 6.5, FRONTWALL + 6), (x1 - 6.5, FRONTWALL - 0.3))):
             with k.along(a, b) as L:
                 op = [(Polygon([(L / 2 - 1.5, top + 0.02), (L / 2 + 1.5, top + 0.02)] + [(L / 2 + 1.5 * math.cos(t), top + 1.2 + 1.5 * math.sin(t)) for t in np.linspace(0, math.pi, 11)]), "open")]
-                k.wall(L, 1, op, 0.6, outline=shapely.box(0, ROAD - 1.5, L, top + 3.6), reveal="stone")
+                wall(k, L, 1, op, 0.6, outline=shapely.box(0, ROAD - 1.5, L, top + 3.6), reveal="stone")
     with k.use("paving"):
         k.flat(shapely.box(x1 - 6.5, FRONTWALL - 0.3, x1, FRONTWALL + 6), top)
         k.flat(shapely.box(x1 - 6.5, FRONTWALL - 0.3, x1, FRONTWALL + 6), top + 3.6)
         k.flat(shapely.box(x1 - 6.4, FRONTWALL - 0.2, x1 - 0.1, FRONTWALL + 6), top + 3.2, up=False)
     with k.use("trim"):
-        k.balustrade([(x1 - 6.4, FRONTWALL + 6), (x1 - 6.4, FRONTWALL - 0.15), (x1 - 0.1, FRONTWALL - 0.15), (x1 - 0.1, FRONTWALL + 6)], 1.0, top + 3.6, step=0.42, post=3.2)
+        balustrade(k, [(x1 - 6.4, FRONTWALL + 6), (x1 - 6.4, FRONTWALL - 0.15), (x1 - 0.1, FRONTWALL - 0.15), (x1 - 0.1, FRONTWALL + 6)], 1.0, top + 3.6, step=0.42, post=3.2)
 
 
 def build(k):
@@ -421,6 +424,7 @@ def build(k):
 
 if __name__ == "__main__":
     fall = [(-7.4, BRIDGE), (10.0, BRIDGE), (10.0, -43.0), (-7.4, -43.0)]
+    calmer_light()
     export("gellert_monument", build, E, N, FRONT, GROUND, replaces=["w722158598"],
            cut=[fall, [(BX - 4.2, BRIDGE), (BX + 4.2, BRIDGE), (BX + 4.2, -17.0), (BX - 4.2, -17.0)]],
            pads=[(ring(14.6, 0, 180, 16) + [(-19.4, -7.0), (-19.4, EDGE + 0.2), (19.8, EDGE + 0.2), (19.8, -7.0)], -0.25), ([(-8.6, BRIDGE), (13.2, BRIDGE), (13.2, -22.2), (-8.6, -22.2)], DECK - 0.25),

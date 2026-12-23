@@ -127,6 +127,7 @@ def build():
     with open(CACHE / "tracks.pkl", "rb") as f:
         tracks = [t for t in pickle.load(f) if t["deck"]]
     blocks = roads["blocks"]
+    del roads                                                    # its other tables are not needed
     index = [i for i, b in enumerate(blocks) if b["storey"] == "deck"]
     marks, _, mark_of = ground_marks.build(osm, blocks, "deck")
     ways = []
@@ -142,8 +143,8 @@ def build():
     for w in ways:
         w["src"] = [s for s in w["src"] if s[0] is not None]
     ways = [w for w in ways if w["src"]]
-    outlines = np.array([g for _, g, t in osm["area"] if t.get("man_made") == "bridge"
-                         and g.geom_type == "Polygon"], object)
+    outlines = np.array([p for _, g, t in osm["area"] if t.get("man_made") == "bridge" for p in shapely.get_parts(g)],
+                        object)
     polys = np.array([shapely.make_valid(shapely.union_all([s[0] for s in w["src"]])) for w in ways], object)
     group = _groups([w["line"] for w in ways], polys, [w["layer"] for w in ways], outlines)
     members = {}

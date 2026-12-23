@@ -15,12 +15,13 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parent)]
 import numpy as np
+import shapely
 from shapely.geometry import Polygon
 
 from kit import arched, rect, round_
-from kit.kit import preview
+from kit.kit import _earcut, preview
 from kit.site import Site
-from shared_palace import column, common_materials, frame, hood, lantern_post, offset_line, publish, quad, rail, ribbon, slab, slope_rail, spot, stone_wall, urn, wall
+from shared_palace import column, common_materials, dense, frame, hood, lantern_post, lattice, publish, quad, rail, slab, slope_rail, spot, stone_wall, urn, wall
 
 E, N, FRONT = -169.25, -213.38, 129.6
 site = Site(E, N, FRONT)
@@ -95,7 +96,6 @@ def base_wall(k, w, h, op, foot=-1.5):
 
 def hall(k):
     c = (PX0 + PX1) / 2
-    W = PX1 - PX0
     # front part with the round gable
     with k.along((PX0, PY), (PX1, PY)) as L:
         m = L / 2
@@ -176,7 +176,6 @@ def hall(k):
             c0, c1 = m - 4.5 * bay, m + 4.5 * bay                     # corner blocks at both ends
             pairs = [rect(x + d, 8.0, 0.82, 2.35) for x in (c0 / 2, (c1 + L) / 2) for d in (-0.62, 0.62)]
             with k.use("cream"):
-                k.use("cream")
                 wall(k, L, CORNICE - 3.9, big + pairs, z=3.9, depth=0.55, glass="greenglass")
             with k.use("rustic" if k.lod else "cream"):
                 wall(k, L, 3.9 - foot, [], z=foot)
@@ -231,7 +230,8 @@ def hall(k):
         moulding(k, [p, q], CORNICE - 0.75, 0.7)
         rail(k, [p, q], 1.15, CORNICE, post=3.4, w=0.3, mat="orn", bars="ornbars")
     with k.along((X, YB), (-X, YB)) as L, k.use("cream"):
-        wall(k, L, CORNICE + 1.5, z=-1.5 + min(0, ground(-X, YB)))
+        foot = -1.5 + min(0, ground(-X, YB))
+        wall(k, L, CORNICE - foot, z=foot)
     moulding(k, [(X, YB), (-X, YB)], CORNICE - 0.75, 0.7)
     canopy(k, c)
     # three steps with stone balls
@@ -300,13 +300,9 @@ def hall_roof(k):
     if k.lod < 2:
         with k.use("crest"), k.nocollide():                           # iron crest on the edge
             for p, q in zip(top, top[1:] + top[:1]):
-                L = math.dist(p, q)
-                for o in ([0, 1, 2, 0, 2, 3], [0, 2, 1, 0, 3, 2]):
-                    k.mesh([[*p, zt + 0.35], [*q, zt + 0.35], [*q, zt + 1.05], [*p, zt + 1.05]], np.array(o).reshape(2, 3), uv=[[0, 0], [L, 0], [L, 0.7], [0, 0.7]])
+                lattice(k, p, q, zt + 0.35, 0.7, "crest")
         with k.use("lead"):
             if k.lod == 0:
-                for i in range(1, n):                                 # dark ribs on the long sides and the corners
-                    pass
                 for y in np.linspace(top[0][1], top[2][1], 5):
                     for s in (-1, 1):
                         for i in range(n):
@@ -318,7 +314,7 @@ def hall_roof(k):
                 for y in np.linspace(top[0][1] + 3.9, top[2][1] - 3.9, 4):   # round windows in the roof
                     for s in (-1, 1):
                         with k.at(s * (x1 - 1.35), y, z0 + 4.3, 90 * s):
-                            k.lathe([(0.62, 0), (0.66, 0.5), (0.4, 0.55)], 10) if False else k.box(1.15, 1.3, 1.25, 0, 0.55, -0.1)
+                            k.box(1.15, 1.3, 1.25, 0, 0.55, -0.1)
                             frame(k, round_(0, 0.55, 0.42), 0.2, 0.12, "lead")
                             with k.use("greenglass"):
                                 k.mesh([[0, -0.11, 0.55]] + [[0.42 * math.cos(a), -0.11, 0.55 + 0.42 * math.sin(a)] for a in np.linspace(0, 2 * math.pi, 9)], [[0, i, i + 1] for i in range(1, 9)])
@@ -378,8 +374,6 @@ def yard_floor(k):
     with k.use("sett"):
         step = (6.0, 12.0, 30.0)[k.lod]
         nx, ny = math.ceil((x1 - x0) / step), math.ceil((y1 - y0) / step)
-        from kit.kit import _earcut
-        import shapely
         for i in range(nx):
             for j in range(ny):
                 q = P.intersection(shapely.box(x0 + i * step, y0 + j * step, x0 + (i + 1) * step, y0 + (j + 1) * step))
@@ -389,10 +383,9 @@ def yard_floor(k):
                         k.mesh([[a, b, yard(a, b)] for a, b in v], f, uv=v)
     line = [(-9.6, -27.2), (-8.9, -40.5), (-8.7, -60.0), (-9.7, -66.9), (-10.6, -75.9)]
     pts = np.array([[*p, yard(*p)] for p in line])
-    from shared_palace import dense
     pts = dense(pts, 6.0 if k.lod == 0 else 12.0)
     pts[:, 2] = [yard(a, b) for a, b in pts[:, :2]]
-    foot = [min(ground(a, b), ground(a - 5, b), b * 0 + z) - 2.5 for a, b, z in pts]
+    foot = [min(ground(a, b), ground(a - 5, b), z) - 2.5 for a, b, z in pts]
     stone_wall(k, pts[:, :2], pts[:, 2] + 0.12, foot, 0.7, mat="wallrough", cope="wallsmooth")
     if k.lod < 2:
         for a, b in zip(pts[:-1], pts[1:]):
@@ -465,7 +458,7 @@ def stairs(k):
                 k.face(q if f > 0 else q[::-1])
         with k.use("wallrough"):
             quad(k, [-A, D1, z1], [A, D1, z1], [A, D1, z3], [-A, D1, z3]); quad(k, [-A + 0.4, 0.1, z1], [-A + 0.4, D1, z1], [-A + 0.4, D1, z3], [-A + 0.4, 0.1, z3])
-            quad(k, [A, D1, z3 - 0.35], [-A, D1, z3 - 0.35], [-A, 0.1, z3 - 0.35], [A, 0.1, z3 - 0.35][:3] + []) if False else k.face([[A, D1, z3 - 0.35], [A, 0.1, z3 - 0.35], [-A, 0.1, z3 - 0.35], [-A, D1, z3 - 0.35]][::-1])
+            quad(k, [-A, D1, z3 - 0.35], [-A, 0.1, z3 - 0.35], [A, 0.1, z3 - 0.35], [A, D1, z3 - 0.35])
             quad(k, [-A, D2 + 0.02, z3], [A, D2 + 0.02, z3], [A, D2 + 0.02, H], [-A, D2 + 0.02, H])
         if k.lod < 2:
             with k.at(0, 1.7), k.use("wallsmooth"):
@@ -477,7 +470,6 @@ def stairs(k):
             with k.use("wallsmooth"):
                 k.face([[-A, D2, H - 0.3], [A, D2, H - 0.3], [A, 1.7, H - 0.3], [-A, 1.7, H - 0.3]])
                 k.sweep([(0, 0), (0.18, 0.08), (0.22, 0.3), (0, 0.32)], [(-A, 0.0), (-A, -0.3), (A, -0.3), (A, 0.0)], z=z3 - 0.3); k.sweep([(0, 0), (0.15, 0.08), (0.2, 0.28), (0, 0.3)], [(-A, D2), (-A, 1.7), (A, 1.7), (A, D2)], z=H - 0.3)
-                slab_y = -0.02
                 for x0, x1 in ((L0, -A), (A, R1)):                    # smooth course through the wall
                     slab(k, (x0 + x1) / 2, 3.2, x1 - x0, 0.07, 0.22) if x0 < 0 else None
                     slab(k, (x0 + x1) / 2, -1.5, x1 - x0, 0.12, 2.1)

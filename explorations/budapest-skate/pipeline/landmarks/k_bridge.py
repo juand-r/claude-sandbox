@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, coarse_light, FOOTWAY, WATER, Road, bar, bars, crossbeams, drape, land, slab_fence, strips, veil, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, calm, coarse_light, FOOTWAY, WATER, Road, bar, bars, crossbeams, drape, land, slab_fence, strips, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 645.83, 6018.35, 229.3
 site = Site(E, N, FRONT)
@@ -42,7 +42,6 @@ road = road_line()
 def materials(k):
     k.material("paint", "#bfb29c", pattern="none", vary=0.24, rough=0.85)
     k.material("rust", "#8b6148", pattern="none", vary=0.24, rough=0.95)
-    k.material("laces", "#b39a80", pattern="lattice", size=(1, 1), line=0.24, rough=0.9)
     k.material("web", "#b3a48d", pattern="lattice", size=(1, 1), line=0.12, rough=0.85)
     k.material("fence", "#b78a6a", pattern="lattice", size=(1, 1000), line=0.2, rough=0.9)
     k.material("boards", "#c6a878", pattern="planks", size=(0.2, 1.3), line=0.012, color2="#7e6746", vary=0.16, rough=0.92)
@@ -135,8 +134,9 @@ def build(k):
         with k.use("glass"):
             k.box(0.5, 0.25, 0.16, q, 0, z + BELT - 0.35, bottom=True)
         k.lamp(q, 0, z + BELT - 0.6, 9)
+    calm(k)
 
 
 if __name__ == "__main__":
     coarse_light(6.0, 24.0)
-    export("k_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), deck=[road.deck()], info={"name": "K-Bridge", "local": "K-híd", "year": 1955})
+    export("k_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=[road.deck()], info={"name": "K-Bridge", "local": "K-híd", "year": 1955})

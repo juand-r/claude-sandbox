@@ -14,9 +14,11 @@ import numpy as np
 import shapely
 from shapely.geometry import Polygon
 
+from kit.kit import _earcut
 from modules.base import module
 
 RELIEF, NEAR, FAR = "relief", 0, 1                                 # the three levels of a piece
+SIDES = (-1, 1)                                                    # left and right
 
 
 def pick(k, versions):
@@ -27,7 +29,8 @@ def pick(k, versions):
 # ---- profiles, as shares of the size --------------------------------------------------------------------------------------------------------
 LEDGES = {                                                         # (out, up) from the lower edge at the wall to the upper edge at the wall
     # bed moulding, flat underside, upright face, curved top moulding, sloping lid
-    "hood": ([(0, 0), (.13, 0), (.13, .07), (.17, .10), (.22, .17), (.24, .24), (.27, .24), (.27, .31), (.78, .34), (.78, .56), (.82, .58), (.84, .64), (.90, .72), (.95, .82), (1, .86), (1, .97), (0, 1.10)],
+    "hood": ([(0, 0), (.13, 0), (.13, .07), (.17, .10), (.22, .17), (.24, .24), (.27, .24), (.27, .31), (.78, .34), (.78, .56),
+              (.82, .58), (.84, .64), (.90, .72), (.95, .82), (1, .86), (1, .97), (0, 1.10)],
              [(0, 0), (.22, .16), (.27, .31), (.78, .34), (.78, .57), (1, .86), (1, .97), (0, 1.10)], [(0, .15), (.8, .36), (1, .97), (0, 1.10)]),
     "sill": ([(0, 0), (.30, 0), (.34, .12), (.48, .26), (.52, .36), (.86, .42), (.86, .50), (1, .56), (1, .92), (.94, 1), (0, 1.06)], [(0, 0), (.32, .04), (.52, .36), (.97, .50), (1, .95), (0, 1.06)],
              [(0, .1), (1, .75), (0, 1.06)]),
@@ -39,17 +42,23 @@ LEDGES = {                                                         # (out, up) f
 }
 FRAMES = {                                                         # (across, out) from the edge of the opening outwards
     # two flat steps and a raised moulding at the outer edge
-    "moulded": ([(0, 0), (0, .36), (.04, .42), (.34, .42), (.34, .56), (.60, .56), (.60, .66), (.64, .72), (.70, .76), (.76, .88), (.80, 1), (1, 1), (1, 0)], [(0, 0), (0, .45), (.6, .55), (.78, 1), (1, 1), (1, 0)], None),
+    "moulded": ([(0, 0), (0, .36), (.04, .42), (.34, .42), (.34, .56), (.60, .56), (.60, .66), (.64, .72), (.70, .76), (.76, .88), (.80, 1), (1, 1), (1, 0)],
+                [(0, 0), (0, .45), (.6, .55), (.78, 1), (1, 1), (1, 0)], None),
     "flat": ([(0, 0), (0, 1), (1, 1), (1, 0)], [(0, 0), (0, 1), (1, 1), (1, 0)], None),
     "edge": ([(0, 0), (0, .7), (.2, 1), (.7, 1), (1, .5), (1, 0)], [(0, 0), (0, 1), (1, .8), (1, 0)], None),
 }
 # sloping or curved cornice of a gable, from its inner edge (-1) to its outer edge (0); the first point lies on the field
-RAKE = ([(-1, .30), (-.90, .30), (-.80, .36), (-.76, .42), (-.74, .78), (-.42, .78), (-.40, .83), (-.28, .88), (-.16, .97), (-.12, 1), (0, 1), (0, 0)], [(-1, .28), (-.78, .40), (-.74, .78), (-.42, .80), (-.12, 1), (0, 1), (0, 0)],
+RAKE = ([(-1, .30), (-.90, .30), (-.80, .36), (-.76, .42), (-.74, .78), (-.42, .78), (-.40, .83), (-.28, .88), (-.16, .97), (-.12, 1), (0, 1), (0, 0)],
+        [(-1, .28), (-.78, .40), (-.74, .78), (-.42, .80), (-.12, 1), (0, 1), (0, 0)],
         [(-1, .3), (-.6, .85), (0, 1), (0, 0)])
-BALUSTER = ([(.62, 0), (.62, .08), (.44, .11), (.50, .18), (.92, .33), (1, .41), (.86, .52), (.46, .72), (.40, .80), (.56, .85), (.62, .92), (.62, 1)], [(.62, 0), (.42, .13), (1, .41), (.42, .80), (.62, 1)], None)      # (radius, up)
+BALUSTER = ([(.62, 0), (.62, .08), (.44, .11), (.50, .18), (.92, .33), (1, .41), (.86, .52), (.46, .72), (.40, .80), (.56, .85), (.62, .92), (.62, 1)],      # (radius, up)
+            [(.62, 0), (.42, .13), (1, .41), (.42, .80), (.62, 1)], None)
 # half column: base with two rolls, slightly swollen shaft between base and capital, bell; heights are shares of the base, the shaft and the capital
-COLUMN = {"base": ([(1.36, 0), (1.36, .34), (1.26, .36), (1.34, .47), (1.26, .58), (1.08, .62), (1.05, .72), (1.18, .80), (1.16, .92), (1, 1)], [(1.34, 0), (1.34, .5), (1.06, .7), (1.16, .86), (1, 1)]),
-          "shaft": ([(1, 0), (1, .3), (.97, .65), (.88, 1)], [(1, 0), (1, .33), (.88, 1)]), "cap": ([(.98, 0), (1, .05), (.88, .10), (.90, .3), (1.0, .55), (1.28, .80), (1.34, .84)], [(.96, 0), (.88, .1), (.96, .5), (1.32, .84)])}
+COLUMN = {"base": ([(1.36, 0), (1.36, .34), (1.26, .36), (1.34, .47), (1.26, .58), (1.08, .62), (1.05, .72), (1.18, .80), (1.16, .92), (1, 1)],
+                   [(1.34, 0), (1.34, .5), (1.06, .7), (1.16, .86), (1, 1)]),
+          "shaft": ([(1, 0), (1, .3), (.97, .65), (.88, 1)], [(1, 0), (1, .33), (.88, 1)]),
+          "cap": ([(.86, 0), (.98, 0), (1, .05), (.88, .10), (.90, .3), (1.0, .55), (1.28, .80), (1.34, .84)],
+                  [(.86, 0), (.98, 0), (.88, .1), (.96, .5), (1.32, .84)])}
 SOFT = math.cos(math.radians(42))                                  # faces that meet at a smaller angle are shaded as one curve
 
 
@@ -60,7 +69,7 @@ def outline(k, x, z, w, h, rise=0.0):
         return [(x - w / 2, z), (x - w / 2, z + h), (x + w / 2, z + h), (x + w / 2, z)]
     r = (w * w / 4 + rise * rise) / (2 * rise)
     a = math.asin(min(1.0, w / 2 / r))
-    return [(x - w / 2, z)] + [(x + r * math.sin(t), z + h - r + r * math.cos(t)) for t in np.linspace(-a, a, pick(k, (36, 12, 8)) + 1)] + [(x + w / 2, z)]
+    return [(x - w / 2, z)] + [(x + r * math.sin(t), z + h - r + r * math.cos(t)) for t in np.linspace(-a, a, pick(k, (36, 12 if w > 0.8 else 8, 8)) + 1)] + [(x + w / 2, z)]
 
 
 def facing(k, points, towards):
@@ -143,7 +152,6 @@ def raised(k, poly, out, back=0.0):
 
 def front(k, poly):
     """Flat shape in the plane y = 0 that looks at the street"""
-    from kit.kit import _earcut
     v, f = _earcut(poly)
     k.mesh(np.column_stack([v[:, 0], np.zeros(len(v)), v[:, 1]]), f, uv=v)
 
@@ -166,6 +174,8 @@ def eared(k, z, w, h, b, out, ear, x=0.0, drop=0.3, scoop=False):
     right = [(l, z), *bend, (l + ear, top)]
     line = [(x - a, c) for a, c in right] + [(x + a, c) for a, c in right[::-1]]
     raised(k, Polygon(line).difference(shapely.box(x - w / 2, z - 1, x + w / 2, z + h)), out * 0.55)
+    if k.level == RELIEF:                                          # two flat steps, as in the plain surround
+        mould(k, outline(k, x, z, w, h), [(flat * 0.48, out * 0.55), (flat * 0.48, out * 0.72), (flat * 0.98, out * 0.72), (flat, out * 0.55)])
     mould(k, line, [(0, out * 0.55), (b * 0.10, out * 0.7), (b * 0.22, out), (b * 0.42, out), (b * 0.42, 0)] if k.level == RELIEF else [(0, out * 0.55), (b * 0.2, out), (b * 0.42, out), (b * 0.42, 0)])
 
 
@@ -195,9 +205,9 @@ def window(k, path, depth, transom=0.73, how=OLD, sashes=2, above=2, reveal="tri
             raised(k, p.difference(panes.buffer(0.012, join_style="mitre")), -depth - 0.012, -depth - GLASS)
             raised(k, p.difference(panes), -depth - 0.026, -depth - GLASS)
         else:
-            board(k, p.difference(panes), depth + 0.008, depth + GLASS)
+            board(k, p.difference(panes), depth, depth + GLASS)
         if sashes == 2:                                            # strip over the joint of the two leaves
-            slab(k, (x0 + x1) / 2, z0 + side * 0.6, 0.036, bar - rail / 2 - z0 - side * 0.6, -depth + 0.012, -depth - 0.012)
+            slab(k, (x0 + x1) / 2, z0 + side * 0.6, 0.036, bar - rail / 2 - z0 - side * 0.6, -depth + 0.014, -depth - 0.012)
         if transom:
             k.sweep([(o, u * rail) for o, u in how["bar"][0 if k.level == RELIEF else 1]], [(x0, depth), (x1, depth)], z=bar - rail / 2, caps=False)
     with k.use("glass"), k.at(0, depth + GLASS, 0):
@@ -239,7 +249,7 @@ def bracket(k, x, z, w, h, out, foot, taper=1.0):
         k.mesh(v, np.concatenate([c + [0, 1, 2], c + [0, 2, 3]]), n=n)
         return p, half
     p, half = strip(-1, 1)
-    for s in (-1, 1):
+    for s in SIDES:
         facing(k, [(x + s * half[0], 0, z)] + [(x + s * q, -o, z + u) for q, (o, u) in zip(half, p)] + [(x + s * half[-1], 0, z + h)], (s, 0, 0))
     if k.level == RELIEF:                                          # raised edges and a round rib in the middle
         strip(-1, -0.7, 0.012); strip(0.7, 1, 0.012); strip(-0.3, 0.3, 0.008); strip(-0.16, 0.16, 0.014)
@@ -263,7 +273,7 @@ def pilaster(k, x, z, w, h, out, cap, base=0.0, field=0.0):
     more = min(0.04, w * 0.2)
     if field and k.level == RELIEF:
         a = shapely.box(x - w / 2, z + base + 0.02, x + w / 2, z + h - cap - 0.02)
-        raised(k, a.difference(a.buffer(-field, join_style="mitre")), out + 0.012, out)
+        raised(k, a.difference(a.buffer(-field, join_style="mitre")), out + 0.018, out)
     if cap:
         ledge(k, "cap", z + h - cap, w + 2 * more, cap, more, x, out)
     if base:
@@ -272,8 +282,8 @@ def pilaster(k, x, z, w, h, out, cap, base=0.0, field=0.0):
 
 def column(k, x, z, w, h, out, cap, base, leaves=False):
     """Column that lies partly in the wall.  w: diameter, out: how far it stands out, leaves: capital with two rows of leaves"""
-    r, n = w / 2, pick(k, (28, 7, 4))
-    turn = math.degrees(math.asin(min(1.0, max(0.0, out - r) / r)))                                                 # as far round as the wall
+    r, n = w / 2, pick(k, (28, 7 if w > 0.2 else 5, 4))
+    turn = math.degrees(math.asin(min(1.0, max(0.0, out - r) / (0.86 * r))))                                        # as far round as the wall, also where it is thinnest
     lathe = lambda pr, z0, high: k.lathe([(a * r, u * high) for a, u in pr], n, x, r - out, z0, 180 - turn, 360 + turn, crease=60)
     if k.level == FAR:
         return lathe([(1, 0), (.9, 1)], z, h) if out > 0.2 else None
@@ -281,17 +291,19 @@ def column(k, x, z, w, h, out, cap, base, leaves=False):
     lathe(COLUMN["shaft"][v], z + base, h - base - cap); lathe(COLUMN["cap"][v], z + h - cap, cap); lathe(COLUMN["base"][v], z + base * 0.25, base * 0.75)
     slab(k, x, z, w * 1.42, base * 0.27, out + r * 0.42)
     slab(k, x, z + h - cap * 0.17, w * 1.44, cap * 0.17, out + r * 0.44)
-    if leaves:
-        big = cap * 0.4
+    if leaves and (k.level == RELIEF or w > 0.3):                  # two rows of leaves and a scroll under each corner of the plate; thin columns have them only in the picture
+        long, at = cap * 0.4, lambda a, q, u: (x + q * math.cos(a), r - out + q * math.sin(a), z + h - cap * u)                                   # angle, distance from the axis, share of the capital from above
         for row, m in ((0, 5), (1, 4)):
             for i in range(m):
-                a = math.radians(180 + 180 * (i + 0.5) / m)
-                rr = r * (0.98 + 0.12 * row)
+                a, q, u = math.radians(180 + 180 * (i + 0.5) / m), r * (0.98 + 0.12 * row), 0.72 - 0.30 * row
                 if k.level == RELIEF:
-                    pods(k, [(x + rr * math.cos(a), out - r - rr * math.sin(a), z + h - cap * (0.72 - 0.30 * row), r * 0.27, r * 0.2, big * 0.55, 0), (x + rr * 1.12 * math.cos(a), out - r - rr * 1.12 * math.sin(a), z + h - cap * (0.72 - 0.30 * row) + big * 0.42, r * 0.24, r * 0.17, big * 0.16, 0)])
-        for s in (-1, 1):                                          # scrolls under the corners of the plate
-            if k.level == RELIEF:
-                pods(k, [(x + s * r * 1.18, out + r * 0.16, z + h - cap * 0.3, r * 0.26, r * 0.2, cap * 0.13, 0)])
+                    p, tip = at(a, q, u), at(a, q * 1.12, u - 0.17)
+                    pods(k, [(p[0], -p[1], p[2], r * 0.27, r * 0.2, long * 0.55, 0), (tip[0], -tip[1], tip[2], r * 0.24, r * 0.17, long * 0.16, 0)])
+                else:
+                    half, up = 0.26, (0.0, 0.30, 0.42)              # half width in radians; heights of the leaf, its tip bends outwards
+                    e = [[at(a + side * half * t, q * g, u + 0.13 - v) for side in SIDES] for v, g, t in zip(up, (0.93, 1.02, 1.24), (1, 1, 0.6))]
+                    k.face([e[0][0], e[0][1], e[1][1], e[1][0]]); k.face([e[1][0], e[1][1], e[2][1], e[2][0]])
+        pods(k, [(x + s * r * 1.18, out + r * 0.16, z + h - cap * 0.3, r * 0.26, r * 0.2, cap * 0.13, 0) for s in SIDES])
 
 
 def gable(k, z, w, h, out, b, field=0.05, curved=False, x=0.0):
@@ -309,19 +321,21 @@ def gable(k, z, w, h, out, b, field=0.05, curved=False, x=0.0):
         for _ in range(6):
             t = b * math.hypot(1, (h - t) / (w / 2))
         path = [(x - w / 2, z + t), (x, z + h), (x + w / 2, z + t)]
-    pr = [(a * b, max(o * out, field)) if j == 0 else (a * b, o * out) for j, (a, o) in enumerate(pick(k, RAKE))]
+    pr = [(-b, field)] + [(a * b, max(o * out, field)) for a, o in pick(k, RAKE)[:-1]] + [(0, 0)]
     mould(k, path, pr, cut=(0, 1), caps=True)
-    c = (x, z + h - r) if curved else None
-    inner = [(x + (r - b) * (px - x) / r, c[1] + (r - b) * (pz - c[1]) / r) for px, pz in path] if curved else [(x - w / 2 + b * 0.5, z), (x, z + h - t), (x + w / 2 - b * 0.5, z)]
-    inner = Polygon([(x - w / 2, z - 0.001), *inner, (x + w / 2, z - 0.001)]).buffer(0).intersection(shapely.box(x - w, z, x + w, z + h))
+    if k.level != FAR:
+        for s in SIDES:                                            # closes the ends from below where they reach beyond the ledge
+            facing(k, [(x + s * (w / 2 - 0.15), 0, z), (x + s * w / 2, 0, z), (x + s * w / 2, -pr[1][1], z), (x + s * (w / 2 - 0.15), -pr[1][1], z)], (0, 0, -1))
+    top = [(x + (r - b) * math.sin(q), z + h - r + (r - b) * math.cos(q)) for q in np.linspace(-a, a, len(path))[1:-1]] if curved else [(x, z + h - t)]
+    inner = Polygon([(x - w / 2, z), *top, (x + w / 2, z)])
     with k.at(0, -field, 0):
-        front(k, max(shapely.get_parts(inner), key=lambda q: q.area))
+        front(k, inner)
     return inner
 
 
-def stones(k, x, z, w, h, b, size, low, high, bevel=None, jambs=True):
-    """Ring of cut stones around an opening with a half round top (w, h: size of the inner edge of the ring).  b: length of a stone, size: its width, low, high: how far its edge and
-    its middle stand out, bevel: width of the sloping edge; None: a flat pyramid"""
+def stones(k, x, z, w, h, b, size, low, high, bevel=None, row=None):
+    """Ring of cut stones around an opening with a half round top (w, h: size of the inner edge of the ring).  b: length of a stone, size: its width, row: height of the stones
+    beside the opening, low, high: how far edge and middle of a stone stand out, bevel: width of the sloping edge; None: a flat pyramid"""
     if k.level == FAR:
         return
     r, zc = w / 2, z + h - w / 2
@@ -332,11 +346,10 @@ def stones(k, x, z, w, h, b, size, low, high, bevel=None, jambs=True):
         m = pick(k, (4, 1, 1))
         e = np.linspace(a, c, m + 1)
         quads.append([(x + q * math.cos(t), zc + q * math.sin(t)) for q, ts in ((r, e[::-1]), (r + b, e)) for t in ts])
-    if jambs:
-        m = round((zc - z) / size)
-        for i in range(m):
-            a, c = z + (zc - z) * i / m, z + (zc - z) * (i + 1) / m
-            quads += [[(x + s * r, a), (x + s * (r + b), a), (x + s * (r + b), c), (x + s * r, c)] for s in (-1, 1)]
+    m = round((zc - z) / (row or size))
+    for i in range(m):
+        a, c = z + (zc - z) * i / m, z + (zc - z) * (i + 1) / m
+        quads += [[(x + s * r, a), (x + s * (r + b), a), (x + s * (r + b), c), (x + s * r, c)] for s in SIDES]
     for q in quads:
         p = Polygon(q).buffer(-0.006, join_style="mitre")           # half the joint
         c = np.asarray(shapely.geometry.polygon.orient(p).exterior.coords)[:-1]
@@ -363,15 +376,16 @@ def _ball(n=12, m=7):
     v = np.column_stack([(np.cos(a) * np.cos(b)).ravel(), (np.sin(a) * np.cos(b)).ravel(), np.sin(b).ravel()])
     i, j = np.meshgrid(np.arange(n), np.arange(m), indexing="ij")
     q = (i * (m + 1) + j).ravel()
-    return v, np.concatenate([np.column_stack([q, q + m + 1, q + m + 2]), np.column_stack([q, q + m + 2, q + 1])])
+    low, high = j.ravel() > 0, j.ravel() < m - 1                     # at the poles one of the two triangles has no area
+    return v, np.concatenate([np.column_stack([q, q + m + 1, q + m + 2])[low], np.column_stack([q, q + m + 2, q + 1])[high]])
 
 
-BALL = _ball()
+BALL, EGG = _ball(), _ball(6, 3)                                   # for the picture, for the near mesh
 
 
 def pods(k, items):
     """Leaves, fruit, beads: egg shapes [(x, out, z, half width, half depth, half height, roll in degrees), ...]"""
-    v, f = BALL
+    v, f = BALL if k.level == RELIEF else EGG
     V, N, F = [], [], []
     for i, (x, out, z, a, b, c, roll) in enumerate(items):
         s, co = math.sin(math.radians(roll)), math.cos(math.radians(roll))
@@ -382,18 +396,19 @@ def pods(k, items):
 
 
 def garland(k, x0, x1, z, sag, r, out=0.0):
-    """Festoon of leaves and fruit between two rosettes with hanging ends"""
+    """Festoon of leaves and fruit between two rosettes with hanging ends.  r: half thickness in the middle"""
     if k.level != RELIEF:
         return
-    items, n = [], max(5, int(abs(x1 - x0) / (r * 0.8)))
+    items, n = [], max(7, int(abs(x1 - x0) / (r * 0.62)))
     for i in range(n + 1):
         t = i / n
-        q, x, y = r * (0.5 + 0.55 * math.sin(math.pi * t)), x0 + (x1 - x0) * t, z - 4 * sag * t * (1 - t)
-        slope = math.degrees(math.atan2(-4 * sag * (1 - 2 * t), x1 - x0))
-        items += [(x, out + q * 0.45, y + s * q * 0.45, q * 0.62, q * 0.6, q * 0.42, slope + s * 35 * (-1) ** i) for s in (-1, 1)]
+        q, x, y = r * (0.42 + 0.58 * math.sin(math.pi * t)), x0 + (x1 - x0) * t, z - 4 * sag * t * (1 - t)
+        slope = math.degrees(math.atan2(-4 * sag * (1 - 2 * t), abs(x1 - x0))) * (1 if x1 > x0 else -1)
+        items += [(x, out + q * 0.75, y, q * 0.5, q * 0.55, q * 0.5, 0)] if i % 3 == 0 else []                  # fruit
+        items += [(x, out + q * 0.4, y + s * q * 0.55, q * 0.27, q * 0.42, q * 0.72, -slope * 0.5 + s * (38 if i % 2 else 62)) for s in SIDES]
     for x in (x0, x1):
-        items += [(x + r * 0.62 * math.cos(a), out + 0.008, z + r * 0.62 * math.sin(a), r * 0.38, r * 0.35, r * 0.38, 0) for a in np.linspace(0, 2 * math.pi, 6)[:-1]] + [(x, out + 0.012, z, r * 0.35, r * 0.45, r * 0.35, 0)]
-        items += [(x + 0.2 * r * (-1) ** i, out + 0.004, z - r * (1.2 + 0.75 * i), r * (0.42 - 0.05 * i), r * 0.35, r * 0.5, 0) for i in range(3)]
+        items += [(x + r * 0.55 * math.cos(a), out + r * 0.25, z + r * 0.55 * math.sin(a), r * 0.34, r * 0.4, r * 0.34, 0) for a in np.linspace(0, 2 * math.pi, 6)[:-1]] + [(x, out + r * 0.4, z, r * 0.3, r * 0.4, r * 0.3, 0)]
+        items += [(x + 0.18 * r * (-1) ** i, out + r * 0.15, z - r * (1.15 + 0.7 * i), r * (0.40 - 0.05 * i), r * 0.4, r * 0.5, 0) for i in range(3)]
     pods(k, items)
 
 
@@ -403,16 +418,16 @@ def scrolls(k, x, z, w, h, out=0.0):
         return
     m = max(1, round(w / 2 / (h * 1.05)))
     step, R, items = w / 2 / m, h * 0.40, []
-    for s in (-1, 1):
+    for s in SIDES:
         for i in range(m):
             up, cx, cz = 1 if i % 2 else -1, x + s * step * (i + 0.5), z + h / 2
             t = np.linspace(0, 1, 26)
             a, rr = math.pi * (1 - 2.5 * t), R * (1 - 0.72 * t)
-            k.tube([(cx + s * q * math.cos(b), -out - 0.004, cz + up * q * math.sin(b)) for q, b in zip(rr, a)], h * (0.045 + 0.035 * t), 8)
-            items.append((cx + s * R * 0.05, out + 0.012, cz, h * 0.1, h * 0.09, h * 0.1, 0))
+            k.tube([(cx + s * q * math.cos(b), -out - 0.004, cz + up * q * math.sin(b)) for q, b in zip(rr, a)], h * (0.06 + 0.04 * t), 8)
+            items.append((cx + s * R * 0.05, out + 0.014, cz, h * 0.13, h * 0.12, h * 0.13, 0))
             for b, q, l in ((2.2, 1.18, 0.16), (1.1, 1.12, 0.14), (0.1, 1.1, 0.16), (-1.0, 0.9, 0.13), (3.6, 0.8, 0.12)):           # leaves on the outside of the stem
-                items.append((cx + s * R * q * math.cos(b), out + 0.004, cz + up * R * q * math.sin(b), h * 0.055, h * 0.055, h * l, s * up * (90 - math.degrees(b)) * -1 + s * 55))
-    items += [(x, out + 0.01, z + h * 0.5, h * 0.13, h * 0.12, h * 0.36, 0)] + [(x + q * h * 0.17, out + 0.006, z + h * 0.52, h * 0.09, h * 0.09, h * 0.27, q * 32) for q in (-1, 1)]
+                items.append((cx + s * R * q * math.cos(b), out + 0.004, cz + up * R * q * math.sin(b), h * 0.075, h * 0.08, h * l, s * up * (90 - math.degrees(b)) * -1 + s * 55))
+    items += [(x, out + 0.01, z + h * 0.5, h * 0.13, h * 0.12, h * 0.36, 0)] + [(x + q * h * 0.17, out + 0.006, z + h * 0.52, h * 0.09, h * 0.09, h * 0.27, q * 32) for q in SIDES]
     pods(k, items)
 
 
@@ -439,25 +454,46 @@ def wreath(k, x, z, r, out=0.0):
         for s in (-1, 0, 1):
             q = r + s * r * 0.15
             items.append((x + q * math.cos(a + 0.1 * s), out + r * 0.08 * (1 - 0.5 * abs(s)), z + q * math.sin(a + 0.1 * s), r * 0.09, r * 0.09, r * 0.2, -math.degrees(a) + s * 28 * (1 if math.cos(a) > 0 else -1)))
-    for s in (-1, 1):
+    for s in SIDES:
         items += [(x + s * r * (0.3 + 0.27 * i), out + 0.005, z + r * (1.12 + 0.09 * math.sin(2.4 * i)), r * 0.19, r * 0.06, r * 0.07, s * (-20 + 35 * (i % 2))) for i in range(4)]
     pods(k, items)
+
+
+def dome(k, x, z, a, b, profile, n):
+    """Oval boss that looks at the street.  a, b: half axes, profile: [(share of the radius, out), ...] from the middle outwards"""
+    v, f, N = [], [], []
+    t = np.linspace(0, 2 * math.pi, n + 1)
+    for (q0, o0), (q1, o1) in zip(profile[:-1], profile[1:]):
+        l = math.hypot(o0 - o1, (q1 - q0) * a)
+        for c, d in zip(t[:-1], t[1:]):
+            i = len(v)
+            for q, o, g in ((q0, o0, c), (q1, o1, c), (q1, o1, d), (q0, o0, d)):
+                v.append((x + a * q * math.cos(g), -o, z + b * q * math.sin(g))); N.append((math.cos(g) * (o0 - o1) / l, -(q1 - q0) * a / l, math.sin(g) * (o0 - o1) / l))
+            f += [(i, i + 1, i + 2)] + ([(i, i + 2, i + 3)] if q0 else [])
+    k.mesh(v, f, n=N)
 
 
 def cartouche(k, z, w, h, out, x=0.0):
     """Oval shield between scrolls, with a shell on top and leaves below"""
     if k.level == FAR:
         return
-    a, b = w / 2, h / 2
-    cap = lambda s, p, q, r0, r1: ("cap", s * a * p[0], -out * p[1], b * (1 + p[2]), s * a * q[0], -out * q[1], b * (1 + q[2]), r0, r1)
-    spec = [(0, -out * 0.25, b * 1.02, a * 0.47, out * 0.62, b * 0.62)]
-    for s in (-1, 1):
-        run = [(0.28, .45, .72), (0.62, .5, .74), (0.80, .5, .48), (0.66, .45, .12), (0.60, .4, -.22), (0.74, .4, -.48), (0.52, .4, -.72), (0.2, .35, -.80)]
-        spec += [cap(s, p, q, 0.028, 0.028) for p, q in zip(run[:-1], run[1:])] + [(s * a * 0.66, -out * 0.6, b * 1.56, 0.04, 0.03, 0.04), (s * a * 0.62, -out * 0.45, b * 0.40, 0.035, 0.028, 0.035)]
-    spec += [("cap", 0, -out * 0.55, b * 1.62, a * 0.42 * math.cos(t), -out * 0.62, b * (1.62 + 0.36 * math.sin(t)), 0.02, 0.034) for t in np.radians([12, 50, 90, 130, 168])]
-    spec += [("cap", 0, -out * 0.35, b * 0.25, s * a * 0.22, -out * 0.3, b * 0.02, 0.03, 0.018) for s in (-1, 0, 1)]
+    a = w / 2
+    if k.level == NEAR:                                            # a plate with the outline of the ornament (the picture gives it its carving) and the round shield on it
+        half = [(0, 0), (.30, .09), (.62, .13), (.76, .25), (.66, .38), (.74, .52), (.90, .66), (.92, .80), (.74, .90), (.46, .88), (.32, .99), (0, 1.03)]
+        raised(k, Polygon([(x + u * a, z + v * h) for u, v in half] + [(x - u * a, z + v * h) for u, v in half[-2:0:-1]]), out * 0.5)
+        return dome(k, x, z + h / 2, a * 0.60, h * 0.40, [(q, o * out) for q, o in ((0, .97), (.58, .82), (.72, .60), (.80, .72), (.94, .68), (1, .5))], 10)
+    ball = lambda x_, o, u, r, flat=0.8: (x_ * a, -o * out, u * h, r, r * flat, r)                                  # x_ in half widths, o in shares of `out`, u in shares of the height
+    rod = lambda p, q, r0, r1: ("cap", p[0] * a, -p[1] * out, p[2] * h, q[0] * a, -q[1] * out, q[2] * h, r0, r1)
+    spec = [(0, 0, h * 0.5, a * 0.74, out * 0.42, h * 0.44), (0, -out * 0.35, h * 0.50, a * 0.40, out * 0.60, h * 0.29)]                         # ground and shield
+    rim = [(0.50 * math.cos(t), 0.52, 0.50 + 0.36 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 13)]
+    spec += [rod(p, q, 0.017, 0.017) for p, q in zip(rim[:-1], rim[1:])]
+    for s in SIDES:                                                # rolled edges: a large scroll above, a small one below, leaves outside
+        spec += [ball(s * 0.66, 0.55, 0.76, 0.050), ball(s * 0.60, 0.50, 0.25, 0.038), rod((s * 0.68, .45, .70), (s * 0.80, .35, .52), 0.030, 0.022), rod((s * 0.80, .35, .52), (s * 0.62, .42, .30), 0.022, 0.028)]
+        spec += [rod((s * 0.74, .3, .62), (s * 0.98, .15, .50), 0.026, 0.010), rod((s * 0.70, .3, .40), (s * 0.94, .15, .30), 0.022, 0.010), rod((s * 0.10, .4, .16), (s * 0.34, .3, .04), 0.024, 0.012)]
+    spec += [rod((0, .50, .80), (0.36 * math.cos(t), .62, .82 + .15 * math.sin(t)), 0.018, 0.032) for t in np.radians([5, 48, 90, 132, 175])]     # shell
+    spec += [rod((0, .4, .18), (0, .3, .03), 0.028, 0.016)]
     with k.at(x, 0, z):
-        k.blobs(spec, 0.011 if k.level == RELIEF else 0.02, smooth=0.35, tris=None if k.level == RELIEF else 170)
+        k.blobs(spec, 0.010, smooth=0.25, tris=None)
 
 
 def head(k, x, z, r, out=0.0):
@@ -466,11 +502,15 @@ def head(k, x, z, r, out=0.0):
         return
     ring = [(x + r * math.sin(t), z - r * math.cos(t)) for t in np.linspace(0, -2 * math.pi, 41)]
     mould(k, ring, [(-0.045, 0), (-0.04, out + 0.02), (-0.02, out + 0.035), (0, out + 0.02), (0, 0)])
-    pods(k, [(x, out + 0.01, z + r * 0.12, r * 0.30, 0.04, r * 0.38, 0), (x - r * 0.12, out, z + r * 0.2, r * 0.36, 0.035, r * 0.36, 0), (x + r * 0.27, out + 0.012, z + r * 0.06, r * 0.08, 0.02, r * 0.1, 0), (x, out, z - r * 0.48, r * 0.42, 0.03, r * 0.24, 0)])
+    pods(k, [(x, out + 0.01, z + r * 0.12, r * 0.30, 0.04, r * 0.38, 0), (x - r * 0.12, out, z + r * 0.2, r * 0.36, 0.035, r * 0.36, 0),                  # face, hair, nose, shoulders
+             (x + r * 0.27, out + 0.012, z + r * 0.06, r * 0.08, 0.02, r * 0.1, 0), (x, out, z - r * 0.48, r * 0.42, 0.03, r * 0.24, 0)])
 
 
 # ---- groups that several pieces share -------------------------------------------------------------------------------------------------------
-SIDES = (-1, 1)
+def frieze(k, z, w, h):
+    """Smooth stucco between a surround and the hood above it, the ground of the ornament"""
+    if k.level == RELIEF:
+        slab(k, 0, z, w, h, 0.012)
 
 
 def dentils(k, z, w, h, out, pitch=0.12):
@@ -479,14 +519,6 @@ def dentils(k, z, w, h, out, pitch=0.12):
         n = max(1, round(w / pitch))
         for i in range(n):
             slab(k, (i - (n - 1) / 2) * w / n, z, w / n * 0.55, h, out)
-
-
-def border(k, x, z, w, h, out, b=0.045):
-    """Raised frame of a flat field"""
-    if k.level == RELIEF:
-        a = shapely.box(x - w / 2, z, x + w / 2, z + h)
-        raised(k, a.difference(a.buffer(-b, join_style="mitre")), out)
-        raised(k, a.buffer(-b, join_style="mitre").difference(a.buffer(-b * 1.35, join_style="mitre")), out * 0.5)
 
 
 def bent(k, path, kind, h, out):
@@ -499,6 +531,7 @@ def bent(k, path, kind, h, out):
 def balustrade(k, z, w, h, pitch, d, out, base=0.07, post=0.18):
     """Blind balustrade below a window: foot, end posts and half round balusters.  The rail on top is the sill."""
     if k.level != FAR:
+        frieze(k, z, w, h)
         for s in SIDES:
             slab(k, s * (w / 2 + post / 2), z, post, h, out)
         slab(k, 0, z, w, base, out)
@@ -511,14 +544,16 @@ def _(k):
     line = outline(k, 0, 0.9, 1.07, 2.25)
     window(k, line, 0.15)
     surround(k, line, 0.2, 0.06)
-    border(k, 0, 0.29, 1.06, 0.42, 0.03)
-    garland(k, -0.32, 0.32, 0.60, 0.14, 0.05)
+    if k.level == RELIEF:                                          # apron with a curved lower edge
+        raised(k, Polygon([(-0.53, 0.72), *((q, 0.36 - 0.05 * math.cos(math.pi * q / 0.53) - 0.02 * math.cos(3 * math.pi * q / 0.53)) for q in np.linspace(-0.53, 0.53, 31)), (0.53, 0.72)]), 0.03)
+    garland(k, -0.34, 0.34, 0.62, 0.13, 0.055, 0.03)
     ledge(k, "sill", 0.78, 1.67, 0.12, 0.14)
     for s in SIDES:
         if k.level != FAR:
             bracket(k, s * 0.62, 0.4, 0.16, 0.38, 0.10, 0.05)
         bracket(k, s * 0.8, 3.05, 0.18, 0.57, 0.22, 0.06)
-        garland(k, s * 0.62, 0, 3.54, 0.10, 0.055)
+        garland(k, s * 0.60, 0, 3.53, 0.09, 0.06, 0.012)
+    frieze(k, 3.35, 1.6, 0.27)
     dentils(k, 3.625, 1.5, 0.05, 0.10)
     ledge(k, "hood", 3.62, 2.2, 0.28, 0.32)
 
@@ -535,7 +570,8 @@ def _(k):
         if k.level != FAR:
             slab(k, s * 0.76, 3.02, 0.26, 0.44, 0.05)
         bracket(k, s * 0.76, 3.02, 0.2, 0.44, 0.24, 0.08)
-    scrolls(k, 0, 3.255, 1.2, 0.20)
+    frieze(k, 3.2, 1.3, 0.27)
+    scrolls(k, 0, 3.265, 1.2, 0.19, 0.012)
     ledge(k, "hood", 3.46, 2.3, 0.2, 0.26)
     gable(k, 3.66, 2.4, 0.56, 0.34, 0.13, 0.06)
     shell(k, 0, 3.665, 0.62, 0.20, 0.04, 9)
@@ -547,7 +583,8 @@ def _(k):
     window(k, line, 0.15, how=NEW, above=1)
     surround(k, line, 0.17, 0.06)
     ledge(k, "sill", 0.78, 1.57, 0.12, 0.14)
-    scrolls(k, 0, 3.29, 1.1, 0.19)
+    frieze(k, 3.26, 1.5, 0.25)
+    scrolls(k, 0, 3.29, 1.1, 0.19, 0.012)
     for s in SIDES:
         bracket(k, s * 0.72, 3.06, 0.2, 0.44, 0.22, 0.06)
     ledge(k, "hood", 3.5, 2.0, 0.12, 0.26)
@@ -559,10 +596,11 @@ def _(k):
     line = outline(k, 0, 0.9, 1.14, 2.25, 0.57)
     window(k, line, 0.15, transom=0.7, above=1)
     surround(k, line, 0.09, 0.05, "edge")
-    stones(k, 0, 0.9, 1.14 + 2 * 0.09, 2.25 + 0.09, 0.27, 0.21, 0.012 if k.level == RELIEF else 0, 0.08)
+    stones(k, 0, 0.9, 1.14 + 2 * 0.09, 2.25 + 0.09, 0.27, 0.21, pick(k, (0.012, 0, 0)), 0.08)
     course(k, "sill", 0.74, 0.16, 0.14, 2.9)
-    bracket(k, 0, 3.02, 0.32, 0.60, 0.18, 0.09, taper=0.72)
-    ledge(k, "impost", 3.61, 0.42, 0.08, 0.05, body=0.16)
+    if k.level != FAR:
+        bracket(k, 0, 3.02, 0.32, 0.60, 0.18, 0.09, taper=0.72)
+        ledge(k, "impost", 3.61, 0.42, 0.08, 0.05, body=0.16)
 
 
 @module("ecl_arch_hood", cell=(2.8, 4.4), role="upper", tags=("eclectic", "rendered", "upper", "top"))
@@ -576,7 +614,8 @@ def _(k):
             slab(k, s * 0.61, 0.9, 0.22, 1.62, 0.025)
         column(k, s * 0.64, 0.9, 0.15, 1.62, 0.10, 0.16, 0.10)
         ledge(k, "impost", 2.52, 0.28, 0.12, 0.04, s * 0.64, 0.09)
-    bracket(k, 0, 2.98, 0.2, 0.31, 0.14, 0.08, taper=0.75)
+    if k.level != FAR:
+        bracket(k, 0, 2.98, 0.2, 0.31, 0.14, 0.08, taper=0.75)
     ledge(k, "hood", 3.44, 1.95, 0.22, 0.26)
 
 
@@ -593,10 +632,11 @@ def _(k):
     window(k, outline(k, 0, 0.9, 1.08, 2.15), 0.15, how=NEW, above=1)
     eared(k, 0.9, 1.08, 2.15, 0.2, 0.06, 0.08, drop=0.42, scoop=True)
     ledge(k, "sill", 0.79, 1.52, 0.11, 0.13)
+    frieze(k, 3.24, 1.3, 0.24)
     cartouche(k, 3.04, 0.56, 0.52, 0.13)
     for s in SIDES:
-        garland(k, s * 0.31, s * 0.60, 3.40, 0.06, 0.045)
-    t = np.linspace(-1, 1, pick(k, (21, 9, 5)))
+        garland(k, s * 0.31, s * 0.60, 3.41, 0.07, 0.05, 0.012)
+    t = np.linspace(-1, 1, pick(k, (21, 9, 3)))
     bent(k, [(-0.675, 3.46), *((0.36 * q, 3.46 + 0.075 * (1 + math.cos(math.pi * q))) for q in t), (0.675, 3.46)], "hood", 0.12, 0.18)
 
 
@@ -614,7 +654,8 @@ def paired(k):
 @module("ecl_pair_hood", cell=(4.2, 4.4), role="upper", tags=("eclectic", "rendered", "pair", "main", "upper", "top"))
 def _(k):
     paired(k)
-    scrolls(k, 0, 3.375, 2.25, 0.26)
+    frieze(k, 3.34, 2.5, 0.32)
+    scrolls(k, 0, 3.375, 2.25, 0.25, 0.012)
     for s in SIDES:
         bracket(k, s * 1.28, 3.05, 0.2, 0.6, 0.22, 0.06)
     dentils(k, 3.655, 2.4, 0.05, 0.10)
@@ -626,9 +667,10 @@ def _(k):
     paired(k)
     for s in SIDES:
         bracket(k, s * 1.26, 3.04, 0.22, 0.44, 0.24, 0.06)
-    ledge(k, "hood", 3.46, 2.95, 0.14, 0.24)
+    frieze(k, 3.34, 2.5, 0.13)
+    ledge(k, "hood", 3.46, 2.95, 0.14, 0.26)
     gable(k, 3.6, 3.05, 0.60, 0.34, 0.14, 0.05, curved=True)
-    shell(k, 0, 3.61, 1.35, 0.36, 0.05, 13)
+    shell(k, 0, 3.605, 2.1, 0.37, 0.05, 17)
 
 
 @module("ecl_bifora", cell=(3.06, 5.0), role="upper", tags=("eclectic", "ashlar", "main", "upper", "rich"))
@@ -636,11 +678,12 @@ def _(k):
     lights = [outline(k, s * 0.41, 0.9, 0.6, 2.05, 0.3) for s in SIDES]
     for line in lights:
         window(k, line, 0.2, transom=0, sashes=1)
-        surround(k, line, 0.07, 0.03, "edge")
     if k.level == RELIEF:
+        for line in lights:
+            surround(k, line, 0.07, 0.03, "edge")
         raised(k, Polygon(outline(k, 0, 0.9, 1.95, 2.78, 0.975)).difference(shapely.union_all([Polygon(q) for q in lights])), 0.01)
-    surround(k, outline(k, 0, 0.9, 1.95 - 0.2, 2.78 - 0.1, 0.875), 0.1, 0.05)
-    stones(k, 0, 0.9, 1.95, 2.78, 0.36, 0.27, 0.03, 0.065, 0.03)
+    surround(k, outline(k, 0, 0.9, 1.95 - 0.2, 2.78 - 0.1, 0.875), 0.1, 0.05, pick(k, ("moulded", "edge", "edge")))
+    stones(k, 0, 0.9, 1.95, 2.78, 0.36, 0.18, pick(k, (0.03, 0, 0)), 0.065, 0.03, row=0.36)
     for x, w in ((0, 0.15), (-0.79, 0.12), (0.79, 0.12)):
         column(k, x, 0.9, w, 1.74, 0.09, 0.2, 0.12)
     head(k, 0, 3.32, 0.2)
@@ -721,8 +764,9 @@ def _(k):
     surround(k, line, 0.24, 0.09)
     ledge(k, "sill", 0.74, 1.9, 0.16, 0.16)
     for s in SIDES:
-        column(k, s * 1.62, 0, 0.52, 5.4, 0.26, 0.62, 0.35, leaves=True)
-    bracket(k, 0, 3.72, 0.3, 0.45, 0.20, 0.10, taper=0.75)
+        column(k, s * 1.53, 0, 0.5, 5.4, 0.26, 0.62, 0.35, leaves=True)               # 9 cm nearer than in the description, so that the capitals stay in the cell
+    if k.level != FAR:
+        bracket(k, 0, 3.72, 0.3, 0.45, 0.20, 0.10, taper=0.75)
     ledge(k, "hood", 4.35, 2.1, 0.2, 0.22)
 
 

@@ -43,6 +43,7 @@ def materials(k):
     k.material("wall", "#dcd2bd", pattern="ashlar", size=(1.35, 0.76), color2="#ab9f88", vary=0.045, line=0.008)
     k.material("plinth", "#b9ae9b", pattern="ashlar", size=(1.1, 0.7), color2="#8a8070", vary=0.07, line=0.01)
     k.material("trim", "#d8cfbc", vary=0.06)
+    k.material("teeth", "#d8cfbc", pattern="ashlar", size=(0.3, 1.2), color2="#6f6656", vary=0.02, line=0.13)
     k.material("plaster", "#cfc5ae", vary=0.09)
     k.material("glass", "#262b2f", rough=0.1, kind="window", pattern="panes", size=(0.98, 1.72), color2="#e6e3da", line=0.09, lit=0.6)
     k.material("shop", "#2a2d2e", rough=0.08, kind="window", pattern="panes", size=(1.3, 3.9), color2="#4a3428", line=0.08, lit=0.95)
@@ -114,7 +115,7 @@ def front(k, p, q):
                     if x1 - x0 > 4.4:
                         ops += [rect(x1 - 0.95 if a == 0 else x0 + 0.95, z + 0.95, 1.1, 1.6) for z in storey]
                 else:
-                    ops = [rect(x, z + 1.0, 0.75, 1.5) for z in storey for x in (a + 0.85, b - 0.85)]
+                    ops = [rect(x, z + 1.0, 0.75, 1.5) for z in storey for x in (a + 0.85, b - 0.85)] if k.lod < 2 else []
                     low = [rect(c, 0.42 if p != C else -0.35, 2.3, 3.2 if p != C else 3.9, "door"), rect(a + 1.1, 1.2, 1.0, 2.6), rect(b - 1.1, 1.2, 1.0, 2.6)]
                 with k.use("plinth" if kind != "r" else "wall"):
                     k.wall(x1 - x0, G - FOOT, low, 0.35, x0, FOOT, glass="shop")
@@ -157,6 +158,12 @@ def bow(k, c, storey):
     """Rounded staircase: a drum of glass and bands of stone that stands out of the back wall of the recess."""
     r, n = 1.75, k.seg(12, 5)
     turn = dict(a0=180, a1=360, x=c, y=0.0)
+    if k.lod == 2:                                                 # one dark drum with its top
+        with k.use("bow"):
+            k.lathe([(r, storey[0]), (r, TOP)], 4, **turn)
+        with k.use("trim"):
+            k.lathe([(r, TOP), (0, TOP)], 4, **turn)
+        return
     for z in storey:
         with k.use("trim"):
             k.lathe([(r, z - 0.32), (r + 0.06, z - 0.3), (r + 0.06, z + 0.34), (r - 0.06, z + 0.36)], n, **turn)
@@ -204,7 +211,7 @@ def balconies(k, prev, at, nxt, arm0, arm1):
                 k.face((np.array(v) - e)[::-1], uv=uv[::-1])
         if k.lod < 2:
             with k.use("iron"):
-                k.tube([(*r, z + 1.0) for r in q], 0.028, 5); k.tube([(*r, z + 0.13) for r in q], 0.016, 4)
+                k.tube([(*r, z + 1.0) for r in q], 0.03, 4)
 
 
 def square(c, r):
@@ -246,8 +253,10 @@ def build(k):
         ring = ring[::-1]
     with k.use("trim"):
         k.sweep([(0, 0), (0.1, 0.05), (0.14, 0.16), (0.5, 0.2), (0.55, 0.38), (-0.3, 0.42), (-0.3, 0.3)], ring, closed=True, z=TOP - 0.02)
-        s8.dentils(k, ring, 0.3, 0.15, 0.12, 0.14, TOP - 0.16, closed=True)
         k.sweep([(-0.05, TOP), (-0.05, TOP + 0.6), (0.25, TOP + 0.6), (0.25, TOP + 0.3)], [tuple(r) for r in Polygon(YARD[::-1] if Polygon(YARD).exterior.is_ccw is False else YARD).exterior.coords[:-1]], closed=True)
+    if k.lod == 0:                                                                               # row of teeth under the edge of the roof
+        with k.use("teeth"):
+            k.sweep([(0.05, 0), (0.05, 0.16)], ring, closed=True, z=TOP - 0.18)
     with k.use("plaster"):                                                                       # lift houses, chimneys, set-back flat on the roof
         k.prism(s8._rect((13.0, -9.0, 20.5, 8.5)), TOP + 0.3, TOP + 3.1, top=False)
         for x in (-19.5, -6.5, 6.5):

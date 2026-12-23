@@ -291,6 +291,7 @@ if __name__ == "__main__":
         split = sys.argv[1:2] == ["split"]
         if not split:
             export("budapest_eye", build, e=E, n=N, front=FRONT, ground=ground, info=INFO)
+        p6.refine(None)                                            # the light on a turning wheel changes anyway
         export("budapest_eye_wheel", lambda k: wheel(k, not split), e=E, n=N, front=FRONT, ground=ground + AXLE, rays=(48, 32, 24), info={"part_of": "budapest_eye", "axis": [0, 1, 0]})
         if split:
             export("budapest_eye_cabin", one_cabin, e=E, n=N, front=FRONT, ground=ground + AXLE + R - 0.55, rays=(48, 32, 24), info={"part_of": "budapest_eye"})

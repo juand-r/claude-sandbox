@@ -3,7 +3,7 @@ left and right, glazed entrance, and the round roof pool of 2012/14 at the south
 
 Outline and parts from the map (building w24256098 with its eight parts). Heights from photographs 03 (from across the river), 04 and 02, whose cameras were solved with the
 corners of the map: cornice of the front 6.7, top of its balustrade 7.6, gables 8.3, eaves of the hall 12.2, ridge 16.3, white house left 7.3 and 10.9, white house right
-4.8 and 10, entrance 4.5, low wing 0.9, dome top 4.8 (z = 0 is 108.5 m; the street falls from 109.1 in the south to 104.6 in the north). Bays 4.55 m apart.
+4.8 and 10, entrance 4.5, low wing 0.9, dome top 4.8 (z = 0 is 105.5 m; by the laser data the street falls from 104.4 in the south to 102.8 in the north). Bays 4.55 m apart.
 Guessed: the back towards Szent Gellert rakpart apart from photograph 13, depth of the side wings, size of the chimney.
 """
 import math
@@ -16,10 +16,10 @@ from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kit.kit import arched, export, rect, round_  # noqa: E402
-from shared_5 import inset_roof, rail, sign  # noqa: E402
+from kit.kit import export, rect, round_  # noqa: E402
+from shared_5 import arched, balustrade, calmer_light, frame, inset_roof, rail, sign, wall  # noqa: E402
 
-E, N, FRONT, GROUND = 576.89, -991.11, 53.0, 108.5
+E, N, FRONT, GROUND = 576.89, -991.11, 53.0, 105.5
 FACE = -18.9                                            # line of all fronts at the river street
 CORNICE, HALL, RIDGE = 6.7, 12.2, 16.3
 BAYS = [-31.4 + 4.55 * i for i in range(5)]             # middles of the arched bays
@@ -28,13 +28,8 @@ DOME = (52.5, 1.5)                                      # Turkish dome
 
 
 def street(x):
-    """Height of the pavement along the front, from the terrain."""
-    return float(np.interp(x, (-80, -60, -40, -20, 0, 20, 40, 60, 80), (0.6, 0.1, -0.7, -1.4, -2.0, -2.5, -3.0, -3.4, -3.9)))
-
-
-def back(x):
-    """The same along the back."""
-    return float(np.interp(x, (-80, -60, -40, -20, 0, 20, 40, 65), (0.8, 0.8, 0.9, 1.2, 1.0, 0.9, 0.3, -1.0)))
+    """Height of the pavement along the front, from the terrain (laser)."""
+    return float(np.interp(x, (-80, 0, 80), (-1.1, -2.0, -2.7)))
 
 
 def materials(k):
@@ -47,7 +42,7 @@ def materials(k):
     k.material("stone", "#a99f88", pattern="ashlar", size=(0.62, 0.3), line=0.025, color2="#6d6451", vary=0.3, strength=1.3)         # old wall of the Turkish bath
     k.material("limestone", "#d5cdbd", pattern="ashlar", size=(1.2, 0.6), line=0.008, color2="#a89f8e", vary=0.1)
     k.material("modern", "#e4e6e4", pattern="ashlar", size=(1.5, 0.75), line=0.008, color2="#b4b8b6", vary=0.05)
-    k.material("tiles", "#9c4b34", pattern="tiles", size=(0.24, 0.32), line=0.02, color2="#6d3325", vary=0.2)
+    k.material("tiles", "#84452f", pattern="tiles", size=(0.24, 0.32), line=0.02, color2="#5c2d20", vary=0.22)
     k.material("sheet", "#7f8688", rough=0.55, metal=0.35, pattern="seams", size=(0.6, 4.0), line=0.02, color2="#62686a", vary=0.12)
     k.material("copper", "#6f9584", rough=0.7, metal=0.2, pattern="seams", size=(0.72, 1.6), line=0.025, color2="#4c6a5c", vary=0.28)
     k.material("deck", "#8f8a80", pattern="paving", size=(0.6, 0.6), line=0.01, color2="#706b62", vary=0.1)
@@ -70,7 +65,7 @@ def window(k, x, z, w, h, hood=False, d=0.09):
     if k.lod == 2:
         return
     with k.use("trim" if hood else "white"):
-        k.surround(rect(x, z, w, h), 0.18, d)
+        frame(k, rect(x, z, w, h), 0.18, d)
         k.box(w + 0.5, 0.2, 0.12, x, -0.1, z - 0.16, bottom=True)
         k.box(w + 0.6, 0.24, 0.14, x, -0.12, z + h + 0.3, bottom=True)
         if hood:
@@ -89,7 +84,7 @@ def swimming_hall(k):
         for x in (x0 + 1.05, x1 - 1.35):
             op += [rect(x, 0.5, 0.95, 1.9), rect(x, 4.3, 0.8, 0.8)]
         with k.use("yellow"):
-            k.wall(1, 1, op, 0.42, outline=shapely.box(x0, foot, x1, CORNICE - 1.1), reveal="trim", frame="trim", bars=(1, 2))
+            wall(k, 1, 1, op, 0.42, outline=shapely.box(x0, foot, x1, CORNICE - 1.1), reveal="trim", frame="trim", bars=(1, 2))
         with k.use("trim"):
             for x in BAYS:
                 with k.at(x, -0.1, 0):
@@ -97,10 +92,10 @@ def swimming_hall(k):
                 k.box(3.3, 0.3, 0.42, x, -0.12, 2.9, bottom=True)
                 k.box(0.26, 0.24, 2.6, x, -0.02, 0.3)
                 if k.lod < 2:
-                    k.balustrade([(x - 1.25, -0.3), (x + 1.25, -0.3)], 0.85, -0.55, step=0.32, post=9, w=0.24)
+                    balustrade(k, [(x - 1.25, -0.3), (x + 1.25, -0.3)], 0.85, -0.55, step=0.32, post=9, w=0.24)
                 k.box(3.0, 0.5, 0.45, x, -0.2, -1.0)
                 for s in (-1, 1):
-                    k.column(4.6, 0.24, x + s * 1.75, -0.24, 0.3, "corinthian", (12, 7, 4)[k.lod])
+                    k.column(4.6, 0.24, x + s * 1.75, -0.24, 0.3, "corinthian", (8, 6, 4)[k.lod])
                     k.box(0.62, 0.6, 1.35, x + s * 1.75, -0.24, -1.05)
             for x in (x0 + 1.05, x1 - 1.35):
                 k.box(1.4, 0.2, 0.14, x, -0.1, 0.32, bottom=True)
@@ -126,7 +121,7 @@ def swimming_hall(k):
                 with k.at(BAYS[i], -0.62, CORNICE - 0.06):
                     k.pediment(4.9, 1.25, 0.95, out=0.22, t=0.3)
             for a, b in ((BAYS[0] + 2.6, BAYS[2] - 2.6), (BAYS[2] + 2.6, BAYS[4] - 2.6)):
-                k.balustrade([(a, 0.15), (b, 0.15)], 0.85, CORNICE, step=0.3, post=2.2, w=0.26)
+                balustrade(k, [(a, 0.15), (b, 0.15)], 0.85, CORNICE, step=0.3, post=2.2, w=0.26)
             for x in (x0 + 0.4, x1 - 0.7):
                 k.box(1.0, 0.5, 0.85, x, 0.2, CORNICE)
         with k.use("plinth"):
@@ -140,11 +135,11 @@ def swimming_hall(k):
         with k.along(a, b) as L:
             if i in (0, 2):
                 n, g = 6, L / 6
-                op = [arched(g * (j + 0.5) + d, 8.75, 0.78, 1.75, n=8) for j in range(n) for d in (-1.05, 0, 1.05)]
+                op = [arched(g * (j + 0.5) + d, 8.75, 0.78, 1.75) for j in range(n) for d in (-1.05, 0, 1.05)]
             else:
-                op = [arched(L / 2 + d, 8.75, 0.9, 1.75, n=8) for d in (-3.2, 0, 3.2)]
+                op = [arched(L / 2 + d, 8.75, 0.9, 1.75) for d in (-3.2, 0, 3.2)]
             with k.use("yellow"):
-                k.wall(L, 1, op if k.lod < 2 else [], 0.3, outline=shapely.box(0, CORNICE - 0.5, L, HALL - 0.6), reveal="trim")
+                wall(k, L, 1, op if k.lod < 2 else [], 0.3, outline=shapely.box(0, CORNICE - 0.5, L, HALL - 0.6), reveal="trim")
             with k.use("trim"):
                 k.box(L, 0.14, 0.24, L / 2, -0.07, 8.35, bottom=True)
                 if i in (0, 2):
@@ -175,7 +170,7 @@ def side_wing(k):
         op = [rect(gate, -1.9, 2.0, 3.6, "door"), arched(gate, 3.0, 2.3, 1.6)]
         op += [rect(x, -0.2, 1.15, 2.5) for x in (-6.0, -2.2, 8.6)] + [arched(gate + s * 3.1, -0.1, 1.0, 2.6, "blind") for s in (-1, 1)]
         with k.use("brick"):
-            k.wall(1, 1, op, 0.35, outline=shapely.box(x0, foot, x1, CORNICE - 1.6), reveal="trim", frame="trim", bars=(1, 2))
+            wall(k, 1, 1, op, 0.35, outline=shapely.box(x0, foot, x1, CORNICE - 1.6), reveal="trim", frame="trim", bars=(1, 2))
         with k.use("yellow"):
             k.box(8.6, 0.16, 1.5, gate, -0.08, -3.0)
             for x in (gate - 4.35, gate - 1.75, gate + 1.75, gate + 4.35):
@@ -187,16 +182,16 @@ def side_wing(k):
             window(k, x, -0.2, 1.15, 2.5, True)
             if k.lod == 0:
                 with k.use("trim"):
-                    k.surround(rect(x, 4.0, 1.0, 0.75), 0.14, 0.07)
+                    frame(k, rect(x, 4.0, 1.0, 0.75), 0.14, 0.07)
         with k.use("trim"):
             for s in (-1, 1):
                 window(k, gate + s * 3.1, -0.1, 1.0, 2.6, True)
                 if k.lod == 0:
                     k.plate(Polygon([(gate + s * 3.1 + 0.5 * math.cos(t), 4.3 + 0.5 * math.sin(t)) for t in np.linspace(0, 6.283, 15)[:-1]]), 0.12, y=-0.12)
             with k.at(gate, -0.12, 0):
-                k.arch(2.3, 1.6, 0.26, 0.24, 3.0, n=12)
+                k.arch(2.3, 1.6, 0.26, 0.24, 3.0, n=8)
             k.box(2.9, 0.26, 0.24, gate, -0.12, 2.55, bottom=True)
-            k.balustrade([(gate - 4.3, 0.2), (gate + 4.3, 0.2)], 0.85, CORNICE, step=0.3, post=2.9, w=0.26)
+            balustrade(k, [(gate - 4.3, 0.2), (gate + 4.3, 0.2)], 0.85, CORNICE, step=0.3, post=2.9, w=0.26)
         with k.use("plinth"):
             k.box(x1 - x0 + 0.05, 0.2, 2.6, (x0 + x1) / 2, -0.1, foot)
     with k.use("trim"):
@@ -204,7 +199,7 @@ def side_wing(k):
     for a, b in ((path[1], path[2]), (path[2], path[3])):
         with k.along(a, b) as L, k.use("yellow"):
             n = max(1, round(L / 4.5))
-            k.wall(L, 1, [rect(L * (i + 0.5) / n, 2.6, 1.15, 2.2) for i in range(n)], 0.3, outline=shapely.box(0, foot, L, CORNICE - 0.4), reveal="trim")
+            wall(k, L, 1, [rect(L * (i + 0.5) / n, 2.6, 1.15, 2.2) for i in range(n)], 0.3, outline=shapely.box(0, foot, L, CORNICE - 0.4), reveal="trim")
     roof = [(x0 - 0.4, FACE + 0.6), (x1 + 0.5, FACE + 0.1), (6.2, 9.2), (-11.0, 5.8)]
     with k.use("tiles"):
         k.hip_roof(roof, 2.6, CORNICE + 0.05)
@@ -224,7 +219,7 @@ def house(k, corners, eaves, ridge, n, rows, foot, name=None, door=None):
             if i == 0 and door is not None:
                 op.append(rect(xs[door], rows[0] - 1.25, 1.5, 3.1, "door"))
             with k.use("white"):
-                k.wall(L, 1, op, 0.24, glass="whiteglass", outline=shapely.box(0, foot, L, eaves - 0.3), reveal="white", frame="iron", bars=(1, 1))
+                wall(k, L, 1, op, 0.24, glass="whiteglass", outline=shapely.box(0, foot, L, eaves - 0.3), reveal="white", frame="iron", bars=(1, 1))
             if i in (0, 2):
                 for x in xs:
                     for z in rows:
@@ -253,28 +248,28 @@ def entrance(k):
     s = street(13.5)
     with k.at(0, FACE - 0.05, 0):
         with k.use("limestone"):
-            k.wall(1, 1, [rect(13.5, s - 0.05, 4.6, 3.35, "open")], 0.7, outline=shapely.box(x0, foot, x1, top), reveal="limestone")
+            wall(k, 1, 1, [rect(13.5, s - 0.05, 4.6, 1.05 - s, "open")], 0.7, outline=shapely.box(x0, foot, x1, top), reveal="limestone")
             k.box(x1 - x0, 0.9, 0.2, 13.5, 0.4, top)
-            k.surround(rect(13.5, s, 4.6, 3.3), 0.22, 0.1, sill=False)
+            frame(k, rect(13.5, s, 4.6, 1.0 - s), 0.22, 0.1, sill=False)
         with k.use("bigglass"):
-            k.box(4.7, 0.06, 3.4, 13.5, 0.72, s - 0.1)
+            k.box(4.7, 0.06, 1.1 - s, 13.5, 0.72, s - 0.1)
         with k.use("letters"):
             sign(k, "RUDAS GYÓGYFÜRDŐ", 0.42, 0.06, 13.5, top - 0.95, -0.03)
         if k.lod < 2:
             with k.use("iron"):
                 for x in (11.9, 12.75, 14.25, 15.1):
-                    k.box(0.07, 0.12, 3.3, x, 0.62, s)
-                k.box(4.6, 0.12, 0.09, 13.5, 0.62, s + 2.25)
+                    k.box(0.07, 0.12, 1.0 - s, x, 0.62, s)
+                k.box(4.6, 0.12, 0.09, 13.5, 0.62, s + 2.2)
     with k.use("deck"):
         k.flat(shapely.box(11.2, FACE - 0.1, 15.8, FACE + 0.75), s + 0.02)
     with k.use("bigglass"):
         with k.along((x0, FACE + 1.4), (x1, FACE + 1.4)) as L:
-            k.wall(L, 1.6, z=top)
+            wall(k, L, 1.6, z=top)
     with k.use("rail"):
         k.flat(Polygon([(x0, FACE + 1.4), (x1, FACE + 1.4), (11.8, 9.7), (5.8, 8.7)]), top + 1.6)
     with k.use("white"):
         with k.along((11.8, 9.7), (5.8, 8.7)) as L:
-            k.wall(L, 8.5, z=-1.0 - 2.5)
+            wall(k, L, 8.5, z=-1.0 - 2.5)
 
 
 def bath(k):
@@ -289,11 +284,11 @@ def bath(k):
             if i == 4:
                 op = [round_(L * 0.3, -0.9, 0.6, "blind"), round_(L * 0.68, -0.9, 0.6, "blind")]
             with k.use("yellow" if i < 3 else "stone"):
-                k.wall(L, 1, op, 0.28, glass="whiteglass", outline=shapely.box(0, foot, L, top - 0.2), reveal="trim" if i < 3 else "stone")
+                wall(k, L, 1, op, 0.28, glass="whiteglass", outline=shapely.box(0, foot, L, top - 0.2), reveal="trim" if i < 3 else "stone")
             if i < 3:
                 with k.use("trim"):
                     for o in op if k.lod < 2 else ():
-                        k.surround(o, 0.14, 0.06)
+                        frame(k, o, 0.14, 0.06)
                 with k.use("plinth"):
                     k.box(L + 0.1, 0.12, 1.2 + (0 if i else 0.4), L / 2, -0.06, street(60) - 0.7)
     with k.use("trim"):
@@ -317,9 +312,9 @@ def bath(k):
                 t = 2 * math.pi * (i + off) / m
                 with k.at(DOME[0] + r * math.cos(t), DOME[1] + r * math.sin(t), z, yaw=math.degrees(t) - 90), k.at(pitch=-tilt):
                     with k.use("iron"):
-                        k.lathe([(0.22, -0.05), (0.2, 0.14), (0.15, 0.16)], 8 if k.lod == 0 else 5)
+                        k.lathe([(0.22, -0.05), (0.2, 0.14), (0.15, 0.16)], 6 if k.lod == 0 else 4)
                     with k.use("eyes"):
-                        k.lathe([(0.15, 0.15), (0.09, 0.2), (0, 0.22)], 8 if k.lod == 0 else 5)
+                        k.lathe([(0.15, 0.15), (0.09, 0.2), (0, 0.22)], 6 if k.lod == 0 else 4)
         with k.use("copper"):                                         # small vents on the flat roof
             for t in range(0, 360, 24):
                 x, y = DOME[0] + 9.6 * math.cos(math.radians(t)), DOME[1] + 9.6 * math.sin(math.radians(t))
@@ -334,14 +329,14 @@ def roof_pool(k):
     lower, upper, deck = 3.1, 5.0, 7.4
     with k.use("modern"):
         for L in k.sides(ring[:-1]):
-            k.wall(L, lower + 3.0, z=-3.0)
+            wall(k, L, lower + 3.0, z=-3.0)
         k.prism(body, upper + 0.2, deck + 0.35, top=False, bottom=True)
         k.box(0.3, 14.0, 5.0, -57.2, -11.6, lower)
     with k.use("bigglass"):
         glass = body.buffer(-1.1, join_style="mitre")
         g = [(float(x), float(y)) for x, y in shapely.geometry.polygon.orient(glass).exterior.coords]
         for L in k.sides(g[:-1]):
-            k.wall(L, upper + 0.2 - lower, z=lower)
+            wall(k, L, upper + 0.2 - lower, z=lower)
         with k.along((-72.0, FACE - 0.03), (-59.5, FACE - 0.03)) as L:
             k.box(L, 0.05, 1.5, L / 2, 0, 0.9)
     with k.use("deck"):
@@ -377,10 +372,10 @@ def back_wall(k):
         g = L / n
         op = [arched(g * (i + 0.5), 1.6, 2.2, 3.7) for i in range(n)]
         with k.use("yellow"):
-            k.wall(L, 1, op, 0.4, outline=shapely.box(0, -1.5, L, CORNICE - 1.0), reveal="trim", frame="trim", bars=(1, 3))
+            wall(k, L, 1, op, 0.4, outline=shapely.box(0, -1.5, L, CORNICE - 1.0), reveal="trim", frame="trim", bars=(1, 3))
         with k.use("trim"):
             for i, o in enumerate(op):
-                k.surround(o, 0.24, 0.1)
+                frame(k, o, 0.24, 0.1)
             k.sweep([(0, 0), (0.12, 0.05), (0.2, 0.6), (0.62, 0.7), (0.7, 1.0), (0, 1.1)], [(0, 0), (L, 0)], z=CORNICE - 1.1)
         with k.use("rustic"):
             for i in range(n + 1):
@@ -399,6 +394,8 @@ def build(k):
     side_wing(k)
     house(k, [(-57.0, FACE), (-35.3, FACE), (-37.8, -0.1), (-58.4, -4.1)], 7.3, 10.9, (5, 0, 5, 4), (0.95, 4.75), -3.0, "RUDAS ÉTTEREM ÉS BÁR", 1)
     house(k, [(16.4, FACE), (34.2, FACE), (28.1, 16.1), (11.6, 12.1)], 4.8, 10.0, (5, 8, 4, 8), (-1.35, 2.2), -5.2)
+    with k.use("limestone"), k.at(-50.5, FACE - 6 * 0.34, 0):         # steps to the restaurant (guessed: its door lies 1.1 m above the street)
+        k.stairs(3.0, 6, 0.185, 0.34, z=-1.42)
     entrance(k)
     bath(k)
     roof_pool(k)
@@ -411,5 +408,7 @@ def build(k):
 if __name__ == "__main__":
     outline = [(-74.9, -18.9), (80.3, -18.9), (80.4, -9.4), (64.9, -9.5), (61.5, 19.0), (28.1, 16.1), (11.6, 12.1), (11.8, 9.7), (-10.9, 5.3), (-58.1, -4.1), (-75.8, -7.6), (-77.9, -8.4), (-79.6, -10.2), (-80.4, -12.8), (-80.1, -15.0),
                (-78.6, -17.0), (-76.8, -18.4)]
+    calmer_light()
     export("rudas_bath", build, E, N, FRONT, GROUND, replaces=["r9096453"] + [f"w34505530{i}" for i in range(1, 9)], cut=[outline],
+           pads=[([(-37.8, 0.1), (-9.8, 5.7), (-10.8, 10.6), (-38.8, 5.0)], 1.1), ([(-58.4, -3.9), (-37.8, 0.1), (-38.6, 4.0), (-59.2, 0.0)], 0.6)],                 # way along the back, below the arched windows
            info={"name": "Rudas gyógyfürdő", "name_en": "Rudas Baths", "year": "1572", "architect": "Sokollu Mustafa Pasha (builder)"})
