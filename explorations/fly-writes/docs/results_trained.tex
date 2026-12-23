@@ -176,13 +176,33 @@ source, every neuron's mix of excitatory and inhibitory input is scrambled
 
 The layered shuffle (Section~\ref{sec:methods}) separates the distance from the partners. Its
 distance curve is identical to the fly's, at every step and for every neuron, while its
-partners are random within each layer. It does not restore reciprocity (\RecipLay\%), so
-reciprocity remains a difference between the fly and both shuffles.
+partners are random within each layer. Section~\ref{sec:layered} compares it with the other
+two.
 
 \subsection{Keeping the distances}
 \label{sec:layered}
 
-\todo{layered shuffle against fly and degree shuffle, at step \Matched}
+The layered shuffle keeps the fly's distances from the input. In two other ways it matches
+the degree-preserving shuffle rather than the fly. It removes nearly all reciprocal connections
+(\RecipLay\% of connections, against \RecipDeg\% in the degree shuffle and \RecipFly\% in the
+fly). And it scrambles each neuron's mix of excitatory and inhibitory input as much: across
+neurons, the share of inhibitory input correlates with the fly's at \SignCorrLay{}, against
+\SignCorrDeg{} for the degree shuffle. So the two shuffles differ mainly in distance, and the
+layered shuffle differs from the fly mainly in who connects to whom at each distance.
+
+I wrote down how to read the result before the layered run started (\texttt{NOTES.md},
+22:31). Write $F$, $D$ and $Y$ for the held-out bits per character of the fly, the
+degree-preserving shuffle and the layered shuffle at step \Matched. Then $Y-D$ is what distance
+costs, and $(Y-D)/(F-D)$ is the share of the fly's gap that distance accounts for, with an
+interval from resampling the same documents for all three networks (\texttt{analysis.py share}).
+If $Y$ is within the run-to-run spread of $F$ and the share is near 1, distance explains the
+gap. If $Y$ is within the spread of $D$ and the share is near 0, it does not; then the fly's
+partners at a fixed distance, its reciprocal connections or its sign mix must matter instead,
+and this design cannot tell which. A result in between is reported as a share with its
+interval, not rounded to either reading. If $Y$ is better than $D$, distance is not the cause.
+
+\todo{the result: Y against F and D at step \Matched, the shares (\ShareStory{}, interval
+\ShareCIStory{}, and the other kinds), and which reading applies}
 
 \subsection{Where the trained network does its work}
 \label{sec:ablation}
