@@ -7,7 +7,8 @@ against the walls that the game draws.  One file for the whole city; reader: web
 
 Arrays (container.py):
   p  i16 [P, 2]  x, z in units of 0.5 m
-  w  u8 [2 P]    free width between a point and the next one, in units of 0.25 m, at most REACH: first to the left for all points, then to the right
+  w  u8 [2 P]    free width between a point and the next one, in units of 0.5 m, at most REACH: first to the left for all points, then to the right.
+                 The openings of side streets (shorter than 2 * GAP) are closed: nobody who walks along the fronts turns aside at each corner
   e  u16 [E, 2]  number of points of the edge + 256 * flags (1: for walkers only), number of the name + 1 (0: no name)
 Edges meet where their end points are the same.
 meta: names (list), reach (metres).
@@ -22,15 +23,16 @@ import shapely
 import common
 import container
 
-XZ, WIDTH = 0.5, 0.25                                              # units of the file, metres
+XZ, WIDTH = 0.5, 0.5                                               # units of the file, metres
 STEP = 3.0                                                         # distance between two measurements along a street
 REACH = 18.0                                                       # houses farther away than this count as open space
 AROUND = 5.0                                                       # the narrowest place within this distance along the street counts
+GAP = 13.0                                                         # half the length of an opening that is closed
 OFF_WALL = 3.0                                                     # a walker keeps his middle this far from the front ...
 BODY = 2.3                                                         # ... and no house may come closer to it than this
 LINE = 0.4                                                         # tolerance of the simplified centre line
 LOST = 0.25                                                        # share of the width that one narrow place may cost its whole piece ...
-LOST_MIN = 1.5                                                     # ... and at least this much, metres
+LOST_MIN = 2.0                                                     # ... and at least this much, metres
 LOW = 2.2                                                          # lower things (a wall, a hut without walls) do not count as houses
 HOVER = 5.5                                                        # a part of a building that starts higher than this can be walked under
 KINDS = {"street", "walk"}
@@ -83,16 +85,16 @@ def first_wall(tree, p, d):
     return out
 
 
-def narrowest(v, at, first, last):
-    """The smallest value within AROUND metres along the same street."""
+def within(best, v, at, first, reach):
+    """The smallest (best = np.minimum) or largest value within `reach` metres along the same street."""
     out = v.copy()
-    n = int(np.ceil(AROUND / STEP)) + 1
-    for k in range(1, n + 1):
+    for k in range(1, int(np.ceil(reach / STEP)) + 60):            # corners lie closer together than STEP, hence some more
         i = np.arange(len(v) - k)
-        ok = (first[i] == first[i + k]) & (at[i + k] - at[i] <= AROUND)
-        i = i[ok]
-        out[i] = np.minimum(out[i], v[i + k])
-        out[i + k] = np.minimum(out[i + k], v[i])
+        i = i[(first[i] == first[i + k]) & (at[i + k] - at[i] <= reach)]
+        if not len(i):
+            break
+        out[i] = best(out[i], v[i + k])
+        out[i + k] = best(out[i + k], v[i])
     return out
 
 
@@ -133,12 +135,13 @@ def main():
     left = np.column_stack((-t[:, 1], t[:, 0]))
     width = []
     for side in (left, -left):
-        w = narrowest(first_wall(tree, p, side), at, first, None)
+        w = within(np.minimum, first_wall(tree, p, side), at, first, AROUND)
         for _ in range(4):                                         # corners that no ray has met: measure where the walker's middle will be
             lane = np.maximum(w - OFF_WALL, 0)
             _, d = tree.query_nearest(shapely.points(p + side * lane[:, None]), return_distance=True, all_matches=False)
             w = np.where(lane > 0, np.maximum(w - np.maximum(BODY - d, 0) * 1.1, 0), w)
-        width.append(narrowest(w, at, first, None))
+        w = within(np.minimum, w, at, first, AROUND)
+        width.append(np.minimum(w, within(np.maximum, within(np.minimum, w, at, first, GAP), at, first, GAP)))
         print("free to one side: median %.1f m, less than 4 m on %.1f percent" % (np.median(width[-1]), 100 * np.mean(width[-1] < 4)))
 
     names = sorted({x[2] for x in net if x[2]})

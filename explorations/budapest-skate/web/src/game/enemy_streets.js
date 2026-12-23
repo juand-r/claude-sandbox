@@ -9,7 +9,7 @@
 // Somebody who walks on a path has the coordinates s and d.  d is held between the house fronts, so he cannot walk into a house.
 import { clamp } from '../core/math.js';
 
-const XZ = 0.5, WIDTH = 0.25;                                      // units of the file, metres
+const XZ = 0.5, WIDTH = 0.5;                                       // units of the file, metres
 const CELL = 128;                                                  // the index that finds streets near a place
 const WALKERS = 1;                                                 // flag: a street without cars
 
@@ -148,7 +148,7 @@ const measure = (p) => { let l = 0; for (let i = 1; i < p.length; i++) l += Math
 
 // ---- a path: one record for each metre ------------------------------------------------------------------------------------
 const ROUND = 5;                                                   // corners are rounded over this many metres to each side
-const LANE = 12;                                                   // openings of side streets shorter than twice this do not draw a walker aside
+const EARLY = 3;                                                   // a narrow place counts this many metres before it begins
 
 export class Path {
   // points: [x, z, free to the left, free to the right], the widths hold until the next point
@@ -162,7 +162,7 @@ export class Path {
       }
     }
     this.name = name; this.n = n; this.length = n - 1;
-    const x = this.x = new Float64Array(n), z = this.z = new Float64Array(n), tx = this.tx = new Float64Array(n), tz = this.tz = new Float64Array(n), left = this.left = new Float64Array(n), right = this.right = new Float64Array(n);
+    const x = this.x = new Float64Array(n), z = this.z = new Float64Array(n), tx = this.tx = new Float64Array(n), tz = this.tz = new Float64Array(n), left = new Float64Array(n), right = new Float64Array(n);
     // round the corners, but keep both ends where they are
     let a = Float64Array.from({ length: n * 2 }, (_, i) => raw[(i >> 1) * 4 + (i & 1)]);
     for (let pass = 0; pass < 2; pass++) {
@@ -177,8 +177,8 @@ export class Path {
       const off = (x[i] - raw[i * 4]) * -tz[i] + (z[i] - raw[i * 4 + 1]) * tx[i], tight = 0.6 / Math.max(1e-6, Math.abs(bend));
       left[i] = Math.min(raw[i * 4 + 2] + off, bend < 0 ? tight : 99); right[i] = Math.min(raw[i * 4 + 3] - off, bend > 0 ? tight : 99);
     }
-    const least = (v) => v.map((_, i) => { let m = v[i]; for (let k = Math.max(0, i - LANE); k <= Math.min(n - 1, i + LANE); k++) m = Math.min(m, v[k]); return m; });
-    this.laneLeft = least(left); this.laneRight = least(right);
+    const least = (v) => v.map((_, i) => { let m = v[i]; for (let k = Math.max(0, i - EARLY); k <= Math.min(n - 1, i + EARLY); k++) m = Math.min(m, v[k]); return m; });
+    this.left = least(left); this.right = least(right);
   }
 
   // Position and direction at s, d metres to the right.  out: {x, z, tx, tz}
@@ -189,11 +189,8 @@ export class Path {
     return out;
   }
 
-  // Room for the middle of a body of radius r at s: [-to the left, to the right].  lane: without the openings of side streets.
-  room(s, r, lane = false) {
-    const i = clamp(Math.round(s), 0, this.n - 1), a = Math.max(0, (lane ? this.laneLeft : this.left)[i] - r), b = Math.max(0, (lane ? this.laneRight : this.right)[i] - r);
-    return [-a, b];
-  }
+  // Room for the middle of a body of radius r at s: [to the left (negative), to the right].
+  room(s, r) { const i = clamp(Math.round(s), 0, this.n - 1); return [-Math.max(0, this.left[i] - r), Math.max(0, this.right[i] - r)]; }
 
   // The nearest place on the path.  around: look only this many metres to each side of an earlier answer.  -> {s, d, dist}
   locate(x, z, last = null, around = 40) {

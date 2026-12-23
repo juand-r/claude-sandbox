@@ -14,14 +14,16 @@ export const GUIDES = 18, TAILS = 2, NODES = 6, POLE_NODES = 8, WIDTH = 8;     /
 export const ROW = { tails: GUIDES, axis: GUIDES + TAILS, pole: GUIDES + TAILS + 1, bones: GUIDES + TAILS + 2 }, ROWS = ROW.bones + 2;
 export const BONE = { head: 0, hat: 1, bucket: 2, lime: 3 };
 export const SIZE = {
-  bristle: 3.95, waist: 0.58, rest: 3.4,                           // length of the bristles, radius of the binding, its height when he stands
-  hem: 1.95, spread: 0.72,                                         // radius of the hem when he stands, and how much it grows for each metre he presses down
-  socket: 1.12, pole: 5.3,                                         // where the pole starts above the binding, its length
+  bristle: 3.78, waist: 0.88, rest: 3.25,                          // length of the bristles, radius of the binding, its height when he stands
+  hem: 2.3, spread: 0.8,                                           // radius of the hem when he stands, and how much it grows for each metre he presses down
+  socket: 1.05, pole: 5.3,                                         // where the pole starts above the binding, its length
   hook: 0.80, arm: 0.62, hang: 1.18,                               // the bucket: place of its hook along the pole, how far it sticks out, length of the rope
   bucket: 0.46, tail: 1.5,
 };
 const STEP = 1 / 60, MOST = 8;                                     // the body moves in steps of this length, at most so many at once
 const TAU = 2 * Math.PI, G = 9.81;
+const WRUNG = 0.95;                                                // radians between head and hem
+const WADDLE = 0.10;                                               // radians to each side at every step
 const SWING = 0.36;                                                // share of a step cycle in which a bristle is in the air
 
 // Names of the numbers of a pose -> their place in the arrays.
@@ -29,10 +31,10 @@ const K = Object.fromEntries(Object.keys(POSE).map((k, i) => [k, i])), COUNT = O
 
 export class Rig {
   constructor() {
-    this.x = new Float64Array(COUNT); this.v = new Float64Array(COUNT); this.want = { ...POSE, rate: 2, damp: 0.7, drag: 0, shake: 0 };
+    this.x = new Float64Array(COUNT); this.v = new Float64Array(COUNT); this.want = { ...POSE };
     Object.values(POSE).forEach((v, i) => { this.x[i] = v; });
     this.pos = [0, 0, 0]; this.heading = 0; this.vel = [0, 0]; this.time = 0; this.rest = 0;
-    this.phase = 0; this.pace = 0;
+    this.phase = 0; this.pace = 0; this.spin = 0; this.name = null;
     this.guide = Array.from({ length: GUIDES }, (_, i) => {
       const a = i / GUIDES * TAU, s = Math.sin(a), c = Math.cos(a), both = Math.abs(s) < 0.5;             // both: in front and behind the skirt steps with either side
       return { a, s, c, both, off: both ? 0.25 : (s > 0 ? 0 : 0.5) - 0.05 * c, foot: [0, 0, 0], from: [0, 0, 0], air: -1, floor: 0 };
@@ -85,10 +87,13 @@ export class Rig {
   }
 
   step(act, ground) {
-    this.time += STEP;
-    const w = this.want, { x, v } = this; move(act, w, this);
+    this.time += STEP; if (act.wallAt) this.wallAt = act.wallAt;
+    const w = this.want, { x, v } = this; move(act, w);
+    if (act.name !== this.name) { this.name = act.name; const k = TAU * Math.round(x[K.twist] / TAU); x[K.twist] -= k; this.spin -= k; }      // whole turns are over when the act is over
     const o = TAU * w.rate, c = 2 * w.damp * o;
     for (const k in K) { const i = K[k]; v[i] += (o * o * (w[k] - x[i]) - c * v[i]) * STEP; x[i] += v[i] * STEP; }
+    // the tips of the bristles turn with the head only when they are dragged, or when he is wrung more than WRUNG
+    this.spin += ((w.drag > 0.5 ? x[K.twist] : 0) - this.spin) * (1 - Math.exp(-(w.drag > 0.5 ? 14 : 1.5) * STEP)); this.spin = clamp(this.spin, x[K.twist] - WRUNG, x[K.twist] + WRUNG);
     this.gait(ground); this.posture(); this.chains(false, ground); this.rod(STEP); this.bucket(act); this.cap();
     for (let t = 0; t < TAILS; t++) this.tail(t, false);
   }
@@ -111,13 +116,13 @@ export class Rig {
     const before = this.phase; this.phase = (this.phase + this.pace * STEP) % 1;
     if (this.pace && (before < 0.4) !== (this.phase < 0.4)) this.steps++;
     for (const g of this.guide) {
-      const a = this.heading + g.a, sa = Math.sin(a), ca = Math.cos(a), f = g.foot;
+      const a = this.heading + this.spin + g.a, sa = Math.sin(a), ca = Math.cos(a), f = g.foot;
       let hx = sa * r + cf * side, hz = -ca * r + sf * side;       // where this foot belongs now
       if (free) {
         // no steps: the tips are dragged along, hang in the air, press against a wall, or lie behind him
         let hy = g.floor, keen = dragged ? 11 : 13;
         if (ride > 0.04 || sink > 0.02) { const k = smooth(0.04, 0.6, ride + sink); hx = lerp(hx, sa * SIZE.hem * 0.52 * x[K.hem], k); hz = lerp(hz, -ca * SIZE.hem * 0.52 * x[K.hem], k); hy = lerp(g.floor, 0, k) + ride - sink; }
-        if (trail > 0.02) { const l = 1.15 * g.s, b = -1.95 - 0.35 * (1 - g.c); hx = lerp(hx, sf * b + cf * l, trail); hz = lerp(hz, -cf * b + sf * l, trail); hy = lerp(hy, g.floor + 0.05 + 0.5 * (1 - g.c), trail); }
+        if (trail > 0.02) { const l = 1.35 * g.s, b = -2.1 - 0.35 * (1 - g.c); hx = lerp(hx, sf * b + cf * l, trail); hz = lerp(hz, -cf * b + sf * l, trail); hy = lerp(hy, g.floor + 0.05 + 0.75 * (1 - g.c), trail); }
         if (wall > 0.02 && this.wallAt) { const { p, n } = this.wallAt, q = r * 1.05, along = q * Math.sin(g.a), high = -q * Math.cos(g.a); hx = lerp(hx, p[0] - this.pos[0] - n[1] * along, wall); hz = lerp(hz, p[1] - this.pos[2] + n[0] * along, wall); hy = lerp(hy, x[K.wallH] + high, wall); keen = 17; }
         const q = 1 - Math.exp(-keen * STEP), was = [f[0], f[1], f[2]]; f[0] += (hx - f[0]) * q; f[1] += (hy - f[1]) * q; f[2] += (hz - f[2]) * q;
         g.air = -1; g.rub = Math.hypot(f[0] - was[0], f[2] - was[2]) / STEP;
@@ -151,7 +156,7 @@ export class Rig {
     // he waddles: over to the side that stands, up while the other one swings, down when it lands
     const over = Math.cos(p - TAU * 0.19) * m, bob = Math.cos(2 * (p - TAU * 0.19)) * m, sh = this.want.shake;
     const shiver = (k) => sh * Math.sin(this.time * TAU * (11 + k * 2.3) + k);
-    const yaw = this.heading + x[K.twist] + 0.16 * m * Math.sin(p - TAU * 0.19), pitch = x[K.pitch] + 0.05 * m * quick + shiver(1) * 0.12, roll = x[K.roll] - 0.115 * over + shiver(2) * 0.12;
+    const yaw = this.heading + x[K.twist] + 0.16 * m * Math.sin(p - TAU * 0.19), pitch = x[K.pitch] + 0.05 * m * quick + shiver(1) * 0.12, roll = x[K.roll] - WADDLE * over + shiver(2) * 0.12; this.sway = -WADDLE * over;
     const sf = Math.sin(this.heading), cf = Math.cos(this.heading), lf = x[K.leanF] + 0.10 * m * quick, ls = x[K.leanS] + x[K.side] * 0.8 - 0.30 * over;
     this.waist = [sf * lf + cf * ls + shiver(3) * 0.1, Math.max(0.35, x[K.y] + 0.09 * bob) + x[K.ride] - x[K.sink], -cf * lf + sf * ls + shiver(4) * 0.1];
     let f = [Math.sin(yaw), 0, -Math.cos(yaw)], r = [Math.cos(yaw), 0, Math.sin(yaw)];
@@ -202,10 +207,10 @@ export class Rig {
   rod(dt) {
     const { u, f, r } = this.frame, { x, bend, bendV, wob, wobV, pole } = this, base = this.waist.map((v, k) => v + u[k] * SIZE.socket), L = SIZE.pole;
     if (dt) {
-      // the middle of the pole feels every change of speed of what carries it
+      // the middle of the pole feels every change of speed of what carries it; like a bird he tries to hold his head still while he waddles
       const mid = base.map((v, k) => v + u[k] * L * 0.62), was = this.midWas ?? mid, vel = mid.map((v, k) => (v - was[k]) / dt), acc = vel.map((v, k) => clamp((v - this.midV[k]) / dt, -60, 60));
       this.midV = vel; this.midWas = mid;
-      const w = TAU * 0.98, stiff = [x[K.poleF], x[K.poleS]], push = [dot(acc, f), dot(acc, r)];
+      const w = TAU * 0.98, stiff = [x[K.poleF], x[K.poleS] - 2.1 * this.sway], push = [dot(acc, f), dot(acc, r)];
       for (let k = 0; k < 2; k++) {
         bendV[k] += (w * w * (stiff[k] - bend[k]) * this.want.grip - 2 * 0.20 * w * bendV[k] * (0.4 + 0.6 * this.want.grip) - push[k] / (L * 0.62) * 0.55) * dt; bend[k] = clamp(bend[k] + bendV[k] * dt, -2.9, 2.9);
         const w2 = TAU * 3.4; wobV[k] += (-w2 * w2 * wob[k] - 2 * 0.10 * w2 * wobV[k] - push[k] * 0.05) * dt; wob[k] = clamp(wob[k] + wobV[k] * dt, -0.35, 0.35);
@@ -214,7 +219,8 @@ export class Rig {
     const A = Math.hypot(...bend), e = A > 1e-5 ? f.map((v, k) => (v * bend[0] + r[k] * bend[1]) / A) : f, W = Math.hypot(...wob), ew = W > 1e-5 ? f.map((v, k) => (v * wob[0] + r[k] * wob[1]) / W) : f, power = 0.9 + 2.4 * clamp(x[K.curl], 0, 1);
     const p = [...base], seg = L / (POLE_NODES - 1), dir = (s) => { const a = A * Math.pow(s, power), c = Math.cos(a), q = Math.sin(a), b = W * Math.sin(s * TAU); return unit([0, 1, 2].map((k) => u[k] * c + e[k] * q + ew[k] * b)); };
     for (let i = 0; i < POLE_NODES; i++) { pole.set(p, i * 3); if (i < POLE_NODES - 1) { const d = dir((i + 0.5) / (POLE_NODES - 1)); for (let k = 0; k < 3; k++) p[k] += d[k] * seg; } }
-    const front = (s) => { const d = dir(s), q = dot(f, d); return unit(f.map((v, k) => v - d[k] * q + 1e-6)); };
+    // the front of the pole at s: turned along with the bend, so that it does not flip when the pole hangs down
+    const front = (s) => { const d = dir(s), a = A * Math.pow(s, power), q = dot(f, e), c = Math.cos(a) - 1, h = f.map((v, k) => v + q * (e[k] * c - u[k] * Math.sin(a))), o = dot(h, d); return unit(h.map((v, k) => v - d[k] * o)); };
     this.tip = { p: [pole[21], pole[22], pole[23]], u: dir(1), f: front(1) };
     const h = SIZE.hook * (POLE_NODES - 1), i = Math.floor(h), t = h - i, ff = front(SIZE.hook), dd = dir(SIZE.hook);
     this.hook = [0, 1, 2].map((k) => lerp(pole[i * 3 + k], pole[i * 3 + 3 + k], t) + ff[k] * SIZE.arm + dd[k] * 0.1); this.arm = { f: ff, u: dd };
@@ -230,7 +236,7 @@ export class Rig {
   // ---- bucket ----
   bucket(act) {
     const b = this.pail, H = this.hook, was = [...b.p], pour = this.x[K.pour], floor = Math.min(...this.guide.map((g) => g.floor)), vw = [...b.v];
-    b.v[1] -= G * 1.25 * STEP; const q = Math.exp(-0.42 * STEP); for (let k = 0; k < 3; k++) { b.v[k] *= q; b.p[k] += b.v[k] * STEP; }
+    b.v[1] -= G * 2.2 * STEP; const q = Math.exp(-1.5 * STEP); for (let k = 0; k < 3; k++) { b.v[k] *= q; b.p[k] += b.v[k] * STEP; }
     for (let it = 0; it < 2; it++) {
       let d = b.p.map((v, k) => v - H[k]), l = Math.hypot(...d) || 1e-6; for (let k = 0; k < 3; k++) b.p[k] = H[k] + d[k] / l * SIZE.hang;
       // it does not swing through the pole or the head
@@ -242,7 +248,7 @@ export class Rig {
     b.u = unit(H.map((v, k) => v - b.p[k])); const a = this.arm.f, side = dot(a, b.u); b.front = unit(a.map((v, k) => v - b.u[k] * side + 1e-6));
     if (Math.abs(pour) > 0.01) { const c = Math.cos(pour), s = Math.sin(pour), u0 = b.u, f0 = b.front; b.u = u0.map((v, k) => v * c + f0[k] * s); b.front = f0.map((v, k) => v * c - u0[k] * s); }
     // the lime in it stays level, or rather tries to
-    const acc = b.v.map((v, k) => clamp((v - vw[k]) / STEP, -30, 30)), level = unit([acc[0] * 0.55, acc[1] * 0.4 + G * 1.6, acc[2] * 0.55]), w = TAU * 1.7;
+    const acc = b.v.map((v, k) => clamp((v - vw[k]) / STEP, -30, 30)), level = unit([acc[0] * 0.5, acc[1] * 0.4 + G * 2.2, acc[2] * 0.5]), w = TAU * 1.7;
     for (let k = 0; k < 3; k++) { b.nv[k] += (w * w * (level[k] - b.n[k]) - 2 * 0.16 * w * b.nv[k]) * STEP; b.n[k] += b.nv[k] * STEP; }
     b.n = unit(b.n);
     const over = Math.acos(clamp(dot(b.n, b.u), -1, 1)); this.wait = Math.max(0, (this.wait ?? 0) - STEP);
@@ -282,7 +288,7 @@ export class Rig {
     for (let j = 0; j < POLE_NODES; j++) for (let k = 0; k < 3; k++) d[(ROW.pole * WIDTH + j) * 4 + k] = pole[j * 3 + k];
     const put = (b, r, u, f, p) => { const q = (ROW.bones * WIDTH + b * 4) * 4; for (let k = 0; k < 3; k++) { d[q + k] = r[k]; d[q + 4 + k] = u[k]; d[q + 8 + k] = -f[k]; d[q + 12 + k] = p[k]; } };
     const { r, u, f } = this.frame; put(BONE.head, r, u, f, this.waist);
-    const h = this.hat, t = this.tip, tr = cross(t.f, t.u), hu = unit(t.u.map((v, k) => v + t.f[k] * (h.tilt[0] + this.get('hatF')) + tr[k] * h.tilt[1])), hf0 = dot(t.f, hu), hf = unit(t.f.map((v, k) => v - hu[k] * hf0));
+    const h = this.hat, t = this.tip, tr = cross(t.f, t.u), hu = unit(t.u.map((v, k) => v + t.f[k] * (h.tilt[0] + this.get('hatF')) + tr[k] * h.tilt[1])), hf0 = dot(t.f, hu), h0 = unit(t.f.map((v, k) => v - hu[k] * hf0)), hr = cross(h0, hu), ht = this.get('hatT'), hf = h0.map((v, k) => v * Math.cos(ht) + hr[k] * Math.sin(ht));
     put(BONE.hat, cross(hf, hu), hu, hf, t.p.map((v, k) => v + t.u[k] * Math.max(0, this.get('hat'))));
     const b = this.pail; put(BONE.bucket, cross(b.front, b.u), b.u, b.front, b.p);
     const ln = dot(b.n, b.u) > 0.25 ? b.n : b.u, lf0 = dot(b.front, ln), lf = unit(b.front.map((v, k) => v - ln[k] * lf0)); put(BONE.lime, cross(lf, ln), ln, lf, b.p);
