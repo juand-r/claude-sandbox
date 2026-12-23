@@ -46,6 +46,18 @@ export class Gpu {
     gl.hint(gl.FRAGMENT_SHADER_DERIVATIVE_HINT, gl.NICEST);
   }
 
+  // ---- time of the graphics chip ----------------------------------------------------------------------------------
+  // Known a few frames later as this.ms.  Browsers without the extension leave it undefined; then the time between frames has to do.
+  timeStart() {
+    const { gl } = this, x = this.ext.timer; if (!x) return;
+    if (this.query && !this.measuring && gl.getQueryParameter(this.query, gl.QUERY_RESULT_AVAILABLE)) {
+      if (!gl.getParameter(x.GPU_DISJOINT_EXT)) this.ms = gl.getQueryParameter(this.query, gl.QUERY_RESULT) / 1e6;
+      gl.deleteQuery(this.query); this.query = null;
+    }
+    if (!this.query) { this.query = gl.createQuery(); gl.beginQuery(x.TIME_ELAPSED_EXT, this.query); this.measuring = true; }
+  }
+  timeEnd() { if (this.measuring) { this.gl.endQuery(this.ext.timer.TIME_ELAPSED_EXT); this.measuring = false; } }
+
   // ---- programs ---------------------------------------------------------------------------------------------------
   // Compilation starts at once and runs in parallel where the browser can; ready() tells when it may be used.
   program(name, vs, fs, { defines = {}, attribs = {}, samplers = {} } = {}) {

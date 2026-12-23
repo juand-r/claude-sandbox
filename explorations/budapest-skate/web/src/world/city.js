@@ -54,7 +54,7 @@ export class City {
       if (this.flying >= 4 || this.queue.length > 3 || !this.layers.length) break;
       this.regions.set(key, { state: 'loading', dist: d, x });
       this.flying++;
-      this.workers[this.next++ % this.workers.length].postMessage({ id: key, url: new URL(DATA + `city/r_${x.rx}_${x.rn}.bin`, document.baseURI).href });
+      this.workers[this.next++ % this.workers.length].postMessage({ id: key, lamps: this.g.lamps?.of(x.rx, x.rn), url: new URL(DATA + `city/r_${x.rx}_${x.rn}.bin`, document.baseURI).href });
     }
     this.missing = want.length;
     const t0 = performance.now();                                  // a few milliseconds of uploads per frame
@@ -89,6 +89,7 @@ export class City {
         const i = t % TILES, j = Math.floor(t / TILES), x0 = d.meta.rx * REGION + i * TILE, z1 = -(d.meta.rn * REGION + j * TILE), gy = d.ground?.y[t] ?? [1e9, -1e9], b = d.built?.[t] ?? [1e9, -1e9];
         return [x0 - MARGIN, Math.min(gy[0], b[0]), z1 - TILE - MARGIN, x0 + TILE + MARGIN, Math.max(gy[1], b[1]), z1 + MARGIN];
       });
+      r.lampMap = d.lampMap;
       r.solid = { ground: d.ground, walls: d.walls, roofs: d.roofs };  // kept for collisions
       r.state = 'ready'; r.data = { meta: d.meta, firstBuilding: d.firstBuilding, table: d.table, trees: d.trees };
       for (const f of this.listeners) f(r);
@@ -139,6 +140,7 @@ export class City {
         const [counts, offsets] = this.ranges(m, bits); if (!counts.length) continue;
         gl.uniform3f(u.uOrigin, r.center[0] - o[0], -o[1], r.center[1] - o[2]);
         if (u.uLayer) gl.uniform1f(u.uLayer, r.layer);
+        if (u.uCentre) gl.uniform2f(u.uCentre, r.center[0], r.center[1]);
         if (u.uRow) gl.uniform1i(u.uRow, r.row);
         gl.bindVertexArray(m.vao);
         if (multi && counts.length > 1) multi.multiDrawElementsWEBGL(gl.TRIANGLES, counts, 0, gl.UNSIGNED_INT, offsets, 0, counts.length);

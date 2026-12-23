@@ -113,6 +113,24 @@ Tiles: a region has 4 x 4 tiles of 256 m, index `4 * j + i`, `i` to the east, `j
 
 The building of a wall or roof is an index in its region. In shaders `building(i, k)` reads texel `k` (0..3) of its table entry.
 
+## The distance (`world/far.js`)
+
+`web/data/far/far.bin` (`pack_far.py`): every building of the area as one to six boxes with a flat, gabled or hipped roof (16 bytes each, read from a texture by the vertex shader, one multi-draw),
+the terrain on a 16 m grid and the hills around on a 240 m grid. `ground.webp` (16 m per pixel, all) and `g_<rx>_<rn>.webp` (4 m per pixel, one for each region, loaded within 4 km) hold the colour of the ground; alpha 0 is water,
+above that the height of the tree canopy (`pack_albedo.py`; the colours of the classes stand in its table `ALBEDO`, and the near ground must agree with them on average).
+A region is drawn by `Far` as long as `g.city.regions.get(key)?.state !== 'ready'`. `g.far.heightAt(x, z)` knows the height of the ground everywhere.
+
+## Reflections (`render/reflect.js`)
+
+What a smooth surface shows is looked up by `environment(...)` in the light pass: the last picture, marched through the depth buffer (roughness below 0.36), then the probe (a cube picture of the
+surroundings, one side renewed in each frame; features see it as a view of kind `'probe'`), then a rough skyline. A feature has to do nothing but write a low roughness. `water(s, p, px)` from `render/water.js` makes the surface of the river.
+
+## Light at night (`world/lamps.js`, `world/lampmap.js`)
+
+`web/data/far/lamps.bin` (`pack_lamps.py`) holds every street lamp. The region worker turns the lamps of a region into a map of the light on the ground and on walls (512 x 512 cells of 2 m, houses throw shadows),
+and `lampLight(world, normal)` adds it in the light pass, so that thousands of lamps cost two texture reads. From afar every lamp is a point of light. The posts themselves are drawn by the street furniture.
+Moving lights (headlights, trams) and special lamps: `g.lights` in `render/lights.js`.
+
 ## Landmark meshes
 
 `web/data/landmarks/index.json` and one container per landmark, made by Python scripts in `pipeline/landmarks/` with the kit in `pipeline/kit/`.
