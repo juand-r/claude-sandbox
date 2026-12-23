@@ -13,13 +13,17 @@ Two steps happen outside the pattern: the states after the prompts are computed 
 the decoder that reads the bus takes the majority of the 5 copies of each character bit.
 
 Status (2026-12-23): complete and verified.
-- In a run of 109.2 million generations after assembly we decoded all 3,610 bus frames that passed the
-  decoder. Every one equals the exact integer model, and the 1,801 characters equal the model's own output.
+- In a run of 109.2 million generations after assembly we checked bus frames 3 to 3,612, 3,610 in all. Every
+  one carries the state of the integer model (the network computed on an ordinary computer) or its complement,
+  and the 1,801 characters equal the model's own output.
+- The check can fail: leaving out any one of the 161 gliders of the N = 8 machine makes it fail
+  (`tests/fault_check.py`).
 - Two other simulators agree with lifelib (HashLife, used for the long run) where we compared them: our dense
   C++ stepper on the N = 8 machine over 79,350 generations, and Golly's bgolly on the saved N = 64 and N = 128
   pattern files after 1,000,000 generations (N = 64 also after 100,000).
-- The language model is weak. It predicts 46.5% of characters under teacher forcing, and when it runs on its
-  own output the text turns into letters and word fragments and then repeats.
+- The language model is weak. It predicts 46.5% of characters under teacher forcing, less than a table of the
+  most frequent next character after the last two characters (55.9%). When it runs on its own output, the text
+  breaks down into letters and word fragments and then repeats.
 
 The full write-up is `docs/paper/main.pdf`.
 
@@ -27,7 +31,7 @@ The full write-up is `docs/paper/main.pdf`.
 - `data/out/run128/machine.rle.gz`: the pattern (the machine at generation 393,106 of its assembly). Unpack
   it and open it in Golly or any Life program that reads RLE.
 - `data/out/run128/text.jsonl`: every character decoded from the pattern, with its generation and the result
-  of the check against the exact model. `meta.json`: geometry and timing.
+  of the check against the integer model. `meta.json`: geometry and timing.
 - `data/out/run128/timelapse.mp4`: the whole machine over the 109.2 million generations of the run, with the
   text it writes.
 - `data/out/closeup/closeup.mp4`: one unit at the cell level, counting and firing.
@@ -50,13 +54,13 @@ The full write-up is `docs/paper/main.pdf`.
   clock path) and the machine geometry (write leg with hairpins, translations per unit).
 - `src/compiler.py`: integer model -> pattern (timing, return path, layout checks, assembly), and the decoder.
 - `src/hl.py`: lifelib wrapper. `src/run_lm.py`: compile, assemble, run, check every frame, write the text.
-- `src/lm.py`: loads an exported model; `src/exact_model.py`: the training code's exact integer model.
+- `src/lm.py`: loads an exported model; `src/exact_model.py`: the training code's implementation of the integer model.
 - `src/train_bin*.py`: training (see `docs/TRAINING.md`). `src/prep_text.py`: corpus preparation.
 - `src/render.py`, `src/timelapse.py`, `src/closeup.py`, `src/figures.py`: pictures and videos.
 
 ## Tests
 - `tests/unit_check.py`, `tests/write_check.py`, `tests/clock_window.py`: parts of the machine.
-- `tests/machine_check.py`: whole machines with random networks, every frame against the exact model.
+- `tests/machine_check.py`: whole machines with random networks, every frame against the integer model.
 - `tests/fault_check.py`: can the frame check fail? Leaves out each of the 161 gliders of the N = 8 machine in turn
   (weights, boot frames, bus source, clock); every fault must be noticed. Log: `data/out/fault_check.log`.
 - `tests/decoder_check.py`: removes, swaps or shifts single gliders on the output leg; the decoder must notice each.
