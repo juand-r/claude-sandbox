@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { pathToFileURL } from 'node:url';
 import { parse } from '../web/src/core/container.js';
 import { rng } from '../web/src/core/math.js';
 import { SURF } from '../web/src/world/collide.js';
@@ -17,17 +18,23 @@ const DATA = [process.env.DATA_DIR, new URL('../web/data', import.meta.url).path
 const find = (f) => DATA.map((d) => path.join(d, f)).find((p) => fs.existsSync(p)), index = find('city/index.json'), net = find('enemy/streets.bin'), tasks = find('game/missions.json');
 const read = (file) => { let b = fs.readFileSync(file); if (b[0] === 0x1f && b[1] === 0x8b) b = zlib.gunzipSync(b); return parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
 
-// The arrays that world/city.js keeps for the collision of a region.
+// A region as the game has it after loading.  The game's own worker makes it, which runs here without a thread.
+const regions = new Map(); let ask;
+async function startWorker() {
+  let answer; globalThis.onmessage = null; globalThis.postMessage = (m) => answer(m); globalThis.fetch = async (url) => new Response(fs.readFileSync(new URL(url)));
+  await import('../web/src/world/city_worker.js'); const tell = globalThis.onmessage; tell({ data: { init: { fields: JSON.parse(fs.readFileSync(index, 'utf8')).buildingFields, pieces: [] } } });
+  ask = (m) => new Promise((good, bad) => { answer = (d) => (d.error ? bad(new Error(d.error)) : good(d)); tell({ data: m }); });
+}
 async function region(rx, rn) {
-  globalThis.onmessage ??= null; const { wallMesh } = await import('../web/src/world/city_worker.js'), { meta: { ground: G, buildings: B }, arrays: a } = read(path.join(path.dirname(index), `r_${rx}_${rn}.bin`));
-  const whole = (ib, tiles, first, count, base) => { const out = new Uint32Array(ib.length); for (const t of tiles) for (let i = t[first]; i < t[first] + t[count]; i++) out[i] = ib[i] + t[base]; return out; };
-  return { state: 'ready', center: [(rx + 0.5) * REGION, -(rn + 0.5) * REGION], solid: { ground: G && { vb: a.gv.slice().buffer, ib: whole(a.gi, G, 2, 3, 0), tiles: G.map((t) => [t[2], t[3]]) }, walls: B && wallMesh(a.wl, B), roofs: B && { vb: a.rv.slice().buffer, ib: whole(a.ri, B, 4, 5, 2), tiles: B.map((t) => [t[4], t[5]]) } } };
+  const key = `${rx},${rn}`; if (!ask) await startWorker();
+  if (!regions.has(key)) { const { ground, walls, roofs } = await ask({ id: key, url: pathToFileURL(path.join(path.dirname(index), `r_${rx}_${rn}.bin`)).href }); regions.set(key, { state: 'ready', center: [(rx + 0.5) * REGION, -(rn + 0.5) * REGION], solid: { ground, walls, roofs } }); }
+  return regions.get(key);
 }
 
 test('in real streets he touches no wall, wipes real house fronts, and stays on the ground', { skip: !(index && net) && 'no city data here' }, async () => {
-  const S = new Streets(read(net)), { regions } = JSON.parse(fs.readFileSync(index, 'utf8')), r = rng(5), out = {}; let walked = 0, wiped = 0, places = 0, touched = 0, high = 0, time = 0; const bad = [];
+  const S = new Streets(read(net)), there = JSON.parse(fs.readFileSync(index, 'utf8')).regions, r = rng(5), out = {}; let walked = 0, wiped = 0, places = 0, touched = 0, high = 0, time = 0; const bad = [];
   for (let k = 0; places < PLACES && k < PLACES * 20; k++) {
-    const here = regions[Math.floor(r() * regions.length)], EDGE = 160, q0 = S.nearest(here.rx * REGION + EDGE + r() * (REGION - 2 * EDGE), -here.rn * REGION - EDGE - r() * (REGION - 2 * EDGE), 60); if (!q0) continue;       // one region is enough for his way
+    const here = there[Math.floor(r() * there.length)], EDGE = 160, q0 = S.nearest(here.rx * REGION + EDGE + r() * (REGION - 2 * EDGE), -here.rn * REGION - EDGE - r() * (REGION - 2 * EDGE), 60); if (!q0) continue;       // one region is enough for his way
     const { x, z } = q0;
     const line = S.path(x, z, 60, 60, { narrow: 7 }); if (!line || line.length < 60) continue; const w = line.room(line.start, 0); if (w[1] - w[0] < 7) continue;
     const g = new Stage({ paint: false, seed: places + 1 }), b = g.brain; g.city = { regions: new Map([[here.rx + ',' + here.rn, await region(here.rx, here.rn)]]) }; g.player.pos = [x, 0, z]; g.solid = new Solid(g); g.cam = { pos: [x, 0, z] };
