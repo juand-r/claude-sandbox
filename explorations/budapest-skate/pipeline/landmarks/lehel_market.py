@@ -15,8 +15,9 @@ import sys
 from pathlib import Path
 
 import numpy as np
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from shapely.geometry import LineString, Polygon
+
 from kit import rect, segmental
 from kit.kit import preview
 from landmarks import shared_group8 as s8
@@ -40,6 +41,7 @@ def materials(k):
     k.material("brick", "#93463a", pattern="brick", size=(0.25, 0.075), color2="#6b3a31", vary=0.09, line=0.01)
     k.material("beige", "#b89a7f", rough=0.95, vary=0.1)
     k.material("stone", "#a3967f", pattern="ashlar", size=(0.55, 0.32), color2="#6f6553", vary=0.16, line=0.02)
+    k.material("rubble", "#a79a80", pattern="ashlar", size=(0.46, 0.3), color2="#756953", vary=0.24, line=0.035)
     k.material("stripes", "#97503f", pattern="bands", size=(0.7, 0.7), color2="#c6a385", vary=0.08)
     k.material("metal", "#98a0a3", rough=0.5, metal=0.4, pattern="seams", size=(0.6, 3.0), vary=0.06, line=0.03)
     k.material("blue", "#2f6f8c", rough=0.55, vary=0.06)
@@ -142,8 +144,63 @@ def tubs(k, p0, p1, spans, z, rosettes=False, deep=2.6):
                 tub(k, a + w * i - (0.25 if i % 2 == 0 else 0), a + w * (i + 1) + (0.25 if i % 2 == 0 else 0), d, deep, z, rosettes=rosettes)
 
 
+PARK = range(1, 14)                         # numbers of the walls towards the park
+SLATS, SLAT = 5, 0.25                       # falling band of white slats
+
+
+def park_wall(k, p, q):
+    """One straight piece of the side towards the park (photographs 07, 08, 09): wavy glazing with red and blue bars, brick up to a falling band of white slats, rubble stone with
+    yellow windows above. The heights and the course of the waves are read from photograph 09 and repeated on every piece."""
+    with k.along(p, q) as L:
+        zb = lambda x: 5.35 - 1.25 * x / L                                                      # underside of the band
+        wave = lambda x: min(3.35 + 0.55 * math.sin(x * 0.42 + 0.6), zb(x) - 0.35)
+        n = max(1, round(L / 15))
+        st, gate = L / n, L > 20
+        low, tops = [], []
+        for j in range(n):
+            a, b = st * j + (1.8 if gate else 0.9), st * (j + 1) - (1.8 if gate else 0.9)
+            xs = np.linspace(a, b, k.seg(12, 4) + 1)
+            low.append((Polygon([(a, 0.15), (b, 0.15), *((x, wave(x)) for x in xs[::-1])]), "window"))
+            tops.append(xs)
+        doors = [rect(st * j, 0.1, 2.2, 2.6, "door") for j in range(1, n)] if gate else []
+        m = max(1, round(L / 7.7))
+        up = [rect(L * (j + 0.5) / m, 7.0, L / m - 2.2, 1.75) for j in range(m)]
+        with k.use("brick"):
+            k.wall(L, 0, low + doors, 0.3, outline=[(0, -1.5), (L, -1.5), (L, zb(L)), (0, zb(0))], glass="shop", door="shop")
+        with k.use("rubble"):
+            k.wall(L, 0, up, 0.25, outline=[(0, zb(0)), (L, zb(L)), (L, F2), (0, F2)])
+        if k.lod == 2:
+            return
+        band = SLATS * SLAT
+        with k.use("white"):
+            for i in range(SLATS if k.lod == 0 else 1):
+                h = SLAT - 0.05 if k.lod == 0 else band
+                s8.relief(k, [(0, zb(0) + SLAT * i), (L, zb(L) + SLAT * i), (L, zb(L) + SLAT * i + h), (0, zb(0) + SLAT * i + h)], 0.12)
+        for mat, a, b in (("beige", 0.30, 0.44), ("brick", 0.62, 0.80)):                         # patches of smooth plaster and brick between the rubble
+            with k.use(mat):
+                s8.relief(k, [(L * a, zb(L * a) + band + 0.05), (L * b, zb(L * b) + band + 0.05), (L * b - 0.8, 6.95), (L * a + 1.1, 6.95)], 0.05)
+        if k.lod == 0:
+            for xs in tops:
+                with k.use("red"):
+                    for share in (0.42, 0.74):
+                        k.tube([(x, 0.22, 0.15 + (wave(x) - 0.15) * share + 0.18 * math.sin(x * 0.9)) for x in xs[::2]], 0.045, 4, caps=False)
+                with k.use("beige"):                                                            # course of bricks along the wave
+                    s8.relief(k, [(x, wave(x)) for x in xs] + [(x, wave(x) + 0.26) for x in xs[::-1]], 0.06)
+        for j in range(1, n if gate else 1):
+            with k.use("sign"):
+                k.box(2.9, 0.22, 0.7, st * j, -0.1, 2.75, bottom=True)
+            if k.lod == 0:
+                with k.use("letter"), k.at(st * j, -0.22, 2.93), k.nocollide():
+                    for g in s8.letters("BEJÁRAT", 0.36):
+                        s8.relief(k, g, 0.02)
+            k.lamp(st * j, -1.5, 2.9, 10)
+
+
 def walls(k):
     for i, (p, q) in enumerate(zip(WALL, WALL[1:] + WALL[:1])):
+        if i in PARK and math.dist(p, q) > 6:
+            park_wall(k, p, q)
+            continue
         front = i in (0, 15, 19)
         ramp = i in (16, 17, 18)
         with k.along(p, q) as L:
@@ -160,7 +217,8 @@ def walls(k):
                 with k.use("white"):                                                          # broad white bands run down along the park side
                     k.box(L, 0.16, 0.5, L / 2, -0.06, F1 - 0.1)
     with k.use("slab"):
-        k.prism(ROOF, F1, F1 + 0.7, bottom=True)
+        slab = Polygon(ROOF).difference(LineString(WALL[2:15]).buffer(0.4))                       # behind the wall towards the park
+        k.prism(max(getattr(slab, "geoms", [slab]), key=lambda g: g.area), F1, F1 + 0.7, bottom=True)
         k.prism(ROOF, F2, F2 + 0.05, bottom=True, top=False)
     with k.use("white"):
         k.sweep([(0, 0), (0, PAR - F2), (-0.35, PAR - F2), (-0.35, DECK - F2)], ROOF, closed=True, z=F2)
@@ -175,9 +233,9 @@ def walls(k):
     # columns
     with k.use("white"):
         for y in (-38.6, -33.2, -27.8, -22.4, -17.0):
-            k.cylinder(0.55, F1 + 1, 102.6, y, -1, 12, top=False); k.cylinder(0.55, F2 - F1 - 0.7, 102.6, y, F1 + 0.7, 12, top=False)
+            k.cylinder(0.55, F2 + 1.05, 102.6, y, -1, 12, top=False)
         for x in [*np.arange(95.0, 21, -7.7), *np.arange(-60.0, -103, -7.7)]:
-            k.cylinder(0.5, F1 + 1, x, -38.6, -1, 10, top=False); k.cylinder(0.5, F2 - F1 - 0.7, x, -38.6, F1 + 0.7, 10, top=False)
+            k.cylinder(0.5, F2 + 1.05, x, -38.6, -1, 10)
         for i in (3, 4, 5, 9, 10):
             with k.along(RING[i], RING[i + 1]) as L:
                 n = max(1, round(L / 7.7))
@@ -372,6 +430,7 @@ def street(k):
         for x, y in ((108.4, -35.5), (108.6, -31.0)):
             with k.use("line"):
                 k.pyramid([(x + 1.5 * math.cos(a), y + 1.5 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 9)[:-1]], 0.6, 2.3)
+                k.flat([(x + 1.5 * math.cos(a), y + 1.5 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 9)[:-1]], 2.3, up=False)
                 k.tube([(x, y, 0), (x, y, 2.5)], 0.03, 5)
         with k.use("lamp"):
             for y in (-37.2, -31.8, -26.4, -21.0, -15.6):

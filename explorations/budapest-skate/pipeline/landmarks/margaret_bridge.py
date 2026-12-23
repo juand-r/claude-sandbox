@@ -26,13 +26,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, calm, coarse_light, beside, FOOTWAY, WATER, Road, Turned, bar, bars, battered, crossbeams, drape, halved, land, lantern4, loft, nose, scaled, sheets, strips, veil, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, calm, coarse_light, beside, FOOTWAY, WATER, Road, Turned, bar, bars, battered, crossbeams, drape, halved, land, lantern4, loft, nose, scaled, openings, sheets, strips, under_ways, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 243.06, 1860.49, 193.2
 site = Site(E, N, FRONT)
 B = np.array([2.8, 11.5])                                          # bend: the axes of the two arms meet here
 ARMS = {"buda": 195.1, "pest": -14.0}
-SPANS = [(9.33, 97.21, 102.85), (103.21, 185.88, 102.4), (191.88, 265.38, 101.9)]         # clear openings of an arm and altitude of the feet
+SPANS = [(9.33, 97.21, 102.85), (103.21, 185.88, 102.4), (191.88, 265.38, 103.2)]         # clear openings of an arm and altitude of the feet
 PIERS = (100.21, 188.88)
 END = 265.4
 RIB, DECK = 1.7, 1.0                                               # depth of a rib, of the deck over the crown
@@ -57,9 +57,36 @@ ISLE = Turned(site, 90 + math.degrees(math.atan2(3.05, 75.0)), (3.05, 26.0))    
 ISLE_ROAD = Road([(-14, 115.45), (-6, 115.3), (0, 115.02), (6, 114.7), (20, 113.93)] + land(ISLE, 20, 113.93, 1, first=0.055, far=230))
 
 
+# The quay roads pass close to the feet of the last arches: with the ground of the city (103 to 103.9 m) a rider would hit the ribs. They dip under the bridge, as underpasses do.
+# For each arm: altitude under the bridge, points (x, y) of the road in the frame of the arm (map).
+QUAYS = {"buda": (101.8, [(258, -48), (257.5, -9), (257, 8), (258, 36), (259, 57)]), "pest": (102.0, [(264, -45), (260, -31), (258, -20), (255, -9), (252, 11), (251, 30), (250, 50)])}
+
+
+def dips(half=7.2, step=3.0, level=17.0, slope=0.06, reach=48.0):
+    """Pads that lower the quay roads under the arms, with ramps on both sides."""
+    out = []
+    for name, (alt, line) in QUAYS.items():
+        p, x, y = PLACE[name], *np.array(line, float).T
+        for n in range(int((reach - level) / step), -1, -1):
+            for a, b in (((-level, level),) if n == 0 else ((level + step * (n - 1), level + step * n), (-level - step * n, -level - step * (n - 1)))):
+                q = np.clip([a, 0, b] if n == 0 else [a, b], y[0], y[-1])
+                if q[-1] - q[0] < 1:
+                    continue
+                plan = [(float(np.interp(v, y, x)) + d, float(v)) for d, vs in ((-half, q), (half, q[::-1])) for v in vs]
+                here = [p.altitude() + float(p.ground(*c)) for c in ((float(np.interp(v, y, x)), float(v)) for v in q)]
+                z = alt + slope * step * n
+                if z < min(here):
+                    out.append(([tuple(map(float, p.world(*c))) for c in plan], z - WATER))
+    return out
+
+
 def half_width(s):
     """Half width of the deck: 16.1 m at the bend, 14.2 m at the banks."""
     return 16.1 - 1.9 * np.clip(np.asarray(s, float) / END, 0, 1.0)
+
+
+PADS = dips()
+LINTEL = 0.4                                                       # thin, for the ramp in Buda lies only 2.6 m above the tram tracks
 
 
 def deck_lines():
@@ -349,6 +376,9 @@ def arm(k, name, laid):
             with k.at(0, t * (w - 0.9)):
                 obelisk(k, float(road.z(END + 3)) + FOOTWAY)
     body = shapely.box(END - 0.4, -w, max(far, END + 6), w)
+    gaps = under_ways(place)
+    if k.lod < 2:
+        openings(k, body, gaps, road, place, "stone", "rib", lintel=LINTEL)
     c = np.asarray(shapely.geometry.polygon.orient(body).exterior.coords)
     for p, r in zip(c[:-1], c[1:]):
         if min(p[0], r[0]) > END + 1:
@@ -357,7 +387,7 @@ def arm(k, name, laid):
         path = [tuple(p + (r - p) * u) for u in np.linspace(0, 1, m + 1)]
         top = road.z(np.array([v[0] for v in path])) + FOOTWAY
         with k.use("stone"):
-            wall_to_ground(k, path, top, place)
+            wall_to_ground(k, path, top, place, gaps=gaps, lintel=LINTEL)
         if abs(p[1] - r[1]) < 0.1:                                    # parapet
             xs = np.array(sorted(v[0] for v in path))
             y = p[1] - math.copysign(0.3, p[1])
@@ -467,5 +497,5 @@ def build(k):
 
 if __name__ == "__main__":
     coarse_light(10.0, 28.0, 0.4)
-    export("margaret_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=deck_lines(),
+    export("margaret_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=deck_lines(), pads=PADS,
            info={"name": "Margaret Bridge", "local": "Margit híd", "year": 1876, "by": "Ernest Goüin"})

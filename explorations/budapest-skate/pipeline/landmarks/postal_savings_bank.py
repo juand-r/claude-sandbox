@@ -21,7 +21,7 @@ from shapely.geometry import LineString, Point, Polygon, box as B
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import arched, rect, round_, segmental  # noqa: E402
-from shared_lipotvaros import gate_rim, hood, panel, plate2, poly_face, quads, stamp, tris, write  # noqa: E402
+from shared_lipotvaros import gate_rim, hood, panel, plate2, poly_face, quads, stamp, sweep, tris, write  # noqa: E402
 
 E, N, FRONT, GROUND = 898.38, 721.05, 82.2, 105.3
 
@@ -130,7 +130,7 @@ def crest(k, W, top, eyes=True, oval=False):
                 for s in (-1, 1):                                    # half of the double loop in the hollow
                     c = Point(s * W / 2 - s * 0.34, VALLEY + 0.52)
                     ring = c.buffer(0.36, quad_segs=2).difference(c.buffer(0.2, quad_segs=2))
-                    poly_face(k, ring, -0.05); poly_face(k, ring, 0.2, flip=True)
+                    plate2(k, ring, -0.05, 0.2, back=True)
     if k.lod == 0:
         with k.use("red"):
             band = p.buffer(-0.12, quad_segs=2).difference(p.buffer(-0.42, quad_segs=2)).intersection(B(-W / 2 + 0.5, WALL + 0.45, W / 2 - 0.5, 99))
@@ -185,7 +185,7 @@ def axis(k, W, pair=False, top=28.6, door=False, crested=True):
         n = 6 if k.lod == 0 else 2
         pts = [(-W / 2 + W * i / n, -0.14, LEDGE - 0.12 + 0.3 * math.sin(math.pi * i / n) ** 1.3) for i in range(n + 1)]
         with k.use("gold"):
-            k.tube(pts, 0.17, 4 if k.lod == 0 else 3, caps=False)
+            k.tube(pts, 0.17, 4 if k.lod == 0 else 3)
     if crested:
         stamp(k, crest, W, top, not pair, pair)
 
@@ -193,7 +193,7 @@ def axis(k, W, pair=False, top=28.6, door=False, crested=True):
 def pillar(k, top=28.5, r=0.62):
     """Brick pillar with eight sides, golden bees climbing up, beehive on top."""
     lo, hi = r + 0.16, r
-    a = [math.radians(-180 + 45 * i + 22.5) for i in range(-1, 5)] if k.lod < 2 else [math.radians(x) for x in (-180, -90, 0)]
+    a = [math.radians(-180 + 45 * i + 22.5) for i in range(9)] if k.lod < 2 else [math.radians(x) for x in (-180, -90, 0)]
     def shell(z0, z1, q):
         P = [(q * math.cos(t), q * math.sin(t)) for t in a]
         quads(k, [[(*p, z0), (*s, z0), (*s, z1), (*p, z1)] for p, s in zip(P[:-1], P[1:])])
@@ -394,7 +394,7 @@ def ridge_crest(k, a, b):
             for i in range(n):
                 c = Point(L * (i + 0.5) / n, 0.42)
                 q = c.buffer(0.36, quad_segs=2).difference(c.buffer(0.2, quad_segs=2)).intersection(B(-1, 0.15, L + 1, 2))
-                poly_face(k, q, -0.05); poly_face(k, q, 0.05, flip=True)
+                poly_face(k, q, -0.004); poly_face(k, q, 0.004, flip=True)
 
 
 def spire(k, levels, crown):
@@ -424,16 +424,16 @@ def spire(k, levels, crown):
                             x, y, q = sx * (a + (c - a) * t), sy * (b + (d - b) * t), z + (w - z) * t
                             with k.at(x, y, q, yaw=math.degrees(math.atan2(sy * 1.0, sx * 1.0))):
                                 o = Point(0.34, 0.14).buffer(0.34, quad_segs=2).difference(Point(0.4, 0.2).buffer(0.17, quad_segs=2))
-                                poly_face(k, o, -0.06); poly_face(k, o, 0.06, flip=True)
+                                poly_face(k, o, -0.004); poly_face(k, o, 0.004, flip=True)
         a, b, z = levels[-1]
         if crown > 3:                                                 # flower on a thin neck
             k.lathe([(a * 1.3, z - 0.3), (a * 0.9, z + 0.3), (0.2, z + 1.6), (0.12, z + 2.4), (0.26, z + 2.6), (0.08, z + 2.9)], 8 if k.lod == 0 else 4, crease=40)
             for i in range(4 if k.lod == 0 else 2):
                 with k.at(0, 0, z + 2.8, yaw=(45 if k.lod == 0 else 90) * i):
                     o = Polygon([(-0.1, 0), (0.1, 0), (0.18, 0.9), (0.75, 1.25), (0.95, 1.05), (0.85, 1.55), (0.3, 1.45), (0.1, 1.9), (-0.1, 1.9), (-0.3, 1.45), (-0.85, 1.55), (-0.95, 1.05), (-0.75, 1.25), (-0.18, 0.9)])
-                    poly_face(k, o, -0.04); poly_face(k, o, 0.04, flip=True)
+                    poly_face(k, o, -0.004); poly_face(k, o, 0.004, flip=True)
         else:                                                         # open crown of the middle tower
-            k.sweep([(0.12, -0.6), (0.18, 0.1), (0.04, 0.7), (0.1, 1.0), (-0.12, 1.0), (-0.12, 0)], [(-a, -b), (a, -b), (a, b), (-a, b)], True, z)
+            sweep(k, [(0.12, -0.6), (0.18, 0.1), (0.04, 0.7), (0.1, 1.0), (-0.12, 1.0), (-0.12, 0)], [(-a, -b), (a, -b), (a, b), (-a, b)], True, z)
             horn = Polygon([(-0.35, 0.6), (0.12, 0.6), (0.2, 1.4), (0.75, 2.1), (1.15, 2.15), (0.95, 2.55), (0.35, 2.45), (-0.1, 1.8)])
             for i in range(4):
                 with k.at(yaw=45 + 90 * i), k.at(math.hypot(a, b) - 0.1, 0, z):
@@ -441,7 +441,7 @@ def spire(k, levels, crown):
             for s in (-1, 1):
                 o = Point(0, z + 2.0).buffer(0.62, quad_segs=3).difference(Point(0, z + 2.0).buffer(0.4, quad_segs=3))
                 with k.at(0, s * b * 0.6):
-                    poly_face(k, o, -0.06); poly_face(k, o, 0.06, flip=True)
+                    poly_face(k, o, -0.004); poly_face(k, o, 0.004, flip=True)
     if k.lod < 2:
         with k.use("iron"):
             k.box(0.05, 0.05, 3.5, 0.55, 0.3, levels[-1][2])
@@ -504,7 +504,7 @@ def build(k):
                 k.box(5.2, 1.6, 0.15, 0, -0.8); k.box(4.4, 0.9, 0.15, 0, -0.45, 0.15)
     with k.use("stone"):                                              # plinth of blocks with a sloping top
         for s in k.mirrored("x"):
-            k.sweep([(0.18, -1.0), (0.18, 1.0), (0.0, 1.3)], [(1.9, YF), (HX, YF), (HX, YB)], False)
+            sweep(k, [(0.18, -1.0), (0.18, 1.0), (0.0, 1.3)], [(1.9, YF), (HX, YF), (HX, YB)], False)
     roofs(k)
     with k.use("plaster"):
         with k.along((HX, YB), (-HX, YB)) as L:
