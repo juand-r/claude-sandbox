@@ -2,7 +2,7 @@
 import { COMMON, GBUFFER_IN, LIGHT, FRAME, MODEL } from '../core/glsl.js';
 import { FULLSCREEN_VS } from '../core/gl.js';
 import { clamp, dot, rng, smooth, DEG } from '../core/math.js';
-import { WORLD } from '../game/paint.js';
+import { WORLD, LOW as SEA, UP } from '../game/paint.js';
 
 const DIRS = 8;                                                    // directions of walls and roofs: every 45 degrees
 const SETS = 2 * DIRS + 2;                                         // walls, roofs, ground for two neighbouring directions of the camera
@@ -17,25 +17,25 @@ const CLASS = { sky: 0, keep: 1, flat: 2, leaf: 3, water: 4, moving: 5, real: 6,
 const classes = Object.entries(CLASS).map(([k, v]) => `#define C_${k.toUpperCase()} ${v}\n`).join('');
 
 // ---- how real a place is ----
-// x: how far the paint has come: 0.5 is its edge, 1 and more is real.  y: how dry it is, 0..1.
-// Walls and roofs (lift 1) look at the ground in front of them (face: their direction), and everything takes paint from farther away the
-// higher it is: 4 m at the foot of a wall, 8 m at the eaves.  So a splat on the street colours the houses beside it up to the roof.
-// Fresh paint climbs: it reaches a height that grows while it dries.
+// x: how far the paint has come: 0.5 is its edge, about 1.1 and more is real.  y: the same for the paint that has dried; it follows.
+// Walls, roofs and trees (lift 1) take paint from farther away than the ground, and more so the higher they are: from 4 m at the foot of
+// a wall and 8 m at 20 m height.  Walls look at the ground 2.5 m in front of them (face: their direction).  So a splat on the street
+// colours the houses beside it up to the roof, if it is large enough: the map knows how high each splat reaches.  Fresh paint climbs.
 const PAINT = `
 uniform sampler2D tFine, tCoarse; uniform vec4 uCoarse; uniform float uSkyPaint;
 vec2 paintLevel(vec3 rel, vec2 face, float lift) {
   vec2 p = rel.xz + uCam.xz + face * 2.5, m = abs((p - uPaint.xy) * uPaint.z - 0.5);
-  vec4 f = texture(tFine, p * uPaint.z); float v = f.r, dry = f.g, far = smoothstep(0.44, 0.49, max(m.x, m.y));
-  if (far > 0.0) { v = mix(v, texture(tCoarse, p * uCoarse.zw + uCoarse.xy).r, far); dry = mix(dry, 1.0, far); }
-  float h = abs(rel.y + uCam.y - (f.b * 65280.0 + f.a * 255.0) * 0.01);
-  v += smoothstep(0.0, 0.1, v) * (lift * 0.2 + min(h * 0.01, 0.2));
-  v = min(v, 0.5 + (4.0 + 60.0 * dry * dry / (1.002 - dry) - h) / 12.0);
-  if (v > 0.5) v = 0.5 + (v - 0.5) * (1.0 + 2.0 * lift);           // on walls the slope is that of the outside; make the pale rim as narrow as on the ground
-  return vec2(v + 1.3 * (1.0 - uPaint.w), mix(1.0, dry, uPaint.w));
+  vec4 f = texture(tFine, p * uPaint.z); float far = smoothstep(0.44, 0.49, max(m.x, m.y));
+  if (far > 0.0) f = mix(f, vec4(vec2(texture(tCoarse, p * uCoarse.zw + uCoarse.xy).r), 1.0 / 255.0, 1.0), far);
+  float base = f.b * 255.0, h = abs(rel.y + uCam.y - ${SEA}.0 - ${UP}.0 * base), dried = f.g / max(f.r, 0.01);
+  vec2 v = f.rg; v += smoothstep(0.0, 0.1, v) * (lift * 0.2 + min(h * 0.01, 0.2));
+  v = 0.5 + (v - 0.5) * mix(vec2(1.0), vec2(1.7 + 1.3 * lift), step(0.5, v));                 // inside: as steep on walls as on the ground
+  float top = f.a > 0.99 ? 9.0 : 0.5 + (f.a * 255.0 - h) / 8.0, climb = base < 0.5 ? 9.0 : 0.5 + (4.0 + 60.0 * dried * dried / (1.002 - dried) - h) / 12.0;
+  return max(min(vec2(max(min(v.x, climb), v.y), v.y), top), 0.0) + 1.6 * (1.0 - uPaint.w);
 }
 // The sky takes colour when enough of the ground around the player has it: from the horizon upwards.
-vec2 paintSky(vec3 dir) { return vec2(uSkyPaint * 1.75 - 0.25 - 0.45 * saturate(dir.y), 1.0); }
-const float RAGGED = 0.16;                                         // the edge is moved by noise, at most by this much of the level
+vec2 paintSky(vec3 dir) { return vec2(uSkyPaint * 2.1 - 0.1 - 0.5 * saturate(dir.y)); }
+const float REAL = 1.25;                                           // above this level nothing of the drawing is left
 `;
 
 // Far things are drawn with a lighter hand, and disappear in the paper where the haze would hide them.
@@ -65,15 +65,15 @@ void main() {
   ivec2 px = ivec2(gl_FragCoord.xy), lim = ivec2(uRes.xy) - 1;
   ivec2 pl = max(px - ivec2(1, 0), ivec2(0)), pr = min(px + ivec2(1, 0), lim), pb = max(px - ivec2(0, 1), ivec2(0)), pt = min(px + ivec2(0, 1), lim);
   float c = iz(px), l = iz(pl), r = iz(pr), b = iz(pb), t = iz(pt), near = max(max(l, r), max(b, t));
-  if (near <= 0.0 && c <= 0.0) { o = vec4(0.0, 0.0, 0.0, float(paintSky(normalize(relPos((vec2(px) + 0.5) * uRes.zw, SKY_DEPTH))).x > 1.0 + RAGGED ? C_REAL : C_SKY) / 255.0); return; }
+  if (near <= 0.0 && c <= 0.0) { o = vec4(0.0, 0.0, 0.0, float(paintSky(normalize(relPos((vec2(px) + 0.5) * uRes.zw, SKY_DEPTH))).y > REAL ? C_REAL : C_SKY) / 255.0); return; }
   int side = near < c * 1.02 ? 0 : near == l ? 1 : near == r ? 2 : near == b ? 3 : 4;
   vec3 rel = relPos((vec2(px) + 0.5) * uRes.zw, texelFetch(tDepth, c > 0.0 ? px : near == l ? pl : near == r ? pr : near == b ? pb : pt, 0).r);
 
-  vec4 g2 = texelFetch(tG2, px, 0); int model = int(g2.a * 255.0);
-  vec4 g1 = texelFetch(tG1, px, 0); vec3 n = octDecode(g1.xy); float lift = step(n.y, 0.93) * step(0.05, length(n.xz));
+  vec4 g2 = texelFetch(tG2, px, 0); int model = int(g2.a * 255.0 + 0.5);
+  vec4 g1 = texelFetch(tG1, px, 0); vec3 n = octDecode(g1.xy); float lift = model == MODEL_FOLIAGE ? 1.0 : step(n.y, 0.93);
   if (c > 0.0 && model == MODEL_TOON) { o = vec4(0.0, 0.0, 0.0, float(C_KEEP) / 255.0); return; }
-  vec2 level = c > 0.0 ? paintLevel(rel, normalize(n.xz + 1e-6) * lift, lift) : paintSky(normalize(rel));
-  if (level.x > 1.0 + RAGGED && level.y > 0.99) { o = vec4(0.0, 0.0, 0.0, float(C_REAL) / 255.0); return; }        // nothing left of the drawing
+  vec2 level = c > 0.0 ? paintLevel(rel, model == MODEL_FOLIAGE || lift == 0.0 ? vec2(0.0) : normalize(n.xz + 1e-6), lift) : paintSky(normalize(rel));
+  if (level.y > REAL) { o = vec4(0.0, 0.0, 0.0, float(C_REAL) / 255.0); return; }        // nothing left of the drawing
   vec4 a0 = texelFetch(tG0, px, 0);
   float dist = c > 0.0 ? viewZ(texelFetch(tDepth, px, 0).r) : 1e5, fine = dist * uPen.x;       // metres per pixel of the finished picture
 
@@ -107,7 +107,7 @@ void main() {
   else kind = (n.y > 0.35 ? C_ROOF : C_WALL) + k;
   // even a sunlit wall gets a few loose strokes here and there
   vec3 w = rel + uCam.xyz; tone = max(tone, 0.24 * smoothstep(0.62, 0.8, vnoise(vec2(w.x + w.z, w.y * 1.6 + w.x - w.z) * 0.16)));
-  o = vec4(e, tone * weak, (float(kind + 32 * side) + 0.25) / 255.0);
+  o = vec4(e, tone * weak, (float(kind + 32 * side)) / 255.0);
 }`;
 
 // ---- shared by the drawing and the single strokes ----
@@ -170,29 +170,33 @@ float strokes(int f, float dark, float gap, float wide, float soft, float reach,
   return ink;
 }
 
-// The paint at this pixel.  x: covered, y: strength of the colour, z: pigment gathered at the edge, w: wet paper in front of it
-vec4 wash(int kind, bool sky, float grain) {
-  float lift = kind >= C_WALL ? 1.0 : 0.0, az = float(kind & 7) * PI * 0.25; vec2 face = vec2(sin(az), -cos(az)) * lift;
-  vec2 level = sky ? paintSky(normalize(P)) : paintLevel(P, face, lift); float q = level.x;
-  if (q < 0.5 - RAGGED - 0.1) return vec4(0.0);
-  // the edge: tongues of some metres, smaller ones, and the bristles of the brush (upwards on walls)
-  vec3 at = P + uCam.xyz; vec2 m = lift > 0.0 ? vec2(-face.y * at.x + face.x * at.z, at.y) : at.xz, d;
-  if (sky) { vec3 v = normalize(P); m = vec2(atan(v.x, -v.z), asin(clamp(v.y, -1.0, 1.0)) * 1.6) * 60.0; }
-  float big = texture(tGrain, m / 72.0).g, small = texture(tGrain, m / 15.0).b, hair = texture(tGrain, lift > 0.0 ? m.yx / 11.0 : m / 11.0).a;
-  q += (big - 0.5) * 0.17 + (small - 0.5) * 0.075 + (hair - 0.5) * 0.06;
+// The paint at this pixel: watercolour in three washes that lie over each other, each a little smaller than the one before it.  The first
+// is pale, the second stronger, the third is reality.  The first follows the paint, the others follow it while it dries.
+// x: covered, y: strength of the colour, z: pigment that has gathered at the edges, w: warm or cold pigment
+vec4 wash(int kind, bool sky, float grain, vec2 level, vec2 m, vec2 mx, vec2 my) {
+  bool wall = kind >= C_WALL; vec2 h = wall ? m.yx : m, hx = wall ? mx.yx : mx, hy = wall ? my.yx : my;
+  vec4 big = textureGrad(tGrain, m / 72.0, mx / 72.0, my / 72.0), mid = textureGrad(tGrain, m / 15.0, mx / 15.0, my / 15.0), hair = textureGrad(tGrain, h / 11.0, hx / 11.0, hy / 11.0);
+  vec4 b = big - 0.5, s = mid - 0.5; float bristle = hair.a - 0.5;
+  float q0 = level.x + b.g * 0.17 + s.b * 0.08 + bristle * 0.07, q1 = level.y - 0.16 + b.b * 0.16 + s.g * 0.08 + bristle * 0.06, q2 = level.y - 0.33 - b.g * 0.1 + s.b * 0.12;
   // drops thrown ahead of the edge
-  vec2 cell = floor(m / 0.7); vec4 r = four(pcg(uint(int(cell.x) * 7919 ^ int(cell.y) * 104729))); d = (fract(m / 0.7) - 0.3 - 0.4 * r.xy) * 0.7;
-  float drop = sky ? 0.0 : smoothstep(0.40, 0.50, q + (r.z - 0.5) * 0.12) * step(0.62, r.w) * (0.05 + 0.12 * r.z * r.z) - length(d);
-  float slope = max(length(vec2(dFdx(q), dFdy(q))), 1e-5), e = (q - 0.5) / slope, e2 = drop / max(length(vec2(dFdx(drop), dFdy(drop))), 1e-5);
-  float in1 = smoothstep(-0.8, 0.8, e), in2 = step(0.0, drop) * smoothstep(-0.2, 1.0, e2), thick = 1.6 * S;
-  float strong = 0.30 + 0.70 * smoothstep(0.5, 0.93, q) * smoothstep(0.05, 1.0, level.y);
-  float rim = in1 * exp(-sq(max(e, 0.0) / (2.2 * thick))) + 0.45 * in1 * exp(-(q - 0.5) / 0.03); rim = max(rim, in2 * exp(-e2 / thick)) * (0.6 + 0.8 * small);
-  return vec4(max(in1, in2), in1 > 0.0 ? strong : 0.42, rim * (1.0 - smoothstep(0.6, 1.0, strong)), smoothstep(0.42, 0.5, q));
+  float foot = max(length(mx), length(my)), drop = 0.0, drops = 0.0;
+  if (!sky && foot < 0.06) {
+    vec2 cell = floor(m / 0.8); vec4 r = four(pcg(uint(int(cell.x) * 7919 ^ int(cell.y) * 104729)));
+    float size = smoothstep(0.36, 0.50, q0 + (r.z - 0.5) * 0.1) * step(0.55, r.w) * (0.04 + 0.16 * r.z * r.z * r.z) * smoothstep(0.06, 0.03, foot);
+    drop = size - length((fract(m / 0.8) - 0.3 - 0.4 * r.xy) * 0.8) * (0.85 + 0.3 * mid.b); drops = step(1e-3, size) * smoothstep(-0.5, 0.7, drop / max(foot, 1e-4));
+  }
+  vec2 e = (vec2(q0, q1) - 0.5) / max(vec2(length(vec2(dFdx(q0), dFdy(q0))), length(vec2(dFdx(q1), dFdy(q1)))), 1e-5), on = smoothstep(-0.7, 0.7, e), rim = on * exp(-e * e / sq(2.6 * S));
+  // in some places the brush was too dry to fill the valleys of the paper
+  on.x *= mix(1.0, smoothstep(0.35, 0.6, grain + (q0 - 0.5) * 9.0), smoothstep(0.5, 0.7, big.b));
+  float strong = mix(mix(0.36, 0.68, on.y), 1.0, smoothstep(0.5, 0.74, q2)), soft = 1.0 - strong;
+  float pigment = max(rim.x, 0.6 * rim.y) * (0.25 + 1.1 * mid.g) + 0.35 * on.x * exp(-max(q0 - 0.5, 0.0) / 0.035);
+  if (drops > on.x) { strong = 0.45; pigment = drops * exp(-sq(drop / max(foot, 1e-4) / (1.8 * S))) * 0.8; }
+  return vec4(max(on.x, drops), saturate(strong * (1.0 + soft * (0.9 * s.g + 0.5 * (grain - 0.5)))), pigment * smoothstep(0.0, 0.35, soft), b.b * soft);
 }
 
 void main() {
   ivec2 px = ivec2(gl_FragCoord.xy); S = uPen.y;
-  vec4 e0 = texelFetch(tTrace, px, 0); int code = int(e0.a * 255.0 + 0.1), kind = code & 31, side = code >> 5;
+  vec4 e0 = texelFetch(tTrace, px, 0); int code = int(e0.a * 255.0 + 0.5), kind = code & 31, side = code >> 5;
   vec3 real = texelFetch(tLit, px, 0).rgb;
   if (kind == C_KEEP || kind == C_REAL) { o = vec4(real, 1.0); return; }
   ivec2 np = px + NEXT[side]; float d = texelFetch(tDepth, np, 0).r;
@@ -203,6 +207,15 @@ void main() {
   vec4 paper = texture(tGrain, sheet / 256.0), blot = texture(tGrain, sheet / 1900.0);
   float grain = paper.r, D = 0.0, T = e0.b, page = margin(sheet, blot.g);
   int f = kind >= C_ROOF ? (${DIRS} + kind - C_ROOF) * 3 : kind >= C_GLASS ? (kind - C_GLASS) * 3 : kind >= C_WALL ? (kind - C_WALL) * 3 : ${2 * DIRS * 3};
+
+  // paint: its level, and coordinates in the surface (metres, on walls upwards) for the shape of its edge
+  float az = float(kind & 7) * PI * 0.25; bool wall = kind >= C_WALL; vec2 face = wall ? vec2(sin(az), -cos(az)) : vec2(0.0), m, mx, my, level;
+  if (sky) { vec3 v = normalize(P); m = vec2(atan(v.x, -v.z), asin(clamp(v.y, -1.0, 1.0)) * 1.6) * 60.0; mx = dFdx(m); my = dFdy(m); if (abs(mx.x) > 90.0) mx = vec2(0.0); level = paintSky(v); }
+  else if (wall) { m = vec2(-face.y * (P.x + uCam.x) + face.x * (P.z + uCam.z), P.y + uCam.y); mx = vec2(-face.y * Dx.x + face.x * Dx.z, Dx.y); my = vec2(-face.y * Dy.x + face.x * Dy.z, Dy.y); level = paintLevel(P, face, 1.0); }
+  else { m = P.xz + uCam.xz; mx = Dx.xz; my = Dy.xz; level = paintLevel(P, vec2(0.0), kind == C_LEAF ? 1.0 : 0.0); }
+  float reach = level.x + abs(dFdx(level.x)) + abs(dFdy(level.x)); vec4 w = vec4(0.0);          // the same decision for neighbouring pixels: the edge needs their difference
+  if (reach > 0.2) w = wash(kind, sky, grain, level, m, mx, my);
+  if (w.y > 0.995 && w.x > 0.995) { o = vec4(real, 1.0); return; }
 
   // tone: the side of the pencil, then fine strokes, then a second direction where it is darkest
   if (!sky) {
@@ -222,14 +235,12 @@ void main() {
   D = 1.0 - (1.0 - D) * (1.0 - rub(line * mix(0.35, 1.0, page), grain) * 0.95);
 
   vec3 sheetColour = uPaper * (1.0 - 0.016 * (0.5 - grain) - 0.012 * (blot.g - 0.5)), c = mix(sheetColour, uLead, D * 0.92);
-  vec4 w = wash(kind, sky, grain);
-  if (w.x > 0.0) {
-    // Watercolour over the drawing: transparent colour on white paper, pale at first, with more pigment where the wash ends.
-    vec3 full = shown(real), pale = pow(full / 0.95, vec3(w.y * (1.0 + 0.5 * (grain - 0.5) * (1.0 - w.y)))); float grey = lum(pale);
-    pale = sheetColour * max(grey + (pale - grey) * (1.0 + 0.7 * (1.0 - w.y)), 0.0) * (1.0 - 0.30 * w.z);
-    c = mix(c, pale * (1.0 - D * 0.85 * (1.0 - w.y)), w.x);
-    float all = smoothstep(0.7, 1.0, w.y) * w.x; o = vec4(mix(light(mix(c, full, all)), real, smoothstep(0.98, 1.0, all)), 1.0);
-  } else o = vec4(light(c * (1.0 - 0.04 * w.w)), 1.0);
+  if (w.x <= 0.0) { o = vec4(light(c), 1.0); return; }
+  // transparent colour over pencil on white paper
+  vec3 full = shown(real), pale = pow(max(full, 0.02) / 0.95, vec3(w.y * (1.0 + 0.7 * w.z))); float grey = lum(pale);
+  pale = max(grey + (pale - grey) * (1.0 + 0.8 * (1.0 - w.y) * smoothstep(0.1, 0.5, grey)), 0.0) * (1.0 + w.w * vec3(0.16, 0.0, -0.20)) * (1.0 - 0.16 * w.z);
+  c = mix(c, sheetColour * pale * (1.0 - D * 0.92 * (1.0 - smoothstep(0.45, 0.95, w.y))), w.x);
+  float all = smoothstep(0.72, 1.0, w.y) * w.x; o = vec4(mix(light(mix(c, full, all)), real, smoothstep(0.97, 1.0, all)), 1.0);
 }`;
 
 // ---- strokes along the edges of buildings ----
@@ -282,7 +293,7 @@ void main() {
   float press = ends * accent * mix(0.45, 1.15, noise.b) * mix(0.75, 1.0, tone * 2.0) * seen * (1.0 - smoothstep(0.7, 1.0, length(p) / uFar)) * air(p);
   vec2 sheet = onSheet(gl_FragCoord.xy); press *= mix(0.4, 1.0, margin(sheet, texture(tGrain, sheet / 1900.0).g));
   float w = vLine.w * (0.75 + 0.35 * press), ink = press * (1.0 - smoothstep(w * 0.5 - 0.5, w * 0.5 + 0.6, dist));
-  ink *= 1.0 - smoothstep(0.5, 0.85, paintLevel(p, vec2(0.0), 1.0).x);
+  ink *= 1.0 - smoothstep(0.6, 1.0, paintLevel(p, vec2(0.0), 1.0).y);
   if (ink <= 0.003) discard;
   ink = rub(ink, texture(tGrain, sheet / 256.0).r) * 0.92;
   o = vec4(light(mix(uPaper, uLead, ink)) / light(uPaper), 1.0);   // multiplied with what is there
