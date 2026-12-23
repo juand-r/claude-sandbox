@@ -5,7 +5,7 @@
     python ground.py --part i m  only every m-th region, beginning with number i (for several processes side by side)
     python ground.py --join      only put the finished regions together
 Delete BUILD/ground_cache to start again from the raw data. A finished region is used again as long as its sources, its
-lines and VERSION are the same.
+lines and VERSION are the same. When only the lines have changed, its polygons are kept.
 """
 import hashlib
 import pickle
@@ -47,37 +47,46 @@ def steps():
     return stale
 
 
-def stamp(rx, rn):
-    """Checksum of all that a region is made from; it is the first line of its file. The order and the numbers of the
-    houses do not count, they change whenever the buildings are made again."""
+def stamps(rx, rn):
+    """Checksums of what the polygons and what the lines of a region are made from: the first line of its file. The order
+    and the numbers of the houses do not count, they change whenever the buildings are made again."""
     d = ground_sources.load_region(rx, rn)
     h = hashlib.sha1(str(VERSION).encode())
     h.update(b"".join(shapely.to_wkb(d["g"])))
     h.update(repr([d[k].tolist() for k in ("cls", "surf", "lift", "prio", "use")]).encode())
     h.update(b"".join(sorted(w + k.encode() for w, k in zip(shapely.to_wkb(d["house"]), d["house_kind"]))))
     h.update(b"".join(name.encode() + shapely.to_wkb(g) for name, g in d["zone"]))
-    h.update((ground_lines.LINES / f"{rx}_{rn}.pkl").read_bytes())
-    return h.hexdigest().encode() + b"\n"
+    lines = hashlib.sha1((ground_lines.LINES / f"{rx}_{rn}.pkl").read_bytes())
+    return [h.hexdigest().encode(), lines.hexdigest().encode()]
+
+
+def _first_line(rx, rn):
+    path = PART / f"{rx}_{rn}.pkl"
+    if not path.exists():
+        return [b"", b""]
+    with open(path, "rb") as f:
+        return f.readline().split()
 
 
 def is_current(rx, rn):
-    path = PART / f"{rx}_{rn}.pkl"
-    if not path.exists():
-        return False
-    with open(path, "rb") as f:
-        return f.readline() == stamp(rx, rn)
+    return _first_line(rx, rn) == stamps(rx, rn)
 
 
 def region(rx, rn, fresh=False):
-    """One finished region, from the cache when it is there."""
+    """One finished region. Made again when its sources have changed; only its lines when only they have changed."""
     path = PART / f"{rx}_{rn}.pkl"
-    if fresh or not is_current(rx, rn):
+    old, new = _first_line(rx, rn), stamps(rx, rn)
+    if not fresh and old[0] == new[0]:
+        with open(path, "rb") as f:
+            f.readline()
+            r = pickle.load(f)
+        if old != new:
+            add_lines(rx, rn, r, ground_sources.load_region(rx, rn)["house"])
+    else:
+        r = make_region(rx, rn)
+    if fresh or old != new:
         PART.mkdir(parents=True, exist_ok=True)
-        mark = stamp(rx, rn)
-        save(path, make_region(rx, rn), mark)
-    with open(path, "rb") as f:
-        f.readline()
-        r = pickle.load(f)
+        save(path, r, b" ".join(new) + b"\n")
     r.update(_bridges(ground_lines.region_box(rx, rn)))
     return r
 
@@ -100,10 +109,20 @@ def make_region(rx, rn):
         tail = "" if place == ground_partition.CORE else "_outside"
         out["poly" + tail].setdefault(CLASSES[c], []).append(g)
         out["attr" + tail].setdefault(CLASSES[c], []).append((s, l))
-    cls = np.array([CLASSES[k[0]] for k in key], object)
-    out.update(ground_lines.finish(rx, rn, polys, cls, np.array([k[2] for k in key]), sources["house"]))
     out["info"] = info
-    return out
+    return add_lines(rx, rn, out, sources["house"])
+
+
+def add_lines(rx, rn, r, houses):
+    """Kerbs, paint, rails, fences and the rest, from the polygons of a region."""
+    polys, cls, lift = [], [], []
+    for tail in ("", "_outside"):
+        for c, v in r["poly" + tail].items():
+            polys += v
+            cls += [c] * len(v)
+            lift += [a[1] for a in r["attr" + tail][c]]
+    r.update(ground_lines.finish(rx, rn, np.array(polys, object), np.array(cls, object), np.array(lift), houses))
+    return r
 
 
 @lru_cache(maxsize=1)

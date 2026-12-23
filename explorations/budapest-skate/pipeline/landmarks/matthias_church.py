@@ -20,7 +20,7 @@ from shapely.geometry import LineString, Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kit.kit import export, preview  # noqa: E402
-from shared_4 import (_glass, buttress, circle, cross, doorway, finial, foil, frieze, gable_coping, gothic_window, lancet, on_plane, parapet, pierced, pinnacle,  # noqa: E402
+from shared_4 import (_glass, buttress, circle, cross, doorway, finial, foil, frieze, gable_coping, gothic_window, lancet, light_weight, on_plane, parapet, pierced, pinnacle,  # noqa: E402
                       plane_frame, ridge_roll, rim, sheet, slab, sloped, spike, splay, string, tiled_roof)
 
 E, N, FRONT, GROUND = -445.26, 456.27, 248.5, 164.0
@@ -842,4 +842,5 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2], [VIEWS[v] for v in sys.argv[3:] or VIEWS], (480, 480))
     else:
+        light_weight()
         export("matthias_church", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["w37135081"], pads=PADS, info={"name": "Matthias Church", "local": "Mátyás-templom", "year": 1896, "by": "Frigyes Schulek"})

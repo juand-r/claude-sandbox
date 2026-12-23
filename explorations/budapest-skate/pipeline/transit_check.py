@@ -16,6 +16,7 @@ import transit_gtfs
 import transit_osm
 import transit_pack
 import transit_paths
+import transit_road
 import transit_vehicles
 from common import REPO, to_local
 from transit_base import BUILD, CACHE, MODE_BUS, MODE_COG, MODE_HEV, MODE_TRAM, MODE_TROLLEY, arc_length, point_at, project
@@ -29,6 +30,9 @@ PUBLISHED_LINES = {("60", MODE_COG): 3.7, ("H7", MODE_HEV): 6.7, ("Gyermekvasút
 CLOCKS = ("08:00", "14:00", "23:30")
 MAX_BYTES = 1.5e6             # before compression
 PARALLEL = 14.0               # metres to each side in which another track belongs to the same street
+SAMPLE = 5.0                  # metres between the points at which the direction of a bus is compared with the map
+REACH_ROAD = 7.0              # metres; a bus at the kerb is so far from the line on the map
+MAX_HALT = 1.5                # metres in the second before a stop or after a start; braking at 1.3 m/s2 needs 0.65 m
 EDGE = 60.0                   # metres from the border of the drawn area in which lines may be cut
 MAX_MISSING = 0.006           # share of the departures; lines 114, 168E and H8 leave the drawn area and come back
 NEAR_CUT = 100.0              # metres; a stop so near to the end of the drawn part belongs to it
@@ -50,13 +54,14 @@ const T = new Transit(h, b.buffer.slice(b.byteOffset, b.byteOffset + b.length)),
 const ask = JSON.parse(fs.readFileSync(process.argv[4]));
 out.same = ask.map(t => T.vehicles(t).map(v => [v.chain, v.front, v.path, v.trip ? 1 : 0, v.stands ? 1 : 0]));
 let t0 = process.cpuUsage(); for (let t = 28800; t < 28900; t += 0.5) T.vehicles(t); out.ms = process.cpuUsage(t0).user / 1000 / 200;  // time of the processor, not of the clock
-// continuity: the middle of every vehicle, second by second
-out.jumps = []; out.speed = {}; let old = new Map();
+// continuity: the middle of every vehicle, second by second. halt: the longest way in the second before a stop or after a start
+out.jumps = []; out.speed = {}; out.halt = [0]; let old = new Map();
 for (const [from, to] of [[27000, 27900], [46800, 47400], [79200, 79800]]) { old.clear(); for (let t = from; t < to; t++) {
   const now = new Map();
   for (const v of T.vehicles(t)) { const L = h.types[v.type].length, p = T.at(v.path, v.front - L / 2), line = h.lines[v.line];
-    now.set(v.chain, [p.x, p.y, v.path, v.front]); const o = old.get(v.chain); if (!o) continue;
+    now.set(v.chain, [p.x, p.y, v.path, v.stands, old.has(v.chain)]); const o = old.get(v.chain); if (!o) continue;
     const d = Math.hypot(p.x - o[0], p.y - o[1]);
+    if (o[4] && o[2] === v.path && o[3] !== v.stands && d > out.halt[0]) out.halt = [d, line.mode, line.ref, t];  // o[4]: it does not come in just now
     if (d > (o[2] === v.path ? 23 : 3)) out.jumps.push([line.mode, line.ref, +d.toFixed(1), t, o[2] === v.path ? "same leg" : "change of leg"]);
     else if (o[2] === v.path) { const s = out.speed[line.mode] ??= [0, 0, 0, ""]; s[0]++; if (d > 0.05) { s[1]++; if (d * 3.6 > s[2]) { s[2] = d * 3.6; s[3] = line.ref; } } } }
   old = now; } }
@@ -264,6 +269,44 @@ def vanishing(data, reader):
     return at_border, elsewhere
 
 
+def against_traffic(data, reader):
+    """Kilometres that buses drive in a day, how many of them against a one-way street, and where: [(km, line, trip?, e, n)].
+
+    Compares points on the finished paths with the streets of the raw map. A point counts only if no street within REACH_ROAD
+    metres that runs along the path may be driven in this direction.
+    """
+    line, legal = [], []
+    for way in transit_osm.roads().values():
+        xy = way["xy"]
+        line.append(np.column_stack((xy[:-1], xy[1:])))
+        legal.append(np.tile([not transit_road.wrong_way(way["tags"], True), not transit_road.wrong_way(way["tags"], False)], (len(xy) - 1, 1)))
+    line, legal = np.concatenate(line), np.concatenate(legal)
+    tree = shapely.STRtree(shapely.linestrings(line.reshape(-1, 2, 2)))
+    axis = line[:, 2:] - line[:, :2]
+    axis /= np.maximum(np.hypot(*axis.T), 1e-9)[:, None]
+    a = reader.a
+    legs = np.bincount(a["profile_pattern"][a["leg_profile"]], minlength=len(data["patterns"]))
+    total, wrong, places = 0.0, 0.0, []
+    for p, n in zip(data["patterns"], legs):
+        path = data["paths"][p["path"]]
+        q = np.arange(p["points"][0], p["points"][-1], SAMPLE)
+        if path["kind"] != "road" or not n or not len(q):
+            continue
+        at = point_at(path["xy"], path["s"], q)
+        u = point_at(path["xy"], path["s"], np.minimum(q + 1.0, path["s"][-1])) - point_at(path["xy"], path["s"], np.maximum(q - 1.0, 0.0))
+        u /= np.maximum(np.hypot(*u.T), 1e-9)[:, None]
+        i, k = tree.query(shapely.points(at), predicate="dwithin", distance=REACH_ROAD)
+        cos = (u[i] * axis[k]).sum(1)
+        along = np.abs(cos) > 0.8
+        fine = along & np.where(cos > 0, legal[k, 0], legal[k, 1])
+        bad = np.bincount(i[along], minlength=len(q)).astype(bool) & ~np.bincount(i[fine], minlength=len(q)).astype(bool)
+        total += len(q) * SAMPLE * n / 1000
+        wrong += bad.sum() * SAMPLE * n / 1000
+        if bad.sum() >= 2:
+            places.append((round(float(bad.sum() * SAMPLE * n / 1000), 2), p["line"], p["with_passengers"], *at[bad][0].round().tolist()))
+    return total, wrong, sorted(places, reverse=True)
+
+
 def in_area():
     """Stop ids of the timetable that lie in the drawn area."""
     region = transit_paths.area()
@@ -331,6 +374,8 @@ def main():
         assert abs(trip[MODE_TROLLEY] - plan[MODE_TROLLEY]) < 0.2 * plan[MODE_TROLLEY]
     jumps = Counter((j[0], j[4]) for j in js["jumps"])
     print(f"  jumps in 35 minutes: {dict(jumps)}, largest {sorted(js['jumps'], key=lambda j: -j[2])[:4]}")
+    print(f"  longest way in the second before a stop or after a start: {js['halt'][0]:.2f} m (line {js['halt'][2]})")
+    assert js["halt"][0] < MAX_HALT
     print("  " + ", ".join(f"{m}: stands {1 - v[1] / v[0]:.0%} of the time, at most {v[2]:.0f} km/h (line {v[3]})" for m, v in js["speed"].items()))
     inside = Counter((*sorted(x[:2]), x[4]) for x in js["inside"])
     print(f"  vehicles inside each other: {len(js['inside'])} pairs in {js['moments']} vehicle moments: {dict(inside)}")
@@ -350,6 +395,9 @@ def main():
     line, direction, worst = on_routes()
     print(f"  rail lines on their route in OSM: {line:.1%} of the length, {direction:.1%} in the same direction, worst {worst}")
     assert direction > 0.97
+    total, wrong, places = against_traffic(data, reader)
+    print(f"  buses and trolleybuses: {total:.0f} km a day, {wrong:.1f} km against a one-way street, most at {places[:3]}")
+    assert wrong < 0.001 * total
     rows = known_stops(data)
     print("  known places: " + ", ".join(f"{t} {'no stop' if d is None else f'{d:.0f} m'}" for t, d in rows))
     near = [d for _, d in rows if d is not None]

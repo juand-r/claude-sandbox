@@ -482,6 +482,7 @@ def build():
     tracks = add_tracks(src, osm, roads, ndvi)
     zones = add_areas(src, osm)
     add_platform_lines(src, osm)
+    del osm, roads                                               # more than a gigabyte that is not needed any more
     houses = houses_of()
     g = shapely.make_valid(np.array(src.g, dtype=object))
     print(f"{len(g)} source polygons, {len(houses)} houses, {len(zones)} zones, {len(tracks)} tracks")

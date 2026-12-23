@@ -50,6 +50,7 @@ def materials(k):
     k.material("trim", "#beb196", vary=0.11, rough=0.88)
     k.material("plinth", "#c3bcad", pattern="ashlar", size=(1.7, 0.92), line=0.012, color2="#8d8678", vary=0.09, rough=0.8)
     k.material("white", "#dad4c6", vary=0.09, rough=0.85)
+    k.material("openrail", "#d2ccbd", vary=0.05, pattern="lattice", size=(0.46, 3.0), line=0.21)      # balusters high above the street
     k.material("render", "#dbd2b4", pattern="ashlar", size=(1.0, 0.42), line=0.012, color2="#bdb393", vary=0.05, rough=0.95)
     k.material("glass", "#2b3035", rough=0.08, kind="window", pattern="panes", size=(0.62, 0.85), color2="#54402f", line=0.075, lit=0.45)
     k.material("grille", "#22262a", rough=0.15, kind="window", pattern="panes", size=(0.21, 0.24), color2="#15171a", line=0.03, lit=0.3)
@@ -545,7 +546,7 @@ def porch(k, site):
                         for i, q in enumerate(m):
                             with k.use(q):
                                 a, b = 0.35 * i, 0.35 * (i + 1)
-                                k.face([[0.03, 0, 2.3 - a], [0.03, 0, 2.3 - b], [0.13, 1.35, 1.95 - b], [0.13, 1.35, 1.95 - a]]); k.face([[0.03, 0, 2.3 - b], [0.03, 0, 2.3 - a], [0.13, 1.35, 1.95 - a], [0.13, 1.35, 1.95 - b]])
+                                k.face([[0.03, 0, 2.3 - a], [0.03, 0, 2.3 - b], [0.13, 1.35, 1.95 - b], [0.13, 1.35, 1.95 - a]]); k.face([[0.01, 0, 2.3 - b], [0.01, 0, 2.3 - a], [0.11, 1.35, 1.95 - a], [0.11, 1.35, 1.95 - b]])
         for x in xs:
             s8.lantern_hanging(k, x, -56.6, 6.9, 1.3, 0.85, power=5)
         forecourt(k, site)
@@ -630,7 +631,7 @@ def crown(k):
             for i in range(n):
                 a, b = par[i], par[(i + 1) % n]
                 near = max(a[1], b[1]) < -27.0
-                s8.balusters(k, [a, b], 1.36, Z2 + 0.12, step=0.42 if near else 0.62, post=BAY if a[1] == b[1] and near else 4.4, w=0.34, r=0.12, n=4, grade="far", simple=not near or a[1] != b[1])
+                s8.balusters(k, [a, b], 1.36, Z2 + 0.12, post=BAY if a[1] == b[1] and near else 4.4, w=0.34, r=0.12, lace="openrail")
         s8_stat = [(x * BAY / 2, FY + 0.75) for x in (-5, -3, -1, 1, 3, 5)]
         poses = ["robe", "standing", "robe", "standing", "robe", "standing"]
         for i, (x, y) in enumerate(s8_stat):
@@ -646,7 +647,7 @@ def crown(k):
 
 def roof_statue(k, x, y, yaw, pose):
     with k.use("white"):
-        k.box(0.78, 0.78, 0.42, x, y, Z2 + 1.42)
+        k.box(0.78, 0.78, 0.42, x, y, Z2 + 1.42, bottom=True)
         k.statue(2.5, pose, x, y, Z2 + 1.84, yaw=yaw, res=0.07, tris=300) if k.lod < 2 else None
 
 
@@ -724,7 +725,7 @@ def roofs(k):
             k.cornice(R, 0.75, 0.75, 31.0, True)
         with k.use("white"):
             q = s8._rect((-H + 0.3, A + 0.3, H - 0.3, B - 0.3))
-            s8.balusters(k, q, 1.55, 31.8, step=0.5, post=4.4, w=0.36, r=0.13, simple=True, closed=True)
+            s8.balusters(k, q, 1.55, 31.8, post=4.4, w=0.36, r=0.13, closed=True, lace="openrail")
         with k.use("zinc"):
             k.flat(R, 31.85)
         with k.use("crest"):
@@ -870,5 +871,5 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
-        s8.export("opera", build, e=E, n=N, front=FRONT, replaces=["w24000390", "w1345994568", "w1345994569", "w1345994570"],
+        s8.export("opera", build, smallest=0.25, rays=(56, 32, 24), e=E, n=N, front=FRONT, replaces=["w24000390", "w1345994568", "w1345994569", "w1345994570"],
                info={"name": "Magyar Állami Operaház", "name_en": "Hungarian State Opera House", "year": 1884, "architect": "Ybl Miklós"})

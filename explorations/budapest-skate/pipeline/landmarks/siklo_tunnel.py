@@ -21,7 +21,7 @@ from shapely.geometry import Polygon
 from kit import arched, rect
 from kit.kit import polygon, preview
 from kit.site import Site
-from shared_palace import common_materials, dense, frame, publish, quad, ribbon, slab, spot, stone_wall, wall
+from shared_palace import common_materials, frame, publish, quad, ribbon, slab, spot, stone_wall, wall
 
 E, N, FRONT = -78.45, -14.06, 74.0
 site = Site(E, N, FRONT)
@@ -188,8 +188,8 @@ def lantern(k, x, y, z, h=1.5, light=5):
         k.lamp(0, 0, h - 0.3, light)
 
 
-def lattice_rail(k, a, b, z, h=1.02):
-    """Green iron railing of the footbridges: crosses with rings between two bars."""
+def lattice_rail(k, a, b, z, h=1.02, rings=True):
+    """Green iron railing: crosses between two bars, on the footbridges with rings."""
     with k.along(a, b, z) as L, k.use("green"):
         if k.lod == 2:
             return
@@ -207,6 +207,8 @@ def lattice_rail(k, a, b, z, h=1.02):
                     d = np.array([-(q[1] - p[1]), q[0] - p[0]]); d = d / np.hypot(*d) * 0.02
                     r = [[p[0] - d[0], p[1] - d[1]], [q[0] - d[0], q[1] - d[1]], [q[0] + d[0], q[1] + d[1]], [p[0] + d[0], p[1] + d[1]]]
                     k.mesh([[u, -0.01, v] for u, v in r] + [[u, 0.01, v] for u, v in r], [[0, 1, 2], [0, 2, 3], [6, 5, 4], [7, 6, 4]])
+                if not rings:
+                    continue
                 t = np.linspace(0, 2 * math.pi, 7)[:-1]
                 ring = [[x + w / 2 + c * math.cos(u), -0.015, h / 2 + 0.02 + c * math.sin(u)] for c in (0.13, 0.09) for u in t]
                 j = np.arange(6)
@@ -429,7 +431,7 @@ def upper_wall(k):
         quad(k, [a, y1, 13.5], [b, y1, 13.5], [b, y1, t], [a, y1, t]); quad(k, [a, y1, t], [b, y1, t], [b, y0, t], [a, y0, t])
     with k.use("concrete"):
         k.box(b - a + 2.0, 2.1, 0.3, (a + b) / 2, 38.2, z - 0.24, bottom=True)
-    lattice_rail(k, (a - 0.9, 37.25), (b + 0.9, 37.25), z + 0.06)
+    lattice_rail(k, (a - 0.9, 37.25), (b + 0.9, 37.25), z + 0.06, rings=False)
     foot = lambda x, y: ground(x, y) - 2.0
     stone_wall(k, [(-25.7, 33.8), (-23.7, 34.2), (-6.9, 37.3)], z + 0.85, foot, 0.7, mat="wallstone", cope="cap", step=7.0)
     stone_wall(k, [(2.3, 37.3), (17.7, 38.0)], z + 0.85, foot, 0.7, mat="wallstone", cope="cap", step=7.0)
@@ -563,7 +565,7 @@ def east_gate(k):
             with k.along(p, q) as L:
                 k.wall(L, TOP - 1.3 - T, z=T)
                 with k.use("darktrim"):
-                    dentils(k, L, T + 1.18, 0.16, 0.16, 0.12, 0.13); dentils(k, L, T + 3.0, 0.3, 0.34, 0.26, 0.26)
+                    dentils(k, L, T + 1.18, 0.22, 0.16, 0.12, 0.2); dentils(k, L, T + 3.0, 0.32, 0.34, 0.26, 0.34)
         for s in (-1, 1):                                             # underside over the columns
             a, b = sorted((s * B, s * W / 2))
             k.face([[a, 1.95, T], [b, 1.95, T], [b, 0, T], [a, 0, T]])
@@ -581,7 +583,7 @@ def east_gate(k):
         with k.use("green"):                                          # iron railing with posts
             rim = [(-W / 2 + 0.2, D), (-W / 2 + 0.2, 0.2), (-B - 0.2, 0.2), (-B - 0.2, M + 0.2), (B + 0.2, M + 0.2), (B + 0.2, 0.2), (W / 2 - 0.2, 0.2), (W / 2 - 0.2, D)]
             for p, q in zip(rim[:-1], rim[1:]):
-                lattice_rail(k, p, q, TOP + 0.05, 1.05)
+                lattice_rail(k, p, q, TOP + 0.05, 1.05, rings=False)
         if k.lod == 0:
             sunburst(k, line, 1.0, 29, (3.3, 1.75), M)
             with k.use("rough"):
@@ -708,7 +710,7 @@ PADS = [([(-28.0, -38.0), (-6.0, -38.0), (-6.0, -31.5), (-28.0, -31.5)], -13.4),
         ([(19.6, -31.2), (51.6, -31.0), (51.6, -27.5), (19.6, -27.5)], ROAD + 17.7),
         ([(-34.0, -62.0), (15.0, -62.0), (15.0, -43.4), (11.5, -44.8), (2.4, -44.8), (2.4, -45.6), (-5.0, -45.6), (-5.0, -39.8), (-28.0, -39.8), (-34.0, -42.2)], SQUARE),
         ([(17.5, -62.0), (62.0, -62.0), (62.0, -42.9), (52.0, -41.2), (52.0, -39.5), (19.0, -39.5), (19.0, -41.5), (17.5, -42.2)], ROAD),
-        ([(-25.5, 40.8), (17.5, 40.8), (17.5, 58.0), (-25.5, 58.0)], UPPER),
+        ([(-25.5, 40.8), (7.5, 40.8), (7.5, 58.0), (-25.5, 58.0)], UPPER),    # beside it begins the pavement of the Sandor palace, 1.2 m higher
         ([(24.0, 309.0), (49.0, 309.0), (49.0, 322.0), (24.0, 322.0)], WEST)]
 PADS += [([(x0, y - 1.7), (x1, y - 1.7), (x1, y + 1.7), (x0, y + 1.7)], tz(y) + DECK - 0.03) for y in (-8.85, 9.95) for x0, x1 in ((-10.0, -6.6), (3.6, 7.2))]
 BOX = (-50, -110, 80, 70)

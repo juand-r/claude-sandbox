@@ -79,6 +79,9 @@ CASH_DEPTH = 9.0          # metres; cash points deeper inside a house cannot be 
 WALL_REACH = 3.0          # things that belong to a wall are pushed onto a house front this near
 MOVE_MAX = 3.0            # a mapped point is moved by at most this much to stand clear of roads and houses
 BOLLARD_STEP = 2.0
+BOLLARD_SHIFT = 1.5       # metres; mapped bollards less deep in a carriageway are set behind its kerb
+BOLLARD_BACK = 0.25       # metres behind the kerb
+ON_LINE = 0.7             # metres; a bollard this near to the line of a street closes it
 BOLLARD_STREETS = 0.45    # share of inner streets with a no-parking side that get a row of bollards
 
 
@@ -212,18 +215,30 @@ def toward_street(s, xy, tags):
     return np.array([d if (a := heading(t)) is None else a for t, d in zip(tags, out)])
 
 
+def behind_kerb(s, ways, xy):
+    """Mapped bollards near the edge of a carriageway go behind the kerb: they mark it, and the drawn road is a little wider than the
+    real one. Bollards on the line of a street or path stay, because they close it, and so do those far out on the road.
+    ways: search index of these lines."""
+    xy = np.asarray(xy, float).reshape(-1, 2)
+    d, foot, normal, _ = s.layers["road"].nearest(xy, BOLLARD_SHIFT)
+    closing = np.zeros(len(xy), bool)
+    closing[ways.query(shapely.points(xy), predicate="dwithin", distance=ON_LINE)[0]] = True
+    move = (d < 0) & np.isfinite(d) & ~closing
+    return np.where(move[:, None], foot + normal * BOLLARD_BACK, xy)
+
+
 def bollards(s, ways, kerbs, places):
     c = CODE["bollard"]
     word = {"bollard": "steel", "block": "block", "jersey_barrier": "jersey", "planter": "planter"}
     xy, tags = spots(lambda t: t.get("barrier") in word or t.get("man_made") == "planter")
     kind = [c["planter"] if t.get("man_made") == "planter" else c["rising"] if t.get("bollard") == "rising" else
             c["stone"] if t.get("material") in ("stone", "concrete") and t["barrier"] == "bollard" else c[word[t["barrier"]]] for t in tags]
-    # Bollards may stand in the middle of a street, where they close it for cars.
-    out = [s.put(xy, kind, 0.9, 1, toward_street(s, xy, tags), {"house": 0.15, "track": 0.4})]
+    lines = shapely.STRtree([shapely.LineString(p) for _, p, _, t in O.load("lines") if "highway" in t])
+    out = [s.put(behind_kerb(s, lines, xy), kind, 0.9, 1, toward_street(s, xy, tags), {"house": 0.15, "track": 0.4})]
     for _, p, _, t in O.load("lines"):
         if t.get("barrier") == "bollard":
             q, _, _ = T.along(p, BOLLARD_STEP)
-            out.append(s.put(q, c["steel"], 0.9, 1, 0.0, {"house": 0.15, "track": 0.4}))
+            out.append(s.put(behind_kerb(s, lines, q), c["steel"], 0.9, 1, 0.0, {"house": 0.15, "track": 0.4}))
     # By rule: rows along the kerb of inner streets where parking is forbidden on that side.
     mouth = K.distance_to_mouth(kerbs)
     middle = np.array([w[1][len(w[1]) // 2] for w in ways], float)

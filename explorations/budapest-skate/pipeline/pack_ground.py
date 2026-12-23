@@ -391,11 +391,24 @@ class Ground:
         up = lift[fo[inner]]
         m.quads(at[p], at[q], h[p] + up, h[q] + up, low[p], low[q], concrete, BRIDGE)
 
+    def pillars(self, todo):
+        """Pillars (pillars.py) as columns with eight sides."""
+        with open(P.PACK / "pillars.pkl", "rb") as f:
+            a = pickle.load(f)
+        rx, rn = P.region_of(a[:, 0], a[:, 1])
+        turn = np.radians(22.5 + 45 * np.arange(9))
+        for x, y in todo:
+            for e, n, d, l, w, top, foot in a[(rx == x) & (rn == y)]:
+                u, v = np.cos(turn) * l * 1.08, np.sin(turn) * w * 1.08
+                c = np.column_stack([e + u * np.cos(d) - v * np.sin(d), n + u * np.sin(d) + v * np.cos(d)])
+                one = np.ones(8)                                   # counter-clockwise, so that the outside lies on the right
+                self.parts.setdefault((x, y), Mesh(x, y)).quads(c[:-1], c[1:], one * top, one * top, one * foot, one * foot, P.GROUND_CODE["bridge_deck"], BRIDGE)
+
 
 class Raster(P.Terrain):
     """Heights of the bridges of one layer on the grid of the terrain."""
     def __init__(self, h, like):
-        self.h, self.water, self.pads = h, like.water, []
+        self.h, self.water, self.pads, self.strips = h, like.water, [], None
 
 
 def main():
@@ -406,6 +419,7 @@ def main():
     out_dir = P.part_dir("ground")
     g = Ground()
     g.decks(todo)
+    g.pillars(todo)
     total = [0, 0]
     for rx, rn in todo:
         gv, gi, tiles = g.region(rx, rn)

@@ -19,16 +19,16 @@ def spread(a, b, n):
 
 
 def wall(k, w, h, openings=(), x=0.0, z=0.0, depth=0.3, glass="glass", door="door", outline=None, back=None, reveal=None):
-    """Like k.wall, but cheap at the far levels: windows become flat shapes in front of the wall, only passages stay open."""
+    """Like k.wall, but cheap at the far levels: windows become flat shapes in front of the wall; passages stay open at level 1 and are dark rectangles at level 2."""
     if k.lod == 0:
         return k.wall(w, h, openings, depth=depth, x=x, z=z, outline=outline, glass=glass, door=door, back=back, reveal=reveal)
-    k.wall(w, h, [o for o in openings if o[1] == "open"], depth=depth, x=x, z=z, outline=outline, back=back)
+    k.wall(w, h, [o for o in openings if o[1] == "open" and k.lod == 1], depth=depth, x=x, z=z, outline=outline, back=back if k.lod == 1 else None)
     for p, fill in openings:
-        if fill in ("open", "blind") or k.lod == 2 and p.area < 1.2:
+        if fill == "blind" or fill == "open" and k.lod == 1 or k.lod == 2 and p.area < 1.2:
             continue
         x0, z0, x1, z1 = p.bounds
         c = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)] if k.lod == 2 else np.asarray(shapely.geometry.polygon.orient(p.simplify(0.12)).exterior.coords)[:-1]
-        with k.use({"window": glass, "door": door}[fill]), k.nocollide():
+        with k.use({"window": glass, "door": door, "open": glass}[fill]), k.nocollide():
             n = len(c)
             k.mesh([[a, -0.12, b] for a, b in c], [[0, i, i + 1] for i in range(1, n - 1)], uv=[[a - x0, b - z0] for a, b in c], aux=k.rng.random())
 
@@ -82,7 +82,7 @@ def hood(k, x, z, w, d=0.3, h=0.22, kind="flat", mat="trim"):
     with k.use(mat):
         slab(k, x, z, w, d, h, top=kind == "flat")
         if kind != "flat":
-            t = np.linspace(math.pi, 0, 3 if kind == "gable" else 7)
+            t = np.linspace(math.pi, 0, 3 if kind == "gable" else 6)
             rise = w * (0.2 if kind == "gable" else 0.17)
             p = [(x + w / 2 * math.cos(a), z + h + rise * math.sin(a)) for a in t]
             n = len(p)
@@ -92,18 +92,17 @@ def hood(k, x, z, w, d=0.3, h=0.22, kind="flat", mat="trim"):
 
 
 def pilaster(k, x, z, h, w=0.85, d=0.24, mat="trim", cap=True):
-    """Flat pillar with base and capital, 6 to 24 triangles."""
+    """Flat pillar with capital, 6 to 14 triangles."""
     if k.lod == 2:
         return
     with k.use(mat):
         slab(k, x, z, w, d, h, top=False, bottom=False)
         if k.lod == 0 and cap:
-            slab(k, x, z, w * 1.16, d * 1.35, h * 0.035, bottom=False)
             slab(k, x, z + h * 0.915, w * 1.2, d * 1.5, h * 0.085, top=False)
 
 
-def column(k, h, r, x=0, y=0, z=0, n=10):
-    """Column with base and leafy capital like k.column, for 160 instead of 400 triangles (far levels 34 and 8)."""
+def column(k, h, r, x=0, y=0, z=0, n=8):
+    """Column with base and leafy capital like k.column, for 100 instead of 400 triangles (far levels 34 and 8)."""
     with k.at(x, y, z):
         if k.lod == 2:
             k.lathe([(r, 0), (r * 0.88, h)], 4)
@@ -116,16 +115,16 @@ def column(k, h, r, x=0, y=0, z=0, n=10):
             k.lathe([(1.02 * r, 0.32 * r), (0.87 * r, t), (1.3 * r, h - 0.24 * r)], 6)
             return
         k.lathe([(1.38 * r, 0.32 * r), (1.42 * r, 0.55 * r), (1.06 * r, b)], n, crease=60)
-        k.lathe([(r, b), (0.97 * r, h * 0.42), (0.86 * r, t)], n, crease=60)
-        k.lathe([(0.93 * r, t), (1.12 * r, t + cap * 0.42), (1.02 * r, t + cap * 0.47), (1.42 * r, t + cap * 0.89)], n, crease=25)
+        k.lathe([(r, b), (0.86 * r, t)], n, crease=60)
+        k.lathe([(0.93 * r, t), (1.1 * r, t + cap * 0.45), (1.42 * r, t + cap * 0.89)], n, crease=25)
 
 
 def rail(k, path, h=1.05, z=0.0, post=4.3, w=0.34, closed=False, mat="trim", bars="balusters", real=False, posts=True):
-    """Stone railing. real: turned balusters (about 70 triangles a metre) for places that a skater reaches; otherwise the balusters are a plane of the lattice pattern."""
+    """Stone railing. real: turned balusters (about 55 triangles a metre) for places that a skater reaches; otherwise the balusters are a plane of the lattice pattern."""
     P = [np.asarray(p, float) for p in path]
     if closed:
         P = P + [P[0]]
-    if k.lod == 2 and h * k._scale() < 1.0:
+    if k.lod == 2 and h * k._scale() < 1.3:
         return
     for a, b in zip(P[:-1], P[1:]):
         with k.along(a, b, z) as L, k.use(mat):
@@ -141,10 +140,10 @@ def rail(k, path, h=1.05, z=0.0, post=4.3, w=0.34, closed=False, mat="trim", bar
                 for i in range(m + 1):
                     k.box(w * 1.25, w * 1.25, h * 1.05, L * i / m)
             if real:
-                n = max(1, int(L / 0.36))
+                n = max(1, int(L / 0.38))
                 r = 0.1
                 for i in range(n):
-                    k.lathe([(r * 0.62, h * 0.17), (r, h * 0.38), (r * 0.45, h * 0.66), (r * 0.7, h * 0.84)], 6, L * (i + 0.5) / n, 0, 0, crease=75)
+                    k.lathe([(r * 0.6, h * 0.17), (r, h * 0.36), (r * 0.5, h * 0.84)], 5, L * (i + 0.5) / n, 0, 0, crease=75)
             else:
                 with k.use(bars), k.nocollide():
                     for y, s in ((-w * 0.16, 1), (w * 0.16, -1)):
@@ -167,7 +166,7 @@ def slope_rail(k, a, b, h=1.0, w=0.34, mat="trim", step=0.42, posts=(True, True)
             if k.lod == 1:
                 bar(0, h, w / 3)
             return
-        bar(-0.02, h * 0.17, w * 0.45); bar(h * 0.84, h, w / 2)
+        bar(-0.2, h * 0.17, w * 0.45); bar(h * 0.84, h, w / 2)        # goes into the steps, or their inner corners stay open
         n = max(1, int(L / step))
         for i in range(n):
             x = L * (i + 0.5) / n
@@ -175,6 +174,15 @@ def slope_rail(k, a, b, h=1.0, w=0.34, mat="trim", step=0.42, posts=(True, True)
         for x, on in ((0, posts[0]), (L, posts[1])):
             if on:
                 k.box(w * 1.3, w * 1.3, h * 1.12 + 0.25, x, 0, s * x - 0.25)
+
+
+def lattice(k, a, b, z, h, mat="lattice"):
+    """Iron railing as a plane of the lattice pattern between the points a and b, one face for each side, 3 cm apart."""
+    if k.lod == 2:
+        return
+    with k.along(a, b, z) as L, k.use(mat), k.nocollide():
+        k.mesh([[0, -0.015, 0], [L, -0.015, 0], [L, -0.015, h], [0, -0.015, h]], [[0, 1, 2], [0, 2, 3]], uv=[[0, 0], [L, 0], [L, h], [0, h]])
+        k.mesh([[0, 0.015, 0], [L, 0.015, 0], [L, 0.015, h], [0, 0.015, h]], [[2, 1, 0], [3, 2, 0]], uv=[[0, 0], [L, 0], [L, h], [0, h]])
 
 
 def quad(k, a, b, c, d, uv=None):
@@ -236,7 +244,7 @@ def stone_wall(k, pts, top, foot, thick=1.4, batter=0.0, mat="masonry", cope="co
             j = i + 1
             f0, f1 = P[i] + off[i] * batter * (zt[i] - zf[i]), P[j] + off[j] * batter * (zt[j] - zf[j])
             k.mesh([[*f0, zf[i]], [*f1, zf[j]], [*T[j], zt[j]], [*T[i], zt[i]]], [[0, 1, 2], [0, 2, 3]], uv=[[run[i], zf[i]], [run[j], zf[j]], [run[j], zt[j]], [run[i], zt[i]]])
-            if both:
+            if both and k.lod < 2:
                 k.mesh([[*B0[j], zl[j]], [*B0[i], zl[i]], [*B0[i], zt[i]], [*B0[j], zt[j]]], [[0, 1, 2], [0, 2, 3]], uv=[[-run[j], zl[j]], [-run[i], zl[i]], [-run[i], zt[i]], [-run[j], zt[j]]])
         for i, s in ((0, 1), (len(P) - 1, -1)):
             q = [[*(P[i] + off[i] * batter * (zt[i] - zf[i])), zf[i]], [*T[i], zt[i]], [*B0[i], zt[i]], [*B0[i], min(zl[i], zf[i])]]
@@ -310,15 +318,15 @@ def dormer(k, x, z, w=1.35, h=1.75, d=1.6, mat="copper", glass="glass", kind="fl
             if k.lod:
                 k.box(w, d, h, 0, d / 2)
             else:
-                k.wall(w, h, [rect(0, 0.3, w - 0.42, h - 0.55)], depth=0.12, x=-w / 2, glass=glass)
-                for s in (-1, 1):
-                    quad(k, *([[w / 2, 0, 0], [w / 2, d, 0], [w / 2, d, h], [w / 2, 0, h]] if s > 0 else [[-w / 2, d, 0], [-w / 2, 0, 0], [-w / 2, 0, h], [-w / 2, d, h]]))
-                k.box(w + 0.3, d + 0.2, 0.14, 0, d / 2 - 0.1, h, bottom=True)
+                for x0, x1, y0, y1 in ((-w / 2, w / 2, 0, 0), (w / 2, w / 2, 0, d), (-w / 2, -w / 2, d, 0)):
+                    quad(k, [x0, y0, 0], [x1, y1, 0], [x1, y1, h], [x0, y0, h])
+                slab(k, 0, h, w + 0.3, 0.2, 0.14)
+                quad(k, [-w / 2 - 0.15, 0, h + 0.14], [w / 2 + 0.15, 0, h + 0.14], [w / 2 + 0.15, d, h + 0.14], [-w / 2 - 0.15, d, h + 0.14])
                 if kind == "curve":
                     k.plate([(-w / 2 - 0.1, h + 0.14), (w / 2 + 0.1, h + 0.14)] + [((w / 2 + 0.1) * math.cos(t), h + 0.14 + 0.35 * math.sin(t)) for t in np.linspace(0, math.pi, 6)[1:-1]], d, -0.05)
-        if k.lod:
+        if k.lod < 2:
             with k.use(glass):
-                k.mesh([[-w / 2 + 0.2, -0.08, 0.3], [w / 2 - 0.2, -0.08, 0.3], [w / 2 - 0.2, -0.08, h - 0.2], [-w / 2 + 0.2, -0.08, h - 0.2]], [[0, 1, 2], [0, 2, 3]], uv=[[0, 0], [w, 0], [w, h], [0, h]], aux=k.rng.random())
+                k.mesh([[-w / 2 + 0.2, -0.04 * (1 + k.lod), 0.3], [w / 2 - 0.2, -0.04 * (1 + k.lod), 0.3], [w / 2 - 0.2, -0.04 * (1 + k.lod), h - 0.2], [-w / 2 + 0.2, -0.04 * (1 + k.lod), h - 0.2]], [[0, 1, 2], [0, 2, 3]], uv=[[0, 0], [w, 0], [w, h], [0, h]], aux=k.rng.random())
 
 
 def urn(k, x, y, z, h=1.2, mat="trim"):
@@ -326,7 +334,7 @@ def urn(k, x, y, z, h=1.2, mat="trim"):
     if k.lod:
         return
     with k.use(mat), k.nocollide():
-        k.lathe([(0.16 * h, 0), (0.09 * h, 0.12 * h), (0.27 * h, 0.42 * h), (0.24 * h, 0.55 * h), (0.12 * h, 0.66 * h), (0.16 * h, 0.72 * h), (0.05 * h, 0.9 * h), (0, h)], 8, x, y, z, crease=50)
+        k.lathe([(0.16 * h, 0), (0.09 * h, 0.12 * h), (0.27 * h, 0.44 * h), (0.24 * h, 0.55 * h), (0.12 * h, 0.68 * h), (0, h)], 7, x, y, z, crease=50)
 
 
 def candelabrum(k, x, y, z=0.0, h=5.2, arms=4, base=1.5, light=9, iron="iron", stone="trim", bulb="bulb"):
@@ -342,12 +350,12 @@ def candelabrum(k, x, y, z=0.0, h=5.2, arms=4, base=1.5, light=9, iron="iron", s
             for i in range(arms if k.lod == 0 else 0):
                 a = 2 * math.pi * i / arms
                 c, s = math.cos(a), math.sin(a)
-                k.tube([(c * r, s * r, h - 1.35 + q) for r, q in ((0.05, 0), (0.3, 0.28), (0.55, 0.3), (0.72, 0.1), (0.72, -0.05))], 0.03, 4, caps=False)
+                k.tube([(c * r, s * r, h - 1.35 + q) for r, q in ((0.05, 0), (0.3, 0.28), (0.6, 0.27), (0.72, -0.05))], 0.03, 3, caps=False)
         with k.use(bulb), k.nocollide():
-            k.sphere(0.2, 0, 0, h - 0.15, 8)
+            k.sphere(0.2, 0, 0, h - 0.15, 7)
             for i in range(arms if k.lod == 0 else 0):
                 a = 2 * math.pi * i / arms
-                k.sphere(0.17, 0.72 * math.cos(a), 0.72 * math.sin(a), h - 1.55, 7)
+                k.sphere(0.17, 0.72 * math.cos(a), 0.72 * math.sin(a), h - 1.55, 5)
         if light:
             k.lamp(0, 0, h - 0.6, light)
 
@@ -388,11 +396,11 @@ def common_materials(k):
     k.material("water", "#31504d", rough=0.04, kind="glass")
 
 
-def publish(name, build, e, n, front, refine=(1.8, 14.0, 0.13, 3), rays=(72, 48, 32), **kw):
+def publish(name, build, e, n, front, refine=(3.0, 18.0, 0.2, 2), rays=(64, 40, 24), **kw):
     """kit.export with a coarser rule for splitting faces where the baked light changes. With the rule of the kit the 47 000 triangles of the garden bazaar became
     188 000; refine = (shortest edge that is split, longest edge that stays, tolerance, rounds) for the nearest level."""
     from kit import kit as K
-    K.REFINE[0], K.REFINE[1] = refine, (7.0, 40.0, 0.2, 2)
+    K.REFINE[0], K.REFINE[1] = refine, (9.0, 50.0, 0.22, 1)
     return K.export(name, build, e, n, front, rays=rays, **kw)
 
 

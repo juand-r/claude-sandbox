@@ -52,6 +52,7 @@ AISLE_HALF = 2.75
 BAY_BOX = {0: (5.8, 2.1), 1: (5.0, 2.5), 2: (5.0, 2.5), 3: (5.0, 2.5)}    # length and width of the painted bays by kind
 LOT_TAKEN = {"private": 0.45, "customers": 0.5, "yes": 0.72, "park_ride": 0.9}
 OBSTACLE = 0.35           # metres between a car and a trunk or post
+DRIVE_HALF = 1.2          # metres to each side of the line of a driveway that cars at the kerb keep free
 BESIDE_CARS = ("charger", "info", "hydrant")      # these may be closer
 NOT_FOR_CARS = {"no", "private", "delivery", "agricultural", "forestry", "bus", "psv", "emergency", "official"}   # access values
 HOME_STREETS = ("residential", "living_street")   # here "private" means that the people who live there may park
@@ -407,6 +408,13 @@ def clean(a, layers, bays, in_bay):
     in_aisle = middle | (corners >= 2)
     ok[row[in_aisle]] = False
     print(f"  {int(in_aisle.sum())} on car parks would stand in an aisle")
+    # The kerb runs on in front of many driveways, so their lines have to be looked at. Painted bays leave them free already.
+    drives = [shapely.LineString(p).buffer(DRIVE_HALF, cap_style="flat") for _, p, _, t in O.load("lines")
+              if T.road_class(t) == "service" and t.get("service") != "parking_aisle" and not T.is_underground(t)]
+    kerb = in_bay + np.flatnonzero(a["stands"][in_bay:] != STANDS["lot"])
+    i, _ = shapely.STRtree(drives).query(shapely.polygons(ring[kerb]), predicate="intersects")
+    ok[kerb[np.unique(i)]] = False
+    print(f"  {len(np.unique(i))} would block a driveway")
     polys = shapely.polygons(outlines(a, OBSTACLE))
     p = obstacles()
     hit, _ = shapely.STRtree(shapely.points(p)).query(polys, predicate="contains")

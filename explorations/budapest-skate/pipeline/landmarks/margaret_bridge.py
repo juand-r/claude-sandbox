@@ -1,4 +1,4 @@
-"""Margaret Bridge (Margit hid), 1872-1876, Ernest Gouin, island arm 1900, rebuilt 1948, renovated 2009-2011.            run: python landmarks/margaret_bridge.py [preview]
+"""Margaret Bridge (Margit hid), 1872-1876, Ernest Gouin, island arm 1900, rebuilt 1948, renovated 2009-2011.            run: python landmarks/margaret_bridge.py
 
 Frame: x roughly along the river front to Pest, y upstream towards the island, z = 0 at the water, 96.5 m above the sea. The two river arms are built in frames of
 their own: s metres outwards from the bend B, t across. The mapped outline gives B = (2.8, 11.5) and the directions 195.1 degrees (Buda) and -14.0 degrees (Pest).
@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, coarse_light, beside, FOOTWAY, WATER, Road, Turned, bar, bars, battered, bulbs, crossbeams, drape, land, lantern4, loft, nose, rings, scaled, sheets, strips, veil, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, calm, coarse_light, beside, FOOTWAY, WATER, Road, Turned, bar, bars, battered, crossbeams, drape, halved, land, lantern4, loft, nose, scaled, sheets, strips, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 243.06, 1860.49, 193.2
 site = Site(E, N, FRONT)
@@ -71,7 +71,7 @@ def deck_lines():
 def materials(k):
     k.material("ochre", "#c4ac66", pattern="none", vary=0.07, rough=0.6)
     k.material("rib", "#c8b06c", pattern="panes", size=(0.3, 0.22), line=0.0, vary=0.08, rough=0.6)
-    k.material("web", "#c4ac66", pattern="lattice", size=(1, 1), line=0.13, rough=0.6)
+    k.material("web", "#c4ac66", pattern="lattice", size=(1, 1), line=0.1, rough=0.6)
     k.material("fence", "#cab87c", pattern="lattice", size=(1, 1000), line=0.3, rough=0.6)
     k.material("frieze", "#cab87c", pattern="lattice", size=(1, 1), line=0.24, rough=0.6)
     k.material("corbels", "#c5ab5a", pattern="seams", size=(0.55, 0.6), line=0.2, color2="#6a5a2a", vary=0.05, rough=0.65)
@@ -99,7 +99,7 @@ def arch_z(road, span, s):
 def arches(k, road):
     for span in SPANS:
         a, b, _ = span
-        n = (16, 10, 6)[k.lod]
+        n = (14, 8, 6)[k.lod]
         s = np.linspace(a - 0.35, b + 0.35, n + 1)
         z = arch_z(road, span, s)
         slope = np.gradient(z, s)
@@ -114,21 +114,20 @@ def arches(k, road):
                 continue
             with k.use("ochre"):
                 bar(k, s, y, z, 0.62, h, mats=["ochre", "rib", "ochre", "rib"])
-                if k.lod == 0:
+                if k.lod == 0 and outer:
                     bar(k, s, y, z - 0.06, 0.95, 0.08, caps=False)
                 if k.lod == 2:
                     veil(k, np.column_stack([P, 0 * P + y, top(P)]), np.column_stack([P, 0 * P + y, np.maximum(roof, top(P) + 0.05)]), 4.4, "web")
                     continue
                 lo, hi = np.column_stack([P, 0 * P + y, top(P) - 0.05]), np.column_stack([P, 0 * P + y, roof])
                 ok = gap > 0.35
-                if k.lod == 0 or outer:
+                if not outer and k.lod:
+                    continue
+                if not outer:                                       # the inner ribs are seen only from below
+                    veil(k, lo, np.maximum(hi, lo + [0, 0, 0.05]), 4.4, "web")
+                else:
                     bars(k, lo[ok], hi[ok], 0.34, 0.26, up=(0, 1, 0))
-                    ok = (gap[:-1] > 0.9) | (gap[1:] > 0.9)
-                    if k.lod == 0 and outer:
-                        d = np.array([0, 0.09, 0])
-                        bars(k, (lo[:-1] - d)[ok], (hi[1:] - d)[ok], 0.12, 0.26); bars(k, (hi[:-1] + d)[ok], (lo[1:] + d)[ok], 0.12, 0.26)
-                    else:
-                        veil(k, lo, np.maximum(hi, lo + [0, 0, 0.05]), 4.4, "web")
+                    veil(k, lo, np.maximum(hi, lo + [0, 0, 0.05]), 4.4, "web")
             if k.lod == 0 and outer:                                 # long ovals pressed into the web of the outer ribs
                 q = np.arange(a + 2.2, b - 1.6, 3.3)
                 t = np.linspace(0, 2 * math.pi, 9)[:-1] + math.pi / 8
@@ -150,9 +149,9 @@ def arches(k, road):
             if k.lod == 0:
                 y = np.sort(np.concatenate([RIBS, np.negative(RIBS)]))
                 lo = np.column_stack([P, 0 * P, np.interp(P, s, z) + 0.35])
-                for u, v in zip(y[:-1], y[1:]):
+                for u, v in ((y[0], y[1]), (y[-2], y[-1])):
                     with k.use("ochre"):
-                        bars(k, lo[:-1:2] + [0, u, 0], lo[1::2] + [0, v, 0], 0.16, 0.14, sides=(0, 1, 3)); bars(k, lo[1:-1:2] + [0, v, 0], lo[2::2] + [0, u, 0], 0.16, 0.14, sides=(0, 1, 3))
+                        bars(k, lo[:-1:2] + [0, u, 0], lo[1::2] + [0, v, 0], 0.16, 0.14); bars(k, lo[1:-1:2] + [0, v, 0], lo[2::2] + [0, u, 0], 0.16, 0.14)
 
 
 def railing(k, P, rail=True):
@@ -161,9 +160,7 @@ def railing(k, P, rail=True):
     P = np.asarray(P, float)
     up = np.array([0, 0, 1.0])
     with k.use("ochre"):
-        for a, b in ((H - 0.1, 0.1), (0.1, 0.08)):
-            if k.lod == 2 and a < 1:
-                continue
+        for a, b in ((H - 0.1, 0.1), (0.1, 0.08), (0.7, 0.05))[:(3, 2, 1)[k.lod]]:
             q = P + up * a
             d = np.gradient(q, axis=0)
             o = np.cross(d, up)
@@ -181,18 +178,13 @@ def railing(k, P, rail=True):
             bars(k, q, q + up * (H - 0.1), 0.15)
     veil(k, P + up * 0.16, P + up * 0.74, 0.19, "fence", cross=False)
     sheets(k, P[:-1] + up * 0.74, P[1:] + up * 0.74, P[1:] + up * (H - 0.08), P[:-1] + up * (H - 0.08), 0.32, "frieze")
-    if k.lod == 0:
-        with k.use("ochre"):
-            d = np.gradient(P, axis=0)
-            for a in (0.72,):
-                bars(k, P[:-1] + up * a, P[1:] + up * a, 0.05, sides=(0, 1, 2, 3))
 
 
 def deck(k, road, s0, s1, width, side_y=(-1, 1)):
     """Deck between the stations s0 and s1: slab, footway plates with brackets, corbel frieze, railings."""
     x = np.unique(np.concatenate([[s0, s1], road.x[(road.x > s0 + 0.5) & (road.x < s1 - 0.5)]]))
-    if k.lod == 2:
-        x = np.linspace(s0, s1, max(2, round((s1 - s0) / 35) + 1))
+    if k.lod:
+        x = halved(x) if k.lod == 1 else np.linspace(s0, s1, max(2, round((s1 - s0) / 45) + 1))
     z, w = road.z(x), width(x)
     if k.lod == 2:
         with k.use("under"):
@@ -213,17 +205,13 @@ def deck(k, road, s0, s1, width, side_y=(-1, 1)):
             q = np.linspace(s0 + 0.6, s1 - 0.6, n + 1)
             zq, wq = road.z(q), width(q)
             iq = np.interp(q, x, inner)
-            if k.lod == 0:                                           # curved brackets under the footway
-                for a, b, c0, i0 in zip(q, zq, wq, iq):
-                    pr = np.array([(i0, -0.95), (i0 + (c0 - i0) * 0.45, -0.72), (c0 - 0.4, -0.36), (c0 - 0.4, -0.2), (i0, -0.2)])
-                    for f in (-1, 1):
-                        v = np.column_stack([0 * pr[:, 0] + a + f * 0.05, t * pr[:, 0], b + pr[:, 1]])
-                        with k.use("ochre"):
-                            k.face(v if f * t > 0 else v[::-1])
-                    with k.use("ochre"):
-                        for (y0, h0), (y1, h1) in zip(pr[:2], pr[1:3]):
-                            v = [(a - 0.09, t * y0, b + h0), (a - 0.09, t * y1, b + h1), (a + 0.09, t * y1, b + h1), (a + 0.09, t * y0, b + h0)]
-                            k.face(v if t > 0 else v[::-1])
+            if k.lod == 0:                                           # brackets under the footway
+                f = np.array([[0, 1, 2], [5, 4, 3], [0, 3, 4], [0, 4, 1]])         # both sides and the slanted lower edge
+                lean = np.array([[u, -0.3 * t, -0.5] for u in (-1.0, 1.0) for _ in range(3)])
+                with k.use("ochre"):
+                    for a, b, c0, i0 in zip(q, zq, wq, iq):
+                        v = [(a + u * 0.09, t * y, b + h) for u in (-1, 1) for y, h in ((i0, -0.9), (c0 - 0.4, -0.32), (i0, -0.2))]
+                        k.mesh(v, f if t < 0 else f[:, ::-1], None, lean / np.linalg.norm(lean, axis=1)[:, None])
     for t in side_y:
         railing(k, np.column_stack([x, t * (w - 0.22), z + 0.2]) if t > 0 else np.column_stack([x, t * (w - 0.22), z + 0.2])[::-1])
 
@@ -243,7 +231,7 @@ def figure(k):
             u = i / 5
             c.append(("cap", s * (0.45 + 0.35 * u), -0.05, 3.7 + 0.5 * u, s * (0.95 + 0.42 * u), 0.0, 3.1 + 2.85 * u, 0.17, 0.09))
         c += [("cap", s * 0.75, -0.7, 1.7, s * 1.05, -1.05, 0.12, 0.09, 0.16), ("cap", s * 0.95, -0.25, 1.75, s * 1.3, -0.45, 0.12, 0.09, 0.16), ("cap", s * 0.5, -0.9, 1.35, s * 0.95, -0.2, 1.5, 0.16, 0.2)]     # oars, garland
-    k.blobs(c, 0.085, smooth=0.5, tris=1200 if k.lod == 0 else 200)
+    k.blobs(c, 0.085, smooth=0.5, tris=950 if k.lod == 0 else 160)
 
 
 def crown_block(k, w, d):
@@ -295,12 +283,12 @@ def lamp(k, s, y, z):
     with k.at(s, y, z):
         if k.lod < 2:
             with k.use("lampgreen"):
-                k.lathe([(0.3, 0), (0.3, 0.5), (0.2, 0.7), (0.24, 1.2), (0.11, 1.5), (0.09, 5.2), (0.16, 5.35), (0.07, 5.6), (0.06, 6.7), (0.14, 6.8)] if k.lod == 0 else [(0.28, 0), (0.12, 1.4), (0.07, 6.8)], 5 if k.lod == 0 else 4, crease=60)
+                k.lathe([(0.3, 0), (0.3, 0.5), (0.2, 0.7), (0.24, 1.2), (0.1, 1.5), (0.08, 5.3), (0.06, 6.7), (0.14, 6.8)] if k.lod == 0 else [(0.28, 0), (0.12, 1.4), (0.07, 6.8)], 4, crease=100)
                 for q in (-1, 1):
                     k.tube([(0, 0, 5.4), (0, q * 0.5, 5.25), (0, q * 0.8, 5.6)] if k.lod == 0 else [(0, 0, 5.4), (0, q * 0.8, 5.6)], 0.045, 4)
                     if k.lod == 0:
                         k.tube([(0, q * 0.1, 6.3), (0, q * 0.55, 6.5), (0, q * 0.7, 6.15), (0, q * 0.45, 6.0)], 0.035, 3)
-        for y0, z0 in ((0, 6.8), (-0.8, 5.6), (0.8, 5.6)):
+        for y0, z0 in ((0, 6.8), (-0.8, 5.6), (0.8, 5.6)) if k.lod < 2 else ((0, 6.2),):
             lantern4(k, 0, y0, z0, 0.95, "lampgreen", "glass")
         k.lamp(0, 0, 6.9, 14)
 
@@ -310,7 +298,7 @@ def mast(k, s, z):
     if k.lod == 2:
         return
     with k.at(s, -0.2, z), k.use("lampgreen"):
-        k.lathe([(0.26, 0), (0.26, 0.9), (0.14, 1.1), (0.11, 5.6), (0.18, 5.75), (0.08, 6.0), (0.06, 7.0), (0, 7.4)], 6 if k.lod == 0 else 4, crease=60)
+        k.lathe([(0.26, 0), (0.26, 0.9), (0.14, 1.1), (0.11, 5.6), (0.18, 5.75), (0.08, 6.0), (0.06, 7.0), (0, 7.4)], 6 if k.lod == 0 else 4, crease=100)
         for q in (-1, 1):
             k.tube([(0, 0, 6.1), (0, q * 2.6, 6.35), (0, q * 3.6, 6.1), (0, q * 3.9, 5.7)] if k.lod == 0 else [(0, 0, 6.1), (0, q * 3.8, 6.0)], 0.06, 4)
             if k.lod == 0:
@@ -342,10 +330,12 @@ def arm(k, name, laid):
         for t in (-1, 1):
             for d in (-1, 1):
                 k.flood(s0 + d * 6.5, t * 8, PLINTH + 0.8, 26)                       # up into the arches
-            k.flood(s0, t * 18.0, PLINTH + 0.6, 22, aim=(0, -t))
+            k.flood(s0, t * 18.0, PLINTH + 0.6, 24, aim=(0, -t)); k.flood(s0, t * 23.0, 3.0, 45, aim=(0, -t))
     for a, b, _ in SPANS:
-        for t in (-1, 1):
-            k.flood((a + b) / 2 - 18, t * 14.5, float(road.z(a)) - 9, 14); k.flood((a + b) / 2 + 18, t * 14.5, float(road.z(b)) - 9, 14)
+        for t in (-1, 1):                                            # along the outer ribs (photo 13: the arches shine over their whole length)
+            for u in (0.2, 0.5, 0.8):
+                x = a + (b - a) * u
+                k.flood(x, t * 16.5, float(road.z(x)) - 6.5, 55)
     q = np.arange(24.0, END, 35.2)
     for s0 in q:
         for t in (-1, 1):
@@ -381,7 +371,7 @@ def arm(k, name, laid):
         edge = Polygon([(-8, -half_width(0) + 0.3), (0, -half_width(0) + 0.3), (END, -half_width(END) + 0.3), (far + 0.1, -w), (far + 0.1, w), (END, half_width(END) - 0.3), (0, half_width(0) - 0.3), (-8, half_width(0) - 0.3)])
         a = -ARMS[name]
         mine = affinity.rotate(affinity.translate(laid, -B[0], -B[1]), a, origin=(0, 0))
-        drape(k, shapely.make_valid(edge.intersection(seam).intersection(half)).difference(mine), road, FOOTWAY - 0.004 if k.lod < 2 else 0.05)
+        drape(k, shapely.make_valid(edge.intersection(seam).intersection(half)).difference(mine if k.lod < 2 else shapely.box(8, -20, END, 20)), road, FOOTWAY - 0.004 if k.lod < 2 else 0.05)
 
 
 def middle(k, laid):
@@ -472,9 +462,10 @@ def build(k):
         with k.at(*B, 0, yaw=yaw):
             arm(k, name, laid)
     middle(k, laid)
+    calm(k)
 
 
 if __name__ == "__main__":
-    coarse_light()
-    export("margaret_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), deck=deck_lines(),
+    coarse_light(10.0, 28.0, 0.4)
+    export("margaret_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=deck_lines(),
            info={"name": "Margaret Bridge", "local": "Margit híd", "year": 1876, "by": "Ernest Goüin"})

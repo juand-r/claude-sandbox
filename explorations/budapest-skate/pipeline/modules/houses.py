@@ -17,6 +17,9 @@ from kit import kit as K
 from modules.base import module
 
 PANE = 0.045                                                       # how far the glass lies behind the front of its frame
+FOOT = 0.015                                                       # frames reach so far into the sill, whose upper side slopes
+# The relief has room for one material besides trim, frame and glass.  Where that is not iron, iron goes to the share of glass, which the wall shader draws just as black.
+BLACK_IRON = {"iron": "glass"}
 
 
 # ---- shapes on a wall ----------------------------------------------------------------------------------------------------------------------------------------------
@@ -48,10 +51,12 @@ def front(k, shape, y, back=0.0, outside=True):
 
 
 def around(p):
-    """The edge of an opening without its sill: from the lower right corner over the head to the lower left corner."""
+    """The edge of an opening without its sill: from the lower right corner over the head to the lower left corner, both a little lowered."""
     c = np.asarray(orient(p).exterior.coords)[:-1]
     first = np.lexsort((-c[:, 0], np.round(c[:, 1], 6)))[0]
-    return np.roll(c, -first, axis=0)
+    c = np.roll(c, -first, axis=0)
+    c[[0, -1], 1] -= FOOT
+    return c
 
 
 def moulding(k, path, profile):
@@ -187,6 +192,17 @@ def steel_window(k, shape, depth, step, frame=0.05, bar=0.03, reveal="wall", mat
     return p
 
 
+def ashlar(k, p, w, out, left, right):
+    """Flat frame of cut stone around a rectangular opening.  left, right: heights of the joints in the two jambs, on which the lintel lies.  The joints are in the relief only."""
+    x0, z0, x1, z1 = p.bounds
+    if k.level != "relief":
+        return surround(k, p, w, out, moulded=False)
+    frame, joint, deep = shapely.box(x0 - w, z0 - FOOT, x1 + w, z1 + w).difference(p), 0.009, 0.008
+    cuts = [shapely.box(a, z - joint / 2, a + w, z + joint / 2) for a, heights in ((x0 - w, left), (x1, right)) for z in (*heights, z1)]
+    front(k, frame, deep - out, out - deep)
+    front(k, frame.difference(shapely.union_all(cuts)), -out, deep)
+
+
 # ---- Baroque ------------------------------------------------------------------------------------------------------------------------------------------------------
 # Two outer leaves almost flush with the wall, small panes, frames of grey limestone.
 BAROQUE = dict(transom=0.64, frame=0.07, post=0.1, rail=0.11, bar=0.03, bars=1)
@@ -198,7 +214,7 @@ def _(k):
     if k.level == 1:
         return
     with k.use("stone"):
-        surround(k, o, 0.17, 0.03, moulded=False)
+        ashlar(k, o, 0.17, 0.03, left=(1.56, 2.2), right=(1.9,))
         ledge(k, 1.55, 0.08, 0.1, SILL, z=0.75)
     if k.level == "relief":
         with k.use("trim"):                                         # apron field with a sunk middle
@@ -211,35 +227,51 @@ def _(k):
     o = casement(k, rect(0, 0.85, 1.1, 1.9), 0.05, reveal="stone", **{**BAROQUE, "transom": 0.66})
     if k.level == 1:
         return
-    ears = o.buffer(0.18, join_style="mitre").intersection(shapely.box(-2, 0.85, 2, 4)).union(shapely.box(-0.8, 2.5, 0.8, 2.93))
+    ears = o.buffer(0.18, join_style="mitre").intersection(shapely.box(-2, 0.85 - FOOT, 2, 4)).union(shapely.box(-0.8, 2.5, 0.8, 2.93))
     with k.use("stone"):
         front(k, ears.difference(o), -0.025, 0.025)
         rim = ears.buffer(-0.035, join_style="mitre") if k.level == "relief" else ears
-        front(k, rim.difference(o.buffer(0.09, join_style="mitre")).difference(shapely.box(-2, 0, 2, 0.85)), -0.04, 0.015)
+        front(k, rim.difference(o.buffer(0.09, join_style="mitre")).difference(shapely.box(-2, 0, 2, 0.85 - FOOT)), -0.04, 0.015)
         ledge(k, 1.54, 0.09, 0.12, SILL, z=0.73)
-        crown(k, 2.9)
+        crown(k, 2.75)
 
 
 def crown(k, z):
-    """A winged head between two volutes over the lintel, 1.3 m wide and 0.42 m high, as on Fortuna utca 7."""
+    """Carved lintel as on Fortuna utca 7: a winged head over acanthus scrolls between two rosettes.  z: lower edge of the lintel.  1.4 m wide, 0.58 m high."""
     fine = k.level == "relief"
+    half = [(0, 0), (0.7, 0), (0.7, 0.16), (0.5, 0.17), (0.4, 0.24), (0.33, 0.36), (0.31, 0.5), (0.25, 0.58), (0.16, 0.5), (0.09, 0.57), (0, 0.6)]
+    mass = shapely.Polygon([(x, z + u) for x, u in half] + [(-x, z + u) for x, u in half[-2:0:-1]])
+    front(k, mass, -0.055, 0.055)                                   # the ornament stands on this ground
+    y = -0.05
     for s in k.mirrored("x"):
-        n = 22 if fine else 7
-        curl(k, [(0.1, z + 0.06), (0.24, z + 0.13), *spiral(0.5, z + 0.1, 0.13, 0.03, 100, -330, n)], np.r_[0.03, 0.036, np.linspace(0.036, 0.018, n)], 1.9)
-        for i in range(5 if fine else 3):                           # feathers, the upper ones longer
-            t = i / (4 if fine else 2)
-            a = 22 + 50 * t
-            r = 0.17 + 0.05 * t
-            boss(k, 0.08 + r * math.cos(math.radians(a)), z + 0.11 + r * math.sin(math.radians(a)), 0.13, 0.04, 0.07 - 0.02 * t, y=-0.02, turn=a, n=10 if fine else 6, rows=4 if fine else 1)
-    boss(k, 0, z + 0.2, 0.085, 0.11, 0.115)
+        n = 20 if fine else 10
+        line = [(0.13, z + 0.12), (0.22, z + 0.1), (0.3, z + 0.15), (0.35, z + 0.25), *spiral(0.43, z + 0.2, 0.09, 0.03, 130, -270, n)]
+        curl(k, line, np.r_[0.02, 0.03, 0.036, 0.036, np.linspace(0.034, 0.016, n)], 1.5, y)
+        boss(k, 0.615, z + 0.085, 0.07, 0.065, 0.045, y, n=14 if fine else 8, rows=4 if fine else 2)                    # rosette
+        for i in range(5):                                          # feathers of the wing, the inner ones upright
+            t = i / 4
+            a = math.radians(83 - 38 * t)
+            boss(k, 0.115 + 0.035 * t + 0.13 * math.cos(a), z + 0.3 + 0.13 * math.sin(a), 0.14 - 0.02 * t, 0.036, 0.075 - 0.02 * t, y, turn=83 - 38 * t, n=12 if fine else 6, rows=4 if fine else 1)
+        if fine:
+            for j in range(6):                                      # petals of the rosette
+                b = math.radians(60 * j + 30)
+                boss(k, 0.615 + 0.045 * math.cos(b), z + 0.085 + 0.045 * math.sin(b), 0.026, 0.02, 0.055, y, turn=60 * j + 30)
+        for x, u, turn, size in ((0.2, 0.06, 200, 1.0), (0.29, 0.07, 235, 1.1), (0.4, 0.07, 250, 1.1), (0.5, 0.06, 262, 0.9), (0.39, 0.32, 65, 0.8), (0.3, 0.26, 95, 0.8)):
+            for d in (-22, 0, 22) if fine else (0,):                # acanthus leaves of three lobes along the scroll
+                c = math.radians(turn + d)
+                boss(k, x + 0.03 * math.cos(c), z + u + 0.03 * math.sin(c), 0.052 * size, 0.016 if fine else 0.03, 0.055, y, turn=turn + d, n=16 if fine else 5, rows=5 if fine else 1)
+    for i in range(5):                                              # leaves that hang under the head
+        t = i / 4 * 2 - 1
+        boss(k, 0.075 * t, z + 0.1 + 0.02 * abs(t), 0.085, 0.026, 0.06, y, turn=-90 + 32 * t, n=10 if fine else 6, rows=4 if fine else 1)
+    boss(k, 0, z + 0.37, 0.088, 0.115, 0.13, y)                     # head
     if fine:
-        for s in k.mirrored("x"):                                   # cheeks, eyes, hair
-            boss(k, 0.035, z + 0.18, 0.035, 0.03, 0.03, y=-0.09)
-            boss(k, 0.032, z + 0.222, 0.018, 0.01, 0.02, y=-0.095)
-            for i in range(4):
-                boss(k, 0.02 + 0.022 * i, z + 0.3 - 0.022 * i * i * 0.7, 0.028, 0.024, 0.05, y=-0.06)
-        boss(k, 0, z + 0.195, 0.012, 0.03, 0.025, y=-0.105)
-    boss(k, 0, z + 0.05, 0.12, 0.05, 0.08)
+        for s in k.mirrored("x"):                                   # cheeks, eyelids, hair
+            boss(k, 0.034, z + 0.345, 0.034, 0.03, 0.03, y=y - 0.1)
+            boss(k, 0.034, z + 0.39, 0.02, 0.009, 0.02, y=y - 0.105)
+            for i in range(5):
+                boss(k, 0.02 * i, z + 0.47 - 0.004 * i * i, 0.026, 0.024, 0.05, y=y - 0.06 + 0.008 * i)
+        boss(k, 0, z + 0.36, 0.012, 0.032, 0.03, y=y - 0.115)
+        boss(k, 0, z + 0.322, 0.024, 0.008, 0.018, y=y - 0.112)
 
 
 @module("bar_pair", cell=(3.65, 3.6), role="upper", tags=("baroque", "upper"))
@@ -266,45 +298,51 @@ def _(k):
 
 @module("bar_niche", cell=(3.05, 3.6), role="blind", tags=("baroque", "upper", "blind"))
 def _(k):
-    # The hole is needed: without it the wall would hide the niche.  Its first 12 cm are straight, then the back is half round: 28 cm together.
-    straight, r, z0, h = 0.12, 0.35, 0.85, 1.65
-    p = k.opening(arched(0, z0, 2 * r, h, n=24 if k.level == "relief" else 10), straight, "trim")
+    # The hole is needed: without it the wall would hide the niche.  Its first 12 cm are straight, behind them the back is half an ellipse: 28 cm together.
+    straight, round_, r, z0, h = 0.12, 0.16, 0.35, 0.85, 1.65
+    fine = k.level == "relief"
+    n, m = (24, 12) if fine else (8, 4)                             # steps in plan and in the height of the vault, which must meet the corners of the arch
+    p = k.opening(arched(0, z0, 2 * r, h, n=2 * m), straight, "trim")
     if k.level == 1:
         return
-    fine = k.level == "relief"
-    n, m = (24, 10) if fine else (8, 3)
-    top, a = z0 + h - r, np.linspace(0, math.pi, n + 1)            # a: along the half circle in plan, from the right to the left
+    top, plan, rise = z0 + h - r, np.linspace(0, math.pi, n + 1), np.linspace(0, math.pi / 2, m + 1)
+    def at(t, u):                                                   # point of the back and its normal; t: from the right to the left, u: from the springing to the top
+        c, s = math.cos(t) * math.cos(u), math.sin(t) * math.cos(u)
+        return (r * c, straight + round_ * s, top + r * math.sin(u)), (-c / r, -s / round_, -math.sin(u) / r)
     with k.use("trim"):
-        for lo, hi in zip(a[:-1], a[1:]):                           # upright part
-            q = [(r * math.cos(t), straight + 0.16 * math.sin(t)) for t in (lo, hi)]
-            nn = [(-math.cos(t), -math.sin(t), 0) for t in (lo, hi)]
-            k.mesh([[*q[1], z0], [*q[0], z0], [*q[0], top], [*q[1], top]], [[0, 1, 2], [0, 2, 3]], n=[nn[1], nn[0], nn[0], nn[1]])
-        b = np.linspace(0, math.pi / 2, m + 1)                      # quarter of an egg above it
-        at = lambda t, u: (r * math.cos(t) * math.cos(u), straight + 0.16 * math.sin(t) * math.cos(u), top + r * math.sin(u))
-        for lo, hi in zip(a[:-1], a[1:]):
-            for u0, u1 in zip(b[:-1], b[1:]):
+        for lo, hi in zip(plan[:-1], plan[1:]):
+            (a, na), (b, nb) = at(hi, 0), at(lo, 0)
+            k.mesh([[*a[:2], z0], [*b[:2], z0], b, a], [[0, 1, 2], [0, 2, 3]], n=[na, nb, nb, na])
+            for u0, u1 in zip(rise[:-1], rise[1:]):
                 q = [at(hi, u0), at(lo, u0), at(lo, u1), at(hi, u1)]
-                k.mesh(q, [[0, 1, 2], [0, 2, 3]], n=[(-x, -(y - straight) * 2, top - z) for x, y, z in q])
-        k.face([[r * math.cos(t), straight + 0.16 * math.sin(t), z0] for t in a])
+                k.mesh([v for v, _ in q], [[0, 1, 2], [0, 2, 3]], n=[v for _, v in q])
+        k.face([[*at(t, 0)[0][:2], z0] for t in plan])
         surround(k, p, 0.12, 0.04)
-        ledge(k, 1.12, 0.09, 0.12, SILL, z=0.72)
+        ledge(k, 1.12, 0.09, 0.13, SILL, z=0.72)
         for s in k.mirrored("x"):                                   # imposts at the springing of the arch
             slab(k, 0.17, 0.055, 0.07, r + 0.065, top - 0.05)
+        if fine:                                                    # closes hair cracks between the pieces of the vault
+            front(k, p.buffer(0.01), straight + round_ + 0.01)
 
 
-@module("bar_ground", cell=(3.05, 3.9), role="ground", special="iron", tags=("baroque", "ground"))
+@module("bar_ground", cell=(3.05, 3.9), role="ground", special="stone", slots=BLACK_IRON, tags=("baroque", "ground"))
 def _(k):
+    # facades.json has iron as fifth material; with stone the frame keeps its colour at every distance and matches that of bar_stone above it
     o = casement(k, rect(0, 1.1, 1.08, 1.6), 0.05, reveal="stone", **BAROQUE)
     if k.level == 1:
         return
     with k.use("stone"):
-        surround(k, o, 0.16, 0.03, moulded=False)
+        ashlar(k, o, 0.16, 0.03, left=(2.02,), right=(1.7, 2.3))
         ledge(k, 1.48, 0.08, 0.11, SILL, z=0.99)
     basket(k, 1.12, 1.06, 1.66)
-    with k.use("iron"):                                             # cellar opening, closed with a pierced plate
-        if k.level == "relief":
-            holes = [shapely.box(x - 0.012, z - 0.05, x + 0.012, z + 0.05) for x in np.arange(-0.15, 0.16, 0.05) for z in (0.21, 0.32, 0.43)]
-            front(k, shapely.box(-0.225, 0.12, 0.225, 0.52).difference(shapely.union_all(holes)), -0.015, 0.02)
+    if k.level == "relief":                                         # cellar opening: stone ring, painted plate with slots.  The shader allows no second hole above another
+        hole = shapely.box(-0.225, 0.12, 0.225, 0.52)
+        slots = shapely.union_all([shapely.box(x - 0.013, z - 0.052, x + 0.013, z + 0.052) for x in np.linspace(-0.156, 0.156, 7) for z in (0.194, 0.32, 0.446)])
+        with k.use("stone"):
+            front(k, hole.buffer(0.07, join_style="mitre").difference(hole), -0.022, 0.022)
+        with k.use("frame"):
+            front(k, hole.difference(slots), -0.01, 0.008)
+        glass(k, slots, -0.002)
 
 
 def basket(k, w, z, h):
@@ -379,7 +417,7 @@ def _(k):
         ledge(k, 1.9, 0.15, 0.14, HOOD, z=3.46)
         keystone(k, 2.98, 0.42, 0.44, 0.12)
         for s in k.mirrored("x"):                                   # ends of the surround stand on small blocks
-            slab(k, 0.22, 0.075, 0.26, 0.675 + 0.09, 0.85, bottom=False)
+            slab(k, 0.22, 0.075, 0.26 + FOOT, 0.675 + 0.09, 0.85 - FOOT, bottom=False)
 
 
 def keystone(k, z, w, h, out):
@@ -496,19 +534,20 @@ def _(k):
     steel_window(k, rect(0, 3.6, 4.4, 1.3), 0.1, (1.1, 0.65))
     if k.level == "relief":
         with k.use("wall"):
-            ribs(k, -2.5, 2.5, 0.4, 3.4, 0.2, 0.025)
+            for x0, x1, z0, z1 in ((-2.5, 2.5, 0.4, 3.55), (-2.5, 2.5, 4.95, 6.0), (-2.5, -2.3, 3.55, 4.95), (2.3, 2.5, 3.55, 4.95)):     # all around the window, above a plinth
+                ribs(k, x0, x1, z0, z1, 0.2, 0.025)
     if k.level != 1:
         with k.use("frame"):                                        # sheet metal around the band
             ledge(k, 4.5, 0.05, 0.05, SHEET_SILL, z=3.55)
             slab(k, 4.5, 0.03, 0.05, 0, 4.9)
 
 
-@module("ind_door", cell=(5.0, 6.0), role="gate", special="wood", tags=("industrial_shed", "industrial_brick", "box", "gate"))
+@module("ind_door", cell=(5.0, 6.0), role="gate", special="wood", slots=BLACK_IRON, tags=("industrial_shed", "industrial_brick", "box", "gate"))
 def _(k):
     w, h, depth, panel = 3.6, 4.0, 0.15, 0.5
     p = k.opening(rect(0, 0, w, h), depth, "wall")
-    if k.level != "relief":
-        with k.use("iron"):                                         # guard posts, 40 cm in front of the wall
+    if k.level != "relief":                                         # guard posts stand free, 40 cm in front of the wall; in the relief they would be painted on the wall behind them
+        with k.use("iron"):
             for s in k.mirrored("x"):
                 k.box(0.16, 0.16, 1.1, 2.0, -0.32) if k.level == 0 else slab(k, 0.16, 0.16, 1.1, 2.0, y=-0.24, bottom=False)
     if k.level == 1:
@@ -531,10 +570,7 @@ def _(k):
         for s in k.mirrored("x"):
             slab(k, 0.06, 0.05, h, w / 2 - 0.03, 0, depth, top=False, bottom=False)
         slab(k, w, 0.05, 0.08, 0, h - 0.08, depth, ends=False)
-        if k.level == "relief":
-            for s in k.mirrored("x"):
-                k.box(0.16, 0.16, 1.1, 2.0, -0.32)
-            slab(k, 0.16, 0.05, 0.05, 0.9, 1.02, depth)
+        slab(k, 0.16, 0.05, 0.05, 0.9, 1.02, depth)                 # handle
     for q in panes:
         glass(k, q, depth + 0.005)
     with k.use("trim"):                                             # angle iron and render around the opening
@@ -598,7 +634,7 @@ def _(k):
     o = steel_window(k, arched(0, 3.2, 1.7, 5.2, n=n), 0.35, (0.42, 0.55))
     with k.use("trim"):
         for s in k.mirrored("x"):
-            pilaster(k, 2.15, 0.55, 0.12, 10.0, 0.5, 0.6)
+            pilaster(k, 2.02, 2.5, 0.12, 10.0, 0.5, 0.6)              # half of one, 0.96 m wide together with the next axis
         if k.level == 1:
             return
         surround(k, o, 0.24, 0.06)
@@ -606,16 +642,20 @@ def _(k):
         front(k, shapely.Polygon([(-0.13, 8.3), (0.13, 8.3), (0.19, 8.78), (-0.19, 8.78)]), -0.11, 0.11)       # key stone
 
 
-def pilaster(k, x, w, out, h, base, cap):
-    """Flat pillar over the whole height of the piece, with a base and a Tuscan capital."""
+def pilaster(k, a, b, out, h, base, cap):
+    """Half of a flat pillar, from its edge a to the edge b of the cell, over the whole height of the piece, with a base and a Tuscan capital."""
+    def ring(more, z, height, **how):
+        slab(k, b - a + more, out + more, height, (a + b - more) / 2, z, **how)
     if k.level == 1:
-        slab(k, w, out, h, x, 0, top=False, bottom=False)
-        return slab(k, w + 0.12, out + 0.06, 0.2, x, h - cap * 0.5)
-    slab(k, w, out, h - base - cap * 0.5, x, base, top=False, bottom=False)
-    slab(k, w + 0.1, out + 0.05, base * 0.72, x, 0, bottom=False)
-    slab(k, w + 0.05, out + 0.025, base * 0.28, x, base * 0.72, bottom=False)
-    slab(k, w + 0.05, out + 0.025, 0.05, x, h - cap)                # neck ring
-    ledge(k, w + 0.2, 0.1, cap * 0.5, [(0, 0), (0.3, 0.02), (0.36, 0.28), (0.74, 0.5), (0.76, 0.58), (1, 0.6), (1, 1), (0, 1)], x, h - cap * 0.5, body=out)
+        ring(0, 0, h, top=False, bottom=False)
+        return ring(0.07, h - cap * 0.5, 0.2)
+    ring(0, base, h - base - cap * 0.5, top=False, bottom=False)
+    ring(0.055, 0, base * 0.66, bottom=False)
+    ring(0.04, base * 0.66, base * 0.14, bottom=False)              # the round part of the base in two steps
+    ring(0.018, base * 0.8, base * 0.2, bottom=False)
+    ring(0.022, h - cap, 0.05)                                      # neck ring
+    profile = [(0, 0), (0.03, 0.01), (0.036, 0.09), (0.075, 0.15), (0.078, 0.175), (0.1, 0.18), (0.1, 0.3), (0, 0.3)]
+    k.sweep([(o, u * cap / 0.6) for o, u in profile], [(a, 0), (a, -out), (b, -out)], z=h - cap * 0.5, caps=False)
 
 
 @module("chu_lancet", cell=(4.6, 10.0), role="upper", tags=("church", "ground", "upper"))
@@ -685,10 +725,6 @@ def _(k):
         slab(k, 0.3, 0.05, 0.45, 0.02, 1.35)                        # meters
         if k.level == "relief":
             slab(k, 0.24, 0.056, 0.38, 0.02, 1.385)
-            for z in (1.0, 1.95, 2.75):                             # pipe of the cables with its clips
-                slab(k, 0.05, 0.03, 0.03, 0.02, z)
-            slab(k, 0.026, 0.026, 0.55, 0.02, 0.8)
-            slab(k, 0.026, 0.026, 2.1, 0.02, 1.8)
     with k.use("trim"):
         ledge(k, 1.07, 0.06, 0.06, SHEET_SILL, 0.72, 0.89)
 
@@ -705,7 +741,7 @@ def flat_door(k, x, z, w, h, depth):
     leaf = shapely.box(a + frame * 0.6, z, b - frame * 0.6, zt - rail * 0.3)
     fields = [shapely.box(a + 0.19, z + 0.24, b - 0.19, z + 0.86)]
     with k.use("frame"):
-        front(k, p.difference(leaf).difference(light), depth, PANE, outside=False)
+        front(k, p.difference(leaf).difference(light), depth, PANE)
         front(k, leaf.difference(pane).difference(shapely.union_all(fields)), depth + 0.02, PANE - 0.02, outside=False)
         slab(k, w - 2 * frame * 0.6, 0.02, rail * 0.5, x, zt - rail * 0.2, depth, ends=False)
         for f in fields:
