@@ -94,8 +94,8 @@ void main() {
   float m = max(c, near), ex = abs(l + r - 2.0 * c) / m, ey = abs(b + t - 2.0 * c) / m;
   vec2 e = smoothstep(vec2(0.004), vec2(0.03), vec2(ex, ey)) * mix(vec2(0.42), vec2(1.0), smoothstep(vec2(0.02), vec2(0.7), vec2(ex, ey)));
   if (c > 0.0 && model == MODEL_FOLIAGE) {                         // only around a crown, not around every leaf
-    if ((l <= 0.0 || !leaf(pl)) || (r <= 0.0 || !leaf(pr))) e.x *= 0.7; else e.x = 0.0;
-    if ((b <= 0.0 || !leaf(pb)) || (t <= 0.0 || !leaf(pt))) e.y *= 0.7; else e.y = 0.0;
+    e.x *= (l <= 0.0 || !leaf(pl)) || (r <= 0.0 || !leaf(pr)) ? 0.75 : 0.7 * smoothstep(0.10, 0.25, ex);
+    e.y *= (b <= 0.0 || !leaf(pb)) || (t <= 0.0 || !leaf(pt)) ? 0.75 : 0.7 * smoothstep(0.10, 0.25, ey);
   } else if (c > 0.0 && model != MODEL_WATER) {
     if (r > 0.0) { vec3 q = octDecode(texelFetch(tG1, pr, 0).xy), a = texelFetch(tG0, pr, 0).rgb;
       e.x = max(e.x, max(0.6 * smoothstep(0.04, 0.35, 1.0 - dot(n, q)), 0.5 * smoothstep(0.07, 0.3, differ(a0.rgb, a)) * smoothstep(0.24, 0.07, fine))); }
@@ -112,7 +112,7 @@ void main() {
   float tone = saturate(dark * 0.50 + own * (0.15 + 0.24 * dark)), bright = max(smoothstep(0.06, 1.3, light), 0.26 * (1.0 - dark) * smoothstep(0.05, 0.4, lum(alb)));
   int k = int(floor(atan(n.x, -n.z) / PI * 4.0 + 0.5)) & 7, kind;
   if (model == MODEL_WATER) { kind = C_WATER; tone = 0.12 + 0.62 * (1.0 - smoothstep(0.05, 0.9, lum(lit) * uFull.x)); bright = smoothstep(0.05, 0.9, lum(lit)); }
-  else if (model == MODEL_FOLIAGE) { kind = C_LEAF; tone = saturate(0.18 + 0.62 * dark); }
+  else if (model == MODEL_FOLIAGE) { kind = C_LEAF; tone = 0.12 + 0.46 * dark; }
   else if (g1.w > 0.5) kind = C_MOVING;
   else if (n.y > 0.93) { kind = C_FLAT; tone = saturate(dark * 0.52 + own * (0.05 + 0.30 * dark)); }
   else if (model == MODEL_GLASS) { kind = C_GLASS + k; tone = max(tone, 0.66 + 0.26 * dark); bright = smoothstep(0.15, 1.0, lum(lit)); }
@@ -141,7 +141,7 @@ vec3 shown(vec3 c) {                                               // light -> c
 }
 vec4 four(uint h) { return vec4(h & 255u, (h >> 8u) & 255u, (h >> 16u) & 255u, h >> 24u) / 255.0; }
 vec4 trace(vec2 px) { return texture(tTrace, px * uSheet.zw); }
-float margin(vec2 sheet, float noise) { vec2 q = min(sheet, uSheet.xy - sheet) / uSheet.y; return smoothstep(0.0, 0.11, min(q.x, q.y) + (noise - 0.5) * 0.09); }
+float margin(vec2 sheet, float noise) { vec2 q = min(sheet, uSheet.xy - sheet) / uSheet.y; return smoothstep(0.0, 0.085, min(q.x, q.y) + (noise - 0.5) * 0.08); }
 vec2 onSheet(vec2 px) { return (px - uScale.zw) * uRes.zw * uSheet.xy; }                      // place in the finished picture
 // Graphite on paper: p pressure, g height of the paper's grain.  Light strokes only touch the peaks, strong ones fill the valleys.
 float rub(float p, float g) { p = saturate(p); return p * mix(0.35 + 1.15 * g * g, 1.0, p * p); }
@@ -150,7 +150,7 @@ float rub(float p, float g) { p = saturate(p); return p * mix(0.35 + 1.15 * g * 
 // ---- second pass: the drawing ----
 export const DRAW_FS = `${COMMON}${classes}${HAND}
 in vec2 vUv; layout(location = 0) out vec4 o;
-uniform sampler2D tLit, tMarks; uniform vec4 uStroke[${FRAMES * 3}];
+uniform sampler2D tLit, tMarks; uniform vec4 uStroke[${FRAMES * 3}]; uniform vec3 uPlace;       // uPlace: place of the camera in a block of 64 m
 ${PAINT}
 const ivec2 NEXT[5] = ivec2[](ivec2(0), ivec2(-1, 0), ivec2(1, 0), ivec2(0, -1), ivec2(0, 1));
 
@@ -191,11 +191,13 @@ float hatch(int f, float want, float t, float grain, float patches) {
   return 1.0 - (1.0 - rub(broad * (0.22 + 0.45 * t), mix(grain, patches, 0.2)) * 0.7) * (1.0 - rub(a * (0.62 + 0.5 * t), grain) * 0.8) * (1.0 - rub(b * smoothstep(0.6, 0.92, t), grain) * 0.8);
 }
 
-// Leaves: loops from a texture that holds, for every pixel, the tone from which on it is drawn.  It stands upright and faces the camera.
-float scribble(int f, float foot, float t, float grain) {
-  vec4 B = uStroke[f * 3 + 1]; vec2 m = vec2(dot(P, B.xyz) + B.w, P.y + uCam.y + 0.35 * (dot(P, uStroke[f * 3].xyz)));
-  float l = clamp(log2(foot * 300.0 * S), -4.0, 5.0), L = floor(l), size = exp2(L); vec2 jog = four(pcg(uint(uPen.z))).xy * 1.2 * foot;
-  vec2 v = vec2(textureLod(tMarks, (m + jog) / size, 0.0).r, textureLod(tMarks, (m + jog) / (size * 2.0) + 0.5, 0.0).r), ink = smoothstep(vec2(0.88 - t), vec2(1.02 - t), v);
+// Leaves: loops from a texture that holds, for every pixel, the tone from which on it is drawn.  The depth of leaves is as rough as the
+// leaves themselves, so the pattern stands on planes that face the eye, one for every 5.6 degrees: there the depth does not matter.  A
+// tree that one passes gets a new plane, and with it a new drawing, a few times per second.
+float scribble(float foot, float t, float grain) {
+  vec3 v = normalize(P); float az = floor(atan(v.x, -v.z) * 32.0 / PI + 0.5) * PI / 32.0, el = floor(asin(clamp(v.y, -1.0, 1.0)) * 32.0 / PI + 0.5) * PI / 32.0, l = clamp(log2(foot * 300.0 * S), -4.0, 5.0), L = floor(l), size = exp2(L);
+  vec3 across = vec3(cos(az), 0.0, sin(az)), up = vec3(-sin(az) * sin(el), cos(el), cos(az) * sin(el)), at = P + uPlace; vec2 m = vec2(dot(at, across), dot(at, up)) + four(pcg(uint(uPen.z))).xy * 1.2 * foot;
+  vec2 ink = smoothstep(vec2(0.88 - t), vec2(1.02 - t), vec2(textureLod(tMarks, m / size, 0.0).r, textureLod(tMarks, m / (size * 2.0) + 0.5, 0.0).r));
   return rub(mix(ink.x, ink.y, l - L) * (0.6 + 0.5 * t), grain) * 0.9;
 }
 
@@ -257,14 +259,13 @@ void main() {
     L = rub(strokes(f, bright * mid, 11.0, 12.0, 4.5 * S, 10.0, 5u) * 0.8, grain) * 0.8;
     vec2 q = gl_FragCoord.xy + (vec2(texture(tGrain, m / 9.0).g, texture(tGrain, m / 9.0 + 0.5).g) - 0.5) * 9.0 * S; float r = 5.0 * S;
     vec4 a = vec4(white(q + vec2(r, 0.0)), white(q - vec2(r, 0.0)), white(q + vec2(0.0, r)), white(q - vec2(0.0, r))); float steep = length(vec2(a.x - a.y, a.z - a.w)) / (2.0 * r);
-    float cloud = (1.0 - smoothstep(0.5 * S, 0.5 * S + 1.0, abs(dot(a, vec4(0.25)) - 0.62) / max(steep, 1e-5))) * smoothstep(0.004, 0.012, steep * S) * smoothstep(0.35, 0.6, texture(tGrain, m / 21.0).b);
+    float cloud = (1.0 - smoothstep(0.5 * S, 0.5 * S + 1.0, abs(dot(a, vec4(0.25)) - 0.62) / max(steep, 1e-5))) * smoothstep(0.004, 0.012, steep * S) * smoothstep(0.35, 0.6, texture(tGrain, m / 21.0).b) * smoothstep(0.03, 0.12, v.y);
     D = max(D, rub(cloud * 0.6, grain) * (1.0 - uDusk.x)); P = far;
   } else if (kind == C_LEAF) {
     float r = 6.0 * S, t = dot(vec4(trace(gl_FragCoord.xy + vec2(r, r)).b, trace(gl_FragCoord.xy + vec2(-r, r)).b, trace(gl_FragCoord.xy + vec2(r, -r)).b, trace(gl_FragCoord.xy - vec2(r)).b), vec4(0.5)) - 1.0;
-    foot = viewZ(d) * uPen.x * uSheet.y * uRes.w; int g0 = ${GROUND} + 2, g1 = ${GROUND} + 5;
-    float tone = t * (dark > 0.0 ? 1.0 : 0.0) * page, lamp = -t * (bright < 0.0 ? 1.0 : 0.0) * page;
-    if (tone > 0.02) D = second < 1.0 ? scribble(g0, foot, tone * (1.0 - second), grain) : 0.0; if (tone > 0.02 && second > 0.0) D = max(D, scribble(g1, foot, tone * second, grain));
-    if (lamp > 0.02) L = second < 1.0 ? scribble(g0, foot, lamp * (1.0 - second), grain) : 0.0; if (lamp > 0.02 && second > 0.0) L = max(L, scribble(g1, foot, lamp * second, grain));
+    foot = viewZ(d) * uPen.x * uSheet.y * uRes.w;
+    if (dark > 0.0) D = scribble(foot, t * page, grain);
+    if (bright < 0.0) L = scribble(foot, -t * page, grain);
   } else {
     vec3 at = P;
     if (kind == C_WATER) Wavy = 1.6;
