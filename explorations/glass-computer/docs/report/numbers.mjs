@@ -14,6 +14,15 @@ const numbers = {
   GameLines: thousands(source.trimEnd().split("\n").length),
   GameInstructions: thousands(game.rom.length),
 };
+if (existsSync(`${ROOT}build/chip.json`)) {
+  const { die, layers, lambda_um: lambda, standin } = json("build/chip.json"), mm = (length) => (length * lambda / 1000).toFixed(2);
+  if (standin) throw new Error("build/chip.json is the stand-in, not the drawing");
+  numbers.DieSize = `${mm(die.w)} by ${mm(die.h)}`;
+  numbers.NLayers = String(layers.length);
+}
+const amount = Object.fromEntries(json("results/checks.json").checks.map((c) => [c.id, c.amount]));
+if (amount["design-rules"]) numbers.NRects = thousands(amount["design-rules"]);
+if (amount["drawing-circuit"]) numbers.NFets = thousands(amount["drawing-circuit"]);
 if (existsSync(`${ROOT}results/speed.json`)) {
   const speed = json("results/speed.json");
   numbers.SpeedG = (speed.gates / 1e6).toFixed(1);

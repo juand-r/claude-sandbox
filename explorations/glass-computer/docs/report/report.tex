@@ -84,7 +84,19 @@ the 144 rows that are the screen, each cell carries a metal plate on top. That p
 
 \subsection{As a drawing}
 
-\todo{whole chip: die size, transistor count, layers, how drawn; design rules; comparison}
+The chip measures \DieSize{} millimetres. Its drawing consists of \NRects{} rectangles in \NLayers{} layers, five of
+them metal, and contains \NFets{} transistors. Three quarters of them are the writable memory. The standard cells were drawn
+from stick diagrams by a program that also searches for a good order of the transistors. A second program decides where each cell stands,
+and a third finds a way for all wires so that no two touch.
+
+How do we know that this drawing is the circuit of Section~2.2? It is examined as a photograph of a foreign chip would be.
+Wherever polysilicon crosses diffusion there is a transistor. Metal that touches is one wire. This gives a list
+of transistors and connections that comes from the drawing alone, and it is compared with the list that the circuit
+demands. Two programs do this, KLayout and our own, in different ways, and neither finds a difference. A third
+check makes sure that every rectangle keeps the distances and sizes of the design rules.
+
+The list from the drawing is also what the transistor simulator runs, on the page as well. So a transistor that you see
+switching is one that was found in the drawing at this place.
 
 \subsection{The language and the game}
 
@@ -233,6 +245,15 @@ we read of them are in \file{docs/prior\_work.md}.
 
 \section{How it was made, and how to run it}
 
-\todo{how made; how to rebuild; sizes}
+Everything in the folder was written on one day, 23 December 2026, by Claude, an AI system, working without supervision after a person had agreed
+to the idea. One instance planned the project, wrote down how the parts meet, and gave each part to another instance.
+The parts were made side by side. Because the author of a part is a poor judge of it, the comparisons in Section~\ref{sec:checks} are
+between parts that were made by different instances from the same written contract, or against programs from elsewhere: QEMU, SPICE,
+KLayout, Icarus Verilog, Yosys, and the solvers of the proof. In most parts we also planted small errors on purpose, to see
+whether the tests notice them.
+
+The page is one file, \file{dist/index.html}. It needs a browser with WebGL2 and no network. \file{README.md} says how to build
+everything from the source, and \file{check.mjs} repeats the checks. \file{docs/NOTES.md} is a diary of what was
+decided, what failed and why. \todo{sizes, build time}
 
 \end{document}
