@@ -8,7 +8,7 @@
 \setlength{\parskip}{0.55em}\setlength{\parindent}{0pt}
 \input{numbers}
 \input{parts}
-\title{\textbf{A mouth that learned to talk by babbling}\\[4pt]\large Simulated air and tissue, trial and error, and two machine listeners}
+\title{\textbf{A mouth that learned to talk by babbling}\\[4pt]\large Simulated air and tissue, trial and error, and three machine listeners}
 \author{Report of an autonomous 24-hour experiment}
 \date{23 December 2026}
 \begin{document}
@@ -20,7 +20,7 @@ The program described here has a throat. It simulates the air between a pair of 
 themselves, and the tongue, jaw, lips and soft palate that shape the air. Every sound it makes is computed from
 that simulation. It plays no recording, and no neural network makes sound.
 
-At the start it does not know how to use the throat. It moves at random. Two machine listeners, trained on human
+At the start it does not know how to use the throat. It moves at random. Machine listeners, trained on human
 speech, say which speech sounds they hear in the noise. When a movement happens to produce something that sounds like
 an ``ee'' or a ``k'', the program remembers the movement. Then it practises: it varies what it remembers, first in syllables and
 then in sentences, and keeps the variations that the listeners understand best.
@@ -83,10 +83,14 @@ A consonant has two plans, one for use before a vowel (``tea'') and one for use 
 \subsection{Who listens}
 
 The first listener is a small network of 3.4 million weights, trained from scratch for this project on 100 hours of read English
-(LibriSpeech). On people it had never heard, it names the right sound in \EARA\% of all 10-millisecond frames. The second
-listener is a published speech network, wav2vec~2.0 base, with a new output layer trained here to name speech sounds
-(\EARB\% of 20-millisecond frames). It also has its published output of written letters, which says how well whole words can be read.
-Two listeners with different designs are harder to fool than one.
+(LibriSpeech). On people it had never heard, it names the right sound in \EARA\% of all 10-millisecond frames.
+
+The other two are published speech networks, wav2vec~2.0 and data2vec-audio, both in their smaller ``base'' version. Each got a new output layer, trained here, that names
+speech sounds (right in \EARB\% and \EARC\% of 20-millisecond frames). Each also kept its published output of written letters, which says how
+well whole words can be read.
+
+Listeners with different designs are harder to fool than one. During practice the small one judged every utterance and the two large ones took turns.
+In later sections ``the listeners'' means these three.
 
 \subsection{The stages}
 

@@ -34,6 +34,12 @@ FADE = np.array([.030, .024, .024, .016, .016, .030, .016, .024, .022, .050, .01
 SIGMA = 1.7                  # inertia: width of the smoothing, in frames of 5 ms
 
 
+def body(name):
+    """One of the bodies of page/settings.json -> its anatomy, and its usual pitch as a multiple of the adult's"""
+    B = {b["id"]: b for b in json.load(open(os.path.join(HERE, "..", "page", "settings.json")))["bodies"]}
+    return v.adult().copy(**B[name]["anatomy"]), B[name]["pitch"] / B["adult"]["pitch"]
+
+
 def plan_index(phones):
     """Which plan each phone of a string uses: its own number, plus P for a consonant that no vowel follows."""
     ph = np.asarray(phones); nxt = np.append(ph[1:], 0)

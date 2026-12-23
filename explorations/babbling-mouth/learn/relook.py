@@ -6,6 +6,7 @@ also tries the movements that currently serve for the other sounds. It keeps a n
 
 usage: relook.py LISTENERS START.json OUT.json WORKERS BABBLE.npz[,BABBLE.npz ...] [below=0.35] [state=IN.npz,OUT.npz] [only=K,G_]
   below   look only at sounds understood worse than this (as noted in START.json during practice)
+  body    adult, child, giant or macaque
   state   the shape of the variations, reset for the sounds that got a new movement"""
 import json, multiprocessing as mp, os, sys, time
 os.environ.setdefault("OMP_NUM_THREADS", "1")
@@ -22,9 +23,9 @@ READ, LONGEST = 0.7, 1.7
 def try_out(pl, q, vecs, seed):
     """One phrase that contains plan q, spoken with the practised plan (lane 0) and up to 15 candidates -> verdict of each"""
     m, r = _S["m"], np.random.default_rng(seed); v = m.v; ph, bo, where, words = talk.sentence(r, m, q, 1.15, LONGEST); F = int(np.ceil(bo[-1] * v.FPS)); n = 1 + len(vecs)
-    f0 = r.uniform(95, 150) * np.exp(-.22 * np.linspace(0, 1, F)); T, W, D = (np.repeat(x[None], n, 0) for x in pl.string(ph, bo)); t, w, d = m.unpack(vecs, q); hit = np.where(m.plan_index(ph) == q)[0]
+    anat, tone = _S["body"]; f0 = tone * r.uniform(95, 150) * np.exp(-.22 * np.linspace(0, 1, F)); T, W, D = (np.repeat(x[None], n, 0) for x in pl.string(ph, bo)); t, w, d = m.unpack(vecs, q); hit = np.where(m.plan_index(ph) == q)[0]
     for s in hit: T[1:, s], W[1:, s], D[1:, s] = t, w, d
-    y = v.synth(m.controls_from(T, W, D, ph, bo, f0, r.uniform(7, 9.5), pl.F), seeds=np.full(n, int(r.integers(1, 1 << 30)))); noise = r.uniform(12, 30)
+    y = v.synth(m.controls_from(T, W, D, ph, bo, f0, r.uniform(7, 9.5), pl.F), anat, seeds=np.full(n, int(r.integers(1, 1 << 30)))); noise = r.uniform(12, 30)
     span = [(x, bo[np.where(where == i)[0][0]], bo[np.where(where == i)[0][-1] + 1]) for i, x in enumerate(words)]; E = _S["ears"]; E = [E[0], E[1 + int(r.integers(len(E) - 1))]]; K, R = [], []
     for e in E:
         k, rd = e.listen(y, ph, bo, noise, span)
@@ -62,7 +63,7 @@ def main():
         for q2 in name.values():
             if m.name(q2) in credit and q2 != q: V.append(np.concatenate([pl.T[q2, 0]] + ([pl.T[q2, 1]] if glide else []) + [pl.W[q2] / 3.0, pl.D[q2] / .05])[None]); src.append(f"movement of {m.name(q2)}")
         jobs.append((q, (pl.T, pl.W, pl.D, pl.F, pl.C), np.concatenate(V).astype(np.float64), src, int(np.random.default_rng(q).integers(1 << 30))))
-    pool = mp.get_context("spawn").Pool(int(workers), _init, (listeners,)); new = pl.copy(); new.C = pl.C and {k: x.copy() for k, x in pl.C.items()}; changed = []; print(f"{len(jobs)} sounds, {len(jobs[0][3])} candidates each: " + " ".join(m.name(j[0]) for j in jobs), flush=True)
+    pool = mp.get_context("spawn").Pool(int(workers), _init, (listeners, o.get("body", "adult"))); new = pl.copy(); new.C = pl.C and {k: x.copy() for k, x in pl.C.items()}; changed = []; print(f"{len(jobs)} sounds, {len(jobs[0][3])} candidates each: " + " ".join(m.name(j[0]) for j in jobs), flush=True)
     for q, vec, src, gain, se, before, after in pool.imap_unordered(look, jobs):
         take = gain > 2 * se
         if take:

@@ -2,7 +2,7 @@
 
 Each babble is a string of random motor plans. When the listener happens to hear a phoneme in one of the
 segments, the plan that produced it is kept as a candidate for that phoneme.
-usage: babble.py LISTENER.pt OUT.npz MINUTES SEED
+usage: babble.py LISTENER.pt OUT.npz MINUTES SEED [BODY]       BODY: adult, child, giant or macaque (page/settings.json)
        babble.py merge OUT.npz A.npz B.npz ...      pool the accidents of several babblers"""
 import sys, time
 import numpy as np, torch
@@ -26,7 +26,7 @@ def random_plans(r, C, S):
     return T.astype(np.float32), W.astype(np.float32), D.astype(np.float32)
 
 
-def babble(r, C=16, S=8):
+def babble(r, C=16, S=8, tone=1.0):
     """-> controls, plans, bounds; first and last segments are silence"""
     dur = np.concatenate([[0.12], np.exp(r.normal(np.log(0.12), 0.4, S)).clip(0.05, 0.3), [0.15]])
     bounds = np.concatenate([[0], np.cumsum(dur)])
@@ -36,7 +36,7 @@ def babble(r, C=16, S=8):
         T[:, s], W[:, s], D[:, s] = rest.T[0], rest.W[0], 0
     frames = int(np.ceil(bounds[-1] * v.FPS)); c = np.empty((C, frames, v.NCTL), np.float32)
     c[:, :, :NA] = m.movements(T, W, D, bounds, frames)
-    f0 = r.uniform(95, 150, (C, 1)) * np.linspace(1.08, 0.9, frames)[None]
+    f0 = tone * r.uniform(95, 150, (C, 1)) * np.linspace(1.08, 0.9, frames)[None]
     c[:, :, v.IDX["F0"]] = f0; c[:, :, v.IDX["PLU"]] = m.breath(bounds, [0] + [1] * S + [0], frames)
     return c, (T, W, D), bounds
 
@@ -62,10 +62,10 @@ def merge(out, *files):
 
 def main():
     if sys.argv[1] == "merge": return merge(*sys.argv[2:])
-    ear = Ear(sys.argv[1], noise=20, seed=int(sys.argv[4])); out, minutes = sys.argv[2], float(sys.argv[3]); r = np.random.default_rng(int(sys.argv[4]))
+    ear = Ear(sys.argv[1], noise=20, seed=int(sys.argv[4])); out, minutes = sys.argv[2], float(sys.argv[3]); r = np.random.default_rng(int(sys.argv[4])); anat, tone = m.body(sys.argv[5] if len(sys.argv) > 5 else "adult")
     best = [[] for _ in range(P)]; hist = []; sec = 0.0; t0 = time.time()
     while time.time() - t0 < 60 * minutes:
-        c, (T, W, D), b = babble(r); y = v.synth(c, seeds=r.integers(1, 1 << 30, 16)); sec += y.size / v.FS
+        c, (T, W, D), b = babble(r, tone=tone); y = v.synth(c, anat, seeds=r.integers(1, 1 << 30, 16)); sec += y.size / v.FS
         s = segment_scores(ear.logp(y), b)[:, 1:-1]
         for p in range(1, P):
             j = np.unravel_index(np.argpartition(-s[:, :, p], 3, axis=None)[:3], s.shape[:2])

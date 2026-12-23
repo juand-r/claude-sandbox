@@ -12,6 +12,7 @@ usage: talk.py LISTENERS START.json OUT_DIR MINUTES WORKERS STAGE [key=value ...
   timing=human|own  durations of the original reader, or of the learned rhythm model     slow=1.15  stretch of human durations
   read=0.7  weight of the words being readable      save=10  minutes between saved plans
   turns=1  the first listener judges every utterance, the others take turns
+  body=adult  or child, giant, macaque (page/settings.json): whose throat practises
   average=0.95  memory of the running average that is saved, per update
   state=FILE.npz  go on with the shape of the variations that an earlier run saved (each run saves OUT_DIR/state.npz)
   bend=16,0.01  let the plans also learn how to bend toward their neighbours: size of the table, rate of learning"""
@@ -49,12 +50,12 @@ def sentence(r, m, q, slow, longest=3.6):
         return ph, bo, where, [str(w) for w in M.words[wd[0]:wd[-1] + 1]]
 
 
-def _init(listeners):
+def _init(listeners, body="adult"):
     import torch; torch.set_num_threads(1)
     import motor as m
     from hear import ears
     from contexts import Material
-    _S.update(m=m, ears=ears(listeners, os.getpid()), mat=Material())
+    _S.update(m=m, ears=ears(listeners, os.getpid()), mat=Material(), body=m.body(body))
 
 
 def vary(m, pl, L, ph, bo, sigma, r, n=LANES):
@@ -75,14 +76,14 @@ def weights(n):
 
 def utter(job):
     """One utterance, 16 variations -> for each plan in it: count, pooled direction, pooled square; and scores of try 0"""
-    plans, L, sigma, seed, stage, q, opt = job; m, r = _S["m"], np.random.default_rng(seed); v = m.v; pl = m.Plans(); pl.T, pl.W, pl.D, pl.F, pl.C = plans
+    plans, L, sigma, seed, stage, q, opt = job; m, r = _S["m"], np.random.default_rng(seed); anat, tone = _S["body"]; v = m.v; pl = m.Plans(); pl.T, pl.W, pl.D, pl.F, pl.C = plans
     if stage == "syllables": ph, bo, where, words = syllables(r, m)
     elif opt["timing"] == "own": ph, bo, f0, where, words = own(r, m, q)
     else: ph, bo, where, words = sentence(r, m, q, opt["slow"])
     F = int(np.ceil(bo[-1] * v.FPS)); t = np.linspace(0, 1, F)
-    if stage == "syllables" or opt["timing"] != "own": f0 = r.uniform(95, 150) * np.exp(-.22 * t + .05 * np.sin(2 * np.pi * (t * bo[-1] * r.uniform(.6, 1.4) + r.uniform())))
+    if stage == "syllables" or opt["timing"] != "own": f0 = tone * r.uniform(95, 150) * np.exp(-.22 * t + .05 * np.sin(2 * np.pi * (t * bo[-1] * r.uniform(.6, 1.4) + r.uniform())))
     ix, T, W, D, Z, cost = vary(m, pl, L, ph, bo, sigma, r); zh = r.normal(size=(LANES, m.NA)); zh[0] = 0; fade = pl.F * np.exp(opt["habit"] * zh)
-    c = m.controls_from(T, W, D, ph, bo, f0, r.uniform(7, 9.5), fade); y = v.synth(c, seeds=np.full(LANES, int(r.integers(1, 1 << 30)))); noise = r.uniform(12, 30); K, R = [], []
+    c = m.controls_from(T, W, D, ph, bo, f0, r.uniform(7, 9.5), fade); y = v.synth(c, anat, seeds=np.full(LANES, int(r.integers(1, 1 << 30)))); noise = r.uniform(12, 30); K, R = [], []
     span = None if where is None else [(w, bo[np.where(where == i)[0][0]], bo[np.where(where == i)[0][-1] + 1]) for i, w in enumerate(words)]
     E = _S["ears"]; E = [E[0], E[1 + int(r.integers(len(E) - 1))]] if opt["turns"] else E      # the first listener always, the others take turns
     for e in E:
@@ -111,7 +112,7 @@ def own(r, m, q):
     while True:
         i = int(r.choice(M.exact[q])); k = M.wd[i]; n = int(r.integers(3, 10)); lo = max(0, k - int(r.integers(0, n))); ws = [str(w) for w in M.words[lo:lo + n]]
         if k < 0: continue
-        ph, bo, f0, words, where = sp.score(" ".join(ws) + ".", pitch=r.uniform(100, 140), speed=r.uniform(.78, 1.05))
+        ph, bo, f0, words, where = sp.score(" ".join(ws) + ".", pitch=_S["body"][1] * r.uniform(100, 140), speed=r.uniform(.78, 1.05))
         if bo[-1] < 4.2 and len(words) == len(ws): return ph, bo, f0, where, [w["word"] for w in words]
 
 
@@ -128,7 +129,7 @@ def main():
     n = [m.size(q) for q in range(2 * m.P)]; L = [np.eye(k) for k in n] if "state" not in o else (lambda d: [d[f"L{q}"] for q in range(2 * m.P)])(np.load(o["state"])); acc = {}; hab = []; used = [q for q in range(1, 2 * m.P) if q != m.P and not (q > m.P and m.ISV[q - m.P])]
     from contexts import Material
     found = Material().exact; used = [q for q in used if len(found[q]) >= 20]
-    pool = mp.get_context("spawn").Pool(workers, _init, (listeners,)); log = open(f"{out}/log.txt", "a"); t0 = time.time(); gen = 0; last = t0; tally = []; credit = {}; spoken = 0.0; k = k0; moves = 0
+    pool = mp.get_context("spawn").Pool(workers, _init, (listeners, o.get("body", "adult"))); log = open(f"{out}/log.txt", "a"); t0 = time.time(); gen = 0; last = t0; tally = []; credit = {}; spoken = 0.0; k = k0; moves = 0
     say = lambda s: (print(s, flush=True), log.write(s + "\n"), log.flush()); say(f"--- {stage} from {start}, listeners {listeners}, {opt}, sigma {s0} to {s1}, batch {batch}, {workers} workers")
 
     # what is saved is a running average over the last few minutes: single updates are noisy, their average is less so
@@ -136,7 +137,7 @@ def main():
 
     def write():
         np.savez(f"{out}/state.npz", **{f"L{q}": x for q, x in enumerate(L)})
-        avg.save(f"{out}/plans_{k:02d}.json", round=k, stage=f"talk: {stage}", listeners=listeners, minutes=round((time.time() - t0) / 60, 1), spoken_hours=round(spoken * LANES / 3600, 2), start=start, total_minutes=round(was.get("total_minutes", 0) + (time.time() - t0) / 60, 1), total_spoken_hours=round(was.get("total_spoken_hours", 0) + spoken * LANES / 3600, 2), credit={m.name(q): round(float(np.exp(np.mean(c[-30:]))), 3) for q, c in credit.items()})
+        avg.save(f"{out}/plans_{k:02d}.json", round=k, stage=f"talk: {stage}", body=o.get("body", "adult"), listeners=listeners, minutes=round((time.time() - t0) / 60, 1), spoken_hours=round(spoken * LANES / 3600, 2), start=start, total_minutes=round(was.get("total_minutes", 0) + (time.time() - t0) / 60, 1), total_spoken_hours=round(was.get("total_spoken_hours", 0) + spoken * LANES / 3600, 2), credit={m.name(q): round(float(np.exp(np.mean(c[-30:]))), 3) for q, c in credit.items()})
     # two utterances always wait in line, so that no worker stands idle while the others finish; a verdict may then belong to plans one update old
     sigma = s0; back = queue.SimpleQueue()
     launch = lambda: pool.apply_async(utter, (((pl.T.copy(), pl.W.copy(), pl.D.copy(), pl.F, pl.C), list(L), sigma, int(r.integers(1 << 60)), stage, int(r.choice(used)), opt),), callback=back.put, error_callback=back.put)
