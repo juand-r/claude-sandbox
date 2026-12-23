@@ -32,7 +32,18 @@ in the fly carry signals from the brain to the ventral nerve cord. I chose these
 are the brain's natural input and output for a stream of discrete symbols: a smell comes in,
 an action goes out. Most descending neurons are three or four synapses away from the nearest
 olfactory receptor neuron (1,220 of 1,303 within four synapses, counting only connections of
-at least five synapses).
+at least five synapses). Figure~\ref{fig:brain} shows where the two groups sit in the brain.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\linewidth]{fig/brain.pdf}
+\caption{The fly brain as wired in the model, seen from the front. Each grey dot is a neuron,
+placed at the mean position of its synapses in the FlyWire volume. Characters enter through the
+olfactory receptor neurons (blue) and predictions are read from the descending neurons (red).
+The 280 neurons with no recorded synapse position, one input and two outputs among them, are
+not drawn.}
+\label{fig:brain}
+\end{figure}
 
 \subsection{The network}
 
