@@ -3,7 +3,7 @@
 Origin: middle of the building's box; -y looks to Andrassy ut, -x to Csengery utca; z = 0 is the terrain at the origin.
 Dimensions
   outline    OpenStreetMap r2203495, 23.2 x 31.6 m, neighbours on the right and behind; the corner to the crossing is cut off by 3 m (photographs 03 and 06)
-  heights    19.8 m (EUBUCCO); four storeys on a low cellar; the black frame stands out about 2.6 m over the roof edge and at both ends (photographs)
+  heights    19.8 m (EUBUCCO); four storeys on a low cellar; the black frame stands out about 3 m over the roof edge and at both ends (photographs)
 The word TERROR is cut out of the frame, mirrored and upside down for somebody in the street, so that the sun writes it upright on the wall. In reality a five-pointed star and an
 arrow cross are cut out at the corner too. They are left out here, because the reference asks the lead to decide about them; the frame is plain at that place.
 Guessed: number of axes (6 and 8), the roof, the yard.
@@ -27,14 +27,14 @@ from landmarks import shared_group8 as s8
 E, N, FRONT = 1876.30, 1000.86, 137.9
 RING = [(-9.4, -15.65), (11.6, -15.8), (11.6, 15.8), (4.0, 15.7), (-11.4, 14.9), (-11.6, -13.4)]
 YARD = [(0.9, 8.6), (8.2, 8.7), (8.6, -4.3), (1.3, -4.3)]
-TOP, OUT, Z0, Z1 = 19.6, 2.6, 20.0, 20.4          # cornice, how far the frame stands out, its underside and top
-WORD = 1.75                                       # height of the letters
+TOP, OUT, Z0, Z1 = 19.6, 3.1, 20.2, 20.3          # cornice, how far the frame stands out, its underside and top
+WORD = 1.95                                       # height of the letters
 
 
 def materials(k):
-    k.material("wall", "#85828b", pattern="rustic", size=(0.95, 0.42), color2="#5f5d66", vary=0.06, line=0.012)
-    k.material("trim", "#918e97", vary=0.06)
-    k.material("plinth", "#77747c", pattern="ashlar", size=(1.2, 0.5), color2="#55535a", vary=0.07, line=0.014)
+    k.material("wall", "#7c808b", pattern="rustic", size=(0.95, 0.42), color2="#595c67", vary=0.06, line=0.012)
+    k.material("trim", "#898d98", vary=0.06)
+    k.material("plinth", "#6e717b", pattern="ashlar", size=(1.2, 0.5), color2="#55535a", vary=0.07, line=0.014)
     k.material("glass", "#23272c", rough=0.1, kind="window", pattern="panes", size=(0.7, 1.0), color2="#a5a3aa", line=0.09, lit=0.2)
     k.material("door", "#3a3a3f", rough=0.5, pattern="panes", size=(0.8, 1.2), color2="#232327", line=0.08)
     k.material("black", "#15131a", rough=0.55, metal=0.1, pattern="seams", size=(1.25, 3.0), color2="#0b0a0e", vary=0.03, line=0.015)
@@ -42,7 +42,7 @@ def materials(k):
     k.material("flat", "#7d7c7a", rough=0.9, vary=0.1)
     k.material("yard", "#a9a396", vary=0.09)
     k.material("photo", "#cfccc6", rough=0.3, vary=0.12)
-    k.material("rust", "#6b3f2b", rough=0.9, metal=0.3, vary=0.2)
+    k.material("rust", "#4c352c", rough=0.9, metal=0.3, vary=0.2)
     k.material("concrete", "#b5b1a7", rough=0.9, vary=0.14)
     k.material("lantern", "#fff0d8", kind="light", lit=0.8)
 

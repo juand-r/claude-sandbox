@@ -40,11 +40,11 @@ STATUES = [(28.3, 18.5), (29.7, -22.7), (-27.7, -25.5), (-26.7, 20.1)]        # 
 
 
 def materials(k):
-    for n, wall, base, trim, upper in (("w", "#7f6348", "#6f5842", "#957a5b", "#7f6348"), ("n", "#93795a", "#75644f", "#a98f68", "#b88f4f"), ("e", "#d0c2a3", "#bfb193", "#dccfb3", "#d0c2a3"), ("s", "#8d4a39", "#bdb8ad", "#cdc8bd", "#b9a273")):
+    for n, wall, base, trim, upper in (("w", "#7f6348", "#6f5842", "#957a5b", "#7f6348"), ("n", "#93795a", "#75644f", "#a98f68", "#a5885a"), ("e", "#d0c2a3", "#bfb193", "#dccfb3", "#d0c2a3"), ("s", "#7a483c", "#b5b0a5", "#c3beb3", "#b0a68f")):
         k.material(n + "wall", wall, pattern="brick" if n in "ws" else "rustic" if n == "n" else "none", size=(0.27, 0.08) if n in "ws" else (1.0, 0.45), color2="#b5a391" if n == "s" else "#54452f" if n == "n" else "#5b4634", vary=0.1)
         k.material(n + "base", base, pattern="rustic", size=(1.1, 0.5), color2="#5a5146" if n in "wn" else "#8d8577", vary=0.09, line=0.014)
         k.material(n + "trim", trim, vary=0.09)
-        k.material(n + "upper", upper, pattern="brick" if n in "ws" else "none", size=(0.27, 0.08), color2="#5b4634" if n == "w" else "#8f7a50", vary=0.1)
+        k.material(n + "upper", upper, pattern="brick" if n in "ws" else "none", size=(0.27, 0.08), color2="#5b4634" if n == "w" else "#9a8c6c", vary=0.1)
     for n, trim in (("n", "#a98f68"), ("e", "#dccfb3")):
         k.material(n + "rail", trim, vary=0.05, pattern="lattice", size=(0.44, 3.0), line=0.19)             # balusters on the edge of the roof
     k.material("glass", "#20262b", rough=0.1, kind="window", pattern="panes", size=(0.62, 0.85), color2="#d9d3c4", line=0.08, lit=0.4)
@@ -53,7 +53,7 @@ def materials(k):
     k.material("darkslate", "#46474b", rough=0.65, pattern="tiles", size=(0.28, 0.3), vary=0.1)
     k.material("clay", "#7c4f3c", rough=0.85, pattern="tiles", size=(0.2, 0.33), vary=0.14)
     k.material("zinc", "#9aa1a4", rough=0.5, metal=0.2, pattern="seams", size=(0.6, 1.8), vary=0.06)
-    k.material("chimney", "#c2a052", pattern="brick", size=(0.27, 0.08), color2="#9a8350", vary=0.08)
+    k.material("chimney", "#ab9566", pattern="brick", size=(0.27, 0.08), color2="#9a8350", vary=0.08)
     k.material("redchimney", "#a4634a", pattern="brick", size=(0.27, 0.08), color2="#c7b39f", vary=0.1)
     k.material("iron", "#2d2f31", rough=0.5, vary=0.04)
     k.material("rail", "#2d2f31", rough=0.5, pattern="lattice", size=(0.16, 0.9), line=0.035)
@@ -242,8 +242,10 @@ def bay_tower(k, s, w, z1, x, y, tx=0.0, ty=0.0, out=0.7):
                 z0 = -1.5 if i == 0 else st["top"] - 1.5
                 if i == 0:
                     ops += [arched(L / 2, z, 1.3, h, n=4) for z, h, *_ in st["floors"]]
-                with k.use(s + "upper"):
-                    s8.wall(k, L, z1 - z0, ops, 0.28, 0, z0)
+                b0, bt = st["belts"][0], st["belts"][-1]
+                for mat, lo, hi in ((s + "base", z0, b0), (s + "wall", b0, bt), (s + "upper", bt, z1)) if i == 0 else ((s + "upper", z0, z1),):
+                    with k.use(mat):
+                        s8.wall(k, L, hi - lo, [o for o in ops if lo < o[0].bounds[1] < hi], 0.28, 0, lo)
                 with k.use(s + "trim"):
                     for o in ops:
                         s8.frame(k, o, 0.22, 0.09)
@@ -252,9 +254,10 @@ def bay_tower(k, s, w, z1, x, y, tx=0.0, ty=0.0, out=0.7):
                         s8.block(k, q - 0.35, q + 0.35, z0 if i else 0.4, z1, 0.1)
         for i, q in ((1, 1), (3, -1)):                                     # the short returns below
             a = (w / 2 * q, -out)
-            with k.use(s + "upper"):
-                f = [[a[0], -out, -1.5], [a[0], 0.6, -1.5], [a[0], 0.6, st["top"]], [a[0], -out, st["top"]]]
-                k.face(f if q > 0 else f[::-1])
+            for mat, lo, hi in ((s + "base", -1.5, st["belts"][0]), (s + "wall", st["belts"][0], st["belts"][-1]), (s + "upper", st["belts"][-1], st["top"])):
+                with k.use(mat):
+                    f = [[a[0], -out, lo], [a[0], 0.6, lo], [a[0], 0.6, hi], [a[0], -out, hi]]
+                    k.face(f if q > 0 else f[::-1])
         with k.use(s + "trim"):
             for z in st["belts"] if k.lod < 2 else ():
                 k.sweep([(0, 0), (0.14, 0.05), (0.14, 0.2), (0.3, 0.3), (0, 0.36)], c, closed=True, z=z - 0.1)
@@ -391,8 +394,9 @@ def lantern_turret(k, x, y):
         o = lambda r: [(r * math.cos(math.radians(22.5 + 45 * i)), r * math.sin(math.radians(22.5 + 45 * i))) for i in range(8)]
         with k.use("slate"):
             s8.skirt(k, o(4.0), z - 0.05, o(2.9), z + 2.6); s8.skirt(k, o(2.9), z + 2.6, o(2.3), z + 4.6)
+            k.face([[a, b, z - 0.05] for a, b in o(4.0)[::-1]])          # underside where it hangs over the eaves
         with k.use("zinc"):
-            k.lathe([(2.45, z + 4.5), (2.5, z + 4.8), (2.1, z + 5.0), (1.9, z + 5.8), (1.2, z + 6.5), (0.95, z + 6.7), (0.0, z + 6.7)], 8, a0=22.5, a1=382.5)
+            k.lathe([(2.2, z + 4.5), (2.45, z + 4.5), (2.5, z + 4.8), (2.1, z + 5.0), (1.9, z + 5.8), (1.2, z + 6.5), (0.95, z + 6.7), (0.0, z + 6.7)], 8, a0=22.5, a1=382.5)
             k.box(1.7, 1.7, 0.3, z=z + 6.6, bottom=True)
             for _ in k.ring(6, 0.62):
                 k.cylinder(0.1, 1.9, 0, 0, z + 6.9, 5)
@@ -400,7 +404,7 @@ def lantern_turret(k, x, y):
         for i in range(8):
             with k.at(0, 0, 0, yaw=45 * i), k.at(0, -3.45, z + 0.5):
                 with k.use("strim"):
-                    k.box(1.2, 1.4, 1.9, 0, 0.7); s8.hood(k, 0, 1.9, 1.5, "segment", 0.2, 0.15, 0.3)
+                    k.box(1.2, 1.4, 1.9, 0, 0.7, bottom=True); s8.hood(k, 0, 1.9, 1.5, "segment", 0.2, 0.15, 0.3)
                 with k.use("glass"):
                     k.face([[-0.34, -0.02, 0.35], [0.34, -0.02, 0.35], [0.34, -0.02, 1.7], [-0.34, -0.02, 1.7]])
 

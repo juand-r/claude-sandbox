@@ -95,6 +95,8 @@ def marriott(k):
     with k.use("travertine"):
         for x in (97.0, 202.5):                                    # blocks that close the base at both ends
             k.box(4.3, 2.2, z0 - foot, x, 11.9, foot)
+        for x in (95.7, 203.9):                                    # and the room storeys, behind the last pane
+            k.box(1.6, 1.1, top - z0, x, 12.0, z0)
     for i in range(n):
         z = z0 + i * STOREY
         if k.lod == 2:
@@ -125,7 +127,7 @@ def marriott(k):
                             k.box(0.8, 0.06, top - 12, 9.0 * (j + 0.5), -0.02, 9.0, top=False)
                     with k.use("dark"):
                         k.box(L - 6, 0.08, 3.0, L / 2, -0.03, 0.2 - 0.0)
-        for x, y in ((86.0, 14.0), (208.0, 11.0)):
+        for x, y in ((88.2, 13.4), (206.4, 12.2)):
             k.box(5.5, 4.0, 1.2, x + 1.2, y + 3, top + 0.3)
     block = shapely.Polygon(RIVER + BACK[1:-1]).buffer(0)
     with k.use("roof"):
@@ -157,7 +159,7 @@ def marriott(k):
             q = p6._shift(LOW, d, True)
             k.prism(q, a, b, bottom=True, top=False)
         with k.use("roof"):
-            k.flat(p6._shift(LOW, -1.7, True), 5.42) if k.lod < 2 else None
+            k.flat(LOW, 5.41) if k.lod < 2 else None
             k.flat(p6._shift(LOW, 0.35, True), 11.2)
         k.prism(p6._shift(LOW, 0.0, True), foot, 0.5)              # terrace before the ground floor
         for x in np.arange(100, 204, 8.6):                         # piers of the ground floor
@@ -225,7 +227,7 @@ def intercontinental(k):
     # set back storey, top block with a round stair
     up = [(-192.0, -6.0), (-157.0, -7.6), (-143.0, -11.0), (-112.0, -11.5), (-112.0, 11.0), (-192.0, 10.0)]
     with k.use("bronze"):
-        k.prism(up, top + 0.5, top + 1.9, top=False); k.prism(p6._shift(up, 0.25, True), top + 2.9, 38.6)
+        k.prism(up, top + 0.5, top + 1.9, top=False); k.prism(p6._shift(up, 0.25, True), top + 2.6, top + 3.2, bottom=True)
     sheet(k, p6._shift(up, -0.2, True) + p6._shift(up, -0.2, True)[:1], top + 1.8, top + 3.0, "bronzeglass", 0.6)
     with k.use("bronzedark"):
         k.prism([(-187.0, -3.0), (-168.0, -3.0), (-168.0, 7.0), (-187.0, 7.0)], 38.6, 43.3)
@@ -247,7 +249,7 @@ def intercontinental(k):
     q = lambda d: p6._shift(PODIUM, d, True)
     sheet(k, q(-2.2) + q(-2.2)[:1], foot, 3.4, "shop", 0.7); sheet(k, q(-1.0) + q(-1.0)[:1], 4.6, 7.0, "shop", 0.7)
     with k.use("concrete"):
-        k.prism(PODIUM, 3.3, 4.7, bottom=True, top=False)
+        k.prism(PODIUM, 3.3, 4.7, bottom=True)
         k.prism(PODIUM, foot, 0.3)
         if k.lod < 2:
             for i in range(14):
