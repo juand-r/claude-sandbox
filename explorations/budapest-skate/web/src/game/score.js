@@ -9,12 +9,13 @@ import { clamp, lerp } from '../core/math.js';
 
 export const RULES = {
   hold: 2.4, again: 1.5,                                           // seconds on the ground until a combo closes, after a new and after a repeated move
+  tire: 0.12, least: 0.9,                                          // so many seconds less for each move before it, down to `least`: a long row has to get quicker and ends some day
   most: 10,                                                        // highest multiplier
   untidy: 0.4, perfect: 1.2,                                       // share of the points that the worst and the best landing leave
   base: 10, impact: 1, move: 3, max: 60,                           // radius of a landing: metres, per m/s into the ground, per different move
   hop: 4, hopImpact: 0.7, feel: 2.5,                               // the same for a jump without a move; slower than `feel` m/s is no landing at all
   slide: 0.12,                                                     // metres of radius for each metre of a slide that ends on the ground
-  pot: 4000, flood: 75, wide: 25, wider: 1.35, broad: 2.2,         // points for a full pot, radius of the flood, then seconds, circles and trail of the wide brush
+  pot: 25000, flood: 75, wide: 25, wider: 1.35, broad: 2.2,        // points for a full pot, radius of the flood, then seconds, circles and trail of the wide brush
 };
 const TRAIL = { ride: [1.5, 0.07], manual: [2.4, 0.08], grind: [5, 0], wall: [5, 0] };           // radius at rest, more for each m/s
 const DRIP = 7;                                                    // metres between the drops that fall from the open cords
@@ -54,7 +55,7 @@ export class Score {
     if (this.quiet(this.g.player.pos)) { this.g.districts.hush(this.g.player.pos); return; }
     const c = this.run ??= { safe: 0, risk: 0, mult: 0, moves: [], times: new Map(), left: 0, radius: 0, clean: 1, fresh: 0 };
     const n = (c.times.get(name) ?? 0) + 1; c.times.set(name, n); c.moves.push(name); c.fresh++; c.group = group;
-    c.mult = Math.min(RULES.most, c.times.size); c.risk += base / n; c.left = c.hold = (n === 1 ? RULES.hold : RULES.again) + this.ease;
+    c.mult = Math.min(RULES.most, c.times.size); c.risk += base / n; c.left = c.hold = Math.max(RULES.least, (n === 1 ? RULES.hold : RULES.again) - RULES.tire * (c.moves.length - 1)) + this.ease;
     this.g.emit('combo', { points: this.worth(c), mult: c.mult, count: c.moves.length, name });
   }
 

@@ -25,7 +25,7 @@ export class Storage {                                             // like local
 }
 
 const CELL = 4;                                                    // the paint, in squares of 4 m
-class Paint {
+export class Paint {
   name = 'paint';
   constructor() { this.cells = new Set(); this.splats = []; this.waves = []; this.area = 0; this.stored = null; }
   key(i, j) { return i * 100003 + j; }
@@ -39,7 +39,7 @@ class Paint {
   load() { if (this.stored) this.cells = new Set(this.stored); }
 }
 
-class Enemy {
+export class Enemy {
   name = 'enemy';
   constructor(g) { this.g = g; this.active = false; this.pos = null; this.colour = 0; this.calls = 0; }
   call(path) { if (!(path?.length >= 2)) throw new Error('enemy: no path'); this.active = true; this.path = path; this.pos = [...path[0]]; this.colour = 0; this.calls++; this.g.emit('enemy', { pos: this.pos, what: 'coming' }); }

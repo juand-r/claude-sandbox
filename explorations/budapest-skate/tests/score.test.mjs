@@ -35,7 +35,8 @@ test('the landing decides how much of the moves in the air is kept', () => {
 
 test('a combo stays open for a while, shorter after a repeated move, and does not run out in the air', () => {
   const open = (moves) => { const g = new Stage(); for (const m of moves) g.skate.move(m); return g.run(still, () => !g.score.combo, 5); };
-  assert.ok(Math.abs(open(['A']) - RULES.hold) < 0.05); assert.ok(Math.abs(open(['A', 'A']) - RULES.again) < 0.05);
+  assert.ok(Math.abs(open(['A']) - RULES.hold) < 0.05); assert.ok(Math.abs(open(['A', 'A']) - RULES.again + RULES.tire) < 0.05);
+  assert.ok(open(['A', 'B', 'C', 'D', 'E']) < open(['A', 'B', 'C'])); assert.ok(Math.abs(open([...'ABCDEFGHIJKLMNOPQRSTUVW']) - RULES.least) < 0.05, 'a long row has to get quicker');
   const g = new Stage(); g.skate.move('A'); g.player.state = 'grind'; g.wait(6); assert.ok(g.score.combo); g.player.state = 'ride'; g.wait(3); assert.equal(g.score.combo, null);
 });
 

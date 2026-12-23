@@ -32,10 +32,11 @@ def task(id, district, title, place, fact, start, steps, par=None, **more):
 def v():
     walk = R.tidy([(755, -535), (744, -513), (730, -484), (663, -351), (640, -297), (622, -255), (608, -221), (575, -136), (541, -44), (535, -27), (529, -7), (529, 29), (527, 62), (524, 80), (508, 136), (504, 154)])
     begin = 24.5                                                       # metres from the first point: the start of the game
+    first = [(744, -513), (719, -471)]                                 # towards the railing: whoever rolls straight on passes the low house beside the way
     # the railing towards the tram stands beside the promenade
     rail = [(e + 4.6, n + 2.0) for e, n in [(702, -463), (656, -366), (628, -302), (610, -258)]]
-    task("v1", "V", "The Korzó", "Dunakorzó", "The grand hotels of this promenade once shared it with nine cafés, and all of them looked at the river.", (walk, begin), [
-        go("Hold {move} and roll along the river. What Pamacs touches gets its colour back.", cut(walk, begin, begin + 48), gates=[48], r=7),
+    task("v1", "V", "The Korzó", "Dunakorzó", "The grand hotels of this promenade once shared it with nine cafés, and all of them looked at the river.", (first, 0), [
+        go("Hold {move} and roll along the river. What Pamacs touches gets its colour back.", first, gates=[48.5], r=7),
         tricks("Jump with {jump}. The landing makes a splash of colour.", *at(walk, begin + 85)[0], 60, jumps=1),
         tricks("Now press {trick} while you fly. A trick makes the splash larger.", *at(walk, begin + 110)[0], 75, tidy=1),
         slide("Jump at the railing beside the tram and hold {grind}. Slide 12 metres.", [rail], 12),
@@ -51,7 +52,7 @@ def v():
     n = R.length(vaci)
     task("v3", "V", "Váci utca", "Fővám tér to Vörösmarty tér", "Two gates of the old town wall stood at the ends of this street. Their plans are laid out in the paving.", (vaci, 12), [
         collect("Ten blots of paint fell into Váci utca. Bring eight to Vörösmarty tér.", [at(vaci, n * (k + 0.6) / 10.4)[0] for k in range(10)], need=8, path=vaci),
-        tricks("The whole square is watching: 500 points in one combo.", 806, -196, 42, points=500),
+        tricks("The whole square is watching: 1500 points in one combo.", 806, -196, 42, points=1500),
     ])
 
 
@@ -91,7 +92,7 @@ def ii():
     task("ii2", "II", "The current of Ganz", "Millenáris park", "The Ganz works stood here. In 1885 their engineers Déri, Bláthy and Zipernowsky built the first transformer.", (park, 0), [
         go("Through the park to the old factory halls.", park, every=90),
         tricks("The machines stand still, so somebody has to make sparks: three clean landings.", -1180, 1490, 55, tidy=3),
-        tricks("Now with full voltage: 700 points in one combo.", -1180, 1490, 70, points=700),
+        tricks("Now with full voltage: 2500 points in one combo.", -1180, 1490, 70, points=2500),
     ])
 
     street = R.route([(-4093, 3335), (-3973, 3151)])
@@ -114,7 +115,7 @@ def iii():
     task("iii2", "III", "Under umbrellas", "Fő tér, Óbuda", "They are called the waiting ones. Imre Varga made them of bronze, and his museum is round the corner.", (366, 4849, (395, 4860)), [
         find("Some women with umbrellas are waiting near this square, whatever the weather. Find them.", 415, 4866, (380, 4840, 110), r=7),
         tricks("They have waited long for something to look at. Three different moves in one combo.", 410, 4860, 40, moves=3),
-        tricks("And now for the whole square: 600 points in one combo.", 368, 4848, 45, points=600),
+        tricks("And now for the whole square: 2000 points in one combo.", 368, 4848, 45, points=2000),
     ])
 
     front = R.route([(-160, 4640), (-235, 5005)])
@@ -129,7 +130,7 @@ def vi():
     task("vi1", "VI", "A show in three acts", "Nagymező utca", "So many theatres stand here that people call the street the Broadway of Pest.", (1461, 689, (1523, 619)), [
         tricks("Act one: two clean landings.", 1492, 654, 42, tidy=2),
         tricks("Act two: four different moves in one combo.", 1492, 654, 42, moves=4),
-        tricks("Act three: 900 points in one combo. Then bow.", 1492, 654, 42, points=900),
+        tricks("Act three: 4000 points in one combo. Then bow.", 1492, 654, 42, points=4000),
     ])
 
     m1 = R.rails(1771521, (1401, 481), (2747, 1809))
@@ -158,7 +159,7 @@ def vii():
     street = R.route([(1822, -250), (1727, -44)])
     task("vii2", "VII", "Ruin bars by day", "Kazinczy utca", "Ruin bars moved into houses that nobody wanted any more. The first one, Szimpla Kert, opened in 2004. It stands in this street.", (street, 2), [
         paint("Paint Kazinczy utca before the evening guests come.", street, 7),
-        tricks("The first guests are early. Entertain them: 700 points in one combo.", *at(street, 113)[0], 60, points=700),
+        tricks("The first guests are early. Entertain them: 2500 points in one combo.", *at(street, 113)[0], 60, points=2500),
     ])
 
     tram = R.rails(1102939, (2295, -128), (1674, 901))
@@ -172,7 +173,7 @@ def vii():
 def viii():
     task("viii1", "VIII", "A garden made of music", "Múzeumkert", "The museum had no money for a garden, so there were concerts for it. Liszt was among those who played.", (1645, -760, (1660, -700)), [
         collect("Eight blots of paint among the trees of the museum garden.", on_paths("Múzeumkert", [(1637, -687), (1679, -659), (1714, -654), (1749, -714), (1758, -756), (1779, -780), (1733, -837), (1660, -820)])),
-        tricks("In front of the steps: 600 points in one combo.", 1640, -760, 40, points=600),
+        tricks("In front of the steps: 2000 points in one combo.", 1640, -760, 40, points=2000),
     ])
 
     walk = R.route([(2596, -1345), (2660, -1345), (2706, -1328), (2800, -1327)])
@@ -291,7 +292,7 @@ def xiii():
     task("xiii2", "XIII", "Modern times", "Szent István park", "The park was laid out in 1934 where a parquet factory had stood. The houses round it had to be modern, by decree.", (870, 2250, (820, 2290)), [
         collect("Eight blots of paint between the flower beds. Straight lines are shortest.", on_paths("Szent István park", [(850, 2262), (866, 2318), (838, 2345), (800, 2350), (770, 2322), (756, 2288), (780, 2255), (812, 2290)])),
         tricks("Five landings between the flower beds and the river.", 805, 2290, 75, jumps=5),
-        tricks("Straight lines, no ornament, 800 points in one combo.", 805, 2290, 75, points=800),
+        tricks("Straight lines, no ornament, 3500 points in one combo.", 805, 2290, 75, points=3500),
     ])
 
     street = R.route([(1545, 2160), (1650, 2400)])
@@ -305,7 +306,7 @@ def xiv():
     a, b = [(3101, 1510), (3125, 1485), (3185, 1409)], [(3185, 1409), (3125, 1485), (3080, 1545), (3018, 1625)]
     task("xiv1", "XIV", "The bent roof", "Néprajzi Múzeum", "The roof is a garden in two wings, bent along a circle of one kilometre. The exhibitions lie deep in the ground below it.", (3090, 1500, (3125, 1485)), [
         go("Up one wing of the roof.", R.tidy(a), every=45, r=9, up=12),
-        tricks("The hollow in the middle is an invitation: 600 points in one combo.", 3115, 1495, 55, points=600),
+        tricks("The hollow in the middle is an invitation: 2500 points in one combo.", 3115, 1495, 55, points=2500),
         go("Down again, through the hollow and up the other wing.", R.tidy(b), every=60, r=9, up=12),
     ], roof=True)
 
