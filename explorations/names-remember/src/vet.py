@@ -2,6 +2,7 @@
 
     python src/vet.py sample THRESHOLD OUT_FOLDER   # draw the sample, make the sheets, print the batches
     python src/vet.py collect RUN_ID [RUN_ID ...]   # private/vetted.csv and results/vetting.json
+    python src/vet.py names                         # third blind look at the names (Amendment 6) -> results/third_look.json
 """
 import json
 import sys
@@ -13,10 +14,11 @@ from scipy.spatial import cKDTree
 import ratings as R
 import vet_sheets
 from common import DATA, PRIVATE, RESULTS, ROOT
-from ground import Ground, counted_km2
+from ground import Ground, counted_km2, golf, on
 from grid import SURVEY_ORDER
 
 RATERS = 3
+IN_TEST = 0.95         # lower threshold for detections in the townlands of the blind test
 SHEETS_PER_BATCH = 30
 SAME_M = 40            # a rater's mark and a detection this close are one place
 LETTERS = np.array(list("ACDEFGHJKLMNPQRTUVWXY"))
@@ -32,9 +34,13 @@ def codes(n, rng):
 
 
 def candidates(threshold):
-    """Detections at or above the threshold, plus places that at least two blind raters marked in the H4 test."""
+    """Detections off golf land, at or above the threshold (in the townlands of the blind test: at or above IN_TEST),
+    plus places that at least two blind raters marked in the H4 test."""
     c = pd.read_csv(PRIVATE / "candidates_raw.csv")
-    c = c[c.score >= threshold][["E", "N", "survey", "score", "townland"]].copy()
+    key = pd.read_csv(PRIVATE / "blind_key.csv")
+    c["in_test"] = c.townland.isin(key[key.group != "known"].townland)
+    c = c[(c.score >= threshold) | c.in_test & (c.score >= IN_TEST)]
+    c = c[~on(golf(), c.E.values, c.N.values)][["E", "N", "survey", "score", "townland", "in_test"]].copy()
     c["found_by"] = "network"
     h = pd.read_csv(PRIVATE / "h4_places.csv")
     h = h[h.unrecorded & (h.confidence >= R.MIN_CONFIDENCE)]
@@ -42,7 +48,7 @@ def candidates(threshold):
     both = np.unique(i[d <= SAME_M])
     c.iloc[both, c.columns.get_loc("found_by")] = "network and raters"
     extra = h[d > SAME_M]
-    return pd.concat([c, pd.DataFrame({"E": extra.E, "N": extra.N, "townland": extra.townland, "score": np.nan, "found_by": "raters"})],
+    return pd.concat([c, pd.DataFrame({"E": extra.E, "N": extra.N, "townland": extra.townland, "score": np.nan, "in_test": True, "found_by": "raters"})],
                      ignore_index=True)
 
 
@@ -75,8 +81,8 @@ def random_spots(g, n, rng):
 def sample(threshold, folder):
     g, rng = Ground(), np.random.default_rng(11)
     c = candidates(threshold).assign(group="candidate")
-    n = max(150, len(c) // 5)
-    k = recorded(threshold, c.score.dropna().values, n, rng)[["E", "N", "best_score", "gone", "SMRS"]].rename(columns={"best_score": "score"}).assign(group="recorded")
+    n = max(150, len(c) // 6)
+    k = recorded(IN_TEST, c.score.dropna().values, n, rng)[["E", "N", "best_score", "gone", "SMRS"]].rename(columns={"best_score": "score"}).assign(group="recorded")
     z = random_spots(g, n, rng).assign(group="random")
     a = pd.concat([c, k, z], ignore_index=True)
     best = g.survey_at(a.E, a.N)
@@ -126,5 +132,21 @@ def collect(runs):
     print(out.groupby(["group", "kind"]).size().unstack(0).fillna(0).astype(int).to_string())
 
 
+def names_look():
+    """Rings by the raters' judgement among all detections of IN_TEST or more, fort-named townlands against controls."""
+    from h3_checks import compare, swap_p, table
+    v = pd.read_csv(PRIVATE / "vetted.csv")
+    v = v[(v.group == "candidate") & (v.score >= IN_TEST) & v.in_test.astype(bool)]
+    g, area, key = Ground(), counted_km2(without_golf=True), pd.read_csv(PRIVATE / "blind_key.csv")
+    out = {}
+    for name, cut in (("planned: mean rating 50 or more", 50), ("not planned: 30 or more", 30), ("not planned: 70 or more", 70)):
+        k = table(key, np.bincount(v[v.rating >= cut].townland.astype(int), minlength=len(g.t)), area)
+        out[name] = {**compare(k), "p_label_moved": swap_p(k)[0], "named_townlands_with_one": int((k[k.named == 1].n > 0).sum()),
+                     "control_townlands_with_one": int((k[k.named == 0].n > 0).sum())}
+    (RESULTS / "third_look.json").write_text(json.dumps(out, indent=1))
+    print(json.dumps(out, indent=1))
+
+
 if __name__ == "__main__":
-    sample(float(sys.argv[2]), sys.argv[3]) if sys.argv[1] == "sample" else collect(sys.argv[2:])
+    a = sys.argv[1:]
+    sample(float(a[1]), a[2]) if a[0] == "sample" else collect(a[1:]) if a[0] == "collect" else names_look()

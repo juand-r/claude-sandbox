@@ -216,3 +216,23 @@ H5b, fixed before its sheets were made:
   the mean number right; the null swaps the two scores word by word, 100,000 times.
 - Prediction: real above both; random at chance. If the random sheets are above chance, the
   procedure itself leaks, and neither H5 nor H5b counts as evidence.
+
+## Amendment 6, 2026-12-23 02:07 UTC: a third blind look at the names, planned after H3 and H4 were known
+
+This is exploratory, because it was designed after seeing both results. Its rule is fixed here
+so that I cannot choose it later.
+
+What is known: H4 gave no support. H3 came out significant by the letter of the plan, but 21
+of its 31 detections in the named group lie on golf courses, whose greens the network takes
+for forts; without golf land the ratio is 1.40 [0.67, 2.67].
+
+- Three blind raters judge close-up pictures of single places, by docs/vet_protocol.md. They
+  see mixed together: (a) all detections in the country with a score of 0.9965 or more (the
+  threshold of H3), (b) all detections with a score of 0.95 or more in the 631 townlands of
+  the test, (c) the places that two of the H4 raters marked, (d) recorded forts that the
+  network found, (e) random spots. Golf land is left out of a and b.
+- The third look uses b: places with a mean rating of 50 or more, per km2 of land that counts,
+  in unexplained fort-named townlands against their controls. Rate ratio conditional on set
+  and bootstrap interval as in H3. The p-value comes from moving the name at random within
+  the sets, not from the Poisson formula, because detections cluster.
+- The rest serves the list of candidates and the estimate of how many are real.
