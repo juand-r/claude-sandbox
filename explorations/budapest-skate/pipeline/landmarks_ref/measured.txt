@@ -1,0 +1,53 @@
+# Heights read off photographs that show a front square on. Format in look.py. Positions are percent of the picture.
+# Scale: length of the front in the OpenStreetMap outline (or, with "y", a height that was looked up).
+# Where a thing stands further back than the wall, a separate line with a longer reference length corrects for the distance.
+parliament | 01 | 36.5 63.1 43.5 | 86.5 | tip of the two slim spires beside the dome = 24; tops of the gables of the middle block = 59; eaves of the long river wings = 68
+parliament | 01 | 8.2 21.1 22.1 | 86.5 | tip of the corner spires of the two high halls = 33.5; ridge of their roofs = 47; eaves of their roofs = 56.5
+parliament | 01 | 36.5 63.1 47.1 | 86.5 | tip of the dome spire = 6; top of the red dome, foot of the spire = 29; foot of the red dome = 42.5
+academy_of_sciences | 01 | 30 82 32 | 91 | top of the stone railing of the middle block = 27
+academy_of_sciences | 01 | 30 82 36.5 | 91 | top of the stone railing of the side wings = 45.5
+gresham_palace | 01 | 0.5 92 78 | 91.5 | eaves of the long roofs = 39.5; ridge of the long roofs = 30; top of the middle gable = 27; top of the steep middle roof = 19.5; tip of the corner towers = 18
+vigado | 01 | 6.5 95 58 | 75.5 | crown of the big arched windows = 28; top of the frieze = 19; top of the front between the end blocks = 9; tip of the end gables = 1
+heroes_square | 02 | y 8 88 36 | 88 | top of the colonnades without the statues = 67; top of the chariot groups on their ends = 56.5; top of the pedestal of the column = 66
+gellert_bath | 01 | 3.2 98.7 115 | 78.5 | eaves of the wings = 45.5; ridge of the wings = 36.5; tip of the green corner domes = 34; foot of the lantern on the middle roof = 26.5; top of the lantern = 16.5
+keleti_station | 01 | 23.5 62.5 46 | 74 | top of the corner blocks of the front (mean of left and right) = 26.5; crown of the big arched window = 38
+parisi_udvar | 01 | 37 64 21 | 94.5 | main cornice of the narrow front = 35; top of the round gable = 17; tips of the two towers = 8.5
+opera | 01 | 21.5 74.5 31.3 | 80.5 | cornice of the front block = 24.5; tops of the statues on the front = 13
+great_market_hall | 01 | 8 91.5 49 | 87 | eaves of the side wings = 56; ridge of the side wings = 45; top of the main gable without the ornament = 24; top of the ornament = 14
+national_museum | 03 | 30.5 68 37 | 64 | floor of the portico = 58.5; top of the columns = 35; top of the pediment = 24.5
+promenade_hotels | 01 | 8.5 84.5 114 | 51 | InterContinental: main roof edge = 19; top block = 12.5
+promenade_hotels | 04 | 7 61 127 | 56 | Marriott: roof of the low part = 51; main roof edge = 33; top block with the name = 27
+sandor_palace | 01 | 14 82.5 42 | 62 | main cornice = 29; top of the pediment = 19
+sandor_palace | 01 | 14 82.5 46.5 | 62 | ridge of the hipped roof = 14.5
+national_archives | 01 | 14 75.5 64 | 72 | eaves = 40.5; ridge of the main roof = 28
+national_archives | 01 | 14 75.5 56 | 74 | tops of the two big gables = 15.5; tip of the roof of the end block = 13
+palace_of_justice | 01 | 35.5 66.5 45.7 | 81.5 | top of the pediment = 42.5; top of the chariot group = 27; tops of the two towers (mean) = 18.75
+palace_of_justice | 01 | 35.5 66.5 41.5 | 82 | cornice of the wings = 46.5
+riding_hall | 02 | 46.5 77.5 20.4 | 73.5 | main cornice = 46.5; top of the round gable = 36.5; ridge = 26.5
+riding_hall | 09 | 13 87 37 | 66.5 | Main Guard: main cornice = 35.5; stone railing on the roof = 29.5; tops of the figures = 25
+st_anne_church | 01 | y 5.5 89.5 55 | 89.5 | lower main cornice = 62; upper cornice, foot of the towers = 46; top of the tower walls under the green helmets = 30
+nyugati_station | 01 | 7 94 87 | 69 | cornice of the brick corner blocks = 37; tip of the glass gable of the hall = 21; tops of the four tower domes = 18; tips of their needles = 8
+museum_fine_arts | 01 | 19.5 83 31 | 91 | floor of the portico = 79.5; top of the columns = 33.5; tip of the pediment = 10
+museum_fine_arts | 01 | 19.5 83 37 | 91 | stone railing on the roofs beside the portico = 44
+szechenyi_bath | 04 | 18.5 79 79 | 82 | cornice of the side pavilions = 62; tops of the side domes = 49; tips of the side domes = 35; cornice under the middle dome = 55
+szechenyi_bath | 04 | 18.5 79 84 | 82 | top of the middle dome = 38; tip of its lantern = 21
+castle_garden_bazaar | 02 | 6 85 25 | 90 | gate pavilion: railing of the terrace = 42; roof edge = 17; tops of the two small domes = 4
+corvinus | 01 | 3.5 96 169 | 61 | stone railing on the roofs of the long wings = 47.5; eaves of the corner pavilions = 45; tops of the corner roofs = 40.5; stone railing of the middle block = 42.5
+batthyany_market | 01 | 9.5 94 46 | 72 | cornice of the wings = 36; tip of the gable = 11; shoulders of the gable = 20.5
+mucsarnok | 03 | 14.5 88 23.5 | 98 | floor of the portico = 92.5; top of the columns = 47; tip of the pediment = 16
+ice_rink | 01 | 15.5 85.5 40 | 74 | eaves of the side blocks = 53; cornice of the middle block = 48; top of the large dome = 17; tops of the two small domes = 38.5
+papp_laszlo_arena | 02 | 0.5 99.8 168 | 71 | top of the shell = 30
+zeneakademia | 01 | 16 82 26 | 95 | main cornice = 17.5; top of the attic with the name = 5; edge of the glass canopy over the door = 72
+carmelite_monastery | 02 | 20.5 79.5 20 | 58 | main cornice = 22; tip of the hipped roof = 9.5; floor of the balcony = 48
+bme_main | 04 | 34.5 62.5 58 | 80 | eaves of the long wings = 55; cornice of the middle block = 53; ridge of the middle roof = 45; tips of the two pointed towers = 40.5; tops of the corner roofs = 48
+madach_houses | 06 | 14 80.5 33 | 63 | roof edge of the corner blocks = 11; top of the stone arcade = 50.5
+balna | 04 | 41.5 97 66 | 66.5 | eaves of the brick halls = 57.5; ridge of the brick halls = 51; top of the glass body = 42
+fishermans_bastion | 04 | 13 70.5 28.5 | 75 | walkway on the arcades = 57.5; tip of the small tower at the north-west end = 22; tip of the turret beside the big tower = 15.5; tip of the big north tower = 6.5
+obuda_gasworks | 01 | 67.5 83 13.6 | 86 | lower edge of the head of the slim tower = 37; tip of the slim tower = 7.5
+obuda_gasworks | 01 | 43 64 20 | 87 | cornice of the thick towers = 48; tip of the front thick tower = 27
+finance_ministry | 02 | 28 72.5 52 | 62.5 | eaves of the wings = 36.5; tips of the corner roofs = 29; top of the middle block = 28; tips of the two slender turrets = 16
+szilagyi_church | 03 | y 6 89 62 | 89 | tip of the gable of the nave = 49.5; foot of the spire = 25
+geological_institute | 01 | 10 94.5 50 | 92 | eaves = 38; ridge of the blue roof = 19; tips of the gables = 14
+rudas_bath | 01 | 37 48.5 12.5 | 59 | eaves of the middle block (scale from the coach in front) = 45; top of the middle block = 38; eaves of the side wings = 48
+memorial_1956 | 03 | 2 78 31 | 84 | top of the steel wedge = 42
+buda_castle | 01 | 19 65.25 131 | 58.5 | cornice of the two big blocks, above the river terrace = 44; ridge of the big blocks = 39.5; foot of the drum = 41.5; crown of the dome = 24; tip of the lantern = 19.5
