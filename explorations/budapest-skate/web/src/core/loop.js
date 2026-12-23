@@ -6,6 +6,7 @@ import { guessTier, TIERS } from './settings.js';
 import { DEG, lerp, smooth, clamp } from './math.js';
 import { sunPosition } from '../render/atmosphere.js';
 import { FEATURES } from '../features.js';
+import { Input } from './input.js';
 
 export class Game {
   constructor(canvas, options = {}) {
@@ -19,8 +20,9 @@ export class Game {
     this.renderer = new Renderer(this, options.tier in TIERS ? options.tier : guessTier(this.gpu.renderer, navigator.hardwareConcurrency, touch));
     this.sky = new Sky(this);
     this.handlers = {};
+    this.input = new Input(this);
     this.mode = 'explore';                                         // 'title', 'play', 'explore'
-    this.features = FEATURES.map((F) => new F(this));
+    this.features = (options.features ?? FEATURES).map((F) => new F(this));
     for (const f of this.features) this[f.name] = f;
     this.isReady = false;
   }
@@ -64,17 +66,18 @@ export class Game {
   frame(dt) {
     this.time += dt; this.dt = dt;
     this.updateWorld(dt);
+    this.input.update(dt);
     for (const f of this.features) f.update?.(this, dt);
     this.basis();
     this.renderer.resize(this.gpu.canvas.clientWidth, this.gpu.canvas.clientHeight, this.tool ? 1 : Math.min(devicePixelRatio, 2));
-    if (this.renderer.light !== undefined || this.sky.state) this.renderer.frame(dt);
+    if (this.renderer.light !== undefined || this.sky.state) { this.gpu.timeStart(); this.renderer.frame(dt); this.gpu.timeEnd(); }
   }
 
   run() {
     let last = performance.now();
     const tick = (t) => {
       const ms = t - last; last = t;
-      this.renderer.control.frame(ms);
+      this.renderer.control.frame(ms, this.gpu.ms);
       this.frame(clamp(ms / 1000, 0.001, 0.05));
       this.raf = requestAnimationFrame(tick);
     };

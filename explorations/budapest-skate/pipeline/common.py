@@ -48,8 +48,8 @@ def districts():
 
 @lru_cache(maxsize=1)
 def core():
-    """The playable area as one polygon in local metres."""
-    return shapely.union_all([g for name, g in districts() if name.split()[0] in CORE_DISTRICTS])
+    """The playable area as one polygon in local metres. Margaret Island has belonged to no district since 2013, so it is a hole in their union: filled here."""
+    return shapely.Polygon(shapely.union_all([g for name, g in districts() if name.split()[0] in CORE_DISTRICTS]).exterior)
 
 
 @lru_cache(maxsize=1)

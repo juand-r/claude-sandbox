@@ -1,5 +1,6 @@
 // First version of the city's surface shaders: walls, roofs, ground.  Each has a full version and one that only writes depth.
 import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
+import { WATER } from '../render/water.js';
 
 export const UNITS = '#define XY 0.02\n#define CM 0.01\n';
 
@@ -66,7 +67,7 @@ void main() {
   vec3 glass = mix(vec3(0.02, 0.025, 0.03), vec3(0.32, 0.3, 0.27), step(0.62, r) * 0.6);
   float bar = smoothstep(px, 0.0, min(abs(bx), abs(fy - sill - wh * 0.68)) - 0.035);
   s.albedo = mix(s.albedo, mix(glass, frame, bar), win); s.rough = mix(s.rough, mix(0.08, 0.5, bar), win);
-  if (win * (1.0 - bar) > 0.5) { s.model = MODEL_GLASS; s.glow = vec3(1.0, 0.72, 0.4) * uNight.z * 220.0 * step(1.0 - uNight.y * 0.5, hashU(vA.w * 7u ^ uint(int(floor(u / w)) * 131 + int(fl) * 17))); }
+  if (win * (1.0 - bar) > 0.5) { s.model = MODEL_GLASS; s.glow = vec3(1.0, 0.72, 0.4) * uNight.z * 0.8 * step(1.0 - uNight.y * 0.5, hashU(vA.w * 7u ^ uint(int(floor(u / w)) * 131 + int(fl) * 17))); }
   s.sky = mix(skyVis(vP.xz + vN.xz * 3.0), 1.0, smoothstep(0.0, 1.0, saturate(v / max(top, 3.0))));
   s.ao = mix(0.75, 1.0, smoothstep(0.0, 1.5, v));
   writeSurface(s);
@@ -120,7 +121,8 @@ void main() {
 }`;
 export const groundFs = (G) => `${COMMON}${GBUFFER_OUT}
 in vec3 vP; in vec3 vN; flat in float vLayer; flat in uvec3 vK;
-${SKYVIS}
+${SKYVIS}${WATER}
+uniform vec2 uCentre;                                              // of the region, in the world
 ${Object.entries(G).map(([k, v]) => `#define G_${k.toUpperCase()} ${v}`).join('\n')}
 void main() {
   Surface s = surface(); s.normal = normalize(vN); int k = int(vK.x); vec2 p = vP.xz; float n = vnoise(p * 0.21) * 0.6 + vnoise(p * 1.7) * 0.4, fine = vnoise(p * 23.0);
@@ -131,8 +133,9 @@ void main() {
   else if (k == G_QUAY) c = vec3(0.3, 0.28, 0.25);
   else if (k == G_SETTS) c = vec3(0.13, 0.125, 0.12) * (0.7 + 0.6 * fine);
   else if (k == G_GRASS || k == G_FOREST || k == G_SCRUB || k == G_GARDEN || k == G_CEMETERY) c = mix(vec3(0.055, 0.085, 0.02), vec3(0.1, 0.115, 0.04), n) * (0.7 + 0.6 * fine);
-  else if (k == G_WATER || k == G_BED) { c = vec3(0.03, 0.035, 0.025); s.rough = 0.1; }
+  else if (k == G_WATER || k == G_BED) c = vec3(0.03, 0.035, 0.025);
   else c = vec3(0.17, 0.155, 0.125) * (0.75 + 0.5 * n);
-  s.albedo = c; s.rough = k == G_WATER ? 0.08 : 0.9; s.sky = skyVis(p);
+  s.albedo = c; s.rough = 0.9; s.sky = skyVis(p);
+  if (k == G_WATER && s.normal.y > 0.9) water(s, p + uCentre, length(fwidth(p)));
   writeSurface(s);
 }`;

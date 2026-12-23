@@ -24,6 +24,7 @@ Python: `/home/user/budapest-raw/venv/bin/python`. New packages go into `REPO/pi
 ## Area
 
 - **core**: union of today's districts I, II, III, V, VI, VII, VIII, IX, X, XI, XII, XIII, XIV.
+  Margaret Island belongs to no district and is added (`common.core()` fills the hole).
   Bounds e -8664..13673, n -7797..12475. Full detail, playable.
 - **outer**: everything else within 3 km of the core. Backdrop only.
 - `RAW/districts.pkl`: list of (name, WKB in lon/lat). Core names start with "I.", "II.", "III.", "V." ... "XIV.".
@@ -69,7 +70,7 @@ List of dicts, one for each building or building part that is drawn:
 | `color`, `roof_color` | `#rrggbb` when the source gives one, else None |
 | `use` | `apartments house office retail public church industrial garage hotel transport sport other` |
 | `name`, `street`, `number` | strings or None |
-| `landmark` | key of the landmark whose hand-made model replaces this building, else None |
+| `landmark` | key of the landmark this building belongs to, else None. Only information: the packer drops what a finished model lists in `replaces` (docs/LANDMARK_KIT.md) |
 
 Style codes: `eclectic` (apartment house 1860-1914), `secession` (Art Nouveau), `baroque` (18th and early 19th century,
 low: Castle, Vizivaros, old Obuda), `modern30` (1920-1945), `socreal` (1945-1960), `slab60` (1960-1990, not panel),

@@ -1,0 +1,112 @@
+// Street lamps as light: a picture of the light on the ground around the camera (2 m cells, made in the region worker, see lampmap.js), a coarse one of the whole city,
+// and every lamp as a point of light that can be seen from far away.  The lamps themselves (posts, arms, glass) are drawn by the street furniture.
+// Data: far/lamps.bin, made by pipeline/pack_lamps.py.
+import { COMMON } from '../core/glsl.js';
+import { load } from '../core/container.js';
+import { boxVisible } from '../core/math.js';
+import { DATA } from './city.js';
+
+const REGION = 1024, MAP = 512, CORNER = [-13312, -14336], RECORD = 12;             // cells of a region in the fine map; corner of the lamp grid (x, z); bytes of a lamp
+const UNIT_NEAR = 10, UNIT_FAR = 11;                               // flat pictures beside the arrays that other programs keep there
+const NEIGHBOURS = 34;                                             // lamps this near to a region light it too
+const LUX = 4 / 133000 / Math.PI;                                  // light of 1 lux as radiance of a white surface, in the units of the sky; four times too bright on purpose:
+                                                                   // the eye sees lit streets and lit windows at once, one exposure would lose one of them
+
+export const LAMP_GLSL = `
+uniform sampler2D tLampNear, tLampFar; uniform vec4 uLampNear, uLampFar; uniform float uLux;       // corner x, z and 1 / size of the fine map; corner and 1 / size of the coarse one
+vec3 lampColor(float tint) {                                       // luminance 1: sodium, warm white, neutral white
+  return tint < 0.5 ? mix(vec3(1.72, 0.86, 0.22), vec3(1.34, 0.95, 0.52), tint * 2.0) : mix(vec3(1.34, 0.95, 0.52), vec3(1.10, 0.98, 0.86), tint * 2.0 - 1.0);
+}
+vec3 lampLight(vec3 world, vec3 n) {                               // what a white surface sends back, with exposure
+  if (uLux <= 0.0) return vec3(0.0);
+  vec4 f = texture(tLampFar, (world.xz - uLampFar.xy) * uLampFar.zw); vec2 a = (world.xz - uLampNear.xy) * uLampNear.z; vec2 flux; float e = f.r * f.r * 80.0, tint = 0.3 + 0.4 * vnoise(world.xz / 420.0);
+  flux = n.xz * e * 0.6;
+  if (all(greaterThan(a, vec2(0.001))) && all(lessThan(a, vec2(0.999)))) { vec4 t = texture(tLampNear, a); e = t.r * t.r * 80.0; vec2 q = (t.gb - 0.50196) * 2.008; flux = q * abs(q) * 40.0; tint = t.a; }
+  float h = world.y - (95.0 + f.g * 357.0), low = 1.0 - smoothstep(5.0, 10.0, h);                                  // above the lamps it is dark, but for what the street throws back
+  return lampColor(tint) * uLux * (e * max(n.y, 0.0) * low + max(dot(flux, n.xz), 0.0) * low + e * (0.15 - 0.09 * n.y) * exp(-max(h, 0.0) / 9.0));
+}
+`;
+
+const POINT_VS = `${COMMON}
+in uvec2 aXz; in uvec4 aMore; in uvec4 aKind;                      // half metres; fractions of x and z, altitude (low, high byte); height, kind, 100 lumen, tint
+uniform vec3 uCorner; uniform vec2 uSize;                          // corner of the grid minus the origin of the view; height of the picture in pixels, pixels per metre at 1 m
+flat out vec3 vC;
+${LAMP_GLSL.slice(LAMP_GLSL.indexOf('vec3 lampColor'), LAMP_GLSL.indexOf('vec3 lampLight'))}
+void main() {
+  vec3 p = vec3(vec2(aXz) * 0.5 + vec2(aMore.xy) / 512.0, float(aMore.z | (aMore.w << 8u)) * 0.1).xzy + uCorner; float d = length(p), k = uFog.y, h0 = max(uCam.y - uFog.z, 0.0), x = k * p.y;
+  gl_Position = vVP * vec4(p, 1.0);
+  float size = clamp(0.42 * uSize.y / d, 1.5, 28.0); gl_PointSize = size;
+  // candela spread over the area of the point: far lamps get dimmer but not smaller than a pixel and a half
+  float cd = float(aKind.z) * 100.0 * 0.12, area = sq(size / uSize.y) * 0.785, od = uFog.x * d * exp(-k * h0) * (abs(x) > 1e-3 ? (1.0 - exp(-x)) / x : 1.0);
+  vC = lampColor(float(aKind.w) * 0.5) * min(cd / area / 133000.0 * uMisc.z, 40.0) * uNight.x * exp(-od) * smoothstep(8.0, 40.0, d);
+}`;
+const POINT_FS = `${COMMON}
+flat in vec3 vC; layout(location = 0) out vec4 o;
+void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; o = vec4(vC * sq(max(0.0, 1.0 - dot(q, q))) * 1.3, 0.0); }`;
+
+export class Lamps {
+  name = 'lamps'; glsl = LAMP_GLSL;
+
+  constructor(g) { this.g = g; g.renderer.hooks.light.lamps = this; this.window = null; }
+
+  async init(g) {
+    const { gpu } = g, gl = gpu.gl, { meta, arrays } = await load(DATA + 'far/lamps.bin');
+    this.records = arrays.lamp; this.cells = new Map(meta.cells.map(([rx, rn, first, count]) => [rx + ',' + rn, { rx, rn, first, count }]));
+    const u8 = new Uint8Array(arrays.lamp.buffer, arrays.lamp.byteOffset, arrays.lamp.byteLength), vb = gpu.buffer(u8);
+    this.vao = gpu.vao([{ loc: 0, size: 2, type: gl.UNSIGNED_SHORT, integer: true, stride: RECORD, buffer: vb }, { loc: 1, size: 4, type: gl.UNSIGNED_BYTE, integer: true, stride: RECORD, offset: 4, buffer: vb }, { loc: 2, size: 4, type: gl.UNSIGNED_BYTE, integer: true, stride: RECORD, offset: 8, buffer: vb }]);
+    this.night = arrays.night; this.size = [meta.nx, meta.ny];
+    this.near = gpu.texture({ format: gl.RGBA8, w: MAP * 2, h: MAP * 2 }); this.far = gpu.texture({ format: gl.RG8, w: meta.nx, h: meta.ny });
+    this.dark = new Uint8Array(MAP * MAP * 4).map((_, i) => [0, 128, 128, 100][i % 4]);
+    this.prog = gpu.program('lampPoints', POINT_VS, POINT_FS, { attribs: { aXz: 0, aMore: 1, aKind: 2 } });
+    g.city.listeners.push(() => { this.window = null; });          // a new region may belong into the fine map
+  }
+
+  // Lamps that light a region, for its worker: x, z from its centre, height, lumen / 100, tint.
+  of(rx, rn) {
+    const cx = (rx + 0.5) * REGION, cz = -(rn + 0.5) * REGION, R = this.records, B = new Uint8Array(R.buffer, R.byteOffset, R.byteLength), out = [], half = REGION / 2 + NEIGHBOURS;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const c = this.cells.get(rx + i + ',' + (rn + j)); if (!c) continue;
+      for (let k = c.first; k < c.first + c.count; k++) {
+        const b = k * RECORD, x = R[k * 6] * 0.5 + B[b + 4] / 512 + CORNER[0] - cx, z = R[k * 6 + 1] * 0.5 + B[b + 5] / 512 + CORNER[1] - cz;
+        if (Math.abs(x) < half && Math.abs(z) < half) out.push(x, z, B[b + 8] * 0.1, B[b + 10], B[b + 11]);
+      }
+    }
+    return new Float32Array(out);
+  }
+
+  prepare(g) {
+    const { gpu } = g, gl = gpu.gl;
+    if (!this.ground && g.far.heights) {                           // the coarse map needs the altitude of the streets to know how high above them a wall is
+      const [nx, ny] = this.size, rg = new Uint8Array(nx * ny * 2); if (nx !== g.far.nx || ny !== g.far.ny) throw new Error('lamps.bin and far.bin have different grids');
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const o = (ny - 1 - j) * nx + i, a = j * nx + i; rg[o * 2] = this.night[a]; rg[o * 2 + 1] = Math.max(0, Math.min(255, (g.far.heights[a] * 0.1 - 95) / 1.4)); }
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.far.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, nx, ny, gl.RG, gl.UNSIGNED_BYTE, rg);
+      this.ground = true;
+    }
+    // the fine map shows the four regions around the nearest corner of the region grid
+    const i0 = Math.round(g.cam.pos[0] / REGION) - 1, j0 = Math.round(g.cam.pos[2] / REGION) - 1, w = i0 + ',' + j0; if (w === this.window || g.night <= 0) return;
+    this.window = w; this.corner = [i0 * REGION, j0 * REGION]; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.near.t);
+    for (let k = 0; k < 4; k++) { const i = k & 1, j = k >> 1, r = g.city.regions.get(i0 + i + ',' + (-(j0 + j) - 1)); gl.texSubImage2D(gl.TEXTURE_2D, 0, i * MAP, j * MAP, MAP, MAP, gl.RGBA, gl.UNSIGNED_BYTE, r?.lampMap ?? this.dark); }
+  }
+
+  bind(u, r) {                                                     // for the light pass
+    const { gpu, far } = this.g, gl = gpu.gl, m = far.meta, step = m.step, [nx, ny] = this.size;
+    gpu.bind(UNIT_NEAR, this.near); gl.uniform1i(u.tLampNear, UNIT_NEAR); gpu.bind(UNIT_FAR, this.far); gl.uniform1i(u.tLampFar, UNIT_FAR);
+    gl.uniform4f(u.uLampNear, ...(this.corner ?? [1e9, 1e9]), 1 / (2 * REGION), 0);
+    gl.uniform4f(u.uLampFar, m.origin[0] - step / 2, -(m.origin[1] + (ny - 1) * step) - step / 2, 1 / (nx * step), 1 / (ny * step));
+    gl.uniform1f(u.uLux, LUX * this.g.night * r.g.sky.exposure);
+  }
+
+  drawAfter(g, view) {
+    if (g.night <= 0.01) return;
+    const { gpu } = g, gl = gpu.gl, o = view.origin, first = [], count = []; let n = 0;
+    for (const c of this.cells.values()) {
+      const x = c.rx * REGION - o[0], z = -(c.rn + 1) * REGION - o[2]; if (!boxVisible(view.planes, x - 4, 90 - o[1], z - 4, x + REGION + 4, 560 - o[1], z + REGION + 4)) continue;
+      first.push(c.first); count.push(c.count); n += c.count;
+    }
+    if (!n) return;
+    const u = gpu.use(this.prog), r = g.renderer; gl.uniform3f(u.uCorner, CORNER[0] - o[0], -o[1], CORNER[1] - o[2]); gl.uniform2f(u.uSize, r.h, r.h / (2 * Math.tan(g.cam.fov / 2)));
+    gl.bindVertexArray(this.vao);
+    if (gpu.ext.multi) gpu.ext.multi.multiDrawArraysWEBGL(gl.POINTS, first, 0, count, 0, first.length); else first.forEach((f, i) => gl.drawArrays(gl.POINTS, f, count[i]));
+    gpu.stats.draws++; gl.bindVertexArray(null);
+  }
+}
