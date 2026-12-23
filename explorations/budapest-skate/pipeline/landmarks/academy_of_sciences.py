@@ -2,7 +2,7 @@
 
     python landmarks/academy_of_sciences.py             writes web/data/landmarks/academy_of_sciences.bin and .json
 
-Frame: origin in the middle of the building, -y = Szechenyi Istvan ter (compass 171.2 degrees), -x = the Danube, z = 0 is 105.2 m above the sea.
+Frame: origin in the middle of the building, -y = Szechenyi Istvan ter (compass 171.2 degrees), -x = the Danube, z = 0 is 104.45 m above the sea.
 
 Sources. Outline: OpenStreetMap r11772. Heights and axes: photograph 01 with a solved camera (15 points, error below 0.4 m): ledge of the ground floor 5.4, cornice of the
 middle storey 18.5, cornice of the block 28.0, its railing 30.0; wings: ledges 5.4 and 11.9, cornice 18.7, railing 20.5 m. Middle block: five axes of 6 m, wings four axes of
@@ -19,9 +19,9 @@ from shapely.geometry import Polygon, box as B
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import arched, round_  # noqa: E402
-from shared_lipotvaros import balusters, corbels, gate_rim, hood, panel, plate2, poly_face, stamp, write  # noqa: E402
+from shared_lipotvaros import balusters, corbels, gate_rim, hood, panel, plate2, poly_face, stamp, sweep, write  # noqa: E402
 
-E, N, FRONT, GROUND = 470.75, 373.30, 171.2, 105.2
+E, N, FRONT, GROUND = 470.75, 373.30, 171.2, 104.45
 
 LW, LE, YW = -30.8, 33.1, -21.15                                      # front of the wings: west corner, east corner, y
 MW, ME, YM = -14.8, 17.1, -29.3                                       # middle block
@@ -89,7 +89,7 @@ def flat_pillar(k):
     """Pilasters between two axes of the wings, both upper storeys."""
     with k.use("trim"):
         for z0, z1 in ((L1 + 0.15, 11.2), (L2 + 0.15, LC - 1.75)):
-            k.box(0.55, 0.16, z1 - z0, 0, -0.08, z0)
+            k.box(0.55, 0.16, z1 - z0, 0, -0.08, z0, bottom=True)
             if k.lod == 0:
                 k.box(0.72, 0.26, 0.42, 0, -0.13, z1 - 0.42, bottom=True)
 
@@ -100,7 +100,7 @@ CORN = [(0, 0), (0.1, 0.05), (0.1, 0.35), (0.2, 0.45), (0.25, 1.05), (0.85, 1.12
 def crown(k, path, z, closed=False, step=0.85):
     """Main cornice with its row of long brackets, 1.7 m high."""
     with k.use("trim"):
-        k.sweep(CORN if k.lod == 0 else [(0, 0), (0.25, 1.0), (0.95, 1.15), (1.0, 1.6), (0, 1.7)], path, closed, z)
+        sweep(k, CORN if k.lod == 0 else [(0, 0), (0.25, 1.0), (0.95, 1.15), (1.0, 1.6), (0, 1.7)], path, closed, z)
         P = list(path) + ([path[0]] if closed else [])
         for a, b in zip(P[:-1], P[1:]):
             with k.along(a, b) as L, k.at(L / 2, -0.2):
@@ -109,7 +109,7 @@ def crown(k, path, z, closed=False, step=0.85):
 
 def band(k, path, z, closed=False, out=0.28):
     with k.use("trim"):
-        k.sweep([(0, -0.35), (out * 0.5, -0.22), (out, -0.15), (out, 0.0), (0, 0.08)], path, closed, z)
+        sweep(k, [(0, -0.35), (out * 0.5, -0.22), (out, -0.15), (out, 0.0), (0, 0.08)], path, closed, z)
 
 
 def rail(k, a, b, z, h, post):
@@ -275,7 +275,7 @@ def middle_block(k):
     ring = [(MW, YM), (ME, YM), (ME, -8.0), (MW, -8.0)]
     band(k, [(MW, YW), (MW, YM), (ME, YM), (ME, YW)], L1)
     with k.use("trim"):                                               # beam with the inscription
-        k.sweep([(0.1, 0), (0.1, 0.55), (0.22, 0.6), (0.18, 1.35), (0.6, 1.6), (0.7, 1.85), (0, 1.95)], [(MW, YW), (MW, YM), (ME, YM), (ME, YW)], False, CAPS)
+        sweep(k, [(0.1, 0), (0.1, 0.55), (0.22, 0.6), (0.18, 1.35), (0.6, 1.6), (0.7, 1.85), (0, 1.95)], [(MW, YW), (MW, YM), (ME, YM), (ME, YW)], False, CAPS)
     crown(k, ring, TOP - 1.7, True, 0.9)
     for a, b in zip(ring, ring[1:] + ring[:1]):
         rail(k, a, b, TOP, RAIL - TOP, 5.98 if abs(a[1] - b[1]) < 1 else 5.3)
@@ -315,15 +315,15 @@ def build(k):
         band(k, path, L1); band(k, path, L2)
         crown(k, path, LC - 1.7)
         with k.use("plinth"):
-            k.sweep([(0.16, -1.0), (0.16, 0.7), (0, 0.8)], path, False)
+            sweep(k, [(0.16, -1.0), (0.16, 0.7), (0, 0.8)], path, False)
         for a, b in zip(path[:-1], path[1:]):
             rail(k, a, b, LC, LR - LC, 3.5)
     with k.use("plinth"):
-        k.sweep([(0.16, -1.0), (0.16, 0.7), (0, 0.8)], [(MW, YW), (MW, YM), (ME, YM), (ME, YW)], False)
+        sweep(k, [(0.16, -1.0), (0.16, 0.7), (0, 0.8)], [(MW, YW), (MW, YM), (ME, YM), (ME, YW)], False)
     for x, y, yaw in ((LW, YW, -45), (LE, YW, 45)):                   # corners: pair of statues, vase on the railing
         with k.at(x, y, yaw=yaw):
             with k.use("trim"):
-                k.box(1.7, 0.9, 1.35, 0, 0.1, L2)
+                k.box(1.7, 0.9, 1.35, 0, 0.1, L2, bottom=True)
             for s in (-1, 1):
                 with k.at(s * 0.45, -0.1, L2 + 1.35):
                     stamp(k, standing, 2.7, "robe")
@@ -337,7 +337,7 @@ def build(k):
     for a, b in zip(ring[:-1], ring[1:]):
         with k.along(a, b) as L:
             with k.use("plaster"):
-                k.wall(L, LC + 0.05)
+                k.wall(L, LC + 0.12)
             if k.lod < 2 and L > 2.5:
                 n = max(1, int(L / 3.6))
                 with k.use("glass"):

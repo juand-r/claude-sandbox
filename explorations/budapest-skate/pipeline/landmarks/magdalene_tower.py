@@ -1,7 +1,7 @@
 """Mary Magdalene Tower (Maria Magdolna-torony) on Kapisztran ter: tower of the Gothic Franciscan and later Hungarian parish church (13th to 15th century), whose nave was pulled down
 after 1945; restored 1950-1952. With the ruin walls, the rebuilt choir window that stands alone, the classical porch and the two low side rooms.
 
-Frame: -y looks to Uri utca (compass 223.2); the church lay behind the tower, towards +y. z = 0 is the ground before the porch, 162.0 m above the sea.
+Frame: -y looks to Uri utca (compass 223.2); the church lay behind the tower, towards +y. z = 0 is the ground before the porch, 162.9 m above the sea (final terrain, in the middle of the plot).
 Looked up: outlines of tower, porch and side rooms, tower 50 m (OpenStreetMap; taken as the height of the ball, the rod above it comes on top).
 From photographs 01 and 04 with the camera height at 1.6 m: top of the square part 23.5, string 29.9, eaves 38, windows; from photograph 11: standing window 11.4 m.
 Guessed: the south-east side of the tower, thickness and height of the ruin walls (about knee to hip height), their line is read off the plan of the site.
@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kit.kit import export, preview  # noqa: E402
 from shared_4 import buttress, circle, doorway, lancet, light_weight, pierced, relief, rim, sheet, slab, sloped, splay, string, tracery_holes  # noqa: E402
 
-E, N, FRONT, GROUND = -839.69, 668.42, 223.2, 162.0
+E, N, FRONT, GROUND = -839.69, 668.42, 223.2, 162.9
 C, A, B = (0.8, -21.0), 4.4, 4.2                     # axis, half width of the square part, inner radius of the octagon
 SQUARE, STRING, EAVES = 23.5, 29.9, 37.0
 LOW = -1.2
@@ -352,6 +352,7 @@ def build(k):
     church(k); lights(k)
 
 
+PLOT = [(-14, -33), (13, -33), (13.5, 13), (8.5, 30), (3, 32), (-8, 31.5), (-14.5, 28)]          # levelled: tower and ruin garden
 VIEWS = {"B01": ((-6.5, 9, 1.7), (0.2, -20, 20.5), 70), "S04": ((-30, -48, 1.7), (-1, -21, 20), 66), "P07": ((-9, -46, 1.7), (2, -26, 11), 72), "W08": ((-2.5, 14, 1.7), (0.6, 30, 4.6), 52), "AIR": ((-60, -60, 60), (0, -5, 12), 45)}
 
 if __name__ == "__main__":
@@ -359,4 +360,4 @@ if __name__ == "__main__":
         preview(build, sys.argv[2], [VIEWS[v] for v in sys.argv[3:] or VIEWS], (420, 520))
     else:
         light_weight()
-        export("magdalene_tower", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["w250071203"], info={"name": "Mary Magdalene Tower", "local": "Mária Magdolna-torony", "year": 1470, "by": "unknown"})
+        export("magdalene_tower", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["w250071203"], pads=[(PLOT, 0.0)], info={"name": "Mary Magdalene Tower", "local": "Mária Magdolna-torony", "year": 1470, "by": "unknown"})

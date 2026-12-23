@@ -4,11 +4,14 @@ What this step makes: the height of the bare ground for the whole city, without 
 
 - `BUILD/terrain.npz`: 8 m grid, `h` (ground, and the river bed under water) and `water` (surface of the water, NaN on land).
 - `BUILD/terrain_far.npz`: 120 m grid, 60 km x 60 km, for the hills on the horizon.
+- `BUILD/terrain_strips.pkl`: 3,082 exact height profiles of the ways at bridges, which the 8 m grid cannot show.
 - `pipeline/terrain.py`: `height(e, n)` and `water_level(e, n)` for arrays of points.
 - Extra files that others may use, in `BUILD/terrain_cache`: `roads_z.pkl` (every street, path and track with its own height along the middle
   line and its half width), `edges.pkl` (all walls, quays, cliffs and shores as lines).
 
 Rebuild everything with `python pipeline/terrain_build.py`. A name as argument starts at a later step, for example `terrain_build.py water`.
+The step for the streets needs the list of bridges `BUILD/ground_cache/decks.pkl`, which `ground_decks.py` makes without the terrain.
+Heights that were set by hand are in `pipeline/terrain_extra.json`, each with its reason.
 
 ## Sources
 
@@ -34,25 +37,137 @@ radar data. The national 1 m laser survey (Lechner centre) is sold, not free. Th
    the ground form a clear line. `terrain_laser.py` finds this line in 80 passes, which gives about 2 million ground points.
 2. `terrain_base.py` bends the satellite model until it runs through these points. Some points are on roofs or trucks, so each point has a probability to
    be ground, which is worked out again in every round. Where more than about one fifth of the ground is built over, the satellite model stands on the
-   roofs. There the low end of the laser points replaces it.
+   roofs. There the low end of the laser points replaces it. The banks of the Danube between n = -800 and n = 2000 have hardly any laser
+   points: none north of n = 200, and 62 points of 3 passes south of it. There the model rose to 110 to 115 m at the water, which is wrong. So the
+   script limits the ground there to 102 m on the lower quay and 105.5 m on the upper quay. These
+   limits come from the quays that the laser did see farther up and down the river: 101.4 to 102.3 m and 103.4 to 105.7 m.
 3. `terrain_water.py` reads the river level from the laser. The level itself changed by several metres between the passes, but the fall along the
    river was the same. The game uses this fall, set to 96.5 m at Vigado ter. Lakes have their own level.
 4. `terrain_roads.py` gives every street a smooth profile. Laser points on the street count most. Steps get the rise that their mapped number of
-   treads asks for. Lanes, pavements and tram tracks side by side get one level.
+   treads asks for. Lanes, pavements and tram tracks side by side get one level. Seven quay streets have a height set by hand. Two of them rest on laser
+   points nearby. Four lower quays near the Chain Bridge were set to 101.9 m like the measured ones, and a part of Bem rakpart to 105.0 m by estimate.
 5. The same script makes room under bridges. The satellites blur an embankment and the street beside it into one height. So the ends of the bridge must
    rise or the way below must sink until the clearance is there (4.9 m over a street, 6.2 m over a railway, plus 0.9 m for the bridge itself). The one
-   whose height is known less well moves more. The slopes near the bridge stay below 1.5 % for railways, 6 % for main streets and 10 % for others.
+   whose height is known less well moves more. The slopes near the bridge should stay below 1.5 % for railways, 6 % for main streets and 10 % for others.
+   The two ends of a bridge may not differ much in height either. This rule also holds for bridges over streams.
 6. `terrain_grid.py` makes the final 8 m grid. It adds a correction to the smooth surface. The correction bends like a thin plate which is cut along the
    mapped walls, quays and cliffs. Streets pull on it over their whole width, so they come out level from side to side. Beside a wall the blurred
    satellite model is hardly trusted. The two sides take their height from the ground farther away, from laser points and from streets.
+7. `terrain_strips.py` writes the height profiles at bridges. "approach" is the last 16 m or more of a way before a place where a bridge meets the
+   ground. "under" is a way that passes under a bridge, from 12 m before to 12 m after the crossing. A strip goes on until its height is that of the grid.
+   Use a strip inside its half width, with square ends. Where strips overlap, use the one whose middle line is nearest.
 
 An 8 m grid cannot hold a vertical wall. A wall becomes a steep slope one or two cells wide. The nodes in the water that are within 12 m of a quay wall
 keep the height of the quay, so that the quay is level up to its edge. So `h` is not the river bed there. Compare with `water` before you use `h` as a bed.
 
 ## Measured quality
 
-@@QUALITY@@
+All numbers are for the files of 23 December 2026, 03:22 UTC, unless the text says something else.
+
+### Laser passes that were left out
+
+This is the most independent test that we have. We left out 13 of 77 passes, made the smooth surface again without them, and compared it with their points on open
+ground (30,721 points). The test measures the smooth surface of step 2 on a 16 m grid. It does not measure the streets, the walls, or the limit at the banks.
+"Usual error" is half of the range that holds the middle 68 percent. Positive middle values mean that the laser is higher than the surface.
+
+| Where | This surface: middle, usual error (m) | GEDTM30 | GLO-30 |
+|---|---|---|---|
+| all open ground | -0.04, 0.80 | 0.40, 1.29 | -0.61, 2.07 |
+| plain, few houses (under 6 %) | -0.06, 0.56 | 0.64, 0.95 | -0.06, 1.86 |
+| plain, dense houses (over 25 %) | 0.07, 1.27 | -1.25, 2.47 | -2.14, 2.80 |
+| hills, few houses | 0.00, 1.48 | 0.43, 1.86 | -0.89, 4.24 |
+| next used laser point 0 to 30 m away | -0.07, 0.26 | 0.51, 1.15 | -0.48, 2.04 |
+| 30 to 80 m away | -0.11, 0.78 | 0.37, 1.34 | -0.88, 1.92 |
+| 80 to 150 m away | 0.03, 1.07 | 0.41, 1.19 | -0.66, 1.89 |
+| 150 to 300 m away | 0.12, 1.41 | 0.31, 1.31 | -0.66, 2.13 |
+
+The gain comes from the laser. Farther than 150 m from a laser point our surface is no better than GEDTM30.
+
+### Heights from maps and books
+
+| Place | Known (m) | Terrain (m) | Remark |
+|---|---|---|---|
+| Janos-hegy | 527 | 520.6 | 6.4 m too low |
+| Harmashatar-hegy | 495 | 488.7 | 6.3 m too low |
+| Gellert Hill | 235 | 229.8 at its highest node | At the mark in the map the grid has 221.1. The laser gives 230.0 near the statue |
+| Castle plateau, Trinity Square | 150 to 170 | 166.1 | |
+| Streets of inner Pest | 100 to 110 | 103.4 to 106.5 | the middle 90 percent of the street points |
+| Danube, usual level | 96 to 97 | 96.53 at the Chain Bridge | set by us to 96.5 at Vigado ter, so this is a choice and not a test |
+
+We also compared with all heights in OpenStreetMap. The numbers are terrain minus the height in the map: the middle, and the middle size of the difference.
+
+| Kind | Places | Terrain | GEDTM30 | GLO-30 |
+|---|---|---|---|---|
+| peaks, highest node within 24 m | 85 | -3.55, 4.82 | -4.23, 5.10 | 3.01, 4.11 |
+| survey points | 18 | -2.37, 4.49 | -3.41, 4.26 | 3.75, 5.55 |
+| saddles | 13 | 6.12, 8.50 | -1.04, 3.89 | 8.06, 8.06 |
+| cave entrances | 24 | 0.93, 6.85 | 1.56, 5.39 | 3.62, 5.73 |
+
+The peaks come out 3 to 4 m too low. A part of this is the 8 m grid, which cuts sharp tops, and a part is the satellite model. We do not know the shares. The largest
+error is -19 m, at Les-hegy. At the saddles our terrain is worse than GEDTM30. Some of the heights in the map are doubtful: at one saddle tagged 438 m the laser
+gives 450.4 m at a distance of 16 m. We checked only this one.
+
+80 points in the map were measured with satellite receivers. They all lie about 4.6 m above our terrain, and also 3.4 m above GEDTM30. We think that these points use another
+zero or include the height of the antenna. The reason: in the middle of 22 passes the laser sees the river at 96.7 m at Vigado ter, and its usual level is 96 to 97 m.
+A shift of 4.6 m would show there. But we did not compare single days with the gauge, so this is not proved. Without this common offset the usual error is
+0.89 m (GEDTM30 3.89, GLO-30 4.11) and the largest 4.3 m.
+
+### Streets
+
+Slopes of the 8 m grid along the middle line, in percent, sampled every 4 m, and the tilt from side to side.
+
+| Class | km | Along: middle | 90 % | 99 % | 99.9 % | largest | Across: middle | 90 % | 99 % |
+|---|---|---|---|---|---|---|---|---|---|
+| primary | 140 | 0.4 | 2.3 | 6.8 | 12.6 | 43 | 0.2 | 2.0 | 8.5 |
+| secondary | 167 | 0.4 | 2.4 | 7.4 | 11.0 | 31 | 0.1 | 1.7 | 9.7 |
+| tertiary | 284 | 0.7 | 5.5 | 11.2 | 15.3 | 33 | 0.2 | 2.0 | 7.4 |
+| residential | 1177 | 0.8 | 7.9 | 17.1 | 23.9 | 52 | 0.3 | 3.1 | 9.6 |
+| living street | 212 | 1.3 | 8.1 | 18.0 | 27.3 | 33 | 0.6 | 5.0 | 16.3 |
+| pedestrian | 82 | 0.3 | 1.6 | 6.8 | 16.7 | 37 | 0.2 | 2.1 | 13.8 |
+| service | 1073 | 0.6 | 5.0 | 18.4 | 28.4 | 57 | 0.6 | 4.5 | 16.7 |
+| footway | 1244 | 0.6 | 3.9 | 13.7 | 27.2 | 103 | 0.5 | 4.5 | 33.9 |
+| cycleway | 117 | 0.6 | 2.5 | 7.5 | 16.7 | 39 | 0.5 | 7.4 | 48.0 |
+| tram | 251 | 0.5 | 2.1 | 5.4 | 9.5 | 48 | 0.1 | 1.6 | 16.5 |
+| railway | 526 | 0.2 | 0.8 | 2.9 | 17.6 | 70 | 0.2 | 2.8 | 14.5 |
+
+6.6 km of ways are steeper than is usual for their class. The worst of them lie at the ends of bridges, where the grid cannot hold an embankment beside a street. There the
+strips replace the grid.
+
+The grid follows the street profiles closely: 96 percent of the street points in the core differ by less than 0.25 m, and 99 percent by less than 1 m.
+
+### Bridges
+
+Before the rule for bridges, 1,356 of 1,816 crossings had too little room, by 3.5 m in the middle case. After it, 2 lack more than 0.3 m, the worst 0.4 m. These numbers come from
+our own rule, so they show that the rule was met, not that the real bridges have this height.
+
+The slope along the finished bridge decks, made by `decks.py` with these files. A value of 9 at 90 % means that 90 percent of the ways are less steep than 9 percent.
+
+| Ways on bridges | Number | 50 % | 80 % | 90 % | 95 % | 99 % |
+|---|---|---|---|---|---|---|
+| railways and trams, core | 177 | 1.9 | 2.9 | 4.1 | 5.7 | 7.1 |
+| streets, core | 329 | 3.0 | 6.5 | 8.9 | 10.9 | 23.1 |
+| foot and cycle, core | 388 | 1.6 | 7.0 | 11.2 | 19.7 | 34.0 |
+| railways and trams, outside | 24 | 1.9 | 3.1 | 3.2 | 3.7 | 9.6 |
+| streets, outside | 92 | 3.6 | 6.3 | 8.4 | 12.3 | 26.4 |
+
+The aim was 95 percent of streets under 9 percent and 95 percent of railways under 3.5 percent. In the core neither aim is met.
+
+### Water
+
+The river level comes from 22 passes. Their common fall along the river agrees within 2 cm. The middle depth of the river bed is 4.4 m. The bed is invented: a flat
+trough 3 to 5 m deep, because no survey of it was free.
 
 ## What is still wrong
 
-@@WRONG@@
+- The banks between n = 200 and n = 2000 are not measured, and those from n = -800 to 200 hardly. The heights of the quays there are a rule (see step 2). They can be wrong by one or two metres. On 11 laser
+  points at the edge of this stretch the ground came out 1.4 m too low in the middle case.
+- Hilltops are 3 to 6 m too low, some by more than 10 m.
+- Some low mounds in the plain are probably not real. They rest on one or two laser points, which may be roofs or trucks. The clearest is at (3824, 40): 10 m high, no
+  street within 40 m. Others are at (4880, 2952), (3736, 2488) and (-1144, -3016).
+- 22 of 1,718 places where a bridge meets the ground are not in the street network. There the bridge starts from the grid and can be too steep.
+- Vaci ut at Vizafogo utca (2287, 4931) has a hump of about 3.5 m. The car ramp at the WestEnd shopping centre (1476, 1644) is far too steep, and the
+  ground under it is 3 m too low. Both come from the list of bridges and not from the terrain.
+- About 5 percent of the strips end more than 0.2 m away from the grid.
+- About 150 of 30,000 strip points lay inside another strip with another height, by up to 6 m, in the version of 02:54. This was not counted again.
+- 50 street points in the core lie below 97.5 m, on 36 ways. Those that we looked at are landing stages and paths at the water.
+- 865 nodes in the water keep the height of the quay, on purpose (see above).

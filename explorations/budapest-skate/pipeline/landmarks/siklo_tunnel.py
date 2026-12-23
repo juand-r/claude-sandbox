@@ -25,7 +25,8 @@ from shared_palace import common_materials, frame, publish, quad, ribbon, slab, 
 
 E, N, FRONT = -78.45, -14.06, 74.0
 site = Site(E, N, FRONT)
-GROUND = site.altitude()
+GROUND = 137.1                                                     # metres above the sea at z = 0 (upper pavement 156.3, road before the tunnel 114.2)
+SHIFT = site.altitude() - GROUND
 SQUARE, UPPER, ROAD, WEST = -22.6, 19.2, -22.9, -18.2                # lower square, upper square, road in the east gate, road in the west gate
 SLOPE = 0.4745
 Y0, Y1 = -45.3, 46.8                                                 # ends of the track
@@ -34,7 +35,7 @@ DECK = 4.75                                                          # footbridg
 
 
 def ground(x, y):
-    return float(site.ground(x, y))
+    return float(site.ground(x, y)) + SHIFT
 
 
 def tz(y):
