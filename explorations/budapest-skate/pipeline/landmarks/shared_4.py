@@ -88,17 +88,19 @@ def slab(k, poly, y0, y1):
         p = shapely.geometry.polygon.orient(p)
         sheet(k, p, y0); sheet(k, p, y1, back=True)
         rim(k, list(p.exterior.coords)[:-1], y0, y1, outward=True)
-        for ring in p.interiors:
-            rim(k, list(ring.coords)[:-1][::-1], y0, y1)
+        for ring in p.interiors:                                    # nobody bumps into the edge of a small hole
+            with k.nocollide() if Polygon(ring).area < 1.0 else contextlib.nullcontext():
+                rim(k, list(ring.coords)[:-1][::-1], y0, y1)
 
 
 def relief(k, poly, d):
     """Flat ornament on the wall y = 0 that stands out by d: like slab, but without the hidden back."""
-    for p in _parts(poly if isinstance(poly, shapely.Geometry) else Polygon(poly).buffer(0)):
-        p = shapely.geometry.polygon.orient(p)
-        sheet(k, p, -d); rim(k, list(p.exterior.coords)[:-1], -d, 0, outward=True)
-        for ring in p.interiors:
-            rim(k, list(ring.coords)[:-1][::-1], -d, 0)
+    with k.nocollide():
+        for p in _parts(poly if isinstance(poly, shapely.Geometry) else Polygon(poly).buffer(0)):
+            p = shapely.geometry.polygon.orient(p)
+            sheet(k, p, -d); rim(k, list(p.exterior.coords)[:-1], -d, 0, outward=True)
+            for ring in p.interiors:
+                rim(k, list(ring.coords)[:-1][::-1], -d, 0)
 
 
 def sloped(k, pts, t=0.08):
