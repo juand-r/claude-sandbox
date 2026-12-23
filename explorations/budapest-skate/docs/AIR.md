@@ -42,7 +42,8 @@ In shaders the same values stand in the uniform block `Frame`: `uWeather` (wet, 
 | `vec3 toneMap(vec3 c, float saturation)` | `TONE` from `core/glsl.js` | things drawn over the finished picture in `drawOver(g, r)` |
 
 **`Surface.bare` is the share of snow and standing water that is kept away**: 1 on tram rails, grates and cleared pavements, about 0.6 in wheel tracks, 0 elsewhere (the default).
-Rain and snow need nothing else from the surfaces; they use the normal, the sky visibility and the roughness.
+Rain and snow need nothing else from the surfaces; they use the normal, the sky visibility and the roughness. While snow lies, `trodden()` in `world/ground.js` sets `bare` by the class of the ground:
+streets are slush, pavements are trodden in patches, parks and yards stay white. Snow with a high `bare` lies in patches and is grey.
 
 `drawOver(g, r)` is called for every feature after the tone curve, with the finished picture as target (output size, no depth buffer; compare with `r.t.depth` as `weather.js` does).
 
@@ -66,6 +67,9 @@ Units: the sun above the air is 1 (133 000 lux). The moon and the glow of the ci
 The exposure follows the light that falls on a street, not what the camera happens to look at; only a quarter of a stop is corrected by what the picture shows, over several seconds. It does not
 make up for all of the loss of light: rain is about a stop darker than sun, dusk two, night two and a half. One white balance is used for all light, so that sky and streets belong together:
 noon is white, evenings stay warm, the blue hour blue, grey days grey.
+
+Two corrections follow photographs and not physics (39 pictures of Budapest under a blue sky were measured: median of the sky 115, 161, 218; shade nearly grey). While the sun stands high, the open sky
+is drawn 20 per cent brighter and its colour 30 per cent stronger (`DAY_SKY`), and the light of the sky on walls and streets loses 30 per cent of its blue (`GREY_SHADE`). Both fade out between 30 and 8 degrees.
 
 ## Fog
 

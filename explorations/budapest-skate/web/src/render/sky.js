@@ -293,7 +293,7 @@ export class Sky {
   expose(light, dt, snap) {
     const e = (light.zenith[1] + light.direct[1] / Math.PI * clamp(light.dir[1], 0.12, HIGH_SUN) * (0.25 + 0.75 * light.share)) * 0.30 + light.lamps;
     // like the eye and a good photographer, the exposure follows the light but not all the way: rain is a stop darker than the sun, dusk 2, night 2.7
-    const less = Math.max(0, Math.log2(NOON / Math.max(e, 1e-8))), base = KEY * (1 + 0.45 * this.g.air.snow * light.grey) * (1 - 0.22 * this.g.air.rain) / Math.max(e, 1e-8) * Math.pow(2, -3 * (1 - Math.exp(-less / 6)));   // snow must look white, rain gloomy
+    const less = Math.max(0, Math.log2(NOON / Math.max(e, 1e-8))), base = KEY * (1 + 0.45 * this.g.air.snow * light.grey) * (1 - 0.06 * this.g.air.rain) / Math.max(e, 1e-8) * Math.pow(2, -3 * (1 - Math.exp(-less / 6)));   // snow must look white, rain gloomy
     if (this.metered !== null && !snap) this.trim = clamp(this.trim * Math.pow(2, clamp(Math.log2(0.25) - this.metered, -1, 1) * dt * lerp(0.08, 1.2, this.indoor)), 0.88, lerp(1.18, 60, this.indoor));   // outside a quarter of a stop at most, over some seconds
     const want = base * this.trim;
     this.exposure = snap ? want : Math.exp(lerp(Math.log(want), Math.log(this.exposure), Math.exp(-dt * 2)));

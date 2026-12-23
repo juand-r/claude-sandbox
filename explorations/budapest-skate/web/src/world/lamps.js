@@ -29,7 +29,10 @@ vec3 lampLight(vec3 world, vec3 n) {                               // what a whi
 }
 `;
 
+const GLARE = '2.5';                                               // as the eye sees a lamp in the dark
+
 const POINT_VS = `${COMMON}
+#define GLARE ${GLARE}
 in uvec2 aXz; in uvec4 aMore; in uvec4 aKind;                      // half metres; fractions of x and z, altitude (low, high byte); height, kind, 100 lumen, tint
 uniform vec3 uCorner; uniform vec2 uSize;                          // corner of the grid minus the origin of the view; height of the picture in pixels, pixels per metre at 1 m
 flat out vec3 vC;
@@ -38,8 +41,8 @@ void main() {
   vec3 p = vec3(vec2(aXz) * 0.5 + vec2(aMore.xy) / 512.0, float(aMore.z | (aMore.w << 8u)) * 0.1).xzy + uCorner; float d = length(p);
   gl_Position = vVP * vec4(p, 1.0);
   float size = clamp(0.42 * uSize.y / d, 1.5, 28.0); gl_PointSize = size;
-  // candela spread over the area of the point: far lamps get dimmer but not smaller than a pixel and a half
-  float cd = float(aKind.z) * 100.0 * 0.12, area = sq(size / uSize.y) * 0.785;
+  // candela spread over the area that the point covers at its distance: far lamps get dimmer but not smaller than a pixel and a half
+  float cd = float(aKind.z) * 100.0 * 0.12 * GLARE, area = sq(size / uSize.y * d) * 0.785;
   vC = lampColor(float(aKind.w) * 0.5) * min(cd / area / 133000.0 * uMisc.z, 40.0) * uNight.x * airPass(p / d, d) * smoothstep(8.0, 40.0, d);
 }`;
 const POINT_FS = `${COMMON}
