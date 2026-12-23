@@ -1,0 +1,113 @@
+"""Text of docs/landmarks.md, made from the same data as docs/landmarks.json."""
+
+INTRO = """# Landmarks of Budapest: reference for the modellers
+
+This file is made by `pipeline/landmarks_ref/build.py`. Do not edit it. The same data for programs is in `docs/landmarks.json`. Sources, method and measured quality
+are in `docs/sources/landmarks.md`.
+
+## How to use an entry
+
+Find your group in the table below. Then go to the section of your group. Every landmark there has the same parts.
+
+- **Site line.** `Site(e, n, front)` goes into your script as it is. The origin is the middle of the outline. x runs to the right, y into the depth, and the main
+  facade looks towards -y. `front` is a compass direction. All x and y in the texts use this frame.
+- **Replaces.** These OpenStreetMap buildings disappear from the generated city when your model is exported. Give the list to `export(replaces=...)`. Take out what
+  you do not model. "In the park" names buildings that stay unless you model them.
+- **Must have.** Without these details people from Budapest do not recognise the building. Make them first.
+- **Looked up.** Values from a source that is named in brackets.
+- **Estimated.** Values that we read off a photograph. They are usually right within 5 to 10 percent, in the worst case within 15 percent.
+- **Colours.** Taken from daylight photographs. The number in brackets is the photograph. The light is not corrected: shade makes a colour too dark and too blue,
+  evening sun makes it too yellow. Compare a few pictures before you decide.
+- **Photographs.** They are in `/home/user/budapest-raw/ref/landmarks/<key>/`. Open `sheet.jpg` first, it shows all of them with their numbers. `plan.png` shows the
+  outline, the two axes, the streets and, where it is known, where the photographs were taken. The photographs are only for modelling. Do not copy them into the game.
+
+When two values do not agree, trust them in this order: a looked-up value with two sources, the outline in OpenStreetMap, the satellite laser, one looked-up value,
+an estimate from a photograph, a value from memory.
+"""
+
+SOURCE_NAMES = {"W": "Wikipedia", "O": "OpenStreetMap", "D": "Danube Commission album", "N": "press", "L": "laser", "E": "EUBUCCO", "P": "photograph", "M": "from memory, not checked"}
+RANKS = {"A": "Rank A, seen by every player", "B": "Rank B, full model", "C": "Rank C, small or simple model"}
+LOOKED_UP = set("WODNLE")
+TEXTS = (("far", "From far"), ("street", "From the street"), ("night", "At night"), ("skate", "For the skater"), ("build", "How to build it"), ("now", "State today"))
+
+
+def number(v):
+    if isinstance(v, list):
+        return " / ".join(number(x) for x in v)
+    return "%d" % v if v == int(v) else "%s" % round(v, 2)
+
+
+def ticks(ids):
+    return ", ".join("`%s`" % i for i in ids)
+
+
+def dimension(d):
+    return "- %s m: %s (%s)" % (number(d["value"]), d["what"], ", ".join(SOURCE_NAMES[s] for s in d["source"]))
+
+
+def heights(e):
+    out = []
+    if e["laser"]:
+        out.append("- Laser: middle %s m, high parts %s m, top %s m above the ground (%d points)" % tuple(e["laser"][k] for k in ("middle", "high", "top", "photons")))
+    if e["city_model"] and e["gaps"]:
+        c = e["city_model"]
+        out.append("- The generated city has eaves at %s m and the ridge at %s m here (%s). Use it only when nothing better is known." % (
+            number(c["eaves"]), number(c["ridge"]), c["from"]))
+    return out
+
+
+def section(key, e):
+    s = e["size"]
+    ground = ", ground=%s (the water; the river stands at 96 to 97 m)" % e["ground"] if "ground" in e else ""
+    out = ["### %s (`%s`)" % (e["en"], key), "", "%s. %s. Work: %s points. Built: %s. By: %s. Style: %s." % (
+        e["hu"], RANKS[e["tier"]], number(e["work"]), e["year"], e["by"], e["style"]), "",
+        "`Site(%.2f, %.2f, %.1f)`%s. Ground at the origin: %.1f m above sea level.%s" % (e["e"], e["n"], e["front"], ground, e["terrain"],
+        " Outline: %s m along x, %s m along y." % (number(s["x"]), number(s["y"])) if s["area"] else "")]
+    if e["replaces"]:
+        out.append("Replaces: %s." % ticks(e["replaces"]))
+    if e["on_site"]:
+        out.append("In the park: %s." % ticks(e["on_site"]))
+    if e["extras"]:
+        out.append("Places (x, y): " + "; ".join("%s (%s, %s) `%s`" % (n, number(p["x"]), number(p["y"]), p["id"]) for n, p in e["extras"].items()) + ".")
+    if e["parts"]:
+        out.append("OpenStreetMap has %d building parts here, the highest %s m. Their boxes and heights are in the JSON file." % (len(e["parts"]), number(e["parts"][0]["height"])))
+    out += ["", "**Must have**", ""] + ["%d. %s" % (i + 1, m) for i, m in enumerate(e["must"])]
+    found = [d for d in e["dimensions"] if LOOKED_UP & set(d["source"])]
+    guess = [d for d in e["dimensions"] if not LOOKED_UP & set(d["source"])]
+    if found or e["laser"] or (e["city_model"] and e["gaps"]):
+        out += ["", "**Looked up**", ""] + [dimension(d) for d in found] + heights(e)
+    if guess or e["measured"]:
+        out += ["", "**Estimated**", ""] + [dimension(d) for d in guess] + ["- %s m: %s (photograph %s)" % (number(m["value"]), m["what"], m["picture"][:2]) for m in e["measured"]]
+    if e["gaps"]:
+        out += ["", "**Not known**", ""] + ["- " + g for g in e["gaps"]]
+    out += ["", "**Look**", ""] + ["- %s: %s" % (name, e[f]) for f, name in TEXTS]
+    out += ["- Materials: " + "; ".join("%s: %s" % (m["part"], m["text"]) for m in e["materials"])]
+    if e["colours"]:
+        out.append("- Colours: " + "; ".join("%s `%s` (%s)" % (c["part"], c["colour"], c["picture"][:2]) for c in e["colours"]))
+    out += ["- Photographs: %d pictures%s" % (len(e["photos"]), ", and a drawing with levels in `drawing.png`" if e["drawing"] else ""), ""]
+    return out
+
+
+def table(rows):
+    return ["| " + " | ".join(str(c) for c in rows[0]) + " |", "|" + "---|" * len(rows[0])] + ["| " + " | ".join(str(c) for c in r) + " |" for r in rows[1:]]
+
+
+def document(data):
+    marks = data["landmarks"]
+    total = sum(g["work"] for g in data["groups"])
+    out = [INTRO, "## Division among %d modellers" % len(data["groups"]), "",
+           "There are %d landmarks with %s points of work together. The points only compare the landmarks with each other. They are our estimate. "
+           "Each group has 34 to 38 points and lies in one part of the city, so that one modeller learns one place and one style." % (len(marks), number(total)), "",
+           "Inside a group the order is the order of importance. When time runs out, leave out the last ones: the generated city then shows a plain building there.", ""]
+    rows = [("Group", "Part of the city", "Points", "Landmarks (points)")]
+    rows += [(g["group"], g["title"], number(g["work"]), ", ".join("%s %s" % (k, number(marks[k]["work"])) for k in g["keys"])) for g in data["groups"]]
+    out += table(rows) + ["", "## What nobody may forget", "", "The few details without which a landmark is not recognised, all on one page.", ""]
+    out += table([("Group", "Landmark", "Details")] + [(e["group"], k, "; ".join(e["must"])) for k, e in marks.items()])
+    unknown = [(k, "; ".join(e["gaps"])) for k, e in marks.items() if e["gaps"]]
+    out += ["", "## What is not known", "", "%d landmarks have a gap. All others have texts, dimensions, photographs and colours." % len(unknown), ""]
+    out += table([("Landmark", "Gap")] + unknown) + [""]
+    for g in data["groups"]:
+        out += ["## Group %d: %s" % (g["group"], g["title"]), ""]
+        for k in g["keys"]:
+            out += section(k, marks[k])
+    return "\n".join(out) + "\n"

@@ -26,7 +26,7 @@ export class Solid {
   }
 
   tile(r, t) {                                                     // one city tile as triangles
-    const { ground, walls, roofs } = r.solid, cx = r.center[0], cz = r.center[1], parts = [[ground, 6, 12], [walls, 10, 20], [roofs, 6, 12]].filter(([m]) => m);
+    const { ground, walls, roofs } = r.solid, cx = r.center[0], cz = r.center[1], parts = [ground, walls, roofs].filter((m) => m).map((m) => [m, m.stride / 2]);
     const n = parts.reduce((s, [m]) => s + m.tiles[t][1] / 3, 0), tri = new Float32Array(n * 9), surf = new Uint16Array(n); let o = 0, f = 0;
     for (const [m, words] of parts) {
       const S = new Int16Array(m.vb), U = new Uint16Array(m.vb), [first, count] = m.tiles[t];

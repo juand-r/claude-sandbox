@@ -103,7 +103,7 @@ void main() {
   float snow = uWeather.y * smoothstep(0.35, 0.75, n.y) * smoothstep(0.25, 0.7, sky) * (s.model == MODEL_WATER || s.model == MODEL_TOON ? 0.0 : 1.0);
   snow *= smoothstep(0.0, 0.35, uWeather.y * 1.3 - vnoise(world.xz * 0.7) * 0.35 - vnoise(world.xz * 5.0) * 0.2);
   s.albedo = mix(s.albedo, vec3(0.82, 0.86, 0.9), snow); s.rough = mix(s.rough, 0.75, snow); s.metal *= 1.0 - snow;
-  vec3 f0 = mix(vec3(s.model == MODEL_GLASS ? 0.06 : 0.04), s.albedo, s.metal), diff = s.albedo * (1.0 - s.metal);
+  vec3 f0 = mix(vec3(s.model == MODEL_GLASS ? 0.11 : 0.04), s.albedo, s.metal), diff = s.albedo * (1.0 - s.metal);
   float a = max(s.rough * s.rough, 0.002);
   float sh = 0.0;
   if (s.model == MODEL_FOLIAGE || nl > 0.0) {
@@ -111,6 +111,7 @@ void main() {
     vec2 cu = (world.xz + l.xz / max(l.y, 0.08) * (1400.0 - world.y)) * uCloudMap.z + uCloudMap.xy;
     sh *= mix(1.0, texture(tCloudShadow, cu).r, uCloudMap.w);
   }
+  if (s.model == MODEL_STANDARD || s.model == MODEL_GLASS) sh *= 1.0 - s.extra;                          // shadows finer than the shadow maps, computed by the surface itself
   vec3 sun = uSunCol.rgb * sh, c;
   if (s.model == MODEL_FOLIAGE) {                                  // leaves let light through
     float wrap = saturate(nl * 0.6 + 0.4), back = pow(saturate(dot(-v, l)), 4.0);
@@ -118,7 +119,7 @@ void main() {
   } else c = diff * sun * saturate(nl);
   // light of the sky, less in narrow streets; what the sunlit street throws back
   vec3 amb = skyIrradiance(n) * sky, ground = skyIrradiance(vec3(0, 1, 0)) * sky + uSunCol.rgb * max(l.y, 0.0) * mix(0.25, 0.8, sky);
-  amb += ground * 0.17 * (0.5 - 0.5 * n.y) + ground * 0.05 * (1.0 - sky);
+  amb += ground * 0.17 * (0.5 - 0.5 * n.y) + streetLight(n, l, uSunCol.rgb * max(l.y, 0.0), sky);
   vec3 multi = max(vec3(ao), ((ao * (2.0404 * s.albedo - 0.3324) + (-4.7951 * s.albedo + 0.6417)) * ao + (2.7552 * s.albedo + 0.6903)) * ao);
   c += diff * amb * multi;
   // reflections

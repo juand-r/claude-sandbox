@@ -65,9 +65,30 @@ site.outline("w313947864")     # footprint, polygon in the local frame
 site.facing("w313947864")      # {compass direction: metres of wall that look there}
 site.plot("site.png", 100)     # plan with ids and a 10 m grid
 site.ground(x, y); site.altitude()
+site.decks(200)                # surfaces of bridges as the map knows them: [(name, class, polygon)]; filled areas in the plan
 ```
 `replaces` in `export` lists every OSM building that the model stands for. They disappear from the generated city (their `building:part`s too). Do not forget wings and
 annexes, and do not list neighbours that you did not model.
+
+### The ground at the model
+
+The terrain is a smooth surface from measurements with a grid of 8 m. It does not know terraces, retaining walls, moats and flights of stairs. Where the model needs it:
+
+- `export(..., cut=[polygon, ...])`: inside these polygons the city lays no ground at all, because the model brings its own floor (terraces, stairs, basins, a hall that can be
+  entered at another height). The model must then be closed there.
+- `export(..., pads=[(polygon, z), ...])`: the ground is levelled to height z of the local frame, with a slope of 3 m around it (a flat square before a church, a platform).
+- Do neither when the terrain fits: walls that reach 1.5 m into the ground are enough for most houses.
+
+### Bridges
+
+The surface that one rides on (roadway, footways, kerbs, markings, rails) comes from the ground step, for all bridges in the same way. The model is everything else:
+the body of the deck, beams, piers, towers, chains, railings, lamps, statues, stairs beside the bridge.
+
+- `site.decks(400)` shows where roadway, footways and tracks lie. Put beams, railings and lamps beside them, not on them.
+- The model says how high the road is: `export(..., deck=[[(x, y, altitude), ...]])`, a line along the middle of the bridge with the altitude of the road surface in metres
+  above the sea, a point about every 15 to 25 m and at each change of slope. A bridge with an arm gets a second line. Begin and end where the road has come down to the
+  terrain (`site.altitude() + site.ground(x, y)`), on the ramps if necessary; no slope may exceed 6 percent.
+- Everything of the model that lies below the surface stays at least 6 cm below that line (footways lie 12 cm above it), so that nothing shows through.
 
 ## Primitives
 
