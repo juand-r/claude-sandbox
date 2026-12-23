@@ -197,9 +197,10 @@ seven steps that grow with the distance, but one coarse read tells most pixels t
 |---|---|---|
 | whole picture 800x450, October 6 Street | 985 ms | 1062 ms |
 | whole picture, József Attila Street | 995 ms | 1000 ms |
+| whole picture, Fő Street | 1077 ms | 1000 ms |
 | only the pass of the walls, 800x500, four views of a test street | 211, 251, 227, 280 ms | 383, 429, 423, 424 ms |
 
-The wall pass alone is 1.5 to 1.9 times as dear, the whole picture 1.0 to 1.1 times. There are no figures from a graphics card. Memory: 4 MB more textures (noise, tags), 5 to 6 MB more corners in the real city.
+The wall pass alone is 1.5 to 1.9 times as dear, the whole picture 0.93 to 1.08 times, which is within the noise of the measurement (about 8 %). There are no figures from a graphics card. Memory: 4 MB more textures (noise, tags), 5 to 6 MB more corners in the real city.
 
 **Mean colour of a wall** (linear, green, a piece of 12 x 8 m of six different houses), measured from 20, 45, 120 and 300 m: panel block 0.632, 0.630, 0.632, 0.634; eclectic 0.535, 0.538, 0.546, 0.541; Secession 0.325, 0.328, 0.342, 0.342;
 1930s 0.337, 0.335, 0.338, 0.345; neglected eclectic 0.409, 0.409, 0.411, 0.409; villa (with a strip of roof) 0.279, 0.281, 0.276, 0.262. The largest drift is 6 %.
