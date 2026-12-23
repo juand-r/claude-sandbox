@@ -26,14 +26,14 @@ export function air(k, dt) {
   if (body.move(p, v[0] * dt, (vy + v[1]) / 2 * dt, v[2] * dt) && struck(k)) return;
   k.apex = Math.max(k.apex, p[1]);
 
-  const found = body.below(p, x0, z0, Math.max(y0, p[1]) + (v[1] > 1 ? 0.2 : BODY.over));
+  const found = body.below(p, x0, z0, Math.max(y0, p[1]) + BODY.over);
   if (body.out) v[0] = v[2] = 0;
   k.height = found ? Math.max(0, p[1] - G.y) : 0;
   if (!found) return;
   k.low = Math.min(k.low, G.y);
   if (p[1] > G.y) return;
   const m = G.n, into = -(v[0] * m[0] + v[1] * m[1] + v[2] * m[2]);
-  if (into < 0) { k.snap(p[0], G.y, p[2]); return; }              // the ground comes up beside him while he still rises
+  if (into < 0) { v[1] = Math.sqrt(Math.max(0, v[1] * v[1] - 2 * FEEL.rise * (G.y - p[1]))); k.snap(p[0], G.y, p[2]); return; }          // a step comes under him while he still rises: it lifts him, but not higher than he would get
   if (m[1] < 0.55 && !k.material(G.surf).water) {                 // too steep to stand on: he slides down along it
     k.snap(p[0], G.y, p[2]); for (let i = 0; i < 3; i++) v[i] += m[i] * into;
     p[0] += m[0] * 0.02; p[2] += m[2] * 0.02; k.steepT += dt; return;

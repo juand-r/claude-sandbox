@@ -2,6 +2,7 @@
 // While he is on a wall, p lies on its surface.  wl: n normal, u up along the wall, h across; vu and vh are the speeds along u and h.
 import { clamp, wrapAngle } from '../core/math.js';
 import { FEEL } from './skate_feel.js';
+import { BODY } from './skate_body.js';
 
 const OUT = 0.03, CLEAR = 0.32;                                    // distance of the wheels from the wall: on it; beside it with room for the body
 const TOP = 1.7;                                                   // metres above his wheels that his paws reach, with a last kick
@@ -24,7 +25,8 @@ export function onWall(k, nx, nz, steep) {
   for (let i = 0; i < 3; i++) W.from[i] = S.p[i];
   if (k.state !== 'air') { k.leave(); }
   if (back) k.tell('Transfer');
-  k.snap(S.p[0] + W.n[0] * OUT, p[1], S.p[2] + W.n[2] * OUT);
+  const d = (p[0] - S.p[0]) * W.n[0] + (p[1] - S.p[1]) * W.n[1] + (p[2] - S.p[2]) * W.n[2] - OUT; k.snap(p[0] - W.n[0] * d, p[1] - W.n[1] * d, p[2] - W.n[2] * d);       // the nearest place on it, also when it leans back
+  if (body.under(p[0], p[2], p[1] + BODY.over) && body.ground.y > p[1]) k.snap(p[0], body.ground.y, p[2]);
   k.dropTrick(); k.open = false; k.wantWall = 0; k.ask = 0;
   k.go('wall'); k.g.emit('wallStart', { surf: W.surf }); k.display(steep ? 'Wall climb' : 'Wall ride', 'wall'); k.trick.side = W.h[0] * -nz + W.h[2] * nx > 0 ? 1 : -1;
   if (steep) k.a = Math.atan2(-W.n[0], W.n[2]);
