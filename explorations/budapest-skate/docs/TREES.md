@@ -18,11 +18,11 @@ Rebuild the shapes with `pipeline/trees/build.py` and the places with `pipeline/
 ## Levels of detail of a tree
 1. **Mesh** (3000 to 7000 triangles) while the tree is higher than 430 pixels: tubes of bark and cards with twigs.
 2. **Light mesh** (500 to 1700 triangles) down to 125 pixels. It has fewer, larger cards; `dense` in `trees.json` thins them so that the crown lets as much light through as the full one.
-3. **Picture**: a shallow pyramid of four triangles with one of 16 views (8 at eye height, 5 from 35 degrees, 3 from 68 degrees). The two nearest directions and heights are mixed by dithering.
+3. **Picture**: a shallow pyramid of four triangles (two flat ones beyond 420 m) with one of 16 views (8 at eye height, 5 from 35 degrees, 3 from 68 degrees). The two nearest directions and heights are mixed by dithering.
    All of them are drawn with one call for each view, 64 trees to an instance.
 
 The levels change into each other with a dither pattern that temporal anti-aliasing smooths. Where many trees stand close together, all distances shrink (`tight`) until the meshes
-in the picture fit into 270 thousand triangles (times `q.trees`). In the distance the woods become thinner and the remaining trees wider.
+in the picture fit into 210 thousand triangles (times `q.trees`). In the distance the woods become thinner and the remaining trees wider.
 
 The views are not downloaded. The browser takes them from the light mesh when a shape is first needed, and again when the leaves come or fall; the graphics chip presses them into
 BC5 blocks where it can (`core/compress.js`). The same is done for four outlines as the sun sees them; these throw the shadows. Only trees within 42 m throw the shadow
@@ -47,3 +47,17 @@ blades leave them out.
 ## Checks
 - `node --test tests/trees.test.mjs`: placement, forests, squares, texture blocks. `python tests/test_trees.py`: the packer. `node tests/trees.page.mjs`: pressed pictures equal the drawn ones.
 - `g.trees.only = 0 | 1 | 2` in the console draws every tree with one level of detail, to compare them.
+
+## Cost
+Counted with the trees of the whole city and the real drawing code, but without a browser: 1920 x 1080, tier high, mean of a frame over all views (picture, shadow maps at their intervals,
+reflections). Grass and leaves on the ground come on top: 4 to 5 draws and at most 45 to 105 thousand triangles, only in the picture itself.
+
+| Place | Trees loaded | Draws | Triangles |
+|---|---|---|---|
+| Andrassy ut | 43 000 | 14 | 175 000 |
+| City Park | 57 000 | 24 | 166 000 |
+| Margaret Island | 71 000 | 24 | 151 000 |
+| Inside the forest of the Buda hills | 308 000 | 25 | 534 000 |
+| Above the Buda hills | 258 000 | 4 | 205 000 |
+
+The inside of the forest is the only place above the budget of 500 thousand triangles; there are few houses there.

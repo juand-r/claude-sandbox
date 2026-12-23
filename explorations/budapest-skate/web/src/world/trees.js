@@ -1,7 +1,7 @@
 // Trees of the city: hundreds of thousands, each a real tree near the camera and a picture of itself further away.
 //   tree_field.js      places (worker)          tree_models.js     shapes, twigs, colours of the season
 //   tree_shaders.js    all shaders              tree_impostors.js  pictures for the distance and for the shadow maps
-// Cost: one draw for all far trees in each view, and one draw for each shape near the camera; the distance at which a tree becomes
+// Cost: one or two draws for all far trees in each view, and one draw for each shape near the camera; the distance at which a tree becomes
 // a picture depends on its size in the picture, and shrinks where many trees stand close together, so that the number of triangles stays in its budget.
 import { boxVisible, smooth, clamp } from '../core/math.js';
 import { TreeModels } from './tree_models.js';
@@ -11,13 +11,14 @@ import { Trunks } from './tree_trunks.js';
 import * as S from './tree_shaders.js';
 
 const BLOCK = 64;                                                  // trees in one instance of the far draw
-const DOME = [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4], FLAT = [0, 1, 2, 0, 2, 3];   // corners of a far tree in the picture and in a shadow map
+const DOME = [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4], FLAT = [0, 1, 2, 0, 2, 3];   // corners of a far tree: with a middle that stands out, and flat (in shadow maps, in reflections and beyond FLAT_FROM)
 const ROW = 1024, ROWS = 128;                                      // trees in a row of the table on the graphics chip; rows at the start, doubled when the woods of Buda need more
 const PIXELS = [430, 125];                                         // height of a tree in the picture (pixels) at which the light mesh and the picture take over
 const FADE = 0.84;                                                 // the change begins at this share of the distance
-const BUDGET = 270000;                                             // triangles of all near trees in the main view, tier high
+const BUDGET = 210000;                                             // triangles of all near trees in the main view, tier high
 const NEAR_MAX = 1500;                                             // trees drawn as meshes at once
-const SHADOW_NEAR = 42;                                            // trees within this distance throw the shadow of their mesh into the sharpest shadow map
+const SHADOW_NEAR = 42;                                            // trees within this distance (less where they stand close together) throw the shadow of their mesh into the sharpest shadow map
+const FLAT_FROM = 420;                                             // metres from which nobody sees that a picture is flat
 const THIN_FROM = 450, THIN_OVER = 2800, THIN_LEAST = 0.45;        // forests get thinner with the distance
 const THIN_SHADOW = [1, 1, 1, 0.6, 0.25], THIN_PROBE = 0.5;        // and in the shadow maps and reflections
 const FAR_END = [2500, 2900];
@@ -107,12 +108,12 @@ export class Trees {
   gather() {
     const { g } = this, eye = g.cam.pos, F = this.scale() * Math.sqrt(g.renderer.q.trees); let n = 0;
     this.k0 = F / PIXELS[0]; this.k1 = F / PIXELS[1]; if (this.only !== null) { this.tight = 1; this.k0 = this.only === 0 ? 1e3 : 1e-3; this.k1 = this.only < 2 ? 1e3 : 1e-3; }
-    const reach = Math.max(SHADOW_NEAR, 32 * this.k1 * this.tight);
+    const near = SHADOW_NEAR * this.tight, reach = Math.max(near, 32 * this.k1 * this.tight);
     for (const f of this.fields.values()) for (const t of f.tiles) {
       const b = t.box, d = Math.hypot(Math.max(b[0] - eye[0], 0, eye[0] - b[3]), Math.max(b[1] - eye[1], 0, eye[1] - b[4]), Math.max(b[2] - eye[2], 0, eye[2] - b[5])); if (d > reach) continue;
       for (let i = t.first; i < t.first + t.count; i++) {
         const o = i * 4, a = f.rec[o + 1], h = (a >>> 16 & 255) * HEIGHT, p = f.rec[o], x = t.x + (p & 65535) * (TILE / 65536), z = t.z + (p >>> 16) * (TILE / 65536), y = (a & 65535) * 0.01, dist = Math.hypot(x - eye[0], y + h / 2 - eye[1], z - eye[2]); let tall;
-        if (dist > (tall = (f.rec[o + 2] & 255) >= HEDGE ? h * S.HEDGE_TALL : h) * this.k1 * this.tight && dist > SHADOW_NEAR || n >= this.near.length) continue;
+        if (dist > (tall = (f.rec[o + 2] & 255) >= HEDGE ? h * S.HEDGE_TALL : h) * this.k1 * this.tight && dist > near || n >= this.near.length) continue;
         const q = this.near[n++], s = f.rec[o + 2]; q.x = x; q.y = y; q.z = z; q.h = h; q.tall = tall; q.r = (a >>> 24) * RADIUS; q.look = s & 255; q.set = s >>> 8 & 255; q.yaw = (s >>> 16 & 255) * Math.PI / 128; q.seed = (s >>> 24) / 255; q.sky = (f.rec[o + 3] & 255) / 255; q.dist = dist;
       }
     }
@@ -124,7 +125,7 @@ export class Trees {
     const { g, models: m } = this, eye = g.cam.pos, o = view.origin, P = view.planes, shadow = view.kind === 'shadow', by = new Map(); let tris = 0, total = 0;
     const put = (q, model, level, fade) => { const k = model * 2 + level; let l = by.get(k); if (!l) by.set(k, l = []); l.push(q, fade); total++; tris += m.models[model].lod[level].count / 3; };
     for (let i = 0; i < this.count; i++) {
-      const q = this.near[i], w = m.sets[q.set].wide * q.r / m.models[m.sets[q.set].model].radius, model = m.sets[q.set].model; if (shadow && q.dist > SHADOW_NEAR) continue;
+      const q = this.near[i], w = m.sets[q.set].wide * q.r / m.models[m.sets[q.set].model].radius, model = m.sets[q.set].model; if (shadow && q.dist > SHADOW_NEAR * this.tight) continue;
       if (!boxVisible(P, q.x - w - o[0], q.y - 1 - o[1], q.z - w - o[2], q.x + w - o[0], q.y + q.h * 1.1 - o[1], q.z + w - o[2])) continue;
       if (shadow) { put(q, model, 1, 1); continue; }
       const x = q.dist / (q.tall * this.tight), a = smooth(this.k0 * FADE, this.k0, x), b = smooth(this.k1 * FADE, this.k1, x);
@@ -174,8 +175,8 @@ export class Trees {
   }
 
   // ---- all other trees ----
-  fill(view, thin) {                                               // blocks of trees in the tiles that this view sees, near ones first
-    const o = view.origin, e = view.eye, B = this.blocks, seen = []; let n = 0;
+  fill(view, thin) {                                               // blocks of trees in the tiles that this view sees, near ones first -> number of blocks, how many of them are near
+    const o = view.origin, e = view.eye, B = this.blocks, seen = []; let n = 0, near = 0;
     for (const f of this.fields.values()) for (const t of f.tiles) {
       const b = t.box; if (!boxVisible(view.planes, b[0] - o[0], b[1] - o[1], b[2] - o[2], b[3] - o[0], b[4] - o[1], b[5] - o[2])) continue;
       const d = Math.hypot(t.x + TILE / 2 - e[0], t.z + TILE / 2 - e[2]); if (view.kind === 'probe' && d - TILE > view.reach) continue;
@@ -183,28 +184,32 @@ export class Trees {
     }
     seen.sort((p, q) => p[0] - q[0]);
     for (const [d, t, f] of seen) {
+      if (d < FLAT_FROM) near = -1; else if (near < 0) near = n;
       const s = clamp(1 - (d - THIN_FROM) / THIN_OVER, THIN_LEAST, 1) * thin, keep = t.count > t.single ? (t.single + s * (t.count - t.single)) / t.count : 1, count = Math.min(t.count, Math.ceil(t.count * keep)), base = f.row * ROW + t.first;
       for (let i = 0; i < count; i += BLOCK, n++) {
         if (n * 8 + 8 > B.length) throw new Error('Trees: too many blocks in one view');
         const c = n * 8; B[c] = t.x - o[0]; B[c + 1] = -o[1]; B[c + 2] = t.z - o[2]; B[c + 3] = base + i; B[c + 4] = Math.min(BLOCK, count - i); B[c + 5] = i; B[c + 6] = 1 / t.count; B[c + 7] = keep >= 1 ? 1 : keep;
       }
     }
-    return n;
+    return [n, near < 0 ? n : near];
   }
 
   drawPictures(view) {
-    const { g } = this, { gpu } = g, { gl } = gpu, shadow = view.kind === 'shadow', n = this.fill(view, shadow ? THIN_SHADOW[view.cascade] : (view.kind === 'probe' ? THIN_PROBE : 1) * Math.min(1, 0.4 + 0.6 * g.renderer.q.trees)); if (!n) return;
+    const { g } = this, { gpu } = g, { gl } = gpu, shadow = view.kind === 'shadow', [n, near] = this.fill(view, shadow ? THIN_SHADOW[view.cascade] : (view.kind === 'probe' ? THIN_PROBE : 1) * Math.min(1, 0.4 + 0.6 * g.renderer.q.trees)); if (!n) return;
     const u = gpu.use(shadow ? this.prog.shade : this.prog.picture), m = this.models, p = this.pictures, o = view.origin, e = view.eye;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.blockBuf.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.blocks, 0, n * 8);
     gpu.bind(0, this.table); gl.uniform1i(u.tTrees, 0); gpu.bind(1, m.shapes); gl.uniform1i(u.tShape, 1);
     if (shadow) {
       const s = view.cascade < 4 ? g.renderer.shadows.casc[view.cascade].sun : g.renderer.shadows.cityMap.sun; gpu.bind(2, p.shade); gl.uniform1i(u.tShade, 2);
-      gl.uniform3f(u.uSun, ...s); gl.uniform1f(u.uSunTurn, Math.atan2(s[2], s[0])); gl.uniform4f(u.uNearest, e[0] - o[0], e[1] - o[1], e[2] - o[2], view.cascade ? 0 : SHADOW_NEAR);
+      gl.uniform3f(u.uSun, ...s); gl.uniform1f(u.uSunTurn, Math.atan2(s[2], s[0])); gl.uniform4f(u.uNearest, e[0] - o[0], e[1] - o[1], e[2] - o[2], view.cascade ? 0 : SHADOW_NEAR * this.tight);
     } else {
       gpu.bind(2, p.view); gl.uniform1i(u.tView, 2); gpu.bind(3, p.viewN); gl.uniform1i(u.tViewN, 3); gpu.bind(4, m.lookTex); gl.uniform1i(u.tLook, 4);
       const k = view.kind === 'main' ? this.k1 * this.tight : 0; gl.uniform3f(u.uEye, e[0] - o[0], e[1] - o[1], e[2] - o[2]); gl.uniform4f(u.uLod, k * FADE - (k ? 0 : 1), k, ...FAR_END);
     }
-    gl.disable(gl.CULL_FACE); gl.bindVertexArray(this.quadVao); gpu.elements(BLOCK * (shadow ? FLAT : DOME).length, gl.UNSIGNED_SHORT, shadow ? BLOCK * DOME.length * 2 : 0, n); gl.bindVertexArray(null); if (!shadow) gl.enable(gl.CULL_FACE);
+    const domes = view.kind === 'main' ? near : 0, part = (list, start, first, count) => {
+      if (!count) return; for (const k of [0, 1]) gl.vertexAttribPointer(k, 4, gl.FLOAT, false, 32, first * 32 + k * 16); gpu.elements(BLOCK * list.length, gl.UNSIGNED_SHORT, start, count);
+    };
+    gl.disable(gl.CULL_FACE); gl.bindVertexArray(this.quadVao); part(DOME, 0, 0, domes); part(FLAT, BLOCK * DOME.length * 2, domes, n - domes); gl.bindVertexArray(null); if (!shadow) gl.enable(gl.CULL_FACE);
   }
 
   draw(g, view) {
