@@ -13,8 +13,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), WEB = path.resolve(HE
 const BUILD = '/home/user/budapest-build/web', plain = process.argv.includes('--plain'), [out] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 if (!out) throw new Error('usage: node tools/release.mjs <folder> [--plain]');
 if (fs.existsSync(out) && fs.readdirSync(out).length) throw new Error(`${out} is not empty`);
-// Models one by one: the game loads them joined, from sights/ and props/library.bin.
-const PARTS = (p) => p === 'data/landmarks' || p === 'data/modules' || (p.startsWith('data/props/') && p !== 'data/props/library.bin');
+// Not needed by the game: models one by one (it loads them joined, from sights/ and props/library.bin) and the cloud noise (it computes its own).
+const PARTS = (p) => p === 'data/tex/clouds.bin.gz' || p === 'data/landmarks' || p === 'data/modules' || (p.startsWith('data/props/') && p !== 'data/props/library.bin');
 const SERVED = new Set(['.html', '.js', '.mjs', '.css', '.json', '.webp', '.png', '.jpg', '.svg', '.mp3', '.wav', '.woff2', '.txt', '.csv']);
 const MAX_FILE = 32 * 2 ** 20, BATCH_FILES = 250, BATCH_BYTES = 60 * 2 ** 20;
 

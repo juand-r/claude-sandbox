@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, calm, coarse_light, WATER, Road, bar, bars, battered, crossbeams, drape, fan, nose, scaled, strips, under_ways, veil, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, calm, coarse_light, WATER, Road, bar, bars, battered, crossbeams, drape, fan, nose, scaled, strips, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 2046.17, -3263.12, 182.1
 site = Site(E, N, FRONT)
@@ -38,7 +38,6 @@ def road_line():
 
 CITY = (-END - 0.5, END + 0.5)
 road = road_line()
-GAPS = under_ways(site)
 # The tracks run on along banks of 3 percent: the terrain lies 2.3 m lower in Buda and 0.7 m higher in Pest.
 PADS = [p for x, s in zip(CITY, (-1, 1)) for p in fan(site, [(x, -14.0), (x, 13.6)], ALT, s, slope=0.03, reach=90.0, keep=shapely.box(-400, -16, 400, 16))]
 
@@ -136,7 +135,7 @@ def build(k):
             m = max(1, round(math.dist(p, q) / 9))
             path = [tuple(p + (q - p) * u) for u in np.linspace(0, 1, m + 1)]
             with k.use("stone"):
-                wall_to_ground(k, path, road.z(np.array([v[0] for v in path])) - 0.03, site, gaps=GAPS)
+                wall_to_ground(k, path, road.z(np.array([v[0] for v in path])) - 0.03, site)
         if k.lod < 2:
             with k.use("concrete"):
                 drape(k, body.difference(laid), road, -0.03)

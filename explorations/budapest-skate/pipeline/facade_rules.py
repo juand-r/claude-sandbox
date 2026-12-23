@@ -78,7 +78,11 @@ class Dice:
         return lo + (hi - lo) * self(topic)
 
     def normal(self, topic, mean, sd, lo=-math.inf, hi=math.inf):
-        return min(hi, max(lo, mean + sd * _NORMAL.inv_cdf(min(max(self(topic), 1e-9), 1 - 1e-9)))) if sd else min(hi, max(lo, mean))
+        """A value of the bell curve between lo and hi.  It is drawn from that part of the curve, so that no heap of equal values gathers at a limit."""
+        if not sd:
+            return min(hi, max(lo, mean))
+        a, b = _NORMAL.cdf((lo - mean) / sd), _NORMAL.cdf((hi - mean) / sd)
+        return min(hi, max(lo, mean + sd * _NORMAL.inv_cdf(min(max(a + (b - a) * self(topic), 1e-9), 1 - 1e-9))))
 
     def pick(self, topic, shares):
         """One of [[value, weight], ...] or of {value: weight}."""
@@ -124,19 +128,49 @@ def lab(text):
     return 116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))
 
 
+def from_lab(l, a, b):
+    y = (l + 16) / 116
+    x, y, z = (t ** 3 if t > 0.2069 else (t - 16 / 116) / 7.787 for t in (y + a / 500, y, y - b / 200))
+    x, z = x * 0.95047, z * 1.08883
+    c = 3.2406 * x - 1.5372 * y - 0.4986 * z, -0.9689 * x + 1.8758 * y + 0.0415 * z, 0.0557 * x - 0.2040 * y + 1.0570 * z
+    return text_of([255 * (12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055) for v in c])
+
+
+def chroma(text):
+    return math.hypot(*lab(text)[1:])
+
+
+def faded(text, k, free=0.0):
+    """The same hue and lightness, but only the share k of the chroma (of what lies above "free")."""
+    l, a, b = lab(text)
+    c = math.hypot(a, b)
+    return text if c <= free else from_lab(l, a * (t := (free + (c - free) * k) / c), b * t)
+
+
 def distance(a, b):
     return math.dist(lab(a), lab(b))
 
 
 STONE = "#a49d92"                                                   # grey artificial stone of bases and frames ("stone grey"), between the classes light grey and beige
+PALE_RENDER = "#c9bfae"                                             # rendered ground floors and mouldings of brick fronts, between this and STONE
 PALE, WHITE = "#ebe6da", "#dedcd6"                                  # what "lighter than the wall" goes half way to; painted white
 CERAMIC = [["#6f8a7d", 0.35], ["#8a5a45", 0.25], ["#b8954f", 0.2], ["#5f7f93", 0.2]]                 # guess: Zsolnay colours of accents
 SHOP_PAINT = [["#d9d2c0", 0.25], ["#3b3a39", 0.2], ["#7a352e", 0.12], ["#35503f", 0.1], ["#c6b07a", 0.13], ["#5b6a73", 0.1], ["#8f8a80", 0.1]]             # guess
-OTHER_BRICK = {"red": "#c7ad86", "yellow": "#9a5a45"}               # brick bands of the other colour
+OTHER_BRICK = {"red": "#c9b39b", "yellow": "#9a654e"}               # brick bands of the other colour
 BRICKS = {"red or brown brick": [["brick_red", 0.5], ["brick_old", 0.5]], "yellow brick": [["brick_yellow", 1]]}
-BRICK_LOOK = {"brick_red": "#a8593a", "brick_old": "#8f5340", "brick_yellow": "#a8945f"}               # mean colour of these textures, which take no paint
-STONES = {"limestone_ashlar": "#c3b392", "limestone_rough": "#a39680", "sandstone": "#b59a70", "concrete_washed": "#8e897f", "concrete_panels": "#8d8c88"}
-NEIGHBOUR_DISTANCE = 6.5                                            # difference in L*a*b* that two adjoining houses must have at least; more would push out the beige and grey of real streets
+BRICK_CLASS = {"brick_red": "red or brown brick", "brick_old": "red or brown brick", "brick_yellow": "yellow brick"}                # their colours: the swatches of these classes in docs/facades.json
+# Colours of stone and concrete, which take no paint.  The wall shader multiplies the picture of a material, relative to its mean, with the colour of the house.
+STONES = {"limestone_ashlar": "#bfb5a0", "limestone_rough": "#a39a89", "sandstone": "#b3a084", "concrete_washed": "#8e897f", "concrete_panels": "#8d8c88"}
+
+# Chroma (CIE Lab).  The swatches of the classes were picked from the most colourful examples.  The walls of 1081 photographed houses have a mean of 6 (median 3, 90 % under
+# 16, 2 % over 30), those of 160 fronts that were looked at closely one of 8 (5, 20, 3 %); painted by the swatches the city had 14 (9, 37, 20 %).  So paint is faded to
+# FADED of the chroma of its swatch, and only a few houses are fresh.  Colours of the map are as idealised (23 houses with a photo: 20 in the map, 9 in the photo).
+FADED, FRESH_PAINT, FRESH_SHARE = (0.5, 0.1, 0.3, 0.7), (0.75, 1.0), 0.06                             # mean, sd, least, most | of a fresh house | share of fresh houses
+KNOWN_FREE, KNOWN_FADED = 8.0, 0.5                                  # listed houses: what lies above this chroma is faded (150 of them were measured: 90 % under 17, their classes said 30)
+SHOP_FADED, ACCENT_FADED = 0.6, 0.7                                 # paint of shops, accents of panel blocks and tiles
+OWN_PAINT = {"new_office", "box"}                                   # painted metal in the colours of a firm does not fade: colours of the map stay as they are
+PAINT_SHADES, BRICK_SHADES = (0.95, 1.05), (0.88, 1.08)             # brightness of two houses with the same paint, or of the same brick or stone
+NEIGHBOUR_DISTANCE = 4.0                                            # difference in L*a*b* that two adjoining houses must have at least; more would push out the beige and grey of real streets
 TRIES = 10
 
 
@@ -150,6 +184,7 @@ class Rules:
         self.awnings = d["ground_floor_things"]["awnings"]
         self.known = d["landmark_facades"]
         self.class_of = {}                                          # swatch -> name of its colour class
+        self.swatches = {c["name"]: c["swatches"] for c in d["colour_classes"].values()}
         for c in d["colour_classes"].values():
             for hex_, _ in c["swatches"]:
                 self.class_of.setdefault(hex_, c["name"])
@@ -574,7 +609,7 @@ def surface(name, kind, b, orders, dice, hex_):
         m = "limestone_ashlar" if dice("stone or render") < 1 / 3 else kind["wall_surface"]
     else:
         m = kind["wall_surface"]
-    return m, BRICK_LOOK.get(m) or STONES.get(m)
+    return m, dice.pick("brick colour", rules().swatches[BRICK_CLASS[m]]) if m in BRICK_CLASS else STONES.get(m)
 
 
 def render_of(name, m, dirt, zone, dice):
@@ -621,23 +656,28 @@ def paint(buildings, all_sites, shapes, orders):
         c, kind = style["colours"], next(t for t in style["types"] if t["name"] == f["type"])
         wall = given(k)
         m, own_look = surface(name, kind, b, o, dice, wall)
+        fade = dice.between("fresh paint", *FRESH_PAINT) if dice("fresh") < FRESH_SHARE else dice.normal("fade", *FADED)
+        swatch = wall or own_look                                   # the class of a colour is that of the swatch, before it fades
+        if o.get("wall"):
+            wall = faded(wall, KNOWN_FADED, KNOWN_FREE)
+        elif wall and name not in OWN_PAINT:
+            wall = faded(wall, fade)
         around = {colour[j] for i in ks for j in all_sites[i].neighbours if colour[j]}
         if wall is None:
             if own_look:                                            # brick and stone bring their own colour; a neighbour of the same is rare enough
-                wall = own_look
+                wall = scaled(own_look, dice.between("shade", *BRICK_SHADES))
             else:
                 shares, best = wall_shares(style, name, m), None
                 for t in range(TRIES):
-                    h = pick(shares, dice(f"wall {t}"))
+                    swatch = pick(shares, dice(f"wall {t}"))
+                    h = scaled(faded(swatch, fade), dice.between("shade", *PAINT_SHADES))                                    # the same paint never looks quite the same
                     d = min((distance(h, x) for x in around), default=99.0)
                     if best is None or d > best[0]:
-                        best = d, h
+                        best = d, h, swatch
                     if d >= NEIGHBOUR_DISTANCE:
                         break
-                wall = best[1]
-        class_ = nearest_class(wall)
-        if not own_look and not given(k):                           # two houses painted with the same colour never look quite the same
-            wall = scaled(wall, dice.between("shade", 0.965, 1.035))
+                _, wall, swatch = best
+        class_ = nearest_class(swatch)
         for i in ks:
             colour[i] = wall
 
@@ -662,26 +702,28 @@ def paint(buildings, all_sites, shapes, orders):
         rule = dice.pick("trim", c["trim_rule"])
         accent = None
         if rule == "panel_parapet":                                 # parapets of balconies: an accent on painted blocks, grey concrete on the others
-            accent = pick(c.get("wall_schemes", R.styles["panel"]["colours"]["wall_schemes"])["accent"], dice("accent")) if not own_look or name != "panel" else scaled(wall, 1.12)
+            schemes = c.get("wall_schemes", R.styles["panel"]["colours"]["wall_schemes"])
+            accent = faded(pick(schemes["accent"], dice("accent")), ACCENT_FADED) if not own_look or name != "panel" else scaled(wall, 1.12)
         brick = "yellow" if m == "brick_yellow" else "red"
         trim = o.get("trim") or {
             "lighter than the wall": lambda: mix(wall, PALE, 0.5), "as the wall": lambda: mix(wall, PALE, 0.12), "stone grey": lambda: scaled(STONE, dice.between("stone", 0.9, 1.15)), "white": lambda: WHITE,
-            "ceramic accents": lambda: mix(wall, dice.pick("ceramic", CERAMIC), 0.35), "brick of the other colour": lambda: OTHER_BRICK[brick], "panel_parapet": lambda: accent}[rule]()
-        if m in BRICK_LOOK and rule == "as the wall" and "trim" not in o and name in OLD:           # hoods and frames on brick fronts are render or stone
-            trim = mix("#c9bfae", STONE, dice("stone"))
+            "ceramic accents": lambda: mix(wall, faded(dice.pick("ceramic", CERAMIC), ACCENT_FADED), 0.35), "brick of the other colour": lambda: OTHER_BRICK[brick], "panel_parapet": lambda: accent}[rule]()
+        if m in BRICK_CLASS and rule == "as the wall" and "trim" not in o and name in OLD:           # hoods and frames on brick fronts are render or stone
+            trim = mix(PALE_RENDER, STONE, dice("stone"))
         rule = dice.pick("base", c["base_rule"])
         plinth_only = f["levels"] == 1 or name == "church" or name in PLINTH_ONLY and dice("dark ground floor") >= DARK_GROUND_FLOOR
         if plinth_only or rule == "painted by the shop" and (o or not f["shops"]):
             rule = "as the wall"
+        o_base = o.get("base") and faded(o["base"], KNOWN_FADED, KNOWN_FREE)
         stone = scaled(STONE, dice.between("stone", 0.8, 1.05))
-        base = o.get("base") or {"as the wall": lambda: scaled(wall, 0.96), "darker, stone grey": lambda: stone if dice("base stone") < 0.5 else scaled(mix(wall, STONE, 0.35), 0.78),
-                                 "painted by the shop": lambda: dice.pick("shop paint", SHOP_PAINT)}[rule]()
+        base = o_base or {"as the wall": lambda: scaled(wall, 0.96), "darker, stone grey": lambda: stone if dice("base stone") < 0.5 else scaled(mix(wall, STONE, 0.35), 0.78),
+                                 "painted by the shop": lambda: faded(dice.pick("shop paint", SHOP_PAINT), SHOP_FADED)}[rule]()
         surface_ = render_of(name, m, dirt, all_sites[k].zone, dice)
         base_m = o.get("base_surface") or surface_
         if "base_surface" not in o:
-            if m in BRICK_LOOK and name in ("eclectic", "secession", "palace"):                     # the ground floor of a brick front is always rendered
+            if m in BRICK_CLASS and name in ("eclectic", "secession", "palace"):                     # the ground floor of a brick front is always rendered
                 base_m = "plaster_rough"
-                base = o.get("base") or (mix("#c9bfae", STONE, dice("stone")) if rule != "painted by the shop" else base)
+                base = o_base or (mix(PALE_RENDER, STONE, dice("stone")) if rule != "painted by the shop" else base)
             elif rule == "darker, stone grey" and name in ("modern30", "palace", "slab60") and dice("base material") < 0.35:
                 base_m, base = "limestone_ashlar", STONES["limestone_ashlar"]                       # clad with stone slabs
             elif f["shops"] and base_m == "plaster_weathered":
@@ -716,7 +758,7 @@ def night(b, f, dice):
 
 
 # Every material that surface(), render_of() and paint() can choose.
-MATERIALS = ("plaster_smooth", "plaster_rough", "plaster_weathered", "plaster_dirty", "metal_painted", "metal_corrugated", *BRICK_LOOK, *STONES)
+MATERIALS = ("plaster_smooth", "plaster_rough", "plaster_weathered", "plaster_dirty", "metal_painted", "metal_corrugated", *BRICK_CLASS, *STONES)
 
 
 def fronts(buildings, all_sites=None):

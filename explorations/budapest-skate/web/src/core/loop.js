@@ -106,7 +106,7 @@ export class Game {
   stop() { cancelAnimationFrame(this.raf); }
 
   // ---- for the tools ----
-  async pose({ at, look, hour, day, weather, fov, frames = 10, debug = '' }) {
+  async pose({ at, look, hour, day, weather, fov, frames = 7, debug = '' }) {
     this.renderer.debug = debug;
     const num = (s) => (typeof s === 'string' ? s.split(',') : s);
     if (hour !== undefined) this.clock.hour = hour;

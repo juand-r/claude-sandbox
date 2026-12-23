@@ -138,7 +138,7 @@ def body(k):
                     with k.use("trim"):
                         for (d0, z0), (d1, z1) in zip(prof[:-1], prof[1:]):
                             if abs(d1 - d0) > 0.1:
-                                buttress(k, 1.6, [(d0 + 0.08, z0 - 0.35), (d0 + 0.08, z0), (d1 + 0.02, z1 + 0.02)], s * (A - 0.35))
+                                buttress(k, 1.6, [(0, z0 - 0.35), (d0 + 0.08, z0 - 0.35), (d0 + 0.08, z0), (d1 + 0.02, z1 + 0.02)], s * (A - 0.35))
                     if side != "church":
                         with k.use("brick"):
                             k.box(1.47, 0.72, 3.0, s * (A - 0.35), -0.35, 17.6)

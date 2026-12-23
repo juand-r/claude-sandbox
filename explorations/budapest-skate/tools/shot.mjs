@@ -1,6 +1,6 @@
 // Takes pictures of the game in a headless browser.
 //   node tools/shot.mjs out.png --at x,y,z --look yaw,pitch [--hour 15] [--day 172] [--weather clear] [--size 960x540]
-//                       [--frames 10] [--tier high] [--fov 60] [--page index.html] [--js "code run in the page"] [--stats]
+//                       [--frames 7] [--tier high] [--fov 60] [--page index.html] [--js "code run in the page"] [--stats]
 //                       [--debug albedo|normal|rough|sky|ao|depth|light|model|history]
 //   node tools/shot.mjs --list shots.json outdir     (list of {name, at, look, hour, ...}; one browser for all)
 // yaw: 0 = north, 90 = east; pitch: up is positive.  y may be "+1.7": metres above the ground.
@@ -57,7 +57,7 @@ export async function open({ size = '960x540', tier = 'high', page: file = 'inde
 
 export async function shoot(page, s, out) {
   if (s.js) await page.evaluate(s.js);
-  const stats = await page.evaluate((v) => window.game.pose(v), { at: s.at, look: s.look, hour: s.hour && +s.hour, day: s.day && +s.day, weather: s.weather, fov: s.fov && +s.fov, frames: +(s.frames ?? 10), debug: s.debug });
+  const stats = await page.evaluate((v) => window.game.pose(v), { at: s.at, look: s.look, hour: s.hour && +s.hour, day: s.day && +s.day, weather: s.weather, fov: s.fov && +s.fov, frames: +(s.frames ?? 7), debug: s.debug });
   if (s.after) await page.evaluate(s.after);
   const url = await page.evaluate(() => window.game.picture());
   fs.writeFileSync(out, Buffer.from(url.split(',')[1], 'base64'));
