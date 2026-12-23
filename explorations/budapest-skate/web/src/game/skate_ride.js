@@ -52,6 +52,8 @@ export function ride(k, dt) {
   if (k.state !== 'ride' && k.state !== 'manual') return;
   if (Math.hypot(p[0] - x0, p[2] - z0) < 0.5 * flat * dt) k.s *= Math.exp(-12 * dt);          // held by something, whatever it is: speed without a way would shoot him off later
 
+  if (wish.free && Math.abs(share) < 0.3 && !I.brake && (k.block > STUCK || k.s < 0.8 && body.wall.d > 0)) astray(k, dt); else k.block = 0;
+
   // ---- the body ----
   if (k.reverse && k.t > 0.35 && k.simple) k.reverse = false;
   const side = k.sliding ? Math.sign(k.w) * 1.15 : against && k.s > 1.5 ? (diff > 0 ? 1.3 : -1.3) : 0;
@@ -211,6 +213,21 @@ function bump(k, hx, hz, flat) {
   if (along > 0.05) { k.a = Math.atan2(tx, -tz); k.s *= into < 0.3 ? 1 : along + (1 - along) * 0.25; if (into < 0.3) k.s *= 1 - 0.4 * into * into; } else k.s = 0;
   if (into > 0.95) k.s = 0;
   return false;
+}
+
+// Forward is held but he stands with his nose at a wall or in a corner: after STUCK seconds he looks round once and turns to where there is room, the nearer way first.
+const STUCK = 0.3, LOOKS = 12, VIEW = 15, TURN_COST = 2.5;           // directions looked at, how far in metres, metres of room that one radian of turning must bring
+function astray(k, dt) {
+  const before = k.block; k.block += dt; if (k.block < STUCK) return;
+  if (before < STUCK) {
+    const { p, eye, body } = k; let best = -1e9; eye[0] = p[0]; eye[1] = p[1] + 0.8; eye[2] = p[2];
+    for (let i = 1; i <= LOOKS; i++) {
+      const turn = (i & 1 ? -1 : 1) * Math.ceil(i / 2) * TAU / LOOKS, a = k.a + turn, room = body.look(eye, Math.sin(a), 0, -Math.cos(a), VIEW) ? body.seen.t : VIEW, worth = room - TURN_COST * Math.abs(turn);
+      if (worth > best) { best = worth; k.wayOut = a; }
+    }
+  }
+  const left = wrapAngle(k.wayOut - k.a), step = FEEL.turnStill * dt;
+  k.a += clamp(left, -step, step); if (Math.abs(left) <= step) k.block = 0;
 }
 
 // Something thin (a post, a tree): he slips past it instead of stopping.  nx, nz: away from it.

@@ -136,7 +136,7 @@ export class Skate {
     this.hop = false; this.hopT = 0; this.float = 0; this.parked = true; this.slide = 0; this.sliding = this.slideKey = false; this.slideT = this.slideTurn = 0; this.braking = 0; this.reverse = false; this.boosting = false;
     this.airT = this.since = 0; this.jumped = this.cut = this.cutOff = this.vault = false; this.glide = 0; this.open = false; this.height = 0; this.apex = this.p[1]; this.low = 1e9; this.steepT = 0;
     this.spin = this.flip = this.free = this.spinV = this.tilt = this.roll = this.rollT = 0; this.crouchHit = 0; this.mv.def = null; this.ask = 0; this.askFor = 'any'; this.aim.on = false;
-    this.void = 0; this.wantWall = 0; this.wallRest = this.ledgeAt = this.landAt = this.postAt = -9; this.manualT = this.manualWay = 0; this.way = this.start = this.leaveT = 0;
+    this.void = this.block = this.wayOut = 0; this.wantWall = 0; this.wallRest = this.ledgeAt = this.landAt = this.postAt = -9; this.manualT = this.manualWay = 0; this.way = this.start = this.leaveT = 0;
     this.good[0] = this.p[0]; this.good[1] = this.p[2]; this.still = 0; for (let i = 0; i < 3; i++) this.here[i] = this.p[i]; this.shown = false; this.pressed = 9; this.landT = 9; this.impact = 0;
   }
 

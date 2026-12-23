@@ -121,7 +121,7 @@ test('a post costs speed but does not stop him, wherever he meets it; close by i
 test('along a wall he slides without losing much, into a corner he does not shake', async () => {
   const g = await stage([plain(), new Mesh().quad([-60, 100, -2], [60, 100, -2], [60, 110, -2], [-60, 110, -2], WALL)], { x: -20, yaw: 1.4, speed: 9 }); g.play(3, hold(FORWARD)); assert.ok(g.player.speed > 8 && g.player.state === 'ride', `${g.player.speed}`);
   const c = await stage([plain(), new Mesh().quad([-60, 100, -2], [60, 100, -2], [60, 101.4, -2], [-60, 101.4, -2], WALL).quad([3, 100, 60], [3, 100, -60], [3, 101.4, -60], [3, 101.4, 60], WALL)], { yaw: 0.9, speed: 3 });
-  c.play(1.5, hold({ move: [0, 0.6] })); let move = 0; const a = [...c.player.pos]; c.play(1, hold({ move: [0, 0.6] }), (p) => { move = Math.max(move, Math.hypot(p.pos[0] - a[0], p.pos[2] - a[2])); }); assert.ok(move < 0.05 || c.player.pos[1] > 101, `shakes by ${move}`);
+  c.play(1.5, hold({ move: [0, 0.6] })); let way = 0, l = [...c.player.pos]; const a = [...l]; c.play(1, hold({ move: [0, 0.6] }), (p) => { way += Math.hypot(p.pos[0] - l[0], p.pos[2] - l[2]); l = [...p.pos]; }); const net = Math.hypot(l[0] - a[0], l[2] - a[2]); assert.ok(way < net * 1.3 + 0.05, `shakes: a way of ${way} m for ${net} m`);
 });
 // The ground ends along a line at 45 degrees, without a wall: a house whose wall is missing in the data.
 const torn = () => new Mesh().quad([-40, 100, 60], [40, 100, -20], [40, 100, -60], [-40, 100, -60], C.yard);
@@ -146,4 +146,12 @@ test('where the ground goes on higher up and nothing closes the step he climbs i
 
 test('a low wall from the side leads him along it and the picture does not sink into it', async () => {
   for (const h of [0.44, 0.47, 0.6, 1.3]) { const g = await stage([plain(), new Mesh().box(-90, -3, 90, 0, 100, 100 + h)], { z: 4, yaw: 1, speed: 3.5, simple: false }); let deep = 0; g.play(4, hold(FORWARD), (p) => { if (p.pos[1] < 100.2) deep = Math.max(deep, 0.27 - p.pos[2]); }); assert.ok(deep < 0.12, `${h}: ${deep.toFixed(2)} m into the wall`); }
+});
+
+test('with his nose at a wall or in a corner he turns to the side with more room when forward is held, and stays there when it is not', async () => {
+  const wall = (ax, az, bx, bz) => new Mesh().quad([ax, 100, az], [bx, 100, bz], [bx, 112, bz], [ax, 112, az], WALL);
+  for (const [name, meshes, yaw] of [['a wall', [wall(-40, -1, 40, -1)], 0], ['an obtuse corner', [wall(-40, 22, 0, -1), wall(0, -1, 40, 22)], 0], ['a right corner', [wall(-1, 60, -1, -1), wall(-1, -1, 60, -1)], -0.785], ['a court with one way out', [wall(-3, 9, -3, -1), wall(-3, -1, 3, -1), wall(3, -1, 3, 9)], 0]]) {
+    const g = await stage([plain(), ...meshes], { z: 0.5, yaw }); const was = [...g.player.pos]; g.play(4, hold(FORWARD)); assert.ok(Math.hypot(g.player.pos[0] - was[0], g.player.pos[2] - was[2]) > 5, `${name}: he is at ${g.player.pos.map((v) => v.toFixed(1))}, speed ${g.player.speed.toFixed(1)}`);
+  }
+  const g = await stage([plain(), wall(-40, -1, 40, -1)], { z: 0.5 }); g.play(1, hold(FORWARD)); g.play(1, hold({ move: [0, -1] })); g.play(2, () => {}); const a = g.player.heading; g.play(1, () => {}); assert.ok(Math.abs(g.player.heading - a) < 0.01);
 });
