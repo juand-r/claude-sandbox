@@ -6,7 +6,7 @@
 // The value is not a mask but a slope: 0.5 is the edge of the paint, 1 is reached SOFT metres inside, 0 is reached REACH metres
 // outside.  The picture needs both sides: the inside gives the pale rim of a wash, the outside lets walls and roofs take paint
 // from the street in front of them (see `paintAt` in render/pencil.js), and noise turns the slope into a ragged edge.
-import { clamp } from '../core/math.js';
+import { clamp, damp, smooth } from '../core/math.js';
 
 export const WORLD = { x: -8704, z: -12544, w: 22528, h: 20480 };  // the area that the maps know, metres
 export const COARSE = 8;                                           // metres per cell of the map of the whole city
@@ -22,6 +22,7 @@ const MOVING = 96;                                                 // splats tha
 const CITY_AREA = 228.0e6;                                         // square metres of the thirteen districts (docs/PLAN.md)
 
 const EDGE = 0.5;
+const SEEN = 40;                                                   // walls show paint from this value on (of 255), so it has to dry there too
 // Value at a distance from the edge of the paint, positive outside; 0..255.
 const slope = (d, soft) => 255 * (d > 0 ? Math.max(0, EDGE - EDGE * d / REACH) : Math.min(1, EDGE - EDGE * d / soft));
 // What a splat of radius r allows at distance d from its centre: paint raises the map to this value, the eraser lowers it.
@@ -89,7 +90,7 @@ export class PaintMap {
         if (up) {
           if (F[o + 1] === 0) { F[o + 2] = hi; F[o + 3] = lo; }    // dry paint keeps its place, wet paint climbs from the newest splat
           if (v > F[o]) F[o] = v;
-        } else if (v < F[o]) { F[o] = v; if (v < 100) F[o + 1] = 0; }
+        } else if (v < F[o]) { F[o] = v; if (v < SEEN) F[o + 1] = 0; }
       }
     }
   }
@@ -134,7 +135,7 @@ export class PaintMap {
       const i0 = bi + (q & 1) * half, j0 = bj + (q >> 1) * half; let sum = 0;
       for (let j = j0; j < j0 + half; j++) for (let i = i0, o = (j * FINE + i0) * 4; i < i0 + half; i++, o += 4) {
         const v = F[o]; sum += v;
-        if (v >= 100 && F[o + 1] < 255) F[o + 1] = Math.min(255, F[o + 1] + add);
+        if (v >= SEEN && F[o + 1] < 255) F[o + 1] = Math.min(255, F[o + 1] + add);
       }
       // world position of these cells: the one in the current window that wraps to them
       const x = this.x0 + (i0 - this.x0 & FINE - 1), z = this.z0 + (j0 - this.z0 & FINE - 1), ci = (x - WORLD.x) / COARSE, cj = (z - WORLD.z) / COARSE;
@@ -168,7 +169,7 @@ export class PaintMap {
       for (let j = 0; j < BLOCK; j++) {
         const o = ((bj + j) * FINE + bi) * 4;
         if (!any) { F.fill(0, o, o + BLOCK * 4); continue; }
-        for (let i = 0; i < BLOCK; i++) { const q = this.coarseAt(x + i + 0.5, z + j + 0.5); F[o + i * 4] = q; F[o + i * 4 + 1] = q >= 100 ? 255 : 0; F[o + i * 4 + 2] = F[o + i * 4 + 3] = 0; }
+        for (let i = 0; i < BLOCK; i++) { const q = this.coarseAt(x + i + 0.5, z + j + 0.5); F[o + i * 4] = q; F[o + i * 4 + 1] = q >= SEEN ? 255 : 0; F[o + i * 4 + 2] = F[o + i * 4 + 3] = 0; }
       }
       this.dirty.add(bj / BLOCK * BLOCKS + bi / BLOCK);
     }
@@ -225,6 +226,7 @@ export const MAP = { W, H, BLOCK, BLOCKS, REACH, SOFT, SPREAD, CURE };
 
 // ---- the part of the game ----
 const KEY = 'pamacs.paint', VERSION = 'P1:';
+const SKY_FROM = 90;                                               // metres around the player that decide about the colour of the sky
 const WASH = 1.8;                                                  // seconds in which the whole city turns real or back when the mode changes
 
 export class Paint {
@@ -232,6 +234,7 @@ export class Paint {
 
   constructor(g) {
     this.g = g; this.map = new PaintMap();
+    this.sky = 0;                                                  // how far the sky has taken colour, from the paint around the player
     this.outside = 0;                                              // strength of the pencil world: 0 everything is real, 1 only what is painted
     this.late = 0;
     // 'paint' and 'erase' messages do the work; other parts (sound, points) can listen to the same messages.
@@ -267,6 +270,9 @@ export class Paint {
     m.center(p[0], p[2]);
     m.step(dt);
     this.upload(dt);
+    this.tick = (this.tick ?? 0) + 1;                              // a few times per second: the mean of the paint within SKY_FROM metres
+    if (this.tick % 12 === 1) { let s = 0, n = 0; for (let j = -SKY_FROM; j <= SKY_FROM; j += 12) for (let i = -SKY_FROM; i <= SKY_FROM; i += 12) if (i * i + j * j <= SKY_FROM * SKY_FROM) { s += m.at(p[0] + i, p[2] + j); n++; } this.around = s / n; }
+    const goal = smooth(0.05, 0.6, this.around); this.sky = g.tool ? goal : damp(this.sky, goal, 0.7, dt);
   }
 
   upload(dt) {
