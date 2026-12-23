@@ -257,9 +257,19 @@ branches of the skating (`tests/skate_world.mjs`) and of the enemy (`game/enemy_
 The robot rides like a careful beginner in the simple mode. It finds its ways with `tests/missions_way.mjs`: a search over the real ground in cells of one metre, which knows walls, water, steps and bridges.
 
 `node tests/missions_play.mjs --reach --all` does not play. It asks for every place of every task whether there is a way over the real ground from the place before, how long it is, and whether the ground lies more than
-1.5 m beside the height in the data. This is the check to run after each packing of the city.
+1.5 m beside the height in the data, and it names places that lie in water. This is the check to run after each packing of the city.
 
-(results of the robot follow)
+On the city of 23 December, 04:44, with the landmarks, all places of all 40 tasks are reached. One note is left: the third hoop of ix1 hangs 2 m too high over the slope of the quay.
+
+Seconds of the robot / par time. The robot tries no short cuts and rides slowly round corners, so a player who knows his way is faster:
+
+| City | Task and seconds / par |
+|---|---|
+| packed 04:44 | v2 114/131, vi1 19/53, iii1 100/62, iii3 41/87, vii1 119/114, ix3 168/85, x2 46/58, xi1 88/56, xi3 76/78, xii3 137/60, xiii1 138/144, xiii3 52/87, xiv1 84/59, xiv2 154/70, last 110/81@@MORE@@ |
+| packed 03:25 | v1 12/60, v3 123/125, i1 134/100, i2 101/83, i3 157/66, ii1 145/120, ii2 353/75, ii3 73/62, iii2 38/70, vi2 122/169, vii2 132/64, vii3 74/109, viii1 116/59, viii2 74/60, viii3 90/87, ix1 119/107, ix2 178/94, xiii2 78/67 |
+
+iii3, viii3 and xiii3 were won against the real enemy. In xii1 the robot follows the strokes to the end and comes 5 to 6 s after the cogwheel train, twice; a player who takes the curves without braking wins.
+@@LEFT@@
 
 `tests/missions_marks/stage.html` shows the marks and the rivals on a bare stage, without the city and with little memory; the command for the pictures stands at its top.
 
@@ -281,6 +291,8 @@ Measured with the scripted player:
 - One combo from gate to gate over 130 m could only be won by somebody who knows many moves, because the time between two moves gets shorter. So a gate gives the full time back.
 - A step that wants a combo of a certain size counts only when Pamacs is back on the ground. Otherwise a fall on the landing would not matter.
 - Several of the first routes ran through houses or water (ii2, ix1, xi1 and the last run), and one blot was walled in (vii1). The check found them; the routes were changed.
+- The lake of the packed city reaches up to 7 m farther than on the map. The round of the bottomless lake (xi2) went through the water in ten places, and the robot could not finish it. The way keeps 8 m from the lake now and goes
+  round the restaurant on the shore (`past=` in `shore()`).
 - The views for the picture from above were first set by eye, and some pointed up to 130 m beside their building. Now they are found by the names in the map, and none of them stands in a house.
 - "Paint" was first timed like a ride along the street. Painting takes 1.6 to 2 times as long, because one has to jump on the way, so the par times were raised.
 

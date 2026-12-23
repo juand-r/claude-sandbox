@@ -20,6 +20,7 @@ import { addLandmarks, Ways } from './missions_way.mjs';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 
+const TRAIL = 45;                                                  // metres that the robot looks ahead along the strokes of a race
 const LONGEST = 420, VERBOSE = !!process.env.VERBOSE;             // seconds until a task is given up
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), off = (p, q) => Math.hypot(p[0] - q[0], p[2] - q[2]);
 globalThis.fetch = async (u) => ({ ok: true, json: async () => gameData(u.match(/game\/(\w+)\.json/)[1]) });
@@ -84,6 +85,7 @@ function robot(g) {
     const st = g.missions.step, p = g.player; if (!st || g.missions.pause > 0) { keys(input); return; } if (st !== step) { step = st; way = 0; }
     const d = st.d, b = {}; let to = d.kind === 'find' ? d.at : st.target, tricks = false;          // who looks for a place finds it at once here
     if (d.kind === 'collect') to = st.marks.find((k) => k.on)?.pos ?? to;          // in their order along the way, not always the nearest: that one may lie behind a house
+    if (d.kind === 'race' && st.path) { const [, s] = st.path.near(p.pos[0], p.pos[2]); if (s + TRAIL < st.path.length) to = st.path.at(s + TRAIL, []); }          // along the strokes on the street
     if (d.kind === 'tricks') { tricks = off(p.pos, st.area) < st.area[3] * 0.85; if (tricks) to = roam(g, st.area); const c = g.score.combo; if (c && (d.want.moves && new Set(c.moves).size >= st.total || d.want.points && c.points >= st.total)) tricks = false; }          // enough: land and roll
     if (d.kind === 'paint' || d.combo) tricks = true;
     if (d.kind === 'enemy') {                                       // past it with a trick, four metres beside it, and back again
