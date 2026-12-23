@@ -14,6 +14,7 @@ usage: talk.py LISTENERS START.json OUT_DIR MINUTES WORKERS STAGE [key=value ...
   turns=1  the first listener judges every utterance, the others take turns
   body=adult  or child, giant, macaque (page/settings.json): whose throat practises
   average=0.95  memory of the running average that is saved, per update
+  step=1  part of the way to the recommended plan that is taken at each update; smaller steps suffer less from chance
   state=FILE.npz  go on with the shape of the variations that an earlier run saved (each run saves OUT_DIR/state.npz)
   bend=16,0.01  let the plans also learn how to bend toward their neighbours: size of the table, rate of learning"""
 import json, multiprocessing as mp, os, queue, sys, time
@@ -118,7 +119,7 @@ def own(r, m, q):
 
 def main():
     listeners, start, out, minutes, workers, stage = sys.argv[1:7]; o = dict(a.split("=") for a in sys.argv[7:]); minutes = float(minutes); workers = int(workers)
-    s0, s1 = map(float, o.get("sigma", "0.12,0.04").split(",")); batch = int(o.get("batch", 16)); save = float(o.get("save", 10)); need = int(o.get("need", 5)); opt = dict(timing=o.get("timing", "human"), slow=float(o.get("slow", 1.15)), read=float(o.get("read", .7)), habit=float(o.get("habit", .10)), turns=o.get("turns") == "1")
+    s0, s1 = map(float, o.get("sigma", "0.12,0.04").split(",")); batch = int(o.get("batch", 16)); save = float(o.get("save", 10)); need = int(o.get("need", 5)); part = float(o.get("step", 1)); opt = dict(timing=o.get("timing", "human"), slow=float(o.get("slow", 1.15)), read=float(o.get("read", .7)), habit=float(o.get("habit", .10)), turns=o.get("turns") == "1")
     import motor as m
     os.makedirs(out, exist_ok=True); pl = m.Plans.load(start); was = json.load(open(start))["info"]; k0 = was.get("round", 0); r = np.random.default_rng(int(time.time()) % 1000003)
     if "bend" in o:
@@ -130,7 +131,7 @@ def main():
     from contexts import Material
     found = Material().exact; used = [q for q in used if len(found[q]) >= 20]
     pool = mp.get_context("spawn").Pool(workers, _init, (listeners, o.get("body", "adult"))); log = open(f"{out}/log.txt", "a"); t0 = time.time(); gen = 0; last = t0; tally = []; credit = {}; spoken = 0.0; k = k0; moves = 0
-    say = lambda s: (print(s, flush=True), log.write(s + "\n"), log.flush()); say(f"--- {stage} from {start}, listeners {listeners}, {opt}, sigma {s0} to {s1}, batch {batch}, {workers} workers")
+    say = lambda s: (print(s, flush=True), log.write(s + "\n"), log.flush()); say(f"--- {stage} from {start}, listeners {listeners}, {opt}, sigma {s0} to {s1}, batch {batch}, step {part}, average {o.get('average', 0.95)}, {workers} workers")
 
     # what is saved is a running average over the last few minutes: single updates are noisy, their average is less so
     avg = pl.copy(); avg.C = pl.C and {k_: x.copy() for k_, x in pl.C.items()}; keep = float(o.get("average", 0.95))
@@ -156,9 +157,9 @@ def main():
         mu = 1 / (weights(LANES - 1) ** 2).sum()
         for q, (c, g, G) in list(acc.items()):
             if c < need: continue
-            g, G = g / c, G / c; x = m.pack(pl, q) + sigma * L[q] @ g; me = mu * c; cm = min(.4, 2 * (me - 2 + 1 / me) / ((n[q] + 2) ** 2 + me)); C = L[q] @ ((1 - cm) * np.eye(n[q]) + cm * G) @ L[q].T; L[q] = np.linalg.cholesky(C * n[q] / np.trace(C)); moves += 1
+            g, G = g / c, G / c; x = m.pack(pl, q) + part * sigma * L[q] @ g; me = mu * c; cm = min(.4, 2 * (me - 2 + 1 / me) / ((n[q] + 2) ** 2 + me)); C = L[q] @ ((1 - cm) * np.eye(n[q]) + cm * G) @ L[q].T; L[q] = np.linalg.cholesky(C * n[q] / np.trace(C)); moves += 1
             t, w, d = m.unpack(x, q); pl.T[q], pl.W[q], pl.D[q] = t[0], w[0], d[0]; del acc[q]
-        if len(hab) >= 48: pl.F = np.clip(pl.F * np.exp(.5 * opt["habit"] * np.mean(hab, 0)), .006, .12).astype(np.float32); hab = []
+        if len(hab) >= 48: pl.F = np.clip(pl.F * np.exp(.5 * part * opt["habit"] * np.mean(hab, 0)), .006, .12).astype(np.float32); hab = []
         if "bend" in o:                                                # chain rule: the direction that helped each sound where it stood teaches the table
             for g in adam.param_groups: g["lr"] = rate * min(1, (gen + 1) / 20) * (1 - fr) + 1e-6
             prev, nxt, dur, own, step = [], [], [], [], []

@@ -13,6 +13,13 @@ def small(x):
     assert np.abs(x).max() < 4; return base64.b64encode(np.round(np.asarray(x, float) * 8000).astype("<i2").tobytes()).decode()
 
 
+def small_rhythm(path):
+    """The rhythm network with two bytes a weight, as text (page/speech.js, Rhythm, reads it back)"""
+    d = json.load(open(path)); L = []
+    for l in d["layers"]: w = np.array(l["w"]); k = np.abs(w).max() / 32767; L.append(dict(shape=l["shape"], unit=float(k), w=base64.b64encode(np.round(w / k).astype("<i2").tobytes()).decode(), b=l["b"]))
+    return dict(info=d["info"], layers=L)
+
+
 def words(out):
     """The dictionary, one character per phoneme: 2 MB instead of 3.8."""
     D = json.load(open(f"{ROOT}/speak/lexicon.json")); sym = sorted({p for v in D.values() for p in v.split()}); code = {s: chr(33 + i) for i, s in enumerate(sym)}; assert len(sym) < 94
@@ -33,7 +40,7 @@ def main():
         pl = motor.Plans.load(os.path.join(ROOT, s["plans"])); key = os.path.basename(os.path.dirname(s["plans"])) + "/" + os.path.basename(s["plans"])[:-5]      # always 82 rows, as the page expects
         plans[key] = {k: [[round(float(x), 4) for x in np.ravel(row)] if k != "T" else [[round(float(x), 4) for x in half] for half in row] for row in getattr(pl, k)] for k in "TWD"} | {"F": [round(float(x), 5) for x in pl.F]} | ({} if pl.C is None else {"C": {k: np.round(np.asarray(x, float), 3).tolist() if k != "own" else small(x) for k, x in pl.C.items()}}); s["plans"] = key
     S["plans"] = plans; S["quiz"] = quiz(); S["wordsBytes"] = words(f"{HERE}/data/words.txt"); json.dump(S, open(f"{HERE}/data/voice.json", "w"), separators=(",", ":"))
-    for f in ("rhythm.json", "letters.json"): open(f"{HERE}/data/{f}", "w").write(open(f"{ROOT}/speak/{f}").read())
+    json.dump(small_rhythm(f"{ROOT}/speak/rhythm.json"), open(f"{HERE}/data/rhythm.json", "w"), separators=(",", ":")); open(f"{HERE}/data/letters.json", "w").write(open(f"{ROOT}/speak/letters.json").read())
     open(f"{HERE}/voice.wasm.js", "w").write("// engine/voice.cpp compiled by engine/build.sh wasm, as text\nconst VOICE_WASM='" + base64.b64encode(open(f"{ROOT}/engine/voice.wasm", "rb").read()).decode() + "';\n")
     print({f: os.path.getsize(f"{HERE}/data/{f}") // 1024 for f in os.listdir(f"{HERE}/data")}, "KB")
 

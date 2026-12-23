@@ -3,6 +3,8 @@ const PHONES='SIL AA AE AH AO AW AX AY B CH D DH EH ER EY F G HH IH IY JH K L M 
 const NA=12, GLO=11, NF=PHONES.length+26;
 const REST=[.25,.5,.5,.6,.42,.5,.35,.26,.3,.5,0,.55], FADE=[.030,.024,.024,.016,.016,.030,.016,.024,.022,.050,.016,.012], SIGMA=1.7;
 const phoneId=p=>p==='AH0'?PID.AX:PID[p.replace(/\d$/,'')];
+// numbers that page/data.py stored as text, two bytes each
+const shorts=t=>{ const s=atob(t); return new Int16Array(Uint8Array.from(s,c=>c.charCodeAt(0)).buffer); };
 // ---- rhythm and melody
 function flatten(words){
   const rows=[], phrases=[]; let a=0; words.forEach((w,i)=>{ if(w.brk||i===words.length-1){ phrases.push([a,i,w.brk||'.']); a=i+1; } });
@@ -18,7 +20,7 @@ function prosodyFeatures(rows){ const T=rows.length, X=new Float32Array(NF*T), o
   rows.forEach((r,t)=>{ X[r.p*T+t]=1;
     [r.v,r.st===1,r.st===2,r.v&&r.st===0,r.func,r.first,r.last,r.nsyl===1,r.nsyl===2,r.nsyl>=3,r.k===0,r.k===r.nsyl-1,r.fromstart===0,r.fromstart===1,Math.min(r.fromstart,12)/12,r.toend===0,r.toend===1,Math.min(r.toend,12)/12,
      r.brk===',',r.brk==='.',r.brk==='?',r.brk==='!',r.frac,r.lastword,r.final,Math.min(r.n,20)/20].forEach((v,i)=>{ X[(o+i)*T+t]=+v; }); }); return X; }
-class Rhythm{ constructor(d){ this.info=d.info; this.L=d.layers.map(l=>({W:Float32Array.from(l.w),shape:l.shape,b:l.b})); }
+class Rhythm{ constructor(d){ this.info=d.info; this.L=d.layers.map(l=>({W:typeof l.w==='string'?Float32Array.from(shorts(l.w),x=>x*l.unit):Float32Array.from(l.w),shape:l.shape,b:l.b})); }
   run(X,T){ let C=NF,x=X; this.L.forEach((l,i)=>{ const y=conv(l.W,l.shape,l.b,x,C,T); if(i<this.L.length-1) for(let k=0;k<y.length;k++){ y[k]=Math.max(y[k],0); if(i) y[k]+=x[k]; } x=y; C=l.shape[0]; }); return x; } }
 const LEAD=.10,TAIL=.25,PAUSE={',':.17,'.':.42,'?':.42,'!':.42},SPREAD=[1.12,1.35],SHORTEST=.035;
 const KER=(()=>{ const k=[]; for(let i=-6;i<=6;i++) k.push(Math.exp(-i*i/(2*SIGMA*SIGMA))); const s=k.reduce((a,b)=>a+b); return k.map(x=>x/s); })();
@@ -39,7 +41,7 @@ const planIndex=phones=>phones.map((p,i)=>p>0&&!ISV[p]&&!ISV[phones[i+1]||0]?p+P
 // late in practice the plans learned to bend toward their neighbours (learn/motor.py, Plans.string)
 const TWO=new Set(['AY','AW','OY','EY','OW','CH','JH'].map(p=>PID[p])), lim=(x,a,b)=>Math.min(b,Math.max(a,x));
 // the table comes from page/data.py as text: units of 1/8000, two bytes each, [plan][feature][40]
-function bendTable(C){ const s=atob(C.own), R=C.time.length, x=new Int16Array(Uint8Array.from(s,c=>c.charCodeAt(0)).buffer); return Array.from({length:x.length/R/40},(_,q)=>Array.from({length:R},(_,r)=>Float32Array.from(x.subarray((q*R+r)*40,(q*R+r+1)*40),v=>v/8000))); }
+function bendTable(C){ const R=C.time.length, x=shorts(C.own); return Array.from({length:x.length/R/40},(_,q)=>Array.from({length:R},(_,r)=>Float32Array.from(x.subarray((q*R+r)*40,(q*R+r+1)*40),v=>v/8000))); }
 function stringPlans(pl,phones,bounds){ const ix=planIndex(phones), C=pl.C; if(C&&typeof C.own==='string') C.own=bendTable(C); if(!C) return ix.map(q=>({T:pl.T[q],W:pl.W[q],D:pl.D[q]}));
   return ix.map((q,s)=>{ const b=C.before[s?phones[s-1]:0], a=C.after[phones[s+1]||0], d=lim(Math.log(Math.max(bounds[s+1]-bounds[s],.02)/.08),-1.2,1.2), two=TWO.has(q%PHONES.length), k=two?24:12, x=new Float64Array(k+16);
     b.forEach((v,r)=>{ const h=Math.tanh(v+a[r]+d*C.time[r]), o=C.own[q][r]; for(let i=0;i<x.length;i++) x[i]+=h*o[i]; });

@@ -136,3 +136,50 @@ turned it into audible clicks. The published engine stays without it. In this mo
 
 ## More accidents do not help a stuck sound
 `learn/relook.py` tries all remembered accidents of a sound again, in real words, against its practised movement. For the final "g" none of 222 candidates was better.
+
+## Rhythm and melody (04:33 to 04:52)
+6,550 clips of the LJ Speech reader were aligned to their phonemes with the big listener. A small convolutional network then learned, from the text alone, the duration of
+each sound and three numbers that describe the pitch. Error of the durations on held-out clips: 0.23 in natural-log units, correlation 0.78. Pitch correlation 0.5 to 0.55.
+From here on the mouth needs nothing but text.
+
+## Reading aloud with its own rhythm (04:52)
+Moonshine, 60 development sentences, plans after 68 minutes of practice in total (14 syllables, 54 sentences):
+
+| rhythm | word error rate |
+|---|---|
+| durations of the human reader | 0.277 (0.220 to 0.336) |
+| learned rhythm | 0.198 (0.147 to 0.256) |
+| learned rhythm, 0.85 of the speed | 0.189 (0.137 to 0.248) |
+| the same with a flatter melody (0.7) | 0.206 (0.160 to 0.260) |
+
+The human readers of LibriSpeech speak faster and swallow more, which probably explains why the learned rhythm is easier to understand.
+
+## How good is it by the training listeners' own measure? (05:26)
+Geometric mean of the probability that the three listeners give to the intended sound, 1501 sounds of 40 development sentences, human durations:
+
+| speaker | probability |
+|---|---|
+| mouth, 04:22 | 0.469 |
+| 04:32 | 0.499 |
+| 04:46 | 0.548 |
+| 04:56 | 0.575 |
+| 05:06 | 0.590 |
+| 05:16 | 0.611 |
+| the human readers themselves | 0.678 |
+
+Most vowels, "m", "n", "b", "dh", "t" are now recognised as well as in the human recordings or better. What remains are the closing sounds that need voice behind a shut mouth
+("d", "g", "b" after a vowel: 0.28, 0.12, 0.27 against 0.70, 0.73, 0.66), "v" and "z", "th", and "ch" and "j".
+
+## Where does the noise in the verdicts come from? (05:05 to 05:15)
+For one sound in one sentence, the spread (variance) of its verdict over the 15 variations:
+
+| what varies | variance |
+|---|---|
+| only the turbulence | 0.21 |
+| only this sound | 1.82 |
+| only the other sounds | 2.30 |
+| everything (as in practice) | 3.07 |
+
+So chance hardly matters, and larger variations would not make the lessons clearer. A sound's best variation in one sentence is often not the best one in another (correlations -0.29 to 0.73
+for four sounds), which is why many different sentences are needed. On the made-up problem, taking only 0.4 of the recommended step gave better plans in the long run
+(verdict -0.96 instead of -1.12 after 24,000 utterances); 0.2 and 0.1 were equal to 0.4. The long run uses 0.4.

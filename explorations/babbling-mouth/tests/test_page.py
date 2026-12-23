@@ -42,7 +42,7 @@ def test_movements(n=12):
     for t in texts:
         ph, bo, f0, words, where = sp.score(t, 118.0, 1.1); want.append((ph, bo, m.controls(sp.pl, ph, bo, f0, 8.0)[0], where))
     p = sp.pl; pl = dict(T=p.T.tolist(), W=p.W.tolist(), D=p.D.tolist(), F=p.F.tolist(), C=p.C and {k: data.small(x) if k == "own" else x.tolist() for k, x in p.C.items()})           # packed as on the page
-    got = node("""const rh=new Rhythm(D.rhythm);console.log(JSON.stringify(D.texts.map(t=>{const s=planSpeech(t,lex,rh,{pitch:118,speed:1.1});const c=controlsFor(D.pl,s,8);return {phones:s.phones,bounds:s.bounds,where:s.where,c:Array.from(c).map(x=>Math.round(x*1e6)/1e6)};})));""", dict(texts=texts, pl=pl, rhythm=json.load(open(rhythm))))
+    got = node("""const rh=new Rhythm(D.rhythm);console.log(JSON.stringify(D.texts.map(t=>{const s=planSpeech(t,lex,rh,{pitch:118,speed:1.1});const c=controlsFor(D.pl,s,8);return {phones:s.phones,bounds:s.bounds,where:s.where,c:Array.from(c).map(x=>Math.round(x*1e6)/1e6)};})));""", dict(texts=texts, pl=pl, rhythm=data.small_rhythm(rhythm)))
     worst = 0
     for t, (ph, bo, c, where), g in zip(texts, want, got):
         assert list(ph) == g["phones"] and list(where) == g["where"], t

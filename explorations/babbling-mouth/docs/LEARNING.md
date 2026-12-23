@@ -37,21 +37,26 @@ Lung pressure follows a fixed rule: it rises when an utterance starts and falls 
 
 1. **Babble** (`babble.py`). Strings of eight random plans are spoken. The small listener says, for each piece of the noise, how much it
    resembles each of the 40 sounds. For every sound the 40 best accidents are kept.
-2. **Second look** (`practice.py` with 0 rounds). An accident may depend on its surroundings. Each kept accident is tried again in
-   simple syllables beside other sounds, and the most dependable one becomes the first plan of that sound.
+2. **Second look** (`practice.py` with 0 rounds, then `relook.py`). An accident may depend on its surroundings. Each kept accident is tried again in
+   simple syllables beside other sounds, and the most dependable one becomes the first plan of that sound. `relook.py` repeats this later, inside words, for sounds that are stuck.
 3. **Practice** (`talk.py`). A whole utterance is spoken 16 times. Once it is spoken with the plans as they are. In the other 15, every sound
    gets its own small random variation. The variations come in opposite pairs. The listeners give a verdict on every sound, and on every word if the utterance
    has words. Each variation is therefore judged by what happened at its own place in the utterance. After 16 utterances the verdicts on each plan
    are pooled, and the plan moves toward the variations that did best. The shape of the variations adapts as well (the rank-mu
    covariance update of CMA-ES, Hansen).
    The bending table is trained by gradient ascent (Adam) on the same directions.
+   What is saved is a running average of the plans over the last few minutes, because single updates are noisy.
    `practice.py` contains an older way: one sound at a time in short contexts, with a complete CMA-ES. It was too slow (`NOTES.md`).
    `toy.py` is a made-up problem on which the settings were chosen.
+
+The stages of the final system, in order: five-syllable nonsense (`talk.py ... syllables`), sentences with the durations of the human reader
+(`timing=human`), sentences with the rhythm of the learned model (`timing=own`), which is how it speaks in the end.
+The plans after each stage are kept in `learn/stages/`.
 
 The verdict on a sound is the logarithm of the probability that the listeners give to the intended sound in the middle of its
 time span, plus 0.35 times the same quantity for its neighbours, plus 0.7 times the readability of its word, minus a small cost
 for extreme postures. The readability of a word is the log likelihood per letter under the listener's own written output, computed in
-the time window of the word only. The listeners hear the voice through random background noise, 12 to 30 dB below it.
+the time window of the word only; letters of neighbouring words that fall into the window cost nothing. The listeners hear the voice through random background noise, 12 to 30 dB below it.
 
 ## The listeners
 
@@ -59,6 +64,13 @@ the time window of the word only. The listeners hear the voice through random ba
 |---|---|---|---|
 | small | convolutional network, 3.4 million weights, trained here | LibriSpeech train-clean-100, 100 hours | babbling and practice |
 | big | wav2vec 2.0 base (published by Facebook AI) with a new output layer for sounds, trained here | the same; the published part had 960 hours | practice, sounds and words |
-| reader | data2vec-audio base, as published | 960 hours of LibriSpeech | optional third opinion, words only |
+| third | data2vec-audio base (published by Facebook AI) with a new output layer for sounds, trained here | the same; the published part had 960 hours | practice on sentences, sounds and words |
+
+On held-out human speech they name the right sound in 75%, 83% and 78% of the 10 ms steps. The small one judges every utterance, the other two take turns.
+`fast.py` computes the first layers of the two big ones faster, with the same result.
 
 Never used in practice: Moonshine (development scores), Whisper (the final exam only).
+
+## Another throat
+
+`body=child`, `giant` or `macaque` lets `babble.py`, `practice.py`, `talk.py` and `relook.py` learn in a throat of other proportions (`page/settings.json`).
