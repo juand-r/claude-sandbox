@@ -60,10 +60,12 @@ export function shopAxes(n, share, seed) {
 }
 
 // Fills the fields of one wall: piece numbers, row by row from the ground.  bottom, top: the visible part of the wall above floor 0.
-export function choose(house, kind, main, n, bottom, top, out, at) {
+// twins: for a piece that comes mixed with another one (open and glazed loggias) the number of that other one; in some houses many have it, in others few.
+export function choose(house, kind, main, n, bottom, top, out, at, twins = []) {
   const { levels, seed } = house, gate = main && house.door ? ((seed >> 3 & 3) < 2 ? n >> 1 : seed >> 5 & 1 ? 0 : n - 1) : -1;
   const shop = kind === KIND.street && house.flags & FLAG.shops && house.shop ? shopAxes(n, house.shopShare, seed) : null;
   const balcony = kind !== KIND.yard && house.balcony ? balconies(n, house.balconyShare, seed) : null;
+  const mixed = 64 + (seed >> 6 & 127), chance = (i, j) => Math.imul(seed * 31 + i * 1009 + j * 9176 + 1, 0x9e3779b1) >>> 24;       // of 256
   for (let j = 0; j < levels; j++) {
     const [y0, h] = storey(house, j), hidden = y0 < bottom - 0.5 || y0 + h > top + 0.35;
     for (let i = 0; i < n; i++) {
@@ -75,7 +77,7 @@ export function choose(house, kind, main, n, bottom, top, out, at) {
       else if (j === 1 && levels > 2) p = i & 1 && house.mod1b ? house.mod1b : house.mod1;
       else if (j === levels - 1 && levels > 2) p = i & 1 && house.modTopB ? house.modTopB : house.modTop;
       else p = house.mod2;
-      out[at + j * n + i] = p;
+      out[at + j * n + i] = twins[p] && chance(i, j) < mixed ? twins[p] : p;
     }
   }
 }
@@ -110,7 +112,7 @@ export const endKind = (t) => (t === null ? END.neighbour : Math.abs(t) < ROUND 
 //                           | first field (24 bits), axes (8 bits) | storeys (u8), pier (u8, 2 cm), block (u16)
 //                           | run along the house at the start of the wall (u16, cm), ends: start | end << 2 | main facade << 4 (u8), free (u8)
 export const WALL_STRIDE = 32;
-export function wallMesh(wl, bt, tiles, read) {
+export function wallMesh(wl, bt, tiles, read, twins) {
   const n = wl.length / 9, src = new Uint16Array(wl.buffer, wl.byteOffset, wl.length), houses = new Map();
   const house = (k) => { let h = houses.get(k); if (!h) houses.set(k, h = read(bt, k)); return h; };
   const len = new Float32Array(n), main = new Map();
@@ -130,7 +132,7 @@ export function wallMesh(wl, bt, tiles, read) {
   const cells = new Uint8Array(fields);
   for (let i = 0; i < n; i++) {
     const a = i * 9, h = house(src[a + 6]); if (!grid[i].n) continue;
-    choose(h, src[a + 7] & 255, main.get(src[a + 6])?.[1] === i, grid[i].n, src[a + 4] / 100 - h.ground, src[a + 5] / 100 - h.ground, cells, grid[i].first);
+    choose(h, src[a + 7] & 255, main.get(src[a + 6])?.[1] === i, grid[i].n, src[a + 4] / 100 - h.ground, src[a + 5] / 100 - h.ground, cells, grid[i].first, twins);
   }
   const m = W.length, vb = new ArrayBuffer(m * 4 * WALL_STRIDE), S = new Int16Array(vb), U = new Uint16Array(vb), B = new Int8Array(vb), D = new Uint32Array(vb), ib = new Uint32Array(m * 6);
   const ranges = tiles.map(() => [0, 0]), wallTile = new Uint8Array(n); tiles.forEach((t, k) => wallTile.fill(k, t[0], t[0] + t[1]));

@@ -116,7 +116,7 @@ struct Look { vec3 tint; int k; };
 // Some tenants have changed their windows: white plastic in old houses, brown foil in the blocks.
 vec3 frameTint(House h, uint seed) {
   bool block = h.style == STYLE_PANEL || h.style == STYLE_SLAB60 || h.style == STYLE_SOCREAL, old = h.style == STYLE_ECLECTIC || h.style == STYLE_SECESSION || h.style == STYLE_MODERN30; float t = hashU(pcg(seed + 811u));
-  return block && t < 0.2 ? ${colour('#5d3a26')} : (block && t < 0.75) || (old && t < 0.35 * hashU(h.seed + 37u) - 0.08) ? ${colour('#dedcd5')} : h.frame;
+  return block && t < 0.2 ? ${colour('#54402f')} : (block && t < 0.75) || (old && t < 0.35 * hashU(h.seed + 37u) - 0.08) ? ${colour('#dedcd5')} : h.frame;
 }
 Look look(int m, House h, uint seed) {
   float t = hashU(h.seed + 5u);

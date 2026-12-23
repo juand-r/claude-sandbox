@@ -120,7 +120,7 @@ void main() {
 
   // ---- the piece in this field ----
   Field q = field(h, u, v); uint seed = (h.seed * 31u + uint(max(q.i, 0)) * 1009u + uint(max(q.j, 0)) * 9176u) & 65535u;
-  vec3 nt = vec3(0.0, 0.0, 1.0); vec4 share = vec4(0.0); float height = 0.0, open = 1.0, shade = 0.0, shelter = 0.0, loose = 0.0; bool glass = false; Pane pn; int special = M_IRON, what = q.piece > 0 && q.piece == h.shop ? P_SHOP : yard && q.j > 0 && uint(q.i) == h.seed % uint(max(q.axes, 1)) ? P_STAIRS : P_ROOM; vec4 mainHole = vec4(0.0, 9.0, 0.0, 0.0); Shutter blind = Shutter(0.0, vec3(0.0)); float slatAt = -1.0; bool window = false;
+  vec3 nt = vec3(0.0, 0.0, 1.0); vec4 share = vec4(0.0); float height = 0.0, open = 1.0, shade = 0.0, shelter = 0.0, loose = 0.0; bool glass = false; Pane pn; int special = M_IRON, what = q.piece > 0 && q.piece == h.shop ? P_SHOP : yard && q.j > 0 && uint(q.i) == h.seed % uint(max(q.axes, 1)) ? P_STAIRS : P_ROOM; vec4 mainHole = vec4(0.0, 9.0, 0.0, 0.0); Shutter blind = Shutter(0.0, vec3(0.0)); float slatAt = -1.0; vec2 slatEdge = vec2(0.0); bool window = false;
   if (q.piece > 0) {
     vec4 o = texelFetch(tOpen, ivec2(0, q.piece), 0), e = texelFetch(tOpen, ivec2(1, q.piece), 0), m = texelFetch(tOpen, ivec2(2, q.piece), 0); special = int(m.x) & 15; window = (int(m.x) & ${WINDOW}) != 0; mainHole = o;
     vec2 k = stretch(q, e), p = inPiece(q, e, k), sc = vec2(1.0 / (k.x * e.z), 1.0 / (k.y * e.w)); float rise = e.x, depth = e.y;
@@ -131,7 +131,7 @@ void main() {
 #endif
     if (in0 > 0.0 && window && o.w > 0.7 && px < 0.4) {            // a shutter hangs in front of the joinery
       blind = shutter(h, seed); vec2 c = p + (px < 0.3 ? dt.xy / dt.z / k * SHUTTER_AT : vec2(0.0)); float y = (c.y - o.y) / o.w - (1.0 - blind.down);
-      if (blind.down > 0.0 && y > 0.0 && hole(c, o, rise) > 0.0) { slatAt = y * o.w * k.y; shade = lt.z > 0.0 ? smoothstep(0.02 + px, -0.02 - px * 0.2, hole(c + lt.xy / max(lt.z, 0.03) * SHUTTER_AT / k, o, rise)) : 1.0; open = 0.85; }
+      if (blind.down > 0.0 && y > 0.0 && hole(c, o, rise) > 0.0) { slatAt = y * o.w * k.y; slatEdge = vec2(o.z * 0.5 - abs(c.x - o.x), o.y + o.w - c.y) * k; shade = lt.z > 0.0 ? smoothstep(0.02 + px, -0.02 - px * 0.2, hole(c + lt.xy / max(lt.z, 0.03) * SHUTTER_AT / k, o, rise)) : 1.0; open = 0.85; }
     }
     if (slatAt < 0.0 && in0 > 0.0 && px < 0.3) {                   // the window lies behind the wall: follow the ray to its plane or to the side of the hole
       vec2 sl = dt.xy / dt.z / k, b = p + sl * depth;
@@ -209,7 +209,7 @@ void main() {
   // ---- colours ----
   nt = normalize(vec3(nt.xy + b.slope, max(nt.z, 0.05))); s.normal = normalize(T * nt.x + U * nt.y + N * nt.z); s.ao = open; s.extra = shade;
   if (b.trim > 0.5) glass = false;
-  if (slatAt >= 0.0) { s.normal = N; shutterSkin(s, h, blind, slatAt, px, U); }
+  if (slatAt >= 0.0) { s.normal = N; shutterSkin(s, h, blind, slatAt, slatEdge, frameTint(h, seed), px, U); }
   else if (glass) { s.normal = N; pane(s, h, pn, T); }
   else if (share.g > 0.5 || share.a > 0.5) finish(s, h, share.g > 0.5 ? M_FRAME : special, seed, spot);
   else {
@@ -256,7 +256,10 @@ void main() {
   Surface s = surface(); House h = house(vA, vB, vC, vD); int m = vWhat.x, piece = vWhat.y; vec3 n = normalize(vNrm), rel = vP + uOrigin; float px = max(fwidth(vP.y), length(fwidth(vP.xz))), y = vP.y - float(vA.x & 65535u) * 0.01;
   if (m == M_BARS && railing(vBar.xy, int(vBar.z + 0.5), px) < ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0))) discard;            // half covered pixels: the temporal filter averages them
   vec3 f = abs(n.y) > 0.98 ? vec3(0.0, 0.0, 1.0) : normalize(vec3(n.x, 0.0, n.z)), T = vec3(f.z, 0.0, -f.x); vec2 p = vec2(vAlong, y);
-  if (m == M_SHUTTER) { Shutter r = shutter(h, vSeed); s.normal = n; s.ao = vOpen; shutterSkin(s, h, r, vUv.y * r.down * vUv.x * SHUTTER_TALLEST, px, vec3(0.0, 1.0, 0.0)); }
+  if (m == M_SHUTTER) {
+    Shutter r = shutter(h, vSeed); float high = r.down * vUv.x * SHUTTER_TALLEST; s.normal = n; s.ao = 0.85;
+    shutterSkin(s, h, r, vUv.y * high, vec2((0.5 - abs(vOpen - 0.5)) * texelFetch(tOpen, ivec2(0, piece), 0).z, (1.0 - vUv.y) * high), frameTint(h, vSeed), px, vec3(0.0, 1.0, 0.0));
+  }
   else if (m == M_GLASS) {
     vec4 o = texelFetch(tOpen, ivec2(0, piece), 0), e = texelFetch(tOpen, ivec2(1, piece), 0); vec3 d = normalize(rel); vec2 at = vec2((vUv.x - 0.5) * e.z, vUv.y * e.w); s.normal = f;
     pane(s, h, Pane(vUv * e.zw, e.zw, vec2((at.x - o.x) / o.z + 0.5, (at.y - o.y) / o.w), o.zw, vec3(dot(d, T), d.y, max(-dot(d, f), 0.02)), px, pcg(vSeed), piece == h.shop ? P_SHOP : P_ROOM), T);

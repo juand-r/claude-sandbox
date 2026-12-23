@@ -58,6 +58,13 @@ test('two pieces in turn, balconies only on their floors', () => {
   assert.deepEqual(row(3).filter((p) => p === 3).length, 2);
 });
 
+test('open and glazed loggias are mixed in one house, all other pieces stay', () => {
+  const twins = [0, 0, 0, 8], rows = [1, 2, 3, 700, 9000].map((seed) => { const args = [walls(), house({ ...HOUSE, seed, levels: 9, floorH: 2.7 * 32, balconyShare: 255, balconyFloors: 255 }), [[0, 4]], read]; return [wallMesh(...args).cells, wallMesh(...args, twins).cells]; });
+  let open = 0, glazed = 0;
+  for (const [plain, mixed] of rows) plain.forEach((p, k) => { if (p !== 3) assert.equal(mixed[k], p); else if (mixed[k] === 8) glazed++; else { assert.equal(mixed[k], 3); open++; } });
+  assert.ok(glazed > 0.25 * (open + glazed) && open > 0.25 * (open + glazed), `${open} open, ${glazed} glazed`);
+});
+
 test('shops take their share of the ground floor, two axes at a time', () => {
   for (let n = 1; n < 20; n++) for (const share of [0, 0.25, 0.5, 1]) for (const seed of [0, 7, 40000]) {
     const got = [...shopAxes(n, share, seed)], sum = got.reduce((a, b) => a + b, 0);

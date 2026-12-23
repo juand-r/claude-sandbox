@@ -31,7 +31,7 @@ async function region({ url, id, lamps }) {
     move.push(out.ground.vb, out.ground.ib.buffer);
   }
   if (B) {
-    const w = wallMesh(a.wl.slice(), a.bt.slice(), B, read);
+    const w = wallMesh(a.wl.slice(), a.bt.slice(), B, read, pieces.map((p) => p?.twin));
     out.walls = { vb: w.vb, ib: w.ib, tiles: w.tiles, stride: WALL_STRIDE }; kept.set(id, w.keep);
     out.cells = new Uint8Array(Math.max(1, Math.ceil(w.cells.length / CELLS_WIDTH)) * CELLS_WIDTH); out.cells.set(w.cells); move.push(out.cells.buffer);
     out.blocks = blockList(w, B);
