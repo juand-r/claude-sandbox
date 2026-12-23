@@ -101,6 +101,82 @@ def timing(N=8, G=7):
     print('timing.pdf')
 
 
+def _uv(cells):
+    a = np.array(sorted(cells), dtype=float)
+    return (a[:, 0] - a[:, 1]) / 2, (a[:, 0] + a[:, 1]) / 2
+
+
+def _centre(cells):
+    u, v = _uv(cells)
+    return u.mean(), v.mean()
+
+
+def compiled_lm(model='data/runs/best_N128_F64'):
+    from compiler import Compiled
+    from lm import LM
+    lm = LM(model)
+    return Compiled(lm.W, lm.theta, lambda m: [x for _, x, _ in lm.prompts[:m]]), lm
+
+
+def overview(model='data/runs/best_N128_F64'):
+    """The whole machine in rotated coordinates (u = (x - y)/2 to the right, v = (x + y)/2 down; every
+    glider path is horizontal or vertical): still lifes as dots, glider paths between parts as lines."""
+    from machine import T_BODY
+    from unit import shift_loop
+    from unit import NE, SW
+    C, lm = compiled_lm(model)
+    g, N = C.g, C.N
+    fig, ax = plt.subplots(figsize=(10, 5.2))
+    # ROM loops: polygon through the loop's parts (splitter, then four Snarks)
+    for i in range(N):
+        Lr = shift_loop(g.rom, i * T_BODY[0], i * T_BODY[1])
+        pts = [_centre(c) for c in Lr['parts']] + [_centre(Lr['parts'][0])]
+        ax.plot([p[0] for p in pts], [p[1] for p in pts], color='#d9b77c', lw=0.35, zorder=1)
+    for loop, name in ((C.src, 'bus source'), (C.clk, 'clock source')):
+        pts = [_centre(c) for c in loop['parts']] + [_centre(loop['parts'][0])]
+        ax.plot([p[0] for p in pts], [p[1] for p in pts], color='#7a5c99', lw=0.8, zorder=2)
+    colour = lambda n: ('#c0392b' if n.startswith('write') else '#2e6da4' if n.startswith('read') else
+                        '#2a9d5c' if n.startswith('clock') else '#7a5c99')
+    for name, tr, a, b in C.legs:
+        ua, va = _centre(a)
+        ub, vb = _centre(b)
+        if tr[0] in (NE, SW):
+            v = tr[1] / 2
+            ax.plot([ua, ub], [v, v], color=colour(name), lw=0.9, zorder=3)
+        else:
+            u = tr[1] / 2
+            ax.plot([u, u], [va, vb], color=colour(name), lw=0.9, zorder=3)
+    lab = dict(fontsize=8, color='#222222', zorder=6)
+    arrow = dict(arrowstyle='-', color='#777777', lw=0.6)
+    uS, vS = _centre(C.src['cells'])
+    uK, vK = _centre(C.clk['cells'])
+    ax.annotate('bus source\n(2N gliders per frame)', (uS, vS), (1500, 7600), arrowprops=arrow, **lab)
+    ax.annotate('clock source\n(1 glider per frame)', (uK, vK), (1500, -3300), arrowprops=arrow, **lab)
+    for name, txt, dx, dy in (('A', 'A', 250, 200), ('B', 'B', 250, -150), ('C', 'C', -900, -150),
+                              ('D', 'D', -900, 300)):
+        ua, va = _centre(C.R['parts'][name])
+        ax.text(ua + dx, va + dy, txt, fontsize=8, color='#7a5c99', zorder=6)
+    ax.text(12800, -6550, 'return path (Snarks A, B, C, D)', ha='center', **lab)
+    u0, v0 = _centre(g.body_cells(0, 0, include_rom=False))
+    uN, vN = _centre(g.body_cells(N - 1, 0, include_rom=False))
+    ax.annotate('unit 0', (u0, v0 - 150), (u0 + 600, v0 - 1500), arrowprops=arrow, **lab)
+    ax.annotate('unit %d' % (N - 1), (uN, vN - 150), (uN - 2600, vN - 1700), arrowprops=arrow, **lab)
+    ax.text(9000, -700, 'read leg (blue) and clock line (green): every unit copies them', **lab)
+    ax.text(9500, 3300, 'ROM loops, one per unit: gliders that delete unused inputs',
+            bbox=dict(facecolor='white', edgecolor='none', alpha=0.85, pad=1.5), **lab)
+    ax.text(1500, 9500, 'write leg (red): each unit deletes the bus glider in one of its two slots', **lab)
+    ax.set_aspect('equal')
+    ax.invert_yaxis()
+    ax.set_xlabel('u = (x - y)/2 (cells)')
+    ax.set_ylabel('v = (x + y)/2 (cells)')
+    for sp in ('top', 'right'):
+        ax.spines[sp].set_visible(False)
+    os.makedirs(OUT, exist_ok=True)
+    fig.tight_layout()
+    fig.savefig(os.path.join(OUT, 'overview.pdf'))
+    print('overview.pdf')
+
+
 if __name__ == '__main__':
     for what in sys.argv[1:]:
         globals()[what]()

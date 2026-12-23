@@ -228,6 +228,7 @@ class Compiled:
             assert not bad, 'part "%s" is within %d cells of %d other static cells, e.g. %s' % (
                 name, part_clear, len(bad), bad[:3])
         s.n_legs_checked = len(legs)
+        s.legs = legs                       # kept for figures: (name, trajectory, from part, to part)
 
     def assemble(s, verbose=True, method='groups'):
         """Run the assembly simulation; returns the lifelib pattern at t_snap.

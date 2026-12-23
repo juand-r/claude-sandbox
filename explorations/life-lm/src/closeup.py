@@ -116,7 +116,11 @@ def main():
     t0 -= (t0 - C.t_snap) % TPF
     t0 += a.skip * TPF
     p = C.assemble()
-    p = p[t0 - C.t_snap]
+    t = C.t_snap
+    while t + 2 * H <= t0:          # frame-pair steps: one big HashLife jump needs far more memory
+        p = p[2 * H]
+        t += 2 * H
+    p = p[t0 - t]
     pairs = stage_cells(g, U, 2 ** g.k - int(C.T[U]))
     home, st = latch_cells(g, U)
     x0, y0, w, h = WIN[0] + ox, WIN[1] + oy, WIN[2], WIN[3]

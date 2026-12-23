@@ -1,0 +1,21 @@
+machine.rle: 282224 cells (matches meta.json), t_snap = 393106
+This is bgolly 3.3 Copyright 2005-2019 The Golly Gang.
+- bgolly -a HashLife -M 4500 -q -q -m 1000000 -i 1000000 -o /tmp/golly_uhdix531/g1000000.rle data/out/run128/machine.rle
+(->/tmp/golly_uhdix531/g1000000.rle)G = 1000000: bgolly 288018 cells (248 s), lifelib 288018 cells (231 s), identical: True (placement (-6232, -31733))
+Applying garbage collection from level 0 upwards:
+ -- emptying tree...
+ -- marking important nodes...
+ -- removing surplus nodes...
+ -- completed.
+Hypertree memory reduced from 7306659680 to 1713327664 bytes.
+  frame 36 (computation 0, step 3, character 't'): equals the exact network: True
+  frame 37 (computation 0, step 3, character 't'): equals the exact network: True
+This is bgolly 3.3 Copyright 2005-2019 The Golly Gang.
+- bgolly -a HashLife -M 4500 -q -q -m 54000000 -i 54000000 -o /tmp/golly_uhdix531/g54000000.rle data/out/run128/machine.rle
+Traceback (most recent call last):
+  File "/home/user/claude-sandbox/explorations/life-lm/.venv/lib/python3.13/site-packages/lifelib/pythlib/lowlevel.py", line 247, in <module>
+    remote_load()
+    ~~~~~~~~~~~^^
+  File "/home/user/claude-sandbox/explorations/life-lm/.venv/lib/python3.13/site-packages/lifelib/pythlib/lowlevel.py", line 160, in remote_load
+    obj = pickle.load(stdin)
+EOFError: Ran out of input

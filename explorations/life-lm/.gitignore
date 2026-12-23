@@ -10,3 +10,7 @@ data/out/*/timelapse/
 data/out/*/png/
 data/out/test*/
 data/out/*_test/
+data/out/closeup*/png/
+docs/paper/*.aux
+docs/paper/*.log
+docs/paper/*.out

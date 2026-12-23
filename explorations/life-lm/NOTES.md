@@ -74,3 +74,9 @@ docs/TRAINING.md (kept by the training agent).
 - Assembly test placed the t = 0 input gliders at the start of the fill window (-H) instead of t = 0.
 - build_front: the counter size parameter k was overwritten by a slide-search loop variable.
 - Generalised cell (small counters): the clock lane only cleared the counter and J1, not the read tap.
+- 02:08 Two N = 128 lifelib jobs at once (Golly check + close-up) exceeded the 16 GB container and the
+  kernel killed both lifelib back ends. Run N = 128 simulations one at a time.
+- 02:05 Golly cross-check, N = 128 language-model machine (tests/golly_check.py): after G = 1,000,000
+  generations bgolly and lifelib give identical patterns (288,018 cells; bgolly 248 s, lifelib 231 s),
+  and frames 36 and 37 decoded from Golly's result equal the exact network. Log: data/out/golly128/log_run1.txt.
+  N = 64 machine (data/out/test64): identical at G = 100,000 and 1,000,000.
