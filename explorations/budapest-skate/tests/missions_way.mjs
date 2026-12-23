@@ -13,7 +13,7 @@ const REGION = 1024, TILE = 256;
 const UP = 0.55, DOWN = 3;                                         // metres: highest step up, deepest drop between two cells
 const BODY = 0.55, WIDE = 0.95;                                    // metres of room to every side: enough to pass, enough to ride
 const FLOOR = 3;                                                   // metres between two levels at the same place: a bridge and the street below it
-const MOST = 60000, EACH = 250;                                    // cells that are looked at before a way is given up, and so many more for each metre to the goal
+const MOST = 60000, EACH = 500;                                    // cells that are looked at before a way is given up, and so many more for each metre to the goal
 const EAGER = 1.35;                                                // more than 1: straight at the goal, a way may then be a little longer than the shortest
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 

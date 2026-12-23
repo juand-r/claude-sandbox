@@ -12,6 +12,7 @@ import { Score } from '../web/src/game/score.js';
 import { Districts } from '../web/src/game/districts.js';
 import { Missions } from '../web/src/game/missions.js';
 import { Save } from '../web/src/core/save.js';
+import { Touch } from '../web/src/game/enemy_touch.js';
 import { Brain } from '../web/src/game/enemy_brain.js';
 import { Streets } from '../web/src/game/enemy_streets.js';
 import { parse } from '../web/src/core/container.js';
@@ -34,8 +35,12 @@ class Enemy {                                                      // game/enemy
   get active() { return this.brain.active; }
   get pos() { return this.brain.pos; }
   get colour() { return this.brain.colour; }
-  init(g) { this.brain.streets = streets(); g.on('comboEnd', (c) => this.brain.combo(c)); for (const n of ['trick', 'land']) g.on(n, () => this.brain.trickNear(g.player.pos)); }
-  update(g, dt) { this.brain.update(dt); }
+  get top() { return this.brain.active ? Math.max(0, this.brain.rig.tip.p[1] + 0.6) : 0; }
+  init(g) {
+    const { brain } = this; brain.streets = streets(); this.touch = new Touch(g, this);
+    g.on('comboEnd', (c) => brain.combo(c)); g.on('trick', () => brain.trick(g.player.pos)); g.on('land', () => brain.land(g.player.pos)); for (const n of ['comboLost', 'bail']) g.on(n, () => brain.lost());
+  }
+  update(g, dt) { this.brain.update(dt); this.touch.update(dt); }
   call(where, options) { this.brain.call(where, options); }
   dismiss() { this.brain.dismiss(); }
   slippery(x, z) { return this.brain.slippery(x, z); }

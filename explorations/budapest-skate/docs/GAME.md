@@ -111,9 +111,9 @@ Par is the time in seconds that gives three buckets.
 |---|---|---|---|---|
 | v1 | The Korzó | Dunakorzó | reach, show, show, slide | 60 |
 | v2 | Tram 2 | Eötvös tér to Fővám tér | race | 131 |
-| v3 | Váci utca | Fővám tér to Vörösmarty tér | gather, show | 124 |
-| i1 | The western wall | Tóth Árpád sétány | reach, slide, reach | 99 |
-| i2 | Seven towers | Halászbástya | gather, show | 82 |
+| v3 | Váci utca | Fővám tér to Vörösmarty tér | gather, show | 125 |
+| i1 | The western wall | Tóth Árpád sétány | reach, slide, reach | 100 |
+| i2 | Seven towers | Halászbástya | gather, show | 83 |
 | i3 | Faster than the Sikló | Szent György tér to Clark Ádám tér | race, show | 67 |
 | ii1 | Down the hill of roses | Vérhalom tér to Margit híd | reach | 120 |
 | ii2 | The current of Ganz | Millenáris park | reach, show, show | 75 |
@@ -130,7 +130,7 @@ Par is the time in seconds that gives three buckets.
 | viii1 | A garden made of music | Múzeumkert | gather, show | 59 |
 | viii2 | The new promenade | Corvin sétány | reach, show, reach | 60 |
 | viii3 | The eastern station | Baross tér | enemy | 87 |
-| ix1 | The whale on the bank | Bálna | reach, slide, reach | 106 |
+| ix1 | The whale on the bank | Bálna | reach, slide, reach | 107 |
 | ix2 | Tables on the street | Ráday utca | paint, reach | 94 |
 | ix3 | The sunken theatre | Bajor Gizi park | gather, show, reach | 85 |
 | x1 | Against Nuvolari | Népliget | race | 123 |
@@ -140,15 +140,15 @@ Par is the time in seconds that gives three buckets.
 | xi2 | The bottomless lake | Feneketlen-tó | gather, reach | 99 |
 | xi3 | To the end of the dam | Kopaszi-gát | reach, show | 78 |
 | xii1 | The cogwheel railway | Adonis utca to Városmajor | race | 160 |
-| xii2 | The highest point | Erzsébet-kilátó | reach, reach | 228 |
+| xii2 | The highest point | Erzsébet-kilátó | reach, reach | 229 |
 | xii3 | Casta diva | Normafa | gather | 60 |
 | xiii1 | The island of hares | Margitsziget | reach | 144 |
-| xiii2 | Modern times | Szent István park | gather, show, show | 68 |
+| xiii2 | Modern times | Szent István park | gather, show, show | 67 |
 | xiii3 | The market ship | Lehel Csarnok | enemy | 87 |
 | xiv1 | The bent roof | Néprajzi Múzeum | reach, show, reach | 59 |
-| xiv2 | Warm water | Városligeti-tó | gather, show | 77 |
+| xiv2 | Warm water | Városligeti-tó | gather, show | 70 |
 | xiv3 | A lap of honour | Puskás Aréna | reach | 95 |
-| last | Last run | Citadella to the Danube | reach, reach | 79 |
+| last | Last run | Citadella to the Danube | reach, reach | 81 |
 
 ## What is seen of a task
 
@@ -196,10 +196,11 @@ This adds to the table in ENGINE.md.
 
 | Object | What |
 |---|---|
-| `g.score` | `points`, `best`, `combo` null or {points, mult, moves, left}; `pot` 0..1, `full`; `wide` seconds left of the broad brush, `brush` its factor |
+| `g.score` | `refresh()` gives the running combo its full time back; `points`, `best`, `combo` null or {points, mult, moves, left}; `pot` 0..1, `full`; `wide` seconds left of the broad brush, `brush` its factor |
 | `g.districts` | `list`, `at(x, z)`, `count`; `of(taskId)` index of a district; `respect(x, z)` null or {name, kind}; `open(x, z)` may the enemy be here; `hush([x, y, z])` says why a place is quiet; `show` not null while the wave runs |
 | `g.missions` | `list` of the 39, `all` with the last run, `count` of finished ones, `results` {id: {time, grade, n}}; `offers` marks within 400 m; `next` the nearest open task; `last` {id, time, grade, best, first, fact} for the card after a task; `start(id)`, `cancel()`, `travel(id)` puts Pamacs on the mark of a task |
 | `g.missions.active` | null or {id, title, place, steps, step, kind, text, hint, target, count, total, left, rival}; `hint` is a second, shorter line that changes while one plays, for example "Warm." or "8 of 11 m/s. Come back faster." |
+| `g.missionMarks` | draws what is seen of the tasks. Not to be mixed up with `g.marks`, the paint on the ground (`world/marks.js`) |
 | `g.end` | `scene` null, `'evening'`, `'wait'`, `'night'` |
 
 | Message | Data |
@@ -284,3 +285,11 @@ Measured with the scripted player:
 - "Paint" was first timed like a ride along the street. Painting takes 1.6 to 2 times as long, because one has to jump on the way, so the par times were raised.
 
 ## Open points
+
+- Nobody has played the tasks by hand yet. The par times rest on the movement table, the scripted player and the robot. The wish was 1.5 to 4 minutes for a task; the short ones have a par of 50 to 60 s.
+- Transfers between closed kerbs go on without end: near (420, -4870) on Fő tér the robot slid round for 420 s and had a combo of 8849 points times ten. The clock of a combo stands still on a line, and a repeated move
+  still pays a small part. If players use this, let the clock run after the fifth transfer (`Score.update`).
+- The vehicles of the races are simple bodies. When the traffic has its own models, `mission_rivals.js` can use them.
+- The marks have been seen on the bare stage only, by day and by night, not between houses.
+- `check.py` prints a note for every way that lies on the side of a slope or is steep. What is left: the quay beside the Bálna (ix1), the path at the lake of Vajdahunyad (xiv2), the ramps of Szabadság híd (xi1, last run).
+  The way search reaches all their gates.
