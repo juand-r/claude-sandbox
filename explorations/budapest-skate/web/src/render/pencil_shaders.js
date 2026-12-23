@@ -348,7 +348,7 @@ void main() {
   vec4 lime = vec4(0.0);                                           // colour and cover
   if (level.z > 0.02 && wall) {                                    // only the outlines show through the whitewash
     vec2 q = whitewash(level.z, m, mx, my, level.w); lime.a = q.x * 0.96;
-    lime.rgb = mix(mix(vec3(0.845, 0.880, 0.925), vec3(0.985, 0.988, 0.985), q.y) - 0.07 * max(T, 0.0), mix(vec3(0.34, 0.40, 0.52), vec3(0.67, 0.72, 0.79), q.y), uDusk.x);
+    lime.rgb = mix(mix(vec3(0.862, 0.884, 0.912), vec3(0.988, 0.988, 0.984), q.y) - 0.07 * max(T, 0.0), mix(vec3(0.34, 0.40, 0.52), vec3(0.67, 0.72, 0.79), q.y), uDusk.x);
     lime.rgb = mix(lime.rgb, mix(uLead, uPaper, uDusk.y), 0.55 * line + 0.10 * D);
   }
   if (w.x <= 0.0) { o = vec4(light(mix(c, lime.rgb, lime.a)), 1.0); return; }
