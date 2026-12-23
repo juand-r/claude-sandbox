@@ -248,7 +248,7 @@ def xi():
 
     lake = shore(["w20828643"], 4.5, (90, -2240))
     n = R.length(lake)
-    task("xi2", "XI", "The bottomless lake", "Feneketlen-tó", "Diggers of a brickworks hit water here in 1877. The lake is called bottomless. It is five metres deep at most.", (lake, 0), [
+    task("xi2", "XI", "The bottomless lake", "Feneketlen-tó", "Diggers of a brickworks hit water here in 1877. The lake is called bottomless. It is about five metres deep.", (lake, 0), [
         collect("Ten blots of paint round the bottomless lake. Eight are enough.", [at(lake, n * (k + 0.7) / 10.2)[0] for k in range(10)], need=8, path=lake),
         go("And now all the way round, faster than a duck.", lake, every=82, clock=True, r=7),
     ])

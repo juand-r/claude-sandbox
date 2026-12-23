@@ -182,7 +182,9 @@ Messages (`g.emit(name, data)`, `g.on(name, fn)`):
 | `comboEnd` | `{points, count, size, clean, pos}`; `size` 0..1 sets how much is painted; not sent for a combo lost by a fall, that is `comboLost {points}` | score |
 | `paint`, `erase` | `{pos, radius}` | paint |
 | `mission` | `{id, what: 'offer' 'start' 'step' 'done' 'failed'}` | missions |
-| `district` | `{index, what: 'enter' 'task' 'real'}` | districts |
+| `district` | `{index, what: 'enter' 'task' 'real' 'shown'}`; `shown`: the picture from above is over | districts |
+| `pot` | `{what: 'full' 'poured', pos, radius}`: the pot of paint, see docs/GAME.md | score |
+| `save` | `{what: 'cleared'}`: everything starts from the beginning | save |
 | `enemy` | `{pos, what: 'coming' 'hit' 'turned' 'gone'}` | enemy |
 | `glass`, `pickup` | `{pos}`, `{pos, what}` | skate, missions |
 | `ui` | `{what}`: a click, opening, closing | ui |

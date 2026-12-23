@@ -31,12 +31,14 @@ export class End {
   }
 
   evening() {
-    const { g } = this; this.scene = 'evening'; this.t = 0; this.turn(DUSK, FALL); g.skate.hold(true); g.chase.shot({ ...EVENING, time: FALL });
+    const { g } = this; this.scene = 'evening'; this.t = 0; this.turn(DUSK, FALL); g.skate.hold(true);
+    g.chase.shot({ ...EVENING, time: FALL }).then(() => { if (this.scene === 'evening') this.t = FALL; });         // a key ends the picture; the clock then runs a little faster
     g.ui.say('All thirteen districts are real, and evening falls. One run is left, down to the river.', FALL - 2);
   }
 
   night() {
-    const { g } = this, p = g.player.pos; this.scene = 'night'; this.t = 0; g.skate.hold(true); g.chase.shot({ ...NIGHT, time: OVER }); g.paint.wave(() => true, p[0], p[2], OUTWARDS);
+    const { g } = this, p = g.player.pos; this.scene = 'night'; this.t = 0; g.skate.hold(true);
+    g.chase.shot({ ...NIGHT, time: OVER }).then(() => { if (this.scene === 'night') this.t = OVER; }); g.paint.wave(() => true, p[0], p[2], OUTWARDS);
     g.ui.say('Budapest is real, and it stays that way. Thank you for skating.', OVER - 1);
   }
 

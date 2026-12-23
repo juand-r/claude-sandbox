@@ -35,6 +35,11 @@ test('after the third task, not before: the wave, the picture from above, the me
   assert.equal(g.districts.open(0, 0), false); assert.equal(g.districts.open(1000, 0), true);
 });
 
+test('a key ends the picture from above: the control comes back, the wave runs all the same', () => {
+  const g = city(1); for (const k of [0, 1, 2]) play(g, 'd0-' + k); g.run(null, () => g.shots.length, 5); const t = g.time; assert.ok(g.skate.held); g.key();
+  g.run(null, () => !g.districts.show, 4); assert.equal(g.skate.held, false); assert.equal(g.paint.waves.length, 1); assert.equal(g.heard('district', 'shown').length, 1); assert.ok(g.time - t < 2, `${g.time - t} s`);
+});
+
 test('the same task done again changes nothing in a finished district', () => {
   const g = city(1); for (const k of [0, 1, 2]) play(g, 'd0-' + k); g.run(null, () => !g.districts.show, 20); play(g, 'd0-1'); g.wait(10); assert.equal(g.paint.waves.length, 1); assert.equal(g.heard('district', 'real').length, 1);
 });

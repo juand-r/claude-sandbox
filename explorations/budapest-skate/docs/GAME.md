@@ -1,19 +1,272 @@
 # The rules of the game
 
-Work plan first; at the end this file describes the rules as they were built.
+Pamacs skates through a city that has lost its colour. His tricks bring it back. This file describes the rules as they are built: how points
+and paint work, what a task is, what happens when a district is finished, how the game begins and ends, and what the other parts of the game
+can read. The design behind it stands in PLAN.md, the messages between the parts in ENGINE.md, the sources of all facts in sources/game.md.
 
-## Plan (23 December 2026, 00:35 UTC)
+| File | What it does |
+|---|---|
+| `web/src/game/score.js` | points, combos, the circles and the trail of colour, the pot |
+| `web/src/game/districts.js` | the thirteen districts, places of respect, the wave when a district is finished |
+| `web/src/game/missions.js` | offers, starts, watches and closes the tasks |
+| `web/src/game/mission_steps.js` | the eight kinds of steps |
+| `web/src/game/mission_marks.js`, `mission_shapes.js` | what is seen of a task in the world: hoops, strokes, blots, rails, rivals |
+| `web/src/game/mission_rivals.js` | the vehicles of the races |
+| `web/src/game/mission_end.js` | evening, last run, night |
+| `web/src/core/save.js` | progress in the browser's storage |
+| `pipeline/pack_game.py`, `pipeline/game/` | the data: outlines, places of respect, tasks, and the check of every task against the map |
 
-- [ ] `pipeline/game/osm.py`: streets, tracks, areas, named places from OpenStreetMap
-- [ ] `pipeline/game/districts.py`: thirteen outlines that share their borders, colours, the view for the final shot
-- [ ] `pipeline/game/respect.py`: places of respect
-- [ ] `core/save.js` with tests
-- [ ] `game/score.js` with tests: combos, circles, trail, the pot
-- [ ] `game/districts.js` with tests: `at`, respect, the wave, the evening
-- [ ] `game/missions.js`, `game/mission_*.js` with tests: every kind of step won and lost by a scripted player
-- [ ] marks in the world: rings, arrows, blots, the lines to slide on, the rivals
-- [ ] 39 tasks as data, places from the map, facts checked against sources (`docs/sources/game.md`)
-- [ ] `pipeline/game/check.py`: every place on free ground, reachable, times possible
-- [ ] the first two minutes; the last run
-- [ ] the same checks on the real city when it is packed
-- [ ] cost per frame measured
+## Points and combos
+
+A combo is a row of moves without a longer pause. Each move brings the points that the skating gives it (`base` in the message `trick`).
+
+- Every *different* move raises the multiplier by one, up to 10.
+- The same move again brings a half of its points, then a third, a quarter and so on. It does not raise the multiplier.
+- After a new move the combo stays open for 2.4 seconds of rolling, after a repeated one for 1.5 seconds. This clock stands still in the air,
+  on a rail and on one pair of wheels.
+- What is done in the air is worth what the landing is worth: 40 % for the worst landing, 120 % for a perfect one.
+- A fall, or a fall into the river, takes the open combo. Points that are already counted stay.
+
+The reason for these rules is variety. Without the falling value of repeated moves one single move is the best answer to everything.
+
+## Paint
+
+The paint does not wait for the end of a combo. Every landing leaves its circle at once, so cause and effect are seen together.
+
+| Event | Radius |
+|---|---|
+| landing after at least one move | 10 m + 1 m for each m/s into the ground + 3 m for each different move so far, at most 60 m |
+| landing of a plain jump | 4 m + 0.7 m for each m/s into the ground; nothing below 2.5 m/s |
+| end of a slide | the same as a landing, and 0.12 m more for each metre of the slide |
+| rolling | a trail: 1.5 m and 0.07 m more for each m/s |
+| one pair of wheels | a trail: 2.4 m and 0.08 m more for each m/s |
+| sliding on a rail, riding on a wall | a trail of 5 m |
+| gliding | drops of 1.6 m every 7 m |
+
+**The pot** gives the points one use. 4000 points fill it; a gate or a blot of a task gives a sixtieth. The next landing after a move pours a
+full pot out: a flood of 75 m, and then for 25 seconds circles that are 1.35 times as large and a trail that is 2.2 times as wide.
+
+## Places of respect
+
+Memorials to people who were killed or fell, places of worship and cemeteries are quiet: no tasks begin there, no goals lie there, the enemy
+does not go there, tricks give no points and leave no circles. One line says why, once for each place and at most every 45 seconds. Rolling
+through still leaves the thin trail. There are 283 of them in the map: 207 places of worship, 58 memorials, 18 cemeteries.
+
+## Districts
+
+There are thirteen: I, II, III, V to XIV. Margaret Island belongs to XIII. The outlines share their borders, so every point of the city lies in
+exactly one district or outside all of them. A district is finished when its three tasks are done. Then this happens:
+
+| Seconds | What |
+|---|---|
+| 0 | last task done |
+| 0 to 2.4 | the wave starts at the place of the player and runs to the border with 120 m/s or more, so that it needs at most 9 s |
+| at least 1.1 | the camera shows the most beautiful place of the district from above, 1.3 s before the front of the wave arrives there |
+| until 3.6 s after the front has passed | the picture stays, with the name of the district and how many are done; any key ends it and gives the control back at once |
+
+The start of the wave is delayed or the picture comes later, depending on how far the place is, so the front is always seen crossing it.
+From then on the enemy never comes into this district. While the last missing task of a district runs, the city around the place of the picture
+is loaded in advance (`g.city.also`).
+
+The state of the districts is not stored. It follows from the finished tasks. If the saved map of the paint was lost, finished
+districts get their colour back when the game starts.
+
+## Tasks
+
+A task starts when Pamacs rolls into its mark, a ring of brush strokes on the ground with a run of colour above it, 4.5 m in radius. Marks are listed
+within 400 m and announced when he comes within 70 m. A finished task keeps a thin mark; it starts again when somebody *stops* in it.
+
+- **Leaving** is no failure. More than 260 m away from everything that belongs to the step for 6 seconds, and the task closes. Its mark stays.
+- **A failed step** begins again after 1.3 seconds, and only this step. Every try is easier: 25 % more time, a fifth fewer things to do, a
+  rival that is 8 % slower, a combo that stays open 0.8 s longer. After three failed tries the clock is gone. The enemy only has to leave after two.
+- **The result** is the time from the start to the end: three buckets of paint up to the par time, two up to 1.3 times that, otherwise one. The best
+  time and the best number of buckets are kept.
+
+### Kinds of steps
+
+A step is an object in `missions.json` with `kind`, `text` and the fields of its kind. `time` (seconds) is allowed in all of them except `enemy`.
+
+| Kind | Fields | Done when |
+|---|---|---|
+| `go` | `gates` [[x, y, z, yaw]], `path`, `r`, `up`, `strict`, `combo`, `speed` | all gates are reached in their order. A shortcut may leave out up to three gates, unless the step is `strict`, wants `speed` (m/s at each gate) or one `combo` from first to last |
+| `tricks` | `area` [x, y, z, radius], `want` one of `jumps`, `tidy`, `moves`, `points`, `drop`, `group` + `n` | so many landings, clean landings with a move, different moves in one combo, points in one combo, metres of fall, moves of one group |
+| `slide` | `lines`, `edge`, `metres`, `up`, `once` | so many metres on these lines, in all or in one go |
+| `collect` | `spots`, `need`, `path` | so many blots are gathered; they hop behind Pamacs until the end of the task |
+| `race` | `rival` {`path`, `speed`, `stops`, `wait`, `grip`, `push`, `name`, `vehicle`}, `goal`, `want` `beat` or `catch` | first at the goal, or within reach of the rival before it arrives |
+| `paint` | `path`, `width`, `share` | 90 % of the street has colour; it is washed white at the start |
+| `enemy` | `enemy`: a line for its walk | the Meszelő is full of colour |
+| `find` | `at`, `near`, `r` | the place is found; the words get warmer, and after 45 s it shows itself |
+
+Texts name keys as `{move}`, `{jump}`, `{grab}`, `{trick}`, `{grind}`, `{sprint}`; they become the names for the keyboard, the gamepad or the touch screen.
+
+### The tasks
+
+Par is the time in seconds that gives three buckets.
+
+| Id | Title | Place | Steps | Par |
+|---|---|---|---|---|
+| v1 | The Korzó | Dunakorzó | reach, show, show, slide | 60 |
+| v2 | Tram 2 | Eötvös tér to Fővám tér | race | 131 |
+| v3 | Váci utca | Fővám tér to Vörösmarty tér | gather, show | 124 |
+| i1 | The western wall | Tóth Árpád sétány | reach, slide, reach | 99 |
+| i2 | Seven towers | Halászbástya | gather, show | 82 |
+| i3 | Faster than the Sikló | Szent György tér to Clark Ádám tér | race, show | 67 |
+| ii1 | Down the hill of roses | Vérhalom tér to Margit híd | reach | 120 |
+| ii2 | The current of Ganz | Millenáris park | reach, show, show | 75 |
+| ii3 | Sunflower street | Napraforgó utca | paint, show | 62 |
+| iii1 | Between the pillars | Szentendrei út | reach, reach | 62 |
+| iii2 | Under umbrellas | Fő tér, Óbuda | find, show, show | 70 |
+| iii3 | The house as long as a village | Faluház | enemy | 87 |
+| vi1 | A show in three acts | Nagymező utca | show, show, show | 53 |
+| vi2 | The small underground | Opera to Hősök tere | race | 169 |
+| vi3 | Half a circus | Kodály körönd | reach, reach | 50 |
+| vii1 | Painted walls | Erzsébetváros | gather | 114 |
+| vii2 | Ruin bars by day | Kazinczy utca | paint, show | 64 |
+| vii3 | The busiest tram | Blaha Lujza tér to Oktogon | race | 109 |
+| viii1 | A garden made of music | Múzeumkert | gather, show | 59 |
+| viii2 | The new promenade | Corvin sétány | reach, show, reach | 60 |
+| viii3 | The eastern station | Baross tér | enemy | 87 |
+| ix1 | The whale on the bank | Bálna | reach, slide, reach | 106 |
+| ix2 | Tables on the street | Ráday utca | paint, reach | 94 |
+| ix3 | The sunken theatre | Bajor Gizi park | gather, show, reach | 85 |
+| x1 | Against Nuvolari | Népliget | race | 123 |
+| x2 | Traffic school | KRESZ-park, Óhegy park | reach, show, show | 58 |
+| x3 | The old main road | Kőrösi Csoma sétány | enemy | 87 |
+| xi1 | The silver rivet | Szabadság híd | reach, reach, reach | 56 |
+| xi2 | The bottomless lake | Feneketlen-tó | gather, reach | 99 |
+| xi3 | To the end of the dam | Kopaszi-gát | reach, show | 78 |
+| xii1 | The cogwheel railway | Adonis utca to Városmajor | race | 160 |
+| xii2 | The highest point | Erzsébet-kilátó | reach, reach | 228 |
+| xii3 | Casta diva | Normafa | gather | 60 |
+| xiii1 | The island of hares | Margitsziget | reach | 144 |
+| xiii2 | Modern times | Szent István park | gather, show, show | 68 |
+| xiii3 | The market ship | Lehel Csarnok | enemy | 87 |
+| xiv1 | The bent roof | Néprajzi Múzeum | reach, show, reach | 59 |
+| xiv2 | Warm water | Városligeti-tó | gather, show | 77 |
+| xiv3 | A lap of honour | Puskás Aréna | reach | 95 |
+| last | Last run | Citadella to the Danube | reach, reach | 79 |
+
+## What is seen of a task
+
+- A **gate** is a hoop of brush strokes in the colour of the district. The next one is bright and turns slowly. The goal is a double hoop with a run of colour above it.
+- **Strokes** on the street lead along the way for the next 150 metres. A wave runs along them in the direction of travel. When the next gate lies
+  behind Pamacs, they lead back to it.
+- A dashed circle shows where tricks count. **Blots** of paint hop in place. Lines to slide on are drawn as a rail with posts, a ledge, or a painted edge.
+- **Rivals** are simple bodies in the right size and colour: a yellow tram (short, or long for lines 4 and 6), the small underground, the cogwheel train, the car of
+  the Sikló, a racing car of 1936. They run on the real tracks, except for the underground, which runs above its tunnel. A tram gains and loses 1.6 m/s²
+  and waits at its stops.
+
+## The first minutes
+
+A new game begins on the Danube Promenade, in the task "The Korzó", with the river, the castle and the Chain Bridge in view.
+
+1. "Hold W and roll along the river. What Pamacs touches gets its colour back." The trail begins with the first metre. The gate stands after 48 metres.
+2. "Jump with Space. The landing makes a splash of colour."
+3. "Now press K while you fly. A trick makes the splash larger."
+4. "Jump at the railing beside the tram and hold L. Slide 12 metres."
+
+There is never more than one line of text. The scripted player finishes in 13 seconds; it makes no mistakes and reads nothing. Whether a person makes
+the first circle within 20 seconds and the first task within a minute has to be tried with people.
+
+## The end
+
+After the thirteenth district the camera looks from Gellért Hill over the river to the Chain Bridge while evening falls: the clock runs to 20:36 in 12 seconds.
+Then the last run begins below the Citadella and leads down to the river and onto Szabadság híd. During the run it gets dark, until 21:42. At the middle of the bridge
+the camera shows the river with its lights, one more wave runs over the whole map, also over the parts outside the thirteen districts, and the credits open.
+The city stays open and real after that. The last run can be done again like every other task.
+
+## Saving
+
+`g.save` keeps values as JSON in `localStorage` under `pamacs.<key>`: `score`, `missions` (results), `hushed` (places of respect that were explained), `place`
+(where he skated last), what the interface stores, and the painted map under `pamacs.paint`, which `paint.js` writes itself. Changes are written
+after two seconds, when the page is hidden, and the map when Pamacs stands still.
+
+- When the browser refuses storage, or it is full, the game says so once and goes on.
+- `pamacs.version` is 1. A saved game of another version, or one that cannot be read, is never overwritten. The game says so once and saves
+  nothing until the player clears it.
+- `clear()` starts everything from the beginning and sends the message `save {what: 'cleared'}`.
+
+## What other parts can read and call
+
+This adds to the table in ENGINE.md.
+
+| Object | What |
+|---|---|
+| `g.score` | `points`, `best`, `combo` null or {points, mult, moves, left}; `pot` 0..1, `full`; `wide` seconds left of the broad brush, `brush` its factor |
+| `g.districts` | `list`, `at(x, z)`, `count`; `of(taskId)` index of a district; `respect(x, z)` null or {name, kind}; `open(x, z)` may the enemy be here; `hush([x, y, z])` says why a place is quiet; `show` not null while the wave runs |
+| `g.missions` | `list` of the 39, `all` with the last run, `count` of finished ones, `results` {id: {time, grade, n}}; `offers` marks within 400 m; `next` the nearest open task; `last` {id, time, grade, best, first, fact} for the card after a task; `start(id)`, `cancel()`, `travel(id)` puts Pamacs on the mark of a task |
+| `g.missions.active` | null or {id, title, place, steps, step, kind, text, hint, target, count, total, left, rival}; `hint` is a second, shorter line that changes while one plays, for example "Warm." or "8 of 11 m/s. Come back faster." |
+| `g.end` | `scene` null, `'evening'`, `'wait'`, `'night'` |
+
+| Message | Data |
+|---|---|
+| `pot` | {what: `'full'`, `'poured'`, pos, radius} |
+| `mission` | {id, what: `'offer'`, `'start'`, `'step'`, `'failed'`, `'done'`} |
+| `district` | {index, what: `'enter'`, `'task'`, `'real'`, `'shown'`} |
+| `pickup` | {pos, what: `'gate'`, `'blot'`} |
+| `save` | {what: `'cleared'`} |
+
+The rules need from the others: `g.player`, `g.skate.place`, `g.skate.hold`, `g.chase.shot`, `g.paint.splat`, `erase`, `at`, `wave`, `g.enemy.call`, `dismiss`, `colour`, `g.edges.add`, `remove`,
+`g.ui.say`, `open`, `g.solid.heightAt`, `g.city.also`, and the messages `trick`, `land`, `grindEnd`, `bail`, `splash`, `enemy`, `mode`. `g.chase.shot()` has to answer with a promise that is kept when the picture is over, also when a
+key ended it.
+
+## The data
+
+    cd pipeline
+    python game/osm.py          BUILD/game/osm.pkl: streets, tracks, areas and names from the map (about two minutes, 1.3 GB)
+    python game/districts.py    BUILD/game/districts.json: outlines, simplified to about 10 m
+    python game/respect.py      BUILD/game/respect.json
+    python pack_game.py         checks all tasks and writes web/data/game/{districts,respect,missions}.json (160 kB)
+    python pack_game.py --only v1 xi2     the same, but checks only these tasks
+    python game/tasks.py --draw v1 --out DIR    draws a task on the map, to look at it
+
+The tasks are written in `game/tasks.py` with the small words of `game/author.py`. Places are named by map coordinates or by names in the map, and every way is a route
+along streets and paths of OpenStreetMap, so nobody has to type a line by hand. Times come from a player who only holds "forward".
+
+`game/check.py` looks at every task before it is packed. Nothing is written when one of these is true:
+
+- a start, gate, blot or area lies in a house, in water or in a place of respect, or cannot be reached from the start. Reachable means: connected over free ground in a grid of
+  one metre around the task. Houses count as solid even where the real one has a gateway;
+- a way runs through houses, a place is more than 25 m from every street or path, or the task lies in another district than it says;
+- a rival is faster than its real model, or needs less than 90 % or more than 103 % of the time of a player who only holds "forward";
+- a time limit is too short, there is less to gather or to slide on than is asked for, or a shortcut could end a lap at its start;
+- a text is too long, has no full stop, or names an unknown key; two marks are closer than 45 m.
+
+Slopes are printed as notes and do not stop anything, because the terrain was still being rebuilt.
+
+## Tests
+
+`node --test tests/score.test.mjs tests/districts.test.mjs tests/missions.test.mjs tests/missions_data.test.mjs` runs 58 tests in about a minute on the busy machine.
+
+`tests/missions_stage.mjs` holds small stand-ins for the skating, the paint, the enemy, the camera and the interface. They keep to ENGINE.md. A scripted player acts through the same messages as the real
+skating. The tests win and lose every kind of step, save and load, refuse storage, break the version, finish a district and look at the wave, and finish the whole game.
+
+`tests/missions_data.test.mjs` plays the real data: all 40 tasks are won at the first try by a slow player (8.5 m/s, 10 m/s in races, slower uphill as in the movement table), within 1.45 times the par time;
+the rivals need the time that was planned for them; and the game goes from the first task to the end and survives a reload.
+
+Measured with it:
+
+| What | Value |
+|---|---|
+| score, districts, missions, marks and end together | 0.11 ms per frame on average, 0.14 ms in the most expensive task (Node, machine with a load of 47 on 4 cores) |
+| rivals, seconds in the game / planned | tram 2: 157.8 / 158, Sikló 49.2 / 49, small underground 215.4 / 216, tram 4 and 6: 135.9 / 136, Nuvolari 155.9 / 156, cogwheel train 153.4 / 154 |
+| slowest and fastest task for the scripted player | xii2 249 s; the four tasks with the enemy 3 s, because the stand-in for the enemy does not fight back |
+
+## What was tried and changed
+
+- A lap that ends where it begins could be finished in no time, because later gates were allowed to count from the start. Now a shortcut can leave out three gates at most, and
+  the check looks for laps that are too short for this.
+- The strokes on the street led forward even when a gate had been missed. Now they lead back to it. The scripted player lost 74 seconds this way in "Tables on the street".
+- A step that wants a combo of a certain size counts only when Pamacs is back on the ground. Otherwise a fall on the landing would not matter.
+- Several of the first routes ran through houses or water (ii2, ix1, xi1 and the last run), and one blot was walled in (vii1). The check found them; the routes were changed.
+- The views for the picture from above were first set by eye, and some pointed up to 130 m beside their building. Now they are found by the names in the map, and none of them stands in a house.
+- "Paint" was first timed like a ride along the street. Painting takes 1.6 to 2 times as long, because one has to jump on the way, so the par times were raised.
+
+## Open points
+
+- Nobody has played the tasks by hand with the real skating yet. The par times rest on the movement table and the scripted player.
+- The four tasks with the enemy and the three with slides were tested only against stand-ins.
+- xiv1 needs the roof of the Museum of Ethnography as a surface that one can ride on.
+- v2, xi1 and the last run have notes about steep ground in the map data (up to 24 % near the Chain Bridge, 76 to 78 % at the ends of Szabadság híd, whose deck is not in the terrain). Run
+  `pack_game.py` again when the terrain and the bridges are final.
+- The vehicles of the races are simple. When the traffic has its own models, `mission_rivals.js` can use them.

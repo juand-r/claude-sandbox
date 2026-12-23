@@ -80,7 +80,8 @@ export class Stage {
     this.handlers = {}; this.log = []; this.said = []; this.shots = []; this.mode = mode; this.time = 0; this.storage = storage; this.clock = { day: 172, hour: 15.5, speed: 0 }; this.input = { device: 'keyboard' }; this.solid = { heightAt: ground }; this.cam = { pos: [0, 2, 0] };
     const all = [(g) => new Save(g, () => { if (storage instanceof Error) throw storage; return storage; }), (g) => new Skate(g), (g) => new Paint(g), (g) => new Enemy(g), (g) => new Score(g), (g) => new Districts(g), (g) => new Missions(g), (g) => new Marks(g), ...(missions.some((m) => m.id === LAST) ? [(g) => new End(g)] : [])];
     this.edges = { lists: new Map(), add(k, l) { this.lists.set(k, l); }, remove(k) { this.lists.delete(k); } };
-    this.chase = { shot: (s) => this.shots.push(s) }; this.ui = { screen: 'play', say: (t, s) => { if (typeof t !== 'string' || /undefined|NaN|\{/.test(t)) throw new Error('ui.say: ' + t); this.said.push(t); }, open: (n) => this.said.push('open ' + n) };
+    this.chase = { shot: (s) => { this.shots.push(s); return { then: (fn) => { this.key = fn; } }; } };          // key(): the player ends the picture
+    this.ui = { screen: 'play', say: (t, s) => { if (typeof t !== 'string' || /undefined|NaN|\{/.test(t)) throw new Error('ui.say: ' + t); this.said.push(t); }, open: (n) => this.said.push('open ' + n) };
     this.features = all.map((f) => { const x = f(this); this[x.name] = x; return x; });
     this.score.init(this); this.districts.setup(districts ?? [square('V', 0, 0, 500, missions.map((m) => m.id))], respect); this.missions.setup(missions); this.districts.restore(); this.save.init(this);
   }

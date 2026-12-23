@@ -76,10 +76,10 @@ export class Districts {
     const now = (t) => was <= t && s.t > t;
     if (now(s.wave)) { g.paint.wave(this.inside(s.i), s.from[0], s.from[1], s.speed); if (g.enemy?.active) g.enemy.dismiss(); g.emit('district', { index: s.i, what: 'real' }); }
     if (now(s.cut)) {
-      g.skate.hold(true); g.chase.shot({ from: d.view.from, look: d.view.look, time: LEAD + STAY });
+      g.skate.hold(true); g.chase.shot({ from: d.view.from, look: d.view.look, time: LEAD + STAY }).then(() => { s.seen = true; });          // over: also when a key ended it
       const n = this.count; g.ui.say(n < this.list.length ? `${d.name} is real. ${n} of ${this.list.length}.` : `${d.name} is real. That was the last one.`, LEAD + STAY);
     }
-    if (s.t >= s.end) { g.skate.hold(false); this.show = null; g.emit('district', { index: s.i, what: 'shown' }); }
+    if (s.t >= s.end || s.seen && s.t > s.wave) { g.skate.hold(false); this.show = null; g.emit('district', { index: s.i, what: 'shown' }); }
   }
 
   // Where the picture from above will be taken, as soon as the last missing task of a district runs: the city is loaded there in advance.

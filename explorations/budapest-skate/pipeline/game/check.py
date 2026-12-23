@@ -199,7 +199,7 @@ def check(t, district, zones, tree):
 
 def zones_():
     import respect
-    z = [(shapely.make_valid(g), n or respect.NAMELESS[k]) for k, n, g in respect.collect()]
+    z = [(shapely.make_valid(g), n or k) for k, n, g in respect.collect()]
     return z, STRtree([x[0] for x in z])
 
 
