@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, WATER, Road, bar, bars, battered, crossbeams, drape, land, nose, scaled, strips, veil, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, coarse_light, WATER, Road, bar, bars, battered, crossbeams, drape, land, nose, scaled, strips, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 2046.17, -3263.12, 182.1
 site = Site(E, N, FRONT)
@@ -58,7 +58,7 @@ def truss(k, a, b, y0, y1):
     low = np.linspace(a, b, n + 1)
     mid = (low[:-1] + low[1:]) / 2
     ys = (y0 + 0.38, y1 - 0.38)
-    x = np.linspace(a, b, max(2, round((b - a) / 14)) + 1)
+    x = np.linspace(a, b, max(2, round((b - a) / 14)) + 1) if k.lod < 2 else np.array([a, b])
     for y in ys:
         with k.use("plate"):
             bar(k, x, y, UNDER, 0.62, 1.1)
@@ -127,17 +127,16 @@ def build(k):
         body = shapely.geometry.polygon.orient(shapely.box(min(a, far), -13.0, max(a, far), 12.6))
         c = np.asarray(body.exterior.coords)
         for p, q in zip(c[:-1], c[1:]):
-            if abs(p[0] - far) < 0.1 and abs(q[0] - far) < 0.1:
-                continue
             m = max(1, round(math.dist(p, q) / 9))
             path = [tuple(p + (q - p) * u) for u in np.linspace(0, 1, m + 1)]
             with k.use("stone"):
-                wall_to_ground(k, path, road.z(np.array([v[0] for v in path])) - 0.02, site)
+                wall_to_ground(k, path, road.z(np.array([v[0] for v in path])) - 0.03, site)
         if k.lod < 2:
             with k.use("concrete"):
                 drape(k, body.difference(laid), road, -0.03)
 
 
 if __name__ == "__main__":
-    export("southern_railway_bridge", build, e=E, n=N, front=FRONT, ground=WATER, deck=[[(float(x), y, float(a)) for x, a in zip(road.x, road.alt)] for y in (-8.4, -0.4, 8.0)],
+    coarse_light(8.0, 24.0)
+    export("southern_railway_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), deck=[[(float(x), y, float(a)) for x, a in zip(road.x, road.alt)] for y in (-8.4, -0.4, 8.0)],
            info={"name": "Southern Railway Bridge", "local": "Összekötő vasúti híd", "year": 2022})

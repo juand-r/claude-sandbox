@@ -3,7 +3,9 @@
 The functions take the kit `k` first and draw in its current frame. "Wall frame" means: x along the wall, z up, the outside is -y, the wall face lies in y = 0
 (the frame of k.along and k.wall). All of them look after the levels of detail themselves: small parts disappear at level 1, and level 2 draws nothing but big masses.
 """
+import json
 import math
+from pathlib import Path
 
 import numpy as np
 import shapely
@@ -11,6 +13,7 @@ import shapely.affinity
 from shapely.geometry import Polygon
 from shapely.geometry.polygon import orient
 
+import container
 from kit import kit as _kit
 from kit.kit import PATTERNS, _earcut, _parts
 
@@ -33,6 +36,63 @@ def _write_without_lattices(path, v, n, f, m, palette, lights):
 
 _kit._write_mesh = _write_without_lattices
 _kit.REFINE[0], _kit.REFINE[1] = REFINE_NEAR, REFINE_FAR
+
+
+# ---- smaller files -----------------------------------------------------------------------------------------------------------------------
+# The kit sorts the vertices by x. Sorted by material, height, normal and x, and with coarser steps where nobody sees them, the same model takes a quarter to a third less.
+
+UV_STEP, LIGHT_STEP = 4, 4                    # centimetres of the texture coordinates of materials without a pattern; steps of the baked light (of 255)
+
+
+def _squeeze(v, f, palette):
+    kind, pattern = (np.array([p[q] for p in palette]) for q in ("kind", "pattern"))
+    to = lambda x, s: (x + s // 2) // s * s
+    w = v.astype(np.int64)
+    u = w & 65535
+    mat, sky, flood, lamp = u[:, 6] & 255, u[:, 6] >> 8, u[:, 7] & 255, u[:, 7] >> 8
+    plain = (pattern[mat] == 0) & (kind[mat] != 1)
+    for c in (4, 5):
+        w[:, c] = np.where(plain, to(w[:, c], UV_STEP), w[:, c])
+    light = lambda x, s: np.minimum(to(x, s), 255)
+    w[:, 6] = mat | light(sky, LIGHT_STEP) << 8
+    w[:, 7] = light(flood, 2 * LIGHT_STEP) | np.where(kind[mat] == 1, lamp, light(lamp, 2 * LIGHT_STEP)) << 8          # windows keep their number there
+    o, inv = np.unique(np.where(w > 32767, w - 65536, w).astype(np.int16), axis=0, return_inverse=True)
+    order = np.lexsort((o[:, 2], o[:, 0], o[:, 3], o[:, 1], o[:, 6].astype(np.uint16) & 255))
+    back = np.empty(len(order), int)
+    back[order] = np.arange(len(order))
+    return o[order], _by_first(back[inv.reshape(-1)[f]])
+
+
+def _by_first(f):
+    """Triangles in the order of their smallest corner, which comes first; the direction round the triangle stays."""
+    r = f.argmin(1)
+    f = np.take_along_axis(f, np.stack([r, (r + 1) % 3, (r + 2) % 3], 1), 1)
+    return f[np.lexsort((f[:, 2], f[:, 1], f[:, 0]))]
+
+
+def squeeze_file(path):
+    """Writes a finished .bin (and its .json) again in the smaller form. -> bytes"""
+    path = Path(path)
+    meta, a = container.read(path)
+    out = {}
+    for i, lod in enumerate(meta["lods"]):
+        v, f = _squeeze(a[f"v{i}"], a[f"i{i}"].reshape(-1, 3).astype(np.int64), meta["palette"])
+        if len(f) != lod["triangles"]:
+            raise ValueError(f"{path}: level {i} lost triangles")
+        lod["vertices"] = len(v)
+        out[f"v{i}"], out[f"i{i}"] = (v, "delta"), _kit.index_array(f, len(v))
+    if "cv" in a:
+        out["cv"], out["ci"] = (a["cv"], "delta"), _kit.index_array(_by_first(a["ci"].reshape(-1, 3).astype(np.int64)), len(a["cv"]))
+    size, _ = container.write(path, meta, out)
+    path.with_suffix(".json").write_text(json.dumps(meta, separators=(",", ":")))
+    print(f"{path.name}: {size / 1024:.0f} KB after sorting")
+    return size
+
+
+def export(name, build, **options):
+    """kit.export, then the smaller form."""
+    _kit.export(name, build, **options)
+    squeeze_file(_kit.common.DATA / "landmarks" / f"{name}.bin")
 
 
 def box_poly(x0, z0, x1, z1):

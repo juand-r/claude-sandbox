@@ -47,7 +47,7 @@ def materials(k):
     k.material("bronze", "#43695a", rough=0.55, metal=0.5, vary=0.12)
     k.material("gold", "#c79b3f", rough=0.35, metal=1.0)
     k.material("iron", "#1f2124", rough=0.55, metal=0.6)
-    k.material("lantern", "#fff1d0", rough=0.3, kind="lamp")
+    k.material("lantern", "#fff1d0", rough=0.3, kind="light")
 
 
 def runs(path, closed=False):

@@ -21,10 +21,10 @@ from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kit import Kit, arched, export, rect, round_, segmental  # noqa: E402,F401
+from kit import Kit, arched, rect, round_, segmental  # noqa: E402, F401
 from kit.kit import preview  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_palace import (candelabrum, column, common_materials, dense, dormer, frame, hood, lantern_post, mansard, offset_line, pilaster, quad, rail, ribbon, slope_rail, spread,  # noqa: E402
+from shared_palace import (candelabrum, column, common_materials, dense, dormer, frame, hood, lantern_post, mansard, offset_line, pilaster, publish, quad, rail, ribbon, slope_rail, spread,  # noqa: E402
                            stepped_wall, stone_wall, urn, wall)
 
 E, N, FRONT, GROUND = -67.07, -230.84, 48.8, 151.0
@@ -1239,6 +1239,6 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2], eval(sys.argv[3]), size=eval(sys.argv[4]) if len(sys.argv) > 4 else (480, 320), lod=int(sys.argv[5]) if len(sys.argv) > 5 else 0, night=len(sys.argv) > 6)
         raise SystemExit
-    export("buda_castle", build, E, N, FRONT, ground=GROUND, replaces=REPLACES, cut=CUT, pads=PADS,
+    publish("buda_castle", build, E, N, FRONT, ground=GROUND, replaces=REPLACES, cut=CUT, pads=PADS,
            info={"name": "Buda Castle", "hu": "Budavári Palota", "year": "1905, rebuilt 1950-1987", "architect": "Miklós Ybl, Alajos Hauszmann, Lajos Hidasi, István Janáky",
                  "text": "Royal palace on the southern end of Castle Hill; National Gallery, Budapest History Museum and National Library."})

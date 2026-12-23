@@ -20,7 +20,7 @@ import shapely.affinity
 from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from kit import Kit, export, rect, arched
+from kit import rect, arched
 from kit.kit import preview
 from landmarks import shared_group8 as s8
 
@@ -166,5 +166,5 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
-        export("house_of_terror", build, e=E, n=N, front=FRONT, replaces=["r2203495"], rays=(56, 32, 24),
+        s8.export("house_of_terror", build, e=E, n=N, front=FRONT, replaces=["r2203495"], rays=(56, 32, 24),
                info={"name": "Terror Háza Múzeum", "name_en": "House of Terror Museum", "year": 1880})

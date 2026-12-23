@@ -21,7 +21,7 @@ from shapely.geometry import Polygon
 from shapely.geometry.polygon import orient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from kit import Kit, export, rect, arched, segmental
+from kit import rect, arched, segmental
 from kit.kit import preview
 from landmarks import shared_group8 as s8
 
@@ -419,5 +419,5 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
-        export("kodaly_korond", build, e=E, n=N, front=FRONT, replaces=["r2832063", "r2834398", "r3461792", "r3463897"],
+        s8.export("kodaly_korond", build, e=E, n=N, front=FRONT, replaces=["r2832063", "r2834398", "r3461792", "r3463897"],
                rays=(56, 32, 24), info={"name": "Kodály körönd", "name_en": "Kodály körönd", "year": 1885})

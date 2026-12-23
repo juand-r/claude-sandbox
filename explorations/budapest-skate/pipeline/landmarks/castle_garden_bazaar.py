@@ -17,10 +17,10 @@ from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kit import Kit, arched, export, rect, round_, segmental  # noqa: E402,F401
+from kit import Kit, arched, rect, round_, segmental  # noqa: E402, F401
 from kit.kit import preview  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_palace import column, common_materials, dense, dormer, frame, hood, lantern_post, offset_line, pilaster, quad, rail, ribbon, slab, slope_rail, spread, stone_wall, urn, wall  # noqa: E402,F401
+from shared_palace import column, common_materials, dense, dormer, frame, hood, lantern_post, offset_line, pilaster, publish, quad, rail, ribbon, slab, slope_rail, spread, stone_wall, urn, wall  # noqa: E402,F401
 
 E, N, FRONT = 215.61, -384.41, 64.2
 site = Site(E, N, FRONT)
@@ -779,5 +779,5 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2], eval(sys.argv[3]), size=eval(sys.argv[4]) if len(sys.argv) > 4 else (480, 320), lod=int(sys.argv[5]) if len(sys.argv) > 5 else 0, night=len(sys.argv) > 6)
         raise SystemExit
-    export("castle_garden_bazaar", build, E, N, FRONT, ground=GROUND, replaces=REPLACES, cut=CUT, pads=PADS, solid_level=0,
+    publish("castle_garden_bazaar", build, E, N, FRONT, ground=GROUND, replaces=REPLACES, cut=CUT, pads=PADS, solid_level=0,
            info={"name": "Castle Garden Bazaar", "hu": "Várkert Bazár", "year": "1883, rebuilt 2014", "architect": "Miklós Ybl", "text": "Arcades, pavilions and garden terrace at the foot of the royal palace."})

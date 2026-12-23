@@ -6,33 +6,7 @@ normal weekday. `BUILD/rails.pkl` holds all rails and the wires above them.
 Run it with `python transit.py` in `pipeline/`. Add `--fresh` to forget stored results and start from the raw files. Add
 `--photos` to download the reference photographs as well.
 
-## Result and measured quality
-
-The files cover 36 tram lines, the cogwheel railway (60), 5 HEV lines, 15 trolleybus lines, 49 bus lines (the
-40 most important by day, 8 by night, and 216), the castle funicular and the Children's Railway. The metro has stations and entrances only.
-The browser gets 1.44 MB before compression (0.80 MB with gzip). The limit was 1.5 MB.
-
-| Check | Compared with | Result |
-|---|---|---|
-| Smooth rails | points of the rails on the map | half of them within 1.5 cm, 99 % within 15 cm, the worst 35 cm |
-| Lines on rails | routes in OpenStreetMap, not used for trams | 99.5% of the length lies on tracks of the same line, 99.3% also in the same direction |
-| Tram network | 149.0 km published | 148.3 km of streets and tracks with trams |
-| Single lines | published lengths | line 60 3.68 km (3.7), H7 6.59 km (6.7), Children's Railway 11.11 km (11.2) |
-| Squares and stations | coordinates on Wikipedia | 21 of 23 have a stop of that name within 170 m; half of them within 41 m |
-| Browser code | reader in Python | the same vehicles, positions equal to 0.1 mm |
-
-How many vehicles are out. The first number is all vehicles that are seen, the second those on a trip, the third those on a
-trip in the timetable. The rest wait at a terminus or move to another track.
-
-| Clock | Trams | Trolleybuses | Buses of the chosen lines | HEV |
-|---|---|---|---|---|
-| 08:00 | 301 / 251 / 253 | 111 / 93 / 94 | 368 / 308 / 329 | 21 / 17 / 33 |
-| 14:00 | 223 / 183 / 184 | 88 / 66 / 69 | 279 / 216 / 239 | 18 / 14 / 21 |
-| 23:30 | 91 / 71 / 71 | 28 / 19 / 20 | 99 / 78 / 81 | 7 / 7 / 11 |
-
-The timetable counts HEV trains and buses outside the drawn area as well, so its numbers are higher there. No published number
-of trams in service was found. So this compares our picture with its own source. The independent test is weaker: at no time
-of the three does a type go out more often than the companies own it.
+@@RESULTS@@
 
 ## Sources
 
@@ -142,7 +116,7 @@ class Transit {
       return t;
     });
     const n = a.chain_type.length;
-    this.slots = Array.from({ length: 2 * 288 }, () => []);             // the vehicles of every five minutes of two days
+    this.slots = Array.from({ length: 2 * 288 + 1 }, () => []);         // the vehicles of every five minutes of two days
     this.from = new Float64Array(n);                                    // when each vehicle is seen first and last
     this.to = new Float64Array(n);
     const flags = leg => a.pattern_flags[a.profile_pattern[a.leg_profile[leg]]];
@@ -267,26 +241,4 @@ Trolleybus wires are pairs, 0.6 m apart.
 `objects.pkl` has masts and span wires of its own (`mast`, `span`). They follow the same lines but stand in other places. Draw
 only one of the two sets. The set here fits the smooth rails, and its arms and wires end at the masts and house walls.
 
-## What is estimated
-
-- Masts and wires, except the 572 masts from the map.
-- Which vehicle gets which type. The timetable does not say it. The types per line are those that Wikipedia names. For the
-  night lines 905 and 917 it names none.
-- Lengths of the single modules of Combino and CAF, places of the bogies of CSMG and TW 6000, length of the cogwheel train
-  (28.6 m), of a funicular car (6.6 m) and of the train of the Children's Railway (57.4 m), some sizes of buses.
-- Colours without a RAL number. They were measured on photographs. Light and camera change them, so they are only near.
-- Trains at the platforms of the big stations: 60 % of the tracks that end there and 20 % of the others have one.
-- Seconds. The timetable has whole minutes.
-
-## What is still wrong
-
-- 1136 of 13845 breaks at a terminus (8.2%) found no free place or no way. In these the vehicle disappears and comes back
-  for its next trip.
-- Vehicles do not look at each other. In 992 of 63,275 looks at a vehicle (every ten minutes from 6 to 24 h) it stood or
-  drove inside another one (1.6%). Traffic lights are not in the plan either. The game must keep distances itself if this shows.
-- At a change from one trip to the next a vehicle can jump, at most 4.7 m in the 35 minutes tested (15 jumps of more than 3 m).
-- Some bus corners are tighter than a bus can drive: line 111 with 1.7 and 2.2 m, trolleybus 83 with 2.3 m, line 16 with 3.4 m.
-- Speeds follow the signs on the map. Where the printed time is tight a run is up to 10 % quicker. So a few buses reach
-  81 km/h and HEV trains 72 km/h.
-- No picture of the Karsan Atak was found. The pictures of the BYD buses show them in other cities.
-- The map does not say where tram rails lie in paving and where in grass or gravel.
+@@PROBLEMS@@

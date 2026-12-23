@@ -383,6 +383,14 @@ def common_materials(k):
     k.material("water", "#31504d", rough=0.04, kind="glass")
 
 
+def publish(name, build, e, n, front, refine=(1.8, 14.0, 0.13, 3), rays=(72, 48, 32), **kw):
+    """kit.export with a coarser rule for splitting faces where the baked light changes. With the rule of the kit the 47 000 triangles of the garden bazaar became
+    188 000; refine = (shortest edge that is split, longest edge that stays, tolerance, rounds) for the nearest level."""
+    from kit import kit as K
+    K.REFINE[0], K.REFINE[1] = refine, (7.0, 40.0, 0.2, 2)
+    return K.export(name, build, e, n, front, rays=rays, **kw)
+
+
 def terrain(k, site, zero, box, cut=(), pads=(), step=2.0, mat="grass"):
     """The ground of the city as the ground step will lay it (with cut and pads), for previews only. zero: altitude of z = 0; box: x0, y0, x1, y1."""
     x0, y0, x1, y1 = box

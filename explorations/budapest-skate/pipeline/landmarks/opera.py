@@ -19,7 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kit import export, rect, arched  # noqa: E402
+from kit import rect, arched  # noqa: E402
 from kit.kit import preview  # noqa: E402
 from kit.site import Site  # noqa: E402
 import shared_group8 as s8  # noqa: E402
@@ -869,5 +869,5 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
-        export("opera", build, e=E, n=N, front=FRONT, replaces=["w24000390", "w1345994568", "w1345994569", "w1345994570"],
+        s8.export("opera", build, e=E, n=N, front=FRONT, replaces=["w24000390", "w1345994568", "w1345994569", "w1345994570"],
                info={"name": "Magyar Állami Operaház", "name_en": "Hungarian State Opera House", "year": 1884, "architect": "Ybl Miklós"})

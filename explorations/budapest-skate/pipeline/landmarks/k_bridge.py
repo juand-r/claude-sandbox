@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, FOOTWAY, WATER, Road, bar, bars, crossbeams, drape, land, slab_fence, strips, veil, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, coarse_light, FOOTWAY, WATER, Road, bar, bars, crossbeams, drape, land, slab_fence, strips, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 645.83, 6018.35, 229.3
 site = Site(E, N, FRONT)
@@ -41,7 +41,7 @@ road = road_line()
 
 def materials(k):
     k.material("paint", "#bfb29c", pattern="none", vary=0.24, rough=0.85)
-    k.material("rust", "#9a6a4a", pattern="none", vary=0.24, rough=0.95)
+    k.material("rust", "#8b6148", pattern="none", vary=0.24, rough=0.95)
     k.material("laces", "#b39a80", pattern="lattice", size=(1, 1), line=0.24, rough=0.9)
     k.material("web", "#b3a48d", pattern="lattice", size=(1, 1), line=0.12, rough=0.85)
     k.material("fence", "#b78a6a", pattern="lattice", size=(1, 1000), line=0.2, rough=0.9)
@@ -84,7 +84,7 @@ def build(k):
             with k.use("rust"):                                       # plates and bolts at the joints
                 for h in (half, BELT + 0.1, 0.25):
                     for q in up(h):
-                        k.box(0.62, 0.52, 0.72, q[0], q[1], q[2] - 0.36, bottom=True)
+                        k.box(0.46, 0.5, 0.5, q[0], q[1], q[2] - 0.25, bottom=True)
     if k.lod < 2:
         with k.use("paint"):
             A, B = np.column_stack([P, 0 * P - Y, zp + HEIGHT - 0.2]), np.column_stack([P, 0 * P + Y, zp + HEIGHT - 0.2])
@@ -117,13 +117,11 @@ def build(k):
         body = shapely.geometry.polygon.orient(shapely.box(a, -4.2, b, 4.2))
         c = np.asarray(body.exterior.coords)
         for p, q in zip(c[:-1], c[1:]):
-            if abs(p[0] - far) < 0.1 and abs(q[0] - far) < 0.1:
-                continue
             m = max(1, round(math.dist(p, q) / 6))
             path = [tuple(p + (q - p) * u) for u in np.linspace(0, 1, m + 1)]
-            river = abs(p[0] - q[0]) < 0.1
+            river = abs(p[0] - q[0]) < 0.1 and abs(p[0] - far) > 0.1
             with k.use("concrete"):
-                wall_to_ground(k, path, road.z(np.array([v[0] for v in path])) + (-1.25 if river else 0.05), site)
+                wall_to_ground(k, path, road.z(np.array([v[0] for v in path])) + (-1.25 if river else -0.03), site)
         if k.lod < 2:
             with k.use("concrete"):
                 k.box(1.0, 8.4, 0.25, f * (END - 0.7), 0, float(road.z(f * END)) - 1.45)
@@ -137,4 +135,5 @@ def build(k):
 
 
 if __name__ == "__main__":
-    export("k_bridge", build, e=E, n=N, front=FRONT, ground=WATER, deck=[road.deck()], info={"name": "K-Bridge", "local": "K-híd", "year": 1955})
+    coarse_light(6.0, 24.0)
+    export("k_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), deck=[road.deck()], info={"name": "K-Bridge", "local": "K-híd", "year": 1955})

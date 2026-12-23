@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.kit import _earcut, preview  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, FOOTWAY, WATER, Road, bar, bars, battered, bulbs, drape, land, loft, nose, scaled, skirt, strips, veil, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, coarse_light, FOOTWAY, WATER, Road, bar, bars, battered, bulbs, drape, land, loft, nose, scaled, skirt, strips, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 263.20, 120.87, 164.2
 site = Site(E, N, FRONT)
@@ -408,7 +408,7 @@ def lion(k, length=4.6):
     c += [("cap", 0.3, 1.62, 0.3, 0.72, 1.3, 0.1, 0.07, 0.06), ("cap", 0.72, 1.3, 0.1, 0.74, 0.75, 0.1, 0.06, 0.1)]
     s = length / 3.4
     with k.at(scale=s):
-        k.blobs(c, 0.042, smooth=0.3, tris=2700)
+        k.blobs(c, 0.044, smooth=0.3, tris=2700)
 
 
 def lion_block(k):
@@ -711,8 +711,8 @@ def main(argv):
         lod = int(argv[2]) if len(argv) > 2 else 0
         preview(build, argv[1], lod=lod)
         return
-    e0, n0 = E, N
-    export("chain_bridge", build, e=e0, n=n0, front=FRONT, ground=WATER, replaces=["w197110387", "w197110388"], deck=[road.deck()],
+    coarse_light(3.0, 16.0, 0.16, 3)
+    export("chain_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), replaces=["w197110387", "w197110388"], deck=[road.deck()],
            info={"name": "Szechenyi Chain Bridge", "local": "Széchenyi lánchíd", "year": 1849, "by": "William Tierney Clark, Adam Clark"})
 
 

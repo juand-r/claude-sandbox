@@ -58,7 +58,8 @@ def big_cornice(k, path, z, h, out, step=1.05, closed=False, dentil="dentil", w=
             k.sweep([(0, 0), (0.12 * out + 0.06, 0), (0.12 * out + 0.06, 0.2 * h), (0, 0.2 * h)], path, closed, z)
     k.sweep([(0, 0.2 * h), (0.2 * out, 0.24 * h), (0.2 * out, 0.55 * h), (0.86 * out, 0.57 * h), (0.86 * out, 0.74 * h), (0.93 * out, 0.8 * h), (out, 0.96 * h), (out, h), (0, 1.06 * h)] if k.lod == 0 else
             [(0, 0.1 * h), (0.2 * out, 0.55 * h), (0.93 * out, 0.57 * h), (out, h), (0, 1.06 * h)], path, closed, z)
-    brackets(k, _shift(path, 0.2 * out, closed), z + 0.28 * h, 0.55 * out, 0.27 * h, w, step, closed)
+    if step:
+        brackets(k, _shift(path, 0.2 * out, closed), z + 0.28 * h, 0.55 * out, 0.27 * h, w, step, closed)
 
 
 def _shift(path, d, closed):
@@ -338,3 +339,14 @@ def disc(k, r, d, x, z, n=12, y=0.0, hollow=0.0):
     n = k.seg(n, 6)
     with k.at(x, y, z, pitch=90):
         k.lathe([(r, 0), (r * 0.94, d)] + ([(hollow, d), (hollow * 0.9, d * 0.5), (0, d * 0.5)] if hollow and not k.lod else [(0, d * 1.02)]), n, crease=40)
+
+
+def band(k, w, h, x, z, t=0.22, d=0.03, sill=0.0):
+    """Flat frame left, right and above an opening w x h (foot at z), 6 triangles; sill: height of a projecting sill under it."""
+    if k.lod == 2:
+        return
+    a, y = w / 2, -d
+    for q in ([(x - a - t, z), (x - a, z), (x - a, z + h), (x - a - t, z + h)], [(x + a, z), (x + a + t, z), (x + a + t, z + h), (x + a, z + h)], [(x - a - t, z + h), (x + a + t, z + h), (x + a + t, z + h + t), (x - a - t, z + h + t)]):
+        k.face([(u, y, v) for u, v in q])
+    if sill and not k.lod:
+        k.box(w + 2 * t + 0.15, 0.24, sill, x, -0.12, z - sill, bottom=True)
