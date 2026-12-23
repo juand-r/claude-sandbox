@@ -17,18 +17,19 @@ const classes = Object.entries(CLASS).map(([k, v]) => `#define C_${k.toUpperCase
 // ---- how real a place is ----
 // x: how far the paint has come: 0.5 is its edge, about 1.1 and more is real.  y: the same for the paint that has dried; it follows.
 // Walls, roofs and trees (lift 1) take paint from farther away than the ground, and more so the higher they are: from 4 m at the foot of
-// a wall and 8 m at 20 m height.  Walls look at the ground 2.5 m in front of them (face: their direction).  So a splat on the street
+// a wall and 8 m at 20 m height.  Walls look at the ground 1.6 m in front of them (face: their direction).  So a splat on the street
 // colours the houses beside it up to the roof, if it is large enough: the map knows how high each splat reaches.  Fresh paint climbs.
 // z: whitewash, where paint has been covered (game/paint.js); under it the drawing is back.  w: metres above the street, to within a metre or two.
 const PAINT = `
 uniform sampler2D tFine, tCoarse; uniform vec4 uCoarse; uniform float uSkyPaint;
 vec4 paintLevel(vec3 rel, vec2 face, float lift) {
-  vec2 p = rel.xz + uCam.xz + face * 2.5, m = abs((p - uPaint.xy) * uPaint.z - 0.5);
+  vec2 p = rel.xz + uCam.xz + face * 1.6, m = abs((p - uPaint.xy) * uPaint.z - 0.5);
   vec4 f = texture(tFine, p * uPaint.z); float far = smoothstep(0.44, 0.49, max(m.x, m.y));
   if (far > 0.0) f = mix(f, vec4(vec2(texture(tCoarse, p * uCoarse.zw + uCoarse.xy).r), 1.0 / 255.0, 1.0), far);
   float lime = max(f.g - f.r, 0.0); f.g = min(f.g, f.r);
   float base = f.b * 255.0, above = rel.y + uCam.y - ${SEA}.0 - ${UP}.0 * base, h = abs(above), dried = f.g / max(f.r, 0.01);
-  vec2 v = f.rg; v += smoothstep(0.0, 0.1, v) * (lift * 0.2 + min(h * 0.01, 0.2)) * (1.0 - smoothstep(0.2, 0.45, lime));
+  if (base > 1.5) lift = max(lift, smoothstep(2.0, 4.5, above));      // floors of balconies, flat roofs
+  vec2 v = f.rg; v += smoothstep(0.0, 0.1, v) * (lift * 0.24 + min(h * 0.01, 0.2)) * (1.0 - smoothstep(0.2, 0.45, lime));
   v = 0.5 + (v - 0.5) * mix(vec2(1.0), vec2(1.7 + 1.3 * lift), step(0.5, v));                 // inside: as steep on walls as on the ground
   float top = f.a > 0.99 ? 9.0 : 0.5 + (f.a * 255.0 - h) / 8.0, climb = base < 0.5 ? 9.0 : 0.5 + (4.0 + 60.0 * dried * dried / (1.002 - dried) - h) / 12.0;
   return vec4(max(min(vec2(max(min(v.x, climb), v.y), v.y), top), 0.0) + 1.6 * (1.0 - uPaint.w), lime * uPaint.w, above);
@@ -324,8 +325,9 @@ void main() {
     lime.rgb = mix(lime.rgb, mix(uLead, uPaper, uDusk.y), 0.55 * line + 0.10 * D);
   }
   if (w.x <= 0.0) { o = vec4(light(mix(c, lime.rgb, lime.a)), 1.0); return; }
-  // by day transparent colour over pencil on white paper; on dark paper it has to cover
-  vec3 pale = pow(max(full, 0.02) / 0.95, vec3(w.y * (1.0 + 0.7 * w.z))); float grey = lum(pale), left = 1.0 - smoothstep(0.45, 0.95, w.y);
+  // by day transparent colour over pencil on white paper, pale at first also on dark things; on dark paper it has to cover
+  vec3 pale = pow(max(full, 0.02) / 0.95, vec3(w.y * (1.0 + 0.7 * w.z) * (1.0 - 0.45 * (1.0 - w.y) * (1.0 - lum(full)))));
+  float grey = lum(pale), left = 1.0 - smoothstep(0.45, 0.95, w.y);
   pale = max(grey + (pale - grey) * (1.0 + 0.8 * (1.0 - w.y) * smoothstep(0.1, 0.5, grey)), 0.0) * (1.0 + w.w * vec3(0.10, 0.0, -0.13)) * (1.0 - 0.16 * w.z);
   vec3 day = sheetColour * pale * (1.0 - max(D, line) * 0.92 * left), night = mix(c, full * (1.0 + 0.25 * w.z) + 0.02 * w.z, 0.25 + 0.75 * w.y);
   c = mix(c, mix(day, night, uDusk.x), w.x);
