@@ -93,29 +93,47 @@ export class Trees {
 - Files: `getFile(url, read)` from `core/net.js` for text and pictures, `load(url)` for `.bin`. Both ask again after 0.5, 1.5 and 4 s, tell the page, and count the loaded bytes. Do not call `fetch` yourself (`tests/ui_logic.test.mjs` looks for it).
 - Randomness: `rng(seed)` and `hash(...)` from `core/math.js`, so that the city is the same on every machine.
 - Heavy work (meshes, decoding) belongs in a worker; the main thread may use about 3 ms per frame for uploads.
+- A shader that uses the surface textures or the building table calls `setSamplers(gl, u)` once after it is compiled: two samplers of different types on one unit stop the browser from drawing.
+- `ready(g)` is called once when all features have been through `init`: reach for other parts there, not in `init`.
+- `static always = true` keeps a part running whatever `?parts=` says (the clouds, which the sky reads).
 - Regions come and go: `g.city.listeners.push((r) => ...)` is called when a region is ready; check `g.city.regions.has(key)` to drop your own data.
 
 ## City data on the wire
 
-`web/data/city/index.json`: regions with their size in bytes, first row in the building table, codes of ground classes, styles, roof materials and the layout of the
-building table. `r_<rx>_<rn>.bin`: a container (`pipeline/container.py`, `core/container.js`), gzip, with named typed arrays.
+Three kinds of files, all containers (`pipeline/container.py`, `core/container.js`): gzip, a JSON header, typed arrays by name.
 
-Units in region files: `x`, `z` in 2 cm from the centre of the region (`z` points south), `y` in cm above sea level.
+| File | Loaded within | Holds |
+|---|---|---|
+| `city/index.json` | start | list of regions (size in bytes, first row in the building table), codes of ground classes, styles, roof materials, layout of the building table, looks of the ground |
+| `city/r_<rx>_<rn>.bin` | 1200 to 2600 m, by tier | ground, walls, roofs, building table, visible sky |
+| `city/n_<rx>_<rn>.bin` | 900 m | what is only seen near the camera: ground marks, street furniture, fences, wires, signs (`docs/STREET.md`) |
+
+`pack.py` joins the parts that the scripts `pack_<part>.py` leave in `BUILD/pack/<part>/r_<rx>_<rn>.npz` and writes them to `BUILD/web/city`, where `tools/serve.mjs` finds them. `pack.py near` renews only the near files.
+Array names must be unique; an array called `tiles` goes into the header as `meta.<part>`. Arrays of 16-bit records listed in `DELTA` in `pack.py` are stored as differences, which makes them about half as large.
+
+Units: `x`, `z` in 2 cm from the centre of the region (`z` points south), `y` in cm above sea level. Tiles: a region has 4 x 4 tiles of 256 m, index `4 * j + i`, `i` to the east, `j` to the north.
 
 | Array | Record | Made by |
 |---|---|---|
-| `gv`, `gi` | ground vertices (x, z, y, normal as two signed bytes, class + attribute, parameter) and corners | `pack_ground.py` |
-| `wl` | walls: x0, z0, x1, z1, bottom, top, building, kind + flags, bays | `pack_buildings.py` |
+| `gv`, `gi` | ground vertices, 6 x 16 bits: x, z, y, normal (two signed bytes: east, south), class + kind << 8, parameter; corners as u16 within the tile | `pack_ground.py` |
+| `wl` | walls, 9 x 16 bits: x0, z0, x1, z1, bottom, top, building, kind + flags, bays; the worker turns each into corners of 28 bytes | `pack_buildings.py` |
 | `rv`, `ri` | roof vertices (x, z, y, normal, building, kind + material) and corners | `pack_buildings.py` |
-| `bt` | building table, 64 bytes each, layout in `pipeline/facade_table.py` | `pack_buildings.py` |
+| `bt` | building table, 64 bytes each, layout in `pipeline/facade_table.py`. In shaders `building(i, k)` reads texel `k` (0..3) of an entry. The building of a wall or roof is an index in its region | `pack_buildings.py` |
 | `sky` | share of visible sky, 256 x 256 cells of 4 m, row 0 in the north | `pack_sky.py` |
+| `mv`, `mi` | ground marks (near file), 5 x 16 bits: x, z, u, v, kind + flags << 8 | `pack_marks.py` |
+| `pp`, `pa` | copies of props in the street and on roofs (near file), 8 x 16 bits, described in `world/props.js` | `pack_props.py`, `pack_attic.py` |
 
-To add data to the regions write `pipeline/pack_<part>.py` that saves `BUILD/pack/<part>/r_<rx>_<rn>.npz`; `pack.py` puts every array into the region files
-(array names must be unique; an array called `tiles` goes into the header as `meta.<part>`). Arrays of 16-bit records listed in `DELTA` in `pack.py` are stored as differences.
+`r.solid.{ground, walls, roofs}` of a loaded region keep the corners for the collision world and for others that need edges: `vb` (ArrayBuffer), `ib`, `tiles`, `stride` in bytes (12, 28, 12).
 
-Tiles: a region has 4 x 4 tiles of 256 m, index `4 * j + i`, `i` to the east, `j` to the north.
+Kinds of ground faces (high byte of the class word): bits 0 and 1 say surface (0), vertical face (1: kerbs, quay walls, sides and pillars of bridges) or underside (2); bit 2 says that the face belongs to a bridge.
+The parameter of a surface is the number of its look + direction << 8; that of a vertical face is the height above its foot in cm.
 
-The building of a wall or roof is an index in its region. In shaders `building(i, k)` reads texel `k` (0..3) of its table entry.
+**Looks.** `pipeline/ground_look.py` turns the class of a surface and its `surface` in OpenStreetMap into one of about 40 looks: which texture layer, which tint, how large, how rough, which joints. `index.json` brings the table to the shader. New looks go to the end of the table.
+
+**Marks.** `world/marks.js` draws everything flat (paint, flush rails, sleepers, manholes, gratings, patches) from above into three nested maps round the camera, 2.5, 10 and 40 cm per texel at tier high. The ground shader reads one of them. So thin lines cost no triangles in the picture and are filtered like a texture.
+
+**Altitudes near bridges.** The terrain is a grid of 8 m. Where a ramp climbs beside an embankment or a street dives under a bridge that is too coarse. `BUILD/terrain_strips.pkl` holds exact heights along those ways, and `packlib.Terrain.height()` blends them in. Always ask that function, never the grid.
+Bridges have heights of their own (`decks.py`, `pillars.py`); `pipeline/surface.py` gives the altitude on the ground or on a deck.
 
 ## The distance (`world/far.js`)
 

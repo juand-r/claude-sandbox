@@ -24,6 +24,7 @@ STEPS = [("dem", "terrain_dem.py"),
          ("water", "terrain_water.py"),
          ("roads", "terrain_roads.py"),
          ("grid", "terrain_grid.py"),
+         ("strips", "terrain_strips.py"),
          ("check", "terrain_check.py", "all"),
          ("preview", "terrain_preview.py")]
 

@@ -155,7 +155,7 @@ export class City {
       for (const [r, bits] of list) {
         const m = r.mesh[part], b = bitsOf(r, bits); if (!m || !b) continue;
         const [counts, offsets] = this.ranges(m, b); if (!counts.length) continue;
-        if (!u) { u = gpu.use(prog); setSamplers(gl, u); }
+        if (!u) { u = gpu.use(prog); setSamplers(gl, u); g.marks?.bind(gpu, u); }
         gl.uniform3f(u.uOrigin, r.center[0] - o[0], -o[1], r.center[1] - o[2]);
         if (u.uLayer) gl.uniform1f(u.uLayer, r.layer);
         if (u.uCentre) gl.uniform2f(u.uCentre, r.center[0], r.center[1]);

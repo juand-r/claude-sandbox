@@ -1,9 +1,10 @@
-"""Stage 2, last step: joins the parts of each region into web/data/city/r_<rx>_<rn>.bin and writes the index.
+"""Stage 2, last step: joins the parts of each region into r_<rx>_<rn>.bin (needed from afar) and n_<rx>_<rn>.bin (needed near the camera) and writes the index.
 
-Usage: pack.py [output directory]
+Usage: pack.py [all | base | near] [output directory]            default: all, BUILD/web/city, where tools/serve.mjs finds them; a release copies them
 """
 import json
 import sys
+from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
@@ -14,42 +15,72 @@ import facade_table
 import ground_look
 import packlib as P
 
-DELTA = {"gv", "wl", "rv"}                                         # arrays of 16-bit records, stored as differences
+DELTA = {"gv", "wl", "rv", "mv", "pp", "pa"}                                   # arrays of 16-bit records, stored as differences
+NEAR = {"marks", "props", "attic", "lines", "wires", "names", "walks"}                                                   # parts that are needed only near the camera: files of their own, n_<rx>_<rn>.bin
+
+
+def join(parts, rx, rn):
+    """-> meta, arrays of one region"""
+    arrays, meta = {}, {"rx": rx, "rn": rn}
+    for part in parts:
+        f = P.PACK / part / f"r_{rx}_{rn}.npz"
+        if not f.exists():
+            raise FileNotFoundError(f"{f} is missing: run pack_{part}.py")
+        with np.load(f) as d:
+            for k in d.files:
+                a = d[k]
+                if k == "tiles":
+                    meta[part] = a.tolist()
+                elif k in arrays:
+                    raise ValueError(f"array {k} comes from two parts")
+                else:
+                    arrays[k] = (a, "delta") if k in DELTA and a.ndim == 2 and len(a) else a
+    return meta, arrays
+
+
+def names():
+    return sorted(d.name for d in P.PACK.iterdir() if d.is_dir())
+
+
+def near_file(job):
+    out, rx, rn = job
+    meta, arrays = join([p for p in names() if p in NEAR], rx, rn)
+    return container.write(out / f"n_{rx}_{rn}.bin", meta, arrays)[0]
+
+
+def base_file(job):
+    """-> (entry of the index, bytes unpacked)"""
+    out, rx, rn = job
+    meta, arrays = join([p for p in names() if p not in NEAR], rx, rn)
+    nb = len(arrays["bt"]) if "bt" in arrays else 0
+    packed, raw = container.write(out / f"r_{rx}_{rn}.bin", meta, arrays)
+    lo = min([t[8] for t in meta["buildings"] if t[1] or t[5]] or [0]) if "buildings" in meta else 0
+    hi = max([t[9] for t in meta["buildings"]] or [0]) if "buildings" in meta else 0
+    return {"rx": rx, "rn": rn, "bytes": packed, "row": 0, "buildings": nb, "lo": lo, "hi": hi}, raw
 
 
 def main():
-    out = Path(sys.argv[1]) if len(sys.argv) > 1 else common.DATA / "city"
+    out = Path(sys.argv[2]) if len(sys.argv) > 2 else common.BUILD / "web/city"
+    what = sys.argv[1] if len(sys.argv) > 1 else "all"
+    if what not in ("all", "base", "near"):
+        raise SystemExit(__doc__)
     out.mkdir(parents=True, exist_ok=True)
-    parts = sorted(d.name for d in P.PACK.iterdir() if d.is_dir())
-    index, rows, total = [], 0, [0, 0]
-    for rx, rn in P.regions():
-        arrays, meta = {}, {"rx": rx, "rn": rn}
-        for part in parts:
-            f = P.PACK / part / f"r_{rx}_{rn}.npz"
-            if not f.exists():
-                raise FileNotFoundError(f"{f} is missing: run pack_{part}.py")
-            with np.load(f) as d:
-                for k in d.files:
-                    a = d[k]
-                    if k == "tiles":
-                        meta[part] = a.tolist()
-                    elif k in arrays:
-                        raise ValueError(f"array {k} comes from two parts")
-                    else:
-                        arrays[k] = (a, "delta") if k in DELTA and a.ndim == 2 and len(a) else a
-        nb = len(arrays["bt"]) if "bt" in arrays else 0
-        packed, raw = container.write(out / f"r_{rx}_{rn}.bin", meta, arrays)
-        n_rows = -(-nb // facade_table_width())
-        lo = min([t[8] for t in meta["buildings"] if t[1] or t[5]] or [0]) if "buildings" in meta else 0
-        hi = max([t[9] for t in meta["buildings"]] or [0]) if "buildings" in meta else 0
-        index.append({"rx": rx, "rn": rn, "bytes": packed, "row": rows, "buildings": nb, "lo": lo, "hi": hi})
-        rows += n_rows
-        total[0] += packed
-        total[1] += raw
+    jobs = [(out, *r) for r in P.regions()]
+    with Pool(2) as pool:
+        if what != "base":
+            near = pool.map(near_file, jobs, chunksize=4)
+            print(f"{len(jobs)} regions, {sum(near) / 1e6:.1f} MB for near things, largest {max(near) / 1e3:.0f} KB: {', '.join(p for p in names() if p in NEAR)}")
+        if what == "near":
+            return
+        done = pool.map(base_file, jobs, chunksize=4)
+    index, rows = [e for e, _ in done], 0
+    for e in index:
+        e["row"] = rows                                            # first row of the region in the table of buildings
+        rows += -(-e["buildings"] // facade_table_width())
     info = {"looks": ground_look.export(), "regions": index, "rows": rows, "ground": P.GROUND_CODE, "styles": P.STYLES, "roofMats": P.ROOF_MATS, "uses": facade_table.USES,
             "buildingFields": facade_table.FIELDS, "tableWidth": facade_table_width()}
     (out / "index.json").write_text(json.dumps(info, separators=(",", ":")))
-    print(f"{len(index)} regions, {total[0] / 1e6:.1f} MB packed, {total[1] / 1e6:.1f} MB raw, parts: {', '.join(parts)}")
+    print(f"{len(index)} regions, {sum(e['bytes'] for e in index) / 1e6:.1f} MB packed, largest {max(e['bytes'] for e in index) / 1e3:.0f} KB, {sum(r for _, r in done) / 1e6:.1f} MB raw: {', '.join(p for p in names() if p not in NEAR)}")
 
 
 def facade_table_width():

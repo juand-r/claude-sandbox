@@ -15,13 +15,12 @@ from pathlib import Path
 
 import numpy as np
 import shapely
-from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, coarse_light, WATER, Road, bar, bars, battered, crossbeams, drape, land, nose, scaled, strips, veil, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, calm, coarse_light, WATER, Road, bar, bars, battered, crossbeams, drape, land, nose, scaled, strips, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 2046.17, -3263.12, 182.1
 site = Site(E, N, FRONT)
@@ -34,7 +33,7 @@ ZB, ZT = UNDER + 0.55, UNDER + HEIGHT - 0.35                       # axes of the
 
 def road_line():
     x = np.linspace(-END, END, 21)
-    return Road([(q, ALT) for q in x] + land(site, -END, ALT, -1, slope=0.02) + land(site, END, ALT, 1, slope=0.02))
+    return Road([(q, ALT) for q in x] + land(site, -END, ALT, -1, slope=0.02, step=8.0, far=200) + land(site, END, ALT, 1, slope=0.02, step=8.0, far=200))
 
 
 road = road_line()
@@ -44,6 +43,7 @@ def materials(k):
     k.material("steel", "#c9cac2", pattern="none", vary=0.07, rough=0.55)
     k.material("plate", "#c3c4bc", pattern="panes", size=(6.2, 1.2), line=0.012, color2="#9b9c94", vary=0.08, rough=0.55)
     k.material("web", "#c9cac2", pattern="lattice", size=(1, 1), line=0.09, rough=0.55)
+    k.material("brace", "#c9cac2", pattern="lattice", size=(1, 1), line=0.05, rough=0.55)
     k.material("under", "#8f908a", pattern="planks", size=(3.1, 1.4), line=0.05, color2="#55564f", vary=0.12, rough=0.8)
     k.material("grating", "#7d7d78", pattern="corrugated", size=(0.09, 1.0), line=0.03, vary=0.1, rough=0.8)
     k.material("fence", "#b9bab3", pattern="lattice", size=(1, 1000), line=0.12, rough=0.6)
@@ -58,7 +58,7 @@ def truss(k, a, b, y0, y1):
     low = np.linspace(a, b, n + 1)
     mid = (low[:-1] + low[1:]) / 2
     ys = (y0 + 0.38, y1 - 0.38)
-    x = np.linspace(a, b, max(2, round((b - a) / 14)) + 1) if k.lod < 2 else np.array([a, b])
+    x = np.linspace(a, b, max(2, round((b - a) / 25)) + 1) if k.lod == 0 else np.array([a, b])
     for y in ys:
         with k.use("plate"):
             bar(k, x, y, UNDER, 0.62, 1.1)
@@ -69,8 +69,9 @@ def truss(k, a, b, y0, y1):
                 continue
             A = np.concatenate([np.column_stack([low[:-1], 0 * mid + y, 0 * mid + ZB]), np.column_stack([low[1:], 0 * mid + y, 0 * mid + ZB])])
             B = np.concatenate([np.column_stack([mid, 0 * mid + y, 0 * mid + ZT])] * 2)
-            bars(k, A, B, 0.5, 0.42, up=(0, 1, 0))
-            bars(k, np.column_stack([mid, 0 * mid + y, 0 * mid + ZB]), np.column_stack([mid, 0 * mid + y, 0 * mid + ZT]), 0.3, 0.22, up=(0, 1, 0))
+            bars(k, A, B, 0.5, 0.42, up=(0, 1, 0), soft=True)
+            if k.lod == 0:
+                bars(k, np.column_stack([mid, 0 * mid + y, 0 * mid + ZB]), np.column_stack([mid, 0 * mid + y, 0 * mid + ZT]), 0.3, 0.22, up=(0, 1, 0))
             for q in (a + 0.45, b - 0.45):                           # posts of the portals
                 k.box(0.9, 0.62, ZT - ZB, q, y, ZB)
     if k.lod == 2:
@@ -81,15 +82,16 @@ def truss(k, a, b, y0, y1):
     with k.use("steel"):
         for q in (a + 0.45, b - 0.45):
             k.box(0.9, 2 * half, 0.95, q, ym, ZT - 0.6, bottom=True)
-        t = np.sort(np.concatenate([low, mid]))
+        t = np.sort(np.concatenate([low, mid])) if k.lod == 0 else mid
         bars(k, np.column_stack([t, 0 * t + ys[0], 0 * t + ZT + 0.1]), np.column_stack([t, 0 * t + ys[1], 0 * t + ZT + 0.1]), 0.3, 0.3)
         if k.lod == 0:
             P, Q = np.column_stack([t, 0 * t + ys[0], 0 * t + ZT + 0.1]), np.column_stack([t, 0 * t + ys[1], 0 * t + ZT + 0.1])
-            bars(k, P[:-1], Q[1:], 0.2, 0.18); bars(k, Q[:-1], P[1:], 0.2, 0.18)
+            veil(k, P, Q, (b - a) / n / 2, "brace")
     with k.use("under"):
         bar(k, x, ym, UNDER + 0.55, 2 * half - 0.5, ALT - WATER - BELOW - UNDER - 0.55, mats=["under", "under", "grating", "under"])
-        t = np.linspace(a, b, 2 * n * (2 if k.lod == 0 else 1) + 1)
-        crossbeams(k, t, 0 * t + UNDER + 0.6, half, 0.3, 0.5, "under")
+        t = np.linspace(a, b, 4 * n + 1)
+        if k.lod == 0:
+            crossbeams(k, t, 0 * t + UNDER + 0.6, half, 0.3, 0.5, "under")
     if k.lod == 0:                                                   # inspection walk with railing on the outer side
         for y, s in ((y0 - 0.05, -1), (y1 + 0.05, 1)):
             if (s < 0 and y0 > -12) or (s > 0 and y1 < 11.5):
@@ -134,9 +136,12 @@ def build(k):
         if k.lod < 2:
             with k.use("concrete"):
                 drape(k, body.difference(laid), road, -0.03)
+            with k.use("under"):
+                drape(k, body, road, -BELOW - 0.02)
+    calm(k)
 
 
 if __name__ == "__main__":
-    coarse_light(8.0, 24.0)
-    export("southern_railway_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), deck=[[(float(x), y, float(a)) for x, a in zip(road.x, road.alt)] for y in (-8.4, -0.4, 8.0)],
+    coarse_light(8.0, 26.0)
+    export("southern_railway_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=[[(float(x), y, float(a)) for x, a in zip(road.x, road.alt)] for y in (-8.4, -0.4, 8.0)],
            info={"name": "Southern Railway Bridge", "local": "Összekötő vasúti híd", "year": 2022})

@@ -131,7 +131,7 @@ def build(k):
         s8.modillions(k, path, 0.9, 0.26, 0.6, 0.34, TOP - 0.9)
     with k.use("plinth"):
         k.sweep([(0, 0), (0.16, 0), (0.16, 3.0), (0.3, 3.05), (0.3, 3.2), (0, 3.3)], path, z=-1.5)
-    inner = s8.inset(RING, 4.6)
+    inner = [(-6.2, -11.1), (11.6, -11.1), (11.6, 15.8), (4.0, 15.7), (-6.9, 15.1), (-7.0, -10.3)]      # slopes towards the streets only
     with k.use("roof"):
         s8.skirt(k, RING, TOP - 0.05, inner, TOP + 2.7)
     with k.use("flat"):

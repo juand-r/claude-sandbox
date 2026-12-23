@@ -214,11 +214,11 @@ class Reader:
         a, u = self.a, self.h["units"]
         pattern = a["profile_pattern"][profile]
         first, last = int(a["pattern_first"][pattern]), int(a["pattern_first"][pattern + 1]) - 1
-        rear = a["pattern_flags"][pattern] & FLAG_REAR
+        flags = a["pattern_flags"][pattern]
         r = int(a["profile_first"][profile])
         t = seconds
         for k in range(first, last):
-            x0 = a["point_dist"][k] / CM + (length if k == first and rear else 0)
+            x0 = a["point_dist"][k] / CM + (length if k == first and flags & FLAG_REAR else 0)
             x1 = a["point_dist"][k + 1] / CM
             run, stand = int(a["run"][r + k - first]), int(a["dwell"][r + k - first]) * u["dwell"]
             if t <= 0:
@@ -226,7 +226,8 @@ class Reader:
             if t < run:
                 s = int(a["point_section"][k]) * (u["knots"] - 1)
                 f = np.concatenate(([0], a["knots"][s:s + u["knots"] - 1], [u["fraction"]])) / u["fraction"]
-                return x0 + (x1 - x0) * smooth(f, t / run * u["knots"]), False
+                comes, goes = k == first and flags & FLAG_ENTERS, k == last - 1 and flags & FLAG_LEAVES
+                return x0 + (x1 - x0) * smooth(f, t / run * u["knots"], comes, goes), False
             t -= run
             if t <= stand:
                 return x1, True
@@ -260,16 +261,21 @@ class Reader:
         return out
 
 
-def smooth(f, x):
-    """Curve without overshoot through the values f at 0, 1, 2 ... (cubic pieces, slopes are harmonic means), at place x."""
+def smooth(f, x, comes=False, goes=False):
+    """Curve without overshoot through the values f at 0, 1, 2 ... (cubic pieces, slopes are harmonic means), at place x.
+
+    comes, goes: True where the line crosses the border of the drawn area at the beginning or the end. There the vehicle is
+    moving. At a stop it stands, so the slope is 0.
+    """
     n = len(f) - 1
     i = min(int(x), n - 1)
     d = np.diff(f)
 
     def slope(k):
-        if k == 0 or k == n:
-            # At a stop the vehicle stands: slope 0. Where a line enters the picture it is moving: the step itself.
-            return 0.0 if d[min(k, n - 1)] < 0.55 * d[min(max(k, 1), n - 2) if k == 0 else n - 2] else d[min(k, n - 1)]
+        if k == 0:
+            return d[0] if comes else 0.0
+        if k == n:
+            return d[n - 1] if goes else 0.0
         a, b = d[k - 1], d[k]
         return 0.0 if a * b <= 0 else 2 * a * b / (a + b)
 

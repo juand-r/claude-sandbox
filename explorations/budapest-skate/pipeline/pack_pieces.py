@@ -15,6 +15,7 @@ All pieces of docs/facades.json are in the list from the start; those that are n
     python pack_pieces.py
 """
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -31,13 +32,17 @@ OUT = common.DATA / "pieces"
 
 def layers():
     """Name -> layer.  Unknown pieces get the next free number."""
-    known = json.loads(LAYERS.read_text()) if LAYERS.exists() else []
+    old = json.loads(LAYERS.read_text()) if LAYERS.exists() else []
+    known = list(old)
     for m in base.load():
         if m.name not in known:
             known.append(m.name)
     if len(known) > 255:
         raise ValueError("more than 255 pieces")
-    LAYERS.write_text(json.dumps(known, indent=0) + "\n")
+    if known != old:                                                # in one step: several processes read this file at the same time
+        new = LAYERS.with_suffix(f".{os.getpid()}")
+        new.write_text(json.dumps(known, indent=0) + "\n")
+        new.replace(LAYERS)
     return {n: i + 1 for i, n in enumerate(known)}
 
 

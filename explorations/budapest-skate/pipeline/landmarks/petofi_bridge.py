@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, coarse_light, FOOTWAY, WATER, Road, Turned, bar, bars, battered, crossbeams, drape, land, loft, nose, scaled, slab_fence, strips, veil, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, calm, coarse_light, halved, FOOTWAY, WATER, Road, Turned, bar, bars, battered, crossbeams, drape, land, nose, scaled, slab_fence, strips, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 1758.68, -2109.46, 145.2
 site = Site(E, N, FRONT)
@@ -40,7 +40,7 @@ def road_line():
     side = {}
     for f in (-1, 1):
         q = f * np.arange(END + 12, 268, 13.0)
-        side[f] = list(zip(q, alt(q))) + land(PLACE, float(q[-1]), float(alt(q[-1])), f, first=0.027)
+        side[f] = list(zip(q, alt(q))) + land(PLACE, float(q[-1]), float(alt(q[-1])), f, first=0.027, far=150)
     return Road(list(zip(s, alt(s))) + side[-1] + side[1])
 
 
@@ -71,7 +71,7 @@ def materials(k):
 def girders(k):
     P = np.concatenate([np.linspace(-END, -PIER, 17), np.linspace(-PIER, PIER, 23)[1:], np.linspace(PIER, END, 17)[1:]])
     top, low = road.z(P) - 1.35, under(P) + 0.35
-    x = P if k.lod < 2 else P[::3]
+    x = P[::k.lod + 1]
     for t in GIRDERS:
         outer = abs(t) > 5
         if k.lod == 2 and not outer:
@@ -80,12 +80,12 @@ def girders(k):
             bar(k, x, t, under(x), 0.62, 0.75)
         with k.use("steel"):
             bar(k, x, t, road.z(x) - 1.7, 0.55, 0.65)
-            if k.lod == 2:
+            if k.lod == 2 or k.lod == 1 and not outer:
                 veil(k, np.column_stack([x, 0 * x + t, under(x) + 0.4]), np.column_stack([x, 0 * x + t, road.z(x) - 1.4]), 14.0, "web")
                 continue
             i = np.arange(len(P))
             A, B = np.column_stack([P, 0 * P + t, low]), np.column_stack([P, 0 * P + t, top])
-            bars(k, A, B, 0.3, 0.3, up=(0, 1, 0))
+            bars(k, A, B, 0.3, 0.3, up=(0, 1, 0), sides=(0, 1, 2, 3) if outer else (0, 2))
             foot = i[:-1][i[:-1] % 2 == 0]                             # slanting bars from the foot of every second upright to both sides
             bars(k, A[foot], B[foot + 1], 0.45, 0.42, up=(0, 1, 0))
             foot = i[2::2]
@@ -107,7 +107,7 @@ def girders(k):
 
 def deck(k, a, b, depth=0.75):
     x = np.unique(np.concatenate([[a, b], road.x[(road.x > a + 0.5) & (road.x < b - 0.5)]]))
-    x = x if k.lod < 2 else np.linspace(a, b, max(2, round((b - a) / 38) + 1))
+    x = (x, halved(x), np.linspace(a, b, max(2, round((b - a) / 38) + 1)))[k.lod]
     z = road.z(x)
     with k.use("under"):
         bar(k, x, 0, z - depth, 19.6, depth - BELOW, mats=["under", "under", "asphalt", "under"])
@@ -116,7 +116,7 @@ def deck(k, a, b, depth=0.75):
     with k.use("steel"):
         for f in (-1, 1):
             bar(k, x, f * (HALF - 0.12), z - 0.42, 0.24, 0.6)
-            slab_fence(k, np.column_stack([x, 0 * x + f * (HALF - 0.12), z + 0.18]), 1.05, 2.0, "steel", "fence", 0.15, 0.13)
+            slab_fence(k, np.column_stack([x, 0 * x + f * (HALF - 0.12), z + 0.18]), 1.05, 2.5, "steel", "fence", 0.15, 0.13)
 
 
 def block(k, s0, f, inward):
@@ -172,7 +172,7 @@ def build(k):
             if abs(far) > OPEN[1] + 1:
                 c = [(f * OPEN[1], -HALF), (far, -HALF), (far, HALF), (f * OPEN[1], HALF)]
                 c = c if f > 0 else c[::-1]
-                for p, q in ((c[0], c[1]), (c[2], c[3]), (c[3], c[0]) if f > 0 else (c[3], c[0])):
+                for p, q in ((c[0], c[1]), (c[2], c[3]), (c[3], c[0])):
                     if abs(p[0] - far) < 0.1 and abs(q[0] - far) < 0.1:
                         continue
                     m = max(1, round(math.dist(p, q) / 9))
@@ -181,7 +181,7 @@ def build(k):
                         wall_to_ground(k, path, road.z(np.array([v[0] for v in path])) + FOOTWAY, PLACE)
                     if abs(p[1] - q[1]) < 0.1:
                         xs = np.array(sorted(v[0] for v in path))
-                        slab_fence(k, np.column_stack([xs, 0 * xs + math.copysign(HALF - 0.12, p[1]), road.z(xs) + 0.14]), 1.05, 2.0, "steel", "fence", 0.15, 0.13)
+                        slab_fence(k, np.column_stack([xs, 0 * xs + math.copysign(HALF - 0.12, p[1]), road.z(xs) + 0.14]), 1.05, 2.5, "steel", "fence", 0.15, 0.13)
         if k.lod < 2:
             with k.use("asphalt"):
                 drape(k, shapely.box(first, -HALF + 0.2, last, HALF - 0.2).difference(laid), road, FOOTWAY - 0.004)
@@ -205,9 +205,10 @@ def build(k):
         for s in np.arange(-252, 253, 36.0):
             for f in (-1, 1):
                 lamp(k, s, f)
+    calm(k)
 
 
 if __name__ == "__main__":
-    coarse_light(6.0, 24.0)
-    export("petofi_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), deck=[PLACE.line(road)],
+    coarse_light(8.0, 26.0)
+    export("petofi_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=[PLACE.line(road)],
            info={"name": "Petofi Bridge", "local": "Petőfi híd", "year": 1937, "by": "Hubert Kálmán Álmos"})

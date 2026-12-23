@@ -17,10 +17,10 @@ from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kit import Kit, arched, rect, round_, segmental  # noqa: E402, F401
+from kit import arched, rect  # noqa: E402
 from kit.kit import preview  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_palace import column, common_materials, dense, dormer, frame, hood, lantern_post, offset_line, pilaster, publish, quad, rail, ribbon, slab, slope_rail, spread, stone_wall, urn, wall  # noqa: E402,F401
+from shared_palace import column, common_materials, frame, hood, pilaster, publish, quad, rail, slab, slope_rail, spot, spread, stone_wall, urn, wall  # noqa: E402
 
 E, N, FRONT = 215.61, -384.41, 64.2
 site = Site(E, N, FRONT)
@@ -240,7 +240,7 @@ def niche(k):
         rail(k, [(c - 2.5, -0.2), (c - 2.5, -1.6), (c + 2.5, -1.6), (c + 2.5, -0.2)], 0.95, G, post=9, w=0.3, mat="stone", real=True)
         for a, b in ((0.4, c - w / 2 - 0.4), (c + w / 2 + 0.4, L - 0.4)):
             pergola(k, a, b, 5.5, lambda u: G, step=3.0)
-        k.flood(c - 5, -4, 1.0, 45, (c, 0, 9)); k.flood(c + 5, -4, 1.0, 45, (c, 0, 9)); k.lamp(c, 1.2, G + 0.6, 9)
+        spot(k, c - 5, -4, 1.0, 45, (c, 0, 9)); spot(k, c + 5, -4, 1.0, 45, (c, 0, 9)); k.lamp(c, 1.2, G + 0.6, 9)
 
 
 def gloriette(k):
@@ -322,7 +322,7 @@ def loggia(k, T):
                 with k.at(0, 0.5, 0, 180):                            # its inner side
                     k.wall(w, h, op, x=-w / 2, depth=0.01)
             for o in op:
-                frame(k, arched(float(o[0].centroid.x), 2.0, 1.48, 1.5, n=8), 0.16, 0.07, "stone")
+                frame(k, arched(float(o[0].centroid.x), 2.0, 1.48, 1.5, n=8), 0.16, 0.06, "stone", edge=False)
             if k.lod == 0:
                 with k.use("clay"):
                     for x, b in ax:
@@ -372,7 +372,7 @@ def loggia(k, T):
                 k.box(0.55, 0.03, 0.22, x + 0.2, y, z + 4.2, bottom=True)
     k.lamp(0, (y0 + y1) / 2, T + 3.2, 14)
     for x in (-7, 7):
-        k.flood(x, 4.2, 4.2, 40, (0, 8.6, 11))
+        spot(k, x, 4.2, 4.2, 40, (0, 8.6, 11))
 
 
 def ramps(k, land, T, s):
@@ -455,7 +455,7 @@ def stairs_pavilion(k):
         with k.use("yellowbrick"):
             wall(k, L, top - 0.85 - G + 0.2, win, z=G - 0.2, depth=0.4)
         for o in win:
-            frame(k, o, 0.24, 0.1, "stone", sill=0.16, key=True)
+            frame(k, o, 0.24, 0.06, "stone", sill=0.16, key=True, edge=False)
         for x in [0.55] + [(a + b) / 2 for a, b in zip(ax[:-1], ax[1:])] + [L - 0.55]:
             pilaster(k, x, G, top - 0.85 - G, 0.75, 0.2, "stone")
         box = [(0, D), (0, 0), (L, 0), (L, D)]
@@ -466,7 +466,7 @@ def stairs_pavilion(k):
                 with k.use("yellowbrick"):
                     wall(k, S, top - 0.85 - foot, w, z=foot, depth=0.35)
                 for o in w:
-                    frame(k, o, 0.22, 0.09, "stone", sill=0.16)
+                    frame(k, o, 0.22, 0.06, "stone", sill=0.16, edge=False)
         rail(k, [(0.2, 0.2), (L - 0.2, 0.2), (L - 0.2, D - 0.2), (0.2, D - 0.2)], 1.0, top, post=4.4, closed=True, mat="stone")
         with k.use("gravel"):
             k.flat([(0, 0), (L, 0), (L, D), (0, D)], top - 0.05)
@@ -491,9 +491,9 @@ def palaces(k):
         with k.use("darkbrick"):
             wall(k, L, top - 0.9 - string, a + b, z=string, depth=depth)
         for o in a:
-            frame(k, o, 0.24, 0.12, "stone", sill=0.0)
+            frame(k, o, 0.24, 0.06, "stone", sill=0.0, edge=False)
         for o in b:
-            frame(k, o, 0.2, 0.1, "stone", sill=0.16)
+            frame(k, o, 0.2, 0.06, "stone", sill=0.16, edge=False)
         for x in ax:
             hood(k, x, h1 + 3.2, 2.2, 0.34, 0.2, "gable" if right else "flat", "stone")
             if k.lod == 0:
@@ -553,7 +553,7 @@ def palaces(k):
                     k.box(1.8, 0.8, 2.6, x, y, 0.0)
     for x in (-92, -80, -68):
         y = float(np.interp(x, [-100.2, -60.5], [40.6, 20.1]))
-        k.flood(x - 3, y - 7, 0.5, 60, (x, y, 9))
+        spot(k, x - 3, y - 7, 0.5, 60, (x, y, 9))
 
 
 def kiosk(k):
@@ -580,7 +580,7 @@ def kiosk(k):
                 for o in g:
                     frame(k, o, 0.3, 0.08, "stone", sill=0.14, key=True)
                 for o in u:
-                    frame(k, o, 0.22, 0.08, "stone", sill=0.12)
+                    frame(k, o, 0.22, 0.06, "stone", sill=0.12, edge=False)
         path = [tuple(p) for p in poly]
         with k.use("stone"):
             if k.lod < 2:
@@ -696,7 +696,7 @@ def kiosk(k):
                                 else:
                                     slab(k, 0, z0, 0.2, 0.06, 1.6, bottom=False)
                                     for s in (-1, 1):
-                                        frame(k, arched(s * 0.45, z0 + 0.3, 0.66, 1.75, n=6), 0.1, 0.07, "stone")
+                                        frame(k, arched(s * 0.45, z0 + 0.3, 0.66, 1.75, n=6), 0.1, 0.06, "stone", edge=False)
                     if k.lod == 0 and z0 < 5:
                         with k.use("dark"):
                             k.mesh([[-0.4, -w / 2 - 0.03, z0 + 0.4], [0.4, -w / 2 - 0.03, z0 + 0.4], [0.4, -w / 2 - 0.03, z0 + 2.1], [-0.4, -w / 2 - 0.03, z0 + 2.1]], [[0, 1, 2], [0, 2, 3]])
@@ -707,7 +707,7 @@ def kiosk(k):
             if k.lod == 0:
                 for a in k.ring(10, 0.7):
                     k.box(0.16, 0.04, 0.35, 0, 0, 13.35)
-    k.flood(-92, 8, 0.0, 45, (-88, 2, 5)); k.flood(-74, 8, 0.0, 45, (-76, 1, 6)); k.flood(cx, cy + 5, ev + 0.5, 35, (cx, cy, ev + 9)); k.flood(cx, cy - 5, ev + 0.5, 35, (cx, cy, ev + 9))
+    spot(k, -92, 8, 0.0, 45, (-88, 2, 5)); spot(k, -74, 8, 0.0, 45, (-76, 1, 6)); spot(k, cx, cy + 5, ev + 0.5, 35, (cx, cy, ev + 9)); spot(k, cx, cy - 5, ev + 0.5, 35, (cx, cy, ev + 9))
 
 
 def garden_things(k):

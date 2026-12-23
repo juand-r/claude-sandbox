@@ -14,6 +14,7 @@ import shapely
 from shapely.geometry import Polygon, box as sbox
 from shapely.geometry.polygon import orient
 
+import kit.kit
 from kit import Kit, arched
 from kit.kit import _earcut, _parts
 
@@ -109,13 +110,13 @@ def quatrefoil(x, z, r, lobes=4, n=3, turn=0.0):
 
 
 def gate_rim(k, poly, y0, y1):
-    """Reveal of a gate or an arch that stands on the floor: all edges but the lowest one."""
+    """Reveal of a gate or an arch that stands on the floor: all edges but the lowest one. With y1 < y0 it is the outer edge of a moulding."""
     p = orient(poly)
     c = np.asarray(p.exterior.coords)
     a, b = c[:-1], c[1:]
     keep = ~((np.abs(a[:, 1] - b[:, 1]) < 1e-6) & (a[:, 1] < p.bounds[1] + 1e-6))
     at = lambda s, y: np.column_stack([s[:, 0], np.full(len(s), y), s[:, 1]])
-    quads(k, np.stack([at(a, y0), at(b, y0), at(b, y1), at(a, y1)], 1)[keep])
+    quads(k, np.stack([at(a, y0), at(b, y0), at(b, y1), at(a, y1)], 1)[keep])                 # y1 < y0 turns the faces outwards
 
 
 def panel(k, w, h, ops=(), depth=0.35, glass="glass", x=0.0, z=0.0, outline=None, reveal=None, door="door", back=None, flat=0.07):
@@ -153,7 +154,13 @@ def hood(k, op, w=0.16, d=0.09, mat=None, foot=None):
     out = p.buffer(w, join_style="mitre", mitre_limit=2).simplify(0.01).intersection(clip)
     with k.use(mat) if mat else contextlib.nullcontext():
         poly_face(k, out.difference(p), -d)
-        rim(k, out, -d, 0, inside=False)
+        if d >= 0.1:                                                 # inner side; of a thin moulding nobody sees that it is missing
+            gate_rim(k, p.simplify(0.02), -d, 0)
+        if foot is None:
+            rim(k, out, -d, 0, inside=False)
+        else:                                                         # the lower ends are two small faces, not one across the opening
+            gate_rim(k, out, 0, -d)
+            quads(k, [[(a, 0, foot), (b, 0, foot), (b, -d, foot), (a, -d, foot)] for a, b in ((x0 - w, x0), (x1, x1 + w))])
 
 
 def plate2(k, poly, y0, y1, back=False):
@@ -334,13 +341,13 @@ def corbels(k, L, z, h=0.3, w=0.24, d=0.2, step=0.7):
     quads(k, q)
 
 
-def _baluster_rows(x, r, h, z, y, sides, simple=False):
-    """Faces of four-sided balusters at the places x; sides: numbers of the faces that are drawn."""
+def _baluster_rows(x, r, h, z, y, sides=4, simple=False):
+    """Faces of balusters at the places x. sides: 4, 3, or 2 for the front half only (in front of a wall)."""
     q = []
+    turns = {4: [(0, 90), (90, 180), (180, 270), (270, 360)], 3: [(-150, -30), (-30, 90), (90, 210)], 2: [(180, 270), (270, 360)]}[sides]
     for c in x:
         for z0, z1, r0, r1 in (((0.18, 0.85, r * 1.05, r * 0.6),) if simple else ((0.18, 0.49, r * 0.58, r), (0.49, 0.85, r, r * 0.48))):
-            for j in sides:
-                a, b = math.pi / 2 * j, math.pi / 2 * (j + 1)
+            for a, b in np.radians(turns):
                 q.append([(c + r0 * math.cos(a), y + r0 * math.sin(a), z + h * z0), (c + r0 * math.cos(b), y + r0 * math.sin(b), z + h * z0),
                           (c + r1 * math.cos(b), y + r1 * math.sin(b), z + h * z1), (c + r1 * math.cos(a), y + r1 * math.sin(a), z + h * z1)])
     return q
@@ -357,13 +364,13 @@ def relief_balustrade(k, L, z=0.0, h=0.95, d=0.2, step=0.34, mat="trim", dark="s
         for s in (-1, 1):
             k.box(0.26, d * 1.1, h * 0.66, s * (L / 2 - 0.13), -d * 0.55, z + h * 0.18, top=False)
         n = max(1, int((L - 0.6) / step))
-        quads(k, _baluster_rows((np.arange(n) + 0.5) * (L - 0.56) / n - (L - 0.56) / 2, step * 0.27, h, z, -d * 0.45, (2, 3), True))
+        quads(k, _baluster_rows((np.arange(n) + 0.5) * (L - 0.56) / n - (L - 0.56) / 2, step * 0.27, h, z, -d * 0.45, 2, True))
     with k.use(dark):
         k.face([(-L / 2 + 0.2, -0.015, z + h * 0.2), (L / 2 - 0.2, -0.015, z + h * 0.2), (L / 2 - 0.2, -0.015, z + h * 0.83), (-L / 2 + 0.2, -0.015, z + h * 0.83)])
 
 
 def balusters(k, L, h=1.0, step=0.36, w=0.3, post=0.0, simple=False):
-    """Free balustrade from x = 0 to L on y = 0, lighter than k.balustrade: the balusters have four sides (simple: three and no belly, high up on a building).
+    """Free balustrade from x = 0 to L on y = 0, lighter than k.balustrade: the balusters have four sides (simple: three sides and no belly, high up on a building).
     post: distance of the pillars, 0 = only at the ends."""
     if k.small(w, h, 1e3):
         return
@@ -376,7 +383,7 @@ def balusters(k, L, h=1.0, step=0.36, w=0.3, post=0.0, simple=False):
     n = max(1, int(L / step))
     x = L * (np.arange(n) + 0.5) / n
     near = np.abs(x[:, None] - L * np.arange(m + 1) / m).min(1)
-    quads(k, _baluster_rows(x[near > 0.22], step * 0.27, h, 0, 0, (2, 3, 0) if simple else (0, 1, 2, 3), simple))
+    quads(k, _baluster_rows(x[near > 0.22], step * 0.27, h, 0, 0, 3 if simple else 4, simple))
 
 
 def balustrade_path(k, path, z=0.0, h=1.0, post=2.6, closed=False):
@@ -482,3 +489,22 @@ def street_lamp(k, h=4.2):
     with k.use("lamp"):
         k.lathe([(0.12, h * 0.78), (0.24, h - 0.12)], 6, crease=20)
     k.lamp(0, 0, h - 0.4, 9)
+
+
+# ---- writing the file ---------------------------------------------------------------------------------------------------------------------
+
+def write(name, build, **kw):
+    """kit.export for the big models of this group: each pair of place and normal gets its light only once (saves 40 per cent of the baker's time),
+    64 rays instead of 96, and faces are split for the light only where it is worth the bytes."""
+    plain = kit.kit.bake
+
+    def bake(v, n, f, m, palette, lights, rays, threads=2, first=0):
+        scene = len(v) if first == 0 else first
+        key = np.round(np.column_stack([v[first:] * 100, n[first:] * 50])).astype(np.int64)
+        _, i, back = np.unique(key, axis=0, return_index=True, return_inverse=True)
+        i = i + first
+        light = plain(np.concatenate([v[:scene], v[i]]), np.concatenate([n[:scene], n[i]]), f, m, palette, lights, rays, threads, scene)
+        return light[back.reshape(-1)]
+
+    kit.kit.bake, kit.kit.REFINE = bake, [(3.0, 12.0, 0.13, 3), (6.0, 40.0, 0.2, 2), None]
+    kit.export(name, build, rays=(64, 32, 24), **kw)

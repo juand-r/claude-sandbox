@@ -6,21 +6,17 @@ Usage: pack_albedo.py k/n   (regions, split over n processes), then pack_albedo.
 import sys
 
 import numpy as np
-import shapely
+import rasterio.features
+import rasterio.transform
 from PIL import Image, ImageDraw
 
 import common
+import ground_look
 import packlib as P
+from pack_ground import load_part
 
 FINE = 1024                                                        # pixels per region while drawing (1 m)
-# average colour of each class, linear; the materials of the near ground must agree with it (web/src/world/shaders.js)
-ALBEDO = {
-    "road": (0.105, 0.104, 0.105), "sidewalk": (0.20, 0.195, 0.185), "plaza": (0.26, 0.245, 0.22), "setts": (0.14, 0.135, 0.128), "path": (0.23, 0.205, 0.165), "ballast": (0.15, 0.135, 0.118),
-    "tram_paved": (0.15, 0.147, 0.14), "tram_grass": (0.085, 0.105, 0.045), "parking": (0.115, 0.113, 0.112), "concrete": (0.24, 0.235, 0.225), "bridge_deck": (0.11, 0.11, 0.11), "stairs": (0.25, 0.24, 0.22),
-    "yard": (0.16, 0.15, 0.125), "grass": (0.075, 0.098, 0.034), "forest": (0.055, 0.060, 0.028), "scrub": (0.075, 0.080, 0.036), "garden": (0.085, 0.100, 0.042), "cemetery": (0.11, 0.115, 0.07),
-    "dirt": (0.20, 0.165, 0.12), "sand": (0.34, 0.29, 0.20), "pitch": (0.07, 0.105, 0.035), "playground": (0.18, 0.14, 0.11), "court": (0.19, 0.095, 0.065), "rock": (0.27, 0.25, 0.215),
-    "water": (0.03, 0.038, 0.032), "kerb": (0.3, 0.29, 0.27), "quay": (0.24, 0.225, 0.2), "bed": (0.03, 0.038, 0.032),
-}
+COLOURS = np.array([ground_look.LOOKS[n][1] for n in ground_look.NAMES], np.float32)
 CROWN = (0.040, 0.060, 0.020)                                      # leaves from above in summer
 
 
@@ -29,41 +25,28 @@ def srgb(a):
     return np.where(a > 0.0031308, 1.055 * a ** (1 / 2.4) - 0.055, a * 12.92)
 
 
-def polygons():
-    """All ground polygons with their class, largest first, so that what lies in a hole is drawn later."""
-    g = P.load("ground.pkl")
-    geo, cls = [], []
-    for name, items in g.items():
-        if name not in ALBEDO:
-            continue
-        for it in items:
-            p = it[0] if isinstance(it, tuple) else it
-            for q in shapely.get_parts(p):
-                if q.geom_type == "Polygon" and not q.is_empty:
-                    geo.append(q); cls.append(name)
-    geo = np.array(geo, dtype=object)
-    order = np.argsort(-shapely.area(geo), kind="stable")
-    return geo[order], np.array(cls)[order]
+def ground(rx, rn):
+    """Colour (linear) and water of the ground of a region, 1 m per pixel, row 0 in the north.  Colours: ground_look.py, the same as in the near ground."""
+    r = load_part(rx, rn)
+    geo, look = [], []
+    for poly, attr in (("poly_outside", "attr_outside"), ("poly", "attr")):
+        for cls, items in r.get(poly, {}).items():
+            geo += items
+            look += [ground_look.NUMBER[ground_look.look(cls, a[0])] for a in r[attr][cls]]
+    m = np.full((FINE, FINE), ground_look.NUMBER["yard"], np.uint8)
+    if geo:
+        rasterio.features.rasterize(zip(geo, look), out=m, transform=rasterio.transform.from_origin(rx * P.REGION, (rn + 1) * P.REGION, P.REGION / FINE, P.REGION / FINE))
+    return COLOURS[m], (m == ground_look.NUMBER["water"]) | (m == ground_look.NUMBER["bed"])
 
 
-def draw(rx, rn, geo, cls, tree, trees, sky):
+def draw(rx, rn, trees, sky):
     """One region -> [256, 256, 4], row 0 in the north, linear colour and alpha."""
     x0, y1 = rx * P.REGION, (rn + 1) * P.REGION
-    img = [Image.new("F", (FINE, FINE), v) for v in ALBEDO["yard"]]
-    pens = [ImageDraw.Draw(i) for i in img]
-    water = Image.new("L", (FINE, FINE), 0)
-    wp = ImageDraw.Draw(water)
     k = FINE / P.REGION
-    box = shapely.box(x0, y1 - P.REGION, x0 + P.REGION, y1)
-    for i in np.sort(tree.query(box)):
-        pts = shapely.get_coordinates(geo[i].exterior)
-        xy = [tuple(q) for q in np.column_stack([(pts[:, 0] - x0) * k, (y1 - pts[:, 1]) * k])]
-        for pen, v in zip(pens, ALBEDO[cls[i]]):
-            pen.polygon(xy, fill=v)
-        wp.polygon(xy, fill=255 if cls[i] in ("water", "bed") else 0)
+    img, water = ground(rx, rn)
     small = lambda a, n=4: a.reshape(FINE // n, n, FINE // n, n).mean((1, 3))
-    c = np.stack([small(np.asarray(i)) for i in img], -1)
-    w = small(np.asarray(water, float)) / 255
+    c = np.stack([small(img[..., i]) for i in range(3)], -1)
+    w = small(water.astype(np.float32))
     if sky is not None:
         c = c * (0.45 + 0.55 * sky)[:, :, None]
     # crowns: share of each cell that they cover, and their height
@@ -75,7 +58,7 @@ def draw(rx, rn, geo, cls, tree, trees, sky):
         x, y, r = (te[i] - x0) * k, (y1 - tn[i]) * k, tr[i] * 0.92 * k
         a.ellipse((x - r, y - r, x + r, y + r), fill=1.0); b.ellipse((x - r, y - r, x + r, y + r), fill=float(th[i]))
     share, high = small(np.asarray(cover)), small(np.asarray(top))
-    tone = 0.85 + 0.3 * np.random.default_rng(rx * 1000 + rn).random(share.shape)
+    tone = 0.85 + 0.3 * np.random.default_rng([rx + 100, rn + 100]).random(share.shape)
     c = c * (1 - share[:, :, None]) + np.array(CROWN) * tone[:, :, None] * share[:, :, None]
     alpha = np.where(w > 0.5, 0, 1 + np.clip(high / 24, 0, 0.99) * 254 * (share > 0.35))
     return c, alpha
@@ -98,20 +81,20 @@ def trees():
 def main():
     out = common.DATA / "far"
     out.mkdir(parents=True, exist_ok=True)
-    part = P.part_dir("albedo_base").parent / "albedo_base"
+    part = P.BUILD / "albedo"                                       # the same colours unrounded, for the 16 m map
+    part.mkdir(exist_ok=True)
     if sys.argv[1:] == ["base"]:
         return base(out, part)
     todo = P.regions()
     if len(sys.argv) > 1:
         k, n = map(int, sys.argv[1].split("/"))
         todo = todo[k::n]
-    geo, cls = polygons()
-    tree, tr = shapely.STRtree(geo), trees()
+    tr = trees()
     for rx, rn in todo:
         f = P.PACK / "sky" / f"r_{rx}_{rn}.npz"
         with np.load(f) as d:
             sky = d["sky"].reshape(256, 256) / 255.0
-        c, a = draw(rx, rn, geo, cls, tree, tr, sky)
+        c, a = draw(rx, rn, tr, sky)
         save(out / f"g_{rx}_{rn}.webp", c, a)
         np.savez(part / f"r_{rx}_{rn}.npz", c=c.astype(np.float32), a=a.astype(np.float32))
         print(f"albedo {rx},{rn}", flush=True)
