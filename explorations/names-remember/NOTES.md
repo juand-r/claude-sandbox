@@ -62,3 +62,16 @@
   committed at 00:51, when the first raters had started but before I read any rating.
 - Simulated power (results/power.json): H3 has 73% power for a doubled rate; H4 has 52 to
   67% power for doubled odds if raters mark 4 to 8% of controls, 89% or more for tripled odds.
+- Rating runs for H4 (run ids): wf_0b3d97a6-dbe (r1_1-9), wf_f3a65aac-c4e (r1_10-18),
+  wf_f3cdb273-ab2 (r1_19-25, r2_1-2), wf_230e859b-398 (r2_3-11). Audit of files opened so far: none outside their folders.
+- H2, a stricter check prompted by the fact checkers (01:00 UTC): 185 of the 7,192 late finds
+  mention an old survey (Power, Westropp, Joyce, O'Donovan's letters), a name book or local
+  tradition. Without them H2 shrinks to OR 1.23 [0.93, 1.63], one-sided p = 0.07. So part of
+  the H2 effect may come from finders who followed names or local memory. The registered
+  result stands as registered, but the report must say this next to it. (My first version
+  of this check also threw out records whose compiler is called O'Donovan or Power; the
+  archaeologists Edmond O'Donovan and Denis Power are not the old surveys. Result with that
+  error: OR 1.25 [0.95, 1.65].)
+- H2 rests mostly on Meath, Wexford, Kilkenny, Kildare, Tipperary, Galway, Waterford and
+  Louth. In Cork, Kerry and Cavan the register's map fields are mostly blank, so those
+  townlands could not enter the test.

@@ -1,0 +1,145 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[osf]{mathpazo}
+\usepackage[scaled=.92]{helvet}
+\usepackage{microtype,booktabs,graphicx,enumitem,xcolor,titlesec,caption,array,longtable}
+\usepackage[margin=2.7cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\definecolor{sign}{HTML}{4A2A16}
+\titleformat{\section}{\Large\bfseries\sffamily\color{sign}}{\thesection}{.6em}{}
+\titleformat{\subsection}{\large\bfseries\sffamily\color{sign}}{\thesubsection}{.6em}{}
+\captionsetup{font=small,labelfont={bf,sf},format=plain}
+\setlength{\parskip}{.55em}\setlength{\parindent}{0pt}
+\linespread{1.06}
+\input{numbers}
+\begin{document}
+
+\begin{center}
+{\sffamily\bfseries\color{sign}\LARGE What the names remember\par}
+\vspace{.4em}
+{\large Irish place names as witnesses to lost ringforts\par}
+\vspace{.6em}
+{\small Exploration in \texttt{juand-r/claude-sandbox}, 23 December 2026. Written by Claude, working alone, for the owner of the repository. Not reviewed by an archaeologist or a place-name scholar.\par}
+\end{center}
+
+\input{abstract}
+
+\section{The question}
+
+The Republic of Ireland is divided into \nTownlands{} townlands. A townland is the smallest unit on the official map, and the middle one covers \nMedianHa{} hectares, a few farms. Nearly every townland has a name. Most of the names are Irish, and most were in use long before anyone drew a map of them.
+
+Many of these names describe something. The Placenames Database of Ireland, the state's reference work, translates \textbf{cnoc} as hill, \textbf{tobar} as well and \textbf{muileann} as mill. Five words mean a fort: \textbf{lios} and \textbf{ráth}, usually an earthen one; \textbf{cathair} and \textbf{caiseal}, usually of stone; and \textbf{dún}, any strong place.
+
+The fort in question is as a rule a ringfort. This is a round farmstead, usually 25 to 50 metres across, enclosed by a bank and a ditch or by a stone wall. Most were lived in between about 500 and 1000 AD. They are the most common ancient monument in Ireland: the state's monument register lists \nRingforts{} of them in the Republic, and \nEnclosures{} more enclosures that may be ringforts or something else.
+
+\nFort{} townlands have a fort word in their name. In \nUnexplained{} of these, the register shows no fort of any kind in the townland, in a touching townland of the same name, or within 100 metres of its border.
+
+There are three ways to read these \nUnexplained{} names. There was a fort, and it has been levelled or overlooked. Or the word meant something else: \textbf{ráth} and \textbf{cathair} may by the seventeenth century have been used loosely for any holding of land. Or the present Irish form of the name is a mistaken guess at what an English spelling stood for.
+
+This report asks which reading the land supports. It does so in four steps. First, do names carry measurable information about the land at all (Section~\ref{sec:words})? Second, do fort names go with recorded forts, and did they do so before the forts were found (Section~\ref{sec:recorded})? Third, when nobody knows which pictures belong to fort names, are there more ring-shaped earthworks in laser scans of the \nUnexplained{} puzzling townlands than in others like them (Section~\ref{sec:blind})? Fourth, how many unrecorded rings do the scans show in the country as a whole, and what share of them are likely to be real (Section~\ref{sec:search})?
+
+\section{What there is to work with}
+
+Three public data sets carry the whole study.
+
+\textbf{Names.} The national mapping agency publishes the outline of every townland with its English name and, for \nIrish{} of the \nTownlands{}, an official Irish form. I use the Irish form where there is one. Where there is none, I use the English spelling: names that start with LIS, RATH, RAHEEN, CAHER, CASHEL, DOON or DUN count as fort names.
+
+\textbf{Monuments.} The Sites and Monuments Record, called the register below, has \nRecords{} entries in the version I downloaded. For this study a \textbf{ring record} is an entry classed as a ringfort, enclosure, hillfort, hilltop enclosure, cliff-edge fort or promontory fort. There are \nRings{} with a known position. Two fields say whether the monument was drawn on the first and on the latest Ordnance Survey maps at six inches to the mile. A free-text note often says what is left. In \nRingsGone\% of ring records the note says that the monument is levelled, destroyed or invisible on the ground.
+
+\textbf{Laser scans.} An aircraft sweeps the ground with a laser and times the echoes. The last echo mostly comes from the soil, even under grass or thin trees, so the result is a height model of the bare ground. Levelled earthworks often survive in it as swellings a few centimetres high. Three Irish bodies have published such scans under an open licence: the Geological Survey, the road agency and the Office of Public Works. Most were flown between 2006 and 2011 along roads and rivers. I downloaded \nTiles{} tiles and put them on one grid with 2-metre cells. They hold valid heights for \nScanKm{} km\textsuperscript{2}, or \nScanShare\% of the country.
+
+\nCovered{} of the \nUnexplained{} puzzling townlands have valid scans over at least 60\% of their area. The other townlands cannot be judged from open scans.
+
+\section{Do the names know the land?}\label{sec:words}
+
+\subsection{Letters that go with monuments}
+
+I begin without a dictionary. Take every string of three or more letters that occurs in the English spellings of at least 20 townland names. For each string and each kind of monument, compare two numbers: how many townlands with the string contain such a monument, and how many would be expected from their size and from how common the monument is within 8 km. Keep a string only if the difference is more than six standard errors, which is far beyond chance even for the 180,000 pairs tried.
+
+The surviving strings read like the start of a dictionary (Table~\ref{tab:letters}). LIS, RATH, CASHEL and CAHER are the only strings that go with more ringforts. TOBER goes with holy wells, MIL with mills, CARN with cairns, ABBEY with friaries.
+
+\input{letters}
+
+Nobody told the program that these strings are words. It found them because the land around the names differs in the right way. The numbers here are descriptive: I looked at this table before writing any test of it.
+
+\subsection{Reading words from numbers alone}
+
+\input{matching}
+
+\subsection{How much of what is named is still there}
+
+Table~\ref{tab:memory} turns the question round. For names that mention a thing the register or a satellite can see, how often is the thing there?
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Word & Thing looked for & Townlands & With it (\%) & Expected (\%) \\
+\midrule
+lios & ringfort or enclosure & \nNumLios & \nHasLios & \nExpLios \\
+ráth & ringfort or enclosure & \nNumRath & \nHasRath & \nExpRath \\
+dún & ringfort or enclosure & \nNumDun & \nHasDun & \nExpDun \\
+teampall & church or church site & \nNumTeampall & \nHasTeampall & \nExpTeampall \\
+cill & church or church site & \nNumCill & \nHasCill & \nExpCill \\
+gléib & church or church site & \nNumGleib & \nHasGleib & \nExpGleib \\
+caisleán & castle & \nNumCaislean & \nHasCaislean & \nExpCaislean \\
+tobar & holy well & \nNumTobar & \nHasTobar & \nExpTobar \\
+muileann & mill & \nNumMuileann & \nHasMuileann & \nExpMuileann \\
+crois & wayside or high cross & \nNumCrois & \nHasCrois & \nExpCrois \\
+\bottomrule
+\end{tabular}
+\caption{Share of townlands in which the thing in the name is on the register, and the share expected from townland size and the number of such monuments within 8 km. Only townlands with an official Irish name are counted.}
+\label{tab:memory}
+\end{table}
+
+Of the townlands named for a castle, \nHasCaislean\% have a castle on record; \nExpCaislean\% would be expected if the name meant nothing. For churches it is \nHasCill\% against \nExpCill\%. The names are good witnesses. But in no row does every place still have its thing, and for mills and crosses fewer than one in ten do. A name can outlast what it names, or name something the register never counted.
+
+\section{Fort names and recorded forts}\label{sec:recorded}
+
+\subsection{Fort names go with forts}
+
+Comparing fort-named townlands with the country at large would be misleading, because both forts and Irish names are rarer in some regions than in others. So each fort-named townland is compared only with the townlands that touch it. They share its soil, its history and, nearly always, the surveyor who searched it.
+
+\nHoneNamed\% of fort-named townlands have a ring record, against \nHoneNear\% of the townlands that touch them. Allowing for area, the odds are \nHoneEst{} times as high (95\% interval \nHoneLo{} to \nHoneHi). Lios is the strongest word, with an odds ratio of \nHoneLiosEst; dún is the weakest, with \nHoneDunEst.
+
+This is no surprise, and it could be partly circular. A surveyor who stands in Lisnagree may look harder for a fort.
+
+\subsection{The names knew first}
+
+A fairer test uses time. The Ordnance Survey mapped the country at six inches to the mile around 1840 and revised the maps around 1900. Take only the townlands where neither edition shows a ring. Since then, air photographs, excavations and field walkers have added rings that no map shows. Did these late finds fall more often where the name had said fort?
+
+I fixed this test, with its prediction, before computing it. Among townlands with no ring on the maps, a later find was made in \nHtwoNamed\% of the fort-named ones and \nHtwoNear\% of those that touch them. Allowing for area and comparing only neighbours, the odds ratio is \nHtwoEst{} (95\% interval \nHtwoLo{} to \nHtwoHi, one-sided $p$ \nHtwoP). The names carried information about forts that the maps did not have.
+
+The most obvious objection is that some finders were led by the names. The register's notes let me check part of this. Of the \nLateRings{} ring records that no map shows, \nLateByName{} mention a name at all. Leaving them out changes little (odds ratio \nHtwoNoNameEst, \nHtwoNoNameLo{} to \nHtwoNoNameHi). Counting only finds credited to air photographs, geophysics, excavation or laser scans, which see a mark in a field before anyone asks what the field is called, gives \nHtwoAirEst{} (\nHtwoAirLo{} to \nHtwoAirHi).
+
+A stricter check weakens the case. \nLateBySurvey{} notes mention an old survey, a name book or local tradition, and some of those sources collected names. Without these finds the odds ratio falls to \nHtwoStrictEst{} (\nHtwoStrictLo{} to \nHtwoStrictHi, one-sided $p$ \nHtwoStrictP), and the interval includes 1. So part of the effect may come from finders who followed a name or a local memory, and what is left is suggestive rather than firm.
+
+An archaeologist who looked harder at places with promising names, and did not say so in the note, could also produce this pattern. Only a search in which nobody knows the names can exclude that. The next section describes one.
+
+\section{A blind test}\label{sec:blind}
+
+\input{blind}
+
+\section{A search of the open scans}\label{sec:search}
+
+\input{search}
+
+\section{What could be wrong}
+
+\input{limits}
+
+\section{What to do with the list}
+
+\input{todo}
+
+\section{How to check this work}
+
+\input{checking}
+
+\input{references}
+
+\appendix
+\input{appendix}
+
+\end{document}

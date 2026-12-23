@@ -117,11 +117,11 @@ def main():
                 ll = {w: c * np.log(c * n_irish / (max(known, 1) * total[w])) for w, c in words.items() if c >= 3}
                 best = max(ll, key=ll.get) if ll else ""
                 res[key].append({"string": keys[b], "townlands": int(len(members)), "with_monument": int(o[b]),
-                                 "expected": round(float(e[b]), 1), "ratio": round(float(o[b] / e[b]), 2), "z": round(float(z[b]), 1),
+                                 "expected": round(float(e[b]), 2), "ratio": round(float(o[b] / e[b]), 4), "z": round(float(z[b]), 1),
                                  "irish_word": best, "examples": t.ENGLISH.iloc[members[:3]].tolist()})
                 live[where[keys[b]]] = 0
         out[g] = res
-        show = lambda L: "; ".join(f"{r['string']} x{r['ratio']} ({r['irish_word']})" for r in L)
+        show = lambda L: "; ".join(f"{r['string']} x{r['ratio']:.2f} ({r['irish_word']})" for r in L)
         print(f"{g:26s} MORE {show(res['more'])}\n{'':26s} FEWER {show(res['fewer'])}", flush=True)
     RESULTS.mkdir(exist_ok=True)
     (RESULTS / "learned_words.json").write_text(json.dumps(out, indent=1))

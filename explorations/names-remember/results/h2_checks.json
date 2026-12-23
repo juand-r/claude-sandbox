@@ -2,6 +2,7 @@
  "records found after the maps": 7192,
  "mention a name": 21,
  "mention air photo, geophysics, excavation or lidar": 4911,
+ "mention an old survey, name book or local tradition": 185,
  "all": {
   "or": 1.411788329298293,
   "lo": 1.0860229741798957,
@@ -37,5 +38,55 @@
   "named_rate": 0.07933579335793357,
   "neighbours": 3449,
   "neighbour_rate": 0.07248477819657873
+ },
+ "no name, old survey, name book or local tradition mentioned": {
+  "or": 1.2320515388900277,
+  "lo": 0.9349226547413719,
+  "hi": 1.6256273689688603,
+  "p_one_sided": 0.06852211944094183,
+  "sets": 1084,
+  "informative_sets": 283,
+  "named": 1084,
+  "named_rate": 0.09686346863468635,
+  "neighbours": 3449,
+  "neighbour_rate": 0.0895911858509713
+ },
+ "air photo, geophysics, excavation or lidar, and none of those": {
+  "or": 1.2670904819963587,
+  "lo": 0.942196558699533,
+  "hi": 1.719265092665042,
+  "p_one_sided": 0.06730725694883145,
+  "sets": 1084,
+  "informative_sets": 223,
+  "named": 1084,
+  "named_rate": 0.07564575645756458,
+  "neighbours": 3449,
+  "neighbour_rate": 0.07248477819657873
+ },
+ "informative sets by county": {
+  "MEATH": 38,
+  "WEXFORD": 33,
+  "KILKENNY": 28,
+  "KILDARE": 20,
+  "TIPPERARY": 17,
+  "GALWAY": 16,
+  "WATERFORD": 16,
+  "LOUTH": 15,
+  "LIMERICK": 12,
+  "CARLOW": 10,
+  "ROSCOMMON": 9,
+  "LAOIS": 9,
+  "MAYO": 9,
+  "DUBLIN": 8,
+  "OFFALY": 8,
+  "LEITRIM": 7,
+  "WICKLOW": 7,
+  "MONAGHAN": 7,
+  "DONEGAL": 6,
+  "CLARE": 5,
+  "WESTMEATH": 4,
+  "CORK": 3,
+  "SLIGO": 3,
+  "LONGFORD": 2
  }
 }
