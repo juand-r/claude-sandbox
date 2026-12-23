@@ -19,8 +19,8 @@ from shapely.geometry import LineString, Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kit.kit import export, rect  # noqa: E402
-from shared_5 import arched, bent, floor, lamp_post, rock_sheet, save_weight, sign, wall  # noqa: E402
+from kit.kit import _earcut, export, rect  # noqa: E402
+from shared_5 import arched, bent, floor, lamp_post, pieces, rock_sheet, save_weight, sign, wall  # noqa: E402
 
 E, N, FRONT, GROUND = 901.95, -1442.51, 170.0, 118.2
 MOUTH, TURN = (-0.4, -0.4), 30.0                        # middle of the cave mouth and its direction
@@ -34,6 +34,8 @@ FOOT = [(-23.0, -9.0, 1.8), (-15.0, -9.5, 0.0), (-9.6, -6.4, -0.6), (-5.6, -3.6,
         (11.0, 25.5, -11.6), (6.0, 30.0, -8.6), (-2.0, 35.0, -2.4), (-12.0, 39.0, 3.8), (-24.0, 38.0, 9.4), (-33.0, 30.0, 12.0), (-37.0, 16.0, 11.0), (-32.0, 2.0, 7.0)]
 EDGE = [(-19.0, -2.5, 8.6), (-13.5, -3.6, 11.2), (-9.2, -1.6, 13.2), (-5.6, 1.4, 14.6), (-1.6, 4.4, 16.4), (2.2, 6.8, 18.0), (4.8, 8.4, 18.6), (6.9, 10.0, 18.8), (8.4, 12.0, 18.8), (9.4, 14.6, 18.3), (9.6, 17.6, 17.6), (8.6, 20.8, 16.8),
         (5.6, 24.0, 16.2), (1.0, 27.2, 15.8), (-6.0, 30.6, 15.0), (-14.0, 33.0, 14.4), (-23.0, 32.0, 13.6), (-29.0, 26.0, 13.4), (-31.0, 15.0, 12.6), (-26.5, 4.0, 10.6)]
+ARM, ARM_AT, ARM_LONG, ARM_UP = (-0.832, -0.555), 10.7, 18.5, 1.55      # the way that leads from the court up to Kelenhegyi ut: direction, where it begins to climb (metres from ARM_FROM), length, rise
+ARM_FROM = (-13.0, -23.0)
 CONVENT = [(-5.6, 51.2), (-9.1, 57.3), (-10.2, 56.7), (-17.0, 69.1), (-24.8, 72.1), (-31.6, 68.5), (-18.8, 45.6), (-12.9, 44.8), (-8.8, 47.2)]
 
 
@@ -170,12 +172,29 @@ def mouth(k):
     k.lamp(MOUTH[0] + s * 1.0, MOUTH[1] - c * 1.0, 3.0, 40)
 
 
+def arm(p0, p1):
+    """Part of the court between two places along the way to Kelenhegyi ut (metres from the beginning of the climb)."""
+    u, o = np.array(ARM), np.array(ARM_FROM)
+    across = np.array([-u[1], u[0]])
+    a, b = o + u * (ARM_AT + p0), o + u * (ARM_AT + p1)
+    return Polygon(COURT).buffer(0).intersection(Polygon([a - across * 60, b - across * 60, b + across * 60, a + across * 60]))
+
+
+def climb(x, y):
+    """Height of the court: level, then climbing to the street."""
+    t = (np.asarray(x) - ARM_FROM[0]) * ARM[0] + (np.asarray(y) - ARM_FROM[1]) * ARM[1] - ARM_AT
+    return np.maximum(t, 0) / ARM_LONG * ARM_UP
+
+
 def court(k):
     """Forecourt, its rubble parapet with lamps, steps to the round terrace, terrace with inlaid circles and stone slabs as a parapet."""
     x, y = STATUE
     disc = shapely.Point(x, y).buffer(R, quad_segs=(8, 5, 3)[k.lod])
     with k.use("asphalt"):
-        floor(k, Polygon(COURT).buffer(0).difference(disc.buffer(0.3)), 0.0)
+        floor(k, arm(-99, 0).difference(disc.buffer(0.3)), 0.0)
+        for p in pieces(arm(0, 99)):
+            v, f = _earcut(p)
+            k.mesh(np.column_stack([v, climb(v[:, 0], v[:, 1])]), f, uv=v)
     wall = COURT[1:8]
     with k.use("rubble"):
         gap = shapely.box(-1.2, -21.5, 3.6, -16.8)
@@ -376,5 +395,5 @@ if __name__ == "__main__":
     river = [(-5.2, 51.0), (-2.6, 52.2), (-7.0, 60.5), (-14.6, 70.6), (-17.0, 69.0), (-10.2, 56.9), (-9.1, 57.5)]                          # narrow terrace before it
     save_weight()
     export("cave_church", build, E, N, FRONT, GROUND, replaces=["w463920374", "w463920375"], cut=[COURT, foot, CONVENT],
-           pads=[(COURT, -0.15), (hill, 6.0), (river, -2.3), ([(STATUE[0] + (R + 0.3) * math.cos(t), STATUE[1] + (R + 0.3) * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 17)[:-1]], TERRACE - 0.1)],
+           pads=[(list(arm(-99, 0).exterior.coords)[:-1], -0.15)] + [(list(arm(t, t + ARM_LONG / 4 + 0.5).exterior.coords)[:-1], ARM_UP * (t / ARM_LONG + 0.125) - 0.15) for t in np.arange(4) * ARM_LONG / 4] + [(hill, 6.0), (river, -2.3), ([(STATUE[0] + (R + 0.3) * math.cos(t), STATUE[1] + (R + 0.3) * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 17)[:-1]], TERRACE - 0.1)],
            info={"name": "Sziklatemplom", "name_en": "Gellért Hill Cave Church", "year": "1931", "architect": "Kálmán Lux, Károly Weichinger"}, solid_level=0)

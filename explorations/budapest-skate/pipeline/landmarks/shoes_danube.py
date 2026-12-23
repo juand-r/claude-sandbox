@@ -3,10 +3,11 @@ winter of 1944-45.
 
     python landmarks/shoes_danube.py                      writes web/data/landmarks/shoes_danube.bin and .json
 
-Frame: x along the quay, -y = the river (compass 262 degrees), z = 0 is the top of the edge stone, 100.3 m above the sea. The edge of the quay is at y = -5.1.
+Frame: x along the quay, -y = the river (compass 262 degrees), z = 0 is the top of the edge stone, 102.0 m above the sea. The edge of the quay is at y = -5.1.
 
 Sources. Sixty pairs and the stone bench 40 m long and 0.7 m high behind them: Wikipedia. Shapes of the shoes, edge stone of about 1.3 m, paving: photographs 01 to 07.
-Guessed: the height of the quay above the sea (the terrain data are wrong at the river's edge), the exact place of every pair, the distance of the bench.
+The height of the quay is that of the city's ground 3 m behind the edge.
+Guessed: the exact place of every pair, the distance of the bench.
 """
 import math
 import sys
@@ -18,12 +19,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from shared_lipotvaros import quads, stamp, write  # noqa: E402
 
-E, N, FRONT, GROUND = 345.85, 675.04, 262.0, 100.3
+E, N, FRONT, GROUND = 345.85, 675.04, 262.0, 102.0
 
 EDGE, STONE, BACK = -5.1, 1.32, 2.5                                  # edge of the quay, depth of the edge stone, end of the floor that belongs to the model
 HALF = 32.0                                                          # half length of the piece of quay
 ROW = 20.5                                                           # half length of the row of shoes
-WATER = -5.0                                                         # foot of the quay wall
+WATER = -6.3                                                         # foot of the quay wall
 PAIRS = 60
 
 # Shoes. Each: length, width, height of the shaft at the heel and at the throat, height of the heel, share of the length that is open, sole that stands out.
@@ -228,7 +229,7 @@ VIEWS = {"row": ((-8.6, -3.3, 1.5), (-4.5, -4.6, 0.05), 60), "near": ((-1.6, -3.
 
 
 def main(argv):
-    write("shoes_danube", build, e=E, n=N, front=FRONT, ground=GROUND, pads=[([(-HALF, EDGE), (HALF, EDGE), (HALF, BACK), (-HALF, BACK)], -0.02)],
+    write("shoes_danube", build, e=E, n=N, front=FRONT, ground=GROUND, pads=[([(-HALF, EDGE + 3.2), (HALF, EDGE + 3.2), (HALF, BACK), (-HALF, BACK)], -0.03)],
           info={"name": "Shoes on the Danube Bank", "local": "Cipők a Duna-parton", "year": 2005, "by": "Can Togay, Gyula Pauer"})
 
 
