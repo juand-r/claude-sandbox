@@ -81,19 +81,17 @@ float skyTone(vec3 dir, ivec2 px) {                                // dark under
 void main() {
   ivec2 px = ivec2(gl_FragCoord.xy), lim = ivec2(uRes.xy) - 1;
   ivec2 pl = max(px - ivec2(1, 0), ivec2(0)), pr = min(px + ivec2(1, 0), lim), pb = max(px - ivec2(0, 1), ivec2(0)), pt = min(px + ivec2(0, 1), lim);
-  float c = iz(px), l = iz(pl), r = iz(pr), b = iz(pb), t = iz(pt), near = max(max(l, r), max(b, t)); vec2 uv = (vec2(px) + 0.5) * uRes.zw;
-  if (near <= 0.0 && c <= 0.0) {
-    vec3 dir = normalize(relPos(uv, SKY_DEPTH)); bool real = paintSky(dir).y > REAL;
-    put(vec2(0.0), real ? 0.0 : skyTone(dir, px), real ? C_REAL : C_SKY, 0); return;
+  float c = iz(px); vec2 uv = (vec2(px) + 0.5) * uRes.zw; vec3 rel = relPos(uv, RAW(c)), n = vec3(0.0, 1.0, 0.0); vec4 g1 = vec4(0.0), level = paintSky(normalize(rel)); int model = 0;
+  if (c > 0.0) {
+    model = int(texelFetch(tG2, px, 0).a * 255.0 + 0.5); g1 = texelFetch(tG1, px, 0); n = octDecode(g1.xy); float lift = model == MODEL_FOLIAGE ? 1.0 : step(n.y, 0.93);
+    if (model == MODEL_TOON || model == MODEL_UNLIT) { put(vec2(0.0), 0.0, C_KEEP, 0); return; }                             // the hero, marks of the game
+    level = paintLevel(rel, model == MODEL_FOLIAGE || lift == 0.0 ? vec2(0.0) : normalize(n.xz + 1e-6), lift);
   }
-  int side = near < c * 1.02 ? 0 : near == l ? 1 : near == r ? 2 : near == b ? 3 : 4;
-  vec3 rel = relPos(uv, RAW(c > 0.0 ? c : near));
-
-  int model = int(texelFetch(tG2, px, 0).a * 255.0 + 0.5);
-  vec4 g1 = texelFetch(tG1, px, 0); vec3 n = octDecode(g1.xy); float lift = model == MODEL_FOLIAGE ? 1.0 : step(n.y, 0.93);
-  if (c > 0.0 && (model == MODEL_TOON || model == MODEL_UNLIT)) { put(vec2(0.0), 0.0, C_KEEP, 0); return; }                 // the hero, marks of the game
-  vec4 level = c > 0.0 ? paintLevel(rel, model == MODEL_FOLIAGE || lift == 0.0 ? vec2(0.0) : normalize(n.xz + 1e-6), lift) : paintSky(normalize(rel));
   if (level.y > REAL) { put(vec2(0.0), 0.0, C_REAL, 0); return; }                              // nothing left of the drawing
+  float l = iz(pl), r = iz(pr), b = iz(pb), t = iz(pt), near = max(max(l, r), max(b, t));
+  if (near <= 0.0 && c <= 0.0) { put(vec2(0.0), skyTone(normalize(rel), px), C_SKY, 0); return; }
+  int side = near < c * 1.02 ? 0 : near == l ? 1 : near == r ? 2 : near == b ? 3 : 4;
+  if (c <= 0.0) rel = relPos(uv, RAW(near));                       // the sky beside a thing: the line around the thing falls on it
   vec4 a0 = texelFetch(tG0, px, 0);
   float dist = c > 0.0 ? viewZ(RAW(c)) : 1e5, fine = dist * uPen.x;       // metres per pixel of the finished picture
 
@@ -104,10 +102,11 @@ void main() {
     e.x *= (l <= 0.0 || !leaf(pl)) || (r <= 0.0 || !leaf(pr)) ? 0.75 : 0.55 * smoothstep(0.22, 0.5, ex);
     e.y *= (b <= 0.0 || !leaf(pb)) || (t <= 0.0 || !leaf(pt)) ? 0.75 : 0.55 * smoothstep(0.22, 0.5, ey);
   } else if (c > 0.0 && model != MODEL_WATER) {
+    float corner = mix(0.6, 0.85, smoothstep(0.04, 0.015, fine));
     if (r > 0.0) { vec3 q = octDecode(texelFetch(tG1, pr, 0).xy), a = texelFetch(tG0, pr, 0).rgb;
-      e.x = max(e.x, max(0.6 * smoothstep(0.04, 0.35, 1.0 - dot(n, q)), 0.5 * smoothstep(0.07, 0.3, differ(a0.rgb, a)) * smoothstep(0.24, 0.07, fine))); }
+      e.x = max(e.x, max(corner * smoothstep(0.04, 0.35, 1.0 - dot(n, q)), 0.5 * smoothstep(0.07, 0.3, differ(a0.rgb, a)) * smoothstep(0.24, 0.07, fine))); }
     if (t > 0.0) { vec3 q = octDecode(texelFetch(tG1, pt, 0).xy), a = texelFetch(tG0, pt, 0).rgb;
-      e.y = max(e.y, max(0.6 * smoothstep(0.04, 0.35, 1.0 - dot(n, q)), 0.5 * smoothstep(0.07, 0.3, differ(a0.rgb, a)) * smoothstep(0.24, 0.07, fine))); }
+      e.y = max(e.y, max(corner * smoothstep(0.04, 0.35, 1.0 - dot(n, q)), 0.5 * smoothstep(0.07, 0.3, differ(a0.rgb, a)) * smoothstep(0.24, 0.07, fine))); }
   }
   float weak = air(rel);
   e *= weak * mix(1.0, 0.6, smoothstep(0.25, 1.2, fine));
@@ -232,19 +231,23 @@ vec4 wash(int kind, bool sky, float grain, vec2 level, vec2 m, vec2 mx, vec2 my)
   return vec4(max(on.x, drops), saturate(strong * (1.0 + soft * (0.9 * s.g + 0.5 * (grain - 0.5)))), pigment * smoothstep(0.0, 0.35, soft), b.b * soft);
 }
 
-// Whitewash on a wall, put on with a brush that is a metre wide, up and down.  The strokes begin and end at different heights, are thin
-// where the bristles ran dry, and run down at their lower ends.  m: metres along the wall and upwards, h: metres above the street
-// x: how well it covers, y: shade on it, 0 in the furrows of the bristles .. 1
+// Whitewash on a wall, put on with a brush that is a metre wide, up and down.  Two layers of strokes that begin and end at different
+// heights; where only one lies or the bristles ran dry, the wall looks through.  At the lower end it runs down in drops.
+// m: metres along the wall and upwards, h: metres above the street.  x: how well it covers, y: shade, 0 in the furrows of the bristles .. 1
 vec2 whitewash(float amount, vec2 m, vec2 mx, vec2 my, float h) {
-  float u = m.x / 1.05 + 0.10 * sin(m.y * 0.45), k = floor(u), f = u - k, foot = max(length(mx), length(my)); vec4 r = four(pcg(uint(int(k) + 70000)));
-  vec2 s1 = vec2(9.0, 2.6), s2 = vec2(31.0, 11.0);
-  vec4 hair = textureGrad(tGrain, m.yx / s1, mx.yx / s1, my.yx / s1), broad = textureGrad(tGrain, m.yx / s2 + r.zw, mx.yx / s2, my.yx / s2);
-  float seam = smoothstep(0.0, 0.10, f) * smoothstep(1.0, 0.90, f), top = 11.0 + 4.0 * r.x, low = 0.15 + 0.9 * r.y * r.y;
-  float body = amount * 1.9 - 0.45 + (hair.a - 0.5) * 0.55 + (broad.a - 0.5) * 0.7 + (broad.g - 0.5) * 0.35 - 1.5 * smoothstep(top - 4.0, top + 0.8, h) - 1.3 * smoothstep(low + 0.5, low - 0.1, h) - 0.12 * (1.0 - seam);
-  // runs: one in three of the places every 13 cm, as wide as a finger, thicker at the end
-  float c = m.x / 0.13, j = floor(c); vec4 q = four(pcg(uint(int(j) + 90000))); float end = low + 0.35 - 1.3 * q.y * q.y, wide = 0.010 + 0.010 * q.z + 0.008 * smoothstep(0.12, 0.0, h - end);
-  float run = step(0.62, q.x) * (1.0 - smoothstep(wide - 0.5 * foot, wide + 0.5 * foot, abs(c - j - 0.35 - 0.3 * q.w) * 0.13)) * step(end, h) * step(h, low + 0.6) * smoothstep(0.35, 0.6, amount) * min(1.0, wide * 2.0 / foot);
-  return vec2(max(smoothstep(0.0, 0.34, body), run), saturate(0.15 + 0.55 * hair.a + 0.45 * broad.a) * mix(0.6, 1.0, seam));
+  vec2 s1 = vec2(9.0, 2.6), s2 = vec2(37.0, 9.0); float foot = max(length(mx), length(my)), thick = 0.0, low = 0.0;
+  vec4 hair = textureGrad(tGrain, m.yx / s1, mx.yx / s1, my.yx / s1), broad = textureGrad(tGrain, m.yx / s2, mx.yx / s2, my.yx / s2);
+  for (int k = 0; k < 2; k++) {
+    float u = m.x / 1.05 + 0.5 * float(k) + 0.12 * sin(m.y * 0.45 + 2.0 * float(k)), i = floor(u), f = min(u - i, 1.0 - u + i); vec4 r = four(pcg(uint(int(i) + 70000 + 5000 * k)));
+    low = 0.1 + 1.1 * r.y * r.y; float top = 10.5 + 5.0 * r.x;
+    float body = amount * 2.0 - 0.62 + (hair.a - 0.5) * 0.6 + (broad.g - 0.5) * 0.5 + (r.z - 0.5) * 0.35 - 1.5 * smoothstep(top - 4.5, top + 0.5, h) - 1.4 * (1.0 - smoothstep(low - 0.1, low + 0.5, h)) - 0.5 * (1.0 - smoothstep(0.0, 0.07, f));
+    thick += smoothstep(0.0, 0.3, body) * mix(0.55, 1.0, smoothstep(0.0, 0.2, f));
+  }
+  vec2 o = vec2(min(thick, 1.0) * (0.8 + 0.2 * saturate(thick - 0.7)), saturate(0.1 + 0.75 * hair.a + 0.25 * (broad.a - 0.5) + 0.1 * (thick - 1.0)));
+  // runs: about half of the places every 17 cm, a finger wide, thicker at the end
+  float c = m.x / 0.17, j = floor(c); vec4 q = four(pcg(uint(int(j) + 90000))); float end = low + 0.3 - 1.7 * q.y * q.y, wide = 0.011 + 0.010 * q.z + 0.010 * (1.0 - smoothstep(0.0, 0.1, h - end));
+  float d = abs((c - j - 0.35 - 0.3 * q.w) * 0.17 + 0.012 * sin(m.y * 5.0 + q.y * 9.0)), run = step(0.55, q.x) * (1.0 - smoothstep(wide - 0.5 * foot, wide + 0.5 * foot, d)) * step(end, h) * step(h, low + 0.9) * smoothstep(0.35, 0.6, amount) * min(1.0, wide * 2.0 / foot);
+  return run > o.x ? vec2(run, 1.0 - 0.8 * smoothstep(0.1, 1.0, d / wide)) : o;
 }
 
 float white(vec2 px) { vec3 c = texelFetch(tLit, clamp(ivec2(px), ivec2(0), ivec2(uRes.xy) - 1), 0).rgb; return min(c.r, c.b) / max(max(c.r, c.b), 1e-4); }
@@ -317,7 +320,7 @@ void main() {
   vec4 lime = vec4(0.0);                                           // colour and cover
   if (level.z > 0.02 && wall) {                                    // only the outlines show through the whitewash
     vec2 q = whitewash(level.z, m, mx, my, level.w); lime.a = q.x * 0.96;
-    lime.rgb = mix(mix(vec3(0.845, 0.880, 0.925), vec3(0.985, 0.988, 0.985), q.y) - 0.07 * max(T, 0.0), mix(vec3(0.30, 0.36, 0.48), vec3(0.60, 0.65, 0.73), q.y), uDusk.x);
+    lime.rgb = mix(mix(vec3(0.845, 0.880, 0.925), vec3(0.985, 0.988, 0.985), q.y) - 0.07 * max(T, 0.0), mix(vec3(0.34, 0.40, 0.52), vec3(0.67, 0.72, 0.79), q.y), uDusk.x);
     lime.rgb = mix(lime.rgb, mix(uLead, uPaper, uDusk.y), 0.55 * line + 0.10 * D);
   }
   if (w.x <= 0.0) { o = vec4(light(mix(c, lime.rgb, lime.a)), 1.0); return; }
