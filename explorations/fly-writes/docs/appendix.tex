@@ -1,11 +1,12 @@
 \section{Tuning}
 \label{app:tuning}
 
-Two short tests chose the learning rate of the brain's own parameters (strengths, biases
-and speeds), on the whole brain with the settings of the main run but a 20-step warm-up and
-about 50 steps each. The faster rates of the input patterns, the readout and the readout
-biases were set by hand as part of the readout fix described below, and were not compared
-with other values. The numbers are training bits per character over all four kinds of text,
+Two short tests on the whole brain, each of 36 to 50 steps with a 20-step warm-up, informed
+the learning rate. The first, with one rate for all parameters and the original readout, led
+to the readout fix described below; the second, after the fix, compared two rates for the
+brain's own parameters (strengths, biases and speeds). The faster rates of the input
+patterns, the readout and the readout biases were set by hand as part of the readout fix, and
+were not compared with other values. The numbers are training bits per character over all four kinds of text,
 logged every ten steps. The run folders of these tests were deleted by mistake; the numbers
 are copied from the printed logs, as recorded in \texttt{NOTES.md}.
 
@@ -63,16 +64,18 @@ Then, in order:
   \texttt{python train.py runs/fly --steps 11000 --warmup 200 --lr 0.003 --lr\_io 0.01
   --lr\_r0 0.03 --eval\_every 500 --tasks\_every 1000 --stop\_at 2000 --milestones
   2000,4000,6000,8000,10000} (started by \texttt{night.sh}).
-\item \texttt{./by\_hand.sh before} runs the analyses that no driver runs and that the next
-  step needs: those of the fly network at step 2,000 (\texttt{night6.sh} ran them before a
-  machine restart stopped it; two were rerun by hand later), and the graph and signs analyses,
-  which were run by hand.
+\item \texttt{./by\_hand.sh before} runs the analyses that no driver runs: those of the fly
+  network at step 2,000 (\texttt{night6.sh} ran six of them before a machine restart stopped
+  it, strengths and breakdown were rerun by hand later, and readout and group\_hops were added
+  by hand), and the graph and signs analyses, which were run by hand. Of these,
+  \texttt{night8.sh} needs only the per-document file; the rest feed the report.
 \item \texttt{./night8.sh} trains the controls, the second seeds and the second part of the
   fly network's and the GRU's training, and runs the analyses of each model. It descends from
   \texttt{night6.sh}: a machine restart at 21:19 stopped \texttt{night6.sh} in the first
   minutes of the degree-preserving shuffle; that run was discarded and started again by
   \texttt{night7.sh}, which skips finished work and resumes unfinished runs from their last
-  checkpoint. \texttt{night8.sh} replaced it ten minutes later with two changes: the second
+  checkpoint. \texttt{night8.sh} replaced it eight minutes later with two changes of plan (it also
+  waits for the degree run already under way): the second
   part of training stops at 6,000 steps instead of 8,000, and the GRU's second part and the
   two remaining grid conditions are skipped if they would start after 15:30 CST, so what
   it produces depends on the clock. Earlier drivers (\texttt{night2.sh} to
@@ -81,7 +84,8 @@ Then, in order:
   Each run writes \texttt{runs/<name>/log.jsonl} (training), \texttt{eval.jsonl} (held-out
   tests) and \texttt{samples.txt}; analyses go to \texttt{results/analysis/}.
 \item \texttt{./by\_hand.sh after} runs the analyses that need the output of
-  \texttt{night8.sh} and that no driver runs.
+  \texttt{night8.sh} and that no driver runs, and copies the grid's live results file,
+  \texttt{results.jsonl}, to \texttt{results/grid.jsonl}, which the report reads.
 \item \texttt{python report\_numbers.py} and \texttt{python plots.py} regenerate the numbers
   in \texttt{numbers.tex}, the generated tables and the figures from those files. The
   learning-rate tables above are copied from \texttt{NOTES.md}, and a few counts in the text
@@ -95,5 +99,7 @@ Then, in order:
   against a numpy run of the exported network.
 \end{enumerate}
 The first experiment is \texttt{grid.sh}, which calls \texttt{run.py} for each condition and
-appends to \texttt{results.jsonl}; the report reads a copy, \texttt{results/grid.jsonl}.
+appends to \texttt{results.jsonl}; the report reads a copy, \texttt{results/grid.jsonl}
+(made by hand for the first runs, and by \texttt{by\_hand.sh after} once \texttt{night8.sh}
+has rerun the missing conditions).
 \texttt{grid.sh} loops over gains 3, 1.5 and 6; only gain 3 was run.

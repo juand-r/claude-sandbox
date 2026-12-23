@@ -447,3 +447,15 @@ paragraph rewritten on the masked numbers, "rate above zero" defined; distance l
 untested with the size confound; groups named by FlyWire class; one random draw of each size.
 New helper tex() in report_numbers.py escapes LaTeX special characters (tested on a string with
 all ten).
+
+22:51 Second fact-check, edits since f342e40 (check:edits, 9 findings; its verifier still running).
+Checked myself and fixed 1-8: README's by_hand order (night.sh did more than the first 2,000
+steps); the learning-rate tests (two tests, the first with one rate for all parameters and the
+old readout, 36 to 40 steps; methods, appendix, discussion); no step copied results.jsonl to
+results/grid.jsonl (now by_hand.sh after); by_hand before also has readout and group_hops,
+night8 needs only perdoc; grid caption (only counts at leak 0.8 was lost, random never started:
+grid.sh order and results/grid.jsonl, 12 rows, checked); by_hand comment on the 22:00
+breakdown (file time 22:00:12) and the 22:41 readout rerun; night8 replaced night7 eight
+minutes later, not ten. Finding 0 (the prior-work tally: flyasalm's advantage is large but
+after 1,000 updates with weights moved by the rewiring; flywordbrain inside its own equivalence
+margin) waits for the timing workflow's verified records on those studies.

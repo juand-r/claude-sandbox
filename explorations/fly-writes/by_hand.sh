@@ -6,7 +6,8 @@
 # Part "before":
 # - The fly's step-2,000 analyses: night6.sh ran them at 21:10-21:15, then a machine restart
 #   stopped it; its successors start at the degree run. strengths was rerun by hand at 21:26
-#   to add the share of unchanged strengths; breakdown at 21:50, after the twin fix.
+#   to add the share of unchanged strengths; breakdown at 21:50 after the sums-twin fix, and again at
+#   22:00 after the code-twin check (the file the report reads).
 # - The graph analyses (distances from the input, reciprocity) were run by hand at 20:12-20:15,
 #   and the signs analyses at 21:17 (NOTES.md 20:13 and 21:17).
 set -eu
@@ -24,7 +25,8 @@ $PY analysis.py graph degree 1
 $PY analysis.py graph layered 0
 $PY analysis.py signs degree 0
 $PY analysis.py signs layered 0
-# run by hand at 22:14 (CST, file time): the readout and the silencing groups' distances from the input
+# run by hand at 22:14 (CST, file time): the readout and the silencing groups' distances from the input;
+# readout rerun at 22:41 after the fix that counts only scored moments (NOTES.md 22:41)
 $PY analysis.py readout runs/fly runs/fly/ckpt_2000.pt
 $PY analysis.py group_hops fly 0
 ;;
@@ -32,6 +34,8 @@ after)
 # the share of the fly-minus-degree gap that the layered shuffle keeps (reading rule in NOTES.md 22:31,
 # written before the layered run started)
 $PY analysis.py share $A/perdoc_fly_2000.json $A/perdoc_degree_2000.json $A/perdoc_layered_2000.json
+# the report reads a copy of the grid's live results file (night8.sh's grid runs append to results.jsonl)
+cp results.jsonl results/grid.jsonl
 ;;
 *)
 echo "usage: ./by_hand.sh before|after" >&2

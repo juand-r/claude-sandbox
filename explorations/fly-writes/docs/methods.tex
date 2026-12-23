@@ -85,10 +85,11 @@ the input patterns and readout weights, and $3\times10^{-2}$ for the readout bia
 rises linearly over the first 200 steps and then stays constant. The two runs that continue
 to 6,000 steps, the fly network and the GRU, lower it linearly to a tenth of its value between
 steps 4,800 and 6,000. Every comparison at step \Matched{} is therefore between networks
-trained at a constant rate. The gradient norm is clipped at 1. Only the learning rate of the
-strengths, biases and speeds was tested, in a short test that could not separate
-$3\times10^{-3}$ from $10^{-2}$ (Appendix~\ref{app:tuning}); the other settings were chosen
-without tests.
+trained at a constant rate. The gradient norm is clipped at 1. The learning rate was examined in two
+short tests (Appendix~\ref{app:tuning}). The first, with one rate for all parameters, stalled
+and led to the changes in the readout. The second could not separate $3\times10^{-3}$ from
+$10^{-2}$ for the strengths, biases and speeds. No other setting, including the faster input
+and readout rates, was compared with alternatives.
 
 I expected the sparse operations of standard deep-learning libraries to be too slow for a
 network of this size, so I wrote the forward and backward passes in C++ with AVX-512 vector instructions and OpenMP threads. The
