@@ -65,12 +65,14 @@ export class Mixer {
   }
   hold(still) { if (this.still !== still) { this.still = still; this.apply(); } }        // behind a menu: no effects, the city a little softer
   apply() { for (const name of [...BUSES, 'ui']) { const v = this.volume[name === 'ui' ? 'effects' : name] ?? 1, s = !this.still ? 1 : name === 'effects' ? 0 : name === 'city' ? 0.4 : 1; for (const k of this.bus[name].k) k.set(v * s); } }
-  // How real the world around is, 0 a drawing .. 1 the city.
-  sketch(real) { this.world.thin.set(lerp(420, 15, real)); this.world.dull.set(2200 * 9 ** real); this.world.far.set(lerp(0.3, 1, real)); }
+  // How real the world around is, 0 a drawing .. 1 the city.  alone: nothing but the city is heard (free walk), so it comes closer.
+  sketch(real, alone = false) { this.world.thin.set(lerp(420, 15, real)); this.world.dull.set(2200 * 9 ** real); this.world.far.set(lerp(0.3, 1, real) * (alone ? 1.6 : 1)); }
   open(on, tau = 0.03) { this.k.gate.set(on ? 1 : 0, tau); }
 
   // A buffer of the bank; undefined while it is still being computed.
-  buffer(name) { return this.bank.get(this.ctx, name); }
+  buffer(name) { return this.bank.get(name); }
+  // Asks for a sound and its versions _0, _1 ... some time before they are needed.  True when all are there.
+  ready(name, count = 0) { let all = true; for (let k = 0; k < (count || 1); k++) if (!this.buffer(count ? `${name}_${k}` : name)) all = false; return all; }
 
   // Plays a sound once.  gain in dB; pan -1..1; low: cutoff of a low pass in Hz; echo: share that goes to the street, dB.
   play(name, { gain = 0, rate = 1, pan = 0, low = 0, bus = 'effects', at = 0, echo = -6, out = null } = {}) {
@@ -152,8 +154,8 @@ function answer(ctx, seed, seconds, [low, middle, high], step, count) {
 // A place in the world that sounds: distance, direction, the air that swallows treble, houses in between.
 // Position is given in the world; the ear is `listener` = {pos, right, forward, vel}.
 export class Spot {
-  constructor(m, { bus = 'city', ref = 6, size = 1, echo = -8, gain = 0 } = {}) {
-    const { ctx } = m; this.m = m; this.ref = ref; this.size = size; this.base = gain;
+  constructor(m, { bus = 'city', ref = 6, size = 1, echo = -8, gain = 0, shade = 1 } = {}) {
+    const { ctx } = m; this.m = m; this.ref = ref; this.size = size; this.base = gain; this.shade = shade;                         // shade: how much a house in between takes away
     this.in = ctx.createGain(); this.low = ctx.createBiquadFilter(); this.low.type = 'lowpass'; this.low.Q.value = -4;
     this.g = ctx.createGain(); this.pan = ctx.createStereoPanner(); this.send = ctx.createGain();
     this.in.connect(this.low).connect(this.g).connect(this.pan).connect(m.bus[bus].in); this.pan.connect(this.send).connect(m.bus[bus].send);

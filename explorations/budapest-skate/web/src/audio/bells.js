@@ -19,7 +19,7 @@ export class Bells {
     if (this.shown === undefined || Math.abs(hour - this.shown) > 0.02) { this.drift = 0; this.last = null; }                     // somebody moved the clock: nothing strikes
     this.shown = hour; const t = hour + this.drift, full = Math.floor(t);
     if (this.last !== null && full !== this.last) this.strike(((full % 24) + 24) % 24, ear);
-    this.last = full;
+    this.last = full; if (full + 1 - t < 0.02 || this.queue.length) SIZES.forEach((name) => m.ready(name));                      // a minute before they are needed
 
     while (this.queue.length && this.queue[0].at < now + 0.25) {
       const q = this.queue.shift(), s = this.spots.get(q.church); if (!s) continue;
@@ -59,7 +59,8 @@ export class Bells {
     const key = c[0] + c[1]; if (!this.spots.has(key)) this.spots.set(key, this.tower(c));
     this.ring((at, [name, rate], gain, short) => this.queue.push({ at, name, rate, gain, church: key, short }), this.m.ctx.currentTime + 1.2 + d / 343, Bells.peal(c), 26); this.queue.sort((a, b) => a.at - b.at);
   }
-  tower(c) { return { spot: this.space.watch(new Spot(this.m, { ref: 75, size: 4, echo: -4, gain: -10 })), pos: [c[1], c[3], c[2]], until: 0 }; }
+  // The sound comes down over the roofs, so houses in between take little of it.
+  tower(c) { return { spot: this.space.watch(new Spot(this.m, { ref: 75, size: 4, echo: -4, gain: -2, shade: 0.4 })), pos: [c[1], c[3], c[2]], until: 0 }; }
 
   // Swinging bells: every bell keeps its own time, so the pattern never repeats; they start one after the other and run out at the end.
   ring(add, start, bells, seconds) {

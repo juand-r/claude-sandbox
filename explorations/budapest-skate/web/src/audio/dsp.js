@@ -21,6 +21,7 @@ export function curveAt(points, x, log = false) {
 }
 
 // ---- Fourier transform (radix 2, in place) ----
+const tables = new Map();                                          // sines and cosines for each length, made once
 export function fft(re, im, inverse = false) {
   const n = re.length;
   if (n & (n - 1)) throw new Error(`The length of a transform must be a power of two, not ${n}`);
@@ -28,37 +29,39 @@ export function fft(re, im, inverse = false) {
     let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit;
     if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
   }
-  const s = inverse ? 1 : -1, cos = new Float64Array(n / 2), sin = new Float64Array(n / 2);
-  for (let i = 0; i < n / 2; i++) { cos[i] = Math.cos(TAU * i / n); sin[i] = s * Math.sin(TAU * i / n); }
+  let table = tables.get(n);
+  if (!table) { table = [new Float64Array(n / 2), new Float64Array(n / 2)]; for (let i = 0; i < n / 2; i++) { table[0][i] = Math.cos(TAU * i / n); table[1][i] = Math.sin(TAU * i / n); } tables.set(n, table); }
+  const s = inverse ? 1 : -1, [cos, sin] = table;
   for (let len = 2; len <= n; len <<= 1) {
     const half = len >> 1, step = n / len;
     for (let i = 0; i < n; i += len) for (let k = 0, t = 0; k < half; k++, t += step) {
-      const a = i + k, b = a + half, xr = re[b] * cos[t] - im[b] * sin[t], xi = re[b] * sin[t] + im[b] * cos[t];
+      const a = i + k, b = a + half, c = cos[t], d = s * sin[t], xr = re[b] * c - im[b] * d, xi = re[b] * d + im[b] * c;
       re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
     }
   }
   if (inverse) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
 }
 
+// Strength of every bin 0..n/2 of a transform under a curve [Hz, dB].  The curve is read every 1/256 of an octave or so; between, a line.
+function response(n, rate, curve) {
+  const g = new Float64Array(n / 2 + 1), at = (k) => dB(curveAt(curve, k * rate / n, true));
+  for (let k = 1, a = at(1); k <= n / 2;) { const m = Math.max(1, k >> 7), b = at(k + m); for (let i = 0; i < m && k + i <= n / 2; i++) g[k + i] = lerp(a, b, i / m); k += m; a = b; }
+  return g;
+}
+
 // Noise with a given spectrum (points [Hz, dB]) that repeats without a seam.  n must be a power of two.
 export function noiseLoop(n, rate, curve, r) {
-  const re = new Float64Array(n), im = new Float64Array(n);
-  for (let k = 1; k < n / 2; k++) {
-    const a = dB(curveAt(curve, k * rate / n, true)), p = TAU * r(), c = a * Math.cos(p), s = a * Math.sin(p);
-    re[k] = c; im[k] = s; re[n - k] = c; im[n - k] = -s;
-  }
+  const re = new Float64Array(n), im = new Float64Array(n), g = response(n, rate, curve);
+  for (let k = 1; k < n / 2; k++) { const p = TAU * r(), c = g[k] * Math.cos(p), s = g[k] * Math.sin(p); re[k] = c; im[k] = s; re[n - k] = c; im[n - k] = -s; }
   fft(re, im, true);
   return level(Float32Array.from(re), 0.2);
 }
 
 // Circular filter with a given magnitude and no phase shift: for loops and for spatial profiles.
 export function filterLoop(x, rate, curve) {
-  const n = x.length, re = Float64Array.from(x), im = new Float64Array(n);
+  const n = x.length, re = Float64Array.from(x), im = new Float64Array(n), g = response(n, rate, curve);
   fft(re, im);
-  for (let k = 0; k <= n / 2; k++) {
-    const a = k ? dB(curveAt(curve, k * rate / n, true)) : 0;
-    re[k] *= a; im[k] *= a; if (k && k < n / 2) { re[n - k] *= a; im[n - k] *= a; }
-  }
+  for (let k = 0; k <= n / 2; k++) { re[k] *= g[k]; im[k] *= g[k]; if (k && k < n / 2) { re[n - k] *= g[k]; im[n - k] *= g[k]; } }
   fft(re, im, true);
   return Float32Array.from(re);
 }

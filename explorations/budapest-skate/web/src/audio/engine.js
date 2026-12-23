@@ -1,4 +1,4 @@
-// Everything that sounds behind one door.  The same object runs in the game, in the listening room (room.html) and in the measurements.
+// Everything that sounds behind one door.  The same object runs in the game, in the listening room (sound_room.html) and in the measurements.
 import { Mixer } from './mixer.js';
 import { Space } from './space.js';
 import { Skate } from './skate.js';
@@ -33,6 +33,6 @@ export class Engine {
     this.space.update(g, ear); this.game.update(g, ear);
     if (!quiet) { this.skate.update(g, ear, dt); this.walk.update(g, ear, dt); this.fleet.update(g, ear, dt); }
     this.city.update(g, ear, dt); this.birds.update(g, ear, dt, this.city.now); this.bells.update(g, ear, dt); this.music.update(g, ear, dt, quiet);
-    m.sketch(this.city.real); m.tidy();
+    m.sketch(this.city.real, g.mode === 'explore'); m.tidy();
   }
 }

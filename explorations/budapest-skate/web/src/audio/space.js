@@ -22,6 +22,6 @@ export class Space {
     const n = this.spots.length; if (!n) return;
     const s = this.spots[this.next = (this.next + 1) % n], p = s.pos; if (!p) return;
     let x = p[0] - ear.pos[0], y = p[1] - ear.pos[1], z = p[2] - ear.pos[2]; const far = Math.hypot(x, y, z); if (far < 3) { s.block = 0; return; }
-    d[0] = x / far; d[1] = y / far; d[2] = z / far; s.block = world.ray(ear.pos, d, Math.min(far - 2, SIGHT), hit) ? 1 : 0;
+    d[0] = x / far; d[1] = y / far; d[2] = z / far; s.block = world.ray(ear.pos, d, Math.min(far - 2, SIGHT), hit) ? s.shade : 0;
   }
 }

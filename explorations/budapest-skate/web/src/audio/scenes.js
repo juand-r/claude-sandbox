@@ -53,7 +53,7 @@ export const SCENES = {
   gale: { about: 'a storm on the hills', seconds: 30, stage: { mode: 'explore', place: 'hills', air: { wind: 0.95 }, walls: 0 } },
   noon: { about: 'noon near the basilica: the clocks strike, the bells ring', seconds: 90, stage: { mode: 'explore', place: 'cathedral', hour: 11.9985, speed: 1 } },
   traffic: { about: 'a tram, a car, a bus, a trolleybus and a motorcycle pass; the tram again through a tight curve, brakes and opens the doors', seconds: 62, stage: { mode: 'explore', place: 'nowhere', walls: 12, hour: 3, day: 20 }, frame: (g, t, say, once, make) => {
-    const [x, y, z] = g.cam.pos, line = (kind, t0, v, side = 9) => { if (t > t0 && t < t0 + 10) { const s = make(kind); s.setPosition(x + (t - t0 - 5) * v, y, z - side); s.setSpeed(v); } else if (t >= t0 + 10) make(kind, true); };
+    const [x, y, z] = g.cam.pos, line = (kind, t0, v, side = 7) => { if (t > t0 && t < t0 + 10) { const s = make(kind); s.setPosition(x + side, y, z - (t - t0 - 5) * v); s.setSpeed(v); } else if (t >= t0 + 10) make(kind, true); };
     line('tram', 0, 11); line('car', 10, 14); line('bus', 20, 9); line('trolley', 29, 9); line('moto', 37, 15);
     if (t > 44) { const s = make('tram2:tram'), R = 24, u = Math.min((t - 44) * 6 - 30, 55), a = clamp(u / R, 0, Math.PI / 2), rest = Math.max(0, u - R * Math.PI / 2); s.setPosition(x - 12 + Math.min(u, 0) + R * Math.sin(a), y, z - 14 + R * (1 - Math.cos(a)) + rest); once(45, () => s.signal('gong')); once(57, () => s.signal('brake')); once(58, () => s.signal('doors')); }
   } },

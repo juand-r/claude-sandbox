@@ -76,7 +76,8 @@ export class Fleet {
   }
 
   wake(s) {
-    const { m } = this, { ctx } = m, K = s.K, spot = this.space.watch(new Spot(m, { ref: K.ref, size: K.size, echo: -6, gain: lufs(K.at) })), on = ctx.createGain(), doppler = new Array(K.loops.length);
+    const { m } = this, { ctx } = m, K = s.K; for (const [sound, , count] of Object.values(K.signals)) m.ready(sound, count); if (K.joints) m.ready('tram_joint', 3);
+    const spot = this.space.watch(new Spot(m, { ref: K.ref, size: K.size, echo: -6, gain: lufs(K.at) })), on = ctx.createGain(), doppler = new Array(K.loops.length);
     on.gain.value = 0; on.gain.setTargetAtTime(1, ctx.currentTime, 0.2); on.connect(spot.in); s.voice = { spot, on, loops: new Array(K.loops.length).fill(null), doppler, joint: 0, walked: 0 };
   }
   hush(s) {

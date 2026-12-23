@@ -14,10 +14,10 @@ for (const [name, S] of Object.entries(SCENES)) {
   button(li, name, (c) => { const p = perform(S, c, bank), t0 = c.currentTime; let last = 0, id = 0; const tick = () => { const t = c.currentTime - t0; if (t > S.seconds) { stop(); return; } if (t > last) { p.step(t, Math.min(0.05, t - last)); last = t; } id = requestAnimationFrame(tick); }; tick(); return () => { cancelAnimationFrame(id); p.engine.m.open(false, 0.03); setTimeout(() => p.engine.m.clip.disconnect(), 300); }; });
   li.append(S.about);
 }
-for (const name of Object.keys(RECIPES)) button(document.getElementById('sounds'), name, (c) => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = bank.get(c, name); s.loop = !!bank.loops.has(name); g.gain.value = 0.6; s.connect(g).connect(c.destination); s.start(); s.onended = () => stop(); return () => { s.onended = null; g.gain.setTargetAtTime(0, c.currentTime, 0.02); s.stop(c.currentTime + 0.15); }; });
+for (const name of Object.keys(RECIPES)) button(document.getElementById('sounds'), name, (c) => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = bank.get(name); s.loop = !!bank.loops.has(name); g.gain.value = 0.6; s.connect(g).connect(c.destination); s.start(); s.onended = () => stop(); return () => { s.onended = null; g.gain.setTargetAtTime(0, c.currentTime, 0.02); s.stop(c.currentTime + 0.15); }; });
 
-bank.start();
-const wait = setInterval(() => { say(`Computing the sounds ... ${bank.count} of ${Object.keys(RECIPES).length}`); if (bank.full) { clearInterval(wait); say(`${bank.count} sounds, ${(bank.bytes / 1e6).toFixed(1)} MB, computed in ${(bank.ms / 1000).toFixed(1)} s.`); window.game = { isReady: true }; } }, 100);
+bank.start(Object.keys(RECIPES));
+const wait = setInterval(() => { say(`Computing the sounds ... ${bank.buffers.size} of ${Object.keys(RECIPES).length}`); if (bank.ready) { clearInterval(wait); say(`${bank.buffers.size} sounds, ${(bank.bytes / 1e6).toFixed(1)} MB, computed in ${(bank.ms / 1000).toFixed(1)} s.`); window.game = { isReady: true }; } }, 100);
 
 // ---- for tools/sound.mjs ----
 // Renders a scene offline, sixty steps a second as in the game.  Returns 16-bit stereo as base64 and the time spent on the main thread.

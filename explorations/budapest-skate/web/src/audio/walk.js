@@ -10,11 +10,11 @@ export class Walk {
 
   update(g, ear, dt) {
     const { m } = this, on = g.mode === 'explore', walks = on && g.explore?.flying === false, [x, , z] = ear.vel, v = Math.hypot(...ear.vel);
-    if (walks) {
+    if (walks && m.ready('shoe', 4) && m.ready('crunch', 4)) {
       this.gone += Math.hypot(x, z) * dt; const stride = v > 4 ? 1.25 : 0.74;                                                     // metres from foot to foot
       if (this.gone > stride && g.explore.floor !== null) {
         this.gone = 0; this.foot = !this.foot; const p = ear.pos, h = this.hit, s = g.solid?.world?.down(p[0], p[2], p[1], h) ? h.surf : 0, soft = s < SURF.wall && this.soft.has(s);
-        m.vary(soft ? 'crunch' : 'shoe', 4, { gain: (soft ? -25 : -23) + clamp(v * 0.9, 0, 6), pan: this.foot ? 0.1 : -0.1, low: soft ? 6500 : 5200, echo: -5 });
+        m.vary(soft ? 'crunch' : 'shoe', 4, { gain: (soft ? -19 : -16) + clamp(v * 0.9, 0, 6), pan: this.foot ? 0.1 : -0.1, low: soft ? 6500 : 5200, echo: -5 });
       }
     }
     const want = on && !walks && v > 5;

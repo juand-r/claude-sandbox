@@ -46,7 +46,8 @@ class Bed {
 
 export class City {
   constructor(m, space) {
-    this.m = m; this.space = space; this.wait = 0; this.now = null; this.gust = 0.5; this.want = 0.5; this.hold = 0; this.passing = []; this.car = 3; this.storm = 25; this.real = 1;
+    this.m = m; this.space = space; this.wait = 0; this.now = null; this.gust = 0.5; this.want = 0.5; this.hold = 0; this.passing = []; this.car = 1; this.storm = 25; this.real = 1;
+    this.swell = 0; this.swellTo = 0; this.swellFor = 0;
     this.bed = { hum: new Bed(m, 'hum'), leaves: new Bed(m, 'leaves'), gale: new Bed(m, 'gale'), howl: new Bed(m, 'howl', { echo: 0.3 }), rain: new Bed(m, 'rain'), drops: new Bed(m, 'drops'), gutter: new Bed(m, 'gutter'),
       tree: new Bed(m, 'tree_crickets', { tau: 1.5 }), field: new Bed(m, 'field_crickets', { tau: 1.5 }), bush: new Bed(m, 'bush_crickets', { tau: 1.5 }), river: null };
   }
@@ -69,8 +70,12 @@ export class City {
     if ((this.hold -= dt) < 0) { this.hold = 1 + 4 * m.r(); this.want = m.r(); }
     this.gust += (this.want - this.gust) * (1 - Math.exp(-dt * 0.9)); const wind = n.wind * (0.55 + 0.9 * this.gust), above = smooth(12, 60, n.high);
 
+    // the traffic of a whole city swells and drops as well, with the lights and with chance
+    if ((this.swellFor -= dt) < 0) { this.swellFor = 2 + 7 * m.r(); this.swellTo = 5 * (m.r() - 0.5); }
+    this.swell += (this.swellTo - this.swell) * (1 - Math.exp(-dt * 0.55));
+
     // Loudness in LUFS.  Beside the great roads in the rush hour -33, in the hills at night some 20 dB less.
-    const at = (target) => dB(lufs(target)), hum = -33 + 0.72 * (n.noise - 67) + n.traffic - 20 * Math.log10(1 + n.high / 170);
+    const at = (target) => dB(lufs(target)), hum = -33 + 0.72 * (n.noise - 67) + n.traffic + this.swell - 20 * Math.log10(1 + n.high / 170);
     bed.hum.set(at(hum), clamp(380 * 2 ** ((n.noise - 50) / 7) * (1 - 0.55 * n.snow), 300, 5000) * lerp(1, 0.45, smooth(20, 250, n.high)));
     bed.leaves.set(at(-33) * wind ** 1.4 * 1.6 * n.leaf * (0.15 + n.green) * open * (1 - above), 2500 + 9000 * wind);
     bed.gale.set(at(-32) * (wind ** 1.8 * 1.5 + above * 0.18) * open, 260 + 900 * wind);
@@ -97,30 +102,33 @@ export class City {
     if (!near && n.bank.d > 130) { this.water.src.stop(this.m.ctx.currentTime + 0.5); this.water.spot.remove(); this.water = null; }
   }
 
-  // Cars that pass a street or two away: what makes a hum sound like a city and not like a machine.
+  // Vehicles that cross the end of a street: between houses one hears each of them only while it passes the gap, in open country longer.
+  // This is what makes a hum sound like a city and not like a machine.
   cars(g, n, ear, dt) {
-    const { m } = this;
     if ((this.car -= dt) < 0) {
-      const rate = 0.32 * 10 ** ((n.noise - 62) / 14 + n.traffic / 13);    // passes in a second
-      this.car = clamp(-Math.log(1 - m.r()) / Math.max(rate, 0.004), 0.7, 60);
-      if (this.passing.length < 3 && n.high < 120) {
-        const tyre = m.loop(n.wet > 0.4 ? 'tyre_wet' : 'tyre'), engine = m.loop('engine_car'); if (!tyre || !engine) { tyre?.stop(); engine?.stop(); return; }
-        // the road lies where the map is louder
-        const [x, , z] = ear.pos, q = 150, gx = placeAt(x + q, z).noise - placeAt(x - q, z).noise, gz = placeAt(x, z + q).noise - placeAt(x, z - q).noise, l = Math.hypot(gx, gz);
-        const a = l > 0.5 ? Math.atan2(gz, gx) + (m.r() - 0.5) * 0.9 : m.r() * 6.28, d = lerp(150, 38, clamp((n.noise - 48) / 18, 0, 1)) * lerp(0.7, 1.7, m.r()), way = m.r() < 0.5 ? -1 : 1, v = lerp(9, 16, m.r()), run = 150 + d;
-        const spot = new Spot(m, { ref: 7, size: 3, echo: -2, gain: lufs(-17) + 4 * m.r() }), k = m.ctx.createGain(); k.gain.value = 0.5; tyre.connect(spot.in); engine.connect(k).connect(spot.in); engine.playbackRate.value = lerp(0.5, 0.95, m.r()); tyre.playbackRate.value = lerp(0.85, 1.1, m.r());
-        spot.block = 0.75; this.passing.push({ spot, tyre, engine, t: 0, T: 2 * run / v, from: [x + Math.cos(a) * d - Math.sin(a) * way * -run, z + Math.sin(a) * d + Math.cos(a) * way * -run], dir: [-Math.sin(a) * way * v, Math.cos(a) * way * v] });
-      }
+      const rate = 0.42 * 10 ** ((n.noise - 62) / 16 + n.traffic / 13);     // passes in a second
+      this.car = clamp(-Math.log(1 - this.m.r()) / Math.max(rate, 0.004), 0.5, 60); if (this.passing.length < 4 && n.high < 120) this.pass(n, ear);
     }
     for (let i = this.passing.length - 1; i >= 0; i--) {
-      const c = this.passing[i]; c.t += dt; c.spot.place([c.from[0] + c.dir[0] * c.t, ear.pos[1] - Math.min(n.high, 200), c.from[1] + c.dir[1] * c.t], ear, dt);
-      if (c.t > c.T) { const t = m.ctx.currentTime + 0.05; c.spot.k.gain.set(0, 0.01); c.tyre.stop(t); c.engine.stop(t); c.tyre.onended = () => { m.live--; c.spot.remove(); }; this.passing.splice(i, 1); }
+      const c = this.passing[i], u = (c.t += dt) * 2 / c.T - 1, open = Math.exp(-((u * c.T / 2 / c.gap) ** 2));          // u: -1 it comes .. 0 in the gap .. 1 it is gone
+      if (u >= 1) { this.passing.splice(i, 1); const t = this.m.ctx.currentTime; c.tyre.stop(t); c.engine.stop(t); c.spot.remove(); continue; }
+      c.spot.base = c.level - 11 * (1 - open) - 34 * Math.max(0, (Math.abs(u) - 0.6) / 0.4) ** 1.5; c.spot.block = 0.9 - 0.75 * open; const s = c.v * (c.t - c.T / 2);
+      c.spot.place([c.at[0] + c.way[0] * s, ear.pos[1] - Math.min(n.high, 200), c.at[1] + c.way[1] * s], ear, dt);
     }
+  }
+  pass(n, ear) {
+    const { m } = this, x = m.r(), kind = x < 0.8 ? 'engine_car' : x < 0.93 ? 'engine_bus' : 'engine_moto', heavy = kind === 'engine_bus', tyreName = n.wet > 0.4 ? 'tyre_wet' : 'tyre'; if (!m.ready(kind) || !m.ready(tyreName)) return;
+    // the road lies where the map is louder
+    const [px, , pz] = ear.pos, q = 150, gx = placeAt(px + q, pz).noise - placeAt(px - q, pz).noise, gz = placeAt(px, pz + q).noise - placeAt(px, pz - q).noise, l = Math.hypot(gx, gz);
+    const a = l > 0.5 ? Math.atan2(gz, gx) + (m.r() - 0.5) * 1.4 : m.r() * 6.28, d = lerp(150, 34, clamp((n.noise - 48) / 18, 0, 1)) * lerp(0.7, 1.8, m.r()), way = m.r() < 0.5 ? -1 : 1, v = lerp(8, 15, m.r()) * (heavy ? 0.8 : 1);
+    const gap = lerp(9, 60, smooth(0.45, 0.9, n.green)) * lerp(0.7, 1.4, m.r()) / v + 0.35, spot = new Spot(m, { ref: 7, size: 3, echo: -2 }), k = m.ctx.createGain(), tyre = m.loop(tyreName), engine = m.loop(kind);
+    k.gain.value = kind === 'engine_car' ? 0.45 : heavy ? 1 : 1.4; tyre.connect(spot.in); engine.connect(k).connect(spot.in); engine.playbackRate.value = lerp(0.5, 0.95, m.r()) * (heavy ? 1.5 : kind === 'engine_moto' ? 1.4 : 1); tyre.playbackRate.value = lerp(0.85, 1.1, m.r()) * (heavy ? 0.8 : 1);
+    this.passing.push({ spot, tyre, engine, t: 0, T: 6 * gap + 2, gap, v, level: lufs(-13) + 4 * m.r(), at: [px + Math.cos(a) * d, pz + Math.sin(a) * d], way: [-Math.sin(a) * way, Math.cos(a) * way] });
   }
 
   // Thunder far away while it rains in the warm half of the year.  Another part may send a message 'lightning' with the distance in metres.
   thunder(n, dt) {
-    if (n.rain < 0.5 || n.day < 112 || n.day > 275 || (this.storm -= dt) > 0) return;
+    if (n.rain < 0.5 || n.day < 112 || n.day > 275 || !this.m.ready('thunder', 3) || (this.storm -= dt) > 0) return;
     this.storm = 45 + 110 * this.m.r(); this.roll(2500 + 4500 * this.m.r());
   }
   roll(distance, delay = 0) { this.m.vary('thunder', 3, { bus: 'city', gain: -15 - 20 * Math.log10(Math.max(distance, 600) / 2500), low: clamp(9e5 / distance, 110, 1500), pan: (this.m.r() - 0.5) * 0.9, rate: lerp(1.08, 0.85, clamp(distance / 7000, 0, 1)), at: this.m.ctx.currentTime + delay, echo: -10, wobble: 0.04 }); }

@@ -2,14 +2,14 @@
 // walk the music goes away.
 import { Knob } from './mixer.js';
 import { Composer, MODES } from './composer.js';
-import { CIMBALOM, KOBOZ, BASS } from './recipes_music.js';
+import { MUSIC, CIMBALOM, KOBOZ, BASS } from './recipes_music.js';
 import { clamp, lerp, dB } from './dsp.js';
 import { smooth, rng } from '../core/math.js';
 
 const AHEAD = 0.35;                                                // seconds: notes are fixed this long before they sound, so the band answers quickly
 const nearest = (list, m) => list.reduce((a, b) => (Math.abs(b - m) < Math.abs(a - m) ? b : a));
-const VOICE = { cimbalom: { notes: CIMBALOM, gain: -9, ring: 0.9, echo: -13 }, koboz: { notes: KOBOZ, gain: -14, ring: 0.06, echo: -16 }, bass: { notes: BASS, gain: -8, ring: 0.05, echo: -40 } };
-const DRUM = { swirl: [4, -15], tap: [4, -14], gardon_0: [0, -9], gardon_1: [0, -12] };
+const VOICE = { cimbalom: { notes: CIMBALOM, gain: -11, ring: 0.9 }, koboz: { notes: KOBOZ, gain: -17, ring: 0.06 }, bass: { notes: BASS, gain: -14, ring: 0.05 } };
+const DRUM = { swirl: [4, -18], tap: [4, -17], gardon_0: [0, -14], gardon_1: [0, -16] };
 
 export class Music {
   constructor(m, seed = Date.now()) {
@@ -35,7 +35,7 @@ export class Music {
     const target = wanted ? (quiet ? 0.45 : 1) : 0; this.level += clamp(target - this.level, -dt / (this.on ? 5 : 0.6), dt / 1.5); this.k.g.set(this.level ** 1.5, 0.1); this.k.low.set(quiet ? 650 : 16000);
     if (this.level <= 0) { if (!wanted) this.bar = null; return; }
     if (!wanted && !this.bar) return;
-    if (!m.buffer('bar')) return;                                  // the instruments are still being built (they are the last in the list)
+    if (!this.tuned && !(this.tuned = Object.keys(MUSIC).every((name) => m.ready(name)))) return;                                 // the instruments are still being built
     const mood = { light: 1 - (g.night ?? 0), wet: clamp(g.air?.wet ?? 0, 0, 1) };
     if (!this.bar) { this.bar = this.composer.next(mood); this.start = now + 0.4; this.beat = 0; }
     if (this.start < now - 2) this.start = now + 0.1 - this.beat * 60 / this.bar.piece.bpm;                                      // time ran away (the tab slept): go on from here

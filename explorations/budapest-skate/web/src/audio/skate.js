@@ -30,6 +30,8 @@ const VOICE = {
   grass: { gain: -3.5, peaks: [[110, 1.2, 5], [240, 1, 2], [690, 3, 2], [2000, 1, -2]], low: 7000, land: 'soft' },
 };
 const SEAMS = { asphalt: 7, smooth: 4.5, plaster: 3 };             // metres between cracks, on average
+const STONES = { asphalt: 1.1, smooth: 1.9, concrete: 1.6, slabs: 1.5, setts: 1.2, stairs: 3, wood: 3, metal: 3, tiles: 2, plaster: 1.5 };      // metres between small stones; other grounds are made of them
+const STRETCH = [13, 24];                                          // metres after which the wheels go on somewhere else on the surface, so that no way is heard twice
 const ROLL = lufs(-29), RISE = 17;                                 // asphalt at 5 m/s; dB for ten times the speed (the treble that opens with speed adds to it)
 
 // What the frame slides on: resonances [Hz, Q, strength], share of the plain scrape, dB; the blows when he gets on and off.
@@ -56,7 +58,7 @@ export class Skate {
     low.type = 'lowpass'; low.Q.value = -4; high.type = 'highpass'; high.Q.value = -3; high.frequency.value = 70; send.gain.value = dB(-7);
     n.connect(low).connect(high).connect(out).connect(m.bus.effects.in); out.connect(send).connect(m.bus.effects.send);
     this.k = { low: new Knob(ctx, low.frequency, 9000, 0.03), out: new Knob(ctx, out.gain, 0, 0.02) };
-    this.deck = null; this.phase = 0; this.wheels = 0; this.turned = 0; this.speed = 0; this.edge = null; this.spread = 0;
+    this.deck = null; this.crack = 2; this.stone = 1; this.shift = 0; this.lean = [0, 0]; this.sway = [0, 0]; this.phase = 0; this.wheels = 0; this.turned = 0; this.speed = 0; this.edge = null; this.spread = 0;
   }
 
   material(surf) {
@@ -70,7 +72,7 @@ export class Skate {
   // ---- the two skates on one surface ----
   start(name) {
     const { m } = this, { ctx } = m, src = m.loop('roll_' + name); if (!src) return null;
-    const split = ctx.createChannelSplitter(2), d = { name, src, k: [], out: ctx.createGain(), rate: new Knob(ctx, src.playbackRate, this.rate(this.speed), 0.03) };
+    const split = ctx.createChannelSplitter(2), d = { name, src, left: lerp(...STRETCH, m.r()), k: [], out: ctx.createGain(), rate: new Knob(ctx, src.playbackRate, this.rate(this.speed), 0.03) };
     d.out.gain.value = 0; d.fade = new Knob(ctx, d.out.gain, 0, 0.012); d.out.connect(this.in); src.connect(split);
     for (let s = 0; s < 2; s++) {
       const g = ctx.createGain(), p = ctx.createStereoPanner(); p.pan.value = s ? 0.16 : -0.16;
@@ -91,15 +93,16 @@ export class Skate {
     // rolling
     const name = state === 'wall' ? 'plaster' : touch ? this.material(p.surf ?? 0) : null;
     if (touch && v > 0.25) {
-      if (!this.deck || this.deck.name !== name) {
+      const other = this.deck?.name !== name;
+      if (!this.deck || other || (this.deck.left -= v * dt) < 0) {
         const d = this.start(name);
-        if (d) { if (this.deck) { this.drop(this.deck); if (v > 1) m.vary('step', 4, { gain: -26 + 14 * Math.log10(v / 3), low: 2500 }); } this.deck = d; this.voice(VOICE[name]); }
+        if (d) { if (this.deck) { this.drop(this.deck); if (other && v > 1) m.vary('step', 4, { gain: -26 + 14 * Math.log10(v / 3), low: 2500 }); } this.deck = d; if (other) this.voice(VOICE[name]); }
       }
     } else if (this.deck && (!touch || v < 0.12)) { this.drop(this.deck, touch ? 0.08 : 0.005); this.deck = null; }
     if (this.deck) {
       const V = VOICE[this.deck.name], s = clamp(p.stride?.strength ?? 0, 0, 1), [a, b] = this.stride(p.stride?.phase ?? 0, s, v), load = 1 + 0.18 * Math.abs(p.lean ?? 0);
-      this.deck.fade.set(1); this.deck.k[0].set(a); this.deck.k[1].set(b); this.deck.rate.set(this.rate(v));
-      this.seams(this.deck, v, dt);
+      const [i, j] = this.drift(dt); this.deck.fade.set(1); this.deck.k[0].set(a * (1 + 0.42 * i)); this.deck.k[1].set(b * (1 + 0.42 * j)); this.deck.rate.set(this.rate(v));
+      this.meet(this.deck, v, dt);
       this.k.out.set(smooth(0.1, 1.3, v) * load * (state === 'manual' ? 0.75 : 1) * dB(ROLL + V.gain - 4 * snow + RISE * Math.log10(Math.max(v, 0.5) / 5)));
       this.k.low.set(clamp(V.low * (0.55 + 0.09 * v) * (1 - 0.6 * snow), 800, 18000));
     }
@@ -127,11 +130,16 @@ export class Skate {
     return out;
   }
 
-  // Cracks, repairs and covers in the street: one every few metres, at random.
-  seams(d, v, dt) {
-    const every = SEAMS[d.name]; if (!every) return;
-    this.next = (this.next ?? 2) - v * dt; if (this.next > 0 || v < 0.8) return;
-    this.next = every * (0.25 - Math.log(1 - this.m.r())); this.m.vary('seam', 3, { gain: -1 + 9 * (this.m.r() - 0.5), rate: this.rate(v), wobble: 0, out: d.out });
+  // What lies in the way at random: cracks, repairs and covers every few metres, small stones more often; most are hardly heard, a few are loud.
+  meet(d, v, dt) {
+    if (v < 0.8) return; const { m } = this, rate = this.rate(v), chance = () => -Math.log(1 - m.r());
+    if (SEAMS[d.name] && (this.crack -= v * dt) < 0) { this.crack = SEAMS[d.name] * (0.25 + chance()); m.vary('seam', 3, { gain: -1 + 9 * (m.r() - 0.5), rate, wobble: 0, out: d.out }); }
+    if (STONES[d.name] && (this.stone -= v * dt) < 0) { this.stone = STONES[d.name] * (0.05 + chance()); m.vary('pebble', 5, { gain: Math.min(5, -13 + 6 * chance()), rate: rate * lerp(0.7, 1.4, m.r()), wobble: 0, out: d.out }); }
+  }
+  // The weight wanders between the skates, and the street is worn here and dusty there: slow changes of a few dB, different for both.
+  drift(dt) {
+    if ((this.shift -= dt) < 0) { this.shift = 0.12 + 0.5 * this.m.r(); this.lean = this.lean.map(() => this.m.r() + this.m.r() - 1); }
+    this.sway = this.sway.map((s, i) => s + (this.lean[i] - s) * (1 - Math.exp(-dt * 7))); return this.sway;
   }
 
   voice(V) { V.peaks.forEach(([f, q, a], i) => { this.peaks[i].f.set(f); this.peaks[i].q.set(q); this.peaks[i].a.set(a); }); }

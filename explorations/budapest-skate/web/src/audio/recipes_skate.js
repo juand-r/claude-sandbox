@@ -7,20 +7,22 @@ import { TAU, between, gauss, noiseLoop, filterLoop, filter, white, mode, burst,
 
 export const V_REF = 10;                                           // m/s at which a surface plays at its natural rate
 const WHEELS = [0, 0.08, 0.16, 0.24], N = 1 << 17;                 // positions of the wheels on the frame, metres
-const FOLLOW = 0.07;                                               // metres: how far the right skate rolls behind the left one
+const FOLLOW = 0.07, WHEEL = 0.08;                                 // metres: how far the right skate rolls behind the left one; size of a wheel
 
-// bed: spectrum of the fine roughness at V_REF [Hz, dB].  patch: unevenness of the roughness over metres, 0..1.
+// bed: spectrum of the fine roughness at V_REF [Hz, dB].  patch: unevenness of the roughness over 0.4 to 14 metres, 0..1.
 // grit: [strikes per metre, share of the level, spectrum].  bumps: [spectrum, level] of the slow ups and downs.
 // joints: gaps every `step` metres.  Each wheel meets each gap a little differently: it dips (thump), strikes the far edge (tick), and
 // the skate rattles.  Sizes in metres; a pulse of width s sounds up to about 0.13 * speed / s.
 // Two channels, one for each skate: they meet the same joints but not the same stones.
-function surface({ rate = 48000, n = N, bed, patch = 0.15, grit = null, joints = [], bumps = null }, r) {
+function surface({ rate = 48000, n = N, bed, patch = 0.3, grit = null, joints = [], bumps = null }, r) {
   const perM = rate / V_REF, metres = n / perM, out = [];
   const gaps = joints.map(({ step, jitter = 0.03, depth, spread = 0.35 }) => Array.from({ length: Math.max(1, Math.round(metres / step)) }, (_, k, count = Math.max(1, Math.round(metres / step))) =>
     [(k + 0.5 + between(r, -1, 1) * jitter) * n / count, depth * Math.exp(gauss(r) * spread) * (r() < 0.5 ? -1 : 1), Math.exp(gauss(r) * 0.3)]));
-  for (let skate = 0; skate < 2; skate++) {
-    const x = level(noiseLoop(n, rate, bed, r), 1), slow = noiseLoop(n, rate, [[V_REF / 14, 0], [V_REF / 2, 0], [V_REF / 0.4, -12], [V_REF / 0.15, -40]], r);
-    for (let i = 0; i < n; i++) x[i] *= clamp(1 + patch * slow[i] / 0.2, 0.3, 2.5);
+  for (let skate = 0, beat = 1; skate < 2; skate++) {
+    const x = level(noiseLoop(n, rate, bed, r), 1), slow = noiseLoop(n, rate, [[V_REF / 14, 0], [V_REF / 2, 0], [V_REF / 0.4, -5], [V_REF / 0.15, -30]], r);
+    // no wheel is quite round: each beats once in a turn, and as they are worn differently the beats drift against each other
+    const turns = WHEELS.map((_, k) => [TAU * (Math.round(metres / (Math.PI * WHEEL)) + k - 1) / n, r() * TAU]);
+    for (let i = 0; i < n; i++) { let round = 1; if (!(i % 16)) { for (const [w, p] of turns) round += 0.08 * Math.sin(w * i + p); beat = round; } x[i] *= clamp(1 + patch * slow[i] / 0.2, 0.25, 3) * beat; }
     if (grit) {                                                    // single stones that stick out: a few loud ones, many weak ones
       const g = new Float32Array(n), count = Math.round(metres * grit[0]);
       for (let k = 0; k < count; k++) g[Math.floor(r() * n)] += Math.exp(gauss(r) * 0.9) * (r() < 0.5 ? -1 : 1);
@@ -51,10 +53,18 @@ function joint(e, at, depth, { gap = 0.007, width = 0.0011, tick = 0.8, rattle =
     for (let q = 0; q < rattle; q++) crack(e, p + g + reach * r() ** 1.6 * perM, b * tick * between(r, 0.1, 0.55), between(r, 0.0004, 0.0012) * perM, r);
   }
 }
+// What the two skates meet, brought together: they are half a metre apart and some metres away from the ear.
+const narrow = ([a, b]) => [a.map((v, i) => 0.6 * v + 0.4 * b[i]), a.map((v, i) => 0.4 * v + 0.6 * b[i])];
 // A single crack or seam in the street, for both skates.  Played once at the rate of the speed, through the resonances of the skate.
 function seam(r) {
-  const rate = 48000, perM = rate / V_REF, n = Math.round(0.5 * perM), out = [0, 1].map((k) => { const e = new Float32Array(n); joint(e, (0.03 + k * FOLLOW) * perM, 1, { gap: 0.012, width: 0.0013 }, perM, r); return e; });
-  return { rate, channels: out.map((x) => gain(x, 0.5)) };
+  const rate = 48000, perM = rate / V_REF, n = Math.round(0.5 * perM);
+  return { rate, channels: narrow([0, 1].map((k) => { const e = new Float32Array(n); joint(e, (0.03 + k * FOLLOW) * perM, 0.5, { gap: 0.012, width: 0.0013 }, perM, r); return e; })) };
+}
+// A small stone under one skate: some of the four wheels jump over it, or it is pinched out and flies away.
+function pebble(r) {
+  const rate = 48000, perM = rate / V_REF, n = Math.round(0.36 * perM), skates = [new Float32Array(n), new Float32Array(n)], e = skates[r() < 0.5 ? 0 : 1], first = Math.floor(r() * 3), count = 1 + Math.floor(r() * 2.5);
+  for (let k = first; k < Math.min(4, first + count); k++) { const at = (0.02 + WHEELS[k] - WHEELS[first] + between(r, -0.005, 0.005)) * perM, a = (k === first ? 1 : between(r, 0.2, 0.8)); pulse(e, at, a * 0.5, between(r, 0.0005, 0.001) * perM); crack(e, at, a * (r() < 0.5 ? -1 : 1), between(r, 0.0006, 0.0018) * perM, r); }
+  return { rate, channels: narrow(skates).map((x) => gain(x, 0.7)) };
 }
 
 function pulse(x, at, a, width) {                                  // a soft push of the given width in samples, round the circle
@@ -75,19 +85,19 @@ const SOFT = [[40, -6], [100, 0], [250, -4], [600, -16], [1500, -22], [3000, -21
 const CRUNCH = [[60, -14], [300, -6], [900, -2], [2200, 0], [4500, -2], [8000, -8], [14000, -16], [24000, -30]];
 
 const SURFACES = {
-  asphalt: { bed: ROUGH, grit: [220, 0.55] },
+  asphalt: { bed: ROUGH, patch: 0.36, grit: [220, 0.55] },
   smooth: { bed: FINE, grit: [60, 0.35] },
   concrete: { bed: FINE, grit: [110, 0.45], joints: [{ step: 3.4, jitter: 0.02, depth: 17, spread: 0.2, gap: 0.01 }] },
-  slabs: { bed: FINE, patch: 0.25, grit: [70, 0.4], joints: [{ step: 0.5, jitter: 0.03, depth: 14, spread: 0.45 }] },
+  slabs: { bed: FINE, grit: [70, 0.4], joints: [{ step: 0.5, jitter: 0.03, depth: 14, spread: 0.45 }] },
   setts: { bed: ROUGH, grit: [160, 0.6], bumps: [[[30, -14], [60, -4], [110, 0], [220, -6], [450, -16], [1200, -34], [3000, -50]], 1.7],
     joints: [{ step: 0.105, jitter: 0.16, depth: 6, spread: 0.55, gap: 0.011, width: 0.0014, rattle: 4, reach: 0.05 }] },
   stairs: { bed: FINE, joints: [{ step: 0.32, jitter: 0.015, depth: 26, spread: 0.3, gap: 0.02, width: 0.0018, rattle: 9, reach: 0.08 }] },
   wood: { bed: FINE, grit: [30, 0.3], joints: [{ step: 0.12, jitter: 0.04, depth: 5, spread: 0.4, gap: 0.006, width: 0.0014, tick: 0.5 }] },
   metal: { bed: FINE, grit: [90, 0.5], joints: [{ step: 0.6, jitter: 0.02, depth: 9, spread: 0.3, gap: 0.005 }, { step: 0.035, jitter: 0.03, depth: 0.9, spread: 0.2, gap: 0.004, rattle: 0 }] },
   tiles: { bed: FINE, grit: [120, 0.5], joints: [{ step: 0.22, jitter: 0.06, depth: 10, spread: 0.55, gap: 0.008, width: 0.0008, tick: 1.1, rattle: 6, reach: 0.06 }] },
-  grit: { bed: ROUGH, patch: 0.3, grit: [420, 1.0, CRUNCH] },
-  plaster: { bed: ROUGH, patch: 0.25, grit: [300, 0.7] },
-  grass: { rate: 24000, n: N / 2, bed: SOFT, patch: 0.35, grit: [140, 0.35, CRUNCH] },
+  grit: { bed: ROUGH, patch: 0.4, grit: [420, 1.0, CRUNCH] },
+  plaster: { bed: ROUGH, patch: 0.35, grit: [300, 0.7] },
+  grass: { rate: 24000, n: N / 2, bed: SOFT, patch: 0.45, grit: [140, 0.35, CRUNCH] },
 };
 
 // Loose stones: every wheel pushes and breaks grains, each a tiny crack of its own pitch.  Most are weak, some are loud.
@@ -292,6 +302,7 @@ export const SKATE = {};
 for (const [name, s] of Object.entries(SURFACES)) SKATE['roll_' + name] = (r) => surface(s, r);
 SKATE.roll_gravel = gravel;
 for (let k = 0; k < 3; k++) SKATE['seam_' + k] = seam;
+for (let k = 0; k < 5; k++) SKATE['pebble_' + k] = pebble;
 for (const [name, s] of Object.entries(LAND)) for (let k = 0; k < 3; k++) SKATE[`land_${name}_${k}`] = (r) => hit(r, s);
 for (let k = 0; k < 4; k++) SKATE['step_' + k] = (r) => hit(r, STEP);
 for (let k = 0; k < 3; k++) { SKATE['push_' + k] = (r) => push(r, 0.16 + 0.03 * k); SKATE['spark_' + k] = spark; SKATE['whoosh_' + k] = (r) => whoosh(r, 0.42 + 0.08 * k, 480 - 70 * k); }

@@ -22,6 +22,9 @@ const FLOW = [[0, 0, 3, 0], [0, 6, 3, 0], [0, 2, 6, 0], [0, 3, 6, 4], [0, 0, 5, 
 
 export const midiOf = (piece, step) => piece.root + 12 * Math.floor(step / 7) + MODES[piece.mode].scale[((step % 7) + 7) % 7];
 
+// Two notes a semitone (or an octave more) apart that sound together: harsh on strings that ring.
+const rubs = (a, b) => Math.abs(a.midi - b.midi) % 12 === 1 && Math.abs(a.midi - b.midi) < 14 && Math.min(a.at + a.len, b.at + b.len) - Math.max(a.at, b.at) > 0.5;
+
 export class Composer {
   constructor(r) { this.r = r; this.piece = null; this.plan = []; this.bars = 0; this.recent = []; }
 
@@ -29,8 +32,9 @@ export class Composer {
   // An event: { part, at, len, midi, v, need }; `need` is how full the music must be (0..4) for it to be played.
   next(mood = { light: 1, wet: 0 }) {
     if (!this.plan.length) this.begin(mood);
-    const bar = this.plan.shift(), P = this.piece; this.bars++;
-    return { ...bar, piece: P, events: bar.section === 'rest' ? [] : [...this.melody(bar), ...this.bass(bar), ...this.chords(bar), ...this.drums(bar), ...this.run(bar)], last: !this.plan.length };
+    const bar = this.plan.shift(), P = this.piece; this.bars++; if (bar.section === 'rest') return { ...bar, piece: P, events: [], last: !this.plan.length };
+    const tune = this.melody(bar), held = [...tune, ...this.bass(bar)], chords = this.chords(bar).filter((e) => !held.some((o) => o.need <= 2 && rubs(e, o)));
+    return { ...bar, piece: P, events: [...held, ...chords, ...this.drums(bar), ...this.run(bar)], last: !this.plan.length };
   }
 
   begin({ light, wet }) {
