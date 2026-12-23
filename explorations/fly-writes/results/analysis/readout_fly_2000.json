@@ -1,24 +1,26 @@
 {
  "intact": {
   "outputs": 1303,
-  "active_median": 25.0,
-  "active_min": 23,
+  "moments": 2496,
+  "active_median": 26.0,
+  "active_min": 24,
   "active_max": 40,
-  "spread_median": 0.0010021005291491747,
-  "spread_q10": 0.00043913544504903257,
-  "spread_q90": 0.0014549781335517764,
-  "rate_max": 0.04424430429935455,
+  "spread_median": 0.0006031607044860721,
+  "spread_q10": 0.00038232444785535336,
+  "spread_q90": 0.0009458356071263552,
+  "rate_max": 0.04330703988671303,
   "bits": 2.381776036978778
  },
  "projection neurons silenced": {
   "outputs": 1303,
-  "active_median": 13.0,
-  "active_min": 10,
+  "moments": 2496,
+  "active_median": 15.0,
+  "active_min": 12,
   "active_max": 29,
-  "spread_median": 0.0009848950430750847,
-  "spread_q10": 0.0003722410765476525,
-  "spread_q90": 0.0012800490949302912,
-  "rate_max": 0.04477616026997566,
+  "spread_median": 0.00037937622983008623,
+  "spread_q10": 0.0003712204925250262,
+  "spread_q90": 0.0009209010750055313,
+  "rate_max": 0.04132934659719467,
   "bits": 18.082410008170875
  }
 }

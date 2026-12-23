@@ -6,7 +6,7 @@
   compare A B          paired bootstrap of the per-document difference between two perdoc files
   share F D Y          share of the fly-minus-degree gap kept by the layered shuffle, (Y-D)/(F-D), perdoc files
   ablate RUN CKPT [N]  silence one brain region at a time; held-out bits per character (N documents per kind)
-  readout RUN CKPT     how many descending neurons are active at each readout moment, intact and with projection neurons silenced
+  readout RUN CKPT     how many descending neurons have a rate above zero at each scored readout moment, intact and with projection neurons silenced
   graph WIRING [SEED]  reciprocity and distance from the inputs, for the real or a rewired graph
   signs WIRING [SEED]  each neuron's inhibitory share of input, real against rewired
   group_hops WIRING [SEED]  synapses from the nearest input neuron, for each silencing group
@@ -235,25 +235,32 @@ def ablate(run, ckpt, n_docs=32):
 
 def readout(run, ckpt, n_docs=4, n_chars=300):
     """What the readout sees: at each readout moment (after the last tick of a character), how many
-    descending neurons are active and how widely their rates spread across neurons (model.readout
-    divides by that spread + 1e-4). Intact, and with the antennal-lobe projection neurons silenced.
-    Uses the first n_chars characters of n_docs held-out documents of each kind."""
+    descending neurons have a rate above zero and how widely their rates spread across neurons
+    (model.readout divides by that spread + 1e-4). Intact, and with the antennal-lobe projection
+    neurons silenced. Uses n_docs held-out documents of each kind, each cut to its first n_chars
+    characters (the shorter ones whole). Only moments whose prediction is scored count: net.run keeps
+    feeding the start symbol after a short document ends, without resetting the state, and those
+    padding moments are left out."""
     net, nr, cfg, d = build(run, ckpt, B=16)
     assert nr is not None, "readout needs a wiring-diagram model"
     docs = evaluate.heldout_docs()
     seqs = [np.concatenate([[BOS], encode(s)])[:int(n_chars)] for dom in docs for s in docs[dom][:int(n_docs)]]
     assert len(seqs) <= net.B
+    lens = np.array([len(x) for x in seqs])
     theta, res = net.p["theta"].clone(), {}
     for label, idx in [("intact", None), ("projection neurons silenced", groups_of(nr)["antennal lobe projection neurons"])]:
         if idx is not None:
             net.p["theta"] = theta.masked_fill(torch.from_numpy(np.isin(net.col, idx)), -30.0)
         out = net.run(seqs, record=list(net.outputs))
-        R = out["trace"][net.K - 1::net.K]                    # [readout moments, descending neurons, sequences]
-        active, spread = (R > 0).sum(1), R.std(1)
-        res[label] = {"outputs": int(R.shape[1]), "active_median": float(np.median(active)),
+        R = np.stack(out["trace"][net.K - 1::net.K])           # [readout moments t, descending neurons, sequences]
+        scored = np.arange(R.shape[0])[:, None] + 1 < lens[None, :]   # moment t predicts character t+1 of the document
+        assert scored.sum() == sum(len(lp) for lp in out["logp"]), "scored moments and log-probabilities disagree"
+        Rm = R.transpose(0, 2, 1)[scored]                     # [scored moments, descending neurons]
+        active, spread = (Rm > 0).sum(1), Rm.std(1)
+        res[label] = {"outputs": int(R.shape[1]), "moments": int(scored.sum()), "active_median": float(np.median(active)),
                       "active_min": int(active.min()), "active_max": int(active.max()),
                       "spread_median": float(np.median(spread)), "spread_q10": float(np.quantile(spread, 0.1)),
-                      "spread_q90": float(np.quantile(spread, 0.9)), "rate_max": float(R.max()),
+                      "spread_q90": float(np.quantile(spread, 0.9)), "rate_max": float(Rm.max()),
                       "bits": float(-np.mean(np.concatenate(out["logp"])) / np.log(2))}
         print(label, res[label], flush=True)
     net.p["theta"] = theta

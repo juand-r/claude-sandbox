@@ -404,3 +404,18 @@ built from perdoc_fly_2000 with known answers (0.3, 1 and 0 recovered exactly, i
 width, story_uncut included). Macros Share*, ShareCI* in report_numbers.py. by_hand.sh now has
 two parts, "before" night8.sh (the old content) and "after" (share; later the final-step readout);
 appendix and README say so.
+
+22:41 Bug found by the second fact-check (finding ablation 0), confirmed by reading the code: analysis.py
+readout took its statistics over every moment of net.run, but net.run keeps feeding the start
+symbol after a short document ends, without resetting the state. Twelve of the 16 documents are
+shorter than 300 characters, so 48% of the moments were padding the network never sees in
+training. Fixed: only scored moments count (moment t predicts character t+1), checked by an
+assert against the number of log-probabilities (2,496 moments). Rerun at 22:41 (file time), 37 s:
+  intact: rate above zero in 26 descending neurons at the median (24 to 40), spread median
+  6.0e-4 (was 1.0e-3 unmasked), rate max 0.043, bits 2.38 (unchanged: bits always counted
+  only real characters);
+  projection neurons silenced: 15 (12 to 29), spread median 3.8e-4 (was 9.8e-4), bits 18.1.
+This reverses the 22:17 entry's "silencing does not collapse the spread": the median spread
+falls by about a third (the 10% and 90% quantiles barely move: 3.8e-4 to 3.7e-4 and 9.5e-4 to
+9.2e-4), though nothing near a collapse. The unmasked file is in the scratchpad
+(readout_fly_2000_unmasked.json) for comparison. The report paragraph is being rewritten.
