@@ -52,6 +52,11 @@ test('a line that runs along a wall: he keeps his distance, and is never pushed 
   const narrow = streets([{ points: [[0, 0], [0, -40]], left: 3, right: 1 }]).path(0, -20, 15, 15), q = narrow.room(10, R); assert.equal(q[0], q[1]); assert.equal(Math.abs(q[0]), 1);
 });
 
+test('cut() keeps the stretch around the start that is allowed', () => {
+  const p = streets(crossing).path(0, -50, 40, 40, { toward: [0, -90] }), z0 = p.at(p.start, 0, out).z; p.cut((x, z) => z > -70 && z < -30); assert.ok(Math.abs(p.at(p.start, 0, out).z - z0) < 1e-9); assert.ok(Math.abs(p.at(0, 0, out).z + 31) <= 1.01); assert.ok(Math.abs(p.at(p.length, 0, out).z + 69) <= 1.01); assert.ok(p.length > 36 && p.length < 41); assert.deepEqual(p.room(5, 0), [-7, 8]);
+  const one = streets(crossing).path(0, -50, 40, 40); one.cut(() => false); assert.equal(one.n, 2); assert.ok(Number.isFinite(one.at(0.5, 0, out).tx));
+});
+
 test('along() takes given points and the width of the streets there', () => {
   const p = streets(crossing).along([[0, -90], [0, -10]]); assert.equal(p.length, 80); assert.deepEqual(p.room(40, 0), [-8, 7]); assert.equal(p.name, 'Dob utca');
 });

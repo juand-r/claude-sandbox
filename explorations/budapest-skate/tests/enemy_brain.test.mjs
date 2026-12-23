@@ -99,6 +99,12 @@ test('he does not come: in explore mode, to a white street, during a task, to pl
   never((g) => { g.mode = 'explore'; }); never(() => {}, { paint: false }); never((g) => { g.missions = { active: { id: 'x' } }; }); never((g) => { g.score = { respect: () => 'a memorial' }; }); never((g) => { g.districts = { respect: () => null, open: () => false }; });
 });
 
+test('on his own visit he stays out of a place of respect beside his street', () => {
+  const quiet = (x, z) => z < -150, g = new Stage({ seed: 3 }); g.score = { respect: (x, z) => (quiet(x, z) ? 'a churchyard' : null) }; let deep = 0, came = false;
+  g.run(500, { dt: 1 / 20, skater: { update() { g.player.pos = [0, 100, -75]; } }, each: () => { if (g.brain.active) { came = true; if (quiet(...g.brain.pos.filter((_, i) => i !== 1))) deep++; } } });
+  assert.ok(came); assert.equal(deep, 0);
+});
+
 // ---- the extras ----
 const with_ = (update, before = 9) => { const g = fight(1); g.run(before); g.brain.go('stand'); g.brain.cool = 99; const c = g.brain.colour; g.run(9, { skater: { update: (dt) => { g.brain.cool = 99; if (g.brain.act.name === 'mop' || g.brain.act.name === 'walk') g.brain.go('stand'); update(g, dt); } } }); return [g, g.brain.colour - c, g.heard.filter(([n, d]) => n === 'enemyMove' && d.what === 'extra').map(([, d]) => d.name)]; };
 test('riding around him counts, half a circle does not', () => {

@@ -48,7 +48,7 @@ export class Brain {
   reset() {
     Object.assign(this, {
       pos: null, heading: 0, vel: [0, 0], path: null, s: 0, d: 0, vs: 0, vd: 0, way: 1, side: 1, act: { name: 'stand', t: 0 }, task: 'mop', own: false,
-      colour: 0, shown: 0, anger: 0, ease: 1, hits: 0, falls: 0, close: 99, time: 0, away: 0, cool: 6, mercy: 0, dodged: false, turned: false, beaten: false, noticed: false, goal: null, block: 0,
+      colour: 0, shown: 0, anger: 0, ease: 1, hits: 0, falls: 0, close: 99, time: 0, away: 0, cool: 6, mercy: 0, dodged: false, turned: false, noticed: false, goal: null, block: 0,
       wave: null, puddles: [], blobs: [], taken: null, giving: null, round: 0, roundTime: 0, bearing: null, wasAbove: false, sliding: 0, touched: 0, nearest: 99, lap: 0, rail: false, tick: 0, duck: 0,
     });
   }
@@ -69,6 +69,7 @@ export class Brain {
     const { points, paint } = this.order, S = this.streets, P = this.player;
     let path = points.length > 1 ? S.along(points) : S.path(points[0][0], points[0][1], 80, 80, { narrow: 7, toward: P && [P.pos[0], P.pos[2]] });
     if (!path) throw new Error(`enemy: no street near ${points[0]}`);
+    if (this.own) path.cut((x, z) => this.allowed(x, z));          // on his own he does not enter places of respect and finished districts
     this.path = path; this.s = points.length > 1 ? 0 : path.start; this.way = 1; this.d = clamp(0, ...path.room(this.s, BODY)); this.order = null;
     if (points.length === 1 && P) { const q = path.locate(P.pos[0], P.pos[2]); this.way = q.s >= this.s ? 1 : -1; }
     this.place(1); this.heading = this.headingAlong(this.way); this.visits++;
@@ -315,9 +316,9 @@ export class Brain {
   // The end of a painted stretch of street around the player: at least 60 m of colour, and he not nearer than 28 m to its end.
   stage(p) {
     const path = this.streets.path(p.pos[0], p.pos[2], 110, 110, { narrow: 8, reach: 25 }); if (!path) return null; this.path = path;
-    const end = (way) => { let last = path.start, gap = 0; for (let s = path.start; s >= 0 && s <= path.length; s += way * 5) { if (this.painted(s)) { last = s; gap = 0; } else if ((gap += 5) > 12) break; } return last; }, a = end(-1), b = end(1); this.path = null;
+    const q = {}, end = (way) => { let last = path.start, gap = 0; for (let s = path.start; s >= 0 && s <= path.length; s += way * 5) { path.at(s, 0, q); if (!this.allowed(q.x, q.z)) break; if (this.painted(s)) { last = s; gap = 0; } else if ((gap += 5) > 12) break; } return last; }, a = end(-1), b = end(1); this.path = null;
     if (b - a < 60) return null;
-    for (const s of b - path.start > path.start - a ? [b, a] : [a, b]) { const far = Math.abs(s - path.start); if (far < 28) continue; const k = path.start + Math.sign(s - path.start) * Math.min(far, 75), q = path.at(k, 0, {}); if (this.allowed(q.x, q.z) && this.allowed(p.pos[0], p.pos[2]) && path.room(k, 0)[1] - path.room(k, 0)[0] > 7) return q; }
+    for (const s of b - path.start > path.start - a ? [b, a] : [a, b]) { const far = Math.abs(s - path.start); if (far < 28) continue; const k = path.start + Math.sign(s - path.start) * Math.min(far, 75), [l, r] = path.room(k, 0); if (r - l > 7) return path.at(k, 0, {}); }
     return null;
   }
 
@@ -405,5 +406,5 @@ const ACTS = {
     if ((this.left -= dt) <= 0) { this.giving ??= { path: this.path, from: this.s, lo: this.lo, hi: this.hi }; this.go('exit'); this.puddle('colour', this.pos[0], this.pos[2], 3.4, TIME.exit + 0.4); }
   },
   exit(dt, a, at) { this.stand(dt, this.toPlayer ?? null, 3); if (at(AT.exitSink + 0.12)) this.fx.push({ what: 'burst', colour: 0 }); if (a.t > TIME.exit && !this.giving) this.vanish(); },
-  leave(dt, a, at) { this.stand(dt); this.wave = null; if (at(0.02)) { this.lay(false); this.puddle('door', this.pos[0], this.pos[2], 3.1, TIME.leave); if (!this.beaten) this.say(SAY.gone, {}, 4); } if (a.t > TIME.leave) this.vanish(); },
+  leave(dt, a, at) { this.stand(dt); this.wave = null; if (at(0.02)) { this.lay(false); this.puddle('door', this.pos[0], this.pos[2], 3.1, TIME.leave); this.say(SAY.gone, {}, 4); } if (a.t > TIME.leave) this.vanish(); },
 };

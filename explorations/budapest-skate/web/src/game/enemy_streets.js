@@ -188,6 +188,15 @@ export class Path {
     this.left = least(left); this.right = least(right);
   }
 
+  // The stretch around `start` on which every place is allowed(x, z).  Afterwards it is the whole path.
+  cut(allowed) {
+    const ok = (i) => allowed(this.x[i], this.z[i]), first = Math.round(this.start ?? 0); let a = first, b = first;
+    while (a > 0 && ok(a - 1)) a--; while (b < this.n - 1 && ok(b + 1)) b++;
+    b = Math.max(b, Math.min(this.n - 1, a + 1)); a = Math.min(a, b - 1);
+    for (const k of ['x', 'z', 'tx', 'tz', 'left', 'right']) this[k] = this[k].slice(a, b + 1);
+    this.n = b - a + 1; this.length = this.n - 1; this.start = clamp((this.start ?? 0) - a, 0, this.length); return this;
+  }
+
   // Position and direction at s, d metres to the right.  out: {x, z, tx, tz}
   at(s, d, out) {
     s = clamp(s, 0, this.length); const i = Math.min(this.n - 2, Math.floor(s)), f = s - i, j = i + 1;
