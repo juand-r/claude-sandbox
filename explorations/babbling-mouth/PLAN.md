@@ -33,11 +33,13 @@ networks may listen, and may decide rhythm and pitch, but they never produce sou
   list failures.
 
 Details, written down on 2026-12-23 at 02:43 UTC, before the judge has heard anything:
-- Sentences: the 250 Harvard sentences for which the Open Speech Repository has a human recording
-  (25 files, 10 sentences each). All systems say the same 250.
+- Sentences: the Harvard sentences for which the Open Speech Repository has a human recording. All systems
+  say the same ones. (Corrected at 02:48 UTC, still before any test: I had assumed 25 files with 25 different
+  lists, 250 sentences. One file is damaged on the server and five lists were recorded twice, which leaves
+  19 lists, 190 sentences. Where a list was recorded twice, the first file is used.)
 - Judge: `openai/whisper-medium.en`, greedy decoding, each sentence on its own, no prompt. The smaller
   `whisper-small.en` is reported beside it. Text is lower-cased, punctuation removed, numbers spelled out.
-- Main number: word error rate over all 250 sentences, with a 95% interval from resampling sentences.
+- Main number: word error rate over all 190 sentences, with a 95% interval from resampling sentences.
 - The test is run once on the final system. If it has to be run again, both runs are reported and the
   reason is given.
 - Human recordings are telephone quality (8 kHz sampling). The simulated voice and eSpeak are therefore

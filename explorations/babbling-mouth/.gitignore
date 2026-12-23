@@ -3,3 +3,4 @@ __pycache__/
 *.npz
 *.npy
 *.pt
+page/data/words.txt

@@ -39,8 +39,8 @@ const planIndex=phones=>phones.map((p,i)=>p>0&&!ISV[p]&&!ISV[phones[i+1]||0]?p+P
 function movements(pl,phones,bounds,F){
   const S=phones.length,out=new Float32Array(F*NCTL);
   const seg=planIndex(phones).map((p,s)=>{ const D=pl.D[p],on=bounds[s],off=bounds[s+1],a0=on+D[0],a1=Math.max(off+D[1],a0+.01),g0=on+D[2],g1=Math.max(off+D[3],g0+.01); return {T0:pl.T[p][0],T1:pl.T[p][1],w:pl.W[p].map(Math.exp),on,dur:off-on,a0,a1,g0,g1}; });
-  const far=14*Math.max(...FADE);
-  for(let a=0;a<NA;a++){ const x=new Float64Array(F), fd=FADE[a];
+  const fade=pl.F||FADE, far=14*Math.max(...fade);                                  // pl.F: learned reach of each articulator
+  for(let a=0;a<NA;a++){ const x=new Float64Array(F), fd=fade[a];
     for(let i=0;i<F;i++){ const t=(i+.5)/FPS; let num=0,den=0;
       for(let s=0;s<S;s++){ const g=seg[s], b0=a===GLO?g.g0:g.a0, b1=a===GLO?g.g1:g.a1, out_=Math.max(0,b0-t,t-b1); let w=1e-9; if(out_<far) w+=g.w[a]*Math.exp(-out_/fd); else if(out_>far+.5) continue;
         let r=Math.min(1,Math.max(0,((t-g.on)/g.dur-.3)/.45)); r=r*r*(3-2*r); num+=w*(g.T0[a]+(g.T1[a]-g.T0[a])*r); den+=w; }

@@ -50,18 +50,20 @@ class Plans:
         self.D = np.zeros((2 * P, 4), np.float32)
         self.W[[0, P]] = -2.5
         self.W[[0, P], GLO] = 0.0
+        self.F = FADE.copy()                                           # how far each articulator's pull reaches: a habit shared by all sounds
 
     def copy(self):
-        q = Plans(); q.T, q.W, q.D = self.T.copy(), self.W.copy(), self.D.copy(); return q
+        q = Plans(); q.T, q.W, q.D, q.F = self.T.copy(), self.W.copy(), self.D.copy(), self.F.copy(); return q
 
     def save(self, path, **info):
         json.dump(dict(phones=PHONES, T=np.round(self.T, 4).tolist(), W=np.round(self.W, 3).tolist(),
-                       D=np.round(self.D, 4).tolist(), info=info), open(path, "w"))
+                       D=np.round(self.D, 4).tolist(), F=np.round(self.F, 5).tolist(), info=info), open(path, "w"))
 
     @staticmethod
     def load(path):
         d = json.load(open(path)); q = Plans(); assert d["phones"] == PHONES
         q.T, q.W, q.D = (np.array(d[k], np.float32) for k in "TWD")
+        if "F" in d: q.F = np.array(d["F"], np.float32)
         if len(q.T) == P: q.T, q.W, q.D = (np.concatenate([x, x]) for x in (q.T, q.W, q.D))
         return q
 
@@ -100,8 +102,9 @@ def smooth(x, axis):
     return np.moveaxis(out, -1, axis)
 
 
-def movements(T, W, D, bounds, frames):
-    """T [C,S,2,NA], W [C,S,NA], D [C,S,4], bounds [S+1] seconds -> positions [C, frames, NA]"""
+def movements(T, W, D, bounds, frames, fade=None):
+    """T [C,S,2,NA], W [C,S,NA], D [C,S,4], bounds [S+1] seconds, fade [NA] or [C,NA] -> positions [C, frames, NA]"""
+    fade = np.broadcast_to(FADE if fade is None else fade, (len(T), NA))
     t = (np.arange(frames) + 0.5) / v.FPS
     on, off = bounds[:-1], bounds[1:]
     dur = off - on
@@ -113,7 +116,7 @@ def movements(T, W, D, bounds, frames):
     x = np.empty((len(T), frames, NA), np.float32)
     ew = np.exp(W)
     for a in range(NA):
-        w = ew[:, :, a, None] * np.exp(-(out_g if a == GLO else out_m) / FADE[a]) + 1e-9
+        w = ew[:, :, a, None] * np.exp(-(out_g if a == GLO else out_m) / fade[:, a, None, None]) + 1e-9
         tgt = T[:, :, 0, a, None] + (T[:, :, 1, a] - T[:, :, 0, a])[:, :, None] * ramp[None]
         x[:, :, a] = (w * tgt).sum(1) / w.sum(1)
     return smooth(x, 1)
@@ -143,8 +146,13 @@ def controls(pl, phones, bounds, f0, level=8.0, p=None, vecs=None, both=True):
         t, w, d = unpack(vecs, p)
         for s in np.where(ix % P == p % P if both else ix == p)[0]:
             T[:, s], W[:, s], D[:, s] = t, w, d
-    c = np.empty((C, frames, v.NCTL), np.float32)
-    c[:, :, :NA] = movements(T, W, D, bounds, frames)
+    return controls_from(T, W, D, phones, bounds, f0, level, pl.F)
+
+
+def controls_from(T, W, D, phones, bounds, f0, level=8.0, fade=None):
+    """The same, with the plan of every sound in the string given separately: T [C,S,2,NA], W [C,S,NA], D [C,S,4]"""
+    frames = int(np.ceil(bounds[-1] * v.FPS)); c = np.empty((len(T), frames, v.NCTL), np.float32)
+    c[:, :, :NA] = movements(T, W, D, bounds, frames, fade)
     c[:, :, v.IDX["F0"]] = f0
     c[:, :, v.IDX["PLU"]] = breath(bounds, phones, frames, level)
     return c

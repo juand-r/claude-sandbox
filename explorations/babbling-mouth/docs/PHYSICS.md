@@ -19,7 +19,8 @@ Losses:
   first-order filters, largest error 6% between 80 Hz and 9 kHz);
 - viscous resistance of narrow slits;
 - pressure lost when a jet leaves a narrow place, `density/2 * u^2 * (1/a1 - 1/a2)^2` (Borda-Carnot);
-- soft walls: each cell pushes a mass on a damped spring. This is what lets the folds keep vibrating
+- soft walls: each cell pushes a mass on a damped spring (2.1 g, 800 g/s and 84,500 dyn/cm per square centimetre, the values
+  measured on a relaxed cheek, as tabulated in Birkholz 2005, table 3.1, after Ishizaka and others). This is what lets the folds keep vibrating
   for a moment while the lips are shut in "b".
 
 A nose with two side pockets joins behind the soft palate, a windpipe continues below the folds, and the

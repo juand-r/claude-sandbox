@@ -44,8 +44,10 @@ function drawHead(g,geo,an,box,col,opt={}){
   poly([[gx-0.75,gy-0.55+L],[gx-0.8,-13],[gx+0.8,-13],[gx+0.75,gy-0.55+L],[gx+0.3,gy-0.12+L],[gx-0.3,gy-0.12+L]]); fill(col.air);
   // --- tongue: body, root, tip and the muscle that ties them to the jaw
   const hull=(x1,y1,r1,x2,y2,r2)=>{ const a=circ(x1,y1,r1), b=circ(x2,y2,r2), all=[...a,...b].sort((p,q)=>p[0]-q[0]||p[1]-q[1]), cr=(o,p,q)=>(p[0]-o[0])*(q[1]-o[1])-(p[1]-o[1])*(q[0]-o[0]); const half=l=>{ const h=[]; for(const p of l){ while(h.length>1&&cr(h[h.length-2],h[h.length-1],p)<=0) h.pop(); h.push(p); } h.pop(); return h; }; return [...half(all),...half(all.slice().reverse())]; };
-  const floorB=jaw(3.9,-2.2), floorA=jaw(1.2,-4.3);
-  poly([[P.rx-1.0,P.ry-1.0],[P.rx+0.2,P.ry-1.6],floorA,floorB,[Math.min(P.tx,3.9),P.ty-0.3],[P.bx+1,P.by],[P.bx-1.6,P.by-0.9]]); fill(col.tongue);
+  // the muscle under the tongue: one curve from the tip, along the floor of the mouth, to the root
+  { const q=(x,y)=>px(x,y), A=q(P.tx+P.rt*.55,P.ty-P.rt*.2), F1=jaw(4.0,-2.0), F2=jaw(3.2,-3.5), F3=jaw(1.0,-4.35), R0=[P.rx-P.rr*.86,P.ry-P.rr*.55];
+    g.beginPath(); g.moveTo(...q(P.bx,P.by)); g.lineTo(...A); g.bezierCurveTo(...q(P.tx+.42,P.ty-.9),...q(F1[0]+.1,F1[1]+.5),...q(...F1)); g.bezierCurveTo(...q(F1[0]-.05,F1[1]-.7),...q(F2[0]+.7,F2[1]-.1),...q(...F2));
+    g.bezierCurveTo(...q(F2[0]-.8,F2[1]-.5),...q(F3[0]+.7,F3[1]-.05),...q(...F3)); g.bezierCurveTo(...q(F3[0]-.9,F3[1]+.05),...q(R0[0]+.1,R0[1]-1.1),...q(...R0)); g.closePath(); fill(col.tongue); }
   poly(hull(P.bx,P.by,P.rb,P.rx,P.ry,P.rr)); fill(col.tongue); poly(hull(P.bx,P.by,P.rb,P.tx,P.ty,P.rt)); fill(col.tongue);
   // light edge along the surface
   const surf=inn.filter((p,i)=>i>=34&&p[0]<=P.tx+0.1); if(surf.length>3){ smooth(surf,false); stroke(col.tongueLight,0.12); }

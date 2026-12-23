@@ -1,4 +1,4 @@
-"""The exam: 250 Harvard sentences that were never practised, judged by Whisper, which was never used before.
+"""The exam: 190 Harvard sentences that were never practised, judged by Whisper, which was never used before.
 
 usage: final.py say PLANS.json OUT_DIR             speak all sentences (this voice, eSpeak, human recordings cut into sentences)
        final.py judge OUT_DIR SYSTEM MODEL [threads]   e.g. judge OUT mouth medium.en
@@ -12,6 +12,14 @@ DATA = "/home/user/work/data"; SYSTEMS = ["mouth", "mouth_8k", "espeak", "espeak
 def harvard():
     s = open(f"{DATA}/harvard/harvard.html", errors="replace").read(); L = re.findall(r"<li>\s*(.*?)\s*(?=<li>|</ol>|</li>)", s, re.S | re.I)
     L = [re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", x))).strip() for x in L]; assert len(L) == 720; return [L[i:i + 10] for i in range(0, 720, 10)]
+
+
+def recorded():
+    """{file: list number from 0}, the first recording of each list"""
+    out = {}
+    for f, k in sorted(json.load(open(f"{DATA}/osr/lists.json")).items()):
+        if k not in out.values(): out[f] = k
+    return out
 
 
 def norm(s):
@@ -31,27 +39,23 @@ def full(x, fs):
     g = np.gcd(int(fs), 16000); return resample_poly(x, 16000 // g, int(fs) // g)
 
 
-def cut(x, fs, n=10):
-    """Split a recording of ten sentences at its nine longest pauses."""
-    h = int(.02 * fs); e = np.array([np.sqrt((x[i:i + h] ** 2).mean()) for i in range(0, len(x) - h, h)]); q = e < np.percentile(e, 95) * .05; runs = []; a = None
-    for i, z in enumerate(np.r_[q, False]):
-        if z and a is None: a = i
-        if not z and a is not None: runs.append((i - a, a, i)); a = None
-    inner = [r for r in runs if r[1] > 5 and r[2] < len(e) - 5]; top = sorted(sorted(inner)[-(n - 1):], key=lambda r: r[1]); edges = [0] + [(r[1] + r[2]) // 2 * h for r in top] + [len(x)]
-    return [x[edges[i]:edges[i + 1]] for i in range(n)], sorted(r[0] * .02 for r in inner)[-n:]
+def cut(f):
+    """The ten sentences of one human recording, at 8 kHz."""
+    import soundfile as sf
+    x, fs = sf.read(f"{DATA}/osr/{f}"); assert fs == 8000; e = json.load(open(f"{DATA}/osr/cuts.json"))[f]; return [x[int(a * fs):int(b * fs)] for a, b in zip(e[:-1], e[1:])]
 
 
 def say_all(plans, out):
     import soundfile as sf
     from say import Speaker
     from devscore import speak_controls
-    H = harvard(); lists = json.load(open(f"{DATA}/osr/lists.json")); items = [(f, k, i, H[k][i]) for f, k in lists.items() for i in range(10)]
+    H = harvard(); lists = recorded(); items = [(f, k, i, H[k][i]) for f, k in lists.items() for i in range(10)]; assert len(items) == 190
     [os.makedirs(f"{out}/{s}", exist_ok=True) for s in SYSTEMS]; sp = Speaker(plans); ys = speak_controls([sp.controls(t) for *_, t in items]); level = lambda y: y / (np.abs(y).max() + 1e-9) * .7
-    save = lambda s, n, y: sf.write(f"{out}/{s}/{n}.wav", level(y), 16000); ref = {}; cuts = {f: cut(*sf.read(f"{DATA}/osr/{f}")) for f in lists}
+    save = lambda s, n, y: sf.write(f"{out}/{s}/{n}.wav", level(y), 16000); ref = {}; cuts = {f: cut(f) for f in lists}
     for (f, k, i, t), y in zip(items, ys):
         n = f"{k + 1:02d}_{i}"; ref[n] = t; save("mouth", n, full(y, 24000)); save("mouth_8k", n, telephone(y, 24000))
-        subprocess.run(["espeak-ng", "-v", "en-us", "-s", "160", "-w", "/tmp/es.wav", t], check=True); e, fs = sf.read("/tmp/es.wav"); save("espeak", n, full(e, fs)); save("espeak_8k", n, telephone(e, fs)); save("human_8k", n, full(cuts[f][0][i], 8000))
-    json.dump(ref, open(f"{out}/reference.json", "w"), indent=1); print(len(ref), "sentences,", {f: [round(x, 2) for x in c[1][:2]] for f, c in cuts.items()})
+        subprocess.run(["espeak-ng", "-v", "en-us", "-s", "160", "-w", "/tmp/es.wav", t], check=True); e, fs = sf.read("/tmp/es.wav"); save("espeak", n, full(e, fs)); save("espeak_8k", n, telephone(e, fs)); save("human_8k", n, full(cuts[f][i], 8000))
+    json.dump(ref, open(f"{out}/reference.json", "w"), indent=1); print(len(ref), "sentences")
 
 
 def judge(out, system, model, threads=4):

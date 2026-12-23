@@ -2,7 +2,8 @@
 
 Each babble is a string of random motor plans. When the listener happens to hear a phoneme in one of the
 segments, the plan that produced it is kept as a candidate for that phoneme.
-usage: babble.py LISTENER.pt OUT.npz MINUTES SEED"""
+usage: babble.py LISTENER.pt OUT.npz MINUTES SEED
+       babble.py merge OUT.npz A.npz B.npz ...      pool the accidents of several babblers"""
 import sys, time
 import numpy as np, torch
 import motor as m
@@ -48,7 +49,19 @@ def segment_scores(lp, bounds):
     return out
 
 
+def merge(out, *files):
+    """The babblers worked side by side: the best of each phoneme together, and the shared history on a common clock."""
+    ds = [np.load(f) for f in files]; new = {}
+    for p in range(1, P):
+        n = PHONES[p]; o = np.argsort(-np.concatenate([d[f"q_{n}"] for d in ds]))[:KEEP]
+        for k in ["q", "t", "T", "W", "D", "dur"]: new[f"{k}_{n}"] = np.concatenate([d[f"{k}_{n}"] * (len(ds) if k == "t" else 1) for d in ds])[o]
+    L = min(len(d["hist"]) for d in ds); h = np.stack([d["hist"][:L] for d in ds]); hist = np.concatenate([h[:, :, :1].sum(0), h[:, :, 1:].max(0)], 1)
+    np.savez(out, hist=hist, sec=sum(float(d["sec"]) for d in ds), **new)
+    print("together %.2f h;" % (hist[-1, 0] / 3600), " ".join(f"{PHONES[p]}:{new['q_' + PHONES[p]][0]:.2f}" for p in range(1, P)))
+
+
 def main():
+    if sys.argv[1] == "merge": return merge(*sys.argv[2:])
     ear = Ear(sys.argv[1], noise=20, seed=int(sys.argv[4])); out, minutes = sys.argv[2], float(sys.argv[3]); r = np.random.default_rng(int(sys.argv[4]))
     best = [[] for _ in range(P)]; hist = []; sec = 0.0; t0 = time.time(); n = 0
     while time.time() - t0 < 60 * minutes:
@@ -62,7 +75,7 @@ def main():
                     best[p].append((q, sec, T[a, k + 1].copy(), W[a, k + 1].copy(), D[a, k + 1].copy(), float(b[k + 2] - b[k + 1])))
                     best[p].sort(key=lambda e: -e[0]); del best[p][KEEP:]
         n += 1
-        if n % 50 == 0:
+        if n % 10 == 0:
             hist.append([sec] + [best[p][0][0] for p in range(1, P)])
     np.savez(out, hist=np.array(hist), sec=sec, **{f"{k}_{PHONES[p]}": np.array([e[i] for e in best[p]]) for p in range(1, P) for i, k in enumerate(["q", "t", "T", "W", "D", "dur"])})
     print("babbled %.2f h in %.1f min;" % (sec / 3600, (time.time() - t0) / 60), " ".join(f"{PHONES[p]}:{best[p][0][0]:.2f}" for p in range(1, P)))

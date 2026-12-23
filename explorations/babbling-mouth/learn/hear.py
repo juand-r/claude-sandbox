@@ -49,6 +49,9 @@ class Ear:
     def credit(self, audio24, phones, bounds, noise=0, text=None):
         return credit(self.logp(audio24, noise), phones, bounds), None
 
+    def listen(self, audio24, phones, bounds, noise=0, words=None):
+        return self.credit(audio24, phones, bounds, noise)
+
 
 class BigEar:
     def __init__(self, path, seed=0, letters=True):
@@ -59,19 +62,37 @@ class BigEar:
             full = Wav2Vec2ForCTC.from_pretrained(big.BASE).eval(); self.ctc = full.lm_head; self.net.body = full.wav2vec2
             self.abc = {c: i for i, c in enumerate("<pad> <s> </s> <unk> | E T A O N I H S R D L U M W C F G Y P B V K ' X J Q Z".split())}
 
-    def credit(self, audio24, phones, bounds, noise=0, text=None):
-        """-> credit of each segment [B, S]; mean log likelihood per letter of the text [B] (or None)"""
+    def run(self, audio24, noise, letters):
+        """-> log probabilities of phonemes [B, F, P] and of letters [B, F, letters] (or None), every 20 ms"""
         with torch.no_grad():
             x = to16k(audio24); s = x.std(1, keepdim=True) + 1e-6; w = torch.randn(x.shape, generator=self.g)
             if noise: w = 0.6 * w + 0.8 * torch.nn.functional.avg_pool1d(w[:, None], 5, 1, 2)[:, 0] * 2.2; x = x + w * s * 10 ** (-noise / 20)
             x = (x - x.mean(1, keepdim=True)) / (x.std(1, keepdim=True) + 1e-7)
             with torch.autocast("cpu", dtype=torch.bfloat16):
-                o = self.net.body(x, output_hidden_states=True); h = torch.stack(o.hidden_states[self.LOW:self.TOP + 1]); q = self.ctc(o.last_hidden_state) if text and self.ctc is not None else None
-            mix = torch.softmax(self.net.mix, 0); z = self.net.head((mix[:, None, None, None] * h.float()).sum(0).transpose(1, 2)); lp = torch.log_softmax(z, 1).transpose(1, 2).numpy(); read = None
-            if q is not None:
-                ids = torch.tensor([self.abc[c] for c in text.upper().replace(" ", "|") if c in self.abc]); B = len(x); l = torch.log_softmax(q.float(), 2).transpose(0, 1)
-                read = -torch.nn.functional.ctc_loss(l, ids.repeat(B, 1), torch.full((B,), l.shape[0]), torch.full((B,), len(ids)), reduction="none", zero_infinity=True).numpy() / len(ids)
+                o = self.net.body(x, output_hidden_states=True); h = torch.stack(o.hidden_states[self.LOW:self.TOP + 1]); q = self.ctc(o.last_hidden_state) if letters and self.ctc is not None else None
+            mix = torch.softmax(self.net.mix, 0); z = self.net.head((mix[:, None, None, None] * h.float()).sum(0).transpose(1, 2))
+            return torch.log_softmax(z, 1).transpose(1, 2).numpy(), None if q is None else torch.log_softmax(q.float(), 2)
+
+    def credit(self, audio24, phones, bounds, noise=0, text=None):
+        """-> credit of each segment [B, S]; mean log likelihood per letter of the text [B] (or None)"""
+        lp, q = self.run(audio24, noise, bool(text)); read = None
+        if q is not None:
+            ids = torch.tensor([self.abc[c] for c in text.upper().replace(" ", "|") if c in self.abc]); B = len(q); l = q.transpose(0, 1)
+            read = -torch.nn.functional.ctc_loss(l, ids.repeat(B, 1), torch.full((B,), l.shape[0]), torch.full((B,), len(ids)), reduction="none", zero_infinity=True).numpy() / len(ids)
         return credit(lp, phones, bounds, 0.020, 0.0125), read
+
+    def listen(self, audio24, phones, bounds, noise=0, words=None, margin=0.06):
+        """-> credit of each segment [B, S]; how well each word is read [B, W]: mean log likelihood per letter, looking only
+        at the time around the word. words: list of (text, begin, end in seconds)."""
+        lp, q = self.run(audio24, noise, bool(words)); k = credit(lp, phones, bounds, 0.020, 0.0125)
+        if q is None: return k, None
+        B, F, C = q.shape; bar = self.abc["|"]; q = q.clone(); q[:, :, 0] = torch.logaddexp(q[:, :, 0], q[:, :, bar]); q[:, :, bar] = -1e4      # a gap between words is as good as silence
+        cut = [(max(0, int((a - margin) / .02)), min(F, int(np.ceil((b + margin) / .02)))) for _, a, b in words]; ids = [[self.abc[c] for c in w.upper() if c in self.abc] for w, _, _ in words]
+        T = max(b - a for a, b in cut); L = max(map(len, ids)); N = len(words); l = torch.zeros(T, N, B, C); y = torch.zeros(N, L, dtype=torch.long)
+        for i, (a, b) in enumerate(cut): l[:b - a, i] = q[:, a:b].transpose(0, 1); y[i, :len(ids[i])] = torch.tensor(ids[i])
+        nT = torch.tensor([b - a for a, b in cut]).repeat_interleave(B); nL = torch.tensor([len(i) for i in ids]).repeat_interleave(B)
+        r = torch.nn.functional.ctc_loss(l.reshape(T, N * B, C), y.repeat_interleave(B, 0), nT, nL, reduction="none", zero_infinity=False)
+        return k, np.maximum(-r.reshape(N, B).T.numpy() / np.array([len(i) for i in ids]), -12.0)
 
 
 def ears(paths, seed=0):

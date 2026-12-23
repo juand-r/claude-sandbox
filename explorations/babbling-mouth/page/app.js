@@ -106,7 +106,7 @@ let song=null; async function choir(){ if(!D.choir) { $('choir').closest('sectio
 // ---------- start
 const ready=(async()=>{
   const v=await get('data/voice.json'); module=await wasm(); rhythm=new Rhythm(await get('data/rhythm.json')); v.stages.forEach(s=>{ s.plans=v.plans[s.plans]; }); body=v.bodies[0]; stage=v.stages[v.stages.length-1]; D=v;
-  $('line').value=D.sentences[0]; showBodies(); texts(); choir(); requestAnimationFrame(tick);
+  if(!$('line').value) $('line').value=D.sentences[0]; showBodies(); texts(); choir(); requestAnimationFrame(tick);
   const letters=new Letters(await get('data/letters.json')); lex=new Lexicon(dictionary(await get('data/words.txt','text',n=>bar(n/D.wordsBytes))),letters); bar(0);
   document.title='The babbling mouth'; window.READY=true;
 })(); ready.catch(e=>{ $('words').textContent='The page could not start: '+e.message; throw e; });

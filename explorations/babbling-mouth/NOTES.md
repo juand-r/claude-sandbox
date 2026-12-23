@@ -36,3 +36,19 @@ Purpose: find out whether the idea works before the listener is ready. One core.
 - After one round of practice (12 generations per phoneme): 0.87 and 0.60. "in this position she remained until a gentle hand was laid upon her shoulder" was transcribed as "sin less posicions heri min since en intle hind is lad upon her shender".
 - Conclusion: the pipeline works end to end. Continue with the finished listener.
 - Lesson: never run more threads than cores. Training slowed threefold when five threads shared four cores.
+
+## Changes before the main run (02:40 to 03:20)
+- Wall constants were my guess (1.6 g, 1100, 60,000 per square centimetre). Replaced by measured values for a relaxed cheek
+  (2.1 g, 800, 84,500; Birkholz 2005, table 3.1). My guess had pushed the first resonance of "ee" and "oo" up to 325 and 334 Hz;
+  it is now 305 and 315 Hz. A search over postures reaches the average male vowels of Peterson and Barney (1952) within 2%
+  for the "oo", "er", "aw" and "a" (as in "bat") tested; for "ee" the first two resonances are within 5% and the third is 15% too high.
+- Each consonant now has two plans: one before a vowel ("tea"), one elsewhere ("eat"). They start equal.
+- Second listener: wav2vec 2.0 (published, frozen) with a phoneme head trained here. Because it now judges practice, wav2vec2 can no
+  longer serve as an independent development test. Development uses Moonshine from here on. Whisper stays untouched.
+- New way to practise, learn/talk.py: every sound of a sentence is varied at once and each variation gets its own local verdict.
+  One sentence of 30 sounds teaches something about 30 plans instead of one.
+- Exam material: 19 lists of the Open Speech Repository have a usable human recording (one file is damaged on the server, five lists
+  are recorded twice). The recordings were matched to their lists and cut into sentences with wav2vec2, not with the judge.
+- Macaque: three size factors and one posture were fitted to the only published area function (Fitch and others 2016, fig. 1C, digitised
+  by script). Pharynx 0.27, mouth 0.92, cross dimensions 0.88 of an adult man. Mean error of the areas 16%. The length at rest is 10.9 cm;
+  the paper gives 11.4 cm as the mean of 99 shapes. The paper has no data on the vocal folds, so the voice of the macaque is my choice.
