@@ -263,7 +263,7 @@ def dome(k):
         k.sweep([(-0.6, 0), (0.12, 0.05), (0.25, 0.25), (0.25, 0.42), (-0.6, 0.5)], o1, True, 40.8)
         k.sweep([(-0.7, 0), (0.05, 0), (0.05, 0.35), (0.12, 0.35), (0.12, 0.75), (0.05, 0.8), (0.05, 1.3)], o2, True, 50.15)
     with k.use("trimdark"):
-        p6.big_cornice(k, o2, 51.35, 1.25, 1.0, 1.45, closed=True, w=0.36)
+        p6.big_cornice(k, o2, 51.35, 1.25, 1.0, 1.9, closed=True, w=0.45)
         k.flat(shapely.Polygon(outline(R + 1.3, face + 1.2, 4.0)).buffer(0).difference(shapely.Point(0, 0).buffer(11.6, 12)), 52.6)
     with k.use("white"):
         p6.rail(k, outline(R + 0.55, face + 0.3, 3.15), 2.2, 52.6, step=0.62, w=0.34, closed=True, post=99, posts=False)
@@ -302,7 +302,7 @@ def dome(k):
         H, z1, top = 14.35, 60.6, 5.1
         t = np.linspace(0, math.acos(top / 11.45), k.seg(14, 5) + 1)
         prof = [(11.45 * math.cos(q), z1 + H * math.sin(q)) for q in t]
-        k.lathe(prof, 48, crease=80)
+        k.lathe(prof, 40, crease=80)
     with k.use("rib"):
         P = np.array(prof)
         if k.lod < 2:
@@ -381,7 +381,7 @@ def entablature(k, path, closed=False):
     with k.use("trim"):
         k.sweep([(0, 25.4), (0.1, 25.42), (0.1, 25.85), (0.16, 25.88), (0.16, 26.3), (0.3, 26.45), (0.34, 26.75), (0, 26.9)], path, closed)
     with k.use("trimdark"):
-        p6.big_cornice(k, path, CORNICE[0] - 0.15, 1.65, 1.2, 1.35, closed, w=0.42)
+        p6.big_cornice(k, path, CORNICE[0] - 0.15, 1.65, 1.2, 1.8, closed, w=0.5)
 
 
 def low_cornice(k, path, closed=False, blocks=True):
@@ -413,7 +413,7 @@ def right_half(k):
                 p6.concave(k, 5.45, 8.6, 1.75, 4.6, 10, 0.35)
             with k.use("white"):
                 k.box(1.2, 0.7, 0.75, 5.45, 0.25, 8.6)
-                k.statue(3.05, "robe", 5.45, 0.3, 9.35, tris=560)
+                k.statue(3.05, "robe", 5.45, 0.3, 9.35, tris=380)
                 if not k.lod:
                     with k.nocollide():
                         k.beam((5.0, -0.18, 9.4), (4.9, -0.2, 12.9), 0.07)
@@ -434,7 +434,7 @@ def right_half(k):
             with k.use("trim"):
                 p6.raised(k, shapely.box(1.0, 5.3, 4.25, 7.3).difference(shapely.box(1.2, 5.5, 4.05, 7.1)), 0.12)
                 for i in range(7):                                 # relief: small figures
-                    k.sphere(0.16, 1.5 + 0.38 * i, -0.02, 6.72 + 0.06 * (i % 3), 6); k.sphere(0.2, 1.5 + 0.38 * i, 0.02, 6.15, 6, 2.2)
+                    k.sphere(0.2, 1.5 + 0.38 * i, 0.02, 6.25, 5, 2.4)
     wall(e, a, [])
     # the low parts at the side
     f, g, h = (24.1, -31.67), (24.1, -27.82), (27.04, -27.82)
@@ -478,7 +478,7 @@ def right_half(k):
         for x, y in ((26.75, -28.2), (26.6, 17.5), (26.75, -18.9), (26.6, 9.6)):
             k.box(0.8, 0.8, 1.9, x, y, 18.9)
             with k.at(x, y, 20.8):
-                k.lathe([(0.3, 0), (0.3, 1.2), (0.5, 1.35), (0.5, 1.5), (0.55, 1.6), (0.5, 2.1), (0.2, 2.5), (0.12, 2.9), (0.0, 3.4)], 10, crease=50)
+                k.lathe([(0.3, 0), (0.3, 1.2), (0.5, 1.35), (0.55, 1.6), (0.5, 2.1), (0.2, 2.5), (0.0, 3.4)], 7, crease=50)
     with k.use("roof"):
         k.face([(24.1, -31.67, 18.9), (24.1, -27.82, 18.9), (14.3, -27.82, 22.0), (14.3, -31.67, 22.0)]); k.face([(27.0, -27.82, 18.9), (27.0, -18.61, 18.9), (14.3, -18.61, 22.0), (14.3, -27.82, 22.0)])
         k.face([(26.9, 9.33, 18.9), (26.9, 17.76, 18.9), (14.3, 17.76, 22.0), (14.3, 9.33, 22.0)])
@@ -513,7 +513,7 @@ def transept_front(k, mid):
             with k.use("white"):
                 for s in (-1, 1):
                     with k.at(mid + s * 5.6, -0.15, 22.4, roll=-s * 38):
-                        k.statue(2.6, "robe", 0, 0, 0, tris=240)
+                        k.statue(2.6, "robe", 0, 0, 0, tris=180)
         # tablet
         k.box(3.6, 0.3, 3.0, mid, -0.15, 11.8)
         with k.use("darkmetal"):
@@ -528,7 +528,7 @@ def transept_front(k, mid):
             p6.raised(k, body, 1.5)
         with k.use("trim"):
             for s in (-1, 1):
-                k.box(0.95, 0.95, 0.6, s * 1.95, -1.95, TERRACE); k.column(5.2, 0.3, s * 1.95, -1.95, TERRACE + 0.6, "ionic", n=10)
+                k.box(0.95, 0.95, 0.6, s * 1.95, -1.95, TERRACE); k.column(5.2, 0.3, s * 1.95, -1.95, TERRACE + 0.6, "ionic", n=7)
             k.box(5.2, 2.5, 0.9, 0, -1.25, 6.8, bottom=True)
             with k.use("trimdark"):
                 p6.small_gable(k, 6.2, 1.45, 3.0, 7.6, 0.3)
@@ -553,7 +553,7 @@ def gable(k, w, roof, depth, figures=False, tip=35.2):
                 k.sweep([(-0.6, 0.0), (0.0, 0.05), (0.2, 0.15), (0.2, 0.35), (1.0, 0.36), (1.2, 0.72), (1.2, 0.8), (-0.6, 0.82)] if not k.lod else [(-0.6, 0), (0.2, 0.35), (1.1, 0.36), (1.2, 0.8), (-0.6, 0.82)], [(-0.15, 0), (L, 0)])
                 if not k.lod:
                     with k.at(0, -0.2, 0.05):
-                        n = round(L / 1.0)
+                        n = round(L / 1.6)
                         for i in range(n):
                             p6.bracket(k, 0.32, 0.62, 0.3, 0.45 + (L - 1.2) * i / n, 0)
         if figures:
@@ -599,14 +599,14 @@ def small_tower(k, x, y):
                 with k.at(0, 0, 30.0, pitch=90), k.use("clock"):
                     k.lathe([(0.27, 0.0), (0, 0.001)], 10)
         with k.use("white"):                                       # stone cap with steps like a beehive
-            n = (8, 4, 2)[k.lod]
+            n = (6, 3, 2)[k.lod]
             prof = [(2.8, 31.9)]
             for i in range(n):
                 t0, t1 = i / n, (i + 1) / n
                 r = lambda t: 2.75 * math.cos(t * 1.32) + 0.05
                 zz = lambda t: 32.0 + 4.0 * math.sin(t * 1.45)
                 prof += [(r(t0), zz(t0)), (r(t1) + 0.1 * (r(t0) - r(t1)) + 0.08, zz(t1) - 0.02)]
-            k.lathe(prof + [(0.62, 36.0), (0.4, 36.3), (0.55, 36.7), (0.62, 37.1), (0.25, 37.5), (0.3, 37.9), (0.12, 38.3), (0.1, 39.2)], 20, crease=30)
+            k.lathe(prof + [(0.62, 36.0), (0.42, 36.3), (0.62, 37.0), (0.25, 37.5), (0.3, 37.9), (0.1, 38.3), (0.1, 39.2)], 16, crease=30)
         with k.use("gold"):
             k.sphere(0.17, 0, 0, 39.4, 8)
 
@@ -779,7 +779,7 @@ def tympanum(k):
         row = [(1.55, 2.75, "robe", 20), (2.9, 2.6, "standing", 10), (4.2, 2.45, "robe", -25), (5.4, 2.15, "seated", 30), (6.6, 1.9, "robe", 15), (7.8, 1.6, "seated", -20), (9.0, 1.3, "robe", 30), (10.1, 1.25, "seated", 40)]
         for s in (-1, 1):
             for i, (x, h, pose, yaw) in enumerate(row):
-                k.statue(h, pose, s * x, 0.0 + 0.1 * (i % 2), 30.32, yaw=s * yaw, tris=210)
+                k.statue(h, pose, s * x, 0.0 + 0.1 * (i % 2), 30.32, yaw=s * yaw, tris=130)
             with k.at(s * 11.2, 0.0, 30.62, roll=s * 78):
                 k.statue(1.35, "robe", 0, 0, -0.6, tris=130)
 
@@ -795,7 +795,7 @@ def choir(k):
         with k.use("white"):
             for x, h, z, pose in ((0, 3.4, 35.2, "robe"), (-14.2, 2.4, 30.4, "wings"), (14.2, 2.4, 30.4, "wings")):
                 k.frustum(shapely.box(x - 0.8, -0.8, x + 0.8, 0.8), 0.9, 0.55, z - 0.2)
-                k.statue(h, pose, x, 0, z + 0.7, tris=280)
+                k.statue(h, pose, x, 0, z + 0.7, tris=200)
     # round clerestory
     r, r0 = 10.2, 10.9
     n = 14
@@ -829,7 +829,7 @@ def apse(k):
     """Ambulatory: 12 bays of 15 degrees, columns with diagonal capitals, two rows of windows, balustrade with the apostles; origin in the middle."""
     R, C = 20.35, 21.15                                            # wall, axes of the columns
     chord = 2 * R * math.sin(math.radians(7.5))
-    fine = (3.75, 7.5, 15)[k.lod]
+    fine = (5, 7.5, 15)[k.lod]
     full = p6.arc(0, 0, R, 0, 180, 15)
     for i in range(12):
         a = 15 * (i + 0.5)
@@ -869,11 +869,11 @@ def apse(k):
             with k.use("base"):
                 k.box(1.95, 1.7, 2.45, 0, -0.1, 2.4, top=False)
             with k.use("shaft"):
-                k.column(15.5 - 4.85, 0.75, 0, 0, 4.85, "ionic", n=10)
+                p6.col(k, 15.5 - 4.85, 0.75, 0, 0, 4.85, 10)
             if k.lod < 2:
                 with k.use("trim"):                                # diagonal volutes
                     for s in (-1, 1):
-                        for u in (-1, 1):
+                        for u in (-1,):
                             with k.at(s * 0.72, u * 0.72, 14.95, yaw=45 * s * u):
                                 k.box(0.34, 0.5, 0.5, 0, 0, -0.32, bottom=True)
     ring = p6.arc(0, 0, C + 0.62, -6, 186, fine)
@@ -894,7 +894,7 @@ def apse(k):
                 k.box(1.25, 0.95, 1.85, 0, 0, 18.92)
                 if k.lod < 2:
                     k.box(1.1, 0.9, 0.18, 0, 0, 20.77)
-                    k.statue(3.0, ("robe", "standing", "robe", "raised", "robe")[i % 5], 0, 0, 20.95, yaw=(-18, 10, 22, -8)[i % 4], tris=280)
+                    k.statue(3.0, ("robe", "standing", "robe", "raised", "robe")[i % 5], 0, 0, 20.95, yaw=(-18, 10, 22, -8)[i % 4], tris=200)
 
 
 # ---- terrace --------------------------------------------------------------------------------------------------------------------------------
@@ -961,9 +961,9 @@ def terrace(k):
             rng = np.random.default_rng(4)
             k.flat(bed, 0.4)
             if not k.lod:
-                for t in np.linspace(0.04, 0.96, 26):
+                for t in np.linspace(0.04, 0.96, 18):
                     q = shapely.LineString([(30.2, -57.6), (33.4, -56.9), (36.8, -55.1), (39.0, -52.0), (39.8, -47.6)]).interpolate(t, normalized=True)
-                    k.sphere(0.62 + 0.25 * rng.random(), q.x + 0.3 * rng.random(), q.y + 0.3 * rng.random(), 0.75, 7, 0.75)
+                    k.sphere(0.8 + 0.3 * rng.random(), q.x + 0.3 * rng.random(), q.y + 0.3 * rng.random(), 0.75, 5, 0.75)
         # iron gates on the top step; they stand open and leave gaps of 3.4 m
         with k.use("iron" if k.lod == 0 else "ironfar"):
             for x0, x1 in ((1.75, 5.15), (8.6, 12.05), (15.5, 18.4)):
@@ -1062,7 +1062,7 @@ TERRACE_CUT_R = [(0, -60.7), (18.4, -60.7), (19.5, -60.9), (19.5, -59.2), (29.7,
                  (41.0, 19.2), (42.2, 22.5), (44.6, 26.2), (45.8, 27.9), (41.0, 32.9), (39.0, 33.9), (34.0, 29.4), (24.0, 25.9), (21.0, 24.0), (0, 24.0)]
 
 if __name__ == "__main__":
-    p6.refine()
+    p6.refine(3.0, 25.0, 0.2, 2)
     if sys.argv[1:2] == ["preview"]:
         views = [((0, -101, 1.6), (0, -44, 27), 56), ((-75, -110, 75), (0, -10, 35), 45), ((70, 92, 4), (4, 0, 34), 45), ((-10, -62, 2.6), (6, -44, 9), 70), ((60, -70, 50), (0, 0, 40), 60), ((0, -230, 60), (0, 0, 48), 26)]
         preview(build, sys.argv[2], views, (560, 420), int(sys.argv[3]) if len(sys.argv) > 3 else 0)

@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, coarse_light, FOOTWAY, WATER, Road, bar, bars, battered, drape, land, loft, nose, scaled, strips, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, coarse_light, beside, FOOTWAY, WATER, Road, bar, bars, battered, drape, land, loft, nose, scaled, strips, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 2047.96, -3232.38, 181.8
 site = Site(E, N, FRONT)
@@ -41,6 +41,8 @@ def road_line():
 
 
 road = road_line()
+# decks of their own on the map beside the middle line: the cycle track, the second track, the second roadway
+WALKS = [[(-247.2, 12.2), (-173.3, 11.3), (247.3, 12.6)], [(-247.4, -4.6), (247.5, -6.5)], [(-247.5, -10.6), (247.6, -11.7)]]
 
 
 def materials(k):
@@ -192,5 +194,6 @@ def build(k):
 
 if __name__ == "__main__":
     coarse_light(6.0, 24.0)
-    export("rakoczi_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), replaces=[f"w91101846{i}" for i in (5, 6, 7, 8, 9)], deck=[road.deck()],
+    export("rakoczi_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), replaces=[f"w91101846{i}" for i in (5, 6, 7, 8, 9)], deck=[road.deck(), *[beside(road.deck(), w) for w in WALKS]],
+          
            info={"name": "Rakoczi Bridge", "local": "Rákóczi híd", "year": 1995, "by": "Tibor Sigrai"})

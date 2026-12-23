@@ -366,6 +366,11 @@ def lantern_post(k, x, y, z=0.0, h=4.2, light=6, iron="iron", bulb="bulb"):
             k.lamp(0, 0, h - 0.35, light)
 
 
+def spot(k, x, y, z, power, target):
+    """Floodlight that looks at a target (x, y, ...): the kit wants a direction."""
+    k.flood(x, y, z, power, (target[0] - x, target[1] - y))
+
+
 def common_materials(k):
     """Materials that several landmarks of the group use with the same meaning (iron, light, glass, bronze, floors)."""
     k.material("glass", "#2a3238", rough=0.1, kind="window", pattern="panes", size=(0.85, 1.2), color2="#cfcabc", line=0.09, lit=0.35)

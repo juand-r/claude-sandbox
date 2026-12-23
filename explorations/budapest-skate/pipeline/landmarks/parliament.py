@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kit.kit  # noqa: E402
 from kit import arched, export, rect, round_  # noqa: E402
 from kit.kit import preview  # noqa: E402
-from shared_lipotvaros import (_crockets, balusters, buttress, colonnette, coping, corbels, cresting, finial, flagpole, gablet, gallery, half_pinnacle, hood, ngon, ogive, panel, pinnacle, plate2,  # noqa: E402
+from shared_lipotvaros import (_crockets, balusters, buttress, colonnette, coping, corbels, cresting, finial, flagpole, gablet, gallery, gate_rim, half_pinnacle, hood, ngon, ogive, panel, pinnacle, plate2,  # noqa: E402
                                poly_face, quads, quatre_parapet, quatrefoil, relief_balustrade, rim, shield, slab_yz, spire, stamp, street_lamp, tracery)
 
 E, N, FRONT, GROUND = 431.10, 1019.76, 96.4, 105.9
@@ -73,15 +73,15 @@ def materials(k):
     m("coping", "#bd9f90", 0.8, vary=0.06)
     m("floor", "#b0a89a", 0.9, pattern="paving", size=(0.8, 0.8), color2="#8f8879", vary=0.1, line=0.01)
     m("step", "#bdb3a1", 0.9, pattern="ashlar", size=(1.5, 0.6), color2="#9b917f", vary=0.12, line=0.01)
-    m("roof", "#7c4641", 0.6, pattern="scales", size=(0.32, 0.3), color2="#5d3431", vary=0.12, line=0.02)
-    m("domeroof", "#80403b", 0.5, pattern="ashlar", size=(1.25, 0.9), color2="#6b3632", vary=0.07, line=0.012)
+    m("roof", "#744641", 0.6, pattern="scales", size=(0.32, 0.3), color2="#573531", vary=0.13, line=0.02)
+    m("domeroof", "#7a423c", 0.5, pattern="ashlar", size=(1.25, 0.9), color2="#6b3632", vary=0.07, line=0.012)
     m("lead", "#434a45", 0.55, 0.3, pattern="seams", size=(0.7, 3.0), color2="#333935", vary=0.12, line=0.03)
-    m("green", "#4a6559", 0.7, 0.2, pattern="seams", size=(0.6, 2.0), color2="#3a5148", vary=0.16, line=0.03)
+    m("green", "#42564c", 0.7, 0.2, pattern="seams", size=(0.6, 2.0), color2="#33463d", vary=0.16, line=0.03)
     m("dark", "#363c39", 0.55, 0.4, vary=0.1)
     m("glass", "#28333b", 0.1, pattern="panes", size=(0.56, 1.05), color2="#6b3f22", line=0.075, kind="window", lit=0.45)
     m("bigglass", "#27313a", 0.12, pattern="panes", size=(0.36, 0.62), color2="#4b3527", line=0.035, kind="window", lit=0.9)
-    m("shutter", "#8c5229", 0.75, pattern="planks", size=(3.0, 0.09), color2="#4a2a13", vary=0.1, line=0.02)
-    m("blind", "#b06f38", 0.8, pattern="planks", size=(3.0, 0.07), color2="#8a5226", vary=0.06, line=0.01)
+    m("shutter", "#6e4426", 0.75, pattern="planks", size=(3.0, 0.09), color2="#3a2111", vary=0.1, line=0.02)
+    m("blind", "#98602f", 0.8, pattern="planks", size=(3.0, 0.07), color2="#74451f", vary=0.06, line=0.01)
     m("door", "#6b4027", 0.6, pattern="planks", size=(0.45, 1.3), color2="#3d2412", vary=0.08, line=0.03)
     m("shade", "#3b3833", 0.95, vary=0.05)
     m("inner", "#a89c88", 0.92, pattern="ashlar", size=(0.95, 0.42), color2="#8a7f6c", vary=0.1, line=0.012)
@@ -808,7 +808,8 @@ def portal_arch(k, w, z, h, rise=None, depth=0.9, mat="trim", n=8):
                 q = ogive(0, z, w - 0.36 * (i + 1), h - 0.18 * (i + 1), rise - 0.1 * (i + 1), "open", n)[0]
                 ring = op[0].difference(q) if i == 0 else ogive(0, z, w - 0.36, h - 0.18, rise - 0.1, "open", n)[0].difference(q)
                 y = depth * (0.3 + 0.35 * i)
-                poly_face(k, ring, y); rim(k, q, y, depth * (0.65 + 0.35 * i))
+                poly_face(k, ring, y); gate_rim(k, q, y, depth * (0.65 + 0.35 * i))
+            poly_face(k, op[0].difference(q), depth, flip=True)
             for s in (-1, 1):
                 k.box(0.75, 0.3, 0.4, s * (w / 2 + 0.2), -0.12, z + h - rise - 0.4, bottom=True)
                 colonnette(k, s * (w / 2 + 0.1), -0.1, z, h - rise - 0.4, 0.13, 6)
@@ -938,8 +939,8 @@ def front_pavilion(k):
             panel(k, d - c, 9.6, [arched(s * 3.6 + t * 0.55, 4.6, 0.9, 3.4, n=5) for s in (-1, 1) for t in (-1, 1)] + [rect(0, 0, 1.6, 2.6, "door")], 0.35, x=-(d - c) / 2)
     k.lamp((a + b) / 2, (c + d) / 2, 6.5, 22)
     # roof
-    mansard(k, B(FP_X - 12.8, FP_Y0 + 0.9, FP_X - 0.9, FP_Y1 - 0.9), 22.4, 32.4, 3.0, crest=1.2)
-    mansard(k, B(8.0, FP_Y0 + 0.9, FP_X - 11.0, FP_Y1 + 1.0), 22.4, 31.0, 3.0)
+    mansard(k, B(FP_X - 7.0, FP_Y0 + 0.9, FP_X - 0.9, FP_Y1 - 0.9), 22.4, 32.6, 2.1, crest=1.2)
+    mansard(k, B(8.0, FP_Y0 + 0.9, FP_X - 4.0, FP_Y1 - 0.9), 22.4, 30.6, 3.0, crest=1.0)
     for yy in (y[0] + 3.86, y[1] + 3.86):
         with k.at(FP_X - 1.2, yy, 23.4, yaw=90):
             stamp(k, dormer)
@@ -949,7 +950,7 @@ def front_pavilion(k):
         with k.use("dark"):
             for x in (16.5, 19.6, 22.4, 25.0):
                 k.box(0.8, 0.25, 0.7, x, FP_Y0 + 2.75, 27.4)
-    chimney(k, 22, -46, 31.0, 3.0); chimney(k, 15, -45, 31.0, 2.4)
+    chimney(k, 22, -46, 30.6, 3.0); chimney(k, 17, -45, 30.6, 2.4); chimney(k, 28, -44, 30.6, 2.4)
 
 
 def dormer(k):
@@ -1065,6 +1066,8 @@ def risalit_bay(k, W, motif):
         elif k.lod == 1:
             with k.use("trim"):
                 plate2(k, Polygon([(-1.6, 1.5), (1.6, 1.5), (0, 4.4)]), -0.3, 0)
+    if k.lod < 2:
+        rails(k, W - 1.3, 3.0, 2.7, 1.3)
     if k.lod == 0:
         with k.use("trim"):
             for x in (-1.9, 0, 1.9):
@@ -2095,8 +2098,8 @@ def roofs_far(k):
     mansard(k, B(0, FP_Y1 - 1.0, 8.0, Y_CITY + 4), 22.0, 33.0, 5.0, gutter=0)
     mansard(k, B(12.0, 15.9, HALL[0] - 13, 27.3), 25.0, 32.4, 4.4, gutter=0)
     mansard(k, B(X0, YP0, X1, YP1).buffer(-0.9, join_style="mitre").difference(B(80, 11.8, 114.7, 31.9)), 22.4, 31.6, 3.2)
-    mansard(k, B(FP_X - 12.8, FP_Y0 + 0.9, FP_X - 0.9, FP_Y1 - 0.9), 22.4, 32.4, 3.0)
-    mansard(k, B(8.0, FP_Y0 + 0.9, FP_X - 11.0, FP_Y1 + 1.0), 22.4, 31.0, 3.0)
+    mansard(k, B(FP_X - 7.0, FP_Y0 + 0.9, FP_X - 0.9, FP_Y1 - 0.9), 22.4, 32.6, 2.1)
+    mansard(k, B(8.0, FP_Y0 + 0.9, FP_X - 4.0, FP_Y1 - 0.9), 22.4, 30.6, 3.0)
     mansard(k, B(7.6, MR_Y + 1.0, MR_X - 0.1, -43.6), R_TOP + 0.1, 37.6, 2.15)
     mansard(k, B(0.0, 40.5, MID_X + 0.8, MID_Y - 3.0), 26.3, 30.8, 2.6)
     with k.use("stone"):

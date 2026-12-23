@@ -21,7 +21,7 @@ from shapely.geometry import Polygon
 from kit import arched, rect
 from kit.kit import polygon, preview
 from kit.site import Site
-from shared_palace import common_materials, dense, frame, publish, quad, ribbon, slab, stone_wall, wall
+from shared_palace import common_materials, dense, frame, publish, quad, ribbon, slab, spot, stone_wall, wall
 
 E, N, FRONT = -78.45, -14.06, 74.0
 site = Site(E, N, FRONT)
@@ -206,8 +206,6 @@ def lattice_rail(k, a, b, z, h=1.02):
                 for p, q in (((x, 0.13), (x + w, h - 0.13)), ((x + w, 0.13), (x, h - 0.13))):
                     d = np.array([-(q[1] - p[1]), q[0] - p[0]]); d = d / np.hypot(*d) * 0.02
                     r = [[p[0] - d[0], p[1] - d[1]], [q[0] - d[0], q[1] - d[1]], [q[0] + d[0], q[1] + d[1]], [p[0] + d[0], p[1] + d[1]]]
-                    if q[0] < p[0]:
-                        r = r[::-1]
                     k.mesh([[u, -0.01, v] for u, v in r] + [[u, 0.01, v] for u, v in r], [[0, 1, 2], [0, 2, 3], [6, 5, 4], [7, 6, 4]])
                 t = np.linspace(0, 2 * math.pi, 7)[:-1]
                 ring = [[x + w / 2 + c * math.cos(u), -0.015, h / 2 + 0.02 + c * math.sin(u)] for c in (0.13, 0.09) for u in t]
@@ -329,7 +327,7 @@ def lower_station(k):
             wall(k, x1 - x0, F - 0.1, [rect(s * 2.1, 0, 3.7, 2.7, fill="open") for s in (-1, 1)], x=-(x1 - x0) / 2, depth=0.08) if k.lod == 2 else None
             with k.use("stationglass"):
                 k.wall(x1 - x0, F - 0.1, [rect(s * 2.1, 0, 3.7, 2.7, fill="open") for s in (-1, 1)], x=-(x1 - x0) / 2, depth=0.08) if k.lod < 2 else None
-        with k.use("rust" if False else "sign"):                      # gutter
+        with k.use("sign"):                      # gutter
             for a, b in ((x0, m), (m, x1)):
                 k.box(b - a + 0.5, y1 - y0 + 0.7, 0.24, (a + b) / 2, (y0 + y1) / 2, F - 0.12, bottom=True)
         with k.use("pyramid"):
@@ -443,7 +441,7 @@ def arch_line(w, h, n):
     """Outline of the opening from the right foot over the top to the left foot: steep at the sides, slightly pointed."""
     t = np.linspace(0, 1, n + 1)
     z = h * np.sin(t * math.pi / 2) ** 0.92
-    x = w / 2 * np.clip(1 - (z / h) ** 2.2, 0, 1) ** (1 / 1.7)
+    x = w / 2 * np.clip(1 - (z / h) ** 3, 0, 1) ** 0.45
     right = np.column_stack([x, z])
     return np.concatenate([right, (right * [-1, 1])[::-1][1:]])
 
@@ -524,7 +522,7 @@ def barrel(k, line, y0, y1):
     with k.use("tile"):
         for i in range(len(line) - 1):
             a, b = line[i], line[i + 1]
-            k.mesh([[a[0], y0, a[1]], [a[0], y1, a[1]], [b[0], y1, b[1]], [b[0], y0, b[1]]], [[0, 1, 2], [0, 2, 3]], uv=[[y0, c[i]], [y1, c[i]], [y1, c[i + 1]], [y0, c[i + 1]]])
+            k.mesh([[b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]], [a[0], y0, a[1]]], [[0, 1, 2], [0, 2, 3]], uv=[[y0, c[i + 1]], [y1, c[i + 1]], [y1, c[i]], [y0, c[i]]])
     with k.use("asphalt"):
         k.flat([(-w, y0 - 0.6), (w, y0 - 0.6), (w, y1), (-w, y1)], -0.05)
     if k.lod < 2:
@@ -542,7 +540,7 @@ def east_gate(k):
     hole = polygon([tuple(p) for p in np.concatenate([[[4.95, -0.3]], line, [[-4.95, -0.3]]])], fill="open")
     with k.use("stone"):
         with k.at(0, M):
-            k.wall(2 * B + 0.2, TOP - 1.0 + 1.0, [hole], x=-B - 0.1, z=-1.0, depth=1.2, back=1.2)
+            k.wall(2 * B + 0.2, TOP, [hole], x=-B - 0.1, z=-1.0, depth=1.2, back=1.2)
         for s in (-1, 1):
             a, b = sorted((s * B, s * W / 2))
             m = (a + b) / 2
@@ -551,7 +549,7 @@ def east_gate(k):
                 wall(k, b - a, T + 1.5, op, x=a, z=-1.5, depth=0.4, glass="gatewindow")
                 for o in op:
                     frame(k, o, 0.22, 0.12, "darktrim")
-            q = s * (B + 0.0)
+            q = s * B
             quad(k, *([[q, 1.9, -1.5], [q, 0.4, -1.5], [q, 0.4, 1.4], [q, 1.9, 1.4]] if s > 0 else [[q, 0.4, -1.5], [q, 1.9, -1.5], [q, 1.9, 1.4], [q, 0.4, 1.4]]))
             for i in ((0,) if k.lod == 2 else (0, 1)):                # plinth with two steps
                 k.box(b - a + 0.3 - i * 0.3, 2.6 - i * 0.3, (0.55, 1.5)[i] + 2.0, m, 0.95 + i * 0.15, -2.0)
@@ -560,7 +558,7 @@ def east_gate(k):
             x = s * (W / 2 - 0.15)                                    # outer side of the block, retaining wall colour
             quad(k, *([[x, 1.9, -3], [x, D, -3], [x, D, TOP - 1], [x, 1.9, TOP - 1]] if s > 0 else [[x, D, -3], [x, 1.9, -3], [x, 1.9, TOP - 1], [x, D, TOP - 1]]))
         # entablature: runs forward over the end blocks
-        path = lambda o: [(-W / 2 + 0.0 - o * 0, D), (-W / 2, 0.0), (-B, 0.0), (-B, M), (B, M), (B, 0.0), (W / 2, 0.0), (W / 2, D)]
+        path = lambda o: [(-W / 2, D), (-W / 2, 0.0), (-B, 0.0), (-B, M), (B, M), (B, 0.0), (W / 2, 0.0), (W / 2, D)]
         for p, q in zip(path(0)[:-1], path(0)[1:]):
             with k.along(p, q) as L:
                 k.wall(L, TOP - 1.3 - T, z=T)
@@ -573,7 +571,7 @@ def east_gate(k):
         k.sweep([(0, 0), (0.12, 0), (0.12, 0.14), (0, 0.18)], path(0), z=T + 1.34) if k.lod == 0 else None
         k.sweep([(0, 0), (0.3, 0.05), (0.35, 0.35), (1.05, 0.42), (1.05, 0.95), (1.3, 1.3), (1.3, 1.45), (0, 1.5)] if k.lod < 2 else [(0, 0), (1.1, 0.4), (1.2, 1.45), (0, 1.5)], path(0), z=TOP - 1.45)
     with k.use("cap"):
-        k.flat([(-W / 2, D), (-W / 2, 0), (-B, 0), (-B, M), (B, M), (B, 0), (W / 2, 0), (W / 2, D)], TOP + 0.04)
+        k.flat([(-W / 2, D + 1.2), (-W / 2, 0), (-B, 0), (-B, M), (B, M), (B, 0), (W / 2, 0), (W / 2, D + 1.2)], TOP + 0.04)
     if k.lod < 2:
         for x0 in (-11.2, 7.2):                                       # planters on the terrace over the gate
             with k.use("wallstone"):
@@ -589,9 +587,9 @@ def east_gate(k):
             with k.use("rough"):
                 with k.at(0, M - 0.25, 11.0):                         # lion head as keystone
                     k.blobs([(0, 0, 0.9, 0.85, 0.7, 1.0), (0, -0.62, 0.75, 0.42, 0.42, 0.5), (0, -0.95, 0.45, 0.27, 0.22, 0.22), (-0.5, -0.45, 1.35, 0.2, 0.2, 0.25), (0.5, -0.45, 1.35, 0.2, 0.2, 0.25)], 0.12, 0.12, tris=500)
-            with k.use("limestone" if False else "darktrim"):
+            with k.use("darktrim"):
                 with k.at(0, M - 0.3, 13.2):                          # coat of arms with crown between branches
-                    k.plate([(-0.95, 2.2), (-0.95, 0.9), (-0.6, 0.25), (0, -0.05), (0.6, 0.25), (0.95, 0.9), (0.95, 2.2)][::-1] if False else [(0, -0.05), (0.6, 0.25), (0.95, 0.9), (0.95, 2.2), (-0.95, 2.2), (-0.95, 0.9), (-0.6, 0.25)], 0.35, -0.2)
+                    k.plate([(0, -0.05), (0.6, 0.25), (0.95, 0.9), (0.95, 2.2), (-0.95, 2.2), (-0.95, 0.9), (-0.6, 0.25)], 0.35, -0.2)
                     k.blobs([(0, 0, 2.65, 0.75, 0.35, 0.3), (0, 0, 3.0, 0.45, 0.3, 0.25), (-1.35, 0, 0.9, 0.42, 0.25, 1.0), (1.35, 0, 0.9, 0.42, 0.25, 1.0), (-1.2, 0, 1.9, 0.3, 0.22, 0.55), (1.2, 0, 1.9, 0.3, 0.22, 0.55), (0, 0.05, -0.1, 1.5, 0.3, 0.22)], 0.12, 0.1, tris=600)
         else:
             sunburst(k, line, 1.0, 9, (3.0, 1.75), M)
@@ -600,7 +598,7 @@ def east_gate(k):
         for y in (3.0, 7.5):
             k.lamp(0, y, 8.8, 60)
     for x, y, p in ((-13, -11, 170), (-5, -13, 170), (5, -13, 170), (13, -11, 170)):
-        k.flood(x, y, 0.6, p, (x * 0.9, 1.5, 9))
+        spot(k, x, y, 0.6, p, (x * 0.9, 1.5))
 
 
 def west_gate(k):
@@ -628,7 +626,7 @@ def west_gate(k):
     if k.lod < 2:
         k.lamp(0, 4, 8.6, 60)
     for x in (-9, 0, 9):
-        k.flood(x, -11, 0.6, 120, (x * 0.9, 0, 7))
+        spot(k, x, -11, 0.6, 120, (x * 0.9, 0))
 
 
 def zero_stone(k):
@@ -680,7 +678,7 @@ def flower_beds(k):
                 k.lathe([(r1, -0.8), (r1, h * 0.8), (r1 - 0.12, h), (r0, h)], n)
 
 
-ISLAND = (35.6, -78.0)
+ISLAND = (34.7, -111.2)                                             # middle of the roundabout on the map
 
 
 def build(k):
@@ -704,11 +702,12 @@ def build(k):
 
 # the trough of the track, the pit at its end, and the two mouths of the tunnel are free of ground
 CUT = [[(-4.6, -45.3), (2.3, -45.3), (right_wall(37.4), 37.4), (right_wall(37.4), 46.8), (left_wall(37.4), 46.8), (left_wall(37.4), 37.4), (-5.1, -39.6), (-4.6, -39.6)],
-       [(29.6, -42.4), (41.4, -42.2), (41.2, -31.0), (29.4, -31.2)], [(30.2, 300.8), (42.0, 300.8), (42.0, 308.6), (30.2, 308.6)]]
+       [(19.2, -42.2), (51.8, -41.8), (51.6, -30.6), (19.0, -31.0)], [(-28.0, -39.7), (-6.0, -39.7), (-6.0, -34.3), (-28.0, -34.3)], [(3.1, -44.7), (11.5, -44.7), (18.9, -41.6), (18.9, -37.8), (3.1, -37.8)],
+       [(30.2, 300.8), (42.0, 300.8), (42.0, 308.6), (30.2, 308.6)]]
 PADS = [([(-28.0, -38.0), (-6.0, -38.0), (-6.0, -31.5), (-28.0, -31.5)], -13.4), ([(3.2, -43.0), (18.4, -40.5), (18.4, -36.5), (3.2, -36.5)], -14.2),
-        ([(19.6, -31.0), (51.6, -31.0), (51.6, -27.5), (19.6, -27.5)], ROAD + 17.7),
-        ([(-34.0, -62.0), (15.0, -62.0), (15.0, -45.6), (2.4, -45.6), (-5.0, -45.6), (-5.0, -40.3), (-28.0, -40.3), (-34.0, -42.6)], SQUARE),
-        ([(17.5, -62.0), (62.0, -62.0), (62.0, -43.5), (52.0, -42.2), (19.0, -42.6), (17.5, -43.4)], ROAD),
+        ([(19.6, -31.2), (51.6, -31.0), (51.6, -27.5), (19.6, -27.5)], ROAD + 17.7),
+        ([(-34.0, -62.0), (15.0, -62.0), (15.0, -43.4), (11.5, -44.8), (2.4, -44.8), (2.4, -45.6), (-5.0, -45.6), (-5.0, -39.8), (-28.0, -39.8), (-34.0, -42.2)], SQUARE),
+        ([(17.5, -62.0), (62.0, -62.0), (62.0, -42.9), (52.0, -41.2), (52.0, -39.5), (19.0, -39.5), (19.0, -41.5), (17.5, -42.2)], ROAD),
         ([(-25.5, 40.8), (17.5, 40.8), (17.5, 58.0), (-25.5, 58.0)], UPPER),
         ([(24.0, 309.0), (49.0, 309.0), (49.0, 322.0), (24.0, 322.0)], WEST)]
 PADS += [([(x0, y - 1.7), (x1, y - 1.7), (x1, y + 1.7), (x0, y + 1.7)], tz(y) + DECK - 0.03) for y in (-8.85, 9.95) for x0, x1 in ((-10.0, -6.6), (3.6, 7.2))]

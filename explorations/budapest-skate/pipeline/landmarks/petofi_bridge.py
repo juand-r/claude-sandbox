@@ -40,7 +40,7 @@ def road_line():
     side = {}
     for f in (-1, 1):
         q = f * np.arange(END + 12, 268, 13.0)
-        side[f] = list(zip(q, alt(q))) + land(PLACE, float(q[-1]), float(alt(q[-1])), f, first=0.027)
+        side[f] = list(zip(q, alt(q))) + land(PLACE, float(q[-1]), float(alt(q[-1])), f, first=0.027, far=150)
     return Road(list(zip(s, alt(s))) + side[-1] + side[1])
 
 
@@ -172,7 +172,7 @@ def build(k):
             if abs(far) > OPEN[1] + 1:
                 c = [(f * OPEN[1], -HALF), (far, -HALF), (far, HALF), (f * OPEN[1], HALF)]
                 c = c if f > 0 else c[::-1]
-                for p, q in ((c[0], c[1]), (c[2], c[3]), (c[3], c[0]) if f > 0 else (c[3], c[0])):
+                for p, q in ((c[0], c[1]), (c[2], c[3]), (c[3], c[0])):
                     if abs(p[0] - far) < 0.1 and abs(q[0] - far) < 0.1:
                         continue
                     m = max(1, round(math.dist(p, q) / 9))

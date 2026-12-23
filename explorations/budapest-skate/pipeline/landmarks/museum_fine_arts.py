@@ -61,12 +61,12 @@ def portico(k):
             k.stairs(26.8, 22, FLOOR / 22, 0.40)
     with k.use("trim"):
         for i in range(8):
-            S.column(k, CAPS - FLOOR, R, (i - 3.5) * PITCH, y, FLOOR, cap=1.86, flutes=20, fine=0.5)
+            S.column(k, CAPS - FLOOR, R, (i - 3.5) * PITCH, y, FLOOR, cap=1.86, flutes=20, fine=0.5, form=S.FLAT)
         for i in (0, 1, 6, 7):
-            S.column(k, CAPS - FLOOR, R, (i - 3.5) * PITCH, y + PITCH, FLOOR, cap=1.86, flutes=20 if k.lod else 0)
+            S.column(k, CAPS - FLOOR, R, (i - 3.5) * PITCH, y + PITCH, FLOOR, cap=1.86, flutes=20, form=S.ZIGZAG)
     for s in k.mirrored("x"):                                      # side walls and the niches beside the door
         with k.use("stone"):
-            with k.along((-half, LINK_Y), (-half, y + 2 * PITCH - 0.8)) as L:
+            with k.along((-half, MAIN_Y), (-half, y + 2 * PITCH - 0.8)) as L:
                 k.wall(L, CAPS - FLOOR, z=FLOOR)
             with k.at(0, y + 2 * PITCH - 0.8, FLOOR):
                 k.box(1.5, 0.3, CAPS - FLOOR, -half + 0.75, 0.15)
@@ -170,7 +170,7 @@ def pavilion(k):
         with k.use("trim"):
             for i in range(6):
                 S.column(k, top - FLOOR, r, (i - 2.5) * pitch, y, FLOOR, cap=1.24, flutes=16, form=S.ZIGZAG)
-            S.entablature(k, [(-half, end), (-half, y - 0.48), (half, y - 0.48), (half, end), ], top, cor - top, 0.85, teeth=0.46)
+            S.entablature(k, [(-half, end), (-half, y - 0.48), (half, y - 0.48), (half, end)], top, cor - top, 0.85, teeth=0); S.dentils(k, [(-half, y - 0.48), (half, y - 0.48)], top + 0.673 * (cor - top), 0.085, 0.25, 0.12, 0.17, 0.46)
             k.flat([(-half, y - 0.48), (half, y - 0.48), (half, y + 0.48), (-half, y + 0.48)], top, up=False)
             S.gable(k, half + 0.85, y - 1.33, cor, tip - cor, 0.38, 0.95, end, "roof")
             for x, z in ((0, tip), (-half - 0.5, cor + 0.1), (half + 0.5, cor + 0.1)):             # ornaments on tip and corners

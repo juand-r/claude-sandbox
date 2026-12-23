@@ -122,11 +122,14 @@ def build(k):
             river = abs(p[0] - q[0]) < 0.1 and abs(p[0] - far) > 0.1
             with k.use("concrete"):
                 wall_to_ground(k, path, road.z(np.array([v[0] for v in path])) + (-1.25 if river else -0.03), site)
+        ramp = shapely.box(min(f * END, far), -4.2, max(f * END, far), 4.2)
         if k.lod < 2:
             with k.use("concrete"):
                 k.box(1.0, 8.4, 0.25, f * (END - 0.7), 0, float(road.z(f * END)) - 1.45)
             with k.use("asphalt"):
-                drape(k, shapely.box(*sorted((f * END, far))[:1], -4.2, sorted((f * END, far))[1], 4.2).difference(laid), road, -0.03)
+                drape(k, ramp.difference(laid), road, -0.03)
+            with k.use("under"):
+                drape(k, ramp, road, -BELOW - 0.02)
     for q in (-36.0, 0.0, 36.0):
         z = float(road.z(q))
         with k.use("glass"):

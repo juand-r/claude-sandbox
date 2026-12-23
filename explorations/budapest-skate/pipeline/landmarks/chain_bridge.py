@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.kit import _earcut, preview  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, coarse_light, FOOTWAY, WATER, Road, bar, bars, battered, bulbs, drape, land, loft, nose, scaled, skirt, strips, veil, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, coarse_light, beside, FOOTWAY, WATER, Road, bar, bars, battered, bulbs, drape, land, loft, nose, scaled, skirt, strips, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 263.20, 120.87, 164.2
 site = Site(E, N, FRONT)
@@ -60,6 +60,9 @@ def road_line():
 
 
 road = road_line()
+# middle lines of the two footways, which the map shows as decks of their own (the loops around the towers left out)
+WALKS = [[(-225.1, -13.2), (-219.7, -9.7), (-212.7, -7.2), (-206.5, -6.1), (-109.3, -6.4), (103.1, -6.3), (198.0, -6.5), (217.6, -7.4), (225.1, -9.2), (228.4, -11.1)],
+         [(-227.5, 13.9), (-217.4, 7.7), (-212.3, 6.3), (-205.5, 5.7), (-109.4, 6.1), (103.0, 6.4), (210.2, 6.7), (221.7, 7.6), (228.3, 10.5)]]
 
 
 def chain_z(x):
@@ -711,8 +714,8 @@ def main(argv):
         lod = int(argv[2]) if len(argv) > 2 else 0
         preview(build, argv[1], lod=lod)
         return
-    coarse_light(3.0, 16.0, 0.16, 3)
-    export("chain_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), replaces=["w197110387", "w197110388"], deck=[road.deck()],
+    coarse_light(6.0, 18.0, 0.2, 1)
+    export("chain_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), replaces=["w197110387", "w197110388"], deck=[road.deck(), *[beside(road.deck(), w) for w in WALKS]],
            info={"name": "Szechenyi Chain Bridge", "local": "Széchenyi lánchíd", "year": 1849, "by": "William Tierney Clark, Adam Clark"})
 
 

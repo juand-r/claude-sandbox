@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export, rect  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, coarse_light, FOOTWAY, WATER, Road, bar, bars, battered, bulbs, crook, crossbeams, drape, laced, land, lantern4, loft, nose, rings, scaled, sheets, strips, veil, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, coarse_light, beside, FOOTWAY, WATER, Road, bar, bars, battered, bulbs, crook, crossbeams, drape, laced, land, lantern4, loft, nose, rings, scaled, sheets, strips, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 1109.12, -1352.91, 142.7
 site = Site(E, N, FRONT)
@@ -505,5 +505,6 @@ def build(k):
 
 if __name__ == "__main__":
     coarse_light()
-    export("liberty_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), replaces=["w197315955", "w197315956", "w418480134", "r11327021"], deck=[road.deck()],
+    export("liberty_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), replaces=["w197315955", "w197315956", "w418480134", "r11327021"], deck=[road.deck(), *[beside(road.deck(), [(-168, y), (168, y)]) for y in (-8.1, 7.9)]],        # the map shows the footways as decks of their own
+          
            info={"name": "Liberty Bridge", "local": "Szabadság híd", "year": 1896, "by": "János Feketeházy, Virgil Nagy"})

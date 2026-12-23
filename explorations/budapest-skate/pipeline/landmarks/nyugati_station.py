@@ -971,17 +971,18 @@ def build(k):
         k.flood(x, -84, 5.0, 60)
     if k.lod == 2:
         return far(k)
-    with k.at(AX):
-        for _ in k.mirrored("x"):
-            pavilion(k)
-    hall_front(k)
-    canopy(k)
-    hall_roof(k)
-    trusses(k)
-    hall_walls(k)
+    with s8.coarse(k):
+        with k.at(AX):
+            for _ in k.mirrored("x"):
+                pavilion(k)
+        hall_front(k)
+        canopy(k)
+        hall_roof(k)
+        trusses(k)
+        hall_walls(k)
+        wings(k)
     ground_floor(k)
     furniture(k)
-    wings(k)
 
 
 if __name__ == "__main__":
