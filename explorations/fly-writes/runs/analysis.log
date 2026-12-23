@@ -1,0 +1,152 @@
+== 21:10 analysis.py perdoc runs/fly runs/fly/ckpt_2000.pt
+wrote results/analysis/perdoc_fly_2000.json {'story': np.float64(2.966), 'math': np.float64(2.686), 'code': np.float64(1.113), 'logic': np.float64(1.79)}
+== 21:11 analysis.py strengths runs/fly runs/fly/ckpt_2000.pt
+{
+ "step": 2000,
+ "corr_log_count_vs_log_strength": 0.18676899105665637,
+ "corr_start_vs_now": 0.9996614959413813,
+ "change_quantiles": {
+  "0.01": -0.08504457026720047,
+  "0.1": -0.0025110244750976562,
+  "0.5": 0.0,
+  "0.9": 0.002609729766845703,
+  "0.99": 0.12902674078941345
+ },
+ "share_changed_2x": 0.0003573395128999564,
+ "bias_quantiles": {
+  "0.01": -0.06424260884523392,
+  "0.5": -0.0008838017820380628,
+  "0.99": 0.05043645575642586
+ },
+ "leak_quantiles": {
+  "0.01": 0.3544636368751526,
+  "0.5": 0.5,
+  "0.99": 0.6633704304695129
+ }
+}
+== 21:11 analysis.py activity runs/fly runs/fly/ckpt_2000.pt 8
+optic lobe           78370 neurons  active   8.8%  mean rate 0.003
+central brain        32388 neurons  active  30.3%  mean rate 0.017
+sensory              16981 neurons  active  15.7%  mean rate 0.021
+visual projection     7665 neurons  active   8.0%  mean rate 0.002
+ascending             2362 neurons  active   2.2%  mean rate 0.001
+descending            1303 neurons  active   0.1%  mean rate 0.000
+motor                  106 neurons  active   0.9%  mean rate 0.000
+endocrine               80 neurons  active  10.0%  mean rate 0.002
+== 21:11 analysis.py ablate runs/fly runs/fly/ckpt_2000.pt 32
+intact {'story': np.float64(3.019), 'math': np.float64(2.651), 'code': np.float64(1.121), 'logic': np.float64(1.753)}
+Kenyon cells                                              5177 neurons {'story': np.float64(0.058), 'math': np.float64(0.011), 'code': np.float64(0.059), 'logic': np.float64(0.061)}
+mushroom body output and dopamine                          431 neurons {'story': np.float64(0.075), 'math': np.float64(0.019), 'code': np.float64(0.073), 'logic': np.float64(0.074)}
+antennal lobe projection neurons                           685 neurons {'story': np.float64(15.265), 'math': np.float64(9.605), 'code': np.float64(20.577), 'logic': np.float64(16.877)}
+antennal lobe local neurons                                427 neurons {'story': np.float64(3.607), 'math': np.float64(14.972), 'code': np.float64(6.627), 'logic': np.float64(4.622)}
+lateral horn                                               556 neurons {'story': np.float64(1.883), 'math': np.float64(1.078), 'code': np.float64(3.985), 'logic': np.float64(3.554)}
+central complex                                           2869 neurons {'story': np.float64(0.002), 'math': np.float64(0.005), 'code': np.float64(0.005), 'logic': np.float64(0.003)}
+other central brain                                      22053 neurons {'story': np.float64(10.02), 'math': np.float64(5.063), 'code': np.float64(12.696), 'logic': np.float64(11.978)}
+visual system                                            86035 neurons {'story': np.float64(0.223), 'math': np.float64(0.12), 'code': np.float64(0.117), 'logic': np.float64(0.252)}
+ascending                                                 2362 neurons {'story': np.float64(0.177), 'math': np.float64(0.204), 'code': np.float64(0.153), 'logic': np.float64(0.29)}
+random central neurons, as many as antennal lobe projection neurons    685 neurons {'story': np.float64(0.066), 'math': np.float64(0.292), 'code': np.float64(0.388), 'logic': np.float64(0.123)}
+random central neurons, as many as central complex        2869 neurons {'story': np.float64(2.185), 'math': np.float64(0.876), 'code': np.float64(5.31), 'logic': np.float64(3.003)}
+== 21:15 analysis.py answers runs/fly runs/fly/ckpt_2000.pt
+wrote results/analysis/answers_fly_2000.json {'math': 0.01171875, 'logic': 0.0, 'code_runs': 0.0, 'code_correct': 0.0}
+== 21:15 analysis.py breakdown results/analysis/answers_fly_2000.json
+{
+ "step": 2000,
+ "sums": {
+  "all": {
+   "exact": 0.012,
+   "len": 0.512,
+   "last": 0.117,
+   "first": 0.398
+  },
+  "by_op": {
+   "exact": {
+    "*": 0.034,
+    "+": 0.008,
+    "-": 0.0
+   },
+   "last": {
+    "*": 0.31,
+    "+": 0.061,
+    "-": 0.061
+   }
+  },
+  "n_by_op": {
+   "+": 132,
+   "-": 66,
+   "*": 58
+  },
+  "baseline_best_constant": {
+   "last": 0.176,
+   "first": 0.422,
+   "len": 0.641
+  }
+ },
+ "puzzle_baselines": {
+  "order_always_first_name": 0.232,
+  "order_always_last_name": 0.451,
+  "order_random_name": 0.333,
+  "syllogism_majority_answer": 0.421
+ },
+ "puzzles": {
+  "by_kind": {
+   "exact": {
+    "order": 0.0,
+    "syllogism": 0.0
+   },
+   "well_formed": {
+    "order": 0.049,
+    "syllogism": 0.0
+   }
+  },
+  "n_by_kind": {
+   "order": 142,
+   "syllogism": 114
+  },
+  "syllogism_answers": {
+   "Unknowt th": 110,
+   "Uman. Is T": 2,
+   "Umk. Is Zo": 2
+  },
+  "syllogism_truth": {
+   "Unknown": 48,
+   "No": 33,
+   "Yes": 33
+  }
+ },
+ "sums_strict": {
+  "all": {
+   "n": 256,
+   "exact": 0.012
+  },
+  "no_twin": {
+   "n": 86,
+   "exact": 0.023
+  },
+  "no_identity": {
+   "n": 229,
+   "exact": 0.004
+  },
+  "no_twin_no_identity": {
+   "n": 83,
+   "exact": 0.0
+  },
+  "identity_rule_baseline": 0.105,
+  "identity_rule_baseline_no_twin": 0.035,
+  "distinct": {
+   "n": 205,
+   "exact": 0.01
+  },
+  "products_distinct": 13,
+  "products": 58
+ },
+ "code": {
+  "has_return": 1.0,
+  "math": 0.01171875,
+  "logic": 0.0,
+  "code_runs": 0.0,
+  "code_correct": 0.0,
+  "distinct_specs": 28,
+  "specs_right": [],
+  "most_common_spec_share": 0.109
+ }
+}

@@ -17,3 +17,5 @@ docs/*.out
 docs/*.blg
 docs/*.bbl
 docs/report.pdf
+# per-neuron mean rates written by analysis.py activity; nothing reads them (the .json summaries are committed)
+results/analysis/*.npy
