@@ -121,32 +121,26 @@ class Flat:
         return cap.astype(np.float32)
 
 
-class Schematic:
-    """Where the transistors of the parts come from. For the memory blocks also the names of
-    the pins. tests/tsim/drawn.py has another one, which takes them from the drawings."""
-    cell, ram, rom = staticmethod(fets), staticmethod(ram_block), staticmethod(rom_bank)
-
-
-def flatten(netlist, rom=(), tables=(), parts=Schematic):
+def flatten(netlist, rom=(), tables=()):
     """Returns (names, arrays) for a netlist as in section 7.2 and the two memory contents."""
     flat = Flat(netlist["nets"])
-    transistors_of = {kind: parts.cell(CELLS[kind]) for kind in {c[1] for c in netlist["cells"]}}
+    templates = {name: (c.pins, fets(c)) for name, c in CELLS.items()}
     for name, kind, pins, *_ in netlist["cells"]:
-        order = CELLS[kind].pins
+        order, transistors = templates[kind]
         assert len(order) == len(pins), f"{name} ({kind}) has {len(pins)} pins instead of {len(order)}"
-        flat.add(name, transistors_of[kind], dict(zip(order, pins)))
+        flat.add(name, transistors, dict(zip(order, pins)))
         np.add.at(flat.pins, pins, 1)
     for m in netlist["macros"]:
         name = m["name"]
         if m["kind"] == "ram":
             rows, cols = m.get("rows", RAM_ROWS), m.get("cols", RAM_COLS)      # the tests also use small ones
-            transistors, order = parts.ram(rows, cols)
+            transistors, order = ram_block(rows, cols)
             lengths = ram_wires(rows, cols)
         else:
             memory, bank = (tables, name[3:]) if name.startswith("tab") else (rom, name[3:])
             start = int(bank) * ROM_ROWS
             words = list(memory[start:start + ROM_ROWS])
-            transistors, order = parts.rom(words + [0] * (ROM_ROWS - len(words)))
+            transistors, order = rom_bank(words + [0] * (ROM_ROWS - len(words)))
             lengths = ROM_WIRES
         assert set(order) == set(m["pins"]), f"{name}: wrong pins {set(order) ^ set(m['pins'])}"
         flat.add_wires(flat.add(name, transistors, m["pins"]), lengths)

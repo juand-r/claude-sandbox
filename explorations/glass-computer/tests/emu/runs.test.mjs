@@ -103,16 +103,25 @@ test("a malformed run is refused", () => {
   for (const [cycles, keys, message] of refused) assert.throws(() => play(machine, { cycles, keys }), { name: "RangeError", message });
 });
 
-test("all recorded runs of the project", () => {
-  const folder = new URL("../runs/", import.meta.url);
-  const files = existsSync(folder) ? readdirSync(folder).filter(name => name.endsWith(".json")).sort() : [];
-  if (files.length === 0) console.log("there are no recorded runs in tests/runs yet");
-  for (const file of files) {
-    const run = JSON.parse(readFileSync(new URL(file, folder), "utf8"));
-    const image = new URL(`../../build/${run.program}.json`, import.meta.url);
-    assert.ok(existsSync(image), `${file} needs build/${run.program}.json, which has not been built`);
+const RUNS = new URL("../runs/", import.meta.url);
+const files = existsSync(RUNS) ? readdirSync(RUNS).filter(name => name.endsWith(".json")).sort() : [];
+
+for (const file of files) {
+  test(`recorded run ${file}`, () => {
+    const run = JSON.parse(readFileSync(new URL(file, RUNS), "utf8"));
+    const where = new URL(`../../build/${run.program}.json`, import.meta.url);
+    assert.ok(existsSync(where), `it needs build/${run.program}.json, which has not been built`);
+    const image = JSON.parse(readFileSync(where, "utf8"));
+    // game/record.mjs writes down the CRC-32 of program and tables, because a run ends
+    // differently in every version of a program, and that is no fault of the emulator.
+    if (run.image_crc32 !== undefined) {
+      assert.equal(crc32(Uint32Array.from(image.tables), crc32(Uint32Array.from(image.rom))), run.image_crc32,
+        `it was recorded with another version of ${run.program} than the one in build/. Compile the program and record the runs again`);
+    }
     const start = performance.now();
-    check(new Machine(JSON.parse(readFileSync(image, "utf8"))), run);
+    check(new Machine(image), run);
     console.log(`${file}: ${run.cycles} cycles, ${run.keys.length} key changes, ${(performance.now() - start).toFixed(0)} ms, final state as recorded`);
-  }
-});
+  });
+}
+
+if (files.length === 0) test("recorded runs", { skip: "there are none in tests/runs yet" });

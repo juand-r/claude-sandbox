@@ -15,7 +15,7 @@ the language of `docs/LANGUAGE.md`. Its text is printed on the chip, so it is wr
 |---|---|
 | `COLS`, `ROWS` | 10 and 18, the size of the board in squares |
 | `mode` | 0 title, 1 playing, 2 paused, 3 game over |
-| `flash` | more than 0 while full rows are being taken out: ticks until that is done. Then no piece falls, `board` is on its way, and the keys do nothing except start |
+| `flash` | 1 while full rows are being taken out, about a third of a second. Then no piece falls, and the keys do nothing except start. Take `board` as it is only when `flash` is 0 |
 | `board[row * 10 + column]` | 0 empty, else 1 + kind of the piece that settled there. Row 0 is the top |
 | `kind`, `turns` | the falling piece, 0 to 6, and its quarter turns, 0 to 3 |
 | `column`, `row` | the upper left corner of the piece's field of 4 by 4 squares. `column` can be negative |

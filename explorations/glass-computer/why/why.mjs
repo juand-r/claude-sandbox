@@ -17,15 +17,16 @@
 import { BEFORE } from "./graph.mjs";
 import { FIRST_CYCLE } from "./history.mjs";
 import { LINE_BYTES, momentOf, targetOf, without } from "./moment.mjs";
-import { causesOf, isEnd, linksOf, Search } from "./search.mjs";
-import { EMPTY, Steps } from "./steps.mjs";
+import { causesOf, COST, isCause, isEnd, linksOf, Search } from "./search.mjs";
+import { EMPTY, Steps, tickOf } from "./steps.mjs";
 import { Words } from "./words.mjs";
 
 export { checkStep } from "./check.mjs";
 export { History, presses } from "./history.mjs";
 export { screenOf } from "./moment.mjs";
 
-const LIMIT = 12;                                // a way to a key press may cost so much (search.mjs has the prices)
+const MOST_STEPS = 7;                            // a longer way to a key press is not told
+const LIMIT = 24;                                // nor one that costs more than this (search.mjs has the prices)
 const MOST_PRESSES = 24;                         // so many of the key presses before the store are tried out, and before the question
 const NEAR = 3;                                  // others may cost so much more than the cheapest way
 const MOST_IN_PAIRS = 6;                         // so many presses that are not needed alone are tried out in pairs
@@ -90,24 +91,37 @@ class Explanation {
   }
 
   changed(story, id, repeats) {
-    const parts = this.partsOf(id), { way, isNeeded, either } = this.mainWay(Object.values(parts).flat(), this.graph.cycle(id));
+    const parts = this.partsOf(id), { way, isNeeded, either } = this.mainWay(id, Object.values(parts).flat());
     const main = linksOf(way)[0].part;
     story.steps = this.tell(id, repeats, way);
     story.answer = this.newWords().answer(story.steps.at(-1), { isNeeded, either });
     Object.assign(story, { isNeeded, either });
+    const { branches } = story, branch = (part, links) => ({ title: TITLES[part], part, steps: this.tell(id, repeats, new Search(this.causes, withPart(links, part)).to(isEnd)) });
     for (const [part, links] of Object.entries(parts)) {
       // That something was done at this moment is a question of its own only if nothing else can be asked.
-      if (part === main || links.length === 0 || (part === "time" && this.isPixel && story.branches.length > 0)) continue;
-      const steps = this.tell(id, repeats, new Search(this.causes, links).to(isEnd));
-      if (!isSameEnd(steps, story.steps)) story.branches.push({ title: TITLES[part], part, steps });
+      if (part === main || links.length === 0 || (part === "time" && this.isPixel && branches.length > 0)) continue;
+      const other = branch(part, links), last = other.steps.at(-1), above = branches.at(-1);
+      if ((part === "place" && last.loop) || isSameEnd(other.steps, story.steps)) continue;
+      // One statement often says both the column and the row, as in paint(3, 4).
+      if (part === "row" && last.isConstant && above?.part === "column" && isSameEnd(above.steps, other.steps)) branches.splice(-1, 1, branch("place", links));
+      else branches.push(other);
     }
     return story;
   }
 
   tell(store, repeats, way) {
     const steps = new Steps(this.history, this.causes).along(store, linksOf(way));
-    Object.assign(steps[0], { repeats }, this.isPixel ? { kind: "paint", place: { pixel: [this.subject.x, this.subject.y] } } : {});
+    Object.assign(steps[0], { repeats }, this.isPixel ? { kind: "paint", by: this.painterOf(store), place: { pixel: [this.subject.x, this.subject.y] } } : {});
     return this.newWords().tell(steps);
+  }
+
+  /** The function that painted. If all that its caller does is to paint, it is the caller, and
+   *  so on: the one that paints a whole piece says more than the one that paints a square. */
+  painterOf(store) {
+    const { graph, program } = this, functionOf = id => program.fn[graph.at(id)];
+    let f = functionOf(store);
+    for (let call = graph.callOf(store); call !== null && program.paints[functionOf(call)]; call = graph.callOf(call)) f = functionOf(call);
+    return program.functions[f].name;
   }
 
   // ---- which way
@@ -126,30 +140,47 @@ class Explanation {
       return { value: withPart(value, "value"), time: withPart([causes.ran(instance)], "time") };
     }
     const parts = { column: [], row: [], place: [], colour: [], time: withPart([causes.ran(instance)], "time") };
-    const mask = causes.moved(target.mask, target.address, store);
-    const open = graph.reads(instance, [{ id: store, place: true }]).map(use => ({ use, factor: use.factor, isColour: false, via: [] }));
-    open.push(...graph.reads(instance, [{ id: store, mask }]).map(use => ({ use, factor: null, isColour: true, via: [] })));
+    const mask = causes.moved(target.mask, target.address, store), around = this.testsAround(instance);
+    const open = graph.reads(instance, [{ id: store, place: true }]).map(use => ({ use, factor: use.factor, isColour: false, extra: 0, isStarter: false, via: [] }));
+    open.push(...graph.reads(instance, [{ id: store, mask }]).map(use => ({ use, factor: null, isColour: true, extra: 0, isStarter: false, via: [] })));
     while (open.length > 0) {
-      const { use, factor, isColour, via } = open.shift();
-      const inner = this.behindLocal(use);
-      if (inner) {
-        for (const u of inner.uses) open.push({ use: u, factor: factor === null || u.factor === null ? null : Math.imul(factor, u.factor), isColour, via: [...via, inner.node] });
+      const { use, factor, isColour, extra, isStarter, via } = open.shift(), local = this.localOf(use), isIndex = use.role === "index";
+      const part = isColour ? "colour" : factor === null ? "place" : factor % LINE_BYTES === 0 ? "row" : Math.abs(factor) < LINE_BYTES ? "column" : "place";
+      const add = links => parts[part].push(...withPart(links.map(link => ({ ...link, cost: link.cost + extra, via })), part));
+      if (local === null) {
+        add(causes.behind(use));
         continue;
       }
-      const part = isColour ? "colour" : factor === null ? "place" : factor % LINE_BYTES === 0 ? "row" : Math.abs(factor) < LINE_BYTES ? "column" : "place";
-      parts[part].push(...withPart(causes.behind(use).map(link => ({ ...link, cost: link.cost + LOCAL * via.length, via })), part));
+      const uses = graph.reads(graph.instanceOf(local.id), [local]), isMove = uses.some(({ name }) => name !== null && name === use.name);
+      const inner = { extra: extra + LOCAL + (isIndex ? COST.index : 0), isStarter: isStarter || isIndex || isMove, via: [...via, local] };
+      for (const u of uses) open.push({ ...inner, use: u, factor: factor === null || u.factor === null ? null : Math.imul(factor, u.factor), isColour });
+      // A number is no reason if it only helped to find an element, or if a variable began with it and then changed.
+      if (uses.length === 0) add([{ role: "constant", cost: isStarter ? COST.table : COST.constant, use, node: { kind: "constant", id: local.id } }]);
+      // Which value it got may also depend on tests. Those that let the store run are no news: they belong to the moment.
+      add(causes.reasonsToRun(graph.instanceOf(local.id)).filter(({ role, node }) => role === "if" && !around.has(node.instance)));
     }
     for (const [part, links] of Object.entries(parts)) for (const link of links) link.cost += weights[part];
     return parts;
   }
 
-  /** What a local variable was worked out from, or null if a use is about something else. */
-  behindLocal({ role, from, symbol, mask }) {
-    const { graph, causes, program } = this;
-    if (role === "index" || from < 0 || symbol || causes.isStart(from)) return null;
-    if (program.statements[graph.statement(from)]?.kind === "for") return null;
-    const node = { kind: "write", id: from, mask }, uses = graph.reads(graph.instanceOf(from), [node]);
-    return uses.length > 0 ? { node, uses } : null;
+  /** The node of the statement that gave a local variable its value in the same tick, or null
+   *  if a use is about something else. */
+  localOf(use) {
+    const { graph, causes, program } = this, { from, symbol, reader } = use;
+    if (from < 0 || symbol || causes.isStart(from) || program.statements[graph.statement(from)]?.kind === "for") return null;
+    return tickOf(graph.cycle(from)) < tickOf(graph.cycle(reader)) ? null : { kind: "write", id: from, mask: causes.asked(use) };
+  }
+
+  /** The tests that decided that a statement ran: those of its function, of the one that
+   *  called this, and so on. */
+  testsAround(instance) {
+    const { graph } = this, tests = new Set();
+    for (let at = instance; at !== null;) {
+      for (const branch of graph.openBranches(at)) tests.add(graph.instanceOf(branch));
+      const call = graph.callOf(at);
+      at = call === null ? null : graph.instanceOf(call);
+    }
+    return tests;
   }
 
   /** The way that is told first: { way, isNeeded, either }. It leads to the most recent press
@@ -157,13 +188,13 @@ class Explanation {
    *  cheapest way to any end. isNeeded: is the press at its end needed? null if the end is no
    *  press, or if nothing could be tried out. either: a second press, if one of the two would
    *  have been enough. */
-  mainWay(links, changed) {
-    const isKey = ({ kind }) => kind === "key", pressOf = way => way.link.node.press;
-    const search = new Search(this.causes, links), cheapest = search.to(isEnd);
+  mainWay(store, links) {
+    const isKey = ({ kind }) => kind === "key", pressOf = way => way.link.node.press, changed = this.graph.cycle(store);
+    const search = new Search(this.causes, links), cheapest = search.to(isCause) ?? search.to(isEnd);
     if (this.isInWork) return { way: search.to(isKey, LIMIT) ?? cheapest, isNeeded: null, either: null };
     const earlier = this.causes.presses.filter(p => p.down < changed).slice(-MOST_PRESSES).reverse();
     const needed = earlier.find(press => this.isNeeded([press])), way = needed && search.to(node => isKey(node) && node.press === needed, LIMIT);
-    if (way) return { way, isNeeded: true, either: null };
+    if (way && new Steps(this.history, this.causes).along(store, linksOf(way)).length <= MOST_STEPS) return { way, isNeeded: true, either: null };
     // Others that are close.
     const ways = search.all(isKey, cheapest.cost + NEAR).sort((a, b) => pressOf(b).down - pressOf(a).down);
     const other = ways.find(way => this.isNeeded([pressOf(way)]));

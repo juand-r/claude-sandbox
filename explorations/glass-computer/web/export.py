@@ -131,6 +131,8 @@ def main(folder, cells_from):
     if fillers:
         for layer, *box, node in fill(placement["fill"], {t: (w, without_rails(w, s)) for t, (w, s) in fillers.items()}, row_h):
             rects[layer].append((*box, {GND: 0, VDD: 1, None: chipfile.NO_NET}[node]))
+        for layer, *box in load("letters.json")["rects"]:      # GLASS 2026 in metal 5, see layout/chip.py
+            rects[layer].append((*box, chipfile.NO_NET))
 
     rom, ram = abstract["macros"]["rom"], abstract["macros"]["ram"]
     macros = []

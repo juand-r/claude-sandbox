@@ -14,7 +14,7 @@ import { cost, most } from "./cost.mjs";
 
 // Bounds for one frame, at any place and zoom. Layers: how often a pixel is painted, on the
 // average over the window.
-const BUDGET = { "1400 900": { draws: 200, instances: 300000, layers: 14 }, "2560 1440": { draws: 250, instances: 600000, layers: 14 } };
+const BUDGET = { "1400 900": { draws: 200, instances: 300000, layers: 15 }, "2560 1440": { draws: 300, instances: 600000, layers: 15 } };
 const which = process.env.DATA ?? "standin", read = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
 const SMALL = { which, width: 700, height: 450 };
 
@@ -80,10 +80,10 @@ test("one open page", async (t) => {
     assert.deepEqual([during, afterwards], [{ on: false, keys: 1, scroll: 0 }, 0]);
   });
 
-  await t.test("a click names the pixel, the card can be closed with Escape", async () => {
-    const at = await p.page.evaluate(() => { const { camera, places } = glass; Object.assign(camera, camera.viewOf(places.screen, 0.1)); const [a, b, c, d] = places.pixel(33, 70); return camera.toScreen((a + c) / 2, (b + d) / 2); });
+  await t.test("a click names the thing under the pointer, the card can be closed with Escape", async () => {
+    const at = await p.page.evaluate(() => { const { camera, places } = glass; Object.assign(camera, camera.viewOf(places.resolve({ pad: "key[4]" }), 0.3)); return camera.toScreen(camera.x, camera.y); });
     await p.page.mouse.click(...at);
-    assert.equal(await p.page.locator("#card h2").textContent(), "Pixel 33, 70");
+    assert.equal(await p.page.locator("#card h2").textContent(), "Key: drop");
     await p.page.keyboard.press("Escape");
     assert.equal(await p.page.locator("#card").isHidden(), true);
   });
@@ -181,8 +181,8 @@ test("one open page", async (t) => {
   });
 
   await t.test("a changed program can be put into the chip while the page is open", async () => {
-    const image = compile(read("../standin/blocks.pane").replace("const ROWS = 18 ", "const ROWS = 15 ").replace("column = 3", "column = 5 - 1"), { name: "changed" });
-    const found = await p.page.evaluate((image) => {
+    const line = "column -= 1 + 0", source = read("../../game/blocks.pane"), image = compile(source.replace("column -= 1 ", `${line} `), { name: "changed" });
+    const found = await p.page.evaluate(([image, line]) => {
       const { machine, labels, renderer, places, demo } = glass, { gl, romTexture } = renderer, fb = gl.createFramebuffer(), px = new Uint8Array(4 * 256 * 768);
       glass.loadProgram(image);
       glass.speed(1048576);
@@ -196,8 +196,8 @@ test("one open page", async (t) => {
       let wrong = 0;
       for (let i = 0; i < 4096; i++) for (let k = 0; k < 32; k++) wrong += (px[4 * (((i >> 11) * 256 + (i & 255)) * 256 + ((i >> 8) & 7) * 32 + k)] > 0) !== !!((image.rom[i] >>> k) & 1);
       const { halted, fault } = machine.engine.state;
-      return { wrong, halted, fault, demo: demo.on, line: labels.lines.some((l) => l.text.trim() === "column = 5 - 1"), rows: places.program.rom.length, lit: machine.engine.ram.subarray(0, 1152).some(Boolean) };
-    }, image);
+      return { wrong, halted, fault, demo: demo.on, line: labels.lines.some((l) => l.text.trim().startsWith(line)), rows: places.program.rom.length, lit: machine.engine.ram.subarray(0, 1152).some(Boolean) };
+    }, [image, line]);
     assert.deepEqual(found, { wrong: 0, halted: 0, fault: 0, demo: false, line: true, rows: image.rom.length, lit: true });
   });
 
@@ -237,7 +237,7 @@ test("one open page", async (t) => {
 test("the bundled page needs nothing from outside and no eval", async () => {
   const folder = mkdtempSync(join(tmpdir(), "glass-page-"));
   writeFileSync(join(folder, "index.html"), build(which));
-  const policy = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; font-src data:; img-src data:";
+  const policy = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; font-src data:; img-src data:";
   const p = await open({ ...SMALL, folder, query: "", headers: { "content-security-policy": policy } });
   await p.page.waitForFunction(() => document.body.dataset.slow || !document.getElementById("error").hidden, null, { timeout: 60000 });
   const { errors, requests } = p;

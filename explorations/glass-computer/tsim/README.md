@@ -192,7 +192,10 @@ than is needed: the slowest half cycle we have seen takes @@CRIT ns, and it has 
   happens. This would matter, so every floating net that something relies on is reported.
   On our chip there is none: all runs had 0 reports.
 - Slopes. A gate acts when its input has arrived, all at once.
-- Wires have capacitance but no resistance, and neighbours do not disturb each other.
+- Wires have capacitance but no resistance, and neighbours do not disturb each other. So
+  all flip-flops on one clock wire see the clock at the same moment. On silicon the far end
+  sees it later, and if it is much later, a flip-flop misses the old value of the one before
+  it. "Wrong delays" below shows how much room there is.
 - Pulses shorter than the delay of a gate vanish completely. In reality a small bump
   remains.
 - The supplies are perfect, nothing leaks, nothing gets warm. The current that flows all
@@ -278,7 +281,12 @@ output.
 wires are estimates: from the size of the memory blocks, and for all other nets 100 lambda
 plus 100 for every connection.
 
-A netlist extracted from the layout can take its place if it follows these points:
+The netlist of the drawn chip comes from `layout/extract.py`, which finds the transistors
+and the capacitances in the finished drawing:
+
+    .venv/bin/python tsim/lockstep.py PROGRAM.json --run RUN.json --netlist build/extracted.tnet
+
+A netlist from anywhere else will also do if it follows these points:
 
 - Every net that works a gate has the name it has in the schematic: `<net>`,
   `<cell>.<node>` or `<block>.<node>`. `lockstep.py` checks this before it starts. Nets
@@ -314,13 +322,87 @@ state of G, which it must find complete and settled. So a long run can be cut in
 that are checked separately: `--part 3/8` checks the third of eight pieces. `--path`
 prints how the signal travelled in the slowest cycle.
 
+A recording can only be played on the program with which it was made, and the program makes
+sure of that. A run up to the last cycle must also end in the state that was recorded. That
+state comes from the emulator, which knows nothing of gates and transistors.
+
 Most of the time only nets are compared that have changed since the last cycle, in G or in
 T, because only those can have become different. All nets are compared every 4096 cycles.
 A test makes sure that this finds the same as comparing everything always.
 
 ## Results
 
-@@RESULTS
+### Do the two engines agree?
+
+Yes, in everything we ran:
+
+| what ran | transistors from | cycles |
+|---|---|---|
+| 38 RISC-V tests and 11 other programs, the game among them (`images.py`) | schematic | 282,951 |
+| every RAM cell, random programs, single instructions in random states (`many.py @@ARGS`) | schematic | @@MANY |
+| the shortest recorded game, 1.4 seconds of play, complete | schematic | @@SHORT |
+| 192 moments of 1/64 second each, picked at random from two minutes of play | drawing | @@SAMPLE |
+
+In each of these cycles all compared nets had the value that engine G gave them. There was
+no fight, no floating net, and no change that came too late.
+
+The drawing in the last line was a first complete one: placed, routed, drawn, and extracted
+with `layout/extract.py`. When the program or the layout changes, this has to be done again.
+
+### How long does a cycle take?
+
+The clock is slow, 1,048,576 cycles per second. Each half of a cycle has 477 ns. The chip
+needs far less. The longest times we have seen:
+
+| transistors from | clock high | clock low |
+|---|---|---|
+| schematic | 27.7 ns | 8.7 ns |
+| drawing | @@HIGH ns | @@LOW ns |
+
+There are three long ways through the chip.
+
+The longest way for a result goes through nearly everything, in the first half of the cycle.
+A branch compares two numbers. The clock rises, the program counter changes, a row of the
+program memory closes and its lines rise (15 ns, because only a weak transistor pulls them
+up), the instruction selects a register, a line of the register file rises, and then a carry
+runs through the adder from bit to bit. The comparison is ready, the branch is taken, and the
+next address goes to the input of the program counter. On the drawn chip this chain has 97
+events, one after the other, and takes 33.4 ns.
+
+The other long wait in this half is no computation at all. After the RAM was read, its column
+lines have to rise again. A long line and a weak transistor need 18 ns for that, and the parts
+behind the RAM follow the line back. In the schematic, where the wires between the gates are
+estimated too short, this is the longest time.
+
+In the second half the RAM works. The longest way is a load: a row line rises, a cell pulls its
+column line low, and the value goes through the load unit to the lines of the register file.
+If a single byte is loaded, its sign is copied to the upper bits, which takes longest.
+
+`tsim/lockstep.py` with `--path` prints such a way event by event.
+
+### Wrong delays
+
+The capacitances are estimates. So we made each of them wrong by a random factor and ran random
+programs again. With factors between 1/2 and 2 the chip worked in 8 of 8 trials, and needed up
+to 50.7 ns. With factors between 1/2.5 and 2.5 it failed in 2 of 8. It was not too slow then.
+In both cases a flip-flop took over a value too early, because its clock wire had become slow and
+the wire that brings the value quick. The test suite repeats two of the trials with factors up
+to 2.
+
+### Speed
+
+One core at 2.3 GHz, processor time, whole chip with the game in it (391,479 transistors,
+118,163 nets). Loading takes 21 ms and 39 MB, setting a state 3 ms.
+
+| cycles per second | at work | asleep |
+|---|---|---|
+| engine T | 7,000 to 7,500 | 78,700 |
+| with the event log | 4,400 to 5,000 | 51,200 |
+| next to engine G, everything compared | 4,800 to 6,700 | 71,900 |
+| WebAssembly in node | 6,500 | 62,700 |
+| events per cycle | 2,400 to 2,700 | 405 |
+
+The game works in about 5 of 100 cycles and sleeps in the others.
 
 ## Tests
 
@@ -331,7 +413,6 @@ A test makes sure that this finds the same as comparing everything always.
 | `test_t_memory.py` | wrong memory blocks: RAM, program memory and register file at full size, against arrays |
 | `test_t_timing.py` | wrong sums and wrong times: a 32 bit adder, the carry from bit to bit, short pulses, a ring oscillator, and an inverter worked out by hand |
 | `test_t_errors.py` | problems that stay unnoticed: netlists broken on purpose must be reported, with the right net |
-| `test_t_drawings.py` | a wrong drawing: the checks of the cells and memory blocks again, with the transistors that are extracted from the shapes in `layout/` |
 | `test_t_interface.py` | a wrong log, file format or clock cycle, and any difference between native and WebAssembly |
 | `test_t_lockstep.py` | any difference from engine G on the whole chip: random programs, all memory cells, 1000 single instructions in random states, delays off by up to a factor of 2, a netlist as from a layout. Planted faults must be found, and in the right place |
 
@@ -339,13 +420,12 @@ By hand, because they take longer:
 
     .venv/bin/python tests/tsim/images.py                          every program in build/
     .venv/bin/python tests/tsim/many.py SEED PROGRAMS FUZZES       more random programs
-    .venv/bin/python tests/tsim/drawn.py PROGRAM.json              the chip made of drawn cells and blocks
-    .venv/bin/python tests/tsim/speed.py PROGRAM.json              cycles per second
+    .venv/bin/python tests/tsim/speed.py PROGRAM.json [RUN.json]   cycles per second
     .venv/bin/python tests/tsim/mutation.py                        do the tests notice bugs?
     .venv/bin/python tests/tsim/spice.py cmos25_level49.txt        comparison with ngspice
 
-`mutation.py` plants 35 bugs in a copy of the code, one at a time, and runs the tests: 26 in
-`tsim.c`, 5 in `lockstep.c` and 4 in the Python files. The tests notice all 35. The random
+`mutation.py` plants 37 bugs in a copy of the code, one at a time, and runs the tests: 26 in
+`tsim.c`, 5 in `lockstep.c` and 6 in the Python files. The tests notice all 37. The random
 networks run first and notice 21 of them. In an earlier round two bugs were missed. Both were
 in the comparison with engine G, which then looked at the changes in one of the two engines
 only. The test in which a pad changes in one engine alone was written for them.

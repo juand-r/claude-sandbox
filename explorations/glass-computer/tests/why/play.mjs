@@ -15,7 +15,7 @@ export function program(file) {
 }
 
 /** The games to test with: the small one of this folder, and the real one as soon as it is
- *  there. The environment can name others: GAMES=web/standin/blocks.pane */
+ *  there. The environment can name others: GAMES=tests/why/title.pane,game/blocks.pane */
 export const GAMES = process.env.GAMES?.split(",") ?? ["tests/why/squares.pane", "game/blocks.pane"].filter(file => existsSync(join(ROOT, file)));
 
 /** Uniform numbers below one from a fixed start, so that runs can be repeated. */

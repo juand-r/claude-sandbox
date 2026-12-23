@@ -232,8 +232,14 @@ def make(netlist, abstract):
     bottom_rows += max(0, room_below(ram) + up(ram["h"]) - height) // row_h      # the RAM is taller: more room at the bottom
 
     add_rows(bottom_rows, None)
-    for r in rows:
-        r["areas"].append([x0 + inset, tables_x[0] - gap + inset, "memctl"])
+    # The RAM control: a block beside the pins of the RAM, as high as its gates need.
+    ctl_x = [x0 + inset, tables_x[0] - gap + inset]
+    ctl_rows = min(count("memctl", ctl_x[1] - ctl_x[0]), bottom_rows)
+    heights = [y for p, points in ram["pins"].items() if p not in ("vdd", "gnd") for _, _, y in points]
+    middle = (margin + room_below(ram) + sum(heights) / len(heights) - rows[0]["y"]) / row_h
+    first = min(max(round(middle - ctl_rows / 2), 0), bottom_rows - ctl_rows)
+    for r in rows[first:first + ctl_rows]:
+        r["areas"].append([*ctl_x, "memctl"])
     for i, name in enumerate(tables):
         macros[name] = [tables_x[0] + i * pitch + inset, margin, PINS_ABOVE]
     for r in rows[:table_rows]:                     # no rows where the tables stand

@@ -300,23 +300,25 @@ export class Renderer {
     if (cellsFar > 0) this.drawRects(this.cellBuffer, [[0, chip.cells.count]], view, { low: CELL_LOW, high: CELL_HIGH, alpha: 0.8 * cellsFar, film: FILM.logic });
 
     const margin = TILE / 2, ranges = (layer, tiny) => this.tileRanges(layer, x0 - margin, y0 - margin, x1 + margin, y1 + margin, tiny);
-    const relief = fade(z, RELIEF_FROM, RELIEF_FROM * 2.2);
+    // The pictures of the memory cells have no relief. It comes when the cells themselves have taken over.
+    const relief = fade(z, RELIEF_FROM, RELIEF_FROM * 2.2), cellRelief = fade(z, CELLS_NEAR[1], 1.5 * CELLS_NEAR[1]);
     for (const layer of chip.layers) {
       const look = LAYERS[layer.name], alpha = look.alpha(z);
-      const near = visible.map(({ a, range }) => ({ a, range, alpha: look.alpha(z * a.focus) * fade(z, a.near[0], Math.sqrt(a.near[0] * a.near[1])), soft: look.soft(z * a.focus) * ratio, glass: look.glass(z * a.focus) })).filter((v) => v.alpha > 0.004 && v.a.shapes.layers[layer.name]);
+      const near = visible.map(({ a, range }) => ({ a, range, alpha: look.alpha(z * a.focus) * fade(z, a.near[0], Math.sqrt(a.near[0] * a.near[1])), soft: look.soft(z * a.focus) * ratio, glass: look.glass(z * a.focus), relief: cellRelief })).filter((v) => v.alpha > 0.004 && v.a.shapes.layers[layer.name]);
       if (alpha > 0.004 || near.length) {
-        const list = alpha > 0.004 ? ranges(layer, z > 0.5) : [], film = look.metal ? FILM.logic : null, own = { alpha, soft: look.soft(z) * ratio, glass: look.glass(z) };
-        // options: what is drawn, from how far out of focus and how glassy the layer is there
-        const pass = (options) => {
+        const list = alpha > 0.004 ? ranges(layer, z > 0.5) : [], film = look.metal ? FILM.logic : null, own = { alpha, soft: look.soft(z) * ratio, glass: look.glass(z), relief };
+        // options: what is drawn, from how far out of focus, how glassy and how raised the layer is there
+        const pass = (options, among = near) => {
           this.drawRects(this.rectBuffer, list, view, { low: look.low, high: look.high, alpha, ...options(own) });
-          for (const v of near) this.drawArray(v.a, layer.name, view, { cell0: v.range.cell0, cells: v.range.cells, alpha: v.alpha, ...options(v) });
+          for (const v of among) this.drawArray(v.a, layer.name, view, { cell0: v.range.cell0, cells: v.range.cells, alpha: v.alpha, ...options(v) });
         };
         if (relief > 0 && look.raise) {
           const px = Math.min(1.6, 0.5 + 0.07 * z) * ratio, drop = look.raise * Math.min(z, 14) * 0.22 * ratio;
-          pass(({ soft, glass }) => ({ tone: [0, 0, 0.7 * relief * (1 - 0.7 * glass)], shift: [drop * 0.7, -drop], soft: soft + drop * 0.6 }));
-          pass(({ soft, glass }) => ({ tone: [1.7, 0.015, relief * (1 - glass)], shift: [-px * 0.7, px], soft }));
+          const raised = cellRelief > 0 ? near : [];
+          pass(({ soft, glass, relief }) => ({ tone: [0, 0, 0.7 * relief * (1 - 0.7 * glass)], shift: [drop * 0.7, -drop], soft: soft + drop * 0.6 }), raised);
+          pass(({ soft, glass, relief }) => ({ tone: [1.7, 0.015, relief * (1 - glass)], shift: [-px * 0.7, px], soft }), raised);
         }
-        pass(({ soft, glass }) => ({ grow: 0.35 * relief, grain: (look.metal ? 0.22 : 0.12) * fade(z, 0.5, 2), glass, film, soft }));
+        pass(({ soft, glass, relief }) => ({ grow: 0.35 * relief, grain: (look.metal ? 0.22 : 0.12) * fade(z, 0.5, 2), glass, film, soft }));
       }
       if (layer.name === "poly") this.drawChannels(view, visible, ranges);
       if (layer.name === "m5") { this.drawPads(view, [x0, y0, x1, y1]); this.drawScreen(view, z); }

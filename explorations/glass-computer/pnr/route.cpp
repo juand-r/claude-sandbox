@@ -79,7 +79,9 @@ static long long expanded = 0;
 static inline float enter(const Node& p, int net) {
     if (p.own != FREE && p.own != net) return NEVER;
     if (p.occ && hard) return NEVER;
-    float c = hard ? 0 : p.hist + pres * p.occ;
+    // The past multiplies the present price. If it were only added, a high price would drown it,
+    // and two nets could fight for one point for fifty rounds.
+    float c = hard ? 0 : p.hist + pres * p.occ * (1 + p.hist);
     return p.own == net ? c : c + p.extra;
 }
 

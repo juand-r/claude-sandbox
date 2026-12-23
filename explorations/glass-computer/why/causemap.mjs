@@ -19,10 +19,21 @@ export const NOBODY = -1;
  *  cycle     when the pixels were compared: at the end of the tick of the question
  *  onProgress({ done, total, press, owner }) is called after every press. The work stops if
  *  it returns false. since: presses that began before this cycle do not count. */
-export function causeMap(history, cycle, onProgress = () => true, { since = 0 } = {}) {
+export function causeMap(history, cycle, onProgress = () => true, options = {}) {
+  const steps = causeSteps(history, cycle, options);
+  for (let step = steps.next(); ; step = steps.next()) {
+    if (step.done) return step.value;
+    if (onProgress(step.value) === false) return step.value.result;
+  }
+}
+
+/** The same press by press, for a worker that wants to look at its messages in between. Gives
+ *  { done, total, press, owner, result } after every press; result is what causeMap() would
+ *  return at this point. */
+export function* causeSteps(history, cycle, { since = 0 } = {}) {
   const moment = momentOf(history, cycle), all = presses(history).filter(p => p.down < cycle);
   const wanted = all.filter(p => p.down >= since).reverse(), unknown = [];
-  const owner = new Int16Array(moment.screen.length).fill(NOBODY);
+  const owner = new Int16Array(moment.screen.length).fill(NOBODY), result = { owner, presses: all, unknown, cycle: moment.cycle };
   let free = owner.length;                       // pixels without an owner
   for (const [k, press] of wanted.entries()) {
     const { failure, screen } = screenWithout(history, press, moment);
@@ -32,9 +43,10 @@ export function causeMap(history, cycle, onProgress = () => true, { since = 0 } 
       owner[i] = press.index;
       free--;
     });
-    if (onProgress({ done: k + 1, total: wanted.length, press, owner }) === false || free === 0) break;
+    yield { done: k + 1, total: wanted.length, press, owner, result };
+    if (free === 0) break;
   }
-  return { owner, presses: all, unknown, cycle: moment.cycle };
+  return result;
 }
 
 /** The screen without a press: { failure, screen }. If the state is the same again as in a

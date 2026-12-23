@@ -15,14 +15,18 @@ What is put together, all from build/ (--build FOLDER takes another folder):
     the drawings       stdcells.py, rom.py, ram.py
 
 The drawing is a tree of KLayout cells. The top cell holds one copy of every gate, filler,
-memory bank and the RAM, and the cell "wires", which is flat and holds everything that is
-there only once. There are no net names in the file, only the names of the pads. The check
-writes the other names in before it compares, see names().
+memory bank and the RAM, the cell "wires", which is flat and holds everything that is there
+only once, and the cell "letters", which is there for the eye only. There are no net names in
+the file, only the names of the pads. The check writes the other names in before it compares,
+see names().
+
+The place of the letters is also written to letters.json, for the page (web/export.py).
 """
 import argparse
 import hashlib
 import json
 import os
+import re
 import resource
 import sys
 import time
@@ -39,14 +43,24 @@ from cells import CELLS, GND, VDD, Fet                                 # noqa: E
 from check import drc, lvs                                             # noqa: E402
 from flatten import flatten                                            # noqa: E402
 from macros import ROM_ROWS                                            # noqa: E402
-from rules import CONT_SIZE, LABEL_DATATYPE, LAYERS                    # noqa: E402
-from shapes import draw, label, layer_info, new_layout, place, render, square     # noqa: E402
+from rules import CONT_SIZE, LABEL_DATATYPE, LAYERS, WIDE_SPACE        # noqa: E402
+from shapes import draw, label, layer_info, new_layout, place, rect, render, square, translate     # noqa: E402
 from stdcells import FILLS, cell_shapes                                # noqa: E402
 
 MIRROR, FLIP = 1, 2                    # bits of an orientation in placement.json
 PINS_AT = {0: "bottom", FLIP: "top"}   # the two forms of a ROM bank. In both, row 0 is at the top
 TOP = "GLASS"
-FILE = "glass.oas"
+FILE, LETTERS_FILE = "glass.oas", "letters.json"
+
+# The letters in metal 5. A # is a square of STROKE x STROKE.
+WORDS, STROKE = ("GLASS", "2026"), 32
+LETTERS = {
+    "G": "##### #.... #.... #..## #...# #...# #####", "L": "#.... #.... #.... #.... #.... #.... #####",
+    "A": "##### #...# #...# ##### #...# #...# #...#", "S": "##### #.... #.... ##### ....# ....# #####",
+    "0": "##### #...# #...# #...# #...# #...# #####", "2": "##### ....# ....# ##### #.... #.... #####",
+    "6": "##### #.... #.... ##### #...# #...# #####"}
+BETWEEN = 2                            # squares between two letters and between the two lines
+CLEAR = 2 * WIDE_SPACE["m5"]           # from the letters to any other metal 5
 
 
 def load(folder, program):
@@ -85,6 +99,47 @@ def wire_shapes(routes):
         out |= {tuple(r) for r in shapes["rects"]}
         out |= {square(cut, x, y, CONT_SIZE)[:5] for cut, x, y in shapes["vias"]}
     return [(*s, None) for s in sorted(out)]
+
+
+def letter_shapes():
+    """The two words as rectangles, with the lower left corner at 0, 0. Returns (width, height, shapes)."""
+    rows = []                                                   # from top to bottom, one string of # and . per row
+    for word in WORDS:
+        drawn = [LETTERS[c].split() for c in word]
+        rows += [("." * BETWEEN).join(letter[k] for letter in drawn) for k in range(len(drawn[0]))] + [""] * BETWEEN
+    rows = rows[:-BETWEEN]
+    shapes = []
+    for k, row in enumerate(rows):
+        y = (len(rows) - 1 - k) * STROKE
+        shapes += [rect("m5", m.start() * STROKE, y, m.end() * STROKE, y + STROKE) for m in re.finditer("#+", row)]
+    return max(map(len, rows)) * STROKE, len(rows) * STROKE, shapes
+
+
+def free_place(top, layer, w, h, area):
+    """Where a box of this size can stand with nothing of this layer in it or near it: inside `area`, as
+    near as possible to its lower right corner. Returns the lower left corner."""
+    x0, y0, x1, y1 = area
+    index = top.layout().layer(layer_info(layer))
+    steps = [(i + j, i, j) for i in range(0, x1 - x0 - w + 1, STROKE) for j in range(0, y1 - y0 - h + 1, STROKE)]
+    for _, i, j in sorted(steps):
+        x, y = x1 - w - i, y0 + j
+        if top.begin_shapes_rec_touching(index, kdb.Box(x - CLEAR, y - CLEAR, x + w + CLEAR, y + h + CLEAR)).at_end():
+            return x, y
+    raise ValueError(f"no free place for the letters, {w} x {h}, in metal 5")
+
+
+def add_letters(top, area):
+    """Puts the letters on the finished chip. Returns their rectangles as [[layer, x0, y0, x1, y1]]."""
+    w, h, shapes = letter_shapes()
+    x, y = free_place(top, "m5", w, h, area)
+    place(top, draw(top.layout(), "letters", shapes), x, y)
+    return [[*s[:5]] for s in translate(shapes, x, y)]
+
+
+def gate_area(placement):
+    """The smallest box around all rows of gates."""
+    fill = placement["fill"]
+    return (min(x for x, *_ in fill), min(y for _, y, *_ in fill), max(x + w for x, _, w, _ in fill), max(y for _, y, *_ in fill) + placement["row_h"])
 
 
 def draw_chip(layout, netlist, placement, routes, image):
@@ -219,6 +274,8 @@ def report(start, text):
 def do_draw(folder, program):
     start, parts = time.time(), load(folder, program)
     top = draw_chip(new_layout(), **parts)
+    with open(os.path.join(folder, LETTERS_FILE), "w") as f:
+        json.dump({"rects": add_letters(top, gate_area(parts["placement"]))}, f)
     path = os.path.join(folder, FILE)
     save(top, path)
     b = top.bbox()

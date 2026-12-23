@@ -57,5 +57,7 @@ who wrote each of them last.
 
 They need `qemu-riscv32`, `llvm-mc`, `riscv64-unknown-elf-gcc` and `google-chrome`. The
 first run downloads the official RISC-V tests into `build/riscv-tests/`; `node
-tests/emu/riscv-tests/build.mjs` builds only these. The mutation check takes 40 minutes
-for `machine`, and a few for `disasm`, `crc` and `runs`.
+tests/emu/riscv-tests/build.mjs` builds only these. The recorded games in `tests/runs/`
+are played too, and need the program in `build/` with which they were recorded. The
+mutation check takes about an hour for `machine`, a few minutes for `disasm`, `crc` and
+`runs`.

@@ -21,7 +21,7 @@ import { chipWith } from "./chip.mjs";
 import { GAMES, json, playedAtRandom, program, randomFrom, ROOT } from "./play.mjs";
 
 const TICK = 16384, RAM = 0x20000, WIDTH = 128, HEIGHT = 144;
-const PIXELS = 8, VARIABLES = 4;                             // so many stories of each game
+const PIXELS = 6, VARIABLES = 2;                             // so many questions about each game
 const module = new WebAssembly.Module(readFileSync(join(ROOT, "build/gates.wasm")));
 const { cells, macros } = json("build/netlist.json");
 
@@ -31,14 +31,15 @@ function told(history, story) {
   return { history, story, found: chain(history, story, { circuit, module }) };
 }
 
-/** Stories about pixels and variables at random moments. Most of the pixels are lit. */
+/** Stories about pixels and variables at random moments, and all their side branches. Most of
+ *  the pixels are lit. */
 function randomStories(file, i) {
   const history = playedAtRandom(program(file), 20, 5 + i), random = randomFrom(71), list = [];
   const variables = history.image.debug.globals.filter(({ name }) => name !== "screen"), below = n => Math.floor(random() * n);
-  while (list.length < PIXELS + VARIABLES) {
+  for (let asked = 0; asked < PIXELS + VARIABLES;) {
     const cycle = Math.floor((0.1 + 0.9 * random()) * history.cycle);
     let story;
-    if (list.length < PIXELS) {
+    if (asked < PIXELS) {
       const screen = screenOf(history.stateAt(cycle)), p = below(screen.length);
       if (screen[p] === 0 && random() < 0.98) continue;
       story = explainPixel(history, cycle, p % WIDTH, Math.floor(p / WIDTH));
@@ -46,7 +47,9 @@ function randomStories(file, i) {
       const { name, array, count } = variables[below(variables.length)];
       story = explainVariable(history, cycle, name, array ? below(count) : null);
     }
-    if (story.steps[0].pc !== null) list.push(told(history, story));
+    if (story.steps[0].pc === null) continue;
+    asked++;
+    for (const { steps } of [story, ...story.branches]) list.push(told(history, { ...story, steps }));
   }
   return list;
 }
@@ -78,6 +81,8 @@ games.push({ file: "choices inside a statement", stories: [
   storyOf(["any = KEYS & 2 or divisor < 5", "screen[2 + any] = 0x5555"], 3),              // here the number is older than the choice
   storyOf(["screen[(KEYS & 2 and factor > 5) + (KEYS & 1 or divisor < 5) + 6] = 0x5555"], 7),
 ] });
+// The `break` is a jump to the next instruction. The way must not end there.
+games.push({ file: "a loop that a key ends", stories: [storyOf(["while 1:", "    sleep()", "    if KEYS & 2:", "        break", "screen[3] = 0x5555"], 3)] });
 const others = [..."abcdefghij"];                            // so many variables that the registers are not enough
 games.push({ file: "a number on the stack", stories: [storyOf(["k = KEYS & 2", ...others.map((v, i) => `${v} = leaf(${i})`), "screen[2 + k] = 0x5555", `factor = ${others.join(" ^ ")}`], 4)] });
 

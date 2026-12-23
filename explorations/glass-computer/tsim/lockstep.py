@@ -12,6 +12,9 @@ G first runs alone up to the cycle before CYCLE. T then takes over its state, so
 piece of a long run can be checked by itself. --part 3/8 checks the third of eight
 equal pieces. --path shows how the signal travelled in the slowest cycle.
 
+A run that goes on to the last cycle of RUN must also end in the state recorded there,
+which comes from the emulator.
+
 What is compared, and how, is written in lockstep.c. Without RUN no key is
 pressed and the length is 20000 cycles. The program ends with an error at the first
 cycle in which anything differs, and names the nets.
@@ -25,6 +28,7 @@ import re
 import subprocess
 import sys
 import time
+import zlib
 
 import numpy as np
 
@@ -41,6 +45,7 @@ HALF = round(1e12 / CLOCK_HZ / 2)          # half a clock period in ps
 RESET_CYCLES = 2
 PADS = ["clk", "reset"] + [f"key[{i}]" for i in range(6)]
 RAM_WORDS, WORD = RAM_ROWS * RAM_COLS // 32, 32
+SCREEN_WORDS = 128 * 144 * 2 // WORD       # the screen is at the start of the RAM, two bits per pixel
 REGS, LINE_WORDS = 16, 8                   # LINE_WORDS: for the row lines of a block, for bl and for blb
 SHOWN = 20                                 # differences printed
 ALL_AFTER = 4096                           # cycles from one comparison of all nets to the next, see lockstep.c
@@ -302,6 +307,12 @@ class Lockstep:
         """What was counted since the last run() began, see Stats in lockstep.c. A copy: the next run() clears it."""
         return Stats.from_buffer_copy(self.lib.l_stats().contents)
 
+    def final(self):
+        """The state after the last cycle, as in a recorded run (section 7.6)."""
+        state = dict(zip(STATE, self.state.tolist()))
+        return {**{n: state[n] for n in ("pc", "time", "halted", "fault")}, "regs": self.regs.tolist(),
+                "ram_crc32": zlib.crc32(self.ram), "screen_crc32": zlib.crc32(self.ram[:SCREEN_WORDS])}
+
     def seen(self):
         """For each compared net, in the order of self.compared: 1 if it has been 0, plus 2 if it has been 1."""
         return self.arrays["seen"][self.arrays["rule"]["net"]]
@@ -335,6 +346,12 @@ class Lockstep:
         return cycle, path[::-1]
 
 
+def image_crc(image):
+    """One number for a program and its tables, the same as in game/record.mjs."""
+    rom, tables = (np.array(image[n], "<u4").tobytes() for n in ("rom", "tables"))
+    return zlib.crc32(tables, zlib.crc32(rom))
+
+
 def recorded(run):
     """The events of a recorded run (section 7.6)."""
     events = [[0, {"reset": 1}], [RESET_CYCLES, {"reset": 0}]] + [[c, {"keys": bits}] for c, bits in run["keys"]]
@@ -352,6 +369,7 @@ def main():
     p.add_argument("--path", action="store_true")
     a = p.parse_args()
     image, run = load_json(a.program), load_json(a.run) if a.run else {"keys": [], "cycles": a.first + (a.cycles or 20000)}
+    assert run.get("image_crc32", image_crc(image)) == image_crc(image), f"{a.run} was recorded with another program than {a.program}"
     netlist = load_json(os.path.join(flatten.BUILD, "netlist.json"))
     names, arrays = flatten.read(a.netlist) if a.netlist else flatten.flatten(netlist, image["rom"], image["tables"])
     both = Lockstep(names, arrays, image, netlist)
@@ -367,6 +385,10 @@ def main():
     s, seconds = both.stats, time.time() - begin
     print(f"cycles {max(first, 1)} to {end - 1}: no difference in {s.cycles} cycles. {seconds:.1f} s, {s.cycles / seconds:.0f} cycles per second, "
           f"{s.events / s.cycles:.0f} events per cycle\n{both.coverage()}")
+    if end == run["cycles"] and "final" in run:
+        found = both.final()
+        assert found == run["final"], f"the recording ends with {run['final']}, but G with {found}"
+        print("The state after the last cycle is the recorded one")
     for phase in ("high", "low"):
         cycle, path = both.slowest(s, events, first, phase)
         print(f"clock {phase}: settles in {getattr(s, 'sum_' + phase) / s.cycles / 1000:.2f} ns on average, at most {path[-1][0] / 1000:.2f} ns "

@@ -94,11 +94,11 @@ function playAndWatch(image, player, cycles) {
   const at = Object.fromEntries(globals.map(({ name, addr }) => [name, addr - RAM_BASE])), read = name => machine.ramS32[at[name] >> 2];
   const board = machine.ram8.subarray(at.board, at.board + CELLS), shapes = tables.find(({ name }) => name === "shapes").addr - TABLE_BASE >> 1;
   const look = () => ({
-    mode: read("mode"), lines: read("lines"), level: read("level"), column: read("column"),
+    mode: read("mode"), flash: read("flash"), lines: read("lines"), level: read("level"), column: read("column"),
     shape: machine.tables16[shapes + 4 * read("kind") + read("turns")], squares: board.reduce((n, b) => n + (b > 0), 0),
   });
   const keys = [], game = { ticks: 0, presses: 0, starts: [], ends: [], pieces: [], clears: [], levels: [], lines: 0, moved: 0, back: 0, turned: 0 };
-  let last = { mode: 0 }, down = 0, side = 0;
+  let last = look(), down = 0, side = 0;
 
   machine.setReset(1);
   machine.run(FIRST_CYCLE);
@@ -113,20 +113,19 @@ function playAndWatch(image, player, cycles) {
     const now = look();
     game.ticks = tick;
     if (now.mode === OVER && last.mode === PLAYING) game.ends.push(tick);
-    if (now.mode === PLAYING && last.mode !== PLAYING) {
-      game.starts.push(tick);
-    } else if (now.mode === PLAYING) {
+    if (now.mode === PLAYING && last.mode !== PLAYING) game.starts.push(tick);
+    if (now.mode === PLAYING && last.mode === PLAYING) {
       if (now.lines > last.lines) game.clears.push(now.lines - last.lines);
       if (now.level > last.level) game.levels.push(tick);
-      if (now.squares > last.squares) {
-        game.pieces.push(tick);
-        side = 0;
-      } else if (now.squares === last.squares) {
+      if (now.squares > last.squares) game.pieces.push(tick);
+      if (now.squares === last.squares && !now.flash && !last.flash) {       // still the same piece
         const step = Math.sign(now.column - last.column);
         if (step !== 0) game.moved++;
         if (step !== 0 && step === -side) game.back++;
         side = step || side;
         if (now.shape !== last.shape) game.turned++;
+      } else {
+        side = 0;
       }
     }
     last = now;

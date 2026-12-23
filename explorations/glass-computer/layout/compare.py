@@ -165,12 +165,13 @@ def _own(number):
     return np.array([_mix(n + 1) for n in number.tolist()], np.uint64)
 
 
-def recognise(drawn, wanted, known, nets, used):
+def recognise(drawn, wanted, known, nets, used, expected):
     """The net of the circuit for every net of the drawing, or UNKNOWN.
 
     drawn, wanted   the two sides
     known           pairs of nets (drawn, wanted) to begin with
     nets, used      for each side: how many nets, and which ones have a transistor
+    expected        {net of the circuit: drawn net}, asked only when several nets are equally good
     Returns (partner of each drawn net, how many nets were chosen among equals)."""
     partner = np.full(nets[0], UNKNOWN, np.int64)
     taken = np.zeros(nets[1], bool)
@@ -201,12 +202,14 @@ def recognise(drawn, wanted, known, nets, used):
             found(once[0][1][i], once[1][1][j])
             continue
         # Nothing new. If the rest looks the same on both sides, it contains things that can be exchanged
-        # with each other. Then any of them will do.
+        # with each other. Then any of them will do, best the one that is where it should be.
         if len(seen[0]) != len(seen[1]) or (np.sort(seen[0]) != np.sort(seen[1])).any():
             return partner, choices
         values, count = np.unique(seen[0], return_counts=True)
-        rare = values[count.argmin()]
-        found(*(still[c == rare][:1] for c, still in zip(seen, left)))
+        equal = [still[c == values[count.argmin()]] for c, still in zip(seen, left)]
+        w = equal[1][0]
+        d = expected.get(int(w))
+        found(np.array([d]) if d in equal[0] else equal[0][:1], np.array([w]))
         choices += 1
 
 
@@ -241,13 +244,15 @@ class Match(NamedTuple):
     summary: str
 
 
-def match(drawn, wanted, names, pads, boxes):
+def match(drawn, wanted, names, pads, boxes, places=None):
     """Compares the drawn transistors with the wanted ones.
 
     drawn, wanted   dicts of arrays: type, gate, source, drain, width, length
     names           of the nets of the circuit
     pads            {name: number of the drawn net}: gnd, vdd and all nets that lead out of the chip
-    boxes           place of each drawn transistor, for messages"""
+    boxes           gate area of each drawn transistor, for messages
+    places          {name: number of the drawn net where this one should be}. It decides only between nets
+                    that could be exchanged without changing the circuit"""
     number = {n: i for i, n in enumerate(names)}
     known = [(net, number[name]) for name, net in pads.items()]
     sides, nets, used = [], [], []
@@ -259,7 +264,8 @@ def match(drawn, wanted, names, pads, boxes):
         used.append(np.unique([n for _, a, b, t in reduced for n in (a, b, *(leaf.gate for leaf in leaves(t)))]))
     if len({d for d, _ in known}) != len(known):
         return Match([], [f"pads are connected with each other: {pads}"], "")
-    partner, choices = recognise(Side.of(sides[0]), Side.of(sides[1]), known, nets, used)
+    expected = {number[name]: net for name, net in (places or {}).items()}
+    partner, choices = recognise(Side.of(sides[0]), Side.of(sides[1]), known, nets, used, expected)
 
     # Nets that were not recognised get numbers that the circuit does not have.
     strange = partner == UNKNOWN

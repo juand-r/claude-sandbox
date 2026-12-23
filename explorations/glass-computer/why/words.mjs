@@ -25,6 +25,7 @@ const short = doc => doc.replace(/^(and|or) /, "").split(/[,;:.](?:\s|$)/)[0].tr
 
 const isQuestion = doc => doc.trim().endsWith("?");
 const nameOf = ({ name, index }) => index === null ? name : `${name}[${index}]`;
+const picked = bits => bits === null ? "" : ` & ${bits}`;                  // some bits of a value, as the program would write it
 const code = text => `\`${text}\``;
 const capital = text => text[0].toUpperCase() + text.slice(1);
 
@@ -70,8 +71,9 @@ export class Words {
   }
 
   /** What happened to a variable. isBefore: "had gone from 5 to 4", else "went from 5 to 4". */
-  change({ result, repeat, source, isMove, comment, fn }, isBefore) {
-    const { name, value, before } = result, own = code(nameOf(result)), variable = this.program.byName.get(name);
+  change({ result, repeat, source, bits, isMove, comment, fn }, isBefore) {
+    const { name, value, before } = bits === null ? result : { name: result.name, value: result.value & bits, before: result.before & bits };
+    const own = code(nameOf(result) + picked(bits)), variable = this.program.byName.get(name);
     const steps = repeat ? ` in ${repeat.count} steps` : "", note = comment ? ` (${short(comment)})` : "";
     const about = note ? "" : this.explain(name, variable?.doc), had = isBefore ? "had " : "", tense = (past, perfect) => had + (isBefore ? perfect : past);
     if (source) return `the ${value} in ${own}${about} ${isBefore ? "had come" : "came"} from ${code(nameOf(source))}${steps}${note}`;
@@ -94,8 +96,8 @@ export class Words {
   }
 
   first(step) {
-    const { fn, cycle, repeat } = step;
-    if (this.isPixel) return `This pixel was painted ${this.as(this.value)} ${this.ago(cycle)}, by ${code(fn)}${this.explain(fn, this.functionNamed(fn).doc)}.`;
+    const { by, cycle, repeat } = step;
+    if (this.isPixel) return `This pixel was painted ${this.as(this.value)} ${this.ago(cycle)}, by ${code(by)}${this.explain(by, this.functionNamed(by).doc)}.`;
     return `${capital(this.change(step, false))}, ${repeat ? "the last one " : ""}${this.ago(cycle)}.`;
   }
 
@@ -134,12 +136,17 @@ export class Words {
       }
       case "clock":
         if (!step.isTick) return `the clock stood at ${step.time.toLocaleString("en-US")} cycles`;
+        if (step.isPause) return "the program had waited for this tick of the clock";
         return step.isGuarded ? `the clock ticked: at every tick, ${TICKS_PER_SECOND} times a second, the program looks whether to do this`
           : `the clock ticked: the program does this at every tick, ${TICKS_PER_SECOND} times a second`;
       case "program":
         if (step.loop) return `the loop ${code(step.code.replace(/:$/, ""))} had come to ${step.loop.value}`;
         if (step.table) return `${code(nameOf(step.table))} is ${step.table.value}: a number of the program that never changes`;
-        if (step.isInitial) return `${code(nameOf(step.source))}${this.explain(step.source.name, this.program.byName.get(step.source.name).doc)} had been ${step.source.value} since the start`;
+        if (step.isConstant) return `the program says so: ${code(step.code)}`;
+        if (step.isInitial) {
+          const { source, bits } = step, value = bits === null ? source.value : source.value & bits;
+          return `${code(nameOf(source) + picked(bits))}${this.explain(source.name, this.program.byName.get(source.name).doc)} had been ${value} since the start`;
+        }
         return "the program does this once, when it starts";
       default: throw new Error(`no words for a step of the kind ${step.kind}`);
     }
@@ -174,7 +181,7 @@ export class Words {
 
   /** The answer in one line, from the last step. isNeeded: would the pixel, or the variable, be
    *  different now without the press at the end? either: another press that would have been enough. */
-  answer({ kind, press, isTick, table, loop, cycle }, { isNeeded, either }) {
+  answer({ kind, press, isTick, table, isConstant, loop, cycle }, { isNeeded, either }) {
     switch (kind) {
       case "key":
         if (either) return `Because ${this.pressed(press)}, or because ${this.pressed(either)}: one of the two would have been enough.`;
@@ -184,7 +191,7 @@ export class Words {
       case "program":
         if (cycle === FIRST_CYCLE) return "Because nothing has changed it since the start.";
         if (loop) return "Because the program goes through all of them, one after the other.";
-        return table ? "Because of a number that stands in the program." : `Because the program does this when it starts, ${this.ago(cycle)}.`;
+        return table || isConstant ? "Because of a number that stands in the program." : `Because the program does this when it starts, ${this.ago(cycle)}.`;
       default: throw new Error(`no answer for a ${kind}`);
     }
   }

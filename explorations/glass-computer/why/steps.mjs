@@ -7,16 +7,16 @@
 // and the end. The others stand in `via` of the next step.
 
 import { RAM_BASE, SCREEN_BYTES, TICK_CYCLES } from "../emu/machine.mjs";
+import { BITS_OF } from "./graph.mjs";
 import { FIRST_CYCLE } from "./history.mjs";
 import { valueAt } from "./moment.mjs";
 import { NO_STATEMENT } from "./program.mjs";
 import { workOut } from "./values.mjs";
 
-const ALL_BITS = { 1: 0xFF, 2: 0xFFFF, 4: -1 };  // of an element of so many bytes
 const MOST_REPEATS = 200;                        // so many repeats of a step are looked for
-const CONTROL = new Set(["ran", "if", "call", "after", "tick", "start"]);       // links that say why something ran, not where a value came from
+const CONTROL = new Set(["ran", "if", "call", "after", "tick", "pause", "start"]);         // links that say why something ran, not where a value came from
 
-const tickOf = cycle => Math.floor((cycle - FIRST_CYCLE) / TICK_CYCLES);
+export const tickOf = cycle => Math.floor((cycle - FIRST_CYCLE) / TICK_CYCLES);
 
 export class Steps {
   constructor(history, causes) {
@@ -35,7 +35,7 @@ export class Steps {
       if (isValue && this.isSameStep(above, node.id)) {
         if (!above.chain.includes(node.id)) this.lengthen(above, node.id);
         above.exit = { index: above.chain.indexOf(node.id), cycle: this.graph.cycle(node.id) };     // the way goes on from this repeat
-      } else if (this.isTold(link, links[i + 1])) {
+      } else if (this.isTold(link, links.slice(i + 1))) {
         steps.push({
           ...this.of(link, links[i - 1]), isGuarded: since.some(({ role }) => role === "if"), part: since[0].part ?? null, relation: isValue || since.every(({ role }) => !CONTROL.has(role)) ? since[0].role : "control",
           via: [...passed, ...via].map(n => this.placeOf(n.id ?? n.instance)),
@@ -50,16 +50,19 @@ export class Steps {
     return steps;
   }
 
-  /** Is a node a step of its own? next: the link that leads on from it. */
-  isTold({ node, use }, next) {
-    const { graph, program } = this;
+  /** Is a node a step of its own? rest: the links that lead on from it. */
+  isTold({ node, use }, rest) {
+    const { graph, program } = this, [next] = rest, isEarlier = (id, than) => tickOf(graph.cycle(id)) < tickOf(graph.cycle(than));
     switch (node.kind) {
       case "write": {
         if (this.causes.isStart(node.id)) return false;       // the end comes next: the program begins with this value
         // What a local variable holds is only on its way to somewhere, unless it is kept from one tick to the next.
-        if (!use.symbol) return tickOf(graph.cycle(node.id)) < tickOf(graph.cycle(use.reader));
+        if (!use.symbol) return isEarlier(node.id, use.reader);
+        // A variable that only says which keys are down: the key itself is told.
+        const isValue = ({ role }) => !CONTROL.has(role), end = rest.at(-1)?.node;
+        if (use.isPart && end?.kind === "key" && rest.every(isValue) && !isEarlier(end.id, node.id)) return false;
         const copied = program.copied(graph.statement(node.id));
-        return copied === null || !program.isShared(copied) || next === undefined;
+        return copied === null || !program.isShared(copied) || !isValue(next) || (next.node.kind === "write" && isEarlier(next.node.id, node.id));
       }
       // A test that rests on what a function gave back.
       case "test": return next?.node.kind === "write" && program.statements[graph.statement(next.node.id)]?.kind === "return";
@@ -74,7 +77,7 @@ export class Steps {
   of({ node, role, use }, before) {
     const { graph } = this;
     switch (node.kind) {
-      case "write": return use.symbol ? { ...this.ofStore(node.id), repeats: graph.repeatsOf(node.id, use.address, use.mask, use.from) } : this.ofLocal(node.id, use.name);
+      case "write": return use.symbol ? { ...this.ofStore(node.id), repeats: graph.repeatsOf(node.id, use.address, use.mask, use.from), bits: this.bitsOf(use, node.id) } : this.ofLocal(node.id, use.name);
       case "test": {
         const { id, to } = this.wayOut(node.instance), { pc, cycle, ...rest } = this.placeOf(id), paper = this.onPaper(node.instance);
         return {
@@ -91,17 +94,24 @@ export class Steps {
         return { ...EMPTY, kind: "program", ...place, loop: { name: use.name, value: use.value }, values: [{ name: use.name, value: use.value }], place: { instruction: place.pc / 4 } };
       }
       case "clock": {
-        const isTick = role === "tick", { values, sum } = this.onPaper(graph.instanceOf(node.id));
-        return { ...EMPTY, kind: "clock", ...this.placeOf(node.id), values, sum, isTick, time: isTick ? null : use.value, place: { unit: "timer" } };
+        const isPause = role === "pause", isTick = isPause || role === "tick", { values, sum } = this.onPaper(graph.instanceOf(node.id));
+        return { ...EMPTY, kind: "clock", ...this.placeOf(node.id), values, sum, isTick, isPause, time: isTick ? null : use.value, place: { unit: "timer" } };
       }
-      case "program": {
+      case "program": case "table": case "constant": {
         // What the program does before main writes whole words. So the name comes from who read the variable.
-        const isInitial = role === "begin", variable = ({ name, index, value }) => ({ name, index, value }), place = this.placeOf(node.id);
+        const isInitial = role === "begin", isConstant = node.kind === "constant", variable = ({ name, index, value }) => ({ name, index, value }), place = this.placeOf(node.id);
         const { values, sum } = this.onPaper(graph.instanceOf(node.id));
-        return { ...EMPTY, kind: "program", ...place, values, sum, isInitial, table: use?.symbol ? variable(use) : null, source: isInitial ? variable(before.use) : null, place: { instruction: place.pc / 4 } };
+        return { ...EMPTY, kind: "program", ...place, values, sum, isInitial, isConstant, table: node.kind === "table" ? variable(use) : null, source: isInitial ? variable(before.use) : null, bits: isInitial ? this.bitsOf(before.use, node.id) : null, place: { instruction: place.pc / 4 } };
       }
       default: throw new Error(`a ${node.kind} is no step`);
     }
+  }
+
+  /** The bits of a variable that were asked about, if other bits of it have changed since the
+   *  store that gave them their value. Then the step must not speak about the whole value. */
+  bitsOf(use, id) {
+    if (!use.isPart || this.graph.lastChange(use.address, BITS_OF[use.symbol.elem], use.from) === id) return null;
+    return use.mask;
   }
 
   /** The step of a store into the screen, a variable or an array. */
@@ -170,7 +180,7 @@ export class Steps {
   /** What a store took from the old value of its own variable, or null. Only if it added
    *  something to it or took something away, as in x += 1. */
   moved(id) {
-    const { graph, program } = this, address = graph.address(id), mask = ALL_BITS[program.code[graph.at(id)].size];
+    const { graph, program } = this, address = graph.address(id), mask = BITS_OF[program.code[graph.at(id)].size];
     if (address < RAM_BASE + SCREEN_BYTES || program.inStart(graph.at(id))) return null;
     return graph.reads(graph.instanceOf(id), [{ id, mask }]).find(use => use.address === address && use.role === "value" && use.factor === 1) ?? null;
   }
@@ -178,7 +188,7 @@ export class Steps {
   /** What a store took unchanged from another place of the same array, as in
    *  row[i] = row[i - 1], or null. The value may have gone through arguments and local variables. */
   shifted(id) {
-    const { graph, program } = this, { name } = program.memoryAt(graph.address(id)), value = graph.written(id), bits = ALL_BITS[program.code[graph.at(id)].size];
+    const { graph, program } = this, { name } = program.memoryAt(graph.address(id)), value = graph.written(id), bits = BITS_OF[program.code[graph.at(id)].size];
     for (let from = id, mask = bits; from >= 0;) {
       const [use, ...others] = graph.reads(graph.instanceOf(from), [{ id: from, mask }]).filter(({ role }) => role === "value");
       if (!use || others.length > 0 || use.factor !== 1 || ((use.value ^ value) & bits) !== 0) return null;
@@ -210,4 +220,4 @@ export class Steps {
 }
 
 /** What not every kind of step has. */
-export const EMPTY = { pc: null, stmt: null, line: 0, code: "", comment: "", fn: "", values: [], sum: null, result: null, isMove: false, repeat: null, repeats: 0, chain: [], source: null, exit: null, change: null, part: null, relation: null, via: [] };
+export const EMPTY = { pc: null, stmt: null, line: 0, code: "", comment: "", fn: "", values: [], sum: null, result: null, isMove: false, repeat: null, repeats: 0, bits: null, chain: [], source: null, exit: null, change: null, part: null, relation: null, via: [] };

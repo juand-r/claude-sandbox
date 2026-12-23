@@ -11,7 +11,7 @@
 // takes long is done in pieces. Between them the worker reads its messages, and a question
 // can be taken back with { kind: "cancel", id }.
 
-import { causeMap } from "../../why/causemap.mjs";
+import { causeSteps } from "../../why/causemap.mjs";
 import { chain, COUNTED } from "../../why/chain.mjs";
 import { History, presses } from "../../why/history.mjs";
 import { momentOf } from "../../why/moment.mjs";
@@ -21,6 +21,7 @@ import { Worlds } from "../../why/worlds.mjs";
 
 const FLIPFLOPS = ["pc", "time", "toneP", "toneC", "spk", "k1", "k2", "halted", "fault"];      // the words of g_state in engine G
 const STORIES_KEPT = 40;
+const WORK = 40;                                 // milliseconds of work before the worker looks at its messages again
 
 let image = null, chipParts = null, chip = null; // the program; what the circuit is made of; the circuit, when it was first needed
 let history = null;                              // the record of the present run
@@ -144,15 +145,17 @@ const answer = {
 
   /** progress: { done, total, owner }. The most recent presses come first. */
   async causes({ id, cycle }, progress) {
-    // causemap.mjs works through all presses in one go and can only be stopped, so it is asked
-    // again for a few more presses at a time. What it has found is kept in `owner`.
-    const all = presses(history).filter((p) => p.down < cycle), result = { owner: null, presses: all, unknown: [], cycle: null };
-    let last = performance.now();
-    const map = causeMap(history, cycle, ({ done, total, owner }) => {
-      if (performance.now() - last > 60) { progress({ done, total, owner: owner.slice() }); last = performance.now(); }
-      return !cancelled.has(id);
-    });
-    return Object.assign(result, map);
+    const steps = causeSteps(history, cycle);
+    let step, last = performance.now();
+    while (!(step = steps.next()).done) {
+      if (performance.now() - last < WORK) continue;
+      const { done, total, owner } = step.value;
+      progress({ done, total, owner: owner.slice() });
+      await breathe();
+      if (cancelled.has(id)) return null;
+      last = performance.now();
+    }
+    return step.value;
   },
 
   // ---- two worlds

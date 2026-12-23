@@ -17,6 +17,7 @@ How it goes:
 A counterexample is worked out again on the graph before it is shown.
 """
 import argparse
+import hashlib
 import re
 import subprocess
 import sys
@@ -33,16 +34,20 @@ FALSE, TRUE = 0, 1
 
 
 # ------------------------------------------------------------------ translation
-def translate(top, cut_file, target):
-    """Verilog -> and-inverter graph. Stops with an error if a net has no driver or
-    several, if there is a loop of gates, or if undefined bits are left."""
-    script = "; ".join([
-        *(f"read_verilog {f}" for f in (HERE / "storage.v", cut_file, HERE / "spec.v", HERE / "theorem.v")),
-        f"hierarchy -check -top {top}", "proc", "setundef -anyseq", "opt_expr", "techmap", "opt_expr", "aigmap",
-        "flatten", "clean", "check -assert", f"write_aiger -symbols {target}"])
-    run = subprocess.run([*NICE, "yosys", "-q", "-p", script], capture_output=True, text=True)
+def translate(modules, files):
+    """Verilog -> one and-inverter graph per module, as a file: name -> path. Stops with an
+    error if a net has no driver or several, if there is a loop of gates, or if undefined
+    bits are left."""
+    OUT.mkdir(exist_ok=True)
+    paths = {module: OUT / f"{module}.aig" for module in modules}
+    script = [f"read_verilog {file}" for file in files] + ["design -save all"]
+    for module, path in paths.items():
+        script += ["design -load all", f"hierarchy -check -top {module}", "proc", "setundef -anyseq", "opt_expr",
+                   "techmap", "opt_expr", "aigmap", "flatten", "clean", "check -assert", f"write_aiger -symbols {path}"]
+    run = subprocess.run([*NICE, "yosys", "-q", "-p", "; ".join(script)], capture_output=True, text=True)
     if run.returncode:
-        raise RuntimeError(f"yosys failed on {top}:\n{run.stdout[-3000:]}{run.stderr[-3000:]}")
+        raise RuntimeError(f"yosys failed on {modules}:\n{run.stdout[-3000:]}{run.stderr[-3000:]}")
+    return paths
 
 
 class Graph:
@@ -280,13 +285,15 @@ def main():
     parser.add_argument("--abc", action="store_true", help="prove everything a second time with ABC")
     options = parser.parse_args()
     check_summary()
+    text = options.netlist.read_text()
+    print(f"{options.netlist.name}: SHA-256 {hashlib.sha256(text.encode()).hexdigest()}")
     OUT.mkdir(exist_ok=True)
-    (OUT / "glass_cut.v").write_text(cut(options.netlist.read_text(), named_buses()))
+    (OUT / "glass_cut.v").write_text(cut(text, named_buses()))
 
     failed, begin = [], time.time()
     for module in MODULES:
-        start, path = time.time(), OUT / f"{module}.aig"
-        translate(module, OUT / "glass_cut.v", path)
+        start = time.time()
+        path = translate([module], [HERE / "storage.v", OUT / "glass_cut.v", HERE / "spec.v", HERE / "theorem.v"])[module]
         graph = Graph(path)
         print(f"{module}: {len(graph.inputs)} free input bits, {len(Reduced(graph).ands)} AND gates, "
               f"translated in {time.time() - start:.0f} s", flush=True)

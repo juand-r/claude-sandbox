@@ -15,10 +15,12 @@
 //   { kind: "run", instance }    why did this statement run?
 //   { kind: "key", press, id }   an end: somebody pressed a key; id is the instruction that read it
 //   { kind: "clock", id }        an end: the program read the time, or a tick came
+//   { kind: "program", id }      an end: something that the program does once, at its start
 //   { kind: "loop", id }         an end: a for loop had come to this number
-//   { kind: "program", id }      an end: a number of the program, or something it does once at its start
+//   { kind: "table", id }        an end: a number in a table
+//   { kind: "constant", id }     an end: a number that stands in a statement
 
-import { FROM_KEYS, FROM_TABLE, FROM_TIME, graphOf } from "./graph.mjs";
+import { BITS_OF, FROM_KEYS, FROM_TABLE, FROM_TIME, graphOf } from "./graph.mjs";
 import { CYCLES_PER_SECOND, KEY_DELAY, KEY_NAMES, presses } from "./history.mjs";
 import { NO_STATEMENT } from "./program.mjs";
 
@@ -26,22 +28,22 @@ export const COST = {
   use: 1,                        // a value that helped to work out a value or a place, or that a test looked at
   index: 1.2,                    // a value that said which element was read
   pass: 0.2,                     // an argument, a result of a function, a copy
-  again: 0.1,                    // the same statement had moved the same variable once before, as in x += 1
+  again: 0.01,                   // the same statement had moved the same variable once before, as in x += 1. All of them are told as one step
   second: 0.1,                   // more for every second between a deed and its cause
   loop: 15,                      // loop counters, and tests of for loops
   counter: 14,                   // to end with a loop counter: the program goes through all of its values
   unsure: 1,                     // more, if something else would have made up for the value
-  why: 0.3,                      // from what a statement did to why it ran at all
-  whyTested: 2,                  // the same for a test, if it looked at variables: they say more
-  answer: 2,                     // more for a test that rests on what a function gave back
+  absent: 4,                     // more for a test that looked at something that had not happened: a key that was not down, a variable that nothing had changed
+  why: 0.3,                      // from what a statement did, or how a test came out, to why it ran at all
   call: 0.2,                     // it ran because this call was made
   test: 1.5,                     // it ran because this test came out as it did
   outer: 0.3,                    // more for every test further out
   tick: 3,                       // it runs once in every tick
   after: 1,                      // it had to wait until a loop before it came to its end
   table: 14,                     // to end with constant data
+  constant: 2,                   // to end with a number that stands in the statement, as in paint(3, WHITE)
   start: 1,                      // the program does it once, at its start
-  begin: 4,                      // a variable still has the value that it began with
+  begin: 8,                      // a variable still has the value that it began with
 };
 
 const known = new WeakMap();
@@ -63,7 +65,10 @@ export function nameOf({ kind, id, mask, instance, press }) {
   }
 }
 
-export const isEnd = ({ kind }) => kind === "key" || kind === "clock" || kind === "loop" || kind === "program";
+/** Did something happen there? */
+export const isCause = ({ kind }) => kind === "key" || kind === "clock" || kind === "program";
+/** Every end: a cause, or something that is always the same. */
+export const isEnd = node => isCause(node) || node.kind === "loop" || node.kind === "table" || node.kind === "constant";
 
 class Causes {
   constructor(history) {
@@ -78,9 +83,9 @@ class Causes {
   /** The causes of a node: [{ role, cost, node, use }]. use: what graph.reads says, for a
    *  value. role: "value", "place", "index" or "test" for a value that was used, "ran" for
    *  the way from a deed to the question why the statement ran at all, "if" for a test and
-   *  "call" for a call that let it run, "after" for a loop that it had to wait for, "tick"
-   *  and "start" for the last question of all, "begin" for a value that a variable had from
-   *  the start. */
+   *  "call" for a call that let it run, "after" for a loop that it had to wait for, "tick",
+   *  "pause" and "start" for the last question of all, "begin" for a value that a variable
+   *  had from the start. */
   of(node) {
     const name = nameOf(node);
     if (!this.links.has(name)) this.links.set(name, this.find(node));
@@ -95,11 +100,7 @@ class Causes {
         const instance = graph.instanceOf(node.id);
         return [...this.uses(instance, [node]), this.ran(instance)];
       }
-      case "test": {
-        const isAnswer = ({ node: { kind, id } }) => kind === "write" && program.statements[graph.statement(id)]?.kind === "return";
-        const links = this.uses(node.instance, graph.tests(node.instance)), why = links.some(isAnswer) ? COST.why : COST.whyTested;
-        return [...links.map(link => isAnswer(link) ? { ...link, cost: link.cost + COST.answer } : link), { ...this.ran(node.instance), cost: why }];
-      }
+      case "test": return [...this.uses(node.instance, graph.tests(node.instance)), this.ran(node.instance)];
       case "run": return this.reasonsToRun(node.instance);
       default: throw new Error(`a ${node.kind} has no causes`);
     }
@@ -121,19 +122,27 @@ class Causes {
     return this.graph.reads(instance, roots).flatMap(use => this.behind(use, statement));
   }
 
+  /** The bits of a value that a story asks for: all of them, unless the program itself had
+   *  picked some out. Else it would say that a 5 is there because of what made it odd. */
+  asked({ mask, isPart, symbol }) {
+    return isPart || mask === 0 ? mask : symbol ? BITS_OF[symbol.elem] : BITS_OF[4];
+  }
+
   /** The links from a value that was read to where it came from. */
-  behind(use, statement = NO_STATEMENT) {
-    const { graph } = this, { role, reader, from, mask, sure, symbol, address } = use;
+  behind(read, statement = NO_STATEMENT) {
+    const mask = this.asked(read), use = { ...read, mask }, { graph } = this, { role, reader, from, sure, symbol, address } = use;
     if (mask === 0) return [];
-    const extra = sure === 0 ? COST.unsure : 0, weight = role === "index" ? COST.index : COST.use, now = graph.cycle(reader);
+    const isUnset = use.isPart && (use.value & mask) === 0, extra = (sure === 0 ? COST.unsure : 0) + (isUnset ? COST.absent : 0);
+    const weight = role === "index" ? COST.index : COST.use, now = graph.cycle(reader);
     if (from === FROM_KEYS) return this.pressesIn(use).map(press => ({ role, cost: weight + extra, use, node: { kind: "key", press, id: reader } }));
     if (from === FROM_TIME) return [{ role, cost: weight + extra, use, node: { kind: "clock", id: reader } }];
-    if (from === FROM_TABLE) return [{ role, cost: COST.table, use, node: { kind: "program", id: reader } }];
+    if (from === FROM_TABLE) return [{ role, cost: COST.table, use, node: { kind: "table", id: reader } }];
     if (from < 0) return [];                     // the random bits of the power-up: nobody's deed
     const id = symbol ? graph.lastChange(address, mask, from) : from;
     if (id < 0) return [];
     const node = { kind: "write", id, mask: symbol ? this.moved(mask, address, id) : mask };
-    const cost = weight * this.costOf(id, statement, use.factor) + extra + COST.second * (now - graph.cycle(id)) / CYCLES_PER_SECOND;
+    const isUntouched = role === "test" && !isUnset && this.isStart(id);
+    const cost = weight * this.costOf(id, statement, use.factor) + extra + (isUntouched ? COST.absent : 0) + COST.second * (now - graph.cycle(id)) / CYCLES_PER_SECOND;
     const links = [{ role, cost, use, node }];
     if (this.program.statements[graph.statement(id)]?.kind === "for") links.push({ role, cost: COST.counter, use, node: { kind: "loop", id } });
     return links;
@@ -199,8 +208,9 @@ class Causes {
 
   /** If the program has slept since the function was called, a statement also had to wait
    *  for that. Either it stands in the same loop as the sleep, and runs at every tick. Or
-   *  it comes after a loop that had slept until something happened, like a key; then this
-   *  is the reason why it ran only now. */
+   *  it comes after a loop that had slept for some ticks, or until something happened, like
+   *  a key; then this is the reason why it ran only now. A single sleep on the way is no
+   *  reason: what led there led to the sleep, too. */
   waited(instance, call, guards) {
     const { graph, program } = this, statement = graph.statement(instance), sleep = graph.sleepBefore(instance);
     if (statement === NO_STATEMENT || sleep === null || (call !== null && sleep < call)) return [];
@@ -212,7 +222,8 @@ class Causes {
     const loop = program.clockAround(graph.statement(at)), isInside = loop !== null && program.isWithin(statement, loop);
     if (guards.some(t => !isInside || (t !== loop && program.isWithin(t, loop)))) return [];
     if (!isInside) waiting ??= loop;
-    if (waiting === null || program.statements[waiting].kind === "for") return [{ role: "tick", cost: COST.tick, node: { kind: "clock", id: sleep } }];
+    if (waiting === null && !isInside) return [];
+    if (waiting === null || program.statements[waiting].kind === "for") return [{ role: waiting === null ? "tick" : "pause", cost: COST.tick, node: { kind: "clock", id: sleep } }];
     const last = graph.instanceOf(graph.lastWithin(waiting, instance)), isTest = graph.statement(last) === waiting;
     return [{ role: "after", cost: COST.after, node: { kind: isTest ? "test" : "run", instance: last } }];
   }

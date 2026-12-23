@@ -2,9 +2,11 @@
 
 The programs come from tests/hw/programs.py. Every net of the chip that works a gate
 is compared in every cycle, see tsim/lockstep.c."""
+import json
 import os
 import random
 import re
+import subprocess
 import sys
 
 import numpy as np
@@ -12,7 +14,7 @@ import pytest
 from bench import ROOT
 from engine import Engine
 from flatten import flatten
-from lockstep import PADS, Difference, Lockstep, load_json
+from lockstep import PADS, Difference, Lockstep, load_json, main
 
 sys.path.insert(0, os.path.join(ROOT, "tests", "hw"))
 import programs  # noqa: E402
@@ -173,6 +175,38 @@ def test_pieces(netlist):
     assert both.stats.cycles == 150
     different = np.flatnonzero(both.t.values() != whole)
     assert both.t.in_stack()[different].all()
+
+
+RECORD = """
+import { readFileSync, writeFileSync } from "node:fs";
+import { crc32 } from "./emu/crc.mjs";
+import { Machine } from "./emu/machine.mjs";
+import { record } from "./emu/runs.mjs";
+const [program, out, cycles] = process.argv.slice(1), image = JSON.parse(readFileSync(program, "utf8"));
+const image_crc32 = crc32(new Uint32Array(image.tables), crc32(new Uint32Array(image.rom)));
+writeFileSync(out, JSON.stringify({ image_crc32, ...record(new Machine(image), { cycles: Number(cycles), keys: [] }) }));
+"""
+
+
+def test_recorded_run(tmp_path, monkeypatch, capsys):
+    """The command line with a recording from the emulator: it must end in the recorded state.
+    Another state and another program are refused."""
+    image, _, cycles = sweep()
+    program, run = tmp_path / "sweep.json", tmp_path / "run.json"
+    program.write_text(json.dumps(image))
+    subprocess.run(["node", "--input-type=module", "-e", RECORD, program, run, str(cycles)], cwd=ROOT, check=True)
+    recording = load_json(run)
+    monkeypatch.setattr(sys, "argv", ["lockstep.py", str(program), "--run", str(run), "--part", "9/9"])
+
+    def play(**change):
+        run.write_text(json.dumps({**recording, **change}))
+        main()
+    play()
+    assert "The state after the last cycle is the recorded one" in capsys.readouterr().out
+    with pytest.raises(AssertionError, match="another program"):
+        play(image_crc32=recording["image_crc32"] ^ 1)
+    with pytest.raises(AssertionError, match="the recording ends with"):
+        play(final={**recording["final"], "ram_crc32": recording["final"]["ram_crc32"] ^ 1})
 
 
 def test_slowest_cycles(netlist):

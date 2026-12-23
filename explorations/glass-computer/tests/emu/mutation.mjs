@@ -3,7 +3,7 @@
 // Those they miss are printed, to be judged one by one: some changes make no
 // difference to what the program does.
 //
-//   nice -n 10 node tests/emu/mutation.mjs machine             all changes of emu/machine.mjs, about 40 minutes
+//   nice -n 10 node tests/emu/mutation.mjs machine             all changes of emu/machine.mjs, about an hour
 //   nice -n 10 node tests/emu/mutation.mjs machine 17 203      only these, by the numbers it prints
 //   nice -n 10 node tests/emu/mutation.mjs disasm              also crc and runs; a few minutes each
 //

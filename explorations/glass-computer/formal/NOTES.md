@@ -36,3 +36,28 @@ Places where the contract leaves something open, and how it was read:
 - KEYS and TONE are 6 and 16 bits; the other bits of the word are read as zero.
 - `halted = halted or stop` and `fault = fault or bad` are taken literally, also in states
   that no program can reach (halted, not at fault, and standing on an illegal word).
+
+### First results
+
+05:10 UTC. All of `theorem.v` proved by cadical in half a minute, without splitting anything
+into cases. ABC (`iprove`), a second prover with its own encoding, agrees on the second half
+of the cycle in 41 s.
+
+What went differently from the plan, and why:
+
+- First version: the two read ports got "the register that is open" as a free word, and a
+  separate claim said which register is open. Refuted: for `lui` the circuit opens no
+  register at port a, so that the adder adds zero. That is right, my claim was too strong.
+  Now both sides get all 480 register bits. The statement is shorter and the solver does
+  not mind.
+- "Address lines of a block that is off are all low" is not true for the RAM while the clock
+  is high: there only `dis` holds the rows shut. That is enough, so the claim is now "at most
+  one row is open".
+- The net `stall` is not exactly "wfi and no tick" as in the contract: it is also high for the
+  illegal words 0x10500070, 0x10500071 and 0x10500072. The machine stops with a fault there
+  all the same, so no state is wrong. Engine G has a short cut for sleeping that looks at
+  `stall`; tried on the three words, it is not misled, because it looks for a halt first.
+- yosys puts an undefined bit (x) into a branch of the specification that is never used
+  (spk and tone_c while reset is high). Undefined bits are dangerous in a proof, because a
+  tool may choose their value. They are now turned into free inputs, so the proof holds for
+  any choice.

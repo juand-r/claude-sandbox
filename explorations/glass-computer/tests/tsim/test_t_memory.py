@@ -1,6 +1,6 @@
 """The memory blocks of hw/macros.py at full size and the register file, against plain arrays."""
 import pytest
-from bench import Bench, Schematic, bits, both_ways, random_bits
+from bench import Bench, bits, both_ways, random_bits
 from macros import RAM_COLS, RAM_ROWS, ROM_ROWS
 
 
@@ -22,7 +22,7 @@ class Pins:
             self.t.drive(f"{name}[{k}]", int(k == i))
 
 
-def ram(rows, cols, parts=Schematic):
+def ram(rows, cols):
     b = Bench()
     words = cols // 32
     pins = {f"{p}[{k}]": f"{p}[{k}]" for p, n in (("at", 8), ("ac", 8), ("ws", words), ("we", words * 4),
@@ -31,7 +31,7 @@ def ram(rows, cols, parts=Schematic):
     for k in range(32):
         b.cell("LOAD", f"load{k}", f"rdl[{k}]")
         b.cell("INV", f"out{k}", f"rdl[{k}]", f"out[{k}]")
-    return b.engine(parts=parts)
+    return b.engine()
 
 
 def ram_cells(content, rows, words):
@@ -49,12 +49,8 @@ def idle_ram_pins(words):
 
 @pytest.mark.parametrize("rows,cols,count", [(8, 32, 300), (RAM_ROWS, RAM_COLS, 1500)], ids=["small", "full size"])
 def test_ram(rows, cols, count):
-    check_ram(ram(rows, cols), rows, cols, count)
-
-
-def check_ram(t, rows, cols, count):
     """Random reads and byte writes. The address changes while the block is on, as in the chip."""
-    r, words = random_bits(rows), cols // 32
+    t, r, words = ram(rows, cols), random_bits(rows), cols // 32
     content = [[r.getrandbits(32) for _ in range(words)] for _ in range(rows)]
     assert t.inject({**ram_cells(content, rows, words), **idle_ram_pins(words)}) == 0
     pins, slowest_read, slowest_write = Pins(t), 0, 0
@@ -113,7 +109,7 @@ def test_ram_masks_agree_with_general_method():
     both_ways(t, {**ram_cells(content, 8, words), **idle_ram_pins(words)}, steps)
 
 
-def two_banks(rom, parts=Schematic):
+def two_banks(rom):
     """Two banks on the same shared lines, one per half of the address range."""
     b = Bench()
     for bank in (0, 1):
@@ -124,7 +120,7 @@ def two_banks(rom, parts=Schematic):
     for k in range(32):
         b.cell("LOAD", f"load{k}", f"gbl[{k}]")
         b.cell("INV", f"out{k}", f"gbl[{k}]", f"out[{k}]")
-    return b.engine(rom=rom, parts=parts)
+    return b.engine(rom=rom)
 
 
 def bank_known():
@@ -145,15 +141,11 @@ def read_banks(t, address, off=False):
 
 
 def test_rom_banks():
-    check_rom()
-
-
-def check_rom(parts=Schematic):
     """Every word of two full banks, in program order and in random order, and switched off."""
     r = random_bits(7)
     rom = [r.getrandbits(32) for _ in range(2 * ROM_ROWS - 20)]      # the last rows stay empty
     rom[5], rom[6] = 0xFFFFFFFF, 0
-    t = two_banks(rom, parts)
+    t = two_banks(rom)
     assert t.inject(bank_known()) == 0
     content = rom + [0] * 20
     order = list(range(2 * ROM_ROWS)) + r.choices(range(2 * ROM_ROWS), k=1000)

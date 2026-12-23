@@ -11,6 +11,7 @@ import { parse } from "../lang/syntax.mjs";
 export const NO_STATEMENT = -1;
 const NOWHERE = -1;
 const START = "_start";                          // the part of the runtime that runs first
+const SCREEN = "screen";                         // the array that the program paints into
 const WORD = 4;
 const A0 = 10;                                   // the register of the first argument
 const FIXED_REGISTERS = 5;                       // zero, ra, sp, gp, tp never hold a value of the program
@@ -65,6 +66,7 @@ class Program {
     this.findRounds();
     this.findSleep();
     this.findNames();
+    this.findPainters();
   }
 
   inStart(i) {
@@ -214,6 +216,23 @@ class Program {
     this.tables = tables;
     this.localsOf = this.functions.map(() => []);
     for (const l of locals) this.localsOf[this.functions.findIndex(f => f.name === l.fn)].push(l);
+  }
+
+  /** Which functions change nothing but the screen, neither they nor those that they call? */
+  findPainters() {
+    const changes = this.functions.map(() => new Set()), callsOf = this.functions.map(() => new Set());
+    this.code.forEach((_, i) => {
+      const { kind, name } = this.tree.statements[this.stmt[i]] ?? {};
+      if ((kind === "assign" || kind === "store") && this.isShared(name)) changes[this.fn[i]].add(name);
+      if (this.enters[i] !== null) callsOf[this.fn[i]].add(this.enters[i]);
+    });
+    this.paints = changes.map(names => [...names].every(name => name === SCREEN));
+    for (let isDone = false; !isDone;) {
+      isDone = true;
+      callsOf.forEach((callees, f) => {
+        if (this.paints[f] && [...callees].some(c => !this.paints[c])) isDone = this.paints[f] = false;
+      });
+    }
   }
 
   isTable(name) {

@@ -20,6 +20,7 @@ import { holdsValues, NO_STATEMENT, programOf } from "./program.mjs";
 
 const ALL = -1;                                  // all 32 bits
 const SIGN = 1 << 31;
+export const BITS_OF = { 1: 0xFF, 2: 0xFFFF, 4: ALL };      // all bits of an element of so many bytes
 const SP = 2, T0 = 5, A0 = 10, A1 = 11;
 const FIRST_CAPACITY = 2 ** 16;                  // entries of a trace, doubled when it is full
 const KEPT_ENTRIES = 2 ** 21;                    // of all windows in memory together; an entry takes about 60 bytes
@@ -30,7 +31,8 @@ const NO_REGION = -1, OLDER = -2;                // no test around; not known in
 
 /** The bits of a number up to its highest 1: what can influence these bits of a sum. */
 const upTo = mask => mask === 0 ? 0 : 0xFFFFFFFF >>> Math.clz32(mask) | 0;
-const single = mask => (mask & mask - 1) === 0;
+/** Which bits of x say whether it is zero? If it is, all of them do. If not, its ones: each of them is enough. */
+const tellZero = x => x === 0 ? ALL : x;
 
 /** The bytes from an address on that have bits in the mask, counted from the start of the RAM. */
 const bytesOf = (address, mask) => [0, 1, 2, 3].filter(b => mask >>> 8 * b & 0xFF).map(b => address - RAM_BASE + b);
@@ -621,7 +623,7 @@ export class Graph {
    *  mask: which bits of the value matter.
    *
    *  Returns a list of uses:
-   *    { role, reader, from, mask, sure, factor, value, name, index, address, symbol }
+   *    { role, reader, from, mask, sure, isPart, factor, value, name, index, address, symbol }
    *  role    "value", "place" (it helped to find the address of the store), "test", or
    *          "index" (it helped to find the element that was read)
    *  reader  id of the instruction that read it
@@ -630,6 +632,9 @@ export class Graph {
    *  sure    those of them that no other operand of an `and` or `or` made up for. An `and` of
    *          two zeros is zero because of either, so none of these bits is sure. It does not
    *          say that any other value would have led to another result: 5 < 10, but 6 is, too
+   *  isPart  has the program picked these bits out of the value, as in keys & 1? If not, it is
+   *          the whole value that was used, even if a few bits of it have settled the matter:
+   *          5 and 4 differ in the last bit, but they are compared as numbers
    *  factor  how fast the result (or the address) grows with the value, null if that cannot
    *          be said
    *  name    of the variable, null for a value without one, such as a result of a function;
@@ -651,8 +656,8 @@ export class Graph {
     // The value of register `number` that instruction `from` of this instance wrote is used
     // by `reader`. Then the branches in between had a say in it, if it would be another one
     // had they gone the other way.
-    const result = ({ role, reader, name }, number, from, mask, sure, factor) => {
-      ask({ role, id: from, mask, sure, factor, name: handsOn[this.at(from)] ? name : undefined });
+    const result = ({ role, reader, name, isPart }, number, from, mask, sure, factor) => {
+      ask({ role, id: from, mask, sure, isPart, factor, name: handsOn[this.at(from)] ? name : undefined });
       if (handsOn[this.at(from)]) return;
       const passed = this.branchesOf(instance).filter(b => b.id < reader && from < b.joined && (b.joined <= reader || reader === Infinity));
       if (passed.length === 0) return;
@@ -660,32 +665,32 @@ export class Graph {
         const other = this.flipped(b.id);
         return !other || ((other.regs[number] ^ this.written(from)) & mask) !== 0;
       });
-      if (decisive.length === 0 && this.isConstant(from)) ask({ role, id: passed.at(-1).id, isTest: true, mask: 0, sure: 0, factor: null });
-      for (const b of decisive) ask({ role, id: b.id, isTest: true, mask: 0, sure, factor: null });
+      if (decisive.length === 0 && this.isConstant(from)) ask({ role, id: passed.at(-1).id, isTest: true, mask: 0, sure: 0, isPart: false, factor: null });
+      for (const b of decisive) ask({ role, id: b.id, isTest: true, mask: 0, sure, isPart: false, factor: null });
     };
 
     // The value of a register that instruction `reader` read.
-    const register = ({ role, id: reader, name }, which, mask, sure, factor) => {
+    const register = ({ role, id: reader, name, isPart }, which, mask, sure, factor) => {
       const at = this.at(reader), ins = this.program.code[at], number = which === 1 ? ins.rs1 : ins.rs2;
       if (mask === 0 || !holdsValues(number)) return;
       const from = this.registerSource(reader, which);
       name ??= this.program.localInRegister(at, number)?.name;
-      if (from >= 0 && isInside(from)) result({ role, reader, name }, number, from, mask, sure, factor);
-      else use({ role, reader, from, mask, sure, factor, name, address: null, value: from >= 0 ? this.written(from) : undefined });
+      if (from >= 0 && isInside(from)) result({ role, reader, name, isPart }, number, from, mask, sure, factor);
+      else use({ role, reader, from, mask, sure, isPart, factor, name, address: null, value: from >= 0 ? this.written(from) : undefined });
     };
 
     for (const { id, mask, place, sure } of roots) {
-      const { isStore, isBranch, rd } = this.program.code[this.at(id)];
-      if (isBranch) ask({ role: "test", id, isTest: true, mask: 0, sure: sure ? ALL : 0, factor: null });
-      else if (place) register({ role: "place", id }, 1, ALL, ALL, 1);
-      else if (isStore) ask({ role: "value", id, mask, sure: mask, factor: 1 });
-      else result({ role: "value", reader: Infinity }, rd, id, mask, mask, 1);
+      const { isStore, isBranch, rd, size } = this.program.code[this.at(id)], isPart = mask !== (isStore ? BITS_OF[size] : ALL);
+      if (isBranch) ask({ role: "test", id, isTest: true, mask: 0, sure: sure ? ALL : 0, isPart: false, factor: null });
+      else if (place) register({ role: "place", id, isPart: false }, 1, ALL, ALL, 1);
+      else if (isStore) ask({ role: "value", id, mask, sure: mask, isPart, factor: 1 });
+      else result({ role: "value", reader: Infinity, isPart }, rd, id, mask, mask, 1);
     }
     while (work.size > 0) {
       let latest = null, key = null;
       for (const [k, d] of work) if (!latest || d.id > latest.id) [key, latest] = [k, d];
       work.delete(key);
-      if (latest.isTest) this.decision(latest.id, (which, mask, sure) => register({ role: latest.role, id: latest.id }, which, mask, latest.sure === 0 ? 0 : sure, null));
+      if (latest.isTest) this.decision(latest.id, (which, mask) => register({ role: latest.role, id: latest.id, isPart: false }, which, mask, latest.sure === 0 ? 0 : mask, null));
       else this.follow(latest, { register, ask, use, isInside });
     }
     return uses;
@@ -704,10 +709,12 @@ export class Graph {
     const [a, b] = [1, 2].map(which => () => this.registerValue(id, which));
     const times = n => factor === null ? null : Math.imul(factor, n);
     const first = (m, s = m & sure, f = null) => register(d, 1, m, s, f), second = (m, s = m & sure, f = null) => register(d, 2, m, s, f);
-    const truth = (operand, m, s = m) => { if (mask & 1) operand(m, sure & 1 ? s : 0); };
+    const picks = { ...d, isPart: true };        // for the operands of & and |
+    const compares = { ...d, isPart: false };
+    const truth = (which, m) => { if (mask & 1) register(compares, which, m, sure & 1 ? m : 0, null); };
     if (isStore) return second(mask, sure, factor);           // a value that was laid down on the stack for a while
     if (isLoad) {
-      register({ ...d, role: "index", name: undefined }, 1, ALL, ALL, null);
+      register({ ...d, role: "index", name: undefined, isPart: false }, 1, ALL, ALL, null);
       return this.followLoad(d, size, name === "lb" || name === "lh", { ask, use, isInside });
     }
     switch (name) {
@@ -723,17 +730,17 @@ export class Graph {
       case "xor":
         first(mask);
         return second(mask);
-      case "andi": return first(mask & imm);
-      case "ori": return first(mask & ~imm);
+      case "andi": return register(picks, 1, mask & imm, mask & sure & imm, null);
+      case "ori": return register(picks, 1, mask & ~imm, mask & sure & ~imm, null);
       case "and": {                              // a 1 needs both; a 0 comes from the side that is 0
         const x = a(), y = b();
-        first(mask & (y | ~x), mask & sure & y);
-        return second(mask & (x | ~y), mask & sure & x);
+        register(picks, 1, mask & (y | ~x), mask & sure & y, null);
+        return register(picks, 2, mask & (x | ~y), mask & sure & x, null);
       }
       case "or": {
         const x = a(), y = b();
-        first(mask & (~y | x), mask & sure & ~y);
-        return second(mask & (~x | y), mask & sure & ~x);
+        register(picks, 1, mask & (~y | x), mask & sure & ~y, null);
+        return register(picks, 2, mask & (~x | y), mask & sure & ~x, null);
       }
       case "slli": return first(mask >>> imm, sure >>> imm, times(1 << imm));
       case "srli": return first(mask << imm, sure << imm);
@@ -742,35 +749,31 @@ export class Graph {
         const n = b() & 31;
         if (name === "sll") first(mask >>> n, sure >>> n, times(1 << n));
         else first(mask << n | (name === "sra" && mask >> 31 - n ? SIGN : 0), sure << n);
-        return second(31, 31);
+        return register(compares, 2, 31, 31, null);
       }
       // These give a single bit.
-      case "slti": return truth(first, imm === 0 ? SIGN : ALL);
-      case "sltiu": return imm === 1 ? this.nonZero(a(), (m, s) => truth(first, m, s)) : truth(first, ALL);
+      case "slti": return truth(1, imm === 0 ? SIGN : ALL);
+      case "sltiu": return truth(1, imm === 1 ? tellZero(a()) : ALL);
       case "slt": case "sltu":
-        if (name === "sltu" && this.program.code[at].rs1 === 0) return this.nonZero(b(), (m, s) => truth(second, m, s));
-        truth(first, ALL);
-        return truth(second, ALL);
+        if (name === "sltu" && this.program.code[at].rs1 === 0) return truth(2, tellZero(b()));
+        truth(1, ALL);
+        return truth(2, ALL);
       default: throw new Error(`${name} at instruction ${at} has no result to follow`);
     }
   }
 
-  /** Is x zero? If it is, all bits matter. If not, each 1 is enough; with only one of them, that is the reason. */
-  nonZero(x, operand) {
-    if (!x) operand(ALL, ALL); else operand(x, single(x) ? x : 0);
-  }
-
-  /** What a branch looked at: calls operand(which, mask, sure). */
+  /** What a branch looked at: calls operand(which, mask). */
   decision(id, operand) {
     const { name, rs1, rs2 } = this.program.code[this.at(id)];
     if (name === "beq" || name === "bne") {
-      const different = this.registerValue(id, 1) ^ this.registerValue(id, 2);
-      this.nonZero(different, (mask, sure) => { operand(1, mask, sure); operand(2, mask, sure); });
+      const mask = tellZero(this.registerValue(id, 1) ^ this.registerValue(id, 2));
+      operand(1, mask);
+      operand(2, mask);
     } else if (rs2 === 0) {
-      operand(1, SIGN, SIGN);                    // x < 0
+      operand(1, SIGN);                          // x < 0
     } else {
-      if (rs1 !== 0) operand(1, ALL, ALL);
-      operand(2, ALL, ALL);
+      if (rs1 !== 0) operand(1, ALL);
+      operand(2, ALL);
     }
   }
 
@@ -797,7 +800,7 @@ export class Graph {
     const operand = (r, other, own) => {
       if (isMultiply && other === 0 && own !== 0) return;     // 0 times anything
       const [reader, which] = readers[r];
-      if (!isMultiply) return register({ ...d, id: reader }, which, ALL, sure === 0 ? 0 : ALL, null);
+      if (!isMultiply) return register({ ...d, id: reader, isPart: false }, which, ALL, sure === 0 ? 0 : ALL, null);
       const zeros = other === 0 ? 0 : 31 - Math.clz32(other & -other);         // at the end of the other number
       return register({ ...d, id: reader }, which, upTo(mask) >>> zeros, other === 0 ? 0 : sure >>> zeros, d.factor === null ? null : Math.imul(d.factor, other));
     };
@@ -806,7 +809,7 @@ export class Graph {
   }
 
   /** The content of what a load read, byte by byte. */
-  followLoad({ id, role, mask, sure, factor, name }, size, isSigned, { ask, use, isInside }) {
+  followLoad({ id, role, mask, sure, isPart, factor, name }, size, isSigned, { ask, use, isInside }) {
     const address = this.address(id), sign = 1 << 8 * size - 1;
     if (size < 4) {                              // the bits above are copies of the sign, or zeros
       if (isSigned && mask & -sign) mask |= sign;
@@ -824,9 +827,9 @@ export class Graph {
       if (from >= 0 && isInside(from)) {
         const moved = address - this.address(from);           // the store may have begun at another byte
         const move = m => moved >= 0 ? m << 8 * moved : m >>> -8 * moved;
-        ask({ role, id: from, mask: move(bits), sure: move(bits & sure), factor, name });
+        ask({ role, id: from, mask: move(bits), sure: move(bits & sure), isPart, factor, name });
       } else {
-        use({ role, reader: id, from, mask: bits, sure: bits & sure, factor, name, address, value: this.written(id) });
+        use({ role, reader: id, from, mask: bits, sure: bits & sure, isPart, factor, name, address, value: this.written(id) });
       }
     }
   }
@@ -842,9 +845,10 @@ export class Graph {
 }
 
 /** A value is used in two ways: everything that is known about both. */
-function add(known, { mask, sure, factor }) {
+function add(known, { mask, sure, isPart, factor }) {
   known.mask |= mask;
   known.sure |= sure;
+  known.isPart &&= isPart;
   known.factor = known.factor === null || factor === null ? null : known.factor + factor | 0;
 }
 

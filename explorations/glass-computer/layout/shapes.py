@@ -208,8 +208,9 @@ def render(what, path, box=None, size=1400, layers=LAYERS, names=True):
     view.set_config("text-visible", "true" if names else "false")
     view.set_config("text-color", "#000000")
     view.set_config("text-font", "2")
-    view.show_layout(cell.layout(), False)
-    view.active_cellview().cell = cell
+    copy = cell.layout().dup()             # the view would take the layout for its own, and delete it at the end
+    view.show_layout(copy, False)
+    view.active_cellview().cell = copy.cell(cell.name)
     view.max_hier()
     view.clear_layers()
     for layer in layers:

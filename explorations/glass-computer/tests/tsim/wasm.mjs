@@ -36,7 +36,7 @@ must(t.t_inject(put(file("state.bin"))) === 0, "the state is not complete or not
 
 const native = new Uint32Array(file("events.bin").buffer);
 const entries = 1 << 17, log = room(12 * entries);
-let at = 0, spent = 0;
+let at = 0;
 for (const { keys, count } of cycles) {
   t.t_log(log, entries);
   t.t_set_keys(keys);
@@ -48,7 +48,8 @@ for (const { keys, count } of cycles) {
 }
 must(at === native.length, "events missing");
 t.t_log(0, 0);
-const begin = performance.now(), more = 2000;
+const more = 3000, seconds = () => process.cpuUsage().user / 1e6;       // processor time, because other work shares the machine
+must(t.t_run(more, half, half) === more, "electrical problems");        // warms up the compiler
+const begin = seconds();
 must(t.t_run(more, half, half) === more, "electrical problems");
-spent = performance.now() - begin;
-console.log(`${at / 3} events in ${cycles.length} cycles are the same. ${Math.round(more / spent * 1000)} cycles per second without the log`);
+console.log(`${at / 3} events in ${cycles.length} cycles are the same. ${Math.round(more / (seconds() - begin))} cycles per second without the log`);

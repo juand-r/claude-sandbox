@@ -45,9 +45,10 @@ HEIGHTS = (10, 20, 28, 36, 44, 52, 62, 70)     # contacts of the n row, five tra
 ROWS = range(len(HEIGHTS))
 N_ROW, TRACKS, P_ROWS = 0, range(1, 6), (6, 7)
 MIDDLE = 3                                     # the track in the middle
-FREE_AT_ONCE = 3                               # improve() reroutes so many nodes together, or all if they are few
+FREE_AT_ONCE = 3                               # improve() reroutes so many nodes together,
+ALL_AT_ONCE = 6                                # or all of them if the cell has no more than this
 DETOUR = 4                                     # places they may go beyond their outermost ends
-GIVE_UP = 1.15                                 # improve() stops early if the cost is so much above the best known
+GIVE_UP = 1.03                                 # improve() stops early if the cost is so much above the best known
 
 # What a wiring costs. Short and straight wires first, then few contacts.
 COST = {"metal": 2,            # a place on the grid, and a step up to the next track
@@ -522,6 +523,16 @@ def price(order, wires):
     return total
 
 
+def apart(spans):
+    """Do these stretches of the cell fall into two groups that are not in each other's way?"""
+    reach = math.inf
+    for first, last in sorted(spans):
+        if reach + 2 < first:
+            return True
+        reach = last if reach == math.inf else max(reach, last)
+    return False
+
+
 def improve(cell, order, landing, sideways, wires, conflicts, below=math.inf, say=lambda text: None):
     """Reroutes few nodes at a time as long as that helps. Returns (cost, wires, whether nothing cheaper exists).
 
@@ -531,11 +542,10 @@ def improve(cell, order, landing, sideways, wires, conflicts, below=math.inf, sa
     nodes = tuple(wires)
     window = {n: (min(k for k, _ in wires[n].places), max(k for k, _ in wires[n].places)) for n in nodes}
     size, tried = 1, {}                                  # what was free, and the rest -> whether nothing cheaper is proven
-    while size <= min(FREE_AT_ONCE, len(nodes)) or (size == FREE_AT_ONCE + 1 and len(nodes) <= FREE_AT_ONCE + 2):
+    while size <= min(FREE_AT_ONCE, len(nodes)) or (size == FREE_AT_ONCE + 1 and len(nodes) <= ALL_AT_ONCE):
         better = False
         for some in itertools.combinations(nodes, size) if size <= FREE_AT_ONCE else [nodes]:
-            spans = sorted(window[n] for n in some)
-            if any(a[1] + 2 < b[0] for a, b in zip(spans, spans[1:])):   # too far apart to be in each other's way
+            if apart([window[n] for n in some]):
                 continue
             others = {n: w for n, w in wires.items() if n not in some}
             state = some, tuple(sorted((n, w.places, w.column) for n, w in others.items()))
@@ -552,7 +562,7 @@ def improve(cell, order, landing, sideways, wires, conflicts, below=math.inf, sa
                     window[n] = min(k for k, _ in wires[n].places), max(k for k, _ in wires[n].places)
             tried[state] = found is False
         cost = price(order, wires)
-        say(f"    {size} at once: cost {cost}")
+        say(f"    {size if size <= FREE_AT_ONCE else 'all'} at once: cost {cost}")
         if size == 2 and cost > GIVE_UP * below:
             break
         size = 1 if better and size > 1 else size + 1
@@ -561,7 +571,8 @@ def improve(cell, order, landing, sideways, wires, conflicts, below=math.inf, sa
 
 # ---- from wires to a plan ---------------------------------------------------------
 
-def plan_of(order, wires):
+def plan_of(cell, order, wires):
+    wires = {n: wires[n] for n in [*cell.pins, *sorted(set(wires) - set(cell.pins))]}
     gates = [None] + [c[0] for c in order]
     at = lambda k, r: f"{4 * k},{HEIGHTS[r]}"
     row = lambda first, k: " ".join([order[0][first]] + [f"{c[0]} {c[k]}" for c in order])
@@ -621,7 +632,7 @@ def search(name, landing=3, sideways=False, gaps=None, some=slice(None), conflic
                 say(f"  order {i}, spread {spread(order)}: {' '.join(c[0] for c in order)}")
                 cost, wires, proven = improve(cell, order, landing, sideways, wires, conflicts, least, say)
                 if cost < least:
-                    least, plan = cost, plan_of(order, wires)
+                    least, plan = cost, plan_of(cell, order, wires)
                     tell(f"  order {i}: cost {cost}{', nothing cheaper for this order' if proven else ''}, {time.time() - start:.0f} s")
                     tell(show(name, cost, plan))
         tell(f"  {can} of these orders can be wired, {time.time() - start:.0f} s")

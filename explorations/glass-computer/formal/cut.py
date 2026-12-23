@@ -30,8 +30,16 @@ EXTRA = {
     "RAM": {"word": ("input", 32), "row_pins": ("output", 17), "ws_pins": ("output", 8),
             "we_pins": ("output", 32), "d_pins": ("output", 32), "dn_pins": ("output", 32)},
 }
+# One instance per line in the netlist: TYPE \name (.PIN(\net ), .PIN({\net , \net }), ...);
+INSTANCE = re.compile(r"  (\w+) \\(\S+) \((\..*)\);")
+PIN = re.compile(r"\.(\w+)\(([^()]*)\)")
 FIXED_BUSES = """pc ir imm rs1 rs2 opb sum result target pcplus4 nextpc memrdata loaded storedata time
     go stall halted fault tick spk taken regwrite memwrite memread""".split()
+
+
+def pins_of(text):
+    """The connections of an instance: pin -> list of nets, highest bit first."""
+    return {pin: re.findall(r"\\(\S+) ", nets) for pin, nets in PIN.findall(text)}
 
 
 def place(name):
@@ -65,7 +73,7 @@ def cut(netlist, buses):
     numbers = defaultdict(set)                      # (type, vector) -> numbers used
     body = []
     for line in lines:
-        instance = re.fullmatch(r"  (\w+) \\(\S+) \((\..*)\);", line)
+        instance = INSTANCE.fullmatch(line)
         if instance and instance[1] in EXTRA:
             kind, name, pins = instance.groups()
             vector, number = place(name)
@@ -76,7 +84,7 @@ def cut(netlist, buses):
                 bits = "" if number is None else f"[{number}]" if width == 1 else f"[{width * number} +: {width}]"
                 pins += f", .{port}({vector}_{port}{bits})"
             line = f"  {kind} \\{name} ({pins});"
-        elif not re.fullmatch(r"  (input|output|wire|wand) \\\S+ ;|  \w+ \\\S+ \(\..*\);", line):
+        elif not instance and not re.fullmatch(r"  (input|output|wire|wand) \\\S+ ;", line):
             raise ValueError(f"line of an unknown form: {line}")
         body.append(line)
 

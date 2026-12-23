@@ -34,7 +34,9 @@ const WORD = 4;
 /** The places of the ones in a word. */
 const bitsOf = word => Array.from({ length: 32 }, (_, bit) => bit).filter(bit => word >>> bit & 1);
 
-/** Returns { instructions, gates, transistors, cycles, links }, or null if nothing has ever
+/** story: what explainPixel() and explainVariable() return. For one of its side branches, like
+ *  "Why in this row?", it is { ...story, steps: branch.steps }.
+ *  Returns { instructions, gates, transistors, cycles, links }, or null if nothing has ever
  *  changed what the story is about. links has one entry for every clock cycle on the way, in
  *  the order of time:
  *    { cycle, at, took, left, nets, gates, transistors }
@@ -171,12 +173,15 @@ class Way {
 
   /** What the story names, the latest first. */
   stops({ steps }) {
-    const idAt = cycle => this.graph.lastBefore(cycle + 1);
+    const { graph, program: { code } } = this, idAt = cycle => graph.lastBefore(cycle + 1);
+    // A `break` at the end of a loop can be a jump to the next instruction. The program would
+    // go on there without it, so nothing hangs on it.
+    const isIdle = id => { const { name, rd, imm } = code[graph.at(id)]; return name === "jal" && rd === 0 && imm === WORD; };
     return steps.flatMap(({ kind, via, chain, exit, cycle, seen }) => [
       ...via.map(place => idAt(place.cycle)),
       // A step can stand for several repeats, and the story can go on from any of them.
       ...chain.length > 0 ? chain.slice(0, (exit?.index ?? 0) + 1) : [idAt(kind === "key" ? seen : cycle)],
-    ]);
+    ]).filter(id => !isIdle(id));
   }
 
   /** From an instruction on the way to the next thing that the story names. Returns the

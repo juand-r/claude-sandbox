@@ -12,8 +12,10 @@ not use KLayout's extraction, so the two can be compared with each other.
    one net. Here the nets have only numbers.
 4. The area and the edges of the pieces, counted point by point, give the capacitance of each
    net, with the constants in tsim/process.py.
-5. compare.py finds out which transistor of the circuit each drawn one is, from nothing but the
-   way they are connected. It gives the nets their names. No name is read from the drawing.
+5. compare.py finds out which net of the circuit each drawn one is, from the names of the pads
+   and from the way the transistors are connected. This also compares the two transistor by transistor.
+6. Then every net must be found under its name wherever netlist.json and placement.json say it
+   is: at every pin of every gate and memory, and inside them.
 
 So the file extracted.tnet contains what is drawn: every transistor with its gate, source,
 drain, width and length as drawn, one entry for each gate area. The names are all that comes from
@@ -28,7 +30,6 @@ extracted.npz has more, for the tests of the page: the gate area of each transis
 in the same order.
 """
 import argparse
-import json
 import os
 import sys
 import time
@@ -44,7 +45,8 @@ ROOT = os.path.join(HERE, "..")
 BUILD = os.path.join(ROOT, "build")
 sys.path[:0] = [HERE, os.path.join(ROOT, "hw"), os.path.join(ROOT, "tsim")]
 import flatten                                                         # noqa: E402
-from compare import Circuit, match                                     # noqa: E402
+from chip import FILE, load, names                                     # noqa: E402
+from compare import match                                              # noqa: E402
 from process import LAMBDA_UM, NEIGHBOURS, WIRE, diffusion_ff, gate_ff, strength      # noqa: E402
 from rules import CUTS, GDS, LABEL_DATATYPE, LAYERS                    # noqa: E402
 
@@ -194,21 +196,23 @@ def outlines(numbers, count):
 def measure(numbers, count, gates):
     """Area of each piece in square lambda, its outer edge, and its edge along gates, in lambda.
 
-    What lies in a gate does not count: neither the poly over the channel nor its border.
+    What lies in a gate does not count: neither the poly over the channel nor its border. The metals run over
+    the gates and are not concerned. For them, `gates` is an empty sheet of size 0 x 0.
     """
     height, width = numbers.shape
+    has_gates = gates.size > 0
     area, edge, gated = np.zeros(count + 1, np.int64), np.zeros(count + 1, np.int64), np.zeros(count + 1, np.int64)
     for y in range(height):
         for x in range(width):
             i = numbers[y, x]
-            if not i or gates[y, x]:
+            if not i or (has_gates and gates[y, x]):
                 continue
             area[i] += 1
             for u, v in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
                 if u < 0 or v < 0 or u >= width or v >= height:
                     edge[i] += 1
                 elif not numbers[v, u]:
-                    if gates[v, u]:
+                    if has_gates and gates[v, u]:
                         gated[i] += 1
                     else:
                         edge[i] += 1
@@ -239,9 +243,8 @@ class Drawn(NamedTuple):
     width: np.ndarray            # in lambda
     length: np.ndarray
     box: np.ndarray              # x0, y0, x1, y1 of the gate area
-    cap: np.ndarray              # of each net, fF
-    net_of: dict                 # layer -> net of each piece, by the numbers of number(); 0 stands for nothing
-    first: np.ndarray            # of each net: layer (number in CONDUCTORS), x, y of one point, for messages
+    cap: np.ndarray              # of each net, fF. Net 0 is nothing
+    seen: dict                   # layer -> net at each of the points that were asked for, 0 if nothing is there
 
 
 def channels(boxes, size):
@@ -267,16 +270,17 @@ def wire_ff(layer, area, edge):
     return (area * LAMBDA_UM * plate + edge * (fringe + NEIGHBOURS / 2 * side)) * LAMBDA_UM / 1000
 
 
-def extract(boxes, size):
-    """Reads the drawing. boxes as from read_boxes(); size: height and width of the sheet."""
+def extract(boxes, points=None):
+    """Reads the drawing. boxes as from read_boxes(); points: {layer: (array of x, array of y)}."""
+    size, points = sheet_size(boxes), points or {}
     kind, gate_box, over = channels(boxes, size)
     x0, y0, x1, y1 = gate_box.T
     mid_x, mid_y = (x0 + x1) // 2, (y0 + y1) // 2
     beside = {"left": (mid_y, x0 - 1), "right": (mid_y, x1), "below": (y0 - 1, mid_x), "above": (y1, mid_x)}
     cut_at = {cut: ((boxes[cut][:, 1] + boxes[cut][:, 3]) // 2, (boxes[cut][:, 0] + boxes[cut][:, 2]) // 2) for cut in CUTS}
 
-    count, firsts, caps = 1, [np.zeros((1, 3), np.int32)], [np.zeros(1)]     # piece 0 is nothing
-    base, below = {}, {cut: np.zeros(len(at[0]), np.int64) for cut, at in cut_at.items()}
+    count, caps, seen = 1, [np.zeros(1)], {}                                  # piece 0 is nothing
+    below = {cut: np.zeros(len(at[0]), np.int64) for cut, at in cut_at.items()}
     above, on_side = {}, {side: np.zeros(len(kind), np.int64) for side in beside}
     for layer in CONDUCTORS:
         sheet = paint(boxes[layer], *size)
@@ -284,7 +288,6 @@ def extract(boxes, size):
             sheet &= 1 - over                                 # the channel does not conduct by itself
         numbers, n = number(sheet)
         del sheet
-        base[layer] = count, n
         found = lambda at: np.where(numbers[at] > 0, numbers[at].astype(np.int64) + count - 1, 0)      # noqa: B023
         for cut, (lower, upper) in CUTS.items():
             here = found(cut_at[cut])
@@ -300,13 +303,14 @@ def extract(boxes, size):
                 on_side[side][mine] = found(at)[mine]
         if layer == "poly":
             gate = found((mid_y, mid_x))
-        area, edge, gated = (a[1:] for a in measure(numbers, n, over))
+        if layer in points:
+            x, y = points[layer]
+            seen[layer] = found((y, x))
+        area, edge, gated = (a[1:] for a in measure(numbers, n, over if layer in SOURCES + ("poly",) else over[:0, :0]))
         if layer in SOURCES:
             caps.append(diffusion_ff("np"[SOURCES.index(layer)], area, edge, gated))
         else:
             caps.append(wire_ff(layer, area, edge) if layer in WIRE else np.zeros(n))      # taps are at a supply, their charge never moves
-        box = outlines(numbers, n)[0][1:]
-        firsts.append(np.stack([np.full(n, CONDUCTORS.index(layer)), box[:, 0], box[:, 1]], 1).astype(np.int32))
         count += n
         del numbers
 
@@ -327,11 +331,10 @@ def extract(boxes, size):
     for t, name in ((N, "n"), (P, "p")):
         of_kind = kind == t
         cap += np.bincount(net[gate[of_kind]], gate_ff(name, width[of_kind], length[of_kind]), len(used))
-    return Drawn(kind, net[gate], net[source], net[drain], width, length, gate_box, cap,
-                 {layer: np.concatenate(([0], net[a:a + n])) for layer, (a, n) in base.items()}, np.concatenate(firsts)[used])
+    return Drawn(kind, net[gate], net[source], net[drain], width, length, gate_box, cap, {layer: net[s] for layer, s in seen.items()})
 
 
-def sheet_size(boxes, *more):
+def sheet_size(boxes):
     """Height and width of a sheet with room for everything."""
     ends = [b[:, 2:].max(0) for b in boxes.values() if len(b)]
     x, y = np.max(ends, 0)
@@ -339,53 +342,80 @@ def sheet_size(boxes, *more):
     return int(y) + 1, int(x) + 1
 
 
+# ---- names ------------------------------------------------------------------------------------
+
+def by_layer(places):
+    """[(layer, x, y, name)] -> {layer: (array of x, array of y, names)}"""
+    out = defaultdict(lambda: ([], [], []))
+    for layer, *place in places:
+        for column, value in zip(out[layer], place):
+            column.append(value)
+    return {layer: (np.array(x), np.array(y), name) for layer, (x, y, name) in out.items()}
+
+
+def read_chip(path, places):
+    """The transistors in the file, and what lies at its pads and at the places given as [(layer, x, y, name)].
+    Returns (Drawn, {pad: net}, [(name, net, layer, x, y)])."""
+    boxes, pads = read_boxes(path)
+    asked = by_layer(places + pads)
+    drawn = extract(boxes, {layer: (x, y) for layer, (x, y, _) in asked.items()})
+    found = [(name, net, layer, x, y) for layer, (xs, ys, names_here) in asked.items()
+             for name, net, x, y in zip(names_here, drawn.seen[layer].tolist(), xs.tolist(), ys.tolist())]
+    at_pads = {(layer, x, y) for layer, x, y, _ in pads}
+    return drawn, {name: net for name, net, *at in found if tuple(at) in at_pads}, found
+
+
+def misplaced(found, names):
+    """Where a net is not under the name that it should have there."""
+    return [f"{name} should be on {layer} at ({x},{y}), but there is {names[net] or f'net {net}' if net else 'nothing'}"
+            for name, net, layer, x, y in found if net == 0 or names[net] != name]
+
+
 # ---- the file for the simulator --------------------------------------------------------------
 
 def simulator_file(drawn, names):
-    """(names, arrays) as tsim/flatten.py writes them. Pieces of metal without a transistor (letters) are left out.
+    """(names, arrays) as tsim/flatten.py writes them. Metal without a transistor, like the letters, is left out.
 
-    Nets 0 and 1 are gnd and vdd, the others follow in the order in which they appear in the drawing."""
-    works = np.unique(np.concatenate([drawn.gate, drawn.source, drawn.drain]))
-    supplies = [int(np.flatnonzero(names == s)[0]) for s in ("gnd", "vdd")]
-    order = np.array(supplies + [i for i in works.tolist() if i not in supplies])
+    Nets 0 and 1 are gnd and vdd, the others follow in the order of their numbers in the drawing."""
+    works = np.unique(np.concatenate([drawn.gate, drawn.source, drawn.drain])).tolist()
+    supplies = [names.index("gnd"), names.index("vdd")]
+    order = np.array(supplies + [i for i in works if i not in supplies])
     new = np.full(len(names), -1, np.int64)
     new[order] = np.arange(len(order))
-    kinds = ["np"[t] for t in drawn.type.tolist()]
-    arrays = {"type": drawn.type, "strength": np.array([strength(k, w, l) for k, w, l in zip(kinds, drawn.width.tolist(), drawn.length.tolist())], np.uint8),
+    sizes = zip(drawn.type.tolist(), drawn.width.tolist(), drawn.length.tolist())
+    arrays = {"type": drawn.type, "strength": np.array([strength("np"[t], w, l) for t, w, l in sizes], np.uint8),
               "gate": new[drawn.gate].astype(np.int32), "source": new[drawn.source].astype(np.int32), "drain": new[drawn.drain].astype(np.int32),
               "width": drawn.width.astype(np.uint16), "length": drawn.length.astype(np.uint16), "cap": drawn.cap[order].astype(np.float32)}
-    return [str(names[i]) for i in order], arrays
-
-
-def wanted_circuit(folder, program):
-    """The transistors of the schematic, with the program: names and arrays."""
-    with open(os.path.join(folder, "netlist.json")) as f:
-        netlist = json.load(f)
-    with open(program) as f:
-        image = json.load(f)
-    return netlist, *flatten.flatten(netlist, image["rom"], image["tables"])
+    return [names[i] for i in order.tolist()], arrays
 
 
 def main(folder, program):
     start = time.time()
-    say = lambda text: print(f"{time.time() - start:5.0f} s: {text}", flush=True)
-    boxes, texts = read_boxes(os.path.join(folder, "glass.oas"))
-    say(f"{sum(map(len, boxes.values()))} rectangles read")
-    drawn = extract(boxes, sheet_size(boxes))
-    say(f"{len(drawn.type)} gate areas, {len(drawn.cap) - 1} nets")
-    netlist, wanted_names, wanted = wanted_circuit(folder, program)
-    result = match(Circuit.of(drawn._asdict(), len(drawn.cap)), Circuit.of(wanted, len(wanted_names)), wanted_names, drawn)
+
+    def say(text):
+        print(f"{time.time() - start:5.0f} s: {text}", flush=True)
+
+    parts = load(folder, program)
+    netlist, image = parts["netlist"], parts["image"]
+    drawn, pads, found = read_chip(os.path.join(folder, FILE), names(netlist, parts["placement"]))
+    say(f"{len(drawn.type)} gate areas, {len(drawn.cap) - 1} nets in {FILE}")
+    wanted_names, wanted = flatten.flatten(netlist, image["rom"], image["tables"])
+    result = match(drawn._asdict(), wanted, wanted_names, pads, drawn.box, {name: net for name, net, *_ in found})
     say(result.summary)
-    for line in result.differences[:40]:
+    problems = result.differences or misplaced(found, result.names)
+    for line in problems[:40]:
         print("  ", line)
-    if result.differences:
+    if problems:
         return 1
-    names, arrays = simulator_file(drawn, result.names)
+    say(f"all {len(found)} places have the right name")
+    found_names, arrays = simulator_file(drawn, result.names)
     path = os.path.join(folder, "extracted.tnet")
-    nets, transistors = flatten.write(path, names, arrays, ports={p: names.index(netlist["nets"][n]) for p, n in netlist["ports"].items()})
+    ports = {p: found_names.index(netlist["nets"][n]) for p, n in netlist["ports"].items()}
+    nets, transistors = flatten.write(path, found_names, arrays, ports=ports)
     np.savez_compressed(os.path.join(folder, "extracted.npz"), box=drawn.box)
     kinds = np.bincount(arrays["strength"], minlength=4)[1:]
-    say(f"{path}: {transistors} transistors ({kinds[0]} weak, {kinds[1]} access, {kinds[2]} ordinary), {nets} nets, {arrays['cap'][2:].sum() / 1000:.0f} pF without the supplies")
+    say(f"{path}: {transistors} transistors ({kinds[0]} weak, {kinds[1]} access, {kinds[2]} ordinary), {nets} nets, "
+        f"{arrays['cap'][2:].sum() / 1000:.0f} pF without the supplies")
     return 0
 
 

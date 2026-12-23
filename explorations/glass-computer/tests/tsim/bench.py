@@ -7,7 +7,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 sys.path[:0] = [os.path.join(ROOT, "tsim"), os.path.join(ROOT, "hw")]
 from cells import CELLS  # noqa: E402
 from engine import Engine  # noqa: E402
-from flatten import Schematic, flatten  # noqa: E402
+from flatten import flatten  # noqa: E402
 
 
 class Bench:
@@ -33,8 +33,8 @@ class Bench:
     def netlist(self):
         return {"nets": self.nets, "cells": self.cells, "macros": self.macros}
 
-    def engine(self, rom=(), tables=(), pins=None, parts=Schematic):
-        return Engine(*flatten(self.netlist(), rom, tables, parts), pins=pins)
+    def engine(self, rom=(), tables=(), pins=None):
+        return Engine(*flatten(self.netlist(), rom, tables), pins=pins)
 
 
 def bits(value, n):

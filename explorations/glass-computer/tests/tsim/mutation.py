@@ -15,7 +15,7 @@ import tempfile
 import time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-COPIED = ["tsim", "hw", os.path.join("tests", "tsim"), os.path.join("tests", "hw")]
+COPIED = ["tsim", "hw", "emu", os.path.join("tests", "tsim"), os.path.join("tests", "hw")]
 GENERATED = ["netlist.json", "gates.json", "gates.c"]
 TESTS = [f"tests/tsim/test_t_{name}.py" for name in ("networks", "cells", "errors", "interface", "timing", "memory", "lockstep")]
 PATIENCE = 1200                                # seconds; a bug may well make the engine run for ever
@@ -85,6 +85,10 @@ BUGS = [                                       # file, what is wrong, text, text
      "bad |= update() | look_at_changes();", "update(); bad |= look_at_changes();"),
     (L, "problems reported by T are ignored",
      "u32 bad = t_cycle(high, low);", "u32 bad = 0 * t_cycle(high, low);"),
+    ("tsim/lockstep.py", "a recording of another program is accepted",
+     'assert run.get("image_crc32", image_crc(image)) == image_crc(image)', "assert run"),
+    ("tsim/lockstep.py", "the state at the end of a recording is not looked at",
+     'assert found == run["final"]', "assert found"),
     ("tsim/lockstep.py", "the message names the wrong origin of a difference",
      "began = ~np.isin(", "began = np.isin("),
     ("tsim/flatten.py", "the banks of the program memory are in the wrong order",

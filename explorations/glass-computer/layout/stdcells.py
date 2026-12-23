@@ -93,7 +93,7 @@ def supply(plan):
             elif name == node:
                 near = METAL_SPACE["m1"]
                 box = rect("m1", x - 2 - near, P_CONT_2 - 2 - near, x + 2 + near, P_CONT_2 + 2 + near)
-                room = not any(overlap(box, s) for n, paths in plan.m1.items() if n != node for s in metal("m1", paths, n))
+                room = not any(overlap(box, s) for n, paths in plan.m1.items() if n != node for s in metal(paths, n))
                 for y in (P_CONT, P_CONT_2)[:1 + room]:
                     out += stack("pdiff", "m1", x, y, node) + [rect("m1", x - 2, y - 2, x + 2, ROW_H, node)]
             if i and words[2 * i - 1] == "-" and words[2 * i - 2] == name:
@@ -105,8 +105,8 @@ def overlap(a, b):
     return a[0] == b[0] and a[1] < b[3] and b[1] < a[3] and a[2] < b[4] and b[2] < a[4]
 
 
-def metal(layer, paths, node):
-    return [s for p in paths for s in wire(layer, points(p), node)]
+def metal(paths, node):
+    return [s for p in paths for s in wire("m1", points(p), node)]
 
 
 def gates_and_contacts(plan, fingers):
@@ -161,7 +161,7 @@ def _drawn(name):
     for kind, x, y0, y1, gate, left, right, l in fingers:
         out += finger(kind, x, y0, y1, gate, left, right, l)
     for node, paths in plan.m1.items():
-        out += metal("m1", paths, node)
+        out += metal(paths, node)
     return plan.w, tuple(disjoint(out))
 
 

@@ -20,7 +20,7 @@ const FULL = 2 ** COLS - 1;                        // a full row of the board, o
  *  longest. Chances lie between 0 and 1. game/record.mjs makes other players from this one. */
 export const HABITS = {
   look: [13, 32],        // looks at a new piece before the first key
-  apart: [-5, 5],        // the right hand does not begin in the same instant as the left one
+  apart: [-5, 5],        // the hands do not begin in the same instant. Below 0 the left one is first
   press: [4, 7],         // a short press, 62 to 109 milliseconds
   pause: [4, 10],        // between two presses of the same hand
   check: [5, 22],        // before a piece that is above its place is sent down
@@ -46,9 +46,9 @@ export const HABITS = {
  *  a high stack or fast pieces. In between it is a mixture. */
 const BOLD = {
   lines: [0, -8, 2, 8, 30],       // for clearing so many lines at once
-  enough: 60,                     // it misses every square below this number, a third of the board
-  deep: 6,                        // one column may be so many rows lower than its neighbours: the long
-};                                // piece will go there
+  enough: 66,                     // it misses every square below this number, about a third of the board
+  deep: 6,                        // a column at a wall may be so many rows lower than its neighbour, because
+};                                // the long piece will go there. A column inside, a third of that
 const CAREFUL = { lines: [0, 1, 4, 9, 20], enough: 0, deep: 3 };
 /** What it dislikes at all times, and how much. */
 const DISLIKES = {
@@ -57,11 +57,12 @@ const DISLIKES = {
   rowEdge: 1.2, columnEdge: 1.5,  // a change between filled and empty along a row, along a column
   gap: 1,                         // a column lower than its neighbours, for 1 + 2 + 3 ... rows
   tooDeep: 2,                     // a row by which the lowest one is deeper than it may be
+  tall: 0.02,                     // the height of every column, squared. Two low heaps are better than one tower
   high: 0.6,                      // the number of rows above the tenth, squared
   key: 0.1,                       // a key press on the way
 };
 const HIGH = 10, VERY_HIGH = 13;  // rows. From the first it gets careful, from the second it is
-const FAST = 90;                  // ticks. The same if pieces land sooner than that
+const FAST = 70;                  // ticks. The same if pieces land sooner than that
 const LOST = -1e6;                // the piece does not fit under the upper edge of the board
 
 const HOLD_FROM = 3;              // squares
@@ -137,13 +138,14 @@ function judge(rows, taste) {
     above = row;
   }
   dislike += DISLIKES.columnEdge * SQUARES[above ^ FULL];
-  let deepest = 0, gaps = 0;
+  let deepest = 0, atWall = false, gaps = 0;
   for (let c = 1; c <= COLS; c++) {
-    const depth = Math.max(0, Math.min(heights[c - 1], heights[c + 1]) - heights[c]), less = Math.min(depth, deepest);
+    const depth = Math.max(0, Math.min(heights[c - 1], heights[c + 1]) - heights[c]), less = Math.min(depth, deepest), wall = c === 1 || c === COLS;
+    dislike += DISLIKES.tall * heights[c] ** 2;
     gaps += less * (less + 1) / 2;
-    deepest = Math.max(deepest, depth);
+    if (depth > deepest || (depth === deepest && wall)) [deepest, atWall] = [depth, wall];
   }
-  dislike += DISLIKES.gap * gaps + DISLIKES.tooDeep * Math.max(0, deepest - taste.deep);
+  dislike += DISLIKES.gap * gaps + DISLIKES.tooDeep * Math.max(0, deepest - (atWall ? taste.deep : taste.deep / 3));
   dislike += DISLIKES.few * Math.max(0, taste.enough - squares) + DISLIKES.high * Math.max(0, ROWS - top - HIGH) ** 2;
   return -dislike;
 }
@@ -197,7 +199,7 @@ class Eyes {
       if (find("constants", name).value !== value) throw new Error(`the demo player can only play if ${name} is ${value}`);
     }
     const word = name => find("globals", name, 1).addr - RAM_BASE >>> 2;
-    this.at = { mode: word("mode"), kind: word("kind"), turns: word("turns"), column: word("column"), row: word("row"), next: word("next_kind") };
+    this.at = { mode: word("mode"), kind: word("kind"), turns: word("turns"), column: word("column"), row: word("row"), next: word("next_kind"), flash: word("flash") };
     this.board = find("globals", "board", COLS * ROWS).addr - RAM_BASE;
     const first = find("tables", "shapes", KINDS * TURNS).addr - TABLE_BASE >>> 1;
     const shape = i => tables[i >>> 1] >>> 16 * (i & 1) & 0xFFFF;
@@ -205,7 +207,7 @@ class Eyes {
   }
 
   /** What there is to see: the mode, and during a game the board, the piece and the next kind.
-   *  falling: false when the piece has just settled, or while full lines are flashing. */
+   *  falling: false while full lines are taken out. Then the settled piece is still in `kind`. */
   look(ram) {
     const { at, board, poses } = this, mode = ram[at.mode];
     if (mode !== PLAYING) return { mode, falling: false };
@@ -219,7 +221,7 @@ class Eyes {
     }
     const kind = read(at.kind), turns = read(at.turns), column = read(at.column), row = read(at.row);
     const pose = poses[kind]?.[turns]?.[column + FIELD], y = row + pose?.empty;
-    return { mode, rows, squares, kind, turns, column, row, next: read(at.next), pose, y, falling: pose !== undefined && fits(rows, pose, y) };
+    return { mode, rows, squares, kind, turns, column, row, next: read(at.next), pose, y, falling: read(at.flash) === 0 && pose !== undefined && fits(rows, pose, y) };
   }
 }
 
@@ -340,8 +342,9 @@ export class Autopilot {
     const top = surface(seen.rows), time = (top - seen.y) * this.fall;       // until it lands if nobody moves it
     this.calm = Math.min(1, Math.max(QUICKEST, time / HURRY));
     this.taste = mix(habits.bold ? Math.min(time / FAST, (VERY_HIGH - (ROWS - top)) / (VERY_HIGH - HIGH)) : 0);
-    left.from = tick + this.soon(habits.look);
-    right.from = left.from + this.between(habits.apart);
+    const first = tick + this.soon(habits.look), apart = this.between(habits.apart);
+    left.from = first + Math.max(0, apart);
+    right.from = first + Math.max(0, -apart);
     this.sinceFall = 0;
     this.pushed = false;
   }
@@ -433,28 +436,26 @@ export class Autopilot {
     let best = null;
     for (const spot of spots) {
       if (best && effort(seen, spot) >= effort(seen, best)) continue;
-      if (this.reaches(seen, spot, Math.ceil(drift * effort(seen, spot)))) best = spot;
+      if (this.reaches(seen, spot, drift)) best = spot;
     }
     return best;
   }
 
-  /** Can the piece get to this spot, first turning and then moving or the other way round, even
-   *  if it falls by some rows in the meantime? */
-  reaches(seen, spot, rows) {
-    const quarters = spot.turns - seen.turns & 3, way = spot.column - seen.column, side = Math.sign(way);
-    const free = (turns, column) => {
-      for (let r = 0; r <= rows; r++) if (!this.room(seen, turns, column, r)) return false;
+  /** Can the piece get to this spot, turning and moving in any order, if it falls by `drift`
+   *  rows with every key press? */
+  reaches(seen, spot, drift) {
+    const quarters = spot.turns - seen.turns & 3, way = spot.column - seen.column;
+    const free = (i, j) => {                       // after i turns and j steps
+      const first = Math.floor(Math.max(0, i + j - 1) * drift), last = Math.ceil((i + j) * drift);
+      for (let rows = first; rows <= last; rows++) if (!this.room(seen, seen.turns + i, seen.column + j * Math.sign(way), rows)) return false;
       return true;
     };
-    const turns = column => {
-      for (let i = 0; i <= quarters; i++) if (!free(seen.turns + i, column)) return false;
-      return true;
-    };
-    const moves = turned => {
-      for (let i = 0; i <= Math.abs(way); i++) if (!free(turned, seen.column + i * side)) return false;
-      return true;
-    };
-    return (turns(seen.column) && moves(spot.turns)) || (moves(seen.turns) && turns(spot.column));
+    const open = [];                               // open[i][j]: it can get there
+    for (let i = 0; i <= quarters; i++) {
+      open.push([]);
+      for (let j = 0; j <= Math.abs(way); j++) open[i][j] = (i + j === 0 || !!open[i - 1]?.[j] || !!open[i][j - 1]) && free(i, j);
+    }
+    return open[quarters][Math.abs(way)];
   }
 
   /** Is there room for the falling piece, so turned, in this column, some rows deeper than now? */

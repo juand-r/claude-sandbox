@@ -1,0 +1,236 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1.05in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathpazo}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{courier}
+\usepackage{microtype,graphicx,booktabs,tabularx,array,enumitem,xcolor,caption,fancyvrb}
+\usepackage[hidelinks]{hyperref}
+\input{numbers}
+
+\definecolor{teal}{HTML}{008F98}
+\definecolor{amber}{HTML}{D97A1F}
+\definecolor{quiet}{HTML}{5B5B66}
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\file}[1]{\texttt{#1}}
+\DefineVerbatimEnvironment{source}{Verbatim}{fontsize=\small,xleftmargin=1.5em}
+\captionsetup{font=small,labelfont=bf,labelsep=period}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parskip}{0.55em}\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.15}
+
+\title{\bfseries Glass: a computer that can say why}
+\author{Report on the project in \file{explorations/glass-computer}}
+\date{23 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Glass is a web page that shows one complete computer, drawn as a single chip, while the
+computer runs a falling-blocks game. You can play the game. You can zoom from its picture down to one
+transistor, and everything you pass on the way is at work. And you can click on any pixel and ask why it
+is lit. The page answers with a short chain of steps that usually ends at a key you pressed, and it tests
+every step by running the machine again without it. The processor, the drawing of the chip, the programming
+language, the game and the simulators were all made for this project. This report says what was built, how
+a question is answered, how each part was checked, what two experiments with broken chips showed, and what
+is not real about it.
+\end{abstract}
+
+\section{What you can do with it}
+
+The page opens with the whole chip. Its left half is the picture memory, and the picture is the game. The
+screen is no separate device: every picture element lies on top of the two memory cells that hold it. A
+recorded player is playing. The first key you press hands the game to you.
+
+\begin{itemize}
+\item Click a pixel and ask why it is lit (Section~\ref{sec:why}).
+\item Drag the strip at the foot of the page back in time. The whole chip, with all its wires, shows the
+      chosen moment. You can play on from there.
+\item Colour the screen by cause: every pixel takes the colour of the key press that is responsible for
+      it (Section~\ref{sec:causes}).
+\item Take one key press out of the past, or put another key in its place, and see both worlds on the
+      same chip (Section~\ref{sec:worlds}).
+\item Zoom. Time slows down as you go in, so that near the gates you can follow one clock cycle as a wave.
+\end{itemize}
+
+\todo{Figure: the page with an answer}
+
+\section{The computer}
+
+\subsection{As a programmer sees it}
+
+The processor understands RV32E, the smallest version of the RISC-V instruction set: 32-bit numbers and 16
+registers. Every instruction takes one clock cycle. Next to the processor lie 16~KB of program memory,
+2~KB of read-only tables and 6~KB of memory that can be written, of which 4.5~KB are the screen: 128 by 144
+pixels with two bits each. One bit lights a teal stripe, the other an amber stripe. Together they look
+white. There are six keys and a simple tone generator.
+
+The nominal clock rate is 1,048,576 cycles per second. The game does its work after every tick of a clock
+that ticks 64 times a second, and sleeps until the next one.
+
+\subsection{As a circuit}
+
+The processor and everything around it consist of \NCells{} standard cells of 20 types, mostly simple
+gates like NAND, with \NCellFets{} transistors. The circuit is written as a program that puts gates
+together, unit by unit. We preferred a circuit that can be explained to a fast one. For example, the adder
+is a row of 32 equal columns, and the carry walks from one to the next as it does when you add on paper.
+
+The memories are made of rows and columns of transistors. In the program memory a one is a transistor and a
+zero is a gap, so the program can be seen. The writable memory has 49,152 cells of six transistors. In
+the 144 rows that are the screen, each cell carries a metal plate on top. That plate is half a pixel.
+
+\subsection{As a drawing}
+
+\todo{whole chip: die size, transistor count, layers, how drawn; design rules; comparison}
+
+\subsection{The language and the game}
+
+The game is written in Pane, a small language made for this chip. It looks like Python and knows only
+whole numbers, because its text is printed on the chip next to the instructions that it turns into, and
+people who do not program should be able to read it. The compiler translates the \GameLines{} lines of the game into
+\GameInstructions{} instructions. It also notes which instructions belong to which statement and where each
+variable lives. The answers need this.
+
+\subsection{Three ways to run it}
+
+The same machine exists in three independent simulators.
+
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+ & what it computes & used for \\
+\midrule
+by instruction & what each instruction does, as the manual describes it. It knows nothing about gates & going back in time, questions, reference \\
+by gate & the value of all \NNets{} wires between the gates, once per clock cycle. The code is generated from
+the circuit & the running game on the page: about \SpeedG{} million cycles per second \\
+by transistor & every transistor as a switch with a resistance, every wire with a capacitance, in picoseconds & slow motion on the page, and checking the drawing: about \SpeedT{} cycles per second \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+On the page the game runs on the simulated gates. The instruction simulator follows it, and after every
+picture the two are compared in all their state. When you zoom in and time is slow enough, the transistor
+simulator takes over.
+
+\section{Why is this pixel lit?}\label{sec:why}
+
+\subsection{What counts as an answer}
+
+An answer is a list of steps. Each step is one statement of the program that was carried out at one
+moment, or something from outside: a key press or a tick of the clock. The first step is the one that last
+changed the pixel. Each further step is a reason for the one before it. The last one is the key press.
+
+The machine is deterministic. Its whole past follows from the program, the pattern in the memory at
+power-up, and the list of key presses with their times. So the page keeps a snapshot for every second of play, and it
+can repeat any part of the past and write down, for every instruction, which earlier instruction made
+each value it used. From this record it builds the graph of all dependences and looks for a short
+way from the pixel back to a key. Passing a value on or copying it is cheap and not told as a step. A
+statement that ran again and again, like the piece moving down by one row, is told once.
+
+\subsection{Taking a step away}\label{sec:removal}
+
+A dependence in the record does not mean that a step mattered. The piece could have come to the same
+place in another way. So the page tests every step. It goes back to the moment before the step, runs the
+machine again with only this step missing, and looks at the same pixel at the same later moment. All other
+key presses stay as they were.
+
+What is missing is defined exactly. If the step stored a value, then this one store does not happen and the
+old value stays. If it was a test, the test comes out the other way once. If it was a key press, the key is
+never pressed. There are three outcomes:
+
+\begin{description}[style=nextline,leftmargin=1.5em]
+\item[confirmed] Without this step the pixel looks different.
+\item[not needed] Without this step the pixel looks the same, because something else would have painted it
+the same colour. The step belongs to what happened, but it is not why the pixel is lit. If the event that
+would have taken its place can be found, the page names it.
+\item[no verdict] The changed run did not get to the moment of the question, for example because the
+program ran into a fault.
+\end{description}
+
+\subsection{An example}
+
+\todo{worked example from the final game, with real numbers, and the way through the gates}
+
+\subsection{Through the gates}
+
+Between two steps of an answer lie many instructions, and every instruction is one wave through the
+gates. The page can show the gates that carried the cause. It starts at the bit that was changed and walks
+backwards through the circuit of that clock cycle. The output of a gate is high or low because a chain of
+open transistors connects it to the supply or to ground. The wires that opened these transistors are the
+reasons, and the walk goes on with them until it reaches bits that were stored before the cycle began.
+
+The gates found in this way are sufficient: with their values given, the result is the same whatever all
+other gates do. They are not the only possible choice. If two inputs of a gate would each have been enough,
+one of them is taken. This way of explaining a wire is not ours. From Switch to CPU does the same for the
+present moment (Section~\ref{sec:prior}).
+
+\subsection{How good are the answers?}
+
+\todo{docs/why\_results.md: counts of outcomes over random pixels}
+
+\section{Two larger pictures}
+
+\subsection{The screen by cause}\label{sec:causes}
+
+The question can be asked for all 18,432 pixels at once. Take one key press out of the record and run
+the game again up to now. Some pixels are different. For each pixel, the page looks for the most recent key press
+whose absence would change it, and gives the pixel the colour of that press. A pixel that no single
+press would change stays grey.
+
+``Most recent'' is needed. Without the very first key press there would be no game at all, so nearly
+every pixel depends on that press. The most recent press that still matters is the more useful answer.
+
+\todo{Figure: a picture of the game and the same picture by cause}
+
+\subsection{Two worlds}\label{sec:worlds}
+
+\todo{the worlds: what one sees; figure of growth}
+
+\section{How it was checked}\label{sec:checks}
+
+\todo{table}
+
+\section{Breaking the chip}\label{sec:break}
+
+\todo{two experiments}
+
+\section{What is not real}\label{sec:unreal}
+
+\begin{itemize}
+\item The chip was never made. The design rules are those of a public set for teaching and prototypes
+(MOSIS scalable CMOS) at the size of a process from the late 1990s. No factory has seen the drawing.
+\item The screen could not shine. Each picture element has a metal plate that is wired to its memory cell,
+but nothing in the drawing makes light. A real display on a chip has a driver under every pixel.
+\item The memories save effort where a product would not. Their select circuits draw current all the time,
+because one transistor pulls against a weak one that is always on.
+\item The pads at the edge have no protection against static electricity.
+\item At full speed the page computes the gates, once per clock cycle, without delays. Only in slow
+motion, or when you ask for it, every transistor is computed. The delays are estimates from
+published numbers for a similar process, with wire lengths \todo{from the drawing}.
+\end{itemize}
+
+\section{What existed before}\label{sec:prior}
+
+We searched for earlier work before we built anything, and we had to change our plan. The zoom exists.
+From Gate to Game (2026) goes from a pixel of a running game to the source line, the instruction, a gate
+and a transistor, within one clock cycle. Nothing but NAND (2026) goes from a running game into one wired
+chip, and slows time as you go in. Afterimage (2026) goes backwards from a pixel through the instructions
+of a simulated processor, and lets the user change something by hand and run again. From Switch to CPU (2026)
+explains the present value of any wire. The idea of asking a program why it did something is older: the
+Whyline (2004) did it for programs, and Pernosco does it for recorded Linux programs, starting from a pixel.
+
+In 191 searches we did not find two things that Glass does. One is an answer that goes from a lit pixel over many
+instructions back to a key press, through source line, instruction, gates and transistors, and that tests
+every step by running the machine without it. The other is a whole computer whose transistors are taken from its
+drawn layout and then run its own compiled game. ``Not found in 191 searches'' is weaker than ``new''. The
+closest works are only a few months old, and more appear every few weeks. The searches, the works and what
+we read of them are in \file{docs/prior\_work.md}.
+
+\section{How it was made, and how to run it}
+
+\todo{how made; how to rebuild; sizes}
+
+\end{document}
