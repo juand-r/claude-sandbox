@@ -52,7 +52,7 @@ Colours are linear in shaders; the building table and pictures are sRGB. Light i
 | 4 rg16f | only in `drawMoving`: motion on the screen, `(now - before) * 0.5` of the clip positions without jitter; leave 1000 where the camera alone explains the motion |
 
 `Surface` fields: `albedo normal rough metal ao sky glow model extra moving bare`. Shading models: standard, foliage (light passes through), glass, water,
-toon, unlit (`glow` is the final colour), cloth. `extra`: for standard and glass the share of the direct sun that the relief of the surface itself keeps away.
+toon, unlit (`glow` is the final colour), cloth. `extra`: for standard and glass the share of the direct sun that the relief of the surface itself keeps away, for toon the share that it takes (its tones are drawn already).
 `bare`: share of lying snow and standing water that is kept away, 1 on rails and cleared pavements, about 0.6 in wheel tracks. Rain and snow need nothing else from a surface.
 
 `sky` is the share of the sky that a surface sees (narrow street 0.3, roof 1). On the ground take it from `tSkyVis` as in `world/shaders.js`.
@@ -183,7 +183,7 @@ One container per landmark in `web/data/landmarks/`, made by Python scripts in `
 | `pos` | world position of the wheels, middle between the skates |
 | `vel` | velocity, m/s |
 | `heading` | direction of travel, radians, 0 north, clockwise seen from above (like `cam.yaw`) |
-| `facing` | direction the body looks (differs in spins and when riding backwards) |
+| `facing` | direction the body looks (differs from `heading` when riding backwards or on an edge); without the turn of the flight, which is in `spin`: seen from outside he looks along `facing + spin` |
 | `up` | up vector of the body: ground normal when riding, wall normal mixed in when wall riding |
 | `lean` | sideways lean into the curve, radians, positive to the right |
 | `crouch` | 0 standing .. 1 deep crouch |
@@ -191,7 +191,7 @@ One container per landmark in `web/data/landmarks/`, made by Python scripts in `
 | `glide` | 0..1: cords spread in a long fall |
 | `stride` | `{phase, strength}`: skating steps, phase 0..1 for left and right push, strength 0 rolling .. 1 sprint |
 | `spin`, `flip` | turns made in the air, radians |
-| `trick` | null or `{name, group: 'grab' 'grind' 'spin' 'flip' 'wall' 'manual', t}` with `t` = seconds since it started |
+| `trick` | null or `{name, group: 'grab' 'grind' 'spin' 'flip' 'wall' 'manual', t}` with `t` = seconds since it started; `side` -1 or 1: which hand grabs, to which side he turns on an edge |
 | `grind` | null or `{kind, along, surf}`: name of the grind, direction of the edge |
 | `surf` | code of the surface under the wheels (`SURF` in `world/collide.js` + ground class) |
 | `airTime`, `height` | seconds in the air, metres above the ground |
@@ -216,7 +216,9 @@ Messages (`g.emit(name, data)`, `g.on(name, fn)`):
 | `district` | `{index, what: 'enter' 'task' 'real' 'shown'}`; `shown`: the picture from above is over | districts |
 | `pot` | `{what: 'full' 'poured', pos, radius}`: the pot of paint, see docs/GAME.md | score |
 | `save` | `{what: 'cleared'}`: everything starts from the beginning | save |
-| `enemy` | `{pos, what: 'coming' 'hit' 'turned' 'gone'}` | enemy |
+| `enemy` | `{pos, what: 'coming' 'hit' 'turned' 'gone'}`; `gone` also has `beaten` | enemy |
+| `enemyMove` | `{pos, what}` for sound and picture: `out notice angry warn sweep slap flood wipe fling stagger slipped dodged extra delight dance` | enemy |
+| `knock` | `{push: [x, y, z], why, hard}`: something has hit the player. `push` changes his velocity (m/s); `hard`: he falls. `game/enemy_touch.js` answers it, skating need not | enemy |
 | `glass`, `pickup` | `{pos}`, `{pos, what}` | skate, missions |
 | `ui` | `{what}`: a click, opening, closing | ui |
 | `mode` | `{mode}` | loop |
@@ -232,7 +234,8 @@ Messages (`g.emit(name, data)`, `g.on(name, fn)`):
 | `g.paint` | `game/paint.js` | `splat(x, z, radius)`, `erase(x, z, radius)`, `at(x, z)` 0 pencil .. 1 real, `share` of the city that is painted, `wave(inside(x, z), x, z, speed)` paints an area as a growing ring |
 | `g.districts` | `game/districts.js` | `list` of 13 `{roman, name, color, rings, center, area, tasks: [ids], done, real}`, `at(x, z)` index or -1, `count` of finished ones |
 | `g.missions` | `game/missions.js` | `list`, `active` null or `{id, title, step, text, target: [x, y, z], count, total, left}`, `offers` near the player, `start(id)`, `cancel()` |
-| `g.enemy` | `game/enemy.js` | `active`, `pos`, `colour` 0..1 how full of colour it is, `call(path)`, `dismiss()` |
+| `g.enemy` | `game/enemy.js` | `active`, `pos`, `colour` 0..1 how full of colour it is, `friendly`, `top` height of his hat, `call(path)`, `dismiss()`, `slippery(x, z)` 0..1 how much grip his flood takes away; docs/ENEMY.md |
+| `g.audio` | `audio/audio.js` | `source('tram')` gives a moving sound with `setPosition(x, y, z)`, `setSpeed(v)`, `signal('doors')`, `stop()`; `setVolume(name, v)`, `setMute(on)`, `setMusic(on)`; kinds and signals in `docs/SOUND.md` |
 | `g.save` | `core/save.js` | `get(key)`, `set(key, value)`, `clear()`; browser storage as JSON, works without storage as well |
 | `g.ui` | `ui/ui.js` | `screen` `'title' 'play' 'pause' 'map' 'settings' 'photo' 'credits'`, `open(name)`, `say(text, seconds)` |
 

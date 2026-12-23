@@ -253,7 +253,7 @@ skating. The tests win and lose every kind of step, save and load, refuse storag
 the rivals need the time that was planned for them; and the game goes from the first task to the end and survives a reload.
 
 `node tests/missions_play.mjs v1 i1` lets a robot play tasks with the real skating, camera, enemy and collision data of the city and of the landmarks, still without a browser. It needs the
-branches of the skating (`tests/skate_world.mjs`) and of the enemy (`game/enemy_brain.js`) and the packed regions of the city (`DATA_DIR`, see the head of the file); `--all` plays all 40, `VERBOSE=1` prints every second.
+packed regions of the city (`DATA_DIR=/home/user/budapest-build/web`); `--all` plays all 40, `VERBOSE=1` prints every second.
 The robot rides like a careful beginner in the simple mode. It finds its ways with `tests/missions_way.mjs`: a search over the real ground in cells of one metre, which knows walls, water, steps and bridges.
 
 `node tests/missions_play.mjs --reach --all` does not play. It asks for every place of every task whether there is a way over the real ground from the place before, how long it is, and whether the ground lies more than

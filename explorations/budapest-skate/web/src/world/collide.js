@@ -2,7 +2,7 @@
 // All coordinates are world metres.  Queries allocate nothing.
 //
 //   down(x, z, y, out)            highest surface below y (+ a small step)          -> true and out.y, out.n, out.surf
-//   ray(o, d, far, out)           first hit along a ray (d has length 1)            -> true and out.t, out.n, out.surf, out.p
+//   ray(o, d, far, out)           first hit along a ray (d has length 1)            -> true and out.t, out.n, out.surf, out.p, out.back (hit from behind)
 //   sphere(p, r, cb)              cb(nx, ny, nz, depth, surf, qx, qy, qz) for every triangle closer than r
 
 const CELL = 4;
@@ -11,7 +11,12 @@ export const SURF = { ground: 0, wall: 256, roof: 512, landmark: 768, prop: 1024
 
 export class Chunk {
   // tri: Float32Array, 9 numbers per triangle; surf: Uint16Array, one per triangle
-  constructor(tri, surf, twoSided = false) {
+  constructor(tri, surf, twoSided = false) { const run = this.build(tri, surf, twoSided); while (!run.next().done); }
+
+  // The same a little at a time: a generator that ends with the chunk, so that a large one need not be made within one frame.
+  static* slices(tri, surf, twoSided = false) { const c = Object.create(Chunk.prototype); yield* c.build(tri, surf, twoSided); return c; }
+
+  * build(tri, surf, twoSided) {
     const n = tri.length / 9; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (let i = 0; i < tri.length; i += 3) { x0 = Math.min(x0, tri[i]); x1 = Math.max(x1, tri[i]); y0 = Math.min(y0, tri[i + 1]); y1 = Math.max(y1, tri[i + 1]); z0 = Math.min(z0, tri[i + 2]); z1 = Math.max(z1, tri[i + 2]); }
     this.tri = tri; this.surf = surf; this.n = n; this.twoSided = twoSided;
@@ -30,10 +35,10 @@ export class Chunk {
         f(j * nx + k);
       }
     };
-    for (let i = 0; i < n; i++) each(i, (c) => count[c + 1]++);
+    for (let i = 0; i < n; i++) { each(i, (c) => count[c + 1]++); if (i % 512 === 511) yield; }
     for (let c = 0; c < nx * nz; c++) count[c + 1] += count[c];
     const items = new Uint32Array(count[nx * nz]), at = count.slice();
-    for (let i = 0; i < n; i++) each(i, (c) => { items[at[c]++] = i; });
+    for (let i = 0; i < n; i++) { each(i, (c) => { items[at[c]++] = i; }); if (i % 512 === 511) yield; }
     this.start = count; this.items = items;
   }
 }
@@ -53,7 +58,8 @@ export class CollisionWorld {
 
   down(x, z, y, out) {
     let best = -1e9;
-    for (const c of this.list) {
+    for (let l = 0; l < this.list.length; l++) {
+      const c = this.list[l];
       if (x < c.x0 || x > c.x1 || z < c.z0 || z > c.z1 || y < c.y0 || best > c.y1) continue;
       const cell = clampI((z - c.z0) / CELL, c.nz) * c.nx + clampI((x - c.x0) / CELL, c.nx), T = c.tri;
       for (let k = c.start[cell]; k < c.start[cell + 1]; k++) {
@@ -73,11 +79,15 @@ export class CollisionWorld {
 
   ray(o, d, far, out) {
     let best = far, hit = null, tri = 0;
-    for (const c of this.list) {
+    for (let l = 0; l < this.list.length; l++) {
+      const c = this.list[l];
       // clip the ray to the box of the chunk
       let t0 = 0, t1 = best;
-      const clip = (p, v, lo, hi) => { if (Math.abs(v) < 1e-9) { if (p < lo || p > hi) t1 = -1; return; } let a = (lo - p) / v, b = (hi - p) / v; if (a > b) { const q = a; a = b; b = q; } if (a > t0) t0 = a; if (b < t1) t1 = b; };
-      clip(o[0], d[0], c.x0 - 0.01, c.x1 + 0.01); clip(o[2], d[2], c.z0 - 0.01, c.z1 + 0.01); clip(o[1], d[1], c.y0 - 0.01, c.y1 + 0.01);
+      for (let a = 0; a < 3; a++) {
+        const v = d[a], q = o[a], lo = (a === 0 ? c.x0 : a === 1 ? c.y0 : c.z0) - 0.01, hi = (a === 0 ? c.x1 : a === 1 ? c.y1 : c.z1) + 0.01;
+        if (Math.abs(v) < 1e-9) { if (q < lo || q > hi) t1 = -1; continue; }
+        const u = (lo - q) / v, w = (hi - q) / v; t0 = Math.max(t0, Math.min(u, w)); t1 = Math.min(t1, Math.max(u, w));
+      }
       if (t1 < t0) continue;
       // walk through the cells
       let x = o[0] + d[0] * t0, z = o[2] + d[2] * t0, i = clampI((x - c.x0) / CELL, c.nx), j = clampI((z - c.z0) / CELL, c.nz);
@@ -101,13 +111,14 @@ export class CollisionWorld {
     }
     if (!hit) return false;
     out.t = best; out.surf = hit.surf[tri]; normalOf(hit.tri, tri * 9, out);
-    if (out.n[0] * d[0] + out.n[1] * d[1] + out.n[2] * d[2] > 0) { out.n[0] *= -1; out.n[1] *= -1; out.n[2] *= -1; }
+    out.back = out.n[0] * d[0] + out.n[1] * d[1] + out.n[2] * d[2] > 0; if (out.back) { out.n[0] *= -1; out.n[1] *= -1; out.n[2] *= -1; }
     out.p = out.p ?? [0, 0, 0]; for (let k = 0; k < 3; k++) out.p[k] = o[k] + d[k] * best;
     return true;
   }
 
   sphere(p, r, cb) {
-    for (const c of this.list) {
+    for (let l = 0; l < this.list.length; l++) {
+      const c = this.list[l];
       if (p[0] + r < c.x0 || p[0] - r > c.x1 || p[2] + r < c.z0 || p[2] - r > c.z1 || p[1] + r < c.y0 || p[1] - r > c.y1) continue;
       const i0 = clampI((p[0] - r - c.x0) / CELL, c.nx), i1 = clampI((p[0] + r - c.x0) / CELL, c.nx), j0 = clampI((p[2] - r - c.z0) / CELL, c.nz), j1 = clampI((p[2] + r - c.z0) / CELL, c.nz), m = ++this.mark, T = c.tri;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {

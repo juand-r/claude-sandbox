@@ -36,6 +36,7 @@ EDGE = [(-19.0, -2.5, 8.6), (-13.5, -3.6, 11.2), (-9.2, -1.6, 13.2), (-5.6, 1.4,
         (5.6, 24.0, 16.2), (1.0, 27.2, 15.8), (-6.0, 30.6, 15.0), (-14.0, 33.0, 14.4), (-23.0, 32.0, 13.6), (-29.0, 26.0, 13.4), (-31.0, 15.0, 12.6), (-26.5, 4.0, 10.6)]
 ARM, ARM_AT, ARM_LONG, ARM_UP = (-0.832, -0.555), 10.7, 18.5, 1.55      # the way that leads from the court up to Kelenhegyi ut: direction, where it begins to climb (metres from ARM_FROM), length, rise
 ARM_FROM = (-13.0, -23.0)
+BANK, BANK_FALL = 1.4, 0.9                              # strip of grass beside the court: width, fall
 CONVENT = [(-5.6, 51.2), (-9.1, 57.3), (-10.2, 56.7), (-17.0, 69.1), (-24.8, 72.1), (-31.6, 68.5), (-18.8, 45.6), (-12.9, 44.8), (-8.8, 47.2)]
 
 
@@ -186,6 +187,24 @@ def climb(x, y):
     return np.maximum(t, 0) / ARM_LONG * ARM_UP
 
 
+def bank(k):
+    """Strip that falls from the land side of the court into the ground of the city, which begins there up to 0.7 m lower: without it one looks and falls through the gap."""
+    side = [np.array(p) for p in COURT[8:]]            # the street, then along the hill to the rock
+    out = []
+    for i, p in enumerate(side):
+        d = [q / np.hypot(*q) for q in ([p - side[i - 1]] if i else []) + ([side[i + 1] - p] if i + 1 < len(side) else [])]
+        m = sum(np.array([-q[1], q[0]]) for q in d)
+        m /= np.hypot(*m)
+        out.append(p + m * BANK / max(0.5, m @ [-d[0][1], d[0][0]]))
+    for i in range(len(side) - 1):
+        n = max(1, round(np.hypot(*(side[i + 1] - side[i])) / 3)) if k.lod < 2 else 1
+        with k.use("asphalt" if i == 0 else "grass"):
+            for j in range(n):
+                a, b, c, d = (side[i] + (side[i + 1] - side[i]) * j / n, side[i] + (side[i + 1] - side[i]) * (j + 1) / n, out[i] + (out[i + 1] - out[i]) * (j + 1) / n, out[i] + (out[i + 1] - out[i]) * j / n)
+                za, zb = float(climb(*a)), float(climb(*b))
+                k.face([(*a, za), (*b, zb), (*c, zb - BANK_FALL)]); k.face([(*a, za), (*c, zb - BANK_FALL), (*d, za - BANK_FALL)])
+
+
 def court(k):
     """Forecourt, its rubble parapet with lamps, steps to the round terrace, terrace with inlaid circles and stone slabs as a parapet."""
     x, y = STATUE
@@ -253,6 +272,7 @@ def court(k):
             for s in (-1, 1):
                 for i in range(3 if k.lod < 2 else 1):
                     k.box(0.24, 0.95 if k.lod < 2 else 2.9, 1.9, s * 1.6, R + 0.35 + i * 0.98 + (0 if k.lod < 2 else 1), TERRACE - 0.3 + i * 0.32)
+    bank(k)
     king(k)
 
 
