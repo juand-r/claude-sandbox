@@ -19,12 +19,12 @@ main findings:
    fixed mass distribution. Sixty-four massless probes, launched from trained positions and
    velocities, fall through its gravity for 30 leapfrog steps, and one linear map of their
    final positions and velocities gives the class. It scores 97.12% on the 10,000 test
-   images with 4,235 learned numbers. That is better than any linear model of the pixels
-   (logistic regression: 92.24%), level with a one-hidden-layer network that has 19 times
-   as many parameters (97.04%), and worse than a small convolutional network with half as
-   many (97.84%). The accuracy does not change when the time step is divided by four, and
-   the probes conserve energy to about $10^{-3}$, so the classifier computes with the
-   continuous Newtonian flow and not with integration error (Section 4).
+   images with 4,235 learned numbers. That is better than logistic regression on the pixels
+   (92.24%), level with a one-hidden-layer network that has 19 times as many parameters
+   (97.04%), and worse than a small convolutional network with half as many (97.84%).
+   Dividing the time step by four changes the answer for one test image in 10,000, and the
+   probes conserve energy to about one part in a thousand, so the classifier computes with
+   the continuous Newtonian flow and not with integration error (Section 4).
 2. **The same physics draws digits.** In a flow-matching generator, the estimate of the
    clean image is a photograph of stars that fell through the gravity of the noisy image.
    Everything learned is a launch condition, a mass-to-light ratio or a camera setting.
@@ -33,9 +33,9 @@ main findings:
    TinyShakespeare, gravitational token mixing reaches 1.740 nats per character against
    1.566 for softmax attention at equal training budget (TODO: other variants). TODO: Level
    1 and Level 0 language models (Section 6).
-4. **Celestial mechanics brings tools as well as forces.** The leapfrog integrator makes
-   the networks exactly reversible, so backpropagation can recompute activations instead of
-   storing them; particle-mesh gravity mixes $N$ bodies in $O(N \log N)$ time; and Lyapunov
+4. **Celestial mechanics brings tools as well as forces.** The leapfrog integrator can be
+   run backwards, so backpropagation can recompute activations instead of storing them;
+   particle-mesh gravity mixes $N$ bodies in time close to linear in $N$; and Lyapunov
    exponents measure how chaotic a trained model is (Sections 3 and 4.4).
 
 An interactive page (`web/index.html`) runs the trained digit reader and the digit generator
@@ -161,7 +161,7 @@ does in a network.
 | gravity in more dimensions (Gauss's law) | value vectors; a more selective kernel | 3.1 |
 | leapfrog integration | depth: one step per layer | 3.2 |
 | time reversal of the leapfrog | backpropagation without stored activations | 3.4 |
-| particle-mesh solver | mixing of $N$ bodies in $O(N \log N)$ time | 3.5 |
+| particle-mesh solver | mixing of $N$ bodies in close to linear time | 3.5 |
 | energy conservation, smaller time steps | tests that a model computes with physics | 4.3 |
 | Lyapunov exponents | how chaotic a trained model is | 4.4 |
 | photograph of a star field | turning bodies back into an image | 5.2 |
@@ -370,7 +370,7 @@ first 55,000 training images; the last 5,000 served for validation.
 
 Table: MNIST test accuracy of the Newtonian computer, its variants and controls, and pixel baselines.
 
-The Newtonian computer is far better than any linear model of the pixels and as good as a
+The Newtonian computer is far better than logistic regression on the pixels and as good as a
 one-hidden-layer network with nineteen times as many parameters. (The 0.08-point difference
 from that network is 8 test images. TODO: compare with the spread between two seeds.) It is
 worse than a small convolutional network with half as many parameters. The comparison with

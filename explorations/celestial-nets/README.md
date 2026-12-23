@@ -16,8 +16,11 @@ Results so far (single runs, seed 0):
 - Level 0 generator: digits drawn as photographs of stars that fell through the gravity of
   the noisy image (flow matching). Main run in progress; a 4-minute pilot already draws
   recognisable digits.
-- Character LM on TinyShakespeare: gravity as the token mixer 1.740 nats/char, softmax
-  attention 1.566, at equal training budget. Other variants in progress.
+- Character LM on TinyShakespeare, equal training budget, validation loss in nats per
+  character (lower is better): softmax attention 1.566; gravity as the token mixer 1.740
+  (restricted problem, with value dimensions), 1.890 (N-body), 1.924 (restricted, no values).
+  The best 5-gram count model gets 1.750. Level 0 (pure gravity) and Level 1 (Hamiltonian)
+  language models in progress.
 
 ## The idea in one paragraph
 
@@ -26,7 +29,8 @@ a_i = G sum_j m_j (x_j - x_i) / (|x_i - x_j|^2 + eps^2)^(3/2), is a weighted sum
 other bodies: the same shape as attention. Masses and initial positions can be trained
 by backpropagation through a leapfrog integrator. The time evolution of the system is
 the depth of the network. Fields of fixed masses act as nonlinearities. The leapfrog
-integrator is exactly reversible, so backpropagation needs no stored activations.
+integrator can be run backwards (exactly in exact arithmetic, to rounding error in floating
+point), so backpropagation can recompute activations instead of storing them.
 Causal masking becomes the restricted N-body problem: each body feels earlier bodies
 but does not pull on them.
 
