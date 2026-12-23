@@ -1,9 +1,13 @@
 \section{Tuning}
 \label{app:tuning}
 
-Two short tests chose the learning rates, on the whole brain with the settings of the
-main run but a 20-step warm-up and about 50 steps each. The numbers are training bits
-per character over all four kinds of text, logged every ten steps.
+Two short tests chose the learning rate of the brain's own parameters (strengths, biases
+and speeds), on the whole brain with the settings of the main run but a 20-step warm-up and
+about 50 steps each. The faster rates of the input patterns, the readout and the readout
+biases were set by hand as part of the readout fix described below, and were not compared
+with other values. The numbers are training bits per character over all four kinds of text,
+logged every ten steps. The run folders of these tests were deleted by mistake; the numbers
+are copied from the printed logs, as recorded in \texttt{NOTES.md}.
 
 In the first version the readout used the raw rates of the descending neurons and its
 biases started at zero. All three learning rates stalled between 5.1 and 5.3 bits, close
@@ -46,8 +50,10 @@ This tuning favours the fly network: its settings were chosen on it.
 
 \section{Reproduction}
 
-Everything is in \texttt{explorations/fly-writes} of the project repository. The
-\texttt{README.md} lists the downloads. In order:
+Everything is in \texttt{explorations/fly-writes} of the project repository. First follow
+the setup in \texttt{README.md}: the downloads, including the King James text, which goes in
+\texttt{../life-lm/train/data}, and the \texttt{g++} line that builds \texttt{step.so}.
+Then, in order:
 \begin{enumerate}[leftmargin=1.5em]
 \item \texttt{python build.py} builds the signed connection matrix from the FlyWire tables.
 \item \texttt{pytest -q test\_model.py} checks the gradients of the C++ kernels.
@@ -55,25 +61,33 @@ Everything is in \texttt{explorations/fly-writes} of the project repository. The
   distance from the input.
 \item The fly network's first 2,000 steps ran as
   \texttt{python train.py runs/fly --steps 11000 --warmup 200 --lr 0.003 --lr\_io 0.01
-  --lr\_r0 0.03 --eval\_every 500 --tasks\_every 1000 --stop\_at 2000} (started by
-  \texttt{night.sh}). Everything after that, the controls, the second seeds, the rest of the
-  fly network's and the GRU's training, and every analysis, ran from \texttt{night6.sh}
-  and its successors. A machine restart at 21:19 stopped \texttt{night6.sh} in the first
+  --lr\_r0 0.03 --eval\_every 500 --tasks\_every 1000 --stop\_at 2000 --milestones
+  2000,4000,6000,8000,10000} (started by \texttt{night.sh}).
+\item \texttt{./by\_hand.sh} runs the analyses that no driver runs: those of the fly network
+  at step 2,000 (\texttt{night6.sh} ran them before a machine restart stopped it; two were
+  rerun by hand later), and the graph and signs analyses, which were run by hand.
+\item \texttt{./night8.sh} trains the controls, the second seeds and the second part of the
+  fly network's and the GRU's training, and runs the analyses of each model. It descends from
+  \texttt{night6.sh}: a machine restart at 21:19 stopped \texttt{night6.sh} in the first
   minutes of the degree-preserving shuffle; that run was discarded and started again by
   \texttt{night7.sh}, which skips finished work and resumes unfinished runs from their last
-  checkpoint. \texttt{night8.sh} replaced it ten minutes later, with one change: the second
-  part of the fly network's and the GRU's training stops at 6,000 steps instead of 8,000, to
-  fit the time left. Running \texttt{./night8.sh} again reproduces everything after the
-  fly network's first 2,000 steps. Earlier drivers (\texttt{night2.sh} to
+  checkpoint. \texttt{night8.sh} replaced it ten minutes later with two changes: the second
+  part of training stops at 6,000 steps instead of 8,000, and the GRU's second part and the
+  two remaining grid conditions are skipped if they would start after 15:30 CST, so what
+  it produces depends on the clock. Earlier drivers (\texttt{night2.sh} to
   \texttt{night5.sh}, \texttt{morning.sh}) were replaced before they ran anything;
-  \texttt{NOTES.md} records why.
+  \texttt{runs/night.log} and \texttt{PLAN.md} record why.
   Each run writes \texttt{runs/<name>/log.jsonl} (training), \texttt{eval.jsonl} (held-out
   tests) and \texttt{samples.txt}; analyses go to \texttt{results/analysis/}.
-\item \texttt{python report\_numbers.py} and \texttt{python plots.py} regenerate every
-  number, table and figure in this report from those files.
+\item \texttt{python report\_numbers.py} and \texttt{python plots.py} regenerate the numbers
+  in \texttt{numbers.tex}, the generated tables and the figures from those files. The
+  learning-rate tables above are copied from \texttt{NOTES.md}, and a few counts in the text
+  come from the printed output of \texttt{build.py} and \texttt{baselines.py}.
 \item \texttt{python export\_web.py runs/fly/ckpt\_6000.pt} writes the brain for the
-  interactive page, and \texttt{node web/test\_brain.js} checks the browser code against the
-  original network.
+  interactive page and checks the rounded network against the original;
+  \texttt{node web/test\_brain.js web/brain.json web/check.json} checks the browser code
+  against a numpy run of the exported network.
 \end{enumerate}
 The first experiment is \texttt{grid.sh}, which calls \texttt{run.py} for each condition and
-appends to \texttt{results.jsonl}.
+appends to \texttt{results.jsonl}; the report reads a copy, \texttt{results/grid.jsonl}.
+\texttt{grid.sh} loops over gains 3, 1.5 and 6; only gain 3 was run.

@@ -21,16 +21,17 @@ step 500, gives a rough idea of run-to-run variation, but variation at step 500 
 variation at step \Matched{}, and the layered shuffle, the frozen fly and the GRU have no
 second run at all. A difference smaller than the seed spread should be read as no difference.
 
-Tuning favoured the fly network. Its learning rates came from two short tests on the fly
-wiring itself (Appendix~\ref{app:tuning}) and were reused unchanged for both shuffles; the
+Tuning favoured the fly network. Its learning rate came from two short tests on the fly
+wiring itself, and its other rates were set by hand on it (Appendix~\ref{app:tuning}); all
+were reused unchanged for both shuffles; the
 GRU's was the better of two values after 300 steps. \citet{liu2026} show that the way free
 parameters are tuned can reverse a verdict about wiring, and here, if anything, the tuning
 helps the real wiring.
 
 The interface decides what a shuffle changes. Characters enter at the olfactory receptor
 neurons and predictions leave from the descending neurons after three ticks. That choice fixes
-the distances measured in Section~\ref{sec:distance}, and through them how much the
-degree-preserving shuffle helps. More ticks per character, or other input and output
+the distances measured in Section~\ref{sec:distance}, and through them, possibly, how much
+the degree-preserving shuffle helps. More ticks per character, or other input and output
 neurons, would change the comparison. The layered shuffle removes the distance difference
 for this interface; it does not show that the interface is a natural one for a fly.
 
@@ -55,7 +56,8 @@ of input synapses, but not its mix of excitation and inhibition. Neuron by neuro
 inhibitory share of input in a shuffle is unrelated to the fly's: the correlation is
 \SignCorrDeg{} for the degree-preserving shuffle and \SignCorrLay{} for the layered one, and
 the share changes by 0.2 or more for \SignBigDeg\% and \SignBigLay\% of neurons. Signs are never
-trained, so this difference lasts through training. A difference between the fly and the
+trained, and by step 2,000 the strengths had moved little (Section~\ref{sec:strengths}), so
+this difference is still present at the matched step. A difference between the fly and the
 layered shuffle can therefore come from reciprocity or from the balance of excitation and
 inhibition, as well as from who connects to whom.
 

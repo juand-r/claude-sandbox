@@ -17,7 +17,7 @@ spread at step 500}
 
 The degree-preserving shuffle keeps every neuron's sign and its numbers of inputs and
 outputs, so it looks like a control that changes only who connects to whom. It also changes
-something that matters a great deal for this task: how far the outputs are from the input.
+something that may matter for this task: how far the outputs are from the input.
 
 Figure~\ref{fig:distance} counts the descending neurons within a given number of synapses
 of the nearest olfactory receptor neuron. In the fly, \DnFlyOne{} descending neuron is one
@@ -36,20 +36,22 @@ keeps distances, only \DnFlyTwo{} of 1,303 are there.}
 \label{fig:distance}
 \end{figure}
 
-The timing of the network makes this distance decisive. A character drives the receptor
-neurons in the first of its three ticks, and each later tick carries its effect one synapse
-further. When the readout looks at the descending neurons after the third tick, only those
+The timing of the network turns this distance into a hard limit on which outputs can carry
+the latest character. A character is held for three ticks. It reaches the receptor neurons
+in the first, and each later tick carries its effect one synapse further. When the readout looks at the descending neurons after the third tick, only those
 within two synapses of a receptor neuron can carry any trace of the character just read: in
 the fly network \DnFlyTwo{} of the 1,303 outputs, in the shuffled network \DnDegTwo{}.
 Everything else the fly network learns about the latest character reaches its outputs at
 least one character late.
 
-The shuffle changes two other things. Reciprocal connections, whose reverse also exists, are
+The shuffle changes other things too. Reciprocal connections, whose reverse also exists, are
 \RecipFly\% of the fly's connections and \RecipDeg\% of the shuffled brain's. And the visual
 system, which holds more than half of the fly's connections (\VisVisFly\% join two visual
 neurons) but lies far from the olfactory input (\VisFlyThree\% of visual neurons within three
 synapses), is pulled close: in the shuffle, \VisDegTwo\% of visual neurons are within two
-synapses of a receptor neuron.
+synapses of a receptor neuron. And because each moved connection takes the sign of its new
+source, every neuron's mix of excitatory and inhibitory input is scrambled
+(Section~\ref{sec:discussion}).
 
 The layered shuffle (Section~\ref{sec:methods}) separates the distance from the partners. Its
 distance curve is identical to the fly's, at every step and for every neuron, while its
@@ -81,9 +83,10 @@ a start of 0.5.
 A connection gets no gradient if, while the text is read, its source never fires, its target
 never rises above threshold, or nothing its target reaches affects the readout within the
 80 characters over which gradients are carried. That is presumably why so many strengths did
-not move at all, though I did not check it connection by connection. The input patterns and
-the readout have larger learning rates and no such restriction, so they may carry much of
-what was learned; I did not measure this directly. The frozen fly network, in which nothing
+not move at all, though I did not check it connection by connection. The readout has a
+larger learning rate and no such restriction. The input patterns also learn faster, but get
+no gradient while their receptor neuron is silent. These two may carry much of what was
+learned; I did not measure this directly. The frozen fly network, in which nothing
 but the readout trains, measures how much the changes everywhere else are worth
 (Section~\ref{sec:wiring}).
 
