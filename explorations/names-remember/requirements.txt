@@ -10,3 +10,4 @@ statsmodels
 matplotlib
 torch
 pytest
+pytest-xdist
