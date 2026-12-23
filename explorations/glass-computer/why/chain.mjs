@@ -220,9 +220,13 @@ export class Way {
 
   /** Can the program only come to the instruction `first` if a branch goes the way it did? */
   hangsOn(branch) {
+    return !this.reachedFrom([this.otherWay(branch)], this.graph.at(branch)).has(this.graph.at(this.first));
+  }
+
+  /** The place in the program to which a branch did not go. */
+  otherWay(branch) {
     const { graph, program: { code } } = this, at = graph.at(branch), taken = graph.at(graph.next(branch));
-    const other = [at + 1, at + code[at].imm / WORD].find(place => place !== taken);
-    return !this.reachedFrom([other], at).has(graph.at(this.first));
+    return [at + 1, at + code[at].imm / WORD].find(place => place !== taken);
   }
 
   /** The program was at the instruction `first` because of another one, a branch, a call, a jump or a sleep. */
@@ -300,16 +304,17 @@ export class Way {
 
   /** The branches of a statement that chose which number a later instruction found in a
    *  register, when it was the one from instruction `from`: on their other way it would have
-   *  been another number. In a and b with two zeros it would not. Then the last branch counts,
-   *  as in graph.reads(). */
+   *  been another number. In a and b with two zeros it would have been the same, but the one
+   *  of b. Then the last branch that led past another number counts, as in graph.reads(). */
   choices(from, register, reader) {
-    const { graph } = this, instance = graph.instanceOf(from), isOver = reader > graph.lastOf(instance);
+    const { graph, program: { code, join } } = this, instance = graph.instanceOf(from), isOver = reader > graph.lastOf(instance);
     const passed = graph.branchesOf(instance).filter(b => b.id < reader && from < b.joined && (b.joined <= reader || isOver)).map(b => b.id);
     const decisive = passed.filter(branch => {
       const other = graph.flipped(branch);
       return other === null || other.regs[register] !== graph.written(from);
     });
-    return decisive.length > 0 || !graph.isConstant(from) ? decisive : passed.slice(-1);
+    if (decisive.length > 0 || !graph.isConstant(from)) return decisive;
+    return passed.filter(branch => [...this.reachedFrom([this.otherWay(branch)], join[graph.at(branch)])].some(i => code[i].rd === register)).slice(-1);
   }
 
   /** The last branch in a routine for * or / that could have led past an instruction, or null. */

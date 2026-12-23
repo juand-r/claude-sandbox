@@ -461,13 +461,16 @@ def check_ram_writes(ram, stub, rng, row_first):
 
 
 def check_ram_holds(ram, rng):
-    """No row is open and nothing is written: no cell changes, whatever the other pins do."""
+    """dis is high and nothing is written: all rows are closed and no cell changes, whatever
+    the other pins do."""
     contents = random_words(rng, RAM_ROWS, RAM_COLS)
     ram.fill(contents)
     address_pins(ram.circuit, None)
     for pins in (ram.ws, ram.d, ram.dn):
         ram.circuit.put(pins, None)
     ram.circuit.settle()
+    if ram.circuit.get(ram.rows).any():
+        raise ValueError("RAM: a row is open in spite of dis")
     ram.expect(contents, "closed")
     return contents.size
 

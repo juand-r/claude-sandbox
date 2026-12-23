@@ -323,10 +323,11 @@ class TwoWorlds {
     this.paint();
   }
 
-  /** The numbers of the strip stand on the chip too, at the left edge of the place where it happened. */
+  /** The numbers of the strip stand on the chip too, at the left edge of the place where it happened. At the left
+   *  of the rows of the program stand its lines, so there the number is at the right. */
   badge(moment) {
-    const [x0, y0, , y1] = placeOf(this.places, moment), y = (y0 + y1) / 2;
-    return { rect: [x0, y, x0, y] };
+    const [x0, y0, x1, y1] = placeOf(this.places, moment), x = moment.id === "ways" ? x1 : x0, y = (y0 + y1) / 2;
+    return { rect: [x, y, x, y] };
   }
 
   /** In slow motion: is a clock cycle being played, by two engines T? The second one is loaded when it is needed. */

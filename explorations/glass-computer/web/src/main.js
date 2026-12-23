@@ -261,6 +261,7 @@ function frame(dt) {
   machine.advance(dt);
   past.follow(machine.engine);
   watchIdle(dt);
+  if (frames % LOOK_ROUND === 0) labels.keepOut = ui.occupied();                    // before the lens, which may add to it
   lenses.frame(dt);
   marks.frame(dt);
   for (const part of parts) part.frame?.(dt);
@@ -270,7 +271,6 @@ function frame(dt) {
   glow += ((lit ? 1 : 0) - glow) * near;
   shade += ((dimmed ? DIM : 0) - shade) * near;
   renderer.draw(camera, { hot: glow, dim: shade, brightness: lamp * lamp * (3 - 2 * lamp) });
-  if (frames % LOOK_ROUND === 0) labels.keepOut = ui.occupied();
   labels.draw(dt, lamp);
   if (pointer) hover(...pointer);
   document.body.classList.toggle("inside", z > camera.fit * 1.25);

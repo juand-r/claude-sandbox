@@ -96,6 +96,36 @@ test("statements, calls, and the tests that let a statement run", () => {
   console.log(`# ${instances} statement instances, ${open} open tests`);
 });
 
+test("it makes no difference to the open tests where the windows are cut", () => {
+  // A loop in an endless loop: its two ways meet inside of its own block, and the block lasts over several ticks.
+  const history = new History(compile(`
+var mode
+var count
+
+fun step():
+    sleep()
+    count += 1
+    if count % 5 == 0:
+        mode = 0
+
+fun main():
+    while 1:
+        mode = 1
+        while mode == 1:
+            step()
+            screen[count & 15] = 1
+`, { name: "rounds" }));
+  history.advance(700000);
+  const openIn = h => {                          // cycle in which a statement began -> cycles of the tests that are open then
+    const graph = graphOf(h), { ids } = idsOf(graph, h), open = new Map();
+    for (const id of ids) if (graph.instanceOf(id) === id && !graph.program.inStart(graph.at(id))) open.set(graph.cycle(id), graph.openBranches(id).map(b => graph.cycle(b)));
+    return open;
+  };
+  const whole = openIn(history);
+  assert.ok(whole.size > 200);
+  for (const length of [997, 5003, 16384, 16397, 20011, 33333, 100003]) assert.deepEqual(openIn(again(history, length)), whole, `windows of ${length} cycles`);
+});
+
 /** The uses of every instance, as the graph sees them: [{ instance, uses }]. */
 function claims(graph, reference, ids) {
   const { entries, debug, isStart } = reference;

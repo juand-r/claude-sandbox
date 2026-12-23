@@ -145,6 +145,13 @@ test("every instruction knows its line, its statement and its role", () => {
   assert.ok(frame.every(i => debug.role[i] === "frame" && debug.stmt[i] === -1));
 });
 
+test("adding to an array element: finding its place is one role, reading and storing it another", () => {
+  const image = compile("var a bytes[4]\nvar i\nfun main():\n    a[i] += 1\n");
+  assert.deepEqual(image.asm.flatMap((text, k) => image.debug.line[k] === 4 ? [`${text} (${image.debug.role[k]})`] : []), [
+    "lw a0, 4(gp) (address)", "add a0, a0, gp (address)", "lbu a1, 0(a0) (value)", "addi a1, a1, 1 (value)", "sb a1, 0(a0) (value)",
+  ]);
+});
+
 test("the start and the routines for multiplying and dividing belong to no line, and their roles fit", () => {
   const { asm, debug } = compile("var a\nvar b\nfun main():\n    a = a * b + a / b\n");
   assert.deepEqual(asm.slice(0, 10).map((text, i) => `${text} (${debug.role[i]})`), [

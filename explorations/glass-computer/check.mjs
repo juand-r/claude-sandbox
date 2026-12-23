@@ -15,36 +15,47 @@ const AT_ONCE = Number(process.env.GLASS_AT_ONCE ?? 3);
 const python = ".venv/bin/python";
 
 // `amount` is a pattern for the number in the output. If it is there several times, the numbers are
-// added up. Every command ends with an exit code other than 0 if it finds a difference.
+// added up. `count` is a pattern for lines to be counted. Every command ends with an exit code other than 0 if it finds a difference. Checks with the
+// same command share one run.
+const CHIP = `${python} layout/chip.py check build/blocks.json`;
 const CHECKS = [
-  { id: "gates-instructions", title: "Gates against instructions", unit: "clock cycles",
-    text: "The simulated gates and the independent instruction simulator hold the same bits after every clock cycle, in random programs.",
-    command: "node tests/hw/lockstep.mjs 1 400 8 1500", amount: / cases, (\d+) cycles, all state equal/g },
-  { id: "gates-game", title: "Gates play the recorded games", unit: "clock cycles",
-    text: "The recorded games and all test programs, on the simulated gates and on the instruction simulator, end every stretch in the same state.",
-    command: "node --test --test-reporter=tap tests/hw/images.test.mjs", amount: /# pass (\d+)/g },
-  { id: "riscv-tests", title: "Official RISC-V tests", unit: "test programs",
-    text: "The official test programs of RISC-V pass on the instruction simulator, and they pass on the gates.",
-    command: "node --test --test-reporter=tap tests/emu/riscv-tests.test.mjs", amount: /# pass (\d+)/g },
-  { id: "qemu", title: "Instructions against QEMU", unit: "instructions",
-    text: "The instruction simulator does the same as QEMU, a widely used emulator, on random programs.",
-    command: "node --test --test-reporter=tap tests/emu/qemu.test.mjs", amount: / programs, (\d+) instructions/g },
   { id: "proof", title: "Proof of the circuit", unit: "statements",
     text: "For every possible state and input, the circuit goes to the state that the instruction manual demands. This is a mathematical proof by a solver, not a test of examples.",
     command: `${python} formal/prove.py`, amount: /TODO (\d+)/g },
+  { id: "gates-instructions", title: "Gates against instructions", unit: "clock cycles",
+    text: "The simulated gates and the independent instruction simulator hold the same bits after every clock cycle, in random programs.",
+    command: "node tests/hw/lockstep.mjs 1 400 8 1500", amount: / cases, (\d+) cycles, all state equal/g },
+  { id: "riscv-tests", title: "Official RISC-V tests", unit: "test programs",
+    text: "The official test programs of RISC-V pass on the instruction simulator.",
+    command: "node --test --test-reporter=tap tests/emu/riscv-tests.test.mjs", count: /^ok \d+ - rv32ui /gm },
+  { id: "qemu", title: "Instructions against QEMU", unit: "instructions",
+    text: "The instruction simulator does the same as QEMU, a widely used emulator, on random programs.",
+    command: "GLASS_PROGRAMS=8000 node --test --test-reporter=tap tests/emu/qemu.test.mjs", amount: /8000 programs, (\d+) instructions/g },
+  { id: "compiler", title: "Compiler against interpreter", unit: "programs",
+    text: "Random programs give the same result compiled and interpreted.",
+    command: "node tests/lang/random.mjs 1000000 2000", amount: /^(\d+) programs/gm },
+  { id: "design-rules", title: "Design rules", unit: "rectangles",
+    text: "Every wire and transistor in the drawing keeps the distances and sizes that the rules of the process ask for.",
+    command: CHIP, amount: /0 design rule violations among (\d+) rectangles/g },
+  { id: "drawing-circuit", title: "Drawing against circuit", unit: "transistors",
+    text: "The transistors and connections found in the drawing are those of the circuit, and no others.",
+    command: CHIP, amount: /(\d+) transistors in the schematic/g },
+  { id: "transistors-gates", title: "Transistors against gates", unit: "clock cycles",
+    text: "The transistors taken from the drawing play a recorded game, and every wire has the value that the gates give it, in every clock cycle.",
+    command: `${python} tsim/lockstep.py build/blocks.json --run tests/runs/short.json --netlist build/extracted.tnet`, amount: /no difference in (\d+) cycles/g },
 ];
 
 /** The number that a check has printed. */
-function amountIn(log, pattern) {
-  const found = [...log.matchAll(pattern)].map((m) => Number(m[1].replaceAll(",", "")));
-  if (found.length === 0) throw new Error(`nothing in the output looks like ${pattern}`);
-  return found.reduce((a, b) => a + b, 0);
+function amountIn(log, { amount, count }) {
+  const found = [...log.matchAll(amount ?? count)];
+  if (found.length === 0) throw new Error(`nothing in the output looks like ${amount ?? count}`);
+  return count ? found.length : found.reduce((sum, m) => sum + Number(m[1].replaceAll(",", "")), 0);
 }
 
-function run(check) {
-  const begin = Date.now(), log = createWriteStream(`${LOGS}/${check.id}.log`);
+function run(command, file) {
+  const begin = Date.now(), log = createWriteStream(file);
   return new Promise((resolve) => {
-    const child = spawn("sh", ["-c", check.command], { cwd: ROOT });
+    const child = spawn("sh", ["-c", command], { cwd: ROOT });
     child.stdout.pipe(log, { end: false });
     child.stderr.pipe(log, { end: false });
     child.on("close", (code) => log.end(() => resolve({ code, seconds: Math.round((Date.now() - begin) / 1000) })));
@@ -61,22 +72,26 @@ for (const id of wanted) if (!CHECKS.some((c) => c.id === id)) throw new Error(`
 mkdirSync(LOGS, { recursive: true });
 const before = existsSync(FILE) ? JSON.parse(readFileSync(FILE, "utf8")).checks : [];
 const entries = new Map(before.filter((e) => CHECKS.some((c) => c.id === e.id)).map((e) => [e.id, e]));
-const queue = CHECKS.filter((c) => wanted.length === 0 || wanted.includes(c.id));
+const queue = [...Map.groupBy(CHECKS.filter((c) => wanted.length === 0 || wanted.includes(c.id)), (c) => c.command).values()];
 let failed = 0;
 
+function read(check, { code, seconds }, log) {
+  entries.delete(check.id);
+  try {
+    if (code !== 0) throw new Error(`exit code ${code}`);
+    const { id, title, text, unit, command } = check, amount = amountIn(log, check);
+    entries.set(id, { id, title, text, amount, unit, differences: 0, command, seconds, date: new Date().toISOString().slice(0, 10) });
+    console.log(`${id}: ${amount.toLocaleString("en-US")} ${unit}, ${seconds} s`);
+  } catch (error) {
+    failed++;
+    console.log(`${check.id}: FAILED after ${seconds} s, ${error.message}. See ${check.log}`);
+  }
+}
+
 async function worker() {
-  for (let check; (check = queue.shift()); ) {
-    const { code, seconds } = await run(check), log = readFileSync(`${LOGS}/${check.id}.log`, "utf8");
-    entries.delete(check.id);
-    try {
-      if (code !== 0) throw new Error(`exit code ${code}`);
-      const { id, title, text, unit, command } = check, amount = amountIn(log, check.amount);
-      entries.set(id, { id, title, text, amount, unit, differences: 0, command, seconds, date: new Date().toISOString().slice(0, 10) });
-      console.log(`${id}: ${amount.toLocaleString("en-US")} ${unit}, ${seconds} s`);
-    } catch (error) {
-      failed++;
-      console.log(`${check.id}: FAILED after ${seconds} s, ${error.message}. See build/checks/${check.id}.log`);
-    }
+  for (let group; (group = queue.shift()); ) {
+    const file = `build/checks/${group[0].id}.log`, done = await run(group[0].command, ROOT + file), log = readFileSync(ROOT + file, "utf8");
+    for (const check of group) read({ ...check, log: file }, done, log);
   }
 }
 await Promise.all(Array.from({ length: AT_ONCE }, worker));

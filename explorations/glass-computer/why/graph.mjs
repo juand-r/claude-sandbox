@@ -422,7 +422,8 @@ export class Graph {
     // If the call began before this window, look back for tests of that time.
     const passed = new Set();                                 // instructions of this call that ran since then
     const at = this.at(instance), deciders = this.program.deciders(at);
-    const isOver = branch => !this.program.isInBlock(at, branch) && (passed.has(join[branch]) || roundsAround[stmt[branch]].some(place => passed.has(place)));
+    // haveMet: the ways of the branch had met before the later window began.
+    const isOver = (branch, haveMet = false) => !this.program.isInBlock(at, branch) && (haveMet || passed.has(join[branch]) || roundsAround[stmt[branch]].some(place => passed.has(place)));
     for (let end = i + 1; region !== NO_REGION;) {
       for (let e = frame.first; e < end; e++) if (w.frame[e] === frame.number) passed.add(w.at(e));
       if (deciders.every(branch => seen.has(stmt[branch]) || isOver(branch))) break;
@@ -431,7 +432,8 @@ export class Graph {
       ({ w, frame } = before);
       end = w.count;
       for (region = frame.region; region >= 0; region = w.regions[region].below) {
-        if (!seen.has(w.tested(region)) && !isOver(w.at(w.regions[region].branch))) add(w, region);
+        const { branch, haveMet } = w.regions[region];
+        if (!seen.has(w.tested(region)) && !isOver(w.at(branch), haveMet)) add(w, region);
       }
     }
     return list;

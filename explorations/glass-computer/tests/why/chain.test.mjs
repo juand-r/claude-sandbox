@@ -127,11 +127,9 @@ function walk(history, machine, end, visit, keys = undefined) {
   return false;
 }
 
-const writes = ({ rd, format }, register) => rd === register && format !== "S" && format !== "B";
-
 /** Is a register still what one cycle had left when a later one begins? */
 function isKept(history, register, from, to) {
-  return !walk(history, history.stateAt(from + 1), to, (_, ins) => writes(ins, register));
+  return !walk(history, history.stateAt(from + 1), to, (_, { rd }) => rd === register);
 }
 
 /** The bits of a byte in the RAM that had another value at some time between two cycles. */
@@ -142,7 +140,7 @@ function changedBits(history, address, from, to) {
   return changed | machine.ram8[address - RAM] ^ before;
 }
 
-/** Did the instruction of cycle `to` run because of that of cycle `from`, a branch, a jump, a call or a sleep? */
+/** Did the instruction of cycle `to` run because of that of cycle `from`, a branch, a jump, a call, a return or a sleep? */
 function letItRun(history, from, to) {
   const code = codeOf(history.image), start = history.stateAt(from), at = start.pc / 4, { name, rd, imm, format } = code[at];
   const target = history.stateAt(to).pc / 4, inBetween = [];
@@ -151,6 +149,7 @@ function letItRun(history, from, to) {
   const between = inBetween.slice(1, -1);
   if (name === "wfi") return between.every(([, , other]) => other !== "wfi");
   if (name === "jal" && rd > 0) return depth === 1 && between.every(([, d]) => d >= 1);           // still in the function that was called
+  if (name === "jalr") return depth === -1 && between.every(([, d]) => d >= -1);                  // still in the one that it went back to
   assert.ok(format === "B" || name === "jal", `${name} leads nowhere`);
   if (between.some(([place, d]) => place === at && d === 0)) return false;             // it was decided again later
   const machine = history.stateAt(from), pads = machine.keys;
@@ -183,7 +182,7 @@ function onOtherWay(history, from, to, register) {
   let isWritten = false;
   const hasMet = walk(history, machine, from + TICK, (m, ins, place, depth) => {
     if (depth === 0 && 4 * place === real.pc) return true;
-    isWritten ||= writes(ins, register);
+    isWritten ||= ins.rd === register;
     return false;
   }, () => machine.keys);
   assert.ok(hasMet, "the other way does not come here");

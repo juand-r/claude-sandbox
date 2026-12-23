@@ -12,8 +12,8 @@
 #growth .plot { position: relative; height: 103px; }
 #growth .plot svg { position: absolute; inset: 0; width: auto; height: auto; margin: 0; overflow: visible; stroke: none; }
 #growth .base { stroke: var(--line); }
-#growth .fill { fill: rgba(239, 231, 217, .2); }
-#growth .line { fill: none; stroke: var(--ink2); stroke-width: 1.5; }
+#growth .fill { fill: rgba(239, 231, 217, .24); }
+#growth .line { fill: none; stroke: var(--ink); stroke-width: 1.5; }
 #growth .tick { stroke: var(--ink3); stroke-width: 1; }
 #growth .look { stroke: var(--ink3); stroke-width: 1; stroke-dasharray: 2 3; }
 #growth .meet { stroke: var(--ink); stroke-width: 1; }
@@ -28,6 +28,16 @@
 #growth .marks button:hover::before { border-color: var(--ink); }
 #growth .marks button[aria-current] { color: #0d0b0f; }
 #growth .marks button[aria-current]::before { background: var(--ink); }
+
+/* A narrow window: short names, and the inks in a row of their own. With the panel open they stand there. */
+@media (max-width: 700px) {
+  #growth { grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; }
+  #growth .legend { grid-column: 1 / -1; display: flex; gap: 18px; margin-bottom: 8px; }
+  #growth h2, #growth .values span, body.beside #growth .legend { display: none; }
+  #growth .values { min-width: 68px; }
+  .worlds .instead { gap: 0; }
+  .worlds .instead button { padding: 0 5px; }
+}
 
 .worlds { padding: 0 18px; font-size: 15px; line-height: 1.42; }
 .worlds p { margin: 0; text-wrap: pretty; }

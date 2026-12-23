@@ -183,6 +183,7 @@ def test_broken_rom_bank_is_found(change, stubs):
 
 
 @pytest.mark.parametrize("found_by, change", [
+    ("holds", without("dis", "gnd", "r[7]")),                     # a row that dis does not close
     ("reads", without("at[1]", "gnd", "r[0]")),                   # address 2 opens two rows
     ("reads", other_gate("ws[3]", ("rdl[5]", "xa[101]"), "ws[4]")),   # a column that listens to the wrong word
     ("writes", without("wl[1]", "blb[77]", "qb[1][77]")),         # a cell that cannot be set to one
@@ -192,7 +193,9 @@ def test_broken_rom_bank_is_found(change, stubs):
 def test_broken_ram_is_found(found_by, change, stubs):
     ram, rng = blocks.Ram(change), np.random.default_rng(1)
     with pytest.raises(ValueError):
-        if found_by == "reads":
+        if found_by == "holds":
+            blocks.check_ram_holds(ram, rng)
+        elif found_by == "reads":
             blocks.check_ram_reads(ram, stubs["RAM"], rng)
         else:
             blocks.check_ram_writes(ram, stubs["RAM"], rng, True)
@@ -209,6 +212,17 @@ def test_broken_storage_cell_is_found(name, stage, expression, stubs, monkeypatc
     monkeypatch.setitem(CELLS, name, replace(CELLS[name], stages=stages))
     with pytest.raises(ValueError):
         blocks.check_storage_cells(stubs)
+
+
+@pytest.mark.parametrize("name", ["LAT", "REGBIT"])
+def test_open_storage_cell_does_not_keep_its_bit(name):
+    """The check that a closed cell keeps its bit, on cells that are open."""
+    cell, (node, lets_in, data_pins) = blocks.Explorer(name), blocks.STORAGE[name]
+    states = [s for s in cell.stable() if s[cell.names.index(lets_in)]]
+    assert states
+    for state in states:
+        with pytest.raises(ValueError, match="unknown"):
+            cell.keeps(state, node, data_pins)
 
 
 # ------------------------------------------------------------- the whole chip

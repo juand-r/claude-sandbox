@@ -1,7 +1,7 @@
 // Two worlds in slow motion. World a is played by the engine T of the page (sim.js), wave by wave.
 // Here a second engine T plays the same clock cycle of world b, on the same time line, so that one
 // can watch the difference spread from gate to gate inside one cycle.
-import { SHOWN, SHOWN_SHIFT } from "./data.js";
+import { LINES, LINES_W, SHOWN, SHOWN_SHIFT } from "./data.js";
 import { ONLY_A, ONLY_B, SAME } from "./twin.js";
 
 const INDEX = 2 ** SHOWN_SHIFT - 1;
@@ -60,6 +60,9 @@ export class TwinWaves {
     compare(machine.goal, values.nets, differ.nets);
     compare(machine.lineGoal, values.lines, differ.lines);
     compare(machine.bitGoal, values.bits, differ.bits);
+    // Inside the memories only the rows are marked, as at speed. If one world uses the RAM and the other does not,
+    // all its 512 column lines differ, and nothing else could be seen beside them.
+    machine.chip.macros.forEach((_, r) => differ.lines.fill(SAME, r * LINES_W + LINES.colA, (r + 1) * LINES_W));
     for (const [net, at] of machine.chip.macroPins) differ.lines[at] = differ.nets[net];
     touched.fill(1);                                   // twin.collect() looks at every word again
   }

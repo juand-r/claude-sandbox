@@ -1,0 +1,224 @@
+// The way from the key to the pixel on the chip: a flight of the camera along the stations of
+// answer-way.js, or one station alone. At every station the machine stands at that moment, and
+// the light runs along the wires that carried the press in those clock cycles. What the light
+// has passed stays lit, so that at the end the whole way lies on the chip.
+import { flightPath, PAPER_SPEED, RHO } from "./camera.js";
+import { HAPPENED } from "./marks.js";
+import { el } from "./ui.js";
+
+const MOVE = [1.1, 2.4];                         // seconds from one station to the next, at least and at most
+const LONGEST = 27;                              // seconds; a longer flight goes faster, without its last picture
+const READ = 0.13, SETTLE = 0.7;                 // seconds to read a word after the words have appeared, and to look at the thing
+const LAST = 5;                                  // seconds; the last picture
+const CREEP = 1.07, FADE = 1.6;                  // so much closer the camera comes while it stands, and how this movement dies away
+const SET_OUT = 0.3;                             // share of a move after which the light sets out
+const ARRIVE = 0.62;                             // share of a move after which the words appear
+const PARTS = 14;                                // steps in which the light runs through the wires of one clock cycle, at most
+const BRIGHT = 200;                              // wires; more of them at once are shown weaker, or they flood the picture
+const TRAIL = [[300, 0.2], [100, 0.34], [30, 0.5], [0, 0.8]];      // how strongly the wires stay lit that were passed together with at least so many others: many are only a hint, a single one is a line
+const EDGE = 0.04;                               // share of the wires of a station that may lie outside its view, on each side
+const GAP = 26, RIM = 18;                        // pixels between a thing and its words, and between the words and the edge
+const NARROW = 700;                              // pixels; in a narrower window the words always stand at the same place
+
+/** Where the words stand, the best place first: not where the light passes. */
+const SIDES = { pad: ["under", "over", "left", "right"], sync: ["over", "under", "left", "right"], whole: ["left", "right", "under", "over"], other: ["right", "left", "under", "over"] };
+
+/** Where names are written during the flight, around the thing that is shown; in pixels. */
+const NAMES = { pad: { left: 4, over: 4 }, call: { left: 150, isTall: true }, step: { left: 6, over: 12 } };
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const middle = ([x0, y0, x1, y1]) => [(x0 + x1) / 2, (y0 + y1) / 2];
+const around = ([x0, y0, x1, y1], w, h = w) => { const [x, y] = middle([x0, y0, x1, y1]); return [Math.min(x0, x - w / 2), Math.min(y0, y - h / 2), Math.max(x1, x + w / 2), Math.max(y1, y + h / 2)]; };
+/** Words with names of the program between backticks, which are set in the type of the program. */
+export const prose = (text) => text.split("`").map((part, i) => (i % 2 ? el("code", { textContent: part }) : part));
+
+/** A few words beside a thing on the chip, with a line that leads to it. They go with it when the camera moves. */
+class Sign {
+  constructor(camera) {
+    this.camera = camera;
+    this.line = el("i", { className: "sign-line", ariaHidden: "true" });
+    this.area = { x: 0, y: 0, w: 0, h: 0 };
+    this.box = el("p", { className: "sign", ariaLive: "polite" });
+    document.body.append(this.line, this.box);
+    this.hide();
+  }
+  /** rect: the thing; view: where the camera will stand when the words are read. */
+  show({ text, small }, rect, view, sides) {
+    const { camera, box } = this, { inset, midX, midY, width, height } = camera;
+    box.replaceChildren(el("b", {}, ...prose(text)), ...small.map((line) => el("small", {}, ...prose(line))));
+    box.classList.toggle("below", innerWidth < NARROW);
+    const w = box.offsetWidth, h = box.offsetHeight, at = (x, y) => [midX + (x - view.x) * view.z, midY - (y - view.y) * view.z];
+    const [[x0, y1], [x1, y0]] = [at(rect[0], rect[1]), at(rect[2], rect[3])], right = width - inset.right - RIM, bottom = height - inset.bottom - RIM;
+    const room = { right: right - x1 - GAP - w, left: x0 - GAP - w - inset.left - RIM, under: bottom - y1 - GAP - h, over: y0 - GAP - h - inset.top - RIM };
+    // The first side with enough room, else the one with the most.
+    this.side = sides.find((k) => room[k] >= 0) ?? sides.reduce((a, b) => (room[a] >= room[b] ? a : b));
+    Object.assign(this, { rect, w, h, isOn: true });
+    this.frame();
+    for (const e of [box, this.line]) e.classList.add("on");
+  }
+  hide() { this.isOn = false; for (const e of [this.box, this.line]) e.classList.remove("on"); }
+  frame() {
+    const { camera, rect, w, h, side, box, line } = this;
+    if (!rect || box.classList.contains("below")) return;
+    const { inset, width, height } = camera, [x0, y1] = camera.toScreen(rect[0], rect[1]), [x1, y0] = camera.toScreen(rect[2], rect[3]);
+    const inX = (x) => clamp(x, inset.left + RIM, width - inset.right - RIM - w), inY = (y) => clamp(y, inset.top + RIM, height - inset.bottom - RIM - h), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const [x, y] = { right: [inX(x1 + GAP), inY(cy - h / 2)], left: [inX(x0 - GAP - w), inY(cy - h / 2)], under: [inX(cx - w / 2), inY(y1 + GAP)], over: [inX(cx - w / 2), inY(y0 - GAP - h)] }[side];
+    Object.assign(this.area, { x, y, w, h });
+    box.style.transform = `translate(${x}px, ${y}px)`;
+    // From the edge of the words straight to the edge of the thing.
+    const flat = side === "right" || side === "left", [from, to] = { right: [x1, x], left: [x + w, x0], under: [y1, y], over: [y + h, y0] }[side], long = Math.max(0, to - from);
+    line.style.transform = flat ? `translate(${from}px, ${clamp(cy, y, y + h)}px)` : `translate(${clamp(cx, x, x + w)}px, ${from}px)`;
+    line.style.width = `${flat ? long : 1}px`; line.style.height = `${flat ? 1 : long}px`;
+  }
+}
+
+export class Flight {
+  /** on: { step(step or null), changed() }: another station has begun; it has been paused, or has ended. */
+  constructor(page, on) {
+    Object.assign(this, { page, on, stations: [], k: 0, isPlaying: false, run: 0 });
+    this.sign = new Sign(page.camera);
+  }
+
+  /** Another way. subject: what the story is about; whole: the words under the last picture. */
+  set(stations, subject, whole = null) {
+    this.stop();
+    this.subject = subject;
+    this.isFlight = !!whole;
+    this.stations = whole ? [...stations, { kind: "whole", links: [], step: null, wait: "", text: whole, small: "" }] : stations;
+    const { marks } = this.page;
+    for (const s of this.stations) s.steps = s.links.flatMap(({ nets }) => {
+      const parts = clamp(Math.round(Math.sqrt(nets.length)), 1, PARTS), each = nets.length / parts;
+      return Array.from({ length: parts }, (_, i) => marks.numbersOf(nets.slice(Math.round(i * each), Math.round((i + 1) * each))));
+    });
+  }
+
+  // ---- where the camera stands
+
+  /** The rectangle that holds most of the wires of the last clock cycles of a station. */
+  wiresOf({ links }, last = 1) {
+    const { chip, marks } = this.page, { rects } = chip, boxes = [];
+    for (const n of marks.numbersOf(links.slice(-last).flatMap(({ nets }) => nets)).nets) for (const i of chip.netRects(n)) boxes.push([rects.x0[i], rects.y0[i], rects.x1[i], rects.y1[i]]);
+    const at = (k, share) => { const v = boxes.map((b) => b[k]).sort((a, b) => a - b); return v[Math.round(share * (v.length - 1))]; };
+    return [at(0, EDGE), at(1, EDGE), at(2, 1 - EDGE), at(3, 1 - EDGE)];
+  }
+  /** What a station shows: { rect, view }, the thing itself and where the camera stands. */
+  viewOf(s) {
+    const { places, camera, chip } = this.page, { rowHeight } = chip;
+    const [rect, room] = {
+      pad: () => { const r = places.resolve(s.place); return [r, around(r, 1500, 1100)]; },
+      clock: () => { const r = places.resolve(s.place); return [r, around(r, 0, 1600)]; },
+      program: () => { const r = places.resolve(s.place); return [r, around(r, 700, 340)]; },
+      sync: () => { const gates = s.links[0].gates.concat(this.stations[1]?.links[0]?.gates ?? []).filter((g) => /^k[12]\[/.test(g)).map((g) => places.resolve({ cell: g })), r = join(gates.length ? gates : [this.wiresOf(s)]); return [r, around(r, 900, 420)]; },
+      read: () => { const r = this.wiresOf(s, s.links.length); return [r, r]; },
+      ask: () => { const r = this.wiresOf(s); return [r, r]; },
+      call: () => { const f = places.program.debug.functions.find(({ start }) => start === s.at), r = places.instructions(f.start, f.end)[0].rect; return [r, around(r, 620, 300)]; },
+      sum: () => { const r = places.unit("adder"); return [r, join([r, places.unit("regs")])]; },
+      step: () => { const r = places.resolve(s.place); return [r, around(r, 1500, 12 * rowHeight)]; },
+      paint: () => { const r = places.resolve(s.place); return [r, around(r, 1100, 900)]; },
+      whole: () => [places.whole, places.whole],
+    }[s.kind]();
+    return { rect, view: s.kind === "whole" ? this.page.home() : camera.viewOf(room, 0.1) };
+  }
+
+  // ---- one station
+
+  /** Goes to station k and lets the light run. trail: what came before stays lit. Returns when
+   *  the light has arrived and the words have been there long enough; false if it was interrupted. */
+  async show(k, { pace = 1, trail = true } = {}) {
+    const run = ++this.run, isOver = () => run !== this.run, { page, sign } = this, { camera, marks, travel, calm } = page, s = this.stations[k];
+    this.k = k;
+    this.on.step(s.step);
+    sign.hide();
+    const { rect, view } = this.viewOf(s), move = this.moveTo(view) / pace, stay = this.stayAt(s) / pace, isLast = s.kind === "whole";
+    this.light(k, trail);
+    // The state before the last clock cycle of the station; its wires are those of that cycle.
+    const cycle = (s.sum ?? s.links.at(-1) ?? s.step)?.cycle;
+    if (cycle !== undefined) await travel.to(cycle);
+    if (isOver()) return false;
+    const flight = page.show(() => this.viewOf(s).view, { seconds: move, ease: this.easeInto(view, move, stay) });
+    const wait = async (seconds) => { await this.sleep(calm.matches ? 0 : seconds); return !isOver(); };
+    if (!await wait(SET_OUT * move)) return false;
+    if (s.steps?.length) marks.wave("way", { colour: HAPPENED, steps: s.steps, seconds: (1 - SET_OUT) * move, strength: strengthOf(s) });
+    if (!await wait((ARRIVE - SET_OUT) * move)) return false;
+    sign.show(this.wordsOf(s), rect, view, SIDES[s.kind] ?? SIDES.other);
+    if (!await flight || isOver()) { if (!isOver()) this.pause(); return false; }
+    // Now the clock edge comes: what was stored stands there.
+    if (["step", "paint"].includes(s.kind) && s.step.kind !== "test") { if (!await wait(0.25)) return false; await travel.to(cycle + 1); if (isOver()) return false; }
+    if (!isLast) page.show(() => { const { view } = this.viewOf(s); return { ...view, z: view.z * CREEP }; }, { seconds: stay, ease: (t) => 1 - (1 - t) ** FADE });
+    return wait(stay);
+  }
+
+  /** The words of a station. At the adder the numbers are read from its wires. How long it took to
+   *  get here belongs to the flight only. */
+  wordsOf({ kind, wait, text, small, code }) {
+    const lines = kind === "sum" ? [`\`${code}\``, `The adder: ${this.page.words.unit("adder")}`] : small ? [small] : [];
+    return { text: wait && this.isFlight ? `${wait[0].toUpperCase()}${wait.slice(1)}: ${text[0] === "T" ? `t${text.slice(1)}` : text}` : text, small: lines };
+  }
+
+  /** What has been passed is lit weakly, and the wires of this station are dark until the light comes. */
+  light(k, trail) {
+    const { marks } = this.page, s = this.stations[k], passed = trail ? this.stations.slice(0, k).flatMap(({ links }) => links) : [];
+    for (const name of ["way", "bus", "pad"]) marks.clear(name);
+    TRAIL.forEach(([least, strength], i) => {
+      const nets = passed.filter(({ nets }) => nets.length >= least && nets.length < (TRAIL[i - 1]?.[0] ?? Infinity)).flatMap((link) => link.nets);
+      if (nets.length) marks.set(`passed${i}`, { colour: HAPPENED, ...marks.numbersOf([...new Set(nets)]), strength }); else marks.clear(`passed${i}`);
+    });
+    if (s.kind === "pad") marks.set("pad", { colour: HAPPENED, pads: [s.place.pad] });
+    if (s.kind === "call") marks.set("row", { colour: HAPPENED, rows: [s.at], strength: 0.8 }); else marks.clear("row");
+  }
+
+  /** Length of the way from here to a view, in the units of flightPath. */
+  wayTo(view) {
+    const { camera } = this.page, size = Math.sqrt(camera.freeWidth * camera.freeHeight);
+    return flightPath({ x: camera.x, y: camera.y, w: size / camera.z }, { x: view.x, y: view.y, w: size / view.z }).length;
+  }
+  moveTo(view) { return clamp(this.wayTo(view) / (1.5 * PAPER_SPEED), ...MOVE); }
+  /** The camera sets out softly and arrives with the speed at which it then goes on creeping closer. */
+  easeInto(view, move, stay) {
+    const slope = Math.min(1, (FADE * Math.log(CREEP) / RHO / stay) * move / Math.max(0.05, this.wayTo(view)));
+    return (t) => t * t * (3 - 2 * t) + t * t * (t - 1) * slope;
+  }
+  stayAt({ wait, text, small, kind }) { return kind === "whole" ? LAST : SETTLE + READ * `${wait} ${text} ${small}`.split(" ").length; }
+
+  // ---- the flight
+
+  async play(from = this.k) {
+    this.isPlaying = true;
+    this.on.changed();
+    const words = this.stations.reduce((sum, s) => sum + (s.kind === "whole" ? 0 : this.stayAt(s) + (MOVE[0] + MOVE[1]) / 2), 0), pace = Math.max(1, words / LONGEST);
+    for (let k = from; k < this.stations.length; k++) if (!await this.show(k, { pace })) return;
+    this.isPlaying = false;
+    this.on.changed(true);
+  }
+  pause() { this.run++; this.isPlaying = false; this.page.camera.stop(); this.on.changed(); }
+  stop() {
+    this.run++;
+    this.isPlaying = false;
+    this.sign.hide();
+    for (const name of ["way", "pad", "row", "bus", ...TRAIL.map((_, i) => `passed${i}`)]) this.page.marks.clear(name);
+  }
+
+  /** Waits in the time of the page, which stands still while the page is hidden. */
+  sleep(seconds) { return new Promise((go) => { this.sleeping = { left: seconds, go }; }); }
+  frame(dt) {
+    const { sleeping } = this;
+    if (sleeping && (sleeping.left -= dt) <= 0) { this.sleeping = null; sleeping.go(); }
+    this.sign.frame();
+    this.quiet();
+  }
+  /** The names on the chip do not lie under the words. During the flight only those are left that
+   *  belong to the station: the name of the pad, the lines of the program, the number in the memory. */
+  quiet() {
+    const { page: { labels, camera }, sign, stations, k } = this, { width, height } = camera;
+    if (!this.isFlight) { if (sign.isOn && !labels.keepOut.includes(sign.area)) labels.keepOut.push(sign.area); return; }
+    const own = NAMES[stations[k].kind];
+    if (!own) { labels.keepOut = [{ x: 0, y: 0, w: width, h: height }]; return; }
+    const { rect } = this.viewOf(stations[k]), [x0, y1] = camera.toScreen(rect[0], rect[1]), [x1, y0] = camera.toScreen(rect[2], rect[3]);
+    const [l, t, r, b] = [x0 - own.left, own.isTall ? 0 : y0 - own.over, x1 + 6, own.isTall ? height : y1 + own.over];
+    labels.keepOut = [{ x: -1e4, y: -1e4, w: 2e4, h: 1e4 + t }, { x: -1e4, y: b, w: 2e4, h: 1e4 }, { x: -1e4, y: t, w: 1e4 + l, h: b - t }, { x: r, y: t, w: 1e4, h: b - t }];
+    if (sign.isOn) labels.keepOut.push(sign.area);
+  }
+}
+
+const join = (boxes) => boxes.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
+const strengthOf = ({ links }) => clamp(Math.sqrt(BRIGHT / Math.max(1, ...links.map(({ nets }) => nets.length))), 0.35, 1);

@@ -81,7 +81,8 @@ export class Growth {
    *  on: { seek(cycle), visit(moment) }: the slider was moved, a mark was clicked. */
   constructor(box, totals, on) {
     Object.assign(this, { box, on, data: null, clock: null, cursor: 0, growing: false });
-    this.lanes = [["wires", "wires at once", (p) => p.peak], ["memory", "bits of memory", (p) => p.memory], ["pixels", "pixels", (p) => p.pixels]].map(([key, name, of], k) => ({ key, name, of, total: totals[key], y: k * (LANE + GAP) + LANE }));
+    // The second part of a name is left out where there is no room for it.
+    this.lanes = [["wires", ["wires", "at once"], (p) => p.peak], ["memory", ["bits", "of memory"], (p) => p.memory], ["pixels", ["pixels"], (p) => p.pixels]].map(([key, name, of], k) => ({ key, name, of, total: totals[key], y: k * (LANE + GAP) + LANE }));
     this.picture = svg("svg", { "aria-hidden": "true" });
     this.time = make("b", "time");
     this.handle = make("i", "handle", this.time);
@@ -90,7 +91,7 @@ export class Growth {
     for (const [k, v] of [["role", "slider"], ["aria-label", "Time since the program looked at the key, logarithmic"], ["aria-valuemin", 0], ["aria-valuemax", 100]]) this.track.setAttribute(k, v);
     this.marks = make("div", "marks");
     this.plot = make("div", "plot", this.picture, this.handle, this.track, this.marks);
-    this.values = this.lanes.map(({ name }) => { const number = make("b", ""); return { number, row: make("p", "", number, ` ${name}`) }; });
+    this.values = this.lanes.map(({ name: [short, rest] }) => { const number = make("b", ""); return { number, row: make("p", "", number, ` ${short}`, ...(rest ? [make("span", "", ` ${rest}`)] : [])) }; });
     this.legend = ["a", "b"].map((name) => make("p", name));
     box.replaceChildren(make("div", "legend", make("h2", "", "What differs"), ...this.legend), this.plot, make("div", "values", ...this.values.map(({ row }) => row)));
     this.listen();
