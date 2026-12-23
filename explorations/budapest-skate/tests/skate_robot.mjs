@@ -45,9 +45,9 @@ export class Watch {
     const flat = Math.hypot(p.vel[0], p.vel[2]);
     if (k.state !== 'back') { this.top = Math.max(this.top, flat); this.fall = Math.max(this.fall, -p.vel[1]); if (flat > 27.5) this.note('too fast', { flat }); if (p.vel[1] < -40.5) this.note('falls too fast'); }
     if (Math.abs(Math.hypot(...p.up) - 1) > 0.01) this.note('up is not a unit vector');
-    // the lowest ground at this place: he may stand on something higher, never lower
-    let low = 1e9; for (let y = 1e4, i = 0; i < 14 && g.solid.world.down(k.p[0], k.p[2], y, hit); i++) { if (hit.surf < 256) low = hit.y; y = hit.y - 0.02; }
-    if (low < 1e8 && k.p[1] < low - (k.state === 'wall' ? 0.2 : 0.06) && k.state !== 'back') this.note('below the ground', { by: +(low - k.p[1]).toFixed(2) });
+    // the lowest ground at this place: he may stand on something higher, never lower.  On the very border of two surfaces a few millimetres decide, so 5 cm around him count as well
+    const lowest = (x, z) => { let low = 1e9; for (let y = 1e4, i = 0; i < 14 && g.solid.world.down(x, z, y, hit); i++) { if (hit.surf < 256) low = hit.y; y = hit.y - 0.02; } return low === 1e9 ? -1e9 : low; }, deep = (x, z) => lowest(k.p[0] + x, k.p[2] + z) - (k.state === 'wall' ? 0.2 : 0.06) > k.p[1];
+    if (k.state !== 'back' && deep(0, 0) && deep(0.05, 0) && deep(-0.05, 0) && deep(0, 0.05) && deep(0, -0.05)) this.note('below the ground', { by: +(lowest(k.p[0], k.p[2]) - k.p[1]).toFixed(2) });
     // nothing at all below him: inside a house
     if (k.state !== 'back' && !NEAR.some(([x, z]) => g.solid.world.down(k.p[0] + x, k.p[2] + z, k.p[1] + 0.6, hit))) { this.inside += dt; if (this.inside > 0.35) { this.note('inside a house'); this.inside = -5; } } else this.inside = 0;
     // stuck
