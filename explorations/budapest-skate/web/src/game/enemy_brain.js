@@ -20,9 +20,10 @@ export const RULES = {
   pause: [0, 7, 5.5, 4.2],                                         // seconds between two attacks, for each step of anger
   angry: [0, 0.01, 0.35, 0.65],                                    // colour at which the steps of anger begin
 };
-export const WAVE = { speed: 10.5, reach: 46, high: 0.85, clear: 0.5, thick: 0.9 };               // m/s, metres; clear: so high above the ground one is over it
+export const WAVE = { speed: 10.5, reach: 46, high: 0.95, clear: 0.5, thick: 0.9, wide: 12.5 };   // m/s, metres; clear: so high above the ground one is over it
 export const SWEEP = { reach: 5.4, high: 1.9, push: 9 };
-export const FLOOD = { radius: 9.5, grow: 1.1, stays: 8, dry: 1.6 };
+export const FLOOD = { radius: 9.5, grow: 1.1, stays: 8, dry: 1.6, near: 21 };
+const SLAP = 10;                                                   // metres along the street: whoever will be nearer than this does not get a wave, it would come at once
 const DANCE = 60, GIVE = 45;                                       // seconds; m/s with which colour runs back through a street
 const STEP = 1 / 60, MOST = 0.25;                                  // steps of time; more than MOST at once is not made up for
 const BODY = 2.4, LANE = 3.2;                                      // his middle stays this far from every front; when he works along a front
@@ -32,6 +33,7 @@ const DEEP = 12.5;                                                 // so deep in
 const SAY = {
   coming: ['The Meszelő is at work in {street}.', 'Somebody has painted {street}. The Meszelő has noticed.', 'A smell of lime in {street}.'],
   how: 'He cannot bear colour. Land your tricks close to him.',
+  wave: 'Jump over the wave.',
   turned: ['He looks at himself. He likes it.', 'Full of colour. He wants to dance.'],
   gone: ['The Meszelő has gone to fetch more lime.', 'He has had enough for today. A good trick here brings the colour back.'],
 };
@@ -191,14 +193,15 @@ export class Brain {
 
   // ---- attacks: fair and readable ----
   mayAttack(p) { return p && this.anger > 0 && this.cool <= 0 && this.mercy <= 0 && p.state !== 'bail' && !this.wave && this.far < WAVE.reach - 4 && !this.turned; }
-  warn(name, more) { this.slow = 1 + 0.4 * (this.ease - 1); this.go(name, more); this.note('warn', { of: name }); }
+  warn(name, more) { this.cool = RULES.pause[this.anger] * (0.8 + 0.4 * this.ease); this.go(name, more); this.note('warn', { of: name }); return true; }
+  // He aims at the place where the player will be when the warning is over.  Nothing comes from behind: somebody who rides away from him is left alone.
   attack(p) {
-    const q = this.path.locate(p.pos[0], p.pos[2], this.s, 60), along = Math.sign(q.s - this.s) || 1, [a, b] = this.path.room(q.s, 0), on = q.d > a - 2 && q.d < b + 2;
-    this.cool = RULES.pause[this.anger] * (0.8 + 0.4 * this.ease);
-    if (this.far < SWEEP.reach + 2.5) { this.warn('sweepWarn', { dir: this.seen > 0 ? 1 : -1 }); return true; }
-    if (this.anger > 1 && this.far < 21 && !this.puddles.some((u) => u.kind === 'flood') && this.random() < 0.38) { this.warn('floodWarn'); return true; }
-    if (on && Math.abs(q.s - this.s) > 5) { this.warn('slapWarn', { along }); return true; }
-    return false;
+    this.slow = 1 + 0.4 * (this.ease - 1); const [x, , z] = this.pos, [vx, , vz] = p.vel, then = (t) => [p.pos[0] + vx * t * this.slow - x, p.pos[2] + vz * t * this.slow - z], away = (p.pos[0] - x) * vx + (p.pos[2] - z) * vz > 2.5 * Math.max(1, this.far);
+    if (Math.hypot(...then(TIME.sweepWarn + 0.15)) < SWEEP.reach - 0.3) return this.warn('sweepWarn', { dir: this.seen > 0 ? 1 : -1 });
+    if (away) return false;
+    if (this.anger > 1 && this.far < FLOOD.near && !this.puddles.some((u) => u.kind === 'flood') && this.random() < 0.38) return this.warn('floodWarn');
+    const [dx, dz] = then(TIME.slapWarn + AT.slapDown), q = this.path.locate(x + dx, z + dz, this.s, 60), [a, b] = this.waveRoom(q.s, this.d), ahead = q.s - this.s;
+    return Math.abs(ahead) > SLAP && q.d > a - 1 && q.d < b + 1 && this.warn('slapWarn', { along: Math.sign(ahead) });
   }
   strike(p, push, why, hard = true) {                              // the player is hit: he tumbles, nothing else is lost
     const l = Math.hypot(push[0], push[1]) || 1; this.touched = 1; if (hard) { this.mercy = RULES.mercy; this.falls++; }
@@ -259,16 +262,19 @@ export class Brain {
   }
 
   // ---- whitewash ----
+  // The wave fills the street between the fronts, in a wide avenue only WAVE.wide to each side of him.
+  waveRoom(s, d) { const [a, b] = this.path.room(s, 0.2); return [Math.max(a, d - WAVE.wide), Math.min(b, d + WAVE.wide)]; }
   runWave(dt, p) {
     const w = this.wave; if (!w) return;
-    const before = w.s; w.s += w.way * WAVE.speed * dt; w.gone += WAVE.speed * dt; w.t += dt; w.high = WAVE.high * smooth(0, 1.5, w.gone) * (1 - smooth(WAVE.reach - 7, WAVE.reach, w.gone));
-    if (Math.floor(w.gone / 4) !== Math.floor((w.gone - WAVE.speed * dt) / 4)) { const q = this.path.at(w.s, 0, {}); this.erase(q.x, q.z, 3.5); }
+    const go = WAVE.speed * dt; w.s += w.way * go; w.gone += go; w.t += dt; w.high = WAVE.high * smooth(0, 1.5, w.gone) * (1 - smooth(WAVE.reach - 7, WAVE.reach, w.gone));
+    const [a, b] = this.waveRoom(w.s, w.d), q = {};
+    if (Math.floor(w.gone / 4) !== Math.floor((w.gone - go) / 4)) { const n = Math.max(1, Math.round((b - a) / 5)); for (let i = 0; i < n; i++) { this.path.at(w.s, a + (b - a) * (i + 0.5) / n, q); this.erase(q.x, q.z, 3.6); } }
     if (p && !w.hit) {
-      const q = this.path.locate(p.pos[0], p.pos[2], w.s, 14), [a, b] = this.path.room(q.s, 0), e = WAVE.thick, rel = (q.s - w.s) * w.way, was = (q.s - before) * w.way;
-      if (q.d > a - 1 && q.d < b + 1 && rel < e && was > -e) {
-        const up = p.pos[1] - this.height(p.pos[0], p.pos[2]);
-        if (up < WAVE.clear * Math.min(1, w.high / WAVE.high) && w.high > 0.3 && p.state !== 'bail' && p.state !== 'grind' && p.state !== 'wall') { w.hit = true; const t = this.path.at(w.s, 0, {}); this.strike(p, [t.tx * w.way, t.tz * w.way], 'wave'); this.g.ui?.say('Jump over the wave.', 2.5); }
-      } else if (rel < -e && was >= -e) { w.passed = true; this.dodged = true; this.note('dodged'); }
+      const at = this.path.locate(p.pos[0], p.pos[2], w.s, 14), e = WAVE.thick, rel = (at.s - w.s) * w.way, was = w.rel ?? rel, inside = at.d > a - 1 && at.d < b + 1; w.rel = rel;
+      if (inside && Math.min(rel, was) < e && Math.max(rel, was) > -e && w.high > 0.3 && !SAFE.has(p.state) && p.pos[1] - this.height(p.pos[0], p.pos[2]) < WAVE.clear * Math.min(1, w.high / WAVE.high)) {
+        w.hit = true; this.path.at(w.s, 0, q); const f = [q.tx * w.way, q.tz * w.way], against = p.vel[0] * f[0] + p.vel[2] * f[1] < 4;          // it comes from behind: he is lifted and carried along, no fall
+        this.strike(p, f, 'wave', against); if (against) this.g.ui?.say(SAY.wave, 2.5);
+      } else if (inside && rel < -e && was >= -e) { this.dodged = true; this.note('dodged'); }
     }
     if (w.gone > WAVE.reach || w.s < 0 || w.s > this.path.length) this.wave = null;
   }
@@ -325,19 +331,20 @@ export class Brain {
 const WORK = new Set(['stand', 'walk', 'mop', 'dab', 'wipe', 'fling']);                             // acts that a noise may interrupt
 const DEAF = new Set(['wait', 'enter', 'leave', 'exit', 'full', 'dance', 'bow']);                   // acts in which nothing touches him
 const STEADY = new Set(['slap', 'stagger', 'rise', 'sweep']);                                       // acts that go on when he is hit
+const SAFE = new Set(['bail', 'grind', 'wall']);                                                    // a player who does this is not on the street: the wave runs through below him
 
 // What happens in each act: this = Brain, a = the act with its time a.t, at(t) = true once when that time is passed.
 const ACTS = {
   enter(dt, a, at) { this.stand(dt); if (at(AT.enterPop)) { this.fx.push({ what: 'burst', colour: -1 }); this.note('out'); } if (at(2.5)) this.mark('shock', 0.7); if (a.t > TIME.enter) this.next(); },
-  stand(dt, a, at, p) { this.stand(dt, p && this.far < 40 && this.noticed ? this.toPlayer : null, 1.4); if (this.found(p)) return; if (a.t > 1.6) this.next(); },
+  stand(dt, a, at, p) { this.stand(dt, p && this.far < 40 && this.noticed ? this.toPlayer : null, 1.4); if (this.found(p)) return; if (a.t > 1.6 || this.mayAttack(p) && a.t > 0.5) this.next(); },
   walk(dt, a, at, p) {
     const far = this.goal === null ? 0 : Math.abs(this.goal - this.s); this.walk(dt, lerp(STROLL, HURRY, a.quick ?? 0) * smooth(0, 3, far + 0.6), this.lane(this.s)); if (this.found(p)) return;
-    if (far < 1.5 || a.t > 14) { this.goal = null; this.next(); } else if (this.mayAttack(p) && a.t > 0.8) this.next();
+    if (far < 1.5 || a.t > 14) { this.goal = null; this.next(); } else if (a.t > 0.8 && this.mayAttack(p)) this.attack(p);
   },
   mop(dt, a, at, p) {
     this.walk(dt, STROLL, this.lane(this.s) + 0.9 * Math.sin(a.t * 3.1) * -this.side); if (this.found(p)) return;
     if (Math.floor(a.t * 5) !== Math.floor((a.t - dt) * 5)) this.erase(this.pos[0], this.pos[2], 2.4 + 1.5 * smooth(0, 1, a.t));
-    if (a.t > 2.7) this.next();
+    if (a.t > 2.7 || a.t > 0.8 && this.mayAttack(p) && this.attack(p)) { if (this.act === a) this.next(); }
   },
   dab(dt, a, at, p) { this.stand(dt); if (this.found(p)) return; if (at(0.3) || at(0.75)) this.erase(this.pos[0] + Math.sin(this.heading) * 1.2, this.pos[2] - Math.cos(this.heading) * 1.2, 2.5); if (a.t > TIME.dab) this.next(); },
   wipe(dt, a, at) {
@@ -369,7 +376,7 @@ const ACTS = {
   },
   slap(dt, a, at) {
     this.stand(dt);
-    if (at(AT.slapDown)) { this.wave = { s: clamp(this.s + a.along * 6.2, 0, this.path.length), way: a.along, gone: 0, t: 0, high: 0, hit: false }; this.note('slap'); this.g.chase?.kick?.(clamp(1.1 - this.far / 45, 0, 1)); this.fx.push({ what: 'slap' }); const q = this.path.at(this.s + a.along * 5, 0, {}); this.erase(q.x, q.z, 4.5); }
+    if (at(AT.slapDown)) { this.wave = { s: clamp(this.s + a.along * 6.2, 0, this.path.length), d: this.d, way: a.along, gone: 0, t: 0, high: 0, hit: false }; this.note('slap'); this.g.chase?.kick?.(clamp(1.1 - this.far / 45, 0, 1)); this.fx.push({ what: 'slap' }); const q = this.path.at(this.s + a.along * 5, 0, {}); this.erase(q.x, q.z, 4.5); }
     if (at(0.42)) this.lay(true);
     if (a.t > TIME.slap * (0.85 + 0.3 * this.ease)) { this.lay(false); this.go('rise'); }
   },

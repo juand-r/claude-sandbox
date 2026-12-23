@@ -1,0 +1,121 @@
+// node --test tests/enemy_brain.test.mjs     What the Meszelo does, against scripted skaters (enemy_stage.mjs).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { RULES, SWEEP, WAVE } from '../web/src/game/enemy_brain.js';
+import { rng } from '../web/src/core/math.js';
+import { Skater, Stage } from './enemy_stage.mjs';
+
+const SEEDS = [1, 2, 3, 4], over = (g) => !g.brain.active, full = (g) => g.brain.turned;
+const LAP = { start: [0, -60], speed: 9, reach: 38, every: 8.4, side: 1 };                     // up and down the street, past him each time, with one hop on each way
+const fight = (seed, options) => { const g = new Stage({ seed, ...options }); g.player.pos = [0, 100, -60]; g.brain.call([[0, 0, -110], [0, 0, -10]]); return g; };
+
+test('simple play beats him within 90 seconds: small hops near him, no matter whether he hits', () => {
+  for (const seed of SEEDS) for (const jumpWaves of [false, true]) {
+    const g = fight(seed), t = g.run(120, { skater: new Skater({ start: [0, -60], jumpWaves }), done: full });
+    assert.ok(full(g) && t < 90, `seed ${seed}, ${jumpWaves ? 'jumping' : 'not jumping'} over waves: ${t.toFixed(0)} s, colour ${g.brain.colour}`); assert.ok(t > 20, `not in a moment either: ${t.toFixed(0)} s`);
+    assert.equal(g.count('enemy', 'turned'), 1); assert.ok(g.count('enemy', 'hit') >= 4);
+  }
+});
+
+test('a beginner who keeps some distance and tumbles still wins, because it gets easier', () => {
+  for (const seed of SEEDS) { const g = fight(seed), sk = new Skater({ start: [0, -60], size: 0.1, every: 7, reach: 24, speed: 6 }), t = g.run(240, { skater: sk, done: (s) => full(s) || over(s) }); assert.ok(full(g), `seed ${seed}: gone after ${t.toFixed(0)} s at ${g.brain.colour.toFixed(2)}, ${sk.falls} falls`); }
+});
+
+test('great combos beat him fast, but not at once', () => { for (const seed of SEEDS) { const g = fight(seed), t = g.run(90, { skater: new Skater({ start: [0, -60], size: 0.8, every: 7 }), done: full }); assert.ok(full(g) && t > 15 && t < 60, `${t}`); } });
+
+test('full of colour: he gives back every place that he has whitened, dances for a minute, then he is gone', () => {
+  const g = fight(3); g.run(120, { skater: new Skater({ start: [0, -60] }), done: full }); const taken = g.paint.erased.slice(); assert.ok(taken.length > 20); const at = g.time;
+  g.run(120, { skater: new Skater({ start: [0, -60] }), done: over }); assert.ok(over(g)); const t = g.time - at; assert.ok(t > 60 && t < 80, `he stayed for ${t} s`);
+  for (const [x, z] of taken) assert.equal(g.paint.at(x, z), 1, `still white at ${x}, ${z}`); assert.equal(g.count('enemy', 'gone'), 1); assert.equal(g.heard.filter(([n]) => n === 'knock').filter(([, , w]) => w > at).length, 0, 'a dancer hits nobody'); assert.equal(g.brain.debt, null);
+});
+
+test('nobody comes: he works, he gives up, and one good trick there brings the colour back', () => {
+  const g = fight(1); g.player.pos = [0, 100, 400]; const t = g.run(200, { done: over }); assert.ok(over(g) && t > RULES.missed && t < RULES.missed + 20, `gone after ${t} s`); assert.equal(g.count('enemy', 'turned'), 0);
+  const taken = g.paint.erased.slice(), white = () => taken.filter(([x, z]) => g.paint.at(x, z) < 0.5).length; assert.ok(white() > taken.length * 0.8, 'he has whitened the street'); g.run(20); assert.ok(white() > 0, 'nothing comes back by itself');
+  g.emit('comboEnd', { size: 0.05, points: 60, count: 1, clean: 1, pos: [0, 100, -60] }); g.run(5); assert.ok(white() > 0, 'a tiny hop is not enough'); g.emit('comboEnd', { size: 0.2, points: 260, count: 2, clean: 1, pos: [2, 100, -60] }); g.run(6); assert.equal(white(), 0);
+});
+
+test('he also leaves after four minutes with somebody who only watches', () => { const g = fight(2), sk = new Skater({ start: [0, -60], wait: 1e9 }), t = g.run(400, { skater: sk, done: over }); assert.ok(over(g) && t < RULES.stay + 15, `${t}`); assert.ok(g.brain.colour < 0.01); });
+
+test('every blow is announced at least half a second before it can reach anybody, and there is time to breathe between two', () => {
+  let blows = 0; for (const seed of SEEDS) {
+    const g = fight(seed); g.run(120, { skater: new Skater({ ...LAP, size: 0.02 }) }); let warned = -9, last = -99;
+    for (const [n, d, t] of g.heard) { if (n === 'enemyMove' && d.what === 'warn') warned = t; if (n === 'enemyMove' && ['sweep', 'slap', 'flood'].includes(d.what)) assert.ok(t - warned >= 0.5, `${d.what} ${t - warned} s after the warning`); if (n === 'knock' && d.hard) { blows++; assert.ok(t - warned >= 0.55, `${d.why} ${t - warned}`); assert.ok(t - last >= RULES.mercy, `${t - last} s after the last`); last = t; } }
+  }
+  assert.ok(blows > SEEDS.length, `he does hit somebody who is careless: ${blows} times`);
+});
+
+test('the wave can be jumped over: whoever hops in time is never hit by it', () => {
+  let waves = 0, hops = 0; for (const seed of SEEDS) { const g = fight(seed), sk = new Skater({ ...LAP, wait: 1e9, jumpWaves: true }); g.run(5, { skater: sk }); g.brain.colour = 0.02; g.run(60, { skater: sk }); waves += g.count('enemyMove', 'slap'); hops += g.count('enemyMove', 'dodged'); assert.equal(g.heard.filter(([n, d]) => n === 'knock' && d.why === 'wave' && d.hard).length, 0, `seed ${seed}`); }
+  assert.ok(waves > 5 && hops > 3, `${waves} waves, ${hops} jumps`); assert.ok(WAVE.clear < 0.9, 'lower than a small hop');
+});
+
+test('who stands still far enough away is not reached by the skirt; who stands beside him is pushed off, softly', () => {
+  const g = fight(1), stand = (far) => ({ update() { const e = g.brain, p = g.player; if (e.pos) p.pos = [e.pos[0], 100, e.pos[2] - far]; } }); g.brain.anger = 1; g.run(8); g.brain.go('sweepWarn', { dir: 1 }); g.brain.slow = 1;
+  g.run(2, { skater: stand(SWEEP.reach + 0.5) }); assert.equal(g.count('knock'), 0); g.brain.go('stand'); g.run(1, { skater: stand(1.5) }); const k = g.heard.find(([n]) => n === 'knock')[1]; assert.equal(k.hard, false); assert.ok(k.push[2] < 0, 'away from him'); assert.ok(Math.hypot(...k.push) < 5);
+});
+
+// ---- the street ----
+const bent = [{ points: [[0, 0], [0, -70], [45, -110], [120, -112]], left: 6, right: 6, name: 'Kazinczy utca' }, { points: [[0, -70], [-60, -70]], left: 5, right: 5, name: 'Dob utca' }];
+const outside = (x, z) => Math.min(...bent.flatMap((s) => s.points.slice(1).map(([c, d], i) => { const [a, b] = s.points[i], u = c - a, v = d - b, t = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v))); return Math.hypot(x - a - u * t, z - b - v * t) - Math.min(s.left, s.right); })));
+
+test('he never leaves the street and never leaps, whatever he does', () => {
+  for (const seed of SEEDS.slice(0, 3)) {
+    const g = new Stage({ seed, list: bent }), sk = new Skater({ start: [0, -20], size: 0.05 }); let was = null, worst = -9; g.player.pos = [0, 100, -40]; g.brain.call([0, -20]);
+    g.run(260, { skater: sk, done: over, each: () => { const e = g.brain; if (!e.active || !e.path) return; const p = e.pos; assert.ok(Number.isFinite(p[0] + p[1] + p[2] + e.heading)); worst = Math.max(worst, outside(p[0], p[2])); if (was) assert.ok(Math.hypot(p[0] - was[0], p[2] - was[2]) < 7 / 60, `leapt ${Math.hypot(p[0] - was[0], p[2] - was[2])} m in ${e.act.name}`); was = [...p]; } });
+    assert.ok(worst < -1.9, `seed ${seed}: his middle came as near as ${-worst} m to a front`);
+  }
+});
+
+test('pauses, big steps and a player who is suddenly somewhere else do not disturb him', () => {
+  for (const seed of SEEDS) {
+    const r = rng(seed + 40), g = fight(seed), sk = new Skater({ start: [0, -60] }), leap = { knocked: (k) => sk.knocked(k), update(dt) { sk.g = g; sk.update(Math.min(dt, 0.1)); if (r() < 0.01) sk.at = [r() * 8000 - 4000, r() * 8000 - 4000]; if (r() < 0.05) sk.at = [r() * 8 - 4, -110 + r() * 100]; } };
+    g.run(300, { skater: leap, dt: () => (r() < 0.05 ? 6 : r() < 0.2 ? 0.25 : r() * 0.05 + 1e-4), done: over }); const e = g.brain; assert.ok(Number.isFinite(e.pos[0] + e.pos[1] + e.pos[2] + e.colour)); assert.ok(Math.abs(e.pos[0]) < 8 && e.pos[2] < 1 && e.pos[2] > -201, `${e.pos}`);
+    for (const v of e.rig.n) assert.ok(Math.abs(v) < 20);
+  }
+  const g = fight(1); g.brain.update(0); g.brain.update(NaN); assert.equal(g.brain.time, 0, 'a frame without time does nothing');
+});
+
+// ---- called and sent away ----
+test('missions call and dismiss him: every order of calls ends with one message "gone" and nothing left behind', () => {
+  for (const wait of [0, 0.5, 2.1, 4, 9, 20, 33]) { const g = fight(5); g.run(wait, { skater: new Skater({ start: [0, -60] }) }); if (!g.brain.active) continue; const was = g.count('enemy', 'gone'); g.brain.dismiss(); g.run(1); g.brain.dismiss(); g.run(6); assert.ok(over(g), `after ${wait} s`); assert.equal(g.count('enemy', 'gone'), was + 1); assert.equal(g.lines.size, 0, 'no rail stays on the street'); assert.equal(g.brain.wave, null); }
+  const g = fight(5); g.run(5); g.brain.call([[0, 0, -100], [0, 0, -40]]); g.run(5); assert.ok(g.brain.active); assert.equal(g.count('enemy', 'coming'), 2); assert.equal(g.count('enemy', 'gone'), 0, 'a new call is no failure of the task'); assert.throws(() => g.brain.call([])); assert.throws(() => g.brain.call([[NaN, 0]]));
+});
+
+test('called to a white street he waits until it has its colour, so that there is something to lose', () => {
+  const g = new Stage({ paint: false }); g.player.pos = [0, 100, -60]; g.brain.call([[0, -110], [0, -10]]); g.run(3.2); let n = 0; for (let z = -105; z < -15; z += 5) n += g.paint.at(0, z); assert.ok(n > 16, `${n} of 18 places have colour`);
+});
+
+test('called before the streets are loaded he comes as soon as they are there', () => { const g = new Stage(), S = g.brain.streets; g.brain.streets = null; g.brain.call([0, -50]); g.run(1); assert.ok(g.brain.active); assert.ok(g.brain.pos); g.brain.dismiss(); assert.ok(over(g)); g.brain.call([0, -50]); g.run(1); g.brain.streets = S; g.run(1); assert.equal(g.brain.act.name, 'enter'); });
+
+// ---- on his own ----
+test('on his own he comes to a painted street, at its end, not before the player, and not more often than every four minutes', () => {
+  const g = new Stage({ seed: 2 }), sk = { update() { g.player.pos = [0, 100, -80]; } }, came = []; g.on('enemy', (e) => { if (e.what === 'coming') came.push([g.time, e.pos]); else if (e.what === 'gone') for (let z = -200; z <= 0; z += 5) g.paint.splat(0, z, 11); });
+  g.run(1000, { skater: sk, dt: 1 / 20 }); assert.ok(came.length >= 2 && came.length <= 4, `${came.length} visits in 17 minutes`); for (const [, p] of came) assert.ok(Math.abs(p[2] + 80) > 27 && Math.abs(p[2] + 80) < 80, `appeared ${Math.abs(p[2] + 80)} m away`);
+  const gone = g.heard.filter(([n, d]) => n === 'enemy' && d.what === 'gone').map((h) => h[2]); came.slice(1).forEach(([t], i) => assert.ok(t - gone[i] >= RULES.apart - 1, `${t - gone[i]} s after the last visit`)); assert.equal(g.shots.length, came.length);
+});
+test('he does not come: in explore mode, to a white street, during a task, to places of respect, into finished districts', () => {
+  const never = (change, options) => { const g = new Stage(options); g.player.pos = [0, 100, -80]; change(g); g.run(900, { dt: 1 / 20 }); assert.equal(g.count('enemy', 'coming'), 0); };
+  never((g) => { g.mode = 'explore'; }); never(() => {}, { paint: false }); never((g) => { g.missions = { active: { id: 'x' } }; }); never((g) => { g.score = { respect: () => 'a memorial' }; }); never((g) => { g.districts = { respect: () => null, open: () => false }; });
+});
+
+// ---- the extras ----
+const with_ = (update, before = 9) => { const g = fight(1); g.run(before); g.brain.go('stand'); g.brain.cool = 99; const c = g.brain.colour; g.run(9, { skater: { update: (dt) => { g.brain.cool = 99; if (g.brain.act.name === 'mop' || g.brain.act.name === 'walk') g.brain.go('stand'); update(g, dt); } } }); return [g, g.brain.colour - c, g.heard.filter(([n, d]) => n === 'enemyMove' && d.what === 'extra').map(([, d]) => d.name)]; };
+test('riding around him counts, half a circle does not', () => {
+  let a = 0; const ring = (most) => (g, dt) => { a = Math.min(most, a + 1.1 * dt); const e = g.brain; g.player.pos = [e.pos[0] + 9 * Math.sin(a), 100, e.pos[2] + 9 * Math.cos(a)]; g.player.state = 'ride'; };
+  const [, gain, names] = with_(ring(7)); assert.deepEqual(names, ['circle']); assert.ok(gain > 0.08); a = 0; assert.deepEqual(with_(ring(3))[2], []);
+});
+test('jumping over him counts once for each jump', () => {
+  let t = 0; const [, gain, names] = with_((g, dt) => { t += dt; const e = g.brain, u = Math.min(1, t / 1.6), p = g.player; p.pos = [e.pos[0], 100 + 40 * u * (1 - u), e.pos[2] - 12 + 24 * u]; p.state = u < 1 && u > 0 ? 'air' : 'ride'; });
+  assert.deepEqual(names, ['over']); assert.ok(gain > 0.1);
+});
+test('his pole on the street is a rail; sliding on it paints him', () => {
+  const g = fight(1); g.run(6); const e = g.brain; e.anger = 1; e.go('slap', { along: 1 }); g.run(0.6); assert.equal(g.lines.get('enemy').length, 3); for (const { a, b } of g.lines.get('enemy')) assert.ok(a[1] > 100 && a[1] < 101.6 && Math.hypot(a[0] - b[0], a[2] - b[2]) > 0.5);
+  const c = e.colour; g.run(1, { skater: { update() { const l = g.lines.get('enemy')?.[1]; if (!l) return; g.player.pos = [...l.a]; g.player.state = 'grind'; } } }); assert.ok(e.colour - c > 0.15, `gain ${e.colour - c}`); g.run(3); assert.equal(g.lines.size, 0);
+});
+test('his flood makes the ground slippery for a while, and only there', () => {
+  const g = fight(1); g.run(6); const e = g.brain; e.go('flood'); g.run(2.2); const p = e.puddles.find((q) => q.kind === 'flood'); assert.ok(p); assert.equal(e.slippery(p.x, p.z), 1); assert.equal(e.slippery(p.x + 30, p.z), 0); g.run(14); assert.equal(e.slippery(p.x, p.z), 0);
+});
+test('a hit far away is nothing, a hit nearby is worth more than one in the middle', () => {
+  const gain = (far) => { const g = fight(1); g.run(6); const e = g.brain; e.cool = 99; g.player.pos = [e.pos[0], 100, e.pos[2] - far]; g.emit('comboEnd', { size: 0.3, points: 1, count: 1, clean: 1, pos: [...g.player.pos] }); g.run(1); return e.colour; }, [a, b, c] = [5, 18, 40].map(gain); assert.ok(a > b * 1.3 && b > 0 && c === 0, `${a} ${b} ${c}`);
+});

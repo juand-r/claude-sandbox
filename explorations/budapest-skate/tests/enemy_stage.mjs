@@ -44,7 +44,7 @@ export class Stage {
 
 // Skates up and down past the enemy and lands a small trick now and then.  Nothing clever: a child could do it.
 export class Skater {
-  constructor({ speed = 7, every = 4.5, size = 0.16, reach = 16, side = 3, jumpWaves = false, start = [0, 0] } = {}) { Object.assign(this, { speed, every, size, reach, side, jumpWaves, at: start, way: -1, wait: 1, down: 0, air: 0, combo: 0, falls: 0 }); }
+  constructor({ speed = 7, every = 4.5, size = 0.16, reach = 16, side = 3, jumpWaves = false, start = [0, 0], wait = 1 } = {}) { Object.assign(this, { speed, every, size, reach, side, jumpWaves, at: start, way: -1, wait, down: 0, air: 0, combo: 0, falls: 0 }); }
   knocked(k) { if (!k.hard) return; this.falls++; this.down = 2.2; this.air = 0; this.combo = 0; }        // a fall costs the combo and two seconds
   update(dt) {
     const g = this.g, p = g.player, e = g.brain, before = [...p.pos];

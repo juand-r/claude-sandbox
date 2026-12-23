@@ -20,6 +20,7 @@ export const SIZE = {
   hook: 0.80, arm: 0.62, hang: 1.18,                               // the bucket: place of its hook along the pole, how far it sticks out, length of the rope
   bucket: 0.46, pivot: 0.30, tail: 1.5,                            // half the height of the bucket; its handle is fixed so far above its middle
 };
+export const REACH = { side: 9, down: 14, up: 14 };                // nothing of him is ever farther from his place than this, metres
 const STEP = 1 / 60, MOST = 8;                                     // the body moves in steps of this length, at most so many at once
 const TAU = 2 * Math.PI, G = 9.81;
 const WRUNG = 0.95;                                                // radians between head and hem

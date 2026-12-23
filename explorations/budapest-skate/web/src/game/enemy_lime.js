@@ -162,7 +162,7 @@ export class Lime {
   // The wave as a strip across the street, bent like a breaker; relative to the camera.
   packWave(brain, o, ground) {
     const w = brain.wave; if (!w) { this.wasWave = null; return false; }
-    const D = this.waveData, { path } = brain, H = w.high, q = {}, [l, r] = path.room(w.s, 0.2), old = this.wasWave, keep = this.wasWave = new Float32Array(ACROSS * PROFILE * 3), rows = [[-2.6, 0], [-1.7, 0.10], [-1.0, 0.38], [-0.45, 0.78], [-0.05, 1.0], [0.22, 0.95], [0.36, 0.74], [0.20, 0.55], [0.12, 0.28], [0.30, -0.04]];
+    const D = this.waveData, { path } = brain, H = w.high, q = {}, [l, r] = brain.waveRoom(w.s, w.d), old = this.wasWave, keep = this.wasWave = new Float32Array(ACROSS * PROFILE * 3), rows = [[-2.6, 0], [-1.7, 0.10], [-1.0, 0.38], [-0.45, 0.78], [-0.05, 1.0], [0.22, 0.95], [0.36, 0.74], [0.20, 0.55], [0.12, 0.28], [0.30, -0.04]];
     for (let i = 0; i < ACROSS; i++) {
       const u = i / (ACROSS - 1), d = lerp(l, r, u), bump = 1 + 0.10 * Math.sin(d * 1.3 + w.t * 5) + 0.07 * Math.sin(d * 2.9 - w.t * 8), lag = 0.5 * Math.sin(u * Math.PI) + 0.12 * Math.sin(d * 1.1 + w.t * 3) - 0.5;
       path.at(clamp(w.s + lag * w.way, 0, path.length), d, q); const y = ground(q.x, q.z);

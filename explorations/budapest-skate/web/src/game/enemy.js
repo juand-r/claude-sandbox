@@ -6,13 +6,12 @@ import { boxVisible, clamp, damp, smooth } from '../core/math.js';
 import { Brain } from './enemy_brain.js';
 import { Lime } from './enemy_lime.js';
 import { STRANDS, STRAND_FLOATS, stiffParts, strands } from './enemy_mesh.js';
-import { ROWS, TAILS, WIDTH } from './enemy_rig.js';
+import { REACH, ROWS, TAILS, WIDTH } from './enemy_rig.js';
 import * as S from './enemy_shaders.js';
 import { SKIN, Skin } from './enemy_skin.js';
 import { Streets } from './enemy_streets.js';
 
 const STREETS = 'data/enemy/streets.bin';
-const WIDE = 9, DEEP = 14, HIGH = 14;                              // nothing of him is farther from his place than this: sideways, below, above; metres
 const FULL = 22, LEAST = 48;                                       // all bristles are drawn up to this distance, metres; never fewer than this
 const SHADOW_STRANDS = 150;
 const OUT = 3.4;                                                   // the test whether the sun reaches him starts so far outside of him, metres
@@ -100,7 +99,7 @@ export class Enemy {
       if (main) { gl.uniform2f(u.uLine, ...line); gl.uniform4f(u.uKey, ...this.key); gl.uniform3f(u.uStreet, ...(street || [0, 0, 0])); if (u.uFill) gl.uniform4f(u.uFill, brain.shown, 0, g.time, 0); }
       return u;
     };
-    if (brain.active && boxVisible(view.planes, at[0] - WIDE, at[1] - DEEP, at[2] - WIDE, at[0] + WIDE, at[1] + HIGH, at[2] + WIDE)) {
+    if (brain.active && boxVisible(view.planes, at[0] - REACH.side, at[1] - REACH.down, at[2] - REACH.side, at[0] + REACH.side, at[1] + REACH.up, at[2] + REACH.side)) {
       const n = main ? Math.round(clamp(STRANDS * FULL / Math.max(1, far), LEAST, STRANDS)) : SHADOW_STRANDS, wide = STRANDS / n, k = main ? 'full' : 'depth';
       const s = set(this.prog.strands[k]); gl.uniform2f(s.uCoarse, wide, 0.05 + 0.06 * wide); gl.bindVertexArray(this.strandVao); gl.disable(gl.CULL_FACE); gpu.arrays(gl.TRIANGLE_STRIP, 0, main ? S.STRAND_CORNERS : S.STRAND_SHADOW_CORNERS, TAILS + n); gl.enable(gl.CULL_FACE);
       const u = set(this.prog.body[k]); gl.bindVertexArray(this.bodyVao); gl.uniform1f(u.uHull, 0); gpu.elements(this.corners, gl.UNSIGNED_SHORT);
