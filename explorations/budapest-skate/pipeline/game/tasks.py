@@ -15,7 +15,7 @@ import shapely
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import routes as R
-from author import at, collect, cut, enemy, find, free, go, on, on_paths, over, paint, race, ride, shore, slide, spot, tricks, weave
+from author import at, brink, collect, cut, enemy, find, free, go, on, on_paths, over, paint, race, ride, shore, slide, spot, tricks, weave
 
 TASKS = {}
 
@@ -58,11 +58,11 @@ def v():
 
 # ---- I. Budavár --------------------------------------------------------------------------------------------------------
 def i():
-    walk = R.tidy([(-364, 103), (-453, 147), (-496, 190), (-562, 261), (-605, 300), (-644, 331), (-712, 392), (-805, 482), (-859, 540), (-976, 699)])
+    walk = R.tidy([(-364, 103), (-453, 147), (-494, 192), (-558, 265), (-603, 302), (-644, 331), (-712, 392), (-805, 482), (-859, 540), (-976, 699)])
     n = R.length(walk)
     task("i1", "I", "The western wall", "Tóth Árpád sétány", "In 2006 and 2009 the outer row of trees was changed to Japanese cherries. Since then people come in spring for the trees, not for the view.", (walk, 0), [
         go("Skate along the western wall of the castle hill.", cut(walk, 0, 330), every=80),
-        slide("Slide 30 metres on the parapet, in as many goes as you like.", [[(-476, 153), (-587, 278), (-617, 300), (-676, 343)], [(-703, 366), (-827, 482), (-846, 493), (-906, 595), (-985, 693)]], 30, edge="ledge", up=1.0),
+        slide("Slide 30 metres on the parapet, in as many goes as you like.", brink(walk, 9), 30, edge="ledge", up=1.0),
         go("On to the end of the wall. The hills are yours.", cut(walk, 440, n), every=90),
     ])
 

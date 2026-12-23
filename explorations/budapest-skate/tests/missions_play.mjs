@@ -17,13 +17,13 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), off = (p, q) => Math.h
 globalThis.fetch = async (u) => ({ ok: true, json: async () => gameData(u.match(/game\/(\w+)\.json/)[1]) });
 class Kept extends Save { constructor(g) { super(g, () => new Storage()); } }
 
-// Where to steer: towards the target, but not into something that stands close in front of him.
-function steer(g, to) {
-  const p = g.player, w = g.solid.world, o = [p.pos[0], p.pos[1] + 0.8, p.pos[2]], hit = { n: [0, 0, 0], p: [0, 0, 0] }, want = Math.atan2(to[0] - p.pos[0], p.pos[2] - to[2]), far = off(p.pos, to); let best = -1e9, dir = want;
-  for (let k = -8; k <= 8; k++) {
-    const a = want + k * 0.2, d = [Math.sin(a), 0, -Math.cos(a)], free = w.ray(o, d, 14, hit) && Math.abs(hit.n[1]) < 0.6 ? hit.t : 14, v = Math.min(free, far, 9) - Math.abs(k) * 0.9; if (v > best) { best = v; dir = a; }
-  }
-  return dir;
+// Where to steer: towards the target; round whatever stands in the way, and always by the same side until the straight way is free.  m.side: the robot's memory.
+function steer(g, to, m) {
+  const p = g.player, w = g.solid.world, hit = { n: [0, 0, 0], p: [0, 0, 0] }, want = Math.atan2(to[0] - p.pos[0], p.pos[2] - to[2]), near = Math.min(off(p.pos, to), 14);
+  const free = (a, far) => { const x = Math.sin(a), z = -Math.cos(a); let t = far; for (const r of [-0.4, 0.4]) if (w.ray([p.pos[0] - z * r, p.pos[1] + 0.8, p.pos[2] + x * r], [x, 0, z], far, hit) && Math.abs(hit.n[1]) < 0.6) t = Math.min(t, hit.t); return t; };
+  if (free(want, near) > near - 0.5) { m.side = 0; return want; }
+  for (let k = 1; k <= 14; k++) for (const s of m.side ? [m.side] : [1, -1]) if (free(want + s * k * 0.2, 9) > 8.5) { m.side = s; return want + s * k * 0.2; }
+  return want;
 }
 
 // Inside a circle: the free way that needs the least turning, and never out of the circle.
@@ -37,7 +37,7 @@ function roam(g, area) {
 }
 
 function robot(g) {
-  let step = null, s = 0, jump = -9, trick = -9, n = 0, way = 0;
+  const m = { side: 0 }; let step = null, s = 0, jump = -9, trick = -9, n = 0, way = 0;
   return (input, t) => {
     const st = g.missions.step, p = g.player; if (!st || g.missions.pause > 0) { keys(input); return; } if (st !== step) { step = st; s = 0; way = 0; }
     const d = st.d, b = {}; let to = st.target, tricks = false, slow = 1;
@@ -56,13 +56,13 @@ function robot(g) {
         const q = l.at(at), yaw = q.yaw + (way < 0 ? Math.PI : 0), side = Math.sign((p.pos[0] - q[0]) * Math.cos(yaw) + (p.pos[2] - q[2]) * Math.sin(yaw)) || 1; to = [on[0] + Math.cos(yaw) * side * 0.9, on[1], on[2] + Math.sin(yaw) * side * 0.9];
         if (r[0] < 1.8 && p.speed > 3.5 && Math.abs(wrap(p.heading - yaw)) < 0.5 && t > jump + 1.2) jump = t;
       }
-      if (t < jump + 0.2) b.jump = true; const a = wrap(steer(g, to) - g.cam.yaw); keys(input, { move: [Math.sin(a), Math.cos(a)], ...b }); return;
+      if (t < jump + 0.2) b.jump = true; const a = wrap(steer(g, to, m) - g.cam.yaw); keys(input, { move: [Math.sin(a), Math.cos(a)], ...b }); return;
     }
     if (tricks && p.state === 'ride' && p.speed > 4 && t > jump + 1.1) jump = t;
     if (t < jump + 0.42) b.jump = true;
     if (p.state === 'air' && t > jump + 0.45 && t > trick + 0.5 && (tricks)) { trick = t; n++; } if (t < trick + 0.15) b[['trick', 'grab'][n % 2]] = true;
     if (d.speed && p.speed < d.speed + 1 || d.kind === 'race') b.sprint = true;
-    const a = wrap(steer(g, to) - g.cam.yaw); if (tricks && p.state === 'air') { const k = n % 4; keys(input, { move: [[0, 1], [1, 0.3], [-1, 0.3], [0, -1]][k], ...b }); return; }
+    const a = wrap(steer(g, to, m) - g.cam.yaw); if (tricks && p.state === 'air') { const k = n % 4; keys(input, { move: [[0, 1], [1, 0.3], [-1, 0.3], [0, -1]][k], ...b }); return; }
     keys(input, { move: [Math.sin(a) * slow, Math.cos(a) * slow], ...b });
   };
 }

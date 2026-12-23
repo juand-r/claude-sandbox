@@ -123,6 +123,34 @@ def weave(line, every, side):
     return out, [R.length(out[:i + 2]) for i in range(k)]
 
 
+def brink(line, reach, side=1, every=10, drop=0.4, room=2.0, least=30):
+    """Lines along the end of the level ground beside a way, at most `reach` metres to its left (side 1) or right (-1).  The map has one line for the wall of
+    the castle, but the terrain makes a slope of it: that line lies three to six metres below the people who walk behind the wall.
+    Left out: places where less than `room` metres are level, and pieces shorter than `least` metres."""
+    n = R.length(line)
+    steps = np.arange(0, n, every)
+    way, wide = [], []
+    for s in steps:
+        p, q = (np.array(x) for x in at(line, s))
+        across = (q - p)[::-1] * (-side, side) / np.hypot(*(q - p))
+        level = [d for d in np.arange(0.5, reach + 0.1, 0.5) if ground(*(p + across * d)) < ground(*p) - drop]
+        way.append((p, across))
+        wide.append(level[0] - 0.5 if level else reach)
+    wide = np.array(wide)
+    calm = np.array([np.median(wide[max(0, i - 1):i + 2]) for i in range(len(wide))])          # single bumps do not bend the line
+    calm = np.minimum([calm[max(0, i - 2):i + 3].mean() for i in range(len(calm))], wide)
+    calm = np.array([calm[max(0, i - 1):i + 2].mean() for i in range(len(calm))])
+    out, piece = [], []
+    for (p, across), d in zip(way, calm):
+        if d >= room:
+            piece.append(tuple(p + across * d))
+        if d < room or p is way[-1][0]:
+            if len(piece) > 1 and R.length(piece) >= least:
+                out.append(R.tidy(piece))
+            piece = []
+    return out
+
+
 def on(line, s, up=0.0):
     p, q = at(line, s)
     return spot(*p, toward=q, up=up)

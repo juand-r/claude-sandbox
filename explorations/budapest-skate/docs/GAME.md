@@ -22,8 +22,9 @@ A combo is a row of moves without a longer pause. Each move brings the points th
 
 - Every *different* move raises the multiplier by one, up to 10.
 - The same move again brings a half of its points, then a third, a quarter and so on. It does not raise the multiplier.
-- After a new move the combo stays open for 2.4 seconds of rolling, after a repeated one for 1.5 seconds. This clock stands still in the air,
-  on a rail and on one pair of wheels.
+- After a new move the combo stays open for 2.4 seconds of rolling, after a repeated one for 1.5 seconds, and for 0.12 seconds less for each move
+  before it, down to 0.9 seconds. So a long row has to get quicker, and ends some day. This clock stands still in the air, on a rail and on one
+  pair of wheels.
 - What is done in the air is worth what the landing is worth: 40 % for the worst landing, 120 % for a perfect one.
 - A fall, or a fall into the river, takes the open combo. Points that are already counted stay.
 
@@ -43,8 +44,11 @@ The paint does not wait for the end of a combo. Every landing leaves its circle 
 | sliding on a rail, riding on a wall | a trail of 5 m |
 | gliding | drops of 1.6 m every 7 m |
 
-**The pot** gives the points one use. 4000 points fill it; a gate or a blot of a task gives a sixtieth. The next landing after a move pours a
+**The pot** gives the points one use. 25,000 points fill it; a gate or a blot of a task gives a sixtieth. The next landing after a move pours a
 full pot out: a flood of 75 m, and then for 25 seconds circles that are 1.35 times as large and a trail that is 2.2 times as wide.
+
+The size of the pot was set with the real skating: a robot that jumps every three seconds and keeps its combos closes them at 15,000 to 48,000
+points and fills the pot three times in four minutes. Most combos of a person will be far smaller. A move is worth 40 to 400 points.
 
 ## Places of respect
 
@@ -244,11 +248,22 @@ skating. The tests win and lose every kind of step, save and load, refuse storag
 `tests/missions_data.test.mjs` plays the real data: all 40 tasks are won at the first try by a slow player (8.5 m/s, 10 m/s in races, slower uphill as in the movement table), within 1.45 times the par time;
 the rivals need the time that was planned for them; and the game goes from the first task to the end and survives a reload.
 
-Measured with it:
+`node tests/missions_play.mjs v1 i1` lets a robot play tasks with the real skating, camera and collision data of the city, still without a browser. It needs the skating
+branch (`tests/skate_world.mjs`) and the packed regions of the city (`DATA_DIR`, see the head of the file); `VERBOSE=1` prints every second. The robot rides like a careful beginner in the
+simple mode, straight at its target and round whatever stands in the way. Results so far, with the five regions of the real city that existed:
+
+| Task | Robot | Par | What was learnt |
+|---|---|---|---|
+| v1 The Korzó | 31 s | 60 s | first landing after 6 s; the start had to be turned, because whoever rolled straight on got caught at the low house beside the promenade |
+| vi1 | 19 s | 53 s | |
+| i2 Seven towers | 86 s | 82 s | |
+| i1 The western wall | ROBOT_I1 | 99 s | the parapet lay on the slope below the promenade, because the terrain makes a slope of the castle wall; it follows the end of the level ground now |
+
+Measured with the scripted player:
 
 | What | Value |
 |---|---|
-| score, districts, missions, marks and end together | 0.11 ms per frame on average, 0.14 ms in the most expensive task (Node, machine with a load of 47 on 4 cores) |
+| score, districts, missions, marks and end together | 0.11 to 0.12 ms per frame on average, 0.14 to 0.19 ms in the most expensive task (Node, machine with a load of 47 to 75 on 4 cores) |
 | rivals, seconds in the game / planned | tram 2: 157.8 / 158, Sikló 49.2 / 49, small underground 215.4 / 216, tram 4 and 6: 135.9 / 136, Nuvolari 155.9 / 156, cogwheel train 153.4 / 154 |
 | slowest and fastest task for the scripted player | xii2 249 s; the four tasks with the enemy 3 s, because the stand-in for the enemy does not fight back |
 
@@ -264,8 +279,9 @@ Measured with it:
 
 ## Open points
 
-- Nobody has played the tasks by hand with the real skating yet. The par times rest on the movement table and the scripted player.
-- The four tasks with the enemy and the three with slides were tested only against stand-ins.
+- Nobody has played the tasks by hand with the real skating yet. The par times rest on the movement table and the scripted player. The robot has played four of them; run it on all
+  40 when all regions of the city exist, and look at every task that it does not finish.
+- The four tasks with the enemy were tested only against a stand-in.
 - xiv1 needs the roof of the Museum of Ethnography as a surface that one can ride on.
 - v2, xi1 and the last run have notes about steep ground in the map data (up to 24 % near the Chain Bridge, 76 to 78 % at the ends of Szabadság híd, whose deck is not in the terrain). Run
   `pack_game.py` again when the terrain and the bridges are final.

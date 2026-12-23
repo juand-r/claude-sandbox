@@ -24,6 +24,7 @@ from author import EASY, ride
 MARGIN = 80                                                        # metres of city around a task that a detour may use
 NEAR_WAY = 25.0                                                    # targets are not farther than this from a street or path
 STAIRS, STEEP, UPHILL = 0.60, 0.28, 0.20                           # share: down more than this is a wall; up more than this is one too; up more than this is too slow for a race
+LEAN = 0.35                                                        # share: a way whose ground falls away to one side by more than this is at the edge of a slope
 STATION = 15.0                                                     # metres that a train may run through houses
 SHORT, LONG = 45, 300                                              # seconds for a player who only holds "forward" and does everything at the first try
 TEXT = {"title": 34, "place": 44, "fact": 200, "text": 118}        # characters
@@ -109,6 +110,16 @@ def decks(area):
                               if w["tags"].get("bridge") not in (None, "no") and len(w["xy"]) > 1 and area.intersects(shapely.LineString(w["xy"]))])
 
 
+def leaning(p, bridges, half=2.0):
+    """Places of a way whose ground falls away to one side, the worst first: the map draws the way along a castle wall, and the terrain makes a slope of the wall."""
+    d = np.gradient(p, axis=0)
+    across = d[:, ::-1] * (-1, 1) / np.maximum(1e-6, np.hypot(*d.T))[:, None] * half
+    a, b = p + across, p - across
+    q = np.abs(np.asarray(P.height(a[:, 0], a[:, 1])) - np.asarray(P.height(b[:, 0], b[:, 1]))) / (2 * half)
+    q[shapely.intersects_xy(bridges, p[:, 0], p[:, 1])] = 0.0
+    return [(p[i], q[i]) for i in np.argsort(-q) if q[i] > LEAN]
+
+
 def check(t, district, zones, tree):
     """-> (faults, notes)"""
     bad, notes, roof = [], [], t.get("roof")
@@ -171,6 +182,8 @@ def check(t, district, zones, tree):
                 notes.append(f"{what} is steep: {grade.max():.0%} up, {-grade.min():.0%} down")
             if (s["kind"] == "race" or s.get("time")) and grade.max() > UPHILL:
                 notes.append(f"{what} climbs {grade.max():.0%} against the clock")
+            for (e, n), q in leaning(p, decks(shapely.LineString(l)))[:1] if not roof else []:
+                notes.append(f"{what} lies on the side of a slope at {e:.0f}, {n:.0f}: {q:.0%} across")
     for i, s in enumerate(t["steps"], 1):
         way = np.array([flat(p) for p in s["path"]]) if s.get("path") else None
         if s.get("time") and s["time"] < ride(way, EASY) * 1.08:
