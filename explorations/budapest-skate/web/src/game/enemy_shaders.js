@@ -158,8 +158,14 @@ void main() {
 export const BODY_FS = `${DRAW}${COLOURED}
 in vec3 vN, vLocal; flat in ivec2 vPart; in float vHigh;
 float line(float x, float w) { float a = fwidth(x); return 1.0 - smoothstep(w, w + a, abs(fract(x) - 0.5)); }      // lines at every whole number + 0.5
+void inside() {                                                    // one looks into the open skirt, when he lifts it or lies down: bristles from within, dark where they grow out of the head
+  float s = vLocal.y, angle = atan(vLocal.x, -vLocal.z) / 6.2831853, q = angle * 72.0 + 0.7 * sin(s * 5.0 + angle * 40.0) * s, own = hash11(floor(q + 0.5) + 3.0), t = 0.02 + 0.62 * s * s + (own - 0.5) * 0.34;
+  vec3 c = mix(PAINT[${MATERIAL.shell * 3}], paint(${MATERIAL.straw}, t, 0.30, 0.74), edge(0.20 + 0.30 * own, s)); c = mix(c, paint(${MATERIAL.lime}, t, 0.40, 0.80), edge(0.80 + 0.10 * (own - 0.5), s));
+  c = coloured(c, angle, (1.0 - s) * ${HEM_HIGH.toFixed(2)}, t, int(own * 4.99), own * 2.0 - 1.0);
+  figure(mix(c, INK, line(q, 0.05 + 0.10 * (1.0 - s))), 0.5, vec3(0.0));
+}
 void main() {
-  if (vInk > 0.5) { figure(INK, 0.5, vec3(0.0)); return; }
+  if (vInk > 0.5) { if (vPart.y == ${MATERIAL.shell}) inside(); else figure(INK, 0.5, vec3(0.0)); return; }
   vec3 n = normalize(vN), p = vLocal; int part = vPart.x, m = vPart.y; float angle = atan(p.x, -p.z) / 6.2831853, t = tone(n), px = length(fwidth(p)), near = 1.0 - smoothstep(0.02, 0.06, px), dark = 0.0;
   vec3 c;
   if (m == ${MATERIAL.shell}) { figure(paint(m, t, 0.4, 0.8), 0.25, vec3(0.0)); return; }

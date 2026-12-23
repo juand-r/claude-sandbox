@@ -121,6 +121,16 @@ test('two streets whitened one after the other: a trick in each brings its colou
   const white = (m) => m.filter(([x, z]) => g.paint.at(x, z) < 0.5).length; for (const i of [0, 1]) { assert.ok(white(marks[i]) > 5); g.emit('comboEnd', { size: 0.2, points: 1, count: 1, clean: 1, pos: [i * 400, 100, -60] }); g.run(6); assert.equal(white(marks[i]), 0); } assert.equal(g.brain.debts.length, 0);
 });
 
+test('when he is angry he goes after a player who stands off, and strikes only when the camera shows him', () => {
+  for (const seed of SEEDS) {
+    const g = fight(seed), b = g.brain, p = g.player; g.run(9); p.pos = [b.pos[0], 100, b.pos[2] + 7]; g.emit('trick', { name: 'mute', group: 'grab', base: 100 }); g.emit('land', { clean: 1 }); g.run(3); assert.ok(b.anger > 0, `seed ${seed}: angry`);
+    p.pos = [0, 100, b.pos[2] + 34]; let least = 99; const look = (away) => { g.cam = { pos: [p.pos[0], 102, p.pos[2]], yaw: Math.atan2(b.pos[0] - p.pos[0], -(b.pos[2] - p.pos[2])) + (away ? Math.PI : 0) }; };
+    const attacks = () => ['sweepWarn', 'slapWarn', 'floodWarn'].includes(b.act.name); let early = 0; look(true); g.run(14, { each: () => { look(true); least = Math.min(least, b.far); if (attacks()) early++; } });
+    assert.ok(least < 16, `seed ${seed}: he came only to ${least.toFixed(0)} m`); assert.equal(early, 0, `seed ${seed}: a blow from behind`);
+    assert.ok(g.run(14, { each: () => look(false), done: attacks }) < 14, `seed ${seed}: no blow although he is in the picture`);
+  }
+});
+
 test('a new game: he is gone, and nothing of the old city comes back', () => {
   const g = fight(1); g.run(20); g.brain.restart(); assert.ok(over(g)); assert.equal(g.count('enemy', 'gone'), 1); assert.equal(g.brain.debts.length, 0); assert.equal(g.lines.size, 0); const n = g.paint.painted.length; g.emit('comboEnd', { size: 0.5, points: 1, count: 1, clean: 1, pos: [0, 100, -60] }); g.run(5); assert.equal(g.paint.painted.length, n);
 });
