@@ -222,9 +222,9 @@ export const GRABS = {
     body(T, 0, 0.50, -0.05, -8, 0, 15 * d); chest(T, -14, 22 * d, 16 * d); head(T, -8, 6 * d, -10 * d);
     foot(T, h, 0.075, 0.315, 0.145, 6, 62, 0, 20); foot(T, o, 0.06, 0.30, 0.165, 0, 62, 0, 20); grip(T, s, h, h, 'heel'); hand(T, o, 0.13, 0.25, -0.05, 40);
   },
-  rocket(T, s) {                                                   // legs straight ahead, both hands on the toes
+  rocket(T, s) {                                                   // legs straight ahead and apart, so that one sees the skates from behind; both hands on the toes
     body(T, 0, 0.42, 0.05, 16); chest(T, 48); head(T, 4);
-    for (const i of SIDES) { foot(T, i, 0.075, 0.27, -0.35, 4, -48, 0, 4); hand(T, i, 0.0, -0.12, -0.24, 20); grip(T, s, i, i, 'toe'); }
+    for (const i of SIDES) { foot(T, i, 0.185, 0.29, -0.31, 20, -46, 0, 4); hand(T, i, 0.08, -0.12, -0.24, 20); grip(T, s, i, i, 'toe'); }
   },
   kick(T, s, h, o, d) {                                            // one skate held at the hip, the other leg shoots out
     body(T, 0, 0.465, 0.03, 8, 0, 9 * d); chest(T, 26, 10 * d, 14 * d); head(T, 4, -8 * d, -6 * d);

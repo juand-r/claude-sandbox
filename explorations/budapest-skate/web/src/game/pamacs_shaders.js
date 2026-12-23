@@ -106,15 +106,15 @@ void main() {
   // The strands of a cord wind around it.  Drawn as short strokes that start at the edge in shadow, each of another length; far away they
   // are left out, one sees only the colour.
   float along = vAt.y / (vCord.x * 2.3) + 0.36 * u + own * 7.0, turn = floor(along), f = fract(along) - 0.5, h = hash12(vec2(turn, floor(own * 977.0))), aa = fwidth(vAt.y) / (vCord.x * 2.3);
-  float near = 1.0 - smoothstep(0.12, 0.30, aa), reach = h < 0.25 ? -1.0 : mix(-0.5, 0.75, h), wide = 0.13 * smoothstep(reach, -1.0, u * lit) + 0.02;
+  float near = 1.0 - smoothstep(0.12, 0.30, aa), apart = 1.0 - smoothstep(0.25, 0.60, aa), reach = h < 0.25 ? -1.0 : mix(-0.5, 0.75, h), wide = 0.13 * smoothstep(reach, -1.0, u * lit) + 0.02;
   float stroke = (1.0 - smoothstep(wide - aa, wide + aa, abs(f))) * step(u * lit, reach) * near;
   // light: the cord itself, and the place of the cord on the whole figure, so that the mass of the coat has a light and a dark side
   float t = tone(normalize(n * 0.80 + normalize(vAway) * 0.75 + vDir * f * 0.30 * near));
-  t += (own - 0.5) * 0.12 - vCord.w * 0.50 * (1.0 - smoothstep(0.05, 0.6, s));
+  t += (own - 0.5) * 0.12 * apart - vCord.w * 0.50 * (1.0 - smoothstep(0.05, 0.6, s));
   float rim = smoothstep(0.80, 0.97, length(cross(normalize(vAway), vTo))) * (1.0 - 0.55 * uKey.w);             // the outermost cords are drawn lighter, above all without the sun, or a black dog would be lost in the shade
   t += 0.30 * rim * smoothstep(-0.9, 0.3, u * lit);
   vec3 c = paint(mat, t, 0.34, mat == ${MATERIAL.coat} ? 0.855 - 0.12 * uMood.y : 0.86);
-  if (mat == ${MATERIAL.coat}) c *= 0.78 + 0.50 * fract(own * 71.0);                                         // no two cords have the same black: so they stay apart where no line is between them
+  if (mat == ${MATERIAL.coat}) c *= mix(1.03, 0.78 + 0.50 * fract(own * 71.0), apart);                       // no two cords have the same black: so they stay apart where no line is between them.  Where a cord is no wider than two pixels this would only flicker
   // paint on the tips: a few always, more after every trick
   int k = int(vLook.y); float share = fract(own * 31.0) * vLook.w, load = smoothstep(0.62 - 0.62 * uMood.w, 0.72 - 0.62 * uMood.w, share), from = 1.0 - load * (0.13 + 0.17 * max(0.0, vLook.w - 0.8) + 0.30 * uMood.w * fract(own * 53.0)) + 0.02 * sin(u * 5.0 + own * 60.0);
   float wet = load > 0.01 ? edge(from, s) : 0.0;
