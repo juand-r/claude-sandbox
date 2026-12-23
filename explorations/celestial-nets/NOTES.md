@@ -726,3 +726,45 @@ Plan: build this ("closed LM") after the current build workflow; extend the echo
   is rebuilt around the machines that follow the inference rule: XOR, reader, painter, writer, and
   a small reader that learns in the browser. The parts for the older models are in trash/.
 - Stopped workflow wn2k1f7pz (its remaining checks were of superseded code).
+
+## 06:46 UTC: main runs started; first review findings; a scripting mistake
+
+- Mistake: I edited sweep.sh while four instances of it were running. Bash reads a script as it
+  runs it, so the old instances resumed at shifted offsets: they wrote "ne.py: command not found"
+  over their stdout logs and recorded each run twice in done.txt. The training runs had finished
+  normally and their results/<name>/log.jsonl files are complete; only the stdout copies were lost.
+  Rule: never edit a shell script that has running instances; write a new file (launch.sh).
+- First reviewer (machines and the inference rule) of workflow wf_460a7674-eeb, ten findings. Fixed in
+  the development copy: the writer's coarse step (now resolved, see below); moons now attract each
+  other (full N-body writer); dt=0 was treated as "not given"; negative pixels now raise an error
+  in the reader (they would be repelling masses); the painter's final evaluation now also flies
+  with a 4x finer step; corrected text: the launch scales the input (brightness times one
+  mass-to-light ratio; noise times one width per body and axis), the read-out is an observation
+  (an average height per swarm, or a photograph), "depth of field" is a sheet of light of trained
+  thickness, the camera has three trained numbers, and kappa matters for the writer's sampled
+  text and its loss in nats. Also found by me while drawing samples: DigitPainter.draw_launch drew
+  float32 noise for a float64 machine.
+- The reviewer measured that the average over a swarm matters: one reader gets 92.2% from the
+  mean height of 25 moons, 25.8% from the single highest moon. And that the painter's look-up
+  table alone (no flight) draws 7 of 10 classes recognisably; the flight improves them and gives
+  all the variation. Both belong in the report.
+- Reader at its step: 999 of 1,000 validation answers unchanged at dt/4 (r_m25_lr1), 300 of 300 (r_m100_lr1).
+- Writer pilots, full N-body, 800 steps (validation loss on 4,000 positions; at the training step, at
+  a 4x finer step):
+
+  | flight | loss | finer step |
+  |---|---|---|
+  | softening 1.0, 8 steps of 0.25 | 2.192 | 2.212 (gap growing: 0.005, 0.016, 0.019) |
+  | softening 0.5, 16 steps of 0.125 | 2.233 | 2.256 |
+  | softening 0.5, 8 steps of 0.125 (flight time 1) | 2.219 | 2.220 |
+
+- Painter pilots (validation, 1,000 samples): IMLE (nearest of 16 samples) at step 860: nearest-sample
+  error 0.161, class accuracy 99.2%, CNN-FD 651.6; guessed launches with 3 Langevin moves at step 1,290:
+  0.167, 98.1%, 658.6. IMLE is chosen: as good, and it launches from standard normal noise, without
+  the per-class covariance matrix that the other objective puts before the flight.
+- Main runs (development copy, exact code under scratchpad/snapshots/<name>, hashes in
+  results/<name>/code.sha256), all trained by the echo in single precision:
+  - reader_main: 100 moons per class, 8 epochs (3,432 steps of 128), one echo, rates 0.1 / 0.03.
+  - writer_main: own constellation table for each of 16 places, 2 moons per character, 8 steps of
+    0.125, 20,000 steps of 256 (5.1M examples), two echoes, rates 0.1 / 0.03, 2 threads.
+  - painter_main: IMLE, 10 epochs (4,290 steps of 128), two echoes.
