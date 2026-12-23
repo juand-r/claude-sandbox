@@ -18,12 +18,11 @@ async function load(url) {
     got += value.length;
     postMessage({ type: "progress", got, total });
   }
-  let bytes = new Uint8Array(got), o = 0;
-  for (const p of parts) { bytes.set(p, o); o += p.length; }
-  if (bytes[0] === 0x1f && bytes[1] === 0x8b) {              // gzip, unless the server already undid it
-    const out = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-    bytes = new Uint8Array(out);
-  }
+  // brain.json: base64 of the gzipped brain file, in parts (see export_web.py)
+  const doc = JSON.parse(await new Blob(parts).text());
+  const bin = atob(doc.parts.join("")), gz = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) gz[i] = bin.charCodeAt(i);
+  const bytes = new Uint8Array(await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
   brain = parseBrain(bytes.buffer);
   runner = new Runner(brain);
   const { meta, pos, group, has_pos } = brain;

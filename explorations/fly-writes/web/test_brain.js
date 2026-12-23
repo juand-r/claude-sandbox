@@ -1,9 +1,10 @@
-// node web/test_brain.js web/brain.bin web/check.json
+// node web/test_brain.js web/brain.json web/check.json
 // Runs brain.js on the check text and compares with the numpy run of the exported weights.
 const fs = require("fs");
 const { parseBrain, Runner, logSoftmax } = require("./brain.js");
 const [file, checkFile] = process.argv.slice(2);
-const buf = fs.readFileSync(file);
+const doc = JSON.parse(fs.readFileSync(file, "utf8"));
+const buf = require("zlib").gunzipSync(Buffer.from(doc.parts.join(""), "base64"));
 const brain = parseBrain(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
 const check = JSON.parse(fs.readFileSync(checkFile, "utf8"));
 const r = new Runner(brain);

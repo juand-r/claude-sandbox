@@ -1,0 +1,116 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage[round,authoryear]{natbib}
+\renewcommand{\emph}[1]{#1}   % no italics anywhere in this report
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0pt}
+\input{numbers}
+
+\title{A fruit fly's wiring diagram, trained to write\\[4pt]
+\large What 139,255 real neurons and 2.7 million real connections learn from stories, sums, code and puzzles}
+\author{Written by Claude for the fly-writes exploration}
+\date{23 December 2026}
+
+\begin{document}
+\maketitle
+
+\input{summary}
+
+\section{The question}
+
+FlyWire has mapped every neuron and synapse in the brain of one adult fruit fly
+\citep{dorkenwald2024,schlegel2024}. The map says which neurons connect and how many
+synapses join them, and predictions of each neuron's neurotransmitter say whether its
+connections excite or inhibit \citep{eckstein2024}. It does not say how strong each
+connection is in practice, and strength is what a nervous system adjusts when it learns.
+
+That gap invites an experiment. Hold the wiring fixed, exactly as mapped, and let
+gradient descent choose only the strengths. Can the result learn tasks no fly ever
+performs: continuing a story, adding two numbers, writing a short Python function,
+answering a logic puzzle? And does the fly's particular wiring help, compared with the
+same neurons wired at random?
+
+The second question matters more than the first. Almost any large recurrent network
+with trained connections can learn something about text. If the fly's wiring is no
+better than a shuffled one, then the experiment says little about the fly and much
+about the generic power of trained recurrent networks. So every result below is paired
+with controls trained the same way: the same brain with its wiring shuffled, the real
+wiring with frozen strengths, and an ordinary recurrent network of the same size.
+
+The first experiment, done before the training code existed, asked a narrower version:
+with no training of the connections at all, how good a memory for text is the fly brain?
+It sets up the rest (Section~\ref{sec:frozen}).
+
+\input{methods}
+
+\section{Results}
+
+\subsection{First experiment: the frozen brain is a worse memory than random wiring}
+\label{sec:frozen}
+
+The first experiment used the connectome as a fixed reservoir: a recurrent network whose
+connections are never trained, with only a linear readout fitted on top. Its strengths
+were proportional to synapse counts, each neuron's inputs summing to 3 in absolute value.
+The neuron model was a little different from the one used later: each tick,
+$x \leftarrow (1-\lambda)\,x + \lambda \tanh(\max(Wx + \text{input}, 0))$ with leak
+$\lambda$ of 0.5 or 0.8. The text was the King James translation of Genesis and Exodus,
+reduced to 28 symbols (26 letters, space, full stop); its first 90\% was for training,
+the next 5\% for validation. Each letter was a fixed random pattern on the olfactory
+receptor neurons (a fifth of them driven), held for three ticks. A softmax regression read
+the next letter from the rates of the 1,303 descending neurons, or of 4,000 other neurons
+chosen at random, after 60,000 training letters. The score is validation bits per letter.
+
+Figure~\ref{fig:grid} shows the result. With the descending-neuron readout and leak 0.5,
+the fly wiring scored \GridFlyDescA{} bits per letter. A shuffle that keeps every neuron's
+number of inputs and outputs but randomises its partners scored \GridDegDescA{}; a
+completely random graph with the same number of connections scored \GridRndDescA{}.
+Shuffling the strengths while keeping the true partners (\GridCntDescA{}) did not
+help. At leak 0.8 the gap was similar: \GridFlyDescB{} for the fly, \GridDegDescB{}
+for the degree-preserving shuffle.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/grid.pdf}
+\caption{The frozen brain as a reservoir: validation bits per letter (lower is better) of
+a linear readout, for the fly wiring and three rewired controls. The real partners, with
+true or shuffled strengths, give the worst memory. Gain 3; two values of the leak. The
+leak-0.8 runs of the strength shuffle and random graph were not run, to free the
+processor for the main experiment.}
+\label{fig:grid}
+\end{figure}
+
+For scale, a linear readout of the last one, four or eight letters themselves, trained on
+the same 60,000 letters, scores 3.20, 2.85 and 2.87. The frozen fly, at 3.07, holds a
+little more than one letter's worth of useful context; the shuffled brains, at 2.6 to
+2.7, beat even a direct view of the last eight letters, because their nonlinear mixing
+supplies combinations of letters that a linear readout of raw letters cannot form.
+
+Interpretation. As a fixed random-feature memory, the fly's wiring is worse than random
+wiring with the same number of connections per neuron. One plausible reason is structural.
+In the real brain, signals from the olfactory receptors pass through a specific and
+largely feed-forward olfactory pathway. More than half of all connections (54\%) join two
+neurons of the visual system, and only 15\% of visual neurons lie within three synapses of
+an olfactory receptor neuron, the distance a signal travels while one letter is held.
+Random wiring spreads the input across the whole network. This experiment does not test that explanation, and it
+covers one gain: the grid planned gains of 1.5 and 6 too, and those were not run.
+
+\input{results_trained}
+
+\input{discussion}
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+\input{appendix}
+
+\end{document}

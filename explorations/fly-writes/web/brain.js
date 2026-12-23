@@ -19,18 +19,28 @@ function parseBrain(buf) {
   if (magic !== "FLYBRAIN") throw new Error("not a brain file: " + magic);
   const hlen = new DataView(buf).getUint32(8, true);
   const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 12, hlen)));
-  const base = 12 + hlen, types = { int32: Int32Array, float32: Float32Array, uint16: Uint16Array, uint8: Uint8Array };
+  const base = 12 + hlen, types = { int32: Int32Array, float32: Float32Array, uint16: Uint16Array, uint8: Uint8Array, float16: Uint16Array };
   const b = { meta };
-  for (const a of meta.arrays) {
+  for (const a of meta.arrays) {                      // ptr comes before col, so col can be undone row by row
+    const T = types[a.dtype];
+    if (!T) throw new Error("unknown dtype " + a.dtype);
+    let v;
+    if (a.encoding === "raw") v = new T(buf, base + a.offset, a.length);
+    else if (a.encoding === "planes" || a.encoding === "delta_planes") {
+      const k = T.BYTES_PER_ELEMENT, src = new Uint8Array(buf, base + a.offset, k * a.length), out = new Uint8Array(k * a.length);
+      for (let p = 0; p < k; p++) for (let i = 0, o = p; i < a.length; i++, o += k) out[o] = src[p * a.length + i];
+      v = new T(out.buffer);
+      if (a.encoding === "delta_planes") {
+        const ptr = b.ptr;
+        for (let r = 0; r + 1 < ptr.length; r++) for (let j = ptr[r] + 1; j < ptr[r + 1]; j++) v[j] += v[j - 1];
+      }
+    } else throw new Error("unknown encoding " + a.encoding);
     if (a.dtype === "float16") {
-      const h = new Uint16Array(buf, base + a.offset, a.length), f = new Float32Array(a.length);
-      for (let i = 0; i < a.length; i++) f[i] = F16[h[i]];
-      b[a.name] = f;
-    } else {
-      const T = types[a.dtype];
-      if (!T) throw new Error("unknown dtype " + a.dtype);
-      b[a.name] = new T(buf, base + a.offset, a.length);
+      const f = new Float32Array(a.length);
+      for (let i = 0; i < a.length; i++) f[i] = F16[v[i]];
+      v = f;
     }
+    b[a.name] = v;
   }
   b.n = meta.n; b.K = meta.K; b.V = meta.chars.length;
   b.nIn = b.inputs.length; b.nOut = b.outputs.length;

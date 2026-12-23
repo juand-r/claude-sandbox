@@ -96,3 +96,9 @@ synapse positions come from FlyWire's own Zenodo record 10676866 (version 783.0)
 18:56 Fairness fix before the GRU control runs: its output bias now starts at the log
 letter frequencies, as the fly's readout bias does (gru.py, train.py). GRU parameter
 count at hidden 1000: 3,394,097 (fly trainable: 3,326,768).
+
+19:16 Reach of olfactory input (>= 5 synapse graph; visual system = optic, visual
+projection and visual centrifugal classes, 86,035 neurons): within 1/2/3/4 synapses of
+an olfactory receptor neuron lie 0/0.1/14.9/72.0% of visual neurons, 1.6/30.8/77.2/97.4%
+of central-brain neurons, 2.0/9.0/30.3/71.9% of all neurons. 54.0% of connections join
+two visual-system neurons. (The earlier 55% used a wider visual group, 97,504 neurons.)

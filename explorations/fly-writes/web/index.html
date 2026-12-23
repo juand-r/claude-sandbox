@@ -389,7 +389,7 @@ worker.onmessage = (e) => {
   } else if (m.type === "end") { if (m.id === jobId && running) finished(m.why); }
   else if (m.type === "error") { $("status").textContent = "Error: " + m.message; finished("error"); }
 };
-worker.postMessage({ type: "load", url: "brain.bin" });
+worker.postMessage({ type: "load", url: "brain.json" });
 requestAnimationFrame(draw);
 }
 </script>
