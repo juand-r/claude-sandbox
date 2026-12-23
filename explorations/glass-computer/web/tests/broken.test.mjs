@@ -101,7 +101,7 @@ test("it finds what two chips show that are stepped side by side", (t) => {
 });
 
 test("with nothing broken the two chips never differ", (t) => {
-  const worlds = new BrokenWorlds(history, { net: breakable[0], value: 0, from: history.first }, files()), found = (worlds.broken.chip.free(), worlds.goOn(), worlds.found);
+  const worlds = new BrokenWorlds(history, { net: breakable[0], value: 0, from: history.first }, files()), found = (worlds.broken.chip.free(), worlds.visitor.chip.free(), worlds.firsts());
   assert.deepEqual({ read: found.read, tone: found.tone, stop: found.stop, clash: found.clash, a: found.moved.a }, { read: null, tone: null, stop: null, clash: null, a: found.moved.b });
   assert.ok(found.moved.a > 0);
   t.diagnostic(`${PLAYED / TICK} ticks`);

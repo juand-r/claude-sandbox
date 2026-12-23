@@ -1,0 +1,21 @@
+% Made by docs/report/numbers.mjs. Do not edit.
+\newcommand{\CheckRows}{%
+Gates against instructions & The simulated gates and the independent instruction simulator hold the same bits after every clock cycle, in random programs and in the game. & 18,000,000 clock cycles \\
+\addlinespace
+Fast gates against slow gates & The fast code made from the circuit gives the same value on every wire as a slow and simple evaluation of each gate. & 184,273,056 wire values \\
+\addlinespace
+Official RISC-V tests & The official test programs of RISC-V pass on the gates and on the instruction simulator. & 41 test programs \\
+\addlinespace
+Instructions against QEMU & The instruction simulator does the same as QEMU, a widely used emulator, on random programs. & \todo{open} instructions \\
+\addlinespace
+Proof of the circuit & For every possible state and input, the circuit goes to the state that the instruction manual demands. This is a mathematical proof by a solver, not a test of examples. & \todo{open} statements \\
+\addlinespace
+Compiler against interpreter & Random programs give the same result compiled and interpreted. & \todo{open} programs \\
+\addlinespace
+Design rules & Every wire and transistor in the drawing keeps the distances and sizes that the rules of the process ask for. & \todo{open} shapes \\
+\addlinespace
+Drawing against circuit & The transistors and connections found in the drawing are those of the circuit, and no others. & \todo{open} transistors \\
+\addlinespace
+Transistors against gates & The transistors taken from the drawing play the game, and every wire has the value that the gates give it, in every clock cycle. & \todo{open} clock cycles \\
+\addlinespace
+Answers tested & Steps of answers about random pixels, each tested by running the machine again without it. & \todo{open} steps \\}

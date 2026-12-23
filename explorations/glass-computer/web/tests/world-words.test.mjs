@@ -5,11 +5,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { History, KEY_NAMES, presses } from "../../why/history.mjs";
+import { History, KEY_DELAY, KEY_NAMES, presses } from "../../why/history.mjs";
 import { Circuit } from "../../why/wires.mjs";
 import { Worlds } from "../../why/worlds.mjs";
+import { amounts } from "../src/bits.js";
 import { LogClock, brief } from "../src/growth.js";
-import { amounts } from "../src/twin.js";
 import { decisive, endOf, momentsOf, question } from "../src/world-words.js";
 
 const json = (name) => JSON.parse(readFileSync(new URL(`../../${name}`, import.meta.url))), CLOCK = 2 ** 20, SCREEN_W = 128;
@@ -111,8 +111,8 @@ test("a press that begins and ends between two looks at the keys has never been 
 
 test("the logarithmic clock goes both ways and knows the short piece before the look", () => {
   const down = 1000, WIDTH = 1100;
-  for (const [look, before] of [[down + 2, 44], [down + 15000, 150], [null, 150]]) for (const after of [50, 5000, 3e6, 60 * CLOCK]) {
-    const zero = look ?? down, until = zero + after, clock = new LogClock({ down, look, until, width: WIDTH, before });
+  for (const [look, before, delay] of [[down + 2, 44, KEY_DELAY], [down + 15000, 150, KEY_DELAY], [null, 150, KEY_DELAY], [down + 1, 44, 0], [down + 600000, 150, 0]]) for (const after of [50, 5000, 3e6, 60 * CLOCK]) {
+    const zero = look ?? down, until = zero + after, clock = new LogClock({ down, look, until, width: WIDTH, before, delay });
     assert.equal(clock.x(down), 0);
     assert.ok(Math.abs(clock.x(until) - WIDTH) < 1e-6);
     assert.equal(clock.cycleAt(clock.x(until)), until);

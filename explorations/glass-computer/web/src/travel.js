@@ -66,10 +66,9 @@ export class Travel {
     const at = (this.wanted ?? this.cycle) - past.first, tick = Math.floor((at + TICK - 1 - ASLEEP) / TICK), isWorking = this.wanted === null && machine.awake;
     const goal = past.first + TICK * (tick + n - (n > 0 && isWorking ? 1 : 0)) + ASLEEP;
     if (goal < past.now) return this.to(goal);
-    const more = goal - past.now;
     this.present.paused = true;
     this.back();
-    machine.go(more);
+    machine.runTo(goal);
     return Promise.resolve();
   }
   /** The instruction before (-1) or after (1) the one that is shown, together with its result. Time asleep is skipped. */
@@ -96,12 +95,12 @@ export class Travel {
   /** Back to the present, as it was left. */
   back() {
     if (this.isNow) return;
-    const { state, recorded, paused } = this.present;
+    const { machine, present: { state, recorded, paused } } = this;
     this.present = this.wanted = null;
     this.backwards = 0;
-    this.machine.show(state);
-    this.machine.recorded = recorded;
-    this.machine.paused = paused;
+    if (machine.engine.isIn(state)) machine.pads(state.keys); else machine.show(state);
+    machine.recorded = recorded;
+    machine.paused = paused;
     this.changed();
   }
   /** Plays the record from here on. */

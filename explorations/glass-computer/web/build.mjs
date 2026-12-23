@@ -85,7 +85,7 @@ export function page(which) {
   html = html.replace(/<link rel="stylesheet" href="([^"]+)">/g, (_, name) => `<style>\n${style(name)}</style>`);
   // "</script" inside a script would end it.
   const inPage = (text) => text.replaceAll("</script", "<\\/script"), script = (name) => bundle(join(HERE, "src", name));
-  html = swap(html, '<script type="module" src="src/main.js"></script>', `<script>globalThis.GLASS_FILES = ${JSON.stringify(files)};\nglobalThis.GLASS_WORKER = ${inPage(JSON.stringify(script("past-worker.js")))};</script>\n<script type="module">\n${inPage(script("main.js"))}</script>`);
+  html = swap(html, '<script type="module" src="src/main.js"></script>', `<script>globalThis.GLASS_FILES = ${JSON.stringify(files)};\nglobalThis.GLASS_WORKERS = ${inPage(JSON.stringify({ past: script("past-worker.js"), alone: script("alone-worker.js") }))};</script>\n<script type="module">\n${inPage(script("main.js"))}</script>`);
   return html;
 }
 

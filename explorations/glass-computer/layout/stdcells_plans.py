@@ -110,6 +110,7 @@ PLANS = {
                  cont={"A": "52,36", "B": "28,36", "S": "12,36", "Y": "60,62 68,10", "sn": "4,10 4,62 4,70 32,52",
                        "yn": "28,10 36,70 52,10 52,62 52,70 56,20 56,52", "yn.p1": "20,62 44,62"},
                  bars={"S": ["8,36 16,36"]}),
+    # The program puts one contact of n4 at 40,44. On its gate, at 32,44, it costs the same and looks neater.
     "DFF": Plan(128,
                 "n4 D n4.n1 n3 gnd n2 n1.n1 n4 n1 - n2 n1 n2.n1 CK gnd CK n3.n2 n4 n3.n1 n2 n3 - Q n2 Q.n1 QN gnd Q QN.n1 n3 QN",
                 "vdd D n4 n3 vdd n2 n1 n4 vdd - vdd n1 n2 CK vdd CK n3 n4 vdd n2 n3 - vdd n2 Q QN vdd Q QN n3 vdd",

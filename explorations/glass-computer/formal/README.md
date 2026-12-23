@@ -173,6 +173,8 @@ to show a claim that is not true any more. For the other 5 only the solver finds
 example is a gate in the address check that no longer sees bit 21 of the address: it takes a
 store to 0x22085d for a store to the RAM.
 
+A second, smaller run (seed 2, 40 changes) has no survivor.
+
 Six changes survive:
 
 | cell | change |

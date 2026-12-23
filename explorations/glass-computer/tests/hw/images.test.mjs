@@ -78,7 +78,9 @@ test("recorded runs", { skip: names.length ? false : "there are none yet" }, asy
     await t.test(name, () => {
       g.load(image);
       check(g, run);
-      play(new Pair(g, new Machine(image), name), run);
+      const pair = new Pair(g, new Machine(image), name);
+      play(pair, run);
+      t.diagnostic(`${name}: ${pair.cycle} cycles`);
     });
   }
 });

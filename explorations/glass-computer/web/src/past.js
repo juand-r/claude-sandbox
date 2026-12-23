@@ -18,17 +18,17 @@ export class Cancelled extends Error {
 /** For the end of a chain of promises: a question taken back is no mistake. */
 export const unlessCancelled = (error) => { if (!(error instanceof Cancelled)) throw error; };
 
-/** The published page is one file: there the text of the worker stands in the page, with
- *  everything it imports. It is no module then, because a page opened from a file cannot start one. */
-function startWorker() {
-  const text = globalThis.GLASS_WORKER;
-  return text ? new Worker(URL.createObjectURL(new Blob([text], { type: "text/javascript" }))) : new Worker(new URL("./past-worker.js", import.meta.url), { type: "module" });
+/** Starts a worker: "past" or "alone". The published page is one file: there the text of the worker stands in the
+ *  page, with everything it imports. It is no module then, because a page opened from a file cannot start one. */
+export function startWorker(name) {
+  const text = globalThis.GLASS_WORKERS?.[name];
+  return text ? new Worker(URL.createObjectURL(new Blob([text], { type: "text/javascript" }))) : new Worker(new URL(`./${name}-worker.js`, import.meta.url), { type: "module" });
 }
 
 export class Past {
   /** program: the compiled program; netlist, gates, fets, wasm: build/netlist.json, gates.json,
    *  fets.json and the bytes of gates.wasm. */
-  static start({ program, netlist, gates, fets, wasm }, worker = startWorker()) {
+  static start({ program, netlist, gates, fets, wasm }, worker = startWorker("past")) {
     const past = new Past(worker);
     past.ask("begin", { program, parts: { netlist, gates, fets, wasm } });
     past.powerUp();
@@ -143,9 +143,15 @@ export class Past {
   causes(cycle, onProgress) { return this.ask("causes", { cycle }, { onProgress }); }
   /** Two worlds: this run, and the same with a press taken out or with another key in its place. */
   async split(press, instead = null) { return new Split(this, await this.ask("split", { change: { press, instead } })); }
+  /** Two chips: the one of this run, and one on which the output of a gate is held at a value from a cycle on, see broken.js.
+   *  net: a number of build/netlist.json. forced: { wasm, table }, see forcedFiles() in broken-engine.js. */
+  async breakGate({ net, value, from }, { wasm, table }) {
+    if (!this.hasForced) { this.hasForced = true; this.ask("forced", { wasm, table }); }
+    return new Split(this, await this.ask("split", { change: { net, value, from } }));
+  }
 }
 
-/** Two worlds, see why/worlds.mjs. World a is what happened. */
+/** Two worlds, see why/worlds.mjs and broken.js. World a is what happened. */
 class Split {
   constructor(past, { id, from, until, change }) { Object.assign(this, { past, id, from, until, change }); }
   ask(kind, args) { return this.past.ask(kind, { ...args, split: this.id }); }

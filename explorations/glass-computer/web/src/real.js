@@ -136,13 +136,13 @@ class Ring {
     this.button.setAttribute("aria-label", this.chosen ? `${question} Pixel ${px}, ${py}, ${COLOURS[colour]}.` : `${question} Arrow keys choose another pixel.`);
     // The words stand above the piece, inside the board, where nothing else is. If there is no room, they stand above the chip.
     const half = this.words.offsetWidth / 2, [boardLeft, boardTop] = camera.toScreen(places.pixel(0, 0)[0], places.pixel(0, 0)[3]), [boardRight] = camera.toScreen(places.pixel(px < BOARD ? BOARD : SCREEN_W - 1, 0)[0], 0);
-    const from = Math.max(boardLeft, left) + half + 4, to = Math.min(boardRight, innerWidth - right) - half - 4, wish = sy - r - LINE - WORDS;
+    const within = (a, b) => [a + half + 4, b - half - 4], board = within(Math.max(boardLeft, left), Math.min(boardRight, innerWidth - right)), [from, to] = board[0] < board[1] ? board : within(left, innerWidth - right), wish = sy - r - LINE - WORDS;
     const goal = Math.max(top, wish > boardTop ? wish : Math.min(wish, camera.toScreen(0, places.whole[3])[1] - WORDS));
     this.wordsAt += (goal - this.wordsAt) * (this.shown && !calm.matches ? 1 - Math.exp(-dt / SETTLE) : 1);
     style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
     style.setProperty("--r", `${r.toFixed(1)}px`);
     style.setProperty("--line", `${Math.max(0, sy - r - WORDS - this.wordsAt).toFixed(1)}px`);
-    style.setProperty("--shift", `${(from < to ? Math.min(to, Math.max(from, sx)) - sx : 0).toFixed(1)}px`);
+    style.setProperty("--shift", `${(Math.min(to, Math.max(from, sx)) - sx).toFixed(1)}px`);
     this.show(true);
   }
   show(on) {
@@ -168,7 +168,7 @@ const WORKS = [
   ["Cleve and Zeller", 2005, "https://www.st.cs.uni-saarland.de/papers/icse2005/p88-cleve.pdf", "Test every link in a chain of causes by changing it and running the program again."],
 ];
 
-function fillPanel(body, { machine, past, chip, data, go }) {
+function fillPanel(body, { machine, past, chip, data, go, alone }) {
   const p = (...parts) => el("p", {}, ...parts), h3 = (textContent) => el("h3", { textContent });
   const see = (place) => el("button", { type: "button", className: "link", textContent: "Show it", onclick: () => go(place) });
   const { checks, final } = data.checks, date = new Date(data.checks.date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }), cycles = el("b", {}), differences = el("b", {}), note = p();
@@ -177,7 +177,7 @@ function fillPanel(body, { machine, past, chip, data, go }) {
   body.classList.add("prose");
   body.append(
     p("This chip was never made. It is a complete drawing, and the page works out what the drawn chip does."),
-    h3("What computes what"), el("div", { className: "engines" }, gates, transistors),
+    h3("What computes what"), el("div", { className: "engines" }, gates, transistors), alone.control(),
     p("Beside it runs a second simulator, written separately. It knows the instructions, but no gates. After every picture the page compares all the bits that both of them hold."),
     el("p", { className: "counts" }, cycles, " clock cycles compared so far", el("br"), differences, " differences"), note,
     p("The autopilot is not part of the chip. It looks at the memory and presses the same six keys as you."),
@@ -203,8 +203,9 @@ function fillPanel(body, { machine, past, chip, data, go }) {
     differences.textContent = count(compared.differences);
     note.textContent = first ? `The first one was seen after cycle ${count(first.cycle)}: ${first.what.join(", ")}.` : "";
     all.textContent = machine.waves ? `, ${count(machine.waves.transistors)} in all` : "";      // engine T is loaded after the first picture
-    gates.classList.toggle("now", !machine.slow);
-    transistors.classList.toggle("now", machine.slow);
+    const isAlone = machine.slow || machine.alone.rules;                                       // alone.js
+    gates.classList.toggle("now", !isAlone);
+    transistors.classList.toggle("now", isAlone);
   };
 }
 

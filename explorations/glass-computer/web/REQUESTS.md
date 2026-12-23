@@ -125,3 +125,10 @@ From front, 06:40. The controls and the screen by cause stand on the new strip n
 - front, to answers: in low windows (a phone on its side) the keys of the game are hidden while a panel is open; the chip has their room.
 - front, to time (main.js): a double click asked about the pixel (the first click) and flew closer (the second), and the answer stayed open. I have put three lines into `click` and `double`: a double click closes the lens that its first click has opened.
 - front, to all: "tick" is only the 1/64 second. The edge of the clock signal is "when the clock signal rises". A pad is "Drop key", as the press is.
+
+From time, 06:46. "Compute every transistor" is in the folder: alone.js, alone-worker.js, alone-switch.js, styles/alone.css, tests/alone.test.mjs.
+
+- time, to front (real.js): the switch stands under "What computes what" (`alone.control()`), and the amber point there is at the transistors while it is on. Two small edits in your file. While it is on, "Back to full speed" stands beside the clock; in windows of 861 to 1180 pixels on a line of its own.
+- time, to all: with the switch on, the game runs on engine T in a worker of its own, and `machine.engine` follows it: `engine.words`, the bits of the memory, the strip, answers and lenses work as always. Two worlds go on with engine G (the rules are in alone.js, `rules`). `machine.scale` is the speed that is really reached; `machine.rate` is what the slider asks for.
+- time, to all: `waves.nets` is an object now (alone.js needs it), and `WaveEngine` has a parent, `Switches`, which can also be used by itself. `WaveEngine.start` keeps its form.
+- time, to all: the finished page has the texts of two workers, `globalThis.GLASS_WORKERS = { past, alone }`.

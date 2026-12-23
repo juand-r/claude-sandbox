@@ -3,12 +3,12 @@
 // The clock begins when the program looks at the key. What lies before that, two flip-flops
 // behind the pad and the rest of the program's sleep, has a short piece of its own at the left:
 // on a logarithmic axis that begins with the press, a sleep of ten milliseconds would push
-// everything that follows it together into nothing.
+// everything that follows it together into nothing. For a broken gate the clock begins when its
+// output is wrong for the first time.
 //
 // Three lanes, one above the other, say how many wires, bits of memory and pixels differ. Their
 // height is logarithmic too: the lower edge is none, the upper edge all that the chip has.
 // The whole strip is a slider.
-import { KEY_DELAY } from "../../why/history.mjs";
 import { CLOCK } from "./engine.js";
 import { count, round } from "./words.js";
 
@@ -17,6 +17,7 @@ const LANE = 24, GAP = 5, AXIS = 21;                   // pixels: a lane, the sp
 export const HEIGHT = 3 * LANE + 2 * GAP + AXIS;
 const WIDE = 700;                                      // pixels; below this the strip leaves out what is not needed
 const PADS_SHARE = 0.45;                               // part of the left piece for the two flip-flops; the rest is sleep
+const LONG_WAIT = 2;                                   // cycles of sleep that are worth a word
 const LETTER = 6.6;                                    // pixels, about the width of a letter below the strip
 const DECADE = 62;                                     // pixels that a power of ten needs for a number of its own
 const NUDGE = 1 / 60, LEAP = 1 / 8;                    // of the strip: arrow keys, page keys
@@ -34,27 +35,27 @@ export function brief(cycles) {
 export class LogClock {
   /** down: the cycle of the press. look: the cycle in which the program read it, or null if it never
    *  did; then the clock begins with the press. until: the last cycle. width: pixels of the strip,
-   *  before: of the piece before the look. */
-  constructor({ down, look, until, width, before }) {
-    Object.assign(this, { down, until, width, zero: look ?? down, before: look === null ? 0 : before });
+   *  before: of the piece before the look. delay: cycles that the press takes to the program, if it is awake. */
+  constructor({ down, look, until, width, before, delay = 0 }) {
+    Object.assign(this, { down, until, width, delay, zero: look ?? down, before: look === null ? 0 : before });
     this.span = Math.max(1, until - this.zero);
-    this.slept = this.zero - down - KEY_DELAY;         // cycles in which the key was known to the chip but not to the program
-    this.pads = this.slept > 0 ? this.before * PADS_SHARE : this.before;
+    this.slept = this.zero - down - delay;             // cycles in which the key was known to the chip but not to the program
+    this.pads = this.slept <= 0 ? this.before : delay ? this.before * PADS_SHARE : 0;
   }
   x(cycle) {
-    const { down, zero, before, width, span, slept, pads } = this, after = cycle - zero;
+    const { down, zero, before, width, span, slept, pads, delay } = this, after = cycle - zero;
     if (cycle <= down) return 0;
     if (after >= 0) return before + (width - before) * Math.log1p(Math.min(after, span)) / Math.log1p(span);
     const since = cycle - down;
     if (slept <= 0) return before * since / (zero - down);
-    return since <= KEY_DELAY ? pads * since / KEY_DELAY : pads + (before - pads) * (since - KEY_DELAY) / slept;
+    return since <= delay ? pads * since / delay : pads + (before - pads) * (since - delay) / slept;
   }
   cycleAt(x) {
-    const { down, zero, before, width, span, slept, pads } = this;
+    const { down, zero, before, width, span, slept, pads, delay } = this;
     if (x >= before) return zero + Math.min(span, Math.round(Math.expm1((x - before) / (width - before) * Math.log1p(span))));
     const at = Math.max(0, x);
     if (slept <= 0) return down + Math.round(at / before * (zero - down));
-    return at <= pads ? down + Math.round(KEY_DELAY * at / pads) : down + KEY_DELAY + Math.round((at - pads) / (before - pads) * slept);
+    return at < pads ? down + Math.round(delay * at / pads) : down + delay + Math.round((at - pads) / (before - pads) * slept);
   }
   /** Powers of ten of a microsecond, and their multiples: [{ x, label }], label only for the powers. */
   ticks() {
@@ -88,7 +89,7 @@ export class Growth {
     this.handle = make("i", "handle", this.time);
     this.track = make("div", "track");
     this.track.tabIndex = 0;
-    for (const [k, v] of [["role", "slider"], ["aria-label", "Time since the program looked at the key, logarithmic"], ["aria-valuemin", 0], ["aria-valuemax", 100]]) this.track.setAttribute(k, v);
+    for (const [k, v] of [["role", "slider"], ["aria-valuemin", 0], ["aria-valuemax", 100]]) this.track.setAttribute(k, v);
     this.marks = make("div", "marks");
     this.plot = make("div", "plot", this.picture, this.handle, this.track, this.marks);
     this.values = this.lanes.map(({ name: [short, rest] }) => { const number = make("b", ""); return { number, row: make("p", "", number, ` ${short}`, ...(rest ? [make("span", "", ` ${rest}`)] : [])) }; });
@@ -120,17 +121,20 @@ export class Growth {
     this.on.seek(to === cursor ? Math.min(clock.until, Math.max(clock.down, cursor + Math.sign(by))) : to);
   }
 
-  /** data: { down, look, until, points, moments, meet }. points: what differs at some moments,
-   *  as Worlds.curve() returns it, with those before the look. moments: [{ id, lane, cycle,
-   *  title }], to be marked and visited. meet: the cycle from which on nothing differs, or null. */
+  /** data: { down, look, until, delay, words, points, moments, meet }. points: what differs at some
+   *  moments, as Worlds.curve() returns it, with those before the look. moments: [{ id, lane, cycle,
+   *  title }], to be marked and visited. meet: the cycle from which on nothing differs, or null.
+   *  words: { start, wait, clock }: what happens at `down`, why nothing happens until the look, and
+   *  what the slider is called. */
   show(data) { this.data = data; this.draw(); }
 
   /** Everything that does not follow the slider. */
   draw() {
     const { data, picture } = this, width = this.plot.clientWidth;
     if (!data || !width) return;
-    const { down, look, until, points, moments, meet } = data, roomy = width >= WIDE, slept = look === null ? 0 : look - down - KEY_DELAY;
-    const clock = this.clock = new LogClock({ down, look, until, width, before: slept > KEY_DELAY ? (roomy ? 150 : 56) : roomy ? 44 : 28 });
+    const { down, look, until, delay, words, points, moments, meet } = data, roomy = width >= WIDE, slept = look === null ? 0 : look - down - delay;
+    const clock = this.clock = new LogClock({ down, look, until, width, delay, before: slept > LONG_WAIT ? (roomy ? 150 : 56) : roomy ? 44 : 28 });
+    this.track.setAttribute("aria-label", words.clock);
     const foot = 3 * LANE + 2 * GAP, layer = [], line = (x0, y0, x1, y1, name) => svg("line", { x1: x0, y1: y0, x2: x1, y2: y1, class: name });
     for (const { y, total, of } of this.lanes) {
       const high = (n) => y - LANE * Math.log1p(n) / Math.log1p(total);
@@ -145,7 +149,7 @@ export class Growth {
     const say = (x, text) => { const half = LETTER * text.length / 2; if (x - half < free || x + half > width) return; word(x, text); free = x + half + 10; };
     if (clock.before) {
       still.push(line(Math.round(clock.before) + 0.5, 0, Math.round(clock.before) + 0.5, foot + 5, "look"));
-      if (slept > KEY_DELAY && roomy) { word(0, "press", "start"); word((clock.pads + clock.before) / 2 - 2, `sleeps ${brief(slept)}`); free = clock.before; }
+      if (slept > LONG_WAIT && roomy) { word(0, words.start, "start"); word((Math.max(clock.pads, LETTER * words.start.length) + clock.before) / 2 - 2, `${words.wait} ${brief(slept)}`); free = clock.before; }
     }
     for (const { x, label } of clock.ticks()) {
       still.push(line(x, foot, x, foot + (label ? 5 : 3), "tick"));
@@ -197,9 +201,9 @@ export class Growth {
   }
   /** A moment in words, on the clock of this strip. */
   say(cycle) {
-    const { zero, down } = this.clock;
-    if (cycle <= down) return "press";
-    return cycle > zero && zero > down ? brief(cycle - zero) : `press + ${brief(cycle - down)}`;
+    const { clock: { zero, down }, data: { words: { start } } } = this;
+    if (cycle <= down) return start;
+    return cycle > zero && zero > down ? brief(cycle - zero) : `${start} + ${brief(cycle - down)}`;
   }
 
   /** What the two inks stand for: "with the press", "without it". */

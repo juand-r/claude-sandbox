@@ -11,7 +11,7 @@ import { open } from "./browser.mjs";
 
 const which = process.env.DATA ?? "standin", read = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
 const TICK = 16384, SECOND = 2 ** 20, W = 128, H = 144, FRAME = 1 / 30, KEYS = 6;
-const SIZES = [[360, 640, "touch"], [390, 844, "touch"], [844, 390, "touch"], [768, 1024, ""], [1024, 700, ""], [1440, 900, ""], [2560, 1440, ""]];
+const SIZES = [[360, 640, "touch"], [390, 844, "touch"], [844, 390, "touch"], [667, 375, "touch"], [768, 1024, ""], [1024, 700, ""], [1440, 900, ""], [2560, 1440, ""]];
 
 /** Without the picture everything is much faster. The page runs only when frames() is called. */
 const blind = (page) => page.evaluate(() => { glass.renderer.draw = glass.renderer.setValues = () => {}; });
@@ -240,6 +240,7 @@ test("the controls", async (t) => {
       for (const [width, height] of sizes) for (const mode of ["start", "causes", "panel", "answer"]) {
         await p.page.evaluate(() => { glass.lenses.close(); glass.ui.closePanel(); });
         await p.page.setViewportSize({ width, height });
+        await p.page.waitForFunction((width) => glass.camera.width === width, width);
         await p.page.evaluate((mode) => { if (mode === "causes") glass.lenses.open("causes"); if (mode === "panel") glass.ui.openPanel("real"); if (mode === "answer") glass.lenses.open("answer", { x: 90, y: 14 }); }, mode);
         await frames(p.page, 2);
         await p.page.evaluate(() => new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(go))));
@@ -248,6 +249,10 @@ test("the controls", async (t) => {
         if (mode === "start") {                             // the chip follows the size of the window
           const [z, fit] = await p.page.evaluate(() => [glass.camera.z, glass.camera.fit]);
           assert.ok(z > 0.9 * fit && z < 1.1 * fit, `${where}: the chip has ${(z / fit).toFixed(2)} of the size that fits`);
+          for (const pixel of [[1, 1], [78, 1], [126, 1]]) {
+            const words = await p.page.evaluate((pixel) => { const { ring } = glass.real; ring.choose(pixel); const { left, top, right, bottom } = ring.words.getBoundingClientRect(); ring.button.blur(); return [left, top, right, bottom]; }, pixel);
+            assert.ok(words[0] >= 0 && words[1] >= 0 && words[2] <= width && words[3] <= height, `${where}: the question about pixel ${pixel} is cut: ${words}`);
+          }
         }
         const panel = mode === "panel" || mode === "answer" ? list.find((c) => c.name === "panel") : null;
         for (const c of list) assert.ok(c.x0 >= -1 && c.y0 >= -1 && c.x1 <= width + 1 && c.y1 <= height + 1, `${where}: ${JSON.stringify(c)} is cut`);

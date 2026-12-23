@@ -1,0 +1,11 @@
+/* The switch "Compute every transistor" in the panel "What is real here", and the way back beside the clock, see src/alone-switch.js. */
+.alone { margin: 16px 0 4px; }
+.alone .switch { display: flex; align-items: center; gap: 11px; min-height: 32px; padding: 0; font-weight: 600; color: var(--ink); }
+.alone .switch i { position: relative; flex: none; width: 34px; height: 18px; border: 1px solid var(--ink3); border-radius: 9px; transition: border-color .2s; }
+.alone .switch i::before { content: ""; position: absolute; left: 3px; top: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink2); transition: transform .2s, background .2s; }
+.alone .switch[aria-checked="true"] i { border-color: var(--amber); }
+.alone .switch[aria-checked="true"] i::before { transform: translateX(16px); background: var(--amber); }
+.alone .switch:hover i { border-color: var(--ink); }
+.prose .alone p { margin: 4px 0 11px; }
+#gates { min-height: 24px; margin-left: 6px; font-size: 14px; font-weight: 500; color: var(--amber); pointer-events: auto; }
+@media (min-width: 861px) and (max-width: 1180px) { #gates { display: block; margin: 2px 0 0; } }      /* else it would lie under the buttons of time */

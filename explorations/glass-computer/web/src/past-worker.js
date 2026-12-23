@@ -19,12 +19,14 @@ import { momentOf } from "../../why/moment.mjs";
 import { checkStep, explainPixel, explainVariable, screenOf } from "../../why/why.mjs";
 import { Circuit } from "../../why/wires.mjs";
 import { Worlds } from "../../why/worlds.mjs";
+import { BrokenWorlds } from "./broken.js";
 
 const FLIPFLOPS = ["pc", "time", "toneP", "toneC", "spk", "k1", "k2", "halted", "fault"];      // the words of g_state in engine G
 const STORIES_KEPT = 40;
 const WORK = 40;                                 // milliseconds of work before the worker looks at its messages again
 
 let image = null, chipParts = null, chip = null; // the program; what the circuit is made of; the circuit, when it was first needed
+let forced = null;                               // engine G for a broken chip: { module, table }, when it was first needed
 let history = null;                              // the record of the present run
 let players = [];                                // [[cycle, name], ...]: who has the keys from this cycle on
 const compared = { cycles: 0, times: 0, differences: 0, first: null };
@@ -38,6 +40,19 @@ const gate = new MessageChannel(), waiting = [];
 gate.port1.onmessage = () => waiting.shift()();
 /** Lets messages in that have come meanwhile. */
 const breathe = () => new Promise((go) => { waiting.push(go); gate.port2.postMessage(0); });
+/** Goes through the steps of a generator and lets messages in between. Returns what the generator returns, or null
+ *  when the answer is no longer wanted. */
+async function inPieces(steps, isWanted, onStep = () => {}) {
+  let step, last = performance.now();
+  while (!(step = steps.next()).done) {
+    if (performance.now() - last < WORK) continue;
+    onStep(step.value);
+    await breathe();
+    if (!isWanted()) return null;
+    last = performance.now();
+  }
+  return step.value;
+}
 
 const who = (press) => players.findLast(([cycle]) => cycle <= press.down)?.[1] ?? "you";
 /** A machine as plain data, with everything that engine G needs to go on from there. */
@@ -157,31 +172,31 @@ const answer = {
   // ---- the screen by cause
 
   /** progress: { done, total, owner }. The most recent presses come first. */
-  async causes({ id, cycle }, progress) {
-    const steps = causeSteps(history, cycle);
-    let step, last = performance.now();
-    while (!(step = steps.next()).done) {
-      if (performance.now() - last < WORK) continue;
-      const { done, total, owner } = step.value;
-      progress({ done, total, owner: owner.slice() });
-      await breathe();
-      if (cancelled.has(id)) return null;
-      last = performance.now();
-    }
-    return step.value;
+  causes({ id, cycle }, progress) {
+    return inPieces(causeSteps(history, cycle), () => !cancelled.has(id), ({ done, total, owner }) => progress({ done, total, owner: owner.slice() }));
   },
 
   // ---- two worlds
 
-  /** change: { press, instead } with an entry of presses, or null for instead. Returns what
-   *  can be said at once; the rest comes with `firsts`, `curve` and `reunion`. */
+  /** Engine G for a broken chip: the bytes of gates_forced.wasm, and gates_forced.json. Comes before the first split that needs it. */
+  forced({ wasm, table }) { forced = { module: new WebAssembly.Module(wasm), table }; },
+  /** change: { press, instead } with an entry of presses, or null for instead. Or { net, value, from },
+   *  see broken.js. Returns what can be said at once; the rest comes with `firsts`, `curve` and `reunion`. */
   split({ id, change }) {
-    const worlds = new Worlds(history, change, theChip());
+    const worlds = change.press ? new Worlds(history, change, theChip()) : new BrokenWorlds(history, change, forced);
     splits.set(id, { worlds, both: null });
     return { id, from: worlds.from, until: history.cycle, change };
   },
-  firsts({ split }) { return find(splits, split, "split").worlds.firsts(); },
-  curve({ split, origin }) { return find(splits, split, "split").worlds.curve(origin); },
+  // A broken chip has to go through all of the record, which can take seconds.
+  async firsts({ id, split }) {
+    const { worlds } = find(splits, split, "split"), isWanted = () => splits.has(split) && !cancelled.has(id);
+    if (worlds.steps) await inPieces(worlds.steps(), isWanted);
+    return isWanted() ? worlds.firsts() : null;
+  },
+  curve({ id, split, origin }) {
+    const { worlds } = find(splits, split, "split");
+    return worlds.curveSteps ? inPieces(worlds.curveSteps(origin), () => splits.has(split) && !cancelled.has(id)) : worlds.curve(origin);
+  },
   reunion({ split }) { return find(splits, split, "split").worlds.reunion(); },
   tick({ split, cycle }) { return find(splits, split, "split").worlds.tick(cycle); },
   /** Both worlds in the state before a cycle, for two engines G on the page, with the key

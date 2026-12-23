@@ -1,6 +1,6 @@
 // Puts the parts together and runs the loop: camera, machine, picture, labels, controls.
 import { loadAll, loadTransistors } from "./data.js";
-import { startGates, WaveEngine } from "./engine.js";
+import { CLOCK, startGates, WaveEngine } from "./engine.js";
 import { Machine } from "./sim.js";
 import { Demo } from "./demo.js";
 import { Camera } from "./camera.js";
@@ -24,6 +24,7 @@ import { installCauses } from "./causes.js";
 import { installWorlds } from "./worlds.js";
 import { installStrip } from "./strip.js";
 import { installReal } from "./real.js";
+import { installAlone } from "./alone-switch.js";
 
 const IDLE = 30;                                   // seconds without a key after which the autopilot goes on
 const DOUBLE_ZOOM = 4;                             // a double click comes closer by this factor
@@ -282,7 +283,7 @@ function frame(dt) {
   document.body.classList.toggle("close", z > 1.3 * camera.viewOf(places.screen, 0).z);      // too close to play
   ui.showWhere(inspector.path(dive.at ?? camera).map(([name, place]) => [name, () => go(place)]));
   ui.update({ z, minZ: camera.minZ, maxZ: camera.maxZ, scale: machine.scale, rate: machine.rate, auto: ownRate === null, paused: machine.paused, stopped: machine.engine.state.halted !== 0, behind: past.now - travel.cycle });
-  speaker.follow(machine.engine.state.tone, machine.paused ? 0 : machine.rate);
+  speaker.follow(machine.engine.state.tone, machine.paused ? 0 : machine.scale * CLOCK);
 }
 
 /** Fewer pixels when the graphics card cannot keep up. */
@@ -308,7 +309,7 @@ function loop(now) {
  *  is kept as page[name], and its frame(dt), if there is one, is called for every picture. */
 const page = { data, chip, program, machine, past, travel, demo, camera, renderer, places, words, labels, inspector, marks, lenses, ui, speaker, dive, taps, go, show, viewOf, pin, home, calm };
 const parts = [];
-for (const [name, install] of Object.entries({ strip: installStrip, answers: installAnswers, causes: installCauses, worlds: installWorlds, real: installReal })) parts.push(page[name] = install(page) ?? {});
+for (const [name, install] of Object.entries({ strip: installStrip, answers: installAnswers, causes: installCauses, worlds: installWorlds, alone: installAlone, real: installReal })) parts.push(page[name] = install(page) ?? {});
 
 // For the tests, and for looking around in the console.
 globalThis.glass = { ...page, data, machine, demo, camera, renderer, labels, inspector, places, words, ui, speaker, dive, go, pin, frame, loadProgram, speed: ui.actions.speed, get ownRate() { return ownRate; } };

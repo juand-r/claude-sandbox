@@ -20,7 +20,7 @@ if (existsSync(`${ROOT}build/chip.json`)) {
   numbers.DieSize = `${mm(die.w)} by ${mm(die.h)}`;
   numbers.NLayers = String(layers.length);
 }
-const amount = Object.fromEntries(json("results/checks.json").checks.map((c) => [c.id, c.amount]));
+const checks = json("results/checks.json").checks, amount = Object.fromEntries(checks.map((c) => [c.id, c.amount]));
 numbers.NRects = amount["design-rules"] ? thousands(amount["design-rules"]) : "\\todo{rectangles}";      // not known before check.mjs has run
 numbers.NFets = amount["drawing-circuit"] ? thousands(amount["drawing-circuit"]) : "\\todo{transistors}";
 if (existsSync(`${ROOT}results/speed.json`)) {
@@ -30,3 +30,7 @@ if (existsSync(`${ROOT}results/speed.json`)) {
 }
 writeFileSync(`${ROOT}docs/report/numbers.tex`, `% Made by docs/report/numbers.mjs. Do not edit.\n${Object.entries(numbers).map(([name, n]) => `\\newcommand{\\${name}}{${n}}`).join("\n")}\n`);
 console.log(numbers);
+
+// The table of all checks: what was compared, and how much of it.
+const rows = checks.map((c) => `${c.title} & ${c.text} & ${c.amount ? thousands(c.amount) : "\\todo{open}"} ${c.unit} \\\\`);
+writeFileSync(`${ROOT}docs/report/checks.tex`, `% Made by docs/report/numbers.mjs. Do not edit.\n\\newcommand{\\CheckRows}{%\n${rows.join("\n\\addlinespace\n")}}\n`);

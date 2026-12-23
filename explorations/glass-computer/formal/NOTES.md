@@ -40,7 +40,7 @@ Places where the contract leaves something open, and how it was read:
 
 ### First results
 
-05:10 UTC. All of `theorem.v` proved by cadical in half a minute, without splitting anything
+Before 04:54 UTC. All of `theorem.v` proved by cadical in half a minute, without splitting anything
 into cases. ABC (`iprove`), a second prover with its own encoding, agrees on the second half
 of the cycle in 41 s.
 

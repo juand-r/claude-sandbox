@@ -36,3 +36,4 @@ body.beside #legend { display: none; }
   #legend .state { display: inline-block; }
   body[data-lens=causes] :is(#intro, #tools) { display: none; }
 }
+@media (max-height: 400px) and (min-aspect-ratio: 11/10) { body[data-lens=causes] #bar { display: none; } }

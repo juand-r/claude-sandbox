@@ -11,6 +11,9 @@
 // list of timed events, and they are played one after the other. The time after
 // the wave, when the chip only waits for the next clock edge, is left out.
 //
+// Engine T can also run the chip at speed, alone and in a worker, see alone.js. Then engine G only holds what
+// is shown.
+//
 // Standing: the chip shows one cycle at its end, with every wire settled. `engine.shown` is
 // its number. Either its result is stored already (after a run), or not yet (after show()).
 //
@@ -42,7 +45,7 @@ const UNKNOWN = 2;                        // value of a net in engine T that is 
 
 export class Machine {
   constructor(chip, engine, program) {
-    Object.assign(this, { chip, engine, program, rate: CLOCK, debt: 0, waves: null, wave: null, stepping: false, scale: 1, recorded: null, hand: null });
+    Object.assign(this, { chip, engine, program, rate: CLOCK, debt: 0, waves: null, wave: null, stepping: false, scale: 1, recorded: null, hand: null, alone: null, stopAt: null });
     this.stands = false;                        // see `paused`
     this.byHand = false;                        // true: somebody else runs the engine (worlds.js), so the page shows what is on its wires and plays nothing
     this.synced = false;                        // does engine T stand where engine G stands?
@@ -112,18 +115,20 @@ export class Machine {
 
   /** Somebody presses or releases keys. bits: all that are down now. */
   setKeys(bits) {
-    this.past?.keys(this.engine.cycle, bits);
-    this.pads(bits);
+    if (!this.alone?.isRunning) this.past?.keys(this.engine.cycle, bits);
+    this.pads(bits, true);
   }
-  /** Puts the keys on the pads of the chip, without a note in the record. */
-  pads(bits) {
+  /** Puts the keys on the pads of the chip, without a note in the record. isNews: engine T shall say when it has done it. */
+  pads(bits, isNews = false) {
     this.keys = bits;
     this.engine.setKeys(bits);
     this.waves?.setKeys(bits);
+    if (this.alone?.isRunning) this.alone.keys(bits, isNews);
   }
   /** Shows another moment: a state from engine.snapshot() or from the past (past.js). done: the cycle that
    *  begins there is carried out, so that its instruction is shown together with its result. */
   show(state, done = false) {
+    this.alone?.stop();
     this.engine.put(state);
     if (done) this.engine.run(1);
     this.pads(state.keys);
@@ -132,7 +137,7 @@ export class Machine {
   }
   /** Nothing of what was shown last goes on. */
   forget() {
-    this.wave = null;
+    this.wave = this.stopAt = null;
     this.synced = this.stepping = false;
     this.debt = this.quiet = 0;
     this.jumped = true;
@@ -144,8 +149,9 @@ export class Machine {
    *  played again (travel.js). */
   get paused() { return this.stands; }
   set paused(on) {
-    if (on && !this.stands && this.rate >= WHOLE_PICTURES) this.rest();
+    if (on && !this.stands) if (this.alone?.isRunning) this.alone.stop(); else if (this.rate >= WHOLE_PICTURES) this.rest();
     this.stands = on;
+    this.stopAt = null;
     if (!on) this.stepping = false;
   }
   /** On to the moment at which the program sleeps, at most a tick. */
@@ -176,6 +182,10 @@ export class Machine {
     }
     return true;
   }
+  /** Runs on to a cycle, and stands there. */
+  runTo(cycle) {
+    if (this.alone?.rules && !this.slow) { this.stands = false; this.stopAt = cycle; } else this.go(cycle - this.engine.cycle);
+  }
   /** Cycles until the one with the tick is the next: so long a machine that sleeps goes on sleeping. */
   get untilTick() { return TICK - 1 - (this.engine.state.time % TICK); }
   /** Goes on, without showing it, so far that the next cycle played in slow motion is one
@@ -194,6 +204,7 @@ export class Machine {
   }
   /** Another program, or the same one from the start. player: who has the keys, see past.js. */
   restart(program = this.program, player = "you") {
+    this.alone?.stop();
     this.past?.powerUp(player, program === this.program ? null : program);
     this.program = program;
     this.engine.load(program);
@@ -205,11 +216,12 @@ export class Machine {
   /** Run dt seconds of the viewer's time. */
   advance(dt) {
     if (!this.paused) this.byHand = false;
+    if (this.slow || !this.alone?.rules) this.alone?.stop();
     if (this.slow) this.play(dt);
     else {
       this.wave = null;
       this.synced = false;
-      this.runFast(dt);
+      if (this.alone?.rules) this.runAlone(dt); else this.runFast(dt);
     }
     this.pack();
   }
@@ -217,7 +229,7 @@ export class Machine {
   // -- fast ------------------------------------------------------------------------
 
   runFast(dt) {
-    const { engine, ones, netWord, netBit, lineSum, before, switched, still } = this, words = engine.words, stall = engine.busWord.stall;
+    const { engine, before, switched, still } = this, words = engine.words, stall = engine.busWord.stall;
     let left = 0;                               // clock cycles that may still run in this frame
     if (this.stepping) {
       this.carryOut();
@@ -225,9 +237,8 @@ export class Machine {
       this.heldFor = HOLD;
     } else if (!this.stands) left = this.debt + dt * this.rate;
     this.scale = this.rate / CLOCK;
-    // Below real time nobody wants to wait for a chip that sleeps: its cycles pass faster.
-    const nap = Math.min(1, this.rate / SLEEP_PACE);
-    ones.fill(0); lineSum.fill(0); switched.fill(0);
+    const { nap } = this;
+    this.beginSamples();
     let points = 0, awake = 0, stride = FIRST_STRIDE, cost = 1;
     do {
       const asleep = words[stall] & 1;
@@ -242,20 +253,61 @@ export class Machine {
         left -= this.run(1);
         for (let w = 0; w < words.length; w++) switched[w] = words[w] ^ before[w];
       }
-      if (points++ < SAMPLES) {
-        for (let i = 0; i < netWord.length; i++) ones[i] += (words[netWord[i]] >>> netBit[i]) & 1;
-        this.countLines();
-      }
+      if (points++ < SAMPLES) this.sample();
       // Not the first sample: that is always the instruction that slept.
       if (!(words[stall] & 1) && this.heldFor >= HOLD && points % 5 === 4) { this.held.set(words); this.heldFor = 0; }
       cost = words[stall] & 1 ? nap : 1;
     } while (left >= cost && !engine.state.halted);
     if (words[stall] & 1) { still.set(engine.ram); this.stillAt = engine.cycle; }
     this.debt = this.stands || engine.state.halted ? 0 : left;
-    points = Math.min(points, SAMPLES);
+    const isWhole = this.rate >= WHOLE_PICTURES && !this.stands && engine.cycle - this.stillAt < LONGEST_WORK;
+    this.followSamples(dt, Math.min(points, SAMPLES), isWhole ? still : engine.ram);
+  }
+  /** What a cycle counts in which the chip sleeps. Below real time nobody wants to wait for that: these cycles pass faster. */
+  get nap() { return Math.min(1, this.rate / SLEEP_PACE); }
+
+  /** The same with engine T, which computes in a worker of its own, see alone.js. What it has done since the last
+   *  picture comes as a few reports. The picture memory is shown as it is: the work of a tick can take long. */
+  runAlone(dt) {
+    const { engine, alone, before, switched, rate, nap, recorded } = this, { words } = engine, { isRunning } = alone;
+    let points = 0;
+    this.beginSamples();
+    if (!this.stands) {
+      for (const report of alone.take()) {
+        for (const [cycle, bits] of report.keys) this.past?.keys(cycle, bits);
+        before.set(words);
+        engine.adopt(report);
+        for (let w = 0; w < words.length; w++) switched[w] |= words[w] ^ before[w];
+        this.sample();
+        points++;
+        if (this.awake && this.heldFor >= HOLD) { this.held.set(words); this.heldFor = 0; }
+        if (report.found || engine.cycle === this.stopAt) this.stand();
+      }
+      if (isRunning) { this.recorded?.proceed(); this.hand?.proceed(); }
+      else if (engine.shown === engine.cycle) this.go(1);                   // engine T takes over at the end of a cycle
+      if (this.stepping && this.recorded !== recorded) this.stand();        // a replay has come to the present
+      const until = Math.min(this.stopAt ?? Infinity, engine.cycle + Math.min(this.recorded?.room() ?? Infinity, this.hand?.room() ?? Infinity));
+      if (!this.stands) alone.goOn({ until, rate, nap, toNext: this.stepping });
+    }
+    if (!points) this.sample();
+    this.debt = 0;
+    this.scale = Math.min(rate, alone.speed ?? rate) / CLOCK;
+    this.followSamples(dt, Math.max(1, points), engine.ram);
+  }
+
+  beginSamples() { this.ones.fill(0); this.lineSum.fill(0); this.switched.fill(0); }
+  /** Looks at every net once. */
+  sample() {
+    const { ones, netWord, netBit, engine: { words } } = this;
+    for (let i = 0; i < netWord.length; i++) ones[i] += (words[netWord[i]] >>> netBit[i]) & 1;
+    this.countLines();
+  }
+  /** The brightness follows the average of the samples. ram: what the memories show. */
+  followSamples(dt, points, ram) {
+    const { engine, ones, netWord, netBit, switched, level, spark, netId } = this;
     this.heldFor += dt;
-    if (this.heldFor > 2 * HOLD || this.stands) this.held.set(words);        // asleep for long
-    const follow = 1 - Math.exp(-dt / SETTLE), fade = Math.exp(-dt / GLINT), { level, spark, netId } = this;
+    if (this.heldFor > 2 * HOLD || this.stands) this.held.set(engine.words);        // asleep for long
+    const follow = 1 - Math.exp(-dt / SETTLE), fade = Math.exp(-dt / GLINT);
     for (let i = 0; i < netId.length; i++) {
       const id = netId[i];
       level[id] += (ones[i] / points - level[id]) * follow;
@@ -268,18 +320,17 @@ export class Machine {
       spark[id] *= fade;
     }
     for (const id of inside) { level[id] -= level[id] * follow; spark[id] *= fade; }       // engine G knows nothing about them
-    const isWhole = this.rate >= WHOLE_PICTURES && !this.stands && engine.cycle - this.stillAt < LONGEST_WORK;
-    this.followMemory(dt, points, isWhole ? still : engine.ram);
+    this.followMemory(dt, points, ram);
   }
 
-  /** On to the end of the next cycle in which an instruction is carried out. */
+  /** Runs on to the end of the next cycle in which an instruction is carried out. */
   carryOut() {
     const { engine, recorded } = this;
     if (engine.shown === engine.cycle && !this.go(1)) return;        // the one that stands on the wires already
     do if (!this.go(this.awake ? 1 : this.untilTick + 1)) return; while (!this.awake && this.recorded === recorded);
   }
   /** Stands here, wherever that is. */
-  stand() { this.stepping = false; this.stands = true; }
+  stand() { this.alone?.stop(); this.stepping = false; this.stands = true; this.stopAt = null; }
 
   /** Row and column lines of the memory that is read in this cycle. */
   countLines() {

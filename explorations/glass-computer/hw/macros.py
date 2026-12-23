@@ -8,7 +8,9 @@ with this file), and the simulators use the behaviour described here.
 Conventions
   row line r[i]     high when row i is selected
   address lines     at[k] is address bit k, ac[k] its complement; both are
-                    held low while the block is disabled
+                    held low while the block is disabled. (For the RAM only in cycles
+                    that do not use it. In the first half of a load or store, dis alone
+                    keeps its rows shut; formal/blocks.py shows that this is enough.)
   dis               high when the block is disabled
 """
 from cells import Fet, VDD, GND, LG, W_DRIVE, W_ACCESS, W_LOAD, L_LOAD, WN, WP, storage_pair

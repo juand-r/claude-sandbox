@@ -16,7 +16,9 @@ const SET_OUT = 0.3;                             // share of a move after which 
 const ARRIVE = 0.62;                             // share of a move after which the words appear
 const PARTS = 14;                                // steps in which the light runs through the wires of one clock cycle, at most
 const BRIGHT = 200;                              // wires; more of them at once are shown weaker, or they flood the picture
-const TRAIL = [[300, 0.2], [100, 0.34], [30, 0.5], [0, 0.8]];      // how strongly the wires stay lit that were passed together with at least so many others: many are only a hint, a single one is a line
+/** How strongly the wires stay lit that were passed together with at least so many others: many are only a
+ *  hint, a single one is a line. The last number holds in the last picture, where many melt into one. */
+const TRAIL = [[300, 0.2, 0.09], [100, 0.34, 0.16], [30, 0.5, 0.3], [0, 0.8, 0.8]];
 const EDGE = 0.04;                               // share of the wires of a station that may lie outside its view, on each side
 const GAP = 26, RIM = 18;                        // pixels between a thing and its words, and between the words and the edge
 const RING = 10;                                 // pixels; the radius of the ring around a thing that is smaller than that
@@ -152,7 +154,8 @@ export class Flight {
     const { rect, view } = this.viewOf(s), move = calm.matches ? 0 : this.moveTo(view) / pace, stay = this.stayAt(s) / pace, isLast = s.kind === "whole";
     this.light(k, trail);
     // The state before the last clock cycle of the station; its wires are those of that cycle.
-    const cycle = (s.sum ?? s.links.at(-1) ?? s.step)?.cycle;
+    // In the last picture the pixel has been painted.
+    const cycle = isLast ? cycleOf(this.stations[k - 1]) + 1 : cycleOf(s);
     if (cycle !== undefined) await travel.to(cycle);
     if (isOver()) return false;
     const flight = page.show(() => this.viewOf(s).view, { seconds: move, ease: this.easeInto(view, move, stay) });
@@ -170,7 +173,7 @@ export class Flight {
     if (isLast) {
       if (!await wait(ONCE_MORE)) return false;
       marks.clear("way");
-      this.trail(passedBefore(k, this.stations), 1);
+      this.trail(passedBefore(k, this.stations), true);
       return wait(stay - ONCE_MORE);
     }
     page.show(() => { const { view } = this.viewOf(s); return { ...view, z: view.z * CREEP }; }, { seconds: stay, ease: (t) => 1 - (1 - t) ** FADE });
@@ -189,16 +192,16 @@ export class Flight {
     const { marks } = this.page, s = this.stations[k], passed = trail ? passedBefore(k, this.stations) : [];
     if (s.sum) passed.push(...s.links.filter((link) => link !== s.sum));
     for (const name of ["way", "bus", "pad"]) marks.clear(name);
-    this.trail(passed, s.kind === "whole" ? FAINT : 1);
+    this.trail(passed, s.kind === "whole", s.kind === "whole" ? FAINT : 1);
     if (s.kind === "pad") marks.set("pad", { colour: HAPPENED, pads: [s.place.pad] });
     if (s.kind === "call") marks.set("row", { colour: HAPPENED, rows: [s.at], strength: 0.8 }); else marks.clear("row");
   }
 
-  trail(passed, share) {
+  trail(passed, isWhole, share = 1) {
     const { marks } = this.page;
-    TRAIL.forEach(([least, strength], i) => {
+    TRAIL.forEach(([least, near, far], i) => {
       const nets = passed.filter(({ nets }) => nets.length >= least && nets.length < (TRAIL[i - 1]?.[0] ?? Infinity)).flatMap((link) => link.nets);
-      if (nets.length) marks.set(`passed${i}`, { colour: HAPPENED, ...marks.numbersOf([...new Set(nets)]), strength: share * strength }); else marks.clear(`passed${i}`);
+      if (nets.length) marks.set(`passed${i}`, { colour: HAPPENED, ...marks.numbersOf([...new Set(nets)]), strength: share * (isWhole ? far : near) }); else marks.clear(`passed${i}`);
     });
   }
 
@@ -257,6 +260,7 @@ export class Flight {
   }
 }
 
+const cycleOf = ({ sum, links, step }) => (sum ?? links.at(-1) ?? step)?.cycle;
 const passedBefore = (k, stations) => stations.slice(0, k).flatMap(({ links }) => links);
 const join = (boxes) => boxes.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
 const strengthOf = ({ links }) => clamp(Math.sqrt(BRIGHT / Math.max(1, ...links.map(({ nets }) => nets.length))), 0.35, 1);

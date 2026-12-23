@@ -124,7 +124,7 @@ export class AnswerPanel {
     if (!test) return;                           // the visitor looks at other steps meanwhile
     test.classList.remove("waiting");
     test.classList.add(result.outcome.replace(/ /g, "-"));
-    test.replaceChildren(...prose(result.text.replace(/\d+(?= other pixels)/, (n) => count(+n))));
+    test.replaceChildren(...prose(result.text.replace(/\d+(?= (?:other )?pixels)/, (n) => count(+n))));
   }
 
   /** The instructions of the step that is visited. show(instruction): one of them has been chosen. */

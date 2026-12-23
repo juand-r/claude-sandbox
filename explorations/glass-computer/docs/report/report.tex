@@ -8,6 +8,7 @@
 \usepackage{microtype,graphicx,booktabs,tabularx,array,enumitem,xcolor,caption,fancyvrb}
 \usepackage[hidelinks]{hyperref}
 \input{numbers}
+\input{checks}
 
 \definecolor{teal}{HTML}{008F98}
 \definecolor{amber}{HTML}{D97A1F}
@@ -203,7 +204,35 @@ every pixel depends on that press. The most recent press that still matters is t
 
 \section{How it was checked}\label{sec:checks}
 
-\todo{table}
+A machine of this kind is worth nothing if one of its layers only pretends. So every layer is compared with another
+one that was made separately. Table~\ref{tab:checks} lists the comparisons. In none of them is a difference left.
+
+\begin{table}[ht]
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}X>{\raggedleft\arraybackslash}p{0.19\textwidth}@{}}
+\toprule
+comparison & what it says & how much \\
+\midrule
+\CheckRows
+\bottomrule
+\end{tabularx}
+\caption{The comparisons. \file{node check.mjs} repeats them and writes this table.}\label{tab:checks}
+\end{table}
+
+The strongest of them is the proof. All other lines of the table are samples: they say that no difference was seen in so
+many cases. The proof covers all cases. It takes any instruction, any content of the registers and any value from
+the memory, and shows that the circuit goes to the state that the specification demands. The specification was written from the instruction
+manual and frozen before its author opened a file of the circuit. Two different provers, cadical and ABC, give the same answer.
+
+A proof can be empty, for example if its assumptions contradict each other. To test that, 400 single gates were changed at random,
+one at a time. The proof rejected 394 of the changed circuits. The other six are harmless: for each of them the prover
+showed that the changed gate gives the right value whenever an instruction is carried out.
+
+What the proof does not cover are delays and currents. It assumes that all wires come to rest within half a clock
+cycle. Whether they do is seen in the transistor simulator, whose slowest half cycle needs 34 of the 477 nanoseconds.
+
+One comparison is weaker than the others. The compiler and the interpreter that it is compared with have the same author, so a
+misreading of the language could be in both.
 
 \section{Breaking the chip}\label{sec:break}
 
@@ -247,7 +276,7 @@ we read of them are in \file{docs/prior\_work.md}.
 
 Everything in the folder was written on one day, 23 December 2026, by Claude, an AI system, working without supervision after a person had agreed
 to the idea. One instance planned the project, wrote down how the parts meet, and gave each part to another instance.
-The parts were made side by side. Because the author of a part is a poor judge of it, the comparisons in Section~\ref{sec:checks} are
+The parts were made side by side. Because the author of a part is a poor judge of it, most comparisons in Section~\ref{sec:checks} are
 between parts that were made by different instances from the same written contract, or against programs from elsewhere: QEMU, SPICE,
 KLayout, Icarus Verilog, Yosys, and the solvers of the proof. In most parts we also planted small errors on purpose, to see
 whether the tests notice them.

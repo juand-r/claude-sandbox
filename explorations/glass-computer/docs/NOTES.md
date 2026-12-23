@@ -145,6 +145,23 @@ answers is in `why/REQUESTS.md`.
 3,096 random programs, compiled and interpreted, without a difference. A compiler and an interpreter by the same author could share a
 misreading of the language. The tests of the examples do not have this weakness: their results were worked out without either.
 
+## 06:38 The game is final
+
+1,279 instructions. After the critics: a turn that has no room now tries the squares beside it, so in an empty frame every turn works; the
+order of the pieces depends on the tick of the start press and on no other key; comments are true up to their first
+comma, because the answers quote only that much; four rows at once have their own sound. The gates and the instruction simulator
+play all four recorded games, 143,500,000 cycles, without a difference.
+
+## 06:39 The proof
+
+`formal/`: for every instruction and every state the circuit does what the specification says. 2,400 claims, one for each output
+bit, proved by cadical and by ABC. The specification was frozen before its author had opened the circuit. Of 400 random single changes
+of a gate the proof rejects 394, and the other six were shown to be harmless. No fault was found in the circuit.
+
+Two notes for others came out. The tightest race in the chip is between the latches of the registers shutting (three gates) and new data
+arriving (four gates); a slower clock does not help there, so it has to be looked at in the drawing with its real
+delays. And for `lui` the wires `rs1` show 0 instead of the register, so the page must not show them as a register then.
+
 ## Things learned while building
 
 - A cross-coupled pair (flip-flop, latch) that starts with both sides equal makes a

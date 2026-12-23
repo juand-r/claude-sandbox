@@ -192,6 +192,20 @@ test("an answer, from the click to the end", async (t) => {
     assert.match(answer, /^(Because|The) /);
   });
 
+  await t.test("a click on a single memory cell asks the same", async () => {
+    for (const [place, heading] of [[{ variable: "row" }, /^Why is row \d+\?$/], [{ pixel: [pixel.x, pixel.y] }, /^Why is this pixel (dark|teal|amber|white)\?$/]]) {
+      await page.keyboard.press("Escape");
+      const at = await page.evaluate((place) => {      // the camera is there at once, so near that single cells can be meant
+        const { camera, places } = glass, [x0, y0, x1, y1] = places.resolve(place);
+        glass.lenses.close(); camera.stop(); Object.assign(camera, { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: 2.5 }); glass.frame(0.01);
+        return camera.toScreen(x0 + (x1 - x0) * 0.4, (y0 + y1) / 2);
+      }, place);
+      await page.mouse.click(...at);
+      await page.waitForFunction(() => glass.lenses.current === "answer" && glass.answers.story);
+      assert.match(await page.locator("#panel h2").innerText(), heading);
+    }
+  });
+
   assert.deepEqual(p.errors, []);
 });
 

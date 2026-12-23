@@ -248,7 +248,7 @@ export class Inspector {
         value: () => ["dark", "teal", "amber", "white"][bitOf(teal) + 2 * bitOf(teal + 1)] });
     }
     const v = places.variableAt(address);
-    if (z >= CELL_ZOOM) return this.thing(`cell ${column} ${row}`, `Memory cell, bit ${column & 7} of byte ${hex(address)}`, `Six transistors that keep one bit.${v ? ` It belongs to ${v.global.name}.` : ""}`, { outline: [places.arrayCell(a, column, row)], value: () => `bit = ${bitOf(column)}`, actions: [["Go closer", { ram: address, bit: column & 7 }]] });
+    if (z >= CELL_ZOOM) return this.thing(`cell ${column} ${row}`, `Memory cell, bit ${column & 7} of byte ${hex(address)}`, `Six transistors that keep one bit.${v ? ` It belongs to ${v.global.name}.` : ""}`, { outline: [places.arrayCell(a, column, row)], value: () => `bit = ${bitOf(column)}`, place: v ? { variable: v.global.name, index: v.index } : null, actions: [["Go closer", { ram: address, bit: column & 7 }]] });
     if (!v) return this.thing(`stack ${row}`, "Stack", "Room for numbers that a function puts aside while it calls another one.", { outline: [places.ramBits(address & ~3, 0, 32)], value: () => number(machine.engine.ram[(address - RAM_BASE) >> 2]) });
     const { global: g, index } = v, name = g.count > 1 ? `${g.name}[${index}]` : g.name;
     return this.thing(`variable ${name}`, name, g.doc ? sentence(g.doc) : `A variable of the program, declared in line ${g.line}.`, { outline: g.count > 1 ? places.variable(g.name, index) : places.variable(g.name), value: () => `= ${number(this.readVariable(g, index))}`, place: { variable: g.name, index } });

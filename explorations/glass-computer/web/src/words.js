@@ -55,8 +55,8 @@ export function decode(ir) {
   return { kind, rd, rs1, rs2, f3, f7, imm, sleep: ir >>> 0 === 0x10500073, alt: !!(ir & 0x40000000) };
 }
 
-const LOAD_SIZE = { 0: "a byte", 1: "a halfword", 2: "a word", 4: "a byte", 5: "a halfword" };
-const BRANCH = { 0: "are equal", 1: "differ", 4: "first is smaller", 5: "first is not smaller", 6: "first is smaller", 7: "first is not smaller" };
+const LOAD_SIZE = { 0: "a byte", 1: "a half word", 2: "a word", 4: "a byte", 5: "a half word" };
+const BRANCH = { 0: "equals", 1: "differs from", 4: "is less than", 5: "is not less than", 6: "is less than", 7: "is not less than" }, UNSIGNED = 6;
 
 /** One sentence about what an instruction does. */
 export function explainInstruction(ir, index = 0) {
@@ -74,7 +74,7 @@ export function explainInstruction(ir, index = 0) {
         `Exclusive or of ${a} and ${b} into ${to}.`, `Shifts ${a} right by ${b} places into ${to}.`, `Or of ${a} and ${b} into ${to}.`, `And of ${a} and ${b} into ${to}.`][d.f3];
     case "load": return `Reads ${LOAD_SIZE[d.f3] ?? "data"} from memory at ${at} into ${to}.`;
     case "store": return `Writes ${LOAD_SIZE[d.f3] ?? "data"} from ${b} to memory at ${at}.`;
-    case "branch": return `Jumps to instruction ${index + d.imm / 4} if ${a} and ${b} ${d.f3 < 2 ? BRANCH[d.f3] : `compare so: ${BRANCH[d.f3]}`}.`;
+    case "branch": return `Jumps to instruction ${index + d.imm / 4} if ${a} ${BRANCH[d.f3]} ${b}${d.f3 >= UNSIGNED ? " (without sign)" : ""}.`;
     case "jal": return d.rd ? `Calls the function at instruction ${index + d.imm / 4} and remembers where to come back.` : `Goes to instruction ${index + d.imm / 4}.`;
     case "jalr": return d.rd === 0 && d.rs1 === 1 ? "Goes back to where this function was called." : `Goes to ${at}.`;
     case "lui": return `Puts ${hex(d.imm, 8)} into ${to}.`;

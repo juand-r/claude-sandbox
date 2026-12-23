@@ -203,8 +203,8 @@ export function installAnswers(page) {
   /** A pixel, or a variable in the working memory. */
   function subjectOf(thing) {
     if (!thing) return null;
-    if (thing.pixel) return { x: thing.pixel[0], y: thing.pixel[1] };
-    const { variable, index } = thing.place ?? {};
+    const { pixel, variable, index } = thing.place ?? {};
+    if (pixel) return { x: pixel[0], y: pixel[1] };
     return variable ? { name: variable, index: places.globalByName.get(variable).array ? index : null } : null;
   }
   /** The number that a variable has at the moment. */

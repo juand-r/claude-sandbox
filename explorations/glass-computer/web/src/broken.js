@@ -5,6 +5,8 @@
 //   worlds.firsts()       what differs first, as in why/worlds.mjs, and how it ended
 //   worlds.curve(origin)  how much differs, at moments that are evenly spaced on a logarithmic clock
 //   worlds.at(cycle)      both worlds in the state before a cycle
+//   worlds.steps()        the work behind firsts(), which can take seconds, and
+//   worlds.curveSteps(origin)   that behind curve(), both in small pieces, as generators
 //
 //   net             a number of build/netlist.json
 //   module, table   build/gates_forced.wasm, compiled, and build/gates_forced.json
@@ -23,6 +25,7 @@ import { onlyTimeMoved, standOn } from "./stopped.js";
 const SNAPSHOT_EVERY = 8;                              // ticks of world b
 const POINTS = 80;                                     // of the curve
 const SEARCHED = 2 ** 20;                              // cycles asleep in which a counter is watched. See findWire
+const PIECE = 4096;                                    // cycles that are stepped through before a generator yields
 const WATCHED = 40;                                    // ticks after the first wrong result in which one looks whether the ways part
 const WORD = 4, PIXELS_PER_WORD = 16, WORDS_PER_LINE = 8;
 
@@ -76,8 +79,9 @@ class Player {
 export class BrokenWorlds {
   constructor(history, change, files) {
     const { net, value, from } = change, { table } = files;
-    Object.assign(this, { history, change, from, sound: new Player(history, files), broken: new Player(history, files), program: programOf(history.image) });
-    this.broken.hold(net, value);
+    Object.assign(this, { history, change, from, sound: new Player(history, files), broken: new Player(history, files), visitor: new Player(history, files), program: programOf(history.image) });
+    // `sound` and `broken` go through the record. `visitor` is a second broken one for single moments, which may be asked for meanwhile.
+    for (const player of [this.broken, this.visitor]) player.hold(net, value);
     this.isNet = new Uint32Array(table.words);         // some buses are wider than the wires that they have
     for (let n = 2; n < table.netWord.length; n++) this.isNet[table.netWord[n]] |= 1 << table.netBit[n];        // the first two are the supply
     this.a = history.stateAt(from);                    // world a, in the cycle up to which the worlds have been compared
@@ -94,11 +98,11 @@ export class BrokenWorlds {
 
   /** Both worlds in the state before a cycle, as machines of engine E. That of world b only holds the state. */
   at(cycle) {
-    const { broken, history } = this, b = new Machine(history.image);
-    broken.put(this.states.findLast((s) => s.cycle <= cycle));
-    broken.to(cycle);
-    if (broken.clashed) throw new RangeError(`World b ends in cycle ${broken.cycle}, before cycle ${cycle}`);
-    b.restore({ ...broken.snapshot(), reset: 0 });
+    const { visitor, history } = this, b = new Machine(history.image);
+    visitor.put(this.states.findLast((s) => s.cycle <= cycle));
+    visitor.to(cycle);
+    if (visitor.clashed) throw new RangeError(`World b ends in cycle ${visitor.cycle}, before cycle ${cycle}`);
+    b.restore({ ...visitor.snapshot(), reset: 0 });
     return { a: history.stateAt(cycle), b };
   }
 
@@ -109,19 +113,19 @@ export class BrokenWorlds {
    *  there is none up to now; always says whether every cycle was looked at. And
    *    stop    { cycle, at, fault, why, value }: the broken chip has stopped in this cycle, at instruction `at`. See reasonOf
    *    clash   { cycle }: the gates do something in this cycle that depends on currents. World b ends there
-   *    tone    { cycle }: the end of the first tick after which the tone generator has another tone
+   *    tone    { cycle }: the end of the first tick after which the tone generator has another tone, or the speaker another level
    *    moved   { a, b }: the end of the last tick in which each picture has changed, or null
    *    until   see above */
   firsts() {
-    this.goOn();
+    for (const _ of this.steps());
     const { found, until } = this;
     return { ...found, wire: this.wire, until };
   }
 
   /** Goes on to the present, tick by tick. Only what is new since the last call has to be worked out. */
-  goOn() {
+  *steps() {
     const { history, broken, found, a } = this, end = history.cycle;
-    if (!this.wire?.cycle) this.wire = this.findWire(this.wire?.until ?? this.from, end);
+    if (!this.wire?.cycle) this.wire = yield* this.findWire(this.wire?.until ?? this.from, end);
     broken.put(this.now);
     while (a.cycle < end && !found.clash) {
       const from = a.cycle, last = endOfTick(from), next = Math.min(end, last > from ? last : last + TICK_CYCLES), before = [a, broken.chip].map(({ ram }) => ram.slice(0, SCREEN_BYTES / WORD));
@@ -135,6 +139,7 @@ export class BrokenWorlds {
         broken.put(this.now);
       }
       if ((next - this.states.at(-1).cycle) >= SNAPSHOT_EVERY * TICK_CYCLES) this.states.push(broken.snapshot());
+      yield;
     }
     this.now = broken.snapshot();
   }
@@ -143,7 +148,7 @@ export class BrokenWorlds {
   isNews() {
     const { a, broken: { chip }, found } = this, { registers, memory, pixels } = amounts(a, chip);
     const state = registers + memory > 0 || FLIPFLOPS.some((name, i) => a[name] >>> 0 !== chip.state[i]);
-    if (a.toneP !== chip.get("tone_p")) found.tone ??= { cycle: a.cycle };
+    if (a.toneP !== chip.get("tone_p") || a.spk !== chip.get("spk")) found.tone ??= { cycle: a.cycle };
     const mayPart = found.read && !found.instruction && this.watched++ < WATCHED;
     return mayPart || (state && !found.read) || (pixels > 0 && !found.pixel) || (chip.get("halted") !== a.halted && !found.stop) || (memory > 0 && !found.variable && this.variablesOf(a.ram, chip.ram).length > 0);
   }
@@ -151,11 +156,12 @@ export class BrokenWorlds {
   /** The first cycle, from a cycle on, in which the output would have the other value. Until then both worlds are the
    *  same, so the sound chip alone tells it. Asleep nothing moves but the counters. If the gate belongs to them, all
    *  cycles would have to be looked at, sixteen thousand in every tick. After a second of sleep that is given up. */
-  findWire(from, to) {
+  *findWire(from, to) {
     const { sound, broken: { byGates }, history, change: { net, value } } = this;
     let asleep = 0;
     sound.put(history.stateAt(from));
-    while (sound.cycle < to) {
+    for (let steps = 1; sound.cycle < to; steps++) {
+      if (steps % PIECE === 0) yield;
       sound.step();
       if (sound.chip.value(net) !== value) return { cycle: sound.cycle - 1, wires: this.wiresAt(sound.cycle - 1), always: true, until: to };
       if (sound.idles && (!byGates || ++asleep > SEARCHED)) sound.to(Math.min(to, Math.max(sound.cycle, endOfTick(sound.cycle))));
@@ -261,7 +267,13 @@ export class BrokenWorlds {
 
   /** As in why/worlds.mjs: [{ cycle, after, wires, peak, registers, memory, pixels }]. */
   curve(origin) {
-    this.goOn();
+    const steps = this.curveSteps(origin);
+    let step;
+    while (!(step = steps.next()).done);
+    return step.value;
+  }
+  *curveSteps(origin) {
+    yield* this.steps();
     const { sound, broken, until } = this, span = until - origin, points = [];
     const moments = new Set(Array.from({ length: POINTS }, (_, k) => Math.round(span ** (k / (POINTS - 1)))));
     let from = origin, peak = 0;
@@ -274,6 +286,7 @@ export class BrokenWorlds {
       const { wires } = this;
       peak = Math.max(peak, wires);
       points.push({ cycle, after, wires, peak, ...amounts(sound.chip, broken.chip) });
+      yield;
     }
     return points;
   }

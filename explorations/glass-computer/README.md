@@ -18,7 +18,7 @@ It needs WebGL2, and no network. Keys: arrows, space and Enter. Everything else 
 
 The first line is needed once. The others are in the order in which the parts need each other.
 
-    apt-get install g++ clang lld yosys iverilog z3 ngspice qemu-user gcc-riscv64-unknown-elf llvm texlive-latex-extra
+    apt-get install g++ clang lld yosys yosys-abc cadical iverilog ngspice qemu-user gcc-riscv64-unknown-elf llvm texlive-latex-extra
     python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
     ./build.sh                                       everything, from the gates to the page: about 25 minutes
     node check.mjs                                   the checks of the report, results in results/checks.json

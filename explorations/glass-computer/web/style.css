@@ -215,7 +215,10 @@ body.tight #zoom:not(:hover, :focus-within) #levels { opacity: 0; }
 
 /* A phone on its side: all keys in one row. With a panel the time stays, the scale and the keys have no room. */
 @media (max-height: 520px) and (min-aspect-ratio: 11/10) {
+  #free { margin-top: 24px; }                      /* room for the question above the highest pixel */
   #pads [data-key=start] { order: 0; position: static; align-self: center; }
+  body.touch #zoom { flex-direction: row; justify-content: flex-end; margin-top: 0; margin-bottom: auto; }
   body.beside :is(#bar, #pads) { display: none; }
   body.beside #scale { max-width: 200px; }
 }
+@media (max-width: 760px) and (min-aspect-ratio: 11/10) { #intro h1 { margin-bottom: 2px; line-height: 20px; } #scale { max-width: calc(50vw - 128px); } #clock { line-height: 1.25; } body.beside #gauge { display: none; } body.beside #scale { max-width: 146px; } }

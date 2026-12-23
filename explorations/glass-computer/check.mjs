@@ -19,12 +19,18 @@ const python = ".venv/bin/python";
 // same command share one run.
 const CHIP = `${python} layout/chip.py check build/blocks.json`;
 const CHECKS = [
-  { id: "proof", title: "Proof of the circuit", unit: "statements",
+  { id: "proof", title: "Proof of the circuit", unit: "claims",
     text: "For every possible state and input, the circuit goes to the state that the instruction manual demands. This is a mathematical proof by a solver, not a test of examples.",
-    command: `${python} formal/prove.py`, amount: /TODO (\d+)/g },
+    command: `${python} formal/prove.py`, amount: /(\d+) claims proved, none wrong/g },
   { id: "gates-instructions", title: "Gates against instructions", unit: "clock cycles",
     text: "The simulated gates and the independent instruction simulator hold the same bits after every clock cycle, in random programs.",
     command: "node tests/hw/lockstep.mjs 1 400 8 1500", amount: / cases, (\d+) cycles, all state equal/g },
+  { id: "gates-plain", title: "Fast gates against slow gates", unit: "clock cycles",
+    text: "The fast code made from the circuit gives the same value on every wire as a slow and simple evaluation of each gate.",
+    command: `${python} tests/hw/check_scalar.py 1 20 10 200`, amount: / cases, (\d+) cycles, \d+ nets compared/g },
+  { id: "gates-game", title: "Gates against instructions, in the game", unit: "clock cycles",
+    text: "The same comparison while the gates play the four recorded games.",
+    command: "node --test --test-reporter=tap --test-name-pattern='recorded runs' tests/hw/images.test.mjs", amount: /^ *# \S+: (\d+) cycles/gm },
   { id: "riscv-tests", title: "Official RISC-V tests", unit: "test programs",
     text: "The official test programs of RISC-V pass on the instruction simulator.",
     command: "node --test --test-reporter=tap tests/emu/riscv-tests.test.mjs", count: /^ok \d+ - rv32ui /gm },
