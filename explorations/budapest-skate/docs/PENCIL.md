@@ -30,6 +30,7 @@ sixteen directions, and two neighbours are mixed for a moment while the camera t
 **The light decides where a stroke is.** Every stroke reads the tone at a random place along itself, not at the pixel, so the border of a shadow is made of stroke ends.
 
 **Leaves** are drawn with loops from a texture that holds, for each pixel, the tone from which on it is covered. The pattern stands on planes that face the eye, one for every 5.6 degrees.
+Crowns get an outline, single leaves do not. A gap of one pixel gets no line either: it is a crack between walls, a railing far away, or a tree that dissolves in a chequered pattern between two levels of detail.
 
 **Colours are defined on the screen.** The tone curve of the renderer is measured once (`measure`) and turned round. If the curve changes, the paper stays the same.
 
@@ -78,6 +79,7 @@ Counted in the shaders, for one pixel of the internal resolution; there is no gr
 | ground | 14 | 15, and 6 more while the view turns from one direction of strokes to the next |
 | leaves | 14 | 19 |
 | sky | 6 | 19 |
+| beside a step in depth | up to 4 more, twigs up to 8 | |
 | in the edge of the paint | | 4 more |
 | whitewash | | 2 more |
 

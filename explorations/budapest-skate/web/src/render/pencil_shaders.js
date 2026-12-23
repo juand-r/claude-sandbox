@@ -97,16 +97,23 @@ void main() {
   float dist = c > 0.0 ? viewZ(RAW(c)) : 1e5, fine = dist * uPen.x;       // metres per pixel of the finished picture
 
   // outlines: steps in depth are heavy lines, corners are medium, changes of colour are thin and only drawn near by
-  float m = max(c, near), ex = abs(l + r - 2.0 * c) / m, ey = abs(b + t - 2.0 * c) / m;
+  // A gap of one pixel is a crack, a railing far away or a tree that dissolves, but no outline: no line in it, and the pixels beside it look across it.
+  float L = l, R = r, B = b, T = t;                                // (one over the distance, so larger is nearer)
+  if (min(l, r) > 1.1 * c) L = R = c; else { if (l < 0.9 * c && iz(px - ivec2(2, 0)) > 0.9 * c) L = c; if (r < 0.9 * c && iz(px + ivec2(2, 0)) > 0.9 * c) R = c; }
+  if (min(b, t) > 1.1 * c) B = T = c; else { if (b < 0.9 * c && iz(px - ivec2(0, 2)) > 0.9 * c) B = c; if (t < 0.9 * c && iz(px + ivec2(0, 2)) > 0.9 * c) T = c; }
+  vec4 around = vec4(l, r, b, t); const vec4 ONE = vec4(1.0);         // trees dissolve in a chequered pattern: single leaves and single holes are not drawn either
+  if (dot(step(max(1.1 * c, 1e-9), around), ONE) > 2.5 || (model == MODEL_FOLIAGE && dot(step(around, vec4(0.9 * c)), ONE) > 2.5)) L = R = B = T = c;
+  float m = max(c, near), ex = abs(L + R - 2.0 * c) / m, ey = abs(B + T - 2.0 * c) / m;
+  if (c > 0.0 && model == MODEL_STANDARD && max(ex, ey) > 0.03 && (leaf(pl) || leaf(pr) || leaf(pb) || leaf(pt))) model = MODEL_FOLIAGE;      // a twig between leaves
   vec2 e = smoothstep(vec2(0.004), vec2(0.03), vec2(ex, ey)) * mix(vec2(0.42), vec2(1.0), smoothstep(vec2(0.02), vec2(0.7), vec2(ex, ey)));
   if (c > 0.0 && model == MODEL_FOLIAGE) {                         // only around a crown, not around every leaf
     e.x *= (l <= 0.0 || !leaf(pl)) || (r <= 0.0 || !leaf(pr)) ? 0.75 : 0.55 * smoothstep(0.22, 0.5, ex);
     e.y *= (b <= 0.0 || !leaf(pb)) || (t <= 0.0 || !leaf(pt)) ? 0.75 : 0.55 * smoothstep(0.22, 0.5, ey);
   } else if (c > 0.0 && model != MODEL_WATER) {
     float corner = mix(0.6, 0.85, smoothstep(0.04, 0.015, fine));
-    if (r > 0.0) { vec3 q = octDecode(texelFetch(tG1, pr, 0).xy), a = texelFetch(tG0, pr, 0).rgb;
+    if (r > 0.0 && R == r) { vec3 q = octDecode(texelFetch(tG1, pr, 0).xy), a = texelFetch(tG0, pr, 0).rgb;
       e.x = max(e.x, max(corner * smoothstep(0.04, 0.35, 1.0 - dot(n, q)), 0.5 * smoothstep(0.07, 0.3, differ(a0.rgb, a)) * smoothstep(0.24, 0.07, fine))); }
-    if (t > 0.0) { vec3 q = octDecode(texelFetch(tG1, pt, 0).xy), a = texelFetch(tG0, pt, 0).rgb;
+    if (t > 0.0 && T == t) { vec3 q = octDecode(texelFetch(tG1, pt, 0).xy), a = texelFetch(tG0, pt, 0).rgb;
       e.y = max(e.y, max(corner * smoothstep(0.04, 0.35, 1.0 - dot(n, q)), 0.5 * smoothstep(0.07, 0.3, differ(a0.rgb, a)) * smoothstep(0.24, 0.07, fine))); }
   }
   float weak = air(rel);
