@@ -165,6 +165,31 @@ the fly network \DnFlyTwo{} of the 1,303 outputs, in the shuffled network \DnDeg
 Everything else the fly network learns about the latest character reaches its outputs at
 least one character late.
 
+The limit does not stop the fly network from using its latest character. To measure this in
+the trained network, I replaced one character of a held-out story, and nothing else, and
+recorded how much worse each following prediction became (Figure~\ref{fig:latest};
+\texttt{analysis.py latest}, 16 stories with 15 replaced positions each). At the readout right
+after the replaced character, the fly network's prediction of the next character costs
+\LatZeroFly{} bits more (interval \LatZeroCIFly); one character later the cost is \LatOneFly{},
+two later \LatTwoFly{}, and after that close to nothing. So the \DnFlyTwo{} descending neurons
+within reach carry enough of the latest character for the network to use it at once. (The
+readout divides by the spread of all descending neurons' rates, so a change in a few of them
+also moves every value it reads.) The same measurement shows how short the network's memory
+is: a character stops mattering about three characters after it was read.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\linewidth]{fig/latest.pdf}
+\caption{How much worse the prediction of the next character gets when one earlier character is
+replaced, against how many characters ago the replaced one was read; 0 is the readout right
+after it. Mean over 16 held-out stories with 15 replaced positions each, at step \Matched; the
+band is a 95\% interval from resampling stories.}
+\label{fig:latest}
+\end{figure}
+
+\todo{the two shuffles' profiles in Figure~\ref{fig:latest} (\LatZeroDeg, \LatZeroLay), and
+whether access to the latest character differs}
+
 The shuffle changes other things too. Reciprocal connections, whose reverse also exists, are
 \RecipFly\% of the fly's connections and \RecipDeg\% of the shuffled brain's. And the visual
 system, which holds more than half of the fly's connections (\VisVisFly\% join two visual
