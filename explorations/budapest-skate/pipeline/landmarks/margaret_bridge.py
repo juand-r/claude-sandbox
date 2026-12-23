@@ -160,9 +160,7 @@ def railing(k, P, rail=True):
     P = np.asarray(P, float)
     up = np.array([0, 0, 1.0])
     with k.use("ochre"):
-        for a, b in ((H - 0.1, 0.1), (0.1, 0.08)):
-            if k.lod == 2 and a < 1:
-                continue
+        for a, b in ((H - 0.1, 0.1), (0.1, 0.08), (0.7, 0.05))[:(3, 2, 1)[k.lod]]:
             q = P + up * a
             d = np.gradient(q, axis=0)
             o = np.cross(d, up)
@@ -180,11 +178,6 @@ def railing(k, P, rail=True):
             bars(k, q, q + up * (H - 0.1), 0.15)
     veil(k, P + up * 0.16, P + up * 0.74, 0.19, "fence", cross=False)
     sheets(k, P[:-1] + up * 0.74, P[1:] + up * 0.74, P[1:] + up * (H - 0.08), P[:-1] + up * (H - 0.08), 0.32, "frieze")
-    if k.lod == 0:
-        with k.use("ochre"):
-            d = np.gradient(P, axis=0)
-            for a in (0.72,):
-                bars(k, P[:-1] + up * a, P[1:] + up * a, 0.05, sides=(0, 1, 2, 3))
 
 
 def deck(k, road, s0, s1, width, side_y=(-1, 1)):
@@ -213,16 +206,12 @@ def deck(k, road, s0, s1, width, side_y=(-1, 1)):
             zq, wq = road.z(q), width(q)
             iq = np.interp(q, x, inner)
             if k.lod == 0:                                           # brackets under the footway
-                for a, b, c0, i0 in zip(q, zq, wq, iq):
-                    pr = np.array([(i0, -0.9), (c0 - 0.4, -0.32), (i0, -0.2)])
-                    for f in (-1, 1):
-                        v = np.column_stack([0 * pr[:, 0] + a + f * 0.05, t * pr[:, 0], b + pr[:, 1]])
-                        with k.use("ochre"):
-                            k.face(v if f * t > 0 else v[::-1])
-                    with k.use("ochre"):
-                        for (y0, h0), (y1, h1) in zip(pr[:1], pr[1:2]):
-                            v = [(a - 0.09, t * y0, b + h0), (a - 0.09, t * y1, b + h1), (a + 0.09, t * y1, b + h1), (a + 0.09, t * y0, b + h0)]
-                            k.face(v if t > 0 else v[::-1])
+                f = np.array([[0, 1, 2], [5, 4, 3], [0, 3, 4], [0, 4, 1]])         # both sides and the slanted lower edge
+                lean = np.array([[u, -0.3 * t, -0.5] for u in (-1.0, 1.0) for _ in range(3)])
+                with k.use("ochre"):
+                    for a, b, c0, i0 in zip(q, zq, wq, iq):
+                        v = [(a + u * 0.09, t * y, b + h) for u in (-1, 1) for y, h in ((i0, -0.9), (c0 - 0.4, -0.32), (i0, -0.2))]
+                        k.mesh(v, f if t < 0 else f[:, ::-1], None, lean / np.linalg.norm(lean, axis=1)[:, None])
     for t in side_y:
         railing(k, np.column_stack([x, t * (w - 0.22), z + 0.2]) if t > 0 else np.column_stack([x, t * (w - 0.22), z + 0.2])[::-1])
 
@@ -477,6 +466,6 @@ def build(k):
 
 
 if __name__ == "__main__":
-    coarse_light()
+    coarse_light(10.0, 28.0, 0.4)
     export("margaret_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=deck_lines(),
            info={"name": "Margaret Bridge", "local": "Margit híd", "year": 1876, "by": "Ernest Goüin"})

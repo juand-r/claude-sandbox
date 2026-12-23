@@ -50,6 +50,7 @@ def materials(k):
     k.material("red", "#b3352c", rough=0.8)
     k.material("white", "#e6e4de", rough=0.8)
     k.material("greenpaint", "#3f7558", rough=0.7)
+    k.material("leaves", "#6f8a3c", rough=1.0, vary=0.3)
     k.material("hedge", "#3f5a2c", rough=1.0, vary=0.25)
     k.material("flowers", "#dcdcd0", rough=1.0, vary=0.3)
 
@@ -317,6 +318,15 @@ def wing_roofs(k):
                     k.mesh([[-0.35, -0.22, 0.2], [0.35, -0.22, 0.2], [0.35, -0.22, 0.8], [-0.35, -0.22, 0.8]], [[0, 1, 2], [0, 2, 3]], aux=0.6)
 
 
+    p, q = np.array([-37.5, z]), np.array([-30.6, z + h])               # windows in the roof of the modern north end
+    u = (q - p) / np.hypot(*(q - p))
+    n = np.array([-u[1], u[0]]) * 0.06
+    with k.use("darkpane"):
+        for y in (-13.0, -8.5, -4.0, 0.5, 5.0):
+            a, b = p + u * 2.4 + n, p + u * 4.2 + n
+            k.mesh([[a[0], y + 0.5, a[1]], [a[0], y - 0.5, a[1]], [b[0], y - 0.5, b[1]], [b[0], y + 0.5, b[1]]], [[0, 1, 2], [0, 2, 3]], uv=[[0, 0], [1, 0], [1, 1.8], [0, 1.8]], aux=k.rng.random())
+
+
 def garden(k):
     """Terrace towards the river with its wall, railing, hedge and round bed."""
     line = [(48.0, 34.0), (34.0, 35.0), (-34.0, 35.0), (-52.0, 33.0)]
@@ -339,7 +349,18 @@ def garden(k):
 
 
 def street(k):
-    """White stone drums that keep cars off."""
+    """White stone drums that keep cars off, stone bowls with young trees (photographs 01, 06, 08)."""
+    if k.lod == 2:
+        return
+    for x, y in ((-31.0, -29.0), (-18.0, -26.0), (-8.0, -26.0), (6.5, -26.0), (17.0, -26.0), (28.0, -28.0), (49.8, -29.5)):
+        with k.at(x, y, ground(x, y) if x < 33 else -0.02):
+            with k.use("creamlight"):
+                k.lathe([(0.42, 0), (0.8, 0.45), (0.86, 0.95), (0.72, 0.95), (0.6, 0.8), (0, 0.8)] if k.lod == 0 else [(0.42, 0), (0.84, 0.95), (0, 0.9)], 12)
+            if k.lod == 0:
+                with k.use("brown"), k.nocollide():
+                    k.tube([(0, 0, 0.8), (0.04, 0, 2.6)], 0.05, 4)
+                with k.use("leaves"), k.nocollide():
+                    k.blobs([(0.05, 0, 3.2, 0.62, 0.6, 0.8), (0.25, 0.2, 4.0, 0.45, 0.45, 0.6), (-0.3, -0.15, 2.7, 0.42, 0.4, 0.4)], 0.2, 0.2, tris=110)
     if k.lod:
         return
     with k.use("creamlight"):

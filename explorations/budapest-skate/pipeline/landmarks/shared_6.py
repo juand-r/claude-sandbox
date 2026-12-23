@@ -16,14 +16,14 @@ from kit import arched, rect
 from kit.kit import Kit, _earcut, _parts
 
 
-TOLERANCE = (0, 0.1, 0.35)                    # metres by which mouldings and turned parts may be simplified at each level: less than half a pixel at the distance where it is shown
+TOLERANCE = (0.02, 0.15, 0.4)                    # metres by which mouldings and turned parts may be simplified at each level: less than half a pixel at the distance where it is shown
 ABOVE = 6.0                                   # only from this height on, because level 1 is also the mesh for collisions: steps and ledges below stay exact
 
 
 def _simple(k, profile, z):
     """The profile [(distance, height), ...] without the points that nobody can make out at the current level."""
     pr = np.asarray(profile, float)
-    if not k.lod or len(pr) < 3 or (k.M @ [0, 0, z + pr[:, 1].min(), 1])[2] < ABOVE:
+    if len(pr) < 3 or (k.M @ [0, 0, z + pr[:, 1].min(), 1])[2] < ABOVE:
         return pr
     return np.asarray(shapely.LineString(pr).simplify(TOLERANCE[k.lod]).coords)
 

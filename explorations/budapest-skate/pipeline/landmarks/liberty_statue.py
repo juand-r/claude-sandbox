@@ -293,7 +293,7 @@ def build(k):
             k.lathe([(0.11, STREET), (0.07, 6.2)], 6, s * 12.2, -6.0)
             if k.lod < 2:
                 for z in (5.2, 5.8, 6.4):
-                    k.box(1.5, 0.08, 0.08, s * 12.2, -6.0, z)
+                    k.box(1.5, 0.08, 0.08, s * 12.2, -6.0, z, bottom=True)
         if k.lod < 2:
             with k.use("lamp"):
                 for z in (5.0, 5.6, 6.2):

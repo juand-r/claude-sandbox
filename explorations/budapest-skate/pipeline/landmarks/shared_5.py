@@ -122,12 +122,12 @@ def wall(k, w, h, openings=(), depth=0.25, x=0, z=0, outline=None, glass="glass"
                 k.mesh(np.column_stack([v[:, 0], np.full(len(v), -0.06), v[:, 1]]), f, uv=v - [x0, z0], aux=k.rng.random())
 
 
-HIGH = 11.5
+LOW, HIGH = 4.5, 11.5
 
 
 def frame(k, opening, w=0.18, d=0.08, sill=True):
-    """Raised frame around an opening like Kit.surround, without the narrow faces on its inner side, where the reveal of the window begins.
-    More than HIGH metres above z = 0, where nobody comes near, only the front is drawn."""
+    """Raised frame around an opening like Kit.surround. Its narrow inner faces are drawn only for windows that begin less than LOW metres above z = 0,
+    the outer ones up to HIGH metres; farther up, where nobody comes near, the front is enough."""
     p = opening[0] if isinstance(opening, tuple) else opening
     x0, z0, x1, z1 = p.bounds
     if k.small(w, d, z1 - z0):
@@ -142,6 +142,11 @@ def frame(k, opening, w=0.18, d=0.08, sill=True):
         c = np.asarray(shapely.geometry.polygon.orient(outer).exterior.coords)
         for a, b in zip(c[:-1], c[1:]):
             if a[1] > z0 + 1e-6 or b[1] > z0 + 1e-6:                 # not along the foot
+                k.face([(a[0], 0, a[1]), (b[0], 0, b[1]), (b[0], -d, b[1]), (a[0], -d, a[1])])
+    if z0 < LOW:
+        c = np.asarray(shapely.geometry.polygon.orient(p).exterior.coords)[::-1]
+        for a, b in zip(c[:-1], c[1:]):
+            if a[1] > z0 + 1e-6 or b[1] > z0 + 1e-6:
                 k.face([(a[0], 0, a[1]), (b[0], 0, b[1]), (b[0], -d, b[1]), (a[0], -d, a[1])])
     if sill:
         ledge(k, x1 - x0 + 2 * w + 0.16, d * 1.8, w * 0.8, (x0 + x1) / 2, z0 - w * 0.8)

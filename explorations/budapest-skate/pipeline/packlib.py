@@ -1,6 +1,6 @@
 """Shared by the pack_*.py steps (stage 2).
 
-Every step writes one file for each region into BUILD/pack/<part>/, and pack.py joins the parts into web/data/city/.
+Every step writes one file for each region into BUILD/pack/<part>/, and pack.py joins the parts into BUILD/web/city/.
 Coordinates in region files: x and z in units of 2 cm from the centre of the region, y in centimetres above sea level.
 
 BUDAPEST_BUILD in the environment replaces the BUILD directory (used for tests with a small stand-in city).

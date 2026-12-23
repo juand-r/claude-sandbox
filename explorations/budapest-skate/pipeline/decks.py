@@ -27,6 +27,10 @@ ROUND = 7.0                                                        # radius over
 BESIDE = 9.0                                                       # ways of one bridge nearer than this have the same height
 RIVER = 9.6                                                        # clear height over the Danube at its normal level
 DEPTH = 0.9
+NEAR_END = 9.0                                                     # nothing passes under a bridge this close to where it stands on the ground: such crossings of the map are drawn too coarsely
+FREE_ENDS = {"w1381167466", "w1381167467"}                         # ends that the map calls ground but that lie on a roof: car ramp of WestEnd
+
+
 
 
 def resampled(line):
@@ -55,12 +59,13 @@ def solve(deck, terrain):
         a, z = first[k], first[k + 1]
         ln = np.maximum(np.diff(pts[k][1]), 0.05)
         I.append(np.arange(a, z - 1)); J.append(np.arange(a + 1, z)); C.append((0.02 if w["kind"] == "steps" else 1.0) / ln)
-        for end, i in zip(w["on_ground"], (a, z - 1)):
+        ends = [e and str(w["id"]) not in FREE_ENDS for e in w["on_ground"]]
+        for end, i in zip(ends, (a, z - 1)):
             if end:
                 fixed[same[i]] = ground[i]
         river = wet[a:z].any() and np.ptp(pts[k][1][wet[a:z]]) > 90
         for at, kind in w["below"]:
-            if kind == "water" and river:
+            if kind == "water" and river or ends[0] and at < NEAR_END or ends[1] and pts[k][1][-1] - at < NEAR_END:
                 continue
             i = a + np.flatnonzero(np.abs(pts[k][1] - at) < 3.0)
             i = i if len(i) else [a + int(np.argmin(np.abs(pts[k][1] - at)))]

@@ -68,10 +68,10 @@ def shoe(k, kind, mat, side):
         return
     # stations from heel to toe: share of the length, half width, height of the sole, height of the top, half width of the top
     sole = [heel, heel, heel * 0.55, heel * 0.1 + 0.004, 0.004, 0.012]
-    ts = [0.0, 0.10, opening * 0.55 + 0.05, opening + 0.08, 0.84, 1.0]
-    half = [0.30, 0.36, 0.35, 0.44, 0.45, 0.16]
+    ts = [0.0, 0.09, opening * 0.55 + 0.05, opening + 0.08, 0.84, 1.0]
+    half = [0.17, 0.36, 0.35, 0.44, 0.45, 0.16]
     top = [back, back, (back + throat) / 2 - 0.006, throat, 0.052, 0.030]
-    lid = [0.22, 0.29, 0.27, 0.2, 0.2, 0.08]
+    lid = [0.13, 0.28, 0.27, 0.2, 0.2, 0.08]
     turn = [0.0, 0.0, 0.0, 0.0, -0.06, -0.13]                        # share of the width by which the toe turns
     rings = []
     for t, h, s, z, l, b in zip(ts, half, sole, top, lid, turn):
@@ -98,14 +98,15 @@ def shoe(k, kind, mat, side):
             low = lambda p: [p[0] * 0.9, p[1], p[2] - (p[2] - 0.004) * deep * 0.8]
             dark += [[low(a[4]), low(a[3]), low(b[3]), low(b[4])][::-1], [a[3], low(a[3]), low(b[3]), b[3]], [low(a[4]), a[4], b[4], low(b[4])]]
         a, b = r[0], r[last]
-        dark += [[low(a[4]), low(a[3]), a[3], a[4]], [low(b[3]), low(b[4]), b[4], b[3]]]
+        in_ = lambda p: [p[0], p[1] - 0.012, p[2]]
+        dark += [[in_(low(a[4])), in_(low(a[3])), a[3], a[4]], [low(b[3]), low(b[4]), b[4], b[3]]]
     else:
         dark += [[r[0][4], r[0][3], r[1][3], r[1][4]][::-1]]
     with k.use(mat):
         quads(k, skin)
         k.mesh(np.concatenate([r[0], r[-1]]), [(5, 1, 0), (5, 2, 1), (5, 3, 2), (5, 4, 3), (6, 7, 11), (11, 7, 8), (11, 8, 10), (10, 8, 9)])
-        w = 0.3 * width
-        k.box(2 * w, 0.24 * length, heel + 0.004, 0, -0.10 * length)
+        plan = [(-0.17, 0.0), (0.17, 0.0), (0.33, 0.08), (0.31, 0.25), (-0.31, 0.25), (-0.33, 0.08)]
+        k.prism([(a * width, -t * length) for a, t in plan], 0, heel + 0.004, top=False)
         if k.lod == 0 and welt:                                       # thick sole that stands out
             pts = [(c * width, -t * length) for t, c in ((0.36, 0.34), (0.62, 0.53), (0.84, 0.53), (1.0, 0.24), (1.02, 0.0))]
             c = -0.05 * width * side
@@ -223,7 +224,7 @@ def build(k):
     tokens(k)
 
 
-VIEWS = {"row": ((-8.6, -3.3, 1.5), (-4.5, -4.6, 0.05), 60), "near": ((-1.6, -3.2, 0.75), (-0.6, -4.8, 0.05), 60), "river": ((-6, -14, 1.0), (-1, -5, -0.6), 60)}
+VIEWS = {"row": ((-8.6, -3.3, 1.5), (-4.5, -4.6, 0.05), 60), "near": ((-1.6, -3.2, 0.75), (-0.6, -4.8, 0.05), 60), "close": ((-1.55, -3.75, 0.62), (-1.05, -4.72, 0.05), 62), "river": ((-6, -14, 1.0), (-1, -5, -0.6), 60)}
 
 
 def main(argv):

@@ -20,7 +20,7 @@ from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kit.kit import export, preview  # noqa: E402
-from shared_4 import circle, doorway, lancet, old_lamp, rim, sheet, slab, sloped, string  # noqa: E402
+from shared_4 import circle, lancet, light_weight, old_lamp, relief, rim, sheet, slab, sloped, string  # noqa: E402
 
 E, N, FRONT, GROUND = -403.22, 491.09, 69.0, 164.0
 WALK, RAIL, CEIL = 5.9, 1.1, 5.15                    # walkway on the arcades, height of its parapet, ceiling of the arcades
@@ -62,11 +62,11 @@ def colonnette(k, x, y, z, h, r=0.14):
         if k.lod:
             return k.box(1.7 * r, 1.7 * r, h, x, y, z, top=False)
         k.box(r * 3.1, r * 3.1, 0.14, x, y, z)
-        k.lathe([(r * 1.5, z + 0.14), (r, z + 0.3), (r * 0.94, z + h - 0.4), (r * 1.2, z + h - 0.36), (r * 1.75, z + h - 0.11)], 7, x, y, crease=40)
+        k.lathe([(r * 1.5, z + 0.14), (r, z + 0.3), (r * 0.94, z + h - 0.38), (r * 1.75, z + h - 0.11)], 6, x, y, crease=40)
         k.box(r * 4.2, r * 4.2, 0.12, x, y, z + h - 0.12, bottom=True, top=False)
 
 
-def dentils(k, L, z, step=0.46, s=0.2, x=0.0):
+def dentils(k, L, z, step=0.62, s=0.26, x=0.0):
     """Row of small blocks under a cornice."""
     if k.lod:
         return
@@ -114,7 +114,7 @@ def arcade(k, p, q, bays, sill=0.95, t=0.7, top=WALK, bottom=0.0, width=0.0, str
             if k.lod == 0:
                 ring = g.buffer(0.2, join_style="mitre").difference(g).intersection(box(0, spring, L, top))
                 with k.use("trim"), k.nocollide():
-                    slab(k, ring, -0.06, 0)
+                    relief(k, ring, 0.06)
         if strips:
             with k.use("wall"):
                 for i in range(len(bays) + 1):
@@ -133,7 +133,7 @@ def rampart(k, path, z=WALK, h=RAIL, closed=False, t=0.42, base=0.0, trimmed=Tru
         with k.along(p, q) as L:
             wall = box(0, z, L, z + base + h - 0.2)
             if k.lod == 0 and slots and L > 0.7:
-                m = max(1, round(L / 1.15))
+                m = max(1, round(L / 1.5))
                 wall = wall.difference(shapely.union_all([box(L * (i + 0.5) / m - 0.07, z + base + 0.22, L * (i + 0.5) / m + 0.07, z + base + 0.7) for i in range(m)]))
             with k.use("wall"):
                 slab(k, wall, 0, t)
@@ -143,7 +143,7 @@ def rampart(k, path, z=WALK, h=RAIL, closed=False, t=0.42, base=0.0, trimmed=Tru
                 cornice(k, L, z + base)
 
 
-def pierced_rail(k, prof, y, t=0.34, h=1.0, low=None, step=1.05, r=0.24, holes=True):
+def pierced_rail(k, prof, y, t=0.34, h=1.0, low=None, step=1.25, r=0.25, holes=True):
     """Stone parapet along a line in x, z (the slope of a stair): plate with round holes, smooth coping on top. low: lower end of the wall, or None for the line itself."""
     top = [(x, z + h - 0.18) for x, z in prof]
     base = [(x, z - 0.12) for x, z in prof] if low is None else [(prof[0][0], low), (prof[-1][0], low)]
@@ -152,7 +152,7 @@ def pierced_rail(k, prof, y, t=0.34, h=1.0, low=None, step=1.05, r=0.24, holes=T
         xs, zs = [p[0] for p in prof], [p[1] for p in prof]
         L = xs[-1] - xs[0]
         m = max(1, round(L / step))
-        g = g.difference(shapely.union_all([Polygon(circle(x, float(np.interp(x, xs, zs)) + h * 0.45, r, 10)) for x in (xs[0] + L * (i + 0.5) / m for i in range(m))]))
+        g = g.difference(shapely.union_all([Polygon(circle(x, float(np.interp(x, xs, zs)) + h * 0.45, r, 8, math.pi / 8)) for x in (xs[0] + L * (i + 0.5) / m for i in range(m))]))
     with k.use("wall"):
         slab(k, g, y, y + t)
     with k.use("trim"):
@@ -194,6 +194,16 @@ def newel(k, x, y, z, h=1.35, lamp=True):
         old_lamp(k, x, y, z + h + 0.08, 3.4, 14)
 
 
+def skirt(k, path, z=-0.3, d=0.7, foot=FOOT):
+    """Rough wall below a path; it leans out by d down to its foot. Corners are mitred, the ends closed."""
+    low = offset(path, -d)
+    with k.use("rough"):
+        for (p, q), (a, b) in zip(runs(path), runs(low)):
+            k.face([(*a, foot), (*b, foot), (*q, z), (*p, z)])
+        for p, a, s in ((path[0], low[0], 1), (path[-1], low[-1], -1)):
+            k.face([(*a, foot), (*p, z), (*p, foot)][::s])
+
+
 def niches(k, path, z0, z1, pitch=1.5, depth=0.65, foot=FOOT):
     """Tall blind arches between pilasters under the corner balconies; the rough wall below leans outwards."""
     for p, q in runs(path):
@@ -205,10 +215,9 @@ def niches(k, path, z0, z1, pitch=1.5, depth=0.65, foot=FOOT):
                 sheet(k, box(0, z0, L, z1).difference(shapely.union_all(holes)))
                 for g in holes:
                     rim(k, list(shapely.geometry.polygon.orient(g).exterior.coords)[:-1], 0, depth); sheet(k, g, depth)
-            with k.use("rough"):
-                k.face([(0, -0.9, foot), (L, -0.9, foot), (L, 0, z0), (0, 0, z0)])
             with k.use("trim"):
                 string(k, L, z0 - 0.15, 0.12, 0.3)
+    skirt(k, path, z0, 0.9, foot)
 
 
 def balcony(k, path, z=0.0, out=0.35):
@@ -217,8 +226,8 @@ def balcony(k, path, z=0.0, out=0.35):
         with k.along(p, q) as L:
             with k.use("trim"):
                 k.box(L + 0.2, 0.7, 0.3, L / 2, 0.25, z - 0.3, bottom=True); string(k, L, z - 0.65, 0.1, 0.35)
-            dentils(k, L, z - 0.5, 0.4)
-            pierced_rail(k, [(0, z), (L, z)], 0.0, 0.3, 1.0, step=0.95)
+            dentils(k, L, z - 0.5)
+            pierced_rail(k, [(0, z), (L, z)], 0.0, 0.3, 1.0, step=1.15)
 
 
 # ---- towers ----
@@ -227,7 +236,10 @@ def cone(k, r, z, tip, slits=2):
     with k.use("trim"):
         k.flat(circle(0, 0, r, 24), z, up=False)
     with k.use("cone"):
-        k.lathe([(r * a, z + h * b) for a, b in ((1.0, 0.0), (1.02, 0.012), (0.9, 0.07), (0.73, 0.18), (0.54, 0.34), (0.21, 0.70), (0.045, 0.945))], 32, crease=12)
+        shape = ((1.0, 0.0), (1.02, 0.012), (0.9, 0.07), (0.73, 0.18), (0.54, 0.34), (0.21, 0.70), (0.045, 0.945)) if k.lod == 0 else ((1.02, 0.0), (0.73, 0.18), (0.4, 0.48), (0.0, 1.0))
+        k.lathe([(r * a, z + h * b) for a, b in shape], 28, crease=12)
+    if k.lod:
+        return
     with k.use("trim"):
         k.sphere(r * 0.085, z=tip - r * 0.07, n=10); k.lathe([(r * 0.05, z + h * 0.94), (r * 0.09, z + h * 0.95), (r * 0.04, z + h * 0.965)], 8)
     if k.lod == 0:
@@ -239,13 +251,13 @@ def cone(k, r, z, tip, slits=2):
 def eaves(k, r, z):
     """Cornice of a tower: two rows of blocks between round mouldings."""
     with k.use("trim"):
-        k.lathe([(r * 0.90, z - 1.0), (r * 0.94, z - 0.9), (r * 0.94, z - 0.72), (r * 0.97, z - 0.6), (r * 0.97, z - 0.3), (r * 1.02, z - 0.16), (r * 1.02, z)], 32, crease=30)
+        k.lathe([(r * 0.90, z - 1.0), (r * 0.94, z - 0.9), (r * 0.94, z - 0.72), (r * 0.97, z - 0.6), (r * 0.97, z - 0.3), (r * 1.02, z - 0.16), (r * 1.02, z)] if k.lod == 0 else [(r * 0.9, z - 1.0), (r * 1.02, z - 0.2), (r * 1.02, z)], 28, crease=30)
     if k.lod == 0:
-        n = 32
+        n = 26
         with k.use("trim"), k.nocollide():
             for z1, r1 in ((z - 0.70, r * 0.945), (z - 0.34, r * 0.975)):
                 for _ in k.ring(n, r1):
-                    k.box(r * 0.1, 0.18, 0.15, 0, 0.02, z1, bottom=True, top=False)
+                    k.box(r * 0.12, 0.18, 0.15, 0, 0.02, z1, bottom=True, top=False)
 
 
 def drum(k, r, z0, z1, pattern, sill, head, t=0.5, share=0.7, start=0.0):
@@ -325,10 +337,10 @@ def gate(k, outer, inner, c0, c1):
         a = lancet(c, 0, 5.0, 5.05, 0.5, n)
         with k.along(p, q) as L:
             with k.use("wall"):
-                sheet(k, box(0, 0, L, WALK).difference(Polygon(a)))
+                sheet(k, box(0, -1.4, L, WALK).difference(Polygon(a)))
             with k.use("trim"):
                 if k.lod == 0:
-                    slab(k, Polygon(lancet(c, 0, 6.3, 5.7, 0.5, n)).difference(Polygon(a)).intersection(box(0, 2.6, L, WALK - 0.45)), -0.09, 0)
+                    relief(k, Polygon(lancet(c, 0, 6.3, 5.7, 0.5, n)).difference(Polygon(a)).intersection(box(0, 2.6, L, WALK - 0.45)), 0.09)
                 for s in (-1, 1):
                     k.box(0.75, 0.3, 0.26, c + s * 2.85, -0.05, 2.35, bottom=True)
             arcs.append([(k.M @ [x, 0, z, 1])[:3] for x, z in a])
@@ -361,10 +373,7 @@ def south_wing(k):
     with k.use("vault"):
         k.flat(Polygon(SOUTH).difference(box(-33, 3.3, -25, 15)), CEIL, up=False)
     rampart(k, [(-71.4, 10.29), (-67.89, -8.76)]); rampart(k, BASTION); rampart(k, S_FRONT); rampart(k, S_YARD)
-    with k.use("rough"):
-        for p, q in runs([(-71.4, 10.29), *BASTION, *S_FRONT[1:], (-27.4, 5.0)]):
-            with k.along(p, q) as L:
-                k.face([(0, -0.7, FOOT), (L, -0.7, FOOT), (L, 0, -0.3), (0, 0, -0.3)])
+    skirt(k, [(-71.4, 10.29), *BASTION, *S_FRONT[1:], (-27.4, 5.0)])
     with k.use("trim"):
         for p, q in runs([(-71.4, 10.29), *BASTION, *S_FRONT[1:]]):
             with k.along(p, q) as L:
@@ -378,7 +387,7 @@ def south_wing(k):
         k.flat(ring, 0.01)
     with k.use("trim"):
         k.flat(ring, -0.3, up=False)
-    balcony(k, [ring[0], *edge, ring[5]]); niches(k, [(-35.8, -8.2), (-27.75, -6.15), (-26.15, -0.95), (-26.5, 1.6)], -6.4, -0.6)
+    balcony(k, [ring[0], *edge, ring[5]]); niches(k, [(-36.1, -6.95), (-35.8, -8.2), (-27.75, -6.15), (-26.15, -0.95), (-26.5, 1.6), (-27.8, 1.75)], -6.4, -0.6)
 
 
 def pavilion(k):
@@ -391,7 +400,7 @@ def pavilion(k):
                 slab(k, box(-a, 0, a, 4.2).difference(hole), 0, 0.55)
             if k.lod == 0:
                 with k.use("trim"):
-                    slab(k, Polygon(lancet(0, 0, 3.3, 3.75, 0.5, 6)).difference(hole).intersection(box(-3, 2.1, 3, 5)), -0.08, 0)
+                    relief(k, Polygon(lancet(0, 0, 3.3, 3.75, 0.5, 6)).difference(hole).intersection(box(-3, 2.1, 3, 5)), 0.08)
                     for s in (-1, 1):
                         colonnette(k, s * 1.4, -0.12, 0.7, 1.45, 0.13)
             with k.use("trim"):
@@ -447,10 +456,7 @@ def north_wing(k):
     with k.use("vault"):
         k.flat(Polygon(NORTH_FRONT).difference(box(9, 5.9, 16, 15)), CEIL, up=False)
     rampart(k, [(10.89, 6.02), *N_FRONT]); rampart(k, [(50.44, -6.94), (17.6, 3.51), (14.74, 3.58)])
-    with k.use("rough"):
-        for p, q in runs([(10.89, 6.02), *N_FRONT, *CORNER[1:], (75.7, 18.16)]):
-            with k.along(p, q) as L:
-                k.face([(0, -0.7, FOOT), (L, -0.7, FOOT), (L, 0, -0.3), (0, 0, -0.3)])
+    skirt(k, [(10.89, 6.02), *N_FRONT, *CORNER[1:], (75.7, 18.16)])
     with k.use("trim"):
         for p, q in runs([*N_FRONT, *CORNER[1:]]):
             with k.along(p, q) as L:
@@ -502,7 +508,7 @@ def great_tower(k):
                             sheet(k, g, -0.02)
                         if k.lod == 0:
                             with k.use("trim"):
-                                slab(k, Polygon(lancet(x, z - 0.15, 1.25, h + 0.35, 0.5, 3)).difference(Polygon(g)), -0.1, 0)
+                                relief(k, Polygon(lancet(x, z - 0.15, 1.25, h + 0.35, 0.5, 3)).difference(Polygon(g)), 0.1)
     door = np.array([math.cos(math.radians(YARD - 90)), math.sin(math.radians(YARD - 90))])
     for p, q in runs(ring, True):
         m = (np.array(p) + q) / 2 - T
@@ -677,7 +683,7 @@ def great_stairs(k):
     q = p + 15.0 * u
     prof = flight(k, tuple(p), tuple(q), 5.75, LANDING, 0.0, long)
     with k.along(tuple(p), tuple(q)):
-        pierced_rail(k, prof, 0.0, 0.45, 1.0, low=FOOT, holes=False)
+        pierced_rail(k, [*prof, (15.75, 0.0)], 0.0, 0.45, 1.0, low=FOOT, holes=False)
         pierced_rail(k, prof, 5.15, 0.4, 0.55, holes=False)
     # upper flight in the south: the line runs along the arcade wall
     v = np.array([-0.987, 0.162])
@@ -732,12 +738,12 @@ def lower_stairs(k):
                 if k.lod == 0:
                     spring = LOW + 5.1 - 2.4
                     ring = Polygon(lancet(0, spring - 0.01, 2 * r1, r1 + 0.01, 0.5, 8)).difference(Polygon(lancet(0, spring - 1, 2 * r0, r0 + 1, 0.5, 8)))
-                    slab(k, ring, -d, 0)
+                    relief(k, ring, d)
             for s in (-1, 1):
                 for x, z in ((2.62, LOW), (3.05, LOW)):
                     k.box(0.36, 0.3, 2.7, s * x, -0.1, z)
                 if k.lod == 0:
-                    slab(k, Polygon(circle(s * 6.4, -16.6, 0.95, 14)).difference(Polygon(circle(s * 6.4, -16.6, 0.55, 14))), -0.12, 0)
+                    relief(k, Polygon(circle(s * 6.4, -16.6, 0.95, 14)).difference(Polygon(circle(s * 6.4, -16.6, 0.55, 14))), 0.12)
                 k.box(0.95, 0.3, 1.5, s * 4.0, -0.08, top - 1.0)
             k.box(0.95, 0.3, 1.5, 0, -0.08, top - 1.0)
         with k.use("inside"):
@@ -831,7 +837,7 @@ def church_arcade(k):
                 k.box(L, 0.95, 0.16, L / 2, t / 2, z - 0.1, bottom=True); string(k, L, top - 0.3, 0.2, 0.4); k.box(L, t + 0.24, 0.12, L / 2, t / 2, top, bottom=True)
                 with k.at(L, t, 0, yaw=180):
                     string(k, L, top - 0.3, 0.2, 0.4)
-            dentils(k, L, top - 0.45, 0.4)
+            dentils(k, L, top - 0.45)
             crest(k, L, [min(max(s * j, 0.5), L - 0.5) for j in range(g + 1)], top + 0.12)
     gable_house(k)
 
@@ -862,7 +868,7 @@ def gable_house(k):
             slab_ring = Polygon(lancet(0, 0, 3.6, 3.75, 0.5, 6)).difference(hole).intersection(box(-3, 1.95, 3, 5))
             if k.lod == 0:
                 with k.at(0, y0, 0):
-                    slab(k, slab_ring, -0.1, 0)
+                    relief(k, slab_ring, 0.1)
                     for s in (-1, 1):
                         colonnette(k, s * 1.6, -0.15, 0.0, 1.95, 0.15)
                 for y in (y0, y1):
@@ -907,9 +913,9 @@ def king_stephen(k):
             with k.use("trim"):
                 for sx in (-1, 1):
                     for sy in (-1, 1):
-                        k.lion(1.15, sx * 1.6, sy * 2.35, 3.3, yaw=0 if sy < 0 else 180, tris=300)
+                        k.lion(1.15, sx * 1.6, sy * 2.35, 3.3, yaw=0 if sy < 0 else 180, tris=220)
         with k.use("bronze"):
-            k.horse_rider(4.1, 0, 0, 6.15, yaw=0, tris=2600)
+            k.horse_rider(4.1, 0, 0, 6.15, yaw=0, tris=2000)
             if k.lod == 0:
                 k.beam((0.55, -0.55, 9.2), (0.62, -0.75, 11.1), 0.07); k.box(0.42, 0.06, 0.06, 0.6, -0.72, 10.7, bottom=True); k.box(0.3, 0.06, 0.06, 0.6, -0.73, 10.95, bottom=True)
         with k.use("gold"), k.nocollide():
@@ -982,7 +988,7 @@ def build(k):
 
 STAIRS = [(-28.6, 5.2), (-13.2, 3.0), (-13.2, -16.4), (-28.2, -16.4), (-28.2, -27.0), (-14.3, -27.0), (-14.3, -28.8), (-3.1, -28.8), (-3.1, -27.0), (10.8, -27.0), (10.8, -16.4), (-4.2, -16.4), (-4.2, 3.0), (10.9, 6.1), (9.7, 11.8), (-4.6, 8.8), (-12.0, 8.2), (-19.2, 9.0), (-26.0, 11.0)]
 CUT = [SOUTH, NORTH_FRONT, [*CORNER, *NORTH_ARM[1:3], *YARD_EDGE], STAIRS]
-PADS = [([(-29.3, 14.2), (-32.5, 3.2), (-36.7, 0.9), (-62.3, -5.5), (-66.6, 11.3), (-64, 15), (-64, 24), (-78, 26), (-78, 40), (-34, 40), (-31, 24), (13, 24), (13.3, 13.4)], 0.0),
+PADS = [([(-29.3, 14.2), (-32.5, 3.2), (-36.7, 0.9), (-62.3, -5.5), (-66.6, 11.3), (-64, 15), (-64, 24), (-78, 26), (-78, 40), (-34, 40), (-31, 24), (13, 24), (13.3, 13.4), (9.7, 11.9), (-4.6, 8.9), (-12.0, 8.3), (-19.2, 9.1), (-26.0, 11.1)], 0.0),
         ([(13.3, 13.4), (14.7, 3.6), (17.6, 3.5), (50.4, -6.9), (57.7, 1.6), (68.9, 3.7), (70.5, 14.1), (68, 24), (16, 22)], 0.0),
         ([(-29.5, -27.0), (12, -27.0), (12, -33.0), (-29.5, -33.0)], LOW - 0.75)]
 VIEWS = {"S08": ((9, 4, 1.8), (-30, 3, 1.5), 62), "S13": ((-29, -3, 1.6), (30, -3.5, 3), 75), "S04": ((20, 27, 1.7), (62, 0, 7), 50), "S02": ((8, -50, -18.5), (-14, 0, -4), 58), "S14": ((-54.6, 55, 1.6), (-50, 0, 5), 60),
@@ -992,5 +998,6 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2], [VIEWS[v] for v in sys.argv[3:] or VIEWS], (480, 360))
     else:
+        light_weight()
         export("fishermans_bastion", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["r17948384"], solid_level=0, cut=CUT, pads=PADS,
                info={"name": "Fisherman's Bastion", "local": "Halászbástya", "year": 1902, "by": "Frigyes Schulek"})

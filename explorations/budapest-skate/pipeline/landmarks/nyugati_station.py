@@ -248,7 +248,9 @@ def pavilion(k):
             for o in ops:
                 s8.frame(k, o, 0.18, 0.08)
     with k.use("cream"):                                             # pier inside the hall where this wall meets it
-        k.box(0.6, 0.6, CLEAR + 1.0, x0 + 1.75, y2 - 0.1, -1.0)
+        k.box(0.95, 0.6, CLEAR + 2.2, x0 + 2.05, y2 - 0.1, -1.0)
+        with k.along((x0 + 2.2, HY0), (x0, HY0)) as L:               # and the piece of wall beside the glass gable, seen from inside
+            k.wall(L, CLEAR + 2.2, (), 0.2, 0, -1.0)
     with k.along((x0, HY0), (x0, y0)) as L:                          # beside the glass gable
         tower_face(k, L)
     out = [(x0, HY0), (x0, y0), (x1, y0), (x1, ym), (x2, ym), (x2, y0), (x3, y0), (x3, y1), (x4, y1), (x4, y2), (x0 + 1.7, y2)]
@@ -323,7 +325,7 @@ def clock(k, x, y, z, r):
     with k.use("black"):
         s8.relief(k, [(x + r * 1.18 * p, z + r * 1.18 * q) for p, q in c], 0.12, y)
     with k.use("face"):
-        k.face([[x + r * p, y - 0.13, z + r * q] for p, q in c])
+        k.face([[x + r * p, y - 0.13, z + r * q] for p, q in c]); k.face([[x + r * 1.18 * p, y + 0.02, z + r * 1.18 * q] for p, q in c][::-1])
     if k.lod == 0:
         with k.use("black"), k.at(x, y - 0.14, z):
             for i in range(12):
@@ -463,6 +465,10 @@ def hall_roof(k):
                     k.face(p, uv=[[c[1], r] for c, r in zip(p, run)])
         slab(e, q, *ends)
         slab(q, RX, ends[0], SKY0); slab(q, RX, SKY1, ends[1])
+        with k.use("rib"):                                             # verges
+            for y, turn in zip(ends, (1, -1)):
+                p = [[e, y, roof(e) - drop], [RX, y, APEX - drop], [RX, y, APEX], [e, y, roof(e)]]
+                k.face(p if s * turn < 0 else p[::-1])
         lift = 0.55
         with k.use("sky"):
             both(k, [[q, SKY0, roof(q) + lift], [RX, SKY0, APEX + lift], [RX, SKY1, APEX + lift], [q, SKY1, roof(q) + lift]])
@@ -553,9 +559,9 @@ def hall_walls(k):
                     if i < 2:
                         high.append(rect(at(y), 8.9, 2.0, 2.7))
             with k.use("cream"):
-                k.wall(L, WALL + 1.2, low, 0.3, 0, -1.2)
+                k.wall(L, WALL + 1.2, low, 0.22, 0, -1.2)
                 x2 = at(HY0 + 2 * BAY)
-                k.wall(2 * BAY, CLEAR - WALL + 0.3, [(o[0], *o[1:]) for o in high], 0.25, min(at(HY0), x2), WALL)
+                k.wall(2 * BAY, CLEAR - WALL + 1.25, [(o[0], *o[1:]) for o in high], 0.25, min(at(HY0), x2), WALL)
                 if k.lod < 2:
                     k.sweep([(0, 0), (0.1, 0.04), (0.14, 0.3), (0.36, 0.42), (0.4, 0.58), (0, 0.62)], [(0, 0), (L, 0)], z=WALL - 0.55)
                     k.sweep([(0, 0), (0.12, 0.03), (0.16, 0.14), (0, 0.18)], [(0, 0), (L, 0)], z=5.2)

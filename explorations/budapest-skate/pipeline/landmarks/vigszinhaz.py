@@ -126,7 +126,7 @@ def back(k):
                 with k.use("trim"):
                     arc = [(L / 2 + (L / 2 - 1.6) * math.cos(a), 15.6 + 4.6 * math.sin(a)) for a in t]
                     out = [(L / 2 + (L / 2 - 1.1) * math.cos(a), 15.6 + 5.1 * math.sin(a)) for a in t]
-                    s8.relief(k, out + arc[::-1], 0.45, 0.2)
+                    k.plate(out + arc[::-1], 1.3, -0.25)
     for s, a, b in ((1, (8.0, BY), (8.0, BY + 1.5)), (-1, (-8.0, BY + 1.5), (-8.0, BY))):
         with k.along(a, b) as L, k.use("wall"):
             k.wall(L, EAVE + 1.5, (), 0.2, 0, -1.5)
@@ -147,6 +147,7 @@ def middle(k):
                 k.box(0.42, 0.42, 4.1, c + x, -0.12, LAND)
             s8.block(k, c - 3.9, c + 3.9, LAND + 4.15, LAND + 4.6, 0.3)
             s8.frame(k, (big[0].intersection(s8.box_poly(0, 13.3, 99, 99)),), 0.75, 0.16)                         # voussoirs of the arch
+            k.face([[-0.75, 0.02, 16.38], [L + 0.75, 0.02, 16.38], [c, 0.02, 20.3]])                                 # behind the slit between the gable field and its cornice
             # small temple front that stands in the big window
             with k.at(0, 0.42):
                 for s in (-1, 1):
@@ -158,6 +159,7 @@ def middle(k):
         # gable
         with k.use("trim"):
             k.pediment(13.4, 3.9, 0.9, 16.4)
+            s8.relief(k, [(-0.6, 20.05), (0.6, 20.05), (0.35, 20.62), (0, 20.8), (-0.35, 20.62)], 0.4)                # apex
             if k.lod == 0:
                 with k.use("gold"), k.at(0, 0, 17.05):
                     for g in s8.letters("VÍGSZÍNHÁZ", 0.42):
@@ -169,7 +171,10 @@ def middle(k):
                         with k.at(s * 3.0, -0.35, 16.35, roll=s * 12), k.nocollide():
                             k.statue(1.6, "robe", 0, 0, 0, res=0.07, tris=260)
     ring = [(-SX, FY), (-8.6, -28.6), (-7.1, -30.2), (-MW, MY), (MW, MY), (7.1, -30.2), (8.6, -28.6), (SX, FY)]
-    for a, b, s in (((-SX, FY), (-MW, MY), -1), ((MW, MY), (SX, FY), 1)):
+    for a, b in (ring[0:2], ring[2:4], ring[4:6], ring[6:8]):                                                   # the side bays are concave: three pieces, the openings in the middle one
+        with k.along(a, b) as L, k.use("wall"):
+            k.wall(L, 16.4 + 1.5, (), 0.35, 0, -1.5)
+    for a, b in (ring[1:3], ring[5:7]):
         with k.along(a, b) as L:
             c = L / 2
             d, w, u = arched(c, 0.75, 1.5, 4.2, "door", n=8), arched(c, 7.7, 1.45, 3.9, n=8), arched(c, 13.0, 0.95, 1.2, n=6)
@@ -193,7 +198,7 @@ def middle(k):
     # columns: pairs beside the window, single ones where the front curves back
     with k.use("trim"):
         for s in (-1, 1):
-            k.box(2.6, 1.3, 1.15, s * 4.45, MY - 0.72, GF + 0.37)
+            k.box(2.6, 1.3, 1.15, s * 4.45, MY - 0.72, GF + 0.37); k.box(1.3, 1.3, 1.15 + 0.3, s * 5.95, MY - 0.15, GF + 0.07, bottom=True)
             for x, y in ((3.85, MY - 0.7), (4.95, MY - 0.7), (5.95, MY - 0.15)):
                 s8.column(k, 7.0, 0.42, s * x, y, 8.1, cap=0.95, n=12)
             k.box(1.1, 1.1, 1.3, s * 9.2, -28.75, GF + 0.2)
@@ -281,10 +286,12 @@ def roofs(k):
         s8.mansard(k, (-W + 0.1, -10.0, W - 0.1, BY - 0.1), (-W + 3.4, -6.4, W - 3.4, BY - 3.6), z, 18.2, 5, 0.75)
         k.prism(s8._rect((-SX + 0.2, -28.2, SX - 0.2, -9.0)), 15.6, 18.0, sides=True)
     with k.use("flat"):
-        k.flat(s8._rect((-W + 3.4, -6.4, W - 3.4, BY - 3.6)), 18.2)
+        k.flat(s8._rect((-W + 3.4, -6.4, W - 3.4, BY - 3.6)), 18.2); k.flat(s8._rect((-8.0, BY - 0.4, 8.0, BY + 1.5)), EAVE + 0.85)
     with k.use("plain"):                                                                                        # stage house
         k.prism(s8._rect((-11.0, 2.0, 11.0, 20.0)), 17.0, 23.4, top=False)
-        k.prism([(-7.4, -31.4), (7.4, -31.4), (8.4, -14.0), (-8.4, -14.0)], 16.4, 18.6, top=False)
+        a, b, c, d = ((-7.4, -31.4, 18.0), (7.4, -31.4, 18.0), (8.4, -14.0, 20.3), (-8.4, -14.0, 20.3))            # walls under the sloping roof before the dome
+        for p, q in ((a, b), (b, c), (c, d), (d, a)):
+            k.face([[*p[:2], 16.4], [*q[:2], 16.4], q, p])
     with k.use("trim"):
         k.cornice(s8._rect((-11.0, 2.0, 11.0, 20.0)), 0.35, 0.4, z=23.2, closed=True, kind="simple")
     with k.use("flat"):

@@ -19,7 +19,7 @@ from shapely.geometry import LineString, Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kit.kit import export, preview  # noqa: E402
-from shared_4 import buttress, circle, colour_light, doorway, finial, foil, gable_coping, gothic_window, lancet, on_plane, pierced, pinnacle, plane_frame, ridge_roll, rim, sheet, slab, sloped, string  # noqa: E402
+from shared_4 import buttress, circle, finial, foil, gable_coping, gothic_window, lancet, light_weight, on_plane, pierced, plane_frame, relief, ridge_roll, rim, sheet, sloped, string  # noqa: E402
 
 E, N, FRONT, GROUND = -93.79, 657.05, 88.3, 125.0
 O = (-0.4, 4.0)                                      # middle of the drum
@@ -478,7 +478,7 @@ def tower(k):
                         sheet(k, Polygon(holes[0]).intersection(box(-2, 2.9, 2, 5)), 0.3)
                     if k.lod == 0:
                         with k.use("arch"):
-                            slab(k, Polygon(lancet(-0.25, 2.2, 2.1, 1.95, 0.5, 6)).difference(Polygon(lancet(-0.25, 2.1, 1.5, 1.75, 0.5, 6))), -0.06, 0)
+                            relief(k, Polygon(lancet(-0.25, 2.2, 2.1, 1.95, 0.5, 6)).difference(Polygon(lancet(-0.25, 2.1, 1.5, 1.75, 0.5, 6))), 0.06)
                 holes.append(lights_of(k, -0.2, 6.6, 0.75, 5.2))
                 for x in (-0.9, 0.7):
                     holes.append(lights_of(k, x, 14.0, 0.34, 1.0)) if k.lod == 0 else None
@@ -565,7 +565,7 @@ def spire(k):
             with k.use("iron"), k.nocollide():
                 k.beam((0, -0.08, 34.0), (0.3, -0.08, 34.35), 0.07, 0.03); k.beam((0, -0.08, 34.0), (-0.12, -0.08, 34.65), 0.05, 0.03)
             with k.use("arch"):
-                slab(k, Polygon(circle(0, 34.0, 1.02, 20)).difference(Polygon(circle(0, 34.0, 0.85, 20))), -0.07, 0)
+                relief(k, Polygon(circle(0, 34.0, 1.02, 20)).difference(Polygon(circle(0, 34.0, 0.85, 20))), 0.07)
                 for s in (-1, 1):
                     k.beam((s * w, -0.06, z + 0.55), (0, -0.06, tip + 0.05), 0.2, 0.18, caps=False)
 
@@ -615,5 +615,5 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2], [VIEWS[v] for v in sys.argv[3:] or VIEWS], (420, 520))
     else:
-        colour_light()
+        light_weight()
         export("szilagyi_church", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["w249932064"], info={"name": "Reformed Church on Szilágyi Dezső tér", "local": "Szilágyi Dezső téri református templom", "year": 1896, "by": "Samu Pecz"})

@@ -18,7 +18,7 @@ from shapely.geometry import LineString, Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kit.kit import export, preview  # noqa: E402
-from shared_4 import circle, colour_light, doorway, facade, finial, foil, gable_coping, lancet, on_plane, pairs, pierced, plane_frame, ridge_roll, rim, sheet, slab, spread, string  # noqa: E402
+from shared_4 import circle, doorway, facade, finial, foil, gable_coping, lancet, light_weight, on_plane, pairs, pierced, plane_frame, relief, ridge_roll, rim, sheet, slab, spread, string  # noqa: E402
 
 E, N, FRONT, GROUND = -768.52, 786.04, 168.0, 162.9
 LOW = -3.2
@@ -149,7 +149,7 @@ def store_front(k, p, q, n, top=WING, base=LOW, detail=True):
             for x in xs:
                 ring = Polygon(lancet(x, 17.1, w + 0.5, w / 2 + 0.25, 0.5, 5)).difference(Polygon(lancet(x, 17.0, w, w / 2 + 0.1, 0.5, 5)))
                 with k.use("trim"):
-                    slab(k, ring, -0.12, 0); sheet(k, circle(x, 19.0, 0.2, 8), -0.03)
+                    relief(k, ring, 0.12); sheet(k, circle(x, 19.0, 0.2, 8), -0.03)
 
 
 # ---- front ----
@@ -205,7 +205,7 @@ def gable_pavilion(k, x0, x1, y):
                 with k.use("trim"):
                     rim(k, list(shapely.geometry.polygon.orient(arch).exterior.coords)[:-1], 0, 0.55); sheet(k, arch.difference(shapely.union_all(twins)), 0.55)
                     if k.lod == 0:
-                        slab(k, Polygon(lancet(x, 17.3, 3.25, 2.0, 0.5, n + 2)).difference(Polygon(lancet(x, 17.2, 2.75, 1.85, 0.5, n + 2))), -0.12, 0)
+                        relief(k, Polygon(lancet(x, 17.3, 3.25, 2.0, 0.5, n + 2)).difference(Polygon(lancet(x, 17.2, 2.75, 1.85, 0.5, n + 2))), 0.12)
                 with k.use("glass"):
                     for t in twins:
                         sheet(k, t, 0.62)
@@ -231,7 +231,7 @@ def gable_pavilion(k, x0, x1, y):
                     k.box(0.9, 1.0, 1.3, s, 0.1, sh - 0.5, bottom=True); k.pyramid(box(s - 0.5, -0.45, s + 0.5, 0.65), 0.6, sh + 0.8)
                 finial(k, 0.42, 2.2, c, 0.1, tip + 0.35)
                 if k.lod == 0:
-                    slab(k, Polygon(lancet(c, 21.6, 6.0, 3.9, 0.6, 7)).difference(Polygon(lancet(c, 21.5, 5.4, 3.65, 0.6, 7))), -0.1, 0)
+                    relief(k, Polygon(lancet(c, 21.6, 6.0, 3.9, 0.6, 7)).difference(Polygon(lancet(c, 21.5, 5.4, 3.65, 0.6, 7))), 0.1)
                     for x in (c - 3.35, c, c + 3.35):
                         k.lathe([(0.2, 15.1), (0.13, 15.3), (0.13, 16.9), (0.24, 17.3)], 7, x, -0.1)
             with k.use("plinth"):
@@ -289,7 +289,7 @@ def arcade(k, L, xs, s):
             slab(k, box(0, spring, L, floor).difference(g), 0, 0.5)
             if k.lod == 0:
                 for x in xs:
-                    slab(k, Polygon(lancet(x, spring, 2 * r + 0.55, r + 0.28, 0.5, m)).difference(Polygon(lancet(x, spring - 0.1, 2 * r, r + 0.1, 0.5, m))), -0.09, 0)
+                    relief(k, Polygon(lancet(x, spring, 2 * r + 0.55, r + 0.28, 0.5, m)).difference(Polygon(lancet(x, spring - 0.1, 2 * r, r + 0.1, 0.5, m))), 0.09)
             for x in [xs[0] - s / 2, *[x + s / 2 for x in xs]]:
                 x = min(max(x, 0.35), L - 0.35)
                 k.lathe([(0.42, -0.6), (0.42, 0.5), (0.3, 0.62), (0.27, 2.45), (0.34, 2.55), (0.47, 2.95)], 10, x, 0.25, crease=30); k.box(1.0, 0.75, 0.2, x, 0.25, 2.93, bottom=True)
@@ -318,7 +318,7 @@ def middle_gable(k, x0, x1, y):
                 win = [Polygon(lancet(c + d, z, 1.05, h, 0.5, 4)) for d in (-1.25, 0, 1.25) for z, h in ((7.0, 2.7), (11.0, 2.9 if d else 3.5))]
                 sheet(k, big.difference(shapely.union_all(win)), 0.5)
                 if k.lod == 0:
-                    slab(k, Polygon(lancet(c, 12.9, 5.0, 2.7, 0.5, 8)).difference(Polygon(lancet(c, 12.8, 4.2, 2.4, 0.5, 8))), -0.14, 0)
+                    relief(k, Polygon(lancet(c, 12.9, 5.0, 2.7, 0.5, 8)).difference(Polygon(lancet(c, 12.8, 4.2, 2.4, 0.5, 8))), 0.14)
             with k.use("glass"):
                 for g in win:
                     sheet(k, g, 0.6)
@@ -329,7 +329,7 @@ def middle_gable(k, x0, x1, y):
             doorway(k, rose, 0, 0.3, "stone"); holes.append(rose)
             if k.lod == 0:
                 with k.use("trim"):
-                    sheet(k, foil(c, 22.2, 0.7, 5, 5), 0.2); slab(k, Polygon(lancet(c, 20.9, 4.6, 3.4, 0.55, 7)).difference(Polygon(lancet(c, 20.8, 4.1, 3.2, 0.55, 7))), -0.1, 0)
+                    sheet(k, foil(c, 22.2, 0.7, 5, 5), 0.2); relief(k, Polygon(lancet(c, 20.9, 4.6, 3.4, 0.55, 7)).difference(Polygon(lancet(c, 20.8, 4.1, 3.2, 0.55, 7))), 0.1)
         with k.use("stone"):
             wall = Polygon([(0, LOW), (L, LOW), (L, sh), (c, tip), (0, sh)])
             sheet(k, wall.difference(shapely.union_all(holes)) if holes else wall); sheet(k, [(0, sh - 1), (L, sh - 1), (L, sh), (c, tip), (0, sh)], 0.6, back=True)
@@ -508,5 +508,5 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2], [VIEWS[v] for v in sys.argv[3:] or VIEWS], (480, 400))
     else:
-        colour_light()
+        light_weight()
         export("national_archives", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["w25540067", "w306002212"], info={"name": "National Archives of Hungary and Vienna Gate", "local": "Magyar Országos Levéltár, Bécsi kapu", "year": 1923, "by": "Samu Pecz"})

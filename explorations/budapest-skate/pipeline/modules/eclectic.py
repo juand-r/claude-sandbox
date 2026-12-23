@@ -297,8 +297,10 @@ def column(k, x, z, w, h, out, cap, base, leaves=False):
             for i in range(m):
                 a, q, u = math.radians(180 + 180 * (i + 0.5) / m), r * (0.98 + 0.12 * row), 0.72 - 0.30 * row
                 if k.level == RELIEF:
-                    p, tip = at(a, q, u), at(a, q * 1.12, u - 0.17)
-                    pods(k, [(p[0], -p[1], p[2], r * 0.27, r * 0.2, long * 0.55, 0), (tip[0], -tip[1], tip[2], r * 0.24, r * 0.17, long * 0.16, 0)])
+                    # a middle rib, two lobes on each side that lean outwards, and the tip that curls over
+                    lobes = [(0, 0, 0.60, 0.11), (-0.17, 0.03, 0.46, 0.10), (0.17, 0.03, 0.46, 0.10), (-0.30, 0.09, 0.28, 0.09), (0.30, 0.09, 0.28, 0.09)]            # turn, lower by, half height, half width
+                    p, tip = [at(a + t, q, u + low) for t, low, _, _ in lobes], at(a, q * 1.14, u - 0.18)
+                    pods(k, [(c[0], -c[1], c[2], r * wide, r * 0.17, long * tall, -90 * t) for c, (t, _, tall, wide) in zip(p, lobes)] + [(tip[0], -tip[1], tip[2], r * 0.21, r * 0.15, long * 0.13, 0)])
                 else:
                     half, up = 0.26, (0.0, 0.30, 0.42)              # half width in radians; heights of the leaf, its tip bends outwards
                     e = [[at(a + side * half * t, q * g, u + 0.13 - v) for side in SIDES] for v, g, t in zip(up, (0.93, 1.02, 1.24), (1, 1, 0.6))]
