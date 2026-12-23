@@ -1,0 +1,204 @@
+# Colours taken from photographs in daylight: key | part | picture | x % | y % | size of the square in % of the width.
+# Median of the square, not corrected for light. Compare several parts of one picture before you change a value.
+parliament | stone | 03 | 8 | 57 | 0.8
+parliament | roofs, dark red tiles | 03 | 49 | 34.5 | 1
+palace_of_justice | stone | 01 | 62.5 | 33 | 0.8
+palace_of_justice | roofs | 01 | 77.7 | 42.3 | 1
+st_stephens_basilica | stone | 01 | 36 | 64 | 1.5
+st_stephens_basilica | dome, dark copper | 03 | 37 | 36 | 2
+academy_of_sciences | walls of the side wings | 01 | 11.8 | 83.4 | 0.8
+academy_of_sciences | walls of the middle block | 01 | 33 | 79.3 | 0.8
+gresham_palace | stone | 01 | 34.2 | 53.1 | 0.8
+gresham_palace | roofs, slate | 01 | 20 | 34.5 | 1
+postal_savings_bank | roof tiles, main colour | 06 | 78 | 87 | 0.8
+postal_savings_bank | roof tiles, ridge band | 06 | 25 | 82 | 0.8
+postal_savings_bank | yellow ceramic ornaments | 06 | 76.5 | 26 | 2.5
+postal_savings_bank | white walls | 01 | 36 | 66 | 0.5
+szabadsag_ter | Stock Exchange: stone of the towers | 07 | 72 | 56.5 | 0.8
+szabadsag_ter | Stock Exchange: slate roofs | 07 | 45 | 70 | 1.5
+vigado | stone | 01 | 9 | 42 | 0.8
+promenade_hotels | InterContinental: bronze glass | 01 | 45 | 36 | 2
+promenade_hotels | Marriott: rows of balconies | 04 | 30 | 43 | 2
+budapest_eye | steel | 01 | 63.5 | 39.5 | 1.5
+inner_city_church | plaster | 01 | 54 | 57 | 0.6
+inner_city_church | copper caps | 01 | 51.5 | 25 | 0.8
+parisi_udvar | brown brick and stone | 01 | 45.3 | 43.5 | 0.8
+parisi_udvar | light plaster | 01 | 37.5 | 56 | 0.6
+parisi_udvar | ground floor | 01 | 46 | 76 | 0.6
+klotild_palaces | stone | 04 | 66 | 29 | 1
+chain_bridge | stone of the towers | 03 | 50.5 | 37 | 0.6
+chain_bridge | iron girders | 10 | 47 | 27 | 4
+liberty_bridge | green steel | 04 | 14 | 71 | 0.8
+elisabeth_bridge | white steel | 01 | 18.2 | 72 | 0.5
+margaret_bridge | cast iron parts and railing | 04 | 45 | 33 | 1
+margaret_bridge | stone piers | 04 | 15 | 88 | 1.5
+petofi_bridge | steel, old grey paint | 06 | 70 | 73 | 1.5
+rakoczi_bridge | masts | 01 | 30.3 | 62 | 0.5
+southern_railway_bridge | new trusses | 06 | 60 | 19.8 | 0.5
+southern_railway_bridge | piers | 06 | 27 | 68 | 1
+arpad_bridge | railings | 06 | 17.3 | 71.6 | 0.6
+arpad_bridge | footway | 06 | 48 | 85 | 1.5
+k_bridge | steel, old light paint | 01 | 23.9 | 45 | 1.2
+k_bridge | railing | 01 | 10 | 66 | 0.4
+northern_railway_bridge | green steel | 03 | 55 | 35 | 0.5
+buda_castle | dome, copper | 04 | 45 | 18 | 1.5
+buda_castle | stone | 04 | 51.7 | 53.2 | 0.8
+matthias_church | stone | 01 | 60 | 71 | 1
+matthias_church | roof tiles, main colour | 01 | 70 | 47 | 2
+fishermans_bastion | stone | 04 | 11 | 48 | 1
+sandor_palace | plaster | 01 | 22 | 37 | 0.5
+sandor_palace | roof tiles | 01 | 45 | 19 | 1.5
+carmelite_monastery | plaster | 02 | 27.5 | 49 | 0.8
+carmelite_monastery | roof tiles | 02 | 46 | 12.6 | 1.5
+riding_hall | stone | 01 | 33 | 60 | 0.6
+riding_hall | roof, metal scales | 01 | 62 | 37 | 1
+siklo_tunnel | tunnel gate, stone | 04 | 57 | 62 | 1
+siklo_tunnel | brick walls beside the track | 04 | 28 | 50 | 0.8
+castle_garden_bazaar | plaster and stone | 02 | 47 | 24.6 | 0.6
+castle_garden_bazaar | copper domes | 02 | 33 | 11 | 1
+castle_garden_bazaar | light brick walls | 02 | 13 | 56.5 | 2
+finance_ministry | stone | 03 | 39.8 | 57 | 1
+finance_ministry | roof tiles | 03 | 45.8 | 43 | 1
+national_archives | stone | 02 | 49.5 | 47 | 0.6
+national_archives | roof tiles, main colour | 02 | 35 | 39 | 0.8
+magdalene_tower | stone | 02 | 58 | 53 | 1
+magdalene_tower | copper cap | 02 | 66 | 17.5 | 1.5
+citadella | paving | 04 | 45 | 80 | 2
+citadella | fortress wall | 06 | 65 | 80 | 2
+liberty_statue | bronze | 02 | 43.5 | 36 | 0.8
+liberty_statue | pedestal | 02 | 46 | 60 | 1.5
+gellert_monument | stone | 02 | 30 | 35 | 0.5
+gellert_monument | bronze | 02 | 48 | 38.6 | 0.8
+cave_church | rock | 01 | 25 | 60 | 2
+gellert_bath | stone | 01 | 47.8 | 53 | 0.8
+gellert_bath | roof tiles of the middle | 01 | 49.3 | 33.7 | 1
+gellert_bath | long dark roofs | 01 | 30 | 36.7 | 0.6
+gellert_bath | copper caps | 01 | 9 | 38 | 1
+gellert_bath | dome of the bath | 01 | 81 | 29.9 | 1
+rudas_bath | plaster | 05 | 38 | 43 | 0.8
+rudas_bath | brick | 05 | 62.2 | 57 | 0.8
+st_anne_church | plaster | 01 | 31 | 71.5 | 0.8
+st_anne_church | copper caps | 01 | 57 | 27.5 | 0.8
+kiraly_bath | stone | 02 | 38 | 72 | 2
+bem_statue | bronze | 01 | 51 | 28 | 0.6
+bem_statue | pedestal | 01 | 48 | 65 | 0.8
+szilagyi_church | roof tiles, main colour | 05 | 57 | 33 | 1.2
+szilagyi_church | brick | 01 | 57.2 | 77 | 1
+gul_baba | limestone | 01 | 70 | 55 | 2
+gul_baba | roof | 01 | 48 | 20 | 1
+korszallo | concrete bands | 01 | 51 | 42 | 3
+korszallo | wooden bands of the base | 01 | 25 | 74.7 | 1
+szell_kalman_ter | post palace: brick | 05 | 61.3 | 40 | 0.4
+szell_kalman_ter | post palace: plaster | 05 | 63.5 | 40 | 0.5
+szell_kalman_ter | station: folded concrete roof | 08 | 65 | 40 | 3
+deli_station | dark glass | 01 | 20 | 47 | 2
+deli_station | white bands | 01 | 35 | 54.5 | 0.4
+deli_station | yellow masts | 01 | 54 | 30 | 0.8
+varosmajor_church | stone | 01 | 35 | 45 | 1.5
+varosmajor_church | lower walls | 01 | 25 | 75 | 1
+elisabeth_lookout | stone | 01 | 47 | 43 | 0.8
+elisabeth_lookout | rough base | 01 | 65 | 80 | 2
+chairlift | white walls | 01 | 47 | 22 | 2
+chairlift | roof | 01 | 35 | 39 | 1
+chairlift | masts | 01 | 52 | 85 | 0.6
+tv_tower | concrete tower | 01 | 64 | 83 | 1.5
+bme_main | stone | 02 | 14.5 | 60 | 0.5
+bme_main | roof tiles | 02 | 38 | 28.5 | 1
+bme_main | brick of the wings | 02 | 94 | 57 | 0.5
+metro4_gellert | concrete | 01 | 52 | 68 | 1.5
+szent_imre_church | plaster | 02 | 33 | 52 | 0.8
+szent_imre_church | copper caps | 02 | 29 | 26 | 0.8
+mol_campus | glass | 01 | 34 | 45 | 2
+kelenfold_power_station | brick | 02 | 43.5 | 38 | 0.6
+kelenfold_power_station | plaster frames | 02 | 19.5 | 33 | 0.8
+obuda_gasworks | metal caps | 02 | 52 | 34 | 1.2
+obuda_gasworks | brick | 02 | 47 | 68 | 0.4
+obuda_gasworks | cream plaster | 02 | 46.7 | 48.6 | 0.5
+aquincum | stone of the ruins | 02 | 20 | 70 | 3
+aquincum | museum building | 02 | 45.8 | 37 | 0.5
+military_amphitheatre | stone | 07 | 85 | 50 | 5
+faluhaz | light grey panels | 03 | 63.3 | 23 | 0.4
+faluhaz | green panels | 03 | 74.5 | 46 | 0.4
+faluhaz | blue-violet panels | 03 | 56 | 38 | 0.4
+opera | stone | 01 | 18 | 62 | 0.8
+house_of_terror | grey walls | 01 | 45 | 78 | 0.8
+house_of_terror | black frame | 01 | 25 | 55 | 1
+kodaly_korond | brick and white house: brick | 06 | 45.5 | 62 | 0.4
+kodaly_korond | brick and white house: slate roof | 06 | 46 | 34 | 0.8
+kodaly_korond | light house | 02 | 36 | 57 | 0.5
+zeneakademia | stone | 01 | 5 | 54 | 0.8
+nyugati_station | brick | 02 | 77.2 | 45 | 0.3
+nyugati_station | iron and glass gable | 02 | 40 | 35 | 1.5
+nyugati_station | domes | 02 | 76 | 17.5 | 0.6
+keleti_station | stone of the middle | 01 | 28 | 60 | 1
+keleti_station | yellow plaster of the wings | 01 | 68 | 55 | 0.4
+dohany_synagogue | light brick | 01 | 44 | 62 | 0.5
+dohany_synagogue | onion domes, gold bands | 01 | 42 | 33.5 | 0.8
+dohany_synagogue | onion domes, dark part | 01 | 42 | 31.3 | 0.5
+new_york_palace | stone in the sun | 02 | 74.8 | 39 | 1
+madach_houses | brick | 06 | 47 | 12.3 | 0.6
+heroes_square | limestone | 01 | 52.5 | 67 | 0.6
+heroes_square | bronze | 01 | 58.4 | 72.7 | 0.5
+museum_fine_arts | stone | 01 | 55.5 | 60 | 0.6
+mucsarnok | brick | 03 | 10 | 80 | 0.8
+mucsarnok | columns and gold-coloured trim | 03 | 19.5 | 60 | 0.8
+vajdahunyad | stone of the Gothic wing | 01 | 12.6 | 56.7 | 1
+vajdahunyad | roof tiles | 01 | 33 | 50 | 1.5
+vajdahunyad | baroque part, plaster | 01 | 80.3 | 67 | 0.4
+vajdahunyad | Jak chapel, stone | 06 | 50 | 60 | 1.5
+szechenyi_bath | plaster | 03 | 49 | 53 | 0.6
+szechenyi_bath | domes | 03 | 54 | 32 | 0.8
+zoo | main gate, stone | 01 | 30.7 | 65.3 | 0.8
+zoo | main gate, glazed tiles of the roof | 01 | 46.7 | 19.6 | 0.8
+zoo | side walls | 01 | 10 | 60 | 1.5
+zoo | elephant house, glazed domes | 07 | 20 | 52 | 2
+ethnography_museum | sheet metal wall | 07 | 40 | 24 | 2
+memorial_1956 | rusty steel | 01 | 30 | 55 | 1.5
+memorial_1956 | polished steel | 01 | 42 | 50 | 1
+memorial_1956 | paving | 01 | 50 | 88 | 3
+house_of_music | light wells | 04 | 75 | 35 | 1.5
+ice_rink | walls | 01 | 60 | 55 | 0.6
+ice_rink | metal domes | 01 | 47 | 28 | 1.5
+great_market_hall | yellow brick | 02 | 48.6 | 35.9 | 0.8
+great_market_hall | roof tiles, all together | 02 | 60 | 42.8 | 2.5
+corvinus | stone | 02 | 36.3 | 44 | 0.4
+corvinus | roof | 02 | 45.7 | 36.9 | 0.4
+metro4_fovam | red mosaic | 06 | 20 | 35 | 3
+balna | brick halls | 05 | 11.5 | 53 | 0.6
+balna | light sheets of the glass body | 04 | 60 | 44 | 1
+national_museum | stone wall | 01 | 62 | 62 | 0.8
+applied_arts | roof tiles, main colour | 05 | 15.3 | 32 | 2
+applied_arts | cream wall tiles | 05 | 36 | 82 | 1
+applied_arts | dark stone frames | 05 | 52 | 65 | 0.6
+ludovika | plaster | 03 | 10 | 83 | 0.8
+sote_tower | light bands | 01 | 47 | 53.6 | 0.8
+sote_tower | long side | 01 | 62 | 55 | 3
+groupama_arena | metal mesh | 02 | 25 | 35 | 2
+athletics_centre | steel | 04 | 45 | 49.72 | 0.1
+mupa | stone | 03 | 30 | 47 | 1.5
+national_theatre | stone | 01 | 71 | 57 | 1
+st_elizabeth_church | brick | 02 | 22 | 65 | 0.8
+puskas_arena | outer skin | 02 | 40 | 45 | 1.5
+papp_laszlo_arena | steel skin | 02 | 30 | 47 | 2
+geological_institute | plaster | 01 | 28 | 62 | 0.8
+geological_institute | roof tiles | 01 | 40 | 25 | 1.5
+kobanya_brewery | plaster | 04 | 25 | 63 | 2
+kobanya_church | brick | 03 | 70.5 | 51.4 | 0.5
+kobanya_church | roof tiles, all together | 03 | 45 | 62 | 1
+vigszinhaz | plaster | 02 | 10 | 45 | 0.8
+vigszinhaz | dome | 02 | 45 | 22 | 1.5
+szent_istvan_park | stone plates | 03 | 62 | 50 | 2
+lehel_market | yellow balconies | 02 | 50 | 36 | 1.5
+lehel_market | red steel | 02 | 44 | 25 | 0.5
+island_water_tower | concrete | 01 | 46 | 36 | 0.6
+island_water_tower | copper roof | 01 | 50 | 20 | 0.6
+music_fountain | music well: copper dome | 07 | 42 | 28 | 1.5
+music_fountain | music well: marble columns | 07 | 31 | 50 | 0.5
+music_fountain | music well: base | 07 | 45 | 80 | 1.5
+national_unity_memorial | granite walls | 01 | 75 | 69 | 0.8
+national_unity_memorial | paving | 01 | 50 | 78 | 1.5
+shoes_danube | iron shoes | 02 | 23 | 83.5 | 0.8
+shoes_danube | edge stone of the quay | 02 | 25 | 72 | 1
+shoes_danube | paving | 02 | 80 | 60 | 2
+batthyany_market | yellow brick | 01 | 57 | 24.5 | 0.6
+batthyany_market | red brick | 01 | 54.4 | 51 | 0.3
