@@ -64,7 +64,7 @@ ${lamps ? lamps.glsl : ''}
 ${reflect ? REFLECT : ''}
 // A drawn figure (MODEL_TOON) brings its own tones; here it only gets the light of the place.  extra = its share of the direct light.
 #define TOON_REACH 1.3                                             // it looks for shadows this many metres towards the sun, so that it throws none on itself
-#define TOON_LEAST 0.30                                            // light it always has (full sun is about 2.9), so that it is never lost in the dark
+#define TOON_LEAST 0.40                                            // light it always has (full sun is about 2.9), so that it is never lost in the dark
 #define TOON_SOFT 0.25                                             // how much less it takes of strong light, so that in the sun its colours look as they were drawn
 float aoAt(vec2 uv, float z) {                                     // half resolution, weighted by depth
   vec2 p = uv * uHalf.xy - 0.5; ivec2 b = ivec2(floor(p)); vec2 f = fract(p); float s = 0.0, w = 1e-4;
