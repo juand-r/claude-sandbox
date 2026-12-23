@@ -26,7 +26,7 @@ export function air(k, dt) {
   if (body.move(p, v[0] * dt, (vy + v[1]) / 2 * dt, v[2] * dt) && struck(k)) return;
   k.apex = Math.max(k.apex, p[1]);
 
-  const found = body.below(p, x0, z0, Math.max(y0, p[1]) + (v[1] > 1 ? 0.2 : BODY.step));
+  const found = body.below(p, x0, z0, Math.max(y0, p[1]) + (v[1] > 1 ? 0.2 : BODY.over));
   if (body.out) v[0] = v[2] = 0;
   k.height = found ? Math.max(0, p[1] - G.y) : 0;
   if (!found) return;

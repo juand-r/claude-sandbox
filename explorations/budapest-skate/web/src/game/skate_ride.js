@@ -47,7 +47,7 @@ export function ride(k, dt) {
   if (k.hop) { k.hopT += dt; v[1] -= (v[1] > 0 ? FEEL.rise : FEEL.fall) * dt; } else v[1] = rise * flat;
   v[0] = hx * flat; v[2] = hz * flat;
   if (body.move(p, v[0] * dt, v[1] * dt, v[2] * dt) && bump(k, hx, hz, flat)) return;
-  if (!body.floor(p[0], p[2], Math.max(y0, p[1]) + BODY.step)) { hole(k, x0, y0, z0, hx, hz, dt); return; }
+  if (!body.floor(p[0], p[2], Math.max(y0, p[1]) + BODY.over)) { hole(k, x0, y0, z0, hx, hz, dt); return; }
   contact(k, rise, dt);
   if (k.state !== 'ride' && k.state !== 'manual') return;
   if (Math.hypot(p[0] - x0, p[2] - z0) < 0.5 * flat * dt) k.s *= Math.exp(-12 * dt);          // held by something, whatever it is: speed without a way would shoot him off later
@@ -179,7 +179,7 @@ function kerb(k, hx, rise, hz, flat) {
 
 // Nothing below him: a house without its wall, the end of the city, or a tile that is still on its way.  He goes on along the border, if that is possible.
 function hole(k, x0, y0, z0, hx, hz, dt) {
-  const { p, body } = k, G = body.ground, x = p[0], z = p[2], y = y0 + BODY.step, l = Math.hypot(x - x0, z - z0), there = k.g.solid.ready(x, z);
+  const { p, body } = k, G = body.ground, x = p[0], z = p[2], y = y0 + BODY.over, l = Math.hypot(x - x0, z - z0), there = k.g.solid.ready(x, z);
   if (there) for (let i = 0; i < ASIDE.length * 2; i++) {
     const side = i & 1 ? -k.border : k.border, a = ASIDE[i >> 1] * side, c = Math.cos(a), s = Math.sin(a), dx = hx * c - hz * s, dz = hz * c + hx * s;
     p[0] = x0 + dx * l * c; p[2] = z0 + dz * l * c;

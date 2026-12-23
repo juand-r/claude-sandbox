@@ -1,5 +1,7 @@
 // The body of the skater against the solid world: two balls above the wheels, and a feeler for the ground.  Nothing here allocates.
-export const BODY = { radius: 0.27, low: 0.5, high: 0.88, tall: 1.15, step: 0.42 };   // step: what is lower than this is stepped on, not run into
+export const BODY = { radius: 0.27, low: 0.5, high: 0.88, tall: 1.15, step: 0.42, over: 0.52 };
+// step: what is lower than this is stepped on, not run into.  over: the ground is looked for up to this height above the wheels, a little higher than the middle of his body,
+// because whatever that gets across must be under his wheels afterwards, not over them.
 const WALLISH = 0.55;                                              // a normal that points up more than this belongs to ground (up to 56 degrees)
 const BESIDE = [0.08, 0, -0.08, 0, 0, 0.08, 0, -0.08, 0.22, 0, -0.22, 0, 0, 0.22, 0, -0.22, 0.16, 0.16, -0.16, 0.16, 0.16, -0.16, -0.16, -0.16];      // x, z: metres around him where a slit is forgiven
 

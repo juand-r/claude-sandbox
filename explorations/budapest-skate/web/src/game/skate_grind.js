@@ -37,7 +37,7 @@ export function toEdge(k) {
   if (!Q.set) return false;
   const e = g.edges.fill(Q.set, Q.i), d = DIR; d[0] = Q.hx; d[1] = 0; d[2] = Q.hz;
   g.edges.grab(k.edge, e, Q.u, d);
-  if (hidden(k, k.edge.p)) return false;
+  if (hidden(k, k.edge.p) || buried(k, k.edge.p)) return false;
   A.on = true; A.t = 0; A.T = Q.T; for (let i = 0; i < 3; i++) { A.p[i] = A.was[i] = p[i]; A.q[i] = k.edge.p[i]; }
   const cos = Math.abs(k.edge.d[0] * Q.hx + k.edge.d[2] * Q.hz); A.s = Math.max(SLOWEST, flat * smooth(0.2, 0.9, cos));
   if (ground) { k.leave(); k.jumped = k.cutOff = true; v[0] = Q.hx * flat; v[2] = Q.hz * flat; v[1] = (Q.y + 0.5 * FEEL.fall * A.T * A.T) / A.T; }
@@ -54,6 +54,9 @@ function hidden(k, q) {
   eye[0] = p[0]; eye[1] = p[1] + 0.5; eye[2] = p[2]; return body.look(eye, x / l, y / l, z / l, l) && Math.abs(body.seen.n[1]) < 0.55;
 }
 
+// Whether an edge lies below the ground or the water: a kerb on a low bank, a joint of two tiles.  Then body.ground is what covers it.
+function buried(k, q) { const { body } = k; return body.under(q[0], q[2], q[1] + 0.7) && body.ground.y > q[1] + 0.12; }
+
 // On the way to the edge: a flight that ends exactly on it, in the direction of the edge.
 export function fly(k, dt) {
   const { p, v, aim: A, body, edge: C } = k, x0 = p[0], y0 = p[1], z0 = p[2]; A.t += dt;
@@ -62,7 +65,7 @@ export function fly(k, dt) {
   v[0] = (X - A.was[0]) / dt; v[1] = A.v[1] - A.g * A.t; v[2] = (Z - A.was[2]) / dt; A.was[0] = X; A.was[2] = Z;          // of the way as planned: a push out of a wall is no speed
   if (Math.hypot(v[0], v[2]) > 0.5) k.a = Math.atan2(v[0], -v[2]);
   k.s = Math.hypot(v[0], v[2]); k.height = Math.max(0.05, p[1] - A.q[1]); k.apex = Math.max(k.apex, p[1]); k.turnTo(k.a, 12, dt);
-  if (body.under(p[0], p[2], Math.max(y0, p[1]) + BODY.step) && p[1] < body.ground.y) p[1] = body.ground.y;                       // the planned way may lead through the slope of a roof
+  if (body.under(p[0], p[2], Math.max(y0, p[1]) + BODY.over) && p[1] < body.ground.y) p[1] = body.ground.y;                       // the planned way may lead through the slope of a roof
   if (hit && Math.hypot(p[0] - X, p[2] - Z) > 0.25) { A.on = false; k.display(null); k.jumped = true; k.cutOff = true; return; }          // something stands in the way
   if (u < 1) return;
   A.on = false; begin(k);
@@ -95,6 +98,7 @@ export function grind(k, dt) {
   const steep = C.d[1]; k.s = Math.max(0, k.s - (E.drag + slopeForce(steep) + FEEL.drag * k.s * k.s) * dt);
   const goes = g.edges.slide(C, k.s * dt); k.way += k.s * dt;
   p[0] = C.p[0]; p[1] = C.p[1]; p[2] = C.p[2];
+  if (buried(k, p)) { k.snap(p[0], body.ground.y, p[2]); leaveEdge(k, 1.5, 0); return; }
   for (let i = 0; i < 3; i++) { k.along.along[i] = C.d[i]; v[i] = C.d[i] * k.s; }
   const a = Math.atan2(C.d[0], -C.d[2]), bend = wrapAngle(a - k.a); k.a += bend * (1 - Math.exp(-18 * dt)); k.w = 0;
   k.turnTo(a + k.grindDef.turn * Math.PI / 180 * k.sideOn, 13, dt);

@@ -73,3 +73,19 @@ test('the tiles of the city give kerbs, eaves and ridges that lie on the world, 
   console.log(`edges: ${JSON.stringify(kinds)}, mean kerb segment ${(len / n).toFixed(2)} m, slide from a random kerb: median ${median} m, longest tenth ${run[Math.floor(run.length * 0.9)]} m`);
   assert.ok(median > 15, `median slide ${median} m`);
 });
+
+test('street furniture hands over its edges and its solid shapes: he slides along a bench', async () => {
+  globalThis.WebGL2RenderingContext ??= {};                        // props.js reads names of formats from it when it is loaded
+  const { Props } = await import('../web/src/world/props.js'), { Skate } = await import('../web/src/game/skate.js');
+  const g = new Game([Edges, Skate], { meshes: [new Mesh().level(-60, -60, 60, 60, 100, 1)] }); await g.init();
+  // one bench, 4 m long and 45 cm high, as pack_library.py and pack_props.py describe it; it stands 6 m ahead, turned by 90 degrees
+  const box = new Mesh().box(-2, -0.25, 2, 0.25, 0, 0.45).tri, props = new Props(g); g.props = props;
+  props.kinds = [{ name: 'bench', unit: 0.01, edges: [[[-2, 0.45, 0.25], [2, 0.45, 0.25], 'bench'], [[-2, 0.45, -0.25], [2, 0.45, -0.25], 'bench']], solid: { v: Int16Array.from(box, (x) => Math.round(x * 100)), i: Uint16Array.from({ length: box.length / 3 }, (_, i) => i) } }];
+  const W = new Uint16Array(8), S = new Int16Array(W.buffer); S[0] = 0; S[1] = -6 / 0.02; W[2] = 100 / 0.01; W[3] = 0; W[4] = 16384; W[7] = 128;
+  props.regions.set('0,0props', { rx: 0, rn: 0, cx: 0, cz: 0, W, S, tiles: Array.from({ length: 16 }, () => [0, 1]) });
+  g.skate.place(0.6, 2, 0); g.frame(); props.collide(g);
+  assert.ok(g.solid.world.has('props') && g.edges.has('props'), 'handed over'); let n = 0; g.edges.near([0, 100.45, -6], 1, (e) => { n++; assert.equal(e.kind, 'bench'); assert.ok(Math.abs(Math.abs(e.a[0]) - 0.25) < 0.01 && Math.abs(Math.abs(e.a[2] + 6) - 2) < 0.02, `turned and moved: ${e.a}`); }); assert.ok(n >= 2);
+  g.skate.rideOn(7); g.play(2.5, (i, t) => { i.fingers.move = [0, 1]; i.hold('trick', t > 0.55 && t < 0.7); }, () => props.collide(g));
+  const [start] = g.heard('grindStart'), [end] = g.heard('grindEnd'); assert.equal(start?.kind, 'bench'); assert.ok(end.along > 2, `slid ${end.along} m`); assert.equal(g.heard('bail').length, 0);
+  props.regions.clear(); props.collide(g); assert.ok(!g.solid.world.has('props') && !g.edges.has('props'), 'gone with its region');
+});

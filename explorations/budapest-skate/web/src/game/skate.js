@@ -22,6 +22,7 @@ const SAFE = 24, SAFE_WAY = 4;                                     // places tha
 const NEAR = 0.8;                                                  // metres from the middle of his body to something that he only just misses
 const SOFT = 0.6;                                                  // metres by which the picture may differ from the physics while a correction fades
 const STUCK = 5, STUCK_WAY = 1.2;                                  // seconds within so many metres although he wants to move
+const SUNK = 6;                                                    // metres: water so far above him still means that he fell into it
 const FROZEN = new Set(['pause', 'map', 'settings', 'photo', 'credits']);                    // screens of the interface behind which time stands still
 // What is interpolated for the picture.
 const F = { x: 0, y: 1, z: 2, vx: 3, vy: 4, vz: 5, ux: 6, uy: 7, uz: 8, heading: 9, facing: 10, lean: 11, crouch: 12, glide: 13, height: 14, spin: 15, flip: 16, slide: 17, brake: 18, phase: 19, strength: 20, count: 21 };
@@ -233,6 +234,7 @@ export class Skate {
       const G = body.ground; if (state === 'air' && G.y > p[1] && body.under(p[0], p[2], p[1] + 0.2) && G.y > p[1] && G.n[1] > 0.55) { this.snap(p[0], G.y, p[2]); v[1] = Math.max(v[1], 0); }
       return;
     }
+    if (body.under(x, z, p[1] + SUNK) && this.material(body.ground.surf).water) { this.g.emit('splash', { pos: [x, body.ground.y, z] }); this.home('water'); return; }     // a low bank: the water is above him
     p[0] = good[0]; p[2] = good[1];
     v[0] = v[2] = 0; this.s = 0; if (!this.g.solid.ready(x, z)) { this.still = 0; return; }           // that part of the city is still on its way: he waits
     this.aim.on = false; if (state === 'wall' || state === 'grind') { this.display(null); this.g.emit(state + 'End', { along: 0 }); this.leave(); }
@@ -308,7 +310,7 @@ function bail(k, dt) {
   v[0] *= drop; v[2] *= drop; v[1] = Math.max(v[1] - FEEL.fall * dt, -FEEL.fallMost);
   const x0 = p[0], y0 = p[1], z0 = p[2];
   if (body.move(p, v[0] * dt, v[1] * dt, v[2] * dt)) { const n = body.wall.n, into = v[0] * n[0] + v[2] * n[2]; if (into < 0) { v[0] -= 1.3 * into * n[0]; v[2] -= 1.3 * into * n[2]; } }
-  if (body.below(p, x0, z0, Math.max(y0, p[1]) + BODY.step)) {
+  if (body.below(p, x0, z0, Math.max(y0, p[1]) + BODY.over)) {
     if (body.out) v[0] = v[2] = 0;
     const G = body.ground; k.height = Math.max(0, p[1] - G.y);
     if (p[1] <= G.y) { p[1] = G.y; k.surf = G.surf; k.n[0] = G.n[0]; k.n[1] = G.n[1]; k.n[2] = G.n[2]; v[1] = v[1] < -4 ? -0.25 * v[1] : 0; if (k.material(G.surf).water) { k.g.emit('splash', { pos: [...p] }); k.home('water'); return; } }
