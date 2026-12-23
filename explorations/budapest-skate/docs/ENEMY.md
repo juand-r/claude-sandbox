@@ -82,7 +82,8 @@ Pictures, for example half a second into the dance, seen from the front:
 
     node tools/shot.mjs out.png --js "game.enemy.demo('dance', 0.5, { at: [808, -347], view: 'front34', colour: 1 })"
 
-Acts and views are listed at the top of `enemy_demo.js`; `{ play: true }` lets the act run on.
+Acts and views are listed at the top of `enemy_demo.js`; `{ play: true }` lets the act run on. The camera stays in the street: where
+a house is in its way it goes to his other side, or comes nearer and sees wider.
 
 Tests: `node --test tests/enemy_*.test.mjs`. `enemy_stage.mjs` holds a small street and scripted skaters. `enemy_city.test.mjs`
 lets him work in real streets between the real walls, and at the places where the missions call him; it is skipped where these

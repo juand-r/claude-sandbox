@@ -5,6 +5,7 @@
 // d (metres to the right of the middle of the street), view (see VIEWS), turn (degrees added to the view), colour 0..1, hits [[angle in degrees, height 0..1, size, colour 0..4], ...],
 // anger 0..3, player [metres ahead, metres to the right], play, warm (seconds before the moment).
 import { DEG, clamp } from '../core/math.js';
+import { SURF } from '../world/collide.js';
 import { TIME } from './enemy_moves.js';
 
 const FRAME = 1 / 60;
@@ -14,6 +15,19 @@ export const VIEWS = {
   game: [17, 1.9, 20, 4.6, 62], wide: [24, 1.9, 24, 4.6, 62], front: [15, 3.2, 0, 4.9, 46], front34: [15, 3.2, 35, 4.9, 46], side: [15, 3.2, 90, 4.9, 46], left: [15, 3.2, -90, 4.9, 46], back34: [15, 3.2, 150, 4.9, 46], back: [15, 3.2, 180, 4.9, 46],
   head: [6.5, 6.6, 30, 5.2, 40], hem: [6, 1.5, 40, 1.4, 45], top: [13, 15, 30, 2, 50], far: [120, 2.0, 0, 5, 40], farther: [200, 2.0, 0, 5, 30], slap: [13, 4.2, 62, 1.6, 58, 6], wave: [24, 1.9, 6, 2.6, 62], street: [15, 3.2, -125, 4.9, 50],
 };
+const CLEAR = 0.8, NEAREST = 5, WIDEST = 95 * DEG;                 // the camera keeps this distance from a house, comes not nearer to him than this, metres; its angle of view is at most this
+const GRAZE = 0.1;                                                 // a wall that is hit at a flatter angle (sine) counts as if hit at this one
+// The camera of a view for his place p on the ground and the direction h of the street.  It stays in the street: where a house is in its way it goes to the
+// other side of him if there is more room, and if that is not enough it comes nearer and sees wider.
+export function camera([far, high, around, aim, fov, ahead = 0], p, h, turn = 0, world = null, mirror = undefined) {
+  const c = [p[0] + Math.sin(h) * ahead, p[1], p[2] - Math.cos(h) * ahead], hit = {}, angle = (m) => h + (turn + (m ? -around : around)) * DEG;
+  const room = (a) => {                                            // free metres in this direction, at most `far`
+    const x = Math.sin(a), z = -Math.cos(a); if (!world?.list?.length || !world.ray([c[0], c[1] + high, c[2]], [x, 0, z], far + CLEAR / GRAZE, hit) || hit.surf < SURF.wall) return far;
+    return Math.min(far, hit.t - CLEAR / Math.max(GRAZE, Math.abs(x * hit.n[0] + z * hit.n[2])));
+  };
+  const other = mirror ?? (room(angle(false)) < far && room(angle(true)) > room(angle(false))), a = angle(other), d = Math.max(NEAREST, room(a)), pos = [c[0] + Math.sin(a) * d, c[1] + high, c[2] - Math.cos(a) * d];
+  return { pos, yaw: Math.atan2(c[0] - pos[0], -(c[2] - pos[2])), pitch: Math.atan2(aim - high, d), fov: Math.min(WIDEST, 2 * Math.atan(Math.tan(fov * DEG / 2) * far / d)), mirror: other };
+}
 // What he does: [act, its details, seconds of standing before it].  Longer scenes follow from the acts themselves.
 const act = (name, more = {}, before = 1.2) => ({ name, more, before });
 export const SCENES = {
@@ -64,7 +78,7 @@ export class Demo {
 
   look() {
     const V = Array.isArray(this.view) ? this.view : VIEWS[this.view]; if (!V) throw new Error(`No view "${this.view}". Known: ${Object.keys(VIEWS).join(', ')}`);
-    const [far, high, around, aim, fov, ahead = 0] = V, { brain, g } = this.enemy, h = brain.headingAlong(this.way), p = [brain.pos[0] + Math.sin(h) * ahead, brain.pos[1], brain.pos[2] - Math.cos(h) * ahead], a = h + (around + this.turn) * DEG, { cam } = g;
-    cam.pos = [p[0] + Math.sin(a) * far, p[1] + high, p[2] - Math.cos(a) * far]; cam.yaw = Math.atan2(p[0] - cam.pos[0], -(p[2] - cam.pos[2])); cam.pitch = Math.atan2(aim - high, far); cam.fov = fov * DEG;
+    const { brain, g } = this.enemy, c = camera(V, brain.pos, brain.headingAlong(this.way), this.turn, g.solid?.world, this.mirror); if (g.solid?.done) this.mirror ??= c.mirror;       // chosen once, so that the picture does not jump
+    Object.assign(g.cam, { pos: c.pos, yaw: c.yaw, pitch: c.pitch, fov: c.fov });
   }
 }

@@ -5,6 +5,8 @@ import { BONE, GUIDES, NODES, REACH, Rig, ROW, ROWS, SIZE, WIDTH } from '../web/
 import { NAMES, TIME } from '../web/src/game/enemy_moves.js';
 import { MATERIAL, PART, STRANDS, STRAND_FLOATS, stiffParts, strands } from '../web/src/game/enemy_mesh.js';
 import { SKIN, Skin } from '../web/src/game/enemy_skin.js';
+import { VIEWS, camera } from '../web/src/game/enemy_demo.js';
+import { Chunk, CollisionWorld, SURF } from '../web/src/world/collide.js';
 import { rng } from '../web/src/core/math.js';
 
 const STEP = 1 / 60, flat = () => 100;
@@ -83,4 +85,15 @@ test('a splash stays where it has hit, runs down, joins across his back, and is 
   const skin = new Skin(), r = rng(4); skin.splash(1, 0.4, 0.8, 2, r); assert.ok(at(skin, 1, 0.4) > 200); assert.equal(at(skin, 1 + Math.PI, 0.4), 0); const first = colored(skin), middle = () => { let sum = 0; for (let j = 0; j < SKIN.h; j++) for (let i = 0; i < SKIN.w; i++) if (skin.data[(j * SKIN.w + i) * 4 + 3] > 127) sum += j; return sum / colored(skin); }, before = middle();
   for (let t = 0; t < 6; t += 1 / 60) skin.update(1 / 60); assert.ok(colored(skin) > first, 'drips add colour'); assert.ok(middle() < before - 0.5, `they run down: ${before} -> ${middle()}`); assert.equal(skin.drips.length, 0, 'and come to rest'); skin.dirty = false; skin.update(1); assert.equal(skin.dirty, false, 'nothing to send when nothing moves');
   const back = new Skin(); back.splash(Math.PI * 2, 0.3, 0.8, 1, r); assert.ok(at(back, 0.05, 0.3) > 200 && at(back, -0.05, 0.3) > 200, 'no seam'); back.clear(); assert.equal(colored(back), 0);
+});
+
+test('the cameras for pictures stay in the street, and he is in the picture from hem to hat', () => {
+  const HALF = 8, HIGH = 20, wall = (x, side) => { const p = [[x, 100, 200], [x, 100, -400], [x, 100 + HIGH, -400], [x, 100 + HIGH, 200]], o = side < 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]; return o.flatMap((i) => p[i]); }, world = new CollisionWorld();
+  world.add('street', new Chunk(Float32Array.from([...wall(-HALF, -1), ...wall(HALF, 1)]), Uint16Array.from([1, 1, 1, 1].map(() => SURF.wall)))); assert.ok(world.ray([0, 103, 0], [1, 0, 0], 20, {}) && world.ray([0, 103, 0], [-1, 0, 0], 20, {}), 'the walls face the street');
+  const whole = ['game', 'wide', 'front', 'front34', 'side', 'left', 'back34', 'back', 'street', 'far'];
+  for (const [name, view] of Object.entries(VIEWS)) for (const d of [-4.8, 0, 4.8]) for (const heading of [0, Math.PI]) {
+    const c = camera(view, [d, 100, 0], heading, 0, world), what = `${name} at ${d}`; assert.ok(Math.abs(c.pos[0]) < HALF - 0.5, `${what}: camera at ${c.pos[0].toFixed(1)}`); if (!whole.includes(name)) continue;
+    const far = Math.hypot(c.pos[0] - d, c.pos[2]); for (const y of [0.3, 8.2]) assert.ok(Math.abs(Math.atan2(100 + y - c.pos[1], far) - c.pitch) < c.fov / 2, `${what}: ${y} m above the ground is outside of the picture`);
+  }
+  const free = camera(VIEWS.side, [0, 100, 0], 0); assert.ok(Math.abs(free.pos[0] - 15) < 1e-9 && !free.mirror, 'without houses the view is as written');
 });
