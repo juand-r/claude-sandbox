@@ -13,7 +13,6 @@ export class Landmarks {
 
   async init(g) {
     const r = await fetch(DATA + 'landmarks/index.json');
-    if (r.status === 404) { this.done = true; return; }            // not built yet
     if (!r.ok) throw new Error('landmarks/index.json: ' + r.status);
     const index = await r.json(), far = await load(DATA + 'landmarks/far.bin');
     index.list.forEach((x, k) => {
