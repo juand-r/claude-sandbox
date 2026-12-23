@@ -8,11 +8,8 @@ import numpy as np
 import pandas as pd
 from scipy.spatial import cKDTree
 
-import coverage
-import grid
-import names
 from common import DATA, PRIVATE, RESULTS
-from h3_detector import G, at, national_masks
+from ground import Ground, counted_km2
 
 SAME_M = 25            # peaks of different surveys this close are one place
 FOUND_M = 25           # a known ring counts as found if a peak lies this close
@@ -62,17 +59,14 @@ def recall_curve(places, rings, free, km2, thresholds):
 
 
 def main():
-    t, _, reg, geom = names.load()
-    label, best_survey, counts = national_masks(t, reg, geom)
-    km2 = counts.sum() * G * G / 1e6
+    g = Ground()
+    km2 = counted_km2().sum()
     p = merge_surveys(load_scans())
-    i, j = at(p.E, p.N)
-    inside = (i >= 0) & (i < counts.shape[0]) & (j >= 0) & (j < counts.shape[1])
-    p, i, j = p[inside].reset_index(drop=True), i[inside], j[inside]
-    p["townland"], free = label[i, j] - 1, counts[i, j]
-    rings = reg[reg.ring & (reg.LOCATION_STATUS == "Located")]
-    a, b = at(rings.E, rings.N)
-    rings = rings[best_survey[a, b] > 0].reset_index(drop=True)
+    p["townland"] = g.townland_at(p.E.values, p.N.values)
+    p = p[p.townland >= 0].reset_index(drop=True)
+    free = g.unrecorded(p.E.values, p.N.values)
+    rings = g.reg[g.reg.ring & (g.reg.LOCATION_STATUS == "Located")]
+    rings = rings[g.survey_at(rings.E, rings.N) > 0].reset_index(drop=True)
     curve, best = recall_curve(p, rings, free, km2, np.r_[0.05:0.95:0.05, 0.95, 0.97, 0.98, 0.99])
     print(f"{km2:.0f} km2 of scanned land away from register entries; {len(rings)} located ring records on scanned land")
     print(curve.round(3).to_string(index=False))

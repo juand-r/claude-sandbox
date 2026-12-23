@@ -10,52 +10,14 @@ import json
 
 import numpy as np
 import pandas as pd
-import rasterio.features
-from rasterio.transform import from_origin
-from scipy.ndimage import distance_transform_edt
 from scipy.optimize import brentq
 from scipy.stats import binom
-from shapely.geometry import shape
 
-import coverage
 import grid
-import names
 from common import DATA, PRIVATE, RESULTS
+from ground import Ground, counted_km2
 
-IGNORE_M = 75
 RATE = 0.10            # detections per km2 on control-type land
-G = 10                 # metres, finer raster for areas
-
-
-def zones():
-    """Register zone polygons."""
-    z = json.loads((DATA / "register" / "smr_zones.json").read_text())
-    return [shape(f["geometry"]) for f in z["features"] if f.get("geometry")]
-
-
-def national_masks(t, reg, geom):
-    """On a 10 m grid: townland label, best survey (0 = none), and land that counts."""
-    L, T, R, B = coverage.LEFT, coverage.TOP, coverage.RIGHT, coverage.BOTTOM
-    shape_ = ((T - B) // G, (R - L) // G)
-    tr = from_origin(L, T, G, G)
-    label = rasterio.features.rasterize(((g, i + 1) for i, g in enumerate(geom)), shape_, transform=tr, dtype="int32")
-    bits, _ = coverage.load()
-    k = coverage.G // G
-    best = np.zeros(bits.shape, "uint8")
-    for s in range(len(grid.SURVEY_ORDER))[::-1]:
-        best[(bits >> s) & 1 > 0] = s + 1
-    best = np.repeat(np.repeat(best, k, 0), k, 1)
-    near = np.ones(shape_, bool)
-    i, j = ((T - reg.N.values) // G).astype(int), ((reg.E.values - L) // G).astype(int)
-    ok = (i >= 0) & (i < shape_[0]) & (j >= 0) & (j < shape_[1])
-    near[i[ok], j[ok]] = False
-    near = distance_transform_edt(near).astype("float32") * G <= IGNORE_M
-    near |= rasterio.features.rasterize(zones(), shape_, transform=tr, dtype="uint8", all_touched=True) > 0
-    return label, best, ~near & (best > 0) & (label > 0)
-
-
-def at(E, N):
-    return ((coverage.TOP - np.asarray(N)) // G).astype(int), ((np.asarray(E) - coverage.LEFT) // G).astype(int)
 
 
 def rate_ratio(n_named, a_named, n_ctrl, a_ctrl):
@@ -96,15 +58,20 @@ def bootstrap(n_named, a_named, n_ctrl, a_ctrl, n=2000, seed=0):
     return np.percentile(r, [2.5, 97.5])
 
 
+def detections(g):
+    """Out-of-fold peaks on land that counts, each taken from the one survey used at that place."""
+    d = pd.concat([pd.read_pickle(p) for p in sorted((DATA / "detector").glob("scan*.pkl"))], ignore_index=True)
+    own = d.survey.map({s: k + 1 for k, s in enumerate(grid.SURVEY_ORDER)}).values
+    d = d[g.survey_at(d.E, d.N) == own]
+    d = d[g.unrecorded(d.E.values, d.N.values)].copy()
+    d["townland"] = g.townland_at(d.E.values, d.N.values)
+    return d[d.townland >= 0].sort_values("score", ascending=False, ignore_index=True)
+
+
 def main():
-    t, _, reg, geom = names.load()
-    label, best, counts = national_masks(t, reg, geom)
-    area = np.bincount(label[counts], minlength=len(t) + 1)[1:] * G * G / 1e6
-    d = pd.concat([pd.read_pickle(p) for p in sorted((DATA / "detector").glob("scan*.pkl"))])
-    i, j = at(d.E, d.N)
-    d["townland"] = label[i, j] - 1
-    keep = counts[i, j] & (best[i, j] == d.survey.map({s: k + 1 for k, s in enumerate(grid.SURVEY_ORDER)}).values)
-    d = d[keep].sort_values("score", ascending=False)
+    g = Ground()
+    t, area = g.t, counted_km2()
+    d = detections(g)
     key = pd.read_csv(PRIVATE / "blind_key.csv")
     key = key[key.group != "known"]
     kind = ~t.fort.values & ~t.ambiguous.values & (t.rings_near.values == 0)
@@ -113,8 +80,8 @@ def main():
     s = d[kind[d.townland.values]].score.values
     threshold = float(s[int(round(RATE * k2)) - 1])
     n = np.bincount(d[d.score >= threshold].townland, minlength=len(t))
-    g = key.assign(n=n[key.townland.values], a=area[key.townland.values])
-    w = g.pivot_table(index="set", columns="group", values=["n", "a"], aggfunc="sum", fill_value=0)
+    k = key.assign(n=n[key.townland.values], a=area[key.townland.values])
+    w = k.pivot_table(index="set", columns="group", values=["n", "a"], aggfunc="sum", fill_value=0)
     args = [w[(v, c)].values.astype(int if v == "n" else float) for c in ("named", "control") for v in ("n", "a")]
     rr, p = rate_ratio(*args)
     lo, hi = bootstrap(*args)

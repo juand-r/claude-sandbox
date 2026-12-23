@@ -48,7 +48,10 @@ def dtm_member(names):
     plain = [n for n in tifs if "dsm" not in n.lower()]
     if len(plain) == 1:
         return plain[0]
-    raise ValueError(f"cannot choose terrain raster among {tifs}")
+    grids = [n for n in names if n.lower().endswith("hdr.adf") and "dtm" in n.lower()]      # older ESRI grid folders
+    if not tifs and len(grids) == 1:
+        return grids[0]
+    raise ValueError(f"cannot choose terrain raster among {tifs or names[:6]}")
 
 
 def read_2m(path, bounds):
