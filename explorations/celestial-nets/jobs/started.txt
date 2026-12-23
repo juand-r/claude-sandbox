@@ -10,3 +10,5 @@ lm_grav_nbody
 flow_mnist_newtonian
 lm_grav_restr
 lm_newtonian
+lm_newtonian_T0
+nc_mnist_h64_reservoir

@@ -31,8 +31,11 @@ main findings:
    TODO: main-run numbers (Section 5).
 3. **Gravity can replace attention, at a cost.** In a character-level language model on
    TinyShakespeare, gravitational token mixing reaches 1.740 nats per character against
-   1.566 for softmax attention at equal training budget (TODO: other variants). TODO: Level
-   1 and Level 0 language models (Section 6).
+   1.566 for softmax attention at equal training budget, and the gap grows with the amount
+   of history a prediction can use. A language model made only of gravitating bodies, with
+   7,209 learned numbers, reaches 2.101. With its bodies held still it falls back to the
+   bigram level (2.480), so gravity does carry information between characters. Almost all
+   of it comes from the eight characters before the current one. TODO: Level 1 language model (Section 6).
 4. **Celestial mechanics brings tools as well as forces.** The leapfrog integrator can be
    run backwards, so backpropagation can recompute activations instead of storing them;
    particle-mesh gravity mixes $N$ bodies in time close to linear in $N$; and Lyapunov
@@ -676,7 +679,7 @@ characters, so the validation loss at each position shows how much history a mod
 use (`experiments/loss_by_position.py`; Figure LMH). The n-gram models appear at their
 history length, $n - 1$.
 
-![Validation loss against the number of characters a prediction can use, which is its position in the window plus one. Positions are grouped in bins that double in width (1, 2, 3, 4, 5 to 8, 9 to 16, and so on); each point averages the positions in its bin over the same 1,280 validation windows. Grey squares: the n-gram count models, plotted at their history length $n - 1$.](figures/lm_history.png){width=80%}
+![Validation loss against the number of characters a prediction can use, which is its position in the window plus one. Positions are grouped in bins that double in width (1, 2, 3, 4, 5 to 8, 9 to 16, and so on); each point averages the positions in its bin over the same 1,280 validation windows. Red: the Level 0 model of Section 6.4; dashed red: the same model with its bodies held still. Grey squares: the n-gram count models, plotted at their history length $n - 1$.](figures/lm_history.png){width=80%}
 
 Three things stand out.
 
@@ -742,7 +745,40 @@ models is nearly unaffected: the 5-gram model conditions on the four previous ch
 and every prediction in a 64-character window except the first three has at least that much
 history.
 
-TODO: result and sample.
+The trained model reaches 2.101 nats per character, between the bigram model (2.482) and the
+3-gram model (2.046). As a control I trained the same model with its bodies held still (no
+leapfrog steps, everything else identical). It reaches 2.480, the bigram level, as it should.
+So gravity carries information from earlier characters that is worth 0.38 nats per
+character.
+
+How far back does that information come from? The loss at each position (Figure LMH, red)
+falls steeply over the first four characters of history and changes little after that.
+To test it more directly, I took the trained model and switched off the pull of every
+character more than $k$ places back, and measured the validation loss again:
+
+| characters back that still pull | 1 | 2 | 4 | 8 | 12 | all |
+|:---------------------------|---:|---:|---:|---:|---:|---:|
+| validation loss | 3.013 | 2.456 | 2.180 | 2.112 | 2.104 | 2.101 |
+
+Characters more than eight places back improve the loss by only 0.011 nats.
+
+Interpretation: this is what an inverse-square law suggests. The launch points were free to
+move, but training left them about one unit apart (between 0.84 and 1.03), so a character
+eight places back is about eight units away. At that distance a point constellation pulls
+about 46 times more weakly than its nearest neighbour does. Whether launch points placed
+closer together would let the model read further back is a question I did not test.
+
+At the first position of a window the model does worse than its own control (2.894 against
+2.510). My guess is that the first constellation has no earlier bodies pulling on it, so it
+ends its flight in a state that the read-out, which is shared by all positions, rarely saw
+in training.
+
+![The trained Level 0 language model reading a stretch of validation text (from The Taming of the Shrew). Left: all bodies at the end of their flight, seen from above; each character is written below the point from which its constellation was launched. The newest character, a line break, and the paths of its bodies are in blue. Right: the model's most likely next characters. The text continues with a second line break and the next speaker's name.](figures/lm_constellations.png){width=100%}
+
+Figure LMC shows the model at work. The excerpt ends a speech. The model gives a second line
+break, which would end the speech and call for a new speaker, a probability of 0.60. That is
+what the text does. The other likely characters are capital letters, which start a new
+verse line.
 
 ## 6.5 Samples
 
@@ -766,10 +802,38 @@ gravity, restricted with values (1.740 nats per character):
     Shepherd:
     No your wake a a comend with a none hands
 
-Both have learned the format of the play (speaker names in capitals, verse lines) and most
-short English words. The softmax model invents fewer words: 90% of the words in its sample
-occur somewhere in the training text, against 75% for the gravity model (one sample of about
-115 words each, so this is a rough measure). TODO: samples of the other models.
+the Level 0 model (7,209 learned numbers, 2.101 nats per character):
+
+    ROMEO:
+    Thare his theres:
+    The our iner,
+    And in whelstet ancour with that here hath thin beir is ighter best at of pordied we ancesend
+    And trund-d have to the whot to a mandine to the the I this well ther.
+    So I yepe, plair-mily mood not say, in come defle: this seing the thing.
+
+Both transformers have learned the format of the play (speaker names in capitals followed by
+a colon, verse lines) and most short English words. The Level 0 model has learned line breaks,
+capitals at the start of lines, punctuation and many short words. This sample contains no
+speaker names, but other samples do (the interactive page produced "AULIO:").
+
+As a crude measure of how often the models invent words, I counted the share of words in each
+sample that occur anywhere in the training text (`experiments/sample_words.py`):
+
+| model | words in the training text |
+|:----------------------------------------|---------:|
+| softmax attention | 104 of 115 (90%) |
+| gravity, restricted with values | 86 of 114 (75%) |
+| gravity, N-body | 88 of 120 (73%) |
+| gravity, restricted | 81 of 117 (69%) |
+| Level 0 | 90 of 126 (71%) |
+| Level 0, bodies held still | 46 of 129 (36%) |
+
+Table: Share of the words in one 600-character sample per model that occur in the training text.
+
+With one sample per model, differences of a few points mean little. The measure also favours
+models that write many short, common words, as the Level 0 model does ("to the the I this").
+What it does show is that the flight matters: with its bodies held still, the same model
+invents more than twice as many words.
 
 # 7. Related work
 

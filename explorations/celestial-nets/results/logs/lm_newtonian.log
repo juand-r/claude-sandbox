@@ -10,3 +10,24 @@ params 7209
 {"step": 1750, "train_loss_ema": 2.0057848924349146, "val_loss": 2.116776931285858, "gnorm": 0.4154535233974457, "lr": 0.004532633019050393, "time": 2163.3278086185455}
 {"step": 2000, "train_loss_ema": 1.9965201010788753, "val_loss": 2.1124475955963136, "gnorm": 0.3678878843784332, "lr": 0.0033921620168509453, "time": 2476.9385788440704}
 {"step": 2250, "train_loss_ema": 1.991591208169959, "val_loss": 2.108717381954193, "gnorm": 0.33830830454826355, "lr": 0.0024053524351595945, "time": 2700.9941625595093}
+{"step": 2500, "train_loss_ema": 1.9838387617226958, "val_loss": 2.1009045243263245, "gnorm": 0.33496910333633423, "lr": 0.0016441427072458495, "time": 2952.686316013336}
+{"step": 2750, "train_loss_ema": 1.9825034805284656, "val_loss": 2.099265480041504, "gnorm": 0.3357080817222595, "lr": 0.0011640250336634969, "time": 3169.0842864513397}
+{"step": 3000, "train_loss_ema": 1.977081752992766, "val_loss": 2.10086550116539, "gnorm": 0.3502561151981354, "lr": 0.001, "time": 3379.67165184021}
+{
+  "name": "lm_newtonian",
+  "params": 7209,
+  "final_val_loss": 2.10086550116539,
+  "best_val_loss": 2.099265480041504,
+  "train_time_s": 3382.1926789283752,
+  "tokens_seen": 6144000
+}
+ROMEO:
+Thare his theres:
+The our iner,
+And in whelstet ancour with that here hath thin beir is ighter best at of pordied we ancesend
+And trund-d have to the whot to a mandine to the the I this well ther.
+So I yepe, plair-mily mood not say, in come defle: this seing the thing.
+
+Kin be you, the gort them masteatist, dingentamen liell and, buck oses me in my raugh bess berdemstuppook well will the is that on hin for will land, fee his;
+My grare in this it you which
+Thand be to secut have pelies a homet that I thr, and the the itill I seen the we a this is your by so the hy that day for head holdevence i

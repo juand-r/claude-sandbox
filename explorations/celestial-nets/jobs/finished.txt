@@ -6,3 +6,5 @@
 01:51:55 nc_mnist_h64_field exit=0
 02:54:55 lm_grav_nbody exit=0
 03:30:16 lm_grav_restr exit=0
+04:26:56 lm_newtonian exit=0
+04:27:16 lm_newtonian_T0 exit=0

@@ -7,6 +7,8 @@ Every run with a `final.json`, in alphabetical order. Parameters are as counted 
 | `lm_grav_nbody` | language model | 582,624 | val loss 1.890 nats/char | 1.04 |
 | `lm_grav_restr` | language model | 594,912 | val loss 1.924 nats/char | 0.58 |
 | `lm_grav_rv` | language model | 693,168 | val loss 1.740 nats/char | 0.31 |
+| `lm_newtonian` | language model | 7,209 | val loss 2.101 nats/char | 0.94 |
+| `lm_newtonian_T0` | language model | 7,209 | val loss 2.480 nats/char | 0.00 |
 | `lm_softmax` | language model | 816,000 | val loss 1.566 nats/char | 0.26 |
 | `nc_mnist_h64_field` | classifier (Level 0) | 2,315 | test accuracy 91.89% | 0.10 |
 | `nc_mnist_h64_free` | classifier (Level 0) | 4,235 | test accuracy 97.12% | 1.37 |

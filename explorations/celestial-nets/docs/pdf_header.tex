@@ -3,5 +3,7 @@
 \floatplacement{figure}{H}
 \usepackage[font=small,labelfont=bf]{caption}
 \renewcommand{\ttdefault}{lmtt}   % Latin Modern typewriter (vector), not bitmap EC
-% smaller code blocks so 80-character lines fit the text width
+% smaller code blocks and text samples, so that lines of up to about 95 characters fit
+\usepackage{fancyvrb}
+\DefineVerbatimEnvironment{verbatim}{Verbatim}{fontsize=\footnotesize}
 \makeatletter\@ifundefined{Highlighting}{}{\RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\small}}\makeatother

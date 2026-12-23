@@ -8,5 +8,25 @@
     "words": 114,
     "known": 86,
     "share_known": 0.7543859649122807
+  },
+  "lm_grav_nbody": {
+    "words": 120,
+    "known": 88,
+    "share_known": 0.7333333333333333
+  },
+  "lm_grav_restr": {
+    "words": 117,
+    "known": 81,
+    "share_known": 0.6923076923076923
+  },
+  "lm_newtonian": {
+    "words": 126,
+    "known": 90,
+    "share_known": 0.7142857142857143
+  },
+  "lm_newtonian_T0": {
+    "words": 129,
+    "known": 46,
+    "share_known": 0.35658914728682173
   }
 }

@@ -1,0 +1,8 @@
+{
+  "name": "lm_newtonian_T0",
+  "params": 7209,
+  "final_val_loss": 2.479880619049072,
+  "best_val_loss": 2.4772012412548063,
+  "train_time_s": 12.257541179656982,
+  "tokens_seen": 6144000
+}

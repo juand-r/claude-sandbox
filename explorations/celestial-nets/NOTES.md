@@ -488,3 +488,28 @@ photograph of the star field.
   trash/queue_before_evals_0430.txt): the star generator's after lm_hamiltonian, the other
   three after vit_cifar_grav_rv, so that each starts after its training run has finished.
   eval_flow.py fails loudly if ema.pt is missing.
+
+## 04:51 UTC: Level 0 language model finished; page and artifact updated
+
+- lm_newtonian: final 2.1009 (best 2.0993), 7,209 params, 3,382 s (slowed by my own analyses).
+  Curve 2.238 2.179 2.166 2.146 2.115 2.124 2.117 2.112 2.109 2.101 2.099 2.101.
+  Export: float32 vs float64 val loss 2.100865 / 2.100866; greedy text identical.
+- lm_newtonian_T0 (0 leapfrog steps): 2.4799 in 12 s of training; the bigram level (counts
+  2.482), as it must be. Gravity is worth 0.38 nats.
+- Loss by position (binned): 2.894 2.510 2.262 2.129 2.099 2.042 2.089 2.078; control
+  2.510 2.489 2.473 2.438 2.487 2.470 2.489 2.477. At h = 1 worse than the control (my guess:
+  the shared read-out rarely sees an unpulled constellation).
+- lm_reach.py (trained model, pull of characters more than k back switched off): k = 0: 4.384,
+  1: 3.013, 2: 2.456, 3: 2.260, 4: 2.180, 6: 2.127, 8: 2.112, 12: 2.104, 16: 2.102, 32: 2.101,
+  63: 2.101 (equals the recorded loss). Trained launch points stayed ~1 apart (0.84-1.03);
+  softened point pull at distance 8 is 46 times weaker than at distance 1 (eps 0.5).
+- lm_masses.py: total masses 1.49 (&) to 8.16 (Z), initial 2.40; no pattern I can explain,
+  so not in the report.
+- sample_words: softmax 90%, grav rv 75%, nbody 73%, restr 69%, Level 0 71%, Level 0 without
+  motion 36% (one sample each, ~120 words; favours short common words).
+- Page: built with --lm lm_newtonian (title "Gravity reads, draws and writes"); verify_page:
+  LM logp within 3.5e-14 of float64 PyTorch, greedy identical, no console errors; writing 300
+  characters takes 6.8 s. Artifact 4d8ac655 updated: version 1798001466-786e (generator still
+  the pilot; swap in flow_mnist_newtonian when it finishes).
+- Report 6.4, 6.5, summary point 3 and the history figure updated. Text samples in the PDF
+  set in footnotesize so 95-character lines fit.

@@ -283,7 +283,7 @@ def fig_lm_history():
     runs = [(k, label, r) for k, label, r in runs if r]
     if not need(("loss_by_position.json files", runs or None), ("baselines_ngram_shakespeare", ng)):
         return
-    fig, ax = plt.subplots(figsize=(6.2, 3.8))
+    fig, ax = plt.subplots(figsize=(6.2, 4.3))
     k_level0 = next(k for k, (n, _) in enumerate(LM_RUNS) if n == "lm_newtonian")
     for k, label, r in runs:
         xs, ys = binned_history(r["loss_by_position"])
@@ -302,8 +302,8 @@ def fig_lm_history():
     ax.set_xticklabels(["1", "2", "4", "8", "16", "32", "64", "128"])
     ax.set_xlabel("characters of history (position in the window + 1)")
     ax.set_ylabel("validation loss (nats per character)")
-    ax.legend(fontsize=7.5, loc="upper right")
-    ax.set_title("How much of the past each model uses", loc="left", fontsize=10, color=INK)
+    ax.legend(fontsize=7.5, loc="lower left", bbox_to_anchor=(0, 1.0), ncol=2, borderaxespad=0.2)
+    ax.set_title("How much of the past each model uses", loc="left", fontsize=10, color=INK, pad=56)
     save(fig, "lm_history.png")
 
 
