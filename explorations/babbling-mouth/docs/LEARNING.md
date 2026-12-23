@@ -18,7 +18,7 @@ Two things are shared by all sounds:
 
 - F, the reach: how quickly the pull of a sound fades outside its own time, one number per articulator.
 - C, the bending table (used only late in practice): how each plan shifts with the sound before it, the sound after it and
-  the time available. Each sound has 8 numbers as "previous neighbour" and 8 as "next neighbour". Their sum, passed through a
+  the time available. Each sound has 16 numbers as "previous neighbour" and 16 as "next neighbour". Their sum, passed through a
   tanh, is multiplied by a table that belongs to the plan being bent.
 
 ## From plans to movement
@@ -40,11 +40,13 @@ Lung pressure follows a fixed rule: it rises when an utterance starts and falls 
 2. **Second look** (`practice.py` with 0 rounds). An accident may depend on its surroundings. Each kept accident is tried again in
    simple syllables beside other sounds, and the most dependable one becomes the first plan of that sound.
 3. **Practice** (`talk.py`). A whole utterance is spoken 16 times. Once it is spoken with the plans as they are. In the other 15, every sound
-   gets its own small random variation. The listeners give a verdict on every sound, and on every word if the utterance
+   gets its own small random variation. The variations come in opposite pairs. The listeners give a verdict on every sound, and on every word if the utterance
    has words. Each variation is therefore judged by what happened at its own place in the utterance. After 16 utterances the verdicts on each plan
    are pooled, and the plan moves toward the variations that did best. The shape of the variations adapts as well (the rank-mu
    covariance update of CMA-ES, Hansen).
-   `practice.py` contains an older way: one sound at a time in short contexts, with a complete CMA-ES. `NOTES.md` compares the two.
+   The bending table is trained by gradient ascent (Adam) on the same directions.
+   `practice.py` contains an older way: one sound at a time in short contexts, with a complete CMA-ES. It was too slow (`NOTES.md`).
+   `toy.py` is a made-up problem on which the settings were chosen.
 
 The verdict on a sound is the logarithm of the probability that the listeners give to the intended sound in the middle of its
 time span, plus 0.35 times the same quantity for its neighbours, plus 0.7 times the readability of its word, minus a small cost

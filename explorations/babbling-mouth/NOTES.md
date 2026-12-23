@@ -67,3 +67,27 @@ fixed pitch used in that trial. So I add no tone correction to the output.
 ## Listeners (03:19)
 Small listener: 74.6% of 10 ms frames right on unheard speakers after 75 minutes of training (246 h of speech presented, 100 h distinct).
 Big listener: 83.1% of 20 ms frames right after 42 minutes (6.2 h of speech presented to its new output layer).
+
+## Main babbling (03:19 to 03:30)
+Four babblers, 26 hours of noise in 7 minutes. All 40 sounds were heard; for the sound in "vision" one babbler of four did not find it
+(`report/fig/discovery.pdf`). Picking the accidents that work again in fresh syllables took 4 minutes.
+
+## Practising one sound at a time is too slow (03:30 to 03:45)
+I gave the older way of practising (`practice.py`, 22 generations for each of the 40 sounds, 6 contexts each) 15 minutes. It did not finish one round, and the
+program saves only after a full round, so there is no result to compare. I should have tested the time it needs before the run.
+From here on only `talk.py` is used.
+
+## Settings chosen on a made-up problem (03:40 to 03:45)
+`learn/toy.py` replaces the throat and the listeners by a rule with a known answer: every plan has a best posture that shifts with its neighbours, and
+verdicts are noisy. 3000 utterances take 15 seconds. Verdicts after practice (0 is perfect; before practice -11.3; the best possible without bending -5.3), noise 1.5:
+
+| variation | table | pairs | verdict |
+|---|---|---|---|
+| 0.10 | 8 numbers, rate 0.0005 (my first guess) | no | -5.4 |
+| 0.10 | 16, rate 0.01 | no | -3.1 |
+| 0.10 | 16, rate 0.01 | yes | -2.4 |
+| 0.15 | 16, rate 0.01 | yes | -1.9 |
+
+With my first guess the plans would not have learned to bend at all. "Pairs" means that the variations come as opposites (z and -z), paired anew for each sound;
+this costs nothing and is now part of `talk.py`. A second idea, a network that learns to predict the verdicts and is then used to improve the plans, was slower
+on the same problem and was dropped.

@@ -14,7 +14,7 @@ usage: talk.py LISTENERS START.json OUT_DIR MINUTES WORKERS STAGE [key=value ...
   turns=1  the first listener judges every utterance, the others take turns
   average=0.95  memory of the running average that is saved, per update
   state=FILE.npz  go on with the shape of the variations that an earlier run saved (each run saves OUT_DIR/state.npz)
-  bend=8,0.0005  let the plans also learn how to bend toward their neighbours: size of the table, rate of learning"""
+  bend=16,0.01  let the plans also learn how to bend toward their neighbours: size of the table, rate of learning"""
 import json, multiprocessing as mp, os, sys, time
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + "/../speak"]
@@ -61,7 +61,9 @@ def vary(m, pl, L, ph, bo, sigma, r, n=LANES):
     """Every sound of the string gets its own random variation in each of n tries; try 0 is the plan as it is."""
     ix = m.plan_index(ph); S = len(ph); h = None if pl.C is None else m.neighbourhood(pl.C, ph, bo); T = np.empty((n, S, 2, m.NA), np.float32); W = np.empty((n, S, m.NA), np.float32); D = np.empty((n, S, 4), np.float32); Z, cost = [], np.zeros((n, S))
     for s, q in enumerate(ix):
-        x = m.pack(pl, q) + (0 if h is None else h[s] @ pl.C["own"][q][:, :m.size(q)]); z = r.normal(size=(n, len(x))); z[0] = 0; vec = x + sigma * z @ L[q].T; T[:, s], W[:, s], D[:, s] = m.unpack(vec, q); Z.append(z)
+        x = m.pack(pl, q) + (0 if h is None else h[s] @ pl.C["own"][q][:, :m.size(q)]); z = r.normal(size=(n, len(x))); z[0] = 0
+        j = 1 + r.permutation(n - 1); k = (n - 1) // 2; z[j[k:2 * k]] = -z[j[:k]]                                                   # variations come in opposite pairs, paired anew for every sound
+        vec = x + sigma * z @ L[q].T; T[:, s], W[:, s], D[:, s] = m.unpack(vec, q); Z.append(z)
         out = np.maximum(0, np.abs(vec[:, :2 * m.NA if m.PHONES[q % m.P] in m.GLIDING else m.NA] - .5) - .5).sum(1) * 4
         cost[:, s] = EFFORT * (((T[:, s] - m.REST) ** 2).mean((1, 2)) * 3 + .12 * np.exp(W[:, s]).clip(0, 8).mean(1) + ((D[:, s] / .05) ** 2).mean(1) * .3) + out
     return ix, T, W, D, Z, cost
@@ -117,7 +119,7 @@ def main():
     listeners, start, out, minutes, workers, stage = sys.argv[1:7]; o = dict(a.split("=") for a in sys.argv[7:]); minutes = float(minutes); workers = int(workers)
     s0, s1 = map(float, o.get("sigma", "0.12,0.04").split(",")); batch = int(o.get("batch", 16)); save = float(o.get("save", 10)); need = int(o.get("need", 5)); opt = dict(timing=o.get("timing", "human"), slow=float(o.get("slow", 1.15)), read=float(o.get("read", .7)), habit=float(o.get("habit", .10)), turns=o.get("turns") == "1")
     import motor as m
-    os.makedirs(out, exist_ok=True); pl = m.Plans.load(start); k0 = json.load(open(start))["info"].get("round", 0); r = np.random.default_rng(int(time.time()) % 1000003)
+    os.makedirs(out, exist_ok=True); pl = m.Plans.load(start); was = json.load(open(start))["info"]; k0 = was.get("round", 0); r = np.random.default_rng(int(time.time()) % 1000003)
     if "bend" in o:
         import torch
         R, rate = int(o["bend"].split(",")[0]), float(o["bend"].split(",")[1]); g0 = np.random.default_rng(5)
@@ -134,7 +136,7 @@ def main():
 
     def write():
         np.savez(f"{out}/state.npz", **{f"L{q}": x for q, x in enumerate(L)})
-        avg.save(f"{out}/plans_{k:02d}.json", round=k, stage=f"talk: {stage}", listeners=listeners, minutes=round((time.time() - t0) / 60, 1), spoken_hours=round(spoken * LANES / 3600, 2), credit={m.name(q): round(float(np.exp(np.mean(c[-30:]))), 3) for q, c in credit.items()})
+        avg.save(f"{out}/plans_{k:02d}.json", round=k, stage=f"talk: {stage}", listeners=listeners, minutes=round((time.time() - t0) / 60, 1), spoken_hours=round(spoken * LANES / 3600, 2), start=start, total_minutes=round(was.get("total_minutes", 0) + (time.time() - t0) / 60, 1), total_spoken_hours=round(was.get("total_spoken_hours", 0) + spoken * LANES / 3600, 2), credit={m.name(q): round(float(np.exp(np.mean(c[-30:]))), 3) for q, c in credit.items()})
     while True:
         fr = (time.time() - t0) / 60 / minutes
         if fr >= 1: break

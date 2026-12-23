@@ -1,0 +1,165 @@
+{
+ "plans": "p_main/plans_01.json",
+ "vowels": {
+  "IY": {
+   "F": [
+    360,
+    2295,
+    2576
+   ],
+   "men": [
+    267,
+    2294,
+    2937
+   ],
+   "distance": 2.2,
+   "limit": 2.17,
+   "nearest": "IY",
+   "inside": false
+  },
+  "IH": {
+   "F": [
+    406,
+    1627,
+    2937
+   ],
+   "men": [
+    392,
+    1993,
+    2569
+   ],
+   "distance": 3.2,
+   "limit": 2.31,
+   "nearest": "IH",
+   "inside": false
+  },
+  "EH": {
+   "F": [
+    593,
+    1738,
+    2575
+   ],
+   "men": [
+    526,
+    1854,
+    2481
+   ],
+   "distance": 1.4,
+   "limit": 2.5,
+   "nearest": "AE",
+   "inside": true
+  },
+  "AE": {
+   "F": [
+    388,
+    728,
+    1061
+   ],
+   "men": [
+    664,
+    1727,
+    2420
+   ],
+   "distance": 15.46,
+   "limit": 2.51,
+   "nearest": "UW",
+   "inside": false
+  },
+  "AH": {
+   "F": [
+    663,
+    1209,
+    2415
+   ],
+   "men": [
+    631,
+    1192,
+    2377
+   ],
+   "distance": 0.75,
+   "limit": 2.53,
+   "nearest": "AH",
+   "inside": true
+  },
+  "AA": {
+   "F": [
+    709,
+    1269,
+    2371
+   ],
+   "men": [
+    718,
+    1091,
+    2442
+   ],
+   "distance": 2.48,
+   "limit": 2.39,
+   "nearest": "AH",
+   "inside": false
+  },
+  "AO": {
+   "F": [
+    680,
+    936,
+    2519
+   ],
+   "men": [
+    568,
+    836,
+    2403
+   ],
+   "distance": 1.71,
+   "limit": 2.27,
+   "nearest": "AO",
+   "inside": true
+  },
+  "UH": {
+   "F": [
+    484,
+    1354,
+    2858
+   ],
+   "men": [
+    437,
+    1023,
+    2245
+   ],
+   "distance": 2.34,
+   "limit": 2.65,
+   "nearest": "ER",
+   "inside": true
+  },
+  "UW": {
+   "F": [
+    314,
+    1120,
+    2096
+   ],
+   "men": [
+    307,
+    876,
+    2239
+   ],
+   "distance": 1.52,
+   "limit": 2.36,
+   "nearest": "UW",
+   "inside": true
+  },
+  "ER": {
+   "F": [
+    459,
+    1523,
+    2187
+   ],
+   "men": [
+    489,
+    1360,
+    1709
+   ],
+   "distance": 1.81,
+   "limit": 2.43,
+   "nearest": "ER",
+   "inside": true
+  }
+ }
+}

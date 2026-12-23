@@ -2,7 +2,7 @@
 
 usage: choir.py PLANS.json OUT_DIR [solo]     -> choir.wav, choir.mp3, tracks for the page
 What is set by hand here: notes and words (Bach, Troutbeck), tempo, how long consonants last, vibrato, breath pressure, the room."""
-import json, os, subprocess, sys
+import base64, json, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + "/../learn", HERE + "/../engine", HERE + "/../listener"]
 import numpy as np
 import motor as m
@@ -118,10 +118,10 @@ def main():
     st = 4; tr = []
     for k, n in enumerate(names):
         c = S[k * FOUR][0][:F:st, :11]; q = y[k * FOUR][:F * v.FRAME].reshape(F, v.FRAME); e = np.sqrt((q ** 2).mean(1)); e = np.convolve(e, np.ones(st) / st, "same")[::st]; tr.append(np.c_[np.clip(c, 0, 1), np.clip(e / np.percentile(e, 98), 0, 1)])
-    tr = np.round(np.stack(tr) * 255).astype(np.uint8); tr.tofile(f"{out}/choir.bin")
+    tr = np.round(np.stack(tr) * 255).astype(np.uint8); json.dump(dict(bytes=base64.b64encode(tr.tobytes()).decode()), open(f"{out}/choir_tracks.json", "w"))
     lines = ["Break forth, O beauteous heav'nly light,", "and usher in the morning.", "O shepherds, shrink not with affright,", "but hear the angel's warning.", "This child, now weak in infancy,", "our confidence and joy shall be,", "the pow'r of Satan breaking,", "our peace eternal making."]
     starts = [clock([0, 8, 0, 8, 16, 24, 32, 40][L], L) for L in range(8)]
-    fields = v.ANAT_FIELDS; json.dump(dict(audio="data/choir.mp3", tracks="data/choir.bin", fps=v.FPS / st, frames=tr.shape[1], singers=[dict(name=n, anatomy={f: round(getattr(S[k * FOUR][1], f), 4) for f in fields}) for k, n in enumerate(names)], lines=[dict(t=round(a, 2), text=b) for a, b in zip(starts, lines)]), open(f"{out}/choir.json", "w"))
+    fields = v.ANAT_FIELDS; json.dump(dict(audio="data/choir.mp3", tracks="data/choir_tracks.json", fps=v.FPS / st, frames=tr.shape[1], singers=[dict(name=n, anatomy={f: round(getattr(S[k * FOUR][1], f), 4) for f in fields}) for k, n in enumerate(names)], lines=[dict(t=round(a, 2), text=b) for a, b in zip(starts, lines)]), open(f"{out}/choir.json", "w"))
 
 
 if __name__ == "__main__":

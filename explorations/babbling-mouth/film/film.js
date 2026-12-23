@@ -11,7 +11,7 @@ async function load(script){ D=await get('../page/data/voice.json'); rhythm=new 
 
 // ---- sound: every scene becomes controls -> samples, with the pressure inside kept for the drawing
 async function prepare(i){ const s=scenes[i]; waves=[]; s.pad=s.pad??.35; s.tail=s.tail??.5; if(s.kind==='card'){ s.seconds=s.seconds||3; return {frames:Math.round(s.seconds*RATE),audio:null}; }
-  if(s.kind==='choir'){ s.song=D.choir; s.data=new Uint8Array(await get('../page/'+D.choir.tracks,'bin')); s.v=s.song.singers.map(q=>new Voice(module,q.anatomy)); s.seconds=s.to-s.from; return {frames:Math.round(s.seconds*RATE),audio:null}; }
+  if(s.kind==='choir'){ s.song=D.choir; s.data=Uint8Array.from(atob((await get('../page/'+D.choir.tracks)).bytes),c=>c.charCodeAt(0)); s.v=s.song.singers.map(q=>new Voice(module,q.anatomy)); s.seconds=s.to-s.from; return {frames:Math.round(s.seconds*RATE),audio:null}; }
   const body=D.bodies.find(b=>b.id===(s.body||'adult')), v=new Voice(module,body.anatomy); s.b=body; s.v=v;
   if(s.kind==='babble'){ const q=await get(s.file); s.c=babbled(q).controls; s.F=s.c.length/NCTL; s.marks=q.marks; }
   else { const st=D.plans[s.plans]; s.plan=planSpeech(s.text,lex,rhythm,{pitch:body.pitch,speed:(body.speed||1)*(s.speed||1),range:body.range||1}); s.c=controlsFor(st,s.plan,body.breath||8); s.F=s.plan.f0.length; }

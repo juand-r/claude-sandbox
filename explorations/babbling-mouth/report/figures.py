@@ -4,6 +4,7 @@ usage: figures.py discovery BABBLE.npz ...        when random movement first hit
        figures.py learning                        word error rate against practice, from evaluate/results/dev.jsonl
        figures.py stages PLANS.json=label ... "Sentence"      spectrograms of one sentence at several stages
        figures.py exam                            the final exam, from evaluate/results/exam.json
+       figures.py vowels                          the vowels it found among those of 33 men, from evaluate/results/vowels.json (and vowels_first.json)
 All go to report/fig/ as PDF (for the report) and PNG (to look at)."""
 import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + "/../learn", HERE + "/../engine", HERE + "/../listener", HERE + "/../speak"]
@@ -84,6 +85,21 @@ def exam(path=HERE + "/../evaluate/results/exam.json", name="exam"):
             y = len(V) - 1 - i - dy; ax.plot([100 * r["low"], 100 * r["high"]], [y, y], color=col, lw=1.6, solid_capstyle="round", zorder=2); ax.plot(100 * r["wer"], y, "o", ms=5.5, color=col, mec="white", mew=.8, zorder=3); ax.annotate(f"{100 * r['wer']:.1f}", (100 * r["high"], y), xytext=(5, -2.6), textcoords="offset points", fontsize=7.5, color=INK); top = max(top, 100 * r["high"])
     ax.set_yticks(range(len(V))); ax.set_yticklabels([l for _, l in V][::-1], color=INK); ax.tick_params(axis="y", length=0); ax.spines["left"].set_visible(False); ax.xaxis.grid(True, color=GRID, lw=.6); ax.set_axisbelow(True); ax.set_xlim(0, top * 1.12); ax.set_ylim(-.5, len(V) - .5); ax.set_xlabel("words wrong (%)")
     f.legend(handles=[plt.Line2D([], [], color=c, marker="o", ms=5, lw=1.6, label=l) for _, c, l, _ in J], loc="upper right", ncol=2, frameon=False, fontsize=8, bbox_to_anchor=(.98, 1.06)); f.tight_layout(); save(f, name)
+
+
+def vowels():
+    """First two resonances, both axes reversed as phoneticians draw them, so that the picture resembles a mouth that looks to the left"""
+    import postures
+    M = postures.men(); R = HERE + "/../evaluate/results/"; now = json.load(open(R + "vowels.json"))["vowels"]; first = json.load(open(R + "vowels_first.json"))["vowels"] if os.path.exists(R + "vowels_first.json") else {}
+    f, ax = plt.subplots(figsize=(6.3, 4.3)); word = dict(IY="heed", IH="hid", EH="head", AE="had", AH="hud", AA="hod", AO="hawed", UH="hood", UW="who'd", ER="heard"); th = np.linspace(0, 2 * np.pi, 100)
+    for k, X in M.items():
+        L = np.log(X[:, :2]); mu = L.mean(0); w, V = np.linalg.eigh(np.cov(L.T)); e = np.exp(mu + (np.c_[np.cos(th), np.sin(th)] * np.sqrt(w * 5.99)) @ V.T); ax.fill(e[:, 1], e[:, 0], color="#8a8a8a", alpha=.13, lw=0, zorder=1); ax.plot(X[:, 1], X[:, 0], "o", ms=1.7, color="#9a9a9a", alpha=.55, mew=0, zorder=2)
+    for k, o in now.items():
+        x, y = o["F"][1], o["F"][0]
+        if k in first and all(first[k]["F"][:2]): a, b = first[k]["F"][1], first[k]["F"][0]; ax.annotate("", (x, y), (a, b), arrowprops=dict(arrowstyle="-", color=BLUE, lw=.9, alpha=.6), zorder=3); ax.plot(a, b, "o", ms=4, color="white", mec=BLUE, mew=1, zorder=3)
+        ax.plot(x, y, "o", ms=7, color=BLUE, mec="white", mew=1, zorder=4); ax.annotate(word[k], (x, y), xytext=(6, 4), textcoords="offset points", fontsize=8.5, color=INK, weight="bold", zorder=5)
+    ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(3000, 600); ax.set_ylim(950, 200); ax.set_xticks([700, 1000, 1500, 2000, 2500]); ax.set_xticklabels(["700", "1000", "1500", "2000", "2500"]); ax.set_yticks([250, 350, 500, 700, 900]); ax.set_yticklabels(["250", "350", "500", "700", "900"]); ax.minorticks_off(); ax.set_xlabel("second resonance (Hz)"); ax.set_ylabel("first resonance (Hz)")
+    ax.legend(handles=[plt.Line2D([], [], color="#9a9a9a", marker="o", ms=3, lw=0, label="33 men, 1952 (area: 95% of a vowel)")] + ([plt.Line2D([], [], color="white", marker="o", ms=4.5, mec=BLUE, lw=0, label="this mouth, best accident of babbling")] if first else []) + [plt.Line2D([], [], color=BLUE, marker="o", ms=6.5, mec="white", lw=0, label="this mouth" + (", after practice" if first else ""))], loc="lower left", frameon=False, fontsize=8); f.tight_layout(); save(f, "vowels")
 
 
 if __name__ == "__main__":

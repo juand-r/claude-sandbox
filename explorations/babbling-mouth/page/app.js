@@ -14,6 +14,7 @@ async function get(url,kind='json',progress){ const r=await fetch(url); if(!r.ok
   const rd=r.body.getReader(), parts=[]; let n=0; for(;;){ const {done,value}=await rd.read(); if(done) break; parts.push(value); n+=value.length; progress(n); } const b=new Blob(parts); return kind==='json'?JSON.parse(await b.text()):kind==='text'?b.text():b.arrayBuffer(); }
 const bar=x=>{ $('wait').firstElementChild.style.width=(100*x)+'%'; };
 function dictionary(txt){ const [head,...L]=txt.split('\n'), sym=head.split(' '), M=new Map(); for(const l of L){ const i=l.indexOf(' '); if(i>0) M.set(l.slice(0,i),l.slice(i+1)); } const code=new Map(sym.map((s,i)=>[String.fromCharCode(33+i),s])); return {get:w=>{ const c=M.get(w); return c===undefined?undefined:[...c].map(x=>code.get(x)).join(' '); }}; }
+const bytes=q=>Uint8Array.from(atob(q.bytes),c=>c.charCodeAt(0));
 const wasm=()=>{ const s=atob(VOICE_WASM), b=new Uint8Array(s.length); for(let i=0;i<s.length;i++) b[i]=s.charCodeAt(i); return WebAssembly.compile(b); };
 const voiceOf=b=>voices[b.id]||(voices[b.id]=new Voice(module,b.anatomy));
 
@@ -104,7 +105,7 @@ function quiz(){ if(!D.quiz){ $('quiz').hidden=true; return; } $('quizlead').tex
   $('qform').addEventListener('submit',e=>{ e.preventDefault(); if(!secret) return; const w=secret.split(' '), hit=matched(bare(secret),bare($('qtext').value)); tally[0]+=hit.size; tally[1]+=w.length; $('qout').replaceChildren('It said: ',...w.flatMap((x,i)=>[hit.has(i)?el('strong',x):el('span',x),' ']),`You got ${hit.size} of ${w.length} words. So far: ${Math.round(100*tally[0]/tally[1])}%.`); $('qcheck').disabled=true; }); }
 
 // ---------- the choir
-let song=null; async function choir(){ if(!D.choir) { $('choir').closest('section').hidden=true; return; } const A=$('hymn'); A.src=D.choir.audio; song={...D.choir,data:new Uint8Array(await get(D.choir.tracks,'bin'))};
+let song=null; async function choir(){ if(!D.choir) { $('choir').closest('section').hidden=true; return; } const A=$('hymn'); A.src=D.choir.audio; song={...D.choir,data:bytes(await get(D.choir.tracks))};
   song.cv=song.singers.map((s,i)=>{ const f=el('figure'), c=el('canvas'); f.append(c,el('figcaption',s.name)); $('choir').append(f); return c; }); let line=-1;
   const draw=()=>{ requestAnimationFrame(draw); const r=$('choir').getBoundingClientRect(); if(r.bottom<0||r.top>innerHeight) return; const t=A.currentTime, S=song, N=S.frames, f=clamp(t*S.fps,0,N-1.001), i=Math.floor(f), a=f-i;
     S.singers.forEach((s,k)=>{ const c=new Float32Array(NCTL); for(let q=0;q<11;q++) c[q]=mix(S.data[(k*N+i)*12+q],S.data[(k*N+i+1)*12+q],a)/255; const loud=S.data[(k*N+i)*12+11]/255, cv=S.cv[k], g=cv.getContext('2d'), [w,h]=fit(cv); g.fillStyle='#40182f'; g.fillRect(0,0,w,h); const v=voices['choir'+k]||(voices['choir'+k]=new Voice(module,s.anatomy)), K=CHOIRCOL[k]; drawHead(g,v.geometry(c),v.an,{x:w*.52,y:h*.45,s:w/17},{...COL,skin:K[0],flesh:K[1],tongue:K[2]},{gap:.12*loud}); });

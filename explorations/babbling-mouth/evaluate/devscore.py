@@ -90,7 +90,7 @@ def main():
         w, lo, hi = interval(ref, hyp); c = jiwer.cer(ref, hyp); name = "/".join(f.split("/")[-2:])
         print(f"{name} {which} {' '.join(sys.argv[4:])}: word error rate {w:.3f} ({lo:.3f} to {hi:.3f}), letter error rate {c:.3f} on {n} sentences ({t1 - t0:.0f} s to speak, {time.time() - t1:.0f} s to recognise)", flush=True)
         if o.get("log") != "0":
-            os.makedirs(HERE + "/results", exist_ok=True); info = {k: x for k, x in json.load(open(f))["info"].items() if k in ("round", "stage", "minutes", "spoken_hours")}
+            os.makedirs(HERE + "/results", exist_ok=True); info = {k: x for k, x in json.load(open(f))["info"].items() if k in ("round", "stage", "minutes", "spoken_hours", "total_minutes", "total_spoken_hours")}
             with open(HERE + "/results/dev.jsonl", "a") as g: g.write(json.dumps(dict(time=time.strftime("%m-%d %H:%M", time.gmtime()), plans=name, judge=which, n=n, settings={k: x for k, x in o.items() if k not in ("show", "wavs", "log")}, wer=round(w, 4), low=round(lo, 4), high=round(hi, 4), cer=round(c, 4), info=info)) + "\n")
         for r, h in list(zip(ref, hyp))[:int(o.get("show", 4))]: print("  said :", r, "\n  heard:", h, flush=True)
 
