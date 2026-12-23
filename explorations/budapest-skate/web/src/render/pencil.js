@@ -81,29 +81,33 @@ void main() {
   o = vec4(e, tone, (float(kind + 32 * side) + 0.25) / 255.0);
 }`;
 
-// ---- second pass: the drawing ----
-const DRAW_FS = `${COMMON}${classes}
-in vec2 vUv; layout(location = 0) out vec4 o;
-uniform sampler2D tTrace, tLit, tGrain; uniform highp sampler2D tDepth;
-uniform vec4 uStroke[${FRAMES * 3}]; uniform vec4 uCurve[${CURVE / 4 + 1}];
+// ---- shared by the drawing and the single strokes ----
+const HAND = `
+uniform vec4 uCurve[${CURVE / 4 + 1}];
 uniform vec4 uPen;                                                 // metres per pixel at 1 m, size of strokes, clock of the redrawing, share of the second ground direction
 uniform vec4 uSheet;                                               // size of the finished picture, one over the size of the trace texture
 uniform vec3 uPaper, uLead;
-${PAINT}
-const ivec2 NEXT[5] = ivec2[](ivec2(0), ivec2(-1, 0), ivec2(1, 0), ivec2(0, -1), ivec2(0, 1));
-
+uniform sampler2D tTrace, tGrain; uniform highp sampler2D tDepth;
 vec3 light(vec3 c) {                                               // colour on the screen -> light before the tone curve
-  vec3 x = clamp(c, 0.0, 1.0) * ${CURVE}.0, f = fract(x); ivec3 i = min(ivec3(x), ${CURVE - 1}), j = i + 1; f = x - vec3(i);
+  vec3 x = clamp(c, 0.0, 1.0) * ${CURVE}.0; ivec3 i = min(ivec3(x), ${CURVE - 1}), j = i + 1; vec3 f = x - vec3(i);
   vec3 a = vec3(uCurve[i.x >> 2][i.x & 3], uCurve[i.y >> 2][i.y & 3], uCurve[i.z >> 2][i.z & 3]), b = vec3(uCurve[j.x >> 2][j.x & 3], uCurve[j.y >> 2][j.y & 3], uCurve[j.z >> 2][j.z & 3]);
   return exp2(mix(a, b, f));
 }
 vec4 four(uint h) { return vec4(h & 255u, (h >> 8u) & 255u, (h >> 16u) & 255u, h >> 24u) / 255.0; }
 vec4 trace(vec2 px) { return texture(tTrace, px * uSheet.zw); }
-
-vec3 P, Dx, Dy; float S;                                           // the point, its change from pixel to pixel, size of the strokes
-
+vec2 onSheet(vec2 px) { return (px - uScale.zw) * uRes.zw * uSheet.xy; }                      // place in the finished picture
 // Graphite on paper: p pressure, g height of the paper's grain.  Light strokes only touch the peaks, strong ones fill the valleys.
 float rub(float p, float g) { p = saturate(p); return p * mix(0.35 + 1.15 * g * g, 1.0, p * p); }
+`;
+
+// ---- second pass: the drawing ----
+const DRAW_FS = `${COMMON}${classes}${HAND}
+in vec2 vUv; layout(location = 0) out vec4 o;
+uniform sampler2D tLit; uniform vec4 uStroke[${FRAMES * 3}];
+${PAINT}
+const ivec2 NEXT[5] = ivec2[](ivec2(0), ivec2(-1, 0), ivec2(1, 0), ivec2(0, -1), ivec2(0, 1));
+
+vec3 P, Dx, Dy; float S;                                           // the point, its change from pixel to pixel, size of the strokes
 
 // Parallel strokes on a surface.  Their number changes with the distance so that they stay as far apart on the paper: every second
 // stroke fades out before the next level starts.  Each stroke is one line of the world, so nothing slides when the camera moves.
@@ -140,7 +144,7 @@ void main() {
   P = relPos((vec2(np) + 0.5) * uRes.zw, d); Dx = dFdx(P); Dy = dFdy(P);
 
   // paper, in the place of the finished picture
-  vec2 sheet = (gl_FragCoord.xy - uScale.zw) * uRes.zw * uSheet.xy;
+  vec2 sheet = onSheet(gl_FragCoord.xy);
   vec4 paper = texture(tGrain, sheet / 256.0), blot = texture(tGrain, sheet / 1900.0);
   float grain = paper.r, D = 0.0, T = e0.b;
   int f = kind >= C_ROOF ? (${DIRS} + kind - C_ROOF) * 3 : kind >= C_GLASS ? (kind - C_GLASS) * 3 : kind >= C_WALL ? (kind - C_WALL) * 3 : ${2 * DIRS * 3};
@@ -166,17 +170,114 @@ void main() {
   o = vec4(light(mix(sheetColour, uLead, D * 0.92)), 1.0);
 }`;
 
+// ---- strokes along the edges of buildings ----
+// Each line of pencil_lines.js becomes up to two strokes: a quad in the plane of the picture that runs a little past the ends of the
+// edge.  Whether it is hidden is read from the depth buffer at the middle of the stroke, so that the parts beside the edge show too.
+const LINE_VS = `${COMMON}
+uniform highp usampler2D tLines; uniform vec3 uOrigin; uniform vec4 uPen; uniform float uFar;
+out vec2 vAt; flat out vec4 vLine, vHand; flat out vec3 vP0, vP1; flat out vec2 vDir; flat out uint vSeed;
+float s16(uint v) { return float(int(v) - (v > 32767u ? 65536 : 0)); }
+vec4 four(uint h) { return vec4(h & 255u, (h >> 8u) & 255u, (h >> 16u) & 255u, h >> 24u) / 255.0; }
+const vec2 CORNER[6] = vec2[](vec2(0, 0), vec2(1, 0), vec2(1, 1), vec2(0, 0), vec2(1, 1), vec2(0, 1));
+void main() {
+  int i = gl_VertexID / 12, k = gl_VertexID - i * 12; bool again = k > 5; vec2 corner = CORNER[again ? k - 6 : k];
+  uvec4 a = texelFetch(tLines, ivec2((i * 2) & 255, (i * 2) >> 8), 0), b = texelFetch(tLines, ivec2((i * 2 + 1) & 255, (i * 2 + 1) >> 8), 0);
+  vec3 p0 = vec3(s16(a.x) * 0.02, float(a.z) * 0.01, s16(a.y) * 0.02) + uOrigin, p1 = vec3(s16(b.x) * 0.02, float(b.z) * 0.01, s16(b.y) * 0.02) + uOrigin;
+  uint flags = b.w; bool heavy = (flags & 4u) != 0u; gl_Position = vec4(2.0, 2.0, 2.0, 1.0);          // outside: not drawn
+  float reach = distance((p0 + p1) * 0.5, vec3(0.0)); if (reach > uFar + distance(p0, p1) * 0.5) return;
+  uint h = pcg(a.w + uint(i) * 65536u + (again ? 7u : 0u)); vec4 r = four(h), q = four(pcg(h));
+  if (again && (r.w > (heavy ? 0.65 : 0.35) || (flags & 3u) != 0u)) return;                           // some lines are drawn twice
+  vec4 c0 = vVP * vec4(p0, 1.0), c1 = vVP * vec4(p1, 1.0); const float N = 0.2;
+  if (c0.w < N && c1.w < N) return;
+  if (c0.w < N) { float t = (N - c0.w) / (c1.w - c0.w); c0 = mix(c0, c1, t); p0 = mix(p0, p1, t); } else if (c1.w < N) { float t = (N - c1.w) / (c0.w - c1.w); c1 = mix(c1, c0, t); p1 = mix(p1, p0, t); }
+  vec2 s0 = (c0.xy / c0.w * 0.5 + 0.5) * uRes.xy, s1 = (c1.xy / c1.w * 0.5 + 0.5) * uRes.xy, d = s1 - s0; float len = length(d), S = uPen.y;
+  if (len < 5.0 * S) return;
+  d /= len; vec2 n = vec2(-d.y, d.x);
+  // the hand: ends run past the corner, more boldly now and then, and miss the edge by a hair
+  vec2 past = (vec2(3.0) + vec2(q.x, q.y) * 9.0 + step(0.8, vec2(q.z, q.w)) * 16.0) * S * min(1.0, len / (60.0 * S));
+  if ((flags & 1u) != 0u) past.x = 0.5; if ((flags & 2u) != 0u) past.y = 0.5;
+  float miss = (again ? 1.7 : 0.7) * S; bool curved = (flags & 3u) != 0u; vec2 off = curved ? vec2(0.0) : (r.xy - 0.5) * 2.0 * miss;
+  float wide = (heavy ? 1.75 : 1.25) * mix(1.0, 0.7, smoothstep(0.25, 1.0, reach / uFar)) * (again ? 0.8 : 1.0) * (0.85 + 0.3 * r.z) * S;
+  float along = mix(-past.x, len + past.y, corner.x), across = (corner.y - 0.5) * 2.0 * (wide * 0.5 + 3.5 * S + miss);
+  gl_Position = vec4((s0 + d * along + n * across) * uRes.zw * 2.0 - 1.0, 0.5, 1.0);
+  vAt = vec2(along, across); vLine = vec4(len, 1.0 / c0.w, 1.0 / c1.w, wide); vHand = vec4(past, off); vP0 = p0; vP1 = p1; vDir = d; vSeed = h;
+}`;
+const LINE_FS = `${COMMON}${HAND}
+in vec2 vAt; flat in vec4 vLine, vHand; flat in vec3 vP0, vP1; flat in vec2 vDir; flat in uint vSeed; layout(location = 0) out vec4 o;
+uniform float uFar;
+${PAINT}
+void main() {
+  float S = uPen.y, len = vLine.x, a = vAt.x, on = clamp(a, 1.0, max(len - 1.0, 1.0)), u = on / len, iw = mix(vLine.y, vLine.z, u), t = u * vLine.z / iw;
+  vec3 p = mix(vP0, vP1, t); vec2 n = vec2(-vDir.y, vDir.x), mid = gl_FragCoord.xy - n * vAt.y - vDir * (a - on);
+  float d = texelFetch(tDepth, clamp(ivec2(mid), ivec2(0), ivec2(uRes.xy) - 1), 0).r, seen = d == SKY_DEPTH ? 1.0 : 1.0 - smoothstep(1.01, 1.03, 1.0 / (viewZ(d) * iw));
+  if (seen <= 0.0) discard;
+  // tremble: slow over some fifty pixels, and one long bow.  The noise is fixed to the metres along the edge.
+  float metres = distance(vP0, vP1), step1 = exp2(floor(log2(max(metres / len, 1e-4) * 40.0 * S))) * 16.0; vec4 r = four(pcg(vSeed + 91u)), b = four(pcg(vSeed + uint(uPen.z + r.w)));
+  vec4 noise = texture(tGrain, vec2(t * metres / step1 + r.x, r.y + b.x * 0.02));
+  float middle = mix(vHand.z, vHand.w, u) + (noise.g - 0.5) * 1.9 * S + (r.z - 0.5) * 4.0 * S * u * (1.0 - u) * min(1.0, len / (200.0 * S)), dist = abs(vAt.y - middle);
+  float ends = smoothstep(-vHand.x, -vHand.x + 7.0 * S, a) * smoothstep(len + vHand.y, len + vHand.y - 7.0 * S, a);
+  float accent = 0.72 + 0.4 * sq(2.0 * u - 1.0), tone = trace(mid).b;
+  float press = ends * accent * mix(0.45, 1.15, noise.b) * mix(0.75, 1.0, tone * 2.0) * seen * (1.0 - smoothstep(0.7, 1.0, distance(p, vec3(0.0)) / uFar));
+  float w = vLine.w * (0.75 + 0.35 * press), ink = press * (1.0 - smoothstep(w * 0.5 - 0.5, w * 0.5 + 0.6, dist));
+  if (ink <= 0.003) discard;
+  ink = rub(ink, texture(tGrain, onSheet(gl_FragCoord.xy) / 256.0).r) * 0.85;
+  o = vec4(light(mix(uPaper, uLead, ink)) / light(uPaper), 1.0);   // multiplied with what is there
+}`;
+
 export class Pencil {
   name = 'pencil';
 
-  constructor(g) { this.g = g; this.frames = new Float32Array(FRAMES * 12); this.curve = null; }
+  constructor(g) { this.g = g; this.frames = new Float32Array(FRAMES * 12); this.curve = null; this.lines = new Map(); this.busy = null; }
 
   init(g) {
     const { gpu } = g, gl = gpu.gl;
-    this.p = { trace: gpu.program('pencilTrace', FULLSCREEN_VS, TRACE_FS), draw: gpu.program('pencilDraw', FULLSCREEN_VS, DRAW_FS) };
+    this.p = { trace: gpu.program('pencilTrace', FULLSCREEN_VS, TRACE_FS), draw: gpu.program('pencilDraw', FULLSCREEN_VS, DRAW_FS), line: gpu.program('pencilLine', LINE_VS, LINE_FS) };
     this.grain = gpu.texture({ format: gl.RGBA8, w: GRAIN, h: GRAIN, levels: Math.log2(GRAIN) + 1, filter: gl.LINEAR_MIPMAP_LINEAR, wrap: gl.REPEAT });
     gl.bindTexture(gl.TEXTURE_2D, this.grain.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GRAIN, GRAIN, gl.RGBA, gl.UNSIGNED_BYTE, grainTexture()); gl.generateMipmap(gl.TEXTURE_2D);
     g.renderer.hooks.pencil = (r, lit) => this.sketch(r, lit);
+    this.worker = new Worker(new URL('./pencil_lines.js', import.meta.url), { type: 'module' });
+    this.worker.onmessage = (e) => this.receive(e.data); this.worker.onerror = (e) => { throw new Error('Pencil worker: ' + e.message); };
+  }
+
+  // The edges of the houses near the camera, one region at a time.
+  get far() { return this.g.renderer.q.near * 1.5; }
+  update(g) {
+    this.done = true;
+    if (!g.paint || g.paint.outside <= 0) return;
+    for (const key of this.lines.keys()) if (g.city.regions.get(key)?.solid !== this.lines.get(key).solid) this.drop(key);
+    for (const [key, r] of g.city.regions) {
+      if (r.state !== 'ready' || !r.solid.walls || this.lines.has(key) || g.city.distance(r.x, g.cam.pos) > this.far) continue;
+      this.done = false;
+      if (this.busy) return;
+      this.busy = { key, solid: r.solid, center: r.center }; this.worker.postMessage({ key, walls: r.solid.walls, roofs: r.solid.roofs });
+      return;
+    }
+  }
+  receive({ key, data, tiles }) {
+    const { gpu } = this.g, gl = gpu.gl, rows = Math.max(1, Math.ceil(data.length / 1024)), full = new Uint16Array(rows * 1024); full.set(data);
+    const tex = gpu.texture({ format: gl.RGBA16UI, w: 256, h: rows, filter: gl.NEAREST });
+    gl.bindTexture(gl.TEXTURE_2D, tex.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, rows, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT, full);
+    this.lines.set(key, { tex, tiles, solid: this.busy.solid, center: this.busy.center }); this.busy = null;
+  }
+  drop(key) { this.g.gpu.free(this.lines.get(key).tex); this.lines.delete(key); }
+
+  strokes(r, set) {
+    const { gpu, cam, city } = this.g, gl = gpu.gl, u = gpu.use(this.p.line), far = this.far, view = r.view;
+    set(u); gl.uniform1f(u.uFar, far); gl.uniform1i(u.tLines, 6);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.DST_COLOR, gl.ZERO); gl.bindVertexArray(gpu.emptyVao); gl.disable(gl.CULL_FACE);
+    for (const [key, m] of this.lines) {
+      const region = city.regions.get(key); if (!region || region.dist > far) continue;
+      const bits = city.visible(region, view); let run = null;
+      gpu.bind(6, m.tex); gl.uniform3f(u.uOrigin, m.center[0] - cam.pos[0], -cam.pos[1], m.center[1] - cam.pos[2]);
+      const flush = () => { if (run) gpu.arrays(gl.TRIANGLES, run[0] * 12, run[1] * 12); run = null; };
+      m.tiles.forEach(([first, n], t) => {
+        const b = region.box[t], near = Math.hypot(Math.max(b[0] - cam.pos[0], 0, cam.pos[0] - b[3]), Math.max(b[2] - cam.pos[2], 0, cam.pos[2] - b[5])) < far;
+        if (!n || !near || !(bits >> t & 1)) return;
+        if (run && run[0] + run[1] === first) run[1] += n; else { flush(); run = [first, n]; }
+      });
+      flush();
+    }
+    gl.disable(gl.BLEND); gl.bindVertexArray(null); gl.enable(gl.CULL_FACE);
   }
 
   resize(g, r) {
@@ -220,13 +321,14 @@ export class Pencil {
       gl.uniform4f(u.uPen, size, S, g.time * BOIL, second);
       tex(u, 'tDepth', 0, T.depth); tex(u, 'tLit', 1, lit); tex(u, 'tFine', 2, paint.fine); tex(u, 'tCoarse', 3, paint.coarse);
     };
-    full(this.fb, r.w, r.h, this.p.trace, (u) => { common(u); tex(u, 'tG0', 4, T.g0); tex(u, 'tG1', 5, T.g1); tex(u, 'tG2', 6, T.g2); gl.uniform4f(u.uFull, 1 / (sun * 0.8 + sky), 0, 0, 0); });
-    full(r.fb.hdr2, r.w, r.h, this.p.draw, (u) => {
+    const hand = (u) => {
       common(u); tex(u, 'tTrace', 4, this.trace); tex(u, 'tGrain', 5, this.grain);
-      gl.uniform4fv(u.uStroke, this.frames); gl.uniform4fv(u.uCurve, this.curve);
-      gl.uniform4f(u.uSheet, r.W, r.H, 1 / r.aw, 1 / r.ah);
+      gl.uniform4fv(u.uCurve, this.curve); gl.uniform4f(u.uSheet, r.W, r.H, 1 / r.aw, 1 / r.ah);
       gl.uniform3f(u.uPaper, 0.949, 0.938, 0.912); gl.uniform3f(u.uLead, 0.15, 0.165, 0.195);
-    });
+    };
+    full(this.fb, r.w, r.h, this.p.trace, (u) => { common(u); tex(u, 'tG0', 4, T.g0); tex(u, 'tG1', 5, T.g1); tex(u, 'tG2', 6, T.g2); gl.uniform4f(u.uFull, 1 / (sun * 0.8 + sky), 0, 0, 0); });
+    full(r.fb.hdr2, r.w, r.h, this.p.draw, (u) => { hand(u); gl.uniform4fv(u.uStroke, this.frames); });
+    this.strokes(r, hand);
     return true;
   }
 
