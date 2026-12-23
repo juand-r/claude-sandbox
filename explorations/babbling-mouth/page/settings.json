@@ -8,17 +8,20 @@
   {
    "name": "Lucky accidents",
    "note": "The best noises of its babbling",
-   "plans": "learn/stages/0_accidents.json"
+   "plans": "learn/stages/1_second_look.json",
+   "curve": "p_main/plans_01.json"
   },
   {
    "name": "Syllables",
    "note": "After a quarter of an hour of syllables",
-   "plans": "learn/stages/2_syllables.json"
+   "plans": "learn/stages/2_syllables.json",
+   "curve": "p_talk/plans_04.json"
   },
   {
    "name": "Sentences",
    "note": "After an hour and a half of sentences",
-   "plans": "learn/stages/4_sentences.json"
+   "plans": "learn/stages/4_sentences.json",
+   "curve": "p_sent2/plans_14.json"
   }
  ],
  "bodies": [
@@ -109,7 +112,8 @@
   ],
   "choirlead": "Sixteen simulated throats, four to a part and each a little different in size, sing \"Break forth, O beauteous heavenly light\" as Bach set it. They use the movements learned for speech.",
   "choirnote": "Given: notes, words, tempo, vibrato and the size of each throat. The echo of the church is computed too. Words: John Troutbeck.",
-  "quizlead": "My judge is a machine. Yours is better. The voice says a sentence that you cannot see and that it has never practised. Write down what you hear."
+  "quizlead": "My judge is a machine. Yours is better. The voice says a sentence that you cannot see and that it has never practised. Write down what you hear.",
+  "stepnote": "Below: how many of 100 words a speech recogniser wrote down correctly, in 100 sentences that were never practised. This recogniser took no part in the teaching."
  },
  "lab": [
   {
