@@ -94,7 +94,14 @@ schedule is the same flat rate.
 - [x] Prior art read in full (research workflow) -> docs/prior_art.md, docs/prior_art_sources.json
 - [x] Layered control (`run.py rewire layered`, tested in `test_rewire.py`)
 - [x] Analyses (`analysis.py`: perdoc, compare, activity, ablate, strengths, graph, answers,
-      breakdown) and report numbers (`report_numbers.py`)
+      breakdown, signs, readout, group_hops) and report numbers (`report_numbers.py`)
+- [x] Analyses no driver runs collected in `by_hand.sh` (fly at step 2,000, graph, signs,
+      readout, group_hops)
 - [x] Read-only correctness review of the code (workflow 20:27-21:15); findings and fixes in NOTES 20:56, 21:03
-- [ ] Report: methods drafted (`docs/methods.tex`), distance section written; results,
-      discussion, summary, figures (`plots.py`), PDF
+- [x] Fact-check of the written report (workflow 21:33-22:03; 53 findings, 50 confirmed and
+      fixed, 3 refuted; NOTES 21:53 and after)
+- [ ] Report: methods, introduction, first experiment, distance, learned (step 2,000),
+      silencing (step 2,000) and strengths (fly, step 2,000) written; second fact-check
+      running (workflow wiratezy1). To do: wiring comparison, layered comparison, shuffles'
+      strengths and activity, final step, discussion "what the results say" and "how this
+      fits", summary, final revision passes and fact-check, PDF
