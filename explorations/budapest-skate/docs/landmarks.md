@@ -189,8 +189,8 @@ The few details without which a landmark is not recognised, all on one page.
 
 Országház. Rank A, seen by every player. Work: 12 points. Built: 1885-1904. By: Imre Steindl. Style: Gothic revival with a Renaissance dome.
 
-`Site(431.10, 1019.76, 96.4)`, ground=106.5 (in front of the main facade). Outline: 265.4 m along x, 118.6 m along y.
-Metres above sea level: terrain at the origin 107.2. Terrain round the outline: front 106.5, back 111.7, left 107.8, right 110.2, lowest 106.1, highest 113.5.
+`Site(431.10, 1019.76, 96.4)`, ground=106.1 (in front of the main facade). Outline: 265.4 m along x, 118.6 m along y.
+Metres above sea level: terrain at the origin 106.2. Terrain round the outline: front 106.1, back 103.5, left 104.7, right 106.3, lowest 103.4, highest 106.6.
 Replaces: `r3199085`.
 OpenStreetMap has 132 building parts here, the highest 96 m. Their boxes and heights are in the JSON file.
 
@@ -242,8 +242,8 @@ OpenStreetMap has 132 building parts here, the highest 96 m. Their boxes and hei
 
 Tőzsdepalota és a Szabadság tér emlékművei. Rank B, full model. Work: 7 points. Built: 1902-1905; memorial 1945. By: Ignac Alpar (both palaces). Style: late eclectic with Assyrian and Greek details.
 
-`Site(676.95, 646.29, 81.7)`, ground=106.1 (in front of the main facade). Outline: 144.2 m along x, 71.6 m along y.
-Metres above sea level: terrain at the origin 106.4. Terrain round the outline: front 106.1, back 106.3, left 106.1, right 106.5, lowest 106.1, highest 106.5.
+`Site(676.95, 646.29, 81.7)`, ground=106.3 (in front of the main facade). Outline: 144.2 m along x, 71.6 m along y.
+Metres above sea level: terrain at the origin 106.6. Terrain round the outline: front 106.3, back 106.6, left 106.4, right 106.7, lowest 106.3, highest 106.7.
 Replaces: `r11832`, `r11844`.
 Places (x, y): National Bank (-41.7, -209.5) `r11844`; Soviet war memorial (85, -99.4) `w310824694`; square (-7.3, -101.2) `w544527749`; interactive fountain (-93.6, -101.1) `w223261686`; memorial of the German occupation (-78.5, -99.1) `n2971327855`.
 
@@ -257,7 +257,7 @@ Places (x, y): National Bank (-41.7, -209.5) `r11844`; Soviet war memorial (85, 
 
 - 144.3 m: front of the Stock Exchange (OpenStreetMap)
 - 15 m: height of the Soviet war memorial (OpenStreetMap)
-- Laser: middle 24.8 m, high parts 29.1 m, top 35.9 m above the ground in front (130.9, 135.2 and 142.0 m above sea level; 90 points)
+- Laser: middle 24.6 m, high parts 28.9 m, top 35.7 m above the ground in front (130.9, 135.2 and 142.0 m above sea level; 90 points)
 
 **Look**
 
@@ -276,8 +276,8 @@ Places (x, y): National Bank (-41.7, -209.5) `r11844`; Soviet war memorial (85, 
 
 Igazságügyi palota (Kúria). Rank B, full model. Work: 5 points. Built: 1893-1896. By: Alajos Hauszmann. Style: eclectic with neo-renaissance and neo-baroque parts.
 
-`Site(621.07, 1107.69, 268.4)`, ground=106.4 (in front of the main facade). Outline: 129.4 m along x, 67.4 m along y.
-Metres above sea level: terrain at the origin 106.4. Terrain round the outline: front 106.4, back 105.9, left 106.6, right 105.8, lowest 105.7, highest 106.8.
+`Site(621.07, 1107.69, 268.4)`, ground=106.5 (in front of the main facade). Outline: 129.4 m along x, 67.4 m along y.
+Metres above sea level: terrain at the origin 106.5. Terrain round the outline: front 106.5, back 105.9, left 106.6, right 106.0, lowest 105.8, highest 106.7.
 Replaces: `r11766`.
 
 **Must have**
@@ -290,7 +290,7 @@ Replaces: `r11766`.
 
 - 129 m: length of the front to Kossuth ter (OpenStreetMap)
 - 67.2 m: depth (OpenStreetMap)
-- Laser: middle 31.6 m, high parts 34.3 m, top 37.9 m above the ground in front (138.0, 140.7 and 144.3 m above sea level; 206 points)
+- Laser: middle 31.5 m, high parts 34.2 m, top 37.8 m above the ground in front (138.0, 140.7 and 144.3 m above sea level; 206 points)
 
 **Estimated**
 
@@ -316,8 +316,8 @@ Replaces: `r11766`.
 
 Magyar Tudományos Akadémia székháza. Rank B, full model. Work: 4 points. Built: 1862-1865. By: Friedrich August Stuler. Style: neo-renaissance.
 
-`Site(470.75, 373.30, 171.2)`, ground=105.2 (in front of the main facade). Outline: 66.2 m along x, 58.8 m along y.
-Metres above sea level: terrain at the origin 105.3. Terrain round the outline: front 105.2, back 105.1, left 105.4, right 104.8, lowest 104.7, highest 105.6.
+`Site(470.75, 373.30, 171.2)`, ground=104.4 (in front of the main facade). Outline: 66.2 m along x, 58.8 m along y.
+Metres above sea level: terrain at the origin 104.3. Terrain round the outline: front 104.4, back 104.3, left 104.4, right 104.4, lowest 104.3, highest 104.5.
 Replaces: `r11772`.
 
 **Must have**
@@ -354,7 +354,7 @@ Replaces: `r11772`.
 Postatakarékpénztár. Rank B, full model. Work: 5 points. Built: 1899-1901. By: Odon Lechner, Sandor Baumgarten. Style: Hungarian Art Nouveau.
 
 `Site(898.38, 721.05, 82.2)`, ground=105.3 (in front of the main facade). Outline: 65.4 m along x, 39.4 m along y.
-Metres above sea level: terrain at the origin 105.4. Terrain round the outline: front 105.3, back 105.6, left 105.4, right 105.4, lowest 105.2, highest 105.6.
+Metres above sea level: terrain at the origin 105.4. Terrain round the outline: front 105.3, back 105.7, left 105.4, right 105.5, lowest 105.2, highest 105.7.
 Replaces: `r11846`.
 
 **Must have**
@@ -386,8 +386,8 @@ Replaces: `r11846`.
 
 Összetartozás Emlékhelye. Rank C, small or simple model. Work: 2 points. Built: 2020. By: Tamas Wachsler. Style: contemporary memorial.
 
-`Site(652.23, 1038.38, 260.9)`, ground=106.0 (in front of the main facade). Outline: 6.4 m along x, 119 m along y.
-Metres above sea level: terrain at the origin 105.6. Terrain round the outline: front 106.0, back 105.3, left 105.7, right 105.6, lowest 105.3, highest 106.0.
+`Site(652.23, 1038.38, 260.9)`, ground=106.1 (in front of the main facade). Outline: 6.4 m along x, 119 m along y.
+Metres above sea level: terrain at the origin 105.7. Terrain round the outline: front 106.1, back 105.4, left 105.8, right 105.7, lowest 105.4, highest 106.2.
 
 **Must have**
 
@@ -424,8 +424,8 @@ Metres above sea level: terrain at the origin 105.6. Terrain round the outline: 
 
 Cipők a Duna-parton. Rank C, small or simple model. Work: 1 points. Built: 2005. By: Can Togay, Gyula Pauer. Style: memorial.
 
-`Site(345.85, 675.04, 262.0)`, ground=114.3 (in front of the main facade).
-Metres above sea level: terrain at the origin 114.3.
+`Site(345.85, 675.04, 262.0)`, ground=102.0 (in front of the main facade).
+Metres above sea level: terrain at the origin 102.0.
 
 **Must have**
 
@@ -459,7 +459,7 @@ Metres above sea level: terrain at the origin 114.3.
 Széchenyi lánchíd. Rank A, seen by every player. Work: 7 points. Built: 1839-1849; rebuilt 1914-1915 and 1947-1949; renovated 2021-2023. By: William Tierney Clark, Adam Clark. Style: classicist stone towers with iron eye-bar chains.
 
 `Site(263.20, 120.87, 164.2)`, ground=96.5 (the water; the river stands at 96 to 97 m). Outline: 456.8 m along x, 32.6 m along y.
-Metres above sea level: terrain at the origin 91.5. Terrain round the outline: front 92.6, back 92.6, left 113.4, right 109.9, lowest 91.5, highest 119.4.
+Metres above sea level: terrain at the origin 91.5. Terrain round the outline: front 92.6, back 92.6, left 112.8, right 105.9, lowest 91.5, highest 112.9.
 Replaces: `w197110387`, `w197110388`.
 Places (x, y): Buda pier (-104.5, -0.2) `w197110387`; Pest pier (98.1, 0.5) `w197110388`; Buda lion south (-196.6, -7) `n4191830926`; Buda lion north (-196.4, 7) `n4191830935`.
 
@@ -502,7 +502,7 @@ Places (x, y): Buda pier (-104.5, -0.2) `w197110387`; Pest pier (98.1, 0.5) `w19
 Szabadság híd. Rank A, seen by every player. Work: 7 points. Built: 1894-1896; rebuilt 1946; renovated 2007-2009. By: Janos Feketehazy (structure), Virgil Nagy (architecture). Style: Art Nouveau dress on a steel cantilever truss.
 
 `Site(1109.12, -1352.91, 142.7)`, ground=96.5 (the water; the river stands at 96 to 97 m). Outline: 335.6 m along x, 22.4 m along y.
-Metres above sea level: terrain at the origin 91.4. Terrain round the outline: front 92.4, back 92.4, left 108.3, right 106.9, lowest 91.4, highest 110.0.
+Metres above sea level: terrain at the origin 91.4. Terrain round the outline: front 92.4, back 92.4, left 105.6, right 108.1, lowest 91.4, highest 108.1.
 Replaces: `w197315955`, `w197315956`.
 Places (x, y): Pest pier (86.7, 0.1) `w197315955`; Buda pier (-88.8, 0) `w197315956`.
 
@@ -542,7 +542,7 @@ Places (x, y): Pest pier (86.7, 0.1) `w197315955`; Buda pier (-88.8, 0) `w197315
 Margit híd. Rank A, seen by every player. Work: 7 points. Built: 1872-1876; island arm 1900; rebuilt 1948; renovated 2009-2011. By: Ernest Gouin (Ernest Goüin et Cie). Style: French second empire, steel arches on stone piers.
 
 `Site(243.06, 1860.49, 193.2)`, ground=96.5 (the water; the river stands at 96 to 97 m). Outline: 738.8 m along x, 214.3 m along y.
-Metres above sea level: terrain at the origin 92.8. Terrain round the outline: front 92.9, back 93.4, left 106.0, right 106.7, lowest 91.6, highest 111.4.
+Metres above sea level: terrain at the origin 92.8. Terrain round the outline: front 93.0, back 93.4, left 106.1, right 106.1, lowest 91.6, highest 108.7.
 
 **Must have**
 
@@ -582,7 +582,7 @@ Metres above sea level: terrain at the origin 92.8. Terrain round the outline: f
 Erzsébet híd. Rank A, seen by every player. Work: 4 points. Built: 1961-1964 (first bridge 1897-1903, destroyed 1945). By: Pal Savoly. Style: modern suspension bridge.
 
 `Site(728.41, -749.35, 153.6)`, ground=96.5 (the water; the river stands at 96 to 97 m). Outline: 500.6 m along x, 44.2 m along y.
-Metres above sea level: terrain at the origin 91.9. Terrain round the outline: front 94.6, back 94.9, left 104.6, right 101.6, lowest 91.5, highest 106.9.
+Metres above sea level: terrain at the origin 91.9. Terrain round the outline: front 94.4, back 94.4, left 108.1, right 105.7, lowest 91.5, highest 108.3.
 
 **Must have**
 
@@ -624,7 +624,7 @@ Metres above sea level: terrain at the origin 91.9. Terrain round the outline: f
 Rákóczi híd. Rank B, full model. Work: 4 points. Built: 1992-1995; tram line 2015. By: Tibor Sigrai (M). Style: modern steel box girder.
 
 `Site(2047.96, -3232.38, 181.8)`, ground=96.5 (the water; the river stands at 96 to 97 m). Outline: 495.2 m along x, 31.4 m along y.
-Metres above sea level: terrain at the origin 91.3. Terrain round the outline: front 92.3, back 92.3, left 110.5, right 110.9, lowest 91.3, highest 114.2.
+Metres above sea level: terrain at the origin 91.3. Terrain round the outline: front 92.3, back 92.3, left 112.0, right 114.4, lowest 91.3, highest 114.4.
 Replaces: `w911018465`, `w911018466`, `w911018467`, `w911018468`, `w911018469`.
 Places (x, y): mast 1 from Pest (197.2, -3.4) `w911018465`; mast 2 from Pest (99.3, -3.3) `w911018466`; mast 3 from Pest (0.2, -3) `w911018467`; mast 4 from Pest (-98.9, -2.3) `w911018468`; mast 5 from Pest (-196.1, -2.1) `w911018469`.
 
@@ -665,7 +665,7 @@ Places (x, y): mast 1 from Pest (197.2, -3.4) `w911018465`; mast 2 from Pest (99
 Petőfi híd. Rank B, full model. Work: 3 points. Built: 1933-1937; rebuilt 1950-1952. By: Pal Algyay Hubert. Style: plain steel lattice girder bridge.
 
 `Site(1758.68, -2109.46, 144.6)`, ground=96.5 (the water; the river stands at 96 to 97 m). Outline: 643.5 m along x, 54.4 m along y.
-Metres above sea level: terrain at the origin 91.3. Terrain round the outline: front 93.0, back 93.0, left 105.9, right 103.3, lowest 91.3, highest 105.9.
+Metres above sea level: terrain at the origin 91.3. Terrain round the outline: front 93.0, back 93.0, left 106.2, right 107.3, lowest 91.3, highest 107.4.
 
 **Must have**
 
@@ -704,7 +704,7 @@ Metres above sea level: terrain at the origin 91.3. Terrain round the outline: f
 Összekötő vasúti híd. Rank B, full model. Work: 2 points. Built: 1873-1877; rebuilt 1913 and 1948-1953; three new decks 2020-2022. By: MAV; the first bridge probably by Janos Feketehazy. Style: steel truss railway bridge.
 
 `Site(2046.17, -3263.12, 182.1)`, ground=96.5 (the water; the river stands at 96 to 97 m). Outline: 493.6 m along x, 23.8 m along y.
-Metres above sea level: terrain at the origin 91.3. Terrain round the outline: front 92.3, back 92.3, left 109.5, right 112.8, lowest 91.3, highest 113.2.
+Metres above sea level: terrain at the origin 91.3. Terrain round the outline: front 92.3, back 92.3, left 110.0, right 113.0, lowest 91.3, highest 114.0.
 
 **Must have**
 
@@ -738,7 +738,7 @@ Metres above sea level: terrain at the origin 91.3. Terrain round the outline: f
 K-híd. Rank C, small or simple model. Work: 2 points. Built: 1955. By: Laszlo Feimer (military engineer) designed the building system; planned by FOMTERV. Style: steel truss made of army bridge parts, bolted together.
 
 `Site(645.83, 6018.35, 229.3)`, ground=96.5 (the water; the river stands at 96 to 97 m). Outline: 99.6 m along x, 6.2 m along y.
-Metres above sea level: terrain at the origin 93.6. Terrain round the outline: front 94.9, back 94.9, left 102.6, right 103.9, lowest 93.5, highest 103.9.
+Metres above sea level: terrain at the origin 93.6. Terrain round the outline: front 94.9, back 94.9, left 103.6, right 104.7, lowest 93.5, highest 104.7.
 
 **Must have**
 
@@ -777,8 +777,8 @@ Metres above sea level: terrain at the origin 93.6. Terrain round the outline: f
 
 Budavári Palota. Rank A, seen by every player. Work: 14 points. Built: medieval; 1749-1770; 1890-1905; rebuilt 1950-1980. By: Miklos Ybl and Alajos Hauszmann (royal palace); Lajos Janaky and others (rebuilding and the present dome). Style: neo-baroque, simplified after the war.
 
-`Site(-67.07, -230.84, 48.5)`, ground=145.7 (in front of the main facade). Outline: 339.6 m along x, 149.9 m along y.
-Metres above sea level: terrain at the origin 152.8. Terrain round the outline: front 145.7, back 128.8, left 136.4, right 154.5, lowest 127.2, highest 158.4.
+`Site(-67.07, -230.84, 48.5)`, ground=149.2 (in front of the main facade). Outline: 339.6 m along x, 149.9 m along y.
+Metres above sea level: terrain at the origin 153.6. Terrain round the outline: front 149.2, back 131.2, left 139.8, right 154.3, lowest 130.8, highest 159.2.
 Replaces: `r6486918`, `w1385658763`, `w306003619`, `w486454446`, `w592850906`.
 Places (x, y): great round bastion (-243.8, 12.2) `w306003619`; gate tower of the round bastion (-235.5, -16.9) `w1385658763`; Mace tower (-185.3, 47.1) `w486454446`; Karakas pasha tower (162.7, 83.2) `w592850906`; Matthias fountain (37.8, -10) `n735510887`; Eugene of Savoy statue (10.7, -86.9) `n2315294665`; Habsburg gate (161.6, -75) `n741138785`; Turul statue (162.9, -92.5) `n2091172445`; Lion gate (2.1, 1.3) `n502892182`.
 
@@ -820,8 +820,8 @@ Places (x, y): great round bastion (-243.8, 12.2) `w306003619`; gate tower of th
 
 Várkert Bazár. Rank B, full model. Work: 8 points. Built: 1875-1883; restored 2013-2014. By: Miklos Ybl. Style: neo-renaissance.
 
-`Site(215.61, -384.41, 64.2)`, ground=102.8 (in front of the main facade). Outline: 212.8 m along x, 87.4 m along y.
-Metres above sea level: terrain at the origin 103.3. Terrain round the outline: front 102.8, back 116.8, left 103.3, right 112.9, lowest 100.9, highest 111.4.
+`Site(215.61, -384.41, 64.2)`, ground=105.3 (in front of the main facade). Outline: 212.8 m along x, 87.4 m along y.
+Metres above sea level: terrain at the origin 107.2. Terrain round the outline: front 105.3, back 121.0, left 107.4, right 116.6, lowest 105.1, highest 115.9.
 Replaces: `w250256587`, `w250256590`, `w250256594`, `w375466378`, `w375466379`.
 Places (x, y): south palaces (-71.5, 45.4) `w250256590`; south arcade (-35, 20.1) `w375466378`; niche pavilion (0.7, 15) `w250256594`; gloriette and ramps (62.3, 10.5) `w375466379`; Ybl kiosk (-82.3, -7.4) `w250256587`.
 
@@ -859,8 +859,8 @@ Places (x, y): south palaces (-71.5, 45.4) `w250256590`; south arcade (-35, 20.1
 
 Budavári Sikló és a Váralagút kapuja. Rank B, full model. Work: 5 points. Built: funicular 1870, rebuilt 1986; tunnel 1853-1857. By: Odon Szechenyi, Henrik Wohlfahrt (funicular); Adam Clark (tunnel). Style: iron and classicist stone gate.
 
-`Site(-78.45, -14.06, 74.0)`, ground=113.3 (in front of the main facade). Outline: 14.2 m along x, 106.4 m along y.
-Metres above sea level: terrain at the origin 136.5. Terrain round the outline: front 113.3, back 156.5, left 136.5, right 134.7, lowest 113.3, highest 156.8.
+`Site(-78.45, -14.06, 74.0)`, ground=113.5 (in front of the main facade). Outline: 14.2 m along x, 106.4 m along y.
+Metres above sea level: terrain at the origin 138.4. Terrain round the outline: front 113.5, back 158.0, left 139.3, right 137.6, lowest 113.4, highest 158.3.
 Replaces: `w293068538`, `w33300733`, `w347623537`.
 Places (x, y): tunnel gate on Clark Adam ter (35.4, -36.6) `w293068538`; tunnel (35.8, 133.1) `w156974362`; zero kilometre stone (-11.2, -81.2) `n736070388`.
 
@@ -896,8 +896,8 @@ Places (x, y): tunnel gate on Clark Adam ter (35.4, -36.6) `w293068538`; tunnel 
 
 Lovarda, Főőrség és a Stöckl-lépcső. Rank B, full model. Work: 5 points. Built: 1901, destroyed in the war; rebuilt 2019-2021 (Stoeckl stairs, riding hall, Main Guard). By: Alajos Hauszmann; rebuilt after his drawings. Style: neo-baroque and neo-renaissance.
 
-`Site(-169.25, -213.38, 129.6)`, ground=134.0 (in front of the main facade). Outline: 20.4 m along x, 61.8 m along y.
-Metres above sea level: terrain at the origin 134.1. Terrain round the outline: front 134.0, back 133.4, left 131.1, right 134.7, lowest 129.0, highest 135.3.
+`Site(-169.25, -213.38, 129.6)`, ground=134.8 (in front of the main facade). Outline: 20.4 m along x, 61.8 m along y.
+Metres above sea level: terrain at the origin 134.0. Terrain round the outline: front 134.8, back 132.2, left 131.7, right 134.9, lowest 129.2, highest 134.9.
 Replaces: `w753428261`, `w753428262`.
 Places (x, y): guard house (35.4, -38.4) `w753428262`.
 
@@ -939,8 +939,8 @@ Places (x, y): guard house (35.4, -38.4) `w753428262`.
 
 Sándor-palota. Rank B, full model. Work: 3 points. Built: 1803-1806; rebuilt 1989-2003. By: Johann Aman, Mihaly Pollack. Style: neoclassical.
 
-`Site(-160.58, 7.64, 154.6)`, ground=158.2 (in front of the main facade). Outline: 47.8 m along x, 62.6 m along y.
-Metres above sea level: terrain at the origin 162.0. Terrain round the outline: front 158.2, back 164.9, left 162.5, right 156.7, lowest 155.5, highest 166.3.
+`Site(-160.58, 7.64, 154.6)`, ground=159.3 (in front of the main facade). Outline: 47.8 m along x, 62.6 m along y.
+Metres above sea level: terrain at the origin 162.4. Terrain round the outline: front 159.3, back 164.3, left 162.7, right 158.7, lowest 157.0, highest 164.9.
 Replaces: `r165910`.
 
 **Must have**
@@ -977,8 +977,8 @@ Replaces: `r165910`.
 
 Karmelita kolostor. Rank B, full model. Work: 3 points. Built: 1725-1736; theatre 1787; rebuilt 2014-2018. By: Farkas Kempelen; rebuilding Gabor Zoboki. Style: baroque and late baroque (copf).
 
-`Site(-191.10, 88.99, 249.8)`, ground=162.9 (in front of the main facade). Outline: 104.6 m along x, 51.1 m along y.
-Metres above sea level: terrain at the origin 162.5. Terrain round the outline: front 162.9, back 160.8, left 160.1, right 164.9, lowest 156.9, highest 166.1.
+`Site(-191.10, 88.99, 249.8)`, ground=163.1 (in front of the main facade). Outline: 104.6 m along x, 51.1 m along y.
+Metres above sea level: terrain at the origin 162.7. Terrain round the outline: front 163.1, back 160.9, left 160.5, right 164.2, lowest 157.6, highest 164.8.
 Replaces: `r165909`.
 
 **Must have**
@@ -1017,8 +1017,8 @@ Replaces: `r165909`.
 
 Mátyás-templom. Rank A, seen by every player. Work: 9 points. Built: 13th to 15th century; rebuilt 1874-1896. By: Frigyes Schulek. Style: Gothic and Gothic revival.
 
-`Site(-445.26, 456.27, 248.5)`, ground=166.4 (in front of the main facade). Outline: 40.4 m along x, 61.2 m along y.
-Metres above sea level: terrain at the origin 165.0. Terrain round the outline: front 166.4, back 163.0, left 165.7, right 163.4, lowest 162.7, highest 166.9.
+`Site(-445.26, 456.27, 248.5)`, ground=166.5 (in front of the main facade). Outline: 40.4 m along x, 61.2 m along y.
+Metres above sea level: terrain at the origin 164.8. Terrain round the outline: front 166.5, back 162.6, left 165.8, right 163.1, lowest 162.2, highest 167.1.
 Replaces: `w37135081`.
 OpenStreetMap has 36 building parts here, the highest 76.57 m. Their boxes and heights are in the JSON file.
 
@@ -1054,8 +1054,8 @@ OpenStreetMap has 36 building parts here, the highest 76.57 m. Their boxes and h
 
 Halászbástya. Rank A, seen by every player. Work: 8 points. Built: 1895-1902. By: Frigyes Schulek. Style: neo-Romanesque.
 
-`Site(-403.22, 491.09, 69.0)`, ground=147.9 (in front of the main facade). Outline: 151.4 m along x, 43 m along y.
-Metres above sea level: terrain at the origin 154.3. Terrain round the outline: front 147.9, back 163.8, left 149.7, right 149.3, lowest 147.8, highest 165.1.
+`Site(-403.22, 491.09, 69.0)`, ground=149.6 (in front of the main facade). Outline: 151.4 m along x, 43 m along y.
+Metres above sea level: terrain at the origin 155.8. Terrain round the outline: front 149.6, back 163.5, left 150.2, right 155.0, lowest 149.4, highest 165.1.
 Replaces: `r17948384`.
 
 **Must have**
@@ -1094,8 +1094,8 @@ Replaces: `r17948384`.
 
 a volt Pénzügyminisztérium a Szentháromság téren. Rank B, full model. Work: 6 points. Built: 1901-1904; simplified after 1945; rebuilt to the first form 2019-2025. By: Sandor Fellner. Style: neo-Gothic.
 
-`Site(-573.73, 501.73, 135.0)`, ground=166.9 (in front of the main facade). Outline: 78.8 m along x, 159.5 m along y.
-Metres above sea level: terrain at the origin 170.1. Terrain round the outline: front 166.9, back 168.2, left 168.2, right 170.2, lowest 166.7, highest 170.8.
+`Site(-573.73, 501.73, 135.0)`, ground=167.0 (in front of the main facade). Outline: 78.8 m along x, 159.5 m along y.
+Metres above sea level: terrain at the origin 169.8. Terrain round the outline: front 167.0, back 168.4, left 168.2, right 170.2, lowest 166.7, highest 170.8.
 Replaces: `r5639456`.
 Places (x, y): Holy Trinity column (-7, -106.2) `w1462554195`.
 
@@ -1111,7 +1111,7 @@ Places (x, y): Holy Trinity column (-7, -106.2) `w1462554195`.
 - 158.5 m: depth of the block (OpenStreetMap)
 - 78.2 m: front to Szentharomsag ter (OpenStreetMap)
 - 14.4 m: height of the Holy Trinity column in front (Wikipedia)
-- Laser: middle 21.5 m, high parts 24.7 m, top 28.8 m above the ground in front (188.4, 191.6 and 195.7 m above sea level; 124 points)
+- Laser: middle 21.4 m, high parts 24.6 m, top 28.7 m above the ground in front (188.4, 191.6 and 195.7 m above sea level; 124 points)
 
 **Estimated**
 
@@ -1137,8 +1137,8 @@ Places (x, y): Holy Trinity column (-7, -106.2) `w1462554195`.
 
 Szilágyi Dezső téri református templom. Rank B, full model. Work: 5 points. Built: 1893-1896. By: Samu Pecz. Style: neo-Gothic brick.
 
-`Site(-93.79, 657.05, 88.3)`, ground=125.0 (in front of the main facade). Outline: 27.4 m along x, 35.6 m along y.
-Metres above sea level: terrain at the origin 125.1. Terrain round the outline: front 125.0, back 124.7, left 125.0, right 124.6, lowest 124.6, highest 125.2.
+`Site(-93.79, 657.05, 88.3)`, ground=105.2 (in front of the main facade). Outline: 27.4 m along x, 35.6 m along y.
+Metres above sea level: terrain at the origin 105.8. Terrain round the outline: front 105.2, back 106.2, left 105.9, right 105.6, lowest 105.1, highest 106.3.
 Replaces: `w249932064`.
 
 **Must have**
@@ -1175,8 +1175,8 @@ Replaces: `w249932064`.
 
 Mária Magdolna-torony. Rank C, small or simple model. Work: 3 points. Built: 13th to 15th century; church destroyed in 1945, tower restored 1950-1952. By: unknown. Style: Gothic tower with a baroque top.
 
-`Site(-839.69, 668.42, 223.2)`, ground=162.0 (in front of the main facade). Outline: 27.1 m along x, 63.1 m along y.
-Metres above sea level: terrain at the origin 162.4. Terrain round the outline: front 162.0, back 162.3, left 161.4, right 163.0, lowest 161.4, highest 163.1.
+`Site(-839.69, 668.42, 223.2)`, ground=162.9 (in front of the main facade). Outline: 27.1 m along x, 63.1 m along y.
+Metres above sea level: terrain at the origin 162.9. Terrain round the outline: front 162.9, back 162.6, left 162.3, right 163.4, lowest 162.2, highest 163.5.
 Replaces: `w250071203`.
 OpenStreetMap has 2 building parts here, the highest 50 m. Their boxes and heights are in the JSON file.
 
@@ -1209,7 +1209,7 @@ OpenStreetMap has 2 building parts here, the highest 50 m. Their boxes and heigh
 Országos Levéltár és a Bécsi kapu. Rank B, full model. Work: 4 points. Built: 1913-1923. By: Samu Pecz. Style: neo-Romanesque.
 
 `Site(-768.52, 786.04, 168.0)`, ground=162.9 (in front of the main facade). Outline: 67.5 m along x, 43.3 m along y.
-Metres above sea level: terrain at the origin 163.7. Terrain round the outline: front 162.9, back 161.2, left 164.1, right 160.8, lowest 160.7, highest 164.6.
+Metres above sea level: terrain at the origin 163.3. Terrain round the outline: front 162.9, back 161.0, left 163.7, right 160.7, lowest 160.5, highest 164.2.
 Replaces: `w25540067`, `w306002212`.
 Places (x, y): Vienna gate (45.8, -2.6) `w306002212`.
 
@@ -1251,8 +1251,8 @@ Places (x, y): Vienna gate (45.8, -2.6) `w306002212`.
 
 Gellért fürdő és szálló. Rank A, seen by every player. Work: 8 points. Built: 1912-1918; wave pool 1927. By: Armin Hegedus, Artur Sebestyen, Izidor Sterk. Style: Art Nouveau.
 
-`Site(902.73, -1563.47, 82.4)`, ground=107.1 (in front of the main facade). Outline: 116.6 m along x, 94.7 m along y.
-Metres above sea level: terrain at the origin 115.3. Terrain round the outline: front 107.1, back 117.4, left 111.9, right 112.0, lowest 106.7, highest 118.6.
+`Site(902.73, -1563.47, 82.4)`, ground=107.2 (in front of the main facade). Outline: 116.6 m along x, 94.7 m along y.
+Metres above sea level: terrain at the origin 116.6. Terrain round the outline: front 107.2, back 118.6, left 112.7, right 111.1, lowest 106.8, highest 119.5.
 Replaces: `w46769968`.
 Places (x, y): bath wing (5.2, 85.3) `w46769969`.
 
@@ -1294,8 +1294,8 @@ Places (x, y): bath wing (5.2, 85.3) `w46769969`.
 
 Citadella. Rank A, seen by every player. Work: 5 points. Built: 1851-1854; renewed 2021-2026. By: Emmanuel Zitta, Ferenc Kasselik. Style: fortress.
 
-`Site(469.76, -1209.21, 4.5)`, ground=219.8 (in front of the main facade). Outline: 226.4 m along x, 72.9 m along y.
-Metres above sea level: terrain at the origin 228.8. Terrain round the outline: front 219.8, back 222.2, left 220.0, right 222.0, lowest 220.0, highest 228.5.
+`Site(469.76, -1209.21, 4.5)`, ground=219.7 (in front of the main facade). Outline: 226.4 m along x, 72.9 m along y.
+Metres above sea level: terrain at the origin 228.9. Terrain round the outline: front 219.7, back 222.2, left 218.8, right 220.2, lowest 219.1, highest 228.6.
 Replaces: `mseb9219a4-49d6-4de5-82f1-b084bf229c4f`, `r20421437`, `w345057628`, `w828709363`.
 Places (x, y): west round bastion (83.5, 5.9) `r20421437`; flagpole (-35.2, 2.9) `n11331034119`; fountain (-36.8, -39.4) `n5281332521`.
 
@@ -1311,7 +1311,7 @@ Places (x, y): west round bastion (83.5, 5.9) `r20421437`; flagpole (-35.2, 2.9)
 - 60 m: width (Wikipedia)
 - 14 m: height of the walls (12 to 16), 4 m thick (Wikipedia)
 - 235 m: height of the hill top above sea level (Wikipedia)
-- Laser: middle 16.5 m, high parts 17.4 m, top 21.7 m above the ground in front (236.3, 237.2 and 241.5 m above sea level; 115 points)
+- Laser: middle 16.6 m, high parts 17.5 m, top 21.8 m above the ground in front (236.3, 237.2 and 241.5 m above sea level; 115 points)
 
 **Look**
 
@@ -1330,8 +1330,8 @@ Places (x, y): west round bastion (83.5, 5.9) `r20421437`; flagpole (-35.2, 2.9)
 
 Szabadság-szobor. Rank A, seen by every player. Work: 5 points. Built: 1947. By: Zsigmond Kisfaludi Strobl. Style: monumental realism.
 
-`Site(589.96, -1240.23, 112.0)`, ground=222.2 (in front of the main facade).
-Metres above sea level: terrain at the origin 222.2.
+`Site(589.96, -1240.23, 112.0)`, ground=221.2 (in front of the main facade).
+Metres above sea level: terrain at the origin 221.2.
 Places (x, y): torch bearer (-9.4, -9.2) `n4548957054`; dragon fighter (9.1, -9) `n4548957055`.
 
 **Must have**
@@ -1362,8 +1362,8 @@ Places (x, y): torch bearer (-9.4, -9.2) `n4548957054`; dragon fighter (9.1, -9)
 
 Szent Gellért-szobor és vízesés. Rank A, seen by every player. Work: 5 points. Built: 1904. By: Gyula Jankovits (figure), Imre Francsek (architecture). Style: classicist half circle of columns.
 
-`Site(390.79, -928.73, 64.7)`, ground=131.9 (in front of the main facade). Outline: 27.7 m along x, 14.3 m along y.
-Metres above sea level: terrain at the origin 135.1. Terrain round the outline: front 131.9, back 138.9, left 140.1, right 133.4, lowest 131.4, highest 140.5.
+`Site(390.79, -928.73, 64.7)`, ground=132.1 (in front of the main facade). Outline: 27.7 m along x, 14.3 m along y.
+Metres above sea level: terrain at the origin 135.2. Terrain round the outline: front 132.1, back 138.9, left 139.9, right 133.4, lowest 131.5, highest 140.4.
 Replaces: `w722158598`.
 Places (x, y): statue (0.7, -9.8) `n1488905310`; terrace (0.5, -3.3) `w35075044`; waterfall 1 (0, -23.2) `w633720441`; waterfall 2 (-0.1, -21.9) `w633720438`; waterfall 3 (1.1, -31.4) `w633720437`; waterfall 4 (1.6, -35.1) `w633720440`.
 OpenStreetMap has 1 building parts here, the highest 6 m. Their boxes and heights are in the JSON file.
@@ -1399,8 +1399,8 @@ OpenStreetMap has 1 building parts here, the highest 6 m. Their boxes and height
 
 Rudas fürdő. Rank B, full model. Work: 4 points. Built: 1571-1572 (Turkish bath); 1831, 1896; south part 2005-2014. By: Turkish builders under Sokollu Mustafa Pasha; later Jozsef Danko and Miklos Ybl. Style: Ottoman dome behind a 19th century front.
 
-`Site(576.89, -991.11, 53.0)`, ground=106.4 (in front of the main facade). Outline: 160.8 m along x, 38 m along y.
-Metres above sea level: terrain at the origin 108.2. Terrain round the outline: front 106.4, back 110.0, left 109.4, right 104.5, lowest 104.4, highest 109.6.
+`Site(576.89, -991.11, 53.0)`, ground=103.4 (in front of the main facade). Outline: 160.8 m along x, 38 m along y.
+Metres above sea level: terrain at the origin 106.9. Terrain round the outline: front 103.4, back 108.7, left 105.0, right 104.0, lowest 102.6, highest 109.0.
 Replaces: `r9096453`, `w345055301`, `w345055302`, `w345055303`, `w345055304`, `w345055305`, `w345055306`, `w345055307`, `w345055308`.
 
 **Must have**
@@ -1438,8 +1438,8 @@ Replaces: `r9096453`, `w345055301`, `w345055302`, `w345055303`, `w345055304`, `w
 
 Sziklatemplom. Rank C, small or simple model. Work: 3 points. Built: 1926-1931. By: Kalman Lux, Karoly Weichinger. Style: natural cave with a neo-Romanesque convent.
 
-`Site(901.95, -1442.51, 170.0)`, ground=117.2 (in front of the main facade).
-Metres above sea level: terrain at the origin 117.2.
+`Site(901.95, -1442.51, 170.0)`, ground=117.3 (in front of the main facade).
+Metres above sea level: terrain at the origin 117.3.
 
 **Must have**
 
@@ -1467,8 +1467,8 @@ Metres above sea level: terrain at the origin 117.2.
 
 Budai ciszterci Szent Imre-templom. Rank C, small or simple model. Work: 4 points. Built: 1938. By: Gyula Walder. Style: neo-baroque.
 
-`Site(156.33, -2116.69, 198.7)`, ground=110.8 (in front of the main facade). Outline: 29.2 m along x, 52.6 m along y.
-Metres above sea level: terrain at the origin 113.0. Terrain round the outline: front 110.8, back 114.9, left 112.7, right 112.7, lowest 110.7, highest 114.9.
+`Site(156.33, -2116.69, 198.7)`, ground=110.2 (in front of the main facade). Outline: 29.2 m along x, 52.6 m along y.
+Metres above sea level: terrain at the origin 112.4. Terrain round the outline: front 110.2, back 114.3, left 112.1, right 112.0, lowest 110.1, highest 114.3.
 Replaces: `w53040448`.
 OpenStreetMap has 11 building parts here, the highest 54 m. Their boxes and heights are in the JSON file.
 
@@ -1500,8 +1500,8 @@ OpenStreetMap has 11 building parts here, the highest 54 m. Their boxes and heig
 
 M4 Szent Gellért tér metróállomás. Rank C, small or simple model. Work: 2 points. Built: 2003-2014. By: Sporaarchitects; mosaics by Tamas Komoroczky (M). Style: contemporary.
 
-`Site(979.49, -1561.84, 81.8)`, ground=106.0 (in front of the main facade). Outline: 6.8 m along x, 6.8 m along y.
-Metres above sea level: terrain at the origin 106.2. Terrain round the outline: front 106.0, back 106.4, left 106.4, right 106.1, lowest 106.0, highest 106.5.
+`Site(979.49, -1561.84, 81.8)`, ground=106.7 (in front of the main facade). Outline: 6.8 m along x, 6.8 m along y.
+Metres above sea level: terrain at the origin 106.8. Terrain round the outline: front 106.7, back 106.9, left 107.1, right 106.7, lowest 106.7, highest 107.1.
 Replaces: `w114812517`.
 
 **Must have**
@@ -1584,8 +1584,8 @@ OpenStreetMap has 16 building parts here, the highest 96 m. Their boxes and heig
 
 Gresham-palota. Rank B, full model. Work: 6 points. Built: 1904-1907. By: Zsigmond Quittner, Jozsef and Laszlo Vago. Style: Art Nouveau.
 
-`Site(590.68, 210.81, 251.0)`, ground=104.5 (in front of the main facade). Outline: 83.6 m along x, 45.8 m along y.
-Metres above sea level: terrain at the origin 105.4. Terrain round the outline: front 104.5, back 106.6, left 105.5, right 104.9, lowest 104.4, highest 107.0.
+`Site(590.68, 210.81, 251.0)`, ground=104.7 (in front of the main facade). Outline: 83.6 m along x, 45.8 m along y.
+Metres above sea level: terrain at the origin 105.4. Terrain round the outline: front 104.7, back 106.3, left 105.4, right 105.0, lowest 104.6, highest 106.6.
 Replaces: `r11847`.
 
 **Must have**
@@ -1624,8 +1624,8 @@ Replaces: `r11847`.
 
 Klotild paloták. Rank B, full model. Work: 5 points. Built: 1899-1902. By: Floris Korb, Kalman Giergl. Style: Spanish-looking neo-baroque.
 
-`Site(1038.67, -588.45, 62.2)`, ground=103.3 (in front of the main facade). Outline: 106.2 m along x, 77.2 m along y.
-Metres above sea level: terrain at the origin 102.6. Terrain round the outline: front 103.3, back 102.1, left 102.3, right 102.6, lowest 101.4, highest 103.4.
+`Site(1038.67, -588.45, 62.2)`, ground=104.6 (in front of the main facade). Outline: 106.2 m along x, 77.2 m along y.
+Metres above sea level: terrain at the origin 104.6. Terrain round the outline: front 104.6, back 104.8, left 104.6, right 104.5, lowest 104.5, highest 104.8.
 Replaces: `r14580`, `w24324019`.
 Places (x, y): north palace (Matild) (30.3, 4.7) `w24324019`; south palace (Klotild) (-28.3, 5.6) `r14580`.
 
@@ -1660,8 +1660,8 @@ Places (x, y): north palace (Matild) (30.3, 4.7) `w24324019`; south palace (Klot
 
 Pesti Vigadó. Rank B, full model. Work: 5 points. Built: 1859-1865; rebuilt until 1980; restored 2014. By: Frigyes Feszl. Style: Hungarian romantic.
 
-`Site(706.52, -210.90, 241.4)`, ground=97.4 (in front of the main facade). Outline: 64.9 m along x, 57.4 m along y.
-Metres above sea level: terrain at the origin 99.8. Terrain round the outline: front 97.4, back 102.4, left 100.8, right 99.4, lowest 97.1, highest 102.5.
+`Site(706.52, -210.90, 241.4)`, ground=104.0 (in front of the main facade). Outline: 64.9 m along x, 57.4 m along y.
+Metres above sea level: terrain at the origin 104.3. Terrain round the outline: front 104.0, back 104.7, left 104.4, right 103.9, lowest 103.8, highest 104.8.
 Replaces: `w24038230`.
 
 **Must have**
@@ -1701,7 +1701,7 @@ Replaces: `w24038230`.
 Budapest Óriáskerék. Rank B, full model. Work: 4 points. Built: 2013, present wheel 2017 (M). By: maker not looked up. Style: observation wheel.
 
 `Site(889.02, 31.86, 42.9)`, ground=106.9 (in front of the main facade). Outline: 46.4 m along x, 20.2 m along y.
-Metres above sea level: terrain at the origin 106.5. Terrain round the outline: front 106.9, back 106.2, left 106.8, right 106.3, lowest 106.1, highest 107.0.
+Metres above sea level: terrain at the origin 106.6. Terrain round the outline: front 106.9, back 106.3, left 106.8, right 106.3, lowest 106.2, highest 107.0.
 
 **Must have**
 
@@ -1731,8 +1731,8 @@ Metres above sea level: terrain at the origin 106.5. Terrain round the outline: 
 
 Budapest Marriott és InterContinental szálló. Rank B, full model. Work: 4 points. Built: Marriott 1969, InterContinental 1981. By: Jozsef Finta (Marriott with Laszlo Kovacsy). Style: late modern.
 
-`Site(636.50, -205.49, 246.6)`, ground=96.6 (in front of the main facade). Outline: 422.5 m along x, 54.1 m along y.
-Metres above sea level: terrain at the origin 96.9. Terrain round the outline: front 96.6, back 99.6, left 101.0, right 99.7, lowest 93.3, highest 103.3.
+`Site(636.50, -205.49, 246.6)`, ground=103.4 (in front of the main facade). Outline: 422.5 m along x, 54.1 m along y.
+Metres above sea level: terrain at the origin 103.9. Terrain round the outline: front 103.4, back 103.8, left 103.7, right 103.6, lowest 103.4, highest 104.5.
 Replaces: `w191243451`, `w24050409`.
 Places (x, y): Marriott (150.2, 1) `w191243451`; InterContinental (-150.6, 0.5) `w24050409`.
 
@@ -1746,7 +1746,7 @@ Places (x, y): Marriott (150.2, 1) `w191243451`; InterContinental (-150.6, 0.5) 
 
 - 127 m: length of the Marriott (OpenStreetMap)
 - 114 m: length of the InterContinental (OpenStreetMap)
-- Laser: middle 11.1 m, high parts 14.8 m, top 15.7 m above the ground in front (107.7, 111.4 and 112.3 m above sea level; 17 points)
+- Laser: middle 4.3 m, high parts 8.3 m, top 8.9 m above the ground in front (107.7, 111.7 and 112.3 m above sea level; 14 points)
 
 **Estimated**
 
@@ -1773,8 +1773,8 @@ Places (x, y): Marriott (150.2, 1) `w191243451`; InterContinental (-150.6, 0.5) 
 
 Belvárosi Nagyboldogasszony-templom. Rank B, full model. Work: 4 points. Built: 12th to 18th century. By: many; west front Janos Gyorgy Paur. Style: baroque front, Gothic choir.
 
-`Site(913.66, -628.91, 245.5)`, ground=101.1 (in front of the main facade). Outline: 31.9 m along x, 54.2 m along y.
-Metres above sea level: terrain at the origin 101.6. Terrain round the outline: front 101.1, back 102.0, left 102.4, right 100.5, lowest 100.5, highest 102.6.
+`Site(913.66, -628.91, 245.5)`, ground=103.0 (in front of the main facade). Outline: 31.9 m along x, 54.2 m along y.
+Metres above sea level: terrain at the origin 103.3. Terrain round the outline: front 103.0, back 105.3, left 103.9, right 102.5, lowest 102.0, highest 105.6.
 Replaces: `w24321885`.
 OpenStreetMap has 4 building parts here, the highest 30 m. Their boxes and heights are in the JSON file.
 
@@ -1853,7 +1853,7 @@ OpenStreetMap has 2 building parts here, the highest 43 m. Their boxes and heigh
 Magyar Nemzeti Múzeum. Rank A, seen by every player. Work: 5 points. Built: 1837-1847. By: Mihaly Pollack. Style: neoclassical.
 
 `Site(1709.49, -747.22, 260.0)`, ground=104.6 (in front of the main facade). Outline: 110 m along x, 87.2 m along y.
-Metres above sea level: terrain at the origin 104.6. Terrain round the outline: front 104.6, back 104.5, left 104.6, right 104.5, lowest 104.5, highest 104.7.
+Metres above sea level: terrain at the origin 104.6. Terrain round the outline: front 104.6, back 104.5, left 104.6, right 104.5, lowest 104.4, highest 104.7.
 Replaces: `r12963`.
 
 **Must have**
@@ -1891,7 +1891,7 @@ Replaces: `r12963`.
 New York-palota. Rank B, full model. Work: 7 points. Built: 1891-1895. By: Alajos Hauszmann, Floris Korb, Kalman Giergl. Style: eclectic with Italian renaissance and baroque forms.
 
 `Site(2295.81, 75.92, 258.3)`, ground=103.7 (in front of the main facade). Outline: 77.6 m along x, 66.2 m along y.
-Metres above sea level: terrain at the origin 103.7. Terrain round the outline: front 103.7, back 103.9, left 103.8, right 103.7, lowest 103.7, highest 103.9.
+Metres above sea level: terrain at the origin 103.7. Terrain round the outline: front 103.7, back 103.9, left 103.8, right 103.8, lowest 103.7, highest 103.9.
 Replaces: `w259011268`.
 
 **Must have**
@@ -1926,8 +1926,8 @@ Replaces: `w259011268`.
 
 Párisi udvar. Rank B, full model. Work: 5 points. Built: 1909-1913; restored 2016-2019. By: Henrik Schmahl. Style: Moorish, Gothic and Art Nouveau mixed.
 
-`Site(1100.13, -513.40, 108.7)`, ground=104.6 (in front of the main facade). Outline: 62.6 m along x, 67.5 m along y.
-Metres above sea level: terrain at the origin 103.9. Terrain round the outline: front 104.6, back 103.5, left 103.5, right 104.4, lowest 103.0, highest 104.7.
+`Site(1100.13, -513.40, 108.7)`, ground=105.0 (in front of the main facade). Outline: 62.6 m along x, 67.5 m along y.
+Metres above sea level: terrain at the origin 104.8. Terrain round the outline: front 105.0, back 104.5, left 104.7, right 104.8, lowest 104.5, highest 105.0.
 Replaces: `w24324025`.
 
 **Must have**
@@ -1964,8 +1964,8 @@ Replaces: `w24324025`.
 
 Madách-házak. Rank C, small or simple model. Work: 3 points. Built: 1937-1938. By: Gyula Walder. Style: brick modern with a monumental arch.
 
-`Site(1267.04, -59.61, 215.0)`, ground=104.4 (in front of the main facade). Outline: 97.6 m along x, 87.2 m along y.
-Metres above sea level: terrain at the origin 104.4. Terrain round the outline: front 104.4, back 104.6, left 104.4, right 104.5, lowest 104.4, highest 104.7.
+`Site(1267.04, -59.61, 215.0)`, ground=104.5 (in front of the main facade). Outline: 97.6 m along x, 87.2 m along y.
+Metres above sea level: terrain at the origin 104.4. Terrain round the outline: front 104.5, back 104.6, left 104.5, right 104.5, lowest 104.4, highest 104.7.
 Replaces: `w259518694`, `w259518702`, `w259518704`, `w259518705`.
 
 **Must have**
@@ -1978,7 +1978,7 @@ Replaces: `w259518694`, `w259518702`, `w259518704`, `w259518705`.
 
 - 99.7 m: width of the whole group (OpenStreetMap)
 - 92.3 m: depth of the whole group (OpenStreetMap)
-- Laser: middle 26.8 m, high parts 40.1 m, top 55.6 m above the ground in front (131.2, 144.5 and 160.0 m above sea level; 86 points)
+- Laser: middle 26.7 m, high parts 40.0 m, top 55.5 m above the ground in front (131.2, 144.5 and 160.0 m above sea level; 86 points)
 
 **Estimated**
 
@@ -2040,8 +2040,8 @@ Replaces: `r156392`.
 
 M4 Fővám tér metróállomás. Rank C, small or simple model. Work: 3 points. Built: 2006-2014. By: Sporaarchitects. Style: bare concrete.
 
-`Site(1305.69, -1309.93, 0.0)`, ground=105.4 (in front of the main facade).
-Metres above sea level: terrain at the origin 105.4.
+`Site(1305.69, -1309.93, 0.0)`, ground=106.6 (in front of the main facade).
+Metres above sea level: terrain at the origin 106.6.
 
 **Must have**
 
@@ -2116,8 +2116,8 @@ OpenStreetMap has 4 building parts here, the highest 50.7 m. Their boxes and hei
 
 Nyugati pályaudvar. Rank A, seen by every player. Work: 7 points. Built: 1874-1877. By: Auguste de Serres; Eiffel company (hall roof by Theophile Seyrig). Style: iron hall between brick and stone pavilions.
 
-`Site(1310.67, 1408.33, 229.2)`, ground=105.0 (in front of the main facade). Outline: 122.9 m along x, 153.2 m along y.
-Metres above sea level: terrain at the origin 105.6. Terrain round the outline: front 105.0, back 105.8, left 105.6, right 104.5, lowest 104.6, highest 106.1.
+`Site(1310.67, 1408.33, 229.2)`, ground=104.7 (in front of the main facade). Outline: 122.9 m along x, 153.2 m along y.
+Metres above sea level: terrain at the origin 105.4. Terrain round the outline: front 104.7, back 105.8, left 105.5, right 104.5, lowest 104.5, highest 106.1.
 Replaces: `w24000268`.
 
 **Must have**
@@ -2131,7 +2131,7 @@ Replaces: `w24000268`.
 - 146 m: length of the hall (Wikipedia)
 - 42 m: width of the hall (Wikipedia)
 - 25 m: height of the hall (Wikipedia)
-- Laser: middle 19.2 m, high parts 23.3 m, top 26.2 m above the ground in front (124.2, 128.3 and 131.2 m above sea level; 86 points)
+- Laser: middle 19.5 m, high parts 23.6 m, top 26.5 m above the ground in front (124.2, 128.3 and 131.2 m above sea level; 86 points)
 
 **Estimated**
 
@@ -2158,7 +2158,7 @@ Replaces: `w24000268`.
 Kodály körönd. Rank B, full model. Work: 6 points. Built: 1880s. By: Gusztav Petschacher (east and south houses, M). Style: neo-renaissance blocks of flats.
 
 `Site(2246.08, 1309.79, 45.1)`, ground=104.4 (in front of the main facade). Outline: 128.3 m along x, 128.3 m along y.
-Metres above sea level: terrain at the origin 104.4. Terrain round the outline: front 104.4, back 104.4, left 104.4, right 104.4, lowest 104.4, highest 104.6.
+Metres above sea level: terrain at the origin 104.4. Terrain round the outline: front 104.4, back 104.4, left 104.3, right 104.4, lowest 104.3, highest 104.5.
 Replaces: `r2832063`, `r2834398`, `r3461792`, `r3463897`.
 Places (x, y): south house (Andrassy 83-85) (-53.6, 70.2) `r3463897`; east house (-56, -50.3) `r3461792`; west house (45, 69.9) `r2832063`; north house (43.8, -69.9) `r2834398`.
 
@@ -2194,7 +2194,7 @@ Places (x, y): south house (Andrassy 83-85) (-53.6, 70.2) `r3463897`; east house
 Vígszínház. Rank C, small or simple model. Work: 4 points. Built: 1895-1896; rebuilt 1951 and 1994. By: Ferdinand Fellner, Hermann Helmer. Style: neo-baroque.
 
 `Site(845.29, 1633.60, 206.5)`, ground=105.5 (in front of the main facade). Outline: 38.6 m along x, 65.4 m along y.
-Metres above sea level: terrain at the origin 105.4. Terrain round the outline: front 105.5, back 105.2, left 105.4, right 105.3, lowest 105.2, highest 105.5.
+Metres above sea level: terrain at the origin 105.3. Terrain round the outline: front 105.5, back 105.2, left 105.4, right 105.3, lowest 105.1, highest 105.5.
 Replaces: `w24054231`.
 
 **Must have**
@@ -2269,8 +2269,8 @@ Replaces: `r2203495`.
 
 Lehel Csarnok. Rank B, full model. Work: 5 points. Built: 2002. By: Laszlo Rajk. Style: post-modern, loud.
 
-`Site(1602.65, 2278.62, 286.4)`, ground=105.8 (in front of the main facade). Outline: 209 m along x, 80.8 m along y.
-Metres above sea level: terrain at the origin 105.6. Terrain round the outline: front 105.8, back 105.3, left 105.4, right 105.6, lowest 105.2, highest 105.9.
+`Site(1602.65, 2278.62, 286.4)`, ground=105.7 (in front of the main facade). Outline: 209 m along x, 80.8 m along y.
+Metres above sea level: terrain at the origin 105.5. Terrain round the outline: front 105.7, back 105.3, left 105.4, right 105.6, lowest 105.2, highest 105.8.
 Replaces: `w130102072`.
 
 **Must have**
@@ -2283,7 +2283,7 @@ Replaces: `w130102072`.
 
 - 208.9 m: length (OpenStreetMap)
 - 80.8 m: depth (OpenStreetMap)
-- Laser: middle 12.7 m, high parts 19.7 m, top 31.2 m above the ground in front (118.5, 125.5 and 137.0 m above sea level; 575 points)
+- Laser: middle 12.8 m, high parts 19.8 m, top 31.3 m above the ground in front (118.5, 125.5 and 137.0 m above sea level; 576 points)
 
 **Look**
 
@@ -2302,8 +2302,8 @@ Replaces: `w130102072`.
 
 Szent István park, Dunapark-ház és a Pozsonyi út. Rank B, full model. Work: 4 points. Built: park 1934-1935; houses 1927-1940. By: Bela Rerrich (park); Bela Hofstatter and Ferenc Domany (Dunapark house 1935-1936, M); Emil Vidor (Palatinus houses 1911, M). Style: modern flats of the 1930s.
 
-`Site(863.53, 2371.52, 290.7)`, ground=104.3 (in front of the main facade). Outline: 51.2 m along x, 28.7 m along y.
-Metres above sea level: terrain at the origin 103.8. Terrain round the outline: front 104.3, back 102.9, left 103.4, right 103.9, lowest 102.5, highest 104.4.
+`Site(863.53, 2371.52, 290.7)`, ground=103.9 (in front of the main facade). Outline: 51.2 m along x, 28.7 m along y.
+Metres above sea level: terrain at the origin 103.9. Terrain round the outline: front 103.9, back 103.8, left 103.6, right 104.1, lowest 103.6, highest 104.1.
 Replaces: `r1974696`.
 Places (x, y): park (99.9, -20.3) `r3217143`.
 
@@ -2335,8 +2335,8 @@ Places (x, y): park (99.9, -20.3) `r3217143`.
 
 Hősök tere és a Millenniumi emlékmű. Rank A, seen by every player. Work: 8 points. Built: 1896-1929. By: Albert Schickedanz (architecture), Gyorgy Zala (figures). Style: neo-baroque and neoclassical memorial.
 
-`Site(2873.37, 1929.79, 227.0)`, ground=105.4 (in front of the main facade). Outline: 87.6 m along x, 48.4 m along y.
-Metres above sea level: terrain at the origin 105.4. Terrain round the outline: front 105.4, back 105.4, left 105.5, right 105.2, lowest 105.2, highest 105.5.
+`Site(2873.37, 1929.79, 227.0)`, ground=105.5 (in front of the main facade). Outline: 87.6 m along x, 48.4 m along y.
+Metres above sea level: terrain at the origin 105.5. Terrain round the outline: front 105.5, back 105.4, left 105.4, right 105.4, lowest 105.4, highest 105.5.
 Places (x, y): square (-3.9, -53.1) `r6411893`.
 
 **Must have**
@@ -2378,8 +2378,8 @@ Places (x, y): square (-3.9, -53.1) `r6411893`.
 
 Szépművészeti Múzeum. Rank A, seen by every player. Work: 6 points. Built: 1900-1906. By: Albert Schickedanz, Fulop Herzog. Style: neoclassical with renaissance wings.
 
-`Site(2734.20, 2032.05, 142.5)`, ground=104.6 (in front of the main facade). Outline: 129.2 m along x, 112.4 m along y.
-Metres above sea level: terrain at the origin 104.2. Terrain round the outline: front 104.6, back 104.7, left 104.7, right 105.2, lowest 103.3, highest 105.7.
+`Site(2734.20, 2032.05, 142.5)`, ground=104.7 (in front of the main facade). Outline: 129.2 m along x, 112.4 m along y.
+Metres above sea level: terrain at the origin 104.1. Terrain round the outline: front 104.7, back 104.6, left 104.6, right 105.4, lowest 103.8, highest 105.4.
 Replaces: `w25216718`.
 
 **Must have**
@@ -2417,8 +2417,8 @@ Replaces: `w25216718`.
 
 Műcsarnok. Rank B, full model. Work: 5 points. Built: 1895-1896. By: Albert Schickedanz, Fulop Herzog. Style: neo-renaissance brick with a Greek porch.
 
-`Site(2914.20, 1780.24, 315.1)`, ground=105.2 (in front of the main facade). Outline: 51.8 m along x, 110.1 m along y.
-Metres above sea level: terrain at the origin 105.2. Terrain round the outline: front 105.2, back 105.8, left 105.4, right 105.1, lowest 105.1, highest 105.9.
+`Site(2914.20, 1780.24, 315.1)`, ground=105.4 (in front of the main facade). Outline: 51.8 m along x, 110.1 m along y.
+Metres above sea level: terrain at the origin 105.1. Terrain round the outline: front 105.4, back 105.3, left 105.3, right 105.3, lowest 105.2, highest 105.4.
 Replaces: `w25216715`.
 
 **Must have**
@@ -2455,8 +2455,8 @@ Replaces: `w25216715`.
 
 Néprajzi Múzeum. Rank A, seen by every player. Work: 4 points. Built: 2017-2022. By: Marcel Ferencz (Napur Architect). Style: contemporary.
 
-`Site(3102.36, 1515.98, 232.3)`, ground=106.2 (in front of the main facade). Outline: 280.3 m along x, 54 m along y.
-Metres above sea level: terrain at the origin 106.5. Terrain round the outline: front 106.2, back 106.9, left 105.2, right 107.7, lowest 105.1, highest 108.2.
+`Site(3102.36, 1515.98, 232.3)`, ground=106.3 (in front of the main facade). Outline: 280.3 m along x, 54 m along y.
+Metres above sea level: terrain at the origin 106.5. Terrain round the outline: front 106.3, back 107.0, left 105.9, right 107.6, lowest 105.9, highest 108.1.
 Replaces: `r13957874`.
 
 **Must have**
@@ -2470,7 +2470,7 @@ Replaces: `r13957874`.
 - 280.3 m: length (OpenStreetMap)
 - 54 m: width (OpenStreetMap)
 - 22 m: height of the two raised ends, as announced in 2018 (press)
-- Laser: middle 3.5 m, high parts 5.0 m, top 6.0 m above the ground in front (109.7, 111.2 and 112.2 m above sea level; 31 points)
+- Laser: middle 3.5 m, high parts 5.0 m, top 5.9 m above the ground in front (109.8, 111.3 and 112.2 m above sea level; 30 points)
 
 **Look**
 
@@ -2489,8 +2489,8 @@ Replaces: `r13957874`.
 
 Magyar Zene Háza. Rank A, seen by every player. Work: 4 points. Built: 2018-2022. By: Sou Fujimoto. Style: contemporary.
 
-`Site(3279.05, 1692.17, 180.0)`, ground=108.3 (in front of the main facade). Outline: 74 m along x, 76.9 m along y.
-Metres above sea level: terrain at the origin 107.7. Terrain round the outline: front 108.3, back 107.3, left 107.2, right 107.8, lowest 107.0, highest 108.3.
+`Site(3279.05, 1692.17, 180.0)`, ground=108.1 (in front of the main facade). Outline: 74 m along x, 76.9 m along y.
+Metres above sea level: terrain at the origin 107.4. Terrain round the outline: front 108.1, back 107.1, left 107.1, right 107.5, lowest 106.9, highest 108.1.
 Replaces: `w759007872`.
 
 **Must have**
@@ -2528,7 +2528,7 @@ Replaces: `w759007872`.
 Városligeti Műjégpálya. Rank B, full model. Work: 4 points. Built: 1895 (hall); 1926; renewed 2011. By: Imre Francsek. Style: neo-baroque.
 
 `Site(2987.89, 1863.01, 43.9)`, ground=101.5 (in front of the main facade). Outline: 152.3 m along x, 22.7 m along y.
-Metres above sea level: terrain at the origin 103.3. Terrain round the outline: front 101.5, back 104.7, left 104.9, right 105.1, lowest 101.5, highest 105.1.
+Metres above sea level: terrain at the origin 103.4. Terrain round the outline: front 101.5, back 104.9, left 105.1, right 105.2, lowest 101.5, highest 105.2.
 Replaces: `w25228492`.
 Places (x, y): ice (1.7, -54.3) `w299440196`.
 
@@ -2567,8 +2567,8 @@ Places (x, y): ice (1.7, -54.3) `w299440196`.
 
 Zenélő szökőkút és Bodor-kút. Rank C, small or simple model. Work: 3 points. Built: 1936; renewed 2013. By: not looked up. Style: fountain.
 
-`Site(347.62, 2322.30, 185.1)`, ground=102.2 (in front of the main facade). Outline: 35.8 m along x, 35 m along y.
-Metres above sea level: terrain at the origin 102.2. Terrain round the outline: front 102.2, back 102.2, left 102.3, right 102.1, lowest 102.1, highest 102.2.
+`Site(347.62, 2322.30, 185.1)`, ground=103.2 (in front of the main facade). Outline: 35.8 m along x, 35 m along y.
+Metres above sea level: terrain at the origin 103.2. Terrain round the outline: front 103.2, back 103.2, left 103.3, right 103.2, lowest 103.2, highest 103.3.
 Places (x, y): music well (Bodor) (384.7, 1873.8) `w204319255`.
 
 **Must have**
@@ -2632,8 +2632,8 @@ Metres above sea level: terrain at the origin 106.6. Terrain round the outline: 
 
 Vajdahunyad vára. Rank A, seen by every player. Work: 14 points. Built: 1896 in wood; 1904-1908 in stone. By: Ignac Alpar. Style: Romanesque, Gothic, renaissance and baroque side by side.
 
-`Site(3198.25, 1926.87, 240.0)`, ground=103.9 (in front of the main facade). Outline: 163.1 m along x, 105.7 m along y.
-Metres above sea level: terrain at the origin 107.8. Terrain round the outline: front 103.9, back 106.4, left 100.7, right 108.6, lowest 101.6, highest 110.6.
+`Site(3198.25, 1926.87, 240.0)`, ground=103.1 (in front of the main facade). Outline: 163.1 m along x, 105.7 m along y.
+Metres above sea level: terrain at the origin 106.6. Terrain round the outline: front 103.1, back 106.5, left 100.7, right 107.8, lowest 101.5, highest 110.0.
 Replaces: `r18446911`, `r19016`, `w1070741271`, `w1070741272`, `w1070741274`, `w131749460`, `w1344462344`, `w1344462345`, `w1344462346`, `w1344462348`, `w25221552`, `w496365726`.
 Places (x, y): Gothic palace (-38, -34.4) `w1344462345`; Renaissance house (-3.6, -19.7) `w131749460`; knights' house (-69.1, 16.9) `w496365726`; cloister (-53.6, 25.6) `r19016`; Jak chapel (-39.1, 29.3) `w25221552`; Baroque wing (41.3, 6.6) `r18446911`; Apostles' tower (-20.9, -12.3) `w1070741272`; Nyebojsza tower (-51, -44.7) `w1070741271`; gate tower (-77.6, -1.8) `w1070741274`; blunt tower (-69.7, -22) `w1344462346`; German tower (62.9, -10.2) `w1344462348`; yard building (10.7, -43.2) `w1344462344`.
 
@@ -2677,7 +2677,7 @@ Places (x, y): Gothic palace (-38, -34.4) `w1344462345`; Renaissance house (-3.6
 Széchenyi gyógyfürdő. Rank A, seen by every player. Work: 9 points. Built: 1909-1913; pool side 1927. By: Gyozo Czigler, Ede Dvorzsak; Imre Francsek (1927). Style: neo-baroque and neo-renaissance.
 
 `Site(3160.80, 2289.84, 146.8)`, ground=107.3 (in front of the main facade). Outline: 182.7 m along x, 136.6 m along y.
-Metres above sea level: terrain at the origin 107.1. Terrain round the outline: front 107.3, back 107.5, left 108.4, right 107.5, lowest 105.9, highest 108.7.
+Metres above sea level: terrain at the origin 107.1. Terrain round the outline: front 107.3, back 107.5, left 108.3, right 107.4, lowest 105.9, highest 108.6.
 Replaces: `r19023`.
 
 **Must have**
@@ -2719,7 +2719,7 @@ Replaces: `r19023`.
 Fővárosi Állatkert: kapu, Elefántház, Nagyszikla, Pálmaház. Rank B, full model. Work: 7 points. Built: 1909-1912. By: Kornel Neuschloss-Knusli (gate, elephant house); Karoly Kos, Dezso Zrumeczky (animal houses). Style: Art Nouveau with eastern forms.
 
 `Site(2813.94, 2235.62, 118.1)`, ground=106.2 (in front of the main facade). Outline: 57 m along x, 13.4 m along y.
-Metres above sea level: terrain at the origin 106.2. Terrain round the outline: front 106.2, back 106.2, left 106.1, right 106.3, lowest 106.0, highest 106.3.
+Metres above sea level: terrain at the origin 106.3. Terrain round the outline: front 106.2, back 106.3, left 106.2, right 106.4, lowest 106.0, highest 106.4.
 Replaces: `r6221648`, `w25225151`, `w25225154`, `w419586780`.
 Places (x, y): elephant house (201.3, -117.1) `w25225154`; great rock (203.2, -11) `w419586780`; palm house (-169.2, 114.6) `w25225151`.
 
@@ -2751,8 +2751,8 @@ Places (x, y): elephant house (201.3, -117.1) `w25225154`; great rock (203.2, -1
 
 Magyar Állami Földtani Intézet. Rank B, full model. Work: 5 points. Built: 1896-1899. By: Odon Lechner. Style: Hungarian Art Nouveau.
 
-`Site(4296.21, 844.75, 49.3)`, ground=116.1 (in front of the main facade). Outline: 53.2 m along x, 64.9 m along y.
-Metres above sea level: terrain at the origin 115.2. Terrain round the outline: front 116.1, back 114.4, left 114.8, right 115.5, lowest 114.1, highest 116.1.
+`Site(4296.21, 844.75, 49.3)`, ground=115.8 (in front of the main facade). Outline: 53.2 m along x, 64.9 m along y.
+Metres above sea level: terrain at the origin 114.9. Terrain round the outline: front 115.8, back 114.0, left 114.6, right 115.1, lowest 113.9, highest 115.8.
 Replaces: `r3444325`.
 
 **Must have**
@@ -2791,8 +2791,8 @@ Replaces: `r3444325`.
 
 Központi Vásárcsarnok. Rank A, seen by every player. Work: 6 points. Built: 1894-1897. By: Samu Pecz. Style: neo-Gothic brick with iron hall.
 
-`Site(1417.39, -1260.22, 321.5)`, ground=107.4 (in front of the main facade). Outline: 58.1 m along x, 183.9 m along y.
-Metres above sea level: terrain at the origin 105.7. Terrain round the outline: front 107.4, back 103.3, left 105.5, right 105.5, lowest 102.8, highest 107.6.
+`Site(1417.39, -1260.22, 321.5)`, ground=106.8 (in front of the main facade). Outline: 58.1 m along x, 183.9 m along y.
+Metres above sea level: terrain at the origin 106.1. Terrain round the outline: front 106.8, back 104.7, left 105.7, right 106.2, lowest 104.7, highest 107.2.
 Replaces: `w24323859`.
 
 **Must have**
@@ -2831,8 +2831,8 @@ Replaces: `w24323859`.
 
 Bálna Budapest. Rank A, seen by every player. Work: 5 points. Built: 1881 (warehouses); 2013. By: Kas Oosterhuis (ONL). Style: brick warehouses joined by a free-form glass body.
 
-`Site(1548.58, -1578.12, 225.4)`, ground=102.0 (in front of the main facade). Outline: 149.6 m along x, 48 m along y.
-Metres above sea level: terrain at the origin 108.1. Terrain round the outline: front 102.0, back 104.5, left 102.8, right 107.0, lowest 101.1, highest 108.6.
+`Site(1548.58, -1578.12, 225.4)`, ground=102.7 (in front of the main facade). Outline: 149.6 m along x, 48 m along y.
+Metres above sea level: terrain at the origin 109.5. Terrain round the outline: front 102.7, back 105.0, left 104.4, right 107.5, lowest 102.2, highest 109.1.
 Replaces: `w1214545019`.
 
 **Must have**
@@ -2869,8 +2869,8 @@ Replaces: `w1214545019`.
 
 Fővámház (Corvinus Egyetem). Rank B, full model. Work: 5 points. Built: 1870-1874. By: Miklos Ybl. Style: neo-renaissance.
 
-`Site(1361.95, -1306.99, 231.2)`, ground=102.6 (in front of the main facade). Outline: 169 m along x, 56.6 m along y.
-Metres above sea level: terrain at the origin 102.2. Terrain round the outline: front 102.6, back 105.3, left 107.3, right 102.4, lowest 101.5, highest 107.6.
+`Site(1361.95, -1306.99, 231.2)`, ground=104.7 (in front of the main facade). Outline: 169 m along x, 56.6 m along y.
+Metres above sea level: terrain at the origin 104.7. Terrain round the outline: front 104.7, back 106.1, left 108.0, right 104.3, lowest 104.1, highest 108.1.
 Replaces: `w25043411`.
 Places (x, y): salt house (Sohaz) (143, -14.7) `w87620440`.
 
@@ -2909,8 +2909,8 @@ Places (x, y): salt house (Sohaz) (143, -14.7) `w87620440`.
 
 Nemzeti Színház és a Zikkurat. Rank A, seen by every player. Work: 7 points. Built: 2000-2002. By: Maria Siklos. Style: post-modern eclectic.
 
-`Site(2307.30, -3003.10, 329.9)`, ground=105.7 (in front of the main facade). Outline: 49.4 m along x, 88.4 m along y.
-Metres above sea level: terrain at the origin 105.1. Terrain round the outline: front 105.7, back 105.0, left 104.7, right 106.0, lowest 104.7, highest 106.1.
+`Site(2307.30, -3003.10, 329.9)`, ground=105.4 (in front of the main facade). Outline: 49.4 m along x, 88.4 m along y.
+Metres above sea level: terrain at the origin 105.1. Terrain round the outline: front 105.4, back 104.9, left 104.7, right 105.7, lowest 104.7, highest 105.7.
 Replaces: `w127065014`, `w543285043`.
 Places (x, y): spiral tower (ziggurat) (69.7, 58.5) `w543285043`; pool with sunken facade (49.4, 35) `w197161967`; ship garden (-11.7, -87.4) `w469353070`.
 
@@ -2925,7 +2925,7 @@ Places (x, y): spiral tower (ziggurat) (69.7, 58.5) `w543285043`; pool with sunk
 - 88.4 m: length (OpenStreetMap)
 - 49.5 m: width (OpenStreetMap)
 - 11.6 m: height of the spiral tower (OpenStreetMap)
-- Laser: middle 24.9 m, high parts 25.5 m, top 25.5 m above the ground in front (130.6, 131.2 and 131.2 m above sea level; 10 points)
+- Laser: middle 25.2 m, high parts 25.8 m, top 25.8 m above the ground in front (130.6, 131.2 and 131.2 m above sea level; 10 points)
 
 **Look**
 
@@ -2944,8 +2944,8 @@ Places (x, y): spiral tower (ziggurat) (69.7, 58.5) `w543285043`; pool with sunk
 
 Müpa Budapest. Rank B, full model. Work: 3 points. Built: 2002-2005. By: Gabor Zoboki (Zoboki, Demeter and partners). Style: contemporary.
 
-`Site(2368.50, -3152.04, 177.3)`, ground=106.9 (in front of the main facade). Outline: 166.9 m along x, 83.1 m along y.
-Metres above sea level: terrain at the origin 106.2. Terrain round the outline: front 106.9, back 105.3, left 107.8, right 105.3, lowest 105.0, highest 108.2.
+`Site(2368.50, -3152.04, 177.3)`, ground=106.5 (in front of the main facade). Outline: 166.9 m along x, 83.1 m along y.
+Metres above sea level: terrain at the origin 106.3. Terrain round the outline: front 106.5, back 105.3, left 106.9, right 105.2, lowest 105.0, highest 107.1.
 Replaces: `w35779030`.
 
 **Must have**
@@ -2958,7 +2958,7 @@ Replaces: `w35779030`.
 
 - 83.9 m: width (OpenStreetMap)
 - 165.2 m: length (OpenStreetMap)
-- Laser: middle 27.9 m, high parts 34.5 m, top 46.1 m above the ground in front (134.8, 141.4 and 153.0 m above sea level; 202 points)
+- Laser: middle 28.3 m, high parts 34.9 m, top 46.5 m above the ground in front (134.8, 141.4 and 153.0 m above sea level; 202 points)
 
 **Look**
 
@@ -2977,8 +2977,8 @@ Replaces: `w35779030`.
 
 Nemzeti Atlétikai Központ. Rank B, full model. Work: 3 points. Built: 2020-2023. By: Marcel Ferencz (Napur Architect). Style: contemporary.
 
-`Site(2229.84, -3871.47, 90.0)`, ground=105.2 (in front of the main facade). Outline: 269.6 m along x, 213.9 m along y.
-Metres above sea level: terrain at the origin 99.7. Terrain round the outline: front 105.2, back 98.1, left 101.4, right 99.6, lowest 97.4, highest 105.5.
+`Site(2229.84, -3871.47, 90.0)`, ground=106.4 (in front of the main facade). Outline: 269.6 m along x, 213.9 m along y.
+Metres above sea level: terrain at the origin 103.6. Terrain round the outline: front 106.4, back 101.5, left 101.9, right 103.9, lowest 101.3, highest 106.6.
 Replaces: `r17534030`.
 
 **Must have**
@@ -3010,8 +3010,8 @@ Replaces: `r17534030`.
 
 MOL Campus. Rank A, seen by every player. Work: 4 points. Built: 2018-2022. By: Foster + Partners, Finta Studio. Style: contemporary high-rise.
 
-`Site(1501.39, -3357.21, 180.0)`, ground=105.5 (in front of the main facade). Outline: 137 m along x, 52.3 m along y.
-Metres above sea level: terrain at the origin 106.0. Terrain round the outline: front 105.5, back 106.8, left 106.4, right 106.4, lowest 105.4, highest 107.2.
+`Site(1501.39, -3357.21, 180.0)`, ground=105.3 (in front of the main facade). Outline: 137 m along x, 52.3 m along y.
+Metres above sea level: terrain at the origin 105.8. Terrain round the outline: front 105.3, back 106.5, left 106.2, right 106.3, lowest 105.1, highest 107.0.
 Replaces: `w743811204`.
 OpenStreetMap has 2 building parts here, the highest 105 m. Their boxes and heights are in the JSON file.
 
@@ -3045,8 +3045,8 @@ OpenStreetMap has 2 building parts here, the highest 105 m. Their boxes and heig
 
 Nagyvárad téri Elméleti Tömb. Rank C, small or simple model. Work: 2 points. Built: 1967-1978. By: Laszlo Wagner. Style: modern high-rise.
 
-`Site(3869.35, -2057.16, 29.0)`, ground=113.3 (in front of the main facade). Outline: 71 m along x, 167.8 m along y.
-Metres above sea level: terrain at the origin 112.7. Terrain round the outline: front 113.3, back 113.5, left 113.5, right 113.1, lowest 112.2, highest 113.7.
+`Site(3869.35, -2057.16, 29.0)`, ground=113.6 (in front of the main facade). Outline: 71 m along x, 167.8 m along y.
+Metres above sea level: terrain at the origin 113.0. Terrain round the outline: front 113.6, back 113.9, left 113.8, right 113.4, lowest 112.7, highest 114.0.
 Replaces: `w681986337`.
 OpenStreetMap has 4 building parts here, the highest 88 m. Their boxes and heights are in the JSON file.
 
@@ -3079,7 +3079,7 @@ OpenStreetMap has 4 building parts here, the highest 88 m. Their boxes and heigh
 Keleti pályaudvar. Rank A, seen by every player. Work: 8 points. Built: 1881-1884. By: Gyula Rochlitz, Janos Feketehazy (iron hall). Style: eclectic, triumphal arch with iron and glass.
 
 `Site(3295.55, 286.23, 270.2)`, ground=108.6 (in front of the main facade). Outline: 103.4 m along x, 185.4 m along y.
-Metres above sea level: terrain at the origin 110.7. Terrain round the outline: front 108.6, back 110.5, left 109.8, right 109.5, lowest 108.4, highest 110.6.
+Metres above sea level: terrain at the origin 110.7. Terrain round the outline: front 108.6, back 110.6, left 109.8, right 109.5, lowest 108.3, highest 110.6.
 Replaces: `r9906133`.
 OpenStreetMap has 12 building parts here, the highest 31.4 m. Their boxes and heights are in the JSON file.
 
@@ -3118,7 +3118,7 @@ OpenStreetMap has 12 building parts here, the highest 31.4 m. Their boxes and he
 Puskás Aréna. Rank A, seen by every player. Work: 5 points. Built: 2017-2019. By: Gyorgy Skardelli. Style: contemporary, with the shape of the old People's Stadium of 1953.
 
 `Site(4347.83, 575.19, 103.0)`, ground=112.3 (in front of the main facade). Outline: 315.9 m along x, 259.3 m along y.
-Metres above sea level: terrain at the origin 112.2. Terrain round the outline: front 112.3, back 112.7, left 112.0, right 113.7, lowest 111.7, highest 113.9.
+Metres above sea level: terrain at the origin 112.2. Terrain round the outline: front 112.3, back 112.6, left 112.0, right 113.7, lowest 111.6, highest 113.8.
 Replaces: `r10981440`, `r8766354`.
 Places (x, y): site (-0.2, -7.9) `w745959507`; inner building (1.3, 3) `r10981440`; pitch (-2.2, -2) `w724410714`.
 
@@ -3152,8 +3152,8 @@ Places (x, y): site (-0.2, -7.9) `w745959507`; inner building (1.3, 3) `r1098144
 
 Papp László Budapest Sportaréna. Rank B, full model. Work: 3 points. Built: 2001-2003. By: KOZTI. Style: contemporary.
 
-`Site(4911.02, 457.28, 192.3)`, ground=113.2 (in front of the main facade). Outline: 171 m along x, 123.6 m along y.
-Metres above sea level: terrain at the origin 112.4. Terrain round the outline: front 113.2, back 112.4, left 113.3, right 113.1, lowest 112.2, highest 113.3.
+`Site(4911.02, 457.28, 192.3)`, ground=113.1 (in front of the main facade). Outline: 171 m along x, 123.6 m along y.
+Metres above sea level: terrain at the origin 112.6. Terrain round the outline: front 113.1, back 113.2, left 113.0, right 113.0, lowest 112.5, highest 115.0.
 Replaces: `w25266203`.
 
 **Must have**
@@ -3221,7 +3221,7 @@ Replaces: `r3346783`.
 Árpád-házi Szent Erzsébet-templom, Rózsák tere. Rank C, small or simple model. Work: 5 points. Built: 1895-1901. By: Imre Steindl. Style: neo-Gothic brick.
 
 `Site(2719.21, 357.66, 328.0)`, ground=105.2 (in front of the main facade). Outline: 40 m along x, 66.8 m along y.
-Metres above sea level: terrain at the origin 105.2. Terrain round the outline: front 105.2, back 105.3, left 105.3, right 105.3, lowest 105.1, highest 105.3.
+Metres above sea level: terrain at the origin 105.2. Terrain round the outline: front 105.2, back 105.4, left 105.3, right 105.3, lowest 105.1, highest 105.4.
 Replaces: `w25277227`.
 
 **Must have**
@@ -3287,7 +3287,7 @@ OpenStreetMap has 3 building parts here, the highest 83 m. Their boxes and heigh
 Kőbányai (Dreher) sörgyár. Rank C, small or simple model. Work: 3 points. Built: from 1854; main buildings 1860-1910. By: several; stables by Frigyes Feszl. Style: industrial brick.
 
 `Site(7726.79, -714.13, 17.0)`, ground=129.1 (in front of the main facade). Outline: 159.4 m along x, 94.4 m along y.
-Metres above sea level: terrain at the origin 129.4. Terrain round the outline: front 129.1, back 129.8, left 129.7, right 124.6, lowest 123.0, highest 130.1.
+Metres above sea level: terrain at the origin 129.5. Terrain round the outline: front 129.1, back 129.8, left 129.7, right 124.8, lowest 123.7, highest 130.1.
 Places (x, y): Dreher site (-349.6, 203.7) `r5424345`.
 
 **Must have**
@@ -3353,8 +3353,8 @@ Replaces: `w240902171`.
 
 a Műegyetem K épülete. Rank B, full model. Work: 6 points. Built: 1905-1909. By: Alajos Hauszmann; library Samu Pecz. Style: neo-baroque and eclectic.
 
-`Site(1144.87, -1836.51, 52.2)`, ground=104.9 (in front of the main facade). Outline: 200.4 m along x, 113.6 m along y.
-Metres above sea level: terrain at the origin 104.7. Terrain round the outline: front 104.9, back 104.6, left 104.0, right 107.4, lowest 103.5, highest 108.2.
+`Site(1144.87, -1836.51, 52.2)`, ground=104.8 (in front of the main facade). Outline: 200.4 m along x, 113.6 m along y.
+Metres above sea level: terrain at the origin 104.4. Terrain round the outline: front 104.8, back 104.6, left 104.1, right 106.8, lowest 103.9, highest 108.0.
 Replaces: `w24727135`.
 
 **Must have**
@@ -3367,7 +3367,7 @@ Replaces: `w24727135`.
 
 - 200.4 m: length of the river front (OpenStreetMap)
 - 113.6 m: depth (OpenStreetMap)
-- Laser: middle 25.1 m, high parts 29.9 m, top 35.1 m above the ground in front (130.0, 134.8 and 140.0 m above sea level; 281 points)
+- Laser: middle 25.1 m, high parts 30.0 m, top 35.2 m above the ground in front (129.9, 134.8 and 140.0 m above sea level; 282 points)
 
 **Estimated**
 
@@ -3394,8 +3394,8 @@ Replaces: `w24727135`.
 
 Kelenföldi Erőmű. Rank B, full model. Work: 5 points. Built: 1912-1934. By: Kalman Reichl, Virgil Borbiro. Style: industrial modern, brick.
 
-`Site(1230.92, -3976.02, 103.3)`, ground=103.7 (in front of the main facade). Outline: 174.6 m along x, 155.9 m along y.
-Metres above sea level: terrain at the origin 104.2. Terrain round the outline: front 103.7, back 104.5, left 104.2, right 104.3, lowest 101.7, highest 104.6.
+`Site(1230.92, -3976.02, 103.3)`, ground=103.5 (in front of the main facade). Outline: 174.6 m along x, 155.9 m along y.
+Metres above sea level: terrain at the origin 104.3. Terrain round the outline: front 103.5, back 104.5, left 104.2, right 104.1, lowest 101.7, highest 104.6.
 Replaces: `n4555913928`, `n4555913929`, `n4555913930`, `n4555913931`, `w459864181`, `w459864182`, `w510463639`.
 Places (x, y): turbine hall, boiler house and switch house (-14, -6.6) `w459864182`; north hall (28.8, 38.2) `w459864181`; head office (-119.3, 63.8) `w459864172`; water intake (-5.2, -119.5) `w203252193`; chimney 1 (4.3, 19.6) `n4555913928`; chimney 2 (4.2, 32.4) `n4555913929`; chimney 3 (4, 43.8) `n4555913930`; chimney 4 (4, 52.7) `n4555913931`; chimney 45 m (137.5, 39.2) `w510463639`.
 
@@ -3435,7 +3435,7 @@ Places (x, y): turbine hall, boiler house and switch house (-14, -6.6) `w4598641
 Széll Kálmán tér és Széllkapu park. Rank C, small or simple model. Work: 4 points. Built: square rebuilt 2015-2016. By: not looked up. Style: contemporary square.
 
 `Site(-1148.06, 1015.02, 234.9)`, ground=122.1 (in front of the main facade). Outline: 31.1 m along x, 35.7 m along y.
-Metres above sea level: terrain at the origin 121.8. Terrain round the outline: front 122.1, back 121.7, left 121.8, right 122.0, lowest 121.5, highest 122.2.
+Metres above sea level: terrain at the origin 121.9. Terrain round the outline: front 122.1, back 121.7, left 121.9, right 121.9, lowest 121.6, highest 122.3.
 Replaces: `w487173839`, `w532777789`, `w532777790`, `w595413636`, `w595413637`, `w595413638`, `w595413639`.
 Places (x, y): square (-49.7, -44) `r15999610`; clock house (-0.2, -1.2) `w1578375707`; former post palace (11.1, -123.9) `r2891166`; tower of the post palace (35.9, -94.8) `w532777781`; Millenaris park (-405.2, 266.6) `w315314215`.
 
@@ -3467,8 +3467,8 @@ Places (x, y): square (-49.7, -44) `r15999610`; clock house (-0.2, -1.2) `w15783
 
 Déli pályaudvar. Rank B, full model. Work: 3 points. Built: 1861; present hall 1970-1977. By: Gyorgy Kovari. Style: late modern.
 
-`Site(-1155.88, 215.34, 2.0)`, ground=126.4 (in front of the main facade). Outline: 91.7 m along x, 140.6 m along y.
-Metres above sea level: terrain at the origin 128.2. Terrain round the outline: front 126.4, back 128.3, left 126.9, right 127.8, lowest 126.2, highest 130.6.
+`Site(-1155.88, 215.34, 2.0)`, ground=124.1 (in front of the main facade). Outline: 91.7 m along x, 140.6 m along y.
+Metres above sea level: terrain at the origin 126.5. Terrain round the outline: front 124.1, back 127.2, left 125.1, right 126.3, lowest 124.0, highest 127.3.
 Replaces: `w706621044`.
 
 **Must have**
@@ -3502,8 +3502,8 @@ Replaces: `w706621044`.
 
 Ludovika. Rank C, small or simple model. Work: 3 points. Built: 1830-1836. By: Mihaly Pollack. Style: neoclassical.
 
-`Site(3433.59, -1781.58, 261.9)`, ground=108.7 (in front of the main facade). Outline: 104.2 m along x, 79.4 m along y.
-Metres above sea level: terrain at the origin 108.5. Terrain round the outline: front 108.7, back 108.5, left 108.4, right 109.1, lowest 108.2, highest 109.4.
+`Site(3433.59, -1781.58, 261.9)`, ground=109.0 (in front of the main facade). Outline: 104.2 m along x, 79.4 m along y.
+Metres above sea level: terrain at the origin 108.7. Terrain round the outline: front 109.0, back 108.7, left 108.6, right 109.4, lowest 108.5, highest 109.5.
 Replaces: `r2897635`.
 Places (x, y): wing (108.6, 6) `r8051404`; natural history museum (-78.7, -2.6) `w355536267`.
 
@@ -3541,7 +3541,7 @@ Places (x, y): wing (108.6, 6) `r8051404`; natural history museum (-78.7, -2.6) 
 Városmajori Jézus Szíve-templom. Rank C, small or simple model. Work: 3 points. Built: 1932-1933; bell tower 1936; small church 1923-1925. By: Aladar Arkay, Bertalan Arkay. Style: modern, first modern church of the city.
 
 `Site(-1437.33, 908.40, 142.4)`, ground=124.5 (in front of the main facade). Outline: 23.2 m along x, 44.6 m along y.
-Metres above sea level: terrain at the origin 125.7. Terrain round the outline: front 124.5, back 127.4, left 126.7, right 124.9, lowest 124.2, highest 128.0.
+Metres above sea level: terrain at the origin 125.7. Terrain round the outline: front 124.5, back 127.4, left 126.7, right 124.9, lowest 124.2, highest 128.1.
 Replaces: `w250716920`, `w250716921`, `w375364524`, `w464999554`, `w471044188`, `w692356205`, `w730313069`.
 Places (x, y): bell tower (-28.6, -17.2) `w375364524`; arcade to the tower (-18.4, -15) `w464999554`; arcade to the small church (20.6, -15.4) `w471044188`; small church (1925) (35.7, -23.7) `w250716921`.
 
@@ -3575,7 +3575,7 @@ Places (x, y): bell tower (-28.6, -17.2) `w375364524`; arcade to the tower (-18.
 Körszálló (Hotel Budapest). Rank C, small or simple model. Work: 2 points. Built: 1967. By: Gyorgy Szrogh. Style: modern.
 
 `Site(-2021.53, 1357.67, 108.4)`, ground=141.1 (in front of the main facade). Outline: 65.6 m along x, 74.5 m along y.
-Metres above sea level: terrain at the origin 140.1. Terrain round the outline: front 141.1, back 138.2, left 134.9, right 144.7, lowest 134.7, highest 144.6.
+Metres above sea level: terrain at the origin 140.1. Terrain round the outline: front 141.1, back 138.3, left 134.8, right 144.7, lowest 134.7, highest 144.6.
 Replaces: `w166221494`, `w415556517`.
 
 **Must have**
@@ -3604,8 +3604,8 @@ Replaces: `w166221494`, `w415556517`.
 
 Gül Baba türbéje. Rank C, small or simple model. Work: 2 points. Built: 1543-1548; surroundings renewed 2018. By: Turkish builders. Style: Ottoman tomb.
 
-`Site(-397.27, 2010.02, 90.0)`, ground=126.0 (in front of the main facade). Outline: 7.6 m along x, 7.8 m along y.
-Metres above sea level: terrain at the origin 127.9. Terrain round the outline: front 126.0, back 129.4, left 127.3, right 128.4, lowest 125.9, highest 129.7.
+`Site(-397.27, 2010.02, 90.0)`, ground=125.7 (in front of the main facade). Outline: 7.6 m along x, 7.8 m along y.
+Metres above sea level: terrain at the origin 127.6. Terrain round the outline: front 125.7, back 129.1, left 126.9, right 128.1, lowest 125.6, highest 129.4.
 Replaces: `w37126204`.
 
 **Must have**
@@ -3671,8 +3671,8 @@ Places (x, y): concrete tower (1.9, -28) `w135931007`.
 
 Felsővízivárosi Szent Anna-templom. Rank B, full model. Work: 4 points. Built: 1740-1761. By: Kristof Hamon, Matyas Nepauer, Mihaly Hamon. Style: Italian baroque.
 
-`Site(-136.58, 853.09, 352.3)`, ground=110.4 (in front of the main facade). Outline: 25.2 m along x, 46.2 m along y.
-Metres above sea level: terrain at the origin 113.7. Terrain round the outline: front 110.4, back 116.6, left 113.2, right 114.0, lowest 109.9, highest 116.6.
+`Site(-136.58, 853.09, 352.3)`, ground=103.3 (in front of the main facade). Outline: 25.2 m along x, 46.2 m along y.
+Metres above sea level: terrain at the origin 103.7. Terrain round the outline: front 103.3, back 104.1, left 103.4, right 103.8, lowest 103.2, highest 104.1.
 Replaces: `w243689215`.
 
 **Must have**
@@ -3711,7 +3711,7 @@ Replaces: `w243689215`.
 Árpád híd. Rank B, full model. Work: 4 points. Built: 1939-1950; widened 1980-1984. By: Janos Kossalka (first bridge). Style: plain modern girder bridge.
 
 `Site(927.94, 4431.34, 199.6)`, ground=96.5 (the water; the river stands at 96 to 97 m). Outline: 956.1 m along x, 113.7 m along y.
-Metres above sea level: terrain at the origin 92.6. Terrain round the outline: front 93.7, back 93.5, left 106.0, right 105.6, lowest 91.9, highest 108.1.
+Metres above sea level: terrain at the origin 92.6. Terrain round the outline: front 93.7, back 93.5, left 105.8, right 105.8, lowest 91.9, highest 111.1.
 
 **Must have**
 
@@ -3743,8 +3743,8 @@ Metres above sea level: terrain at the origin 92.6. Terrain round the outline: f
 
 Erzsébet-kilátó. Rank B, full model. Work: 4 points. Built: 1908-1910. By: Frigyes Schulek. Style: neo-Romanesque.
 
-`Site(-6093.12, 2262.32, 85.4)`, ground=519.7 (in front of the main facade). Outline: 17.2 m along x, 17.2 m along y.
-Metres above sea level: terrain at the origin 521.3. Terrain round the outline: front 519.7, back 519.7, left 520.8, right 520.6, lowest 519.5, highest 521.2.
+`Site(-6093.12, 2262.32, 85.4)`, ground=519.0 (in front of the main facade). Outline: 17.2 m along x, 17.2 m along y.
+Metres above sea level: terrain at the origin 520.6. Terrain round the outline: front 519.0, back 519.1, left 520.2, right 520.0, lowest 518.9, highest 520.5.
 Replaces: `w270298735`.
 OpenStreetMap has 4 building parts here, the highest 23.5 m. Their boxes and heights are in the JSON file.
 
@@ -3777,8 +3777,8 @@ OpenStreetMap has 4 building parts here, the highest 23.5 m. Their boxes and hei
 
 Margitszigeti víztorony. Rank B, full model. Work: 3 points. Built: 1909-1911. By: Rezso Vilmos Ray, Szilard Zielinski. Style: Art Nouveau, one of the first reinforced concrete towers.
 
-`Site(745.92, 3594.85, 180.0)`, ground=101.7 (in front of the main facade). Outline: 16 m along x, 16 m along y.
-Metres above sea level: terrain at the origin 101.8. Terrain round the outline: front 101.7, back 101.8, left 101.6, right 101.9, lowest 101.6, highest 101.9.
+`Site(745.92, 3594.85, 180.0)`, ground=101.8 (in front of the main facade). Outline: 16 m along x, 16 m along y.
+Metres above sea level: terrain at the origin 101.9. Terrain round the outline: front 101.8, back 102.0, left 101.8, right 101.9, lowest 101.7, highest 102.0.
 Replaces: `w135302046`.
 
 **Must have**
@@ -3810,8 +3810,8 @@ Replaces: `w135302046`.
 
 Batthyány téri vásárcsarnok. Rank C, small or simple model. Work: 3 points. Built: 1900-1902. By: Pal Klunzinger. Style: brick market hall of the 1890s.
 
-`Site(-195.02, 911.98, 94.7)`, ground=108.8 (in front of the main facade). Outline: 49.6 m along x, 63.3 m along y.
-Metres above sea level: terrain at the origin 107.8. Terrain round the outline: front 108.8, back 106.5, left 109.9, right 105.0, lowest 104.7, highest 110.9.
+`Site(-195.02, 911.98, 94.7)`, ground=103.3 (in front of the main facade). Outline: 49.6 m along x, 63.3 m along y.
+Metres above sea level: terrain at the origin 103.7. Terrain round the outline: front 103.3, back 103.3, left 103.4, right 103.1, lowest 103.0, highest 103.5.
 Replaces: `w50880840`.
 
 **Must have**
@@ -3824,7 +3824,7 @@ Replaces: `w50880840`.
 
 - 49.4 m: width of the front (OpenStreetMap)
 - 63.3 m: depth (OpenStreetMap)
-- Laser: middle 9.1 m, high parts 14.6 m, top 20.9 m above the ground in front (117.9, 123.4 and 129.7 m above sea level; 43 points)
+- Laser: middle 14.6 m, high parts 20.1 m, top 26.4 m above the ground in front (117.9, 123.4 and 129.7 m above sea level; 43 points)
 
 **Estimated**
 
@@ -3849,8 +3849,8 @@ Replaces: `w50880840`.
 
 Óbudai Gázgyár. Rank B, full model. Work: 4 points. Built: 1910-1914. By: Albert Weiss, Izidor Bernauer, Gyozo Schon (works); Lorand Almasi Balogh and Kalman Reichl (housing beside it). Style: Art Nouveau industrial.
 
-`Site(1250.52, 7258.79, 99.5)`, ground=104.4 (in front of the main facade). Outline: 13.5 m along x, 13.6 m along y.
-Metres above sea level: terrain at the origin 104.6. Terrain round the outline: front 104.4, back 104.7, left 104.5, right 104.6, lowest 104.4, highest 104.8.
+`Site(1250.52, 7258.79, 99.5)`, ground=104.3 (in front of the main facade). Outline: 13.5 m along x, 13.6 m along y.
+Metres above sea level: terrain at the origin 104.3. Terrain round the outline: front 104.3, back 104.4, left 104.3, right 104.4, lowest 104.3, highest 104.4.
 Replaces: `w253040244`, `w253040245`, `w253040247`, `w253040248`.
 Places (x, y): water tower (0, 0) `w253040248`; tar tower 1 (9.7, 21.1) `w253040247`; tar tower 2 (24.2, 4) `w253040244`; tar tower 3 (31.2, 25.6) `w253040245`.
 
@@ -3889,7 +3889,7 @@ Places (x, y): water tower (0, 0) `w253040248`; tar tower 1 (9.7, 21.1) `w253040
 Újpesti vasúti híd. Rank B, full model. Work: 2 points. Built: 1896; rebuilt 1955; new 2008-2009. By: MAV. Style: steel truss railway bridge.
 
 `Site(2276.18, 7155.30, 202.5)`, ground=96.5 (the water; the river stands at 96 to 97 m). Outline: 1196.6 m along x, 15.4 m along y.
-Metres above sea level: terrain at the origin 93.9. Terrain round the outline: front 93.7, back 93.8, left 105.7, right 108.7, lowest 92.2, highest 109.6.
+Metres above sea level: terrain at the origin 93.9. Terrain round the outline: front 93.7, back 93.8, left 106.1, right 111.3, lowest 92.2, highest 113.1.
 
 **Must have**
 
@@ -3921,8 +3921,8 @@ Metres above sea level: terrain at the origin 93.9. Terrain round the outline: f
 
 Király fürdő. Rank C, small or simple model. Work: 3 points. Built: 1565-1570; front part 1796-1827. By: Turkish builders (Arslan Pasha); Mathias Schmidt. Style: Ottoman bath and neoclassical house.
 
-`Site(-176.06, 1419.15, 89.3)`, ground=103.4 (in front of the main facade). Outline: 54.2 m along x, 59.3 m along y.
-Metres above sea level: terrain at the origin 103.4. Terrain round the outline: front 103.4, back 103.5, left 103.3, right 103.5, lowest 103.3, highest 103.6.
+`Site(-176.06, 1419.15, 89.3)`, ground=103.5 (in front of the main facade). Outline: 54.2 m along x, 59.3 m along y.
+Metres above sea level: terrain at the origin 103.7. Terrain round the outline: front 103.5, back 103.7, left 103.6, right 103.6, lowest 103.5, highest 103.9.
 Replaces: `r7094384`, `w249666309`, `w481583655`, `w481583656`.
 
 **Must have**
@@ -3991,7 +3991,7 @@ Places (x, y): square (7.4, -1.9) `w548542393`.
 Aquincumi Múzeum és romkert. Rank B, full model. Work: 3 points. Built: 1st to 4th century; museum 1894. By: Roman builders. Style: ruins.
 
 `Site(710.74, 7321.99, 109.4)`, ground=103.7 (in front of the main facade). Outline: 462.9 m along x, 184.7 m along y.
-Metres above sea level: terrain at the origin 102.6. Terrain round the outline: front 103.7, back 102.9, left 103.1, right 103.8, lowest 102.6, highest 104.1.
+Metres above sea level: terrain at the origin 102.6. Terrain round the outline: front 103.7, back 102.7, left 103.1, right 104.9, lowest 102.5, highest 104.2.
 In the park: `ms187f1db2-5d01-4679-a57b-3ae63f428a18`, `ms94fcb6f9-8fff-42a1-8d85-35ad11c16c6d`, `msc46f0078-3fe7-42af-8546-1d6035426e68`, `msdd4d1bb0-a7f7-4f89-905e-0d762531718e`, `w253046062`, `w253046063`, `w253077458`, `w253077459`, `w253077460`, `w253077462`, `w253077463`, `w370002285`, `w370006185`, `w381697495`, `w400587301`, `w400587302`, `w784886675`, `w784886681`, `w784886682`, `w784886683`.
 Places (x, y): civil amphitheatre (355, 258.9) `r4212716`; museum (91.2, -19.4) `w253046062`.
 
@@ -4027,8 +4027,8 @@ Places (x, y): civil amphitheatre (355, 258.9) `r4212716`; museum (91.2, -19.4) 
 
 Zugligeti Libegő. Rank C, small or simple model. Work: 2 points. Built: 1970. By: not looked up. Style: technical.
 
-`Site(-5473.73, 2039.43, 0.0)`, ground=332.2 (in front of the main facade).
-Metres above sea level: terrain at the origin 332.2.
+`Site(-5473.73, 2039.43, 0.0)`, ground=332.0 (in front of the main facade).
+Metres above sea level: terrain at the origin 332.0.
 Replaces: `w179310817`, `w741762142`.
 Places (x, y): upper station (530.6, 44.6) `w179310817`; lower station (-534.8, -46) `w741762142`.
 
@@ -4058,8 +4058,8 @@ Places (x, y): upper station (530.6, 44.6) `w179310817`; lower station (-534.8, 
 
 Aquincumi katonai amfiteátrum. Rank C, small or simple model. Work: 2 points. Built: about 145. By: Roman builders. Style: ruin.
 
-`Site(-93.41, 3889.79, 180.0)`, ground=103.8 (in front of the main facade). Outline: 116.6 m along x, 133.4 m along y.
-Metres above sea level: terrain at the origin 104.0. Terrain round the outline: front 103.8, back 104.0, left 104.1, right 103.8, lowest 103.8, highest 104.1.
+`Site(-93.41, 3889.79, 180.0)`, ground=103.9 (in front of the main facade). Outline: 116.6 m along x, 133.4 m along y.
+Metres above sea level: terrain at the origin 104.0. Terrain round the outline: front 103.9, back 104.0, left 104.3, right 103.8, lowest 103.8, highest 104.3.
 Replaces: `w198702410`, `w198702411`, `w198702412`, `w198702413`, `w198702414`, `w198702415`, `w198702416`, `w198702417`, `w198702418`, `w198702419`, `w198702420`, `w198702422`, `w198702423`, `w198702424`, `w198702425`, `w198706405`, `w198706406`, `w198706407`, `w198706408`, `w198706414`, `w198706416`, `w198706419`, `w198706420`, `w198706422`, `w198706423`, `w198733675`, `w198733676`, `w198733677`, `w198733678`, `w198733679`, `w198733680`.
 
 **Must have**
@@ -4090,8 +4090,8 @@ Replaces: `w198702410`, `w198702411`, `w198702412`, `w198702413`, `w198702414`, 
 
 Óbudai Faluház. Rank C, small or simple model. Work: 1 points. Built: 1968-1970; new skin 2009. By: Lajos Mezo, Gyorgy Hollai. Style: prefabricated concrete block of flats.
 
-`Site(-219.49, 4843.98, 82.3)`, ground=103.9 (in front of the main facade). Outline: 340.8 m along x, 22.4 m along y.
-Metres above sea level: terrain at the origin 103.3. Terrain round the outline: front 103.9, back 103.5, left 104.3, right 104.2, lowest 103.2, highest 104.5.
+`Site(-219.49, 4843.98, 82.3)`, ground=104.3 (in front of the main facade). Outline: 340.8 m along x, 22.4 m along y.
+Metres above sea level: terrain at the origin 103.9. Terrain round the outline: front 104.3, back 104.1, left 104.4, right 105.2, lowest 103.9, highest 105.2.
 Replaces: `w40664437`.
 
 **Must have**

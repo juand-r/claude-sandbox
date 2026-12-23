@@ -166,7 +166,7 @@ def test_city():
     if bs is None:
         return
     rows = T.table(bs, [100.0] * len(bs), None)
-    assert (rows[:, 0].astype(int) + 256 * rows[:, 1] == 10000).all()
+    assert (rows[:, 0].astype(int) + 256 * rows[:, 1].astype(int) == 10000).all()
     of = {b["id"]: k for k, b in enumerate(bs)}
     colour = [k for k, b in enumerate(bs) if b["color"]]
     assert all(rows[k, 16:19].tolist() == T.hex_rgb(bs[k]["color"]) or bs[k]["id"] in F.known_houses() for k in colour), "colours of the map"

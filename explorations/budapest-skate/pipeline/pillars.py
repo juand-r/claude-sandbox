@@ -35,7 +35,7 @@ def candidates(d):
 
 
 def main():
-    surfaces, out = {}, []
+    surfaces, out, regions = {}, [], set(map(tuple, P.regions()))
     for d in D.load():
         if d["own"]:
             continue
@@ -50,6 +50,8 @@ def main():
             top = D.height(d["lines"], e, n) - d["thick"]
             reg = P.region_of(e[:1], n[:1])
             key = (int(reg[0][0]), int(reg[1][0]))
+            if key not in regions:                                 # the end of a bridge that leaves the map of the game
+                continue
             if key not in surfaces:
                 surfaces[key] = Surface(*key)
             s = surfaces[key]

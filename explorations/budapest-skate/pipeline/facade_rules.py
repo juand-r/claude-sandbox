@@ -372,7 +372,7 @@ def balcony_share(bal, place):
     """Mean and spread of the share of axes.  Houses with balconies at every axis are part of the mean, so the others have fewer."""
     mean, sd, everywhere = bal["axes"]["mean"] or 0.2, bal["axes"]["sd"], bal["place"].get("all", 0.0)
     full = 1.0 if everywhere <= 0.2 else 0.75                       # where "all" is common it means that they are spread over the whole front
-    return (full, 0.1) if place == "all" else (max(0.1, (mean - everywhere * full) / (1 - everywhere)) if everywhere < 1 else mean, sd)
+    return (full, 0.1) if place == "all" and everywhere < 1 else (max(0.1, (mean - everywhere * full) / (1 - everywhere)) if everywhere < 1 else mean, sd)
 
 
 def balcony_axes(place, share, n):
@@ -528,6 +528,11 @@ SOOTY = "dark, sooty grey"
 LOST_RENDER, LOST_AT_THE_FOOT = 0.05, 0.2
 
 
+# The table has one colour for the whole ground floor, the plinth is a darker shade of it.  What the research calls the base of these styles is only the plinth, so their
+# ground floor keeps the colour of the wall, but for a few (guess).
+PLINTH_ONLY, DARK_GROUND_FLOOR = {"house", "villa", "industrial_brick", "industrial_shed", "box", "shed", "glasshouse"}, 0.15
+
+
 def nearest_class(hex_):
     """Name of the colour class that a colour belongs to."""
     return rules().class_of.get(hex_) or min(rules().class_of.items(), key=lambda x: distance(x[0], hex_))[1]
@@ -572,11 +577,11 @@ def surface(name, kind, b, orders, dice, hex_):
     return m, BRICK_LOOK.get(m) or STONES.get(m)
 
 
-def render_of(name, m, dirt, dice):
+def render_of(name, m, dirt, zone, dice):
     """The same render clean, rough or decayed, by the dirt of the house."""
     if not m.startswith("plaster") or name not in OLD | {"villa", "socreal", "modern30"}:
         return m
-    if dirt > 0.4 and name == "eclectic" and dice("lost render") < LOST_RENDER:
+    if dirt > 0.4 and name == "eclectic" and zone != "main" and dice("lost render") < LOST_RENDER:
         return "plaster_weathered"
     if dirt < 0.25:
         return "plaster_smooth" if m != "plaster_rough" or dice("render") < 0.4 else "plaster_rough"
@@ -595,15 +600,20 @@ def wall_shares(style, name, m):
 def paint(buildings, all_sites, shapes, orders):
     """Adds wall, trim, frame, base, roof, dirt and the surfaces to the shapes.  Sections of one building share them; houses next to each other differ."""
     R = rules()
-    of = {}
-    for k, s in enumerate(all_sites):
-        of.setdefault(s.paint or buildings[k]["id"], []).append(k)
     colour = [None] * len(buildings)
     given = lambda k: orders[k].get("wall") or buildings[k].get("color")
+    sections = {}
+    for k, s in enumerate(all_sites):
+        sections.setdefault(s.paint or buildings[k]["id"], []).append(k)
+    of = {}                                                         # (id, known colour or "") -> sections that are painted together; those of unknown colour join the first known one
+    for id_, ks in sections.items():
+        first = next((given(k) for k in ks if given(k)), "")
+        for k in ks:
+            of.setdefault((id_, given(k) or first), []).append(k)
     # First the houses whose colour is known, then the others in an order that depends on their ids only.
-    order = sorted(of, key=lambda id_: (not any(given(k) for k in of[id_]), Dice(id_)("turn"), id_))
-    for id_ in order:
-        ks = of[id_]
+    order = sorted(of, key=lambda x: (not x[1], Dice(x[0])("turn"), x))
+    for id_, known_colour in order:
+        ks = of[id_, known_colour]
         k = next((k for k in ks if given(k)), ks[0])
         b, f, o, dice = buildings[k], shapes[k], orders[k], Dice(id_)
         name = f["style"]
@@ -660,12 +670,13 @@ def paint(buildings, all_sites, shapes, orders):
         if m in BRICK_LOOK and rule == "as the wall" and "trim" not in o and name in OLD:           # hoods and frames on brick fronts are render or stone
             trim = mix("#c9bfae", STONE, dice("stone"))
         rule = dice.pick("base", c["base_rule"])
-        if rule == "painted by the shop" and (o or not f["shops"]):
+        plinth_only = f["levels"] == 1 or name == "church" or name in PLINTH_ONLY and dice("dark ground floor") >= DARK_GROUND_FLOOR
+        if plinth_only or rule == "painted by the shop" and (o or not f["shops"]):
             rule = "as the wall"
         stone = scaled(STONE, dice.between("stone", 0.8, 1.05))
         base = o.get("base") or {"as the wall": lambda: scaled(wall, 0.96), "darker, stone grey": lambda: stone if dice("base stone") < 0.5 else scaled(mix(wall, STONE, 0.35), 0.78),
                                  "painted by the shop": lambda: dice.pick("shop paint", SHOP_PAINT)}[rule]()
-        surface_ = render_of(name, m, dirt, dice)
+        surface_ = render_of(name, m, dirt, all_sites[k].zone, dice)
         base_m = o.get("base_surface") or surface_
         if "base_surface" not in o:
             if m in BRICK_LOOK and name in ("eclectic", "secession", "palace"):                     # the ground floor of a brick front is always rendered
@@ -761,7 +772,7 @@ WORDS = [(re.compile(p), o) for p, o in [
     (r"arched first floor|arched windows on the first floor", {"main": ROUND}),
     (r"arched second floor|arched windows on the second floor|arched windows between small columns on the second floor", {"upper": ROUND}),
     (r"arched top floor|arched upper windows|three arches under the roof", {"top": ROUND}),
-    (r"small arches", {"top": "ecl_arch_hood"}),
+    (r"small arches under the cornice|rows of small arches", {"top": "ecl_arch_hood"}),
     (r"pairs of arched windows", {"main": TWIN, "upper": TWIN}),
     (r"pairs of arched windows (under the cornice|on the top floor)", {"main": HOOD, "upper": "ecl_frame", "top": TWIN}),
     (r"twin lights", {"main": TWIN, "upper": TWIN, "top": TWIN}),
@@ -809,12 +820,16 @@ WORDS = [(re.compile(p), o) for p, o in [
     (r"long balcon|continuous balcon|long pale balconies|balcony over five axes", {"place": "middle axis", "balcony_share": 0.6, "floors": 1}),
     (r"long balcony on the second floor|stone balcony on the second floor", {"floors": 0b10}),
     (r"over the full middle part on five floors", {"balcony": "bal_baluster", "place": "middle axis", "balcony_share": 0.5, "floors": 0b11111}),
+    (r"many balconies", {"place": "middle and ends", "balcony_share": 0.35, "floors": 0b1111}),
+    (r"long pale balconies", {"balcony": "bal_concrete", "floors": 255}),
     (r"solid parapets", {"balcony": "bal_concrete", "place": "ends", "floors": 255}),
     (r"round balconies at both ends", {"balcony": "bal_concrete", "place": "ends", "floors": 255}),
     (r"solid parapets on all floors", {"place": "all", "balcony_share": 1.0}),
     (r"loggias", {"balcony": "bal_concrete", "place": "middle axis", "balcony_share": 0.35, "floors": 255}),
-    (r"glazed loggias", {"balcony": "pan_loggia_glazed", "place": "all", "floors": 255}),
-    (r"(bay windows?|corner bays?|round bays|closed (wooden )?bay)", {"balcony": "ori_old", "place": "ends", "floors": 0b111}),
+    (r"glazed loggias", {"balcony": "pan_loggia_glazed", "place": "all", "balcony_share": 1.0, "floors": 255}),
+    (r"(bay windows?|corner bays?|round bays|closed (wooden )?bay)", {"balcony": "ori_old", "place": "ends", "balcony_share": 0.3, "floors": 0b111}),
+    (r"bay windows over four floors", {"floors": 0b1111}),
+    (r"bay windows over five floors", {"floors": 0b11111}),
     (r"closed (wooden )?bay|bay window at|bay window with|shallow bay|yellow bay window", {"place": "middle axis", "balcony_share": 0.01}),
     (r"four bay windows", {"balcony_share": 0.4, "floors": 0b1111}),
     (r"bay on the second floor", {"floors": 0b10}),

@@ -3,7 +3,7 @@ interactive fountain.
 
     python landmarks/szabadsag_ter.py                    writes web/data/landmarks/szabadsag_ter.bin and .json
 
-Frame: origin in the middle of the Exchange, -y = the square (compass 81.7 degrees), z = 0 is 106.1 m above the sea. The National Bank stands across the square and
+Frame: origin in the middle of the Exchange, -y = the square (compass 81.7 degrees), z = 0 is 106.3 m above the sea. The National Bank stands across the square and
 shows its front to +y.
 
 Sources. Outlines and courtyards: OpenStreetMap r11832 (144.2 x 71.6 m) and r11844. Laser points: 24.8, 29.1 and 35.9 m above the ground. Heights read from photograph 01 with
@@ -21,9 +21,9 @@ from shapely.geometry import Polygon, box as B
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import arched, rect, round_, segmental  # noqa: E402
-from shared_lipotvaros import balusters, balustrade_path, corbels, hood, panel, plate2, poly_face, quads, rim, stamp, write  # noqa: E402
+from shared_lipotvaros import balusters, balustrade_path, corbels, hood, panel, plate2, poly_face, quads, rim, stamp, sweep, write  # noqa: E402
 
-E, N, FRONT, GROUND = 676.95, 646.29, 81.7, 106.1
+E, N, FRONT, GROUND = 676.95, 646.29, 81.7, 106.3
 
 OUT = [(-72.1, -28.7), (-15.8, -28.7), (-15.8, -35.8), (15.8, -35.8), (15.8, -28.7), (72.1, -28.7), (72.1, 33.3), (23.0, 33.3), (23.0, 35.8), (-23.0, 35.8), (-23.0, 33.3), (-72.1, 33.3)]
 COURTS = [B(s * 28 - 8.6, y, s * 28 + 8.6, y + 8.2) for s in (-1, 1) for y in (-13.9, 9.5)]
@@ -85,7 +85,7 @@ def entablature(k, path, z, closed=False, mat="trim", scale=1.0):
     """Beam, frieze and cornice on the columns, 5.05 m high, with a row of brackets."""
     p = ENTAB if k.lod == 0 else [(0, 0), (0, 3.2), (1.2, 3.8), (1.3, 4.7), (0, 5.05)]
     with k.use(mat):
-        k.sweep([(a * scale, b * scale) for a, b in p], path, closed, z)
+        sweep(k, [(a * scale, b * scale) for a, b in p], path, closed, z)
         if k.lod == 0:
             P = list(path) + ([path[0]] if closed else [])
             for a, b in zip(P[:-1], P[1:]):
@@ -111,7 +111,7 @@ def rough_storey(k, W, w=1.7, z=1.5, h=3.6, door=False, wall="base"):
 def ledge(k, path, closed=False, z=BASE, mat="trim"):
     """Heavy ledge above the ground floor."""
     with k.use(mat):
-        k.sweep([(0, -0.55), (0.3, -0.35), (0.45, -0.3), (0.45, 0.0), (0, 0.05)], path, closed, z)
+        sweep(k, [(0, -0.55), (0.3, -0.35), (0.45, -0.3), (0.45, 0.0), (0, 0.05)], path, closed, z)
 
 
 def great_window(k, W, wall="wall", column=True):
@@ -457,10 +457,10 @@ def exchange(k):
         main_front(k); side_front(k); back_front(k)
     middle(k)
     with k.use("plinth"):
-        k.sweep([(0.25, -1.0), (0.25, 0.75), (0, 0.9)], OUT, True)
+        sweep(k, [(0.25, -1.0), (0.25, 0.75), (0, 0.9)], OUT, True)
     entablature(k, OUT, ORDER, True)
     with k.use("trim"):                                              # parapet with posts
-        k.sweep([(-0.1, 0), (-0.1, 1.15), (0.05, 1.2), (0.05, 1.42), (-0.55, 1.42), (-0.55, 0)], OUT, True, CORNICE)
+        sweep(k, [(0.1, -0.17), (-0.1, -0.17), (-0.1, 1.15), (0.05, 1.2), (0.05, 1.42), (-0.55, 1.42), (-0.55, 0)], OUT, True, CORNICE)
     if k.lod == 0:
         for L in k.sides(out, CORNICE):
             n = max(1, round(L / 4.8))
@@ -486,7 +486,7 @@ def exchange(k):
         for a, b in zip(P, P[1:] + P[:1]):
             with k.along(a, b) as L:
                 with k.use("trim"):
-                    k.wall(L, CORNICE)
+                    k.wall(L, CORNICE + 0.06)
                 if k.lod < 2:
                     n = max(1, int(L / 3.4))
                     with k.use("glass"):
@@ -509,6 +509,7 @@ def exchange(k):
 # ---- National Bank ------------------------------------------------------------------------------------------------------------------------
 
 B_BASE, B_ORDER, B_TOP = 6.6, 18.4, 24.0
+BANK_Z = -0.4                                                        # pavement in front of the Bank
 
 
 def bank_bay(k, W, kind="column", rich=True):
@@ -652,20 +653,20 @@ def bank(k):
                 for x in (12, L / 2, L - 12):
                     k.flood(x, -8, 0.4, 210, (0, 1))
     with k.use("banktrim"):                                          # ledge, beam and cornice round the building
-        k.sweep([(0, -0.5), (0.35, -0.3), (0.4, 0.1), (0, 0.25)], c, True, B_BASE)
-        k.sweep([(0, 0), (0, 0.6), (0.15, 0.7), (0.15, 0.95), (0.05, 1.2)], c, True, B_ORDER)
-        k.sweep([(0, 0), (0.12, 0.05), (0.2, 0.35), (0.75, 0.65), (0.75, 0.95), (1.0, 1.4), (0, 1.55)] if k.lod == 0 else [(0, 0), (0.9, 0.7), (1.0, 1.4), (0, 1.55)], c, True, B_TOP - 1.4)
+        sweep(k, [(0, -0.5), (0.35, -0.3), (0.4, 0.1), (0, 0.25)], c, True, B_BASE)
+        sweep(k, [(0, 0), (0, 0.6), (0.15, 0.7), (0.15, 0.95), (0.05, 1.2)], c, True, B_ORDER)
+        sweep(k, [(0, 0), (0.12, 0.05), (0.2, 0.35), (0.75, 0.65), (0.75, 0.95), (1.0, 1.4), (0, 1.55)] if k.lod == 0 else [(0, 0), (0.9, 0.7), (1.0, 1.4), (0, 1.55)], c, True, B_TOP - 1.4)
         for a, b in zip(c, c[1:] + c[:1]):
             with k.along(a, b) as L, k.at(L / 2):
                 corbels(k, L - 0.2, B_TOP - 1.2, 0.35, 0.32, 0.6, 1.0)
+    with k.use("bankbase"):                                          # plinth; the ground at the back lies 0.9 m lower
+        sweep(k, [(0, -1.5), (0.14, -1.5), (0.14, 0.55), (0, 0.65)], c, True)
     out = Polygon(c)
     with k.use("sheet"):
         k.flat(out.difference(BANK_COURT), B_TOP + 0.1)
     inner = out.buffer(-2.6, join_style="mitre").difference(BANK_COURT.buffer(1.0, join_style="mitre"))
     copper_roof(k, inner, B_TOP, B_TOP + 3.6, 5.0)
-    q = list(BANK_COURT.exterior.coords)
-    ring = shapely.geometry.polygon.orient(BANK_COURT, -1)
-    q = list(ring.exterior.coords)
+    q = list(shapely.geometry.polygon.orient(BANK_COURT, -1).exterior.coords)
     for a, b in zip(q[:-1], q[1:]):
         with k.along(a, b) as L, k.use("banktrim"):
             k.wall(L, B_TOP + 0.1)
@@ -676,9 +677,7 @@ def bank(k):
 def copper_roof(k, poly, z0, z1, d):
     """Roof with one slope along every edge and a level top, for any footprint."""
     top = poly.buffer(-d, join_style="mitre")
-    ring = shapely.constrained_delaunay_triangles(poly.difference(top)) if hasattr(shapely, "constrained_delaunay_triangles") else None
-    if ring is None:
-        raise RuntimeError("copper_roof needs shapely 2.1")
+    ring = shapely.constrained_delaunay_triangles(poly.difference(top))
     with k.use("copper"):
         t = []
         for g in ring.geoms:
@@ -766,12 +765,13 @@ def fountain(k):
 def build(k):
     materials(k)
     exchange(k)
-    bank(k)
-    with k.at(85, -99.4, 0.2, yaw=-8):
+    with k.at(z=BANK_Z):                                              # the square falls towards the Bank; heights from the terrain
+        bank(k)
+    with k.at(85, -99.4, yaw=-8):
         soviet_memorial(k)
-    with k.at(-78.5, -99.1, 0.2, yaw=180):
+    with k.at(-78.5, -99.1, -0.3, yaw=180):
         occupation_memorial(k)
-    with k.at(-93.6, -101.1, 0.2):
+    with k.at(-93.6, -101.1, -0.3):
         fountain(k)
 
 

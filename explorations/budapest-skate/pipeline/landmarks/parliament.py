@@ -3,7 +3,7 @@
     python landmarks/parliament.py                 writes web/data/landmarks/parliament.bin and .json
     python landmarks/parliament.py preview x.png [level]
 
-Frame: -y = Kossuth ter (compass 96.4 degrees), +y = Danube, +x = north; z = 0 is Kossuth ter and the river terrace (105.9 m above the sea; laser points of the square
+Frame: -y = Kossuth ter (compass 96.4 degrees), +y = Danube, +x = north; z = 0 is Kossuth ter and the river terrace (106.1 m above the sea; laser points of the square
 read 105.6 to 106.5 m). The building is symmetrical, so the half x > 0 is drawn and mirrored. Vertical zones from the ground:
 0 - 2.1 plinth, 4.6 - 8.3 ground floor, 10.3 - 12.3 low storey, 13.6 - 14.6 balustrade, 14.7 - 18.8 main floor, 21.3 cornice.
 
@@ -31,7 +31,7 @@ from kit.kit import preview  # noqa: E402
 from shared_lipotvaros import (_crockets, balusters, buttress, colonnette, coping, corbels, cresting, finial, flagpole, gablet, gallery, gate_rim, half_pinnacle, hood, ngon, ogive, panel, pinnacle, plate2,  # noqa: E402
                                poly_face, quads, quatre_parapet, quatrefoil, relief_balustrade, rim, shield, slab_yz, spire, stamp, street_lamp, tracery)
 
-E, N, FRONT, GROUND = 431.10, 1019.76, 96.4, 105.9
+E, N, FRONT, GROUND = 431.10, 1019.76, 96.4, 106.1
 
 # ---- plan (half x > 0) -------------------------------------------------------------------------------------------------------------------
 Y_RIVER, Y_CITY = 44.85, -0.65                                       # faces of the long wings
@@ -54,7 +54,7 @@ COURTS = [B(81.1, 12.4, 114.1, 31.3), Polygon([(17.3, 27.6), (41.6, 27.6), (41.6
 OUTLINE = Polygon([(0, -59.25), (14.35, -59.25), (14.35, -53.8), (38.66, -53.8), (38.66, -38.35), (32.2, -38.35), (32.2, -5.06), (36, -5.06), (36, -0.65), (102.6, -0.65), (102.6, -10.4), (126.6, -10.4), (126.6, 14.43),
                    (132.7, 14.43), (132.7, 29.35), (126.6, 29.35), (126.6, 54.5), (102.6, 54.5), (102.6, 44.85), (25, 44.85), (25, 59.2), (0, 59.2)])
 HALL_FRONT = B(46.4, 33.5, 74.75, 50)                                # low roof between the halls and the river front
-QUAY = -4.5                                                          # the road on the quay
+QUAY = -4.05                                                         # the road on the quay
 TERRACE = Polygon([(0, 40), (102.6, 44), (133.2, 40), (133.2, 62.3), (92, 62.3), (92, 57), (30.6, 57), (30.6, 62.3), (0, 62.3)])
 STAIR_X, STAIR_Y = (53.0, 68.2), (57.0, 68.4)
 

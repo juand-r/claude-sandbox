@@ -433,10 +433,13 @@ def scrolls(k, x, z, w, h, out=0.0):
     pods(k, items)
 
 
-def shell(k, x, z, w, h, out, lobes=11):
-    """Fan of ribs around a point on the lower edge; w: whole width"""
+def shell(k, x, z, w, h, out, lobes=11, ground=0.0):
+    """Fan of ribs around a point on the lower edge; w: whole width, ground: how far the field on which it lies stands out of the wall"""
     if k.level != RELIEF:
         return
+    if ground:
+        with k.at(0, -ground, 0):
+            return shell(k, x, z, w, h, out, lobes)
     for i in range(lobes):
         a = math.pi * (i + 0.5) / lobes
         e, u = np.array([w / 2 * math.cos(a), h * math.sin(a)]), np.linspace(0.1, 1, 9)
@@ -576,7 +579,7 @@ def _(k):
     scrolls(k, 0, 3.265, 1.2, 0.19, 0.012)
     ledge(k, "hood", 3.46, 2.3, 0.2, 0.26)
     gable(k, 3.66, 2.4, 0.56, 0.34, 0.13, 0.06)
-    shell(k, 0, 3.665, 0.62, 0.20, 0.04, 9)
+    shell(k, 0, 3.665, 0.62, 0.22, 0.05, 9, ground=0.06)
 
 
 @module("ecl_segment", cell=(2.8, 4.4), role="upper", tags=("eclectic", "rendered", "upper", "top"))
@@ -672,7 +675,7 @@ def _(k):
     frieze(k, 3.34, 2.5, 0.13)
     ledge(k, "hood", 3.46, 2.95, 0.14, 0.26)
     gable(k, 3.6, 3.05, 0.60, 0.34, 0.14, 0.05, curved=True)
-    shell(k, 0, 3.605, 2.1, 0.37, 0.05, 17)
+    shell(k, 0, 3.605, 2.1, 0.37, 0.05, 17, ground=0.03)
 
 
 @module("ecl_bifora", cell=(3.06, 5.0), role="upper", tags=("eclectic", "ashlar", "main", "upper", "rich"))
@@ -783,4 +786,4 @@ def _(k):
         column(k, s * 0.86, 0.95, 0.26, 2.7, 0.16, 0.28, 0.18, leaves=True)
     ledge(k, "hood", 3.65, 2.55, 0.24, 0.30)
     gable(k, 3.89, 2.65, 0.62, 0.40, 0.15, 0.08)
-    shell(k, 0, 3.90, 0.7, 0.22, 0.05, 9)
+    shell(k, 0, 3.90, 0.7, 0.25, 0.06, 9, ground=0.08)

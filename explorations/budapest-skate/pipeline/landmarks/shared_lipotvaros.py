@@ -88,6 +88,17 @@ def rim(k, poly, y0, y1, inside=True):
             quads(k, q if inside else q[:, ::-1])
 
 
+def sweep(k, profile, path, closed=False, z=0.0):
+    """k.sweep with end caps that look outwards (those of the kit look into the moulding)."""
+    k.sweep(profile, path, closed, z, caps=False)
+    if closed or len(profile) < 3 or k.small(np.ptp([p[0] for p in profile]), np.ptp([p[1] for p in profile]), 1e3):
+        return
+    for (x0, y0), (x1, y1), turn in ((path[0], path[1], 1), (path[-1], path[-2], -1)):
+        L = math.hypot(x1 - x0, y1 - y0) * turn
+        ox, oy = (y1 - y0) / L, -(x1 - x0) / L                        # to the right of the path
+        k.face([(x0 + ox * o, y0 + oy * o, z + u) for o, u in profile][::turn])
+
+
 def ogive(x, z, w, h, rise, fill="window", n=5):
     """Opening with a pointed head of any steepness: sill z, width w, whole height h, rise of the arch (at least w / 2)."""
     a = w / 2
@@ -150,17 +161,15 @@ def hood(k, op, w=0.16, d=0.09, mat=None, foot=None):
         return
     p = op[0] if isinstance(op, tuple) else op
     x0, z0, x1, z1 = p.bounds
-    clip = sbox(x0 - 2 * w, z0 if foot is None else foot, x1 + 2 * w, z1 + 3 * w)
+    foot = z0 if foot is None else foot
+    clip = sbox(x0 - 2 * w, foot, x1 + 2 * w, z1 + 3 * w)
     out = p.buffer(w, join_style="mitre", mitre_limit=2).simplify(0.01).intersection(clip)
     with k.use(mat) if mat else contextlib.nullcontext():
         poly_face(k, out.difference(p), -d)
+        gate_rim(k, out, 0, -d)
         if d >= 0.1:                                                 # inner side; of a thin moulding nobody sees that it is missing
-            gate_rim(k, p.simplify(0.02), -d, 0)
-        if foot is None:
-            rim(k, out, -d, 0, inside=False)
-        else:                                                         # the lower ends are two small faces, not one across the opening
-            gate_rim(k, out, 0, -d)
-            quads(k, [[(a, 0, foot), (b, 0, foot), (b, -d, foot), (a, -d, foot)] for a, b in ((x0 - w, x0), (x1, x1 + w))])
+            gate_rim(k, p.simplify(0.02).intersection(clip), -d, 0)
+        quads(k, [[(a, 0, foot), (b, 0, foot), (b, -d, foot), (a, -d, foot)] for a, b in ((x0 - w, x0), (x1, x1 + w))])
 
 
 def plate2(k, poly, y0, y1, back=False):
