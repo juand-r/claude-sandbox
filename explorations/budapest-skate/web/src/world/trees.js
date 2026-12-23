@@ -19,7 +19,7 @@ const BUDGET = 270000;                                             // triangles 
 const NEAR_MAX = 1500;                                             // trees drawn as meshes at once
 const SHADOW_NEAR = 42;                                            // trees within this distance throw the shadow of their mesh into the sharpest shadow map
 const THIN_FROM = 450, THIN_OVER = 2800, THIN_LEAST = 0.45;        // forests get thinner with the distance
-const THIN_SHADOW = [1, 1, 1, 0.6, 0.25];                          // and in the shadow maps
+const THIN_SHADOW = [1, 1, 1, 0.6, 0.25], THIN_PROBE = 0.5;        // and in the shadow maps and reflections
 const FAR_END = [2500, 2900];
 const STICK_OUT = 12;                                              // crowns reach over the border of their tile by this much (metres)
 const WIND_DIR = [0.82, 0.57];                                     // it mostly blows from the north-west
@@ -178,7 +178,8 @@ export class Trees {
     const o = view.origin, e = view.eye, B = this.blocks, seen = []; let n = 0;
     for (const f of this.fields.values()) for (const t of f.tiles) {
       const b = t.box; if (!boxVisible(view.planes, b[0] - o[0], b[1] - o[1], b[2] - o[2], b[3] - o[0], b[4] - o[1], b[5] - o[2])) continue;
-      seen.push([Math.hypot(t.x + TILE / 2 - e[0], t.z + TILE / 2 - e[2]), t, f]);
+      const d = Math.hypot(t.x + TILE / 2 - e[0], t.z + TILE / 2 - e[2]); if (view.kind === 'probe' && d - TILE > view.reach) continue;
+      seen.push([d, t, f]);
     }
     seen.sort((p, q) => p[0] - q[0]);
     for (const [d, t, f] of seen) {
@@ -192,7 +193,7 @@ export class Trees {
   }
 
   drawPictures(view) {
-    const { g } = this, { gpu } = g, { gl } = gpu, shadow = view.kind === 'shadow', n = this.fill(view, shadow ? THIN_SHADOW[view.cascade] : Math.min(1, 0.4 + 0.6 * g.renderer.q.trees)); if (!n) return;
+    const { g } = this, { gpu } = g, { gl } = gpu, shadow = view.kind === 'shadow', n = this.fill(view, shadow ? THIN_SHADOW[view.cascade] : (view.kind === 'probe' ? THIN_PROBE : 1) * Math.min(1, 0.4 + 0.6 * g.renderer.q.trees)); if (!n) return;
     const u = gpu.use(shadow ? this.prog.shade : this.prog.picture), m = this.models, p = this.pictures, o = view.origin, e = view.eye;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.blockBuf.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.blocks, 0, n * 8);
     gpu.bind(0, this.table); gl.uniform1i(u.tTrees, 0); gpu.bind(1, m.shapes); gl.uniform1i(u.tShape, 1);

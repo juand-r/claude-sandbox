@@ -14,7 +14,7 @@ export const PLANTS = {
   sidewalk: [null, 0, 0, 0, 0.45], plaza: [null, 0, 0, 0, 0.35], path: [null, 0, 0, 0, 0.6], road: [null, 0, 0, 0, 0.18], parking: [null, 0, 0, 0, 0.35], setts: [null, 0, 0, 0, 0.3],
   tram_paved: [null, 0, 0, 0, 0.12], concrete: [null, 0, 0, 0, 0.35], yard: [null, 0, 0, 0, 0.7], dirt: [null, 0, 0, 0, 0.8], sand: [null, 0, 0, 0, 0.5], playground: [null, 0, 0, 0, 0.5],
 };
-export const LEAFY_FLOOR = ['forest', 'scrub'];                    // here dead leaves lie all year
+export const LEAFY_FLOOR = ['forest', 'scrub'], LEAFY = 0.62;      // here dead leaves lie all year, on this share of the ground
 
 // Colour of ground with low plants on it.  The shader of the ground and the blades share it: where the blades end, nothing changes.
 // base: mean colour of the class, w: place in the world.  Returns the colour; a = share of dry blades.
@@ -26,7 +26,14 @@ vec4 lawn(vec3 base, vec2 w) {
   vec3 c = base * mix(vec3(0.70, 0.80, 0.62), vec3(1.30, 1.20, 1.38), n) * mix(vec3(1.0), vec3(0.92, 1.22, 0.72), fresh * 0.8);
   return vec4(mix(c, vec3(0.175, 0.140, 0.070) * (0.75 + 0.5 * n), dry * 0.8), dry);
 }
+const vec3 LITTER = vec3(0.105, 0.062, 0.032);                     // old leaves
+float drift(vec2 w) { return 0.55 + 0.9 * vnoise(w * 0.6); }        // they lie in heaps and gaps
 `;
+// Lines for the ground shader (shaders.js): colour c of the classes with plants, at the place p + uCentre of the world; fine = noise of a few centimetres.
+export const GREEN = Object.entries(PLANTS).filter(([, p]) => p[0]).map(([name, [c]]) => {
+  const w = 'p + uCentre', green = `lawn(vec3(${c}), ${w}).rgb`;
+  return `  else if (k == G_${name.toUpperCase()}) c = ${LEAFY_FLOOR.includes(name) ? `mix(${green}, LITTER, ${LEAFY} * drift(${w}))` : green} * (0.7 + 0.6 * fine);`;
+}).join('\n');
 
 // ---- the ground seen from above ----
 export const MAP_VS = `${COMMON}
@@ -62,33 +69,34 @@ Soil soilAt(vec2 at) {
 `;
 
 // ---- tufts ----
-// One tuft has 12 triangles.  They are 12 blades of grass, or 3 flowers, or 6 fallen leaves; the place decides.
+// One tuft has 12 triangles.  They are 6 strips of 5 blades of grass that lean outwards, or 3 flowers, or 6 fallen leaves; the place decides.
 export const TUFT_ATTRIBS = { iCell: 0, iTree: 1 };
+const BLADES = 5, STRIP = 0.062;                                  // blades in a strip, its width in metres
 export const TUFT_VS = `${COMMON}${LAWN}${GROUND}
 in vec4 iCell, iTree;                                              // square: corner relative to the camera (x, z), number, share that is there already (paint) | nearest tree: x, z from that corner, reach of its leaves, species (-1: none)
 uniform highp sampler2D tLook; uniform vec4 uKind[32], uBase[32];  // share of tufts that grow, flowers, share of leaves, 1 = leaves all year | colour, height of the blades
 uniform vec4 uNear, uFallen;                                       // tufts in a square close by, distance at which the last ones end, metres per pixel and metre, distance up to which all are drawn | fallen leaves: on green, on paving, how brown; -
-flat out vec3 vC; out vec3 vN; out vec2 vShade; flat out float vSky;
+flat out vec3 vC; out vec3 vN; out vec2 vShade; flat out float vSky; out vec2 vBlade; flat out vec2 vTuft;          // colour; normal; light from foot to tip, occlusion; sky; number of the blade and height in it (-1: solid); seed, share of dry blades
 const float SIDE = 4.0;
 vec4 four(uint s) { uint a = pcg(s), b = pcg(a); return vec4(float(a & 65535u), float(a >> 16), float(b & 65535u), float(b >> 16)) / 65536.0; }
 void main() {
   int t = gl_VertexID / ${CORNERS}, part = (gl_VertexID % ${CORNERS}) / 3, corner = gl_VertexID % 3;
-  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec3(0.0); vN = vec3(0.0, 1.0, 0.0); vShade = vec2(0.0); vSky = 1.0;
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec3(0.0); vN = vec3(0.0, 1.0, 0.0); vShade = vec2(0.0); vSky = 1.0; vBlade = vec2(-1.0); vTuft = vec2(0.0);
   uint seed = pcg(uint(t) * 7919u + uint(iCell.z)); vec4 r = four(seed); vec2 at = iCell.xy + r.xy * SIDE;
   Soil g = soilAt(at); vec3 foot = vec3(at.x, g.y, at.y); float d = length(foot), want = uNear.x * min(1.0, pow(uNear.w / d, 1.6));
   float grow = saturate((want - float(t)) / (0.35 * want)) * (1.0 - smoothstep(0.72 * uNear.y, uNear.y, d)) * iCell.w; if (grow <= 0.0) return;
   vec4 kind = uKind[g.kind]; vec2 w = at + uCam.xz; float px = d * uNear.z, one = r.w;
   // dead leaves lie where a tree let them fall
-  float under = iTree.w < 0.0 ? 0.0 : 1.0 - smoothstep(0.35, 1.0, length(iCell.xy + iTree.xy - at) / iTree.z), drift = 0.55 + 0.9 * vnoise(w * 0.6);
-  float leaves = max(under * kind.z * (kind.x > 0.0 ? uFallen.x : uFallen.y) * drift, kind.w * 0.62 * drift);
-  vSky = g.sky; vec3 p = foot, n = g.n; uint own = pcg(seed + uint(part) * 977u + 5u); vec4 q = four(own);
+  float under = iTree.w < 0.0 ? 0.0 : 1.0 - smoothstep(0.35, 1.0, length(iCell.xy + iTree.xy - at) / iTree.z), heaps = drift(w);
+  float leaves = max(under * kind.z * (kind.x > 0.0 ? uFallen.x : uFallen.y) * heaps, kind.w * ${LEAFY} * heaps);
+  vSky = g.sky; vec3 p = foot, n = g.n; vec4 q;
   if (r.z < leaves) {                                              // six leaves, each a kite of two triangles
     int leaf = part >> 1; q = four(pcg(seed + uint(leaf) * 977u + 5u)); vec4 e = four(pcg(seed + uint(leaf) * 131u + 9u)); float a = q.x * 6.2832, size = max((0.040 + 0.045 * e.x) * (0.6 + 0.4 * grow), 1.1 * px);
     vec2 off = (q.yz - 0.5) * 0.55; p.xz += off; p.y -= dot(g.n.xz, off) / g.n.y; n = normalize(g.n + vec3(e.y - 0.5, 0.0, e.z - 0.5) * 0.75);
     vec3 u = normalize(cross(n, vec3(cos(a), 0.0, sin(a)))), v = cross(u, n); vec2 c = (part & 1) == 0 ? (corner == 0 ? vec2(-0.5, 0.0) : corner == 1 ? vec2(0.08, -0.40) : vec2(0.55, 0.0)) : (corner == 0 ? vec2(-0.5, 0.0) : corner == 1 ? vec2(0.55, 0.0) : vec2(0.08, 0.40));
     p += (u * c.x + v * c.y) * size + vec3(0.0, 0.006 + 0.014 * q.w + 0.12 * size, 0.0);
     int look = iTree.w < 0.0 ? 14 : int(iTree.w); vec3 fallen = mix(texelFetch(tLook, ivec2(1, look), 0).rgb, texelFetch(tLook, ivec2(2, look), 0).rgb, e.w);
-    vC = mix(fallen, vec3(0.105, 0.062, 0.032), saturate(max(uFallen.z, kind.w * step(under * uFallen.x, 0.3)) + (e.y - 0.5) * 0.6)) * (0.65 + 0.6 * fract(e.w * 7.0)); vShade = vec2(0.95, 0.9); vN = n;
+    vC = mix(fallen, LITTER, saturate(max(uFallen.z, kind.w * step(under * uFallen.x, 0.3)) + (e.y - 0.5) * 0.6)) * (0.65 + 0.6 * fract(e.w * 7.0)); vShade = vec2(0.95, 0.9); vN = n;
   } else {
     if (g.edge || fract(r.z * 17.0) > kind.x) return;
     vec4 soil = uBase[g.kind]; vec4 c = lawn(soil.rgb, w); float day = uSeason.w * 365.0, patchy = vnoise(w * 0.16 + 31.0);
@@ -102,21 +110,29 @@ void main() {
       if (piece == 0) { vec3 side = normalize(vec3(-eye.z, 0.0, eye.x)) * max(0.003, 0.5 * px); p = corner == 0 ? p - side : corner == 1 ? p + side : top; vC = c.rgb * 0.9; vShade = vec2(corner == 2 ? 1.0 : 0.55, corner == 2 ? 1.0 : 0.5); vN = normalize(g.n + eye * 0.3); }
       else { vec3 u = normalize(cross(n, vec3(cos(a), 0.0, sin(a)))), v = cross(u, n); float b = float(corner) * 2.0944 + float(piece) * 1.0472; p = top + (u * cos(b) + v * sin(b)) * size * (piece == 3 ? 0.55 : 1.0) + n * (piece == 3 ? 0.002 : 0.0); vC = piece == 3 ? (bed ? tint * 0.6 : vec3(0.55, 0.33, 0.01)) : tint; vShade = vec2(1.0); vN = n; }
     } else {
-      float a = q.x * 6.2832, high = tall * (0.55 + 0.75 * q.y), lean = 0.25 + 0.65 * q.z, wide = max(0.0055 * (0.75 + 0.5 * q.w) * (1.0 + soil.a * 2.0), 0.85 * px); vec2 out2 = vec2(cos(a), sin(a)), off = out2 * (0.03 + 0.10 * sqrt(fract(q.w * 13.0)));
-      p.xz += off; p.y -= dot(g.n.xz, off) / g.n.y + 0.006; float turnTo = q.y * 39.0; vec3 side = normalize(vec3(cos(turnTo), 0.0, sin(turnTo)));
-      if (px > 0.004) side = normalize(mix(side, normalize(vec3(-p.z, 0.0, p.x)), 0.7));                                                        // blades thinner than a pixel turn to the eye
+      int strip = part >> 1; uint mine = pcg(seed + uint(strip) * 977u + 5u); q = four(mine); vec2 e = (part & 1) == 0 ? vec2(corner > 0, corner == 2) : vec2(corner == 1, corner > 0);
+      float a = (float(strip) + q.x * 0.8) * 1.0472 + r.w * 6.2832, high = tall * (0.75 + 0.55 * q.y), lean = 0.20 + 0.60 * q.z; vec2 away = vec2(cos(a), sin(a)), off = away * (0.02 + 0.09 * q.w); vec3 side = vec3(-away.y, 0.0, away.x);
+      p.xz += off; p.y -= dot(g.n.xz, off) / g.n.y + 0.006; p += side * (e.x - 0.5) * max(${STRIP}, 1.3 * px);
       float gust = uWeather.w * (0.5 + 0.5 * sin(uCam.w * 2.1 + dot(w, vec2(0.55, 0.38)))) + 0.1, shiver = sin(uCam.w * 7.0 + a * 5.0) * 0.12 * uWeather.w;
-      if (corner == 2) { p.y += high * (1.0 - 0.35 * lean); p.xz += out2 * high * lean + vec2(0.82, 0.57) * high * (0.45 * gust + shiver); } else p += side * wide * (float(corner) - 0.5);
-      float dead = step(fract(q.w * 29.0), c.a * 0.8), light = 0.80 + 0.45 * fract(q.x * 7.0);
-      vC = mix(c.rgb * light, vec3(0.215, 0.170, 0.085) * light, dead * 0.75); vShade = corner == 2 ? vec2(1.22, 1.0) : vec2(0.62, 0.55);
-      vec3 face = normalize(cross(side, vec3(out2.x * lean, 1.0, out2.y * lean))); if (dot(face, p) > 0.0) face = -face; vN = normalize(g.n * 1.1 + face * 0.55);
+      p.y += high * e.y * (1.0 - 0.35 * lean); p.xz += e.y * (away * high * lean + vec2(0.82, 0.57) * high * (0.45 * gust + shiver));
+      vC = c.rgb; vTuft = vec2(float(mine & 4095u), c.a * 0.8); vBlade = vec2(e.x * ${BLADES}.0 + 1.0, e.y); vShade = mix(vec2(0.60, 0.50), vec2(1.25, 1.0), e.y);
+      vec3 face = normalize(cross(side, vec3(away.x * lean, 1.0, away.y * lean))); if (dot(face, p) > 0.0) face = -face; vN = normalize(g.n * 1.1 + face * 0.55);
     }
   }
   gl_Position = vVP * vec4(p, 1.0);
 }`;
 export const TUFT_FS = `${COMMON}${GBUFFER_OUT}
-flat in vec3 vC; in vec3 vN; in vec2 vShade; flat in float vSky;
-void main() { Surface s = surface(); s.albedo = vC * vShade.x; s.ao = vShade.y; s.normal = normalize(vN); s.rough = 0.85; s.sky = vSky; writeSurface(s); }`;
+flat in vec3 vC; in vec3 vN; in vec2 vShade; flat in float vSky; in vec2 vBlade; flat in vec2 vTuft;
+void main() {
+  vec3 c = vC;
+  if (vBlade.x >= 0.0) {                                           // cuts the strip into blades that end at different heights; far away their mean share decides
+    float x = vBlade.x + (vBlade.y * vBlade.y) * 0.7 * sin(vTuft.x), one = hashU(uint(vTuft.x) + uint(x) * 7919u), other = fract(one * 97.0), wide = 0.62 * (1.0 - vBlade.y / (0.55 + 0.45 * one));
+    float px = fwidth(vBlade.x) * 2.0, cover = mix(saturate((wide - abs(fract(x) - 0.5) * 2.0) / px + 0.5), max(wide, 0.0), smoothstep(0.7, 1.8, px));
+    if (ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0)) >= cover) discard;
+    c = mix(c, vec3(0.215, 0.170, 0.085), step(other, vTuft.y) * 0.75) * (0.80 + 0.45 * fract(one * 31.0));
+  }
+  Surface s = surface(); s.albedo = c * vShade.x; s.ao = vShade.y; s.normal = normalize(vN); s.rough = 0.85; s.sky = vSky; writeSurface(s);
+}`;
 
 // ---- squares of open soil around the trees of paved streets ----
 // A frame of stone and the soil inside it follow the ground at every corner.

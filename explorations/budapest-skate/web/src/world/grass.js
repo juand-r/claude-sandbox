@@ -1,7 +1,7 @@
 // Low plants and what lies between them: grass, flowers, fallen leaves within 42 m of the camera, and the squares of open soil around street trees.
 //   tree_ground.js     which squares of 4 m have something to draw (worker)        grass_shaders.js   shaders, colours of the classes
 // Nothing is stored for a blade.  The vertex shader throws tufts over each square, always the same ones, and looks up the ground under them in a small map
-// that is drawn from above whenever the camera has moved on by 8 m.  Close by a square of 4 m has 384 tufts; further away fewer and wider ones, so that the
+// that is drawn from above whenever the camera has moved on by 8 m.  Close by a square of 4 m has 288 tufts; further away fewer and wider ones, so that the
 // lawn keeps its density in the picture while the number of triangles stays small.  Blades get shorter towards the end and have the colour of the ground.
 import { UNIT } from '../core/gl.js';
 import { boxVisible, smooth, clamp } from '../core/math.js';
@@ -11,7 +11,7 @@ import { GROUND_ATTRIBS } from './shaders.js';
 import * as S from './grass_shaders.js';
 import { FULLSCREEN_VS } from '../core/gl.js';
 
-const TUFTS = 384, BATCHES = [1, 0.5, 0.25, 0.125, 0.0625];        // tufts in a square close to the camera; sizes in which squares are drawn
+const TUFTS = 288, BATCHES = [1, 0.5, 0.25, 0.125, 0.0625];        // tufts in a square close to the camera; sizes in which squares are drawn
 const ALL_UP_TO = 6, END = 42;                                     // metres: all tufts up to here, none from here on
 const STEP = 8;                                                    // the map follows the camera in steps of this many metres
 const PIT_END = 48, PIT_HALF = 0.62, PITS = 256;                   // metres, half side of a tree pit, most of them in one picture

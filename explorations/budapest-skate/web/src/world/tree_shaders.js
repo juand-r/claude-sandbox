@@ -113,6 +113,11 @@ const LEAF_LIGHT = `
 vec3 leafLight(vec3 c, float shade) { return c * mix(vec3(0.88, 0.97, 1.05), vec3(1.10, 1.03, 0.82), saturate(shade - 0.4)) * shade; }
 `;
 
+// The light pass lays snow on everything that faces up.  Bare twigs are too thin for that: here each one gets it on its upper side; up = how far this side looks up, seen from afar the mean.
+const SNOW_LIGHT = `
+vec3 snowOnTwig(vec3 c, float up) { return mix(c, vec3(0.80, 0.84, 0.88), uWeather.y * smoothstep(0.05, 0.45, up + 0.22)); }
+`;
+
 // Coverage of the twig pictures: sharp edges near by, true shares far away, so that crowns keep their density at every distance.
 const COVER = `
 uniform sampler2DArray tTwig;                                      // coverage, brightness (wood below 0.2, leaves above 0.3)
@@ -123,7 +128,7 @@ float cover(float a, vec2 uv) { vec2 d = fwidth(uv) * float(textureSize(tTwig, 0
 float mine(float f, float n, float own) { float k = max(abs(f), 1e-3); n = (f >= 0.0 ? n : n - 1.0 - f) / k; return n < 0.0 || n >= 1.0 ? 2.0 : fract(n + own); }
 `;
 
-export const MESH_FS = `${COMMON}${GBUFFER_OUT}${LEAF_LIGHT}${COVER}
+export const MESH_FS = `${COMMON}${GBUFFER_OUT}${LEAF_LIGHT}${SNOW_LIGHT}${COVER}
 layout(location = 4) out vec2 vel;
 in vec2 vUv; flat in float vLayer; in float vCover; flat in float vFade; in vec3 vN, vT, vB, vNow, vOld; in float vAo; flat in vec3 vLeaf, vBarkA, vBarkB; flat in vec4 vMore; in float vSky;
 uniform sampler2DArray tTwigN;
@@ -138,7 +143,7 @@ void main() {
     float leaf = smoothstep(0.2, 0.3, c.g), shade = max(0.0, c.g - 0.3) / 0.7 * 1.6;
     vec3 eye = -normalize(relPos(gl_FragCoord.xy * uRes.zw, gl_FragCoord.z));                // thin twigs are round: the side that one sees faces the eye, wherever they stand in the crown
     s.normal = normalize(mix(eye * 0.7, normalize(vN) * 0.67, leaf) + (T * m.x + B * m.y));
-    s.albedo = mix(mix(vBarkA, vBarkB, 0.35) * (0.5 + c.g * 3.0), leafLight(vLeaf, shade) * vMore.y, leaf); s.rough = 0.92; s.ao = min(1.0, vAo * mix(0.9, 0.55 + 0.45 * shade, leaf)); s.model = leaf > 0.5 ? MODEL_FOLIAGE : MODEL_STANDARD;
+    s.albedo = mix(snowOnTwig(mix(vBarkA, vBarkB, 0.35) * (0.5 + c.g * 3.0), (T * m.x + B * m.y).y), leafLight(vLeaf, shade) * vMore.y, leaf); s.rough = 0.92; s.ao = min(1.0, vAo * mix(0.9, 0.55 + 0.45 * shade, leaf)); s.model = leaf > 0.5 ? MODEL_FOLIAGE : MODEL_STANDARD;
   }
   s.sky = vSky; writeSurface(s); vel = (vNow.xy / vNow.z - vOld.xy / vOld.z) * 0.5;
 }`;
@@ -197,7 +202,7 @@ const CELLS = `
 uniform sampler2DArray tView, tViewN;                              // coverage, coverage x brightness | normal seen from the eye, light that arrives
 vec3 cellUv(int cell, vec2 p, float layer) { vec2 e = vec2(1.0 / ${GRID * 128}.0); return vec3((vec2(float(cell & 3), float(cell >> 2)) + clamp(p, e * 2.0, 1.0 - e * 2.0)) * ${1 / GRID}, layer); }
 `;
-export const PICTURE_FS = `${COMMON}${GBUFFER_OUT}${LEAF_LIGHT}${CELLS}${COVER}
+export const PICTURE_FS = `${COMMON}${GBUFFER_OUT}${LEAF_LIGHT}${SNOW_LIGHT}${CELLS}${COVER}
 in vec2 vU; in vec2 vV; flat in ivec4 vCell; flat in vec4 vMix; flat in vec3 vRight, vUp, vOut, vLeaf, vLeaf2, vBark; flat in vec4 vMore; in vec3 vHigh;
 void main() {
   float n3 = mine(-vMix.w, NOISE, vMore.y); if (n3 > 1.0) discard;
@@ -209,7 +214,7 @@ void main() {
   float b = c.g / max(c.r, 0.004), leaf = smoothstep(0.2, 0.3, b), shade = max(0.0, b - 0.3) / 0.7 * 1.6; Surface s = surface();
   s.normal = normalize(vRight * nn.x + vUp * nn.y + vOut * sqrt(max(0.05, 1.0 - dot(nn, nn))));
   float one = hash12(floor(vec2(vU.x, v) * vec2(vMore.z, vMore.w) * 2.0 + vMore.y * 97.0));
-  s.albedo = mix(vBark * (0.5 + b * 3.0), leafLight(mix(vLeaf, vLeaf2, one), shade), leaf);
+  s.albedo = mix(snowOnTwig(vBark * (0.5 + b * 3.0), 0.0), leafLight(mix(vLeaf, vLeaf2, one), shade), leaf);
   s.ao = m.g * mix(1.0, mix(0.35, 1.0, smoothstep(0.25, 0.95, vHigh.x)), vMore.x); s.rough = 0.92; s.model = leaf > 0.5 ? MODEL_FOLIAGE : MODEL_STANDARD; s.extra = saturate((1.0 - m.g) * vMore.z * 0.9 / LEAF_DEPTH); s.sky = vHigh.y;
   writeSurface(s);
 }`;
