@@ -13,6 +13,8 @@ What a fence looks like is not on the map (only 1 % say).  choose() decides it f
     python pack_lines.py [k/n]
 """
 import math
+import os
+import pickle
 import sys
 import zlib
 
@@ -417,7 +419,52 @@ def gates(R, part, ends):
         R.line(kind + ("_wide" if w > 2.2 else ""), [p[0], q[0]], tint, min(max(p[4], 1.4), 2.1))
 
 
+def platforms(R):
+    """The tube barrier on the street side of tram platforms (30 cm high in the ground step), open where people cross.  Not on the map; usual on the big roads."""
+    lift = R.s.lift
+    low = [k["line"][np.asarray(k["h"]) < 0.10] for k in R.s.part.get("kerb", [])]
+    low = shapely.STRtree(shapely.points(np.concatenate(low))) if any(len(x) for x in low) else None
+    for i in np.flatnonzero(np.abs(lift - 0.30) < 0.01):
+        ring = shapely.get_coordinates(shapely.segmentize(shapely.simplify(shapely.get_exterior_ring(shapely.orient_polygons(R.s.tree.geometries[i])), 0.05), 1.0))
+        d = np.diff(ring, axis=0)
+        size = np.hypot(*d.T)
+        d /= np.maximum(size, 1e-6)[:, None]
+        mid, out = (ring[1:] + ring[:-1]) / 2, np.column_stack([d[:, 1], -d[:, 0]])                      # the outside lies on the right
+        side = np.isin(R.classes(mid + out * 0.6), ["road", "setts"]) & np.isin(R.classes(mid + out * 2.2), ["road", "setts"])
+        if low is not None:
+            side[low.query(shapely.points(mid), predicate="dwithin", distance=1.4)[0]] = False
+        if side.all() or not side.any():
+            continue
+        k = int(np.argmin(side))                                   # begin at an open place
+        side, start = np.roll(side, -k), np.roll(ring[:-1], -k, 0)
+        edge = np.flatnonzero(np.diff(np.r_[0, side.astype(int), 0]))
+        pts = np.vstack([start, start[:1]])
+        for a, b in zip(edge[::2], edge[1::2]):
+            c = pts[a:b + 1]
+            if lengths(c)[-1] > 5:
+                c = cut(c, 0.4, lengths(c)[-1] - 0.4)
+                R.line("tube", c + normals(c) * 0.22, paint(rnd(int(ring[0, 0]), int(ring[0, 1])), "galvanised", "grey", "green"), 1.0)
+
+
 # ---- steps ----
+def split(R, x):
+    """A flight that the terrain leads over a hump or through a dip of more than 30 cm becomes two or three."""
+    c = np.asarray(x["line"], float)[:, :2]
+    if x["storey"] == "deck" or lengths(c)[-1] < 4:
+        return [x]
+    L = lengths(c)[-1]
+    at = np.linspace(0, L, int(L / 0.4) + 1)
+    q = np.column_stack([np.interp(at, lengths(c), c[:, k]) for k in (0, 1)])
+    g = R.s.terrain.height(q[:, 0], q[:, 1])
+    ends = [0, len(g) - 1]
+    for i in (int(np.argmax(g)), int(np.argmin(g))):
+        off = max(g[i] - max(g[0], g[-1]), min(g[0], g[-1]) - g[i])
+        if off > 0.3 and min(at[i], L - at[i]) > 1.0:
+            ends.append(i)
+    ends = sorted(set(ends))
+    return [x] if len(ends) == 2 else [dict(x, line=cut(c, at[a], at[b]), count_src="split") for a, b in zip(ends, ends[1:])]
+
+
 def flight(R, x):
     """Steps that fit the ground at both ends and never lie below it in between.
     -> points at the front edge of each step and the end of the last one (e, n, height of the tread), height of a step, or None where the terrain is level"""
@@ -437,7 +484,8 @@ def flight(R, x):
         mid = R.ground(p[:, 0], p[:, 1])
         beside = np.maximum(R.ground(*(p + nrm * half).T), R.ground(*(p - nrm * half).T))
         g = np.clip(beside, mid, mid + 0.25)                       # the slope across: the higher side counts
-        g[[0, -1]] = mid[[0, -1]]
+        out = np.array([p[0] + (p[0] - p[1]) / np.hypot(*(p[0] - p[1])) * 0.35, p[-1] + (p[-1] - p[-2]) / np.hypot(*(p[-1] - p[-2])) * 0.35])
+        g[[0, -1]] = np.where(R.classes(out) == "house", mid[[0, -1]], R.ground(out[:, 0], out[:, 1]))                  # what lies in front of the ends counts there
     if g[-1] < g[0]:
         p, g = p[::-1], g[::-1]
     H = g[-1] - g[0]
@@ -475,7 +523,7 @@ def steps(R, part, handrails):
     tree = shapely.STRtree([shapely.linestrings(np.asarray(h["line"])[:, :2]) for h in handrails]) if handrails else None
     used = set()
     level = 0
-    for x in part["steps"]:
+    for x in (y for x in part["steps"] for y in split(R, x)):
         c = np.asarray(x["line"], float)[:, :2]
         w = float(x["width"])
         g = shapely.linestrings(c)
@@ -533,6 +581,18 @@ def steps(R, part, handrails):
 
 
 # ---- tracks ----
+def off_paving(R, lines):
+    """The parts of each line that do not cross a street or a path: there a rail lies level with the paving."""
+    at = [np.linspace(0, lengths(c)[-1], max(int(lengths(c)[-1]), 1) + 1) for c in lines]
+    pts = np.concatenate([np.column_stack([np.interp(a, lengths(c), c[:, k]) for k in (0, 1)]) for a, c in zip(at, lines)])
+    paved = np.split(np.isin(R.classes(pts), list(WALKED)), np.cumsum([len(a) for a in at])[:-1])
+    out = []
+    for c, a, on in zip(lines, at, paved):
+        edge = np.flatnonzero(np.diff(np.r_[1, on.astype(int), 1]))                                    # free from edge[0] up to before edge[1], and so on
+        out.append([cut(c, a[i], a[j - 1]) for i, j in zip(edge[::2], edge[1::2]) if a[j - 1] - a[i] > 1.5])
+    return out
+
+
 def tracks(R, part):
     """Rails that do not lie in paving, one line for each, and the sleepers below them."""
     rails = [np.asarray(r["line"], float)[:, :2] for r in part["rail"] if len(r["line"]) > 1 and not r["embedded"]]
@@ -542,8 +602,10 @@ def tracks(R, part):
     g = np.array([shapely.linestrings(x) for x in rails], object)
     tree, mid = shapely.STRtree(g), shapely.line_interpolate_point(g, 0.5, normalized=True)
     done = set()
+    free = off_paving(R, rails)
     for i, c in enumerate(rails):
-        R.line("rail", c, None, 0.13, shift=0.02)
+        for q in free[i]:
+            R.line("rail", q, None, 0.13, shift=0.02)
         for j in tree.query(mid[i], predicate="dwithin", distance=1.62):
             if j == i or (min(i, j), max(i, j)) in done or shapely.distance(mid[i], g[j]) < 0.7:
                 continue
@@ -553,7 +615,8 @@ def tracks(R, part):
             side = 1 if (b - a)[0] * o[1] - (b - a)[1] * o[0] > 0 else -1
             done.add((min(i, j), max(i, j)))
             gap = float(np.hypot(*o))
-            R.line("sleepers_wood" if kinds[i] in ("disused", "narrow_gauge") or rnd(int(c[0, 0] / 300), int(c[0, 1] / 300)) < 0.2 else "sleepers", c + normals(c) * side * gap / 2, None, 0.02, gap / GAUGE)
+            for q in free[i]:
+                R.line("sleepers_wood" if kinds[i] in ("disused", "narrow_gauge") or rnd(int(c[0, 0] / 300), int(c[0, 1] / 300)) < 0.2 else "sleepers", q + normals(q) * side * gap / 2, None, 0.02, gap / GAUGE)
             break
 
 
@@ -582,11 +645,16 @@ import decks as P_decks  # noqa: E402  (the module; "decks" is a list above)
 
 
 class Houses:
-    """Style of the nearest real house."""
+    """Style of the nearest real house.  An extract of buildings.pkl is kept, because reading the whole file takes longer than the lines of a region."""
     def __init__(self):
-        b = [x for x in P.load("buildings.pkl") if x["style"] in REAL and x["poly"].area > 40]
-        self.names = np.array([x["style"] for x in b], object)
-        self.tree = shapely.STRtree(shapely.simplify(np.array([x["poly"] for x in b], object), 1.0))
+        source, kept = P.BUILD / "buildings.pkl", P.part_dir("lines") / "houses.pkl"
+        if not kept.exists() or kept.stat().st_mtime < source.stat().st_mtime:
+            b = [x for x in P.load("buildings.pkl") if x["style"] in REAL and x["poly"].area > 40]
+            new = kept.with_suffix(f".{os.getpid()}")
+            new.write_bytes(pickle.dumps((np.array([x["style"] for x in b], object), shapely.to_wkb(shapely.simplify(np.array([x["poly"] for x in b], object), 1.0))), protocol=5))
+            new.replace(kept)
+        self.names, polys = pickle.loads(kept.read_bytes())
+        self.tree = shapely.STRtree(shapely.from_wkb(polys))
 
     def style(self, pts):
         out = np.full(len(pts), "none", object)
@@ -614,6 +682,7 @@ def main():
         handrails = [x for x in part["railing"] if x["kind"] == "handrail"]
         ends = barriers(R, part)
         gates(R, part, ends)
+        platforms(R)
         steps(R, part, handrails)
         tracks(R, part)
         bridges(R, pairs)

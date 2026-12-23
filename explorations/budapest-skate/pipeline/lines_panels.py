@@ -44,10 +44,10 @@ def materials(k):
     k.material("wire", "#8b908e", rough=0.5, metal=0.4, pattern="lattice", size=(0.055, 0.055), line=0.0045)
     k.material("concrete", "#a29d92", rough=0.92, vary=0.16)
     k.material("concrete_old", "#8e897c", rough=0.95, vary=0.24)
-    k.material("ashlar", "#aea48e", rough=0.92, pattern="ashlar", size=(0.62, 0.31), line=0.014, vary=0.13, color2="#7f7766")
-    k.material("rubble", "#9d9079", rough=0.95, pattern="ashlar", size=(0.36, 0.19), line=0.022, vary=0.22, color2="#8c8473", lit=IVY)
-    k.material("rampart", "#a89a80", rough=0.95, pattern="ashlar", size=(0.48, 0.24), line=0.018, vary=0.22, color2="#8d8371", lit=IVY)
-    k.material("coping", "#b3ab9b", rough=0.9, pattern="paving", size=(1.25, 9.0), line=0.008, vary=0.12)
+    k.material("ashlar", "#a19b8c", rough=0.92, pattern="ashlar", size=(0.62, 0.31), line=0.014, vary=0.13, color2="#7f7766")
+    k.material("rubble", "#938a79", rough=0.95, pattern="ashlar", size=(0.36, 0.19), line=0.022, vary=0.22, color2="#8c8473", lit=IVY)
+    k.material("rampart", "#9c9382", rough=0.95, pattern="ashlar", size=(0.48, 0.24), line=0.018, vary=0.22, color2="#8d8371", lit=IVY)
+    k.material("coping", "#a5a094", rough=0.9, pattern="paving", size=(1.25, 9.0), line=0.008, vary=0.12)
     k.material("brick", "#8f5745", rough=0.92, pattern="brick", size=(0.26, 0.077), line=0.011, vary=0.16, color2="#a59c8d")
     k.material("plaster", "#ffffff", rough=0.95, tint=True, vary=0.12, lit=IVY)
     k.material("tile", "#8c4c37", rough=0.85, pattern="tiles", size=(0.2, 0.3), vary=0.16)
@@ -56,8 +56,8 @@ def materials(k):
     k.material("leaf", "#4d5f2c", color2="#2c3a1b", color3="#74803f", rough=0.75, lit=LEAF)
     k.material("sleeper", "#918c81", rough=0.95, vary=0.18)
     k.material("sleeper_wood", "#4a3d32", rough=0.95, vary=0.25)
-    k.material("step_stone", "#aaa395", rough=0.88, vary=0.12, pattern="paving", size=(1.4, 9.0), line=0.006)
-    k.material("step_concrete", "#9b978d", rough=0.93, vary=0.17)
+    k.material("step_stone", "#9b978d", rough=0.88, vary=0.12, pattern="paving", size=(1.4, 9.0), line=0.006)
+    k.material("step_concrete", "#928f87", rough=0.93, vary=0.17)
     k.material("white", "#dcdbd4", rough=0.5, vary=0.05)
     k.material("red", "#a8302a", rough=0.5, vary=0.05)
     k.material("noise_wall", "#7d8a78", rough=0.9, pattern="paving", size=(4.0, 0.25), line=0.02, vary=0.08)
@@ -66,9 +66,9 @@ def materials(k):
 KINDS = {}
 
 
-def panel(name, length, pitch, h, post=0.0, near=42, far=420, tint=None, solid=(), edges=(), stretch=False, w=1.0, stepped=False, shade=2):
+def panel(name, length, pitch, h, post=0.0, near=42, far=420, tint=None, solid=(), edges=(), stretch=False, w=1.0, stepped=False, shade=1):
     """length: nominal metres of a panel; pitch: metres that repeat; h: height for which it is drawn; post: everything up to this x stays upright and closes the end of a line.
-    solid: boxes (x0, x1, y0, y1, z0, z1), x1 None = to the end; edges: (y, z, kind) along the whole panel; shade: last shadow map that shows it."""
+    solid: boxes (x0, x1, y0, y1, z0, z1), x1 None = to the end; edges: (y, z, kind) along the whole panel; shade: last shadow map that shows it, 2 (up to 320 m) for what has no holes."""
     def add(build):
         m = 1 if stretch else math.ceil(length * LONG / pitch - 1e-6)
         KINDS[name] = dict(build=build, length=length, pitch=length if stretch else pitch, most=m, model=length if stretch else m * pitch, h=h, post=post, near=near, far=far, tint=tint, solid=solid, edges=edges,
@@ -137,7 +137,7 @@ def iron(L, n, pitch, h, foot, pillars=None):
                 rods(k, n, pitch, b - 0.04, top, 0.016, 0.14)
                 for i in range(n):                                 # a small diamond in each field below the top rail
                     with k.at((i + 0.5) * pitch, 0, top - 0.085, roll=45):
-                        k.box(0.075, 0.010, 0.075, 0, 0, -0.0375, bottom=True)
+                        k.box(0.062, 0.010, 0.062, 0, 0, -0.031, bottom=True)
         if pillars:
             pillar(k, 0.42, h + 0.08, pillars)
         elif not k.lod:
@@ -216,7 +216,7 @@ def ball(k, L=3.465):
                     k.tube([(0, 0, z), (L, 0, z)], 0.021, 5, caps=False)
 
 
-@panel("wood", 2.4, 0.12, 1.55, post=0.05, tint="wood_brown", solid=[(0, None, -0.1, 0.1, -0.5, 0.25), (0, None, -0.04, 0.04, 0, 1.55)])
+@panel("wood", 2.4, 0.12, 1.55, post=0.05, tint="wood_brown", shade=2, solid=[(0, None, -0.1, 0.1, -0.5, 0.25), (0, None, -0.04, 0.04, 0, 1.55)])
 def wood(k, L=2.76, n=23):
     plinth(k, L, 0.25, 0.20, "concrete_old", over=0)
     if k.lod:
@@ -234,7 +234,7 @@ def wood(k, L=2.76, n=23):
         k.box(0.07, 0.07, 1.28, 0, 0.03, 0.25)
 
 
-@panel("slats", 2.4, 0.05, 1.60, post=0.05, tint="anthracite", solid=[(0, None, -0.1, 0.1, -0.5, 0.25), (0, None, -0.04, 0.04, 0, 1.6)])
+@panel("slats", 2.4, 0.05, 1.60, post=0.05, tint="anthracite", shade=2, solid=[(0, None, -0.1, 0.1, -0.5, 0.25), (0, None, -0.04, 0.04, 0, 1.6)])
 def slats(k, L=2.8):
     """Level boards with gaps, new houses."""
     plinth(k, L, 0.25, 0.20, "concrete", over=0)
@@ -248,7 +248,7 @@ def slats(k, L=2.8):
             k.box(0.07, 0.07, 1.42, 0, 0.03, 0.25)
 
 
-@panel("slabs", 2.5, 0.05, 2.0, post=0.08, near=60, tint="none", solid=[(0, None, -0.05, 0.05, -0.5, 2.0)])
+@panel("slabs", 2.5, 0.05, 2.0, post=0.08, near=60, tint="none", shade=2, solid=[(0, None, -0.05, 0.05, -0.5, 2.0)])
 def slabs(k, L=2.9):
     """Concrete slabs between grooved posts: factories, railways."""
     with k.use("concrete_old"):
@@ -266,7 +266,7 @@ def slabs(k, L=2.9):
         k.box(0.15, 0.13, 2.65, 0, 0, -0.5)
 
 
-@panel("sheet", 2.4, 0.19, 1.85, post=0.05, near=50, tint="brown", solid=[(0, None, -0.03, 0.03, 0, 1.85)])
+@panel("sheet", 2.4, 0.19, 1.85, post=0.05, near=50, tint="brown", shade=2, solid=[(0, None, -0.03, 0.03, 0, 1.85)])
 def sheet(k, L=2.85):
     with k.use("sheet"):
         k.box(L, 0.012, 1.76, L / 2, 0, 0.05, bottom=True)
@@ -281,6 +281,14 @@ def sheet(k, L=2.85):
 # ---- walls ----
 def wall(mat, L, h, d, cap, foot=None, cap_h=0.08, over=0.05):
     def build(k):
+        if k.lod and d < 1:                                        # far away: two sides and the coping, no ends
+            o = d / 2 + (over if cap != "tile" else 0.07)
+            for m, y, a, b in ((mat, d / 2, -0.8, h - cap_h), (cap, o, h - cap_h, h)):
+                with k.use(m):
+                    k.face([[0, -y, a], [L, -y, a], [L, -y, b], [0, -y, b]]); k.face([[L, y, a], [0, y, a], [0, y, b], [L, y, b]])
+            with k.use(cap):
+                k.face([[0, -o, h], [L, -o, h], [L, o, h], [0, o, h]])
+            return
         with k.use(mat):
             k.box(L, d, h - cap_h + 0.8, L / 2, 0, -0.8, top=False)
         if foot and not k.lod:
@@ -313,11 +321,11 @@ for name, mat, h, d, cap, foot, kw in (
         ("cheek", "ashlar", 0.30, 0.30, "coping", None, dict(near=50, far=260)), ("rampart", "rampart", 4.5, 1.1, "rampart", None, dict(far=700))):
     ch = 0.08 if name not in ("rampart", "cheek") else 0.05 if name == "cheek" else 0.3
     ov = 0.05 if name != "rampart" else 0.06
-    panel(name, 3.0, 0.05, h, near=kw.pop("near", 60), far=kw.pop("far", 520), solid=[(0, None, -d / 2 - ov, d / 2 + ov, -0.8, h)], edges=[(-d / 2 - ov, h, "ledge"), (d / 2 + ov, h, "ledge")] if name != "rampart" else [(-d / 2 - ov, h, "ledge")], **kw)(
+    panel(name, 3.0, 0.05, h, shade=2 if h > 1 else 1, near=kw.pop("near", 60), far=kw.pop("far", 520), solid=[(0, None, -d / 2 - ov, d / 2 + ov, -0.8, h)], edges=[(-d / 2 - ov, h, "ledge"), (d / 2 + ov, h, "ledge")] if name != "rampart" else [(-d / 2 - ov, h, "ledge")], **kw)(
         wall(mat, math.ceil(3.0 * LONG / 0.05 - 1e-6) * 0.05, h, d, cap, foot, ch, ov))
 
 
-@panel("noise", 4.0, 0.25, 3.5, post=0.12, near=60, far=700, solid=[(0, None, -0.08, 0.08, -0.5, 3.5)])
+@panel("noise", 4.0, 0.25, 3.5, post=0.12, near=60, far=700, shade=2, solid=[(0, None, -0.08, 0.08, -0.5, 3.5)])
 def noise(k, L=4.75):
     with k.use("noise_wall"):
         k.box(L, 0.14, 3.2, L / 2, 0, 0.3)
@@ -361,7 +369,7 @@ def hedge(L, h, d, n):
     return build
 
 
-panel("hedge", 2.0, 0.25, 1.3, near=45, far=420, solid=[(0, None, -0.32, 0.32, 0, 1.15)])(hedge(2.5, 1.3, 0.8, 10))
+panel("hedge", 2.0, 0.25, 1.3, near=45, far=420, shade=2, solid=[(0, None, -0.32, 0.32, 0, 1.15)])(hedge(2.5, 1.3, 0.8, 10))
 panel("ivy", 2.0, 0.25, 1.0, near=45, far=420)(hedge(2.5, 1.0, 0.75, 10))
 
 
@@ -443,7 +451,7 @@ def handrail_iron(k, L=1.80, n=12):
             rods(k, n, 0.15, 0.10, 0.92, 0.013)
             for i in range(n):
                 with k.at((i + 0.5) * 0.15, 0, 0.862, roll=45):
-                    k.box(0.062, 0.009, 0.062, 0, 0, -0.031, bottom=True)
+                    k.box(0.046, 0.008, 0.046, 0, 0, -0.023, bottom=True)
 
 
 @panel("hoop", 1.6, 0.8, 0.42, post=0.02, near=45, far=140, tint="green", solid=[(0, None, -0.02, 0.02, 0.34, 0.42)], edges=[(0, 0.42, "rail")])
@@ -579,13 +587,13 @@ def step(mat, nose):
                 f([[0, .5, -t * .5], [0, -.5, -t * .5], [b, -.5, 0], [b, .5, 0]])
                 f([[b, -.5, 0], [L, -.5, 0], [L, .5, 0], [b, .5, 0]])
             for y in (-.5, .5):
-                p = [[0, y, -5.0], [L, y, -5.0], [L, y, 0], [0, y, 0]]
+                p = [[0, y, -8.0], [L, y, -8.0], [L, y, 0], [0, y, 0]]
                 f(p if y < 0 else p[::-1])
     return build
 
 
 for name, mat, nose in (("step_stone", "step_stone", True), ("step_concrete", "step_concrete", False)):
-    panel(name, LANDING, 0.01, 1.0, near=38, far=260, shade=1, stepped=True, solid=[(0, None, -0.5, 0.5, -1.6, 0)])(step(mat, nose))
+    panel(name, LANDING, 0.01, 1.0, near=38, far=260, stepped=True, solid=[(0, None, -0.5, 0.5, -1.6, 0)])(step(mat, nose))
 KINDS["step_stone"]["most"] = KINDS["step_concrete"]["most"] = int(LANDING * 100)
 KINDS["step_stone"]["model"] = KINDS["step_concrete"]["model"] = LANDING
 

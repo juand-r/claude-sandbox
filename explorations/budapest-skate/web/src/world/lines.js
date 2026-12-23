@@ -16,7 +16,7 @@ const REGION = 1024, TILE = 256, OVER = 40;                        // a line bel
 const WIDTH = 1024, HEAD = 2, TEXELS = WORDS / 4;                  // texture of the panels: texels per row (a multiple of TEXELS is used); rows with the table of draws
 const PER_ROW = Math.floor(WIDTH / TEXELS);
 const MOVE = 6;                                                    // metres that the camera moves before the lists are made anew
-const FARTHEST = 700, SOLID = 80, MS = 0.8;                        // metres round the player in which lines are solid; milliseconds in one frame for making them so
+const FARTHEST = 700, SHADOW = 110, SOLID = 80, MS = 0.8;          // metres to the end of the second shadow map; metres round the player in which lines are solid; milliseconds in one frame for making them so
 const UNITS = { inst: 2, palette: 1 };
 const LOOK = { leaf: 2, wire: 3, old: 4 };                         // `lit` of a solid material, see lines_panels.py
 
@@ -145,18 +145,18 @@ export class Lines {
 
   // Sorts all panels within sight into lists by kind and level of detail, and sends them to the graphics chip.
   fill(p) {
-    const { kinds } = this, n = kinds.length, q = this.g.renderer.q.near / 170, near = kinds.map((k) => (k.near * q) ** 2), far = kinds.map((k) => (k.levels[1][1] ? Math.min(k.far * q, FARTHEST) : k.near * q) ** 2), counts = new Uint32Array(n * 2), found = [];
+    const { kinds } = this, n = kinds.length, q = this.g.renderer.q.near / 170, near = kinds.map((k) => (k.near * q) ** 2), far = kinds.map((k) => (k.levels[1][1] ? Math.min(k.far * q, FARTHEST) : k.near * q) ** 2), counts = new Uint32Array(n * 3), found = [];
     const origin = this.origin = [Math.round(p[0] / 64) * 64, 0, Math.round(p[2] / 64) * 64];
     this.each(p, FARTHEST, (r, t) => {
       const m = r.made[t]; if (!m) return;
       const x = r.cx - p[0], z = r.cz - p[2], { D, K } = m;
       for (let i = 0, o = 0; i < m.n; i++, o += WORDS) {
         const dx = D[o] + D[o + 4] * 0.5 + x, dz = D[o + 2] + D[o + 6] * 0.5 + z, dy = D[o + 1] - p[1], d = dx * dx + dy * dy + dz * dz, k = K[i]; if (d > far[k]) continue;
-        const b = k * 2 + (d < near[k] ? 0 : 1); counts[b]++; found.push(r, m, o, b);
+        const b = k * 3 + (d < near[k] ? 0 : d < SHADOW * SHADOW ? 1 : 2); counts[b]++; found.push(r, m, o, b);
       }
     });
     const total = found.length / 4; while (total > this.capacity) { this.rows *= 2; this.make(); }
-    const start = new Uint32Array(n * 2); for (let b = 1; b < n * 2; b++) start[b] = start[b - 1] + counts[b - 1];
+    const start = new Uint32Array(n * 3); for (let b = 1; b < n * 3; b++) start[b] = start[b - 1] + counts[b - 1];
     const next = start.slice(), T = this.data, base = HEAD * WIDTH * 4;
     for (let f = 0; f < found.length; f += 4) {
       const r = found[f], { D } = found[f + 1], i = found[f + 2], c = next[found[f + 3]]++, o = base + (Math.floor(c / PER_ROW) * WIDTH + c % PER_ROW * TEXELS) * 4;
@@ -164,9 +164,9 @@ export class Lines {
       T[o] += r.cx - origin[0]; T[o + 2] += r.cz - origin[2];
     }
     // table of draws: first panel and kind; then the lists for the views
-    this.table = []; const put = (b, level) => { const [first, count] = kinds[b >> 1].levels[level]; if (!counts[b] || !count) return; T.set([start[b], b >> 1, 0, 0], this.table.length * 4); this.table.push([count, first * this.size, counts[b]]); };
-    const list = (rule) => { const first = this.table.length; for (let b = 0; b < n * 2; b++) { const l = rule(kinds[b >> 1], b & 1); if (l >= 0) put(b, l); } return [first, this.table.length - first]; };
-    this.lists = { main: list((k, l) => l), shadow: [list((k, l) => (l || k.shade < 1 ? -1 : 0)), list((k, l) => (k.shade < 1 ? -1 : l)), list((k) => (k.shade < 2 || k.h < 1.5 ? -1 : 1)), null] };
+    this.table = []; const put = (b, level) => { const [first, count] = kinds[Math.floor(b / 3)].levels[level]; if (!counts[b] || !count) return; T.set([start[b], Math.floor(b / 3), 0, 0], this.table.length * 4); this.table.push([count, first * this.size, counts[b]]); };
+    const list = (rule) => { const first = this.table.length; for (let b = 0; b < n * 3; b++) { const l = rule(kinds[Math.floor(b / 3)], b % 3); if (l >= 0) put(b, l); } return [first, this.table.length - first]; };
+    this.lists = { main: list((k, b) => Math.min(b, 1)), shadow: [list((k, b) => (b || k.shade < 1 ? -1 : 0)), list((k, b) => (b > 1 || k.shade < 1 ? -1 : b)), list((k) => (k.shade < 2 ? -1 : 1)), null] };
     const { gpu } = this.g, gl = gpu.gl, rows = HEAD + Math.ceil(total / PER_ROW); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex.t);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, WIDTH, rows, gl.RGBA, gl.FLOAT, T.subarray(0, rows * WIDTH * 4)); this.total = total;
   }
