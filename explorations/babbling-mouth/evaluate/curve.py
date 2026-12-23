@@ -18,7 +18,7 @@ def main():
         f, _, label = a.partition("="); name = "/".join(f.split("/")[-2:]); info = json.load(open(f))["info"]
         if name in old and old[name]["n"] == n: rows.append({**old[name], "label": label}); continue
         asr = asr or d.Moon(); sp = Speaker(f); ys = d.speak_controls([sp.controls(u["text"] + ".") for u in items]); w, lo, hi = d.interval(ref, asr([to16k(y[None] / (np.abs(y).max() + 1e-6) * .5)[0].numpy() for y in ys]))
-        rows.append(dict(plans=name, n=n, stage=info["stage"], hours=info.get("total_spoken_hours", 0), minutes=info.get("total_minutes", 0), wer=round(w, 4), low=round(lo, 4), high=round(hi, 4), label=label)); print(rows[-1], flush=True)
+        rows.append(dict(plans=name, n=n, stage=info["stage"], hours=info.get("total_spoken_hours", 0) + info.get("model_hours", 0), minutes=info.get("total_minutes", 0), wer=round(w, 4), low=round(lo, 4), high=round(hi, 4), label=label)); print(rows[-1], flush=True)
     seen = {r["plans"] for r in rows}; rows = sorted(rows + [r for k, r in old.items() if k not in seen], key=lambda r: r["hours"]); open(OUT, "w").write("".join(json.dumps(r) + "\n" for r in rows))
 
 

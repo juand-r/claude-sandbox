@@ -5,9 +5,13 @@ spectrum that the small listener hears. It learns from the mouth's own sounds. B
 in which direction every plan has to move to be understood better, for many imagined sentences at once. This is the "distal teacher" of Jordan and Rumelhart (1992).
 No sound of the final voice comes from this network: it only gives advice, and the advice is tested aloud, with the real physics.
 
-usage: inner.py listen PLANS.json OUT_DIR MINUTES SEED [sigma=0.02,0.25 body=adult]     speak varied sentences, keep movements and spectra (one core)
+usage: inner.py listen PLANS.json OUT_DIR MINUTES SEED [sigma=0.02,0.25 body=adult teachers=big.pt,big2.pt]     speak varied sentences, keep movements and spectra,
+                                                      and what the large listeners heard if they are given (one core)
        inner.py learn DIR[,DIR] MODEL.pt MINUTES THREADS [from=MODEL.pt width=384]     learn to predict the spectra
-       inner.py imagine MODEL.pt LISTENER.pt[,LISTENER.pt] PLANS.json OUT.json MINUTES THREADS [rate=0.003 batch=32 pull=0.02 bend=16]     practise in the imagination"""
+       inner.py standin DIR[,DIR] LISTENER.pt OUT.pt MINUTES THREADS [rate=0.001]     a copy of the small listener learns to answer like the large ones when the mouth speaks;
+                                                      it hears spectra, so it can stand in for them in the imagination
+       inner.py imagine MODEL.pt LISTENER.pt[,LISTENER.pt] PLANS.json OUT.json MINUTES THREADS [rate=0.003 batch=32 pull=0.02 bend=16 jitter=0.04]     practise in the imagination
+       inner.py check MODEL.pt LISTENER.pt PLANS.json SENTENCES [sigma=0.08 truth=big.pt,big2.pt]     does the imagination know which variation will be understood better?"""
 import glob, json, math, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + "/../speak"]
 import numpy as np, torch, torch.nn as nn
@@ -30,11 +34,14 @@ def listen(plans, out, minutes, seed, *opt):
     """Sentences in the learned rhythm, each spoken 16 times with every sound varied, as in talk.py but with small and large variations"""
     o = option(opt); lo, hi = map(float, o.get("sigma", "0.02,0.25").split(",")); r = np.random.default_rng(int(seed)); pl = m.Plans.load(plans); anat, tone = m.body(o.get("body", "adult")); os.makedirs(out, exist_ok=True); torch.set_num_threads(1)
     from contexts import Material
-    talk._S.update(m=m, mat=Material(), body=(anat, tone)); L = [np.eye(m.size(q)) for q in range(2 * m.P)]; used = [q for q in range(1, 2 * m.P) if q != m.P and len(talk._S["mat"].exact[q]) >= 20]; t0 = time.time(); X, Y, N, k = [], [], [], 0
+    talk._S.update(m=m, mat=Material(), body=(anat, tone)); L = [np.eye(m.size(q)) for q in range(2 * m.P)]; used = [q for q in range(1, 2 * m.P) if q != m.P and len(talk._S["mat"].exact[q]) >= 20]; t0 = time.time(); X, Y, N, k = [], [], [], 0; Pr, Lev = [], []
+    if "teachers" in o: import hear; E = [hear.BigEar(f, int(seed), letters=False) for f in o["teachers"].split(",")]
 
     def write():
-        nonlocal X, Y, N, k
-        np.save(f"{out}/{seed}_{k}_x.npy", np.concatenate(X).astype(np.float16)); np.save(f"{out}/{seed}_{k}_y.npy", np.concatenate(Y).astype(np.float16)); np.save(f"{out}/{seed}_{k}_n.npy", np.array(N)); print(f"[{(time.time() - t0) / 60:.1f} min] part {k}: {sum(map(len, Y)) / 360000:.2f} h", flush=True); X, Y, N = [], [], []; k += 1
+        nonlocal X, Y, N, k, Pr, Lev
+        np.save(f"{out}/{seed}_{k}_x.npy", np.concatenate(X).astype(np.float16)); np.save(f"{out}/{seed}_{k}_y.npy", np.concatenate(Y).astype(np.float16)); np.save(f"{out}/{seed}_{k}_n.npy", np.array(N)); print(f"[{(time.time() - t0) / 60:.1f} min] part {k}: {sum(map(len, Y)) / 360000:.2f} h", flush=True); X, Y, N = [], [], []
+        if Pr: np.save(f"{out}/{seed}_{k}_p.npy", np.concatenate(Pr).astype(np.float16)); np.save(f"{out}/{seed}_{k}_l.npy", np.array(Lev)); Pr, Lev = [], []
+        k += 1
     while time.time() - t0 < 60 * float(minutes):
         q = int(r.choice(used)); sigma = lo * (hi / lo) ** r.uniform()
         if r.uniform() < .75: ph, bo, f0, *_ = talk.own(r, m, q)
@@ -42,6 +49,8 @@ def listen(plans, out, minutes, seed, *opt):
         ix, T, W, D, Z, _ = talk.vary(m, pl, L, ph, bo, sigma, r); fade = pl.F * np.exp(.15 * r.normal(size=(16, m.NA))); c = m.controls_from(T, W, D, ph, bo, f0, r.uniform(*talk.LUNGS), fade)
         y = v.synth(c, anat, seeds=r.integers(1, 1 << 30, 16)); F = c.shape[1] // 2; S = logmel(to16k(y))[:, :, :F].transpose(1, 2).numpy()
         for a, b in zip(features(c[:, :2 * F]), S): X.append(a); Y.append(b); N.append(F)                                  # one frame of sound for two frames of movement
+        if "teachers" in o:                                                    # the two take turns; 20 ms frames, as many as fit: F // 2 for each utterance
+            lev = float(r.uniform(12, 30)); lp, _ = E[int(r.integers(len(E)))].run(y, lev, False); lp = np.concatenate([lp, np.repeat(lp[:, -1:], 4, 1)], 1)[:, :F // 2]; assert lp.shape[1] == F // 2; Pr += list(lp); Lev += [lev] * 16
         if sum(map(len, Y)) > 360000: write()
     if Y: write()
 
@@ -73,12 +82,18 @@ class Heap:
         P = [f[:-6] for d in dirs.split(",") for f in sorted(glob.glob(d + "/*_x.npy"))]; self.X, self.Y = [np.load(p + "_x.npy", mmap_mode="r") for p in P], [np.load(p + "_y.npy", mmap_mode="r") for p in P]; self.U = []
         for k, p in enumerate(P): n = np.load(p + "_n.npy"); e = np.cumsum(n); self.U += [(k, int(b - a), int(a)) for a, b in zip(n, e)]
         self.U = np.array(self.U); g = np.arange(len(self.U)) // 16 % 40 == 0; self.test, self.train = np.where(g)[0], np.where(~g)[0]                                      # every fortieth sentence is kept for testing
-        print(f"{len(self.U)} utterances, {sum(map(len, self.Y)) / 360000:.1f} h", flush=True)
+        self.hours = sum(map(len, self.Y)) / 360000; print(f"{len(self.U)} utterances, {self.hours:.1f} h", flush=True)
 
     def one(self, u, T, r):
         k, a, F = self.U[u]; H = SIDE // 2; s = int(r.integers(-H, max(1, F + H - T + 1))); i = np.clip(np.arange(2 * s, 2 * (s + T)), 0, 2 * F - 1); x = self.X[k][2 * a + i[0]:2 * a + i[-1] + 1][i - i[0]]; y = np.full((T, NMEL), QUIET, np.float32); lo, hi = max(0, s), min(F, s + T); y[lo - s:hi - s] = self.Y[k][a + lo:a + hi]; return x, y
 
     def batch(self, ids, T, r): q = [self.one(u, T, r) for u in ids]; return tuple(torch.from_numpy(np.stack(z).astype(np.float32)).transpose(1, 2) for z in zip(*q))
+
+
+def room(y, decibel, g=None):
+    """The same spectrum in a room that is not silent, brought to the listener's level, as in hear.Ear. decibel [B]: how far the noise is below the voice"""
+    from net import normalise
+    tilt = torch.linspace(1., -1., y.shape[1])[None, :, None]; return normalise(torch.logaddexp(y, loudness(y) - decibel[:, None, None] * .2303 + tilt + .4 * torch.randn(y.shape, generator=g)))
 
 
 def misfit(p, y):
@@ -101,9 +116,40 @@ def learn(dirs, path, minutes, threads, *opt):
         x, y = H.batch(r.choice(H.train, 48), 160, r)
         with torch.autocast("cpu", dtype=torch.bfloat16): p = net(x)
         l, _ = misfit(p.float(), y); adam.zero_grad(); l.backward(); nn.utils.clip_grad_norm_(net.parameters(), 1.); adam.step(); run = .98 * run + .02 * l.item(); step += 1
-        if step % 200 == 0: e, c = check(); print(f"[{(time.time() - t0) / 60:.1f} min] step {step}, {step * 48 * 160 / 360000:.1f} h, training error {10 * run / (1 - .98 ** step):.2f} dB; new sentences {e:.2f} dB, {100 * c:.1f}% of the variance explained", flush=True); torch.save(dict(state=net.state_dict(), width=net.width), path)
-    torch.save(dict(state=net.state_dict(), width=net.width), path)
+        if step % 200 == 0: e, c = check(); print(f"[{(time.time() - t0) / 60:.1f} min] step {step}, {step * 48 * 160 / 360000:.1f} h, training error {10 * run / (1 - .98 ** step):.2f} dB; new sentences {e:.2f} dB, {100 * c:.1f}% of the variance explained", flush=True); torch.save(dict(state=net.state_dict(), width=net.width, hours=H.hours), path)
+    torch.save(dict(state=net.state_dict(), width=net.width, hours=H.hours), path)
+
+
+class Lessons(Heap):
+    """Crops of 1.6 s with what a large listener heard in them, every 20 ms"""
+    def __init__(self, dirs):
+        super().__init__(dirs); P = [f[:-6] for d in dirs.split(",") for f in sorted(glob.glob(d + "/*_x.npy"))]; self.P, self.lev, self.at = [np.load(p + "_p.npy", mmap_mode="r") for p in P], np.concatenate([np.load(p + "_l.npy") for p in P]), np.concatenate([np.r_[0, np.cumsum(np.load(p + "_n.npy") // 2)[:-1]] for p in P])
+
+    def pull(self, ids, r, T=160):
+        Y, Q, M = np.full((len(ids), T, NMEL), QUIET, np.float32), np.zeros((len(ids), T // 2, m.P), np.float32), np.zeros((len(ids), T // 2), np.float32)
+        for i, u in enumerate(ids): k, a, F = self.U[u]; s = 2 * int(r.integers(0, max(1, (F - T) // 2 + 1))); n = min(T, F - s); Y[i, :n] = self.Y[k][a + s:a + s + n]; h = min(T // 2, F // 2 - s // 2); b = self.at[u] + s // 2; Q[i, :h] = self.P[k][b:b + h]; M[i, :h] = 1
+        return torch.from_numpy(Y).transpose(1, 2), torch.from_numpy(Q), torch.from_numpy(M), torch.tensor(self.lev[ids], dtype=torch.float32)
+
+
+def standin(dirs, listener, out, minutes, threads, *opt):
+    from net import Listener
+    o = option(opt); torch.set_num_threads(int(threads)); H = Lessons(dirs); d = torch.load(listener, weights_only=False); net = Listener(d["ch"]); net.load_state_dict(d["state"]); top = float(o.get("rate", 1e-3)); adam = torch.optim.AdamW(net.parameters(), top, weight_decay=.01); r = np.random.default_rng(int(time.time()) % 99991); rt = np.random.default_rng(0); test = [H.pull(rt.choice(H.test, 64), rt) for _ in range(6)]; t0 = time.time(); minutes = float(minutes); step = 0
+
+    def gap(y, q, k, lev, g=None):
+        with torch.autocast("cpu", dtype=torch.bfloat16): z = net(room(y, lev, g))
+        z = z.float(); z = .25 * z[:, :, ::2] + .75 * z[:, :, 1::2]; q = torch.log_softmax(q, 2); s = torch.log_softmax(z, 1).transpose(1, 2); return ((q.exp() * (q - s)).sum(2) * k).sum() / k.sum(), ((q.argmax(2) == s.argmax(2)) * k).sum() / k.sum()      # the first of the large listeners' frames is centred at 12.5 ms
+
+    def check():
+        net.eval(); g = torch.Generator().manual_seed(3)
+        with torch.no_grad(): e = [gap(*t, g) for t in test]
+        net.train(); return np.mean([a.item() for a, _ in e]), np.mean([b.item() for _, b in e])
+    print("before: distance %.3f, same answer %.3f" % check(), flush=True)
+    while (fr := (time.time() - t0) / 60 / minutes) < 1:
+        for p in adam.param_groups: p["lr"] = top * min(1, (step + 1) / 100) * .5 * (1 + math.cos(math.pi * fr)) + 1e-6
+        l, _ = gap(*H.pull(r.choice(H.train, 64), r)); adam.zero_grad(); l.backward(); nn.utils.clip_grad_norm_(net.parameters(), 2.); adam.step(); step += 1
+        if step % 200 == 0: print(f"[{(time.time() - t0) / 60:.1f} min] step {step}: distance %.3f, same answer %.3f" % check(), flush=True); torch.save(dict(state=net.state_dict(), ch=d["ch"], step=step), out)
+    print("after: distance %.3f, same answer %.3f" % check(), flush=True); torch.save(dict(state=net.state_dict(), ch=d["ch"], step=step), out)
 
 
 if __name__ == "__main__":
-    dict(listen=listen, learn=learn, imagine=lambda *a: __import__("imagine").main(*a))[sys.argv[1]](*sys.argv[2:])
+    dict(listen=listen, learn=learn, standin=standin, imagine=lambda *a: __import__("imagine").main(*a), check=lambda *a: __import__("imagine").check(*a))[sys.argv[1]](*sys.argv[2:])

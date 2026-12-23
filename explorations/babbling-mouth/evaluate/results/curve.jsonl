@@ -13,3 +13,4 @@
 {"plans": "p_sent2/plans_12.json", "n": 100, "stage": "talk: sentences", "hours": 59.56, "minutes": 91.0, "wer": 0.1444, "low": 0.1117, "high": 0.1815, "label": ""}
 {"plans": "p_sent2/plans_13.json", "n": 100, "stage": "talk: sentences", "hours": 66.67, "minutes": 101.1, "wer": 0.1472, "low": 0.115, "high": 0.1809, "label": ""}
 {"plans": "p_sent2/plans_14.json", "n": 100, "stage": "talk: sentences", "hours": 74.08, "minutes": 110.9, "wer": 0.1389, "low": 0.1054, "high": 0.1757, "label": ""}
+{"plans": "inner/im1.json", "n": 100, "stage": "imagined sentences", "hours": 109.61, "minutes": 141.2, "wer": 0.0929, "low": 0.0665, "high": 0.1217, "label": "imagined_1"}

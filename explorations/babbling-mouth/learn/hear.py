@@ -87,7 +87,7 @@ class BigEar:
         self.net = big.load(path); self.g = torch.Generator().manual_seed(seed); self.TOP, self.LOW = big.TOP, big.LOW; self.ctc = None
         if letters:                                                    # keep all twelve layers and the published letter output
             full = AutoModelForCTC.from_pretrained(big.BASES[self.net.base]).eval(); self.ctc = full.lm_head; self.net.body = full.base_model
-        self.net.body.feature_extractor = Filters(self.net.body.feature_extractor)
+            self.net.body.feature_extractor = Filters(self.net.body.feature_extractor)      # big.load has already done this for the shorter network
 
     def run(self, audio24, noise, letters):
         """-> log probabilities of phonemes [B, F, P] and of letters [B, F, letters] (or None), every 20 ms"""
