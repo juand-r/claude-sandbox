@@ -1,0 +1,15 @@
+{"plans": "p_main/plans_00.json", "n": 100, "stage": "best accidents of babbling", "hours": 0, "minutes": 0, "wer": 1.08, "low": 1.046, "high": 1.1201, "label": ""}
+{"plans": "p_main/plans_01.json", "n": 100, "stage": "accidents that work twice", "hours": 0, "minutes": 0, "wer": 0.9733, "low": 0.9087, "high": 1.0379, "label": ""}
+{"plans": "p_talk/plans_02.json", "n": 100, "stage": "talk: syllables", "hours": 3.32, "minutes": 5.2, "wer": 0.7801, "low": 0.713, "high": 0.8464, "label": ""}
+{"plans": "p_talk/plans_03.json", "n": 100, "stage": "talk: syllables", "hours": 6.35, "minutes": 10.3, "wer": 0.6624, "low": 0.6051, "high": 0.7171, "label": ""}
+{"plans": "p_talk/plans_04.json", "n": 100, "stage": "talk: syllables", "hours": 8.29, "minutes": 14.1, "wer": 0.6615, "low": 0.5982, "high": 0.7245, "label": ""}
+{"plans": "p_sent/plans_05.json", "n": 100, "stage": "talk: sentences", "hours": 13.51, "minutes": 23.3, "wer": 0.4287, "low": 0.3705, "high": 0.4855, "label": ""}
+{"plans": "p_sent/plans_06.json", "n": 100, "stage": "talk: sentences", "hours": 18.73, "minutes": 32.6, "wer": 0.287, "low": 0.2394, "high": 0.336, "label": ""}
+{"plans": "p_sent/plans_07.json", "n": 100, "stage": "talk: sentences", "hours": 23.72, "minutes": 41.7, "wer": 0.2493, "low": 0.2019, "high": 0.2984, "label": ""}
+{"plans": "p_sent/plans_08.json", "n": 100, "stage": "talk: sentences", "hours": 29.31, "minutes": 50.8, "wer": 0.2466, "low": 0.2016, "high": 0.2919, "label": ""}
+{"plans": "p_sent2/plans_09.json", "n": 100, "stage": "talk: sentences", "hours": 37.74, "minutes": 60.9, "wer": 0.2079, "low": 0.1674, "high": 0.2495, "label": ""}
+{"plans": "p_sent2/plans_10.json", "n": 100, "stage": "talk: sentences", "hours": 44.7, "minutes": 70.9, "wer": 0.1702, "low": 0.1303, "high": 0.2126, "label": ""}
+{"plans": "p_sent2/plans_11.json", "n": 100, "stage": "talk: sentences", "hours": 52.04, "minutes": 81.0, "wer": 0.1582, "low": 0.1219, "high": 0.1987, "label": ""}
+{"plans": "p_sent2/plans_12.json", "n": 100, "stage": "talk: sentences", "hours": 59.56, "minutes": 91.0, "wer": 0.1444, "low": 0.1117, "high": 0.1815, "label": ""}
+{"plans": "p_sent2/plans_13.json", "n": 100, "stage": "talk: sentences", "hours": 66.67, "minutes": 101.1, "wer": 0.1472, "low": 0.115, "high": 0.1809, "label": ""}
+{"plans": "p_sent2/plans_14.json", "n": 100, "stage": "talk: sentences", "hours": 74.08, "minutes": 110.9, "wer": 0.1389, "low": 0.1054, "high": 0.1757, "label": ""}

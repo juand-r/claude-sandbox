@@ -1,0 +1,109 @@
+"""An inner model: the mouth learns to predict how its own movements will sound, and then practises in its imagination.
+
+Practice aloud (talk.py) sees only whether one variation was better than another. The inner model is a network that turns movements into the sound
+spectrum that the small listener hears. It learns from the mouth's own sounds. Because the model and the listener are both networks, one can compute
+in which direction every plan has to move to be understood better, for many imagined sentences at once. This is the "distal teacher" of Jordan and Rumelhart (1992).
+No sound of the final voice comes from this network: it only gives advice, and the advice is tested aloud, with the real physics.
+
+usage: inner.py listen PLANS.json OUT_DIR MINUTES SEED [sigma=0.02,0.25 body=adult]     speak varied sentences, keep movements and spectra (one core)
+       inner.py learn DIR[,DIR] MODEL.pt MINUTES THREADS [from=MODEL.pt width=384]     learn to predict the spectra
+       inner.py imagine MODEL.pt LISTENER.pt[,LISTENER.pt] PLANS.json OUT.json MINUTES THREADS [rate=0.003 batch=32 pull=0.02 bend=16]     practise in the imagination"""
+import glob, json, math, os, sys, time
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + "/../speak"]
+import numpy as np, torch, torch.nn as nn
+import motor as m, talk
+from ears import logmel, to16k, NMEL
+from motor import v
+
+SIDE = 32                                      # frames of 5 ms added on both sides of an utterance; the network looks 160 ms to each side
+QUIET = math.log(1e-8)                         # the lowest value of logmel
+CENTRE = np.array([.5] * 12 + [0, 0], np.float32); SCALE = np.array([2.] * 12 + [1.5, .12], np.float32)
+option = lambda a: dict(x.split("=") for x in a)
+
+
+def features(c):
+    """Controls [..., NCTL] -> network input: positions around 0, pitch as a logarithm, pressure"""
+    c = np.array(c, np.float32); c[..., v.IDX["F0"]] = np.log(np.maximum(c[..., v.IDX["F0"]], 40) / 120); return ((c - CENTRE) * SCALE).astype(np.float32)
+
+
+def listen(plans, out, minutes, seed, *opt):
+    """Sentences in the learned rhythm, each spoken 16 times with every sound varied, as in talk.py but with small and large variations"""
+    o = option(opt); lo, hi = map(float, o.get("sigma", "0.02,0.25").split(",")); r = np.random.default_rng(int(seed)); pl = m.Plans.load(plans); anat, tone = m.body(o.get("body", "adult")); os.makedirs(out, exist_ok=True); torch.set_num_threads(1)
+    from contexts import Material
+    talk._S.update(m=m, mat=Material(), body=(anat, tone)); L = [np.eye(m.size(q)) for q in range(2 * m.P)]; used = [q for q in range(1, 2 * m.P) if q != m.P and len(talk._S["mat"].exact[q]) >= 20]; t0 = time.time(); X, Y, N, k = [], [], [], 0
+
+    def write():
+        nonlocal X, Y, N, k
+        np.save(f"{out}/{seed}_{k}_x.npy", np.concatenate(X).astype(np.float16)); np.save(f"{out}/{seed}_{k}_y.npy", np.concatenate(Y).astype(np.float16)); np.save(f"{out}/{seed}_{k}_n.npy", np.array(N)); print(f"[{(time.time() - t0) / 60:.1f} min] part {k}: {sum(map(len, Y)) / 360000:.2f} h", flush=True); X, Y, N = [], [], []; k += 1
+    while time.time() - t0 < 60 * float(minutes):
+        q = int(r.choice(used)); sigma = lo * (hi / lo) ** r.uniform()
+        if r.uniform() < .75: ph, bo, f0, *_ = talk.own(r, m, q)
+        else: ph, bo, *_ = talk.sentence(r, m, q, 1.15); t = np.linspace(0, 1, int(np.ceil(bo[-1] * v.FPS))); f0 = tone * r.uniform(85, 150) * np.exp(-.25 * t)
+        ix, T, W, D, Z, _ = talk.vary(m, pl, L, ph, bo, sigma, r); fade = pl.F * np.exp(.15 * r.normal(size=(16, m.NA))); c = m.controls_from(T, W, D, ph, bo, f0, r.uniform(*talk.LUNGS), fade)
+        y = v.synth(c, anat, seeds=r.integers(1, 1 << 30, 16)); F = c.shape[1] // 2; S = logmel(to16k(y))[:, :, :F].transpose(1, 2).numpy()
+        for a, b in zip(features(c[:, :2 * F]), S): X.append(a); Y.append(b); N.append(F)                                  # one frame of sound for two frames of movement
+        if sum(map(len, Y)) > 360000: write()
+    if Y: write()
+
+
+class Block(nn.Module):
+    def __init__(self, c, d):
+        super().__init__(); self.b1, self.c1, self.b2, self.c2 = nn.BatchNorm1d(c), nn.Conv1d(c, c, 3, padding=d, dilation=d), nn.BatchNorm1d(c), nn.Conv1d(c, c, 1)
+
+    def forward(self, x): return x + self.c2(torch.relu(self.b2(self.c1(torch.relu(self.b1(x))))))
+
+
+class Inner(nn.Module):
+    """Movements [B, NCTL, 2F] at 200 a second -> log-mel spectrum [B, NMEL, F] at 100 a second"""
+    def __init__(self, c=384, dil=(1, 2, 1, 2, 1, 4, 1, 2)):
+        super().__init__(); self.width = c; self.front = nn.Sequential(nn.Conv1d(v.NCTL, 256, 1), nn.ReLU(), nn.Conv1d(256, 256, 1), nn.ReLU(), nn.Conv1d(256, c, 6, stride=2, padding=2)); self.body = nn.Sequential(*[Block(c, d) for d in dil]); self.out = nn.Sequential(nn.BatchNorm1d(c), nn.ReLU(), nn.Conv1d(c, NMEL, 1))
+        nn.init.constant_(self.out[2].bias, -8.)
+
+    def forward(self, x): return self.out(self.body(self.front(x)))
+
+
+def loudness(y):
+    """The level of the loud frames, per band, as in hear.Ear: y [B, NMEL, F] -> [B, 1, 1]"""
+    e = torch.logsumexp(y, 1); return (e.topk(max(1, e.shape[1] // 5), 1).values.mean(1) - math.log(NMEL))[:, None, None]
+
+
+class Heap:
+    """All kept utterances; crops are drawn at random, and the silence around an utterance belongs to it"""
+    def __init__(self, dirs, last=None):
+        P = [f[:-6] for d in dirs.split(",") for f in sorted(glob.glob(d + "/*_x.npy"))]; self.X, self.Y = [np.load(p + "_x.npy", mmap_mode="r") for p in P], [np.load(p + "_y.npy", mmap_mode="r") for p in P]; self.U = []
+        for k, p in enumerate(P): n = np.load(p + "_n.npy"); e = np.cumsum(n); self.U += [(k, int(b - a), int(a)) for a, b in zip(n, e)]
+        self.U = np.array(self.U); g = np.arange(len(self.U)) // 16 % 40 == 0; self.test, self.train = np.where(g)[0], np.where(~g)[0]                                      # every fortieth sentence is kept for testing
+        print(f"{len(self.U)} utterances, {sum(map(len, self.Y)) / 360000:.1f} h", flush=True)
+
+    def one(self, u, T, r):
+        k, a, F = self.U[u]; H = SIDE // 2; s = int(r.integers(-H, max(1, F + H - T + 1))); i = np.clip(np.arange(2 * s, 2 * (s + T)), 0, 2 * F - 1); x = self.X[k][2 * a + i[0]:2 * a + i[-1] + 1][i - i[0]]; y = np.full((T, NMEL), QUIET, np.float32); lo, hi = max(0, s), min(F, s + T); y[lo - s:hi - s] = self.Y[k][a + lo:a + hi]; return x, y
+
+    def batch(self, ids, T, r): q = [self.one(u, T, r) for u in ids]; return tuple(torch.from_numpy(np.stack(z).astype(np.float32)).transpose(1, 2) for z in zip(*q))
+
+
+def misfit(p, y):
+    """Mean error of the spectrum in units of 10 dB, where the listener could hear it: 36 dB below the voice the room is louder; the edges of a crop are not judged"""
+    fl = loudness(y) - 36 * .2303; e = (torch.logaddexp(p, fl) - torch.logaddexp(y, fl))[:, :, SIDE // 2:-SIDE // 2] / 2.303; return e.abs().mean(), e
+
+
+def learn(dirs, path, minutes, threads, *opt):
+    o = option(opt); torch.set_num_threads(int(threads)); H = Heap(dirs); net = Inner(int(o.get("width", 384))); r = np.random.default_rng(int(time.time()) % 99991); minutes = float(minutes); top = 2e-3
+    if "from" in o: d = torch.load(o["from"], weights_only=False); net = Inner(d["width"]); net.load_state_dict(d["state"]); top = 7e-4
+    print(sum(p.numel() for p in net.parameters()), "weights", flush=True); adam = torch.optim.AdamW(net.parameters(), top, weight_decay=.01); rt = np.random.default_rng(0); test = [H.batch(rt.choice(H.test, 64), 160, rt) for _ in range(6)]; t0 = time.time(); step, run = 0, 0.
+
+    def check():
+        net.eval(); E = []
+        with torch.no_grad(), torch.autocast("cpu", dtype=torch.bfloat16): E = [misfit(net(x).float(), y)[1] for x, y in test]
+        net.train(); e = torch.cat(E); return 10 * e.abs().mean().item(), 1 - (e ** 2).mean().item() / spread
+    Q = torch.cat([torch.logaddexp(y, loudness(y) - 36 * .2303)[:, :, SIDE // 2:-SIDE // 2] / 2.303 for _, y in test]); spread = Q.var(0).mean().item()
+    while (fr := (time.time() - t0) / 60 / minutes) < 1:
+        for g in adam.param_groups: g["lr"] = top * min(1, (step + 1) / 200) * .5 * (1 + math.cos(math.pi * fr)) + 1e-6
+        x, y = H.batch(r.choice(H.train, 48), 160, r)
+        with torch.autocast("cpu", dtype=torch.bfloat16): p = net(x)
+        l, _ = misfit(p.float(), y); adam.zero_grad(); l.backward(); nn.utils.clip_grad_norm_(net.parameters(), 1.); adam.step(); run = .98 * run + .02 * l.item(); step += 1
+        if step % 200 == 0: e, c = check(); print(f"[{(time.time() - t0) / 60:.1f} min] step {step}, {step * 48 * 160 / 360000:.1f} h, training error {10 * run / (1 - .98 ** step):.2f} dB; new sentences {e:.2f} dB, {100 * c:.1f}% of the variance explained", flush=True); torch.save(dict(state=net.state_dict(), width=net.width), path)
+    torch.save(dict(state=net.state_dict(), width=net.width), path)
+
+
+if __name__ == "__main__":
+    dict(listen=listen, learn=learn, imagine=lambda *a: __import__("imagine").main(*a))[sys.argv[1]](*sys.argv[2:])

@@ -183,3 +183,25 @@ For one sound in one sentence, the spread (variance) of its verdict over the 15 
 So chance hardly matters, and larger variations would not make the lessons clearer. A sound's best variation in one sentence is often not the best one in another (correlations -0.29 to 0.73
 for four sounds), which is why many different sentences are needed. On the made-up problem, taking only 0.4 of the recommended step gave better plans in the long run
 (verdict -0.96 instead of -1.12 after 24,000 utterances); 0.2 and 0.1 were equal to 0.4. The long run uses 0.4.
+
+## Voice settings (05:30 to 05:45)
+UTMOS22 is a network trained to predict what people would answer when asked how natural a voice sounds (1 to 5). I use it only to choose settings. Human recordings get 4.2, eSpeak 1.9.
+The mouth, 16 development sentences: 3.43 at 118 Hz and 8 cm of water. Lower pitch and more breath help: 3.64 at 104 Hz and 10 cm. Speed and liveliness of the melody make no difference.
+Twenty changes of the folds, the walls, the noise and the larynx tube change it by at most 0.02 upward, so they stay as they were.
+Moonshine understands both settings equally well (0.142 and 0.139 on 100 sentences). From now on practice covers 88 to 132 Hz and 7.5 to 11 cm.
+
+## Where it stands after two hours of practice (05:55)
+Moonshine, 100 development sentences, learned rhythm. Human recordings of the same sentences: 4.8% of the words wrong, 73% of the sentences fully right. The mouth: 13.9% and 47%.
+Part of the human errors are spellings ("mister" / "mr", "honor" / "her"). `evaluate/results/curve.jsonl` has every stage: 97% wrong with the best accidents, 66% after 14 minutes of
+syllables, 25% after 27 minutes of sentences, 14% after 97 minutes.
+
+## The long run, first look (05:37 to 06:12)
+Counted by the momentary plans in the log, the long run did not seem to improve. The saved averages did: `evaluate/compare.py` compares plans sound by sound on the same sentences, which is far more
+precise than counting words. 15 minutes of practice in the learned rhythm gave +0.025 +- 0.006 log units per sound (probability 0.748 to 0.767). Averages over several saved plans are not better.
+The momentary plans are worse than their average (about 0.57 against 0.77 in another measure of the same thing), because every update carries chance with it.
+
+## An inner model (started 06:04)
+Practice aloud is slow because a verdict only says "better" or "worse", and because a sound's best movement differs from sentence to sentence. Jordan and Rumelhart (1992) proposed a way around this for exactly
+this problem: learn a model of one's own body first, and use it to compute in which direction to move. `learn/inner.py` records the mouth's own varied speech, trains a network that predicts the
+spectrum from the movements, and `learn/imagine.py` then improves the plans on imagined sentences by gradient descent through this network and the small listener.
+The network never makes a sound that anybody hears. Every result is tested aloud with the real physics. The long run was stopped after 34 minutes to make room for this.
