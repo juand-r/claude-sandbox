@@ -1,13 +1,14 @@
 // Skates in the running game, by keys, and looks at it: node tests/skate.page.mjs [directory for pictures] [size] [tier]
-// Needs a city in web/data or the stand-in.  As long as the hero's model is not there, an upright box stands for him (here, not in the game).
+// Needs a city in web/data, or DATA_DIR with a street made by pipeline/test_street.py; START=x,z,yaw says where he begins.
+// As long as the hero's model is not there, an upright box stands for him (here, not in the game).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { open } from '../tools/shot.mjs';
 import { goodPlayer } from './skate_robot.mjs';
 
-const [dir, size = '320x180', tier = 'low'] = process.argv.slice(2), seconds = +(process.env.SECONDS ?? 60);
-const g = await open({ size, tier, quiet: true });
+const [dir, size = '320x180', tier = 'low'] = process.argv.slice(2), seconds = +(process.env.SECONDS ?? 60), start = (process.env.START ?? '1090,-420,1').split(',').map(Number);
+const g = await open({ size, tier, quiet: true, query: `parts=${process.env.PARTS ?? 'City,Solid,Models,Edges,Probe,Lights,Skate,Chase'}` });      // the parts that skating needs: starts sooner
 if (dir) fs.mkdirSync(dir, { recursive: true });
 
 // Lives in the page: the box, one step of the game without drawing, and the robot of the other tests.
@@ -56,7 +57,7 @@ try {
     console.log(name, r.state, r.pos.join(' '), r.speed + ' m/s', 'view ' + r.fov);
   };
   // the city around the start is loaded, then a robot plays; a picture whenever it comes into a state that has none yet
-  await g.page.evaluate(async () => { const G = window.game; G.mode = 'play'; G.skate.place(1090, -420, 1); await G.pose({ frames: 1 }); window.stage.play = window.stage.player(3); });
+  await g.page.evaluate(async (at) => { const G = window.game; G.mode = 'play'; G.skate.place(...at); await G.pose({ frames: 1 }); window.stage.play = window.stage.player(3); }, start);
   const want = { ride: 1.5, air: 0.35, wall: 0.4, grind: 0.5, manual: 0.5, bail: 0.4 }, have = {};
   for (let done = 0; done < seconds;) {
     const r = await g.page.evaluate(({ want, have }) => { const S = window.stage, G = window.game; let n = 0; for (; n < 600; n++) { S.step(S.play); const k = G.skate; if (want[k.state] !== undefined && !have[k.state] && k.t > want[k.state]) { n++; break; } } return { n, state: G.skate.state, t: G.skate.t }; }, { want, have });

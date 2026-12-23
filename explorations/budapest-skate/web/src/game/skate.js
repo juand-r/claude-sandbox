@@ -51,7 +51,7 @@ export class Skate {
     this.trip = { from: [0, 0, 0], to: [0, 0, 0], a: 0, time: 1 }; this.good = [0, 0];
     this.soft = [0, 0, 0]; this.eye = [0, 0, 0]; this.here = [0, 0, 0]; this.pass = [{ from: 0, least: 9, now: 9 }, { from: 0, least: 9, now: 9 }]; this.missAt = -9;
     this.beside = (x, y, z, depth) => { if (Math.abs(y) > 0.5 || Math.abs(x * Math.sin(this.a) - z * Math.cos(this.a)) > 0.6) return; const q = this.pass[x * Math.cos(this.a) + z * Math.sin(this.a) > 0 ? 0 : 1]; q.now = Math.min(q.now, NEAR - depth); };   // left or right of his way, not in front of him
-    this.time = 0; this.side = 1; this.tilt = 0;
+    this.time = 0; this.side = 1; this.border = 1; this.tilt = 0;
     this.was = new Float64Array(F.count); this.now = new Float64Array(F.count);
     this.player = { pos: [0, 0, 0], vel: [0, 0, 0], heading: 0, facing: 0, up: [0, 1, 0], ahead: [0, 0, -1], lean: 0, crouch: 0, state: 'ride', glide: 0, stride: { phase: 0, strength: 0 }, spin: 0, flip: 0, trick: null, grind: null, surf: 0,
       airTime: 0, height: 0, slide: 0, brake: 0, breath: 1, rough: 0, speed: 0 };

@@ -50,6 +50,7 @@ export function ride(k, dt) {
   if (!body.floor(p[0], p[2], Math.max(y0, p[1]) + BODY.step)) { hole(k, x0, y0, z0, hx, hz, dt); return; }
   contact(k, rise, dt);
   if (k.state !== 'ride' && k.state !== 'manual') return;
+  if (Math.hypot(p[0] - x0, p[2] - z0) < 0.5 * flat * dt) k.s *= Math.exp(-12 * dt);          // held by something, whatever it is: speed without a way would shoot him off later
 
   // ---- the body ----
   if (k.reverse && k.t > 0.35 && k.simple) k.reverse = false;
@@ -176,17 +177,17 @@ function kerb(k, hx, rise, hz, flat) {
   v[0] = hx * flat; v[2] = hz * flat; v[1] = (h + 0.12) / time + 0.5 * FEEL.rise * time; k.leave(); k.jumped = true; k.cut = false; k.cutOff = true; k.vault = true; k.g.emit('jump', { power: 0.4 });
 }
 
-// Nothing below him: a house without its wall, the end of the city, or a tile that is still on its way.
+// Nothing below him: a house without its wall, the end of the city, or a tile that is still on its way.  He goes on along the border, if that is possible.
 function hole(k, x0, y0, z0, hx, hz, dt) {
-  const { p, body } = k, G = body.ground, x = p[0], z = p[2], y = y0 + BODY.step;
-  // along the border, if that is possible
-  const turn = Math.abs(hx) > Math.abs(hz);
-  for (let i = 0; i < 2; i++) {
-    const keepX = turn === (i === 0); p[0] = keepX ? x : x0; p[2] = keepX ? z0 : z;
-    if (body.under(p[0], p[2], y) && Math.abs(G.y - y0) < 0.6) { const dx = p[0] - x0, dz = p[2] - z0, l = Math.hypot(dx, dz); k.snap(p[0], G.y, p[2]); if (l > 1e-4) { k.a = Math.atan2(dx, -dz); k.s = l / dt; } else k.s = 0; k.w = 0; return; }
+  const { p, body } = k, G = body.ground, x = p[0], z = p[2], y = y0 + BODY.step, l = Math.hypot(x - x0, z - z0), there = k.g.solid.ready(x, z);
+  if (there) for (let i = 0; i < ASIDE.length * 2; i++) {
+    const side = i & 1 ? -k.border : k.border, a = ASIDE[i >> 1] * side, c = Math.cos(a), s = Math.sin(a), dx = hx * c - hz * s, dz = hz * c + hx * s;
+    p[0] = x0 + dx * l * c; p[2] = z0 + dz * l * c;
+    if (body.floor(p[0], p[2], y) && Math.abs(G.y - y0) < 0.6) { k.border = side; k.snap(p[0], G.y, p[2]); k.a = Math.atan2(dx, -dz); k.s = Math.min(k.s, 1.05 * l / dt) * c; k.w = 0; return; }
   }
-  p[0] = x0; p[1] = y0; p[2] = z0; if (k.g.solid.ready(x, z)) { k.s = 0; k.w = 0; }
+  p[0] = x0; p[1] = y0; p[2] = z0; if (there) { k.s = 0; k.w = 0; }
 }
+const ASIDE = [0.05, 0.2, 0.5, 1, 1.5];                            // radians to either side
 
 // ---- something in the way --------------------------------------------------------------------------------------------
 // True when he has left the ground because of it.
