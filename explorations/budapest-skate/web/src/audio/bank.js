@@ -1,8 +1,12 @@
 // The bank of computed sounds.  A worker fills it in the order of the list; the main thread only copies finished samples into buffers.
 import { SKATE } from './recipes_skate.js';
+import { GAME } from './recipes_game.js';
+import { CITY } from './recipes_city.js';
+import { BIRDS } from './recipes_birds.js';
+import { MUSIC } from './recipes_music.js';
 import { rng, hash } from '../core/math.js';
 
-export const RECIPES = { ...SKATE };
+export const RECIPES = { ...SKATE, ...GAME, ...CITY, ...BIRDS, ...MUSIC };        // in the order in which they are needed
 
 // The same name always gives the same sound.
 export function compute(name) {

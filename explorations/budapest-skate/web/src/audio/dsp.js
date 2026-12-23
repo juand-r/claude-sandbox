@@ -110,14 +110,15 @@ export function burst(out, rate, at, rise, fall, amp, filters, r) {
 }
 
 // Tone whose pitch and strength follow points [seconds, Hz] and [seconds, 0..1]; harmonics: strength of the overtones.
+// The corners of both lines are rounded: throats and motors do not jump.
 export function glide(out, rate, at, pitch, loud, harmonics = [1], amp = 1, vibrato = null) {
-  const i0 = Math.round(at * rate), T = pitch[pitch.length - 1][0], n = Math.floor(T * rate); let p = 0;
+  const i0 = Math.round(at * rate), T = pitch[pitch.length - 1][0], n = Math.floor(T * rate), k = 1 - Math.exp(-1 / (Math.min(0.012, T / 14) * rate)); let p = 0, f0 = curveAt(pitch, 0), a = curveAt(loud, 0) * amp;
   for (let i = 0; i < n; i++) {
-    const t = i / rate; let f = curveAt(pitch, t); if (vibrato) f *= 1 + vibrato[1] * Math.sin(TAU * vibrato[0] * t);
+    const t = i / rate, close = Math.min(1, (n - i) / (0.0015 * rate)); f0 += k * (curveAt(pitch, t) - f0); a += k * (curveAt(loud, t) * amp - a);
+    const f = vibrato ? f0 * (1 + vibrato[1] * Math.sin(TAU * vibrato[0] * t)) : f0;
     p += TAU * f / rate; if (i0 + i >= out.length) break; if (i0 + i < 0) continue;
-    const a = curveAt(loud, t) * amp; if (a <= 0) continue;
     let y = 0; for (let h = 0; h < harmonics.length; h++) if (harmonics[h] && f * (h + 1) < rate * 0.46) y += harmonics[h] * Math.sin(p * (h + 1));
-    out[i0 + i] += y * a;
+    out[i0 + i] += y * a * close;
   }
 }
 

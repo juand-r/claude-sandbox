@@ -6,9 +6,13 @@
 // Nothing here ever jumps: every value moves to its target within a few hundredths of a second (Knob).
 import { dB, clamp, lerp } from './dsp.js';
 import { rng } from '../core/math.js';
+import { LOOP_LUFS } from './recipes_skate.js';
 
-export const BUSES = ['effects', 'city', 'music'];
+export const BUSES = ['effects', 'city', 'music'];                 // the interface has its own bus, which follows the volume of the effects
 const LIMIT = { threshold: -10, knee: 6, ratio: 20, attack: 0.002, release: 0.16 }, CEILING = dB(-1.3), DRIVE = 7.5;   // dB
+
+// Gain in dB that makes a loop of the bank come out at a loudness in LUFS (while the limiter rests).
+export const lufs = (target) => target - LOOP_LUFS - DRIVE;
 
 // A parameter that glides.  Setting the same value again costs nothing, so it can be called every frame.
 export class Knob {
@@ -32,16 +36,38 @@ export class Mixer {
     this.sum.connect(this.master).connect(this.gate).connect(drive).connect(comp).connect(trim).connect(clip).connect(ctx.destination);
     this.limiter = comp;
     this.bus = {}; this.volume = {};
-    this.echoIn = g(); this.echo = ctx.createConvolver(); this.echo.normalize = false; this.echo.buffer = street(ctx); this.echoOut = g(0);
-    this.echoIn.connect(this.echo).connect(this.echoOut).connect(this.sum);
-    for (const name of BUSES) {
+    this.echoIn = g(); this.echoes = [street, hall].map((make) => {
+      const c = ctx.createConvolver(), out = g(0); c.normalize = false; c.buffer = make(ctx); c.connect(out).connect(this.sum); return { c, k: new Knob(ctx, out.gain, 0, 0.25), on: false };
+    });
+    for (const name of [...BUSES, 'ui']) {
       const b = this.bus[name] = { in: g(), send: g() };
-      b.in.connect(this.sum); b.send.connect(this.echoIn); b.k = [new Knob(ctx, b.in.gain, 1, 0.05), new Knob(ctx, b.send.gain, 1, 0.05)];
+      b.send.connect(this.echoIn); b.k = [new Knob(ctx, b.in.gain, 1, 0.05), new Knob(ctx, b.send.gain, 1, 0.05)];
+      if (name !== 'city') b.in.connect(this.sum);
     }
-    this.k = { master: new Knob(ctx, this.master.gain, 1, 0.05), gate: new Knob(ctx, this.gate.gain, 0, 0.03), echo: new Knob(ctx, this.echoOut.gain, 0, 0.25) };
+    // the city goes through two filters: where the world is still a drawing one hears a thin sketch of it
+    const thin = ctx.createBiquadFilter(), dull = ctx.createBiquadFilter(), far = g(); thin.type = 'highpass'; dull.type = 'lowpass'; thin.Q.value = dull.Q.value = -3;
+    this.bus.city.in.connect(thin).connect(dull).connect(far).connect(this.sum);
+    this.world = { thin: new Knob(ctx, thin.frequency, 15, 0.5), dull: new Knob(ctx, dull.frequency, 20000, 0.5), far: new Knob(ctx, far.gain, 1, 0.5) };
+    this.k = { master: new Knob(ctx, this.master.gain, 1, 0.05), gate: new Knob(ctx, this.gate.gain, 0, 0.03) };
   }
 
-  setVolume(name, v) { if (name === 'master') this.k.master.set(v * v); else for (const k of this.bus[name].k) k.set(v * v); }    // squared: feels even on a slider
+  // Echo of the surroundings, both 0..1.  A room that is not heard is taken out of the graph: convolution is the dearest part.
+  room(street, roof) {
+    [dB(-9 + 6 * street) * street * (1 - roof), dB(-3) * roof].forEach((v, i) => {
+      const e = this.echoes[i]; if (v < 0.004) v = 0; e.k.set(v);
+      if (v && !e.on) { this.echoIn.connect(e.c); e.on = true; e.quiet = 0; } else if (!v && e.on && (e.quiet += 1) > 240) { this.echoIn.disconnect(e.c); e.on = false; }
+      if (v) e.quiet = 0;
+    });
+  }
+
+  setVolume(name, v) {                                             // squared: feels even on a slider
+    if (name === 'master') { this.k.master.set(v * v); return; }
+    this.volume[name] = v * v; this.apply();
+  }
+  hold(still) { if (this.still !== still) { this.still = still; this.apply(); } }        // behind a menu: no effects, the city a little softer
+  apply() { for (const name of [...BUSES, 'ui']) { const v = this.volume[name === 'ui' ? 'effects' : name] ?? 1, s = !this.still ? 1 : name === 'effects' ? 0 : name === 'city' ? 0.4 : 1; for (const k of this.bus[name].k) k.set(v * s); } }
+  // How real the world around is, 0 a drawing .. 1 the city.
+  sketch(real) { this.world.thin.set(lerp(420, 15, real)); this.world.dull.set(2200 * 9 ** real); this.world.far.set(lerp(0.3, 1, real)); }
   open(on, tau = 0.03) { this.k.gate.set(on ? 1 : 0, tau); }
 
   // A buffer of the bank; undefined while it is still being computed.
@@ -51,8 +77,7 @@ export class Mixer {
   play(name, { gain = 0, rate = 1, pan = 0, low = 0, high = 0, bus = 'effects', at = 0, echo = -6, out = null, offset = 0, fade = 0 } = {}) {
     const buffer = this.buffer(name); if (!buffer) return null;
     const { ctx } = this, t = Math.max(ctx.currentTime, at), src = ctx.createBufferSource(), g = ctx.createGain(); let n = src;
-    src.buffer = buffer; src.playbackRate.value = rate; g.gain.value = dB(gain);
-    if (fade) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(dB(gain), t + fade); }
+    src.buffer = buffer; src.playbackRate.value = rate; g.gain.setValueAtTime(fade ? 0 : dB(gain), 0); if (fade) g.gain.linearRampToValueAtTime(dB(gain), t + fade);
     if (low) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = low; f.Q.value = -3; n = n.connect(f); }
     if (high) { const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = high; f.Q.value = -3; n = n.connect(f); }
     n = n.connect(g);
@@ -69,6 +94,10 @@ export class Mixer {
     const { wobble = 0.06, ...o } = options;
     return this.play(`${name}_${k}`, { ...o, rate: (o.rate ?? 1) * (1 + wobble * (this.r() * 2 - 1)), gain: (o.gain ?? 0) + (this.r() * 2 - 1) * 1.5 });
   }
+
+  // Calls fn after some seconds of sound time (which stands still while the tab is hidden).
+  later(seconds, fn) { (this.todo ??= []).push([this.ctx.currentTime + seconds, fn]); }
+  tidy() { if (!this.todo?.length) return; const t = this.ctx.currentTime, due = this.todo.filter((d) => d[0] <= t); if (due.length) { this.todo = this.todo.filter((d) => d[0] > t); for (const [, fn] of due) fn(); } }
 
   // A loop that runs until stop() is called.
   loop(name, { rate = 1, offset = null } = {}) {
@@ -104,17 +133,19 @@ function softClip() {
 }
 
 // The answer of a street between high houses: a few clear reflections from the walls, then a tail that loses its treble first.
-function street(ctx) {
-  const rate = ctx.sampleRate, n = Math.round(1.25 * rate), b = ctx.createBuffer(2, n, rate), r = rng(1896);
+const street = (ctx) => answer(ctx, 1896, 1.25, [1.25, 0.95, 0.38], 0.011, 9);
+// The answer of a hall, an arcade or the underside of a bridge: longer and denser.
+const hall = (ctx) => answer(ctx, 1884, 2.3, [2.6, 2.1, 0.9], 0.0045, 14);
+function answer(ctx, seed, seconds, [low, middle, high], step, count) {
+  const rate = ctx.sampleRate, n = Math.round(seconds * rate), b = ctx.createBuffer(2, n, rate), r = rng(seed);
   for (let c = 0; c < 2; c++) {
-    const x = b.getChannelData(c); let lo = 0, mid = 0;
-    const k1 = 1 - Math.exp(-2 * Math.PI * 420 / rate), k2 = 1 - Math.exp(-2 * Math.PI * 2600 / rate);
+    const x = b.getChannelData(c); let lo = 0, mid = 0, eLow = 1, eMid = 1, eHigh = 1;
+    const k1 = 1 - Math.exp(-2 * Math.PI * 420 / rate), k2 = 1 - Math.exp(-2 * Math.PI * 2600 / rate), dLow = Math.exp(-6.9 / (low * rate)), dMid = Math.exp(-6.9 / (middle * rate)), dHigh = Math.exp(-6.9 / (high * rate));
     for (let i = 0; i < n; i++) {
-      const t = i / rate, w = 2 * r() - 1; lo += k1 * (w - lo); mid += k2 * (w - mid);
-      const build = Math.min(1, Math.max(0, (t - 0.012) / 0.05));
-      x[i] = build * (lo * 1.6 * Math.exp(-6.9 * t / 1.25) + (mid - lo) * Math.exp(-6.9 * t / 0.95) + (w - mid) * 0.5 * Math.exp(-6.9 * t / 0.38));
+      const w = 2 * r() - 1; lo += k1 * (w - lo); mid += k2 * (w - mid); eLow *= dLow; eMid *= dMid; eHigh *= dHigh;
+      x[i] = Math.min(1, Math.max(0, (i / rate - 0.012) / 0.05)) * (lo * 1.6 * eLow + (mid - lo) * eMid + (w - mid) * 0.5 * eHigh);
     }
-    for (let k = 0; k < 9; k++) { const t = 0.017 + 0.011 * k * (1 + 0.5 * r()) + 0.004 * c * r(), a = 1.6 * 0.72 ** k * (r() < 0.5 ? -1 : 1), i0 = Math.round(t * rate); for (let i = 0; i < 24; i++) x[i0 + i] += a * Math.exp(-i / 5) * (1 - 0.25 * i / 5); }
+    for (let k = 0; k < count; k++) { const t = 0.017 + step * k * (1 + 0.5 * r()) + 0.004 * c * r(), a = 1.6 * 0.72 ** (k * step / 0.011) * (r() < 0.5 ? -1 : 1), i0 = Math.round(t * rate); for (let i = 0; i < 24; i++) x[i0 + i] += a * Math.exp(-i / 5) * (1 - 0.25 * i / 5); }
     let e = 0; for (const v of x) e += v * v; const g = 1 / Math.sqrt(e); for (let i = 0; i < n; i++) x[i] *= g * Math.min(1, (n - i) / (0.02 * rate));
   }
   return b;
@@ -133,6 +164,7 @@ export class Spot {
   }
 
   place(pos, ear, dt) {
+    this.pos = pos;
     const dx = pos[0] - ear.pos[0], dy = pos[1] - ear.pos[1], dz = pos[2] - ear.pos[2], d = this.distance = Math.hypot(dx, dy, dz) || 0.001;
     this.hidden += (this.block - this.hidden) * (this.first ? 1 : 1 - Math.exp(-dt * 3));
     const side = (dx * ear.right[0] + dy * ear.right[1] + dz * ear.right[2]) / d, front = (dx * ear.forward[0] + dy * ear.forward[1] + dz * ear.forward[2]) / d;
