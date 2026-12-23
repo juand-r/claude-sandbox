@@ -53,7 +53,7 @@ def _decks():
 @lru_cache(maxsize=1)
 def _terrain():
     import packlib
-    return packlib.Terrain()
+    return packlib.Terrain(pads=False)                             # as measured, without what this or other models level
 
 
 def axes(front):

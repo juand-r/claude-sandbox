@@ -5,11 +5,13 @@ Coordinates in region files: x and z in units of 2 cm from the centre of the reg
 
 BUDAPEST_BUILD in the environment replaces the BUILD directory (used for tests with a small stand-in city).
 """
+import json
 import os
 import pickle
 from pathlib import Path
 
 import numpy as np
+import shapely
 
 import common
 
@@ -37,13 +39,33 @@ def load(name):
         return pickle.load(f)
 
 
-class Terrain:
-    """Bilinear height of the bare ground, metres above sea level."""
-    E0, N0, STEP = -11264.0, -10240.0, 8.0
+def landmark_ground(what):
+    """What the landmark models ask of the ground (docs/LANDMARK_KIT.md): "cut" -> [polygon], "pads" -> [(polygon, altitude)]."""
+    out = []
+    for f in sorted((common.DATA / "landmarks").glob("*.json")):
+        if f.stem != "index":
+            for x in json.loads(f.read_text()).get(what, []):
+                out.append(shapely.Polygon(x) if what == "cut" else (shapely.Polygon(x[0]), float(x[1])))
+    return out
 
-    def __init__(self):
+
+class Terrain:
+    """Bilinear height of the bare ground, metres above sea level, with the levelled places of the landmarks (pads)."""
+    E0, N0, STEP = -11264.0, -10240.0, 8.0
+    SLOPE = 3.0                                                    # metres in which the ground beside a pad returns to the terrain
+
+    def __init__(self, pads=True):
         d = np.load(BUILD / "terrain.npz")
         self.h, self.water = d["h"], d["water"]
+        self.pads = landmark_ground("pads") if pads else []
+        if self.pads:
+            self._pad = np.array([p for p, _ in self.pads], object)
+            self._tree = shapely.STRtree(self._pad)
+            self._mask = np.zeros(self.h.shape, bool)              # cells of the grid that come near a pad
+            for p in self._pad:
+                e0, n0, e1, n1 = p.bounds
+                i0, j0, i1, j1 = (int((v + s * self.SLOPE - o) // self.STEP) for v, o, s in ((e0, self.E0, -1), (n0, self.N0, -1), (e1, self.E0, 1), (n1, self.N0, 1)))
+                self._mask[max(j0, 0):j1 + 1, max(i0, 0):i1 + 1] = True
 
     def _sample(self, a, e, n):
         ny, nx = a.shape
@@ -54,7 +76,29 @@ class Terrain:
         return (a[j, i] * (1 - fx) + a[j, i + 1] * fx) * (1 - fy) + (a[j + 1, i] * (1 - fx) + a[j + 1, i + 1] * fx) * fy
 
     def height(self, e, n):
-        return self._sample(self.h, e, n)
+        h = self._sample(self.h, e, n)
+        if not self.pads:
+            return h
+        e, n, h = np.broadcast_arrays(np.asarray(e, float), np.asarray(n, float), h)
+        flat, ef, nf = np.array(h, float).ravel(), e.ravel(), n.ravel()
+        near = np.flatnonzero(self._mask[np.clip(((nf - self.N0) / self.STEP).astype(int), 0, self.h.shape[0] - 1), np.clip(((ef - self.E0) / self.STEP).astype(int), 0, self.h.shape[1] - 1)])
+        if len(near):
+            pts = shapely.points(ef[near], nf[near])
+            a, b = self._tree.query(pts, predicate="dwithin", distance=self.SLOPE)
+            w = 1 - shapely.distance(pts[a], self._pad[b]) / self.SLOPE
+            for k in np.argsort(b, kind="stable"):
+                i = near[a[k]]
+                flat[i] += (self.pads[b[k]][1] - flat[i]) * w[k]
+        return flat.reshape(h.shape) if h.shape else flat[0]
+
+    def water_level(self, e, n):
+        """Altitude of the nearest water surface within 40 m, else NaN."""
+        if not hasattr(self, "_level"):
+            import scipy.ndimage as nd
+            wet = np.isfinite(self.water)
+            dist, idx = nd.distance_transform_edt(~wet, return_indices=True)
+            self._level = np.where(dist < 5, self.water[tuple(idx)], np.nan)
+        return self._sample(self._level, e, n)
 
     def normal(self, e, n, d=8.0):
         gx = (self.height(np.asarray(e) + d, n) - self.height(np.asarray(e) - d, n)) / (2 * d)

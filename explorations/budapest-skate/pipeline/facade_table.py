@@ -37,6 +37,7 @@ FIELDS = {
     "modYard": (56, "u8"),       # piece for the walls of the courtyard
     "use": (57, "u8"), "year": (58, "u16"), "street": (60, "u16"), "spare": (62, "u16"),
 }
+PIECES = ("mod1", "mod2", "modTop", "modGround", "modYard", "door", "shop", "balcony")         # fields that hold the number of a piece
 SIZE = 64
 FLAG_SHOPS, FLAG_COURTYARD_GALLERY, FLAG_RUIN, FLAG_LISTED = 1, 2, 4, 8
 USES = ["apartments", "house", "office", "retail", "public", "church", "industrial", "garage", "hotel", "transport", "sport", "other"]
@@ -66,10 +67,13 @@ class Choice:
 
     def __init__(self):
         import pack_pieces
-        layer = pack_pieces.layers()
+        self.layer = layer = pack_pieces.layers()
         self.by_role = {}
         for m in modules.load():
             self.by_role.setdefault(m.role, []).append((layer[m.name], set(m.tags)))
+
+    def number(self, name):
+        return self.layer[name]
 
     def __call__(self, role, style, r):
         have = self.by_role.get(role, [])
@@ -133,4 +137,6 @@ def table(buildings, gref, terrain):
         put(i, "courses", r.integers(0, 8) if old else 0)
         put(i, "rustic", int(r.random() < 0.6) if old else 0)
         put(i, "curtain", r.uniform(60, 200))
+        for name, v in (b.get("look") or {}).items():               # houses described by hand (tests, known houses)
+            put(i, name, choice.number(v) if name in PIECES and isinstance(v, str) else hex_rgb(v) if isinstance(v, str) else v)
     return out

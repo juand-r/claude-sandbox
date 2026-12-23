@@ -188,7 +188,7 @@
     {"what": "length along the river", "value": 268.0, "source": ["W"]},
     {"what": "greatest depth, 118.6 measured without steps", "value": 123.0, "source": ["W"]},
     {"what": "height to the top of the dome", "value": 96.0, "source": ["W"]},
-    {"what": "eaves of the long wings", "value": 27.0, "source": ["O"]},
+    {"what": "height tag of the whole outline. On photograph 01 the eaves of the river wings are at 20 m and their small steep roofs reach 25 m, measured from the terrace", "value": 27.0, "source": ["O"]},
     {"what": "ridges of the two high halls beside the dome", "value": 48.5, "source": ["O"]},
     {"what": "two towers of the river front", "value": 66.2, "source": ["O"]},
     {"what": "the eight middle-sized towers", "value": 56.2, "source": ["O"]},
@@ -214,6 +214,11 @@
     {"part": "windows", "text": "dark, pointed, with stone tracery"}
    ],
    "colours": [{"part": "stone", "colour": "#d3c9b8", "picture": "03.jpg"}, {"part": "roofs, dark red tiles", "colour": "#896059", "picture": "03.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Orsz%C3%A1gh%C3%A1z",
+    "https://en.wikipedia.org/wiki/Hungarian_Parliament_Building",
+    "https://de.wikipedia.org/wiki/Parlamentsgeb%C3%A4ude_(Budapest)"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "west front seen square on from across the Danube"},
     {"file": "02.jpg", "view": "from the air, from the south-east"},
@@ -275,6 +280,12 @@
     {"part": "Stock Exchange: stone of the towers", "colour": "#898881", "picture": "07.jpg"},
     {"part": "Stock Exchange: slate roofs", "colour": "#545656", "picture": "07.jpg"}
    ],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Szabads%C3%A1g_t%C3%A9r_(Budapest)",
+    "https://hu.wikipedia.org/wiki/T%C5%91zsdepalota_(Budapest)",
+    "https://en.wikipedia.org/wiki/Liberty_Square_(Budapest)",
+    "https://de.wikipedia.org/wiki/Szabads%C3%A1g_t%C3%A9r"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "Stock Exchange Palace, front, oblique"},
     {"file": "02.jpg", "view": "Stock Exchange Palace, whole front above the trees"},
@@ -302,14 +313,14 @@
    "work": 5.0,
    "e": 621.07,
    "n": 1107.69,
-   "front": 268.1,
+   "front": 268.4,
    "lon": 19.048444,
    "lat": 47.507863,
    "terrain": 106.7,
    "replaces": ["r11766"],
    "on_site": [],
    "main": ["r11766"],
-   "size": {"x": 129.0, "y": 67.2, "area": 6798, "outline": [-64.5, -33.6, 64.5, 33.6]},
+   "size": {"x": 129.4, "y": 67.4, "area": 6798, "outline": [-64.7, -33.7, 64.7, 33.7]},
    "extras": {},
    "parts": [],
    "year": "1893-1896",
@@ -321,7 +332,7 @@
    "night": "front lit warm",
    "skate": "front stairs, smooth square with long benches",
    "build": "chariot as one low model of about 1500 triangles",
-   "must": ["portico with triangular gable", "bronze chariot on top", "two low square towers at the sides"],
+   "must": ["portico with triangular gable", "bronze chariot on top", "two square open towers left and right of the gable, higher than the chariot"],
    "dimensions": [{"what": "length of the front to Kossuth ter", "value": 129.0, "source": ["O"]}, {"what": "depth", "value": 67.2, "source": ["O"]}],
    "measured": [
     {"what": "top of the pediment", "value": 38.4, "source": ["P"], "picture": "01.jpg"},
@@ -337,6 +348,10 @@
     {"part": "chariot", "text": "dark bronze"}
    ],
    "colours": [{"part": "stone", "colour": "#858882", "picture": "01.jpg"}, {"part": "roofs", "colour": "#888e98", "picture": "01.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Igazs%C3%A1g%C3%BCgyi_palota_(Budapest,_Kossuth_Lajos_t%C3%A9r)",
+    "https://de.wikipedia.org/wiki/Justizpalast_(Budapest)"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "main front across the square, both towers"},
     {"file": "02.jpg", "view": "main front and corner blocks"},
@@ -394,6 +409,11 @@
     {"part": "walls of the side wings", "colour": "#928b83", "picture": "01.jpg"},
     {"part": "walls of the middle block", "colour": "#7b7264", "picture": "01.jpg"}
    ],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Magyar_Tudom%C3%A1nyos_Akad%C3%A9mia",
+    "https://en.wikipedia.org/wiki/Hungarian_Academy_of_Sciences",
+    "https://de.wikipedia.org/wiki/Ungarische_Akademie_der_Wissenschaften"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "square on, whole front"},
     {"file": "02.jpg", "view": "front from the left"},
@@ -417,14 +437,14 @@
    "work": 5.0,
    "e": 898.38,
    "n": 721.05,
-   "front": 81.9,
+   "front": 82.2,
    "lon": 19.052125,
    "lat": 47.504385,
    "terrain": 105.4,
    "replaces": ["r11846"],
    "on_site": [],
    "main": ["r11846"],
-   "size": {"x": 65.4, "y": 39.2, "area": 2014, "outline": [-32.7, -19.6, 32.7, 19.6]},
+   "size": {"x": 65.4, "y": 39.4, "area": 2014, "outline": [-32.7, -19.7, 32.7, 19.7]},
    "extras": {},
    "parts": [],
    "year": "1899-1901",
@@ -451,6 +471,7 @@
     {"part": "yellow ceramic ornaments", "colour": "#845833", "picture": "06.jpg"},
     {"part": "white walls", "colour": "#8c898e", "picture": "01.jpg"}
    ],
+   "articles": ["https://hu.wikipedia.org/wiki/Postatakar%C3%A9kp%C3%A9nzt%C3%A1r", "https://de.wikipedia.org/wiki/Postsparkasse_(Budapest)"],
    "photos": [
     {"file": "01.jpg", "view": "whole building from above, two fronts"},
     {"file": "02.jpg", "view": "long front to Hold utca"},
@@ -506,6 +527,7 @@
    "city_model": null,
    "materials": [{"part": "walls and floor", "text": "dark grey granite, smooth"}],
    "colours": [{"part": "granite walls", "colour": "#343331", "picture": "01.jpg"}, {"part": "paving", "colour": "#beb6a3", "picture": "01.jpg"}],
+   "articles": ["https://de.wikipedia.org/wiki/Denkmal_der_nationalen_Zusammengeh%C3%B6rigkeit"],
    "photos": [
     {"file": "01.jpg", "view": "start of the ramp, from street level"},
     {"file": "02.jpg", "view": "start of the ramp, text in the floor"},
@@ -559,6 +581,11 @@
     {"part": "iron shoes", "colour": "#484d54", "picture": "02.jpg"},
     {"part": "edge stone of the quay", "colour": "#ddcfbb", "picture": "02.jpg"},
     {"part": "paving", "colour": "#c0b8ae", "picture": "02.jpg"}
+   ],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Cip%C5%91k_a_Duna-parton",
+    "https://en.wikipedia.org/wiki/Shoes_on_the_Danube_Bank",
+    "https://de.wikipedia.org/wiki/Schuhe_am_Donauufer"
    ],
    "photos": [
     {"file": "01.jpg", "view": "whole row, river and Castle Hill behind"},
@@ -629,6 +656,11 @@
     {"part": "footways", "text": "pale grey slabs; roadway asphalt"}
    ],
    "colours": [{"part": "stone of the towers", "colour": "#dbcbbc", "picture": "03.jpg"}, {"part": "iron girders", "colour": "#a7b7b3", "picture": "10.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Sz%C3%A9chenyi_l%C3%A1nch%C3%ADd",
+    "https://en.wikipedia.org/wiki/Sz%C3%A9chenyi_Chain_Bridge",
+    "https://de.wikipedia.org/wiki/Sz%C3%A9chenyi-Kettenbr%C3%BCcke"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "whole bridge from Gellert Hill side, above"},
     {"file": "02.jpg", "view": "from the air, from the south"},
@@ -701,6 +733,11 @@
     {"part": "deck", "text": "asphalt road, tram rails, asphalt footway"}
    ],
    "colours": [{"part": "green steel", "colour": "#344c31", "picture": "04.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Szabads%C3%A1g_h%C3%ADd",
+    "https://en.wikipedia.org/wiki/Liberty_Bridge_(Budapest)",
+    "https://de.wikipedia.org/wiki/Freiheitsbr%C3%BCcke_(Budapest)"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "whole bridge from Gellert Hill, above"},
     {"file": "02.jpg", "view": "from the air"},
@@ -776,6 +813,11 @@
     {"part": "deck", "text": "asphalt; red asphalt on the cycle lane; tram track in concrete"}
    ],
    "colours": [{"part": "cast iron parts and railing", "colour": "#cbae76", "picture": "04.jpg"}, {"part": "stone piers", "colour": "#d3c8b1", "picture": "04.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Margit_h%C3%ADd",
+    "https://en.wikipedia.org/wiki/Margaret_Bridge",
+    "https://de.wikipedia.org/wiki/Margaretenbr%C3%BCcke_(Budapest)"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "from the air, bend and island arm"},
     {"file": "02.jpg", "view": "from Castle Hill, whole bridge"},
@@ -852,6 +894,11 @@
     {"part": "deck", "text": "asphalt; footway light grey"}
    ],
    "colours": [{"part": "white steel", "colour": "#fcf7f8", "picture": "01.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Erzs%C3%A9bet_h%C3%ADd_(Budapest,_1964)",
+    "https://en.wikipedia.org/wiki/Elisabeth_Bridge_(Budapest)",
+    "https://de.wikipedia.org/wiki/Elisabethbr%C3%BCcke_(Budapest)"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "whole bridge from Gellert Hill, above"},
     {"file": "02.jpg", "view": "from the west ramp side, portal"},
@@ -921,6 +968,11 @@
     {"part": "deck", "text": "asphalt"}
    ],
    "colours": [{"part": "masts", "colour": "#934d46", "picture": "01.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/R%C3%A1k%C3%B3czi_h%C3%ADd",
+    "https://en.wikipedia.org/wiki/R%C3%A1k%C3%B3czi_Bridge",
+    "https://de.wikipedia.org/wiki/R%C3%A1k%C3%B3czi-Br%C3%BCcke"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "from above, with the railway bridge"},
     {"file": "02.jpg", "view": "side view from upstream, two masts"},
@@ -947,7 +999,7 @@
    "work": 3.0,
    "e": 1758.68,
    "n": -2109.46,
-   "front": 145.2,
+   "front": 144.6,
    "lon": 19.063533,
    "lat": 47.478924,
    "terrain": 91.3,
@@ -955,7 +1007,7 @@
    "replaces": [],
    "on_site": [],
    "main": ["w138015171"],
-   "size": {"x": 643.8, "y": 53.9, "area": 20040, "outline": [-321.9, -27.0, 321.9, 26.9]},
+   "size": {"x": 643.5, "y": 54.4, "area": 20040, "outline": [-321.8, -30.3, 321.7, 24.1]},
    "extras": {},
    "parts": [],
    "year": "1933-1937; rebuilt 1950-1952",
@@ -989,6 +1041,11 @@
     {"part": "deck", "text": "asphalt"}
    ],
    "colours": [{"part": "steel, old grey paint", "colour": "#86817b", "picture": "06.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Pet%C5%91fi_h%C3%ADd",
+    "https://en.wikipedia.org/wiki/Pet%C5%91fi_Bridge",
+    "https://de.wikipedia.org/wiki/Pet%C5%91fibr%C3%BCcke"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "side view of the middle span from the south"},
     {"file": "02.jpg", "view": "whole bridge from the bank"},
@@ -1048,6 +1105,7 @@
    "city_model": null,
    "materials": [{"part": "trusses", "text": "steel, light grey paint"}, {"part": "piers", "text": "old stone piers, grey-yellow"}],
    "colours": [{"part": "new trusses", "colour": "#ebe6ce", "picture": "06.jpg"}, {"part": "piers", "colour": "#e0d3b1", "picture": "06.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/%C3%96sszek%C3%B6t%C5%91_vas%C3%BAti_h%C3%ADd", "https://de.wikipedia.org/wiki/Verbindungsbahnbr%C3%BCcke_(Budapest)"],
    "photos": [
     {"file": "01.jpg", "view": "side view, trusses with rounded underside"},
     {"file": "02.jpg", "view": "side view from the bank"},
@@ -1108,6 +1166,7 @@
     {"part": "footways", "text": "light wooden boards"}
    ],
    "colours": [{"part": "steel, old light paint", "colour": "#c6a88c", "picture": "01.jpg"}, {"part": "railing", "colour": "#cca280", "picture": "01.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/K-h%C3%ADd"],
    "photos": [
     {"file": "01.jpg", "view": "whole bridge, oblique"},
     {"file": "02.jpg", "view": "side view, half"},
@@ -1133,16 +1192,16 @@
    "work": 14.0,
    "e": -67.07,
    "n": -230.84,
-   "front": 48.8,
+   "front": 48.5,
    "lon": 19.03931,
    "lat": 47.495824,
    "terrain": 157.0,
    "replaces": ["r6486918", "w1385658763", "w306003619", "w486454446", "w592850906"],
    "on_site": [],
    "main": ["r6486918"],
-   "size": {"x": 339.7, "y": 149.2, "area": 19933, "outline": [-169.9, -74.6, 169.8, 74.6]},
-   "extras": {"great round bastion": {"id": "w306003619", "x": -243.8, "y": 10.9, "box": [-257.3, -16.2, -219.8, 25.0]}, "gate tower of the round bastion": {"id": "w1385658763", "x": -235.4, "y": -18.1, "box": [-244.4, -27.0, -226.5, -9.2]}, "Mace tower": {"id": "w486454446", "x": -185.6, "y": 46.1, "box": [-189.7, 41.9, -181.5, 50.2]}, "Karakas pasha tower": {"id": "w592850906", "x": 162.2, "y": 84.0, "box": [154.9, 76.7, 169.6, 91.3]}, "Matthias fountain": {"id": "n735510887", "x": 37.8, "y": -9.8}, "Eugene of Savoy statue": {"id": "n2315294665", "x": 11.2, "y": -86.9}, "Habsburg gate": {"id": "n741138785", "x": 162.0, "y": -74.1}, "Turul statue": {"id": "n2091172445", "x": 163.3, "y": -91.6}, "Lion gate": {"id": "n502892182", "x": 2.0, "y": 1.3}},
-   "parts": [{"id": "w1486517026", "box": [116.8, -56.4, 169.8, -2.6], "height": 0.0, "min_height": 0.0, "roof": "", "roof_height": 0.0}],
+   "size": {"x": 339.6, "y": 149.9, "area": 19933, "outline": [-170.1, -75.0, 169.5, 74.9]},
+   "extras": {"great round bastion": {"id": "w306003619", "x": -243.8, "y": 12.2, "box": [-257.3, -14.9, -219.7, 26.3]}, "gate tower of the round bastion": {"id": "w1385658763", "x": -235.5, "y": -16.9, "box": [-244.5, -25.8, -226.6, -8.0]}, "Mace tower": {"id": "w486454446", "x": -185.3, "y": 47.1, "box": [-189.5, 42.9, -181.2, 51.2]}, "Karakas pasha tower": {"id": "w592850906", "x": 162.7, "y": 83.2, "box": [155.4, 75.8, 170.0, 90.5]}, "Matthias fountain": {"id": "n735510887", "x": 37.8, "y": -10.0}, "Eugene of Savoy statue": {"id": "n2315294665", "x": 10.7, "y": -86.9}, "Habsburg gate": {"id": "n741138785", "x": 161.6, "y": -75.0}, "Turul statue": {"id": "n2091172445", "x": 162.9, "y": -92.5}, "Lion gate": {"id": "n502892182", "x": 2.1, "y": 1.3}},
+   "parts": [{"id": "w1486517026", "box": [116.6, -57.2, 169.5, -3.5], "height": 0.0, "min_height": 0.0, "roof": "", "roof_height": 0.0}],
    "year": "medieval; 1749-1770; 1890-1905; rebuilt 1950-1980",
    "by": "Miklos Ybl and Alajos Hauszmann (royal palace); Lajos Janaky and others (rebuilding and the present dome)",
    "style": "neo-baroque, simplified after the war",
@@ -1180,6 +1239,16 @@
     {"part": "terraces", "text": "light stone slabs, gravel, lawn"}
    ],
    "colours": [{"part": "dome, copper", "colour": "#5b7a71", "picture": "04.jpg"}, {"part": "stone", "colour": "#8a8579", "picture": "04.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Budav%C3%A1ri_Palota",
+    "https://hu.wikipedia.org/wiki/Budav%C3%A1ri_nagy_rondella",
+    "https://hu.wikipedia.org/wiki/Buzog%C3%A1nytorony_(Budai_v%C3%A1r)",
+    "https://hu.wikipedia.org/wiki/Savoyai_Jen%C5%91-szobor",
+    "https://en.wikipedia.org/wiki/Buda_Castle",
+    "https://en.wikipedia.org/wiki/Matthias_Fountain",
+    "https://de.wikipedia.org/wiki/Burgpalast",
+    "https://de.wikipedia.org/wiki/Reiterdenkmal_Eugen_von_Savoyen"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "river front, whole, 2020s with cranes"},
     {"file": "02.jpg", "view": "river front from the north-east"},
@@ -1225,7 +1294,7 @@
    "skate": "long flowing ramps with stone balustrades, wide stairs, terrace edges, the new garden above with smooth paths, escalator rails",
    "build": "one arch bay instanced; ramps and stairs exact, they are the reason to come here",
    "must": [
-    "symmetric middle with gate pavilion, statues and two curved ramps",
+    "symmetric middle with a gate pavilion under two small turquoise domes, statues and two curved ramps",
     "long rows of round arches",
     "two small palaces at the south end",
     "Ybl kiosk across the road"
@@ -1240,13 +1309,18 @@
    "city_model": {"eaves": 14.2, "ridge": 14.2, "from": "guess"},
    "materials": [
     {"part": "walls", "text": "pale yellow limestone, with red-brown and cream plaster fields"},
-    {"part": "roofs", "text": "grey-green zinc, terrace on top"},
+    {"part": "roofs", "text": "flat roofs with terraces; the two small domes of the gate pavilion are turquoise copper scales"},
     {"part": "terraces", "text": "light stone slabs"}
    ],
    "colours": [
     {"part": "plaster and stone", "colour": "#c4c6c9", "picture": "02.jpg"},
     {"part": "copper domes", "colour": "#8bbbbb", "picture": "02.jpg"},
     {"part": "light brick walls", "colour": "#c0b7ad", "picture": "02.jpg"}
+   ],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/V%C3%A1rkert_Baz%C3%A1r",
+    "https://hu.wikipedia.org/wiki/V%C3%A1rkert-kioszk",
+    "https://de.wikipedia.org/wiki/Burggarten-Basar"
    ],
    "photos": [
     {"file": "01.jpg", "view": "gate pavilion with stairs, front"},
@@ -1313,6 +1387,13 @@
    "colours": [
     {"part": "tunnel gate, stone", "colour": "#7f776d", "picture": "04.jpg"},
     {"part": "brick walls beside the track", "colour": "#8d584f", "picture": "04.jpg"}
+   ],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Budai_V%C3%A1ralag%C3%BAt",
+    "https://hu.wikipedia.org/wiki/Budav%C3%A1ri_sikl%C3%B3",
+    "https://en.wikipedia.org/wiki/Budapest_Castle_Hill_Funicular",
+    "https://de.wikipedia.org/wiki/Budaer_Burgtunnel",
+    "https://de.wikipedia.org/wiki/Budav%C3%A1ri_Sikl%C3%B3"
    ],
    "photos": [
     {"file": "01.jpg", "view": "tunnel gate, square on"},
@@ -1382,6 +1463,7 @@
     {"part": "roofs", "text": "dark grey metal in fish-scale pattern with small dormers and an iron crest on the ridge"}
    ],
    "colours": [{"part": "stone", "colour": "#edeade", "picture": "01.jpg"}, {"part": "roof, metal scales", "colour": "#51656c", "picture": "01.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/Nemzeti_Lovarda_(%C3%A9p%C3%BClet,_1858%E2%80%931948)", "https://en.wikipedia.org/wiki/Nemzeti_Lovarda"],
    "photos": [
     {"file": "01.jpg", "view": "whole, from above: front and long side"},
     {"file": "02.jpg", "view": "front with the horse statue"},
@@ -1436,8 +1518,16 @@
    ],
    "laser": null,
    "city_model": {"eaves": 8.2, "ridge": 13.7, "from": "guess from the number of storeys"},
-   "materials": [{"part": "walls", "text": "white to very light grey plaster on a stone ground floor"}, {"part": "roof", "text": "grey metal"}],
+   "materials": [
+    {"part": "walls", "text": "white to very light grey plaster on a stone ground floor"},
+    {"part": "roof", "text": "low hipped roof of red-brown tiles"}
+   ],
    "colours": [{"part": "plaster", "colour": "#cac5c2", "picture": "01.jpg"}, {"part": "roof tiles", "colour": "#6b483f", "picture": "01.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/S%C3%A1ndor-palota_(Budapest)",
+    "https://en.wikipedia.org/wiki/S%C3%A1ndor_Palace",
+    "https://de.wikipedia.org/wiki/Palais_S%C3%A1ndor_(Budapest)"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "main front, square on"},
     {"file": "02.jpg", "view": "main front, oblique"},
@@ -1492,6 +1582,11 @@
    "city_model": {"eaves": 10.7, "ridge": 18.6, "from": "guess from the number of storeys"},
    "materials": [{"part": "walls", "text": "cream plaster, light stone frames"}, {"part": "roof", "text": "bright red tiles"}],
    "colours": [{"part": "plaster", "colour": "#a3a7b0", "picture": "02.jpg"}, {"part": "roof tiles", "colour": "#c27769", "picture": "02.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Karmelita_kolostor",
+    "https://en.wikipedia.org/wiki/Carmelite_Monastery_of_Buda",
+    "https://de.wikipedia.org/wiki/Karmeliterkloster_(Budapest)"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "short front of the old theatre"},
     {"file": "02.jpg", "view": "theatre front, square on"},
@@ -1594,6 +1689,11 @@
     {"part": "roofs", "text": "glazed tiles in diamonds: orange, dark brown, green, yellow and white"}
    ],
    "colours": [{"part": "stone", "colour": "#ece0d3", "picture": "01.jpg"}, {"part": "roof tiles, main colour", "colour": "#d9ad69", "picture": "01.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/M%C3%A1ty%C3%A1s-templom",
+    "https://en.wikipedia.org/wiki/Matthias_Church",
+    "https://de.wikipedia.org/wiki/Matthiaskirche_(Budapest)"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "from the south, whole church, roof tiles"},
     {"file": "02.jpg", "view": "from the south-east, whole"},
@@ -1660,6 +1760,11 @@
    "city_model": {"eaves": 15.8, "ridge": 15.8, "from": "guess"},
    "materials": [{"part": "everything", "text": "off-white limestone, the cone roofs of the same stone"}, {"part": "statue", "text": "dark green-brown bronze"}],
    "colours": [{"part": "stone", "colour": "#696865", "picture": "04.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Hal%C3%A1szb%C3%A1stya",
+    "https://en.wikipedia.org/wiki/Fisherman's_Bastion",
+    "https://de.wikipedia.org/wiki/Fischerbastei"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "river side from the south, evening"},
     {"file": "02.jpg", "view": "main stairs from the street below"},
@@ -1706,7 +1811,12 @@
    "night": "warm light on the front, column lit",
    "skate": "steps and balustrade of the Holy Trinity column; smooth square",
    "build": "take the present look from the newest pictures only; older ones show the plain post-war building",
-   "must": ["high stepped gable in the middle with three storeys of windows and thin spikes", "corner turrets with pointed helmets", "Holy Trinity column"],
+   "must": [
+    "two slender stone turrets with pointed tops beside the middle",
+    "row of big round arches at the ground floor and an open arcade above",
+    "steep dark patterned roof with small pointed corner roofs",
+    "Holy Trinity column in front"
+   ],
    "dimensions": [
     {"what": "depth of the block", "value": 158.5, "source": ["O"]},
     {"what": "front to Szentharomsag ter", "value": 78.2, "source": ["O"]},
@@ -1722,10 +1832,16 @@
    "city_model": {"eaves": 15.4, "ridge": 15.4, "from": "guess"},
    "materials": [
     {"part": "walls", "text": "light limestone and pale plaster"},
-    {"part": "roofs", "text": "red-brown tiles, steep; thin iron spikes and flags on the gables"},
+    {"part": "roofs", "text": "steep, dark brown-grey tiles with white zigzag patterns; stone lattice along the edge, thin iron spikes"},
     {"part": "column", "text": "white-grey limestone"}
    ],
    "colours": [{"part": "stone", "colour": "#c5c3bc", "picture": "03.jpg"}, {"part": "roof tiles", "colour": "#5d5a62", "picture": "03.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/A_P%C3%A9nz%C3%BCgyminiszt%C3%A9rium_budav%C3%A1ri_%C3%A9p%C3%BClete",
+    "https://hu.wikipedia.org/wiki/Szenth%C3%A1roms%C3%A1g-szobor_(Budai_V%C3%A1rnegyed)",
+    "https://de.wikipedia.org/wiki/Dreifaltigkeitss%C3%A4ule_(Budapest)",
+    "https://de.wikipedia.org/wiki/Geb%C3%A4ude_des_k.u._Finanzministeriums"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "new front, oblique"},
     {"file": "02.jpg", "view": "new front, square on"},
@@ -1787,6 +1903,11 @@
     {"part": "roofs", "text": "glazed tiles, orange-red, with borders and zigzag patterns in yellow and green"}
    ],
    "colours": [{"part": "roof tiles, main colour", "colour": "#8c5b4e", "picture": "05.jpg"}, {"part": "brick", "colour": "#855e53", "picture": "01.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Szil%C3%A1gyi_Dezs%C5%91_t%C3%A9ri_reform%C3%A1tus_templom",
+    "https://en.wikipedia.org/wiki/Szil%C3%A1gyi_Dezs%C5%91_Square_Reformed_Church",
+    "https://de.wikipedia.org/wiki/Reformierte_Kirche_(Buda)"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "whole, from the street, tower on the right"},
     {"file": "02.jpg", "view": "whole, dark light, roof and tower"},
@@ -1813,18 +1934,18 @@
    "work": 3.0,
    "e": -839.69,
    "n": 668.42,
-   "front": 222.7,
+   "front": 223.2,
    "lon": 19.029054,
    "lat": 47.503911,
    "terrain": 166.4,
    "replaces": ["w250071203"],
    "on_site": [],
    "main": ["w1234562712"],
-   "size": {"x": 27.0, "y": 63.2, "area": 1318, "outline": [-14.2, -31.5, 12.8, 31.7]},
+   "size": {"x": 27.1, "y": 63.1, "area": 1318, "outline": [-14.4, -31.5, 12.7, 31.6]},
    "extras": {},
    "parts": [
-    {"id": "w258354256", "box": [-4.2, -26.2, 5.4, -16.2], "height": 50.0, "min_height": 0.0, "roof": "pyramidal", "roof_height": 0.0},
-    {"id": "w1554003553", "box": [-10.5, -31.5, 10.9, -16.2], "height": 0.0, "min_height": 0.0, "roof": "gabled", "roof_height": 0.0}
+    {"id": "w258354256", "box": [-4.1, -26.2, 5.6, -16.2], "height": 50.0, "min_height": 0.0, "roof": "pyramidal", "roof_height": 0.0},
+    {"id": "w1554003553", "box": [-10.3, -31.5, 11.1, -16.2], "height": 0.0, "min_height": 0.0, "roof": "gabled", "roof_height": 0.0}
    ],
    "year": "13th to 15th century; church destroyed in 1945, tower restored 1950-1952",
    "by": "unknown",
@@ -1845,6 +1966,7 @@
    "city_model": {"eaves": 13.9, "ridge": 16.5, "from": "guess"},
    "materials": [{"part": "tower", "text": "patchwork of grey-yellow rough stone and red brick"}, {"part": "top", "text": "green copper helmet"}],
    "colours": [{"part": "stone", "colour": "#bcb29c", "picture": "02.jpg"}, {"part": "copper cap", "colour": "#34676c", "picture": "02.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/M%C3%A1ria_Magdolna-templom_(Buda)", "https://de.wikipedia.org/wiki/Maria-Magdalena-Kirche_(Budapest)"],
    "photos": [
     {"file": "01.jpg", "view": "tower, whole"},
     {"file": "02.jpg", "view": "tower, whole, with the square"},
@@ -1870,15 +1992,15 @@
    "work": 4.0,
    "e": -768.52,
    "n": 786.04,
-   "front": 168.3,
+   "front": 168.0,
    "lon": 19.029999,
    "lat": 47.504969,
    "terrain": 168.8,
    "replaces": ["w25540067", "w306002212"],
    "on_site": [],
    "main": ["w25540067"],
-   "size": {"x": 67.6, "y": 43.1, "area": 1741, "outline": [-33.8, -21.6, 33.8, 21.5]},
-   "extras": {"Vienna gate": {"id": "w306002212", "x": 45.8, "y": -2.4, "box": [37.7, -5.8, 53.9, 1.0]}},
+   "size": {"x": 67.5, "y": 43.3, "area": 1741, "outline": [-33.8, -21.6, 33.7, 21.7]},
+   "extras": {"Vienna gate": {"id": "w306002212", "x": 45.8, "y": -2.6, "box": [37.7, -6.0, 53.8, 0.7]}},
    "parts": [],
    "year": "1913-1923",
    "by": "Samu Pecz",
@@ -1901,10 +2023,18 @@
    "city_model": {"eaves": 27.1, "ridge": 27.1, "from": "guess"},
    "materials": [
     {"part": "walls", "text": "grey-brown rough stone"},
-    {"part": "roof", "text": "glazed tiles, green, yellow, brown, white in zigzag"},
+    {"part": "roof", "text": "glazed tiles, dark red-brown, with diamonds and borders in yellow, green and white"},
     {"part": "Vienna gate", "text": "pale rough limestone"}
    ],
    "colours": [{"part": "stone", "colour": "#bdb4ae", "picture": "02.jpg"}, {"part": "roof tiles, main colour", "colour": "#9a6b60", "picture": "02.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/A_Magyar_Nemzeti_Lev%C3%A9lt%C3%A1r_f%C5%91%C3%A9p%C3%BClete",
+    "https://hu.wikipedia.org/wiki/B%C3%A9csi_kapu",
+    "https://hu.wikipedia.org/wiki/Magyar_Nemzeti_Lev%C3%A9lt%C3%A1r",
+    "https://en.wikipedia.org/wiki/National_Archives_of_Hungary",
+    "https://en.wikipedia.org/wiki/Vienna_Gate",
+    "https://de.wikipedia.org/wiki/Ungarisches_Staatsarchiv"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "main front from the square"},
     {"file": "02.jpg", "view": "main front, oblique"},
@@ -1930,15 +2060,15 @@
    "work": 8.0,
    "e": 902.73,
    "n": -1563.47,
-   "front": 83.3,
+   "front": 82.4,
    "lon": 19.052178,
    "lat": 47.483837,
    "terrain": 124.4,
    "replaces": ["w46769968"],
    "on_site": [],
    "main": ["w46769968"],
-   "size": {"x": 116.4, "y": 94.6, "area": 8276, "outline": [-58.2, -47.3, 58.2, 47.3]},
-   "extras": {"bath wing": {"id": "w46769969", "x": 3.9, "y": 85.4, "box": [-37.7, 35.9, 41.7, 138.3]}},
+   "size": {"x": 116.6, "y": 94.7, "area": 8276, "outline": [-58.8, -47.3, 57.8, 47.4]},
+   "extras": {"bath wing": {"id": "w46769969", "x": 5.2, "y": 85.3, "box": [-36.9, 35.5, 42.4, 138.1]}},
    "parts": [],
    "year": "1912-1918; wave pool 1927",
    "by": "Armin Hegedus, Artur Sebestyen, Izidor Sterk",
@@ -1950,9 +2080,10 @@
    "skate": "wide steps at the bath entrance, terrace of the hotel with balustrade, slope of Kelenhegyi ut beside it, empty wave pool as a bowl while it is closed",
    "build": "front in bays; roofs and domes give the outline",
    "must": [
-    "two round towers with domed caps at the ends of the river front and the larger dome over the bath door",
-    "rows of rounded balconies",
-    "white-grey colour"
+    "two round corner towers with green copper caps at the ends of the river front",
+    "steep red middle roof with a green lantern on top and the word GELLERT below it",
+    "beige ribbed dome over the bath entrance on the north side",
+    "rows of rounded balconies"
    ],
    "dimensions": [
     {"what": "length of the front to the river", "value": 116.4, "source": ["O"]},
@@ -1968,13 +2099,23 @@
    ],
    "laser": null,
    "city_model": {"eaves": 23.9, "ridge": 31.9, "from": "guess from the number of storeys"},
-   "materials": [{"part": "walls", "text": "light grey-white plaster and stone"}, {"part": "domes and roofs", "text": "grey-green metal and grey slate"}],
+   "materials": [
+    {"part": "walls", "text": "light grey-white plaster and stone"},
+    {"part": "roofs", "text": "red tiles on the steep middle roof and along the edges, the long roofs dark brown; corner caps and middle lantern of green copper; dome of the bath beige with thick ribs"}
+   ],
    "colours": [
     {"part": "stone", "colour": "#5f5e5c", "picture": "01.jpg"},
     {"part": "roof tiles of the middle", "colour": "#8d736d", "picture": "01.jpg"},
     {"part": "long dark roofs", "colour": "#635b5f", "picture": "01.jpg"},
     {"part": "copper caps", "colour": "#457d7a", "picture": "01.jpg"},
     {"part": "dome of the bath", "colour": "#9c9285", "picture": "01.jpg"}
+   ],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Gell%C3%A9rt_Sz%C3%A1ll%C3%B3",
+    "https://hu.wikipedia.org/wiki/Gell%C3%A9rt_gy%C3%B3gyf%C3%BCrd%C5%91",
+    "https://en.wikipedia.org/wiki/Gell%C3%A9rt_Baths",
+    "https://en.wikipedia.org/wiki/Hotel_Gell%C3%A9rt",
+    "https://de.wikipedia.org/wiki/Hotel_Gell%C3%A9rt"
    ],
    "photos": [
     {"file": "01.jpg", "view": "river front, whole hotel"},
@@ -2040,6 +2181,11 @@
     {"part": "ground", "text": "light gravel, stone slabs, lawn"}
    ],
    "colours": [{"part": "paving", "colour": "#c9bbab", "picture": "04.jpg"}, {"part": "fortress wall", "colour": "#d0c6ae", "picture": "06.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Citadella_(Budapest)",
+    "https://en.wikipedia.org/wiki/Citadella",
+    "https://de.wikipedia.org/wiki/Zitadelle_(Budapest)"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "whole fortress from the air, from the south-west"},
     {"file": "02.jpg", "view": "from the air, round west bastion and Elisabeth Bridge"},
@@ -2091,6 +2237,11 @@
    "city_model": null,
    "materials": [{"part": "figures", "text": "green-brown bronze"}, {"part": "pedestal", "text": "pale limestone, curved plan"}],
    "colours": [{"part": "bronze", "colour": "#223839", "picture": "02.jpg"}, {"part": "pedestal", "colour": "#6f6e66", "picture": "02.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Szabads%C3%A1g-szobor_(Budapest)",
+    "https://en.wikipedia.org/wiki/Liberty_Statue_(Budapest)",
+    "https://de.wikipedia.org/wiki/Freiheitsstatue_(Budapest)"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "night, square on, with steps, wall and both side statues"},
     {"file": "02.jpg", "view": "day, from the side, above the trees"},
@@ -2151,6 +2302,12 @@
     {"part": "cliff", "text": "grey-white dolomite with bushes"}
    ],
    "colours": [{"part": "stone", "colour": "#a6959c", "picture": "02.jpg"}, {"part": "bronze", "colour": "#4d5a59", "picture": "02.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Gell%C3%A9rt-hegy",
+    "https://hu.wikipedia.org/wiki/Szent_Gell%C3%A9rt-szobor",
+    "https://en.wikipedia.org/wiki/Gell%C3%A9rt_Hill",
+    "https://de.wikipedia.org/wiki/Gell%C3%A9rtberg"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "square on, whole colonnade"},
     {"file": "02.jpg", "view": "square on in sunshine"},
@@ -2223,6 +2380,7 @@
     {"part": "domes", "text": "green-grey copper sheet with many small round glass eyes, on a low eight-sided drum of rough brown stone"}
    ],
    "colours": [{"part": "plaster", "colour": "#787679", "picture": "05.jpg"}, {"part": "brick", "colour": "#6f5254", "picture": "05.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/Rudas_gy%C3%B3gyf%C3%BCrd%C5%91", "https://en.wikipedia.org/wiki/Rudas_Baths"],
    "photos": [
     {"file": "01.jpg", "view": "river front, whole"},
     {"file": "02.jpg", "view": "river front, oblique, with the rock"},
@@ -2275,6 +2433,7 @@
    "city_model": null,
    "materials": [{"part": "rock", "text": "grey-white dolomite"}, {"part": "convent", "text": "yellow-grey rough stone, red-brown tiles"}],
    "colours": [{"part": "rock", "colour": "#5d584b", "picture": "01.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/Magyarok_Nagyasszonya-sziklatemplom", "https://en.wikipedia.org/wiki/Gell%C3%A9rt_Hill_Cave"],
    "photos": [
     {"file": "01.jpg", "view": "cave mouth and terrace"},
     {"file": "02.jpg", "view": "rock, cross and cave mouth"},
@@ -2345,6 +2504,7 @@
     {"part": "roof", "text": "red-brown tiles"}
    ],
    "colours": [{"part": "plaster", "colour": "#cbbca4", "picture": "02.jpg"}, {"part": "copper caps", "colour": "#394146", "picture": "02.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/Budai_ciszterci_Szent_Imre-templom"],
    "photos": [
     {"file": "01.jpg", "view": "from above, whole"},
     {"file": "02.jpg", "view": "front and towers"},
@@ -2399,6 +2559,7 @@
     {"part": "tunnel mosaic", "text": "stripes in black, white, pink and grey, see the pictures"}
    ],
    "colours": [{"part": "concrete", "colour": "#97989b", "picture": "01.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/Szent_Gell%C3%A9rt_t%C3%A9r_%E2%80%93_M%C5%B1egyetem_(metr%C3%B3%C3%A1llom%C3%A1s)"],
    "photos": [
     {"file": "01.jpg", "view": "street level: sunk entrance with stairs and glass rail"},
     {"file": "02.jpg", "view": "sunk yard, concrete beam"},
@@ -2480,6 +2641,11 @@
     {"part": "square", "text": "light and dark granite in circles and bands"}
    ],
    "colours": [{"part": "stone", "colour": "#dbcfb4", "picture": "01.jpg"}, {"part": "dome, dark copper", "colour": "#424b4e", "picture": "03.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Szent_Istv%C3%A1n-bazilika_(Budapest)",
+    "https://en.wikipedia.org/wiki/St._Stephen's_Basilica",
+    "https://de.wikipedia.org/wiki/St.-Stephans-Basilika_(Budapest)"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "west main front"},
     {"file": "02.jpg", "view": "west front and square at dusk"},
@@ -2541,6 +2707,7 @@
     {"part": "ornaments", "text": "gold mosaic"}
    ],
    "colours": [{"part": "stone", "colour": "#96999e", "picture": "01.jpg"}, {"part": "roofs, slate", "colour": "#9a9ba4", "picture": "01.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/Gresham-palota", "https://en.wikipedia.org/wiki/Gresham_Palace", "https://de.wikipedia.org/wiki/Gresham-palota"],
    "photos": [
     {"file": "01.jpg", "view": "square on, whole front"},
     {"file": "02.jpg", "view": "square on in evening sun"},
@@ -2592,6 +2759,7 @@
    "city_model": {"eaves": 22.6, "ridge": 22.6, "from": "guess from the number of storeys"},
    "materials": [{"part": "walls", "text": "cream-grey plaster and stone"}, {"part": "tower tops", "text": "dark copper with gold parts"}],
    "colours": [{"part": "stone", "colour": "#c2bbab", "picture": "04.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/Klotild_palot%C3%A1k", "https://de.wikipedia.org/wiki/Klothilden-Pal%C3%A4ste"],
    "photos": [
     {"file": "01.jpg", "view": "old postcard: both palaces with towers, along the road"},
     {"file": "02.jpg", "view": "from above: both towers, bridge behind"},
@@ -2652,6 +2820,11 @@
    "city_model": {"eaves": 36.0, "ridge": 44.0, "from": "height tag in OpenStreetMap"},
    "materials": [{"part": "walls", "text": "pale yellow-grey limestone"}, {"part": "roof", "text": "dark grey"}],
    "colours": [{"part": "stone", "colour": "#8a8371", "picture": "01.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Pesti_Vigad%C3%B3",
+    "https://en.wikipedia.org/wiki/Vigad%C3%B3_of_Pest",
+    "https://de.wikipedia.org/wiki/Pesti_Vigad%C3%B3"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "square on, main front with fountain"},
     {"file": "02.jpg", "view": "from the river, with roof"},
@@ -2703,6 +2876,7 @@
    "city_model": null,
    "materials": [{"part": "steel", "text": "white"}, {"part": "cabins", "text": "dark glass, white roof"}],
    "colours": [{"part": "steel", "colour": "#c1baa7", "picture": "01.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/Budapest_%C3%93ri%C3%A1skereke"],
    "photos": [
     {"file": "01.jpg", "view": "wheel, broad side, day, with the Danubius fountain"},
     {"file": "02.jpg", "view": "from above, with the basilica"},
@@ -2771,6 +2945,11 @@
     {"part": "InterContinental: bronze glass", "colour": "#544a47", "picture": "01.jpg"},
     {"part": "Marriott: rows of balconies", "colour": "#828673", "picture": "04.jpg"}
    ],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Budapest_Marriott_Hotel",
+    "https://hu.wikipedia.org/wiki/InterContinental_Budapest_Hotel",
+    "https://en.wikipedia.org/wiki/InterContinental_Budapest"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "InterContinental, river front"},
     {"file": "02.jpg", "view": "InterContinental, front oblique"},
@@ -2830,11 +3009,16 @@
    "laser": null,
    "city_model": {"eaves": 11.0, "ridge": 20.0, "from": "height tag in OpenStreetMap"},
    "materials": [
-    {"part": "walls", "text": "cream to white plaster, grey stone choir"},
-    {"part": "helmets", "text": "dark grey-green copper"},
+    {"part": "walls", "text": "pale yellow plaster with white-grey stone parts; grey stone choir"},
+    {"part": "helmets", "text": "bright green copper"},
     {"part": "roof", "text": "red-brown tiles"}
    ],
    "colours": [{"part": "plaster", "colour": "#d8d5b1", "picture": "01.jpg"}, {"part": "copper caps", "colour": "#98baab", "picture": "01.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Belv%C3%A1rosi_pl%C3%A9b%C3%A1niatemplom_(Budapest)",
+    "https://en.wikipedia.org/wiki/Inner_City_Parish_Church_in_Pest",
+    "https://de.wikipedia.org/wiki/Innerst%C3%A4dtische_Pfarrkirche_(Budapest)"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "square with church, 2010s"},
     {"file": "02.jpg", "view": "front, oblique"},
@@ -2860,18 +3044,18 @@
    "work": 7.0,
    "e": 1546.75,
    "n": -208.88,
-   "front": 215.5,
+   "front": 217.0,
    "lon": 19.060728,
    "lat": 47.496019,
    "terrain": 104.2,
    "replaces": ["w223530620", "w223530623", "w223530625", "w223530626", "w385832061"],
    "on_site": [],
    "main": ["w223530620"],
-   "size": {"x": 38.8, "y": 78.2, "area": 2065, "outline": [-19.4, -39.1, 19.4, 39.1]},
-   "extras": {"Jewish museum": {"id": "w385832061", "x": -34.6, "y": -29.3, "box": [-43.8, -36.7, -19.4, -16.7]}, "Heroes' temple": {"id": "w223530623", "x": -25.0, "y": 40.5, "box": [-34.2, 29.4, -15.8, 51.7]}, "arcade 1": {"id": "w223530626", "x": -12.1, "y": 12.3, "box": [-16.5, -17.5, -9.4, 34.8]}, "arcade 2": {"id": "w223530625", "x": -40.3, "y": 13.0, "box": [-43.3, -16.8, -34.1, 34.8]}},
+   "size": {"x": 39.2, "y": 77.7, "area": 2065, "outline": [-18.9, -38.8, 20.3, 38.9]},
+   "extras": {"Jewish museum": {"id": "w385832061", "x": -33.8, "y": -30.2, "box": [-42.9, -37.4, -18.4, -17.9]}, "Heroes' temple": {"id": "w223530623", "x": -26.1, "y": 39.9, "box": [-35.0, 29.0, -17.2, 50.8]}, "arcade 1": {"id": "w223530626", "x": -12.4, "y": 12.0, "box": [-17.2, -17.8, -10.3, 34.3]}, "arcade 2": {"id": "w223530625", "x": -40.6, "y": 11.9, "box": [-42.8, -17.9, -35.0, 33.7]}},
    "parts": [
-    {"id": "w223530621", "box": [7.9, -30.6, 12.5, -26.0], "height": 43.0, "min_height": 0.0, "roof": "dome", "roof_height": 0.0},
-    {"id": "w223530622", "box": [-11.3, -30.3, -6.8, -25.7], "height": 43.0, "min_height": 0.0, "roof": "dome", "roof_height": 0.0}
+    {"id": "w223530621", "box": [8.7, -30.3, 13.2, -25.8], "height": 43.0, "min_height": 0.0, "roof": "dome", "roof_height": 0.0},
+    {"id": "w223530622", "box": [-10.5, -30.4, -6.1, -26.0], "height": 43.0, "min_height": 0.0, "roof": "dome", "roof_height": 0.0}
    ],
    "year": "1854-1859",
    "by": "Ludwig Forster",
@@ -2891,11 +3075,19 @@
    "measured": [],
    "laser": {"photons": 41, "passes": 1, "middle": 27.7, "high": 29.3, "top": 29.5},
    "city_model": {"eaves": 26.9, "ridge": 38.0, "from": "satellite laser"},
-   "materials": [{"part": "walls", "text": "cream-yellow and red brick in stripes, stone lattice"}, {"part": "onion domes", "text": "dark blue-black with gold ribs"}],
+   "materials": [
+    {"part": "walls", "text": "cream-yellow and red brick in stripes, stone lattice"},
+    {"part": "onion domes", "text": "dark green-black with fine ribs and a broad band of gold pattern round the middle"}
+   ],
    "colours": [
     {"part": "light brick", "colour": "#a08268", "picture": "01.jpg"},
     {"part": "onion domes, gold bands", "colour": "#7e6c39", "picture": "01.jpg"},
     {"part": "onion domes, dark part", "colour": "#6f6f64", "picture": "01.jpg"}
+   ],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Doh%C3%A1ny_utcai_zsinag%C3%B3ga",
+    "https://en.wikipedia.org/wiki/Doh%C3%A1ny_Street_Synagogue",
+    "https://de.wikipedia.org/wiki/Gro%C3%9Fe_Synagoge_(Budapest)"
    ],
    "photos": [
     {"file": "01.jpg", "view": "from above, front, wings and museum"},
@@ -2953,6 +3145,11 @@
    "city_model": {"eaves": 15.1, "ridge": 15.1, "from": "guess from the number of storeys"},
    "materials": [{"part": "walls", "text": "grey-yellow plaster and stone"}, {"part": "roof", "text": "low, grey-green metal"}],
    "colours": [{"part": "stone wall", "colour": "#bdbbb6", "picture": "01.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Magyar_Nemzeti_M%C3%BAzeum",
+    "https://en.wikipedia.org/wiki/Hungarian_National_Museum",
+    "https://de.wikipedia.org/wiki/Ungarisches_Nationalmuseum"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "square on, portico and stairs"},
     {"file": "02.jpg", "view": "wide angle, stairs and wings"},
@@ -3007,6 +3204,11 @@
     {"part": "devils and lamps", "text": "dark bronze"}
    ],
    "colours": [{"part": "stone in the sun", "colour": "#f6dfb6", "picture": "02.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Anantara_New_York_Palace_Budapest_Hotel",
+    "https://hu.wikipedia.org/wiki/New_York-palota",
+    "https://en.wikipedia.org/wiki/Anantara_New_York_Palace_Budapest_Hotel"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "main front, whole"},
     {"file": "02.jpg", "view": "corner and main front"},
@@ -3060,12 +3262,16 @@
    ],
    "laser": null,
    "city_model": {"eaves": 27.3, "ridge": 27.3, "from": "guess from the number of storeys"},
-   "materials": [{"part": "walls", "text": "yellow-brown glazed brick and stone-coloured ceramic"}, {"part": "roof", "text": "dark, small green-gold parts"}],
+   "materials": [
+    {"part": "walls", "text": "white plaster fields between vertical strips of pink-brown brick and glazed ceramic; ground floor of red-brown stone; dark green window frames"},
+    {"part": "roof", "text": "dark, small green-gold parts"}
+   ],
    "colours": [
     {"part": "brown brick and stone", "colour": "#67555b", "picture": "01.jpg"},
     {"part": "light plaster", "colour": "#e2e5d6", "picture": "01.jpg"},
     {"part": "ground floor", "colour": "#623e34", "picture": "01.jpg"}
    ],
+   "articles": ["https://hu.wikipedia.org/wiki/P%C3%A1rizsi_udvar", "https://de.wikipedia.org/wiki/Pariser_Hof_(Budapest)"],
    "photos": [
     {"file": "01.jpg", "view": "narrow front to the square, whole"},
     {"file": "02.jpg", "view": "narrow front and both sides"},
@@ -3120,6 +3326,7 @@
    "city_model": {"eaves": 23.5, "ridge": 28.0, "from": "satellite laser"},
    "materials": [{"part": "walls", "text": "red-brown brick, pale stone frames"}],
    "colours": [{"part": "brick", "colour": "#876a66", "picture": "06.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/Mad%C3%A1ch_Imre_t%C3%A9r"],
    "photos": [
     {"file": "01.jpg", "view": "both corner blocks with the arch behind, from Karoly korut"},
     {"file": "02.jpg", "view": "both corner blocks"},
@@ -3145,14 +3352,14 @@
    "work": 4.0,
    "e": 1837.88,
    "n": 599.23,
-   "front": 229.2,
+   "front": 229.7,
    "lon": 19.064595,
    "lat": 47.503287,
    "terrain": 104.9,
    "replaces": ["r156392"],
    "on_site": [],
    "main": ["r156392"],
-   "size": {"x": 68.0, "y": 44.6, "area": 2568, "outline": [-34.0, -22.3, 34.0, 22.3]},
+   "size": {"x": 68.0, "y": 44.8, "area": 2568, "outline": [-34.2, -22.2, 33.8, 22.6]},
    "extras": {},
    "parts": [],
    "year": "1904-1907; restored 2013",
@@ -3175,6 +3382,11 @@
    "city_model": {"eaves": 23.9, "ridge": 23.9, "from": "guess from the number of storeys"},
    "materials": [{"part": "walls", "text": "pale grey-yellow stone, large joints"}, {"part": "roof", "text": "dark, low"}],
    "colours": [{"part": "stone", "colour": "#bcb29e", "picture": "01.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Liszt_Ferenc_Zenem%C5%B1v%C3%A9szeti_Egyetem",
+    "https://en.wikipedia.org/wiki/Franz_Liszt_Academy_of_Music",
+    "https://de.wikipedia.org/wiki/Franz-Liszt-Musikakademie"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "main front, square on"},
     {"file": "02.jpg", "view": "main front, whole width"},
@@ -3224,6 +3436,11 @@
    "city_model": null,
    "materials": [{"part": "beams and walls", "text": "light grey bare concrete"}, {"part": "walls of the platform", "text": "rust-coloured mosaic"}],
    "colours": [{"part": "red mosaic", "colour": "#704d34", "picture": "06.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/F%C5%91v%C3%A1m_t%C3%A9r_metr%C3%B3%C3%A1llom%C3%A1s",
+    "https://en.wikipedia.org/wiki/F%C5%91v%C3%A1m_t%C3%A9r_metro_station",
+    "https://de.wikipedia.org/wiki/F%C5%91v%C3%A1m_t%C3%A9r_(Metr%C3%B3_Budapest)"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "escalators under concrete beams, rust-red walls"},
     {"file": "02.jpg", "view": "escalators and glass roof"},
@@ -3283,8 +3500,13 @@
    ],
    "laser": {"photons": 47, "passes": 2, "middle": 39.6, "high": 42.3, "top": 43.0},
    "city_model": {"eaves": 46.1, "ridge": 50.7, "from": "height tag in OpenStreetMap"},
-   "materials": [{"part": "walls", "text": "pale yellow-grey limestone"}, {"part": "roof", "text": "dark grey slate and green copper"}],
+   "materials": [{"part": "walls", "text": "grey-brown to grey-yellow limestone"}, {"part": "roof", "text": "dark grey slate and green copper"}],
    "colours": [{"part": "stone", "colour": "#514c46", "picture": "01.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Magyar_%C3%81llami_Operah%C3%A1z",
+    "https://en.wikipedia.org/wiki/Hungarian_State_Opera_House",
+    "https://de.wikipedia.org/wiki/Ungarische_Staatsoper"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "main front, near square on"},
     {"file": "02.jpg", "view": "side and front, oblique, whole"},
@@ -3311,35 +3533,35 @@
    "work": 7.0,
    "e": 1310.67,
    "n": 1408.33,
-   "front": 229.5,
+   "front": 229.2,
    "lon": 19.057599,
    "lat": 47.510566,
    "terrain": 104.1,
    "replaces": ["w24000268"],
    "on_site": [],
    "main": ["w24000268"],
-   "size": {"x": 122.2, "y": 153.6, "area": 13247, "outline": [-61.1, -76.8, 61.1, 76.8]},
+   "size": {"x": 122.9, "y": 153.2, "area": 13247, "outline": [-61.5, -76.5, 61.4, 76.7]},
    "extras": {},
    "parts": [
-    {"id": "w1510924482", "box": [29.5, -72.4, 61.1, -55.2], "height": 0.0, "min_height": 0.0, "roof": "mansard", "roof_height": 0.0},
-    {"id": "w1510924488", "box": [23.4, -59.0, 29.5, -22.0], "height": 0.0, "min_height": 0.0, "roof": "flat", "roof_height": 0.0},
-    {"id": "w1510924478", "box": [19.4, -74.8, 24.4, -69.9], "height": 0.0, "min_height": 0.0, "roof": "pyramidal", "roof_height": 0.0},
-    {"id": "w1510924474", "box": [2.1, -76.5, 25.7, -55.5], "height": 0.0, "min_height": 0.0, "roof": "mansard", "roof_height": 0.0},
-    {"id": "w1510924483", "box": [3.9, -55.6, 23.4, -22.0], "height": 0.0, "min_height": 0.0, "roof": "hipped", "roof_height": 0.0},
-    {"id": "w1510924485", "box": [9.1, -22.1, 29.5, 14.2], "height": 0.0, "min_height": 0.0, "roof": "mansard", "roof_height": 0.0},
-    {"id": "w1510924484", "box": [3.8, -22.1, 9.1, 14.1], "height": 0.0, "min_height": 0.0, "roof": "flat", "roof_height": 0.0},
-    {"id": "w564087611", "box": [29.4, 49.3, 61.1, 64.3], "height": 0.0, "min_height": 0.0, "roof": "mansard", "roof_height": 0.0},
-    {"id": "w1510924489", "box": [23.4, 14.1, 29.4, 64.1], "height": 0.0, "min_height": 0.0, "roof": "flat", "roof_height": 0.0},
-    {"id": "w497219029", "box": [-40.1, -71.8, 4.0, 76.7], "height": 0.0, "min_height": 0.0, "roof": "gabled", "roof_height": 0.0},
-    {"id": "w1510924477", "box": [3.6, -74.8, 8.5, -69.8], "height": 0.0, "min_height": 0.0, "roof": "pyramidal", "roof_height": 0.0},
-    {"id": "w1510924476", "box": [-43.8, -75.2, -38.9, -70.2], "height": 0.0, "min_height": 0.0, "roof": "pyramidal", "roof_height": 0.0},
-    {"id": "w1510924473", "box": [-61.1, -76.8, -37.6, -55.9], "height": 0.0, "min_height": 0.0, "roof": "mansard", "roof_height": 0.0},
-    {"id": "w1510924475", "box": [-59.6, -75.2, -54.7, -70.2], "height": 0.0, "min_height": 0.0, "roof": "pyramidal", "roof_height": 0.0},
-    {"id": "w1510924480", "box": [-54.7, -56.0, -39.8, 27.6], "height": 0.0, "min_height": 0.0, "roof": "hipped", "roof_height": 0.0},
-    {"id": "w1510924490", "box": [3.7, 14.0, 23.5, 76.8], "height": 0.0, "min_height": 0.0, "roof": "hipped", "roof_height": 0.0},
-    {"id": "w1510924491", "box": [-52.6, 31.5, -40.0, 41.3], "height": 0.0, "min_height": 0.0, "roof": "mansard", "roof_height": 0.0},
-    {"id": "w1510924493", "box": [-59.8, 27.5, -40.0, 41.4], "height": 0.0, "min_height": 0.0, "roof": "flat", "roof_height": 0.0},
-    {"id": "w1510924492", "box": [-56.3, 39.2, -49.9, 46.4], "height": 0.0, "min_height": 0.0, "roof": "mansard", "roof_height": 0.0}
+    {"id": "w1510924482", "box": [29.1, -72.6, 60.8, -55.6], "height": 0.0, "min_height": 0.0, "roof": "mansard", "roof_height": 0.0},
+    {"id": "w1510924488", "box": [23.1, -59.1, 29.3, -22.1], "height": 0.0, "min_height": 0.0, "roof": "flat", "roof_height": 0.0},
+    {"id": "w1510924478", "box": [19.0, -74.9, 24.0, -70.0], "height": 0.0, "min_height": 0.0, "roof": "pyramidal", "roof_height": 0.0},
+    {"id": "w1510924474", "box": [1.7, -76.5, 25.3, -55.6], "height": 0.0, "min_height": 0.0, "roof": "mansard", "roof_height": 0.0},
+    {"id": "w1510924483", "box": [3.6, -55.6, 23.3, -22.2], "height": 0.0, "min_height": 0.0, "roof": "hipped", "roof_height": 0.0},
+    {"id": "w1510924485", "box": [8.9, -22.2, 29.5, 14.0], "height": 0.0, "min_height": 0.0, "roof": "mansard", "roof_height": 0.0},
+    {"id": "w1510924484", "box": [3.7, -22.2, 9.2, 14.0], "height": 0.0, "min_height": 0.0, "roof": "flat", "roof_height": 0.0},
+    {"id": "w564087611", "box": [29.6, 49.1, 61.4, 64.0], "height": 0.0, "min_height": 0.0, "roof": "mansard", "roof_height": 0.0},
+    {"id": "w1510924489", "box": [23.5, 14.0, 29.7, 63.9], "height": 0.0, "min_height": 0.0, "roof": "flat", "roof_height": 0.0},
+    {"id": "w497219029", "box": [-40.1, -71.6, 4.1, 76.7], "height": 0.0, "min_height": 0.0, "roof": "gabled", "roof_height": 0.0},
+    {"id": "w1510924477", "box": [3.2, -74.8, 8.2, -69.9], "height": 0.0, "min_height": 0.0, "roof": "pyramidal", "roof_height": 0.0},
+    {"id": "w1510924476", "box": [-44.2, -75.0, -39.2, -70.0], "height": 0.0, "min_height": 0.0, "roof": "pyramidal", "roof_height": 0.0},
+    {"id": "w1510924473", "box": [-61.5, -76.5, -37.9, -55.7], "height": 0.0, "min_height": 0.0, "roof": "mansard", "roof_height": 0.0},
+    {"id": "w1510924475", "box": [-60.0, -74.9, -55.0, -69.9], "height": 0.0, "min_height": 0.0, "roof": "pyramidal", "roof_height": 0.0},
+    {"id": "w1510924480", "box": [-55.0, -55.7, -39.8, 27.8], "height": 0.0, "min_height": 0.0, "roof": "hipped", "roof_height": 0.0},
+    {"id": "w1510924490", "box": [3.9, 14.0, 23.9, 76.7], "height": 0.0, "min_height": 0.0, "roof": "hipped", "roof_height": 0.0},
+    {"id": "w1510924491", "box": [-52.4, 31.7, -39.8, 41.6], "height": 0.0, "min_height": 0.0, "roof": "mansard", "roof_height": 0.0},
+    {"id": "w1510924493", "box": [-59.6, 27.7, -39.8, 41.7], "height": 0.0, "min_height": 0.0, "roof": "flat", "roof_height": 0.0},
+    {"id": "w1510924492", "box": [-56.1, 39.4, -49.7, 46.7], "height": 0.0, "min_height": 0.0, "roof": "mansard", "roof_height": 0.0}
    ],
    "year": "1874-1877",
    "by": "Auguste de Serres; Eiffel company (hall roof by Theophile Seyrig)",
@@ -3373,6 +3595,11 @@
     {"part": "brick", "colour": "#b39486", "picture": "02.jpg"},
     {"part": "iron and glass gable", "colour": "#757e7e", "picture": "02.jpg"},
     {"part": "domes", "colour": "#93a8ab", "picture": "02.jpg"}
+   ],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Nyugati_p%C3%A1lyaudvar",
+    "https://en.wikipedia.org/wiki/Budapest_Nyugati_station",
+    "https://de.wikipedia.org/wiki/Bahnhof_Budapest-Nyugati"
    ],
    "photos": [
     {"file": "01.jpg", "view": "main front, square on: glass gable and two towers"},
@@ -3433,6 +3660,11 @@
     {"part": "brick and white house: slate roof", "colour": "#5e6776", "picture": "06.jpg"},
     {"part": "light house", "colour": "#74624a", "picture": "02.jpg"}
    ],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Kod%C3%A1ly_k%C3%B6r%C3%B6nd",
+    "https://en.wikipedia.org/wiki/Kod%C3%A1ly_k%C3%B6r%C3%B6nd",
+    "https://de.wikipedia.org/wiki/Kod%C3%A1ly_k%C3%B6r%C3%B6nd"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "square with plane tree, statue and house"},
     {"file": "02.jpg", "view": "light house with corner tower, from the crossing"},
@@ -3489,6 +3721,11 @@
    "city_model": {"eaves": 18.0, "ridge": 18.0, "from": "height tag in OpenStreetMap"},
    "materials": [{"part": "walls", "text": "pale yellow-white plaster"}, {"part": "dome and roof", "text": "dark green-grey metal"}],
    "colours": [{"part": "plaster", "colour": "#d6d2bb", "picture": "02.jpg"}, {"part": "dome", "colour": "#4a595a", "picture": "02.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/V%C3%ADgsz%C3%ADnh%C3%A1z",
+    "https://en.wikipedia.org/wiki/Comedy_Theatre_of_Budapest",
+    "https://de.wikipedia.org/wiki/V%C3%ADgsz%C3%ADnh%C3%A1z"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "main front, square on"},
     {"file": "02.jpg", "view": "main front, wider"},
@@ -3513,14 +3750,14 @@
    "work": 3.0,
    "e": 1876.3,
    "n": 1000.86,
-   "front": 137.9,
+   "front": 138.3,
    "lon": 19.065107,
    "lat": 47.506899,
    "terrain": 104.9,
    "replaces": ["r2203495"],
    "on_site": [],
    "main": ["r2203495"],
-   "size": {"x": 23.2, "y": 31.6, "area": 629, "outline": [-11.6, -15.8, 11.6, 15.8]},
+   "size": {"x": 23.2, "y": 31.6, "area": 629, "outline": [-11.5, -15.7, 11.7, 15.9]},
    "extras": {},
    "parts": [],
    "year": "1880; rebuilt as a museum in 2002",
@@ -3544,6 +3781,11 @@
    "city_model": {"eaves": 14.3, "ridge": 18.9, "from": "guess"},
    "materials": [{"part": "walls", "text": "even blue-grey paint"}, {"part": "frame", "text": "matt black metal"}],
    "colours": [{"part": "grey walls", "colour": "#817d85", "picture": "01.jpg"}, {"part": "black frame", "colour": "#110e16", "picture": "01.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Terror_H%C3%A1za_M%C3%BAzeum",
+    "https://en.wikipedia.org/wiki/House_of_Terror",
+    "https://de.wikipedia.org/wiki/Haus_des_Terrors_(Budapest)"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "corner view, whole, black frame roof"},
     {"file": "02.jpg", "view": "corner view in winter, whole"},
@@ -3586,13 +3828,17 @@
    "night": "shop lights",
    "skate": "ramps to the upper car park, steps, steel columns: colourful playground",
    "build": "take the colours from the pictures",
-   "must": ["strong colours", "ship form with masts and decks", "clock and arch over the door"],
+   "must": ["two rows of golden yellow balconies", "red steel trusses, stairs and masts on the roof, together like a ship", "strong colours everywhere"],
    "dimensions": [{"what": "length", "value": 208.9, "source": ["O"]}, {"what": "depth", "value": 80.8, "source": ["O"]}],
    "measured": [],
    "laser": {"photons": 575, "passes": 6, "middle": 12.8, "high": 19.8, "top": 31.6},
    "city_model": {"eaves": 11.9, "ridge": 11.9, "from": "satellite laser"},
-   "materials": [{"part": "walls", "text": "strong primary colours, brick, steel"}, {"part": "roof", "text": "grey metal, half barrel"}],
+   "materials": [
+    {"part": "walls", "text": "broad golden yellow balcony bands like the decks of a ship, plants on them; red steel girders, railings and stairs; grey-white round columns; dark blue trusses"},
+    {"part": "roof", "text": "grey metal, half barrel"}
+   ],
    "colours": [{"part": "yellow balconies", "colour": "#c9b175", "picture": "02.jpg"}, {"part": "red steel", "colour": "#d84b49", "picture": "02.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/Lehel_Csarnok"],
    "photos": [
     {"file": "01.jpg", "view": "corner, whole, near"},
     {"file": "02.jpg", "view": "corner, whole"},
@@ -3618,15 +3864,15 @@
    "work": 4.0,
    "e": 863.53,
    "n": 2371.52,
-   "front": 291.2,
+   "front": 290.7,
    "lon": 19.051665,
    "lat": 47.51923,
    "terrain": 104.0,
    "replaces": ["r1974696"],
    "on_site": [],
    "main": ["r1974696"],
-   "size": {"x": 50.8, "y": 28.8, "area": 1204, "outline": [-25.4, -14.4, 25.4, 14.4]},
-   "extras": {"park": {"id": "r3217143", "x": 100.1, "y": -19.5, "box": [-115.3, -89.1, 296.1, 118.1]}},
+   "size": {"x": 51.2, "y": 28.7, "area": 1204, "outline": [-25.6, -14.6, 25.6, 14.1]},
+   "extras": {"park": {"id": "r3217143", "x": 99.9, "y": -20.3, "box": [-115.7, -91.6, 295.6, 117.4]}},
    "parts": [],
    "year": "park 1934-1935; houses 1927-1940",
    "by": "Bela Rerrich (park); Bela Hofstatter and Ferenc Domany (Dunapark house 1935-1936, M); Emil Vidor (Palatinus houses 1911, M)",
@@ -3644,6 +3890,7 @@
    "city_model": {"eaves": 23.9, "ridge": 23.9, "from": "guess from the number of storeys"},
    "materials": [{"part": "houses", "text": "pale cream, yellow and brown plaster; steel balcony rails"}],
    "colours": [{"part": "stone plates", "colour": "#d2cabe", "picture": "03.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/Szent_Istv%C3%A1n_park_(Budapest)"],
    "photos": [
     {"file": "01.jpg", "view": "Palatinus houses from Margaret Bridge, white corner with dome"},
     {"file": "02.jpg", "view": "houses of the river side"},
@@ -3715,6 +3962,13 @@
     {"part": "square", "text": "white-grey and grey-brown stone slabs"}
    ],
    "colours": [{"part": "limestone", "colour": "#dbc19d", "picture": "01.jpg"}, {"part": "bronze", "colour": "#9fb0a5", "picture": "01.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/H%C5%91s%C3%B6k_tere",
+    "https://hu.wikipedia.org/wiki/Millenniumi_eml%C3%A9km%C5%B1",
+    "https://en.wikipedia.org/wiki/Heroes'_Square_(Budapest)",
+    "https://de.wikipedia.org/wiki/Heldenplatz_(Budapest)",
+    "https://de.wikipedia.org/wiki/Millenniumsdenkmal"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "whole monument, near square on"},
     {"file": "02.jpg", "view": "square on"},
@@ -3772,6 +4026,11 @@
    "city_model": {"eaves": 10.7, "ridge": 18.7, "from": "guess from the number of storeys"},
    "materials": [{"part": "walls", "text": "pale grey-yellow limestone"}, {"part": "roof", "text": "grey metal and glass, not seen from the street"}],
    "colours": [{"part": "stone", "colour": "#8c8886", "picture": "01.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Sz%C3%A9pm%C5%B1v%C3%A9szeti_M%C3%BAzeum_(Budapest)",
+    "https://en.wikipedia.org/wiki/Museum_of_Fine_Arts_(Budapest)",
+    "https://de.wikipedia.org/wiki/Sz%C3%A9pm%C5%B1v%C3%A9szeti_M%C3%BAzeum"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "main front, square on"},
     {"file": "02.jpg", "view": "main front with the square"},
@@ -3797,14 +4056,14 @@
    "work": 5.0,
    "e": 2914.2,
    "n": 1780.24,
-   "front": 314.7,
+   "front": 315.1,
    "lon": 19.078889,
    "lat": 47.513906,
    "terrain": 103.1,
    "replaces": ["w25216715"],
    "on_site": [],
    "main": ["w25216715"],
-   "size": {"x": 51.8, "y": 110.0, "area": 4246, "outline": [-25.9, -55.0, 25.9, 55.0]},
+   "size": {"x": 51.8, "y": 110.1, "area": 4246, "outline": [-25.7, -55.1, 26.1, 55.0]},
    "extras": {},
    "parts": [],
    "year": "1895-1896",
@@ -3831,6 +4090,11 @@
     {"part": "roof", "text": "glass and grey metal"}
    ],
    "colours": [{"part": "brick", "colour": "#c59971", "picture": "03.jpg"}, {"part": "columns and gold-coloured trim", "colour": "#f7ecce", "picture": "03.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/M%C5%B1csarnok",
+    "https://en.wikipedia.org/wiki/Hall_of_Art,_Budapest",
+    "https://de.wikipedia.org/wiki/Kunsthalle_(Budapest)"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "main front, whole"},
     {"file": "02.jpg", "view": "main front with the square"},
@@ -3891,6 +4155,11 @@
     {"part": "walls", "text": "clear glass"}
    ],
    "colours": [{"part": "sheet metal wall", "colour": "#75716e", "picture": "07.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/N%C3%A9prajzi_M%C3%BAzeum_(Budapest)",
+    "https://en.wikipedia.org/wiki/Museum_of_Ethnography_(Budapest)",
+    "https://de.wikipedia.org/wiki/Ethnografisches_Museum_Budapest"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "roof garden and rising end from the middle, stairs"},
     {"file": "02.jpg", "view": "from the top of one end over the low middle to the other end"},
@@ -3951,6 +4220,7 @@
     {"part": "walls", "text": "clear glass"}
    ],
    "colours": [{"part": "light wells", "colour": "#e0ac42", "picture": "04.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/Magyar_Zene_H%C3%A1za", "https://de.wikipedia.org/wiki/Haus_der_Musik_Budapest"],
    "photos": [
     {"file": "01.jpg", "view": "whole, winter, from the road"},
     {"file": "02.jpg", "view": "whole, winter, wide"},
@@ -3976,15 +4246,15 @@
    "work": 4.0,
    "e": 2987.89,
    "n": 1863.01,
-   "front": 43.3,
+   "front": 43.9,
    "lon": 19.079868,
    "lat": 47.51465,
    "terrain": 103.3,
    "replaces": ["w25228492"],
    "on_site": [],
    "main": ["w25228492"],
-   "size": {"x": 152.4, "y": 22.0, "area": 1654, "outline": [-76.2, -11.0, 76.2, 11.0]},
-   "extras": {"ice": {"id": "w299440196", "x": 1.1, "y": -54.3, "box": [-89.6, -89.6, 92.1, -19.0]}},
+   "size": {"x": 152.3, "y": 22.7, "area": 1654, "outline": [-76.1, -11.7, 76.2, 11.0]},
+   "extras": {"ice": {"id": "w299440196", "x": 1.7, "y": -54.3, "box": [-89.3, -89.9, 92.6, -18.8]}},
    "parts": [],
    "year": "1895 (hall); 1926; renewed 2011",
    "by": "Imre Francsek",
@@ -4010,6 +4280,12 @@
    "city_model": {"eaves": 6.9, "ridge": 13.8, "from": "guess"},
    "materials": [{"part": "walls", "text": "white to pale grey plaster and stone"}, {"part": "domes and roof", "text": "dark grey, small gold points"}],
    "colours": [{"part": "walls", "colour": "#b8b4a6", "picture": "01.jpg"}, {"part": "metal domes", "colour": "#969798", "picture": "01.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Korcsolyacsarnok",
+    "https://hu.wikipedia.org/wiki/V%C3%A1rosligeti_M%C5%B1j%C3%A9gp%C3%A1lya",
+    "https://en.wikipedia.org/wiki/City_Park_Ice_Rink",
+    "https://de.wikipedia.org/wiki/Eisbahn_im_Stadtw%C3%A4ldchen"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "middle pavilion over the lake, square on"},
     {"file": "02.jpg", "view": "pavilion and wings over the lake"},
@@ -4065,6 +4341,10 @@
     {"part": "music well: copper dome", "colour": "#7e917e", "picture": "07.jpg"},
     {"part": "music well: marble columns", "colour": "#b17e64", "picture": "07.jpg"},
     {"part": "music well: base", "colour": "#777f7f", "picture": "07.jpg"}
+   ],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Zen%C3%A9l%C5%91_k%C3%BAt_(Margit-sziget)",
+    "https://hu.wikipedia.org/wiki/Zen%C3%A9l%C5%91_sz%C3%B6k%C5%91k%C3%BAt_(Margit-sziget)"
    ],
    "photos": [
     {"file": "01.jpg", "view": "fountain, high middle jet"},
@@ -4123,6 +4403,7 @@
     {"part": "polished steel", "colour": "#9498a3", "picture": "01.jpg"},
     {"part": "paving", "colour": "#999aa4", "picture": "01.jpg"}
    ],
+   "articles": [],
    "photos": [
     {"file": "01.jpg", "view": "tip of the wedge, steel, square on"},
     {"file": "02.jpg", "view": "tip, tall picture"},
@@ -4202,6 +4483,11 @@
     {"part": "baroque part, plaster", "colour": "#9b8b5d", "picture": "01.jpg"},
     {"part": "Jak chapel, stone", "colour": "#636459", "picture": "06.jpg"}
    ],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Vajdahunyad_v%C3%A1ra",
+    "https://en.wikipedia.org/wiki/Vajdahunyad_Castle",
+    "https://de.wikipedia.org/wiki/Burg_Vajdahunyad"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "lake front from the ice rink side"},
     {"file": "02.jpg", "view": "gate towers and bridge from the lake"},
@@ -4266,6 +4552,11 @@
     {"part": "pools", "text": "light blue water, white-grey stone rim"}
    ],
    "colours": [{"part": "plaster", "colour": "#bbb29d", "picture": "03.jpg"}, {"part": "domes", "colour": "#797b7c", "picture": "03.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Sz%C3%A9chenyi_gy%C3%B3gyf%C3%BCrd%C5%91",
+    "https://en.wikipedia.org/wiki/Sz%C3%A9chenyi_thermal_bath",
+    "https://de.wikipedia.org/wiki/Sz%C3%A9chenyi-Heilbad"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "from above, whole"},
     {"file": "02.jpg", "view": "from above, whole, with ice rink side"},
@@ -4330,6 +4621,15 @@
     {"part": "side walls", "colour": "#89868d", "picture": "01.jpg"},
     {"part": "elephant house, glazed domes", "colour": "#70bebf", "picture": "07.jpg"}
    ],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/A_F%C5%91v%C3%A1rosi_%C3%81llat-_%C3%A9s_N%C3%B6v%C3%A9nykert_Elef%C3%A1nth%C3%A1za",
+    "https://hu.wikipedia.org/wiki/A_F%C5%91v%C3%A1rosi_%C3%81llat-_%C3%A9s_N%C3%B6v%C3%A9nykert_Kapu%C3%A9p%C3%BClete",
+    "https://hu.wikipedia.org/wiki/A_F%C5%91v%C3%A1rosi_%C3%81llat-_%C3%A9s_N%C3%B6v%C3%A9nykert_Nagyszikl%C3%A1ja",
+    "https://hu.wikipedia.org/wiki/A_F%C5%91v%C3%A1rosi_%C3%81llat-_%C3%A9s_N%C3%B6v%C3%A9nykert_P%C3%A1lmah%C3%A1za",
+    "https://hu.wikipedia.org/wiki/F%C5%91v%C3%A1rosi_%C3%81llat-_%C3%A9s_N%C3%B6v%C3%A9nykert",
+    "https://en.wikipedia.org/wiki/Budapest_Zoo_and_Botanical_Garden",
+    "https://de.wikipedia.org/wiki/Zoo_Budapest"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "main gate from the street"},
     {"file": "02.jpg", "view": "main gate, whole height"},
@@ -4355,14 +4655,14 @@
    "work": 5.0,
    "e": 4296.21,
    "n": 844.75,
-   "front": 48.9,
+   "front": 49.3,
    "lon": 19.097228,
    "lat": 47.505484,
    "terrain": 114.5,
    "replaces": ["r3444325"],
    "on_site": [],
    "main": ["r3444325"],
-   "size": {"x": 52.8, "y": 65.0, "area": 2105, "outline": [-26.4, -32.5, 26.4, 32.5]},
+   "size": {"x": 53.2, "y": 64.9, "area": 2105, "outline": [-26.6, -32.4, 26.6, 32.5]},
    "extras": {},
    "parts": [],
    "year": "1896-1899",
@@ -4385,6 +4685,11 @@
    "city_model": {"eaves": 11.6, "ridge": 17.7, "from": "guess"},
    "materials": [{"part": "walls", "text": "pale yellow plaster, red-brown brick bands"}, {"part": "roof", "text": "light and dark blue Zsolnay tiles"}],
    "colours": [{"part": "plaster", "colour": "#ddc89b", "picture": "01.jpg"}, {"part": "roof tiles", "colour": "#62879d", "picture": "01.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Magyar_%C3%81llami_F%C3%B6ldtani_Int%C3%A9zet",
+    "https://en.wikipedia.org/wiki/Geological_Museum_of_Budapest",
+    "https://de.wikipedia.org/wiki/K%C3%B6niglich_ungarische_Geologische_Anstalt"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "long side, whole"},
     {"file": "02.jpg", "view": "from above, whole"},
@@ -4410,14 +4715,14 @@
    "work": 6.0,
    "e": 1417.39,
    "n": -1260.22,
-   "front": 321.9,
+   "front": 321.5,
    "lon": 19.059008,
    "lat": 47.486564,
    "terrain": 107.7,
    "replaces": ["w24323859"],
    "on_site": [],
    "main": ["w24323859"],
-   "size": {"x": 58.0, "y": 184.2, "area": 9852, "outline": [-29.0, -92.1, 29.0, 92.1]},
+   "size": {"x": 58.1, "y": 183.9, "area": 9852, "outline": [-28.9, -91.9, 29.2, 92.0]},
    "extras": {},
    "parts": [],
    "year": "1894-1897",
@@ -4448,6 +4753,11 @@
     {"part": "roofs", "text": "glazed tiles: green, yellow, orange-brown, dark brown"}
    ],
    "colours": [{"part": "yellow brick", "colour": "#fdf3d8", "picture": "02.jpg"}, {"part": "roof tiles, all together", "colour": "#5d5743", "picture": "02.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/K%C3%B6zponti_V%C3%A1s%C3%A1rcsarnok",
+    "https://en.wikipedia.org/wiki/Great_Market_Hall",
+    "https://de.wikipedia.org/wiki/Gro%C3%9Fe_Markthalle"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "main front, near square on"},
     {"file": "02.jpg", "view": "main front, oblique"},
@@ -4512,6 +4822,7 @@
     {"part": "brick halls", "colour": "#e1984a", "picture": "05.jpg"},
     {"part": "light sheets of the glass body", "colour": "#82878a", "picture": "04.jpg"}
    ],
+   "articles": ["https://hu.wikipedia.org/wiki/B%C3%A1lna_(%C3%A9p%C3%ADtm%C3%A9ny)"],
    "photos": [
     {"file": "01.jpg", "view": "from above, whole, river side"},
     {"file": "02.jpg", "view": "from above, whole, glass back"},
@@ -4572,6 +4883,12 @@
    "city_model": {"eaves": 15.1, "ridge": 23.1, "from": "guess from the number of storeys"},
    "materials": [{"part": "walls", "text": "grey-yellow limestone, brick fields on the upper floors"}, {"part": "roof", "text": "low, dark grey"}],
    "colours": [{"part": "stone", "colour": "#a28768", "picture": "02.jpg"}, {"part": "roof", "colour": "#6e5d56", "picture": "02.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Budapesti_Corvinus_Egyetem",
+    "https://hu.wikipedia.org/wiki/F%C5%91v%C3%A1mh%C3%A1z",
+    "https://en.wikipedia.org/wiki/Corvinus_University_of_Budapest",
+    "https://de.wikipedia.org/wiki/Corvinus-Universit%C3%A4t_Budapest"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "river front, whole"},
     {"file": "02.jpg", "view": "river front, nearer"},
@@ -4631,6 +4948,11 @@
     {"part": "ziggurat", "text": "yellow-brown rough stone"}
    ],
    "colours": [{"part": "stone", "colour": "#fcf3f3", "picture": "01.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Nemzeti_Sz%C3%ADnh%C3%A1z",
+    "https://en.wikipedia.org/wiki/National_Theatre_(Budapest)",
+    "https://de.wikipedia.org/wiki/Nationaltheater_(Budapest)"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "front with ship bow and pool"},
     {"file": "02.jpg", "view": "front, bow of the ship in the pool"},
@@ -4694,6 +5016,7 @@
    "city_model": {"eaves": 32.7, "ridge": 37.3, "from": "satellite laser"},
    "materials": [{"part": "walls", "text": "pale yellow-brown stone strips"}, {"part": "front", "text": "glass with slim light columns"}],
    "colours": [{"part": "stone", "colour": "#cccfd5", "picture": "03.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/M%C3%BCpa", "https://en.wikipedia.org/wiki/M%C3%BCpa_Budapest", "https://de.wikipedia.org/wiki/M%C3%BCpa_Budapest"],
    "photos": [
     {"file": "01.jpg", "view": "main front, square on"},
     {"file": "02.jpg", "view": "portico with thin columns, near"},
@@ -4746,7 +5069,12 @@
    "laser": {"photons": 14, "passes": 1, "middle": 3.4, "high": 7.3, "top": 9.0},
    "city_model": {"eaves": 9.7, "ridge": 9.7, "from": "guess"},
    "materials": [{"part": "roof", "text": "white membrane and steel"}, {"part": "base", "text": "light concrete, brown lattice"}],
-   "colours": [{"part": "steel", "colour": "#5a5d64", "picture": "04.jpg"}],
+   "colours": [{"part": "steel", "colour": "#787f87", "picture": "04.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Nemzeti_Atl%C3%A9tikai_K%C3%B6zpont",
+    "https://en.wikipedia.org/wiki/National_Athletics_Centre_(Budapest)",
+    "https://de.wikipedia.org/wiki/Nemzeti_Atl%C3%A9tikai_K%C3%B6zpont"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "whole, from above, river side"},
     {"file": "02.jpg", "view": "whole, from above, with the inner bay"},
@@ -4806,6 +5134,7 @@
    "city_model": {"eaves": 18.0, "ridge": 18.0, "from": "height tag in OpenStreetMap"},
    "materials": [{"part": "glass", "text": "grey-blue"}, {"part": "edges", "text": "white metal bands"}],
    "colours": [{"part": "glass", "colour": "#62768e", "picture": "01.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/Mol_Campus", "https://en.wikipedia.org/wiki/MOL_Campus"],
    "photos": [
     {"file": "01.jpg", "view": "from the river: tower and low wing"},
     {"file": "02.jpg", "view": "tower and wing from the park"},
@@ -4863,6 +5192,7 @@
    "city_model": {"eaves": 8.8, "ridge": 8.8, "from": "height tag in OpenStreetMap"},
    "materials": [{"part": "walls", "text": "white-grey concrete bands and glass"}],
    "colours": [{"part": "light bands", "colour": "#a4bfcd", "picture": "01.jpg"}, {"part": "long side", "colour": "#636a6e", "picture": "01.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/Nagyv%C3%A1rad_t%C3%A9ri_Elm%C3%A9leti_T%C3%B6mb"],
    "photos": [
     {"file": "01.jpg", "view": "tower, whole"},
     {"file": "02.jpg", "view": "tower from the park"},
@@ -4929,10 +5259,18 @@
    ],
    "laser": null,
    "city_model": {"eaves": 18.0, "ridge": 31.0, "from": "height tag in OpenStreetMap"},
-   "materials": [{"part": "walls", "text": "pale yellow-grey stone and plaster"}, {"part": "hall", "text": "grey-green iron and glass"}],
+   "materials": [
+    {"part": "walls", "text": "middle part of pale grey stone; the wings beside it of yellow plaster with pale stone frames"},
+    {"part": "hall", "text": "grey-green iron and glass"}
+   ],
    "colours": [
     {"part": "stone of the middle", "colour": "#bbbabe", "picture": "01.jpg"},
     {"part": "yellow plaster of the wings", "colour": "#cbc19f", "picture": "01.jpg"}
+   ],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Keleti_p%C3%A1lyaudvar",
+    "https://en.wikipedia.org/wiki/Budapest_Keleti_station",
+    "https://de.wikipedia.org/wiki/Bahnhof_Budapest-Keleti"
    ],
    "photos": [
     {"file": "01.jpg", "view": "main front with sunken square"},
@@ -4994,6 +5332,11 @@
     {"part": "roof", "text": "light grey, open in the middle; red seats inside"}
    ],
    "colours": [{"part": "outer skin", "colour": "#848276", "picture": "02.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Pusk%C3%A1s_Ar%C3%A9na",
+    "https://en.wikipedia.org/wiki/Pusk%C3%A1s_Ar%C3%A9na",
+    "https://de.wikipedia.org/wiki/Pusk%C3%A1s_Ar%C3%A9na"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "from above, whole"},
     {"file": "02.jpg", "view": "outside, whole, square on"},
@@ -5045,6 +5388,11 @@
    "city_model": {"eaves": 13.4, "ridge": 13.4, "from": "guess"},
    "materials": [{"part": "skin", "text": "silver steel sheets"}, {"part": "terrace", "text": "light concrete slabs"}],
    "colours": [{"part": "steel skin", "colour": "#e3ded5", "picture": "02.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Papp_L%C3%A1szl%C3%B3_Budapest_Sportar%C3%A9na",
+    "https://en.wikipedia.org/wiki/L%C3%A1szl%C3%B3_Papp_Budapest_Sports_Arena",
+    "https://de.wikipedia.org/wiki/Papp_L%C3%A1szl%C3%B3_Budapest_Sportar%C3%A9na"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "from above, with Puskas Arena"},
     {"file": "02.jpg", "view": "long side, square on"},
@@ -5103,6 +5451,11 @@
     {"part": "eagle", "text": "bright stainless steel in feather-like sheets on a dark ball"}
    ],
    "colours": [{"part": "metal mesh", "colour": "#747277", "picture": "02.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Groupama_Ar%C3%A9na",
+    "https://en.wikipedia.org/wiki/Ferencv%C3%A1ros_Stadion",
+    "https://de.wikipedia.org/wiki/Groupama_Ar%C3%A9na"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "whole, from above"},
     {"file": "02.jpg", "view": "whole, from the crossing"},
@@ -5127,14 +5480,14 @@
    "work": 5.0,
    "e": 2719.21,
    "n": 357.66,
-   "front": 329.5,
+   "front": 328.0,
    "lon": 19.076292,
    "lat": 47.501111,
    "terrain": 105.1,
    "replaces": ["w25277227"],
    "on_site": [],
    "main": ["w25277227"],
-   "size": {"x": 40.0, "y": 66.4, "area": 1474, "outline": [-20.0, -33.2, 20.0, 33.2]},
+   "size": {"x": 40.0, "y": 66.8, "area": 1474, "outline": [-19.8, -33.6, 20.2, 33.2]},
    "extras": {},
    "parts": [],
    "year": "1895-1901",
@@ -5157,6 +5510,7 @@
    "city_model": {"eaves": 16.0, "ridge": 27.0, "from": "satellite laser"},
    "materials": [{"part": "walls", "text": "yellow-brown and red brick, pale stone"}, {"part": "roof", "text": "glazed tiles in patterns"}],
    "colours": [{"part": "brick", "colour": "#826956", "picture": "02.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/R%C3%B3zs%C3%A1k_tere", "https://hu.wikipedia.org/wiki/R%C3%B3zs%C3%A1k_tere_(Budapest)"],
    "photos": [
     {"file": "01.jpg", "view": "front, square on"},
     {"file": "02.jpg", "view": "front, sunny"},
@@ -5180,19 +5534,19 @@
    "work": 6.0,
    "e": 6915.85,
    "n": -1194.02,
-   "front": 154.0,
+   "front": 151.5,
    "lon": 19.131968,
    "lat": 47.487124,
    "terrain": 121.1,
    "replaces": ["w1009647917"],
    "on_site": [],
    "main": ["w1009647917"],
-   "size": {"x": 30.9, "y": 64.3, "area": 1597, "outline": [-15.4, -32.0, 15.5, 32.3]},
+   "size": {"x": 30.6, "y": 64.6, "area": 1597, "outline": [-15.3, -32.3, 15.3, 32.3]},
    "extras": {},
    "parts": [
-    {"id": "w198958798", "box": [-2.2, -28.5, 4.3, -22.4], "height": 83.0, "min_height": 0.0, "roof": "", "roof_height": 0.0},
-    {"id": "w1009647918", "box": [-13.4, -20.7, 11.4, 24.4], "height": 23.0, "min_height": 10.0, "roof": "gabled", "roof_height": 0.0},
-    {"id": "w26305076", "box": [-15.4, -32.0, 15.5, 32.3], "height": 10.0, "min_height": 0.0, "roof": "", "roof_height": 0.0}
+    {"id": "w198958798", "box": [-3.4, -28.6, 3.2, -22.3], "height": 83.0, "min_height": 0.0, "roof": "", "roof_height": 0.0},
+    {"id": "w1009647918", "box": [-12.9, -20.5, 11.6, 24.3], "height": 23.0, "min_height": 10.0, "roof": "gabled", "roof_height": 0.0},
+    {"id": "w26305076", "box": [-15.3, -32.3, 15.3, 32.3], "height": 10.0, "min_height": 0.0, "roof": "", "roof_height": 0.0}
    ],
    "year": "1894-1899",
    "by": "Odon Lechner",
@@ -5212,8 +5566,12 @@
    "measured": [],
    "laser": null,
    "city_model": {"eaves": 5.5, "ridge": 10.0, "from": "height tag in OpenStreetMap"},
-   "materials": [{"part": "walls", "text": "yellow-white brick and pale stone"}, {"part": "roofs", "text": "Zsolnay tiles, mainly green, yellow, brown"}],
+   "materials": [
+    {"part": "walls", "text": "orange-red to yellow-brown brick with broad edges and frames of pale stone"},
+    {"part": "roofs", "text": "Zsolnay tiles, mainly green, yellow, brown"}
+   ],
    "colours": [{"part": "brick", "colour": "#ac8a6e", "picture": "03.jpg"}, {"part": "roof tiles, all together", "colour": "#876d39", "picture": "03.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/Szent_L%C3%A1szl%C3%B3-templom_(K%C5%91b%C3%A1nya)"],
    "photos": [
     {"file": "01.jpg", "view": "whole, front oblique"},
     {"file": "02.jpg", "view": "front, along the axis"},
@@ -5264,6 +5622,12 @@
    "city_model": {"eaves": 4.6, "ridge": 4.6, "from": "satellite laser"},
    "materials": [{"part": "walls", "text": "grey-yellow limestone, red-brown brick"}, {"part": "roofs", "text": "rusty metal and tiles"}],
    "colours": [{"part": "plaster", "colour": "#908c75", "picture": "04.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Dreher_Antal_Serf%C5%91zd%C3%A9i_Rt.",
+    "https://hu.wikipedia.org/wiki/Dreher_S%C3%B6rgy%C3%A1rak_Zrt.",
+    "https://en.wikipedia.org/wiki/Dreher_Breweries",
+    "https://de.wikipedia.org/wiki/Dreher_(Bier)"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "old brew house, evening"},
     {"file": "02.jpg", "view": "old tower building"},
@@ -5320,6 +5684,11 @@
     {"part": "roof tiles, main colour", "colour": "#4a7265", "picture": "05.jpg"},
     {"part": "cream wall tiles", "colour": "#7d7b70", "picture": "05.jpg"},
     {"part": "dark stone frames", "colour": "#28292b", "picture": "05.jpg"}
+   ],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Iparm%C5%B1v%C3%A9szeti_M%C3%BAzeum",
+    "https://en.wikipedia.org/wiki/Museum_of_Applied_Arts_(Budapest)",
+    "https://de.wikipedia.org/wiki/Ungarisches_Museum_f%C3%BCr_Kunstgewerbe"
    ],
    "photos": [
     {"file": "01.jpg", "view": "main front, square on, from above"},
@@ -5396,6 +5765,11 @@
     {"part": "roof tiles", "colour": "#583e4c", "picture": "02.jpg"},
     {"part": "brick of the wings", "colour": "#3d3637", "picture": "02.jpg"}
    ],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Budapesti_M%C5%B1szaki_%C3%A9s_Gazdas%C3%A1gtudom%C3%A1nyi_Egyetem",
+    "https://en.wikipedia.org/wiki/Budapest_University_of_Technology_and_Economics",
+    "https://de.wikipedia.org/wiki/Technische_und_Wirtschaftswissenschaftliche_Universit%C3%A4t_Budapest"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "middle of the river front, square on"},
     {"file": "02.jpg", "view": "middle of the river front, nearer"},
@@ -5442,7 +5816,12 @@
    "night": "work lights",
    "skate": "empty halls with long flat floors, pipe bridges as rails, loading ramps; control room as a secret place",
    "build": "medium; control room only when time is left",
-   "must": ["twin gables with tall window strips", "four thin chimneys in a row", "glass ceiling of the control room if rooms are built"],
+   "must": [
+    "twin gables with tall window strips",
+    "long yellow hall beside them with four thin chimneys in a row",
+    "one high red and white chimney",
+    "glass ceiling of the control room if rooms are built"
+   ],
    "dimensions": [
     {"what": "length of the old halls", "value": 174.6, "source": ["O"]},
     {"what": "depth of the old halls", "value": 156.0, "source": ["O"]},
@@ -5459,6 +5838,7 @@
     {"part": "chimneys", "text": "grey metal"}
    ],
    "colours": [{"part": "brick", "colour": "#735341", "picture": "02.jpg"}, {"part": "plaster frames", "colour": "#92887a", "picture": "02.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/Kelenf%C3%B6ldi_Er%C5%91m%C5%B1"],
    "photos": [
     {"file": "01.jpg", "view": "whole from the car park, yellow hall, brick halls, chimneys"},
     {"file": "02.jpg", "view": "twin gables of the old boiler houses"},
@@ -5523,6 +5903,13 @@
     {"part": "post palace: plaster", "colour": "#aa9f93", "picture": "05.jpg"},
     {"part": "station: folded concrete roof", "colour": "#6e6859", "picture": "08.jpg"}
    ],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Millen%C3%A1ris_Park",
+    "https://hu.wikipedia.org/wiki/Sz%C3%A9ll_K%C3%A1lm%C3%A1n_t%C3%A9r",
+    "https://en.wikipedia.org/wiki/Millen%C3%A1ris_(park)",
+    "https://en.wikipedia.org/wiki/Sz%C3%A9ll_K%C3%A1lm%C3%A1n_t%C3%A9r",
+    "https://de.wikipedia.org/wiki/Sz%C3%A9ll_K%C3%A1lm%C3%A1n_t%C3%A9r"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "Szellkapu park, steps and paving"},
     {"file": "02.jpg", "view": "Szellkapu park, pond and seats"},
@@ -5585,6 +5972,11 @@
     {"part": "white bands", "colour": "#74848c", "picture": "01.jpg"},
     {"part": "yellow masts", "colour": "#c2b761", "picture": "01.jpg"}
    ],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/D%C3%A9li_p%C3%A1lyaudvar_(Budapest)",
+    "https://en.wikipedia.org/wiki/Budapest_D%C3%A9li_station",
+    "https://de.wikipedia.org/wiki/Bahnhof_Budapest-D%C3%A9li"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "hall front to the square, long low glass band"},
     {"file": "02.jpg", "view": "sign and folded roof edge"},
@@ -5619,12 +6011,15 @@
    "by": "Mihaly Pollack",
    "style": "neoclassical",
    "now": "university of public service; the park has new sports places",
-   "far": "long yellow building with a columned middle in Orczy park",
-   "street": "arches with columns over them, garden with pond",
+   "far": "long cream-white palace with a red tiled roof and a gable in the middle, at the end of a park road in Orczy park",
+   "street": "three arched doors, above them five tall arched windows between flat pilasters, round windows, a gable with relief; garden with pond",
    "night": "front lit",
    "skate": "Orczy park: smooth paths, a small lake, sports fields; forecourt with stairs",
    "build": "easy",
-   "must": ["portico of columns over an arched ground floor"],
+   "must": [
+    "shallow middle part with five tall arched windows between flat pilasters, a broad gable with a relief and three arched doors",
+    "long cream wings of three storeys under a red tiled roof"
+   ],
    "dimensions": [
     {"what": "front", "value": 104.1, "source": ["O"]},
     {"what": "depth", "value": 79.3, "source": ["O"]},
@@ -5635,8 +6030,13 @@
    "measured": [],
    "laser": null,
    "city_model": {"eaves": 19.5, "ridge": 27.5, "from": "guess from the number of storeys"},
-   "materials": [{"part": "walls", "text": "yellow plaster, white columns"}, {"part": "roof", "text": "red-brown tiles and metal"}],
+   "materials": [{"part": "walls", "text": "cream-white plaster, red-brown wooden windows"}, {"part": "roof", "text": "red tiles"}],
    "colours": [{"part": "plaster", "colour": "#898885", "picture": "03.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Magyar_Kir%C3%A1lyi_Honv%C3%A9d_Ludovika_Akad%C3%A9mia",
+    "https://en.wikipedia.org/wiki/Ludovica_Academy",
+    "https://de.wikipedia.org/wiki/Ludovika-Akademie"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "main front with the park road, whole"},
     {"file": "02.jpg", "view": "main front, wide, winter"},
@@ -5685,6 +6085,7 @@
    "city_model": {"eaves": 9.9, "ridge": 18.0, "from": "height tag in OpenStreetMap"},
    "materials": [{"part": "walls", "text": "light grey-beige stone slabs and concrete"}, {"part": "small church", "text": "grey stone, red-orange tiles"}],
    "colours": [{"part": "stone", "colour": "#dbd2cd", "picture": "01.jpg"}, {"part": "lower walls", "colour": "#d7cac4", "picture": "01.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/V%C3%A1rosmajori_J%C3%A9zus_Sz%C3%ADve-pl%C3%A9b%C3%A1niatemplom"],
    "photos": [
     {"file": "01.jpg", "view": "main front, oblique"},
     {"file": "02.jpg", "view": "main front with the bell tower"},
@@ -5736,6 +6137,7 @@
    "city_model": {"eaves": 28.0, "ridge": 28.0, "from": "guess"},
    "materials": [{"part": "walls", "text": "white concrete rings, dark windows"}],
    "colours": [{"part": "concrete bands", "colour": "#949c9e", "picture": "01.jpg"}, {"part": "wooden bands of the base", "colour": "#877a68", "picture": "01.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/K%C3%B6rsz%C3%A1ll%C3%B3"],
    "photos": [
     {"file": "01.jpg", "view": "whole tower with the base"},
     {"file": "02.jpg", "view": "whole tower"},
@@ -5783,6 +6185,11 @@
    "city_model": {"eaves": 4.2, "ridge": 8.0, "from": "guess"},
    "materials": [{"part": "tomb", "text": "grey-yellow stone, lead dome with gold half moon"}, {"part": "arcades", "text": "pale stone"}],
    "colours": [{"part": "limestone", "colour": "#c2c0b0", "picture": "01.jpg"}, {"part": "roof", "colour": "#454d52", "picture": "01.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/G%C3%BCl_Baba_t%C3%BCrb%C3%A9je",
+    "https://en.wikipedia.org/wiki/Tomb_of_G%C3%BCl_Baba",
+    "https://de.wikipedia.org/wiki/G%C3%BCl-Baba-T%C3%BCrbe"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "square on, door side"},
     {"file": "02.jpg", "view": "tomb with colonnade"},
@@ -5834,6 +6241,7 @@
    "city_model": null,
    "materials": [{"part": "mast", "text": "red and white bands"}, {"part": "tower", "text": "grey concrete"}],
    "colours": [{"part": "concrete tower", "colour": "#b5bcb9", "picture": "01.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/Sz%C3%A9chenyi-hegyi_ad%C3%B3torony"],
    "photos": [
     {"file": "01.jpg", "view": "mast and concrete tower"},
     {"file": "02.jpg", "view": "mast and concrete tower, evening"},
@@ -5854,14 +6262,14 @@
    "work": 4.0,
    "e": -136.58,
    "n": 853.09,
-   "front": 350.8,
+   "front": 352.3,
    "lon": 19.038387,
    "lat": 47.505573,
    "terrain": 107.0,
    "replaces": ["w243689215"],
    "on_site": [],
    "main": ["w243689215"],
-   "size": {"x": 25.5, "y": 46.2, "area": 1063, "outline": [-11.9, -22.6, 13.6, 23.6]},
+   "size": {"x": 25.2, "y": 46.2, "area": 1063, "outline": [-12.2, -22.9, 13.0, 23.3]},
    "extras": {},
    "parts": [],
    "year": "1740-1761",
@@ -5892,6 +6300,10 @@
     {"part": "roof", "text": "red-brown tiles"}
    ],
    "colours": [{"part": "plaster", "colour": "#a29b91", "picture": "01.jpg"}, {"part": "copper caps", "colour": "#748d7d", "picture": "01.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Budapest-Fels%C5%91v%C3%ADziv%C3%A1rosi_Szent_Anna-pl%C3%A9b%C3%A1niatemplom",
+    "https://en.wikipedia.org/wiki/Church_of_Saint_Anne,_Budapest"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "front, whole"},
     {"file": "02.jpg", "view": "front, autumn"},
@@ -5949,6 +6361,11 @@
    "city_model": null,
    "materials": [{"part": "girder", "text": "steel painted grey-green"}, {"part": "piers", "text": "concrete and stone"}, {"part": "deck", "text": "asphalt"}],
    "colours": [{"part": "railings", "colour": "#a2a7ab", "picture": "06.jpg"}, {"part": "footway", "colour": "#67686a", "picture": "06.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/%C3%81rp%C3%A1d_h%C3%ADd_(Budapest)",
+    "https://en.wikipedia.org/wiki/%C3%81rp%C3%A1d_Bridge",
+    "https://de.wikipedia.org/wiki/%C3%81rp%C3%A1dbr%C3%BCcke"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "side view near, shallow arched girder and pier"},
     {"file": "02.jpg", "view": "side view with abutment"},
@@ -6009,6 +6426,7 @@
    "city_model": {"eaves": 6.8, "ridge": 9.0, "from": "height tag in OpenStreetMap"},
    "materials": [{"part": "walls", "text": "grey-white to yellow rough limestone below, smooth above"}],
    "colours": [{"part": "stone", "colour": "#686662", "picture": "01.jpg"}, {"part": "rough base", "colour": "#4e4e4a", "picture": "01.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/Erzs%C3%A9bet-kil%C3%A1t%C3%B3", "https://en.wikipedia.org/wiki/Elizabeth_Lookout"],
    "photos": [
     {"file": "01.jpg", "view": "whole, side"},
     {"file": "02.jpg", "view": "whole, front"},
@@ -6063,6 +6481,7 @@
    "city_model": {"eaves": 53.5, "ridge": 57.0, "from": "height tag in OpenStreetMap"},
    "materials": [{"part": "concrete", "text": "pale yellow-white"}, {"part": "roof", "text": "green-grey metal"}],
    "colours": [{"part": "concrete", "colour": "#515b5c", "picture": "01.jpg"}, {"part": "copper roof", "colour": "#404446", "picture": "01.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/Margit-szigeti_v%C3%ADztorony"],
    "photos": [
     {"file": "01.jpg", "view": "whole tower"},
     {"file": "02.jpg", "view": "whole tower with the open-air theatre building"},
@@ -6116,7 +6535,11 @@
    "laser": {"photons": 43, "passes": 1, "middle": 14.6, "high": 19.5, "top": 25.9},
    "city_model": {"eaves": 14.9, "ridge": 18.8, "from": "satellite laser"},
    "materials": [{"part": "walls", "text": "red and yellow brick in bands, pale stone trim"}, {"part": "roof", "text": "grey metal over an iron hall"}],
-   "colours": [{"part": "yellow brick", "colour": "#947c51", "picture": "01.jpg"}, {"part": "red brick", "colour": "#937a57", "picture": "01.jpg"}],
+   "colours": [{"part": "yellow brick", "colour": "#947c51", "picture": "01.jpg"}, {"part": "red brick", "colour": "#8c5a51", "picture": "01.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Batthy%C3%A1ny_t%C3%A9ri_v%C3%A1s%C3%A1rcsarnok",
+    "https://en.wikipedia.org/wiki/Batthy%C3%A1ny_Square_Market_Hall,_Budapest"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "main front, whole"},
     {"file": "02.jpg", "view": "middle of the front"},
@@ -6179,6 +6602,7 @@
     {"part": "brick", "colour": "#6b4431", "picture": "02.jpg"},
     {"part": "cream plaster", "colour": "#63645d", "picture": "02.jpg"}
    ],
+   "articles": ["https://hu.wikipedia.org/wiki/%C3%93budai_G%C3%A1zgy%C3%A1r"],
    "photos": [
     {"file": "01.jpg", "view": "all four towers with a hall, whole"},
     {"file": "02.jpg", "view": "water tower and chimney"},
@@ -6237,6 +6661,7 @@
    "city_model": null,
    "materials": [{"part": "truss", "text": "steel painted green, without any decoration (W)"}, {"part": "piers", "text": "old stone piers"}],
    "colours": [{"part": "green steel", "colour": "#434e50", "picture": "03.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/%C3%9Ajpesti_vas%C3%BAti_h%C3%ADd", "https://de.wikipedia.org/wiki/Eisenbahnbr%C3%BCcke_%C3%9Ajpest"],
    "photos": [
     {"file": "01.jpg", "view": "portal, near square on"},
     {"file": "02.jpg", "view": "whole bridge over the bay from the hill"},
@@ -6261,14 +6686,14 @@
    "work": 3.0,
    "e": -176.06,
    "n": 1419.15,
-   "front": 88.9,
+   "front": 89.3,
    "lon": 19.037863,
    "lat": 47.510664,
    "terrain": 103.3,
    "replaces": ["r7094384", "w249666309", "w481583655", "w481583656"],
    "on_site": [],
    "main": ["w481583657"],
-   "size": {"x": 54.2, "y": 59.3, "area": 3007, "outline": [-27.1, -29.6, 27.1, 29.7]},
+   "size": {"x": 54.2, "y": 59.3, "area": 3007, "outline": [-27.3, -29.8, 26.9, 29.5]},
    "extras": {},
    "parts": [],
    "year": "1565-1570; front part 1796-1827",
@@ -6295,9 +6720,10 @@
    "materials": [
     {"part": "Turkish part", "text": "grey-yellow rough stone"},
     {"part": "domes", "text": "green copper or lead, with small six-sided glass eyes and a half moon on top"},
-    {"part": "house", "text": "pale yellow plaster"}
+    {"part": "house", "text": "plaster, light green to the street (photograph 01), yellow in the yard"}
    ],
    "colours": [{"part": "stone", "colour": "#737575", "picture": "02.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/Kir%C3%A1ly_gy%C3%B3gyf%C3%BCrd%C5%91", "https://en.wikipedia.org/wiki/Kir%C3%A1ly_Baths"],
    "photos": [
     {"file": "01.jpg", "view": "from the street, whole"},
     {"file": "02.jpg", "view": "Turkish part, domes behind the wall"},
@@ -6346,6 +6772,7 @@
    "city_model": null,
    "materials": [{"part": "figure", "text": "green bronze"}, {"part": "base", "text": "white-grey limestone"}],
    "colours": [{"part": "bronze", "colour": "#768081", "picture": "01.jpg"}, {"part": "pedestal", "colour": "#d2cecf", "picture": "01.jpg"}],
+   "articles": ["https://hu.wikipedia.org/wiki/Bem_J%C3%B3zsef_t%C3%A9r", "https://hu.wikipedia.org/wiki/Bem_J%C3%B3zsef-szobor_(Budapest)"],
    "photos": [
     {"file": "01.jpg", "view": "statue and square"},
     {"file": "02.jpg", "view": "figure"},
@@ -6416,6 +6843,17 @@
    "city_model": {"eaves": 5.3, "ridge": 10.8, "from": "guess from the number of storeys"},
    "materials": [{"part": "walls", "text": "pale grey limestone, red Roman brick"}, {"part": "museum", "text": "white plaster with columns"}],
    "colours": [{"part": "stone of the ruins", "colour": "#aba79f", "picture": "02.jpg"}, {"part": "museum building", "colour": "#93918e", "picture": "02.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Aquincum_(t%C3%B6rt%C3%A9nelmi_telep%C3%BCl%C3%A9s)",
+    "https://hu.wikipedia.org/wiki/Aquincumi_M%C3%BAzeum",
+    "https://hu.wikipedia.org/wiki/Aquincumi_polg%C3%A1rv%C3%A1rosi_amfite%C3%A1trum",
+    "https://en.wikipedia.org/wiki/Aquincum",
+    "https://en.wikipedia.org/wiki/Aquincum_Civil_Amphitheatre",
+    "https://en.wikipedia.org/wiki/Aquincum_Museum",
+    "https://de.wikipedia.org/wiki/Amphitheater_der_Zivilstadt_von_Aquincum",
+    "https://de.wikipedia.org/wiki/Aquincum",
+    "https://de.wikipedia.org/wiki/Aquincum_Museum"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "museum garden from above"},
     {"file": "02.jpg", "view": "ruins and temple-like museum"},
@@ -6469,6 +6907,7 @@
     {"part": "roof", "colour": "#ac9497", "picture": "01.jpg"},
     {"part": "masts", "colour": "#7f9c81", "picture": "01.jpg"}
    ],
+   "articles": ["https://hu.wikipedia.org/wiki/Budapesti_libeg%C5%91", "https://de.wikipedia.org/wiki/Seilbahn_Budapest"],
    "photos": [
     {"file": "01.jpg", "view": "lower station, front, with chairs"},
     {"file": "02.jpg", "view": "lower station, mast and roof"},
@@ -6557,6 +6996,11 @@
    "city_model": {"eaves": 6.0, "ridge": 6.0, "from": "height tag in OpenStreetMap"},
    "materials": [{"part": "walls", "text": "grey limestone"}, {"part": "floor", "text": "grass"}],
    "colours": [{"part": "stone", "colour": "#6e6c67", "picture": "07.jpg"}],
+   "articles": [
+    "https://hu.wikipedia.org/wiki/Aquincumi_katonai_amfite%C3%A1trum",
+    "https://en.wikipedia.org/wiki/Aquincum_Military_Amphitheatre",
+    "https://de.wikipedia.org/wiki/Milit%C3%A4ramphitheater_von_Aquincum"
+   ],
    "photos": [
     {"file": "01.jpg", "view": "from the air, whole"},
     {"file": "02.jpg", "view": "arena, whole, morning"},
@@ -6616,6 +7060,7 @@
     {"part": "green panels", "colour": "#5a7f6d", "picture": "03.jpg"},
     {"part": "blue-violet panels", "colour": "#92abc8", "picture": "03.jpg"}
    ],
+   "articles": ["https://hu.wikipedia.org/wiki/Faluh%C3%A1z_(%C3%93buda)", "https://de.wikipedia.org/wiki/Faluh%C3%A1z"],
    "photos": [
     {"file": "01.jpg", "view": "whole, long side, oblique"},
     {"file": "02.jpg", "view": "whole, long side, oblique, wider"},
