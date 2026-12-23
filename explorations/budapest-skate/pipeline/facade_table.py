@@ -12,6 +12,7 @@ import numpy as np
 
 import common
 import packlib as P
+from modules import base as modules
 
 # name -> (byte offset, type).  u8 or u16, little-endian.
 FIELDS = {
@@ -21,7 +22,7 @@ FIELDS = {
     "floorH": (8, "u8"),         # storey height, 1/32 m
     "groundH": (9, "u8"),        # ground floor height, 1/32 m
     "bay": (10, "u8"),           # distance between window axes, 1/32 m
-    "winW": (11, "u8"),          # window width / bay, 1/255
+    "pier": (11, "u8"),          # wall left at each end beside the window axes, 2 cm
     "seed": (12, "u16"), "plinth": (14, "u8"), "cornice": (15, "u8"),          # cm, cm
     "wall": (16, "rgb"), "dirt": (19, "u8"),
     "trim": (20, "rgb"), "plaster": (23, "u8"),                                # surface material of the wall
@@ -33,9 +34,10 @@ FIELDS = {
     "parapet": (44, "u8"), "bays": (45, "u8"), "sign": (46, "u8"), "awning": (47, "u8"),
     "roof": (48, "rgb"), "roofKind": (51, "u8"),
     "roofH": (52, "u16"), "lit": (54, "u8"), "curtain": (55, "u8"),
-    "winH": (56, "u8"),          # window height / storey height, 1/255
+    "modYard": (56, "u8"),       # piece for the walls of the courtyard
     "use": (57, "u8"), "year": (58, "u16"), "street": (60, "u16"), "spare": (62, "u16"),
 }
+PIECES = ("mod1", "mod2", "modTop", "modGround", "modYard", "door", "shop", "balcony")         # fields that hold the number of a piece
 SIZE = 64
 FLAG_SHOPS, FLAG_COURTYARD_GALLERY, FLAG_RUIN, FLAG_LISTED = 1, 2, 4, 8
 USES = ["apartments", "house", "office", "retail", "public", "church", "industrial", "garage", "hotel", "transport", "sport", "other"]
@@ -60,8 +62,28 @@ DEFAULT = {
 }
 
 
+class Choice:
+    """Picks facade pieces (modules/*.py) by role and tags.  Returns the layer number that pack_pieces.py gave the piece, 0 = plain wall."""
+
+    def __init__(self):
+        import pack_pieces
+        self.layer = layer = pack_pieces.layers()
+        self.by_role = {}
+        for m in modules.load():
+            self.by_role.setdefault(m.role, []).append((layer[m.name], set(m.tags)))
+
+    def number(self, name):
+        return self.layer[name]
+
+    def __call__(self, role, style, r):
+        have = self.by_role.get(role, [])
+        fit = [k for k, tags in have if style in tags] or [k for k, _ in have]
+        return fit[r.integers(len(fit))] if fit else 0
+
+
 def table(buildings, gref, terrain):
     """uint8 [n, 64]"""
+    choice = Choice()
     n = len(buildings)
     out = np.zeros((n, SIZE), np.uint8)
 
@@ -90,8 +112,7 @@ def table(buildings, gref, terrain):
         put(i, "floorH", fh * 32)
         put(i, "groundH", g * 32)
         put(i, "bay", (r.uniform(2.6, 3.4) if old else r.uniform(2.8, 3.8)) * 32)
-        put(i, "winW", 255 * (r.uniform(0.36, 0.44) if old else r.uniform(0.45, 0.65)))
-        put(i, "winH", 255 * (r.uniform(0.52, 0.6) if old else r.uniform(0.45, 0.52)))
+        put(i, "pier", r.uniform(0.1, 0.5) / 0.02)
         put(i, "seed", seed_of(b["id"]) & 65535)
         put(i, "plinth", 60)
         put(i, "cornice", 70 if old else 20)
@@ -107,5 +128,15 @@ def table(buildings, gref, terrain):
         put(i, "lit", r.uniform(20, 90))
         put(i, "use", USES.index(b["use"]) if b["use"] in USES else 11)
         put(i, "year", b["year"] or 0)
-        put(i, "flags", FLAG_SHOPS if old and levels > 2 and r.random() < 0.5 else 0)
+        put(i, "flags", (FLAG_SHOPS if old and levels > 2 and r.random() < 0.5 else 0) | (FLAG_COURTYARD_GALLERY if old and levels > 1 else 0))
+        upper = choice("upper", style, r)
+        for name, role in (("mod1", None), ("mod2", None), ("modTop", None), ("modGround", None), ("modYard", None), ("door", "gate"), ("shop", "shop"), ("balcony", "balcony")):
+            put(i, name, choice(role, style, r) if role else upper)
+        put(i, "balconyShare", r.uniform(0, 160) if levels > 2 else 0)
+        put(i, "corniceKind", 1 if old else 3)
+        put(i, "courses", r.integers(0, 8) if old else 0)
+        put(i, "rustic", int(r.random() < 0.6) if old else 0)
+        put(i, "curtain", r.uniform(60, 200))
+        for name, v in (b.get("look") or {}).items():               # houses described by hand (tests, known houses)
+            put(i, name, choice.number(v) if name in PIECES and isinstance(v, str) else hex_rgb(v) if isinstance(v, str) else v)
     return out

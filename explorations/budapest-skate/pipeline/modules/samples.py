@@ -40,5 +40,4 @@ def _(k):
         for s in k.mirrored("x"):
             k.box(0.2, 0.8, 0.02, 0.85, -0.4, 0.0, bottom=True)
     with k.use("iron"):
-        path = [(-1.1, 0), (-1.1, -0.9), (1.1, -0.9), (1.1, 0)]
-        k.fence(path, 0.95, 0.16, step=0.13 if k.level == "relief" else 0.3, bar=0.02)
+        k.railing([(-1.1, 0), (-1.1, -0.9), (1.1, -0.9), (1.1, 0)], 0.95, 0.16, "rings")
