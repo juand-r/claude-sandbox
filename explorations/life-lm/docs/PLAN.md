@@ -13,7 +13,7 @@ The v1 architecture below this list (block latch, Dale's law) was replaced by v3
        eater, hairpin, perpendicular annihilation table, loops of any period = 5 (mod 8).
 2. [x] Model: trained by a background agent (docs/TRAINING.md). Best: N = 128, F = 64, R = 5
        redundant char code, val accuracy 0.4646 (data/runs/best_N128_F64).
-3. [x] Unit cell: read tap, ROM loop, AND crossing, counter, latch, clock path (tests/unit_check.py).
+3. [x] Unit cell: read splitter, ROM loop, ROM crossing, counter, latch, clock path (tests/unit_check.py).
 4. [x] Write leg with hairpins; units written in the right slots (tests/write_check.py, 4 units).
 5. [x] Bus source, clock source, return path, timing solver, boot frames, assembly by injection.
 6. [x] Whole machine N = 64 (random network): HashLife run decoded, 33/33 frames equal the exact
@@ -23,13 +23,13 @@ The v1 architecture below this list (block latch, Dale's law) was replaced by v3
 8. [x] Second engine: N = 8 machine, dense stepper vs HashLife, identical over 79,350 ticks
        (tests/engine_check.py). Third engine: Golly's bgolly runs the saved machine.rle; identical
        to lifelib (tests/golly_check.py): N = 64 at 10^5 and 10^6 generations, N = 128 at 10^6.
-       A 54-million-generation comparison for N = 128 was started; its lifelib side ran out of memory
-       (see NOTES.md, 02:08), and bgolly's side is still running.
+       A comparison over the whole length of the long run (109,182,976 generations, in steps of 65,536,
+       populations compared after every step) started 03:55 UTC on 23 December; see NOTES.md.
 9. [x] Final model compiled (N = 128, F = 64), run for 109 M generations: 6 stories x 300
        characters, 3,610 frames all equal to the exact network, text equal to the exported
        greedy continuations (data/out/run128).
-10. [x] Faster assembly: each unit's ROM loop filled in its own small simulation (16x faster,
-        identical result; tests/assembly_check.py).
+10. [x] Faster assembly: each unit's ROM loop filled in its own small simulation (30 s instead of 71 s
+        for N = 64, identical result; tests/assembly_check.py).
 11. [x] Pictures and video for N = 128: time-lapse (data/out/run128/timelapse.mp4) and unit close-up
         (data/out/closeup/closeup.mp4; first render had the latch labels swapped, re-rendered).
 12. [x] Viewer page (web/site/index.html): written and tested in a browser (400 px, 1280 px, dark
@@ -37,5 +37,6 @@ The v1 architecture below this list (block latch, Dale's law) was replaced by v3
         claude.ai artifact, private to its owner: https://claude.ai/artifact/Y4xArhZjxNnk9LxztYnJBD
         (checked in the artifact viewer: videos, posters and counter.json load, no errors).
 13. [ ] Report (docs/paper/main.tex): all sections, bibliography and credits written; facts checked
-        (docs/SOURCES.md). To do: final figure of the unit, revision passes, final PDF.
+        (docs/SOURCES.md). First review (four reviewers, 100 findings) applied 04:30 UTC, Sections 4 and 5
+        restructured. To do: final figure of the unit, second review, Golly's full-length result, final PDF.
 14. [x] README with how to rebuild everything; RLE of the final pattern (data/out/run128/machine.rle.gz).

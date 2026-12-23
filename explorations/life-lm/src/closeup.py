@@ -23,9 +23,10 @@ from render import BG, STATIC, GLIDER, TEXT, font
 TPF = 4                                  # ticks per video frame (gliders keep their phase)
 WIN = (-80, -112, 316, 292)              # x0, y0, w, h relative to the unit's offset (unit 0's frame)
 PX = 3
+CELLS_AT = (40, 60)                      # where the cells' image sits on the 1920 x 1080 canvas
 # labels: (text, x, y) in cells, relative to the unit (unit 0's frame); text drawn with its left end at x
-LABELS = [('read tap', 30, -2), ('copy turn', -74, 50), ('counter (6 stages)', 40, 118),
-          ('latch', 218, 92), ('clock tap', 74, -96), ('clock turn', 50, -56), ('AND crossing', -38, 82),
+LABELS = [('read splitter', 30, -2), ('copy turn', -74, 50), ('counter (6 stages)', 40, 118),
+          ('latch', 218, 92), ('clock splitter', 74, -96), ('clock turn', 50, -56), ('ROM crossing', -38, 82),
           ('bus in', -78, 64), ('bus out', 112, -108), ('clock in', -78, 4), ('ROM loop', -70, 168),
           ('to write leg', 176, 168)]
 LABEL_COLOUR = (150, 160, 175)
@@ -127,7 +128,7 @@ def main():
     inside = lambda cc: x0 <= cc[0] < x0 + w and y0 <= cc[1] < y0 + h
     static = {cc for cc in C.static if inside(cc)}             # every part at rest, all units
     static |= set().union(*(a_ | b_ for a_, b_ in pairs)) | home | st
-    fnt, fnt_s = font(22), font(16)
+    fnt, fnt_s = font(22), font(20)
     meta = dict(unit=U, frame=f, computation=c, step=k, overflow_slot=int(s_ovf), T=int(C.T[U]),
                 fires=bool(ref[c][k + 1][U]), t0=int(t0), t1=int(t1), ticks_per_frame=TPF, window=[x0, y0, w, h])
     json.dump(meta, open(os.path.join(a.out, 'meta.json'), 'w'), indent=1)
@@ -154,11 +155,11 @@ def main():
                     img[Y:Y + PX - 1, X:X + PX - 1] = col
         im = Image.fromarray(img)
         canvas = Image.new('RGB', (1920, 1080), BG)
-        canvas.paste(im, (40, 60))
+        canvas.paste(im, CELLS_AT)
         d = ImageDraw.Draw(canvas)
         for txt, lx, ly in LABELS:
-            d.text((40 + (lx - WIN[0]) * PX, 60 + (ly - WIN[1]) * PX), txt, fill=LABEL_COLOUR, font=fnt_s)
-        px0 = 40 + w * PX + 60
+            d.text((CELLS_AT[0] + (lx - WIN[0]) * PX, CELLS_AT[1] + (ly - WIN[1]) * PX), txt, fill=LABEL_COLOUR, font=fnt_s)
+        px0 = CELLS_AT[0] + w * PX + 60
         if t < t_cross(s_ovf) + 150:
             phase = 'counting the inputs'
         elif t < t_clock - 150:
@@ -183,7 +184,7 @@ def main():
                  'amber: gliders and parts in action',
                  '',
                  'Gliders on the bus arrive from the lower left.',
-                 'The tap copies each one; the copy passes the',
+                 'The splitter copies each one; the copy passes the',
                  'ROM stream (which deletes unused inputs) and',
                  'enters the counter. The counter overflows after',
                  'T counted gliders and sets the latch; the clock',

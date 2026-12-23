@@ -115,3 +115,30 @@ Lessons from this stretch (kept here so they are not repeated):
 - Before concluding that a display is broken, sample it densely. I thought the close-up never showed the
   latch as set because frames 300, 500, 900 and 1073 all read "home"; the set state lasts from frame
   ~520 to ~780, and frame 650 shows it. The diagnostic cost 8 minutes and changed nothing.
+
+## Review of the report (03:30-04:30)
+- Four reviewers (facts, exposition, language, skeptic) and one checker each: 100 findings, 77 confirmed,
+  22 partly, 1 refuted. Mistakes they or I found in the report, now corrected:
+  - the saved pattern was described as the idle start; it is generation 393,106, with frame 0 already at unit 49;
+  - the kept b14 checkpoint is from update 10,000, not from the end of the 20,000 updates;
+  - "random networks exercise the machine more": the number of glider hits and overflows per cycle is the same
+    for every network; only weights, presets and states differ;
+  - "16 times faster" assembly had no log behind it. Measured in separate processes, N = 64, F = 64: grouped 30.1 s,
+    plain 70.7 s;
+  - "share no code with lifelib": lifelib has rule-file converters credited to Golly's authors. B3/S23 does not use
+    them, but the sentence was too strong;
+  - the 3,610 checked frames are numbers 3 to 3,612: nine boot frames, 3,600 frames for 300 steps of 6
+    computations, and one more A frame;
+  - lifelib's memory: the limit is 8 GB by default and the long run reached 8.4 GB (run128.log), not "about 6 GB".
+- The smaller numbers in the report now come from one script, tests/paper_facts.py (log: data/out/paper_facts.log).
+
+## Golly over the full length (started 03:55)
+- bgolly with one jump of 54,000,000 generations had not finished after an hour. Steps that are not powers of two
+  are very slow in bgolly: two steps of 31,050 on the N = 64 machine did not finish in 100 s, while four steps of
+  32,768 took 13.5 s. (Inferred, not checked in its source: it advances by the largest power of two that divides the
+  step.)
+- tests/golly_check.py now has --step S (S a power of two): both engines advance in steps of S and the populations
+  are compared after every step. With S = 65,536 each step takes 12-22 s at first on the N = 128 machine.
+- Lesson: I stopped the first stepped run after 21 minutes because it had printed nothing. It printed every 100 steps,
+  so the first line was not due for another ten minutes. Work out when the first progress line is due before calling
+  a job stuck.

@@ -77,3 +77,14 @@ frames decoded: 33, match reference: 33, mismatches: 0
 units on in the checked frames: mean 0.56 (min 0.51, max 0.62)
 frame range 4 36
 ALL OK
+
+== rerun of 'machine_check.py 4 0 8' on 2026-12-23 04:20 UTC, with the bounding box printed
+N = 8, F = 8, latency L = 10 frames, 5 computations
+  8 ROM loops filled separately, 0.0 s
+assembled (groups): 161 injections, t_snap = 29016, population 9880, 0.5 s
+machine at t_snap: population 9880, bounding box [-692, -2139, 2941, 2875]
+ran to t = 161266 (1.1 s), population 10113
+frames decoded: 47, match reference: 47, mismatches: 0
+units on in the checked frames: mean 0.69 (min 0.38, max 0.88)
+frame range 3 49
+ALL OK

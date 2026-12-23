@@ -29,6 +29,7 @@ def main(steps=3, seed=0, N=64, F=None):
     print('N = %d, F = %d, latency L = %d frames, %d computations' % (N, C.F, C.L, C.m))
     t0 = time.time()
     p = C.assemble()
+    print('machine at t_snap: population %d, bounding box %s' % (p.population, p.bounding_box), flush=True)
     t = C.t_snap
     H = C.g.H
     frames = {}

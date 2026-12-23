@@ -4,7 +4,7 @@
 \usepackage{lmodern}
 \usepackage{charter}
 \usepackage{amsmath,amssymb}
-\usepackage[upright]{mathastext}
+\usepackage[nominus]{mathastext}
 \usepackage{upgreek}
 \usepackage{microtype}
 \usepackage{graphicx}
@@ -34,22 +34,29 @@
 \begin{abstract}
 \noindent
 We built a pattern in Conway's Game of Life that runs a trained character-level language model.
-The model is a recurrent network of 128 binary threshold units with ternary weights, exactly 64 of them
-nonzero per unit, trained on story openings taken from the TinyStories corpus. The pattern contains
-282,224 live cells in a 40,998 by 39,343 box, and it evolves under the ordinary Life rule and nothing else.
-Every signal in it is a glider. The network state circulates on a bus as a stream of gliders. Each of
-the 128 units is a block of stable circuitry that copies the bus, keeps only the gliders its weights
-select, counts them with a ripple counter of six semi-Snarks, and holds the result in a bistable switch
-until a clock glider reads it out. Weights are stored as gliders circulating in one loop per unit;
-thresholds are counter presets. The pattern writes six texts side by side, each starting from a different
-prompt, and each text advances by one character every 362,940 generations. We ran the machine for 109.2
-million generations after assembly and decoded all 3,610 frames of the bus that passed in that time. Every
-decoded frame carries exactly the state of the integer model, and the 1,801 characters the pattern wrote
-equal the model's own greedy output. A second simulator agrees with the first cell for cell on an 8-unit
-machine, and a third, Golly, gives the same pattern as the first after a million generations of the saved
-64- and 128-unit machines. The language model itself is weak: it predicts 46.5\% of
-validation characters correctly when it is fed the true text, and when it runs on its own output its text
-turns into letter salad within a few words and then repeats exactly.
+The model is a recurrent network of 128 binary threshold units with weights of $-1$, $0$ or $+1$, exactly 64
+of them nonzero per unit, trained on story openings from the TinyStories corpus. The pattern has 282,224 live
+cells in a 40,998 by 39,343 box and evolves under the ordinary Life rule alone. Every signal in it is a
+glider. The network state travels around the machine on a bus, as a stream of gliders. Each of the 128 units
+is built from stable circuitry that copies the bus, keeps only the gliders its weights select, counts them in
+a six-stage binary counter, and holds the result in a one-bit memory until a clock glider reads it out. The
+weights are stored as gliders circulating in one loop per unit, and the thresholds are the starting values of
+the counters. The pattern runs six computations at once, each from the network's state after a different
+prompt, and each computation produces one character every 362,940 generations. The states after the prompts
+are computed on an ordinary computer, and a decoder outside the pattern reads the bus and takes the majority
+of the five copies of each character bit.
+
+\medskip\noindent
+We ran the machine with lifelib, a fast Life simulator, for 109.2 million generations after assembly, and
+decoded every frame of the bus that passed the decoder in that time, 3,610 in all. Every frame carries the state of the network,
+or its complement, exactly as computed on an ordinary computer, and the 1,801 characters decoded from it equal
+the network's own output.
+% GOLLY-ABSTRACT
+A second simulator, which we wrote, agrees with lifelib cell for cell on a smaller, 8-unit machine, and a
+third, Golly, agrees with lifelib after a million generations of the saved 128-unit pattern.
+The language model itself is weak. It predicts 46.5\% of validation characters correctly when it is fed the
+true text, and when it runs on its own output, its text turns into letters and word fragments within a few
+words and then repeats exactly.
 \end{abstract}
 
 % ------------------------------------------------------------------------------------------------
@@ -57,10 +64,12 @@ turns into letter salad within a few words and then repeats exactly.
 \label{sec:intro}
 
 This report describes a single pattern in Conway's Game of Life that runs a trained language model. The
-pattern contains 282,224 live cells and no other machinery: it evolves under the ordinary rule, and its
-gliders and still lifes do all the work. It computes a recurrent network of 128 binary threshold units that
-was trained to predict the next character of short stories, and it writes six texts side by side, each from
-its own prompt, at one character per text every 362,940 generations.
+pattern has 282,224 live cells and evolves under the ordinary rule. Its gliders and still lifes compute every
+step of a recurrent network of 128 binary threshold units that was trained to predict the next character of
+short stories. The pattern runs six computations at once, each from the network's state after its own prompt,
+and each computation produces one character every 362,940 generations. Two steps happen outside the pattern.
+The state after each prompt is computed on an ordinary computer, and the decoder that reads the bus takes the
+majority vote that turns a state into a character (Section~\ref{sec:limits}).
 
 Life has been known to be capable of any computation since the early 1980s, when Berlekamp, Conway and Guy
 sketched how to build a universal computer from glider streams~\cite{berlekamp1982}. Since then people have
@@ -70,30 +79,33 @@ Universality guarantees that a language model can run in Life in principle. It s
 the pattern or the number of generations a character would take, and those decide whether the model can be
 run at all.
 
-We did not build a general-purpose computer and program it. Instead we compiled the network directly into
-circuitry: one unit of glider logic per neuron, the weights stored as gliders circulating in a loop beside
-each unit, and each threshold stored as the starting value of a counter. In the other direction, we chose the
-network to suit the hardware. Its units are on or off, its weights are $+1$, $0$ or $-1$, and every unit has
-exactly 64 nonzero weights, so every unit is the same circuit with a different loop of gliders and a different
-counter preset.
+We compiled the network directly into circuitry. Each unit of the network is one copy of the same glider
+circuit. Its weights are gliders circulating in a loop beside it, and its threshold is the starting value of a
+counter. In the other direction, we chose the network to suit the hardware. Its units are on or off, its
+weights are $+1$, $0$ or $-1$, and every unit has exactly 64 nonzero weights, so every unit is the same
+circuit with a different loop of gliders and a different counter preset.
 
 The report makes four contributions.
 \begin{enumerate}[leftmargin=*]
-\item A character-level recurrent network of binary threshold units with exactly 64 nonzero ternary weights
+\item A character-level recurrent network of binary threshold units with exactly 64 nonzero weights of $\pm 1$
 per unit, trained on TinyStories, and an exact integer version of it (Section~\ref{sec:model}).
 \item A unit made of glider circuitry that computes a threshold function of 64 inputs. Its counter resets
-itself because the bus alternates between the network state and its complement (Section~\ref{sec:unit}). A
+itself, because the bus alternates between the network state and its complement (Section~\ref{sec:unit}). A
 bus carries six interleaved computations past 128 such units (Section~\ref{sec:bus}).
 \item A compiler that turns the integer model into a pattern, with checks of timing and layout
 (Section~\ref{sec:compiler}).
-\item A verification: every frame of a run of 109 million generations carries the state of the integer
-model. Two further Life simulators, which share no code with the main one, agree with it on the machines we
-ran them on (Section~\ref{sec:verification}).
+\item A verification. Every frame of the bus in a run of 109 million generations carries the state of the
+integer model, or its complement.
+% GOLLY-CONTRIB
+Two other Life simulators agree with lifelib, the one we used for this run, cell for cell where we compared
+them: a dense stepper on an 8-unit machine over 79,350 generations, and Golly on the saved 64- and 128-unit
+machines after a million generations (Section~\ref{sec:verification}).
 \end{enumerate}
 
-The language model itself is weak (Section~\ref{sec:results}). What the report shows is that a trained
-network can be compiled into a Life pattern that runs it exactly, and that HashLife runs the pattern fast
-enough to watch it write: the run of 109 million generations wrote its 1,801 characters in about 18 minutes.
+The model writes poor text (Section~\ref{sec:results}). The report shows that a trained network of this kind
+can be compiled into a Life pattern that computed it exactly in every frame we checked, and that HashLife, a
+fast Life algorithm (Section~\ref{sec:bg-comp}), runs the pattern at a practical speed. The run of 109.2
+million generations produced its 1,801 characters in about 18 minutes.
 
 % ------------------------------------------------------------------------------------------------
 \section{Life, gliders and circuits}
@@ -101,59 +113,67 @@ enough to watch it write: the run of 109 million generations wrote its 1,801 cha
 
 \subsection{The rule}
 
-Life is played on an infinite square grid of cells, each alive or dead. At every generation, a dead cell with
-exactly three live neighbours becomes alive, a live cell with two or three live neighbours stays alive, and
-every other cell dies or stays dead. The rule, written B3/S23, reached a wide public through Martin Gardner's
-column in Scientific American of October 1970~\cite{gardner1970}.
+Life is played on an infinite square grid of cells, each alive or dead. Each cell has eight neighbours, the
+cells that touch it. At every generation, a dead cell with exactly three live neighbours becomes alive, a live
+cell with two or three live neighbours stays alive, and every other cell dies or stays dead. The rule is
+written B3/S23: birth with 3 live neighbours, survival with 2 or 3. It reached a wide public through Martin
+Gardner's column in Scientific American of October 1970~\cite{gardner1970}.
 
 \subsection{Gliders and stable circuitry}
+\label{sec:bg-parts}
 
 A glider is a pattern of five cells that reappears every four generations moved one cell diagonally. It was
 found by Richard Guy in 1969, while Conway's group was following the evolution of the
 R-pentomino~\cite{lifewikiGlider}. Gliders are the signals of Life circuitry: a stream of gliders on a fixed
 diagonal lane carries one bit per time slot. Stable patterns, which do not change until a glider hits them,
-process the streams. An eater absorbs a glider and repairs itself; eater 1 was the first one found, by Bill
-Gosper in 1971~\cite{lifewikiEater1}. A reflector turns a glider through 90 degrees and returns to its original
-state. The Snark, found by Mike Playle in 2013, is a small stable reflector that can be reused every 43
+process the streams.
+
+An eater absorbs a glider and repairs itself; eater 1 was the first one found, by Bill Gosper in
+1971~\cite{lifewikiEater1}. A reflector turns a glider through 90 degrees and returns to its original state.
+The Snark, found by Mike Playle in 2013, is a small stable reflector that can be reused every 43
 generations~\cite{lifewikiSnark}. A semi-Snark reflects every second glider and absorbs the others, so it
-halves the number of gliders in a stream; the first one, the CC semi-Snark, was found by Sergei Petrov in
-2013~\cite{lifewikiCCsemiSnark}. Paul Callahan's bistable switch of 1994 holds one bit as either a block or
-a boat: a glider on one lane changes it one way and a glider on another lane changes it back, and a glider
-that would not change the state passes through~\cite{lifewikiBistableSwitch}. A splitter makes two gliders
-from one; ours is a combination built around Tanner Jacobi's syringe~\cite{lexiconSplitter}.
-Appendix~\ref{app:credits} lists the parts we used and their sources.
+halves the number of gliders in a stream. The first one was found by Sergei Petrov in 2013 and is called the
+CC semi-Snark, where CC stands for colour-changing~\cite{lifewikiCCsemiSnark}. Paul Callahan's bistable switch
+of 1994 holds one bit as either a block or a boat: a glider on one lane changes it one way and a glider on
+another lane changes it back, and a glider that would not change the state passes
+through~\cite{lifewikiBistableSwitch}. A splitter makes two gliders from one; ours is a combination built
+around Tanner Jacobi's syringe~\cite{lexiconSplitter}. Appendix~\ref{app:credits} lists the parts we used and
+their sources.
 
 \subsection{Computers in Life}
+\label{sec:bg-comp}
 
 Berlekamp, Conway and Guy outlined a universal computer made of glider streams, eaters and
 guns~\cite{berlekamp1982}. Paul Rendell built a Turing machine in Life in 2000 and a universal Turing machine in
 2010~\cite{rendell2016}. In 2017 a team on Code Golf Stack Exchange completed a programmable computer that runs
 Tetris~\cite{qft2017}. They designed it in a multistate rule, VarLife, and converted it to Life with the OTCA
-metapixel, a unit cell of 2048 by 2048 cells and period 35,328 that Brice Due built in 2006 and that can be
-set to emulate any Life-like rule~\cite{otcametapixel}. Lisp in Life (2022) interprets Lisp on a computer
-derived from that design~\cite{lispinlife}. These machines are general-purpose and programmable. Ours is not:
-it computes one network, and a different network gives a different pattern.
+metapixel. Brice Due built the metapixel in 2006. It measures 2,048 by 2,048 cells, has period 35,328, and can
+be set to emulate any two-state rule of the B/S form~\cite{otcametapixel}. Lisp in Life (2022) interprets Lisp
+on a computer derived from that design~\cite{lispinlife}. These machines are general-purpose and programmable.
+Ours computes one network, and a different network gives a different pattern.
 
 Life patterns this large are simulated with HashLife, Gosper's algorithm that stores the pattern as a quadtree
-and caches the future of every distinct square block it has seen~\cite{gosper1984}. A machine like ours,
-which repeats the same units and moves the same gliders through them again and again, suits it well. We used
-the HashLife implementation in Adam Goucher's lifelib~\cite{goucherLifelib} and, as an independent check, the
-command-line version of Golly~\cite{golly33}.
+and caches the future of every distinct square block it has seen~\cite{gosper1984}. It is fast when blocks
+repeat, in space or in time. A machine like ours repeats the same units and sends gliders through them again
+and again, so it suits HashLife well. We used the HashLife implementation in Adam Goucher's
+lifelib~\cite{goucherLifelib} and, as an independent check, the command-line version of Golly~\cite{golly33}.
 
 \subsection{Related work}
 
-We found no earlier neural network or language model built as a pattern in B3/S23. Our search, done on 23
-December 2026, covered the general web, arXiv, GitHub, Hacker News and YouTube; it could not reach the
-conwaylife.com forums, the LifeWiki search or Reddit directly, so it does not rule out earlier work there
-(\code{docs/SOURCES.md} lists the searches). The nearest precedents run networks in a different substrate,
-the redstone circuitry of the game Minecraft. CraftGPT (2025) is a six-layer transformer language model with
-about 5 million parameters built from ordinary redstone; one response takes about two hours on a server that
-runs redstone about 40,000 times faster than the game~\cite{sammyuri2025craftgpt}. Earlier redstone builds
-include an analog network that trains itself by backpropagation~\cite{kilcher2021minecraftnn} and a
-convolutional network that recognises handwritten digits~\cite{leamoon2022stochasticnet}. Much more work goes in
-the opposite direction, teaching neural networks to simulate Life: small convolutional networks find it hard to
-learn~\cite{springer2021hard}, and transformers have been trained to compute it~\cite{radcliffe2024lifetransformer,
-berkovich2025lifegpt}.
+We found no earlier neural network or language model built as a pattern in B3/S23. Our search, done on
+23 December 2026, covered the general web, arXiv abstracts, GitHub, Hacker News and YouTube. It could not reach
+the conwaylife.com forums, the LifeWiki search or Reddit directly, and it did not cover Discord, non-English
+sources or the full texts of papers, so it does not rule out earlier work there (\code{docs/SOURCES.md} lists
+the searches).
+
+The nearest precedents run networks in a different substrate, the redstone circuitry of the game Minecraft.
+CraftGPT (2025) is a six-layer transformer language model with about 5 million parameters built from ordinary
+redstone; one response takes about two hours on a server that runs redstone about 40,000 times faster than the
+game~\cite{sammyuri2025craftgpt}. Earlier redstone builds include an analog network that trains itself by
+backpropagation~\cite{kilcher2021minecraftnn} and a convolutional network that recognises handwritten
+digits~\cite{leamoon2022stochasticnet}. Much more work goes in the opposite direction, teaching neural networks
+to simulate Life: small convolutional networks find it hard to learn~\cite{springer2021hard}, and transformers
+have been trained to compute it~\cite{berkovich2025lifegpt,radcliffe2024lifetransformer}.
 
 Our network belongs to an old family. McCulloch and Pitts described networks of all-or-none threshold units in
 1943~\cite{mcculloch1943logical}. Deep learning has since trained networks with binary
@@ -166,6 +186,7 @@ straight-through gradient~\cite{bengio2013estimating}.
 \label{sec:model}
 
 \subsection{Definition}
+\label{sec:definition}
 
 The model is a recurrent network of $N$ binary units. Its state is a vector $x(t) \in \{0,1\}^N$, and all
 units update at once:
@@ -174,10 +195,11 @@ x_i(t+1) = \begin{cases} 1 & \text{if } \sum_j W_{ij}\, x_j(t) \ge \uptheta_i,\\
 \label{eq:model}
 \end{equation}
 with weights $W_{ij} \in \{-1, 0, +1\}$ and integer thresholds $\uptheta_i$. Every row of $W$ has exactly
-$F$ nonzero entries, and $F$ is a power of two. The machine in this paper has $N = 128$ and $F = 64$.
+$F$ nonzero entries, and $F$ is a power of two (Section~\ref{sec:reset} explains why). The machine in this
+report has $N = 128$ and $F = 64$.
 
-The machine cannot subtract: a unit can only count gliders. Equation~\eqref{eq:model} can be rewritten as a
-pure count. Write $I_i$ for the number of $-1$ entries in row $i$. Then
+A unit of the machine can only count gliders, so it cannot subtract. Equation~\eqref{eq:model} can be rewritten
+as a pure count. Write $I_i$ for the number of $-1$ entries in row $i$. Then
 \[
 \sum_j W_{ij} x_j = \#\{j : W_{ij} = +1,\ x_j = 1\} - \#\{j : W_{ij} = -1,\ x_j = 1\}
 = C_i - I_i,
@@ -189,11 +211,12 @@ C_i = \#\{j : W_{ij} = +1,\ x_j = 1\} + \#\{j : W_{ij} = -1,\ x_j = 0\}
 \end{equation}
 counts the $+1$ inputs that are on and the $-1$ inputs that are off. So unit $i$ fires exactly when
 $C_i \ge T_i$, with the hardware threshold $T_i = \uptheta_i + I_i$. The machine computes $C_i$ by counting
-gliders: the bus carries every bit $x_j$ twice, once as itself and once as its complement $1 - x_j$, and a
-unit with $W_{ij} = +1$ listens to the first copy and a unit with $W_{ij} = -1$ to the second. Training
-keeps $1 \le T_i \le F$; in the trained model, $T_i$ lies between 20 and 49.
+gliders. The bus carries every bit $x_j$ twice, once as itself and once as its complement $1 - x_j$. A unit
+with $W_{ij} = +1$ listens to the first copy, and a unit with $W_{ij} = -1$ to the second. Training keeps
+$1 \le T_i \le F$; in the trained model, $T_i$ lies between 20 and 49.
 
 \subsection{Characters}
+\label{sec:characters}
 
 The alphabet has 30 symbols: newline, space, comma, full stop and the 26 lower-case letters. Each
 character has a 5-bit code, taken from a table chosen by a local search that made the next-character bits
@@ -203,213 +226,261 @@ instead: every bit is held by $R = 5$ units, so 25 units hold the character and 
 hidden. To read the character a state encodes, one takes the majority over the five copies of each bit. A
 state whose code is not in the table reads as `\#'.
 
-The machine computes the full network, all 128 units, but it does not take the majority vote. The vote is
-done by our decoder when it turns a decoded state into a character, in the same way that the starting
-states (below) are computed outside the machine. Section~\ref{sec:limits} comes back to this.
+There is no separate output layer. The character units of the next state $x(t+1)$ are the model's prediction
+of the next character, and when the network runs freely they are also its next input. The machine computes all
+128 units but not the majority vote. Because the five copies are fed back as computed, the vote never affects
+the network's trajectory. It only turns a state into a character for the reader, and our decoder does it
+outside the pattern.
 
-Generation starts from the state the network is in after reading a prompt. The prompt is fed in by teacher
-forcing: after each step, the character units are overwritten with the true next character of the prompt.
-After the prompt, the network runs freely, and its own character units are fed back unchanged.
+Text generation starts from the state the network is in after reading a prompt. Reading starts from a fixed
+state $x(0)$: the code of a newline in the character units and, in the hidden units, the state the network
+reaches at a newline of the training text. The prompt is fed in by teacher forcing: after each step, the
+character units are overwritten with the true next character of the prompt. After the prompt, the network runs
+freely, and its own character units are fed back unchanged. We call the text it then produces its free-running
+output.
 
 \subsection{Data and training}
 
 The training text comes from TinyStories~\cite{eldan2023tinystories}: we took the first 400 million bytes of
-the file \code{TinyStoriesV2-GPT4-train.txt}. From each story we kept the longest opening run of at most six
-sentences that contains no direct speech and only words among the 1,000 most frequent ones, if that run had
-at least two sentences. After lower-casing and mapping other punctuation to the 30-symbol alphabet, this
-gives 144,648 story openings with 19,943,637 characters in all (\code{data/open\_k1000.txt}). The first 5\%
-of the file, 997,181 characters, is the validation split; the rest is training data.
+the file \code{TinyStoriesV2-GPT4-train.txt}. We lower-cased the text and mapped other punctuation to the
+30-symbol alphabet: ! and ? to a full stop, ; and : to a comma, and hyphens to spaces. From the start of each
+story (its first 1,500 characters) we kept sentences for as long as they used only the 1,000 most frequent
+words and no other characters, up to six sentences. A quotation mark, an apostrophe or a digit therefore ends
+the run, which removes direct speech. We dropped stories with fewer than two such sentences. The result has
+144,648 story openings with 19,943,637 characters in all (\code{data/open\_k1000.txt}). The first 5\% of the
+file, 997,181 characters, is the validation split; the rest is training data.
 
 The training method is described in full in \code{docs/TRAINING.md}. In short, a real-valued latent matrix
-defines the ternary weights: each row keeps the signs of its $F$ largest latent entries and sets the rest
+defines the weights: each row keeps the signs of its $F$ latent entries of largest magnitude and sets the rest
 to zero, so every row has exactly $F$ nonzeros at every step of training. The forward pass is the exact
-integer model. The backward pass passes gradients straight through the rounding of weights and
+integer model. The backward pass sends gradients straight through the rounding of weights and
 thresholds~\cite{bengio2013estimating} and replaces the derivative of each unit's step function by the
 derivative of a sigmoid, a surrogate gradient~\cite{neftci2019surrogate}. The loss is the binary
 cross-entropy of every character unit against the bit it should hold next. Training uses truncated
 backpropagation through time over 128 characters with the hidden state carried between updates, 128 parallel
-streams, and Adam~\cite{kingma2015adam}. The best model trained for 20,000 updates (about 330 million
-characters). Its checkpoint was chosen on 300,000 characters held out from the end of the training split, so
-the validation score below carries no selection bias.
+streams, and Adam~\cite{kingma2015adam}.
+
+The best run trained for 20,000 updates (about 330 million characters). The checkpoint the machine uses is from
+update 10,000 (about 164 million characters). It was chosen on 300,000 characters held out from the end of the
+training split, so this choice does not bias the validation score below.
 
 \subsection{How good the model is}
+\label{sec:quality}
 
 The metric is next-character accuracy under teacher forcing: the exact model reads the validation split as
 one continuous stream, and a prediction counts only if all five bits are right (for the redundant code,
-after the majority vote). Table~\ref{tab:models} lists the models we trained. The best one, used in the
-machine, gets 463,333 of the 997,181 validation characters right (0.4646). For comparison, a floating-point
-GRU~\cite{cho2014learning} with 128 units, trained for 4,000 updates on the same data, reached 0.829 argmax
-accuracy on 64 validation windows of 384 characters (\code{data/runs/base\_gru.log}). Argmax accuracy over
-characters is a different metric, but the closest analogue for a model with a softmax output.
+after the majority vote). Table~\ref{tab:models} lists the best model of each configuration we trained, and
+the runs used in the comparisons below. The model in the machine gets 463,333 of the 997,181 validation
+characters right, or 46.5\%.
+
+For comparison, we trained two floating-point networks with 128 hidden units for 4,000 updates on the same
+data, and scored them on 64 validation windows of 384 characters, each read from a zero state. A gated
+recurrent unit (GRU) network~\cite{cho2014learning} with a softmax output reached 82.9\%
+(\code{data/runs/base\_gru.log}). A tanh network with a 5-bit output, scored as all five bits right, reached
+74.6\% (\code{data/runs/base\_rnn.log}). These accuracies measure the same thing as ours, on a smaller sample.
+The two networks have 67,038 and 22,341 real-valued parameters. Ours has 8,192 nonzero weights of $\pm 1$ and
+128 integer thresholds.
 
 \begin{table}[t]
 \centering\small
-\begin{tabular}{rrrlr}
+\begin{tabular}{rrrllr}
 \toprule
-$N$ & $F$ & $R$ & notes & val.\ accuracy \\
+$N$ & $F$ & $R$ & run & notes & accuracy \\
 \midrule
-128 & 64 & 5 & the model in the machine & 0.4646 \\
-128 & 64 & 1 & best model with the plain code & 0.3646 \\
-128 & 32 & 1 & default code table & 0.3191 \\
-64 & 32 & 3 & best model for $N = 64$ & 0.3546 \\
-64 & 32 & 5 & & 0.3378 \\
-64 & 32 & 1 & & 0.3026 \\
-64 & 64 & 1 & dense rows, no zero weights & 0.2138 \\
+128 & 64 & 5 & b14 & the model in the machine & 46.5\% \\
+128 & 64 & 1 & r1 & best model with the plain code & 36.5\% \\
+128 & 64 & 1 & b5 & plain code, same training settings as b14 & 34.9\% \\
+128 & 64 & 1 & b2 & as b5, with the alphabet-order code table & 32.8\% \\
+128 & 32 & 1 & b3 & alphabet-order code table & 31.9\% \\
+64 & 32 & 3 & b15 & best model for $N = 64$ & 35.5\% \\
+64 & 32 & 5 & b16 & & 33.8\% \\
+64 & 32 & 1 & r2 & & 30.3\% \\
+64 & 64 & 1 & b7 & no zero weights & 21.4\% \\
 \midrule
-128 & dense & 1 & float weights, binary units (diagnostic) & 0.497 \\
-128 & dense & 1 & float weights, sigmoid units (diagnostic) & 0.536 \\
+128 & 128 & 1 & d2 & real-valued weights, binary units & 49.7\% \\
+128 & 128 & 1 & d1 & real-valued weights, sigmoid units & 53.6\% \\
 \bottomrule
 \end{tabular}
-\caption{Next-character accuracy on the validation split (997,181 characters) under teacher forcing. The
-first seven rows are exact integer models, scored by \code{src/exact\_model.py}. The two diagnostic rows
-are floating-point versions of the same recurrence, scored on a 254k-character subset during training;
-they show roughly how far this model class can go. Source: \code{docs/TRAINING.md}, which also lists the
-training settings of each run.}
+\caption{Next-character accuracy on the validation split (997,181 characters) under teacher forcing. The first
+nine rows are exact integer models, scored by \code{src/exact\_model.py}. The last two are diagnostic runs with
+real-valued weights, all of them nonzero, scored on 254,000 characters of the validation split during training.
+Runs b2, b3, d1 and d2 use the alphabet-order code table, in which a character's 5-bit code is its position in the
+list of 30 symbols; the others use the optimized table. \code{docs/TRAINING.md} gives the settings of every run.}
 \label{tab:models}
 \end{table}
 
-The diagnostic rows suggest that most of the gap to the GRU comes from the model class. Even with real-valued
-weights, this recurrence reaches only about 0.54. Our explanation is structural: the prediction of the next
+The diagnostic runs suggest that most of the gap to the GRU comes from the model class. With real-valued
+weights and sigmoid units, this recurrence reached 53.6\% after 6,000 updates, and its curve was flattening
+(53.0\% at 4,000 updates and 53.5\% at 5,000). Our explanation is structural. The prediction of the next
 character is a single threshold layer applied to the current state, and the hidden units in that state were
-computed before the current character was known, whereas a GRU has two layers between the current character
-and its prediction. The ternary weights cost more:
-with all weights equal to $\pm 1$, a unit cannot weight the five character bits more strongly than any of
-its other 59 inputs. The redundant code relaxes this, since a unit that reads all five copies of a bit
-weights it up to five times. With the same number of updates it raised the accuracy from 0.349 (run b5,
-$R = 1$) to 0.465 (run b14, $R = 5$). Run b14 also averaged its weights over training, but weight averaging
-added only 1.5 points when we tried it with the plain code (run r1, 0.365). \code{docs/TRAINING.md} gives the
-experiments behind these statements.
+computed before the current character was known. A GRU has two layers between the current character and its
+prediction.
+
+Binary units cost little and ternary weights cost much more. With real-valued weights, binary units reached
+49.7\% against 53.6\% for sigmoid units. With exactly 64 weights of $\pm 1$ per row, the same units and the
+same code table, the network reached 32.8\% (run b2). With the plain code, every nonzero weight is $+1$ or $-1$,
+so a unit cannot give the five character bits more weight than any other input.
+
+The redundant code relaxes this limit, because a unit that reads all five copies of a bit weights it up to five
+times. With the same training settings, it raised the accuracy from 34.9\% (run b5, $R = 1$) to 46.5\% (run
+b14, $R = 5$). The checkpoint of b5 was chosen on part of the validation split itself, which can only have helped
+b5. Part of this gain is the majority vote. Read alone, the best single copy scores 43.9\%, so the
+vote adds 2.5 percentage points. The rest is in the network, but this experiment cannot separate the stronger
+character input from a second effect: with 25 character units instead of 5, the hidden units also get five
+times as much training signal. A run with the copies on the input side only would separate the two; we did not
+do it. \code{docs/TRAINING.md} gives the experiments behind these statements.
 
 % ------------------------------------------------------------------------------------------------
 \section{From a threshold unit to glider circuitry}
 \label{sec:unit}
 
-\subsection{Signals}
+\subsection{Signals and gates}
 
-Everything in the machine that moves is a glider. A stream of gliders on a fixed lane carries bits in
-time slots of $P = 115$ generations: a glider in a slot means 1, an empty slot means 0. Four kinds of
-stable parts handle the streams (Figure~\ref{fig:components}). A Snark turns a glider through 90 degrees and
-returns to its original state. A splitter turns one input glider into two output gliders, so it copies a
-stream. A semi-Snark changes between two states on every input glider and emits an output glider on every
-second one, so it divides by two. A bistable switch holds one bit: one input sets it, and a second input
-reads it, leaving by one of two different paths depending on the state, and resets it. Eaters absorb gliders
-that are no longer needed.
+Everything in the machine that moves is a glider. A stream of gliders on a fixed lane carries bits in time
+slots of 115 generations: a glider in a slot means 1, and an empty slot means 0. Five kinds of stable parts,
+introduced in Section~\ref{sec:bg-parts}, handle the streams (Figure~\ref{fig:components}). Snarks turn them,
+splitters copy them, and eaters absorb gliders that are no longer needed. A semi-Snark flips between two states
+on every glider it receives and passes a glider on at every second one, so it divides by two. A bistable switch
+holds one bit, and we call it the latch. One input sets it. A second input reads it: a glider leaves by one of
+two paths, depending on the state, and the latch ends in its home state.
 
 The machine computes with one more effect. Two gliders that cross at right angles destroy each other
-completely if they meet with the right relative timing. We scanned lane offsets from $-40$ to $40$
-between the two gliders and found 886 clean configurations: the same 6 relative timings work for every even
-offset and the same 16 for every odd one (\code{NOTES.md}). The machine uses this as a gate: a glider in one
-stream deletes the glider in the same slot of a crossing stream, and a glider that meets an empty slot
-passes on. With two streams $a$ and $b$, the stream $b$ leaves the crossing as $b \wedge \lnot a$.
+completely if they meet with the right relative timing. We scanned lane offsets from $-40$ to $40$ between the
+two gliders and found 886 clean configurations: the same 6 relative timings work for every even offset and the
+same 16 for every odd one (\code{NOTES.md}). The machine uses this as a gate. A glider in one stream deletes the
+glider in the same slot of a crossing stream, and a glider that meets an empty slot passes on. When a stream
+$b$ crosses a stream $a$, it leaves the crossing with a glider only in the slots where $b$ had one and $a$ had
+none.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figs/components.pdf}
-\caption{The stable parts the machine is built from, at the cell level, with an incoming glider (orange)
-where the part has one input. The Snark is a 90-degree reflector. The splitter makes two gliders from one.
-The CC semi-Snark is one stage of the binary counter. The bistable switch is the latch that holds a unit's
-output. The eater absorbs gliders. Appendix~\ref{app:credits} credits their discoverers.}
+\caption{The stable parts of the machine at the cell level, with an incoming glider (amber) for the Snark, the
+splitter and the semi-Snark. In each unit, six semi-Snarks form the counter, and the bistable switch is the latch
+that holds the unit's output. Appendix~\ref{app:credits} credits their discoverers.}
 \label{fig:components}
 \end{figure}
 
+\subsection{The bus and its frames}
+\label{sec:frames}
+
+The bus carries the network state in frames. A frame is $2N + 7$ slots: $2N$ data slots followed by 7 empty
+guard slots. For $N = 128$ a frame is $263 \times 115 = 30{,}245$ generations long. Unit $j$ owns two data slots,
+$X_j$ and $Y_j$. In frame A, slot $X_j$ holds a glider if $x_j = 1$, and slot $Y_j$ holds one if $x_j = 0$.
+Frame B carries the complement of frame A (Figure~\ref{fig:timing}). Every frame therefore holds exactly $N$
+gliders, one in each pair.
+
+The complement appears at two levels. Within a frame, unit $j$'s two slots hold $x_j$ and $1 - x_j$, so a unit
+gives unit $j$ the weight $-1$ by listening to slot $Y_j$ (Section~\ref{sec:definition}). Across frames, frame B
+swaps every pair of frame A, and this lets every counter reset itself (Section~\ref{sec:reset}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/timing.pdf}
+\caption{The bus format for a small example with $N = 8$. One network state takes two frames, and time runs
+from left to right. Each data slot is 115 generations long and holds one glider or none. Unit 2 writes the two
+highlighted slots. After the last data slot of each frame, the clock reads every unit's latch during the guard
+slots.}
+\label{fig:timing}
+\end{figure}
+
+The bus runs past the units twice (Figure~\ref{fig:overview} shows the whole machine). A source loop near unit 0
+emits a full frame, with a glider in every data slot, once per frame period. This stream runs along the write
+leg past all units, and each unit deletes one of its two gliders, so that the pair carries the unit's output.
+Four Snarks then turn the bus around a large rectangle, the return path, and bring it back past the units along
+the read leg, where each unit takes a copy of every glider. After the last unit an eater absorbs the stream. A
+second source loop sends one glider per frame along the clock line, which runs beside the read leg. Each unit
+takes a copy of that glider too, and it tells the unit when to write.
+
 \subsection{Inside a unit}
 
-Figure~\ref{fig:unit} shows one unit, and the supplementary video \code{closeup.mp4} shows it at work. A
-glider passes through it in this order.
+Figure~\ref{fig:unit} shows one unit, and the video \code{data/out/closeup/closeup.mp4} shows it at work. A
+glider passes through it in this order; the names in parentheses are the labels in the figure.
 
 \begin{enumerate}[leftmargin=*]
-\item Copy. A splitter on the read leg of the bus sends a copy of every bus glider into the unit; the other
-output continues the bus to the next unit. A Snark turns the copy toward the counter.
-\item Select. The unit's memory is a loop of gliders (its ROM loop) with one glider for every bus slot the
-unit does not use: 192 of the 256 slots. A splitter on the loop sends a copy of its contents across the
-copy stream, timed so that a ROM glider deletes the bus copy in the same slot. Only copies of the 64 slots
-the unit uses get through: slot $X_j$ if $W_{ij} = +1$, slot $Y_j$ if $W_{ij} = -1$. A ROM glider that meets
-an empty slot passes and is eaten.
-\item Count. The survivors enter a chain of six semi-Snarks, a binary ripple counter. Stage $m$ flips on
-every glider it receives and passes a glider to stage $m+1$ on every second one, so the chain emits a
-glider, the overflow, when the count passes 63. The counter starts at the preset $V_0 = 64 - T_i$.
-\item Hold. The overflow glider sets the bistable switch.
-\item Read out. Once per frame, after the last data slot, a clock glider reaches the switch. If the switch
-is in its home state, the clock glider passes through and leaves as output $P$. If the switch was set, the
-clock glider resets it and the switch emits output $O_2$ instead, 115 generations later and 8 lanes over.
-\item Write. Both outputs travel to the write leg of the bus, where each deletes one bus glider: $P$ the
-glider in slot $X_i$, $O_2$ the glider in slot $Y_i$.
+\item Copy. A splitter on the read leg (read splitter) sends a copy of every bus glider into the unit; its other
+output continues the bus to the next unit. A Snark (copy turn) turns the copy toward the counter.
+\item Select. The unit's memory is a loop of gliders, its read-only memory or ROM (ROM loop), with one glider for
+every bus slot the unit does not use: 192 of the 256 slots. A splitter on the loop sends a copy of its contents
+across the copy stream (ROM crossing), timed so that a ROM glider deletes the bus copy in the same slot. Only
+copies of the 64 slots the unit uses get through: slot $X_j$ if $W_{ij} = +1$, and slot $Y_j$ if $W_{ij} = -1$.
+A ROM glider that meets an empty slot passes on and is eaten.
+\item Count. The survivors enter a chain of six semi-Snarks (counter), a binary ripple counter. Stage $m$ flips
+on every glider it receives and passes a glider to stage $m+1$ on every second one, so the chain emits a glider,
+the overflow, when the count passes 63. The counter starts at the preset $V_0 = 64 - T_i$.
+\item Hold. The overflow glider sets the latch (latch).
+\item Read out. Once per frame, after the last data slot, the unit's copy of the clock glider (clock splitter,
+clock turn) reaches the latch. If the latch is home, the clock glider passes through; we call this the pass
+output. If the latch was set, the clock glider resets it, and the latch emits its reset output instead, 115
+generations later and 8 lanes over.
+\item Write. Both outputs travel to the write leg of the bus, where each deletes one bus glider. The pass output
+deletes the glider in slot $X_i$, and the reset output deletes the glider in slot $Y_i$.
 \end{enumerate}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\textwidth]{figs/unit.png}
-\caption{Unit 64 of the 128-unit machine at the cell level, at generation 1,641,738, while slot 241 of
-frame 40 passes. The counter holds 63, one glider short of overflowing; it overflows at slot 250, so in this
-frame the unit fires. The latch is still at home (a boat). Grey cells are still lifes at rest; amber cells
-are gliders and parts in action. Bus gliders arrive from the lower left; the clock enters at the left. The
-panel on the right is read from the cells: the counter value from the states of the six semi-Snarks, the
-latch state from the switch. The ROM loop extends far below the picture. The picture is the first image of
-the video \code{closeup.mp4}.}
+\includegraphics[width=0.8\textwidth]{figs/unit.png}
+\caption{Unit 64 of the 128-unit machine at the cell level, at generation 1,641,738, while slot 241 of frame 40
+passes. Frame 40 is the A frame of step 3 of computation 2 (Section~\ref{sec:six}), so an overflow during it means
+that the unit fires. The unit's threshold is $T = 43$, so its counter started from $64 - 43 = 21$. The counter
+now holds 63, one glider short of overflowing, and it overflows at slot 250. The latch is still home (a boat).
+Grey cells are still lifes at rest; amber cells are gliders and parts in action. Bus gliders arrive from the
+lower left, and the clock enters at the left. The ROM loop extends far below the picture. The picture is the
+first image of the video \code{closeup.mp4}.}
 \label{fig:unit}
 \end{figure}
 
 \subsection{Why the counter resets itself}
+\label{sec:reset}
 
 A cycle of the machine is two frames, A and B, and frame B carries the complement of frame A. Every slot
 the unit selects therefore holds a glider in exactly one of the two frames, and the counter receives exactly
-$F = 64$ gliders per cycle: $C_i$ of them in frame A (Equation~\ref{eq:count}) and $64 - C_i$ in frame B.
-Starting from $V_0 = 64 - T_i$, it overflows exactly once per cycle and ends the cycle at $V_0$ again, with
-no reset input. It overflows during frame A exactly when $V_0 + C_i \ge 64$, that is when $C_i \ge T_i$, which
-is when the unit fires. Otherwise it overflows during frame B.
+$F = 64$ gliders per cycle: $C_i$ of them in frame A and $64 - C_i$ in frame B, with $C_i$ as in
+Equation~\eqref{eq:count}. Starting from $V_0 = 64 - T_i$, it overflows exactly once per cycle and ends the cycle
+at $V_0$ again, with no reset input. It overflows during frame A exactly when $V_0 + C_i \ge 64$, that is when
+$C_i \ge T_i$, which is when the unit fires. Otherwise it overflows during frame B.
+
+This is why $F$ must be a power of two. A counter of $k$ stages returns to its starting value after exactly $2^k$
+gliders, so it resets itself only if every unit receives $F = 2^k$ gliders per cycle. The preset $64 - T_i$ must
+also be a value that six stages can hold, 0 to 63, which is why training keeps $1 \le T_i \le F$.
 
 \subsection{Why the written frames are right}
 
 The bus source fills every data slot of every frame it emits, and each unit deletes exactly one of its two
-slots per frame. Suppose unit $i$ fires, so $x_i(t+1) = 1$. Its counter overflows in frame A, so at the read
-after frame A the switch is set and the unit emits $O_2$, which deletes slot $Y_i$: the written frame has
-$X_i = 1$ and $Y_i = 0$, as an A frame must. At the read after frame B the switch is home (the counter does
-not overflow in B), so the unit emits $P$, which deletes $X_i$: the next written frame has $X_i = 0$ and
-$Y_i = 1$, the complement. If the unit does not fire, the two cases swap. Either way the written pair of
-frames carries $x(t+1)$ and its complement, which is what every unit needs at the next step.
+gliders per frame. Suppose unit $i$ fires, so $x_i(t+1) = 1$. Its counter overflows in frame A, so at the read
+after frame A the latch is set, and the reset output deletes the glider in slot $Y_i$. The written frame keeps the
+glider in slot $X_i$, as an A frame must when the unit is on. At the read after frame B the latch is home, because
+the counter does not overflow in B, so the pass output deletes the glider in slot $X_i$. The next written frame
+has a glider in slot $Y_i$ only, which is the complement. If the unit does not fire, the two cases swap. Either
+way the written pair of frames carries $x(t+1)$ and its complement, which is what every unit needs at the next
+step.
 
 \subsection{Timing inside the unit}
 
-The clock read must come after the latest possible set, which happens when the overflow is caused by the
-last data slot of frame A, and before the earliest possible set in the next frame. The seven empty guard
-slots at the end of each frame make room for this. We measured the clock timings for which the unit works
-in both worst cases (\code{tests/clock\_window.py}), on a grid of 20 generations: for the six-stage counter,
-every timing from 320 to 680 generations after the copy of the last data slot works. The compiler keeps 80
-generations of margin inside this window on both sides. Every unit is a translated copy of unit 0; units differ only in their ROM contents and their
-counter presets.
+The clock read must come after the latest possible set, which happens when the last data slot of a frame causes
+the overflow, and before the earliest possible set in the next frame. The seven empty guard slots at the end of
+each frame make room for this. We measured the clock timings for which the unit works in both worst cases
+(\code{tests/clock\_window.py}), on a grid of 20 generations. For the six-stage counter, every timing from 320 to
+680 generations after the copy of the last data slot works. The compiler keeps 80 generations of margin inside
+this window on both sides.
 
 % ------------------------------------------------------------------------------------------------
 \section{The bus and its timing}
 \label{sec:bus}
 
-\subsection{Frames}
-
-A frame is $2N + 7$ slots: $2N$ data slots followed by 7 empty guard slots. For $N = 128$ a frame is
-$263 \times 115 = 30{,}245$ generations long. Unit $j$ owns two data slots, $X_j$ and $Y_j$. In frame A,
-$X_j$ carries $x_j$ and $Y_j$ carries $1 - x_j$; frame B carries the complement of frame A
-(Figure~\ref{fig:timing}). Every frame therefore holds exactly $N$ gliders, one in each pair.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\textwidth]{figs/timing.pdf}
-\caption{The bus format for a small example with $N = 8$. One network state takes two frames. Each data slot
-is 115 generations long and holds one glider or none. Unit 2 writes the two highlighted slots. After the last
-data slot of each frame, the clock reads every unit's latch during the guard slots.}
-\label{fig:timing}
-\end{figure}
-
 \subsection{Layout}
+\label{sec:layout}
 
-Figure~\ref{fig:overview} shows the whole machine. The bus is not a closed loop of data. A source loop near
-unit 0 emits a full frame, a glider in every data slot, once per frame period. This stream runs along the
-write leg past all 128 units, and each unit deletes one glider of its pair. Four Snarks then turn the bus
-around a large rectangle, the return path, and bring it back past the units a second time, as the read leg,
-where each unit takes a copy. After the last unit an eater absorbs it. A second source loop sends one glider
-per frame along the clock line, which runs beside the read leg and is tapped by every unit in the same way.
+Figure~\ref{fig:overview} shows the whole machine in coordinates where every glider path is horizontal or
+vertical. The units stand in a row. The write leg runs below them, from the bus source near unit 0 to Snark A.
+The return path runs around a large rectangle through Snarks A, B, C and D. The read leg, with the clock line
+beside it, runs along the top of the units.
 
-Both passes run past the units in the same direction. A unit far down the line reads every frame later
-than unit 0, but it also writes later by the same amount, so every unit sees the same delay from reading a
-frame to writing into the bus. With a bus that turned around between the units, the delay would grow with a
+Both passes run past the units in the same direction, and the timing depends on it. A unit far down the line
+reads every frame later than unit 0, and its outputs reach the write leg later. The frames on the write leg
+reach that point later still, by exactly two slots per unit (Section~\ref{sec:timing}). Each unit therefore
+writes into the same frame as the unit before it, two slots earlier in it, and every unit writes the state it
+read from frame $f$ into frame $f + L$. If the bus turned around between the units, the delay would grow with a
 unit's distance from the turn, and units would write into different frames.
 
 \begin{figure}[t]
@@ -417,91 +488,109 @@ unit's distance from the turn, and units would write into different frames.
 \includegraphics[width=\textwidth]{figs/overview.pdf}
 \caption{Layout of the 128-unit machine in rotated coordinates, in which every glider path is horizontal
 or vertical (one cell step NE is one step right; one step SE is one step down). Lines are glider paths
-between parts; the thin vertical lines are the 128 ROM loops. Gliders run along the write leg from the bus
-source at the lower left to Snark A, around the return path A, B, C, D, and along the read leg back past
-every unit. The pattern measures 40,998 by 39,343 cells.}
+between parts; the thin vertical lines are the 128 ROM loops. Both passes of the bus run from left to right past
+the units: the write leg (red) from the bus source to Snark A and, after the return path A, B, C, D, the read
+leg (blue). Because they run the same way, every unit writes into the same frame. The decoder reads the frames
+on the leg from B to C. The pattern measures 40,998 by 39,343 cells.}
 \label{fig:overview}
 \end{figure}
 
 \subsection{Timing constraints}
+\label{sec:timing}
 
-Four numbers fix the timing. They are consequences of the parts, not choices.
+Four quantities set the timing. The parts and the layout determine the first three. The compiler chooses the
+fourth, the latency $L$, within the limits they set.
 
 \begin{itemize}[leftmargin=*]
-\item Slot length. A splitter needs at least 78 generations between input gliders. The switch emits $O_2$
-115 generations after $P$ would leave, on a lane 8 away, so with $P = 115$ the two outputs hit adjacent
-slots $X_i$ and $Y_i$ of the write leg with the same collision geometry.
+\item Slot length. A splitter needs at least 78 generations between input gliders. The latch emits its reset
+output 115 generations after its pass output would leave, and 8 lanes over. With slots of 115 generations, the
+two outputs therefore meet the adjacent slots $X_i$ and $Y_i$ of the write leg with the same collision geometry.
 \item Frame length. Every glider loop built from a splitter and four Snarks has a period congruent to 5
-modulo 8, a property of those two parts that we measured. The ROM loops and both source loops have period
-$H = 115\,(2N + 7)$, so $H \equiv 5 \pmod 8$ is required. Since $115 \equiv 3 \pmod 8$, this holds exactly
-when $N$ is a multiple of 4.
-\item Slot assignment. Along the read leg, each splitter delays the bus by 37 generations and moves it 11
-cell steps sideways. Along the write leg, each unit has a hairpin, a splitter whose second output is
-turned back onto the bus line, which delays the bus by $267 = 37 + 2 \times 115$ generations and moves it 42
-steps. The unit's outputs travel 31 steps further to the write leg than those of the unit before it. These
-numbers together make each unit write two slots earlier than its predecessor: unit $i$ writes slots
-$X_i = 2N - 2 - 2i$ and $Y_i = 2N - 1 - 2i$. The derivation is in \code{NOTES.md}, and an assertion in
-\code{src/machine.py} checks it.
-\item Latency. A frame read at the units comes back to them $L$ frames later, written with the next
-state. $L$ is set by the length of the return path, which the compiler can change in steps of 8
-generations, and by the clock offset, which can lie anywhere in the measured window. $L$ must be even,
-because the counters pair frames by their own phase (each counter is at its preset at the start of every
-A frame). For $N = 128$, $L = 12$.
+modulo 8, a property of those two parts that we measured. The ROM loops and both source loops have the period of
+a frame, $H = 115\,(2N + g)$ with $g$ guard slots, so $H \equiv 5 \pmod 8$ is required. Since $115 \equiv 3
+\pmod 8$, this holds exactly when $2N + g \equiv 7 \pmod 8$, so $g$ must be odd. For $N$ a multiple of 4, the
+smallest number of guard slots that satisfies this is $g = 7$, which we use.
+\item Slot assignment. A frame on the read leg takes 881 generations from one unit to the next, 37 of them
+because of the splitter, so each unit works 881 generations after the unit before it. On the write leg the bus
+passes a hairpin at every unit, a splitter whose second output is turned back onto the bus line. The hairpin
+delays the bus by 267 generations, and a frame takes 1,235 generations from one unit to the next. The hairpins
+also shift the write leg sideways, away from the units, by 31 diagonal steps per unit more than the read leg
+shifts, so each unit's outputs travel 31 steps, or 124 generations, further than those of the unit before it.
+Relative to the frame on the write leg, each unit's outputs therefore arrive $1{,}235 - 881 - 124 = 230$
+generations, or two slots, earlier than the outputs of the unit before it. Unit $i$ writes slots
+$X_i = 2N - 2 - 2i$ and $Y_i = 2N - 1 - 2i$. An assertion in \code{src/machine.py} checks this arithmetic.
+\item Latency. The state read from frame $f$ comes back to the units, advanced by one step, in frame $f + L$.
+$L$ is set by the length of the return path, which the compiler can change in steps of 8 generations, and by the
+clock offset, which can lie anywhere in the measured window. $L$ must be even. Frames alternate between A and B,
+and every counter is at its preset at the start of every A frame, so a state must arrive in an A frame, and
+frame $f + L$ is of the same kind as frame $f$ only if $L$ is even. For $N = 128$, $L = 12$.
 \end{itemize}
 
 \subsection{Six computations at once}
+\label{sec:six}
 
 Between reading a frame and writing its successor, $L = 12$ frames are on the way. One network step uses two
-frames, so the bus holds $L/2 = 6$ independent computations, interleaved frame pair by frame pair: computation
-$c$ owns frames $12k + 2c$ and $12k + 2c + 1$ for $k = 0, 1, 2, \ldots$. Each advances by one step, and so
-writes one character, every $12 \times 30{,}245 = 362{,}940$ generations. The six computations share the
-hardware completely and do not interact.
+frames, so the bus holds $L/2 = 6$ independent computations, interleaved frame pair by frame pair. For every
+integer $k \ge 0$, frame $12k + 2c$ is the A frame of step $k$ of computation $c$, and frame $12k + 2c + 1$ is
+the B frame of the same step. Each computation advances by one step, and so produces one character, every
+$12 \times 30{,}245 = 362{,}940$ generations. The six computations share the hardware completely and do not
+interact.
 
 \subsection{Starting}
+\label{sec:starting}
 
-The initial pattern has every counter at its preset, every switch at home, the ROM loops and the bus source
-full, and the first $L$ frames already on their way along the bus. These boot frames hold the six starting
-states and their complements. The clock line is empty except for the glider of frame 0, so no unit acts
-before frame 0 reaches it. No start-up circuitry is needed.
+The compiler builds the machine by simulating it from a notional start (Section~\ref{sec:compiler}). In this
+start every counter is at its preset, every latch is home, the ROM loops and the bus source are full, and the
+first $L$ frames, the boot frames, are on their way along the bus. The boot frames hold the six starting states
+and their complements. The clock line is empty except for the glider of frame 0, so no unit acts before frame 0
+reaches it, and no start-up circuitry is needed. The saved pattern is the state of this simulation at generation
+393,106, when the machine is already at work: frame 0 has reached about the first 50 units.
 
 \subsection{Reading the output}
+\label{sec:reading}
 
-Every frame passes along the return path. We read the machine's state from the gliders on the leg from
-Snark B to Snark C: their lanes and phases give the frame and the slot of each glider. The decoder checks that
-each unit's two slots hold exactly one glider, and from a frame A it reads the state $x$.
+Every frame passes along the return path, and we read the machine's state from the gliders on its leg from
+Snark B to Snark C. All bus gliders on this leg share one lane. A glider's position along the leg and its phase
+give the time at which it passes a fixed point, and that time gives its frame and slot. The leg is 3.4 frame
+periods long, so reading it every two frame periods sees every frame whole. The decoder checks that every glider
+sits on a slot and that each unit's two slots hold exactly one glider. From an A frame it reads the state $x$,
+and from a B frame the complement of a state; both are compared with the integer model.
 
 % ------------------------------------------------------------------------------------------------
 \section{Compiling a trained network into a pattern}
 \label{sec:compiler}
 
 The compiler (\code{src/compiler.py}) takes the integer model, $W$ and $\uptheta$, and the six starting
-states, and produces the initial pattern. It does five things.
+states, and produces the machine as a pattern. It does five things.
 
 \begin{enumerate}[leftmargin=*]
 \item Thresholds and memory. It computes $T_i = \uptheta_i + I_i$ and the counter presets $V_0 = 64 - T_i$, and
 for every unit the set of bus slots it does not use, which become the gliders of its ROM loop.
-\item Geometry. Unit 0 is laid out once: every part is placed relative to the read lane and the clock lane,
-slid along its input lane until it keeps a set distance from the parts before it. Unit $i$ is unit 0
-translated by $i$ times $(211, -189)$, and its hairpin on the write leg by $i$ times $(242, -158)$. The bus
-source and clock source are loops of period $H$. The return path is built last, from the end of the write leg
-around to unit 0's read lane.
+\item Geometry. Unit 0 is laid out once: every part is placed relative to the read lane and the clock lane, and
+slid along its input lane until it keeps a set distance from the parts before it. Every other unit is a copy of
+unit 0 with its own ROM contents and counter preset. Unit $i$ is moved by $i$ times $(211, -189)$ cells, which is
+200 diagonal steps along the bus and 11 across, and its hairpin on the write leg by $i$ times $(242, -158)$, which
+is 200 steps along and 42 across. The bus source and the clock source are loops of period $H$. The return path is
+built last, from the end of the write leg around to unit 0's read lane.
 \item Timing. The length of the return path and the clock offset must satisfy one equation: unit 0's outputs
 for frame $f$ must meet frame $f + L$ on the write leg. The compiler takes the smallest even $L$ for which a
 solution exists, lengthens the return path to fit, and puts the clock offset inside the measured window.
-\item Layout checks. Every glider path between two parts (390 paths for $N = 128$: the write leg, the
-return path, the read leg and the clock line, unit by unit) must stay at least 3 cells away from every other
-still life, and the large parts (sources, return Snarks, end eaters) at least 5 cells away from everything
-else. Paths inside a unit are covered by the unit tests instead. In an early 8-unit layout, a leg of the
-return path ran through the clock source. We found that fault because the machine's output was wrong; the
-layout check, added afterwards, flags that layout at once.
+\item Layout checks. The compiler checks every glider path between two parts outside the units, 390 paths for
+$N = 128$: the write leg, the return path, the read leg and the clock line, unit by unit. Each must stay at least
+3 cells away from every other still life. The large parts (sources, return Snarks, end eaters) must stay at least
+5 cells away from everything else. Paths inside a unit are covered by the unit tests instead. We added this check
+after an early 8-unit layout sent a leg of the return path through the clock source, because it reused a position
+measured for 64 units. We had found that fault only because the machine's output was wrong.
 \item Assembly. The pattern is built by simulation. It starts with every still life in place and adds each
 glider at the moment it would arrive at its position: 24,576 ROM gliders, 1,536 gliders of the boot frames,
 256 gliders of the bus source and the clock glider, 26,369 in all. Each unit's ROM loop is filled in its own
-small simulation and then merged into the main one, which gives the same pattern 16 times faster for $N = 64$
-(\code{tests/assembly\_check.py} compares the two). For $N = 128$, assembly takes 168 seconds with lifelib.
-The state after the last glider is added, at generation 393,106, is the machine, and the compiler writes it
-as \code{machine.rle}.
+small simulation and then merged into the main one. This gives the same pattern as adding every glider to the main
+simulation (\code{tests/assembly\_check.py} compares the two) and is faster, 30 seconds instead of 71 for a 64-unit
+machine. For $N = 128$, assembly takes 168 seconds with lifelib. The state after the last
+glider is added, at generation 393,106, is the machine, and the compiler saves it as \code{machine.rle}.
 \end{enumerate}
+
+Table~\ref{tab:machines} gives the size and timing of three of the machines we built.
 
 \begin{table}[t]
 \centering\small
@@ -518,9 +607,9 @@ live cells in the machine & 9,880 & 106,079 & 282,224 \\
 bounding box (cells) & 2,941 $\times$ 2,875 & 21,053 $\times$ 20,245 & 40,998 $\times$ 39,343 \\
 \bottomrule
 \end{tabular}
-\caption{Size and timing of three machines built by the compiler. The $N = 8$ machine runs a random network
-and serves for tests; the $N = 64$ machine runs the best 64-unit language model; the $N = 128$ machine runs
-the model of this paper.}
+\caption{Size and timing of three of the machines we built. The $N = 8$ machine runs a random network and
+serves for tests. The other two run language models: the best 64-unit model of Table~\ref{tab:models}, and the
+128-unit model of this report.}
 \label{tab:machines}
 \end{table}
 
@@ -528,14 +617,14 @@ the model of this paper.}
 \section{Verification}
 \label{sec:verification}
 
-\subsection{What is claimed}
+\subsection{What is tested}
 
-The claim is that the pattern computes the network exactly: at every step of every computation, the
-state on the bus equals the state of the integer model of Equation~\eqref{eq:model}. We test it by decoding
-the state from the pattern, frame by frame, and comparing it with the integer model run on a computer from
-the same starting states. Table~\ref{tab:verification} lists the checks. They work at three levels: parts
-of the machine, whole machines running random networks, and the language model machine itself. A last group
-repeats some of the simulations with independent simulators.
+The claim we test is that the pattern computes the network exactly: at every step of every computation, the
+state on the bus equals the state of the integer model of Equation~\eqref{eq:model}. We decode the state from the
+pattern, frame by frame, and compare it with the integer model run on an ordinary computer from the same starting
+states. Table~\ref{tab:verification} lists the checks. They work at three levels: parts of the machine, whole
+machines running random networks, and the language model machine itself. A last group repeats some of the
+simulations with other simulators.
 
 \begin{table}[t]
 \centering\small
@@ -543,22 +632,24 @@ repeats some of the simulations with independent simulators.
 \toprule
 check & what is compared & result \\
 \midrule
-one unit (\code{tests/unit\_check.py}) & latch outputs over two cycles with random weight rows, with a synthetic
-ROM stream (7 seeds) and a real ROM loop (4 seeds); all parts back in their initial state & all exact \\
+one unit (\code{tests/unit\_check.py}) & latch outputs over two cycles with random weight rows, with ROM gliders
+injected directly onto the ROM lane (7 seeds) and with a real ROM loop (4 seeds); all parts back in their initial
+state & all exact \\
 write leg (\code{tests/write\_check.py}) & 2, 3 and 4 units with real ROM loops: the stream leaving the last
 hairpin, glider by glider & all exact \\
 clock window (\code{tests/clock\_window.py}) & latch read in the two worst cases, for counters of 3, 5 and 6 stages
 & windows measured \\
-random network, $N = 8$, $F = 8$ & every frame decoded from the pattern against the integer model & 47 of 47 frames \\
+random network, $N = 8$, $F = 8$ & frames decoded from the pattern against the integer model & 47 of 47 frames \\
 random network, $N = 64$, $F = 64$ & as above & 33 of 33 frames \\
 random network, $N = 128$, $F = 64$ & as above & 33 of 33 frames \\
-language model, $N = 128$ & every frame that passed in 109.2 million generations; the characters against
-the model's greedy output & 3,610 of 3,610 frames; 1,801 of 1,801 characters \\
+language model, $N = 128$ & every frame that passed the decoder in 109.2 million generations; the characters against
+the model's free-running output & 3,610 of 3,610 frames; 1,801 of 1,801 characters \\
 dense stepper against lifelib (\code{tests/engine\_check.py}) & the whole $N = 8$ machine, cell for cell, at
-the end of assembly and at 15 checkpoints over 79,350 generations & identical \\
-Golly against lifelib (\code{tests/golly\_check.py}) & the saved \code{machine.rle}, cell for cell, after $G$
-generations; frames decoded from Golly's result & identical: $N = 64$ at $G = 10^5$ and $10^6$, $N = 128$ at
-$G = 10^6$; decoded frames equal \\
+the end of assembly and at 15 checkpoints over the next 79,350 generations & identical \\
+% GOLLY-TABLE
+Golly against lifelib (\code{tests/golly\_check.py}) & the saved patterns of the 64-unit and 128-unit language model
+machines, cell for cell, after $G$ generations; the frames decoded from Golly's result against the integer model &
+identical: $N = 64$ at $G = 10^5$ and $10^6$, $N = 128$ at $G = 10^6$; decoded frames equal \\
 \bottomrule
 \end{tabularx}
 \caption{Verification. ``Frame'' means a frame decoded from the pattern and compared with the integer model's
@@ -568,60 +659,83 @@ state, including the check that every unit's two slots hold exactly one glider.}
 
 \subsection{Parts}
 
-The unit test runs one complete unit, with its ROM loop, for two cycles with random weight rows, and checks
-the latch outputs against the threshold rule and that every part has returned to its initial state. The
-write-leg test chains 2 to 4 units and checks the bus stream that leaves the last hairpin glider by glider.
-The clock-window test measures, for each counter size, the range of clock timings that works when the
-overflow comes as late as possible in frame A or as early as possible in frame B; the compiler only uses
-timings inside this range with a margin.
+The unit test runs one complete unit for two cycles with random weight rows. It checks the latch outputs against
+the threshold rule, and it checks that every part has returned to its initial state. In one version of the test
+the ROM gliders are injected directly onto the ROM lane, and in the other they come from a real ROM loop.
+
+The write-leg test chains 2 to 4 units and checks the bus stream that leaves the last hairpin, glider by glider.
+The clock-window test measures, for each counter size, the range of clock timings that works when the overflow
+comes as late as possible in frame A or as early as possible in frame B. The compiler uses only timings inside
+this range, with a margin.
 
 \subsection{Whole machines with random networks}
 
-The machine check builds a complete machine for a random network with exactly $F$ nonzeros per row and
-random thresholds, runs it with HashLife, decodes every frame that passes the return path, and compares
-it with the integer model. All frames agree for $N = 8$, 64 and 128. Random networks exercise the machine
-more than the trained one does: on average 69\%, 52\% and 56\% of the units are on at a step in the checked
-frames for $N = 8$, 64 and 128 (\code{data/out/machine\_checks.log}), against 19\% for the trained model when it
-runs freely (11\% of its hidden units).
+The machine check builds a complete machine for a random network with exactly $F$ nonzeros per row and random
+thresholds, runs it with HashLife, decodes the frames that pass the output leg, and compares them with the integer
+model. All frames agree for $N = 8$, 64 and 128. These runs are short. For $N = 8$ the 47 frames are 7 boot frames
+and 40 computed ones, four steps of five computations. For $N = 64$ and $N = 128$ the 33 frames are 8 boot frames
+and 25 computed ones, two steps of six computations and one frame more.
+
+Random networks test weights, presets and states that the trained model does not have. On average, 69\%, 52\% and
+56\% of the units are on in the checked frames for $N = 8$, 64 and 128 (\code{data/out/machine\_checks.log}),
+against 18.5\% when the trained model writes its texts. How often the parts switch does not depend on the network.
+In every cycle each counter receives $F$ gliders and overflows once, and each latch is set once and read twice.
 
 \subsection{The language model machine}
+\label{sec:longrun}
 
-We ran the 128-unit machine for 109.2 million generations, from the end of assembly (generation 393,106)
-to generation 109,577,556, long enough for every computation to write 300 characters. Every two frame
-periods (60,490 generations) we read the gliders on the return path. Each of the 3,610 frames that passed in
-that time was checked: every unit's pair of slots held exactly one glider, and the state equalled the
-integer model's state. The run stops at the first difference; there was none.
+We ran the 128-unit machine for 109.2 million generations from the end of assembly, long enough for every
+computation to write 300 characters. We count generations from the start of assembly, so this run goes from
+generation 393,106 to generation 109,577,556.
 
-The run decoded 1,801 characters, 300 for each computation and one more for the first. The first 300
-characters of each computation equal the 300-character greedy continuations that \code{src/exact\_model.py},
-the training code's implementation of the integer model, wrote for the same prompts. The extra character
-equals the 301st character of the greedy continuation computed by \code{src/lm.py}, the implementation the
+Every two frame periods, or 60,490 generations, we read the gliders on the output leg. We checked every frame that
+had passed through the leg by the end of the run, numbers 3 to 3,612. In each of these 3,610 frames, every unit's
+pair of slots held exactly one glider and the state equalled the integer model's. The run stops at the first
+difference, and there was none.
+
+The first nine of these frames are boot frames. The other 3,601 carry 1,801 computed states: the A and B frames of
+300 steps of each computation, and the A frame of one more step of the first computation. Because the texts repeat
+(Section~\ref{sec:results}), only 557 of the 1,801 states are distinct. Every unit is on in some of these states
+and off in others.
+
+The 1,801 characters also agree. The first 300 of each computation equal the free-running continuations that
+\code{src/exact\_model.py}, the training code's implementation of the integer model, wrote for the same prompts.
+The 301st character of the first computation equals the one given by \code{src/lm.py}, the implementation the
 compiler uses, which \code{tests/lm\_check.py} checks against the training code's.
 
-The population of the pattern stayed between 287,551 and 288,218 cells after the start-up transient, from
-generation 2 million to the end. A least-squares line through the 1,779 population samples of that stretch
-changes by 2 cells over the 107.6 million generations, against a standard deviation of 98 cells, so we see no
-sign that debris builds up.
+The pattern has 282,224 live cells at the end of assembly and 288,024 cells four frame periods later, when bus gliders
+have reached every unit. From generation 2 million to the end, the number stays between 287,551 and 288,218. A
+least-squares line through the 1,779 samples of that stretch changes by 2 cells over 107.6 million generations,
+against a standard deviation of 98 cells, so we see no sign that debris builds up.
 
-\subsection{Independent simulators}
+\subsection{Other simulators}
+\label{sec:simulators}
 
-Our main simulator is lifelib~\cite{goucherLifelib}, which implements HashLife~\cite{gosper1984}.
-A wrong result from it would invalidate everything above, so we repeated parts of the work with two
-simulators that share no code with it. The first is a dense stepper we wrote in C++
-(\code{src/lifekit.cpp}), which updates every cell of a bounded grid each generation. On the 8-unit machine
-it agrees with lifelib cell for cell over 79,350 generations. The second is \code{bgolly}, the command-line
-version of Golly~\cite{golly33}, which reads the saved pattern file \code{machine.rle}. Its results agree with
-lifelib's cell for cell (Table~\ref{tab:verification}), and the frames decoded from Golly's result for the
-128-unit machine equal the integer model's. This also checks that the saved file is the machine we tested.
+Our main simulator is lifelib~\cite{goucherLifelib}, which implements HashLife~\cite{gosper1984}, an algorithm far
+more intricate than the rule it computes. An error in it would invalidate everything above, so we repeated parts of
+the work with two other simulators.
+
+The first is a dense stepper we wrote in C++ (\code{src/lifekit.cpp}), which updates every cell of a bounded grid
+at every generation. On the 8-unit machine it agrees with lifelib cell for cell at the end of assembly and at 15
+checkpoints over the next 79,350 generations.
+
+% GOLLY-SECTION
+The second is \code{bgolly}, the command-line version of Golly~\cite{golly33}, a separate program with its own
+implementation of HashLife.\footnote{The source of lifelib credits Golly's authors for the code that reads rule files,
+which is not needed for B3/S23.} It reads the pattern file that the compiler saved. After a million generations its
+result agrees with lifelib's cell for cell, for the 64-unit and for the 128-unit machine
+(Table~\ref{tab:verification}), and the frames decoded from it equal the integer model's. This also checks that the
+saved file is the machine we tested.
 
 \subsection{What the checks do not cover}
+\label{sec:notcovered}
 
-The checks are tests, not a proof. We have not shown that the machine works for every network or every
-starting state, only for the networks and states we ran; but the random networks, with more than half of
-their units on at a typical step, make every part switch often. We have not run the machine beyond generation 109.6 million.
-The machine returns all its parts to their initial states once per cycle, which the unit test checks, so we
-know of no mechanism that would make it fail later; the flat population supports this, but it is not a proof.
-Finally, the starting states and the majority vote are computed outside the pattern (Section~\ref{sec:limits}).
+The checks are tests, not a proof. They show that the machine works for the networks and starting states we ran.
+We have not shown that it works for every network or every starting state, and we have not run it for more than
+109.2 million generations after assembly. We know of no mechanism that would make it fail later. In the unit test,
+which covers one unit over two cycles, every part returns to its initial state, and in the long run the number of
+live cells shows no trend. Finally, the starting states and the majority vote are computed outside the pattern
+(Section~\ref{sec:limits}).
 
 % ------------------------------------------------------------------------------------------------
 \section{What the machine writes}
@@ -629,7 +743,7 @@ Finally, the starting states and the majority vote are computed outside the patt
 
 Each computation starts from the state the network is in after reading its prompt, and from then on the
 machine writes one character per step. Figure~\ref{fig:stories} shows the first 152 characters of each of the
-six computations, prompt included.
+six texts, prompt included. They are the model's free-running output, and they are poor.
 
 \begin{figure}[t]
 \small
@@ -647,64 +761,79 @@ ann  d dwww e mo ea fe v  i wi   n  non nanme a   ni e i eenw a d wenn o we/
  wann  d dwww e mo ea fe v  i wi   n  non nanme a   ni e i eenw a d wenn o w
 
 {\color{prompt}lily} dad wa a na io d wa wan meeny wa w d d  i d  i dod i wi en i en  a ea v
- dw ed  o wit na won n own n   e v de i ann e ienn v denn  a weeen  a yadme 
+ dw ed  o wit na won n own n   e v de i ann e ienn v denn  a weeen  a yadme
 
 {\color{prompt}lily and ben }wanmea to ti e me ont  e nn w   e te cen e w   w onn  i wam n w
-   e te cen e w   w onn  i wam n w   e te cen e w   w onn  i wam n w   e te 
+   e te cen e w   w onn  i wam n w   e te cen e w   w onn  i wam n w   e te
 \end{Verbatim}
 \caption{The first 152 characters of the six texts, as decoded from the pattern. The prompt is grey; the
-rest was written by the machine. A slash stands for a newline. Each text continues for 300 characters
-(\code{data/out/run128/text.jsonl}).}
+rest was written by the machine. A slash stands for a newline. The machine wrote 300 characters after each prompt,
+and 301 after the first (\code{data/out/run128/text.jsonl}).}
 \label{fig:stories}
 \end{figure}
 
-The texts are the model's greedy output, and they are poor. After a prompt, the model continues with the
-most common next words for a few characters: ``once upon a time'' becomes ``once upon a time, there was a''.
-Then it produces frequent letters and spaces with fragments of words, and then it repeats. The repetition is
-exact. A free-running network is a deterministic map on a finite set of states, so it must eventually enter a
-cycle, and this one enters it soon: started from the initial state or from the states after 12 prompts,
-the 128-unit model enters a cycle within 108 steps, and the cycles it finds have lengths 34, 143 and 189. The first text in
-Figure~\ref{fig:stories} repeats a 34-character segment from its 59th character on. The texts also run into
-each other. The second, third and fourth texts turn into the same sequence of characters within 36
-characters, shifted in time, and the first and last texts into the same 34-character cycle. Only the text that
-starts from ``lily'' stays different over its 300 characters.
+After three of the prompts the model first writes what is most common in its training corpus. After ``once upon a
+time'' it writes ``, there was a'', which follows 69,165 of the 88,994 occurrences of the prompt. After ``once upon a
+time, there was a '' it writes ``little'' (36,465 of 68,822), and after ``one day, '' it writes ``a'' (31,586 of
+64,774). Then the text turns into frequent letters and spaces with fragments of words. After the other three prompts
+this happens at once, or after one word: ``ated ma wd'', ``dad wa a na'', ``wanmea to ti''.
+
+After that, every text repeats exactly. A free-running network is a deterministic map on a finite set of states, so
+it must eventually enter a cycle, and this network enters one soon. Started from $x(0)$ or from the states after the
+12 prompts stored with the model, it enters a cycle within 108 steps, and the cycles have 34, 143 or 189 steps. The
+first text in Figure~\ref{fig:stories} repeats a segment of 34 characters from the 59th character the machine wrote,
+the 75th of the text in the figure.
+
+Different prompts also lead into the same cycle. From their 36th written character at the latest, the second, third
+and fourth texts are the same sequence, shifted in time. The first and the last text end in the same cycle of 34
+characters. The fifth text, after ``lily'', repeats with period 143 from its 34th written character and shares its
+cycle with none of the others.
 
 The machine is slow in generations and fast in practice. A character takes 362,940 generations per
-computation, or 60,490 generations per character over the six computations together. HashLife handles this
-well: the run of 109.2 million generations took about 18 minutes on one processor core, including the
-decoding and an overview image every two frames.
+computation, or 60,490 generations per character over the six computations together. lifelib ran the 109.2 million
+generations in about 18 minutes, including the decoding and one overview image every two frame periods.
+
+The simulation became faster as it went on, from about 9,000 generations per second over the first 600,000
+generations to a median of 190,000 from step 203 of the computations on. From that step on, no computation enters a
+state that is new to the run. This suggests that part of the speed comes from the repetition, since HashLife reuses
+what it has computed before. A model whose states did not repeat would probably run more slowly.
+
+The numbers in this section, and the smaller ones in Sections~\ref{sec:model} to~\ref{sec:verification}, can be
+recomputed with \code{tests/paper\_facts.py}.
 
 % ------------------------------------------------------------------------------------------------
 \section{Limitations}
 \label{sec:limits}
 
 \begin{itemize}[leftmargin=*]
-\item The language model is weak. Its accuracy (46.5\% of characters under teacher forcing) is far below
-that of a GRU of the same size (about 83\%), mostly because of the model class (Section~\ref{sec:model}),
-and its free-running text is letter salad. The machine computes the model exactly, so better text needs a
-better model that still fits the hardware, for example one with more units. A model with two threshold
-layers between a character and its prediction would remove the main limit of the model class; we have not
-designed the hardware for it.
-\item Two steps happen outside the pattern. The starting states, the network states after each prompt, are
-computed by the integer model on a computer and written into the boot frames. And the decoder takes the
-majority over the five copies of each character bit. We expect both could be done in Life with the same
-parts, since the majority of five bits is a threshold function and a prompt could be fed in by overwriting
-the character slots of the bus, but we built neither.
+\item The language model is weak. It predicts 46.5\% of characters under teacher forcing, against 74.6\% for a tanh
+network and 82.9\% for a GRU with the same number of hidden units (Section~\ref{sec:quality}), and its free-running
+text falls apart within a few words. We think that most of the gap comes from the model class. The machine computes
+the model exactly, so better text needs a better model that still fits the hardware, for example one with more
+units. A model with two threshold layers between a character and its prediction might relax what we take to be the
+main limit. We have not tested such a model or designed hardware for it.
+\item Two steps happen outside the pattern. The starting states, which are the network's states after each prompt,
+are computed by the integer model on an ordinary computer and written into the boot frames. The decoder takes the
+majority over the five copies of each character bit. We expect that both could be done in Life with the same parts,
+since the majority of five bits is a threshold function and a prompt could be fed in by overwriting the character
+slots of the bus, but we built neither.
 \item The pattern does not display text. The characters exist in the pattern as glider bits on the bus,
 and a decoder outside it reads them. A display would need a second circuit that turns the character bits
 into a picture.
-\item The machine grows quickly with $N$. The frame length, the ROM loops and the number of units all grow
-in proportion to $N$, so the area grows as $N^2$ and the time per step as $N$; $N$ must be a multiple of 4,
-and $F$ a power of two.
-\item Correctness is tested, not proved (Section~\ref{sec:verification}).
+\item The machine grows quickly with $N$. The frame length, the length of a ROM loop and the number of units all
+grow in proportion to $N$, so the area grows roughly as $N^2$ and the time per step as $N$
+(Table~\ref{tab:machines}). With seven guard slots $N$ must be a multiple of 4. Other odd numbers of guard slots
+would allow other values, but we have not built such a machine. $F$ must be a power of two.
+\item Correctness is tested, not proved (Section~\ref{sec:notcovered}).
 \end{itemize}
 
 % ------------------------------------------------------------------------------------------------
 \section{Reproduction}
 \label{sec:repro}
 
-Everything runs from \code{explorations/life-lm} in the repository, with a Python virtual environment
-(\code{requirements.txt}) and a C++ compiler for the dense stepper. The main commands:
+Everything runs from \code{explorations/life-lm} in the repository, in a Python virtual environment
+(\code{requirements.txt}). lifelib and the dense stepper need a C++ compiler, the Golly comparison needs
+\code{bgolly} 3.3, and the videos need \code{ffmpeg}. The main commands are these.
 
 \begin{footnotesize}
 \begin{verbatim}
@@ -719,14 +848,16 @@ python tests/machine_check.py 2 0 128 64
 python tests/engine_check.py
 python tests/unit_check.py --rom synth 1 2 3 4 5 6 7
 python tests/unit_check.py --rom loop 1 2 3 4
+python tests/paper_facts.py --snapshot
 \end{verbatim}
 \end{footnotesize}
 
 \noindent The first command compiles the model, assembles the machine (about 3 minutes), saves it as
-\code{machine.rle}, runs it and checks every frame. The saved pattern of the 128-unit machine is in the
-directory \code{data/out/run128}, compressed as \code{machine.rle.gz}; any Life program that reads RLE can run
-it. The training commands are
-in \code{docs/TRAINING.md}; the design notes in \code{docs/ARCHITECTURE.md} and \code{NOTES.md}.
+\code{machine.rle}, runs it and checks every frame (about 18 minutes). lifelib fills a fixed amount of memory before it
+frees any, 8 GB by default (\code{LIFE\_MEMORY\_MB}). The saved pattern of the 128-unit machine is in the
+directory \code{data/out/run128}, compressed as \code{machine.rle.gz}. It is in the run-length encoded (RLE) format
+that Golly and other Life programs read. The training commands are in \code{docs/TRAINING.md}, and the design notes
+in \code{docs/ARCHITECTURE.md} and \code{NOTES.md}.
 
 \begin{thebibliography}{99}
 \small
@@ -856,7 +987,8 @@ for objects known when Gardner's column appeared.
 Dietrich Leithner found around 1998~\cite{lifewikiSnark}. Every Snark in the machine is Playle's original form,
 the one drawn at the top of the Lexicon's Snark diagram~\cite{silverLifeLexicon}.
 \item CC semi-Snark: Sergei Petrov, 1 July 2013~\cite{lifewikiCCsemiSnark}.
-\item Bistable switch: Paul Callahan, 1994, in its original form as shown in the Lexicon~\cite{lifewikiBistableSwitch}.
+\item Bistable switch: Paul Callahan, 1994~\cite{lifewikiBistableSwitch}, in its original form as drawn in the
+Lexicon~\cite{silverLifeLexicon}.
 \item Splitter: the combination shown in the Lexicon's ``splitter'' entry, a syringe (Tanner Jacobi, March
 2015) with an SE7T14 and an NW31 converter~\cite{lexiconSplitter}.
 \end{itemize}

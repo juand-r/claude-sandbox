@@ -1,9 +1,8 @@
 """Figures for the report (docs/paper). Each function writes one file into docs/paper/figs/.
 
-    .venv/bin/python src/figures.py components timing overview
+    .venv/bin/python src/figures.py components timing overview unit
 
-docs/paper/figs/unit.png is not made here: it is frame 0 of the close-up (data/out/closeup/png/00000.png),
-copied unchanged.
+`unit` is the first image of the close-up (src/closeup.py must have been run), cropped to the cells.
 """
 import json, os, sys
 import numpy as np
@@ -83,7 +82,7 @@ def timing(N=8, G=7):
                 ax.text(x + 0.46, y + 0.45, ('X' if is_x else 'Y') + '%d' % j, ha='center', va='center', fontsize=6.5)
             else:
                 ax.add_patch(Rectangle((x, y), 0.92, 0.9, color='white', ec='#bbbbbb', ls=':', lw=0.6))
-        ax.text(f * S + N, y + 1.55, ('frame A: X slots carry x, Y slots 1 - x' if f == 0 else
+        ax.text(f * S + N, y + 1.55, ('frame A: X slots carry x, Y slots 1 \u2212 x' if f == 0 else
                                       'frame B: the complement'), ha='center', fontsize=8.5)
         ax.annotate('', xy=(f * S + 2 * N, y + 1.15), xytext=(f * S, y + 1.15),
                     arrowprops=dict(arrowstyle='<->', color='#555555', lw=0.8))
@@ -91,10 +90,8 @@ def timing(N=8, G=7):
         xc = f * S + 2 * N + 3.5
         ax.annotate('clock reads\nthe latches', xy=(xc, y - 0.05), xytext=(xc, y - 0.85), ha='center', fontsize=7.5,
                     color='#b36b00', arrowprops=dict(arrowstyle='->', color='#b36b00', lw=0.8))
-    ax.text(0, -0.45, 'Each slot lasts 115 generations; one glider or none. Highlighted: the two slots written by unit %d. '
-            'A frame pair carries one network state; time runs left to right.' % unit, fontsize=8)
     ax.set_xlim(-0.5, 2 * S + 0.5)
-    ax.set_ylim(-0.7, 2.9)
+    ax.set_ylim(-0.2, 2.9)
     ax.axis('off')
     fig.tight_layout()
     os.makedirs(OUT, exist_ok=True)
@@ -158,6 +155,7 @@ def overview(model='data/runs/best_N128_F64'):
         ua, va = _centre(C.R['parts'][name])
         ax.text(ua + dx, va + dy, txt, fontsize=8, color='#7a5c99', zorder=6)
     ax.text(12800, -6550, 'return path (Snarks A, B, C, D)', ha='center', **lab)
+    ax.text(12800, -5650, 'the output is read on this leg, from B to C', ha='center', **lab)
     u0, v0 = _centre(g.body_cells(0, 0, include_rom=False))
     uN, vN = _centre(g.body_cells(N - 1, 0, include_rom=False))
     ax.annotate('unit 0', (u0, v0 - 150), (u0 + 600, v0 - 1500), arrowprops=arrow, **lab)
@@ -168,7 +166,7 @@ def overview(model='data/runs/best_N128_F64'):
     ax.text(1500, 9500, 'write leg (red): each unit deletes the bus glider in one of its two slots', **lab)
     ax.set_aspect('equal')
     ax.invert_yaxis()
-    ax.set_xlabel('u = (x - y)/2 (cells)')
+    ax.set_xlabel('u = (x \u2212 y)/2 (cells)')
     ax.set_ylabel('v = (x + y)/2 (cells)')
     for sp in ('top', 'right'):
         ax.spines[sp].set_visible(False)
@@ -176,6 +174,17 @@ def overview(model='data/runs/best_N128_F64'):
     fig.tight_layout()
     fig.savefig(os.path.join(OUT, 'overview.pdf'))
     print('overview.pdf')
+
+
+def unit(closeup='data/out/closeup'):
+    """The first image of the close-up without its text panel, so that the labels print at a readable size."""
+    from closeup import WIN, PX, CELLS_AT
+    im = Image.open(os.path.join(os.path.dirname(__file__), '..', closeup, 'png', '00000.png'))
+    x0, y0 = CELLS_AT
+    pad = 14
+    box = (x0 - pad, y0 - pad, x0 + WIN[2] * PX + pad, y0 + WIN[3] * PX + pad)
+    im.crop(box).save(os.path.join(OUT, 'unit.png'))
+    print('unit.png', im.crop(box).size)
 
 
 if __name__ == '__main__':
