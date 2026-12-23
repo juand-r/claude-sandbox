@@ -365,7 +365,7 @@ first 55,000 training images; the last 5,000 served for validation.
 | same, interacting probes | 4,299 | 97.08% |
 | same, moons read-out (fully physical) | TODO | TODO |
 | control: field read-out (no motion) | 2,123 | 91.89% |
-| control: reservoir (launch not trained) | TODO | TODO |
+| control: reservoir (random launch, trained read-out) | 3,850 | 93.14% |
 | logistic regression on pixels | 7,850 | 92.24% |
 | neural net 784-5-10 (ReLU) | 3,985 | 88.12% |
 | neural net 784-100-10 (ReLU) | 79,510 | 97.04% |
@@ -417,7 +417,14 @@ test which of these differences accounts for the gap.)
 not use. It was trained with the same settings as the main model: optimiser, learning rates,
 4 epochs. The order in which training images were drawn differs between the two runs.)
 
-TODO: reservoir result.
+The reservoir control asks how much of the accuracy needs training of the physics at all. It
+keeps the random initial launch positions and velocities and the initial mass-to-light ratio
+(0.5), and trains only the 3,850 numbers of the read-out. A fixed physical system read by a
+trained linear map is known as a physical reservoir computer (Tanaka et al., Neural Networks
+2019). With one random draw of the launch conditions it reaches 93.14%, 0.9 points above
+logistic regression on the pixels. So a linear map does better with random flights through
+the digit's gravity than with the pixels themselves. Training the launch conditions and the
+mass-to-light ratio then adds four more points.
 
 Letting the probes attract one another (each with a trainable mass) gives 97.08%, four test
 images fewer than the test-particle version. The mutual gravity of 64 light probes does not

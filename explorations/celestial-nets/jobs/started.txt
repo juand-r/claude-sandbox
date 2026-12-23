@@ -12,3 +12,4 @@ lm_grav_restr
 lm_newtonian
 lm_newtonian_T0
 nc_mnist_h64_reservoir
+nc_mnist_h64_T1

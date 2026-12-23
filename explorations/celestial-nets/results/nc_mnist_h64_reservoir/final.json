@@ -1,0 +1,16 @@
+{
+  "name": "nc_mnist_h64_reservoir",
+  "params": 4235,
+  "n_sources": 351,
+  "val_acc": 0.9486,
+  "test_acc": 0.9314,
+  "test_loss": 0.24851491413116455,
+  "test_acc_dt_over_4": 0.9314,
+  "energy_rel_error": {
+    "median": 7.58645182941109e-05,
+    "p95": 0.00013931472494732589,
+    "max": 0.00018743463442660868
+  },
+  "train_time_s": 1533.5178916454315,
+  "upsilon": 0.5
+}

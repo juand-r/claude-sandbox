@@ -8,3 +8,4 @@
 03:30:16 lm_grav_restr exit=0
 04:26:56 lm_newtonian exit=0
 04:27:16 lm_newtonian_T0 exit=0
+04:52:56 nc_mnist_h64_reservoir exit=0

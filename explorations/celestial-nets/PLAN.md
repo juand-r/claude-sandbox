@@ -73,6 +73,8 @@ Legend: [x] done, [~] in progress (see Status below), [ ] not started.
   on the page if it evaluates better.
 - P8: 6.4 and 6.5 written. Remaining: fill TODOs from runs, renumber figures ("Figure LMH",
   "LMC", "G", "R", "P" placeholders) and tables, final revision passes, PDF.
+- [ ] References section: full entries (authors, title, venue, arXiv id), each checked
+  against a source; inline citations stay as they are.
 - [ ] Claims audit before the final PDF: every sentence with a number, a citation or a
   "because" is checked against its source file or paper; unmeasured things say "not measured".
 

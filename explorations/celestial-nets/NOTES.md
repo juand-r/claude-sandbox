@@ -513,3 +513,11 @@ photograph of the star field.
   the pilot; swap in flow_mnist_newtonian when it finishes).
 - Report 6.4, 6.5, summary point 3 and the history figure updated. Text samples in the PDF
   set in footnotesize so 95-character lines fit.
+
+## 04:54 UTC: reservoir control finished
+
+nc_mnist_h64_reservoir (random launch conditions of seed 0, upsilon fixed at 0.5, only the
+3,850 read-out numbers trained): test 93.14% (val 94.86%), dt/4 93.14%, energy error median
+7.6e-5; 1,534 s. Logistic regression on pixels 92.24%, field control 91.89%, trained 97.12%.
+Report 4.2 filled; Tanaka et al. 2019 (Neural Networks 115, 100-123, arXiv 1808.04962)
+verified by web search. nc_mnist_h64_T1 started 04:52.
