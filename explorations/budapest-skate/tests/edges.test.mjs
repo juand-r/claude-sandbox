@@ -61,9 +61,9 @@ test('the tiles of the city give kerbs, eaves and ridges that lie on the world, 
     const e = g.edges.fill(s, i), l = Math.hypot(...[0, 1, 2].map((c) => e.b[c] - e.a[c])); kinds[e.kind] = (kinds[e.kind] ?? 0) + 1;
     if (e.kind !== 'kerb') continue;
     n++; len += l; const x = (e.a[0] + e.b[0]) / 2, z = (e.a[2] + e.b[2]) / 2, y = (e.a[1] + e.b[1]) / 2;
-    // the ground on one side of a kerb is as high as the edge, on the other side lower
+    // the ground on one side of a kerb is as high as the edge, on the other side lower: usually by 12 cm, at crossings and driveways by 2 or 3
     const dx = (e.b[2] - e.a[2]) / l * 0.05, dz = -(e.b[0] - e.a[0]) / l * 0.05, h = [[x + dx, z + dz], [x - dx, z - dz]].map(([u, v]) => (g.solid.world.down(u, v, y + 0.3, hit) ? hit.y : -1e9)).sort((a, b) => a - b);
-    if (Math.abs(h[1] - y) > 0.03 || y - h[0] < 0.03) off++;
+    if (Math.abs(h[1] - y) > 0.03 || y - h[0] < 0.012) off++;
   }
   assert.ok(kinds.kerb > 500 && kinds.roof > 200, JSON.stringify(kinds)); assert.ok(off / n < 0.03, `${off} of ${n} kerbs do not lie on the ground`);
   // chains: from the middle of random kerbs, how far can one slide
