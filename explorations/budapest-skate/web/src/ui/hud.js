@@ -10,7 +10,7 @@ const NUMBER = new Intl.NumberFormat('en-GB', { useGrouping: true }), number = (
 const AWAKE = 7;                                                   // seconds that a changed thing stays before it fades
 const MOVES = 4;                                                   // last moves of a combo that are written out
 const LINE = 2.4;                                                  // seconds of a full pencil line under the combo (RULES.hold in game/score.js)
-const PLATE = 3.4, AGAIN = 150;                                    // a sign stays so long; the same street is announced again after so many seconds
+const PLATE = 3.4, REAL = 7, AGAIN = 150;                          // a sign stays so long, that of a finished district longer; the same street is announced again after so many seconds
 const REST = 2.5;                                                  // who stands still so long wants to read: everything comes back
 const HERE = 14, LOOK = 0.4;                                       // metres to the middle of a street; seconds between two looks at the map
 
@@ -28,7 +28,7 @@ export class Hud {
     this.ui.root.append(this.el);
     this.wakes = new Map(); this.frames = 0; this.second = 0; this.shown = new Map();
     g.on('comboEnd', (e) => { this.combo.end(e, true); this.won(e.points); }); g.on('comboLost', (e) => this.combo.end(e, false)); g.on('pot', () => this.wake(this.score));
-    g.on('district', (e) => { if (e.what === 'enter') this.district(e.index); if (e.what === 'real' || e.what === 'task') this.mini.news(); });
+    g.on('district', (e) => { if (e.what === 'enter') this.district(e.index); if (e.what === 'real') this.real(e.index); if (e.what === 'real' || e.what === 'task') this.mini.news(); });
     g.on('mission', (e) => { this.wake(this.task, 12); this.mission(e); });
     g.on('mode', () => { this.wake(this.score); this.mini.news(); this.street = 0; this.combo.clear(); });
   }
@@ -39,7 +39,7 @@ export class Hud {
 
   update(dt, now) {
     const { g, ui } = this, play = g.mode === 'play';
-    flag(this.el, 'play', play); hide(this.el, g.mode === 'title');
+    flag(this.el, 'play', play); flag(this.el, 'show', !!g.districts?.show); hide(this.el, g.mode === 'title');
     this.said.update(dt); if (g.mode === 'title') return;
     if (ui.screen === 'play' || ui.screen === 'bar') { this.sleep(dt); this.plate.update(dt); this.hints.update(dt); this.mini.update(dt, now); if ((this.look = (this.look ?? 0) - dt) <= 0) { this.look = LOOK; this.streets(now); } }
     if (play) { this.tell(); this.combo.update(dt); this.still = g.player?.speed > 0.6 ? 0 : (this.still ?? 0) + dt; if (this.still > REST) { this.wake(this.task, 1); this.wake(this.score, 1); } }
@@ -74,6 +74,9 @@ export class Hud {
   district(i) {                                                    // two districts have no name but their number
     const d = this.g.districts?.list[i], ker = `${d?.roman}. kerület`; if (d) this.plate.show(d.name === ker ? 'Budapest' : ker, d.name, d.real ? 'real' : `${d.done ?? 0} of ${d.tasks.length} done`);
   }
+
+  // A finished district: the picture from above belongs to it, everything else steps back (class 'show').
+  real(i) { const { list, count } = this.g.districts, d = list[i]; this.plate.show('Real now', d.name, count === list.length ? 'and with it all of Budapest' : `${count} of ${list.length} districts`, REAL); }
 
   streets(now) {                                                   // a well-known street under the feet?
     const { streets } = this.ui, p = this.g.player?.pos ?? this.g.cam.pos; if (!streets.ready || this.g.mode === 'explore' && this.g.explore?.flying) return;
@@ -144,11 +147,11 @@ class Combo {
 // ---- the enamel sign ----
 class Plate {
   constructor() { this.el = h('div', { class: 'plate', hidden: true }, this.over = h('small'), this.name = h('b'), this.under = h('span')); this.left = 0; this.next = []; }
-  show(over, name, under = '') { this.next = this.next.filter((n) => n[1] !== name).slice(-1); this.next.push([over, name, under]); }
+  show(over, name, under = '', stay = PLATE) { this.next = this.next.filter((n) => n[1] !== name).slice(-1); this.next.push([over, name, under, stay]); }
   update(dt) {
     if (this.left > 0) { this.left -= dt; if (this.left < 0.35) flag(this.el, 'in', false); if (this.left > (this.next.length ? 0.9 : 0)) return; hide(this.el, true); this.left = 0; }
     const n = this.next.shift(); if (!n) return;
-    text(this.over, n[0]); text(this.name, n[1]); text(this.under, n[2]); hide(this.under, !n[2]); hide(this.el, false); void this.el.offsetWidth; flag(this.el, 'in', true); this.left = PLATE;
+    text(this.over, n[0]); text(this.name, n[1]); text(this.under, n[2]); hide(this.under, !n[2]); hide(this.el, false); void this.el.offsetWidth; flag(this.el, 'in', true); this.left = n[3];
   }
 }
 

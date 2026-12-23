@@ -10,7 +10,7 @@ import { regionsNear } from '../web/src/ui/travel.js';
 import { spread } from '../web/src/ui/day.js';
 import { swipe } from '../web/src/ui/touch.js';
 import { aim } from '../web/src/ui/aim.js';
-import { colour } from '../web/src/ui/minimap.js';
+import { colour } from '../web/src/ui/unpainted.js';
 import { FIRST_LOAD } from '../web/src/ui/start.js';
 import { DEG } from '../web/src/core/math.js';
 

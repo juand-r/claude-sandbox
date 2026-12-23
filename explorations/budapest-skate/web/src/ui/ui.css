@@ -55,6 +55,7 @@ kbd.round { border-radius: 50%; border-width: 1.5px; } kbd.wide { padding: 0 .5r
 #hud { position: absolute; inset: 0; pointer-events: none; }
 #hud button { pointer-events: auto; }
 #hud:not(.play) :is(.task, .score, .combo, .count, .arc) { display: none; }
+#hud.show :is(.task, .score, .menu, .combo, .low) { opacity: 0; }
 .bare #hud > :not(.low), .bare .hints, .bare #bar, .bare #tag, .bare .pads { display: none; }
 
 .tl { position: absolute; left: calc(1.2rem + var(--left)); top: calc(1.2rem + var(--top)); display: flex; align-items: flex-start; gap: .85rem; }

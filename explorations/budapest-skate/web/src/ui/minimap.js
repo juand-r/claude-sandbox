@@ -3,16 +3,15 @@
 import { h, svg, text, flag, hide } from './dom.js';
 import { drawTile, INK } from './map_draw.js';
 import { ROMAN } from './map_data.js';
+import { Unpainted } from './unpainted.js';
 
 const REACH = 240, EVERY = 0.2;                                    // metres from the middle to the rim; seconds between two pictures
 const TILE = 256, KEPT = 14, WORK = 0.7;                           // pixels of a tile, tiles in memory, milliseconds of drawing per frame
 const GRID = 48;                                                   // samples of the paint across the dial
-export const colour = (paint) => Math.min(1, Math.max(0, (paint - 0.3) / 0.4));       // the edge of the paint lies at 0.5 (game/paint.js)
 
 export class MiniMap {
   constructor(g, ui) {
-    this.g = g; this.ui = ui; this.tiles = new Map(); this.wait = 0; this.canvas = h('canvas'); this.c = this.canvas.getContext('2d');
-    this.mask = h('canvas', { width: GRID, height: GRID }); this.m = this.mask.getContext('2d', { willReadFrequently: true }); this.bits = this.m.createImageData(GRID, GRID); this.lead = h('canvas', { width: GRID, height: GRID }); this.l = this.lead.getContext('2d');
+    this.g = g; this.ui = ui; this.tiles = new Map(); this.wait = 0; this.canvas = h('canvas'); this.c = this.canvas.getContext('2d'); this.drawing = new Unpainted(GRID);
     this.arrow = svg('path', { class: 'me', d: 'M50 41L55.5 58.5L50 55L44.5 58.5Z' });
     this.arcs = ROMAN.map((_, i) => svg('path', { class: 'arc', d: arc(i) })); this.ticks = ROMAN.map((_, i) => svg('path', { class: 'arc part', d: arc(i), pathLength: 3 }));
     this.el = h('button', { type: 'button', class: 'dial', onclick: () => ui.open('map') }, this.canvas,
@@ -57,17 +56,8 @@ export class MiniMap {
       const seen = i * size < x1 && (i + 1) * size > x0 && j * size < z1 && (j + 1) * size > z0, t = this.tile(i, j, seen ? 1 : 0); if (t.done && seen) c.drawImage(t.canvas, Math.round((i * size - x0) * s), Math.round((j * size - z0) * s));
     }
     if (this.tiles.size > KEPT) for (const [k, t] of this.tiles) if (t.used !== this.tick) this.tiles.delete(k);
-    if (g.paint && g.mode !== 'explore') this.pencil(c, px, (i, j) => g.paint.at(x0 + (i + 0.5) / GRID * 2 * REACH, z0 + (j + 0.5) / GRID * 2 * REACH));
+    if (g.paint && g.mode !== 'explore') this.drawing.lay(c, px, g.paint, x0, z0, 2 * REACH);
     this.marks(p, s, px);
-  }
-
-  // Where there is no paint yet the map is a drawing: without colour and lighter.
-  pencil(c, px, at) {
-    const { bits, m, l, mask, lead } = this;
-    for (let j = 0, k = 3; j < GRID; j++) for (let i = 0; i < GRID; i++, k += 4) bits.data[k] = 255 * (1 - colour(at(i, j)));
-    m.putImageData(bits, 0, 0);
-    c.globalCompositeOperation = 'saturation'; c.drawImage(mask, 0, 0, px, px); c.globalCompositeOperation = 'source-over';
-    l.globalCompositeOperation = 'copy'; l.drawImage(mask, 0, 0); l.globalCompositeOperation = 'source-in'; l.fillStyle = '#f7f5f0'; l.fillRect(0, 0, GRID, GRID); c.globalAlpha = 0.5; c.drawImage(lead, 0, 0, px, px); c.globalAlpha = 1;
   }
 
   marks(p, s, px) {
