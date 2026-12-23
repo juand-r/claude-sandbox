@@ -41,7 +41,7 @@ try {
   g.studio.view = (eye, at, fov, hour, level) => {
     m.levels = level === undefined || level === null ? [...m.all] : [m.all[level], m.all[level], m.all[level]];
     const d = [at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]], yaw = Math.atan2(d[0], d[1]) * 180 / Math.PI, pitch = Math.atan2(d[2], Math.hypot(d[0], d[1])) * 180 / Math.PI;
-    return g.pose({ at: [eye[0], eye[2], -eye[1]], look: [yaw, pitch], fov, hour, frames: 10 });
+    return g.pose({ at: [eye[0], eye[2], -eye[1]], look: [yaw, pitch], fov, hour, frames: 7 });
   };
   note.remove(); g.isReady = true;
 } catch (e) { window.gameError = e.stack ?? String(e); note.textContent = e.message; throw e; }

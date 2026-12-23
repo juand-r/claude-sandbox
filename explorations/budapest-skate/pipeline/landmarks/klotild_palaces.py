@@ -178,7 +178,7 @@ def base(k, x0, w, n, gate=False, back=False):
     p = 0.62                                                       # half a pier
     foot = -1.6
     with k.at(x0, 0, 0):
-        with k.use("rustic"):
+        with k.use("rustic"), p6.kept(k):
             for a in (0.0, w - p):
                 k.box(p, 0.62, SLAB + 0.05 - foot, a + p / 2, 0.19, foot, top=False)
         x1, x2 = p, w - p
@@ -286,8 +286,8 @@ def facade(k, p, q, bays, back=False):
             edges.append(x)
         with k.use("trim"):
             k.sweep([(0, 0), (0.16, 0.05), (0.22, 0.25), (0.05, 0.36), (0, 0.4)], [(0, 0), (L, 0)], z=COURSE)
-        with k.use("trimdark"):
-            p6.big_cornice(k, [(0, 0), (L, 0)], CORNICE, TOP - CORNICE, 0.85, 0.0 if back else 1.25, dentil=None, w=0.32)
+        with k.use("trimdark"), p6.kept(k):
+            p6.big_cornice(k, [(0, 0), (L, 0)], CORNICE, TOP - CORNICE, 0.85, 0.0 if back or k.lod == 2 else 1.25, dentil=None, w=0.32)
         balcony(k, L, [min(max(e, 0.4), L - 0.4) for e in edges])
         if not back:
             for i in range(max(1, round(L / 11))):

@@ -201,7 +201,7 @@ export class Renderer {
       if (s === gl.TIMEOUT_EXPIRED) return;
       gl.deleteSync(this.sync); this.sync = null;
       const b = new Uint8Array(4); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo.b); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, b); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-      this.g.sky.metered = b[0] / 255 * 24 - 14;
+      this.g.sky.metered = this.meterOff ? null : b[0] / 255 * 24 - 14;                  // meterOff: set by a feature whose picture says nothing about the light
     }
     if (this.index % 4) return;
     this.helpers.full(this.fb.meter, 1, 1, this.p.meter, (u) => this.helpers.tex(u, 'tIn', 0, small));

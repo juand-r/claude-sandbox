@@ -129,10 +129,10 @@ def porch(k):
             x, y = q.uniform(-37, 37, 2)
             if len(out) < 26 and free.contains(Point(x, y)) and all(math.hypot(x - a, y - b) > 5.2 for a, b in out):
                 out.append((x, y)); dx, dy = q.uniform(-0.9, 0.9, 2); k.tube([(x, y, float(site.ground(x, y)) - 0.3), (x + dx, y + dy, float(under(x + dx, y + dy)) + 0.2)], 0.17, k.seg(7, 4))
-    if k.lod < 2:
+    if k.lod == 0:
         with k.use("plants"), k.nocollide():
             for x, y, r in [h for h in HOLES if h[2] > 1.6 and not HALL.contains(Point(h[0], h[1]))]:
-                z = float(lift(x, y)); k.blobs([(x + a, y + b, z + 0.15, c, c, 0.32) for a, b, c in zip(q.uniform(-0.6 * r, 0.6 * r, 6), q.uniform(-0.6 * r, 0.6 * r, 6), q.uniform(0.35, 0.7, 6))], res=0.18, tris=80)
+                z = float(lift(x, y)); k.blobs([(x + a, y + b, z + 0.15, c, c, 0.32) for a, b, c in zip(q.uniform(-0.6 * r, 0.6 * r, 6), q.uniform(-0.6 * r, 0.6 * r, 6), q.uniform(0.35, 0.7, 6))], res=0.18, tris=84)
 
 
 BOWLS = [(-15.5, -45.5, 1.7), (11.5, -44.5, 1.9), (-27.0, -41.0, 1.5), (22.5, -40.5, 1.6), (31.5, -33.5, 1.4), (-1.0, -52.0, 1.5)]
@@ -146,7 +146,7 @@ def forecourt(k):
                 k.lathe([(0.55 * r, -0.2), (0.62 * r, 0.02), (0.86 * r, 0.32), (0.98 * r, 0.68), (r, 0.95), (0.95 * r, 0.98), (0.90 * r, 0.80)], k.seg(18, 8))
             with k.use("bed"):
                 k.cylinder(0.92 * r, 0.05, z=0.76, n=k.seg(12, 6))
-            if k.lod < 2:
+            if k.lod == 0:
                 q = np.random.default_rng(int(abs(x) * 10))
                 with k.use("plants"), k.nocollide():
                     k.blobs([(q.uniform(-0.6, 0.6) * r, q.uniform(-0.6, 0.6) * r, 0.95, 0.42, 0.42, 0.34) for _ in range(6)], res=0.16, tris=110)
