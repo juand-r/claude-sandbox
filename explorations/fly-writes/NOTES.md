@@ -333,8 +333,8 @@ script agreed with the checker's counts exactly.
 - At each readout moment about 25 of the 1,303 descending neurons are active (23-40, on the
   first 300 characters of 16 held-out documents); largest rate 0.044; spread across neurons
   about 1.0e-3, which model.readout divides by (+1e-4). So the readout rides on a few tiny rates.
-- My earlier guess (19:xx, in conversation only) was that silencing pushes some neurons' rates
-  so far that the normalisation blows up. Wrong: with the projection neurons silenced the
+- My earlier guess (not written down before; made when the silencing results came in at about
+  21:15) was that silencing makes the normalisation blow up. Wrong: with the projection neurons silenced the
   spread is unchanged (0.98e-3); about half of the active outputs go silent (13 left) and
   bits per character on those documents go from 2.38 to 18.1 (uniform guessing: 6.6).
 - Distance from the input per silencing group: projection neurons 49% one synapse from a
