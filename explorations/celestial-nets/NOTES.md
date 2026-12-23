@@ -447,3 +447,11 @@ h <= 3 (my guess: short histories are 3/128 of training predictions); gap softma
 grows with history: 0.04 at h = 2-3, 0.12 at h = 4, ~0.18 from h = 9. Per-position noise
 about +-0.04 (one position over 1,280 windows), smaller in wide bins.
 Figure docs/figures/lm_history.png; report 6.2 updated.
+
+## 03:55 UTC: physical time scale of the classifier (report 4.4)
+
+Model units: G = 1, pixel spacing 1, fully inked pixel mass = upsilon = 1.4282 (trained,
+model.pt log_upsilon). With spacing L and a full pixel of mass rho L^3 (a cube of density rho
+filling its cell), one time unit = sqrt(L^3/(G M)) with M = rho L^3/upsilon, i.e.
+sqrt(upsilon/(G rho)), independent of L. Flight T = 3: water 13,878 s = 3.85 h; osmium
+(22.59 g/cm^3, Guinness and Wikipedia via web search) 2,920 s = 48.7 min. G = 6.674e-11.

@@ -54,22 +54,26 @@ integrator. Celestial-mechanics tools that become network components:
 
 Legend: [x] done, [~] in progress (see Status below), [ ] not started.
 
-## Status (updated 03:20 UTC Dec 23)
+## Status (updated 03:57 UTC Dec 23)
 
 - P2: main model 97.12%, interacting 97.08%, field control 91.89%. dt/4 changes exactly one
   test prediction for both models (counted). Probe read-out along the flight: 91.7% at
-  t = 0.5 rising to 96.9% at t = 2.5 (Figure 2). Queued: reservoir, T = 1 and 2, moons,
-  H = 16/32/128, Fashion-MNIST, second seed.
-- P3: softmax 1.566, gravity restricted + values 1.740, gravity N-body 1.890 nats/char.
-  Running: restricted (8 heads). Queued: Level 0 (next), Hamiltonian, normalised, Gauss law.
+  t = 0.5 rising to 96.9% at t = 2.5 (Figure 2). Physical time scale estimate added (4.4).
+  Queued: reservoir, T = 1 and 2, moons, second seed, then H = 16/32/128, Fashion-MNIST.
+- P3: softmax 1.566, gravity restricted + values 1.740, N-body 1.890, restricted 1.924.
+  Loss by position done for these four (gap to softmax grows with history; Figure LMH).
+  Running: Level 0 LM (2.115 at step 1250, done about 04:25). Queued: Level 0 without
+  flight, Hamiltonian, normalised, Gauss law, second seeds of softmax and grav rv.
 - P4: queued after the generator comparisons (ViT MNIST softmax / grav rv, then CIFAR).
-- P5: main star generator at step 1000 of 4000 (4.3 s/step, done about 07:00). Comparisons
-  (softmax, grav rv, Hamiltonian) queued next.
-- P6: benchmarks moved up, after the MNIST ViTs.
-- P7: page has a third band for the Level 0 language model (checked against PyTorch to
-  1e-14 with the smoke model); hidden until the trained model exists.
-- P8: fact-check pass of the whole draft done up to Section 9 (see NOTES 03:13-03:16 for the
-  corrections). Remaining: fill TODOs from runs, figures, final revision passes, PDF.
+- P5: main star generator at step 1800 of 4000 (3.45 s/step, done about 06:15). Comparisons
+  (softmax, grav rv, Hamiltonian) queued. Generator field control dropped (NOTES 03:42);
+  within-class diversity measure instead (pilot 0.73).
+- P6: benchmarks after the MNIST ViTs.
+- P7: page order fixed (classifier, its explanation, comparison, generator, LM); header
+  chosen by build.py from the machines present. LM band waits for the trained model.
+- P8: fact-check pass done up to Section 9; summary claims tightened. Remaining: fill TODOs
+  from runs, figures, renumber figures ("Figure LMH", "G", "R", "P" placeholders), final
+  revision passes, PDF.
 - [ ] Claims audit before the final PDF: every sentence with a number, a citation or a
   "because" is checked against its source file or paper; unmeasured things say "not measured".
 

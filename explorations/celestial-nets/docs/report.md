@@ -475,6 +475,20 @@ of about four over the flight, so a launch error of 0.3 pixel becomes a landing 
 roughly one pixel, the softening length. This links the two measurements, but I did not test
 it separately.
 
+**How fast would a real one be?** Newtonian gravity has no built-in scale of length or time,
+so the trained system could be built at any size. In the model's units the gravitational
+constant is 1, neighbouring pixels are one unit apart, and a fully inked pixel has mass
+$\Upsilon = 1.43$, the trained mass-to-light ratio. Choose a pixel spacing $L$, and give a
+fully inked pixel the mass $\rho L^3$ of a cube of density $\rho$ that fills its cell. One
+unit of model time then lasts $\sqrt{\Upsilon / (G \rho)}$, whatever $L$ is, and the flight
+lasts three units. At the density of water that is 3.9 hours; at the density of osmium
+(22.6 g/cm$^3$), 49 minutes. Up to a constant factor this time is the free-fall time of the
+material, which sets the pace of every self-gravitating system, and no choice of size
+changes it. So a gravitational computer built from ordinary matter would take between about
+an hour and four hours to read one digit. (This ignores the practical problem that the
+probes fly through the plane of the digit.) The launch precision, by contrast, scales with
+the size: a tenth of the pixel spacing is 10 cm for pixels a metre apart.
+
 **Which probes matter?** To see whether a few probes do most of the work, I replaced the six
 measured numbers of one probe at a time by their mean over the test set and measured the loss
 of accuracy. The most important probe costs 0.89 points, the median probe 0.12 points, and 35
@@ -656,7 +670,7 @@ characters, so the validation loss at each position shows how much history a mod
 use (`experiments/loss_by_position.py`; Figure LMH). The n-gram models appear at their
 history length, $n - 1$.
 
-![Validation loss against the number of characters a prediction can use, which is its position in the window plus one. Positions are grouped in bins that double in width (1, 2, 3, 4, 5 to 8, 9 to 16, and so on); each point is the mean over 1,280 validation windows. Grey squares: the n-gram count models, plotted at their history length $n - 1$.](figures/lm_history.png){width=80%}
+![Validation loss against the number of characters a prediction can use, which is its position in the window plus one. Positions are grouped in bins that double in width (1, 2, 3, 4, 5 to 8, 9 to 16, and so on); each point averages the positions in its bin over the same 1,280 validation windows. Grey squares: the n-gram count models, plotted at their history length $n - 1$.](figures/lm_history.png){width=80%}
 
 Three things stand out.
 
