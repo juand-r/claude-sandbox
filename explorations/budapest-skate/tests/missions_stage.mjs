@@ -62,7 +62,7 @@ class Skate {
   slide(on, name = 'Fifty', base = 100) { if (on && this.p.state !== 'grind') { this.p.state = 'grind'; this.along = 0; this.g.emit('grindStart', { kind: name, surf: 0 }); } else if (!on && this.p.state === 'grind') { this.p.state = 'ride'; this.g.emit('trick', { name, group: 'grind', base }); this.g.emit('grindEnd', { along: this.along }); } }
   fall() { this.p.state = 'bail'; this.speed = 0; this.g.emit('bail', { speed: 9, why: 'test' }); this.air = 1; }
   update(g, dt) {
-    const p = this.p; if (!this.held) this.mind?.(this, dt); else this.speed = 0;
+    const p = this.p; if (this.held) this.speed = 0; else if (this.mind) this.mind(this, dt); else this.speed = Math.max(0, this.speed - 3 * dt);
     p.vel = [Math.sin(p.heading) * this.speed, 0, -Math.cos(p.heading) * this.speed];
     p.pos = [p.pos[0] + p.vel[0] * dt, this.level ?? p.pos[1], p.pos[2] + p.vel[2] * dt];
     if (p.state === 'grind') this.along += this.speed * dt;

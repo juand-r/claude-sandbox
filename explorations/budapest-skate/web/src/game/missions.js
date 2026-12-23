@@ -124,10 +124,10 @@ export class Missions {
       this.offers = q.sort((a, b) => !!a.result - !!b.result || a.away - b.away);
       for (const d of q) if (d.away < CLOSE && !this.near.has(d.id)) { this.near.add(d.id); if (!d.result) this.g.emit('mission', { id: d.id, what: 'offer' }); } else if (d.away > 2 * CLOSE) this.near.delete(d.id);
     }
-    const v = Math.hypot(p.vel[0], p.vel[1], p.vel[2]);
+    const v = Math.hypot(p.vel[0], p.vel[1], p.vel[2]);            // a mark that was just left works again after a few metres
+    if (this.left && away(p.pos[0], p.pos[2], this.byId.get(this.left).start) > MARK * 3) this.left = null;
     for (const d of this.offers) {
-      const r = away(p.pos[0], p.pos[2], d.start), up = Math.abs(p.pos[1] - d.start[1]);
-      if (this.left === d.id) { if (r > MARK * 3) this.left = null; continue; }
+      const r = away(p.pos[0], p.pos[2], d.start), up = Math.abs(p.pos[1] - d.start[1]); if (this.left === d.id) continue;
       if (r < MARK && up < MARK_UP && p.state !== 'bail' && (!d.result || v < 1.5)) { this.start(d.id); return; }
     }
   }

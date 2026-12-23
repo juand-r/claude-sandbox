@@ -1,7 +1,6 @@
 // Plane geometry of the rules: which polygon is a point in, and lines along streets.  Points are [x, z] unless said otherwise.
 
-export const flat = (p) => Math.hypot(p[0], p[1]);
-export const away = (x, z, p) => Math.hypot(p[0] - x, p[p.length - 1] - z);                      // distance to [x, z] or [x, y, z]
+export const away = (x, z, p) => Math.hypot(p[0] - x, (p.length === 2 ? p[1] : p[2]) - z);     // distance on the map to [x, z] or [x, y, z, ...]
 
 // Distance from a point to the piece a-b.  -> [metres, share of the way from a to b]
 export function toPiece(x, z, ax, az, bx, bz) {
