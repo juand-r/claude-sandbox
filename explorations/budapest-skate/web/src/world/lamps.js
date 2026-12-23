@@ -7,7 +7,7 @@ import { boxVisible } from '../core/math.js';
 import { FOG_LAYERS } from '../render/sky.js';
 import { DATA } from './city.js';
 
-const REGION = 1024, MAP = 512, CORNER = [-13312, -14336], RECORD = 12;             // cells of a region in the fine map; corner of the lamp grid (x, z); bytes of a lamp
+const REGION = 1024, MAP = 512, RECORD = 12;                       // metres of a region; its cells in the fine map; bytes of a lamp
 const UNIT_NEAR = 10, UNIT_FAR = 11;                               // flat pictures beside the arrays that other programs keep there
 const NEIGHBOURS = 34;                                             // lamps this near to a region light it too
 const LUX = 4 / 133000 / Math.PI;                                  // light of 1 lux as radiance of a white surface, in the units of the sky; four times too bright on purpose:
@@ -64,13 +64,25 @@ export class Lamps {
     g.city.listeners.push(() => { this.window = null; });          // a new region may belong into the fine map
   }
 
+  // Corner x, z of the grid in which the lamps are counted: pack_lamps.py takes it from pack_far.py, which writes it into far.bin.
+  get origin() { return this.g.far.meta.corner; }
+
+  // The index and the places of the lamps must agree, else all lamps would stand in other streets without any other sign of it.
+  check() {
+    const R = this.records, [x0, z0] = this.origin;
+    for (const { rx, rn, first } of this.cells.values()) {
+      const x = R[first * 6] * 0.5 + x0, z = R[first * 6 + 1] * 0.5 + z0;    // half a metre of rounding is allowed
+      if (x < rx * REGION - 1 || x > (rx + 1) * REGION + 1 || -z < rn * REGION - 1 || -z > (rn + 1) * REGION + 1) throw new Error(`lamps.bin and far.bin have different corners: a lamp of region ${rx},${rn} stands at ${x}, ${z}`);
+    }
+  }
+
   // Lamps that light a region, for its worker: x, z from its centre, height, lumen / 100, tint.
   of(rx, rn) {
-    const cx = (rx + 0.5) * REGION, cz = -(rn + 0.5) * REGION, R = this.records, B = new Uint8Array(R.buffer, R.byteOffset, R.byteLength), out = [], half = REGION / 2 + NEIGHBOURS;
+    const cx = (rx + 0.5) * REGION, cz = -(rn + 0.5) * REGION, R = this.records, B = new Uint8Array(R.buffer, R.byteOffset, R.byteLength), out = [], half = REGION / 2 + NEIGHBOURS, [x0, z0] = this.origin;
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
       const c = this.cells.get(rx + i + ',' + (rn + j)); if (!c) continue;
       for (let k = c.first; k < c.first + c.count; k++) {
-        const b = k * RECORD, x = R[k * 6] * 0.5 + B[b + 4] / 512 + CORNER[0] - cx, z = R[k * 6 + 1] * 0.5 + B[b + 5] / 512 + CORNER[1] - cz;
+        const b = k * RECORD, x = R[k * 6] * 0.5 + B[b + 4] / 512 + x0 - cx, z = R[k * 6 + 1] * 0.5 + B[b + 5] / 512 + z0 - cz;
         if (Math.abs(x) < half && Math.abs(z) < half) out.push(x, z, B[b + 8] * 0.1, B[b + 10], B[b + 11]);
       }
     }
@@ -79,11 +91,11 @@ export class Lamps {
 
   // The lamps around a place, nearest first, four numbers each: x, y, z, candela * 4 + tint (0 sodium .. 2 neutral white).
   around(x, z, reach, most) {
-    const R = this.records, B = new Uint8Array(R.buffer, R.byteOffset, R.byteLength), found = [];
+    const R = this.records, B = new Uint8Array(R.buffer, R.byteOffset, R.byteLength), found = [], [x0, z0] = this.origin;
     for (const { rx, rn, first, count } of this.cells.values()) {
       if (Math.abs((rx + 0.5) * REGION - x) > REGION / 2 + reach || Math.abs((rn + 0.5) * REGION + z) > REGION / 2 + reach) continue;
       for (let k = first; k < first + count; k++) {
-        const b = k * RECORD, px = R[k * 6] * 0.5 + B[b + 4] / 512 + CORNER[0], pz = R[k * 6 + 1] * 0.5 + B[b + 5] / 512 + CORNER[1], d = Math.hypot(px - x, pz - z);
+        const b = k * RECORD, px = R[k * 6] * 0.5 + B[b + 4] / 512 + x0, pz = R[k * 6 + 1] * 0.5 + B[b + 5] / 512 + z0, d = Math.hypot(px - x, pz - z);
         if (d < reach) found.push([d, px, (B[b + 6] | B[b + 7] << 8) * 0.1, pz, B[b + 10] * 12 * 4 + B[b + 11]]);
       }
     }
@@ -93,7 +105,7 @@ export class Lamps {
   prepare(g) {
     const { gpu } = g, gl = gpu.gl;
     if (!this.ground && g.far.heights) {                           // the coarse map needs the altitude of the streets to know how high above them a wall is
-      const [nx, ny] = this.size, rg = new Uint8Array(nx * ny * 2); if (nx !== g.far.nx || ny !== g.far.ny) throw new Error('lamps.bin and far.bin have different grids');
+      const [nx, ny] = this.size, rg = new Uint8Array(nx * ny * 2); if (nx !== g.far.nx || ny !== g.far.ny) throw new Error('lamps.bin and far.bin have different grids'); this.check();
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const o = (ny - 1 - j) * nx + i, a = j * nx + i; rg[o * 2] = this.night[a]; rg[o * 2 + 1] = Math.max(0, Math.min(255, (g.far.heights[a] * 0.1 - 95) / 1.4)); }
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.far.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, nx, ny, gl.RG, gl.UNSIGNED_BYTE, rg);
       this.ground = true;
@@ -120,7 +132,7 @@ export class Lamps {
       first.push(c.first); count.push(c.count); n += c.count;
     }
     if (!n) return;
-    const u = gpu.use(this.prog), r = g.renderer; gl.uniform3f(u.uCorner, CORNER[0] - o[0], -o[1], CORNER[1] - o[2]); gl.uniform2f(u.uSize, r.h, r.h / (2 * Math.tan(g.cam.fov / 2)));
+    const u = gpu.use(this.prog), r = g.renderer; gl.uniform3f(u.uCorner, this.origin[0] - o[0], -o[1], this.origin[1] - o[2]); gl.uniform2f(u.uSize, r.h, r.h / (2 * Math.tan(g.cam.fov / 2)));
     gl.bindVertexArray(this.vao);
     if (gpu.ext.multi) gpu.ext.multi.multiDrawArraysWEBGL(gl.POINTS, first, 0, count, 0, first.length); else first.forEach((f, i) => gl.drawArrays(gl.POINTS, f, count[i]));
     gpu.stats.draws++; gl.bindVertexArray(null);
