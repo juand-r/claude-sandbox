@@ -15,13 +15,15 @@ const LONGEST_RUN = 650;                                             // metres a
 // Reads what the layout needs from the building table.  fields: name -> [byte offset, type], from the city index.
 export function houseReader(fields) {
   const at = (n) => { if (!fields[n]) throw new Error(`the building table has no field "${n}"`); return fields[n][0]; };
-  const o = Object.fromEntries(['ground', 'eave', 'levels', 'flags', 'floorH', 'groundH', 'bay', 'pier', 'seed', 'cornice', 'corniceKind', 'courses', 'mod1', 'mod1b', 'mod2', 'modTop', 'modTopB', 'modGround', 'modYard', 'door', 'shop', 'parapet', 'balcony', 'balconyShare', 'balconyFloors'].map((n) => [n, at(n)]));
+  const o = Object.fromEntries(['ground', 'eave', 'levels', 'flags', 'floorH', 'groundH', 'bay', 'pier', 'seed', 'cornice', 'corniceKind', 'courses', 'mod1', 'mod1b', 'mod2', 'modTop', 'modTopB', 'modGround', 'modYard', 'door', 'shop', 'awning', 'parapet', 'balcony', 'balconyShare', 'balconyFloors'].map((n) => [n, at(n)]));
+  const shops = fields.shopShare?.[0];                               // tables packed before December 23 do not have it: all axes belong to shops
   return (bt, k) => {
     const b = k * 64, u8 = (n) => bt[b + o[n]], u16 = (n) => bt[b + o[n]] | bt[b + o[n] + 1] << 8;
     return {
       ground: u16('ground') / 100, eave: u16('eave') / 100, levels: u8('levels'), flags: u8('flags'), floorH: u8('floorH') / 32, groundH: u8('groundH') / 32, bay: u8('bay') / 32,
       pier: u8('pier') * PIER_UNIT, seed: u16('seed'), cornice: u8('cornice') / 100, corniceKind: u8('corniceKind'), courses: u8('courses'),
-      parapet: u8('parapet'), mod1: u8('mod1'), mod1b: u8('mod1b'), mod2: u8('mod2'), modTop: u8('modTop'), modTopB: u8('modTopB'), modGround: u8('modGround'), modYard: u8('modYard'), door: u8('door'), shop: u8('shop'), balcony: u8('balcony'), balconyShare: u8('balconyShare') / 255, balconyFloors: u8('balconyFloors'),
+      parapet: u8('parapet'), mod1: u8('mod1'), mod1b: u8('mod1b'), mod2: u8('mod2'), modTop: u8('modTop'), modTopB: u8('modTopB'), modGround: u8('modGround'), modYard: u8('modYard'), door: u8('door'), shop: u8('shop'), awning: u8('awning'), balcony: u8('balcony'), balconyShare: u8('balconyShare') / 255, balconyFloors: u8('balconyFloors'),
+      shopShare: shops === undefined ? 1 : bt[b + shops] / 255,
     };
   };
 }
@@ -49,9 +51,18 @@ export function balconies(n, share, seed) {
   return out;
 }
 
+// Which axes of the ground floor belong to shops: always two together, spread over the front by chance.
+export function shopAxes(n, share, seed) {
+  const out = new Uint8Array(n), pairs = Math.ceil(n / 2), want = share > 0 ? Math.max(1, Math.round(share * pairs)) : 0, by = [];
+  for (let i = 0; i < pairs; i++) by.push([Math.imul(seed + 1, 0x9e3779b1) * (2 * i + 1) >>> 16 & 65535, i]);
+  by.sort((a, b) => a[0] - b[0] || a[1] - b[1]); for (const [, i] of by.slice(0, want)) out.fill(1, i * 2, i * 2 + 2);
+  return out;
+}
+
 // Fills the fields of one wall: piece numbers, row by row from the ground.  bottom, top: the visible part of the wall above floor 0.
 export function choose(house, kind, main, n, bottom, top, out, at) {
   const { levels, seed } = house, gate = main && house.door ? ((seed >> 3 & 3) < 2 ? n >> 1 : seed >> 5 & 1 ? 0 : n - 1) : -1;
+  const shop = kind === KIND.street && house.flags & FLAG.shops && house.shop ? shopAxes(n, house.shopShare, seed) : null;
   const balcony = kind !== KIND.yard && house.balcony ? balconies(n, house.balconyShare, seed) : null;
   for (let j = 0; j < levels; j++) {
     const [y0, h] = storey(house, j), hidden = y0 < bottom - 0.5 || y0 + h > top + 0.35;
@@ -59,7 +70,7 @@ export function choose(house, kind, main, n, bottom, top, out, at) {
       let p = 0;
       if (hidden || kind === KIND.fire) p = 0;
       else if (kind === KIND.yard) p = house.modYard;
-      else if (j === 0) p = i === gate ? house.door : kind === KIND.street && house.flags & FLAG.shops && house.shop ? house.shop : house.modGround;
+      else if (j === 0) p = i === gate ? house.door : shop?.[i] ? house.shop : house.modGround;
       else if (balcony?.[i] && house.balconyFloors >> Math.min(j - 1, 7) & 1) p = house.balcony;
       else if (j === 1 && levels > 2) p = i & 1 && house.mod1b ? house.mod1b : house.mod1;
       else if (j === levels - 1 && levels > 2) p = i & 1 && house.modTopB ? house.modTopB : house.modTop;
@@ -144,7 +155,7 @@ export function wallMesh(wl, bt, tiles, read) {
     const r = ranges[wallTile[i]]; if (!r[1]) r[0] = p * 6; r[1] += 6;
   }
   const byBlock = new Map(); for (let p = 0; p < m; p++) { const l = byBlock.get(block[p]); if (l) l.push(p); else byBlock.set(block[p], [p]); }
-  return { vb, ib, tiles: ranges, cells, keep: { wl, src, len, grid, parts, byBlock, cells, house, turn, run } };
+  return { vb, ib, tiles: ranges, cells, keep: { wl, src, len, grid, parts, byBlock, cells, house, turn, run, main: new Map([...main].map(([h, [, i]]) => [h, i])) } };
 }
 
 // Light that falls from the shop windows on the pavement, as lamps for lampmap.js: x, z, height above the ground, lumen / 100, tint (2: white)

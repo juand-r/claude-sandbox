@@ -15,7 +15,10 @@ export const COURSES = { first: 1, every: 2, last: 4 };              // bits of 
 export const GALLERY = { depth: 1.1, thick: 0.16, rail: 1.0, bracket: 2.2 };     // access gallery in a courtyard ("gang"); bracket: distance of the brackets that carry it
 export const PARAPETS = [null,                                       // above the cornice, by the field `parapet`
   { name: 'balustrade', height: 0.95, out: 0.12, open: true, foot: 0.16, rail: 0.14, every: 0.26, post: 3.2 }, { name: 'solid', height: 0.9, out: 0.1 },
-  { name: 'gable', height: 0.9, out: 0.1 }, { name: 'panel', height: 0.9, out: 0.08 }];
+  // Art Nouveau: a low wall and in the middle of the front a curved gable.  outline: right half, [share of half the width, share of the height]
+  { name: 'gable', height: 0.35, out: 0.1, gable: { height: 3, width: 6, deep: 0.3, outline: [[0, 1], [0.16, 0.985], [0.32, 0.92], [0.46, 0.78], [0.56, 0.6], [0.66, 0.46], [0.8, 0.39], [0.93, 0.34], [1, 0.2], [1, 0]] } },
+  { name: 'panel', height: 0.9, out: 0.08 }];
+export const AWNING = { low: 2.6, height: 0.9, out: 1.2, valance: 0.22, share: 0.75 };     // of a shop: height of the front edge, rise to the wall, reach, hanging strip; share of the shop windows of a house that have one
 export const PIPE = { r: 0.055, out: 0.1, at: 0.22, iron: 1.6 };     // downpipe: radius, distance of its middle from the wall and from the end of the wall, height of the part of cast iron
 
 // Heights of the string courses of a house above floor 0.

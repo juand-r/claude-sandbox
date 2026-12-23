@@ -8,20 +8,22 @@ const srgb = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 export const vec = (v) => `vec3(${v.map(num).join(', ')})`;
 export const colour = (hex) => vec([1, 3, 5].map((i) => srgb(parseInt(hex.slice(i, i + 2), 16) / 255)));
 
+const AWNINGS = ['#8d3b32', '#2f4f3c', '#d9d2c0', '#2b3036'];       // in the order of docs/facades.json, ground_floor_things.awnings; field awning of a house: 0 none, k = number k
+
 // ---- one row of the building table, unpacked (byte layout: pipeline/facade_table.py) ----
 export const HOUSE = (index) => `
 ${index.styles.map((s, i) => `#define STYLE_${s.toUpperCase()} ${i}`).join('\n')}
 ${index.uses.map((s, i) => `#define USE_${s.toUpperCase()} ${i}u`).join('\n')}
 #define FLAG_SHOPS 1u
 #define FLAG_GALLERY 2u
-struct House { vec3 wall, trim, frame, base; float eave, levels, floorH, groundH, low, plinth, cornice, dirt, lit, curtain; int style, plaster, baseMat, rustic, quoins, corniceKind, courses, parapet; uint seed, flags, use; };
+struct House { vec3 wall, trim, frame, base; float eave, levels, floorH, groundH, low, plinth, cornice, dirt, lit, curtain; int style, plaster, baseMat, rustic, quoins, corniceKind, courses, parapet, shop, glass, awning; uint seed, flags, use; };
 float u8at(uint v, int i) { return float((v >> uint(8 * i)) & 255u); }
 vec3 rgbAt(uint v) { return toLinear(vec3(float(v & 255u), float((v >> 8u) & 255u), float((v >> 16u) & 255u)) / 255.0); }
 House house(uvec4 a, uvec4 b, uvec4 c, uvec4 d) {
   House h; h.eave = float(a.x >> 16u) * 0.01; h.style = int(a.y & 255u); h.levels = u8at(a.y, 1); h.flags = a.y >> 24u; h.floorH = max(u8at(a.z, 0) / 32.0, 0.5); h.groundH = max(u8at(a.z, 1) / 32.0, 0.5);
   h.seed = a.w & 65535u; h.plinth = u8at(a.w, 2) * 0.01; h.cornice = u8at(a.w, 3) * 0.01;
-  h.wall = rgbAt(b.x); h.dirt = u8at(b.x, 3) / 255.0; h.trim = rgbAt(b.y); h.plaster = int(b.y >> 24u); h.frame = rgbAt(b.z); h.base = rgbAt(b.w); h.baseMat = int(b.w >> 24u);
-  h.corniceKind = int(c.z & 255u); h.courses = int((c.z >> 8u) & 255u); h.quoins = int((c.z >> 16u) & 255u); h.rustic = int(c.z >> 24u); h.parapet = int(c.w & 255u);
+  h.wall = rgbAt(b.x); h.dirt = u8at(b.x, 3) / 255.0; h.trim = rgbAt(b.y); h.plaster = int(b.y >> 24u); h.frame = rgbAt(b.z); h.glass = int(b.z >> 24u); h.base = rgbAt(b.w); h.baseMat = int(b.w >> 24u); h.shop = int((c.y >> 8u) & 255u);
+  h.corniceKind = int(c.z & 255u); h.courses = int((c.z >> 8u) & 255u); h.quoins = int((c.z >> 16u) & 255u); h.rustic = int(c.z >> 24u); h.parapet = int(c.w & 255u); h.awning = int(c.w >> 24u);
   h.low = h.groundH + (h.rustic > 0 && h.rustic < 4 && h.levels > 3.5 && hashU(h.seed + 71u) < 0.3 ? h.floorH : 0.0);          // up to here the wall has the colour and the stones of the ground floor; on some houses one storey more
   h.lit = u8at(d.y, 2) / 255.0; h.curtain = u8at(d.y, 3) / 255.0; h.use = (d.z >> 8u) & 255u;
   return h;
@@ -109,6 +111,7 @@ void skin(inout Surface s, House h, int k, vec3 tint, Spot w) {
 }
 
 // Everything that is not wall: joinery, iron, signs, cloth.
+const vec3 AWNINGS[${AWNINGS.length}] = vec3[](${AWNINGS.map(colour).join(', ')});
 struct Look { vec3 tint; int k; };
 Look look(int m, House h, uint seed) {
   float t = hashU(h.seed + 5u);
@@ -118,7 +121,7 @@ Look look(int m, House h, uint seed) {
   if (m == M_PIPE) return Look(t < 0.6 ? ${colour('#8d8f90')} : h.wall * 0.8, MAT_METAL_PAINTED);
   if (m == M_STONE) return Look(mix(h.base, ${colour('#a39b8c')}, 0.5), MAT_LIMESTONE_ROUGH);
   if (m == M_SIGN) return Look(signOf(hashU(seed + 11u)), MAT_METAL_PAINTED);
-  return Look(signOf(hashU(seed + 11u)), MAT_FABRIC);
+  return Look(h.awning > 0 ? AWNINGS[min(h.awning, ${AWNINGS.length}) - 1] : signOf(hashU(seed + 11u)), MAT_FABRIC);
 }
 void finish(inout Surface s, House h, int m, uint seed, Spot w) {
   Look l = look(m, h, seed); Material a = Material(vec3(1.0), 0.0, vec2(0.0), uMatN[l.k].z); if (w.px < 0.05) a = material(l.k, w.q, w.dx, w.dy);

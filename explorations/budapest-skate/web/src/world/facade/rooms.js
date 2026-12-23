@@ -1,6 +1,10 @@
 // What one sees in a window: glass that is not quite flat, blinds, curtains, plants, a room behind it, a shop.  GLSL for the wall shader and the near mesh.
+import { colour } from './surfaces.js';
+
+const GLASS = ['#4d5d66', '#566a5f', '#3b4349'];                    // coated glass of offices, in the order of docs/facades.json, styles.new_office; field glass of a house: 0 clear, k = number k
 
 export const PANE = `
+const vec3 GLASS[${GLASS.length}] = vec3[](${GLASS.map(colour).join(', ')});
 #define P_ROOM 0
 #define P_SHOP 1
 #define P_STAIRS 2
@@ -65,6 +69,7 @@ void pane(inout Surface s, House h, Pane p, vec3 right) {
   vec3 room = cover < 0.98 ? inside(p, h, lamp, day, r1, r2, r3) : vec3(0.0);
   s.albedo = cloth * cover * 0.7; s.glow = mix(room, cloth * lamp * through, cover); s.metal = 0.0; s.model = MODEL_GLASS; s.rough = old ? 0.08 : 0.04;
   if (shop && !trade && r2 < 0.35) { float rib = fract(y / 0.09); s.albedo = vec3(0.30, 0.31, 0.32) * (1.0 - 0.35 * fine * smoothstep(0.6, 1.0, rib)); s.glow = vec3(0.0); s.model = MODEL_STANDARD; s.rough = 0.5; return; }     // shutter of a closed shop
+  if (h.glass > 0) { vec3 tint = GLASS[min(h.glass, ${GLASS.length}) - 1]; s.albedo = mix(s.albedo * tint * 4.0, tint, 0.45); s.glow *= 0.3 + tint * 4.0; }
   // ---- every pane hangs a little askew, and old glass is wavy ----
   uint leaf = p.seed + 40u + uint(p.in01.x > 0.5) + 2u * uint(p.in01.y > 0.74); vec2 tilt = (vec2(hashU(leaf), hashU(leaf + 9u)) - 0.5) * (old ? 0.030 : 0.012);
   if (old && p.px < 0.05) tilt += 0.007 * vec2(sin(p.at.x * 9.0 + 6.0 * r1 + 2.0 * sin(p.at.y * 4.0)), sin(p.at.y * 7.0 + 6.0 * r2 + 2.0 * sin(p.at.x * 5.0)));

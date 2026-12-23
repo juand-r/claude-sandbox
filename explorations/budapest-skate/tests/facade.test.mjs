@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { axes, balconies, endKind, houseReader, outline, wallMesh, END, KIND, PIER_UNIT, storey, WALL_STRIDE, BLOCKS } from '../web/src/world/facade/layout.js';
+import { axes, balconies, endKind, houseReader, outline, shopAxes, shopLamps, wallMesh, END, FLAG, KIND, PIER_UNIT, storey, WALL_STRIDE, BLOCKS } from '../web/src/world/facade/layout.js';
 import { nearMesh, NEAR_STRIDE, MAT, blockCentre } from '../web/src/world/facade/near_mesh.js';
 import { CORNICES } from '../web/src/world/facade/profiles.js';
 import { ROOF_STRIDE, roofMesh } from '../web/src/world/roof_mesh.js';
@@ -55,6 +55,22 @@ test('two pieces in turn, balconies only on their floors', () => {
   const row = (j) => [...m.cells.slice(g.first + j * g.n, g.first + (j + 1) * g.n)];
   assert.deepEqual(row(1), [1, 4, 1, 4]); assert.deepEqual(row(2), [7, 7, 7, 7]); assert.deepEqual(row(4), [5, 6, 5, 6]);
   assert.deepEqual(row(3).filter((p) => p === 3).length, 2);
+});
+
+test('shops take their share of the ground floor, two axes at a time', () => {
+  for (let n = 1; n < 20; n++) for (const share of [0, 0.25, 0.5, 1]) for (const seed of [0, 7, 40000]) {
+    const got = [...shopAxes(n, share, seed)], sum = got.reduce((a, b) => a + b, 0);
+    if (share === 0 || share === 1) assert.equal(sum, share * n); else assert.ok(Math.abs(sum - share * n) <= 2 && sum > 0, `${n} axes, share ${share}: ${sum}`);
+    for (let i = 0; i + 1 < n; i += 2) assert.equal(got[i], got[i + 1]);
+  }
+  assert.notDeepEqual([1, 2, 3, 4, 5, 6].map((s) => [...shopAxes(12, 0.5, s)].join('')).filter((v, i, a) => a.indexOf(v) === i).length, 1, 'not the same on every house');
+});
+
+test('light of the shop windows falls on the pavement in front of them', () => {
+  const kept = (flags) => wallMesh(walls([KIND.street, KIND.fire, KIND.yard, KIND.open]), house({ ...HOUSE, flags, shop: 9 }), [[0, 4]], read).keep;
+  assert.deepEqual(shopLamps(kept(0)), []);
+  const l = shopLamps(kept(FLAG.shops)); assert.equal(l.length % 5, 0); assert.ok(l.length >= 10);
+  for (let i = 0; i < l.length; i += 5) { const [x, z, h] = l.slice(i, i + 3); assert.ok(Math.abs(x) < 10 && z > 6.3 && z < 8, `${x}, ${z}`); assert.ok(h > 0.5 && h < 3); }
 });
 
 test('near mesh: pieces stand in the middle of their fields, on their storey, outside of the wall', () => {

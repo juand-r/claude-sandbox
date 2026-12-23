@@ -102,7 +102,7 @@ void main() {
 
   // ---- the piece in this field ----
   Field q = field(h, u, v); uint seed = (h.seed * 31u + uint(max(q.i, 0)) * 1009u + uint(max(q.j, 0)) * 9176u) & 65535u;
-  vec3 nt = vec3(0.0, 0.0, 1.0); vec4 share = vec4(0.0); float height = 0.0, open = 1.0, shade = 0.0, shelter = 0.0, loose = 0.0; bool glass = false; Pane pn; int special = M_IRON, what = q.j == 0 && kind == ${KIND.street} && (h.flags & FLAG_SHOPS) != 0u ? P_SHOP : yard && q.j > 0 && uint(q.i) == h.seed % uint(max(q.axes, 1)) ? P_STAIRS : P_ROOM; vec4 mainHole = vec4(0.0, 9.0, 0.0, 0.0);
+  vec3 nt = vec3(0.0, 0.0, 1.0); vec4 share = vec4(0.0); float height = 0.0, open = 1.0, shade = 0.0, shelter = 0.0, loose = 0.0; bool glass = false; Pane pn; int special = M_IRON, what = q.piece > 0 && q.piece == h.shop ? P_SHOP : yard && q.j > 0 && uint(q.i) == h.seed % uint(max(q.axes, 1)) ? P_STAIRS : P_ROOM; vec4 mainHole = vec4(0.0, 9.0, 0.0, 0.0);
   if (q.piece > 0) {
     vec4 o = texelFetch(tOpen, ivec2(0, q.piece), 0), e = texelFetch(tOpen, ivec2(1, q.piece), 0), m = texelFetch(tOpen, ivec2(2, q.piece), 0); special = int(m.x); mainHole = o;
     vec2 k = stretch(q, e), p = inPiece(q, e, k), sc = vec2(1.0 / (k.x * e.z), 1.0 / (k.y * e.w)); float rise = e.x, depth = e.y;
@@ -223,7 +223,7 @@ void main() {
   vec3 f = abs(n.y) > 0.98 ? vec3(0.0, 0.0, 1.0) : normalize(vec3(n.x, 0.0, n.z)), T = vec3(f.z, 0.0, -f.x); vec2 p = vec2(vAlong, y);
   if (m == M_GLASS) {
     vec4 o = texelFetch(tOpen, ivec2(0, piece), 0), e = texelFetch(tOpen, ivec2(1, piece), 0); vec3 d = normalize(rel); vec2 at = vec2((vUv.x - 0.5) * e.z, vUv.y * e.w); s.normal = f;
-    pane(s, h, Pane(vUv * e.zw, e.zw, vec2((at.x - o.x) / o.z + 0.5, (at.y - o.y) / o.w), o.zw, vec3(dot(d, T), d.y, max(-dot(d, f), 0.02)), px, pcg(vSeed), y < h.groundH && (h.flags & FLAG_SHOPS) != 0u ? P_SHOP : P_ROOM), T);
+    pane(s, h, Pane(vUv * e.zw, e.zw, vec2((at.x - o.x) / o.z + 0.5, (at.y - o.y) / o.w), o.zw, vec3(dot(d, T), d.y, max(-dot(d, f), 0.02)), px, pcg(vSeed), piece == h.shop ? P_SHOP : P_ROOM), T);
   } else {
     s.normal = n; s.ao = m == M_BARS ? 0.9 : vOpen; bool lying = abs(n.y) > 0.7; vec3 R = lying ? vec3(1.0, 0.0, 0.0) : T; vec2 tex = lying ? vec2(vP.x, -vP.z) : p, dx = dFdx(tex), dy = dFdy(tex); Spot w = Spot(p, tex, gentle(dx, dy), gentle(dy, dx), px, R, normalize(cross(n, R)), 0.5 * (1.0 - vOpen) + 0.5 * smoothstep(-0.3, -0.8, n.y), 0.9 * (1.0 - vOpen) + 0.35 * smoothstep(0.5, 0.9, n.y), 0.0);
     if (piece > 0) { vec4 a = texture(tFacA, vec3(vUv, float(piece))); if (dot(n, f) > 0.9) { vec2 r = a.xy * 2.0 - 1.0; s.normal = normalize(n + (T * r.x + vec3(0.0, r.y, 0.0)) * 0.9); } }

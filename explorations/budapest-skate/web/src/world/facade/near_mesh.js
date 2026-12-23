@@ -1,7 +1,7 @@
 // Real geometry for the facades near the camera: one mesh for each block of 32 m, made in the region worker.
 // Level 0 (first 35 m): holes, joinery, ornament, cornices with brackets.  Level 1 (to about 170 m): what stands out of the wall.
 import { BLOCK, BLOCKS, FLAG, KIND, PIER_UNIT, REGION, STRETCH, storey } from './layout.js';
-import { CORNICES, COURSE, GALLERY, PARAPETS, PIPE, courseLevels } from './profiles.js';
+import { AWNING, CORNICES, COURSE, GALLERY, PARAPETS, PIPE, courseLevels } from './profiles.js';
 
 // 20 bytes for each corner: position relative to the block (3 x i16, 1/256 m) | house, material << 12 (u16) | normal (octahedral, 2 x i8), piece, openness (u8)
 //                           | place in the relief picture (2 x u16) | seed of the field, axis and storey in it (u16) | metres along the house (u16, cm), for the surface textures
@@ -84,6 +84,14 @@ export function nearMesh(R, b, level, pieces) {
       }
       for (const s of [-1, 1]) { const f = W.n; for (const q of points) put(s * hw, q, s, 0, 0, open * 0.8); fan(f, n, s); }
     };
+    // A flat sheet with the corners [right, up, out], seen from both sides.
+    const sheet = (points, mat, open = 200) => {
+      const [A, B, C] = points, e = B.map((v, c) => v - A[c]), f = C.map((v, c) => v - A[c]), c = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], s = 1 / (Math.hypot(...c) || 1), [nr, nu, no] = c.map((v) => v * s); W.room(points.length * 2, (points.length - 2) * 6);
+      for (const side of [1, -1]) {
+        const first = W.n; for (const [u, y, o] of points) W.vertex(x0 + tx * u + nx * o, Y + y, z0 + tz * u + nz * o, (tx * nr + nx * no) * side, nu * side, (tz * nr + nz * no) * side, id, mat, 0, open, 0, 0, 0, run + Math.max(0, u));
+        for (let q = 1; q + 1 < points.length; q++) W.ib.set(side > 0 ? [first, first + q, first + q + 1] : [first, first + q + 1, first + q], W.k + (q - 1) * 3); W.k += (points.length - 2) * 3;
+      }
+    };
     const row = (every, put) => { const n = Math.max(1, Math.round((u1 - u0) / every)), s = (u1 - u0) / n; for (let c = 0; c < n; c++) put(u0 + (c + 0.5) * s); };
     const C = CORNICES[house.corniceKind];
     if (!C) throw new Error(`unknown cornice ${house.corniceKind}`);
@@ -99,6 +107,12 @@ export function nearMesh(R, b, level, pieces) {
     if (house.parapet && kind === KIND.street && Math.abs(top - house.eave) < 0.35) {          // wall or balustrade above the cornice
       const P = PARAPETS[house.parapet]; if (!P) throw new Error(`unknown parapet ${house.parapet}`);
       const block = (y, h, out) => sweep([[0, 0], [1, 0], [1, 1], [-1, 1]], out, y, h, MAT.trim);
+      const G = P.gable, mid = L / 2;
+      if (G && R.main.get(id) === i && mid >= u0 && mid < u1 && L > G.width + 1) {
+        const right = G.outline.map(([x, h]) => [x * G.width / 2, h * G.height]), all = [[0, 0], ...right.slice().reverse(), ...right.slice(1).map(([x, h]) => [-x, h])], at = ([x, h], o) => [mid + x, top + h, o];       // from the middle of the foot, then round from the right end to the left end
+        for (const [o, back] of [[P.out, 0], [P.out - G.deep, 1]]) for (let c = 1; c + 1 < all.length; c++) sheet((back ? [all[0], all[c + 1], all[c]] : [all[0], all[c], all[c + 1]]).map((p) => at(p, o)), MAT.wall);
+        for (let c = 1; c + 1 < all.length; c++) sheet([at(all[c], P.out + 0.06), at(all[c + 1], P.out + 0.06), at(all[c + 1], P.out - G.deep), at(all[c], P.out - G.deep)], MAT.trim);
+      }
       if (!P.open) block(top, P.height, P.out);
       else {
         block(top, P.foot, P.out); block(top + P.height - P.rail, P.rail, P.out);
@@ -116,6 +130,12 @@ export function nearMesh(R, b, level, pieces) {
         W.ib.set(s > 0 ? [f, f + 1, f + 2, f, f + 2, f + 3] : [f, f + 2, f + 1, f, f + 3, f + 2], W.k); W.k += 6;
       }
       if (!level) row(GALLERY.bracket, (u) => body(u, 0.06, [[0, y - GALLERY.thick - 0.4], [0.12, y - GALLERY.thick - 0.36], [0.4, y - GALLERY.thick - 0.16], [GALLERY.depth - 0.15, y - GALLERY.thick - 0.1], [GALLERY.depth - 0.15, y - GALLERY.thick]], MAT.stone, 150));
+    }
+    if (house.awning && kind === KIND.street && bottom < 1 && house.shop) for (let q = i0; q < i1; q++) {          // awnings of the shops
+      if (R.cells[g.first + q] !== house.shop || (fieldSeed(house.seed, q, 0) * 40503 >>> 8 & 255) > AWNING.share * 255 || house.groundH < AWNING.low + AWNING.height) continue;
+      const a0 = pier + (q + 0.05) * w, a1 = pier + (q + 0.95) * w, y0 = Math.max(bottom, 0) + AWNING.low, y1 = y0 + AWNING.height, o = AWNING.out, d = AWNING.valance;
+      sheet([[a0, y0, o], [a1, y0, o], [a1, y1, 0.02], [a0, y1, 0.02]], MAT.cloth, 230); sheet([[a0, y0 - d, o], [a1, y0 - d, o], [a1, y0, o], [a0, y0, o]], MAT.cloth, 230);
+      sheet([[a0, y0, o], [a0, y1, 0.02], [a0, y0, 0.02]], MAT.cloth); sheet([[a1, y0, o], [a1, y0, 0.02], [a1, y1, 0.02]], MAT.cloth);
     }
     if (atStart && kind === KIND.street && bottom < 1 && L > 6 && house.levels > 1) {           // downpipe: from the gutter back to the wall, down, the lowest part of cast iron
       const n = level ? 3 : 6, foot = Math.max(bottom, 0), high = top - house.cornice, reach = CORNICES[house.corniceKind].out * house.cornice * 0.8, iron = foot + PIPE.iron, on = Math.max(PIPE.out, 0);
