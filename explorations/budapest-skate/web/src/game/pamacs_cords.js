@@ -108,7 +108,7 @@ export class Cords {
       for (const s of c.on) { const k = SOLID.indexOf(s); if (k < 0) throw new Error('Pamacs: no solid ' + s); on.push(k); } this.first[i + 1] = on.length;
     });
     this.open = Float64Array.from(list, (c) => (['body', 'arm', 'leg', 'head', 'ear'].includes(c.part) ? 1 : 0));
-    this.on = Int32Array.from(on); this.caps = F(SOLID.length * 7); this.capsWas = F(SOLID.length * 7); this.capsMid = F(SOLID.length * 7);
+    this.on = Int32Array.from(on); this.caps = F(SOLID.length * 7); this.capsWas = F(SOLID.length * 7); this.now = F(SOLID.length * 8);
     // neighbours in the same ring push each other apart
     const pairs = []; for (let i = 0; i < n; i++) if (list[i].ring >= 0) { const same = list.map((c, k) => k).filter((k) => list[k].ring === list[i].ring), at = same.indexOf(i), next = same[(at + 1) % same.length]; if (same.length > 2 && next !== i && (at + 1 < same.length || ['body', 'leg'].includes(list[i].part))) pairs.push(i, next); }
     this.pairs = Int32Array.from(pairs); this.cloth = list.map((c, i) => i).filter((i) => list[i].part === 'scarf'); this.tongue = list.findIndex((c) => c.part === 'tongue');
@@ -155,9 +155,12 @@ export class Cords {
   }
 
   step(h, f, sx, sy, sz, env) {
-    const { N, root, was, seg, rad, layer, kind, first, on, capsMid: C, caps, capsWas, phase, table } = this, wet = env.wet ?? 0, floor = env.floor;
+    const { N, root, was, seg, rad, layer, kind, first, on, now: C, caps, capsWas, phase, table } = this, wet = env.wet ?? 0, floor = env.floor;
     this.apart();                                                  // before the points are set to their distances, so that no cord ends up longer
-    for (let i = 0; i < C.length; i++) C[i] = capsWas[i] + (caps[i] - capsWas[i]) * f;
+    for (let i = 0, c = 0, q = 0; i < SOLID.length; i++, c += 8, q += 7) {                 // the solids during this step: start, way to the end, radius, 1 / length2
+      for (let k = 0; k < 7; k++) C[c + k] = capsWas[q + k] + (caps[q + k] - capsWas[q + k]) * f;
+      C[c + 3] -= C[c]; C[c + 4] -= C[c + 1]; C[c + 5] -= C[c + 2]; C[c + 7] = 1 / (C[c + 3] ** 2 + C[c + 4] ** 2 + C[c + 5] ** 2 + 1e-9);
+    }
     const wx = env.wind[0], wy = env.wind[1], wz = env.wind[2], hx = sx / h, hy = sy / h, hz = sz / h;   // wind and his own speed, m/s
     const ax0 = wx - hx, ay0 = wy - hy, az0 = wz - hz, air = Math.hypot(ax0, ay0, az0), lx = air > 0.1 ? -az0 / air : 1, lz = air > 0.1 ? ax0 / air : 0;          // across the stream of air
     const g = GRAVITY * h * h, cs = Math.cos(this.time * 17), sn = Math.sin(this.time * 17), cs2 = Math.cos(this.time * 11.3), sn2 = Math.sin(this.time * 11.3), most = FASTEST * h;
@@ -183,11 +186,11 @@ export class Cords {
         let dx = nx - ax, dy = ny - ay, dz = nz - az, l = L / Math.sqrt(dx * dx + dy * dy + dz * dz + 1e-14);
         if (k > 1) { const c = 0.85 * (l - 1); N[j - 3] += dx * c; N[j - 2] += dy * c; N[j - 1] += dz * c; }          // the point above gives way (dynamic follow the leader)
         nx = ax + dx * l; ny = ay + dy * l; nz = az + dz * l;
-        let hit = 0;
+        let hit = 0; const rise = over * RISE[k];
         for (let q = c0; q < c1; q++) {
-          const c = on[q] * 7, px = C[c], py = C[c + 1], pz = C[c + 2], vx = C[c + 3] - px, vy = C[c + 4] - py, vz = C[c + 5] - pz, R = C[c + 6] + over * RISE[k];
-          let u = ((nx - px) * vx + (ny - py) * vy + (nz - pz) * vz) / (vx * vx + vy * vy + vz * vz + 1e-9); u = u < 0 ? 0 : u > 1 ? 1 : u;
-          dx = nx - px - vx * u; dy = ny - py - vy * u; dz = nz - pz - vz * u; const d2 = dx * dx + dy * dy + dz * dz;
+          const c = on[q] * 8, px = nx - C[c], py = ny - C[c + 1], pz = nz - C[c + 2], vx = C[c + 3], vy = C[c + 4], vz = C[c + 5], R = C[c + 6] + rise;
+          let u = (px * vx + py * vy + pz * vz) * C[c + 7]; u = u < 0 ? 0 : u > 1 ? 1 : u;
+          dx = px - vx * u; dy = py - vy * u; dz = pz - vz * u; const d2 = dx * dx + dy * dy + dz * dz;
           if (d2 < R * R) { l = R / Math.sqrt(d2 + 1e-12); nx += dx * (l - 1); ny += dy * (l - 1); nz += dz * (l - 1); hit = FRICTION; }
         }
         if (floor !== null) { const d = nx * floor[0] + ny * floor[1] + nz * floor[2] + floor[3] - r; if (d < 0) { nx -= floor[0] * d; ny -= floor[1] * d; nz -= floor[2] * d; hit = hit || 0.02; if (d < -0.3 * r) hit = 0.35; } }

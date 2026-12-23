@@ -66,3 +66,21 @@ of the light at that place, with a lower limit, so that he stays readable at nig
 ribbon set back behind them, that of the body an inverted hull; both are about 1.5 pixels of a 1080-line picture wide, more when he is near.
 
 ## Cost
+
+| What | Per frame |
+|---|---|
+| Processor, 60 frames per second (two steps of the coat) | skeleton 0.03 ms, coat 0.40 ms |
+| the same at 144 frames per second (one step) and at 30 (four steps) | 0.23 ms and 0.8 ms |
+| Upload | one texture of 41 KB |
+| Draw calls | 4 in the picture, 3 in each of the two nearest shadow maps |
+| Triangles | 46 000 in the picture, 16 000 in each shadow map |
+| Memory | 0.3 MB of buffers and textures |
+
+The times are the best of 35 batches of `node tests/pamacs.bench.mjs` on one core of a shared 2.1 GHz Xeon; a laptop of today is faster. Building the
+mesh takes about 70 ms there, once while the game loads.
+
+## Tests
+
+`node --test tests/pamacs.test.mjs`: bones keep their lengths and planted wheels stay on the ground in every scene; hands reach the skates in every grab with
+either side; turns are those of the physics; no sudden turns when the physics breaks one off; rolls touch the ground; the coat stays whole with uneven
+frames, 42 rad/s, falls and being set down elsewhere; it hangs the same at 30, 60 and 144 frames per second.
