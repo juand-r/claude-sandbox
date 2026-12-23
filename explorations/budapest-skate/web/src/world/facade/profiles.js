@@ -13,6 +13,9 @@ export const CORNICES = [
 export const COURSE = { height: 0.24, out: 0.11, points: [[0, 0], [0.45, 0.1], [0.55, 0.45], [1, 0.6], [1, 0.9], [0, 1.1]], simple: [[0, 0], [1, 0.55], [1, 0.9], [0, 1.1]] };
 export const COURSES = { first: 1, every: 2, last: 4 };              // bits of `courses`: above the ground floor, at every floor, below the last storey
 export const GALLERY = { depth: 1.1, thick: 0.16, rail: 1.0, bracket: 2.2 };     // access gallery in a courtyard ("gang"); bracket: distance of the brackets that carry it
+export const PARAPETS = [null,                                       // above the cornice, by the field `parapet`
+  { name: 'balustrade', height: 0.95, out: 0.12, open: true, foot: 0.16, rail: 0.14, every: 0.26, post: 3.2 }, { name: 'solid', height: 0.9, out: 0.1 },
+  { name: 'gable', height: 0.9, out: 0.1 }, { name: 'panel', height: 0.9, out: 0.08 }];
 export const PIPE = { r: 0.055, out: 0.1, at: 0.22, iron: 1.6 };     // downpipe: radius, distance of its middle from the wall and from the end of the wall, height of the part of cast iron
 
 // Heights of the string courses of a house above floor 0.

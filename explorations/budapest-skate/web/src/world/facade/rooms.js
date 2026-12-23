@@ -9,10 +9,21 @@ struct Pane { vec2 at, room, in01, size; vec3 dir; float px; uint seed; int what
 
 vec3 lampColour(float t, uint use) { return use == USE_OFFICE ? (t < 0.7 ? vec3(0.86, 0.93, 1.0) : vec3(1.0, 0.8, 0.56)) : t < 0.55 ? vec3(1.0, 0.63, 0.31) : t < 0.8 ? vec3(1.0, 0.74, 0.46) : t < 0.93 ? vec3(1.0, 0.88, 0.72) : t < 0.97 ? vec3(0.62, 0.76, 1.0) : vec3(0.95, 0.5, 0.55); }
 
+// Is the lamp on, and how much light is in the room?  The same for a window that fills the picture and for one that is smaller than a pixel.
+vec3 lampIn(House h, uint seed, int what) {
+  float r0 = hashU(seed), r1 = hashU(seed + 1u), r4 = hashU(seed + 4u); bool trade = uNight.w > 8.0 && uNight.w < 20.5;
+  if (what == P_SHOP) return r0 < (trade ? 0.95 : 0.4) ? mix(vec3(1.0, 0.9, 0.76), vec3(0.9, 0.95, 1.0), r1) * 1.5 * uNight.z : vec3(0.0);
+  if (what == P_STAIRS) return uNight.x > 0.5 ? vec3(0.5, 0.43, 0.31) * uNight.z : vec3(0.0);
+  return r0 < h.lit * uNight.y * 2.0 ? lampColour(r1, h.use) * (0.45 + 0.8 * r4) * uNight.z : vec3(0.0);
+}
+float blinds(House h) { return h.use == USE_OFFICE ? 0.6 : 0.12 + 0.5 * hashU(h.seed + 31u); }                               // share of the windows with a blind that is let down
+// What a window looks like on average, for pixels that hold more than one: curtains, blinds and a little sky in the glass.
+float paneMean(House h, int what) { return what == P_SHOP ? 0.09 : 0.06 + 0.46 * (0.66 * h.curtain + 0.13 * (1.0 - h.curtain) + 0.45 * blinds(h) * (1.0 - 0.6 * h.curtain)); }
+
 // The ray goes on into a box: walls, floor, ceiling, furniture or shelves.  Returns the light that comes back out of it.
 vec3 inside(Pane p, House h, vec3 lamp, vec3 day, float r1, float r2, float r3) {
   bool shop = p.what == P_SHOP; vec3 paper = mix(vec3(0.60, 0.54, 0.44), vec3(0.42, 0.44, 0.42), r2) * (0.65 + 0.5 * r3);
-  if (p.px > 0.09) return paper * (lamp * (shop ? 1.6 : 0.95) + day * 0.45);                                                 // too small to see anything in it
+  if (p.px > (uNight.y > 0.02 || shop ? 0.09 : 0.035)) return paper * (lamp * (shop ? 1.6 : 0.95) + day * 0.45);                                                 // too small to see anything in it
   vec3 size = vec3(p.room, shop ? 2.6 : 4.2), o = vec3(p.at, 0.0), d = p.dir, inv = 1.0 / (abs(d) + 1e-4) * sign(d + 1e-6), t3 = (step(0.0, d) * size - o) * inv;
   float t = min(t3.x, min(t3.y, max(t3.z, 0.0))); vec3 hit = o + d * t, n = t == t3.y ? vec3(0.0, -sign(d.y), 0.0) : t == t3.x ? vec3(-sign(d.x), 0.0, 0.0) : vec3(0.0, 0.0, -1.0), a = n.y > 0.5 ? vec3(0.13, 0.075, 0.04) : n.y < -0.5 ? vec3(0.62) : paper;
   if (shop) {
@@ -31,20 +42,18 @@ vec3 inside(Pane p, House h, vec3 lamp, vec3 day, float r1, float r2, float r3) 
 }
 
 void pane(inout Surface s, House h, Pane p, vec3 right) {
-  float r0 = hashU(p.seed), r1 = hashU(p.seed + 1u), r2 = hashU(p.seed + 2u), r3 = hashU(p.seed + 3u), r4 = hashU(p.seed + 4u), way = hashU(h.seed + 31u), blinds = hashU(h.seed + 32u), y = p.in01.y * p.size.y, fromTop = p.size.y - y;
+  float r1 = hashU(p.seed + 1u), r2 = hashU(p.seed + 2u), r3 = hashU(p.seed + 3u), r4 = hashU(p.seed + 4u), type = hashU(h.seed + 32u), y = p.in01.y * p.size.y, fromTop = p.size.y - y;
   bool shop = p.what == P_SHOP, stairs = p.what == P_STAIRS, old = h.style == STYLE_ECLECTIC || h.style == STYLE_SECESSION || h.style == STYLE_BAROQUE || h.style == STYLE_PALACE || h.style == STYLE_VILLA;
-  bool trade = uNight.w > 8.0 && uNight.w < 20.5, on = shop ? r0 < (trade ? 0.95 : 0.4) : stairs ? uNight.x > 0.5 : r0 < h.lit * uNight.y * 2.0;
-  vec3 lamp = on ? (stairs ? vec3(1.0, 0.86, 0.62) * 0.5 : shop ? mix(vec3(1.0, 0.9, 0.76), vec3(0.9, 0.95, 1.0), r1) * 1.5 : lampColour(r1, h.use) * (0.45 + 0.8 * r4)) * uNight.z : vec3(0.0), day = uSH[0].rgb * (shop ? 0.10 : 0.045);
+  bool trade = uNight.w > 8.0 && uNight.w < 20.5; vec3 lamp = lampIn(h, p.seed, p.what), day = uSH[0].rgb * (shop ? 0.10 : 0.045);
   // ---- blinds and curtains, just behind the glass ----
   float fine = saturate(1.0 - p.px * 30.0), cover = 0.0, through = 0.5; vec3 cloth = vec3(0.7);
   if (!shop && !stairs) {
     float x = p.in01.x, side = 0.10 + 0.26 * r1 * r1, fold = 1.0 - 0.28 * fine * (0.5 + 0.5 * sin(p.at.x * 48.0 + 9.0 * r3 + 1.5 * sin(p.at.x * 13.0)));
     if (r2 < h.curtain) { cover = 0.72; cloth = vec3(0.74, 0.72, 0.67) * fold; if (r3 < 0.35) cover *= smoothstep(0.52 + p.px, 0.52 - p.px, p.in01.y); }                        // thin white curtain, some only in the lower half
     else if (r3 > 0.45) { cover = smoothstep(side + p.px, side, min(x, 1.0 - x) + 0.05 * p.in01.y); cloth = mix(vec3(0.62, 0.58, 0.5), mix(vec3(0.42, 0.26, 0.16), vec3(0.3, 0.33, 0.36), r1), step(0.5, r4)) * fold; }
-    float many = h.use == USE_OFFICE ? 0.6 : 0.12 + 0.5 * way;
-    if (hashU(p.seed + 5u) < many) {                               // blind or shutter, let down to any height
-      float r5 = hashU(p.seed + 6u), down = (r5 < 0.18 ? 1.0 : 0.1 + 0.75 * r5) * p.size.y, in_ = smoothstep(-p.px, p.px, down - fromTop), slats = blinds < 0.55 ? 0.052 : 0.0;
-      vec3 b = blinds < 0.35 ? vec3(0.60, 0.56, 0.47) : blinds < 0.5 ? vec3(0.55, 0.53, 0.5) : blinds < 0.57 ? vec3(0.17, 0.1, 0.06) : vec3(0.72, 0.7, 0.66); b *= 0.9 + 0.2 * r5;
+    if (hashU(p.seed + 5u) < blinds(h)) {                               // blind or shutter, let down to any height
+      float r5 = hashU(p.seed + 6u), down = (r5 < 0.18 ? 1.0 : 0.1 + 0.75 * r5) * p.size.y, in_ = smoothstep(-p.px, p.px, down - fromTop), slats = type < 0.55 ? 0.052 : 0.0;
+      vec3 b = type < 0.35 ? vec3(0.60, 0.56, 0.47) : type < 0.5 ? vec3(0.55, 0.53, 0.5) : type < 0.57 ? vec3(0.17, 0.1, 0.06) : vec3(0.72, 0.7, 0.66); b *= 0.9 + 0.2 * r5;
       if (slats > 0.0) b *= 1.0 - 0.45 * fine * smoothstep(0.75, 1.0, fract(y / slats));
       b *= 1.0 - 0.5 * fine * smoothstep(0.05, 0.03, down - fromTop); cloth = mix(cloth, b, in_); cover = mix(cover, 1.0, in_); through = mix(through, slats > 0.0 ? 0.06 : 0.4, in_);
     }

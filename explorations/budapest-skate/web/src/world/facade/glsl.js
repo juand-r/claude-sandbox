@@ -23,9 +23,9 @@ float hole(vec2 p, vec4 o, float rise) {                           // distance i
 const COAT = `
 bool isBrick(int k) { return k == MAT_BRICK_RED || k == MAT_BRICK_OLD || k == MAT_BRICK_YELLOW; }
 void coat(House h, bool trim, bool yard, float y, out int k, out vec3 tint) {
-  if (yard) { float t = hashU(h.seed + 41u); k = isPlaster(h.plaster) || isBrick(h.plaster) ? MAT_PLASTER_ROUGH : h.plaster; tint = mix(h.wall, t < 0.4 ? ${colour('#c9b98c')} : t < 0.7 ? ${colour('#bdb3a2')} : ${colour('#aaa69e')}, 0.65); if (trim) tint = mix(tint, h.trim, 0.4); return; }
-  bool low = y < h.groundH; k = low ? h.baseMat : h.plaster; tint = low ? h.base : h.wall;
-  if (trim) { k = isPlaster(h.plaster) || isBrick(h.plaster) ? MAT_PLASTER_SMOOTH : h.plaster; tint = h.trim; }
+  if (yard) { float t = hashU(h.seed + 41u); k = isPlaster(h.plaster) || isBrick(h.plaster) ? MAT_PLASTER_ROUGH : h.plaster; tint = mix(h.wall, t < 0.4 ? ${colour('#c9b98c')} : t < 0.7 ? ${colour('#bdb3a2')} : ${colour('#aaa69e')}, 0.65); if (trim) tint = mix(tint, trimTint(h), 0.4); return; }
+  bool low = y < h.low; k = low ? h.baseMat : h.plaster; tint = low ? h.base : h.wall;
+  if (trim) { k = isPlaster(h.plaster) || isBrick(h.plaster) ? MAT_PLASTER_SMOOTH : h.plaster; tint = trimTint(h); }
 }
 `;
 
@@ -97,12 +97,12 @@ void main() {
   float u = vWall.x, v = vWall.y, top = vInfo.y; int kind = int(vInfo.w + 0.5); bool yard = kind == ${KIND.yard};
   vec3 N = vN, T = vec3(N.z, 0.0, -N.x), U = vec3(0.0, 1.0, 0.0), d = normalize(vP + uOrigin), dt = vec3(dot(d, T), d.y, max(-dot(d, N), 0.02)), lt = vec3(dot(uSunDir.xyz, T), uSunDir.y, dot(uSunDir.xyz, N));
   vec2 cu = vec2(u, v), gx = dFdx(cu), gy = dFdy(cu); float pxMax = max(length(gx), length(gy)), pxMin = min(length(gx), length(gy)), px = pxMax, pxs = sqrt(max(pxMin, 0.2 * pxMax) * pxMax);
-  Spot spot = Spot(vec2(vRun.x + u, v), gx, gy, pxs, T, U, 0.0, 0.0, 0.0); s.normal = N;
+  vec2 g0 = gentle(gx, gy), g1 = gentle(gy, gx); Spot spot = Spot(vec2(vRun.x + u, v), vec2(vRun.x + u, v), g0, g1, pxs, T, U, 0.0, 0.0, 0.0); s.normal = N;
   if (kind == ${KIND.fire}) { partyWall(s, h, spot, u, vInfo.x, top); put(s, N, v, top); return; }
 
   // ---- the piece in this field ----
   Field q = field(h, u, v); uint seed = (h.seed * 31u + uint(max(q.i, 0)) * 1009u + uint(max(q.j, 0)) * 9176u) & 65535u;
-  vec3 nt = vec3(0.0, 0.0, 1.0); vec4 share = vec4(0.0); float height = 0.0, open = 1.0, shade = 0.0, shelter = 0.0, loose = 0.0; bool glass = false; Pane pn; int special = M_IRON; vec4 mainHole = vec4(0.0, 9.0, 0.0, 0.0);
+  vec3 nt = vec3(0.0, 0.0, 1.0); vec4 share = vec4(0.0); float height = 0.0, open = 1.0, shade = 0.0, shelter = 0.0, loose = 0.0; bool glass = false; Pane pn; int special = M_IRON, what = q.j == 0 && kind == ${KIND.street} && (h.flags & FLAG_SHOPS) != 0u ? P_SHOP : yard && q.j > 0 && uint(q.i) == h.seed % uint(max(q.axes, 1)) ? P_STAIRS : P_ROOM; vec4 mainHole = vec4(0.0, 9.0, 0.0, 0.0);
   if (q.piece > 0) {
     vec4 o = texelFetch(tOpen, ivec2(0, q.piece), 0), e = texelFetch(tOpen, ivec2(1, q.piece), 0), m = texelFetch(tOpen, ivec2(2, q.piece), 0); special = int(m.x); mainHole = o;
     vec2 k = stretch(q, e), p = inPiece(q, e, k), sc = vec2(1.0 / (k.x * e.z), 1.0 / (k.y * e.w)); float rise = e.x, depth = e.y;
@@ -120,37 +120,37 @@ void main() {
       } else { at = b; vec2 sp = b + lt.xy / max(lt.z, 0.03) * depth / k; shade = lt.z > 0.0 ? smoothstep(0.02 + px, -0.02 - px * 0.2, hole(sp, o, rise)) : 1.0; }
     }
     if (side == 0) {
-      vec3 uv = vec3(at.x / e.z + 0.5, at.y / e.w, float(q.piece)); vec4 A = textureGrad(tFacA, uv, gx * sc, gy * sc); share = textureGrad(tFacB, uv, gx * sc, gy * sc);
+      vec3 uv = vec3(at.x / e.z + 0.5, at.y / e.w, float(q.piece)); vec4 A = textureGrad(tFacA, uv, g0 * sc, g1 * sc); share = textureGrad(tFacB, uv, g0 * sc, g1 * sc);
       nt.xy = A.xy * 2.0 - 1.0; nt.z = sqrt(max(0.05, 1.0 - dot(nt.xy, nt.xy))); height = A.z * 2.0 - 0.5; open = A.a;
       if (in0 <= 0.0) {
         if (lt.z > 0.02 && px < 0.35) {                            // shadows of ledges and balconies, a few steps through the relief towards the sun
           vec2 st = lt.xy / lt.z * vec2(1.0 / (k.x * e.z), 1.0 / (k.y * e.w));
           for (int i = 0; i < 4; i++) { float up = float[](0.07, 0.22, 0.5, 0.95)[i]; if (up <= height) continue; vec2 z = uv.xy + st * (up - max(height, 0.0)); if (abs(z.x - 0.5) > 0.5 || z.y > 1.0) break; shade = max(shade, smoothstep(up - 0.08, up + 0.03, textureLod(tFacA, vec3(z, uv.z), log2(max(px * 85.0, 1.0))).z * 2.0 - 0.5)); }
         }
-        float close = textureLod(tFacA, vec3(uv.x, uv.y + 0.05, uv.z), 2.5).z * 2.0 - 0.5 - height, wide = textureLod(tFacA, vec3(uv.x, uv.y + 0.17, uv.z), 4.0).z * 2.0 - 0.5 - height;     // what stands out above: rain does not reach the wall below it
-        shelter = saturate(3.0 * close) * 0.7 + saturate(4.0 * wide) * 0.5; loose = saturate(2.0 * wide);
+        float far = smoothstep(0.2, 0.4, px); if (far > 0.0 && lt.z > 0.02) shade = mix(shade, saturate(3.5 * max(height, 0.0) * max(lt.y, 0.0) / max(lt.z, 0.2)), far);          // too small for single shadows: their mean, from the mean height of the relief
+        float over = textureLod(tFacA, vec3(uv.x, uv.y + 0.11, uv.z), 3.3).z * 2.0 - 0.5 - max(height, 0.0);     // what stands out above: rain does not reach the wall below it
+        shelter = saturate(4.0 * over); loose = 0.6 * shelter;
       }
-      if (share.b > 0.5) { glass = true; pn = Pane(vec2((at.x / e.z + 0.5) * q.w, at.y * k.y), vec2(q.w, q.h), vec2((at.x - o.x) / o.z + 0.5, (at.y - o.y) / o.w), o.zw * k, dt, px, pcg(seed), q.j == 0 && kind == ${KIND.street} && (h.flags & FLAG_SHOPS) != 0u ? P_SHOP : P_ROOM); }
+      if (share.b > 0.5) { glass = true; pn = Pane(vec2((at.x / e.z + 0.5) * q.w, at.y * k.y), vec2(q.w, q.h), vec2((at.x - o.x) / o.z + 0.5, (at.y - o.y) / o.w), o.zw * k, dt, px, pcg(seed), what); }
     }
   }
   float wallShare = 1.0 - saturate(dot(share, vec4(1.0))), flat_ = wallShare * step(-0.02, height);
-  if (yard && q.j > 0 && uint(q.i) == h.seed % uint(max(q.axes, 1))) pn.what = P_STAIRS;
 
   // ---- bands along the wall ----
   Band b = Band(vec2(0.0), 0.0, 0.0, 0.0, 0.0, 1.0); int e0 = int(vEnds & 3u), e1 = int((vEnds >> 2u) & 3u); float len = vInfo.x;
   bool eave = abs(top - h.eave) < 0.4; float ch = eave ? h.cornice * (yard ? 0.5 : 1.0) : 0.0, co = ch * CORNICE_OUT[clamp(h.corniceKind, 0, 4)], t = v - (top - ch), last = h.groundH + max(h.levels - 1.0, 0.0) * h.floorH;
   if (t < 0.0) {
-    if (!yard && h.rustic > 0 && h.rustic < 4 && q.j == 0) {       // ground floor of cut stone (or plaster made to look like it)
+    if (!yard && h.rustic > 0 && h.rustic < 4 && v > 0.0 && v < h.low) {       // ground floor of cut stone (or plaster made to look like it)
       float rows = max(1.0, floor(q.h / (h.rustic == 3 ? 0.5 : 0.45) + 0.5));
-      stones(b, vec2(spot.p.x, v), q.h / rows, h.rustic == 1 ? 0.0 : h.rustic == 2 ? 0.95 : 0.9, h.rustic == 3 ? 0.05 : 0.04, h.rustic == 3 ? 0.08 : 0.03, h.rustic == 3 ? 0.55 : 0.0, pxs, lt, flat_);
+      stones(b, vec2(spot.p.x, v - q.y0), q.h / rows, h.rustic == 1 ? 0.0 : h.rustic == 2 ? 0.95 : 0.9, h.rustic == 3 ? 0.05 : 0.04, h.rustic == 3 ? 0.08 : 0.03, h.rustic == 3 ? 0.55 : 0.0, pxs, lt, flat_);
     }
-    if (!yard && h.rustic == 4) stones(b, vec2(spot.p.x, v), q.h / floor(q.h / 0.36 + 0.5), 0.85, 0.02, 0.015, 0.0, pxs, lt, flat_);
+    if (!yard && h.rustic == 4) stones(b, vec2(spot.p.x, v - q.y0), q.h / floor(q.h / 0.36 + 0.5), 0.85, 0.02, 0.015, 0.0, pxs, lt, flat_);
     if (h.style == STYLE_PANEL) {                                  // slabs as high as a storey and as wide as an axis, with open joints
       float y = min(v - q.y0, q.y0 + q.h - v), x = min(q.f.x, 1.0 - q.f.x) * q.w, g = max(line(y, 0.035, q.h, pxs), line(x, 0.035, q.w, pxs)); b.hollow = max(b.hollow, 0.8 * g); b.shade = max(b.shade, 0.5 * g); b.shelter += 0.5 * smoothstep(0.9, 0.0, q.y0 + q.h - v);
       b.tone *= 1.0 + 0.14 * (hash12(vec2(q.i, q.j) + float(h.seed & 63u)) - 0.5);
     }
     if (!yard && h.quoins > 0) {
-      float from = h.rustic > 0 && h.rustic < 4 ? h.groundH : h.plinth, to = min(last, top - ch); if (h.levels < 1.5) to = top - ch;
+      float from = h.rustic > 0 && h.rustic < 4 ? h.low : h.plinth, to = min(last, top - ch); if (h.levels < 1.5) to = top - ch;
       if (e0 != ${END.inward} && e0 != ${END.on}) quoin(b, h.quoins, u, v, from, to, 1.0, pxs, lt); if (e1 != ${END.inward} && e1 != ${END.on}) quoin(b, h.quoins, len - u, v, from, to, -1.0, pxs, lt);
     }
     if (!yard && h.courses > 0) for (int c = 0; c < 2; c++) {
@@ -187,8 +187,8 @@ void main() {
   if (glass) { s.normal = N; pane(s, h, pn, T); }
   else if (share.g > 0.5 || share.a > 0.5) finish(s, h, share.g > 0.5 ? M_FRAME : special, seed, spot);
   else {
-    vec3 mean = tint * (max(b.trim, share.r) > 0.5 ? 1.0 : wallShare + share.r) ; mean = mix(mean, h.trim, max(b.trim, share.r) > 0.5 ? 0.0 : saturate(max(b.trim, share.r))); mean += h.frame * share.g + look(special, h, seed).tint * share.a + vec3(0.03) * share.b;
-    s.model = MODEL_STANDARD; skin(s, h, k, mean * b.tone, spot); if (kind != ${KIND.yard} && wallShare > 0.5 && height < 0.04) graffiti(s, h, cu, pxs, len);
+    vec3 mean = tint * (max(b.trim, share.r) > 0.5 ? 1.0 : wallShare + share.r) ; mean = mix(mean, trimTint(h), max(b.trim, share.r) > 0.5 ? 0.0 : saturate(max(b.trim, share.r))); mean += h.frame * share.g + look(special, h, seed).tint * share.a + vec3(paneMean(h, what)) * share.b;
+    skin(s, h, k, mean * b.tone, spot); if (share.b > 0.02 && uNight.z > 0.0) s.glow = lampIn(h, pcg(seed), what) * 0.45 * share.b; if (kind != ${KIND.yard} && wallShare > 0.5 && height < 0.04) graffiti(s, h, cu, pxs, len);
   }
   s.extra = max(s.extra, shade); put(s, N, v, top);
 }`;
@@ -225,7 +225,7 @@ void main() {
     vec4 o = texelFetch(tOpen, ivec2(0, piece), 0), e = texelFetch(tOpen, ivec2(1, piece), 0); vec3 d = normalize(rel); vec2 at = vec2((vUv.x - 0.5) * e.z, vUv.y * e.w); s.normal = f;
     pane(s, h, Pane(vUv * e.zw, e.zw, vec2((at.x - o.x) / o.z + 0.5, (at.y - o.y) / o.w), o.zw, vec3(dot(d, T), d.y, max(-dot(d, f), 0.02)), px, pcg(vSeed), y < h.groundH && (h.flags & FLAG_SHOPS) != 0u ? P_SHOP : P_ROOM), T);
   } else {
-    s.normal = n; s.ao = m == M_BARS ? 0.9 : vOpen; vec2 dx = dFdx(p), dy = dFdy(p); Spot w = Spot(p, dx, dy, px, T, normalize(cross(n, T)), 0.5 * (1.0 - vOpen) + 0.5 * smoothstep(-0.3, -0.8, n.y), 0.9 * (1.0 - vOpen) + 0.35 * smoothstep(0.5, 0.9, n.y), 0.0);
+    s.normal = n; s.ao = m == M_BARS ? 0.9 : vOpen; bool lying = abs(n.y) > 0.7; vec3 R = lying ? vec3(1.0, 0.0, 0.0) : T; vec2 tex = lying ? vec2(vP.x, -vP.z) : p, dx = dFdx(tex), dy = dFdy(tex); Spot w = Spot(p, tex, gentle(dx, dy), gentle(dy, dx), px, R, normalize(cross(n, R)), 0.5 * (1.0 - vOpen) + 0.5 * smoothstep(-0.3, -0.8, n.y), 0.9 * (1.0 - vOpen) + 0.35 * smoothstep(0.5, 0.9, n.y), 0.0);
     if (piece > 0) { vec4 a = texture(tFacA, vec3(vUv, float(piece))); if (dot(n, f) > 0.9) { vec2 r = a.xy * 2.0 - 1.0; s.normal = normalize(n + (T * r.x + vec3(0.0, r.y, 0.0)) * 0.9); } }
     bool yard = m == M_YARD; if (m == M_WALL || m == M_TRIM || m == M_CORNICE || yard || m == M_STONE) {
       int k; vec3 tint; coat(h, m == M_TRIM || m == M_CORNICE, yard, y, k, tint); if (m == M_STONE) { Look l = look(m, h, vSeed); k = l.k; tint = l.tint; }

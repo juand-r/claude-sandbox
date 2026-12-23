@@ -15,13 +15,13 @@ const LONGEST_RUN = 650;                                             // metres a
 // Reads what the layout needs from the building table.  fields: name -> [byte offset, type], from the city index.
 export function houseReader(fields) {
   const at = (n) => { if (!fields[n]) throw new Error(`the building table has no field "${n}"`); return fields[n][0]; };
-  const o = Object.fromEntries(['ground', 'eave', 'levels', 'flags', 'floorH', 'groundH', 'bay', 'pier', 'seed', 'cornice', 'corniceKind', 'courses', 'mod1', 'mod1b', 'mod2', 'modTop', 'modTopB', 'modGround', 'modYard', 'door', 'shop', 'balcony', 'balconyShare', 'balconyFloors'].map((n) => [n, at(n)]));
+  const o = Object.fromEntries(['ground', 'eave', 'levels', 'flags', 'floorH', 'groundH', 'bay', 'pier', 'seed', 'cornice', 'corniceKind', 'courses', 'mod1', 'mod1b', 'mod2', 'modTop', 'modTopB', 'modGround', 'modYard', 'door', 'shop', 'parapet', 'balcony', 'balconyShare', 'balconyFloors'].map((n) => [n, at(n)]));
   return (bt, k) => {
     const b = k * 64, u8 = (n) => bt[b + o[n]], u16 = (n) => bt[b + o[n]] | bt[b + o[n] + 1] << 8;
     return {
       ground: u16('ground') / 100, eave: u16('eave') / 100, levels: u8('levels'), flags: u8('flags'), floorH: u8('floorH') / 32, groundH: u8('groundH') / 32, bay: u8('bay') / 32,
       pier: u8('pier') * PIER_UNIT, seed: u16('seed'), cornice: u8('cornice') / 100, corniceKind: u8('corniceKind'), courses: u8('courses'),
-      mod1: u8('mod1'), mod1b: u8('mod1b'), mod2: u8('mod2'), modTop: u8('modTop'), modTopB: u8('modTopB'), modGround: u8('modGround'), modYard: u8('modYard'), door: u8('door'), shop: u8('shop'), balcony: u8('balcony'), balconyShare: u8('balconyShare') / 255, balconyFloors: u8('balconyFloors'),
+      parapet: u8('parapet'), mod1: u8('mod1'), mod1b: u8('mod1b'), mod2: u8('mod2'), modTop: u8('modTop'), modTopB: u8('modTopB'), modGround: u8('modGround'), modYard: u8('modYard'), door: u8('door'), shop: u8('shop'), balcony: u8('balcony'), balconyShare: u8('balconyShare') / 255, balconyFloors: u8('balconyFloors'),
     };
   };
 }
@@ -145,6 +145,21 @@ export function wallMesh(wl, bt, tiles, read) {
   }
   const byBlock = new Map(); for (let p = 0; p < m; p++) { const l = byBlock.get(block[p]); if (l) l.push(p); else byBlock.set(block[p], [p]); }
   return { vb, ib, tiles: ranges, cells, keep: { wl, src, len, grid, parts, byBlock, cells, house, turn, run } };
+}
+
+// Light that falls from the shop windows on the pavement, as lamps for lampmap.js: x, z, height above the ground, lumen / 100, tint (2: white)
+const SHOP = { every: 2, out: 0.9, height: 1.5, light: 9, tint: 1.6 };  // one lamp for this many windows, metres in front of the wall
+export function shopLamps({ wl, src, grid, cells, house, len }) {
+  const out = [];
+  for (let i = 0; i < grid.length; i++) {
+    const a = i * 9, h = house(src[a + 6]), g = grid[i]; if ((src[a + 7] & 255) !== KIND.street || !g.n || !(h.flags & FLAG.shops) || !h.shop) continue;
+    const dx = (wl[a + 2] - wl[a]) * 0.02, dz = (wl[a + 3] - wl[a + 1]) * 0.02, l = Math.hypot(dx, dz) || 1, w = (len[i] - 2 * g.pier * PIER_UNIT) / g.n;
+    for (let k = 0; k < g.n; k += SHOP.every) {
+      if (cells[g.first + k] !== h.shop) continue;
+      const u = g.pier * PIER_UNIT + (Math.min(k + SHOP.every, g.n) + k) / 2 * w; out.push(wl[a] * 0.02 + dx / l * u - dz / l * SHOP.out, wl[a + 1] * 0.02 + dz / l * u + dx / l * SHOP.out, SHOP.height, SHOP.light, SHOP.tint);
+    }
+  }
+  return out;
 }
 
 // Texture units of the wall programs (tSkyVis: sky visibility of the regions, tCells: pieces of all fields of a region, tNear: blocks with real holes, tOpen: holes of the pieces, tStains: noise for dirt, tTags: graffiti)

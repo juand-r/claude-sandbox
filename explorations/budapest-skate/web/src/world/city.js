@@ -8,6 +8,7 @@ import { Pieces } from './facade/pieces.js';
 import { Near } from './facade/near.js';
 import { Stains } from './facade/stains.js';
 import { SAMPLERS, setSamplers, WALL_STRIDE } from './facade/layout.js';
+import { ROOF_STRIDE } from './roof_mesh.js';
 
 const REGION = 1024, TILE = 256, TILES = 4;
 const LAYERS = 48;                                                 // regions that can be on the graphics chip at once
@@ -89,7 +90,7 @@ export class City {
     if (d.ground) this.queue.push(() => mesh('ground', d.ground, 12, L.GROUND_LAYOUT(gl)));
     if (d.walls) {
       this.queue.push(() => mesh('walls', d.walls, WALL_STRIDE, F.WALL_LAYOUT(gl)));
-      this.queue.push(() => mesh('roofs', d.roofs, S.ROOF_STRIDE, S.ROOF_LAYOUT(gl)));
+      this.queue.push(() => mesh('roofs', d.roofs, ROOF_STRIDE, S.ROOF_LAYOUT(gl)));
     }
     this.queue.push(() => {
       gl.activeTexture(gl.TEXTURE0);

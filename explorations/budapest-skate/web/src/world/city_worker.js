@@ -1,9 +1,9 @@
 // Loads region files off the main thread and turns them into arrays that go to the graphics chip unchanged.
 import { load } from '../core/container.js';
 import { lampMap } from './lampmap.js';
-import { houseReader, wallMesh, WALL_STRIDE } from './facade/layout.js';
+import { houseReader, shopLamps, wallMesh, WALL_STRIDE } from './facade/layout.js';
 import { nearMesh } from './facade/near_mesh.js';
-import { ROOF_STRIDE, roofMesh } from './shaders.js';
+import { ROOF_STRIDE, roofMesh } from './roof_mesh.js';
 
 const CELLS_WIDTH = 1024;                                          // of the texture with the pieces of all fields
 const kept = new Map();                                            // region -> what the near meshes need
@@ -42,7 +42,7 @@ async function region({ url, id, lamps }) {
     move.push(out.walls.vb, out.walls.ib.buffer, out.roofs.vb, out.roofs.ib.buffer, out.table.buffer);
   }
   if (a.sky) { out.sky = a.sky.slice(); move.push(out.sky.buffer); }
-  if (lamps) { out.lampMap = lampMap(lamps, a.wl); move.push(out.lampMap.buffer); }
+  if (lamps) { out.lampMap = lampMap(B ? Float32Array.from([...lamps, ...shopLamps(kept.get(id))]) : lamps, a.wl); move.push(out.lampMap.buffer); }
   postMessage(out, move);
 }
 

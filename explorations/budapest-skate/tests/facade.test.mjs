@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { axes, balconies, houseReader, wallMesh, KIND, PIER_UNIT, storey, WALL_STRIDE, BLOCKS } from '../web/src/world/facade/layout.js';
+import { axes, balconies, endKind, houseReader, outline, wallMesh, END, KIND, PIER_UNIT, storey, WALL_STRIDE, BLOCKS } from '../web/src/world/facade/layout.js';
 import { nearMesh, NEAR_STRIDE, MAT, blockCentre } from '../web/src/world/facade/near_mesh.js';
 import { CORNICES } from '../web/src/world/facade/profiles.js';
+import { ROOF_STRIDE, roofMesh } from '../web/src/world/roof_mesh.js';
 
 // the byte layout is written down in Python; read it from there, so that both sides are tested against each other
 const src = fs.readFileSync(new URL('../pipeline/facade_table.py', import.meta.url), 'utf8');
@@ -89,4 +90,46 @@ test('triangles of the near mesh face away from the house', () => {
     assert.equal(wrong, 0, `${wrong} of ${q.ib.length / 3} triangles look the wrong way`);
   }
   assert.equal(blockCentre(null, 0)[0], -512 + 16); assert.equal(BLOCKS, 32);
+});
+
+// walls along a list of corners, counter-clockwise; closed: back to the first one
+const along = (points, closed = true) => new Int16Array(points.flatMap((p, i) => (i + 1 < points.length ? wall(...p, ...points[i + 1]) : closed ? wall(...p, ...points[0]) : [])));
+const lengths = (wl) => Float32Array.from({ length: wl.length / 9 }, (_, i) => Math.hypot(wl[i * 9 + 2] - wl[i * 9], wl[i * 9 + 3] - wl[i * 9 + 1]) / 50);
+const follow = (wl) => outline(wl, new Uint16Array(wl.buffer), lengths(wl));
+
+test('the outline knows corners outwards and inwards, neighbours and round corners', () => {
+  const L = follow(along([[-10, 6], [10, 6], [10, -6], [0, -6], [0, 0], [-10, 0]]));          // an L: one corner turns inwards
+  assert.deepEqual(L.turn.map((t) => endKind(t[1])), [END.outward, END.outward, END.outward, END.inward, END.outward, END.outward]);
+  assert.deepEqual(L.turn.map((t) => endKind(t[0])), [END.outward, END.outward, END.outward, END.outward, END.inward, END.outward]);
+  const open = follow(along([[-10, 6], [10, 6], [10, -6]], false)); assert.equal(endKind(open.turn[0][0]), END.neighbour); assert.equal(endKind(open.turn[1][1]), END.neighbour);
+  const arc = Array.from({ length: 7 }, (_, i) => [10 + 4 * Math.sin(i * Math.PI / 12), 2 + 4 * Math.cos(i * Math.PI / 12)].map((v) => Math.round(v * 50) / 50)), r = follow(along([[-10, 6], ...arc, [14, -6]], false));
+  for (let i = 1; i < 6; i++) assert.equal(endKind(r.turn[i][1]), END.on, `part ${i} of the round corner`);
+});
+
+test('metres along the house run on around corners and begin at a sharp one', () => {
+  const wl = along([[-10, 6], [10, 6], [10, -6], [-10, -6]]), { run } = follow(wl), len = lengths(wl), first = run.indexOf(0);
+  assert.equal(run.filter((u) => u === 0).length, 1); for (let k = 0, u = 0; k < 4; k++) { const i = (first + k) % 4; assert.ok(Math.abs(run[i] - u) < 0.01); u += len[i]; }
+  const ring = Array.from({ length: 24 }, (_, i) => [10 * Math.sin(i * Math.PI / 12), 10 * Math.cos(i * Math.PI / 12)].map((v) => Math.round(v * 50) / 50));   // a round tower with a corner: the seam lies at the corner
+  ring[5] = [14, 0]; const t = follow(along(ring)); assert.ok([4, 5, 6].includes(t.run.indexOf(0)), `begins at ${t.run.indexOf(0)}`);
+  const m = wallMesh(wl, house(HOUSE), [[0, 4]], read), U = new Uint16Array(m.vb), B = new Uint8Array(m.vb);
+  for (let p = 0; p < 4; p++) { assert.equal(U[(p * 4 * WALL_STRIDE + 28) / 2], Math.round(m.keep.run[p] * 100)); assert.equal(B[p * 4 * WALL_STRIDE + 30] & 15, END.outward | END.outward << 2); }
+});
+
+test('mouldings that end at a neighbour are closed, and their ends look away from the house', () => {
+  const m = wallMesh(along([[-10, 6], [10, 6]], false), house(HOUSE), [[0, 1]], read), top = 117.4 - 0.9;
+  for (const b of m.keep.byBlock.keys()) for (const level of [0, 1]) {
+    const q = nearMesh(m.keep, b, level, PIECES), v = vertices(q); let area = 0;
+    for (let i = 0; i < q.ib.length; i += 3) {
+      const [a, c, d] = [v[q.ib[i]], v[q.ib[i + 1]], v[q.ib[i + 2]]]; if (Math.min(a.y, c.y, d.y) < top - 0.01 || Math.abs(Math.abs(a.x) - 10) > 0.01 || Math.abs(a.x - c.x) + Math.abs(a.x - d.x) > 0.001) continue;
+      const nx = (c.y - a.y) * (d.z - a.z) - (c.z - a.z) * (d.y - a.y); assert.ok(nx * a.x >= 0, `end at x = ${a.x}, level ${level}`); area += Math.abs(nx) / 2;
+    }
+    if (v.some((p) => Math.abs(Math.abs(p.x) - 10) < 0.01)) assert.ok(area > 0.2, `the ends have an area of ${area.toFixed(2)} square metres`);
+  }
+});
+
+test('each roof corner knows the ridge and the eave of its face', () => {
+  const rv = new Int16Array([0, 0, 1000, 300, 1, 0, 100, 0, 1000, 300, 1, 0, 50, 50, 1500, 300, 1, 0, 0, 0, 1000, 301, 1, 0, 0, 100, 1200, 301, 1, 0, 50, 50, 1300, 301, 1, 0, 0, 0, 2000, 300, 2, 0]), U = new Uint16Array(roofMesh(rv));
+  assert.equal(U.length * 2, 7 * ROOF_STRIDE);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((i) => [U[i * 8 + 6], U[i * 8 + 7]]), [[1500, 1000], [1500, 1000], [1500, 1000], [1300, 1000], [1300, 1000], [1300, 1000], [2000, 2000]]);
+  assert.equal(U[2 * 8 + 2], 1500);
 });

@@ -1,7 +1,7 @@
 // Real geometry for the facades near the camera: one mesh for each block of 32 m, made in the region worker.
 // Level 0 (first 35 m): holes, joinery, ornament, cornices with brackets.  Level 1 (to about 170 m): what stands out of the wall.
 import { BLOCK, BLOCKS, FLAG, KIND, PIER_UNIT, REGION, STRETCH, storey } from './layout.js';
-import { CORNICES, COURSE, GALLERY, PIPE, courseLevels } from './profiles.js';
+import { CORNICES, COURSE, GALLERY, PARAPETS, PIPE, courseLevels } from './profiles.js';
 
 // 20 bytes for each corner: position relative to the block (3 x i16, 1/256 m) | house, material << 12 (u16) | normal (octahedral, 2 x i8), piece, openness (u8)
 //                           | place in the relief picture (2 x u16) | seed of the field, axis and storey in it (u16) | metres along the house (u16, cm), for the surface textures
@@ -94,6 +94,16 @@ export function nearMesh(R, b, level, pieces) {
         const { dentils: D, brackets: B } = C, O = C.out * H, h = B.to - B.from, d = B.out - B.back, at = (o, up) => [(B.back + o * d) * O, y + (B.from + up * h) * H];
         row(D.every, (u) => body(u, D.width / 2, [[D.back * O, y + D.from * H], [D.out * O, y + D.from * H], [D.out * O, y + D.to * H]], MAT.trim, 190));
         row(B.every, (u) => body(u, B.width / 2, [at(0, 0), at(0.16, 0.02), at(0.24, 0.2), at(0.2, 0.42), at(0.5, 0.6), at(0.86, 0.62), at(1, 0.78), at(1, 1), at(0, 1)], MAT.trim, 170));   // a console: scroll at the foot, hollow, nose in front
+      }
+    }
+    if (house.parapet && kind === KIND.street && Math.abs(top - house.eave) < 0.35) {          // wall or balustrade above the cornice
+      const P = PARAPETS[house.parapet]; if (!P) throw new Error(`unknown parapet ${house.parapet}`);
+      const block = (y, h, out) => sweep([[0, 0], [1, 0], [1, 1], [-1, 1]], out, y, h, MAT.trim);
+      if (!P.open) block(top, P.height, P.out);
+      else {
+        block(top, P.foot, P.out); block(top + P.height - P.rail, P.rail, P.out);
+        if (level) sweep([[0, 0], [0, 1]], 1, top + P.foot, P.height - P.foot - P.rail, MAT.trim, 110);
+        else { row(P.every, (u) => body(u, 0.06, [[-0.05, top + P.foot], [0.05, top + P.foot], [0.09, top + P.foot + 0.2], [0.04, top + P.height - P.rail - 0.12], [0.06, top + P.height - P.rail], [-0.05, top + P.height - P.rail]], MAT.trim, 170)); row(P.post, (u) => body(u, 0.2, [[-0.15, top], [0.15, top], [0.15, top + P.height], [-0.15, top + P.height]], MAT.trim)); }
       }
     }
     if (kind !== KIND.yard) for (const y of courseLevels(house)) if (y > bottom + 0.3 && y < top - 0.5) sweep(level ? COURSE.simple : COURSE.points, COURSE.out, y - COURSE.height / 2, COURSE.height, MAT.trim);

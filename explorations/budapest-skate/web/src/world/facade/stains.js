@@ -2,9 +2,10 @@
 import { FULLSCREEN_VS } from '../../core/gl.js';
 import { COMMON } from '../../core/glsl.js';
 import { rng } from '../../core/math.js';
+import { TAGS } from './surfaces.js';
 
-const SIDE = 256;                                                  // texels of the noise; it repeats on all sides
-// R: soft blotches, G: ragged islands, B: upright streaks, A: small speckles.  Each has the mean 0.5, so a linear use of them never changes the mean colour of a wall.
+const SIDE = 512;                                                  // texels of the noise; it repeats on all sides
+// One read gives all that a wall needs.  R: soft differences of tone, G: ragged islands of two sizes, B: upright streaks, A: smaller islands (0.8 m).
 const NOISE_FS = `${COMMON}
 layout(location = 0) out vec4 o;
 float corner(vec2 i, vec2 period, float s) { return hash12(mod(i, period) + s); }
@@ -18,12 +19,11 @@ float layers(vec2 uv, vec2 period, int n, float gain, float s) {   // sum of oct
 float wide(float x, float k) { return saturate(0.5 + (x - 0.5) * k); }
 void main() {
   vec2 uv = gl_FragCoord.xy / ${SIDE}.0, bend = vec2(layers(uv, vec2(5.0), 3, 0.5, 71.0), layers(uv, vec2(5.0), 3, 0.5, 97.0)) - 0.5;
-  o = vec4(wide(layers(uv, vec2(4.0), 6, 0.55, 3.0), 2.4), wide(layers(uv + bend * 0.12, vec2(6.0), 6, 0.6, 11.0), 2.6),
-    wide(layers(uv, vec2(40.0, 2.0), 3, 0.6, 23.0), 2.2), wide(layers(uv, vec2(24.0), 4, 0.7, 41.0), 2.2));
+  float small = wide(layers(uv + bend.yx * 0.03, vec2(30.0), 4, 0.6, 41.0), 2.4);
+  o = vec4(wide(layers(uv, vec2(4.0), 7, 0.6, 3.0), 2.4), 0.55 * wide(layers(uv + bend * 0.12, vec2(6.0), 6, 0.6, 11.0), 2.6) + 0.45 * small, wide(layers(uv, vec2(96.0, 3.0), 2, 0.6, 23.0), 1.8), small);
 }`;
 
-// Tags: 4 x 8 cells of 256 x 128 texels.  Red: line, green: filling of the big ones.
-export const TAGS = { columns: 4, rows: 8, w: 256, h: 128 };
+// Tags.  Red: line, green: filling of the big ones.
 const LETTERS = 7;
 
 function handwriting(c, r, x0, y0, w, h) {                         // one tag: a line that swings up and down like quick letters, thinner where the hand is fast
