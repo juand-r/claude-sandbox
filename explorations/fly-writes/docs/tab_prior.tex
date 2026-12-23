@@ -1,0 +1,42 @@
+% Table of how earlier studies time input and readout; written by hand from docs/prior_timing.json
+% (one record per study, with file and line references); flyscope's routes and this report's come
+% from macros (prior_reach.py, analysis.py graph).
+\begin{table}[p]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{How this study and twelve earlier ones present a symbol and read out the next one.
+Bypass: the current symbol can reach the readout without crossing a connection. Can cross:
+otherwise, the most connections it can cross before the readout. Routes: paths from input to
+readout, real wiring first; those of flyscope and Fly as a language model were counted here
+(\texttt{prior\_reach.py}), the others and all results (on held-out data) are the studies'
+own. Frozen: strengths not trained. Records
+with file and line references: \texttt{docs/prior\_timing.json}.}
+\label{tab:prior}
+\begin{tabular}{@{}L{2.6cm}L{1.9cm}L{1.9cm}L{4.6cm}L{4.6cm}@{}}
+\toprule
+Study & Updates & Bypass, or can cross & Routes, real against control & Result \\
+\midrule
+\multicolumn{5}{@{}l}{The current symbol can reach the readout without crossing a connection} \\
+\addlinespace[2pt]
+FLM \citep{flm} & 1 & \multicolumn{2}{L{6.7cm}}{bypass: input added to every neuron} & rewired graph slightly better in all six fits \\
+FlyMind \citep{flymind} & 5 masked steps, one per block & \multicolumn{2}{L{6.7cm}}{bypass: residual stream around the graph} & real and shuffled within noise \\
+nanoFLY \citep{nanofly} & 2 & \multicolumn{2}{L{6.7cm}}{bypass: readout includes the input neurons} & real 0.05 nats per token better; one run each; frozen \\
+Fly Wordbrain \citep{flywordbrain} & 1 & \multicolumn{2}{L{6.7cm}}{bypass: readout includes the input neurons} & real 0.01 nats per token better, inside the author's margin for equivalence; frozen \\
+fly-hf \citep{flyhf} & 1 & \multicolumn{2}{L{6.7cm}}{bypass: readout includes the input neurons} & real 0.43 nats better on validation, 0.25 worse on training; one run each on 1,000 stories; frozen \\
+fly-connectome-lm \citep{flyconnectomelm} & 1 & \multicolumn{2}{L{6.7cm}}{bypass: readout includes the input neurons} & real 0.09 bits per character better in the matched pair; one run each \\
+FlyGPT \citep{flygpt} & 2 & \multicolumn{2}{L{6.7cm}}{bypass for 160 of the 512 readout neurons, which are input neurons} & no detectable difference in five paired seeds \\
+\addlinespace[4pt]
+\multicolumn{5}{@{}l}{No bypass, and at most two connections to cross} \\
+\addlinespace[2pt]
+This report & 3 & can cross 2 & descending neurons within two connections of the input: \DnFlyTwo{} against \DnDegTwo{} of 1,303 & \todo{fly against degree shuffle at step \Matched} \\
+flyscope \citep{flyscope} & 2 & can cross 1 & direct connections from the 128 input to the 384 readout cells: \FsRealEdges{} against \FsShufEdges{}; structural rank \FsRealRank{} against \FsShufRank{} & control better in 3 of 3 seeds (held-out loss 2.92 against 2.83) \\
+Fly as a language model \citep{flyasalm} & 1 & can cross 1 & direct connections from the 192 input to the 256 readout neurons, both drawn at random: \AsRealEdgesLo{} to \AsRealEdgesHi{} against \AsShufEdgesLo{} to \AsShufEdgesHi{} over six seeds & real better in 6 of 6 seeds, by a median of 0.66 nats per token \\
+\addlinespace[4pt]
+\multicolumn{5}{@{}l}{No bypass, and enough updates to cross the paths} \\
+\addlinespace[2pt]
+\citet{cho2026} & 4 (language); 64 per problem (addition) & can cross 3 (language) & mean distance from the token inputs to the outputs: 1.51 against 1.51 & real better: 92.8\% against 67.9\% of held-out sums, 61.6\% against 44.2\% on the language test \\
+fly-arithmetic \citep{flyarithmetic} & 45 per problem, input on for 30 & can cross 9 or more & readout neurons one connection from the input: 473 against all 1,656 & random graph better: 98\% against 48\% of held-out sums; frozen \\
+fly-distill \citep{flydistill} & 8 & can cross 7 or 8 & mean distance from the sensory neurons to the outputs: 3.4 (30 of 46 reachable) against 2.0 (shuffle) and 1.1 (random graph) & fly and shuffle not distinguishable; random graph far better (3.52 against 3.96 bits per byte); frozen \\
+\bottomrule
+\end{tabular}
+\end{table}

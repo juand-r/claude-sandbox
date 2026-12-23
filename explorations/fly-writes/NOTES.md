@@ -468,3 +468,31 @@ run before the main experiment for by_hand.sh after's copy to be complete (appen
 stop_grid.sh named). Totals for this fact-check: 26 findings (learned 11, ablation 6, edits 9);
 confirmed 21, refuted 4 (two optional fixes adopted anyway), uncertain 1. One was a real bug in
 an analysis (readout padding), now fixed and rerun.
+
+23:26 Timing across earlier studies (workflow wf_00285804-1f8 done; docs/prior_timing.json).
+12 records, one reader each, every field checked by a second reader: 173 of 193 fields
+confirmed; the 20 corrections touch no cell of the new table (cho2026's 20-rewire ensemble
+reuses its factorial runs; FlyGPT's overlap neurons also keep a leaky memory; fly-hf's control
+interface is undocumented). Checked myself in the clones: flyscope scripts/language/model.py
+20-24 (2 updates, input only on 128 cells, readout only the 384 others); flyasalm ar_model.py
+224-271 (1 update, code added before W) and 127-133 (initial weights scaled by the old target's
+fan-in, then targets permuted); story_pilot.py loads the real graph, so the replication's control
+is that permutation, not connectome.shuffled_graph; both graph checksums match the studies' own.
+New counts (prior_reach.py), routes through one connection from input to readout:
+  flyscope real 2,854 edges, 359 of 384 readout cells reached, structural rank 82 of 128;
+           row shuffle 5,082, 382, rank 128 (exact matching; shuffle rebuilt with seed 71).
+  flyasalm six seeds: real 1,683-2,125 edges, shuffle 1,626-2,010 (real 1-10% more in every
+           seed); readout reached 242-254 vs 245-253; rank 182-191 vs 184-192. Its recorded port
+           lists match the rebuilt ones, both conditions, all seeds.
+Discussion sec:earlier written with table tab:prior. Pattern (a hypothesis, six studies): without
+a bypass, where the control gave the input more or shorter routes, the control won or tied (this
+one, flyscope, fly-arithmetic, fly-distill); where routes were about equal, the real wiring won
+(Cho et al., flyasalm). It does not explain why the real wiring won in those two. fly-distill's
+author proposed the same account ("broad, short-path mixing", PAPER.md:188).
+Edits finding 0 closed: the introduction's tally now gives each lead's size and caveat; checked
+in the clones: flyasalm 6/6, median .6587, exactly 1,000 updates; flywordbrain +0.0100
+[+0.0026, +0.0175] inside +-0.10; nanoFLY 1.979 vs 1.933, one run each; fly-hf val 4.27 vs 3.84,
+train 0.77 vs 1.02, 1,000 stories.
+Degree shuffle at step 1,000, held-out bits per character (fly in brackets): stories 2.612
+(3.165), sums 2.667 (2.807), code 0.897 (1.485), puzzles 1.205 (2.134); sums exact 4.7% (1.2%),
+puzzles 18.0% (7.4%).

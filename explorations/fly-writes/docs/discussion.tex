@@ -7,8 +7,81 @@
 \todo{interpretation, after the matched comparisons and the layered control}
 
 \subsection{How this fits with earlier work}
+\label{sec:earlier}
 
-\todo{relate to Cho et al., FlyGPT, fly-arithmetic, fly-distill once the results are in}
+Section~\ref{sec:distance} gave one reason why the degree-preserving shuffle could learn faster
+than the fly wiring. With three ticks per character, the latest character can reach only the
+outputs within two synapses of the input before the readout looks, and the fly wiring has
+\DnFlyTwo{} such outputs where the shuffle has \DnDegTwo{}. If this matters here, it should
+matter in the earlier studies too. It predicts nothing where the current symbol reaches the
+readout without crossing any connection. Where the symbol has few connections to cross, it
+predicts that the real wiring loses if the control gives the input more routes to the readout.
+
+To check, I had the code of twelve earlier studies read, at the commits cited, for four
+facts: how many updates the network makes per symbol, where the symbol enters, which units the
+readout reads, and whether the symbol can reach the readout without crossing a connection. A
+second reader checked each record against the code and corrected it where needed. For two
+studies I also counted the routes from input to readout, from their published graphs and with
+their own code for the control (\texttt{prior\_reach.py}). Table~\ref{tab:prior} lists the
+results.
+
+\input{tab_prior}
+
+In seven of the twelve studies the symbol can reach the readout without crossing a connection.
+In four, the readout includes the input neurons
+\citep{nanofly,flywordbrain,flyhf,flyconnectomelm}; in one, the input is added to every neuron
+\citep{flm}; in one, a residual stream carries it around the graph \citep{flymind}; and in
+FlyGPT, 160 of the 512 readout neurons are input neurons \citep{flygpt}. Here the timing
+account predicts nothing, and these studies found ties or small differences in either
+direction.
+
+Three studies, this one included, have no such route and give the symbol at most two
+connections to cross. In flyscope it can cross one: two updates per token, input only on 128
+input cells, readout only from 384 other cells \citep{flyscope}. Its real graph has
+\FsRealEdges{} direct connections from input to readout cells and its row shuffle has
+\FsShufEdges{}. Put another way, the readout can see at most \FsRealRank{} independent
+combinations of the input cells' states after one step in the real graph, against all
+\FsShufRank{} in the shuffle. The shuffle won in all three seeds. In Fly as a language model the
+symbol can also cross one connection, but its 192 input and 256 readout neurons are drawn at
+random, and its shuffle keeps every neuron's numbers of inputs and outputs. The two graphs then
+offer about the same number of direct routes: in each of its six seeds the real graph has
+\AsMoreLo{} to \AsMoreHi\% more. The real wiring won by a large margin \citep{flyasalm}.
+
+In the other three studies the network has enough updates for the symbol to cross the paths.
+In the language task of \citet{cho2026} it can cross three connections, and the average
+distance from the token inputs to the outputs is 1.51 connections in both the real and the
+rewired graphs, because both ends are placed at random; in their addition task the input is
+held for 64 updates. The real wiring won both. fly-arithmetic holds each problem for 30 updates,
+and fly-distill makes eight updates per byte. In both, the control brings the input much closer
+to the readout. In fly-arithmetic, 473 of the 1,656 readout neurons are one connection from the
+input in the fly graph and all of them are in the random graph \citep{flyarithmetic}. In
+fly-distill the outputs are on average 3.4 connections from the sensory neurons in the fly, with
+only 30 of the 46 reachable, against 2.0 in a degree-preserving shuffle and 1.1 in a random
+graph \citep{flydistill}. The random graphs won by large margins; fly-distill's fly and shuffle
+could not be told apart. Both studies kept the connection strengths frozen.
+
+Read together, the records fit one pattern. In every study without a bypass where the control
+gave the input more or shorter routes to the readout, the control won or tied: this one,
+flyscope, fly-arithmetic and fly-distill. In the two where the routes were about equal, the real
+wiring won. The pattern covers two kinds of cost. With few updates per symbol, fewer routes
+limit what the latest symbol can do before its answer is read. In the two frozen networks, time
+is not short, and the cost of distance is presumably that a signal weakens and mixes at every
+connection it crosses, which frozen strengths cannot correct. That second reason is my guess;
+neither study tested it. The author of fly-distill proposed a similar account, that a byte-level
+model needs ``broad, short-path mixing from input sites to readout sites''.
+
+This pattern rests on six studies that differ in data, size, training budget, what is trained
+and how the control is built, so it is a hypothesis, not a finding. It also explains less than
+it seems to. It says why the real wiring did not lose in \citet{cho2026} and Fly as a language
+model, not why it won. And in Fly as a language model the shuffle changed more than the wiring:
+each moved connection kept an initial strength scaled for its old target, so at the start a
+neuron's total input grows with its number of inputs in the shuffle, while in the real wiring it
+is the same for every neuron (\texttt{flyrl/ar\_model.py}, lines 127 to 133). Whether that
+accounts for the gap is untested.
+
+The direct test of the distance account in this report is the layered shuffle
+(Section~\ref{sec:layered}). It keeps every neuron's distance from the input and changes who
+connects to whom. None of the earlier studies used such a control.
 
 \subsection{Limitations}
 

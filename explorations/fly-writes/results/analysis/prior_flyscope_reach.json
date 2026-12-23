@@ -1,0 +1,20 @@
+{
+ "study": "flyscope",
+ "commit": "f4bee1f",
+ "inputs": 128,
+ "outputs": 384,
+ "real": {
+  "edges": 2854,
+  "outputs_reached": 359,
+  "inputs_per_output_mean": 7.432291507720947,
+  "inputs_per_output_median": 5.0,
+  "structural_rank": 82
+ },
+ "control": {
+  "edges": 5082,
+  "outputs_reached": 382,
+  "inputs_per_output_mean": 13.234375,
+  "inputs_per_output_median": 13.0,
+  "structural_rank": 128
+ }
+}

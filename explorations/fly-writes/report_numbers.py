@@ -153,6 +153,22 @@ for d, D in list(DOM.items()) + [("story_uncut", "StoryUncut")]:
     put(f"Share{D}", f"${sh[d]['share']:.2f}$" if sh and d in sh else None)
     put(f"ShareCI{D}", f"${sh[d]['lo']:.2f}$ to ${sh[d]['hi']:.2f}$" if sh and d in sh else None)
 
+# routes from flyscope's input cells to its readout cells, real mask and row shuffle (prior_reach.py)
+fs = ja("prior_flyscope_reach")
+for g, G in [("real", "Real"), ("control", "Shuf")]:
+    put(f"Fs{G}Edges", f"{fs[g]['edges']:,}" if fs else None)
+    put(f"Fs{G}Reached", f"{fs[g]['outputs_reached']}" if fs else None)
+    put(f"Fs{G}Rank", f"{fs[g]['structural_rank']}" if fs else None)
+# the same for Fly as a language model, one count per seed: ranges over its six seeds
+fa = ja("prior_flyasalm_reach")
+for g, G in [("real", "Real"), ("control", "Shuf")]:
+    e = [s[g]["edges"] for s in fa["seeds"].values()] if fa else None
+    put(f"As{G}EdgesLo", f"{min(e):,}" if fa else None)
+    put(f"As{G}EdgesHi", f"{max(e):,}" if fa else None)
+more = [s["real"]["edges"] / s["control"]["edges"] - 1 for s in fa["seeds"].values()] if fa else None
+put("AsMoreLo", f"{100 * min(more):.0f}" if fa else None)
+put("AsMoreHi", f"{100 * max(more):.0f}" if fa else None)
+
 # how far training moved the strengths
 for name, tag in [(f"fly_{M}", "FlyM"), (f"degree_{M}", "DegM"), (f"layered_{M}", "LayM"), (f"fly_{FS}", "FlyF")]:
     st = ja(f"strengths_{name}")

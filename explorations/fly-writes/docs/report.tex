@@ -7,6 +7,8 @@
 \usepackage{amsmath}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \usepackage{xcolor}
 \usepackage{enumitem}
 \usepackage[hidelinks]{hyperref}
@@ -75,17 +77,22 @@ decision rule fixed in advance. It found no wiring effect (final validation loss
 against 1.613 nats per character). A GRU with as many parameters reached a lower best
 validation loss (1.522 against 1.587), but then overfitted and ended worse than the fly
 network. Among the other reports on text, four found no advantage or a disadvantage for the
-real wiring \citep{flm,flymind,flyscope,flydistill}, one found mixed results
-\citep{flyconnectomelm}, and four found small advantages
-\citep{flyasalm,nanofly,flywordbrain,flyhf}, three of them with the connectome frozen. The
-studies on both sides are small. Each uses between one and six runs per condition; two of
+real wiring \citep{flm,flymind,flyscope,flydistill} and one found mixed results
+\citep{flyconnectomelm}. Four found the real wiring ahead, by very different margins. In one
+the lead was large: a median of 0.66 nats per token, in each of six seeds \citep{flyasalm}. The
+other three kept the connectome frozen and found small or uncertain leads: 0.05 nats per token
+from one run per condition \citep{nanofly}; 0.01 nats, inside the author's own margin for
+calling the two equivalent \citep{flywordbrain}; and 0.43 nats on validation for a model
+trained on 1,000 stories that fitted its training text worse than the shuffle did
+\citep{flyhf}. The studies on both sides are small. Each uses between one and six runs per condition; two of
 them, one on each side, trained for only 1,000 updates \citep{flyasalm,flyscope}; and several
 compare against a single shuffled graph. \texttt{docs/prior\_art.md} gives each study's
 limits. In a readout-only arithmetic
 study with olfactory input, the author attributes the random graph's large advantage to
 shorter paths from input to readout \citep{flyarithmetic}; a study on the larval connectome
 measured that its random graph reached the outputs in about 1.1 steps against 3.4 for the
-real wiring \citep{flydistill}. Two methodological papers bear on the design:
+real wiring \citep{flydistill}. Section~\ref{sec:earlier} compares how all these studies time
+their input and readout. Two methodological papers bear on the design:
 \citet{bertamini2026} show that the usual rewiring control mixes the wiring with the placement
 of the weights, and \citet{liu2026} show that how the remaining free parameters are tuned
 can reverse a verdict.

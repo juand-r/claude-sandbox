@@ -1,0 +1,104 @@
+{
+ "study": "flyasalm",
+ "commit": "8787647",
+ "inputs": 192,
+ "outputs": 256,
+ "seeds": {
+  "1": {
+   "real": {
+    "edges": 1857,
+    "outputs_reached": 246,
+    "inputs_per_output_mean": 7.25390625,
+    "inputs_per_output_median": 7.0,
+    "structural_rank": 190
+   },
+   "control": {
+    "edges": 1840,
+    "outputs_reached": 248,
+    "inputs_per_output_mean": 7.1875,
+    "inputs_per_output_median": 6.0,
+    "structural_rank": 190
+   }
+  },
+  "2": {
+   "real": {
+    "edges": 1683,
+    "outputs_reached": 242,
+    "inputs_per_output_mean": 6.57421875,
+    "inputs_per_output_median": 6.0,
+    "structural_rank": 187
+   },
+   "control": {
+    "edges": 1631,
+    "outputs_reached": 245,
+    "inputs_per_output_mean": 6.37109375,
+    "inputs_per_output_median": 6.0,
+    "structural_rank": 187
+   }
+  },
+  "3": {
+   "real": {
+    "edges": 1964,
+    "outputs_reached": 253,
+    "inputs_per_output_mean": 7.671875,
+    "inputs_per_output_median": 6.0,
+    "structural_rank": 182
+   },
+   "control": {
+    "edges": 1788,
+    "outputs_reached": 246,
+    "inputs_per_output_mean": 6.984375,
+    "inputs_per_output_median": 6.0,
+    "structural_rank": 184
+   }
+  },
+  "4": {
+   "real": {
+    "edges": 1744,
+    "outputs_reached": 251,
+    "inputs_per_output_mean": 6.8125,
+    "inputs_per_output_median": 6.0,
+    "structural_rank": 187
+   },
+   "control": {
+    "edges": 1696,
+    "outputs_reached": 248,
+    "inputs_per_output_mean": 6.625,
+    "inputs_per_output_median": 6.0,
+    "structural_rank": 190
+   }
+  },
+  "5": {
+   "real": {
+    "edges": 2125,
+    "outputs_reached": 254,
+    "inputs_per_output_mean": 8.30078125,
+    "inputs_per_output_median": 6.0,
+    "structural_rank": 191
+   },
+   "control": {
+    "edges": 2010,
+    "outputs_reached": 253,
+    "inputs_per_output_mean": 7.8515625,
+    "inputs_per_output_median": 7.0,
+    "structural_rank": 192
+   }
+  },
+  "6": {
+   "real": {
+    "edges": 1739,
+    "outputs_reached": 246,
+    "inputs_per_output_mean": 6.79296875,
+    "inputs_per_output_median": 6.0,
+    "structural_rank": 190
+   },
+   "control": {
+    "edges": 1626,
+    "outputs_reached": 245,
+    "inputs_per_output_mean": 6.3515625,
+    "inputs_per_output_median": 6.0,
+    "structural_rank": 184
+   }
+  }
+ }
+}

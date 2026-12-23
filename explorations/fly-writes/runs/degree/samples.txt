@@ -1,0 +1,60 @@
+
+==================== step 1000, 2.56M characters
+58+93='115'  (want 151)
+84+55='110'  (want 139)
+8+68='110'  (want 76)
+649+718='110'  (want 1367)
+78+95='110'  (want 173)
+83+38='110'  (want 121)
+84-39='12'  (want 45)
+54+88='110'  (want 142)
+39-38='12'  (want 1)
+11*9='10'  (want 99)
+37+82='110'  (want 119)
+37+44='110'  (want 81)
+No daxs are tep. Wes is a dax. Is Wes tep? 'Yes'  (want No)
+Vic is taller than Cal. Cal is taller than Gus. Who is shortest? 'Ben'  (want Gus)
+No gars are dax. Uma is a gar. Is Uma dax? 'Unknown'  (want No)
+Zoe is taller than Wes. Dan is taller than Zoe. Who is tallest? 'Bob'  (want Dan)
+Ola is heavier than Max. Fay is heavier than Ola. Who is lightest? 'Ben'  (want Max)
+Bob is older than Max. Max is older than Uma. Who is youngest? 'Ben'  (want Uma)
+All wugs are lun. Dan is a nork. Is Dan lun? 'Yes'  (want Unknown)
+All gars are blick. Gus is a gar. Is Gus blick? 'Yes'  (want Yes)
+Fay is faster than Dan. Bob is faster than Fay. Who is fastest? 'Ben'  (want Bob)
+No luns are fip. Eve is a lun. Is Eve fip? 'Yes'  (want No)
+Dan is taller than Ray. Ray is taller than Fay. Who is shortest? 'Ben'  (want Fay)
+No wugs are gar. Bob is a dax. Is Bob gar? 'Yes'  (want Unknown)
+# take a, add 4
+def f(a, b):
+    return c
+   [reference]
+    return a + 4
+# add 7 to every number in xs
+def f(xs):
+    return c
+   [reference]
+    return [x + 7 for x in xs]
+# take b, multiply by b, then multiply by 5
+def f(a, b):
+    return c
+   [reference]
+    return (b * b) * 5
+# take b, multiply by 6, then multiply by 4
+def f(a, b):
+    return c
+   [reference]
+    return (b * 6) * 4
+Once upon a time tract are friend and frounnyed the lidendsed thened toy lived the numpre in the cutriend they scomed then, subtract 7
+def f(a, b):
+    return c
+---
+Tom and his doge priendss. He was older than Ben. Ben is a big worle lims flilled to therester fround sared to day. The mall wings are broknown. Ben is very number than Max. It wanted to jown and a nork. Bob in xs less older think wor revers very share brork? to jolleppy nork. It want the number frean in then reed the treed to faster.
+Ben is faster ther ther than Hal. Bob is a nork? Ned
+Tis a norks wan ther frie
+---
+The little girl was sad becausen the treed was a liked to devereendse cared of the herrownly. He was friends.
+But in a * 2) * 5
+---
+One day, a bird to blick? Yes
+No is levery. They wug? Yen
+---
