@@ -18,7 +18,7 @@ from shapely.geometry import Polygon
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit.kit import export  # noqa: E402
-from shared_5 import calmer_light, floor, sign, wall  # noqa: E402
+from shared_5 import floor, save_weight, sign, wall  # noqa: E402
 
 E, N, FRONT, GROUND = 979.49, -1561.84, 81.8, 107.7
 R = 3.45                                                # radius of the eight legs
@@ -178,6 +178,6 @@ if __name__ == "__main__":
     c, s = math.cos(math.radians(TURN)), math.sin(math.radians(TURN))
     hole = [(-50.6 + c * x - s * y, -48.1 + s * x + c * y) for x, y in ((-7.1, -1.0), (7.1, -1.0), (7.1, 9.9), (-7.1, 9.9))]
     around = [(-50.6 + c * x - s * y, -48.1 + s * x + c * y) for x, y in ((-15.5, -9.5), (15.5, -9.5), (15.5, 11.5), (-15.5, 11.5))]
-    calmer_light()
+    save_weight()
     export("metro4_gellert", build, E, N, FRONT, GROUND, replaces=["w114812517"], cut=[disc, hole], pads=[([(-3, -14.5), (3, -14.5), (3, -11.9), (-3, -11.9)], STREET), (around, PAVEMENT)],
            info={"name": "Szent Gellért tér, Forrásház és metróbejárat", "name_en": "Szent Gellért tér: spring pavilion and metro entrance", "year": "2003, 2014", "architect": "Sporaarchitects (metro)"})

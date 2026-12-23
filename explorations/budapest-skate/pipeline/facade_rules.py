@@ -19,6 +19,7 @@ import zlib
 from dataclasses import dataclass, field
 
 import numpy as np
+import shapely
 
 import common
 import packlib as P
@@ -280,6 +281,7 @@ def sites(buildings, walls, shops):
 PLAUSIBLE = (0.76, 1.30)
 PLAUSIBLE_OF = {"panel": (0.93, 1.09), "slab60": (0.88, 1.18), "new_res": (0.88, 1.18), "industrial_shed": (0.55, 1.45), "box": (0.5, 1.4), "shed": (0.5, 1.9),
                 "villa": (0.66, 1.30)}                              # the upper floor of a villa often stands half in the roof
+LOWEST_STOREY = 2.0                                                 # m, of a house with more than one
 FLAT_ROOFS = {"modern30", "slab60", "panel", "new_res", "new_office", "industrial_shed", "box"}      # their "frieze" is a parapet of fixed height
 OLD = {"eclectic", "secession", "baroque", "palace"}
 WIDE = 4.0                                                          # m, cell of a piece for which a house can be too narrow
@@ -309,7 +311,7 @@ def storeys(name, style, zone, shops, eave, levels, cornice, dice):
     usual = lambda n: style.get("storey_by_levels", {}).get(str(n), style["storey"]["mean"])
     split = lambda n: ground_share(name, style, zone, n, shops)
     height = lambda n: (eave - cornice) / (n - 1 + split(n) + frieze)
-    good = lambda n: lo * usual(n) <= height(n) <= hi * usual(n)
+    good = lambda n: lo * usual(n) <= height(n) <= hi * usual(n) and (n == 1 or height(n) >= LOWEST_STOREY)
     if not good(levels):
         near = [n for n in range(max(1, levels - 3), levels + 4) if good(n)]
         levels = min(near, key=lambda n: (abs(n - levels), abs(math.log(height(n) / usual(n))))) if near else min(range(1, 60), key=lambda n: abs(math.log(height(n) / usual(n))))
@@ -336,11 +338,16 @@ def house_type(style, zone, year, front, dice):
     return pick([[t, t["weight"][zone]] for t in types], dice("type"))
 
 
+def in_steps(v, unit):
+    """v as the table holds it, so that the game divides the wall in the same way."""
+    return int(v / unit + 0.5) * unit
+
+
 def axes(front, bay, pier):
     """Number of window axes and the room for them, as layout.js finds them."""
     if not front or front < SHORTEST or bay <= 0:
         return 0, 0.0
-    pier = round(min(pier, front * PIER_SHARE) / PIER_UNIT) * PIER_UNIT
+    pier = in_steps(min(pier, front * PIER_SHARE), PIER_UNIT)
     room = front - 2 * pier
     n = int(room / bay + 0.5)
     if n > 0 and room / n < bay * 0.72:
@@ -355,8 +362,8 @@ def bay_for(front, pier, wish, narrowest, odd):
     if n < 1:
         return wish
     fit = [m for m in range(max(1, n - 2), n + 3) if room / m >= narrowest * 0.97 and 0.84 <= room / m / wish <= 1.2]
-    if not fit:
-        return wish
+    if not fit:                                                     # rather too few and wide than narrower than their pieces
+        return room / min(n, max(1, int(room / (narrowest * 0.97))))
     even_out = lambda m: abs(math.log(room / m / wish)) + (0.09 if odd and m % 2 == 0 and m > 2 else 0.0)
     return room / min(fit, key=even_out)
 
@@ -369,17 +376,16 @@ def balcony_share(bal, place):
 
 
 def balcony_axes(place, share, n):
-    """How many of n axes have a balcony, and whether they stand in the middle or grow from the ends."""
-    want = max(1, round(share * n))
-    if place == "middle axis":                                      # layout.js keeps them symmetrical: odd with odd, even with even
-        return min(n, want if (n - want) % 2 == 0 else 2 if want == 1 else want - 1), True
-    if place == "middle and ends":
-        return min(n, max(3, want | 1) if n % 2 else max(2, want & ~1)), False
-    if place == "all":
-        return min(n, want), True
-    if place in ("ends", "in pairs, every third and fourth axis"):
-        return min(n, max(2, 2 * round(want / 2))), False
-    raise ValueError(f"unknown place of balconies: {place}")
+    """How many of n axes have a balcony, and whether they stand in the middle or grow from the ends.  layout.js keeps them symmetrical: an odd number if there is an
+    odd number of axes, else an even one."""
+    if place not in ("middle axis", "middle and ends", "all", "ends", "in pairs, every third and fourth axis"):
+        raise ValueError(f"unknown place of balconies: {place}")
+    want, middle = max(1, round(share * n)), place in ("middle axis", "all") or n <= 3
+    if not middle:
+        want = max(want, 3 if n % 2 else 2)                         # one at each end, and one in the middle if the axes are odd
+    if (n - want) % 2:
+        want += 1 if want == 1 or place == "all" else -1
+    return min(n, want), middle
 
 
 def balcony_floors(shares, levels, dice):
@@ -473,11 +479,11 @@ def shape(b, site, orders):
     narrowest = max([R.need(p) for p in used] + [STRETCH[0] * max(cells)])
     gate = orders.get("gate_place") or dice.pick("gate place", ground["gate_place"])
     quoins = orders.get("quoins", dice.pick("quoins", style["quoins"]))
-    pier = dice.normal("pier", style["end_pier"]["mean"], style["end_pier"]["sd"], QUOIN_WIDTH if quoins else 0.06, 2.4)
+    pier = in_steps(dice.normal("pier", style["end_pier"]["mean"], style["end_pier"]["sd"], QUOIN_WIDTH if quoins else 0.06, 2.4), PIER_UNIT)
     if b.get("mast"):
         bay = 0.0                                                   # chimneys, masts, water towers: no windows
     else:
-        bay = min(TALLEST, bay_for(site.front, pier, sum(cells) / len(cells) * dice.normal("bay", 1.02, 0.05, 0.92, 1.14), narrowest, gate.startswith("middle")))
+        bay = in_steps(min(TALLEST, bay_for(site.front, pier, sum(cells) / len(cells) * dice.normal("bay", 1.02, 0.05, 0.92, 1.14), narrowest, gate.startswith("middle"))), UNIT)
     n, _ = axes(site.front, bay, pier)
 
     # ---- too tall for its piece: the rest of the wall stays plain ----
@@ -712,6 +718,11 @@ def fronts(buildings, all_sites=None):
         night(b, f, Dice(b["id"]))
         f["known"] = bool(o)
     return out
+
+
+def distant_site(b):
+    """For the buildings outside of the core, which are only seen as boxes from afar: what matters are the colours."""
+    return Site(zone="outer", front=float(np.hypot(*np.diff(shapely.get_coordinates(shapely.get_exterior_ring(b["poly"])), axis=0).T).max()), shops=0, twin=b["id"], paint=b["id"])
 
 
 def invented_site(b, k, n):

@@ -20,7 +20,7 @@ from shapely.geometry import LineString, Polygon
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit.kit import export, rect  # noqa: E402
-from shared_5 import arched, bent, calmer_light, floor, lamp_post, rock_sheet, sign, wall  # noqa: E402
+from shared_5 import arched, bent, floor, lamp_post, rock_sheet, save_weight, sign, wall  # noqa: E402
 
 E, N, FRONT, GROUND = 901.95, -1442.51, 170.0, 118.2
 MOUTH, TURN = (-0.4, -0.4), 30.0                        # middle of the cave mouth and its direction
@@ -241,13 +241,15 @@ def king(k):
     """St Stephen before his horse, both of one block of stone, on a pedestal of half-round pillars (photograph 08)."""
     with k.at(*STATUE, TERRACE, yaw=-55):
         with k.use("travertine"):
-            for i in range(5):
-                k.lathe([(0.3, 0), (0.3, 1.95)], (12, 7, 5)[k.lod], -0.96 + 0.48 * i, -0.38); k.lathe([(0.3, 0), (0.3, 1.95)], (12, 7, 5)[k.lod], -0.96 + 0.48 * i, 0.38)
+            with k.nocollide():
+                for i in range(5):
+                    for y in (-0.38, 0.38):
+                        k.lathe([(0.3, 0), (0.3, 1.95)], (10, 7, 5)[k.lod], -0.96 + 0.48 * i, y)
             k.box(2.3, 0.9, 1.95)
             k.box(2.75, 1.5, 0.28, 0, 0, 1.95, bottom=True)
         with k.use("dark"):
             sign(k, "SZENT ISTVÁN KIRÁLY", 0.17, 0.02, -0.1, 2.0, -0.755)
-        with k.use("statue"), k.at(0, 0, 2.23):
+        with k.use("statue"), k.at(0, 0, 2.23), k.nocollide():
             k.blobs([("cap", -0.35, 0.18, 1.45, 0.95, 0.18, 1.5, 0.5, 0.52), (0.95, 0.18, 1.0, 0.42, 0.42, 0.95), (-0.35, 0.18, 0.75, 0.55, 0.36, 0.85), (0.35, 0.18, 0.6, 0.75, 0.36, 0.7),     # covered body
                      ("cap", -0.72, 0.15, 1.6, -0.95, 0.12, 2.75, 0.42, 0.26), ("cap", -0.98, 0.05, 2.95, -1.02, -0.02, 2.2, 0.24, 0.15), (-0.95, 0.12, 3.1, 0.17, 0.2, 0.22),                 # neck, head bent down
                      ("cap", -1.03, 0.02, 3.2, -1.03, 0.02, 3.45, 0.07, 0.03), ("cap", -0.85, 0.14, 3.2, -0.85, 0.14, 3.45, 0.07, 0.03),
@@ -372,7 +374,7 @@ if __name__ == "__main__":
     foot = [(x, y) for x, y, _ in FOOT]
     hill = [(-26.4, 75.0), (-34.5, 69.6), (-20.4, 43.4), (-12.6, 42.2), (-12.9, 45.5), (-18.0, 46.5), (-30.5, 68.0), (-24.8, 71.0)]       # behind the convent the slope is cut away to below its roof
     river = [(-5.2, 51.0), (-2.6, 52.2), (-7.0, 60.5), (-14.6, 70.6), (-17.0, 69.0), (-10.2, 56.9), (-9.1, 57.5)]                          # narrow terrace before it
-    calmer_light()
+    save_weight()
     export("cave_church", build, E, N, FRONT, GROUND, replaces=["w463920374", "w463920375"], cut=[COURT, foot, CONVENT],
            pads=[(COURT, -0.15), (hill, 6.0), (river, -2.3), ([(STATUE[0] + (R + 0.3) * math.cos(t), STATUE[1] + (R + 0.3) * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 17)[:-1]], TERRACE - 0.1)],
            info={"name": "Sziklatemplom", "name_en": "Gellért Hill Cave Church", "year": "1931", "architect": "Kálmán Lux, Károly Weichinger"}, solid_level=0)

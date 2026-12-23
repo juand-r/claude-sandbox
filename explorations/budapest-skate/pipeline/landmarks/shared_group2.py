@@ -22,7 +22,7 @@ THIN = 0.36                                                        # bars up to 
 BELOW = 0.07                                                       # the body of the deck ends this much under the line of the road
 
 
-def coarse_light(shortest=7.0, always=18.0, tolerance=0.22, rounds=1):
+def coarse_light(shortest=8.0, always=20.0, tolerance=0.3, rounds=1):
     """Export splits every edge over 1 m where the light changes. A bridge has thousands of thin bars whose light changes all along: the Chain Bridge grew from 95 000 to
     381 000 triangles. This run splits only edges over `shortest` metres, in fewer rounds, and stores the light in LIGHT_STEPS steps: the noise of the baking is coarser than
     that, and it does not compress. (The kit has no parameter for either; report of group 2.)"""
@@ -83,11 +83,17 @@ def halved(x):
 
 
 def calm(k, step=0.25):
-    """Last call of a build: rounds the texture coordinates of materials without a pattern. They only place faint noise there, and at full precision they are a fifth of the file."""
-    for i, m in enumerate(k.m):
+    """Last call of a build. Rounds the texture coordinates of materials without a pattern: they only place faint noise there, and at full precision they are a fifth of the file.
+    Gives a normal to the few corners of reduced statues and birds that have none (their faces cancel each other)."""
+    start = 0
+    for i, (v, n, f, m) in enumerate(zip(k.v, k.n, k.f, k.m)):
         p = k.palette[m[0]]
         if p["pattern"] == _kit.PATTERNS.index("none") and _kit.KINDS[p["kind"]] != "window":
             k.uv[i] = np.round(np.asarray(k.uv[i], float) / step) * step
+        for c in np.flatnonzero(np.linalg.norm(n, axis=1) < 0.5):
+            fn = [np.cross(v[b] - v[a], v[d] - v[a]) for a, b, d in f[(f == c + start).any(1)] - start]
+            n[c] = _unit(max(fn, key=np.linalg.norm)[None])[0]
+        start += len(v)
 
 
 def beside(line, path, step=12.0):
@@ -163,8 +169,8 @@ def bar(k, x, y, z, w, h, mats=None, caps=True, across=()):
 SIDES = ((-1, -1), (1, -1), (1, 1), (-1, 1))
 
 
-def bars(k, A, B, w, h=None, up=(0, 0, 1), sides=(0, 1, 2, 3), caps=False):
-    """Many square bars at once: w across, h along `up`. sides: 0 below, 1 right, 2 top, 3 left (seen from A to B)."""
+def bars(k, A, B, w, h=None, up=(0, 0, 1), sides=(0, 1, 2, 3), caps=False, soft=False):
+    """Many square bars at once: w across, h along `up`. sides: 0 below, 1 right, 2 top, 3 left (seen from A to B). soft: share the corners although the bar is thick."""
     A, B = np.asarray(A, float).reshape(-1, 3), np.asarray(B, float).reshape(-1, 3)
     h = h or w
     d = B - A
@@ -179,7 +185,7 @@ def bars(k, A, B, w, h=None, up=(0, 0, 1), sides=(0, 1, 2, 3), caps=False):
     s = _unit(s)
     t = np.cross(s, d)
     c = [A + s * (a * w / 2) + t * (b * h / 2) for a, b in SIDES]
-    if tuple(sides) == (0, 1, 2, 3) and _plain(k, max(w, h)):
+    if tuple(sides) == (0, 1, 2, 3) and _plain(k, 0 if soft else max(w, h)):
         near = np.stack(c, 1)
         nr = _unit(np.stack([s * a + t * b for a, b in SIDES], 1))
         uv = np.zeros((len(L), 8, 2))

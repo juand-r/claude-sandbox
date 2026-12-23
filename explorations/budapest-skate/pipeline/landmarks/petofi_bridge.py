@@ -116,7 +116,7 @@ def deck(k, a, b, depth=0.75):
     with k.use("steel"):
         for f in (-1, 1):
             bar(k, x, f * (HALF - 0.12), z - 0.42, 0.24, 0.6)
-            slab_fence(k, np.column_stack([x, 0 * x + f * (HALF - 0.12), z + 0.18]), 1.05, 2.0, "steel", "fence", 0.15, 0.13)
+            slab_fence(k, np.column_stack([x, 0 * x + f * (HALF - 0.12), z + 0.18]), 1.05, 2.5, "steel", "fence", 0.15, 0.13)
 
 
 def block(k, s0, f, inward):
@@ -181,7 +181,7 @@ def build(k):
                         wall_to_ground(k, path, road.z(np.array([v[0] for v in path])) + FOOTWAY, PLACE)
                     if abs(p[1] - q[1]) < 0.1:
                         xs = np.array(sorted(v[0] for v in path))
-                        slab_fence(k, np.column_stack([xs, 0 * xs + math.copysign(HALF - 0.12, p[1]), road.z(xs) + 0.14]), 1.05, 2.0, "steel", "fence", 0.15, 0.13)
+                        slab_fence(k, np.column_stack([xs, 0 * xs + math.copysign(HALF - 0.12, p[1]), road.z(xs) + 0.14]), 1.05, 2.5, "steel", "fence", 0.15, 0.13)
         if k.lod < 2:
             with k.use("asphalt"):
                 drape(k, shapely.box(first, -HALF + 0.2, last, HALF - 0.2).difference(laid), road, FOOTWAY - 0.004)
@@ -209,6 +209,6 @@ def build(k):
 
 
 if __name__ == "__main__":
-    coarse_light(8.0, 24.0)
+    coarse_light(8.0, 26.0)
     export("petofi_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=[PLACE.line(road)],
            info={"name": "Petofi Bridge", "local": "Petőfi híd", "year": 1937, "by": "Hubert Kálmán Álmos"})

@@ -89,7 +89,7 @@ def chain(k, x, z0, z1, n=9):
         return
     h = (z1 - z0) / n
     with k.use("paint"):
-        tris(k, [[(x - 0.13 * (1 - 0.6 * i / n), -0.012, z1 - i * h), (x, -0.012, z1 - (i + 0.8) * h), (x + 0.13 * (1 - 0.6 * i / n), -0.012, z1 - i * h)][::1] for i in range(n)])
+        tris(k, [[(x - 0.13 * (1 - 0.6 * i / n), -0.012, z1 - i * h), (x, -0.012, z1 - (i + 0.8) * h), (x + 0.13 * (1 - 0.6 * i / n), -0.012, z1 - i * h)] for i in range(n)])
 
 
 def lobe_outline(W, top, cut=0.74):

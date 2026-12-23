@@ -167,4 +167,4 @@ def build(k):
 
 if __name__ == "__main__":
     trees = [[round(float(v), 2) for v in site.to_world(x, y)] for x, y, r in HOLES if r > 2.0 and not HALL.contains(Point(x, y))]
-    S.export("house_of_music", build, e=E, n=N, front=FRONT, replaces=["w759007872"], solid_level=0, info={"name": "Magyar Zene Háza", "year": 2022, "trees": trees})
+    S.export("house_of_music", build, e=E, n=N, front=FRONT, replaces=["w759007872"], solid_level=0, refine=(3.0, 20.0, 0.20, 2), info={"name": "Magyar Zene Háza", "year": 2022, "trees": trees})

@@ -16,14 +16,14 @@ from kit import arched, rect
 from kit.kit import Kit, _earcut, _parts
 
 
-TOLERANCE = (0, 0.1, 0.35)                    # metres by which mouldings and turned parts may be simplified at each level: less than half a pixel at the distance where it is shown
+TOLERANCE = (0.02, 0.15, 0.4)                    # metres by which mouldings and turned parts may be simplified at each level: less than half a pixel at the distance where it is shown
 ABOVE = 6.0                                   # only from this height on, because level 1 is also the mesh for collisions: steps and ledges below stay exact
 
 
 def _simple(k, profile, z):
     """The profile [(distance, height), ...] without the points that nobody can make out at the current level."""
     pr = np.asarray(profile, float)
-    if not k.lod or len(pr) < 3 or (k.M @ [0, 0, z + pr[:, 1].min(), 1])[2] < ABOVE:
+    if len(pr) < 3 or (k.M @ [0, 0, z + pr[:, 1].min(), 1])[2] < ABOVE:
         return pr
     return np.asarray(shapely.LineString(pr).simplify(TOLERANCE[k.lod]).coords)
 
@@ -360,7 +360,7 @@ def refine(shortest=2.0, always=14.0, tolerance=0.15, rounds=3, far=1.1):
         kit.kit.REFINE[:] = [None] * 3
         return
     kit.kit.REFINE[0] = (shortest, always, tolerance, rounds)
-    kit.kit.REFINE[1] = (8.0, 60.0, 0.3, 1)
+    kit.kit.REFINE[1] = None
     kit.kit.MIN_SIZE[1:] = [0.8, far]                              # level 1 is seen from more than 220 m: three pixels
 
 
@@ -449,6 +449,21 @@ def ledge(k, w, d, h, x, z):
         return
     a, b = x - w / 2, x + w / 2
     k.face([(a, -d, z), (b, -d, z), (b, -d, z + h), (a, -d, z + h)]); k.face([(a, -d, z + h), (b, -d, z + h), (b, 0, z + h), (a, 0, z + h)]); k.face([(a, 0, z), (b, 0, z), (b, -d, z), (a, -d, z)])
+
+
+def block(k, w, d, h, x, y, z, top=True, bottom=False):
+    """k.box before a wall, without the back that nobody sees; from level 1 on only its front if it is less than 0.3 m deep. y: the middle of its depth, as for k.box."""
+    if k.small(w, d, h):
+        return
+    a, b, c, e = x - w / 2, x + w / 2, y - d / 2, y + d / 2
+    k.face([(a, c, z), (b, c, z), (b, c, z + h), (a, c, z + h)])
+    if k.lod and d < 0.3:
+        return
+    k.face([(b, c, z), (b, e, z), (b, e, z + h), (b, c, z + h)]); k.face([(a, e, z), (a, c, z), (a, c, z + h), (a, e, z + h)])
+    if top:
+        k.face([(a, c, z + h), (b, c, z + h), (b, e, z + h), (a, e, z + h)])
+    if bottom and not k.lod:
+        k.face([(a, e, z), (b, e, z), (b, c, z), (a, c, z)])
 
 
 def band(k, w, h, x, z, t=0.22, d=0.03, sill=0.0):

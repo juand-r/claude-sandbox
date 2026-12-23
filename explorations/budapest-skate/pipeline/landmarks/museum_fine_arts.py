@@ -63,7 +63,7 @@ def portico(k):
         for i in range(8):
             S.column(k, CAPS - FLOOR, R, (i - 3.5) * PITCH, y, FLOOR, cap=1.86, flutes=20, fine=0.5, form=S.FLAT)
         for i in (0, 1, 6, 7):
-            S.column(k, CAPS - FLOOR, R, (i - 3.5) * PITCH, y + PITCH, FLOOR, cap=1.86, flutes=20, leaves=6, form=S.ZIGZAG)
+            S.column(k, CAPS - FLOOR, R, (i - 3.5) * PITCH, y + PITCH, FLOOR, cap=1.86, flutes=20, leaves=6, fine=None, form=S.ZIGZAG)
     for s in k.mirrored("x"):                                      # side walls and the niches beside the door
         with k.use("stone"):
             with k.along((-half, MAIN_Y), (-half, y + 2 * PITCH - 0.8)) as L:
@@ -72,15 +72,15 @@ def portico(k):
                 k.box(1.5, 0.3, CAPS - FLOOR, -half + 0.75, 0.15)
         with k.use("inside"):
             with k.at(0, y + 2 * PITCH - 0.5, FLOOR):
-                k.wall(half - 2 * PITCH - 0.6, CAPS - FLOOR, x=-half + 1.0)
-            k.face([[-2 * PITCH + 0.4, y + 2 * PITCH - 0.5, FLOOR], [-2 * PITCH + 0.4, y + 2 * PITCH + 3.2, FLOOR], [-2 * PITCH + 0.4, y + 2 * PITCH + 3.2, CAPS], [-2 * PITCH + 0.4, y + 2 * PITCH - 0.5, CAPS]])
+                k.wall(half - 2 * PITCH - 0.6, CAPS - FLOOR + 0.7, x=-half + 1.0)
+            k.face([[-2 * PITCH + 0.4, y + 2 * PITCH - 0.5, FLOOR], [-2 * PITCH + 0.4, y + 2 * PITCH + 3.2, FLOOR], [-2 * PITCH + 0.4, y + 2 * PITCH + 3.2, CAPS + 0.7], [-2 * PITCH + 0.4, y + 2 * PITCH - 0.5, CAPS + 0.7]])
         with k.use("trim"):
             for x in (-3.5 * PITCH + 0.2, -2.5 * PITCH, -2 * PITCH - 0.35):
                 with k.at(x, y + 2 * PITCH - 0.5, FLOOR):
                     k.pilaster(1.3, 0.25, CAPS - FLOOR, cap=False)
                     k.box(1.7, 0.55, 1.7, 0, -0.1, CAPS - FLOOR - 1.7, bottom=True); k.box(1.6, 0.45, 0.6, 0, -0.1, 0)
     with k.use("inside"), k.at(0, y + 2 * PITCH + 3.2, FLOOR):
-        k.wall(4 * PITCH - 0.8, CAPS - FLOOR, [rect(0, 0, 2.7, 7.0, "door")], depth=0.5, x=-2 * PITCH + 0.4, door="door")
+        k.wall(4 * PITCH - 0.8, CAPS - FLOOR + 0.7, [rect(0, 0, 2.7, 7.0, "door")], depth=0.5, x=-2 * PITCH + 0.4, door="door")
         with k.use("trim"):
             k.surround(rect(0, 0, 2.7, 7.0), 0.45, 0.25, sill=False); k.box(4.4, 0.7, 0.45, 0, -0.3, 7.5, bottom=True)
         with k.use("inside"):
@@ -103,7 +103,7 @@ def portico(k):
     with k.use("gold"), k.at(0, y - 0.74 - 0.03 * ent - 0.03, 0):
         S.letters(k, "SZÉPMŰVÉSZETI MÚZEUM", 0.66, 13.9, z=CAPS + 0.38 * ent)
     with k.use("marble"), k.at(0, y - 0.74 - 0.10, CORNICE + 0.22):
-        f = S.Fig(); battle(f, half + out - 2.6, TIP - CORNICE - 1.05); f.draw(k, 3600, res=0.045)
+        f = S.Fig(); battle(f, half + out - 2.6, TIP - CORNICE - 1.05); f.draw(k, 3800, res=0.045)
     for s in k.mirrored("x"):                                      # blocks beside the stairs
         with k.use("plinth"):
             k.prism([(13.4, FRONT_Y - 8.6), (15.6, FRONT_Y - 8.6), (15.6, FRONT_Y + 0.3), (13.4, FRONT_Y + 0.3)], -1.2, FLOOR - 0.3, top=False)
@@ -123,9 +123,9 @@ def portico(k):
 def battle(f, half, rise):
     """Lapiths and centaurs: the tall figures in the middle, crouching and lying ones towards the corners."""
     top = lambda x: rise * (1 - abs(x) / half) * 1.02 + 0.25
-    for i, x in enumerate(np.linspace(-0.62 * half, 0.62 * half, 11)):
-        h = top(x); f_h = min(h, 3.05); sit = 0.0 if h > 2.1 else 0.55
-        S.nude(f, x, 0, max(f_h * (1.0 + 0.55 * sit), 1.5) * 0.98, lean=(-1) ** i * 7 * (abs(x) > 0.1), arms=i % 4, sit=sit, yaw=(-1) ** i * 25, seed=30 + i)
+    for i, x in enumerate(np.linspace(-0.64 * half, 0.64 * half, 15)):
+        h = top(x); f_h = min(h, 3.2); sit = 0.0 if h > 2.1 and i % 4 != 1 else 0.55
+        S.nude(f, x, 0, max(f_h * (1.0 + 0.45 * sit), 1.5), lean=(-1) ** i * 7 * (abs(x) > 0.1), arms=i % 4, sit=sit, yaw=(-1) ** i * 25, seed=30 + i)
     for i, x in enumerate((-0.52, -0.27, 0.24, 0.50)):             # horse bodies of the centaurs
         q = x * half; h = top(q) * 0.38; s = 1 if x > 0 else -1; f.group(0.12, crease=0.04)
         f.ell((q, 0.0, h), (0.95, 0.30, 0.34)); f.ell((q + s * 0.75, 0.0, h + 0.1), (0.38, 0.32, 0.38)); f.chain([(q - s * 0.7, 0, h + 0.1, 0.28), (q - s * 1.0, -0.05, h + 0.75, 0.24)])
@@ -148,7 +148,7 @@ def link(k):
     with k.use("trim"):
         n = 7
         for i in range(n):
-            x = x0 + w * (i + 0.75) / (n + 0.5); S.column(k, top - FLOOR, 0.37, x, LINK_Y + 0.7, FLOOR, cap=0.86, flutes=10, form=S.ZIGZAG, leaves=5)
+            x = x0 + w * (i + 0.75) / (n + 0.5); S.column(k, top - FLOOR, 0.37, x, LINK_Y + 0.7, FLOOR, cap=0.86, flutes=10, form=S.ZIGZAG, leaves=6, fine=None)
         path = [(x0, LINK_Y + 0.36), (x1, LINK_Y + 0.36)]
         S.entablature(k, path, top, 11.69 - top, 0.62, teeth=0.55); k.flat([(x0, LINK_Y + 0.36), (x1, LINK_Y + 0.36), (x1, LINK_Y + 2.8), (x0, LINK_Y + 2.8)], top, up=False)
     with k.use("roof"):
@@ -157,8 +157,8 @@ def link(k):
         with k.use("frieze"):
             k.wall(x1 - x0 + 14, 17.2 - 14.4, x=x0 - 13, z=14.4)
     with k.use("trim"):
-        S.cornice(k, [(x0 - 13, MAIN_Y), (x1 + 1, MAIN_Y)], 0.8, 1.2, 17.2, teeth=0.62)
-        S.parapet(k, [(x0 - 13, MAIN_Y - 0.1), (x1 + 1, MAIN_Y - 0.1)], RAIL - 18.4, 18.4, step=0.52, post=3.2)
+        S.cornice(k, [(x0 - 13, MAIN_Y), (x1 + 1, MAIN_Y)], 0.8, 1.2, 17.2)
+        S.parapet(k, [(x0 - 13, MAIN_Y - 0.1), (x1 + 1, MAIN_Y - 0.1)], RAIL - 18.4, 18.4, step=0.80, post=3.4)
 
 
 def pavilion(k):
@@ -166,10 +166,10 @@ def pavilion(k):
     xc, w = -44.4, 17.4; top, cor, tip = 13.4, 16.1, 18.7; r = 0.52; yf = -46.6; pitch = 2.98; half = 2.5 * pitch + 0.48; y = yf + 0.95; end = -13.4
     with k.at(xc, 0, 0):
         with k.use("plinth"):
-            podium(k, [(-half - 0.22, end), (-half - 0.22, yf + 0.22), (half + 0.22, yf + 0.22), (half + 0.22, end)], FLOOR); k.flat([(-half - 0.44, yf), (half + 0.44, yf), (half + 0.44, y + 6), (-half - 0.44, y + 6)], FLOOR)
+            podium(k, [(-half - 0.22, end), (-half - 0.22, yf + 0.22), (half + 0.22, yf + 0.22), (half + 0.22, end)], FLOOR); k.flat([(-half - 0.44, yf), (half + 0.44, yf), (half + 0.44, end), (-half - 0.44, end)], FLOOR)
         with k.use("trim"):
             for i in range(6):
-                S.column(k, top - FLOOR, r, (i - 2.5) * pitch, y, FLOOR, cap=1.24, flutes=16, leaves=6, form=S.ZIGZAG)
+                S.column(k, top - FLOOR, r, (i - 2.5) * pitch, y, FLOOR, cap=1.24, flutes=16, leaves=6, fine=None, form=S.ZIGZAG)
             S.entablature(k, [(-half, end), (-half, y - 0.48), (half, y - 0.48), (half, end)], top, cor - top, 0.85, teeth=0); S.dentils(k, [(-half, y - 0.48), (half, y - 0.48)], top + 0.673 * (cor - top), 0.085, 0.25, 0.12, 0.17, 0.46)
             k.flat([(-half, y - 0.48), (half, y - 0.48), (half, y + 0.48), (-half, y + 0.48)], top, up=False)
             S.gable(k, half + 0.85, y - 1.33, cor, tip - cor, 0.38, 0.95, end, "roof")
@@ -213,12 +213,12 @@ def block(k):
             low = [rect((i + 0.5) * step, 2.6, 1.3, 1.9) for i in range(n)] if L > 6 else []
             up = [arched((i + 0.5) * step, 9.2, 1.7, 4.6, n=6) for i in range(n)] if L > 6 else []
             with k.use("rustic"):
-                k.wall(L, 6.6 + 1.6, low, depth=0.3, z=-1.6, glass="glass", frame="trim" if k.lod == 0 else None, bars=(1, 1))
+                k.wall(L, 6.6 + 1.6, low, depth=0.3, z=-1.6, glass="glass")
             with k.use("stone"):
-                k.wall(L, 17.2 - 6.6, up, depth=0.35, z=6.6, glass="glass", frame="trim" if k.lod == 0 else None, bars=(1, 2))
+                k.wall(L, 17.2 - 6.6, up, depth=0.35, z=6.6, glass="glass")
                 with k.use("trim"):
                     for i in range(len(up)):
-                        k.box(2.5, 0.30, 0.30, (i + 0.5) * step, -0.12, 14.2, bottom=True); k.box(2.3, 0.26, 0.24, (i + 0.5) * step, -0.10, 8.95, bottom=True)
+                        k.box(2.5, 0.30, 0.30, (i + 0.5) * step, -0.12, 14.2, bottom=True)
                     for i in range(n + 1):
                         k.pilaster(0.75, 0.20, 17.2 - 7.3, min(max(i * step, 0.38), L - 0.38), 7.3, cap=False)
     with k.use("trim"):

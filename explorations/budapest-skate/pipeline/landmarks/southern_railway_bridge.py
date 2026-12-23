@@ -43,6 +43,7 @@ def materials(k):
     k.material("steel", "#c9cac2", pattern="none", vary=0.07, rough=0.55)
     k.material("plate", "#c3c4bc", pattern="panes", size=(6.2, 1.2), line=0.012, color2="#9b9c94", vary=0.08, rough=0.55)
     k.material("web", "#c9cac2", pattern="lattice", size=(1, 1), line=0.09, rough=0.55)
+    k.material("brace", "#c9cac2", pattern="lattice", size=(1, 1), line=0.05, rough=0.55)
     k.material("under", "#8f908a", pattern="planks", size=(3.1, 1.4), line=0.05, color2="#55564f", vary=0.12, rough=0.8)
     k.material("grating", "#7d7d78", pattern="corrugated", size=(0.09, 1.0), line=0.03, vary=0.1, rough=0.8)
     k.material("fence", "#b9bab3", pattern="lattice", size=(1, 1000), line=0.12, rough=0.6)
@@ -68,7 +69,7 @@ def truss(k, a, b, y0, y1):
                 continue
             A = np.concatenate([np.column_stack([low[:-1], 0 * mid + y, 0 * mid + ZB]), np.column_stack([low[1:], 0 * mid + y, 0 * mid + ZB])])
             B = np.concatenate([np.column_stack([mid, 0 * mid + y, 0 * mid + ZT])] * 2)
-            bars(k, A, B, 0.5, 0.42, up=(0, 1, 0))
+            bars(k, A, B, 0.5, 0.42, up=(0, 1, 0), soft=True)
             if k.lod == 0:
                 bars(k, np.column_stack([mid, 0 * mid + y, 0 * mid + ZB]), np.column_stack([mid, 0 * mid + y, 0 * mid + ZT]), 0.3, 0.22, up=(0, 1, 0))
             for q in (a + 0.45, b - 0.45):                           # posts of the portals
@@ -85,7 +86,7 @@ def truss(k, a, b, y0, y1):
         bars(k, np.column_stack([t, 0 * t + ys[0], 0 * t + ZT + 0.1]), np.column_stack([t, 0 * t + ys[1], 0 * t + ZT + 0.1]), 0.3, 0.3)
         if k.lod == 0:
             P, Q = np.column_stack([t, 0 * t + ys[0], 0 * t + ZT + 0.1]), np.column_stack([t, 0 * t + ys[1], 0 * t + ZT + 0.1])
-            bars(k, P[:-1], Q[1:], 0.2, 0.18); bars(k, Q[:-1], P[1:], 0.2, 0.18)
+            veil(k, P, Q, (b - a) / n / 2, "brace")
     with k.use("under"):
         bar(k, x, ym, UNDER + 0.55, 2 * half - 0.5, ALT - WATER - BELOW - UNDER - 0.55, mats=["under", "under", "grating", "under"])
         t = np.linspace(a, b, 4 * n + 1)
@@ -141,6 +142,6 @@ def build(k):
 
 
 if __name__ == "__main__":
-    coarse_light(8.0, 24.0)
+    coarse_light(8.0, 26.0)
     export("southern_railway_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=[[(float(x), y, float(a)) for x, a in zip(road.x, road.alt)] for y in (-8.4, -0.4, 8.0)],
            info={"name": "Southern Railway Bridge", "local": "Összekötő vasúti híd", "year": 2022})

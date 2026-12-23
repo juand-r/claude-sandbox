@@ -18,7 +18,7 @@ from shapely.geometry import Polygon
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit.kit import export, rect, round_  # noqa: E402
-from shared_5 import arched, balustrade, calmer_light, frame, segmental, wall  # noqa: E402
+from shared_5 import arched, balustrade, frame, save_weight, segmental, wall  # noqa: E402
 
 E, N, FRONT, GROUND = 156.33, -2116.69, 198.7, 111.8
 W, HALF = 14.6, 8.2                                     # half width of the church, of the nave and the middle of the front
@@ -371,7 +371,7 @@ def build(k):
 
 
 if __name__ == "__main__":
-    calmer_light()
+    save_weight()
     export("szent_imre_church", build, E, N, FRONT, GROUND, replaces=["w53040448"],
            cut=[[(-14.6, -22.2), (-8.2, -22.2), (-8.2, -26.3), (8.2, -26.3), (8.2, -22.2), (14.6, -22.2), (14.6, 16.0), (13.2, 16.0), (13.2, 24.1), (6.0, 24.1), (6.0, 26.3), (-6.0, 26.3), (-6.0, 24.1), (-13.2, 24.1), (-13.2, 16.0), (-14.6, 16.0)]],
            pads=[([(-8.8, -34.5), (8.8, -34.5), (8.8, PORCH - 0.4), (-8.8, PORCH - 0.4)], -1.5)],

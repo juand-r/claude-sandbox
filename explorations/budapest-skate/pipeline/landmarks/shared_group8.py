@@ -39,10 +39,32 @@ _kit._write_mesh = _write_without_lattices
 _kit.REFINE[0], _kit.REFINE[1] = REFINE_NEAR, REFINE_FAR
 
 
+# ---- ends of mouldings ------------------------------------------------------------------------------------------------------------------
+# The ends that k.sweep puts on open paths face inwards and are therefore invisible. They are made here, whichever way round the profile is given.
+
+_sweep_open = _kit.Kit.sweep
+
+
+def _sweep(self, profile, path, closed=False, z=0, caps=True):
+    _sweep_open(self, profile, path, closed, z, caps=False)
+    pr, p = np.asarray(profile, float), np.asarray(path, float)[:, :2]
+    if closed or not caps or len(pr) < 3 or self.small(np.ptp(pr[:, 0]), np.ptp(pr[:, 1]), 1e3):
+        return
+    turn = np.sign(np.sum(pr[:, 0] * np.roll(pr[:, 1], -1) - np.roll(pr[:, 0], -1) * pr[:, 1]))
+    for at, a, b, s in ((p[0], p[0], p[1], 1), (p[-1], p[-2], p[-1], -1)):
+        d = (b - a) / np.linalg.norm(b - a)
+        pts = [[at[0] + d[1] * o, at[1] - d[0] * o, z + u] for o, u in pr]
+        self.face(pts if s * turn > 0 else pts[::-1])
+
+
+_kit.Kit.sweep = _sweep
+
+
 # ---- smaller files -----------------------------------------------------------------------------------------------------------------------
 # The kit sorts the vertices by x. Sorted by material, height, normal and x, and with coarser steps where nobody sees them, the same model takes a quarter to a third less.
 
 UV_STEP, LIGHT_STEP = 8, 8                    # centimetres of the texture coordinates of materials without a pattern; steps of the baked light (of 255)
+NOISE = 48                                    # corners alike in all but the light share its mean when it differs by no more than this (of 255): mostly noise of the bake
 
 
 def _squeeze(v, f, palette):
@@ -54,9 +76,18 @@ def _squeeze(v, f, palette):
     plain = (pattern[mat] == 0) & (kind[mat] != 1)
     for c in (4, 5):
         w[:, c] = np.where(plain, to(w[:, c], UV_STEP), w[:, c])
+    window = kind[mat] == 1                                                                         # windows keep their number in the place of the lamps
+    baked = np.stack([sky, flood, np.where(window, 0, lamp)], 1).astype(float)
+    _, same = np.unique(np.column_stack([w[:, :6], mat, np.where(window, lamp, 0)]), axis=0, return_inverse=True)
+    same = same.reshape(-1)
+    low, high = np.full((same.max() + 1, 3), 255.0), np.zeros((same.max() + 1, 3))
+    np.minimum.at(low, same, baked)
+    np.maximum.at(high, same, baked)
+    mean = np.stack([np.bincount(same, baked[:, c]) for c in range(3)], 1) / np.bincount(same)[:, None]
+    baked = np.round(np.where((np.ptp(np.stack([low, high]), axis=0).max(1) <= NOISE)[same, None], mean[same], baked)).astype(np.int64)
     light = lambda x, s: np.minimum(to(x, s), 255)
-    w[:, 6] = mat | light(sky, LIGHT_STEP) << 8
-    w[:, 7] = light(flood, 2 * LIGHT_STEP) | np.where(kind[mat] == 1, lamp, light(lamp, 2 * LIGHT_STEP)) << 8          # windows keep their number there
+    w[:, 6] = mat | light(baked[:, 0], LIGHT_STEP) << 8
+    w[:, 7] = light(baked[:, 1], 2 * LIGHT_STEP) | np.where(window, lamp, light(baked[:, 2], 2 * LIGHT_STEP)) << 8
     o, inv = np.unique(np.where(w > 32767, w - 65536, w).astype(np.int16), axis=0, return_inverse=True)
     order = np.lexsort((o[:, 2], o[:, 0], o[:, 3], o[:, 1], o[:, 6].astype(np.uint16) & 255))
     back = np.empty(len(order), int)
@@ -564,7 +595,7 @@ def obelisk(k, h=2.6, x=0, y=0, z=0):
     with k.at(x, y, z):
         a = h * 0.13
         if k.lod < 2:
-            k.box(a * 2.5, a * 2.5, h * 0.12); k.box(a * 1.8, a * 1.8, h * 0.2, z=h * 0.12); k.box(a * 2.2, a * 2.2, h * 0.04, z=h * 0.32, bottom=True)
+            k.box(a * 2.5, a * 2.5, h * 0.12, bottom=True); k.box(a * 1.8, a * 1.8, h * 0.2, z=h * 0.12); k.box(a * 2.2, a * 2.2, h * 0.04, z=h * 0.32, bottom=True)
         sq = lambda s: [(-s, -s), (s, -s), (s, s), (-s, s)]
         k.frustum(sq(a * 0.8), h * 0.58, 0.6, z=h * 0.36, top=False)
         k.pyramid(sq(a * 0.48), h * 0.06, z=h * 0.94)
@@ -621,9 +652,9 @@ def lantern_hanging(k, x, y, z, drop=1.4, s=0.8, iron="iron", light="lantern", p
     with k.nocollide(), k.at(x, y, z - drop):
         with k.use(iron):
             k.box(0.03, 0.03, drop - 0.2 * s, 0, 0, 0.2 * s)
-            k.lathe([(0.24 * s, 0), (0.1 * s, 0.18 * s), (0, 0.24 * s)], 6, crease=5)
+            k.lathe([(0, 0), (0.24 * s, 0), (0.1 * s, 0.18 * s), (0, 0.24 * s)], 6, crease=5)
         with k.use(light):
-            k.lathe([(0.12 * s, -0.55 * s), (0.2 * s, 0)], 6, crease=5)
+            k.lathe([(0, -0.55 * s), (0.12 * s, -0.55 * s), (0.2 * s, 0)], 6, crease=5)
     if power:
         k.lamp(x, y, z - drop - 0.6 * s, power)
 

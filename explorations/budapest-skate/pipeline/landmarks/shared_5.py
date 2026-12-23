@@ -11,6 +11,8 @@ from pathlib import Path
 import numpy as np
 import shapely
 import shapely.affinity
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -19,11 +21,72 @@ from kit.kit import _earcut  # noqa: E402
 
 
 # ---- weight ---------------------------------------------------------------------------------------------------------------------------
-def calmer_light(shortest=2.5, always=18.0, tolerance=0.2, rounds=3):
-    """Coarser limits for the splitting of faces while the light is baked. With the values of the kit (level 0: 1 m, 9 m, 0.09, 5) the reveals of the many
-    small windows and the steps of this group were split again and again: 28 500 triangles of the Citadella became 94 200. Call it before export()."""
+GRAIN = 6.0                                                        # up to this height above z = 0 plain surfaces keep the fine grain of the shader
+LIGHT_STEP = 8 / 255                                               # the baked light is stored in 32 steps
+_kit_pack, _kit_collision, _kit_index = kit.pack, kit.collision, kit.index_array
+
+
+def save_weight(shortest=2.5, always=20.0, tolerance=0.25, rounds=2):
+    """Makes the files of this group smaller; to be called before export(). It changes the kit in this process only:
+    1. Coarser limits for the splitting of faces while the light is baked. With those of the kit (level 0: 1 m, 9 m, 0.09, 5) the reveals of the many small
+       windows and the steps were split again and again: 28 500 triangles of the Citadella became 94 200.
+    2. Level 1 leaves out what is smaller than 0.35 m (one and a half pixels at its nearest distance, 220 m).
+    3. Light in 32 steps, an order of triangles in which gzip finds more repetition, and the delta filter for the corner numbers (_pack, _index)."""
     kit.REFINE[0] = (shortest, always, tolerance, rounds)
     kit.REFINE[1] = (10.0, 60.0, 0.3, 1)
+    kit.MIN_SIZE[1] = 0.35
+    kit.pack = _pack
+    kit.index_array = _index
+    kit.collision = lambda k, unit: _in_patches(*_kit_collision(k, unit))
+
+
+def _index(f, n):
+    """Kit.index_array with the delta filter, which the reader of the game (web/src/core/container.js) undoes for every 16-bit array: half the bytes.
+    Small meshes stay a flat list, because pack_landmarks.py reads level 2 (never more than 4000 triangles) as one."""
+    return (f.astype(np.uint16), "delta") if n < 65536 and len(f) > 4000 else _kit_index(f, n)
+
+
+def _patches(f, count):
+    """Number of the connected patch in which each of the `count` corners lies."""
+    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]]])
+    return connected_components(coo_matrix((np.ones(len(e), bool), (e[:, 0], e[:, 1])), (count, count)), directed=False)[1]
+
+
+def _in_patches(u, f, *keys):
+    """The same triangles, one connected patch after the other (sorted by the values `keys` of their first corners, the last one counts most), corners in the
+    order of their first use."""
+    part = _patches(f, len(u))
+    _, first = np.unique(part, return_index=True)
+    head = first[part[f[:, 0]]]
+    f = f[np.lexsort((np.arange(len(f)), head, *(q[head] for q in keys)))]
+    f = f[np.arange(len(f))[:, None], (f.argmin(1)[:, None] + np.arange(3)) % 3]
+    used, first, inv = np.unique(f.reshape(-1), return_index=True, return_inverse=True)
+    rank = np.empty(len(used), int)
+    rank[np.argsort(first)] = np.arange(len(used))
+    out = np.empty((len(used), u.shape[1]), u.dtype)
+    out[rank] = u[used]
+    return out, rank[inv.reshape(-1)].reshape(-1, 3)
+
+
+def _pack(model, palette, unit, light):
+    """Kit.pack with the same result to the eye and about a fifth fewer bytes. In plain materials the place on the surface (uv) only moves the noise of the shader:
+    small ornament that nobody can come near gets one value for the whole piece, so that its corners can be shared; larger faces get steps of 8 cm."""
+    v, n, uv, aux, f, m, s = model
+    c = np.sqrt(np.clip(light[:, 1:] / 4, 0, 1))
+    light = np.column_stack([np.round(light[:, 0] / LIGHT_STEP) * LIGHT_STEP, 4 * (np.round(c / LIGHT_STEP) * LIGHT_STEP) ** 2])
+    part = _patches(f, len(v))
+    count = part.max() + 1
+    lo, hi = np.full((count, 3), 1e9), np.full((count, 3), -1e9)
+    np.minimum.at(lo, part, v)
+    np.maximum.at(hi, part, v)
+    mat = np.zeros(len(v), int)
+    mat[f.reshape(-1)] = np.repeat(m, 3)
+    plain = np.array([q["kind"] == 0 and q["pattern"] == 0 for q in palette])[mat]
+    small = (((hi - lo).max(1) < 3) & (lo[:, 2] > GRAIN))[part]
+    mid = ((lo + hi) / 2)[part]
+    uv = np.where((plain & small)[:, None], np.round(np.column_stack([mid[:, 0] + mid[:, 1], mid[:, 2]])), np.where(plain[:, None], np.round(uv / 0.08) * 0.08, uv))
+    u, f = _kit_pack((v, n, uv, aux, f, m, s), palette, unit, light)
+    return _in_patches(u, f, u[:, 1], u[:, 0], u[:, 2], u[:, 3], u[:, 6] & 255)
 
 
 def arched(x, z, w, h, fill="window", n=6):
@@ -59,12 +122,12 @@ def wall(k, w, h, openings=(), depth=0.25, x=0, z=0, outline=None, glass="glass"
                 k.mesh(np.column_stack([v[:, 0], np.full(len(v), -0.06), v[:, 1]]), f, uv=v - [x0, z0], aux=k.rng.random())
 
 
-HIGH = 11.5
+LOW, HIGH = 4.5, 11.5
 
 
 def frame(k, opening, w=0.18, d=0.08, sill=True):
-    """Raised frame around an opening like Kit.surround, without the narrow faces on its inner side, where the reveal of the window begins.
-    More than HIGH metres above z = 0, where nobody comes near, only the front is drawn."""
+    """Raised frame around an opening like Kit.surround. Its narrow inner faces are drawn only for windows that begin less than LOW metres above z = 0,
+    the outer ones up to HIGH metres; farther up, where nobody comes near, the front is enough."""
     p = opening[0] if isinstance(opening, tuple) else opening
     x0, z0, x1, z1 = p.bounds
     if k.small(w, d, z1 - z0):
@@ -79,6 +142,11 @@ def frame(k, opening, w=0.18, d=0.08, sill=True):
         c = np.asarray(shapely.geometry.polygon.orient(outer).exterior.coords)
         for a, b in zip(c[:-1], c[1:]):
             if a[1] > z0 + 1e-6 or b[1] > z0 + 1e-6:                 # not along the foot
+                k.face([(a[0], 0, a[1]), (b[0], 0, b[1]), (b[0], -d, b[1]), (a[0], -d, a[1])])
+    if z0 < LOW:
+        c = np.asarray(shapely.geometry.polygon.orient(p).exterior.coords)[::-1]
+        for a, b in zip(c[:-1], c[1:]):
+            if a[1] > z0 + 1e-6 or b[1] > z0 + 1e-6:
                 k.face([(a[0], 0, a[1]), (b[0], 0, b[1]), (b[0], -d, b[1]), (a[0], -d, a[1])])
     if sill:
         ledge(k, x1 - x0 + 2 * w + 0.16, d * 1.8, w * 0.8, (x0 + x1) / 2, z0 - w * 0.8)
@@ -101,8 +169,9 @@ def balustrade(k, path, h=1.0, z=0.0, step=0.42, post=4.0, w=0.28):
             for i in range(m + 1):
                 k.box(w * 1.2, w * 1.2, h * 1.04, L * i / m)
             n, r = max(1, int(L / step)), min(step * 0.3, 0.11)
-            for i in range(n):
-                k.lathe([(r * 0.65, h * 0.16), (r, h * 0.38), (r * 0.55, h * 0.86)], 5, L * (i + 0.5) / n, 0, 0, crease=80)
+            with k.nocollide():                                       # base and handrail stop the skater
+                for i in range(n):
+                    k.lathe([(r * 0.65, h * 0.16), (r, h * 0.38), (r * 0.55, h * 0.86)], 5, L * (i + 0.5) / n, 0, 0, crease=80)
 
 
 def round_wall(k, radius, x, y, start, cuts, z0, z1, holes=(), **how):

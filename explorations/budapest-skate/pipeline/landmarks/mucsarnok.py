@@ -146,7 +146,7 @@ def bands(k, L, n=0, rich=True, back=False):
     with k.use("plinth"):
         k.box(L, 0.24, 2.5, L / 2, 0.0, -1.5)
     with k.use("brick"):
-        k.wall(L, 6.0, low, z=0.95, depth=0.35, glass="glass", frame="cream" if k.lod == 0 else None, bars=(1, 2))
+        k.wall(L, 6.0, low, z=0.95, depth=0.35, glass="glass", frame="cream" if rich else None, bars=(1, 2))
     with k.use("cream"):
         k.wall(L, 2.55, up, z=7.55, depth=0.3, glass="glass"); k.wall(L, 0.75, z=11.0)
         for w in low:

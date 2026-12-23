@@ -227,11 +227,11 @@ def _surface(parts, gk, res, tris):
     return _fewer(v, f, tris if tris and len(f) > tris else len(f), 4)
 
 
-def export(name, build, refine=(2.2, 14.0, 0.14, 4), **options):
+def export(name, build, refine=(2.5, 16.0, 0.18, 3), **options):
     """export of the kit with a coarser splitting of faces for the baked light.  With the kit's own values (1.0, 9.0, 0.09, 5) the Museum of Ethnography grew from 9 000 to 37 000 triangles
-    and Heroes' Square by a third.  refine: shortest edge that is split, longest that may stay, tolerance of the light, rounds."""
+    and Heroes' Square by a third.  refine: shortest edge that is split, longest that may stay, tolerance of the light, rounds; None: nothing is split."""
     import kit.kit as module
-    module.REFINE = [refine, (6.0, 40.0, 0.20, 2), None]
+    module.REFINE = [refine, refine and (6.0, 40.0, 0.20, 2), None]
     return module.export(name, build, **options)
 
 
@@ -537,21 +537,24 @@ def hollow_square(a, hollow, cut, n=5):
 
 def capital(k, r, h, z=0, leaves=8, square=False, fine=False):
     """Corinthian capital on a shaft of radius r (or a pillar of half width r): bell, two rings of leaves, volutes at the corners, hollowed abacus.
-    fine: 1 about 1400 triangles, for a capital that is seen by itself; 0.5 about 600 for a portico; 0 about 270."""
+    fine: 1 about 1400 triangles, for a capital that is seen by itself; 0.5 about 600 for a portico; 0 about 270;
+    None about 150 for rows that are seen from the street only."""
     if k.small(2 * r, 2 * r, h) or k.lod == 2:
         return
     with k.at(0, 0, z):
         if k.lod == 1:
-            k.lathe([(r, 0), (r * 1.15, h * 0.45), (r * 1.55, h * 0.88)], 12); k.box(3.1 * r, 3.1 * r, h * 0.12, z=h * 0.88, bottom=True)
+            k.lathe([(r, 0), (r * 1.15, h * 0.45), (r * 1.55, h * 0.88)], 8); k.box(3.1 * r, 3.1 * r, h * 0.12, z=h * 0.88, bottom=True)
             return
         k.lathe([(r * 1.0, 0), (r * 1.10, h * 0.03), (r * 1.10, h * 0.07), (r * 0.98, h * 0.09), (r * 1.03, h * 0.5), (r * 1.30, h * 0.87)] if fine else [(r * 1.08, 0), (r * 1.0, h * 0.09), (r * 1.30, h * 0.87)], (16 if fine == 1 else 12) if fine else 10, crease=40)
-        for top, out, off in ((0.46, 0.50, 0.0), (0.74, 0.56, 0.5)):
+        for top, out, off in ((0.46, 0.50, 0.0), (0.74, 0.56, 0.5)) if fine is not None else ((0.60, 0.54, 0.0),):
             for i in range(leaves):
                 leaf(k, 2 * math.pi * (i + off) / leaves, r * 1.03, h * 0.07, h * (top - 0.07), r * out, 2 * math.pi * r / leaves * 0.92, fine)
         for i in range(4):
             a = math.radians(45 + 90 * i); e, t = np.array([math.cos(a), math.sin(a), 0]), np.array([-math.sin(a), math.cos(a), 0])
             leaf(k, a, r * 1.04, h * 0.45, h * 0.42, r * 0.62, r * 0.34, fine)
-            c = e * r * 1.58 + [0, 0, h * 0.755]; disc(k, c, t, h * 0.125, r * 0.40, 10 if fine else 5)
+            c = e * r * 1.58 + [0, 0, h * 0.755]
+            if fine is not None:
+                disc(k, c, t, h * 0.125, r * 0.40, 10 if fine else 5)
             if fine == 1:
                 disc(k, c, t, h * 0.055, r * 0.50, 8)
         for i in range(4 if fine == 1 else 0):                                         # flower in the middle of each side
@@ -570,7 +573,7 @@ FLAT = ((0.0, 0.0), (0.16, 0.0), (0.5, 1.0), (0.84, 0.0))
 def shaft(k, h, r0, r1, flutes=24, rings=2, swell=0.02, form=FLUTE):
     """Fluted shaft; the flutes end below and above in a round. form: ZIGZAG for small columns."""
     if k.lod:
-        return k.lathe([(r0, 0), ((r0 + r1) / 2 + swell * r0, h / 2), (r1, h)], 16, crease=60)
+        return k.lathe([(r0, 0), (r1, h)] if h < 15 else [(r0, 0), ((r0 + r1) / 2 + swell * r0, h / 2), (r1, h)], 10 if h < 15 else 16, crease=60)
     end = 1.2 * r0 / h * 0.25                                      # rings = 0: flutes from end to end, for small columns
     t = np.concatenate([[0, end], np.linspace(end, 1 - end, rings + 1)[1:-1], [1 - end, 1]]) if rings else np.array([0.0, 1.0]); u = np.array([(i + p) * 2 * math.pi / flutes for i in range(flutes) for p, _ in form]); d = np.tile([q for _, q in form], flutes); m = len(u); v = []
     for j, s in enumerate(t):
@@ -594,12 +597,12 @@ def column(k, h, r, x=0, y=0, z=0, cap=None, flutes=0, leaves=8, taper=0.86, cap
             k.box(2.45 * r, 2.45 * r, 0.40 * r, z=0.26 * r); k.box(2 * r, 2 * r, h - cap - 0.6 * r, z=0.6 * r, top=False)
         else:
             k.lathe([(1.36 * r, 0.26 * r), (r, b)] if k.lod else [(1.38 * r, 0.26 * r), (1.42 * r, 0.38 * r), (1.36 * r, 0.52 * r), (1.16 * r, 0.56 * r), (1.14 * r, 0.66 * r), (1.24 * r, 0.72 * r), (1.25 * r, 0.80 * r), (1.08 * r, 0.88 * r), (r, b)] if fine
-                    else [(1.42 * r, 0.30 * r), (1.36 * r, 0.54 * r), (1.12 * r, 0.60 * r), (1.24 * r, 0.80 * r), (r, b)], 14 if fine else 10, crease=50)
+                    else [(1.42 * r, 0.30 * r), (1.36 * r, 0.54 * r), (1.12 * r, 0.60 * r), (1.24 * r, 0.80 * r), (r, b)] if fine is not None else [(1.40 * r, 0.26 * r), (1.10 * r, 0.62 * r), (r, b)], (14 if fine else 10) if k.lod == 0 else 8, crease=50)
             with k.at(0, 0, b):
                 if flutes:
-                    shaft(k, h - cap - b, r, r1, flutes, 1 if fine else 0, form=form)
+                    shaft(k, h - cap - b, r, r1, flutes, 1 if fine == 1 else 0, form=form)
                 else:
-                    k.lathe([(r, 0), (r * 0.985, (h - cap - b) * 0.45), (r1, h - cap - b)] if k.lod == 0 else [(r, 0), (r1, h - cap - b)], 14, crease=60)
+                    k.lathe([(r, 0), (r * 0.985, (h - cap - b) * 0.45), (r1, h - cap - b)] if k.lod == 0 else [(r, 0), (r1, h - cap - b)], 14 if k.lod == 0 else 10, crease=60)
         with k.use(cap_mat) if cap_mat else contextlib.nullcontext():
             capital(k, r1, cap, h - cap, leaves, square, fine)
 
@@ -728,6 +731,7 @@ def gable(k, half, y, z, rise, t, out, back, roof, tympanum=None):
         for a, b in (((-half, z), (0, z + rise)), ((0, z + rise), (half, z))):                               # front edge of the sheets
             k.face([[a[0], y, a[1] - 0.02], [b[0], y, b[1] - 0.02], [b[0], y, b[1] + e], [a[0], y, a[1] + e]])
         k.face([[0, back, z + rise + e], [-half, back, z + e], [-half, y, z + e], [0, y, z + rise + e]]); k.face([[half, y, z + e], [half, back, z + e], [0, back, z + rise + e], [0, y, z + rise + e]])
+        k.face([[half, y, z - 0.02], [half, back, z - 0.02], [half, back, z + e], [half, y, z + e]]); k.face([[-half, back, z - 0.02], [-half, y, z - 0.02], [-half, y, z + e], [-half, back, z + e]])          # eaves
     k.face([[half, back, z], [-half, back, z], [0, back, z + rise + e]])
 
 

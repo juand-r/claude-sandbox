@@ -14,6 +14,7 @@ import shapely
 from shapely.geometry import Polygon, box as sbox
 from shapely.geometry.polygon import orient
 
+import kit.kit
 from kit import Kit, arched
 from kit.kit import _earcut, _parts
 
@@ -153,6 +154,8 @@ def hood(k, op, w=0.16, d=0.09, mat=None, foot=None):
     out = p.buffer(w, join_style="mitre", mitre_limit=2).simplify(0.01).intersection(clip)
     with k.use(mat) if mat else contextlib.nullcontext():
         poly_face(k, out.difference(p), -d)
+        if d >= 0.1:                                                 # inner side; of a thin moulding nobody sees that it is missing
+            gate_rim(k, p.simplify(0.02), -d, 0)
         if foot is None:
             rim(k, out, -d, 0, inside=False)
         else:                                                         # the lower ends are two small faces, not one across the opening
@@ -338,13 +341,13 @@ def corbels(k, L, z, h=0.3, w=0.24, d=0.2, step=0.7):
     quads(k, q)
 
 
-def _baluster_rows(x, r, h, z, y, sides, simple=False):
-    """Faces of four-sided balusters at the places x; sides: numbers of the faces that are drawn."""
+def _baluster_rows(x, r, h, z, y, sides=4, simple=False):
+    """Faces of balusters at the places x. sides: 4, 3, or 2 for the front half only (in front of a wall)."""
     q = []
+    turns = {4: [(0, 90), (90, 180), (180, 270), (270, 360)], 3: [(-150, -30), (-30, 90), (90, 210)], 2: [(180, 270), (270, 360)]}[sides]
     for c in x:
         for z0, z1, r0, r1 in (((0.18, 0.85, r * 1.05, r * 0.6),) if simple else ((0.18, 0.49, r * 0.58, r), (0.49, 0.85, r, r * 0.48))):
-            for j in sides:
-                a, b = math.pi / 2 * j, math.pi / 2 * (j + 1)
+            for a, b in np.radians(turns):
                 q.append([(c + r0 * math.cos(a), y + r0 * math.sin(a), z + h * z0), (c + r0 * math.cos(b), y + r0 * math.sin(b), z + h * z0),
                           (c + r1 * math.cos(b), y + r1 * math.sin(b), z + h * z1), (c + r1 * math.cos(a), y + r1 * math.sin(a), z + h * z1)])
     return q
@@ -361,13 +364,13 @@ def relief_balustrade(k, L, z=0.0, h=0.95, d=0.2, step=0.34, mat="trim", dark="s
         for s in (-1, 1):
             k.box(0.26, d * 1.1, h * 0.66, s * (L / 2 - 0.13), -d * 0.55, z + h * 0.18, top=False)
         n = max(1, int((L - 0.6) / step))
-        quads(k, _baluster_rows((np.arange(n) + 0.5) * (L - 0.56) / n - (L - 0.56) / 2, step * 0.27, h, z, -d * 0.45, (2, 3), True))
+        quads(k, _baluster_rows((np.arange(n) + 0.5) * (L - 0.56) / n - (L - 0.56) / 2, step * 0.27, h, z, -d * 0.45, 2, True))
     with k.use(dark):
         k.face([(-L / 2 + 0.2, -0.015, z + h * 0.2), (L / 2 - 0.2, -0.015, z + h * 0.2), (L / 2 - 0.2, -0.015, z + h * 0.83), (-L / 2 + 0.2, -0.015, z + h * 0.83)])
 
 
 def balusters(k, L, h=1.0, step=0.36, w=0.3, post=0.0, simple=False):
-    """Free balustrade from x = 0 to L on y = 0, lighter than k.balustrade: the balusters have four sides (simple: three and no belly, high up on a building).
+    """Free balustrade from x = 0 to L on y = 0, lighter than k.balustrade: the balusters have four sides (simple: three sides and no belly, high up on a building).
     post: distance of the pillars, 0 = only at the ends."""
     if k.small(w, h, 1e3):
         return
@@ -380,7 +383,7 @@ def balusters(k, L, h=1.0, step=0.36, w=0.3, post=0.0, simple=False):
     n = max(1, int(L / step))
     x = L * (np.arange(n) + 0.5) / n
     near = np.abs(x[:, None] - L * np.arange(m + 1) / m).min(1)
-    quads(k, _baluster_rows(x[near > 0.22], step * 0.27, h, 0, 0, (2, 3, 0) if simple else (0, 1, 2, 3), simple))
+    quads(k, _baluster_rows(x[near > 0.22], step * 0.27, h, 0, 0, 3 if simple else 4, simple))
 
 
 def balustrade_path(k, path, z=0.0, h=1.0, post=2.6, closed=False):

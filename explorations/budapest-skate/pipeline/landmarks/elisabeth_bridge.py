@@ -244,6 +244,6 @@ def build(k):
 
 
 if __name__ == "__main__":
-    coarse_light(5.0, 20.0)
+    coarse_light(8.0, 26.0)
     export("elisabeth_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=[PLACE.line(road), beside(PLACE.line(road), WALK)],
            info={"name": "Elisabeth Bridge", "local": "Erzsébet híd", "year": 1964, "by": "Pál Sávoly"})

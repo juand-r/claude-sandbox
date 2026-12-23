@@ -19,7 +19,7 @@ from shapely.geometry import LineString, Polygon
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit.kit import _earcut, export, rect  # noqa: E402
-from shared_5 import arched, bent, block, calmer_light, floor, frame, pieces, rail, round_wall, segmental, wall  # noqa: E402
+from shared_5 import arched, bent, block, floor, frame, pieces, rail, round_wall, save_weight, segmental, wall  # noqa: E402
 
 E, N, FRONT, GROUND = 469.76, -1209.21, 4.5, 219.9
 FOOT = -2.5                                             # lower edge of all walls, below the ground
@@ -513,6 +513,6 @@ if __name__ == "__main__":
     walls = [(strip(SOUTH[9][:2], SOUTH[10][:2], 6), 2.6), (strip(SOUTH[10][:2], SOUTH[11][:2], 7), 2.0), (strip(SOUTH[0][:2], SOUTH[1][:2], 6), 3.3), (strip(SOUTH[1][:2], SOUTH[2][:2], 4), 2.9), (strip(SOUTH[2][:2], SOUTH[8][:2], 4), 2.7),
              (strip((26.2, 26.3), (-5.5, 21.2), 7), 3.4), (strip((52.7, 20.0), (26.2, 26.3), 7), 3.3), (strip((82.9, 35.5), (60.8, 32.5), 4), 2.2), (strip((-97.2, 2.7), (-74.9, -11.3), 5), 2.6), (strip((-74.9, -11.3), (-42.3, -17.3), 5), 3.0),
              (strip((-23.5, -19.8), (14.7, -20.9), 5), 3.8), ([(-95 + 20 * math.cos(t), 15.5 + 21.5 * math.sin(t)) for t in np.radians(np.arange(110, 236, 12))] + [(-95 + 27 * math.cos(t), 15.5 + 28 * math.sin(t)) for t in np.radians(np.arange(230, 106, -12))], 0.5)]
-    calmer_light()
+    save_weight()
     export("citadella", build, E, N, FRONT, GROUND, replaces=["mseb9219a4-49d6-4de5-82f1-b084bf229c4f", "r20421437", "w345057628", "w828709363", "w1497471344"],
            cut=[list(FORT.buffer(-0.4).exterior.coords)], pads=walls, info={"name": "Citadella", "name_en": "Citadella", "year": "1851-1854, 2026", "architect": "Emmanuel Zitta, Ferenc Kasselik"})

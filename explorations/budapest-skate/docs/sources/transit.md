@@ -10,7 +10,7 @@ Run it with `python transit.py` in `pipeline/`. Add `--fresh` to forget stored r
 
 The files cover 35 tram lines, the cogwheel railway (60), 5 HEV lines, 14 trolleybus lines, 48 bus lines (the
 40 most important by day and 8 by night), the castle funicular and the Children's Railway. The metro has stations and entrances only.
-The browser gets 1.47 MB before compression (0.82 MB with gzip). The limit was 1.5 MB.
+The browser gets 1.48 MB before compression (0.82 MB with gzip). The limit was 1.5 MB.
 
 | Check | Compared with | Result |
 |---|---|---|
@@ -21,6 +21,7 @@ The browser gets 1.47 MB before compression (0.82 MB with gzip). The limit was 1
 | Squares and stations | coordinates on Wikipedia | 21 of 23 have a stop of that name within 170 m; half of them within 41 m |
 | Departures in the browser file | every stop of every trip in the timetable | 375,047 compared: half of them within 18 s after the printed minute, 98 % between -27 and 82 s, the largest 297 s. 1,655 are missing (0.4%), none is too many |
 | Vehicles that appear or vanish while driving | border of the drawn area | 3,086 times a day at the border, never elsewhere |
+| Direction in one-way streets and roundabouts | streets of the raw map | 8 of 104,686 km a day go against the traffic, mostly line 169E at one place |
 | Braking and starting | a vehicle stands at every stop | it moves at most 1.1 m in the last second before a stop or the first after it |
 | Browser code | reader in Python | the same vehicles, positions equal to 0.1 mm |
 
@@ -30,9 +31,9 @@ and the third number differ a little, because our vehicles leave up to 25 s afte
 
 | Clock | Trams | Trolleybuses | Buses of the chosen lines | HEV |
 |---|---|---|---|---|
-| 08:00 | 305 / 253 / 249 | 111 / 93 / 94 | 375 / 308 / 312 | 24 / 18 / 18 |
-| 14:00 | 227 / 183 / 181 | 88 / 66 / 69 | 286 / 216 / 220 | 20 / 14 / 14 |
-| 23:30 | 93 / 71 / 70 | 28 / 19 / 20 | 101 / 78 / 72 | 9 / 8 / 7 |
+| 08:00 | 305 / 252 / 249 | 111 / 93 / 94 | 376 / 308 / 312 | 24 / 18 / 18 |
+| 14:00 | 228 / 183 / 181 | 88 / 66 / 69 | 287 / 216 / 220 | 20 / 14 / 14 |
+| 23:30 | 93 / 71 / 70 | 28 / 19 / 20 | 102 / 78 / 72 | 9 / 8 / 7 |
 
 No published number of trams in service was found. So this compares our picture with its own source. The independent test is
 weaker: at no time of the three does a type go out more often than the companies own it.
@@ -277,27 +278,34 @@ only one of the two sets. The set here fits the smooth rails, and its arms and w
 ## What is estimated
 
 - Masts and wires, except the 572 masts from the map.
-- Which vehicle gets which type. The timetable does not say it. The types per line are those that Wikipedia names. For the
-  night lines 905 and 917 it names none.
-- Lengths of the single modules of Combino and CAF, places of the bogies of CSMG and TW 6000, length of the cogwheel train
-  (28.6 m), of a funicular car (6.6 m) and of the train of the Children's Railway (57.4 m), some sizes of buses.
+- Which vehicle gets which type. The timetable does not say it. The types per line are those that Wikipedia names. For
+  the night lines 905 and 917 it names none.
+- Lengths of the single modules of Combino and CAF, places of the bogies of CSMG and TW 6000, length of the cogwheel
+  train (28.6 m), of a funicular car (6.6 m) and of the train of the Children's Railway (57.4 m), some sizes of buses.
 - Colours without a RAL number. They were measured on photographs. Light and camera change them, so they are only near.
 - Trains at the platforms of the big stations: 60 % of the tracks that end there and 20 % of the others have one.
 - Seconds. The timetable has whole minutes.
 
 ## What is still wrong
 
-- 1,320 of 15,168 breaks at a terminus (8.7%) found no free place or no way. In these the vehicle disappears 20 s
-  after its arrival and comes back 20 s before its next trip. This happens most often at the bus terminus at Újpalota (145 a day), the trolleybus terminus at Örs vezér tere (114), Pasaréti tér (buses, 101), Széll Kálmán tér (buses, 77), Lehel tér (trams, 72) and Csepel (HEV, 57).
-- Vehicles do not look at each other. In 1053 of 64,520 looks at a vehicle (every ten minutes from 6 to 24 h) it stood or
-  drove inside another one (1.6%). Traffic lights are not in the plan either. The game must keep distances itself if this shows.
-- The missing departures belong to lines that leave the drawn area and come back, or only touch it: 114 (1,352), 168E (278), H8 (17), H9 (5), 169E (3). Only
-  the longest part of such a line is drawn.
-- On five patterns of the H8 the timetable file gives wrong distances for the stops. They are measured from the positions
-  of the stops instead.
-- When a new trip begins, the standing vehicle can jump a little. The day has 22,745 such changes. In half of them the middle
-  of the vehicle moves by less than 1 cm, in 144 by more than 3 m, at most by 4.6 m (lines 105, 221 and 81).
-- Some bus corners are tighter than a bus can drive: line 111 with 1.7 and 2.2 m, trolleybus 83 with 2.3 m, line 16 with 3.4 m.
+- 1,170 of 15,168 breaks at a terminus (7.7%) found no free place or no way. In these the vehicle disappears 20 s after
+  its arrival and comes back 20 s before its next trip. This happens most often at the bus terminus at Újpalota (145
+  times a day), the trolleybus terminus at Örs vezér tere (114), Széll Kálmán tér (buses, 77), Csepel (HEV, 57),
+  Batthyány tér (buses, 48) and Deák Ferenc tér (buses, 47).
+- Vehicles do not look at each other. In 1055 of 64,734 looks at a vehicle (every ten minutes from 6 to 24 h) it stood
+  or drove inside another one (1.6%). Traffic lights are not in the plan either. The game must keep distances itself if
+  this shows.
+- The missing departures belong to lines that leave the drawn area and come back, or only touch it: 114 (1,352), 168E
+  (278), H8 (17), H9 (5), 169E (3). Only the longest part of such a line is drawn.
+- On five patterns of the H8 the timetable file gives wrong distances for the stops. They are measured from the
+  positions of the stops instead.
+- When a new trip begins, the standing vehicle can jump a little. The day has 23,060 such changes. In half of them the
+  middle of the vehicle moves by less than 1 cm, in 144 by more than 3 m, at most by 4.6 m (lines 105, 221 and 81).
+- Five times a day an empty bus of line 112 makes a round trip of 7.6 km at Keleti pályaudvar instead of a short loop. A
+  short trip shares the path of the long line, and `RoadTurns.plans` in `transit_turns.py` looks for the stop only on
+  the first or last three streets of the path. It should look where the stop lies on the path.
+- Some bus corners are tighter than a bus can drive: line 111 with 1.7 and 2.2 m, trolleybus 83 with 2.3 m, line 16 with
+  3.4 m.
 - Speeds follow the signs on the map. Where the printed time is tight a run is up to 10 % quicker. So a few buses reach
   81 km/h and HEV trains 72 km/h.
 - No picture of the Karsan Atak was found. The pictures of the BYD buses show them in other cities.

@@ -17,7 +17,7 @@ from shapely.geometry import Polygon
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit.kit import export, rect, round_  # noqa: E402
-from shared_5 import arched, balustrade, calmer_light, frame, inset_roof, rail, sign, wall  # noqa: E402
+from shared_5 import arched, balustrade, frame, inset_roof, rail, save_weight, sign, wall  # noqa: E402
 
 E, N, FRONT, GROUND = 576.89, -991.11, 53.0, 105.5
 FACE = -18.9                                            # line of all fronts at the river street
@@ -73,6 +73,13 @@ def window(k, x, z, w, h, hood=False, d=0.09):
                 k.plate(Polygon([(-w / 2 - 0.35, 0), (w / 2 + 0.35, 0), (0, 0.42)]), 0.16)
 
 
+def gable(k, w, h, d, out=0.22, t=0.3):
+    """Low gable on the cornice, front at y = 0: triangle and a sloping moulding that stands out in front, closed on all sides."""
+    k.face([(-w / 2, 0, 0), (w / 2, 0, 0), (0, 0, h)]); k.face([(w / 2, d, 0), (-w / 2, d, 0), (0, d, h)])
+    e = w / 2 + out
+    k.plate(Polygon([(-e, 0), (-w / 2, 0), (0, h), (w / 2, 0), (e, 0), (e, t), (0, h + t), (-e, t)]), out + d, y=-out)
+
+
 def swimming_hall(k):
     """Middle block: five arched bays between columns, three gables, balustrade; the raised hall with a hipped roof behind."""
     x0, x1 = -35.3, -7.6
@@ -119,7 +126,7 @@ def swimming_hall(k):
                     k.box(0.2, 0.3, 0.17, float(x), -0.28, CORNICE - 0.66, bottom=True, top=False)
             for i in (0, 2, 4):                                       # gables over the first, third and fifth bay
                 with k.at(BAYS[i], -0.62, CORNICE - 0.06):
-                    k.pediment(4.9, 1.25, 0.95, out=0.22, t=0.3)
+                    gable(k, 4.9, 1.25, 0.95)
             for a, b in ((BAYS[0] + 2.6, BAYS[2] - 2.6), (BAYS[2] + 2.6, BAYS[4] - 2.6)):
                 balustrade(k, [(a, 0.15), (b, 0.15)], 0.85, CORNICE, step=0.3, post=2.2, w=0.26)
             for x in (x0 + 0.4, x1 - 0.7):
@@ -129,6 +136,7 @@ def swimming_hall(k):
     with k.use("sheet"):
         k.flat(shapely.box(x0, FACE, x1, -13.5), CORNICE)
         k.flat(Polygon([(-37.8, -0.1), (-37.4, -3.4), (-9.8, 0.4), (-10.9, 5.3)]), CORNICE)
+        k.flat(Polygon([(-10.2, -13.6), (-8.6, -13.6), (-8.6, 0.6), (-11.8, 0.6)]), CORNICE)                    # gutter between the hall and the side wing
     # the hall
     hall = [(-35.5, -17.4), (-10.0, -14.0), (-11.6, 0.5), (-37.4, -3.0)]
     for i, (a, b) in enumerate(zip(hall, hall[1:] + hall[:1])):
@@ -204,7 +212,7 @@ def side_wing(k):
     with k.use("tiles"):
         k.hip_roof(roof, 2.6, CORNICE + 0.05)
     with k.use("white"):                                              # round chimney
-        k.lathe([(0.95, 6.0), (0.85, 14.0), (1.05, 14.1), (1.05, 14.5), (0.9, 14.6)], (16, 10, 6)[k.lod], 1.0, -7.0)
+        k.lathe([(0.95, 6.0), (0.85, 14.0), (1.05, 14.1), (1.05, 14.5), (0.9, 14.6), (0, 14.6)], (16, 10, 6)[k.lod], 1.0, -7.0)
 
 
 def house(k, corners, eaves, ridge, n, rows, foot, name=None, door=None):
@@ -384,7 +392,7 @@ def back_wall(k):
             with k.use("trim"):
                 for i in (0, 2, 4):
                     with k.at(g * (i + 0.5), -0.55, CORNICE - 0.06):
-                        k.pediment(4.6, 1.2, 0.9, out=0.2, t=0.3)
+                        gable(k, 4.6, 1.2, 0.9, 0.2)
 
 
 def build(k):
@@ -408,7 +416,7 @@ def build(k):
 if __name__ == "__main__":
     outline = [(-74.9, -18.9), (80.3, -18.9), (80.4, -9.4), (64.9, -9.5), (61.5, 19.0), (28.1, 16.1), (11.6, 12.1), (11.8, 9.7), (-10.9, 5.3), (-58.1, -4.1), (-75.8, -7.6), (-77.9, -8.4), (-79.6, -10.2), (-80.4, -12.8), (-80.1, -15.0),
                (-78.6, -17.0), (-76.8, -18.4)]
-    calmer_light()
+    save_weight()
     export("rudas_bath", build, E, N, FRONT, GROUND, replaces=["r9096453"] + [f"w34505530{i}" for i in range(1, 9)], cut=[outline],
            pads=[([(-37.8, 0.1), (-9.8, 5.7), (-10.8, 10.6), (-38.8, 5.0)], 1.1), ([(-58.4, -3.9), (-37.8, 0.1), (-38.6, 4.0), (-59.2, 0.0)], 0.6)],                 # way along the back, below the arched windows
            info={"name": "Rudas gyógyfürdő", "name_en": "Rudas Baths", "year": "1572", "architect": "Sokollu Mustafa Pasha (builder)"})
