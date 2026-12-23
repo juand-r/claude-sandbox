@@ -125,7 +125,7 @@ the final numbers are in `results/`.
 ## 05:51 The game, and what was wrong with it
 
 The rules are tested against an independent model after every tick. That found five faults. The most interesting one: the seven
-pieces of a bag could come in only half of the 5,040 possible orders, because of the way the random numbers were used.
+pieces of a bag could come in only half of the 5,040 possible orders. Now all of them occur, about equally often.
 
 ## 06:05 A drawing that passes everything
 
@@ -143,7 +143,7 @@ answers is in `why/REQUESTS.md`.
 ## 06:27 The compiler
 
 3,096 random programs, compiled and interpreted, without a difference. A compiler and an interpreter by the same author could share a
-misreading of the language; the manual `docs/LANGUAGE.md` was written first to make that less likely.
+misreading of the language. The tests of the examples do not have this weakness: their results were worked out without either.
 
 ## Things learned while building
 
