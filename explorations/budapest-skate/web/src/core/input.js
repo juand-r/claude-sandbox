@@ -61,7 +61,7 @@ export class Input {
   hold(name, on) { if (on && !this.fingers.held.has(name)) this.fingers.fresh.add(name); if (on) this.fingers.held.add(name); else this.fingers.held.delete(name); }
 
   update(dt) {
-    const down = new Set(this.fingers.held), hit = new Set(this.fingers.fresh); let x = this.fingers.move[0], y = this.fingers.move[1], dx = this.mouse[0] * 0.0023 * this.sensitivity + this.fingers.look[0], dy = -this.mouse[1] * 0.0023 * this.sensitivity * (this.invert ? -1 : 1) + this.fingers.look[1];
+    const down = new Set(this.fingers.held), hit = new Set(this.fingers.fresh); let x = this.fingers.move[0], y = this.fingers.move[1], dx = this.mouse[0] * 0.0023 * this.sensitivity, dy = -this.mouse[1] * 0.0023 * this.sensitivity * (this.invert ? -1 : 1);
     const take = (codes, names) => { for (const c of codes) for (const n of names(c) ?? []) (codes === this.held ? down : hit).add(n); }, names = (c) => (c.startsWith('mouse') ? MOUSE[c.slice(5)] : KEYS[c]);
     take(this.held, names); take(this.fresh, names);
     for (const c of this.held) if (MOVE[c]) { x += MOVE[c][0]; y += MOVE[c][1]; }
@@ -75,6 +75,7 @@ export class Input {
     }
     this.fn?.(this, this.g.time);
     if (this.fn) { x = this.fingers.move[0]; y = this.fingers.move[1]; for (const n of this.fingers.held) down.add(n); for (const n of this.fingers.fresh) hit.add(n); }
+    dx += this.fingers.look[0]; dy += this.fingers.look[1];        // after the script, which may turn the view too
     const r = Math.hypot(x, y), k = r > 1 ? 1 / r : 1;
     this.move[0] = x * k; this.move[1] = y * k; this.look[0] = dx; this.look[1] = dy; this.zoom = this.wheel;
     for (const n of BUTTONS) { const b = this[n], on = down.has(n) || hit.has(n); b.pressed = on && !b.down; b.released = !on && b.down; b.down = on; }

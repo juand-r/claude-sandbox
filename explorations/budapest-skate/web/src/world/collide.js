@@ -11,7 +11,12 @@ export const SURF = { ground: 0, wall: 256, roof: 512, landmark: 768, prop: 1024
 
 export class Chunk {
   // tri: Float32Array, 9 numbers per triangle; surf: Uint16Array, one per triangle
-  constructor(tri, surf, twoSided = false) {
+  constructor(tri, surf, twoSided = false) { const run = this.build(tri, surf, twoSided); while (!run.next().done); }
+
+  // The same a little at a time: a generator that ends with the chunk, so that a large one need not be made within one frame.
+  static* slices(tri, surf, twoSided = false) { const c = Object.create(Chunk.prototype); yield* c.build(tri, surf, twoSided); return c; }
+
+  * build(tri, surf, twoSided) {
     const n = tri.length / 9; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (let i = 0; i < tri.length; i += 3) { x0 = Math.min(x0, tri[i]); x1 = Math.max(x1, tri[i]); y0 = Math.min(y0, tri[i + 1]); y1 = Math.max(y1, tri[i + 1]); z0 = Math.min(z0, tri[i + 2]); z1 = Math.max(z1, tri[i + 2]); }
     this.tri = tri; this.surf = surf; this.n = n; this.twoSided = twoSided;
@@ -30,10 +35,10 @@ export class Chunk {
         f(j * nx + k);
       }
     };
-    for (let i = 0; i < n; i++) each(i, (c) => count[c + 1]++);
+    for (let i = 0; i < n; i++) { each(i, (c) => count[c + 1]++); if (i % 512 === 511) yield; }
     for (let c = 0; c < nx * nz; c++) count[c + 1] += count[c];
     const items = new Uint32Array(count[nx * nz]), at = count.slice();
-    for (let i = 0; i < n; i++) each(i, (c) => { items[at[c]++] = i; });
+    for (let i = 0; i < n; i++) { each(i, (c) => { items[at[c]++] = i; }); if (i % 512 === 511) yield; }
     this.start = count; this.items = items;
   }
 }

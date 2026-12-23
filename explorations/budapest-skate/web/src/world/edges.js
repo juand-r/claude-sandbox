@@ -15,7 +15,7 @@ const REACH = 110, DROP = 170;                                     // metres: ti
 const CELL = 8, REGION = 1024, TILE = 256;
 const BEND = 0.26;                                                 // cosine of the sharpest corner that a slide follows (75 degrees)
 const GAP = 0.35;                                                  // widest hole between two segments of one line, metres
-const LANDMARK_MS = 0.4;                                           // time for the edges of landmarks in one frame
+const MS = 0.5;                                                    // time in one frame for finding edges
 
 // Segments of one source, in a grid, each linked to the segment that goes on at its ends.
 class EdgeSet {
@@ -88,19 +88,22 @@ export class Edges {
         if (this.sets.has(k)) { if (d > DROP) this.remove(k); } else if (d < best && world.has(k)) { best = d; todo = [k, r, t]; }
       }
     }
-    if (todo) this.add(todo[0], fromTile(todo[1], todo[2], g.city.index.ground));
     for (const k of this.sets.keys()) if (k.includes('/') && !g.city.regions.has(k.slice(0, k.indexOf('/'))) || k.startsWith('landmark:') && this.sets.get(k).found && !world.has(k)) this.remove(k);
-    this.landmarks(world);
+    if (!this.job) {
+      if (todo) this.job = { key: todo[0], run: fromTile(todo[1], todo[2], g.city.index.ground) };
+      else for (const [k, c] of world.chunks) if (k.startsWith('landmark:') && !this.sets.has(k)) { this.job = { key: k, run: fromTriangles(c.tri) }; break; }
+    }
+    if (this.job) this.work(world, g.tool ? Infinity : performance.now() + MS);
     this.done = !todo && !this.job;
   }
 
-  // The collision mesh of a landmark can be large: its edges are searched a little in each frame.
-  landmarks(world) {
-    if (!this.job) for (const [k, c] of world.chunks) if (k.startsWith('landmark:') && !this.sets.has(k)) { this.job = { key: k, run: fromTriangles(c.tri) }; break; }
-    if (!this.job) return;
-    const t0 = performance.now(); let r;
-    do r = this.job.run.next(); while (!r.done && performance.now() - t0 < LANDMARK_MS);
-    if (r.done) { if (world.has(this.job.key)) { this.add(this.job.key, r.value); this.sets.get(this.job.key).found = true; } this.job = null; }
+  // One tile or landmark at a time, a little in each frame.
+  work(world, end) {
+    const { key, run } = this.job; let r;
+    do r = run.next(); while (!r.done && performance.now() < end);
+    if (!r.done) return;
+    if (world.has(key)) { this.add(key, r.value); this.sets.get(key).found = true; }
+    this.job = null;
   }
 
   // ---- questions ----

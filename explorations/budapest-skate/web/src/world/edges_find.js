@@ -5,46 +5,45 @@ const SHARP = Math.cos(22 * Math.PI / 180);                        // two faces 
 const MIN = 0.25;                                                  // metres
 
 // The upper corners of kerbs and quays, the tops of walls (eaves, garden walls) and the ridges and hips of roofs.
-export function fromTile(region, tile, classes) {
+// Generators here give way now and then, so that the work can be spread over several frames; the last value is the list of edges.
+export function* fromTile(region, tile, classes) {
   const { ground, walls, roofs } = region.solid, cx = region.center[0], cz = region.center[1], out = [];
-  if (ground) kerbs(ground, tile, classes, cx, cz, out);
-  if (walls) tops(walls, tile, cx, cz, out);
-  if (roofs) ridges(roofs, tile, cx, cz, out);
+  if (ground) kerbs(ground, tile, classes, cx, cz, out); yield;
+  if (walls) tops(walls, tile, cx, cz, out); yield;
+  if (roofs) out.push(...yield* convex(corners(roofs, tile, cx, cz), 'roof'));
   return out;
 }
 
 // A kerb is a vertical face between two levels of the ground.  Its corners carry their height above the lower side: more than 0 is the upper edge.
 function kerbs(m, tile, classes, cx, cz, out) {
-  const S = new Int16Array(m.vb), U = new Uint16Array(m.vb), ib = m.ib, [first, count] = m.tiles[tile], kerb = classes.kerb, quay = classes.quay;
+  const S = new Int16Array(m.vb), U = new Uint16Array(m.vb), words = m.stride / 2, ib = m.ib, [first, count] = m.tiles[tile], kerb = classes.kerb, quay = classes.quay;
   const point = (v) => [S[v] * 0.02 + cx, U[v + 2] * 0.01, S[v + 1] * 0.02 + cz];
   for (let i = first; i < first + count; i += 3) {
-    const a = ib[i] * 6, cls = U[a + 4] & 255; if (cls !== kerb && cls !== quay) continue;
-    const b = ib[i + 1] * 6, c = ib[i + 2] * 6, ha = U[a + 5] > 0, hb = U[b + 5] > 0, hc = U[c + 5] > 0;
+    const a = ib[i] * words, cls = U[a + 4] & 255; if (cls !== kerb && cls !== quay) continue;
+    const b = ib[i + 1] * words, c = ib[i + 2] * words, ha = U[a + 5] > 0, hb = U[b + 5] > 0, hc = U[c + 5] > 0;
     if (ha + hb + hc !== 2) continue;                              // the other triangle of the face has the lower edge
     push(out, point(ha ? a : b), point(hc ? c : b), cls === quay ? 'quay' : 'kerb');
   }
 }
 
 function tops(m, tile, cx, cz, out) {                              // 4 corners for each wall, the last two are the upper ones; 6 indices
-  const S = new Int16Array(m.vb), U = new Uint16Array(m.vb), ib = m.ib, [first, count] = m.tiles[tile];
+  const S = new Int16Array(m.vb), U = new Uint16Array(m.vb), words = m.stride / 2, ib = m.ib, [first, count] = m.tiles[tile];
   for (let i = first; i < first + count; i += 6) {
-    const v = ib[i] * 10, p = v + 20, q = v + 30;
+    const v = ib[i] * words, p = v + 2 * words, q = v + 3 * words;
     if (U[p + 2] - U[v + 2] < 40) continue;                        // lower than 40 cm: rounding between two houses
     push(out, [S[q] * 0.02 + cx, U[q + 2] * 0.01, S[q + 1] * 0.02 + cz], [S[p] * 0.02 + cx, U[p + 2] * 0.01, S[p + 1] * 0.02 + cz], 'roof');
   }
 }
 
-function ridges(m, tile, cx, cz, out) {
-  const S = new Int16Array(m.vb), U = new Uint16Array(m.vb), ib = m.ib, [first, count] = m.tiles[tile], tri = new Float64Array(count * 3);
-  for (let i = 0; i < count; i++) { const v = ib[first + i] * 6; tri[i * 3] = S[v] * 0.02 + cx; tri[i * 3 + 1] = U[v + 2] * 0.01; tri[i * 3 + 2] = S[v + 1] * 0.02 + cz; }
-  const run = convex(tri, 'roof'); let r; do r = run.next(); while (!r.done);
-  for (const e of r.value) out.push(e);
+function corners(m, tile, cx, cz) {
+  const S = new Int16Array(m.vb), U = new Uint16Array(m.vb), words = m.stride / 2, ib = m.ib, [first, count] = m.tiles[tile], tri = new Float64Array(count * 3);
+  for (let i = 0; i < count; i++) { const v = ib[first + i] * words; tri[i * 3] = S[v] * 0.02 + cx; tri[i * 3 + 1] = U[v + 2] * 0.01; tri[i * 3 + 2] = S[v + 1] * 0.02 + cz; }
+  return tri;
 }
 
 export function fromTriangles(tri) { return convex(tri, 'ledge'); }
 
-// Edges where two triangles meet and the surface falls away on both sides, at least one of them a surface to stand on.  A generator, so that a large
-// mesh can be done in slices.
+// Edges where two triangles meet and the surface falls away on both sides, at least one of them a surface to stand on.
 function* convex(tri, kind) {
   const n = tri.length / 9, half = new Map(), out = [], N = new Float64Array(n * 3);
   const key = (o) => Math.round(tri[o] * 50) * 1048583 + Math.round(tri[o + 1] * 50) * 7919 + Math.round(tri[o + 2] * 50) * 2097169;

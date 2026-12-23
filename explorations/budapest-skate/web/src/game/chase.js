@@ -14,7 +14,8 @@ import { FEEL } from './skate_feel.js';
 const DIST = [4.8, 7.6, 3.4];                                      // metres behind him; key V
 const HIGH = 1.2, LIFT = 0.25, DOWN = -6 * DEG;                    // pivot above the wheels, camera above the line, view a little downwards
 const BALL = 0.26, TINY = 0.7;                                     // radius of the camera; a thing thinner than this may pass between
-const ROOM = 1.7, SIDES = [0.55, -0.55, 0.85, -0.85, 1.1, -1.1];   // with less room behind him the camera steps aside by one of these angles
+// Where the camera may go when there is no room behind him: turned to a side, looking down more steeply (radians), and what that costs.
+const VIEWS = [[0, 0], [0, 0.35], [0, 0.7], [0, 1.05], [0.5, 0], [-0.5, 0], [0.5, 0.45], [-0.5, 0.45], [1, 0.2], [-1, 0.2], [1.5, 0.35], [-1.5, 0.35]].map(([side, down]) => ({ side, down, cost: 0.2 * Math.abs(side) + 0.3 * down }));
 const FOV = 62 * DEG, WIDER = 12 * DEG;
 const REST = 1.3;                                                  // seconds after the player let go of the view until the camera goes back behind him
 const SWING = 2.7;                                                 // rad/s at most, or one gets dizzy
@@ -25,8 +26,10 @@ export class Chase {
   constructor(g) {
     this.g = g; this.enabled = true; this.done = true; this.looking = false; this.near = 0; this.size = 0;
     this.pivot = [0, 0, 0]; this.pos = [0, 0, 0]; this.dir = [0, 0, 0]; this.q = [0, 0, 0]; this.last = [1e9, 0, 0]; this.future = [0, 0, 0]; this.o = [0, 0, 0]; this.d = [0, 0, 0];
-    this.yaw = 0; this.pitch = DOWN; this.lead = 0; this.dist = DIST[0]; this.distV = 0; this.wide = 0; this.rest = 9; this.extra = 0; this.lift = 0; this.bob = 0; this.bobV = 0; this.shake = 0; this.beat = 0; this.scene = null; this.hold = 0; this.aside = this.asideTo = this.narrow = 0; this.yawWas = 0; this.rate = 0;
-    this.touches = false; this.feel = (x, y, z, d, surf) => { this.touches = true; if (surf < 768) this.solid = true; };
+    this.yaw = 0; this.pitch = DOWN; this.lead = 0; this.dist = DIST[0]; this.distV = 0; this.wide = 0; this.rest = 9; this.extra = 0; this.lift = 0; this.bob = 0; this.bobV = 0; this.shake = 0; this.beat = 0; this.scene = null; this.hold = 0; this.aside = 0; this.yawWas = 0; this.rate = 0; this.view = VIEWS[0]; this.wait = 0;
+    this.carried = false; this.from = [0, 0, 0]; this.fromYaw = this.fromPitch = 0; this.still = { vel: [0, 0, 0], state: 'ride' };
+    this.touches = false; this.feel = (x, y, z, d, surf) => { this.touches = true; if (surf < 1024) this.solid = true; };
+    this.deep = 0; this.n = [0, 0, 0]; this.press = (x, y, z, d) => { if (d > this.deep) { this.deep = d; this.n[0] = x; this.n[1] = y; this.n[2] = z; } };
     this.hit = { n: [0, 0, 0], p: [0, 0, 0], t: 0, y: 0, surf: 0 };
     g.on('land', (e) => this.dip(e.hop ? e.impact * 0.6 : e.impact));
     g.on('bail', () => this.kick(0.5));
@@ -53,6 +56,8 @@ export class Chase {
     if (Math.hypot(p.pos[0] - last[0], p.pos[1] - last[1], p.pos[2] - last[2]) > Math.max(4, p.speed * dt * 3)) this.behind(p);          // he was set down somewhere else
     for (let i = 0; i < 3; i++) last[i] = p.pos[i];
     if (g.input.camera.pressed) this.size = (this.size + 1) % DIST.length;
+    if (g.skate?.state === 'back') { this.carry(g.skate); return; }
+    this.carried = false;
 
     // ---- where he is ----
     const near = 1 - Math.exp(-20 * dt), side = p.state === 'wall' ? HIGH : 0.3, x = p.pos[0] + p.up[0] * side, z = p.pos[2] + p.up[2] * side; let y = p.pos[1] + 0.35 + p.up[1] * (HIGH - 0.35);
@@ -60,12 +65,33 @@ export class Chase {
     const gap = Math.abs(y - pivot[1]);
     pivot[0] += (x - pivot[0]) * near; pivot[2] += (z - pivot[2]) * near; pivot[1] += (y - pivot[1]) * (1 - Math.exp(-(10 + gap * 9) * dt));
     if (this.between(p.pos[0] + p.up[0] * 0.6, p.pos[1] + 0.2 + p.up[1] * 0.4, p.pos[2] + p.up[2] * 0.6, pivot)) { pivot[0] = x; pivot[1] = y; pivot[2] = z; }                                // it lags behind him, but not through a wall
+    for (let k = 0; k < 3; k++) { this.deep = 0; g.solid.world.sphere(pivot, 0.2, this.press); if (!this.deep) break; for (let i = 0; i < 3; i++) pivot[i] += this.n[i] * (this.deep + 0.005); }
 
     this.turn(p, look, dt);
     this.place(p, dt);
   }
 
-  behind(p) { const q = this.pivot; q[0] = p.pos[0]; q[1] = p.pos[1] + HIGH; q[2] = p.pos[2]; this.yaw = p.heading; this.pitch = DOWN; this.lead = this.extra = this.bob = this.bobV = this.aside = this.asideTo = this.narrow = this.rate = 0; this.yawWas = this.yaw; this.dist = DIST[this.size]; this.distV = 0; this.rest = 9; }
+  behind(p) {
+    const q = this.pivot; q[0] = p.pos[0]; q[1] = p.pos[1] + HIGH; q[2] = p.pos[2]; this.yaw = p.heading; this.pitch = DOWN; this.lead = this.extra = this.bob = this.bobV = this.aside = this.rate = 0; this.dist = DIST[this.size]; this.distV = 0; this.rest = 9;
+    this.choose(p, this.dist); this.aside = this.view.side; this.extra = this.view.down; this.yawWas = this.yaw + this.aside;
+  }
+
+  // He is carried back to a safe place: the camera glides straight to where it will stand then, and looks after him on the way.
+  carry(k) {
+    const c = this.g.cam, { pivot, dir, from, pos } = this, T = k.trip;
+    if (!this.carried) {
+      this.carried = true; for (let i = 0; i < 3; i++) { from[i] = c.pos[i]; pivot[i] = T.to[i] + (i === 1 ? HIGH : 0); } this.fromYaw = c.yaw; this.fromPitch = c.pitch;
+      this.yaw = T.a; this.pitch = DOWN; this.lead = this.rate = this.distV = 0; this.rest = 9; this.still.vel.fill(0); this.choose(this.still, DIST[this.size]);
+      this.aside = this.view.side; this.extra = this.view.down; this.yawWas = this.yaw + this.aside;
+      this.aim(this.yaw + this.aside, this.pitch - this.extra); this.dist = this.sweep(pivot, DIST[this.size]);
+    }
+    const P = this.g.player.pos, u = clamp(k.t / T.time, 0, 1), e = smooth(0, 1, u), turn = smooth(0, 0.3, u), end = smooth(0.55, 1, u), lift = Math.min(LIFT, Math.max(0, this.dist - 1) * 0.1);
+    this.aim(this.yaw + this.aside, this.pitch - this.extra); for (let i = 0; i < 3; i++) pos[i] = c.pos[i] = lerp(from[i], pivot[i] + dir[i] * this.dist + (i === 1 ? lift : 0), e);
+    pos[1] = c.pos[1] += (2 + Math.hypot(T.to[0] - T.from[0], T.to[2] - T.from[2]) * 0.1) * 4 * e * (1 - e);             // over the edge that he fell from
+    const x = P[0] - pos[0], y = P[1] + HIGH * 0.8 - pos[1], z = P[2] - pos[2], h = Math.hypot(x, z), at = h > 0.8 ? Math.atan2(x, -z) : c.yaw, down = Math.atan2(y, Math.max(h, 0.8));
+    const yaw = this.fromYaw + wrapAngle(at - this.fromYaw) * turn; c.yaw = wrapAngle(yaw + wrapAngle(this.yaw + this.aside - yaw) * end); c.pitch = lerp(lerp(this.fromPitch, clamp(down, -1.2, 0.9), turn), this.pitch - this.extra, end); c.roll = 0;
+    this.near = 0;
+  }
 
   // ---- directions ----
   turn(p, look, dt) {
@@ -90,23 +116,21 @@ export class Chase {
 
   // ---- the place of the camera ----
   place(p, dt) {
-    const { g, pivot, dir, pos } = this, c = g.cam;
-    // free way backwards; when there is little of it the camera steps aside and climbs above him
-    let full = DIST[this.size] + (this.calm ? 0 : 0.8 * smooth(8, 24, p.speed));
-    this.stepAside(p, full, dt);
-    const yaw = this.yaw + this.aside, pitch = this.pitch - this.extra;
-    this.aim(yaw, pitch);
-    const free = this.sweep(pivot, full), tight = free < full * 0.55 && p.state !== 'wall';
-    this.extra = damp(this.extra, tight ? clamp((full * 0.6 - free) * 0.3, 0, 0.75) : 0, tight ? 4 : 1.2, dt);
+    const { g, pivot, dir, pos } = this, c = g.cam, full = DIST[this.size] + (this.calm ? 0 : 0.8 * smooth(8, 24, p.speed));
+    // with his back to a wall, below a quay or in a narrow court: from the side or from above
+    if ((this.wait -= dt) <= 0) { this.choose(p, full); this.wait = 0.05; }
+    const v = this.view; this.aside = step(this.aside, v.side, v.side ? 4 : 2.2, dt); this.extra = step(this.extra, v.down, v.down ? 4 : 1.8, dt);
+    const yaw = this.yaw + this.aside, pitch = Math.max(this.pitch - this.extra, -1.35);
+    this.aim(yaw, pitch); const free = this.sweep(pivot, full);
     // What will be in the way soon?  Looked for from where he is going to be, in the direction in which the camera will stand then.  It has to be there in
-    // time, so it starts early and moves evenly instead of jumping when the wall is there.
+    // time, so it starts early and moves evenly instead of jumping when the wall is there.  What lies farther ahead is less certain and brings it less near.
     const rate = dt > 0 ? clamp(wrapAngle(yaw - this.yawWas) / dt, -SWING, SWING) : 0; this.yawWas = yaw; this.rate = damp(this.rate, rate, 12, dt);
     let rush = 0, near = free;
     for (const t of LATER) {
       const f = this.future; for (let i = 0; i < 3; i++) f[i] = pivot[i] + p.vel[i] * t;
       if (p.state === 'air') f[1] -= FEEL.fall / 2 * t * t * (1 - p.glide);
       const stop = this.between(pivot[0], pivot[1], pivot[2], f); if (stop) { if (this.hit.n[1] < 0.5) break; for (let i = 0; i < 3; i++) f[i] = this.hit.p[i] + this.hit.n[i] * HIGH; }          // he lands before that
-      for (const s of FEELERS) { this.aim(yaw + this.rate * t + s, pitch); const d = this.glance(f, full); near = Math.min(near, d); rush = Math.max(rush, (this.dist - d) / t); }
+      for (const [a, b] of FEELERS) { this.aim(yaw + this.rate * t + a, pitch + b); const d = Math.max(this.glance(f, full), t * 4.5); near = Math.min(near, d); rush = Math.max(rush, (this.dist - d) / t); }
       if (stop) break;
     }
     this.aim(yaw, pitch);
@@ -114,6 +138,7 @@ export class Chase {
     if (rush > 0) this.distV += (-Math.min(rush * 1.15, 24) - this.distV) * (1 - Math.exp(-24 * dt)); else { const w = 3.4, to = this.hold > 0 ? Math.min(this.dist, full) : near; this.distV += (w * w * (to - this.dist) - 2 * w * this.distV) * dt; }
     this.dist += this.distV * dt;
     if (this.dist > free) { this.dist = free; this.distV = Math.min(0, this.distV); }                // never inside, whatever the speed
+    if (this.dist < 0.05) { this.dist = 0.05; this.distV = Math.max(0, this.distV); }
     const d = this.dist, lift = Math.min(LIFT, Math.max(0, d - 1) * 0.1);
     this.near = smooth(1.5, 0.7, d);
     // ---- landings, blows, rough ground ----
@@ -125,25 +150,28 @@ export class Chase {
     if (this.inside(pos)) for (let i = 0; i < 3; i++) pos[i] = pivot[i] + dir[i] * d;
     if (g.solid.world.down(pos[0], pos[2], pivot[1] + 0.5, this.hit)) pos[1] = Math.max(pos[1], this.hit.y + 0.35);
 
+    if (!(Math.abs(pos[0] + pos[1] + pos[2] + yaw + pitch) < 1e9)) throw new Error(`The camera lost its numbers: ${[pos, yaw, pitch, d]}`);
     for (let i = 0; i < 3; i++) c.pos[i] = pos[i];
-    c.yaw = wrapAngle(yaw + this.lead); c.pitch = clamp(this.pitch - this.extra, -1.4, 1.2); c.roll = 0;
+    c.yaw = wrapAngle(yaw + this.lead); c.pitch = pitch; c.roll = 0;
     this.wide = damp(this.wide, (this.calm ? 0.25 : 1) * WIDER * smooth(9, FEEL.fastest - 2, p.speed), 2.4, dt); c.fov = (g.settings?.fov ?? FOV) + this.wide;
   }
 
-  // With his back to a wall there is no place behind him: the camera goes to the side that has the most room, and back when he has left the wall.
-  stepAside(p, full, dt) {
-    this.aim(this.yaw, this.pitch); const behind = this.glance(this.pivot, full);
-    this.narrow = behind < ROOM && p.state !== 'wall' ? this.narrow + dt : 0;
-    if (behind > ROOM * 1.6) this.asideTo = 0; else if (this.narrow > 0.12 && !this.asideTo) {
-      let best = behind + 0.6;
-      for (const a of SIDES) { this.aim(this.yaw + a, this.pitch); const d = this.glance(this.pivot, full) - Math.abs(a); if (d > best) { best = d; this.asideTo = a; } }
+  // The view with the most room for the smallest change, now and a moment later.  The present one has a small advantage, or it would go to and fro.
+  choose(p, full) {
+    const f = this.future; for (let i = 0; i < 3; i++) f[i] = this.pivot[i] + p.vel[i] * 0.22;
+    const later = !this.between(this.pivot[0], this.pivot[1], this.pivot[2], f), was = this.view, own = this.looking || p.state === 'wall'; let best = -9;
+    for (const v of VIEWS) {
+      if (own && v !== VIEWS[0]) break;                            // the player looks himself; on a wall there is always room
+      this.aim(this.yaw + v.side, Math.max(this.pitch - v.down, -1.35)); f[0] = this.pivot[0] + p.vel[0] * 0.22; f[1] = this.pivot[1] + p.vel[1] * 0.22; f[2] = this.pivot[2] + p.vel[2] * 0.22;
+      const now = this.glance(this.pivot, full), score = Math.min(1, Math.min(now, later ? this.glance(f, full) + 0.8 : now) / (full * 0.8)) - v.cost + (v === was ? 0.08 : 0);
+      if (score > best) { best = score; this.view = v; }
     }
-    this.aside = damp(this.aside, this.asideTo, this.asideTo ? 5 : 2, dt);
   }
 
   // The direction from the pivot to the camera.
   aim(yaw, pitch) { const c = Math.cos(pitch), d = this.dir; d[0] = -Math.sin(yaw) * c; d[1] = -Math.sin(pitch); d[2] = Math.cos(yaw) * c; }
 
+  // A point over his head; whether something solid lies between a place and b.
   above(p) { const f = this.future; f[0] = p[0]; f[1] = p[1] + HIGH + 0.25; f[2] = p[2]; return f; }
   between(x, y, z, b) {
     const o = this.o, d = this.d, dx = b[0] - x, dy = b[1] - y, dz = b[2] - z, l = Math.hypot(dx, dy, dz); if (l < 0.05) return false;
@@ -154,7 +182,7 @@ export class Chase {
   at(o, s) { const { q, dir } = this; for (let i = 0; i < 3; i++) q[i] = o[i] + dir[i] * s; return this.inside(q, ball(s)); }
 
   // How far one can see from o along dir before a house or the ground is in the way: a cheap guess, for what may come.
-  glance(o, far) { return this.g.solid.world.ray(o, this.dir, far, this.hit) && this.hit.surf < 768 ? Math.max(0.1, this.hit.t - BALL) : far; }
+  glance(o, far) { return this.g.solid.world.ray(o, this.dir, far, this.hit) && this.hit.surf < 1024 ? Math.max(0.1, this.hit.t - BALL) : far; }
 
   // How far the ball gets from o along dir.  Thin things that are not part of a house may stand in between.
   sweep(o, far) {
@@ -179,5 +207,6 @@ export class Chase {
     c.yaw = wrapAngle(s.yaw + wrapAngle(yaw - s.yaw) * u); c.pitch = lerp(s.pitch, pitch, u); c.roll = 0; c.fov = lerp(c.fov, g.settings?.fov ?? FOV, u);
   }
 }
-const FEELERS = [-0.07, 0.07], LATER = [0.07, 0.16, 0.27, 0.4, 0.55];                          // radians to both sides, as wide as the camera; seconds
+const FEELERS = [[-0.07, 0], [0.07, 0], [0, 0.06]], LATER = [0.07, 0.16, 0.27, 0.4, 0.55];                          // radians to both sides and below, as wide as the camera; seconds
+const step = (x, to, rate, dt) => x + clamp((to - x) * rate, -2, 2) * dt;                         // towards `to`, but not faster than 2 rad/s
 const ball = (s) => Math.min(BALL, 0.08 + s * 0.2);                // small beside him, where a wall may be near
