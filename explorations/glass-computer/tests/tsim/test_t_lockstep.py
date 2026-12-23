@@ -209,6 +209,20 @@ def test_flipped_memory_bit_in_g(netlist, what, index, bit, name):
         both.both(1)
 
 
+@pytest.mark.parametrize("engine", ["t", "g"])
+def test_pad_changes_in_one_engine_only(netlist, engine):
+    """This must be noticed in the same cycle. Nothing else is wrong yet, so it takes both
+    halves of the comparison: nets that have changed in T, and nets that have changed in G."""
+    image, events = case(2)
+    both = engines(netlist, image)
+    both.run(events, 1, 100)
+    both.set_pads(keys=0)
+    both.both(5)
+    getattr(both.lib, engine + "_set_keys")(1)
+    with pytest.raises(Difference, match=r"cycle 105: (.|\n)*key\[0\]: T has %d, G has %d" % (engine == "t", engine == "g")):
+        both.both(10)
+
+
 def test_wrong_instruction_bit(netlist):
     image, events = case(3)
     other = {**image, "rom": list(image["rom"])}

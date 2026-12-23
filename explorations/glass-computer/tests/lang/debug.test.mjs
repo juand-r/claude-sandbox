@@ -146,8 +146,13 @@ test("every instruction knows its line, its statement and its role", () => {
   assert.ok(frame.every(i => debug.role[i] === "frame" && debug.stmt[i] === -1));
 });
 
-test("the routines for multiplying and dividing belong to no line, and their roles fit", () => {
+test("the start and the routines for multiplying and dividing belong to no line, and their roles fit", () => {
   const { asm, debug } = compile("var a\nvar b\nfun main():\n    a = a * b + a / b\n");
+  assert.deepEqual(asm.slice(0, 10).map((text, i) => `${text} (${debug.role[i]})`), [
+    "lui gp, 0x21 (frame)", "addi gp, gp, 512 (frame)", "addi sp, gp, 1536 (frame)", "lui tp, 0x20 (frame)",
+    "mv a0, tp (loop)", "sw zero, 0(a0) (value)", "addi a0, a0, 4 (loop)", "bne a0, sp, 0x14 (loop)",
+    "jal main (call)", "ecall (jump)",
+  ]);
   const routines = debug.functions.filter(f => f.name === "_multiply" || f.name === "_divide");
   assert.equal(routines.length, 2);
   for (const { line, start, end } of routines) {

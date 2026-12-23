@@ -175,15 +175,15 @@ API u32 l_start(void) {
 
 /* Runs n cycles on both, the first of which has the number `cycle`. Stops after the
    first one in which they differ or in which T reports a problem. Returns the
-   number of good cycles. All nets are compared after the first cycle and then
-   after every `all_after` cycles. */
+   number of good cycles. All nets are compared after every `all_after` cycles
+   and after the last one. */
 API u32 l_run(u32 cycle, u32 n, u32 high, u32 low, u32 all_after) {
   const u32 *info = t_info();
   for (u32 i = 0; i < n; i++) {
     u32 bad = t_cycle(high, low);                                    /* anything unusual makes us look at all nets */
     next_truth();
     bad |= update() | look_at_changes();
-    if (bad || i == n - 1 || i % all_after == 0) bad |= compare_all();
+    if (bad || i == n - 1 || (i + 1) % all_after == 0) bad |= compare_all();
     if (bad) return i;
     stats.events += info[EVENTS]; stats.sum_high += info[LAST_HIGH]; stats.sum_low += info[LAST_LOW];
     if (info[LAST_HIGH] > stats.high) { stats.high = info[LAST_HIGH]; stats.high_net = info[LAST_HIGH_NET]; stats.high_cycle = cycle + i; }

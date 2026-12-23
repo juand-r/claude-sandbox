@@ -54,6 +54,7 @@ import { VDD } from "./wires.mjs";
  *            with the transistors by their place in the cell, in the order of hw/cells.py
  *    gaps    bits of the program or the tables that are zero, so that there is no
  *            transistor to pull: { block, row, col }
+ *    targets where the targets are in the list of nets, in the order in which they were asked for
  */
 export function reasons(wires, targets) {
   const search = new Search(wires);
@@ -405,7 +406,7 @@ class Search {
       if (!ends.has(key)) ends.set(key, { ...which, holds: inverted ? 1 - nets[i].value : nets[i].value, places: [] });
       ends.get(key).places.push(i);
     });
-    return { nets, ends: [...ends.values()], cells: this.cells(nets, roles), gaps: [...picked.values()].filter(way => way.gap).map(way => way.gap) };
+    return { nets, ends: [...ends.values()], cells: this.cells(nets, roles), gaps: [...picked.values()].filter(way => way.gap).map(way => way.gap), targets: targets.map(t => place.get(t)) };
   }
 
   /** What every net is needed for, seen from the targets. */

@@ -7,21 +7,21 @@
 //
 // What is counted:
 //
-// instructions   Each took something over that came from the press, and left something that a
+// instructions   Each took over something that came from the press, and left something that a
 //                later one took over. This is a number in a register or in the memory. Or it
 //                is the place where the program goes on: behind a branch that tested such a
 //                number, and behind a call that was made because of that. The way is the one
-//                that the story tells. Instructions that merely stood in between do not count,
-//                although the program had to pass them. A multiplication or a division counts
-//                with all its instructions.
-// gates          For every one of these instructions the clock cycle in which it ran, and also
-//                the two cycles in which the key goes from its pad through the flip-flops k1
-//                and k2. In each of them reasons() finds the gates that decided the bits that
-//                were taken over later. Counted are those of them that depend on what this
-//                instruction itself had taken over: the press went through them. A gate counts
-//                once, even if the press went through it in several cycles.
-// transistors    Those that conducted in these gates and in the memory blocks and held the
-//                wires on this way at their values. Each counts once.
+//                that the story tells. Instructions that merely stood in between do not
+//                count, although the program had to pass them.
+// gates          For each of these instructions the clock cycle in which it ran, and also the
+//                two cycles in which the key goes from its pad through the flip-flops k1 and
+//                k2. In each of them reasons() finds the wires that decided the bits that were
+//                taken over later. Those that also depend on a bit that came from the press
+//                are on its way. Counted are the logic cells that hold these wires at their
+//                values. A gate counts once, even if the press went through it several times.
+// transistors    Those that hold these wires at their values: chains of conducting ones that
+//                connect them to a supply, in the gates and in the memory blocks. Each counts
+//                once.
 // cycles         From the one in which the key went down to the one that stored the pixel.
 //
 // Runs in node and in a web worker.
@@ -35,61 +35,107 @@ import { Wires } from "./wires.mjs";
 const LINE_BYTES = 32, PIXELS_PER_BYTE = 4, WORD = 4;
 
 /** Returns { instructions, gates, transistors, cycles, links }, or null if nothing has ever
- *  changed what the story is about. links has one entry for every clock cycle in which the
- *  press went on, in the order of time:
- *    { cycle, at, found, carried, gates, transistors }
+ *  changed what the story is about. links has one entry for every clock cycle on the way, in
+ *  the order of time:
+ *    { cycle, at, took, left, nets, gates, transistors }
  *    at        the instruction, by its place in the program memory; null for the two cycles in
  *              which the key goes through k1 and k2
- *    found     what reasons() says about the bits that were taken over later
- *    carried   the nets on the way of the press, as places in found.nets, in the order in
- *              which it reached them
- *    gates, transistors    how many there were in this cycle
+ *    took      the bits that came from the press, named like the ends of reasons()
+ *    left      the bits that a later cycle took over, as targets for reasons(). So
+ *              reasons(wires.load(history.stateAt(cycle)), left) tells everything about them
+ *    nets, gates, transistors      the numbers of those on the way, in the order in which the
+ *              press reached them
  *  If a story ends with the clock or with the program itself and not with a key, its way
  *  begins with the instruction that read the time or that number. */
 export function chain(history, story, { circuit, module }) {
   if (story.steps[0].pc === null) return null;
-  const way = new Way(history, story), { graph, press } = way, wires = new Wires(circuit, module);
-  const gates = new Set(), transistors = new Set(), links = [];
-
-  /** Looks at one cycle. taken: which bits of the state came from the press, as functions of an
-   *  end; null for the instruction with which a story begins that has no key. */
-  const look = (cycle, at, targets, isTaken) => {
-    const found = reasons(wires.load(history.stateAt(cycle)), targets), { nets, ends } = found, isOnWay = nets.map(n => !n.quiet && isTaken === null);
-    for (const end of ends) if (isTaken?.(end)) for (const i of end.places) isOnWay[i] = !nets[i].quiet;
-    nets.forEach(({ quiet, needs }, i) => { isOnWay[i] ||= !quiet && needs.some(n => isOnWay[n]); });
-    const carried = [...nets.keys()].filter(i => isOnWay[i]);
-    const conducting = new Set(carried.flatMap(i => nets[i].on)), cells = new Set();
-    for (const fet of carried.flatMap(i => [...nets[i].on, ...nets[i].off])) {
-      const { cell } = circuit.whereIs(fet);
-      if (cell !== undefined) cells.add(cell);                 // else it is in a memory block
-    }
-    conducting.forEach(fet => transistors.add(fet));
-    cells.forEach(cell => gates.add(cell));
-    links.unshift({ cycle, at, found, carried, gates: cells.size, transistors: conducting.size });
-    return ends.filter(end => end.places.some(i => !nets[i].quiet));
+  const stations = stationsOf(new Way(history, story), story), wires = new Wires(circuit, module);
+  // Backwards in time: which bits did later cycles take over?
+  for (const station of stations.toReversed()) {
+    station.found = reasons(wires.load(history.stateAt(station.cycle)), [...station.targets.values()]);
+    for (const { from, isIt } of station.takes) if (from && !from.isFork) for (const end of station.goodEnds().filter(isIt)) from.want(end);
+  }
+  // Forwards: which of them came from the press, and through which wires?
+  for (const station of stations) station.follow(circuit);
+  const links = stations.filter(({ left }) => left.size > 0), last = stations.at(-1);
+  if (last.left.size === 0) throw new Error(`the press did not reach the bits that cycle ${last.cycle} stored`);
+  const all = name => new Set(links.flatMap(link => [...link[name]])).size;
+  return {
+    instructions: links.filter(({ at }) => at !== null).length, gates: all("gates"), transistors: all("transistors"), cycles: last.cycle + 1 - links[0].cycle,
+    links: links.map(({ cycle, at, took, left, nets, gates, transistors }) => ({ cycle, at, took, left: [...left.values()], nets: [...nets], gates: [...gates], transistors: [...transistors] })),
   };
-
-  // Backwards in time, so that it is known of every instruction which of its bits were needed.
-  const wanted = new Map([[way.last, way.lastTargets(story)]]);
-  const isKey = end => end.kind === "flipflop" && end.name === "k2" && end.bit === press?.key;
-  for (const [id, takes] of [...way.takes].sort(([a], [b]) => b - a)) {
-    const begins = id === way.first, isTaken = begins ? (press ? isKey : null) : end => takes.some(t => isPartOf(end, t));
-    const needed = look(graph.cycle(id), graph.at(id), wanted.get(id) ?? way.allBits(id), isTaken);
-    for (const t of takes) wanted.set(t.from, [...wanted.get(t.from) ?? [], ...way.targetsOf(t, needed.filter(end => isPartOf(end, t)))]);
-  }
-  if (press) {
-    look(press.down + 1, null, [{ flipflop: "k2", bit: press.key }], end => end.name === "k1");
-    look(press.down, null, [{ flipflop: "k1", bit: press.key }], end => end.name === `key[${press.key}]`);
-  }
-  const end = graph.cycle(way.last) + 1;
-  return { instructions: way.takes.size, gates: gates.size, transistors: transistors.size, cycles: end - links[0].cycle, links };
 }
 
-/** Does an end of reasons() belong to what an instruction took over? */
-function isPartOf(end, { register, address, size }) {
-  if (register !== undefined) return end.kind === "register" && end.register === register;
-  if (address !== undefined) return end.kind === "ram" && end.address >= address && end.address < address + size;
-  return end.kind === "flipflop" && end.name === "pc";
+const nameOf = ({ ram, address = ram, register, flipflop, name = flipflop, bit }) => `${name ?? (register !== undefined ? `x${register}` : address)}.${bit}`;
+
+/** A clock cycle that may be on the way. */
+class Station {
+  /** at: see chain(). isFork: what it leaves is the place where the program goes on. */
+  constructor(cycle, at, isFork = false) {
+    Object.assign(this, { cycle, at, isFork });
+    this.takes = [];                             // { from, isIt(end) }: which bits came from which station. from is null for the pad
+    this.targets = new Map();                    // the bits that later ones took over, by name
+  }
+
+  want({ kind, name, register, address, bit }) {
+    const target = kind === "register" ? { register, bit } : kind === "ram" ? { ram: address, bit } : { flipflop: name, bit };
+    this.targets.set(nameOf(target), target);
+  }
+
+  goodEnds() {
+    return this.found.ends.filter(end => end.places.some(i => !this.found.nets[i].quiet));
+  }
+
+  /** Finds out what the press reached in this cycle. Those before it are done. */
+  follow(circuit) {
+    const { nets, targets } = this.found, isReached = new Uint8Array(nets.length);
+    this.took = this.takes.length === 0 ? this.goodEnds() : this.goodEnds().filter(end =>
+      this.takes.some(({ from, isIt }) => isIt(end) && (from === null || (from.isFork ? from.left.size > 0 : from.left.has(nameOf(end))))));
+    for (const { places } of this.took) for (const i of places) isReached[i] = 1;
+    this.nets = new Set();
+    this.gates = new Set();
+    this.transistors = new Set();
+    nets.forEach(({ net, quiet, needs, on }, i) => {
+      isReached[i] ||= needs.some(n => isReached[n]);
+      if (quiet) isReached[i] = 0;
+      if (!isReached[i]) return;
+      this.nets.add(net);
+      for (const fet of on) {
+        this.transistors.add(fet);
+        const { cell } = circuit.whereIs(fet);
+        if (cell !== undefined) this.gates.add(cell);          // else it is in a memory block
+      }
+    });
+    this.left = new Map([...this.targets].filter((_, k) => isReached[targets[k]]));
+  }
+}
+
+/** All cycles that may be on the way of a story, in the order of time. */
+function stationsOf(way, { steps: [{ place }], subject }) {
+  const { graph, press, last } = way, stations = new Map();
+  for (const id of [...way.takes.keys()].sort((a, b) => a - b)) stations.set(id, new Station(graph.cycle(id), graph.at(id), way.isFork(id)));
+  for (const [id, takes] of way.takes) {
+    for (const { from, register, address, size } of takes) {
+      const isIt = register !== undefined ? end => end.kind === "register" && end.register === register
+        : address !== undefined ? end => end.kind === "ram" && end.address >= address && end.address < address + size
+        : end => end.name === "pc";
+      stations.get(id).takes.push({ from: stations.get(from), isIt });
+    }
+    // Where the program goes on matters as a whole, whatever the later ones make of it.
+    if (way.isFork(id)) for (const bit of way.forkedBits(id)) stations.get(id).want({ kind: "flipflop", name: "pc", bit });
+  }
+  if (place.pixel) {
+    const { x, y } = subject, address = RAM_BASE + LINE_BYTES * y + Math.floor(x / PIXELS_PER_BYTE), low = 2 * (x % PIXELS_PER_BYTE);
+    for (const bit of [low, low + 1]) stations.get(last).want({ kind: "ram", address, bit });
+  } else {
+    for (let bit = 0; bit < 8 * way.program.code[graph.at(last)].size; bit++) stations.get(last).want({ kind: "ram", address: graph.address(last) + (bit >>> 3), bit: bit & 7 });
+  }
+  if (!press) return [...stations.values()];
+  const pad = new Station(press.down, null), k1 = new Station(press.down + 1, null), isKey = name => end => end.name === name && end.bit === press.key;
+  pad.takes.push({ from: null, isIt: end => end.name === `key[${press.key}]` });
+  k1.takes.push({ from: pad, isIt: isKey("k1") });
+  stations.get(way.first).takes.push({ from: k1, isIt: isKey("k2") });
+  return [pad, k1, ...stations.values()];
 }
 
 /** The instructions on the way of a story. A story names some of them: those of its steps and,
@@ -129,14 +175,14 @@ class Way {
     const { graph, program } = this, isSame = graph.instanceOf(stop) === graph.instanceOf(at);
     if (stop === at) return at;
     if ((!isSame || this.readsOutside(stop)) && this.findNumbers(at, stop)) return stop;
-    if (isSame) return at;                                  // the question is why this statement ran at all; the next stop has the answer
+    if (isSame) return at;                       // the question is why this statement ran at all. The next stop has the answer
     for (let call = graph.callOf(at); call !== null && call >= stop; call = graph.callOf(at)) at = this.cameFrom(at, call);
     if (graph.instanceOf(at) === graph.instanceOf(stop)) return at;
     const branch = graph.branchesOf(graph.instanceOf(stop)).findLast(b => !program.isInner(graph.at(b.id)));
     return this.cameFrom(at, branch ? branch.id : stop);
   }
 
-  /** The program was at this instruction because of a branch or a call. */
+  /** The program was at this instruction because of a branch or a call, or because a tick came. */
   cameFrom(at, from) {
     this.takes.get(at).push({ from });
     this.takes.set(from, []);
@@ -152,100 +198,85 @@ class Way {
   /** Finds all instructions through which a number went from `stop` to `at`. Returns false if
    *  there are none. */
   findNumbers(at, stop) {
-    const { graph, program: { runtime } } = this, known = new Map(), found = [];
-    const arrives = id => {                                 // does something from `stop` arrive at this instruction?
-      if (id === stop) return true;
+    const known = new Map([[stop, true]]), found = new Map();
+    const arrives = id => {                      // does something from `stop` arrive at this instruction?
       if (known.has(id)) return known.get(id);
-      const isRoutine = runtime[graph.at(id)], links = isRoutine ? this.routine(id) : new Map([[id, this.sources(id, stop)]]);
-      const [begin] = links.keys();
-      const outside = [...links.values()].flat().filter(({ from }) => from < begin || !isRoutine);
-      const good = outside.filter(({ from }) => from === stop || from > stop && this.isInside(from, id) && arrives(from));
-      for (const i of links.keys()) known.set(i, good.length > 0);
-      if (good.length > 0) for (const [i, list] of links) found.push([i, list.filter(link => good.includes(link) || !outside.includes(link))]);
+      const good = this.sources(id, stop).filter(({ from }) => from === stop || from > stop && this.isInside(from, id) && arrives(from));
+      if (good.length > 0) found.set(id, good);
+      known.set(id, good.length > 0);
       return good.length > 0;
     };
     if (!arrives(at)) return false;
-    for (const [id, links] of found) this.takes.set(id, [...this.takes.get(id) ?? [], ...links]);
+    for (const [id, list] of found) this.takes.set(id, [...this.takes.get(id) ?? [], ...list]);
     if (!this.takes.has(stop)) this.takes.set(stop, []);
     return true;
   }
 
-  /** Only the statement itself and what merely hands on: everything else would be named by
-   *  the story. */
+  /** Between two things that the story names lie only instructions of the same statement, and
+   *  those that merely hand on. */
   isInside(from, id) {
     const { graph, program: { handsOn, runtime } } = this, at = graph.at(from);
     return handsOn[at] || runtime[at] || graph.instanceOf(from) === graph.instanceOf(id);
   }
 
-  /** The registers that an instruction read. */
-  registers(id) {
-    const { rs1, rs2 } = this.program.code[this.graph.at(id)];
-    return [rs1, rs2].map((register, i) => ({ from: holdsValues(register) ? this.graph.registerSource(id, i + 1) : -1, register })).filter(({ from }) => from >= 0);
-  }
-
   /** Everything that an instruction could have taken over. */
   sources(id, stop) {
-    const { graph, program } = this, { isLoad, size } = program.code[graph.at(id)], address = graph.address(id), list = this.registers(id);
+    const { graph, program } = this, { code, handsOn, runtime } = program, { rs1, rs2, isLoad, size } = code[graph.at(id)], address = graph.address(id);
+    const registers = [rs1, rs2].flatMap((register, i) => holdsValues(register) ? [{ from: graph.registerSource(id, i + 1), register }] : []);
+    const list = [...registers];
     if (isLoad && program.memoryAt(address) === null) {     // from the stack
       for (let b = 0; b < size; b++) list.push({ from: graph.byteSource(id, b), address: address + b, size: 1 });
-    } else if (isLoad && program.code[graph.at(stop)].isStore) {
-      const first = graph.address(stop), length = program.code[graph.at(stop)].size;
+    } else if (isLoad && code[graph.at(stop)].isStore) {
+      const first = graph.address(stop), length = code[graph.at(stop)].size;
       if (first < address + size && address < first + length) list.push({ from: stop, address, size });
     }
-    // Tests in the middle of a statement, like `x = a and b`: they let this instruction run, or
-    // they chose which number it found in a register.
-    if (!program.handsOn[graph.at(id)]) {
+    // Branches in the middle of a statement, like the `and` in x = a and b, let this instruction
+    // run, or chose which number it found in a register.
+    if (runtime[graph.at(id)]) {
+      const branch = this.choiceBefore(id);
+      if (branch !== null) list.push({ from: branch });
+    } else if (!handsOn[graph.at(id)]) {
       for (const { id: branch, joined } of graph.branchesOf(graph.instanceOf(id)).filter(b => b.id < id)) {
         if (id < joined) list.push({ from: branch });
-        else list.push(...this.registers(id).filter(({ from }) => from < joined).map(({ register }) => ({ from: branch, register })));
+        else list.push(...registers.filter(({ from }) => from < joined).map(({ register }) => ({ from: branch, register })));
       }
     }
     return list.filter(({ from }) => from >= 0);
   }
 
-  /** The run of a routine for * or / that an instruction belongs to: id -> what it took over. */
-  routine(id) {
-    const { graph, program: { runtime, code } } = this, links = new Map(), isRuntime = i => i !== null && runtime[graph.at(i)];
-    let first = id, branch = null;
-    while (isRuntime(graph.previous(first))) first = graph.previous(first);
-    for (let i = first; isRuntime(i); i = graph.next(i)) {
-      links.set(i, [...this.registers(i), ...branch === null ? [] : [{ from: branch }]]);
-      if (code[graph.at(i)].isBranch) branch = i;
+  /** The last branch in a routine for * or / that could have led past an instruction, or null. */
+  choiceBefore(id) {
+    const { graph, program: { code, runtime } } = this;
+    for (let p = graph.previous(id); runtime[graph.at(p)]; p = graph.previous(p)) {
+      if (code[graph.at(p)].isBranch && this.canAvoid(graph.at(p), graph.at(id))) return p;
     }
-    return links;
+    return null;
   }
 
-  // ---------------------------------------------------------------- which bits
-
-  /** The bits that the story is about. */
-  lastTargets({ steps: [{ place }], subject }) {
-    const store = this.last;
-    if (!place.pixel) return this.allBits(store);
-    const { x, y } = subject, address = RAM_BASE + LINE_BYTES * y + Math.floor(x / PIXELS_PER_BYTE), low = 2 * (x % PIXELS_PER_BYTE);
-    return [{ ram: address, bit: low }, { ram: address, bit: low + 1 }];
+  /** Is there a way from a branch in a routine to its end that does not lead through instruction `at`? */
+  canAvoid(branch, at) {
+    const { code } = this.program, target = i => i + code[i].imm / WORD, open = [branch + 1, target(branch)], seen = new Set([at]);
+    for (const i of open) {
+      if (seen.has(i)) continue;
+      seen.add(i);
+      if (code[i].name === "jalr") return true;
+      if (code[i].isBranch || code[i].name === "jal") open.push(target(i));
+      if (code[i].name !== "jal") open.push(i + 1);
+    }
+    return false;
   }
 
-  /** The bits that an instruction had to leave for a later one: ends are those that this one
-   *  needed of what it took over. */
-  targetsOf({ from, register }, ends) {
-    if (ends.length === 0 || this.leavesPlace(from)) return this.allBits(from);
-    return ends.map(({ address, bit }) => register !== undefined ? { register, bit } : { ram: address, bit });
-  }
-
-  leavesPlace(id) {
+  /** Does an instruction leave the place where the program goes on? */
+  isFork(id) {
     const { name, isBranch } = this.program.code[this.graph.at(id)];
     return isBranch || name === "jal" || name === "jalr" || name === "wfi";
   }
 
-  /** All bits that an instruction left: of its register, of what it stored, or of the place
-   *  where the program went on. There only those count that would be different otherwise: if a
-   *  branch had gone the other way, or without a call. */
-  allBits(id) {
-    const { graph, program } = this, at = graph.at(id), { rd, isStore, size, imm, name } = program.code[at];
-    const bits = (word, target) => Array.from({ length: 32 }, (_, bit) => bit).filter(bit => word >>> bit & 1).map(target);
-    if (isStore) return bits(2 ** (8 * size) - 1, bit => ({ ram: graph.address(id), bit }));
-    if (!this.leavesPlace(id)) return bits(-1, bit => ({ register: rd, bit }));
-    const next = WORD * (at + 1), other = name === "jalr" ? WORD * graph.at(graph.next(id)) : name === "wfi" ? WORD * at : WORD * at + imm;
-    return bits(next ^ other, bit => ({ flipflop: "pc", bit }));
+  /** The bits of the program counter that would be different if a branch had gone the other
+   *  way, if a call had not been made, or if a tick had not come. */
+  forkedBits(id) {
+    const { graph, program } = this, at = graph.at(id), { name, imm } = program.code[at], next = WORD * (at + 1);
+    const other = name === "jalr" ? WORD * graph.at(graph.next(id)) : name === "wfi" ? WORD * at : WORD * at + imm;
+    return Array.from({ length: 32 }, (_, bit) => bit).filter(bit => (next ^ other) >>> bit & 1);
   }
 }

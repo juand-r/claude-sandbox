@@ -29,34 +29,33 @@ const code = text => `\`${text}\``;
 const capital = text => text[0].toUpperCase() + text.slice(1);
 
 export class Words {
-  /** cycle: when the question is asked. colour: what colour the pixel has then, null for a
-   *  question about a variable. who(press): who pressed a key: "you", or "the autopilot". */
-  constructor(program, { cycle, colour, who }) {
-    Object.assign(this, { program, cycle, colour, who });
+  /** cycle: when the question is asked. subject: what it is about, { x, y } or { name, index }.
+   *  value: the colour or the value that this has then. who(press): who pressed a key: "you",
+   *  or "the autopilot". */
+  constructor(program, { cycle, subject, value, who }) {
+    Object.assign(this, { program, cycle, value, who });
+    this.isPixel = subject.name === undefined;
+    this.it = this.isPixel ? "this pixel" : code(nameOf(subject));
     this.explained = new Set();                  // names whose comment has been told
-  }
-
-  /** Puts a sentence into every step, as its `text`, and into some a remark, as `note`. */
-  tell(steps) {
-    steps.forEach((step, i) => {
-      step.text = i === 0 ? this.first(step) : this.because(steps[i - 1], step);
-      step.note = this.repeats(step);
-    });
-    return steps;
-  }
-
-  /** Later writes of the same value: they are not the reason, but someone who looks for them should know. */
-  repeats({ kind, repeats, result }) {
-    if (repeats === 0) return "";
-    const often = repeats === 1 ? "once more" : `${repeats} more times`;
-    const what = kind === "paint" ? "It was painted in the same colour" : `${code(nameOf(result))} was set to the same value`;
-    return `${what} ${often} after that. That changed nothing.`;
   }
 
   // ---- parts of sentences
 
+  /** A colour or a value. */
+  as(value) {
+    return this.isPixel ? COLOURS[value] : String(value);
+  }
+
   ago(cycle) {
     return this.cycle - cycle < TICK_CYCLES ? "just now" : `${duration(this.cycle - cycle)} ago`;
+  }
+
+  pressed(press) {
+    return `${this.who(press)} pressed the ${KEY_NAMES[press.key]} key ${this.ago(press.down)}`;
+  }
+
+  unpressed(press) {
+    return `if ${this.who(press)} had not pressed the ${KEY_NAMES[press.key]} key ${this.ago(press.down)}`;
   }
 
   /** The comment on a name, in brackets, unless it has been told before. */
@@ -70,28 +69,32 @@ export class Words {
     return this.program.functions.find(f => f.name === name);
   }
 
-  /** What happened to a variable, with the tense: "had" gone from 5 to 4, or "" for: went. */
+  /** What happened to a variable. isBefore: "had gone from 5 to 4", else "went from 5 to 4". */
   change({ result, repeat, isMove, comment, fn }, isBefore) {
-    const { name, value, before } = result, own = nameOf(result), variable = this.program.byName.get(name);
+    const { name, value, before } = result, own = code(nameOf(result)), variable = this.program.byName.get(name);
     const steps = repeat ? ` in ${repeat.count} steps` : "", note = comment ? ` (${short(comment)})` : "";
-    const about = note ? "" : this.explain(name, variable?.doc);
-    if (before === value && repeat) return `${code(own)}${about} ${isBefore ? "had gone away" : "went away"} from ${value} and ${isBefore ? "come" : "came"} back${steps}${note}`;
-    if (before === null) return `${code(own)}${about} ${isBefore ? "had been" : "was"} set to ${value}${note}`;
-    const span = `from ${before} to ${value}${steps}${note}`;
-    const by = note || about ? "" : this.explain(fn, this.functionNamed(fn).doc);
-    if (by) return `${code(fn)}${by} ${isBefore ? "had changed" : "changed"} ${code(own)} ${span}`;
-    return `${code(own)}${about} ${isMove ? (isBefore ? "had gone" : "went") : (isBefore ? "had changed" : "changed")} ${span}`;
+    const about = note ? "" : this.explain(name, variable?.doc), had = isBefore ? "had " : "", tense = (past, perfect) => had + (isBefore ? perfect : past);
+    if (before === null) return `${own}${about} ${isBefore ? "had been" : "was"} set to ${value}${note}`;
+    if (before === value) return `${own}${about} ${tense("went", "gone")} away from ${value} and ${isBefore ? "come" : "came"} back${steps}${note}`;
+    const span = `from ${before} to ${value}${steps}${note}`, by = note || about ? "" : this.explain(fn, this.functionNamed(fn).doc);
+    if (by) return `${code(fn)}${by} ${had}changed ${own} ${span}`;
+    return `${own}${about} ${isMove ? tense("went", "gone") : `${had}changed`} ${span}`;
   }
 
-  // ---- whole sentences
+  // ---- the steps
 
-  question({ name, index }, value) {
-    return this.colour === null ? `Why is ${code(nameOf({ name, index }))} ${value}?` : `Why is this pixel ${COLOURS[value]}?`;
+  /** Puts a sentence into every step, as its `text`, and into some a remark, as `note`. */
+  tell(steps) {
+    steps.forEach((step, i) => {
+      step.text = i === 0 ? this.first(step) : this.because(steps[i - 1], step);
+      step.note = this.repeats(step);
+    });
+    return steps;
   }
 
   first(step) {
     const { fn, cycle, repeat } = step;
-    if (this.colour !== null) return `This pixel was painted ${COLOURS[this.colour]} ${this.ago(cycle)}, by ${code(fn)}${this.explain(fn, this.functionNamed(fn).doc)}.`;
+    if (this.isPixel) return `This pixel was painted ${this.as(this.value)} ${this.ago(cycle)}, by ${code(fn)}${this.explain(fn, this.functionNamed(fn).doc)}.`;
     return `${capital(this.change(step, false))}, ${repeat ? "the last one " : ""}${this.ago(cycle)}.`;
   }
 
@@ -104,19 +107,19 @@ export class Words {
 
   consequence(above, { relation, part }) {
     const { exit, repeat, result } = above;
-    if (part !== null && this.colour !== null) {
+    if (part !== null && this.isPixel) {
       return { column: "it was painted in this column", row: "it was painted in this row", place: "it was painted in this place",
-        colour: `it was painted ${COLOURS[this.colour]}`, time: "it was painted at that moment" }[part];
+        colour: `it was painted ${this.as(this.value)}`, time: "it was painted at that moment" }[part];
     }
     if (above.kind === "test") return "the answer was this";
+    const own = code(nameOf(result));
     if (repeat) {
       const back = above.cycle - (exit ?? above).cycle, when = back < TICK_CYCLES ? "" : `, ${duration(back)} before the last one,`;
       const which = `${!exit ? "the last" : exit.index === repeat.count - 1 ? "the first" : "one"} of these steps${when}`;
-      return relation === "control" ? `${which} came` : `in ${which} ${code(nameOf(result))} got its value`;
+      return relation === "control" ? `${which} came` : `in ${which} ${own} got its value`;
     }
-    if (relation === "place") return `${code(nameOf(result))} was the place`;
-    if (relation === "control") return `${code(nameOf(result))} changed at that moment`;
-    return `${code(nameOf(result))} got this value`;
+    if (relation === "place") return `${own} was the place`;
+    return relation === "control" ? `${own} changed at that moment` : `${own} got this value`;
   }
 
   event(above, step) {
@@ -125,8 +128,8 @@ export class Words {
       case "assign": case "store": return this.change(step, true) + (step.repeat && when ? `, the last one${when.slice(1)}` : when);
       case "test": return this.answered(step) + when;
       case "key": {
-        const { press, seen } = step, who = this.who(press), key = KEY_NAMES[press.key], ago = this.ago(press.down);
-        return seen - press.down > HELD ? `${who} still held the ${key} key, pressed ${ago}` : `${who} pressed the ${key} key ${ago}`;
+        const { press, seen } = step;
+        return seen - press.down > HELD ? `${this.who(press)} still held the ${KEY_NAMES[press.key]} key, pressed ${this.ago(press.down)}` : this.pressed(press);
       }
       case "clock":
         if (!step.isTick) return `the clock stood at ${step.time.toLocaleString("en-US")} cycles`;
@@ -144,20 +147,37 @@ export class Words {
   answered({ values, code: text, result }) {
     const calls = values.filter(({ name }) => name.endsWith(")"));
     if (calls.length !== 1) return `the test ${code(text)} came out ${result.value === 0 ? "false" : "true"}`;
-    const [{ name, value }] = calls, fn = name.replace(/\(.*/, ""), { doc } = this.functionNamed(fn);
-    const about = this.explain(fn, doc);
+    const [{ name, value }] = calls, fn = name.replace(/\(.*/, ""), { doc } = this.functionNamed(fn), about = this.explain(fn, doc);
     return isQuestion(doc) ? `the answer of ${code(name)}${about} was ${value === 0 ? "no" : "yes"}` : `${code(name)}${about} gave ${value}`;
+  }
+
+  /** Later writes of the same value: they are not the reason, but someone who looks for them should know. */
+  repeats({ kind, repeats, result }) {
+    if (repeats === 0) return "";
+    const what = kind === "paint" ? "It was painted in the same colour" : `${code(nameOf(result))} was set to the same value`;
+    return `${what} ${repeats === 1 ? "once more" : `${repeats} more times`} after that. That changed nothing.`;
+  }
+
+  /** The only step if nothing has ever changed a pixel or a variable. */
+  untouched(repeats) {
+    const again = ` It was ${this.isPixel ? "painted in the same colour" : "set to the same value"} ${repeats === 1 ? "once" : `${repeats} times`}, which changed nothing.`;
+    return `${capital(this.it)} has been ${this.as(this.value)} since the start.${repeats === 0 ? "" : again}`;
+  }
+
+  // ---- question and answer
+
+  question() {
+    return `Why is ${this.it} ${this.as(this.value)}?`;
   }
 
   /** The answer in one line, from the last step. isNeeded: would the pixel, or the variable, be
    *  different now without the press at the end? either: another press that would have been enough. */
-  answer({ kind, press, isTick, table, loop, cycle }, { isNeeded, either, value }) {
-    const pressed = p => `${this.who(p)} pressed the ${KEY_NAMES[p.key]} key ${this.ago(p.down)}`;
+  answer({ kind, press, isTick, table, loop, cycle }, { isNeeded, either }) {
     switch (kind) {
       case "key":
-        if (either) return `Because ${pressed(press)}, or because ${pressed(either)}: one of the two would have been enough.`;
-        if (isNeeded === false) return `The ${KEY_NAMES[press.key]} key that ${this.who(press)} pressed ${this.ago(press.down)} led to this. But without it this ${this.colour === null ? `value would be ${value}` : `pixel would be ${COLOURS[value]}`} now too.`;
-        return `Because ${pressed(press)}.`;
+        if (either) return `Because ${this.pressed(press)}, or because ${this.pressed(either)}: one of the two would have been enough.`;
+        if (isNeeded !== false) return `Because ${this.pressed(press)}.`;
+        return `The ${KEY_NAMES[press.key]} key that ${this.who(press)} pressed ${this.ago(press.down)} led to this. But without it ${this.it} would be ${this.as(this.value)} now too.`;
       case "clock": return isTick ? "Because time passed: the program did this by itself." : "Because of the time that the clock showed.";
       case "program":
         if (cycle === FIRST_CYCLE) return "Because nothing has changed it since the start.";
@@ -167,23 +187,35 @@ export class Words {
     }
   }
 
-  /** The only step if nothing has ever changed a pixel or a variable. */
-  untouched({ name, index }, value, repeats) {
-    const what = this.colour !== null ? `This pixel has been ${COLOURS[value]}` : `${code(nameOf({ name, index }))} has been ${value}`;
-    const often = repeats === 1 ? "once" : `${repeats} times`;
-    return `${what} since the start.${repeats === 0 ? "" : ` It was ${this.colour !== null ? "painted in the same colour" : "set to the same value"} ${often}, which changed nothing.`}`;
-  }
-
-  /** What would be without a press. */
+  /** What would be without a press that the story does not tell about. */
   otherwise(press, value) {
-    const what = this.colour !== null ? `this pixel would be ${COLOURS[value]}` : `it would be ${value}`;
-    return `If ${this.who(press)} had not pressed the ${KEY_NAMES[press.key]} key ${this.ago(press.down)}, ${what}.`;
+    return `${capital(this.unpressed(press))}, ${this.it} would be ${this.as(value)}.`;
   }
 
-  /** The result of a check in words. result: see check.mjs. */
-  tested(step, { outcome, failure, pixelBefore, pixelAfter, differing, instead, pair }) {
-    const isPixel = this.colour !== null, isKey = step.kind === "key", it = isPixel ? "this pixel" : `${code(nameOf(step.subject ?? {}))}`;
-    const as = value => isPixel ? COLOURS[value] : String(value);
-    return { it, as, isKey };
+  // ---- checks
+
+  /** The result of a check. result: see check.mjs. */
+  tested(step, result) {
+    const isKey = step.kind === "key", without = isKey ? "without this key press" : step.repeat ? "without the last of these steps" : "without this step";
+    switch (result.outcome) {
+      case "confirmed": {
+        const others = result.differing - (this.isPixel ? 1 : 0), count = others === 0 ? "Nothing else on the screen" : others === 1 ? "One other pixel" : `${others} other pixels`;
+        return `Tested: ${without} ${this.it} would be ${this.as(result.pixelAfter)} now.${isKey ? ` ${count} would be different${others === 0 ? "" : " too"}.` : ""}`;
+      }
+      case "not needed": return `Tested: ${this.it} would look the same ${without}.${this.instead(result)}`;
+      case "no verdict": {
+        const reasons = { fault: `${without} the program stops with an error`, unrest: `${without} the program does not come to rest`, work: `the program was still at work on ${this.it} at that moment` };
+        return `No result: ${reasons[result.failure]}.`;
+      }
+      default: throw new Error(`no words for the outcome ${result.outcome}`);
+    }
+  }
+
+  /** What takes the place of a step that is not needed. */
+  instead({ instead, pair }) {
+    const later = instead ? instead.cycle - instead.usual : 0, when = Math.abs(later) < TICK_CYCLES ? "at the same moment" : `${duration(Math.abs(later))} ${later > 0 ? "later" : "earlier"}`;
+    const store = instead === null ? "" : ` ${capital(code(instead.fn))} would have ${this.isPixel ? "painted it" : "set it to"} ${this.as(this.value)} ${when}.`;
+    if (pair === null) return store;
+    return `${store} ${pair.press ? `But ${this.unpressed(pair.press)} either, it` : "Without that too it"} would be ${this.as(pair.value)}.`;
   }
 }

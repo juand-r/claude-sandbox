@@ -26,10 +26,9 @@ export { History, presses } from "./history.mjs";
 export { screenOf } from "./moment.mjs";
 
 const LIMIT = 12;                                // a way to a key press may cost so much (search.mjs has the prices)
-const MOST_PRESSES = 24;                         // so many of the latest key presses are tried out
+const MOST_PRESSES = 24;                         // so many of the key presses before the store are tried out, and before the question
 const NEAR = 3;                                  // others may cost so much more than the cheapest way
 const MOST_IN_PAIRS = 6;                         // so many presses that are not needed alone are tried out in pairs
-const MOST_FOR_DARK = 12;                        // so many are tried out if nothing has ever been painted
 const LOCAL = 0.1;                               // price of every local variable that a value goes through on its way to the store
 
 // What can be asked about the store of a pixel, and what is added to the price of a way
@@ -71,14 +70,15 @@ class Explanation {
     // The program may be at work on this pixel just now. Then the moment to compare comes too late.
     this.isInWork = this.lastChange(moment.cycle).id !== last.id;
     const story = {
-      question: this.newWords().question(subject, now), answer: "", cycle, moment: moment.cycle, isInWork: this.isInWork,
+      question: this.newWords().question(), answer: "", cycle, moment: moment.cycle, isInWork: this.isInWork,
       subject: isPixel ? { ...subject, colour: now } : { ...subject, value: now }, steps: [], branches: [], isNeeded: null, either: null, also: null,
     };
-    return last.id === BEFORE || this.causes.isStart(last.id) ? this.neverChanged(story, last) : this.changed(story, last);
+    const told = last.id === BEFORE || this.causes.isStart(last.id) ? this.neverChanged(story, last) : this.changed(story, last);
+    return this.isInWork ? told : { ...told, also: this.also(told) };
   }
 
   newWords() {
-    return new Words(this.program, { cycle: this.cycle, colour: this.isPixel ? this.now : null, who: this.who });
+    return new Words(this.program, { cycle: this.cycle, subject: this.subject, value: this.now, who: this.who });
   }
 
   /** The store that gave the target the value that it has before a cycle: { id, repeats }. */
@@ -91,7 +91,7 @@ class Explanation {
     const parts = this.partsOf(id), { way, isNeeded, either } = this.mainWay(Object.values(parts).flat(), this.graph.cycle(id));
     const main = linksOf(way)[0].part;
     story.steps = this.tell(id, repeats, way);
-    story.answer = this.newWords().answer(story.steps.at(-1), { isNeeded, either, value: this.now });
+    story.answer = this.newWords().answer(story.steps.at(-1), { isNeeded, either });
     Object.assign(story, { isNeeded, either });
     for (const [part, links] of Object.entries(parts)) {
       // That something was done at this moment is a question of its own only if nothing else can be asked.
@@ -188,22 +188,22 @@ class Explanation {
     return this.tried.get(name);
   }
 
-  // ---- nothing to explain
+  // ---- what the story does not tell
 
   /** The target is as the program left it at its start. */
   neverChanged(story, { repeats }) {
-    const words = this.newWords(), { now, subject } = this;
-    story.steps = [{ ...EMPTY, kind: "program", cycle: FIRST_CYCLE, place: this.isPixel ? { pixel: [subject.x, subject.y] } : { variable: subject.name, index: subject.index }, repeats, text: words.untouched(subject, now, repeats), note: "" }];
-    story.answer = words.answer(story.steps[0], { isNeeded: null, either: null, value: now });
-    if (this.isInWork) return story;
-    const press = this.causes.presses.filter(p => p.down < this.cycle).slice(-MOST_FOR_DARK).reverse().find(p => this.isNeeded([p]));
-    if (press) story.also = this.without(press);
-    return story;
+    const words = this.newWords(), { x, y, name, index } = this.subject;
+    const step = { ...EMPTY, kind: "program", cycle: FIRST_CYCLE, repeats, text: words.untouched(repeats), note: "", place: this.isPixel ? { pixel: [x, y] } : { variable: name, index } };
+    return { ...story, steps: [step], answer: words.answer(step, { isNeeded: null, either: null }) };
   }
 
-  /** { press, value, text }: a press to which no step of the story leads, but without which the
-   *  target would have another value. */
-  without(press) {
+  /** The most recent press of all without which the target would be different, if it is not
+   *  the one that the story tells about: { press, value, text }, or null. It may have come
+   *  after the last change: without it something else would have been painted here. */
+  also({ steps, isNeeded }) {
+    const told = steps.at(-1).press ?? null, isTold = press => isNeeded === true && press.index === told.index;
+    const press = this.causes.presses.filter(p => p.down < this.cycle).slice(-MOST_PRESSES).reverse().find(p => isTold(p) || this.isNeeded([p]));
+    if (!press || isTold(press)) return null;
     const value = this.target.look(without(this.history, { press }, this.moment).machine);
     return { press, value, text: this.newWords().otherwise(press, value) };
   }

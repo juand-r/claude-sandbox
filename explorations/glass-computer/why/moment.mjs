@@ -84,9 +84,13 @@ export function momentOf(history, asked) {
  *  stops with a fault, "unrest" if it does not come to rest, "missed" if one of several
  *  changes found another instruction in its cycle. */
 export function without(history, change, moment) {
-  const run = replay(history, change, beginOf(change)), { machine } = run;
+  return arrive(replay(history, change, beginOf(change)), moment);
+}
+
+/** Lets a changed run go on to a moment, or to the next rest after it. Returns what without() does. */
+export function arrive(run, moment) {
+  const { machine } = run;
   run.advanceTo(moment.cycle);
   const isAtMoment = !moment.isRest || isAtRest(machine) || goToRest(machine, cycle => run.advanceTo(cycle));
-  const failure = run.faulted ? "fault" : !isAtMoment ? "unrest" : run.missed > 0 ? "missed" : null;
-  return { failure, screen: screenOf(machine), machine };
+  return { failure: run.faulted ? "fault" : !isAtMoment ? "unrest" : run.missed > 0 ? "missed" : null, screen: screenOf(machine), machine };
 }

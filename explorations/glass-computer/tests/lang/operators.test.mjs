@@ -149,3 +149,41 @@ fun main():
   }
   t.diagnostic(`${list.length} constants, ${calls} of ${2 * list.length} multiplications are too long for shifts and call _multiply`);
 });
+
+test("what the compiler knows about the size of a number is true", t => {
+  // It leaves out the test before a for loop that is certain to run, and divides in a
+  // shorter way if a number cannot be negative. The interpreter finds the smallest and the
+  // largest value that an expression has. A loop from it to its largest value, or from its
+  // smallest value to it, must not run in the round where they are equal.
+  const declarations = `table any words = ${AWKWARD.slice(-32).join(", ")}
+table few bytes = 0, 1, 254, 255
+table more halves = 0, 1, 65534, 65535
+var low = ${HIGHEST}
+var high = ${LOWEST}
+`;
+  const sizes = ["i", "few[i & 3]", "more[i & 3]", "any[i & 31]", "(any[i & 31] < i)"];
+  const constants = [1, -1, 2, 3, 7, 8, 31, 100, 255, 65535, 100000000, -100000000, HIGHEST, LOWEST];
+  const expressions = sizes.flatMap(size => [size, `-${size}`, `~${size}`, `not ${size}`,
+    ...["+", "-", "*", "&", "|", "/", "%", "<<", ">>", ">>>"].flatMap(op => constants.filter(c => !isRefused(op, c)).map(c => `${size} ${op} ${write(c)}`)),
+    ...["-", "/", "%", ">>"].map(op => `100 ${op} ${size}`)]);
+  let count = 0;
+  for (const [first, end] of [[0, 40], [-3, 5], [HIGHEST - 4, HIGHEST], [LOWEST, LOWEST + 4]]) {
+    const loop = `for i in ${first}..${end}:`;
+    const lines = expressions.flatMap(text => {
+      const { variables } = interpret(`${declarations}fun main():
+    ${loop}
+        value = ${text}
+        if value < low:
+            low = value
+        if value > high:
+            high = value
+`);
+      const low = variables.get("low"), high = variables.get("high");
+      return [`value = (${text}) / 8`, `value = (${text}) % 8`,
+        `for j in ${text}..${write(high)}:\n            break`, `for j in ${write(low)}..${text}:\n            break`];
+    });
+    count += lines.length;
+    for (let k = 0; k < lines.length; k += 300) agree(`${declarations}fun main():\n    ${loop}\n        ${lines.slice(k, k + 300).join("\n        ")}\n`);
+  }
+  t.diagnostic(`${expressions.length} expressions, ${count} loops and divisions`);
+});

@@ -28,8 +28,8 @@ export const COST = {
   pass: 0.2,                     // an argument, a result of a function, a copy
   again: 0.1,                    // the same statement had moved the same variable once before, as in x += 1
   second: 0.1,                   // more for every second between a deed and its cause
-  loop: 9,                       // loop counters, and tests of for loops
-  counter: 8,                    // to end with a loop counter: the program goes through all of its values
+  loop: 15,                      // loop counters, and tests of for loops
+  counter: 14,                   // to end with a loop counter: the program goes through all of its values
   unsure: 1,                     // more, if something else would have made up for the value
   why: 0.3,                      // from what a statement did to why it ran at all
   whyTested: 2,                  // the same for a test, if it looked at variables: they say more
@@ -39,7 +39,7 @@ export const COST = {
   outer: 0.3,                    // more for every test further out
   tick: 3,                       // it runs once in every tick
   after: 1,                      // it had to wait until a loop before it came to its end
-  table: 8,                      // to end with constant data
+  table: 14,                     // to end with constant data
   start: 1,                      // the program does it once, at its start
   begin: 4,                      // a variable still has the value that it began with
 };

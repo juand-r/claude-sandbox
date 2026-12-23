@@ -46,13 +46,12 @@ class Check {
   }
 
   told(result) {
-    const { program, story, step, before, who } = this, isPixel = story.subject.name === undefined;
-    const words = new Words(program, { cycle: story.cycle, colour: isPixel ? before : null, who });
-    return { ...result, pixelBefore: before, text: words.tested(step, { ...result, pixelBefore: before }) };
+    const { program, story: { cycle, subject }, step, before, who } = this;
+    return { ...result, pixelBefore: before, text: new Words(program, { cycle, subject, value: before, who }).tested(step, result) };
   }
 
-  /** The store that gives the target its value without the step: { cycle, pc, line, code, fn }.
-   *  null if it is the same one as in the story. */
+  /** The store that gives the target its value without the step: { cycle, pc, line, code, fn, usual }.
+   *  usual: the cycle of the store that did so in the story. null if it is the same one. */
   instead(until) {
     const { history, step, story: { steps: [last] }, program, target: { address, mask } } = this;
     const graph = graphOf(fork(history, step.change, until)), store = graph.lastStoreTo(address, mask, until);
@@ -60,7 +59,7 @@ class Check {
     if (id === BEFORE) return null;
     const cycle = graph.cycle(id), at = graph.at(id), statement = program.statements[program.stmt[at]];
     if (cycle === last.cycle && 4 * at === last.pc) return null;
-    return { cycle, pc: 4 * at, line: statement.line, code: statement.text, fn: program.functions[program.fn[at]].name };
+    return { cycle, pc: 4 * at, line: statement.line, code: statement.text, fn: program.functions[program.fn[at]].name, usual: last.cycle };
   }
 
   /** What the target would be without several things, or its present value if that cannot be found out. */
