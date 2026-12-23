@@ -1,0 +1,44 @@
+{
+ "wiring": "degree",
+ "seed": 0,
+ "connections": 2692728,
+ "reciprocity": 0.002965022831864191,
+ "hops": [
+  {
+   "within": 1,
+   "descending": 357,
+   "visual_share": 0.09004474922996455,
+   "all": 15558
+  },
+  {
+   "within": 2,
+   "descending": 1198,
+   "visual_share": 0.8553960597431278,
+   "all": 108911
+  },
+  {
+   "within": 3,
+   "descending": 1261,
+   "visual_share": 0.9811472075318185,
+   "all": 125446
+  },
+  {
+   "within": 4,
+   "descending": 1262,
+   "visual_share": 0.9827395827279596,
+   "all": 125760
+  },
+  {
+   "within": 5,
+   "descending": 1262,
+   "visual_share": 0.9827628290811878,
+   "all": 125763
+  },
+  {
+   "within": 6,
+   "descending": 1262,
+   "visual_share": 0.9827628290811878,
+   "all": 125763
+  }
+ ]
+}

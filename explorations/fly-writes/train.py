@@ -1,6 +1,6 @@
 """Train the fly's wiring (or a control wiring) on the mixture of tasks.
 
-usage: train.py RUN_DIR [--wiring fly|degree|random] [--steps N] [--lr LR] [--hours H] ...
+usage: train.py RUN_DIR [--wiring fly|degree|layered|counts|random] [--steps N] [--lr LR] [--hours H] ...
 
 Logs go to RUN_DIR/log.jsonl, held-out evaluations to RUN_DIR/eval.jsonl and
 RUN_DIR/samples.txt, checkpoints to RUN_DIR/ckpt.pt (latest) and RUN_DIR/ckpt_*.pt
@@ -57,9 +57,9 @@ if args.model == "gru":
     info = {}
 else:
     W, nr = load(args.min_syn)
-    W = rewire(W, args.wiring, args.seed)
     orn = np.flatnonzero((nr["class"] == "olfactory") & (nr.flow == "afferent"))
     dn = np.flatnonzero(nr.super_class == "descending")
+    W = rewire(W, args.wiring, args.seed, inputs=orn)
     net = FlyNet(W, orn, dn, gain=args.gain, B=args.B, K=args.K, seed=args.seed, unigram=tasks.unigram())
     info = {"n": net.n, "nnz": int(W.nnz), "inputs": len(orn), "outputs": len(dn)}
 frozen = {k for k in args.freeze.split(",") if k}

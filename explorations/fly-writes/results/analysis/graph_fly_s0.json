@@ -1,0 +1,45 @@
+{
+ "wiring": "fly",
+ "seed": 0,
+ "connections": 2700513,
+ "reciprocity": 0.13976899944566087,
+ "visual_to_visual_share": 0.5404106553088247,
+ "hops": [
+  {
+   "within": 1,
+   "descending": 1,
+   "visual_share": 0.0,
+   "all": 2823
+  },
+  {
+   "within": 2,
+   "descending": 112,
+   "visual_share": 0.0006508978903934445,
+   "all": 12636
+  },
+  {
+   "within": 3,
+   "descending": 865,
+   "visual_share": 0.14948567443482302,
+   "all": 42424
+  },
+  {
+   "within": 4,
+   "descending": 1220,
+   "visual_share": 0.7226361364560935,
+   "all": 100300
+  },
+  {
+   "within": 5,
+   "descending": 1254,
+   "visual_share": 0.9519381647004126,
+   "all": 121489
+  },
+  {
+   "within": 6,
+   "descending": 1256,
+   "visual_share": 0.9719067821235544,
+   "all": 124370
+  }
+ ]
+}

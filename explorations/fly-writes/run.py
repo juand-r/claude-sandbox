@@ -5,13 +5,27 @@ from brain import *
 TICKS, B, BURN = 3, 128, 30
 TEXT = HERE + "/../life-lm/train/data/pg10.txt"
 
-def rewire(W, kind, seed):
+def hops_from(W, inputs):
+    """Synapses from the nearest input neuron to every neuron: 0 for the inputs, -1 if unreachable."""
+    A = (W != 0).astype(np.float32).tocsr()                       # A[i, j] = 1: a connection from j to i
+    d = np.full(W.shape[0], -1); d[inputs] = 0
+    front = np.zeros(W.shape[0], np.float32); front[inputs] = 1; k = 0
+    while front.any():
+        k += 1; new = (A @ front > 0) & (d < 0); d[new] = k; front = new.astype(np.float32)
+    return d
+
+def rewire(W, kind, seed, inputs=None):
     """Controls. A synapse's sign always belongs to its presynaptic neuron."""
     if kind == "fly": return W
     r = np.random.default_rng(1000 + seed); C = W.tocoo(); n = W.shape[0]
     sgn = np.ones(n, np.float32); sgn[C.col[C.data < 0]] = -1
     post, pre, cnt = C.row.copy(), C.col.copy(), np.abs(C.data)
     if kind == "degree": pre = r.permutation(pre)                 # same in- and out-degrees, new partners
+    elif kind == "layered":                                       # as degree, but a source is replaced only by one
+        assert inputs is not None, "layered needs the input neurons"   # as far from the inputs: all distances kept
+        layer = hops_from(W, inputs)[pre]
+        for v in np.unique(layer):
+            m = np.flatnonzero(layer == v); pre[m] = pre[m][r.permutation(len(m))]
     elif kind == "counts": cnt = r.permutation(cnt)               # true partners, shuffled synapse counts
     elif kind == "random": post, pre = r.integers(0, n, len(cnt)), r.integers(0, n, len(cnt))
     else: raise ValueError(kind)

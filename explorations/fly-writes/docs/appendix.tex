@@ -1,0 +1,63 @@
+\section{Tuning}
+\label{app:tuning}
+
+Two short tests chose the learning rates, on the whole brain with the settings of the
+main run but a 20-step warm-up and about 50 steps each. The numbers are training bits
+per character over all four kinds of text, logged every ten steps.
+
+In the first version the readout used the raw rates of the descending neurons and its
+biases started at zero. All three learning rates stalled between 5.1 and 5.3 bits, close
+to 5.09 bits, the entropy of the character frequencies of the training mixture:
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+learning rate & step 10 & step 20 & step 30 & step 40 \\
+\midrule
+$10^{-3}$ & 6.54 & 6.04 & 5.30 & 5.27 \\
+$3\times10^{-3}$ & 6.32 & 5.10 & 5.13 & 5.24 \\
+$10^{-2}$ & 5.27 & 5.14 & 5.11 & -- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The readout was the bottleneck: it started at zero, so nothing the brain did reached the
+loss until the readout grew, and Adam moves each weight by about one learning rate per
+step. Three changes fixed it: the descending-neuron rates are standardised before the
+readout, the readout biases start at the log character frequencies, and the input
+patterns and readout learn faster than the brain's own parameters. With those changes:
+
+\begin{center}
+\begin{tabular}{lcccccc}
+\toprule
+learning rate (brain) & step 1 & 10 & 20 & 30 & 40 & 50 \\
+\midrule
+$3\times10^{-3}$ & 5.61 & 5.01 & 4.96 & 4.99 & 4.70 & 4.44 \\
+$10^{-2}$ & 5.61 & 5.02 & 4.95 & 5.07 & 4.77 & 4.42 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The two rates could not be told apart after 50 steps, because the readout dominates early
+learning. I chose $3\times10^{-3}$, the more cautious value for a long run. The controls
+used the fly's settings unchanged, except that the GRU's learning rate was chosen between
+$10^{-3}$ and $3\times10^{-3}$ by a 300-step test. This tuning favours the fly network
+slightly: its settings were chosen on it.
+
+\section{Reproduction}
+
+Everything is in \texttt{explorations/fly-writes} of the project repository. The
+\texttt{README.md} lists the downloads. In order:
+\begin{enumerate}[leftmargin=1.5em]
+\item \texttt{python build.py} builds the signed connection matrix from the FlyWire tables.
+\item \texttt{pytest -q test\_model.py} checks the gradients of the C++ kernels.
+\item \texttt{./night.sh}, then \texttt{./night2.sh}, ran the training schedule; each run
+  writes \texttt{runs/<name>/log.jsonl} (training), \texttt{eval.jsonl} (held-out tests)
+  and \texttt{samples.txt}.
+\item \texttt{python report\_numbers.py} and \texttt{python plots.py} regenerate every
+  number and figure in this report from those logs.
+\item \texttt{python export\_web.py runs/fly/ckpt.pt} writes the brain for the interactive
+  page and checks the export against the original network.
+\end{enumerate}
+The first experiment is \texttt{grid.sh}, which calls \texttt{run.py} for each condition and
+appends to \texttt{results.jsonl}.

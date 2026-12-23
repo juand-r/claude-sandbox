@@ -102,3 +102,72 @@ projection and visual centrifugal classes, 86,035 neurons): within 1/2/3/4 synap
 an olfactory receptor neuron lie 0/0.1/14.9/72.0% of visual neurons, 1.6/30.8/77.2/97.4%
 of central-brain neurons, 2.0/9.0/30.3/71.9% of all neurons. 54.0% of connections join
 two visual-system neurons. (The earlier 55% used a wider visual group, 97,504 neurons.)
+
+19:20 Is most of the brain dead? The log's "active" share (rate > 0.01 at the end of a
+chunk) is only ~0.11, which raised the worry that silent neurons, having zero gradient
+under the rectifying model, never train. Checked on the step-382 checkpoint: 56.6% of
+connections and 79% of biases have already moved (optic lobe 87%, central brain 91%,
+descending 93%; non-olfactory sensory neurons, which get no input, 20%). So activity
+reaches most of the brain at some moment, even if few neurons are active at once. No
+change to the model.
+
+19:35 Reflection (per CLAUDE.md). Mistakes so far today, and the rule each one teaches:
+- Deleted the first learning-rate run folders by mistake. Rule: old runs go to trash/.
+- night.sh trained the GRU without --stop_at (caught before it ran). Rule: when writing a
+  driver, check every run line for the same stopping and schedule flags.
+- Two notes stamped with estimated rather than actual times. Rule: take times from date.
+- The frozen-brain grid ran as a harness background task; pausing it pushed it past the
+  two-hour limit and it was killed. Rule: launch anything longer than an hour with nohup.
+- Called Zenodo 23427197 a FlyWire release; it is another group's unmodified copy.
+  Rule: check a dataset's provenance on first use, not when citing it.
+- Wrote "45 templates" from memory; the code has 48. Rule: count from the code.
+None of these touched a result. The main run has been healthy since 18:21.
+
+19:51 Fly, step 1,000 (2.56M characters), held out: bits per character story 3.16, sums
+2.81, code 1.48, logic 2.13 (letter frequencies: 4.79, 6.13, 4.85, 5.07). Exact answers:
+sums 1.2% (3/256), logic 7.4% (19/256), code runs 0/64. It writes digits after "=",
+"Unkny..." after puzzle questions, and runs of spaces after "def f(...):" (so no code
+runs). Training story bits flatten near 3.05 over steps 700-1000 (block means 3.11, 3.04,
+3.05, 3.07); code and logic still falling. For calibration: always answering "Unknown"
+would score about 20% on the puzzles (40% of syllogisms, half the puzzles).
+
+20:03 Contention. An ablation test run beside training slowed the fly from 4.3 to 14 s per
+step (steps 1070-1100; two OpenMP programs on four cores). Killed it. Rule: no analysis
+or test that uses more than a sliver of one core while a training run is going; the
+driver now runs analyses between trainings. Small single-threaded checks run with
+OMP_NUM_THREADS=1 nice -n 19 and cost about 1% of a step.
+
+20:20 What the shuffle changes (analysis.py graph; results/analysis/graph_*.json; the
+model's own graph, >= 5 synapses). Neurons within k synapses of an olfactory receptor
+neuron (ORN):
+
+| k | descending, fly | descending, degree shuffle | visual share, fly | visual share, shuffle |
+|---|---|---|---|---|
+| 1 | 1 | 357 | 0.0% | 9.0% |
+| 2 | 112 | 1,198 | 0.07% | 85.5% |
+| 3 | 865 | 1,261 | 14.9% | 98.1% |
+| 4 | 1,220 | 1,262 | 72.3% | 98.3% |
+
+Reciprocity (share of connections whose reverse also exists): fly 14.0%, shuffle 0.30%.
+The second shuffle seed gives the same picture (381 / 1,192 / 1,261 descending).
+Why it matters: a character drives the ORNs in its first tick and is read out after the
+third, so only neurons within two synapses of the ORNs can carry it at readout. In the
+fly that is 112 of 1,303 descending neurons; in the shuffle, 1,198. The shuffle therefore
+changes the input-to-output distance as well as the partners, the same confound the
+verifiers flagged in the closest prior paper (arXiv 2610.10014: rewiring "shortens
+sensory-to-output paths" and destroys reciprocity).
+(The 19:16 table above came from an earlier inline BFS whose counts were slightly lower,
+e.g. 864 vs 865 descending within 3; I could not reconstruct its edge set. The numbers here
+come from the model's graph through committed code, so the report uses these.)
+
+20:25 New control, "layered": each connection's source is replaced by a random source
+from the same layer, where a neuron's layer is its distance in synapses from the nearest
+ORN (unreachable neurons form one more layer). Each target keeps its inputs' layers, so
+by induction on the BFS every neuron keeps its exact distance from the inputs (checked:
+identical distance table; test_rewire.py checks it on random graphs, with the plain
+shuffle as a positive control). Degrees and signs are kept as in the degree shuffle.
+Reciprocity still falls (0.44%), and duplicates merge more often (2,678,802 connections
+vs 2,700,513). Reading: fly vs layered isolates partners at fixed distance; layered vs
+degree measures what the distance itself is worth.
+Cost: 2,000 steps, ~2.6 h. Paid for by ending the fly and the GRU at 8,000 steps instead
+of 10,000 (night5.sh).

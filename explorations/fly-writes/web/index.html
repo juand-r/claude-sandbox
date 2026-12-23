@@ -47,6 +47,7 @@ input[type=range]{width:160px;accent-color:var(--red);height:44px}
 .out .p{color:var(--mute)}.out .g{color:var(--ink)}.out .cur{display:inline-block;width:.6em;background:var(--red);animation:b 1s steps(2) infinite}
 @keyframes b{50%{opacity:0}}@media(prefers-reduced-motion:reduce){.out .cur{animation:none}}
 .verdict{font-size:15px;min-height:1.5em;margin-top:8px}
+.next{font-size:14px;color:var(--mute);min-height:1.6em;margin-top:8px}.next code{color:var(--ink);background:var(--bg);padding:1px 5px;border:1px solid var(--line)}
 .verdict b{color:var(--red)}
 .alt{background:var(--panel)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(16px,3vw,40px)}
@@ -97,6 +98,7 @@ footer{font-size:14px;color:var(--mute)}
      <input type="range" id="temp" min="0" max="1.5" step="0.05" value="0.7">
     </div>
     <pre class="out" id="out" aria-live="polite"></pre>
+    <div class="next" id="next"></div>
     <div class="verdict" id="verdict"></div>
    </div>
   </div>
@@ -336,6 +338,17 @@ async function verdict(why) {
   V.append(b, document.createTextNode(held ? " This problem was held out: the brain never saw it in training." : " This problem is in the training pool, so the brain may have seen it."));
 }
 
+const SHOW = { " ": "space", "\n": "new line", "\u0002": "end" };
+function showNext(top) {
+  const N = $("next");
+  N.replaceChildren(document.createTextNode("Next character, as the brain sees it: "));
+  top.forEach(([c, p], i) => {
+    const k = document.createElement("code");
+    k.textContent = SHOW[c] || c;
+    N.append(k, document.createTextNode(` ${Math.round(100 * p)}%` + (i < top.length - 1 ? "  " : "")));
+  });
+}
+
 // ---------------- results
 function rows(list, max, fmt) {
   return `<div class="bars">${list.map(([lab, v, me]) => `<div class="r${me ? " me" : ""}"><span>${lab}</span><span class="t"><i style="width:${Math.max(0.5, 100 * v / max)}%"></i></span><span class="v">${fmt(v)}</span></div>`).join("")}</div>`;
@@ -383,6 +396,7 @@ worker.onmessage = (e) => {
   } else if (m.type === "char") {
     if (m.id !== jobId) return;
     pulse(m.act);
+    showNext(m.top);
     if (m.kind === "read") out._p.textContent += m.ch;
     else { out._g.textContent += m.ch; wrote += m.ch; }
     out.scrollTop = out.scrollHeight;

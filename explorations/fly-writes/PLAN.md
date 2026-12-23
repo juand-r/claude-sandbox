@@ -45,20 +45,29 @@ puzzles. Then:
 
 ## Compute budget (4 cores, no GPU; ~4.3 s per training step of 2,560 characters)
 
-Revised 19:15 (what actually happened, then the estimate for the rest):
+Revised 20:30 (driver `night5.sh`; times after 21:10 are estimates):
 
 | when | run |
 |---|---|
 | 18:00 to 18:20 | two learning-rate tests; readout fixed (normalised, frequency start, own rates) |
-| 18:21 to ~21:00 | fly, steps 0 to M = 2000 (`night.sh`, replaced by `night2.sh` at 18:24) |
-| ~21:00 to ~23:40 | shuffled wiring (degree-preserving), steps 0 to M |
-| ~23:40 to ~00:40 | GRU: learning-rate check (2 x 300 steps), then steps 0 to M |
-| ~00:40 to ~01:30 | frozen fly, readout only, steps 0 to M |
-| ~01:30 to ~13:30 | fly resumes from M to 11,000; learning rate decays over the last 2,200 steps |
-| ~13:30 to 17:00 | final tests, figures, report PDF, page update; the paused grid finishes |
+| 18:21 to ~21:10 | fly, steps 0 to M = 2000 |
+| ~21:10 to ~21:20 | analyses of the fly at M |
+| ~21:20 to ~00:00 | degree shuffle, steps 0 to M; analyses |
+| ~00:00 to ~02:40 | layered shuffle (distances from the inputs kept), steps 0 to M; analyses |
+| ~02:40 to ~03:10 | GRU: learning-rate check (2 x 300 steps), then steps 0 to M |
+| ~03:10 to ~04:25 | frozen fly, readout only, steps 0 to M |
+| ~04:25 to ~05:50 | second seed of the fly and of the degree shuffle, 500 steps each |
+| ~05:50 to ~13:20 | fly resumes from M to 8,000; learning rate decays over steps 6,400 to 8,000 |
+| ~13:20 to ~13:40 | analyses of the final fly; brain exported for the page |
+| ~13:40 to ~14:20 | GRU resumes from M to 8,000 (same schedule) |
+| ~14:20 to ~15:20 | the two unfinished frozen-reservoir grid conditions |
+| 13:40 to 17:00 | report PDF and page, in parallel (light processor use only) |
 
-The fly's final step count can still be cut (restart with a smaller `--steps`) any time
-before the decay begins at step 8,800, if the schedule slips.
+Drivers: `night.sh` (18:21, replaced at 18:24: its GRU run had no stop at M), `night2.sh`
+(replaced 19:21: seed replicates), `night3.sh` and `morning.sh` (replaced 20:06: analyses
+between runs), `night4.sh` (replaced 20:30: layered control), `night5.sh`. The fly's
+config.json says 11000 steps; part 2 runs with `--steps 8000`. Up to step 2,000 every
+schedule is the same flat rate.
 
 ## Steps
 

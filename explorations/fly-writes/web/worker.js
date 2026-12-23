@@ -31,10 +31,13 @@ async function load(url) {
 }
 
 // kind is "read" (a prompt character) or "wrote"; p is the probability the brain gave it
-function frame(kind, ch, p, id) {
+// next: the logits after this character, from which the five likeliest next characters are sent
+function frame(kind, ch, p, id, next) {
   const x = runner.x, a = new Uint8Array(x.length);
   for (let i = 0; i < x.length; i++) a[i] = Math.min(255, Math.round(x[i] * 255));
-  postMessage({ type: "char", id, kind, ch, p, act: a }, [a.buffer]);
+  const lp = logSoftmax(next), top = [...lp.keys()].sort((i, j) => lp[j] - lp[i]).slice(0, 5)
+    .map((c) => [brain.meta.chars[c], Math.exp(lp[c])]);
+  postMessage({ type: "char", id, kind, ch, p, top, act: a }, [a.buffer]);
 }
 
 const pause = () => new Promise((r) => setTimeout(r, 0));
@@ -49,7 +52,7 @@ async function write({ prompt, n, temperature, seed, stop, id }) {
     if (c === undefined) continue;                            // the page strips these first
     const lp = logSoftmax(z);
     z = runner.step(c);
-    frame("read", ch, Math.exp(lp[c]), id);
+    frame("read", ch, Math.exp(lp[c]), id, z);
     await pause();
     if (job !== id) return;
   }
@@ -57,7 +60,7 @@ async function write({ prompt, n, temperature, seed, stop, id }) {
     const c = sample(z, temperature, rand), lp = logSoftmax(z), ch = meta.chars[c];
     if (c === meta.bos) { postMessage({ type: "end", id, why: "end of text" }); return; }
     z = runner.step(c);
-    frame("wrote", ch, Math.exp(lp[c]), id);
+    frame("wrote", ch, Math.exp(lp[c]), id, z);
     if (stop && stop.includes(ch)) { postMessage({ type: "end", id, why: "stop" }); return; }
     await pause();
     if (job !== id) return;

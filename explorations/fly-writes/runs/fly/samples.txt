@@ -1,0 +1,65 @@
+
+==================== step 1000, 2.56M characters
+58+93='1188'  (want 151)
+84+55='1100'  (want 139)
+8+68='1188'  (want 76)
+649+718='1100'  (want 1367)
+78+95='1188'  (want 173)
+83+38='1188'  (want 121)
+84-39='100'  (want 45)
+54+88='1188'  (want 142)
+39-38='100'  (want 1)
+11*9='20'  (want 99)
+37+82='1188'  (want 119)
+37+44='118'  (want 81)
+No daxs are tep. Wes is a dax. Is Wes tep? 'Yes'  (want No)
+Vic is taller than Cal. Cal is taller than Gus. Who is shortest? 'Unkny by 4'  (want Gus)
+No gars are dax. Uma is a gar. Is Uma dax? 'Unkny by 4'  (want No)
+Zoe is taller than Wes. Dan is taller than Zoe. Who is tallest? 'Unkny by 4'  (want Dan)
+Ola is heavier than Max. Fay is heavier than Ola. Who is lightest? 'Unkny by 4'  (want Max)
+Bob is older than Max. Max is older than Uma. Who is youngest? 'Unkny by 4'  (want Uma)
+All wugs are lun. Dan is a nork. Is Dan lun? 'Unkny by 4'  (want Unknown)
+All gars are blick. Gus is a gar. Is Gus blick? 'Unkny by 4'  (want Yes)
+Fay is faster than Dan. Bob is faster than Fay. Who is fastest? 'Unkny by 4'  (want Bob)
+No luns are fip. Eve is a lun. Is Eve fip? 'Yes'  (want No)
+Dan is taller than Ray. Ray is taller than Fay. Who is shortest? 'Unkny by 4'  (want Fay)
+No wugs are gar. Bob is a dax. Is Bob gar? 'Yes'  (want Unknown)
+# take a, add 4
+def f(a, b):
+                                                                                                                                                                                                                            
+   [reference]
+    return a + 4
+# add 7 to every number in xs
+def f(xs):
+                                                                                                                                                                                                                            
+   [reference]
+    return [x + 7 for x in xs]
+# take b, multiply by b, then multiply by 5
+def f(a, b):
+                                                                                                                                                                                                                            
+   [reference]
+    return (b * b) * 5
+# take b, multiply by 6, then multiply by 4
+def f(a, b):
+                                                                                                                                                                                                                            
+   [reference]
+    return (b * 6) * 4
+Once upon a time th the xs freon day. Is tregor than Gus. Thiss mow. She pod gow the dayd.
+Leed than The so her than The wis dor than coekd not moner than 7, the the the the the the the the vor count led was tes in sxipnnxs sow. Ylly by 3
+ded friet and was for the gop. Is her the spey b fallod and to frer? Yis
+---
+Tom and his dog and ch purt in don gard n add 2, gunt she wasd to th by 2, the do wor the the thy was is is nomt berd the wirn the doy. Bed for tho mly was dy don sor thad Theo the so lod soo then the the be fris w satd The prced frot is so the the moy mor than Zoed day dig. The tre son the bork was tod tple the came b gags a daxd dn din sep a trer tor than Cal dad.
+---
+The little girl was sad because. The wunt to thad The sritf is the bracn fcunt was a d the bit was in and xs fafne the wunt he reculd and Likky sobr was a mow sre wars a day.
+Ole d tag sad fol tre muet hes hefrerd the wof the did dod xplly hew and the ppe won the t is node. Led is hes f and Bob sad ther the bo nadd 9 6=180
+68+17=1153
+45+36=695
+49+58=11807289881856126118487211548454776741847979+719=10809865+851=140
+65+68=187
+933
+---
+One day, a bird the the ther the dad grerttsd ther then Eve day. Is"Zee by 6
+def f(xs):
+     f r i f x < 1:
+      r t     r t    c = *
+---

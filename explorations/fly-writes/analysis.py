@@ -1,0 +1,213 @@
+"""Analyses of trained checkpoints, for the report. Results go to results/analysis/.
+
+  perdoc RUN CKPT      bits per character of every held-out document (for paired bootstraps)
+  activity RUN CKPT    mean rate of every neuron while reading held-out text, by brain region
+  strengths RUN CKPT   trained connection strengths against the synapse counts they started from
+  compare A B          paired bootstrap of the per-document difference between two perdoc files
+  ablate RUN CKPT [N]  silence one brain region at a time; held-out bits per character (N documents per kind)
+  graph WIRING [SEED]  reciprocity and distance from the inputs, for the real or a rewired graph
+
+RUN is a run directory (runs/fly, runs/degree, ...); its config.json says how to build the model.
+"""
+import json, os, sys
+import numpy as np, pandas as pd, torch
+from brain import load
+from model import FlyNet, BOS, encode
+from run import rewire
+import tasks, evaluate
+
+OUT = "results/analysis"
+os.makedirs(OUT, exist_ok=True)
+
+
+def build(run, ckpt, B=32):
+    cfg = json.load(open(os.path.join(run, "config.json")))
+    if cfg["model"] == "gru":
+        from gru import GRUNet
+        net = GRUNet(hidden=cfg["hidden"], B=B)
+        nr = None
+    else:
+        W, nr = load(cfg["min_syn"])
+        orn = np.flatnonzero((nr["class"] == "olfactory") & (nr.flow == "afferent"))
+        dn = np.flatnonzero(nr.super_class == "descending")
+        W = rewire(W, cfg["wiring"], cfg["seed"], inputs=orn)
+        net = FlyNet(W, orn, dn, gain=cfg["gain"], B=B, K=cfg["K"])
+    d = net.load(ckpt)
+    return net, nr, cfg, d
+
+
+def name_of(run, d):
+    return f"{os.path.basename(run.rstrip('/'))}_{d.get('step', 0)}"
+
+
+def perdoc(run, ckpt):
+    net, _, cfg, d = build(run, ckpt)
+    docs = evaluate.heldout_docs()
+    res = {}
+    for dom, ds in docs.items():
+        bits = []
+        for b in evaluate.batches(ds, net.B):
+            r = net.run([np.concatenate([[BOS], encode(s), [BOS]]) for s in b])
+            bits += [(-l.sum() / np.log(2), len(l)) for l in r["logp"]]
+        res[dom] = bits                                     # (total bits, characters) per document
+    path = f"{OUT}/perdoc_{name_of(run, d)}.json"
+    json.dump({"run": run, "step": d.get("step"), "docs": res}, open(path, "w"))
+    print("wrote", path, {k: round(sum(b for b, _ in v) / sum(n for _, n in v), 3) for k, v in res.items()})
+
+
+def compare(pa, pb, n_boot=10000, seed=0):
+    """Per domain: bits per character of A minus B, with a 95% interval from resampling documents."""
+    A, Bd = json.load(open(pa))["docs"], json.load(open(pb))["docs"]
+    rng = np.random.default_rng(seed)
+    out = {}
+    for dom in A:
+        a, b = np.array(A[dom]), np.array(Bd[dom])
+        assert (a[:, 1] == b[:, 1]).all(), "different documents"
+        diffs = []
+        for _ in range(n_boot):
+            i = rng.integers(0, len(a), len(a))
+            diffs.append(a[i, 0].sum() / a[i, 1].sum() - b[i, 0].sum() / b[i, 1].sum())
+        point = a[:, 0].sum() / a[:, 1].sum() - b[:, 0].sum() / b[:, 1].sum()
+        lo, hi = np.percentile(diffs, [2.5, 97.5])
+        out[dom] = {"diff": point, "lo": lo, "hi": hi}
+        print(f"{dom:6s} {point:+.3f} bits/char  (95% interval {lo:+.3f} to {hi:+.3f})")
+    tag = os.path.basename(pa)[7:-5] + "_vs_" + os.path.basename(pb)[7:-5]
+    json.dump(out, open(f"{OUT}/compare_{tag}.json", "w"), indent=1)
+
+
+REGIONS = {"optic": "optic lobe", "visual_centrifugal": "optic lobe", "visual_projection": "visual projection",
+           "central": "central brain", "sensory": "sensory", "ascending": "ascending", "descending": "descending",
+           "motor": "motor", "endocrine": "endocrine"}
+
+
+def activity(run, ckpt, n_docs=8):
+    """Mean rate of each neuron after every character of held-out documents (n_docs of each kind)."""
+    net, nr, cfg, d = build(run, ckpt, B=16)
+    assert nr is not None, "activity needs a wiring-diagram model"
+    docs = evaluate.heldout_docs()
+    seqs = [np.concatenate([[BOS], encode(s)]) for dom in docs for s in docs[dom][:int(n_docs)]]
+    total, count = np.zeros(net.n), 0
+    w, _, a = net._weights()
+    E = np.ascontiguousarray(net.p["E"].numpy())
+    for b in evaluate.batches(seqs, net.B):
+        cur, nxt = np.zeros((net.n, net.B), np.float32), np.empty((net.n, net.B), np.float32)
+        L = max(len(s) for s in b)
+        feed = np.zeros((L, net.B), np.int64)
+        live = np.zeros((L, net.B), bool)
+        for j, s in enumerate(b):
+            feed[: len(s), j] = s
+            live[: len(s), j] = True
+        for t in range(L):
+            cidx = (feed[t] * E.shape[1]).astype(np.int32)
+            for _ in range(net.K):
+                net._tick(w, a, E, cidx, cur, nxt)
+                cur, nxt = nxt, cur
+            total += (cur * live[t]).sum(1)
+            count += live[t].sum()
+    mean = total / count
+    region = nr.super_class.map(REGIONS).fillna("other").to_numpy()
+    rows = []
+    for g in pd.unique(region):
+        m = region == g
+        rows.append({"region": g, "neurons": int(m.sum()), "active_share": float((mean[m] > 0.01).mean()),
+                     "mean_rate": float(mean[m].mean())})
+    tag = name_of(run, d)
+    np.save(f"{OUT}/activity_{tag}.npy", mean.astype(np.float32))
+    json.dump(rows, open(f"{OUT}/activity_{tag}.json", "w"), indent=1)
+    for r in sorted(rows, key=lambda r: -r["neurons"]):
+        print(f"{r['region']:18s} {r['neurons']:7d} neurons  active {100 * r['active_share']:5.1f}%  mean rate {r['mean_rate']:.3f}")
+
+
+def strengths(run, ckpt):
+    """How far training moved each connection from its starting strength (proportional to synapse count)."""
+    net, nr, cfg, d = build(run, ckpt)
+    W, _ = load(cfg["min_syn"])
+    W = rewire(W, cfg["wiring"], cfg["seed"], inputs=net.inputs)
+    start = FlyNet(W, net.inputs, net.outputs, gain=cfg["gain"], B=16, K=cfg["K"]).p["theta"].numpy()
+    now = net.p["theta"].numpy()
+    change = now - start                                   # log of (trained strength / starting strength)
+    cnt = np.abs(sp_counts(W, net))
+    r = np.corrcoef(np.log(cnt), now)[0, 1]
+    out = {"step": d.get("step"), "corr_log_count_vs_log_strength": float(r),
+           "corr_start_vs_now": float(np.corrcoef(start, now)[0, 1]),
+           "change_quantiles": {q: float(np.quantile(change, q)) for q in (0.01, 0.1, 0.5, 0.9, 0.99)},
+           "share_changed_2x": float((np.abs(change) > np.log(2)).mean()),
+           "bias_quantiles": {q: float(np.quantile(net.p["bias"].numpy(), q)) for q in (0.01, 0.5, 0.99)},
+           "leak_quantiles": {q: float(np.quantile(torch.sigmoid(net.p["rho"]).numpy(), q)) for q in (0.01, 0.5, 0.99)}}
+    json.dump(out, open(f"{OUT}/strengths_{name_of(run, d)}.json", "w"), indent=1)
+    print(json.dumps(out, indent=1))
+
+
+def groups_of(nr, seed=0):
+    """Named sets of neurons to silence, plus random sets of matching size (controls)."""
+    sc, cl = nr.super_class.fillna(""), nr["class"].fillna("")
+    G = {"Kenyon cells": cl == "Kenyon_Cell", "mushroom body output and dopamine": cl.isin(["MBON", "DAN", "MBIN"]),
+         "antennal lobe projection neurons": cl == "ALPN", "antennal lobe local neurons": cl == "ALLN",
+         "lateral horn": cl.isin(["LHLN", "LHCENT"]), "central complex": cl == "CX",
+         "other central brain": (sc == "central") & (cl == ""),
+         "visual system": sc.isin(["optic", "visual_projection", "visual_centrifugal"]), "ascending": sc == "ascending"}
+    G = {k: np.flatnonzero(v.to_numpy()) for k, v in G.items()}
+    rng = np.random.default_rng(seed)
+    pool = np.flatnonzero((sc == "central").to_numpy())
+    for k in ("antennal lobe projection neurons", "central complex"):
+        G[f"random central neurons, as many as {k}"] = rng.choice(pool, len(G[k]), replace=False)
+    return G
+
+
+def ablate(run, ckpt, n_docs=32):
+    """Silence each group (its outgoing connections set to zero) and measure held-out bits per character."""
+    net, nr, cfg, d = build(run, ckpt)
+    docs = {k: v[:int(n_docs)] for k, v in evaluate.heldout_docs().items()}
+    theta = net.p["theta"].clone()
+    res = {"none": evaluate.bits_per_char(net, docs)}
+    print("intact", {k: round(v, 3) for k, v in res["none"].items()}, flush=True)
+    for name, idx in groups_of(nr).items():
+        mask = torch.from_numpy(np.isin(net.col, idx))
+        net.p["theta"] = theta.masked_fill(mask, -30.0)       # exp(-30): the connection is gone
+        res[name] = evaluate.bits_per_char(net, docs) | {"neurons": int(len(idx)), "connections": int(mask.sum())}
+        print(f"{name:55s} {len(idx):6d} neurons", {k: round(res[name][k] - res['none'][k], 3) for k in res["none"]}, flush=True)
+    net.p["theta"] = theta
+    json.dump(res, open(f"{OUT}/ablate_{name_of(run, d)}.json", "w"), indent=1)
+
+
+def graph(wiring="fly", seed=0, min_syn=5, max_hops=6):
+    """What a rewiring changes: reciprocity, and how many synapses separate the inputs from everything else."""
+    W, nr = load(int(min_syn))
+    orn = np.flatnonzero(((nr["class"] == "olfactory") & (nr.flow == "afferent")).to_numpy())
+    W = rewire(W, wiring, int(seed), inputs=orn).tocsr()
+    A = (W != 0).astype(np.float32).tocsr()                # A[i, j] = 1: a connection from j to i
+    dn = np.flatnonzero((nr.super_class == "descending").to_numpy())
+    vis = np.flatnonzero(nr.super_class.isin(["optic", "visual_projection", "visual_centrifugal"]).to_numpy())
+    reached = np.zeros(A.shape[0], bool)
+    reached[orn] = True
+    frontier = reached.astype(np.float32)
+    hops = []
+    for k in range(1, int(max_hops) + 1):
+        new = (A @ frontier > 0) & ~reached
+        reached |= new
+        frontier = new.astype(np.float32)
+        hops.append({"within": k, "descending": int(reached[dn].sum()), "visual_share": float(reached[vis].mean()),
+                     "all": int(reached.sum())})
+    isvis = np.zeros(A.shape[0], bool)
+    isvis[vis] = True
+    C = A.tocoo()
+    out = {"wiring": wiring, "seed": int(seed), "connections": int(A.nnz),
+           "reciprocity": float(A.multiply(A.T).nnz / A.nnz),
+           "visual_to_visual_share": float((isvis[C.row] & isvis[C.col]).mean()), "hops": hops}
+    json.dump(out, open(f"{OUT}/graph_{wiring}_s{seed}.json", "w"), indent=1)
+    print(json.dumps(out))
+
+
+def sp_counts(W, net):
+    """Synapse counts in the model's CSR order."""
+    import scipy.sparse as sp
+    C = sp.csr_matrix(W, dtype=np.float32, copy=True)
+    C.sum_duplicates()
+    C.sort_indices()
+    assert (C.indices == net.col).all()
+    return C.data
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1]
+    {"perdoc": perdoc, "activity": activity, "strengths": strengths, "compare": compare, "ablate": ablate, "graph": graph}[cmd](*sys.argv[2:])
