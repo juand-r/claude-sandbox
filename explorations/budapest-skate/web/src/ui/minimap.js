@@ -5,7 +5,7 @@ import { drawTile, INK } from './map_draw.js';
 import { ROMAN } from './map_data.js';
 import { Unpainted } from './unpainted.js';
 
-const REACH = 240, EVERY = 0.2;                                    // metres from the middle to the rim; seconds between two pictures
+const REACH = 240, EVERY = 0.2, LATEST = 0.7;                      // metres from the middle to the rim; seconds between two pictures of somebody who moves, of somebody who stands (the paint may change)
 const TILE = 256, KEPT = 14, WORK = 0.7;                           // pixels of a tile, tiles in memory, milliseconds of drawing per frame
 const GRID = 48;                                                   // samples of the paint across the dial
 
@@ -29,7 +29,9 @@ export class MiniMap {
   update(dt, now) {
     const { streets } = this.ui; if (!streets.ready) return;
     this.work(); if ((this.wait -= dt) > 0) return;
-    this.wait = EVERY; this.draw(this.g.player?.pos ?? this.g.cam.pos);
+    const p = this.g.player?.pos ?? this.g.cam.pos, d = this.drawnAt, moved = !d || Math.hypot(p[0] - d[0], p[2] - d[2]) * this.scale >= 1;
+    if (!moved && this.wait > EVERY - LATEST) return;              // the picture would be the same: a pixel is 1.5 to 3 metres wide
+    this.wait = EVERY; this.drawnAt = [...p]; this.draw(p);
   }
 
   // ---- tiles ----
@@ -43,7 +45,7 @@ export class MiniMap {
   }
   work() {
     let t = null; for (const x of this.tiles.values()) if (!x.done && (!t || x.near > t.near)) t = x; if (!t) return;
-    const end = performance.now() + WORK; do { if (t.steps.next().done) { t.done = true; t.steps = null; if (t.near) this.wait = 0; break; } } while (performance.now() < end);
+    const end = performance.now() + WORK; do { if (t.steps.next().done) { t.done = true; t.steps = null; if (t.near) { this.wait = 0; this.drawnAt = null; } break; } } while (performance.now() < end);
   }
 
   // ---- the dial ----
