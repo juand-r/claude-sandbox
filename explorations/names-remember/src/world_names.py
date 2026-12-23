@@ -141,8 +141,10 @@ def closes(s, j):
     return not (j + 1 < len(s) and s[j + 1] in "\u103a\u1039")          # Burmese: a consonant that closes the syllable before it
 
 
-def matcher(words, code):
-    """name -> set of meanings. Longer forms are tried first, and a word of a name has one meaning at most."""
+def matcher(words, code, with_forms=False):
+    """name -> set of meanings, or with_forms -> {meaning: dictionary form found}.
+
+    Longer forms are tried first, and a word of a name has one meaning at most."""
     how = LANGUAGES[code][4]
     flat = sorted(((f, m) for m, fs in words.items() for f in fs), key=lambda x: (-len(x[0]), x[0]))
     cache = {}
@@ -150,16 +152,16 @@ def matcher(words, code):
     def one_word(t):
         for f, m in flat:
             if t == f or how == "last" and t.endswith(f) or how != "token" and len(stem(f, code)) >= 4 and t.startswith(stem(f, code)):
-                return m
+                return m, f
         return None
 
     def inside(name):
-        s, out = fold(name, code), set()
+        s, out = fold(name, code), {}
         for f, m in flat:                       # matched letters are used up
             i = s.find(f)
             while i >= 0:
                 if closes(s, i + len(f)):
-                    out.add(m)
+                    out.setdefault(m, f)
                     s = s[:i] + " " * len(f) + s[i + len(f):]
                 i = s.find(f, i + 1)
         return out
@@ -167,17 +169,18 @@ def matcher(words, code):
     def start(name):
         s = fold(name, code).strip()
         s = s.removeprefix(PREFIX.get(code, "")).strip()
-        return next(({m} for f, m in flat if s.startswith(f) and closes(s, len(f))), set())
+        return next(({m: f} for f, m in flat if s.startswith(f) and closes(s, len(f))), {})
 
     def by_word(name):
-        out = set()
+        out = {}
         for t in tokens(name, code):
             if t not in cache:
                 cache[t] = one_word(t)
             if cache[t]:
-                out.add(cache[t])
+                out.setdefault(*cache[t])
         return out
-    return {"inside": inside, "start": start}.get(how, by_word)
+    find = {"inside": inside, "start": start}.get(how, by_word)
+    return find if with_forms else lambda name: set(find(name))
 
 
 def match():
@@ -185,13 +188,13 @@ def match():
     rows, counts = [], {}
     for code in LANGUAGES:
         d = pd.read_parquet(W / "places" / f"{code}.parquet")
-        f = matcher(words[code], code)
+        f = matcher(words[code], code, with_forms=True)
         for i, n in enumerate(d.name.values):
-            rows += [(code, i, m) for m in f(n)]
+            rows += [(code, i, m, w) for m, w in f(n).items()]
         k = pd.Series([r[2] for r in rows if r[0] == code]).value_counts()
         counts[code] = k
         print(code, len(d), "places,", int((k >= MIN_PLACES).sum()), "meanings with enough places", flush=True)
-    pd.DataFrame(rows, columns=["lang", "row", "meaning"]).to_parquet(W / "match.parquet")
+    pd.DataFrame(rows, columns=["lang", "row", "meaning", "form"]).to_parquet(W / "match.parquet")
     pd.DataFrame(counts).reindex(MEANINGS).fillna(0).astype(int).T.to_csv(RESULTS / "world_counts.csv")
 
 

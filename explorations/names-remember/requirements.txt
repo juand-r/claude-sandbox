@@ -11,3 +11,5 @@ matplotlib
 torch
 pytest
 pytest-xdist
+pyarrow
+duckdb

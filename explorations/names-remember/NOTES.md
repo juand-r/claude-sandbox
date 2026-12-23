@@ -75,3 +75,30 @@
 - H2 rests mostly on Meath, Wexford, Kilkenny, Kildare, Tipperary, Galway, Waterford and
   Louth. In Cork, Kerry and Cavan the register's map fields are mostly blank, so those
   townlands could not enter the test.
+- Final training scores of the ring detector (average precision on the quarter of the
+  country each network never saw): 0.880, 0.884, 0.889, 0.862.
+- 01:11 UTC: the first scan job was killed by a 30-minute limit at a third of the way. The
+  scan now saves its state every 200 tiles and goes on from there (`src/run_scans.sh`).
+- 01:22 UTC: the container restarted. All background jobs stopped; scans and rating runs
+  were resumed from their saved state. Ratings already returned were kept.
+- H6 (Amendment 4) grew out of H5: if numbers about the land carry the meaning of Irish
+  words, a reader trained on one language should read another. Word lists, languages and
+  matching rules were fixed on names alone and committed at 01:27 UTC, before any terrain
+  outside Ireland was read.
+- H6 data: place points from Overture Maps (OpenStreetMap, ODbL), word translations from
+  Wiktionary through kaikki.org (CC BY-SA), Copernicus GLO-90 terrain, ESA WorldCover 2021
+  (CC BY 4.0). The terrain tiles have cell centres on whole degrees; my first version was
+  half a cell off and was fixed before the measuring run (tests/test_world.py).
+- Small slips with other people's servers while looking for H6 data, all mine: I read 2 kB
+  of download.geonames.org before reading its robots.txt, which disallows everything (not
+  used); I made one call to zenodo.org/api, which its robots.txt disallows (not used); and I
+  read a README and 2 kB of one file of the public GitHub repository lexibank/northeuralex,
+  although this session is meant to use only the user's own repository (not used).
+- Nearest earlier work to H6 that I have read in full: Karakus and Eyupoglu 2026
+  (arXiv 2608.26978), one language and one contrast (Welsh bryn/mynydd against cwm/pant,
+  24.4 m [10.8, 38.1] higher). They state that transfer to other naming systems is not shown.
+- 01:38 UTC: all 75 rating folders are back and frozen (results/h4_frozen.json) before any
+  join with names. One folder (r3_22) was rated twice: the agent caught by the restart
+  returned 9 of 53 pictures and the workflow asked again; the complete second set counts, by
+  the rule already in `src/ratings.py`. Audit of all nine runs: 10,714 file reads, none
+  outside the raters' own folders.
