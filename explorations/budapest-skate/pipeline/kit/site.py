@@ -6,6 +6,7 @@
     p = s.outline("w22980945")                         # footprint as a polygon in local metres (x right, y into the depth)
     s.plot("site.png", 150)                            # plan with ids and a 10 m grid
     s.ground(x, y)                                     # height of the terrain there, relative to the origin
+    s.decks(120)                                       # what the map knows of the surface of bridges: [(name, class, polygon)]
 """
 import math
 import pickle
@@ -41,6 +42,12 @@ def _osm():
     for x, y in zip(b, g):
         x["geom"] = y
     return b, shapely.STRtree(g)
+
+
+@lru_cache(maxsize=1)
+def _decks():
+    with open(common.BUILD / "ground_cache" / "decks.pkl", "rb") as f:
+        return pickle.load(f)["deck"]
 
 
 @lru_cache(maxsize=1)
@@ -113,6 +120,11 @@ class Site:
     def altitude(self):
         return float(_terrain().height(*self.o))
 
+    def decks(self, r=120):
+        """Surfaces of bridges within r: list of (name of the bridge, ground class such as road, sidewalk, tram_paved, stairs, polygon in the local frame)."""
+        c = shapely.Point(*self.o)
+        return [(d["name"], cls, self.local(g)) for d in _decks() if shapely.dwithin(d["outline"], c, r) for cls, gs in d["poly"].items() for g in gs]
+
     def plot(self, path, r=120):
         import matplotlib
         matplotlib.use("Agg")
@@ -128,8 +140,11 @@ class Site:
             c = b["geom"].representative_point()
             if abs(c.x) < r and abs(c.y) < r:
                 ax.text(c.x, c.y, b["id"], fontsize=6, color="tab:blue" if b["kind"] == "building" else "tab:red", ha="center")
+        for name, cls, g in self.decks(r):
+            for p in shapely.get_parts(g):
+                ax.fill(*np.array(p.exterior.coords).T, alpha=0.35, color={"road": "dimgray", "sidewalk": "tan", "tram_paved": "tab:purple", "ballast": "saddlebrown", "stairs": "tab:orange"}.get(cls, "tab:cyan"))
         ax.set_xlim(-r, r); ax.set_ylim(-r, r); ax.set_aspect("equal"); ax.set_xticks(np.arange(-r, r + 1, 10), minor=True); ax.set_yticks(np.arange(-r, r + 1, 10), minor=True)
-        ax.grid(which="both", lw=0.3); ax.set_title(f"local frame: front looks towards -y (compass {self.front}); black: buildings, red: parts")
+        ax.grid(which="both", lw=0.3); ax.set_title(f"local frame: front looks towards -y (compass {self.front}); black: buildings, red: parts, filled: decks of bridges")
         fig.savefig(path, dpi=110, bbox_inches="tight"); plt.close(fig)
 
 
