@@ -1,7 +1,6 @@
 // How the sounds of the game are computed: the wet brush of the painting coat, the whitewasher's brush that is the enemy, splashes,
 // glass, and the small sounds of the interface, which are made of pencil and paper.
-import { TAU, clamp, between, pick, gauss, curveAt, noiseLoop, filter, white, mode, burst, glide, level, peakTo, mix, finish, loud } from './dsp.js';
-import { LOOP_LUFS } from './recipes_skate.js';
+import { TAU, clamp, between, pick, gauss, curveAt, noiseLoop, filter, white, mode, burst, glide, level, peakTo, mix, finish, loud, LOOP_LUFS } from './dsp.js';
 
 export const GAME = {};
 const R = 32000, room = (s) => new Float32Array(Math.round(s * R)), shot = (x, peak = 0.5, fadeOut = 0.03) => ({ rate: R, channels: [peakTo(finish(x, R, 0.0005, fadeOut), peak)] });
@@ -48,12 +47,26 @@ many('creak', 3, (r) => {                                          // a long woo
   return shot(x);
 });
 const lerpTime = (u) => 0.0105 + 0.024 * u * u;
-// Colour hits white bristles: a splat with a warm tone inside.
+// Colour hits white bristles: a wet blow without a drum in it, then drops.
 many('splat', 3, (r) => {
-  const x = room(0.8); burst(x, R, 0.004, 0.002, 0.09, 1, [['low', 480, 0.8]], r); burst(x, R, 0.004, 0.001, 0.05, 0.5, [['band', 1700, 0.6]], r); glide(x, R, 0.003, [[0, 210], [0.05, 120], [0.13, 78]], [[0, 0], [0.004, 1], [0.13, 0]], [1, 0.3], 0.9);
-  for (let q = 0; q < 26; q++) { const t = 0.02 + 0.4 * r() ** 1.6; bubble(x, t, between(r, 600, 3200), 0.26 * Math.exp(-t * 5), r); }
+  const x = room(0.8); burst(x, R, 0.004, 0.002, 0.075, 0.8, [['band', between(r, 380, 520), 0.6]], r); burst(x, R, 0.004, 0.0012, 0.06, 0.75, [['band', between(r, 1300, 1900), 0.5]], r); burst(x, R, 0.012, 0.012, 0.2, 0.22, [['band', 3400, 0.5]], r);
+  for (let q = 0; q < 7; q++) bubble(x, 0.004 + 0.03 * r(), between(r, 320, 900), between(r, 0.12, 0.3), r);
+  for (let q = 0; q < 30; q++) { const t = 0.03 + 0.45 * r() ** 1.6; bubble(x, t, between(r, 600, 3200), 0.24 * Math.exp(-t * 5), r); }
   return shot(x);
 });
+// He has had enough: steam under his paper hat.
+GAME.steam = (r) => { const x = room(1.1); burst(x, R, 0.01, 0.08, 0.8, 0.8, [['high', 2200, 0.7], ['low', 9000, 0.7]], r); sweep(x, 0, [[0, 3200], [1, 5200]], [[0, 0], [0.08, 1], [0.5, 0.5], [1, 0]], 2.5, 0.35, r); return shot(x, 0.4, 0.1); };
+// He bursts out of the paper: a tear and a hollow pop.
+GAME.pop = (r) => {
+  const x = room(0.9); for (let q = 0; q < 60; q++) burst(x, R, 0.004 + 0.22 * r(), 0.0003, between(r, 0.003, 0.015), between(r, 0.1, 0.5), [['band', between(r, 1200, 6000), 0.8]], r);
+  glide(x, R, 0.2, [[0, 240], [0.05, 420], [0.12, 520]], [[0, 0], [0.008, 1], [0.05, 0.6], [0.12, 0]], [1, 0.25, 0.1], 0.7); burst(x, R, 0.2, 0.002, 0.12, 0.7, [['low', 420, 0.8]], r); return shot(x, 0.6, 0.1);
+};
+// A bucket is emptied over the street.
+GAME.pour = (r) => {
+  const x = room(2.4); sweep(x, 0, [[0, 700], [0.5, 1500], [2.2, 520]], [[0, 0], [0.15, 0.8], [0.6, 1], [2.2, 0]], 0.7, 0.45, r); burst(x, R, 0.45, 0.05, 0.9, 0.5, [['band', 2600, 0.5]], r); burst(x, R, 0.42, 0.01, 0.2, 0.7, [['low', 420, 0.7]], r);
+  for (let q = 0; q < 150; q++) { const t = 0.1 + 2 * r() ** 1.3; bubble(x, t, between(r, 260, 1500), 0.17 * Math.exp(-t * 0.9) * Math.exp(gauss(r) * 0.5), r); }
+  return shot(x, 0.6, 0.3);
+};
 // ---- water, glass ----
 GAME.splash = (r) => {
   const x = room(2.6); burst(x, R, 0.004, 0.006, 0.3, 1, [['low', 520, 0.7]], r); burst(x, R, 0.01, 0.05, 0.9, 0.7, [['band', 1500, 0.4]], r); burst(x, R, 0.05, 0.12, 1.1, 0.4, [['band', 4200, 0.5]], r);

@@ -3,12 +3,11 @@
 // Surfaces are stored over distance, not over time: a buffer holds what the four wheels of one skate meet on the way, sampled so that
 // it sounds right when played at its own rate at V_REF.  The game plays it faster or slower with the speed of the skate, while the
 // resonances of boot and frame are filters that stay where they are (skate.js).  That is how the real thing works.
-import { TAU, between, gauss, noiseLoop, filterLoop, filter, white, mode, burst, gain, level, peakTo, mix, finish, loud, rms, clamp } from './dsp.js';
+import { TAU, between, gauss, noiseLoop, filterLoop, filter, white, mode, burst, gain, level, peakTo, mix, finish, loud, rms, clamp, LOOP_LUFS } from './dsp.js';
 
 export const V_REF = 10;                                           // m/s at which a surface plays at its natural rate
 const WHEELS = [0, 0.08, 0.16, 0.24], N = 1 << 17;                 // positions of the wheels on the frame, metres
 const FOLLOW = 0.07;                                               // metres: how far the right skate rolls behind the left one
-export const LOOP_LUFS = -20;                                      // loudness of all loops; the live mixer relies on it
 
 // bed: spectrum of the fine roughness at V_REF [Hz, dB].  patch: unevenness of the roughness over metres, 0..1.
 // grit: [strikes per metre, share of the level, spectrum].  bumps: [spectrum, level] of the slow ups and downs.
@@ -242,6 +241,40 @@ function fall(r) {
   return { rate, channels: [peakTo(x, 0.8)] };
 }
 
+// The weight of the body behind a deep landing.
+function thud(r) {
+  const rate = 32000, x = new Float32Array(Math.round(0.5 * rate));
+  for (const [f, t, g] of [[46, 0.24, 0.9], [71, 0.2, 1], [109, 0.13, 0.7], [178, 0.08, 0.4]]) mode(x, rate, 0.002, f * between(r, 0.94, 1.06), t, g, 0, 0.005);
+  burst(x, rate, 0.001, 0.004, 0.1, 0.9, [['low', 520, 0.7]], r); burst(x, rate, 0.02, 0.01, 0.16, 0.3, [['band', 800, 0.8]], r);
+  finish(x, rate, 0.001, 0.08);
+  return { rate, channels: [peakTo(x, 0.7)] };
+}
+
+// Rolling over the shoulder: the cords slap down one after the other, cloth rubs, the skates come round and touch at the end.
+function tumble(r) {
+  const rate = 32000, x = new Float32Array(Math.round(0.95 * rate));
+  for (let k = 0; k < 26; k++) { const t = r(), at = 0.02 + 0.6 * t; burst(x, rate, at, 0.006, between(r, 0.03, 0.07), 0.4 * Math.sin(Math.PI * Math.min(1, t + 0.15)), [['band', between(r, 300, 1300), 0.9]], r); }
+  for (const at of [0.03, 0.27]) for (const [f, t, g] of [[66, 0.13, 0.8], [104, 0.1, 0.6], [170, 0.07, 0.4]]) mode(x, rate, at, f * between(r, 0.92, 1.08), t, g, 0, 0.008);
+  const m = Math.round(0.6 * rate), s = white(m, r); filter(s, rate, 'band', 620, 0.6); for (let i = 0; i < m; i++) x[i] += 0.35 * s[i] * Math.sin(Math.PI * i / m) ** 2;
+  for (const [f, t, g] of BOOT) mode(x, rate, 0.62, f, t, g * 0.35, 0, 0.0015); burst(x, rate, 0.62, 0.0008, 0.03, 0.2, [['band', 2000, 0.8]], r);
+  finish(x, rate, 0.002, 0.1);
+  return { rate, channels: [peakTo(x, 0.6)] };
+}
+
+// Spread cords in the wind of a fall: they beat like a sail, ten to fifteen times a second, each a little out of step.
+function flap(r) {
+  const rate = 32000, n = 1 << 17, out = [];
+  for (let c = 0; c < 2; c++) {
+    const x = level(noiseLoop(n, rate, [[60, -8], [180, 0], [450, -2], [1100, -8], [2600, -18], [7000, -34]], r), 0.12), g = new Float32Array(n), beats = Math.round(n / rate * 38);
+    for (let k = 0; k < beats; k++) {
+      const i0 = Math.floor(r() * n), t = between(r, 0.012, 0.035), a = 0.5 * Math.min(4, (1 - r()) ** -0.4), f = between(r, 140, 420);
+      for (let i = 0; i < t * 5 * rate; i++) { const u = i / (t * rate); g[(i0 + i) % n] += a * u * Math.exp(1 - 2.2 * u) * Math.sin(TAU * f * i / rate * (1 - 0.08 * u)); }
+    }
+    const y = level(g, 0.1), lash = noiseLoop(n, rate, [[4, -8], [10, 0], [15, 0], [24, -14], [60, -40]], r); for (let i = 0; i < n; i++) x[i] = x[i] * clamp(1 + 2.4 * lash[i], 0.15, 3) + y[i]; out.push(x);
+  }
+  return { rate, channels: loud(out, rate, LOOP_LUFS), loop: true };
+}
+
 // The coat of cords swings: a soft low whip of air with a few slaps.
 function whoosh(r, seconds, centre) {
   const rate = 32000, n = Math.round(seconds * rate), x = new Float32Array(n), y = white(n, r); let lo = 0, bp = 0;
@@ -274,4 +307,6 @@ SKATE.spray = spray;
 SKATE.bearing = bearing;
 SKATE.fall_0 = fall;
 SKATE.fall_1 = fall;
-export { gain };
+SKATE.thud_0 = SKATE.thud_1 = thud;
+SKATE.tumble_0 = SKATE.tumble_1 = tumble;
+SKATE.flap = flap;

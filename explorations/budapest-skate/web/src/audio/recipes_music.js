@@ -1,8 +1,7 @@
 // The instruments of the band, one recipe for every few notes; the notes between them are played a little faster or slower.
 // Strings are sums of partials f(n) = n f0 sqrt(1 + B n^2): B is the stiffness of the string, the place where it is struck or plucked
 // decides which partials are weak.
-import { TAU, clamp, lerp, between, gauss, dB, curveAt, noiseLoop, filter, mode, burst, glide, peakTo, mix, finish, level, loud } from './dsp.js';
-import { LOOP_LUFS } from './recipes_skate.js';
+import { TAU, clamp, lerp, between, gauss, dB, curveAt, noiseLoop, filter, mode, burst, glide, peakTo, mix, finish, level, loud, LOOP_LUFS } from './dsp.js';
 
 export const MUSIC = {};
 export const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);

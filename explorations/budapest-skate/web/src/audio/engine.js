@@ -10,7 +10,8 @@ import { GameSounds } from './game.js';
 import { Walk } from './walk.js';
 
 // Messages of the game that make a sound (docs/ENGINE.md); a part answers one by having a method of that name.
-export const MESSAGES = ['jump', 'land', 'grindStart', 'grindEnd', 'bail', 'splash', 'trick', 'combo', 'comboEnd', 'comboLost', 'paint', 'erase', 'mission', 'district', 'enemy', 'glass', 'pickup', 'ui', 'lightning'];
+export const MESSAGES = ['jump', 'land', 'grindStart', 'grindEnd', 'wallStart', 'wallEnd', 'knock', 'bail', 'splash', 'trick', 'combo', 'comboEnd', 'comboLost', 'paint', 'erase', 'pot',
+  'mission', 'district', 'enemy', 'enemyMove', 'glass', 'pickup', 'ui', 'lightning'];
 const STILL = ['pause', 'map', 'settings', 'credits', 'photo'];    // screens behind which the world stands still
 
 export class Engine {
@@ -18,7 +19,7 @@ export class Engine {
     const m = this.m = new Mixer(ctx, bank); this.ear = { pos: [0, 0, 0], right: [1, 0, 0], forward: [0, 0, -1], vel: [0, 0, 0] }; this.old = null;
     this.space = new Space(m); this.fleet = fleet; fleet.start(m, this.space);
     this.skate = new Skate(m, index); this.city = new City(m, this.space); this.birds = new Birds(m, this.space); this.bells = new Bells(m, this.space); this.walk = new Walk(m, index); this.music = new Music(m, seed); this.game = new GameSounds(m, this.music);
-    this.parts = [this.skate, this.city, this.music, this.game]; this.quiet = false;
+    this.parts = [this.skate, this.city, this.bells, this.music, this.game]; this.quiet = false;
   }
 
   message(name, data) { for (const p of this.parts) p[name]?.(data); }

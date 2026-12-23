@@ -35,10 +35,10 @@ export class Composer {
 
   begin({ light, wet }) {
     const { r } = this, weights = { dorian: 1, mixolydian: 1.3 * light * (1 - 0.6 * wet), aeolian: 0.35 + 0.6 * (1 - light) + 0.5 * wet, acoustic: 0.5 * light, hungarian: 0.4 * (1 - light) };
-    if (this.piece) weights[this.piece.mode] *= 0.25;
-    const mode = this.weighted(weights), roots = [57, 60, 62, 64, 65, 67].filter((n) => n !== this.piece?.root);
+    for (const [i, old] of this.recent.entries()) weights[old.mode] *= [0.15, 0.6][i];             // not what we just had
+    const mode = this.weighted(weights), roots = [53, 55, 57, 58, 60, 62, 64].filter((n) => !this.recent.some((old) => old.root === n));
     const P = this.piece = { mode, root: pick(r, roots), bpm: Math.round(lerp(80, 91, light) - 4 * wet + 7 * r()), swing: lerp(0.545, 0.61, r()), cells: this.some(CELLS, 4), bassline: Math.floor(r() * 4), chop: Math.floor(r() * 4), flow: this.some(FLOW, 2) };
-    if (P.root > 64) P.root -= 12;
+    this.recent = [P, ...this.recent].slice(0, 2);
     const A = this.verse(), B = this.verse(), rows = [];
     const band = (bars, section) => { const f = pick(r, P.flow); for (let k = 0; k < bars; k++) rows.push({ section, chord: [f[k % 4], f[k % 4]], k, of: bars, tune: [], from: A }); };
     const sing = (V, vary) => V.bars.forEach((b, k) => rows.push({ section: 'verse', chord: b.chord, k, of: 8, tune: vary ? this.varied(b.tune) : b.tune, from: V }));

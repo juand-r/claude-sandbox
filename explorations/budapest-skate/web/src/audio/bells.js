@@ -13,7 +13,7 @@ export class Bells {
   constructor(m, space) { this.m = m; this.space = space; this.queue = []; this.spots = new Map(); this.last = null; this.drift = 0; }
 
   update(g, ear, dt) {
-    const { m } = this, now = m.ctx.currentTime, hour = g.clock.hour;
+    const { m } = this, now = m.ctx.currentTime, hour = g.clock.hour; this.ear = ear;
     // time as the churches know it
     if (this.shown !== undefined && Math.abs(hour - this.shown) < 0.02 && this.shown !== hour) this.drift = 0; else this.drift += dt / 3600;
     if (this.shown === undefined || Math.abs(hour - this.shown) > 0.02) { this.drift = 0; this.last = null; }                     // somebody moved the clock: nothing strikes
@@ -42,7 +42,7 @@ export class Bells {
   strike(hour, ear) {
     const { m } = this, now = m.ctx.currentTime, churches = this.near(ear, 3), noon = hour === 12, evening = hour === 18;
     churches.forEach(([c, d], i) => {
-      const key = c[0] + c[1]; if (!this.spots.has(key)) this.spots.set(key, { spot: this.space.watch(new Spot(m, { ref: 75, size: 4, echo: -4, gain: -10 })), pos: [c[1], c[3], c[2]], until: 0 });
+      const key = c[0] + c[1]; if (!this.spots.has(key)) this.spots.set(key, this.tower(c));
       const bells = Bells.peal(c), start = now + 0.4 + d / 343 + (i ? 3 + 9 * m.r() + 4 * i : 0), add = (at, [name, rate], gain, short) => this.queue.push({ at, name, rate, gain, church: key, short });
       let t = start;
       if (i < 2) { for (let k = 0; k < 4; k++) { add(t, bells[3], -9); t += 1.05; } t += 1.6; }                                    // four quarters on a small bell
@@ -51,6 +51,15 @@ export class Bells {
     });
     this.queue.sort((a, b) => a.at - b.at);
   }
+
+  // A district has turned real: its nearest church rings for joy.
+  district({ what }) {
+    if (what !== 'real' || !this.ear) return;
+    const [c, d] = this.near(this.ear, 1)[0] ?? []; if (!c) return;
+    const key = c[0] + c[1]; if (!this.spots.has(key)) this.spots.set(key, this.tower(c));
+    this.ring((at, [name, rate], gain, short) => this.queue.push({ at, name, rate, gain, church: key, short }), this.m.ctx.currentTime + 1.2 + d / 343, Bells.peal(c), 26); this.queue.sort((a, b) => a.at - b.at);
+  }
+  tower(c) { return { spot: this.space.watch(new Spot(this.m, { ref: 75, size: 4, echo: -4, gain: -10 })), pos: [c[1], c[3], c[2]], until: 0 }; }
 
   // Swinging bells: every bell keeps its own time, so the pattern never repeats; they start one after the other and run out at the end.
   ring(add, start, bells, seconds) {

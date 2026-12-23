@@ -1,7 +1,6 @@
 // How the sounds of the city are computed: traffic, wind, rain, thunder, the river, insects, bells, trams and other vehicles.
 // Loops have the loudness LOOP_LUFS; one-shots have a peak of 0.5 unless noted.  Numbers with a source are explained in docs/SOUND.md.
-import { dB, TAU, clamp, lerp, between, gauss, curveAt, noiseLoop, filterLoop, filter, white, mode, burst, glide, gain, level, peakTo, mix, finish, loud, rms } from './dsp.js';
-import { LOOP_LUFS } from './recipes_skate.js';
+import { dB, TAU, clamp, lerp, between, gauss, curveAt, noiseLoop, filterLoop, filter, white, mode, burst, glide, gain, level, peakTo, mix, finish, loud, rms, LOOP_LUFS } from './dsp.js';
 
 export const CITY = {};
 const loop = (rate, channels, target = LOOP_LUFS) => ({ rate, channels: loud(channels, rate, target), loop: true });

@@ -4,12 +4,11 @@
 //        \-> send of the bus -> echo of the street -> sum
 //
 // Nothing here ever jumps: every value moves to its target within a few hundredths of a second (Knob).
-import { dB, clamp, lerp } from './dsp.js';
+import { dB, clamp, lerp, LOOP_LUFS } from './dsp.js';
 import { rng } from '../core/math.js';
-import { LOOP_LUFS } from './recipes_skate.js';
 
 export const BUSES = ['effects', 'city', 'music'];                 // the interface has its own bus, which follows the volume of the effects
-const LIMIT = { threshold: -10, knee: 6, ratio: 20, attack: 0.002, release: 0.16 }, CEILING = dB(-1.3), DRIVE = 7.5;   // dB
+const LIMIT = { threshold: -5, knee: 4, ratio: 20, attack: 0.002, release: 0.16 }, CEILING = dB(-1.3), DRIVE = 7.5;   // dB
 
 // Gain in dB that makes a loop of the bank come out at a loudness in LUFS (while the limiter rests).
 export const lufs = (target) => target - LOOP_LUFS - DRIVE;
@@ -74,17 +73,16 @@ export class Mixer {
   buffer(name) { return this.bank.get(this.ctx, name); }
 
   // Plays a sound once.  gain in dB; pan -1..1; low: cutoff of a low pass in Hz; echo: share that goes to the street, dB.
-  play(name, { gain = 0, rate = 1, pan = 0, low = 0, high = 0, bus = 'effects', at = 0, echo = -6, out = null, offset = 0, fade = 0 } = {}) {
+  play(name, { gain = 0, rate = 1, pan = 0, low = 0, bus = 'effects', at = 0, echo = -6, out = null } = {}) {
     const buffer = this.buffer(name); if (!buffer) return null;
     const { ctx } = this, t = Math.max(ctx.currentTime, at), src = ctx.createBufferSource(), g = ctx.createGain(); let n = src;
-    src.buffer = buffer; src.playbackRate.value = rate; g.gain.setValueAtTime(fade ? 0 : dB(gain), 0); if (fade) g.gain.linearRampToValueAtTime(dB(gain), t + fade);
+    src.buffer = buffer; src.playbackRate.value = rate; g.gain.setValueAtTime(dB(gain), ctx.currentTime);
     if (low) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = low; f.Q.value = -3; n = n.connect(f); }
-    if (high) { const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = high; f.Q.value = -3; n = n.connect(f); }
     n = n.connect(g);
     if (pan) { const p = ctx.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); n = n.connect(p); }
     if (out) n.connect(out); else { n.connect(this.bus[bus].in); if (echo > -40) { const s = ctx.createGain(); s.gain.value = dB(echo); n.connect(s).connect(this.bus[bus].send); } }
     this.live++; src.onended = () => { this.live--; };
-    src.start(t, offset);
+    src.start(t);
     return { src, gain: g, end: t + buffer.duration / rate };
   }
 

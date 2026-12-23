@@ -4,6 +4,7 @@ import { clamp, lerp } from '../core/math.js';
 
 export const dB = (v) => 10 ** (v / 20);
 export const TAU = 2 * Math.PI;
+export const LOOP_LUFS = -20;                                      // all loops of the bank are computed at this loudness; the live graph sets the level
 export const between = (r, a, b) => a + (b - a) * r();
 export const pick = (r, list) => list[Math.floor(r() * list.length)];
 export const gauss = (r) => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(TAU * r());

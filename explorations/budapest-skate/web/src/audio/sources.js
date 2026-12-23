@@ -81,7 +81,7 @@ export class Fleet {
   }
   hush(s) {
     const { m } = this, t = m.ctx.currentTime, v = s.voice; s.voice = null; s.told.length = 0;
-    v.on.gain.cancelScheduledValues(t); v.on.gain.setTargetAtTime(0, t, 0.08); for (const l of v.loops) l?.src.stop(t + 0.7); v.spot.fading = true; m.later(0.8, () => this.space.forget(v.spot));
+    v.on.gain.cancelScheduledValues(t); v.on.gain.setTargetAtTime(0, t, 0.08); for (const l of v.loops) l?.src.stop(t + 0.7); m.later(0.8, () => this.space.forget(v.spot));
   }
 
   play(g, s, ear, dt) {
