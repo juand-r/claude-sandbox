@@ -109,11 +109,11 @@ void main() {
     e.x *= (l <= 0.0 || !leaf(pl)) || (r <= 0.0 || !leaf(pr)) ? 0.75 : 0.55 * smoothstep(0.22, 0.5, ex);
     e.y *= (b <= 0.0 || !leaf(pb)) || (t <= 0.0 || !leaf(pt)) ? 0.75 : 0.55 * smoothstep(0.22, 0.5, ey);
   } else if (c > 0.0 && model != MODEL_WATER) {
-    float corner = mix(0.6, 0.85, smoothstep(0.04, 0.015, fine));
+    float corner = mix(0.6, 0.85, smoothstep(0.04, 0.015, fine)); vec3 change = n.y > 0.93 ? vec3(0.06, 0.24, 0.72) : vec3(0.07, 0.3, 0.5);       // colours on the ground differ less, and there is little else to draw: joints, cracks, painted lines
     if (r > 0.0 && R == r) { vec3 q = octDecode(texelFetch(tG1, pr, 0).xy), a = texelFetch(tG0, pr, 0).rgb;
-      e.x = max(e.x, max(corner * smoothstep(0.04, 0.35, 1.0 - dot(n, q)), 0.5 * smoothstep(0.07, 0.3, differ(a0.rgb, a)) * smoothstep(0.24, 0.07, fine))); }
+      e.x = max(e.x, max(corner * smoothstep(0.04, 0.35, 1.0 - dot(n, q)), change.z * smoothstep(change.x, change.y, differ(a0.rgb, a)) * smoothstep(0.24, 0.07, fine))); }
     if (t > 0.0 && T == t) { vec3 q = octDecode(texelFetch(tG1, pt, 0).xy), a = texelFetch(tG0, pt, 0).rgb;
-      e.y = max(e.y, max(corner * smoothstep(0.04, 0.35, 1.0 - dot(n, q)), 0.5 * smoothstep(0.07, 0.3, differ(a0.rgb, a)) * smoothstep(0.24, 0.07, fine))); }
+      e.y = max(e.y, max(corner * smoothstep(0.04, 0.35, 1.0 - dot(n, q)), change.z * smoothstep(change.x, change.y, differ(a0.rgb, a)) * smoothstep(0.24, 0.07, fine))); }
   }
   float weak = air(rel);
   e *= weak * mix(1.0, 0.6, smoothstep(0.25, 1.2, fine));
@@ -132,6 +132,7 @@ void main() {
   else kind = (n.y > 0.35 ? C_ROOF : C_WALL) + k;
   // even a sunlit wall gets a few loose strokes here and there
   vec3 w = rel + uCam.xyz; if (kind != C_LEAF) tone = max(tone, 0.24 * smoothstep(0.62, 0.8, vnoise(vec2(w.x + w.z, w.y * 1.6 + w.x - w.z) * 0.16)));
+  if (kind == C_FLAT) tone = max(tone, 0.27 * smoothstep(0.5, 0.78, vnoise(w.xz * 0.23 + 3.0)));
   put(e, mix(tone, -bright, uFull.y) * weak, kind, side);
 }`;
 
@@ -212,6 +213,22 @@ float scribble(float foot, float t, float grain) {
   vec3 across = vec3(cos(az), 0.0, sin(az)), up = vec3(-sin(az) * sin(el), cos(el), cos(az) * sin(el)), at = P + uPlace; vec2 m = vec2(dot(at, across), dot(at, up)) + four(pcg(uint(uPen.z))).xy * 1.2 * foot;
   vec2 ink = smoothstep(vec2(0.88 - t), vec2(1.02 - t), vec2(textureLod(tMarks, m / size, 0.0).r, textureLod(tMarks, m / (size * 2.0) + 0.5, 0.0).r));
   return rub(mix(ink.x, ink.y, l - L) * (0.6 + 0.5 * t), grain) * 0.9;
+}
+
+// Small marks on the ground near by: short dashes and dots, as one draws asphalt.  They stand still in the world and rush past the
+// skater; on white paper nothing else would tell how fast he is.  m: metres, mx, my: their change from pixel to pixel
+float grit(vec2 m, vec2 mx, vec2 my) {
+  float foot = max(length(mx), length(my)) / S, ink = 0.0;
+  for (int k = 0; k < 2; k++) {                                     // small ones and, farther away, large ones
+    float size = k == 0 ? 0.30 : 1.1, near = smoothstep(0.075 * size, 0.03 * size, foot) * (k == 0 ? 1.0 : smoothstep(0.004, 0.012, foot)); if (near <= 0.0) continue;
+    vec2 c = floor(m / size); vec4 r = four(pcg(uint(int(c.x) * 7919 ^ int(c.y) * 104729) + uint(k) * 977u)), q = four(pcg(uint(int(c.x) * 104729 + int(c.y) * 7919) + uint(k) * 31u));
+    if (r.w > 0.62) continue;
+    vec2 d = (fract(m / size) - 0.3 - 0.4 * r.xy) * size; float a = r.z * PI; vec2 u = vec2(cos(a), sin(a)), v = vec2(-u.y, u.x);
+    float reach =  (q.x < 0.45 ? 0.01 : 0.12 * q.x * q.x) * size, along = dot(d, u), across = dot(d, v) + (q.y - 0.5) * along * along / size;
+    float pu = length(vec2(dot(mx, u), dot(my, u))), pv = length(vec2(dot(mx, v), dot(my, v))), away = length(vec2(max(abs(along) - reach, 0.0) / max(pu, 1e-5), across / max(pv, 1e-5)));
+    ink = max(ink, near * (0.25 + 0.5 * q.z) * (1.0 - smoothstep(0.45 * S, 0.45 * S + 0.8, away)));
+  }
+  return ink;
 }
 
 // The paint at this pixel: watercolour in three washes that lie over each other, each a little smaller than the one before it.  The first
@@ -312,6 +329,7 @@ void main() {
     if (s > 0.0) { if (dark > 0.0) D = hatch(f, dark * s, T, grain, blot.a); if (bright < 0.0) L = hatch(f, bright * s, -T, grain, blot.a); }
     if (s < 1.0) { if (dark > 0.0) D = max(D, hatch(f + 3, dark * second, T, grain, blot.a)); if (bright < 0.0) L = max(L, hatch(f + 3, bright * second, -T, grain, blot.a)); }
     P = at;
+    if (kind == C_FLAT) { float g = grit(m, mx, my) * page; if (dark > 0.0) D = max(D, rub(g, grain)); if (bright < 0.0) L = max(L, rub(g * 0.5, grain) * uDusk.y); }
   }
 
   // outlines: the trace is read a little beside its place, with an offset that belongs to the place in the world
