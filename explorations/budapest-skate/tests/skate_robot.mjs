@@ -1,6 +1,6 @@
 // A robot that skates through the collision data of the city and watches itself.  Used by skate_robot.test.mjs and by the tuning scripts.
 import { rng } from '../web/src/core/math.js';
-import { keys } from './skate_world.mjs';
+import { keys, CLASSES } from './skate_world.mjs';
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -45,8 +45,8 @@ export class Watch {
     const flat = Math.hypot(p.vel[0], p.vel[2]);
     if (k.state !== 'back') { this.top = Math.max(this.top, flat); this.fall = Math.max(this.fall, -p.vel[1]); if (flat > 27.5) this.note('too fast', { flat }); if (p.vel[1] < -40.5) this.note('falls too fast'); }
     if (Math.abs(Math.hypot(...p.up) - 1) > 0.01) this.note('up is not a unit vector');
-    // the lowest ground at this place: he may stand on something higher, never lower.  On the very border of two surfaces a few millimetres decide, so 5 cm around him count as well
-    const lowest = (x, z) => { let low = 1e9; for (let y = 1e4, i = 0; i < 14 && g.solid.world.down(x, z, y, hit); i++) { if (hit.surf < 256) low = hit.y; y = hit.y - 0.02; } return low === 1e9 ? -1e9 : low; }, deep = (x, z) => lowest(k.p[0] + x, k.p[2] + z) - (k.state === 'wall' ? 0.2 : 0.06) > k.p[1];
+    // the lowest ground at this place: he may stand on something higher, never lower.  On the very border of two surfaces a few millimetres decide, so 5 cm around him count as well.  Below a bridge deck he may be: the funicular runs under two footbridges
+    const lowest = (x, z) => { let low = -1e9; for (let y = 1e4, i = 0; i < 14 && g.solid.world.down(x, z, y, hit); i++) { if (hit.surf < 256) low = hit.surf === CLASSES.bridge_deck ? -1e9 : hit.y; y = hit.y - 0.02; } return low; }, deep = (x, z) => lowest(k.p[0] + x, k.p[2] + z) - (k.state === 'wall' ? 0.2 : 0.06) > k.p[1];
     if (k.state !== 'back' && deep(0, 0) && deep(0.05, 0) && deep(-0.05, 0) && deep(0, 0.05) && deep(0, -0.05)) this.note('below the ground', { by: +(lowest(k.p[0], k.p[2]) - k.p[1]).toFixed(2) });
     // nothing at all below him: inside a house
     const off = k.state === 'wall' ? 0.32 : 0;                      // on a wall his body is beside it; the wall itself may be the outside of a hollow landmark

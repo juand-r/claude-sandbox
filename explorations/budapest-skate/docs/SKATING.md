@@ -79,14 +79,19 @@ Cost: about 40 µs of processor time in a frame for skating and camera together 
 - Speed without a way: held in a corner he gathered 11 m/s and shot off later. Speed now fades when he does not get on.
 - Speed from positions: on the way to an edge a wall pushed him out by half a metre in one step, which counted as 67 m/s. The speed now comes from the planned way, and an edge behind a wall is not taken at all.
 - The straight way back from the river led him and the camera through the wall of the quay. Now both go up, across and down.
-
 - A post was known by two rays past it in the direction of travel. At a wall struck at an angle one of them began behind the wall, so walls counted as posts: he was pressed into them and kept looking into them. The rays now go across the wall, and he turns along it.
 - Looking for the ground only up to the height of a step: what the middle of his body can get across must be found as ground as well, or he is under it afterwards. The same for ground that begins with a step without a face (borders of regions, roofs dug into a hill):
   he climbs up to 1.2 m of it, and is held back from what is higher. Passages under bridges stay open, they are higher than 2.3 m.
 - Edges under water: the feet of quay walls were taken for edges. An edge that is covered by ground or water is not taken now, and a slide ends where it dives.
+- With his nose in a corner he stood still for as long as forward was held. After 0.3 s he now looks round once and turns to where there is room.
 
 ## Unfinished
 
 - Handrails of stairs are not in the data and nobody draws them; whoever does should add them as edges of kind `rail`. The outer edges of bridge decks are not used either.
 - Holes under landmarks are closed only when the collision mesh of the landmark is loaded; until then he skates along their border.
 - Only robots have played this so far. Whether the simple mode is too kind and the steering feels right has to be tried by people.
+- The hanging corridors of courtyards are drawn but not solid: he rides up the wall through them.
+- Under a terrace of the castle (-17, 149, 197) the watch once found him in a slot 1.6 m high, below a surface seen from behind. He came out by himself after a third of a second.
+- At the Cave Church (971, 1445) a terrace at 109.7 m has no wall below its edge and the floor of the landmark goes on underneath, so he can skate in there. The wall is missing in the data.
+- The roads have waves in some places: at 473 of 262,178 places looked at in eight inner regions the road is more than 0.3 m higher or lower than 3 m before and behind, up to 2 m (534, 40; 704, 1064; 496, -1848; 96, 274; Hunyadi János út at -327, -424).
+  He is thrown up there. It is in the heights of the ground, not in the skating.
