@@ -89,14 +89,20 @@ What it does not hear, by the same measure:
 
 ## Cost
 
+All times were taken on a machine with four cores and 50 to 70 programs waiting for them.
+
 | What | Value | How measured |
 |---|---|---|
-| Main thread, a frame | median 0.1 ms, nine of ten frames below 0.3 ms | `tests/audio.page.mjs`, the running game with the real city, skating beside a tram; the machine was overloaded five to tenfold |
-| Audio thread | 8 to 11 % of a core while skating, 3 to 5 % in the quiet city, 13.5 % under a roof in the rain | processor time of the thread, `tools/sound.mjs` |
-| Sounds that play at the same time | about 23 while skating, 12 in the free walk | the same page test |
+| Main thread, a frame, skating beside a tram | mean 0.57 ms, median 0.2, nine of ten below 0.5, 99 of 100 below 11.9, worst 49 | `tests/audio.page.mjs`, 600 frames of the running game, wall time |
+| the same, free walk | mean 0.22 ms, median 0.1, nine of ten below 0.2, 99 of 100 below 2.9, worst 20 | the same, 300 frames |
+| the same, 24 scenes without the game | means 0.07 to 0.42 ms, 99 of 100 below 0.2 to 3.6 ms | `tools/sound.mjs`, wall time |
+| Audio thread | 8 to 10 % of a core in the skating scenes, 11 to 15 % with everything together, 3 to 9 % in the city, 14 % under a roof in the rain | processor time of the thread, `tools/sound.mjs` |
+| Sounds that play at the same time | 23 to 33 while skating, 12 in the free walk | the page test, three runs |
 | Memory | 35 MB after the start (132 sounds), 65 MB if every sound has been asked for | sum of the buffers |
-| Computing the first sounds | about 4 to 5 s of processor time in a worker, after the city has loaded | estimate: all 205 took 7.6 s before the rolling sounds became about 3 s cheaper |
+| Computing the first sounds | 4.1 s of processor time in a worker, after the city has loaded; all 205 take 6.5 s | processor time in Node; on the busy machine the first ones took 17 to 23 s |
 | Downloads | 0 bytes of sound; about 260 KB of source files before compression | size of `web/src/audio` |
+
+The aim was 1.5 ms a frame. Mean, median and nine of ten frames keep it; the slowest hundredth does not. Wall time also holds the time given to other programs, which is the likely reason, but this was not shown: it has to be measured again on a quiet machine. The clock of the browser counts in steps of 0.1 ms.
 
 ## Not finished
 
