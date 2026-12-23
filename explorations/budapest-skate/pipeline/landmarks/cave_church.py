@@ -19,8 +19,8 @@ from shapely.geometry import LineString, Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kit.kit import arched, export, rect  # noqa: E402
-from shared_5 import bent, floor, lamp_post, rock_sheet, sign  # noqa: E402
+from kit.kit import export, rect  # noqa: E402
+from shared_5 import arched, bent, calmer_light, floor, lamp_post, rock_sheet, sign, wall  # noqa: E402
 
 E, N, FRONT, GROUND = 901.95, -1442.51, 170.0, 118.2
 MOUTH, TURN = (-0.4, -0.4), 30.0                        # middle of the cave mouth and its direction
@@ -30,15 +30,15 @@ CROSS = (2.8, 12.0)
 STATUE, TERRACE, R = (4.5, -20.4), -0.95, 4.15          # round terrace, 6 steps below the forecourt
 COURT = [(6.0, 2.6), (3.7, -4.0), (3.3, -11.9), (4.3, -14.7), (3.2, -16.4), (-2.6, -23.6), (-7.8, -27.1), (-18.8, -33.5), (-36.0, -42.0), (-38.5, -36.5), (-19.7, -25.5), (-13.4, -18.6), (-10.6, -12.2), (-9.6, -6.0), (-5.0, -3.0)]
 # foot of the rock (x, y, z) counter-clockwise, and the edge of its top
-FOOT = [(-23.0, -9.0, 0.0), (-15.0, -9.5, -0.6), (-9.6, -6.4, -0.6), (-5.6, -3.6, -0.6), (-0.6, -0.7, -0.6), (4.6, 2.3, -0.6), (6.6, 3.0, -4.0), (9.0, 5.2, -8.5), (11.4, 8.6, -9.0), (13.6, 12.2, -9.0), (14.6, 17.0, -9.0), (13.8, 21.4, -9.0),
-        (11.0, 25.5, -8.0), (6.0, 30.0, -6.0), (-2.0, 35.0, -2.0), (-12.0, 39.0, 2.0), (-24.0, 38.0, 6.0), (-33.0, 30.0, 8.0), (-37.0, 16.0, 7.0), (-32.0, 2.0, 3.0)]
+FOOT = [(-23.0, -9.0, 1.8), (-15.0, -9.5, 0.0), (-9.6, -6.4, -0.6), (-5.6, -3.6, -0.6), (-0.6, -0.7, -0.6), (4.6, 2.3, -0.6), (6.6, 3.0, -7.6), (9.0, 5.2, -9.6), (11.4, 8.6, -11.4), (13.6, 12.2, -12.6), (14.6, 17.0, -13.0), (13.8, 21.4, -12.8),
+        (11.0, 25.5, -11.6), (6.0, 30.0, -8.6), (-2.0, 35.0, -2.4), (-12.0, 39.0, 3.8), (-24.0, 38.0, 9.4), (-33.0, 30.0, 12.0), (-37.0, 16.0, 11.0), (-32.0, 2.0, 7.0)]
 EDGE = [(-19.0, -2.5, 8.6), (-13.5, -3.6, 11.2), (-9.2, -1.6, 13.2), (-5.6, 1.4, 14.6), (-1.6, 4.4, 16.4), (2.2, 6.8, 18.0), (4.8, 8.4, 18.6), (6.9, 10.0, 18.8), (8.4, 12.0, 18.8), (9.4, 14.6, 18.3), (9.6, 17.6, 17.6), (8.6, 20.8, 16.8),
-        (5.6, 24.0, 16.2), (1.0, 27.2, 15.8), (-6.0, 30.6, 15.0), (-14.0, 33.0, 14.0), (-23.0, 32.0, 12.6), (-29.0, 26.0, 11.6), (-31.0, 15.0, 10.4), (-26.5, 4.0, 9.2)]
+        (5.6, 24.0, 16.2), (1.0, 27.2, 15.8), (-6.0, 30.6, 15.0), (-14.0, 33.0, 14.4), (-23.0, 32.0, 13.6), (-29.0, 26.0, 13.4), (-31.0, 15.0, 12.6), (-26.5, 4.0, 10.6)]
 CONVENT = [(-5.6, 51.2), (-9.1, 57.3), (-10.2, 56.7), (-17.0, 69.1), (-24.8, 72.1), (-31.6, 68.5), (-18.8, 45.6), (-12.9, 44.8), (-8.8, 47.2)]
 
 
 def materials(k):
-    k.material("rock", "#a08a6a", vary=0.42)
+    k.material("rock", "#8f7d62", vary=0.42)
     k.material("cement", "#b8ab95", vary=0.2)                                                         # smooth ring round the mouth
     k.material("rubble", "#a59577", pattern="ashlar", size=(0.55, 0.32), line=0.045, color2="#6b5d47", vary=0.34, strength=1.4)
     k.material("asphalt", "#77756f", vary=0.12)
@@ -62,7 +62,7 @@ def materials(k):
 
 def rock(k):
     """The bluff: a skin from the foot line to the edge of the top, rough stone above, and a flat top with grass."""
-    n, m = ((150, 15), (60, 7), (28, 4))[k.lod]
+    n, m = ((112, 11), (48, 6), (24, 4))[k.lod]
     def ring(p):
         p = np.array(p + p[:1], float)
         s = np.linspace(0, len(p) - 1, n + 1)
@@ -143,11 +143,11 @@ def mouth(k):
         with k.use("cement"):
             g = np.stack([back, outer, (outer * 0.45 + inner * 0.55), inner])
             hold = np.ones(g.shape[:2]); hold[[0, -1]] = 0
-            rock_sheet(k, g, 0.3, 1.2, 5, flip=False, hold=hold, facet=False)
+            rock_sheet(k, g, 0.3, 1.2, 5, flip=True, hold=hold, facet=False)
         a = Polygon([(p[0], p[2]) for p in inner]).buffer(0)
         with k.use("glass"):
             with k.at(0, 0.55, 0):
-                k.wall(1, 1, outline=a)
+                wall(k, 1, 1, outline=a)
         with k.use("iron"):
             step = (0.26, 0.6, 3.0)[k.lod]
             for x in np.arange(-MW / 2 + step, MW / 2, step):
@@ -219,7 +219,7 @@ def court(k):
                 if k.lod == 0:
                     slab = shapely.box(-w / 2, 0, w / 2, 1.02)
                     for q in (-w / 2, w / 2):
-                        slab = slab.difference(shapely.Point(q, 0.62).buffer(0.13, quad_segs=2)).difference(shapely.box(q - 0.045, 0.3, q + 0.045, 0.6)).difference(shapely.Point(q, 0.28).buffer(0.09, quad_segs=2))
+                        slab = slab.difference(shapely.Point(q, 0.62).buffer(0.14, quad_segs=1)).difference(shapely.box(q - 0.045, 0.3, q + 0.045, 0.6)).difference(shapely.Point(q, 0.28).buffer(0.1, quad_segs=1))
                     k.plate(slab, 0.24, y=-0.12)
                     k.face([(w / 2, 0.12, 0), (-w / 2, 0.12, 0), (-w / 2, 0.12, 1.02), (w / 2, 0.12, 1.02)])
                 else:
@@ -252,10 +252,10 @@ def king(k):
                      ("cap", -0.72, 0.15, 1.6, -0.95, 0.12, 2.75, 0.42, 0.26), ("cap", -0.98, 0.05, 2.95, -1.02, -0.02, 2.2, 0.24, 0.15), (-0.95, 0.12, 3.1, 0.17, 0.2, 0.22),                 # neck, head bent down
                      ("cap", -1.03, 0.02, 3.2, -1.03, 0.02, 3.45, 0.07, 0.03), ("cap", -0.85, 0.14, 3.2, -0.85, 0.14, 3.45, 0.07, 0.03),
                      ("cap", -0.8, 0.1, 1.3, -0.85, 0.05, 0.12, 0.24, 0.17), ("cap", 1.25, 0.2, 1.3, 1.4, 0.2, 0.5, 0.2, 0.12),                                                               # legs, tail
-                     (0.0, 0.1, 2.15, 0.13, 0.12, 0.28)], 0.075, smooth=0.12, tris=2200)
+                     (0.0, 0.1, 2.15, 0.13, 0.12, 0.28)], 0.075, smooth=0.12, tris=1700)
             k.blobs([("cap", 0.42, -0.42, 0.95, 0.42, -0.42, 1.95, 0.36, 0.3), (0.42, -0.42, 2.42, 0.2, 0.21, 0.27), ("cap", 0.42, -0.42, 2.55, 0.42, -0.42, 2.72, 0.2, 0.22),               # king with crown
                      ("cap", 0.3, -0.45, 0.9, 0.28, -0.48, 0.1, 0.16, 0.13), ("cap", 0.56, -0.45, 0.9, 0.58, -0.48, 0.1, 0.16, 0.13), ("cap", 0.12, -0.45, 1.85, 0.2, -0.72, 1.5, 0.13, 0.1), ("cap", 0.72, -0.45, 1.85, 0.6, -0.72, 1.5, 0.13, 0.1),
-                     (0.38, -0.72, 1.65, 0.22, 0.13, 0.17)], 0.055, smooth=0.1, tris=1300)
+                     (0.38, -0.72, 1.65, 0.22, 0.13, 0.17)], 0.055, smooth=0.1, tris=1000)
     k.flood(STATUE[0] - 3.2, STATUE[1] - 1.8, TERRACE + 0.5, 14)
 
 
@@ -272,7 +272,7 @@ def convent(k):
             op = [rect(x, lower + 0.8, 0.8, 1.2) for x in xs] + [rect(x, upper + 0.8, 0.8, 1.3) for x in xs] if i != 3 else []
             op += [arched(x, arcade + 0.3, 1.7, 2.7, "blind" if k.lod == 2 else "open") for x in xs] if river else ([rect(x, arcade + 0.9, 0.8, 1.3) for x in xs] if i != 3 else [])
             with k.use("wall"):
-                k.wall(L, 1, op, 0.5 if river else 0.3, outline=shapely.box(0, foot, L, top), glass="window", reveal="trim")
+                wall(k, L, 1, op, 0.5 if river else 0.3, outline=shapely.box(0, foot, L, top), glass="window", reveal="trim")
             with k.use("trim"):
                 k.sweep([(0, 0), (0.16, 0.08), (0.2, 0.3), (0, 0.36)], [(0, 0), (L, 0)], z=top - 0.75)
                 k.box(L, 0.2, 0.18, L / 2, -0.1, arcade, bottom=True)
@@ -281,7 +281,7 @@ def convent(k):
                         k.lathe([(0.16, arcade + 0.35), (0.13, arcade + 1.6), (0.24, arcade + 1.85)], 8, min(max(x, 0.2), L - 0.2), 0.12)
             if river:                                                 # arcade: back wall with windows, floor and ceiling
                 with k.at(0, 2.0, 0), k.use("wall"):
-                    k.wall(L, 3.6, [rect(x, 1.0, 0.8, 1.5) for x in xs[::2]], 0.2, z=arcade, glass="window", reveal="trim")
+                    wall(k, L, 3.6, [rect(x, 1.0, 0.8, 1.5) for x in xs[::2]], 0.2, z=arcade, glass="window", reveal="trim")
                 with k.use("paving"):
                     k.flat(shapely.box(0, 0.4, L, 2.0), arcade + 0.28); k.flat(shapely.box(0, 0.4, L, 2.0), arcade + 3.2, up=False)
     with k.use("trim"):
@@ -291,7 +291,7 @@ def convent(k):
         for a, b in zip(ring, ring[1:] + ring[:1]):
             with k.along(b, a) as L:
                 with k.at(0, -0.35, 0):
-                    k.wall(L, 0.75, z=top - 0.72)
+                    wall(k, L, 0.75, z=top - 0.72)
         edge = p.difference(p.buffer(-0.35, join_style="mitre"))
         floor(k, edge, top + 0.03)
     x, y = -20.4, 71.4
@@ -307,11 +307,10 @@ def convent(k):
             t = 2 * math.pi * i / m
             k.lathe([(0.24, top + 1.45), (0.2, top + 2.6), (0.34, top + 2.85)], (8, 5, 4)[k.lod], x + (r - 0.2) * math.cos(t), y + (r - 0.2) * math.sin(t))
     with k.use("wall"):
-        L = 2 * math.pi * r
-        g = L / m
-        half = [arched(g * j, top + 2.8, g * 0.76, 0.95, "open", n=8) for j in range(1, m)]
-        with bent(k, r, x, y, 0, step=0.9):
-            k.wall(1, 1, half, 0.45, outline=shapely.box(0, top + 2.8, L, top + 4.2))
+        g = 2 * math.pi * r / m
+        for j in range(m):
+            with bent(k, r, x, y, 360 * j / m, cuts=[g * 0.25, g * 0.5, g * 0.75]):
+                wall(k, 1, 1, [arched(g / 2, top + 2.8, g * 0.76, 0.95, "open", n=8)], 0.45, outline=shapely.box(0, top + 2.8, g, top + 4.2))
     with k.use("dark"):
         k.lathe([(r - 1.0, top + 1.45), (r - 1.0, top + 4.0)], 12 if k.lod < 2 else 6, x, y)
     with k.use("trim"):
@@ -332,20 +331,20 @@ def convent(k):
 
 def gate_house(k):
     """Neo-Romanesque gate house by the road: small gabled porch and a round turret with a stone cone."""
-    z = -5.0
-    foot = z - 6
+    z = -12.1                                                         # the road (laser heights)
+    foot = z - 4
     body = [(15.3, 31.1), (11.6, 38.4), (7.3, 36.2), (10.8, 29.3)]
     with k.use("wall"):
         for i, (a, b) in enumerate(zip(body, body[1:] + body[:1])):
             with k.along(a, b) as L:
                 op = [arched(L * 0.62, z, 2.0, 3.4, "door"), rect(L * 0.2, z + 1.2, 0.5, 1.4)] if i == 0 else [arched(L / 2, z + 1.2, 0.9, 2.0)]
-                k.wall(L, 1, op, 0.4, outline=Polygon([(0, foot), (L, foot), (L, z + 4.6), (L * 0.95, z + 4.6), (L * 0.62, z + 8.2), (L * 0.29, z + 4.6), (0, z + 4.6)]) if i in (0, 2) else shapely.box(0, foot, L, z + 4.6), glass="window", door="dark", reveal="trim")
+                wall(k, L, 1, op, 0.4, outline=Polygon([(0, foot), (L, foot), (L, z + 4.6), (L * 0.95, z + 4.6), (L * 0.62, z + 8.2), (L * 0.29, z + 4.6), (0, z + 4.6)]) if i in (0, 2) else shapely.box(0, foot, L, z + 4.6), glass="window", door="dark", reveal="trim")
     a, b, c, d = (np.array(p) for p in body)
     mid0, mid1 = a + (b - a) * 0.62, d + (c - d) * 0.62
     e0, e1, f0, f1 = a + (b - a) * 0.29, a + (b - a) * 0.95, d + (c - d) * 0.29, d + (c - d) * 0.95
     with k.use("cone"):
-        k.face([(*e0, z + 4.6), (*mid0, z + 8.25), (*mid1, z + 8.25), (*f0, z + 4.6)][::-1])
-        k.face([(*mid0, z + 8.25), (*e1, z + 4.6), (*f1, z + 4.6), (*mid1, z + 8.25)][::-1])
+        k.face([(*e0, z + 4.6), (*mid0, z + 8.25), (*mid1, z + 8.25), (*f0, z + 4.6)])
+        k.face([(*mid0, z + 8.25), (*e1, z + 4.6), (*f1, z + 4.6), (*mid1, z + 8.25)])
         k.flat(Polygon(body), z + 4.55)
     n = (18, 10, 6)[k.lod]
     x, y = 13.4, 30.6
@@ -371,7 +370,9 @@ def build(k):
 
 if __name__ == "__main__":
     foot = [(x, y) for x, y, _ in FOOT]
-    mound = Polygon([(-24, -2), (-9.6, 1.0), (4, 9.5), (8, 14), (7, 20), (-2, 27), (-14, 32), (-26, 30), (-30, 16)])
-    export("cave_church", build, E, N, FRONT, GROUND, replaces=["w463920374", "w463920375"], cut=[COURT, foot],
-           pads=[(COURT, -0.15), ([(STATUE[0] + (R + 0.3) * math.cos(t), STATUE[1] + (R + 0.3) * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 17)[:-1]], TERRACE - 0.1), (list(mound.exterior.coords)[:-1], 8.0)],
+    hill = [(-26.4, 75.0), (-34.5, 69.6), (-20.4, 43.4), (-12.6, 42.2), (-12.9, 45.5), (-18.0, 46.5), (-30.5, 68.0), (-24.8, 71.0)]       # behind the convent the slope is cut away to below its roof
+    river = [(-5.2, 51.0), (-2.6, 52.2), (-7.0, 60.5), (-14.6, 70.6), (-17.0, 69.0), (-10.2, 56.9), (-9.1, 57.5)]                          # narrow terrace before it
+    calmer_light()
+    export("cave_church", build, E, N, FRONT, GROUND, replaces=["w463920374", "w463920375"], cut=[COURT, foot, CONVENT],
+           pads=[(COURT, -0.15), (hill, 6.0), (river, -2.3), ([(STATUE[0] + (R + 0.3) * math.cos(t), STATUE[1] + (R + 0.3) * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 17)[:-1]], TERRACE - 0.1)],
            info={"name": "Sziklatemplom", "name_en": "Gellért Hill Cave Church", "year": "1931", "architect": "Kálmán Lux, Károly Weichinger"}, solid_level=0)

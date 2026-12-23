@@ -14,29 +14,38 @@ import facade_table
 import ground_look
 import packlib as P
 
-DELTA = {"gv", "wl", "rv", "trp"}                                       # arrays of 16-bit records, stored as differences
+DELTA = {"gv", "wl", "rv", "mv", "pp", "trp"}                                 # arrays of 16-bit records, stored as differences
+NEAR = {"marks", "props"}                                                   # parts that are needed only near the camera: files of their own, n_<rx>_<rn>.bin
+
+
+def join(parts, rx, rn):
+    """-> meta, arrays of one region"""
+    arrays, meta = {}, {"rx": rx, "rn": rn}
+    for part in parts:
+        f = P.PACK / part / f"r_{rx}_{rn}.npz"
+        if not f.exists():
+            raise FileNotFoundError(f"{f} is missing: run pack_{part}.py")
+        with np.load(f) as d:
+            for k in d.files:
+                a = d[k]
+                if k == "tiles":
+                    meta[part] = a.tolist()
+                elif k in arrays:
+                    raise ValueError(f"array {k} comes from two parts")
+                else:
+                    arrays[k] = (a, "delta") if k in DELTA and a.ndim == 2 and len(a) else a
+    return meta, arrays
 
 
 def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else common.DATA / "city"
     out.mkdir(parents=True, exist_ok=True)
     parts = sorted(d.name for d in P.PACK.iterdir() if d.is_dir())
-    index, rows, total = [], 0, [0, 0]
+    index, rows, total, near = [], 0, [0, 0], 0
     for rx, rn in P.regions():
-        arrays, meta = {}, {"rx": rx, "rn": rn}
-        for part in parts:
-            f = P.PACK / part / f"r_{rx}_{rn}.npz"
-            if not f.exists():
-                raise FileNotFoundError(f"{f} is missing: run pack_{part}.py")
-            with np.load(f) as d:
-                for k in d.files:
-                    a = d[k]
-                    if k == "tiles":
-                        meta[part] = a.tolist()
-                    elif k in arrays:
-                        raise ValueError(f"array {k} comes from two parts")
-                    else:
-                        arrays[k] = (a, "delta") if k in DELTA and a.ndim == 2 and len(a) else a
+        n_meta, n_arrays = join([p for p in parts if p in NEAR], rx, rn)
+        near += container.write(out / f"n_{rx}_{rn}.bin", n_meta, n_arrays)[0]
+        meta, arrays = join([p for p in parts if p not in NEAR], rx, rn)
         nb = len(arrays["bt"]) if "bt" in arrays else 0
         packed, raw = container.write(out / f"r_{rx}_{rn}.bin", meta, arrays)
         n_rows = -(-nb // facade_table_width())
@@ -49,7 +58,7 @@ def main():
     info = {"looks": ground_look.export(), "regions": index, "rows": rows, "ground": P.GROUND_CODE, "styles": P.STYLES, "roofMats": P.ROOF_MATS, "uses": facade_table.USES,
             "buildingFields": facade_table.FIELDS, "tableWidth": facade_table_width()}
     (out / "index.json").write_text(json.dumps(info, separators=(",", ":")))
-    print(f"{len(index)} regions, {total[0] / 1e6:.1f} MB packed, {total[1] / 1e6:.1f} MB raw, parts: {', '.join(parts)}")
+    print(f"{len(index)} regions, {total[0] / 1e6:.1f} MB packed and {near / 1e6:.1f} MB for near things, {total[1] / 1e6:.1f} MB raw, parts: {', '.join(parts)}")
 
 
 def facade_table_width():

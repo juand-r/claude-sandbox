@@ -35,7 +35,7 @@ export function args(argv) {
   return o;
 }
 
-export async function open({ size = '960x540', tier = 'high', page: file = 'index.html', query = '', quiet = false, timeout = 170000 } = {}) {
+export async function open({ size = '960x540', tier = 'high', page: file = 'index.html', query = '', quiet = false, timeout = 900000 } = {}) {
   const release = await slot(), { server, port } = await serve(), [width, height] = size.split('x').map(Number);
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
   const page = await browser.newPage({ viewport: { width, height } }), errors = [];

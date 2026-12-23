@@ -60,8 +60,8 @@ STEPS = {
 ONLY_WHEN_MISSING = ("objects_fetch",)                   # a download, the same every time
 OUTSIDE = {"objects_osm": (C.OSM,), "objects_streets": (T.GROUND, T.BUILDINGS)}      # files made by others
 LOGS = objects_osm.CACHE / "log"
-MOST_AT_ONCE = 4          # steps that run side by side
-ROOM = 3.0                # GB of memory that must be free for one more step
+MOST_AT_ONCE = 3          # steps that run side by side
+ROOM = 4.5                # GB of memory that must be free for one more step; the largest one takes 2.4 GB
 WARM_UP = 40.0            # seconds until a step has taken most of its memory
 
 MAPPED = {0: "mapped", 1: "by rule"}

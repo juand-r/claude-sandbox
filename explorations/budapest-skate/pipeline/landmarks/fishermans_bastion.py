@@ -29,6 +29,7 @@ FOOT = -21.5                                         # foot of all walls, below 
 LANDING, PLATFORM, TURN, LOW = -6.75, -13.5, -16.55, -19.6   # the great stairs from above; 5 steps below LOW lies the street
 MID = -8.7                                           # axis of the lower stairs
 T, TURRET = (64.5, -9.0), (66.8, -5.2)               # great tower and the stair turret beside it
+SIDE = 2.1                                           # width of the side flights of the great tower
 YARD = 224.4                                         # the front of the great tower looks into the northern courtyard
 box = shapely.box
 
@@ -350,8 +351,11 @@ def south_wing(k):
     for p, q in runs(BASTION):
         arcade(k, p, q, "s" if math.dist(p, q) > 2.2 else ".", strips=False)
     gate(k, ((-27.97, 2.34), (-26.01, 10.98)), ((-29.29, 14.18), (-32.5, 3.21)), 6.1, 5.4)
-    with k.use("wall"), k.along((-26.01, 10.98), (-29.29, 14.18)) as L:
-        sheet(k, box(0, 0, L, WALK + 2 * RAIL - 0.1))
+    with k.use("wall"):
+        with k.along((-26.01, 10.98), (-29.29, 14.18)) as L:
+            sheet(k, box(0, 0, L, WALK + 2 * RAIL - 0.1))
+        with k.along((-32.5, 3.21), (-27.97, 2.34)) as L:             # end of the arcade at the gate
+            sheet(k, box(0, 0, L, WALK))
     with k.use("floor"):
         k.flat(SOUTH, 0.0); k.flat(SOUTH, WALK)
     with k.use("vault"):
@@ -435,6 +439,9 @@ def north_wing(k):
             sheet(k, box(0, 0, L, WALK + 2 * RAIL - 0.1))
         with k.along((10.89, 6.02), (10.12, 1.52)) as L:
             sheet(k, box(0, 0, L, WALK))
+        for a, b in (((10.89, 6.02), (14.74, 3.58)), ((56.15, -15.79), (50.44, -6.94))):   # ends of the arcade
+            with k.along(a, b) as L:
+                sheet(k, box(0, 0, L, WALK), back=False); sheet(k, box(0, 0, L, WALK), back=True)
     with k.use("floor"):
         k.flat(NORTH_FRONT, 0.0); k.flat(NORTH_FRONT, WALK)
     with k.use("vault"):
@@ -475,7 +482,7 @@ def north_wing(k):
 # ---- the great tower ----
 def great_tower(k):
     upper = shapely.union_all([Polygon(circle(*T, 6.86, 24, math.radians(YARD - 90 + 7.5))), Polygon([(60.4, -18.6), *CORNER[2:], (69.5, -6.0), T])]).buffer(0)
-    lower = Polygon([*CORNER, *YARD_EDGE]).buffer(0)
+    lower = Polygon([*CORNER, *offset(YARD_EDGE, SIDE)]).buffer(0)       # the strip along the edge belongs to the side flights
     with k.use("floor"):
         k.flat(lower, WALK); k.flat(upper, UPPER)
     # wall of the upper terrace, seen from the courtyard and from the river
@@ -601,7 +608,7 @@ def stairs_of_the_tower(k):
     a = math.radians(YARD)
     turn = lambda p: (float((p[0] - T[0]) * math.cos(a) + (p[1] - T[1]) * math.sin(a)), float(-(p[0] - T[0]) * math.sin(a) + (p[1] - T[1]) * math.cos(a)))
     e = [turn(p) for p in YARD_EDGE]                                 # from left to right, seen from the courtyard
-    w, z, n, run = 2.1, 1.35, 9, 0.34
+    w, z, n, run = SIDE, 1.35, 9, 0.34
     xa, xb = e[2][0] + 0.1, e[2][0] + 4.0                            # the stair in the middle
     y = e[2][1]
     with k.use("step"):

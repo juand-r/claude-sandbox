@@ -1,5 +1,8 @@
 // The parts of the game, in the order in which they are updated and drawn.
 import { City } from './world/city.js';
+import { Nearby } from './world/nearby.js';
+import { Marks } from './world/marks.js';
+import { Props } from './world/props.js';
 import { Far } from './world/far.js';
 import { Lamps } from './world/lamps.js';
 import { Solid } from './world/solid.js';
@@ -13,4 +16,4 @@ import { Lights } from './render/lights.js';
 import { Probe } from './render/reflect.js';
 import { Explore } from './game/explore.js';
 
-export const FEATURES = [Clouds, City, Far, Lamps, Solid, Trees, Grass, Models, Landmarks, Probe, Lights, Explore, Weather];
+export const FEATURES = [Clouds, City, Nearby, Marks, Far, Lamps, Solid, Trees, Grass, Models, Props, Landmarks, Probe, Lights, Explore, Weather];

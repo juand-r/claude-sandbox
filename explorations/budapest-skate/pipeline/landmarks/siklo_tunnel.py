@@ -21,7 +21,7 @@ from shapely.geometry import Polygon
 from kit import arched, rect
 from kit.kit import polygon, preview
 from kit.site import Site
-from shared_palace import common_materials, dense, frame, publish, quad, ribbon, slab, spot, stone_wall, wall
+from shared_palace import common_materials, frame, publish, quad, ribbon, slab, spot, stone_wall, wall
 
 E, N, FRONT = -78.45, -14.06, 74.0
 site = Site(E, N, FRONT)
@@ -708,7 +708,7 @@ PADS = [([(-28.0, -38.0), (-6.0, -38.0), (-6.0, -31.5), (-28.0, -31.5)], -13.4),
         ([(19.6, -31.2), (51.6, -31.0), (51.6, -27.5), (19.6, -27.5)], ROAD + 17.7),
         ([(-34.0, -62.0), (15.0, -62.0), (15.0, -43.4), (11.5, -44.8), (2.4, -44.8), (2.4, -45.6), (-5.0, -45.6), (-5.0, -39.8), (-28.0, -39.8), (-34.0, -42.2)], SQUARE),
         ([(17.5, -62.0), (62.0, -62.0), (62.0, -42.9), (52.0, -41.2), (52.0, -39.5), (19.0, -39.5), (19.0, -41.5), (17.5, -42.2)], ROAD),
-        ([(-25.5, 40.8), (17.5, 40.8), (17.5, 58.0), (-25.5, 58.0)], UPPER),
+        ([(-25.5, 40.8), (7.5, 40.8), (7.5, 58.0), (-25.5, 58.0)], UPPER),    # beside it begins the pavement of the Sandor palace, 1.2 m higher
         ([(24.0, 309.0), (49.0, 309.0), (49.0, 322.0), (24.0, 322.0)], WEST)]
 PADS += [([(x0, y - 1.7), (x1, y - 1.7), (x1, y + 1.7), (x0, y + 1.7)], tz(y) + DECK - 0.03) for y in (-8.85, 9.95) for x0, x1 in ((-10.0, -6.6), (3.6, 7.2))]
 BOX = (-50, -110, 80, 70)

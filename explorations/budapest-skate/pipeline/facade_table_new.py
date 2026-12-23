@@ -141,9 +141,9 @@ def mark(b):
 
 def stamp():
     """Changes with everything besides the buildings that decides about the bytes: the rules, the research, the numbers of pieces and materials."""
-    import pack_pieces
-    here, h = Path(__file__).resolve().parent, hashlib.sha256()
-    for data in (rules.FACADES.read_bytes(), (here / "facade_rules.py").read_bytes(), Path(__file__).read_bytes(), repr(sorted(pack_pieces.layers().items())).encode(), repr(P._MATERIALS or P.material_number("asphalt_smooth") or P._MATERIALS).encode()):
+    here, h, choice = Path(__file__).resolve().parent, hashlib.sha256(), Choice()
+    numbers = [(n, choice.number(n)) for n in rules.rules().pieces] + [(n, P.material_number(n)) for n in rules.MATERIALS]
+    for data in (rules.FACADES.read_bytes(), (here / "facade_rules.py").read_bytes(), Path(__file__).read_bytes(), repr(numbers).encode()):
         h.update(data)
     return h.hexdigest()
 

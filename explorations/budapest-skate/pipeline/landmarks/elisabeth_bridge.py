@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, coarse_light, beside, FOOTWAY, WATER, Road, Turned, bar, bars, battered, bulbs, crossbeams, drape, land, loft, slab_fence, strips, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, calm, coarse_light, halved, beside, FOOTWAY, WATER, Road, Turned, bar, bars, battered, bulbs, crossbeams, drape, land, loft, slab_fence, strips, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 728.41, -749.35, 153.6
 site = Site(E, N, FRONT)
@@ -115,11 +115,14 @@ def pylon(k):
                 k.box(2.62, 0.16, 4.5, 0, -w + 2 * w * i / 10, TOP - 5.4)
     for f in (-1, 1):
         for q in (-1, 1):
-            k.flood(f * 4.5, q * 12.6, zd + 0.5, 60); k.flood(f * 3.2, q * 8.6, zd + 14, 36); k.flood(f * 3.6, q * 5.5, TOP - 8.5, 26)
+            for u in (0.1, 0.48, 0.86):                               # evenly white from the foot to the beam (photos 11, 12)
+                k.flood(f * 10.0, q * 11.5, zd + (TOP - zd) * u, 120)
 
 
 def deck(k):
     s = np.unique(np.concatenate([road.x[np.abs(road.x) <= ANCHOR], *[np.array([-11.5, -8.5, 8.5, 11.5]) + q for q in (-PYLON, PYLON)]]))
+    if k.lod == 1:
+        s = np.unique(np.concatenate([halved(s), *[np.array([-11.5, -8.5, 8.5, 11.5]) + q for q in (-PYLON, PYLON)]]))
     if k.lod == 2:
         s = np.array([-ANCHOR, -PYLON, -90, -45, 0, 45, 90, PYLON, ANCHOR])
     z, w = road.z(s), half_width(s)
@@ -237,10 +240,10 @@ def build(k):
             legs = shapely.union_all([shapely.box(a * PYLON - 1.9, b * 10.78 - 1.35, a * PYLON + 1.9, b * 10.78 + 1.35) for a in (-1, 1) for b in (-1, 1)])
             with k.use("asphalt"):
                 drape(k, edge.difference(laid).difference(legs), road, FOOTWAY - 0.004)
+    calm(k)
 
 
 if __name__ == "__main__":
     coarse_light(5.0, 20.0)
-    export("elisabeth_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), deck=[PLACE.line(road), beside(PLACE.line(road), WALK)],
-          
+    export("elisabeth_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=[PLACE.line(road), beside(PLACE.line(road), WALK)],
            info={"name": "Elisabeth Bridge", "local": "Erzsébet híd", "year": 1964, "by": "Pál Sávoly"})
