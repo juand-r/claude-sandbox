@@ -662,3 +662,29 @@ Plan: build this ("closed LM") after the current build workflow; extend the echo
   200 / 300. So: swarms. nc_mnist_h64_moons5 taken off the queue.
 - First single-flight generator (agent build, 400 steps, 3.5 min): 95.5% of 200 samples read as
   intended, diversity 0.37 of real digits; no flight: 90.0%, diversity 0.
+
+## 06:07 UTC: a faster echo; fair baselines for the writer; two runs stopped
+
+- Memory mistake: train_machine.py compared the two gradients on the reader's full first batch.
+  Backpropagation stored every step of 128 flights and took 7.4 GB; the kernel killed the pilot
+  (exit 137). The comparison now uses 8 examples. The echo itself stores only launch and final states.
+- Echo variants on partly trained machines, 16 flights, one loaded thread, error relative to
+  float64 backpropagation:
+
+  | variant | writer: error | time | reader: error | time |
+  |---|---|---|---|---|
+  | backpropagation, float32 | 2.8e-6 | 0.58 s | 6.6e-7 | 1.06 s |
+  | 2 echoes, float64 | 1.9e-7 | 0.062 s | 8.8e-7 | 0.30 s |
+  | 1 echo, float64 (step x10) | 1.7e-6 | 0.056 s | 9.4e-7 | 0.21 s |
+  | 2 echoes, float32 | 6.3e-3 | 0.024 s | 3.9e-4 | 0.11 s |
+  | 1 echo, float32 (step x10) | 3.7e-2 | 0.018 s | 3.2e-3 | 0.06 s |
+
+  Times are from a machine shared with other runs, so only the ratios mean something. Training
+  will use float32 (two echoes for the writer, one for the reader); evaluations use float64.
+- My first version of this measurement fed the reader raw 0..255 pixels (gradient size 3e9,
+  every variant 100% wrong). load_mnist returns raw pixels; train_newtonian.load scales them.
+- Baselines that see the same 16 characters as the writer (experiments/baselines_window.py),
+  validation loss over all 111,524 predictions: log-linear model (67,665 numbers) 2.186; one hidden
+  layer with 6,017 numbers 2.130.
+- Stopped nc_mnist_h64_moons at step 1,180 of 1,716 (validation 75.1% at step 1,000): one moon
+  per class is far behind swarms of 25.

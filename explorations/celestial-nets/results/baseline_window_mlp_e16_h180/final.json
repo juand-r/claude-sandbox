@@ -1,0 +1,14 @@
+{
+  "model": "mlp",
+  "embed": 16,
+  "hidden": 180,
+  "steps": 10000,
+  "batch": 512,
+  "lr": 0.003,
+  "threads": 1,
+  "params": 59065,
+  "val_loss": 1.7965983026215209,
+  "val_predictions": 111524,
+  "train_loss": 1.59791603515625,
+  "time_s": 198.217835187912
+}

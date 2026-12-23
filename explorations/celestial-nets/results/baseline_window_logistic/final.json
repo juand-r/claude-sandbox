@@ -1,0 +1,14 @@
+{
+  "model": "logistic",
+  "embed": 8,
+  "hidden": 28,
+  "steps": 4000,
+  "batch": 512,
+  "lr": 0.003,
+  "threads": 1,
+  "params": 67665,
+  "val_loss": 2.1855737575264067,
+  "val_predictions": 111524,
+  "train_loss": 2.066134206542969,
+  "time_s": 19.72234582901001
+}
