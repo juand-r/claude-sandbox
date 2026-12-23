@@ -688,3 +688,41 @@ Plan: build this ("closed LM") after the current build workflow; extend the echo
   layer with 6,017 numbers 2.130.
 - Stopped nc_mnist_h64_moons at step 1,180 of 1,716 (validation 75.1% at step 1,000): one moon
   per class is far behind swarms of 25.
+
+## 06:33 UTC: the writer's time step was too coarse; pilots; page parts for the three machines
+
+- The reviewers of the flight core (workflow wf_460a7674-eeb, still running) flew my writer pilots with
+  finer time steps. The writer was exploiting the integrator's error. Trained with 8 steps of 0.25
+  and softening 0.5 it had a validation loss of 2.40; flown with 16, 32 and 64 steps of the same total
+  time the same launch gave 2.81, 2.90 and 2.90, and the highest swarm differed in 61% of the cases.
+  Its answers were a property of the coarse map, not of gravity. The reader, the painter and the XOR moon do
+  not have this problem at their steps.
+  - Rule from now on: every machine is also evaluated with a four times finer step, that number is
+    the one to report, and the writer is trained with a step that resolves the motion (pilots:
+    softening 1.0; or 16 steps; or half the flight time).
+- The reviewers also found that the pulls between moons, which the writer left out, are not
+  negligible (260 moons of mass 0.01 were a tenth of the total mass). The writer now is a full
+  N-body system: everything attracts everything.
+- Pilots, validation, all trained by the echo in single precision (28 x 28 reader: 1 epoch, 430 steps of
+  128; writer: 800 steps of 256, loss on 4,000 positions, unresolved step, so only for comparison
+  among themselves):
+
+  | pilot | trained numbers | result |
+  |---|---|---|
+  | reader, 25 moons per class, learning rate 0.1 | 1,502 | 95.2% |
+  | reader, 100 moons per class, learning rate 0.1 | 6,002 | 96.0% |
+  | writer, one table of constellations for all places, rate 0.03 / 0.1 | 5,521 | 2.393 / 2.323 |
+  | writer, own table for each of the 16 places, rate 0.03 / 0.1 | 60,121 | 2.242 / 2.158 |
+
+- Baseline with as many numbers as the second writer: one hidden layer on the same 16 characters
+  (59,065 numbers, 5.1M examples) reaches 1.797.
+- Painter: giving every training digit its own guessed launch, started at random, collapsed within an
+  epoch: random guesses teach the machine to ignore the launch (nearest-sample error 0.196 against
+  0.202 for the average sample). The guesses now start from the nearest of 16 random launches.
+- Linux groups processes by session for scheduling, so `nice` compares only within a session. Each
+  background run now starts with setsid.
+- web/parts/flight.js: the flight and the one-sided echo in JavaScript, checked against
+  orrery/flight.py by web/verify_flight.py (states agree to 1.5e-15, gradients to 4.3e-6). The page
+  is rebuilt around the machines that follow the inference rule: XOR, reader, painter, writer, and
+  a small reader that learns in the browser. The parts for the older models are in trash/.
+- Stopped workflow wn2k1f7pz (its remaining checks were of superseded code).

@@ -1,0 +1,23 @@
+<section class="band" id="painter"><div class="wrap">
+<h2>It draws: stars are flung into the shape of a digit</h2>
+<p>Pick a digit. <span id="p-stars"></span> faint stars start from fixed places. A few heavy bodies are launched among them, and chance enters only here: each launch differs a little. For a short time everything falls. Then a camera takes a photograph of where the stars are, and that is the drawing.</p>
+<div class="trio">
+<section>
+<p class="label">Digit</p>
+<div class="row digits" id="p-digits"></div>
+<div class="row"><button id="p-again">Launch another</button></div>
+<div class="row"><button id="p-ten">Draw ten of them</button></div>
+<p class="note" id="p-note"></p>
+</section>
+<figure class="wide">
+<canvas id="p-scene" class="scene" role="img" aria-label="Heavy bodies passing through a field of stars"></canvas>
+<figcaption class="note" style="margin-top:8px">Large dots: the heavy bodies. Small dots: the stars. Drag to turn the view.</figcaption>
+</figure>
+<section>
+<p class="label">The photograph, as if taken at this moment</p>
+<canvas id="p-photo" class="square" width="28" height="28" style="image-rendering:pixelated" role="img" aria-label="Photograph of the stars"></canvas>
+<p class="label" style="margin-top:12px">Earlier launches</p>
+<canvas id="p-strip" style="aspect-ratio:2.5;image-rendering:pixelated" role="img" aria-label="The last ten photographs"></canvas>
+</section>
+</div>
+</div></section>

@@ -23,6 +23,7 @@ from orrery.flight import fly
 STARS = torch.tensor([[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]])
 BITS = torch.tensor([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]])
 XOR = torch.tensor([0.0, 1.0, 1.0, 0.0])
+EPS, DT, N_STEPS = 0.3, 0.05, 80               # softening, time step, steps per flight
 STEPS, LEARNING_RATE = 600, 0.03
 
 
@@ -31,7 +32,7 @@ def heights(launch_q, launch_v, log_upsilon):
     n = len(BITS)
     q, _ = fly(launch_q.expand(n, 1, 3), launch_v.expand(n, 1, 3), torch.ones(1),      # the moon
                STARS, BITS * log_upsilon.exp(),                                        # the input
-               eps=0.3, dt=0.05, n_steps=80, n_massive=0, grad="echo")
+               eps=EPS, dt=DT, n_steps=N_STEPS, n_massive=0, grad="echo")
     return q[:, 0, 2]                                                                  # the answer
 
 
@@ -48,7 +49,8 @@ def train(seed):
         opt.zero_grad()
         loss.backward()
         opt.step()
-    return loss.item(), z.detach(), (launch_q, launch_v, log_upsilon.exp(), log_kappa.exp())
+    z = heights(launch_q, launch_v, log_upsilon).detach()
+    return loss.item(), z, (launch_q, launch_v, log_upsilon.exp(), log_kappa.exp())
 
 
 if __name__ == "__main__":

@@ -1,0 +1,16 @@
+<section class="band" id="xor"><div class="wrap duo">
+<figure>
+<canvas id="x-scene" class="scene" role="img" aria-label="Two stars and the flight of one moon"></canvas>
+<figcaption class="note" style="margin-top:8px">Side view; drag to turn. The dashed line is the height of the two stars. Thick line: the flight for the switches as set. Thin lines: the other three inputs.</figcaption>
+</figure>
+<div>
+<h2>The smallest machine: one moon computes XOR</h2>
+<p>Two stars are pinned in place. Switch each one on or off: that is the input. One moon is always launched the same way and flies for a fixed time. If it ends above the stars, the answer is 1. If it ends below them, the answer is 0.</p>
+<div class="row"><button id="x-left" aria-pressed="false">Left star</button><button id="x-right" aria-pressed="true">Right star</button></div>
+<p class="verdict" id="x-answer" aria-live="polite"></p>
+<h3>Watch it learn</h3>
+<p>Start from a random launch. The machine flies all four inputs, then flies them backwards with a small nudge that says how wrong the answers were. The amount by which the moon misses its launch point on the way back is the gradient, so the launch is moved a little that way. Then again.</p>
+<div class="row"><button id="x-learn">Random launch, then learn</button></div>
+<p class="note" id="x-status" aria-live="polite"></p>
+</div>
+</div></section>

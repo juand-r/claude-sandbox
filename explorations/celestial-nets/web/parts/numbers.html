@@ -1,0 +1,13 @@
+<section class="band alt" id="numbers"><div class="wrap">
+<h2>How good are they?</h2>
+<p>Good for their size, and no threat to neural networks. Each table compares a machine with ordinary methods on the same task.</p>
+%%TABLES%%
+<h3>How to build one</h3>
+<p>Decide how the input enters (as masses, or as launch positions), how many bodies fly, and what you will look at when they land. Then train with ordinary tools: the function <code>fly</code> below is one flight, and its gradient comes from flying it backwards.</p>
+<pre><code>moon = fly(launch_q, launch_v, mass,            # the trained launch
+           stars, bits * upsilon,               # the input, as pinned masses
+           eps=0.3, dt=0.05, n_steps=80, n_massive=0, grad="echo")
+height = moon[0][:, 0, 2]                       # the answer: where it ended up
+loss = binary_cross_entropy_with_logits(kappa * height, xor)
+loss.backward()                                 # flies the system backwards</code></pre>
+</div></section>

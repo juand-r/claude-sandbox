@@ -1,0 +1,23 @@
+<section class="band alt" id="writer"><div class="wrap">
+<h2>It writes: one flight per character</h2>
+<p>Each of the last <span id="w-window"></span> characters launches a small constellation, whose shape depends on the character and on its place. In the middle waits one swarm of moons for every character there is. Everything attracts everything. After a short flight, the character whose swarm is highest is the most likely next one; reading the heights with a little noise picks among the likely ones. Then the text is one character longer, and the next flight begins.</p>
+<div class="trio">
+<section>
+<p class="label"><label for="w-text">Text. Type your own beginning, or let it go on.</label></p>
+<textarea id="w-text" spellcheck="false">ROMEO:
+</textarea>
+<div class="row"><button id="w-go">Write</button><button id="w-one">One character</button></div>
+<p class="label" style="margin-top:12px"><label for="w-temp">Noise of the reading: <output id="w-temp-out"></output></label></p>
+<input type="range" id="w-temp" min="0" max="1.2" step="0.1" value="0.7">
+<p class="note" id="w-speed"></p>
+</section>
+<figure class="wide">
+<canvas id="w-scene" class="scene" role="img" aria-label="Constellations of the last characters around the moons"></canvas>
+<figcaption class="note" style="margin-top:8px" id="w-note"></figcaption>
+</figure>
+<section>
+<p class="label">Highest swarms (as probabilities)</p>
+<div class="bars" id="w-bars"></div>
+</section>
+</div>
+</div></section>

@@ -1,0 +1,24 @@
+<section class="band alt" id="reader"><div class="wrap">
+<h2>It reads: the highest swarm names the digit</h2>
+<p>Each pixel of your drawing becomes a star, pinned in place, with a mass equal to its brightness. Ten swarms of moons, one swarm per digit, are launched from fixed starting points, whatever you draw. They fall through the picture for a fixed time. The swarm whose centre of mass ends highest is the answer.</p>
+<div class="trio">
+<section>
+<p class="label">Draw a digit, or pick one below</p>
+<canvas id="draw" width="280" height="280" aria-label="Drawing pad"></canvas>
+<div class="row"><button id="r-clear">Clear</button><button id="r-replay">Fly again</button></div>
+<p class="label" style="margin-top:12px">The first test image of each digit, chosen before looking at the answers</p>
+<div class="row digits" id="r-examples"></div>
+</section>
+<figure class="wide">
+<canvas id="r-scene" class="scene" role="img" aria-label="The drawing as stars, and the moons falling through it"></canvas>
+<figcaption class="note" id="r-note" style="margin-top:8px"></figcaption>
+</figure>
+<section>
+<div class="verdict" id="r-answer" aria-live="polite">?<small>draw something</small></div>
+<p class="label">Height of each swarm's centre of mass during the flight</p>
+<canvas id="r-race" style="aspect-ratio:1.15" role="img" aria-label="Ten curves, one per swarm"></canvas>
+<div class="row"><button id="r-coarse" aria-pressed="true"></button><button id="r-fine" aria-pressed="false"></button></div>
+<p class="note">The flight is computed in small time steps. Cutting them by four should not change the answer if the motion itself does the work, and not the size of the steps.</p>
+</section>
+</div>
+</div></section>
