@@ -47,6 +47,11 @@ const COVER = {
   tile_red: { roof_beaver: 0.4, roof_old: 0.4, roof_interlocking: 0.2 }, tile_brown: { roof_old: 0.5, roof_beaver: 0.2, roof_interlocking: 0.3 }, tile_grey: { roof_interlocking: 0.7, roof_slate: 0.3 }, slate: { roof_slate: 1 },
   metal_green: { roof_copper: 1 }, metal_grey: { roof_zinc: 1 }, metal_red: { roof_zinc: 0.7, metal_corrugated: 0.3 }, bitumen: { roof_bitumen: 1 }, gravel: { gravel: 1 }, concrete: { concrete_rough: 1 }, glass: { metal_painted: 1 }, grass: { grass_short: 1 },
 };
+// Dust and lichen take the red away from old tiles.  roofAfar: the mean of all that the shader of the roofs does to tiles, for roofs without a surface (far.js); tiles are what is clearly redder than blue.
+const LICHEN = 'const vec3 LICHEN = vec3(0.150, 0.130, 0.108);';
+export const ROOF_AFAR = `${LICHEN}
+vec3 roofAfar(vec3 c) { return c.r > 1.25 * c.b ? c * vec3(0.53, 0.52, 0.51) + 0.31 * LICHEN : c; }
+`;
 const KINDS = 3;                                                   // at most so many surfaces for one covering
 export function roofFs(index, materials) {
   const layer = (name) => { if (!(name in materials.number)) throw new Error(`roofs: there is no surface ${name}`); return materials.number[name]; };
@@ -58,7 +63,7 @@ const int COVER[${rows.length}] = int[](${rows.map((r) => r[0]).join(', ')}); co
 int cover(int mat, float t) { int i = mat * ${KINDS}; return t < SHARE[i] ? COVER[i] : t < SHARE[i + 1] ? COVER[i + 1] : COVER[i + 2]; }
 in vec3 vP; in vec2 vEnds; flat in vec3 vN; flat in float vLayer; flat in uvec2 vK; flat in uvec4 vA, vB, vC, vD;
 ${SKYVIS}
-const vec3 LICHEN = vec3(0.150, 0.130, 0.108);
+${LICHEN}
 void main() {
   Surface s = surface(); s.normal = vN; House h = house(vA, vB, vC, vD); int kind = int(vK.x), mat = min(int(vK.y), ${n - 1}); vec3 n = vN;
   vec3 U = n.y > 0.985 ? vec3(0.0, 0.0, -1.0) : normalize(vec3(-n.x * n.y, 1.0 - n.y * n.y, -n.z * n.y)), R = cross(U, n);                 // up the slope, along the eave
