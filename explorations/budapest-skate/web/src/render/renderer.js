@@ -135,7 +135,7 @@ export class Renderer {
     gpu.depthTest(false, false); gl.bindVertexArray(null);
 
     const { full, tex } = this.helpers;
-    const hw = Math.ceil(this.w / 2), hh = Math.ceil(this.h / 2), half = [hw, hh, 1 / hw, 1 / hh], gbuf = (u) => { tex(u, 'tDepth', 0, T.depth); tex(u, 'tG0', 1, T.g0); tex(u, 'tG1', 2, T.g1); tex(u, 'tG2', 3, T.g2); tex(u, 'tG3', 4, T.g3); };
+    const hw = Math.ceil(this.w / 2), hh = Math.ceil(this.h / 2), half = [hw, hh, 1 / hw, 1 / hh], gbuf = (u) => this.surfaces(u);
     full(B.ao, hw, hh, this.p.ao, (u) => { gbuf(u); gl.uniform4f(u.uHalf, ...half); gl.uniform1f(u.uRadius, 1.6); });
     full(B.ao2, hw, hh, this.p.aoBlur, (u) => tex(u, 'tAo', 5, T.ao));
 
@@ -144,6 +144,7 @@ export class Renderer {
     full(B.hdr, this.w, this.h, this.p.light, (u) => {
       gbuf(u); tex(u, 'tAo', 5, T.ao2); gl.uniform4f(u.uHalf, ...half); this.lightInputs(u);
     });
+    if (g.lights) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gpu.bindTarget(B.hdr, this.w, this.h); g.lights.shine(this); gl.disable(gl.BLEND); }
     g.sky.draw(this);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.SRC_ALPHA);
     full(B.hdr, this.w, this.h, this.p.haze, (u) => { tex(u, 'tDepth', 0, T.depth); tex(u, 'tSky', 6, g.sky.tex); g.sky.uniforms(u, this); });
@@ -175,6 +176,8 @@ export class Renderer {
     if (this.debug) full(null, this.W, this.H, this.p.debug, (u) => { gbuf(u); tex(u, 'tAo', 5, T.ao2); tex(u, 'tLit', 6, lit); tex(u, 'tIn', 7, done); gl.uniform1i(u.uWhat, P.DEBUG.indexOf(this.debug)); });
     this.prev = { now, pos: [...cam.pos] }; this.index++; this.reset = false;
   }
+
+  surfaces(u) { const { tex } = this.helpers, T = this.t; tex(u, 'tDepth', 0, T.depth); tex(u, 'tG0', 1, T.g0); tex(u, 'tG1', 2, T.g1); tex(u, 'tG2', 3, T.g2); tex(u, 'tG3', 4, T.g3); }
 
   lightInputs(u) {                                                 // what the light pass needs beside the surfaces
     const { gpu, sky } = this.g, gl = gpu.gl;
