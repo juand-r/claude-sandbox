@@ -7,7 +7,7 @@
 //   DATA_DIR=tests/missions_marks node tools/shot.mjs OUTDIR --page data/stage.html --list tests/missions_marks/scenes.json --size 640x360
 import { Game } from '/src/core/loop.js';
 import { COMMON, GBUFFER_OUT } from '/src/core/glsl.js';
-import { Marks } from '/src/game/mission_marks.js';
+import { MissionMarks } from '/src/game/mission_marks.js';
 import { KINDS } from '/src/game/mission_steps.js';
 
 const HEIGHT = 100, HALL = 1.6;                                    // metres above the sea; the eyes of the camera above the street
@@ -43,7 +43,7 @@ const SCENES = {
 };
 
 try {
-  const g = window.game = new Game(document.getElementById('view'), { tool: true, tier: new URLSearchParams(location.search).get('tier'), features: [Floor, Marks], materials: false });
+  const g = window.game = new Game(document.getElementById('view'), { tool: true, tier: new URLSearchParams(location.search).get('tier'), features: [Floor, MissionMarks], materials: false });
   g.player = { pos: at(0, 0), vel: [0, 0, 0], heading: 0, state: 'ride' }; g.edges = { add() {}, remove() {} }; g.score = { ease: 0 };
   g.districts = { list: (await (await fetch('/data/game/districts.json')).json()), show: null }; if (!Array.isArray(g.districts.list)) g.districts.list = g.districts.list.districts ?? g.districts.list.list;
   g.missions = { g, step: null, task: null, offers: [], flock: [], follow() {}, got() {} };
@@ -52,9 +52,9 @@ try {
   g.stage = (name, { district = 'VI', seconds = 2.5, move = 0, x = 0, up = HALL, back = 5, yaw = 0, pitch = -0.06 } = {}) => {
     const m = g.missions; m.task = null; m.step = null; m.offers = []; m.flock = []; g.player.pos = at(0, move);
     if (name === 'offer') m.offers = [{ district, start: at(0, 14, 0), away: 14 }, { district: 'IX', start: at(-14, 70, 0), away: 70 }, { district: 'I', start: at(12, 40, 0), away: 40, result: {} }];
-    else { m.task = { district }; m.step = new KINDS[SCENES[name].kind](m, SCENES[name], 0); if (name === 'blots') { m.flock = [1, 2, 3].map(() => ({ from: at(0, 0), t: 9 })); for (let s = 0; s < 9; s += 0.2) { g.player.pos = at(2.5 * Math.cos(s / 3), s - 3); g.marks.update(g, 0.02); } } }
+    else { m.task = { district }; m.step = new KINDS[SCENES[name].kind](m, SCENES[name], 0); if (name === 'blots') { m.flock = [1, 2, 3].map(() => ({ from: at(0, 0), t: 9 })); for (let s = 0; s < 9; s += 0.2) { g.player.pos = at(2.5 * Math.cos(s / 3), s - 3); g.missionMarks.update(g, 0.02); } } }
     g.cam.pos = at(x, move - back); g.cam.pos[1] += up; g.cam.yaw = yaw; g.cam.pitch = pitch;
-    for (let i = 0; i < seconds * 60; i++) { g.time += 1 / 60; m.step?.update?.(1 / 60); g.marks.update(g, 1 / 60); }
+    for (let i = 0; i < seconds * 60; i++) { g.time += 1 / 60; m.step?.update?.(1 / 60); g.missionMarks.update(g, 1 / 60); }
   };
 } catch (e) { window.gameError = e.stack ?? String(e); throw e; }
 </script>

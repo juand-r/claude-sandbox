@@ -23,8 +23,8 @@ const PLAIN = [0.60, 0.05, 0.03];                                  // the last r
 export const linear = (hex) => [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
 const dirX = Math.sin, dirZ = (yaw) => -Math.cos(yaw);
 
-export class Marks {
-  name = 'marks';
+export class MissionMarks {
+  name = 'missionMarks';
 
   constructor(g) {
     this.g = g; this.n = new Int32Array(N); this.data = NAMES.map((k) => new Float32Array(ROOM[k] * WORDS)); this.anchor = [0, 0, 0];
@@ -33,7 +33,7 @@ export class Marks {
 
   async init() {
     const { gpu } = this.g, gl = gpu.gl, F = gl.FLOAT, form = (o, size, loc, buffer, stride, divisor) => ({ loc, size, type: F, stride: stride * 4, offset: o * 4, buffer, divisor });
-    this.p = gpu.program('marks', VS, FS, { attribs: ATTRIBS }); this.pd = gpu.program('marksDepth', VS, DEPTH, { attribs: ATTRIBS, defines: { DEPTH_ONLY: 1 } });
+    this.p = gpu.program('missionMarks', VS, FS, { attribs: ATTRIBS }); this.pd = gpu.program('missionMarksDepth', VS, DEPTH, { attribs: ATTRIBS, defines: { DEPTH_ONLY: 1 } });
     this.shapes = meshes().map((m, k) => {
       const vb = gpu.buffer(m.v), ib = gpu.buffer(m.i, gl.ELEMENT_ARRAY_BUFFER), buf = gpu.buffer(this.data[k].byteLength, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW), A = ATTRIBS;
       const vao = gpu.vao([form(0, 3, A.aCorner, vb, 7), form(3, 3, A.aNormal, vb, 7), form(6, 1, A.aPart, vb, 7), ...['iPos', 'iSize', 'iColour', 'iMore'].map((n, i) => form(i * 4, 4, A[n], buf, WORDS, 1))], ib);

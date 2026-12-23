@@ -10,7 +10,7 @@ can read. The design behind it stands in PLAN.md, the messages between the parts
 | `web/src/game/districts.js` | the thirteen districts, places of respect, the wave when a district is finished |
 | `web/src/game/missions.js` | offers, starts, watches and closes the tasks |
 | `web/src/game/mission_steps.js` | the eight kinds of steps |
-| `web/src/game/mission_marks.js`, `mission_shapes.js` | what is seen of a task in the world: hoops, strokes, blots, rails, rivals |
+| `web/src/game/mission_marks.js` (`g.missionMarks`), `mission_shapes.js` | what is seen of a task in the world: hoops, strokes, blots, rails, rivals |
 | `web/src/game/mission_rivals.js` | the vehicles of the races |
 | `web/src/game/mission_end.js` | evening, last run, night |
 | `web/src/core/save.js` | progress in the browser's storage |

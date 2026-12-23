@@ -5,7 +5,7 @@ import { Score } from '../web/src/game/score.js';
 import { Districts } from '../web/src/game/districts.js';
 import { Missions } from '../web/src/game/missions.js';
 import { End, LAST } from '../web/src/game/mission_end.js';
-import { Marks } from '../web/src/game/mission_marks.js';
+import { MissionMarks } from '../web/src/game/mission_marks.js';
 import { Save } from '../web/src/core/save.js';
 
 // The files are not in git; they are looked for where tools/serve.mjs looks for them.
@@ -78,7 +78,7 @@ class Skate {
 export class Stage {
   constructor({ storage = new Storage(), districts, respect = [], missions = [], mode = 'play', ground = () => 0 } = {}) {
     this.handlers = {}; this.log = []; this.said = []; this.shots = []; this.mode = mode; this.time = 0; this.storage = storage; this.clock = { day: 172, hour: 15.5, speed: 0 }; this.input = { device: 'keyboard' }; this.solid = { heightAt: ground }; this.cam = { pos: [0, 2, 0] };
-    const all = [(g) => new Save(g, () => { if (storage instanceof Error) throw storage; return storage; }), (g) => new Skate(g), (g) => new Paint(g), (g) => new Enemy(g), (g) => new Score(g), (g) => new Districts(g), (g) => new Missions(g), (g) => new Marks(g), ...(missions.some((m) => m.id === LAST) ? [(g) => new End(g)] : [])];
+    const all = [(g) => new Save(g, () => { if (storage instanceof Error) throw storage; return storage; }), (g) => new Skate(g), (g) => new Paint(g), (g) => new Enemy(g), (g) => new Score(g), (g) => new Districts(g), (g) => new Missions(g), (g) => new MissionMarks(g), ...(missions.some((m) => m.id === LAST) ? [(g) => new End(g)] : [])];
     this.edges = { lists: new Map(), add(k, l) { this.lists.set(k, l); }, remove(k) { this.lists.delete(k); } };
     this.chase = { shot: (s) => { this.shots.push(s); return { then: (fn) => { this.key = fn; } }; } };          // key(): the player ends the picture
     this.ui = { screen: 'play', say: (t, s) => { if (typeof t !== 'string' || /undefined|NaN|\{/.test(t)) throw new Error('ui.say: ' + t); this.said.push(t); }, open: (n) => this.said.push('open ' + n) };

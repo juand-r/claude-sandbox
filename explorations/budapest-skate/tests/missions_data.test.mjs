@@ -75,7 +75,7 @@ test('rivals need the time that the map says', () => {
 });
 
 test('everything that is drawn for the tasks has a place and room', () => {
-  const g = stage(), { marks } = g, most = {}, shapes = Object.entries(SHAPE);
+  const g = stage(), { missionMarks: marks } = g, most = {}, shapes = Object.entries(SHAPE);
   const look = (what) => { for (const [k, i] of shapes) { most[k] = Math.max(most[k] ?? 0, marks.n[i]); const d = marks.data[i]; for (let q = 0; q < marks.n[i] * WORDS; q++) if (!Number.isFinite(d[q])) assert.fail(`${what}: ${k} ${Math.floor(q / WORDS)}, number ${q % WORDS}`); } };
   for (const m of missions) { g.missions.travel(m.id); g.wait(0.3); look(m.id); for (let i = 0; i < m.steps.length; i++) { g.missions.start(m.id); g.missions.begin(i); g.missions.step.marks.forEach((k) => { k.on = true; }); g.wait(0.2); look(`${m.id}, step ${i + 1}`); g.missions.cancel(); } }
   console.log('# most at a time: ' + JSON.stringify(most)); for (const [k] of shapes) assert.ok(most[k] > 0, `nobody sees a ${k}`);
@@ -91,6 +91,6 @@ test('the whole game: thirteen districts, thirteen waves, the evening, the last 
 
 test('the rules cost little time', () => {
   const g = stage(); let worst = 0, sum = 0, n = 0;
-  for (const id of ['v1', 'ii1', 'x1', 'xii1', 'xiii1']) { g.missions.travel(id); g.wait(0.2); if (!g.missions.active) g.missions.start(id); const m = mind(g); g.wait(1, m); const parts = [g.score, g.districts, g.missions, g.marks, g.end], t0 = performance.now(); for (let i = 0; i < 1500; i++) for (const f of parts) f.update(g, 1 / 60); const ms = (performance.now() - t0) / 1500; worst = Math.max(worst, ms); sum += ms; n++; g.missions.cancel(); }
+  for (const id of ['v1', 'ii1', 'x1', 'xii1', 'xiii1']) { g.missions.travel(id); g.wait(0.2); if (!g.missions.active) g.missions.start(id); const m = mind(g); g.wait(1, m); const parts = [g.score, g.districts, g.missions, g.missionMarks, g.end], t0 = performance.now(); for (let i = 0; i < 1500; i++) for (const f of parts) f.update(g, 1 / 60); const ms = (performance.now() - t0) / 1500; worst = Math.max(worst, ms); sum += ms; n++; g.missions.cancel(); }
   console.log(`# milliseconds per frame: ${(sum / n).toFixed(3)} on average, ${worst.toFixed(3)} in the most expensive task`); assert.ok(sum / n < 1.5);
 });

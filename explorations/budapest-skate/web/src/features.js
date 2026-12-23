@@ -23,7 +23,7 @@ import { Save } from './core/save.js';
 import { Score } from './game/score.js';
 import { Districts } from './game/districts.js';
 import { Missions } from './game/missions.js';
-import { Marks as MissionMarks } from './game/mission_marks.js';
+import { MissionMarks } from './game/mission_marks.js';
 import { End } from './game/mission_end.js';
 
 export const FEATURES = [Save, Clouds, City, Nearby, Marks, Far, Lamps, Solid, Models, Props, Lines, Wires, Names, Landmarks, Transit, Traffic, People, Probe, Lights, Explore, Score, Districts, Missions, MissionMarks, End, Weather];
