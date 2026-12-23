@@ -572,11 +572,11 @@ def surface(name, kind, b, orders, dice, hex_):
     return m, BRICK_LOOK.get(m) or STONES.get(m)
 
 
-def render_of(name, m, dirt, dice):
+def render_of(name, m, dirt, zone, dice):
     """The same render clean, rough or decayed, by the dirt of the house."""
     if not m.startswith("plaster") or name not in OLD | {"villa", "socreal", "modern30"}:
         return m
-    if dirt > 0.4 and name == "eclectic" and dice("lost render") < LOST_RENDER:
+    if dirt > 0.4 and name == "eclectic" and zone != "main" and dice("lost render") < LOST_RENDER:
         return "plaster_weathered"
     if dirt < 0.25:
         return "plaster_smooth" if m != "plaster_rough" or dice("render") < 0.4 else "plaster_rough"
@@ -665,7 +665,7 @@ def paint(buildings, all_sites, shapes, orders):
         stone = scaled(STONE, dice.between("stone", 0.8, 1.05))
         base = o.get("base") or {"as the wall": lambda: scaled(wall, 0.96), "darker, stone grey": lambda: stone if dice("base stone") < 0.5 else scaled(mix(wall, STONE, 0.35), 0.78),
                                  "painted by the shop": lambda: dice.pick("shop paint", SHOP_PAINT)}[rule]()
-        surface_ = render_of(name, m, dirt, dice)
+        surface_ = render_of(name, m, dirt, all_sites[k].zone, dice)
         base_m = o.get("base_surface") or surface_
         if "base_surface" not in o:
             if m in BRICK_LOOK and name in ("eclectic", "secession", "palace"):                     # the ground floor of a brick front is always rendered

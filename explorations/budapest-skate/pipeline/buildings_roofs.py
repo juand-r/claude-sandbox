@@ -35,7 +35,7 @@ OUT, KEYS = common.BUILD / "roofs.pkl", common.BUILD / "buildings_cache" / "roof
 SOURCE, LIBRARY = Path(__file__).with_name("cpp") / "buildings_roofs.cpp", common.BUILD / "bin" / "buildings_roofs.so"
 CODE = hashlib.blake2b(Path(__file__).read_bytes() + SOURCE.read_bytes(), digest_size=16).digest()
 SLOPE, GABLE, FLAT, PARAPET = range(4)
-WORKERS, CHUNK = 4, 1000
+WORKERS, CHUNK = 2, 1000
 STEPS = ((40.0, 0.12), (150.0, 0.35), (np.inf, 0.6))       # outlines up to this area: steps of the outline smaller than this many metres do not change the slopes
 PARTY_SHARE, PARTY_HEIGHT, PARTY_OFF = 0.5, 0.62, 0.8      # a side is a party wall if this share of it touches houses that reach at least this share of its height; m, off its line
 GABLE_MAX, GABLE_TURN = 19.0, 0.35          # m, longest gable end; cosine of the corners beside it (0 is a right angle)
