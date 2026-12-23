@@ -30,3 +30,8 @@ test('the camera looks up at him when he is near and in front, and only then', (
   const { g, enemy } = look(), top = Math.atan2(100 + enemy.top - 101.95, 7 + 4.8); assert.ok(g.chase.pitch + half > top, 'the hat is in the picture'); assert.ok(g.chase.pitch <= 0.17);
   for (const change of [(s) => { s.enemy.active = false; }, (s) => { s.enemy.pos = [0, 100, 7]; }, (s) => { s.enemy.pos = [0, 100, -60]; }, (s) => { s.g.mode = 'explore'; }, (s) => { s.g.chase.looking = true; }, (s) => { s.g.player.state = 'wall'; }]) assert.ok(Math.abs(look(change).g.chase.pitch + 0.105) < 1e-6);
 });
+
+test('one sees through him when he stands between the camera and the player', () => {
+  const after = (at) => { const { enemy, touch } = stage(); enemy.pos = at; for (let i = 0; i < 60; i++) touch.update(1 / 60); return touch.veil; };       // the camera stands 4.8 m south of the player
+  assert.ok(after([0.4, 100, 2.4]) > 0.75); assert.ok(after([0, 100, 5.5]) > 0.75, 'the camera is inside his skirt'); assert.equal(after([0, 100, -3]), 0); assert.ok(after([4, 100, 2.4]) < 1e-6);
+});

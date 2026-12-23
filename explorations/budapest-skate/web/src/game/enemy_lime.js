@@ -76,11 +76,12 @@ in vec4 aSpot;                                                     // place rela
 uniform vec4 uSpot; out vec2 vAt; out float vFar;                  // middle relative to the camera, full radius
 void main() { vec3 p = vec3(aSpot.x * uSpot.w, aSpot.y, aSpot.z * uSpot.w) + uSpot.xyz; float d = length(p); p.y += 0.02 + 0.0012 * d; vFar = d; gl_Position = vVP * vec4(p, 1.0); motion(p, p); vInk = 0.0; vAt = vec2(aSpot.x, aSpot.z) * uSpot.w; }`;
 const PUDDLE_FS = `${DRAW}
-in vec2 vAt; in float vFar; uniform vec4 uPuddle; uniform vec2 uLine; uniform int uKind;    // radius now, time, a number of its own, alpha of the ring; kind: 0 lime, 1 colours, 2 ring
+in vec2 vAt; in float vFar; uniform vec4 uPuddle; uniform vec2 uLine; uniform int uKind;    // radius now, time, a number of its own, radius at the end; kind: 0 lime, 1 colours, 2 ring
 void main() {
   float a = atan(vAt.y, vAt.x), r = length(vAt), own = uPuddle.z * 6.28, line = (uLine.x + uLine.y * vFar) * 2.2, R = uPuddle.x;
   if (uKind == 2) {                                                // dashes that turn slowly
-    float w = 0.09 + line * 0.5, dash = fract(a / 6.2831853 * floor(R * 2.6) + uPuddle.y * 0.6); if (abs(r - R) > w || dash > 0.62) discard; figure(INK, 0.5, vec3(0.0)); return;
+    float n = floor(uPuddle.w * 1.6), dash = fract(a / 6.2831853 * n + uPuddle.y * 0.6), d = min(0.15 + line * 0.5 - abs(r - R), min(dash, 0.68 - dash) * R * 6.2831853 / n); if (d < 0.0) discard;
+    figure(d < 0.035 + line * 0.35 ? INK : PAINT[${MATERIAL.lime * 3} + 2], 0.9, vec3(0.0)); return;      // whitewash with an edge of ink: seen on dark asphalt and on white paper
   }
   R *= 1.0 + 0.07 * sin(a * 3.0 + own) + 0.05 * sin(a * 5.0 - own * 2.0 + uPuddle.y * 0.4) + 0.025 * sin(a * 11.0 + own * 3.0); if (r > R) discard;
   if (r > R - line) { figure(INK, 0.5, vec3(0.0)); return; }
@@ -225,7 +226,7 @@ export class Lime {
     list.forEach((p, i) => {
       if (!(p.r > 0.05)) return; const d = discs.find((q) => q.of === keys[i]) ?? discs.find((q) => !keys.includes(q.of)); if (d.of !== keys[i]) { d.of = keys[i]; d.row = 0; }
       if (d.row <= RINGS) this.fit(gl, d, p, ground); if (d.row <= RINGS) return;
-      gl.uniform4f(u.uSpot, p.x - o[0], p.y - o[1], p.z - o[2], p.R * 1.16); gl.uniform4f(u.uPuddle, p.r, p.t, p.seed, 1); gl.uniform1i(u.uKind, { door: 0, flood: 0, colour: 1, ring: 2 }[p.kind]); gl.bindVertexArray(d.vao); gpu.elements(this.discCorners, gl.UNSIGNED_SHORT);
+      gl.uniform4f(u.uSpot, p.x - o[0], p.y - o[1], p.z - o[2], p.R * 1.16); gl.uniform4f(u.uPuddle, p.r, p.t, p.seed, p.R); gl.uniform1i(u.uKind, { door: 0, flood: 0, colour: 1, ring: 2 }[p.kind]); gl.bindVertexArray(d.vao); gpu.elements(this.discCorners, gl.UNSIGNED_SHORT);
     });
     gl.enable(gl.CULL_FACE);
   }

@@ -60,7 +60,8 @@ change, `tests/enemy_touch.test.mjs` does not notice, because it has small stand
 - `knock`: `push` is added to the velocity. After a hard blow (`hard`) 30 percent of the old speed remains and the player falls.
 - His flood takes 65 percent of the grip.
 - The usual camera looks 6 degrees down and would cut off his hat within 11 m. While he is less than 26 m away and in front, it
-  looks up, by 9 degrees at most, unless the player turns the view himself.
+  looks up, by 9 degrees at most, unless the player turns the view himself. Where he stands between the camera and the player, four
+  fifths of him are left out, so that one sees through him.
 
 ## How it is made
 

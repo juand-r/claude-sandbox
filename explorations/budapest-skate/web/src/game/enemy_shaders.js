@@ -52,7 +52,9 @@ float edge(float at, float x) { float w = max(fwidth(x) * 0.75, 1e-4); return sm
 float tone(vec3 n) { return 0.5 + 0.5 * dot(n, uKey.xyz); }        // 0 turned away from the light .. 1 towards it
 vec3 wash(vec3 dark, vec3 mid, vec3 light, float t, float a, float b) { return mix(mix(dark, mid, edge(a, t)), light, edge(b, t)); }
 vec3 paint(int m, float t, float a, float b) { return wash(PAINT[m * 3], PAINT[m * 3 + 1], PAINT[m * 3 + 2], t, a, b); }
+uniform float uVeil;                                               // the share of him that is left out because he stands between the camera and the player
 void figure(vec3 colour, float direct, vec3 glow) {
+  if (max(uVeil, 1.0 - smoothstep(0.5, 1.5, length(vRel))) > ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0))) discard;      // every frame other pixels: the temporal filter makes a veil of them
   Surface s = surface(); s.albedo = colour; s.normal = normalize(vec3(0.0, 0.9, 0.0) - normalize(vRel) * 0.6); s.rough = 1.0; s.model = MODEL_TOON; s.extra = direct; s.sky = mix(texture(tSkyVis, uStreet).r, 1.0, 0.12); s.glow = glow; s.moving = 1.0;
   writeSurface(s); g4 = (vNow.xy / vNow.z - vWas.xy / vWas.z) * 0.5;
 }
