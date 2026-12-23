@@ -45,5 +45,17 @@ Not known: the speed on a real graphics card (only a software renderer was avail
 
 ## Data that are not in git
 
-`web/data/` (96 MB: textures, models) and the packed city (145 MB, `budapest-build/web`) are ignored by git and exist only in the container of this
-session. If the container is given back, they have to be made again with the steps in the README, which took several hours of computing.
+`web/data/` and the packed city are ignored by git. They were handed over as `budapest-data.zip` (245 MB, 1,948 files). Unpack it in the top folder of the
+repository; everything lands in `explorations/budapest-skate/web/data/`. This was tried with a fresh clone: the game starts without a missing file.
+
+    cd explorations/budapest-skate
+    node tools/serve.mjs 8080        # then open http://localhost:8080/
+
+There are no menus on the main line, so the game opens in the free mode, above the roofs. To skate, type this into the console of the browser:
+
+    game.mode = 'play'; game.paint.reset(); game.skate.place(1935, -1004, 3.927)
+
+W A S D or the arrows steer, Space jumps (docs/SKATING.md has the rest).
+
+Not in the zip: the raw sources (6.4 GB) and the results between the steps (6.8 GB). They are needed only to change the city itself, for example to install
+the repaired heights. The scripts in `pipeline/` fetch and make them again, which takes several hours.
