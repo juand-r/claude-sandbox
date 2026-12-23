@@ -1,7 +1,7 @@
 """Compile a binary threshold network into a Game of Life pattern.
 
-Network: x_i(t+1) = [ sum_j W_ij x_j(t) >= theta_i ], W_ij in {-1, 0, +1}, exactly F = 64 nonzeros
-per row, N units. The machine runs m = L/2 independent copies ("computations") of the network,
+Network: x_i(t+1) = [ sum_j W_ij x_j(t) >= theta_i ], W_ij in {-1, 0, +1}, exactly F = 2^k nonzeros
+per row (k = counter stages), N units (a multiple of 4). The machine runs m = L/2 independent copies ("computations") of the network,
 interleaved on the bus (L = bus latency in frames, even). Computation c starts from boot state
 X0[c]. See docs/ARCHITECTURE.md for the design and machine.py for the geometry.
 
@@ -15,12 +15,45 @@ import numpy as np
 from machine import *
 from hl import to_pattern, from_pattern
 
-CLK_WINDOW = {6: (320, 690)}     # measured clock read window per counter size k (ticks after
-                                 # the frame's last data slot); tests/clock_window.py
+# Clock read window per counter size k: allowed copy-lane tau of the clock, in ticks after the copy tau
+# of the frame's last data slot. Measured with worst-case inputs by tests/clock_window.py on a 20-tick
+# grid (k = 3 at N = 8, k = 5 at N = 64, k = 6 at N = 64 and N = 128; 2026-12-23).
+CLK_WINDOW = {3: (240, 680), 5: (300, 680), 6: (320, 680)}
+
+
+def _leg_offenders(S, U, V, tr, a, b, dist):
+    """Static cells (array S with rotated coordinates U, V) other than those of parts a and b that lie
+    within `dist` of the path of a glider on trajectory tr, between the centres of a and b."""
+    d = tr[0]
+    along_u = d[0] != d[1]                        # NE / SW travel along u at fixed v; SE / NW along v
+    cells = set().union(*(glider_at(tr, t) for t in range(4)))
+    perp = [(x + y) / 2 if along_u else (x - y) / 2 for x, y in cells]
+    p0, p1 = min(perp) - dist, max(perp) + dist
+    rng = urange if along_u else vrange
+    qa, qb = sum(rng(a)) / 2, sum(rng(b)) / 2
+    q0, q1 = min(qa, qb), max(qa, qb)
+    P_, Q_ = (V, U) if along_u else (U, V)
+    m = (P_ >= p0) & (P_ <= p1) & (Q_ >= q0) & (Q_ <= q1)
+    return [c for c in map(tuple, S[m].tolist()) if c not in a and c not in b]
+
+
+def _part_offenders(S, part, dist):
+    """Static cells not in `part` within Chebyshev distance `dist` of one of its cells."""
+    xs = [c[0] for c in part]
+    ys = [c[1] for c in part]
+    m = ((S[:, 0] >= min(xs) - dist) & (S[:, 0] <= max(xs) + dist)
+         & (S[:, 1] >= min(ys) - dist) & (S[:, 1] <= max(ys) + dist))
+    out = []
+    for x, y in map(tuple, S[m].tolist()):
+        if (x, y) in part:
+            continue
+        if any((x + dx, y + dy) in part for dx in range(-dist, dist + 1) for dy in range(-dist, dist + 1)):
+            out.append((x, y))
+    return out
 
 
 class Compiled:
-    def __init__(s, W, theta, boot, u_t=-45, L=None, phase=1000, margin=80, ret_clear=36):
+    def __init__(s, W, theta, boot, L=None, phase=1000, margin=80, ret_clear=36, ret_u_clear=23):
         W = np.asarray(W, dtype=int)
         N = W.shape[0]
         assert W.shape == (N, N) and set(np.unique(W)) <= {-1, 0, 1}
@@ -37,7 +70,9 @@ class Compiled:
         s.src, s.clk = build_sources(g)
         # ---- timing: D_wr (write-in tau 0 at unit 0 -> read tau at unit 0) and the clock offset
         CP = g.trs['copy']
-        v_ret0 = int(vrange(s.clk['cells'])[0] - ret_clear)     # -1975 for N = 64
+        # return path: SW leg NW of the clock source, SE leg SW of it (-1975 and -45 for N = 64)
+        v_ret0 = int(vrange(s.clk['cells'])[0] - ret_clear)
+        u_t = int(math.floor(urange(s.clk['cells'])[0] - ret_u_clear))
         R = build_return(g, N, v_ret0, u_t)
         D0 = R['out'][2]
         w0, w1 = CLK_WINDOW[k]
@@ -54,6 +89,8 @@ class Compiled:
         s.D_wr = R['out'][2]
         s.clk_off = rhs(L) - s.D_wr
         assert lo <= s.clk_off <= hi, (s.clk_off, lo, hi)
+        if callable(boot):
+            boot = boot(s.m)
         assert len(boot) == s.m, 'need %d boot states (one per computation)' % s.m
         s.boot = np.asarray(boot, dtype=int)
         # ---- global phase: frame 0 slot 0 passes the boot injection point at about t = phase
@@ -84,7 +121,7 @@ class Compiled:
         inj = []
         CP = g.trs['copy']
         for i in range(N):
-            static |= g.body_cells(i, F - int(s.T[i]), include_rom=False)
+            static |= g.body_cells(i, s.F - int(s.T[i]), include_rom=False)
             static |= g.hairpin_cells(i)
             Lr = shift_loop(g.rom, i * T_BODY[0], i * T_BODY[1])
             static |= Lr['cells']
@@ -115,6 +152,42 @@ class Compiled:
         inj.append(loop_injection_abs(s.clk, tauK0))
         s.injections = sorted(inj, key=lambda z: z[0])
         s.t_snap = s.injections[-1][0] + 200
+        s.check_layout()
+
+    # ---------------------------------------------------------------- layout checks
+    def check_layout(s, dist=3, part_clear=5):
+        """Every glider path between two parts (write leg, return path, read leg, clock line) must
+        keep `dist` cells away from all other static cells, and each global part (sources, return
+        Snarks, end eaters) must keep `part_clear` cells away from all other static cells.
+        The paths inside a unit are covered by tests/unit_check.py and tests/clock_window.py."""
+        g, N = s.g, s.N
+        S = np.array(sorted(s.static), dtype=np.int64)
+        U = (S[:, 0] - S[:, 1]) / 2
+        V = (S[:, 0] + S[:, 1]) / 2
+        tap = lambda i: shift(g.front['parts']['tap'], i * T_BODY[0], i * T_BODY[1])
+        ktap = lambda i: shift(g.clock['parts']['ktap'], i * T_BODY[0], i * T_BODY[1])
+        hp, Rp = g.hairpin_cells, s.R['parts']
+        legs = [('write-in', g.write_in(0, 0), s.src['cells'], hp(0))]
+        legs += [('write %d' % i, g.write_out(i, 0), hp(i), hp(i + 1)) for i in range(N - 1)]
+        legs += [('to A', s.R['inp'], hp(N - 1), Rp['A']),
+                 ('A-B', s.R['legs'][0], Rp['A'], Rp['B']),
+                 ('B-C', s.R['legs'][1], Rp['B'], Rp['C']),
+                 ('C-D', s.R['legs'][2], Rp['C'], Rp['D']),
+                 ('D-read', s.R['out'], Rp['D'], tap(0)),
+                 ('clock-in', g.trs['K'], s.clk['cells'], ktap(0))]
+        legs += [('read %d' % i, g.body_tr('R1', i), tap(i), tap(i + 1)) for i in range(N - 1)]
+        legs += [('clock %d' % i, g.body_tr('K1', i), ktap(i), ktap(i + 1)) for i in range(N - 1)]
+        legs += [('read end', g.body_tr('R1', N - 1), tap(N - 1), Rp['e_read']),
+                 ('clock end', g.body_tr('K1', N - 1), ktap(N - 1), Rp['e_clock'])]
+        for name, tr, a, b in legs:
+            bad = _leg_offenders(S, U, V, tr, a, b, dist)
+            assert not bad, 'glider path "%s" passes %d static cells, e.g. %s' % (name, len(bad), bad[:3])
+        glob = dict(source=s.src['cells'], clock_source=s.clk['cells'], **Rp)
+        for name, part in glob.items():
+            bad = _part_offenders(S, part, part_clear)
+            assert not bad, 'part "%s" is within %d cells of %d other static cells, e.g. %s' % (
+                name, part_clear, len(bad), bad[:3])
+        s.n_legs_checked = len(legs)
 
     def assemble(s, verbose=True):
         """Run the assembly simulation; returns the lifelib pattern at t_snap."""

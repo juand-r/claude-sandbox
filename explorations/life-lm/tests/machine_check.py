@@ -8,19 +8,25 @@ import numpy as np
 from compiler import Compiled
 
 
-def random_net(N, seed):
+def random_net(N, seed, F=None):
+    """Random ternary network with exactly F nonzeros (+-1) per row (F = N: dense) and thresholds
+    that keep the hardware threshold T in [1, F]."""
     rng = np.random.default_rng(seed)
-    W = rng.choice([-1, 1], size=(N, N))
-    theta = rng.integers(-6, 7, size=N)
+    F = N if F is None else F
+    W = np.zeros((N, N), dtype=int)
+    for i in range(N):
+        cols = rng.choice(N, size=F, replace=False)
+        W[i, cols] = rng.choice([-1, 1], size=F)
+    neg = (W == -1).sum(1)
+    sd = max(1, int(np.sqrt(F) / 2))
+    theta = np.clip(rng.integers(-sd, sd + 1, size=N), 1 - neg, F - neg)
     return W, theta, rng
 
 
-def main(steps=3, seed=0, N=64):
-    W, theta, rng = random_net(N, seed)
-    m = 6
-    boot = rng.integers(0, 2, size=(m, N))
-    C = Compiled(W, theta, boot)
-    assert C.m == m
+def main(steps=3, seed=0, N=64, F=None):
+    W, theta, rng = random_net(N, seed, F)
+    C = Compiled(W, theta, lambda m: rng.integers(0, 2, size=(m, N)))
+    print('N = %d, F = %d, latency L = %d frames, %d computations' % (N, C.F, C.L, C.m))
     t0 = time.time()
     p = C.assemble()
     t = C.t_snap
@@ -35,7 +41,7 @@ def main(steps=3, seed=0, N=64):
         p = p[dt]
         t += dt
     print('ran to t = %d (%.1f s), population %d' % (t, time.time() - t0, p.population))
-    fr_complete = {f: q for f, q in frames.items() if f >= 4 and f < max(frames) - 2}
+    fr_complete = {f: q for f, q in frames.items() if f >= C.L // 3 and f < max(frames) - 2}
     states = C.states_from_frames(fr_complete)
     ref = C.reference(steps + 2)
     n_ok = n_bad = 0
