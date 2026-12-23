@@ -918,9 +918,13 @@ def _write_mesh(path, v, n, f, m, palette, lights):
             np.ascontiguousarray(a, t).tofile(fh)
 
 
-def _run(build, lod):
+def _run(build, lod, least=None):
     k = Kit(lod)
+    if least is not None:
+        k.min = least
     build(k)
+    if not k.v:
+        raise ValueError(f"level {lod} is empty, everything in it was too small: draw something simple with `if k.lod == {lod}:`")
     if len(k.palette) > 64:
         raise ValueError(f"{len(k.palette)} materials; the limit is 64")
     return k
@@ -1066,7 +1070,10 @@ def export(name, build, e=None, n=None, front=180, ground=None, out=None, rays=(
     deck: for bridges, one or more lines along the middle of the way over them, each [(x, y, altitude of the surface in metres above the sea), ...]; the ground step lays the road there.
     cut: polygons [(x, y), ...] where the model brings its own floor or water: the ground of the city is left out there.
     pads: [(polygon, z), ...] where the ground of the city is levelled to the height z of the local frame, with a slope of 3 m around it."""
-    kits = [_run(build, i) for i in range(3)]
+    first = _run(build, 0)
+    span = float(np.ptp(np.concatenate(first.v), 0).max())
+    fine = group in ("props", "vehicles")                           # small things: the coarse levels keep more than those of a building
+    kits = [first, *(_run(build, i, min(span / (60, 14)[i - 1], (0.05, 0.15)[i - 1]) if fine else None) for i in (1, 2))]
     ext = max(np.abs(np.concatenate(k.v)).max() for k in kits)
     unit = max(0.001, math.ceil(ext / 32700 * 10000) / 10000)
     arrays, lods = {}, []
@@ -1088,7 +1095,7 @@ def export(name, build, e=None, n=None, front=180, ground=None, out=None, rays=(
     if e is not None:
         if ground is None:
             import packlib
-            ground = float(packlib.Terrain().height(e, n))
+            ground = float(packlib.Terrain(pads=False).height(e, n))
         meta["place"] = {"x": round(e, 3), "y": round(ground, 3), "z": round(-n, 3), "yaw": round((180 - front) % 360, 3), "replaces": list(replaces)}
     if deck or cut or pads:
         from kit.site import Site

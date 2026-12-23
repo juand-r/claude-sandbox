@@ -1,0 +1,36 @@
+// Loads the files with the things that are seen only near the camera: marks on the ground (marks.js), street furniture (props.js), fences, rails, steps (lines.js).
+// Whoever wants them registers with nearby.on({ add(key, region, meta, arrays), remove(key) }).
+import { DATA } from './city.js';
+
+const REACH = 900, DROP = 1300, AT_ONCE = 3;                       // metres from the camera to the region; files on their way
+
+export class Nearby {
+  name = 'nearby'; done = false;
+
+  constructor(g) { this.g = g; this.state = new Map(); this.users = []; this.flying = 0; this.queue = []; }
+
+  init() {
+    this.worker = new Worker(new URL('./near_worker.js', import.meta.url), { type: 'module' });
+    this.worker.onmessage = ({ data }) => { if (data.error) throw new Error(`Near things of region ${data.key}: ${data.error}`); this.flying--; this.queue.push(data); };
+    this.worker.onerror = (e) => { throw new Error('Worker for near things: ' + e.message); };
+  }
+
+  on(user) { this.users.push(user); }
+
+  update(g) {
+    const want = []; let missing = 0;
+    for (const r of g.city.index.regions) {
+      const key = r.rx + ',' + r.rn, d = g.city.distance(r, g.cam.pos), have = this.state.get(key);
+      if (d < REACH && have !== 'ready') { missing++; if (!have) want.push([d, r, key]); }
+      if (d > DROP && have === 'ready') { this.state.delete(key); for (const u of this.users) u.remove(key); }
+    }
+    want.sort((a, b) => a[0] - b[0]);
+    for (const [, r, key] of want) {
+      if (this.flying >= AT_ONCE) break;
+      this.flying++; this.state.set(key, 'loading'); this.worker.postMessage({ key, url: new URL(DATA + `city/n_${r.rx}_${r.rn}.bin`, document.baseURI).href });
+    }
+    const x = this.queue.shift();                                  // one region per frame
+    if (x) { const [rx, rn] = x.key.split(',').map(Number), region = { rx, rn, cx: (rx + 0.5) * 1024, cz: -(rn + 0.5) * 1024 }; this.state.set(x.key, 'ready'); for (const u of this.users) u.add(x.key, region, x.meta, x.arrays); missing--; }
+    this.done = missing <= 0;
+  }
+}

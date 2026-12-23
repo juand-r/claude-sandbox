@@ -96,12 +96,18 @@ Lines: `kerb`, `marking` (kind, width), `rail`, `fence`, `wall`, `steps`.
 Dict of numpy record arrays: `tree` (e, n, height, crown radius, species code), `lamp`, `bench`, `bin`, `signal`, `sign`, `stop`,
 `column`, `bollard`, `mast`, `statue`, `parked_car`... each with e, n, direction and kind.
 
-### transit.pkl (owner: transit)
-Tram, HEV, trolleybus and bus lines: matched track polylines, stops, and departures of a normal weekday.
+### transit.pkl and rails.pkl (owner: transit)
+
+`transit.pkl` is a dict. `header` (becomes JSON) and `body` (bytes) go to the browser: every vehicle of a normal weekday; the decoder stands in docs/sources/transit.md. The same data in readable form: `paths` [dict(kind, xy (n,2) m, s, levels)],
+`patterns` [dict(line, mode, dir, head, path, points, stops, side, with_passengers)], `stops` {id: dict(name, e, n)}, `types`, `line_types`, `taxi`, `metro`, `standing_trains`, `feed`. Distances are those of the front of the vehicle. No heights: take the ground,
+or the deck where `levels` says bridge. `side` of a stop: -1 platform on the right, 1 left, 0 unknown. Look up a clock time at both `t` and `t + 86400`, because night trips run past midnight.
+
+`rails.pkl` is a dict. `tracks`: list of dict(kind, state, gauge mm, service, bridge, tunnel, covered, layer, electrified, voltage, embedded, id, edge, xy (n,2) m, length, ways, zone). `overhead`: `masts`, `cross` (record arrays), `wires` [dict(kind, what, xyz)], `kinds`;
+heights in metres above the rail. Metro tracks in tunnels are included with `tunnel` True: leave them out when drawing. Masts and wires come from here, not from `mast` and `span` of objects.pkl.
 
 ## Stage 2 (game files)
 
-Described in docs/ENGINE.md when the packer is written.
+Described in docs/ENGINE.md ("City data on the wire") and docs/STREET.md. The order of the scripts stands in README.md.
 
 ## Rules for shared work
 

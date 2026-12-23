@@ -32,6 +32,7 @@ The relief picture has room for wall, trim, frame, glass and one more (`special`
 import argparse
 import hashlib
 import importlib
+import os
 import subprocess
 import sys
 import tempfile
@@ -50,7 +51,7 @@ from kit import kit as K  # noqa: E402
 
 MATERIALS = {"wall": "#cdb48a", "trim": "#dccfb4", "frame": "#6a4a35", "glass": "#1c2226", "iron": "#26282a", "wood": "#4d3625", "stone": "#a89c86", "sign": "#7a2f2a", "cloth": "#8d3b32", "bars": "#26282a"}
 SPECIAL = ("iron", "wood", "stone", "sign", "cloth")
-RAILINGS = ("bars", "rings", "scrolls", "lyre", "tubes", "sheet")     # drawn by web/src/world/facade/railings.js, same order there
+RAILINGS = ("bars", "rings", "scrolls", "lyre", "tubes", "sheet", "whiplash", "volutes", "mesh", "glass", "flats")     # drawn by web/src/world/facade/railings.js, same order there
 ROLES = ("upper", "ground", "gate", "shop", "balcony", "attic", "blind", "stair")      # where a piece may stand
 PIXELS = (256, 320)                                                # of the relief picture, whatever the size of the cell
 BUDGET = (900, 90)                                                 # triangles at level 0 and 1
@@ -145,8 +146,9 @@ class PieceKit(Kit):
 
 
 def load(names=None):
+    """All pieces, or those named.  PIECES=eclectic,ground in the environment reads only these files (somebody else's may be in the middle of a change)."""
     here = Path(__file__).resolve().parent
-    for f in FILES:
+    for f in os.environ["PIECES"].split(",") if os.environ.get("PIECES") else FILES:
         if (here / f"{f}.py").exists():
             importlib.import_module(f"modules.{f}")
     missing = [n for n in names or [] if n not in REGISTRY]

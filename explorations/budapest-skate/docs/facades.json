@@ -1849,8 +1849,18 @@
    "role": "attic",
    "author_file": "eclectic",
    "priority": 2,
-   "years": null,
-   "styles": {},
+   "years": [
+    1860,
+    1914
+   ],
+   "styles": {
+    "eclectic": {
+     "main": null,
+     "side": null,
+     "outer": null,
+     "whole_city": null
+    }
+   },
    "where": "Andrássy út, Great Boulevard",
    "cell": [
     2.8,
@@ -3253,10 +3263,10 @@
    ],
    "styles": {
     "baroque": {
-     "main": 0.06,
-     "side": 0.04,
-     "outer": 0.03,
-     "whole_city": 0.032
+     "main": 0.08,
+     "side": 0.06,
+     "outer": 0.04,
+     "whole_city": 0.048
     }
    },
    "where": "Fortuna utca 13",
@@ -3735,8 +3745,30 @@
    "role": "upper",
    "author_file": "modern",
    "priority": 3,
-   "years": null,
-   "styles": {},
+   "years": [
+    1920,
+    1990
+   ],
+   "styles": {
+    "modern30": {
+     "main": null,
+     "side": null,
+     "outer": null,
+     "whole_city": null
+    },
+    "socreal": {
+     "main": null,
+     "side": null,
+     "outer": null,
+     "whole_city": null
+    },
+    "slab60": {
+     "main": null,
+     "side": null,
+     "outer": null,
+     "whole_city": null
+    }
+   },
    "where": "stairs and bathrooms of 1930-1985",
    "cell": [
     1.9,
@@ -4714,10 +4746,10 @@
    ],
    "styles": {
     "panel": {
-     "main": 0.62,
-     "side": 0.62,
-     "outer": 0.62,
-     "whole_city": 0.62
+     "main": 0.53,
+     "side": 0.53,
+     "outer": 0.53,
+     "whole_city": 0.527
     }
    },
    "where": "all housing estates",
@@ -4866,16 +4898,16 @@
    ],
    "styles": {
     "slab60": {
-     "main": 0.07,
-     "side": 0.12,
-     "outer": 0.12,
-     "whole_city": 0.118
+     "main": 0.04,
+     "side": 0.1,
+     "outer": 0.11,
+     "whole_city": 0.106
     },
     "panel": {
-     "main": 0.38,
-     "side": 0.38,
-     "outer": 0.38,
-     "whole_city": 0.38
+     "main": 0.32,
+     "side": 0.32,
+     "outer": 0.32,
+     "whole_city": 0.323
     }
    },
    "where": "all housing estates",
@@ -4977,8 +5009,24 @@
    "role": "stair",
    "author_file": "modern",
    "priority": 2,
-   "years": null,
-   "styles": {},
+   "years": [
+    1957,
+    1990
+   ],
+   "styles": {
+    "panel": {
+     "main": null,
+     "side": null,
+     "outer": null,
+     "whole_city": null
+    },
+    "slab60": {
+     "main": null,
+     "side": null,
+     "outer": null,
+     "whole_city": null
+    }
+   },
    "where": "housing estates",
    "cell": [
     3.0,
@@ -7288,16 +7336,16 @@
    ],
    "styles": {
     "eclectic": {
-     "main": 0.31,
-     "side": 0.19,
+     "main": 0.26,
+     "side": 0.18,
      "outer": 0.02,
-     "whole_city": 0.18
+     "whole_city": 0.161
     },
     "villa": {
-     "main": 0.14,
-     "side": 0.14,
-     "outer": 0.1,
-     "whole_city": 0.108
+     "main": 0.11,
+     "side": 0.1,
+     "outer": 0.06,
+     "whole_city": 0.072
     },
     "palace": {
      "main": 0.8,
@@ -7478,10 +7526,10 @@
    ],
    "styles": {
     "eclectic": {
-     "main": 0.5,
-     "side": 0.3,
+     "main": 0.41,
+     "side": 0.28,
      "outer": 0.03,
-     "whole_city": 0.283
+     "whole_city": 0.254
     },
     "secession": {
      "main": 0.24,
@@ -7508,10 +7556,10 @@
      "whole_city": 0.272
     },
     "villa": {
-     "main": 0.28,
-     "side": 0.28,
-     "outer": 0.2,
-     "whole_city": 0.216
+     "main": 0.22,
+     "side": 0.2,
+     "outer": 0.13,
+     "whole_city": 0.143
     },
     "house": {
      "main": 0.08,
@@ -7845,16 +7893,16 @@
      "whole_city": 0.272
     },
     "slab60": {
-     "main": 0.12,
-     "side": 0.2,
-     "outer": 0.2,
-     "whole_city": 0.197
+     "main": 0.06,
+     "side": 0.17,
+     "outer": 0.19,
+     "whole_city": 0.177
     },
     "villa": {
-     "main": 0.28,
-     "side": 0.28,
-     "outer": 0.2,
-     "whole_city": 0.216
+     "main": 0.36,
+     "side": 0.41,
+     "outer": 0.3,
+     "whole_city": 0.325
     },
     "house": {
      "main": 0.2,
@@ -7978,10 +8026,10 @@
    ],
    "styles": {
     "slab60": {
-     "main": 0.3,
-     "side": 0.48,
-     "outer": 0.48,
-     "whole_city": 0.473
+     "main": 0.15,
+     "side": 0.41,
+     "outer": 0.46,
+     "whole_city": 0.424
     },
     "house": {
      "main": 0.12,
@@ -8139,10 +8187,10 @@
      "whole_city": 0.465
     },
     "new_office": {
-     "main": 0.1,
-     "side": 0.1,
-     "outer": 0.1,
-     "whole_city": 0.1
+     "main": 0.08,
+     "side": 0.08,
+     "outer": 0.07,
+     "whole_city": 0.076
     }
    },
    "where": "new blocks everywhere",
@@ -8253,10 +8301,10 @@
    ],
    "styles": {
     "eclectic": {
-     "main": 0.09,
-     "side": 0.06,
-     "outer": 0.01,
-     "whole_city": 0.052
+     "main": 0.07,
+     "side": 0.05,
+     "outer": 0.0,
+     "whole_city": 0.046
     },
     "secession": {
      "main": 0.28,
@@ -8610,8 +8658,24 @@
    "role": "upper",
    "author_file": "houses",
    "priority": 3,
-   "years": null,
-   "styles": {},
+   "years": [
+    1860,
+    1914
+   ],
+   "styles": {
+    "eclectic": {
+     "main": null,
+     "side": null,
+     "outer": null,
+     "whole_city": null
+    },
+    "secession": {
+     "main": null,
+     "side": null,
+     "outer": null,
+     "whole_city": null
+    }
+   },
    "where": "light shafts",
    "cell": [
     2.0,
@@ -11161,8 +11225,36 @@
    "role": "blind",
    "author_file": "ground",
    "priority": 2,
-   "years": null,
-   "styles": {},
+   "years": [
+    1860,
+    1990
+   ],
+   "styles": {
+    "eclectic": {
+     "main": null,
+     "side": null,
+     "outer": null,
+     "whole_city": null
+    },
+    "modern30": {
+     "main": null,
+     "side": null,
+     "outer": null,
+     "whole_city": null
+    },
+    "socreal": {
+     "main": null,
+     "side": null,
+     "outer": null,
+     "whole_city": null
+    },
+    "slab60": {
+     "main": null,
+     "side": null,
+     "outer": null,
+     "whole_city": null
+    }
+   },
    "where": "everywhere",
    "cell": [
     2.8,
@@ -11240,8 +11332,18 @@
    "role": "balcony",
    "author_file": "balconies",
    "priority": 1,
-   "years": null,
-   "styles": {},
+   "years": [
+    1860,
+    1914
+   ],
+   "styles": {
+    "eclectic": {
+     "main": 0.15,
+     "side": 0.05,
+     "outer": 0.0,
+     "whole_city": 0.054
+    }
+   },
    "where": "Ferenc and József körút, Rákóczi út",
    "cell": [
     4.2,
@@ -11506,7 +11608,12 @@
     "mean": 4.39,
     "sd": 0.39,
     "n": 29,
-    "how": "measured"
+    "how": "measured",
+    "note": "houses of up to four storeys"
+   },
+   "storey_by_levels": {
+    "5": 3.8,
+    "6": 3.8
    },
    "top_storey": {
     "mean": 4.24,
@@ -12738,7 +12845,7 @@
     "sd": 1.02,
     "n": 3,
     "how": "measured",
-    "note": "wide axes; narrow ones with sec_tall 2.9"
+    "note": "only three houses, from 2.9 to 5.3; the cell of the pieces, 3.4, is the better choice"
    },
    "window": [
     {
@@ -14041,7 +14148,8 @@
     {
      "balcony": null,
      "alternate": [
-      "main"
+      "main",
+      "top"
      ],
      "name": "windows and niches in turn",
      "weight": {
@@ -14068,7 +14176,7 @@
       ]
      ],
      "cornice": null,
-     "note": "Every second axis of the first floor is a niche.",
+     "note": "Every second axis of the upper floor is a niche. With three storeys only the first upper floor has them.",
      "pieces": {
       "main": [
        [
@@ -14089,7 +14197,11 @@
       "top": [
        [
         "bar_stone",
-        1.0
+        0.5
+       ],
+       [
+        "bar_niche",
+        0.5
        ]
       ]
      }
@@ -15332,7 +15444,7 @@
     "sd": 0.99,
     "n": 2,
     "how": "measured",
-    "note": "with shops; otherwise 2.9 on a base of 0.8"
+    "note": "two houses with shops"
    },
    "main_storey": {
     "mean": 2.91,
@@ -15340,12 +15452,12 @@
     "n": 6,
     "how": "measured"
    },
+   "ground_without_shops": 3.3,
    "storey": {
     "mean": 2.91,
     "sd": 0.11,
     "n": 6,
-    "how": "measured",
-    "note": "laser heights of 91 other flat roofs give 2.91 m per storey"
+    "how": "measured"
    },
    "top_storey": {
     "mean": 2.9,
@@ -16141,31 +16253,31 @@
     "wall": [
      [
       "#a39b90",
-      0.17
+      0.21
      ],
      [
       "#8f8981",
-      0.14
+      0.17
      ],
      [
       "#b3aa9c",
-      0.14
+      0.17
      ],
      [
       "#e2dfd6",
-      0.15
+      0.12
      ],
      [
       "#ddd2b4",
-      0.14
+      0.11
      ],
      [
       "#dcc488",
-      0.08
+      0.07
      ],
      [
       "#d3aa8c",
-      0.07
+      0.06
      ],
      [
       "#bccab4",
@@ -16173,40 +16285,40 @@
      ],
      [
       "#b4c5d0",
-      0.06
+      0.04
      ]
     ],
     "wall_schemes": {
      "bare": [
       [
        "#a39b90",
-       0.17
+       0.21
       ],
       [
        "#8f8981",
-       0.14
+       0.17
       ],
       [
        "#b3aa9c",
-       0.14
+       0.17
       ]
      ],
      "painted": [
       [
        "#e2dfd6",
-       0.15
+       0.12
       ],
       [
        "#ddd2b4",
-       0.14
+       0.11
       ],
       [
        "#dcc488",
-       0.08
+       0.07
       ],
       [
        "#d3aa8c",
-       0.07
+       0.06
       ],
       [
        "#bccab4",
@@ -16214,7 +16326,7 @@
       ],
       [
        "#b4c5d0",
-       0.06
+       0.04
       ]
      ],
      "accent": [
@@ -17579,6 +17691,9 @@
     "n": 5,
     "how": "measured"
    },
+   "storey_by_levels": {
+    "3": 3.0
+   },
    "top_storey": {
     "mean": 3.4,
     "sd": 0.3,
@@ -18043,7 +18158,12 @@
      }
     },
     {
-     "balcony": null,
+     "balcony": [
+      [
+       "bal_concrete",
+       1
+      ]
+     ],
      "alternate": [],
      "name": "1930s",
      "weight": {
@@ -19097,6 +19217,7 @@
    }
   },
   "industrial_shed": {
+   "one_field": true,
    "title": "Factory hall and warehouse",
    "years": [
     1950,
@@ -19932,6 +20053,7 @@
    }
   },
   "church": {
+   "one_field": true,
    "title": "Church and chapel",
    "years": [
     1700,
@@ -20461,14 +20583,14 @@
     "how": "estimated"
    },
    "frieze": {
-    "mean": 1.6,
-    "sd": 0.5,
+    "mean": 0.9,
+    "sd": 0.4,
     "n": 0,
     "how": "estimated"
    },
    "split": {
     "ground": 1.16,
-    "frieze": 0.32
+    "frieze": 0.18
    },
    "bay": {
     "mean": 3.7,
@@ -21038,6 +21160,7 @@
    }
   },
   "box": {
+   "one_field": true,
    "title": "Supermarket, shopping centre, hall",
    "years": [
     1960,
@@ -21454,6 +21577,7 @@
    }
   },
   "glasshouse": {
+   "one_field": true,
    "title": "Glasshouse",
    "years": [
     1870,
@@ -28108,105 +28232,384 @@
    }
   },
   "laser_check": {
-   "panel": {
-    "n": 42,
-    "slope": 3.13,
-    "rest": -1.59,
-    "per_level": [
-     2.75,
-     2.98,
-     3.09
-    ]
-   },
-   "slab60": {
-    "n": 91,
-    "slope": 2.91,
-    "rest": 1.18,
-    "per_level": [
-     2.77,
-     3.17,
-     3.49
-    ]
-   },
-   "new_res": {
-    "n": 12,
-    "slope": -1.45,
-    "rest": 15.42,
-    "per_level": [
-     1.76,
-     2.87,
-     3.4
-    ]
-   },
-   "modern30": {
-    "n": 55,
-    "slope": 2.91,
-    "rest": 1.77,
-    "per_level": [
-     2.99,
-     3.47,
-     3.8
-    ]
-   },
    "eclectic": {
-    "n": 280,
-    "slope": 3.03,
-    "rest": 8.29,
-    "per_level": [
-     4.3,
-     5.08,
-     5.6
-    ]
+    "2": {
+     "n": 11,
+     "laser_10": 8.1,
+     "laser_50": 11.2,
+     "laser_90": 15.2,
+     "our_eave": 11.8
+    },
+    "3": {
+     "n": 49,
+     "laser_10": 10.7,
+     "laser_50": 16.7,
+     "laser_90": 19.8,
+     "our_eave": 16.2
+    },
+    "4": {
+     "n": 126,
+     "laser_10": 16.5,
+     "laser_50": 21.0,
+     "laser_90": 23.8,
+     "our_eave": 20.6
+    },
+    "5": {
+     "n": 73,
+     "laser_10": 16.6,
+     "laser_50": 22.4,
+     "laser_90": 25.6,
+     "our_eave": 22.6
+    },
+    "6": {
+     "n": 23,
+     "laser_10": 22.1,
+     "laser_50": 26.4,
+     "laser_90": 29.1,
+     "our_eave": 26.4
+    }
    },
    "secession": {
-    "n": 17,
-    "slope": null,
-    "rest": null,
-    "per_level": [
-     4.0,
-     4.66,
-     4.98
-    ]
-   },
-   "socreal": {
-    "n": 39,
-    "slope": 2.72,
-    "rest": 4.57,
-    "per_level": [
-     3.31,
-     3.81,
-     4.53
-    ]
-   },
-   "house": {
-    "n": 105,
-    "slope": null,
-    "rest": null,
-    "per_level": [
-     2.55,
-     3.32,
-     3.89
-    ]
-   },
-   "villa": {
-    "n": 140,
-    "slope": null,
-    "rest": null,
-    "per_level": [
-     3.32,
-     3.84,
-     4.44
-    ]
+    "4": {
+     "n": 10,
+     "laser_10": 14.2,
+     "laser_50": 18.5,
+     "laser_90": 22.0,
+     "our_eave": 17.5
+    }
    },
    "baroque": {
-    "n": 24,
-    "slope": 6.17,
-    "rest": -1.02,
-    "per_level": [
-     4.63,
-     5.66,
-     6.54
-    ]
+    "2": {
+     "n": 17,
+     "laser_10": 7.9,
+     "laser_50": 11.0,
+     "laser_90": 16.4,
+     "our_eave": 8.3
+    }
+   },
+   "modern30": {
+    "1": {
+     "n": 19,
+     "laser_10": 4.2,
+     "laser_50": 5.9,
+     "laser_90": 7.7,
+     "our_eave": 5.0
+    },
+    "2": {
+     "n": 23,
+     "laser_10": 6.7,
+     "laser_50": 7.7,
+     "laser_90": 10.1,
+     "our_eave": 8.5
+    },
+    "3": {
+     "n": 45,
+     "laser_10": 8.0,
+     "laser_50": 12.0,
+     "laser_90": 14.3,
+     "our_eave": 12.0
+    },
+    "4": {
+     "n": 66,
+     "laser_10": 10.9,
+     "laser_50": 14.9,
+     "laser_90": 17.0,
+     "our_eave": 15.5
+    },
+    "5": {
+     "n": 47,
+     "laser_10": 14.5,
+     "laser_50": 19.0,
+     "laser_90": 21.3,
+     "our_eave": 19.0
+    },
+    "6": {
+     "n": 59,
+     "laser_10": 16.5,
+     "laser_50": 22.1,
+     "laser_90": 25.0,
+     "our_eave": 22.5
+    },
+    "7": {
+     "n": 41,
+     "laser_10": 20.7,
+     "laser_50": 24.9,
+     "laser_90": 26.9,
+     "our_eave": 26.0
+    },
+    "8": {
+     "n": 14,
+     "laser_10": 20.1,
+     "laser_50": 27.2,
+     "laser_90": 28.1,
+     "our_eave": 29.5
+    }
+   },
+   "socreal": {
+    "3": {
+     "n": 6,
+     "laser_10": 7.4,
+     "laser_50": 13.0,
+     "laser_90": 14.5,
+     "our_eave": 10.6
+    },
+    "4": {
+     "n": 10,
+     "laser_10": 13.5,
+     "laser_50": 16.2,
+     "laser_90": 17.5,
+     "our_eave": 13.7
+    },
+    "6": {
+     "n": 9,
+     "laser_10": 18.6,
+     "laser_50": 20.7,
+     "laser_90": 24.7,
+     "our_eave": 19.9
+    },
+    "7": {
+     "n": 6,
+     "laser_10": 21.8,
+     "laser_50": 23.2,
+     "laser_90": 24.4,
+     "our_eave": 23.0
+    }
+   },
+   "slab60": {
+    "1": {
+     "n": 12,
+     "laser_10": 4.1,
+     "laser_50": 4.8,
+     "laser_90": 8.1,
+     "our_eave": 4.0
+    },
+    "2": {
+     "n": 13,
+     "laser_10": 5.1,
+     "laser_50": 7.2,
+     "laser_90": 8.8,
+     "our_eave": 6.9
+    },
+    "3": {
+     "n": 43,
+     "laser_10": 5.3,
+     "laser_50": 10.1,
+     "laser_90": 11.7,
+     "our_eave": 9.8
+    },
+    "4": {
+     "n": 90,
+     "laser_10": 9.7,
+     "laser_50": 12.8,
+     "laser_90": 14.5,
+     "our_eave": 12.7
+    },
+    "5": {
+     "n": 92,
+     "laser_10": 11.4,
+     "laser_50": 15.7,
+     "laser_90": 16.7,
+     "our_eave": 15.6
+    },
+    "6": {
+     "n": 29,
+     "laser_10": 13.6,
+     "laser_50": 16.9,
+     "laser_90": 17.6,
+     "our_eave": 18.5
+    },
+    "7": {
+     "n": 11,
+     "laser_10": 8.4,
+     "laser_50": 22.9,
+     "laser_90": 24.5,
+     "our_eave": 21.4
+    }
+   },
+   "panel": {
+    "4": {
+     "n": 20,
+     "laser_10": 10.2,
+     "laser_50": 12.1,
+     "laser_90": 13.2,
+     "our_eave": 12.0
+    },
+    "5": {
+     "n": 22,
+     "laser_10": 8.1,
+     "laser_50": 14.2,
+     "laser_90": 16.4,
+     "our_eave": 14.7
+    },
+    "6": {
+     "n": 9,
+     "laser_10": 8.0,
+     "laser_50": 16.4,
+     "laser_90": 17.7,
+     "our_eave": 17.4
+    },
+    "9": {
+     "n": 9,
+     "laser_10": 25.1,
+     "laser_50": 28.8,
+     "laser_90": 29.0,
+     "our_eave": 25.7
+    },
+    "10": {
+     "n": 27,
+     "laser_10": 15.8,
+     "laser_50": 33.2,
+     "laser_90": 34.5,
+     "our_eave": 28.4
+    },
+    "11": {
+     "n": 80,
+     "laser_10": 30.0,
+     "laser_50": 32.9,
+     "laser_90": 34.6,
+     "our_eave": 31.2
+    },
+    "12": {
+     "n": 11,
+     "laser_10": 32.2,
+     "laser_50": 33.8,
+     "laser_90": 36.1,
+     "our_eave": 33.9
+    }
+   },
+   "new_res": {
+    "3": {
+     "n": 27,
+     "laser_10": 5.7,
+     "laser_50": 9.5,
+     "laser_90": 10.8,
+     "our_eave": 10.3
+    },
+    "4": {
+     "n": 24,
+     "laser_10": 8.6,
+     "laser_50": 12.2,
+     "laser_90": 13.0,
+     "our_eave": 13.3
+    },
+    "5": {
+     "n": 14,
+     "laser_10": 8.3,
+     "laser_50": 13.3,
+     "laser_90": 15.0,
+     "our_eave": 16.2
+    },
+    "6": {
+     "n": 18,
+     "laser_10": 16.8,
+     "laser_50": 19.2,
+     "laser_90": 22.5,
+     "our_eave": 19.2
+    },
+    "7": {
+     "n": 18,
+     "laser_10": 13.0,
+     "laser_50": 23.0,
+     "laser_90": 24.9,
+     "our_eave": 22.1
+    }
+   },
+   "new_office": {
+    "1": {
+     "n": 8,
+     "laser_10": 4.4,
+     "laser_50": 5.3,
+     "laser_90": 6.5,
+     "our_eave": 5.7
+    },
+    "2": {
+     "n": 7,
+     "laser_10": 4.6,
+     "laser_50": 6.7,
+     "laser_90": 10.9,
+     "our_eave": 9.2
+    },
+    "3": {
+     "n": 7,
+     "laser_10": 10.6,
+     "laser_50": 12.1,
+     "laser_90": 13.6,
+     "our_eave": 12.7
+    },
+    "4": {
+     "n": 14,
+     "laser_10": 9.3,
+     "laser_50": 14.7,
+     "laser_90": 16.4,
+     "our_eave": 16.1
+    },
+    "5": {
+     "n": 11,
+     "laser_10": 16.9,
+     "laser_50": 19.5,
+     "laser_90": 20.3,
+     "our_eave": 19.6
+    },
+    "6": {
+     "n": 8,
+     "laser_10": 18.7,
+     "laser_50": 27.8,
+     "laser_90": 30.7,
+     "our_eave": 23.1
+    },
+    "7": {
+     "n": 14,
+     "laser_10": 22.3,
+     "laser_50": 25.9,
+     "laser_90": 28.0,
+     "our_eave": 26.6
+    },
+    "8": {
+     "n": 12,
+     "laser_10": 28.6,
+     "laser_50": 31.7,
+     "laser_90": 33.8,
+     "our_eave": 30.1
+    }
+   },
+   "villa": {
+    "2": {
+     "n": 69,
+     "laser_10": 4.3,
+     "laser_50": 8.3,
+     "laser_90": 10.6,
+     "our_eave": 8.4
+    },
+    "3": {
+     "n": 64,
+     "laser_10": 6.7,
+     "laser_50": 10.9,
+     "laser_90": 12.9,
+     "our_eave": 10.8
+    }
+   },
+   "house": {
+    "1": {
+     "n": 197,
+     "laser_10": 3.4,
+     "laser_50": 5.5,
+     "laser_90": 7.4,
+     "our_eave": 3.5
+    },
+    "2": {
+     "n": 95,
+     "laser_10": 4.1,
+     "laser_50": 6.7,
+     "laser_90": 8.3,
+     "our_eave": 6.4
+    },
+    "3": {
+     "n": 10,
+     "laser_10": 6.4,
+     "laser_50": 8.9,
+     "laser_90": 9.9,
+     "our_eave": 9.3
+    }
    }
   },
   "photos_per_style": {

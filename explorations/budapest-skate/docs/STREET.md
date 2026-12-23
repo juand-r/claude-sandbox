@@ -1,0 +1,80 @@
+# The life of the streets
+
+Everything that stands, hangs, drives or walks in the streets of Budapest: who builds which part, in which files, in which formats. The city itself (ground, houses, landmarks,
+sky) is described in docs/ENGINE.md, the modelling kit in docs/LANDMARK_KIT.md.
+
+## Near files
+
+Things that are seen only near the camera are in files of their own, `web/data/city/n_<rx>_<rn>.bin`, one for each region of 1024 m. `web/src/world/nearby.js` loads them within
+900 m and gives each to everyone who has registered:
+
+```js
+g.nearby.on({ add(key, region, meta, arrays) {...}, remove(key) {...} })     // region: {rx, rn, cx, cz}: number and centre (world x, z)
+```
+
+A part of a near file is written by `pipeline/pack_<part>.py` as `BUILD/pack/<part>/r_<rx>_<rn>.npz` (`P.part_dir("<part>")`): numpy arrays with names of their own, and optionally
+`tiles`, which arrives in the browser as `meta.<part>`. The part must be listed in `NEAR` of `pipeline/pack.py`; arrays [n, k] of 16-bit numbers listed in `DELTA` are stored as
+differences and compress better. Every region needs a file, also an empty one. All packers take `k/n` to share the regions between processes and obey `BUDAPEST_REGIONS="0,0 1,0"`.
+
+For a test with a few regions:
+
+```
+BUDAPEST_REGIONS="0,0 0,1 1,0" python pack_<part>.py
+python near_test.py <folder> 0,0 0,1 1,0             # <folder>/city with links to all other data and new near files for these regions
+DATA_DIR=<folder> node tools/shot.mjs out.png --at 873.3,+1.7,-122 --look 262,-6 --hour 12.5 --size 960x540 --query "parts=City,Nearby,Marks,Models,Props,Solid,Probe"
+```
+
+| Part | Written by | Read by | What |
+|---|---|---|---|
+| `marks` | pack_marks.py | world/marks.js | flat things on the ground, drawn from above into textures round the camera: markings, flush rails, lids, patches |
+| `props` | pack_props.py | world/props.js | copies of models: lamps, signs, benches, kiosks, parked cars |
+| `lines` | pack_lines.py | world/lines.js | fences, railings, walls, steps, hedges, open rails: meshes made along lines |
+| `wires` | pack_wires.py | world/wires.js | overhead wires of trams, trolleybuses and railways, wires with lamps |
+| `names` | pack_names.py | world/names.js | shop signs, street name plates, house numbers |
+
+## Altitudes
+
+`pipeline/surface.py`: `Surface(rx, rn).height(e, n)` is the altitude of the ground with the lift of pavements, `.on_deck(e, n)` that of a bridge (NaN where there is none). In the
+browser `g.groundHeight(x, z)` gives the altitude near the camera, from the collision world.
+
+## Props
+
+`pipeline/prop_kinds.py` is the list of all 155 kinds, with the script that makes each, its size and what it looks like, and the table from the objects of the map to kinds. A kind is a
+model of the kit, exported with `export(name, build, group="props")` into `web/data/props/<name>.bin`. `python pack_library.py` joins them; kinds without a model are left out.
+`pipeline/props/samples.py` shows three simple ones.
+
+- Frame: metres, z up, origin on the ground in the middle of the foot, the front (what the direction in the table of kinds speaks of) looks to -y.
+- `tint=True` in `material` lets the colour of the copy through (paint of cars, glass of lamps). The model's own colour of such a material should be white or a light grey.
+- `kind="light"` glows at night (`lit` 1 = as bright as a lit window times four; a lamp head 1.0 to 2.0). Lamps give light by themselves, from world/lamps.js.
+- Triangles: a small thing (bin, bollard, sign) 100 to 700 at level 0; a rich one (candelabra, kiosk, statue, climbing tower) up to 4,000; a car up to 5,000. Level 1 about a fifth
+  of it, level 2 at most 30, a car 150. A level 2 of small things needs its own simple shape: `if k.lod == 2: ...`.
+- The collision mesh is level 1 (`solid_level`). Put `with k.nocollide():` around things that must not stop a skater (thin arms, leaves, flags).
+- What one can slide along (edges of benches, handrails, blocks, tables): give them in `export(..., info={"edges": [[[x, y, z], [x, y, z], kind], ...]})` in the frame of the kit;
+  kinds: `rail`, `bench`, `ledge`. props.js hands them to the skating code.
+
+## Quality
+
+The measure is a street in Budapest, seen by somebody who lives there. Look at the photographs in `/home/user/budapest-raw/ref/` and search Wikimedia Commons for more (User-Agent
+`budapest-game-data/1.0`, small pictures, a pause between requests; notes with author and licence into docs/sources/street.md; the pictures themselves stay outside the repository and no
+pixel of them goes into the game). Typical Budapest details matter more than polish: dark green cast iron, the round advertising columns, yellow trams with a white band, blue street
+pumps, the pink and purple of BKK, plane trees with patched bark, cars half on the kerb.
+
+No logos or names of companies on models. Names of real shops from the map are allowed as plain lettering in a typeface of ours, not as logos.
+
+## Budgets, tier "high"
+
+| | at most |
+|---|---|
+| draw calls per frame for all of this together | 150 |
+| triangles per frame | 500,000 |
+| work of the main thread per frame | 1.5 ms, no single step above 4 ms |
+| near file of a region in the inner city | 700 KB |
+| graphics memory | 60 MB |
+
+## Rules for shared work
+
+- Four cores and 16 GB of memory for everybody together. One process of yours at a time, at most 2 GB. One browser at a time (tools/shot.mjs waits for its turn). Pictures 960x540 or
+  smaller while you work. Give slow commands a long time limit and run them in the background; the machine is loaded, a picture may take minutes.
+- Write only the files you own. Do not use git in the main checkout. In a worktree commit to your branch often.
+- Errors must be loud: no try/except that hides one, no silent replacement.
+- State in your report what you checked, how, and what is not done.

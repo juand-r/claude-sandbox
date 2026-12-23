@@ -1,0 +1,154 @@
+// Things in the streets that stand still, many copies of few kinds: lamps, signs, benches, kiosks, parked cars ...
+//
+// Models: props/library.bin, all kinds in one vertex and one index buffer (pipeline/pack_library.py).
+// Copies: part "props" of the near files n_<rx>_<rn>.bin (pipeline/pack_props.py), 16 bytes each:
+//   i16 x, z (2 cm, from the centre of the region), u16 y (cm above the sea), kind | variant << 8, yaw (65536 = 360 degrees), pitch | roll << 8 (signed, half degrees),
+//   tint (number in library "tints") | sky << 8 (visible share of the sky, 255 = all), scale (128 = 1) | flags << 8 (bit 0: its lamps are always on)
+//
+// All kinds and levels are drawn with one call: the graphics chip fetches its copies from a texture that is filled anew when the camera has moved.
+import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
+import { load } from '../core/container.js';
+import { DATA } from './city.js';
+import { PATTERN, QUAT, MODEL_MAIN } from './models.js';
+import { Chunk, SURF } from './collide.js';
+
+const REGION = 1024, TILE = 256, WORDS = 8;                        // 16-bit words of a copy
+const WIDTH = 1024, HEAD = 4;                                      // texture of the copies: texels per row; rows with the table of draws
+const MOVE = 6;                                                    // metres that the camera moves before the lists are made anew
+const FARTHEST = 900;
+const SOLID = 60;                                                  // metres round the player in which things are solid
+const UNITS = { inst: 2, palette: 1 };
+
+const VS = (multi) => `${multi ? '#extension GL_ANGLE_multi_draw : require\n' : ''}${COMMON}${QUAT}
+uniform vec3 uOrigin; uniform highp sampler2D tInst;
+${multi ? '#define DRAW (gl_DrawID + uDraw)' : '#define DRAW uDraw'}
+uniform int uDraw;
+in vec3 aPos; in vec2 aOct; in vec2 aUv; in uvec4 aMat;
+#ifndef DEPTH_ONLY
+out vec3 vN, vT; out vec2 vUv; flat out uint vMat; out vec3 vLight; flat out vec4 vTint; out vec3 vRel; flat out float vSeed; flat out int vRow;
+#endif
+vec4 euler(float yaw, float pitch, float roll) {                   // turn about the length, then the width, then upright
+  vec3 h = 0.5 * vec3(pitch, yaw, roll), c = cos(h), s = sin(h);
+  return vec4(c.y * s.x * c.z + s.y * c.x * s.z, s.y * c.x * c.z - c.y * s.x * s.z, c.y * c.x * s.z - s.y * s.x * c.z, c.y * c.x * c.z + s.y * s.x * s.z);
+}
+void main() {
+  vec4 D = texelFetch(tInst, ivec2(DRAW % ${WIDTH}, DRAW / ${WIDTH}), 0); int k = (int(D.x) + gl_InstanceID) * 2;                   // first copy, row of the palette, unit
+  vec4 a = texelFetch(tInst, ivec2(k % ${WIDTH}, k / ${WIDTH} + ${HEAD}), 0), b = texelFetch(tInst, ivec2(k % ${WIDTH} + 1, k / ${WIDTH} + ${HEAD}), 0);
+  vec4 q = euler(a.w, (mod(b.x, 256.0) - 128.0) * (PI / 360.0), (floor(b.x / 256.0) - 128.0) * (PI / 360.0));
+  vec3 p = turn(q, aPos * D.z * b.y) + a.xyz + uOrigin; gl_Position = vVP * vec4(p, 1.0);
+#ifndef DEPTH_ONLY
+  vec3 n = vec3(aOct.x, 127.0 - abs(aOct.x) - abs(aOct.y), aOct.y); float t = max(-n.y, 0.0); n.x += n.x >= 0.0 ? -t : t; n.z += n.z >= 0.0 ? -t : t; n = normalize(n);
+  vec3 tan = abs(n.y) > 0.9987 ? vec3(1, 0, 0) : normalize(vec3(n.z, 0.0, -n.x));
+  float sky = mod(b.w, 256.0) / 255.0;
+  vN = turn(q, n); vT = turn(q, tan); vUv = aUv * 0.01; vMat = aMat.x; vLight = vec3(aMat.yzw) / 255.0; vLight.x *= sky;
+  vTint = vec4(mod(floor(b.z / vec3(1.0, 256.0, 65536.0)), 256.0) / 255.0, floor(b.w / 256.0)); vRel = p; vSeed = fract(dot(a.xyz + uOrigin + uCam.xyz, vec3(0.731, 0.377, 0.519))); vRow = int(D.y);
+#endif
+}`;
+
+const FS = `${COMMON}${GBUFFER_OUT}
+flat in int vRow;
+#define ROW vRow
+${PATTERN}${MODEL_MAIN}`;
+
+export class Props {
+  name = 'props';
+
+  constructor(g) { this.g = g; this.regions = new Map(); this.at = [1e9, 0, 1e9]; this.draws = { main: [], shadow: [[], [], [], []] }; this.version = 0; this.solid = null; }
+
+  async init(g) {
+    const { gpu } = g, gl = gpu.gl, multi = this.multi = gpu.ext.multi ?? null, attribs = { aPos: 0, aOct: 1, aUv: 2, aMat: 3 };
+    const { meta, arrays: a } = await load(DATA + 'props/library.bin'), s = 16; this.tints = meta.tints;
+    this.prog = { full: gpu.program('props', VS(multi), FS, { attribs }), depth: gpu.program('propsDepth', VS(multi), 'void main() {}', { attribs, defines: { DEPTH_ONLY: 1 } }) };
+    const vb = gpu.buffer(a.v), ib = gpu.buffer(a.i, gl.ELEMENT_ARRAY_BUFFER);
+    this.vao = gpu.vao([{ loc: 0, size: 3, type: gl.SHORT, stride: s, buffer: vb }, { loc: 1, size: 2, type: gl.BYTE, stride: s, offset: 6, buffer: vb }, { loc: 2, size: 2, type: gl.SHORT, stride: s, offset: 8, buffer: vb }, { loc: 3, size: 4, type: gl.UNSIGNED_BYTE, stride: s, offset: 12, integer: true, buffer: vb }], ib);
+    this.kinds = meta.kinds.map((k) => ({ ...k, row: g.models.addPalette(k.palette), solid: k.solid ? { v: a.cv.subarray(k.solid[0] * 3, (k.solid[0] + k.solid[1]) * 3), i: a.ci.subarray(k.solid[2], k.solid[2] + k.solid[3]) } : null }));
+    this.byName = new Map(this.kinds.map((k, i) => [k.name, i]));
+    this.rows = 64; this.make(); g.nearby.on(this);
+  }
+
+  make() {                                                         // texture for the copies; grows when there are more of them
+    const { gpu } = this.g, gl = gpu.gl; if (this.tex) gpu.free(this.tex);
+    this.capacity = this.rows * WIDTH / 2; this.tex = gpu.texture({ format: gl.RGBA32F, w: WIDTH, h: this.rows + HEAD, filter: gl.NEAREST, bytes: 16 }); this.data = new Float32Array(WIDTH * (this.rows + HEAD) * 4);
+  }
+
+  add(key, region, meta, arrays) {                                 // from nearby.js; meta.props, meta.attic: [first, count] for each of the 16 tiles
+    for (const [part, w] of [['props', arrays.pp], ['attic', arrays.pa]]) {                                       // attic: what stands on roofs
+      if (w) this.regions.set(key + part, { ...region, W: new Uint16Array(w.buffer, w.byteOffset, w.length), S: new Int16Array(w.buffer, w.byteOffset, w.length), tiles: meta[part] });
+    }
+    this.at[0] = 1e9;
+  }
+  remove(key) { this.regions.delete(key + 'props'); this.regions.delete(key + 'attic'); this.at[0] = 1e9; }
+
+  update(g) {
+    const p = g.cam.pos;
+    if (Math.hypot(p[0] - this.at[0], p[1] - this.at[1], p[2] - this.at[2]) > MOVE) { this.at = [...p]; this.fill(p); }
+    this.collide(g);
+  }
+
+  // Sorts all copies within sight into lists by kind and level of detail, and sends them to the graphics chip.
+  fill(p) {
+    const { kinds } = this, K = kinds.length, q = this.g.renderer.q.near / 170, far = kinds.map((k) => Math.min(k.far * q, FARTHEST)), most = Math.max(...far, 0), counts = new Uint32Array(K * 3), found = [];
+    const origin = this.origin = [Math.round(p[0] / 64) * 64, 0, Math.round(p[2] / 64) * 64];
+    for (const r of this.regions.values()) for (let t = 0; t < 16; t++) {
+      const [first, n] = r.tiles[t]; if (!n) continue;
+      const tx = r.rx * REGION + (t % 4 + 0.5) * TILE, tz = -(r.rn * REGION + (Math.floor(t / 4) + 0.5) * TILE); if (Math.max(Math.abs(tx - p[0]), Math.abs(tz - p[2])) - TILE / 2 > most) continue;
+      for (let i = first * WORDS, end = i + n * WORDS; i < end; i += WORDS) {
+        const kind = r.W[i + 3] & 255, x = r.S[i] * 0.02 + r.cx - p[0], z = r.S[i + 1] * 0.02 + r.cz - p[2], d = Math.sqrt(x * x + z * z + (r.W[i + 2] * 0.01 - p[1]) ** 2), k = kinds[kind];
+        if (d > far[kind]) continue;
+        const l = d < k.near[0] * q ? 0 : d < k.near[1] * q ? 1 : 2, b = kind * 3 + l; counts[b]++; found.push(r, i, b);
+      }
+    }
+    const total = found.length / 3; while (total > this.capacity) { this.rows *= 2; this.make(); }
+    const start = new Uint32Array(K * 3); for (let b = 1; b < K * 3; b++) start[b] = start[b - 1] + counts[b - 1];
+    const fill = start.slice(), D = this.data, base = HEAD * WIDTH * 4;
+    for (let f = 0; f < found.length; f += 3) {
+      const r = found[f], i = found[f + 1], o = base + fill[found[f + 2]]++ * 8, W = r.W, tint = this.tints[W[i + 6] & 255];
+      D[o] = r.S[i] * 0.02 + r.cx - origin[0]; D[o + 1] = W[i + 2] * 0.01; D[o + 2] = r.S[i + 1] * 0.02 + r.cz - origin[2]; D[o + 3] = W[i + 4] * (Math.PI / 32768);
+      D[o + 4] = (W[i + 5] & 255 ^ 128) + 256 * (W[i + 5] >> 8 ^ 128); D[o + 5] = (W[i + 7] & 255) / 128; D[o + 6] = tint; D[o + 7] = (W[i + 6] >> 8) + 256 * (W[i + 7] >> 8);
+    }
+    // table of draws: first copy, row of the palette, unit; then the lists for the views
+    this.table = []; const put = (kind, bucket, level) => { const k = kinds[kind], l = k.levels[level], b = kind * 3 + bucket; if (!counts[b] || !l[1]) return -1; const n = this.table.length; D.set([start[b], k.row, k.unit, 0], n * 4); this.table.push([l[1], l[0] * 4, counts[b]]); return n; };
+    const list = (rule) => { const first = this.table.length; for (let k = 0; k < K; k++) for (let b = 0; b < 3; b++) { const l = rule(kinds[k], b); if (l >= 0) put(k, b, l); } return [first, this.table.length - first]; };
+    this.lists = { main: list((k, b) => b), shadow: [list((k, b) => (b === 0 ? 1 : -1)), list((k, b) => (b < 2 ? Math.max(b, 1) : -1)), list((k, b) => (k.size > 3 ? 2 : -1)), null] };
+    if (this.table.length > HEAD * WIDTH) throw new Error('props: too many draws');
+    const { gpu } = this.g, gl = gpu.gl, rows = HEAD + Math.ceil(total * 2 / WIDTH); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex.t);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, WIDTH, rows, gl.RGBA, gl.FLOAT, D.subarray(0, rows * WIDTH * 4)); this.total = total;
+  }
+
+  draw(g, view) {
+    const { gpu } = g, gl = gpu.gl, shadow = view.kind === 'shadow', list = view.kind === 'probe' ? null : shadow ? this.lists?.shadow[view.cascade] : this.lists?.main; if (!list || !list[1]) return;
+    const u = gpu.use(shadow ? this.prog.depth : this.prog.full), [first, n] = list, rows = this.table.slice(first, first + n);
+    if (u.tPalette) { gpu.bind(UNITS.palette, g.models.palette); gl.uniform1i(u.tPalette, UNITS.palette); }
+    gpu.bind(UNITS.inst, this.tex); gl.uniform1i(u.tInst, UNITS.inst); gl.uniform3f(u.uOrigin, this.origin[0] - view.origin[0], -view.origin[1], this.origin[2] - view.origin[2]); gl.bindVertexArray(this.vao);
+    if (this.multi) { gl.uniform1i(u.uDraw, first); this.multi.multiDrawElementsInstancedWEBGL(gl.TRIANGLES, rows.map((r) => r[0]), 0, gl.UNSIGNED_INT, rows.map((r) => r[1]), 0, rows.map((r) => r[2]), 0, n); gpu.stats.draws++; }
+    else rows.forEach((r, i) => { gl.uniform1i(u.uDraw, first + i); gl.drawElementsInstanced(gl.TRIANGLES, r[0], gl.UNSIGNED_INT, r[1], r[2]); gpu.stats.draws++; });
+    gpu.stats.tris += rows.reduce((s, r) => s + r[0] * r[2] / 3, 0); gl.bindVertexArray(null);
+  }
+
+  // Things near the player as triangles of the collision world, and the edges one can slide along; made anew every 20 m.
+  collide(g) {
+    if (!g.solid) return;
+    const p = g.player?.pos ?? g.cam.pos; if (this.solid && Math.hypot(p[0] - this.solid[0], p[2] - this.solid[1]) < SOLID / 3 && this.solid[2] === this.regions.size) return;
+    this.solid = [p[0], p[2], this.regions.size]; const out = [], surf = [], edges = [];
+    this.around(p[0], p[2], SOLID, (c) => {
+      const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), at = (q) => [(q[0] * cy + q[2] * sy) * c.scale + c.x, q[1] * c.scale + c.y, (-q[0] * sy + q[2] * cy) * c.scale + c.z];
+      for (const [a, b, kind] of c.kind.edges) edges.push({ a: at(a), b: at(b), kind });
+      const s = c.kind.solid, e = c.kind.unit * c.scale; if (!s) return;
+      for (let n = 0; n < s.i.length; n++) { const a = s.i[n] * 3, x = s.v[a] * e, y = s.v[a + 1] * e, z = s.v[a + 2] * e; out.push(x * cy + z * sy + c.x, y + c.y, -x * sy + z * cy + c.z); }                         // the small tilt is left out
+      for (let n = 0; n < s.i.length; n += 3) surf.push(SURF.prop + c.number);
+    });
+    if (out.length) g.solid.world.add('props', new Chunk(new Float32Array(out), new Uint16Array(surf), true)); else g.solid.world.remove('props');
+    if (g.edges) { g.edges.remove('props'); if (edges.length) g.edges.add('props', edges); }
+  }
+
+  // Calls f({kind, number, variant, x, y, z, yaw, scale}) for everything within r metres of a place.
+  around(x, z, r, f) {
+    for (const g of this.regions.values()) for (let t = 0; t < 16; t++) {
+      const [first, n] = g.tiles[t], tx = g.rx * REGION + (t % 4 + 0.5) * TILE, tz = -(g.rn * REGION + (Math.floor(t / 4) + 0.5) * TILE); if (!n || Math.max(Math.abs(tx - x), Math.abs(tz - z)) - TILE / 2 > r) continue;
+      for (let i = first * WORDS, end = i + n * WORDS; i < end; i += WORDS) {
+        const px = g.S[i] * 0.02 + g.cx, pz = g.S[i + 1] * 0.02 + g.cz; if ((px - x) ** 2 + (pz - z) ** 2 > r * r) continue;
+        const number = g.W[i + 3] & 255; f({ kind: this.kinds[number], number, variant: g.W[i + 3] >> 8, x: px, y: g.W[i + 2] * 0.01, z: pz, yaw: g.W[i + 4] * (Math.PI / 32768), scale: (g.W[i + 7] & 255) / 128 });
+      }
+    }
+  }
+}

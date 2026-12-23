@@ -27,7 +27,8 @@ parisi_udvar | light plaster | 01 | 37.5 | 56 | 0.6
 parisi_udvar | ground floor | 01 | 46 | 76 | 0.6
 klotild_palaces | stone | 04 | 66 | 29 | 1
 chain_bridge | stone of the towers | 03 | 50.5 | 37 | 0.6
-chain_bridge | iron girders | 10 | 47 | 27 | 4
+chain_bridge | iron girders, 2016 in the sun | 10 | 47 | 27 | 4
+chain_bridge | iron girders, 2026 in the shade | 08 | 45.8 | 82 | 0.5
 liberty_bridge | green steel | 04 | 14 | 71 | 0.8
 elisabeth_bridge | white steel | 01 | 18.2 | 72 | 0.5
 margaret_bridge | cast iron parts and railing | 04 | 45 | 33 | 1

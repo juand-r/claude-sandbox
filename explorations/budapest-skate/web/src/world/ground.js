@@ -1,0 +1,85 @@
+// The ground of the detailed city: streets, pavements, parks, yards, quays, water, bridges.
+// Mesh: pipeline/pack_ground.py.  What each surface looks like: pipeline/ground_look.py, exported as "looks" in city/index.json.
+import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
+import { WATER } from '../render/water.js';
+import { PLACE, SKYVIS } from './shaders.js';
+import { MARKS_GLSL } from './marks.js';
+
+const LOOKS = 64;                                                  // size of the uniform array
+
+export const GROUND_ATTRIBS = { aPos: 0, aY: 1, aN: 2, aK: 3, aQ: 4 };
+export const GROUND_LAYOUT = (gl) => [{ loc: 0, size: 2, type: gl.SHORT }, { loc: 1, size: 1, type: gl.UNSIGNED_SHORT, offset: 4 }, { loc: 2, size: 2, type: gl.BYTE, offset: 6 }, { loc: 3, size: 2, type: gl.UNSIGNED_BYTE, offset: 8, integer: true }, { loc: 4, size: 1, type: gl.UNSIGNED_SHORT, offset: 10, integer: true }];
+
+// aK: class, kind (bits 0-1: 0 surface, 1 vertical face, 2 underside; bit 2: bridge); aQ: surface: look | direction << 8, vertical face: cm above its lower edge
+export const GROUND_VS = `${COMMON}${PLACE}
+in vec2 aPos; in float aY; in vec2 aN; in uvec2 aK; in uint aQ;
+#ifndef DEPTH_ONLY
+out vec3 vP; out vec3 vN; out float vUp; flat out float vLayer; flat out ivec4 vK;
+#endif
+void main() {
+  vec3 p = vec3(aPos.x * XY, aY * CM, aPos.y * XY);
+  gl_Position = vVP * vec4(p + uOrigin, 1.0);
+#ifndef DEPTH_ONLY
+  vP = p; vec2 n = aN / 127.0; uint side = aK.y & 3u;
+  vN = side == 2u ? vec3(0.0, -1.0, 0.0) : side == 1u ? normalize(vec3(n.x, 0.0, n.y)) : normalize(vec3(n.x, sqrt(max(0.0, 1.0 - dot(n, n))), n.y));
+  vLayer = uLayer; vUp = side == 1u ? float(aQ) * CM : 0.0; vK = ivec4(aK.x, side, aK.y >> 2u, aQ);
+#endif
+}`;
+
+export const groundFs = (index, materials) => `${COMMON}${GBUFFER_OUT}${materials}
+in vec3 vP; in vec3 vN; in float vUp; flat in float vLayer; flat in ivec4 vK;
+${SKYVIS}${WATER}
+uniform vec2 uCentre;                                              // of the region, in the world
+uniform vec4 uLook[${LOOKS}];                                       // colour (linear mean) | texture layer * 4 + mode
+${Object.entries(index.ground).map(([k, v]) => `#define G_${k.toUpperCase()} ${v}`).join('\n')}
+${index.looks.map((l, i) => `#define L_${l.name.toUpperCase()} ${i}`).join('\n')}
+${MARKS_GLSL}
+struct Skin { vec3 colour; float rough; vec2 slope; float height; };   // slope along x and z of the world
+
+Skin skin(int look, vec2 p, float angle, vec2 dx, vec2 dy) {
+  vec4 L = uLook[look]; int layer = int(L.w) >> 2, mode = int(L.w) & 3; vec2 e = vec2(cos(angle), sin(angle));   // direction of the pattern: east, north
+  // metres along (e) and across the pattern; the world has z to the south
+  mat2 R = mat2(e.x, -e.y, -e.y, -e.x); vec2 q = R * p; Material m; if (mode == 0) m = material(layer, q, R * dx, R * dy); else m = materialFree(layer, q, R * dx, R * dy);
+  return Skin(L.rgb * m.colour, m.rough, R * m.slope, m.height);              // R is its own inverse
+}
+Skin blend(Skin a, Skin b, float k) { return Skin(mix(a.colour, b.colour, k), mix(a.rough, b.rough, k), mix(a.slope, b.slope, k), mix(a.height, b.height, k)); }
+
+void main() {
+  Surface s = surface(); s.normal = normalize(vN); s.sky = skyVis(vP.xz); int k = vK.x; vec2 w = vP.xz + uCentre, dx = dFdx(w), dy = dFdy(w); float px = max(length(dx), length(dy));
+  if (vK.y == 0) {
+    int look = vK.w & 255; float angle = float(vK.w >> 8) * (PI / 256.0);
+    if (look == L_WATER) { s.albedo = uLook[look].rgb; s.rough = 0.1; water(s, w, px); writeSurface(s); return; }
+    float slow = vnoise(w * 0.031), mid = vnoise(w * 0.21), quick = vnoise(w * 1.3); Skin a;
+    if (look == L_YARD || look == L_GARDEN || look == L_CEMETERY) {   // grass with trodden and paved places
+      a = skin(L_GRASS, w, 0.0, dx, dy); float bare = smoothstep(0.58, 0.7, 0.55 * mid + 0.35 * vnoise(w * 0.09 + 31.0) + 0.1 * quick) * (look == L_GARDEN ? 0.5 : 1.0);
+      if (bare > 0.0) a = blend(a, skin(slow > 0.5 ? L_DIRT : L_GRAVEL_FINE, w, 0.0, dx, dy), bare);
+      a.colour = mix(a.colour, a.colour * uLook[look].rgb / uLook[L_GRASS].rgb, 0.5);
+    } else if (look == L_COURT) a = skin(slow < 0.45 ? L_CONCRETE : slow < 0.75 ? L_ASPHALT_WALK : L_KERAMIT, w, 0.0, dx, dy);
+    else {
+      a = skin(look, w, angle, dx, dy);
+      if (look == L_ASPHALT) {                                      // repaired stretches and old, bleached ones
+        float old = smoothstep(0.52, 0.6, slow + 0.12 * (mid - 0.5)); Material m = material(MAT_ASPHALT_PATCHED, w, dx, dy); Skin b = Skin(uLook[look].rgb * 1.12 * m.colour, m.rough, vec2(m.slope.x, -m.slope.y), m.height);
+        a = blend(a, b, old);
+      }
+      if (look == L_GRASS || look == L_MEADOW || look == L_VERGE || look == L_SCRUB) a.colour *= mix(vec3(1.0), vec3(1.5, 1.12, 0.9), uSeason.z * 0.7 * smoothstep(0.3, 0.8, slow)) * mix(vec3(1.0), vec3(1.25, 1.1, 0.8), 0.6 * smoothstep(0.55, 0.8, mid));
+      if (look == L_FOREST) a = blend(a, skin(L_MEADOW, w, 0.0, dx, dy), 0.55 * smoothstep(0.45, 0.65, mid) * uSeason.x);
+    }
+    a.colour *= (0.84 + 0.32 * mid) * (0.93 + 0.14 * quick);        // stains and wear
+    s.albedo = a.colour; s.rough = a.rough; marks(s, a.slope, w, dx, dy, px, vK.z, a.height, 0.6 * mid + 0.4 * slow); vec3 n = s.normal; s.normal = normalize(n + vec3(a.slope.x, 0.0, a.slope.y));
+  } else if (vK.y == 2) { s.albedo = uLook[L_BRIDGE].rgb * (0.8 + 0.4 * vnoise(w * 0.7)); s.rough = 0.9; s.sky = 0.35 * s.sky; }
+  else {                                                           // kerbs, quays, sides of bridges
+    vec3 t = vec3(-s.normal.z, 0.0, s.normal.x); vec2 q = vec2(dot(vec3(w.x, 0.0, w.y), -t), vUp), qx = dFdx(q), qy = dFdy(q); int layer = MAT_GRANITE; vec3 c = uLook[L_KERB].rgb; float joint = 1.0;
+    if (k == G_QUAY) { layer = MAT_LIMESTONE_ROUGH; c = uLook[L_QUAY].rgb * mix(0.55, 1.0, smoothstep(1.2, 2.6, q.y)); }
+    else if (k == G_BRIDGE_DECK) { layer = MAT_CONCRETE_ROUGH; c = uLook[L_BRIDGE].rgb; }
+    else { float x = abs(fract(q.x) - 0.5); joint = 1.0 - 0.5 * smoothstep(0.012 + px, 0.0, 0.5 - x) * saturate(1.0 - px * 12.0); }
+    Material m = material(layer, q, qx, qy); s.albedo = c * m.colour * joint * (0.85 + 0.3 * vnoise(q * 0.8)); s.rough = max(m.rough, 0.6); s.normal = bump(s.normal, -t, vec3(0, 1, 0), m.slope);
+  }
+  writeSurface(s);
+}`;
+
+// Sets the table of looks once, when the program is ready.
+export function setLooks(gpu, prog, looks) {
+  if (looks.length > LOOKS) throw new Error(`${looks.length} looks of the ground, only ${LOOKS} fit`);
+  const a = new Float32Array(LOOKS * 4); looks.forEach((l, i) => a.set([...l.colour, Math.max(l.layer, 0) * 4 + l.mode], i * 4));
+  const u = gpu.use(prog); gpu.gl.uniform4fv(u.uLook, a);
+}
