@@ -7,6 +7,7 @@ import json
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
+import pandas as pd
 import rasterio.features
 import shapely
 from rasterio.transform import from_origin
@@ -38,6 +39,14 @@ def zones():
         out.append(shape(g) if "type" in g else shapely.polygons(shapely.linearrings(g["rings"][0])) if len(g["rings"]) == 1
                    else shapely.union_all([shapely.polygons(shapely.linearrings(r)) for r in g["rings"]]))
     return shapely.make_valid(np.array(out, object))
+
+
+GOLF_M = 20           # metres added around golf courses and their greens, tees and bunkers
+
+
+def golf():
+    """Golf courses and everything on them (src/fetch_golf.py), with a margin."""
+    return shapely.make_valid(shapely.buffer(np.array(list(pd.read_pickle(DATA / "golf.pkl").geometry), object), GOLF_M))
 
 
 def best_survey(bits):
@@ -81,10 +90,20 @@ class Ground:
         return far
 
 
-def _block(origin):
+def on(polygons, E, N):
+    """True for points inside any of the polygons."""
+    out = np.zeros(len(E), bool)
+    out[STRtree(polygons).query(shapely.points(E, N), predicate="intersects")[0]] = True
+    return out
+
+
+def _block(job):
+    e, n, without_golf = job
     if not _state:
         _state["g"] = Ground()
-    g, (e, n) = _state["g"], origin
+        _state["golf"] = golf() if without_golf else np.zeros(0, object)
+        _state["golf_tree"] = STRtree(_state["golf"])
+    g = _state["g"]
     k = coverage.G // G
     i, j = (coverage.TOP - n - BLOCK) // coverage.G, (e - coverage.LEFT) // coverage.G
     m = BLOCK // coverage.G
@@ -106,6 +125,9 @@ def _block(origin):
     z = g.ztree.query(window)
     if len(z):
         ignore |= rasterio.features.rasterize([g.zones[q] for q in z], (side, side), transform=tr, all_touched=True) > 0
+    q = _state["golf_tree"].query(window)
+    if len(q):
+        ignore |= rasterio.features.rasterize(list(_state["golf"][q]), (side, side), transform=tr) > 0
     keep = have & ~ignore[pad:-pad, pad:-pad]
     lab = label[pad:-pad, pad:-pad][keep]
     lab = lab[lab > 0] - 1
@@ -113,11 +135,11 @@ def _block(origin):
     return u, cnt * G * G / 1e6
 
 
-def counted_km2():
+def counted_km2(without_golf=False):
     """Square kilometres of land that counts, for every townland. Cached."""
-    f = DATA / "derived" / "counted_km2.npy"
+    f = DATA / "derived" / ("counted_km2_no_golf.npy" if without_golf else "counted_km2.npy")
     if not f.exists():
-        blocks = [(e, n) for e in range(coverage.LEFT, coverage.RIGHT, BLOCK) for n in range(coverage.BOTTOM, coverage.TOP, BLOCK)]
+        blocks = [(e, n, without_golf) for e in range(coverage.LEFT, coverage.RIGHT, BLOCK) for n in range(coverage.BOTTOM, coverage.TOP, BLOCK)]
         out = np.zeros(len(names.load()[0]))
         with ProcessPoolExecutor(3) as ex:
             for u, a in ex.map(_block, blocks, chunksize=8):

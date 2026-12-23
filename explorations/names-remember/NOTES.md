@@ -116,3 +116,15 @@
   types and used what they know of Irish names; the eighth took near-zero rows for common
   words. So "a reader with no Irish" is not what was tested. H5b (Amendment 5) repeats the
   test with 100 townlands for every word. All eight opened only their own sheet.
+- H3 result (01:59 UTC): as registered, 31 detections on 123 km2 of unexplained fort-named
+  townlands against 27 on 332 km2 of controls, rate ratio 2.96 [1.24, 5.65], Poisson
+  p = 0.00005. By the letter of the plan that is support, also after Holm. It is an artefact.
+  One townland holds 11 of the 31 detections and another 4; both are golf courses, and the
+  network flags their greens. With golf outlines from Overture/OpenStreetMap (651 courses and
+  their greens, tees and bunkers, 20 m margin): golf is 0.9% of the counted land and holds
+  20% of all detections in the country, 21 of the 31 in the named group and 4 of the 27 in the
+  controls. Without golf land in either group, threshold set again by the same rule: 16
+  against 30 detections, ratio 1.40 [0.67, 2.67]; moving the name at random within the sets
+  gives p = 0.12. Any detection in the townland: odds ratio 1.40 [0.67, 2.82]. So: no support.
+  A lesson for the plan: the Poisson p treats detections as independent, and they cluster.
+  (results/h3.json, results/h3_checks.json, src/h3_checks.py, src/fetch_golf.py)

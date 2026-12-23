@@ -1,0 +1,188 @@
+{
+ "as registered": {
+  "rate_ratio": 2.956598284303516,
+  "lo": 1.2388328975060656,
+  "hi": 5.647599865444847,
+  "p_poisson": 4.971423507364899e-05,
+  "named": 31,
+  "control": 27,
+  "named_km2": 123.097,
+  "control_km2": 331.8598999999999
+ },
+ "detections per named townland": {
+  "0": 148,
+  "1": 8,
+  "2": 4,
+  "4": 1,
+  "11": 1
+ },
+ "detections per control townland": {
+  "0": 444,
+  "1": 23,
+  "2": 2
+ },
+ "named label moved at random within sets": {
+  "p": 0.004899755012249388,
+  "expected_named_detections": 15.8026
+ },
+ "any detection in the townland": {
+  "or": 1.8899674219387161,
+  "lo": 0.9451013377949574,
+  "hi": 3.90519917263745,
+  "p_one_sided": 0.050295630963261985,
+  "sets": 162,
+  "informative_sets": 31,
+  "named_share": 0.08641975308641975,
+  "control_share": 0.053304904051172705
+ },
+ "at most one detection per townland": {
+  "rate_ratio": 1.5205002288052485,
+  "lo": 0.8271262928178947,
+  "hi": 2.6671499176301983,
+  "p_poisson": 0.14456456724901368,
+  "named": 14,
+  "control": 25,
+  "named_km2": 123.097,
+  "control_km2": 331.8598999999999
+ },
+ "by threshold": {
+  "0.5": {
+   "rate_ratio": 1.056006184407444,
+   "lo": 0.966148634699766,
+   "hi": 1.1499120689219349,
+   "p_poisson": 0.014727375817472457,
+   "named": 2352,
+   "control": 6009,
+   "named_km2": 123.097,
+   "control_km2": 331.8598999999999
+  },
+  "0.8": {
+   "rate_ratio": 1.0969892114429416,
+   "lo": 0.9448596243292787,
+   "hi": 1.2603377550861024,
+   "p_poisson": 0.019582063501620374,
+   "named": 747,
+   "control": 1854,
+   "named_km2": 123.097,
+   "control_km2": 331.8598999999999
+  },
+  "0.9": {
+   "rate_ratio": 1.1286825068186561,
+   "lo": 0.9099753530444998,
+   "hi": 1.3759390207894526,
+   "p_poisson": 0.032233656903654366,
+   "named": 359,
+   "control": 867,
+   "named_km2": 123.097,
+   "control_km2": 331.8598999999999
+  },
+  "0.95": {
+   "rate_ratio": 1.4156735310674073,
+   "lo": 1.022212448097815,
+   "hi": 1.8895647968745477,
+   "p_poisson": 7.48676543924626e-05,
+   "named": 198,
+   "control": 387,
+   "named_km2": 123.097,
+   "control_km2": 331.8598999999999
+  },
+  "0.98": {
+   "rate_ratio": 2.0469972489601065,
+   "lo": 1.2834478628378805,
+   "hi": 2.9546289029923996,
+   "p_poisson": 7.734201630513049e-08,
+   "named": 103,
+   "control": 141,
+   "named_km2": 123.097,
+   "control_km2": 331.8598999999999
+  },
+  "0.99": {
+   "rate_ratio": 2.0562728109145625,
+   "lo": 1.0404207072372602,
+   "hi": 3.5437536491000485,
+   "p_poisson": 0.0001156326064631791,
+   "named": 52,
+   "control": 68,
+   "named_km2": 123.097,
+   "control_km2": 331.8598999999999
+  },
+  "0.996517": {
+   "rate_ratio": 2.956598284303516,
+   "lo": 1.2388328975060656,
+   "hi": 5.647599865444847,
+   "p_poisson": 4.971423507364899e-05,
+   "named": 31,
+   "control": 27,
+   "named_km2": 123.097,
+   "control_km2": 331.8598999999999
+  },
+  "0.998": {
+   "rate_ratio": 2.7182574456752686,
+   "lo": 1.1119341148144148,
+   "hi": 5.086872447375705,
+   "p_poisson": 0.0016625856721728146,
+   "named": 20,
+   "control": 20,
+   "named_km2": 123.097,
+   "control_km2": 331.8598999999999
+  },
+  "0.999": {
+   "rate_ratio": 5.294487850820598,
+   "lo": 1.5126489034249757,
+   "hi": 16.140699915182385,
+   "p_poisson": 7.598475462442097e-05,
+   "named": 16,
+   "control": 8,
+   "named_km2": 123.097,
+   "control_km2": 331.8598999999999
+  }
+ },
+ "detections the raters agreed on": {
+  "named": 3,
+  "control": 2,
+  "named, any confidence": 8,
+  "control, any confidence": 4
+ },
+ "by survey": {
+  "NASC": [
+   26,
+   20
+  ],
+  "TII": [
+   2,
+   6
+  ],
+  "OPW": [
+   3,
+   1
+  ]
+ },
+ "golf": {
+  "share_of_all_detections_on_golf_land": 0.19699812382739212,
+  "share_of_land": 0.008968192055909152,
+  "named_detections_on_golf": 21,
+  "control_detections_on_golf": 4,
+  "without golf": {
+   "rate_ratio": 1.4033848665284059,
+   "lo": 0.674593991320702,
+   "hi": 2.673987548214497,
+   "p_poisson": 0.18083149302294121,
+   "named": 16,
+   "control": 30,
+   "named_km2": 120.9752,
+   "control_km2": 326.879,
+   "threshold": 0.9950946569442749,
+   "p_label_moved": 0.12114394280285985
+  },
+  "without golf, any detection": {
+   "or": 1.4003858659900925,
+   "lo": 0.6706545479089954,
+   "hi": 2.8186888946426416,
+   "p_one_sided": 0.18994259369588906,
+   "sets": 162,
+   "informative_sets": 32,
+   "named_share": 0.08024691358024691,
+   "control_share": 0.06183368869936034
+  }
+ }
+}

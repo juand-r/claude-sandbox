@@ -1,0 +1,13 @@
+{
+ "threshold": 0.9965165853500366,
+ "threshold_land_km2": 3439.165,
+ "sets": 162,
+ "named_detections": 31,
+ "named_km2": 123.097,
+ "control_detections": 27,
+ "control_km2": 331.8598999999999,
+ "rate_ratio": 2.956598284303516,
+ "lo": 1.2388328975060656,
+ "hi": 5.647599865444847,
+ "p_one_sided": 4.971423507364899e-05
+}

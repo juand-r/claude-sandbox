@@ -1,0 +1,160 @@
+{
+ "km2_unrecorded_land": 10183.368,
+ "rings_on_scanned_land": 9713,
+ "curve": [
+  {
+   "threshold": 0.05,
+   "recall_upstanding": 0.7817,
+   "recall_said_gone": 0.5459,
+   "per_km2_unrecorded_land": 91.8139,
+   "places_unrecorded_land": 934975
+  },
+  {
+   "threshold": 0.1,
+   "recall_upstanding": 0.7731,
+   "recall_said_gone": 0.5192,
+   "per_km2_unrecorded_land": 72.5675,
+   "places_unrecorded_land": 738982
+  },
+  {
+   "threshold": 0.15,
+   "recall_upstanding": 0.763,
+   "recall_said_gone": 0.4937,
+   "per_km2_unrecorded_land": 59.1425,
+   "places_unrecorded_land": 602270
+  },
+  {
+   "threshold": 0.2,
+   "recall_upstanding": 0.7563,
+   "recall_said_gone": 0.4695,
+   "per_km2_unrecorded_land": 48.7707,
+   "places_unrecorded_land": 496650
+  },
+  {
+   "threshold": 0.25,
+   "recall_upstanding": 0.7482,
+   "recall_said_gone": 0.4489,
+   "per_km2_unrecorded_land": 40.8564,
+   "places_unrecorded_land": 416056
+  },
+  {
+   "threshold": 0.3,
+   "recall_upstanding": 0.7401,
+   "recall_said_gone": 0.4317,
+   "per_km2_unrecorded_land": 34.653,
+   "places_unrecorded_land": 352884
+  },
+  {
+   "threshold": 0.35,
+   "recall_upstanding": 0.7314,
+   "recall_said_gone": 0.415,
+   "per_km2_unrecorded_land": 29.6804,
+   "places_unrecorded_land": 302246
+  },
+  {
+   "threshold": 0.4,
+   "recall_upstanding": 0.7214,
+   "recall_said_gone": 0.3993,
+   "per_km2_unrecorded_land": 25.4343,
+   "places_unrecorded_land": 259007
+  },
+  {
+   "threshold": 0.45,
+   "recall_upstanding": 0.7111,
+   "recall_said_gone": 0.3892,
+   "per_km2_unrecorded_land": 21.7498,
+   "places_unrecorded_land": 221486
+  },
+  {
+   "threshold": 0.5,
+   "recall_upstanding": 0.6993,
+   "recall_said_gone": 0.3761,
+   "per_km2_unrecorded_land": 18.5827,
+   "places_unrecorded_land": 189234
+  },
+  {
+   "threshold": 0.55,
+   "recall_upstanding": 0.6861,
+   "recall_said_gone": 0.3645,
+   "per_km2_unrecorded_land": 15.8018,
+   "places_unrecorded_land": 160916
+  },
+  {
+   "threshold": 0.6,
+   "recall_upstanding": 0.674,
+   "recall_said_gone": 0.353,
+   "per_km2_unrecorded_land": 13.3499,
+   "places_unrecorded_land": 135947
+  },
+  {
+   "threshold": 0.65,
+   "recall_upstanding": 0.6632,
+   "recall_said_gone": 0.3414,
+   "per_km2_unrecorded_land": 11.1542,
+   "places_unrecorded_land": 113587
+  },
+  {
+   "threshold": 0.7,
+   "recall_upstanding": 0.6495,
+   "recall_said_gone": 0.3234,
+   "per_km2_unrecorded_land": 9.172,
+   "places_unrecorded_land": 93402
+  },
+  {
+   "threshold": 0.75,
+   "recall_upstanding": 0.6335,
+   "recall_said_gone": 0.3061,
+   "per_km2_unrecorded_land": 7.367,
+   "places_unrecorded_land": 75021
+  },
+  {
+   "threshold": 0.8,
+   "recall_upstanding": 0.6141,
+   "recall_said_gone": 0.2876,
+   "per_km2_unrecorded_land": 5.7022,
+   "places_unrecorded_land": 58068
+  },
+  {
+   "threshold": 0.85,
+   "recall_upstanding": 0.5903,
+   "recall_said_gone": 0.2688,
+   "per_km2_unrecorded_land": 4.1483,
+   "places_unrecorded_land": 42244
+  },
+  {
+   "threshold": 0.9,
+   "recall_upstanding": 0.5582,
+   "recall_said_gone": 0.2418,
+   "per_km2_unrecorded_land": 2.6956,
+   "places_unrecorded_land": 27450
+  },
+  {
+   "threshold": 0.95,
+   "recall_upstanding": 0.5129,
+   "recall_said_gone": 0.2022,
+   "per_km2_unrecorded_land": 1.2908,
+   "places_unrecorded_land": 13145
+  },
+  {
+   "threshold": 0.97,
+   "recall_upstanding": 0.4775,
+   "recall_said_gone": 0.1773,
+   "per_km2_unrecorded_land": 0.7748,
+   "places_unrecorded_land": 7890
+  },
+  {
+   "threshold": 0.98,
+   "recall_upstanding": 0.4488,
+   "recall_said_gone": 0.1556,
+   "per_km2_unrecorded_land": 0.5179,
+   "places_unrecorded_land": 5274
+  },
+  {
+   "threshold": 0.99,
+   "recall_upstanding": 0.4008,
+   "recall_said_gone": 0.1243,
+   "per_km2_unrecorded_land": 0.2667,
+   "places_unrecorded_land": 2716
+  }
+ ]
+}
