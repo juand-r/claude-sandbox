@@ -9,6 +9,13 @@ Find your group in the table below. Then go to the section of your group. Every 
 
 - **Site line.** `Site(e, n, front)` goes into your script as it is. The origin is the middle of the outline. x runs to the right, y into the depth, and the main
   facade looks towards -y. `front` is a compass direction. All x and y in the texts use this frame.
+- **Ground.** Give this altitude to `export(ground=...)`. It is the level in front of the main facade. Without it the kit takes the terrain at the origin, under the
+  middle of the building, and on a slope your model floats or sinks by several metres. Read the number from `docs/landmarks.json` in your script
+  (`landmarks.<key>.ground`), do not copy it: the terrain may still change. `site.ground(x, y)` counts from the terrain at the origin, so add
+  `terrain - ground` from the JSON file to get z in your model. Let the walls reach 1.5 m below the lowest level round the outline.
+- **Bridges.** The front is the downstream side, so x runs along the bridge from Buda to Pest. With the given `ground` value z = 0 is the water. Levels in the texts that
+  are "above sea level" become z when you take off 96.5. The surface of the road comes from the ground step, you model everything else. Tell the ground step
+  how high the road is with `export(deck=...)`, see "Bridges" in `docs/LANDMARK_KIT.md`. The road levels that we know stand in the section of each bridge.
 - **Replaces.** These OpenStreetMap buildings disappear from the generated city when your model is exported. Give the list to `export(replaces=...)`. Take out what
   you do not model. "In the park" names buildings that stay unless you model them.
 - **Must have.** Without these details people from Budapest do not recognise the building. Make them first.
@@ -18,6 +25,9 @@ Find your group in the table below. Then go to the section of your group. Every 
   evening sun makes it too yellow. Compare a few pictures before you decide.
 - **Photographs.** They are in `/home/user/budapest-raw/ref/landmarks/<key>/`. Open `sheet.jpg` first, it shows all of them with their numbers. `plan.png` shows the
   outline, the two axes, the streets and, where it is known, where the photographs were taken. The photographs are only for modelling. Do not copy them into the game.
+
+- **Letters in brackets inside the texts** name the source: W Wikipedia or Wikidata, O OpenStreetMap, D bridge album of the Danube Commission, N press,
+  L satellite laser, E height data set EUBUCCO, P estimated from a photograph, M from memory and not checked.
 
 When two values do not agree, trust them in this order: a looked-up value with two sources, the outline in OpenStreetMap, the satellite laser, one looked-up value,
 an estimate from a photograph, a value from memory.
@@ -53,7 +63,7 @@ The few details without which a landmark is not recognised, all on one page.
 |---|---|---|
 | 1 | parliament | central dome with 16 sides, ribs, small gables round its foot and a tall spire; the two high steep halls left and right of the dome with four corner towers each; symmetric river front with rows of pinnacles and arcade; the white and dark red contrast |
 | 1 | szabadsag_ter | Exchange: high temple-like entrance with towers; National Bank with statue rows and copper roof; obelisk |
-| 1 | palace_of_justice | portico with triangular gable; bronze chariot on top; two low square towers at the sides |
+| 1 | palace_of_justice | portico with triangular gable; bronze chariot on top; two square open towers left and right of the gable, higher than the chariot |
 | 1 | academy_of_sciences | raised middle block with statues; round-arched windows in pairs; flat outline with cornice |
 | 1 | postal_savings_bank | green patterned roof; wavy brick crest like a folk embroidery; bees and hives |
 | 1 | national_unity_memorial | long smooth ramp down between dark walls; flame block at the end |
@@ -67,18 +77,18 @@ The few details without which a landmark is not recognised, all on one page.
 | 2 | southern_railway_bridge | three parallel trusses with a row of triangles, no verticals on top; four spans on stone piers |
 | 2 | k_bridge | level top (no arch); equal narrow panels with K-shaped bars; tall and narrow like a cage; pale paint with rust; wooden footways outside |
 | 3 | buda_castle | one large ribbed copper dome on a tall round drum with columns and lantern over the middle of the river front; long front with three storeys, columns in the middle and at the ends; terrace walls below; round bastion and Mace tower at the south end; Turul on its high stone post |
-| 3 | castle_garden_bazaar | symmetric middle with gate pavilion, statues and two curved ramps; long rows of round arches; two small palaces at the south end; Ybl kiosk across the road |
+| 3 | castle_garden_bazaar | symmetric middle with a gate pavilion under two small turquoise domes, statues and two curved ramps; long rows of round arches; two small palaces at the south end; Ybl kiosk across the road |
 | 3 | siklo_tunnel | two stepped cars on a steep double track; tunnel gate with columns and heavy lintel; roundabout in front |
 | 3 | riding_hall | curved dark roof with corner domes over a cream-white hall with a row of big arched windows; rearing horse statue; double stairs in the high wall; Main Guard with columns |
 | 3 | sandor_palace | white block with low gable and relief band; four columns at the door with balcony; flag |
 | 3 | carmelite_monastery | high red hipped roof; theatre front with tall middle windows and coat of arms; long plain wing |
 | 4 | matthias_church | Matthias tower: square to the gallery, then eight-sided, then stone spire with pinnacles; tiled roof with diamond pattern in orange, brown, green and white; small Bela tower with its own tiled spire on the other side of the front; rose window between them |
 | 4 | fishermans_bastion | seven towers with stone cone roofs, the biggest at the north end; continuous arcades of round arches; great stairs in the middle in line with the church front; equestrian statue of King Stephen between bastion and church |
-| 4 | finance_ministry | high stepped gable in the middle with three storeys of windows and thin spikes; corner turrets with pointed helmets; Holy Trinity column |
+| 4 | finance_ministry | two slender stone turrets with pointed tops beside the middle; row of big round arches at the ground floor and an open arcade above; steep dark patterned roof with small pointed corner roofs; Holy Trinity column in front |
 | 4 | szilagyi_church | slim tower at the north-east corner with eight-sided tiled spire; star-like plan with gables under a high tiled tent roof; red brick |
 | 4 | magdalene_tower | tower that changes from square to eight sides with buttresses; standing stone window; low walls |
 | 4 | national_archives | steep patterned roof; round-arched stone front; the gate |
-| 5 | gellert_bath | two round towers with domed caps at the ends of the river front and the larger dome over the bath door; rows of rounded balconies; white-grey colour |
+| 5 | gellert_bath | two round corner towers with green copper caps at the ends of the river front; steep red middle roof with a green lantern on top and the word GELLERT below it; beige ribbed dome over the bath entrance on the north side; rows of rounded balconies |
 | 5 | citadella | long U-shaped wall with round bastions at both ends; openings and park; relation to the Liberty Statue on the river side |
 | 5 | liberty_statue | figure with the palm leaf held flat over the head and dress blown back; tall concave pedestal; two side groups |
 | 5 | gellert_monument | half circle of columns with the bishop holding up a cross; waterfall in steps below; symmetric stairs with arches; steep rock |
@@ -105,7 +115,7 @@ The few details without which a landmark is not recognised, all on one page.
 | 8 | kodaly_korond | four curved fronts; corner turrets; statues at the corners of the gardens |
 | 8 | vigszinhaz | large dark dome with a lantern over the middle; bowed middle with columns and a gable with the name; iron and glass canopy |
 | 8 | house_of_terror | black projecting frame with cut-out letters, five-pointed star and arrow cross; grey house |
-| 8 | lehel_market | strong colours; ship form with masts and decks; clock and arch over the door |
+| 8 | lehel_market | two rows of golden yellow balconies; red steel trusses, stairs and masts on the roof, together like a ship; strong colours everywhere |
 | 8 | szent_istvan_park | rounded balconies in stacks; even roof line round a green square open to the river |
 | 9 | heroes_square | column with winged figure holding crown and cross; seven riders at its foot; two curved colonnades with 14 statues and four chariot groups on top; patterned paving |
 | 9 | museum_fine_arts | eight-column portico with gable full of figures; stairs; recessed wings with columns |
@@ -136,10 +146,10 @@ The few details without which a landmark is not recognised, all on one page.
 | 12 | kobanya_brewery | tower with a pyramid roof; chimney; long stone halls with arched windows |
 | 13 | applied_arts | green tiled dome with yellow lantern; steep patterned roofs with little gables and spikes; open porch |
 | 13 | bme_main | white middle block with eight columns and two pointed corner towers with red tiles; long brick wings with end towers; symmetry |
-| 13 | kelenfold_power_station | twin gables with tall window strips; four thin chimneys in a row; glass ceiling of the control room if rooms are built |
+| 13 | kelenfold_power_station | twin gables with tall window strips; long yellow hall beside them with four thin chimneys in a row; one high red and white chimney; glass ceiling of the control room if rooms are built |
 | 13 | szell_kalman_ter | folded fan-shaped concrete roof; clock; tower of the post palace |
 | 13 | deli_station | long low glass hall with a folded white roof edge; broad outside stairs |
-| 13 | ludovika | portico of columns over an arched ground floor |
+| 13 | ludovika | shallow middle part with five tall arched windows between flat pilasters, a broad gable with a relief and three arched doors; long cream wings of three storeys under a red tiled roof |
 | 13 | varosmajor_church | stepped blocks; tall window between the front blocks; separate tower with open frame top |
 | 13 | korszallo | cylinder with about 17 white rings on a narrow foot over a wide base |
 | 13 | gul_baba | eight-sided tomb with dome; white arcade round the yard |
@@ -175,7 +185,8 @@ The few details without which a landmark is not recognised, all on one page.
 
 Országház. Rank A, seen by every player. Work: 12 points. Built: 1885-1904. By: Imre Steindl. Style: Gothic revival with a Renaissance dome.
 
-`Site(431.10, 1019.76, 96.4)`. Ground at the origin: 107.9 m above sea level. Outline: 265.4 m along x, 118.6 m along y.
+`Site(431.10, 1019.76, 96.4)`, ground=106.5 (in front of the main facade). Outline: 265.4 m along x, 118.6 m along y.
+Metres above sea level: terrain at the origin 107.2. Terrain round the outline: front 106.5, back 111.7, left 107.8, right 110.2, lowest 106.1, highest 113.5.
 Replaces: `r3199085`.
 OpenStreetMap has 132 building parts here, the highest 96 m. Their boxes and heights are in the JSON file.
 
@@ -191,7 +202,7 @@ OpenStreetMap has 132 building parts here, the highest 96 m. Their boxes and hei
 - 268 m: length along the river (Wikipedia)
 - 123 m: greatest depth, 118.6 measured without steps (Wikipedia)
 - 96 m: height to the top of the dome (Wikipedia)
-- 27 m: eaves of the long wings (OpenStreetMap)
+- 27 m: height tag of the whole outline. On photograph 01 the eaves of the river wings are at 20 m and their small steep roofs reach 25 m, measured from the terrace (OpenStreetMap)
 - 48.5 m: ridges of the two high halls beside the dome (OpenStreetMap)
 - 66.2 m: two towers of the river front (OpenStreetMap)
 - 56.2 m: the eight middle-sized towers (OpenStreetMap)
@@ -221,12 +232,14 @@ OpenStreetMap has 132 building parts here, the highest 96 m. Their boxes and hei
 - Materials: walls: white to light grey limestone, very finely carved; roofs: dark red-brown tiles or metal, dome ribs dark with gold points; windows: dark, pointed, with stone tracery
 - Colours: stone `#d3c9b8` (03); roofs, dark red tiles `#896059` (03)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Orsz%C3%A1gh%C3%A1z , https://en.wikipedia.org/wiki/Hungarian_Parliament_Building , https://de.wikipedia.org/wiki/Parlamentsgeb%C3%A4ude_(Budapest)
 
 ### Stock Exchange Palace and Szabadsag ter monuments (`szabadsag_ter`)
 
 Tőzsdepalota és a Szabadság tér emlékművei. Rank B, full model. Work: 7 points. Built: 1902-1905; memorial 1945. By: Ignac Alpar (both palaces). Style: late eclectic with Assyrian and Greek details.
 
-`Site(676.95, 646.29, 81.7)`. Ground at the origin: 106.9 m above sea level. Outline: 144.2 m along x, 71.6 m along y.
+`Site(676.95, 646.29, 81.7)`, ground=106.1 (in front of the main facade). Outline: 144.2 m along x, 71.6 m along y.
+Metres above sea level: terrain at the origin 106.4. Terrain round the outline: front 106.1, back 106.3, left 106.1, right 106.5, lowest 106.1, highest 106.5.
 Replaces: `r11832`, `r11844`.
 Places (x, y): National Bank (-41.7, -209.5) `r11844`; Soviet war memorial (85, -99.4) `w310824694`; square (-7.3, -101.2) `w544527749`; interactive fountain (-93.6, -101.1) `w223261686`; memorial of the German occupation (-78.5, -99.1) `n2971327855`.
 
@@ -240,7 +253,7 @@ Places (x, y): National Bank (-41.7, -209.5) `r11844`; Soviet war memorial (85, 
 
 - 144.3 m: front of the Stock Exchange (OpenStreetMap)
 - 15 m: height of the Soviet war memorial (OpenStreetMap)
-- Laser: middle 23.8 m, high parts 28.1 m, top 34.9 m above the ground (90 points)
+- Laser: middle 24.8 m, high parts 29.1 m, top 35.9 m above the ground in front (130.9, 135.2 and 142.0 m above sea level; 90 points)
 
 **Look**
 
@@ -253,25 +266,27 @@ Places (x, y): National Bank (-41.7, -209.5) `r11844`; Soviet war memorial (85, 
 - Materials: Exchange: grey-brown limestone; National Bank: grey-yellow limestone, green copper roof; memorial: white stone, gold star
 - Colours: Stock Exchange: stone of the towers `#898881` (07); Stock Exchange: slate roofs `#545656` (07)
 - Photographs: 14 pictures
+- Articles: https://hu.wikipedia.org/wiki/Szabads%C3%A1g_t%C3%A9r_(Budapest) , https://hu.wikipedia.org/wiki/T%C5%91zsdepalota_(Budapest) , https://en.wikipedia.org/wiki/Liberty_Square_(Budapest) , https://de.wikipedia.org/wiki/Szabads%C3%A1g_t%C3%A9r
 
 ### Palace of Justice (Curia) (`palace_of_justice`)
 
 Igazságügyi palota (Kúria). Rank B, full model. Work: 5 points. Built: 1893-1896. By: Alajos Hauszmann. Style: eclectic with neo-renaissance and neo-baroque parts.
 
-`Site(621.07, 1107.69, 268.1)`. Ground at the origin: 106.7 m above sea level. Outline: 129 m along x, 67.2 m along y.
+`Site(621.07, 1107.69, 268.4)`, ground=106.4 (in front of the main facade). Outline: 129.4 m along x, 67.4 m along y.
+Metres above sea level: terrain at the origin 106.4. Terrain round the outline: front 106.4, back 105.9, left 106.6, right 105.8, lowest 105.7, highest 106.8.
 Replaces: `r11766`.
 
 **Must have**
 
 1. portico with triangular gable
 2. bronze chariot on top
-3. two low square towers at the sides
+3. two square open towers left and right of the gable, higher than the chariot
 
 **Looked up**
 
 - 129 m: length of the front to Kossuth ter (OpenStreetMap)
 - 67.2 m: depth (OpenStreetMap)
-- Laser: middle 31.2 m, high parts 34.0 m, top 37.7 m above the ground (206 points)
+- Laser: middle 31.6 m, high parts 34.3 m, top 37.9 m above the ground in front (138.0, 140.7 and 144.3 m above sea level; 206 points)
 
 **Estimated**
 
@@ -291,12 +306,14 @@ Replaces: `r11766`.
 - Materials: walls: grey-yellow limestone and plaster; roofs: dark grey and green copper on the towers; chariot: dark bronze
 - Colours: stone `#858882` (01); roofs `#888e98` (01)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Igazs%C3%A1g%C3%BCgyi_palota_(Budapest,_Kossuth_Lajos_t%C3%A9r) , https://de.wikipedia.org/wiki/Justizpalast_(Budapest)
 
 ### Hungarian Academy of Sciences (`academy_of_sciences`)
 
 Magyar Tudományos Akadémia székháza. Rank B, full model. Work: 4 points. Built: 1862-1865. By: Friedrich August Stuler. Style: neo-renaissance.
 
-`Site(470.75, 373.30, 171.2)`. Ground at the origin: 100.6 m above sea level. Outline: 66.2 m along x, 58.8 m along y.
+`Site(470.75, 373.30, 171.2)`, ground=105.2 (in front of the main facade). Outline: 66.2 m along x, 58.8 m along y.
+Metres above sea level: terrain at the origin 105.3. Terrain round the outline: front 105.2, back 105.1, left 105.4, right 104.8, lowest 104.7, highest 105.6.
 Replaces: `r11772`.
 
 **Must have**
@@ -326,12 +343,14 @@ Replaces: `r11772`.
 - Materials: walls: grey-yellow limestone; roof: low, dark grey
 - Colours: walls of the side wings `#928b83` (01); walls of the middle block `#7b7264` (01)
 - Photographs: 10 pictures
+- Articles: https://hu.wikipedia.org/wiki/Magyar_Tudom%C3%A1nyos_Akad%C3%A9mia , https://en.wikipedia.org/wiki/Hungarian_Academy_of_Sciences , https://de.wikipedia.org/wiki/Ungarische_Akademie_der_Wissenschaften
 
 ### Postal Savings Bank (`postal_savings_bank`)
 
 Postatakarékpénztár. Rank B, full model. Work: 5 points. Built: 1899-1901. By: Odon Lechner, Sandor Baumgarten. Style: Hungarian Art Nouveau.
 
-`Site(898.38, 721.05, 81.9)`. Ground at the origin: 105.4 m above sea level. Outline: 65.4 m along x, 39.2 m along y.
+`Site(898.38, 721.05, 82.2)`, ground=105.3 (in front of the main facade). Outline: 65.4 m along x, 39.4 m along y.
+Metres above sea level: terrain at the origin 105.4. Terrain round the outline: front 105.3, back 105.6, left 105.4, right 105.4, lowest 105.2, highest 105.6.
 Replaces: `r11846`.
 
 **Must have**
@@ -344,7 +363,7 @@ Replaces: `r11846`.
 
 - 65.3 m: front to Hold utca (OpenStreetMap)
 - 39.2 m: depth (OpenStreetMap)
-- Laser: middle 29.5 m, high parts 32.4 m, top 32.6 m above the ground (28 points)
+- Laser: middle 29.5 m, high parts 32.5 m, top 32.6 m above the ground in front (134.8, 137.8 and 137.9 m above sea level; 28 points)
 
 **Look**
 
@@ -357,12 +376,14 @@ Replaces: `r11846`.
 - Materials: walls: white plaster, brown-red and yellow brick bands; roof: bright green glazed tiles with yellow and brown figures
 - Colours: roof tiles, main colour `#3c5459` (06); roof tiles, ridge band `#5a3e3b` (06); yellow ceramic ornaments `#845833` (06); white walls `#8c898e` (01)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Postatakar%C3%A9kp%C3%A9nzt%C3%A1r , https://de.wikipedia.org/wiki/Postsparkasse_(Budapest)
 
 ### National Unity Memorial (`national_unity_memorial`)
 
 Összetartozás Emlékhelye. Rank C, small or simple model. Work: 2 points. Built: 2020. By: Tamas Wachsler. Style: contemporary memorial.
 
-`Site(652.23, 1038.38, 260.9)`. Ground at the origin: 105.6 m above sea level. Outline: 6.4 m along x, 119 m along y.
+`Site(652.23, 1038.38, 260.9)`, ground=106.0 (in front of the main facade). Outline: 6.4 m along x, 119 m along y.
+Metres above sea level: terrain at the origin 105.6. Terrain round the outline: front 106.0, back 105.3, left 105.7, right 105.6, lowest 105.3, highest 106.0.
 
 **Must have**
 
@@ -393,12 +414,14 @@ Replaces: `r11846`.
 - Materials: walls and floor: dark grey granite, smooth
 - Colours: granite walls `#343331` (01); paving `#beb6a3` (01)
 - Photographs: 11 pictures
+- Articles: https://de.wikipedia.org/wiki/Denkmal_der_nationalen_Zusammengeh%C3%B6rigkeit
 
 ### Shoes on the Danube Bank (`shoes_danube`)
 
 Cipők a Duna-parton. Rank C, small or simple model. Work: 1 points. Built: 2005. By: Can Togay, Gyula Pauer. Style: memorial.
 
-`Site(345.85, 675.04, 262.0)`. Ground at the origin: 91.6 m above sea level.
+`Site(345.85, 675.04, 262.0)`, ground=114.3 (in front of the main facade).
+Metres above sea level: terrain at the origin 114.3.
 
 **Must have**
 
@@ -423,6 +446,7 @@ Cipők a Duna-parton. Rank C, small or simple model. Work: 1 points. Built: 2005
 - Materials: shoes: dark brown cast iron; quay: pale limestone edge, grey granite paving
 - Colours: iron shoes `#484d54` (02); edge stone of the quay `#ddcfbb` (02); paving `#c0b8ae` (02)
 - Photographs: 7 pictures
+- Articles: https://hu.wikipedia.org/wiki/Cip%C5%91k_a_Duna-parton , https://en.wikipedia.org/wiki/Shoes_on_the_Danube_Bank , https://de.wikipedia.org/wiki/Schuhe_am_Donauufer
 
 ## Group 2: Bridges between the inner districts
 
@@ -430,7 +454,8 @@ Cipők a Duna-parton. Rank C, small or simple model. Work: 1 points. Built: 2005
 
 Széchenyi lánchíd. Rank A, seen by every player. Work: 7 points. Built: 1839-1849; rebuilt 1914-1915 and 1947-1949; renovated 2021-2023. By: William Tierney Clark, Adam Clark. Style: classicist stone towers with iron eye-bar chains.
 
-`Site(263.20, 120.87, 164.2)`, ground=96.5 (the water; the river stands at 96 to 97 m). Ground at the origin: 91.5 m above sea level. Outline: 456.8 m along x, 32.6 m along y.
+`Site(263.20, 120.87, 164.2)`, ground=96.5 (the water; the river stands at 96 to 97 m). Outline: 456.8 m along x, 32.6 m along y.
+Metres above sea level: terrain at the origin 91.5. Terrain round the outline: front 92.6, back 92.6, left 113.4, right 109.9, lowest 91.5, highest 119.4.
 Replaces: `w197110387`, `w197110388`.
 Places (x, y): Buda pier (-104.5, -0.2) `w197110387`; Pest pier (98.1, 0.5) `w197110388`; Buda lion south (-196.6, -7) `n4191830926`; Buda lion north (-196.4, 7) `n4191830935`.
 
@@ -463,15 +488,17 @@ Places (x, y): Buda pier (-104.5, -0.2) `w197110387`; Pest pier (98.1, 0.5) `w19
 - For the skater: ride the main chain like a rail: it starts at walking height beside the road at the anchor chambers and climbs to the top of the towers; the footways (2.2 m) are a straight 370 m line with a steel railing and a girder top as ledges; stone blocks of the lions as ledges; gap from tower ledge to deck
 - How to build it: tower = 4 blocks and one arch; chain = parabola between tower top and mid-span, straight to the anchor at the bank; repeat a hanger every 3.6 m as an instance; the deck rises to the middle
 - State today: open; the renovation finished in 2023 gave a new roadway slab, wider footways and new lamps; private cars are banned
-- Materials: towers: large blocks of pale grey-yellow sandstone and granite, smooth, with strong horizontal joints; chains, girders, railings: iron and steel painted dark grey-green; lions and their blocks: light limestone; footways: pale grey slabs; roadway asphalt
-- Colours: stone of the towers `#dbcbbc` (03); iron girders `#a7b7b3` (10)
+- Materials: towers: large blocks of pale grey-yellow sandstone and granite, smooth, with strong horizontal joints; chains, girders, railings: iron and steel, light grey-green before the renovation (photographs 09 and 10, 2013 and 2016), grey in the newest photograph (08, September 2026, taken in the shade). Take a middle grey with a little green; lions and their blocks: light limestone; footways: pale grey slabs; roadway asphalt
+- Colours: stone of the towers `#dbcbbc` (03); iron girders, 2016 in the sun `#a7b7b3` (10); iron girders, 2026 in the shade `#354452` (08)
 - Photographs: 13 pictures, and a drawing with levels in `drawing.png`
+- Articles: https://hu.wikipedia.org/wiki/Sz%C3%A9chenyi_l%C3%A1nch%C3%ADd , https://en.wikipedia.org/wiki/Sz%C3%A9chenyi_Chain_Bridge , https://de.wikipedia.org/wiki/Sz%C3%A9chenyi-Kettenbr%C3%BCcke
 
 ### Liberty Bridge (`liberty_bridge`)
 
 Szabadság híd. Rank A, seen by every player. Work: 7 points. Built: 1894-1896; rebuilt 1946; renovated 2007-2009. By: Janos Feketehazy (structure), Virgil Nagy (architecture). Style: Art Nouveau dress on a steel cantilever truss.
 
-`Site(1109.12, -1352.91, 142.7)`, ground=96.5 (the water; the river stands at 96 to 97 m). Ground at the origin: 91.4 m above sea level. Outline: 335.6 m along x, 22.4 m along y.
+`Site(1109.12, -1352.91, 142.7)`, ground=96.5 (the water; the river stands at 96 to 97 m). Outline: 335.6 m along x, 22.4 m along y.
+Metres above sea level: terrain at the origin 91.4. Terrain round the outline: front 92.4, back 92.4, left 108.3, right 106.9, lowest 91.4, highest 110.0.
 Replaces: `w197315955`, `w197315956`.
 Places (x, y): Pest pier (86.7, 0.1) `w197315955`; Buda pier (-88.8, 0) `w197315956`.
 
@@ -504,12 +531,14 @@ Places (x, y): Pest pier (86.7, 0.1) `w197315955`; Buda pier (-88.8, 0) `w197315
 - Materials: steel: painted mid green, matt; birds and balls: dark bronze-green birds on gilded balls; toll houses and piers: pale limestone, green metal roofs; deck: asphalt road, tram rails, asphalt footway
 - Colours: green steel `#344c31` (04)
 - Photographs: 14 pictures
+- Articles: https://hu.wikipedia.org/wiki/Szabads%C3%A1g_h%C3%ADd , https://en.wikipedia.org/wiki/Liberty_Bridge_(Budapest) , https://de.wikipedia.org/wiki/Freiheitsbr%C3%BCcke_(Budapest)
 
 ### Margaret Bridge (`margaret_bridge`)
 
 Margit híd. Rank A, seen by every player. Work: 7 points. Built: 1872-1876; island arm 1900; rebuilt 1948; renovated 2009-2011. By: Ernest Gouin (Ernest Goüin et Cie). Style: French second empire, steel arches on stone piers.
 
-`Site(243.06, 1860.49, 193.2)`, ground=96.5 (the water; the river stands at 96 to 97 m). Ground at the origin: 92.8 m above sea level. Outline: 738.8 m along x, 214.3 m along y.
+`Site(243.06, 1860.49, 193.2)`, ground=96.5 (the water; the river stands at 96 to 97 m). Outline: 738.8 m along x, 214.3 m along y.
+Metres above sea level: terrain at the origin 92.8. Terrain round the outline: front 92.9, back 93.4, left 106.0, right 106.7, lowest 91.6, highest 111.4.
 
 **Must have**
 
@@ -542,12 +571,14 @@ Margit híd. Rank A, seen by every player. Work: 7 points. Built: 1872-1876; isl
 - Materials: steel arches, brackets: painted yellow-ochre; piers, figures: pale limestone; railing and lamps: the railing stone-coloured to yellow, lamps dark green; deck: asphalt; red asphalt on the cycle lane; tram track in concrete
 - Colours: cast iron parts and railing `#cbae76` (04); stone piers `#d3c8b1` (04)
 - Photographs: 14 pictures, and a drawing with levels in `drawing.png`
+- Articles: https://hu.wikipedia.org/wiki/Margit_h%C3%ADd , https://en.wikipedia.org/wiki/Margaret_Bridge , https://de.wikipedia.org/wiki/Margaretenbr%C3%BCcke_(Budapest)
 
 ### Elisabeth Bridge (`elisabeth_bridge`)
 
 Erzsébet híd. Rank A, seen by every player. Work: 4 points. Built: 1961-1964 (first bridge 1897-1903, destroyed 1945). By: Pal Savoly. Style: modern suspension bridge.
 
-`Site(728.41, -749.35, 153.6)`, ground=96.5 (the water; the river stands at 96 to 97 m). Ground at the origin: 91.9 m above sea level. Outline: 500.6 m along x, 44.2 m along y.
+`Site(728.41, -749.35, 153.6)`, ground=96.5 (the water; the river stands at 96 to 97 m). Outline: 500.6 m along x, 44.2 m along y.
+Metres above sea level: terrain at the origin 91.9. Terrain round the outline: front 94.6, back 94.9, left 104.6, right 101.6, lowest 91.5, highest 106.9.
 
 **Must have**
 
@@ -582,12 +613,14 @@ Erzsébet híd. Rank A, seen by every player. Work: 4 points. Built: 1961-1964 (
 - Materials: pylons, cables, girder, railing: very light grey paint that looks white from afar (W); piers: concrete and pale stone; deck: asphalt; footway light grey
 - Colours: white steel `#fcf7f8` (01)
 - Photographs: 13 pictures, and a drawing with levels in `drawing.png`
+- Articles: https://hu.wikipedia.org/wiki/Erzs%C3%A9bet_h%C3%ADd_(Budapest,_1964) , https://en.wikipedia.org/wiki/Elisabeth_Bridge_(Budapest) , https://de.wikipedia.org/wiki/Elisabethbr%C3%BCcke_(Budapest)
 
 ### Rakoczi Bridge (`rakoczi_bridge`)
 
 Rákóczi híd. Rank B, full model. Work: 4 points. Built: 1992-1995; tram line 2015. By: Tibor Sigrai (M). Style: modern steel box girder.
 
-`Site(2047.96, -3232.38, 181.8)`, ground=96.5 (the water; the river stands at 96 to 97 m). Ground at the origin: 91.3 m above sea level. Outline: 495.2 m along x, 31.4 m along y.
+`Site(2047.96, -3232.38, 181.8)`, ground=96.5 (the water; the river stands at 96 to 97 m). Outline: 495.2 m along x, 31.4 m along y.
+Metres above sea level: terrain at the origin 91.3. Terrain round the outline: front 92.3, back 92.3, left 110.5, right 110.9, lowest 91.3, highest 114.2.
 Replaces: `w911018465`, `w911018466`, `w911018467`, `w911018468`, `w911018469`.
 Places (x, y): mast 1 from Pest (197.2, -3.4) `w911018465`; mast 2 from Pest (99.3, -3.3) `w911018466`; mast 3 from Pest (0.2, -3) `w911018467`; mast 4 from Pest (-98.9, -2.3) `w911018468`; mast 5 from Pest (-196.1, -2.1) `w911018469`.
 
@@ -621,12 +654,14 @@ Places (x, y): mast 1 from Pest (197.2, -3.4) `w911018465`; mast 2 from Pest (99
 - Materials: masts and their braces: painted signal red; mirrors on top: white panels; girder: light grey steel; piers concrete; deck: asphalt
 - Colours: masts `#934d46` (01)
 - Photographs: 13 pictures, and a drawing with levels in `drawing.png`
+- Articles: https://hu.wikipedia.org/wiki/R%C3%A1k%C3%B3czi_h%C3%ADd , https://en.wikipedia.org/wiki/R%C3%A1k%C3%B3czi_Bridge , https://de.wikipedia.org/wiki/R%C3%A1k%C3%B3czi-Br%C3%BCcke
 
 ### Petofi Bridge (`petofi_bridge`)
 
 Petőfi híd. Rank B, full model. Work: 3 points. Built: 1933-1937; rebuilt 1950-1952. By: Pal Algyay Hubert. Style: plain steel lattice girder bridge.
 
-`Site(1758.68, -2109.46, 145.2)`, ground=96.5 (the water; the river stands at 96 to 97 m). Ground at the origin: 91.3 m above sea level. Outline: 643.8 m along x, 53.9 m along y.
+`Site(1758.68, -2109.46, 144.6)`, ground=96.5 (the water; the river stands at 96 to 97 m). Outline: 643.5 m along x, 54.4 m along y.
+Metres above sea level: terrain at the origin 91.3. Terrain round the outline: front 93.0, back 93.0, left 105.9, right 103.3, lowest 91.3, highest 105.9.
 
 **Must have**
 
@@ -655,15 +690,17 @@ Petőfi híd. Rank B, full model. Work: 3 points. Built: 1933-1937; rebuilt 1950
 - For the skater: straight 500 m line; skate park beside the ramp on the Buda side; long stairs and handrails to the quays; the underpass
 - How to build it: one truss panel instanced with a height that follows the lower curve
 - State today: open; trams 4 and 6 in the middle. The A38 ship lies at the Buda end
-- Materials: lattice girder: steel painted grey-green; piers: pale limestone and concrete; deck: asphalt
+- Materials: lattice girder: steel, old light grey-beige paint with rust stains; piers: pale limestone and concrete; deck: asphalt
 - Colours: steel, old grey paint `#86817b` (06)
 - Photographs: 12 pictures, and a drawing with levels in `drawing.png`
+- Articles: https://hu.wikipedia.org/wiki/Pet%C5%91fi_h%C3%ADd , https://en.wikipedia.org/wiki/Pet%C5%91fi_Bridge , https://de.wikipedia.org/wiki/Pet%C5%91fibr%C3%BCcke
 
 ### Southern Railway Bridge (`southern_railway_bridge`)
 
 Összekötő vasúti híd. Rank B, full model. Work: 2 points. Built: 1873-1877; rebuilt 1913 and 1948-1953; three new decks 2020-2022. By: MAV; the first bridge probably by Janos Feketehazy. Style: steel truss railway bridge.
 
-`Site(2046.17, -3263.12, 182.1)`, ground=96.5 (the water; the river stands at 96 to 97 m). Ground at the origin: 91.3 m above sea level. Outline: 493.6 m along x, 23.8 m along y.
+`Site(2046.17, -3263.12, 182.1)`, ground=96.5 (the water; the river stands at 96 to 97 m). Outline: 493.6 m along x, 23.8 m along y.
+Metres above sea level: terrain at the origin 91.3. Terrain round the outline: front 92.3, back 92.3, left 109.5, right 112.8, lowest 91.3, highest 113.2.
 
 **Must have**
 
@@ -690,12 +727,14 @@ Petőfi híd. Rank B, full model. Work: 3 points. Built: 1933-1937; rebuilt 1950
 - Materials: trusses: steel, light grey paint; piers: old stone piers, grey-yellow
 - Colours: new trusses `#ebe6ce` (06); piers `#e0d3b1` (06)
 - Photographs: 11 pictures, and a drawing with levels in `drawing.png`
+- Articles: https://hu.wikipedia.org/wiki/%C3%96sszek%C3%B6t%C5%91_vas%C3%BAti_h%C3%ADd , https://de.wikipedia.org/wiki/Verbindungsbahnbr%C3%BCcke_(Budapest)
 
 ### K-Bridge (Obuda Island) (`k_bridge`)
 
 K-híd. Rank C, small or simple model. Work: 2 points. Built: 1955. By: Laszlo Feimer (military engineer) designed the building system; planned by FOMTERV. Style: steel truss made of army bridge parts, bolted together.
 
-`Site(645.83, 6018.35, 229.3)`, ground=96.5 (the water; the river stands at 96 to 97 m). Ground at the origin: 93.6 m above sea level. Outline: 99.6 m along x, 6.2 m along y.
+`Site(645.83, 6018.35, 229.3)`, ground=96.5 (the water; the river stands at 96 to 97 m). Outline: 99.6 m along x, 6.2 m along y.
+Metres above sea level: terrain at the origin 93.6. Terrain round the outline: front 94.9, back 94.9, left 102.6, right 103.9, lowest 93.5, highest 103.9.
 
 **Must have**
 
@@ -726,6 +765,7 @@ K-híd. Rank C, small or simple model. Work: 2 points. Built: 1955. By: Laszlo F
 - Materials: steel: old pale blue-grey and cream paint with much rust; roadway: worn asphalt with a dark blue-grey shine and a strip of old rails; footways: light wooden boards
 - Colours: steel, old light paint `#c6a88c` (01); railing `#cca280` (01)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/K-h%C3%ADd
 
 ## Group 3: Royal palace and the slope to the Danube
 
@@ -733,10 +773,10 @@ K-híd. Rank C, small or simple model. Work: 2 points. Built: 1955. By: Laszlo F
 
 Budavári Palota. Rank A, seen by every player. Work: 14 points. Built: medieval; 1749-1770; 1890-1905; rebuilt 1950-1980. By: Miklos Ybl and Alajos Hauszmann (royal palace); Lajos Janaky and others (rebuilding and the present dome). Style: neo-baroque, simplified after the war.
 
-`Site(-67.07, -230.84, 48.8)`. Ground at the origin: 157.0 m above sea level. Outline: 339.7 m along x, 149.2 m along y.
+`Site(-67.07, -230.84, 48.5)`, ground=145.7 (in front of the main facade). Outline: 339.6 m along x, 149.9 m along y.
+Metres above sea level: terrain at the origin 152.8. Terrain round the outline: front 145.7, back 128.8, left 136.4, right 154.5, lowest 127.2, highest 158.4.
 Replaces: `r6486918`, `w1385658763`, `w306003619`, `w486454446`, `w592850906`.
-Places (x, y): great round bastion (-243.8, 10.9) `w306003619`; gate tower of the round bastion (-235.4, -18.1) `w1385658763`; Mace tower (-185.6, 46.1) `w486454446`; Karakas pasha tower (162.2, 84) `w592850906`; Matthias fountain (37.8, -9.8) `n735510887`; Eugene of Savoy statue (11.2, -86.9) `n2315294665`; Habsburg gate (162, -74.1) `n741138785`; Turul statue (163.3, -91.6) `n2091172445`; Lion gate (2, 1.3) `n502892182`.
-OpenStreetMap has 1 building parts here, the highest 0 m. Their boxes and heights are in the JSON file.
+Places (x, y): great round bastion (-243.8, 12.2) `w306003619`; gate tower of the round bastion (-235.5, -16.9) `w1385658763`; Mace tower (-185.3, 47.1) `w486454446`; Karakas pasha tower (162.7, 83.2) `w592850906`; Matthias fountain (37.8, -10) `n735510887`; Eugene of Savoy statue (10.7, -86.9) `n2315294665`; Habsburg gate (161.6, -75) `n741138785`; Turul statue (162.9, -92.5) `n2091172445`; Lion gate (2.1, 1.3) `n502892182`.
 
 **Must have**
 
@@ -770,18 +810,20 @@ OpenStreetMap has 1 building parts here, the highest 0 m. Their boxes and height
 - Materials: walls: plaster, pale cream to light grey, stone around the windows; dome and lanterns: green copper; roofs: low, green copper and grey; fortress walls: rough grey-yellow stone, brick on top of the round bastion; red tile roofs on the old towers; terraces: light stone slabs, gravel, lawn
 - Colours: dome, copper `#5b7a71` (04); stone `#8a8579` (04)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Budav%C3%A1ri_Palota , https://hu.wikipedia.org/wiki/Budav%C3%A1ri_nagy_rondella , https://hu.wikipedia.org/wiki/Buzog%C3%A1nytorony_(Budai_v%C3%A1r) , https://hu.wikipedia.org/wiki/Savoyai_Jen%C5%91-szobor , https://en.wikipedia.org/wiki/Buda_Castle , https://en.wikipedia.org/wiki/Matthias_Fountain , https://de.wikipedia.org/wiki/Burgpalast , https://de.wikipedia.org/wiki/Reiterdenkmal_Eugen_von_Savoyen
 
 ### Castle Garden Bazaar (`castle_garden_bazaar`)
 
 Várkert Bazár. Rank B, full model. Work: 8 points. Built: 1875-1883; restored 2013-2014. By: Miklos Ybl. Style: neo-renaissance.
 
-`Site(215.61, -384.41, 64.2)`. Ground at the origin: 102.9 m above sea level. Outline: 212.8 m along x, 87.4 m along y.
+`Site(215.61, -384.41, 64.2)`, ground=102.8 (in front of the main facade). Outline: 212.8 m along x, 87.4 m along y.
+Metres above sea level: terrain at the origin 103.3. Terrain round the outline: front 102.8, back 116.8, left 103.3, right 112.9, lowest 100.9, highest 111.4.
 Replaces: `w250256587`, `w250256590`, `w250256594`, `w375466378`, `w375466379`.
 Places (x, y): south palaces (-71.5, 45.4) `w250256590`; south arcade (-35, 20.1) `w375466378`; niche pavilion (0.7, 15) `w250256594`; gloriette and ramps (62.3, 10.5) `w375466379`; Ybl kiosk (-82.3, -7.4) `w250256587`.
 
 **Must have**
 
-1. symmetric middle with gate pavilion, statues and two curved ramps
+1. symmetric middle with a gate pavilion under two small turquoise domes, statues and two curved ramps
 2. long rows of round arches
 3. two small palaces at the south end
 4. Ybl kiosk across the road
@@ -804,15 +846,17 @@ Places (x, y): south palaces (-71.5, 45.4) `w250256590`; south arcade (-35, 20.1
 - For the skater: long flowing ramps with stone balustrades, wide stairs, terrace edges, the new garden above with smooth paths, escalator rails
 - How to build it: one arch bay instanced; ramps and stairs exact, they are the reason to come here
 - State today: restored; gardens, events, escalators to the palace
-- Materials: walls: pale yellow limestone, with red-brown and cream plaster fields; roofs: grey-green zinc, terrace on top; terraces: light stone slabs
+- Materials: walls: pale yellow limestone, with red-brown and cream plaster fields; roofs: flat roofs with terraces; the two small domes of the gate pavilion are turquoise copper scales; terraces: light stone slabs
 - Colours: plaster and stone `#c4c6c9` (02); copper domes `#8bbbbb` (02); light brick walls `#c0b7ad` (02)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/V%C3%A1rkert_Baz%C3%A1r , https://hu.wikipedia.org/wiki/V%C3%A1rkert-kioszk , https://de.wikipedia.org/wiki/Burggarten-Basar
 
 ### Castle Hill Funicular and Tunnel portal (`siklo_tunnel`)
 
 Budavári Sikló és a Váralagút kapuja. Rank B, full model. Work: 5 points. Built: funicular 1870, rebuilt 1986; tunnel 1853-1857. By: Odon Szechenyi, Henrik Wohlfahrt (funicular); Adam Clark (tunnel). Style: iron and classicist stone gate.
 
-`Site(-78.45, -14.06, 74.0)`. Ground at the origin: 137.1 m above sea level. Outline: 14.2 m along x, 106.4 m along y.
+`Site(-78.45, -14.06, 74.0)`, ground=113.3 (in front of the main facade). Outline: 14.2 m along x, 106.4 m along y.
+Metres above sea level: terrain at the origin 136.5. Terrain round the outline: front 113.3, back 156.5, left 136.5, right 134.7, lowest 113.3, highest 156.8.
 Replaces: `w293068538`, `w33300733`, `w347623537`.
 Places (x, y): tunnel gate on Clark Adam ter (35.4, -36.6) `w293068538`; tunnel (35.8, 133.1) `w156974362`; zero kilometre stone (-11.2, -81.2) `n736070388`.
 
@@ -842,12 +886,14 @@ Places (x, y): tunnel gate on Clark Adam ter (35.4, -36.6) `w293068538`; tunnel 
 - Materials: tunnel gate: big blocks of brown-grey weathered stone, nearly black in the joints; cars: brown varnished wood and glass, three cabins one above the other like stairs, light grey roofs; stations: white iron and glass, light stone; track cut: red-brown brick and rough stone walls whose top goes down in steps like battlements; dark green iron footbridges
 - Colours: tunnel gate, stone `#7f776d` (04); brick walls beside the track `#8d584f` (04)
 - Photographs: 13 pictures
+- Articles: https://hu.wikipedia.org/wiki/Budai_V%C3%A1ralag%C3%BAt , https://hu.wikipedia.org/wiki/Budav%C3%A1ri_sikl%C3%B3 , https://en.wikipedia.org/wiki/Budapest_Castle_Hill_Funicular , https://de.wikipedia.org/wiki/Budaer_Burgtunnel , https://de.wikipedia.org/wiki/Budav%C3%A1ri_Sikl%C3%B3
 
 ### Royal Riding Hall, Main Guard and Stoeckl stairs (`riding_hall`)
 
 Lovarda, Főőrség és a Stöckl-lépcső. Rank B, full model. Work: 5 points. Built: 1901, destroyed in the war; rebuilt 2019-2021 (Stoeckl stairs, riding hall, Main Guard). By: Alajos Hauszmann; rebuilt after his drawings. Style: neo-baroque and neo-renaissance.
 
-`Site(-169.25, -213.38, 129.6)`. Ground at the origin: 129.8 m above sea level. Outline: 20.4 m along x, 61.8 m along y.
+`Site(-169.25, -213.38, 129.6)`, ground=134.0 (in front of the main facade). Outline: 20.4 m along x, 61.8 m along y.
+Metres above sea level: terrain at the origin 134.1. Terrain round the outline: front 134.0, back 133.4, left 131.1, right 134.7, lowest 129.0, highest 135.3.
 Replaces: `w753428261`, `w753428262`.
 Places (x, y): guard house (35.4, -38.4) `w753428262`.
 
@@ -883,12 +929,14 @@ Places (x, y): guard house (35.4, -38.4) `w753428262`.
 - Materials: hall: cream-white limestone, large arched windows with dark green frames; Main Guard: the same cream-white stone; flat roof; roofs: dark grey metal in fish-scale pattern with small dormers and an iron crest on the ridge
 - Colours: stone `#edeade` (01); roof, metal scales `#51656c` (01)
 - Photographs: 13 pictures
+- Articles: https://hu.wikipedia.org/wiki/Nemzeti_Lovarda_(%C3%A9p%C3%BClet,_1858%E2%80%931948) , https://en.wikipedia.org/wiki/Nemzeti_Lovarda
 
 ### Sandor Palace (`sandor_palace`)
 
 Sándor-palota. Rank B, full model. Work: 3 points. Built: 1803-1806; rebuilt 1989-2003. By: Johann Aman, Mihaly Pollack. Style: neoclassical.
 
-`Site(-160.58, 7.64, 154.6)`. Ground at the origin: 164.1 m above sea level. Outline: 47.8 m along x, 62.6 m along y.
+`Site(-160.58, 7.64, 154.6)`, ground=158.2 (in front of the main facade). Outline: 47.8 m along x, 62.6 m along y.
+Metres above sea level: terrain at the origin 162.0. Terrain round the outline: front 158.2, back 164.9, left 162.5, right 156.7, lowest 155.5, highest 166.3.
 Replaces: `r165910`.
 
 **Must have**
@@ -916,15 +964,17 @@ Replaces: `r165910`.
 - For the skater: smooth square of small paving stones in front, kerbs, low chains; terrace wall by the funicular
 - How to build it: simple box with good window rhythm
 - State today: residence of the president of the republic; guards at the door
-- Materials: walls: white to very light grey plaster on a stone ground floor; roof: grey metal
+- Materials: walls: white to very light grey plaster on a stone ground floor; roof: low hipped roof of red-brown tiles
 - Colours: plaster `#cac5c2` (01); roof tiles `#6b483f` (01)
 - Photographs: 11 pictures
+- Articles: https://hu.wikipedia.org/wiki/S%C3%A1ndor-palota_(Budapest) , https://en.wikipedia.org/wiki/S%C3%A1ndor_Palace , https://de.wikipedia.org/wiki/Palais_S%C3%A1ndor_(Budapest)
 
 ### Carmelite Monastery (`carmelite_monastery`)
 
 Karmelita kolostor. Rank B, full model. Work: 3 points. Built: 1725-1736; theatre 1787; rebuilt 2014-2018. By: Farkas Kempelen; rebuilding Gabor Zoboki. Style: baroque and late baroque (copf).
 
-`Site(-191.10, 88.99, 249.8)`. Ground at the origin: 162.3 m above sea level. Outline: 104.6 m along x, 51.1 m along y.
+`Site(-191.10, 88.99, 249.8)`, ground=162.9 (in front of the main facade). Outline: 104.6 m along x, 51.1 m along y.
+Metres above sea level: terrain at the origin 162.5. Terrain round the outline: front 162.9, back 160.8, left 160.1, right 164.9, lowest 156.9, highest 166.1.
 Replaces: `r165909`.
 
 **Must have**
@@ -955,6 +1005,7 @@ Replaces: `r165909`.
 - Materials: walls: cream plaster, light stone frames; roof: bright red tiles
 - Colours: plaster `#a3a7b0` (02); roof tiles `#c27769` (02)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Karmelita_kolostor , https://en.wikipedia.org/wiki/Carmelite_Monastery_of_Buda , https://de.wikipedia.org/wiki/Karmeliterkloster_(Budapest)
 
 ## Group 4: North part of Castle Hill
 
@@ -962,7 +1013,8 @@ Replaces: `r165909`.
 
 Mátyás-templom. Rank A, seen by every player. Work: 9 points. Built: 13th to 15th century; rebuilt 1874-1896. By: Frigyes Schulek. Style: Gothic and Gothic revival.
 
-`Site(-445.26, 456.27, 248.5)`. Ground at the origin: 163.6 m above sea level. Outline: 40.4 m along x, 61.2 m along y.
+`Site(-445.26, 456.27, 248.5)`, ground=166.4 (in front of the main facade). Outline: 40.4 m along x, 61.2 m along y.
+Metres above sea level: terrain at the origin 165.0. Terrain round the outline: front 166.4, back 163.0, left 165.7, right 163.4, lowest 162.7, highest 166.9.
 Replaces: `w37135081`.
 OpenStreetMap has 36 building parts here, the highest 76.57 m. Their boxes and heights are in the JSON file.
 
@@ -992,12 +1044,14 @@ OpenStreetMap has 36 building parts here, the highest 76.57 m. Their boxes and h
 - Materials: walls: pale limestone, nearly white after cleaning; roofs: glazed tiles in diamonds: orange, dark brown, green, yellow and white
 - Colours: stone `#ece0d3` (01); roof tiles, main colour `#d9ad69` (01)
 - Photographs: 14 pictures
+- Articles: https://hu.wikipedia.org/wiki/M%C3%A1ty%C3%A1s-templom , https://en.wikipedia.org/wiki/Matthias_Church , https://de.wikipedia.org/wiki/Matthiaskirche_(Budapest)
 
 ### Fisherman's Bastion (`fishermans_bastion`)
 
 Halászbástya. Rank A, seen by every player. Work: 8 points. Built: 1895-1902. By: Frigyes Schulek. Style: neo-Romanesque.
 
-`Site(-403.22, 491.09, 69.0)`. Ground at the origin: 154.6 m above sea level. Outline: 151.4 m along x, 43 m along y.
+`Site(-403.22, 491.09, 69.0)`, ground=147.9 (in front of the main facade). Outline: 151.4 m along x, 43 m along y.
+Metres above sea level: terrain at the origin 154.3. Terrain round the outline: front 147.9, back 163.8, left 149.7, right 149.3, lowest 147.8, highest 165.1.
 Replaces: `r17948384`.
 
 **Must have**
@@ -1030,27 +1084,30 @@ Replaces: `r17948384`.
 - Materials: everything: off-white limestone, the cone roofs of the same stone; statue: dark green-brown bronze
 - Colours: stone `#696865` (04)
 - Photographs: 14 pictures
+- Articles: https://hu.wikipedia.org/wiki/Hal%C3%A1szb%C3%A1stya , https://en.wikipedia.org/wiki/Fisherman's_Bastion , https://de.wikipedia.org/wiki/Fischerbastei
 
 ### former Ministry of Finance on Holy Trinity Square (`finance_ministry`)
 
 a volt Pénzügyminisztérium a Szentháromság téren. Rank B, full model. Work: 6 points. Built: 1901-1904; simplified after 1945; rebuilt to the first form 2019-2025. By: Sandor Fellner. Style: neo-Gothic.
 
-`Site(-573.73, 501.73, 135.0)`. Ground at the origin: 170.9 m above sea level. Outline: 78.8 m along x, 159.5 m along y.
+`Site(-573.73, 501.73, 135.0)`, ground=166.9 (in front of the main facade). Outline: 78.8 m along x, 159.5 m along y.
+Metres above sea level: terrain at the origin 170.1. Terrain round the outline: front 166.9, back 168.2, left 168.2, right 170.2, lowest 166.7, highest 170.8.
 Replaces: `r5639456`.
 Places (x, y): Holy Trinity column (-7, -106.2) `w1462554195`.
 
 **Must have**
 
-1. high stepped gable in the middle with three storeys of windows and thin spikes
-2. corner turrets with pointed helmets
-3. Holy Trinity column
+1. two slender stone turrets with pointed tops beside the middle
+2. row of big round arches at the ground floor and an open arcade above
+3. steep dark patterned roof with small pointed corner roofs
+4. Holy Trinity column in front
 
 **Looked up**
 
 - 158.5 m: depth of the block (OpenStreetMap)
 - 78.2 m: front to Szentharomsag ter (OpenStreetMap)
 - 14.4 m: height of the Holy Trinity column in front (Wikipedia)
-- Laser: middle 20.3 m, high parts 24.9 m, top 28.3 m above the ground (135 points)
+- Laser: middle 21.5 m, high parts 24.7 m, top 28.8 m above the ground in front (188.4, 191.6 and 195.7 m above sea level; 124 points)
 
 **Estimated**
 
@@ -1067,15 +1124,17 @@ Places (x, y): Holy Trinity column (-7, -106.2) `w1462554195`.
 - For the skater: steps and balustrade of the Holy Trinity column; smooth square
 - How to build it: take the present look from the newest pictures only; older ones show the plain post-war building
 - State today: rebuilt in its first form with towers and rich gables; Ministry of the Interior since March 2025 (N)
-- Materials: walls: light limestone and pale plaster; roofs: red-brown tiles, steep; thin iron spikes and flags on the gables; column: white-grey limestone
+- Materials: walls: light limestone and pale plaster; roofs: steep, dark brown-grey tiles with white zigzag patterns; stone lattice along the edge, thin iron spikes; column: white-grey limestone
 - Colours: stone `#c5c3bc` (03); roof tiles `#5d5a62` (03)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/A_P%C3%A9nz%C3%BCgyminiszt%C3%A9rium_budav%C3%A1ri_%C3%A9p%C3%BClete , https://hu.wikipedia.org/wiki/Szenth%C3%A1roms%C3%A1g-szobor_(Budai_V%C3%A1rnegyed) , https://de.wikipedia.org/wiki/Dreifaltigkeitss%C3%A4ule_(Budapest) , https://de.wikipedia.org/wiki/Geb%C3%A4ude_des_k.u._Finanzministeriums
 
 ### Szilagyi Dezso ter Reformed Church (`szilagyi_church`)
 
 Szilágyi Dezső téri református templom. Rank B, full model. Work: 5 points. Built: 1893-1896. By: Samu Pecz. Style: neo-Gothic brick.
 
-`Site(-93.79, 657.05, 88.3)`. Ground at the origin: 108.0 m above sea level. Outline: 27.4 m along x, 35.6 m along y.
+`Site(-93.79, 657.05, 88.3)`, ground=125.0 (in front of the main facade). Outline: 27.4 m along x, 35.6 m along y.
+Metres above sea level: terrain at the origin 125.1. Terrain round the outline: front 125.0, back 124.7, left 125.0, right 124.6, lowest 124.6, highest 125.2.
 Replaces: `w249932064`.
 
 **Must have**
@@ -1106,12 +1165,14 @@ Replaces: `w249932064`.
 - Materials: walls: red brick with yellow-white stone bands; roofs: glazed tiles, orange-red, with borders and zigzag patterns in yellow and green
 - Colours: roof tiles, main colour `#8c5b4e` (05); brick `#855e53` (01)
 - Photographs: 13 pictures
+- Articles: https://hu.wikipedia.org/wiki/Szil%C3%A1gyi_Dezs%C5%91_t%C3%A9ri_reform%C3%A1tus_templom , https://en.wikipedia.org/wiki/Szil%C3%A1gyi_Dezs%C5%91_Square_Reformed_Church , https://de.wikipedia.org/wiki/Reformierte_Kirche_(Buda)
 
 ### Mary Magdalene Tower (`magdalene_tower`)
 
 Mária Magdolna-torony. Rank C, small or simple model. Work: 3 points. Built: 13th to 15th century; church destroyed in 1945, tower restored 1950-1952. By: unknown. Style: Gothic tower with a baroque top.
 
-`Site(-839.69, 668.42, 222.7)`. Ground at the origin: 166.4 m above sea level. Outline: 27 m along x, 63.2 m along y.
+`Site(-839.69, 668.42, 223.2)`, ground=162.0 (in front of the main facade). Outline: 27.1 m along x, 63.1 m along y.
+Metres above sea level: terrain at the origin 162.4. Terrain round the outline: front 162.0, back 162.3, left 161.4, right 163.0, lowest 161.4, highest 163.1.
 Replaces: `w250071203`.
 OpenStreetMap has 2 building parts here, the highest 50 m. Their boxes and heights are in the JSON file.
 
@@ -1137,14 +1198,16 @@ OpenStreetMap has 2 building parts here, the highest 50 m. Their boxes and heigh
 - Materials: tower: patchwork of grey-yellow rough stone and red brick; top: green copper helmet
 - Colours: stone `#bcb29c` (02); copper cap `#34676c` (02)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/M%C3%A1ria_Magdolna-templom_(Buda) , https://de.wikipedia.org/wiki/Maria-Magdalena-Kirche_(Budapest)
 
 ### National Archives and Vienna Gate (`national_archives`)
 
 Országos Levéltár és a Bécsi kapu. Rank B, full model. Work: 4 points. Built: 1913-1923. By: Samu Pecz. Style: neo-Romanesque.
 
-`Site(-768.52, 786.04, 168.3)`. Ground at the origin: 168.8 m above sea level. Outline: 67.6 m along x, 43.1 m along y.
+`Site(-768.52, 786.04, 168.0)`, ground=162.9 (in front of the main facade). Outline: 67.5 m along x, 43.3 m along y.
+Metres above sea level: terrain at the origin 163.7. Terrain round the outline: front 162.9, back 161.2, left 164.1, right 160.8, lowest 160.7, highest 164.6.
 Replaces: `w25540067`, `w306002212`.
-Places (x, y): Vienna gate (45.8, -2.4) `w306002212`.
+Places (x, y): Vienna gate (45.8, -2.6) `w306002212`.
 
 **Must have**
 
@@ -1156,7 +1219,7 @@ Places (x, y): Vienna gate (45.8, -2.4) `w306002212`.
 
 - 67.5 m: length (OpenStreetMap)
 - 43.1 m: depth (OpenStreetMap)
-- Laser: middle 24.2 m, high parts 27.5 m, top 32.0 m above the ground (29 points)
+- Laser: middle 26.6 m, high parts 30.4 m, top 35.0 m above the ground in front (189.5, 193.3 and 197.9 m above sea level; 31 points)
 
 **Estimated**
 
@@ -1173,9 +1236,10 @@ Places (x, y): Vienna gate (45.8, -2.4) `w306002212`.
 - For the skater: the arch of the Vienna gate with steep street under it, wall tops on both sides
 - How to build it: roof pattern as texture; gate is a separate small model
 - State today: in use
-- Materials: walls: grey-brown rough stone; roof: glazed tiles, green, yellow, brown, white in zigzag; Vienna gate: pale rough limestone
+- Materials: walls: grey-brown rough stone; roof: glazed tiles, dark red-brown, with diamonds and borders in yellow, green and white; Vienna gate: pale rough limestone
 - Colours: stone `#bdb4ae` (02); roof tiles, main colour `#9a6b60` (02)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/A_Magyar_Nemzeti_Lev%C3%A9lt%C3%A1r_f%C5%91%C3%A9p%C3%BClete , https://hu.wikipedia.org/wiki/B%C3%A9csi_kapu , https://hu.wikipedia.org/wiki/Magyar_Nemzeti_Lev%C3%A9lt%C3%A1r , https://en.wikipedia.org/wiki/National_Archives_of_Hungary , https://en.wikipedia.org/wiki/Vienna_Gate , https://de.wikipedia.org/wiki/Ungarisches_Staatsarchiv
 
 ## Group 5: Gellert Hill and its baths
 
@@ -1183,15 +1247,17 @@ Places (x, y): Vienna gate (45.8, -2.4) `w306002212`.
 
 Gellért fürdő és szálló. Rank A, seen by every player. Work: 8 points. Built: 1912-1918; wave pool 1927. By: Armin Hegedus, Artur Sebestyen, Izidor Sterk. Style: Art Nouveau.
 
-`Site(902.73, -1563.47, 83.3)`. Ground at the origin: 124.4 m above sea level. Outline: 116.4 m along x, 94.6 m along y.
+`Site(902.73, -1563.47, 82.4)`, ground=107.1 (in front of the main facade). Outline: 116.6 m along x, 94.7 m along y.
+Metres above sea level: terrain at the origin 115.3. Terrain round the outline: front 107.1, back 117.4, left 111.9, right 112.0, lowest 106.7, highest 118.6.
 Replaces: `w46769968`.
-Places (x, y): bath wing (3.9, 85.4) `w46769969`.
+Places (x, y): bath wing (5.2, 85.3) `w46769969`.
 
 **Must have**
 
-1. two round towers with domed caps at the ends of the river front and the larger dome over the bath door
-2. rows of rounded balconies
-3. white-grey colour
+1. two round corner towers with green copper caps at the ends of the river front
+2. steep red middle roof with a green lantern on top and the word GELLERT below it
+3. beige ribbed dome over the bath entrance on the north side
+4. rows of rounded balconies
 
 **Looked up**
 
@@ -1215,18 +1281,19 @@ Places (x, y): bath wing (3.9, 85.4) `w46769969`.
 - For the skater: wide steps at the bath entrance, terrace of the hotel with balustrade, slope of Kelenhegyi ut beside it, empty wave pool as a bowl while it is closed
 - How to build it: front in bays; roofs and domes give the outline
 - State today: closed for rebuilding: the hotel should open again in 2027, the bath in 2028 (N). Model the finished state
-- Materials: walls: light grey-white plaster and stone; domes and roofs: grey-green metal and grey slate
+- Materials: walls: light grey-white plaster and stone; roofs: red tiles on the steep middle roof and along the edges, the long roofs dark brown; corner caps and middle lantern of green copper; dome of the bath beige with thick ribs
 - Colours: stone `#5f5e5c` (01); roof tiles of the middle `#8d736d` (01); long dark roofs `#635b5f` (01); copper caps `#457d7a` (01); dome of the bath `#9c9285` (01)
 - Photographs: 13 pictures
+- Articles: https://hu.wikipedia.org/wiki/Gell%C3%A9rt_Sz%C3%A1ll%C3%B3 , https://hu.wikipedia.org/wiki/Gell%C3%A9rt_gy%C3%B3gyf%C3%BCrd%C5%91 , https://en.wikipedia.org/wiki/Gell%C3%A9rt_Baths , https://en.wikipedia.org/wiki/Hotel_Gell%C3%A9rt , https://de.wikipedia.org/wiki/Hotel_Gell%C3%A9rt
 
 ### Citadella (`citadella`)
 
 Citadella. Rank A, seen by every player. Work: 5 points. Built: 1851-1854; renewed 2021-2026. By: Emmanuel Zitta, Ferenc Kasselik. Style: fortress.
 
-`Site(469.76, -1209.21, 4.5)`. Ground at the origin: 229.5 m above sea level. Outline: 226.4 m along x, 72.9 m along y.
+`Site(469.76, -1209.21, 4.5)`, ground=219.8 (in front of the main facade). Outline: 226.4 m along x, 72.9 m along y.
+Metres above sea level: terrain at the origin 228.8. Terrain round the outline: front 219.8, back 222.2, left 220.0, right 222.0, lowest 220.0, highest 228.5.
 Replaces: `mseb9219a4-49d6-4de5-82f1-b084bf229c4f`, `r20421437`, `w345057628`, `w828709363`.
 Places (x, y): west round bastion (83.5, 5.9) `r20421437`; flagpole (-35.2, 2.9) `n11331034119`; fountain (-36.8, -39.4) `n5281332521`.
-OpenStreetMap has 3 building parts here, the highest 0 m. Their boxes and heights are in the JSON file.
 
 **Must have**
 
@@ -1240,7 +1307,7 @@ OpenStreetMap has 3 building parts here, the highest 0 m. Their boxes and height
 - 60 m: width (Wikipedia)
 - 14 m: height of the walls (12 to 16), 4 m thick (Wikipedia)
 - 235 m: height of the hill top above sea level (Wikipedia)
-- Laser: middle 10.7 m, high parts 14.1 m, top 16.6 m above the ground (82 points)
+- Laser: middle 16.5 m, high parts 17.4 m, top 21.7 m above the ground in front (236.3, 237.2 and 241.5 m above sea level; 115 points)
 
 **Look**
 
@@ -1253,12 +1320,14 @@ OpenStreetMap has 3 building parts here, the highest 0 m. Their boxes and height
 - Materials: walls: rough yellow-grey limestone blocks, smooth new light concrete and stone at the openings; ground: light gravel, stone slabs, lawn
 - Colours: paving `#c9bbab` (04); fortress wall `#d0c6ae` (06)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Citadella_(Budapest) , https://en.wikipedia.org/wiki/Citadella , https://de.wikipedia.org/wiki/Zitadelle_(Budapest)
 
 ### Liberty Statue (`liberty_statue`)
 
 Szabadság-szobor. Rank A, seen by every player. Work: 5 points. Built: 1947. By: Zsigmond Kisfaludi Strobl. Style: monumental realism.
 
-`Site(589.96, -1240.23, 112.0)`. Ground at the origin: 220.3 m above sea level.
+`Site(589.96, -1240.23, 112.0)`, ground=222.2 (in front of the main facade).
+Metres above sea level: terrain at the origin 222.2.
 Places (x, y): torch bearer (-9.4, -9.2) `n4548957054`; dragon fighter (9.1, -9) `n4548957055`.
 
 **Must have**
@@ -1283,12 +1352,14 @@ Places (x, y): torch bearer (-9.4, -9.2) `n4548957054`; dragon fighter (9.1, -9)
 - Materials: figures: green-brown bronze; pedestal: pale limestone, curved plan
 - Colours: bronze `#223839` (02); pedestal `#6f6e66` (02)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Szabads%C3%A1g-szobor_(Budapest) , https://en.wikipedia.org/wiki/Liberty_Statue_(Budapest) , https://de.wikipedia.org/wiki/Freiheitsstatue_(Budapest)
 
 ### Gellert monument, colonnade and waterfall (`gellert_monument`)
 
 Szent Gellért-szobor és vízesés. Rank A, seen by every player. Work: 5 points. Built: 1904. By: Gyula Jankovits (figure), Imre Francsek (architecture). Style: classicist half circle of columns.
 
-`Site(390.79, -928.73, 64.7)`. Ground at the origin: 138.3 m above sea level. Outline: 27.7 m along x, 14.3 m along y.
+`Site(390.79, -928.73, 64.7)`, ground=131.9 (in front of the main facade). Outline: 27.7 m along x, 14.3 m along y.
+Metres above sea level: terrain at the origin 135.1. Terrain round the outline: front 131.9, back 138.9, left 140.1, right 133.4, lowest 131.4, highest 140.5.
 Replaces: `w722158598`.
 Places (x, y): statue (0.7, -9.8) `n1488905310`; terrace (0.5, -3.3) `w35075044`; waterfall 1 (0, -23.2) `w633720441`; waterfall 2 (-0.1, -21.9) `w633720438`; waterfall 3 (1.1, -31.4) `w633720437`; waterfall 4 (1.6, -35.1) `w633720440`.
 OpenStreetMap has 1 building parts here, the highest 6 m. Their boxes and heights are in the JSON file.
@@ -1318,14 +1389,15 @@ OpenStreetMap has 1 building parts here, the highest 6 m. Their boxes and height
 - Materials: figure: dark bronze, a kneeling pagan at his feet; columns, stairs, balustrades: pale limestone; cliff: grey-white dolomite with bushes
 - Colours: stone `#a6959c` (02); bronze `#4d5a59` (02)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Gell%C3%A9rt-hegy , https://hu.wikipedia.org/wiki/Szent_Gell%C3%A9rt-szobor , https://en.wikipedia.org/wiki/Gell%C3%A9rt_Hill , https://de.wikipedia.org/wiki/Gell%C3%A9rtberg
 
 ### Rudas Bath (`rudas_bath`)
 
 Rudas fürdő. Rank B, full model. Work: 4 points. Built: 1571-1572 (Turkish bath); 1831, 1896; south part 2005-2014. By: Turkish builders under Sokollu Mustafa Pasha; later Jozsef Danko and Miklos Ybl. Style: Ottoman dome behind a 19th century front.
 
-`Site(576.89, -991.11, 53.0)`. Ground at the origin: 108.5 m above sea level. Outline: 160.8 m along x, 38 m along y.
+`Site(576.89, -991.11, 53.0)`, ground=106.4 (in front of the main facade). Outline: 160.8 m along x, 38 m along y.
+Metres above sea level: terrain at the origin 108.2. Terrain round the outline: front 106.4, back 110.0, left 109.4, right 104.5, lowest 104.4, highest 109.6.
 Replaces: `r9096453`, `w345055301`, `w345055302`, `w345055303`, `w345055304`, `w345055305`, `w345055306`, `w345055307`, `w345055308`.
-OpenStreetMap has 9 building parts here, the highest 0 m. Their boxes and heights are in the JSON file.
 
 **Must have**
 
@@ -1356,12 +1428,14 @@ OpenStreetMap has 9 building parts here, the highest 0 m. Their boxes and height
 - Materials: walls: pale yellow plaster with stone-coloured columns; the houses at the ends are white with red-brown tiles; domes: green-grey copper sheet with many small round glass eyes, on a low eight-sided drum of rough brown stone
 - Colours: plaster `#787679` (05); brick `#6f5254` (05)
 - Photographs: 13 pictures
+- Articles: https://hu.wikipedia.org/wiki/Rudas_gy%C3%B3gyf%C3%BCrd%C5%91 , https://en.wikipedia.org/wiki/Rudas_Baths
 
 ### Cave Church (`cave_church`)
 
 Sziklatemplom. Rank C, small or simple model. Work: 3 points. Built: 1926-1931. By: Kalman Lux, Karoly Weichinger. Style: natural cave with a neo-Romanesque convent.
 
-`Site(901.95, -1442.51, 170.0)`. Ground at the origin: 122.6 m above sea level.
+`Site(901.95, -1442.51, 170.0)`, ground=117.2 (in front of the main facade).
+Metres above sea level: terrain at the origin 117.2.
 
 **Must have**
 
@@ -1383,12 +1457,14 @@ Sziklatemplom. Rank C, small or simple model. Work: 3 points. Built: 1926-1931. 
 - Materials: rock: grey-white dolomite; convent: yellow-grey rough stone, red-brown tiles
 - Colours: rock `#5d584b` (01)
 - Photographs: 11 pictures
+- Articles: https://hu.wikipedia.org/wiki/Magyarok_Nagyasszonya-sziklatemplom , https://en.wikipedia.org/wiki/Gell%C3%A9rt_Hill_Cave
 
 ### Cistercian St Emeric Church (`szent_imre_church`)
 
 Budai ciszterci Szent Imre-templom. Rank C, small or simple model. Work: 4 points. Built: 1938. By: Gyula Walder. Style: neo-baroque.
 
-`Site(156.33, -2116.69, 198.7)`. Ground at the origin: 117.3 m above sea level. Outline: 29.2 m along x, 52.6 m along y.
+`Site(156.33, -2116.69, 198.7)`, ground=110.8 (in front of the main facade). Outline: 29.2 m along x, 52.6 m along y.
+Metres above sea level: terrain at the origin 113.0. Terrain round the outline: front 110.8, back 114.9, left 112.7, right 112.7, lowest 110.7, highest 114.9.
 Replaces: `w53040448`.
 OpenStreetMap has 11 building parts here, the highest 54 m. Their boxes and heights are in the JSON file.
 
@@ -1414,12 +1490,14 @@ OpenStreetMap has 11 building parts here, the highest 54 m. Their boxes and heig
 - Materials: walls: pale yellow plaster, white-grey stone front; helmets: green copper; roof: red-brown tiles
 - Colours: plaster `#cbbca4` (02); copper caps `#394146` (02)
 - Photographs: 9 pictures
+- Articles: https://hu.wikipedia.org/wiki/Budai_ciszterci_Szent_Imre-templom
 
 ### Metro 4 station Szent Gellert ter (`metro4_gellert`)
 
 M4 Szent Gellért tér metróállomás. Rank C, small or simple model. Work: 2 points. Built: 2003-2014. By: Sporaarchitects; mosaics by Tamas Komoroczky (M). Style: contemporary.
 
-`Site(979.49, -1561.84, 81.8)`. Ground at the origin: 109.3 m above sea level. Outline: 6.8 m along x, 6.8 m along y.
+`Site(979.49, -1561.84, 81.8)`, ground=106.0 (in front of the main facade). Outline: 6.8 m along x, 6.8 m along y.
+Metres above sea level: terrain at the origin 106.2. Terrain round the outline: front 106.0, back 106.4, left 106.4, right 106.1, lowest 106.0, highest 106.5.
 Replaces: `w114812517`.
 
 **Must have**
@@ -1448,6 +1526,7 @@ Replaces: `w114812517`.
 - Materials: pavilion: pale stone and white columns, glass; tunnel mosaic: stripes in black, white, pink and grey, see the pictures
 - Colours: concrete `#97989b` (01)
 - Photographs: 11 pictures
+- Articles: https://hu.wikipedia.org/wiki/Szent_Gell%C3%A9rt_t%C3%A9r_%E2%80%93_M%C5%B1egyetem_(metr%C3%B3%C3%A1llom%C3%A1s)
 
 ## Group 6: Basilica and the Pest promenade
 
@@ -1455,7 +1534,8 @@ Replaces: `w114812517`.
 
 Szent István-bazilika. Rank A, seen by every player. Work: 8 points. Built: 1851-1905. By: Jozsef Hild, Miklos Ybl, Jozsef Kauser. Style: neo-renaissance.
 
-`Site(1041.50, 323.87, 261.5)`. Ground at the origin: 105.2 m above sea level. Outline: 59 m along x, 89 m along y.
+`Site(1041.50, 323.87, 261.5)`, ground=105.9 (in front of the main facade). Outline: 59 m along x, 89 m along y.
+Metres above sea level: terrain at the origin 105.7. Terrain round the outline: front 105.9, back 105.0, left 105.5, right 105.7, lowest 105.0, highest 106.0.
 Replaces: `w313947864`.
 OpenStreetMap has 16 building parts here, the highest 96 m. Their boxes and heights are in the JSON file.
 
@@ -1473,6 +1553,16 @@ OpenStreetMap has 16 building parts here, the highest 96 m. Their boxes and heig
 - 96 m: height of the dome with the cross (Wikipedia)
 - 79 m: height of the two front towers (OpenStreetMap)
 
+**Estimated**
+
+- 80.3 m: foot of the lantern on the dome (photograph 03)
+- 64 m: foot of the dome shell (photograph 03)
+- 58.1 m: stone railing round the drum (photograph 03)
+- 66 m: foot of the tower helmets (photograph 03)
+- 52.2 m: cornice under the open bell storey of the towers (photograph 03)
+- 40.7 m: tip of the front gable (photograph 03)
+- 36.4 m: main cornice of the front (photograph 03)
+
 **Look**
 
 - From far: one big dome on a round drum with columns between two bell towers, as high as Parliament, dark grey-green roof over pale stone
@@ -1484,12 +1574,14 @@ OpenStreetMap has 16 building parts here, the highest 96 m. Their boxes and heig
 - Materials: walls: light grey-yellow limestone, darker rough base; roofs and dome: dark grey-green metal, gold cross and small gold points; square: light and dark granite in circles and bands
 - Colours: stone `#dbcfb4` (01); dome, dark copper `#424b4e` (03)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Szent_Istv%C3%A1n-bazilika_(Budapest) , https://en.wikipedia.org/wiki/St._Stephen's_Basilica , https://de.wikipedia.org/wiki/St.-Stephans-Basilika_(Budapest)
 
 ### Gresham Palace (`gresham_palace`)
 
 Gresham-palota. Rank B, full model. Work: 6 points. Built: 1904-1907. By: Zsigmond Quittner, Jozsef and Laszlo Vago. Style: Art Nouveau.
 
-`Site(590.68, 210.81, 251.0)`. Ground at the origin: 103.0 m above sea level. Outline: 83.6 m along x, 45.8 m along y.
+`Site(590.68, 210.81, 251.0)`, ground=104.5 (in front of the main facade). Outline: 83.6 m along x, 45.8 m along y.
+Metres above sea level: terrain at the origin 105.4. Terrain round the outline: front 104.5, back 106.6, left 105.5, right 104.9, lowest 104.4, highest 107.0.
 Replaces: `r11847`.
 
 **Must have**
@@ -1522,12 +1614,14 @@ Replaces: `r11847`.
 - Materials: walls: white to pale grey stone and glazed tiles; roof: grey-blue and brown tiles; ornaments: gold mosaic
 - Colours: stone `#96999e` (01); roofs, slate `#9a9ba4` (01)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Gresham-palota , https://en.wikipedia.org/wiki/Gresham_Palace , https://de.wikipedia.org/wiki/Gresham-palota
 
 ### Klotild Palaces (`klotild_palaces`)
 
 Klotild paloták. Rank B, full model. Work: 5 points. Built: 1899-1902. By: Floris Korb, Kalman Giergl. Style: Spanish-looking neo-baroque.
 
-`Site(1038.67, -588.45, 62.2)`. Ground at the origin: 103.4 m above sea level. Outline: 106.2 m along x, 77.2 m along y.
+`Site(1038.67, -588.45, 62.2)`, ground=103.3 (in front of the main facade). Outline: 106.2 m along x, 77.2 m along y.
+Metres above sea level: terrain at the origin 102.6. Terrain round the outline: front 103.3, back 102.1, left 102.3, right 102.6, lowest 101.4, highest 103.4.
 Replaces: `r14580`, `w24324019`.
 Places (x, y): north palace (Matild) (30.3, 4.7) `w24324019`; south palace (Klotild) (-28.3, 5.6) `r14580`.
 
@@ -1540,6 +1634,11 @@ Places (x, y): north palace (Matild) (30.3, 4.7) `w24324019`; south palace (Klot
 
 - 48 m: height of the towers with the crown on top (Wikipedia)
 
+**Estimated**
+
+- 28.5 m: main cornice of the houses (photograph 02)
+- 33.3 m: stone railing at the foot of the open crown (photograph 02)
+
 **Look**
 
 - From far: twin houses with one tall tower each that make a gate over the road to Elisabeth Bridge
@@ -1551,12 +1650,14 @@ Places (x, y): north palace (Matild) (30.3, 4.7) `w24324019`; south palace (Klot
 - Materials: walls: cream-grey plaster and stone; tower tops: dark copper with gold parts
 - Colours: stone `#c2bbab` (04)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Klotild_palot%C3%A1k , https://de.wikipedia.org/wiki/Klothilden-Pal%C3%A4ste
 
 ### Pest Vigado (`vigado`)
 
 Pesti Vigadó. Rank B, full model. Work: 5 points. Built: 1859-1865; rebuilt until 1980; restored 2014. By: Frigyes Feszl. Style: Hungarian romantic.
 
-`Site(706.52, -210.90, 241.4)`. Ground at the origin: 112.4 m above sea level. Outline: 64.9 m along x, 57.4 m along y.
+`Site(706.52, -210.90, 241.4)`, ground=97.4 (in front of the main facade). Outline: 64.9 m along x, 57.4 m along y.
+Metres above sea level: terrain at the origin 99.8. Terrain round the outline: front 97.4, back 102.4, left 100.8, right 99.4, lowest 97.1, highest 102.5.
 Replaces: `w24038230`.
 
 **Must have**
@@ -1589,12 +1690,14 @@ Replaces: `w24038230`.
 - Materials: walls: pale yellow-grey limestone; roof: dark grey
 - Colours: stone `#8a8371` (01)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Pesti_Vigad%C3%B3 , https://en.wikipedia.org/wiki/Vigad%C3%B3_of_Pest , https://de.wikipedia.org/wiki/Pesti_Vigad%C3%B3
 
 ### Budapest Eye (`budapest_eye`)
 
 Budapest Óriáskerék. Rank B, full model. Work: 4 points. Built: 2013, present wheel 2017 (M). By: maker not looked up. Style: observation wheel.
 
-`Site(889.02, 31.86, 42.9)`. Ground at the origin: 106.6 m above sea level. Outline: 46.4 m along x, 20.2 m along y.
+`Site(889.02, 31.86, 42.9)`, ground=106.9 (in front of the main facade). Outline: 46.4 m along x, 20.2 m along y.
+Metres above sea level: terrain at the origin 106.5. Terrain round the outline: front 106.9, back 106.2, left 106.8, right 106.3, lowest 106.1, highest 107.0.
 
 **Must have**
 
@@ -1618,15 +1721,16 @@ Budapest Óriáskerék. Rank B, full model. Work: 4 points. Built: 2013, present
 - Materials: steel: white; cabins: dark glass, white roof
 - Colours: steel `#c1baa7` (01)
 - Photographs: 11 pictures
+- Articles: https://hu.wikipedia.org/wiki/Budapest_%C3%93ri%C3%A1skereke
 
 ### Danube promenade hotels (Marriott, InterContinental) (`promenade_hotels`)
 
 Budapest Marriott és InterContinental szálló. Rank B, full model. Work: 4 points. Built: Marriott 1969, InterContinental 1981. By: Jozsef Finta (Marriott with Laszlo Kovacsy). Style: late modern.
 
-`Site(636.50, -205.49, 246.6)`. Ground at the origin: 109.8 m above sea level. Outline: 422.5 m along x, 54.1 m along y.
+`Site(636.50, -205.49, 246.6)`, ground=96.6 (in front of the main facade). Outline: 422.5 m along x, 54.1 m along y.
+Metres above sea level: terrain at the origin 96.9. Terrain round the outline: front 96.6, back 99.6, left 101.0, right 99.7, lowest 93.3, highest 103.3.
 Replaces: `w191243451`, `w24050409`.
 Places (x, y): Marriott (150.2, 1) `w191243451`; InterContinental (-150.6, 0.5) `w24050409`.
-OpenStreetMap has 8 building parts here, the highest 0 m. Their boxes and heights are in the JSON file.
 
 **Must have**
 
@@ -1638,7 +1742,7 @@ OpenStreetMap has 8 building parts here, the highest 0 m. Their boxes and height
 
 - 127 m: length of the Marriott (OpenStreetMap)
 - 114 m: length of the InterContinental (OpenStreetMap)
-- Laser: middle 3.2 m, high parts 7.6 m, top 8.0 m above the ground (13 points)
+- Laser: middle 11.1 m, high parts 14.8 m, top 15.7 m above the ground in front (107.7, 111.4 and 112.3 m above sea level; 17 points)
 
 **Estimated**
 
@@ -1659,12 +1763,14 @@ OpenStreetMap has 8 building parts here, the highest 0 m. Their boxes and height
 - Materials: Marriott: grey-white concrete and brown glass; InterContinental: brown-grey aluminium and bronze glass
 - Colours: InterContinental: bronze glass `#544a47` (01); Marriott: rows of balconies `#828673` (04)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Budapest_Marriott_Hotel , https://hu.wikipedia.org/wiki/InterContinental_Budapest_Hotel , https://en.wikipedia.org/wiki/InterContinental_Budapest
 
 ### Inner City Parish Church (`inner_city_church`)
 
 Belvárosi Nagyboldogasszony-templom. Rank B, full model. Work: 4 points. Built: 12th to 18th century. By: many; west front Janos Gyorgy Paur. Style: baroque front, Gothic choir.
 
-`Site(913.66, -628.91, 245.5)`. Ground at the origin: 103.7 m above sea level. Outline: 31.9 m along x, 54.2 m along y.
+`Site(913.66, -628.91, 245.5)`, ground=101.1 (in front of the main facade). Outline: 31.9 m along x, 54.2 m along y.
+Metres above sea level: terrain at the origin 101.6. Terrain round the outline: front 101.1, back 102.0, left 102.4, right 100.5, lowest 100.5, highest 102.6.
 Replaces: `w24321885`.
 OpenStreetMap has 4 building parts here, the highest 30 m. Their boxes and heights are in the JSON file.
 
@@ -1680,6 +1786,13 @@ OpenStreetMap has 4 building parts here, the highest 30 m. Their boxes and heigh
 - 25 m: width (Wikipedia)
 - 52 m: height of the towers (56 in another article) (Wikipedia)
 
+**Estimated**
+
+- 54.7 m: cross of the towers (photograph 01)
+- 38.6 m: foot of the copper helmets (photograph 01)
+- 30.7 m: tip of the gable between them (photograph 01)
+- 27 m: cornice under the gable (photograph 01)
+
 **Look**
 
 - From far: two white baroque towers very close to the Pest end of Elisabeth Bridge
@@ -1688,9 +1801,10 @@ OpenStreetMap has 4 building parts here, the highest 30 m. Their boxes and heigh
 - For the skater: Marcius 15 ter: low glass box, steps down to the ruins, long benches; under the bridge ramp smooth paving
 - How to build it: easy
 - State today: church; Roman walls under glass beside it
-- Materials: walls: cream to white plaster, grey stone choir; helmets: dark grey-green copper; roof: red-brown tiles
+- Materials: walls: pale yellow plaster with white-grey stone parts; grey stone choir; helmets: bright green copper; roof: red-brown tiles
 - Colours: plaster `#d8d5b1` (01); copper caps `#98baab` (01)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Belv%C3%A1rosi_pl%C3%A9b%C3%A1niatemplom_(Budapest) , https://en.wikipedia.org/wiki/Inner_City_Parish_Church_in_Pest , https://de.wikipedia.org/wiki/Innerst%C3%A4dtische_Pfarrkirche_(Budapest)
 
 ## Group 7: Little Boulevard
 
@@ -1698,9 +1812,10 @@ OpenStreetMap has 4 building parts here, the highest 30 m. Their boxes and heigh
 
 Dohány utcai zsinagóga. Rank A, seen by every player. Work: 7 points. Built: 1854-1859. By: Ludwig Forster. Style: Moorish revival.
 
-`Site(1546.75, -208.88, 215.5)`. Ground at the origin: 104.2 m above sea level. Outline: 38.8 m along x, 78.2 m along y.
+`Site(1546.75, -208.88, 217.0)`, ground=104.2 (in front of the main facade). Outline: 39.2 m along x, 77.7 m along y.
+Metres above sea level: terrain at the origin 104.3. Terrain round the outline: front 104.2, back 104.4, left 104.3, right 104.3, lowest 104.2, highest 104.4.
 Replaces: `w223530620`, `w223530623`, `w223530625`, `w223530626`, `w385832061`.
-Places (x, y): Jewish museum (-34.6, -29.3) `w385832061`; Heroes' temple (-25, 40.5) `w223530623`; arcade 1 (-12.1, 12.3) `w223530626`; arcade 2 (-40.3, 13) `w223530625`.
+Places (x, y): Jewish museum (-33.8, -30.2) `w385832061`; Heroes' temple (-26.1, 39.9) `w223530623`; arcade 1 (-12.4, 12) `w223530626`; arcade 2 (-40.6, 11.9) `w223530625`.
 OpenStreetMap has 2 building parts here, the highest 43 m. Their boxes and heights are in the JSON file.
 
 **Must have**
@@ -1714,7 +1829,7 @@ OpenStreetMap has 2 building parts here, the highest 43 m. Their boxes and heigh
 - 53.1 m: length (75 in the English article with the front part) (Wikipedia)
 - 26.5 m: width (27) (Wikipedia)
 - 43.6 m: height of the towers (Wikipedia)
-- Laser: middle 27.7 m, high parts 29.3 m, top 29.5 m above the ground (41 points)
+- Laser: middle 27.7 m, high parts 29.2 m, top 29.5 m above the ground in front (131.9, 133.4 and 133.7 m above sea level; 42 points)
 
 **Look**
 
@@ -1724,15 +1839,17 @@ OpenStreetMap has 2 building parts here, the highest 43 m. Their boxes and heigh
 - For the skater: it is a place of worship with graves in the garden: keep skating to the streets and the outer wall
 - How to build it: stripes by texture; tower model used twice
 - State today: open
-- Materials: walls: cream-yellow and red brick in stripes, stone lattice; onion domes: dark blue-black with gold ribs
+- Materials: walls: cream-yellow and red brick in stripes, stone lattice; onion domes: dark green-black with fine ribs and a broad band of gold pattern round the middle
 - Colours: light brick `#a08268` (01); onion domes, gold bands `#7e6c39` (01); onion domes, dark part `#6f6f64` (01)
 - Photographs: 13 pictures
+- Articles: https://hu.wikipedia.org/wiki/Doh%C3%A1ny_utcai_zsinag%C3%B3ga , https://en.wikipedia.org/wiki/Doh%C3%A1ny_Street_Synagogue , https://de.wikipedia.org/wiki/Gro%C3%9Fe_Synagoge_(Budapest)
 
 ### Hungarian National Museum (`national_museum`)
 
 Magyar Nemzeti Múzeum. Rank A, seen by every player. Work: 5 points. Built: 1837-1847. By: Mihaly Pollack. Style: neoclassical.
 
-`Site(1709.49, -747.22, 260.0)`. Ground at the origin: 104.6 m above sea level. Outline: 110 m along x, 87.2 m along y.
+`Site(1709.49, -747.22, 260.0)`, ground=104.6 (in front of the main facade). Outline: 110 m along x, 87.2 m along y.
+Metres above sea level: terrain at the origin 104.6. Terrain round the outline: front 104.6, back 104.5, left 104.6, right 104.5, lowest 104.5, highest 104.7.
 Replaces: `r12963`.
 
 **Must have**
@@ -1763,12 +1880,14 @@ Replaces: `r12963`.
 - Materials: walls: grey-yellow plaster and stone; roof: low, grey-green metal
 - Colours: stone wall `#bdbbb6` (01)
 - Photographs: 11 pictures
+- Articles: https://hu.wikipedia.org/wiki/Magyar_Nemzeti_M%C3%BAzeum , https://en.wikipedia.org/wiki/Hungarian_National_Museum , https://de.wikipedia.org/wiki/Ungarisches_Nationalmuseum
 
 ### New York Palace (`new_york_palace`)
 
 New York-palota. Rank B, full model. Work: 7 points. Built: 1891-1895. By: Alajos Hauszmann, Floris Korb, Kalman Giergl. Style: eclectic with Italian renaissance and baroque forms.
 
-`Site(2295.81, 75.92, 258.3)`. Ground at the origin: 104.9 m above sea level. Outline: 77.6 m along x, 66.2 m along y.
+`Site(2295.81, 75.92, 258.3)`, ground=103.7 (in front of the main facade). Outline: 77.6 m along x, 66.2 m along y.
+Metres above sea level: terrain at the origin 103.7. Terrain round the outline: front 103.7, back 103.9, left 103.8, right 103.7, lowest 103.7, highest 103.9.
 Replaces: `w259011268`.
 
 **Must have**
@@ -1782,6 +1901,10 @@ Replaces: `w259011268`.
 - 60 m: height of the middle tower (about) (Wikipedia)
 - 77.6 m: front on Erzsebet korut (OpenStreetMap)
 
+**Estimated**
+
+- 26 m: main cornice with the stone railing; ridge 32, small side turrets 41 (photograph 01, if the middle tower is 60 m high) (photograph)
+
 **Look**
 
 - From far: tall slim stone tower with a spire over the Grand Boulevard, near Blaha Lujza ter
@@ -1793,12 +1916,14 @@ Replaces: `w259011268`.
 - Materials: walls: yellow-grey limestone, cleaned; roofs: dark grey with pale stone dormers; devils and lamps: dark bronze
 - Colours: stone in the sun `#f6dfb6` (02)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Anantara_New_York_Palace_Budapest_Hotel , https://hu.wikipedia.org/wiki/New_York-palota , https://en.wikipedia.org/wiki/Anantara_New_York_Palace_Budapest_Hotel
 
 ### Parisi udvar (`parisi_udvar`)
 
 Párisi udvar. Rank B, full model. Work: 5 points. Built: 1909-1913; restored 2016-2019. By: Henrik Schmahl. Style: Moorish, Gothic and Art Nouveau mixed.
 
-`Site(1100.13, -513.40, 108.7)`. Ground at the origin: 103.7 m above sea level. Outline: 62.6 m along x, 67.5 m along y.
+`Site(1100.13, -513.40, 108.7)`, ground=104.6 (in front of the main facade). Outline: 62.6 m along x, 67.5 m along y.
+Metres above sea level: terrain at the origin 103.9. Terrain round the outline: front 104.6, back 103.5, left 103.5, right 104.4, lowest 103.0, highest 104.7.
 Replaces: `w24324025`.
 
 **Must have**
@@ -1826,15 +1951,17 @@ Replaces: `w24324025`.
 - For the skater: ride through the passage: smooth floor in an L shape between two streets
 - How to build it: ornament as texture on flat pilasters
 - State today: hotel; passage open
-- Materials: walls: yellow-brown glazed brick and stone-coloured ceramic; roof: dark, small green-gold parts
+- Materials: walls: white plaster fields between vertical strips of pink-brown brick and glazed ceramic; ground floor of red-brown stone; dark green window frames; roof: dark, small green-gold parts
 - Colours: brown brick and stone `#67555b` (01); light plaster `#e2e5d6` (01); ground floor `#623e34` (01)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/P%C3%A1rizsi_udvar , https://de.wikipedia.org/wiki/Pariser_Hof_(Budapest)
 
 ### Madach Houses (`madach_houses`)
 
 Madách-házak. Rank C, small or simple model. Work: 3 points. Built: 1937-1938. By: Gyula Walder. Style: brick modern with a monumental arch.
 
-`Site(1267.04, -59.61, 215.0)`. Ground at the origin: 104.5 m above sea level. Outline: 97.6 m along x, 87.2 m along y.
+`Site(1267.04, -59.61, 215.0)`, ground=104.4 (in front of the main facade). Outline: 97.6 m along x, 87.2 m along y.
+Metres above sea level: terrain at the origin 104.4. Terrain round the outline: front 104.4, back 104.6, left 104.4, right 104.5, lowest 104.4, highest 104.7.
 Replaces: `w259518694`, `w259518702`, `w259518704`, `w259518705`.
 
 **Must have**
@@ -1847,7 +1974,7 @@ Replaces: `w259518694`, `w259518702`, `w259518704`, `w259518705`.
 
 - 99.7 m: width of the whole group (OpenStreetMap)
 - 92.3 m: depth of the whole group (OpenStreetMap)
-- Laser: middle 26.4 m, high parts 40.0 m, top 55.5 m above the ground (86 points)
+- Laser: middle 26.8 m, high parts 40.1 m, top 55.6 m above the ground in front (131.2, 144.5 and 160.0 m above sea level; 86 points)
 
 **Estimated**
 
@@ -1865,12 +1992,14 @@ Replaces: `w259518694`, `w259518702`, `w259518704`, `w259518705`.
 - Materials: walls: red-brown brick, pale stone frames
 - Colours: brick `#876a66` (06)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Mad%C3%A1ch_Imre_t%C3%A9r
 
 ### Liszt Academy of Music (`zeneakademia`)
 
 Zeneakadémia. Rank C, small or simple model. Work: 4 points. Built: 1904-1907; restored 2013. By: Floris Korb, Kalman Giergl. Style: Art Nouveau.
 
-`Site(1837.88, 599.23, 229.2)`. Ground at the origin: 104.9 m above sea level. Outline: 68 m along x, 44.6 m along y.
+`Site(1837.88, 599.23, 229.7)`, ground=104.0 (in front of the main facade). Outline: 68 m along x, 44.8 m along y.
+Metres above sea level: terrain at the origin 104.0. Terrain round the outline: front 104.0, back 104.0, left 104.1, right 103.9, lowest 103.8, highest 104.1.
 Replaces: `r156392`.
 
 **Must have**
@@ -1901,12 +2030,14 @@ Replaces: `r156392`.
 - Materials: walls: pale grey-yellow stone, large joints; roof: dark, low
 - Colours: stone `#bcb29e` (01)
 - Photographs: 10 pictures
+- Articles: https://hu.wikipedia.org/wiki/Liszt_Ferenc_Zenem%C5%B1v%C3%A9szeti_Egyetem , https://en.wikipedia.org/wiki/Franz_Liszt_Academy_of_Music , https://de.wikipedia.org/wiki/Franz-Liszt-Musikakademie
 
 ### Metro 4 station Fovam ter (`metro4_fovam`)
 
 M4 Fővám tér metróállomás. Rank C, small or simple model. Work: 3 points. Built: 2006-2014. By: Sporaarchitects. Style: bare concrete.
 
-`Site(1305.69, -1309.93, 0.0)`. Ground at the origin: 105.3 m above sea level.
+`Site(1305.69, -1309.93, 0.0)`, ground=105.4 (in front of the main facade).
+Metres above sea level: terrain at the origin 105.4.
 
 **Must have**
 
@@ -1933,6 +2064,7 @@ M4 Fővám tér metróállomás. Rank C, small or simple model. Work: 3 points. 
 - Materials: beams and walls: light grey bare concrete; walls of the platform: rust-coloured mosaic
 - Colours: red mosaic `#704d34` (06)
 - Photographs: 10 pictures
+- Articles: https://hu.wikipedia.org/wiki/F%C5%91v%C3%A1m_t%C3%A9r_metr%C3%B3%C3%A1llom%C3%A1s , https://en.wikipedia.org/wiki/F%C5%91v%C3%A1m_t%C3%A9r_metro_station , https://de.wikipedia.org/wiki/F%C5%91v%C3%A1m_t%C3%A9r_(Metr%C3%B3_Budapest)
 
 ## Group 8: Andrassy ut and the Grand Boulevard
 
@@ -1940,7 +2072,8 @@ M4 Fővám tér metróállomás. Rank C, small or simple model. Work: 3 points. 
 
 Magyar Állami Operaház. Rank A, seen by every player. Work: 7 points. Built: 1875-1884; restored 2017-2022. By: Miklos Ybl. Style: neo-renaissance.
 
-`Site(1356.83, 548.79, 139.3)`. Ground at the origin: 105.2 m above sea level. Outline: 53.2 m along x, 108.4 m along y.
+`Site(1356.83, 548.79, 139.3)`, ground=105.3 (in front of the main facade). Outline: 53.2 m along x, 108.4 m along y.
+Metres above sea level: terrain at the origin 105.1. Terrain round the outline: front 105.3, back 104.8, left 105.0, right 105.2, lowest 104.7, highest 105.4.
 Replaces: `w24000390`.
 OpenStreetMap has 4 building parts here, the highest 50.7 m. Their boxes and heights are in the JSON file.
 
@@ -1955,7 +2088,7 @@ OpenStreetMap has 4 building parts here, the highest 50.7 m. Their boxes and hei
 - 113.22 m: length (Wikipedia)
 - 59.06 m: width (Wikipedia)
 - 50.69 m: highest point above the street (Wikipedia)
-- Laser: middle 39.6 m, high parts 42.3 m, top 43.0 m above the ground (47 points)
+- Laser: middle 39.4 m, high parts 42.1 m, top 42.8 m above the ground in front (144.7, 147.4 and 148.1 m above sea level; 47 points)
 
 **Estimated**
 
@@ -1970,17 +2103,18 @@ OpenStreetMap has 4 building parts here, the highest 50.7 m. Their boxes and hei
 - For the skater: the curved carriage ramp under the porch: smooth, with stone walls; sphinx blocks; wide pavement
 - How to build it: front and porch detailed, sides plain
 - State today: open
-- Materials: walls: pale yellow-grey limestone; roof: dark grey slate and green copper
+- Materials: walls: grey-brown to grey-yellow limestone; roof: dark grey slate and green copper
 - Colours: stone `#514c46` (01)
 - Photographs: 13 pictures
+- Articles: https://hu.wikipedia.org/wiki/Magyar_%C3%81llami_Operah%C3%A1z , https://en.wikipedia.org/wiki/Hungarian_State_Opera_House , https://de.wikipedia.org/wiki/Ungarische_Staatsoper
 
 ### Nyugati Railway Station (`nyugati_station`)
 
 Nyugati pályaudvar. Rank A, seen by every player. Work: 7 points. Built: 1874-1877. By: Auguste de Serres; Eiffel company (hall roof by Theophile Seyrig). Style: iron hall between brick and stone pavilions.
 
-`Site(1310.67, 1408.33, 229.5)`. Ground at the origin: 104.1 m above sea level. Outline: 122.2 m along x, 153.6 m along y.
+`Site(1310.67, 1408.33, 229.2)`, ground=105.0 (in front of the main facade). Outline: 122.9 m along x, 153.2 m along y.
+Metres above sea level: terrain at the origin 105.6. Terrain round the outline: front 105.0, back 105.8, left 105.6, right 104.5, lowest 104.6, highest 106.1.
 Replaces: `w24000268`.
-OpenStreetMap has 19 building parts here, the highest 0 m. Their boxes and heights are in the JSON file.
 
 **Must have**
 
@@ -1993,7 +2127,7 @@ OpenStreetMap has 19 building parts here, the highest 0 m. Their boxes and heigh
 - 146 m: length of the hall (Wikipedia)
 - 42 m: width of the hall (Wikipedia)
 - 25 m: height of the hall (Wikipedia)
-- Laser: middle 20.1 m, high parts 23.9 m, top 27.4 m above the ground (86 points)
+- Laser: middle 19.2 m, high parts 23.3 m, top 26.2 m above the ground in front (124.2, 128.3 and 131.2 m above sea level; 86 points)
 
 **Estimated**
 
@@ -2013,12 +2147,14 @@ OpenStreetMap has 19 building parts here, the highest 0 m. Their boxes and heigh
 - Materials: iron: grey-blue to grey-green paint; walls: yellow-red brick with pale stone; roof: grey metal with long glass strips
 - Colours: brick `#b39486` (02); iron and glass gable `#757e7e` (02); domes `#93a8ab` (02)
 - Photographs: 10 pictures
+- Articles: https://hu.wikipedia.org/wiki/Nyugati_p%C3%A1lyaudvar , https://en.wikipedia.org/wiki/Budapest_Nyugati_station , https://de.wikipedia.org/wiki/Bahnhof_Budapest-Nyugati
 
 ### Kodaly korond (`kodaly_korond`)
 
 Kodály körönd. Rank B, full model. Work: 6 points. Built: 1880s. By: Gusztav Petschacher (east and south houses, M). Style: neo-renaissance blocks of flats.
 
-`Site(2246.08, 1309.79, 45.1)`. Ground at the origin: 104.4 m above sea level. Outline: 128.3 m along x, 128.3 m along y.
+`Site(2246.08, 1309.79, 45.1)`, ground=104.4 (in front of the main facade). Outline: 128.3 m along x, 128.3 m along y.
+Metres above sea level: terrain at the origin 104.4. Terrain round the outline: front 104.4, back 104.4, left 104.4, right 104.4, lowest 104.4, highest 104.6.
 Replaces: `r2832063`, `r2834398`, `r3461792`, `r3463897`.
 Places (x, y): south house (Andrassy 83-85) (-53.6, 70.2) `r3463897`; east house (-56, -50.3) `r3461792`; west house (45, 69.9) `r2832063`; north house (43.8, -69.9) `r2834398`.
 
@@ -2047,12 +2183,14 @@ Places (x, y): south house (Andrassy 83-85) (-53.6, 70.2) `r3463897`; east house
 - Materials: walls: brick, yellow plaster, grey-brown sgraffito; roofs: red-brown and dark tiles, pointed tower roofs
 - Colours: brick and white house: brick `#6a4233` (06); brick and white house: slate roof `#5e6776` (06); light house `#74624a` (02)
 - Photographs: 13 pictures
+- Articles: https://hu.wikipedia.org/wiki/Kod%C3%A1ly_k%C3%B6r%C3%B6nd , https://en.wikipedia.org/wiki/Kod%C3%A1ly_k%C3%B6r%C3%B6nd , https://de.wikipedia.org/wiki/Kod%C3%A1ly_k%C3%B6r%C3%B6nd
 
 ### Comedy Theatre (`vigszinhaz`)
 
 Vígszínház. Rank C, small or simple model. Work: 4 points. Built: 1895-1896; rebuilt 1951 and 1994. By: Ferdinand Fellner, Hermann Helmer. Style: neo-baroque.
 
-`Site(845.29, 1633.60, 206.5)`. Ground at the origin: 106.0 m above sea level. Outline: 38.6 m along x, 65.4 m along y.
+`Site(845.29, 1633.60, 206.5)`, ground=105.5 (in front of the main facade). Outline: 38.6 m along x, 65.4 m along y.
+Metres above sea level: terrain at the origin 105.4. Terrain round the outline: front 105.5, back 105.2, left 105.4, right 105.3, lowest 105.2, highest 105.5.
 Replaces: `w24054231`.
 
 **Must have**
@@ -2067,6 +2205,13 @@ Replaces: `w24054231`.
 - 65.4 m: depth (OpenStreetMap)
 - 18 m: height tag (OpenStreetMap)
 
+**Estimated**
+
+- 15.1 m: eaves of the wings (photograph 01)
+- 21.3 m: tip of the gable (photograph 01)
+- 25.1 m: top of the dome (photograph 01)
+- 28.3 m: tip of its ornament (photograph 01)
+
 **Look**
 
 - From far: pale theatre with a big dark ribbed dome where the Grand Boulevard widens
@@ -2078,12 +2223,14 @@ Replaces: `w24054231`.
 - Materials: walls: pale yellow-white plaster; dome and roof: dark green-grey metal
 - Colours: plaster `#d6d2bb` (02); dome `#4a595a` (02)
 - Photographs: 11 pictures
+- Articles: https://hu.wikipedia.org/wiki/V%C3%ADgsz%C3%ADnh%C3%A1z , https://en.wikipedia.org/wiki/Comedy_Theatre_of_Budapest , https://de.wikipedia.org/wiki/V%C3%ADgsz%C3%ADnh%C3%A1z
 
 ### House of Terror Museum (`house_of_terror`)
 
 Terror Háza Múzeum. Rank B, full model. Work: 3 points. Built: 1880; rebuilt as a museum in 2002. By: Adolf Feszty; rebuilding Janos Sandor and Attila Ferenczfy-Kovacs. Style: neo-renaissance house painted grey, with a black frame.
 
-`Site(1876.30, 1000.86, 137.9)`. Ground at the origin: 104.9 m above sea level. Outline: 23.2 m along x, 31.6 m along y.
+`Site(1876.30, 1000.86, 138.3)`, ground=103.8 (in front of the main facade). Outline: 23.2 m along x, 31.6 m along y.
+Metres above sea level: terrain at the origin 104.0. Terrain round the outline: front 103.8, back 104.1, left 104.0, right 103.9, lowest 103.8, highest 104.2.
 Replaces: `r2203495`.
 
 **Must have**
@@ -2112,25 +2259,27 @@ Replaces: `r2203495`.
 - Materials: walls: even blue-grey paint; frame: matt black metal
 - Colours: grey walls `#817d85` (01); black frame `#110e16` (01)
 - Photographs: 10 pictures
+- Articles: https://hu.wikipedia.org/wiki/Terror_H%C3%A1za_M%C3%BAzeum , https://en.wikipedia.org/wiki/House_of_Terror , https://de.wikipedia.org/wiki/Haus_des_Terrors_(Budapest)
 
 ### Lehel Market Hall (`lehel_market`)
 
 Lehel Csarnok. Rank B, full model. Work: 5 points. Built: 2002. By: Laszlo Rajk. Style: post-modern, loud.
 
-`Site(1602.65, 2278.62, 286.4)`. Ground at the origin: 105.8 m above sea level. Outline: 209 m along x, 80.8 m along y.
+`Site(1602.65, 2278.62, 286.4)`, ground=105.8 (in front of the main facade). Outline: 209 m along x, 80.8 m along y.
+Metres above sea level: terrain at the origin 105.6. Terrain round the outline: front 105.8, back 105.3, left 105.4, right 105.6, lowest 105.2, highest 105.9.
 Replaces: `w130102072`.
 
 **Must have**
 
-1. strong colours
-2. ship form with masts and decks
-3. clock and arch over the door
+1. two rows of golden yellow balconies
+2. red steel trusses, stairs and masts on the roof, together like a ship
+3. strong colours everywhere
 
 **Looked up**
 
 - 208.9 m: length (OpenStreetMap)
 - 80.8 m: depth (OpenStreetMap)
-- Laser: middle 12.8 m, high parts 19.8 m, top 31.6 m above the ground (575 points)
+- Laser: middle 12.7 m, high parts 19.7 m, top 31.2 m above the ground in front (118.5, 125.5 and 137.0 m above sea level; 575 points)
 
 **Look**
 
@@ -2140,17 +2289,19 @@ Replaces: `w130102072`.
 - For the skater: ramps to the upper car park, steps, steel columns: colourful playground
 - How to build it: take the colours from the pictures
 - State today: open
-- Materials: walls: strong primary colours, brick, steel; roof: grey metal, half barrel
+- Materials: walls: broad golden yellow balcony bands like the decks of a ship, plants on them; red steel girders, railings and stairs; grey-white round columns; dark blue trusses; roof: grey metal, half barrel
 - Colours: yellow balconies `#c9b175` (02); red steel `#d84b49` (02)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Lehel_Csarnok
 
 ### Szent Istvan park, Dunapark house and Pozsonyi ut (`szent_istvan_park`)
 
 Szent István park, Dunapark-ház és a Pozsonyi út. Rank B, full model. Work: 4 points. Built: park 1934-1935; houses 1927-1940. By: Bela Rerrich (park); Bela Hofstatter and Ferenc Domany (Dunapark house 1935-1936, M); Emil Vidor (Palatinus houses 1911, M). Style: modern flats of the 1930s.
 
-`Site(863.53, 2371.52, 291.2)`. Ground at the origin: 104.0 m above sea level. Outline: 50.8 m along x, 28.8 m along y.
+`Site(863.53, 2371.52, 290.7)`, ground=104.3 (in front of the main facade). Outline: 51.2 m along x, 28.7 m along y.
+Metres above sea level: terrain at the origin 103.8. Terrain round the outline: front 104.3, back 102.9, left 103.4, right 103.9, lowest 102.5, highest 104.4.
 Replaces: `r1974696`.
-Places (x, y): park (100.1, -19.5) `r3217143`.
+Places (x, y): park (99.9, -20.3) `r3217143`.
 
 **Must have**
 
@@ -2172,6 +2323,7 @@ Places (x, y): park (100.1, -19.5) `r3217143`.
 - Materials: houses: pale cream, yellow and brown plaster; steel balcony rails
 - Colours: stone plates `#d2cabe` (03)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Szent_Istv%C3%A1n_park_(Budapest)
 
 ## Group 9: Heroes' Square and the west side of City Park
 
@@ -2179,7 +2331,8 @@ Places (x, y): park (100.1, -19.5) `r3217143`.
 
 Hősök tere és a Millenniumi emlékmű. Rank A, seen by every player. Work: 8 points. Built: 1896-1929. By: Albert Schickedanz (architecture), Gyorgy Zala (figures). Style: neo-baroque and neoclassical memorial.
 
-`Site(2873.37, 1929.79, 227.0)`. Ground at the origin: 105.3 m above sea level. Outline: 87.6 m along x, 48.4 m along y.
+`Site(2873.37, 1929.79, 227.0)`, ground=105.4 (in front of the main facade). Outline: 87.6 m along x, 48.4 m along y.
+Metres above sea level: terrain at the origin 105.4. Terrain round the outline: front 105.4, back 105.4, left 105.5, right 105.2, lowest 105.2, highest 105.5.
 Places (x, y): square (-3.9, -53.1) `r6411893`.
 
 **Must have**
@@ -2215,12 +2368,14 @@ Places (x, y): square (-3.9, -53.1) `r6411893`.
 - Materials: column and colonnades: pale grey-yellow limestone and granite; figures: green bronze; square: white-grey and grey-brown stone slabs
 - Colours: limestone `#dbc19d` (01); bronze `#9fb0a5` (01)
 - Photographs: 13 pictures
+- Articles: https://hu.wikipedia.org/wiki/H%C5%91s%C3%B6k_tere , https://hu.wikipedia.org/wiki/Millenniumi_eml%C3%A9km%C5%B1 , https://en.wikipedia.org/wiki/Heroes'_Square_(Budapest) , https://de.wikipedia.org/wiki/Heldenplatz_(Budapest) , https://de.wikipedia.org/wiki/Millenniumsdenkmal
 
 ### Museum of Fine Arts (`museum_fine_arts`)
 
 Szépművészeti Múzeum. Rank A, seen by every player. Work: 6 points. Built: 1900-1906. By: Albert Schickedanz, Fulop Herzog. Style: neoclassical with renaissance wings.
 
-`Site(2734.20, 2032.05, 142.5)`. Ground at the origin: 103.8 m above sea level. Outline: 129.2 m along x, 112.4 m along y.
+`Site(2734.20, 2032.05, 142.5)`, ground=104.6 (in front of the main facade). Outline: 129.2 m along x, 112.4 m along y.
+Metres above sea level: terrain at the origin 104.2. Terrain round the outline: front 104.6, back 104.7, left 104.7, right 105.2, lowest 103.3, highest 105.7.
 Replaces: `w25216718`.
 
 **Must have**
@@ -2252,12 +2407,14 @@ Replaces: `w25216718`.
 - Materials: walls: pale grey-yellow limestone; roof: grey metal and glass, not seen from the street
 - Colours: stone `#8c8886` (01)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Sz%C3%A9pm%C5%B1v%C3%A9szeti_M%C3%BAzeum_(Budapest) , https://en.wikipedia.org/wiki/Museum_of_Fine_Arts_(Budapest) , https://de.wikipedia.org/wiki/Sz%C3%A9pm%C5%B1v%C3%A9szeti_M%C3%BAzeum
 
 ### Mucsarnok, the Hall of Art (`mucsarnok`)
 
 Műcsarnok. Rank B, full model. Work: 5 points. Built: 1895-1896. By: Albert Schickedanz, Fulop Herzog. Style: neo-renaissance brick with a Greek porch.
 
-`Site(2914.20, 1780.24, 314.7)`. Ground at the origin: 103.1 m above sea level. Outline: 51.8 m along x, 110 m along y.
+`Site(2914.20, 1780.24, 315.1)`, ground=105.2 (in front of the main facade). Outline: 51.8 m along x, 110.1 m along y.
+Metres above sea level: terrain at the origin 105.2. Terrain round the outline: front 105.2, back 105.8, left 105.4, right 105.1, lowest 105.1, highest 105.9.
 Replaces: `w25216715`.
 
 **Must have**
@@ -2288,12 +2445,14 @@ Replaces: `w25216715`.
 - Materials: walls: red-brown brick, terracotta ornaments in cream and yellow; gable: gold and coloured mosaic; roof: glass and grey metal
 - Colours: brick `#c59971` (03); columns and gold-coloured trim `#f7ecce` (03)
 - Photographs: 13 pictures
+- Articles: https://hu.wikipedia.org/wiki/M%C5%B1csarnok , https://en.wikipedia.org/wiki/Hall_of_Art,_Budapest , https://de.wikipedia.org/wiki/Kunsthalle_(Budapest)
 
 ### Museum of Ethnography (`ethnography_museum`)
 
 Néprajzi Múzeum. Rank A, seen by every player. Work: 4 points. Built: 2017-2022. By: Marcel Ferencz (Napur Architect). Style: contemporary.
 
-`Site(3102.36, 1515.98, 232.3)`. Ground at the origin: 106.3 m above sea level. Outline: 280.3 m along x, 54 m along y.
+`Site(3102.36, 1515.98, 232.3)`, ground=106.2 (in front of the main facade). Outline: 280.3 m along x, 54 m along y.
+Metres above sea level: terrain at the origin 106.5. Terrain round the outline: front 106.2, back 106.9, left 105.2, right 107.7, lowest 105.1, highest 108.2.
 Replaces: `r13957874`.
 
 **Must have**
@@ -2307,7 +2466,7 @@ Replaces: `r13957874`.
 - 280.3 m: length (OpenStreetMap)
 - 54 m: width (OpenStreetMap)
 - 22 m: height of the two raised ends, as announced in 2018 (press)
-- Laser: middle 3.2 m, high parts 5.3 m, top 5.7 m above the ground (18 points)
+- Laser: middle 3.5 m, high parts 5.0 m, top 6.0 m above the ground in front (109.7, 111.2 and 112.2 m above sea level; 31 points)
 
 **Look**
 
@@ -2320,12 +2479,14 @@ Replaces: `r13957874`.
 - Materials: lattice: white-grey to bronze-grey aluminium; roof: lawn, light concrete steps and paths; walls: clear glass
 - Colours: sheet metal wall `#75716e` (07)
 - Photographs: 11 pictures
+- Articles: https://hu.wikipedia.org/wiki/N%C3%A9prajzi_M%C3%BAzeum_(Budapest) , https://en.wikipedia.org/wiki/Museum_of_Ethnography_(Budapest) , https://de.wikipedia.org/wiki/Ethnografisches_Museum_Budapest
 
 ### House of Music Hungary (`house_of_music`)
 
 Magyar Zene Háza. Rank A, seen by every player. Work: 4 points. Built: 2018-2022. By: Sou Fujimoto. Style: contemporary.
 
-`Site(3279.05, 1692.17, 180.0)`. Ground at the origin: 104.1 m above sea level. Outline: 74 m along x, 76.9 m along y.
+`Site(3279.05, 1692.17, 180.0)`, ground=108.3 (in front of the main facade). Outline: 74 m along x, 76.9 m along y.
+Metres above sea level: terrain at the origin 107.7. Terrain round the outline: front 108.3, back 107.3, left 107.2, right 107.8, lowest 107.0, highest 108.3.
 Replaces: `w759007872`.
 
 **Must have**
@@ -2356,14 +2517,16 @@ Replaces: `w759007872`.
 - Materials: roof edge: light grey, wavy; underside: black and gold metal leaves; walls: clear glass
 - Colours: light wells `#e0ac42` (04)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Magyar_Zene_H%C3%A1za , https://de.wikipedia.org/wiki/Haus_der_Musik_Budapest
 
 ### City Park Ice Rink and lake (`ice_rink`)
 
 Városligeti Műjégpálya. Rank B, full model. Work: 4 points. Built: 1895 (hall); 1926; renewed 2011. By: Imre Francsek. Style: neo-baroque.
 
-`Site(2987.89, 1863.01, 43.3)`. Ground at the origin: 103.3 m above sea level. Outline: 152.4 m along x, 22 m along y.
+`Site(2987.89, 1863.01, 43.9)`, ground=101.5 (in front of the main facade). Outline: 152.3 m along x, 22.7 m along y.
+Metres above sea level: terrain at the origin 103.3. Terrain round the outline: front 101.5, back 104.7, left 104.9, right 105.1, lowest 101.5, highest 105.1.
 Replaces: `w25228492`.
-Places (x, y): ice (1.1, -54.3) `w299440196`.
+Places (x, y): ice (1.7, -54.3) `w299440196`.
 
 **Must have**
 
@@ -2394,12 +2557,14 @@ Places (x, y): ice (1.1, -54.3) `w299440196`.
 - Materials: walls: white to pale grey plaster and stone; domes and roof: dark grey, small gold points
 - Colours: walls `#b8b4a6` (01); metal domes `#969798` (01)
 - Photographs: 13 pictures
+- Articles: https://hu.wikipedia.org/wiki/Korcsolyacsarnok , https://hu.wikipedia.org/wiki/V%C3%A1rosligeti_M%C5%B1j%C3%A9gp%C3%A1lya , https://en.wikipedia.org/wiki/City_Park_Ice_Rink , https://de.wikipedia.org/wiki/Eisbahn_im_Stadtw%C3%A4ldchen
 
 ### Music Fountain and Bodor Well, Margaret Island (`music_fountain`)
 
 Zenélő szökőkút és Bodor-kút. Rank C, small or simple model. Work: 3 points. Built: 1936; renewed 2013. By: not looked up. Style: fountain.
 
-`Site(347.62, 2322.30, 185.1)`. Ground at the origin: 104.6 m above sea level. Outline: 35.8 m along x, 35 m along y.
+`Site(347.62, 2322.30, 185.1)`, ground=102.2 (in front of the main facade). Outline: 35.8 m along x, 35 m along y.
+Metres above sea level: terrain at the origin 102.2. Terrain round the outline: front 102.2, back 102.2, left 102.3, right 102.1, lowest 102.1, highest 102.2.
 Places (x, y): music well (Bodor) (384.7, 1873.8) `w204319255`.
 
 **Must have**
@@ -2423,12 +2588,14 @@ Places (x, y): music well (Bodor) (384.7, 1873.8) `w204319255`.
 - Materials: rim: pale stone
 - Colours: music well: copper dome `#7e917e` (07); music well: marble columns `#b17e64` (07); music well: base `#777f7f` (07)
 - Photographs: 11 pictures
+- Articles: https://hu.wikipedia.org/wiki/Zen%C3%A9l%C5%91_k%C3%BAt_(Margit-sziget) , https://hu.wikipedia.org/wiki/Zen%C3%A9l%C5%91_sz%C3%B6k%C5%91k%C3%BAt_(Margit-sziget)
 
 ### Memorial of the 1956 Revolution (`memorial_1956`)
 
 1956-os emlékmű. Rank C, small or simple model. Work: 2 points. Built: 2006. By: i-ypszilon group. Style: contemporary memorial.
 
-`Site(3134.35, 1520.91, 232.3)`. Ground at the origin: 105.9 m above sea level. Outline: 36.3 m along x, 37 m along y.
+`Site(3134.35, 1520.91, 232.3)`, ground=106.4 (in front of the main facade). Outline: 36.3 m along x, 37 m along y.
+Metres above sea level: terrain at the origin 106.6. Terrain round the outline: front 106.4, back 107.1, left 106.8, right 106.4, lowest 106.4, highest 107.1.
 
 **Must have**
 
@@ -2461,7 +2628,8 @@ Places (x, y): music well (Bodor) (384.7, 1873.8) `w204319255`.
 
 Vajdahunyad vára. Rank A, seen by every player. Work: 14 points. Built: 1896 in wood; 1904-1908 in stone. By: Ignac Alpar. Style: Romanesque, Gothic, renaissance and baroque side by side.
 
-`Site(3198.25, 1926.87, 240.0)`. Ground at the origin: 102.4 m above sea level. Outline: 163.1 m along x, 105.7 m along y.
+`Site(3198.25, 1926.87, 240.0)`, ground=103.9 (in front of the main facade). Outline: 163.1 m along x, 105.7 m along y.
+Metres above sea level: terrain at the origin 107.8. Terrain round the outline: front 103.9, back 106.4, left 100.7, right 108.6, lowest 101.6, highest 110.6.
 Replaces: `r18446911`, `r19016`, `w1070741271`, `w1070741272`, `w1070741274`, `w131749460`, `w1344462344`, `w1344462345`, `w1344462346`, `w1344462348`, `w25221552`, `w496365726`.
 Places (x, y): Gothic palace (-38, -34.4) `w1344462345`; Renaissance house (-3.6, -19.7) `w131749460`; knights' house (-69.1, 16.9) `w496365726`; cloister (-53.6, 25.6) `r19016`; Jak chapel (-39.1, 29.3) `w25221552`; Baroque wing (41.3, 6.6) `r18446911`; Apostles' tower (-20.9, -12.3) `w1070741272`; Nyebojsza tower (-51, -44.7) `w1070741271`; gate tower (-77.6, -1.8) `w1070741274`; blunt tower (-69.7, -22) `w1344462346`; German tower (62.9, -10.2) `w1344462348`; yard building (10.7, -43.2) `w1344462344`.
 
@@ -2478,6 +2646,15 @@ Places (x, y): Gothic palace (-38, -34.4) `w1344462345`; Renaissance house (-3.6
 - 37 m: height of the gate towers (Wikipedia)
 - 50 m: height of the German tower (Wikipedia)
 
+**Estimated**
+
+- 45.7 m: Nyebojsza tower (left), tip of the roof (photograph 01)
+- 31.8 m: its battlements, foot of the roof (photograph 01)
+- 32.2 m: ridge of the Gothic palace (photograph 01)
+- 20.4 m: its eaves (photograph 01)
+- 26.3 m: Apostles' tower, foot of its steep roof (photograph 01)
+- 44.3 m: tip of its needle (photograph 01)
+
 **Look**
 
 - From far: fairy tale castle on an island in the lake: a crowd of different towers with pointed roofs
@@ -2489,12 +2666,14 @@ Places (x, y): Gothic palace (-38, -34.4) `w1344462345`; Renaissance house (-3.6
 - Materials: Gothic and Romanesque parts: grey-yellow rough stone and plaster; baroque wing: yellow plaster, white stone; roofs: red-brown tiles, some patterned; green copper on the baroque part
 - Colours: stone of the Gothic wing `#534d45` (01); roof tiles `#685a56` (01); baroque part, plaster `#9b8b5d` (01); Jak chapel, stone `#636459` (06)
 - Photographs: 14 pictures
+- Articles: https://hu.wikipedia.org/wiki/Vajdahunyad_v%C3%A1ra , https://en.wikipedia.org/wiki/Vajdahunyad_Castle , https://de.wikipedia.org/wiki/Burg_Vajdahunyad
 
 ### Szechenyi Bath (`szechenyi_bath`)
 
 Széchenyi gyógyfürdő. Rank A, seen by every player. Work: 9 points. Built: 1909-1913; pool side 1927. By: Gyozo Czigler, Ede Dvorzsak; Imre Francsek (1927). Style: neo-baroque and neo-renaissance.
 
-`Site(3160.80, 2289.84, 146.8)`. Ground at the origin: 107.2 m above sea level. Outline: 182.7 m along x, 136.6 m along y.
+`Site(3160.80, 2289.84, 146.8)`, ground=107.3 (in front of the main facade). Outline: 182.7 m along x, 136.6 m along y.
+Metres above sea level: terrain at the origin 107.1. Terrain round the outline: front 107.3, back 107.5, left 108.4, right 107.5, lowest 105.9, highest 108.7.
 Replaces: `r19023`.
 
 **Must have**
@@ -2507,7 +2686,7 @@ Replaces: `r19023`.
 
 - 182.7 m: width (OpenStreetMap)
 - 136.7 m: depth (OpenStreetMap)
-- Laser: middle 9.2 m, high parts 11.6 m, top 15.8 m above the ground (48 points)
+- Laser: middle 9.4 m, high parts 11.1 m, top 16.6 m above the ground in front (116.7, 118.4 and 123.9 m above sea level; 46 points)
 
 **Estimated**
 
@@ -2529,12 +2708,14 @@ Replaces: `r19023`.
 - Materials: walls: strong yellow plaster with cream-white stone parts; domes: grey-green copper with gold points; pools: light blue water, white-grey stone rim
 - Colours: plaster `#bbb29d` (03); domes `#797b7c` (03)
 - Photographs: 13 pictures
+- Articles: https://hu.wikipedia.org/wiki/Sz%C3%A9chenyi_gy%C3%B3gyf%C3%BCrd%C5%91 , https://en.wikipedia.org/wiki/Sz%C3%A9chenyi_thermal_bath , https://de.wikipedia.org/wiki/Sz%C3%A9chenyi-Heilbad
 
 ### Budapest Zoo: gate, Elephant House, Great Rock, Palm House (`zoo`)
 
 Fővárosi Állatkert: kapu, Elefántház, Nagyszikla, Pálmaház. Rank B, full model. Work: 7 points. Built: 1909-1912. By: Kornel Neuschloss-Knusli (gate, elephant house); Karoly Kos, Dezso Zrumeczky (animal houses). Style: Art Nouveau with eastern forms.
 
-`Site(2813.94, 2235.62, 118.1)`. Ground at the origin: 106.3 m above sea level. Outline: 57 m along x, 13.4 m along y.
+`Site(2813.94, 2235.62, 118.1)`, ground=106.2 (in front of the main facade). Outline: 57 m along x, 13.4 m along y.
+Metres above sea level: terrain at the origin 106.2. Terrain round the outline: front 106.2, back 106.2, left 106.1, right 106.3, lowest 106.0, highest 106.3.
 Replaces: `r6221648`, `w25225151`, `w25225154`, `w419586780`.
 Places (x, y): elephant house (201.3, -117.1) `w25225154`; great rock (203.2, -11) `w419586780`; palm house (-169.2, 114.6) `w25225151`.
 
@@ -2560,12 +2741,14 @@ Places (x, y): elephant house (201.3, -117.1) `w25225154`; great rock (203.2, -1
 - Materials: gate: grey-white stone and concrete, blue-green tile bands; elephant house: white walls, turquoise tiled domes, hippo and rhino heads in green ceramic; rock: grey concrete
 - Colours: main gate, stone `#99a1a9` (01); main gate, glazed tiles of the roof `#476c84` (01); side walls `#89868d` (01); elephant house, glazed domes `#70bebf` (07)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/A_F%C5%91v%C3%A1rosi_%C3%81llat-_%C3%A9s_N%C3%B6v%C3%A9nykert_Elef%C3%A1nth%C3%A1za , https://hu.wikipedia.org/wiki/A_F%C5%91v%C3%A1rosi_%C3%81llat-_%C3%A9s_N%C3%B6v%C3%A9nykert_Kapu%C3%A9p%C3%BClete , https://hu.wikipedia.org/wiki/A_F%C5%91v%C3%A1rosi_%C3%81llat-_%C3%A9s_N%C3%B6v%C3%A9nykert_Nagyszikl%C3%A1ja , https://hu.wikipedia.org/wiki/A_F%C5%91v%C3%A1rosi_%C3%81llat-_%C3%A9s_N%C3%B6v%C3%A9nykert_P%C3%A1lmah%C3%A1za , https://hu.wikipedia.org/wiki/F%C5%91v%C3%A1rosi_%C3%81llat-_%C3%A9s_N%C3%B6v%C3%A9nykert , https://en.wikipedia.org/wiki/Budapest_Zoo_and_Botanical_Garden , https://de.wikipedia.org/wiki/Zoo_Budapest
 
 ### Geological Institute (`geological_institute`)
 
 Magyar Állami Földtani Intézet. Rank B, full model. Work: 5 points. Built: 1896-1899. By: Odon Lechner. Style: Hungarian Art Nouveau.
 
-`Site(4296.21, 844.75, 48.9)`. Ground at the origin: 114.5 m above sea level. Outline: 52.8 m along x, 65 m along y.
+`Site(4296.21, 844.75, 49.3)`, ground=116.1 (in front of the main facade). Outline: 53.2 m along x, 64.9 m along y.
+Metres above sea level: terrain at the origin 115.2. Terrain round the outline: front 116.1, back 114.4, left 114.8, right 115.5, lowest 114.1, highest 116.1.
 Replaces: `r3444325`.
 
 **Must have**
@@ -2596,6 +2779,7 @@ Replaces: `r3444325`.
 - Materials: walls: pale yellow plaster, red-brown brick bands; roof: light and dark blue Zsolnay tiles
 - Colours: plaster `#ddc89b` (01); roof tiles `#62879d` (01)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Magyar_%C3%81llami_F%C3%B6ldtani_Int%C3%A9zet , https://en.wikipedia.org/wiki/Geological_Museum_of_Budapest , https://de.wikipedia.org/wiki/K%C3%B6niglich_ungarische_Geologische_Anstalt
 
 ## Group 11: South Pest bank
 
@@ -2603,7 +2787,8 @@ Replaces: `r3444325`.
 
 Központi Vásárcsarnok. Rank A, seen by every player. Work: 6 points. Built: 1894-1897. By: Samu Pecz. Style: neo-Gothic brick with iron hall.
 
-`Site(1417.39, -1260.22, 321.9)`. Ground at the origin: 107.7 m above sea level. Outline: 58 m along x, 184.2 m along y.
+`Site(1417.39, -1260.22, 321.5)`, ground=107.4 (in front of the main facade). Outline: 58.1 m along x, 183.9 m along y.
+Metres above sea level: terrain at the origin 105.7. Terrain round the outline: front 107.4, back 103.3, left 105.5, right 105.5, lowest 102.8, highest 107.6.
 Replaces: `w24323859`.
 
 **Must have**
@@ -2636,14 +2821,15 @@ Replaces: `w24323859`.
 - Materials: walls: yellow and red brick in patterns, pale stone; roofs: glazed tiles: green, yellow, orange-brown, dark brown
 - Colours: yellow brick `#fdf3d8` (02); roof tiles, all together `#5d5743` (02)
 - Photographs: 14 pictures
+- Articles: https://hu.wikipedia.org/wiki/K%C3%B6zponti_V%C3%A1s%C3%A1rcsarnok , https://en.wikipedia.org/wiki/Great_Market_Hall , https://de.wikipedia.org/wiki/Gro%C3%9Fe_Markthalle
 
 ### Balna (Whale) (`balna`)
 
 Bálna Budapest. Rank A, seen by every player. Work: 5 points. Built: 1881 (warehouses); 2013. By: Kas Oosterhuis (ONL). Style: brick warehouses joined by a free-form glass body.
 
-`Site(1548.58, -1578.12, 225.4)`. Ground at the origin: 103.7 m above sea level. Outline: 149.6 m along x, 48 m along y.
+`Site(1548.58, -1578.12, 225.4)`, ground=102.0 (in front of the main facade). Outline: 149.6 m along x, 48 m along y.
+Metres above sea level: terrain at the origin 108.1. Terrain round the outline: front 102.0, back 104.5, left 102.8, right 107.0, lowest 101.1, highest 108.6.
 Replaces: `w1214545019`.
-OpenStreetMap has 3 building parts here, the highest 0 m. Their boxes and heights are in the JSON file.
 
 **Must have**
 
@@ -2673,15 +2859,16 @@ OpenStreetMap has 3 building parts here, the highest 0 m. Their boxes and height
 - Materials: skin: white-grey metal and clear glass triangles; halls: yellow and red brick, dark tiles
 - Colours: brick halls `#e1984a` (05); light sheets of the glass body `#82878a` (04)
 - Photographs: 13 pictures
+- Articles: https://hu.wikipedia.org/wiki/B%C3%A1lna_(%C3%A9p%C3%ADtm%C3%A9ny)
 
 ### Main Customs House, Corvinus University (`corvinus`)
 
 Fővámház (Corvinus Egyetem). Rank B, full model. Work: 5 points. Built: 1870-1874. By: Miklos Ybl. Style: neo-renaissance.
 
-`Site(1361.95, -1306.99, 231.2)`. Ground at the origin: 109.9 m above sea level. Outline: 169 m along x, 56.6 m along y.
+`Site(1361.95, -1306.99, 231.2)`, ground=102.6 (in front of the main facade). Outline: 169 m along x, 56.6 m along y.
+Metres above sea level: terrain at the origin 102.2. Terrain round the outline: front 102.6, back 105.3, left 107.3, right 102.4, lowest 101.5, highest 107.6.
 Replaces: `w25043411`.
 Places (x, y): salt house (Sohaz) (143, -14.7) `w87620440`.
-OpenStreetMap has 2 building parts here, the highest 0 m. Their boxes and heights are in the JSON file.
 
 **Must have**
 
@@ -2712,12 +2899,14 @@ OpenStreetMap has 2 building parts here, the highest 0 m. Their boxes and height
 - Materials: walls: grey-yellow limestone, brick fields on the upper floors; roof: low, dark grey
 - Colours: stone `#a28768` (02); roof `#6e5d56` (02)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Budapesti_Corvinus_Egyetem , https://hu.wikipedia.org/wiki/F%C5%91v%C3%A1mh%C3%A1z , https://en.wikipedia.org/wiki/Corvinus_University_of_Budapest , https://de.wikipedia.org/wiki/Corvinus-Universit%C3%A4t_Budapest
 
 ### National Theatre, ship garden and ziggurat (`national_theatre`)
 
 Nemzeti Színház és a Zikkurat. Rank A, seen by every player. Work: 7 points. Built: 2000-2002. By: Maria Siklos. Style: post-modern eclectic.
 
-`Site(2307.30, -3003.10, 329.9)`. Ground at the origin: 103.6 m above sea level. Outline: 49.4 m along x, 88.4 m along y.
+`Site(2307.30, -3003.10, 329.9)`, ground=105.7 (in front of the main facade). Outline: 49.4 m along x, 88.4 m along y.
+Metres above sea level: terrain at the origin 105.1. Terrain round the outline: front 105.7, back 105.0, left 104.7, right 106.0, lowest 104.7, highest 106.1.
 Replaces: `w127065014`, `w543285043`.
 Places (x, y): spiral tower (ziggurat) (69.7, 58.5) `w543285043`; pool with sunken facade (49.4, 35) `w197161967`; ship garden (-11.7, -87.4) `w469353070`.
 
@@ -2732,7 +2921,7 @@ Places (x, y): spiral tower (ziggurat) (69.7, 58.5) `w543285043`; pool with sunk
 - 88.4 m: length (OpenStreetMap)
 - 49.5 m: width (OpenStreetMap)
 - 11.6 m: height of the spiral tower (OpenStreetMap)
-- Laser: middle 26.9 m, high parts 27.5 m, top 27.5 m above the ground (10 points)
+- Laser: middle 24.9 m, high parts 25.5 m, top 25.5 m above the ground in front (130.6, 131.2 and 131.2 m above sea level; 10 points)
 
 **Look**
 
@@ -2745,14 +2934,15 @@ Places (x, y): spiral tower (ziggurat) (69.7, 58.5) `w543285043`; pool with sunk
 - Materials: walls: white and pale grey stone, blue-grey glass; roof: grey metal; ziggurat: yellow-brown rough stone
 - Colours: stone `#fcf3f3` (01)
 - Photographs: 14 pictures
+- Articles: https://hu.wikipedia.org/wiki/Nemzeti_Sz%C3%ADnh%C3%A1z , https://en.wikipedia.org/wiki/National_Theatre_(Budapest) , https://de.wikipedia.org/wiki/Nationaltheater_(Budapest)
 
 ### Mupa, Palace of Arts (`mupa`)
 
 Müpa Budapest. Rank B, full model. Work: 3 points. Built: 2002-2005. By: Gabor Zoboki (Zoboki, Demeter and partners). Style: contemporary.
 
-`Site(2368.50, -3152.04, 177.3)`. Ground at the origin: 103.6 m above sea level. Outline: 166.9 m along x, 83.1 m along y.
+`Site(2368.50, -3152.04, 177.3)`, ground=106.9 (in front of the main facade). Outline: 166.9 m along x, 83.1 m along y.
+Metres above sea level: terrain at the origin 106.2. Terrain round the outline: front 106.9, back 105.3, left 107.8, right 105.3, lowest 105.0, highest 108.2.
 Replaces: `w35779030`.
-OpenStreetMap has 9 building parts here, the highest 0 m. Their boxes and heights are in the JSON file.
 
 **Must have**
 
@@ -2764,7 +2954,7 @@ OpenStreetMap has 9 building parts here, the highest 0 m. Their boxes and height
 
 - 83.9 m: width (OpenStreetMap)
 - 165.2 m: length (OpenStreetMap)
-- Laser: middle 31.1 m, high parts 38.0 m, top 49.3 m above the ground (203 points)
+- Laser: middle 27.9 m, high parts 34.5 m, top 46.1 m above the ground in front (134.8, 141.4 and 153.0 m above sea level; 202 points)
 
 **Look**
 
@@ -2777,12 +2967,14 @@ OpenStreetMap has 9 building parts here, the highest 0 m. Their boxes and height
 - Materials: walls: pale yellow-brown stone strips; front: glass with slim light columns
 - Colours: stone `#cccfd5` (03)
 - Photographs: 10 pictures
+- Articles: https://hu.wikipedia.org/wiki/M%C3%BCpa , https://en.wikipedia.org/wiki/M%C3%BCpa_Budapest , https://de.wikipedia.org/wiki/M%C3%BCpa_Budapest
 
 ### National Athletics Centre (`athletics_centre`)
 
 Nemzeti Atlétikai Központ. Rank B, full model. Work: 3 points. Built: 2020-2023. By: Marcel Ferencz (Napur Architect). Style: contemporary.
 
-`Site(2229.84, -3871.47, 90.0)`. Ground at the origin: 97.5 m above sea level. Outline: 269.6 m along x, 213.9 m along y.
+`Site(2229.84, -3871.47, 90.0)`, ground=105.2 (in front of the main facade). Outline: 269.6 m along x, 213.9 m along y.
+Metres above sea level: terrain at the origin 99.7. Terrain round the outline: front 105.2, back 98.1, left 101.4, right 99.6, lowest 97.4, highest 105.5.
 Replaces: `r17534030`.
 
 **Must have**
@@ -2796,7 +2988,6 @@ Replaces: `r17534030`.
 - 269.6 m: length (OpenStreetMap)
 - 213.9 m: width (OpenStreetMap)
 - 25000 m: area of the roof in square metres (Wikipedia)
-- Laser: middle 3.4 m, high parts 7.3 m, top 9.0 m above the ground (14 points)
 
 **Look**
 
@@ -2807,14 +2998,16 @@ Replaces: `r17534030`.
 - How to build it: turned profile, very cheap for the size
 - State today: open; upper stands taken down after 2023 so that people can walk round on the ring
 - Materials: roof: white membrane and steel; base: light concrete, brown lattice
-- Colours: steel `#5a5d64` (04)
+- Colours: steel `#787f87` (04)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Nemzeti_Atl%C3%A9tikai_K%C3%B6zpont , https://en.wikipedia.org/wiki/National_Athletics_Centre_(Budapest) , https://de.wikipedia.org/wiki/Nemzeti_Atl%C3%A9tikai_K%C3%B6zpont
 
 ### MOL Campus tower (`mol_campus`)
 
 MOL Campus. Rank A, seen by every player. Work: 4 points. Built: 2018-2022. By: Foster + Partners, Finta Studio. Style: contemporary high-rise.
 
-`Site(1501.39, -3357.21, 180.0)`. Ground at the origin: 105.3 m above sea level. Outline: 137 m along x, 52.3 m along y.
+`Site(1501.39, -3357.21, 180.0)`, ground=105.5 (in front of the main facade). Outline: 137 m along x, 52.3 m along y.
+Metres above sea level: terrain at the origin 106.0. Terrain round the outline: front 105.5, back 106.8, left 106.4, right 106.4, lowest 105.4, highest 107.2.
 Replaces: `w743811204`.
 OpenStreetMap has 2 building parts here, the highest 105 m. Their boxes and heights are in the JSON file.
 
@@ -2842,12 +3035,14 @@ OpenStreetMap has 2 building parts here, the highest 105 m. Their boxes and heig
 - Materials: glass: grey-blue; edges: white metal bands
 - Colours: glass `#62768e` (01)
 - Photographs: 13 pictures
+- Articles: https://hu.wikipedia.org/wiki/Mol_Campus , https://en.wikipedia.org/wiki/MOL_Campus
 
 ### Semmelweis University tower (`sote_tower`)
 
 Nagyvárad téri Elméleti Tömb. Rank C, small or simple model. Work: 2 points. Built: 1967-1978. By: Laszlo Wagner. Style: modern high-rise.
 
-`Site(3869.35, -2057.16, 29.0)`. Ground at the origin: 113.6 m above sea level. Outline: 71 m along x, 167.8 m along y.
+`Site(3869.35, -2057.16, 29.0)`, ground=113.3 (in front of the main facade). Outline: 71 m along x, 167.8 m along y.
+Metres above sea level: terrain at the origin 112.7. Terrain round the outline: front 113.3, back 113.5, left 113.5, right 113.1, lowest 112.2, highest 113.7.
 Replaces: `w681986337`.
 OpenStreetMap has 4 building parts here, the highest 88 m. Their boxes and heights are in the JSON file.
 
@@ -2871,6 +3066,7 @@ OpenStreetMap has 4 building parts here, the highest 88 m. Their boxes and heigh
 - Materials: walls: white-grey concrete bands and glass
 - Colours: light bands `#a4bfcd` (01); long side `#636a6e` (01)
 - Photographs: 9 pictures
+- Articles: https://hu.wikipedia.org/wiki/Nagyv%C3%A1rad_t%C3%A9ri_Elm%C3%A9leti_T%C3%B6mb
 
 ## Group 12: Keleti, stadiums and Kobanya
 
@@ -2878,7 +3074,8 @@ OpenStreetMap has 4 building parts here, the highest 88 m. Their boxes and heigh
 
 Keleti pályaudvar. Rank A, seen by every player. Work: 8 points. Built: 1881-1884. By: Gyula Rochlitz, Janos Feketehazy (iron hall). Style: eclectic, triumphal arch with iron and glass.
 
-`Site(3295.55, 286.23, 270.2)`. Ground at the origin: 110.6 m above sea level. Outline: 103.4 m along x, 185.4 m along y.
+`Site(3295.55, 286.23, 270.2)`, ground=108.6 (in front of the main facade). Outline: 103.4 m along x, 185.4 m along y.
+Metres above sea level: terrain at the origin 110.7. Terrain round the outline: front 108.6, back 110.5, left 109.8, right 109.5, lowest 108.4, highest 110.6.
 Replaces: `r9906133`.
 OpenStreetMap has 12 building parts here, the highest 31.4 m. Their boxes and heights are in the JSON file.
 
@@ -2907,15 +3104,17 @@ OpenStreetMap has 12 building parts here, the highest 31.4 m. Their boxes and he
 - For the skater: sunken plaza with wide stairs, ramps, handrails and low walls: the best spot in the east; smooth platforms inside
 - How to build it: front detailed; hall as an open shell like Nyugati
 - State today: open; square with sunken plaza since 2014
-- Materials: walls: pale yellow-grey stone and plaster; hall: grey-green iron and glass
+- Materials: walls: middle part of pale grey stone; the wings beside it of yellow plaster with pale stone frames; hall: grey-green iron and glass
 - Colours: stone of the middle `#bbbabe` (01); yellow plaster of the wings `#cbc19f` (01)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Keleti_p%C3%A1lyaudvar , https://en.wikipedia.org/wiki/Budapest_Keleti_station , https://de.wikipedia.org/wiki/Bahnhof_Budapest-Keleti
 
 ### Puskas Arena (`puskas_arena`)
 
 Puskás Aréna. Rank A, seen by every player. Work: 5 points. Built: 2017-2019. By: Gyorgy Skardelli. Style: contemporary, with the shape of the old People's Stadium of 1953.
 
-`Site(4347.83, 575.19, 103.0)`. Ground at the origin: 111.9 m above sea level. Outline: 315.9 m along x, 259.3 m along y.
+`Site(4347.83, 575.19, 103.0)`, ground=112.3 (in front of the main facade). Outline: 315.9 m along x, 259.3 m along y.
+Metres above sea level: terrain at the origin 112.2. Terrain round the outline: front 112.3, back 112.7, left 112.0, right 113.7, lowest 111.7, highest 113.9.
 Replaces: `r10981440`, `r8766354`.
 Places (x, y): site (-0.2, -7.9) `w745959507`; inner building (1.3, 3) `r10981440`; pitch (-2.2, -2) `w724410714`.
 
@@ -2943,12 +3142,14 @@ Places (x, y): site (-0.2, -7.9) `w745959507`; inner building (1.3, 3) `r1098144
 - Materials: towers: light grey concrete; skin: silver-grey metal net; roof: light grey, open in the middle; red seats inside
 - Colours: outer skin `#848276` (02)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Pusk%C3%A1s_Ar%C3%A9na , https://en.wikipedia.org/wiki/Pusk%C3%A1s_Ar%C3%A9na , https://de.wikipedia.org/wiki/Pusk%C3%A1s_Ar%C3%A9na
 
 ### Papp Laszlo Budapest Sports Arena (`papp_laszlo_arena`)
 
 Papp László Budapest Sportaréna. Rank B, full model. Work: 3 points. Built: 2001-2003. By: KOZTI. Style: contemporary.
 
-`Site(4911.02, 457.28, 192.3)`. Ground at the origin: 113.0 m above sea level. Outline: 171 m along x, 123.6 m along y.
+`Site(4911.02, 457.28, 192.3)`, ground=113.2 (in front of the main facade). Outline: 171 m along x, 123.6 m along y.
+Metres above sea level: terrain at the origin 112.4. Terrain round the outline: front 113.2, back 112.4, left 113.3, right 113.1, lowest 112.2, highest 113.3.
 Replaces: `w25266203`.
 
 **Must have**
@@ -2976,12 +3177,14 @@ Replaces: `w25266203`.
 - Materials: skin: silver steel sheets; terrace: light concrete slabs
 - Colours: steel skin `#e3ded5` (02)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Papp_L%C3%A1szl%C3%B3_Budapest_Sportar%C3%A9na , https://en.wikipedia.org/wiki/L%C3%A1szl%C3%B3_Papp_Budapest_Sports_Arena , https://de.wikipedia.org/wiki/Papp_L%C3%A1szl%C3%B3_Budapest_Sportar%C3%A9na
 
 ### Groupama Arena (`groupama_arena`)
 
 Groupama Aréna. Rank B, full model. Work: 4 points. Built: 2013-2014. By: Agnes Streit, Szabolcs Kormos. Style: contemporary.
 
-`Site(4146.94, -2499.38, 28.6)`. Ground at the origin: 115.8 m above sea level. Outline: 160.6 m along x, 191.4 m along y.
+`Site(4146.94, -2499.38, 28.6)`, ground=115.3 (in front of the main facade). Outline: 160.6 m along x, 191.4 m along y.
+Metres above sea level: terrain at the origin 115.8. Terrain round the outline: front 115.3, back 115.6, left 115.6, right 115.8, lowest 115.3, highest 116.0.
 Replaces: `r3346783`.
 
 **Must have**
@@ -2994,7 +3197,7 @@ Replaces: `r3346783`.
 - 160.6 m: width (OpenStreetMap)
 - 191.5 m: length (OpenStreetMap)
 - 16 m: wing span of the eagle in front; it is 8 m tall (Wikipedia)
-- Laser: middle 28.9 m, high parts 30.0 m, top 30.7 m above the ground (785 points)
+- Laser: middle 29.4 m, high parts 30.5 m, top 31.1 m above the ground in front (144.7, 145.8 and 146.4 m above sea level; 785 points)
 
 **Look**
 
@@ -3007,12 +3210,14 @@ Replaces: `r3346783`.
 - Materials: skin: silver-grey metal in horizontal bands; eagle: bright stainless steel in feather-like sheets on a dark ball
 - Colours: metal mesh `#747277` (02)
 - Photographs: 11 pictures
+- Articles: https://hu.wikipedia.org/wiki/Groupama_Ar%C3%A9na , https://en.wikipedia.org/wiki/Ferencv%C3%A1ros_Stadion , https://de.wikipedia.org/wiki/Groupama_Ar%C3%A9na
 
 ### St Elizabeth Church, Rozsak tere (`st_elizabeth_church`)
 
 Árpád-házi Szent Erzsébet-templom, Rózsák tere. Rank C, small or simple model. Work: 5 points. Built: 1895-1901. By: Imre Steindl. Style: neo-Gothic brick.
 
-`Site(2719.21, 357.66, 329.5)`. Ground at the origin: 105.1 m above sea level. Outline: 40 m along x, 66.4 m along y.
+`Site(2719.21, 357.66, 328.0)`, ground=105.2 (in front of the main facade). Outline: 40 m along x, 66.8 m along y.
+Metres above sea level: terrain at the origin 105.2. Terrain round the outline: front 105.2, back 105.3, left 105.3, right 105.3, lowest 105.1, highest 105.3.
 Replaces: `w25277227`.
 
 **Must have**
@@ -3025,7 +3230,7 @@ Replaces: `w25277227`.
 - 66.4 m: length (OpenStreetMap)
 - 39.9 m: width (OpenStreetMap)
 - 76 m: height of the towers according to a city magazine. Photographs 01 to 03 give only about 60 to 65 m with the front width of the map (28 m). Compare the proportions with photograph 04 before you decide (press)
-- Laser: middle 21.3 m, high parts 29.3 m, top 41.0 m above the ground (35 points)
+- Laser: middle 21.2 m, high parts 29.2 m, top 40.8 m above the ground in front (126.4, 134.4 and 146.0 m above sea level; 35 points)
 
 **Look**
 
@@ -3038,12 +3243,14 @@ Replaces: `w25277227`.
 - Materials: walls: yellow-brown and red brick, pale stone; roof: glazed tiles in patterns
 - Colours: brick `#826956` (02)
 - Photographs: 10 pictures
+- Articles: https://hu.wikipedia.org/wiki/R%C3%B3zs%C3%A1k_tere , https://hu.wikipedia.org/wiki/R%C3%B3zs%C3%A1k_tere_(Budapest)
 
 ### St Ladislaus Church, Kobanya (`kobanya_church`)
 
 Kőbányai Szent László-templom. Rank C, small or simple model. Work: 6 points. Built: 1894-1899. By: Odon Lechner. Style: Hungarian Art Nouveau and neo-Gothic.
 
-`Site(6915.85, -1194.02, 154.0)`. Ground at the origin: 121.1 m above sea level. Outline: 30.9 m along x, 64.3 m along y.
+`Site(6915.85, -1194.02, 151.5)`, ground=121.9 (in front of the main facade). Outline: 30.6 m along x, 64.6 m along y.
+Metres above sea level: terrain at the origin 121.1. Terrain round the outline: front 121.9, back 120.7, left 120.9, right 121.3, lowest 120.7, highest 121.9.
 Replaces: `w1009647917`.
 OpenStreetMap has 3 building parts here, the highest 83 m. Their boxes and heights are in the JSON file.
 
@@ -3066,15 +3273,17 @@ OpenStreetMap has 3 building parts here, the highest 83 m. Their boxes and heigh
 - For the skater: church square with steps
 - How to build it: tower first
 - State today: church, being restored in steps
-- Materials: walls: yellow-white brick and pale stone; roofs: Zsolnay tiles, mainly green, yellow, brown
+- Materials: walls: orange-red to yellow-brown brick with broad edges and frames of pale stone; roofs: Zsolnay tiles, mainly green, yellow, brown
 - Colours: brick `#ac8a6e` (03); roof tiles, all together `#876d39` (03)
 - Photographs: 11 pictures
+- Articles: https://hu.wikipedia.org/wiki/Szent_L%C3%A1szl%C3%B3-templom_(K%C5%91b%C3%A1nya)
 
 ### Kobanya (Dreher) Brewery (`kobanya_brewery`)
 
 Kőbányai (Dreher) sörgyár. Rank C, small or simple model. Work: 3 points. Built: from 1854; main buildings 1860-1910. By: several; stables by Frigyes Feszl. Style: industrial brick.
 
-`Site(7726.79, -714.13, 17.0)`. Ground at the origin: 129.4 m above sea level. Outline: 159.4 m along x, 94.4 m along y.
+`Site(7726.79, -714.13, 17.0)`, ground=129.1 (in front of the main facade). Outline: 159.4 m along x, 94.4 m along y.
+Metres above sea level: terrain at the origin 129.4. Terrain round the outline: front 129.1, back 129.8, left 129.7, right 124.6, lowest 123.0, highest 130.1.
 Places (x, y): Dreher site (-349.6, 203.7) `r5424345`.
 
 **Must have**
@@ -3086,7 +3295,7 @@ Places (x, y): Dreher site (-349.6, 203.7) `r5424345`.
 **Looked up**
 
 - 168.1 m: length of the old brewery block (OpenStreetMap)
-- Laser: middle 6.0 m, high parts 7.6 m, top 14.5 m above the ground (201 points)
+- Laser: middle 6.3 m, high parts 7.4 m, top 14.2 m above the ground in front (135.4, 136.5 and 143.3 m above sea level; 202 points)
 
 **Look**
 
@@ -3099,6 +3308,7 @@ Places (x, y): Dreher site (-349.6, 203.7) `r5424345`.
 - Materials: walls: grey-yellow limestone, red-brown brick; roofs: rusty metal and tiles
 - Colours: plaster `#908c75` (04)
 - Photographs: 10 pictures
+- Articles: https://hu.wikipedia.org/wiki/Dreher_Antal_Serf%C5%91zd%C3%A9i_Rt. , https://hu.wikipedia.org/wiki/Dreher_S%C3%B6rgy%C3%A1rak_Zrt. , https://en.wikipedia.org/wiki/Dreher_Breweries , https://de.wikipedia.org/wiki/Dreher_(Bier)
 
 ## Group 13: Applied Arts, Technical University and west Buda
 
@@ -3106,7 +3316,8 @@ Places (x, y): Dreher site (-349.6, 203.7) `r5424345`.
 
 Iparművészeti Múzeum. Rank A, seen by every player. Work: 7 points. Built: 1893-1896. By: Odon Lechner, Gyula Partos. Style: Hungarian Art Nouveau with Indian and Persian forms.
 
-`Site(2101.05, -1324.84, 36.1)`. Ground at the origin: 103.9 m above sea level. Outline: 113.4 m along x, 88.8 m along y.
+`Site(2101.05, -1324.84, 36.1)`, ground=103.5 (in front of the main facade). Outline: 113.4 m along x, 88.8 m along y.
+Metres above sea level: terrain at the origin 103.6. Terrain round the outline: front 103.5, back 103.6, left 103.7, right 103.5, lowest 103.4, highest 103.7.
 Replaces: `w240902171`.
 
 **Must have**
@@ -3119,7 +3330,7 @@ Replaces: `w240902171`.
 
 - 95.5 m: front to Ulloi ut (OpenStreetMap)
 - 98.7 m: depth (OpenStreetMap)
-- Laser: middle 26.4 m, high parts 27.6 m, top 27.7 m above the ground (13 points)
+- Laser: middle 26.9 m, high parts 28.1 m, top 28.2 m above the ground in front (130.4, 131.6 and 131.7 m above sea level; 13 points)
 
 **Look**
 
@@ -3132,14 +3343,15 @@ Replaces: `w240902171`.
 - Materials: walls: light brick and yellow-brown stone, darkened by soot; roofs: Zsolnay tiles: green with yellow, orange and white lines; entrance: bright yellow and white glazed ceramic
 - Colours: roof tiles, main colour `#4a7265` (05); cream wall tiles `#7d7b70` (05); dark stone frames `#28292b` (05)
 - Photographs: 14 pictures
+- Articles: https://hu.wikipedia.org/wiki/Iparm%C5%B1v%C3%A9szeti_M%C3%BAzeum , https://en.wikipedia.org/wiki/Museum_of_Applied_Arts_(Budapest) , https://de.wikipedia.org/wiki/Ungarisches_Museum_f%C3%BCr_Kunstgewerbe
 
 ### Budapest University of Technology, main building (`bme_main`)
 
 a Műegyetem K épülete. Rank B, full model. Work: 6 points. Built: 1905-1909. By: Alajos Hauszmann; library Samu Pecz. Style: neo-baroque and eclectic.
 
-`Site(1144.87, -1836.51, 52.2)`. Ground at the origin: 105.4 m above sea level. Outline: 200.4 m along x, 113.6 m along y.
+`Site(1144.87, -1836.51, 52.2)`, ground=104.9 (in front of the main facade). Outline: 200.4 m along x, 113.6 m along y.
+Metres above sea level: terrain at the origin 104.7. Terrain round the outline: front 104.9, back 104.6, left 104.0, right 107.4, lowest 103.5, highest 108.2.
 Replaces: `w24727135`.
-OpenStreetMap has 7 building parts here, the highest 0 m. Their boxes and heights are in the JSON file.
 
 **Must have**
 
@@ -3151,7 +3363,7 @@ OpenStreetMap has 7 building parts here, the highest 0 m. Their boxes and height
 
 - 200.4 m: length of the river front (OpenStreetMap)
 - 113.6 m: depth (OpenStreetMap)
-- Laser: middle 24.2 m, high parts 29.5 m, top 34.8 m above the ground (279 points)
+- Laser: middle 25.1 m, high parts 29.9 m, top 35.1 m above the ground in front (130.0, 134.8 and 140.0 m above sea level; 281 points)
 
 **Estimated**
 
@@ -3172,20 +3384,23 @@ OpenStreetMap has 7 building parts here, the highest 0 m. Their boxes and height
 - Materials: middle part: white-grey limestone; wings: brown brick with stone frames; roofs: red tiles, the towers with green points
 - Colours: stone `#8d9093` (02); roof tiles `#583e4c` (02); brick of the wings `#3d3637` (02)
 - Photographs: 14 pictures
+- Articles: https://hu.wikipedia.org/wiki/Budapesti_M%C5%B1szaki_%C3%A9s_Gazdas%C3%A1gtudom%C3%A1nyi_Egyetem , https://en.wikipedia.org/wiki/Budapest_University_of_Technology_and_Economics , https://de.wikipedia.org/wiki/Technische_und_Wirtschaftswissenschaftliche_Universit%C3%A4t_Budapest
 
 ### Kelenfold Power Station (`kelenfold_power_station`)
 
 Kelenföldi Erőmű. Rank B, full model. Work: 5 points. Built: 1912-1934. By: Kalman Reichl, Virgil Borbiro. Style: industrial modern, brick.
 
-`Site(1230.92, -3976.02, 103.3)`. Ground at the origin: 104.6 m above sea level. Outline: 174.6 m along x, 155.9 m along y.
+`Site(1230.92, -3976.02, 103.3)`, ground=103.7 (in front of the main facade). Outline: 174.6 m along x, 155.9 m along y.
+Metres above sea level: terrain at the origin 104.2. Terrain round the outline: front 103.7, back 104.5, left 104.2, right 104.3, lowest 101.7, highest 104.6.
 Replaces: `n4555913928`, `n4555913929`, `n4555913930`, `n4555913931`, `w459864181`, `w459864182`, `w510463639`.
 Places (x, y): turbine hall, boiler house and switch house (-14, -6.6) `w459864182`; north hall (28.8, 38.2) `w459864181`; head office (-119.3, 63.8) `w459864172`; water intake (-5.2, -119.5) `w203252193`; chimney 1 (4.3, 19.6) `n4555913928`; chimney 2 (4.2, 32.4) `n4555913929`; chimney 3 (4, 43.8) `n4555913930`; chimney 4 (4, 52.7) `n4555913931`; chimney 45 m (137.5, 39.2) `w510463639`.
 
 **Must have**
 
 1. twin gables with tall window strips
-2. four thin chimneys in a row
-3. glass ceiling of the control room if rooms are built
+2. long yellow hall beside them with four thin chimneys in a row
+3. one high red and white chimney
+4. glass ceiling of the control room if rooms are built
 
 **Looked up**
 
@@ -3209,15 +3424,16 @@ Places (x, y): turbine hall, boiler house and switch house (-14, -6.6) `w4598641
 - Materials: old halls: dark red-brown brick, grey concrete frames; newer hall: yellow brick; chimneys: grey metal
 - Colours: brick `#735341` (02); plaster frames `#92887a` (02)
 - Photographs: 14 pictures
+- Articles: https://hu.wikipedia.org/wiki/Kelenf%C3%B6ldi_Er%C5%91m%C5%B1
 
 ### Szell Kalman ter and Szellkapu park (`szell_kalman_ter`)
 
 Széll Kálmán tér és Széllkapu park. Rank C, small or simple model. Work: 4 points. Built: square rebuilt 2015-2016. By: not looked up. Style: contemporary square.
 
-`Site(-1148.06, 1015.02, 234.9)`. Ground at the origin: 121.0 m above sea level. Outline: 31.1 m along x, 35.7 m along y.
+`Site(-1148.06, 1015.02, 234.9)`, ground=122.1 (in front of the main facade). Outline: 31.1 m along x, 35.7 m along y.
+Metres above sea level: terrain at the origin 121.8. Terrain round the outline: front 122.1, back 121.7, left 121.8, right 122.0, lowest 121.5, highest 122.2.
 Replaces: `w487173839`, `w532777789`, `w532777790`, `w595413636`, `w595413637`, `w595413638`, `w595413639`.
 Places (x, y): square (-49.7, -44) `r15999610`; clock house (-0.2, -1.2) `w1578375707`; former post palace (11.1, -123.9) `r2891166`; tower of the post palace (35.9, -94.8) `w532777781`; Millenaris park (-405.2, 266.6) `w315314215`.
-OpenStreetMap has 1 building parts here, the highest 0 m. Their boxes and heights are in the JSON file.
 
 **Must have**
 
@@ -3241,12 +3457,14 @@ OpenStreetMap has 1 building parts here, the highest 0 m. Their boxes and height
 - Materials: metro hall: bare grey concrete ribs, glass; post palace: red-brown brick and stone; ground: light grey slabs
 - Colours: post palace: brick `#4b433a` (05); post palace: plaster `#aa9f93` (05); station: folded concrete roof `#6e6859` (08)
 - Photographs: 15 pictures
+- Articles: https://hu.wikipedia.org/wiki/Millen%C3%A1ris_Park , https://hu.wikipedia.org/wiki/Sz%C3%A9ll_K%C3%A1lm%C3%A1n_t%C3%A9r , https://en.wikipedia.org/wiki/Millen%C3%A1ris_(park) , https://en.wikipedia.org/wiki/Sz%C3%A9ll_K%C3%A1lm%C3%A1n_t%C3%A9r , https://de.wikipedia.org/wiki/Sz%C3%A9ll_K%C3%A1lm%C3%A1n_t%C3%A9r
 
 ### Deli Railway Station (`deli_station`)
 
 Déli pályaudvar. Rank B, full model. Work: 3 points. Built: 1861; present hall 1970-1977. By: Gyorgy Kovari. Style: late modern.
 
-`Site(-1155.88, 215.34, 2.0)`. Ground at the origin: 130.5 m above sea level. Outline: 91.7 m along x, 140.6 m along y.
+`Site(-1155.88, 215.34, 2.0)`, ground=126.4 (in front of the main facade). Outline: 91.7 m along x, 140.6 m along y.
+Metres above sea level: terrain at the origin 128.2. Terrain round the outline: front 126.4, back 128.3, left 126.9, right 127.8, lowest 126.2, highest 130.6.
 Replaces: `w706621044`.
 
 **Must have**
@@ -3274,18 +3492,21 @@ Replaces: `w706621044`.
 - Materials: hall: dark glass, white metal roof edge; platforms: grey concrete, asphalt
 - Colours: dark glass `#131717` (01); white bands `#74848c` (01); yellow masts `#c2b761` (01)
 - Photographs: 7 pictures
+- Articles: https://hu.wikipedia.org/wiki/D%C3%A9li_p%C3%A1lyaudvar_(Budapest) , https://en.wikipedia.org/wiki/Budapest_D%C3%A9li_station , https://de.wikipedia.org/wiki/Bahnhof_Budapest-D%C3%A9li
 
 ### Ludovika Academy (`ludovika`)
 
 Ludovika. Rank C, small or simple model. Work: 3 points. Built: 1830-1836. By: Mihaly Pollack. Style: neoclassical.
 
-`Site(3433.59, -1781.58, 261.9)`. Ground at the origin: 108.8 m above sea level. Outline: 104.2 m along x, 79.4 m along y.
+`Site(3433.59, -1781.58, 261.9)`, ground=108.7 (in front of the main facade). Outline: 104.2 m along x, 79.4 m along y.
+Metres above sea level: terrain at the origin 108.5. Terrain round the outline: front 108.7, back 108.5, left 108.4, right 109.1, lowest 108.2, highest 109.4.
 Replaces: `r2897635`.
 Places (x, y): wing (108.6, 6) `r8051404`; natural history museum (-78.7, -2.6) `w355536267`.
 
 **Must have**
 
-1. portico of columns over an arched ground floor
+1. shallow middle part with five tall arched windows between flat pilasters, a broad gable with a relief and three arched doors
+2. long cream wings of three storeys under a red tiled roof
 
 **Looked up**
 
@@ -3300,21 +3521,23 @@ Places (x, y): wing (108.6, 6) `r8051404`; natural history museum (-78.7, -2.6) 
 
 **Look**
 
-- From far: long yellow building with a columned middle in Orczy park
-- From the street: arches with columns over them, garden with pond
+- From far: long cream-white palace with a red tiled roof and a gable in the middle, at the end of a park road in Orczy park
+- From the street: three arched doors, above them five tall arched windows between flat pilasters, round windows, a gable with relief; garden with pond
 - At night: front lit
 - For the skater: Orczy park: smooth paths, a small lake, sports fields; forecourt with stairs
 - How to build it: easy
 - State today: university of public service; the park has new sports places
-- Materials: walls: yellow plaster, white columns; roof: red-brown tiles and metal
+- Materials: walls: cream-white plaster, red-brown wooden windows; roof: red tiles
 - Colours: plaster `#898885` (03)
 - Photographs: 9 pictures
+- Articles: https://hu.wikipedia.org/wiki/Magyar_Kir%C3%A1lyi_Honv%C3%A9d_Ludovika_Akad%C3%A9mia , https://en.wikipedia.org/wiki/Ludovica_Academy , https://de.wikipedia.org/wiki/Ludovika-Akademie
 
 ### Varosmajor Church (`varosmajor_church`)
 
 Városmajori Jézus Szíve-templom. Rank C, small or simple model. Work: 3 points. Built: 1932-1933; bell tower 1936; small church 1923-1925. By: Aladar Arkay, Bertalan Arkay. Style: modern, first modern church of the city.
 
-`Site(-1437.33, 908.40, 142.4)`. Ground at the origin: 125.7 m above sea level. Outline: 23.2 m along x, 44.6 m along y.
+`Site(-1437.33, 908.40, 142.4)`, ground=124.5 (in front of the main facade). Outline: 23.2 m along x, 44.6 m along y.
+Metres above sea level: terrain at the origin 125.7. Terrain round the outline: front 124.5, back 127.4, left 126.7, right 124.9, lowest 124.2, highest 128.0.
 Replaces: `w250716920`, `w250716921`, `w375364524`, `w464999554`, `w471044188`, `w692356205`, `w730313069`.
 Places (x, y): bell tower (-28.6, -17.2) `w375364524`; arcade to the tower (-18.4, -15) `w464999554`; arcade to the small church (20.6, -15.4) `w471044188`; small church (1925) (35.7, -23.7) `w250716921`.
 
@@ -3328,7 +3551,7 @@ Places (x, y): bell tower (-28.6, -17.2) `w375364524`; arcade to the tower (-18.
 
 - 18 m: height of the church (OpenStreetMap)
 - 55 m: height of the bell tower (OpenStreetMap)
-- Laser: middle 13.4 m, high parts 13.8 m, top 17.2 m above the ground (74 points)
+- Laser: middle 14.4 m, high parts 14.6 m, top 18.2 m above the ground in front (138.9, 139.1 and 142.7 m above sea level; 74 points)
 
 **Look**
 
@@ -3341,12 +3564,14 @@ Places (x, y): bell tower (-28.6, -17.2) `w375364524`; arcade to the tower (-18.
 - Materials: walls: light grey-beige stone slabs and concrete; small church: grey stone, red-orange tiles
 - Colours: stone `#dbd2cd` (01); lower walls `#d7cac4` (01)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/V%C3%A1rosmajori_J%C3%A9zus_Sz%C3%ADve-pl%C3%A9b%C3%A1niatemplom
 
 ### Round Hotel (Hotel Budapest) (`korszallo`)
 
 Körszálló (Hotel Budapest). Rank C, small or simple model. Work: 2 points. Built: 1967. By: Gyorgy Szrogh. Style: modern.
 
-`Site(-2021.53, 1357.67, 108.4)`. Ground at the origin: 138.9 m above sea level. Outline: 65.6 m along x, 74.5 m along y.
+`Site(-2021.53, 1357.67, 108.4)`, ground=141.1 (in front of the main facade). Outline: 65.6 m along x, 74.5 m along y.
+Metres above sea level: terrain at the origin 140.1. Terrain round the outline: front 141.1, back 138.2, left 134.9, right 144.7, lowest 134.7, highest 144.6.
 Replaces: `w166221494`, `w415556517`.
 
 **Must have**
@@ -3369,12 +3594,14 @@ Replaces: `w166221494`, `w415556517`.
 - Materials: walls: white concrete rings, dark windows
 - Colours: concrete bands `#949c9e` (01); wooden bands of the base `#877a68` (01)
 - Photographs: 8 pictures
+- Articles: https://hu.wikipedia.org/wiki/K%C3%B6rsz%C3%A1ll%C3%B3
 
 ### Tomb of Gul Baba (`gul_baba`)
 
 Gül Baba türbéje. Rank C, small or simple model. Work: 2 points. Built: 1543-1548; surroundings renewed 2018. By: Turkish builders. Style: Ottoman tomb.
 
-`Site(-397.27, 2010.02, 90.0)`. Ground at the origin: 128.4 m above sea level. Outline: 7.6 m along x, 7.8 m along y.
+`Site(-397.27, 2010.02, 90.0)`, ground=126.0 (in front of the main facade). Outline: 7.6 m along x, 7.8 m along y.
+Metres above sea level: terrain at the origin 127.9. Terrain round the outline: front 126.0, back 129.4, left 127.3, right 128.4, lowest 125.9, highest 129.7.
 Replaces: `w37126204`.
 
 **Must have**
@@ -3401,12 +3628,14 @@ Replaces: `w37126204`.
 - Materials: tomb: grey-yellow stone, lead dome with gold half moon; arcades: pale stone
 - Colours: limestone `#c2c0b0` (01); roof `#454d52` (01)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/G%C3%BCl_Baba_t%C3%BCrb%C3%A9je , https://en.wikipedia.org/wiki/Tomb_of_G%C3%BCl_Baba , https://de.wikipedia.org/wiki/G%C3%BCl-Baba-T%C3%BCrbe
 
 ### Szechenyi Hill TV Tower (`tv_tower`)
 
 Széchenyi-hegyi adótorony. Rank C, small or simple model. Work: 1 points. Built: 1958 (first), present masts later. By: not looked up. Style: technical.
 
-`Site(-4616.86, -672.49, 90.0)`. Ground at the origin: 453.1 m above sea level.
+`Site(-4616.86, -672.49, 90.0)`, ground=453.0 (in front of the main facade).
+Metres above sea level: terrain at the origin 453.0.
 Replaces: `w135931007`.
 Places (x, y): concrete tower (1.9, -28) `w135931007`.
 
@@ -3430,6 +3659,7 @@ Places (x, y): concrete tower (1.9, -28) `w135931007`.
 - Materials: mast: red and white bands; tower: grey concrete
 - Colours: concrete tower `#b5bcb9` (01)
 - Photographs: 7 pictures
+- Articles: https://hu.wikipedia.org/wiki/Sz%C3%A9chenyi-hegyi_ad%C3%B3torony
 
 ## Group 14: Water town, Margaret Island, Obuda and the hills
 
@@ -3437,7 +3667,8 @@ Places (x, y): concrete tower (1.9, -28) `w135931007`.
 
 Felsővízivárosi Szent Anna-templom. Rank B, full model. Work: 4 points. Built: 1740-1761. By: Kristof Hamon, Matyas Nepauer, Mihaly Hamon. Style: Italian baroque.
 
-`Site(-136.58, 853.09, 350.8)`. Ground at the origin: 107.0 m above sea level. Outline: 25.5 m along x, 46.2 m along y.
+`Site(-136.58, 853.09, 352.3)`, ground=110.4 (in front of the main facade). Outline: 25.2 m along x, 46.2 m along y.
+Metres above sea level: terrain at the origin 113.7. Terrain round the outline: front 110.4, back 116.6, left 113.2, right 114.0, lowest 109.9, highest 116.6.
 Replaces: `w243689215`.
 
 **Must have**
@@ -3469,12 +3700,14 @@ Replaces: `w243689215`.
 - Materials: walls: pale yellow-cream plaster with stone parts; helmets: green copper; roof: red-brown tiles
 - Colours: plaster `#a29b91` (01); copper caps `#748d7d` (01)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Budapest-Fels%C5%91v%C3%ADziv%C3%A1rosi_Szent_Anna-pl%C3%A9b%C3%A1niatemplom , https://en.wikipedia.org/wiki/Church_of_Saint_Anne,_Budapest
 
 ### Arpad Bridge (`arpad_bridge`)
 
 Árpád híd. Rank B, full model. Work: 4 points. Built: 1939-1950; widened 1980-1984. By: Janos Kossalka (first bridge). Style: plain modern girder bridge.
 
-`Site(927.94, 4431.34, 199.6)`, ground=96.5 (the water; the river stands at 96 to 97 m). Ground at the origin: 92.6 m above sea level. Outline: 956.1 m along x, 113.7 m along y.
+`Site(927.94, 4431.34, 199.6)`, ground=96.5 (the water; the river stands at 96 to 97 m). Outline: 956.1 m along x, 113.7 m along y.
+Metres above sea level: terrain at the origin 92.6. Terrain round the outline: front 93.7, back 93.5, left 106.0, right 105.6, lowest 91.9, highest 108.1.
 
 **Must have**
 
@@ -3497,15 +3730,17 @@ Replaces: `w243689215`.
 - For the skater: fastest line of the city: almost a kilometre straight; the round ramp to Margaret Island is a banked spiral; concrete walls and stairs at the ends
 - How to build it: cheap model; piers from the plan; most of the value is in the ramp
 - State today: open; six lanes and tram 1 in the middle
-- Materials: girder: steel painted grey-green; piers: concrete and stone; deck: asphalt
+- Materials: girder: steel, light grey paint; white-grey railings; piers: concrete and stone; deck: asphalt
 - Colours: railings `#a2a7ab` (06); footway `#67686a` (06)
 - Photographs: 12 pictures, and a drawing with levels in `drawing.png`
+- Articles: https://hu.wikipedia.org/wiki/%C3%81rp%C3%A1d_h%C3%ADd_(Budapest) , https://en.wikipedia.org/wiki/%C3%81rp%C3%A1d_Bridge , https://de.wikipedia.org/wiki/%C3%81rp%C3%A1dbr%C3%BCcke
 
 ### Elisabeth Lookout (`elisabeth_lookout`)
 
 Erzsébet-kilátó. Rank B, full model. Work: 4 points. Built: 1908-1910. By: Frigyes Schulek. Style: neo-Romanesque.
 
-`Site(-6093.12, 2262.32, 85.4)`. Ground at the origin: 520.9 m above sea level. Outline: 17.2 m along x, 17.2 m along y.
+`Site(-6093.12, 2262.32, 85.4)`, ground=519.7 (in front of the main facade). Outline: 17.2 m along x, 17.2 m along y.
+Metres above sea level: terrain at the origin 521.3. Terrain round the outline: front 519.7, back 519.7, left 520.8, right 520.6, lowest 519.5, highest 521.2.
 Replaces: `w270298735`.
 OpenStreetMap has 4 building parts here, the highest 23.5 m. Their boxes and heights are in the JSON file.
 
@@ -3532,12 +3767,14 @@ OpenStreetMap has 4 building parts here, the highest 23.5 m. Their boxes and hei
 - Materials: walls: grey-white to yellow rough limestone below, smooth above
 - Colours: stone `#686662` (01); rough base `#4e4e4a` (01)
 - Photographs: 11 pictures
+- Articles: https://hu.wikipedia.org/wiki/Erzs%C3%A9bet-kil%C3%A1t%C3%B3 , https://en.wikipedia.org/wiki/Elizabeth_Lookout
 
 ### Margaret Island Water Tower (`island_water_tower`)
 
 Margitszigeti víztorony. Rank B, full model. Work: 3 points. Built: 1909-1911. By: Rezso Vilmos Ray, Szilard Zielinski. Style: Art Nouveau, one of the first reinforced concrete towers.
 
-`Site(745.92, 3594.85, 180.0)`. Ground at the origin: 99.9 m above sea level. Outline: 16 m along x, 16 m along y.
+`Site(745.92, 3594.85, 180.0)`, ground=101.7 (in front of the main facade). Outline: 16 m along x, 16 m along y.
+Metres above sea level: terrain at the origin 101.8. Terrain round the outline: front 101.7, back 101.8, left 101.6, right 101.9, lowest 101.6, highest 101.9.
 Replaces: `w135302046`.
 
 **Must have**
@@ -3563,12 +3800,14 @@ Replaces: `w135302046`.
 - Materials: concrete: pale yellow-white; roof: green-grey metal
 - Colours: concrete `#515b5c` (01); copper roof `#404446` (01)
 - Photographs: 11 pictures
+- Articles: https://hu.wikipedia.org/wiki/Margit-szigeti_v%C3%ADztorony
 
 ### Batthyany ter Market Hall (`batthyany_market`)
 
 Batthyány téri vásárcsarnok. Rank C, small or simple model. Work: 3 points. Built: 1900-1902. By: Pal Klunzinger. Style: brick market hall of the 1890s.
 
-`Site(-195.02, 911.98, 94.7)`. Ground at the origin: 103.8 m above sea level. Outline: 49.6 m along x, 63.3 m along y.
+`Site(-195.02, 911.98, 94.7)`, ground=108.8 (in front of the main facade). Outline: 49.6 m along x, 63.3 m along y.
+Metres above sea level: terrain at the origin 107.8. Terrain round the outline: front 108.8, back 106.5, left 109.9, right 105.0, lowest 104.7, highest 110.9.
 Replaces: `w50880840`.
 
 **Must have**
@@ -3581,7 +3820,7 @@ Replaces: `w50880840`.
 
 - 49.4 m: width of the front (OpenStreetMap)
 - 63.3 m: depth (OpenStreetMap)
-- Laser: middle 14.6 m, high parts 19.5 m, top 25.9 m above the ground (43 points)
+- Laser: middle 9.1 m, high parts 14.6 m, top 20.9 m above the ground in front (117.9, 123.4 and 129.7 m above sea level; 43 points)
 
 **Estimated**
 
@@ -3598,14 +3837,16 @@ Replaces: `w50880840`.
 - How to build it: small and easy
 - State today: supermarket and shops
 - Materials: walls: red and yellow brick in bands, pale stone trim; roof: grey metal over an iron hall
-- Colours: yellow brick `#947c51` (01); red brick `#937a57` (01)
+- Colours: yellow brick `#947c51` (01); red brick `#8c5a51` (01)
 - Photographs: 11 pictures
+- Articles: https://hu.wikipedia.org/wiki/Batthy%C3%A1ny_t%C3%A9ri_v%C3%A1s%C3%A1rcsarnok , https://en.wikipedia.org/wiki/Batthy%C3%A1ny_Square_Market_Hall,_Budapest
 
 ### Obuda Gasworks (`obuda_gasworks`)
 
 Óbudai Gázgyár. Rank B, full model. Work: 4 points. Built: 1910-1914. By: Albert Weiss, Izidor Bernauer, Gyozo Schon (works); Lorand Almasi Balogh and Kalman Reichl (housing beside it). Style: Art Nouveau industrial.
 
-`Site(1250.52, 7258.79, 99.5)`. Ground at the origin: 104.2 m above sea level. Outline: 13.5 m along x, 13.6 m along y.
+`Site(1250.52, 7258.79, 99.5)`, ground=104.4 (in front of the main facade). Outline: 13.5 m along x, 13.6 m along y.
+Metres above sea level: terrain at the origin 104.6. Terrain round the outline: front 104.4, back 104.7, left 104.5, right 104.6, lowest 104.4, highest 104.8.
 Replaces: `w253040244`, `w253040245`, `w253040247`, `w253040248`.
 Places (x, y): water tower (0, 0) `w253040248`; tar tower 1 (9.7, 21.1) `w253040247`; tar tower 2 (24.2, 4) `w253040244`; tar tower 3 (31.2, 25.6) `w253040245`.
 
@@ -3637,12 +3878,14 @@ Places (x, y): water tower (0, 0) `w253040248`; tar tower 1 (9.7, 21.1) `w253040
 - Materials: walls: red-orange brick below, cream plaster bands; caps: grey metal scales
 - Colours: metal caps `#a3a7a7` (02); brick `#6b4431` (02); cream plaster `#63645d` (02)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/%C3%93budai_G%C3%A1zgy%C3%A1r
 
 ### Northern (Ujpest) Railway Bridge (`northern_railway_bridge`)
 
 Újpesti vasúti híd. Rank B, full model. Work: 2 points. Built: 1896; rebuilt 1955; new 2008-2009. By: MAV. Style: steel truss railway bridge.
 
-`Site(2276.18, 7155.30, 202.5)`, ground=96.5 (the water; the river stands at 96 to 97 m). Ground at the origin: 93.8 m above sea level. Outline: 1196.6 m along x, 15.4 m along y.
+`Site(2276.18, 7155.30, 202.5)`, ground=96.5 (the water; the river stands at 96 to 97 m). Outline: 1196.6 m along x, 15.4 m along y.
+Metres above sea level: terrain at the origin 93.9. Terrain round the outline: front 93.7, back 93.8, left 105.7, right 108.7, lowest 92.2, highest 109.6.
 
 **Must have**
 
@@ -3668,12 +3911,14 @@ Places (x, y): water tower (0, 0) `w253040248`; tar tower 1 (9.7, 21.1) `w253040
 - Materials: truss: steel painted green, without any decoration (W); piers: old stone piers
 - Colours: green steel `#434e50` (03)
 - Photographs: 11 pictures, and a drawing with levels in `drawing.png`
+- Articles: https://hu.wikipedia.org/wiki/%C3%9Ajpesti_vas%C3%BAti_h%C3%ADd , https://de.wikipedia.org/wiki/Eisenbahnbr%C3%BCcke_%C3%9Ajpest
 
 ### Kiraly Bath (`kiraly_bath`)
 
 Király fürdő. Rank C, small or simple model. Work: 3 points. Built: 1565-1570; front part 1796-1827. By: Turkish builders (Arslan Pasha); Mathias Schmidt. Style: Ottoman bath and neoclassical house.
 
-`Site(-176.06, 1419.15, 88.9)`. Ground at the origin: 103.3 m above sea level. Outline: 54.2 m along x, 59.3 m along y.
+`Site(-176.06, 1419.15, 89.3)`, ground=103.4 (in front of the main facade). Outline: 54.2 m along x, 59.3 m along y.
+Metres above sea level: terrain at the origin 103.4. Terrain round the outline: front 103.4, back 103.5, left 103.3, right 103.5, lowest 103.3, highest 103.6.
 Replaces: `r7094384`, `w249666309`, `w481583655`, `w481583656`.
 
 **Must have**
@@ -3702,15 +3947,17 @@ Replaces: `r7094384`, `w249666309`, `w481583655`, `w481583656`.
 - For the skater: domes as round bumps, one big and three small; garden wall
 - How to build it: easy
 - State today: closed for renovation since 2020; new plans were shown in 2024, no opening date found (N)
-- Materials: Turkish part: grey-yellow rough stone; domes: green copper or lead, with small six-sided glass eyes and a half moon on top; house: pale yellow plaster
+- Materials: Turkish part: grey-yellow rough stone; domes: green copper or lead, with small six-sided glass eyes and a half moon on top; house: plaster, light green to the street (photograph 01), yellow in the yard
 - Colours: stone `#737575` (02)
 - Photographs: 9 pictures
+- Articles: https://hu.wikipedia.org/wiki/Kir%C3%A1ly_gy%C3%B3gyf%C3%BCrd%C5%91 , https://en.wikipedia.org/wiki/Kir%C3%A1ly_Baths
 
 ### Bem statue (`bem_statue`)
 
 Bem József szobra. Rank C, small or simple model. Work: 2 points. Built: 1934. By: Janos Istok, base by Tibor Muller. Style: bronze figure.
 
-`Site(-123.00, 1580.57, 90.0)`. Ground at the origin: 104.1 m above sea level.
+`Site(-123.00, 1580.57, 90.0)`, ground=104.4 (in front of the main facade).
+Metres above sea level: terrain at the origin 104.4.
 Places (x, y): square (7.4, -1.9) `w548542393`.
 
 **Must have**
@@ -3733,12 +3980,14 @@ Places (x, y): square (7.4, -1.9) `w548542393`.
 - Materials: figure: green bronze; base: white-grey limestone
 - Colours: bronze `#768081` (01); pedestal `#d2cecf` (01)
 - Photographs: 6 pictures
+- Articles: https://hu.wikipedia.org/wiki/Bem_J%C3%B3zsef_t%C3%A9r , https://hu.wikipedia.org/wiki/Bem_J%C3%B3zsef-szobor_(Budapest)
 
 ### Aquincum museum, ruins and civil amphitheatre (`aquincum`)
 
 Aquincumi Múzeum és romkert. Rank B, full model. Work: 3 points. Built: 1st to 4th century; museum 1894. By: Roman builders. Style: ruins.
 
-`Site(710.74, 7321.99, 109.4)`. Ground at the origin: 103.6 m above sea level. Outline: 462.9 m along x, 184.7 m along y.
+`Site(710.74, 7321.99, 109.4)`, ground=103.7 (in front of the main facade). Outline: 462.9 m along x, 184.7 m along y.
+Metres above sea level: terrain at the origin 102.6. Terrain round the outline: front 103.7, back 102.9, left 103.1, right 103.8, lowest 102.6, highest 104.1.
 In the park: `ms187f1db2-5d01-4679-a57b-3ae63f428a18`, `ms94fcb6f9-8fff-42a1-8d85-35ad11c16c6d`, `msc46f0078-3fe7-42af-8546-1d6035426e68`, `msdd4d1bb0-a7f7-4f89-905e-0d762531718e`, `w253046062`, `w253046063`, `w253077458`, `w253077459`, `w253077460`, `w253077462`, `w253077463`, `w370002285`, `w370006185`, `w381697495`, `w400587301`, `w400587302`, `w784886675`, `w784886681`, `w784886682`, `w784886683`.
 Places (x, y): civil amphitheatre (355, 258.9) `r4212716`; museum (91.2, -19.4) `w253046062`.
 
@@ -3750,7 +3999,7 @@ Places (x, y): civil amphitheatre (355, 258.9) `r4212716`; museum (91.2, -19.4) 
 **Looked up**
 
 - 86.5 m: length of the civil amphitheatre, 75.5 wide (Wikipedia)
-- Laser: middle 10.9 m, high parts 21.0 m, top 26.6 m above the ground (31 points)
+- Laser: middle 11.3 m, high parts 20.3 m, top 25.8 m above the ground in front (115.0, 124.0 and 129.5 m above sea level; 29 points)
 
 **Estimated**
 
@@ -3768,12 +4017,14 @@ Places (x, y): civil amphitheatre (355, 258.9) `r4212716`; museum (91.2, -19.4) 
 - Materials: walls: pale grey limestone, red Roman brick; museum: white plaster with columns
 - Colours: stone of the ruins `#aba79f` (02); museum building `#93918e` (02)
 - Photographs: 10 pictures
+- Articles: https://hu.wikipedia.org/wiki/Aquincum_(t%C3%B6rt%C3%A9nelmi_telep%C3%BCl%C3%A9s) , https://hu.wikipedia.org/wiki/Aquincumi_M%C3%BAzeum , https://hu.wikipedia.org/wiki/Aquincumi_polg%C3%A1rv%C3%A1rosi_amfite%C3%A1trum , https://en.wikipedia.org/wiki/Aquincum , https://en.wikipedia.org/wiki/Aquincum_Civil_Amphitheatre , https://en.wikipedia.org/wiki/Aquincum_Museum , https://de.wikipedia.org/wiki/Amphitheater_der_Zivilstadt_von_Aquincum , https://de.wikipedia.org/wiki/Aquincum , https://de.wikipedia.org/wiki/Aquincum_Museum
 
 ### Zugliget Chairlift (`chairlift`)
 
 Zugligeti Libegő. Rank C, small or simple model. Work: 2 points. Built: 1970. By: not looked up. Style: technical.
 
-`Site(-5473.73, 2039.43, 0.0)`. Ground at the origin: 328.8 m above sea level.
+`Site(-5473.73, 2039.43, 0.0)`, ground=332.2 (in front of the main facade).
+Metres above sea level: terrain at the origin 332.2.
 Replaces: `w179310817`, `w741762142`.
 Places (x, y): upper station (530.6, 44.6) `w179310817`; lower station (-534.8, -46) `w741762142`.
 
@@ -3797,12 +4048,14 @@ Places (x, y): upper station (530.6, 44.6) `w179310817`; lower station (-534.8, 
 - Materials: masts: grey-green steel; chairs: light metal and wood, see pictures
 - Colours: white walls `#f8f8f2` (01); roof `#ac9497` (01); masts `#7f9c81` (01)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Budapesti_libeg%C5%91 , https://de.wikipedia.org/wiki/Seilbahn_Budapest
 
 ### Roman military amphitheatre (`military_amphitheatre`)
 
 Aquincumi katonai amfiteátrum. Rank C, small or simple model. Work: 2 points. Built: about 145. By: Roman builders. Style: ruin.
 
-`Site(-93.41, 3889.79, 180.0)`. Ground at the origin: 103.9 m above sea level. Outline: 116.6 m along x, 133.4 m along y.
+`Site(-93.41, 3889.79, 180.0)`, ground=103.8 (in front of the main facade). Outline: 116.6 m along x, 133.4 m along y.
+Metres above sea level: terrain at the origin 104.0. Terrain round the outline: front 103.8, back 104.0, left 104.1, right 103.8, lowest 103.8, highest 104.1.
 Replaces: `w198702410`, `w198702411`, `w198702412`, `w198702413`, `w198702414`, `w198702415`, `w198702416`, `w198702417`, `w198702418`, `w198702419`, `w198702420`, `w198702422`, `w198702423`, `w198702424`, `w198702425`, `w198706405`, `w198706406`, `w198706407`, `w198706408`, `w198706414`, `w198706416`, `w198706419`, `w198706420`, `w198706422`, `w198706423`, `w198733675`, `w198733676`, `w198733677`, `w198733678`, `w198733679`, `w198733680`.
 
 **Must have**
@@ -3827,12 +4080,14 @@ Replaces: `w198702410`, `w198702411`, `w198702412`, `w198702413`, `w198702414`, 
 - Materials: walls: grey limestone; floor: grass
 - Colours: stone `#6e6c67` (07)
 - Photographs: 12 pictures
+- Articles: https://hu.wikipedia.org/wiki/Aquincumi_katonai_amfite%C3%A1trum , https://en.wikipedia.org/wiki/Aquincum_Military_Amphitheatre , https://de.wikipedia.org/wiki/Milit%C3%A4ramphitheater_von_Aquincum
 
 ### Faluhaz apartment block (`faluhaz`)
 
 Óbudai Faluház. Rank C, small or simple model. Work: 1 points. Built: 1968-1970; new skin 2009. By: Lajos Mezo, Gyorgy Hollai. Style: prefabricated concrete block of flats.
 
-`Site(-219.49, 4843.98, 82.3)`. Ground at the origin: 103.3 m above sea level. Outline: 340.8 m along x, 22.4 m along y.
+`Site(-219.49, 4843.98, 82.3)`, ground=103.9 (in front of the main facade). Outline: 340.8 m along x, 22.4 m along y.
+Metres above sea level: terrain at the origin 103.3. Terrain round the outline: front 103.9, back 103.5, left 104.3, right 104.2, lowest 103.2, highest 104.5.
 Replaces: `w40664437`.
 
 **Must have**
@@ -3860,4 +4115,5 @@ Replaces: `w40664437`.
 - Materials: walls: light grey with rectangles of light and dark green and of pale violet-blue; the short ends grey
 - Colours: light grey panels `#b5c4d5` (03); green panels `#5a7f6d` (03); blue-violet panels `#92abc8` (03)
 - Photographs: 4 pictures
+- Articles: https://hu.wikipedia.org/wiki/Faluh%C3%A1z_(%C3%93buda) , https://de.wikipedia.org/wiki/Faluh%C3%A1z
 

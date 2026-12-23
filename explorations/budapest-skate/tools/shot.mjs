@@ -1,10 +1,10 @@
 // Takes pictures of the game in a headless browser.
 //   node tools/shot.mjs out.png --at x,y,z --look yaw,pitch [--hour 15] [--day 172] [--weather clear] [--size 960x540]
-//                       [--frames 24] [--tier high] [--fov 60] [--page index.html] [--js "code run in the page"] [--stats]
+//                       [--frames 10] [--tier high] [--fov 60] [--page index.html] [--js "code run in the page"] [--stats]
 //                       [--debug albedo|normal|rough|sky|ao|depth|light|model|history]
 //   node tools/shot.mjs --list shots.json outdir     (list of {name, at, look, hour, ...}; one browser for all)
 // yaw: 0 = north, 90 = east; pitch: up is positive.  y may be "+1.7": metres above the ground.
-// At most two browsers run at the same time on this machine; further calls wait for their turn.
+// At most three browsers run at the same time on this machine; further calls wait for their turn.
 import { createRequire } from 'module';
 import fs from 'fs';
 import os from 'os';
@@ -12,7 +12,7 @@ import path from 'path';
 import { serve } from './serve.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const SLOTS = +(process.env.PAMACS_SLOTS ?? 2), LOCKS = path.join(os.tmpdir(), 'pamacs-shot-locks');
+const SLOTS = +(process.env.PAMACS_SLOTS ?? 3), LOCKS = path.join(os.tmpdir(), 'pamacs-shot-locks');
 
 export async function slot() {                                     // a counting lock made of files that hold the owner's process id
   fs.mkdirSync(LOCKS, { recursive: true });
@@ -54,7 +54,7 @@ export async function open({ size = '960x540', tier = 'high', page: file = 'inde
 
 export async function shoot(page, s, out) {
   if (s.js) await page.evaluate(s.js);
-  const stats = await page.evaluate((v) => window.game.pose(v), { at: s.at, look: s.look, hour: s.hour && +s.hour, day: s.day && +s.day, weather: s.weather, fov: s.fov && +s.fov, frames: +(s.frames ?? 24), debug: s.debug });
+  const stats = await page.evaluate((v) => window.game.pose(v), { at: s.at, look: s.look, hour: s.hour && +s.hour, day: s.day && +s.day, weather: s.weather, fov: s.fov && +s.fov, frames: +(s.frames ?? 10), debug: s.debug });
   if (s.after) await page.evaluate(s.after);
   const url = await page.evaluate(() => window.game.picture());
   fs.writeFileSync(out, Buffer.from(url.split(',')[1], 'base64'));

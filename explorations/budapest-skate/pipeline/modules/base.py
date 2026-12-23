@@ -32,6 +32,7 @@ The relief picture has room for wall, trim, frame, glass and one more (`special`
 import argparse
 import hashlib
 import importlib
+import os
 import subprocess
 import sys
 import tempfile
@@ -145,8 +146,9 @@ class PieceKit(Kit):
 
 
 def load(names=None):
+    """All pieces, or those named.  PIECES=eclectic,ground in the environment reads only these files (somebody else's may be in the middle of a change)."""
     here = Path(__file__).resolve().parent
-    for f in FILES:
+    for f in os.environ["PIECES"].split(",") if os.environ.get("PIECES") else FILES:
         if (here / f"{f}.py").exists():
             importlib.import_module(f"modules.{f}")
     missing = [n for n in names or [] if n not in REGISTRY]

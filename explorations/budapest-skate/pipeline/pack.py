@@ -11,6 +11,7 @@ import numpy as np
 import common
 import container
 import facade_table
+import ground_look
 import packlib as P
 
 DELTA = {"gv", "wl", "rv"}                                         # arrays of 16-bit records, stored as differences
@@ -45,7 +46,7 @@ def main():
         rows += n_rows
         total[0] += packed
         total[1] += raw
-    info = {"regions": index, "rows": rows, "ground": P.GROUND_CODE, "styles": P.STYLES, "roofMats": P.ROOF_MATS, "uses": facade_table.USES,
+    info = {"looks": ground_look.export(), "regions": index, "rows": rows, "ground": P.GROUND_CODE, "styles": P.STYLES, "roofMats": P.ROOF_MATS, "uses": facade_table.USES,
             "buildingFields": facade_table.FIELDS, "tableWidth": facade_table_width()}
     (out / "index.json").write_text(json.dumps(info, separators=(",", ":")))
     print(f"{len(index)} regions, {total[0] / 1e6:.1f} MB packed, {total[1] / 1e6:.1f} MB raw, parts: {', '.join(parts)}")
