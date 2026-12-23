@@ -42,9 +42,13 @@ function drawHead(g,geo,an,box,col,opt={}){
   const out=[],inn=[]; for(let i=0;i<114;i++){ out.push([c[4*i],c[4*i+1]]); inn.push([c[4*i+2],c[4*i+3]]); }
   const gx=-2.2, gy=-7.2; // the folds
   const front=[4.68,Math.min(lipUp+0.3,0.8)], lowin=[Math.max(4.68,P.lix+0.2),lipLo-0.35];
-  const airway=[[gx-0.32,gy+0.05+L],...out.filter((_,i)=>i>=9&&i<111).map(p=>p[1]<-4?[p[0],p[1]+L*(-4-p[1])/3.2]:p),[4.62,0.0],[xl-0.45,lipUp],[xl+0.1,lipUp],[xl+0.1,Math.min(lipLo,lipUp)],[xl-0.45,Math.min(lipLo,lipUp)],[4.66,Math.min(P.liy-0.35,lipLo)],
+  const airway=[[gx-0.32,gy+0.05+L],...out.filter((_,i)=>i>=9&&i<111).map(p=>p[1]<-4?[p[0],p[1]+L*(-4-p[1])/3.2]:p),[4.62,0.0],[xl-0.5,lipUp],[xl-0.5,Math.min(lipLo,lipUp)],[4.66,Math.min(P.liy-0.35,lipLo)],
     ...inn.filter((_,i)=>i>=12&&i<111).map((p,i)=>{ const o=out[i+12]; return p[1]<-4?[p[0],p[1]+L*(-4-p[1])/3.2]:p; }).reverse(),[gx+0.32,gy+0.05+L]];
   poly(airway); fill(col.air);
+  // the lips themselves, and the dark of the mouth fading into the open between them
+  if(lipUp-lipLo>0.02){ const a=px(xl-0.52,0)[0], b=px(xl+0.12,0)[0], f=g.createLinearGradient(a,0,b,0); f.addColorStop(0,col.air); f.addColorStop(1,col.air+'00'); poly([[xl-0.52,lipUp+0.03],[xl+0.12,lipUp+0.03],[xl+0.12,lipLo-0.03],[xl-0.52,lipLo-0.03]]); fill(f); }
+  smooth([[xl-0.62,lipUp+0.12],[xl-0.42,lipUp-0.02],[xl+0.0,lipUp-0.02],[xl+0.32,lipUp+0.2],[xl+0.27,lipUp+0.52],[xl+0.02,lipUp+0.74],[xl-0.42,lipUp+0.62]]); fill(col.lip||col.bone2);
+  smooth([[xl-0.62-0.6*tuck,lipLo-0.12],[xl-0.42-0.7*tuck,lipLo+0.01],[xl-0.05-0.7*tuck,lipLo+0.01],[xl+0.29-0.6*tuck,lipLo-0.2],[xl+0.24-0.45*tuck,lipLo-0.55],[xl-0.05-0.4*tuck,lipLo-0.78],[xl-0.45-0.4*tuck,lipLo-0.62]]); fill(col.lip||col.bone2);
   if(opt.pressure){ // colour every cell by its air pressure
     const p=opt.pressure; for(let k=3;k<38;k++){ const a=3*k,b=Math.min(3*k+3,113), v=Math.max(-1,Math.min(1,p[k]*opt.gain)); if(Math.abs(v)<0.03) continue;
       const q=[out[a],out[b],inn[b],inn[a]].map(r=>r[1]<-4?[r[0],r[1]+L*(-4-r[1])/3.2]:r); poly(q); g.globalAlpha=Math.min(1,Math.abs(v)); fill(v>0?col.high:col.low); g.globalAlpha=1; } }
