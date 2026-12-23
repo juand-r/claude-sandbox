@@ -159,7 +159,69 @@ reciprocity remains a difference between the fly and both shuffles.
 \subsection{Where the trained network does its work}
 \label{sec:ablation}
 
-\todo{activity by region (Table tab\_activity) and silencing (Table tab\_ablate)}
+The trained fly network depends heavily on the start of the olfactory pathway and on parts
+of the central brain, and hardly at all on the visual system. Silencing the antennal lobe's
+685 projection neurons wrecks its predictions; silencing the visual system, with 86,035
+neurons and \SilVisConnShare\% of the connections, costs a fraction of a bit.
+
+To silence a group of neurons I set all of its outgoing connections to zero and measured
+held-out bits per character on 32 documents of each kind, at step \Matched{}.
+Table~\ref{tab:ablate} lists the increase for each group. Silencing the 685 projection
+neurons raised bits per character by \SilLoPn{} to \SilHiPn{}, depending on the kind of text.
+Silencing 685 central-brain neurons drawn at random raised it by only \SilLoRndPn{} to
+\SilHiRndPn. The central complex shows the opposite contrast: silencing it changed almost
+nothing (at most \SilHiCx), while silencing as many random central-brain neurons raised bits
+per character by \SilLoRndCx{} to \SilHiRndCx. Silencing the visual system, whose neurons are
+the source of \SilVisConnShare\% of all connections, cost \SilLoVis{} to \SilHiVis{} bits, and
+the Kenyon cells of the mushroom body at most \SilHiKc. Large parts of the central brain do
+matter: silencing the 22,053 central-brain neurons without a class label raised bits per
+character by \SilLoOther{} to \SilHiOther, and the antennal lobe's local neurons by
+\SilLoLn{} to \SilHiLn.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\input{tab_ablate_fly_2000.tex}
+\caption{Silencing one group of neurons at a time in the fly network at step \Matched{}: the
+increase in held-out bits per character (32 documents of each kind). A silenced neuron's
+outgoing connections are set to zero. Connections: the number silenced. Within 2: the share
+of the group's neurons within two synapses of a receptor neuron. Random central neurons are
+drawn from the whole central brain, as many as the projection neurons (685) or the central
+complex (2,869). Other central brain: central-brain neurons without a class label in the
+FlyWire annotation.}
+\label{tab:ablate}
+\end{table}
+
+Distance from the input explains part of this pattern. Of the projection neurons,
+\HopsOnePn\% receive a connection straight from a receptor neuron and \HopsTwoPn\% are within
+two synapses of one; the local neurons of the antennal lobe are similar, and \HopsTwoLh\% of
+the lateral horn is within two synapses. The central complex and the visual system are four
+synapses away on median, and hardly any of their neurons are within two. But distance is not
+the whole story. The Kenyon cells are as close to the input as the lateral horn
+(\HopsTwoKc\% within two synapses), yet silencing them costs almost nothing. My guess is that
+what matters is whether a group lies on a short path from the receptor neurons to the
+descending neurons; I did not trace those paths.
+
+Several increases are larger than \UniformBits{} bits, the cost of guessing uniformly among
+the 97 characters. So the silenced network is not merely uninformed but confidently wrong.
+A look at the readout shows how this can happen. I ran the network on the first 300
+characters of 16 held-out documents, four of each kind. At each readout moment only about
+\ReadActive{} of the 1,303 descending neurons were active (between \ReadActiveMin{} and
+\ReadActiveMax), their rates were small (at most \ReadRateMax), and the readout rescales
+them by their spread across neurons, about $\ReadSpread$. With the projection neurons
+silenced, about \ReadActiveSil{} remained active and their spread barely changed, and bits
+per character on the same documents rose from \ReadBits{} to \ReadBitsSil. Presumably the
+remaining active neurons form patterns unlike any the readout saw in training. Either way,
+the silencing numbers measure how much a group's loss disturbs the few active outputs, which
+is not the same as how much information the group carries.
+
+Activity tells a similar story. While the network reads held-out text, \ActCentralFly\% of
+central-brain neurons have a mean rate above 0.01, against \ActOpticFly\% in the optic lobes
+and \ActDescendingFly\% of the descending neurons. Most of the brain is quiet, and the outputs
+are the quietest part of it.
+
+\todo{activity in the two shuffles (Table tab\_activity); silencing at the final step}
 
 \subsection{How much training changed the connections}
 \label{sec:strengths}

@@ -167,9 +167,12 @@ def table(path, head, rows, groups=None):
         f.write("\\begin{tabular}{l" + "r" * (len(head) - 1) + "}\n\\toprule\n")
         if groups:
             cells, rules, col = [""], [], 2
-            for title, n in groups:
-                cells.append(f"\\multicolumn{{{n}}}{{c}}{{{title}}}")
-                rules.append(f"\\cmidrule(lr){{{col}-{col + n - 1}}}")
+            for title, n in groups:                       # an empty title leaves its columns without a group header
+                if title:
+                    cells.append(f"\\multicolumn{{{n}}}{{c}}{{{title}}}")
+                    rules.append(f"\\cmidrule(lr){{{col}-{col + n - 1}}}")
+                else:
+                    cells.extend([""] * n)
                 col += n
             f.write(" & ".join(cells) + " \\\\\n" + "".join(rules) + "\n")
         f.write(" & ".join(head) + " \\\\\n\\midrule\n")
@@ -207,6 +210,12 @@ model_table("docs/tab_final.tex", [model_row(f"{label}, step {r['step']:,}", r) 
             or [model_row("not yet run", None)])
 
 # activity by region while reading held-out text: share of neurons with mean rate above 0.01
+ACT_KEYS = {"optic lobe": "Optic", "sensory": "Sensory", "central brain": "Central", "ascending": "Ascending",
+            "visual projection": "VisProj", "descending": "Descending"}
+for n, T in [(f"fly_{M}", "Fly"), (f"degree_{M}", "Deg"), (f"layered_{M}", "Lay")]:
+    act = {r["region"]: r for r in (ja(f"activity_{n}") or [])}
+    for g, K in ACT_KEYS.items():
+        put("Act" + K + T, f"{100 * act[g]['active_share']:.1f}" if act else None)
 acts = {t: ja(f"activity_{n}") for t, n in [("fly", f"fly_{M}"), ("layered", f"layered_{M}"), ("degree", f"degree_{M}")]}
 if all(acts.values()):
     by = {t: {r["region"]: r for r in rows} for t, rows in acts.items()}
@@ -215,15 +224,52 @@ if all(acts.values()):
           [[g, f"{by['fly'][g]['neurons']:,}"] + [f"{100 * by[t][g]['active_share']:.0f}\\%" for t in ("fly", "layered", "degree")]
            for g in regions])
 
-# silencing one group at a time: increase in held-out bits per character
+# silencing one group at a time: increase in held-out bits per character, with each group's distance from the input
+hops = ja("group_hops_fly_s0")
+SHOWN = {"antennal lobe projection neurons": "projection neurons (antennal lobe)",
+         "antennal lobe local neurons": "local neurons (antennal lobe)",
+         "random central neurons, as many as antennal lobe projection neurons": "random central neurons",
+         "random central neurons, as many as central complex": "random central neurons",
+         "mushroom body output and dopamine": "mushroom body output, dopamine"}
 for name in (f"fly_{M}", f"fly_{FS}"):
     ab = ja(f"ablate_{name}")
     if ab:
         ab0 = ab.pop("none")
+        assert hops and set(hops) == set(ab), "group_hops_fly_s0.json must cover the silencing groups"
         names = sorted(ab, key=lambda k: -np.mean([ab[k][d] - ab0[d] for d in DOM]))
-        table(f"docs/tab_ablate_{name}.tex", ["silenced", "neurons", "connections", "stories", "sums", "code", "puzzles"],
-              [[k, f"{ab[k]['neurons']:,}", f"{ab[k]['connections']:,}"] + [f"{ab[k][d] - ab0[d]:+.2f}" for d in DOM]
-               for k in names])
+        table(f"docs/tab_ablate_{name}.tex", ["silenced", "neurons", "connections", "within 2 (\\%)", "stories", "sums", "code",
+                                              "puzzles"],
+              [[SHOWN.get(k, k), f"{ab[k]['neurons']:,}", f"{ab[k]['connections']:,}", f"{100 * hops[k]['within_2']:.0f}"] +
+               [f"{ab[k][d] - ab0[d]:+.2f}" for d in DOM] for k in names],
+              groups=[("", 3), ("increase in bits per character", 4)])
+for k, K in [("antennal lobe projection neurons", "Pn"), ("antennal lobe local neurons", "Ln"), ("lateral horn", "Lh"),
+             ("Kenyon cells", "Kc"), ("central complex", "Cx"), ("visual system", "Vis"),
+             ("random central neurons, as many as antennal lobe projection neurons", "RndPn")]:
+    put("HopsOne" + K, f"{100 * hops[k]['within_1']:.0f}" if hops else None)
+    put("HopsTwo" + K, f"{100 * hops[k]['within_2']:.0f}" if hops else None)
+    put("HopsMed" + K, f"{hops[k]['median_hops']:.0f}" if hops else None)
+ab = ja(f"ablate_fly_{M}")
+if ab:
+    for k, K in [("antennal lobe projection neurons", "Pn"), ("random central neurons, as many as antennal lobe projection neurons", "RndPn"),
+                 ("central complex", "Cx"), ("random central neurons, as many as central complex", "RndCx"),
+                 ("Kenyon cells", "Kc"), ("visual system", "Vis"), ("antennal lobe local neurons", "Ln"), ("lateral horn", "Lh"),
+                 ("other central brain", "Other")]:
+        inc = [ab[k][d] - ab["none"][d] for d in DOM]
+        put("SilLo" + K, f"{min(inc):.2f}")
+        put("SilHi" + K, f"{max(inc):.2f}")
+    gf = ja("graph_fly_s0")                                   # all connections of the fly wiring
+    put("SilVisConnShare", f"{100 * ab['visual system']['connections'] / gf['connections']:.0f}" if gf else None)
+put("UniformBits", f"{np.log2(97):.1f}")
+rd = ja(f"readout_fly_{M}")
+put("ReadActive", f"{rd['intact']['active_median']:.0f}" if rd else None)
+put("ReadActiveMin", str(rd["intact"]["active_min"]) if rd else None)
+put("ReadActiveMax", str(rd["intact"]["active_max"]) if rd else None)
+put("ReadSpread", f"{rd['intact']['spread_median']:.1e}".replace("e-0", "\\times10^{-") + "}" if rd else None)
+put("ReadRateMax", f"{rd['intact']['rate_max']:.3f}" if rd else None)
+put("ReadBits", f"{rd['intact']['bits']:.2f}" if rd else None)
+put("ReadActiveSil", f"{rd['projection neurons silenced']['active_median']:.0f}" if rd else None)
+put("ReadSpreadSil", f"{rd['projection neurons silenced']['spread_median']:.1e}".replace("e-0", "\\times10^{-") + "}" if rd else None)
+put("ReadBitsSil", f"{rd['projection neurons silenced']['bits']:.1f}" if rd else None)
 
 # partial credit on the exact-answer tasks (analysis.py breakdown), one row per model, with baselines
 BK_ROWS = [(f"fly_{M}", f"fly, {M:,} steps"), (f"degree_{M}", "degree shuffle"), (f"layered_{M}", "shuffle, distances kept"),

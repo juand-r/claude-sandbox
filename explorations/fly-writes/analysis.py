@@ -5,8 +5,10 @@
   strengths RUN CKPT   trained connection strengths against the synapse counts they started from
   compare A B          paired bootstrap of the per-document difference between two perdoc files
   ablate RUN CKPT [N]  silence one brain region at a time; held-out bits per character (N documents per kind)
+  readout RUN CKPT     how many descending neurons are active at each readout moment, intact and with projection neurons silenced
   graph WIRING [SEED]  reciprocity and distance from the inputs, for the real or a rewired graph
   signs WIRING [SEED]  each neuron's inhibitory share of input, real against rewired
+  group_hops WIRING [SEED]  synapses from the nearest input neuron, for each silencing group
   answers RUN CKPT     every held-out answer (sums, puzzles, code), same problems as the training-time evaluation
   breakdown FILE       partial credit in an answers file: digits of sums, kinds of puzzles
 
@@ -195,6 +197,33 @@ def ablate(run, ckpt, n_docs=32):
     json.dump(res, open(f"{OUT}/ablate_{name_of(run, d)}.json", "w"), indent=1)
 
 
+def readout(run, ckpt, n_docs=4, n_chars=300):
+    """What the readout sees: at each readout moment (after the last tick of a character), how many
+    descending neurons are active and how widely their rates spread across neurons (model.readout
+    divides by that spread + 1e-4). Intact, and with the antennal-lobe projection neurons silenced.
+    Uses the first n_chars characters of n_docs held-out documents of each kind."""
+    net, nr, cfg, d = build(run, ckpt, B=16)
+    assert nr is not None, "readout needs a wiring-diagram model"
+    docs = evaluate.heldout_docs()
+    seqs = [np.concatenate([[BOS], encode(s)])[:int(n_chars)] for dom in docs for s in docs[dom][:int(n_docs)]]
+    assert len(seqs) <= net.B
+    theta, res = net.p["theta"].clone(), {}
+    for label, idx in [("intact", None), ("projection neurons silenced", groups_of(nr)["antennal lobe projection neurons"])]:
+        if idx is not None:
+            net.p["theta"] = theta.masked_fill(torch.from_numpy(np.isin(net.col, idx)), -30.0)
+        out = net.run(seqs, record=list(net.outputs))
+        R = out["trace"][net.K - 1::net.K]                    # [readout moments, descending neurons, sequences]
+        active, spread = (R > 0).sum(1), R.std(1)
+        res[label] = {"outputs": int(R.shape[1]), "active_median": float(np.median(active)),
+                      "active_min": int(active.min()), "active_max": int(active.max()),
+                      "spread_median": float(np.median(spread)), "spread_q10": float(np.quantile(spread, 0.1)),
+                      "spread_q90": float(np.quantile(spread, 0.9)), "rate_max": float(R.max()),
+                      "bits": float(-np.mean(np.concatenate(out["logp"])) / np.log(2))}
+        print(label, res[label], flush=True)
+    net.p["theta"] = theta
+    json.dump(res, open(f"{OUT}/readout_{name_of(run, d)}.json", "w"), indent=1)
+
+
 def graph(wiring="fly", seed=0, min_syn=5, max_hops=6):
     """What a rewiring changes: reciprocity, and how many synapses separate the inputs from everything else."""
     W, nr = load(int(min_syn))
@@ -221,6 +250,28 @@ def graph(wiring="fly", seed=0, min_syn=5, max_hops=6):
            "visual_to_visual_share": float((isvis[C.row] & isvis[C.col]).mean()), "hops": hops}
     json.dump(out, open(f"{OUT}/graph_{wiring}_s{seed}.json", "w"), indent=1)
     print(json.dumps(out))
+
+
+def group_hops(wiring="fly", seed=0, min_syn=5, max_hops=8):
+    """How many synapses separate the neurons of each silencing group (groups_of) from the nearest
+    input neuron, along connections of at least min_syn synapses."""
+    W, nr = load(int(min_syn))
+    orn = np.flatnonzero(((nr["class"] == "olfactory") & (nr.flow == "afferent")).to_numpy())
+    A = (rewire(W, wiring, int(seed), inputs=orn).tocsr() != 0).astype(np.float32).tocsr()   # A[i, j]: j -> i
+    hops = np.full(A.shape[0], np.inf)
+    hops[orn] = 0
+    frontier = (hops == 0).astype(np.float32)
+    for k in range(1, int(max_hops) + 1):
+        new = (A @ frontier > 0) & np.isinf(hops)
+        hops[new] = k
+        frontier = new.astype(np.float32)
+    out = {name: {"neurons": int(len(idx)), "median_hops": float(np.median(hops[idx])),
+                  "within_1": float((hops[idx] <= 1).mean()), "within_2": float((hops[idx] <= 2).mean()),
+                  "beyond_max": float(np.isinf(hops[idx]).mean())}
+           for name, idx in groups_of(nr).items()}
+    json.dump(out, open(f"{OUT}/group_hops_{wiring}_s{seed}.json", "w"), indent=1)
+    for k, v in out.items():
+        print(f"{k:70s} {v}")
 
 
 def signs(wiring, seed=0, min_syn=5):
@@ -417,4 +468,5 @@ def sp_counts(W, net):
 if __name__ == "__main__":
     cmd = sys.argv[1]
     {"perdoc": perdoc, "activity": activity, "strengths": strengths, "compare": compare, "ablate": ablate, "graph": graph,
-     "answers": answers, "breakdown": breakdown, "signs": signs}[cmd](*sys.argv[2:])
+     "answers": answers, "breakdown": breakdown, "signs": signs, "readout": readout,
+     "group_hops": group_hops}[cmd](*sys.argv[2:])

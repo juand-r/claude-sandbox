@@ -19,3 +19,6 @@ $PY analysis.py graph degree 1
 $PY analysis.py graph layered 0
 $PY analysis.py signs degree 0
 $PY analysis.py signs layered 0
+# run by hand at 22:14 (CST, file time): the readout and the silencing groups' distances from the input
+$PY analysis.py readout runs/fly runs/fly/ckpt_2000.pt
+$PY analysis.py group_hops fly 0

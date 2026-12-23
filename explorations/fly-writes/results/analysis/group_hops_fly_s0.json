@@ -1,0 +1,79 @@
+{
+ "Kenyon cells": {
+  "neurons": 5177,
+  "median_hops": 2.0,
+  "within_1": 0.0,
+  "within_2": 0.8976241066254588,
+  "beyond_max": 0.0
+ },
+ "mushroom body output and dopamine": {
+  "neurons": 431,
+  "median_hops": 3.0,
+  "within_1": 0.0,
+  "within_2": 0.07424593967517401,
+  "beyond_max": 0.06960556844547564
+ },
+ "antennal lobe projection neurons": {
+  "neurons": 685,
+  "median_hops": 2.0,
+  "within_1": 0.49343065693430654,
+  "within_2": 0.9167883211678832,
+  "beyond_max": 0.01167883211678832
+ },
+ "antennal lobe local neurons": {
+  "neurons": 427,
+  "median_hops": 2.0,
+  "within_1": 0.4426229508196721,
+  "within_2": 0.9063231850117096,
+  "beyond_max": 0.02810304449648712
+ },
+ "lateral horn": {
+  "neurons": 556,
+  "median_hops": 2.0,
+  "within_1": 0.0,
+  "within_2": 0.9892086330935251,
+  "beyond_max": 0.0017985611510791368
+ },
+ "central complex": {
+  "neurons": 2869,
+  "median_hops": 4.0,
+  "within_1": 0.0,
+  "within_2": 0.00801673056814221,
+  "beyond_max": 0.02405019170442663
+ },
+ "other central brain": {
+  "neurons": 22053,
+  "median_hops": 3.0,
+  "within_1": 9.069060898743935e-05,
+  "within_2": 0.1696367841110053,
+  "beyond_max": 0.013875663175078221
+ },
+ "visual system": {
+  "neurons": 86035,
+  "median_hops": 4.0,
+  "within_1": 0.0,
+  "within_2": 0.0006508978903934445,
+  "beyond_max": 0.02545475678502935
+ },
+ "ascending": {
+  "neurons": 2362,
+  "median_hops": Infinity,
+  "within_1": 0.0,
+  "within_2": 0.016088060965283656,
+  "beyond_max": 0.5105842506350551
+ },
+ "random central neurons, as many as antennal lobe projection neurons": {
+  "neurons": 685,
+  "median_hops": 3.0,
+  "within_1": 0.01167883211678832,
+  "within_2": 0.30802919708029197,
+  "beyond_max": 0.0072992700729927005
+ },
+ "random central neurons, as many as central complex": {
+  "neurons": 2869,
+  "median_hops": 3.0,
+  "within_1": 0.020216103171836877,
+  "within_2": 0.30812129661903104,
+  "beyond_max": 0.011153712094806553
+ }
+}

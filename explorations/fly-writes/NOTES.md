@@ -328,3 +328,17 @@ problems the code test draws, 36 have such a twin and 28 do not. analysis.py bre
 reports the code score on those 28 (code_twins(), exact: evaluated on a 7x7 integer grid,
 each variable has degree at most 2; checked against the generated code). My independent
 script agreed with the checker's counts exactly.
+
+22:17 Readout and silencing, fly at step 2,000 (analysis.py readout, group_hops; by hand).
+- At each readout moment about 25 of the 1,303 descending neurons are active (23-40, on the
+  first 300 characters of 16 held-out documents); largest rate 0.044; spread across neurons
+  about 1.0e-3, which model.readout divides by (+1e-4). So the readout rides on a few tiny rates.
+- My earlier guess (19:xx, in conversation only) was that silencing pushes some neurons' rates
+  so far that the normalisation blows up. Wrong: with the projection neurons silenced the
+  spread is unchanged (0.98e-3); about half of the active outputs go silent (13 left) and
+  bits per character on those documents go from 2.38 to 18.1 (uniform guessing: 6.6).
+- Distance from the input per silencing group: projection neurons 49% one synapse from a
+  receptor neuron, 92% within two; local neurons 44%/91%; lateral horn 0%/99%; Kenyon cells
+  0%/90% (yet silencing them costs <0.06 bits); central complex and visual system 4 synapses
+  on median, about 1% and 0% within two. Distance explains part of the silencing pattern, not
+  all of it.

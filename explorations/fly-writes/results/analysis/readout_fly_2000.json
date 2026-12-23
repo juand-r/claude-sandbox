@@ -1,0 +1,24 @@
+{
+ "intact": {
+  "outputs": 1303,
+  "active_median": 25.0,
+  "active_min": 23,
+  "active_max": 40,
+  "spread_median": 0.0010021005291491747,
+  "spread_q10": 0.00043913544504903257,
+  "spread_q90": 0.0014549781335517764,
+  "rate_max": 0.04424430429935455,
+  "bits": 2.381776036978778
+ },
+ "projection neurons silenced": {
+  "outputs": 1303,
+  "active_median": 13.0,
+  "active_min": 10,
+  "active_max": 29,
+  "spread_median": 0.0009848950430750847,
+  "spread_q10": 0.0003722410765476525,
+  "spread_q90": 0.0012800490949302912,
+  "rate_max": 0.04477616026997566,
+  "bits": 18.082410008170875
+ }
+}
