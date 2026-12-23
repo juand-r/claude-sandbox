@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from names import base_name, clusters, fort_word, is_ambiguous, map_status, plain
+from names import base_name, clusters, fort_word, is_ambiguous, map_status, plain, says_gone
 
 
 def test_plain_strips_accents_and_punctuation():
@@ -68,3 +68,11 @@ def test_map_status():
 def test_clusters_need_touch_and_same_base():
     c = clusters(["A", "A", "B", "A"], [(0, 1), (1, 2)])
     assert c[0] == c[1] and c[0] != c[2] and c[3] != c[0]
+
+
+def test_notes_that_say_a_fort_is_gone():
+    assert says_gone("In tillage, atop ridge. Levelled; circular enclosure visible as cropmark")
+    assert says_gone("Situated in pasture, it is not visible at ground level.")
+    assert says_gone("No visible surface trace survives.")
+    assert not says_gone("Raised circular area (diam. 36m) defined by a bank and external fosse.")
+    assert not says_gone("On level ground, with good views.") and not says_gone(None)

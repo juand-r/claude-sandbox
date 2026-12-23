@@ -2,6 +2,8 @@
 
 Writes private/blind_key.csv (code -> townland, group, set). The raters never see it.
 """
+import sys
+
 import numpy as np
 import pandas as pd
 from scipy.spatial import cKDTree
@@ -12,6 +14,7 @@ from common import PRIVATE
 
 MAX_KM, CONTROLS, AREA_FACTOR = 15, 3, 2.0
 KNOWN = 120        # townlands with a recorded ringfort, to measure what raters can see
+CALIBRATE = 7      # known-ringfort townlands whose row number ends in this digit are for calibration only
 
 
 def choose(t, cov, minimum):
@@ -34,6 +37,20 @@ def choose(t, cov, minimum):
     return pd.DataFrame(rows, columns=["townland", "group", "set"])
 
 
+def known_townlands(t, cov, minimum):
+    return np.flatnonzero((t.rings_on.values > 0) & (cov >= minimum) & (t.ha.values < 250))
+
+
+def calibration(n=48):
+    """Known-ringfort townlands for choosing the picture style. They can never be named, control or known cases."""
+    t, _, _, _ = names.load()
+    k = known_townlands(t, coverage.load()[1]["lidar"], 0.9)
+    k = np.random.default_rng(3).choice(k[k % 10 == CALIBRATE], n, replace=False)
+    pd.DataFrame({"townland": k, "group": "calibration", "set": -1, "code": [f"C{100 + i}" for i in range(n)]}).to_csv(
+        PRIVATE / "cal_key.csv", index=False)
+    print(n, "calibration townlands")
+
+
 def main():
     t, _, _, _ = names.load()
     cov = coverage.load()[1]["lidar"]
@@ -42,7 +59,8 @@ def main():
         minimum = 0.4
     k = choose(t, cov, minimum)
     rng = np.random.default_rng(2)
-    fort = np.flatnonzero((t.rings_on.values > 0) & (cov >= minimum) & (t.ha.values < 250))
+    fort = known_townlands(t, cov, minimum)
+    fort = fort[fort % 10 != CALIBRATE]
     k = pd.concat([k, pd.DataFrame({"townland": rng.choice(fort, KNOWN, replace=False), "group": "known", "set": -1})])
     code = rng.permutation(np.arange(1000, 10000))[:len(k)]
     k["code"] = [f"T{c}" for c in code]
@@ -54,4 +72,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    calibration() if sys.argv[1:] == ["calibration"] else main()

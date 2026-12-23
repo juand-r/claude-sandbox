@@ -1,0 +1,23 @@
+{
+ "valid_km2_union_on_land": 5533.537600000001,
+ "land_km2": 68495.01920000001,
+ "valid_km2_by_survey": {
+  "GSI": 0.0,
+  "GSI2": 0.0,
+  "WH": 0.0,
+  "CORK": 0.0,
+  "OPW": 0.0,
+  "NASC": 2965.9056,
+  "TII": 2959.136
+ },
+ "townlands_covered": {
+  "0.4": 5910,
+  "0.6": 4669,
+  "0.8": 3495
+ },
+ "unexplained_fort_townlands_covered": {
+  "0.4": 96,
+  "0.6": 74,
+  "0.8": 62
+ }
+}

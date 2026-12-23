@@ -73,7 +73,7 @@ def cut(survey, e, n, half):
 
 
 def patches():
-    reg = pd.read_pickle(DATA / "derived" / "register.pkl")
+    reg = pd.read_pickle(DATA / "derived" / "register.pkl").reset_index(drop=True)
     ring = reg[reg.ring & (reg.LOCATION_STATUS == "Located")]
     known = cKDTree(reg[["E", "N"]].values)
     rng = np.random.default_rng(0)
@@ -90,7 +90,7 @@ def patches():
             for i, e, n in pos:
                 f = cut(s, e, n, half)
                 if f is not None:
-                    feats.append(f); rows.append((s, e, n, 1, i)); got += 1
+                    feats.append(f); rows.append((s, e, n, 1, i)); got += not reg.gone.values[i]
             want = max(1, NEG_PER_POS * got) if rng.random() < 0.6 or got else 0
             for _ in range(want * 3):
                 if want == 0:
@@ -103,6 +103,7 @@ def patches():
                     feats.append(f); rows.append((s, e, n, 0, -1)); want -= 1
     d = pd.DataFrame(rows, columns=["survey", "E", "N", "y", "register_row"])
     d["fold"] = fold_of(d.E, d.N)
+    d["gone"] = [i >= 0 and bool(reg.gone.values[i]) for i in d.register_row]
     DET.mkdir(parents=True, exist_ok=True)
     d.to_pickle(DET / "patches.pkl")
     np.save(DET / "patches.npy", np.stack(feats))
@@ -145,7 +146,9 @@ def train(fold, epochs=10, batch=128, threads=None):
     opt = torch.optim.AdamW(net.parameters(), 2e-3, weight_decay=1e-3)
     steps = epochs * (len(tr) // batch)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, 4e-3, total_steps=steps)
-    keep = np.ones(len(d), bool)     # recorded rings with no relief left are dropped after two epochs
+    # Forts that the register calls levelled or invisible are never used as examples. A few more
+    # have been dug away since; those the network finds no trace of after two epochs are dropped too.
+    keep = ~d.gone.values
     t0, k = time.time(), 0
     c0 = JITTER
     def score(ix):
@@ -170,10 +173,11 @@ def train(fold, epochs=10, batch=128, threads=None):
             tot += loss.item(); k += 1
         if ep == 1:
             p = score(tr)
-            faint = tr[(y[tr] == 1) & (p < 0.08)]
+            faint = tr[(y[tr] == 1) & keep[tr] & (p < 0.05)]
+            print(f"fold {fold}: dropped {len(faint)} of {int((y[tr] * keep[tr]).sum())} upstanding rings with no visible relief", flush=True)
             keep[faint] = False
-            print(f"fold {fold}: dropped {len(faint)} of {int(y[tr].sum())} recorded rings with no visible relief", flush=True)
         if ep in (0, 1, epochs // 2, epochs - 1):
+            va = va[~d.gone.values[va]]
             p = score(va)
             print(f"fold {fold} epoch {ep} loss {tot / max(1, len(ix) // batch):.3f} held-out AP {average_precision(y[va], p):.3f} {time.time() - t0:.0f}s", flush=True)
     torch.save(net.state_dict(), DET / f"net{fold}.pt")

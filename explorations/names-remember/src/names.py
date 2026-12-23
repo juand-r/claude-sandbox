@@ -66,6 +66,15 @@ def is_ambiguous(irish, english):
                 or (plain(irish) and ENGLISH_FORT.match(e)))
 
 
+GONE = re.compile(r"\blevell?ed\b|no (?:visible|surface|above-?ground)\b[^.]{0,40}\b(?:trace|remains|evidence|indication)"
+                  r"|not (?:now |currently )?visible|crop-?\s?mark|\b(?:destroyed|removed|no longer extant|not extant)\b", re.I)
+
+
+def says_gone(note):
+    """True if the register's note says the monument is levelled, destroyed or not visible on the ground."""
+    return bool(GONE.search(note or ""))
+
+
 def base_name(english):
     """English name without trailing qualifiers such as UPPER or EAST."""
     n = (english or "").upper().strip()
@@ -136,6 +145,7 @@ def build():
     d = d[d.E.notna() & d.N.notna()].reset_index(drop=True)
     d["ring"] = d.MONUMENT_CLASS.fillna("").str.match(RING_CLASS)
     d["drawn"] = [map_status(f, l) for f, l in zip(d.FIRST_EDITION, d.LATEST_EDITION)]
+    d["gone"] = [says_gone(n) for n in d.WEB_NOTES]
     r = d[d.ring].reset_index(drop=True)
     rp = STRtree(shapely.points(r.E.values, r.N.values))
     i, j = rp.query(geom, predicate="intersects")
