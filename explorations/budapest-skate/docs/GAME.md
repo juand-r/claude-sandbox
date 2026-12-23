@@ -265,11 +265,11 @@ Seconds of the robot / par time. The robot tries no short cuts and rides slowly 
 
 | City | Task and seconds / par |
 |---|---|
-| packed 04:44 | v2 114/131, vi1 19/53, iii1 100/62, iii3 41/87, vii1 119/114, ix3 168/85, x2 46/58, xi1 88/56, xi3 76/78, xii3 137/60, xiii1 138/144, xiii3 52/87, xiv1 84/59, xiv2 154/70, last 110/81@@MORE@@ |
+| packed 04:44 | v2 114/131, vi1 19/53, iii1 100/62, iii3 41/87, vii1 119/114, ix3 168/85, x2 46/58, xi1 88/56, xi3 76/78, xii3 137/60, xiii1 138/144, xiii3 52/87, xiv1 84/59, xiv2 154/70, last 110/81, xii2 327/229, x3 34/87 |
 | packed 03:25 | v1 12/60, v3 123/125, i1 134/100, i2 101/83, i3 157/66, ii1 145/120, ii2 353/75, ii3 73/62, iii2 38/70, vi2 122/169, vii2 132/64, vii3 74/109, viii1 116/59, viii2 74/60, viii3 90/87, ix1 119/107, ix2 178/94, xiii2 78/67 |
 
-iii3, viii3 and xiii3 were won against the real enemy. In xii1 the robot follows the strokes to the end and comes 5 to 6 s after the cogwheel train, twice; a player who takes the curves without braking wins.
-@@LEFT@@
+iii3, viii3, x3 and xiii3 were won against the real enemy. In xii1 the robot follows the strokes to the end and comes 5 to 6 s after the cogwheel train, twice; a player who takes the curves without braking wins.
+In x1 it went round in 126 s before it learnt to follow the strokes, and needs more than 156 s since; the rival takes 156 s. @@LAST@@
 
 `tests/missions_marks/stage.html` shows the marks and the rivals on a bare stage, without the city and with little memory; the command for the pictures stands at its top.
 
@@ -285,6 +285,7 @@ Measured with the scripted player:
 
 - A lap that ends where it begins could be finished in no time, because later gates were allowed to count from the start. Now a shortcut can leave out three gates at most, and
   the check looks for laps that are too short for this.
+- The goal of the lap against Nuvolari (x1) lies 18 m behind the start, so whoever turned round won at once. The goal of a race counts only for a player who has been at least 0.7 times as far away from it as the way leads.
 - The strokes on the street led forward even when a gate had been missed. Now they lead back to it. The scripted player lost 74 seconds this way in "Tables on the street".
 - The strokes on the street and round the mark of a task were so narrow that the first pictures showed almost nothing of them. They are twice as wide now. The same pictures showed that the bodies of the trams, the blots and half
   of the bars were turned inside out; a test looks after this now.

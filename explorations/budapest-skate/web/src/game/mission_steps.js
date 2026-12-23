@@ -13,6 +13,7 @@ import { away, Path } from './mission_path.js';
 const FREE = 3, MORE_TIME = 0.25, FEWER = 0.2, SLOWER = 0.08, LONGER_COMBO = 0.8;
 const GATE = 5.5, GATE_UP = 7;                                     // reach of a gate, sideways and in height (metres)
 const SKIP = 3;                                                    // so many gates may be left out by a shortcut; more would let a lap end where it begins
+const ROUND = 0.7;                                                 // share of the way out that a lap needs before its goal counts
 const SPOT = 3, SPOT_UP = 4;
 const easier = (n, help) => Math.max(1, Math.ceil(n * (1 - FEWER * Math.min(help, 3)) - 1e-6));
 const speedOf = (p) => Math.hypot(p.vel[0], p.vel[2]);
@@ -155,6 +156,7 @@ class Race extends Step {
     super(m, d, help);
     this.line = new Path(d.rival.path); this.v = 0; this.s = 0; this.wait = d.rival.wait ?? 1.5; this.push = d.rival.push ?? TRAM; this.limits = limits(this.line, d.rival.speed * (1 - SLOWER * Math.min(help, 5)), d.rival.grip, this.push); this.stops = [...(d.rival.stops ?? [])]; this.close = 0;
     this.goal = d.goal ?? d.rival.path[d.rival.path.length - 1]; this.rival = { pos: this.line.at(0), yaw: 0, speed: 0, vehicle: d.rival.vehicle, line: this.line, s: 0 };
+    this.been = 0; this.out = ROUND * Math.max(0, ...(d.path ?? []).map((q) => away(q[0], q[2], this.goal)));          // a lap ends beside its start: whoever has not been far away has not gone round
     this.marks = d.want === 'catch' ? [] : [{ kind: 'goal', pos: this.goal, yaw: this.goal[3], r: GATE + 2, on: true, next: true }]; this.target = d.want === 'catch' ? this.rival.pos : this.goal;
   }
   run(dt) {                                                        // the rival: starts after a moment, brakes for curves and for its stops
@@ -171,7 +173,9 @@ class Race extends Step {
       if (this.close > 0.3) return 'done';
       if (this.s >= this.line.length) return this.fail(`${name} got away.`);
     } else {
-      if (reached(p, this.goal, GATE + 2, GATE_UP + 3)) return 'done';
+      this.been = Math.max(this.been, away(p[0], p[2], this.goal));
+      const there = reached(p, this.goal, GATE + 2, GATE_UP + 3); if (there && this.been >= this.out) return 'done';
+      this.hint = there ? 'First once round, along the strokes.' : '';
       if (this.s >= this.line.length) return this.fail(`${name} was there first.`);
     }
     return this.late(dt);

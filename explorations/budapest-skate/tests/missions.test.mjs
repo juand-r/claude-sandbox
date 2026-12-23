@@ -92,6 +92,12 @@ test('race: won by the faster one, lost when the rival is first; the rival gets 
   g = stage([{ kind: 'race', want: 'beat', rival }]); g.run((s, dt) => s.go([0, 0, -150], dt, 3), failed(), 60); assert.ok(g.said.some((t) => t.startsWith('The tram was there first.'))); const v = g.missions.step.limits[0]; g.wait(3); assert.ok(g.missions.step.limits[0] < v);
 });
 
+test('race round a lap: whoever turns back to the goal beside the start has not won, whoever goes round has', () => {
+  const path = [[0, 0, 0], [0, 0, -100], [60, 0, -100], [60, 0, 0], [20, 0, 0]], rival = { path: [[4, 0, 0], [4, 0, -400]], speed: 4, name: 'The car', vehicle: 'car' }, lap = { kind: 'race', want: 'beat', path, goal: [20, 0, 0, 0], rival };
+  let g = stage([lap]); g.wait(1); g.run((s, dt) => s.go([20, 0, 0], dt), () => g.missions.active?.hint, 20); assert.match(g.missions.active.hint, /once round/); g.wait(2); assert.equal(g.heard('mission', 'done').length, 0);
+  let i = 1; g = stage([lap]); g.run((s, dt) => { const [x, , z] = path[Math.min(i, 4)]; if (Math.hypot(s.p.pos[0] - x, s.p.pos[2] - z) < 4) i++; s.go(path[Math.min(i, 4)], dt); }, done, 60);
+});
+
 test('race with stops: the rival waits at each of them', () => {
   const at = (stops) => { const g = stage([{ kind: 'race', want: 'beat', rival: { path: [[4, 0, 0], [4, 0, -200]], speed: 10, stops, name: 'The tram', vehicle: 'tram' } }]); g.missions.start('t1'); return g.run(lazy, failed(), 90); };
   const a = at([]), b = at([[60, 5], [120, 5]]); assert.ok(b - a > 12 && b - a < 26, `${a} ${b}`);
