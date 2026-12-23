@@ -3,7 +3,7 @@
 //
 // A bone is 12 numbers: its x, y and z axis and its origin, in world axes relative to g.player.pos.  Local axes: x to his right, y up,
 // z to his back.  Arms and legs have their origin at the upper joint and their y axis pointing from the lower joint to the upper one.
-import { clamp, lerp, smooth, damp, wrapAngle, hash, DEG } from '../core/math.js';
+import { clamp, lerp, smooth, damp, wrapAngle, hash } from '../core/math.js';
 import { P, HAND, FOOT, COUNT, SIDES, HOLD, GRABS, GRINDS, ACTS, BAIL, sign, pose } from './pamacs_poses.js';
 
 const TAU = 2 * Math.PI;

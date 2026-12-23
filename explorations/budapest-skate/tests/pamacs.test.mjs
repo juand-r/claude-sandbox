@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Rig, BONE, BONES, SIZE, point } from '../web/src/game/pamacs_rig.js';
 import { Cords, NODES } from '../web/src/game/pamacs_cords.js';
-import { GRABS, HOLD, HAND, FOOT, P, SIDES, sign } from '../web/src/game/pamacs_poses.js';
+import { GRABS, HOLD, FOOT, P, SIDES, sign } from '../web/src/game/pamacs_poses.js';
 import { Demo, SCENES } from '../web/src/game/pamacs_demo.js';
 import { bodyMesh } from '../web/src/game/pamacs_body.js';
 
