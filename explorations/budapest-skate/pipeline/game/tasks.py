@@ -95,9 +95,9 @@ def ii():
     ])
 
     street = R.route([(-4093, 3335), (-3973, 3151)])
-    task("ii3", "II", "Sunflower street", "Napraforgó utca", "Twenty-two houses by eighteen architects, built in 1931 to show how a modern family could live.", (street, 2), [
+    task("ii3", "II", "Sunflower street", "Napraforgó utca", "Twenty-two homes by twenty-two architects, built in 1931 to show that a small plot is enough for a house with a garden.", (street, 2), [
         paint("The builders' street has gone white. Give Napraforgó utca its colour back, from end to end.", street, 8),
-        tricks("Eighteen architects had their own ideas here. Show four of yours: different moves in one combo.", *at(street, 110)[0], 60, moves=4),
+        tricks("Twenty-two architects had their own ideas here. Show four of yours: different moves in one combo.", *at(street, 110)[0], 60, moves=4),
     ])
 
 
@@ -108,7 +108,7 @@ def iii():
     stops = [R.length(slalom[:k + 1]) for k in (2, 4, 6, 8, 10, 12)]
     task("iii1", "III", "Between the pillars", "Szentendrei út", "This aqueduct brought spring water five kilometres to the Roman camp, in clay pipes on top of its arches.", (slalom, 0), [
         go("Slalom through the pillars of the aqueduct: right, left, right.", slalom, gates=stops, strict=True, r=4.5),
-        go("They stood for 1800 years, so once more, back and faster.", slalom[::-1], gates=[R.length(slalom) - x for x in stops[::-1]], strict=True, r=4.5, clock=True, slack=1.3),
+        go("They have stood for nineteen centuries. So once more, back and faster.", slalom[::-1], gates=[R.length(slalom) - x for x in stops[::-1]], strict=True, r=4.5, clock=True, slack=1.3),
     ])
 
     task("iii2", "III", "Four umbrellas", "Fő tér, Óbuda", "They are called the waiting ones. Imre Varga made them of bronze, and his museum is round the corner.", (366, 4849, (395, 4860)), [
@@ -118,7 +118,7 @@ def iii():
     ])
 
     front = R.route([(-160, 4640), (-235, 5005)])
-    task("iii3", "III", "The house as long as a village", "Faluház", "Faluház means village house: 315 metres, 15 staircases, 886 flats, some three thousand people.", (front, 10), [
+    task("iii3", "III", "The house as long as a village", "Faluház", "Faluház means village house: 315 metres long, 15 staircases, ten floors, about three thousand people.", (front, 10), [
         enemy("The Meszelő wants the whole house white. Paint it full of colour until it turns.", front),
     ])
 
@@ -151,12 +151,12 @@ def vi():
 def vii():
     walls = [(1456, -56), (1601, 115), (1680, 176), (1905, 98), (2018, 137), (2035, 118), (2113, 31), (1944, 223)]
     spots = [free(*p) for p in walls]
-    task("vii1", "VII", "Painted walls", "Erzsébetváros", "Where houses are missing, bare fire walls stay behind. This district began to paint them.", (1430, -62, (1470, -90)), [
+    task("vii1", "VII", "Painted walls", "Erzsébetváros", "Where a house is missing, a bare fire wall stays behind. In 2009 painters began with one on Károly körút, and did not stop.", (1430, -62, (1470, -90)), [
         collect("Bare walls with pictures on them: somebody here has the right idea. Visit seven.", spots, need=7),
     ])
 
     street = R.route([(1822, -250), (1727, -44)])
-    task("vii2", "VII", "Ruin bars by day", "Kazinczy utca", "The ruin bars of this street opened in houses that were waiting to be pulled down.", (street, 2), [
+    task("vii2", "VII", "Ruin bars by day", "Kazinczy utca", "Ruin bars moved into houses that nobody wanted any more. The first one, Szimpla Kert, opened in 2004. It stands in this street.", (street, 2), [
         paint("Paint Kazinczy utca before the evening guests come.", street, 7),
         tricks("The first guests are early. Entertain them: 700 points in one combo.", *at(street, 113)[0], 60, points=700),
     ])
@@ -176,7 +176,7 @@ def viii():
     ])
 
     walk = R.route([(2596, -1345), (2660, -1345), (2706, -1328), (2800, -1327)])
-    task("viii2", "VIII", "The new promenade", "Corvin sétány", "Twenty-two hectares of the old quarter were built anew here from 2004. Every stone is smooth. That helps.", (walk, 3), [
+    task("viii2", "VIII", "The new promenade", "Corvin sétány", "Twenty-two hectares of the old quarter are built anew here since 2005. Every stone is smooth. That helps.", (walk, 3), [
         go("Down the promenade to its end.", walk, every=68),
         tricks("Four clean landings. The paving leaves no excuse.", 2720, -1330, 95, tidy=4),
         go("And back to the beginning in one single combo.", walk[::-1], every=40, combo=True, r=8),
@@ -208,7 +208,7 @@ def ix():
     task("ix3", "IX", "The sunken theatre", "Bajor Gizi park", "The front of the old National Theatre lies in the pool. The house itself was blown up in 1965, for the metro.", (2230, -2760, (2280, -2900)), [
         collect("Paint for the stage: gather seven blots in the garden of the National Theatre.", on_paths("Bajor Gizi park", [(2242, -2803), (2272, -2854), (2251, -2905), (2300, -2929), (2251, -2965), (2275, -3003), (2275, -3037)])),
         tricks("Applause, please. Four different moves in one combo beside the sunken house.", 2262, -2885, 42, moves=4),
-        go("A curtain call: once round the pool, and quickly.", shore(["w469353070"], 6, (2246, -2947)), every=75, clock=True, r=6),
+        go("A curtain call: once round the pool, and quickly.", shore(["w469353070"], 6, (2246, -2947)), every=75, clock=True, strict=True, r=6),
     ])
 
 
@@ -248,13 +248,13 @@ def xi():
 
     lake = shore(["w20828643"], 4.5, (90, -2240))
     n = R.length(lake)
-    task("xi2", "XI", "The bottomless lake", "Feneketlen-tó", "Diggers of a brickworks hit water here in 1877. The lake is called bottomless. It is five metres deep.", (lake, 0), [
+    task("xi2", "XI", "The bottomless lake", "Feneketlen-tó", "Diggers of a brickworks hit water here in 1877. The lake is called bottomless. It is five metres deep at most.", (lake, 0), [
         collect("Ten blots of paint round the bottomless lake. Eight are enough.", [at(lake, n * (k + 0.7) / 10.2)[0] for k in range(10)], need=8, path=lake),
         go("And now all the way round, faster than a duck.", lake, every=82, clock=True, r=7),
     ])
 
     dam = R.route([(1790, -3440), (1746, -3629), (1609, -3878), (1521, -4034)])
-    task("xi3", "XI", "To the end of the dam", "Kopaszi-gát", "The river built this bank out of its own gravel. A dam closed it off, and the bay behind it became a park.", (dam, 0), [
+    task("xi3", "XI", "To the end of the dam", "Kopaszi-gát", "The dam was built in the 1870s to keep the wide Danube narrow. It has its name from a bald sandbank that lay here.", (dam, 0), [
         go("To the tip of the dam, and fast: 11 metres per second at every hoop. Sprint with {sprint}.", dam, every=95, speed=11, r=7),
         tricks("Turn round at the end of the land: three different moves in one combo.", 1530, -4015, 60, moves=3),
     ])
@@ -303,7 +303,7 @@ def xiii():
 # ---- XIV. Zugló --------------------------------------------------------------------------------------------------------
 def xiv():
     a, b = [(3101, 1510), (3125, 1485), (3185, 1409)], [(3185, 1409), (3125, 1485), (3080, 1545), (3018, 1625)]
-    task("xiv1", "XIV", "The bent roof", "Néprajzi Múzeum", "The museum of ethnography is a garden bent like a skateboard, and more than half of it lies under the ground.", (3090, 1500, (3125, 1485)), [
+    task("xiv1", "XIV", "The bent roof", "Néprajzi Múzeum", "The roof is a garden in two wings, bent along a circle of one kilometre. The exhibitions lie deep in the ground below it.", (3090, 1500, (3125, 1485)), [
         go("Up one wing of the roof.", R.tidy(a), every=45, r=9, up=12),
         tricks("The hollow in the middle is an invitation: 600 points in one combo.", 3115, 1495, 55, points=600),
         go("Down again, through the hollow and up the other wing.", R.tidy(b), every=60, r=9, up=12),
