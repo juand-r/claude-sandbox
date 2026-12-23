@@ -6,6 +6,7 @@ hairpin, which is translated by i*T_WRITE. The latch outputs P and O2 travel SE 
 the write leg; their path grows by (T_WRITE - T_BODY) = 31 SE steps per unit, which is just empty
 space. With these numbers unit i writes bus slots X_i = 2N-2-2i and Y_i = 2N-1-2i (ARCHITECTURE.md).
 """
+import math
 from unit import *
 
 P_SLOT = 115                # slot length (ticks)
@@ -21,7 +22,7 @@ D_WRITE = 4 * T_WRITE[0] + HAIRPIN_DTAU  # same for the write leg
 assert D_WRITE - D_READ - 4 * (DRIFT_WRITE - DRIFT_READ) == 2 * P_SLOT
 
 CLK_OFF = 127 * P_SLOT + 500    # clock (G2) tau minus the copy tau of the frame's slot 0 (window: tests)
-TB_WRITE = 8                    # bus tau - latch output tau at the write crossing (odd b: clean, scan)
+TB_WRITE = 3                    # bus tau - latch output tau at the write crossing (even b: clean, scan)
 
 
 def frame_len(N):
@@ -40,8 +41,9 @@ class Geometry:
         s.rom = build_rom(s.front, s.H)
         tr = dict(s.front['trs']); tr.update(s.clock['trs'])
         s.trs = tr
-        # write leg: NE on an odd lane so that b = L_w - 82 is odd (wider annihilation window)
-        Lw = 2 * v_write + 1
+        # write leg: NE on an EVEN lane. Splitters and Snarks preserve lane parity, and the bus must
+        # return to the read leg on lane 0, so the write leg's lane is even too (b = Lw - 82 even).
+        Lw = 2 * v_write
         s.Lw = Lw
         hp = hairpin(((1, -1), 0, 0), HAIRPIN_DTAU)
         hp_trs = dict(i=((1, -1), 0, 0), o=hp['out'])
@@ -105,3 +107,95 @@ def counter_cells(front, preset):
     off = (min(x for x, y in cc0) - min(x for x, y in base), min(y for x, y in cc0) - min(y for x, y in base))
     assert shift(base, *off) == cc0
     return shift(counter(6, preset=preset)[0], *off)
+
+
+def slide_loop_to(L, umax=None, umin=None):
+    """Slide a loop along its SW/NE start lane (u changes, v does not) so that its cells end at
+    u <= umax (or start at u >= umin)."""
+    lo, hi = urange(L['cells'])
+    if umax is not None:
+        d = int(math.ceil(hi - umax))
+    else:
+        d = -int(math.floor(lo - umin))
+    return shift_loop(L, -d, d)
+
+
+def build_sources(g, clear=12):
+    """Bus source loop (back output = unit 0's write-in lane) and clock source loop (back output =
+    unit 0's clock line), both of period H. The bus source sits SE of the write leg, SW of unit 0's
+    crossing; the clock source is mirrored so that its body lies NW of the clock line."""
+    Lw = g.Lw
+    src = loop_of_period(((-1, 1), Lw + 48, 0), g.H)
+    assert src['back'][:2] == ((1, -1), Lw), src['back']
+    src = slide_loop_to(src, umax=min(g.trs['P'][1], g.trs['O2'][1]) / 2 - clear)
+    LK = g.trs['K'][1]
+    clk = loop_of_period(((-1, 1), LK - 46, 0), g.H, side='R', mirror=True)
+    assert clk['back'][:2] == ((1, -1), LK), clk['back']
+    clk = slide_loop_to(clk, umax=urange(g.clock['parts']['ktap'])[0] - clear)
+    return src, clk
+
+
+def turn_to(target, dout, lane):
+    """Snark on target's lane turning it to dout, slid so that the output is on `lane`.
+    Returns (cells, out_tr) or None if the lane has the wrong parity."""
+    o0 = turn(target, dout, 0)[1][1]
+    o1 = turn(target, dout, 1)[1][1]
+    slope = o1 - o0
+    assert slope in (2, -2), slope
+    if (lane - o0) % 2:
+        return None
+    c, o = turn(target, dout, (lane - o0) // slope)
+    assert o[1] == lane
+    return c, o
+
+
+def _eater_beyond(tr, cells, margin=8):
+    """Eater on NE-going trajectory tr, placed just NE of all of `cells`."""
+    t0 = just_upstream(cells, tr, 0)
+    for k in range(0, 2000):
+        e = eater(t0, k)
+        if urange(e)[0] > urange(cells)[1] + margin:
+            return e
+    raise ValueError('eater placement failed')
+
+
+def build_return(g, n_units, v_ret, u_t, clear=20):
+    """Bus return path from the last hairpin to unit 0's read tap:
+    NE -> NW (Snark A, just past the last unit), NW leg to v = v_ret, NW -> SW (Snark B), SW leg to
+    u = u_t, SW -> SE (Snark C), SE leg, SE -> NE (Snark D) onto unit 0's read lane (lane 0).
+    Also eats the read leg and the clock line after the last unit.
+    Returns dict(cells, parts, inp, out, dtau) for a write-in tau of 0 at unit 0."""
+    last = n_units - 1
+    inp = g.write_out(last, 0)
+    r_end = g.body_tr('R1', last)
+    k_end = g.body_tr('K1', last)
+    body_last = g.body_cells(last, 0)
+    e_r = eater(r_end, 0)
+    e_k = eater(k_end, 0)
+    e_r = _eater_beyond(r_end, body_last)        # eaters just NE of the last unit's body
+    e_k = _eater_beyond(k_end, body_last)
+    u_far = max(urange(e_r)[1], urange(e_k)[1], urange(g.hairpin_cells(last))[1]) + clear
+    # Snark A: NE -> NW with its NW output on the SE lane-coordinate 2*u (NW lanes are x - y)
+    lane_A = 2 * int(math.ceil(u_far))
+    r = turn_to(inp, (-1, -1), lane_A) or turn_to(inp, (-1, -1), lane_A + 1)
+    cA, oA = r
+    found = None
+    for lB in (2 * v_ret, 2 * v_ret - 1):          # lane parities are fixed by the previous Snark
+        rB = turn_to(oA, (-1, 1), lB)
+        if rB is None:
+            continue
+        for lC in (2 * u_t, 2 * u_t - 1):
+            rC = turn_to(rB[1], (1, 1), lC)
+            if rC is None:
+                continue
+            rD = turn_to(rC[1], (1, -1), g.R0[1])
+            if rD is not None:
+                found = (rB, rC, rD)
+                break
+        if found:
+            break
+    assert found, 'no lane parities reach the read lane'
+    (cB, oB), (cC, oC), (cD, oD) = found
+    parts = dict(e_read=e_r, e_clock=e_k, A=cA, B=cB, C=cC, D=cD)
+    cells = frozenset().union(*parts.values())
+    return dict(cells=cells, parts=parts, inp=inp, out=oD, dtau=oD[2] - inp[2], legs=(oA, oB, oC))

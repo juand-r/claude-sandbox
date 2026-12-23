@@ -26,6 +26,8 @@ def main():
     dst = f"data/runs/best_N{m.N}_F{m.F}"
     shutil.copy(f"data/runs/{a.run}.npz", dst + ".npz")
     cmds = [json.load(open(f"data/runs/{c}.json"))["cmd"] for c in a.chain.split(",") if c] + [r["cmd"]]
+    if r["args"]["code"].endswith(".json"):              # the code table search that produced --code
+        cmds = [json.load(open(r["args"]["code"]))["cmd"]] + cmds
     side = dict(source_run=a.run, N=m.N, F=m.F, training_commands=["python " + c for c in cmds],
                 val_split=f"first {len(val)} chars of {r['args']['data']} (len // 20)",
                 val_tf_exact_acc=ok / len(val), val_correct=ok, val_chars=len(val),

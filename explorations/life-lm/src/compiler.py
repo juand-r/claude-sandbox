@@ -1,0 +1,195 @@
+"""Compile a binary threshold network into a Game of Life pattern.
+
+Network: x_i(t+1) = [ sum_j W_ij x_j(t) >= theta_i ], W_ij in {-1, 0, +1}, exactly F = 64 nonzeros
+per row, N units. The machine runs m = L/2 independent copies ("computations") of the network,
+interleaved on the bus (L = bus latency in frames, even). Computation c starts from boot state
+X0[c]. See docs/ARCHITECTURE.md for the design and machine.py for the geometry.
+
+Building the t = 0 pattern: all static parts are placed; then an assembly simulation injects
+gliders one at a time (ROM loop fills, the boot frames as if emitted by the bus source, the bus
+source's own gliders for frame L, the clock glider for frame 0) and runs until every injection is
+done. The pattern at that time, t_snap, is the machine.
+"""
+import math
+import numpy as np
+from machine import *
+from hl import to_pattern, from_pattern
+
+F_IN = 64          # nonzeros per row (counter of 6 stages)
+
+
+class Compiled:
+    def __init__(s, W, theta, boot, v_ret0=-1975, u_t=-45, L=None, phase=1000):
+        W = np.asarray(W, dtype=int)
+        N = W.shape[0]
+        assert W.shape == (N, N) and set(np.unique(W)) <= {-1, 0, 1}
+        assert all((W != 0).sum(1) == F_IN), 'every row needs exactly %d nonzeros' % F_IN
+        s.W, s.theta, s.N = W, np.asarray(theta, dtype=int), N
+        s.T = s.theta + (W == -1).sum(1)              # hardware threshold on the frame-A count
+        assert s.T.min() >= 1 and s.T.max() <= F_IN, ('thresholds out of range', s.T.min(), s.T.max())
+        g = Geometry(N)
+        s.g, H, P = g, g.H, P_SLOT
+        s.src, s.clk = build_sources(g)
+        # ---- timing: D_wr (write-in tau 0 at unit 0 -> read tau at unit 0) and the clock offset
+        CP = g.trs['copy']
+        R = build_return(g, N, v_ret0, u_t)
+        D0 = R['out'][2]
+        lo = (2 * N - 1) * P + 400                      # clock window (measured 320..690), margins
+        hi = (2 * N - 1) * P + 610
+        rhs = lambda L: L * H + (2 * N - 2) * P - CP[2] - TB_WRITE   # D_wr + CLK = rhs(L)
+        if L is None:
+            L = 2
+            while rhs(L) - lo < D0:
+                L += 2
+        n = max(0, -(-(rhs(L) - hi - D0) // 8))         # extra return steps (8 ticks each)
+        R = build_return(g, N, v_ret0 - n, u_t)
+        s.R, s.L, s.m = R, L, L // 2
+        s.D_wr = R['out'][2]
+        s.clk_off = rhs(L) - s.D_wr
+        assert lo <= s.clk_off <= hi, (s.clk_off, lo, hi)
+        assert len(boot) == s.m, 'need %d boot states (one per computation)' % s.m
+        s.boot = np.asarray(boot, dtype=int)
+        # ---- global phase: frame 0 slot 0 passes the boot injection point at about t = phase
+        s.u_inj = (urange(s.src['cells'])[1] + g.trs['P'][1] / 2) / 2      # between source and crossing
+        x_inj = s.u_inj + g.Lw / 2
+        s.E0 = phase - 4 * int(math.ceil(x_inj))
+        s.build()
+
+    # ---------------------------------------------------------------- bus bookkeeping
+    def X(s, j): return 2 * s.N - 2 - 2 * j
+    def Y(s, j): return 2 * s.N - 1 - 2 * j
+
+    def frame_bits(s, x, kind):
+        """Slots present in a frame carrying state x: kind 'A' has X_j = x_j, 'B' the complement."""
+        out = []
+        for j in range(s.N):
+            vx = x[j] if kind == 'A' else 1 - x[j]
+            out.append(s.X(j) if vx else s.Y(j))
+        return sorted(out)
+
+    def write_tau(s, f, slot):
+        return s.E0 + f * s.g.H + slot * P_SLOT
+
+    # ---------------------------------------------------------------- build
+    def build(s):
+        g, N, H = s.g, s.N, s.g.H
+        static = set()
+        inj = []
+        CP = g.trs['copy']
+        for i in range(N):
+            static |= g.body_cells(i, F_IN - int(s.T[i]), include_rom=False)
+            static |= g.hairpin_cells(i)
+            Lr = shift_loop(g.rom, i * T_BODY[0], i * T_BODY[1])
+            static |= Lr['cells']
+            sel = set()
+            for j in range(N):
+                if s.W[i, j] > 0:
+                    sel.add(s.X(j))
+                elif s.W[i, j] < 0:
+                    sel.add(s.Y(j))
+            unused = [q for q in range(2 * N) if q not in sel]
+            copy0 = g.body_tr('copy', i, s.E0 + s.D_wr)[2]       # copy tau of frame 0 slot 0, unit i
+            for t_s, cells in loop_injections(Lr, rom_back_taus(copy0, unused, H)):
+                inj.append((t_s + H, cells))                     # fill during (0, H]
+        static |= s.src['cells'] | s.clk['cells'] | s.R['cells']
+        s.static = frozenset(static)
+        # boot frames, injected on the write-in lane between the source loop and unit 0's crossing
+        for f in range(s.L):
+            c, kind = f // 2, 'AB'[f % 2]
+            for q in s.frame_bits(s.boot[c], kind):
+                tr = g.write_in(0, s.write_tau(f, q))
+                t = tr[2] + 4 * int(math.ceil(s.u_inj + g.Lw / 2))
+                inj.append((t, glider_at(tr, t)))
+        # the bus source's gliders: first emission = frame L
+        for q in range(2 * N):
+            inj.append(loop_injection_abs(s.src, s.write_tau(s.L, q)))
+        # the clock source's glider: first emission = the clock of frame 0 at unit 0
+        tauK0 = CP[2] + s.write_tau(0, 0) + s.D_wr + s.clk_off - g.trs['clk'][2]
+        inj.append(loop_injection_abs(s.clk, tauK0))
+        s.injections = sorted(inj, key=lambda z: z[0])
+        s.t_snap = s.injections[-1][0] + 200
+
+    def assemble(s, verbose=True):
+        """Run the assembly simulation; returns the lifelib pattern at t_snap."""
+        import time
+        t0 = time.time()
+        inj = s.injections
+        t = inj[0][0]
+        p = to_pattern(s.static)
+        k = 0
+        while k < len(inj):
+            ti = inj[k][0]
+            if ti > t:
+                p = p[ti - t]
+                t = ti
+            batch = set()
+            while k < len(inj) and inj[k][0] == ti:
+                batch |= inj[k][1]
+                k += 1
+            q = to_pattern(frozenset(batch))
+            assert (p & q).population == 0, 'injection overlaps live cells at t=%d' % ti
+            p = p + q
+        p = p[s.t_snap - t]
+        if verbose:
+            print('assembled: %d injections, t_snap = %d, population %d, %.1f s'
+                  % (len(inj), s.t_snap, p.population, time.time() - t0))
+        return p
+
+    # ---------------------------------------------------------------- decoding
+    def sw_leg(s):
+        """The return path's SW leg (trajectory for write-in tau 0) and its u range."""
+        oB = s.R['legs'][1]
+        uB = urange(s.R['parts']['B'])[0] - 4
+        uC = urange(s.R['parts']['C'])[1] + 4
+        return oB, uC, uB
+
+    def decode_window(s, cells, t):
+        """Gliders on the SW leg at time t -> {(frame, slot)}. Asserts every glider is on the grid."""
+        oB, uC, uB = s.sw_leg()
+        gs, _ = find_gliders(cells, t)
+        out = set()
+        for tr in gs:
+            if tr[:2] != oB[:2]:
+                continue
+            d = tr[2] - oB[2] - s.E0
+            f, r = divmod(d, s.g.H)
+            assert r % P_SLOT == 0 and r // P_SLOT < 2 * s.N, ('off-grid bus glider', tr)
+            out.add((f, r // P_SLOT))
+        return out
+
+    def sw_region(s, p, t):
+        """Cells of pattern p (at time t) inside a band around the SW leg."""
+        oB, uC, uB = s.sw_leg()
+        v0 = oB[1] / 2
+        c = p.coords()
+        if len(c) == 0:
+            return frozenset()
+        u = (c[:, 0] - c[:, 1]) / 2
+        v = (c[:, 0] + c[:, 1]) / 2
+        m = (np.abs(v - v0) <= 6) & (u > uC) & (u < uB)
+        return frozenset(map(tuple, c[m].tolist()))
+
+    def states_from_frames(s, frames):
+        """{frame: set(slots)} -> {frame: x (array)} with the complement check per unit."""
+        out = {}
+        for f, slots in frames.items():
+            kind = 'AB'[f % 2]
+            x = np.zeros(s.N, dtype=int)
+            for j in range(s.N):
+                hx, hy = s.X(j) in slots, s.Y(j) in slots
+                assert hx != hy, ('frame %d unit %d: X and Y both %s' % (f, j, hx))
+                x[j] = hx if kind == 'A' else (not hx)
+            out[f] = x
+        return out
+
+    def reference(s, steps):
+        """Exact network trajectories: ref[c][k] = state of computation c after k steps."""
+        ref = []
+        for c in range(s.m):
+            x = s.boot[c].copy()
+            tr = [x]
+            for _ in range(steps):
+                x = (s.W @ x >= s.theta).astype(int)
+                tr.append(x)
+            ref.append(tr)
+        return ref

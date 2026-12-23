@@ -1,0 +1,59 @@
+"""Whole-machine check: compile a random dense +-1 network, assemble the Life pattern, run it with
+HashLife, decode every frame that passes the return path's SW leg, and compare with the exact
+integer network. Usage: .venv/bin/python tests/machine_check.py [steps] [seed]
+"""
+import sys, os, time
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
+import numpy as np
+from compiler import Compiled
+
+
+def random_net(N, seed):
+    rng = np.random.default_rng(seed)
+    W = rng.choice([-1, 1], size=(N, N))
+    theta = rng.integers(-6, 7, size=N)
+    return W, theta, rng
+
+
+def main(steps=3, seed=0, N=64):
+    W, theta, rng = random_net(N, seed)
+    m = 6
+    boot = rng.integers(0, 2, size=(m, N))
+    C = Compiled(W, theta, boot)
+    assert C.m == m
+    t0 = time.time()
+    p = C.assemble()
+    t = C.t_snap
+    H = C.g.H
+    frames = {}
+    dt = 2 * H
+    t_end = C.t_snap + (steps + 1) * C.L * H
+    while t < t_end:
+        reg = C.sw_region(p, t)
+        for f, q in C.decode_window(reg, t):
+            frames.setdefault(f, set()).add(q)
+        p = p[dt]
+        t += dt
+    print('ran to t = %d (%.1f s), population %d' % (t, time.time() - t0, p.population))
+    fr_complete = {f: q for f, q in frames.items() if f >= 4 and f < max(frames) - 2}
+    states = C.states_from_frames(fr_complete)
+    ref = C.reference(steps + 2)
+    n_ok = n_bad = 0
+    for f, x in sorted(states.items()):
+        k, r = divmod(f, C.L)
+        c = r // 2
+        ok = np.array_equal(x, ref[c][k])
+        n_ok += ok
+        n_bad += not ok
+        if not ok:
+            print('  MISMATCH frame %d (computation %d, step %d): %d units differ'
+                  % (f, c, k, int((x != ref[c][k]).sum())))
+    print('frames decoded: %d, match reference: %d, mismatches: %d' % (len(states), n_ok, n_bad))
+    print('frame range', min(states), max(states))
+    return n_bad == 0 and n_ok > 0
+
+
+if __name__ == '__main__':
+    a = [int(v) for v in sys.argv[1:]]
+    ok = main(*a)
+    print('ALL OK' if ok else 'FAILURES')

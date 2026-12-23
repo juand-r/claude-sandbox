@@ -230,12 +230,23 @@ def shift_loop(L, ax, ay):
                 parts=[shift(p, ax, ay) for p in L['parts']])
 
 
+def just_upstream(cells, tr, gap=6):
+    """Retime trajectory tr (by multiples of 4 ticks, either sign) so that at t = 0 its glider is
+    exactly `gap` (projection units, +-1) before the first cell of `cells` along tr's direction.
+    Unlike upstream(), this also pulls a glider forward when it starts too far upstream."""
+    d = tr[0]
+    pmin = min(d[0] * x + d[1] * y for x, y in cells)
+    gx, gy = glider_pos(tr, 0)
+    need = d[0] * gx + d[1] * gy - (pmin - gap)
+    return tr_delay(tr, 4 * ((need + 1) // 2))
+
+
 def loop_injections(L, back_taus):
     """Injection schedule that fills loop L so that, from t = 0 on, its back output emits gliders with
     the given taus (mod period). Returns [(t_s, cells)] with t_s in (-period, 0]: at time t_s the glider
     is placed just upstream of the loop's splitter. Gliders must be >= 115 ticks apart."""
     Pd = L['period']
-    st = upstream(L['parts'][0], L['start'], 6)
+    st = just_upstream(L['parts'][0], L['start'], 6)
     out = []
     for tb in back_taus:
         phi = L['start'][2] + (tb - L['back'][2])        # start-trajectory tau of the loop glider
@@ -267,3 +278,12 @@ def build_rom(front, Hper, clear=12, a=6, c=64):
 def rom_back_taus(copy_tau_slot0, unused_slots, Hper, P=115):
     """Back-output taus (mod Hper) that delete the given slots of every frame."""
     return [(copy_tau_slot0 + s * P + TB_ROM) % Hper for s in unused_slots]
+
+
+def loop_injection_abs(L, back_tau):
+    """(t_s, cells): put a glider just upstream of loop L's splitter at time t_s so that its FIRST
+    back-output emission has exactly tau back_tau (no reduction mod the period)."""
+    st = just_upstream(L["parts"][0], L["start"], 6)
+    phi = L['start'][2] + (back_tau - L['back'][2])
+    t_s = phi - st[2]
+    return t_s, glider_at(tr_delay(st, t_s), t_s)

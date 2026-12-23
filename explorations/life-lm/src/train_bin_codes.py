@@ -8,7 +8,7 @@ score is the fraction of characters with all 5 bits right. Local search (swaps /
 
 usage: python src/train_bin_codes.py --data data/open_k1000.txt --iters 1500 --out data/runs/code_opt.json
 """
-import argparse, itertools, json, time
+import argparse, itertools, json, sys, time
 import numpy as np
 from exact_model import ALPHA, NB, load_split
 
@@ -77,7 +77,7 @@ def main():
         if it % 50 == 0:
             print(f"it {it} proxy {cur:.4f} t={time.time() - t0:.0f}s", flush=True)
     print("final proxy", cur, "code", code.tolist())
-    json.dump(dict(code=code.tolist(), proxy=cur, proxy_default=score(np.arange(V), n),
+    json.dump(dict(cmd=" ".join(sys.argv), code=code.tolist(), proxy=cur, proxy_default=score(np.arange(V), n),
                    table={ALPHA[i]: int(code[i]) for i in range(V)}), open(a.out, "w"), indent=1)
 
 
