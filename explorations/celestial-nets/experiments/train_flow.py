@@ -30,6 +30,7 @@ from orrery.transformer import FlowNet
 from orrery.hamiltonian import HamiltonianFlowNet
 from orrery.newtonian_flow import NewtonianFlow
 from eval_cnn import load_eval_cnn, cnn_features, frechet_distance, balanced_split
+from ckpt import save_ckpt, load_ckpt, open_log
 
 RESULTS = Path(__file__).resolve().parent.parent / "results"
 
@@ -68,6 +69,7 @@ def get_args():
     p.add_argument("--cfg", type=float, default=2.0, help="guidance weight w: v_u + w (v_c - v_u)")
     p.add_argument("--n_eval", type=int, default=2000)
     p.add_argument("--threads", type=int, default=2)
+    p.add_argument("--ckpt_every", type=int, default=250)
     p.add_argument("--seed", type=int, default=0)
     return p.parse_args()
 
@@ -144,9 +146,10 @@ def main():
         g["base_lr"] = g["lr"]
     opt = torch.optim.AdamW(groups, weight_decay=0.0)
     print(f"params {n_params}", flush=True)
-    log = open(out / "log.jsonl", "w")
-    t0, ema_loss = time.time(), None
-    for step in range(1, args.steps + 1):
+    start, extra = load_ckpt(out / "ckpt.pt", {"model": model, "ema": ema}, opt)
+    log = open_log(out / "log.jsonl", start)
+    t0, ema_loss = time.time() - extra.get("elapsed", 0.0), extra.get("ema_loss")
+    for step in range(start + 1, args.steps + 1):
         sched = min(1.0, step / args.warmup) * 0.5 * (1 + math.cos(math.pi * step / args.steps))
         lr = args.lr * sched
         for g in opt.param_groups:
@@ -176,6 +179,9 @@ def main():
             print(json.dumps(rec), flush=True)
         if step % 2000 == 0 or step == args.steps:
             torch.save(ema.state_dict(), out / "ema.pt")
+        if step % args.ckpt_every == 0:
+            save_ckpt(out / "ckpt.pt", step, {"model": model, "ema": ema}, opt,
+                      {"elapsed": time.time() - t0, "ema_loss": ema_loss})
     train_time = time.time() - t0
 
     # evaluation with the EMA weights

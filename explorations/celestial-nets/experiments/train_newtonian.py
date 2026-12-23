@@ -21,6 +21,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from orrery.data import load_mnist
 from orrery.newtonian import NewtonianComputer
+from ckpt import save_ckpt, load_ckpt, open_log
 
 RESULTS = Path(__file__).resolve().parent.parent / "results"
 N_VAL = 5000
@@ -51,6 +52,9 @@ def get_args():
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--eval_every", type=int, default=200)
     p.add_argument("--no_compile", action="store_true")
+    p.add_argument("--ckpt_every", type=int, default=100)
+    p.add_argument("--eval_only", action="store_true",
+                   help="skip training: run the final evaluation on results/<name>/model.pt")
     return p.parse_args()
 
 
@@ -101,7 +105,8 @@ def main():
     torch.set_num_threads(args.threads)
     out = RESULTS / args.name
     out.mkdir(parents=True, exist_ok=True)
-    (out / "config.json").write_text(json.dumps(vars(args), indent=2))
+    if not args.eval_only:              # keep the training config of the run being evaluated
+        (out / "config.json").write_text(json.dumps(vars(args), indent=2))
     xtr, ytr, xva, yva, xte, yte = load(args)
     # fixed number of sources = largest nonzero-pixel count in any split (static shapes)
     n_sources = max(int((x > 0).flatten(1).sum(1).max()) for x in (xtr, xva, xte))
@@ -127,12 +132,21 @@ def main():
     total = int(args.epochs * len(xtr) / args.batch)
     warmup = min(100, total // 10)
     print(f"params {n_params}  train {len(xtr)}  steps {total}", flush=True)
-    log = open(out / "log.jsonl", "w")
-    t0, step = time.time(), 0
-    best_val = 0.0
+    if args.eval_only:
+        model.load_state_dict(torch.load(out / "model.pt"))
+        start, extra = total, {"note": "eval_only on model.pt"}
+        log = None
+    else:
+        start, extra = load_ckpt(out / "ckpt.pt", {"model": model}, opt)
+        log = open_log(out / "log.jsonl", start)
+    t0, step = time.time() - extra.get("elapsed", 0.0), start
+    best_val = extra.get("best_val", 0.0)
+    spe = len(xtr) // args.batch                     # full batches per epoch
     while step < total:
-        perm = torch.randperm(len(xtr))
-        for i in range(0, len(xtr) - args.batch + 1, args.batch):
+        # the permutation of epoch e depends only on (seed, e), so a resumed run sees the same data
+        epoch, k0 = divmod(step, spe)
+        perm = torch.randperm(len(xtr), generator=torch.Generator().manual_seed(1000 * args.seed + epoch))
+        for i in range(k0 * args.batch, spe * args.batch, args.batch):
             if step >= total:
                 break
             frac = step / total
@@ -159,7 +173,11 @@ def main():
                 log.write(json.dumps(rec) + "\n")
                 log.flush()
                 print(json.dumps(rec), flush=True)
-    torch.save(model.state_dict(), out / "model.pt")
+            if step % args.ckpt_every == 0:
+                save_ckpt(out / "ckpt.pt", step, {"model": model}, opt,
+                          {"elapsed": time.time() - t0, "best_val": best_val})
+    if not args.eval_only:
+        torch.save(model.state_dict(), out / "model.pt")
     val_acc, val_loss = evaluate(fwd, xva, yva)
     test_acc, test_loss = evaluate(fwd, xte, yte)
     fine_acc, _ = evaluate(model, xte, yte, n_steps=4 * args.steps, dt=args.dt / 4)  # eager
@@ -167,6 +185,8 @@ def main():
              "test_loss": test_loss, "test_acc_dt_over_4": fine_acc,
              "energy_rel_error": energy_error(model, xte), "train_time_s": time.time() - t0,
              "upsilon": model.log_upsilon.exp().item()}
+    if args.eval_only:
+        final["note"] = "final evaluation of model.pt without (further) training (--eval_only)"
     (out / "final.json").write_text(json.dumps(final, indent=2))
     print(json.dumps(final, indent=2), flush=True)
 

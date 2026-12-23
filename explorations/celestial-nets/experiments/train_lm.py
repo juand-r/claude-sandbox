@@ -22,6 +22,7 @@ from orrery.data import load_shakespeare
 from orrery.transformer import CharLM
 from orrery.hamiltonian import HamiltonianLM
 from orrery.newtonian_lm import NewtonianLM
+from ckpt import save_ckpt, load_ckpt, open_log
 
 RESULTS = Path(__file__).resolve().parent.parent / "results"
 
@@ -56,6 +57,7 @@ def get_args():
     p.add_argument("--warmup", type=int, default=100)
     p.add_argument("--clip", type=float, default=1.0)
     p.add_argument("--eval_every", type=int, default=250)
+    p.add_argument("--ckpt_every", type=int, default=250)
     p.add_argument("--eval_batches", type=int, default=40)
     p.add_argument("--threads", type=int, default=2)
     p.add_argument("--seed", type=int, default=0)
@@ -117,9 +119,11 @@ def main():
     opt = torch.optim.AdamW([{"params": decay, "weight_decay": args.wd},
                              {"params": no_decay, "weight_decay": 0.0}], lr=args.lr, betas=(0.9, 0.99))
     print(f"params {n_params}", flush=True)
-    log = open(out / "log.jsonl", "w")
-    t0, best, ema = time.time(), float("inf"), None
-    for step in range(1, args.steps + 1):
+    start, extra = load_ckpt(out / "ckpt.pt", {"model": model}, opt)
+    log = open_log(out / "log.jsonl", start)
+    t0 = time.time() - extra.get("elapsed", 0.0)
+    best, ema, vl = extra.get("best", float("inf")), extra.get("ema"), extra.get("vl")
+    for step in range(start + 1, args.steps + 1):
         if step < args.warmup:
             lr = args.lr * step / args.warmup
         else:
@@ -143,6 +147,9 @@ def main():
             log.flush()
             print(json.dumps(rec), flush=True)
             torch.save(model.state_dict(), out / "model.pt")
+        if step % args.ckpt_every == 0:
+            save_ckpt(out / "ckpt.pt", step, {"model": model}, opt,
+                      {"elapsed": time.time() - t0, "best": best, "ema": ema, "vl": vl})
     torch.manual_seed(0)
     prompt = torch.tensor([[stoi[c] for c in "ROMEO:\n"]])
     sample = model.generate(prompt, 600, temperature=0.8, top_k=20)[0]

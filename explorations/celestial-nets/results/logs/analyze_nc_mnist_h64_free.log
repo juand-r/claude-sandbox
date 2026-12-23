@@ -2,3 +2,4 @@
   graph = torch.jit._script.script(decomp_fn).graph
 /home/user/claude-sandbox/explorations/celestial-nets/.venv/lib/python3.13/site-packages/torch/jit/_recursive.py:991: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
   return torch.jit._script.script(fn, _rcb=rcb)
+FTLE {'median': 0.4819609224796295, 'p90': 0.607650876045227, 'max': 1.020984172821045, 'T': 3.0, 'median_growth_factor': 4.2455983650509195, 'note': 'block-diagonal (per probe) tangent map; exact for test particles'}

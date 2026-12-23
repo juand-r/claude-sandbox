@@ -31,5 +31,6 @@
   "cfg": 2.0,
   "n_eval": 2000,
   "threads": 2,
+  "ckpt_every": 250,
   "seed": 0
 }

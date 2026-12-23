@@ -93,7 +93,49 @@ Two controls separate the contribution of the motion from that of the read-out:
 - Reservoir: the probes keep their random initial launch conditions and only the read-out
   is trained.
 
-TODO: results 3.2 to 3.8.
+## 3.2 Accuracy
+
+Table 2 gives test accuracy on the 10,000 MNIST test images. All models were trained on the
+first 55,000 training images; the last 5,000 served for validation.
+
+| model | learned numbers | test accuracy |
+|---|---:|---:|
+| Newtonian computer, 64 test-particle probes | 4,235 | 97.12% |
+| logistic regression on pixels | 7,850 | 92.24% |
+| neural net 784-5-10 (ReLU) | 3,985 | 88.12% |
+| neural net 784-100-10 (ReLU) | 79,510 | 97.04% |
+| small convolutional net (two 5x5 conv layers, 4 and 8 maps) | 2,202 | 97.84% |
+
+Table: Table 2. MNIST test accuracy of the Newtonian computer and pixel baselines. TODO: add the controls and variants.
+
+The Newtonian computer is far better than any linear model of the pixels and as good as a
+one-hidden-layer network with nineteen times as many parameters. It is worse than a small
+convolutional network with half as many parameters. The comparison with the convolutional
+network is the one to keep in mind: gravity is a workable computing medium here, not a
+better one.
+
+The read-out holds 3,850 of the 4,235 learned numbers, so one could suspect that it does the
+work. Two facts argue against that. A linear read-out of the raw pixels (logistic
+regression) has twice as many parameters and reaches only 92.24%. And the controls below
+keep the read-out and remove the motion. TODO: control numbers.
+
+## 3.3 Is it the physics or the discretisation?
+
+A model trained through a numerical integrator could exploit the integrator's errors rather
+than the dynamics it approximates. Two checks say that this one does not.
+
+- Evaluated with a four times smaller time step (120 steps of 0.025 instead of 30 steps of
+  0.1, same flight time), test accuracy is 97.11% against 97.12%. One test image out of
+  10,000 changes class.
+- Energy is conserved. Each probe is a test particle in a static field, so its energy per
+  unit mass is a constant of the motion, and so is the sum over probes. Over the flight the
+  relative change of that sum is
+  $2.5 \times 10^{-4}$ for the median image, $6.5 \times 10^{-4}$ at the 95th percentile and
+  $1.0 \times 10^{-3}$ at worst (500 test images).
+
+The trained system therefore computes with the continuous Newtonian flow. A real
+gravitating system with these masses and launch conditions would classify the same way, as
+far as the integrator can tell.
 
 # 4. Gravity as a layer: Levels 1 and 2
 
@@ -248,3 +290,24 @@ The Level 0 generator here uses the ordinary three-dimensional field of one imag
 **Fast summation.** Kang et al. (2023) applied ideas from the fast multipole method to make
 softmax attention cheaper. The particle-mesh solver in Section TODO comes from the same
 family of N-body methods.
+
+<!-- BLOCK: Level 0 language model method (goes into the language-model section) -->
+
+## Level 0 language model: text as a cluster of constellations
+
+Each character type $c$ (65 of them) is a constellation of $K = 8$ bodies with trainable
+relative positions, velocities and masses. Position $i$ in the text launches the
+constellation of its character from a trainable point $P_i$ with a trainable extra velocity
+$U_i$; the launch points start on a line, one unit apart. For a context of 64 characters
+that makes 512 bodies. They move for 8 leapfrog steps of 0.25 under softened gravity
+($\epsilon = 0.5$).
+
+Causality comes from the restricted problem: a body of the character at position $i$ feels the
+bodies of characters at positions $j \le i$, and earlier characters do not feel later ones.
+The next-character scores at position $i$ are a linear map of the final positions and
+velocities of character $i$'s constellation, measured relative to its launch point.
+
+If the bodies did not move, the read-out would see only the current character, and the model
+could be at best a bigram model (2.482 nats per character on this split). Any improvement
+over the bigram loss must come from gravity carrying information from earlier characters.
+The model has 7,209 learned numbers.

@@ -176,3 +176,39 @@ says the examples are the first test image of each class, not picked. Mouse-draw
 are read correctly (99.8%, 99.9%, 100.0%). Fixed a race where Clear during an animation threw.
 Artifact created (private): https://claude.ai/artifact/AaN4q56ZZnto7vC2pCPYYm
 (slug 4d8ac655-8166-4531-a9b8-22d7c97fd0ce).
+
+## 01:32 UTC: the two halves of the MNIST test set
+
+Measured error rates contradict what I remembered from LeCun's page ("the first 5000 are
+cleaner and easier"): on this copy of the data both models find the first half harder.
+- Newtonian computer (64 probes): first 5000 96.14%, last 5000 98.10%.
+- Evaluation CNN: first 5000 98.06%, last 5000 99.32%.
+Either my memory is wrong or reversed; I could not reach the page to check. The report
+states only the measurement. (This is why nothing gets cited from memory.)
+FTLE of the final model (200 test images x 64 probes): median 0.48 per time unit, 90th
+percentile 0.61, max 1.02; a small launch error grows by a median factor 4.2 over T = 3.
+
+## 01:40 UTC: container restart; every training script now resumes
+
+At about 01:33 the container restarted (uptime reset, new kernel build) and killed every
+process. Files on disk survived (repo, data, .venv, LaTeX). Losses:
+- flow_mnist_newtonian: at step 600 of 4000, no checkpoint. Restarted from scratch at 01:39.
+- nc_mnist_h64_inter: killed during its final evaluation, 18 steps before the end of training.
+  Its step-1700 checkpoint survived; final.json comes from evaluating it (--eval_only), and
+  says so in a "note" field. The missing 18 steps had learning rates below 0.1% of the peak.
+- analyze_nc_mnist_h64_free: rerun.
+
+Fix (experiments/ckpt.py): every trainer saves results/<name>/ckpt.pt (model, EMA model,
+optimizer, torch RNG state, loop variables; atomic rename) every 100-250 steps and resumes
+from it when started again with the same name; the log is trimmed back to the checkpoint.
+The Level 0 and vision trainers now draw each epoch's permutation from a generator seeded by
+(seed, epoch), so a resumed run sees the same data order. (This changes the data order
+relative to runs made before this commit; the finished runs keep their recorded configs.)
+Verified: for train_lm.py, train_newtonian.py and train_flow.py, a run killed with SIGKILL
+right after its first checkpoint and restarted gives exactly the same final numbers as an
+uninterrupted run (LM val losses at steps 20/40/60 identical to all digits; Level 0 test
+accuracy 0.1944 both; flow final loss 1.788727432647859 both). train_vision.py uses the same
+pattern but was not tested separately.
+The queue runner (experiments/jobqueue.py) now counts a job as done only once it is in
+finished.txt, relaunches started-but-unfinished jobs whose process is gone, adopts live ones
+(pid files in jobs/running/, checked against the command line to guard against pid reuse).

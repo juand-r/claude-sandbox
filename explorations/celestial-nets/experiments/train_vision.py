@@ -19,6 +19,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from orrery.data import load_mnist, load_cifar10
 from orrery.transformer import PatchClassifier
+from ckpt import save_ckpt, load_ckpt, open_log
 
 RESULTS = Path(__file__).resolve().parent.parent / "results"
 N_VAL = 5000
@@ -48,6 +49,7 @@ def get_args():
     p.add_argument("--clip", type=float, default=1.0)
     p.add_argument("--threads", type=int, default=2)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--ckpt_every", type=int, default=200)
     return p.parse_args()
 
 
@@ -116,11 +118,14 @@ def main():
     steps_per_epoch = len(xtr) // args.batch
     total = int(args.epochs * steps_per_epoch)
     print(f"params {n_params}  steps {total}", flush=True)
-    log = open(out / "log.jsonl", "w")
-    t0, step = time.time(), 0
+    start, extra = load_ckpt(out / "ckpt.pt", {"model": model}, opt)
+    log = open_log(out / "log.jsonl", start)
+    t0, step = time.time() - extra.get("elapsed", 0.0), start
     while step < total:
-        perm = torch.randperm(len(xtr))
-        for k in range(steps_per_epoch):
+        # the permutation of epoch e depends only on (seed, e), so a resumed run sees the same data
+        epoch, k0 = divmod(step, steps_per_epoch)
+        perm = torch.randperm(len(xtr), generator=torch.Generator().manual_seed(1000 * args.seed + epoch))
+        for k in range(k0, steps_per_epoch):
             if step >= total:
                 break
             lr = args.lr * min(1.0, (step + 1) / args.warmup) * 0.5 * (1 + math.cos(math.pi * step / total))
@@ -143,6 +148,8 @@ def main():
                 log.flush()
                 print(json.dumps(rec), flush=True)
                 torch.save(model.state_dict(), out / "model.pt")
+            if step % args.ckpt_every == 0:
+                save_ckpt(out / "ckpt.pt", step, {"model": model}, opt, {"elapsed": time.time() - t0})
     final = {"name": args.name, "params": n_params, "val_acc": evaluate(fwd, xva, yva),
              "test_acc": evaluate(fwd, xte, yte), "train_time_s": time.time() - t0}
     (out / "final.json").write_text(json.dumps(final, indent=2))
