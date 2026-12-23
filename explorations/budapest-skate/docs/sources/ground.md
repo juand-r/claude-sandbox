@@ -7,7 +7,7 @@ Bridges are kept apart, and the ground below them stays whole.
 
 Rebuild everything with `python pipeline/ground.py`. It runs each step whose result is missing, then all regions, then writes
 `BUILD/ground.pkl`. Several processes can share the regions: `python pipeline/ground.py --part 0 4` to `--part 3 4`, then `--join`.
-A finished region is used again as long as its sources and lines are the same. After a change of the program itself, raise `VERSION` in
+A finished region is used again as long as its sources and lines are the same. If only the lines have changed, its polygons are kept. After a change of the program itself, raise `VERSION` in
 `ground.py`.
 
 ## Sources
@@ -54,7 +54,8 @@ Helpers: `ground_check.py` measures the quality, `ground_preview.py` draws maps,
 - `(rx, rn)`, the number of a region: everything in this region, as below. This is the form for programs that work piece by piece.
 - A class name such as `"road"`: a list of `(polygon, {"surface": ..., "lift": ...})` for the whole core. These are the same polygons again.
 
-`BUILD/ground_cache/part/<rx>_<rn>.pkl` holds one region alone. Its first line is a checksum, the rest is the pickled region without
+`BUILD/ground_cache/part/<rx>_<rn>.pkl` holds one region alone. Its first line holds two checksums, one of the sources and one of the
+lines. The rest is the pickled region without
 `deck` and `under`. Those two are in `BUILD/ground_cache/decks.pkl`.
 
 One region is a dictionary. All positions are metres in the project's plane, east and north. Polygons and lines are cut at the edge of the region.
@@ -85,37 +86,59 @@ A bridge does not know its height, because the map does not have it. `way` tells
 ## Quality
 
 Fit. `ground_check.py partition` adds up the polygons of every region and compares the sum with the area of the core without its houses.
-@@PARTITION@@
+The state of 23 December 2026, 278 regions:
 
-A second test by the lead (`check_stage1.py ground`) throws random points on the core: none of 30,365 points was without a polygon, none had two.
+| What | Value |
+|---|---|
+| polygons | 124,307 with 4.28 million corners |
+| ground | 197,430,039 m2 |
+| core without houses | 197,431,167 m2 |
+| difference | 1,128 m2, 0.0006 percent. The aim was 0.1 percent |
+| largest difference in one region | 241 m2, region (2, 0) in the dense inner city |
+| invalid polygons, overlaps | none |
+| polygons narrower than 0.3 m everywhere | 274, together 36 m2 |
+
+The difference comes from 1,353 narrow cracks between houses, together 1,150 m2.
+
+Random points. `check_stage1.py ground` throws points on the core: none of 30,365 was without a polygon, none had two. A second test used 304,621
+points and the outlines in `buildings.pkl`: 3 points were neither in a house nor on the ground, none lay on two polygons, and 1 lay in a house and on the
+ground, 0.2 mm from the wall. None of the 101,726 houses in the core has its middle on a ground polygon.
 
 Comparison with a map that was made in another way. ESA WorldCover 2021 is a land cover map with cells of 10 m, made from satellite pictures. The
-centre of every cell in the core was looked up in both maps (1.78 million points).
+centre of every cell in the core was looked up in both maps (2.30 million points).
 
 - Water: 95 % of their water is water here, and 93 % of our water is water there.
-- Sealed or green: the two maps agree on 80 % of the points. Most of the rest are trees over streets and yards, which the satellite sees and we do not.
+- Sealed or green: the two maps agree on 80 % of the points. Much of the rest is probably trees over streets and yards, which the
+  satellite sees and we do not: 30 % of our carriageways are tree cover there.
 - Forest: 99 % of our forest is tree cover there. Cemeteries: 95 %, under old trees.
 - Lawns are the weakest class: 48 % trees, 23 % grass, 26 % built-up there. Many of our lawns are strips between blocks of flats, narrower than a cell.
 
-This comparison is what found the worst mistake of the first version: the Danube south of the Lánchíd was missing.
+The first version had a bad mistake: the Danube was missing from a little north of the Lánchíd to the south. A look at the map of Clark Ádám tér found
+it. The tests for gaps did not, because there was other ground in its place. The numbers above are from the corrected version.
 
-Widths of the streets, in the core and 1.5 km around it. Only 195 km of about 3400 km have a width tag. 1117 km follow from the number of lanes, 726 km from measured space between
-houses, fences or bays, and 1359 km only from the class of the street. @@WIDTH@@
+Widths of the streets are the weakest number here. In the core and 1.5 km around it, only 195 km of about 3400 km have a width tag. 1117 km follow
+from the number of lanes, 726 km from measured space between houses, fences or bays, and 1359 km only from the class of the street.
 
-Pictures. Maps at 0.25 m per pixel were compared with what is known of Oktogon, Deák tér, the Castle, Széll Kálmán tér, Móricz Zsigmond körtér,
+`ground_check.py width` computes the width of 1,955 tagged blocks without looking at their tag. The median error is 0.90 m, and 80 percent are within
+1.60 m. One constant width for all streets would have a median error of 1.05 m, so the gain is small. Streets measured between house fronts come out too
+wide: by 2.15 m in the median, on 156 blocks. About 300 km of streets get their width in this way.
+
+Pictures. Maps at 0.25 m per pixel or finer were drawn and looked at: Oktogon, Deák tér, the Castle, Széll Kálmán tér, Móricz Zsigmond körtér,
 the Rózsadomb, Kelenföld, Flórián tér, Clark Ádám tér, the Margit híd, the Lánchíd and the Erzsébet híd. They are in `BUILD/preview/ground/`.
-The network of streets, the squares, the tram loops, the islands and the crossings are where they should be. There was no comparison with aerial
-pictures, because no free ones with enough detail could be reached from here.
+The streets, squares, tram loops, islands and crossings look plausible to somebody who knows these places from maps and descriptions. This is a weak test:
+nothing was laid over an aerial picture, and nobody measured on the spot.
 
 ## What is assumed and not measured
 
 - The rules give widths of lanes but not the size of the paint. These are our choice: lines 12 cm wide, dashes of 3 m with gaps of 6 m in town and twice that on
   fast roads, zebra stripes and stop lines of 50 cm.
-- Lanes are painted where the map has more than one lane in a direction or a main street. Lane arrows come from the turn tags, which cover 212 km.
+- Lanes are painted on main streets, on streets that the map calls painted, and on some smaller ones with more than two lanes, but only on asphalt or
+  concrete. Lane arrows come from the turn tags, which cover 212 km.
 - Zebra crossings come from the map. Of 7223 mapped crossings 3112 are marked as zebras.
-- Parking bays along streets come from the parking tags. In car parks they are laid along the mapped driving lanes, 2.5 by 5 m. 2017 bays are mapped one by one.
-- Fences with the id `guess` stand where private plots meet the street and nothing is mapped. The fences between plots are missing.
-- The number of steps is mapped for about half of the 3993 flights. For the others it follows from a tread of 33 cm.
+- Parking bays along streets come from the parking tags. In car parks they are laid along the mapped driving lanes, 2.5 by 5 m. 2,017 bays are mapped
+  one by one.
+- Fences with the id `guess`, 48,250 of 88,799 pieces, stand where private plots meet the street and nothing is mapped. The fences between plots are missing.
+- The number of steps is mapped for 1,993 of 3,745 flights. For the others it follows from a tread of 33 cm.
 - Ground that nobody mapped gets its class from the land use, the houses beside it and the satellite pictures. A cell of the pictures is 10 m wide, so
   small patches can be wrong. Such ground has the surface `unknown`.
 - Bare unmapped strips within 25 m of the Danube are taken to be stone quays.
@@ -125,7 +148,12 @@ pictures, because no free ones with enough detail could be reached from here.
 ## Known faults
 
 - Narrow cracks between houses that touch nothing else belong to no polygon. A skater cannot reach them. They are counted above.
+- Streets between house fronts are often too wide, see above.
+- A computed car park can still have two cars that touch: 190 pairs in the last count.
 - A few small pieces of carriageway lie inside tram beds at large junctions, for example at Oktogon.
 - Kerbs wave a little at some corners where a mapped lawn or island and the computed kerb do not agree.
-- Where a bus stop and a bay for parking are mapped at the same place, both are painted.
+- 98 of the 99,640 parking bays have their middle on or next to a painted bus stop.
 - The ground knows nothing of heights inside a region: slopes, quay walls and ramps come from the terrain and from `pack_ground.py`.
+- The program has not been run in one go from an empty cache since its last corrections. The results of `ground_net.py` and `ground_roads.py` are older than
+  the last correction of `ground_osm.py`. The one thing in them that mattered, 59 gangways to boats, was corrected with the same rule. A run from nothing would
+  also see the edge of one more forest in the Buda hills, and could move some edges of streets there a little.

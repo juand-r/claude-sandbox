@@ -62,16 +62,20 @@ export class Gpu {
   // Compilation starts at once and runs in parallel where the browser can; ready() tells when it may be used.
   program(name, vs, fs, { defines = {}, attribs = {}, samplers = {} } = {}) {
     const gl = this.gl;
-    const head = '#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2DArray;\nprecision highp sampler2DShadow;\nprecision highp sampler2DArrayShadow;\nprecision highp sampler3D;\nprecision highp usampler2D;\nprecision highp samplerCube;\n'
+    const head = 'precision highp float;\nprecision highp int;\nprecision highp sampler2DArray;\nprecision highp sampler2DShadow;\nprecision highp sampler2DArrayShadow;\nprecision highp sampler3D;\nprecision highp usampler2D;\nprecision highp samplerCube;\n'
       + `#define REVERSED_Z ${this.reversed ? 1 : 0}\n`
       + Object.entries(defines).map(([k, v]) => `#define ${k} ${v}\n`).join('');
-    const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, head + src); gl.compileShader(s); return s; };
+    const whole = (src) => {                                        // lines "#extension ..." of a shader have to stand before everything else
+      const ext = src.match(/^#extension .*$/gm) ?? [];
+      return `#version 300 es\n${ext.join('\n')}${ext.length ? '\n' : ''}${head}${src.replace(/^#extension .*$/gm, '')}`;
+    };
+    const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, whole(src)); gl.compileShader(s); return s; };
     const p = gl.createProgram();
     const v = make(gl.VERTEX_SHADER, vs), f = make(gl.FRAGMENT_SHADER, fs);
     gl.attachShader(p, v); gl.attachShader(p, f);
     for (const [k, loc] of Object.entries(attribs)) gl.bindAttribLocation(p, loc, k);
     gl.linkProgram(p);
-    const prog = { name, p, v, f, vsrc: head + vs, fsrc: head + fs, samplers, u: null };
+    const prog = { name, p, v, f, vsrc: whole(vs), fsrc: whole(fs), samplers, u: null };
     this.programs.set(name, prog);
     return prog;
   }

@@ -316,16 +316,17 @@ def front_wing(k, s):
     patterned(k, [(p, Y1 + 0.6, EAVES + 0.3), (q, Y1 + 0.6, EAVES + 0.3), (q, Y1 + 6.6, 25.7), (p, Y1 + 6.6, 25.7)]); crested(k, (p, Y1 + 6.6, 25.7), (q, Y1 + 6.6, 25.7))
 
 
-def storeys(L, n, margin=1.6, gothic=False, low=True):
-    """Rows of windows of the long sides, four storeys and the basement."""
+def storeys(L, n, margin=1.6, gothic=False, low=True, ground=(3.4, 2.7)):
+    """Rows of windows of the long sides, four storeys and the basement. ground: sill and height of the ground floor."""
     xs = spread(L, n, margin)
-    r = [(3.4, 1.5, 2.7, "a", xs), (16.6, 1.0, 2.1, "r", pairs(xs, 0.75))]
+    r = [(ground[0], 1.5, ground[1], "a", xs), (16.6, 1.0, 2.1, "r", pairs(xs, 0.75))]
     r += [(8.2, 0.95, 2.5, "a", pairs(xs, 0.72)), (12.0, 2.0, 3.0, "g", xs)] if gothic else [(8.2, 1.3, 2.6, "a", xs), (12.2, 1.25, 2.4, "r", xs)]
     return r + ([(0.5, 1.5, 1.1, "r", xs)] if low else [])
 
 
 def sides(k):
     e = OUTLINE
+    # In the terrain of the game the street on the right side climbs by 3.9 m (in reality it is level): no basement there and shorter windows on the ground floor.
     # right side: stone pavilion, set-back part, high part with gables, plain part
     (x0, y0), (x1, y1) = e[5], e[6]
     u = np.array([x1 - x0, y1 - y0]) / math.dist(e[5], e[6])
@@ -337,8 +338,8 @@ def sides(k):
             k.box(4.2, 1.2, 0.3, 8.4, -0.6, 7.4, bottom=True)
         with k.at(0, -1.1):
             parapet(k, 4.2, 7.7, 1.0, 0.8, 0.18, 6.3, 4)
-    facade(k, tuple(p), e[6], LOW, 21.0, storeys(math.dist(p, e[6]), 5), "plaster", strings=(2.0, 7.4, 11.6, 16.0, 20.7))
-    facade(k, e[7], e[8], LOW, 20.8, storeys(math.dist(e[7], e[8]), 5, 1.2, True), "plaster", strings=(2.0, 7.4, 11.6, 16.0, 20.4))
+    facade(k, tuple(p), e[6], LOW, 21.0, storeys(math.dist(p, e[6]), 5, low=False, ground=(4.0, 2.4)), "plaster", strings=(2.0, 7.4, 11.6, 16.0, 20.7))
+    facade(k, e[7], e[8], LOW, 20.8, storeys(math.dist(e[7], e[8]), 5, 1.2, True, False, (4.7, 1.95)), "plaster", strings=(2.0, 7.4, 11.6, 16.0, 20.4))
     with k.along(e[7], e[8]) as L:                                    # stone gables before the steep roof
         xs = spread(L, 5, 1.2)
         holes = [box(x - 0.45, 21.3, x + 0.45, 22.7) for x in xs]
@@ -350,7 +351,7 @@ def sides(k):
         with k.use("glass"):
             for h in holes:
                 sheet(k, h, 0.2)
-    facade(k, e[9], e[10], LOW, 21.0, storeys(math.dist(e[9], e[10]), 4), "plaster", strings=(2.0, 7.4, 11.6, 20.7))
+    facade(k, e[9], e[10], LOW, 21.0, storeys(math.dist(e[9], e[10]), 4, low=False, ground=(4.9, 1.85)), "plaster", strings=(2.0, 7.4, 11.6, 20.7))
     # left side, back and the inner corner at the neighbouring house
     for i, n in ((21, 14), (20, 9), (19, 9)):
         a, b = e[i], e[(i + 1) % len(e)]
@@ -403,7 +404,7 @@ def roofs(k):
 # ---- Holy Trinity column ----
 def trinity_column(k):
     """Plague column of 1713 by Fulop Ungleich and Antal Horger: a three-sided shaft on two pedestals with saints, clouds and a gilded sun on top; 14.4 m."""
-    with k.at(-7.0, -106.2, -0.35):
+    with k.at(-7.0, -106.2, -0.95):
         hexagon = lambda r, a=0.0: circle(0, 0, r, 6, math.pi / 6 + a)
         with k.use("step"):
             for i in range(4):
@@ -464,6 +465,7 @@ def build(k):
     lights(k)
 
 
+PADS = [([(-27, -88), (19, -88), (19, -72.5), (-27, -72.5)], -0.02), ([(20, -88), (26, -88), (26, -73.5), (20, -73.5)], 0.35), *[(c, 0.0) for c in COURTS]]      # before the portals; the courtyards
 VIEWS = {"F01": ((14, -140, 1.7), (-3, -76, 12), 62), "F04": ((24, -118, 1.7), (-3, -78, 13), 68), "R07": ((52, 12, 2.5), (31, -30, 12), 72), "AIR": ((70, -140, 75), (0, -10, 8), 50), "TOP": ((-1, -112, 26), (-1, -76, 22), 45), "TRI": ((6, -122, 1.7), (-7, -106, 6), 60)}
 
 if __name__ == "__main__":
@@ -471,4 +473,4 @@ if __name__ == "__main__":
         preview(build, sys.argv[2], [VIEWS[v] for v in sys.argv[3:] or VIEWS], (480, 400))
     else:
         light_weight()
-        export("finance_ministry", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["r5639456", "w1462554195"], info={"name": "Ministry of the Interior (former Ministry of Finance)", "local": "Pénzügyminisztérium", "year": 1904, "by": "Sándor Fellner"})
+        export("finance_ministry", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["r5639456", "w1462554195"], pads=PADS, info={"name": "Ministry of the Interior (former Ministry of Finance)", "local": "Pénzügyminisztérium", "year": 1904, "by": "Sándor Fellner"})
