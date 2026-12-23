@@ -111,8 +111,9 @@ test('under a bridge he bends: nothing of him goes through its ceiling, and afte
   for (const ceiling of [106.4, 104.8]) {
     const g = new Stage({ seed: 2 }), b = g.brain; g.solid = { world: new CollisionWorld() };
     g.solid.world.add('street', new Chunk(Float32Array.from([...quad(-60, -260, 60, 60, 100, true), ...quad(-9, -92, 9, -74, ceiling, false)]), Uint16Array.from([0, 0, SURF.wall, SURF.wall])));
-    g.player.pos = [300, 100, 0]; b.call([[0, -30], [0, -150]]); let under = 0, most = 0, tall = 0; g.run(150, { done: () => b.pos && b.pos[2] < -125, each: () => {
-      if (!b.active || b.act.name === 'wait' || b.act.name === 'enter') return; let top = 0; for (let i = 1; i < b.rig.pole.length; i += 3) { const z = b.pos[2] + b.rig.pole[i + 1]; if (z > -92 && z < -74) most = Math.max(most, b.pos[1] + b.rig.pole[i]); top = Math.max(top, b.rig.pole[i]); }
+    g.player.pos = [300, 100, 0]; b.call([[0, -30], [0, -150]]);            // nobody disturbs him, and he does not give up (away = 0)
+    let under = 0, most = 0, tall = 0; g.run(230, { done: () => b.pos && b.pos[2] < -125, each: () => {
+      b.away = 0; if (!b.active || b.act.name === 'wait' || b.act.name === 'enter') return; let top = 0; for (let i = 1; i < b.rig.pole.length; i += 3) { const z = b.pos[2] + b.rig.pole[i + 1]; if (z > -92 && z < -74) most = Math.max(most, b.pos[1] + b.rig.pole[i]); top = Math.max(top, b.rig.pole[i]); }
       if (b.pos[2] > -90 && b.pos[2] < -76) under++; if (b.pos[2] < -118) tall = Math.max(tall, top);
     } });
     assert.ok(under > 60, `${under} steps under the bridge`); assert.ok(most < ceiling, `highest point below a ceiling of ${ceiling}: ${most}`); assert.ok(tall > 8, `${tall} m tall behind it`);
