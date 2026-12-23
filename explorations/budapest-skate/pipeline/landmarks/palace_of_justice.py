@@ -94,7 +94,7 @@ def ionic(k, h, r=0.62, n=11):
     if k.lod == 1:
         k.lathe([(r, 0), (r * 0.86, h - 0.55)], 10); k.box(2.7 * r, 2.2 * r, 0.55, 0, 0, h - 0.55, bottom=True)
         return
-    k.box(2.75 * r, 2.75 * r, 0.25)
+    k.box(2.75 * r, 2.75 * r, 0.25, bottom=True)
     k.lathe([(1.36 * r, 0.25), (1.36 * r, 0.42), (1.15 * r, 0.55), (1.2 * r, 0.68), (r, 0.8), (0.97 * r, h * 0.45), (0.85 * r, h - 0.62), (1.05 * r, h - 0.45)], n, crease=40)
     k.box(2.5 * r, 2.2 * r, 0.42, 0, 0, h - 0.42, bottom=True)
     for s in (-1, 1):
@@ -110,7 +110,7 @@ def corinthian(k, h, r=0.76, n=14):
     if k.lod == 1:
         k.lathe([(r, 0), (r * 0.86, h - c), (1.25 * r, h - 0.25)], 12); k.box(2.8 * r, 2.8 * r, 0.25, 0, 0, h - 0.25, bottom=True)
         return
-    k.box(2.8 * r, 2.8 * r, 0.3)
+    k.box(2.8 * r, 2.8 * r, 0.3, bottom=True)
     k.lathe([(1.38 * r, 0.3), (1.38 * r, 0.5), (1.16 * r, 0.66), (1.2 * r, 0.8), (r, 0.95), (0.98 * r, h * 0.45), (0.86 * r, h - c - 0.12), (0.97 * r, h - c - 0.06), (0.88 * r, h - c), (0.9 * r, h - 0.9), (1.12 * r, h - 0.25)], n, crease=40)
     for row, (z, a, hh) in enumerate(((h - c, 0.86, 0.7), (h - c + 0.45, 0.88, 0.8))):   # leaves
         for i in range(8):
@@ -145,7 +145,7 @@ def ledge(k, path, z=LEDGE, closed=False):
 def figure(k, h=3.3, pose="robe", tris=220):
     """Statue on the attic with its block."""
     with k.use("statue"):
-        k.box(1.05, 1.05, 0.75)
+        k.box(1.05, 1.05, 0.75, bottom=True)
         if k.lod == 2:
             k.box(0.7, 0.6, h, 0, 0, 0.75)
         else:
@@ -604,9 +604,9 @@ def build(k):
     with k.use("trim"):                                               # attic
         k.sweep([(-0.15, 0), (-0.15, 1.75), (0.0, 1.85), (0.0, 2.2), (-0.7, 2.2), (-0.7, 0)], path, False, CORNICE)
     with k.use("base"):
-        k.sweep([(0.2, -1.0), (0.2, 1.2), (0, 1.35)], front[:9] + [(-PX, PY + 0.01)], False)
-        k.sweep([(0.2, -1.0), (0.2, 1.2), (0, 1.35)], [(PX, PY + 0.01)] + front[11:], False)
-        k.sweep([(0.2, -1.0), (0.2, 1.2), (0, 1.35)], [(64.7, VD), (62.6, VD)] + BACK + [(-64.6, VD), (-64.7, VD)], False)
+        k.sweep([(0, -1.0), (0.2, -1.0), (0.2, 1.2), (0, 1.35)], front[:9] + [(-PX, PY + 0.01)], False)
+        k.sweep([(0, -1.0), (0.2, -1.0), (0.2, 1.2), (0, 1.35)], [(PX, PY + 0.01)] + front[11:], False)
+        k.sweep([(0, -1.0), (0.2, -1.0), (0.2, 1.2), (0, 1.35)], [(64.7, VD), (62.6, VD)] + BACK + [(-64.6, VD), (-64.7, VD)], False)
     # roofs
     out = Polygon([(-TO, -29.8), (TO, -29.8)] + path).buffer(0)
     courts = shapely.union_all(COURTS)

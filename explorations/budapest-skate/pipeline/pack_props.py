@@ -5,13 +5,14 @@ pitch | roll << 8 (half degrees, signed), tint | sky << 8, scale (128 = 1) | fla
 
     python pack_props.py [k/n]
 """
+import json
+import re
 import sys
 
 import numpy as np
 import shapely
 
 import common
-import json
 import packlib as P
 import prop_kinds as K
 from surface import Surface
@@ -53,8 +54,8 @@ def names(codes, array):
 def collect(o):
     c, codes = Copies(), o["meta"]["codes"]
     unknown = {}
-    special = {"shelter", "bike_stand", "bike_share", "container", "parcel_locker", "table", "kiosk", "metro_door", "nameplate", "parked_car", "lamp", "fountain", "span", "crossing"}
-    for array in {a for a, _ in K.FROM} | {"container", "parcel_locker"}:
+    special = {"mast", "shelter", "bike_stand", "bike_share", "container", "parcel_locker", "table", "kiosk", "metro_door", "nameplate", "parked_car", "lamp", "fountain", "span", "crossing"}
+    for array in sorted({a for a, _ in K.FROM} | {"container", "parcel_locker"}):
         x, label = o[array], names(codes, array)
         for k in np.unique(x["kind"]):
             word = label[int(k)]
@@ -64,8 +65,7 @@ def collect(o):
                 continue
             if array in ("container", "parcel_locker"):
                 if array == "container":
-                    for word_ in [word]:
-                        c.add("container_dome" if word in CONTAINER else "container_box", m["e"], m["n"], m["dir"], CONTAINER.get(word, "clothes" if word == "clothes" else "none"), deck=deck)
+                    c.add("container_dome" if word in CONTAINER else "container_box", m["e"], m["n"], m["dir"], CONTAINER.get(word, "clothes" if word == "clothes" else "none"), deck=deck)
                 else:
                     c.add("locker", m["e"], m["n"], m["dir"], word if word in K.TINT else "other", deck=deck)
                 continue
@@ -96,6 +96,7 @@ def collect(o):
     bicycles(c, o, names(codes, "bike_stand"), names(codes, "bike_share"))
     tables(c, o)
     others(c, o, names(codes, "metro_door"), names(codes, "nameplate") if "kind" in codes["nameplate"] else codes["nameplate"]["mount"])
+    masts(c)
     if unknown:
         print("no kind of prop for:", unknown)
     return c.all()
@@ -152,6 +153,17 @@ def others(c, o, metro, mount):
     p = o["nameplate"]
     posts = p[np.isin(p["mount"], [i for i, v in (mount.items() if isinstance(mount, dict) else enumerate(mount)) if v == "post"])]
     c.add("sign_street_name", posts["e"], posts["n"], posts["dir"])
+
+
+def masts(c):
+    """Masts of trams, trolleybuses and railways: from the data of the rails, whose wires end at them (objects.pkl has other places)."""
+    o = P.load("rails.pkl")["overhead"]
+    m, kinds = o["masts"], list(o["kinds"])
+    kind = np.where(m["kind"] == kinds.index("trolley"), K.NUMBER["mast_trolley"], np.where(np.isin(m["kind"], [kinds.index("rail"), kinds.index("hev")]), K.NUMBER["mast_rail"], K.NUMBER["mast_tram"]))
+    old = (kind == K.NUMBER["mast_tram"]) & (np.hypot(m["e"] - 900, m["n"] - 300) < 2600)                                        # the boulevards, Andrassy ut and the quays keep ornamental ones
+    kind = np.where(old, K.NUMBER["mast_tram_arm"], kind)
+    height = np.array([float(re.search(r"mast[^0-9]*([0-9.]+)", d).group(1)) if n.startswith("mast_") else 1.0 for n, (_, _, d) in K.KINDS.items()])
+    c.add(kind, m["e"], m["n"], (90 - np.degrees(m["direction"])) % 360, 0, m["height"] / height[kind], 1)                       # deck 1: takes the height of a bridge where there is one
 
 
 def taken():

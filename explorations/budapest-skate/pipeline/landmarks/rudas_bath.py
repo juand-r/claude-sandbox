@@ -17,7 +17,7 @@ from shapely.geometry import Polygon
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit.kit import export, rect, round_  # noqa: E402
-from shared_5 import arched, balustrade, calmer_light, frame, inset_roof, rail, sign, wall  # noqa: E402
+from shared_5 import arched, balustrade, frame, inset_roof, rail, save_weight, sign, wall  # noqa: E402
 
 E, N, FRONT, GROUND = 576.89, -991.11, 53.0, 105.5
 FACE = -18.9                                            # line of all fronts at the river street
@@ -408,7 +408,7 @@ def build(k):
 if __name__ == "__main__":
     outline = [(-74.9, -18.9), (80.3, -18.9), (80.4, -9.4), (64.9, -9.5), (61.5, 19.0), (28.1, 16.1), (11.6, 12.1), (11.8, 9.7), (-10.9, 5.3), (-58.1, -4.1), (-75.8, -7.6), (-77.9, -8.4), (-79.6, -10.2), (-80.4, -12.8), (-80.1, -15.0),
                (-78.6, -17.0), (-76.8, -18.4)]
-    calmer_light()
+    save_weight()
     export("rudas_bath", build, E, N, FRONT, GROUND, replaces=["r9096453"] + [f"w34505530{i}" for i in range(1, 9)], cut=[outline],
            pads=[([(-37.8, 0.1), (-9.8, 5.7), (-10.8, 10.6), (-38.8, 5.0)], 1.1), ([(-58.4, -3.9), (-37.8, 0.1), (-38.6, 4.0), (-59.2, 0.0)], 0.6)],                 # way along the back, below the arched windows
            info={"name": "Rudas gyógyfürdő", "name_en": "Rudas Baths", "year": "1572", "architect": "Sokollu Mustafa Pasha (builder)"})

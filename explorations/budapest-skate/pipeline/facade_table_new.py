@@ -175,18 +175,21 @@ def _load(path, _time):
 
 
 def table(buildings, gref, terrain):
-    """uint8 [n, 64] for the buildings of a region.  Real ones come from BUILD/facades.pkl, invented ones (h_src "test", tools/facade.mjs) are decided here."""
+    """uint8 [n, 64] for some buildings, gref: height of the ground at each of them.  Those of the core come from BUILD/facades.pkl; invented ones (h_src "test",
+    tools/facade.mjs) and those outside of the core, which are only seen from afar (pack_far.py), are decided here."""
     out = np.zeros((len(buildings), SIZE), np.uint8)
-    test = [k for k, b in enumerate(buildings) if b["h_src"] == "test"]
-    if test:
+    kind = np.array(["test" if b["h_src"] == "test" else b["zone"] for b in buildings])
+    test, far = np.flatnonzero(kind == "test"), np.flatnonzero(kind == "outer")
+    if len(test):
         out[test] = rows_of([buildings[k] for k in test])[0]
-    if len(test) < len(buildings):
+    if len(far):
+        out[far] = rows_of([buildings[k] for k in far], [rules.distant_site(buildings[k]) for k in far])[0]
+    if len(test) + len(far) < len(buildings):
         if not OUT.exists():
             raise FileNotFoundError(f"{OUT} is missing: run  python facade_table.py")
         d = _load(OUT, OUT.stat().st_mtime)
-        for k, b in enumerate(buildings):
-            if b["h_src"] == "test":
-                continue
+        for k in np.flatnonzero((kind != "test") & (kind != "outer")):
+            b = buildings[k]
             at = d["row"].get(b["id"])
             if at is None or d["mark"][at] != mark(b):
                 raise RuntimeError(f"{OUT} is older than buildings.pkl (building {b['id']}): run  python facade_table.py")

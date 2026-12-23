@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export, polygon, rect, round_  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_5 import arched, balcony, balustrade, bent, calmer_light, frame, grid_mesh, inset_roof, loft, parapet_bay, rail, ring_shape, round_wall, segmental, sign, wall  # noqa: E402
+from shared_5 import arched, balcony, balustrade, bent, frame, grid_mesh, inset_roof, loft, parapet_bay, rail, ring_shape, round_wall, save_weight, segmental, sign, wall  # noqa: E402
 
 E, N, FRONT, GROUND = 902.73, -1563.47, 83.3, 107.1
 LOW = -3.2                                                         # foot of all walls
@@ -42,9 +42,10 @@ def materials(k):
     k.material("glass", "#2a343c", rough=0.1, kind="window", pattern="panes", size=(0.775, 1.0), color2="#e6e2d8", line=0.1, lit=0.45)
     k.material("tall", "#2c3a48", rough=0.1, kind="window", pattern="panes", size=(0.77, 1.35), color2="#ded8ca", line=0.12, lit=0.7)
     k.material("gate", "#14181a", rough=0.2, kind="window", pattern="panes", size=(1.07, 2.2), color2="#1b1d1e", line=0.14, lit=1.0)
-    k.material("blind", "#a8663f", pattern="planks", size=(3.0, 0.06), line=0.012, color2="#6d3f26", vary=0.04)
+    k.material("blind", "#96593a", pattern="planks", size=(3.0, 0.06), line=0.012, color2="#6d3f26", vary=0.04)
     k.material("red", "#93503a", pattern="tiles", size=(0.2, 0.33), vary=0.16, color2="#5a3023")
-    k.material("brown", "#5a423b", pattern="tiles", size=(0.2, 0.33), vary=0.16, color2="#3d2b26")
+    k.material("brown", "#6b4b40", pattern="tiles", size=(0.2, 0.33), vary=0.16, color2="#3d2b26")
+    k.material("mansard", "#3b302c", pattern="tiles", size=(0.2, 0.33), vary=0.14, color2="#231c1a")
     k.material("copper", "#84b09b", rough=0.6, pattern="seams", size=(0.62, 6.0), line=0.05, color2="#5d8a78", vary=0.1)
     k.material("verdigris", "#79a791", rough=0.6, vary=0.12)
     k.material("dome", "#a59b86", vary=0.12, pattern="seams", size=(0.6, 9.0), line=0.05)
@@ -467,9 +468,7 @@ def main_roof(k):
         with k.use("verdigris"):
             loft(k, [(ring(2.7), 40.1), (ring(2.75), 44.0), (ring(2.3), 45.3), (ring(1.2), 46.1), (ring(0.05), 46.3)], x, y)
         return
-    with k.use("dark"):
-        k.box(3.9, 3.9, 3.6, x, y, 40.1)
-    with k.use("verdigris"):
+    with k.use("verdigris"):                                          # one sees the sky through the lantern
         for sx in (-1, 1):
             for sy in (-1, 1):
                 k.lathe([(0.55, 40.1), (0.5, 43.5)], 8, x + sx * 2.22, y + sy * 2.22)
@@ -822,12 +821,10 @@ def back(k):
 
 
 def roofs(k):
-    steps = [(-0.45, EAVES - 0.1), (3.9, 30.6), (7.6, 32.3)]
-    if k.lod == 2:
-        steps = [steps[0], (7.6, 32.3)]
-    for x0, x1, m in ((-49.5, -17.6, "brown"), (2.0, 34.0, "brown")):
-        with k.use(m):
-            inset_roof(k, x0, x1, -41.4, -26.2, steps)
+    for x0, x1 in ((-49.5, -17.6), (2.0, 34.0)):                      # river wings: red tiles at the eaves, a steep dark band, flat brown top (heights from photograph 01)
+        for m, *steps in (("red", (-0.45, EAVES - 0.1), (0.9, 27.85)), ("mansard", (0.9, 27.85), (1.8, 30.1)), ("brown", (1.8, 30.1), (7.6, 32.8))):
+            with k.use(m):
+                inset_roof(k, x0, x1, -41.4, -26.2, steps)
     with k.use("red"):
         inset_roof(k, 26.5, 40.0, -41.0, -8.6, [(-0.45, EAVES - 0.1), (3.6, 30.6), (6.75, 32.0)][:: 1 if k.lod < 2 else 2], hips=(True, True))
         inset_roof(k, 26.5, 39.2, 9.0, 37.0, [(-0.45, EAVES - 0.1), (3.6, 30.6), (6.35, 31.8)][:: 1 if k.lod < 2 else 2], hips=(True, True))
@@ -837,7 +834,7 @@ def roofs(k):
         k.hip_roof([a, d, c, b], 5.2, EAVES - 0.1, 0.3)
     if k.lod == 0:                                                   # spikes on the ends of the ridges and little roof windows
         with k.use("iron"):
-            for x, y, z in ((-41.9, -33.8, 32.3), (-25.2, -33.8, 32.3), (9.6, -33.8, 32.3), (26.4, -33.8, 32.3), (33.2, -15.4, 32.0), (33.2, -34.2, 32.0), (32.9, 15.4, 31.8), (32.9, 30.6, 31.8)):
+            for x, y, z in ((-41.9, -33.8, 32.8), (-25.2, -33.8, 32.8), (9.6, -33.8, 32.8), (26.4, -33.8, 32.8), (33.2, -15.4, 32.0), (33.2, -34.2, 32.0), (32.9, 15.4, 31.8), (32.9, 30.6, 31.8)):
                 k.lathe([(0.08, -0.2), (0.05, 0.6), (0.14, 0.75), (0.05, 0.9), (0.0, 1.9)], 5, x, y, z)
         for x in (-41, -33.5, -26, 10, 18, 26):
             with k.use("trim"):
@@ -884,6 +881,6 @@ PADS = [([(-49, -56), (-24, -56), (-24, -42), (-49, -42)], 0.0), ([(-20, -57), (
         ([(47.5, -9), (59, -9), (59, -4), (47.5, -4)], 4.9), ([(47.5, -3), (57, -3), (57, 5), (47.5, 5)], 5.8), ([(47.5, 6.5), (54, 6.5), (54, 12), (47.5, 12)], 6.5)]                       # at the bath door
 
 if __name__ == "__main__":
-    calmer_light()
+    save_weight()
     export("gellert_bath", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["w46769968"], cut=[OUTLINE], pads=PADS,
            info={"name": "Gellért Bath and Hotel", "year": 1918, "architect": "Ármin Hegedűs, Artúr Sebestyén, Izidor Sterk"})

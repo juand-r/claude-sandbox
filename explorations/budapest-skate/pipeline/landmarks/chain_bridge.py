@@ -92,7 +92,7 @@ def materials(k):
     k.material("dark", "#4d5a5d", pattern="none", vary=0.1, rough=0.6)
     k.material("slab", "#aaa69c", pattern="paving", size=(1.2, 2.4), line=0.012, vary=0.08, rough=0.92)
     k.material("under", "#6f7c7d", pattern="planks", size=(3.6, 1.1), line=0.03, color2="#454f50", vary=0.1, rough=0.7)
-    k.material("web", "#7d8f92", pattern="lattice", size=(1, 1), line=0.2, rough=0.5)
+    k.material("web", "#7d8f92", pattern="lattice", size=(1, 1), line=0.145, rough=0.5)
     k.material("cross", "#85979a", pattern="lattice", size=(1, 1), line=0.075, rough=0.5)
     k.material("rods", "#7d8f92", pattern="lattice", size=(1, 1000), line=0.055, rough=0.5)
     k.material("lion", "#cabfab", pattern="none", vary=0.17, rough=0.95)
@@ -146,13 +146,14 @@ def block_rows(k, length, z0, rows, h, size, depth=0.14, start=0.5):
         for a, b in zip(edges[:-1], edges[1:]):
             w, z = b - a - 0.07, z0 + r * h + 0.035
             x = (a + b) / 2
-            c = [(-w / 2, 0), (w / 2, 0), (w / 2, h - 0.07), (-w / 2, h - 0.07)]
-            q = [(-w / 2 + 0.07, 0.06), (w / 2 - 0.07, 0.06), (w / 2 - 0.07, h - 0.13), (-w / 2 + 0.07, h - 0.13)]
-            A, B = [(x + p, 0.0, z + e) for p, e in c], [(x + p, -depth, z + e) for p, e in q]
-            k.face(B)
-            for i in range(4):
-                j = (i + 1) % 4
-                k.face([A[i], A[j], B[j], B[i]])
+            u, up = np.array([-1, 1, 1, -1]), np.array([0, 0, 1, 1])
+            foot = np.column_stack([x + u * w / 2, 0.0 * u, z + up * (h - 0.07)])
+            face = np.column_stack([x + u * (w / 2 - 0.07), 0.0 * u - depth, z + 0.06 + up * (h - 0.19)])
+            # the corners are shared between the face and its bevels: the light runs softly round the edges as on split stone
+            lean = np.column_stack([u, 0.0 * u, up * 2.0 - 1])
+            n = np.concatenate([lean + [0, -0.5, 0], lean * 0.45 + [0, -1, 0]])
+            f = [[4, 5, 6], [4, 6, 7]] + [t for i in range(4) for t in ([i, (i + 1) % 4, (i + 1) % 4 + 4], [i, (i + 1) % 4 + 4, i + 4])]
+            k.mesh(np.concatenate([foot, face]), f, None, n / np.linalg.norm(n, axis=1)[:, None])
 
 
 def arms(k):
@@ -388,9 +389,8 @@ def lantern(k, x, y, z, s=3.0):
                 k.box(0.64, 0.64, 0.07, z=1.8, bottom=True)
             k.pyramid([(-0.3, -0.3), (0.3, -0.3), (0.3, 0.3), (-0.3, 0.3)], 0.2, 1.87)
             if k.lod == 0:
-                for a in (-1, 1):
-                    for b in (-1, 1):
-                        k.beam((a * 0.2, b * 0.2, 1.27), (a * 0.285, b * 0.285, 1.82), 0.035, caps=False)
+                edge = np.array(foot)
+                bars(k, np.column_stack([edge, 0 * edge[:, 0] + 1.27]), np.column_stack([edge * 1.425, 0 * edge[:, 0] + 1.82]), 0.035)
 
 
 # ---- lions ------------------------------------------------------------------------------------------------------------------------------------
@@ -474,9 +474,8 @@ def girder(k):
                 bar(k, x, y, z - GIRDER_DOWN, 0.96, 0.32)
                 if k.lod == 0:
                     lo, hi = zp - GIRDER_DOWN + 0.3, zp + GIRDER_UP - 0.42
-                    for d in (-0.42, 0.42):
-                        q = np.column_stack([P, 0 * P + y + d, lo]), np.column_stack([P, 0 * P + y + d, hi])
-                        bars(k, q[0][:-1], q[1][1:], 0.02, 0.19, sides=(1, 3)); bars(k, q[1][:-1], q[0][1:], 0.02, 0.19, sides=(1, 3))
+                    for d in (-0.42, 0.42):                          # crossed flat bars, 19 cm wide
+                        veil(k, np.column_stack([P, 0 * P + y + d, lo]), np.column_stack([P, 0 * P + y + d, hi]), PANEL, "web")
                     bars(k, np.column_stack([P, 0 * P + y, lo]), np.column_stack([P, 0 * P + y, hi]), 0.24, 0.9, up=(0, 1, 0))
                     with k.nocollide():                              # rows of rivets under the flange read as a fine line
                         bar(k, x, y, z + GIRDER_UP - 0.29, 0.97, 0.05, caps=False)
@@ -709,7 +708,7 @@ def main(argv):
         lod = int(argv[2]) if len(argv) > 2 else 0
         preview(build, argv[1], lod=lod)
         return
-    coarse_light(6.0, 18.0, 0.2, 1)
+    coarse_light()
     export("chain_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), replaces=["w197110387", "w197110388"], deck=[road.deck(), *[beside(road.deck(), w) for w in WALKS]],
            info={"name": "Szechenyi Chain Bridge", "local": "Széchenyi lánchíd", "year": 1849, "by": "William Tierney Clark, Adam Clark"})
 

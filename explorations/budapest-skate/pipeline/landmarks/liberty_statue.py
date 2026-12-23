@@ -19,7 +19,7 @@ from shapely.geometry import Polygon
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit.kit import _earcut, export  # noqa: E402
-from shared_5 import calmer_light, block, floor, grid_mesh, lamp_post, rail, sign  # noqa: E402
+from shared_5 import block, floor, grid_mesh, lamp_post, rail, save_weight, sign  # noqa: E402
 
 E, N, FRONT, GROUND = 589.96, -1240.23, 112.0, 222.2
 TERRACE = -1.43                                         # terrace between the lower and the upper steps
@@ -215,7 +215,7 @@ def side_group(k, s, figure, size):
             k.box(1.4, 4.0, PLINTH + 0.6, 0, 0, -0.8, top=False)
         with k.use("trim"):
             k.box(1.52, 4.12, 0.24, 0, 0, PLINTH - 0.22, bottom=True)
-        with k.at(0, 0, PLINTH, scale=size), k.use("bronze"):
+        with k.at(0, 0, PLINTH, scale=size), k.use("bronze"), k.nocollide():      # the pedestal stops the skater
             figure(k)
 
 
@@ -281,7 +281,7 @@ def terrace(k):
 def build(k):
     materials(k)
     pedestal(k)
-    with k.at(0, 0.1, TOP, scale=FIGURE), k.use("bronze"):
+    with k.at(0, 0.1, TOP, scale=FIGURE), k.use("bronze"), k.nocollide():
         liberty(k)
     steps(k)
     side_group(k, -1, torch_bearer, 0.62)
@@ -305,6 +305,6 @@ def build(k):
 
 
 if __name__ == "__main__":
-    calmer_light()
+    save_weight()
     export("liberty_statue", build, E, N, FRONT, GROUND, replaces=[], cut=[list(HAND.buffer(-0.3).exterior.coords)], pads=[([(-19.5, 2.6), (17.5, 2.6), (17.5, 7.6), (-19.5, 7.6)], -0.03)],
            info={"name": "Szabadság-szobor", "name_en": "Liberty Statue", "year": "1947", "architect": "Zsigmond Kisfaludi Strobl"}, solid_level=0)

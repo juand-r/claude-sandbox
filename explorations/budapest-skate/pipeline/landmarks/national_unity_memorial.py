@@ -5,7 +5,7 @@
 A smooth ramp goes down between two dark granite walls with the names of 12,537 places. At its foot stands a block split in two; behind it, in a small open chamber, burns
 a flame in a bowl of stones. From above, the chamber is a star shaped gap between large dark slabs.
 
-Frame: -y = Kossuth ter (compass 260.9 degrees), +y = down the ramp, z = 0 is 106.0 m above the sea (the pavement at the start of the ramp). The street falls by 0.64 m
+Frame: -y = Kossuth ter (compass 260.9 degrees), +y = down the ramp, z = 0 is 106.05 m above the sea (the pavement at the start of the ramp). The street falls by 0.7 m
 towards +y.
 
 Sources. Ramp 4 m wide: Wikipedia. Outline 6.4 x 119 m: OpenStreetMap w844980636. Depth 4.7 m and block 4.5 m high: photographs 05 and 06, with the width of the ramp as scale.
@@ -15,22 +15,22 @@ import math
 import sys
 from pathlib import Path
 
+import numpy as np
 import shapely
 from shapely.geometry import LineString, Polygon, box as B
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kit import rect  # noqa: E402
-from shared_lipotvaros import poly_face, quads, stamp, write  # noqa: E402
+from shared_lipotvaros import poly_face, quads, write  # noqa: E402
 
-E, N, FRONT, GROUND = 652.23, 1038.38, 260.9, 106.0
+E, N, FRONT, GROUND = 652.23, 1038.38, 260.9, 106.05
 
 HALF, WALL = 2.0, 0.65                                               # half width of the ramp, thickness of its walls
 START, LEVEL, FOOT, END = -55.0, -51.0, 44.0, 54.0                   # the walls begin; the ramp begins to fall; its foot; back wall of the chamber
 DEPTH = 4.7                                                          # floor of the chamber below z = 0
-STREET = ((-60.0, 0.0), (60.0, -0.64))                               # height of the pavement along y, from the terrain
+STREET = ((-60.0, 0.03), (60.0, -0.64))                               # height of the pavement along y, from the terrain
 STEP = 7.0                                                           # the tops of the walls follow the street in level lengths
-STAR = [(0.15, 45.3), (0.75, 47.3), (2.05, 46.4), (1.35, 48.6), (2.3, 50.4), (0.8, 49.9), (0.1, 52.6), (-0.6, 50.1), (-2.2, 51.3), (-1.3, 48.9), (-2.1, 46.9), (-0.7, 47.5)]
+STAR = [(-0.55, 44.9), (0.6, 44.9), (0.75, 47.3), (2.05, 46.4), (1.35, 48.6), (2.3, 50.4), (0.8, 49.9), (0.1, 52.6), (-0.6, 50.1), (-2.2, 51.3), (-1.3, 48.9), (-2.1, 46.9), (-0.7, 47.5)]
 SLABS = (4.1, 44.0, 55.4)                                            # half width, start and end of the field of dark slabs over the chamber
 COBBLES = 63.5                                                       # the field of rough cobbles ends here
 
@@ -101,7 +101,7 @@ def ramp_wall(k):
 
 def names(k, seed):
     """Plates with names of places, a finger thick: a few large ones and many small ones."""
-    rng = __import__("numpy").random.default_rng(seed)
+    rng = np.random.default_rng(seed)
     y = LEVEL + 14.0
     with k.use("name"), k.nocollide():
         while y < FOOT - 0.5:
@@ -123,54 +123,46 @@ def star_block(k):
     for s in (-1, 1):
         a, b = sorted((s * 0.075, s * 1.5))
         with k.use("block"):
-            k.prism([(a, y0), (b, y0 + (0.05 if s > 0 else 0)), (b, y1), (a, y1 - 0.08)], -DEPTH, h)
+            k.prism([(a, y0), (b, y0), (b, y1), (a, y1 - 0.08)], -DEPTH, h - DEPTH)
     if k.lod == 0:
         with k.use("crack"), k.nocollide():
-            for line in ([(-1.5, 1.25), (-0.5, 1.3), (-0.42, 2.0), (-0.075, 2.12)][::-1], [(-1.5, 3.95), (-0.85, 3.8), (-0.075, 4.15)], [(0.075, 3.35), (0.8, 3.7), (1.5, 3.95)], [(0.075, 2.7), (0.6, 2.62), (1.5, 2.58)], [(-0.6, 1.0), (-0.075, 0.8)]):
-                poly_face(k, LineString(line).buffer(0.018, cap_style="flat"), y0 - 0.004 if line[0][0] < 0 else y0 - 0.004) if False else _crack(k, line, y0)
-
-
-def _crack(k, line, y0):
-    with k.at(y=y0 - 0.006, z=-DEPTH):
-        poly_face(k, LineString(line).buffer(0.02, cap_style="flat"), 0.0)
+            for line in ([(-1.5, 1.25), (-0.5, 1.3), (-0.42, 2.0), (-0.075, 2.12)], [(-1.5, 3.95), (-0.85, 3.8), (-0.075, 4.15)], [(0.075, 3.35), (0.8, 3.7), (1.5, 3.95)], [(0.075, 2.7), (0.6, 2.62), (1.5, 2.58)], [(-0.6, 1.0), (-0.075, 0.8)]):
+                with k.at(z=-DEPTH):
+                    poly_face(k, LineString(line).buffer(0.02, cap_style="flat"), y0 - 0.006)
 
 
 def chamber(k):
     """Walls behind the block, bowl with the flame, the slabs of the street over it with the star shaped gap."""
-    x, top = HALF, street(FOOT)
-    back = [(x, FOOT - 0.1), (x, END), (-x, END), (-x, FOOT - 0.1)]
+    street_z = street(FOOT)
+    top, thick = street_z + 0.42, 0.3                                # the slabs lie a step above the street
+    front = FOOT + 1.2                                                # end of the ramp's walls
+    ring = [(HALF, front), (HALF, END), (-HALF, END), (-HALF, front)]
     with k.use("wall"):
-        for a, b in zip(back[:-1], back[1:]):
+        for a, b in zip(ring[:-1], ring[1:]):
             with k.along(b, a) as L:
-                k.flat if False else k.wall(L, DEPTH + top, z=-DEPTH)
+                k.wall(L, DEPTH + top - thick, z=-DEPTH)
     star = Polygon(STAR)
-    w, y0, y1 = SLABS
-    cover = B(-w, y0 + 1.2, w, y1).difference(star)
-    zt, t = top + 0.42, 0.3                                          # the slabs lie a step above the street
-    cracks = [((0.75, 47.3), (4.2, 45.0)), ((2.3, 50.4), (4.2, 51.5)), ((0.1, 52.6), (0.5, 55.5)), ((-2.2, 51.3), (-4.2, 53.4)), ((-2.1, 46.9), (-4.2, 46.2))]
-    joints = shapely.union_all([LineString(c).buffer(0.05 if k.lod == 0 else 0.0, cap_style="square") for c in cracks]) if k.lod == 0 else Polygon()
-    for p in shapely.get_parts(cover.difference(joints)):
-        p = shapely.geometry.polygon.orient(p)
-        with k.use("slab"):
-            k.flat(p, zt)
-            k.flat(p, zt - t, up=False)
-            ring = list(p.exterior.coords)
-            quads(k, [[(*a, zt - t), (*b, zt - t), (*b, zt), (*a, zt)] for a, b in zip(ring[:-1], ring[1:])])
-    if k.lod == 0:                                                    # the bed under the joints
-        with k.use("crack"):
-            for c in cracks:
-                k.flat(LineString(c).buffer(0.09, cap_style="flat").difference(star), zt - 0.12)
-    with k.use("slab"):                                               # kerb round the field: the outside of the raised slabs down to the street
-        for a, b in (((-w, y1), (-w, y0 + 1.2)), ((w, y0 + 1.2), (w, y1)), ((w, y1), (-w, y1))):
-            with k.along(b, a) as L:
-                k.wall(L, 0.75, z=top - 0.6)
+    w, _, y1 = SLABS
+    cracks = [((0.75, 47.3), (4.2, 46.2)), ((2.3, 50.4), (4.2, 51.5)), ((0.1, 52.6), (0.5, 55.5)), ((-2.2, 51.3), (-4.2, 53.4)), ((-2.1, 46.9), (-4.2, 46.2))]
+    cover = B(-w, front, w, y1).difference(star)
+    if k.lod == 0:
+        cover = cover.difference(shapely.union_all([LineString(c).buffer(0.05, cap_style="square") for c in cracks]))
+        with k.use("crack"):                                          # the bed under the joints
+            for p in shapely.get_parts(shapely.union_all([LineString(c).buffer(0.09, cap_style="flat") for c in cracks]).difference(star)):
+                k.flat(p, top - 0.12)
+    with k.use("slab"):
+        for p in shapely.get_parts(cover):
+            k.prism(p, top - thick, top, bottom=True)
+        for a, b in (((-w, y1), (-w, front)), ((w, front), (w, y1)), ((w, y1), (-w, y1)), ((-w, front), (-HALF - WALL, front)), ((HALF + WALL, front), (w, front))):
+            with k.along(a, b) as L:
+                k.wall(L, 0.75, z=street_z - 0.6)
     if k.lod == 2:
         return
     with k.at(0, FOOT + 4.2, -DEPTH):
         with k.use("slab"):
             k.lathe([(0.42, 0), (0.42, 0.75), (0.62, 0.95), (0.62, 1.02), (0.5, 1.0)], 20 if k.lod == 0 else 8, crease=40)
         with k.use("stones"):
-            k.disk(0.5, 1.0) if hasattr(k, "disk") else k.flat([(0.5 * math.cos(i * math.pi / 6), 0.5 * math.sin(i * math.pi / 6)) for i in range(12)], 1.0)
+            k.flat([(0.5 * math.cos(i * math.pi / 6), 0.5 * math.sin(i * math.pi / 6)) for i in range(12)], 1.0)
             if k.lod == 0:
                 for i in range(22):
                     r, a = 0.44 * math.sqrt((i + 0.5) / 22), i * 2.4
@@ -189,17 +181,17 @@ def forecourt(k):
         for a, b in zip(ys[:-1], ys[1:]):
             k.face([(-HALF, a, floor(a)), (HALF, a, floor(a)), (HALF, b, floor(b)), (-HALF, b, floor(b))])
     with k.use("slab"):
-        k.box(4.4, 2.5, 0.06, 0, START - 3.6, -0.05)
+        k.box(4.4, 2.5, 0.07, 0, START - 3.6, -0.05)
     if k.lod == 0:
         with k.use("letters"), k.nocollide():                          # the inscription: seven lines and the year, as rows of short strokes
-            rng = __import__("numpy").random.default_rng(5)
+            rng = np.random.default_rng(5)
             for i, (n, half) in enumerate(((26, 1.35), (22, 1.25), (32, 1.75), (34, 1.85), (33, 1.8), (22, 1.2), (24, 1.45), (5, 0.3))):
                 y = START - 2.62 - i * 0.27
                 for j in range(n):
                     x = -half + 2 * half * (j + 0.5) / n
                     if rng.random() < 0.86:
                         w = half / n * rng.uniform(0.9, 1.4)
-                        k.flat(B(x - w / 2, y - 0.075, x + w / 2, y + 0.075).difference(B(x - w / 2 + 0.022, y - 0.05, x + w / 2 - (0.022 if j % 3 else -0.1), y + 0.05)), 0.014)
+                        k.flat(B(x - w / 2, y - 0.075, x + w / 2, y + 0.075).difference(B(x - w / 2 + 0.022, y - 0.05, x + w / 2 - (0.022 if j % 3 else -0.1), y + 0.05)), 0.024)
 
 
 def beds(k):
@@ -234,19 +226,18 @@ def small_lights(k):
     if k.lod < 2:
         for s in (-1, 1):
             for z in (-0.35, -0.95):
-                with k.at(s * (HALF - 0.12), FOOT + 0.35, street(FOOT) + z, pitch=-90):
-                    with k.use("metal"):
-                        k.lathe([(0.05, -0.12), (0.12, -0.06), (0.13, 0.1), (0.0, 0.1)][::1], 10, crease=40)
+                with k.use("metal"), k.nocollide():
+                    k.sphere(0.11, s * (HALF - 0.1), FOOT + 0.35, street(FOOT) + z, n=8)
 
 
 def field(k):
     """Rough dark cobbles behind the slabs (photograph 10)."""
     w, _, y0 = SLABS
-    z = street(60)
+    z = street(COBBLES)
     with k.use("cobble"):
         k.box(2 * w, COBBLES - y0, 0.3, 0, (y0 + COBBLES) / 2, z - 0.22)
         if k.lod == 0:
-            rng = __import__("numpy").random.default_rng(3)
+            rng = np.random.default_rng(3)
             for i in range(13):
                 for j in range(13):
                     if rng.random() < 0.75:
@@ -269,12 +260,14 @@ def build(k):
     field(k)
 
 
+HOLE = [(-HALF - 0.3, START + 0.1), (HALF + 0.3, START + 0.1), (HALF + 0.3, FOOT + 1.4), (SLABS[0] - 0.2, FOOT + 1.4), (SLABS[0] - 0.2, SLABS[2] - 0.2), (-SLABS[0] + 0.2, SLABS[2] - 0.2),
+        (-SLABS[0] + 0.2, FOOT + 1.4), (-HALF - 0.3, FOOT + 1.4)]
+FORECOURT = [(-5, START - 6), (5, START - 6), (5, START + 0.1), (-5, START + 0.1)]
 VIEWS = {"start": ((0.6, -66, 1.6), (0, -40, 0.0), 55), "foot": ((0.3, 33, -2.6), (0, 45, -2.4), 70), "up": ((0.4, 40, -3.0), (0, -20, 1.2), 60), "air": ((14, 66, 9), (0, 44, -1), 60), "all": ((26, -78, 26), (0, 0, -2), 60)}
 
 
 def main(argv):
-    hole = [(-HALF - 0.3, START + 0.2), (HALF + 0.3, START + 0.2), (HALF + 0.3, FOOT + 1.0), (SLABS[0] - 0.2, FOOT + 1.4), (SLABS[0] - 0.2, SLABS[2] - 0.2), (-SLABS[0] + 0.2, SLABS[2] - 0.2), (-SLABS[0] + 0.2, FOOT + 1.4), (-HALF - 0.3, FOOT + 1.0)]
-    write("national_unity_memorial", build, e=E, n=N, front=FRONT, ground=GROUND, cut=[hole], solid_level=0,
+    write("national_unity_memorial", build, e=E, n=N, front=FRONT, ground=GROUND, cut=[HOLE], pads=[(FORECOURT, 0.0)], solid_level=0,
           info={"name": "Memorial of National Unity", "local": "Összetartozás Emlékhelye", "year": 2020, "by": "Tamás Wachsler"})
 
 

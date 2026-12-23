@@ -564,7 +564,7 @@ def obelisk(k, h=2.6, x=0, y=0, z=0):
     with k.at(x, y, z):
         a = h * 0.13
         if k.lod < 2:
-            k.box(a * 2.5, a * 2.5, h * 0.12); k.box(a * 1.8, a * 1.8, h * 0.2, z=h * 0.12); k.box(a * 2.2, a * 2.2, h * 0.04, z=h * 0.32, bottom=True)
+            k.box(a * 2.5, a * 2.5, h * 0.12, bottom=True); k.box(a * 1.8, a * 1.8, h * 0.2, z=h * 0.12); k.box(a * 2.2, a * 2.2, h * 0.04, z=h * 0.32, bottom=True)
         sq = lambda s: [(-s, -s), (s, -s), (s, s), (-s, s)]
         k.frustum(sq(a * 0.8), h * 0.58, 0.6, z=h * 0.36, top=False)
         k.pyramid(sq(a * 0.48), h * 0.06, z=h * 0.94)
@@ -621,9 +621,9 @@ def lantern_hanging(k, x, y, z, drop=1.4, s=0.8, iron="iron", light="lantern", p
     with k.nocollide(), k.at(x, y, z - drop):
         with k.use(iron):
             k.box(0.03, 0.03, drop - 0.2 * s, 0, 0, 0.2 * s)
-            k.lathe([(0.24 * s, 0), (0.1 * s, 0.18 * s), (0, 0.24 * s)], 6, crease=5)
+            k.lathe([(0, 0), (0.24 * s, 0), (0.1 * s, 0.18 * s), (0, 0.24 * s)], 6, crease=5)
         with k.use(light):
-            k.lathe([(0.12 * s, -0.55 * s), (0.2 * s, 0)], 6, crease=5)
+            k.lathe([(0, -0.55 * s), (0.12 * s, -0.55 * s), (0.2 * s, 0)], 6, crease=5)
     if power:
         k.lamp(x, y, z - drop - 0.6 * s, power)
 

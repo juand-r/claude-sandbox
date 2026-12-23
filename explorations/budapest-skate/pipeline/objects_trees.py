@@ -52,6 +52,11 @@ FOREST_CELL = 4.0         # metres, raster for the outline of closed woods
 FOREST_RATIO = 0.27       # crown radius / height in a closed wood, where trees stand close
 FOREST_OVERLAP = 1.15     # crowns together cover this many times the ground
 FIRST_AVENUE_GAP = 7.0    # metres kept free of trees beside a crossing or junction
+# The canopy map takes edges of roofs for small crowns. (size of the house in m2, crown radius in metres): at the wall of a house
+# from this size on, crowns below this radius are left out. Wider crowns are not more frequent at walls than elsewhere.
+ROOF_EDGE = ((90.0, 2.6), (600.0, 3.2))
+CHUNK = 100_000           # trees whose species are drawn at once; keeps the memory low
+MONUMENT_FREE = 3.0       # metres; a crown of the canopy map this near to a mapped statue is the statue itself
 
 # Avenues that are planted all along: street -> (spacing, sides). "right" suits streets drawn as two one-way lines.
 # 691 trees stand on the 3.3 km between Nyugati ter and Boraros ter: 9.5 m on each side.
@@ -422,6 +427,23 @@ def gather(layers, crowns, places, canopy, rng):
     return data, forest, anames
 
 
+def not_trees(xy, r, near):
+    """True for crowns of the canopy map that are the edge of a roof or a monument. near: metres to a wall below which a
+    trunk cannot stand; such a crown would have to be pushed away from the house."""
+    house = np.array(T.houses(), object)
+    size = shapely.area(house)
+    i, j = shapely.STRtree(house).query(shapely.points(xy), predicate="dwithin", distance=near)
+    out = np.zeros(len(xy), bool)
+    for least, small in ROOF_EDGE:
+        out[i[(size[j] >= least) & (r[i] < small)]] = True
+    edges = int(out.sum())
+    stone = np.array([(e, n) for _, e, n, t in O.load("points") if t.get("artwork_type") in ("statue", "sculpture")
+                      or t.get("memorial") in ("statue", "war_memorial") or t.get("historic") == "monument"])
+    out |= cKDTree(stone).query(xy, distance_upper_bound=MONUMENT_FREE)[0] < MONUMENT_FREE
+    print(f"left out as no trees: {edges} edges of roofs, {int(out.sum()) - edges} monuments", flush=True)
+    return out
+
+
 def place_clear(layers, d):
     """Pull trees at the kerb onto one line and move all of them clear of houses, carriageways, tracks and water.
     Trees that cannot get free are left out. Changes d["xy"] and returns the mask of the good ones."""
@@ -434,7 +456,11 @@ def place_clear(layers, d):
     before = xy.copy()
     clear = {"house": np.where(source == SOURCES["osm"], 0.5, 0.8) + trunk, "track": 0.7, "water": 0.3, "field": 0.4,
              "path": 0.15 + trunk, "road": KERB_OFFSET}
+    seen = np.flatnonzero(source == SOURCES["canopy"])
+    wrong = np.zeros(len(xy), bool)
+    wrong[seen] = not_trees(xy[seen], d["r"][seen], clear["house"][seen])
     xy, ok = T.settle(layers, xy, clear)
+    ok &= ~wrong
     shift = np.hypot(*(xy - before).T)
     ok &= shift < np.where(source == SOURCES["osm"], 4.0, 5.5)
     inside = shapely.contains_xy(O.playable(), xy[:, 0], xy[:, 1])
@@ -517,7 +543,9 @@ def build():
     group, main_species, evidence = group_species(d, names)
     unseen = h < SEEN
     guess_h = np.where(unseen, 9.0, h)
-    drawn = choose_species(xy, guess_h, np.where(r > 0, r, 0.33 * guess_h), place, park, group, main_species, d["leaf"], rng)
+    guess_r = np.where(r > 0, r, 0.33 * guess_h)
+    drawn = np.concatenate([choose_species(xy[c], guess_h[c], guess_r[c], place[c], park[c], group[c], main_species, d["leaf"][c], rng)
+                            for c in np.array_split(np.arange(len(xy)), len(xy) // CHUNK + 1)])
     known_row = d["row"] >= 0
     species = np.where((d["species"] > 0) & ~known_row, d["species"], drawn)
 

@@ -750,7 +750,10 @@ def roofs(k):
     z = COR + 0.12
     with k.use("metal"):
         for poly in ([(-23.4, -55.9), (0.6, -55.9), (0.6, -37.9), (-23.4, -37.9)], [(23.8, -56.4), (47, -56.4), (47, -39.3), (23.8, -39.3)]):
-            k.hip_roof(poly, 1.6, ATT + 0.1); k.prism(poly, COR, ATT + 0.1, top=False)
+            k.hip_roof(poly, 1.6, ATT + 0.1)
+            for p, q in zip(poly[1:], poly[2:] + poly[:1]):           # attic storey of the wings beside the dome, on the side of the courts
+                with k.along(p, q, COR) as L, k.use("cream" if poly[0][0] < 0 else "ochre"):
+                    wall(k, L, ATT - COR + 0.1, [rect(x, 1.5, 1.4, 1.9) for x in spread(0.8, L - 0.8, 5)] if p[1] == q[1] else [], depth=0.25)
         k.hip_roof([(-85.4, -42.6), (-23.2, -42.6), (-23.2, -38.3), (-85.4, -38.3)], 0.5, z); k.hip_roof([(46.8, -42.6), (112.4, -42.6), (112.4, -39.7), (46.8, -39.7)], 0.4, z)
         k.hip_roof([(-11.5, -37.9), (1.6, -37.9), (1.6, 24.0), (-11.5, 24.0)], 2.4, z)
         k.hip_roof([(1.0, -39.6), (35.7, -39.6), (35.7, -6.3), (1.0, -6.3)], 3.0, z)

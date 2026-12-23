@@ -138,5 +138,5 @@ def build(k):
 
 
 if __name__ == "__main__":
-    coarse_light(6.0, 24.0)
+    coarse_light(8.0, 26.0)
     export("k_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=[road.deck()], info={"name": "K-Bridge", "local": "K-híd", "year": 1955})

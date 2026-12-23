@@ -90,12 +90,12 @@ def single(k):
     """Free posts: rows parallel to the closed front, farther and farther apart."""
     q = np.random.default_rng(1956); d = CLOSED + 0.35; row = 0; turn = math.degrees(math.atan2(A[1], A[0])) + 28
     while d < LENGTH - 0.4:
-        gap = 0.55 + 1.15 * (d - CLOSED) / (LENGTH - CLOSED); n = max(2, round(0.94 * d / gap))
+        gap = 0.62 + 1.30 * (d - CLOSED) / (LENGTH - CLOSED); n = max(2, round(0.94 * d / gap))
         for i in range(n + 1):
-            if k.lod == 1 and (i + row) % 3 and 0 < i < n or k.lod == 2:
+            if k.lod == 1 and (i + row) % 4 and 0 < i < n or k.lod == 2:
                 continue
             t = (i + (0.5 if row % 2 else 0) * (0 < i < n)) / n; s = d + (q.uniform(-0.22, 0.22) * gap if 0 < i < n else 0); x, y = point(s * min(t, 1), s * (1 - min(t, 1)))
-            h = float(height(s)) * q.uniform(0.86, 1.05); g = float(site.ground(x, y)); w = POST if k.lod == 0 else POST * 1.5
+            h = float(height(s)) * q.uniform(0.86, 1.05); g = float(site.ground(x, y)); w = POST if k.lod == 0 else POST * 1.7
             with k.use("rust" if q.random() > 0.12 else "aged"), k.at(x, y, 0, yaw=turn):
                 k.box(w, w, h + 0.3, z=g - 0.3)
         d += gap * 0.92; row += 1
@@ -133,4 +133,4 @@ def build(k):
 
 
 if __name__ == "__main__":
-    S.export("memorial_1956", build, e=E, n=N, front=FRONT, solid_level=0, info={"name": "Az 1956-os forradalom emlékműve", "year": 2006})
+    S.export("memorial_1956", build, e=E, n=N, front=FRONT, solid_level=0, refine=None, info={"name": "Az 1956-os forradalom emlékműve", "year": 2006})

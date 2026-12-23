@@ -71,11 +71,13 @@ export class Props {
     this.capacity = this.rows * WIDTH / 2; this.tex = gpu.texture({ format: gl.RGBA32F, w: WIDTH, h: this.rows + HEAD, filter: gl.NEAREST, bytes: 16 }); this.data = new Float32Array(WIDTH * (this.rows + HEAD) * 4);
   }
 
-  add(key, region, meta, arrays) {                                 // from nearby.js; meta.props: [first, count] for each of the 16 tiles
-    const w = arrays.pp, W = new Uint16Array(w.buffer, w.byteOffset, w.length), S = new Int16Array(w.buffer, w.byteOffset, w.length);
-    this.regions.set(key, { ...region, W, S, tiles: meta.props }); this.at[0] = 1e9;
+  add(key, region, meta, arrays) {                                 // from nearby.js; meta.props, meta.attic: [first, count] for each of the 16 tiles
+    for (const [part, w] of [['props', arrays.pp], ['attic', arrays.pa]]) {                                       // attic: what stands on roofs
+      if (w) this.regions.set(key + part, { ...region, W: new Uint16Array(w.buffer, w.byteOffset, w.length), S: new Int16Array(w.buffer, w.byteOffset, w.length), tiles: meta[part] });
+    }
+    this.at[0] = 1e9;
   }
-  remove(key) { this.regions.delete(key); this.at[0] = 1e9; }
+  remove(key) { this.regions.delete(key + 'props'); this.regions.delete(key + 'attic'); this.at[0] = 1e9; }
 
   update(g) {
     const p = g.cam.pos;
@@ -123,18 +125,20 @@ export class Props {
     gpu.stats.tris += rows.reduce((s, r) => s + r[0] * r[2] / 3, 0); gl.bindVertexArray(null);
   }
 
-  // Things near the player as triangles of the collision world, made anew every 20 m.
+  // Things near the player as triangles of the collision world, and the edges one can slide along; made anew every 20 m.
   collide(g) {
     if (!g.solid) return;
     const p = g.player?.pos ?? g.cam.pos; if (this.solid && Math.hypot(p[0] - this.solid[0], p[2] - this.solid[1]) < SOLID / 3 && this.solid[2] === this.regions.size) return;
-    this.solid = [p[0], p[2], this.regions.size]; const out = [], surf = [];
+    this.solid = [p[0], p[2], this.regions.size]; const out = [], surf = [], edges = [];
     this.around(p[0], p[2], SOLID, (c) => {
-      const s = c.kind.solid; if (!s) return;
-      const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), e = c.kind.unit * c.scale;
+      const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), at = (q) => [(q[0] * cy + q[2] * sy) * c.scale + c.x, q[1] * c.scale + c.y, (-q[0] * sy + q[2] * cy) * c.scale + c.z];
+      for (const [a, b, kind] of c.kind.edges) edges.push({ a: at(a), b: at(b), kind });
+      const s = c.kind.solid, e = c.kind.unit * c.scale; if (!s) return;
       for (let n = 0; n < s.i.length; n++) { const a = s.i[n] * 3, x = s.v[a] * e, y = s.v[a + 1] * e, z = s.v[a + 2] * e; out.push(x * cy + z * sy + c.x, y + c.y, -x * sy + z * cy + c.z); }                         // the small tilt is left out
       for (let n = 0; n < s.i.length; n += 3) surf.push(SURF.prop + c.number);
     });
     if (out.length) g.solid.world.add('props', new Chunk(new Float32Array(out), new Uint16Array(surf), true)); else g.solid.world.remove('props');
+    if (g.edges) { g.edges.remove('props'); if (edges.length) g.edges.add('props', edges); }
   }
 
   // Calls f({kind, number, variant, x, y, z, yaw, scale}) for everything within r metres of a place.

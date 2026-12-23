@@ -546,7 +546,7 @@ def porch(k, site):
                         for i, q in enumerate(m):
                             with k.use(q):
                                 a, b = 0.35 * i, 0.35 * (i + 1)
-                                k.face([[0.03, 0, 2.3 - a], [0.03, 0, 2.3 - b], [0.13, 1.35, 1.95 - b], [0.13, 1.35, 1.95 - a]]); k.face([[0.03, 0, 2.3 - b], [0.03, 0, 2.3 - a], [0.13, 1.35, 1.95 - a], [0.13, 1.35, 1.95 - b]])
+                                k.face([[0.03, 0, 2.3 - a], [0.03, 0, 2.3 - b], [0.13, 1.35, 1.95 - b], [0.13, 1.35, 1.95 - a]]); k.face([[0.01, 0, 2.3 - b], [0.01, 0, 2.3 - a], [0.11, 1.35, 1.95 - a], [0.11, 1.35, 1.95 - b]])
         for x in xs:
             s8.lantern_hanging(k, x, -56.6, 6.9, 1.3, 0.85, power=5)
         forecourt(k, site)
@@ -647,7 +647,7 @@ def crown(k):
 
 def roof_statue(k, x, y, yaw, pose):
     with k.use("white"):
-        k.box(0.78, 0.78, 0.42, x, y, Z2 + 1.42)
+        k.box(0.78, 0.78, 0.42, x, y, Z2 + 1.42, bottom=True)
         k.statue(2.5, pose, x, y, Z2 + 1.84, yaw=yaw, res=0.07, tris=300) if k.lod < 2 else None
 
 

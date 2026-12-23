@@ -334,7 +334,7 @@ def urn(k, x, y, z, h=1.2, mat="trim"):
     if k.lod:
         return
     with k.use(mat), k.nocollide():
-        k.lathe([(0.16 * h, 0), (0.09 * h, 0.12 * h), (0.27 * h, 0.42 * h), (0.24 * h, 0.55 * h), (0.12 * h, 0.66 * h), (0.16 * h, 0.72 * h), (0.05 * h, 0.9 * h), (0, h)], 8, x, y, z, crease=50)
+        k.lathe([(0.16 * h, 0), (0.09 * h, 0.12 * h), (0.27 * h, 0.44 * h), (0.24 * h, 0.55 * h), (0.12 * h, 0.68 * h), (0, h)], 7, x, y, z, crease=50)
 
 
 def candelabrum(k, x, y, z=0.0, h=5.2, arms=4, base=1.5, light=9, iron="iron", stone="trim", bulb="bulb"):

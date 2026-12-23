@@ -14,8 +14,8 @@ import facade_table
 import ground_look
 import packlib as P
 
-DELTA = {"gv", "wl", "rv", "mv", "pp"}                                   # arrays of 16-bit records, stored as differences
-NEAR = {"marks", "props"}                                                   # parts that are needed only near the camera: files of their own, n_<rx>_<rn>.bin
+DELTA = {"gv", "wl", "rv", "mv", "pp", "pa"}                                   # arrays of 16-bit records, stored as differences
+NEAR = {"marks", "props", "attic", "lines", "wires", "names", "walks"}                                                   # parts that are needed only near the camera: files of their own, n_<rx>_<rn>.bin
 
 
 def join(parts, rx, rn):

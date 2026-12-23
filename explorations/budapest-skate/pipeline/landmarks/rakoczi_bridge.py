@@ -193,6 +193,6 @@ def build(k):
 
 
 if __name__ == "__main__":
-    coarse_light(6.0, 24.0)
+    coarse_light(8.0, 26.0)
     export("rakoczi_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), replaces=[f"w91101846{i}" for i in (5, 6, 7, 8, 9)], deck=[road.deck(), *[beside(road.deck(), w) for w in WALKS]],
            info={"name": "Rakoczi Bridge", "local": "Rákóczi híd", "year": 1995, "by": "Tibor Sigrai"})

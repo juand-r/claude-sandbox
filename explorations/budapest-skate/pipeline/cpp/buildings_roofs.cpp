@@ -187,14 +187,16 @@ void lowest(const std::vector<Side>& sides, const std::vector<int>& active, cons
     }
 }
 
-// On a roof without fault no place is higher than the way to the nearest sloping side allows. Where one is, a slope from far away covers
-// a place beside a small step of the wall, and that would stand up like a fin.
-bool too_deep(const Piece& piece, const std::vector<Side>& sides, const std::vector<int>& active, double limit) {
+// A place close to a sloping side must be low. Where a slope from far away covers it, beside a small step of the wall, it would stand up
+// like a fin. Only close places are tested: from further away the way to a side can lead round the corner of a party wall.
+bool too_deep(const Piece& piece, const std::vector<Side>& sides, const std::vector<int>& active, const Rules& rules) {
     P m{0, 0};
     for (P q : piece.ring) m.x += q.x / double(piece.ring.size()), m.y += q.y / double(piece.ring.size());
     const double own = sides[piece.face].distance(m);
-    for (int i : active)
-        if (sides[i].way(m) + limit < own) return true;
+    for (int i : active) {
+        const double way = sides[i].way(m);
+        if (way < rules.behind && way + rules.too_deep < own) return true;
+    }
     return false;
 }
 
@@ -612,7 +614,7 @@ int slopes(const int* n, const double* corners, const double* cells, const doubl
             todo.swap(rest);
             lowest(sides, active, domain, todo, found, rest);
             for (Piece& p : found) {
-                if (level < 2 && too_deep(p, sides, active, rules->too_deep)) rest.push_back(std::move(p.ring));
+                if (level < 2 && too_deep(p, sides, active, *rules)) rest.push_back(std::move(p.ring));
                 else pieces.push_back(std::move(p));
             }
         }

@@ -14,7 +14,10 @@ Shop signs: the boards are left clean.  Text from map data goes on these fields 
 Differences from docs/facades.json, with the reason:
     basement windows are second openings, because a sunk field needs a hole in the wall;
     shop_wide has its opening down to the pavement (sill 0 instead of 0.35, same top): the stone base stands in it, and the shop gets a door;
-    gate_baroque: the head is half an ellipse, which is what a basket arch looks like and the only flat arch that the shader can cut.
+    shop_wood has brackets at both ends of its board, so the board is 2.18 m wide instead of 2.5 m;
+    shop_shutter keeps the fifth slot of the relief for its sign; the shutter has the colour of the window frames, since iron is nearly black in the game;
+    grd_arch keeps the fifth slot for the iron of its basement window;
+    the roof of door_house slopes, and the gates have the intercom of ground_floor_things (gate_panel has it in its letter boxes).
 """
 import math
 
