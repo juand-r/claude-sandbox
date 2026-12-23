@@ -79,7 +79,7 @@ export class Lamps {
     if (!this.ground && g.far.heights) {                           // the coarse map needs the altitude of the streets to know how high above them a wall is
       const [nx, ny] = this.size, rg = new Uint8Array(nx * ny * 2); if (nx !== g.far.nx || ny !== g.far.ny) throw new Error('lamps.bin and far.bin have different grids');
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const o = (ny - 1 - j) * nx + i, a = j * nx + i; rg[o * 2] = this.night[a]; rg[o * 2 + 1] = Math.max(0, Math.min(255, (g.far.heights[a] * 0.1 - 95) / 1.4)); }
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.far.t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, nx, ny, gl.RG, gl.UNSIGNED_BYTE, rg); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.far.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, nx, ny, gl.RG, gl.UNSIGNED_BYTE, rg);
       this.ground = true;
     }
     // the fine map shows the four regions around the nearest corner of the region grid
