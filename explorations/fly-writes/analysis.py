@@ -156,6 +156,7 @@ def strengths(run, ckpt):
            "corr_start_vs_now": float(np.corrcoef(start, now)[0, 1]),
            "change_quantiles": {q: float(np.quantile(change, q)) for q in (0.01, 0.1, 0.5, 0.9, 0.99)},
            "share_changed_2x": float((np.abs(change) > np.log(2)).mean()),
+           "share_unchanged": float((change == 0).mean()),        # exactly zero: never got a gradient
            "bias_quantiles": {q: float(np.quantile(net.p["bias"].numpy(), q)) for q in (0.01, 0.5, 0.99)},
            "leak_quantiles": {q: float(np.quantile(torch.sigmoid(net.p["rho"]).numpy(), q)) for q in (0.01, 0.5, 0.99)}}
     json.dump(out, open(f"{OUT}/strengths_{name_of(run, d)}.json", "w"), indent=1)

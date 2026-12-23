@@ -71,7 +71,7 @@ The corpus. The stories are TinyStories, read character by character. SimpleStor
 \citep{finke2025}, about two million stories written by GPT-4o-mini from prompts that vary the
 topic, theme, style and the way each story begins, is more varied by the authors' measures: the most
 common four-word phrase of TinyStories, ``once upon a time'', occurs in 59\% of its stories,
-the most common one of SimpleStories in 7\%, and small models trained on it scored higher in
+the most common one of SimpleStories, ``took a deep breath'', in 7\%, and small models trained on it scored higher in
 the authors' model-judged comparisons. Its dataset card says the English stories are plain
 ASCII, which would suit this network's 97 characters. It would change the absolute numbers here. Whether it would change
 the comparison between wirings I cannot say: every network saw the same text, but a more
@@ -79,5 +79,27 @@ varied corpus could reward memory and composition differently (untested).
 
 \subsection{What would settle the question}
 
-\todo{more seeds of each condition; a null that also keeps reciprocity; more ticks per
-character; tuning per wiring; longer training}
+Five changes to the design would make the comparison sharper. None fitted in this run's day
+on four processor cores.
+
+More runs. Three or more seeds of every condition, trained to the matched step, would give a
+seed spread measured where the comparison is made, rather than at step 500.
+
+A tighter shuffle. A shuffle that draws each new source from the same layer and with the same
+sign as the old one would keep every neuron's distance from the input and its exact mix of
+excitation and inhibition. Swapping reciprocal pairs as units would keep reciprocity as well.
+What would then remain different from the fly is the identity of the partners, which is the
+question.
+
+Tuning for every network. A small learning-rate search for each wiring, with the same budget,
+would remove the advantage the fly network had from being tuned on its own wiring.
+
+A slower readout. Reading the outputs after more ticks per character, or several characters
+later, would let information from the input reach the descending neurons whatever their
+distance. Whatever advantage the degree-preserving shuffle draws from its short paths
+should then shrink; whether it does is a direct test of the timing argument in
+Section~\ref{sec:distance}.
+
+Longer training. The strengths had barely moved by the matched step. A comparison at ten or
+a hundred times as many characters would show whether the ranking holds once training has
+changed the network more.

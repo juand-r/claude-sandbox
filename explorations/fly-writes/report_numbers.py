@@ -140,6 +140,7 @@ for name, tag in [(f"fly_{M}", "FlyM"), (f"degree_{M}", "DegM"), (f"layered_{M}"
     st = ja(f"strengths_{name}")
     put("StrCorr" + tag, f"{st['corr_start_vs_now']:.4f}" if st else None)
     put("StrTwofold" + tag, pct(st["share_changed_2x"]) if st else None)
+    put("StrSame" + tag, f"{100 * st['share_unchanged']:.0f}" if st and "share_unchanged" in st else None)
     put("StrLo" + tag, f"{np.exp(st['change_quantiles']['0.01']):.2f}" if st else None)
     put("StrHi" + tag, f"{np.exp(st['change_quantiles']['0.99']):.2f}" if st else None)
 

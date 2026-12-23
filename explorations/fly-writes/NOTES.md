@@ -237,8 +237,10 @@ sums 2.686, code 1.113, puzzles 1.790 (letter frequencies: 4.792, 6.131, 4.853, 
 Exact answers: sums 1.2% (3/256), puzzles 0%, code runs 0%. Every code answer is the same
 line, "return a % 9==0", whatever the prompt. Strengths barely moved: correlation with the
 starting strengths 0.9997; 1% and 99% quantiles of the change in log strength -0.085 and
-+0.129; 0.036% of connections changed twofold; more than half did not change at all (a
-connection from or to a silent neuron gets no gradient). Activity while reading held-out
++0.129; 0.036% of connections changed twofold; 41% did not change at all (corrected at
+21:26: I first wrote "more than half", from the median change of 0, without measuring; the
+measured share is 41.3%. Presumably these connections touch neurons that never fire, which
+get no gradient; that is an inference, not checked). Activity while reading held-out
 text: 30% of central-brain neurons have mean rate above 0.01, 9% of optic-lobe neurons,
 and 0.1% of the descending neurons the readout uses (mean rate 0.000); the readout
 standardises those rates, so it works from very small differences. perdoc matches
