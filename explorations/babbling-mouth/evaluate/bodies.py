@@ -19,7 +19,7 @@ def f0_of(y, guess, fs=v.FS):
 def pitch(plans):
     pl = m.Plans.load(plans); vowels = [p for p in m.PHONES[1:] if p in m.VOWELS and p not in m.GLIDING]
     for b in BODIES:
-        c = np.concatenate([m.controls(pl, np.array([0, m.PID[p], 0]), np.array([0, .1, .8, 1.0]), float(b["pitch"]), float(b.get("level", 8))) for p in vowels]); an = v.adult().copy(**b["anatomy"]); y = v.synth_many(c, [an] * len(c), seeds=np.arange(len(c)))
+        c = np.concatenate([m.controls(pl, np.array([0, m.PID[p], 0]), np.array([0, .1, .8, 1.0]), float(b["pitch"]), float(b["breath"])) for p in vowels]); an = v.adult().copy(**b["anatomy"]); y = v.synth_many(c, [an] * len(c), seeds=np.arange(len(c)))
         g = [f0_of(q[int(.35 * v.FS):int(.65 * v.FS)], b["pitch"]) for q in y]; print(f"{b['name']}: asked {b['pitch']} Hz;", " ".join(f"{p.lower()} {f:.0f}" + ("" if r > .8 else f"(?{r:.2f})") for p, (f, r) in zip(vowels, g)), "| level", " ".join("%.0f" % (20 * np.log10(np.sqrt((q ** 2).mean()) + 1e-9)) for q in y))
 
 
@@ -29,7 +29,7 @@ def words(plans, n, which="moon"):
     from say import Speaker
     items = json.load(open("/home/user/work/devset.json"))[:int(n)]; ref = [d.norm(u["text"]) for u in items]; asr = dict(moon=d.Moon, large=lambda: d.W2V("facebook/wav2vec2-large-960h-lv60-self"))[which](); out = {}
     for b in BODIES:
-        sp = Speaker(plans); an = v.adult().copy(**b["anatomy"]); ys = d.speak_controls([sp.controls(u["text"] + ".", b["pitch"], b.get("speed", 1), b.get("range", 1), b.get("level", 8)) for u in items], an)
+        sp = Speaker(plans); an = v.adult().copy(**b["anatomy"]); ys = d.speak_controls([sp.controls(u["text"] + ".", b["pitch"], b.get("speed", 1), b.get("range", 1), b["breath"]) for u in items], an)
         hyp = asr([to16k(y[None] / (np.abs(y).max() + 1e-6) * .5)[0].numpy() for y in ys]); w, lo, hi = d.interval(ref, hyp); out[b["id"]] = dict(wer=round(w, 3), low=round(lo, 3), high=round(hi, 3), n=len(ref), judge=which); print(b["name"], out[b["id"]], flush=True)
         for r, h in list(zip(ref, hyp))[:3]: print("  said :", r, "\n  heard:", h)
     os.makedirs(HERE + "/results", exist_ok=True); json.dump(dict(plans="/".join(plans.split("/")[-2:]), bodies=out), open(HERE + "/results/bodies.json", "w"), indent=1)

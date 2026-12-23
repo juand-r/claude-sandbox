@@ -35,8 +35,8 @@ SIGMA = 1.7                  # inertia: width of the smoothing, in frames of 5 m
 
 
 def body(name):
-    """One of the bodies of page/settings.json -> its anatomy, and its usual pitch as a multiple of the adult's"""
-    B = {b["id"]: b for b in json.load(open(os.path.join(HERE, "..", "page", "settings.json")))["bodies"]}
+    """One of the bodies of page/settings.json ("bodies" are on the page, "lab" is for experiments) -> its anatomy, and its usual pitch as a multiple of the adult's"""
+    S = json.load(open(os.path.join(HERE, "..", "page", "settings.json"))); B = {b["id"]: b for b in S["bodies"] + S["lab"]}
     return v.adult().copy(**B[name]["anatomy"]), B[name]["pitch"] / B["adult"]["pitch"]
 
 

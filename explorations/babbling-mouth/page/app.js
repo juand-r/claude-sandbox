@@ -20,7 +20,7 @@ const voiceOf=b=>voices[b.id]||(voices[b.id]=new Voice(module,b.anatomy));
 
 // ---------- making a sentence
 async function make(text,st=stage,b=body){
-  const me=++busy, v=voiceOf(b); let plan, c; if(st.babble){ st.data=st.data||await get(st.babble); ({plan,controls:c}=babbled(st.data)); } else { plan=planSpeech(text,lex,rhythm,{pitch:b.pitch*+$('pitch').value,speed:b.speed*+$('speed').value,range:b.range||1}); if(!plan) return null; c=controlsFor(st.plans,plan,b.breath||8); }
+  const me=++busy, v=voiceOf(b); let plan, c; if(st.babble){ st.data=st.data||await get(st.babble); ({plan,controls:c}=babbled(st.data)); } else { plan=planSpeech(text,lex,rhythm,{pitch:b.pitch*+$('pitch').value,speed:b.speed*+$('speed').value,range:b.range||1}); if(!plan) return null; c=controlsFor(st.plans,plan,b.breath); }
   const F=plan.f0.length, inside=new Float32Array(F*NV), low=new Float32Array(NV); let out;
   const t0=performance.now(); let slice=t0;
   for(const s of v.speak(c,1,(f,p)=>{ for(let k=0;k<NV;k++){ low[k]+=.35*(p[k]-low[k]); inside[f*NV+k]=low[k]; } })){ out=s.out; if(performance.now()-slice>14){ bar(s.done); await nap(); if(me!==busy) return null; slice=performance.now(); } }
@@ -76,7 +76,7 @@ function wakeLive(){ if(live){ live.ctx.resume(); return; } if(navigator.audioSe
 function pump(){ // make the next few hundredths of a second and queue them
   if(!live||mode!=='hand') return; if(live.body!==body){ live.voice=new Voice(module,body.anatomy); live.voice.start(3); live.body=body; }
   const want=held||sounding?+$('hbreath').value:0, now=live.ctx.currentTime; if(live.at<now+.01) live.at=now+.05; if(want===0&&live.breath<.02) return;
-  while(live.at<now+.11){ live.breath+=(want-live.breath)*.25; const c=pose.slice(); c[IX.GLO]=+$('hglo').value; c[IX.F0]=+$('hpitch').value*body.pitch/118; c[IX.PLU]=live.breath; const n=480, x=live.voice.steer(c,n), b=live.ctx.createBuffer(1,n,FS); b.getChannelData(0).set(x); let s=0; for(const q of x) s+=q*q; live.loud=Math.min(1,Math.sqrt(s/n)*22);
+  while(live.at<now+.11){ live.breath+=(want-live.breath)*.25; const c=pose.slice(); c[IX.GLO]=+$('hglo').value; c[IX.F0]=+$('hpitch').value*body.pitch/D.bodies[0].pitch; c[IX.PLU]=live.breath; const n=480, x=live.voice.steer(c,n), b=live.ctx.createBuffer(1,n,FS); b.getChannelData(0).set(x); let s=0; for(const q of x) s+=q*q; live.loud=Math.min(1,Math.sqrt(s/n)*22);
     const src=live.ctx.createBufferSource(); src.buffer=b; src.connect(live.gain); src.start(live.at); live.at+=n/FS; const k=live.voice.peek(); live.p=live.p||new Float32Array(NV); for(let i=0;i<NV;i++) live.p[i]+=.4*(k[i]-live.p[i]); } }
 setInterval(pump,25);
 function handFrame(dt){ const loud=live&&live.breath>.05?live.loud||0:0; if(!quiet&&loud>.1&&(!waves.length||waves[waves.length-1].r>W*.05)) waves.push({r:W*.012,a:.25+.6*loud,w:dpr*(1+3*loud)}); drawStage(pose,{handles:Object.keys(HANDLES),pressure:live&&live.breath>.05?live.p:null,gap:.12*loud}); }

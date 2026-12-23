@@ -17,8 +17,8 @@
   },
   {
    "name": "Sentences",
-   "note": "After an hour of sentences",
-   "plans": "learn/stages/3_first_sentences.json"
+   "note": "After an hour and a half of sentences",
+   "plans": "learn/stages/4_sentences.json"
   }
  ],
  "bodies": [
@@ -26,8 +26,9 @@
    "id": "adult",
    "name": "Adult",
    "anatomy": {},
-   "pitch": 118,
-   "speed": 1
+   "pitch": 104,
+   "speed": 0.9,
+   "breath": 10
   },
   {
    "id": "child",
@@ -42,7 +43,8 @@
     "f_nat": 260
    },
    "pitch": 255,
-   "speed": 0.95
+   "speed": 0.95,
+   "breath": 9
   },
   {
    "id": "giant",
@@ -57,7 +59,8 @@
     "f_nat": 60
    },
    "pitch": 62,
-   "speed": 0.82
+   "speed": 0.82,
+   "breath": 9
   },
   {
    "id": "macaque",
@@ -73,7 +76,8 @@
     "f_nat": 160
    },
    "pitch": 160,
-   "speed": 0.95
+   "speed": 0.95,
+   "breath": 9
   }
  ],
  "sentences": [
@@ -101,10 +105,60 @@
    "The list of 40 speech sounds",
    "How words are pronounced (a dictionary, and a small network for unknown words)",
    "The rhythm and melody of a sentence, learned from one human reader",
-   "The two listeners, trained on recordings of human speech"
+   "The three listeners, trained on recordings of human speech"
   ],
   "choirlead": "Sixteen simulated throats, four to a part and each a little different in size, sing \"Break forth, O beauteous heavenly light\" as Bach set it. They use the movements learned for speech.",
   "choirnote": "Given: notes, words, tempo, vibrato and the size of each throat. The echo of the church is computed too. Words: John Troutbeck.",
   "quizlead": "My judge is a machine. Yours is better. The voice says a sentence that you cannot see and that it has never practised. Write down what you hear."
+ },
+ "lab": [
+  {
+   "id": "small",
+   "name": "Small human",
+   "about": "an adult human throat reduced evenly to the length of the macaque's, with the macaque's voice; for comparison, not shown on the page",
+   "anatomy": {
+    "pharynx": 0.64,
+    "oral": 0.64,
+    "depth": 0.64,
+    "nose": 0.64,
+    "fold_len": 1.0,
+    "fold_scale": 0.75,
+    "f_nat": 160
+   },
+   "pitch": 160,
+   "speed": 0.95,
+   "breath": 9
+  }
+ ],
+ "film": {
+  "sentences": [
+   "Nobody showed me how to move my tongue.",
+   "The rain in Spain stays mainly in the plain.",
+   "Peter Piper picked a peck of pickled peppers."
+  ],
+  "bodies": [
+   [
+    "child",
+    "This is my voice in a smaller throat.",
+    "The same movements in a child's throat",
+    ""
+   ],
+   [
+    "giant",
+    "Fee, fi, fo, fum. I smell the blood of an Englishman.",
+    "And in a giant's throat",
+    ""
+   ],
+   [
+    "macaque",
+    "My throat was always good enough to talk.",
+    "A throat with the proportions of a macaque",
+    "Proportions after Fitch and others, 2016"
+   ]
+  ],
+  "choir": [
+   0,
+   24
+  ]
  }
 }

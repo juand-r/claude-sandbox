@@ -14,6 +14,7 @@ LEAD, TAIL = 0.10, 0.25                       # silence before and after, second
 PAUSE = {",": 0.17, ".": 0.42, "?": 0.42, "!": 0.42}
 SPREAD = (1.12, 1.35)                         # a network trained on averages is too timid: widen durations and pitch
 SHORTEST = 0.035
+ADULT = next(b for b in json.load(open(HERE + "/../page/settings.json"))["bodies"] if b["id"] == "adult")      # the voice is defined once, for the page, the tests and the exam
 
 
 class Speaker:
@@ -21,7 +22,7 @@ class Speaker:
         self.pl = plans if isinstance(plans, m.Plans) else m.Plans.load(plans)
         self.lex = tx.Lexicon(guess=Guess()); self.net = prosody.Net(rhythm); self.mean = self.net.info["mean_logdur"]
 
-    def score(self, text, pitch=118.0, speed=1.0, range_=1.0):
+    def score(self, text, pitch=ADULT["pitch"], speed=ADULT["speed"], range_=1.0):
         """-> phones, bounds (s), pitch per frame (Hz), words, index of the word each phone belongs to"""
         words = [w for w in tx.transcribe(text, self.lex) if w["phones"]]
         if not words: raise ValueError("nothing to say")
@@ -40,7 +41,7 @@ class Speaker:
         f0 = np.interp(tt, [p[0] for p in pts], [p[1] for p in pts]); f0 = m.smooth(m.smooth(m.smooth(f0, 0), 0), 0)
         return np.array(phones), bounds, pitch * np.exp(SPREAD[1] * range_ * f0), words, np.array(where)
 
-    def controls(self, text, pitch=118.0, speed=1.0, range_=1.0, level=8.0):
+    def controls(self, text, pitch=ADULT["pitch"], speed=ADULT["speed"], range_=1.0, level=ADULT["breath"]):
         ph, bo, f0, words, where = self.score(text, pitch, speed, range_)
         return m.controls(self.pl, ph, bo, f0, level)[0]
 

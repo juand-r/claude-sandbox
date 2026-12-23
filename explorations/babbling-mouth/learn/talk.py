@@ -23,6 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + 
 import numpy as np
 
 NEIGHBOUR, EFFORT, LANES = 0.35, 0.05, 16
+LUNGS, PITCH = (7.5, 11), (88, 132)                       # pressure in cm of water; pitch in Hz of an adult reading with the learned melody
 _S = {}
 
 
@@ -84,7 +85,7 @@ def utter(job):
     F = int(np.ceil(bo[-1] * v.FPS)); t = np.linspace(0, 1, F)
     if stage == "syllables" or opt["timing"] != "own": f0 = tone * r.uniform(95, 150) * np.exp(-.22 * t + .05 * np.sin(2 * np.pi * (t * bo[-1] * r.uniform(.6, 1.4) + r.uniform())))
     ix, T, W, D, Z, cost = vary(m, pl, L, ph, bo, sigma, r); zh = r.normal(size=(LANES, m.NA)); zh[0] = 0; fade = pl.F * np.exp(opt["habit"] * zh)
-    c = m.controls_from(T, W, D, ph, bo, f0, r.uniform(7, 9.5), fade); y = v.synth(c, anat, seeds=np.full(LANES, int(r.integers(1, 1 << 30)))); noise = r.uniform(12, 30); K, R = [], []
+    c = m.controls_from(T, W, D, ph, bo, f0, r.uniform(*LUNGS), fade); y = v.synth(c, anat, seeds=np.full(LANES, int(r.integers(1, 1 << 30)))); noise = r.uniform(12, 30); K, R = [], []
     span = None if where is None else [(w, bo[np.where(where == i)[0][0]], bo[np.where(where == i)[0][-1] + 1]) for i, w in enumerate(words)]
     E = _S["ears"]; E = [E[0], E[1 + int(r.integers(len(E) - 1))]] if opt["turns"] else E      # the first listener always, the others take turns
     for e in E:
@@ -113,7 +114,7 @@ def own(r, m, q):
     while True:
         i = int(r.choice(M.exact[q])); k = M.wd[i]; n = int(r.integers(3, 10)); lo = max(0, k - int(r.integers(0, n))); ws = [str(w) for w in M.words[lo:lo + n]]
         if k < 0: continue
-        ph, bo, f0, words, where = sp.score(" ".join(ws) + ".", pitch=_S["body"][1] * r.uniform(100, 140), speed=r.uniform(.78, 1.05))
+        ph, bo, f0, words, where = sp.score(" ".join(ws) + ".", pitch=_S["body"][1] * r.uniform(*PITCH), speed=r.uniform(.78, 1.05))
         if bo[-1] < 4.2 and len(words) == len(ws): return ph, bo, f0, where, [w["word"] for w in words]
 
 

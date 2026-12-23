@@ -1,7 +1,7 @@
 """Word error rate of the current motor plans on development sentences.
 usage: devscore.py PLANS.json[,PLANS.json] [N sentences] [recogniser: moon|large|w2v] [key=value ...]
   timing=own|human   rhythm and melody of the learned model, or durations of the human reader (default own)
-  speed=1 pitch=118 range=1 level=8 wavs=DIR show=4
+  speed= pitch= range= level= (the adult of page/settings.json if not given) wavs=DIR show=4
   log=0              do not add the result to evaluate/results/dev.jsonl (the source of the learning curve)
 moon and large (wav2vec2-large) are never used in practice; w2v (wav2vec2-base) is part of the second listener."""
 import json, os, re, sys, time
@@ -82,7 +82,7 @@ def main():
         if o.get("timing", "own") == "human": ys = speak(pl, items)
         else:
             sys.path.insert(0, HERE + "/../speak"); from say import Speaker
-            sp = Speaker(pl); g = lambda k, d: float(o.get(k, d)); ys = speak_controls([sp.controls(u["text"] + ".", g("pitch", 118), g("speed", 1), g("range", 1), g("level", 8)) for u in items])
+            sp = Speaker(pl); ys = speak_controls([sp.controls(u["text"] + ".", **{k.replace("range", "range_"): float(o[k]) for k in ("pitch", "speed", "range", "level") if k in o}) for u in items])
         t1 = time.time(); xs = [to16k(y[None] / (np.abs(y).max() + 1e-6) * 0.5)[0].numpy() for y in ys]
         if "wavs" in o:
             os.makedirs(o["wavs"], exist_ok=True); [sf.write(f"{o['wavs']}/{u['id']}.wav", y / (np.abs(y).max() + 1e-6) * 0.7, v.FS) for u, y in zip(items, ys)]
