@@ -119,12 +119,17 @@ class Fig:
         os.replace(q.name, f)
         return v, t, n
 
-    def draw(self, k, tris=3000, res=0.02, lod=(1, 0.3, 0.018), least=60):
-        """Draws the figure in the current frame of the kit k. res: cell size in the figure's own metres."""
+    def draw(self, k, tris=3000, res=0.02, lod=(1, 0.24, 0.05), least=60, far=False):
+        """Draws the figure in the current frame of the kit k. res: cell size in the figure's own metres. far: also a real figure at the coarsest level."""
         size = np.max([p["hi"] for p in self.parts], 0) - np.min([p["lo"] for p in self.parts], 0)
         if k.small(*size):
             return
-        v, f, n = self.mesh(res * (1, 1.5, 2.6)[k.lod], max(least, int(tris * lod[k.lod])))
+        if k.lod == 2 and not far:                                 # from 900 m the boxes inside the figure do
+            for w, d, h, x, y, z, yaw in self.solids:
+                with k.at(x, y, z, yaw=yaw):
+                    k.box(w, d, h, bottom=True)
+            return
+        v, f, n = self.mesh(res * (1, 1.6, 4.0)[k.lod], max(least, int(tris * lod[k.lod])))
         with k.nocollide():
             k.mesh(v, f, n=n)
         if k.lod == 1:                                             # the collision mesh is made from level 1
@@ -491,17 +496,18 @@ def disc(k, c, axis, r, w, n=12):
 LEAF = ((0.00, 0.00, 0.60), (0.03, 0.40, 0.66), (0.10, 0.74, 0.60), (0.30, 0.96, 0.46), (0.62, 1.00, 0.30), (0.86, 0.84, 0.10))      # acanthus leaf from the side: outwards, upwards, half width
 
 
-def leaf(k, a, r, z, h, out, w):
+def leaf(k, a, r, z, h, out, w, fine=True):
     """One leaf of a capital at the angle a (radians) on a bell of radius r: rises h, bends outwards by `out`, w wide."""
+    side = LEAF if fine else (LEAF[0], LEAF[2], LEAF[4], LEAF[5])
     e, t = np.array([math.cos(a), math.sin(a), 0]), np.array([-math.sin(a), math.cos(a), 0]); v = []
-    for o, u, b in LEAF:
+    for o, u, b in side:
         m = e * (r + out * o) + [0, 0, z + h * u]
         v += [m - t * w * b, m + e * 0.16 * w, m + t * w * b]
     f = []
-    for i in range(len(LEAF) - 1):
+    for i in range(len(side) - 1):
         for j in (0, 1):
             q = (3 * i + j, 3 * i + j + 1, 3 * i + j + 4, 3 * i + j + 3); f += [(q[0], q[1], q[2]), (q[0], q[2], q[3])]
-            if i > 0:                                              # seen from both sides where it stands off the bell
+            if fine and i > 0:                                     # seen from both sides where it stands off the bell
                 f += [(q[2], q[1], q[0]), (q[3], q[2], q[0])]
     k.mesh(np.array(v), f)
 
@@ -515,26 +521,29 @@ def hollow_square(a, hollow, cut, n=5):
     return out
 
 
-def capital(k, r, h, z=0, leaves=8, square=False):
-    """Corinthian capital on a shaft of radius r (or a pillar of half width r): bell, two rings of leaves, volutes at the corners, hollowed abacus."""
+def capital(k, r, h, z=0, leaves=8, square=False, fine=False):
+    """Corinthian capital on a shaft of radius r (or a pillar of half width r): bell, two rings of leaves, volutes at the corners, hollowed abacus.
+    fine: about 1400 triangles, for a capital that is seen by itself; otherwise about 350."""
     if k.small(2 * r, 2 * r, h) or k.lod == 2:
         return
     with k.at(0, 0, z):
         if k.lod == 1:
             k.lathe([(r, 0), (r * 1.15, h * 0.45), (r * 1.55, h * 0.88)], 12); k.box(3.1 * r, 3.1 * r, h * 0.12, z=h * 0.88, bottom=True)
             return
-        k.lathe([(r * 1.0, 0), (r * 1.10, h * 0.03), (r * 1.10, h * 0.07), (r * 0.98, h * 0.09), (r * 1.03, h * 0.5), (r * 1.30, h * 0.87)], 2 * leaves, crease=40)
+        k.lathe([(r * 1.0, 0), (r * 1.10, h * 0.03), (r * 1.10, h * 0.07), (r * 0.98, h * 0.09), (r * 1.03, h * 0.5), (r * 1.30, h * 0.87)] if fine else [(r * 1.08, 0), (r * 1.0, h * 0.09), (r * 1.30, h * 0.87)], 2 * leaves if fine else 10, crease=40)
         for top, out, off in ((0.46, 0.50, 0.0), (0.74, 0.56, 0.5)):
             for i in range(leaves):
-                leaf(k, 2 * math.pi * (i + off) / leaves, r * 1.03, h * 0.07, h * (top - 0.07), r * out, 2 * math.pi * r / leaves * 0.92)
+                leaf(k, 2 * math.pi * (i + off) / leaves, r * 1.03, h * 0.07, h * (top - 0.07), r * out, 2 * math.pi * r / leaves * 0.92, fine)
         for i in range(4):
             a = math.radians(45 + 90 * i); e, t = np.array([math.cos(a), math.sin(a), 0]), np.array([-math.sin(a), math.cos(a), 0])
-            leaf(k, a, r * 1.04, h * 0.45, h * 0.42, r * 0.62, r * 0.34)
-            c = e * r * 1.58 + [0, 0, h * 0.755]; disc(k, c, t, h * 0.125, r * 0.40, 12); disc(k, c, t, h * 0.055, r * 0.50, 8)
-        for i in range(4):                                         # flower in the middle of each side
+            leaf(k, a, r * 1.04, h * 0.45, h * 0.42, r * 0.62, r * 0.34, fine)
+            c = e * r * 1.58 + [0, 0, h * 0.755]; disc(k, c, t, h * 0.125, r * 0.40, 12 if fine else 7)
+            if fine:
+                disc(k, c, t, h * 0.055, r * 0.50, 8)
+        for i in range(4 if fine else 0):                                         # flower in the middle of each side
             a = math.radians(90 * i); disc(k, (math.cos(a) * r * 1.42, math.sin(a) * r * 1.42, h * 0.93), (math.cos(a), math.sin(a), 0), h * 0.075, r * 0.22, 7)
-        for a, b, w in ((0.87, 0.925, 1.62), (0.925, 1.0, 1.72)):
-            k.prism(hollow_square(r * w, r * 0.34, r * 0.16), h * a, h * b, bottom=True)
+        for a, b, w in ((0.87, 0.925, 1.62), (0.925, 1.0, 1.72)) if fine else ((0.88, 1.0, 1.70),):
+            k.prism(hollow_square(r * w, r * 0.34, r * 0.16, 5 if fine else 2), h * a, h * b, bottom=True)
 
 
 FLUTE = ((0.0, 0.0), (0.12, 0.0), (0.24, 0.75), (0.5, 1.0), (0.76, 0.75), (0.88, 0.0))                 # place in the pitch, depth

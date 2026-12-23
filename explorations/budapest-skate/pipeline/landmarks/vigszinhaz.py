@@ -70,7 +70,7 @@ def wing_front(k):
         low = rect(c, 1.5, 1.7, 2.8)
         ops = [low, *side_window(k, c)]
         with k.use("wall"):
-            k.wall(L, EAVE - 0.0 + 1.5, ops, 0.3, 0, -1.5)
+            k.wall(L, EAVE + 1.5, ops, 0.3, 0, -1.5)
         with k.use("trim"):
             s8.frame(k, low, 0.24, 0.1); s8.sill(k, c, 1.5, 2.3, 0.22, 0.18)
             for x in (0.45, 1.25, L - 1.95):
@@ -158,17 +158,16 @@ def middle(k):
         # gable
         with k.use("trim"):
             k.pediment(13.4, 3.9, 0.9, 16.4)
-            for i, g in enumerate(s8.letters("VÍGSZÍNHÁZ", 0.5)):
-                with k.use("gold"):
-                    s8.relief(k, [q for q in getattr(g, "geoms", [g])][0] if g.geom_type == "Polygon" else g, 0.62, 0) if k.lod == 0 else None
+            if k.lod == 0:
+                with k.use("gold"), k.at(0, 0, 17.05):
+                    for g in s8.letters("VÍGSZÍNHÁZ", 0.42):
+                        s8.relief(k, g, 0.6)
             if k.lod < 2:
                 with k.at(0, 0, 0):
                     s8.relief(k, [(-2.5, 16.6), (2.5, 16.6), (2.2, 17.8), (1.0, 18.4), (0.5, 19.2), (-0.5, 19.2), (-1.0, 18.4), (-2.2, 17.8)], 0.5)
                     for s in (-1, 1):                                                                              # children beside the shield
                         with k.at(s * 3.0, -0.35, 16.35, roll=s * 12), k.nocollide():
                             k.statue(1.6, "robe", 0, 0, 0, res=0.07, tris=260)
-    # the name has to stand before the shield
-    P = [(-MW, MY), (MW, MY)]
     ring = [(-SX, FY), (-8.6, -28.6), (-7.1, -30.2), (-MW, MY), (MW, MY), (7.1, -30.2), (8.6, -28.6), (SX, FY)]
     for a, b, s in (((-SX, FY), (-MW, MY), -1), ((MW, MY), (SX, FY), 1)):
         with k.along(a, b) as L:
@@ -182,13 +181,12 @@ def middle(k):
                 s8.strip(k, 0.45, c, 4.8, 0.7, 0.35, ((0.4, 0), (1, 0.5), (1, 1)))
                 s8.balusters(k, [(c - 1.1, -0.35), (c + 1.1, -0.35)], 0.95, 6.75, step=0.32, post=9, w=0.26, r=0.09, n=5)
     with k.use("plinth"):
-        k.sweep([(0, 0), (0.12, 0), (0.12, 2.3), (0, 2.42)], [(-MW - 0.0, MY)] + [(-4.4, MY)], z=-1.5); k.sweep([(0, 0), (0.12, 0), (0.12, 2.3), (0, 2.42)], [(4.4, MY), (MW, MY)], z=-1.5)
+        k.sweep([(0, 0), (0.12, 0), (0.12, 2.3), (0, 2.42)], [(-MW, MY)] + [(-4.4, MY)], z=-1.5); k.sweep([(0, 0), (0.12, 0), (0.12, 2.3), (0, 2.42)], [(4.4, MY), (MW, MY)], z=-1.5)
     with k.use("trim"):
         k.sweep([(0, 0), (0.12, 0.05), (0.2, 0.3), (0.55, 0.42), (0.62, 0.62), (0, 0.72)], ring, z=GF - 0.35)
         # balcony of the middle on consoles
         k.box(2 * MW, 1.5, 0.35, 0, MY - 0.75, GF + 0.02, bottom=True)
         for x in (-5.6, -3.9, 3.9, 5.6):
-            s8.strip(k, 0.0, 0, 0, 0, 0) if False else None
             with k.at(0, MY):
                 s8.strip(k, 0.5, x, GF - 1.3, 1.3, 1.1, ((0.2, 0), (0.45, 0.4), (1, 0.85), (1, 1)))
         s8.balusters(k, [(-3.2, MY - 1.3), (3.2, MY - 1.3)], 1.0, GF + 0.37, step=0.33, post=9, w=0.28, r=0.1, n=5)
@@ -238,7 +236,6 @@ def canopy(k):
                 with k.along((xa, ya), (xb, yb), z0) as L:
                     if L > 0.2:
                         s8.relief(k, [(L / 2 + 0.32 * math.cos(a), 0.5 + (0.5 if i % 2 else 0.36) * math.sin(a)) for a in np.linspace(0, math.pi, 6)], 0.05)
-                        s8.sheet(k, [[0, 0, 0], [L, 0, 0], [L, 0, 0.42], [0, 0, 0.42]]) if False else None
     with k.use("lace"):
         for a, b in zip(rim[:-1], rim[1:]):
             s8.sheet(k, [[*a, z0], [*b, z0], [*b, z0 + 0.42], [*a, z0 + 0.42]])
@@ -255,8 +252,8 @@ def steps(k):
             k.box(9.0, 1.5 + d, rise * (i + 1) + 1.13, 0, MY - (1.5 + d) / 2, -1.0)
     with k.use("plinth"):
         for s in (-1, 1):
-            k.box(1.5, 3.9, 1.0 + 0.75, s * 5.3, MY - 1.95, -1.0); k.box(1.3, 1.3, 0.9, s * 5.3, MY - 3.1, 0.75); k.box(1.45, 1.45, 0.14, s * 5.3, MY - 3.1, 1.6)
-            k.box(1.6, 1.6, 4.6, s * 20.4, FY - 1.6, -1.0); k.box(1.1, 1.1, 0.9, s * 20.4, FY - 1.6, 3.6); k.box(1.3, 1.3, 0.14, s * 20.4, FY - 1.6, 4.5)
+            k.box(1.5, 3.9, 1.0 + 0.75, s * 5.3, MY - 1.95, -1.0); k.box(1.3, 1.3, 0.9, s * 5.3, MY - 3.1, 0.75); k.box(1.45, 1.45, 0.14, s * 5.3, MY - 3.1, 1.6, bottom=True)
+            k.box(1.6, 1.6, 4.6, s * 20.4, FY - 1.6, -1.0); k.box(1.1, 1.1, 0.9, s * 20.4, FY - 1.6, 3.6); k.box(1.3, 1.3, 0.14, s * 20.4, FY - 1.6, 4.5, bottom=True)
     for s in (-1, 1):
         s8.candelabrum(k, 4.5, 0, x=s * 5.3, y=MY - 3.1, z=1.74, power=9)
         s8.candelabrum(k, 2.6, 5, x=s * 20.4, y=FY - 1.6, z=4.6, power=10)
@@ -291,7 +288,7 @@ def roofs(k):
     with k.use("trim"):
         k.cornice(s8._rect((-11.0, 2.0, 11.0, 20.0)), 0.35, 0.4, z=23.2, closed=True, kind="simple")
     with k.use("flat"):
-        k.flat(s8._rect((-11.0, 2.0, 11.0, 20.0)), 23.5)
+        k.flat(s8._rect((-11.2, 1.8, 11.2, 20.2)), 23.61)
     with k.use("roof"):
         k.face([[-7.4, -31.4, 18.0], [7.4, -31.4, 18.0], [8.4, -14.0, 20.3], [-8.4, -14.0, 20.3]])
         # saddle roof behind the gable
@@ -347,4 +344,4 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
-        export("vigszinhaz", build, e=E, n=N, front=FRONT, replaces=["w24054231"], info={"name": "Vígszínház", "name_en": "Comedy Theatre", "year": 1896, "architect": "Fellner and Helmer"})
+        export("vigszinhaz", build, e=E, n=N, front=FRONT, replaces=["w24054231"], rays=(56, 32, 24), info={"name": "Vígszínház", "name_en": "Comedy Theatre", "year": 1896, "architect": "Fellner and Helmer"})

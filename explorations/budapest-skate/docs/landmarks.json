@@ -1,5 +1,5 @@
 {
- "about": "Reference for the landmark models, made by pipeline/landmarks_ref/build.py; do not edit. e, n, front go into Site(e, n, front) of the kit; x, y, box = [x0, y0, x1, y1] are metres in that frame (main facade towards -y). front: compass direction of the main facade. ground: altitude for export(..., ground=...): the level in front of the main facade, for bridges the water; read it from here when you export, because the terrain may still change. terrain: height of the terrain at the origin; levels: 4 m outside the outline on each side. replaces: buildings for export(replaces=...); on_site: buildings in the park of the landmark, replace them only if you model them. dimensions: from sources, see their codes; measured: read off a photograph; laser: heights above the ground from the satellite, middle, 90th percentile and top of the points over the footprint; city_model: what the city step would build, only to compare. colours: middle colour of a small square in the named photograph, not corrected for the light. Photographs: RAW/ref/landmarks/<key>/ with photos.json (author, licence, address), sheet.jpg (all pictures), plan.png (outline, axes, streets).",
+ "about": "Reference for the landmark models, made by pipeline/landmarks_ref/build.py; do not edit. e, n, front go into Site(e, n, front) of the kit; x, y, box = [x0, y0, x1, y1] are metres in that frame (main facade towards -y). front: compass direction of the main facade. ground: altitude for export(..., ground=...): the level in front of the main facade, for bridges the water; read it from here when you export, because the terrain may still change. terrain: height of the terrain at the origin; levels: 4 m outside the outline on each side. replaces: buildings for export(replaces=...); on_site: buildings in the park of the landmark, replace them only if you model them. dimensions: from sources, see their codes; measured: read off a photograph; laser: heights above the level in front from the satellite, middle, 90th percentile and top of the points over the footprint, sea: the same above sea level; city_model: what the city step would build, only to compare. colours: middle colour of a small square in the named photograph, not corrected for the light. Photographs: RAW/ref/landmarks/<key>/ with photos.json (author, licence, address), sheet.jpg (all pictures), plan.png (outline, axes, streets).",
  "sources": {"W": "Wikipedia or Wikidata", "O": "OpenStreetMap: measured on the outline, or a tag", "D": "bridge album of the Danube Commission, 2021", "N": "newspaper, magazine or trade journal", "L": "satellite laser (ICESat-2), measured by us", "E": "EUBUCCO, open data set of European building heights", "P": "estimated from a photograph", "M": "from memory, not checked"},
  "groups": [
   {"group": 1, "title": "Parliament and Lipotvaros", "work": 36.0, "keys": ["parliament", "szabadsag_ter", "palace_of_justice", "academy_of_sciences", "postal_savings_bank", "national_unity_memorial", "shoes_danube"]},
@@ -273,7 +273,7 @@
     {"what": "height of the Soviet war memorial", "value": 15.0, "source": ["O"]}
    ],
    "measured": [],
-   "laser": {"photons": 90, "passes": 2, "middle": 23.8, "high": 28.1, "top": 34.9},
+   "laser": {"photons": 90, "passes": 2, "middle": 24.8, "high": 29.1, "top": 35.9, "sea": [130.9, 135.2, 142.0]},
    "city_model": {"eaves": 23.9, "ridge": 31.9, "from": "guess from the number of storeys"},
    "materials": [
     {"part": "Exchange", "text": "grey-brown limestone"},
@@ -346,7 +346,7 @@
     {"what": "tops of the two towers (mean)", "value": 61.7, "source": ["P"], "picture": "01.jpg"},
     {"what": "cornice of the wings", "value": 31.7, "source": ["P"], "picture": "01.jpg"}
    ],
-   "laser": {"photons": 206, "passes": 1, "middle": 31.2, "high": 34.0, "top": 37.7},
+   "laser": {"photons": 206, "passes": 1, "middle": 31.6, "high": 34.3, "top": 37.9, "sea": [138.0, 140.7, 144.3]},
    "city_model": {"eaves": 19.5, "ridge": 27.5, "from": "guess from the number of storeys"},
    "materials": [
     {"part": "walls", "text": "grey-yellow limestone and plaster"},
@@ -469,8 +469,8 @@
    "must": ["green patterned roof", "wavy brick crest like a folk embroidery", "bees and hives"],
    "dimensions": [{"what": "front to Hold utca", "value": 65.3, "source": ["O"]}, {"what": "depth", "value": 39.2, "source": ["O"]}],
    "measured": [],
-   "laser": {"photons": 28, "passes": 2, "middle": 29.5, "high": 32.4, "top": 32.6},
-   "city_model": {"eaves": 26.7, "ridge": 33.2, "from": "satellite laser"},
+   "laser": {"photons": 28, "passes": 2, "middle": 29.5, "high": 32.5, "top": 32.6, "sea": [134.8, 137.8, 137.9]},
+   "city_model": {"eaves": 25.9, "ridge": 32.4, "from": "satellite laser"},
    "materials": [
     {"part": "walls", "text": "white plaster, brown-red and yellow brick bands"},
     {"part": "roof", "text": "bright green glazed tiles with yellow and brown figures"}
@@ -1872,7 +1872,7 @@
     {"what": "top of the middle block", "value": 30.2, "source": ["P"], "picture": "02.jpg"},
     {"what": "tips of the two slender turrets", "value": 40.8, "source": ["P"], "picture": "02.jpg"}
    ],
-   "laser": {"photons": 135, "passes": 7, "middle": 20.3, "high": 24.9, "top": 28.3},
+   "laser": {"photons": 124, "passes": 7, "middle": 21.5, "high": 24.7, "top": 28.8, "sea": [188.4, 191.6, 195.7]},
    "city_model": {"eaves": 15.4, "ridge": 15.4, "from": "guess"},
    "materials": [
     {"part": "walls", "text": "light limestone and pale plaster"},
@@ -2069,7 +2069,7 @@
     {"what": "tops of the two big gables", "value": 40.0, "source": ["P"], "picture": "01.jpg"},
     {"what": "tip of the roof of the end block", "value": 41.7, "source": ["P"], "picture": "01.jpg"}
    ],
-   "laser": {"photons": 29, "passes": 4, "middle": 24.2, "high": 27.5, "top": 32.0},
+   "laser": {"photons": 31, "passes": 5, "middle": 26.6, "high": 30.4, "top": 35.0, "sea": [189.5, 193.3, 197.9]},
    "city_model": {"eaves": 27.1, "ridge": 27.1, "from": "guess"},
    "materials": [
     {"part": "walls", "text": "grey-brown rough stone"},
@@ -2228,7 +2228,7 @@
     {"what": "height of the hill top above sea level", "value": 235.0, "source": ["W"]}
    ],
    "measured": [],
-   "laser": {"photons": 82, "passes": 2, "middle": 10.7, "high": 14.1, "top": 16.6},
+   "laser": {"photons": 115, "passes": 2, "middle": 16.5, "high": 17.4, "top": 21.7, "sea": [236.3, 237.2, 241.5]},
    "city_model": {"eaves": 11.0, "ridge": 11.0, "from": "satellite laser"},
    "materials": [
     {"part": "walls", "text": "rough yellow-grey limestone blocks, smooth new light concrete and stone at the openings"},
@@ -3027,7 +3027,7 @@
     {"what": "main roof edge", "value": 40.6, "source": ["P"], "picture": "04.jpg"},
     {"what": "top block with the name", "value": 51.2, "source": ["P"], "picture": "04.jpg"}
    ],
-   "laser": {"photons": 13, "passes": 1, "middle": 3.2, "high": 7.6, "top": 8.0},
+   "laser": {"photons": 17, "passes": 2, "middle": 11.1, "high": 14.8, "top": 15.7, "sea": [107.7, 111.4, 112.3]},
    "city_model": {"eaves": 33.6, "ridge": 33.6, "from": "guess from the number of storeys"},
    "materials": [{"part": "Marriott", "text": "grey-white concrete and brown glass"}, {"part": "InterContinental", "text": "brown-grey aluminium and bronze glass"}],
    "colours": [
@@ -3171,7 +3171,7 @@
     {"what": "height of the towers", "value": 43.6, "source": ["W"]}
    ],
    "measured": [],
-   "laser": {"photons": 41, "passes": 1, "middle": 27.7, "high": 29.3, "top": 29.5},
+   "laser": {"photons": 42, "passes": 1, "middle": 27.7, "high": 29.2, "top": 29.5, "sea": [131.9, 133.4, 133.7]},
    "city_model": {"eaves": 26.9, "ridge": 38.0, "from": "satellite laser"},
    "materials": [
     {"part": "walls", "text": "cream-yellow and red brick in stripes, stone lattice"},
@@ -3432,7 +3432,7 @@
     {"what": "roof edge of the corner blocks", "value": 34.4, "source": ["P"], "picture": "06.jpg"},
     {"what": "top of the stone arcade", "value": 8.3, "source": ["P"], "picture": "06.jpg"}
    ],
-   "laser": {"photons": 86, "passes": 2, "middle": 26.4, "high": 40.0, "top": 55.5},
+   "laser": {"photons": 86, "passes": 2, "middle": 26.8, "high": 40.1, "top": 55.6, "sea": [131.2, 144.5, 160.0]},
    "city_model": {"eaves": 23.5, "ridge": 28.0, "from": "satellite laser"},
    "materials": [{"part": "walls", "text": "red-brown brick, pale stone frames"}],
    "colours": [{"part": "brick", "colour": "#876a66", "picture": "06.jpg"}],
@@ -3614,7 +3614,7 @@
     {"what": "cornice of the front block", "value": 22.0, "source": ["P"], "picture": "01.jpg"},
     {"what": "tops of the statues on the front", "value": 26.6, "source": ["P"], "picture": "01.jpg"}
    ],
-   "laser": {"photons": 47, "passes": 2, "middle": 39.6, "high": 42.3, "top": 43.0},
+   "laser": {"photons": 47, "passes": 2, "middle": 39.4, "high": 42.1, "top": 42.8, "sea": [144.7, 147.4, 148.1]},
    "city_model": {"eaves": 46.1, "ridge": 50.7, "from": "height tag in OpenStreetMap"},
    "materials": [{"part": "walls", "text": "grey-brown to grey-yellow limestone"}, {"part": "roof", "text": "dark grey slate and green copper"}],
    "colours": [{"part": "stone", "colour": "#514c46", "picture": "01.jpg"}],
@@ -3702,7 +3702,7 @@
     {"what": "tops of the four tower domes", "value": 30.6, "source": ["P"], "picture": "01.jpg"},
     {"what": "tips of their needles", "value": 36.6, "source": ["P"], "picture": "01.jpg"}
    ],
-   "laser": {"photons": 86, "passes": 3, "middle": 20.1, "high": 23.9, "top": 27.4},
+   "laser": {"photons": 86, "passes": 3, "middle": 19.2, "high": 23.3, "top": 26.2, "sea": [124.2, 128.3, 131.2]},
    "city_model": {"eaves": 19.5, "ridge": 27.5, "from": "guess from the number of storeys"},
    "materials": [
     {"part": "iron", "text": "grey-blue to grey-green paint"},
@@ -3962,7 +3962,7 @@
    "must": ["two rows of golden yellow balconies", "red steel trusses, stairs and masts on the roof, together like a ship", "strong colours everywhere"],
    "dimensions": [{"what": "length", "value": 208.9, "source": ["O"]}, {"what": "depth", "value": 80.8, "source": ["O"]}],
    "measured": [],
-   "laser": {"photons": 575, "passes": 6, "middle": 12.8, "high": 19.8, "top": 31.6},
+   "laser": {"photons": 575, "passes": 6, "middle": 12.7, "high": 19.7, "top": 31.2, "sea": [118.5, 125.5, 137.0]},
    "city_model": {"eaves": 11.9, "ridge": 11.9, "from": "satellite laser"},
    "materials": [
     {"part": "walls", "text": "broad golden yellow balcony bands like the decks of a ship, plants on them; red steel girders, railings and stairs; grey-white round columns; dark blue trusses"},
@@ -4288,7 +4288,7 @@
     {"what": "height of the two raised ends, as announced in 2018", "value": 22.0, "source": ["N"]}
    ],
    "measured": [],
-   "laser": {"photons": 18, "passes": 1, "middle": 3.2, "high": 5.3, "top": 5.7},
+   "laser": {"photons": 31, "passes": 1, "middle": 3.5, "high": 5.0, "top": 6.0, "sea": [109.7, 111.2, 112.2]},
    "city_model": {"eaves": 2.8, "ridge": 6.1, "from": "satellite laser"},
    "materials": [
     {"part": "lattice", "text": "white-grey to bronze-grey aluminium"},
@@ -4422,7 +4422,7 @@
     {"what": "tops of the two small domes", "value": 15.2, "source": ["P"], "picture": "01.jpg"}
    ],
    "laser": null,
-   "city_model": {"eaves": 6.9, "ridge": 13.8, "from": "guess"},
+   "city_model": {"eaves": 6.1, "ridge": 12.4, "from": "guess"},
    "materials": [{"part": "walls", "text": "white to pale grey plaster and stone"}, {"part": "domes and roof", "text": "dark grey, small gold points"}],
    "colours": [{"part": "walls", "colour": "#b8b4a6", "picture": "01.jpg"}, {"part": "metal domes", "colour": "#969798", "picture": "01.jpg"}],
    "articles": [
@@ -4629,7 +4629,7 @@
     {"what": "tip of its needle", "value": 44.3, "source": ["P"], "picture": "01.jpg"}
    ],
    "laser": null,
-   "city_model": {"eaves": 15.7, "ridge": 22.7, "from": "guess"},
+   "city_model": {"eaves": 14.9, "ridge": 21.9, "from": "guess"},
    "materials": [
     {"part": "Gothic and Romanesque parts", "text": "grey-yellow rough stone and plaster"},
     {"part": "baroque wing", "text": "yellow plaster, white stone"},
@@ -4704,7 +4704,7 @@
     {"what": "top of the middle dome", "value": 26.2, "source": ["P"], "picture": "04.jpg"},
     {"what": "tip of its lantern", "value": 36.4, "source": ["P"], "picture": "04.jpg"}
    ],
-   "laser": {"photons": 48, "passes": 1, "middle": 9.2, "high": 11.6, "top": 15.8},
+   "laser": {"photons": 46, "passes": 1, "middle": 9.4, "high": 11.1, "top": 16.6, "sea": [116.7, 118.4, 123.9]},
    "city_model": {"eaves": 8.9, "ridge": 8.9, "from": "guess"},
    "materials": [
     {"part": "walls", "text": "strong yellow plaster with cream-white stone parts"},
@@ -4984,7 +4984,7 @@
     {"what": "top of the glass body", "value": 20.0, "source": ["P"], "picture": "04.jpg"}
    ],
    "laser": null,
-   "city_model": {"eaves": 13.3, "ridge": 16.2, "from": "guess"},
+   "city_model": {"eaves": 13.0, "ridge": 15.8, "from": "guess"},
    "materials": [{"part": "skin", "text": "white-grey metal and clear glass triangles"}, {"part": "halls", "text": "yellow and red brick, dark tiles"}],
    "colours": [
     {"part": "brick halls", "colour": "#e1984a", "picture": "05.jpg"},
@@ -5112,7 +5112,7 @@
     {"what": "height of the spiral tower", "value": 11.6, "source": ["O"]}
    ],
    "measured": [],
-   "laser": {"photons": 10, "passes": 1, "middle": 26.9, "high": 27.5, "top": 27.5},
+   "laser": {"photons": 10, "passes": 1, "middle": 24.9, "high": 25.5, "top": 25.5, "sea": [130.6, 131.2, 131.2]},
    "city_model": {"eaves": 25.8, "ridge": 25.8, "from": "satellite laser"},
    "materials": [
     {"part": "walls", "text": "white and pale grey stone, blue-grey glass"},
@@ -5186,7 +5186,7 @@
    "must": ["big box with a deep open front and thin columns", "coloured light at night", "irregular vertical windows"],
    "dimensions": [{"what": "width", "value": 83.9, "source": ["O"]}, {"what": "length", "value": 165.2, "source": ["O"]}],
    "measured": [],
-   "laser": {"photons": 203, "passes": 2, "middle": 31.1, "high": 38.0, "top": 49.3},
+   "laser": {"photons": 202, "passes": 2, "middle": 27.9, "high": 34.5, "top": 46.1, "sea": [134.8, 141.4, 153.0]},
    "city_model": {"eaves": 32.7, "ridge": 37.3, "from": "satellite laser"},
    "materials": [{"part": "walls", "text": "pale yellow-brown stone strips"}, {"part": "front", "text": "glass with slim light columns"}],
    "colours": [{"part": "stone", "colour": "#cccfd5", "picture": "03.jpg"}],
@@ -5242,7 +5242,7 @@
     {"what": "area of the roof in square metres", "value": 25000.0, "source": ["W"]}
    ],
    "measured": [],
-   "laser": {"photons": 14, "passes": 1, "middle": 3.4, "high": 7.3, "top": 9.0},
+   "laser": null,
    "city_model": {"eaves": 9.7, "ridge": 9.7, "from": "guess"},
    "materials": [{"part": "roof", "text": "white membrane and steel"}, {"part": "base", "text": "light concrete, brown lattice"}],
    "colours": [{"part": "steel", "colour": "#787f87", "picture": "04.jpg"}],
@@ -5632,7 +5632,7 @@
     {"what": "wing span of the eagle in front; it is 8 m tall", "value": 16.0, "source": ["W"]}
    ],
    "measured": [],
-   "laser": {"photons": 785, "passes": 2, "middle": 28.9, "high": 30.0, "top": 30.7},
+   "laser": {"photons": 785, "passes": 2, "middle": 29.4, "high": 30.5, "top": 31.1, "sea": [144.7, 145.8, 146.4]},
    "city_model": {"eaves": 22.6, "ridge": 22.6, "from": "height tag in OpenStreetMap"},
    "materials": [
     {"part": "skin", "text": "silver-grey metal in horizontal bands"},
@@ -5696,8 +5696,8 @@
     {"what": "height of the towers according to a city magazine. Photographs 01 to 03 give only about 60 to 65 m with the front width of the map (28 m). Compare the proportions with photograph 04 before you decide", "value": 76.0, "source": ["N"]}
    ],
    "measured": [],
-   "laser": {"photons": 35, "passes": 1, "middle": 21.3, "high": 29.3, "top": 41.0},
-   "city_model": {"eaves": 16.0, "ridge": 27.0, "from": "satellite laser"},
+   "laser": {"photons": 35, "passes": 1, "middle": 21.2, "high": 29.2, "top": 40.8, "sea": [126.4, 134.4, 146.0]},
+   "city_model": {"eaves": 14.7, "ridge": 25.7, "from": "satellite laser"},
    "materials": [{"part": "walls", "text": "yellow-brown and red brick, pale stone"}, {"part": "roof", "text": "glazed tiles in patterns"}],
    "colours": [{"part": "brick", "colour": "#826956", "picture": "02.jpg"}],
    "articles": ["https://hu.wikipedia.org/wiki/R%C3%B3zs%C3%A1k_tere", "https://hu.wikipedia.org/wiki/R%C3%B3zs%C3%A1k_tere_(Budapest)"],
@@ -5812,7 +5812,7 @@
    "must": ["tower with a pyramid roof", "chimney", "long stone halls with arched windows"],
    "dimensions": [{"what": "length of the old brewery block", "value": 168.1, "source": ["O"]}],
    "measured": [],
-   "laser": {"photons": 201, "passes": 6, "middle": 6.0, "high": 7.6, "top": 14.5},
+   "laser": {"photons": 202, "passes": 6, "middle": 6.3, "high": 7.4, "top": 14.2, "sea": [135.4, 136.5, 143.3]},
    "city_model": {"eaves": 4.6, "ridge": 4.6, "from": "satellite laser"},
    "materials": [{"part": "walls", "text": "grey-yellow limestone, red-brown brick"}, {"part": "roofs", "text": "rusty metal and tiles"}],
    "colours": [{"part": "plaster", "colour": "#908c75", "picture": "04.jpg"}],
@@ -5869,8 +5869,8 @@
    "must": ["green tiled dome with yellow lantern", "steep patterned roofs with little gables and spikes", "open porch"],
    "dimensions": [{"what": "front to Ulloi ut", "value": 95.5, "source": ["O"]}, {"what": "depth", "value": 98.7, "source": ["O"]}],
    "measured": [],
-   "laser": {"photons": 13, "passes": 1, "middle": 26.4, "high": 27.6, "top": 27.7},
-   "city_model": {"eaves": 24.4, "ridge": 32.4, "from": "satellite laser"},
+   "laser": {"photons": 13, "passes": 1, "middle": 26.9, "high": 28.1, "top": 28.2, "sea": [130.4, 131.6, 131.7]},
+   "city_model": {"eaves": 23.4, "ridge": 31.4, "from": "satellite laser"},
    "materials": [
     {"part": "walls", "text": "light brick and yellow-brown stone, darkened by soot"},
     {"part": "roofs", "text": "Zsolnay tiles: green with yellow, orange and white lines"},
@@ -5951,7 +5951,7 @@
     {"what": "tips of the two pointed towers", "value": 38.9, "source": ["P"], "picture": "04.jpg"},
     {"what": "tops of the corner roofs", "value": 31.5, "source": ["P"], "picture": "04.jpg"}
    ],
-   "laser": {"photons": 279, "passes": 4, "middle": 24.2, "high": 29.5, "top": 34.8},
+   "laser": {"photons": 281, "passes": 4, "middle": 25.1, "high": 29.9, "top": 35.1, "sea": [130.0, 134.8, 140.0]},
    "city_model": {"eaves": 23.1, "ridge": 31.1, "from": "satellite laser"},
    "materials": [
     {"part": "middle part", "text": "white-grey limestone"},
@@ -6031,7 +6031,7 @@
    ],
    "measured": [],
    "laser": null,
-   "city_model": {"eaves": 14.0, "ridge": 16.6, "from": "guess"},
+   "city_model": {"eaves": 14.0, "ridge": 18.7, "from": "guess"},
    "materials": [
     {"part": "old halls", "text": "dark red-brown brick, grey concrete frames"},
     {"part": "newer hall", "text": "yellow brick"},
@@ -6289,7 +6289,7 @@
    "must": ["stepped blocks", "tall window between the front blocks", "separate tower with open frame top"],
    "dimensions": [{"what": "height of the church", "value": 18.0, "source": ["O"]}, {"what": "height of the bell tower", "value": 55.0, "source": ["O"]}],
    "measured": [],
-   "laser": {"photons": 74, "passes": 1, "middle": 13.4, "high": 13.8, "top": 17.2},
+   "laser": {"photons": 74, "passes": 1, "middle": 14.4, "high": 14.6, "top": 18.2, "sea": [138.9, 139.1, 142.7]},
    "city_model": {"eaves": 9.9, "ridge": 18.0, "from": "height tag in OpenStreetMap"},
    "materials": [{"part": "walls", "text": "light grey-beige stone slabs and concrete"}, {"part": "small church", "text": "grey stone, red-orange tiles"}],
    "colours": [{"part": "stone", "colour": "#dbd2cd", "picture": "01.jpg"}, {"part": "lower walls", "colour": "#d7cac4", "picture": "01.jpg"}],
@@ -6759,7 +6759,7 @@
     {"what": "tip of the gable", "value": 22.1, "source": ["P"], "picture": "01.jpg"},
     {"what": "shoulders of the gable", "value": 18.7, "source": ["P"], "picture": "01.jpg"}
    ],
-   "laser": {"photons": 43, "passes": 1, "middle": 14.6, "high": 19.5, "top": 25.9},
+   "laser": {"photons": 43, "passes": 1, "middle": 9.1, "high": 14.6, "top": 20.9, "sea": [117.9, 123.4, 129.7]},
    "city_model": {"eaves": 14.9, "ridge": 18.8, "from": "satellite laser"},
    "materials": [{"part": "walls", "text": "red and yellow brick in bands, pale stone trim"}, {"part": "roof", "text": "grey metal over an iron hall"}],
    "colours": [{"part": "yellow brick", "colour": "#947c51", "picture": "01.jpg"}, {"part": "red brick", "colour": "#8c5a51", "picture": "01.jpg"}],
@@ -7075,7 +7075,7 @@
     {"what": "most of the ruined walls are 0.5 to 2 m high", "value": 1.5, "source": ["P"]}
    ],
    "measured": [],
-   "laser": {"photons": 31, "passes": 1, "middle": 10.9, "high": 21.0, "top": 26.6},
+   "laser": {"photons": 29, "passes": 1, "middle": 11.3, "high": 20.3, "top": 25.8, "sea": [115.0, 124.0, 129.5]},
    "city_model": {"eaves": 5.3, "ridge": 10.8, "from": "guess from the number of storeys"},
    "materials": [{"part": "walls", "text": "pale grey limestone, red Roman brick"}, {"part": "museum", "text": "white plaster with columns"}],
    "colours": [{"part": "stone of the ruins", "colour": "#aba79f", "picture": "02.jpg"}, {"part": "museum building", "colour": "#93918e", "picture": "02.jpg"}],

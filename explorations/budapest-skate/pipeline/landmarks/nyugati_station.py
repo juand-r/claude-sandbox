@@ -990,4 +990,4 @@ if __name__ == "__main__":
     else:
         export("nyugati_station", build, e=E, n=N, front=FRONT, replaces=["w24000268", "w1510924481", "w1510924486", "w1510924487", "w1510924494"],
                cut=[[(HX0, HY0 + 0.3), (HX1, HY0 + 0.3), (HX1, HY1), (HX0, HY1)]],
-               info={"name": "Nyugati pályaudvar", "name_en": "Nyugati railway station", "year": 1877, "architect": "August de Serres"})
+               rays=(56, 32, 24), info={"name": "Nyugati pályaudvar", "name_en": "Nyugati railway station", "year": 1877, "architect": "August de Serres"})

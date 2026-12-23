@@ -888,12 +888,13 @@ def statues(k):
                     k.box(0.1, 3.8, 1.9, s * 1.8, 0, 3.1, bottom=True)
                 k.box(1.9, 0.1, 1.2, 0, -3.15, 3.6, bottom=True)
     with k.at(163.3, -91.6):                   # the bird on its post beside the upper gate, 3.1 m high with wings of 5 m
-        z = 4.6
-        with k.use("trim"):
-            k.box(3.0, 3.0, 8.2, 0, 0, -2.0); k.sweep([(0, 0), (0.3, 0.1), (0.35, 0.5), (0, 0.6)], [(-1.5, -1.5), (1.5, -1.5), (1.5, 1.5), (-1.5, 1.5)], closed=True, z=6.1) if k.lod < 2 else None
-            k.box(2.1, 2.1, 1.0, 0, 0, 6.2 + 0.4)
+        with k.use("trim"):                                           # the upper square lies at z = 6.4 beside it
+            k.box(3.0, 3.0, 7.4, 0, 0, -1.0); k.box(2.3, 2.3, 2.6, 0, 0, 6.4)
+            if k.lod < 2:
+                k.sweep([(0, 0), (0.3, 0.1), (0.35, 0.5), (0, 0.6)], [(-1.15, -1.15), (1.15, -1.15), (1.15, 1.15), (-1.15, 1.15)], closed=True, z=8.9)
+            k.box(1.9, 1.9, 0.9, 0, 0, 9.3)
         with k.use("bronze"):
-            k.eagle(5.4, 0, 0, 7.6, tris=1500)
+            k.eagle(5.4, 0, 0, 10.2, tris=1500)
     for x, y, pose, yaw in ((29.3, -65.4, "standing", 0), (-3.6, -66.0, "robe", 0)):
         with k.at(x, y, 0, yaw):
             with k.use("trim"):

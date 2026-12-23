@@ -117,7 +117,7 @@ def clip(shape, s, region):
     if not runs:
         return None, 0.0, 0.0
     _, a, b = max(runs)
-    s0, s1 = q[a], q[b]
+    s0, s1 = q[a], (s[-1] if b == len(q) - 1 else q[b])  # a line that ends inside keeps its last stop
     if s1 - s0 < 500.0:
         return None, 0.0, 0.0
     mid = s[(s > s0) & (s < s1)]

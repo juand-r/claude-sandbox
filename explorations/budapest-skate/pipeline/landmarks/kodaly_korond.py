@@ -78,9 +78,9 @@ def openings(L, st, door=False):
             if f == 0 and door and i == n // 2:
                 ops.append((f, i, arched(x, 0.05, 1.9, 3.9, "door", n=6)))
             elif kind == "p" and L / n > 3.0:
-                ops += [(f, i, arched(x - 0.62, z, w, h, n=6)), (f, i, arched(x + 0.62, z, w, h, n=6))]
+                ops += [(f, i, arched(x - 0.62, z, w, h, n=4)), (f, i, arched(x + 0.62, z, w, h, n=4))]
             else:
-                ops.append((f, i, rect(x, z, w, h) if kind == "r" else arched(x, z, w, h, n=6)))
+                ops.append((f, i, rect(x, z, w, h) if kind == "r" else arched(x, z, w, h, n=6 if f == 0 else 4)))
     return n, ops
 
 
@@ -108,8 +108,8 @@ def front(k, L, s, door=False):
             for i in range(n + 1):
                 x = min(max(L * i / n, 0.32), L - 0.32)
                 if k.lod == 0:
-                    for j in range(9):
-                        s8.block(k, x - (0.32 if j % 2 else 0.2), x + (0.32 if j % 2 else 0.2), 5.9 + j, 6.6 + j, 0.07)
+                    for j in range(6):
+                        s8.block(k, x - (0.34 if j % 2 else 0.2), x + (0.34 if j % 2 else 0.2), 5.9 + 1.5 * j, 7.4 + 1.5 * j, 0.07)
                 else:
                     s8.block(k, x - 0.26, x + 0.26, 5.9, 14.6, 0.1)
         elif s in "en":
@@ -136,13 +136,13 @@ def house(k, ring, s, first, last, yards, roof, slope=(3.4, 4.6), doors=()):
                 front(k, L, s, i in doors)
             else:
                 with k.use(s + "upper"):
-                    k.wall(L, st["corn"] + 1.5, (), 0.2, 0, -1.5)
+                    k.wall(L, st["top"] + 1.5, (), 0.2, 0, -1.5)
     path = p[first:last + 1] if last < n else p[first:] + p[:last - n + 1]
     with k.use(s + "trim"):
         for z in st["belts"]:
             k.sweep([(0, 0), (0.14, 0.05), (0.14, 0.2), (0.3, 0.3), (0, 0.36)], path, z=z - 0.1)
         k.sweep([(0, 0), (0.12, 0.05), (0.18, 0.25), (0.5, 0.35), (0.85, 0.5), (0.95, 0.85), (0, 0.95)], path, z=st["corn"] - 0.05)
-        s8.modillions(k, path, 0.8, 0.24, 0.6, 0.34, st["corn"] - 0.02)
+        s8.modillions(k, path, 1.2, 0.3, 0.6, 0.34, st["corn"] - 0.02)
     with k.use(s + "base"):
         k.sweep([(0, 0), (0.12, 0), (0.12, 2.1), (0, 2.2)], path, z=-1.5)
     holes = [orient(Polygon(h), -1).exterior.coords[:-1] for h in yards]
@@ -163,11 +163,11 @@ def house(k, ring, s, first, last, yards, roof, slope=(3.4, 4.6), doors=()):
             for a, b in zip(c[:-1], c[1:]):
                 with k.along(a, b) as L:
                     m = max(1, round(L / 3.6))
-                    k.wall(L, z + h + 0.5, [rect(L * (j + 0.5) / m, 2.2 + 4.4 * f, 1.1, 2.0) for j in range(m) for f in range(4)] if k.lod < 2 else (), 0.2, 0, -0.5)
+                    k.wall(L, z + h + 0.5, [rect(L * (j + 0.5) / m, 2.2 + 4.4 * f, 1.1, 2.0) for j in range(m) for f in (2, 3)] if k.lod < 2 else (), 0.2, 0, -0.5)
     if st["parapet"]:
         with k.use(s + "trim"):
             q = p[first:last + 1]
-            s8.balusters(k, s8_line(q, 0.35), st["parapet"], z - 0.02, step=0.5, post=3.7, w=0.3, r=0.12, n=4, grade="far")
+            s8.balusters(k, s8_line(q, 0.35), st["parapet"], z - 0.02, step=0.6, post=3.7, w=0.3, r=0.12, n=4, grade="far")
     # dormers along the fronts, chimneys on the flat
     for i in range(first, last):
         a, b = np.array(p[i]), np.array(p[(i + 1) % n])
@@ -224,10 +224,10 @@ def bay_tower(k, s, w, z1, x, y, tx=0.0, ty=0.0, out=0.7):
         c = [(-w / 2, -out), (w / 2, -out), (w / 2, w - out), (-w / 2, w - out)]
         for i, (a, b) in enumerate(zip(c, c[1:] + c[:1])):
             with k.along(a, b) as L:
-                ops = [arched(L / 2 + q * 0.62, z1 - 4.0, 1.0, 2.6, n=6) for q in (-1, 1)]
+                ops = [arched(L / 2 + q * 0.62, z1 - 4.0, 1.0, 2.6, n=4) for q in (-1, 1)]
                 z0 = -1.5 if i == 0 else st["top"] - 1.5
                 if i == 0:
-                    ops += [arched(L / 2, z, 1.3, h, n=6) for z, h, *_ in st["floors"]]
+                    ops += [arched(L / 2, z, 1.3, h, n=4) for z, h, *_ in st["floors"]]
                 with k.use(s + "upper"):
                     k.wall(L, z1 - z0, ops, 0.28, 0, z0)
                 with k.use(s + "trim"):
@@ -378,11 +378,11 @@ def lantern_turret(k, x, y):
         with k.use("slate"):
             s8.skirt(k, o(4.0), z - 0.05, o(2.9), z + 2.6); s8.skirt(k, o(2.9), z + 2.6, o(2.3), z + 4.6)
         with k.use("zinc"):
-            k.lathe([(2.45, z + 4.5), (2.5, z + 4.8), (2.1, z + 5.0), (1.9, z + 5.8), (1.2, z + 6.5), (0.95, z + 6.7)], 8, a0=22.5, a1=382.5)
+            k.lathe([(2.45, z + 4.5), (2.5, z + 4.8), (2.1, z + 5.0), (1.9, z + 5.8), (1.2, z + 6.5), (0.95, z + 6.7), (0.0, z + 6.7)], 8, a0=22.5, a1=382.5)
             k.box(1.7, 1.7, 0.3, z=z + 6.6, bottom=True)
             for _ in k.ring(6, 0.62):
                 k.cylinder(0.1, 1.9, 0, 0, z + 6.9, 5)
-            k.lathe([(0.9, z + 8.7), (0.95, z + 8.95), (0.7, z + 9.4), (0.35, z + 9.8), (0.3, z + 10.1), (0.08, z + 10.5), (0.03, z + 12.6)], 8)
+            k.lathe([(0.0, z + 8.7), (0.9, z + 8.7), (0.95, z + 8.95), (0.7, z + 9.4), (0.35, z + 9.8), (0.3, z + 10.1), (0.08, z + 10.5), (0.03, z + 12.6)], 8)
         for i in range(8):
             with k.at(0, 0, 0, yaw=45 * i), k.at(0, -3.45, z + 0.5):
                 with k.use("strim"):
@@ -420,4 +420,4 @@ if __name__ == "__main__":
         preview(build, sys.argv[2])
     else:
         export("kodaly_korond", build, e=E, n=N, front=FRONT, replaces=["r2832063", "r2834398", "r3461792", "r3463897"],
-               info={"name": "Kodály körönd", "name_en": "Kodály körönd", "year": 1885})
+               rays=(56, 32, 24), info={"name": "Kodály körönd", "name_en": "Kodály körönd", "year": 1885})

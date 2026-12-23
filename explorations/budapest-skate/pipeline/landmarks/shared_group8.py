@@ -531,7 +531,7 @@ def monument(k, x, y, yaw=0.0, h=2.7, base=3.0, stone="statue_stone", bronze="br
         with k.use(bronze):
             if k.lod < 2:
                 k.box(1.1, 1.1, 0.12, z=base - 0.05)
-                k.statue(h, pose, 0, 0, base + 0.07, res=0.07, tris=900)
+                k.statue(h, pose, 0, 0, base + 0.07, res=0.07, tris=600)
             else:
                 k.box(0.8, 0.6, h, z=base)
 
@@ -546,9 +546,11 @@ def sheet(k, pts, gap=0.012):
 
 # ---- letters -----------------------------------------------------------------------------------------------------------------------------
 
-def letters(text, height, font="DejaVu Sans", weight="bold", steps=3):
-    """Outlines of a word as a list of shapely shapes in x, z: capital letters are `height` high, the word is centred on x = 0 and stands on z = 0."""
+def letters(text, height, font="DejaVu Sans", weight="bold", gap=0.19):
+    """Outlines of a word as a list of shapely shapes in x, z: capital letters are `height` high, the word is centred on x = 0 and stands on z = 0.
+    gap: distance between the letters as a share of the height."""
     from matplotlib.font_manager import FontProperties
+    from matplotlib.path import Path
     from matplotlib.textpath import TextPath
     fp = FontProperties(family=font, weight=weight)
     unit = TextPath((0, 0), "H", size=100, prop=fp).get_extents().height
@@ -556,14 +558,14 @@ def letters(text, height, font="DejaVu Sans", weight="bold", steps=3):
     for c in text:
         t = TextPath((0, 0), c, size=100, prop=fp)
         if c == " ":
-            x += 35
+            x += 0.5 * unit
             continue
         g = None
-        for p in t.interpolated(steps).to_polygons(closed_only=True):
+        for p in Path(t.vertices, t.codes).to_polygons(closed_only=True):
             q = Polygon(p).buffer(0)
             g = q if g is None else g.symmetric_difference(q)
         x0, _, x1, _ = g.bounds
         out.append(shapely.affinity.translate(g, x - x0, 0))
-        x += x1 - x0 + 14
+        x += x1 - x0 + gap * unit
     s = height / unit
-    return [shapely.affinity.scale(shapely.affinity.translate(g, -(x - 14) / 2, 0), s, s, origin=(0, 0)).simplify(height * 0.012) for g in out]
+    return [shapely.affinity.scale(shapely.affinity.translate(g, -(x - gap * unit) / 2, 0), s, s, origin=(0, 0)).simplify(height * 0.012) for g in out]

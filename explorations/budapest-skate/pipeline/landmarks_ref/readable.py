@@ -15,6 +15,9 @@ Find your group in the table below. Then go to the section of your group. Every 
   middle of the building, and on a slope your model floats or sinks by several metres. Read the number from `docs/landmarks.json` in your script
   (`landmarks.<key>.ground`), do not copy it: the terrain may still change. `site.ground(x, y)` counts from the terrain at the origin, so add
   `terrain - ground` from the JSON file to get z in your model. Let the walls reach 1.5 m below the lowest level round the outline.
+  The terrain still has errors. In front of the hotels on the Pest bank it stands near 97 m, but the lowest laser points beside them are at 104 m. In front of the market
+  hall on Batthyany ter it stands near 109 m, but the lowest laser points are at 102 to 104 m. Do not model slopes or steps that only the terrain shows and the
+  photographs do not.
 - **Bridges.** The front is the downstream side, so x runs along the bridge from Buda to Pest. With the given `ground` value z = 0 is the water. Levels in the texts that
   are "above sea level" become z when you take off 96.5. The surface of the road comes from the ground step, you model everything else. Tell the ground step
   how high the road is with `export(deck=...)`, see "Bridges" in `docs/LANDMARK_KIT.md`. The road levels that we know stand in the section of each bridge.
@@ -22,7 +25,8 @@ Find your group in the table below. Then go to the section of your group. Every 
   you do not model. "In the park" names buildings that stay unless you model them.
 - **Must have.** Without these details people from Budapest do not recognise the building. Make them first.
 - **Looked up.** Values from a source that is named in brackets.
-- **Estimated.** Values that we read off a photograph. They are usually right within 5 to 10 percent, in the worst case within 15 percent.
+- **Estimated.** Values that we read off a photograph. We compared 13 of them with other sources. Half
+  were right within about 5 percent, and the worst was 15 percent too high. Batthyany market is left out of this, because the ground there is not known well enough.
 - **Colours.** Taken from daylight photographs. The number in brackets is the photograph. The light is not corrected: shade makes a colour too dark and too blue,
   evening sun makes it too yellow. Compare a few pictures before you decide.
 - **Photographs.** They are in `/home/user/budapest-raw/ref/landmarks/<key>/`. Open `sheet.jpg` first, it shows all of them with their numbers. `plan.png` shows the

@@ -90,7 +90,7 @@ export class Game {
   }
 
   // ---- for the tools ----
-  async pose({ at, look, hour, day, weather, fov, frames = 24, debug = '' }) {
+  async pose({ at, look, hour, day, weather, fov, frames = 10, debug = '' }) {
     this.renderer.debug = debug;
     const num = (s) => (typeof s === 'string' ? s.split(',') : s);
     if (hour !== undefined) this.clock.hour = hour;

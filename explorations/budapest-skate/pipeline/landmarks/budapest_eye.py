@@ -71,7 +71,7 @@ def ring_strip(k, y, r0, r1, n, outside):
     t = np.linspace(0, 2 * math.pi, n + 1)
     for a, b in zip(t[:-1], t[1:]):
         q = [(r0 * math.sin(a), y, r0 * math.cos(a)), (r1 * math.sin(a), y, r1 * math.cos(a)), (r1 * math.sin(b), y, r1 * math.cos(b)), (r0 * math.sin(b), y, r0 * math.cos(b))]
-        k.face(q if outside else q[::-1])
+        k.face(q[::-1] if outside else q)
 
 
 def wheel(k, cabins=True):
@@ -125,11 +125,11 @@ def wheel(k, cabins=True):
                 for s in (-1, 1):
                     y = s * (hub + 0.22)
                     q = [(0, y, 1.5), (0.34, y, 6.0), (0, y - s * 0.12, 9.6), (-0.34, y, 6.0)]
-                    k.face(q[::-1] if s < 0 else q)
+                    k.face(q if s < 0 else q[::-1])
                     if k.lod < 2:
                         with k.at(roll=180 / SPOKES):
                             q = [(0, y, 1.5), (0.26, y, 4.4), (0, y, 6.4), (-0.26, y, 4.4)]
-                            k.face(q[::-1] if s < 0 else q)
+                            k.face(q if s < 0 else q[::-1])
     with k.use("grey"):
         for s in (-1, 1):                                          # hub with its dishes
             with k.at(0, s * (hub - 0.2), 0, pitch=90 if s < 0 else -90):
@@ -287,7 +287,7 @@ if __name__ == "__main__":
         views = [((-38, -62, 1.7), (0, 0, 30), 62), ((0, -110, 30), (0, 0, 32), 38), ((-16, -22, 1.8), (-1, 0, 7), 65), ((9, -12, 40), (2, 0, 52), 60)]
         preview(both, sys.argv[2], views, (560, 420), int(sys.argv[3]) if len(sys.argv) > 3 else 0)
     else:
-        ground = float(Site(E, N, FRONT).altitude(0, 0)) if hasattr(Site, "altitude") else None
+        ground = Site(E, N, FRONT).altitude()
         split = sys.argv[1:2] == ["split"]
         if not split:
             export("budapest_eye", build, e=E, n=N, front=FRONT, ground=ground, info=INFO)

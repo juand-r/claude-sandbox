@@ -216,8 +216,14 @@ def stone_wall(k, pts, top, foot, thick=1.4, batter=0.0, mat="masonry", cope="co
     """Fortress wall along a line; the outside is on the right hand. top and foot: number, list for each point, or function of (x, y). batter: how much the outer foot
     stands out for one metre of height. low: altitude of the foot at the inner side (default: foot). The coping stands out 8 cm."""
     P = np.asarray(pts, float)[:, :2]
-    if callable(foot) or callable(top):
-        P = dense(P, step * (1, 2, 4)[k.lod])
+    if callable(foot) or callable(top):                               # more points on the way; given heights are interpolated between the corners
+        given = [None if callable(q) else np.broadcast_to(np.asarray(q, float), len(P)).astype(float) for q in (top, foot)]
+        P = dense(np.column_stack([P] + [q for q in given if q is not None]), step * (1, 2, 4)[k.lod])
+        if given[0] is not None:
+            top = P[:, 2]
+        if given[1] is not None:
+            foot = P[:, -1]
+        P = P[:, :2]
     val = lambda q: np.array([q(x, y) for x, y in P], float) if callable(q) else np.broadcast_to(np.asarray(q, float), len(P)).astype(float)
     zt, zf = val(top), val(foot)
     zl = zf if low is None else val(low)
