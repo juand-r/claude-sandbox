@@ -30,7 +30,7 @@ LOOKS = {
     "dirt": ("dirt", (0.180, 0.150, 0.110), "free"),
     "sand": ("sand", (0.338, 0.291, 0.205), "free"),
     "clay": ("sand", (0.290, 0.115, 0.060), "free"),                                 # tennis courts
-    "tartan": ("asphalt_smooth", (0.240, 0.052, 0.033), "free"),                     # running tracks, playgrounds
+    "tartan": ("asphalt_smooth", (0.225, 0.080, 0.056), "free"),                     # running tracks, playgrounds, faded by sun and dust
     "rubber": ("asphalt_smooth", (0.055, 0.056, 0.058), "free"),
     "turf": ("grass_short", (0.035, 0.105, 0.028), "free"),                          # artificial grass
     "grass": ("grass_short", (0.075, 0.098, 0.034), "free"),
