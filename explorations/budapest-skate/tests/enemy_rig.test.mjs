@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { BONE, GUIDES, NODES, REACH, Rig, ROW, ROWS, SIZE, WIDTH } from '../web/src/game/enemy_rig.js';
 import { NAMES, TIME } from '../web/src/game/enemy_moves.js';
 import { MATERIAL, PART, STRANDS, STRAND_FLOATS, stiffParts, strands } from '../web/src/game/enemy_mesh.js';
+import { SKIN, Skin } from '../web/src/game/enemy_skin.js';
+import { rng } from '../web/src/core/math.js';
 
 const STEP = 1 / 60, flat = () => 100;
 // Runs an act and calls each(rig, t, numbers of the drawing) after every step.
@@ -74,4 +76,11 @@ test('the stiff parts: closed and turned outwards, every part and paint known; t
   assert.equal(Object.keys(volume).length, Object.keys(PART).length); for (const [part, v] of Object.entries(volume)) if (+part !== PART.shell) assert.ok(v > 0, `part ${part} is inside out: ${v}`);
   const s = strands(); assert.equal(s.length, (STRANDS + 2) * STRAND_FLOATS); for (const n of [48, 100, 300, STRANDS]) { const a = Array.from({ length: n }, (_, i) => s[(i + 2) * STRAND_FLOATS]).sort((x, y) => x - y); assert.ok(Math.max(...a.map((x, i) => (a[i + 1] ?? a[0] + 1) - x)) < 2.7 / n, `${n} strands leave a gap`); }
   assert.ok(SIZE.bristle > SIZE.rest, 'the bristles reach the ground');
+});
+
+test('a splash stays where it has hit, runs down, joins across his back, and is cheap', () => {
+  const at = (skin, angle, high) => skin.data[(Math.floor(high * SKIN.h) * SKIN.w + ((Math.floor(angle / (2 * Math.PI) * SKIN.w) % SKIN.w) + SKIN.w) % SKIN.w) * 4 + 3], colored = (skin) => { let n = 0; for (let i = 3; i < skin.data.length; i += 4) n += skin.data[i] > 127; return n; };
+  const skin = new Skin(), r = rng(4); skin.splash(1, 0.4, 0.8, 2, r); assert.ok(at(skin, 1, 0.4) > 200); assert.equal(at(skin, 1 + Math.PI, 0.4), 0); const first = colored(skin), middle = () => { let sum = 0; for (let j = 0; j < SKIN.h; j++) for (let i = 0; i < SKIN.w; i++) if (skin.data[(j * SKIN.w + i) * 4 + 3] > 127) sum += j; return sum / colored(skin); }, before = middle();
+  for (let t = 0; t < 6; t += 1 / 60) skin.update(1 / 60); assert.ok(colored(skin) > first, 'drips add colour'); assert.ok(middle() < before - 0.5, `they run down: ${before} -> ${middle()}`); assert.equal(skin.drips.length, 0, 'and come to rest'); skin.dirty = false; skin.update(1); assert.equal(skin.dirty, false, 'nothing to send when nothing moves');
+  const back = new Skin(); back.splash(Math.PI * 2, 0.3, 0.8, 1, r); assert.ok(at(back, 0.05, 0.3) > 200 && at(back, -0.05, 0.3) > 200, 'no seam'); back.clear(); assert.equal(colored(back), 0);
 });

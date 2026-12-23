@@ -1,0 +1,46 @@
+// node --test tests/enemy_city.test.mjs     He works in the real streets, against the walls that the game has there.  Skipped where the city data are missing.
+// ENEMY_PLACES=60 node --test ... tries more streets.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { parse } from '../web/src/core/container.js';
+import { rng } from '../web/src/core/math.js';
+import { SURF } from '../web/src/world/collide.js';
+import { Solid } from '../web/src/world/solid.js';
+import { Streets } from '../web/src/game/enemy_streets.js';
+import { Stage } from './enemy_stage.mjs';
+
+const REGION = 1024, PLACES = +(process.env.ENEMY_PLACES ?? 10), SECONDS = 45, STEP = 1 / 30, BODY = 1.2;               // BODY: his middle is never nearer to a wall than this, metres; the skirt may brush along it
+const DATA = [process.env.DATA_DIR, new URL('../web/data', import.meta.url).pathname, '/home/user/claude-sandbox/explorations/budapest-skate/web/data', '/home/user/budapest-build/standin'].filter(Boolean);
+const find = (f) => DATA.map((d) => path.join(d, f)).find((p) => fs.existsSync(p)), index = find('city/index.json'), net = find('enemy/streets.bin');
+const read = (file) => { let b = fs.readFileSync(file); if (b[0] === 0x1f && b[1] === 0x8b) b = zlib.gunzipSync(b); return parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
+
+// The arrays that world/city.js keeps for the collision of a region.
+async function region(rx, rn) {
+  globalThis.onmessage ??= null; const { wallMesh } = await import('../web/src/world/city_worker.js'), { meta: { ground: G, buildings: B }, arrays: a } = read(path.join(path.dirname(index), `r_${rx}_${rn}.bin`));
+  const whole = (ib, tiles, first, count, base) => { const out = new Uint32Array(ib.length); for (const t of tiles) for (let i = t[first]; i < t[first] + t[count]; i++) out[i] = ib[i] + t[base]; return out; };
+  return { state: 'ready', center: [(rx + 0.5) * REGION, -(rn + 0.5) * REGION], solid: { ground: G && { vb: a.gv.slice().buffer, ib: whole(a.gi, G, 2, 3, 0), tiles: G.map((t) => [t[2], t[3]]) }, walls: B && wallMesh(a.wl, B), roofs: B && { vb: a.rv.slice().buffer, ib: whole(a.ri, B, 4, 5, 2), tiles: B.map((t) => [t[4], t[5]]) } } };
+}
+
+test('in real streets he touches no wall, wipes real house fronts, and stays on the ground', { skip: !(index && net) && 'no city data here' }, async () => {
+  const S = new Streets(read(net)), { regions } = JSON.parse(fs.readFileSync(index, 'utf8')), r = rng(5), out = {}; let walked = 0, wiped = 0, places = 0, touched = 0, high = 0, time = 0; const bad = [];
+  for (let k = 0; places < PLACES && k < PLACES * 20; k++) {
+    const here = regions[Math.floor(r() * regions.length)], EDGE = 160, q0 = S.nearest(here.rx * REGION + EDGE + r() * (REGION - 2 * EDGE), -here.rn * REGION - EDGE - r() * (REGION - 2 * EDGE), 60); if (!q0) continue;       // one region is enough for his way
+    const { x, z } = q0;
+    const line = S.path(x, z, 60, 60, { narrow: 7 }); if (!line || line.length < 60) continue; const w = line.room(line.start, 0); if (w[1] - w[0] < 7) continue;
+    const g = new Stage({ paint: false, seed: places + 1 }), b = g.brain; g.city = { regions: new Map([[here.rx + ',' + here.rn, await region(here.rx, here.rn)]]) }; g.player.pos = [x, 0, z]; g.solid = new Solid(g); g.cam = { pos: [x, 0, z] };
+    for (let n = 0; n < 60 && !(g.solid.update(g, 0), g.solid.done); n++); assert.ok(g.solid.world.list.length, 'no walls were loaded');
+    g.groundHeight = (px, pz) => { for (let y = 1000, n = 0; n < 12 && g.solid.world.down(px, pz, y, out); n++) { if (out.surf < SURF.wall) return out.y; y = out.y - 0.01; } return 105; };
+    b.streets = S; for (let s = 0; s < line.length; s += 5) { const q = line.at(s, 0, {}); g.paint.splat(q.x, q.z, 16); }
+    g.player.pos = [x + 500, 0, z]; b.call([x, z], { paint: false }); places++; const from = [...b.pos]; let hit = 0;                                             // the player is far away: he works in peace
+    g.run(SECONDS, { dt: STEP, done: () => !b.active, each: () => {
+      time += STEP; let near = false; g.solid.world.sphere([b.pos[0], b.pos[1] + 1.5, b.pos[2]], BODY, (nx, ny, nz, depth, surf) => { if (surf >= SURF.wall && surf < SURF.roof && Math.abs(ny) < 0.4) near = true; }); if (near) hit += STEP;
+      high = Math.max(high, Math.abs(b.pos[1] - b.height(b.pos[0], b.pos[2]))); if (b.act.name === 'wipe' && b.act.t < STEP * 1.5) wiped++;
+    } });
+    walked += Math.hypot(b.pos[0] - from[0], b.pos[2] - from[2]); touched += hit; if (hit) bad.push(`${b.path.name} near ${x}, ${z}: ${hit.toFixed(1)} s`);
+  }
+  console.log(`${places} streets, ${time.toFixed(0)} s, ${walked.toFixed(0)} m, ${wiped} strokes on house fronts, at a wall for ${touched.toFixed(1)} s, at most ${high.toFixed(2)} m above or below the ground`, bad);
+  assert.equal(places, PLACES); assert.deepEqual(bad, []); assert.ok(wiped > PLACES * 2, `${wiped} strokes`); assert.ok(high < 0.6, `${high} m from the ground`);
+});
