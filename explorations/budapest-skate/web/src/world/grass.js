@@ -1,13 +1,13 @@
 // Low plants and what lies between them: grass, flowers, fallen leaves within 42 m of the camera, and the squares of open soil around street trees.
-//   tree_ground.js     which squares of 4 m have something to draw (worker)        grass_shaders.js   shaders, colours of the classes
+//   tree_ground.js     what grows on which ground, which squares of 4 m have something to draw (worker)        grass_shaders.js   shaders, colours
 // Nothing is stored for a blade.  The vertex shader throws tufts over each square, always the same ones, and looks up the ground under them in a small map
 // that is drawn from above whenever the camera has moved on by 8 m.  Close by a square of 4 m has 288 tufts; further away fewer and wider ones, so that the
 // lawn keeps its density in the picture while the number of triangles stays small.  Blades get shorter towards the end and have the colour of the ground.
 import { FULLSCREEN_VS } from '../core/gl.js';
 import { boxVisible, smooth, clamp } from '../core/math.js';
 import { REGION, TILE, TILES, RADIUS, PIT } from './tree_field.js';
-import { CELL, CELLS, GROWS, PAVED, NO_TREE, leafReach } from './tree_ground.js';
-import { GROUND_ATTRIBS } from './shaders.js';
+import { CELL, CELLS, GROWS, PAVED, NO_TREE, PLANTS, LEAFY_FLOOR, leafReach } from './tree_ground.js';
+import { GROUND_ATTRIBS } from './ground.js';
 import * as S from './grass_shaders.js';
 
 const TUFTS = 288, BATCHES = [1, 0.5, 0.25, 0.125, 0.0625];        // tufts in a square close to the camera; sizes in which squares are drawn
@@ -16,6 +16,7 @@ const STEP = 8;                                                    // the map fo
 const PIT_END = 48, PIT_HALF = 0.62, PITS = 256;                   // metres, half side of a tree pit, most of them in one picture
 const TOO_HIGH = 60;                                               // a camera this far above the ground sees no blades
 const MOST = 1024;                                                 // squares in one picture
+const TRODDEN = { yard: 1, garden: 0.5, cemetery: 1 };             // looks with places without grass (as in ground.js)
 
 export class Grass {
   name = 'grass';
@@ -36,12 +37,14 @@ export class Grass {
     g.city.listeners.push(() => { this.corner = null; });
   }
 
-  // Numbers of the ground classes are known once the city's index is there.
+  // Numbers and colours of the looks are known once the city's index is there.
   kinds() {
-    if (this.kind) return; this.kind = new Float32Array(128); this.base = new Float32Array(128); const code = this.g.city.index.ground;
-    for (const [name, [colour, tall, share, flowers, leaves]] of Object.entries(S.PLANTS)) {
-      if (!(name in code)) throw new Error('Grass: no ground class ' + name);
-      this.kind.set([share, flowers, leaves, S.LEAFY_FLOOR.includes(name) ? 1 : 0], code[name] * 4); if (colour) this.base.set([...colour, tall], code[name] * 4);
+    if (this.kind) return; const looks = this.g.city.index.looks, colour = Object.fromEntries(looks.map((l) => [l.name, l.colour])); if (looks.length >= S.LOOKS) throw new Error('Grass: too many looks of the ground');
+    this.kind = new Float32Array(S.LOOKS * 4); this.base = new Float32Array(S.LOOKS * 4);
+    for (const [name, [tall, share, flowers, leaves, like = name]] of Object.entries(PLANTS)) {
+      const i = looks.findIndex((l) => l.name === name); if (i < 0) throw new Error('Grass: the ground has no look ' + name);
+      const bare = TRODDEN[name] ?? 0, c = bare ? colour[name].map((v, k) => (v + colour.grass[k]) / 2) : colour[like];                                    // mixed grounds: ground.js takes the mean as well
+      this.kind.set([share, flowers, leaves, LEAFY_FLOOR.includes(name) ? 1 : -bare], i * 4); this.base.set([...c, tall], i * 4);
     }
     const { gpu } = this.g, { gl } = gpu; for (const p of ['tuft', 'edge']) { const u = gpu.use(this.prog[p]); gl.uniform4fv(u.uKind, this.kind); if (u.uBase) gl.uniform4fv(u.uBase, this.base); }
   }
@@ -53,7 +56,7 @@ export class Grass {
     const half = S.MAP_METRES / 2, c = [Math.round(p[0] / STEP) * STEP - half, Math.round(p[2] / STEP) * STEP - half];
     if (this.corner && this.corner[0] === c[0] && this.corner[1] === c[1]) return;
     this.corner = c; this.zero = Math.round(level); const u = gpu.use(this.prog.map);
-    gpu.bindTarget(this.fbRaw, S.MAP_SIDE, S.MAP_SIDE); gpu.depthTest(true); gl.clearBufferfv(gl.COLOR, 0, [0, 31, 0, 0]); gpu.clearDepth(); gl.disable(gl.CULL_FACE);
+    gpu.bindTarget(this.fbRaw, S.MAP_SIDE, S.MAP_SIDE); gpu.depthTest(true); gl.clearBufferfv(gl.COLOR, 0, [0, S.LOOKS - 1, 0, 0]); gpu.clearDepth(); gl.disable(gl.CULL_FACE);
     gpu.bind(0, g.city.skyVis); gl.uniform1i(u.tSkyVis, 0);
     for (const r of g.city.regions.values()) {
       const m = r.state === 'ready' && r.mesh.ground; if (!m) continue; const x0 = r.center[0] - REGION / 2, z1 = r.center[1] + REGION / 2, bits = [];

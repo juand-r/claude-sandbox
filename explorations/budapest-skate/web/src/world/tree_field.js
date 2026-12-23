@@ -19,7 +19,7 @@ const PIT_BIT = 128;
 export const HEDGE = 41;                                            // from this species code on: pieces of hedges, which have a direction (pipeline/pack_trees.py)
 // Ground on which forest trees may stand (codes of the ground classes in pipeline/packlib.py)
 export const SOIL = new Set([13, 14, 15, 16, 17, 18, 23]);         // grass forest scrub garden cemetery dirt rock
-const DECK = 10, WATER = 24;
+const WATER = 24;
 
 // Height and class of the ground at any point of a region, from its mesh.
 export class Ground {
@@ -28,7 +28,7 @@ export class Ground {
     this.ib = ib; const count = new Uint32Array(CELLS * CELLS + 1), cell = (v) => Math.min(CELLS - 1, Math.max(0, Math.floor((v + half) / step)));
     const each = (i, f) => {
       const a = ib[i * 3] * 6, b = ib[i * 3 + 1] * 6, c = ib[i * 3 + 2] * 6, ax = S[a], az = S[a + 1], bx = S[b], bz = S[b + 1], cx = S[c], cz = S[c + 1];
-      if (Math.abs((bx - ax) * (cz - az) - (cx - ax) * (bz - az)) < 20 || (U[a + 4] & 255) === DECK) return;                 // upright faces of kerbs, bridges
+      if (Math.abs((bx - ax) * (cz - az) - (cx - ax) * (bz - az)) < 20 || U[a + 4] >> 8) return;                             // upright faces of kerbs, undersides, bridges
       const i0 = cell(Math.min(ax, bx, cx)), i1 = cell(Math.max(ax, bx, cx)), j0 = cell(Math.min(az, bz, cz)), j1 = cell(Math.max(az, bz, cz));
       for (let j = j0; j <= j1; j++) for (let k = i0; k <= i1; k++) f(j * CELLS + k);
     };

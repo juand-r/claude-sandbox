@@ -1,0 +1,508 @@
+# Facts for the inner parts of Pest, inside the Grand Boulevard, and the Pest bank. Codes as in 1_bridges.txt.
+
+@parliament
+year: 1885-1904
+by: Imre Steindl
+style: Gothic revival with a Renaissance dome
+now: in use; the cleaning of the stone is finished, the walls are nearly white
+dim: 268 | W | length along the river
+dim: 123 | W | greatest depth, 118.6 measured without steps
+dim: 96 | W | height to the top of the dome
+dim: 27 | O | height tag of the whole outline. On photograph 01 the eaves of the river wings are at 20 m and their small steep roofs reach 25 m, measured from the terrace
+dim: 48.5 | O | ridges of the two high halls beside the dome
+dim: 66.2 | O | two towers of the river front
+dim: 56.2 | O | the eight middle-sized towers
+dim: 44 | O | corner turrets
+dim: 75 | O | top of the dome shell, without the spire
+far: the outline of Budapest: a long white comb of pinnacles along the water with a steep dark red ribbed dome with a spire in the exact middle
+street: from Kossuth ter a broad stair with two lions leads to the main door; pointed arches, stone kings and dukes between the windows, dozens of small towers, all roof edges closed by rows of pinnacles
+mat: walls | white to light grey limestone, very finely carved
+mat: roofs | dark red-brown tiles or metal, dome ribs dark with gold points
+mat: windows | dark, pointed, with stone tracery
+night: warm yellow light on all sides until late at night; the dome glows; the strongest reflection in the river
+skate: huge smooth square of light stone with water basins and flagpoles; stairs with wide stone cheeks at the lions; the river side arcade; dome and roof ridges are the dream line of the game: ridge 268 m long with the dome as a quarter pipe in the middle
+must: central dome with 16 sides, ribs, small gables round its foot and a tall spire | the two high steep halls left and right of the dome with four corner towers each | symmetric river front with rows of pinnacles and arcade | the white and dark red contrast
+build: the greatest single work of the project. OpenStreetMap has 132 parts with heights: use them as a skeleton. Make one bay, one pinnacle, one middle tower, one gable, and repeat. The far version may have 4000 triangles because it is always in view
+
+@national_unity_memorial
+year: 2020
+by: Tamas Wachsler
+style: contemporary memorial
+now: open
+dim: 100 | M | length of the ramp, not checked; 119 m measured with the stairs at the end
+dim: 4 | W | width of the ramp
+dim: 4.7 | P | height of the walls at the lower end, so the floor lies that much below the street there; the split block is 4.5 m high (width of the ramp as scale)
+far: not visible from afar: a cut in the ground in Alkotmany utca opposite the main door of Parliament
+street: dark granite walls with 12,537 names of places, floor that goes slowly down to an eternal flame in a split block
+mat: walls and floor | dark grey granite, smooth
+night: line lights in the walls, flame
+skate: a perfect sloping channel 4 m wide with smooth floor and hard edges; it is a memorial of a national tragedy, so the lead must decide if tricks should give points here
+must: long smooth ramp down between dark walls | flame block at the end
+build: terrain hole plus two walls
+
+@palace_of_justice
+year: 1893-1896
+by: Alajos Hauszmann
+style: eclectic with neo-renaissance and neo-baroque parts
+now: closed, under rebuilding for the Curia (highest court). A delay of more than a year was announced in December 2025 (N), so scaffolds are likely. Model the finished state
+dim: 129 | O | length of the front to Kossuth ter
+dim: 67.2 | O | depth
+far: broad pale palace opposite Parliament with two square towers and a chariot of three horses on the gable
+street: portico of six giant columns over wide stairs, allegoric statues on the roof line
+mat: walls | grey-yellow limestone and plaster
+mat: roofs | dark grey and green copper on the towers
+mat: chariot | dark bronze
+night: front lit warm
+skate: front stairs, smooth square with long benches
+must: portico with triangular gable | bronze chariot on top | two square open towers left and right of the gable, higher than the chariot
+build: chariot as one low model of about 1500 triangles
+
+@shoes_danube
+year: 2005
+by: Can Togay, Gyula Pauer
+style: memorial
+now: in place
+dim: 40 | W | length of the stone bench along the quay behind the 60 pairs of shoes; the bench is 0.7 m high
+far: not visible
+street: rusted iron shoes on the edge stone of the quay, some with flowers and candles
+mat: shoes | dark brown cast iron
+mat: quay | pale limestone edge, grey granite paving
+night: candles
+skate: none: this is a memorial to people murdered here. Suggestion: a quiet zone where tricks give no points
+must: the row of single and paired shoes on the very edge
+build: 8 shoe models of 60 triangles, instanced
+
+@st_stephens_basilica
+year: 1851-1905
+by: Jozsef Hild, Miklos Ybl, Jozsef Kauser
+style: neo-renaissance
+now: church
+dim: 87.4 | W | length
+dim: 55 | W | width
+dim: 96 | W | height of the dome with the cross
+dim: 79 | O | height of the two front towers
+far: one big dome on a round drum with columns between two bell towers, as high as Parliament, dark grey-green roof over pale stone
+street: wide stairs, high arched door in a portico with a triangular gable, big smooth square with patterned paving in front, straight view through Zrinyi utca to the river
+mat: walls | light grey-yellow limestone, darker rough base
+mat: roofs and dome | dark grey-green metal, gold cross and small gold points
+mat: square | light and dark granite in circles and bands
+night: front, towers and dome strongly lit in warm white
+skate: front stairs over the whole width with low walls left and right; the big smooth square, the best flat ground of the inner city; benches; Zrinyi utca as straight fast approach
+must: dome on a drum with columns and ribs | two square towers with small domes | big entrance arch under a gable | round apse with columns at the back
+build: dome and drum turned, towers instanced twice
+
+@academy_of_sciences
+year: 1862-1865
+by: Friedrich August Stuler
+style: neo-renaissance
+now: in use
+dim: 66.3 | O | front to Szechenyi ter
+dim: 58.7 | O | depth
+far: three-storey pale palace at the Pest end of Chain Bridge on the river
+street: arched windows in three rows, statues at the corners of the middle block, ground floor with deep joints
+mat: walls | grey-yellow limestone
+mat: roof | low, dark grey
+night: warm light on the front
+skate: long low steps, smooth square with trees, tram kerbs on the river side
+must: raised middle block with statues | round-arched windows in pairs | flat outline with cornice
+build: bay system
+
+@gresham_palace
+year: 1904-1907
+by: Zsigmond Quittner, Jozsef and Laszlo Vago
+style: Art Nouveau
+now: Four Seasons hotel
+dim: 79 | O | front to Szechenyi ter
+dim: 46.4 | O | depth
+far: white wavy front with round gables and two turrets exactly in the axis of Chain Bridge
+street: peacock gate of wrought iron, glass arcade across the house, gold mosaics, curved balconies
+mat: walls | white to pale grey stone and glazed tiles
+mat: roof | grey-blue and brown tiles
+mat: ornaments | gold mosaic
+night: strong warm light, gold parts shine
+skate: arcade as an indoor pass-through; roundabout and square in front
+must: high middle with rounded gable and two slim turrets | waves of balconies with iron rails | gold accents
+build: front in five vertical strips, mirror symmetric
+
+@postal_savings_bank
+year: 1899-1901
+by: Odon Lechner, Sandor Baumgarten
+style: Hungarian Art Nouveau
+now: State Treasury; not open
+dim: 65.3 | O | front to Hold utca
+dim: 39.2 | O | depth
+far: seen only from above: a green roof of six-sided Zsolnay tiles with yellow snakes, bulls' heads and flowers behind a wavy yellow edge
+street: calm white plaster front with bands of yellow and red brick in flower patterns, ceramic bees that climb up the pillars to hives
+mat: walls | white plaster, brown-red and yellow brick bands
+mat: roof | bright green glazed tiles with yellow and brown figures
+night: dark street, little light
+skate: the roof is the show: smooth steep green slopes with a wavy parapet as a rail
+must: green patterned roof | wavy brick crest like a folk embroidery | bees and hives
+build: spend everything on the roof and the crest
+
+@szabadsag_ter
+year: 1902-1905; memorial 1945
+by: Ignac Alpar (both palaces)
+style: late eclectic with Assyrian and Greek details
+now: old Stock Exchange empty and waiting for rebuilding (M); National Bank renovated until 2025 (M)
+dim: 144.3 | O | front of the Stock Exchange
+dim: 15 | O | height of the Soviet war memorial
+far: two huge grey palaces facing each other over a park, the Exchange with two flat towers like temples
+street: giant columns, heavy rough stone, white obelisk with a gold star, water walls that open when you walk in
+mat: Exchange | grey-brown limestone
+mat: National Bank | grey-yellow limestone, green copper roof
+mat: memorial | white stone, gold star
+night: fronts lit warm
+skate: the interactive fountain; round paths of the park; steps of the Exchange with wide cheeks; the underground garage ramp
+must: Exchange: high temple-like entrance with towers | National Bank with statue rows and copper roof | obelisk
+build: two large fronts in bays, both 5 storeys
+
+@vigado
+year: 1859-1865; rebuilt until 1980; restored 2014
+by: Frigyes Feszl
+style: Hungarian romantic
+now: concert hall
+dim: 44 | O | height tag, looks too high for the front (see measurement)
+dim: 64.2 | O | front to the river promenade
+dim: 57.9 | O | depth
+far: pale palace on the promenade with a row of very high arched windows between two square blocks
+street: heads of kings and coats of arms under the cornice, dancers in stone between arches, Little Princess statue on the railing in front
+mat: walls | pale yellow-grey limestone
+mat: roof | dark grey
+night: warm light, windows glow
+skate: promenade with a long railing by the tram; steps in front; fountain in Vigado ter
+must: five high round-arched windows over arched doors | corner blocks with small towers | deep cornice with stone figures
+build: bay system with a rich cornice texture
+
+@promenade_hotels
+year: Marriott 1969, InterContinental 1981
+by: Jozsef Finta (Marriott with Laszlo Kovacsy)
+style: late modern
+now: both in use
+dim: 127 | O | length of the Marriott
+dim: 114 | O | length of the InterContinental
+far: two long grey-brown slabs on the river between Chain Bridge and Elisabeth Bridge that hide the old town
+street: Marriott: every room has a slanted balcony, the front looks like a zigzag; terrace on the promenade, tram 2 below; InterContinental: folded brown-grey front next to Chain Bridge
+mat: Marriott | grey-white concrete and brown glass
+mat: InterContinental | brown-grey aluminium and bronze glass
+night: many small room lights, neon signs
+skate: promenade line of 900 m with railings, benches, kerbs, planters, tram railing; terraces of the hotels with stairs; the ramps of the garages
+must: zigzag balconies of the Marriott | long horizontal bands of the InterContinental | promenade in front
+build: one room module instanced in rows
+
+@budapest_eye
+year: 2013, present wheel 2017 (M)
+by: maker not looked up
+style: observation wheel
+now: runs all year
+dim: 65 | W | height
+dim: 42 | W | number of cabins
+far: white wheel behind the roofs, best seen from the Basilica and from Deak ter
+street: four slanting legs, ring platform with ticket boxes, the Danubius fountain in the same park, a painted concrete skate bowl a few steps away (picture 8)
+mat: steel | white
+mat: cabins | dark glass, white roof
+night: white and coloured lines of light run round the spokes
+skate: the rim could turn as a moving rail; platform steps; the skate bowl of Erzsebet ter is a real skate place
+must: thin double rim with spokes, 42 cabins | A-shaped legs | slow turning
+build: animated part: wheel as own mesh with its axis; cabins instanced and kept upright
+
+@inner_city_church
+year: 12th to 18th century
+by: many; west front Janos Gyorgy Paur
+style: baroque front, Gothic choir
+now: church; Roman walls under glass beside it
+dim: 58 | W | length
+dim: 25 | W | width
+dim: 52 | W | height of the towers (56 in another article)
+far: two white baroque towers very close to the Pest end of Elisabeth Bridge
+street: high Gothic choir with buttresses on the other side, sunken Roman ruins with glass floor on Marcius 15 ter
+mat: walls | pale yellow plaster with white-grey stone parts; grey stone choir
+mat: helmets | bright green copper
+mat: roof | red-brown tiles
+night: warm light
+skate: Marcius 15 ter: low glass box, steps down to the ruins, long benches; under the bridge ramp smooth paving
+must: pair of towers with helmets and a low gable between them | Gothic choir with pointed windows | position right beside the bridge
+build: easy
+
+@parisi_udvar
+year: 1909-1913; restored 2016-2019
+by: Henrik Schmahl
+style: Moorish, Gothic and Art Nouveau mixed
+now: hotel; passage open
+dim: 29 | W | height of the main cornice
+dim: 40 | W | height of the corner tower
+far: rich brown-gold corner house on Ferenciek tere with lace-like gables
+street: covered passage with coloured glass domes, mosaic floor, pointed arches
+mat: walls | white plaster fields between vertical strips of pink-brown brick and glazed ceramic; ground floor of red-brown stone; dark green window frames
+mat: roof | dark, small green-gold parts
+night: gold light on the ornaments, passage lit
+skate: ride through the passage: smooth floor in an L shape between two streets
+must: narrow high front with twin towers to the square | dense vertical ornament | passage
+build: ornament as texture on flat pilasters
+
+@klotild_palaces
+year: 1899-1902
+by: Floris Korb, Kalman Giergl
+style: Spanish-looking neo-baroque
+now: hotels (the north one is Matild Palace)
+dim: 48 | W | height of the towers with the crown on top
+far: twin houses with one tall tower each that make a gate over the road to Elisabeth Bridge
+street: the towers stand at the narrow east ends, at the corners next to the road: south-east corner of the north house, north-east corner of the south house; a crown on top of each (the crown of the archduchess), balconies, rounded gables
+mat: walls | cream-grey plaster and stone
+mat: tower tops | dark copper with gold parts
+night: warm light, towers bright
+skate: gap between the two roofs over the road: 25 m, the bridge ramp gives the run-up
+must: two equal towers facing each other, mirrored | crown lanterns on top
+build: model one and mirror it
+
+@opera
+year: 1875-1884; restored 2017-2022
+by: Miklos Ybl
+style: neo-renaissance
+now: open
+dim: 113.22 | W | length
+dim: 59.06 | W | width
+dim: 50.69 | W | highest point above the street
+far: seen from Andrassy ut: symmetric front with a roof terrace full of composers' statues, higher stage house with a mansard roof behind
+street: covered carriage ramp in the middle, two sphinxes, statues of Liszt and Erkel in niches
+mat: walls | grey-brown to grey-yellow limestone
+mat: roof | dark grey slate and green copper
+night: warm light, balcony arcade glows
+skate: the curved carriage ramp under the porch: smooth, with stone walls; sphinx blocks; wide pavement
+must: open porch with arches and balcony with columns over it | statues on the parapet | large stepped roof behind
+build: front and porch detailed, sides plain
+
+@house_of_terror
+year: 1880; rebuilt as a museum in 2002
+by: Adolf Feszty; rebuilding Janos Sandor and Attila Ferenczfy-Kovacs
+style: neo-renaissance house painted grey, with a black frame
+now: museum
+dim: 23.3 | O | front to Andrassy ut
+dim: 31.6 | O | depth
+dim: 19.8 | E | height of the building; four storeys on a low cellar
+dim: 2.5 | P | how far the black metal frame stands out over the roof edge and down both ends, rough
+far: corner house with a wide black metal canopy that sticks out at the roof edge with the word TERROR cut out upside down
+street: grey walls, black end walls at both edges, small oval portraits in the plinth, iron chain curtain memorial on the pavement
+mat: walls | even blue-grey paint
+mat: frame | matt black metal
+night: cold light, the sun makes the word fall as shadow on the wall by day
+skate: frame edge 20 m up as a very exposed grind; Andrassy ut kerbs and benches below
+must: black projecting frame with cut-out letters, five-pointed star and arrow cross | grey house
+build: tiny job with a strong effect; the lead should decide about the two symbols, the words alone also work
+
+@kodaly_korond
+year: 1880s
+by: Gusztav Petschacher (east and south houses, M)
+style: neo-renaissance blocks of flats
+now: the round square of Andrassy ut; houses partly restored
+dim: 123 | W | diameter of the round square
+dim: 26.4 | E | height of the south house r3463897
+dim: 28 | E | height of the east house r3461792
+dim: 21.8 | E | height of the west house r2832063; the corner towers of all houses are higher
+dim: 19.9 | E | height of the north house r2834398
+far: four curved palaces round a circle of lawns and big plane trees
+street: painted plaster pictures (sgraffito) and round corner towers with pointed roofs, four statues of warriors in the gardens
+mat: walls | brick, yellow plaster, grey-brown sgraffito
+mat: roofs | red-brown and dark tiles, pointed tower roofs
+night: street lamps
+skate: ring kerb as an endless curved grind; four garden walls; wide smooth road
+must: four curved fronts | corner turrets | statues at the corners of the gardens
+build: two house types used twice, details as texture
+
+@zeneakademia
+year: 1904-1907; restored 2013
+by: Floris Korb, Kalman Giergl
+style: Art Nouveau
+now: concert hall and school
+dim: 68 | O | front
+dim: 44.7 | O | depth
+far: pale massive block with a bronze Liszt sitting over the door
+street: square in front turned into a walkers' street with steps and trees
+mat: walls | pale grey-yellow stone, large joints
+mat: roof | dark, low
+night: warm light on the front
+skate: Liszt Ferenc ter in front: smooth stones, benches, planters
+must: sitting Liszt statue above the middle door | heavy pillars with flower ornaments | glass fan canopy
+build: easy front
+
+@madach_houses
+year: 1937-1938
+by: Gyula Walder
+style: brick modern with a monumental arch
+now: flats and offices
+dim: 99.7 | O | width of the whole group
+dim: 92.3 | O | depth of the whole group
+far: symmetric red brick group with a huge arch on Karoly korut at Deak ter, planned as the start of an avenue that was never built
+street: three-part arch 5 storeys high with a clock, narrow bar street behind it
+mat: walls | red-brown brick, pale stone frames
+night: arch lit, bars behind
+skate: smooth ride through the big arch, steps and benches behind it
+must: big arch in the middle with a tower-like block over it | red brick | two equal wings with arcades
+build: box, arch, window grid
+
+@great_market_hall
+year: 1894-1897
+by: Samu Pecz
+style: neo-Gothic brick with iron hall
+now: open
+dim: 60 | W | width of the front
+dim: 150 | W | length of the main hall (184 with the back part, O)
+dim: 28 | W | height of the middle hall
+far: roofs with bright zigzag tiles in yellow, green and brown at the Pest end of Liberty Bridge
+street: brick front with huge pointed glass arch, two towers with small helmets, stone gate
+mat: walls | yellow and red brick in patterns, pale stone
+mat: roofs | glazed tiles: green, yellow, orange-brown, dark brown
+night: warm light on the front
+skate: wide smooth square with tram, benches and flat stairs to the metro; hall inside with 150 m straight aisle and galleries, a dream indoor line
+must: patterned roof | brick front with big window and two corner towers | long hall with side halls
+build: roof texture first, then front
+
+@corvinus
+year: 1870-1874
+by: Miklos Ybl
+style: neo-renaissance
+now: university
+dim: 170 | W | length of the river front
+dim: 56 | W | depth
+far: long grey-yellow palace on the river between Liberty Bridge and Balna with a higher middle part with ten statues
+street: arcades to the river, wide stairs, promenade
+mat: walls | grey-yellow limestone, brick fields on the upper floors
+mat: roof | low, dark grey
+night: river front in warm light
+skate: promenade with steps, low walls and benches between the building and the river; ramps to the lower quay
+must: three projecting blocks and two long wings | statues at the middle block | rows of arched windows
+build: bay system
+
+@metro4_fovam
+year: 2006-2014
+by: Sporaarchitects
+style: bare concrete
+now: in use
+dim: 31 | W | depth of the platform (30 to 32)
+far: not visible; only glass lifts and stairs on the square
+street: wide stairs under the road from Fovam ter to the river, then a deep hall crossed by a net of concrete beams with escalators
+mat: beams and walls | light grey bare concrete
+mat: walls of the platform | rust-coloured mosaic
+night: always lit, bright
+skate: the deepest indoor drop of the city: escalator rails 30 m down through the beams, smooth floors
+must: crossing concrete beams at odd angles | escalators | light from a glass roof on the square
+build: indoor hall is optional: only if the engine can show rooms below ground; else just the stairs, lifts and glass on the square
+
+@balna
+year: 1881 (warehouses); 2013
+by: Kas Oosterhuis (ONL)
+style: brick warehouses joined by a free-form glass body
+now: used by the army as its centre: "Balna Honvedelmi Kozpont" (O); not checked how open it is
+dim: 149.6 | O | length
+dim: 48 | O | width
+far: glass whale on the river that rises from between two red-brown brick halls and ends in a round glass head at the south end
+street: triangular glass and white metal panels, brick gables at the north end, terrace with cafes at the south end
+mat: skin | white-grey metal and clear glass triangles
+mat: halls | yellow and red brick, dark tiles
+night: skin lit from inside, coloured lines
+skate: the back of the whale is a huge smooth half pipe turned over: ride up from the south end, along the back; long river terrace with steps
+must: smooth glass body with a triangle net that bulges out at the south end | two brick halls below | open mouth at the end
+build: loft surface between 8 cross sections, triangles as texture or real edges
+
+@national_museum
+year: 1837-1847
+by: Mihaly Pollack
+style: neoclassical
+now: open; garden walled
+dim: 109.9 | O | width of the front
+dim: 87.2 | O | depth
+far: Greek temple front with eight tall columns over a wide stair in a garden on the Small Boulevard
+street: stairs with broad stone walls where the revolution of 1848 is remembered, seated statue of Janos Arany in front
+mat: walls | grey-yellow plaster and stone
+mat: roof | low, grey-green metal
+night: portico lit warm
+skate: the great stairs are among the best in the city: two broad flights, smooth stone cheeks left and right; garden paths with low walls
+must: eight Corinthian columns with triangular gable with figures | great stairs with side walls | long low wings
+build: stairs exact, columns instanced
+
+@applied_arts
+year: 1893-1896
+by: Odon Lechner, Gyula Partos
+style: Hungarian Art Nouveau with Indian and Persian forms
+now: closed since 2017; roof partly taken down; restoration announced for October 2026 (N). Model the finished state with all tiles
+dim: 95.5 | O | front to Ulloi ut
+dim: 98.7 | O | depth
+far: green and yellow tiled roofs with a green dome with lantern over the middle, and smaller pointed domes at the corners
+street: open hall at the door with yellow ceramic flowers and a painted ceiling, grey stone and brown brick walls
+mat: walls | light brick and yellow-brown stone, darkened by soot
+mat: roofs | Zsolnay tiles: green with yellow, orange and white lines
+mat: entrance | bright yellow and white glazed ceramic
+night: green dome lit
+skate: entrance stairs in the open hall with ceramic balustrades; Ulloi ut kerb
+must: green tiled dome with yellow lantern | steep patterned roofs with little gables and spikes | open porch
+build: roofs carry the picture
+
+@vigszinhaz
+year: 1895-1896; rebuilt 1951 and 1994
+by: Ferdinand Fellner, Hermann Helmer
+style: neo-baroque
+now: theatre
+dim: 38.6 | O | width
+dim: 65.4 | O | depth
+dim: 18 | O | height tag
+far: pale theatre with a big dark ribbed dome where the Grand Boulevard widens
+street: bowed middle part with columns and a fan-shaped glass canopy, two rounded side blocks
+mat: walls | pale yellow-white plaster
+mat: dome and roof | dark green-grey metal
+night: front in warm light, name in neon
+skate: steps and kerbs, tram stop platforms
+must: large dark dome with a lantern over the middle | bowed middle with columns and a gable with the name | iron and glass canopy
+build: small
+
+@new_york_palace
+year: 1891-1895
+by: Alajos Hauszmann, Floris Korb, Kalman Giergl
+style: eclectic with Italian renaissance and baroque forms
+now: hotel with a famous cafe
+dim: 60 | W | height of the middle tower (about)
+dim: 77.6 | O | front on Erzsebet korut
+dim: 26 | P | main cornice with the stone railing; ridge 32, small side turrets 41 (photograph 01, if the middle tower is 60 m high)
+far: tall slim stone tower with a spire over the Grand Boulevard, near Blaha Lujza ter
+street: rounded corner, sixteen bronze devils holding lamps by the big cafe windows
+mat: walls | yellow-grey limestone, cleaned
+mat: roofs | dark grey with pale stone dormers
+mat: devils and lamps | dark bronze
+night: whole front in warm yellow light
+skate: wide pavement, tram platforms, lamps as targets
+must: stepped tower in the middle with obelisk-like top | small towers left and right | big arched cafe windows with lamps
+build: tower and corners, the rest in bays
+
+@nyugati_station
+year: 1874-1877
+by: Auguste de Serres; Eiffel company (hall roof by Theophile Seyrig)
+style: iron hall between brick and stone pavilions
+now: in use; restored roof
+dim: 146 | W | length of the hall
+dim: 42 | W | width of the hall
+dim: 25 | W | height of the hall
+far: glass gable of the iron hall straight on the Grand Boulevard between two houses with small domes
+street: trains visible through the glass, high towers with round tops, blue-painted iron, a famous old restaurant in the side wing
+mat: iron | grey-blue to grey-green paint
+mat: walls | yellow-red brick with pale stone
+mat: roof | grey metal with long glass strips
+night: glass gable glows, stone parts lit warm
+skate: platforms: long straight smooth floors with edges to jump down; ramps of the road bridge next to it; underpass with many stairs and ramps
+must: big triangular glass gable with fan-like bars | two pavilions with twin towers | long hall behind
+build: gable with real bars, hall as an open shell that can be entered
+
+@dohany_synagogue
+year: 1854-1859
+by: Ludwig Forster
+style: Moorish revival
+now: open
+dim: 53.1 | W | length (75 in the English article with the front part)
+dim: 26.5 | W | width (27)
+dim: 43.6 | W | height of the towers
+far: two tall slender towers with black and gold onion domes over striped brick walls near Astoria
+street: yellow and red brick stripes with ceramic bands, star-shaped rose window, arcades round the small garden, weeping willow of steel leaves behind
+mat: walls | cream-yellow and red brick in stripes, stone lattice
+mat: onion domes | dark green-black with fine ribs and a broad band of gold pattern round the middle
+night: warm light
+skate: it is a place of worship with graves in the garden: keep skating to the streets and the outer wall
+must: two eight-sided towers with clock and onion domes | horizontal stripes | round window
+build: stripes by texture; tower model used twice

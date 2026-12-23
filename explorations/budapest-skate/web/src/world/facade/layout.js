@@ -11,13 +11,13 @@ export const STRETCH = [0.85, 1.12];                                 // how far 
 // Reads what the layout needs from the building table.  fields: name -> [byte offset, type], from the city index.
 export function houseReader(fields) {
   const at = (n) => { if (!fields[n]) throw new Error(`the building table has no field "${n}"`); return fields[n][0]; };
-  const o = Object.fromEntries(['ground', 'eave', 'levels', 'flags', 'floorH', 'groundH', 'bay', 'pier', 'seed', 'cornice', 'corniceKind', 'courses', 'mod1', 'mod2', 'modTop', 'modGround', 'modYard', 'door', 'shop', 'balcony', 'balconyShare'].map((n) => [n, at(n)]));
+  const o = Object.fromEntries(['ground', 'eave', 'levels', 'flags', 'floorH', 'groundH', 'bay', 'pier', 'seed', 'cornice', 'corniceKind', 'courses', 'mod1', 'mod1b', 'mod2', 'modTop', 'modTopB', 'modGround', 'modYard', 'door', 'shop', 'balcony', 'balconyShare', 'balconyFloors'].map((n) => [n, at(n)]));
   return (bt, k) => {
     const b = k * 64, u8 = (n) => bt[b + o[n]], u16 = (n) => bt[b + o[n]] | bt[b + o[n] + 1] << 8;
     return {
       ground: u16('ground') / 100, eave: u16('eave') / 100, levels: u8('levels'), flags: u8('flags'), floorH: u8('floorH') / 32, groundH: u8('groundH') / 32, bay: u8('bay') / 32,
       pier: u8('pier') * PIER_UNIT, seed: u16('seed'), cornice: u8('cornice') / 100, corniceKind: u8('corniceKind'), courses: u8('courses'),
-      mod1: u8('mod1'), mod2: u8('mod2'), modTop: u8('modTop'), modGround: u8('modGround'), modYard: u8('modYard'), door: u8('door'), shop: u8('shop'), balcony: u8('balcony'), balconyShare: u8('balconyShare') / 255,
+      mod1: u8('mod1'), mod1b: u8('mod1b'), mod2: u8('mod2'), modTop: u8('modTop'), modTopB: u8('modTopB'), modGround: u8('modGround'), modYard: u8('modYard'), door: u8('door'), shop: u8('shop'), balcony: u8('balcony'), balconyShare: u8('balconyShare') / 255, balconyFloors: u8('balconyFloors'),
     };
   };
 }
@@ -56,8 +56,10 @@ export function choose(house, kind, main, n, bottom, top, out, at) {
       if (hidden || kind === KIND.fire) p = 0;
       else if (kind === KIND.yard) p = house.modYard;
       else if (j === 0) p = i === gate ? house.door : kind === KIND.street && house.flags & FLAG.shops && house.shop ? house.shop : house.modGround;
-      else if (balcony?.[i] && (j < levels - 1 || seed & 64 || levels < 4)) p = house.balcony;
-      else p = j === 1 && levels > 2 ? house.mod1 : j === levels - 1 && levels > 2 ? house.modTop : house.mod2;
+      else if (balcony?.[i] && house.balconyFloors >> Math.min(j - 1, 7) & 1) p = house.balcony;
+      else if (j === 1 && levels > 2) p = i & 1 && house.mod1b ? house.mod1b : house.mod1;
+      else if (j === levels - 1 && levels > 2) p = i & 1 && house.modTopB ? house.modTopB : house.modTop;
+      else p = house.mod2;
       out[at + j * n + i] = p;
     }
   }

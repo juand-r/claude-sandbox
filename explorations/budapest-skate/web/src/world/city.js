@@ -2,6 +2,7 @@
 import { UNIT } from '../core/gl.js';
 import { boxVisible } from '../core/math.js';
 import * as S from './shaders.js';
+import * as L from './ground.js';
 import * as F from './facade/glsl.js';
 import { Pieces } from './facade/pieces.js';
 import { Near } from './facade/near.js';
@@ -30,7 +31,7 @@ export class City {
     const p = (name, vs, fs, attribs) => ({ full: gpu.program(name, vs, fs, { attribs }), depth: gpu.program(name + 'Depth', vs, S.DEPTH_FS, { attribs, defines: { DEPTH_ONLY: 1 } }) });
     this.prog = {
       walls: p('walls', F.WALL_VS, F.WALL_FS, F.WALL_ATTRIBS), roofs: p('roofs', S.ROOF_VS, S.ROOF_FS, S.ROOF_ATTRIBS),
-      ground: p('ground', S.GROUND_VS, S.groundFs(this.index.ground), S.GROUND_ATTRIBS),
+      ground: p('ground', L.GROUND_VS, L.groundFs(this.index, this.g.materials.glsl), L.GROUND_ATTRIBS),
     };
     // walls of tiles in which the near mesh stands behind real holes
     this.cut = { full: gpu.program('wallsCut', F.WALL_VS, F.WALL_FS, { attribs: F.WALL_ATTRIBS, defines: { CUT: 1 } }), depth: gpu.program('wallsCutDepth', F.WALL_VS, F.WALL_CUT_FS, { attribs: F.WALL_ATTRIBS, defines: { CUT: 1, DEPTH_ONLY: 1 } }) };
@@ -38,13 +39,13 @@ export class City {
     this.workers = Array.from({ length: 2 }, () => {
       const w = new Worker(new URL('./city_worker.js', import.meta.url), { type: 'module' });
       w.onmessage = ({ data }) => { if (data.error) throw new Error(`Region ${data.id}: ${data.error}`); if (data.near) { this.near.arrive(data); return; } this.flying--; this.arrive(data); }; w.onerror = (e) => { throw new Error('City worker: ' + e.message); };
-      w.postMessage({ init: { fields: this.index.buildingFields, pieces: this.pieces.meshes } });
+      w.postMessage({ init: { fields: this.index.buildingFields, pieces: this.pieces.meshes, looks: this.index.looks.map((l) => l.name) } });
       return w;
     });
     this.next = 0;
   }
 
-  ready() { this.pieces.finish(this.g.gpu); }                      // all programs are compiled
+  ready() { this.pieces.finish(this.g.gpu); L.setLooks(this.g.gpu, this.prog.ground.full, this.index.looks); }   // all programs are compiled
 
   // ---- loading ----
   distance(x, pos) {                                               // from the camera to the square of a region, seen from above
@@ -83,7 +84,7 @@ export class City {
       r.mesh[name] = { vb, ib, tiles: m.tiles, vao: gpu.vao(attribs.map((a) => ({ ...a, stride, buffer: vb })), ib) };
     };
     const I16 = gl.SHORT, U16 = gl.UNSIGNED_SHORT, I8 = gl.BYTE, U8 = gl.UNSIGNED_BYTE;
-    if (d.ground) this.queue.push(() => mesh('ground', d.ground, 12, [{ loc: 0, size: 2, type: I16 }, { loc: 1, size: 1, type: U16, offset: 4 }, { loc: 2, size: 2, type: I8, offset: 6 }, { loc: 3, size: 2, type: U8, offset: 8, integer: true }, { loc: 4, size: 1, type: U16, offset: 10, integer: true }]));
+    if (d.ground) this.queue.push(() => mesh('ground', d.ground, 12, L.GROUND_LAYOUT(gl)));
     if (d.walls) {
       this.queue.push(() => mesh('walls', d.walls, WALL_STRIDE, F.WALL_LAYOUT(gl)));
       this.queue.push(() => mesh('roofs', d.roofs, 12, [{ loc: 0, size: 2, type: I16 }, { loc: 1, size: 2, type: U16, offset: 4, integer: true }, { loc: 2, size: 2, type: I8, offset: 8 }, { loc: 3, size: 2, type: U8, offset: 10, integer: true }]));

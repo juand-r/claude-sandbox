@@ -1,22 +1,30 @@
 // What lies at the feet of the trees, worked out once for each region in the city worker:
-//   cells   256 x 256 squares of 4 m: does anything grow there, and which tree drops its leaves on it (grass.js draws only these squares)
+//   cells   256 x 256 squares of 4 m: does anything grow there (PLANTS), and which tree drops its leaves on it (grass.js draws only these squares)
 //   pits    direction of the square of open soil around a tree in a paved street: along its row
 import { REGION, TILE, TILES, RADIUS, PIT, HEDGE } from './tree_field.js';
 
 export const CELL = 4, CELLS = REGION / CELL;
 export const GROWS = 1, PAVED = 2, NO_TREE = 65535;
-const XY = 0.02;
-// Codes of the ground classes in pipeline/packlib.py
-const GREEN = new Set([7, 13, 14, 15, 16, 17, 20]);                // tram_grass grass forest scrub garden cemetery pitch
-const LITTER = new Set([0, 1, 2, 3, 4, 6, 8, 9, 12, 18, 19, 21]);  // open ground on which leaves can lie: road sidewalk plaza setts path tram_paved parking concrete yard dirt sand playground
+const XY = 0.02, SIDE = 3;                                         // unit of the mesh; bits of a corner that tell a surface (0) from a vertical face or an underside
 const LEAF_FALL = 1.35, LEAF_LEAST = 1.5;                          // leaves fall this many crown radii (and at least so many metres) around the trunk
 const ROW_REACH = 22;                                              // neighbours in a row stand closer than this (metres)
 
-// Marks every square that a triangle of green or paved ground touches.
-export function groundCells({ vb, ib }) {
-  const S = new Int16Array(vb), U = new Uint16Array(vb), out = new Uint8Array(CELLS * CELLS), half = REGION / 2 / XY, step = CELL / XY;
+// What grows on the looks of the ground (names of pipeline/ground_look.py): height of the blades in metres, share of the tufts that grow, flowers, share of the
+// fallen leaves that stay there, and the look whose colour the blades have where the floor itself is not green.  Looks that are not listed stay empty.
+export const PLANTS = {
+  grass: [0.080, 1.0, 0.5, 1.0], meadow: [0.150, 1.0, 0.6, 1.0], verge: [0.055, 0.85, 0.2, 0.8], garden: [0.095, 0.9, 1.0, 1.0], cemetery: [0.095, 0.75, 0.35, 1.0], yard: [0.080, 0.7, 0.2, 0.9],
+  scrub: [0.240, 0.7, 0.1, 1.0], forest: [0.150, 0.2, 0.03, 1.0, 'meadow'], grass_paver: [0.045, 0.35, 0.0, 0.5, 'verge'],
+  asphalt: [0, 0, 0, 0.18], asphalt_walk: [0, 0, 0, 0.45], slabs: [0, 0, 0, 0.4], blocks: [0, 0, 0, 0.35], sett_small: [0, 0, 0, 0.3], sett_large: [0, 0, 0, 0.25], cobble: [0, 0, 0, 0.35], keramit: [0, 0, 0, 0.3],
+  brick: [0, 0, 0, 0.35], concrete: [0, 0, 0, 0.35], concrete_plates: [0, 0, 0, 0.3], stone: [0, 0, 0, 0.3], gravel: [0, 0, 0, 0.6], gravel_fine: [0, 0, 0, 0.6], dirt: [0, 0, 0, 0.8], sand: [0, 0, 0, 0.5],
+  playground: [0, 0, 0, 0.5], court: [0, 0, 0, 0.35], turf: [0, 0, 0, 0.25],
+};
+export const LEAFY_FLOOR = ['forest', 'scrub'], LEAFY = 0.62;      // here dead leaves lie all year, on this share of the ground
+
+// Marks every square that a triangle of green or paved ground touches.  looks: names of the looks in the order of their numbers.
+export function groundCells({ vb, ib }, looks) {
+  const bits = looks.map((l) => (!PLANTS[l] ? 0 : PLANTS[l][1] ? GROWS : PAVED)), S = new Int16Array(vb), U = new Uint16Array(vb), out = new Uint8Array(CELLS * CELLS), half = REGION / 2 / XY, step = CELL / XY;
   for (let t = 0; t < ib.length; t += 3) {
-    const a = ib[t] * 6, kind = U[a + 4] & 255, bit = GREEN.has(kind) ? GROWS : LITTER.has(kind) ? PAVED : 0; if (!bit) continue;
+    const a = ib[t] * 6, bit = U[a + 4] >> 8 & SIDE ? 0 : bits[U[a + 5] & 255]; if (!bit) continue;
     const b = ib[t + 1] * 6, c = ib[t + 2] * 6, X = [S[a] + half, S[b] + half, S[c] + half], Z = [S[a + 1] + half, S[b + 1] + half, S[c + 1] + half];
     const j0 = Math.max(0, Math.floor(Math.min(...Z) / step)), j1 = Math.min(CELLS - 1, Math.floor(Math.max(...Z) / step));
     for (let j = j0; j <= j1; j++) {                               // the part of the triangle in this row of squares

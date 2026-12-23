@@ -8,7 +8,8 @@ import { mips, rgtc2 } from '../web/src/world/tree_unpack.js';
 import { Trunks } from '../web/src/world/tree_trunks.js';
 import { CollisionWorld } from '../web/src/world/collide.js';
 
-const XY = 0.02, ROAD = 0, GRASS = 13, FOREST_GROUND = 14, DECK = 10, HALF = REGION / 2;
+const XY = 0.02, ROAD = 0, GRASS = 13, FOREST_GROUND = 14, BRIDGE = 4 << 8, HALF = REGION / 2, LOOKS = { [ROAD]: 'asphalt', [GRASS]: 'grass', [FOREST_GROUND]: 'forest' };
+const looks = Array.from({ length: 30 }, (_, i) => LOOKS[i] ?? 'nothing');     // here a class has the number of its look
 const heightAt = (x, z) => 110 + x * 0.02 + Math.sin(z * 0.01) * 8;
 // A sheet of ground: squares of `step` metres, the class chosen for each square.
 function sheet(step, kindAt, lift = 0) {
@@ -16,7 +17,7 @@ function sheet(step, kindAt, lift = 0) {
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const v = (j * n + i) * 4, k = kindAt((i + 0.5) * step - HALF, (j + 0.5) * step - HALF);
     [[0, 0], [1, 0], [1, 1], [0, 1]].forEach(([a, b], c) => {
-      const o = (v + c) * 6, x = (i + a) * step - HALF, z = (j + b) * step - HALF; S[o] = x / XY; S[o + 1] = z / XY; U[o + 2] = Math.round((heightAt(x, z) + lift) * 100); U[o + 4] = k;
+      const o = (v + c) * 6, x = (i + a) * step - HALF, z = (j + b) * step - HALF; S[o] = x / XY; S[o + 1] = z / XY; U[o + 2] = Math.round((heightAt(x, z) + lift) * 100); U[o + 4] = k; U[o + 5] = k & 255;
     });
     ib.push(v, v + 2, v + 1, v, v + 3, v + 2);
   }
@@ -70,18 +71,18 @@ test('the forest grows on soil only, keeps its height, its species and some dist
 });
 
 test('the ground is found under a bridge, not on its deck', () => {
-  const road = sheet(32, () => ROAD), deck = sheet(32, () => DECK, 9), vb = new Uint8Array(road.vb.byteLength * 2); vb.set(new Uint8Array(road.vb)); vb.set(new Uint8Array(deck.vb), road.vb.byteLength);
+  const road = sheet(32, () => ROAD), deck = sheet(32, () => GRASS | BRIDGE, 9), vb = new Uint8Array(road.vb.byteLength * 2); vb.set(new Uint8Array(road.vb)); vb.set(new Uint8Array(deck.vb), road.vb.byteLength);
   const n = road.vb.byteLength / 12, G = new Ground({ vb: vb.buffer, ib: Uint32Array.from([...road.ib, ...deck.ib].map((v, i) => (i < road.ib.length ? v : v + n))) });
   for (let k = 0; k < 200; k++) { const x = (r() - 0.5) * 1000, z = (r() - 0.5) * 1000; assert.ok(G.at(x, z)); assert.equal(G.kind, ROAD); assert.ok(Math.abs(G.y - heightAt(x, z)) < 0.2); }
 });
 
 test('squares for low plants cover all green and paved ground and nothing else', () => {
-  const tri = [[-100, -100], [37, -60], [-20, 81]], vb = new ArrayBuffer(36), S = new Int16Array(vb), U = new Uint16Array(vb); tri.forEach(([x, z], i) => { S[i * 6] = x / XY; S[i * 6 + 1] = z / XY; U[i * 6 + 4] = GRASS; });
-  const c = groundCells({ vb, ib: new Uint32Array([0, 1, 2]) }), side = (a, b, p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]), need = new Set();
+  const tri = [[-100, -100], [37, -60], [-20, 81]], vb = new ArrayBuffer(36), S = new Int16Array(vb), U = new Uint16Array(vb); tri.forEach(([x, z], i) => { S[i * 6] = x / XY; S[i * 6 + 1] = z / XY; U[i * 6 + 4] = U[i * 6 + 5] = GRASS; });
+  const c = groundCells({ vb, ib: new Uint32Array([0, 1, 2]) }, looks), side = (a, b, p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]), need = new Set();
   for (let k = 0; k < 200000; k++) { const p = [r() * 160 - 110, r() * 200 - 110], s = [0, 1, 2].map((i) => side(tri[i], tri[(i + 1) % 3], p)); if (s.every((v) => v > 0) || s.every((v) => v < 0)) need.add(Math.floor((p[1] + HALF) / CELL) * CELLS + Math.floor((p[0] + HALF) / CELL)); }
   let extra = 0; c.forEach((v, i) => { if (need.has(i)) assert.equal(v, GROWS); else if (v) extra++; });
   assert.ok(need.size > 400); assert.ok(extra < 12, `${extra} squares too many`);                                       // corners of squares that the random points missed
-  const g = groundCells(ground); assert.ok(g[200 * CELLS + 200] === PAVED && g[20 * CELLS + 200] === GROWS);
+  const g = groundCells(ground, looks); assert.ok(g[200 * CELLS + 200] === PAVED && g[20 * CELLS + 200] === GROWS);
 });
 
 test('fallen leaves belong to the nearest tree that reaches the square', () => {
@@ -103,7 +104,7 @@ test('tree pits turn along their row', () => {
 });
 
 test('the grass takes every green square near the camera once, with enough tufts', async () => {
-  globalThis.WebGL2RenderingContext ??= {}; const { Grass } = await import('../web/src/world/grass.js'), near = leafCells(placed.rec, placed.tiles), cells = groundCells(ground);
+  globalThis.WebGL2RenderingContext ??= {}; const { Grass } = await import('../web/src/world/grass.js'), near = leafCells(placed.rec, placed.tiles), cells = groundCells(ground, looks);
   const pos = [3 * 1024 + 740, 112, -(-2 + 1) * 1024 + 300], region = { state: 'ready', data: { trees: { ...placed, cells, near } } }, g = { cam: { pos }, renderer: { index: 1 }, city: { regions: new Map([['3,-2', region]]) } }, grass = new Grass(g); grass.zero = 110;
   const all4 = [[0, 0, 1, 1e9], [0, 1, 0, 1e9]], east = [[1, 0, 0, 0]];                                                    // planes: everything | only what lies east of the camera
   const squares = (planes) => { const [list, n] = grass.collect({ planes }, 256, [0, 0, 0, 0]), out = []; let at = 0; for (const [tufts, first, count] of list) { assert.equal(first, at); at += count; for (let i = first; i < at; i++) out.push({ x: grass.cells[i * 8], z: grass.cells[i * 8 + 1], tufts, look: grass.cells[i * 8 + 7] }); } assert.equal(at, n); return out; };
