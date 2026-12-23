@@ -1,0 +1,20 @@
+{
+ "random places, same numbers": {
+  "draws": 20,
+  "first": 0.05153153153153154,
+  "first_three": 0.15531531531531534,
+  "first_lowest": 0.032432432432432434,
+  "first_highest": 0.06846846846846846
+ },
+ "25 places for every word": {
+  "draws": 20,
+  "first": 0.17513513513513515,
+  "first_three": 0.4012612612612612,
+  "first_lowest": 0.15675675675675677,
+  "first_highest": 0.2018018018018018
+ },
+ "interval for the share of first places, languages resampled": [
+  0.24773919043995823,
+  0.3177083333333333
+ ]
+}

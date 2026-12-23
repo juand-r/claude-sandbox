@@ -123,7 +123,7 @@ def network():
         ax.text(c.per_km2_unrecorded_land.iloc[0] * 1.06, c[col].iloc[0], name, va="center", fontsize=8.5)
     ax.set_xscale("log"); ax.set_ylim(0, 1); ax.grid(axis="y", color=LINE, lw=.7); ax.set_axisbelow(True)
     ax.set_yticks([0, .25, .5, .75, 1]); ax.set_yticklabels(["0", "25%", "50%", "75%", "100%"])
-    ax.set_xticks([.03, .1, .3, 1, 3]); ax.set_xticklabels(["0.03", "0.1", "0.3", "1", "3"]); ax.minorticks_off()
+    ax.set_xticks([.1, .3, 1, 3, 10, 30, 100]); ax.set_xticklabels(["0.1", "0.3", "1", "3", "10", "30", "100"]); ax.minorticks_off()
     ax.set_xlabel("places flagged per km² of land without a register entry"); ax.set_ylabel("recorded forts found")
     save(fig, "network")
 

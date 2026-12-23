@@ -74,13 +74,13 @@ The surviving strings read like the start of a dictionary (Table~\ref{tab:letter
 
 Nobody told the program that these strings are words. It found them because the land around the names differs in the right way. The numbers here are descriptive: I looked at this table before writing any test of it.
 
-\subsection{Reading words from numbers alone}
+\subsection{Reading words from numbers alone}\label{sec:matching}
 
 \input{matching}
 
 \subsection{How much of what is named is still there}
 
-Table~\ref{tab:memory} turns the question round. For names that mention a thing the register or a satellite can see, how often is the thing there?
+Table~\ref{tab:memory} turns the question round. For names that mention a thing the register lists, how often is the thing there?
 
 \begin{table}[t]
 \centering\small
@@ -116,15 +116,15 @@ Comparing fort-named townlands with the country at large would be misleading, be
 
 This is no surprise, and it could be partly circular. A surveyor who stands in Lisnagree may look harder for a fort.
 
-\subsection{The names knew first}
+\subsection{Did the names know first?}
 
 A fairer test uses time. The Ordnance Survey mapped the country at six inches to the mile in the 1830s and 1840s and kept revising the sheets into the twentieth century. The register says for each monument whether the first and the latest edition show it. Take only the townlands where neither edition shows a ring. Since then, air photographs, excavations and field walkers have added rings that no map shows. Did these late finds fall more often where the name had said fort?
 
-I fixed this test, with its prediction, before computing it. Among townlands with no ring on the maps, a later find was made in \nHtwoNamed\% of the fort-named ones and \nHtwoNear\% of those that touch them. Allowing for area and comparing only neighbours, the odds ratio is \nHtwoEst{} (95\% interval \nHtwoLo{} to \nHtwoHi, one-sided $p$ \nHtwoP). The names carried information about forts that the maps did not have.
+I fixed this test, with its prediction, before computing it. Among townlands with no ring on the maps, a later find was made in \nHtwoNamed\% of the fort-named ones and \nHtwoNear\% of those that touch them. Allowing for area and comparing only neighbours, the odds ratio is \nHtwoEst{} (95\% interval \nHtwoLo{} to \nHtwoHi, one-sided $p$ \nHtwoP). Taken at face value, the names carried information about forts that the maps did not have. The effect is uneven. For lios alone the odds ratio is \nHtwoLiosEst{} (\nHtwoLiosLo{} to \nHtwoLiosHi); for ráth, the most frequent word in this test, it is \nHtwoRathEst{} (\nHtwoRathLo{} to \nHtwoRathHi). The split by word was not planned.
 
-The most obvious objection is that some finders were led by the names. The register's notes let me check part of this. Of the \nLateRings{} ring records that no map shows, \nLateByName{} mention a name at all. Leaving them out changes little (odds ratio \nHtwoNoNameEst, \nHtwoNoNameLo{} to \nHtwoNoNameHi). Counting only finds credited to air photographs, geophysics, excavation or laser scans, which see a mark in a field before anyone asks what the field is called, gives \nHtwoAirEst{} (\nHtwoAirLo{} to \nHtwoAirHi).
+The most obvious objection is that some finders were led by the names. The register's notes let me check part of this. Of the \nLateRings{} ring records that no map shows, \nLateByName{} mention a name at all. Leaving them out changes little (odds ratio \nHtwoNoNameEst, \nHtwoNoNameLo{} to \nHtwoNoNameHi). Counting only finds whose note mentions air photographs, satellite pictures, geophysics, excavation or laser scans gives \nHtwoAirEst{} (\nHtwoAirLo{} to \nHtwoAirHi). This is a search for words in the notes, so it also keeps some records that such pictures failed to show.
 
-A stricter check weakens the case. \nLateBySurvey{} notes mention an old survey, a name book or local tradition, and some of those sources collected names. Without these finds the odds ratio falls to \nHtwoStrictEst{} (\nHtwoStrictLo{} to \nHtwoStrictHi, one-sided $p$ \nHtwoStrictP), and the interval includes 1. So part of the effect may come from finders who followed a name or a local memory, and what is left is suggestive rather than firm.
+A stricter check weakens the case. \nLateBySurvey{} notes mention an old survey, a name book or local tradition, and some of those sources collected names. Without these finds the odds ratio falls to \nHtwoStrictEst{} (\nHtwoStrictLo{} to \nHtwoStrictHi, one-sided $p$ \nHtwoStrictP), and the interval includes 1. The same holds when both conditions are applied together (\nHtwoBothEst, \nHtwoBothLo{} to \nHtwoBothHi). So part of the effect may come from finders who followed a name or a local memory, and what is left is suggestive rather than firm.
 
 An archaeologist who looked harder at places with promising names, and did not say so in the note, could also produce this pattern. Only a search in which nobody knows the names can exclude that. The next section describes one.
 

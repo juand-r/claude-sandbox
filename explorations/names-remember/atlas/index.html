@@ -338,7 +338,7 @@ function answer(b) {
   b.setAttribute('aria-pressed', true);
   if (mode === 'irish') {
     const w = quiz.w;
-    $('verdict').innerHTML = `${ok ? 'Yes.' : 'No.'} The word is <b>${esc(w.show)}</b>, ${esc(w.meaning)}. ${w.right === undefined ? '' : w.right + ' of 5 blind readers found it among 57 meanings. '}You have ${s[0]} of ${s[1]}.`;
+    $('verdict').innerHTML = `${ok ? 'Yes.' : 'No.'} The word is <b>${esc(w.show)}</b>, ${esc(w.meaning)}. ${w.right === undefined ? '' : w.right + ' of 5 AI readers, who knew something of Irish names, found it among 57 meanings. '}You have ${s[0]} of ${s[1]}.`;
   } else {
     const c = quiz.c, r = c.a[0] === c.m; s[2] += r;
     $('verdict').innerHTML = `${ok ? 'Yes.' : 'No.'} It is ${esc(quiz.right)}: ${word(c, quiz.code, 'b')}, as in ${names(c, 2)}. The reader, choosing among all 24 meanings, said ${esc(W.meanings[c.a[0]])}. You have ${s[0]} of ${s[1]}, the reader ${s[2]}.`;

@@ -62,6 +62,7 @@ def comparisons():
     ratio("HtwoNoName", c["without records that mention a name"])
     ratio("HtwoAir", c["only air photo, geophysics, excavation or lidar, no name mentioned"])
     put("LateBySurvey", c["mention an old survey, name book or local tradition"])
+    ratio("HtwoBoth", c["air photo, geophysics, excavation or lidar, and none of those"])
     ratio("HtwoStrict", c["no name, old survey, name book or local tradition mentioned"])
 
 
@@ -112,6 +113,7 @@ def blind():
         pct("EyeNamed", r["named_positive"] / r["named"], 1); pct("EyeControl", r["control_positive"] / r["controls"], 1)
         put("KnownRings", known["rings"]); pct("KnownUp", known["seen_upstanding"]); pct("KnownGone", known["seen_said_gone"])
         strict = h4["exploratory: mean confidence 70 or more"]
+        ratio("EyeHard", strict); ratio("EyeLoose", h4["exploratory: mean confidence 20 or more"])
         put("EyeStrictNamed", strict["named_positive"]); put("EyeStrictControl", strict["control_positive"])
         b = result("h4_bound")
         put("BoundExpected", b["expected_if_all_hide_one"]); pct("BoundUpper", b["share_upper_95"])
@@ -132,6 +134,11 @@ def world():
     pct("WorldSame", h["same_family_allowed"]["first"])
     q = pd.read_csv(RESULTS / "h6_cases.csv").query("test and family != 'Indo-European'")
     put("WorldOtherCases", len(q)); pct("WorldOtherFirst", (q.place_of_truth == 1).mean()); pct("WorldOtherThree", (q.place_of_truth <= 3).mean())
+    far = q[~q.family.isin(["Uralic", "Turkic", "Basque", "Kartvelian"])]
+    put("WorldFarCases", len(far)); pct("WorldFarFirst", (far.place_of_truth == 1).mean()); pct("WorldFarThree", (far.place_of_truth <= 3).mean())
+    k = result("h6_checks")
+    lo, hi = k["interval for the share of first places, languages resampled"]
+    pct("WorldLo", lo); pct("WorldHi", hi); pct("CheckRandom", k["random places, same numbers"]["first"]); pct("CheckSmall", k["25 places for every word"]["first"])
     e = next(iter(result("h6_explore").values()))
     pct("FarFirst", e["first"]); pct("FarThree", e["first_three"]); pct("FarShuf", e["shuffled_mean"], 1); pct("FarShufMax", e["shuffled_max"], 1); put("FarTeachers", e["training_languages_median"])
     b = result("world_pieces")["all languages"]

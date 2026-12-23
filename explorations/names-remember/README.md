@@ -25,7 +25,7 @@ Every script in `src/` says at its top what it does, what it writes and how to c
 - Blind test: `blind_sample.py`, `blind_images.py`, `workflows/rate.js`, `h4_raters.py`, `h3_detector.py`, `h3_checks.py`
 - Candidates: `vet.py`, `workflows/vet.js`, `catalogue.py`
 - Word matching: `signatures.py`, `workflows/match.js`
-- 55 languages: `world_lists.py`, `world_names.py`, `run_land.sh`, `world_land.py ranks`, `world_read.py`, `world_pieces.py`
+- 55 languages: `world_lists.py`, `world_names.py`, `run_land.sh`, `world_land.py ranks`, `world_read.py`, `world_pieces.py`, `h6_checks.py`
 - Report and page: `report_numbers.py`, `report_tables.py`, `figures.py`, `atlas_data.py`, `world_page.py`, `page_pictures.py`
 
 Data are downloaded into `data/` (about 8 GB) and are not in git.

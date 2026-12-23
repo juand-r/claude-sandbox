@@ -1,6 +1,6 @@
 # Plan: what the names remember
 
-Started 2026-12-22 23:40 UTC. Check-in due 2026-12-23, 5:30 (local time of the user).
+Started 2026-12-22 23:40 UTC, finished 2026-12-23 at about 02:40 UTC. At 02:14 the user asked to finish within an hour.
 
 ## Question
 
@@ -16,17 +16,17 @@ meaning of place-name words at all? (H5, registered in amendment 2.)
 ## Stages
 
 - [x] 0. Data, licences, versions, common grid. True valid scan area: 10,605 km2.
-- [ ] 1. Names against the register
-  - [x] learn from monument positions alone which name parts go with which monument
-  - [x] effect of fort names against neighbouring townlands (same soil, same surveyors)
-  - [x] retrospective test: where the old maps showed no fort, did the name predict later finds? (H2, yes)
-  - [ ] matching test: can blind readers match 57 words to meanings from land statistics? (H5)
-  - [ ] estimate of how many fort townlands the register misses, with its assumptions
-- [ ] 2. Ring detector trained on recorded forts, spatial cross-validation, scan of all valid LiDAR
-- [ ] 3. Blind test (design committed in PREREGISTRATION.md)
-- [ ] 4. Vetting of candidates by independent raters with hidden known forts and hidden background
-- [ ] 5. Report (PDF), private site list for the user, interactive atlas
-- [ ] 6. Adversarial review of numbers, claims and prose
+- [x] 1. Names against the register (H2 supported as registered, weaker under a stricter check)
+  - [x] matching test with blind readers (H5, leak check failed; H5b, also not clean by its own rule)
+  - [ ] estimate of how many fort townlands the register misses (dropped for time)
+- [x] 2. Ring detector, spatial cross-validation, scan of all valid LiDAR
+- [x] 3. Blind test: H4 no support; H3 significant as registered but caused by golf greens; third look no support
+- [x] 4. Vetting of candidates: 151 places rated 50 or more (private)
+- [x] 5. Report (PDF), private site list for the user, interactive page
+- [x] 6. Adversarial review of numbers, claims, prose, privacy; H6 re-implemented independently
+- [x] 7. Test across 55 languages (H6, supported)
+
+Not done: a test on languages of the Americas, Africa and India; scans for the other puzzling townlands.
 
 ## Rules for this project
 
