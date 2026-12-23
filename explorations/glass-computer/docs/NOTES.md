@@ -72,6 +72,42 @@ needs a click first; `SharedArrayBuffer` does not exist; requests to other hosts
 refused. The page can be up to 16 MB, so large tables should be stored compressed and
 unpacked with `DecompressionStream`.
 
+## 04:15 An engine for a broken chip
+
+`hw/gates_forced.py` makes a variant of engine G in which any gate output can be held at 0 or 1. The first
+comparison with a slow evaluator failed: `storealign.line[1]` held at 1 made the C code demand that the two write
+lines of every bit are opposite, but a byte that is not written has both lines at rest. The rule is now per byte.
+After that: 460 broken gates, up to 40 cycles each, every wire, no difference. Both experiments of
+`docs/EXPERIMENTS.md` were tried out on a stand-in game with it.
+
+## 04:21 The game becomes a work of its own
+
+It was planned as a by-product of the compiler. But the game is what a visitor sees first, and its text is printed on
+the chip, so it gets its own author, a demo player, two critics and a finisher. Working name on the screen: PANES.
+
+## 04:37 The page can look back
+
+Engine E now follows the page's engine G in a web worker (`web/src/past-worker.js`), compares the whole state after
+every picture, and answers all questions about the past, so the game never waits. In Chromium: 601 comparisons over
+15,239,304 cycles without a difference; a wrong bit planted in the memory was found and named; going back 1, 100, 16,384,
+500 and 3,000,000 cycles and forward again always gave the identical state. On a machine with load 15 on 4 cores a story takes
+0.6 s, a check 1 to 14 ms, the screen by cause 0.2 to 0.4 s, the way of a key through the gates 4 s the first time.
+
+## 04:47 A first version is up, private
+
+The one-file page (3 MB, the drawing is still a stand-in) starts in the viewer check without errors and was accepted by
+the publishing service, compressed data included.
+
+## 04:49 The drawing computes
+
+First trial of the assembled chip: transistors and capacitances taken from the drawing by KLayout, run by engine T next
+to engine G for 3,000 cycles of the game, every wire compared, no difference.
+
+## 04:51 Results in one place
+
+`results/` holds the numbers of all checks and experiments. The page and the report read them from there, so that no
+number is typed twice.
+
 ## Things learned while building
 
 - A cross-coupled pair (flip-flop, latch) that starts with both sides equal makes a

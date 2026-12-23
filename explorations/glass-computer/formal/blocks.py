@@ -228,8 +228,10 @@ def check_storage_cells(stubs):
                 if name == "REGBIT" and before["WL"] and before["W"] == before["WN"]:
                     continue
                 after, moved = cell.change(state, {p: now[p] for p in pins})
-                stub = {"held": before[held_node], **{p: now[p] for p in cell.inputs}}
+                stub = {"held": before[held_node], "shown": 0, **{p: now[p] for p in cell.inputs}}
                 shown = stubs[name].evaluate(stub, stubs[name].outputs)
+                if name == "REGBIT":                              # in the end it shows what it has taken
+                    shown = stubs[name].evaluate({**stub, "shown": shown["after"]}, stubs[name].outputs)
                 if name == "DFF":
                     # storage.v: Q shows what is held, and next is taken when CK rises.
                     holds = before["CK"] or not shown["clock"]

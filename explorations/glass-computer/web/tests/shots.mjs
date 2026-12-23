@@ -3,14 +3,16 @@
 //   node web/tests/shots.mjs FOLDER [desk|phone|all] [standin|build|folder with data] [name ...]
 //
 // The recorded game starts at the same moment in every run, so two sets can be compared.
-// Every line printed is: file, zoom, draw calls, rectangles.
+// Every line printed is: file, zoom, draw calls, rectangles. At the end the pictures are
+// reduced to 256 colours, which makes the files four times smaller.
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { open } from "./browser.mjs";
 
-const HERE = dirname(fileURLToPath(import.meta.url));
+const PYTHON = join(dirname(fileURLToPath(import.meta.url)), "../../.venv/bin/python");
+const SMALLER = "import sys\nfrom PIL import Image\nfor name in sys.argv[1:]: Image.open(name).convert('RGB').quantize(256).save(name, optimize=True)";
 const SIZES = { desk: { width: 1400, height: 900 }, phone: { width: 390, height: 844, ratio: 2, touch: true } };
 
 // place: a name of a place (docs/DIVE.md) or { at: [x, y] } in chip units with a zoom z in
@@ -24,8 +26,8 @@ const SHOTS = [
   { name: "05-inside-one-cell", place: { litBit: true }, margin: 0.06, seconds: 1.5 },
   { name: "06-working-memory", place: { variable: "column" }, z: 0.8, seconds: 0.5 },
   { name: "07-program", place: { area: "programMemory" }, margin: 0.02, seconds: 0.5 },
-  { name: "08-functions", place: { function: "try_move" }, z: 0.42, seconds: 0.5 },
-  { name: "09-source-lines", place: { function: "try_move" }, z: 1.5, seconds: 1.0 },
+  { name: "08-functions", place: { function: "move_left" }, z: 0.42, seconds: 0.5 },
+  { name: "09-source-lines", place: { function: "move_left" }, z: 1.5, seconds: 1.0 },
   { name: "10-instructions", place: { running: true }, z: 5, seconds: 2.5 },
   { name: "11-one-bit", place: { runningBit: 9 }, z: 34, seconds: 2.5 },
   { name: "12-processor", place: { area: "processor" }, margin: 0.02, seconds: 0.6 },
@@ -58,6 +60,7 @@ function visit({ place, z, margin = 0.15, seconds }) {
 const [folder, sizes = "all", which = "standin", ...only] = process.argv.slice(2);
 if (!folder) throw new Error("Give the folder for the pictures");
 mkdirSync(folder, { recursive: true });
+const files = [];
 for (const size of sizes === "all" ? Object.keys(SIZES) : [sizes]) {
   const { page, errors, close } = await open({ which: which === "standin" || which === "build" ? which : resolve(which), ...SIZES[size] });
   await page.waitForFunction(() => document.body.dataset.slow || !document.getElementById("error").hidden, null, { timeout: 120000 });
@@ -82,9 +85,11 @@ for (const size of sizes === "all" ? Object.keys(SIZES) : [sizes]) {
     await page.evaluate(() => document.getAnimations().forEach((a) => a.finish()));
     const file = join(folder, `${size}-${shot.name}.png`);
     await page.screenshot({ path: file });
+    files.push(file);
     console.log(file, ...stats);
     if (shot.pin) await page.evaluate(() => glass.pin(null));
   }
   await close();
   if (errors.length) throw new Error(errors.join("\n"));
 }
+execFileSync(PYTHON, ["-c", SMALLER, ...files]);

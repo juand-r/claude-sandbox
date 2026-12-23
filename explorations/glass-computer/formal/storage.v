@@ -20,17 +20,18 @@ module LAT(input wire D, G, output wire Q, QN,
 endmodule
 
 // Register bit. It takes W while its word line WL is high. The write lines have to be
-// opposites then; "clash" says that they are not.
+// opposites then; "clash" says that they are not. The bit that it shows on the read lines
+// is an input of its own, because it changes while the bit is being written.
 module REGBIT(input wire WL, RA, RB, W, WN, output wire BA, BB,
-              input wire held, output wire after, clash, open);
-    assign BA = ~(RA & held), BB = ~(RB & held);
+              input wire held, shown, output wire after, clash, open);
+    assign BA = ~(RA & shown), BB = ~(RB & shown);
     assign after = WL ? W : held;
     assign clash = WL & ~(W ^ WN);
     assign open = WL;
 endmodule
 
 // A bank of program or table memory. "word" is what its open rows put on the lines;
-// a bank that is switched off leaves the lines alone. memories.py shows from the
+// a bank that is switched off leaves the lines alone. blocks.py shows from the
 // transistors which row is open for which pins.
 module ROM(input wire [7:0] at, ac, input wire dis, en, output wire [31:0] gbl,
            input wire [31:0] word, output wire [17:0] pins);

@@ -141,7 +141,7 @@ module clock_low (
         .regs_data_held(latches[31:0]), .regs_number_held(latches[35:32]), .regs_allowed_held(latches[36]),
         .regs_data_after(c_reg_value), .regs_number_after(c_reg_number), .regs_allowed_after(c_reg_write),
         .regs_data_open(latch_open[31:0]), .regs_number_open(latch_open[35:32]), .regs_allowed_open(latch_open[36]),
-        .regs_x_held(x), .regs_x_open(word_lines),
+        .regs_x_held(x), .regs_x_shown(x), .regs_x_open(word_lines),
         .rom_word({16{ir}}), .rom_pins(rom_pins), .tab_word(tab_word), .tab_pins(tab_pins),
         .ram_word(ram_word), .ram_row_pins(ram_row_pins), .ram_ws_pins(ram_ws_pins),
         .ram_we_pins(ram_we_pins), .ram_d_pins(ram_d_pins), .ram_dn_pins(ram_dn_pins),
@@ -236,7 +236,8 @@ module clock_high (
     input  wire [15:0]   tone_p, tone_c,
     input  wire          spk, halted, fault,
     input  wire [5:0]    k1, k2,
-    input  wire [511:32] x,
+    input  wire [511:32] x,             // what the registers hold when the half begins
+    input  wire [511:32] shown,         // what they show while one of them is written
     input  wire [31:0]   data,          // the latches: value for the register,
     input  wire [3:0]    number,        // its number,
     input  wire          allowed,       // and whether there is anything to write
@@ -269,7 +270,7 @@ module clock_high (
         .regs_data_held(data), .regs_number_held(number), .regs_allowed_held(allowed),
         .regs_data_open(wrong_latch[31:0]), .regs_number_open(wrong_latch[35:32]),
         .regs_allowed_open(wrong_latch[36]),
-        .regs_x_held(x),
+        .regs_x_held(x), .regs_x_shown(shown),
         .regs_x_after(x_after), .regs_x_clash(x_clash),
         .rom_word(rom_word), .rom_pins(rom_pins), .tab_word(tab_word), .tab_pins(tab_pins),
         .ram_word(ram_word), .ram_row_pins(ram_row_pins), .ram_we_pins(wrong_ram_we)

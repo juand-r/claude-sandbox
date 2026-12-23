@@ -444,18 +444,19 @@ export class Autopilot {
   /** Can the piece get to this spot, turning and moving in any order, if it falls by `drift`
    *  rows with every key press? */
   reaches(seen, spot, drift) {
-    const quarters = spot.turns - seen.turns & 3, way = spot.column - seen.column;
+    const quarters = spot.turns - seen.turns & 3, way = spot.column - seen.column, steps = Math.abs(way);
     const free = (i, j) => {                       // after i turns and j steps
-      const first = Math.floor(Math.max(0, i + j - 1) * drift), last = Math.ceil((i + j) * drift);
-      for (let rows = first; rows <= last; rows++) if (!this.room(seen, seen.turns + i, seen.column + j * Math.sign(way), rows)) return false;
+      const last = Math.ceil((i + j) * drift);
+      for (let rows = Math.floor(Math.max(0, i + j - 1) * drift); rows <= last; rows++) {
+        if (!this.room(seen, seen.turns + i, seen.column + j * Math.sign(way), rows)) return false;
+      }
       return true;
     };
-    const open = [];                               // open[i][j]: it can get there
+    const open = [];                               // open[j]: it can get there with i turns and j steps
     for (let i = 0; i <= quarters; i++) {
-      open.push([]);
-      for (let j = 0; j <= Math.abs(way); j++) open[i][j] = (i + j === 0 || !!open[i - 1]?.[j] || !!open[i][j - 1]) && free(i, j);
+      for (let j = 0; j <= steps; j++) open[j] = (i + j === 0 || open[j] || open[j - 1]) && free(i, j);
     }
-    return open[quarters][Math.abs(way)];
+    return open[steps];
   }
 
   /** Is there room for the falling piece, so turned, in this column, some rows deeper than now? */

@@ -140,11 +140,12 @@ class Explanation {
       return { value: withPart(value, "value"), time: withPart([causes.ran(instance)], "time") };
     }
     const parts = { column: [], row: [], place: [], colour: [], time: withPart([causes.ran(instance)], "time") };
-    const mask = causes.moved(target.mask, target.address, store), around = this.testsAround(instance);
+    const mask = causes.moved(target.mask, target.address, store), around = causes.testsAround(instance);
     const open = graph.reads(instance, [{ id: store, place: true }]).map(use => ({ use, factor: use.factor, isColour: false, extra: 0, isStarter: false, via: [] }));
     open.push(...graph.reads(instance, [{ id: store, mask }]).map(use => ({ use, factor: null, isColour: true, extra: 0, isStarter: false, via: [] })));
     while (open.length > 0) {
-      const { use, factor, isColour, extra, isStarter, via } = open.shift(), local = this.localOf(use), isIndex = use.role === "index";
+      const { use, factor, isColour, extra, isStarter, via } = open.shift(), local = this.localOf(use);
+      if (use.role === "index") continue;        // What an element holds is the reason, and not which one it was.
       const part = isColour ? "colour" : factor === null ? "place" : factor % LINE_BYTES === 0 ? "row" : Math.abs(factor) < LINE_BYTES ? "column" : "place";
       const add = links => parts[part].push(...withPart(links.map(link => ({ ...link, cost: link.cost + extra, via })), part));
       if (local === null) {
@@ -152,9 +153,9 @@ class Explanation {
         continue;
       }
       const uses = graph.reads(graph.instanceOf(local.id), [local]), isMove = uses.some(({ name }) => name !== null && name === use.name);
-      const inner = { extra: extra + LOCAL + (isIndex ? COST.index : 0), isStarter: isStarter || isIndex || isMove, via: [...via, local] };
+      const inner = { extra: extra + LOCAL, isStarter: isStarter || isMove, via: [...via, local] };
       for (const u of uses) open.push({ ...inner, use: u, factor: factor === null || u.factor === null ? null : Math.imul(factor, u.factor), isColour });
-      // A number is no reason if it only helped to find an element, or if a variable began with it and then changed.
+      // A number is no reason if a variable only began with it and then changed.
       if (uses.length === 0) add([{ role: "constant", cost: isStarter ? COST.table : COST.constant, use, node: { kind: "constant", id: local.id } }]);
       // Which value it got may also depend on tests. Those that let the store run are no news: they belong to the moment.
       add(causes.reasonsToRun(graph.instanceOf(local.id)).filter(({ role, node }) => role === "if" && !around.has(node.instance)));
@@ -169,18 +170,6 @@ class Explanation {
     const { graph, causes, program } = this, { from, symbol, reader } = use;
     if (from < 0 || symbol || causes.isStart(from) || program.statements[graph.statement(from)]?.kind === "for") return null;
     return tickOf(graph.cycle(from)) < tickOf(graph.cycle(reader)) ? null : { kind: "write", id: from, mask: causes.asked(use) };
-  }
-
-  /** The tests that decided that a statement ran: those of its function, of the one that
-   *  called this, and so on. */
-  testsAround(instance) {
-    const { graph } = this, tests = new Set();
-    for (let at = instance; at !== null;) {
-      for (const branch of graph.openBranches(at)) tests.add(graph.instanceOf(branch));
-      const call = graph.callOf(at);
-      at = call === null ? null : graph.instanceOf(call);
-    }
-    return tests;
   }
 
   /** The way that is told first: { way, isNeeded, either }. It leads to the most recent press

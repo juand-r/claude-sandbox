@@ -21,8 +21,13 @@ const arrays = chip.arrays.map((a) => ({
   ...Object.fromEntries(["template", "x", "y", "dx", "dy", "nx", "ny", "w", "h", "flips", "when"].map((k) => [k, a[k]])),
   block: a.macro.name, kind: a.macro.kind, gates: gatesOf(a, chip.arrays.filter((b) => sameGrid(a, b)), chip.templates) }));
 
+const { cells } = chip, turned = chip.macros.filter((m) => m.flipy);
+if (turned.length) throw new Error(`page_data.py does not know blocks that are turned over: ${turned.map((m) => m.name)}`);
+
 const text = Buffer.from(JSON.stringify({
   noNet: NO_NET, layers: chip.layerNames, nets: chip.nets, netT: chip.netT, templates: chip.templates, arrays,
+  macros: chip.macros.map(({ name, kind, x, y }) => ({ name, x, y, rects: chip.macroKinds[kind].rects })),
+  cells: cells.names.map((name, i) => [name, cells.types[cells.type[i]], cells.x[i], cells.y[i], cells.orient[i]]),
   rects: columns(chip.rects, ["x0", "y0", "x1", "y1", "net", "layerOf"]),
   transistors: columns(chip.transistors, ["x0", "y0", "x1", "y1", "kind", "net"]) }));
 for (let at = 0; at < text.length;) at += writeSync(1, text, at);          // a pipe takes only a part at a time

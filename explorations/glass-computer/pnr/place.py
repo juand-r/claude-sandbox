@@ -29,7 +29,7 @@ from numba import njit
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hw"))
 from cells import CELLS  # noqa: E402
-from floorplan import ACROSS, BUILD, CELL_ROOM, PITCH, area_of, columns, is_free, load  # noqa: E402
+from floorplan import ACROSS, BUILD, CELL_ROOM, PITCH, area_of, columns, is_free, load, write  # noqa: E402
 
 MIRROR, FLIP = 1, 2          # orientation bits: mirrored in x, flipped in y
 TILED = {"rom": "strip", "tab": "tabsel"}      # memories (first letters of the name) -> area of their address gates
@@ -683,5 +683,4 @@ if __name__ == "__main__":
     with open(os.path.join(a.build, "floorplan.json")) as f:
         floor = json.load(f)
     out = place(*load(a.build), floor, a.effort, a.seed, keep_bands=not a.free_order)
-    with open(os.path.join(a.build, "placement.json"), "w") as f:
-        json.dump(out, f)
+    write(a.build, "placement", out)

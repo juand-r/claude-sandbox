@@ -19,7 +19,7 @@ import place                                                           # noqa: E
 import ram                                                             # noqa: E402
 import route                                                           # noqa: E402
 import standin                                                         # noqa: E402
-from macros import ROM_BITS, ROM_ROWS                                  # noqa: E402
+from macros import ROM_BITS, ROM_ROWS, ram_block, rom_bank                 # noqa: E402
 
 BITS, BANKS, RAM_ROWS, RAM_WORDS = 8, 4, 16, 2
 WORD, BYTES = 32, 4                    # bits and bytes of a word in the real RAM
@@ -27,16 +27,23 @@ FILLED = 24                            # words of each bank that have ones in th
 
 
 def netlist():
-    """The stand-in with 8 bits. The memories have 32, so their pins k, k + 8, k + 16 and k + 24 share a wire."""
+    """The stand-in with 8 bits. The memories have 32. Their pins for bits 8 to 31 lead nowhere: each
+    has a net of its own."""
     n = standin.netlist(bits=BITS, regs=3, banks=BANKS, ram_words=RAM_WORDS)
     for m in n["macros"]:
-        old = m["pins"]
-        wide = {"gbl": ROM_BITS} if m["kind"] == "rom" else {"d": WORD, "dn": WORD, "rdl": WORD, "we": RAM_WORDS * BYTES}
-        for pin, width in wide.items():
-            narrow = sum(1 for p in old if p.startswith(pin + "["))
-            m["pins"].update({f"{pin}[{k}]": old[f"{pin}[{k % narrow}]"] for k in range(width)})
+        few = m["pins"]
         if m["kind"] == "ram":
             m.update(rows=RAM_ROWS, cols=RAM_WORDS * WORD)
+            few = {f"we[{BYTES * int(p[3:-1])}]" if p.startswith("we[") else p: net for p, net in few.items()}
+            _, order = ram_block(RAM_ROWS, RAM_WORDS * WORD)
+        else:
+            _, order = rom_bank([0] * ROM_ROWS)
+        m["pins"] = {}
+        for pin in order:
+            if pin not in few:
+                few[pin] = len(n["nets"])
+                n["nets"].append(f"{m['name']}.{pin}")
+            m["pins"][pin] = few[pin]
     return n
 
 

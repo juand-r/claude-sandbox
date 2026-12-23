@@ -8,6 +8,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
 import { crc32 } from "../../emu/crc.mjs";
 import { Machine, TICK_CYCLES } from "../../emu/machine.mjs";
 import { check } from "../../emu/runs.mjs";
@@ -66,52 +68,69 @@ class Show {
 const mean = list => list.reduce((sum, x) => sum + x, 0) / list.length;
 const percent = (part, whole) => `${Math.round(100 * part / whole)} %`;
 
-/** The keys of a player for each of the first ticks after power on. */
-function keysOf(options, ticks) {
-  const show = new Show(options);
-  return Array.from({ length: ticks }, () => show.step());
+/** The keys for each of the first ticks after power on. The engine must hold the game already.
+ *  This runs in node and, sent as source text, in a browser. */
+function keysOn(engine, player, ticks, cyclesPerTick) {
+  engine.setReset(1);
+  engine.run(2);
+  engine.setReset(0);
+  engine.run(cyclesPerTick / 2);
+  return Array.from({ length: ticks }, () => {
+    const keys = player.keys(engine.ram);
+    engine.setKeys(keys);
+    engine.run(cyclesPerTick);
+    return keys;
+  });
 }
+const keysInNode = (seed, ticks) => keysOn(new Machine(image), new Autopilot(image, { seed }), ticks, TICK_CYCLES);
 
 test("the same seed gives the same keys, another seed gives others", () => {
-  const first = keysOf({ seed: 7 }, MINUTE);
-  assert.deepEqual(keysOf({ seed: 7 }, MINUTE), first);
-  assert.notDeepEqual(keysOf({ seed: 8 }, MINUTE), first);
-  assert.ok(first.some(keys => keys !== 0));
+  const first = keysInNode(7, MINUTE);
+  assert.deepEqual(keysInNode(7, MINUTE), first);
+  assert.notDeepEqual(keysInNode(8, MINUTE), first);
+  assert.ok(new Set(first).size > 5, "in a minute it needs most of its keys");
 });
 
 const GATES = new URL("../../build/gates.wasm", import.meta.url);
 
 test("it presses the same keys when the game runs on the gates", { skip: existsSync(GATES) ? false : "build/gates.wasm has not been built" }, async () => {
-  const { Gates } = await import("../hw/gates.mjs");
-  const g = await Gates.open(), e = new Machine(image), ticks = 5 * SECOND;
-  g.load(image);
-  g.powerUp();
-  const [onG, onE] = [g, e].map(engine => {
-    const player = new Autopilot(image, { seed: 3 });
-    engine.setReset(1);
-    engine.run(2);
-    engine.setReset(0);
-    engine.run(TICK_CYCLES / 2);
-    return Array.from({ length: ticks }, () => {
-      const keys = player.keys(engine.ram);
-      engine.setKeys(keys);
-      engine.run(TICK_CYCLES);
-      return keys;
-    });
+  const { Gates } = await import("../hw/gates.mjs"), gates = await Gates.open();
+  gates.load(image);
+  gates.powerUp();
+  assert.deepEqual(keysOn(gates, new Autopilot(image, { seed: 3 }), 20 * SECOND, TICK_CYCLES), keysInNode(3, 20 * SECOND));
+});
+
+test("it presses the same keys in a browser", async () => {
+  const { chromium } = createRequire(import.meta.url)("playwright");
+  const server = createServer(({ url }, response) => {
+    if (url === "/") return response.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>test</title>");
+    if (!/^\/(emu|game)\/\w+\.mjs$/.test(url)) return response.writeHead(404).end();
+    return response.writeHead(200, { "content-type": "text/javascript" }).end(readFileSync(new URL(`../..${url}`, import.meta.url)));
   });
-  assert.deepEqual(onG, onE);
-  assert.ok(new Set(onG).size > 3, "that would prove nothing if it did not press several keys");
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    const there = await page.evaluate(async ([game, ticks, code]) => {
+      const { Machine: Engine, TICK_CYCLES: cyclesPerTick } = await import("/emu/machine.mjs"), { Autopilot: Player } = await import("/game/autopilot.mjs");
+      return new Function(`return ${code}`)()(new Engine(game), new Player(game, { seed: 4 }), ticks, cyclesPerTick);
+    }, [image, MINUTE, keysOn.toString()]);
+    assert.deepEqual(there, keysInNode(4, MINUTE));
+  } finally {
+    await browser.close();
+    server.close();
+  }
 });
 
 test("it only looks, and never writes into the memory", () => {
-  const show = new Show({ seed: 2 }), { ram } = show.game.machine, look = show.player.keys;
-  show.player.keys = function (seen) {
-    const before = crc32(seen), keys = look.call(this, seen);
-    assert.equal(crc32(seen), before, `tick ${show.tick}`);
-    return keys;
-  };
-  for (let i = 0; i < 40 * SECOND; i++) show.step();
-  assert.ok(ram.length === 1536 && show.board().squares > 0);
+  const show = new Show({ seed: 2 }), { ram } = show.game.machine;
+  for (let i = 0; i < 40 * SECOND; i++) {
+    const before = crc32(ram), keys = show.player.keys(ram);
+    assert.equal(crc32(ram), before, `tick ${i}`);
+    show.game.round(keys);
+  }
+  assert.ok(show.board().squares > 0);
 });
 
 test("it plays long games, and the board is worth looking at", () => {
@@ -273,6 +292,22 @@ test("it goes on when somebody else has played for a while", () => {
   }
   console.log(`in the 12 seconds after somebody else has hit the keys ${Math.min(...settled)} to ${Math.max(...settled)} pieces settle`);
   assert.ok(Math.min(...settled) >= 4);
+});
+
+test("it finds the way to a shaft beside a tower", () => {
+  // A long bar comes, and column 0 waits for it. The player once thought that it could not turn
+  // the bar here, because the tower would be in the way a few key presses later. It lost the game.
+  const BAR = 0, SHAFT_TOP = 12, TOWER_TOP = 5, TOWER = [4, 5];
+  for (let seed = 1; seed <= 20; seed++) {
+    const show = new Show({ seed });
+    show.until(() => show.get("mode") === PLAYING, 4 * SECOND, "the game");
+    for (let i = 0; i < COLS * ROWS; i++) {
+      const row = Math.floor(i / COLS), column = i % COLS;
+      show.game.set("board", Number(row >= SHAFT_TOP ? column > 0 : row >= TOWER_TOP && TOWER.includes(column)), i);
+    }
+    show.game.set("kind", BAR);
+    show.until(() => show.get("lines") === 4, 12 * SECOND, `seed ${seed}: four lines at once`);
+  }
 });
 
 test("a program that is not the game is refused", () => {

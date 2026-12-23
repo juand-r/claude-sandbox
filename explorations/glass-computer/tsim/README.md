@@ -194,8 +194,7 @@ than is needed: the slowest half cycle we have seen takes @@CRIT ns, and it has 
 - Slopes. A gate acts when its input has arrived, all at once.
 - Wires have capacitance but no resistance, and neighbours do not disturb each other. So
   all flip-flops on one clock wire see the clock at the same moment. On silicon the far end
-  sees it later, and if it is much later, a flip-flop misses the old value of the one before
-  it. "Wrong delays" below shows how much room there is.
+  sees it later. "Wrong delays" below shows how much room there is.
 - Pulses shorter than the delay of a gate vanish completely. In reality a small bump
   remains.
 - The supplies are perfect, nothing leaks, nothing gets warm. The current that flows all
@@ -338,7 +337,7 @@ Yes, in everything we ran:
 
 | what ran | transistors from | cycles |
 |---|---|---|
-| 38 RISC-V tests and 11 other programs, the game among them (`images.py`) | schematic | 282,951 |
+| 41 RISC-V tests and 8 other programs, the game among them (`images.py`) | schematic | 282,951 |
 | every RAM cell, random programs, single instructions in random states (`many.py @@ARGS`) | schematic | @@MANY |
 | the shortest recorded game, 1.4 seconds of play, complete | schematic | @@SHORT |
 | 192 moments of 1/64 second each, picked at random from two minutes of play | drawing | @@SAMPLE |
@@ -384,10 +383,16 @@ If a single byte is loaded, its sign is copied to the upper bits, which takes lo
 
 The capacitances are estimates. So we made each of them wrong by a random factor and ran random
 programs again. With factors between 1/2 and 2 the chip worked in 8 of 8 trials, and needed up
-to 50.7 ns. With factors between 1/2.5 and 2.5 it failed in 2 of 8. It was not too slow then.
-In both cases a flip-flop took over a value too early, because its clock wire had become slow and
-the wire that brings the value quick. The test suite repeats two of the trials with factors up
-to 2.
+to 50.7 ns. The test suite repeats two of these trials.
+
+With factors between 1/2.5 and 2.5 it failed in 2 of 8, but not because it was too slow. A
+flip-flop takes its input when the clock rises, and one of its gates shuts the door 192 ps
+later. In both failures this gate had become slow, and the input went on to its next value
+before the door was shut.
+
+The quickest input in the normal chip changes 354 ps after the clock. It is the one between the
+first and the second flip-flop of a key. So the clock could reach the second one up to 162 ps
+later than the first.
 
 ### Speed
 

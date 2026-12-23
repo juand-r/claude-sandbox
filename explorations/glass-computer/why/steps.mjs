@@ -37,7 +37,7 @@ export class Steps {
         above.exit = { index: above.chain.indexOf(node.id), cycle: this.graph.cycle(node.id) };     // the way goes on from this repeat
       } else if (this.isTold(link, links.slice(i + 1))) {
         steps.push({
-          ...this.of(link, links[i - 1]), isGuarded: since.some(({ role }) => role === "if"), part: since[0].part ?? null, relation: isValue || since.every(({ role }) => !CONTROL.has(role)) ? since[0].role : "control",
+          ...this.of(link, links[i - 1]), isGuarded: since.some(l => l.role === "if" || l.isGuarded), part: since[0].part ?? null, relation: isValue || since.every(({ role }) => !CONTROL.has(role)) ? since[0].role : "control",
           via: [...passed, ...via].map(n => this.placeOf(n.id ?? n.instance)),
         });
       } else {

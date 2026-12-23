@@ -11,7 +11,7 @@ blocks follow, named "<cell>.<node>" and "<block>.<node>".
 
 There is no layout here, so capacitances are estimates: gates and diffusions from
 the transistor sizes, wires from the size of the memory blocks and from the number
-of connections. The netlist extracted from the layout has measured ones.
+of connections. The netlist that layout/extract.py writes has those of the drawn wires.
 """
 import json
 import os

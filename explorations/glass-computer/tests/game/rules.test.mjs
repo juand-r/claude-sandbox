@@ -1,0 +1,200 @@
+// Does game/blocks.pane follow the rules in game/README.md? The program and a second version
+// of the rules (model.mjs) get the same key presses, and after every tick they must agree
+// about everything: the falling piece, the board, the numbers, and the whole screen.
+//
+//   node --test tests/game/rules.test.mjs
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Autopilot } from "../../game/autopilot.mjs";
+import { Bag, COLS, ENDED, KINDS, Model, PLAYING, ROWS, squaresOf } from "./model.mjs";
+import { compileGame, KEY, Player } from "./play.mjs";
+import { Dice, Fingers } from "./random.mjs";
+
+const image = compileGame();
+const SAME = ["mode", "kind", "turns", "column", "row", "next_kind", "waited", "hurry", "score", "best", "lines", "level"];
+
+// ------------------------------------------------- what the screen should look like
+
+const LINE = 16, LINES_PER_SQUARE = 8, TALL = 7;   // numbers per line of the screen, lines per square, lines of a picture
+const PANEL = 11, LAST = 15;                       // columns beside the frame
+const EDGE = 0x0004, TEAL = 0x5555;
+const constant = name => image.debug.constants.find(c => c.name === name).value;
+const tables = new Uint16Array(new Uint32Array(image.tables).buffer);
+const table = name => { const { addr, count } = image.debug.tables.find(t => t.name === name); return tables.subarray((addr - 0x10000) / 2, (addr - 0x10000) / 2 + count); };
+const LOOKS = table("looks"), LETTERS = table("letters");
+
+/** The screen during a game, worked out from the model alone. */
+function picture(model) {
+  const screen = new Uint16Array(LINE * LINES_PER_SQUARE * ROWS);
+  const put = (x, y, pictures, number, colour = 0xFFFF) => {
+    for (let i = 0; i < TALL; i++) screen[(y * LINES_PER_SQUARE + i) * LINE + x] = pictures[number * TALL + i] & colour;
+  };
+  const word = (y, text) => [...text].forEach((sign, i) => put(PANEL + i, y, LETTERS, constant(sign), TEAL));
+  const number = (y, value) => [...String(value)].reverse().forEach((digit, i) => put(LAST - i, y, LETTERS, Number(digit)));
+  model.rows.forEach((row, y) => row.forEach((pane, x) => put(x, y, LOOKS, pane)));
+  for (const [x, y] of model.squares()) put(x, y, LOOKS, model.kind + 1);
+  for (let i = 0; i < LINES_PER_SQUARE * ROWS; i++) screen[i * LINE + COLS] = EDGE;
+  word(1, "NEXT");
+  for (const [x, y] of squaresOf(model.next_kind, 0)) put(PANEL + x, 2 + y, LOOKS, model.next_kind + 1);
+  const entries = [[6, "SCORE", model.score], [9, "LINES", model.lines], [12, "LEVEL", model.level], ...model.best > 0 ? [[15, "BEST", model.best]] : []];
+  for (const [y, text, value] of entries) { word(y, text); number(y + 1, value); }
+  return screen;
+}
+
+// --------------------------------------------------- program and model side by side
+
+class Pair {
+  player = new Player(image);
+  model = new Model();
+  ticks = 0;
+  counts = {};                                     // how often each event of the model happened
+
+  round(keys = 0) {
+    const { player, model } = this, work = player.round(keys), { time } = player.machine;
+    const seed = player.get("seed") >>> 0;
+    model.round(keys, seed);
+    this.ticks += 1;
+    for (const event of model.events) this.counts[event] = (this.counts[event] ?? 0) + 1;
+    if (model.isStarting) assert.ok((time - seed >>> 0) < work, "the pieces depend on the time at which start was pressed");
+    this.compare();
+  }
+
+  compare() {
+    const { player, model } = this, when = `tick ${this.ticks}`;
+    for (const name of SAME) assert.equal(player.get(name), model[name], `${name}, ${when}`);
+    assert.equal(player.get("flash"), model.flash > 0 ? 1 : 0, `flash, ${when}`);
+    if (model.flash > 0) return;
+    assert.deepEqual(player.get("board"), model.board, `board, ${when}`);
+    if (model.mode !== PLAYING) return;
+    const screen = player.machine.ram16.subarray(0, LINE * LINES_PER_SQUARE * ROWS), wanted = picture(model);
+    const wrong = wanted.findIndex((pixels, i) => pixels !== screen[i]);
+    assert.equal(wrong, -1, `the screen is wrong in line ${wrong >> 4}, column ${wrong & 15}, ${when}`);
+  }
+
+  /** Presses start until a game is on. */
+  begin() {
+    while (this.model.mode !== PLAYING) for (const keys of [KEY.start, 0]) this.round(keys);
+  }
+
+  /** Puts both into another situation, the screen too. changes: the names of the model. */
+  arrange(changes) {
+    const { player, model } = this;
+    Object.assign(model, changes);
+    for (const name of SAME) player.set(name, model[name]);
+    model.board.forEach((pane, i) => player.set("board", pane, i));
+    player.machine.ram16.set(picture(model));
+    this.compare();
+  }
+}
+
+const report = (t, { ticks, counts }) => t.diagnostic(`${ticks} ticks: ${Object.entries(counts).map(([event, n]) => `${event} ${n}`).join(", ")}`);
+const happened = ({ counts }, least) => { for (const [event, n] of Object.entries(least)) assert.ok((counts[event] ?? 0) >= n, `"${event}" has to happen at least ${n} times, or this test says little`); };
+
+// ------------------------------------------------------------------------ the tests
+
+test("the demo player, disturbed by other keys, plays by the rules", t => {
+  const pair = new Pair();
+  for (const seed of [1, 2, 3, 4]) {
+    const pilot = new Autopilot(image, { seed }), fingers = new Fingers(new Dice(seed), { rest: 400 * seed, start: 1000 });
+    for (let i = 0; i < 12_000; i++) pair.round(pilot.keys(pair.player.machine.ram) ^ fingers.keys(pair.model.mode));
+  }
+  report(t, pair);
+  happened(pair, { settle: 500, "1 rows": 20, "2 rows": 10, "3 rows": 1, "4 rows": 1, repeat: 300, pause: 20, "pause in a flash": 1 });
+});
+
+test("somebody who presses keys at random gets a game by the rules", t => {
+  const pair = new Pair(), fingers = new Fingers(new Dice(5), { rest: 40, start: 1000 });
+  for (let i = 0; i < 40_000; i++) pair.round(fingers.keys(pair.model.mode));
+  report(t, pair);
+  happened(pair, { start: 20, end: 20, settle: 500, repeat: 500, pause: 20, "turn 0": 100, "turn 1": 10, "turn -1": 10, "no turn": 5 });
+});
+
+test("every set of full rows is taken out, at every level and score", t => {
+  const pair = new Pair(), dice = new Dice(6), patterns = new Set();
+  for (let i = 0; i < 1000; i++) {
+    pair.begin();
+    // A piece hangs above a hole that it fits into. Beside the hole some rows have more gaps.
+    const kind = dice.below(KINDS), turns = dice.below(4), squares = squaresOf(kind, turns);
+    const xs = squares.map(([x]) => x), depth = 1 + Math.max(...squares.map(([, y]) => y));
+    const column = dice.between(-Math.min(...xs), COLS - 1 - Math.max(...xs)), goal = dice.between(5, ROWS - depth);
+    const isHole = (x, y) => squares.some(([sx, sy]) => x === column + sx && y <= goal + sy);
+    const rows = Array.from({ length: ROWS }, (_, y) => {
+      const row = Array.from({ length: COLS }, (_, x) => y < 4 || isHole(x, y) ? 0 : 1 + dice.below(KINDS));
+      for (let gaps = y < goal ? dice.below(COLS) : dice.below(2) * dice.between(1, 3); gaps > 0; gaps--) row[dice.below(COLS)] = 0;
+      if (!row.includes(0)) row[dice.below(COLS)] = 0;                 // in a game no row is full before a piece settles
+      return row;
+    });
+    const lines = dice.below(200), score = dice.below(100_000), level = Math.min(15, 1 + Math.floor(lines / 8));
+    pair.arrange({ kind, turns, column, row: 0, waited: 0, hurry: 0, rows, lines, score, level });
+    pair.round(KEY.drop);
+    const { flash } = pair.model;
+    if (flash > 0) patterns.add(pair.model.rows.map(row => row.includes(0) ? "." : "X").join("").replace(/^\.+|\.+$/g, ""));
+    for (let k = dice.between(flash, flash + 40); k > 0; k--) pair.round();
+  }
+  report(t, pair);
+  t.diagnostic(`patterns of full rows: ${[...patterns].sort().join(" ")}`);
+  happened(pair, { "1 rows": 100, "2 rows": 100, "3 rows": 20, "4 rows": 5 });
+  for (const pattern of ["X", "XX", "XXX", "XXXX", "X.X", "XX.X", "X.XX", "X..X"]) assert.ok(patterns.has(pattern), `no example of the pattern ${pattern}`);
+});
+
+test("at every level an undisturbed piece falls and settles as slowly as the rules say", t => {
+  const pair = new Pair();
+  for (let level = 1; level <= 15; level++) {
+    pair.begin();
+    pair.arrange({ rows: Array.from({ length: ROWS }, () => Array(COLS).fill(0)), level, lines: 8 * (level - 1), waited: 0 });
+    const from = pair.ticks, settled = pair.counts.settle ?? 0;
+    while ((pair.counts.settle ?? 0) === settled) pair.round();
+    t.diagnostic(`level ${level}: ${((pair.ticks - from) / 64).toFixed(1)} seconds from the top to the bottom`);
+  }
+});
+
+// ------------------------------------------------------------- the order of the pieces
+
+/** The first pieces of a game that begins at a certain tick, for somebody who presses these keys. */
+function order(start, keysAt, count) {
+  const player = new Player(image), found = [];
+  player.rounds(start);
+  player.round(KEY.start);
+  let settled = 0, last = -1;
+  for (let i = 0; found.length < count; i++) {
+    player.round(keysAt(i));
+    assert.equal(player.get("mode"), PLAYING, "the game ended too soon for this test");
+    settled = player.get("board").filter(pane => pane > 0).length + COLS * player.get("lines");
+    if (settled !== last && player.get("flash") === 0) found.push(player.get("kind"));
+    last = settled;
+  }
+  return found;
+}
+
+test("the order of the pieces depends on the moment of the start and on nothing else", t => {
+  const COUNT = 8, dice = new Dice(7);
+  const quiet = order(100, () => 0, COUNT), later = order(101, () => 0, COUNT);
+  for (let k = 0; k < 5; k++) {
+    const fingers = new Fingers(new Dice(k), { rest: 60, start: null });
+    assert.deepEqual(order(100, () => fingers.keys(PLAYING), COUNT), quiet);
+  }
+  assert.notDeepEqual(later, quiet, "a start one tick later should give another order");
+  t.diagnostic(`start at tick 100: ${quiet.join(" ")}, at tick 101: ${later.join(" ")}`);
+});
+
+test("the bag is fair", t => {
+  // Every start that a player can choose: one per tick, until the clock comes round again.
+  const player = new Player(image);
+  player.round(KEY.start);
+  const first = player.get("seed") >>> 0, TICK = 16384, STARTS = 2 ** 32 / TICK;
+  const orders = new Map(), places = Array.from({ length: 3 * KINDS }, () => Array(KINDS).fill(0));
+  for (let i = 0; i < STARTS; i++) {
+    const bag = new Bag((first + i * TICK) % 2 ** 32), pieces = Array.from({ length: 3 * KINDS }, () => bag.draw());
+    for (let at = 0; at < pieces.length; at += KINDS) assert.equal(new Set(pieces.slice(at, at + KINDS)).size, KINDS, "seven pieces in a row are all different");
+    pieces.forEach((kind, place) => { places[place][kind] += 1; });
+    const name = pieces.slice(0, KINDS).join("");
+    orders.set(name, (orders.get(name) ?? 0) + 1);
+  }
+  const shares = places.flat().map(n => n / STARTS * KINDS), counts = [...orders.values()], usual = STARTS / 5040;
+  const spread = counts.reduce((sum, n) => sum + (n - usual) ** 2 / usual, 0);
+  t.diagnostic(`${STARTS} starts: every kind comes in every place ${Math.min(...shares).toFixed(3)} to ${Math.max(...shares).toFixed(3)} times as often as it should`);
+  t.diagnostic(`${orders.size} of the 5040 orders of the first bag occur, ${Math.min(...counts)} to ${Math.max(...counts)} times, on average ${usual.toFixed(1)}. Chi squared: ${spread.toFixed(0)}, pure chance gives 5039 +- 100`);
+  assert.ok(Math.min(...shares) > 0.98 && Math.max(...shares) < 1.02);
+  assert.equal(orders.size, 5040);
+});

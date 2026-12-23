@@ -26,7 +26,7 @@ import { NO_STATEMENT } from "./program.mjs";
 
 export const COST = {
   use: 1,                        // a value that helped to work out a value or a place, or that a test looked at
-  index: 1.2,                    // a value that said which element was read
+  index: 3,                      // a value that only said which element of an array was read
   pass: 0.2,                     // an argument, a result of a function, a copy
   again: 0.01,                   // the same statement had moved the same variable once before, as in x += 1. All of them are told as one step
   second: 0.1,                   // more for every second between a deed and its cause
@@ -34,11 +34,12 @@ export const COST = {
   counter: 14,                   // to end with a loop counter: the program goes through all of its values
   unsure: 1,                     // more, if something else would have made up for the value
   absent: 4,                     // more for a test that looked at something that had not happened: a key that was not down, a variable that nothing had changed
-  why: 0.3,                      // from what a statement did, or how a test came out, to why it ran at all
+  why: 0.3,                      // from what a statement did to why it ran at all
+  whyTested: 2,                  // the same for a test: what it looked at says more
   call: 0.2,                     // it ran because this call was made
   test: 1.5,                     // it ran because this test came out as it did
   outer: 0.3,                    // more for every test further out
-  tick: 3,                       // it runs once in every tick
+  tick: 3,                       // it runs in every tick
   after: 1,                      // it had to wait until a loop before it came to its end
   table: 14,                     // to end with constant data
   constant: 2,                   // to end with a number that stands in the statement, as in paint(3, WHITE)
@@ -78,6 +79,7 @@ class Causes {
     this.program = this.graph.program;
     this.presses = presses(history);
     this.links = new Map();                      // name of a node -> its links
+    this.ticks = new Map();                      // see doneBefore()
   }
 
   /** The causes of a node: [{ role, cost, node, use }]. use: what graph.reads says, for a
@@ -100,7 +102,7 @@ class Causes {
         const instance = graph.instanceOf(node.id);
         return [...this.uses(instance, [node]), this.ran(instance)];
       }
-      case "test": return [...this.uses(node.instance, graph.tests(node.instance)), this.ran(node.instance)];
+      case "test": return [...this.uses(node.instance, graph.tests(node.instance)), { ...this.ran(node.instance), cost: COST.whyTested }];
       case "run": return this.reasonsToRun(node.instance);
       default: throw new Error(`a ${node.kind} has no causes`);
     }
@@ -202,8 +204,42 @@ class Causes {
     const call = graph.callOf(instance);
     if (call !== null && guards.length === 0) links.push({ role: "call", cost: COST.call, node: { kind: "run", instance: graph.instanceOf(call) } });
     links.push(...this.waited(instance, call, guards));
+    if (tests.length > 0 || call !== null) links.push(...this.again(instance));
     if (links.length === 0) links.push({ role: "start", cost: COST.start, node: { kind: "program", id: instance } });
     return links;
+  }
+
+  /** If the statement has run in the tick before, too, it is something that goes on all the
+   *  time, and only the clock says why it was done just now. This leads past the tests and
+   *  calls on the way. isGuarded: are there any tests? */
+  again(instance) {
+    const { graph, program } = this, sleep = graph.sleepBefore(instance);
+    if (sleep === null || !this.doneBefore(sleep).has(graph.statement(instance))) return [];
+    const isGuarded = [...this.testsAround(instance)].some(test => program.statements[graph.statement(test)].kind !== "for");
+    return [{ role: "tick", cost: COST.tick, isGuarded, node: { kind: "clock", id: sleep } }];
+  }
+
+  /** The statements that ran in the tick that ended with a sleep. */
+  doneBefore(sleep) {
+    const { graph, ticks } = this;
+    if (!ticks.has(sleep)) {
+      const done = new Set(), before = graph.sleepBefore(sleep) ?? -1;
+      for (let id = graph.previous(sleep); id !== null && id > before; id = graph.previous(id)) done.add(graph.statement(id));
+      ticks.set(sleep, done);
+    }
+    return ticks.get(sleep);
+  }
+
+  /** The tests that decided that a statement ran: those of its function, of the one that
+   *  called this, and so on. */
+  testsAround(instance) {
+    const { graph } = this, tests = new Set();
+    for (let at = instance; at !== null;) {
+      for (const branch of graph.openBranches(at)) tests.add(graph.instanceOf(branch));
+      const call = graph.callOf(at);
+      at = call === null ? null : graph.instanceOf(call);
+    }
+    return tests;
   }
 
   /** If the program has slept since the function was called, a statement also had to wait

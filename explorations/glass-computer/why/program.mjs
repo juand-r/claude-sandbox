@@ -250,13 +250,17 @@ class Program {
     return this.byName.has(name) || name === "KEYS" || name === "TIME" || name === "TONE";
   }
 
+  isTableAt(address) {
+    return address >= TABLE_BASE && address < TABLE_BASE + TABLE_BYTES;
+  }
+
   /** What lies at a memory address: { name, index, symbol }, or null for the stack. index is
    *  null for a single variable. */
   memoryAt(address) {
     if (address === KEYS) return { name: "KEYS", index: null, symbol: null };
     if (address === TIME) return { name: "TIME", index: null, symbol: null };
     if (address === TONE) return { name: "TONE", index: null, symbol: null };
-    const inTable = address >= TABLE_BASE && address < TABLE_BASE + TABLE_BYTES;
+    const inTable = this.isTableAt(address);
     const symbol = inTable
       ? this.tables.find(t => address >= t.addr && address < t.addr + t.elem * t.count)
       : this.atWord[(address - RAM_BASE) >>> 2];

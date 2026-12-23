@@ -22,7 +22,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path += [os.path.join(HERE, "..", "hw"), os.path.join(HERE, "..", "layout")]      # last: layout has a check.py too
 from cells import CELLS  # noqa: E402
-from floorplan import BUILD, PITCH, load  # noqa: E402
+from floorplan import BUILD, PITCH, load, write  # noqa: E402
 from rules import METAL_SPACE, WIDE, WIDE_SPACE, WIRE  # noqa: E402
 from supply import supply  # noqa: E402
 
@@ -356,8 +356,7 @@ if __name__ == "__main__":
         with open(os.path.join(a.build, n + ".json")) as f:
             data[n] = json.load(f)
     routes, code = route(*load(a.build), data["floorplan"], data["placement"], a.build)
-    with open(os.path.join(a.build, "routes.json"), "w") as f:
-        json.dump(routes, f)
+    write(a.build, "routes", routes)
     s = routes["stats"]
     print("wire length", s["length"], "total", sum(s["length"].values()), "vias", s["vias"])
     for net, layer, x, y in s["shared"]:

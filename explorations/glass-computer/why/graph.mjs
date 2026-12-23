@@ -625,7 +625,8 @@ export class Graph {
    *  Returns a list of uses:
    *    { role, reader, from, mask, sure, isPart, factor, value, name, index, address, symbol }
    *  role    "value", "place" (it helped to find the address of the store), "test", or
-   *          "index" (it helped to find the element that was read)
+   *          "index" (it helped to find the element of an array that was read; tables never
+   *          change, so there the index is all that matters and counts like a value)
    *  reader  id of the instruction that read it
    *  from    id of the instruction that wrote it last, or a negative number as in byteSource
    *  mask    the bits that matter
@@ -714,7 +715,7 @@ export class Graph {
     const truth = (which, m) => { if (mask & 1) register(compares, which, m, sure & 1 ? m : 0, null); };
     if (isStore) return second(mask, sure, factor);           // a value that was laid down on the stack for a while
     if (isLoad) {
-      register({ ...d, role: "index", name: undefined, isPart: false }, 1, ALL, ALL, null);
+      register({ ...d, role: this.program.isTableAt(this.address(id)) ? role : "index", name: undefined, isPart: false }, 1, ALL, ALL, null);
       return this.followLoad(d, size, name === "lb" || name === "lh", { ask, use, isInside });
     }
     switch (name) {

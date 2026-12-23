@@ -10,7 +10,8 @@ tile of every array, turned and left out as the page does it. Then
 - every rectangle with a net must lie on that net, as extracted from the drawing,
 - the page must have exactly the transistors of build/extracted.tnet: same place, same type,
   same net at the gate, the ones in the memory blocks included,
-- the numbers that lead from the nets of the page to those of the simulator must be right.
+- the numbers that lead from the nets of the page to those of the simulator must be right,
+- the page must have every gate of the netlist where placement.json puts it.
 """
 import argparse
 import json
@@ -97,6 +98,13 @@ class Page:
             if at != number.get(name, -1):
                 self.wrong.append(f"net {name} of the page leads to number {at} of the simulator instead of {number.get(name)}")
         blocks = {m["name"]: m for m in netlist["macros"]}
+        # Some wires of the memory blocks belong to a line inside the block. The page has no number for
+        # such a net, but the file has its name.
+        self.inner = {}                                          # (layer, box) -> net
+        for m in page["macros"]:
+            for layer, x0, y0, x1, y1, node in m["rects"]:
+                if node not in (None, "gnd", "vdd") and node not in blocks[m["name"]]["pins"]:
+                    self.inner[layer, m["x"] + x0, m["y"] + y0, m["x"] + x1, m["y"] + y1] = number.get(f"{m['name']}.{node}", NOTHING)
         for a in page["arrays"]:
             self.add_array(a, page["templates"][a["template"]], blocks[a["block"]], netlist["nets"], image, number)
 
@@ -136,7 +144,8 @@ def check(folder, program, page=None):
     parts = load(folder, program)
     names, arrays = flatten.read(os.path.join(folder, "extracted.tnet"))
     number = {n: i for i, n in enumerate(names)}
-    page = Page(page or page_shapes(folder), parts["netlist"], parts["image"], number)
+    raw = page or page_shapes(folder)
+    page = Page(raw, parts["netlist"], parts["image"], number)
     boxes, _ = read_boxes(os.path.join(folder, FILE))
     shown = {layer: np.concatenate(b).astype(np.int32) for layer, b in page.boxes.items()}
     wrong, size = list(page.wrong), sheet_size({k: np.concatenate([boxes[k], shown[k]]) for k in boxes})
@@ -158,12 +167,14 @@ def check(folder, program, page=None):
     with_net = 0
     for layer, seen in drawn.seen.items():
         there, wanted = own[seen], np.concatenate(page.nets[layer])
+        for k in np.flatnonzero(wanted == NOTHING).tolist() if layer != "nwell" else []:
+            place = (layer, *shown[layer][k].tolist())
+            wanted[k] = page.inner.get(place, NOTHING)
+            if wanted[k] == NOTHING and layer not in SILENT and place not in letters:
+                wrong.append(f"{place} has no net on the page")
         with_net += int((wanted != NOTHING).sum())
-        for k in np.flatnonzero((there != wanted) & (wanted != NOTHING))[:5].tolist():
+        for k in np.flatnonzero((there != wanted) & (wanted != NOTHING)).tolist():
             wrong.append(f"{layer} {shown[layer][k].tolist()} is {names[wanted[k]]} on the page, but {names[there[k]] if there[k] >= 0 else 'nothing'} in the drawing")
-        if layer not in SILENT:
-            nameless = [tuple(b) for b in shown[layer][wanted == NOTHING].tolist()]
-            wrong += [f"{layer} {b} has no net on the page" for b in nameless if (layer, *b) not in letters][:5]
 
     # The transistors.
     on_page = np.concatenate([np.column_stack(g) for g in page.gates])
@@ -171,9 +182,10 @@ def check(folder, program, page=None):
     on_page, in_drawing = ({tuple(t) for t in a.tolist()} for a in (on_page, in_drawing))
     assert len(in_drawing) == len(drawn.type), "two transistors in one place"
     for text, some in (("only on the page", on_page - in_drawing), ("only in the drawing", in_drawing - on_page)):
-        wrong += [f"transistor {text}: {'np'[t[4]]} at {t[:4]} with gate {names[t[5]]}" for t in sorted(some)[:5]]
-        if len(some) > 5:
-            wrong.append(f"{len(some)} transistors in all are {text}")
+        wrong += [f"transistor {text}: {'np'[t[4]]} at {t[:4]} with gate {names[t[5]]}" for t in sorted(some)]
+    placed = sorted([name, kind, *parts["placement"]["cells"][name]] for name, kind, *_ in parts["netlist"]["cells"])
+    if sorted(raw["cells"]) != placed:
+        wrong.append("the list of gates on the page is not that of the placement")
     count = sum(map(len, shown.values()))
     return wrong, (f"{count} rectangles on the page, {with_net} of them with a net, and {len(on_page)} transistors, "
                    f"compared with {sum(map(len, boxes.values()))} rectangles and {len(in_drawing)} transistors of the drawing")
@@ -199,6 +211,6 @@ if __name__ == "__main__":
     p.add_argument("--build", default=os.path.join(ROOT, "build"))
     a = p.parse_args()
     wrong, numbers = check(a.build, a.program)
-    print("\n".join(wrong) if wrong else "The page shows the checked drawing.")
+    print("\n".join(wrong[:40]) + f"\n{len(wrong)} things are wrong" if wrong else "The page shows the checked drawing.")
     print(numbers)
     sys.exit(1 if wrong else 0)

@@ -97,6 +97,14 @@ def load(build=BUILD):
     return netlist, abstract
 
 
+def write(build, name, data):
+    """Write build/NAME.json in one step, because others may be reading it."""
+    path = os.path.join(build, name + ".json")
+    with open(path + ".new", "w") as f:
+        json.dump(data, f)
+    os.replace(path + ".new", path)
+
+
 def in_bit_row(unit, bit):
     return bit >= 0 and unit not in ACROSS
 
@@ -298,8 +306,7 @@ if __name__ == "__main__":
     ap.add_argument("--build", default=BUILD)
     a = ap.parse_args()
     fp = make(*load(a.build))
-    with open(os.path.join(a.build, "floorplan.json"), "w") as f:
-        json.dump(fp, f)
+    write(a.build, "floorplan", fp)
     rows_in = collections.Counter(name for r in fp["rows"] for _, _, name in r["areas"])
     print(f"die {fp['die'][0]} x {fp['die'][1]}, {len(fp['rows'])} rows, rows with an area: {dict(rows_in)}")
     for b in fp["blocks"]:
