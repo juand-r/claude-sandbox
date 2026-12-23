@@ -67,7 +67,7 @@ const NEAR = [[0, 0], [0.1, 0], [-0.1, 0], [0, 0.1], [0, -0.1]];      // the edg
 export function camera(g, dt = 1 / 60) { g.cam.yaw += g.input.look[0]; g.cam.yaw += wrap(g.player.heading - g.cam.yaw) * (1 - Math.exp(-2.4 * dt)); }
 
 export function run(g, player, seconds) {
-  const w = new Watch(g); g.play(seconds, player, (p) => { camera(g); w.frame(p); });
+  const w = new Watch(g); g.play(seconds, player, (p) => { if (!g.chase) camera(g); w.frame(p); });
   return w;
 }
 
