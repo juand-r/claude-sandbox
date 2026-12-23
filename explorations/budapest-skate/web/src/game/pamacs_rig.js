@@ -15,6 +15,8 @@ export const SIZE = {
   shoulder: [0.122, 0.055, 0], upper: 0.15, fore: 0.175, neck: [0, 0.10, -0.01], skull: 0.095, tail: 0.062,
 };
 
+const LOWEST = 0.24, SOFT = 0.05;                                  // the pelvis above the wheels in the deepest crouch, metres; where the knees begin to resist
+
 const NAMES = ['pelvis', 'chest', 'neck', 'head', 'jaw', 'eye', 'eye', 'lid', 'lid', 'ear', 'ear', 'upper', 'upper', 'fore', 'fore', 'thigh', 'thigh', 'shin', 'shin', 'skate', 'skate',
   ...Array(8).fill('wheel'), ...Array(5).fill('tail')];
 export const BONE = {}; NAMES.forEach((n, i) => { BONE[n] ??= i; });                 // of a pair the left one; the right one follows
@@ -75,7 +77,7 @@ export class Rig {
     this.T = new Float64Array(COUNT); this.X = new Float64Array(COUNT); this.O = new Float64Array(COUNT); this.W = new Float64Array(COUNT); this.V = new Float64Array(COUNT);     // target, pose shown, what is left of a change, its speed, speed of the pose
     this.S = new Float64Array(12); this.R = new Float64Array(12);  // the surface under the skates; the body as a whole
     this.bones = new Float64Array(BONES * 12);
-    this.s = { state: 'ride', t: 0, time: 0, speed: 0, speed0: 0, strength: 0, phase: 0, lean: 0, crouch: 0, brake: 0, slip: 0, glide: 0, wobble: 0, lead: 0, side: 1, wallSide: 1, spinRate: 0, flipRate: 0, air: { rise: 0, tuck: 0, open: 1 },
+    this.s = { state: 'ride', t: 0, time: 0, speed: 0, speed0: 0, strength: 0, phase: 0, lean: 0, crouch: 0, brake: 0, slip: 0, glide: 0, wobble: 0, over: 0, fell: 9, toEdge: false, lead: 0, side: 1, wallSide: 1, spinRate: 0, flipRate: 0, air: { rise: 0, tuck: 0, open: 1 },
       grab: null, stance: GRINDS.frontside, trickT: 0, grips: [null, null], act: null, actT: 0, toCamera: 0, effort: 0, joy: 0, blink: 1, look: { yaw: 0, pitch: 0, eyeX: 0, eyeY: 0 } };
     this.sway = [0, 0, 0]; this.swayV = [0, 0, 0];                 // his own weight, a little behind what the wheels do
     this.normal = [0, 1, 0]; this.up = [0, 1, 0]; this.decel = 0; this.fall = 14; this.key = ''; this.inAir = 0; this.wheels = [0, 0]; this.wheelV = [0, 0]; this.wag = [0, 0, 0, 0, 0];
@@ -90,13 +92,15 @@ export class Rig {
     this.situation(p, dt, env);
     const { T, X, O, W } = this, before = X.slice(), yawBefore = this.yaw, tumbleBefore = this.tumble;
     pose(T, s);
-    this.yaw = s.state === 'grind' ? this.railYaw : p.facing; this.tumble = p.flip ?? 0;
+    this.yaw = s.state === 'grind' ? this.railYaw : p.facing + (p.spin ?? 0); this.tumble = p.flip ?? 0;
     if (this.fresh) { O.fill(0); W.fill(0); } else {
       // A change of state, side or trick moves the target at once; the difference is kept and dies away (inertialization, Bollo 2018).
-      const jump = wrapAngle(yawBefore - this.yaw), key = [s.state, s.grab?.name, s.stance.y, s.lead, s.side, s.wallSide].join();
+      // Not so the turns that the physics makes during a flight: they are followed as they are, unless it breaks one off.
+      const flying = s.state === 'air' && s.t > 0, sudden = (d) => (Math.abs(d) < (flying ? 1.2 : 0.6) ? 0 : d), key = [s.state, s.grab?.name, s.stance.y, s.lead, s.side, s.wallSide].join();
+      const aside = wrapAngle(yawBefore - this.yaw), ahead = wrapAngle(tumbleBefore - this.tumble);
       if (key !== this.key) for (let k = 0; k < COUNT; k++) { O[k] = before[k] - T[k]; W[k] = 0.6 * this.V[k]; }
-      if (key !== this.key || Math.abs(jump) > 0.6) O[P.turn] = wrapAngle(before[P.turn] + jump - T[P.turn]);
-      if (key !== this.key) { O[P.tumble] = wrapAngle(before[P.tumble] + tumbleBefore - this.tumble - T[P.tumble]); W[P.tumble] = W[P.turn] = 0; }
+      if (key !== this.key || sudden(aside)) { O[P.turn] = wrapAngle(before[P.turn] + (flying ? sudden(aside) : aside) - T[P.turn]); W[P.turn] = 0; }
+      if (key !== this.key || sudden(ahead)) { O[P.tumble] = wrapAngle(before[P.tumble] + (flying ? sudden(ahead) : ahead) - T[P.tumble]); W[P.tumble] = 0; }
       this.key = key;
       const slow = s.state === 'ride' && this.cameFrom === 'bail' && s.t < 1 ? 0.55 : 1, feet = s.state !== 'air' && this.cameFrom === 'air' ? 1.8 : 1;
       for (let k = 0; k < COUNT; k++) settle(O, W, k, OMEGA[k] * slow * (k >= FOOT[0] ? feet : 1), ZETA[k], dt);
@@ -114,6 +118,7 @@ export class Rig {
     s.time += dt; s.t += dt;
     if (p.state !== was) { this.cameFrom = was; s.state = p.state; s.t = 0; s.speed0 = Math.max(speed, Math.hypot(...before)); if (p.state !== 'ride') s.act = null; }
     const slower = dt > 0 ? (Math.hypot(...before) - speed) / dt : 0;
+    s.fell = p.state === 'ride' && this.cameFrom === 'bail' ? s.t : 9;                                       // seconds since he is on his wheels again
     this.decel = damp(this.decel, clamp(slower, -20, 20), 9, dt);
     s.speed = speed; s.phase = ((p.stride?.phase ?? 0) % 1 + 1) % 1; s.strength = damp(s.strength, p.stride?.strength ?? 0, 7, dt); s.lean = damp(s.lean, p.lean ?? 0, 22, dt); s.crouch = damp(s.crouch, p.crouch ?? 0, 24, dt);
     const braking = p.brake ?? (p.state === 'ride' && s.strength < 0.1 && speed > 0.5 && Math.abs(s.slip) < 0.5 ? smooth(2.6, 5, this.decel) : 0);     // no field says that he brakes: seen from the loss of speed
@@ -121,34 +126,38 @@ export class Rig {
     s.slip = p.state === 'ride' && speed > 1 ? wrapAngle(Math.atan2(p.vel[0], -p.vel[2]) - p.facing) : 0;        // rolls sideways or backwards
     s.wobble = damp(s.wobble, 0, 2.6, dt); s.glide = damp(s.glide, air ? p.glide ?? 0 : 0, air ? 7 : 16, dt);
     if (Math.abs(s.lean) > 0.12) s.lead = s.lean > 0 ? 1 : 0;
-    // turns in the air, from the angles that the physics counts
-    const rate = (now, old) => (air && was === 'air' && dt > 0 ? clamp((now - old) / dt, -40, 40) : 0);
-    s.spinRate = damp(s.spinRate, rate(p.spin ?? 0, this.spinWas ?? 0), 16, dt); s.flipRate = damp(s.flipRate, rate(p.flip ?? 0, this.flipWas ?? 0), 16, dt);
-    this.spinWas = p.spin ?? 0; this.flipWas = p.flip ?? 0;
+    // turns in the air; the physics takes whole turns out of its angles when a trick is finished, so only the way since the last frame counts
+    const spun = p.facing + (p.spin ?? 0), flip = p.flip ?? 0, rate = (now, old) => (air && was === 'air' && dt > 0 ? clamp(wrapAngle(now - old) / dt, -40, 40) : 0);
+    s.spinRate = damp(s.spinRate, rate(spun, this.spunWas ?? spun), 16, dt); s.flipRate = damp(s.flipRate, rate(flip, this.flipWas ?? flip), 16, dt);
+    this.spunWas = spun; this.flipWas = flip;
+    s.over = air || p.state === 'bail' ? 1 : smooth(0.12, 0.8, Math.abs(wrapAngle(flip)));                    // on the ground: a roll over the shoulder after a hard landing
     if (air) {
       if (was === 'air' && dt > 0) this.fall = damp(this.fall, clamp((before[1] - p.vel[1]) / dt, 6, 30), 5, dt);           // gravity of this game
       const vy = p.vel[1], left = (vy + Math.sqrt(Math.max(0, vy * vy + 2 * this.fall * Math.max(0, p.height ?? 1)))) / this.fall;                // seconds until he touches down
-      s.air.rise = 1 - smooth(0.06, 0.26, s.t); s.air.open = smooth(0.40, 0.10, left) * smooth(0.05, 0.2, s.t); s.air.tuck = smooth(0.08, 0.3, s.t) * (1 - s.air.open);
+      s.air.rise = 1 - smooth(0.06, 0.26, s.t); s.air.open = damp(was === 'air' ? s.air.open : 0, smooth(0.44, 0.14, left) * smooth(0.05, 0.2, s.t), 20, dt); s.air.tuck = smooth(0.08, 0.3, s.t) * (1 - s.air.open);
     }
     const trick = p.trick ?? null, name = trick ? trick.group + ':' + trick.name : '';
     if (name !== this.trickName) {
       this.trickName = name; if (trick) this.turns++;
-      s.side = trick?.side ?? (hash(this.turns, 7) & 1);           // the hand that grabs: changes from trick to trick unless the physics decides
+      s.side = trick?.side === undefined ? hash(this.turns, 7) & 1 : +(trick.side > 0);        // the hand that grabs: changes from trick to trick unless the physics decides
       if (trick?.group === 'grab') this.lastGrab = choose(GRABS, trick.name, 'grab');
     }
     s.trickT = trick?.t ?? 0; s.grab = trick?.group === 'grab' ? this.lastGrab : null;
-    if (p.state === 'grind') {
-      if (!p.grind) throw new Error('Pamacs: state is "grind" but g.player.grind is empty');
-      const a = p.grind.along, d = a[0] * p.vel[0] + a[2] * p.vel[2] < 0 ? -1 : 1; this.railYaw = Math.atan2(a[0] * d, -a[2] * d);
-      if (was !== 'grind' || this.kind !== p.grind.kind) {
-        this.kind = p.grind.kind; s.stance = choose(GRINDS, this.kind, 'grind');
-        const off = Math.sin(p.facing - this.railYaw); s.side = Math.abs(off) > 0.25 ? +(off > 0) : +(s.lead === 0); if (s.stance.other) s.side = 1 - s.side;
+    s.toEdge = air && trick?.group === 'grind';                    // on his way to an edge he turns into the stance before he touches it
+    if (p.state === 'grind' || s.toEdge) {
+      if (p.state === 'grind') {
+        if (!p.grind) throw new Error('Pamacs: state is "grind" but g.player.grind is empty');
+        const a = p.grind.along, d = a[0] * p.vel[0] + a[2] * p.vel[2] < 0 ? -1 : 1; this.railYaw = Math.atan2(a[0] * d, -a[2] * d);
       }
+      const kind = p.grind?.kind ?? trick.name; if (this.kind !== kind) { this.kind = kind; s.stance = choose(GRINDS, kind, 'grind'); }
+      if (trick?.side !== undefined) s.side = s.stance.other ? +(trick.side < 0) : +(trick.side > 0);
+      else if (was !== p.state) { const off = p.state === 'grind' ? Math.sin(p.facing - this.railYaw) : 0; s.side = Math.abs(off) > 0.25 ? +(off > 0) : +(s.lead === 0); if (s.stance.other) s.side = 1 - s.side; }
     }
-    if (p.state === 'wall') { const right = [Math.cos(p.facing), 0, Math.sin(p.facing)]; s.wallSide = right[0] * p.up[0] + right[2] * p.up[2] > 0 ? 0 : 1; }          // the foot nearer to the wall goes above the other
+    const onWall = !!this.wallN; this.wallN = this.wallNormal(p); this.wallFirst = !!this.wallN && !onWall;
+    if (this.wallFirst) { const n = this.wallN, out = Math.cos(p.facing) * n[0] + Math.sin(p.facing) * n[2]; s.wallSide = out > 0 ? 0 : 1; }              // the foot nearer to the wall goes above the other
     if (p.state === 'manual' && was !== 'manual') s.side = s.lead ? 0 : 1;
     // breath, mood, eyes
-    s.effort = damp(s.effort, clamp(s.strength * 0.9 + (speed > 12 ? 0.3 : 0), 0, 1), s.strength > s.effort ? 0.6 : 0.16, dt);
+    const works = clamp(s.strength * 0.9 + (speed > 12 ? 0.3 : 0) + 0.6 * (1 - (p.breath ?? 1)), 0, 1); s.effort = damp(s.effort, works, works > s.effort ? 0.6 : 0.16, dt);
     s.joy = damp(s.joy, air || trick ? 1 : speed > 3 ? 0.35 : 0.15, air ? 5 : 0.6, dt);
     const b = s.time % 3.7; s.blink = b < 0.13 ? Math.abs(b / 0.065 - 1) : 1;
     this.idle(p, dt, env, speed);
@@ -182,32 +191,31 @@ export class Rig {
     if (s.state === 'bail') return;
     const [x, y, z] = sway, press = Math.min(0, y);
     X[P.x] += 0.35 * x; X[P.y] += y; X[P.z] += 0.35 * z; X[P.roll] += 0.6 * x; X[P.pitch] -= 0.8 * z + 0.5 * press; X[P.cPitch] -= 0.9 * z + 1.5 * press; X[P.hPitch] -= 0.5 * press;
+    if (s.state !== 'air') X[P.y] = X[P.y] > LOWEST + SOFT ? X[P.y] : LOWEST + SOFT * Math.exp((X[P.y] - LOWEST - SOFT) / SOFT);       // his knees do not fold flat
     for (const i of SIDES) { X[HAND[i]] -= 0.22 * press; X[HAND[i] + 1] += 0.9 * clamp(y, -0.14, 0.05) - 0.3 * Math.abs(z); X[HAND[i] + 2] += 0.6 * z; X[FOOT[i] + 6] -= 1.2 * press; }
   }
 
   // ---- from the pose to the bones ----
   solve(p, dt, env) {
     const { X, S, R, bones: B, s } = this, I = (n) => BONE[n] * 12, air = s.state === 'air' || s.state === 'bail';
-    // the surface: on a wall its normal is the level part of the up vector
-    const wall = s.state === 'wall', h = Math.hypot(p.up[0], p.up[2]) || 1, n = wall ? [p.up[0] / h, 0, p.up[2] / h] : p.up;
+    const n = this.wallN ?? p.up, wall = !!this.wallN;
     if (this.fresh) { this.normal = [...n]; this.up = [...p.up]; this.onWall = wall ? 1 : 0; this.side = [Math.cos(this.yaw), 0, Math.sin(this.yaw)]; }
     for (let k = 0; k < 3; k++) { this.normal[k] = damp(this.normal[k], n[k], 20, dt); this.up[k] = damp(this.up[k], p.up[k], 20, dt); }
     this.inAir = damp(this.inAir, air ? 1 : 0, 22, dt); this.onWall = damp(this.onWall, wall ? 1 : 0, 20, dt);
     // he looks along his yaw; on a wall along his way, which may lead straight up
     const yaw = this.yaw + X[P.turn], f = [Math.sin(yaw), 0, -Math.cos(yaw)];
-    if (wall && Math.hypot(...p.vel) > 0.5) { const away = p.vel[0] * n[0] + p.vel[2] * n[2]; this.way = [p.vel[0] - away * n[0], p.vel[1], p.vel[2] - away * n[2]]; const l = Math.hypot(...this.way) || 1; this.way = this.way.map((q) => q / l); }
+    if (wall) this.alongWall(p, n, f, dt);
     if (this.onWall > 0.001 && this.way) for (let k = 0; k < 3; k++) f[k] = lerp(f[k], this.way[k], this.onWall);
     const u = this.up, straight = wall || air ? 0 : 0.4;       // on a slope he keeps his weight above the skates
     const top = new Float64Array(12); stand(top, [u[0] * (1 - straight), u[1] * (1 - straight) + straight, u[2] * (1 - straight)], f, this.side);
     child(R, 0, top, 0, 0, 0, 0, 0, 0, s.lean);
-    const roll = this.tumble + X[P.tumble], tumbling = Math.abs(roll) > 1e-3;
-    if (tumbling) {                                                // about his middle, not about his feet
-      const c = point(R, 0, X[P.x], X[P.y] + 0.07, X[P.z], [0, 0, 0]); child(R, 0, R, 0, 0, 0, 0, roll);
-      const d = point(R, 0, X[P.x], X[P.y] + 0.07, X[P.z], [0, 0, 0]); for (let k = 0; k < 3; k++) R[9 + k] += c[k] - d[k];
-    }
-    if (tumbling && air) S.set(R);
-    else { const a = this.inAir, g = this.normal; stand(top, [lerp(g[0], u[0], a), lerp(g[1], u[1], a), lerp(g[2], u[2], a)], f, this.side); child(S, 0, top, 0, 0, 0, 0, 0, 0, s.lean * a); }
-    this.side = [S[0], S[1], S[2]];
+    const roll = wrapAngle(this.tumble + X[P.tumble]), a = this.inAir, g = this.normal;
+    const over = (F, angle) => {                                   // turns a frame about his middle, not about his feet
+      const c = point(F, 0, X[P.x], X[P.y] + 0.07, X[P.z], [0, 0, 0]); child(F, 0, F, 0, 0, 0, 0, angle);
+      const d = point(F, 0, X[P.x], X[P.y] + 0.07, X[P.z], [0, 0, 0]); for (let k = 0; k < 3; k++) F[9 + k] += c[k] - d[k];
+    };
+    stand(top, [lerp(g[0], u[0], a), lerp(g[1], u[1], a), lerp(g[2], u[2], a)], f, this.side); child(S, 0, top, 0, 0, 0, 0, 0, 0, s.lean * a); this.side = [S[0], S[1], S[2]];
+    if (Math.abs(roll) > 1e-3) { over(R, roll); if (s.over > 0) over(S, roll * s.over); }               // the skates go round with him, unless he only stoops on his wheels
 
     // feet first, then the pelvis so low that both skates can stay where they are
     const hip = [[0, 0, 0], [0, 0, 0]], ankle = [[0, 0, 0], [0, 0, 0]], q = [0, 0, 0], pelvis = I('pelvis');
@@ -246,6 +254,24 @@ export class Rig {
       this.turnWheels(p, i, k, dt);
     }
     this.upperBody(B, I, X, s);
+  }
+
+  // The direction away from the wall that he rides on: the level part of the up vector.  The physics turns that vector softly from the ground
+  // to the wall, so at first only its change tells the direction.  null: not on a wall, or it has not begun to turn yet.
+  wallNormal(p) {
+    if (p.state !== 'wall') { this.upBefore = [...p.up]; return null; }
+    const up = p.up, b = this.upBefore ?? [0, 1, 0], x = up[0] - b[0], z = up[2] - b[2], rest = 1 - smooth(0, 0.6, Math.hypot(x, z)), n = [up[0] - b[0] * rest, 0, up[2] - b[2] * rest];
+    if (Math.hypot(n[0], n[2]) < 1e-5) return this.wallN ?? null;
+    unit(n, 0); return n;
+  }
+
+  // On a wall he looks along his way, which may lead straight up.  The wall is taken as a ramp: who looked straight at it looks up when he is
+  // on it.  At the highest point his way turns round at once; he needs a moment for that.
+  alongWall(p, n, f, dt) {
+    const v = p.vel, side = -n[2] * v[0] + n[0] * v[2], to = Math.atan2(side, v[1]);                       // angles from straight up towards (-nz, 0, nx)
+    if (this.fresh || this.wallFirst) this.wayA = Math.atan2(-n[2] * f[0] + n[0] * f[2], -n[0] * f[0] - n[2] * f[2]);
+    if (Math.hypot(side, v[1]) > 0.5) this.wayA += wrapAngle(to - this.wayA + 1e-3) * (1 - Math.exp(-14 * dt));
+    this.way = [-n[2] * Math.sin(this.wayA), Math.cos(this.wayA), n[0] * Math.sin(this.wayA)];
   }
 
   // The direction in which a skate really moves over the ground: its wheels cannot slip sideways.

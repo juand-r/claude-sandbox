@@ -40,7 +40,7 @@ export class Pamacs {
     this.aside = new Float64Array(list.length);
     const { g } = this;
     g.on('trick', () => { this.paint = Math.min(1, this.paint + 0.22); }); g.on('comboEnd', () => { this.spent = true; }); g.on('comboLost', () => { this.spent = true; }); g.on('bail', () => { this.spent = true; });
-    g.on('land', ({ clean = 1 }) => { this.rig.s.wobble = clamp(1.2 - 2 * clean, 0, 1); }); g.on('splash', () => { this.soaked = 1; });
+    g.on('land', ({ clean = 1 }) => { this.rig.s.wobble = Math.max(this.rig.s.wobble, clamp(1.2 - 2 * clean, 0, 1)); }); g.on('splash', () => { this.soaked = 1; });
   }
 
   // Does something once while he stands: 'shake' 'look' 'stretch' 'wave'

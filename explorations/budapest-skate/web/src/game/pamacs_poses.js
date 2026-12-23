@@ -128,6 +128,18 @@ function ride(T, s) {
   over(T, s, s.crouch, crouch);
   if (s.wobble > 0.01) wobble(T, s);
   if (s.act) ACTS[s.act](T, s, s.actT);
+  if (s.fell < RISE) {                                             // up again after a fall, already rolling: first on one knee, then he shakes his head clear
+    over(T, s, smooth(RISE, 0.38 * RISE, s.fell), kneel); const u = s.fell / RISE, w = Math.sin(Math.PI * u);
+    T[P.hYaw] += 26 * DEG * w * wave(4.6 * s.fell); T[P.eyes] *= 1 - smooth(0.3, 0.8, w);
+  }
+  over(T, s, s.over, shoulder);
+}
+const RISE = 0.85;                                                 // seconds he needs to get up
+
+function shoulder(T, s) {                                          // rolls over the shoulder: a ball that touches the ground all the time
+  body(T, 0, 0.215, 0, 30, 0, 14); chest(T, 46, -14, 8); head(T, 52, -10, 10);
+  for (const i of SIDES) { hand(T, i, -0.01, -0.20, -0.175, 24); foot(T, i, 0.07, 0.115, -0.115, 0, 6, 0, 16); }
+  face(T, 0.2, 0, 0.35);
 }
 
 // Things he does while he waits.
@@ -228,10 +240,12 @@ function air(T, s) {
   over(T, s, Math.min(1, smooth(1.5, 5, Math.abs(s.flipRate)) * (0.35 + 0.65 * free)), flip);
   over(T, s, s.glide, glide);
   if (s.grab) over(T, s, smooth(0, 0.14, s.trickT) * smooth(1, 0.55, s.air.open), grab, s.grab);
+  if (s.toEdge) { over(T, s, smooth(0, 0.8, s.air.open), grind); s.grips[0] = s.grips[1] = null; for (const i of SIDES) T[FOOT[i] + 7] = 0; }
 }
 
 // ---- on an edge ------------------------------------------------------------------------------------------------------
 // Stances in the frame of the rail.  turn: body away from the direction of travel; y: hip above the edge; back: hip behind the middle.
+// other: he turns to the other side, away from the one that g.player.trick.side says.
 // Each foot: along the rail, angle to the direction of travel, tilt (top of the boot to the back), and what lies on the edge:
 // the groove between the middle wheels or the outside of the sole.  A number instead: that foot is in the air at this height.
 const GROOVE = -0.046, SOLE = -0.088;
@@ -241,7 +255,7 @@ export const GRINDS = {
   soul:      { turn: 52, y: 0.355, back: 0.055, lead: [0.175, 78, 0, GROOVE], trail: [-0.145, 14, -10, SOLE] },
   acid:      { turn: 14, y: 0.365, back: 0.045, lead: [0.150, -72, 0, GROOVE], trail: [-0.145, 16, -10, SOLE] },
   royale:    { turn: 86, y: 0.315, back: 0.095, lead: [0.225, 90, 16, GROOVE], trail: [-0.125, 94, 34, GROOVE] },
-  farv:      { turn: 86, y: 0.330, back: -0.085, lead: [0.125, 90, -32, GROOVE], trail: [-0.225, 86, -16, GROOVE] },
+  farv:      { turn: 86, y: 0.330, back: -0.085, lead: [0.125, 90, -32, GROOVE], trail: [-0.225, 86, -16, GROOVE], other: true },
   backslide: { turn: 82, y: 0.300, back: 0.085, lead: [0.300, 60, 0, 0.215], trail: [-0.055, 92, 32, GROOVE], hold: true },
   makio:     { turn: 26, y: 0.335, back: 0.020, lead: [0.285, 20, 0, 0.225], trail: [-0.010, 12, -10, SOLE], hold: true },
   mizou:     { turn: 58, y: 0.360, back: -0.035, lead: [0.155, 12, -8, SOLE], trail: [-0.165, 96, 0, GROOVE] },
@@ -278,7 +292,9 @@ function manual(T, s) {                                            // balances o
 }
 
 // ---- falling ---------------------------------------------------------------------------------------------------------
-export const BAIL = { trip: 0.16, rolled: 1.05, sat: 1.75, up: 2.45 };            // seconds after the fall began; at `up` he stands again
+// The physics gives him back to the player one second after the fall began, or when he has come down.  Until then he goes head over heels and
+// sits up; how he gets on his wheels again belongs to rolling (ride).
+export const BAIL = { trip: 0.12, rolled: 0.86 };                  // seconds: he has lost his feet; the last turn is over
 function ball(T, s) {
   const f = (a) => wave(3.1 * s.t + a), k = 1 - smooth(0.2, 1, s.t);
   body(T, 0, 0.275, 0, 20 + 8 * f(0)); chest(T, 34 + 8 * f(0.3), 14 * f(0.1), 10 * f(0.5)); head(T, 30 + 14 * f(0.6), 24 * f(0.2), 16 * f(0.9));
@@ -286,7 +302,7 @@ function ball(T, s) {
   face(T, 1, 0.9 * k + 0.3, 1.2, 0.6);
 }
 function sit(T, s) {                                               // on his seat, legs apart, the head goes round
-  const a = 1.6 * (s.t - BAIL.rolled), k = smooth(BAIL.sat, BAIL.rolled + 0.3, s.t);
+  const a = 1.6 * (s.t - BAIL.rolled), k = smooth(BAIL.rolled + 3, BAIL.rolled + 1.5, s.t);
   body(T, 0, 0.118, 0.10, -10); chest(T, 14, 0, 7 * wave(a) * k); head(T, 8 + 12 * Math.cos(TAU * a) * k, 0, 15 * wave(a) * k);
   for (const i of SIDES) { hand(T, i, 0.13, -0.245, 0.075, 8); foot(T, i, 0.165, 0.035, -0.225, 14, -76, 0, 14); }
   face(T, 0.5, 1, 0.55, 0.3);
@@ -298,12 +314,9 @@ function kneel(T, s) {                                             // one skate 
 }
 function bail(T, s) {
   const t = s.t, turns = s.speed0 > 7 ? 2 : 1, k = clamp((t - BAIL.trip * 0.5) / (BAIL.rolled - BAIL.trip * 0.5), 0, 1);
-  if (t < BAIL.rolled + 0.7) { fly(T, s); over(T, s, smooth(0, BAIL.trip, t), ball); }
-  over(T, s, smooth(BAIL.rolled - 0.12, BAIL.rolled + 0.16, t), sit);
-  over(T, s, smooth(BAIL.sat - 0.05, BAIL.sat + 0.28, t), kneel);
-  over(T, s, smooth(BAIL.sat + 0.33, BAIL.up, t), stand);
+  if (t < BAIL.rolled + 0.3) { fly(T, s); over(T, s, smooth(0, BAIL.trip, t), ball); }
+  over(T, s, smooth(BAIL.rolled - 0.14, BAIL.rolled + 0.10, t), sit);
   T[P.tumble] = k < 1 ? TAU * turns * (1 - (1 - k) ** 1.7) : 0;    // whole turns, so that the end is the same as no turn
-  const shake = t - BAIL.sat - 0.1; if (shake > 0 && shake < 0.7) { const w = Math.sin(Math.PI * shake / 0.7); T[P.hYaw] += 30 * DEG * w * wave(5.4 * shake); T[P.eyes] = lerp(T[P.eyes], 0, w); }
 }
 
 const STATES = { ride, air, grind, wall, manual, bail };

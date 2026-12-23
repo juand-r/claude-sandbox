@@ -4,7 +4,7 @@
 //   game.pamacs.demo('stride', 0, { play: true })      goes on by itself
 // Options: view ('game' 'behind' 'side' 'front' 'face' 'left' ...), at [x, z], heading in degrees, play, speed.
 import { DEG, clamp, smooth } from '../core/math.js';
-import { GRABS, GRINDS, ACTS, BAIL } from './pamacs_poses.js';
+import { GRABS, GRINDS, ACTS } from './pamacs_poses.js';
 
 const TAU = 2 * Math.PI, G = 13;                                   // gravity of the demo, m/s2: games fall faster than the world
 const WARM = 1.6, FRAME = 1 / 60;                                  // seconds of skating before the moment asked for, so that the cords swing
@@ -19,7 +19,7 @@ const jump = (f = () => ({}), v0 = 6.6, speed = 7) => (t) => {
   return { speed, y: j?.y ?? 0, vy: j?.vy ?? 0, state: j ? 'air' : 'ride', airTime: j ? t : 0, height: j?.y ?? 0, crouch: j ? 0 : wind + 0.55 * smooth(0, 0.05, t - T) * smooth(0.5, 0.1, t - T), ...(j ? f(t, T) : {}) };
 };
 const grab = (name) => jump((t, T) => ({ trick: t > 0.12 && t < T - 0.2 ? { name, group: 'grab', t: t - 0.12, side: 1 } : null }), 7.2);
-const grind = (kind) => (t) => (t < 0 ? { speed: 7, state: 'air', y: 0.45 + 0.25 * Math.sin(-t * 5), height: 0.7, vy: -1.4, airTime: 0.4 + t } : { speed: 7, y: 0.45, state: 'grind', height: 0.45, grind: { kind, along: [0, 0, -1], surf: 0 }, trick: { name: kind, group: 'grind', t } });
+const grind = (kind) => (t) => { const trick = { name: kind, group: 'grind', side: 1, t: t + 0.5 }, h = 3 * -t + 9 * t * t; return t < -0.5 ? { speed: 7 } : t < 0 ? { speed: 7, state: 'air', y: 0.45 + 2 * h * (t + 0.5), height: h * (t + 0.5) * 2, vy: -3 - 3 * t, airTime: 0.5 + t, trick } : { speed: 7, y: 0.45, state: 'grind', height: 0.45, grind: { kind, along: [0, 0, -1], surf: 0 }, trick }; };
 
 export const SCENES = {
   idle: () => ({ speed: 0 }),
@@ -42,7 +42,8 @@ export const SCENES = {
   wallRight: (t) => ({ speed: 8, state: t < 0 ? 'air' : 'wall', y: 1.2, height: 1.2, up: t < 0 ? [0, 1, 0] : tilt(-1, 58), trick: t < 0 ? null : { name: 'wall ride', group: 'wall', t }, airTime: 0.3 }),
   wallLeft: (t) => ({ speed: 8, state: t < 0 ? 'air' : 'wall', y: 1.2, height: 1.2, up: t < 0 ? [0, 1, 0] : tilt(1, 58), trick: t < 0 ? null : { name: 'wall ride', group: 'wall', t }, airTime: 0.3 }),
   manual: (t) => ({ speed: 6, state: t < 0 ? 'ride' : 'manual', trick: t < 0 ? null : { name: 'manual', group: 'manual', t } }),
-  bail: (t) => ({ speed: t < 0 ? 8 : 8 * Math.exp(-2.4 * t) * smooth(BAIL.rolled + 0.3, BAIL.rolled - 0.3, t), state: t < 0 || t > BAIL.up ? 'ride' : 'bail' }),
+  bail: (t) => ({ speed: Math.max(0.9, 8 - 7 * Math.max(0, t)), state: t < 0 || t > 1 ? 'ride' : 'bail' }),
+  shoulder: (t) => { const u = clamp(t / 0.55, 0, 1); return { speed: 6, state: t < 0 ? 'air' : 'ride', y: 9.5 * Math.max(0, -t), height: 9.5 * Math.max(0, -t), vy: t < 0 ? -16 : 0, airTime: 1 + t, crouch: t < 0 ? 0 : 0.7 * (1 - u), flip: u < 1 ? TAU * u * u * (3 - 2 * u) : 0 }; },
   climb: (t) => ({ speed: t < 0 ? 7 : 0, state: t < 0 ? 'ride' : 'wall', vy: t < 0 ? 0 : 7, y: 7 * Math.max(0, t), height: 7 * Math.max(0, t), up: t < 0 ? [0, 1, 0] : [0, Math.sin(32 * DEG), Math.cos(32 * DEG)], trick: t < 0 ? null : { name: 'wall ride', group: 'wall', t } }),
   glide: (t) => ({ speed: 8, state: 'air', y: 18 - 13 * t, height: 18 - 13 * t, vy: -13, airTime: 1.5 + t, glide: smooth(-0.6, -0.1, t) }),
   powerRight: (t) => ({ speed: 9 - 3 * Math.max(0, t), side: -1.45 * smooth(-0.25, 0, t) }),
@@ -67,7 +68,7 @@ export class Demo {
     const s = this.scene(this.t), p = this.player;
     this.dir += (s.turn ?? 0) * dt;
     const d = [Math.sin(this.dir), 0, -Math.cos(this.dir)], v = s.speed;
-    p.vel = [d[0] * v, s.vy ?? 0, d[2] * v]; p.heading = this.dir; p.facing = this.dir + (s.spin ?? 0) + (s.side ?? 0);
+    p.vel = [d[0] * v, s.vy ?? 0, d[2] * v]; p.heading = this.dir; p.facing = this.dir + (s.side ?? 0);
     this.x += p.vel[0] * dt; this.z += p.vel[2] * dt;
     p.up = s.up ? turnY(s.up, this.dir) : [0, 1, 0]; p.lean = s.lean ?? 0; p.crouch = s.crouch ?? 0; p.state = s.state ?? 'ride'; p.stride = s.stride ?? { phase: 0, strength: 0 }; p.spin = s.spin ?? 0; p.flip = s.flip ?? 0;
     p.trick = s.trick ?? null; p.grind = s.grind ? { ...s.grind, along: turnY(s.grind.along, this.dir) } : null; p.airTime = s.airTime ?? 0; p.height = s.height ?? 0; p.glide = s.glide ?? 0;
