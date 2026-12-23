@@ -22,3 +22,21 @@ def from_pattern(p):
 def hl_run(cells, T):
     """Cells after T generations (exact, unbounded plane)."""
     return from_pattern(to_pattern(cells)[T])
+
+
+def run_with_injections(static, injections, t_end):
+    """Start from `static` at time min(t_inj); add each injection's cells at its time; return the cell
+    set at t_end. injections: [(t, cells)], any order. Asserts each injection lands on empty cells."""
+    inj = sorted(injections, key=lambda z: z[0])
+    t = inj[0][0] if inj else t_end
+    p = to_pattern(static)
+    for ti, cells in inj:
+        if ti > t:
+            p = p[ti - t]
+            t = ti
+        q = to_pattern(cells)
+        assert (p & q).population == 0, ('injection overlaps live cells at t=%d' % ti)
+        p = p + q
+    if t_end > t:
+        p = p[t_end - t]
+    return from_pattern(p)

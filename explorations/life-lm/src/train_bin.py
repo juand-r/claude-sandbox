@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from exact_model import ALPHA, NB, load_split, load_model, ExactModel
 
 NL = ALPHA.index("\n")
+SEL_CHARS = 300_000        # held-out tail of the training split for checkpoint selection (--sel tail)
 
 
 class Recurrence(torch.autograd.Function):
@@ -192,6 +193,8 @@ def main():
     ap.add_argument("--init_scale", type=float, default=1.0, help="std of the latent A at init (ternary)")
     ap.add_argument("--eval_every", type=int, default=1000)
     ap.add_argument("--init", default="", help="start from this .pt (latents)")
+    ap.add_argument("--sel", default="val", choices=["val", "tail"],
+                    help="checkpoint selection on the val split or on the last SEL_CHARS training chars (held out)")
     ap.add_argument("--ema", type=float, default=0.0, help="if > 0: EMA decay of the latents; evaluate/save the EMA")
     ap.add_argument("--threads", type=int, default=1)
     ap.add_argument("--seed", type=int, default=0)
@@ -202,6 +205,10 @@ def main():
     rng = np.random.default_rng(a.seed)
     out = f"data/runs/{a.name}"
     train, val = load_split(a.data)
+    if a.sel == "tail":        # select checkpoints on held-out training text, so the val split stays unused
+        train, sel = train[:-SEL_CHARS], train[-SEL_CHARS:]
+    else:
+        sel = val
     code = parse_code(a.code)
     m = Net(a.N, a.F, code, a.wq, a.unit, a.seed, a.init_scale)
     if a.init:
@@ -226,12 +233,12 @@ def main():
         m.lam = min(1.0, max(0.0, (step - b0) / max(1.0, b1 - b0))) if a.wq == "blend" else 1.0
         if step % a.eval_every == 0 or step == a.steps:
             m.choose_h0(train)
-            acc = raw_acc = fast_eval(m, val)
+            acc = raw_acc = fast_eval(m, sel)
             use_ema = False
             if ema:                                    # also evaluate the EMA latents; keep whichever is better
                 swap(m, ema)
                 m.choose_h0(train)
-                acc = fast_eval(m, val)
+                acc = fast_eval(m, sel)
                 use_ema = acc > raw_acc
                 if not use_ema:
                     swap(m, ema)

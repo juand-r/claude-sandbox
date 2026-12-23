@@ -206,3 +206,64 @@ def build_clock(G2, L_K=-60, gap=10):
             break
     assert clk is not None
     return dict(parts=dict(ktap=c_t, S_k=c_s2), trs=dict(K=K, K1=f, clk=clk))
+
+
+def loop_of_period(start, Hper, a=6, c=64, side='L', mirror=False):
+    """Splitter + 4 Snark loop (loop2) whose period is exactly Hper, by searching the long side b.
+    Period grows by 8 per diagonal step of b (2 projection units)."""
+    L = loop2(start, a, 300, c, side, mirror)
+    assert L is not None
+    p0 = L['period']
+    assert (Hper - p0) % 8 == 0, ('period residue mismatch', Hper % 8, p0 % 8)
+    b = 300 + 2 * (Hper - p0) // 8
+    for db in (0, -1, 1, -2, 2):
+        L = loop2(start, a, b + db, c, side, mirror)
+        if L is not None and L['period'] == Hper:
+            return L
+    raise ValueError('could not hit period %d' % Hper)
+
+
+def shift_loop(L, ax, ay):
+    """Translate a loop dict (cells, parts, start, back) by (ax, ay)."""
+    return dict(cells=shift(L['cells'], ax, ay), period=L['period'],
+                back=tr_shift(L['back'], ax, ay), start=tr_shift(L['start'], ax, ay),
+                parts=[shift(p, ax, ay) for p in L['parts']])
+
+
+def loop_injections(L, back_taus):
+    """Injection schedule that fills loop L so that, from t = 0 on, its back output emits gliders with
+    the given taus (mod period). Returns [(t_s, cells)] with t_s in (-period, 0]: at time t_s the glider
+    is placed just upstream of the loop's splitter. Gliders must be >= 115 ticks apart."""
+    Pd = L['period']
+    st = upstream(L['parts'][0], L['start'], 6)
+    out = []
+    for tb in back_taus:
+        phi = L['start'][2] + (tb - L['back'][2])        # start-trajectory tau of the loop glider
+        t_s = (phi - st[2]) % Pd
+        if t_s > 0:
+            t_s -= Pd
+        out.append((t_s, glider_at(tr_delay(st, t_s), t_s)))
+    out.sort(key=lambda z: z[0])
+    return out
+
+
+TB_ROM = 3      # ROM tau - copy tau at the AND crossing: a clean annihilation for an even NE lane (scan)
+
+
+def build_rom(front, Hper, clear=12, a=6, c=64):
+    """ROM loop for a unit: period Hper, splitter on a SW-going side whose back output runs NE on the
+    ROM lane (2 v_and) through the AND crossing. Placed so its NE edge is `clear` steps SW of the
+    counter and copy Snark. Returns the loop dict (cells, parts, start, back, period)."""
+    rom_lane = front['trs']['rom'][1]
+    L = loop_of_period(((-1, 1), rom_lane + 48, 0), Hper, a=a, c=c)
+    assert L['back'][0] == (1, -1) and L['back'][1] == rom_lane, L['back']
+    umin_front = min(urange(front['parts'][n])[0] for n in ('S_c', 'counter'))
+    d = int(urange(L['cells'])[1] - (umin_front - clear)) + 1
+    L = shift_loop(L, -d, d)                     # slide SW along the start lane
+    assert urange(L['cells'])[1] <= umin_front - clear
+    return L
+
+
+def rom_back_taus(copy_tau_slot0, unused_slots, Hper, P=115):
+    """Back-output taus (mod Hper) that delete the given slots of every frame."""
+    return [(copy_tau_slot0 + s * P + TB_ROM) % Hper for s in unused_slots]
