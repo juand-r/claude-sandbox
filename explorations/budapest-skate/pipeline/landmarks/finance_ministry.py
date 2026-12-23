@@ -17,7 +17,7 @@ from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kit.kit import export, preview  # noqa: E402
-from shared_4 import circle, colour_light, doorway, facade, finial, foil, gothic_window, lancet, on_plane, pairs, parapet, pierced, pinnacle, plane_frame, rim, roof_ring, sheet, slab, spike, spread, string  # noqa: E402
+from shared_4 import circle, doorway, facade, finial, foil, gothic_window, lancet, light_weight, on_plane, pairs, parapet, pierced, pinnacle, plane_frame, relief, rim, roof_ring, sheet, slab, spike, spread, string  # noqa: E402
 
 E, N, FRONT, GROUND = -573.73, 501.73, 135.0, 166.9
 C, HALF = -1.31, 11.84                               # axis and half width of the middle block
@@ -88,7 +88,7 @@ def portals(k):
         with k.use("inside"):                                       # hall behind the arches, loggia
             for z0, z1, d, w in ((0.02, 5.8, 5.0, 7.6), (16.7, 20.2, 2.6, 7.4)):
                 sheet(k, box(-w, z0, w, z1), d); k.flat(box(-w, 0, w, d), z1, up=False); k.flat(box(-w, 0, w, d), z0)
-                k.face([(-w, 0, z0), (-w, d, z0), (-w, d, z1), (-w, 0, z1)][::-1]); k.face([(w, 0, z0), (w, d, z0), (w, d, z1), (w, 0, z1)])
+                k.face([(-w, 0, z0), (-w, d, z0), (-w, d, z1), (-w, 0, z1)]); k.face([(w, 0, z0), (w, d, z0), (w, d, z1), (w, 0, z1)][::-1])
         with k.use("door"):
             for x in xs:
                 sheet(k, lancet(x, 0.05, 1.9, 3.4, 0.55, 4), 4.95)
@@ -98,7 +98,7 @@ def portals(k):
                     k.lathe([(0.42, 0), (0.42, 0.5), (0.3, 0.7), (0.3, 3.9), (0.42, 4.3), (0.75, 5.3), (1.35, 6.1), (1.5, 6.5)], 10, x, -0.05, crease=30)
                 for a, x in zip(arches, xs):
                     if k.lod == 0:
-                        slab(k, Polygon(lancet(x, 0, 3.7, 5.5, 0.55, n)).difference(Polygon(a)), -0.14, 0)
+                        relief(k, Polygon(lancet(x, 0, 3.7, 5.5, 0.55, n)).difference(Polygon(a)), 0.14)
         w = 8.1
         with k.use("trim"):
             k.box(2 * w, 1.65, 0.3, 0, -0.8, 6.5, bottom=True)
@@ -134,7 +134,7 @@ def screen(k):
                     slab(k, Polygon([(x - s / 2, 22.0), (x + s / 2, 22.0), (x + s / 2, 23.0), (x + 0.12, 23.7), (x, 24.3), (x - 0.12, 23.7), (x - s / 2, 23.0)]).difference(Polygon(hole)), -0.1, 0.12)
                 for i in range(n + 1):
                     x = -w + s * i
-                    k.box(0.2, 0.3, 3.6, x, 0, 20.8); k.pyramid(box(x - 0.13, -0.15, x + 0.13, 0.15), 0.8, 24.4)
+                    k.box(0.2, 0.3, 3.6, x, 0, 20.8, top=False); k.pyramid(box(x - 0.1, -0.15, x + 0.1, 0.15), 0.8, 24.4)
         with k.at(0, 1.5):
             with k.use("trim"):
                 k.box(2 * w, 0.6, 0.35, 0, 0.1, 24.0, bottom=True)
@@ -154,7 +154,8 @@ def lattice_spire(k, r, z0, z1, tip):
                 h = (mid - z0) / 3
                 holes = [Polygon(foil(0, z0 + h * (i + 0.5), min(hw, h / 2) * 0.88, 4, 4)) for i in range(3)]
                 holes += [Polygon([(-hw * 0.72, z0 + h * i), (0, z0 + h * i - h * 0.2), (hw * 0.72, z0 + h * i), (0, z0 + h * i + h * 0.2)]) for i in (1, 2)]
-                slab(k, box(-hw, z0, hw, mid).difference(shapely.union_all(holes)), 0, 0.12)
+                panel = box(-hw, z0, hw, mid).difference(shapely.union_all(holes))
+                sheet(k, panel); sheet(k, panel, 0.12, back=True)
             ts = np.linspace(0, 1, 7)
             for a in range(8):
                 c, s = math.cos(math.radians(22.5 + 45 * a)), math.sin(math.radians(22.5 + 45 * a))
@@ -211,7 +212,7 @@ def turrets(k):
                 with k.use("iron"), k.nocollide():
                     k.box(0.06, 0.06, 6.7, -0.55, -0.1, 34.0)
                     if k.lod == 0:
-                        k.face([(-0.52, -0.1, 40.0), (0.25, -0.1, 40.15), (0.15, -0.1, 40.5), (-0.52, -0.1, 40.6)]); k.face([(-0.52, -0.1, 40.0), (0.25, -0.1, 40.15), (0.15, -0.1, 40.5), (-0.52, -0.1, 40.6)][::-1])
+                        slab(k, [(-0.52, 40.0), (0.25, 40.15), (0.15, 40.5), (-0.52, 40.6)], -0.12, -0.08)
 
 
 def crested(k, a, b, h=0.9):
@@ -285,14 +286,14 @@ def front_wing(k, s):
             k.box(L, 0.2, 2.0 - LOW, L / 2, -0.1, LOW)
         with k.use("trim"):
             string(k, L, 2.0, 0.24, 0.3); string(k, L, 7.4, 0.14, 0.25); string(k, L, 15.6, 0.16, 0.28); string(k, L, EAVES - 0.45, 0.35, 0.5)
-        parapet(k, L, EAVES + 0.05, 0.95, 0.85, 0.2, 0, 4)
+        parapet(k, L, EAVES + 0.05, 0.95, 0.95, 0.2, 0, 4)
     # corner pavilion above the parapet
     a, b = (x0 + 5.0, x1 - 0.7) if s > 0 else (x0 + 0.7, x1 - 5.0)
     c, d, y0, y1 = (a + b) / 2, (b - a) / 2, Y1 + 1.0, Y1 + 15.5
     with k.use("wall"):
         k.prism(box(a, y0, b, y1), EAVES, 22.8, top=False)
     with k.use("roof"):
-        k.frustum(box(a - 0.5, y0 - 0.5, b + 0.5, y1 + 0.5), 0.5, 0.94, 22.7)
+        k.frustum(box(a - 0.5, y0 - 0.5, b + 0.5, y1 + 0.5), 0.5, 0.94, 22.7); k.flat(box(a - 0.5, y0 - 0.5, b + 0.5, y1 + 0.5), 22.7, up=False)
     i = d - 0.4
     ridge = (c, y0 + i + 0.2, 27.6), (c, y1 - i - 0.2, 27.6)
     lo, hi = y0 + 0.3, y1 - 0.3
@@ -355,12 +356,12 @@ def sides(k):
         a, b = e[i], e[(i + 1) % len(e)]
         facade(k, a, b, LOW, 21.0, storeys(math.dist(a, b), n, gothic=i == 21), "plaster", strings=(2.0, 7.4, 11.6, 20.7))
     facade(k, e[18], e[19], LOW, 21.0, storeys(math.dist(e[18], e[19]), 15), "plaster", strings=(2.0, 7.4, 20.7)); facade(k, e[17], e[18], LOW, 21.0, storeys(math.dist(e[17], e[18]), 4), "plaster", strings=(2.0, 7.4, 20.7))
-    for i in range(10, 17):
+    for i in (6, 8, *range(10, 17)):
         facade(k, e[i], e[i + 1], LOW, 21.0, [], "plaster")
     with k.use("wall"):
         for a, b in (((-13.15, -73.9), (-13.15, -78.8)), ((10.53, -78.8), (10.53, -73.9))):
             with k.along(a, b) as L:
-                sheet(k, box(0, LOW, L, 24.0))
+                sheet(k, box(0, LOW, L, 20.85))
     for c in COURTS:
         ring = c[::-1]
         for a, b in zip(ring, ring[1:] + ring[:1]):
@@ -378,6 +379,8 @@ def roofs(k):
     roof_ring(k, plan, 21.0, 4.7, 6.0, [("roof", front.difference(high)), ("orange", box(-60, -8, 60, 90))], "tin")
     with k.use("tin"):
         k.flat(box(-26.0, -66.0, 24.0, -60.0), 21.2)
+    with k.use("plaster"), k.at(0, -64.0):                            # ends of the side roofs behind the corner pavilions
+        sheet(k, [(10.4, 21), (25.1, 21), (19.1, 25.7), (10.4, 25.7)]); sheet(k, [(-27.9, 21), (-13, 21), (-13, 25.7), (-21.9, 25.7)])
     # steep black roof with brick walls at its ends
     (xa, ya), (xb, yb) = OUTLINE[7], OUTLINE[8]
     t = (np.array([xb, yb]) - [xa, ya]) / math.dist((xa, ya), (xb, yb))
@@ -394,7 +397,7 @@ def roofs(k):
                 slab(k, Polygon(pts).buffer(0), -0.3, 0.3)
             with k.use("trim"):
                 for x, z in [(x + 0.4, z) for x, z in steps] + [(-x - 0.4, z) for x, z in steps]:
-                    k.box(0.75, 0.75, 1.0, x, 0, z - 0.1); k.pyramid(box(x - 0.45, -0.45, x + 0.45, 0.45), 0.4, z + 0.9)
+                    k.box(0.75, 0.75, 1.0, x, 0, z - 0.1, bottom=True); k.pyramid(box(x - 0.4, -0.4, x + 0.4, 0.4), 0.4, z + 0.88)
 
 
 # ---- Holy Trinity column ----
@@ -406,7 +409,8 @@ def trinity_column(k):
             for i in range(4):
                 k.prism(hexagon(6.6 - 0.42 * i), -0.6 if i == 0 else 0.17 * i, 0.17 * (i + 1))
         z = 0.68
-        body = lambda r0, r1, a, b: k.frustum(hexagon(r0), b - a, r1 / r0, a)
+        def body(r0, r1, a, b):
+            k.frustum(hexagon(r0), b - a, r1 / r0, a); k.flat(hexagon(r0), a, up=False)
         with k.use("marble"):
             body(3.0, 2.85, z, z + 0.55); body(2.72, 2.66, z + 0.55, z + 2.6); body(2.95, 3.0, z + 2.6, z + 2.85)
             body(2.0, 1.9, z + 2.85, z + 3.1); body(1.75, 1.7, z + 3.1, z + 4.85); body(2.05, 2.1, z + 4.85, z + 5.1)
@@ -466,5 +470,5 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2], [VIEWS[v] for v in sys.argv[3:] or VIEWS], (480, 400))
     else:
-        colour_light()
+        light_weight()
         export("finance_ministry", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["r5639456", "w1462554195"], info={"name": "Ministry of the Interior (former Ministry of Finance)", "local": "Pénzügyminisztérium", "year": 1904, "by": "Sándor Fellner"})

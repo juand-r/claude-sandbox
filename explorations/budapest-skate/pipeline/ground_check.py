@@ -18,7 +18,7 @@ import ground_net
 import ground_roads
 import ground_sources
 from common import PROJ, RAW, REGION, core, regions
-from ground_partition import GRID, MIN_WIDTH
+from ground_partition import MIN_WIDTH, misfits, overlap_area
 
 WORLDCOVER = ("https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/"
               "ESA_WorldCover_10m_2021_v200_N45E018_Map.tif")
@@ -28,37 +28,39 @@ SEALED = {"road", "sidewalk", "plaza", "setts", "tram_paved", "parking", "concre
 GREEN = {"yard", "grass", "forest", "scrub", "garden", "cemetery", "tram_grass"}
 
 
-def partition():
-    houses = np.array([h[1] for h in ground_sources.houses_of()], object)
-    tree = shapely.STRtree(houses)
+def region_numbers(rx, rn):
+    """Area and faults of the partition of one region. Houses come from the same outlines that the region was made with."""
+    r = ground.region(rx, rn)
     c = core()
     shapely.prepare(c)
-    total = {"polygons": 0, "invalid": 0, "overlap": 0, "thin": 0, "corners": 0}
-    ground_area = expected = worst = missing = 0.0
+    square = shapely.box(rx * REGION, rn * REGION, (rx + 1) * REGION, (rn + 1) * REGION)
+    box = square if shapely.contains_properly(c, square) else shapely.intersection(square, c)
+    polys = np.array([g for v in r["poly"].values() for g in v], object)
+    everything = np.append(polys, np.array([g for v in r["poly_outside"].values() for g in v], object))
+    houses = shapely.intersection(ground_sources.load_region(rx, rn)["house"], box)
+    free = box.area - shapely.union_all(houses[~shapely.is_empty(houses)]).area
+    bad = misfits(everything)
+    return {"polygons": len(polys), "corners": int(shapely.get_num_coordinates(polys).sum()),
+            "invalid": int((~shapely.is_valid(everything)).sum()),
+            "overlap": overlap_area(everything[bad]) if len(bad) else 0.0,
+            "thin": int(shapely.is_empty(shapely.buffer(polys, -MIN_WIDTH / 2 + 0.01)).sum()),
+            "ground": float(shapely.area(polys).sum()), "free": float(free),
+            "area": {k: float(shapely.area(np.array(v, object)).sum()) for k, v in r["poly"].items()}}
+
+
+def partition(numbers=None):
+    """`numbers`: results of region_numbers for all regions, when they were computed before."""
+    numbers = numbers or [region_numbers(*r) for r in regions()]
+    total = {k: sum(n[k] for n in numbers) for k in ("polygons", "corners", "invalid", "overlap", "thin", "ground", "free")}
+    off = [n["ground"] - n["free"] for n in numbers]
+    print({k: round(v, 3) for k, v in total.items()})
+    print(f"ground {total['ground']:.0f} m2, core without houses {total['free']:.0f} m2, difference {sum(off):.0f} m2 "
+          f"({100 * sum(off) / total['free']:.4f} %), sum of the differences of all regions {sum(map(abs, off)):.0f} m2, "
+          f"largest in one region {max(map(abs, off)):.1f} m2")
     area = {}
-    for rx, rn in regions():
-        r = ground.region(rx, rn)
-        box = shapely.intersection(shapely.box(rx * REGION, rn * REGION, (rx + 1) * REGION, (rn + 1) * REGION), c)
-        polys = np.array([g for v in r["poly"].values() for g in v], object)
-        everything = np.append(polys, np.array([g for v in r["poly_outside"].values() for g in v], object))
-        h = houses[tree.query(box, predicate="intersects")]
-        free = box.area - (shapely.union_all(shapely.intersection(h, box), grid_size=GRID).area if len(h) else 0.0)
-        got = shapely.area(polys).sum()
-        ground_area += got
-        expected += free
-        missing += abs(got - free)
-        worst = max(worst, abs(got - free))
-        total["polygons"] += len(polys)
-        total["invalid"] += int((~shapely.is_valid(everything)).sum())
-        total["overlap"] += int(not shapely.coverage_is_valid(everything))
-        total["thin"] += int(shapely.is_empty(shapely.buffer(polys, -MIN_WIDTH / 2 + 0.01)).sum())
-        total["corners"] += int(shapely.get_num_coordinates(polys).sum())
-        for k, v in r["poly"].items():
-            area[k] = area.get(k, 0.0) + shapely.area(np.array(v, object)).sum()
-    print(total)
-    print(f"ground {ground_area:.0f} m2, core without houses {expected:.0f} m2, difference {ground_area - expected:.0f} m2 "
-          f"({100 * (ground_area - expected) / expected:.4f} %), sum of the differences of all regions {missing:.0f} m2, "
-          f"largest in one region {worst:.1f} m2")
+    for n in numbers:
+        for k, v in n["area"].items():
+            area[k] = area.get(k, 0.0) + v
     print("hectares:", {k: round(v / 1e4, 1) for k, v in sorted(area.items(), key=lambda x: -x[1])})
 
 

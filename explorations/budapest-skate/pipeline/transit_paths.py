@@ -408,13 +408,14 @@ def _rail_paths(work, longest, paths, patterns, report, platforms, osm):
                            off_median=float(np.median(raw)), off_p99=float(np.percentile(raw, 99)), off_max=float(raw.max())))
 
 
-def road_matcher(net):
+def road_matcher(net, against=2.0):
+    """against: cost of a metre in the wrong direction of a one-way street. Small for the lines, because the map may be wrong."""
     tag = [net["tags"][e["spans"][0][0]] for e in net["edges"]]
     sign = [e["spans"][0][3] for e in net["edges"]]
 
     def extra(i, f):
         """Discourage one-way streets in the wrong direction and streets that are being rebuilt."""
-        return 2.0 * transit_road.wrong_way(tag[i], (sign[i] > 0) == f) + 0.5 * transit_road.is_construction(tag[i])
+        return against * transit_road.wrong_way(tag[i], (sign[i] > 0) == f) + 0.5 * transit_road.is_construction(tag[i])
 
     return Matcher(net, lambda i, f: True, radius=15.0, sigma=2.0, beta=5.0, extra_cost=extra)
 

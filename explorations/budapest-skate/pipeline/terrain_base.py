@@ -45,6 +45,12 @@ NEAR_WATER, NEAR_QUAY = 12.0, 32.0  # m: the satellite model is not used this cl
 SHORE, ABOVE_WATER, WATER_REACH = 24.0, 2.0, 400.0
 MIN_LAND = 0.1  # share of land below which the share of buildings on it means nothing
 QUAY_LAND = 103.5  # m: usual height of the streets just behind the quays of the Danube
+# The banks between these two values of n are crossed by no laser pass, and the satellite model blurs the houses into them.
+# So the ground there is limited to what the passes farther up and down the river saw: lower quays 101.4 to 102.3 m, upper
+# quay streets 103.4 to 105.7 m. Behind the quays the limit rises, slowly in Pest and fast below Castle Hill.
+UNSEEN_BANK = (-800.0, 2000.0)
+QUAY_LIMITS = ((18.0, 102.0), (45.0, 105.5))  # (distance from the river, highest ground), both in m
+RISE_BEHIND = {"pest": 0.02, "buda": 0.5}
 MOUND = 3.0  # m: between houses in the plain the satellite model may stand this far above the low end of the laser points
 GRID = Affine(CELL, 0, E0 - CELL / 2, 0, CELL, N0 - CELL / 2)
 # Shares of buildings between which the satellite model gives way to the lower envelope. Held-out laser points on streets,
@@ -181,6 +187,20 @@ def without_water(h):
     return np.where(drop, full, h)
 
 
+def limit_bank(h):
+    """The surface with the banks that no laser pass crosses cut down to the usual height of the quays."""
+    k = int(CELL / FINE)
+    lakes, _ = ndimage.label(masks()["water"][::k, ::k])
+    river = lakes == np.bincount(lakes[lakes > 0]).argmax()
+    away = ndimage.distance_transform_edt(~river) * CELL
+    (low_width, low), (width, high) = QUAY_LIMITS
+    rise = np.where(buda_side() > 0.5, RISE_BEHIND["buda"], RISE_BEHIND["pest"])
+    limit = np.where(away <= low_width, low, high + rise * np.maximum(away - width, 0))
+    n = N0 + CELL * np.arange(h.shape[0])
+    limit[(n < UNSEEN_BANK[0]) | (n > UNSEEN_BANK[1])] = np.inf
+    return np.minimum(h, limit)
+
+
 def prior_surface(prior):
     raw = without_water(model_grid("gedtm30"))
     t = hilliness(raw, prior)
@@ -263,6 +283,7 @@ def main():
     obs = load_obs(rnd)
     print(f"{len(obs['z'])} cells with laser ground, {len(np.unique(obs['pid']))} passes")
     h, prob = fit(obs)
+    h = limit_bank(h)
     np.savez_compressed(CACHE / f"base_{rnd}.npz", h=h.astype(np.float32), err=expected_error(obs, prob).astype(np.float32))
     np.savez_compressed(CACHE / f"ground_obs_{rnd}.npz", prob=prob.astype(np.float32), **obs)
 

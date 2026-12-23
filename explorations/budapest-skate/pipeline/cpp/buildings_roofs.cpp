@@ -20,7 +20,7 @@ const double BOX = 9.0;                                              // m, margi
 enum Kind : uint8_t { SLOPE, GABLE, FLAT, PARAPET };
 enum Shape { PLAIN, MANSARD };
 
-struct Rules { double knee, knee_slope, knee_share, deepest, behind, same, gap; };       // same order as RULES in buildings_roofs.py
+struct Rules { double knee, knee_slope, knee_share, deepest, tip, tip_share, behind, too_deep, same, gap; };       // same order as RULES in buildings_roofs.py
 struct P { double x, y; };
 typedef std::vector<P> Ring;
 typedef std::vector<Ring> Rings;
@@ -68,6 +68,11 @@ struct Side {
     double ux, uy, nx, ny, length, c;                                // along, inwards; distance of a point: nx x + ny y + c
     bool sloping;
     int before, start = -1, end = -1;                                // the side before it; tracks of the corners at p and at q
+    double distance(P a) const { return nx * a.x + ny * a.y + c; }
+    double way(P a) const {                                          // the same, but to the side itself, not to its line
+        const double along = (a.x - p.x) * ux + (a.y - p.y) * uy, deep = (a.x - p.x) * nx + (a.y - p.y) * ny;
+        return distance(a) - deep + std::hypot(std::max({-along, along - length, 0.0}), deep);
+    }
 };
 
 struct Track { P o, v; double end; };                                // way of a corner while the outline shrinks: o + t v for t < end
@@ -182,6 +187,39 @@ void lowest(const std::vector<Side>& sides, const std::vector<int>& active, cons
     }
 }
 
+// A place close to a sloping side must be low. Where a slope from far away covers it, beside a small step of the wall, it would stand up
+// like a fin. Only close places are tested: from further away the way to a side can lead round the corner of a party wall.
+bool too_deep(const Piece& piece, const std::vector<Side>& sides, const std::vector<int>& active, const Rules& rules) {
+    P m{0, 0};
+    for (P q : piece.ring) m.x += q.x / double(piece.ring.size()), m.y += q.y / double(piece.ring.size());
+    const double own = sides[piece.face].distance(m);
+    for (int i : active) {
+        const double way = sides[i].way(m);
+        if (way < rules.behind && way + rules.too_deep < own) return true;
+    }
+    return false;
+}
+
+// Distance from the wall at which the roof is highest. Between the limits of two slopes slivers can be left over for a slope far away.
+// They mostly vanish when points are merged. So the pieces that nearly reach the depth must have some area together, or it does not count.
+double depth(const std::vector<Side>& sides, const std::vector<Piece>& pieces, const Rules& rules) {
+    std::vector<std::pair<double, double>> reached;                  // minus the distance, so that the deepest piece is the first; area
+    double all = 0, sum = 0;
+    for (const Piece& p : pieces) {
+        double d = 0;
+        for (P q : p.ring) d = std::max(d, sides[p.face].distance(q));
+        reached.push_back({-d, area(p.ring)});
+        all += reached.back().second;
+    }
+    std::sort(reached.begin(), reached.end());
+    size_t next = 0;
+    for (const auto& [d, own] : reached) {
+        for (; next < reached.size() && reached[next].first <= rules.tip * d; next++) sum += reached[next].second;
+        if (sum >= rules.tip_share * all) return -d;
+    }
+    return 0;
+}
+
 // ------------------------------------------------------------------------------------------------ from pieces to a mesh
 
 struct Face { double a, b, c; Kind kind; };                          // height above the eave: a x + b y + c
@@ -247,7 +285,7 @@ class Joiner {
                 const P m = at[i];
                 if (m.x < x0 || m.x > x1 || m.y < y0 || m.y > y1 || i == e.a || i == e.b) continue;
                 const double along = (m.x - p.x) * ux + (m.y - p.y) * uy, off = std::fabs((m.x - p.x) * uy - (m.y - p.y) * ux);
-                if (off < wide && along > 0 && along < length) on.push_back({along, i});
+                if (off < wide && along * (length - along) > off * off) on.push_back({along, i});       // it sees the edge under more than 90 degrees
             }
             std::sort(on.begin(), on.end());
             int a = e.a;
@@ -316,6 +354,10 @@ class Joiner {
         return area(p);
     }
 
+    double turn(int i, int j, int k) const {                         // positive if the way i, j, k turns left
+        return (at[j].x - at[i].x) * (at[k].y - at[i].y) - (at[j].y - at[i].y) * (at[k].x - at[i].x);
+    }
+
     bool contains(const Loop& r, P p) const {
         bool in = false;
         for (size_t i = 0, j = r.size() - 1; i < r.size(); j = i++) {
@@ -326,7 +368,6 @@ class Joiner {
     }
 
     bool crosses(int a, int b, const Loop& r) const {                // does the line between two points cut an edge of the loop?
-        auto turn = [&](int i, int j, int k) { return (at[j].x - at[i].x) * (at[k].y - at[i].y) - (at[j].y - at[i].y) * (at[k].x - at[i].x); };
         for (size_t i = 0, j = r.size() - 1; i < r.size(); j = i++) {
             const int c = r[j], d = r[i];
             if (a == c || a == d || b == c || b == d) continue;
@@ -335,7 +376,15 @@ class Joiner {
         return false;
     }
 
-    void cut_open(Loop& outer, std::vector<Loop> holes) const {      // join holes to the outer loop by lines that run both ways
+    bool opens(const Loop& r, size_t i, int k) const {               // does the line from corner i of the loop to point k start inside the loop?
+        const int a = r[i ? i - 1 : r.size() - 1], b = r[i], c = r[i + 1 < r.size() ? i + 1 : 0];
+        const bool one = turn(a, b, k) > 0, two = turn(b, c, k) > 0;
+        return turn(a, b, c) > 0 ? one && two : one || two;
+    }
+
+    // Join holes to the outer loop by lines that run both ways. A point with such a line is in the loop twice, so the right place matters.
+    // There always is a free line. Should rounding hide it, the roof covers a wrong area, and buildings_roofs.py reports that.
+    void cut_open(Loop& outer, std::vector<Loop> holes) const {
         while (!holes.empty()) {
             std::vector<std::tuple<double, size_t, size_t, size_t>> lines;
             for (size_t h = 0; h < holes.size(); h++)
@@ -348,7 +397,7 @@ class Joiner {
             size_t pick = 0;
             for (; pick < lines.size(); pick++) {
                 const auto& [d, h, i, k] = lines[pick];
-                bool free = !crosses(outer[i], holes[h][k], outer);
+                bool free = opens(outer, i, holes[h][k]) && !crosses(outer[i], holes[h][k], outer);
                 for (const Loop& o : holes) free = free && !crosses(outer[i], holes[h][k], o);
                 if (free) break;
             }
@@ -446,6 +495,7 @@ public:
         const std::vector<char> gone = straight(fixed);
         corner.resize(at.size());
 
+        const double tiny = 10 * rules.same * rules.same;            // m2, loops that are no larger get no triangles
         std::vector<Edge> border;
         for (size_t i = 0, j; i < edges.size(); i = j) {
             const int face = edges[i].face;
@@ -454,7 +504,7 @@ public:
             for (Loop& r : loops(i, j)) {
                 r.erase(std::remove_if(r.begin(), r.end(), [&](int k) { return gone[k]; }), r.end());
                 for (size_t k = 0, l = r.size() - 1; r.size() > 1 && k < r.size(); l = k++) border.push_back({face, r[l], r[k]});
-                if (r.size() > 2) (size(r) > 0 ? outer : holes).push_back(r);
+                if (r.size() > 2 && std::fabs(size(r)) > tiny) (size(r) > 0 ? outer : holes).push_back(r);
             }
             std::vector<std::vector<Loop>> inside(outer.size());
             for (const Loop& h : holes)
@@ -476,8 +526,10 @@ public:
         // upright faces where two slopes, or a slope and the top of the wall, are not equally high
         std::unordered_map<int64_t, int> beyond;
         auto way = [](int a, int b) { return (int64_t(a) << 32) | b; };
-        for (const Edge& e : border) beyond.insert({way(e.a, e.b), e.face});
-        for (const Edge& e : border) {
+        std::vector<Edge> once;
+        for (const Edge& e : border)
+            if (beyond.insert({way(e.a, e.b), e.face}).second) once.push_back(e);
+        for (const Edge& e : once) {
             const auto other = beyond.find(way(e.b, e.a));
             const bool wall = other == beyond.end();
             const double ha = height(e.face, e.a), hb = height(e.face, e.b), oa = wall ? 0 : height(other->second, e.a), ob = wall ? 0 : height(other->second, e.b);
@@ -552,22 +604,26 @@ int slopes(const int* n, const double* corners, const double* cells, const doubl
         std::vector<Track> tracks;
         set_tracks(sides, tracks);
         rest = in.cells;
-        for (int level = 0; level < 3 && !rest.empty(); level++) {   // what no slope reaches is given to the slopes with wider and wider limits
-            Rings domain, todo;
+        for (int level = 0; level < 3 && !rest.empty(); level++) {   // what no slope reaches, or only one from too far away, is given to
+            Rings domain, todo;                                      // the slopes with wider and wider limits
+            std::vector<Piece> found;
             for (int i : active) {
                 const Side& s = sides[i];
                 domain.push_back(level < 2 ? reach(s, tracks, far, level * rules->behind) : clip(box, -s.nx, -s.ny, rules->behind - s.p.x * s.nx - s.p.y * s.ny));
             }
             todo.swap(rest);
-            lowest(sides, active, domain, todo, pieces, rest);
+            lowest(sides, active, domain, todo, found, rest);
+            for (Piece& p : found) {
+                if (level < 2 && too_deep(p, sides, active, *rules)) rest.push_back(std::move(p.ring));
+                else pieces.push_back(std::move(p));
+            }
         }
     }
 
     double deepest = 0;
-    auto distance = [&](const Side& s, P p) { return s.nx * p.x + s.ny * p.y + s.c; };
     for (const Piece& p : pieces)
-        for (P q : p.ring) deepest = std::max(deepest, distance(sides[p.face], q));
-    const double high = roof[1], deep = std::max(std::min(deepest, rules->deepest * roof[2]), 0.3);
+        for (P q : p.ring) deepest = std::max(deepest, sides[p.face].distance(q));
+    const double high = roof[1], deep = std::max(std::min(depth(sides, pieces, *rules), rules->deepest * roof[2]), 0.3);
     std::vector<std::pair<double, double>> profile;                  // distance from the wall, height
     const double knee = std::min(rules->knee, rules->knee_share * high), knee_at = knee / rules->knee_slope;
     if (int(roof[0]) == MANSARD && knee_at < 0.8 * deep) profile = {{0, 0}, {knee_at, knee}, {deep, high}};

@@ -85,15 +85,15 @@ def hood(k, x, w):
     a = w / 2 + 0.42
     with k.use("trim"):
         for s in (-1, 1):
-            k.cylinder(0.2, 3.2, x + s * a, -0.36, 15.44, 6, top=False); k.box(0.52, 0.5, 0.28, x + s * a, -0.36, 18.62, bottom=True)
-            k.box(0.7, 0.75, 0.42, x + s * a, -0.37, 18.9, bottom=True)
-        k.box(2 * a + 1.3, 0.85, 0.42, x, -0.42, COURSE + 0.02, bottom=True)
+            k.cylinder(0.2, 3.2, x + s * a, -0.36, 15.44, 6, top=False); p6.block(k, 0.52, 0.5, 0.28, x + s * a, -0.36, 18.62, bottom=True)
+            p6.block(k, 0.7, 0.75, 0.42, x + s * a, -0.37, 18.9, bottom=True)
+        p6.block(k, 2 * a + 1.3, 0.85, 0.42, x, -0.42, COURSE + 0.02, bottom=True)
         if not k.lod:
             for s in (-1, 1):
                 p6.bracket(k, 0.4, 0.75, 0.9, x + s * a, COURSE - 0.9)
         with k.at(x - a - 0.1, -0.62, 0):
             p6.rail(k, [(0, 0), (2 * a + 0.2, 0)], 0.95, COURSE + 0.44, step=0.42, w=0.2, posts=False)
-    t = np.linspace(-1, 1, k.seg(8, 4) + 1)
+    t = np.linspace(-1, 1, k.seg(8, 3) + 1)
     out = [(x + (a + 0.55) * q, 19.3 + 1.45 * math.sqrt(max(0.0, 1 - (0.98 * q) ** 2))) for q in t]
     inn = [(x + (a + 0.1) * q, 19.3 + 1.05 * math.sqrt(max(0.0, 1 - (0.98 * q) ** 2))) for q in t]
     with k.use("trimdark"):                                        # curved roof: front, top, underside
@@ -134,7 +134,7 @@ def gable(k, x, w, wide=False):
     shape = [(-w / 2, TOP), (w / 2, TOP), *side, *top, *[(-a, b) for a, b in side[::-1]]]
     with k.at(x, 0, 0):
         with k.use("trim"):
-            k.plate(shape, 0.45)
+            k.plate(shape, 0.45) if k.lod < 2 else k.wall(w, 1, [], outline=shape)
             if k.lod < 2:
                 with k.use("trimdark"):
                     for (a, b), (c, d) in zip(top[:-1], top[1:]):  # moulding round the arch
@@ -187,12 +187,12 @@ def base(k, x0, w, n, gate=False, back=False):
                 k.mesh([[x1, 0, z0], [x2, 0, z0], [x2, 0, z1], [x1, 0, z1]], [[0, 1, 2], [0, 2, 3]], uv=[[0, z0], [x2 - x1, z0], [x2 - x1, z1], [0, z1]], aux=k.rng.random())
         with k.use("shopiron"):
             c = (x1 + x2) / 2
-            k.box(x2 - x1, 0.55, 0.95, c, 0.3, 4.35, bottom=True); k.box(x2 - x1, 0.6, SLAB + 0.05 - 8.35, c, 0.27, 8.35, bottom=True)
+            p6.ledge(k, x2 - x1, -0.025, 0.95, c, 4.35); p6.ledge(k, x2 - x1, 0.03, SLAB + 0.05 - 8.35, c, 8.35)
             if k.lod < 2:
                 k.box(x2 - x1, 0.4, 0.45 + 0.0 - foot, c, 0.4, foot)
                 m = max(2, 2 * n if w / n > 2.8 and not back else n)
                 for i in range(m + 1):
-                    k.box(0.17, 0.26, 8.4 - foot, x1 + 0.08 + (x2 - x1 - 0.16) * i / m, 0.36, foot, top=False)
+                    p6.block(k, 0.17, 0.26, 8.4 - foot, x1 + 0.08 + (x2 - x1 - 0.16) * i / m, 0.36, foot, top=False)
                 if not k.lod and not back:
                     k.sweep([(0, 0), (0.12, 0.05), (0.14, 0.2), (0, 0.24)], [(x1, 0.02), (x2, 0.02)], z=5.12); k.sweep([(0, 0), (0.12, 0.05), (0.14, 0.2), (0, 0.24)], [(x1, 0.02), (x2, 0.02)], z=8.35)
         if gate:
@@ -265,7 +265,7 @@ def facade(k, p, q, bays, back=False):
                 if rich:                                           # strips of cut stone at both sides
                     with k.use("rustic"):
                         for u in (x + 0.55, x + w - 0.55):
-                            k.box(1.1, 0.14, CORNICE - SLAB, u, -0.07, SLAB)
+                            p6.block(k, 1.1, 0.14, CORNICE - SLAB, u, -0.07, SLAB, top=False)
             if back:                                               # towards the street behind: plain parapet with its gables
                 with k.use("tile"):
                     k.box(w, 0.4, 1.5 if kind == "P" else 2.4, x + w / 2, 0.2, TOP)
@@ -287,7 +287,7 @@ def facade(k, p, q, bays, back=False):
         with k.use("trim"):
             k.sweep([(0, 0), (0.16, 0.05), (0.22, 0.25), (0.05, 0.36), (0, 0.4)], [(0, 0), (L, 0)], z=COURSE)
         with k.use("trimdark"):
-            p6.big_cornice(k, [(0, 0), (L, 0)], CORNICE, TOP - CORNICE, 0.85, 0.0 if back else 1.1, dentil=None, w=0.3)
+            p6.big_cornice(k, [(0, 0), (L, 0)], CORNICE, TOP - CORNICE, 0.85, 0.0 if back else 1.25, dentil=None, w=0.32)
         balcony(k, L, [min(max(e, 0.4), L - 0.4) for e in edges])
         if not back:
             for i in range(max(1, round(L / 11))):
@@ -409,9 +409,9 @@ def palace(k, P):
                 with k.along(p, q) as L:
                     for j in range(1, round(L / 5.6) - 1):
                         with k.use("slate"):
-                            k.box(1.8, 1.6, 1.9, 5.6 * (j + 0.5), 1.2, 27.4)
-                        with k.use("glass"):
-                            k.box(1.3, 0.1, 1.2, 5.6 * (j + 0.5), 0.38, 27.8)
+                            p6.block(k, 1.8, 1.6, 1.9, 5.6 * (j + 0.5), 1.2, 27.4)
+                        with k.at(0, 0.37, 0):
+                            p6.panes(k, [rect(5.6 * (j + 0.5), 27.8, 1.3, 1.2)])
 
 
 def build(k):
@@ -421,7 +421,7 @@ def build(k):
 
 
 if __name__ == "__main__":
-    p6.refine(5.0, 40.0, 0.3, 1)
+    p6.refine(5.0, 40.0, 0.35, 1, far=1.6)
     if sys.argv[1:2] == ["preview"]:
         views = [((4, -100, 2), (-8, 0, 21), 50), ((-18, 100, 6), (-34, 38, 15), 33), ((60, -110, 55), (0, 0, 16), 45), ((-2, -62, 1.7), (-20, -37, 24), 65)]
         preview(build, sys.argv[2], views, (640, 420), int(sys.argv[3]) if len(sys.argv) > 3 else 0)

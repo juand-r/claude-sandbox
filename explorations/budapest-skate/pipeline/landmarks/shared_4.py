@@ -42,13 +42,18 @@ def circle(x, z, r, n=12, start=0.0):
 def _foil(leaves, n):
     s = math.sin(math.pi / leaves)
     q = 1 / (1 + s)                                                 # centre of a leaf
-    discs = [Polygon(circle(q * math.cos(a), q * math.sin(a), q * s * 1.04, n, a)) for a in (math.pi / 2 + 2 * math.pi * i / leaves for i in range(leaves))]
-    g = shapely.union_all([*discs, Polygon(circle(0, 0, q, leaves * 2, math.pi / 2))])
-    return [tuple(c) for c in np.asarray(shapely.geometry.polygon.orient(Polygon(g.exterior)).simplify(0.05).exterior.coords)[:-1]]
+    r = q * s
+    arc = {2: (-50, 50), 3: (-70, 0, 70), 4: (-80, -28, 28, 80)}[2 if n < 6 else 3 if n < 8 else 4]
+    out = []
+    for i in range(leaves):
+        a = math.pi / 2 + 2 * math.pi * i / leaves
+        out.append((q * math.cos(math.pi / leaves) * math.cos(a - math.pi / leaves), q * math.cos(math.pi / leaves) * math.sin(a - math.pi / leaves)))    # point between two leaves
+        out += [(q * math.cos(a) + r * math.cos(a + math.radians(b)), q * math.sin(a) + r * math.sin(a + math.radians(b))) for b in arc]
+    return out
 
 
 def foil(x, z, r, leaves=4, n=8):
-    """Quatrefoil and its relatives inside a circle of radius r."""
+    """Quatrefoil and its relatives inside a circle of radius r. n: below 6 three corners for each leaf, below 8 four, else five."""
     return [(x + r * a, z + r * b) for a, b in _foil(leaves, n)]
 
 
@@ -85,6 +90,15 @@ def slab(k, poly, y0, y1):
         rim(k, list(p.exterior.coords)[:-1], y0, y1, outward=True)
         for ring in p.interiors:
             rim(k, list(ring.coords)[:-1][::-1], y0, y1)
+
+
+def relief(k, poly, d):
+    """Flat ornament on the wall y = 0 that stands out by d: like slab, but without the hidden back."""
+    for p in _parts(poly if isinstance(poly, shapely.Geometry) else Polygon(poly).buffer(0)):
+        p = shapely.geometry.polygon.orient(p)
+        sheet(k, p, -d); rim(k, list(p.exterior.coords)[:-1], -d, 0, outward=True)
+        for ring in p.interiors:
+            rim(k, list(ring.coords)[:-1][::-1], -d, 0)
 
 
 def sloped(k, pts, t=0.08):
@@ -419,13 +433,13 @@ def ring_wall(k, r, z0, z1, n=32, a0=0.0, a1=360.0):
 def old_lamp(k, x, y, z, h=4.2, power=16, arms=1):
     """Black cast-iron street lamp of the castle district with a six-sided lantern."""
     with k.at(x, y, z):
-        if k.lod < 2:
+        if k.lod == 0:
             with k.use("iron"):
                 k.lathe([(0.2, 0), (0.2, 0.25), (0.11, 0.45), (0.13, 0.7), (0.06, 0.95), (0.05, h * 0.75), (0.08, h * 0.76), (0.04, h * 0.8), (0.05, h - 0.75)], 6, crease=60)
             with k.use("lantern"), k.nocollide():
                 k.lathe([(0.11, h - 0.72), (0.19, h - 0.25)], 6, crease=10)
             with k.use("iron"), k.nocollide():
-                k.lathe([(0.23, h - 0.25), (0.12, h - 0.08), (0.03, h), (0, h + 0.1)], 6, crease=20)
+                k.lathe([(0, h - 0.26), (0.23, h - 0.25), (0.12, h - 0.08), (0, h + 0.1)], 6, crease=20)
         k.lamp(0, 0, h - 0.4, power)
 
 
@@ -493,7 +507,10 @@ def roof_ring(k, area, z, h, d, mats, flat):
             k.flat(g, z + h)
 
 
-def colour_light():
-    """Coarser subdivision of large faces for this group's exports than the kit's own setting (edges from 1.0 m, tolerance 0.09): the models are large and were 2.4 times heavier than drawn."""
+def light_weight(shortest=2.8, always=20.0, tolerance=0.2, rounds=2):
+    """To be called before export(): the coarse splitting of lit faces and the smaller packing of group 5, and no details below 0.8 m at level 1, which is seen from more than 220 m.
+    With the settings of the kit this group's models became 2 to 2.4 times heavier than drawn. Changes the kit in this process only."""
     import kit.kit as kit
-    kit.REFINE[0] = (1.9, 14.0, 0.13, 4)
+    from shared_5 import save_weight
+    save_weight(shortest, always, tolerance, rounds)
+    kit.MIN_SIZE[1] = 0.8

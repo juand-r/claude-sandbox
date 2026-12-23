@@ -16,13 +16,12 @@ from pathlib import Path
 
 import numpy as np
 import shapely
-from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, coarse_light, beside, FOOTWAY, WATER, Road, bar, bars, battered, drape, land, loft, nose, scaled, strips, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, calm, coarse_light, halved, beside, FOOTWAY, WATER, Road, bar, bars, battered, drape, land, loft, nose, scaled, strips, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 2047.96, -3232.38, 181.8
 site = Site(E, N, FRONT)
@@ -116,7 +115,7 @@ def railing(k, x, y, out):
         for h, u in ((0.28, 0.13), (0.5, 0.24), (0.72, 0.36), (0.93, 0.44)):
             if k.lod == 0:
                 bar(k, x, y + u * out, z + h, 0.045, 0.045, caps=False)
-        q = np.arange(x[0] + 0.5, x[-1], 2.4 if k.lod == 0 else 4.8)
+        q = np.arange(x[0] + 0.5, x[-1], 2.4 if k.lod == 0 else 7.2)
         zq = road.z(q) + 0.16
         for (a, h0), (b, h1) in zip(prof[:-1], prof[1:]) if k.lod == 0 else [(prof[0], prof[-1])]:
             bars(k, np.column_stack([q, 0 * q + y + a * out, zq + h0]), np.column_stack([q, 0 * q + y + b * out, zq + h1]), 0.06 if k.lod == 0 else 0.1, 0.12 if k.lod == 0 else 0.3)
@@ -124,7 +123,7 @@ def railing(k, x, y, out):
 
 def deck(k, laid):
     x = road.x[np.abs(road.x) <= END + 0.01]
-    x = x if k.lod < 2 else x[::3]
+    x = (x, halved(x), x[::3])[k.lod]
     z = road.z(x)
     mid, w = (SOUTH + NORTH) / 2, NORTH - SOUTH
     # box girder: level underside, slanting sides, thin edge
@@ -190,10 +189,10 @@ def build(k):
     deck(k, laid)
     piers(k)
     ends(k, laid)
+    calm(k)
 
 
 if __name__ == "__main__":
-    coarse_light(6.0, 24.0)
-    export("rakoczi_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), replaces=[f"w91101846{i}" for i in (5, 6, 7, 8, 9)], deck=[road.deck(), *[beside(road.deck(), w) for w in WALKS]],
-          
+    coarse_light(8.0, 26.0)
+    export("rakoczi_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), replaces=[f"w91101846{i}" for i in (5, 6, 7, 8, 9)], deck=[road.deck(), *[beside(road.deck(), w) for w in WALKS]],
            info={"name": "Rakoczi Bridge", "local": "Rákóczi híd", "year": 1995, "by": "Tibor Sigrai"})

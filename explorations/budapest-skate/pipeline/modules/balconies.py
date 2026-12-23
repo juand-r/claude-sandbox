@@ -16,6 +16,7 @@ from kit import rect
 from modules.base import RAILINGS, module
 
 GLASS_BEHIND = 0.05                                                # the panes lie this far behind the front of the frame
+BEAD = 0.014                                                       # width of the bead around a pane
 SOFT = 0.75                                                        # cosine of the sharpest bend of a path that is still a curve and not a corner
 
 
@@ -101,10 +102,11 @@ def ledge(k, w, out, h, z, profile, x=0.0):
         k.sweep([(o * out, u * h) for o, u in profile], [(-base / 2, 0), (-base / 2, -1e-3), (base / 2, -1e-3), (base / 2, 0)], caps=False)
 
 
+# profiles of level 1 are not needed: what stands out less than 30 cm is left to the relief picture there
 HOOD = {"relief": [(0, 0), (0.12, 0.06), (0.16, 0.24), (0.34, 0.36), (0.36, 0.46), (0.8, 0.5), (0.82, 0.72), (0.9, 0.78), (0.98, 0.92), (1, 1), (0, 1.12)],
-        0: [(0, 0), (0.16, 0.24), (0.36, 0.44), (0.82, 0.5), (0.84, 0.74), (1, 1), (0, 1.12)], 1: [(0, 0), (1, 0.6), (1, 1), (0, 1.1)]}
-SILL = {"relief": [(0, 0), (0.45, 0.1), (0.55, 0.38), (0.94, 0.44), (1, 0.55), (1, 0.85), (0.94, 1), (0, 1.12)], 0: [(0, 0), (0.55, 0.38), (1, 0.45), (1, 0.95), (0, 1.12)], 1: [(0, 0), (1, 0.4), (1, 1), (0, 1.1)]}
-STRING = {"relief": [(0, 0), (0.5, 0.12), (0.6, 0.3), (1, 0.4), (1, 0.75), (0.8, 0.86), (0.7, 1), (0, 1.1)], 0: [(0, 0), (0.6, 0.3), (1, 0.4), (1, 0.8), (0, 1.1)], 1: [(0, 0), (1, 0.4), (1, 0.8), (0, 1.1)]}
+        0: [(0, 0), (0.16, 0.24), (0.36, 0.44), (0.82, 0.5), (0.84, 0.74), (1, 1), (0, 1.12)]}
+SILL = {"relief": [(0, 0), (0.45, 0.1), (0.55, 0.38), (0.94, 0.44), (1, 0.55), (1, 0.85), (0.94, 1), (0, 1.12)], 0: [(0, 0), (0.55, 0.38), (1, 0.45), (1, 0.95), (0, 1.12)]}
+STRING = {"relief": [(0, 0), (0.5, 0.12), (0.6, 0.3), (1, 0.4), (1, 0.75), (0.8, 0.86), (0.7, 1), (0, 1.1)], 0: [(0, 0), (0.6, 0.3), (1, 0.4), (1, 0.8), (0, 1.1)], 1: [(0, 0), (1, 0.4), (1, 1)]}
 # moulded architrave of the 19th century: (distance from the edge, height) for a width of 0.18 and a height of 6 cm
 ARCHITRAVE = {"relief": [(0, 0), (0, 0.022), (0.05, 0.026), (0.052, 0.04), (0.10, 0.044), (0.115, 0.056), (0.14, 0.064), (0.165, 0.064), (0.18, 0.05), (0.18, 0)], 0: [(0, 0), (0, 0.03), (0.18, 0.06), (0.18, 0)]}
 
@@ -157,10 +159,10 @@ class Stucco:
         self.add(high * np.sqrt(np.clip(1 - ((self.x - x) ** 2 + (self.z - z) ** 2) / r ** 2, 0, 1)))
 
     def flower(self, x, z, r, petals, high):
-        for i in range(petals):
-            a = 360 * i / petals + 90
-            self.leaf(x + r * 0.18 * math.cos(math.radians(a)), z + r * 0.18 * math.sin(math.radians(a)), a, r * 0.82, r * 5.2 / petals, high)
-        self.knob(x, z, r * 0.28, high * 1.15)
+        far, c = np.hypot(self.x - x, self.z - z), np.abs(np.cos((np.arctan2(self.z - z, self.x - x) - math.pi / 2) * petals / 2)) ** 0.5      # c: 1 in the middle of a petal, 0 between two
+        q = far / (r * (0.68 + 0.32 * c))
+        self.add(high * (0.3 + 0.7 * c) * np.sqrt(np.clip(1 - q ** 4, 0, 1)) * (0.55 + 0.45 * np.minimum(1, q / 0.65)))
+        self.knob(x, z, r * 0.27, high * 1.2)
 
     def draw(self, k, y=0.0):
         """The surface; y: plane that the ornament lies on."""
@@ -176,8 +178,49 @@ class Stucco:
                n=(n / np.linalg.norm(n, axis=-1, keepdims=True)).reshape(-1, 3))
 
 
+class Coarse:
+    """The same calls for level 0: a leaf is four triangles, a flower or a scroll a flat cone.  The relief picture puts the fine modelling on top; these give shadow and outline."""
+    def __init__(self, k):
+        self.k = k
+
+    def fan(self, rim, x, z, high):
+        n = len(rim)
+        self.k.mesh([[a, 0, b] for a, b in rim] + [[x, -high, z]], [[i, (i + 1) % n, n] for i in range(n)])
+
+    def leaf(self, x, z, angle, long, wide, high):
+        c, s, w = math.cos(math.radians(angle)), math.sin(math.radians(angle)), wide / 2
+        at = lambda u, v: (x + u * c - v * s, z + u * s + v * c)
+        self.fan([at(0.04 * long, 0), at(0.42 * long, -w), at(0.94 * long, 0), at(0.42 * long, w)], *at(0.45 * long, 0), high)
+
+    def flower(self, x, z, r, petals, high):
+        self.fan(arc(x, z, r, 0, 300, 5), x, z, high)
+
+    def scroll(self, x, z, r, start, turns, thick):
+        self.fan(arc(x, z, r + thick * 0.7, 0, 315, 7), x, z, thick * 1.6)
+
+    def cord(self, points, r, high=None):
+        pass
+
+    def knob(self, x, z, r, high):
+        pass
+
+    def board(self, x0, z0, x1, z1, high, bevel=0.012, hollow=None):
+        low = high if hollow is None else high * 0.4
+        self.k.box(x1 - x0, low, z1 - z0, (x0 + x1) / 2, -low / 2, z0, bottom=True)
+
+
+def ornament(k, x0, z0, x1, z1, draw):
+    """Modelled stucco in a rectangle of the plane y = 0: draw(m) puts leaves, flowers and scrolls on m."""
+    if k.level == 1:
+        return
+    m = Stucco(x0, z0, x1, z1) if k.level == "relief" else Coarse(k)
+    draw(m)
+    if k.level == "relief":
+        m.draw(k)
+
+
 # ---- windows and doors ----
-def joinery(k, p, depth, posts=(), rails=(), frame=0.06, panel=None, bars=(), sash=0.05, mat="frame"):
+def joinery(k, p, depth, posts=(), rails=(), frame=0.06, panel=None, bars=(), mat="frame"):
     """Frame, posts [(x, width)], rails [(z, width)] and thin glazing bars (boxes x0, z0, x1, z1) of a window in the plane y = depth, glass behind.  panel: height up to which a
     balcony door is of wood.  Without the faces nobody sees (backs, edges against the wall), so it costs half as much as k.joinery."""
     x0, z0, x1, z1 = p.bounds
@@ -200,9 +243,9 @@ def joinery(k, p, depth, posts=(), rails=(), frame=0.06, panel=None, bars=(), sa
                 k.face([[a, y1, b], [a, y0, b], [a, y0, d], [a, y1, d]]); k.face([[c, y0, b], [c, y1, b], [c, y1, d], [c, y0, d]])
             else:
                 k.face([[a, y0, d], [c, y0, d], [c, y1, d], [a, y1, d]]); k.face([[a, y1, b], [c, y1, b], [c, y0, b], [a, y0, b]])
-        if k.level == "relief" and sash:                          # the leaves themselves: a second, thinner frame a little behind the fixed one
+        if k.level == "relief":                                   # the widths include the leaves; what shows of them is the bead that holds the pane
             for q in K._parts(p.difference(wood)):
-                for s in K._parts(q.difference(q.buffer(-sash, join_style="mitre"))):
+                for s in K._parts(q.difference(q.buffer(-BEAD, join_style="mitre"))):
                     k.plate(s, 0.03, depth + 0.018)
     with k.use("glass"):
         v, f = K._earcut(p)
@@ -237,7 +280,10 @@ def slab(k, path, t, edge="stone", coffer=0.0):
     """Slab with its top at z = 0.  coffer: width of the frame around a sunk field of the underside."""
     prof = [(o, z * t) for o, z in EDGE[edge][1 if k.level == 1 else 0]]
     moulded(k, prof, path)
-    k.flat(shapely.Polygon(path), 0)
+    if k.level != 1:
+        top = np.asarray(grown(path, prof[-1][0]))
+        top[[0, -1], 1] = 0                                        # to the wall
+        k.flat(shapely.Polygon(top), 0)
     under = np.asarray(grown(path, prof[0][0]))
     under[[0, -1], 1] = 0                                          # to the wall
     under = shapely.Polygon(under)
@@ -255,31 +301,30 @@ def slab(k, path, t, edge="stone", coffer=0.0):
 S_CURVE = [(0.10, 0.0), (0.135, 0.05), (0.13, 0.14), (0.09, 0.23), (0.11, 0.34), (0.24, 0.47), (0.52, 0.56), (0.82, 0.62), (0.97, 0.71), (0.99, 0.81), (0.93, 0.89)]
 
 
-def bracket(k, x, w, h, out, foot, top, small=False):
-    """S-shaped bracket under a slab whose underside is at z = top; w wide, h high, `out` deep at the top and `foot` at the wall.  small: fewer triangles."""
+def bracket(k, x, w, h, out, foot, top, small=False, eye=True):
+    """S-shaped bracket under a slab whose underside is at z = top; w wide, h high, `out` deep at the top and `foot` at the wall.  eye: a boss in the scroll; without it, and with `small`, fewer triangles."""
     if k.level == 1:
-        a, b, z0, z1 = x - w / 2, x + w / 2, top - h, top - h * 0.36
-        k.face([[a, -foot, z0], [b, -foot, z0], [b, -out, z1], [a, -out, z1]]); k.face([[a, -out, z1], [b, -out, z1], [b, -out, top], [a, -out, top]])
-        for s, q in ((a, -1), (b, 1)):
-            k.face([[s, -foot, z0], [s, 0, z0], [s, 0, top], [s, -out, top], [s, -out, z1]][::q])
+        a, b, z0 = x - w / 2, x + w / 2, top - h                    # a wedge
+        k.face([[a, 0, z0], [b, 0, z0], [b, -out, top], [a, -out, top]]); k.face([[a, 0, z0], [a, -out, top], [a, 0, top]]); k.face([[b, 0, z0], [b, 0, top], [b, -out, top]])
         return
     grow = foot / out / 0.13                                       # the foot of the curve is drawn for a foot of 0.13 of the reach
     q = [((o * (grow if u < 0.3 else 1)) * out, top - h + u * h) for o, u in S_CURVE]
-    if small and k.level == 0:
-        q = [q[0], q[2], q[4], q[6], q[8], q[10]]
+    if k.level == 0 and not eye:
+        q = [q[i] for i in ((0, 2, 4, 6, 8, 10) if small else (0, 3, 4, 5, 7, 8, 10))]
     c = np.array([-1, -0.7, -0.4, 0, 0.4, 0.7, 1]) if k.level == "relief" else np.array([-1, 1]) if small else np.array([-1, 0, 1])
     lift = 0.016 * (1 - np.abs(c) ** 1.6)                          # the front is a leaf: rounded across, highest in the middle
     skin(k, [[[x + s * w / 2, -o - e, z] for s, e in zip(c, lift)] for o, z in q])
     v, f = K._earcut(shapely.Polygon([(0, top - h), *q, (q[-1][0], top), (0, top)]))
     for s in (-1, 1):
         k.mesh(np.column_stack([np.full(len(v), x + s * w / 2), -v[:, 0], v[:, 1]]), f if s < 0 else f[:, ::-1])
+    k.face([[x + e * w / 2, -o, top - h] for e, o in ((-1, 0), (1, 0), (1, q[0][0]), (-1, q[0][0]))])                            # underside of the foot
     a = h * 0.11                                                   # its cover under the slab
     k.box(w + 0.03, out + 0.005, a, x, -out / 2 - 0.0025, top - a, bottom=True, top=False)
-    if not small:
+    if eye:
         for s in (-1, 1):                                          # eye of the big scroll on both sides
             r, t = h * 0.13, np.linspace(0, 2 * math.pi, 9)[:-1]
-            rim = np.column_stack([np.full(8, x + s * w / 2), -out * 0.80 - s * r * np.cos(t) * -1, top - h * 0.25 + r * np.sin(t)])
-            k.mesh(np.vstack([rim, [[x + s * (w / 2 + 0.03), -out * 0.80, top - h * 0.25]]]), [[i, (i + 1) % 8, 8][::s] for i in range(8)])
+            rim = np.column_stack([np.full(8, x + s * w / 2), -out * 0.80 + s * r * np.cos(t), top - h * 0.25 + r * np.sin(t)])
+            k.mesh(np.vstack([rim, [[x + s * (w / 2 + 0.03), -out * 0.80, top - h * 0.25]]]), [[i, (i + 1) % 8, 8] for i in range(8)])
 
 
 # ---- railings ----
@@ -328,8 +373,8 @@ def strips(k, pattern, a, b, h, z=0.0):
                     if pattern == "scrolls":
                         for u in (-1, 1):
                             line([(0, 0.525), (0.22, 0.525 + u * 0.32)], 0.012)
-                            line([(x, 0.525 + u * (y - 0.525)) for x, y in arc(0.066, 0.747, 0.064, -109, -109 + 576, 26, 0.013)])
-                            line([(x, 0.525 + u * (y - 0.525)) for x, y in arc(0.146, 0.603, 0.064, 40, 40 - 576, 26, 0.013)])
+                            line([(x, 0.525 + u * (y - 0.525)) for x, y in arc(0.066, 0.747, 0.0713, -34, -34 + 576, 26, 0.013)])
+                            line([(x, 0.525 + u * (y - 0.525)) for x, y in arc(0.146, 0.603, 0.0762, 146, 146 - 576, 26, 0.013)])
                     else:
                         t = np.linspace(0, 1, 12)
                         g = t * t * (3 - 2 * t)
@@ -345,7 +390,7 @@ def rail(k, path, h, pattern, side=None, belly=0.0, post=True, top=0.045):
     P, ln = np.asarray(path, float), [math.dist(a, b) for a, b in zip(path[:-1], path[1:])]
     swell = [(0, 0.0), (0.16, 0.62), (0.34, 1.0), (0.56, 0.72), (0.8, 0.18), (1, 0.0)] if belly else [(0, 0.0), (1, 0.0)]      # (share of the height, share of the belly)
     if k.level == 1 and belly:
-        swell = [swell[i] for i in (0, 2, 4, 5)]
+        swell = [swell[i] for i in (0, 2, 5)]
     for i, l in enumerate(ln):
         name = pattern if side is None or l > max(ln) - 1e-6 else side
         if k.level == "relief":
@@ -364,8 +409,9 @@ def rail(k, path, h, pattern, side=None, belly=0.0, post=True, top=0.045):
     with k.use("iron"):
         moulded(k, [(-t, h - 0.03), (t, h - 0.03), (t, h), (-t, h), (-t, h - 0.03)], path)
         if post:
-            for x, y in path[1:-1]:
-                k.box(0.034, 0.034, h + 0.05, x, y)
+            for x, y in path[1:-1]:                                # with a knob on top
+                k.box(0.034, 0.034, h + 0.03, x, y)
+                k.lathe([(0.014, h + 0.03), (0.03, h + 0.065), (0.004, h + 0.105)], 6, x, y, 0, crease=70)
 
 
 # ---- the pieces ----
@@ -375,12 +421,13 @@ def _(k):
     p = door(k, 1.1, 2.85)
     architrave(k, p, 0.16)
     with k.use("trim"):
-        ledge(k, 1.95, 0.24, 0.2, 3.35, HOOD[k.level])
+        if k.level != 1:
+            ledge(k, 1.95, 0.24, 0.2, 3.35, HOOD[k.level])
         for x in (-0.88, 0.88):
             bracket(k, x, 0.18, 0.38, 0.65, 0.08, -0.14)
     with k.use("stone"):
         slab(k, around(2.35, 0.85), 0.14)
-    rail(k, around(2.25, 0.80), 0.98, "scrolls")
+    rail(k, around(2.25, 0.80), 0.98, "rings")                     # the plainest of the old patterns: this piece also stands on houses of the 1930s and 1950s
 
 
 @module("bal_iron_pair", cell=(4.2, 4.4), role="balcony", special="iron", tags=("eclectic", "secession", "balcony", "pair"))
@@ -393,8 +440,8 @@ def _(k):
         if k.level != 1:
             k.box(0.24, 0.06, 2.77, 0, -0.03, 0.05); k.box(0.30, 0.09, 0.18, 0, -0.045, 2.82, bottom=True)
             for x in (-1.26, 1.26):
-                bracket(k, x, 0.2, 0.42, 0.22, 0.06, 3.47, small=True)
-        ledge(k, 2.95, 0.30, 0.24, 3.47, HOOD[k.level])
+                bracket(k, x, 0.2, 0.42, 0.22, 0.06, 3.47, small=True, eye=False)
+            ledge(k, 2.95, 0.30, 0.24, 3.47, HOOD[k.level])
         for x in (-1.45, -0.5, 0.5, 1.45):
             bracket(k, x, 0.24, 0.48, 0.78, 0.08, -0.14)
     with k.use("stone"):
@@ -408,21 +455,24 @@ BALUSTER = {"relief": [(0.050, 0), (0.050, 0.06), (0.036, 0.09), (0.034, 0.14), 
 
 
 def balusters(k, path, z0, z1, pitch, d, post):
-    """Turned balusters between plinth and rail, with corner posts of the width `post`.  Level 1: a wedge for each, which looks solid from every side of the street."""
+    """Turned balusters between plinth and rail, with corner posts of the width `post`.  Level 1: wedges, which look solid from every side of the street, on the sides flat boards."""
     for a, b in zip(path[:-1], path[1:]):
         front = abs(a[1] - b[1]) < 1e-6
         with k.along(a, b) as L:
             s0, s1 = post / 2 if front or a[1] < 0 else 0, L - (post / 2 if front or b[1] < 0 else 0)
-            n = max(1, round((s1 - s0) / pitch))
+            n = max(1, round((s1 - s0) / pitch / (1 if front else 1.15) / (1.2 if k.level == 1 else 1)))
             for i in range(n):
                 x = s0 + (s1 - s0) * (i + 0.5) / n
                 if k.level == 1:
-                    r = d * 0.4
+                    r = d * (0.46 if front else 0.4)
+                    if not front:
+                        k.face([[x - r, 0, z0], [x + r, 0, z0], [x + r, 0, z1], [x - r, 0, z1]])
+                        continue
                     k.mesh([[x - r, 0.03, z0], [x, -r, z0], [x + r, 0.03, z0], [x - r, 0.03, z1], [x, -r, z1], [x + r, 0.03, z1]], [[0, 1, 4], [0, 4, 3], [1, 2, 5], [1, 5, 4]])
                 elif k.level == "relief":
                     k.lathe([(r * d / 0.13, z0 + u * (z1 - z0)) for r, u in BALUSTER["relief"]], 14, x, 0, 0, crease=50)
-                else:                                              # only the side of the street: 216 of 360 degrees
-                    k.lathe([(r * d / 0.13, z0 + u * (z1 - z0)) for r, u in BALUSTER[0]], 4 if front else 3, x, 0, 0, a0=162 if front else 180, a1=378 if front else 360, crease=60)
+                else:                                              # those in front only on the side of the street: 216 of 360 degrees
+                    k.lathe([(r * d / 0.13, z0 + u * (z1 - z0)) for r, u in BALUSTER[0]], 4, x, 0, 0, a0=162 if front else 45, a1=378 if front else 405, crease=60)
 
 
 @module("bal_baluster", cell=(2.8, 4.4), role="balcony", tags=("eclectic", "rich", "balcony"))
@@ -434,32 +484,34 @@ def _(k):
     with k.use("trim"):
         if k.level != 1:
             k.box(1.5, 0.04, 0.3, 0, -0.02, 3.1)
-        ledge(k, 2.1, 0.28, 0.24, 3.45, HOOD[k.level])
+            ledge(k, 2.1, 0.28, 0.24, 3.45, HOOD[k.level])
         for x in (-0.95, 0.95):
-            bracket(k, x, 0.26, 0.45, 0.75, 0.12, -0.17)
+            bracket(k, x, 0.26, 0.45, 0.75, 0.12, -0.17, eye=k.level == "relief")
         slab(k, around(2.7, 0.95), 0.17, coffer=0.16)
         balusters(k, line, 0.08, 0.80, 0.19, 0.13, 0.24)
-        for x in (-1.18, 1.18):
-            k.box(0.24, 0.24, 0.80, x, -0.80, 0, top=False)
         if k.level == 1:
-            moulded(k, [(half, 0.80), (half, 0.94), (-half, 0.94)], line)
+            moulded(k, [(-half, 0.80), (half, 0.80), (half, 0.94)], line)
+            for x, s in ((-1.18, -1), (1.18, 1)):                  # front and outer side of the corner posts
+                k.face([[x - 0.12, -0.92, 0], [x + 0.12, -0.92, 0], [x + 0.12, -0.92, 0.8], [x - 0.12, -0.92, 0.8]]); k.face([[x + s * 0.12, -0.92, 0], [x + s * 0.12, -0.68, 0], [x + s * 0.12, -0.68, 0.8], [x + s * 0.12, -0.92, 0.8]][::s])
         else:
+            for x in (-1.18, 1.18):
+                k.box(0.24, 0.24, 0.80, x, -0.80, 0, top=False)
             moulded(k, [(half, 0), (half - 0.01, 0.08), (-half, 0.08)], line)
-            moulded(k, [(-half, 0.80), (half - 0.03, 0.80), (half, 0.83), (half, 0.90), (half - 0.02, 0.94), (-half, 0.94)], line)
+            moulded(k, [(-half, 0.80), (half - 0.03, 0.80), (half, 0.83), (half, 0.91), (half - 0.02, 0.94), (-half, 0.94), (-half, 0.80)], line)
 
 
 @module("bal_bowed", cell=(3.4, 4.0), role="balcony", special="iron", tags=("secession", "eclectic", "balcony", "1900s"))
 def _(k):
-    """Slab and railing are rounded in plan, and the railing swells like a basket.  The stone posts of the description stand where the curve begins."""
+    """Slab and railing are rounded in plan, and the railing swells like a basket.  Without the stone posts of the description: none of the rounded balconies in the photographs
+    (Dembinszky utca 4, Bethlen ter 3, Kiraly utca 34) has them."""
     k.min = 0.0
     t = 0.05 + 2.7 * 0.78
     door(k, 1.5, 2.7, posts=((-0.3, 0.1), (0.3, 0.1)), frame=0.07, rail_=0.12, panel=0.7, bars=[(x - 0.013, t + 0.06, x + 0.013, 2.68) for x in (-0.52, -0.1, 0.1, 0.52)])
-    steps = 2 if k.level == 1 else 4
     with k.use("trim"):
         for x in (-1.0, 1.0):
             bracket(k, x, 0.28, 0.46, 0.78, 0.16, -0.16)
-        slab(k, rounded(3.0, 1.0, 0.45, steps), 0.16)
-    rail(k, rounded(2.62, 0.82, 0.36, steps), 0.98, "scrolls", side="bars", belly=0.17, post=False)
+        slab(k, rounded(3.0, 1.0, 0.45, 2 if k.level == 1 else 4), 0.16)
+    rail(k, rounded(2.62, 0.82, 0.36, 1 if k.level == 1 else 4), 0.98, "whiplash", side="bars", belly=0.17, post=False)
 
 
 def shell(k, path, z0, z1, t):
@@ -482,6 +534,19 @@ def _(k):
                 k.box(0.025, 0.025, 0.10, x, -1.0, 0.86)
 
 
+SHEET = 0.004                                                      # thickness; the two sides must not lie in the same plane
+
+
+def corrugated(k, a, b, z0, z1, pitch=0.15, deep=0.035):
+    """Trapezoid steel sheet from a to b, seen from both sides; its front ribs lie on the line."""
+    with k.along(a, b) as L:
+        n = max(1, round(L / pitch))
+        wave = [((i + u) * L / n, y * deep) for i in range(n) for u, y in ((0, 0), (0.32, 0), (0.5, 1), (0.82, 1))] + [(L, 0)]
+        for (x0, y0), (x1, y1) in zip(wave[:-1], wave[1:]):
+            q = [[x0, y0, z0], [x1, y1, z0], [x1, y1, z1], [x0, y0, z1]]
+            k.face(q); k.face([[x, y + SHEET, z] for x, y, z in q[::-1]])
+
+
 @module("bal_steel60", cell=(3.3, 2.9), role="balcony", special="iron", tags=("slab60", "panel", "balcony"))
 def _(k):
     k.min = 0.0
@@ -490,10 +555,18 @@ def _(k):
     with k.use("wall"):
         slab(k, around(3.0, 1.10), 0.16, "plain")
     with k.use("trim"):
-        moulded(k, [(0, 0.08), (0, 0.96)], path); moulded(k, [(-0.02, 0.96), (-0.02, 0.08)], path)
-    with k.use("iron"):
-        if k.level != 1:
+        if k.level == 1:
+            moulded(k, [(0, 0.08), (0, 0.96)], path); moulded(k, [(-0.02, 0.96), (-0.02, 0.08)], path)
+        else:
+            for a, b in zip(path[:-1], path[1:]):
+                corrugated(k, a, b, 0.10, 0.93)
+    if k.level != 1:                                               # steel frame that holds the sheets
+        with k.use("iron"):
             moulded(k, [(-0.025, 0.98), (0.025, 0.98), (0.025, 1.03), (-0.025, 1.03), (-0.025, 0.98)], path)
+            for z in (0.08, 0.92):
+                moulded(k, [(0.012, z), (0.012, z + 0.03), (-0.045, z + 0.03)], path)
+            for x in (-1.46, -0.487, 0.487, 1.46):
+                k.box(0.035, 0.035, 0.98, x, -1.06, 0, top=False)
 
 
 @module("bal_glass", cell=(3.4, 2.95), role="balcony", special="iron", tags=("new_res", "new_office", "balcony"))
@@ -505,20 +578,61 @@ def _(k):
     rail(k, around(3.15, 1.36), 1.04, "glass", top=0.05, post=False)
 
 
+# plan of the bay window: front 1.6 m wide, sides at an angle; stands 0.85 m out of the wall
+BAY = [(-1.15, 0), (-0.8, -0.85), (0.8, -0.85), (1.15, 0)]
+
+
 @module("ori_old", cell=(3.2, 4.2), role="balcony", tags=("secession", "eclectic", "balcony", "oriel"))
 def _(k):
+    """Bay window of one storey.  In a house it stands above others of its kind, so its corbel (below z = 0) and its little roof (above the storey) taper inwards: they are hidden in
+    the bay above or below and seen only at the ends of the row.  The window lies in the bay and not in the wall of the house, so the piece has no opening."""
     k.min = 0.0
-    plan = [(-1.15, 0), (-0.8, -0.85), (0.8, -0.85), (1.15, 0)]
-    for a, b, w in zip(plan[:-1], plan[1:], (0.45, 1.3, 0.45)):
+    h, sill, high, deep, cross = 4.2, 0.9, 1.9, 0.15, 0.9 + 1.9 * 0.73
+    for a, b, w in zip(BAY[:-1], BAY[1:], (0.45, 1.3, 0.45)):
         with k.along(a, b) as L:
-            o = rect(L / 2, 0.9, w, 1.9)[0]
+            o = rect(L / 2, sill, w, high)[0]
+            if k.level == 1:                                       # flat: wall, frame and panes in front of each other
+                k.mat = k.names["wall"]
+                k.face([[0, 0, 0], [L, 0, 0], [L, 0, h], [0, 0, h]])
+                with k.use("frame"):
+                    k.face([[L / 2 - w / 2, -0.01, sill], [L / 2 + w / 2, -0.01, sill], [L / 2 + w / 2, -0.01, sill + high], [L / 2 - w / 2, -0.01, sill + high]])
+                with k.use("glass"):
+                    n = 2 if w > 1 else 1
+                    for i in range(n):
+                        for z0, z1 in ((sill + 0.08, cross - 0.08), (cross + 0.08, sill + high - 0.08)):
+                            x0, x1 = L / 2 - w / 2 + i * w / n + 0.07, L / 2 - w / 2 + (i + 1) * w / n - 0.07
+                            k.face([[x0, -0.02, z0], [x1, -0.02, z0], [x1, -0.02, z1], [x0, -0.02, z1]])
+                continue
             with k.use("wall"):
-                v, f = K._earcut(shapely.box(0, 0, L, 4.2).difference(o))
+                v, f = K._earcut(shapely.box(0, 0, L, h).difference(o))
                 k.mesh(np.column_stack([v[:, 0], np.zeros(len(v)), v[:, 1]]), f, uv=v)
-                if k.level != 1:
-                    c = np.asarray(orient(o).exterior.coords)
-                    for q, r in zip(c[:-1], c[1:]):
-                        k.face([[q[0], 0, q[1]], [r[0], 0, r[1]], [r[0], 0.15, r[1]], [q[0], 0.15, q[1]]])
-            joinery(k, o, 0.15 if k.level != 1 else 0.02, [(L / 2, 0.16)] if w > 1 else [], [(0.9 + 1.9 * 0.73, 0.16)], 0.06)
+                c = np.asarray(orient(o).exterior.coords)
+                for q, r in zip(c[:-1], c[1:]):
+                    k.face([[q[0], 0, q[1]], [r[0], 0, r[1]], [r[0], deep, r[1]], [q[0], deep, q[1]]])
+            joinery(k, o, deep, [(L / 2, 0.16)] if w > 1 else [], [(cross, 0.16)], 0.06)
+            with k.use("trim"), k.at(L / 2):
+                if w > 1:
+                    moulding(k, rect(0, sill, w, high), [(o_ * 0.12 / 0.18, z) for o_, z in ARCHITRAVE[k.level]])
+                k.box(w + (0.30 if w > 1 else 0.10), 0.10, 0.10, 0, -0.05, sill - 0.10, bottom=True)
+                def field(m):                                      # below the window
+                    if w > 1:
+                        m.board(-0.75, 0.28, 0.75, 0.73, 0.022, hollow=0.035)
+                        for s in (-1, 1):
+                            m.cord([(s * x, z) for x, z in [(0.10, 0.42), (0.24, 0.40), (0.38, 0.41)] + arc(0.46, 0.505, 0.10, 250, 610, 16, 0.03)], 0.018, 0.034)
+                            m.leaf(s * 0.18, 0.41, 90 - s * 50, 0.20, 0.09, 0.036); m.leaf(s * 0.60, 0.44, 90 - s * 45, 0.14, 0.07, 0.032)
+                        m.flower(0, 0.51, 0.13, 6, 0.035)
+                    else:
+                        m.board(-0.22, 0.28, 0.22, 0.73, 0.022, hollow=0.035)
+                ornament(k, -0.76 if w > 1 else -0.24, 0.27, 0.76 if w > 1 else 0.24, 0.74, field)
     with k.use("trim"):
-        k.sweep([(o * 0.1, u * 0.18) for o, u in STRING[k.level]], plan, caps=False)
+        k.sweep([(o_ * 0.1, u * 0.18) for o_, u in STRING[k.level]], BAY, caps=False)
+        ring = lambda by, z: [[x * (1 - by * 0.62), y * (1 - by), z] for x, y in BAY]
+        t = np.linspace(0, math.pi / 2, 6)
+        rows = [(0, 0), (0, -0.05), (0.07, -0.05), *zip(0.07 + 0.35 * (1 - np.cos(t)), -0.05 - 0.27 * np.sin(t)), (0.48, -0.32), *zip(0.48 + 0.44 * np.sin(t), -0.32 - 0.34 * (1 - np.cos(t)))] if k.level != 1 else [(0, 0), (0.92, -0.62)]
+        for (b0, z0), (b1, z1) in zip(rows[1:], rows[:-1]):        # corbel
+            lo, hi = ring(b0, z0), ring(b1, z1)
+            for i in range(3):
+                k.face([lo[i], lo[i + 1], hi[i + 1], hi[i]])
+        lo, hi = [[*q, h] for q in BAY], ring(0.9, h + 0.42)       # roof
+        for i in range(3):
+            k.face([lo[i], lo[i + 1], hi[i + 1], hi[i]])

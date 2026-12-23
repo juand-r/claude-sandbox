@@ -15,7 +15,6 @@ import shapely
 from shapely.geometry import box as rectangle
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1])); sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
 import shared_g9 as S  # noqa: E402
 
@@ -39,7 +38,7 @@ def materials(k):
     k.material("shrub", "#55662f", rough=1.0, vary=0.25)
     k.material("concrete", "#c6c5c0", rough=0.8, pattern="ashlar", size=(2.4, 6.0), line=0.02, vary=0.06, color2="#8e8d89")
     k.material("grating", "#83878a", rough=0.5, metal=0.6, pattern="corrugated", size=(0.12, 0.12))
-    k.material("pixels", "#8d9092", rough=0.6, metal=0.2, pattern="paving", size=(0.21, 0.21), line=0.05, vary=0.60, color2="#2c2f31")
+    k.material("pixels", "#84878a", rough=0.6, metal=0.2, pattern="paving", size=(0.21, 0.21), line=0.045, vary=0.80, color2="#1f2224")
     k.material("dark", "#1d2124", rough=0.15, kind="window", pattern="panes", size=(1.6, 1.2), color2="#3a3f43", line=0.08, lit=0.25)
     k.material("glass", "#28343b", rough=0.08, kind="window", pattern="panes", size=(2.0, 3.6), color2="#596268", line=0.09, lit=0.55)
     k.material("far", "#77805c", rough=0.95, vary=0.15)
@@ -94,6 +93,7 @@ def half(k, side):
         out = -inw; o0, o1, i0, i1 = y, y + inw * 0.55, y + inw * 2.0, y + inw * EDGE
         with k.use("concrete"):
             ribbon(k, line(o0, 1.35), line(o1, 1.35), (0, 0, 1)); ribbon(k, line(o1, -0.12), line(o1, 1.35), (0, inw, 0)); ribbon(k, line(i0, 1.15), line(i1, 1.15), (0, 0, 1)); ribbon(k, line(i0, -0.12), line(i0, 1.15), (0, out, 0)); ribbon(k, line(i1, -0.25), line(i1, 1.15), (0, inw, 0))
+            z0 = float(z(px[:1], np.array([y]))[0]); k.box(0.24, EDGE, 0.9 + 1.35 * grow[0], px[0] - side * 0.06, y + inw * EDGE / 2, z0 - 0.9)          # low end towards the square
         with k.use("grating"):
             ribbon(k, line(o1, -0.12), line(i0, -0.12), (0, 0, 1))
         g = site.ground(px, np.full(len(X), y)) - 1.2; top = line(y, 1.35)[:, 2]; cut = 0.0
@@ -147,4 +147,4 @@ def footprint(side):
 
 
 if __name__ == "__main__":
-    export("ethnography_museum", build, e=E, n=N, front=FRONT, replaces=["r13957874"], solid_level=0, info={"name": "Néprajzi Múzeum", "year": 2022}, cut=[footprint(-1), footprint(1)])
+    S.export("ethnography_museum", build, e=E, n=N, front=FRONT, replaces=["r13957874"], solid_level=0, refine=(4.0, 26.0, 0.18, 3), info={"name": "Néprajzi Múzeum", "year": 2022}, cut=[footprint(-1), footprint(1)])
