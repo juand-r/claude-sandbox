@@ -363,3 +363,20 @@ d21632f; the other four files are unchanged (sha256 checked against the local co
 107 stories per stream, each stream owning at least 3,045, and no stream reads a story twice.
 Streams own disjoint stories (train_stories[b::32]). After a resume the stream is re-seeded, so
 stories can repeat in part 2; the training-curve figure stops at step 2,000 and drops resumed steps.
+
+22:31 How I will read the layered result, written before the layered run starts (it starts after
+the degree run, near 00:50). The degree-vs-fly direction is already visible in the training
+curves (degree lower by about 0.5 bits per character through step 650), so only the layered
+outcome is unseen. Notation, held-out bits per character at step 2,000: F fly, D degree
+shuffle, Y layered shuffle. Both shuffles change reciprocity and every neuron's
+excitation-inhibition mix in the same way; they differ mainly in distance from the input.
+- Y - D is what the distance costs (both have random partners).
+- F - Y is what the fly's own partners cost or give at a fixed distance, mixed with the
+  reciprocity and sign-mix changes the two shuffles share.
+- The share of the gap due to distance is (Y - D) / (F - D), per kind of text.
+Reading rules. "Explained by distance": Y within the seed spread of F (step-500 spread of
+the fly and degree seeds) and the share near 1. "Not explained by distance": Y within the
+seed spread of D (share near 0); then the fly's partners at fixed distance are worse than
+random ones, or reciprocity or the sign mix matter, and this design cannot tell which.
+Anything between is reported as a share with its bootstrap interval, not rounded to either
+story. If Y is better than D, the distance is not the cause and the layered constraint helps.
