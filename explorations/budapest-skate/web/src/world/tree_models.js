@@ -6,7 +6,7 @@ import { MESH_ATTRIBS as A } from './tree_shaders.js';
 import { STRIDE } from './tree_unpack.js';
 
 const LOOK_TEXELS = 6, RGTC2 = 0x8DBD;
-const DEAD = [0.18, 0.105, 0.045];                                 // leaves that stay on the twigs in winter
+const DEAD = [0.14, 0.085, 0.042];                                  // leaves that stay on the twigs in winter
 const linear = (hex) => [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
 const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
 
@@ -87,7 +87,7 @@ export class TreeModels {
   // Colours and leaves of one species on a day.
   dress(l, day) {
     const d = ((day - l.shift - 1) % 365 + 365) % 365 + 1, [leaves, autumn] = l.evergreen ? [1, 0] : seasonAt(d), late = d < 88 ? 1 : smooth(303, 336, d), fresh = smooth(152, 112, d) * smooth(70, 95, d);
-    return { leaves: Math.max(leaves, l.keep), autumn: d < 88 ? 1 : autumn, leaf: mix(l.summer, l.spring, l.evergreen ? fresh * 0.5 : fresh), a: mix(l.autumn, DEAD, late * 0.8), b: mix(l.autumn2, DEAD, late * 0.8) };
+    return { leaves: Math.max(leaves, l.keep), autumn: d < 88 ? 1 : autumn, leaf: mix(l.summer, l.spring, l.evergreen ? fresh * 0.5 : fresh), a: mix(l.autumn, DEAD, late * 0.9), b: mix(l.autumn2, DEAD, late * 0.9) };
   }
 
   update(day) {

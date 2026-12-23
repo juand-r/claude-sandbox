@@ -74,7 +74,7 @@ LOOKS = {
     11: ("willow", ["willow_m"], look("willow", "deep", "#78904a", "#b9ae48", "#96a04a", wood=BROWN, under=1.45, shift=-4)),
     12: ("pine", ["pine_m"], look("pine", "pine", "#3a4f30", "#3a4f30", "#445a36", "#4c6338", wood=("#4a3a2f", "#96785f"), under=1.0, evergreen=True)),
     13: ("spruce", ["thuja_s", "spruce_m"], look("spruce", "deep", "#314a30", "#314a30", "#3a5236", "#46603a", wood=("#3f342b", "#7d6c5c"), under=1.0, evergreen=True)),
-    14: ("oak", ["maple_s", "oak_m", "oak_l"], look("oak", "deep", "#526c2e", "#a07434", "#8b6a35", wood=("#3e3a33", "#8a8376"), shift=6, keep=0.10)),
+    14: ("oak", ["maple_s", "oak_m", "oak_l"], look("oak", "deep", "#526c2e", "#a07434", "#8b6a35", wood=("#3e3a33", "#8a8376"), shift=6, keep=0.06)),
     15: ("beech", ["lime_s", "lime_m", "beech_l"], look("beech", "smooth", "#4e6d2b", "#b5762c", "#9a6a30", "#8fae48", wood=("#5a5a52", "#9c9c92"), keep=0.03)),
     16: ("birch", ["birch_m"], look("birch", "birch", "#64803c", "#d2b23a", "#b9a63c", wood=("#3a3632", "#dedad0"))),
     17: ("cherry", ["small_s"], look("small", "smooth", "#516b30", "#c0642c", "#c08a34", wood=("#4a3c35", "#8b7468"))),
