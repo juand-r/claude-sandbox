@@ -37,7 +37,7 @@ float multiple(vec2 q, float step_) { return abs(fract(q.x / step_ + 0.5) - 0.5)
 float railing(vec2 p, int kind, float px) {
   float post = kind == 2 ? 1.32 : kind == 3 ? 1.36 : kind == 7 ? 1.26 : kind == 10 ? 1.1 : 1.2;                                         // stronger posts, always on the border between two motifs
   Panel v = panel(p); float x = p.x, y = p.y, c = max(level(y, 0.978, 0.021, v), upright(x, post, 0.014, 0.014, v)), lo = 0.09;
-  if (kind == 9) return max(c, max(0.42 * between(y, 0.05, 0.955, v) * step(0.012, multiple(p, post)), level(y, 0.05, 0.012, v)));      // tinted glass in clamps
+  if (kind == 9) return max(c, max(between(y, 0.05, 0.955, v) * step(0.012, multiple(p, post)), level(y, 0.05, 0.012, v)));             // dark glass in clamps; closed, as a half covered pane is a chequerboard in motion
   if (kind == 5) return max(c, between(y, 0.1, 0.93, v) * step(0.03, multiple(p, post)));                                                // painted sheets between posts
   c = max(c, level(y, lo, 0.011, v));
   if (kind == 4) return max(c, max(level(y, 0.31, 0.012, v), max(level(y, 0.53, 0.012, v), level(y, 0.75, 0.012, v))));               // tubes of the 1930s

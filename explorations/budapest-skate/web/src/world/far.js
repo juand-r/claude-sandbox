@@ -228,7 +228,7 @@ export class Far {
     const shadow = view.kind === 'shadow'; if (shadow && view.cascade < 3) return;
     const { gpu } = g, gl = gpu.gl, o = view.origin, m = this.meta, which = shadow ? 'depth' : 'full', e = view.eye;
     if (this.stale) { this.stale = false; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.sharp.t); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); }
-    const inside = (b) => boxVisible(view.planes, b[0] - o[0], b[1] - o[1], b[2] - o[2], b[3] - o[0], b[4] - o[1], b[5] - o[2]);
+    const inside = (b) => boxVisible(view.planes, b[0] - o[0], b[1] - o[1], b[2] - o[2], b[3] - o[0], b[4] - o[1], b[5] - o[2]) && !view.hidden?.(...b);
     const shown = this.patches.filter((q) => !this.detailed(q.key) && inside(q.box));
     // buildings
     const first = [], count = []; let total = 0;

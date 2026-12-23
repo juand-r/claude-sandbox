@@ -231,7 +231,7 @@ export class Models {
 
   inside(view, c, r) {
     for (const p of view.planes) if (p[0] * (c[0] - view.origin[0]) + p[1] * (c[1] - view.origin[1]) + p[2] * (c[2] - view.origin[2]) + p[3] < -r) return false;
-    return true;
+    return !view.hidden?.(c[0] - r, c[1] - r, c[2] - r, c[0] + r, c[1] + r, c[2] + r);
   }
 }
 

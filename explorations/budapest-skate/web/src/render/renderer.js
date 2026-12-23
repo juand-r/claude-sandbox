@@ -5,6 +5,7 @@ import { TIERS, ResolutionControl } from '../core/settings.js';
 import { mul, invert, translation, perspective, viewRotation, frustumPlanes, cross, norm, halton, DEG } from '../core/math.js';
 import * as P from './passes.js';
 import { Shadows } from './shadows.js';
+import { Hidden } from './hidden.js';
 
 const NEAR = 0.12;                                                 // must equal NEAR_PLANE in glsl.js
 const JITTER = 16;
@@ -25,7 +26,8 @@ export class Renderer {
       full: (fb, w, h, prog, set) => { gpu.bindTarget(fb, w, h); const u = gpu.use(prog); set(u); gpu.fullscreen(); },
       tex: (u, name, unit, t) => { if (u[name]) { gpu.bind(unit, t); gpu.gl.uniform1i(u[name], unit); } },
     };
-    this.look = { bloom: 0.045, sharpen: 0.55, vignette: 0.35, saturation: 1.4 };
+    this.hidden = new Hidden(g);
+    this.look = { bloom: 0.045, sharpen: 0.55, vignette: 0.35, saturation: 1.2 };
   }
 
   build() {                                                        // programs that depend on what the features plugged in
@@ -39,7 +41,7 @@ export class Renderer {
       down: gpu.program('bloomDown', F, P.BLOOM_DOWN_FS), up: gpu.program('bloomUp', F, P.BLOOM_UP_FS),
       meter: gpu.program('meter', F, P.METER_FS), final: gpu.program('final', F, P.FINAL_FS), debug: gpu.program('debug', F, P.DEBUG_FS),
     };
-    this.hooks.light.reflect?.build();
+    this.hooks.light.reflect?.build(); this.hidden.build();
     const gl = gpu.gl;
     this.cloudShadow = gpu.texture({ format: gl.R8, w: 1, h: 1 });
     gl.bindTexture(gl.TEXTURE_2D, this.cloudShadow.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 1, 1, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([255]));
@@ -71,7 +73,7 @@ export class Renderer {
     B.ao = gpu.target([T.ao]); B.ao2 = gpu.target([T.ao2]);
     B.hdr = gpu.target([T.hdr]); B.hdr2 = gpu.target([T.hdr2]); B.hdrDepth = gpu.target([T.hdr], T.depth);
     B.hist = T.hist.map((x) => gpu.target([x])); B.bloom = T.bloom.map((x) => gpu.target([x]));
-    this.reset = true;
+    this.reset = true; this.hidden.resize(w, h);
     this.g.features.forEach((f) => f.resize?.(this.g, this));
   }
 
@@ -128,12 +130,13 @@ export class Renderer {
     gpu.bindTarget(B.g, this.w, this.h);
     for (let i = 0; i < 4; i++) gl.clearBufferfv(gl.COLOR, i, [0, 0, 0, 0]);
     gpu.clearDepth();
-    const view = this.view = { kind: 'main', vp, origin: cam.pos, planes: frustumPlanes(now), eye: cam.pos, reach: 1e9 };
+    const view = this.view = { kind: 'main', vp, origin: cam.pos, planes: frustumPlanes(now), eye: cam.pos, reach: 1e9, hidden: g.options.hidden === false ? undefined : this.hidden.test(cam) };
     this.setView(view); g.materials.bind();
     for (const f of g.features) f.draw?.(g, view);
     gpu.bindTarget(B.gv, this.w, this.h);
     for (const f of g.features) f.drawMoving?.(g, view);
     gpu.depthTest(false, false); gl.bindVertexArray(null);
+    this.hidden.make(this, now, cam);
 
     const { full, tex } = this.helpers;
     const hw = Math.ceil(this.w / 2), hh = Math.ceil(this.h / 2), half = [hw, hh, 1 / hw, 1 / hh], gbuf = (u) => this.surfaces(u);
