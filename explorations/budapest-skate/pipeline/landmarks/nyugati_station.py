@@ -47,7 +47,7 @@ BUFFER = -49.2                                 # end of the tracks
 
 def floor(y):
     """Height of concourse and platforms: level with the pavement at the front, with the platforms of the ground data at the north end."""
-    return float(np.interp(y, [HY0, -53.0, HY1], [-0.30, 0.42, 0.76]))
+    return float(np.interp(y, [HY0, -53.0, HY1], [-0.50, 0.42, 0.76]))
 
 
 def bed(y):
@@ -225,6 +225,9 @@ def pavilion(k):
         tower_face(k, L)
     with k.along((x1, ym), (x2, ym)) as L:
         middle(k, L)
+        with k.use("plinth"):                                          # steps to the doors, which lie half a metre above the pavement (number and depth guessed)
+            for i in range(3):
+                k.box(L - 0.6, 0.7 + 0.36 * i, 1.5 - 0.19 * i, L / 2, -(0.7 + 0.36 * i) / 2, -1.46)
     with k.along((x2, y0), (x3, y0)) as L:
         tower_face(k, L)
     with k.use("yellow"):

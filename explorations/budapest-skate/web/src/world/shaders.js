@@ -22,22 +22,23 @@ uvec4 building(uint i, int k) { return texelFetch(tBuildings, ivec2(int(i & 255u
 export const DEPTH_FS = 'void main() {}';
 
 // ---- roofs ----
-export const ROOF_ATTRIBS = { aPos: 0, aYB: 1, aN: 2, aK: 3, aEnds: 4 };
+// Corners as pipeline/pack_buildings.py writes them, x, z | y, normal (two signed bytes) | building | kind, material, and the ends that roof_mesh.js adds
+export const ROOF_ATTRIBS = { aPos: 0, aYN: 1, aB: 2, aK: 3, aEnds: 4 };
 export const ROOF_LAYOUT = (gl) => [
-  { loc: 0, size: 2, type: gl.SHORT }, { loc: 1, size: 2, type: gl.UNSIGNED_SHORT, offset: 4, integer: true }, { loc: 2, size: 2, type: gl.BYTE, offset: 8 }, { loc: 3, size: 2, type: gl.UNSIGNED_BYTE, offset: 10, integer: true },
+  { loc: 0, size: 2, type: gl.SHORT }, { loc: 1, size: 2, type: gl.UNSIGNED_SHORT, offset: 4, integer: true }, { loc: 2, size: 1, type: gl.UNSIGNED_SHORT, offset: 8, integer: true }, { loc: 3, size: 2, type: gl.UNSIGNED_BYTE, offset: 10, integer: true },
   { loc: 4, size: 2, type: gl.UNSIGNED_SHORT, offset: 12, integer: true }];
 
 export const ROOF_VS = `${COMMON}${PLACE}${TABLE}
-in vec2 aPos; in uvec2 aYB; in vec2 aN; in uvec2 aK; in uvec2 aEnds;
+in vec2 aPos; in uvec2 aYN; in uint aB; in uvec2 aK; in uvec2 aEnds;
 #ifndef DEPTH_ONLY
 out vec3 vP; out vec2 vEnds; flat out vec3 vN; flat out float vLayer; flat out uvec2 vK; flat out uvec4 vA, vB, vC, vD;
 #endif
 void main() {
-  vec3 p = vec3(aPos.x * XY, float(aYB.x) * CM, aPos.y * XY);
+  vec3 p = vec3(aPos.x * XY, float(aYN.x) * CM, aPos.y * XY);
   gl_Position = vVP * vec4(p + uOrigin, 1.0);
 #ifndef DEPTH_ONLY
-  vP = p; vec2 n = aN / 127.0; vN = normalize(vec3(n.x, sqrt(max(0.0, 1.0 - dot(n, n))), n.y)); vLayer = uLayer; vK = aK; vEnds = vec2(float(aEnds.x) - float(aYB.x), float(aYB.x) - float(aEnds.y)) * CM;
-  vA = building(aYB.y, 0); vB = building(aYB.y, 1); vC = building(aYB.y, 2); vD = building(aYB.y, 3);
+  vP = p; vec2 n = vec2(ivec2(aYN.yy << uvec2(24, 16)) >> 24) / 127.0; vN = normalize(vec3(n.x, sqrt(max(0.0, 1.0 - dot(n, n))), n.y)); vLayer = uLayer; vK = aK; vEnds = vec2(float(aEnds.x) - float(aYN.x), float(aYN.x) - float(aEnds.y)) * CM;
+  vA = building(aB, 0); vB = building(aB, 1); vC = building(aB, 2); vD = building(aB, 3);
 #endif
 }`;
 
@@ -65,7 +66,8 @@ void main() {
     writeSurface(s); return;
   }
   bool shed = h.style == STYLE_SHED || h.style == STYLE_INDUSTRIAL_SHED; int k = age < SHARE_B[mat] ? COVER_B[mat] : COVER_A[mat]; if (shed && (mat == ROOF_METAL_GREY || mat == ROOF_TILE_GREY)) k = MAT_METAL_CORRUGATED;
-  vec3 c = rgbAt(vD.x); vec2 o = vec2(float(h.seed & 255u), float(h.seed >> 8u)) * 0.41; float near = smoothstep(0.35, 0.15, px);
+  vec3 c = rgbAt(vD.x); if ((kind == 2 || n.y > 0.985) && mat <= ROOF_SLATE) { mat = ROOF_BITUMEN; k = COVER_A[mat]; c = vec3(0.13, 0.13, 0.135); }          // ledges and terraces of tiled roofs
+  vec2 o = vec2(float(h.seed & 255u), float(h.seed >> 8u)) * 0.41; float near = smoothstep(0.35, 0.15, px);
   vec4 big = stain(p + o, px); Material m = Material(vec3(1.0), 0.0, vec2(0.0), uMatN[k].z); if (near > 0.0) { m = material(k, p, dx, dy); m.colour = mix(vec3(1.0), m.colour, near); m.slope *= near; }
   bool tiles = mat <= ROOF_SLATE, metal = mat == ROOF_METAL_GREEN || mat == ROOF_METAL_GREY || mat == ROOF_METAL_RED; float ridge = 9.0, low = 9.0; if (kind == 0 && n.y < 0.985) { ridge = vEnds.x / length(n.xz); low = vEnds.y / length(n.xz); }
   c *= m.colour * (1.0 + 0.7 * (big.r - 0.55));

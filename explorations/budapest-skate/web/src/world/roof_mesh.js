@@ -1,5 +1,5 @@
 // Vertex array of the roofs of a region, made in the region worker.
-// 16 bytes for each corner: x, z (i16, 2 cm) | y (cm), house (u16) | normal (i8 x, z), kind, material (u8) | highest and lowest point of the face (u16, cm)
+// 16 bytes for each corner: x, z (i16, 2 cm) | y (cm), normal (i8 x, z) | house (u16), kind, material (u8) | highest and lowest point of the face (u16, cm)
 export const ROOF_STRIDE = 16;
 
 // Roof corners of a region file (rv of pipeline/pack_buildings.py, 6 numbers each) with the height of the ridge and of the eave of their face added.

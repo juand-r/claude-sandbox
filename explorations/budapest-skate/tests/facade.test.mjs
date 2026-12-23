@@ -67,7 +67,7 @@ test('shops take their share of the ground floor, two axes at a time', () => {
 });
 
 test('light of the shop windows falls on the pavement in front of them', () => {
-  const kept = (flags) => wallMesh(walls([KIND.street, KIND.fire, KIND.yard, KIND.open]), house({ ...HOUSE, flags, shop: 9 }), [[0, 4]], read).keep;
+  const kept = (flags) => wallMesh(walls([KIND.street, KIND.fire, KIND.yard, KIND.open]), house({ ...HOUSE, flags, shop: 9, shopShare: 255 }), [[0, 4]], read).keep;
   assert.deepEqual(shopLamps(kept(0)), []);
   const l = shopLamps(kept(FLAG.shops)); assert.equal(l.length % 5, 0); assert.ok(l.length >= 10);
   for (let i = 0; i < l.length; i += 5) { const [x, z, h] = l.slice(i, i + 3); assert.ok(Math.abs(x) < 10 && z > 6.3 && z < 8, `${x}, ${z}`); assert.ok(h > 0.5 && h < 3); }

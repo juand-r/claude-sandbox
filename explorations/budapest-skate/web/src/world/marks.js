@@ -49,10 +49,10 @@ void main() {
   else if (kind == 2u) {                                           // sleepers in the ballast, each 60 cm
     float n = floor(q.x / 60.0 + 0.5), k = bars(q.x, 60.0, 24.0, cm) * within(q.y, -124.0, 124.0, cm); c = mix(vec3(0.21, 0.20, 0.185), vec3(0.085, 0.065, 0.05), step(0.62, hash12(vec2(floor(n / 180.0), 3.0)))) * (0.8 + 0.4 * hash12(vec2(n, 7.0))); a = k; rough = 0.92;
   } else if (kind == 3u) {                                         // rail in the street: head, groove, guard
-    float head = within(q.x, -37.0, 34.0, mm), groove = within(q.x, 34.0, 66.0, mm), lip = within(q.x, 66.0, 80.0, mm), seam = within(q.x, -55.0, -37.0, mm) + within(q.x, 80.0, 86.0, mm), shine = within(q.x, -26.0, 26.0, mm);
+    float head = within(q.y, -37.0, 34.0, mm), groove = within(q.y, 34.0, 66.0, mm), lip = within(q.y, 66.0, 80.0, mm), seam = within(q.y, -55.0, -37.0, mm) + within(q.y, 80.0, 86.0, mm), shine = within(q.y, -26.0, 26.0, mm);
     c = mix(vec3(0.19, 0.155, 0.13), vec3(0.56, 0.55, 0.54), shine) * head + vec3(0.008) * groove + vec3(0.30, 0.27, 0.25) * lip + vec3(0.02) * seam;
     a = head + groove + lip + seam; metal = head * mix(0.5, 1.0, shine) + lip * 0.8; rough = head * mix(0.6, 0.24, shine) + groove + 0.45 * lip + 0.5 * seam; if (a > 0.0) { c /= a; metal /= a; rough /= a; } a = min(a, 1.0);
-  } else if (kind == 4u) { float shine = within(q.x, -26.0, 26.0, mm); c = mix(vec3(0.16, 0.10, 0.07), vec3(0.56, 0.55, 0.54), shine); metal = 0.3 + 0.7 * shine; rough = mix(0.7, 0.24, shine); }
+  } else if (kind == 4u) { float shine = within(q.y, -26.0, 26.0, mm); c = mix(vec3(0.16, 0.10, 0.07), vec3(0.56, 0.55, 0.54), shine); metal = 0.3 + 0.7 * shine; rough = mix(0.7, 0.24, shine); }
   else if (kind == 5u || kind == 6u || kind == 7u) {               // cast iron
     float half_ = kind == 5u ? (shade == 0u ? 33.0 : 11.0) : shade == 0u ? 11.0 : shade == 1u ? 25.0 : shade == 2u ? 32.0 : 45.0, r = length(q), m = max(e.x, e.y); c = vec3(0.105, 0.098, 0.092); metal = 0.55; rough = 0.55;
     if (kind == 7u) { float slot = bars(q.x, 5.2, 2.6, cm) * within(e.y, 2.0, 16.0, cm); c = mix(c, vec3(0.006), slot); metal *= 1.0 - slot; }

@@ -86,7 +86,6 @@ export class City {
       const vb = gpu.buffer(m.vb), ib = gpu.buffer(m.ib, gl.ELEMENT_ARRAY_BUFFER);
       r.mesh[name] = { vb, ib, tiles: m.tiles, vao: gpu.vao(attribs.map((a) => ({ ...a, stride, buffer: vb })), ib) };
     };
-    const I16 = gl.SHORT, U16 = gl.UNSIGNED_SHORT, I8 = gl.BYTE, U8 = gl.UNSIGNED_BYTE;
     if (d.ground) this.queue.push(() => mesh('ground', d.ground, 12, L.GROUND_LAYOUT(gl)));
     if (d.walls) {
       this.queue.push(() => mesh('walls', d.walls, WALL_STRIDE, F.WALL_LAYOUT(gl)));
@@ -127,6 +126,7 @@ export class City {
     for (let t = 0; t < 16; t++) {
       const b = r.box[t];
       if (b[1] > b[4]) continue;
+      if (view.kind === 'probe' && Math.hypot(Math.max(b[0] - o[0], 0, o[0] - b[3]), Math.max(b[2] - o[2], 0, o[2] - b[5])) > view.reach) continue;
       if (boxVisible(view.planes, b[0] - o[0], b[1] - o[1], b[2] - o[2], b[3] - o[0], b[4] - o[1], b[5] - o[2])) bits |= 1 << t;
     }
     return bits;
