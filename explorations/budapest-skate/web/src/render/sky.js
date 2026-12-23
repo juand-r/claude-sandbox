@@ -52,12 +52,12 @@ float fogDepth(float ya, float yb, float dist, float mist) { return dist * (uFog
 float airPass(vec3 dir, float dist) { float ya = uCam.y, yb = ya + dir.y * dist; return exp(-uFog.x * dist * layerMean(ya, yb, uFog.z, 1.0 / uFog.y) - fogDepth(ya, yb, dist, uFog.w)); }
 `;
 export const HAZE_LOOKUP = `${FOG_LAYERS}
-// Fog is white, lit by the sky and by the sun, which shines through it when the layer is thin.
 float wisps(vec3 dir, float dist) {                                // mist over the river is torn and drifts slowly; looked up where the ray enters it
   float t = clamp((101.0 - uCam.y) / (abs(dir.y) > 1e-4 ? dir.y : 1e-4), 0.0, dir.y < 0.0 && uCam.y > 101.0 ? dist : min(dist, 90.0));
   vec2 p = uCam.xz + dir.xz * t - uFall.zw * uCam.w * 0.6; float n = vnoise(p / 130.0) * 0.5 + vnoise(p / 47.0 + 3.7) * 0.32 + vnoise(p / 17.0 + 9.1) * 0.18;
   return mix(1.0, mix(0.15, 2.1, smoothstep(0.28, 0.72, n)), smoothstep(5000.0, 1200.0, t));
 }
+// Fog is white, lit by the sky and by the sun, which shines through it when the layer is thin.
 vec4 fogBetween(vec3 dir, float dist) {
   float ya = uCam.y, mu = dot(dir, uSunDir.xyz), t = exp(-fogDepth(ya, ya + dir.y * dist, dist, uFog.w > 0.0 ? uFog.w * wisps(dir, dist) : 0.0));
   float y = clamp(ya + dir.y * min(dist, 60.0) * 0.5, 90.0, uFog2.y + uFog2.z), deep = uFog2.x * (uFog2.z - layerSum(y, uFog2.y, uFog2.z));   // fog above, as optical depth
@@ -108,7 +108,12 @@ void main() {
 }`;
 
 // Between two answers of the worker the map is blended here and not on the processor.
-const BLEND_FS = 'layout(location = 0) out vec4 o; uniform sampler2D tA, tB; uniform vec2 uShare; void main() { ivec2 p = ivec2(gl_FragCoord.xy); o = texelFetch(tA, p, 0) * uShare.x + texelFetch(tB, p, 0) * uShare.y; }';
+// uDeep: how much stronger the colours are than the numbers say, see DAY_SKY.
+const BLEND_FS = `layout(location = 0) out vec4 o; uniform sampler2D tA, tB; uniform vec2 uShare; uniform float uDeep;
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy); vec3 c = texelFetch(tA, p, 0).rgb * uShare.x + texelFetch(tB, p, 0).rgb * uShare.y;
+  o = vec4(max(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, uDeep), 0.0), 1.0);
+}`;
 
 // ---- the brightest stars over Budapest, as points ----
 const STAR_VS = `${COMMON}${CLOUD_LOOKUP}
@@ -150,6 +155,10 @@ const CITY_GLOW = [8.1e-6, 5.9e-6, 3.9e-6], DARK_SKY = [2.2e-6, 3.6e-6, 7.0e-6];
 const MOON_DISC = 4.1e-4, STARLIGHT = 2.4e-4;
 const LAMP_COLOR = [1.35, 0.95, 0.55];                             // colour of the light that lit streets send up
 const NOON = 0.095, KEY = 0.80;                                    // brightness of a street in full sun, and what the exposure makes of it
+const HIGH_SUN = 0.55;                                             // sine of the height above which a rising sun makes the ground brighter, but not the walls: the exposure stops there
+// Photographs of Budapest on sunny days (39 of them measured) show the sky brighter and bluer than its physical ratio to the ground, and shade nearly grey:
+const DAY_SKY = { gain: 0.2, deep: 0.3 }, GREY_SHADE = 0.3;
+const highDay = (el) => smooth(8 * DEG, 30 * DEG, el);
 
 
 export class Sky {
@@ -263,7 +272,8 @@ export class Sky {
     irradiance(more).forEach((v, i) => v.forEach((x, q) => { sh[i][q] += x; }));
     L.lamps = this.lamps ?? LAMP_LEVEL * night;
     LAMP_COLOR.forEach((c, q) => { const up = c * L.lamps * 0.5; sh[0][q] += up / 2; sh[1][q] -= up / 2; });   // lit streets shine on the facades from below
-    L.sh = sh; L.zenith = evalSH(sh, 0, 1, 0).map((v) => Math.max(v, 1e-9));
+    const calm = GREY_SHADE * highDay(el) * share;
+    L.sh = sh.map((v) => { const l = v[0] * 0.2126 + v[1] * 0.7152 + v[2] * 0.0722; return v.map((x) => lerp(x, l, calm)); }); L.zenith = evalSH(L.sh, 0, 1, 0).map((v) => Math.max(v, 1e-9));
     this.balance(L, el);
     return L;
   }
@@ -272,7 +282,7 @@ export class Sky {
   // It is applied to all light alike, so that sky and streets belong together.
   balance(L, el) {
     const m = [0, 1, 2].map((c) => L.direct[c] / Math.PI * Math.max(L.dir[1], 0.2) * (0.3 + 0.7 * L.share) + L.zenith[c] + 1e-9), mean = (m[0] + m[1] + m[2]) / 3;
-    const k = lerp(lerp(0.06, 0.36, smooth(-4 * DEG, 20 * DEG, el)), 0.55, L.grey) * smooth(-14 * DEG, -6 * DEG, el);          // grey days are grey at every hour
+    const k = lerp(lerp(0.06, 0.36, smooth(-4 * DEG, 20 * DEG, el)), 0.55 + 0.3 * Math.max(this.g.air.rain, this.g.air.flakes), L.grey) * smooth(-14 * DEG, -6 * DEG, el);   // grey days are grey at every hour, wet ones most of all
     const wb = L.wb = m.map((v) => Math.pow(mean / v, k));
     for (const n of ['direct', 'cloudSun', 'cloudNear', 'cloudFar', 'cloudMoonlight', 'iceSun', 'cloudSky', 'cloudGround', 'glow', 'dark', 'zenith']) L[n] = L[n].map((v, c) => v * wb[c]);
     L.sh = L.sh.map((v) => v.map((x, c) => x * wb[c]));
@@ -281,9 +291,9 @@ export class Sky {
   // Exposure from the light that falls on a street, so it does not jump with the direction of view; what the picture shows corrects it slowly and only a little.
   // g.sky.indoor (0..1, set by the interiors) lets it open much further and faster, for rooms on a sunny day.
   expose(light, dt, snap) {
-    const e = (light.zenith[1] + light.direct[1] / Math.PI * Math.max(light.dir[1], 0.12) * (0.25 + 0.75 * light.share)) * 0.30 + light.lamps;
+    const e = (light.zenith[1] + light.direct[1] / Math.PI * clamp(light.dir[1], 0.12, HIGH_SUN) * (0.25 + 0.75 * light.share)) * 0.30 + light.lamps;
     // like the eye and a good photographer, the exposure follows the light but not all the way: rain is a stop darker than the sun, dusk 2, night 2.7
-    const less = Math.max(0, Math.log2(NOON / Math.max(e, 1e-8))), base = KEY * (1 + 0.45 * this.g.air.snow * light.grey) * (1 - 0.22 * this.g.air.rain) / Math.max(e, 1e-8) * Math.pow(2, -3 * (1 - Math.exp(-less / 6)));   // snow must look white, rain gloomy
+    const less = Math.max(0, Math.log2(NOON / Math.max(e, 1e-8))), base = KEY * (1 + 0.45 * this.g.air.snow * light.grey) * (1 - 0.06 * this.g.air.rain) / Math.max(e, 1e-8) * Math.pow(2, -3 * (1 - Math.exp(-less / 6)));   // snow must look white, rain gloomy
     if (this.metered !== null && !snap) this.trim = clamp(this.trim * Math.pow(2, clamp(Math.log2(0.25) - this.metered, -1, 1) * dt * lerp(0.08, 1.2, this.indoor)), 0.88, lerp(1.18, 60, this.indoor));   // outside a quarter of a stop at most, over some seconds
     const want = base * this.trim;
     this.exposure = snap ? want : Math.exp(lerp(Math.log(want), Math.log(this.exposure), Math.exp(-dt * 2)));
@@ -296,7 +306,8 @@ export class Sky {
     if (this.stale) {
       const { last, next, t, scale } = this, u = gpu.use(this.blend); this.stale = false;
       gpu.bindTarget(this.texFb, W, 2 * H); gpu.bind(0, this.ends[0]); gl.uniform1i(u.tA, 0); gpu.bind(1, this.ends[1]); gl.uniform1i(u.tB, 1);
-      gl.uniform2f(u.uShare, t < 1 ? (1 - t) * scale / last.scale : 0, t * scale / next.scale); gpu.fullscreen();
+      const day = highDay(this.sun.elevation), k = scale * (1 + DAY_SKY.gain * day);
+      gl.uniform1f(u.uDeep, 1 + DAY_SKY.deep * day); gl.uniform2f(u.uShare, t < 1 ? (1 - t) * k / last.scale : 0, t * k / next.scale); gpu.fullscreen();
     }
     gpu.bindTarget(this.pictureFb, PICTURE, PICTURE); const u = gpu.use(this.small);
     gpu.bind(1, this.tex); gl.uniform1i(u.tSky, 1); this.uniforms(u, r); this.g.clouds.uniforms(u, 2); gpu.fullscreen();

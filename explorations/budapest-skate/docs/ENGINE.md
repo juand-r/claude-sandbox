@@ -282,7 +282,9 @@ Messages (`g.emit(name, data)`, `g.on(name, fn)`):
 | `comboEnd` | `{points, count, size, clean, pos}`; `size` 0..1 sets how much is painted; not sent for a combo lost by a fall, that is `comboLost {points}` | score |
 | `paint`, `erase` | `{pos, radius}` | paint |
 | `mission` | `{id, what: 'offer' 'start' 'step' 'done' 'failed'}` | missions |
-| `district` | `{index, what: 'enter' 'task' 'real'}` | districts |
+| `district` | `{index, what: 'enter' 'task' 'real' 'shown'}`; `shown`: the picture from above is over | districts |
+| `pot` | `{what: 'full' 'poured', pos, radius}`: the pot of paint, see docs/GAME.md | score |
+| `save` | `{what: 'cleared'}`: everything starts from the beginning | save |
 | `enemy` | `{pos, what: 'coming' 'hit' 'turned' 'gone'}`; `gone` also has `beaten` | enemy |
 | `enemyMove` | `{pos, what}` for sound and picture: `out notice angry warn sweep slap flood wipe fling stagger slipped dodged extra delight dance` | enemy |
 | `knock` | `{push: [x, y, z], why, hard}`: something has hit the player. `push` changes his velocity (m/s); `hard`: he falls. `game/enemy_touch.js` answers it, skating need not | enemy |

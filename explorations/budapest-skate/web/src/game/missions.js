@@ -1,0 +1,161 @@
+// The tasks: 39 of them and the last run, written as data in data/game/missions.json.  This file offers, starts, watches and closes them;
+// what the steps mean is in mission_steps.js, what is seen of them in mission_marks.js.
+//
+// A task starts when Pamacs rolls into its mark.  Whoever goes away loses nothing: the task closes, its mark stays.  A failed step begins
+// again a little easier.  A finished task can be done again for a better time; its mark waits until somebody stops in it.
+// A new game begins at the first task, which starts by itself; later Pamacs appears where he was last time.
+import { loadGame } from './mission_data.js';
+import { KINDS } from './mission_steps.js';
+import { away } from './mission_path.js';
+
+const MARK = 4.5, MARK_UP = 5;                                     // reach of the mark that starts a task, metres
+const NEAR = 400, CLOSE = 70;                                      // offers are listed within NEAR and announced within CLOSE
+const LEFT = 260, PATIENCE = 6;                                    // so far away from everything, for so many seconds: the task closes
+const AGAIN = 1.3, HOLD = 0.6;                                     // seconds between a failed step and the next try; Pamacs stands still at first
+const FIRST = 'v1';                                                // where a new game begins
+const KEEP = 25;                                                   // metres between two places that are saved
+const GRADES = [1, 1.3];                                           // times as long as the par time: three buckets, two buckets
+
+const KEYS = {                                                     // the names of the keys in the texts of the steps
+  keyboard: { move: 'W', jump: 'Space', grab: 'J', trick: 'K', grind: 'L', sprint: 'Shift' }, pad: { move: 'the left stick', jump: 'A', grab: 'Y', trick: 'X', grind: 'LB', sprint: 'RB' },
+  touch: { move: 'the left thumb', jump: 'Jump', grab: 'Grab', trick: 'Trick', grind: 'Slide', sprint: 'Fast' },
+};
+const keyed = (text, device) => text.replace(/\{(\w+)\}/g, (_, k) => { const n = KEYS[device][k]; if (!n) throw new Error(`No key is called {${k}}`); return n; });
+export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+export class Missions {
+  name = 'missions';
+
+  constructor(g) {
+    this.g = g; this.list = []; this.offers = []; this.results = {}; this.active = null; this.step = null; this.flock = []; this.away = 0; this.tick = 0; this.near = new Set(); this.left = null; this.pause = 0; this.next = null; this.kept = null;
+    for (const n of ['trick', 'land', 'enemy']) g.on(n, (e) => this.step?.[n]?.(e));
+    g.on('save', () => { this.cancel(); this.restore(); }); g.on('mode', (e) => { if (e.mode === 'play') this.enter(); else this.cancel(); });
+  }
+
+  async init() { this.setup(await loadGame('missions')); }
+
+  setup(data) {
+    this.all = data.map((d) => ({ ...d, yaw: d.start[3] })); this.byId = new Map(this.all.map((d) => [d.id, d]));
+    this.list = this.all.filter((d) => d.district); this.restore();
+  }
+
+  restore() { this.results = this.g.save?.get('missions') ?? {}; for (const d of this.all) d.result = this.results[d.id] ?? null; }
+
+  // ---- the place of Pamacs ----
+  put(q) { this.g.skate.place(q[0], q[2], q[3]); }                 // on the street or path at the place of a task
+
+  enter() {
+    const at = this.g.save?.get('place'), first = this.byId.get(FIRST); this.left = null; this.tick = 0;
+    if (at || !first) { if (at) this.put(at); return; }
+    this.put(first.start); this.start(FIRST);
+  }
+
+  keep(p) {                                                        // remembers for the next visit where he skates
+    if (p.state !== 'ride' || this.kept && away(p.pos[0], p.pos[2], this.kept) < KEEP) return;
+    this.kept = [...p.pos, p.heading].map((v) => Math.round(v * 100) / 100); this.g.save?.set('place', this.kept);
+  }
+
+  get count() { return this.list.reduce((n, d) => n + !!d.result, 0); }
+
+  // The last run is offered when the city is finished.
+  open(d) { return d.district || this.g.districts.count === this.g.districts.list.length; }
+
+  // ---- starting and ending ----
+  start(id, at = 0) {
+    const d = this.byId.get(id); if (!d) throw new Error('No task ' + id);
+    this.cancel(); this.task = d; this.time = 0; this.fails = 0; this.flock.length = 0;
+    this.active = { id, title: d.title, place: d.place, steps: d.steps.length, step: 0, text: '', hint: '', target: null, count: 0, total: 0, left: null, kind: '' };
+    this.begin(at); this.g.emit('mission', { id, what: 'start' });
+  }
+
+  cancel() { if (!this.active) return; const id = this.active.id; this.close(); this.left = id; }
+  close() { this.step?.end(); this.step = this.active = this.task = null; this.pause = 0; this.flock.length = 0; }
+
+  begin(i, help = 0) {
+    this.step?.end(); this.index = i; this.away = 0;
+    const s = this.task.steps[i], K = KINDS[s.kind]; if (!K) throw new Error(`Task ${this.task.id}: no kind of step called ${s.kind}`);
+    this.step = new K(this, s, help); this.words = null; this.tell();
+  }
+
+  // Puts Pamacs where the step began, when the clock or a rival is part of it.
+  again() {
+    const s = this.task.steps[this.index], q = s.from ?? (this.index === 0 ? this.task.start : null), help = this.step.help + 1;
+    if (q && (s.time || s.combo || s.kind === 'race')) { this.put(q); this.g.skate.hold(true); this.held = HOLD; }
+    this.begin(this.index, help);
+  }
+
+  // ---- called by the steps ----
+  got(what, pos, radius) { this.g.emit('pickup', { pos, what }); if (!this.g.districts.respect(pos[0], pos[2])) this.g.paint.splat(pos[0], pos[2], radius); }
+  follow(pos) { this.flock.push({ pos: [...pos], from: [...pos], t: 0 }); }
+
+  // ---- what the interface reads ----
+  tell() {
+    const a = this.active, s = this.step, d = s.d, device = this.g.input?.device ?? 'keyboard';
+    if (this.words !== device) { this.words = device; a.text = keyed(d.text, device); }
+    a.step = this.index; a.kind = d.kind; a.target = s.target; a.count = s.count; a.total = s.total; a.left = s.left; a.hint = s.hint; a.rival = s.rival ?? null;
+  }
+
+  // ---- every frame ----
+  update(g, dt) {
+    if (this.held > 0 && (this.held -= dt) <= 0) g.skate.hold(false);
+    if (g.mode !== 'play' || !g.player || dt <= 0) return;
+    this.keep(g.player); if (this.active) this.watch(dt); else this.look(dt);
+  }
+
+  watch(dt) {
+    this.time += dt;
+    if (this.pause > 0) { if ((this.pause -= dt) <= 0) this.again(); return; }
+    const r = this.step.update(dt); this.tell();
+    if (r === 'done') this.advance(); else if (r === 'failed') this.failed(); else this.far(dt);
+  }
+
+  advance() {
+    const { id } = this.active;
+    if (this.index + 1 < this.task.steps.length) { this.begin(this.index + 1); this.g.emit('mission', { id, what: 'step' }); return; }
+    const d = this.task, old = d.result, time = Math.round(this.time * 10) / 10, grade = time <= d.par * GRADES[0] ? 3 : time <= d.par * GRADES[1] ? 2 : 1;
+    d.result = this.results[id] = { time: Math.min(time, old?.time ?? 1e9), grade: Math.max(grade, old?.grade ?? 0), n: (old?.n ?? 0) + 1 };
+    this.last = { id, time, grade, best: !old || time < old.time, first: !old, fact: d.fact }; this.g.save?.set('missions', this.results);
+    if (this.flock.length) { const p = this.g.player.pos; this.g.paint.splat(p[0], p[2], 12 + 2 * this.flock.length); }
+    this.close(); this.left = id; this.g.emit('mission', { id, what: 'done' });
+  }
+
+  failed() {
+    const s = this.step; this.fails++; this.pause = AGAIN; this.active.hint = s.why; this.g.emit('mission', { id: this.active.id, what: 'failed' });
+    this.g.ui?.say(`${s.why} ${s.help >= 2 ? 'Again, and take your time.' : 'Again, a little easier.'}`, 3);
+  }
+
+  far(dt) {                                                        // gone away?
+    const p = this.g.player.pos, s = this.step; let r = s.target ? away(p[0], p[2], s.target) : 0;
+    if (r > LEFT && s.path) r = s.path.near(p[0], p[2])[0];
+    if (r > LEFT && s.line) r = Math.min(r, s.line.near(p[0], p[2])[0]);
+    this.away = r > (s.d.leave ?? LEFT) ? this.away + dt : 0;
+    if (this.away > PATIENCE) { this.cancel(); this.g.ui?.say('Another time. The mark stays where it is.', 4); }
+  }
+
+  look(dt) {                                                       // tasks near Pamacs; rolling into a mark starts one
+    const p = this.g.player; if (this.g.districts.show) return;
+    if ((this.tick -= dt) <= 0) {
+      this.tick = 0.25; const q = [];
+      for (const d of this.all) { d.away = away(p.pos[0], p.pos[2], d.start); if (d.away < NEAR && this.open(d)) q.push(d); }
+      this.next = this.nearest(p);
+      this.offers = q.sort((a, b) => !!a.result - !!b.result || a.away - b.away);
+      for (const d of q) if (d.away < CLOSE && !this.near.has(d.id)) { this.near.add(d.id); if (!d.result) this.g.emit('mission', { id: d.id, what: 'offer' }); } else if (d.away > 2 * CLOSE) this.near.delete(d.id);
+    }
+    const v = Math.hypot(p.vel[0], p.vel[1], p.vel[2]);            // a mark that was just left works again after a few metres
+    if (this.left && away(p.pos[0], p.pos[2], this.byId.get(this.left).start) > MARK * 3) this.left = null;
+    for (const d of this.offers) {
+      const r = away(p.pos[0], p.pos[2], d.start), up = Math.abs(p.pos[1] - d.start[1]); if (this.left === d.id) continue;
+      if (r < MARK && up < MARK_UP && p.state !== 'bail' && (!d.result || v < 1.5)) { this.start(d.id); return; }
+    }
+  }
+
+  // The nearest open task: first in this district, then anywhere.  For the sign of the interface when nothing is near.
+  nearest(p) {
+    const here = this.g.districts.list[this.g.districts.at(p.pos[0], p.pos[2])]?.roman; let best = null, least = 1e9;
+    for (const d of this.all) if (!d.result && this.open(d)) { const r = d.away + (d.district === here ? 0 : 1e6); if (r < least) { least = r; best = d; } }
+    return best;
+  }
+
+  // From the map: to a task, onto its mark.
+  travel(id) { const d = this.byId.get(id); this.cancel(); this.left = null; this.put(d.arrive ?? d.start); }
+}

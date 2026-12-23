@@ -50,7 +50,7 @@ def materials(k):
     k.material("red", "#b3352c", rough=0.8)
     k.material("white", "#e6e4de", rough=0.8)
     k.material("greenpaint", "#3f7558", rough=0.7)
-    k.material("leaves", "#6f8a3c", rough=1.0, vary=0.3)
+    k.material("leaves", "#35502a", rough=1.0, vary=0.3)
     k.material("hedge", "#3f5a2c", rough=1.0, vary=0.25)
     k.material("flowers", "#dcdcd0", rough=1.0, vary=0.3)
 

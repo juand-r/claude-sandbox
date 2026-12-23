@@ -36,7 +36,8 @@ EDGE = [(-19.0, -2.5, 8.6), (-13.5, -3.6, 11.2), (-9.2, -1.6, 13.2), (-5.6, 1.4,
         (5.6, 24.0, 16.2), (1.0, 27.2, 15.8), (-6.0, 30.6, 15.0), (-14.0, 33.0, 14.4), (-23.0, 32.0, 13.6), (-29.0, 26.0, 13.4), (-31.0, 15.0, 12.6), (-26.5, 4.0, 10.6)]
 ARM, ARM_AT, ARM_LONG, ARM_UP = (-0.832, -0.555), 10.7, 18.5, 1.55      # the way that leads from the court up to Kelenhegyi ut: direction, where it begins to climb (metres from ARM_FROM), length, rise
 ARM_FROM = (-13.0, -23.0)
-BANK, BANK_FALL = 1.4, 0.9                              # strip of grass beside the court: width, fall
+BANK, BANK_FALL = 1.4, 0.9                              # strip beside the court: width, fall
+RIDGE, RIDGE_UP = 0.2, 0.22                             # on the hill side it is a kerb that first rises: distance of its top from the paving, height
 CONVENT = [(-5.6, 51.2), (-9.1, 57.3), (-10.2, 56.7), (-17.0, 69.1), (-24.8, 72.1), (-31.6, 68.5), (-18.8, 45.6), (-12.9, 44.8), (-8.8, 47.2)]
 
 
@@ -188,8 +189,10 @@ def climb(x, y):
 
 
 def bank(k):
-    """Strip that falls from the land side of the court into the ground of the city, which begins there up to 0.7 m lower: without it one looks and falls through the gap."""
-    side = [np.array(p) for p in COURT[8:]]            # the street, then along the hill to the rock
+    """Strip between the land side of the court and the ground of the city, whose edge ends up to 0.4 m below or 0.2 m above the paving: without it one sees the sky through the gap.
+    On the hill side a low kerb closes the gap also below the edge of the ground; it begins under the paving, so that no crack is left where the paving starts to climb.
+    At the street the strip only falls, so that one can skate through."""
+    side = [np.array(p) for p in COURT[8:]]                           # the street, then along the hill to the rock
     out = []
     for i, p in enumerate(side):
         d = [q / np.hypot(*q) for q in ([p - side[i - 1]] if i else []) + ([side[i + 1] - p] if i + 1 < len(side) else [])]
@@ -198,11 +201,15 @@ def bank(k):
         out.append(p + m * BANK / max(0.5, m @ [-d[0][1], d[0][0]]))
     for i in range(len(side) - 1):
         n = max(1, round(np.hypot(*(side[i + 1] - side[i])) / 3)) if k.lod < 2 else 1
-        with k.use("asphalt" if i == 0 else "grass"):
+        with k.use("asphalt" if i == 0 else "cement"):
             for j in range(n):
-                a, b, c, d = (side[i] + (side[i + 1] - side[i]) * j / n, side[i] + (side[i + 1] - side[i]) * (j + 1) / n, out[i] + (out[i + 1] - out[i]) * (j + 1) / n, out[i] + (out[i + 1] - out[i]) * j / n)
-                za, zb = float(climb(*a)), float(climb(*b))
-                k.face([(*a, za), (*b, zb), (*c, zb - BANK_FALL)]); k.face([(*a, za), (*c, zb - BANK_FALL), (*d, za - BANK_FALL)])
+                def place(t, w):                                     # t along the edge, w across the strip (0 at the paving, 1 at the outer edge)
+                    q, o = side[i] + (side[i + 1] - side[i]) * t, out[i] + (out[i + 1] - out[i]) * t
+                    return q + (o - q) * w, float(climb(*q))
+                rows = [(0, 0), (1, -BANK_FALL)] if i == 0 else [(-RIDGE / BANK, -RIDGE_UP), (RIDGE / BANK, RIDGE_UP), (1, -BANK_FALL)]
+                for (w0, z0), (w1, z1) in zip(rows, rows[1:]):
+                    (a, h0), (b, h1), (c, _), (d, _) = place(j / n, w0), place((j + 1) / n, w0), place((j + 1) / n, w1), place(j / n, w1)
+                    k.face([(*a, h0 + z0), (*b, h1 + z0), (*c, h1 + z1)]); k.face([(*a, h0 + z0), (*c, h1 + z1), (*d, h0 + z1)])
 
 
 def court(k):

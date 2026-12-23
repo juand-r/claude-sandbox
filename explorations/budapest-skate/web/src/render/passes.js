@@ -96,7 +96,7 @@ void main() {
 #endif
   vec3 n = s.normal;
   float nl = toon ? s.extra : dot(n, l), nv = max(dot(n, v), 0.02), nh = saturate(dot(n, h)), vh = saturate(dot(v, h));
-  vec3 f0 = mix(vec3(s.model == MODEL_GLASS ? 0.11 : 0.04), s.albedo, s.metal), diff = s.albedo * (1.0 - s.metal);
+  vec3 f0 = mix(vec3(s.model == MODEL_GLASS ? 0.11 : mix(0.04, 0.02, film)), s.albedo, s.metal), diff = s.albedo * (1.0 - s.metal);
   float a = max(s.rough * s.rough, 0.002);
   float sh = s.model == MODEL_FOLIAGE || nl > 0.0 ? sunShadow(toon ? rel + l * TOON_REACH : rel, s.model == MODEL_FOLIAGE ? l : n, dist, noise, SHADOW_TAPS) : 0.0;
   vec2 cu = (world.xz + l.xz / max(l.y, 0.08) * (${CLOUD_PLANE}.0 - world.y)) * uCloudMap.z + uCloudMap.xy;
