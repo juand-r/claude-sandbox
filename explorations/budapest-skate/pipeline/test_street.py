@@ -91,10 +91,14 @@ def main():
     DATA.mkdir(parents=True, exist_ok=True)
     if not (DATA / "tex").exists():
         (DATA / "tex").symlink_to(common.REPO / "web/data/tex")
+    with open(BUILD / "pack/pillars.pkl", "wb") as f:              # and no pillars under them
+        pickle.dump(np.zeros((0, 7)), f)
     with open(BUILD / "pack/decks.pkl", "wb") as f:                # no bridges
         pickle.dump([], f)
-    for m in (pack_sky, pack_ground, pack_buildings, pack):
+    for m in (pack_sky, pack_ground, pack_buildings):
         m.main()
+    sys.argv = ["pack", "all", str(DATA / "city")]
+    pack.main()
     sys.argv = argv
     # its own library with the pieces that stand in this street, so that several people can work at the same time
     bt = np.load(BUILD / "pack/buildings/r_0_0.npz")["bt"]
