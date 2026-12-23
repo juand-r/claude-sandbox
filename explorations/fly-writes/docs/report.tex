@@ -28,14 +28,17 @@
 
 \section{The question}
 
-FlyWire has mapped every neuron and synapse in the brain of one adult fruit fly
-\citep{dorkenwald2024,schlegel2024}. The map says which neurons connect and how many
-synapses join them, and predictions of each neuron's neurotransmitter say whether its
-connections excite or inhibit \citep{eckstein2024}. It does not say how strong each
+FlyWire has reconstructed every neuron in the brain of one adult female fruit fly, and the
+54.5 million synapses that join them \citep{dorkenwald2024,schlegel2024}. The map says which
+neurons connect and how many synapses join them. Predicted neurotransmitters, available for
+86\% of the neurons, suggest by a standard rule whether a neuron's connections excite or
+inhibit \citep{eckstein2024}. The map does not say how strong each
 connection is in practice, and strength is what a nervous system adjusts when it learns.
 
-That gap invites an experiment. Hold the wiring fixed, exactly as mapped, and let
-gradient descent choose only the strengths. Can the result learn tasks no fly ever
+That gap invites an experiment. Hold the wiring fixed as mapped, keeping the 2.7 million
+pairs of neurons joined by at least five synapses, and let gradient descent choose the
+strengths, along with each neuron's bias and speed, the code by which letters enter and the
+readout. Can the result learn tasks no fly ever
 performs: continuing a story, adding two numbers, writing a short Python function,
 answering a logic puzzle? And does the fly's particular wiring help, compared with the
 same neurons wired at random?
@@ -43,14 +46,16 @@ same neurons wired at random?
 The second question matters more than the first. Almost any large recurrent network
 with trained connections can learn something about text. If the fly's wiring is no
 better than a shuffled one, then the experiment says little about the fly and much
-about the generic power of trained recurrent networks. So every result below is paired
-with controls trained the same way: the same brain with its wiring shuffled in two ways, the
-real wiring with everything but the readout frozen, and an ordinary recurrent network of
-about the same size.
+about the generic power of trained recurrent networks. So the main comparison, after
+2,000 training steps, pairs the fly network with controls trained on the same data with the
+same schedule: the same brain with its wiring shuffled in two ways, the real wiring with
+everything but the readout frozen, and an ordinary recurrent network (a GRU) with about as
+many trained parameters, which has a learning rate of its own. Only the GRU continues with
+the fly network beyond that point.
 
 The idea is not new, and in the autumn of 2026 it became popular. A search for related work
-(summarised in \texttt{docs/prior\_art.md}, where a second reader checked every claim against
-its source) found more than a dozen projects that train networks built on a fly connectome
+(summarised in \texttt{docs/prior\_art.md}, where a second reader checked each source and
+flagged what could not be confirmed) found more than a dozen projects that train networks built on a fly connectome
 to model text or to do arithmetic. Almost all of them are reports on GitHub or Hugging Face
 that have not been peer reviewed; the closest formal work is a preprint. Their results
 disagree.
@@ -62,13 +67,19 @@ wiring beat degree-preserving rewirings by a wide margin: 92.8\% against 67.9\% 
 sums. They also report that their rewiring cut reciprocal connections from 29.9\% to about
 0.5\% and shortened the average path from sensory input to output from 2.55 to 1.38 steps.
 
-The closest analogue to this report, FlyGPT \citep{flygpt}, trained a 5,000-neuron core of the
-same connectome as a character-level model of the Tiny Shakespeare text, against a
-degree-preserving scramble, with five paired seeds and a decision rule fixed in advance. It
-found no wiring effect (1.609 against 1.613 nats per character), and a GRU of the same size
-did better. Other reports on text found no advantage, or a disadvantage, for the real wiring
-\citep{flm,flymind,flyscope}; two found advantages, one after only 1,000 training updates and
-one with a single run per condition \citep{flyasalm,nanofly}. In a readout-only arithmetic
+The closest analogue to this report, FlyGPT \citep{flygpt}, trained a 5,000-neuron core of
+the same male-fly connectome (not FlyWire) as a character-level model of the Tiny
+Shakespeare text, against a degree-preserving scramble, with five paired seeds and a
+decision rule fixed in advance. It found no wiring effect (final validation loss 1.609
+against 1.613 nats per character). A GRU with as many parameters reached a lower best
+validation loss (1.522 against 1.587), but then overfitted and ended worse than the fly
+network. Among the other reports on text, four found no advantage or a disadvantage for the
+real wiring \citep{flm,flymind,flyscope,flydistill} and one found mixed results
+\citep{flyconnectomelm}. Four found small advantages: one after only 1,000 training updates
+\citep{flyasalm}, one with a single run per condition and the connectome frozen
+\citep{nanofly}, and two with a frozen connectome, by a negligible margin or in a single
+comparison \citep{flywordbrain,flyhf}. Nearly all of these are single studies with limits of
+their own, which \texttt{docs/prior\_art.md} lists. In a readout-only arithmetic
 study with olfactory input, the author attributes the random graph's large advantage to
 shorter paths from input to readout \citep{flyarithmetic}; a study on the larval connectome
 measured that its random graph reached the outputs in about 1.1 steps against 3.4 for the
@@ -81,10 +92,11 @@ What this report adds is narrower than its title. Among the works the search fou
 the first to train the connection strengths of the FlyWire whole-brain connectome, with signs
 fixed from predicted transmitters, as one character-level model of mixed stories, arithmetic,
 code and logic puzzles, and to compare it with a frozen reservoir, a degree-preserving
-shuffle and a GRU. It also uses a control that none of the works found used: a shuffle that
-keeps every neuron's distance from the input (Section~\ref{sec:distance}).
+shuffle and a GRU. It also uses a shuffle designed to keep every neuron's distance from the
+input, which none of the language or arithmetic studies found used
+(Section~\ref{sec:distance}).
 
-The first experiment, done before the training code existed, asked a narrower version:
+The first experiment, begun before the training code existed, asked a narrower version:
 with no training of the connections at all, how good a memory for text is the fly brain?
 It sets up the rest (Section~\ref{sec:frozen}).
 

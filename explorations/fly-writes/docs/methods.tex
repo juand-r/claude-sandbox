@@ -10,17 +10,20 @@ connections, cell classes and predicted neurotransmitters in the unmodified copy
 by \citet{betancourt2026} (Zenodo record 23427197, CC BY 4.0). The release has 139,255
 neurons. Its connection table lists synapse counts per pair of neurons and per brain region;
 summed over regions, it gives 15,091,983 connected pairs and 54,492,922 synapses. I kept the
-2,700,513 pairs joined by at least five synapses. This removes most weak contacts, which are
-the ones most likely to be reconstruction errors, and it makes the network small enough to
-train on four processor cores.
+2,700,513 pairs joined by at least five synapses, the threshold FlyWire uses for most of its
+analyses, which its authors call ``reasonable but arbitrary'' \citep{dorkenwald2024}. These
+pairs are 18\% of all connected pairs and carry 63\% of the synapses. The cut also makes the
+network small enough to train on four processor cores.
 
 Each connection takes the sign of its presynaptic neuron's predicted neurotransmitter. Neurons
 predicted to release GABA (16,017 neurons) or glutamate (19,605) are inhibitory. Neurons
 predicted to release acetylcholine (82,298), serotonin (1,021), dopamine (584) or octopamine
 (72) are excitatory, and so are the 19,658 neurons without a prediction. In all, 25.6\% of
-neurons are inhibitory. Treating glutamate as inhibitory and the modulatory transmitters as
-excitatory are simplifications; the first follows earlier whole-brain models of this
-connectome \citep{shiu2024}.
+neurons are inhibitory. FlyWire's own rule makes acetylcholine excitatory and GABA and
+glutamate inhibitory \citep{dorkenwald2024}; glutamate can in fact act either way
+\citep{eckstein2024}, and some models treat it as excitatory. Making serotonin, dopamine and
+octopamine neurons excitatory follows \citet{shiu2024}. Making the unlabelled neurons
+excitatory is my own choice.
 
 Characters enter the network through the 2,281 olfactory receptor neurons (cells classed as
 olfactory and afferent), and the prediction is read from the 1,303 descending neurons, which
@@ -70,15 +73,17 @@ the input patterns and readout weights, and $3\times10^{-2}$ for the readout bia
 rises linearly over the first 200 steps and then stays constant. The two runs that continue
 to 6,000 steps, the fly network and the GRU, lower it linearly to a tenth of its value between
 steps 4,800 and 6,000. Every comparison at step \Matched{} is therefore between networks
-trained at a constant rate. The gradient norm is clipped at 1. These choices came from short
-tests (Appendix~\ref{app:tuning}).
+trained at a constant rate. The gradient norm is clipped at 1. Only the learning rate of the
+strengths, biases and speeds was tested, in a short test that could not separate
+$3\times10^{-3}$ from $10^{-2}$ (Appendix~\ref{app:tuning}); the other settings were chosen
+without tests.
 
-Standard deep-learning libraries are slow on a sparse network of this size, so I wrote the
-forward and backward passes in C++ with AVX-512 vector instructions and OpenMP threads. The
+I expected the sparse operations of standard deep-learning libraries to be too slow for a
+network of this size, so I wrote the forward and backward passes in C++ with AVX-512 vector instructions and OpenMP threads. The
 backward pass computes the gradient for every connection and the transposed sparse product
 in a single sweep over the connections. States are stored in 16-bit floating point for the
-backward pass. The gradients agree with PyTorch's automatic differentiation of a dense
-version of the same network. Measured as the norm of the difference divided by the norm of
+backward pass. The gradients agree with PyTorch's automatic differentiation of the same
+equations, written densely, on a small random network (300 neurons, batches of 16 and 32). Measured as the norm of the difference divided by the norm of
 the gradient, for each group of parameters, the disagreement on the code used for training
 is at most $3\times10^{-7}$ with 32-bit storage and at most $7\times10^{-4}$ with 16-bit
 storage (\texttt{python test\_model.py} prints it; the tests require less than $10^{-4}$ and
@@ -88,13 +93,15 @@ step, 2,560 characters, takes about 4.3 seconds on the four cores.
 \subsection{Training data}
 
 Half of the training characters are stories from TinyStories \citep{eldan2023}, short
-children's stories written by GPT-4 in simple English. I used the first 80 MB of its GPT-4
+children's stories in simple English; the version used here was written by GPT-4 alone
+\citep{tinystoriescard}. I used the first 80 MB of its GPT-4
 training file, 97,458 stories after cleaning (78.5 million characters); test stories come from
 its separate validation file. The other half is generated:
 \begin{itemize}[leftmargin=1.5em]
 \item Sums (20\% of characters): lines such as \texttt{37+48=85}. Addition is twice as common
-  as subtraction or multiplication. Operands have two digits three times in four, otherwise up
-  to three; multiplication uses 0 to 12. Four to eight lines make a document.
+  as subtraction or multiplication. For addition and subtraction, both operands are below 100
+  three times in four; otherwise the first has three digits and the second up to three.
+  Multiplication uses 0 to 12. Four to eight lines make a document.
 \item Python (15\%): a comment that describes a function, its first line, and its body, for
   example \texttt{\# take a, multiply by 3, then add b} followed by
   \texttt{def f(a, b):} and \texttt{return a * 3 + b}. Functions chain arithmetic steps or come
@@ -108,7 +115,8 @@ its separate validation file. The other half is generated:
 A problem is held out, used only for testing, if the first byte of the SHA-1 hash of its
 defining key is divisible by ten. The key is the operator and the two operands, in order, for a
 sum; the description for a function; the three names, in rank order, for an order puzzle; and
-the two nonsense words and the person's name for a syllogism. The text of a held-out problem
+for a syllogism, the class and the property of its first premise and the person's name (the
+  quantifier and the person's category are not part of the key). The text of a held-out problem
 therefore never appears in training, but close relatives of it can, and the test is weaker
 than it looks:
 \begin{itemize}[leftmargin=1.5em]
