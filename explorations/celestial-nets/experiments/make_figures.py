@@ -191,6 +191,85 @@ def fig_level0_orbits():
     save(fig, "level0_orbits.png")
 
 
+def spread_labels(ys, min_gap):
+    """Label positions near ys (same order) with at least min_gap between neighbours."""
+    order = np.argsort(ys)
+    out = np.array(ys, dtype=float)
+    for a, b in zip(order[:-1], order[1:]):
+        if out[b] - out[a] < min_gap:
+            out[b] = out[a] + min_gap
+    shift = (np.mean(out) - np.mean(ys))          # keep the labels centred on the lines
+    return out - shift
+
+
+def fig_moons_classifier(name="nc_mnist_h64_moons", digits=(3, 7), require_final=True):
+    """The fully physical classifier: probes and ten moons fall through a digit; the class is
+    the moon that ends highest. Left: top view of the paths. Right: the moons' heights."""
+    print("fig_moons_classifier")
+    if require_final and not (RES / name / "final.json").exists():
+        print(f"  missing input: {name}/final.json")
+        return
+    import sys
+    import torch
+    sys.path.insert(0, str(ROOT / "experiments"))
+    sys.path.insert(0, str(ROOT))
+    from plot_newtonian import load_model
+    from orrery.data import load_mnist
+    model, cfg = load_model(name)
+    _, _, xte, yte = load_mnist("mnist")
+    first = [int(np.flatnonzero(yte == c)[0]) for c in digits]
+    x = torch.tensor(xte[first], dtype=torch.float32) / 255.0
+    with torch.no_grad():
+        _, _, traj = model.simulate(x, trajectory=True)              # (steps + 1, B, bodies, 3)
+        probs = model(x).softmax(-1)
+    traj = traj.numpy()
+    H = model.n_probes
+    t = np.arange(traj.shape[0]) * cfg["dt"]
+    half = cfg["side"] / 2
+    lim = (-half - 6, half + 6)
+    fig, axes = plt.subplots(len(digits), 2, figsize=(7.4, 3.5 * len(digits)),
+                             gridspec_kw={"width_ratios": [1, 1.2]})
+    for k, c in enumerate(digits):
+        pred = int(probs[k].argmax())
+        ax = axes[k, 0]
+        ax.imshow(x[k].numpy(), cmap="Greys", extent=(-half, half, -half, half), alpha=0.55,
+                  vmin=0, vmax=1.4)
+        for h in range(H):
+            ax.plot(traj[:, k, h, 0], traj[:, k, h, 1], lw=0.7, color=SERIES[0], alpha=0.35)
+        for j in range(10):
+            win = j == pred
+            ax.plot(traj[:, k, H + j, 0], traj[:, k, H + j, 1], lw=2.0 if win else 1.1,
+                    color=SERIES[1] if win else INK2, zorder=3 if win else 2)
+            ax.plot(*traj[-1, k, H + j, :2], "o", ms=4.5 if win else 3.5,
+                    color=SERIES[1] if win else INK2, mec="white", mew=0.6, zorder=4)
+        ax.set_xlim(*lim)
+        ax.set_ylim(*lim)
+        ax.set_aspect("equal")
+        ax.grid(False)
+        ax.set_xticks([])
+        ax.set_yticks([])
+        for sp in ax.spines.values():
+            sp.set_visible(False)
+        ax.set_title(f"first test image of a {c}, seen from above", loc="left", fontsize=9, color=INK)
+        ax2 = axes[k, 1]
+        z_end = traj[-1, k, H:, 2]
+        span = traj[:, k, H:, 2].max() - traj[:, k, H:, 2].min()
+        lab = spread_labels(z_end, 0.075 * span)        # about one label height at this size
+        for j in range(10):
+            win = j == pred
+            ax2.plot(t, traj[:, k, H + j, 2], lw=2.2 if win else 1.2,
+                     color=SERIES[1] if win else "#b4b4b4", zorder=3 if win else 2)
+            ax2.text(t[-1] + 0.06, lab[j], str(j), va="center", fontsize=8.5,
+                     color=INK if win else INK2, fontweight="bold" if win else "normal")
+        ax2.set_xlim(t[0], t[-1] + 0.3)
+        ax2.set_xlabel("time")
+        ax2.set_ylabel("moon height z")
+        ax2.set_title(f"highest moon at the end: {pred} (probability {probs[k, pred]:.2f})",
+                      loc="left", fontsize=9, color=INK)
+    fig.tight_layout()
+    save(fig, "moons_classifier.png")
+
+
 def fig_level0_flight_time():
     """Accuracy against flight time, two ways: (a) a fresh linear read-out fitted to the trained
     T = 3 model's probe states at time t (probe_over_time.json); (b) separate models trained for
@@ -492,6 +571,6 @@ def fig_engineering():
 
 
 if __name__ == "__main__":
-    for f in (fig_level0_orbits, fig_level0_flight_time, fig_level0_scaling, fig_level0_curves, fig_level0_dynamics, fig_lm_curves,
+    for f in (fig_level0_orbits, fig_moons_classifier, fig_level0_flight_time, fig_level0_scaling, fig_level0_curves, fig_level0_dynamics, fig_lm_curves,
               fig_lm_history, fig_generator_process, fig_generators, fig_lm_constellations, fig_engineering):
         f()

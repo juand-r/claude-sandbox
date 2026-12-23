@@ -403,9 +403,15 @@ digit (11.35%). Half a time unit later it reads 91.7% of the test images, about 
 model of the pixels achieves: a probe's displacement after a short time is close to
 $a t^2 / 2$, which is linear in the image. The accuracy then climbs over the next two time
 units, to 96.9% at $t = 2.5$. The nonlinear part of the computation, the part that a linear
-model cannot do, accumulates as the probes fall. Separately trained systems with shorter
-flights (orange) test the same idea with the launch conditions optimised for each flight
-time. TODO: T = 1 and T = 2 results.
+model cannot do, accumulates as the probes fall.
+
+Separately trained systems (orange) test the same idea with the launch conditions optimised
+for each flight time. A flight of one time unit reaches 95.38% and a flight of two reaches
+97.00%, close to the 97.12% of three. These are single runs, so the last difference (12 test
+images) may be within the spread between seeds. The trained mass-to-light ratio grows as the
+flight gets shorter: $\Upsilon$ = 5.07, 2.45 and 1.43 for $T$ = 1, 2 and 3. A probe's early
+displacement scales as $\Upsilon T^2$ (5.1, 9.8 and 12.9), so the shorter flights make up part
+of the lost time with stronger gravity, not all of it.
 
 ![Accuracy against flight time. Blue: the trained system ($T = 3$), with a new linear read-out fitted to the probes' state at time $t$ (10,000 training images; at $t = 0$ the accuracy is 11%, off the scale). Orange: systems trained from scratch for flight time $T$; $T = 0$ is the field read-out, in which the probes do not move.](figures/level0_flight_time.png){width=72%}
 

@@ -1,4 +1,9 @@
-"""Build web/index.html from web/template.html and a trained Level 0 model.
+"""Build web/index.html from the page parts in web/parts/ and the trained models.
+
+The page is assembled from one HTML part and one script per band, so that each band can be
+edited on its own: head.html (styles and header), classifier.html, generator.html, lm.html,
+foot.html, then the scripts classifier.js, generator.js, lm.js (each wrapped in <script>,
+last in the body), then tail.html.
 
   python web/build.py --model nc_mnist_h64_free [--gen flow_mnist_newtonian]
 Requires results/<model>/export.json (from experiments/plot_newtonian.py) and final.json.
@@ -10,6 +15,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "results"
+PARTS = ROOT / "web" / "parts"
+HTML_PARTS = ["head.html", "classifier.html", "generator.html", "lm.html", "foot.html"]
+SCRIPT_PARTS = ["classifier.js", "generator.js", "lm.js"]
+
+
+def assemble():
+    """The page template: the HTML parts in order, then each script in its own <script> element."""
+    html = "".join((PARTS / n).read_text() for n in HTML_PARTS)
+    html += "".join("<script>\n" + (PARTS / n).read_text() + "</script>\n" for n in SCRIPT_PARTS)
+    return html + (PARTS / "tail.html").read_text()
 
 
 CLASSIFIER_LEDE = ("The ink of a digit becomes mass. Sixty-four test particles, launched from positions and "
@@ -100,7 +115,7 @@ def main():
                  + (f"With four times finer time steps the test accuracy is {final['test_acc_dt_over_4']*100:.2f}% "
                     f"(standard steps: {final['test_acc']*100:.2f}%)." if final else "")),
     }
-    html = (ROOT / "web" / "template.html").read_text()
+    html = assemble()
     html = html.replace("/*MODEL_JSON*/", json.dumps(model, separators=(",", ":")))
     html = html.replace("/*EXAMPLES_JSON*/", json.dumps(examples, separators=(",", ":")))
     html = html.replace("/*STATS_JSON*/", json.dumps(stats, separators=(",", ":")))

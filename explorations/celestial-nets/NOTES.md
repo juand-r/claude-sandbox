@@ -572,3 +572,31 @@ and the trainable parameters are the bodies' own launch states.
 
 Build workflow wf_ea2a9fdf-52c launched 05:14: echo trainer (orrery/echo.py, train_echo.py),
 LM moons read-out, single-flight generator, each independently verified.
+
+## 05:24 UTC: flight-time ablation finished
+
+nc_mnist_h64_T1 (10 steps of 0.1): test 95.38%, val 96.42%, dt/4 95.33%, Upsilon 5.07, 521 s.
+nc_mnist_h64_T2 (20 steps): test 97.00%, val 97.50%, dt/4 97.01%, Upsilon 2.45, 920 s.
+(T = 3, the main model: 97.12%, Upsilon 1.43; T = 0, field read-out: 91.89%.)
+Upsilon T^2: 5.1, 9.8, 12.9: shorter flights compensate partly with stronger gravity.
+Figure 2 redrawn; report 4.2 filled. nc_mnist_h64_moons started 05:17.
+
+## 05:23 UTC: my own check of the echo identity (independent of the agents' code)
+
+Scratch script /tmp/claude-0/s/090941981747/scratchpad/my_echo/check.py: 5 bodies with fixed
+masses, mutual Plummer gravity (eps 0.7), 7 static sources of mass Upsilon * b, 40 leapfrog
+steps of 0.1, loss = random linear function of (q_T, p_T) plus a term nonlinear in q_T.
+Echo (float64, central difference, delta 1e-5) against autograd: relative errors 5.4e-9
+(dL/dq0), 1.6e-9 (dL/dp0), 8.1e-9 (dL/dUpsilon: -0.57401635 vs -0.57401635). Unperturbed
+echo returns to (q0, -p0, pi = 0) within 2e-15.
+
+## 05:33 UTC: page template split into parts
+
+web/template.html is now web/parts/{head,classifier,generator,lm,foot}.html plus
+{classifier,generator,lm}.js and tail.html; web/build.py assembles them (assemble()). The
+reassembled template equals the old one exactly (asserted). Reason: a page workflow can give
+each band to a separate agent without edit conflicts. Old template in
+trash/template_before_split_0532.html. The rebuilt page differs from the previous build only
+by the new reservoir row (93.14%) in the comparison table.
+Also: fig_moons_classifier added to make_figures.py (moons' heights over time; runs when
+nc_mnist_h64_moons has final.json).
