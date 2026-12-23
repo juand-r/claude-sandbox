@@ -43,7 +43,7 @@ and `FLOOD` in `enemy_brain.js`.
 | `g.enemy` | |
 |---|---|
 | `active`, `pos`, `colour`, `friendly` | he is there; his place on the ground; 0..1 full of colour; full, dancing |
-| `top` | height of his hat above his feet, metres; 0 when he is not there. For the camera, see below |
+| `top` | height of his hat above his feet, metres; 0 when he is not there |
 | `call(where, {paint, own})` | `where`: `[x, z]`, or a list of `[x, z]` or `[x, y, z]` along which he works. `paint` (true): a white street gets its colour first, so that there is something to lose |
 | `dismiss()` | he goes: into his puddle, or with a bow when he is full |
 | `slippery(x, z)` | 0..1, his flood on the ground |
@@ -53,29 +53,14 @@ Messages: `enemy {pos, what: 'coming' 'hit' 'turned' 'gone'}`, and `gone` also s
 picture: `out notice angry warn sweep slap flood wipe fling stagger slipped dodged extra delight dance`. `knock {push, why, hard}`
 hits the player.
 
-**What skating has to do** (he only sends the message, the player's body belongs to `skate.js`). Tested with the skating of the branch
-build-skate on real streets:
+**What happens to the player** stands in `enemy_touch.js` alone; skating and camera know nothing about him and need no change. It
+uses these names: `g.skate` `state waiting v p s a grip leave() fall(why)`, `g.chase` `yaw pitch dist scene looking`. If they
+change, `tests/enemy_touch.test.mjs` does not notice, because it has small stand-ins for both.
 
-```js
-// in init(g):  g.on('knock', (k) => this.knock(k));
-knock({ push, why, hard }) {                                       // push: change of the velocity, m/s; hard: he falls, otherwise he is only shoved
-  if (this.waiting || this.state === 'back' || this.state === 'bail') return;
-  if (this.state === 'grind' || this.state === 'wall') this.g.emit(this.state + 'End', { along: 0 });
-  this.leave(); const { v } = this, keep = hard ? 0.3 : 1; for (let i = 0; i < 3; i++) v[i] = v[i] * keep + push[i];
-  this.s = Math.hypot(v[0], v[2]); if (this.s > 0.5) this.a = Math.atan2(v[0], -v[2]);
-  if (hard) this.fall(why);
-}
-// in step(), where the grip is set:  this.grip *= 1 - 0.65 * (this.g.enemy?.slippery(this.p[0], this.p[2]) ?? 0);
-```
-
-**What the camera should do** (`chase.js`): look up a little when he is near. In `turn()`, after `tilt` is known, for every state but a steep wall:
-
-```js
-const e = this.g.enemy; if (e?.active && e.pos) {
-  const x = e.pos[0] - p.pos[0], z = e.pos[2] - p.pos[2], far = Math.hypot(x, z);
-  if (far > 2 && far < 26 && Math.abs(wrapAngle(Math.atan2(x, -z) - this.yaw)) < 0.7) tilt = Math.max(tilt, Math.min(0.16, Math.atan2(e.pos[1] + e.top - this.g.cam.pos[1], far + this.dist) - this.g.cam.fov / 2 + 0.03));
-}
-```
+- `knock`: `push` is added to the velocity. After a hard blow (`hard`) 30 percent of the old speed remains and the player falls.
+- His flood takes 65 percent of the grip.
+- The usual camera looks 6 degrees down and would cut off his hat within 11 m. While he is less than 26 m away and in front, it
+  looks up, by 9 degrees at most, unless the player turns the view himself.
 
 ## How it is made
 
@@ -88,6 +73,7 @@ const e = this.g.enemy; if (e?.active && e.pos) {
 | `enemy_rig.js` | the numbers follow on springs. 18 chains of bristles whose tips stay where they stand until it is their turn to step; an elastic pole; a bucket on a rope |
 | `enemy_mesh.js`, `enemy_shaders.js` | 600 bristles between the chains, bent in the vertex shader; the stiff parts with an ink outline; ink and wash |
 | `enemy_skin.js` | the splashes that stay on him, a small picture wrapped around him |
+| `enemy_touch.js` | what he does to skating and to the camera |
 | `enemy_lime.js` | drops, wave, puddles, warning rings, and the marks above his hat |
 | `enemy_demo.js` | acts and cameras for pictures |
 

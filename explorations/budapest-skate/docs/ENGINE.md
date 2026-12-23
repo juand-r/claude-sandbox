@@ -205,7 +205,7 @@ Messages (`g.emit(name, data)`, `g.on(name, fn)`):
 | `district` | `{index, what: 'enter' 'task' 'real'}` | districts |
 | `enemy` | `{pos, what: 'coming' 'hit' 'turned' 'gone'}`; `gone` also has `beaten` | enemy |
 | `enemyMove` | `{pos, what}` for sound and picture: `out notice angry warn sweep slap flood wipe fling stagger slipped dodged extra delight dance` | enemy |
-| `knock` | `{push: [x, y, z], why, hard}`: something has hit the player. `push` changes his velocity (m/s); `hard`: he falls. Skating has to answer it, see docs/ENEMY.md | enemy |
+| `knock` | `{push: [x, y, z], why, hard}`: something has hit the player. `push` changes his velocity (m/s); `hard`: he falls. `game/enemy_touch.js` answers it, skating need not | enemy |
 | `glass`, `pickup` | `{pos}`, `{pos, what}` | skate, missions |
 | `ui` | `{what}`: a click, opening, closing | ui |
 | `mode` | `{mode}` | loop |

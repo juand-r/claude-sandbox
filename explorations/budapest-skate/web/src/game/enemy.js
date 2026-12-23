@@ -3,6 +3,7 @@
 // (enemy_mesh.js, enemy_shaders.js).  Interface: docs/ENEMY.md
 import { load } from '../core/container.js';
 import { boxVisible, clamp, damp, smooth } from '../core/math.js';
+import { Touch } from './enemy_touch.js';
 import { Brain } from './enemy_brain.js';
 import { Lime } from './enemy_lime.js';
 import { STRANDS, STRAND_FLOATS, stiffParts, strands } from './enemy_mesh.js';
@@ -52,7 +53,7 @@ export class Enemy {
     const both = (name, vs, fs, attribs) => ({ full: gpu.program('enemy ' + name, vs, fs, { attribs, samplers: { tNow: 0, tWas: 1, tSkyVis: 2, tSplash: 3 } }), depth: gpu.program(`enemy ${name} depth`, vs, S.DEPTH_FS, { attribs, defines: { DEPTH_ONLY: 1 }, samplers: { tNow: 0, tWas: 1 } }) });
     this.prog = { strands: both('bristles', S.STRAND_VS, S.STRAND_FS, S.STRAND_ATTRIBS), body: both('body', S.BODY_VS, S.BODY_FS, S.BODY_ATTRIBS) };
     this.lime.init(gpu);
-    g.on('save', () => this.brain.restart());
+    this.touch = new Touch(g, this); g.on('save', () => this.brain.restart());
     g.on('comboEnd', (c) => this.brain.combo(c)); g.on('trick', () => this.brain.trick(g.player.pos)); g.on('land', () => this.brain.land(g.player.pos)); for (const n of ['comboLost', 'bail']) g.on(n, () => this.brain.lost());
   }
 
@@ -60,7 +61,7 @@ export class Enemy {
     if (g.mode === 'play') this.streets();
     if (this.net && !this.brain.streets && this.net.go(this.demonstration ? Infinity : NET_MS)) this.brain.streets = this.net;
     this.moved = false; this.done = this.ready !== false;
-    if (this.demonstration) this.done = this.demonstration.update(dt); else this.advance(dt);
+    if (this.demonstration) this.done = this.demonstration.update(dt); else { this.advance(dt); this.touch.update(dt); }
     if (this.visible) this.light(g, this.demonstration?.still ? 1 : dt);
   }
 
