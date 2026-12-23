@@ -191,7 +191,25 @@ seven steps that grow with the distance, but one coarse read tells most pixels t
 **Texture units** 0 sky visibility, 1 pieces of the fields, 2 blocks with holes, 3 openings, 4 noise, 5 tags, 8 and 9 surfaces, 10 and 11 relief, 12 building table. Reads for a plain wall: 2 of the piece, 1 to 3 for shadows,
 1 for shelter, 1 noise, 2 surface, 1 sky; 2 more where brick shows. At flat angles the surface is read a little too blurred (`gentle()`), which saves up to three quarters of the samples.
 
-@COST@
+**Cost**, software renderer, processor time of all threads, against the main line without this work (both measured on 23 December 2026 on a machine with a load of about 60 on 4 cores):
+
+| Measured | Before | Now |
+|---|---|---|
+| whole picture 800x450, October 6 Street | 985 ms | 1062 ms |
+| whole picture, József Attila Street | 995 ms | 1000 ms |
+| only the pass of the walls, 800x500, four views of a test street | 211, 251, 227, 280 ms | 383, 429, 423, 424 ms |
+
+The wall pass alone is 1.5 to 1.9 times as dear, the whole picture 1.0 to 1.1 times. There are no figures from a graphics card. Memory: 4 MB more textures (noise, tags), 5 to 6 MB more corners in the real city.
+
+**Mean colour of a wall** (linear, green, a piece of 12 x 8 m of six different houses), measured from 20, 45, 120 and 300 m: panel block 0.632, 0.630, 0.632, 0.634; eclectic 0.535, 0.538, 0.546, 0.541; Secession 0.325, 0.328, 0.342, 0.342;
+1930s 0.337, 0.335, 0.338, 0.345; neglected eclectic 0.409, 0.409, 0.411, 0.409; villa (with a strip of roof) 0.279, 0.281, 0.276, 0.262. The largest drift is 6 %.
+
+**Mixed fields.** Some pieces have a twin (`MIXED` in `pieces.js`): loggias of panel blocks are partly glazed by the tenants. `layout.js` mixes both at random, 25 to 75 % by house.
+
+**Blank walls.** Slab blocks and new houses have end walls like their fronts; all other blank walls are party walls (`partyWall()`): grey plaster or brick, marks of chimneys and of the house that is gone.
+
+**Roofs.** `COVER` in `shaders.js` gives each covering up to three surfaces and their share of the roofs. Dust, lichen, moss and replaced tiles lie on top. `ROOF_AFAR` is the mean of all this for the boxes of `far.js`; it has to change
+together with the shader.
 
 ## The distance (`world/far.js`)
 
