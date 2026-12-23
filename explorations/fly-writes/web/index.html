@@ -70,7 +70,7 @@ footer{font-size:14px;color:var(--mute)}
 <header class="band">
  <div class="wrap">
   <h1>A fly brain that writes</h1>
-  <p class="lede">This is the complete wiring diagram of an adult fruit fly's brain, as mapped by the FlyWire project: 139,255 neurons and the 2.7 million pairs of them joined by at least five synapses. Who connects to whom, and whether each connection excites or inhibits, is exactly as mapped. Only the strengths were trained, on children's stories, sums, small Python functions and logic puzzles.</p>
+  <p class="lede">This is the complete wiring diagram of an adult fruit fly's brain, as mapped by the FlyWire project: 139,255 neurons and the 2.7 million pairs of them joined by at least five synapses. Who connects to whom, and whether each connection excites or inhibits, is exactly as mapped. What was trained is the strength of each connection, each neuron's bias and speed, and the input and output layers, on children's stories, sums, small Python functions and logic puzzles.</p>
   <p class="mute" id="trained">Loading the trained brain.</p>
 
   <div class="tool">
@@ -113,12 +113,12 @@ footer{font-size:14px;color:var(--mute)}
   <div class="grid2">
    <div>
     <h3>Bits per character on text it never saw</h3>
-    <p class="mute">How surprised the network is by each next character of held-out text; lower is better. All networks below were trained for the same number of steps on the same data.</p>
+    <p class="mute">How surprised the network is by each next character of held-out text; lower is better. <span id="bits-note"></span></p>
     <div id="bits"></div>
    </div>
    <div>
     <h3>Answers it gets exactly right</h3>
-    <p class="mute">Held-out problems, answered greedily (the single most likely character each time). Code counts as right only if it runs and returns the reference function's output on 20 inputs.</p>
+    <p class="mute">Held-out problems, answered greedily (the single most likely character each time). Held out means the exact problem never appeared in training; for most of the sums, the same sum with the numbers swapped did. Code counts as right only if it runs and returns the reference function's output on 20 inputs.</p>
     <div id="acc"></div>
    </div>
   </div>
@@ -168,9 +168,20 @@ async function heldOut(key) {
   const d = new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(key)));
   return d[0] % 10 === 0;
 }
+// made: whether tasks.math_problem can produce this sum (its ranges, no leading zeros)
+function madeSum(op, a, b, sa, sb) {
+  if (String(a) !== sa || String(b) !== sb) return false;
+  if (op === "*") return a <= 12 && b <= 12;
+  if (op === "-") return b <= a && a <= 999;
+  return (a <= 99 && b <= 99) || (a >= 100 && a <= 999 && b <= 999);
+}
+// twin: the same sum with the operands swapped, which has its own held-out key
 function mathKey(p) {
   const m = /^(\d+)([+\-*])(\d+)=$/.exec(p);
-  return m && { key: `('math', np.str_('${m[2]}'), ${+m[1]}, ${+m[3]})`, ans: String(m[2] === "+" ? +m[1] + +m[3] : m[2] === "-" ? +m[1] - +m[3] : +m[1] * +m[3]) };
+  if (!m) return null;
+  const op = m[2], a = +m[1], b = +m[3], key = (x, y) => `('math', np.str_('${op}'), ${x}, ${y})`;
+  return { key: key(a, b), twin: op !== "-" && a !== b ? key(b, a) : null, made: madeSum(op, a, b, m[1], m[3]),
+           ans: String(op === "+" ? a + b : op === "-" ? a - b : a * b) };
 }
 function logicKey(p) {
   const m = /^(\w+) is (\w+) than (\w+)\. (\w+) is \2 than (\w+)\. Who is (\w+)\? $/.exec(p);
@@ -179,7 +190,8 @@ function logicKey(p) {
   if (m[3] === m[4]) { x = m[1]; y = m[3]; z = m[5]; } else if (m[5] === m[1]) { x = m[4]; y = m[1]; z = m[3]; } else return null;
   const r = REL.find((r) => r[0] === m[2]);
   if (!r || (m[6] !== r[1] && m[6] !== r[2])) return null;
-  return { key: `('order', '${x}', '${y}', '${z}')`, ans: m[6] === r[1] ? x : z };
+  const made = [x, y, z].every((n) => NAMES.includes(n)) && new Set([x, y, z]).size === 3;
+  return { key: `('order', '${x}', '${y}', '${z}')`, twin: null, made, ans: m[6] === r[1] ? x : z };
 }
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 async function anotherProblem() {
@@ -198,7 +210,7 @@ async function anotherProblem() {
       if (Math.random() < 0.5) f.reverse();
       p = `${f[0]} ${f[1]} Who is ${Math.random() < 0.5 ? r[1] : r[2]}? `; info = logicKey(p);
     }
-    if (await heldOut(info.key)) return p;
+    if (await heldOut(info.key) && !(info.twin && !(await heldOut(info.twin)))) return p;   // held out, and so is its twin
   }
 }
 
@@ -308,10 +320,17 @@ function setKind(k) {
   $("another").disabled = !(k === "math" || k === "logic");
   $("verdict").textContent = "";
 }
-let cursor = null, wrote = "";
+let cursor = null, wrote = "", job = null;
+function lock(on) {                              // nothing that changes the prompt while the brain writes
+  $("prompt").readOnly = on;
+  for (const j of Object.keys(KINDS)) $("k-" + j).disabled = on;
+  $("another").disabled = on || !(kind === "math" || kind === "logic");
+}
 function write() {
   if (!brain) return;
   const prompt = clean($("prompt").value), K = KINDS[kind];
+  job = { info: mathKey(prompt) || logicKey(prompt), temperature: +$("temp").value };
+  lock(true);
   out.textContent = "";
   const p = document.createElement("span"); p.className = "p"; out.append(p);
   const g = document.createElement("span"); g.className = "g"; out.append(g);
@@ -319,23 +338,30 @@ function write() {
   wrote = ""; prev = null; $("verdict").textContent = "";
   jobId += 1; running = true; $("go").disabled = true; $("stop").disabled = false;
   out._p = p; out._g = g;
-  const isTask = !!(mathKey(prompt) || logicKey(prompt));
+  const isTask = !!job.info;
   worker.postMessage({ type: "write", id: jobId, prompt, n: isTask ? 8 : K.n, temperature: +$("temp").value, seed: jobId * 7919, stop: isTask ? "\n" : K.stop });
 }
 function finished(why) {
   running = false; $("go").disabled = false; $("stop").disabled = true;
   if (cursor) cursor.remove();
-  verdict(why);
+  lock(false);
+  verdict(why, job);
 }
-async function verdict(why) {
-  const prompt = clean($("prompt").value), info = mathKey(prompt) || logicKey(prompt), got = wrote.replace(/\n$/, "");
+async function verdict(why, j) {
+  const info = j && j.info, got = wrote.replace(/\n$/, "");
   const V = $("verdict");
+  if (why === "stopped") { V.textContent = ""; return; }
   if (!info) { V.textContent = why === "end of text" ? "The brain ended the text here." : ""; return; }
-  const held = await heldOut(info.key);
+  let note;
+  if (!info.made) note = " The training generator never makes this problem.";
+  else if (!(await heldOut(info.key))) note = " This problem is in the training pool, so the brain may have seen it.";
+  else if (info.twin && !(await heldOut(info.twin))) note = " This problem was held out, but the same sum with the numbers swapped is in the training pool.";
+  else note = " This problem was held out: the brain never saw it in training.";
+  if (j.temperature > 0) note += ` The answer was sampled at temperature ${j.temperature}; the tests take the most likely characters.`;
   V.replaceChildren();
   const b = document.createElement("b");
   b.textContent = got === info.ans ? "Right." : `Wrong; the answer is ${info.ans}.`;
-  V.append(b, document.createTextNode(held ? " This problem was held out: the brain never saw it in training." : " This problem is in the training pool, so the brain may have seen it."));
+  V.append(b, document.createTextNode(note));
 }
 
 const SHOW = { " ": "space", "\n": "new line", "\u0002": "end" };
@@ -366,6 +392,7 @@ async function results() {
     rows(M.filter((m) => m[t.key] != null).map((m) => [esc(m.label), 100 * m[t.key], m.me]), 100, (v) => (v < 10 ? v.toFixed(1) : v.toFixed(0)) + "%")).join("");
   $("samples").innerHTML = R.samples.map((s) => `<p class="mute" style="margin:0">${esc(s.label)}</p><div class="samp">${esc(s.text)}</div>`).join("");
   $("controls-note").textContent = R.controls;
+  $("bits-note").textContent = R.bits_note;
   $("foot-run").textContent = R.footer;
   NAMES = R.vocab.names; REL = R.vocab.rel;
 }

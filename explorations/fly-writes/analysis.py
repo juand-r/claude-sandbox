@@ -11,7 +11,7 @@
 
 RUN is a run directory (runs/fly, runs/degree, ...); its config.json says how to build the model.
 """
-import json, os, sys
+import json, os, re, sys
 import numpy as np, pandas as pd, torch
 from brain import load
 from model import FlyNet, BOS, encode
@@ -42,28 +42,49 @@ def name_of(run, d):
     return f"{os.path.basename(run.rstrip('/'))}_{d.get('step', 0)}"
 
 
+def story_cut(n=64, story_chars=600, seed=123):
+    """Which held-out stories evaluate.heldout_docs cut short (they end with a BOS target mid-story).
+
+    Repeats heldout_docs' first draw; perdoc asserts that the stories match."""
+    te = tasks.stories("test")
+    idx = np.random.default_rng(seed).choice(len(te), n, replace=False)
+    return [te[i][:story_chars] for i in idx], [len(te[i]) > story_chars for i in idx]
+
+
 def perdoc(run, ckpt):
     net, _, cfg, d = build(run, ckpt)
     docs = evaluate.heldout_docs()
+    stories, cut = story_cut()
+    assert stories == docs["story"], "story_cut no longer matches evaluate.heldout_docs"
     res = {}
     for dom, ds in docs.items():
         bits = []
         for b in evaluate.batches(ds, net.B):
             r = net.run([np.concatenate([[BOS], encode(s), [BOS]]) for s in b])
-            bits += [(-l.sum() / np.log(2), len(l)) for l in r["logp"]]
-        res[dom] = bits                                     # (total bits, characters) per document
+            bits += [(-l.sum() / np.log(2), len(l), -l[-1] / np.log(2)) for l in r["logp"]]
+        res[dom] = bits                     # (total bits, characters, bits of the final end-of-document) per document
     path = f"{OUT}/perdoc_{name_of(run, d)}.json"
-    json.dump({"run": run, "step": d.get("step"), "docs": res}, open(path, "w"))
-    print("wrote", path, {k: round(sum(b for b, _ in v) / sum(n for _, n in v), 3) for k, v in res.items()})
+    json.dump({"run": run, "step": d.get("step"), "docs": res, "story_cut": cut}, open(path, "w"))
+    print("wrote", path, {k: round(sum(x[0] for x in v) / sum(x[1] for x in v), 3) for k, v in res.items()})
+
+
+def uncut(P):
+    """Story (bits, characters) per document without the end-of-document target of stories cut short."""
+    a = np.array(P["docs"]["story"], float)
+    c = np.array(P["story_cut"])
+    return np.stack([a[:, 0] - c * a[:, 2], a[:, 1] - c], 1)
 
 
 def compare(pa, pb, n_boot=10000, seed=0):
     """Per domain: bits per character of A minus B, with a 95% interval from resampling documents."""
-    A, Bd = json.load(open(pa))["docs"], json.load(open(pb))["docs"]
+    PA, PB = json.load(open(pa)), json.load(open(pb))
+    A, Bd = dict(PA["docs"]), dict(PB["docs"])
+    if "story_cut" in PA and "story_cut" in PB:            # also: stories without the artificial end-of-document target
+        A["story_uncut"], Bd["story_uncut"] = uncut(PA), uncut(PB)
     rng = np.random.default_rng(seed)
     out = {}
     for dom in A:
-        a, b = np.array(A[dom]), np.array(Bd[dom])
+        a, b = np.array(A[dom])[:, :2], np.array(Bd[dom])[:, :2]
         assert (a[:, 1] == b[:, 1]).all(), "different documents"
         diffs = []
         for _ in range(n_boot):
@@ -206,11 +227,46 @@ def answers(run, ckpt):
     acc_m, m = evaluate.exact(net, tasks.math_problem, 256, 11, 6)
     acc_l, l = evaluate.exact(net, tasks.logic_problem, 256, 12, 10)
     runs, correct, c = evaluate.code_score(net)
-    out = {"run": run, "step": d.get("step"), "math": m, "logic": l, "code": c,
+    out = {"run": run, "step": d.get("step"), "math": m, "logic": l, "code": c, "stories": evaluate.story_samples(net),
            "acc": {"math": acc_m, "logic": acc_l, "code_runs": runs, "code_correct": correct}}
     path = f"{OUT}/answers_{name_of(run, d)}.json"
     json.dump(out, open(path, "w"), indent=1)
     print("wrote", path, out["acc"])
+
+
+def sum_subsets(rows):
+    """Exact accuracy on stricter subsets of the held-out sums.
+
+    The held-out key of a sum is ("math", op, a, b), so for + and * the same sum with its
+    operands swapped is usually in training. 'no_twin' keeps the sums whose swapped twin is
+    held out too (or is the same problem); 'no_identity' drops sums a rule about 0 and 1
+    answers (x*0, x*1, x+0, x-0, x-x); 'distinct' counts each different problem once."""
+    out = []
+    for p, want, got in rows:
+        a, op, b = re.fullmatch(r"(\d+)([-+*])(\d+)=", p).groups()
+        a, b = int(a), int(b)
+        twin = op in "+*" and a != b and not tasks.is_test(("math", np.str_(op), b, a))
+        ident = (op == "*" and min(a, b) <= 1) or (op == "+" and min(a, b) == 0) or (op == "-" and (b == 0 or a == b))
+        out.append({"p": p, "op": op, "exact": got == want, "twin_in_training": twin, "identity": ident})
+    df = pd.DataFrame(out)
+    assert all(tasks.is_test(("math", np.str_(r.op), *map(int, re.findall(r"\d+", r.p)))) for r in df.itertuples())
+    first = df.drop_duplicates("p")
+    sub = lambda m: {"n": int(m.sum()), "exact": round(float(df.exact[m].mean()), 3) if m.any() else None}
+    return {"all": sub(df.exact == df.exact), "no_twin": sub(~df.twin_in_training), "no_identity": sub(~df.identity),
+            "no_twin_no_identity": sub(~df.twin_in_training & ~df.identity),
+            "identity_rule_baseline": round(float(df.identity.mean()), 3),
+            "identity_rule_baseline_no_twin": round(float(df.identity[~df.twin_in_training].mean()), 3),
+            "distinct": {"n": len(first), "exact": round(float(first.exact.mean()), 3)},
+            "products_distinct": int(first.op.eq("*").sum()), "products": int(df.op.eq("*").sum())}
+
+
+def code_correct(p, ref, g):
+    """The same check as evaluate.code_score, for one answer."""
+    head = p.split("\n")[1]
+    src, ref_src = head + "\n" + g.rstrip("\n\x02"), head + "\n" + ref
+    inputs = tasks.code_inputs("#\n" + ref_src, np.random.default_rng(len(p)))
+    got = tasks.run_code(src, inputs)
+    return got is not None and got == tasks.run_code(ref_src, inputs)
 
 
 def breakdown(path):
@@ -251,9 +307,15 @@ def breakdown(path):
                       "n_by_kind": df.kind.value_counts().to_dict(),
                       "syllogism_answers": df[df.kind == "syllogism"].got.value_counts().head(6).to_dict(),
                       "syllogism_truth": df[df.kind == "syllogism"].want.value_counts().to_dict()}
-    # code: does the answer look like a function body?
+    res["sums_strict"] = sum_subsets(A["math"])
+    # code: does the answer look like a function body? and how many different functions were asked for?
     gens = [g for _, _, g in A["code"]]
-    res["code"] = {"has_return": float(np.mean(["return" in g for g in gens])), **A["acc"]}
+    ok = [code_correct(p, ref, g) for p, ref, g in A["code"]]
+    assert abs(np.mean(ok) - A["acc"]["code_correct"]) < 1e-9, "code check differs from evaluate.code_score"
+    specs = pd.Series([p.split("\n")[0] for p, _, _ in A["code"]])
+    res["code"] = {"has_return": float(np.mean(["return" in g for g in gens])), **A["acc"],
+                   "distinct_specs": int(specs.nunique()), "specs_right": sorted(set(specs[ok])),
+                   "most_common_spec_share": round(float(specs.value_counts().iloc[0] / len(specs)), 3)}
     out = path.replace("answers_", "breakdown_")
     json.dump(res, open(out, "w"), indent=1)
     print(json.dumps(res, indent=1))

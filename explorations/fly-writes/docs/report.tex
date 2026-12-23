@@ -104,7 +104,9 @@ reduced to 28 symbols (26 letters, space, full stop); its first 90\% was for tra
 the next 5\% for validation. Each letter was a fixed random pattern on the olfactory
 receptor neurons (a fifth of them driven), held for three ticks. A softmax regression read
 the next letter from the rates of the 1,303 descending neurons, or of 4,000 other neurons
-chosen at random, after 60,000 training letters. The score is validation bits per letter.
+chosen at random. It was fitted on the first 60,000 training letters, read as 128 parallel
+streams that each discard 30 letters of warm-up (55,936 predictions in all). The score is
+bits per letter on the validation part, again after the warm-up of each stream.
 
 Figure~\ref{fig:grid} shows the result. With the descending-neuron readout and leak 0.5,
 the fly wiring scored \GridFlyDescA{} bits per letter. A shuffle that keeps every neuron's
@@ -125,8 +127,9 @@ processor for the main experiment.}
 \label{fig:grid}
 \end{figure}
 
-For scale, a linear readout of the last one, four or eight letters themselves, trained on
-the same 60,000 letters, scores 3.20, 2.85 and 2.87. The frozen fly, at 3.07, holds a
+For scale, a linear readout of the last one, four or eight letters themselves, fitted on
+the same first 60,000 training letters (read as one stream, without warm-up) and scored on
+the whole validation part, gives 3.20, 2.85 and 2.87. The frozen fly, at 3.07, holds a
 little more than one letter's worth of useful context; the shuffled brains, at 2.6 to
 2.7, beat even a direct view of the last eight letters, because their nonlinear mixing
 supplies combinations of letters that a linear readout of raw letters cannot form.

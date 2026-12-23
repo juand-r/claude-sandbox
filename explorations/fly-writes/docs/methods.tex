@@ -67,8 +67,10 @@ per step; each stream carries its state from one chunk to the next, so the netwo
 context longer than a chunk, though gradients do not reach past it. The optimiser is Adam,
 with learning rate $3\times10^{-3}$ for the log-strengths, biases and speeds, $10^{-2}$ for
 the input patterns and readout weights, and $3\times10^{-2}$ for the readout biases. The rate
-rises linearly over the first 200 steps and falls linearly to a tenth of its value over the
-last fifth of the run. The gradient norm is clipped at 1. These choices came from short
+rises linearly over the first 200 steps and then stays constant. The two runs that continue
+to 8,000 steps, the fly network and the GRU, lower it linearly to a tenth of its value between
+steps 6,400 and 8,000. Every comparison at step \Matched{} is therefore between networks
+trained at a constant rate. The gradient norm is clipped at 1. These choices came from short
 tests (Appendix~\ref{app:tuning}).
 
 Standard deep-learning libraries are slow on a sparse network of this size, so I wrote the
@@ -77,9 +79,10 @@ backward pass computes the gradient for every connection and the transposed spar
 in a single sweep over the connections. States are stored in 16-bit floating point for the
 backward pass. The gradients agree with PyTorch's automatic differentiation of a dense
 version of the same network. Measured as the norm of the difference divided by the norm of
-the gradient, for each group of parameters, the disagreement is about $10^{-7}$ with 32-bit
-storage and at most $10^{-3}$ with 16-bit storage (\texttt{test\_model.py}). One training step, 2,560 characters,
-takes about 4.3 seconds on the four cores.
+the gradient, for each group of parameters, the disagreement was about $10^{-7}$ with 32-bit
+storage and between $10^{-4}$ and $10^{-3}$ with 16-bit storage when I checked it; the test
+(\texttt{test\_model.py}) requires less than $10^{-4}$ and $5\times10^{-3}$. One training
+step, 2,560 characters, takes about 4.3 seconds on the four cores.
 
 \subsection{Training data}
 
@@ -102,23 +105,39 @@ its separate validation file. The other half is generated:
   Ned is a wug. Is Ned gar? Yes}, or \texttt{Unknown} when Ned belongs to another category).
 \end{itemize}
 A problem is held out, used only for testing, if the first byte of the SHA-1 hash of its
-defining key is divisible by ten. The key is the operator and operands for a sum, the
-specification for a function, and the names or nonsense words for a puzzle, so a held-out
-puzzle never appears in training with any wording.
+defining key is divisible by ten. The key is the operator and the two operands, in order, for a
+sum; the description for a function; the three names, in rank order, for an order puzzle; and
+the two nonsense words and the person's name for a syllogism. The text of a held-out problem
+therefore never appears in training, but close relatives of it can, and the test is weaker
+than it looks:
+\begin{itemize}[leftmargin=1.5em]
+\item A sum with its operands swapped has its own key. Of the 256 test sums, \SumsTwin{} have
+  their swapped twin, with the same answer, in the training pool; only \SumsNoTwin{} (all
+  the subtractions, and a few additions and products) have none.
+\item A syllogism's answer does not depend on the person's name, so every held-out syllogism
+  occurs in training with the same premises and answer under other names.
+\item A few held-out function descriptions define the same function as a training
+  description worded differently (take a, add b; take b, add a).
+\end{itemize}
+Order puzzles are the cleanest test: no training puzzle ranks the same three people in the
+same order.
 
 \subsection{Evaluation}
 
 Every model is evaluated the same way, on held-out material only.
 \begin{itemize}[leftmargin=1.5em]
-\item Bits per character on 64 documents of each kind (stories cut to 600 characters),
-  including the prediction of the end of each document. This is the cross-entropy in bits;
-  lower is better, and a model that knows only character frequencies scores
-  \FreqStory{} on stories.
-\item Exact answers to 256 held-out sums and 256 held-out puzzles. The problem is the
-  prompt; the model writes its most likely character at each step until a newline, and the
-  answer must match exactly.
-\item Code: for 64 held-out function descriptions, the model writes up to 220 characters
-  greedily. The function is run on 20 inputs with no Python built-in functions available, a
+\item Bits per character on 64 documents of each kind, including the prediction of the end
+  of each document. This is the cross-entropy in bits; lower is better. A model that predicts
+  every character from the letter frequencies of the whole training mixture scores
+  \FreqStory{} on stories. Stories are cut to 600 characters, and \StoriesCut{} of the 64 are
+  longer, so they end with an end-of-document target in mid-story. All models are charged for
+  it in the same way; Section~\ref{sec:wiring} also gives the story comparisons without it.
+\item Exact answers to 256 sums and 256 puzzles drawn from the held-out problems. The problem
+  is the prompt; the model writes its most likely character at each step until a newline, and
+  the answer must match exactly. The draws repeat: the 256 sums are \SumsDistinct{} different
+  problems, and the \Products{} products among them only \ProductsDistinct{}.
+\item Code: for 64 draws from the held-out function descriptions (\CodeDistinct{} different
+  ones), the model writes up to 220 characters greedily. The function is run on 20 inputs with no Python built-in functions available, a
   one-second time limit, and a few words refused outright (such as \texttt{import},
   \texttt{while} and \texttt{eval}). It counts as correct if it returns what the reference
   function returns on all 20 inputs.
@@ -128,26 +147,34 @@ Every model is evaluated the same way, on held-out material only.
 \subsection{Controls}
 
 The question is whether the fly's particular wiring helps. Four networks answer it, each
-trained exactly like the fly on the same data stream for the same number of steps:
+trained on the same data stream, with the same schedule, for the same number of steps. The
+two shuffles and the frozen fly also use the fly's learning rates; the GRU has its own:
 \begin{itemize}[leftmargin=1.5em]
 \item Shuffled wiring. Every connection keeps its target neuron and synapse count, but its
   source is replaced by a random draw, without replacement, from the sources of all
   connections. Each neuron keeps its sign and its numbers of inputs and outputs (apart from
-  rare duplicate pairs, which merge); who connects to whom is random. Inputs,
-  outputs, neuron model and training are unchanged.
+  rare duplicate pairs, which merge: \MergedDeg\% of connections); who connects to whom is
+  random. A connection's sign follows its new source, so a neuron keeps its total number of
+  input synapses but not its mix of excitatory and inhibitory input. Inputs, outputs, neuron
+  model and training are unchanged.
 \item Shuffled wiring with distances kept. The degree-preserving shuffle above also changes how
   far the outputs are from the inputs (Section~\ref{sec:distance}). In this control, a
   connection's source is replaced only by a source equally far from the input: each neuron's
   layer is its distance, in synapses, from the nearest olfactory receptor neuron, and sources
   are shuffled within each layer. Every neuron then keeps exactly its distance from the input
   (each target keeps the layers of its inputs, and the claim follows by induction on the
-  distance), as well as its sign and its numbers of inputs and outputs. Who connects to whom,
-  within those constraints, is random. Below it is called the layered shuffle.
-\item Frozen fly. The real wiring at its initial strengths, with only the readout trained.
-  This measures what the untrained connectome provides on its own.
+  distance), as well as its sign and its numbers of inputs and outputs (duplicate pairs merge
+  more often here, \MergedLay\% of connections). It also keeps more than the distance: each
+  neuron receives as many inputs from each layer as before. Who connects to whom, within
+  those constraints, is random. Below it is called the layered shuffle.
+\item Frozen fly. The real wiring with only the readout trained: the strengths, biases,
+  speeds and input patterns keep their initial values. This measures what the untrained
+  connectome provides on its own.
 \item GRU. A standard gated recurrent network with 1,000 units and 3,394,097 parameters,
   about as many as the fly network trains, reading one character per step. Its learning rate
-  was the better of $10^{-3}$ and $3\times10^{-3}$ after 300 steps.
+  was the better of $10^{-3}$ and $3\times10^{-3}$ after 300 steps, and applies to all its
+  parameters; the separate, higher rates of the fly's input patterns and readout were never
+  tried on the GRU.
 \end{itemize}
 
 All controls were trained for \Matched{} steps (\MatchedChars{} million characters), the

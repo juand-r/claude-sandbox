@@ -1,5 +1,6 @@
 // The trained fly brain, run in the browser (or in Node, for the test).
-// Reads brain.bin written by export_web.py and computes exactly what FlyNet computes:
+// Reads brain.json written by export_web.py and computes what FlyNet computes, with the
+// connection strengths rounded to 16-bit floats (export_web.py checks the difference):
 //   u = W x + bias (+ input odour E[c] on the olfactory receptor neurons)
 //   x <- x + leak * (r/(1+r) - x),  r = max(u, 0),   K ticks per character
 //   logits = R * normalise(x[descending neurons]) + r0

@@ -39,10 +39,10 @@ $10^{-2}$ & 5.61 & 5.02 & 4.95 & 5.07 & 4.77 & 4.42 \\
 \end{center}
 
 The two rates could not be told apart after 50 steps, because the readout dominates early
-learning. I chose $3\times10^{-3}$, the more cautious value for a long run. The controls
-used the fly's settings unchanged, except that the GRU's learning rate was chosen between
-$10^{-3}$ and $3\times10^{-3}$ by a 300-step test. This tuning favours the fly network
-slightly: its settings were chosen on it.
+learning. I chose $3\times10^{-3}$, the more cautious value for a long run. The shuffles
+and the frozen fly used the fly's settings unchanged. The GRU's learning rate, one rate for
+all its parameters, was chosen between $10^{-3}$ and $3\times10^{-3}$ by a 300-step test.
+This tuning favours the fly network: its settings were chosen on it.
 
 \section{Reproduction}
 
@@ -51,13 +51,22 @@ Everything is in \texttt{explorations/fly-writes} of the project repository. The
 \begin{enumerate}[leftmargin=1.5em]
 \item \texttt{python build.py} builds the signed connection matrix from the FlyWire tables.
 \item \texttt{pytest -q test\_model.py} checks the gradients of the C++ kernels.
-\item \texttt{./night.sh}, then \texttt{./night2.sh}, ran the training schedule; each run
-  writes \texttt{runs/<name>/log.jsonl} (training), \texttt{eval.jsonl} (held-out tests)
-  and \texttt{samples.txt}.
+\item \texttt{pytest -q test\_rewire.py} checks that the layered shuffle keeps every
+  distance from the input.
+\item The fly network's first 2,000 steps ran as
+  \texttt{python train.py runs/fly --steps 11000 --warmup 200 --lr 0.003 --lr\_io 0.01
+  --lr\_r0 0.03 --eval\_every 500 --tasks\_every 1000 --stop\_at 2000} (started by
+  \texttt{night.sh}). Everything after that, the controls, the second seeds, the rest of the
+  fly network's and the GRU's training, and every analysis, is \texttt{./night6.sh}, which
+  waits for that run to end. Earlier drivers (\texttt{night2.sh} to \texttt{night5.sh},
+  \texttt{morning.sh}) were replaced before they ran anything; \texttt{NOTES.md} records why.
+  Each run writes \texttt{runs/<name>/log.jsonl} (training), \texttt{eval.jsonl} (held-out
+  tests) and \texttt{samples.txt}; analyses go to \texttt{results/analysis/}.
 \item \texttt{python report\_numbers.py} and \texttt{python plots.py} regenerate every
-  number and figure in this report from those logs.
-\item \texttt{python export\_web.py runs/fly/ckpt.pt} writes the brain for the interactive
-  page and checks the export against the original network.
+  number, table and figure in this report from those files.
+\item \texttt{python export\_web.py runs/fly/ckpt\_8000.pt} writes the brain for the
+  interactive page, and \texttt{node web/test\_brain.js} checks the browser code against the
+  original network.
 \end{enumerate}
 The first experiment is \texttt{grid.sh}, which calls \texttt{run.py} for each condition and
 appends to \texttt{results.jsonl}.

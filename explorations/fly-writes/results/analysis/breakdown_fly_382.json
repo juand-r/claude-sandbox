@@ -65,11 +65,40 @@
    "Yes": 33
   }
  },
+ "sums_strict": {
+  "all": {
+   "n": 256,
+   "exact": 0.012
+  },
+  "no_twin": {
+   "n": 86,
+   "exact": 0.0
+  },
+  "no_identity": {
+   "n": 229,
+   "exact": 0.013
+  },
+  "no_twin_no_identity": {
+   "n": 83,
+   "exact": 0.0
+  },
+  "identity_rule_baseline": 0.105,
+  "identity_rule_baseline_no_twin": 0.035,
+  "distinct": {
+   "n": 205,
+   "exact": 0.015
+  },
+  "products_distinct": 13,
+  "products": 58
+ },
  "code": {
   "has_return": 0.0,
   "math": 0.01171875,
   "logic": 0.02734375,
   "code_runs": 0.0,
-  "code_correct": 0.0
+  "code_correct": 0.0,
+  "distinct_specs": 28,
+  "specs_right": [],
+  "most_common_spec_share": 0.109
  }
 }

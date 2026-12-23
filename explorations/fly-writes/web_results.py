@@ -56,19 +56,17 @@ for m in models:
     m.pop("eval_sec", None)
 
 best = models[0]
-samples = []
-sp = "runs/fly/samples.jsonl"
-if os.path.exists(sp):
-    last = [json.loads(l) for l in open(sp)][-1]
-    show = last["show"]
-    for s in show["stories"][:2]:
-        samples.append({"label": "A story it wrote (the prompt is the first few words)", "text": s})
-    m = show["math"][:8]
-    samples.append({"label": "Sums, greedy answers", "text": "\n".join(f"{p}{g}   {'right' if g == a else 'wrong, ' + a}" for p, a, g in m)})
-    lg = show["logic"][:6]
-    samples.append({"label": "Logic puzzles, greedy answers", "text": "\n".join(f"{p}{g}   {'right' if g == a else 'wrong, ' + a}" for p, a, g in lg)})
-    for p, ref, g in show["code"][:2]:
-        samples.append({"label": "A function it wrote (the comment and first line are the prompt)", "text": p + g.rstrip("\x02")})
+# samples come from the saved held-out answers of the model shown first (analysis.py answers);
+# the fly's first training run predates samples.jsonl, so this is the one source for every step
+show = json.load(open(f"results/analysis/answers_fly_{best['step']}.json"))
+assert show["step"] == best["step"], (show["step"], best["step"])
+samples = [{"label": "A story it wrote (the prompt is the first few words)", "text": s} for s in show["stories"][:2]]
+samples.append({"label": "Sums, greedy answers",
+                "text": "\n".join(f"{p}{g}   {'right' if g == a else 'wrong, ' + a}" for p, a, g in show["math"][:8])})
+samples.append({"label": "Logic puzzles, greedy answers",
+                "text": "\n".join(f"{p}{g}   {'right' if g == a else 'wrong, ' + a}" for p, a, g in show["logic"][:6])})
+for p, ref, g in show["code"][:2]:
+    samples.append({"label": "A function it wrote (the comment and first line are the prompt)", "text": p + g.rstrip("\x02")})
 
 chars = best.get("chars", 0)
 res = {
@@ -90,6 +88,11 @@ res = {
                  "the second shuffle keeps, in addition, every neuron's distance from the input; "
                  "the frozen fly keeps its initial strengths and trains only the readout; "
                  "the GRU is an ordinary recurrent network with about as many trained numbers as the fly brain."),
+    "bits_note": (f"Every trained network below had {args.matched:,} steps on the same data; the last row predicts from "
+                  "letter frequencies alone." if best["step"] == args.matched else
+                  f"The first row is the fly network after {best['step']:,} steps. Every other trained network below, the fly "
+                  f"network's second row included, had {args.matched:,} steps on the same data; the last row predicts from "
+                  "letter frequencies alone."),
     "trained": f"Trained for {best.get('step', 0):,} steps ({chars / 1e6:.1f} million characters) on four processor cores.",
     "footer": "Code, training logs and a full report with the methods and caveats accompany this page.",
     "vocab": {"names": tasks.NAMES, "rel": [list(r) for r in tasks.REL]},

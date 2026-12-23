@@ -119,10 +119,14 @@ def worker_like(text):
     return np.array(lps)
 
 
+MAX_LOGP_DIFF = 1e-2        # natural log; 16-bit rounding gave 3e-3 at step 382 (PLAN.md)
+assert np.isfinite(arrays["w"].astype(np.float32)).all(), "a connection strength overflowed float16"
 text = "Once upon a time, there was a little dog."
 mine = worker_like(text)
 ref = net.run([np.concatenate([[BOS], encode(text)])])["logp"][0]
+diff = np.abs(mine - ref).max()
 print(f"bits/char original {-ref.mean()/np.log(2):.4f}, exported {-mine.mean()/np.log(2):.4f}, "
-      f"max |difference in log p| {np.abs(mine - ref).max():.2e}")
+      f"max |difference in log p| {diff:.2e}")
+assert diff < MAX_LOGP_DIFF, f"the exported network differs from the original by {diff:.2e} in log p"
 json.dump({"text": text, "logp": mine.tolist(), "logp_original": ref.tolist()},
           open(os.path.join(os.path.dirname(args.out) or ".", "check.json"), "w"))

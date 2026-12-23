@@ -198,3 +198,26 @@ accuracies in the report must be read against these bars.
 the run order is unchanged. 20:38 renamed the puzzle measure "in_prompt" to "well_formed"
 (it meant "names someone from the prompt" for order puzzles and "is Yes/No/Unknown" for
 syllogisms).
+
+20:56 Code review (read-only workflow, started 20:27; verification still running). Findings
+I have checked myself so far, with the project's own code:
+- The held-out key of a sum is ("math", op, a, b), so for + and * the swapped sum has its
+  own hash. 124 of the 132 held-out additions and 46 of the 58 held-out products have their
+  swapped twin (same answer) in the training pool. Only 86 of the 256 test sums have no twin
+  in training (8 additions, 12 products, all 66 subtractions). (The reviewer, hashing by
+  hand, counted 122 additions; the count here uses tasks.is_test.)
+- The 256 test sums are 205 different problems; the 58 products are 13 different ones.
+  A rule about 0 and 1 (x*0, x*1, x+0, x-0, x-x) answers 27 of the 256 (10.5%).
+- The syllogism key includes the person's name, which does not affect the answer, so
+  every held-out syllogism's premises, category and answer occur in training with other
+  names. There is no strict subset of syllogisms to fall back on.
+- The 64 code prompts are 28 different function descriptions.
+- 58 of the 64 test stories are cut at 600 characters and still end with an
+  end-of-document target. At step 382 that target costs 11 bits (median) and removing it
+  lowers story bits from 3.383 to 3.370 per character.
+What changes: training cannot change (the controls must see the fly's data stream), so
+the held-out claims in the methods and on the page get corrected, and the analyses score
+the strict subsets: `breakdown` adds sums_strict (no twin, no identity rule, distinct)
+and per-description code results; `perdoc` records the final end-of-document cost so that
+`compare` reports stories with and without it ("story_uncut"). Both tested on the step-382
+checkpoint (training paused 40 s at 20:53).
