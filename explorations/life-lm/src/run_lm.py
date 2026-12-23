@@ -100,6 +100,7 @@ def main():
                   % (t, 100 * (t - C.t_snap) / (t_end - C.t_snap), len(done),
                      (t - C.t_snap) / (time.time() - t_run)), flush=True)
     out.close()
+    assert sorted(done) == list(range(min(done), max(done) + 1)), 'a frame is missing between the checked ones'
     texts = {}
     for line in open(os.path.join(a.out, 'text.jsonl')):
         r = json.loads(line)
@@ -108,7 +109,7 @@ def main():
     for c in range(C.m):
         s = ''.join(ch for _, ch in sorted(texts.get(c, [])))
         print('%-36r | %s' % (prompts[c], s.replace('\n', '\\n')))
-    print('done: %d frames checked against the exact network, all equal' % len(done))
+    print('done: %d frames (%d to %d) checked against the exact network, all equal' % (len(done), min(done), max(done)))
 
 
 if __name__ == '__main__':

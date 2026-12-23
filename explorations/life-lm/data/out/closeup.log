@@ -1,44 +1,56 @@
 unit 64 fires in frame 40 (computation 2, step 3) at slot 250 of 256
-  128 ROM loops filled separately, 24.2 s
-  assembly: 12 / 127 injections, t = 3645, 24 s
-  assembly: 24 / 127 injections, t = 6405, 25 s
-  assembly: 36 / 127 injections, t = 9050, 25 s
-  assembly: 48 / 127 injections, t = 11810, 25 s
-  assembly: 60 / 127 injections, t = 14570, 25 s
-  assembly: 72 / 127 injections, t = 17330, 25 s
-  assembly: 84 / 127 injections, t = 20205, 25 s
-  assembly: 96 / 127 injections, t = 22965, 25 s
-  assembly: 108 / 127 injections, t = 25725, 25 s
-  assembly: 120 / 127 injections, t = 28485, 25 s
-  assembly: 166 / 1666 injections, t = 69885, 57 s
-  assembly: 332 / 1666 injections, t = 108755, 74 s
-  assembly: 498 / 1666 injections, t = 147855, 83 s
-  assembly: 664 / 1666 injections, t = 187645, 88 s
-  assembly: 830 / 1666 injections, t = 226515, 92 s
-  assembly: 996 / 1666 injections, t = 265615, 96 s
-  assembly: 1162 / 1666 injections, t = 305405, 101 s
-  assembly: 1328 / 1666 injections, t = 344275, 104 s
+  128 ROM loops filled separately, 29.6 s
+  assembly: 12 / 127 injections, t = 3645, 30 s
+  assembly: 24 / 127 injections, t = 6405, 30 s
+  assembly: 36 / 127 injections, t = 9050, 30 s
+  assembly: 48 / 127 injections, t = 11810, 30 s
+  assembly: 60 / 127 injections, t = 14570, 30 s
+  assembly: 72 / 127 injections, t = 17330, 31 s
+  assembly: 84 / 127 injections, t = 20205, 31 s
+  assembly: 96 / 127 injections, t = 22965, 31 s
+  assembly: 108 / 127 injections, t = 25725, 31 s
+  assembly: 120 / 127 injections, t = 28485, 31 s
+  assembly: 166 / 1666 injections, t = 69885, 74 s
+  assembly: 332 / 1666 injections, t = 108755, 94 s
 Applying garbage collection from level 0 upwards:
  -- emptying tree...
  -- marking important nodes...
  -- removing surplus nodes...
  -- completed.
-Hypertree memory reduced from 3149206208 to 718910080 bytes.
-  assembly: 1494 / 1666 injections, t = 373241, 131 s
-  assembly: 1660 / 1666 injections, t = 392216, 163 s
-assembled (groups): 26369 injections, t_snap = 393106, population 282224, 164.3 s
+Hypertree memory reduced from 2621480560 to 650312112 bytes.
+  assembly: 498 / 1666 injections, t = 147855, 130 s
+  assembly: 664 / 1666 injections, t = 187645, 166 s
+  assembly: 830 / 1666 injections, t = 226515, 174 s
+  assembly: 996 / 1666 injections, t = 265615, 182 s
+  assembly: 1162 / 1666 injections, t = 305405, 193 s
+  assembly: 1328 / 1666 injections, t = 344275, 197 s
+  assembly: 1494 / 1666 injections, t = 373241, 221 s
 Applying garbage collection from level 0 upwards:
  -- emptying tree...
  -- marking important nodes...
  -- removing surplus nodes...
  -- completed.
-Hypertree memory reduced from 3161002208 to 1065040688 bytes.
+Hypertree memory reduced from 2859594672 to 924457600 bytes.
+  assembly: 1660 / 1666 injections, t = 392216, 267 s
+assembled (groups): 26369 injections, t_snap = 393106, population 282224, 269.3 s
+Applying garbage collection from level 0 upwards:
+ -- emptying tree...
+ -- marking important nodes...
+ -- removing surplus nodes...
+ -- completed.
+Hypertree memory reduced from 2622881888 to 1002122176 bytes.
+Applying garbage collection from level 0 upwards:
+ -- emptying tree...
+ -- marking important nodes...
+ -- removing surplus nodes...
+ -- completed.
+Hypertree memory reduced from 2640969392 to 1002124848 bytes.
 Instruction set [1mAVX-512[0m detected
 Applying garbage collection from level 0 upwards:
  -- emptying tree...
  -- marking important nodes...
  -- removing surplus nodes...
  -- completed.
-Hypertree memory reduced from 3146225840 to 1065035392 bytes.
+Hypertree memory reduced from 2621734880 to 1002129968 bytes.
 1074 images
 wrote data/out/closeup/closeup.mp4

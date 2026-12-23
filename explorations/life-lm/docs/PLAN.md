@@ -31,12 +31,14 @@ The v1 architecture below this list (block latch, Dale's law) was replaced by v3
 10. [x] Faster assembly: each unit's ROM loop filled in its own small simulation (30 s instead of 71 s
         for N = 64, identical result; tests/assembly_check.py).
 11. [x] Pictures and video for N = 128: time-lapse (data/out/run128/timelapse.mp4) and unit close-up
-        (data/out/closeup/closeup.mp4; first render had the latch labels swapped, re-rendered).
+        (data/out/closeup/closeup.mp4; first render had the latch labels swapped; re-rendered twice, the second time
+        with the names the report uses).
 12. [x] Viewer page (web/site/index.html): written and tested in a browser (400 px, 1280 px, dark
         theme); counter demo checked against the dense stepper (tests/demo_check.js). Created as a
         claude.ai artifact, private to its owner: https://claude.ai/artifact/Y4xArhZjxNnk9LxztYnJBD
-        (checked in the artifact viewer: videos, posters and counter.json load, no errors).
+        (checked in the artifact viewer: videos, posters and counter.json load, no errors). Updated 04:30 with the
+        new close-up and wording fixes (tested locally at 1280, 700 and 400 px in three themes).
 13. [ ] Report (docs/paper/main.tex): all sections, bibliography and credits written; facts checked
         (docs/SOURCES.md). First review (four reviewers, 100 findings) applied 04:30 UTC, Sections 4 and 5
-        restructured. To do: final figure of the unit, second review, Golly's full-length result, final PDF.
+        restructured. Final figure of the unit in (04:30). To do: second review, Golly's full-length result, final PDF.
 14. [x] README with how to rebuild everything; RLE of the final pattern (data/out/run128/machine.rle.gz).

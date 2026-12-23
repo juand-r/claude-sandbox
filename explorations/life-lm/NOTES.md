@@ -149,6 +149,13 @@ Lessons from this stretch (kept here so they are not repeated):
   clock) a wrong state (24) or a pair without exactly one glider (73) after at most 21. 25 s for the whole test.
 - tests/decoder_check.py: on 10 whole frames (5 A, 5 B) of the same machine, 80 gliders removed (all refused), 80 moved to
   the other slot of the pair (each read as exactly one wrong unit), 80 moved off the slot grid (all refused).
-- run_lm.py checks the frames it sees, so a frame with no gliders at all would not be listed as missing. In the long run
-  this did not happen: the 3,610 checked frames are the consecutive numbers 3 to 3,612. fault_check.py does require
-  consecutive frames.
+- run_lm.py checked the frames it saw, so a frame with no gliders at all would not have been listed as missing. In the
+  long run this did not happen: the 3,610 checked frames are the consecutive numbers 3 to 3,612. run_lm.py now also
+  requires the checked frames to be consecutive (tested with 3 steps of the N = 64 model: frames 3 to 48, all equal).
+
+## Close-up with the report's names (04:17-04:30)
+- Re-rendered with the labels the report uses (read splitter, copy turn, ROM crossing, counter, latch, clock splitter,
+  clock turn, ROM loop, ...): 1,074 images, 35.8 s, unit 64, frame 40, the same window and times as before. Checked at
+  images 0, 200, 400, 650 and 1000: counter 63, carry, latch set, latch home after the read.
+- The old render is in trash/closeup_old_labels. Figure 3 of the report, the page's poster and the artifact's video
+  are now made from the new render; the artifact was updated at 04:30 together with the page's wording fixes.
