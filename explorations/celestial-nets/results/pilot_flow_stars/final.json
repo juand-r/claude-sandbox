@@ -1,0 +1,12 @@
+{
+  "name": "pilot_flow_stars",
+  "params": 8453,
+  "final_loss_ema": 0.159076513242114,
+  "cond_class_acc": 0.7699999809265137,
+  "cnn_fd": 540.4815723445197,
+  "cnn_fd_real_floor": 44.29035213354882,
+  "cfg": 2.0,
+  "sample_steps": 20,
+  "train_time_s": 230.4400429725647,
+  "sample_time_s": 214.78280520439148
+}

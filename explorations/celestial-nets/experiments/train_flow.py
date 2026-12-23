@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from orrery.data import load_mnist
 from orrery.transformer import FlowNet
 from orrery.hamiltonian import HamiltonianFlowNet
+from orrery.newtonian_flow import NewtonianFlow
 from eval_cnn import load_eval_cnn, cnn_features, frechet_distance, balanced_split
 
 RESULTS = Path(__file__).resolve().parent.parent / "results"
@@ -41,7 +42,11 @@ def get_args():
     p.add_argument("--d", type=int, default=128)
     p.add_argument("--layers", type=int, default=6)
     p.add_argument("--heads", type=int, default=4)
-    p.add_argument("--arch", default="transformer", choices=["transformer", "hamiltonian"])
+    p.add_argument("--arch", default="transformer", choices=["transformer", "hamiltonian", "newtonian"])
+    p.add_argument("--probes", type=int, default=64, help="newtonian arch: number of stars")
+    p.add_argument("--sim_steps", type=int, default=30, help="newtonian arch: leapfrog steps")
+    p.add_argument("--sim_dt", type=float, default=0.1, help="newtonian arch: leapfrog step size")
+    p.add_argument("--readout", default="stars", choices=["stars", "linear", "field"], help="newtonian arch")
     p.add_argument("--n_sheets", type=int, default=None, help="hamiltonian arch: sheets per layer (default 8d)")
     p.add_argument("--mixer", default="softmax", choices=["softmax", "grav"])
     p.add_argument("--mode", default="nbody", choices=["nbody", "restricted"])
@@ -55,6 +60,8 @@ def get_args():
     p.add_argument("--batch", type=int, default=128)
     p.add_argument("--lr", type=float, default=1e-3)
     p.add_argument("--warmup", type=int, default=200)
+    p.add_argument("--lr_phys", type=float, default=0.03, help="newtonian arch: launch conditions")
+    p.add_argument("--lr_log", type=float, default=0.01, help="newtonian arch: log-scale parameters")
     p.add_argument("--ema", type=float, default=0.999)
     p.add_argument("--p_uncond", type=float, default=0.1)
     p.add_argument("--sample_steps", type=int, default=50)
@@ -65,6 +72,15 @@ def get_args():
     return p.parse_args()
 
 
+def velocity(model, x, t, y):
+    """Flow velocity. Models with predicts_x1 return the clean-image estimate x1_hat, and
+    v = (x1_hat - x_t) / (1 - t); during sampling t <= 1 - 1/steps, so 1 - t > 0."""
+    out = model(x, t, y)
+    if getattr(model, "predicts_x1", False):
+        return (out - x) / (1 - t)[:, None, None, None]
+    return out
+
+
 @torch.no_grad()
 def sample(model, y, steps, cfg, null_class=10, seed=0):
     """Euler integration of the learned flow with classifier-free guidance."""
@@ -73,11 +89,12 @@ def sample(model, y, steps, cfg, null_class=10, seed=0):
     null = torch.full_like(y, null_class)
     for k in range(steps):
         t = torch.full((len(y),), k / steps)
-        vc = model(x, t, y)
+        vel = lambda labels: velocity(model, x, t, labels)
+        vc = vel(y)
         if cfg == 1.0:
             v = vc
         else:
-            vu = model(x, t, null)
+            vu = vel(null)
             v = vu + cfg * (vc - vu)
         x = x + v / steps
     return x.clamp(-1, 1)
@@ -98,7 +115,10 @@ def main():
     if args.mixer == "grav":
         kw = dict(mode=args.mode, d_head=args.d_head, d_value=args.d_value,
                   normalize=args.normalize, eps=args.eps)
-    if args.arch == "hamiltonian":
+    if args.arch == "newtonian":
+        model = NewtonianFlow(side=28, n_probes=args.probes, n_steps=args.sim_steps, dt=args.sim_dt,
+                              eps=args.eps, readout=args.readout, seed=args.seed)
+    elif args.arch == "hamiltonian":
         model = HamiltonianFlowNet(img_size=28, patch=args.patch, channels=1, n_classes=10, d=args.d,
                                    n_layers=args.layers, n_heads=args.heads, n_sheets=args.n_sheets,
                                    d_head=args.d_head, eps=args.eps)
@@ -106,24 +126,41 @@ def main():
         model = FlowNet(img_size=28, patch=args.patch, channels=1, n_classes=10, d=args.d,
                         n_layers=args.layers, n_heads=args.heads, mixer=args.mixer, mixer_kw=kw,
                         mlp=args.mlp, order=args.order)
+    predicts_x1 = getattr(model, "predicts_x1", False)
     ema = copy.deepcopy(model).requires_grad_(False)
     fwd = torch.compile(model)
     n_params = sum(p.numel() for p in model.parameters())
-    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.0)
+    if args.arch == "newtonian":
+        # as in train_newtonian.py: launch conditions are in pixel units and need larger steps
+        phys = [model.Q, model.R, model.V, model.Sv]
+        logs = [p for n, p in model.named_parameters() if n.startswith("log_")]
+        rest = [p for n, p in model.named_parameters() if n.startswith("readout")]
+        groups = [{"params": phys, "lr": args.lr_phys}, {"params": logs, "lr": args.lr_log}]
+        if rest:
+            groups.append({"params": rest, "lr": args.lr})
+    else:
+        groups = [{"params": list(model.parameters()), "lr": args.lr}]
+    for g in groups:
+        g["base_lr"] = g["lr"]
+    opt = torch.optim.AdamW(groups, weight_decay=0.0)
     print(f"params {n_params}", flush=True)
     log = open(out / "log.jsonl", "w")
     t0, ema_loss = time.time(), None
     for step in range(1, args.steps + 1):
-        lr = args.lr * min(1.0, step / args.warmup) * 0.5 * (1 + math.cos(math.pi * step / args.steps))
+        sched = min(1.0, step / args.warmup) * 0.5 * (1 + math.cos(math.pi * step / args.steps))
+        lr = args.lr * sched
         for g in opt.param_groups:
-            g["lr"] = lr
+            g["lr"] = g["base_lr"] * sched
         idx = torch.randint(0, len(xtr), (args.batch,))
         x1, y = xtr[idx], ytr[idx].clone()
         y[torch.rand(args.batch) < args.p_uncond] = 10
         x0 = torch.randn_like(x1)
         t = torch.sigmoid(torch.randn(args.batch))
         xt = (1 - t)[:, None, None, None] * x0 + t[:, None, None, None] * x1
-        loss = F.mse_loss(fwd(xt, t, y), x1 - x0)
+        if predicts_x1:   # loss on the clean image: the v-loss weighted by (1 - t)^2
+            loss = F.mse_loss(fwd(xt, t, y), x1)
+        else:
+            loss = F.mse_loss(fwd(xt, t, y), x1 - x0)
         opt.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -145,7 +182,8 @@ def main():
     cnn = load_eval_cnn(args.dataset)
     y_eval = torch.arange(10).repeat_interleave(args.n_eval // 10)
     t1 = time.time()
-    xs = torch.cat([sample(ema, y_eval[i:i + 200], args.sample_steps, args.cfg, seed=i)
+    ema_c = torch.compile(ema)          # sampling is many forward passes: compile them too
+    xs = torch.cat([sample(ema_c, y_eval[i:i + 200], args.sample_steps, args.cfg, seed=i)
                     for i in range(0, len(y_eval), 200)])
     sample_time = time.time() - t1
     with torch.no_grad():
@@ -157,7 +195,7 @@ def main():
     f_ref = cnn_features(cnn, xte[ref_a])
     fd = frechet_distance(cnn_features(cnn, xs), f_ref)
     fd_floor = frechet_distance(cnn_features(cnn, xte[ref_b]), f_ref)
-    np.save(out / "samples_grid.npy", sample(ema, torch.arange(10).repeat(10), args.sample_steps,
+    np.save(out / "samples_grid.npy", sample(ema_c, torch.arange(10).repeat(10), args.sample_steps,
                                               args.cfg, seed=999).numpy())
     final = {"name": args.name, "params": n_params, "final_loss_ema": ema_loss,
              "cond_class_acc": cond_acc, "cnn_fd": fd, "cnn_fd_real_floor": fd_floor, "cfg": args.cfg,

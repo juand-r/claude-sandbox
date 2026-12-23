@@ -126,3 +126,23 @@ def test_hamiltonian_flownet_force_is_gradient_and_shapes():
     U_sheet = (m.unsqueeze(-1) * c * torch.log(torch.cosh(q @ layer.sheets.W.t() + layer.sheets.b))).sum((1, 2))
     grad, = torch.autograd.grad((U_grav + U_sheet).sum(), q)
     torch.testing.assert_close(m.unsqueeze(-1) * f, -grad)
+
+
+def test_newtonian_flow_photograph_and_gradients():
+    from orrery.newtonian_flow import NewtonianFlow
+    torch.manual_seed(0)
+    net = NewtonianFlow(n_probes=8, n_steps=5, readout="stars").double()
+    # a single bright star at the origin, in the plane, lights the centre of the image
+    q = torch.zeros(1, 1, 3, dtype=torch.float64)
+    img = net.photograph(q)[0, 0]
+    r, c = divmod(int(img.argmax()), 28)
+    assert {r, c} <= {13, 14} and img.max() > 0 and img[0, 0] == -1
+    # a star far from the plane is out of the depth of field: (almost) no light
+    assert net.photograph(torch.tensor([[[0.0, 0.0, 8.0]]], dtype=torch.float64)).max() < -0.99
+    # every parameter receives gradient through the leapfrog integration and the photograph
+    x = torch.randn(4, 1, 28, 28, dtype=torch.float64)
+    out = net(x, torch.rand(4, dtype=torch.float64), torch.tensor([0, 3, 10, 3]))
+    assert out.shape == x.shape and out.min() >= -1 and out.max() <= 1
+    out.sum().backward()
+    for name, p in net.named_parameters():
+        assert p.grad is not None and p.grad.abs().sum() > 0, name

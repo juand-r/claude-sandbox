@@ -2,6 +2,8 @@
 
   logreg:      linear map 784 -> 10 (7,850 parameters)
   mlp_<h>:     784 -> h -> 10 with ReLU, sized to match a Newtonian computer's parameter count
+  tiny_cnn:    conv 5x5 (4 maps) - pool - conv 5x5 (8 maps) - pool - linear; 2,202 parameters,
+               fewer than the 64-probe Newtonian computer: the comparison it does not win
 
 Same split as train_newtonian.py (last 5000 training images = validation).
 Usage: python experiments/baselines_pixels.py --dataset mnist --hidden 5 10
@@ -43,6 +45,7 @@ def main():
     p.add_argument("--dataset", default="mnist")
     p.add_argument("--hidden", type=int, nargs="*", default=[5])
     p.add_argument("--threads", type=int, default=1)
+    p.add_argument("--cnn", action="store_true", help="also train the tiny CNN")
     args = p.parse_args()
     torch.set_num_threads(args.threads)
     torch.manual_seed(0)
@@ -55,6 +58,12 @@ def main():
     models = {"logreg": nn.Linear(784, 10)}
     for h in args.hidden:
         models[f"mlp_{h}"] = nn.Sequential(nn.Linear(784, h), nn.ReLU(), nn.Linear(h, 10))
+    if args.cnn:
+        models["tiny_cnn"] = nn.Sequential(
+            nn.Unflatten(1, (1, 28, 28)),
+            nn.Conv2d(1, 4, 5), nn.ReLU(), nn.MaxPool2d(2),
+            nn.Conv2d(4, 8, 5), nn.ReLU(), nn.MaxPool2d(2),
+            nn.Flatten(), nn.Linear(8 * 4 * 4, 10))
     for name, model in models.items():
         va, te = train_eval(model, xtr, ytr, xva, yva, xte, yte)
         results[name] = {"params": sum(p.numel() for p in model.parameters()), "val_acc": va, "test_acc": te}

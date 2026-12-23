@@ -1,3 +1,5 @@
 baselines_mnist
 eval_cnn_mnist
 lm_softmax
+baselines_mnist_v2
+lm_grav_rv

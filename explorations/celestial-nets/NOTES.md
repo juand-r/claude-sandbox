@@ -112,3 +112,33 @@ Level 0, 64 test-particle probes (4,235 params) is at val 96.4% after 600 of 171
   and reports the real-vs-real floor (3.54) next to it. frechet_distance now uses the
   eigenvalues of S1^(1/2) S2 S1^(1/2) (same value as sqrtm on a well-conditioned check,
   186.587070 both; stable when 57 of 128 ReLU features are dead).
+
+## 00:48 UTC: first queue results, baselines made reproducible
+
+- lm_softmax (d 128, 4 layers, 4 heads, 816k params, 3000 steps of 32 x 128 chars):
+  final validation loss 1.566 nats/char, 935 s of training (contended CPU).
+- Pixel baselines rerun with two more models (experiments/baselines_pixels.py --hidden 5 100 --cnn):
+  logreg test 92.24% (7,850 params); MLP 784-5-10 88.12% (3,985); MLP 784-100-10 97.04%
+  (79,510); tiny CNN 97.84% (2,202 params). logreg and MLP-5 differ from the first run by
+  0.02 and 0.01 points (CPU nondeterminism between identical runs).
+- n-gram baselines now come from a script (experiments/baselines_ngram.py, Lidstone smoothing,
+  alpha chosen on validation from a grid, which favours the baseline). Validation loss in
+  nats/char: 1-gram 3.347, 2-gram 2.482, 3-gram 2.046, 4-gram 1.779, 5-gram 1.750 (best),
+  6-gram 1.979. The earlier inline numbers (fixed alpha) were 0.002 to 0.005 higher.
+- Literature check: RevNet = Gomez, Ren, Urtasun, Grosse, NeurIPS 2017, arXiv 1707.04585
+  (verified by search).
+- Level 0 generator (orrery/newtonian_flow.py): noisy image = masses, stars launched per
+  class, photograph of the final star field = clean-image estimate. Tests pass. A first
+  pilot used EMA 0.999 over 300 steps, which leaves the averaged weights 74% at their
+  initial values; restarted with EMA 0.9 (pilot only).
+
+## 00:56 UTC: Level 0 generator pilot works
+
+pilot_flow_stars: 64 stars, 400 steps of batch 32 (12,800 images, a quarter epoch), EMA 0.9,
+20 Euler steps, guidance 2.0, 200 samples. Conditional class accuracy 77.0% (eval CNN),
+CNN-FD 540 against a real-vs-real floor of 44 at this sample size (200; not comparable with
+the 2000-sample numbers). The sample grid (results/pilot_flow_stars/samples_grid.png) shows
+recognisable digits drawn as dotted star fields for every class. Training 0.5 s/step at batch
+32 on 1 thread. Queued: flow_mnist_newtonian (128 stars, batch 128, 4000 steps, EMA 0.999,
+the standard 50-step, 2000-sample evaluation) and the no-motion control
+flow_mnist_newtonian_field. Sampling now uses a compiled copy of the EMA model.

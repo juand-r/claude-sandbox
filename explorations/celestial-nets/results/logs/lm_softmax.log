@@ -6,3 +6,37 @@ params 816000
 {"step": 1250, "train_loss_ema": 1.5861260977636908, "val_loss": 1.7573264360427856, "gnorm": 1.0347572565078735, "lr": 0.0006936856885611909, "time": 378.26301550865173}
 {"step": 1500, "train_loss_ema": 1.5240669042109267, "val_loss": 1.699572616815567, "gnorm": 1.1111305952072144, "lr": 0.000574362508863438, "time": 481.5293116569519}
 {"step": 1750, "train_loss_ema": 1.4788474616660596, "val_loss": 1.661150872707367, "gnorm": 1.0312275886535645, "lr": 0.00045326330190503914, "time": 563.0109357833862}
+{"step": 2000, "train_loss_ema": 1.4410886371235891, "val_loss": 1.6242968827486037, "gnorm": 0.9634748697280884, "lr": 0.0003392162016850945, "time": 620.7217757701874}
+{"step": 2250, "train_loss_ema": 1.4092506338728168, "val_loss": 1.6014962762594223, "gnorm": 1.3561843633651733, "lr": 0.00024053524351595946, "time": 672.8623533248901}
+{"step": 2500, "train_loss_ema": 1.3849258856018272, "val_loss": 1.5830858826637269, "gnorm": 1.0679570436477661, "lr": 0.00016441427072458494, "time": 735.8883357048035}
+{"step": 2750, "train_loss_ema": 1.3654780611080326, "val_loss": 1.5697183638811112, "gnorm": 1.073790431022644, "lr": 0.0001164025033663497, "time": 827.3581132888794}
+{"step": 3000, "train_loss_ema": 1.3584423172745042, "val_loss": 1.5659636855125427, "gnorm": 1.1795328855514526, "lr": 0.0001, "time": 929.9031422138214}
+{
+  "name": "lm_softmax",
+  "params": 816000,
+  "final_val_loss": 1.5659636855125427,
+  "best_val_loss": 1.5659636855125427,
+  "train_time_s": 934.8725225925446,
+  "tokens_seen": 12288000
+}
+ROMEO:
+Thou must it wisely daughteress:
+I am will strange of thy hount bear? he hath
+been have said him stands, your waked many send
+And true nemitions of the stone.
+
+Second Messenger:
+So not up the crease and end.
+
+CORIOLANUS:
+I say, sir, if come my laid will be not stood
+As to bed, your foul stort of many herself,
+Believe my fall attempt oncense, will be asside
+Is be well, as good distill was not black,
+I not to the partach fair better
+Before this loss and purpose.
+
+GLOUCESTER:
+If I know you have favour, thou art the paining of the
+crown with thinking of me, sir, and blasting hereon?
+Them such in y

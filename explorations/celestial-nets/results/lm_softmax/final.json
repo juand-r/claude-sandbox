@@ -1,0 +1,8 @@
+{
+  "name": "lm_softmax",
+  "params": 816000,
+  "final_val_loss": 1.5659636855125427,
+  "best_val_loss": 1.5659636855125427,
+  "train_time_s": 934.8725225925446,
+  "tokens_seen": 12288000
+}

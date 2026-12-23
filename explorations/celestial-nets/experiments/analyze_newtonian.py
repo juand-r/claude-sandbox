@@ -11,6 +11,7 @@
    Gaussian errors of standard deviation sigma (pixel units).
 3. Probe importance: accuracy drop when one probe's six measured numbers are replaced by
    their mean over the test set.
+4. Accuracy on the first and the last 5000 test images separately.
 
   python experiments/analyze_newtonian.py --name nc_mnist_h64_free
 """
@@ -89,6 +90,10 @@ def main():
 
     base = accuracy(model, x, y)
     out["test_acc"] = base
+    # the two halves of the MNIST test set come from different writer populations
+    out["test_acc_first_5000"] = accuracy(model, x[:5000], y[:5000])
+    out["test_acc_last_5000"] = accuracy(model, x[5000:], y[5000:])
+    print("halves", out["test_acc_first_5000"], out["test_acc_last_5000"], flush=True)
     q0 = model.q0.detach().clone()
     rows = []
     for sigma in [0.0, 0.01, 0.03, 0.1, 0.3, 1.0]:
