@@ -2,15 +2,16 @@
 // Everything is made of closed smooth shapes, each tied to one bone, because the ink outline is the same mesh blown up along its normals.
 import { BONE, SIZE } from './pamacs_rig.js';
 import { SIDES, sign } from './pamacs_poses.js';
+import { KNOT } from './pamacs_cords.js';
 
 // Colours as an illustrator would mix them: shadow, middle, light (sRGB).  The skates have the yellow of the trams.
 export const PAINTS = {
-  coat:   ['#0d0f15', '#1b1f2a', '#4c5874'],
-  snout:  ['#1b1e27', '#343a49', '#6d7892'],
+  coat:   ['#13151c', '#2a2e3b', '#7683a0'],
+  snout:  ['#191c26', '#363c4c', '#808ca6'],
   nose:   ['#07080b', '#14161c', '#9fb0cc'],
   eye:    ['#c9cfd6', '#f7f4ea', '#ffffff'],
   mouth:  ['#3c0b12', '#6a1420', '#8c2430'],
-  paw:    ['#262b38', '#4a5368', '#8e9bb5'],
+  paw:    ['#2e3443', '#626c85', '#a9b4cb'],
   pad:    ['#14161d', '#2a2e39', '#4a5060'],
   boot:   ['#b96a00', '#f6ab00', '#ffd445'],
   dark:   ['#0f1219', '#242a36', '#566179'],
@@ -118,9 +119,9 @@ export function bodyMesh() {
     m.lathe(B.shin + i, 'coat', [0, 0, 0], [[0.03, 0.02], [0.01, 0.041], [-0.05, 0.042], [-0.13, 0.034], [-0.18, 0.032], [-0.20, 0.02]], 12);
     skate(m, B.skate + i, B.wheel + i * 4, d);
   }
-  // scarf around the neck, the knot lies at the back
+  // scarf around the neck
   m.ring(B.neck, 'scarf', [0, -0.002, -0.004], [0.083, 0.078], [0.030, 0.034], { fold: 0.16, tilt: 0.014 });
-  m.ball(B.neck, 'scarf', [0.004, -0.014, 0.108], [0.030, 0.026, 0.021], 10);
+  m.ball(B.neck, 'scarf', KNOT, [0.027, 0.025, 0.027], 10);
   // tail, one piece for each bone
   for (let k = 0; k < 5; k++) { const r = (t) => 0.025 - 0.0022 * (k + t), L = SIZE.tail; m.lathe(B.tail + k, 'coat', [0, 0, 0], [[-0.014, 0.012], [-0.004, r(0)], [L * 0.5, r(0.5)], [L, r(1)], [L + 0.012, 0.010]], 9); }
   return m.build();

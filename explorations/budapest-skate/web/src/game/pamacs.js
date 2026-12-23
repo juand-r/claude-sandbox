@@ -24,8 +24,8 @@ export class Pamacs {
     this.drawn = list.filter((c) => c.part !== 'scarf').length; if (list.slice(0, this.drawn).some((c) => c.part === 'scarf')) throw new Error('Pamacs: the scarf must be the last chains');
     const middle = { head: 'head', fringe: 'head', ear: 'head', whisker: 'jaw', body: 'chest', tongue: 'jaw', arm: 'fore', leg: 'shin', tail: 'tail' }, data = new Float32Array(this.drawn * 8);
     for (let i = 0; i < this.drawn; i++) {
-      const c = list[i], side = +(/\d$/.exec(c.bone)?.[0] ?? 0), b = BONE[middle[c.part]] + (c.part === 'arm' || c.part === 'leg' ? side : c.part === 'tail' ? 2 : 0), dipped = c.part === 'tongue' || c.part === 'whisker' || c.part === 'fringe' ? -1 : Math.floor(c.seed * 97) % S.TIPS.length;
-      data.set([c.r, c.len, c.seed, c.cover, b, dipped, MATERIAL[c.part === 'tongue' ? 'tongue' : 'coat'], 0.55 + 0.45 * ((c.seed * 31) % 1)], i * 8);
+      const c = list[i], side = +(/\d$/.exec(c.bone)?.[0] ?? 0), b = BONE[middle[c.part]] + (c.part === 'arm' || c.part === 'leg' ? side : c.part === 'tail' ? 2 : 0), dipped = !c.load ? -1 : c.part === 'tail' ? 0 : [0, 0, 1, 1, 2, 2, 3, 4][Math.floor(c.seed * 977) % 8];
+      data.set([c.r, c.len, c.seed, c.cover, b, dipped, MATERIAL[c.part === 'tongue' ? 'tongue' : 'coat'], c.load], i * 8);
     }
     const look = gpu.buffer(data); this.cordVao = gpu.vao([{ loc: 0, size: 4, type: gl.FLOAT, stride: 32, divisor: 1, buffer: look }, { loc: 1, size: 4, type: gl.FLOAT, stride: 32, offset: 16, divisor: 1, buffer: look }]);
     const vb = gpu.buffer(m.vertices), ib = gpu.buffer(m.index, gl.ELEMENT_ARRAY_BUFFER); this.corners = m.index.length;

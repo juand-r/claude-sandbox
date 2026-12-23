@@ -9,8 +9,8 @@ import { GRABS, GRINDS, ACTS, BAIL } from './pamacs_poses.js';
 const TAU = 2 * Math.PI, G = 13;                                   // gravity of the demo, m/s2: games fall faster than the world
 const WARM = 1.6, FRAME = 1 / 60;                                  // seconds of skating before the moment asked for, so that the cords swing
 
-// Cameras: distance, height above his wheels, degrees around him (0 = from behind, 90 = from his right, 180 = from the front), height of the point looked at, angle of view
-export const VIEWS = { game: [5, 1.8, 0, 0.72, 62], behind: [2.6, 1.15, 0, 0.58, 40], back34: [2.6, 1.15, 35, 0.58, 40], side: [2.6, 0.8, 90, 0.58, 40], left: [2.6, 0.8, -90, 0.58, 40], front: [2.6, 0.85, 180, 0.58, 40], front34: [2.6, 0.95, 140, 0.58, 40], face: [1.25, 0.95, 160, 0.84, 36], feet: [1.3, 0.35, 120, 0.2, 36] };
+// `near` shows 360 lines of picture at the scale that `game` has with 1080 lines.  Cameras: distance, height above his wheels, degrees around him (0 = from behind, 90 = from his right, 180 = from the front), height of the point looked at, angle of view
+export const VIEWS = { game: [5, 1.8, 0, 0.72, 62], near: [5, 1.8, 0, 0.62, 22.6], behind: [2.6, 1.15, 0, 0.58, 40], back34: [2.6, 1.15, 35, 0.58, 40], side: [2.6, 0.8, 90, 0.58, 40], left: [2.6, 0.8, -90, 0.58, 40], front: [2.6, 0.85, 180, 0.58, 40], front34: [2.6, 0.95, 140, 0.58, 40], face: [1.25, 0.95, 160, 0.84, 36], feet: [1.3, 0.35, 120, 0.2, 36] };
 
 // a jump: v0 upwards at t = 0
 const leap = (t, v0 = 6.6) => { const T = 2 * v0 / G; return t < 0 || t > T ? null : { y: v0 * t - G * t * t / 2, vy: v0 - G * t, T }; };

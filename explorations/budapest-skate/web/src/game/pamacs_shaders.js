@@ -56,13 +56,13 @@ void figure(vec3 colour, float direct, vec3 glow) {
 
 // ---- cords -----------------------------------------------------------------------------------------------------------
 export const CORD_ATTRIBS = { aCord: 0, aLook: 1 };
-const ALONG = 10, CAP = 3, SHADOW_ALONG = 6, SHADOW_CAP = 1;       // rows of a ribbon along the cord, and around its tip
+const ALONG = 13, CAP = 4, SHADOW_ALONG = 6, SHADOW_CAP = 1;       // rows of a ribbon along the cord, and around its tip
 export const CORD_CORNERS = 4 * (ALONG + CAP) + 2, CORD_SHADOW_CORNERS = 2 * (SHADOW_ALONG + SHADOW_CAP);
 export const CORD_VS = `${COMMON}${STATE}
 in vec4 aCord;                                                     // radius, length, a number of its own 0..1, how much it lies under others
 in vec4 aLook;                                                     // bone in the middle of this part, paint of the tip, material, length of the paint
 #ifndef DEPTH_ONLY
-out vec2 vAt; out vec3 vSide, vTo, vAway, vDir; flat out vec4 vCord, vLook;
+out vec2 vAt; out float vWide; out vec3 vSide, vTo, vAway, vDir; flat out vec4 vCord, vLook;
 const int ALONG = ${ALONG}, CAP = ${CAP};
 #else
 const int ALONG = ${SHADOW_ALONG}, CAP = ${SHADOW_CAP};
@@ -73,37 +73,43 @@ void main() {
   const int n = 2 * (ALONG + CAP);                                 // two strips, ink and drawing, joined by two flat triangles
   ink = id <= n; id = id == n ? n - 1 : id == n + 1 ? 0 : id > n ? id - n - 2 : id;
 #endif
-  int row = id >> 1; float side = float(id & 1) * 2.0 - 1.0, r = aCord.x, len = aCord.y, own = aCord.z;
-  float body = (len - r) / len, s = row < ALONG ? body * float(row) / float(ALONG - 1) : body, cap = row < ALONG ? 0.0 : float(row - ALONG + 1) / float(CAP) * PI * 0.5;
-  vec3 dir, was, p = curve(tNow, gl_InstanceID, s * ${NODES - 1}.0, dir) + uAt, to = toEye(p); dir = normalize(dir);
+  // width along the cord: thin where it grows, thickest in the upper third, and a pointed end like that of a brush
+  int row = id >> 1; float side = float(id & 1) * 2.0 - 1.0, r = aCord.x, len = aCord.y, own = aCord.z, end = 0.70 * r, tip = 2.0 * end;
+  float body = (len - tip) / len, s = row < ALONG ? body * float(row) / float(ALONG - 1) : body, cap = row < ALONG ? 0.0 : float(row - ALONG + 1) / float(CAP);
+  vec3 dir, p = curve(tNow, gl_InstanceID, s * ${NODES - 1}.0, dir) + uAt, to = toEye(p); dir = normalize(dir);
   vec3 across = cross(dir, to); float l = length(across); across = l > 1e-4 ? across / l : normalize(cross(to, vec3(0.31, 0.8, 0.52))); vec3 on = cross(to, across);
-  float w = r * mix(0.78, 1.0, smoothstep(0.0, 0.3, s)) * mix(1.0, 0.86, smoothstep(0.6, 1.0, s)) * (1.0 + 0.07 * sin(s * 23.0 + own * 40.0));       // felt is never even
-  if (ink) { w += (uLine.x + uLine.y * length(p) * uEye.w) * (0.75 + 0.5 * sin(s * 9.0 + own * 17.0) * smoothstep(0.0, 0.2, s)); p -= to * (r * 0.95 + 0.004); }
-  vec3 off = across * (side * w * cos(cap)) + on * (w * sin(cap));
+  float w = mix(r * mix(0.80, 1.0, smoothstep(0.0, 0.3, s)), end, smoothstep(0.45, 1.0, s / body)) * (1.0 + 0.08 * sin(s * 23.0 + own * 40.0) * (1.0 - cap)), narrow = pow(1.0 - cap * cap, 0.65), out_ = tip * cap;       // felt is never even
+  if (ink) { float line = uLine.x + uLine.y * length(p) * uEye.w; w += line * (0.75 + 0.45 * sin(s * 9.0 + own * 17.0) * smoothstep(0.0, 0.2, s)); out_ += line * cap; p -= to * (r * 0.8 + 0.003); }
+  vec3 off = across * (side * w * narrow) + on * out_;
   p += off;
   gl_Position = vVP * vec4(p, 1.0);
 #ifndef DEPTH_ONLY
   vec3 d; motion(p, curve(tWas, gl_InstanceID, s * ${NODES - 1}.0, d) + uAtWas + off);
-  vInk = ink ? 1.0 : 0.0; vAt = vec2(side * cos(cap), s * len + r * sin(cap)); vSide = across; vTo = to; vDir = dir; vCord = aCord; vLook = aLook;
+  vInk = ink ? 1.0 : 0.0; vAt = vec2(side * w * narrow, s * len + out_); vWide = w * narrow; vSide = across; vTo = to; vDir = dir; vCord = aCord; vLook = aLook;
   vAway = p - uAt - boned(tNow, int(aLook.x), vec3(0.0), 1.0);
 #endif
 }`;
 
 export const CORD_FS = `${DRAW}
-in vec2 vAt; in vec3 vSide, vTo, vAway, vDir; flat in vec4 vCord, vLook;
+in vec2 vAt; in float vWide; in vec3 vSide, vTo, vAway, vDir; flat in vec4 vCord, vLook;
 void main() {
   if (vInk > 0.5) { figure(INK, 0.5, vec3(0.0)); return; }
-  float u = clamp(vAt.x, -1.0, 1.0), s = vAt.y / vCord.y, own = vCord.z; vec3 n = vSide * u + vTo * sqrt(1.0 - u * u); int mat = int(vLook.z);
-  // the cord is felted from strands that wind around it; far away one sees only its colour
-  float wind = vAt.y / (vCord.x * 1.35) + asin(u) * 0.30 + own * 7.0, st = fract(wind), near = 1.0 - smoothstep(0.22, 0.6, fwidth(vAt.y) / vCord.x);
-  float groove = (1.0 - smoothstep(0.05, 0.16, min(st, 1.0 - st))) * near;
-  vec3 away = normalize(vAway); float t = tone(normalize(n * 0.75 + away * 0.8 + vDir * (0.5 - st) * 0.7 * near));
-  t += (own - 0.5) * 0.10 - vCord.w * 0.55 * (1.0 - smoothstep(0.05, 0.5, s)) - 0.18 * smoothstep(0.72, 1.0, abs(u));
-  vec3 c = mat == ${MATERIAL.coat} ? paint(mat, t, 0.40, 0.80 - 0.10 * uMood.y) : paint(mat, t, 0.34, 0.86);
-  // paint: his tips are never quite clean, and after tricks they are full of it
-  int k = int(vLook.y); float load = vLook.w * (0.16 + 0.55 * uMood.w), from = 1.0 - load + 0.035 * sin(wind * 6.2832) * near;
-  if (k >= 0) c = mix(c, wash(TIP[k * 3], TIP[k * 3 + 1], TIP[k * 3 + 2], t + 0.12, 0.42, 0.86), edge(from, s));
-  c = mix(c, INK, groove * 0.75);
+  float u = clamp(vAt.x / max(vWide, 1e-4), -1.0, 1.0), s = vAt.y / vCord.y, own = vCord.z, lit = dot(vSide, uKey.xyz) > 0.0 ? 1.0 : -1.0; int mat = int(vLook.z);
+  vec3 n = vSide * u + vTo * sqrt(1.0 - u * u);
+  // The strands of a cord wind around it.  Drawn as short strokes that start at the edge in shadow, each of another length; far away they
+  // are left out, one sees only the colour.
+  float along = vAt.y / (vCord.x * 2.3) + 0.36 * u + own * 7.0, turn = floor(along), f = fract(along) - 0.5, h = hash12(vec2(turn, floor(own * 977.0))), aa = fwidth(vAt.y) / (vCord.x * 2.3);
+  float near = 1.0 - smoothstep(0.12, 0.30, aa), reach = h < 0.25 ? -1.0 : mix(-0.5, 0.75, h), wide = 0.13 * smoothstep(reach, -1.0, u * lit) + 0.02;
+  float stroke = (1.0 - smoothstep(wide - aa, wide + aa, abs(f))) * step(u * lit, reach) * near;
+  // light: the cord itself, and the place of the cord on the whole figure, so that the mass of the coat has a light and a dark side
+  float t = tone(normalize(n * 0.80 + normalize(vAway) * 0.75 + vDir * f * 0.30 * near));
+  t += (own - 0.5) * 0.12 - vCord.w * 0.50 * (1.0 - smoothstep(0.05, 0.6, s));
+  vec3 c = paint(mat, t, 0.34, mat == ${MATERIAL.coat} ? 0.855 - 0.12 * uMood.y : 0.86);
+  // paint on the tips: a few always, more after every trick
+  int k = int(vLook.y); float share = fract(own * 31.0) * vLook.w, load = smoothstep(0.62 - 0.62 * uMood.w, 0.72 - 0.62 * uMood.w, share), from = 1.0 - load * (0.13 + 0.17 * max(0.0, vLook.w - 0.8) + 0.30 * uMood.w * fract(own * 53.0)) + 0.02 * sin(u * 5.0 + own * 60.0);
+  float wet = load > 0.01 ? edge(from, s) : 0.0;
+  if (k >= 0) c = mix(c, wash(TIP[k * 3], TIP[k * 3 + 1], TIP[k * 3 + 2], t + 0.10, 0.36, 0.86), wet);
+  c = mix(c, INK, stroke * mix(0.85, 0.4, wet));
   if (mat == ${MATERIAL.tongue}) c = mix(c, PAINT[${MATERIAL.tongue * 3}], (1.0 - edge(0.10, abs(u))) * (1.0 - edge(0.8, s)));
   figure(c, 0.9, vec3(0.0));
 }`;

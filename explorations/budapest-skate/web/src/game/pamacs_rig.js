@@ -12,7 +12,7 @@ const TAU = 2 * Math.PI;
 export const SIZE = {
   wheel: 0.034, wheelEdge: 0.011, axles: [-0.108, -0.036, 0.036, 0.108],          // radius, radius of the rounded rim, places along the frame
   ankle: [0, 0.155, 0.035], shin: 0.19, thigh: 0.19, hip: [0.075, -0.02, 0], spine: 0.10,
-  shoulder: [0.122, 0.055, 0], upper: 0.15, fore: 0.175, neck: [0, 0.10, -0.01], skull: 0.095, tail: 0.055,
+  shoulder: [0.122, 0.055, 0], upper: 0.15, fore: 0.175, neck: [0, 0.10, -0.01], skull: 0.095, tail: 0.062,
 };
 
 const NAMES = ['pelvis', 'chest', 'neck', 'head', 'jaw', 'eye', 'eye', 'lid', 'lid', 'ear', 'ear', 'upper', 'upper', 'fore', 'fore', 'thigh', 'thigh', 'shin', 'shin', 'skate', 'skate',
@@ -303,8 +303,8 @@ export class Rig {
     // the tail: curled over the back, straighter when he is fast; a wag runs along it
     const up = clamp(X[P.tail], 0, 1.3); this.wag[0] = X[P.wag];
     for (let k = 1; k < 5; k++) this.wag[k] = lerp(this.wag[k], this.wag[k - 1], 0.35);
-    child(B, I('tail'), B, pelvis, 0, 0.035, 0.095, lerp(-1.75, -0.85, up), 0, this.wag[0] * 0.5);
-    for (let k = 1; k < 5; k++) child(B, I('tail') + k * 12, B, I('tail') + (k - 1) * 12, 0, SIZE.tail, 0, lerp(0.10, 0.62, up), 0, this.wag[k] * 0.45);
+    child(B, I('tail'), B, pelvis, 0, 0.045, 0.098, lerp(-2.05, -1.42, up), 0, this.wag[0] * 0.5);
+    for (let k = 1; k < 5; k++) child(B, I('tail') + k * 12, B, I('tail') + (k - 1) * 12, 0, SIZE.tail, 0, lerp(0.05, 0.36, up), 0, this.wag[k] * 0.45);
   }
 }
 

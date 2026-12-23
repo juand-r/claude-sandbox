@@ -4,13 +4,15 @@
 // (follow the leader; Mueller, Kim, Chentanez 2012).  One pass from the root to the tip gives chains that never stretch and cannot explode.
 // Points are kept relative to g.player.pos, so world coordinates of 13 km cost no precision; when he moves, the points are moved back by the
 // same distance, which is how they feel his speed.
-import { rng, clamp } from '../core/math.js';
-import { BONE, SIZE } from './pamacs_rig.js';
+import { rng, smooth, DEG } from '../core/math.js';
+import { BONE } from './pamacs_rig.js';
 import { SIDES, sign } from './pamacs_poses.js';
 
+export const KNOT = [-0.046, -0.010, 0.092];                       // of the scarf, in the neck
 export const NODES = 8;                                            // points of a chain, the root included
 const STEP = 1 / 110, MOST = 6;                                    // longest time step in seconds, and how many of them a frame may take
 const GRAVITY = 9.81, FASTEST = 45;                                // m/s2; speed limit of a point against the air, m/s
+const RISE = [0, 0.35, 0.65, 0.88, 1, 1, 1, 1];                    // a cord leaves the skin slowly: share of its distance from the body, per point
 const W = 6;                                                       // numbers per point: position now, position one step ago
 
 // Capsules that the cords lie on: bone and point, bone and point, radius
@@ -30,54 +32,65 @@ const SOLID = Object.keys(SOLIDS);
 const STUFF = {
   cord:    { fall: 9.5, stiff: 75, bend: 9, flutter: 0.10, loss: 1.6 },
   short:   { fall: 11, stiff: 95, bend: 22, flutter: 0.07, loss: 2.5 },
+  plume:   { fall: 11, stiff: 150, bend: 60, flutter: 0.06, loss: 3 },
   whisker: { fall: 12, stiff: 150, bend: 60, flutter: 0.05, loss: 5 },
   cloth:   { fall: 3.4, stiff: 16, bend: 3, flutter: 0.34, loss: 1.2 },
   tongue:  { fall: 10, stiff: 60, bend: 26, flutter: 0.12, loss: 5 },
 };
 
 // ---- where the chains grow -------------------------------------------------------------------------------------------
-// {bone, p, d: position and direction in the bone, len, r, layer: lies on top of so many others, stuff, on: solids, part, mark}
+// {bone, p, d: position and direction in the bone, len, r, layer: lies on top of so many others, stuff, on: solids, part, cover: how dark
+// the root is, load: how much paint the tip takes (0: never)}
 export function layout() {
   const r = rng(1896), list = [], j = (a) => (r() - 0.5) * 2 * a;
-  const add = (bone, p, d, len, rad, o) => { const l = Math.hypot(...d); list.push({ bone, p, d: d.map((v) => v / l), len: len * (1 + j(0.09)), r: rad * (1 + j(0.13)), layer: 0, stuff: 'cord', cover: 0, seed: r(), ring: -1, ...o }); };
+  const add = (bone, p, d, len, rad, o) => {                       // no two cords are the same: many are thick, some are thin
+    const l = Math.hypot(...d), thin = o.stuff === 'cloth' || o.stuff === 'tongue' ? 1 : r() < 0.28 ? 0.72 + 0.12 * r() : 0.95 + 0.17 * r();
+    list.push({ bone, p, d: d.map((v) => v / l), len: len * (1 + j(0.10)), r: rad * thin, layer: 0, stuff: 'cord', cover: 0, seed: r(), ring: -1, load: 0, ...o });
+  };
   let rings = 0;
-  // head: rings around a crown that sits a little behind the top; over the eyes they are short, over the face there are none
-  const skull = [0.114, 0.118, 0.120];
-  [[9, 4, 0.250, 0.0195], [31, 9, 0.238, 0.0195], [53, 14, 0.205, 0.019], [76, 17, 0.170, 0.0185]].forEach(([theta, n, len, rad], k) => {
+  // Head: combed from a parting that begins at the brow and is lost at the crown, where the cords fall to the back.  lat: angle from the
+  // parting towards the ear, lon: from the top to the back (90 = nape); in degrees.
+  const skull = (side, lat, lon) => { const a = lat * DEG, b = lon * DEG; return [side * Math.sin(a), Math.cos(a) * Math.cos(b), Math.cos(a) * Math.sin(b)]; };
+  for (const side of [-1, 1]) for (const [lat, from, to, n, len, rad, layer] of [[9, -24, 100, 8, 0.210, 0.0190, 2.2], [33, -34, 104, 8, 0.190, 0.0190, 1.6], [60, -40, 110, 6, 0.165, 0.0185, 0.8]]) {
     rings++;
     for (let i = 0; i < n; i++) {
-      const a = (i + 0.5 * (k % 2) + 0.5 + j(0.16)) / n * 2 * Math.PI, t = (theta + j(4)) * Math.PI / 180, front = Math.cos(a), ang = Math.abs(Math.atan2(Math.sin(a), front));
-      if (k === 3 && ang < 1.12) continue;
-      const tilt = 0.20, y0 = Math.cos(t), z0 = -Math.sin(t) * front, y = y0 * Math.cos(tilt) - z0 * Math.sin(tilt), z = z0 * Math.cos(tilt) + y0 * Math.sin(tilt), x = Math.sin(t) * Math.sin(a);
-      const fringe = k > 0 && ang < 0.80, l = fringe ? (k === 1 ? 0.155 : 0.108) : len * (0.86 + 0.14 * Math.min(1, ang / 1.6));
-      add('head', [x * skull[0], y * skull[1], z * skull[2]], [x * 1.0, y * 0.75 + 0.10 - 0.55 * Math.sin(t), z * 1.0], l, rad * (fringe ? 0.88 : 1), { layer: 2 - k * 0.5, on: ['skull', fringe ? 'snout' : 'shoulders'], part: fringe ? 'fringe' : 'head', ring: rings, cover: k * 0.2 });
+      const lon = from + (to - from) * i / (n - 1) + j(4), q = skull(side, lat + j(3), lon), down = Math.max(0, Math.sin(lon * DEG)), back = smooth(-15, 40, lon);
+      add('head', [q[0] * 0.108, q[1] * 0.112, q[2] * 0.112 + 0.004], [q[0] * 1.2 + side * 0.75 * (1 - 0.85 * back), q[1] * 0.55 - 0.32 - 0.3 * lat / 60, q[2] * 1.1 + 0.10 + 0.55 * back * (1 - down)], len * (1 - 0.12 * down), rad, { layer, on: ['skull', 'shoulders'], part: 'head', ring: rings, cover: 0.12 + 0.25 * lat / 60, load: 0.7 });
     }
-  });
+  }
+  rings++; for (let i = 0; i < 6; i++) { const lon = -4 + 19 * i, q = skull(1, 0, lon); add('head', [0.010 * (i % 2 ? 1 : -1), q[1] * 0.112, q[2] * 0.112 + 0.004], [i % 2 ? 0.30 : -0.30, 0.10 - 0.5 * (i / 5), 0.8], 0.205, 0.0195, { layer: 3, on: ['skull', 'shoulders'], part: 'head', load: 0.7 }); }
+  // fringe: hangs over the eyes, and is thrown aside when he wants to see
+  for (const [lon, n, span, len, layer] of [[-44, 7, 40, 0.128, 2.1], [-58, 8, 47, 0.098, 1.4]]) {
+    rings++; for (let i = 0; i < n; i++) { const lat = span * (2 * (i + 0.5) / n - 1), q = skull(Math.sign(lat), Math.abs(lat) + j(2), lon); add('head', [q[0] * 0.108, q[1] * 0.112, q[2] * 0.112 + 0.004], [q[0] * 1.1, 0.10, -0.95], len, 0.0150, { layer, on: ['skull', 'snout'], part: 'fringe', ring: rings, cover: 0.1 }); }
+  }
+  // cheeks: beside the eyes, down over the corners of the mouth
+  for (const i of SIDES) { rings++; for (let k = 0; k < 4; k++) add('head', [sign(i) * (0.088 + 0.012 * Math.min(k, 2)), 0.030 - 0.018 * (k % 2), -0.074 + 0.027 * k], [sign(i) * 0.9, -0.5, -0.28 + 0.2 * k], 0.150 + 0.008 * k, 0.0165, { layer: 0.6, on: ['skull', 'shoulders'], part: 'head', ring: rings, cover: 0.3, load: 0.3 }); }
   // ears: a flap of long cords on either side
-  for (const i of SIDES) { rings++; for (let k = 0; k < 6; k++) add('ear' + i, [sign(i) * j(0.004), -0.004 * k, -0.036 + 0.0145 * k], [sign(i) * 0.75, -0.45, 0.05], 0.215 - 0.004 * k, 0.0195, { layer: 2, on: ['skull', 'shoulders'], part: 'ear', ring: rings }); }
-  // moustache and beard
-  for (const i of SIDES) { rings++; for (let k = 0; k < 6; k++) add('head', [sign(i) * (0.018 + 0.028 * Math.min(1, k / 2.5)), -0.034 - 0.003 * k, -0.182 + 0.0165 * k], [sign(i) * (0.75 + 0.1 * k), -0.75, 0.10 + 0.06 * k], 0.088 + 0.011 * k, 0.0122, { stuff: 'whisker', on: ['snout'], part: 'whisker', ring: rings }); }
-  rings++; for (let k = 0; k < 6; k++) add('jaw', [0.0125 * (k - 2.5), -0.026, -0.080 + 0.004 * Math.abs(k - 2.5) + 0.03 * (k % 2)], [0.12 * (k - 2.5), -1, 0.05], 0.095 + j(0.012), 0.0128, { stuff: 'whisker', on: [], part: 'whisker', ring: rings });
-  // body: four rings, the upper ones lie over the lower ones like thatch
-  [['chest', 0.050, 0.128, 0.096, 22, 0.285, 3], ['chest', -0.020, 0.118, 0.102, 21, 0.265, 2], ['pelvis', 0.085, 0.112, 0.104, 21, 0.245, 1], ['pelvis', 0.010, 0.110, 0.106, 21, 0.215, 0]].forEach(([bone, y, rx, rz, n, len, layer], k) => {
+  for (const i of SIDES) { rings++; for (let k = 0; k < 6; k++) add('ear' + i, [sign(i) * j(0.004), -0.004 * k, -0.034 + 0.0145 * k], [sign(i) * 0.75, -0.45, 0.05], 0.205 - 0.004 * k, 0.0190, { layer: 2.2, on: ['skull', 'shoulders'], part: 'ear', ring: rings, load: 0.8 }); }
+  // moustache: from under the nose to both sides, as a hussar wears it; beard under the chin
+  for (const i of SIDES) { rings++; for (let k = 0; k < 7; k++) add('head', [sign(i) * (0.016 + 0.004 * k), -0.022 - 0.003 * (k % 2), -0.181 + 0.0150 * k], [sign(i) * 0.95, -0.30 - 0.05 * k, 0.30], 0.100 + 0.006 * k, 0.0115, { stuff: 'whisker', layer: 0.2, on: ['snout'], part: 'whisker', ring: rings, cover: 0.05 }); }
+  rings++; for (let k = 0; k < 7; k++) add('jaw', [0.0110 * (k - 3), -0.026, -0.086 + 0.005 * Math.abs(k - 3) + 0.026 * (k % 2)], [0.11 * (k - 3), -1, 0.05], 0.092 + j(0.014), 0.0120, { stuff: 'whisker', on: [], part: 'whisker', ring: rings });
+  // body: rings that lie over each other like thatch.  The lowest ones are short, so that the legs can be read.
+  [['chest', 0.092, 0.092, 0.080, 15, 0.200, 3.6, 0.95, -0.30], ['chest', 0.040, 0.126, 0.096, 22, 0.255, 2.6, 0.62, -0.78], ['chest', -0.035, 0.117, 0.102, 20, 0.230, 1.6, 0.62, -0.78], ['pelvis', 0.075, 0.112, 0.104, 21, 0.215, 0.8, 0.62, -0.78], ['pelvis', 0.000, 0.108, 0.106, 20, 0.180, 0, 0.62, -0.78]].forEach(([bone, y, rx, rz, n, len, layer, out, fall], k) => {
     rings++;
     for (let i = 0; i < n; i++) {
-      const a = (i + 0.5 * (k % 2) + j(0.14)) / n * 2 * Math.PI, sx = Math.sin(a), cz = -Math.cos(a), side = sx > 0 ? 'thighR' : 'thighL';
-      add(bone, [rx * sx, y + j(0.008), rz * cz], [sx * 0.62, -0.78, cz * 0.62], len, 0.0195, { layer, on: k < 2 ? ['torso', 'shoulders'] : ['torso', side], part: 'body', ring: rings, cover: 0.25 + 0.18 * k });
+      const a = (i + 0.5 * (k % 2) + j(0.14)) / n * 2 * Math.PI, sx = Math.sin(a), cz = -Math.cos(a), side = sx > 0 ? 'thighR' : 'thighL', back = 0.5 + 0.5 * cz;
+      add(bone, [rx * sx, y + j(0.008), rz * cz], [sx * out, fall, cz * out], len * (0.86 + 0.18 * back), 0.0195, { layer, on: k < 3 ? ['torso', 'shoulders'] : ['torso', side], part: 'body', ring: rings, cover: [0.05, 0.2, 0.35, 0.5, 0.65][k], load: 1 });
     }
   });
   for (const i of SIDES) {
     const LR = i ? 'R' : 'L', d = sign(i);
-    rings++; for (let k = 0; k < 6; k++) { const a = -0.5 + 1.1 * (k % 2); add('upper' + i, [d * 0.036 * Math.cos(a), -0.012 - 0.023 * k, 0.036 * Math.sin(a) + 0.008], [d * Math.cos(a), -0.35, Math.sin(a) + 0.4], 0.132, 0.0165, { stuff: 'short', layer: 1, on: ['torso', 'fore' + LR], part: 'arm', ring: rings }); }
-    rings++; for (let k = 0; k < 9; k++) { const a = [0.35, 1.15, 1.95][k % 3]; add('fore' + i, [d * 0.031 * Math.cos(a), -0.008 - 0.0145 * k, 0.031 * Math.sin(a)], [d * Math.cos(a), -0.25, Math.sin(a)], 0.128 - 0.0055 * k, 0.0150, { stuff: 'short', on: ['fore' + LR, 'torso'], part: 'arm', ring: rings }); }
-    rings++; for (let k = 0; k < 8; k++) { const a = -1.9 + 3.8 * k / 7; add('thigh' + i, [d * 0.056 * Math.cos(a), -0.105 - 0.03 * (k % 2), 0.056 * Math.sin(a)], [d * Math.cos(a), -0.9, Math.sin(a)], 0.135, 0.0175, { stuff: 'short', layer: 1, on: ['thigh' + LR, 'shin' + LR], part: 'leg', ring: rings }); }
-    rings++; for (let k = 0; k < 11; k++) { const a = (k + j(0.1)) / 11 * 2 * Math.PI; add('shin' + i, [0.046 * Math.cos(a), -0.022 - 0.016 * (k % 2), 0.046 * Math.sin(a)], [Math.cos(a), -0.9, Math.sin(a)], 0.150, 0.0180, { stuff: 'short', on: ['shin' + LR, 'boot' + LR], part: 'leg', ring: rings, cover: 0.3 }); }
+    rings++; for (let k = 0; k < 6; k++) { const a = -0.5 + 1.1 * (k % 2); add('upper' + i, [d * 0.036 * Math.cos(a), -0.012 - 0.023 * k, 0.036 * Math.sin(a) + 0.008], [d * Math.cos(a), -0.35, Math.sin(a) + 0.4], 0.132, 0.0165, { stuff: 'short', layer: 1, on: ['torso', 'fore' + LR], part: 'arm', ring: rings, load: 0.7 }); }
+    rings++; for (let k = 0; k < 9; k++) { const a = [0.35, 1.15, 1.95][k % 3]; add('fore' + i, [d * 0.031 * Math.cos(a), -0.008 - 0.0145 * k, 0.031 * Math.sin(a)], [d * Math.cos(a), -0.25, Math.sin(a)], 0.128 - 0.0055 * k, 0.0150, { stuff: 'short', on: ['fore' + LR, 'torso'], part: 'arm', ring: rings, load: 0.8 }); }
+    rings++; for (let k = 0; k < 8; k++) { const a = -1.9 + 3.8 * k / 7; add('thigh' + i, [d * 0.056 * Math.cos(a), -0.085 - 0.03 * (k % 2), 0.056 * Math.sin(a)], [d * 0.6 * Math.cos(a), -1, 0.6 * Math.sin(a)], 0.150, 0.0175, { stuff: 'short', layer: 1, on: ['thigh' + LR, 'shin' + LR], part: 'leg', ring: rings, load: 0.3 }); }
+    rings++; for (let k = 0; k < 11; k++) { const a = (k + j(0.1)) / 11 * 2 * Math.PI; add('shin' + i, [0.046 * Math.cos(a), -0.022 - 0.016 * (k % 2), 0.046 * Math.sin(a)], [0.8 * Math.cos(a), -1, 0.8 * Math.sin(a)], 0.142, 0.0175, { stuff: 'short', on: ['shin' + LR, 'boot' + LR], part: 'leg', ring: rings, cover: 0.3, load: 0.3 }); }
   }
-  // tail: a brush of its own
-  for (let k = 0; k < 5; k++) for (let i = 0; i < 4; i++) { const a = (i + 0.5 * (k % 2)) / 4 * 2 * Math.PI + 0.4; add('tail' + k, [0.022 * Math.cos(a), 0.012 + 0.010 * i, 0.022 * Math.sin(a)], [Math.cos(a), 0.55 + 0.25 * k, Math.sin(a)], 0.155 + 0.012 * k, 0.0170, { on: ['torso'], part: 'tail', layer: 3, ring: -1 }); }
+  // tail: the largest brush he has
+  for (let k = 0; k < 5; k++) for (let i = 0; i < (k < 4 ? 5 : 7); i++) { const n = k < 4 ? 5 : 7, a = (i + 0.5 * (k % 2)) / n * 2 * Math.PI + 0.4, w = k < 4 ? 0.24 : 0.17; add('tail' + k, [0.022 * Math.cos(a), 0.010 + 0.007 * i, 0.022 * Math.sin(a)], [w * Math.cos(a), 1, w * Math.sin(a)], k < 4 ? 0.105 : 0.165, 0.0190, { stuff: 'plume', on: ['torso'], part: 'tail', layer: 3, cover: 0.3 - 0.06 * k, load: k < 2 ? 0 : 2 }); }
   add('jaw', [0, 0.012, -0.060], [0, -0.25, -1], 0.125, 0.0225, { stuff: 'tongue', on: [], part: 'tongue' });
-  // scarf: two ends of cloth, each held by two chains (its long edges).  They must be the last ones, they are drawn in another way.
-  for (const [side, len] of [[-1, 0.44], [1, 0.36]]) for (const e of [-1, 1]) add('neck', [0.030 * side + 0.034 * e, -0.012 - 0.012 * e * side, 0.108], [0.22 * side, -0.35, 0.9], len, 0.004, { stuff: 'cloth', on: ['torso', 'shoulders'], part: 'scarf', layer: 3.6 });
+  // Scarf: two ends of cloth from a knot at the left of the neck, each held by two chains (its long edges).  They must be the last ones,
+  // they are drawn in another way.
+  for (const [side, len] of [[-1, 0.50], [1, 0.40]]) for (const e of [-1, 1]) add('neck', [KNOT[0] + 0.88 * (0.026 * side + 0.036 * e), KNOT[1] - 0.012 * e * side, KNOT[2] + 0.42 * (0.026 * side + 0.036 * e)], [-0.35 + 0.25 * side, -0.25, 0.85], len, 0.004, { stuff: 'cloth', on: ['torso', 'shoulders'], part: 'scarf', layer: 3.6 });
   return list;
 }
 
@@ -95,7 +108,7 @@ export class Cords {
     });
     this.on = Int32Array.from(on); this.caps = F(SOLID.length * 7); this.capsWas = F(SOLID.length * 7); this.capsMid = F(SOLID.length * 7);
     // neighbours in the same ring push each other apart
-    const pairs = []; for (let i = 0; i < n; i++) if (list[i].ring >= 0) { const same = list.map((c, k) => k).filter((k) => list[k].ring === list[i].ring), at = same.indexOf(i), next = same[(at + 1) % same.length]; if (same.length > 2 && next !== i && (at + 1 < same.length || ['head', 'body', 'leg'].includes(list[i].part))) pairs.push(i, next); }
+    const pairs = []; for (let i = 0; i < n; i++) if (list[i].ring >= 0) { const same = list.map((c, k) => k).filter((k) => list[k].ring === list[i].ring), at = same.indexOf(i), next = same[(at + 1) % same.length]; if (same.length > 2 && next !== i && (at + 1 < same.length || ['body', 'leg'].includes(list[i].part))) pairs.push(i, next); }
     this.pairs = Int32Array.from(pairs); this.cloth = list.map((c, i) => i).filter((i) => list[i].part === 'scarf'); this.tongue = list.findIndex((c) => c.part === 'tongue');
     this.wind = F(3); this.table = F(NODES * 2); for (let k = 0; k < NODES; k++) { this.table[k * 2] = Math.cos(k * 0.85); this.table[k * 2 + 1] = Math.sin(k * 0.85); }
     this.time = 0; this.ready = false; this.lastStep = STEP;
@@ -145,7 +158,7 @@ export class Cords {
     const g = GRAVITY * h * h, cs = Math.cos(this.time * 17), sn = Math.sin(this.time * 17), cs2 = Math.cos(this.time * 11.3), sn2 = Math.sin(this.time * 11.3), most = FASTEST * h;
     const P = this.stuff.map((name) => { const m = STUFF[name]; return { drag: GRAVITY / (m.fall * m.fall) * (1 - 0.45 * wet), stiff: 1 - Math.exp(-m.stiff * (1 - 0.3 * wet) * h), second: 1 - Math.exp(-m.stiff * 0.22 * h), bend: 1 - Math.exp(-m.bend * h), flutter: m.flutter * air * h, keep: Math.exp(-m.loss * h) }; });
     for (let i = 0; i < this.count; i++) {
-      const o = i * 6, m = P[kind[i]], L = seg[i], r = rad[i], pc = phase[i * 2], ps = phase[i * 2 + 1], c0 = first[i], c1 = first[i + 1], extra = r + layer[i], drag = m.drag, keep = m.keep, bend = m.bend;
+      const o = i * 6, m = P[kind[i]], L = seg[i], r = rad[i], pc = phase[i * 2], ps = phase[i * 2 + 1], c0 = first[i], c1 = first[i + 1], over = r + layer[i], drag = m.drag, keep = m.keep, bend = m.bend;
       const s1 = (sn * pc + cs * ps) * m.flutter, q1 = (cs * pc - sn * ps) * m.flutter, s2 = (sn2 * ps + cs2 * pc) * m.flutter * 0.7, q2 = (cs2 * ps - sn2 * pc) * m.flutter * 0.7;
       let ax = was[o] + (root[o] - was[o]) * f, ay = was[o + 1] + (root[o + 1] - was[o + 1]) * f, az = was[o + 2] + (root[o + 2] - was[o + 2]) * f;
       let ex = was[o + 3] + (root[o + 3] - was[o + 3]) * f, ey = was[o + 4] + (root[o + 4] - was[o + 4]) * f, ez = was[o + 5] + (root[o + 5] - was[o + 5]) * f;
@@ -167,7 +180,7 @@ export class Cords {
         nx = ax + dx * l; ny = ay + dy * l; nz = az + dz * l;
         let hit = 0;
         for (let q = c0; q < c1; q++) {
-          const c = on[q] * 7, px = C[c], py = C[c + 1], pz = C[c + 2], vx = C[c + 3] - px, vy = C[c + 4] - py, vz = C[c + 5] - pz, R = C[c + 6] + extra;
+          const c = on[q] * 7, px = C[c], py = C[c + 1], pz = C[c + 2], vx = C[c + 3] - px, vy = C[c + 4] - py, vz = C[c + 5] - pz, R = C[c + 6] + over * RISE[k];
           let u = ((nx - px) * vx + (ny - py) * vy + (nz - pz) * vz) / (vx * vx + vy * vy + vz * vz + 1e-9); u = u < 0 ? 0 : u > 1 ? 1 : u;
           dx = nx - px - vx * u; dy = ny - py - vy * u; dz = nz - pz - vz * u; const d2 = dx * dx + dy * dy + dz * dz;
           if (d2 < R * R) { l = R / Math.sqrt(d2 + 1e-12); nx += dx * (l - 1); ny += dy * (l - 1); nz += dz * (l - 1); hit = 0.25; }
@@ -200,7 +213,7 @@ export class Cords {
   weave() {                                                        // the two edges of a scarf end keep their distance
     const { N, cloth } = this;
     for (let c = 0; c < cloth.length; c += 2) for (let k = 1; k < NODES; k++) {
-      const i = (cloth[c] * NODES + k) * W, j = (cloth[c + 1] * NODES + k) * W, x = N[j] - N[i], y = N[j + 1] - N[i + 1], z = N[j + 2] - N[i + 2], d = Math.sqrt(x * x + y * y + z * z) + 1e-9, f = 0.5 * (1 - (0.070 + 0.0035 * k) / d);
+      const i = (cloth[c] * NODES + k) * W, j = (cloth[c + 1] * NODES + k) * W, x = N[j] - N[i], y = N[j + 1] - N[i + 1], z = N[j + 2] - N[i + 2], d = Math.sqrt(x * x + y * y + z * z) + 1e-9, f = 0.5 * (1 - (0.076 + 0.0055 * k) / d);
       N[i] += x * f; N[i + 1] += y * f; N[i + 2] += z * f; N[j] -= x * f; N[j + 1] -= y * f; N[j + 2] -= z * f;
     }
   }
