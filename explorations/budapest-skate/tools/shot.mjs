@@ -13,12 +13,14 @@ import { serve } from './serve.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const SLOTS = +(process.env.PAMACS_SLOTS ?? 3), LOCKS = path.join(os.tmpdir(), 'pamacs-shot-locks');
+const ROOM = 4.5e6;                                                // kB of memory that must be free before a second browser starts: a full page needs 2 to 3 GB, and a full machine stops everyone
 
 export async function slot() {                                     // a counting lock made of files that hold the owner's process id
   fs.mkdirSync(LOCKS, { recursive: true });
   for (;;) {
     for (let i = 0; i < SLOTS; i++) {
       const f = path.join(LOCKS, String(i));
+      if (i && +/MemAvailable:\s+(\d+)/.exec(fs.readFileSync('/proc/meminfo', 'utf8'))[1] < ROOM) break;
       try { fs.writeFileSync(f, String(process.pid), { flag: 'wx' }); process.on('exit', () => fs.rmSync(f, { force: true })); return () => fs.rmSync(f, { force: true }); } catch (e) {
         if (e.code !== 'EEXIST') throw e;
         const pid = +(fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : 0);
