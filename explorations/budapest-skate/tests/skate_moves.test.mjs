@@ -30,6 +30,13 @@ test('an edge never takes him without the key, nor from far away, nor across its
   g = await pass(plain(), line(2.6, 100.6, 6, -14, 'rail'), (t) => ({ move: [0, 1], trick: press(0.4)(t) }), 2.5); assert.ok(!g.states.includes('grind'), `2.6 m beside him: ${g.states}`);
   g = await pass(plain(), [{ a: [-9, 100.5, 2], b: [9, 100.5, 0], kind: 'rail' }], (t) => ({ move: [0, 1], trick: press(0.5)(t) }), 2.5); assert.ok(!g.states.includes('grind'), `across: ${g.states}`);
 });
+test('an edge behind a wall is not taken; a wall in the way of the flight gives no speed', async () => {
+  const thin = new Mesh().quad([0.6, 100, 40], [0.6, 100, -40], [0.6, 104, -40], [0.6, 104, 40], WALL), rail = line(1.2, 100.6, 6, -14, 'rail');
+  let g = await pass([plain(), thin], rail, (t) => ({ move: [0, 1], trick: press(0.4)(t) }), 2.5); assert.ok(!g.states.includes('grind'), `through a wall: ${g.states}`);
+  // from a roof down to a rail; the corner of a house stands beside the straight line to it, but in the bow that he flies
+  let top = 0; g = await stage([plain(), new Mesh().box(-10, 6, 10, 30, 100, 103), new Mesh().box(-10, -3.5, 0.35, 1.5, 100, 109)], { x: 0.9, y: 104, z: 12, speed: 9 }); g.edges.add('t', line(1.2, 100.8, 3, -14, 'rail'));
+  g.play(3, (i, t) => keys(i, { move: [-0.25, 1], trick: press(0.75)(t) }), (p) => { top = Math.max(top, Math.hypot(p.vel[0], p.vel[2])); }); assert.ok(top < 13, `${top} m/s`);
+});
 test('the way onto an edge has no jump in it, and leaving at its end keeps the speed', async () => {
   let odd = 0, last = null, before = 0; const g = await pass(plain(), line(0.9, 100.7, 6, -9, 'rail'), (t) => ({ move: [0, 1], trick: press(0.4)(t) }), 3, { look: (p, t, g) => {
     if (last) odd = Math.max(odd, Math.hypot(...[0, 1, 2].map((c) => p.pos[c] - last.p[c] - (p.vel[c] + last.v[c]) / 120))); last = { p: [...p.pos], v: [...p.vel] }; if (g.skate.state === 'grind') before = g.skate.s; } });

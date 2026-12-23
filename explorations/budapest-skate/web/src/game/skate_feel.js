@@ -1,5 +1,5 @@
 // All numbers that decide how skating feels.  Metres, seconds, radians.  The aims are in docs/reference.md, section 8.3; tests/skate.test.mjs checks them.
-import { clamp } from '../core/math.js';
+import { clamp, lerp, smooth } from '../core/math.js';
 
 export const STEP = 1 / 120;                                       // the physics runs in steps of this length, whatever the picture does
 
@@ -69,3 +69,9 @@ export function keep(impact) {
 
 // Deceleration along a surface that rises with the sine `up` (negative: falls, then it speeds him up).
 export const slopeForce = (up) => clamp(up * FEEL.slope, -FEEL.slopeMost, FEEL.slopeMost);
+
+// The way back to a safe place, for him and for the camera: first up, then across, then down, so that nothing goes through the wall of the quay.  u: 0 .. 1
+export function across(out, from, to, lift, u) {
+  const e = smooth(0.2, 0.96, u), top = Math.max(from[1], to[1]) + lift;
+  out[0] = lerp(from[0], to[0], e); out[1] = lerp(lerp(from[1], top, smooth(0, 0.5, u)), to[1], smooth(0.45, 1, u)); out[2] = lerp(from[2], to[2], e);
+}

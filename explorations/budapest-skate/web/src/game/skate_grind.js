@@ -37,7 +37,8 @@ export function toEdge(k) {
   if (!Q.set) return false;
   const e = g.edges.fill(Q.set, Q.i), d = DIR; d[0] = Q.hx; d[1] = 0; d[2] = Q.hz;
   g.edges.grab(k.edge, e, Q.u, d);
-  A.on = true; A.t = 0; A.T = Q.T; for (let i = 0; i < 3; i++) { A.p[i] = p[i]; A.q[i] = k.edge.p[i]; }
+  if (hidden(k, k.edge.p)) return false;
+  A.on = true; A.t = 0; A.T = Q.T; for (let i = 0; i < 3; i++) { A.p[i] = A.was[i] = p[i]; A.q[i] = k.edge.p[i]; }
   const cos = Math.abs(k.edge.d[0] * Q.hx + k.edge.d[2] * Q.hz); A.s = Math.max(SLOWEST, flat * smooth(0.2, 0.9, cos));
   if (ground) { k.leave(); k.jumped = k.cutOff = true; v[0] = Q.hx * flat; v[2] = Q.hz * flat; v[1] = (Q.y + 0.5 * FEEL.fall * A.T * A.T) / A.T; }
   A.v[0] = v[0]; A.v[1] = v[1]; A.v[2] = v[2]; A.g = 2 * (v[1] * A.T - Q.y) / (A.T * A.T);
@@ -47,13 +48,18 @@ export function toEdge(k) {
   return true;
 }
 const DIR = [0, 0, 0];
+// Whether something solid stands between him and a point on an edge, seen half a metre above both.
+function hidden(k, q) {
+  const { p, body, eye } = k, x = q[0] - p[0], y = q[1] - p[1], z = q[2] - p[2], l = Math.hypot(x, y, z); if (l < 0.3) return false;
+  eye[0] = p[0]; eye[1] = p[1] + 0.5; eye[2] = p[2]; return body.look(eye, x / l, y / l, z / l, l) && Math.abs(body.seen.n[1]) < 0.55;
+}
 
 // On the way to the edge: a flight that ends exactly on it, in the direction of the edge.
 export function fly(k, dt) {
   const { p, v, aim: A, body, edge: C } = k, x0 = p[0], y0 = p[1], z0 = p[2]; A.t += dt;
   const u = clamp(A.t / A.T, 0, 1), T = A.T, u2 = u * u, u3 = u2 * u, a = 2 * u3 - 3 * u2 + 1, b = (u3 - 2 * u2 + u) * T, c = 3 * u2 - 2 * u3, d = (u3 - u2) * T, X = a * A.p[0] + b * A.v[0] + c * A.q[0] + d * C.d[0] * A.s, Z = a * A.p[2] + b * A.v[2] + c * A.q[2] + d * C.d[2] * A.s, Y = A.p[1] + A.v[1] * A.t - 0.5 * A.g * A.t * A.t;
   const hit = body.move(p, X - x0, (u >= 1 ? A.q[1] : Y) - y0, Z - z0);
-  v[0] = (p[0] - x0) / dt; v[1] = A.v[1] - A.g * A.t; v[2] = (p[2] - z0) / dt;
+  v[0] = (X - A.was[0]) / dt; v[1] = A.v[1] - A.g * A.t; v[2] = (Z - A.was[2]) / dt; A.was[0] = X; A.was[2] = Z;          // of the way as planned: a push out of a wall is no speed
   if (Math.hypot(v[0], v[2]) > 0.5) k.a = Math.atan2(v[0], -v[2]);
   k.s = Math.hypot(v[0], v[2]); k.height = Math.max(0.05, p[1] - A.q[1]); k.apex = Math.max(k.apex, p[1]); k.turnTo(k.a, 12, dt);
   if (hit && Math.hypot(p[0] - X, p[2] - Z) > 0.25) { A.on = false; k.display(null); k.jumped = true; k.cutOff = true; return; }          // something stands in the way

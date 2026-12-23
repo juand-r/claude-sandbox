@@ -76,6 +76,8 @@ Cost: about 40 µs of processor time in a frame for skating and camera together 
 - A camera that only avoids what it touches: it jumped by up to 4.7 m when he turned at a wall. Now it looks at where he will be within half a second and moves in before, or to the side, or above him.
 - Reaching for other parts in a constructor or in `init`: `g.solid` and the index of the city exist only in `ready()`. The game object of the tests now does as `core/loop.js`.
 - Speed without a way: held in a corner he gathered 11 m/s and shot off later. Speed now fades when he does not get on.
+- Speed from positions: on the way to an edge a wall pushed him out by half a metre in one step, which counted as 67 m/s. The speed now comes from the planned way, and an edge behind a wall is not taken at all.
+- The straight way back from the river led him and the camera through the wall of the quay. Now both go up, across and down.
 
 ## Unfinished
 

@@ -9,7 +9,7 @@
 // Each state has its own file: skate_ride.js (ride, manual), skate_air.js, skate_wall.js, skate_grind.js.  This file holds what they share.
 import { clamp, lerp, damp, wrapAngle } from '../core/math.js';
 import { Body, BODY } from './skate_body.js';
-import { FEEL, STEP, surfaces } from './skate_feel.js';
+import { FEEL, STEP, across, surfaces } from './skate_feel.js';
 import { Choice, ALL } from './tricks.js';
 import { ride } from './skate_ride.js';
 import { air } from './skate_air.js';
@@ -46,7 +46,7 @@ export class Skate {
     this.fore = { t: 0, impact: 0, y: 0, surf: 0 }; this.beat = 0; // where it will end
     this.trick = { name: '', group: '', t: 0, side: 1 }; this.shown = false;
     this.mv = { def: null, t: 0, u: 0, from: 0, time: 0, side: 1 };                                // the turn or grab that is going on
-    this.edge = newCursor(); this.aim = { on: false, t: 0, T: 0, p: [0, 0, 0], v: [0, 0, 0], q: [0, 0, 0], s: 0, g: 0 }; this.grindDef = null; this.sideOn = 1; this.grindEnd = -9; this.grindAt = -9;
+    this.edge = newCursor(); this.aim = { on: false, t: 0, T: 0, p: [0, 0, 0], v: [0, 0, 0], q: [0, 0, 0], was: [0, 0, 0], s: 0, g: 0 }; this.grindDef = null; this.sideOn = 1; this.grindEnd = -9; this.grindAt = -9;
     this.wl = { n: [1, 0, 0], u: [0, 1, 0], h: [0, 0, 1], vh: 0, vu: 0, from: [0, 0, 0], way: 0, steep: false, top: false, away: 0, surf: 0 };
     this.trip = { from: [0, 0, 0], to: [0, 0, 0], a: 0, time: 1 }; this.good = [0, 0];
     this.soft = [0, 0, 0]; this.eye = [0, 0, 0]; this.here = [0, 0, 0]; this.pass = [{ from: 0, least: 9, now: 9 }, { from: 0, least: 9, now: 9 }]; this.missAt = -9;
@@ -316,8 +316,8 @@ function bail(k, dt) {
 
 // ---- the way back to a safe place ----
 function back(k) {
-  const T = k.trip, u = clamp(k.t / T.time, 0, 1), e = u * u * (3 - 2 * u), way = Math.hypot(T.to[0] - T.from[0], T.to[2] - T.from[2]), up = Math.max(T.from[1], T.to[1]) + Math.min(6, 1.5 + way * 0.12), p = k.p, v = k.v, x = p[0], y = p[1], z = p[2];
-  p[0] = lerp(T.from[0], T.to[0], e); p[2] = lerp(T.from[2], T.to[2], e); p[1] = lerp(lerp(T.from[1], up, e), lerp(up, T.to[1], e), e);
+  const T = k.trip, u = clamp(k.t / T.time, 0, 1), way = Math.hypot(T.to[0] - T.from[0], T.to[2] - T.from[2]), p = k.p, v = k.v, x = p[0], y = p[1], z = p[2];
+  across(p, T.from, T.to, Math.min(3, 0.8 + way * 0.06), u);
   v[0] = (p[0] - x) / STEP; v[1] = (p[1] - y) / STEP; v[2] = (p[2] - z) / STEP;
   k.glide = damp(k.glide, 1, 8, STEP); k.a = T.a; k.turnTo(T.a, 6, STEP); k.spin = k.flip = 0; k.height = Math.max(0, p[1] - T.to[1]); k.airT = k.t;
   if (u < 1) return;

@@ -9,7 +9,7 @@ import { open } from '../tools/shot.mjs';
 import { goodPlayer } from './skate_robot.mjs';
 
 const [dir, size = '320x180', tier = 'low'] = process.argv.slice(2), seconds = +(process.env.SECONDS ?? 60), start = (process.env.START ?? '1090,-420,1').split(',').map(Number);
-const g = await open({ size, tier, quiet: true, query: `parts=${process.env.PARTS ?? 'City,Solid,Models,Edges,Probe,Lights,Skate,Chase'}` });      // the parts that skating needs: starts sooner
+const g = await open({ size, tier, quiet: true, timeout: 600000, query: `parts=${process.env.PARTS ?? 'City,Solid,Models,Edges,Probe,Lights,Skate,Chase'}` });      // the parts that skating needs: starts sooner
 if (dir) fs.mkdirSync(dir, { recursive: true });
 
 // Lives in the page: the box, one step of the game without drawing, and the robot of the other tests.

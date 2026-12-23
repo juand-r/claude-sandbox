@@ -9,7 +9,7 @@
 // It hangs on a pivot above his wheels that follows softly, swings behind his direction of travel with some delay, and never enters anything solid:
 // a ball is swept from the pivot to its place in every frame.  The horizon stays level.
 import { clamp, damp, lerp, smooth, wrapAngle, DEG } from '../core/math.js';
-import { FEEL } from './skate_feel.js';
+import { FEEL, across } from './skate_feel.js';
 
 const DIST = [4.8, 7.6, 3.4];                                      // metres behind him; key V
 const HIGH = 1.2, LIFT = 0.25, DOWN = -6 * DEG;                    // pivot above the wheels, camera above the line, view a little downwards
@@ -78,16 +78,16 @@ export class Chase {
 
   // He is carried back to a safe place: the camera glides straight to where it will stand then, and looks after him on the way.
   carry(k) {
-    const c = this.g.cam, { pivot, dir, from, pos } = this, T = k.trip;
+    const c = this.g.cam, { pivot, dir, from, pos, q } = this, T = k.trip;
     if (!this.carried) {
       this.carried = true; for (let i = 0; i < 3; i++) { from[i] = c.pos[i]; pivot[i] = T.to[i] + (i === 1 ? HIGH : 0); } this.fromYaw = c.yaw; this.fromPitch = c.pitch;
       this.yaw = T.a; this.pitch = DOWN; this.lead = this.rate = this.distV = 0; this.rest = 9; this.still.vel.fill(0); this.choose(this.still, DIST[this.size]);
       this.aside = this.view.side; this.extra = this.view.down; this.yawWas = this.yaw + this.aside;
       this.aim(this.yaw + this.aside, this.pitch - this.extra); this.dist = this.sweep(pivot, DIST[this.size]);
     }
-    const P = this.g.player.pos, u = clamp(k.t / T.time, 0, 1), e = smooth(0, 1, u), turn = smooth(0, 0.3, u), end = smooth(0.55, 1, u), lift = Math.min(LIFT, Math.max(0, this.dist - 1) * 0.1);
-    this.aim(this.yaw + this.aside, this.pitch - this.extra); for (let i = 0; i < 3; i++) pos[i] = c.pos[i] = lerp(from[i], pivot[i] + dir[i] * this.dist + (i === 1 ? lift : 0), e);
-    pos[1] = c.pos[1] += (2 + Math.hypot(T.to[0] - T.from[0], T.to[2] - T.from[2]) * 0.1) * 4 * e * (1 - e);             // over the edge that he fell from
+    const P = this.g.player.pos, u = clamp(k.t / T.time, 0, 1), turn = smooth(0, 0.3, u), end = smooth(0.55, 1, u), lift = Math.min(LIFT, Math.max(0, this.dist - 1) * 0.1);
+    this.aim(this.yaw + this.aside, this.pitch - this.extra); for (let i = 0; i < 3; i++) q[i] = pivot[i] + dir[i] * this.dist + (i === 1 ? lift : 0);
+    across(pos, from, q, 1.5, u); for (let i = 0; i < 3; i++) c.pos[i] = pos[i];
     const x = P[0] - pos[0], y = P[1] + HIGH * 0.8 - pos[1], z = P[2] - pos[2], h = Math.hypot(x, z), at = h > 0.8 ? Math.atan2(x, -z) : c.yaw, down = Math.atan2(y, Math.max(h, 0.8));
     const yaw = this.fromYaw + wrapAngle(at - this.fromYaw) * turn; c.yaw = wrapAngle(yaw + wrapAngle(this.yaw + this.aside - yaw) * end); c.pitch = lerp(lerp(this.fromPitch, clamp(down, -1.2, 0.9), turn), this.pitch - this.extra, end); c.roll = 0;
     this.near = 0;
