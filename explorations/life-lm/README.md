@@ -27,6 +27,25 @@ Status (2026-12-23): complete and verified.
 
 The full write-up is `docs/paper/main.pdf`.
 
+## Try it in Golly
+`golly/b14/` holds the machine and a Golly script that reads its text as it runs:
+1. Open `golly/b14/machine.rle` in Golly (tested with Golly 3.3) and leave it at generation 0.
+2. Run `golly/b14/life_lm.lua` (File > Run Script). It asks how many characters each of the 6 stories should
+   get, then runs the pattern with HashLife. After every 65,536 generations it reads the bus, checks every frame
+   against the network (which it computes itself from `machine_data.lua`), and stops with an error if one
+   differs. The stories appear in the status bar and in `golly_text.txt` next to the pattern.
+
+In our test Golly managed about 2,500 generations per second, so each character takes about two and a half
+minutes; all 6 stories advance together. To make such a folder for another trained model:
+
+    .venv/bin/python src/make_golly.py data/runs/MODEL.npz golly/NAME
+
+The compiler builds only networks of the machine's form: every unit is on or off; weights are -1, 0 or +1;
+every unit has exactly F nonzero weights, with F = 8, 32 or 64; a unit turns on when its weighted sum reaches
+its threshold; all units update at once; N is a multiple of 4; and the first 5R units hold R copies of the
+5-bit code of the current character. `make_golly.py` names every rule a model breaks.
+`tests/golly_reader_check.py` runs the script in Golly under a virtual display.
+
 ## Files
 - `data/out/run128/machine.rle.gz`: the pattern (the machine at generation 393,106 of its assembly). Unpack
   it and open it in Golly or any Life program that reads RLE.

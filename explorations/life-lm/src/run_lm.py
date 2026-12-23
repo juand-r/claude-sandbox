@@ -44,9 +44,10 @@ def main():
     t = C.t_snap
     p.save(os.path.join(a.out, 'machine.rle'))
     bb = p.bounding_box
-    meta = dict(model=a.model, N=C.N, F=C.F, R=lm.R, L=C.L, m=C.m, H=C.g.H, P=P_SLOT, t_snap=C.t_snap,
+    meta = dict(model=a.model, N=C.N, F=C.F, R=lm.R, K=lm.K, L=C.L, m=C.m, H=C.g.H, P=P_SLOT, t_snap=C.t_snap,
                 population=p.population, bounding_box=bb, prompts=prompts,
-                ticks_per_char=C.L * C.g.H, clk_off=int(C.clk_off), D_wr=int(C.D_wr))
+                ticks_per_char=lm.K * C.L * C.g.H, ticks_per_step=C.L * C.g.H, clk_off=int(C.clk_off),
+                D_wr=int(C.D_wr))
     json.dump(meta, open(os.path.join(a.out, 'meta.json'), 'w'), indent=1)
     print('machine: population %d, bounding box %s, saved' % (p.population, bb), flush=True)
     # exact reference
