@@ -7,8 +7,9 @@ tip the hat that Hungarian housepainters fold from a newspaper, and a lime bucke
 ## What he does
 
 He comes out of a puddle of lime at the end of a painted street, and a camera shot shows him. He mops the pavement, strokes the
-house fronts, throws lime to the other side of the street, and takes the colour away in many small steps. When he notices the
-player he shoots up, bends down and looks.
+house fronts, throws lime to the other side of the street, and takes the colour away in many small steps. He works on the side
+that has houses; in an open square he keeps to the middle. Under anything lower than 11 m he bends, and he gets through where
+there are 4.8 m. When he notices the player he shoots up, bends down and looks.
 
 | Blow | Warning | What it does | How to avoid it |
 |---|---|---|---|
@@ -83,4 +84,6 @@ Pictures, for example half a second into the dance, seen from the front:
 
 Acts and views are listed at the top of `enemy_demo.js`; `{ play: true }` lets the act run on.
 
-Tests: `node --test tests/enemy_*.test.mjs`. `enemy_stage.mjs` holds a small street and scripted skaters.
+Tests: `node --test tests/enemy_*.test.mjs`. `enemy_stage.mjs` holds a small street and scripted skaters. `enemy_city.test.mjs`
+lets him work in real streets between the real walls, and at the places where the missions call him; it is skipped where these
+data are missing.
