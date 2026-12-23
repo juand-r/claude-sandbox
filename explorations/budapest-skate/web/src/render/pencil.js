@@ -25,9 +25,17 @@ float paintAt(vec3 rel, vec3 n) {
 }
 `;
 
+// Far things are drawn with a lighter hand, and disappear in the paper where the haze would hide them.
+const AIR = `
+float air(vec3 rel) {
+  float dist = length(rel), h0 = max(uCam.y - uFog.z, 0.0), x = uFog.y * rel.y, od = uFog.x * dist * exp(-uFog.y * h0) * (abs(x) > 1e-3 ? (1.0 - exp(-x)) / x : 1.0);
+  return mix(0.24, 1.0, exp(-dist / 620.0)) * exp(-od);
+}
+`;
+
 // ---- first pass: outlines, tone and kind of surface ----
 // r: edges that run upwards on the screen, g: edges that run across, b: darkness (light at night), a: class + 32 * neighbour that is nearer
-const TRACE_FS = `${COMMON}${GBUFFER_IN}${LIGHT}${classes}
+const TRACE_FS = `${COMMON}${GBUFFER_IN}${LIGHT}${classes}${AIR}
 in vec2 vUv; layout(location = 0) out vec4 o;
 uniform sampler2D tLit; uniform vec4 uPen, uFull;
 ${PAINT}
@@ -61,6 +69,8 @@ void main() {
       e.y = max(e.y, max(0.6 * smoothstep(0.04, 0.35, 1.0 - dot(n, q)), 0.5 * smoothstep(0.07, 0.3, differ(a0.rgb, a)) * smoothstep(0.24, 0.07, fine))); }
   }
 
+  vec3 rel = relPos((vec2(px) + 0.5) * uRes.zw, texelFetch(tDepth, c > 0.0 ? px : near == l ? pl : near == r ? pr : near == b ? pb : pt, 0).r); float weak = air(rel);
+  e *= weak * mix(1.0, 0.6, smoothstep(0.25, 1.2, fine));
   if (c <= 0.0) { o = vec4(e, 0.0, float(C_SKY + 32 * side) / 255.0); return; }
 
   // tone: how much of the light of a sunlit place arrives here, and a little of the colour of the thing itself
@@ -68,17 +78,19 @@ void main() {
   float light = lum(lit) / (lum(alb) + 0.035) * uFull.x;
   float dark = 1.0 - smoothstep(0.05, 0.60, light);
   float own = 1.0 - smoothstep(0.015, 0.36, lum(alb));
-  float tone = saturate(dark * 0.50 + own * (0.06 + 0.30 * dark));
+  float tone = saturate(dark * 0.50 + own * (0.15 + 0.24 * dark));
 
   int k = int(floor(atan(n.x, -n.z) / PI * 4.0 + 0.5)) & 7, kind;
   if (model == MODEL_TOON) kind = C_KEEP;
   else if (model == MODEL_WATER) kind = C_WATER;
   else if (model == MODEL_FOLIAGE) kind = C_LEAF;
   else if (g1.w > 0.5) kind = C_MOVING;
-  else if (n.y > 0.93) kind = C_FLAT;
+  else if (n.y > 0.93) { kind = C_FLAT; tone = saturate(dark * 0.52 + own * (0.05 + 0.30 * dark)); }
   else if (model == MODEL_GLASS) { kind = C_GLASS + k; tone = max(tone, 0.66 + 0.26 * dark); }
   else kind = (n.y > 0.35 ? C_ROOF : C_WALL) + k;
-  o = vec4(e, tone, (float(kind + 32 * side) + 0.25) / 255.0);
+  // even a sunlit wall gets a few loose strokes here and there
+  vec3 w = rel + uCam.xyz; tone = max(tone, 0.24 * smoothstep(0.62, 0.8, vnoise(vec2(w.x + w.z, w.y * 1.6 + w.x - w.z) * 0.16)));
+  o = vec4(e, tone * weak, (float(kind + 32 * side) + 0.25) / 255.0);
 }`;
 
 // ---- shared by the drawing and the single strokes ----
@@ -95,6 +107,7 @@ vec3 light(vec3 c) {                                               // colour on 
 }
 vec4 four(uint h) { return vec4(h & 255u, (h >> 8u) & 255u, (h >> 16u) & 255u, h >> 24u) / 255.0; }
 vec4 trace(vec2 px) { return texture(tTrace, px * uSheet.zw); }
+float margin(vec2 sheet, float noise) { vec2 q = min(sheet, uSheet.xy - sheet) / uSheet.y; return smoothstep(0.0, 0.11, min(q.x, q.y) + (noise - 0.5) * 0.09); }
 vec2 onSheet(vec2 px) { return (px - uScale.zw) * uRes.zw * uSheet.xy; }                      // place in the finished picture
 // Graphite on paper: p pressure, g height of the paper's grain.  Light strokes only touch the peaks, strong ones fill the valleys.
 float rub(float p, float g) { p = saturate(p); return p * mix(0.35 + 1.15 * g * g, 1.0, p * p); }
@@ -143,17 +156,17 @@ void main() {
   ivec2 np = px + NEXT[side]; float d = texelFetch(tDepth, np, 0).r;
   P = relPos((vec2(np) + 0.5) * uRes.zw, d); Dx = dFdx(P); Dy = dFdy(P);
 
-  // paper, in the place of the finished picture
+  // paper, in the place of the finished picture; the drawing loosens towards the margin of the page
   vec2 sheet = onSheet(gl_FragCoord.xy);
   vec4 paper = texture(tGrain, sheet / 256.0), blot = texture(tGrain, sheet / 1900.0);
-  float grain = paper.r, D = 0.0, T = e0.b;
+  float grain = paper.r, D = 0.0, T = e0.b, page = margin(sheet, blot.g);
   int f = kind >= C_ROOF ? (${DIRS} + kind - C_ROOF) * 3 : kind >= C_GLASS ? (kind - C_GLASS) * 3 : kind >= C_WALL ? (kind - C_WALL) * 3 : ${2 * DIRS * 3};
 
   // tone: the side of the pencil, then fine strokes, then a second direction where it is darkest
   if (kind != C_SKY) {
-    float broad = strokes(f, 1.0, 11.0, 12.0, 4.5 * S, 10.0, 5u), a = strokes(f, 1.0, 5.4, 1.7, 0.55, 9.0, 11u), b = strokes(f + 1, 1.0, 5.4, 1.6, 0.55, 5.0, 77u);
-    float t2 = smoothstep(0.6, 0.95, T);
-    D = 1.0 - (1.0 - rub(broad * (0.25 + 0.35 * T), mix(grain, blot.a, 0.2)) * 0.62) * (1.0 - rub(a * 0.8, grain) * 0.72) * (1.0 - rub(b * t2, grain) * 0.75);
+    float broad = strokes(f, page, 11.0, 12.0, 4.5 * S, 10.0, 5u), a = strokes(f, page, 5.4, 1.75, 0.6, 9.0, 11u), b = strokes(f + 1, page, 5.4, 1.6, 0.55, 5.0, 77u);
+    float t2 = smoothstep(0.6, 0.92, T);
+    D = 1.0 - (1.0 - rub(broad * (0.22 + 0.45 * T), mix(grain, blot.a, 0.2)) * 0.7) * (1.0 - rub(a * (0.62 + 0.5 * T), grain) * 0.8) * (1.0 - rub(b * t2, grain) * 0.8);
   }
 
   // outlines: the trace is read a little beside its place, with an offset that belongs to the place in the world
@@ -164,9 +177,9 @@ void main() {
   vec4 ac = texture(tGrain, vec2(g.y / s0.y + fract(hi.x / s0.y), g.x / s1.x + fract(hi.y / s1.x)) + 0.37);
   float lu = trace(gl_FragCoord.xy + vec2((up.g - 0.5) * 3.0 * S, 0.0)).r * mix(0.45, 1.25, up.b), la = trace(gl_FragCoord.xy + vec2(0.0, (ac.g - 0.5) * 3.0 * S)).g * mix(0.45, 1.25, ac.b);
   float line = max(lu * smoothstep(0.02, 0.3, up.b + T), la * smoothstep(0.02, 0.3, ac.b + T));
-  D = 1.0 - (1.0 - D) * (1.0 - rub(line, grain) * 0.9);
+  D = 1.0 - (1.0 - D) * (1.0 - rub(line * mix(0.35, 1.0, page), grain) * 0.95);
 
-  vec3 sheetColour = uPaper * (1.0 - 0.035 * (0.5 - grain) - 0.02 * (blot.g - 0.5));
+  vec3 sheetColour = uPaper * (1.0 - 0.016 * (0.5 - grain) - 0.012 * (blot.g - 0.5));
   o = vec4(light(mix(sheetColour, uLead, D * 0.92)), 1.0);
 }`;
 
@@ -175,7 +188,7 @@ void main() {
 // edge.  Whether it is hidden is read from the depth buffer at the middle of the stroke, so that the parts beside the edge show too.
 const LINE_VS = `${COMMON}
 uniform highp usampler2D tLines; uniform vec3 uOrigin; uniform vec4 uPen; uniform float uFar;
-out vec2 vAt; flat out vec4 vLine, vHand; flat out vec3 vP0, vP1; flat out vec2 vDir; flat out uint vSeed;
+out vec2 vAt; flat out vec4 vLine, vHand; flat out vec3 vP0, vP1; flat out vec3 vDir; flat out uint vSeed;
 float s16(uint v) { return float(int(v) - (v > 32767u ? 65536 : 0)); }
 vec4 four(uint h) { return vec4(h & 255u, (h >> 8u) & 255u, (h >> 16u) & 255u, h >> 24u) / 255.0; }
 const vec2 CORNER[6] = vec2[](vec2(0, 0), vec2(1, 0), vec2(1, 1), vec2(0, 0), vec2(1, 1), vec2(0, 1));
@@ -187,7 +200,7 @@ void main() {
   float reach = distance((p0 + p1) * 0.5, vec3(0.0)); if (reach > uFar + distance(p0, p1) * 0.5) return;
   uint h = pcg(a.w + uint(i) * 65536u + (again ? 7u : 0u)); vec4 r = four(h), q = four(pcg(h));
   if (again && (r.w > (heavy ? 0.65 : 0.35) || (flags & 3u) != 0u)) return;                           // some lines are drawn twice
-  vec4 c0 = vVP * vec4(p0, 1.0), c1 = vVP * vec4(p1, 1.0); const float N = 0.2;
+  vec3 start = p0; vec4 c0 = vVP * vec4(p0, 1.0), c1 = vVP * vec4(p1, 1.0); const float N = 0.2;
   if (c0.w < N && c1.w < N) return;
   if (c0.w < N) { float t = (N - c0.w) / (c1.w - c0.w); c0 = mix(c0, c1, t); p0 = mix(p0, p1, t); } else if (c1.w < N) { float t = (N - c1.w) / (c0.w - c1.w); c1 = mix(c1, c0, t); p1 = mix(p1, p0, t); }
   vec2 s0 = (c0.xy / c0.w * 0.5 + 0.5) * uRes.xy, s1 = (c1.xy / c1.w * 0.5 + 0.5) * uRes.xy, d = s1 - s0; float len = length(d), S = uPen.y;
@@ -200,27 +213,28 @@ void main() {
   float wide = (heavy ? 1.75 : 1.25) * mix(1.0, 0.7, smoothstep(0.25, 1.0, reach / uFar)) * (again ? 0.8 : 1.0) * (0.85 + 0.3 * r.z) * S;
   float along = mix(-past.x, len + past.y, corner.x), across = (corner.y - 0.5) * 2.0 * (wide * 0.5 + 3.5 * S + miss);
   gl_Position = vec4((s0 + d * along + n * across) * uRes.zw * 2.0 - 1.0, 0.5, 1.0);
-  vAt = vec2(along, across); vLine = vec4(len, 1.0 / c0.w, 1.0 / c1.w, wide); vHand = vec4(past, off); vP0 = p0; vP1 = p1; vDir = d; vSeed = h;
+  vAt = vec2(along, across); vLine = vec4(len, 1.0 / c0.w, 1.0 / c1.w, wide); vHand = vec4(past, off); vP0 = p0; vP1 = p1; vDir = vec3(d, distance(start, p0)); vSeed = h;
 }`;
-const LINE_FS = `${COMMON}${HAND}
-in vec2 vAt; flat in vec4 vLine, vHand; flat in vec3 vP0, vP1; flat in vec2 vDir; flat in uint vSeed; layout(location = 0) out vec4 o;
+const LINE_FS = `${COMMON}${HAND}${AIR}
+in vec2 vAt; flat in vec4 vLine, vHand; flat in vec3 vP0, vP1; flat in vec3 vDir; flat in uint vSeed; layout(location = 0) out vec4 o;
 uniform float uFar;
 ${PAINT}
 void main() {
   float S = uPen.y, len = vLine.x, a = vAt.x, on = clamp(a, 1.0, max(len - 1.0, 1.0)), u = on / len, iw = mix(vLine.y, vLine.z, u), t = u * vLine.z / iw;
-  vec3 p = mix(vP0, vP1, t); vec2 n = vec2(-vDir.y, vDir.x), mid = gl_FragCoord.xy - n * vAt.y - vDir * (a - on);
+  vec3 p = mix(vP0, vP1, t); vec2 n = vec2(-vDir.y, vDir.x), mid = gl_FragCoord.xy - n * vAt.y - vDir.xy * (a - on);
   float d = texelFetch(tDepth, clamp(ivec2(mid), ivec2(0), ivec2(uRes.xy) - 1), 0).r, seen = d == SKY_DEPTH ? 1.0 : 1.0 - smoothstep(1.01, 1.03, 1.0 / (viewZ(d) * iw));
   if (seen <= 0.0) discard;
   // tremble: slow over some fifty pixels, and one long bow.  The noise is fixed to the metres along the edge.
   float metres = distance(vP0, vP1), step1 = exp2(floor(log2(max(metres / len, 1e-4) * 40.0 * S))) * 16.0; vec4 r = four(pcg(vSeed + 91u)), b = four(pcg(vSeed + uint(uPen.z + r.w)));
-  vec4 noise = texture(tGrain, vec2(t * metres / step1 + r.x, r.y + b.x * 0.02));
+  vec4 noise = texture(tGrain, vec2((vDir.z + t * metres) / step1 + r.x, r.y + b.x * 0.02));
   float middle = mix(vHand.z, vHand.w, u) + (noise.g - 0.5) * 1.9 * S + (r.z - 0.5) * 4.0 * S * u * (1.0 - u) * min(1.0, len / (200.0 * S)), dist = abs(vAt.y - middle);
   float ends = smoothstep(-vHand.x, -vHand.x + 7.0 * S, a) * smoothstep(len + vHand.y, len + vHand.y - 7.0 * S, a);
   float accent = 0.72 + 0.4 * sq(2.0 * u - 1.0), tone = trace(mid).b;
-  float press = ends * accent * mix(0.45, 1.15, noise.b) * mix(0.75, 1.0, tone * 2.0) * seen * (1.0 - smoothstep(0.7, 1.0, distance(p, vec3(0.0)) / uFar));
+  float press = ends * accent * mix(0.45, 1.15, noise.b) * mix(0.75, 1.0, tone * 2.0) * seen * (1.0 - smoothstep(0.7, 1.0, length(p) / uFar)) * air(p);
+  vec2 sheet = onSheet(gl_FragCoord.xy); press *= mix(0.4, 1.0, margin(sheet, texture(tGrain, sheet / 1900.0).g));
   float w = vLine.w * (0.75 + 0.35 * press), ink = press * (1.0 - smoothstep(w * 0.5 - 0.5, w * 0.5 + 0.6, dist));
   if (ink <= 0.003) discard;
-  ink = rub(ink, texture(tGrain, onSheet(gl_FragCoord.xy) / 256.0).r) * 0.85;
+  ink = rub(ink, texture(tGrain, sheet / 256.0).r) * 0.92;
   o = vec4(light(mix(uPaper, uLead, ink)) / light(uPaper), 1.0);   // multiplied with what is there
 }`;
 
@@ -368,8 +382,8 @@ function grainTexture() {
     return pass(pass(src, sx, 1, 0), sy, 0, 1);
   };
   const put = (c, a) => { const order = Uint32Array.from({ length: n }, (_, i) => i).sort((i, j) => a[i] - a[j]); order.forEach((i, k) => { out[i * 4 + c] = k / n * 256; }); };
-  const w = white(), fine = blur(w, 0.75, 0.75), wide = blur(w, 2.2, 2.2), long = blur(white(), 5, 0.6);
-  put(0, fine.map((v, i) => v - 0.8 * wide[i] + 0.25 * long[i]));
+  const w = white(), fine = blur(w, 0.55, 0.55), wide = blur(w, 1.5, 1.5), long = blur(white(), 4, 0.5);
+  put(0, fine.map((v, i) => v - 0.9 * wide[i] + 0.2 * long[i]));
   put(1, blur(white(), 7, 7)); put(2, blur(white(), 7, 7)); put(3, blur(white(), 11, 0.9));
   return out;
 }
