@@ -20,7 +20,7 @@ try {
   // a click
   await g.page.mouse.click(80, 45); await g.page.evaluate(async () => { const A = window.game.audio; A.wake(); await window.until('the sound clock', () => A.state === 'on' && A.ctx.state === 'running'); window.frames(1); await window.until('the bank', () => A.bank.ready); });
   const r = await g.page.evaluate(async () => {
-    const G = window.game, A = G.audio, out = { state: A.state, sounds: A.bank.buffers.size, seconds: A.bank.ms / 1000, megabytes: A.bank.bytes / 1e6 }, sorted = (t) => t.sort((a, b) => a - b), cost = (t) => ({ median: sorted(t)[t.length >> 1], p90: t[Math.floor(t.length * 0.9)] });
+    const G = window.game, A = G.audio, out = { state: A.state, sounds: A.bank.buffers.size, seconds: A.bank.ms / 1000, megabytes: A.bank.bytes / 1e6 }, sorted = (t) => t.sort((a, b) => a - b), cost = (t) => ({ mean: t.reduce((a, b) => a + b, 0) / t.length, median: sorted(t)[t.length >> 1], p90: t[Math.floor(t.length * 0.9)], p99: t[Math.floor(t.length * 0.99)], worst: t.at(-1) });      // wall time: on a busy machine the mean and the worst also hold the time given to other programs
     G.mode = 'explore'; const c0 = A.ctx.currentTime; await window.live(60); out.explore = cost(await window.live(300)); out.liveExplore = A.engine.m.live;
     // skating through the real streets, with a tram beside
     G.mode = 'play'; const p = G.player = { pos: [...G.cam.pos], vel: [0, 0, -9], state: 'ride', surf: 0, spin: 0, flip: 0, stride: { phase: 0, strength: 0.6 } }, tram = A.source('tram');

@@ -47,13 +47,17 @@ In the free walk the city is 4 dB louder than while skating.
 | faster: slabs from 1 to 23 m/s | -18.6 | -13.4 | -2.7 |
 | jumps, landings after up to ten metres | -19.4 | -12.9 | -2.8 |
 | slides | -18.2 | -12.8 | -3.5 |
-| grinds: rail, ledge, bench, wire, roof | -21.5 | -15.9 | -3.8 |
+| grinds: rail, ledge, bench, wire, roof | -21.6 | -15.9 | -3.8 |
 | dive: a long fall, cords spread | -16.0 | -12.1 | -2.4 |
+| wall ride and fall | -22.5 | -18.3 | -3.8 |
 | wet road | -18.4 | -18.0 | -7.7 |
 | square in the afternoon, free walk | -29.6 | -23.6 | -11.9 |
 | City Park before sunrise in May | -30.7 | -24.2 | -12.7 |
 | hills on an August night | -32.9 | -31.0 | -20.9 |
 | heavy rain in a street, thunder | -22.2 | -17.9 | -7.2 |
+| rain, heard under a roof | -27.5 | -25.9 | -14.3 |
+| the Danube bank | -27.0 | -21.4 | -12.4 |
+| footsteps on a pavement, then on a path | -31.8 | -29.8 | -13.9 |
 | winter night with snow | -41.7 | -34.0 | -21.5 |
 | storm on the hills | -23.4 | -17.8 | -6.9 |
 | noon, 220 m from the Basilica | -23.5 | -18.5 | -7.0 |
@@ -61,11 +65,12 @@ In the free walk the city is 4 dB louder than while skating.
 | the whitewasher | -22.3 | -12.7 | -2.8 |
 | points, painting, tasks | -23.3 | -14.0 | -4.2 |
 | music alone | -25.7 | -21.0 | -7.2 |
-| as in the game, everything together | -18.5 | -11.9 | -2.3 |
+| as in the game, everything together | -18.6 | -11.9 | -2.3 |
 
-The constant part is below 0.0006 of full scale everywhere. No scene of the city has a click. In the skating scenes the report counts sharp starts; these are stones, joints and landings and belong there.
+The constant part is below 0.0006 of full scale everywhere. The report also counts sudden jumps of the signal. It finds none in square, park, hills, snow, storm, noon, traffic and quay, and 6 in the rain with thunder. In the scenes with skating, the whitewasher, points and music it finds 10 to 203; the places that were looked at are stones, joints, landings, blows and plucked strings, but not every one was looked at.
+The rain scene was rendered before the water in the gutters was made 6 dB softer.
 
-Each scene was also looked at as wave form and spectrogram.
+The first render of the scenes was also looked at as wave form and spectrogram, the second only for five of them (square, park, the game, the whitewasher, footsteps).
 
 Compared with recordings (`docs/sources/sound.md`):
 
@@ -73,8 +78,14 @@ Compared with recordings (`docs/sources/sound.md`):
 - Bells: hum, prime, tierce, nominal and four higher partials against a church clock; trams: the hump at 200 to 500 Hz and the tones near 1.8 and 4.5 to 5 kHz against a recording from Budapest; thunder, rain, leaves: third octaves; birds: shape, length and pitch of the phrases.
 - A classifier (YAMNet, 521 kinds of sound) was asked what it hears. It is no substitute for ears: it judges short pieces, and it hears skates in only two of three real recordings of skates. It was useful to find mistakes. An earlier rolling sound with loud single stones was "fireworks" for it, the hum of the city was "explosion" until it kept more treble.
 
-After the last changes it hears (highest scores, 0 to 1): strides: vehicle 0.22, train 0.14; setts: vehicle 0.56; path and gravel: rain and water 0.5; wet road: rain 0.30; square: vehicle, bird; dawn: bird 0.27; noon: bell and church bell 0.18; rain: rain 0.43; tram in a curve: train 0.26; music: music 0.96.
-Weak points by the same measure: recorded skates score "skateboard" 0.2 to 0.8, ours at most 0.17; footsteps in the free walk are not recognised as such; the scrape on a wooden bench still counts as fireworks.
+What it hears now (mean over the piece, 0 to 1): strides: vehicle 0.22, train 0.14; setts: vehicle 0.56; path: water 0.55, rain 0.50; wet road: rain 0.35; square: vehicle 0.15, bird 0.09; dawn: bird 0.27; noon: bell and church bell 0.18; rain: rain 0.43; tram in a curve: train 0.26; music: music 0.96.
+
+What it does not hear, by the same measure:
+
+- **Skates.** Three recordings of skates score 0.53, 0.21 and 0.79 as "skateboard", ours 0.00 to 0.05. Our rolling is a plausible vehicle for it, not a skate. Five other settings of the motion, the joints and the stones gave 0.01 to 0.04 and more fireworks, so the present one stayed.
+- **Footsteps** in the free walk: 0.04. Seven shoes and four kinds of path were tried alone and the pair was chosen by this classifier. In the scene the shoe on the pavement is better than before (fireworks 0.08 instead of 0.58), the path is not (explosion 0.40 instead of 0.25).
+- **The scrape on a wooden bench**: fireworks 0.47 (0.65 before the last change).
+- **Rain under a roof**: eruption 0.68, explosion 0.49. Softer gutters did not help (0.56 and 0.62 before). The cause is not found.
 
 ## Cost
 
