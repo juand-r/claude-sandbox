@@ -45,6 +45,7 @@ export const SCENES = {
   bail: (t) => ({ speed: Math.max(0.9, 8 - 7 * Math.max(0, t)), state: t < 0 || t > 1 ? 'ride' : 'bail' }),
   shoulder: (t) => { const u = clamp(t / 0.55, 0, 1); return { speed: 6, state: t < 0 ? 'air' : 'ride', y: 9.5 * Math.max(0, -t), height: 9.5 * Math.max(0, -t), vy: t < 0 ? -16 : 0, airTime: 1 + t, crouch: t < 0 ? 0 : 0.7 * (1 - u), flip: u < 1 ? TAU * u * u * (3 - 2 * u) : 0 }; },
   climb: (t) => ({ speed: t < 0 ? 7 : 0, state: t < 0 ? 'ride' : 'wall', vy: t < 0 ? 0 : 7, y: 7 * Math.max(0, t), height: 7 * Math.max(0, t), up: t < 0 ? [0, 1, 0] : [0, Math.sin(32 * DEG), Math.cos(32 * DEG)], trick: t < 0 ? null : { name: 'wall ride', group: 'wall', t } }),
+  ledge: (t) => ({ speed: t < 0 ? 0 : 2.5, state: 'air', y: 5 + (t < 0 ? 1.5 * t : 4.2 * t - 6.5 * t * t), height: Math.max(0, 1 - t), vy: t < 0 ? 1.5 : 4.2 - 13 * t, airTime: 0.6 + t, trick: null, tell: t >= 0 ? 'Ledge catch' : null }),
   glide: (t) => ({ speed: 8, state: 'air', y: 18 - 13 * t, height: 18 - 13 * t, vy: -13, airTime: 1.5 + t, glide: smooth(-0.6, -0.1, t) }),
   powerRight: (t) => ({ speed: 9 - 3 * Math.max(0, t), side: -1.45 * smooth(-0.25, 0, t) }),
   powerLeft: (t) => ({ speed: 9 - 3 * Math.max(0, t), side: 1.45 * smooth(-0.25, 0, t) }),
@@ -74,6 +75,7 @@ export class Demo {
     p.trick = s.trick ?? null; p.grind = s.grind ? { ...s.grind, along: turnY(s.grind.along, this.dir) } : null; p.airTime = s.airTime ?? 0; p.height = s.height ?? 0; p.glide = s.glide ?? 0;
     p.pos = [this.at[0] + this.x, this.base + (s.y ?? 0), this.at[1] + this.z];
     if (s.wobble) this.g.emit('land', { speed: s.speed, impact: 7, height: 1.7, clean: 0.1, surf: 0 });
+    if (s.tell && !this.told) { this.told = true; this.g.emit('trick', { name: s.tell, group: 'wall', base: 0 }); }
     if (s.act && !this.acted) { this.acted = true; this.g.pamacs.rig.act(s.act); }
     this.t += dt; if (this.view) this.look();
   }

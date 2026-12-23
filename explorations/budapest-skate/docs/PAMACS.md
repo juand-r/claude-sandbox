@@ -47,7 +47,7 @@ in degrees. An example:
     node tools/shot.mjs mute.png --size 640x480 --hour 15 --js "game.mode='play'; game.pamacs.demo('mute', 0.5, {view: 'side', at: [1090, -420], heading: 200})"
 
 - Scenes: all names above, and `idle roll fast stride sprint start curveRight curveLeft brake crouch jump spin frontflip backflip wallRight wallLeft climb
-  manual glide powerRight powerLeft backwards untidy shoulder bail slope shake look stretch wave`. A jump begins at 0 and lasts about 1.05 s.
+  manual ledge glide powerRight powerLeft backwards untidy shoulder bail slope shake look stretch wave`. A jump begins at 0 and lasts about 1.05 s.
 - Views: `game` (5 m behind, 1.8 m high, like the camera of the game), `near` (the same with a long lens), `behind back34 side left front front34 face feet`.
 
 ## How it works

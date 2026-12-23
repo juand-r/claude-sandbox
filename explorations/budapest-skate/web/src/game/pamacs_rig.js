@@ -81,7 +81,7 @@ export class Rig {
     this.T = new Float64Array(COUNT); this.X = new Float64Array(COUNT); this.O = new Float64Array(COUNT); this.W = new Float64Array(COUNT); this.V = new Float64Array(COUNT);     // target, pose shown, what is left of a change, its speed, speed of the pose
     this.S = new Float64Array(12); this.R = new Float64Array(12);  // the surface under the skates; the body as a whole
     this.bones = new Float64Array(BONES * 12);
-    this.s = { state: 'ride', t: 0, time: 0, speed: 0, speed0: 0, strength: 0, phase: 0, lean: 0, crouch: 0, brake: 0, slip: 0, glide: 0, wobble: 0, over: 0, fell: 9, toEdge: false, lead: 0, side: 1, wallSide: 1, spinRate: 0, flipRate: 0, air: { rise: 0, tuck: 0, open: 1 },
+    this.s = { state: 'ride', t: 0, time: 0, speed: 0, speed0: 0, strength: 0, phase: 0, lean: 0, crouch: 0, brake: 0, slip: 0, glide: 0, wobble: 0, over: 0, fell: 9, haul: 9, toEdge: false, lead: 0, side: 1, wallSide: 1, spinRate: 0, flipRate: 0, air: { rise: 0, tuck: 0, open: 1 },
       grab: null, stance: GRINDS.frontside, trickT: 0, grips: [null, null], act: null, actT: 0, toCamera: 0, effort: 0, joy: 0, blink: 1, look: { yaw: 0, pitch: 0, eyeX: 0, eyeY: 0 } };
     this.sway = [0, 0, 0]; this.swayV = [0, 0, 0];                 // his own weight, a little behind what the wheels do
     this.normal = [0, 1, 0]; this.up = [0, 1, 0]; this.decel = 0; this.fall = 14; this.key = ''; this.inAir = 0; this.wheels = [0, 0]; this.wheelV = [0, 0]; this.wag = [0, 0, 0, 0, 0];
@@ -119,7 +119,7 @@ export class Rig {
   // ---- what is going on ----
   situation(p, dt, env) {
     const s = this.s, was = s.state, speed = Math.hypot(...p.vel), before = this.velWas ?? [...p.vel], air = p.state === 'air';
-    s.time += dt; s.t += dt;
+    s.time += dt; s.t += dt; s.haul += dt;
     if (p.state !== was) { this.cameFrom = was; s.state = p.state; s.t = 0; s.speed0 = Math.max(speed, Math.hypot(...before)); if (p.state !== 'ride') s.act = null; }
     const slower = dt > 0 ? (Math.hypot(...before) - speed) / dt : 0;
     s.fell = p.state === 'ride' && this.cameFrom === 'bail' ? s.t : 9;                                       // seconds since he is on his wheels again

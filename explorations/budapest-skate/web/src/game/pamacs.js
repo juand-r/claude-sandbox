@@ -39,7 +39,7 @@ export class Pamacs {
     this.open = gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: gl.R8, w: 1, h: 1, d: 1 }); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, 1, 1, 1, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([255]));   // where no city is
     this.aside = new Float64Array(list.length);
     const { g } = this;
-    g.on('trick', () => { this.paint = Math.min(1, this.paint + 0.22); }); g.on('comboEnd', () => { this.spent = true; }); g.on('comboLost', () => { this.spent = true; }); g.on('bail', () => { this.spent = true; });
+    g.on('trick', ({ name }) => { this.paint = Math.min(1, this.paint + 0.22); if (name === 'Ledge catch') this.rig.s.haul = 0; }); g.on('comboEnd', () => { this.spent = true; }); g.on('comboLost', () => { this.spent = true; }); g.on('bail', () => { this.spent = true; });
     g.on('land', ({ clean = 1 }) => { this.rig.s.wobble = Math.max(this.rig.s.wobble, clamp(1.2 - 2 * clean, 0, 1)); }); g.on('splash', () => { this.soaked = 1; });
   }
 

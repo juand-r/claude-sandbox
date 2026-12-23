@@ -14,7 +14,7 @@ const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 // Plays a scene of the demo driver; each(rig, player, t, dt) is called after every frame
 function play(name, { fps = 60, from = -1.6, to = 1, each = () => {}, change = () => {} } = {}) {
-  const rig = new Rig(), dt = 1 / fps, demo = new Demo({ emit() {}, cam: { pos: [0, 0, 0] }, pamacs: { rig, act: (n) => rig.act(n) } }, name, 0, { at: [0, 0], ground: 0 }); demo.t = from;
+  const rig = new Rig(), dt = 1 / fps, demo = new Demo({ emit: (n, d) => { if (d.name === 'Ledge catch') rig.s.haul = 0; }, cam: { pos: [0, 0, 0] }, pamacs: { rig, act: (n) => rig.act(n) } }, name, 0, { at: [0, 0], ground: 0 }); demo.t = from;
   while (demo.t < to - 1e-9) { const t = demo.t; demo.tick(dt); change(demo.player, t); rig.update(demo.player, dt, {}); each(rig, demo.player, t, dt); }
   return rig;
 }

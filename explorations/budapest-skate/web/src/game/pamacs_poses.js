@@ -233,12 +233,22 @@ export const GRABS = {
 };
 function grab(T, s, fn) { fn(T, s, s.side, 1 - s.side, sign(s.side)); face(T, 1, 0.6, 1.2, 0.8); }
 
+// He has caught a ledge above him: both paws reach for it, pull, and press it down behind him while the knees come up.
+const HAUL = 0.5;                                                  // seconds
+function haul(T, s) {
+  const k = s.haul / HAUL, up = s.state === 'wall' ? 0 : 1, pull = smooth(0.1, 0.75, k);       // on a wall `ahead` is already upwards
+  body(T, 0, 0.44, 0, lerp(2, 34, k)); chest(T, lerp(4, 34, k)); head(T, lerp(-26 * up, -4, k));
+  for (const i of SIDES) { hand(T, i, 0.0, lerp(lerp(-0.02, 0.19, up), -0.25, pull), lerp(lerp(-0.29, -0.20, up), -0.06, pull), 34); foot(T, i, 0.08, 0.25 * smooth(0.25, 0.8, k), lerp(0.05, -0.08, k), 0, lerp(28, 4, k), 0, 18, 1 - up); }
+  face(T, 0.15, 0, 1.2, 0.7);
+}
+
 function air(T, s) {
   fly(T, s);
   const free = 1 - s.air.open;
   over(T, s, free * smooth(3, 8, Math.abs(s.spinRate)), spin);
   over(T, s, Math.min(1, smooth(1.5, 5, Math.abs(s.flipRate)) * (0.35 + 0.65 * free)), flip);
   over(T, s, s.glide, glide);
+  over(T, s, smooth(0, 0.08, s.haul) * smooth(HAUL, 0.7 * HAUL, s.haul), haul);
   if (s.grab) over(T, s, smooth(0, 0.14, s.trickT) * smooth(1, 0.55, s.air.open), grab, s.grab);
   if (s.toEdge) { over(T, s, smooth(0, 0.8, s.air.open), grind); s.grips[0] = s.grips[1] = null; for (const i of SIDES) T[FOOT[i] + 7] = 0; }
 }
@@ -281,6 +291,7 @@ function wall(T, s) {
   foot(T, u, 0.105, 0, -0.075, 0, 0, 0, 12, 1); foot(T, 1 - u, 0.10, 0, 0.06, 0, 0, 0, 14, 1);
   hand(T, u, 0.20, -0.11 + 0.01 * w, -0.13, 30); hand(T, 1 - u, 0.245, 0.10 + 0.03 * w, 0.03, 36);
   face(T, 0.7, 0.4, 1.15, 0.6);
+  over(T, s, smooth(0, 0.08, s.haul) * smooth(HAUL, 0.7 * HAUL, s.haul), haul);
 }
 
 function manual(T, s) {                                            // balances on the last wheel of one skate, the other leg stretched ahead

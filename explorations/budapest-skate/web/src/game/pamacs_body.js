@@ -37,7 +37,8 @@ class Mesh {
     for (let k = 0; k < n; k++) { this.f.push(first, v(0, k + 1), v(0, k)); this.f.push(last, v(m - 1, k), v(m - 1, k + 1)); }
     for (let i = 0; i + 1 < m; i++) for (let k = 0; k < n; k++) this.f.push(v(i, k), v(i, k + 1), v(i + 1, k + 1), v(i, k), v(i + 1, k + 1), v(i + 1, k));
     // the outside must be on the outside: turn the faces round when the volume comes out negative
-    let vol = 0; for (let i = f0; i < this.f.length; i += 3) { const [a, b, c] = [0, 1, 2].map((k) => this.p.slice(this.f[i + k] * 3, this.f[i + k] * 3 + 3)); vol += a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]); }
+    let vol = 0; const { p, f } = this;
+    for (let i = f0; i < f.length; i += 3) { const a = f[i] * 3, b = f[i + 1] * 3, c = f[i + 2] * 3; vol += p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1]) - p[a + 1] * (p[b] * p[c + 2] - p[b + 2] * p[c]) + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c]); }
     if (vol < 0) for (let i = f0; i < this.f.length; i += 3) [this.f[i + 1], this.f[i + 2]] = [this.f[i + 2], this.f[i + 1]];
   }
 
