@@ -16,8 +16,10 @@ const FRAME_FIELDS = [
   ['vec4', 'uSunDir'],           // direction to the sun, or to the moon at night; w: 1 sun, 0 moon
   ['vec4', 'uSunCol'],           // its light, already multiplied by the exposure; w: penumbra (tangent of the half angle)
   ['vec4', 'uSH', 9],            // light of the sky as spherical harmonics (irradiance / pi), with exposure
-  ['vec4', 'uFog'],              // extinction per metre at the ground, fall-off with height, ground level, extra local fog
+  ['vec4', 'uFog'],              // haze: extinction per metre at the ground, fall-off with height, ground level; mist over the river per metre
+  ['vec4', 'uFog2'],             // fog: extinction per metre, height above the sea up to which it is thick, metres over which it thins out above
   ['vec4', 'uWeather'],          // wetness, snow on the ground, cloud cover, wind strength
+  ['vec4', 'uFall'],             // rain falling now 0..1, snow falling now 0..1, direction the wind blows to (x, z)
   ['vec4', 'uSeason'],           // leaves on the trees 0..1, autumn colour 0..1, dry grass 0..1, day of the year / 365
   ['vec4', 'uNight'],            // street lamps on 0..1, share of lit windows, light of a lit window (with exposure), hour
   ['vec4', 'uPaint'],            // paint map: world x, z of its corner, 1 / size, 1 = the game's pencil world is on

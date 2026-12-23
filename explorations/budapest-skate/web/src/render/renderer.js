@@ -93,17 +93,17 @@ export class Renderer {
     gpu.stats.draws = 0; gpu.stats.tris = 0;
     const { vp, now } = this.camera(cam), prev = this.prev ?? { now, pos: cam.pos };
     const L = this.light = g.sky.light(g.air, g.night), x = this.reset ? g.sky.expose(L, 0, true) : g.sky.expose(L, dt, false);
-    const wb = this.whiteBalance(L);
     F.set(vp, A.uVP); F.set(now, A.uVPNow); F.set(invert(vp), A.uInvVP);
     F.set(mul(prev.now, translation([cam.pos[0] - prev.pos[0], cam.pos[1] - prev.pos[1], cam.pos[2] - prev.pos[2]])), A.uVPPrev);
     const put = (name, ...v) => v.forEach((n, i) => { F[A[name] + i] = n; });
     put('uCam', ...cam.pos, g.time); put('uRes', this.w, this.h, 1 / this.w, 1 / this.h);
     put('uScale', this.w / this.aw, this.h / this.ah, this.jitter[0], this.jitter[1]);
     put('uSunDir', ...L.dir, L.isMoon ? 0 : 1);
-    put('uSunCol', ...L.direct.map((c, i) => c * x / Math.PI * wb[i]), 0.0047 + 0.05 * L.grey);
-    for (let i = 0; i < 9; i++) for (let k = 0; k < 3; k++) F[A.uSH + i * 4 + k] = L.sh[i][k] * x * wb[k];
-    put('uFog', g.air.fog + g.air.haze * 1.0e-5, 1 / 900, 95, 0);
+    put('uSunCol', ...L.direct.map((c) => c * x / Math.PI), 0.0047 + 0.05 * L.grey);
+    for (let i = 0; i < 9; i++) for (let k = 0; k < 3; k++) F[A.uSH + i * 4 + k] = L.sh[i][k] * x;
+    const [haze, fog] = g.sky.fog(g.air); put('uFog', ...haze); put('uFog2', ...fog);
     put('uWeather', g.air.wet, g.air.snow, g.air.cover, g.air.wind);
+    put('uFall', g.air.rain, g.air.flakes, Math.sin(g.air.windDir), -Math.cos(g.air.windDir));
     put('uSeason', ...g.season, g.clock.day / 365);
     put('uNight', g.night, g.windows, 1.1e-3 * x, g.clock.hour);
     put('uPaint', ...(g.paint?.uniform ?? [0, 0, 0, 0]));
@@ -179,12 +179,6 @@ export class Renderer {
     const g = this.g; this.setView(view);
     for (const f of g.features) f.draw?.(g, view);
     if (view.cascade < 3) for (const f of g.features) f.drawMoving?.(g, view);
-  }
-
-  // A camera set to daylight: white in noon sun, warm at sunset, but never as orange as the numbers say.
-  whiteBalance(L) {
-    const m = [0, 1, 2].map((c) => L.direct[c] / Math.PI * Math.max(L.dir[1], 0.15) + L.sh[0][c] + 1e-9), mean = (m[0] + m[1] + m[2]) / 3, k = L.isMoon ? 0.35 : 0.55;
-    return m.map((v) => Math.pow(mean / v, k));
   }
 
   meter(small) {                                                   // read one pixel a few frames late, without waiting for the graphics chip

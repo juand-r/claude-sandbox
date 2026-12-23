@@ -1,15 +1,9 @@
 // Full-screen shaders: ambient occlusion, light, temporal upscaling, bloom, tone curve.
 import { COMMON, GBUFFER_IN, LIGHT, SHADOW } from '../core/glsl.js';
+import { SKY_LOOKUP, HAZE_LOOKUP } from './sky.js';
+import { CLOUD_PLANE } from './clouds.js';
 
-// ---- sky colour as a function of direction (map made by atmosphere.js) ----
-export const SKY_LOOKUP = `
-uniform sampler2D tSky;
-vec3 skyMap(vec3 d) {                                              // columns: angle from the sun's azimuth, rows: elevation, denser at the horizon
-  vec2 h = normalize(uSunSky.xy + 1e-5), e = normalize(d.xz + 1e-6);
-  float az = acos(clamp(dot(h, e), -1.0, 1.0)) / PI, el = asin(clamp(d.y, -1.0, 1.0)) / (PI * 0.5);
-  return texture(tSky, vec2(az, sign(el) * sqrt(abs(el)) * 0.5 + 0.5)).rgb * uSunSky.z;
-}
-`;
+export { SKY_LOOKUP };
 
 // ---- ground-truth ambient occlusion, half resolution (Jimenez et al. 2016) ----
 export const GTAO_FS = `${COMMON}${GBUFFER_IN}
@@ -93,7 +87,7 @@ void main() {
   float sh = 0.0;
   if (s.model == MODEL_FOLIAGE || nl > 0.0) {
     sh = sunShadow(rel, s.model == MODEL_FOLIAGE ? l : n, dist, noise, SHADOW_TAPS);
-    vec2 cu = (world.xz + l.xz / max(l.y, 0.08) * (1400.0 - world.y)) * uCloudMap.z + uCloudMap.xy;
+    vec2 cu = (world.xz + l.xz / max(l.y, 0.08) * (${CLOUD_PLANE}.0 - world.y)) * uCloudMap.z + uCloudMap.xy;
     sh *= mix(1.0, texture(tCloudShadow, cu).r, uCloudMap.w);
   }
   vec3 sun = uSunCol.rgb * sh, c;
@@ -118,19 +112,15 @@ void main() {
 }`;
 
 // ---- haze between the camera and what it sees; drawn over the lit picture and the sky ----
-export const HAZE_FS = `${COMMON}
+export const HAZE_FS = `${COMMON}${LIGHT}
 in vec2 vUv; layout(location = 0) out vec4 o; uniform highp sampler2D tDepth; uniform vec4 uSunSky;
-${SKY_LOOKUP}
+${SKY_LOOKUP}${HAZE_LOOKUP}
 void main() {
-  float d = texelFetch(tDepth, ivec2(gl_FragCoord.xy), 0).r;
-  if (d == SKY_DEPTH) discard;
-  vec3 rel = relPos(gl_FragCoord.xy * uRes.zw, d); float dist = length(rel); vec3 dir = rel / dist;
-  float k = uFog.y, h0 = max(uCam.y - uFog.z, 0.0), dy = dir.y * dist, x = k * dy;
-  float od = uFog.x * dist * exp(-k * h0) * (abs(x) > 1e-3 ? (1.0 - exp(-x)) / x : 1.0);
-  vec3 T = exp(-od * vec3(0.85, 1.0, 1.25));
-  float mu = dot(dir, uSunDir.xyz), g = 0.72, ph = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * mu, 1.5) * 0.08;
-  vec3 in0 = skyMap(normalize(vec3(dir.x, max(dir.y, 0.0) + 0.035, dir.z))) + uSunCol.rgb * ph * 0.12;
-  o = vec4(in0 * (1.0 - T), dot(T, vec3(0.3333)));
+  float d = texelFetch(tDepth, ivec2(gl_FragCoord.xy), 0).r; vec3 rel = relPos(gl_FragCoord.xy * uRes.zw, d);
+  if (d == SKY_DEPTH) {                                            // the haze is part of the sky already, fog and mist are not
+    if (uFog2.x + uFog.w < 1e-6) discard;
+    o = fogBetween(normalize(rel), 30000.0);
+  } else { float dist = length(rel); o = airBetween(rel / dist, dist); }
 }`;
 
 // ---- temporal anti-aliasing and upscaling ----
