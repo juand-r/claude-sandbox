@@ -845,9 +845,16 @@ TinyShakespeare) are downloaded and cached by `orrery/data.py`.
 Appendix B from `experiments/summarize_runs.py`, the interactive page from `web/build.py`
 (checked against PyTorch by `web/verify_page.py`), and this PDF from `docs/build_pdf.sh`.
 
+**Analyses.** Scripts that read trained models, outside the queue:
+`analyze_newtonian.py` (Lyapunov exponents, launch precision, probe importance and the test-set
+halves, Section 4.4), `probe_over_time.py` (Figure 2), `count_changes.py` (Section 4.3),
+`diversity.py` (Section 5.2), `sample_words.py` (Section 6.5), and `export_flow.py` and
+`export_lm.py` (the models on the interactive page). All are in `experiments/`.
+
 **Tests.** `python -m pytest tests/` runs the 41 tests of Section 3.6.
 
-**Seeds.** All runs use seed 0. Since the restart, the classifier and vision scripts draw the
+**Seeds.** All runs use seed 0, except the repeats with seed 1, whose names end in `_s1`.
+Since the restart, the classifier and vision scripts draw the
 order of training images from a generator seeded by the seed and the epoch, so a resumed run
 sees the same data as an uninterrupted one. Runs made before that change drew the order from
 the global random generator, which is also seeded; they can be re-run with the earlier
