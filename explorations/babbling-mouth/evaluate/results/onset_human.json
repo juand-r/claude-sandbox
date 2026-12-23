@@ -1,0 +1,42 @@
+{
+ "source": "LJ Speech, one reader",
+ "sentences": 400,
+ "stops": {
+  "P": {
+   "n": 172,
+   "median": 46.0,
+   "quarter": 6.0,
+   "three_quarters": 62.0
+  },
+  "T": {
+   "n": 315,
+   "median": 51.0,
+   "quarter": 42.0,
+   "three_quarters": 66.5
+  },
+  "K": {
+   "n": 263,
+   "median": 57.0,
+   "quarter": 44.0,
+   "three_quarters": 73.5
+  },
+  "B": {
+   "n": 288,
+   "median": 2.0,
+   "quarter": 0.0,
+   "three_quarters": 6.0
+  },
+  "D": {
+   "n": 199,
+   "median": 12.0,
+   "quarter": 6.5,
+   "three_quarters": 17.0
+  },
+  "G": {
+   "n": 53,
+   "median": 19.0,
+   "quarter": 16.0,
+   "three_quarters": 23.0
+  }
+ }
+}

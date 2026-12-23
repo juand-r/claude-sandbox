@@ -8,12 +8,17 @@
   {
    "name": "Lucky accidents",
    "note": "The best noises of its babbling",
-   "plans": "/home/user/work/p_snap1/plans_00.json"
+   "plans": "learn/stages/0_accidents.json"
   },
   {
-   "name": "Practice",
-   "note": "",
-   "plans": "/home/user/work/p_snap1/plans_01.json"
+   "name": "Syllables",
+   "note": "After a quarter of an hour of syllables",
+   "plans": "learn/stages/2_syllables.json"
+  },
+  {
+   "name": "Sentences",
+   "note": "After an hour of sentences",
+   "plans": "learn/stages/3_first_sentences.json"
   }
  ],
  "bodies": [
