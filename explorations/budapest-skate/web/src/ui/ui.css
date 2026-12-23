@@ -227,7 +227,7 @@ input[type=search] { -webkit-appearance: none; appearance: none; box-sizing: bor
 }
 :where(.slim) {
   .tr, .score { flex-direction: column; align-items: flex-end; height: auto; } .tr { flex-direction: column-reverse; } .menu, .score .strip, .pot { height: 2.6rem; } .rate { position: static; }
-  .tl { flex-direction: column; gap: 0; } .task { margin-top: 3rem; } .plate, #notes { top: calc(10.2rem + var(--top)); } .fingers .low { top: calc(17.5rem + var(--top)); }
+  .tl { flex-direction: column; gap: 0; } .task { margin-top: 3rem; } .plate, #notes { top: calc(10.2rem + var(--top)); } .fingers .low { top: calc(17.5rem + var(--top)); } #ui:not(.fingers) .combo { bottom: calc(12.6rem + var(--bottom)); }        /* a spoken line can have seven rows here */
 }
 :where(.flat) {
   .tl { left: calc(.8rem + var(--left)); top: calc(.6rem + var(--top)); gap: .7rem; } .dial { width: 6.2rem; height: 6.2rem; } .dial canvas { left: .46rem; top: .46rem; width: calc(100% - .92rem); height: calc(100% - .92rem); } .task { max-width: 14.5rem; margin-top: .3rem; padding: .35rem .75rem .45rem; } .task p { font-size: 1.05rem; line-height: 1.2; }
