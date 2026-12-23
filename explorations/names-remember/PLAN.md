@@ -4,19 +4,23 @@ Started 2026-12-22 23:40 UTC. Check-in due 2026-12-23, 5:30 (local time of the u
 
 ## Question
 
-About 2,600 townlands in the Republic of Ireland have names that begin with an
-Irish word for a ringfort or fort (lios, rath, cathair, caiseal, dun). In
-roughly 750 of them the state's monument register shows no ringfort or
-enclosure. Is the name evidence that a fort was once there, and can we still
-find it in open airborne laser scans?
+The names of 3,331 townlands in the Republic of Ireland contain an Irish word for
+a ringfort or fort (lios, rath, cathair, caiseal, dun). In 733 of them the state's
+monument register shows no ringfort or enclosure in or beside the townland. Is the
+name evidence that a fort was once there, and can we still find it in open
+airborne laser scans?
+
+A second question grew out of the first: do numbers about the land carry the
+meaning of place-name words at all? (H5, registered in amendment 2.)
 
 ## Stages
 
-- [ ] 0. Data, licences, versions, common grid. True valid scan area.
+- [x] 0. Data, licences, versions, common grid. True valid scan area: 10,605 km2.
 - [ ] 1. Names against the register
-  - [ ] learn from monument positions alone which name parts go with which monument
-  - [ ] effect of fort names against neighbouring townlands (same soil, same surveyors)
-  - [ ] retrospective test: where the old maps showed no fort, did the name predict later finds?
+  - [x] learn from monument positions alone which name parts go with which monument
+  - [x] effect of fort names against neighbouring townlands (same soil, same surveyors)
+  - [x] retrospective test: where the old maps showed no fort, did the name predict later finds? (H2, yes)
+  - [ ] matching test: can blind readers match 57 words to meanings from land statistics? (H5)
   - [ ] estimate of how many fort townlands the register misses, with its assumptions
 - [ ] 2. Ring detector trained on recorded forts, spatial cross-validation, scan of all valid LiDAR
 - [ ] 3. Blind test (design committed in PREREGISTRATION.md)

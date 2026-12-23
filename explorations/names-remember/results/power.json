@@ -1,0 +1,22 @@
+{
+ "named_km2": 123.097,
+ "control_km2": 331.8599,
+ "H3": {
+  "1.0": 0.05333333333333334,
+  "1.5": 0.3433333333333333,
+  "2.0": 0.7333333333333333,
+  "2.5": 0.95,
+  "3.0": 1.0
+ },
+ "H4": {
+  "control rate 0.02, odds ratio 1.0": 0.03333333333333333,
+  "control rate 0.02, odds ratio 2.0": 0.26666666666666666,
+  "control rate 0.02, odds ratio 3.0": 0.6333333333333333,
+  "control rate 0.04, odds ratio 1.0": 0.03333333333333333,
+  "control rate 0.04, odds ratio 2.0": 0.5233333333333333,
+  "control rate 0.04, odds ratio 3.0": 0.89,
+  "control rate 0.08, odds ratio 1.0": 0.03666666666666667,
+  "control rate 0.08, odds ratio 2.0": 0.67,
+  "control rate 0.08, odds ratio 3.0": 0.9966666666666667
+ }
+}
