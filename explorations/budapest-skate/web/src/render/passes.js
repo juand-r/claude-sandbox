@@ -1,5 +1,6 @@
 // Full-screen shaders: ambient occlusion, light, temporal upscaling, bloom, tone curve.
 import { COMMON, GBUFFER_IN, LIGHT, SHADOW } from '../core/glsl.js';
+import { REFLECT } from './reflect_glsl.js';
 
 // ---- sky colour as a function of direction (map made by atmosphere.js) ----
 export const SKY_LOOKUP = `
@@ -58,13 +59,14 @@ void main() {
 }`;
 
 // ---- light ----
-// Hooks for other modules: LAMPS (light of the street lamps), EXTRA (anything else added to the light of a point).
-export const lightFs = ({ lampsDecl = '', lamps = 'vec3(0.0)', reflectDecl = '', reflect = 'skyMap(r) ' } = {}) => `${COMMON}${GBUFFER_IN}${LIGHT}${SHADOW}
+// lamps: {glsl} with a function lampLight(world, normal), from lamps.js.  reflect: the probe and the marched reflections, from reflect.js.
+// With PROBE defined (the number of pixels of a side) the same shader lights the probe.
+export const lightFs = ({ lamps = null, reflect = null } = {}) => `${COMMON}${GBUFFER_IN}${LIGHT}${SHADOW}
 in vec2 vUv; layout(location = 0) out vec4 o;
 uniform sampler2D tAo; uniform vec4 uHalf; uniform vec4 uSunSky; uniform sampler2D tCloudShadow; uniform vec4 uCloudMap;
 ${SKY_LOOKUP}
-${lampsDecl}
-${reflectDecl}
+${lamps ? lamps.glsl : ''}
+${reflect ? REFLECT : ''}
 // A drawn figure (MODEL_TOON) brings its own tones; here it only gets the light of the place.  extra = its share of the direct light.
 #define TOON_REACH 1.3                                             // it looks for shadows this many metres towards the sun, so that it throws none on itself
 #define TOON_LEAST 0.20                                            // light it always has (sunlight is about 1.2), so that it is never lost in the dark
@@ -77,15 +79,24 @@ float aoAt(vec2 uv, float z) {                                     // half resol
 void main() {
   ivec2 px = ivec2(gl_FragCoord.xy);
   float d = texelFetch(tDepth, px, 0).r;
-  if (d == SKY_DEPTH) discard;                                     // the sky is drawn by its own pass
+#ifdef PROBE
+  vec2 uv = gl_FragCoord.xy / PROBE;
+  if (d == SKY_DEPTH) { o = vec4(skyMap(normalize(relPos(uv, d))), 1.0); return; }
+#else
   vec2 uv = gl_FragCoord.xy * uRes.zw;
+  if (d == SKY_DEPTH) discard;                                     // the sky is drawn by its own pass
+#endif
   Surface s = readSurface(px);
   vec3 glow = texelFetch(tG3, px, 0).rgb;
   if (s.model == MODEL_UNLIT) { o = vec4(glow, 1.0); return; }
   vec3 rel = relPos(uv, d), v = normalize(-rel), world = rel + uCam.xyz;
   float dist = length(rel), z = viewZ(d), noise = ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0));
   bool toon = s.model == MODEL_TOON;
+#ifdef PROBE
+  float ao = s.ao, sky = s.sky;
+#else
   float ao = toon ? s.ao : min(s.ao, aoAt(uv, z)), sky = s.sky;
+#endif
   vec3 n = s.normal, l = uSunDir.xyz, h = normalize(l + v);
   float nl = toon ? s.extra : dot(n, l), nv = max(dot(n, v), 0.02), nh = saturate(dot(n, h)), vh = saturate(dot(v, h));
   // snow and rain change the surface itself
@@ -111,12 +122,14 @@ void main() {
   vec3 multi = max(vec3(ao), ((ao * (2.0404 * s.albedo - 0.3324) + (-4.7951 * s.albedo + 0.6417)) * ao + (2.7552 * s.albedo + 0.6903)) * ao);
   c += diff * amb * multi;
   // reflections
-  vec3 r = reflect(-v, n); r = normalize(mix(r, n, a)); float so = saturate(pow(nv + ao, exp2(-16.0 * s.rough - 1.0)) - 1.0 + ao);
+  vec3 r = reflect(-v, n); if (s.model == MODEL_WATER) r.y = abs(r.y) + 0.004; r = normalize(mix(r, n, a)); float so = saturate(pow(nv + ao, exp2(-16.0 * s.rough - 1.0)) - 1.0 + ao);
   float occ = mix(1.0, so, s.rough) * mix(1.0, saturate(sky * 1.4), smoothstep(-0.2, 0.7, r.y) < 0.99 ? 0.75 : 0.4);
-  vec3 env = ${reflect};
-  c += toon ? vec3(0.0) : env * envBRDF(f0, s.rough, nv) * occ;
-  if (nl > 0.0 && !toon) c += sun * PI * min(D_GGX(a, nh) * V_SmithFast(a, nv, nl), 60.0) * F_Schlick(f0, vh) * nl;
-  c += diff * (${lamps});
+  if (!toon) {
+    vec3 env = ${reflect ? 'environment(rel, dist, n, r, s.rough, sky, s.model, noise)' : 'skyMap(r)'};
+    c += env * envBRDF(f0, s.rough, nv) * occ;
+    if (nl > 0.0) c += sun * PI * min(D_GGX(a, nh) * V_SmithFast(a, nv, nl), 60.0) * F_Schlick(f0, vh) * nl;
+  }
+  ${lamps ? 'c += diff * lampLight(world, n) * mix(1.0, ao, 0.7);' : ''}
   if (toon) { vec3 light = c / max(diff, vec3(1e-3)); float y = lum(light); c = diff * (mix(vec3(y), light, 0.5) + max(0.0, TOON_LEAST - y)); }      // and keeps more of its own colours than a real thing
   c += glow;
   o = vec4(c, 1.0);

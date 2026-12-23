@@ -54,7 +54,10 @@ def buildings():
     wrong = [x["id"] for x in b if (x["zone"] == "core") != C.core().contains(x["poly"].centroid)]
     check("zones agree with common.core()", len(wrong) < 60, f"{len(wrong)} differ")
     e = np.array([x["eave"] for x in core]); lv = np.array([x["levels"] for x in core])
-    check("eave heights", 1.5 <= e.min() and e.max() < 130, f"{e.min():.1f}..{e.max():.1f}, median {np.median(e):.1f}")
+    # only chimneys and radio masts are taller than the MOL tower (the FOTAV chimney in Obuda has 200 m)
+    tall = [x for x in core if x["eave"] > 130]
+    odd = [x["id"] for x in tall if not any(w in (x["name"] or "").lower() for w in ("kémény", "adótorony"))]
+    check("eave heights", 1.5 <= e.min() and not odd and e.max() < 205, f"{e.min():.1f}..{e.max():.1f}, median {np.median(e):.1f}; above 130 m: {[x['name'] for x in tall]}")
     check("height per storey", 2.3 < np.median(e / lv) < 4.8, f"{np.median(e / lv):.2f} m")
     d = {n: g for n, g in C.districts()}
     vii = [x for x in core if d["VII. kerület"].contains(x["poly"].centroid) and x["poly"].area > 250]

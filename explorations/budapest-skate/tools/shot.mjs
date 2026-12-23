@@ -12,7 +12,7 @@ import path from 'path';
 import { serve } from './serve.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const SLOTS = 2, LOCKS = path.join(os.tmpdir(), 'pamacs-shot-locks');
+const SLOTS = +(process.env.PAMACS_SLOTS ?? 2), LOCKS = path.join(os.tmpdir(), 'pamacs-shot-locks');
 
 export async function slot() {                                     // a counting lock made of files that hold the owner's process id
   fs.mkdirSync(LOCKS, { recursive: true });
@@ -41,7 +41,7 @@ export async function open({ size = '960x540', tier = 'high', page: file = 'inde
   const page = await browser.newPage({ viewport: { width, height } }), errors = [];
   page.setDefaultTimeout(timeout);
   page.on('console', (m) => { const t = m.text(); if (/GL Driver Message|GPU stall/.test(t)) return; if (m.type() === 'error') errors.push(t); if (!quiet) console.error(`[${m.type()}] ${t}`); });
-  page.on('pageerror', (e) => { errors.push(e.message); console.error('[page error]', e.stack ?? e.message); });
+  page.on('pageerror', (e) => { errors.push(e.message); console.error('[page error]', e.message, e.stack || '(the module graph did not load: look for a syntax error or a missing export)'); });
   const close = async () => { await browser.close(); server.close(); release(); };
   try {
     await page.goto(`http://localhost:${port}/${file}?tool=1&tier=${tier}${query ? '&' + query : ''}`);

@@ -74,11 +74,17 @@ float viewZ(float d) {                                             // depth buff
   return NEAR_PLANE / max(1.0 - d, 1e-7);
 #endif
 }
+#ifdef PROBE                                                       // the light of the probe is computed with its own camera
+uniform mat4 uProbeInv;
+#define INV_VP uProbeInv
+#else
+#define INV_VP uInvVP
+#endif
 vec3 relPos(vec2 uv, float d) {                                    // picture coordinate 0..1 and depth -> position relative to the camera
 #if REVERSED_Z
-  vec4 p = uInvVP * vec4(uv * 2.0 - 1.0, max(d, 1e-9), 1.0);
+  vec4 p = INV_VP * vec4(uv * 2.0 - 1.0, max(d, 1e-9), 1.0);
 #else
-  vec4 p = uInvVP * vec4(uv * 2.0 - 1.0, min(d, 0.9999999) * 2.0 - 1.0, 1.0);
+  vec4 p = INV_VP * vec4(uv * 2.0 - 1.0, min(d, 0.9999999) * 2.0 - 1.0, 1.0);
 #endif
   return p.xyz / p.w;
 }

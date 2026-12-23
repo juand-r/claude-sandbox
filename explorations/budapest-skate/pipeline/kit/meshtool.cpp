@@ -1,6 +1,8 @@
 // Ray tracing helper of the modelling kit.
 //
 //   meshtool bake   in.mesh out.f32 rays threads [first]  sky visibility, floodlight and lamp light for each vertex (3 floats), from vertex `first` on
+//   meshtool ortho  in.mesh out.f32 W H x0 x1 z0 z1 samples rays threads      relief seen straight from the front (along +y): for each pixel, row 0 on top,
+//                   normal x y z, distance in front of y = 0, openness (1 = as open as a free surface of this direction), share of materials 0..15
 //   meshtool render in.mesh out.ppm W H  ex ey ez  tx ty tz  fov  sunAz sunEl  night threads      quick preview
 //
 // in.mesh (little-endian): i32 nv, nt, nm, nl; f32 v[nv][3]; f32 n[nv][3]; i32 t[nt][3]; i32 mat[nt]; f32 m[nm][8]; f32 l[nl][8]
@@ -134,6 +136,23 @@ int main(int argc, char **argv) {
   if (argc >= 6 && !strcmp(argv[1], "bake")) {
     Mesh M = read(argv[2]); Bvh B(M); int rays = atoi(argv[4]), th = atoi(argv[5]), first = argc > 6 ? atoi(argv[6]) : 0, count = (int)M.v.size() - first; std::vector<float> out((size_t)count * 3);
     parallel(count, th, [&](int k) { int i = first + k; bakePoint(M, B, M.v[i], norm(M.n[i]), rays, (uint32_t)i * 2654435761u, &out[(size_t)k * 3]); });
+    FILE *f = fopen(argv[3], "wb"); if (!f || fwrite(out.data(), 4, out.size(), f) != out.size()) { fprintf(stderr, "meshtool: cannot write\n"); return 1; } fclose(f); return 0;
+  }
+  if (argc >= 13 && !strcmp(argv[1], "ortho")) {
+    Mesh M = read(argv[2]); Bvh B(M); int W = atoi(argv[4]), H = atoi(argv[5]), S = atoi(argv[10]), rays = atoi(argv[11]), th = atoi(argv[12]); float x0 = atof(argv[6]), x1 = atof(argv[7]), z0 = atof(argv[8]), z1 = atof(argv[9]); const int N = 21; std::vector<float> out((size_t)W * H * N);
+    parallel(H, th, [&](int j) {
+      for (int i = 0; i < W; i++) {
+        float *o = &out[((size_t)j * W + i) * N]; V n = {0, 0, 0};
+        for (int s = 0; s < S * S; s++) {
+          float px = x0 + (x1 - x0) * (i + (s % S + 0.5f) / S) / W, pz = z1 - (z1 - z0) * (j + (s / S + 0.5f) / S) / H; V e = {px, -20, pz}, d = {0, 1, 0}; float t = 60; int tri = -1;
+          if (!B.hit(e, d, t, tri, false)) { fprintf(stderr, "meshtool: nothing at x %.2f, z %.2f; a module needs a wall behind everything\n", px, pz); exit(1); }
+          V p = e + d * t, a = M.v[M.t[tri * 3]], b = M.v[M.t[tri * 3 + 1]], c = M.v[M.t[tri * 3 + 2]], F = cross(b - a, c - a); float A = dot(F, F), w1 = dot(cross(p - a, c - a), F) / A, w2 = dot(cross(b - a, p - a), F) / A;
+          V q = norm(M.n[M.t[tri * 3]] * (1 - w1 - w2) + M.n[M.t[tri * 3 + 1]] * w1 + M.n[M.t[tri * 3 + 2]] * w2); if (q.y > 0) q = q * -1; float L[3]; bakePoint(M, B, p, q, rays, (uint32_t)((j * W + i) * S * S + s) * 2654435761u, L);
+          float free = 0.5f * (1 + q.z) + 0.16f * (1 - q.z); n = n + q; o[3] += (20 - t); o[4] += std::min(1.f, L[0] / (free * (0.5f - 0.5f * q.y + 0.25f * (1 + q.y)))); int m = M.mat[tri]; if (m > 15) { fprintf(stderr, "meshtool: a module may have 16 materials\n"); exit(1); } o[5 + m] += 1;
+        }
+        n = norm(n); o[0] = n.x; o[1] = n.y; o[2] = n.z; for (int k = 3; k < N; k++) o[k] /= S * S;
+      }
+    });
     FILE *f = fopen(argv[3], "wb"); if (!f || fwrite(out.data(), 4, out.size(), f) != out.size()) { fprintf(stderr, "meshtool: cannot write\n"); return 1; } fclose(f); return 0;
   }
   if (argc >= 17 && !strcmp(argv[1], "render")) {
