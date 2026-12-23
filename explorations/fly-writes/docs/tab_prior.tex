@@ -23,7 +23,7 @@ FlyMind \citep{flymind} & 5 masked steps, one per block & \multicolumn{2}{L{6.7c
 nanoFLY \citep{nanofly} & 2 & \multicolumn{2}{L{6.7cm}}{bypass: readout includes the input neurons} & real 0.05 nats per token better; one run each; frozen \\
 Fly Wordbrain \citep{flywordbrain} & 1 & \multicolumn{2}{L{6.7cm}}{bypass: readout includes the input neurons} & real 0.01 nats per token better, inside the author's margin for equivalence; frozen \\
 fly-hf \citep{flyhf} & 1 & \multicolumn{2}{L{6.7cm}}{bypass: readout includes the input neurons} & real 0.43 nats better on validation, 0.25 worse on training; one run each on 1,000 stories; frozen \\
-fly-connectome-lm \citep{flyconnectomelm} & 1 & \multicolumn{2}{L{6.7cm}}{bypass: readout includes the input neurons} & real 0.09 bits per character better in the matched pair; one run each \\
+fly-connectome-lm \citep{flyconnectomelm} & 1 & \multicolumn{2}{L{6.7cm}}{bypass: readout includes the input neurons} & real 0.09 bits per character better in the matched pair; one run each; activity runs from postsynaptic to presynaptic neurons \\
 FlyGPT \citep{flygpt} & 2 & \multicolumn{2}{L{6.7cm}}{bypass for 160 of the 512 readout neurons, which are input neurons} & no detectable difference in five paired seeds \\
 \addlinespace[4pt]
 \multicolumn{5}{@{}l}{No bypass, and at most two connections to cross} \\
