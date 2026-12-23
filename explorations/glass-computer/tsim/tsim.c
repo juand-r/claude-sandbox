@@ -47,7 +47,6 @@ typedef int i32;
 #define VDD 1u
 
 enum { LOW, HIGH, UNKNOWN, NOTHING };        /* NOTHING: no path, or no change on its way */
-enum { IGNORED, WATCHED, LISTED };           /* LISTED: watched, and has changed since the last start */
 
 /* ---- process ----------------------------------------------------------- */
 
@@ -89,7 +88,6 @@ typedef struct {
   u8 wide;                                   /* more than 32 neighbours: d.mask is a place in wmask */
   u8 shown;                                  /* inside a stack: value according to the event log */
   u8 fight;                                  /* the unknown value on its way comes from a fight */
-  u8 watch;                                  /* see t_watch */
 } Net;
 
 typedef struct { u32 a, b; u16 ia, ib; u8 cls, kind, p; } Fet;   /* a transistor of a shared line */
@@ -116,7 +114,7 @@ typedef struct { u32 a, b, g[2], r[2]; u8 s, perhaps; } Edge;
 #define MAX_TYPES 512
 #define ALWAYS STAGE_INPUTS                  /* "input" of a transistor that always conducts */
 typedef struct { u32 hash, shape, n, sig[STAGE_FETS]; } Type;
-typedef struct { u32 r[4]; u8 val, drv, bad; u32 spare[2]; } Row;   /* r[k]: resistance shared with node k */
+typedef struct { u32 r[4]; u8 val, drv, bad, unused[13]; } Row;     /* r[k]: resistance shared with node k. 32 bytes, for speed */
 
 static u32 nn, nt;                           /* nets, transistors */
 static const u8 *ftype, *fstrength;
@@ -133,7 +131,7 @@ static u32 nclass;
 static u32 *chan_at, *chan;                  /* transistors with source or drain on a net */
 static u32 *gated_at, *gated;                /* transistors worked by a net */
 static u32 *root, *first, *link;             /* nets connected through transistors, open or not */
-static u32 *fan, *fan_tmp, *fan_gate, nfan;
+static u32 *fan, *fan_tmp, *fan_gate, nfan;  /* stage << STAGE_INPUTS | bit of the input */
 static Fet *fet;
 static Neighbour *adj;
 static u32 *wmask;                           /* wide nets: number connected, number of words, words */
@@ -155,7 +153,6 @@ static u32 last, last_net;                   /* time and net of the last event *
 static u32 reference;
 static u32 pin[8], want[8];                  /* clk, reset, key 0 to 5 */
 static u32 *log_buf, log_cap, log_n;
-static u32 *watch_buf, watch_n;
 
 /* What the caller can read after every call. */
 enum { LAST_HIGH, LAST_LOW, LAST_HIGH_NET, LAST_LOW_NET, EVENTS, LATE_HIGH, LATE_LOW, CYCLES,
@@ -180,13 +177,13 @@ static void report(u32 kind, u32 n) {
 
 /* ---- queue ------------------------------------------------------------- */
 
-/* A ring of buckets, 16 ps each. A net has at most one change on its way, so the
+/* A ring of buckets, 4 ps each. A net has at most one change on its way, so the
    net itself is the entry. Within a bucket the order is time, then net number:
    it must not depend on the order in which changes were found. The entries of a
    bucket form a closed ring; new ones are placed from its end, because the bits
    of a word tend to come one after the other at the same time. */
-#define BUCKET_SHIFT 4
-#define BUCKETS (1u << 14)
+#define BUCKET_SHIFT 2
+#define BUCKETS (1u << 16)
 #define MAX_DELAY ((BUCKETS - 2) << BUCKET_SHIFT)
 static u32 head[BUCKETS];
 static u64 filled[BUCKETS / 64];
@@ -224,14 +221,14 @@ static inline void unlink(u32 n) {
   if (head[b] == n) head[b] = p->next;
 }
 
-static u32 earliest(void) {                  /* there must be one */
+static inline u32 earliest(void) {           /* there must be one */
   u32 b = (now >> BUCKET_SHIFT) & (BUCKETS - 1), w = b >> 6;
   u64 m = filled[w] & (~0ull << (b & 63));
   while (!m) { w = (w + 1) & (BUCKETS / 64 - 1); m = filled[w]; }
-  return head[(w << 6) + __builtin_ctzll(m)];
+  return head[(w << 6) + (u32)__builtin_ctzll(m)];
 }
 
-static u32 to_ps(u64 rc) {
+static inline u32 to_ps(u64 rc) {
   u64 t = (rc + (1u << (PS_SHIFT - 1))) >> PS_SHIFT;
   return t < 1 ? 1 : t > 0xFFFFFFFFu ? 0xFFFFFFFFu : (u32)t;
 }
@@ -245,10 +242,10 @@ static u32 value(u32 n) {
   return (o->s.innerx >> p->st) & 1 ? UNKNOWN : (o->s.inner >> p->st) & 1;
 }
 
-static void schedule(u32 n, u32 v, u32 delay) {
+static inline void schedule(u32 n, u32 v, u32 delay) {
   if (delay > MAX_DELAY) { report(LONG_DELAYS, n); delay = MAX_DELAY; }
   net[n].pend = (u8)v;
-  cause[n] = event;
+  if (log_buf) cause[n] = event;
   enqueue(n, now + delay);
 }
 
@@ -461,29 +458,18 @@ static void show_inner(u32 o, const Row *r, u32 move, u32 out_moves) {
 }
 
 static inline void eval_stage(u32 o, Net *p) {
-  if (p->st >= ROWS) { stage_from_zero(o); return; }
-  const Row *r = &row[p->s.row + p->st];
-  if (r->bad) { stage_from_zero(o); return; }
-  u32 v = r->val & 1, move = ((p->s.inner ^ r->val) | p->s.innerx) & r->drv, out_moves = v != p->val;
-  if (!out_moves) {
-    if (p->pend != NOTHING) drop(o);
-  } else {
+  const Row *r = &row[p->s.row + (p->st & (ROWS - 1))];
+  if ((p->st >= ROWS) | r->bad | p->s.innerx) { stage_from_zero(o); return; }
+  u32 v = r->val & 1, move = (p->s.inner ^ r->val) & r->drv, out_moves = v != p->val;
+  if (out_moves) {
     u64 rc = (u64)r->r[0] * p->s.cap[0];
-    if (move & 2) rc += (u64)r->r[1] * p->s.cap[1];
-    if (move & 4) rc += (u64)r->r[2] * p->s.cap[2];
-    if (move & 8) rc += (u64)r->r[3] * p->s.cap[3];
-    u32 delay = to_ps(rc);
-    if (p->pend == NOTHING) schedule(o, v, delay);
-    else change(o, v, delay);
-  }
-  if (move) {
-    p->s.inner = (u8)((p->s.inner & ~move) | (r->val & move));
-    if (p->s.innerx) {
-      nunknown -= (u32)__builtin_popcount(p->s.innerx & r->drv);
-      p->s.innerx = (u8)(p->s.innerx & ~r->drv);
-    }
-    if (log_buf) show_inner(o, r, move, out_moves);
-  }
+    /* no ifs here: the processor could not guess them */
+    for (u32 k = 1; k < 4; k++) rc += (u64)(r->r[k] & (0u - ((move >> k) & 1))) * p->s.cap[k];
+    if (p->pend == NOTHING) schedule(o, v, to_ps(rc));
+    else change(o, v, to_ps(rc));
+  } else if (p->pend != NOTHING) drop(o);
+  p->s.inner ^= (u8)move;
+  if (log_buf && move) show_inner(o, r, move, out_moves);
 }
 
 /* ---- shared lines: by masks --------------------------------------------- */
@@ -561,48 +547,62 @@ static void next_round(void) {
   round_no = 1;
 }
 
-/* All transistors worked by a net switch at once; only then are the lines worked out. */
-static void switch_lines(const Net *p, u32 old, u32 v) {
+/* Most of the work in the memories is one more or one less pull-down on a row line
+   that is low anyway. Nothing needs to be worked out then. */
+static inline int stays_low(const Net *p) {
+  return p->val == LOW && p->pend == NOTHING && !connected(p) && level(p->d.c[0]) > level(p->d.c[1]);
+}
+
+/* A net has changed from one known value to another. All transistors it works
+   switch at once; only then are the lines worked out. */
+static void switch_lines(const Net *p, u32 v) {
+  u32 n = 0, all = nmaybe | reference;
+  for (const Fet *t = fet + p->dfan, *end = t + p->ndfan; t < end; t++) {
+    toggle(t, v ^ t->p);
+    if (t->kind == BETWEEN) { todo[n++] = t->a; todo[n++] = t->b; }
+    else if (all || !stays_low(&net[t->a])) todo[n++] = t->a;
+  }
+  for (u32 i = 0; i < n; i++) eval_line(todo[i]);
+}
+
+static void switch_stages(const Net *p) {
+  for (const u32 *f = fan + p->fan, *end = f + p->nfan; f < end; f++) {
+    u32 o = *f >> STAGE_INPUTS;
+    net[o].st ^= *f & (ROWS - 1);
+    eval_stage(o, &net[o]);
+  }
+}
+
+/* The same if the net is or was unknown. */
+static void switch_unknown(const Net *p, u32 old, u32 v) {
   u32 n = 0;
+  for (const u32 *f = fan + p->fan, *end = f + p->nfan; f < end; f++) {
+    u32 o = *f >> STAGE_INPUTS, bit = *f & (ROWS - 1);
+    net[o].st = (u8)((net[o].st & ~bit) + (v == HIGH ? bit : 0) + (v == UNKNOWN ? ROWS : 0) - (old == UNKNOWN ? ROWS : 0));
+    eval_stage(o, &net[o]);
+  }
   for (const Fet *t = fet + p->dfan, *end = t + p->ndfan; t < end; t++) {
     u32 was = old < UNKNOWN && (old ^ t->p), is = v < UNKNOWN && (v ^ t->p);
     if (was != is) toggle(t, is);
     nmaybe += (v == UNKNOWN) - (old == UNKNOWN);
-    const Net *a = &net[t->a];
-    /* Most of the work in the memories: one more or one less pull-down on a row line that is low anyway. */
-    if (t->kind != BETWEEN && a->val == LOW && a->pend == NOTHING && !(nmaybe | reference) && !connected(a)
-        && level(a->d.c[0]) > level(a->d.c[1])) continue;
     todo[n++] = t->a;
     if (t->kind == BETWEEN) todo[n++] = t->b;
   }
   for (u32 i = 0; i < n; i++) eval_line(todo[i]);
 }
 
-static void fire(u32 n, u32 v) {
-  Net *p = &net[n];
+static inline void fire(u32 n, Net *p, u32 v) {
   u32 old = p->val;
   p->val = flat[n] = (u8)v;
-  if ((old | v) & UNKNOWN) {
+  next_round();
+  if ((old | v) < UNKNOWN) {
+    switch_stages(p);
+    if (p->ndfan) switch_lines(p, v);
+  } else {
     nunknown += (v == UNKNOWN) - (old == UNKNOWN);
     if (v == UNKNOWN && p->kind != INPUT && p->fight) report(FIGHTS, n);
+    switch_unknown(p, old, v);
   }
-  if (p->watch == WATCHED) { p->watch = LISTED; watch_buf[watch_n++] = n; }
-  next_round();
-  const u32 *f = fan + p->fan, *end = f + p->nfan;
-  if ((old | v) < UNKNOWN)
-    for (; f < end; f++) {
-      Net *q = &net[*f >> 3];
-      q->st ^= (u8)(1u << (*f & 7));
-      eval_stage(*f >> 3, q);
-    }
-  else
-    for (; f < end; f++) {
-      Net *q = &net[*f >> 3];
-      u32 bit = 1u << (*f & 7);
-      q->st = (u8)((q->st & ~bit) + (v == HIGH ? bit : 0) + (v == UNKNOWN ? ROWS : 0) - (old == UNKNOWN ? ROWS : 0));
-      eval_stage(*f >> 3, q);
-    }
-  if (p->ndfan) switch_lines(p, old, v);
 }
 
 static void note(u32 n, u32 v) {             /* writes the event into the log */
@@ -622,24 +622,22 @@ static void run(u32 end) {
     u32 n = earliest();
     Net *p = &net[n];
     if ((i32)(p->time - end) >= 0) break;
-    if (++count > RUNAWAY) { report(UNSTABLE, n); return; }
+    if (count == RUNAWAY) { report(UNSTABLE, n); break; }
     u32 v = p->pend;
     now = p->time;
     drop(n);
     if (log_buf) { event = log_n; note(n, v); }
     if (p->kind >= INNER) { p->shown = (u8)v; continue; }
-    if (!log_buf) event++;
-    info[EVENTS]++;
+    count++;
     last = now; last_net = n;
-    fire(n, v);
+    fire(n, p, v);
   }
+  info[EVENTS] += count;
 }
 
-/* Time, log and watch list start here. */
-static void start(void) {
+static void start(void) {                    /* time and event log start here */
   cycle_start = last = now;
   last_net = log_n = event = info[EVENTS] = 0;
-  while (watch_n) net[watch_buf[--watch_n]].watch = WATCHED;
 }
 
 static void set_input(u32 n, u32 v, u32 delay) {
@@ -663,7 +661,7 @@ static void *take(u64 bytes) {
 
 static int open_file(const u8 *file) {
   const u32 *h = (const u32 *)file;
-  if (h[0] != 0x54454E31 || h[1] != 1 || h[2] < 2) return BAD_FORMAT;
+  if (h[0] != 0x54454E31 || h[1] != 1 || h[2] < 2 || h[2] >> (32 - STAGE_INPUTS)) return BAD_FORMAT;
   nn = h[2]; nt = h[3];
   ftype = file + 16; fstrength = ftype + nt;
   const u8 *at = file + ((16 + 2ull * nt + 3) & ~3ull);
@@ -700,7 +698,6 @@ static void lay_out(void) {
   row_inner = take(sizeof *row_inner * MAX_TYPES * ROWS);
   node = take(sizeof(Node) * (u64)(nn > 4 ? nn : 4)); edge = take(sizeof(Edge) * (u64)(between + STAGE_FETS));
   todo = take(4ull * (nn + 2ull * 0xFFFF));   /* a net works at most 0xFFFF line transistors */
-  watch_buf = take(4ull * nn);
 }
 
 static u32 find(u32 x) {
@@ -818,7 +815,7 @@ static int make_stage(u32 out, const u32 *inner, u32 nin) {
     q->kind = INNER; q->s.row = out; q->st = (u8)k;
     inner_id[ninner++] = member[k];
   }
-  for (u32 k = 0; k < ni; k++) { fan_gate[nfan] = in[k]; fan_tmp[nfan++] = out << 3 | k; }
+  for (u32 k = 0; k < ni; k++) { fan_gate[nfan] = in[k]; fan_tmp[nfan++] = out << STAGE_INPUTS | 1u << k; }
   return 1;
 }
 
@@ -991,7 +988,7 @@ static void rebuild(void) {
     const Net *p = &net[g];
     u32 v = flat[g];
     for (u32 k = p->fan; k < p->fan + p->nfan; k++)
-      net[fan[k] >> 3].st += (u8)(v == HIGH ? 1u << (fan[k] & 7) : v == UNKNOWN ? ROWS : 0);
+      net[fan[k] >> STAGE_INPUTS].st += (u8)(v == HIGH ? fan[k] & (ROWS - 1) : v == UNKNOWN ? ROWS : 0);
     for (u32 k = p->dfan; k < p->dfan + p->ndfan; k++) {
       if (v == UNKNOWN) nmaybe++;
       else if (v ^ fet[k].p) toggle(&fet[k], 1);
@@ -1019,7 +1016,7 @@ API u32 t_load(const u8 *file, u8 *memory, u32 size) {
   lay_out();
   for (u32 i = 0; i < INFO_WORDS; i++) info[i] = 0;
   for (u32 i = 0; i < 8; i++) pin[i] = want[i] = 0;
-  log_buf = 0; watch_n = 0; reference = 0; round_no = 0;
+  log_buf = 0; reference = 0; round_no = 0;
   for (u32 b = 0; b < BUCKETS; b++) head[b] = 0;
   for (u32 w = 0; w < BUCKETS / 64; w++) filled[w] = 0;
   npend = now = 0;
@@ -1128,15 +1125,9 @@ API const u32 *t_info(void) { return info; }
    caused it (~0 for the clock and the pads). A null buffer switches it off. */
 API void t_log(u32 *buffer, u32 entries) {
   log_buf = entries ? buffer : 0; log_cap = entries; log_n = 0; info[LOG_LOST] = 0;
-  for (u32 n = 0; n < nn; n++) net[n].shown = (u8)value(n);
+  for (u32 n = 0; n < nn; n++) { net[n].shown = (u8)value(n); cause[n] = NO_CAUSE; }
 }
 API u32 t_log_count(void) { return log_n; }
-
-/* Marks nets whose changes the caller wants to hear about, and lists those that
-   changed in the last cycle or since the last t_settle, each once. */
-API void t_watch(u32 n) { if (n < nn && !net[n].watch) net[n].watch = WATCHED; }
-API const u32 *t_watched(void) { return watch_buf; }
-API u32 t_watched_count(void) { return watch_n; }
 
 /* For the tests: work everything out from zero instead of using tables and masks. */
 API void t_reference(u32 on) {

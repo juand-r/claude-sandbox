@@ -62,7 +62,7 @@ BANK_GAP = 8 * PITCH         # holds a strap pair and a few free tracks for wire
 RING_W = 40                  # width of each of the two supply rings
 RING_GAP = 2 * PITCH         # between the rings, and between ring and neighbours
 CHANNEL = 12 * PITCH         # free height above and below the ROM rows for wires
-WIRES_BELOW = 0.75           # tracks of height per pin at the lower edge of a macro (two layers share them)
+WIRES_BELOW = 0.75           # tracks of height per pin that leaves a macro downwards (two layers share them)
 RAM_CHANNEL = 32 * PITCH     # free width between RAM and the right side
 RIGHT_CHANNEL = 10 * PITCH   # free width between the right side and the ring
 PAD, PAD_GAP = 400, 80       # bond pads: 60 micrometres square
@@ -153,8 +153,9 @@ def make_blocks(netlist, abstract):
 
 
 def room_below(macro):
-    """Free height needed under a macro for wires to pins that it offers only at its lower edge."""
-    n = sum(all(y < 2 * PITCH for _, _, y in points) for p, points in macro["pins"].items() if p not in ("vdd", "gnd"))
+    """Free height needed under a macro for the wires of pins that can only leave it downwards."""
+    down = lambda layer, y: layer in ("m2", "m4") and 2 * y < macro["h"]
+    n = sum(all(down(layer, y) for layer, _, y in points) for p, points in macro["pins"].items() if p not in ("vdd", "gnd"))
     return up(n * PITCH * WIRES_BELOW) + 2 * PITCH if n else 0
 
 

@@ -30,6 +30,7 @@ changed go to `docs/NOTES.md`.
   - [ ] Why engine and its checks; camera tour of an answer
   - [ ] The screen by cause: every pixel coloured by the responsible key press
   - [ ] Two worlds on one chip: with and without one key press
+  - [ ] Lesion experiment for the report (`docs/NOTES.md`, 02:45)
   - [ ] Editing the program in the page
 - [ ] Wave 3
   - [ ] Guided dive, sound, phone layout, polish

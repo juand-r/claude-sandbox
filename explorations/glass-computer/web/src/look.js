@@ -39,14 +39,19 @@ export const LAYERS = {
   cont: layer("#0b0a0c", "#fff3df", [[1.2, 0], [2.4, 1]]),
   m1: layer("#36455f", "#b4cdfa", [[0.2, 0], [0.4, 1], [10, 1], [28, 0.62]], { raise: 1, metal: true }),
   v1: layer("#0d1016", "#e8f0ff", [[1.2, 0], [2.4, 1], [10, 0.9], [28, 0.25]]),
-  m2: layer("#6a3f2c", "#ffc394", [[4, 1], [12, 0.6], [30, 0.35]], { soft: [[8, 0], [40, 2]], glass: [[4, 0], [11, 1]], raise: 1.4, metal: true }),
+  m2: layer("#6a3f2c", "#ffc394", [[3.6, 1], [9, 0.62], [30, 0.35]], { soft: [[8, 0], [40, 2]], glass: [[3.6, 0], [8, 1]], raise: 1.4, metal: true }),
   v2: layer("#1a0f0a", "#fff0e0", [[1.2, 0], [2.4, 1], [5, 0.8], [12, 0.1]]),
-  m3: layer("#5e5636", "#f3e2a4", [[2, 1], [6, 0.45], [20, 0.25]], { soft: [[4, 0], [25, 3]], glass: [[2, 0], [5, 1]], raise: 1.8, metal: true }),
+  m3: layer("#5f4a30", "#ffdd9c", [[0.09, 0.6], [0.4, 1], [2, 1], [6, 0.45], [20, 0.25]], { soft: [[4, 0], [25, 3]], glass: [[2, 0], [5, 1]], raise: 1.8, metal: true }),
   v3: layer("#15130a", "#fffbe6", [[1.2, 0], [2.4, 0.8], [6, 0]]),
-  m4: layer("#4b4560", "#d9cdf5", [[1.5, 1], [5, 0.32], [20, 0.14]], { soft: [[3, 0], [20, 5]], glass: [[1.5, 0], [4, 1]], raise: 2.2, metal: true }),
+  m4: layer("#474360", "#d6ccf7", [[0.09, 0.6], [0.4, 1], [1.5, 1], [5, 0.32], [20, 0.14]], { soft: [[3, 0], [20, 5]], glass: [[1.5, 0], [4, 1]], raise: 2.2, metal: true }),
   v4: layer("#100e16", "#f6f0ff", [[1.2, 0], [2.4, 0.7], [5, 0]]),
   m5: layer("#7d6c52", "#ffe6bd", [[1.5, 1], [5, 0.3], [20, 0.12]], { soft: [[3, 0], [20, 7]], glass: [[1.5, 0], [4, 1]], raise: 2.8, metal: true }),
 };
+
+// How much brighter a wire is that stays high. Seen from further away the steady ones
+// step back, so that the screen and what changes are the brightest things.
+export const steady = curve([[0.08, 0.2], [0.3, 0.3], [2, 0.5], [6, 1]]);
+export const glint = curve([[0.08, 0.16], [0.5, 0.4], [3, 0.9]]);
 
 // Iridescence: how strongly each kind of block splits light, and its phase.
 export const FILM = { logic: [0.42, 0.93], ram_cell: [0.62, 0.02], ram_dec: [0.5, 0.5], ram_driver: [0.5, 0.55], ram_column: [0.5, 0.2], rom_cell: [0.66, 0.66], rom_dec: [0.6, 0.1], rom_foot: [0.5, 0.4], rom_head: [0.5, 0.4] };
@@ -57,6 +62,10 @@ export const CAVITY = linear("#060608");            // the dark around the die
 
 // The two stripes of a pixel. Together they give a warm white.
 export const TEAL = [0.015, 0.53, 0.59], AMBER = [1.0, 0.45, 0.12];
+/** How long the picture is exposed: from far for the screen, near by for the metals. */
+export const exposure = curve([[0.1, 1.75], [0.45, 1.2], [2.5, 1.25], [10, 1.6]]);
+
+export const PAD = linear("#a39a8c"), PAD_LIT = linear("#ffce93");
 export const PLATE = linear("#201d24");             // a stripe that is off
 
 // Opacity of the stripes: solid seen whole, then more and more like glass.

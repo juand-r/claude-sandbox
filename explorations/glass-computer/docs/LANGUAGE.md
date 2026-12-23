@@ -4,6 +4,9 @@ Programs for the Glass computer are written in Pane. The source text is printed 
 the chip, next to the instructions it turns into. So the language is small, and it
 is made to be read by people who do not program. It looks like Python, but every
 value is a whole number. A program is a text file whose name ends in `.pane`.
+`lang/examples/` has some. This compiles one of them to `build/ball.json` and prints the
+instructions next to the lines they come from: `node lang/cli.mjs lang/examples/ball.pane
+--list`.
 
     # A teal line moves up and down the screen.
     const ROW = 16                # one row of the screen is 16 numbers
@@ -97,7 +100,7 @@ at a time; they cannot be copied, compared or passed to a function as a whole.
 
     x = 5                 # give a variable a value
     x += 2                # the same as x = x + 2, and -= is the same for minus
-    board[i] = x          # store into an array, += and -= work here too
+    board[3] = x          # store into an array, += and -= work here too
     draw(x, y)            # call a function, a value it gives back is dropped
 
     if x < 0:             # runs one of the blocks; elif and else can be left out
@@ -147,6 +150,8 @@ at a time; they cannot be copied, compared or passed to a function as a whole.
 - Operands are worked out from left to right, each one completely before the next, and
   so are the arguments of a call. `a and b` works out b only if a is true, `a or b` only
   if a is false.
+- Work that cannot change anything may be left out: `x * 0` does not read x. Calls and
+  array elements are always worked out.
 
 ## 7. Built in
 
@@ -174,13 +179,17 @@ division by the constant 0, a shift by a constant outside 0 to 31. An index that
 wrong only when the program runs is not noticed: the program reads or changes some other
 memory, or the machine stops with a fault. In checked mode, meant for testing, the
 program tests every index first. If one is wrong, or if functions that call themselves
-use up the stack, the machine stops at an `ebreak` instruction, and the program counter
-tells the line.
+use up the stack, the machine stops at an `ebreak` instruction instead of using the wrong
+memory, and `debug.line[pc / 4]` is the line. The option is `--checked`, or
+`compile(source, { checked: true })`.
 
 ## 9. What the compiler records
 
 This part is for people who work on the page. `docs/ARCHITECTURE.md`, section 7.1, has
-the format.
+the format. The tests compare most of this with what the machine does while random
+programs run.
+
+**Statements**
 
 - Every instruction belongs to one line and, except in the runtime and at the start and
   end of a function, to one statement. A statement that can run has at least one
@@ -190,15 +199,54 @@ the format.
   return values, never through a register that has no name in the source.
 - `parent` of a statement is the `if`, `elif`, `else`, `while` or `for` whose block it
   stands in. `parent` of an `elif` or `else` is the `if` or `elif` before it, because
-  that one's test decides whether it is reached.
-- `target` is the variable or array a statement writes; for `for` it is the loop variable.
-- Roles: `value` works out or stores a value, `address` finds the place of an array
-  element, `test` works out or uses a condition, `loop` starts, counts and ends a `for`
-  loop, `jump` goes somewhere else in the same function or returns, `call` hands over
-  arguments and calls, `frame` makes room on the stack, saves and restores registers.
+  that one's test decides whether it is reached. An `else` has no test of its own.
+- `target` is the variable or array that a statement writes, or `TONE`; for `for` it is
+  the loop variable.
+
+**Roles**
+
+| role | what the instruction does |
+|---|---|
+| `value` | works out a value or stores it |
+| `address` | finds the place of an array element |
+| `test` | works out a condition or branches on it |
+| `loop` | starts, counts or ends a `for` loop |
+| `jump` | goes somewhere else in the same function, or returns |
+| `call` | puts an argument into its register, calls, sleeps or halts |
+| `frame` | makes room on the stack, saves and restores registers |
+
+- The test of an `if`, `elif` or `while` is one piece: all instructions of that statement
+  whose role is not `jump`. Its block begins directly behind it. Every branch that leaves
+  the test goes to the block or to one other place, where the program goes on if the
+  condition is false. (Only a block without instructions is an exception.)
+- An `elif` or `else` can begin with a `j` of role `jump`. That is the way around it for
+  the block above. The `j` of role `jump` at the end of a `while` leads back to the test.
+- The start of a `for` puts a into the loop variable, works out b and has a `bge` to the
+  end of the loop. If it is certain that the block runs, there is no `bge`. The end of
+  each round is `addi` and `blt`.
+
+**Names and places**
+
 - `locals` says where a local variable is: in register `reg` or at address sp + `stack`.
   An entry holds whenever an instruction with an index from `from` up to but not including
-  `to` is about to run. Outside its ranges the variable has no value or its place is used
+  `to` is about to run. Outside its ranges the variable has no value, or its place is used
   for something else.
-- `line` is 0 and `stmt` is -1 in the runtime: `_start`, which clears the memory and calls
-  `main`, `_multiply` and `_divide`.
+- `globals` begins with `screen`, which has line 0. `array` tells whether a name needs an
+  index, because an array can have a single element.
+- `memory.variables` is the number of bytes that the global variables take.
+  `memory.stack` is the most that the stack can take, or null if functions call themselves.
+- In `asm`, a branch or `j` shows the address it leads to, and a call shows the name of the
+  function.
+- `_start` clears the memory, gives variables their start values and calls `main`.
+  `_multiply` and `_divide` are there only if they are needed. In these three `line` is 0
+  and `stmt` is -1, except for the start values, which are statements of the kind `init`.
+
+**Registers**
+
+- gp always holds 0x21200, where the variables begin, and tp 0x20000, where the screen
+  begins. sp starts at 0x21800, the end of the memory.
+- Arguments arrive in a0 to a5, and a value is given back in a0. ra has the address to
+  return to. A function leaves s0, s1 and sp as they were, except that `main` may change s0
+  and s1. All other registers may be different after a call.
+- `_multiply` and `_divide` take a0 and a1 and return through t0. `_divide` gives back the
+  quotient in a0 and the remainder in a1.

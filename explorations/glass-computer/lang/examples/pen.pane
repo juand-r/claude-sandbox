@@ -1,0 +1,41 @@
+# Draw with the keys. Left, right, down and turn (up) move the pen, drop changes the
+# colour, start wipes the screen.
+
+const LEFT = 1                # what each key adds to KEYS
+const RIGHT = 2
+const DOWN = 4
+const UP = 8
+const DROP = 16
+const START = 32
+
+var before                    # the keys that were down one tick ago
+
+fun plot(x, y, colour):       # gives one pixel a colour
+    place = y * 16 + (x >> 3)
+    shift = (x & 7) * 2
+    screen[place] = screen[place] & ~(3 << shift) | colour << shift
+
+fun pressed(key):             # was this key pressed just now?
+    return KEYS & key and not before & key
+
+fun main():
+    x = 64
+    y = 72
+    colour = 1                # 1 teal, 2 amber, 3 white
+    while 1:
+        if pressed(DROP):
+            colour = colour % 3 + 1
+        if pressed(START):
+            for i in 0..2304:
+                screen[i] = 0
+        before = KEYS
+        if KEYS & LEFT and x > 0:
+            x -= 1
+        if KEYS & RIGHT and x < 127:
+            x += 1
+        if KEYS & UP and y > 0:
+            y -= 1
+        if KEYS & DOWN and y < 143:
+            y += 1
+        plot(x, y, colour)
+        sleep()

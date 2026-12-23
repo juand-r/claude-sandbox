@@ -93,10 +93,10 @@ export class Words {
     if (m.asleep && !["timer", "tone", "keys"].includes(id)) return id === "decode" ? "asleep until the next tick" : "";
     switch (id) {
       case "pc": return `instruction ${pc}`;
-      case "pcinc": return `next in line: ${pc + 1}`;
+      case "pcinc": return `instruction ${pc + 1}`;
       case "target": return d.kind === "branch" || d.kind === "jal" ? `${pc} ${d.imm < 0 ? MINUS : "+"} ${Math.abs(d.imm) / 4} = ${w("target") >>> 2}` : "not needed now";
       case "imm": return ["op", "system", "illegal", "fence"].includes(d.kind) ? "no number in this one" : number(w("imm"));
-      case "regs": return d.kind === "lui" || d.kind === "jal" || d.kind === "auipc" ? `writes ${reg(d.rd)}` : `${reg(d.rs1)} = ${number(w("rs1"))}${["op", "branch", "store"].includes(d.kind) ? `, ${reg(d.rs2)} = ${number(w("rs2"))}` : ""}`;
+      case "regs": return d.kind === "lui" || d.kind === "jal" || d.kind === "auipc" ? `writes ${reg(d.rd)}` : [d.rs1, ["op", "branch", "store"].includes(d.kind) && d.rs2].filter(Boolean).map((n, i) => `${reg(n)} = ${number(w(n === d.rs1 && !i ? "rs1" : "rs2"))}`).join(", ") || "none is read";
       case "opsel": return number(w("opb"));
       case "adder": {
         const subtract = (d.kind === "op" && (d.alt && d.f3 === 0 || d.f3 === 2 || d.f3 === 3)) || d.kind === "branch" || (d.kind === "opimm" && (d.f3 === 2 || d.f3 === 3));
@@ -111,8 +111,8 @@ export class Words {
       case "decode": return this.places.program.asm[pc] ?? hex(w("ir"), 8);
       case "memctl": return d.kind === "load" ? `reads ${this.address(w("sum"))}` : d.kind === "store" ? `writes ${this.address(w("sum"))}` : "no memory needed";
       case "timer": return `cycle ${count(w("time"))}`;
-      case "tone": { const p = m.engine.state[2]; return p ? `${round(1048576 / 2 / (p + 1), 3)} Hz` : "silent"; }
-      case "keys": { const k = m.engine.state[6], on = KEY_NAMES.filter((_, i) => (k >> i) & 1); return on.length ? `${on.join(", ")} pressed` : "no key pressed"; }
+      case "tone": { const p = m.engine.state.tone; return p ? `${round(1048576 / 2 / (p + 1), 3)} Hz` : "silent"; }
+      case "keys": { const k = m.engine.state.keys, on = KEY_NAMES.filter((_, i) => (k >> i) & 1); return on.length ? `${on.join(", ")} pressed` : "no key pressed"; }
       case "romsel": return `bank ${pc >> 8}, row ${pc & 255}`;
       case "tabsel": return d.kind === "load" && w("sum") >>> 16 === 1 ? `reads ${this.address(w("sum"))}` : "no table needed";
       default: return "";

@@ -14,10 +14,10 @@ Changes that would make a loop of gates are not tried.
             the right engine G net by net (check_scalar.py).
 
 Prints the detection rate and every change that was not noticed. Such a change is
-either harmless, because the circuit cannot show the difference, or a hole in the
-tests; hw/README.md says which.
+either harmless, because the changed circuit does the same in every state that can
+occur, or a hole in the tests. prove.py finds out which. Ends with an error if there
+is a hole.
 """
-import copy
 import json
 import os
 import random
@@ -26,16 +26,15 @@ import sys
 import tempfile
 import time
 
-import numpy as np
-
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "..", "hw")]
 import gates  # noqa: E402
 from cells import CELLS  # noqa: E402
-from check_scalar import Mismatch, run_case  # noqa: E402
+from check_scalar import Mismatch, nothing_seen, run_case  # noqa: E402
 from native import Gates  # noqa: E402
 from netlist import load, order  # noqa: E402
 from programs import cases  # noqa: E402
+from prove import difference  # noqa: E402
 from scalar import Scalar  # noqa: E402
 
 # Gates with the same pins, so that one can stand in the place of another.
@@ -58,23 +57,27 @@ def ranks(d):
     return rank
 
 
+def replaced(d, what, k, entry):
+    """A copy of the netlist in which one cell or memory block is another."""
+    return {**d, what: [entry if i == k else old for i, old in enumerate(d[what])]}
+
+
 def mutate(d, rng, rank):
     """A changed copy of the netlist, and what was changed."""
-    d = copy.deepcopy(d)
     names = d["nets"]
     while True:
         k = rng.randrange(len(d["cells"]) + 24 * len(d["macros"]))      # a block counts as 24 cells
         if k >= len(d["cells"]):
             m = rng.choice(d["macros"])
+            place = d["macros"].index(m)
             pin = rng.choice([p for p in m["pins"] if not p.startswith(OUTPUT_PINS)])
             old, limit = m["pins"][pin], min(rank[n] for p, n in m["pins"].items() if p.startswith(OUTPUT_PINS))
             new = other_net(d, rng, rank, old, limit)
             if new is None:
                 continue
-            m["pins"][pin] = new
-            return d, f"{m['name']} pin {pin}: {names[old]} -> {names[new]}"
-        name, type_, nets, _, _ = d["cells"][k]
-        cell = CELLS[type_]
+            return replaced(d, "macros", place, {**m, "pins": {**m["pins"], pin: new}}), f"{m['name']} pin {pin}: {names[old]} -> {names[new]}"
+        name, type_, nets, *where = d["cells"][k]
+        cell, nets = CELLS[type_], list(nets)
         if not cell.inputs:
             continue
         how = rng.choice(["type", "wire", "wire"])
@@ -82,14 +85,13 @@ def mutate(d, rng, rank):
             family = next((f for f in FAMILIES if type_.replace("INV4", "INV") in f), None)
             if family:
                 new = rng.choice(sorted(family - {type_, type_.replace("INV4", "INV")}))
-                d["cells"][k][1] = new
-                return d, f"{name}: {type_} -> {new}"
+                return replaced(d, "cells", k, [name, new, nets, *where]), f"{name}: {type_} -> {new}"
             if type_ not in SWAPS:
                 continue
             a, b = rng.choice(SWAPS[type_])
             i, j = cell.pins.index(a), cell.pins.index(b)
             nets[i], nets[j] = nets[j], nets[i]
-            return d, f"{name} ({type_}): {a} and {b} exchanged"
+            return replaced(d, "cells", k, [name, type_, nets, *where]), f"{name} ({type_}): {a} and {b} exchanged"
         i = rng.randrange(len(cell.inputs))
         # The input of a flip-flop can come from anywhere, all others from earlier nets.
         limit = len(rank) + 1e9 if cell.seq == "dff" else min(rank.get(n, 0) for n in nets[len(cell.inputs):])
@@ -97,7 +99,7 @@ def mutate(d, rng, rank):
         if new is None:
             continue
         old, nets[i] = nets[i], new
-        return d, f"{name} ({type_}) pin {cell.pins[i]}: {names[old]} -> {names[new]}"
+        return replaced(d, "cells", k, [name, type_, nets, *where]), f"{name} ({type_}) pin {cell.pins[i]}: {names[old]} -> {names[new]}"
 
 
 def other_net(d, rng, rank, old, limit):
@@ -111,7 +113,8 @@ def other_net(d, rng, rank, old, limit):
 
 
 def by_state(d, rng, count, seed):
-    """Every mutant becomes a WASM engine; mutants.mjs runs them all."""
+    """Every mutant becomes a WASM engine; mutants.mjs runs them all. Returns a list
+    of (changed netlist, what was changed, how it was noticed or None)."""
     rank, changes, refused = ranks(d), [], []
     with tempfile.TemporaryDirectory() as folder:
         for k in range(count + 1):
@@ -120,20 +123,20 @@ def by_state(d, rng, count, seed):
             try:
                 text = gates.source(m)
             except ValueError as e:    # the generator checks clocks and loops itself
-                refused.append((what, str(e)))
+                refused.append((m, what, f"generator: {e}"))
                 continue
             os.mkdir(os.path.join(folder, str(k)))
             c_file = os.path.join(folder, str(k), "gates.c")
             with open(c_file, "w") as f:
                 f.write(text)
             gates.compile_c(c_file, os.path.join(folder, str(k)), "gates", native=False, optimise="-O1")
-            changes.append((k, what))
-        out = subprocess.run(["node", os.path.join(HERE, "mutants.mjs"), folder, str(seed), *[str(k) for k, _ in changes]],
+            changes.append((k, m, what))
+        out = subprocess.run(["node", os.path.join(HERE, "mutants.mjs"), folder, str(seed), *[str(k) for k, _, _ in changes]],
                              check=True, capture_output=True, text=True).stdout
     results = {int(k): v for k, v in json.loads(out).items()}
     if results[0] is not None:
         raise RuntimeError("the circuit without a change fails: " + results[0])
-    return [(what, "generator: " + e) for what, e in refused] + [(what, results[k]) for k, what in changes[1:]]
+    return refused + [(m, what, results[k]) for k, m, what in changes[1:]]
 
 
 def by_nets(d, rng, count, seed):
@@ -141,29 +144,30 @@ def by_nets(d, rng, count, seed):
     todo = sorted(cases(seed, 40, 2, 400), key=lambda c: not c["name"].startswith("fuzz"))      # fuzz cases find most
     for _ in range(count):
         m, what = mutate(d, rng, rank)
-        s = Scalar(m)
-        seen = [[np.zeros(len(s.nets), bool) for _ in range(2)] for _ in range(2)]
-        found = None
+        s, found = Scalar(m), None
         for case in todo:
             try:
-                run_case(case, g, s, *seen)
+                run_case(case, g, s, *nothing_seen(s))
             except (Mismatch, RuntimeError) as e:      # RuntimeError: the evaluator's own rules
                 found = str(e)
                 break
-        results.append((what, found))
+        results.append((m, what, found))
     return results
 
 
 def main(level, seed=1, count=100):
-    start = time.time()
-    results = {"state": by_state, "nets": by_nets}[level](load(), random.Random(f"mutation {level} {seed}"), count, seed)
-    missed = [what for what, found in results if found is None]
-    print(f"{level}: {len(results)} changes, {len(results) - len(missed)} noticed ({100 * (1 - len(missed) / len(results)):.1f} %), "
-          f"{sum((f or '').startswith('generator') for _, f in results)} of them by the generator, {time.time() - start:.0f} s")
-    for what in missed:
-        print("  not noticed:", what)
+    start, d = time.time(), load()
+    results = {"state": by_state, "nets": by_nets}[level](d, random.Random(f"mutation {level} {seed}"), count, seed)
+    missed = [(what, difference(d, m, all_nets=level == "nets")) for m, what, found in results if found is None]
+    holes = [what for what, state in missed if state is not None]
+    print(f"{level}: {count} changes, {count - len(missed)} noticed ({100 * (1 - len(missed) / count):.1f} %), "
+          f"{sum((found or '').startswith('generator') for _, _, found in results)} of them by the generator; "
+          f"{len(missed) - len(holes)} proved harmless, {len(holes)} holes in the tests; {time.time() - start:.0f} s")
+    for what, state in missed:
+        print(f"  not noticed: {what}: " + ("harmless" if state is None else "A HOLE. " + state))
+    if holes:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
-    sys.setrecursionlimit(10000)
     main(sys.argv[1], *map(int, sys.argv[2:]))

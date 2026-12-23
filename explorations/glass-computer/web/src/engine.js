@@ -6,6 +6,9 @@ export const CLOCK = 1048576;            // cycles per second of the real chip
 export const TICK = 16384;               // cycles between two wake-ups
 const HALF_CYCLE = Math.round(1e12 / CLOCK / 2);   // picoseconds that the clock is high, and low
 
+// Buses that the page reads by name (section 3 of the contract).
+const NEEDED = "pc ir imm rs1 rs2 opb sum result target loaded storedata time stall taken regwrite memwrite memread".split(" ");
+
 export async function startGates({ gates, wasm, program }) {
   const { instance } = await WebAssembly.instantiate(wasm, {});
   return new GateEngine(instance.exports, gates, program);
@@ -14,7 +17,8 @@ export async function startGates({ gates, wasm, program }) {
 class GateEngine {
   constructor(exports, gates, program) {
     const e = this.exports = exports, words = (address, n) => new Uint32Array(e.memory.buffer, address, n);
-    this.busWord = gates.buses;            // name of a bus -> its place in words
+    this.busWord = Object.fromEntries(gates.buses.map((b) => [b.name, b.word]));       // place in words
+    for (const name of NEEDED) if (this.busWord[name] === undefined) throw new Error(`Engine G does not know the bus ${name}`);
     this.words = words(e.g_words(), gates.words);
     this.ram = words(e.g_ram(), 1536);
     this.regs = words(e.g_regs(), 16);

@@ -1,0 +1,43 @@
+# A ball flies across the screen and bounces off the edges.
+
+const WIDTH = 128             # pixels from left to right
+const HEIGHT = 144            # pixels from top to bottom
+const SIZE = 8                # the ball is 8 pixels wide and 8 high
+const DARK = 0
+const WHITE = 3
+const CLICK = 1200            # the sound when it hits an edge
+
+table shape bytes = 0b00111100, 0b01111110, 0b11111111, 0b11111111,      # the ball, row by row
+    0b11111111, 0b11111111, 0b01111110, 0b00111100
+
+var ball_x = 20               # where the ball is: its left edge
+var ball_y = 30               # and its top edge
+var step_x = 1                # how far it moves in every tick
+var step_y = 2
+
+fun plot(x, y, colour):       # gives one pixel a colour
+    place = y * 16 + (x >> 3)                # 16 numbers for a row, 8 pixels in a number
+    shift = (x & 7) * 2                      # 2 bits for a pixel
+    screen[place] = screen[place] & ~(3 << shift) | colour << shift
+
+fun draw(colour):             # draws the ball, or wipes it out with DARK
+    for row in 0..SIZE:
+        for column in 0..SIZE:
+            if shape[row] >> column & 1:
+                plot(ball_x + column, ball_y + row, colour)
+
+fun main():
+    draw(WHITE)
+    while 1:
+        sleep()               # wait for the next tick
+        TONE = 0
+        draw(DARK)
+        ball_x += step_x
+        ball_y += step_y
+        draw(WHITE)
+        if ball_x == 0 or ball_x == WIDTH - SIZE:
+            step_x = -step_x
+            TONE = CLICK
+        if ball_y == 0 or ball_y == HEIGHT - SIZE:
+            step_y = -step_y
+            TONE = CLICK

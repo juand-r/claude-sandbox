@@ -64,6 +64,8 @@ test("reset clears the state but not registers and RAM", () => {
   const regs = [...machine.regs], ram = crc32(machine.ram);
   assert.ok(machine.toneP === 100 && machine.time === 1001 && machine.k2 === 5 && machine.pc !== 0);
   machine.setReset(1);
+  assert.equal(machine.run(0), 0);
+  assert.equal(machine.time, 1001, "nothing happens before the clock edge");
   assert.equal(machine.run(1), 1);
   for (const field of ["pc", "time", "toneP", "toneC", "spk", "k1", "k2", "halted", "fault"]) assert.equal(machine[field], 0, field);
   assert.equal(machine.run(50), 50);
@@ -406,16 +408,18 @@ test("a key reaches the program two cycles after the pad", () => {
   assert.deepEqual(seen, [0, 0, 42, 42, 42, 1]);
 });
 
-test("a key is seen at the same time whether the run is cut into pieces or not", () => {
-  const source = "li a1, 0x40000\nli a2, 0\nloop:\nlw a0, 0(a1)\naddi a2, a2, 1\nbeq a0, zero, loop\necall";
-  for (const pieces of [[60], [1, 59], [2, 58], [1, 1, 58], [3, 57]]) {
-    const machine = boot(source);
-    machine.run(20);
-    machine.setKeys(16);
-    let ran = 0;
-    for (const n of pieces) ran += machine.run(n);
-    // KEYS is read in cycles 2, 5, 8 and so on, so in 20, too early, and in 23. The ecall is in cycle 26.
-    assert.deepEqual([machine.halted, machine.regs[A0], ran], [1, 16, 7], `pieces ${pieces}`);
+test("a key is seen at the same time, however the run is cut into pieces", () => {
+  // KEYS is read in cycles 1 to 6, and the pads change before cycle 1.
+  const source = "li a1, 0x40000\nlw a2, 0(a1)\nlw a3, 0(a1)\nlw a4, 0(a1)\nlw a5, 0(a1)\nlw t0, 0(a1)\nlw t1, 0(a1)\necall";
+  for (let first = 0; first <= 6; first++) {
+    for (let second = 0; first + second <= 6; second++) {
+      const machine = boot(source);
+      machine.run(1);
+      machine.setKeys(42);
+      for (const n of [first, second, 100]) machine.run(n);
+      assert.equal(machine.halted, 1);
+      assert.deepEqual([A2, A3, 14, 15, 5, 6].map(r => machine.regs[r]), [0, 0, 42, 42, 42, 42], `pieces ${first}, ${second}, rest`);
+    }
   }
 });
 

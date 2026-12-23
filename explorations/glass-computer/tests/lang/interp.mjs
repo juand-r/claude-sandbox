@@ -10,8 +10,9 @@
 
 import { parse } from "../../lang/syntax.mjs";
 
-/** The program cannot go on: why is "halt", "index" (an index outside an array) or
- *  "steps" (more than maxSteps). */
+/** The program cannot go on: why is "halt", "index" (an index outside an array), "depth"
+ *  (more calls inside calls than the memory of the machine can hold), "steps" (more than
+ *  maxSteps) or "ticks" (one more sleep than ticks). */
 class Stop {
   constructor(why, line) {
     this.why = why;
@@ -56,12 +57,14 @@ const KEEP = {
 };
 
 const SCREEN_ELEMENTS = 2304;                                // §7
+const DEEPEST_CALL = 1536 / 4;                               // §8: a call that waits for another one needs 4 bytes or more
 
 class Interpreter {
-  constructor(source, { keys = () => 0, time = () => 0, maxSteps = Infinity, onStatement = () => {} }) {
-    Object.assign(this, { keys, time, maxSteps, onStatement });
+  constructor(source, { keys = () => 0, time = () => 0, maxSteps = Infinity, ticks = Infinity, onStatement = () => {} }) {
+    Object.assign(this, { keys, time, maxSteps, ticks, onStatement });
     this.steps = 0;
-    this.sleeps = 0;
+    this.sleeps = 0;                                         // how often sleep() has been called
+    this.depth = 0;                                          // how many calls are open
     this.tone = 0;
     this.constants = new Map();
     this.variables = new Map();
@@ -110,8 +113,8 @@ class Interpreter {
   read(name, locals) {
     if (this.constants.has(name)) return this.constants.get(name);
     if (this.variables.has(name)) return this.variables.get(name);
-    if (name === "KEYS") return this.keys(this);
-    if (name === "TIME") return this.time(this);
+    if (name === "KEYS") return this.keys(this.sleeps);
+    if (name === "TIME") return this.time(this.sleeps);
     if (name === "TONE") return this.tone;
     if (!locals?.has(name)) throw new Error(`${name} is read, but has no value`);
     return locals.get(name);
@@ -134,7 +137,9 @@ class Interpreter {
     const values = args.map(arg => this.value(arg, locals));  // from left to right
     params.forEach((param, i) => own.set(param, values[i]));
     const { line } = this;
+    if (++this.depth > DEEPEST_CALL) throw new Stop("depth", line);
     const result = this.block(body, own);
+    this.depth--;
     this.line = line;                                        // back in the statement with the call
     return result?.value;
   }
@@ -178,8 +183,12 @@ class Interpreter {
       }
       case "call":
         if (s.call.name === "halt") throw new Stop("halt", s.line);
-        if (s.call.name === "sleep") this.sleeps++;
-        else this.call(s.call, locals);
+        if (s.call.name === "sleep") {
+          if (this.sleeps === this.ticks) throw new Stop("ticks", s.line);
+          this.sleeps++;
+        } else {
+          this.call(s.call, locals);
+        }
         return undefined;
       case "if": return this.branches(s, locals);
       case "while": return this.whileLoop(s, locals);
@@ -238,12 +247,15 @@ class Interpreter {
   }
 }
 
-/** Runs a program. Options: keys and time (functions that give KEYS and TIME),
- *  maxSteps, onStatement(statement, locals), called before every statement, before every
- *  test of a while loop and before the test of an elif.
- *
+/** Runs a program. Options:
+ *    keys, time    functions of the number of sleeps so far that give KEYS and TIME; time
+ *                  is called once for every TIME that the program reads
+ *    ticks         stop where the program wants to sleep once more than this
+ *    maxSteps      stop after so many statements
+ *    onStatement   called with (statement, locals) before every statement, before every
+ *                  test of a while loop and before the test of an elif
  *  Returns { why, line, variables, arrays, tone, sleeps, steps }. why is "main" (main has
- *  ended), "halt", "index" or "steps"; line is the statement that was running then. */
+ *  ended) or one of the reasons listed at Stop; line is the statement that was running. */
 export function interpret(source, options = {}) {
   const run = new Interpreter(source, options);
   const { why, line } = run.run();

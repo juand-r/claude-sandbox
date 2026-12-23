@@ -13,8 +13,7 @@ export function collect(which) {
   const own = LAYOUTS[which];
   if (!own) throw new Error(`No data set "${which}", only ${Object.keys(LAYOUTS).join(" and ")}`);
   const files = {};
-  for (const name of ["chip.json", "chip.bin", "chip.tnet", "program.json", "demo.json"]) files[name] = readFileSync(join(own, name));
-  for (const name of ["netlist.json", "gates.json", "gates.wasm", "tsim.wasm"]) files[name] = readFileSync(join(BUILD, name));
+  for (const name of ["chip.json", "chip.bin", "chip.tnet", "program.json", "demo.json", "netlist.json", "gates.json", "gates.wasm", "tsim.wasm"]) files[name] = readFileSync(join(own, name));
   files["cells.json"] = execFileSync(join(ROOT, ".venv", "bin", "python"), [join(HERE, "cells.py")]);
   files["chip.map"] = transistorMap(JSON.parse(readFileSync(join(own, "chip.tnet.json"), "utf8")).nets, JSON.parse(files["chip.json"]));
   return files;

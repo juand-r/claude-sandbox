@@ -1,0 +1,146 @@
+# Test material for why/: a small game with the habits of a falling-blocks game.
+# A bar of two squares falls onto a board of 6 by 9.
+
+const COLS = 6                  # squares from wall to wall
+const ROWS = 9                  # squares from top to bottom
+const CELLS = COLS * ROWS
+const LEFT = 5                  # squares between the edge of the screen and the board
+const ROW = 16                  # one line of the screen is 16 numbers
+const SQUARE = 8 * ROW          # numbers from one row of squares to the next
+const FALL = 24                 # ticks until the bar falls by itself
+const FIRST_REPEAT = 12         # ticks a key must be held before it repeats
+
+var board bytes[CELLS]          # colour of every settled square, 0 is empty
+var column                      # where the left square of the bar is
+var line                        # and in which row
+var turned                      # 1 when the bar stands upright
+var look                        # colour of the bar, 1 to 3
+var wait = FALL                 # ticks until it falls
+var old_keys                    # keys at the last tick
+var held                        # ticks since left or right went down
+var score
+var over                        # 1 when the board is full
+
+table looks halves = 0, 0x1555, 0x2AAA, 0x3FFF
+
+fun square(x, y, colour):       # paints one square, 7 by 7 pixels
+    place = y * SQUARE + LEFT + x
+    for i in 0..7:
+        screen[place] = colour
+        place += ROW
+
+fun free(x, y):                 # is this square on the board, and empty?
+    if x < 0 or x >= COLS or y >= ROWS:
+        return 0
+    return board[y * COLS + x] == 0
+
+fun fits(x, y, t):              # can the bar be here?
+    return free(x, y) and free(x + 1 - t, y + t)
+
+fun draw_bar(colour):
+    square(column, line, colour)
+    square(column + 1 - turned, line + turned, colour)
+
+fun draw_board():
+    for y in 0..ROWS:
+        for x in 0..COLS:
+            square(x, y, looks[board[y * COLS + x]])
+
+fun draw_score():               # one white dash for every point
+    for i in 0..16:
+        if i < score:
+            screen[140 * ROW + i] = 0x0FFF
+        else:
+            screen[140 * ROW + i] = 0
+
+fun try_move(dx, dy, t):        # moves the bar if there is room
+    if not fits(column + dx, line + dy, t):
+        return 0
+    draw_bar(0)
+    column = column + dx
+    line = line + dy
+    turned = t
+    draw_bar(looks[look])
+    return 1
+
+fun new_bar():
+    column = 2
+    line = 0
+    turned = 0
+    look = look % 3 + 1
+    if fits(column, line, turned):
+        draw_bar(looks[look])
+    else:
+        over = 1
+        TONE = 3000
+
+fun full(y):
+    for x in 0..COLS:
+        if board[y * COLS + x] == 0:
+            return 0
+    return 1
+
+fun clear_rows():
+    for y in 0..ROWS:
+        if full(y):
+            i = y * COLS + COLS - 1
+            while i >= COLS:            # everything above moves down
+                board[i] = board[i - COLS]
+                i -= 1
+            for x in 0..COLS:
+                board[x] = 0
+            score += 1
+            draw_board()
+            draw_score()
+
+fun settle():                   # the bar has landed
+    board[line * COLS + column] = look
+    board[(line + turned) * COLS + column + 1 - turned] = look
+    clear_rows()
+    new_bar()
+
+fun new_game():
+    for i in 0..CELLS:
+        board[i] = 0
+    score = 0
+    over = 0
+    TONE = 0
+    draw_board()
+    draw_score()
+    new_bar()
+
+fun play(keys):
+    pressed = keys & ~old_keys
+    if keys & 3:
+        held += 1
+    else:
+        held = 0
+    again = held > FIRST_REPEAT and (held & 3) == 0
+    if pressed & 1 or (again and keys & 1):
+        try_move(-1, 0, turned)
+    if pressed & 2 or (again and keys & 2):
+        try_move(1, 0, turned)
+    if pressed & 8:
+        try_move(0, 0, 1 - turned)
+    if pressed & 16:
+        while try_move(0, 1, turned):
+            wait = 1
+    wait -= 1
+    if keys & 4:
+        wait -= 5
+    if wait <= 0:
+        wait = FALL
+        if not try_move(0, 1, turned):
+            settle()
+
+fun main():
+    new_game()
+    while 1:
+        sleep()
+        keys = KEYS
+        if over:
+            if keys & 32 & ~old_keys:
+                new_game()
+        else:
+            play(keys)
+        old_keys = keys

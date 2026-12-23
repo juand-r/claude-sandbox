@@ -7,7 +7,7 @@ architecture document, buffered control nets, ROM banks and a RAM. The logic is
 not meant to be correct, only the shape of the wiring. The tests use a small
 version (few bits, few registers) because it runs in seconds.
 
-    python pnr/standin.py OUTDIR [--bits 32] [--regs 15] [--banks 16]
+    python pnr/standin.py OUTDIR [--small]
 """
 import argparse
 import json
@@ -15,17 +15,18 @@ import os
 import random
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "hw"))
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hw"))
 from cells import CELLS  # noqa: E402
 
 FANOUT = 12          # section 3: more loads than this get buffers
 ROW_H = 80
 PITCH = 8
 
-# Guessed widths: one gate column is 8 wide, plus room for the outer contacts.
+# Guessed widths: one gate column is 8 wide, plus room for the outer contacts. The
+# large cells follow the estimates in layout/README.md.
 WIDTH = dict(INV=16, INV4=40, BUF4=48, NAND2=24, NAND3=32, NAND4=40, NOR2=24, NOR3=32,
-             AND2=32, OR2=32, AOI21=32, AOI22=40, OAI21=32, XOR2=56, XNOR2=56, MUX2=56,
-             DFF=128, LAT=80, REGBIT=56, LOAD=24)
+             AND2=32, OR2=32, AOI21=32, AOI22=40, OAI21=32, XOR2=72, XNOR2=72, MUX2=72,
+             DFF=136, LAT=88, REGBIT=72, LOAD=24)
 
 
 class Builder:

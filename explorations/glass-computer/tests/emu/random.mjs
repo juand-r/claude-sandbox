@@ -119,6 +119,11 @@ export function terminatingProgram(random) {
       [3, () => emit("lui", { rd: target(), imm: random.value() & 0xFFFFF000 })],
       [3, () => emit("auipc", { rd: target(), imm: random.value() & 0xFFFFF000 })],
       [6, () => loadConstant(random.pick(free), random.value())],
+      [3, () => {                                 // a comparison with a constant next to the number
+        const r = random.pick(free), value = random.between(-2047, 2046);
+        emit("addi", { rd: r, rs1: 0, imm: value });
+        emit(random.pick(["slti", "sltiu"]), { rd: target(), rs1: r, imm: value + random.between(-1, 1) });
+      }],
       [14, () => {
         const name = random.pick(Object.keys(LOADS));
         emit(name, { rd: target(), rs1: ramBase, imm: reach(ramOffset, RAM_BYTES, LOADS[name]) });
@@ -225,6 +230,11 @@ export function wildProgram(random, length) {
     [20, () => emit(random.pick(REGISTER_OPS), { rd: random.pick(free), rs1: any(), rs2: any() })],
     [20, () => emit(random.pick(IMMEDIATE_OPS), { rd: random.pick(free), rs1: any(), imm: random.immediate() })],
     [8, () => emit(random.pick(SHIFT_OPS), { rd: random.pick(free), rs1: any(), imm: random.below(32) })],
+    [3, () => {                                   // a comparison with a constant next to the number
+      const r = random.pick(free), value = random.between(-2047, 2046);
+      emit("addi", { rd: r, rs1: 0, imm: value });
+      emit(random.pick(["slti", "sltiu"]), { rd: random.pick(free), rs1: r, imm: value + random.between(-1, 1) });
+    }],
     [4, () => emit(random.pick(["lui", "auipc"]), { rd: random.pick(free), imm: random.value() & 0xFFFFF000 })],
     [10, () => {
       const name = random.pick(Object.keys(LOADS));

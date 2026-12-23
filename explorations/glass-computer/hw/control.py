@@ -91,10 +91,10 @@ def decoder(c, ir):
     known_ok = u.make("NAND4", ".known_ok", "high when the instruction is of a known kind", no_place, no_system, no_upper,
                       u.make("AND2", ".no_arithmetic_load", "high when the instruction is no arithmetic, no load and no jump to a register", alu_n,
                              u.make("NOR2", ".no_load_jalr", "high when the instruction is neither a load nor a jump to a register", d.is_load, d.is_jalr)))
-    code_ok = u.make("AOI22", ".code_ok", "high when jumps, fence and branches have a valid function code",
+    code_ok = u.make("AOI22", ".code_ok", "high unless a branch, a fence or a jump to a register has a function code that does not exist",
                      u.make("OR2", ".jalr_fence", "high for instructions that have only one valid function code", d.is_jalr, d.is_fence),
                      u.make("INV", ".funct3_some", "high when the function code is not zero", f[0]), d.is_branch, asks_less)
-    size_ok = u.make("AOI22", ".size_ok", "high when loads and stores move 1, 2 or 4 bytes", d.is_load,
+    size_ok = u.make("AOI22", ".size_ok", "high unless a load or store asks for something other than 1, 2 or 4 bytes", d.is_load,
                      u.make("NOR2", ".load_size_bad", "high when the function code is not one of a load", ir_n[13],
                             u.make("NOR2", ".signed_even", "high when bits 12 and 14 of the instruction are zero", ir[12], ir[14])),
                      d.is_store,
@@ -104,10 +104,10 @@ def decoder(c, ir):
     left_a = u.make("NOR3", ".left_a", "high when bits 27, 29 and 31 of the instruction are zero", ir[27], ir[29], ir[31])
     left_b = u.make("NOR3", ".left_b", "high when bits 25, 26 and 28 of the instruction are zero", ir[25], ir[26], ir[28])
     left = u.make("AND2", ".left_zero", "high when the leftmost seven bits of the instruction are zero, bit 30 aside", left_a, left_b)
-    shift_ok = u.make("NAND3", ".shift_ok", "high when a shift by a number is written correctly", d.is_opimm, asks_shift,
+    shift_ok = u.make("NAND3", ".shift_ok", "high unless a shift by a number has wrong bits on the left", d.is_opimm, asks_shift,
                       u.make("NAND2", ".shift_code_bad", "high when the leftmost seven bits do not suit a shift", left,
                              u.make("NAND2", ".left_shift30_n", "low when bit 30 is set in a move to the left", ir[30], f[1])))
-    op_ok = u.make("NAND2", ".op_ok", "high when arithmetic with two registers is written correctly", d.is_op,
+    op_ok = u.make("NAND2", ".op_ok", "high unless arithmetic with two registers has wrong bits on the left", d.is_op,
                    u.make("NAND2", ".op_code_bad", "high when the leftmost seven bits do not suit the arithmetic", left,
                           u.make("NAND2", ".other30_n", "low when bit 30 is set where it means nothing", ir[30],
                                  u.make("NOR2", ".no_twin", "high when the function code stands for one operation only", f[0], f[5]))))
@@ -125,9 +125,9 @@ def decoder(c, ir):
     system_ok = u.make("NAND2", ".system_ok", "high unless it is a system instruction that this machine does not have", d.is_system,
                        u.make("NOR2", ".no_wfi_stop", "high when the instruction neither sleeps nor stops", d.is_wfi, d.is_stop))
     # Register numbers have 5 bits, but there are only 16 registers.
-    numbers_ok = u.make("AOI22", ".numbers_ok", "high when the first register and the one to write are below 16",
+    numbers_ok = u.make("AOI22", ".numbers_ok", "high unless the first register, or the one to write, has a number above 15",
                         d.writes, ir[11], reads_a, ir[19])
-    number_b_ok = u.make("NAND2", ".number_b_ok", "high when the second register is below 16", reads_b, ir[24])
+    number_b_ok = u.make("NAND2", ".number_b_ok", "high unless the second register has a number above 15", reads_b, ir[24])
     d.legal = u.make("NOR3", ".legal", "high when the instruction is one that this machine has",
                      u.make("NAND4", ".illegal1", "high when the function code does not suit the kind of instruction", code_ok, size_ok, shift_ok, op_ok),
                      u.make("NAND4", ".illegal2", "high when the kind, a register number or a system instruction is unknown",
@@ -141,7 +141,7 @@ def control(d, clk, reset, pc, tick, taken, address1, imm1, access_ok):
     u = d.u
     halted, halted_n = u.state("halted", None, "high when the machine has stopped")
     fault, fault_n = u.state("fault", None, "high when it has stopped because something was wrong")
-    zero = u.make("NOR3", ".pc_zero", "high when three upper bits of the program counter are zero",
+    zero = u.make("NOR3", ".pc_zero", "high when three neighbouring upper bits of the program counter are zero",
                   *[every(pc.moved(-k), range(14, 32, 3)) for k in range(3)], bit=-1)
     fetch_ok = u.make("NOR2", ".fetch_ok", "high when the program counter points into the program memory",
                       u.make("NAND3", ".pc_high1", "high when the program counter is too large (bits 14 to 22)", zero[14], zero[17], zero[20]),
@@ -202,8 +202,8 @@ def timer(c, clk, reset):
     u = c.unit("timer", "Clock counter",
                "Counts clock cycles. Every 16384th cycle gives a tick, which wakes the machine when it sleeps. That is 64 times a second.")
     time, time_n = u.state("time", WORD, "number of clock cycles since the last reset")
-    upper, carry = plus_one(u, ".upper", "clock counter plus one, all bits but the lowest", time)
-    following = u.make("AND2", ".in", "what the clock counter takes at the end of the cycle", Bus({0: time_n[0], **upper}),
+    more, carry = plus_one(u, ".more", "clock counter plus one", time, time_n)
+    following = u.make("AND2", ".in", "what the clock counter takes at the end of the cycle", more,
                        u.copies(".run", "low during a reset", reset, WORD, kind="INV4"))
     u.drive("DFF", (time, time_n), following, u.copies(".ck", "clock for the clock counter", clk, WORD, each=11))
     return time, u.alias("tick", carry[TICK_BIT], "high in every 16384th cycle, when the lower 14 bits of the clock counter are all one")
@@ -219,12 +219,13 @@ def tone_generator(c, clk, reset, number, write):
 
     some = u.wires(".some", range(2, 17), "high when any bit to the right is one: then subtracting one leaves this bit alone", known={1: count[0]})
     u.drive("OR2", some.part(2, 16), count.moved(1), some.moved(1), row=-1)
-    less = u.make("XNOR2", ".less", "tone counter minus one, all bits but the lowest", count.part(1, 15), some.part(1, 15))
+    less = u.wires(".less", range(1, 16), "tone counter minus one", known={0: count_n[0]})
+    u.drive("XNOR2", less.part(1, 15), count.part(1, 15), some.part(1, 15))
     reset_n = u.make("INV", ".reset_n", "low during a reset", reset)
     down = u.make("AND2", ".down", "high while the tone counter is not yet zero", some[16], reset_n)
     start = u.make("NOR2", ".start", "high when the tone counter starts again", some[16], reset)
     count_in = u.make("INV", ".count_in", "what the tone counter takes at the end of the cycle",
-                      u.make("AOI22", ".count_in_n", "opposite of tone.count_in", Bus({0: count_n[0], **less}),
+                      u.make("AOI22", ".count_in_n", "opposite of tone.count_in", less,
                              u.copies(".take_less", "high while the tone counter is not yet zero", down, bits),
                              period, u.copies(".take_period", "high when the tone counter starts again", start, bits)))
     period_in = u.make("INV", ".period_in", "what the tone register takes at the end of the cycle",

@@ -1,0 +1,40 @@
+# Sorts sixteen bars by their length. Each bar in turn moves to the left until the one
+# before it is not longer.
+
+const BARS = 16
+const TEAL = 0x1554           # six teal pixels and a gap on each side
+const AMBER = 0x2AA8
+const PACE = 4                # ticks between two moves
+
+var length bytes[BARS]
+
+fun paint(bar, colour):       # paints one bar, standing on the bottom edge
+    for y in 0..144:
+        if y < 144 - length[bar]:
+            screen[y * 16 + bar] = 0
+        else:
+            screen[y * 16 + bar] = colour
+
+fun wait(ticks):
+    for i in 0..ticks:
+        sleep()
+
+fun main():
+    seed = 7
+    for bar in 0..BARS:
+        seed = (seed * 75 + 74) % 65537      # numbers that look random
+        length[bar] = 8 + seed % 128
+        paint(bar, TEAL)
+    for next in 1..BARS:
+        place = next          # of the bar that moves
+        paint(place, AMBER)
+        wait(PACE)
+        while place > 0 and length[place - 1] > length[place]:
+            longer = length[place - 1]
+            length[place - 1] = length[place]
+            length[place] = longer
+            paint(place, TEAL)
+            place -= 1
+            paint(place, AMBER)
+            wait(PACE)
+        paint(place, TEAL)

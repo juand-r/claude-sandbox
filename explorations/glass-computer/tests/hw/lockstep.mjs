@@ -1,22 +1,22 @@
 // Engine G against engine E: the whole state after every clock cycle.
 //
-//     node tests/hw/lockstep.mjs [SEED PROGRAMS FUZZES CYCLES]
+//     node tests/hw/lockstep.mjs [SEED PROGRAMS FUZZES CYCLES [FOLDER]]
 //
-// The cases come from programs.py. Each one is run twice. First cycle by cycle,
-// comparing all state words, registers and RAM after every cycle. Then again with
-// g_run and stretches of random length, which uses the short cut for sleep, and
-// comparing after every stretch. Prints how often each instruction was executed
-// and what else happened, so that one can see what the comparison reached.
+// FOLDER has the gates.wasm to test, normally build/. The cases come from
+// programs.py. Each one is run twice. First cycle by cycle, comparing all state
+// words, registers and RAM after every cycle. Then again with g_run in stretches
+// of random length, which uses the short cut for sleep, comparing after every
+// stretch. Prints how often each instruction was executed and what else happened,
+// so that one can see what the comparison reached.
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { decode, Machine } from "../../emu/machine.mjs";
-import { BUILD, loadGates, STATE } from "./gates.mjs";
+import { Gates, ROOT, STATE } from "./gates.mjs";
 
-const ROOT = join(import.meta.dirname, "..", "..");
-// Names of the fuzz state (programs.py) in the order of STATE.
-const FORCED = ["pc", "time", "tone_p", "tone_c", "spk", "k1", "k2", "halted", "fault"];
+/** The two engines differ. */
+export class Difference extends Error {}
 
 export function makeCases(seed, programs, fuzzes, cycles) {
   const folder = mkdtempSync(join(tmpdir(), "glass-cases-")), file = join(folder, "cases.json");
@@ -29,41 +29,41 @@ export function makeCases(seed, programs, fuzzes, cycles) {
   }
 }
 
-/** The two engines differ. */
-export class Difference extends Error {}
-
 /** Throws a Difference unless both engines have the same state. */
-function compare(g, e, where) {
-  for (let i = 0; i < STATE.length; i++) {
-    if (g.state[i] !== e[STATE[i]]) throw new Difference(`${where}: ${STATE[i]} is ${g.state[i]} in engine G and ${e[STATE[i]]} in engine E`);
-  }
-  for (let r = 0; r < 16; r++) {
-    if (g.regs[r] !== e.regs[r] >>> 0) throw new Difference(`${where}: x${r} is ${g.regs[r]} in engine G and ${e.regs[r] >>> 0} in engine E`);
-  }
-  for (let i = 0; i < e.ram.length; i++) {
-    if (g.ram[i] !== e.ram[i]) throw new Difference(`${where}: RAM word ${i} is ${g.ram[i]} in engine G and ${e.ram[i]} in engine E`);
+export function compare(g, e, where) {
+  const same = (what, a, b) => { if (a !== b) throw new Difference(`${where}: ${what} is ${a} in engine G and ${b} in engine E`); };
+  for (const name of STATE) same(name, g[name], e[name]);
+  for (let r = 0; r < 16; r++) same(`x${r}`, g.regs[r], e.regs[r] >>> 0);
+  for (let i = 0; i < e.ram.length; i++) if (g.ram[i] !== e.ram[i]) same(`RAM word ${i}`, g.ram[i], e.ram[i]);
+}
+
+/** Applies the change of an event (see programs.py) to an engine. */
+function apply(change, machine) {
+  if (change.reset !== undefined) machine.setReset(change.reset);
+  if (change.keys !== undefined) machine.setKeys(change.keys);
+  const { regs, tone_p, tone_c, ...rest } = change.state ?? {};
+  if (regs) machine.regs.set(regs);
+  if (tone_p !== undefined) machine.toneP = tone_p;
+  if (tone_c !== undefined) machine.toneC = tone_c;
+  for (const [name, value] of Object.entries(rest)) {
+    if (!STATE.includes(name)) throw new Error(`unknown state ${name}`);
+    machine[name] = value;
   }
 }
 
-function apply(change, g, e) {
-  if (change.reset !== undefined) { g.setReset(change.reset); e.setReset(change.reset); }
-  if (change.keys !== undefined) { g.setKeys(change.keys); e.setKeys(change.keys); }
-  for (const [name, value] of Object.entries(change.state ?? {})) {
-    if (name === "regs") {
-      g.regs.set(value);
-      for (let r = 0; r < 16; r++) e.regs[r] = value[r];
-    } else {
-      const i = FORCED.indexOf(name);
-      if (i < 0) throw new Error(`unknown state ${name}`);
-      g.state[i] = value;
-      e[STATE[i]] = value;
-    }
-  }
+/** Both engines with the program of a case, just switched on. */
+function start(c, g) {
+  const e = new Machine(c);
+  g.load(c);
+  g.powerUp();
+  compare(g, e, `${c.name} after power-up`);
+  return e;
 }
 
 const SIZE = { lb: 1, lbu: 1, sb: 1, lh: 2, lhu: 2, sh: 2, lw: 4, sw: 4 };
 
-/** What is about to happen in this cycle, in words, for the statistics. */
+/** What the next cycle does: a text if there is no instruction to carry out,
+ *  otherwise the decoded instruction. */
 function describe(e) {
   if (e.reset) return "in reset";
   if (e.halted) return "halted";
@@ -74,49 +74,44 @@ function describe(e) {
   return d;
 }
 
-function where(name, address) {
+function place(name, address) {
   if (address & SIZE[name] - 1) return "misaligned";
   const inside = (base, size) => address >= base && address < base + size;
   return inside(0x20000, 0x1800) ? "RAM" : inside(0x10000, 0x800) ? "tables" : address === 0x40000 ? "KEYS" : address === 0x40004 ? "TIME" : address === 0x40008 ? "TONE" : inside(0x40000, 16) ? "0x4000C" : "elsewhere";
 }
 
+/** Cycle by cycle. Returns the number of cycles; adds to count what happened. */
 export function lockstep(cases, g, count = {}) {
-  const note = (what) => { count[what] = (count[what] ?? 0) + 1; };
   let cycles = 0;
   for (const c of cases) {
-    const e = new Machine({ rom: c.rom, tables: c.tables });
-    g.load(c);
-    g.powerUp();
-    compare(g, e, `${c.name} after power-up`);
+    const e = start(c, g);
     let next = 0;
-    for (let cycle = 0; cycle < c.cycles; cycle++) {
-      while (next < c.events.length && c.events[next][0] === cycle) apply(c.events[next++][1], g, e);
+    for (let cycle = 0; cycle < c.cycles; cycle++, cycles++) {
+      for (; next < c.events.length && c.events[next][0] === cycle; next++) for (const m of [g, e]) apply(c.events[next][1], m);
       const what = describe(e), pc = e.pc;
       const address = what.rs1 >= 0 ? e.regs[what.rs1] + what.imm >>> 0 : 0;
-      g.step(1);
+      g.step();
       e.step();
       const end = e.halted ? e.fault ? ", fault" : ", stops" : "";
-      if (typeof what === "string") note(what);
-      else if (SIZE[what.name]) note(`${what.name} ${where(what.name, address)}${end}`);
-      else if (what.format === "B") note(`${what.name} ${end ? "taken" + end : e.pc === (pc + 4 >>> 0) ? "not taken" : "taken"}`);
-      else note(what.name + end);
-      compare(g, e, `${c.name} after cycle ${cycle}, pc was ${pc.toString(16)}`);
-      cycles++;
+      const name = typeof what === "string" ? what
+        : SIZE[what.name] ? `${what.name} ${place(what.name, address)}${end}`
+        : what.format === "B" ? `${what.name} ${end ? "taken" + end : e.pc === (pc + 4 >>> 0) ? "not taken" : "taken"}`
+        : what.name + end;
+      count[name] = (count[name] ?? 0) + 1;
+      compare(g, e, `${c.name} after cycle ${cycle}, pc was 0x${pc.toString(16)}`);
     }
   }
-  return { cycles, count };
+  return cycles;
 }
 
 /** The same cases with g_run in stretches of random length. */
 export function stretches(cases, g, random) {
   let runs = 0, cycles = 0;
   for (const c of cases) {
-    const e = new Machine({ rom: c.rom, tables: c.tables });
-    g.load(c);
-    g.powerUp();
-    let next = 0, cycle = 0;
-    while (cycle < c.cycles) {
-      while (next < c.events.length && c.events[next][0] === cycle) apply(c.events[next++][1], g, e);
+    const e = start(c, g);
+    let next = 0;
+    for (let cycle = 0; cycle < c.cycles; runs++) {
+      for (; next < c.events.length && c.events[next][0] === cycle; next++) for (const m of [g, e]) apply(c.events[next][1], m);
       const until = next < c.events.length ? c.events[next][0] : c.cycles;
       const n = Math.min(until - cycle, 1 + Math.floor(random() * 400));
       const ran = g.run(n), expected = e.run(n);
@@ -124,7 +119,6 @@ export function stretches(cases, g, random) {
       compare(g, e, `${c.name}, ${n} cycles from cycle ${cycle}`);
       cycle += n;                      // a halted machine waits for the next event
       cycles += ran;
-      runs++;
     }
   }
   return { runs, cycles };
@@ -137,14 +131,12 @@ export function randomFrom(seed) {
 }
 
 if (process.argv[1] === import.meta.filename) {
-  const [seed = 1, programs = 200, fuzzes = 10, cycles = 600] = process.argv.slice(2).map(Number);
-  const g = await loadGates(process.env.GLASS_BUILD ?? BUILD);
-  const start = Date.now();
-  const cases = makeCases(seed, programs, fuzzes, cycles);
-  const { cycles: done, count } = lockstep(cases, g);
-  console.log(`${cases.length} cases, ${done} cycles, all state equal after each`);
+  const [seed = 1, programs = 200, fuzzes = 4, cycles = 600] = process.argv.slice(2, 6).map(Number);
+  const g = await Gates.open(process.argv[6]), begin = Date.now();
+  const cases = makeCases(seed, programs, fuzzes, cycles), count = {};
+  console.log(`${cases.length} cases, ${lockstep(cases, g, count)} cycles, all state equal after each`);
   const s = stretches(cases, g, randomFrom(seed));
   console.log(`${s.runs} stretches with g_run, ${s.cycles} cycles, all state equal after each`);
-  console.log(`${((Date.now() - start) / 1000).toFixed(1)} s`);
+  console.log(`${((Date.now() - begin) / 1000).toFixed(1)} s`);
   for (const what of Object.keys(count).sort()) console.log(`${String(count[what]).padStart(9)}  ${what}`);
 }

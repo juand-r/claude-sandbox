@@ -5,7 +5,7 @@
 // FOLDER/NUMBER/gates.wasm is a changed engine G. Prints as JSON, for every
 // number, how it was noticed, or null.
 import { join } from "node:path";
-import { loadGates } from "./gates.mjs";
+import { Gates } from "./gates.mjs";
 import { Difference, lockstep, makeCases } from "./lockstep.mjs";
 
 const [folder, seed, ...numbers] = process.argv.slice(2);
@@ -13,7 +13,7 @@ const cases = makeCases(Number(seed), 60, 3, 600);
 cases.sort((a, b) => b.name.startsWith("fuzz") - a.name.startsWith("fuzz"));       // fuzz cases find most
 const found = {};
 for (const k of numbers) {
-  const g = await loadGates(join(folder, k));
+  const g = await Gates.open(join(folder, k));
   try {
     lockstep(cases, g);
     found[k] = null;

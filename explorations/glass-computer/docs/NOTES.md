@@ -23,6 +23,28 @@ joined the levels. Decision:
 Wording rule for the page and the report: "we did not find it in 191 searches",
 never "new" or "first".
 
+## 02:45 An experiment: lesions against explanations
+
+Jonas and Kording (2017, "Could a Neuroscientist Understand a Microprocessor?")
+broke each transistor of a simulated 6502 in turn and looked whether three games
+still started. Nearly half of the transistors stopped every game, and the authors
+warn against calling a transistor a "Donkey Kong transistor" on that evidence.
+
+This is a warning for our tests as well. "Without it the pixel is dark" is true of
+very many things, most of them useless as an explanation. Two measurements would show
+where our answers stand, and both can be done with the engines we have:
+
+1. Parts. Break every gate output for good (stuck at 0, stuck at 1), let a recorded
+   game run on, and sort the gates: no visible effect, picture differs, program dead.
+   Compare with the gates that our answer names for one pixel.
+2. Events. For one pixel at one moment, take away single executed statements chosen at
+   random from the last seconds, and count how many change the pixel. Compare with the
+   steps of the story, and with how far back they lie.
+
+The distinction behind it: breaking a part for good asks what the part is needed for;
+taking away one event asks why this happened. Only the second is an answer to "why is
+this pixel lit".
+
 ## Things learned while building
 
 - A cross-coupled pair (flip-flop, latch) that starts with both sides equal makes a

@@ -31,14 +31,15 @@ def add_row(u, total, a, b, carry, last):
     return half, both_n, pass_n
 
 
-def plus_one(u, name, desc, value):
+def plus_one(u, name, desc, value, value_n):
     """Adds one at the lowest bit of value. A bit flips when all bits to its right
-    are one. This makes the gates for all bits above the lowest; the lowest one
-    always flips, and its flip-flop offers the opposite as a second output."""
+    are one. The lowest bit always flips: it needs no gate, because its flip-flop
+    offers the opposite as a second output. Returns the sum and the carries."""
     low, second, *rest = sorted(value)
     carry = u.wires(".carry", rest, "high when all bits to the right are one: then adding one flips this bit", known={second: value[low]})
+    total = u.wires(name, [second, *rest], desc, known={low: value_n[low]})
     upper = value.part(second, max(value))
-    total = u.make("XOR2", name, desc, upper, carry)
+    u.drive("XOR2", total.part(second, max(value)), upper, carry)
     u.drive("AND2", every(carry, rest), upper.moved(1), carry.moved(1), row=-1)
     return total, carry
 
@@ -46,8 +47,9 @@ def plus_one(u, name, desc, value):
 def next_in_line(c, pc, pc_n):
     u = c.unit("pcinc", "Next in line",
                "Adds 4 to the program counter. An instruction takes 4 bytes, so this is the address of the next one.")
-    upper, _ = plus_one(u, ".upper", "program counter plus 4, all bits but the lowest", pc)
-    return u.alias("pcplus4", Bus({2: pc_n[2], **upper}), "address of the next instruction in line")
+    # The program counter has no bits 0 and 1, so adding one at its lowest bit adds 4.
+    pcplus4, _ = plus_one(u, "pcplus4", "address of the next instruction in line", pc, pc_n)
+    return pcplus4
 
 
 def jump_target(c, pc, imm):

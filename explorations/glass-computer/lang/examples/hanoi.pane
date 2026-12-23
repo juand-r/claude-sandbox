@@ -1,0 +1,48 @@
+# The towers of Hanoi. The whole tower has to go to the right peg. Only one disc moves
+# at a time, and a larger disc never lies on a smaller one.
+
+const DISCS = 5
+const LEVELS = 6              # places on a peg, the top one stays empty
+const PACE = 16               # ticks for one move, a quarter of a second
+
+# Five numbers for every size of disc, 8 pixels each. Size 0 is an empty place.
+table shape halves = 0, 0, 0x03C0, 0, 0,
+    0, 0, 0xFFFF, 0, 0,
+    0, 0xFF00, 0xFFFF, 0x00FF, 0,
+    0, 0xFFFF, 0xFFFF, 0xFFFF, 0,
+    0xFF00, 0xFFFF, 0xFFFF, 0xFFFF, 0x00FF,
+    0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF
+
+var disc bytes[LEVELS * 3]    # the size of the disc on every place, peg by peg from the bottom
+var height bytes[3]           # how many discs are on each peg
+
+fun put(peg, level, size):    # puts a disc on a place and paints it
+    disc[peg * LEVELS + level] = size
+    top = (130 - level * 10) * 16 + peg * 5
+    for row in 0..8:
+        for i in 0..5:
+            screen[top + row * 16 + i] = shape[size * 5 + i]
+
+fun move(from, to):           # moves the top disc of one peg to another
+    height[from] -= 1
+    size = disc[from * LEVELS + height[from]]
+    put(from, height[from], 0)
+    put(to, height[to], size)
+    height[to] += 1
+    for i in 0..PACE:
+        sleep()
+
+fun solve(count, from, to, spare):           # moves the top discs, as many as count says
+    if count > 0:
+        solve(count - 1, from, spare, to)    # first the smaller ones out of the way
+        move(from, to)
+        solve(count - 1, spare, to, from)    # then the smaller ones on top again
+
+fun main():
+    for peg in 0..3:
+        for level in 0..LEVELS:
+            put(peg, level, 0)
+    for level in 0..DISCS:
+        put(0, level, DISCS - level)
+    height[0] = DISCS
+    solve(DISCS, 0, 2, 1)

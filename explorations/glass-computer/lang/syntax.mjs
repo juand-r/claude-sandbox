@@ -56,8 +56,13 @@ const NUMBER = /[0-9][0-9A-Za-z_]*/y;
 const NAME = /[A-Za-z_][A-Za-z0-9_]*/y;
 const OPERATOR = />>>|<<|>>|<=|>=|==|!=|\+=|-=|\.\.|[-+*/%&|^~<>=()[\]:,]/y;
 
+// Signs from printed mathematics, and what to write instead.
+const PRINTED = { "×": "*", "÷": "/", "≤": "<=", "≥": ">=", "≠": "!=" };
+
 // Things people know from other languages, and what to write in Pane.
 const FOREIGN = [
+  [new RegExp(`[${Object.keys(PRINTED).join("")}]`, "y"), ([sign]) => `write ${PRINTED[sign]} instead of ${sign}`],
+  [/[\u2212\u2013\u2014]/y, () => "this is a printed dash; type the minus sign of the keyboard instead"],
   [/&&/y, () => `write "and" instead of &&`],
   [/\|\|/y, () => `write "or" instead of ||`],
   [/!(?!=)/y, () => `write "not" instead of !`],
@@ -65,9 +70,10 @@ const FOREIGN = [
   [/\*\*/y, () => "Pane has no ** for powers; multiply, or shift with << for powers of two"],
   [/\+\+/y, () => "write += 1 instead of ++"],
   [/(\*|\/|%|&|\||\^|<<|>>>?)=(?!=)/y, m => `of these signs Pane has only =, += and -=; write x = x ${m[1]} 2 instead of x ${m[1]}= 2`],
-  [/["'`]/y, () => "Pane has no text, only numbers"],
+  [/["'`“”„‘’]/y, () => "Pane has no text, only numbers"],
   [/;/y, () => "write one statement per line, without ;"],
   [/[{}]/y, () => "a block is marked by indentation, not by { }"],
+  [/\.\.\./y, () => "write two dots, not three: for i in 0..10:"],
   [/\.\d/y, () => "Pane has only whole numbers"],
   [/\t/y, () => "use spaces, not tabs"],
 ];
@@ -97,27 +103,27 @@ function tokenize(source) {
   const indents = [0];                                     // of the open blocks
   let continued = false;                                   // did the line before end with a comma?
 
-  source.split(/\r?\n/).forEach((full, index) => {
+  // Some programs put an invisible mark (U+FEFF) at the start of every file.
+  source.replace(/^\uFEFF/, "").split(/\r?\n/).forEach((full, index) => {
     const line = index + 1;
     const hash = full.indexOf("#");
-    const text = (hash < 0 ? full : full.slice(0, hash)).trimEnd();
-    code.push(text.trim());
+    const text = (hash < 0 ? full : full.slice(0, hash)).replace(/[ \t]+$/, "");
+    const indent = text.search(/[^ ]|$/);
+    code.push(text.slice(indent));
     comments.push(hash < 0 ? null : full.slice(hash).replace(/^#+/, "").trim());
-    if (text.trim() === "") return;
-
-    const indent = text.length - text.trimStart().length;
-    if (text.slice(0, indent).includes("\t")) throw new PaneError(line, "indent with spaces, not with tabs");
+    if (text === "") return;
+    if (text[indent] === "\t") throw new PaneError(line, "indent with spaces, not with tabs");
     if (!continued) {
       if (indent > indents.at(-1)) {
         indents.push(indent);
         add("indent", "", line);
+      } else if (!indents.includes(indent)) {
+        const fitting = indents.join(", ").replace(/, (\d+)$/, " or $1");
+        throw new PaneError(line, `this line starts after ${indent} spaces, which fits no block above; ${fitting} would fit`);
       }
       while (indent < indents.at(-1)) {
         indents.pop();
         add("dedent", "", line);
-      }
-      if (indent !== indents.at(-1)) {
-        throw new PaneError(line, `this line starts after ${indent} spaces, which fits no block above; ${indents.join(" or ")} would fit`);
       }
     }
 
@@ -143,7 +149,10 @@ function tokenize(source) {
       } else if ((m = match(OPERATOR))) {
         add("op", m[0], line);
       } else {
-        throw new PaneError(line, `the character ${JSON.stringify([...text.slice(at)][0])} has no meaning in Pane`);
+        const [character] = text.slice(at), number = character.codePointAt(0).toString(16).toUpperCase().padStart(4, "0");
+        const isInvisible = /[\p{Separator}\p{Other}]/u.test(character);
+        throw new PaneError(line, isInvisible ? `there is an invisible character here (U+${number}); delete it, and type a space if one is needed`
+          : `the character "${character}" has no meaning in Pane`);
       }
       at += m[0].length;
     }
@@ -163,6 +172,7 @@ function tokenize(source) {
 const COMPARISONS = ["==", "!=", "<", "<=", ">", ">="];
 const LEVELS = [["|"], ["^"], ["&"], ["<<", ">>", ">>>"], ["+", "-"], ["*", "/", "%"]];      // from weak to strong
 const NO_PARENT = -1;
+const DEEPEST_NESTING = 100;                   // of parentheses; more would be too much for the compiler, too
 
 class Parser {
   constructor(source) {
@@ -171,6 +181,7 @@ class Parser {
     this.at = 0;
     this.statements = [];
     this.functionName = null;
+    this.nesting = 0;                                        // open expressions inside expressions
   }
 
   // ---- looking at tokens
@@ -268,7 +279,7 @@ class Parser {
       elem = this.next().text;
       this.expect("[", `say how many elements the array has: var ${name} ${elem}[10]`);
       count = this.expression();
-      this.expect("]", `a ] is missing before ${this.found()}`);
+      this.closeIndex(name);
       if (this.is("=")) this.fail("an array starts with zeros; fill it in a function, or make it a table if it never changes");
     } else if (this.is("=")) {
       this.at = start;
@@ -277,7 +288,9 @@ class Parser {
       this.at = start + 3;                                    // var, name, =
       value = this.expression();
     }
-    if (this.is("[")) this.fail(`say how large an element is: var ${name} bytes[10], halves[10] or words[10]`);
+    if (this.is("[") || (this.token.kind === "name" && this.tokens[this.at + 1].text === "[")) {
+      this.fail(`say how large an element is: var ${name} bytes[10], halves[10] or words[10]`);
+    }
     if (this.is(",")) this.fail("declare one variable per line");
     this.endOfStatement();
     return { name, elem, count, value, id };
@@ -384,7 +397,7 @@ class Parser {
       if (this.accept("[")) {
         statement.kind = "store";
         statement.index = this.expression();
-        this.expect("]", `a ] is missing before ${this.found()}`);
+        this.closeIndex(name);
       }
       if (!this.is("=", "+=", "-=")) this.notAnAssignment(name, line);
       statement.op = this.next().text;
@@ -395,12 +408,12 @@ class Parser {
   }
 
   notAnAssignment(name, line) {
-    if (name === "else" || (name === "elseif" || name === "elsif")) this.fail(`write "elif"`, line);
+    if (name === "elseif" || name === "elsif") this.fail(`write "elif" instead of "${name}"`, line);
     if (name === "let" || name === "int") this.fail("a local variable just gets a value: x = 0", line);
     if (name === "pass") this.fail("Pane has no pass; leave the block out", line);
     if (this.is("==")) this.fail(`a single = gives ${name} a value; == only compares`);
     if (this.is("-") && this.tokens[this.at + 1].text === "-") this.fail("write -= 1 instead of --");
-    if (this.token.kind === "newline") this.fail("this line does nothing; to give a variable a value write x = 1, to call a function write f()");
+    if (this.token.kind === "newline") this.fail(`this line does nothing; to give ${name} a value write ${name} = 1, to call it write ${name}()`);
     this.fail(`after "${name}" there should be =, +=, -=, [ or (, not ${this.found()}`);
   }
 
@@ -466,8 +479,10 @@ class Parser {
   // ---- expressions, from the weakest operator to the strongest
 
   expression() {
+    if (++this.nesting > DEEPEST_NESTING) this.fail("this expression has too many parts inside parts; work some of them out in lines of their own");
     let left = this.conjunction();
     while (this.is("or")) left = this.binary(left, () => this.conjunction());
+    this.nesting--;
     return left;
   }
 
@@ -526,7 +541,7 @@ class Parser {
       if (this.accept("(")) return { kind: "call", name: text, args: this.args(), line };
       if (this.accept("[")) {
         const index = this.expression();
-        this.expect("]", `a ] is missing before ${this.found()}`);
+        this.closeIndex(text);
         return { kind: "index", name: text, index, line };
       }
       return { kind: "name", name: text, line };
@@ -540,6 +555,13 @@ class Parser {
     if (this.is("+")) this.fail("leave out this +, a number without a sign is positive");
     if (kind === "word") this.fail(`"${text}" cannot be used as a value`);
     return this.fail(`a value is missing before ${this.found()}`);
+  }
+
+  /** The ] of an index or a size. */
+  closeIndex(name) {
+    const isSecond = this.is(",") || (this.is("]") && this.tokens[this.at + 1].text === "[");
+    if (isSecond) this.fail(`an array has only one index; for rows and columns write ${name}[row * WIDTH + column]`);
+    this.expect("]", `a ] is missing before ${this.found()}`);
   }
 
   args() {

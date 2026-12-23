@@ -103,7 +103,8 @@ def random_value(rng):
 
 def random_address(rng, size):
     """An address for a load or store, right most of the time."""
-    base, length = rng.choice([(RAM, RAM_BYTES), (RAM, RAM_BYTES), (TABLES, TABLE_BYTES), (DEVICES, 12)])
+    # Three words of devices, and the fourth address after them, where there is none.
+    base, length = rng.choice([(RAM, RAM_BYTES), (RAM, RAM_BYTES), (TABLES, TABLE_BYTES), (DEVICES, 16)])
     a = base + rng.randrange(length)
     p = rng.random()
     if p < 0.8:
@@ -249,7 +250,9 @@ def random_program(rng, name, cycles):
 
 # ---------------------------------------------------------------------- fuzz
 
-def fuzz_state(rng, address, name, rs1, rs2, imm):
+def fuzz_state(rng, address, word, name, rs1, rs2, imm):
+    """A random state for the instruction `word` at `address`. name, rs1, rs2 and imm
+    say what the word was before it was perhaps changed."""
     regs = [0] + [random_value(rng) for _ in range(15)]
     if rs1:
         if name in SIZE and rng.random() < 0.8:
@@ -261,19 +264,19 @@ def fuzz_state(rng, address, name, rs1, rs2, imm):
     time = rng.getrandbits(32) | (0x3FFF if rng.random() < 0.15 else 0)
     if rng.random() < 0.05:
         time = (1 << rng.randrange(1, 33)) - 1
-    # A machine that has halted without a fault stands on an ecall or ebreak. Here
-    # the instruction is any, so only the other way to halt is possible.
-    halted = int(rng.random() < 0.03)
     p = rng.random()
     # Also program counters outside the program memory, some of them all ones, so
     # that the carry of pc + 4 runs all the way.
     pc = address if p < 0.96 else address | rng.getrandbits(18) << 14 if p < 0.98 else (1 << rng.randrange(14, 33)) - 4
+    # A machine can have halted in two ways: with a fault, or on an ecall or ebreak.
+    stopped = int(word in (ECALL, EBREAK) and pc == address and rng.random() < 0.5)
+    fault = int(not stopped and rng.random() < 0.03)
     return {"pc": pc,
             "time": time,
             "tone_p": rng.choice([0, rng.getrandbits(16), rng.randrange(4), 1 << rng.randrange(16)]),
             "tone_c": rng.choice([0, rng.getrandbits(16), rng.randrange(4), 1 << rng.randrange(16)]),
             "spk": rng.getrandbits(1), "k1": rng.getrandbits(6), "k2": rng.getrandbits(6),
-            "halted": halted, "fault": halted, "regs": regs}
+            "halted": stopped | fault, "fault": fault, "regs": regs}
 
 
 def one_by_one(rng, name, instructions, p_reset=0.0):
@@ -281,7 +284,7 @@ def one_by_one(rng, name, instructions, p_reset=0.0):
     rom, events = [], []
     for k, (word, kind, rs1, rs2, imm) in enumerate(instructions):
         rom.append(word)
-        events.append([k, {"reset": int(rng.random() < p_reset), "keys": rng.getrandbits(6), "state": fuzz_state(rng, 4 * k, kind, rs1, rs2, imm)}])
+        events.append([k, {"reset": int(rng.random() < p_reset), "keys": rng.getrandbits(6), "state": fuzz_state(rng, 4 * k, word, kind, rs1, rs2, imm)}])
     return {"name": name, "rom": rom, "tables": [rng.getrandbits(32) for _ in range(TABLE_WORDS)], "cycles": len(rom), "events": events}
 
 

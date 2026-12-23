@@ -2,7 +2,7 @@
 import itertools
 
 import pytest
-from bench import CELLS, Bench
+from bench import CELLS, Bench, both_ways, random_bits
 from cells import Fet, evaluate, fets
 from engine import Engine
 from flatten import Flat, flatten
@@ -78,6 +78,19 @@ def test_stronger_signal_hides_a_weaker_one():
         ("n", "y", "gnd", "out", 8, 2), ("p", "y", "vdd", "out", 16, 2)])
     assert t.inject({"on": 1}) == 0
     assert (t["m"], t["y"], t["out"]) == (0, 0, 1) and not t.problems()
+
+
+def test_losing_the_stronger_side():
+    """An ordinary and an access transistor hold a line low against a 1 that comes through
+    another access transistor. When the ordinary one lets go, both sides are equally strong."""
+    t = transistors(["strong", "helper", "join", "line", "far", "out"], [
+        ("n", "strong", "gnd", "line", 8, 2), ("n", "helper", "gnd", "line", 4, 2), ("n", "join", "line", "far", 4, 2),
+        ("p", "gnd", "vdd", "far", 16, 2), ("n", "line", "gnd", "out", 8, 2), ("p", "line", "vdd", "out", 16, 2)])
+    assert t.inject({"strong": 1, "helper": 1, "join": 1}) == 0
+    assert (t["line"], t["far"], t["out"]) == (0, 1, 1)
+    t.drive("strong", 0)
+    t.settle()
+    assert (t["line"], t["far"]) == (2, 1) and t.info["fights"] > 0
 
 
 def test_line_without_load_floats():
@@ -183,3 +196,23 @@ def test_unknown_inputs(cell):
         else:
             assert t["Y"] in possible | {2}, values
     assert seen_unknown and not t.info["fights"] and not t.info["floats"]
+
+
+@pytest.mark.parametrize("cell", [c for c in CELLS.values() if not c.seq and c.stages], ids=lambda c: c.name)
+def test_recovery_from_unknown_inputs(cell):
+    """Random inputs, some of them unknown: tables and general method agree on every event.
+    After all known combinations nothing is unknown any more, also not inside the stacks."""
+    t = Engine(*flatten(alone(cell.name)))
+    r = random_bits(5)
+    moves = [[r.randrange(3) for _ in cell.inputs] for _ in range(300)] + list(itertools.product((0, 1), repeat=len(cell.inputs)))
+
+    def steps(t):
+        logs = []
+        for values in moves:
+            for p, v in zip(cell.inputs, values):
+                t.drive(p, v)
+            t.settle()
+            logs.append(t.events())
+        assert 2 not in t.values()
+        return logs
+    both_ways(t, {p: 0 for p in cell.inputs}, steps)

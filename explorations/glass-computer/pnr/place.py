@@ -26,7 +26,7 @@ import sys
 import numpy as np
 from numba import njit
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hw"))
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hw"))
 from cells import CELLS  # noqa: E402
 from floorplan import ACROSS, BUILD, CELL_ROOM, PITCH, area_of, columns, is_free, load  # noqa: E402
 
@@ -622,22 +622,53 @@ def row_use(d):
     return d.w.sum() * PITCH / sum(b - a for r in d.fp["rows"] for a, b in r["x"])
 
 
+def gaps(d):
+    """Free pieces of the rows, to be filled with cells that only continue well and rails: [[x, y, w, orientation]]."""
+    out = []
+    for r, spec in enumerate(d.fp["rows"]):
+        for a, b in spec["x"]:
+            used = d.occ[r, a // PITCH:b // PITCH] != 0
+            edge = np.flatnonzero(np.diff(np.concatenate(([1], used, [1]))))
+            out += [[int(a + lo * PITCH), spec["y"], int(hi - lo) * PITCH, spec["flip"] * FLIP]
+                    for lo, hi in zip(edge[::2], edge[1::2])]
+    return out
+
+
+def unit_boxes(d, blocks):
+    """One rectangle [x, y, w, h] per unit, for labels and camera.
+
+    It holds the larger part of the unit: either its columns, all rows high, or the
+    outline of its free cells. (memctl, for example, has a single column beside the
+    RAM and most of its gates further down.)
+    """
+    bands = {u: (x0, int(d.row_y[b.spec["row0"]]), x1 - x0, b.spec["bits"] * d.row_h)
+             for b in blocks for u, (x0, x1) in b.bands().items()}
+    cells = d.netlist["cells"]
+    unit = np.array([c[3] for c in cells])
+    free = np.array([is_free(*c[3:]) for c in cells])
+    out = {}
+    for u in sorted(set(unit)):
+        k = np.flatnonzero((unit == u) & free)
+        if u in bands and 2 * len(k) < (unit == u).sum():
+            out[u] = list(bands[u])
+        else:
+            x0, x1 = d.site[k].min() * PITCH, (d.site[k] + d.w[k]).max() * PITCH
+            y0, y1 = d.row_y[d.row[k]].min(), d.row_y[d.row[k]].max() + d.row_h
+            out[u] = [int(v) for v in (x0, y0, x1 - x0, y1 - y0)]
+    return out
+
+
 def finish(d, blocks, log):
-    """Independent look at overlaps, then the output format of the contract."""
+    """Independent look at overlaps, then the output format (see README.md)."""
     d.occ[:] = 0
     for i in range(len(d.names)):
         d.put(i, d.row[i], d.site[i])
     cells = {n: [int(d.site[i]) * PITCH, int(d.row_y[d.row[i]]),
                  int(d.mir[i]) * MIRROR + int(d.row_flip[d.row[i]]) * FLIP] for i, n in enumerate(d.names)}
-    bands = {}
-    for b in blocks:
-        y0 = int(d.row_y[b.spec["row0"]])
-        for u, (x0, x1) in b.bands().items():
-            bands[u] = [x0, y0, x1 - x0, b.spec["bits"] * d.row_h]
     fp = d.fp
     log(f"length {d.length()}, row use {row_use(d):.2f}")
     return {"cells": cells, "macros": fp["macros"], "pads": fp["pads"], "die": fp["die"], "row_h": fp["row_h"],
-            "bands": bands}
+            "units": unit_boxes(d, blocks), "fill": gaps(d)}
 
 
 if __name__ == "__main__":

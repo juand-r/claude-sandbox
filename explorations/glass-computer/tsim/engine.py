@@ -32,8 +32,7 @@ def library(path=LIBRARY):
             ("size", u32, u8p), ("load", u32, u8p, u8p, u32), ("pins", u32, u32p), ("inject", u32, u8p),
             ("drive", u32, u32, u32), ("settle", u32, u32), ("wait", None, u32), ("set_reset", None, u32), ("set_keys", None, u32),
             ("cycle", u32, u32, u32), ("run", u32, u32, u32, u32), ("value", u32, u32), ("values", u8p),
-            ("info", u32p), ("log", None, u32p, u32), ("log_count", u32), ("watch", None, u32),
-            ("watched", u32p), ("watched_count", u32), ("reference", None, u32)):
+            ("info", u32p), ("log", None, u32p, u32), ("log_count", u32), ("reference", None, u32)):
         f = getattr(lib, "t_" + name)
         f.restype, f.argtypes = result, args
     return lib

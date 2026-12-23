@@ -26,7 +26,7 @@ import numpy as np
 from numba import njit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [os.path.join(HERE, "..", "hw"), os.path.join(HERE, "..", "layout")]
+sys.path += [os.path.join(HERE, "..", "hw"), os.path.join(HERE, "..", "layout")]      # last: layout has a check.py too
 from cells import CELLS  # noqa: E402
 from rules import METAL_SPACE, METAL_WIDTH, METALS, VIA_ABOVE, VIA_SIZE, VIA_SPACE, WIDE, WIDE_SPACE  # noqa: E402
 
@@ -316,11 +316,12 @@ class Check:
             if layer == "m1":
                 for q in pts:
                     pin_at[q] = i
-            elif layer == "pad":
-                x0, y0, x1, y1 = pts
-                for j, (l, a0, b0, a1, b1) in enumerate(rects):
-                    if l == "m5" and a0 < x1 and x0 < a1 and b0 < y1 and y0 < b1:
-                        parent[find(j)] = find(i)
+            elif layer == "pad":                           # needs a plate of its size; wires must touch the plate
+                plates = [j for j, r in enumerate(rects) if tuple(r) == ("m5", *pts)]
+                if not plates:
+                    self.bad("open nets", f"{pin} has no metal")
+                for j in plates:
+                    parent[find(j)] = find(i)
             else:
                 for l, x, y in pts:
                     for j in at(l, x, y):

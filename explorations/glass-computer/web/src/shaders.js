@@ -29,26 +29,30 @@ vec3 film(vec2 p) {
 }
 `;
 
+// `open`: sides (left, bottom, right, top) at which the shape goes on in the next
+// cell of an array, so that no rim is drawn there.
 const RECT_OUT = `
 uniform float u_soft, u_grow; uniform vec2 u_shift;
-flat out vec4 v_edge; flat out vec4 v_color;
-void emit(ivec4 r, vec4 color) {
+flat out vec4 v_edge; flat out vec4 v_rim; flat out vec4 v_color;
+void emit(ivec4 r, vec4 color, vec4 open) {
   vec2 lo = toPixels(vec2(r.xy - u_camI)) + u_shift - u_grow, hi = toPixels(vec2(r.zw - u_camI)) + u_shift + u_grow;
   float reach = 0.5 + u_soft;
   vec2 a = max(lo - reach, vec2(-2.0)), b = min(hi + reach, u_view + 2.0);
   vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1);
   gl_Position = vec4(mix(a, b, corner) / u_view * 2.0 - 1.0, 0.0, 1.0);
   v_edge = vec4(lo, hi);
+  v_rim = v_edge + open * vec4(-1e5, -1e5, 1e5, 1e5);
   v_color = color;
 }
-void drop() { gl_Position = vec4(2.0, 2.0, 0.0, 1.0); v_edge = vec4(0.0); v_color = vec4(0.0); }
+void drop() { gl_Position = vec4(2.0, 2.0, 0.0, 1.0); v_edge = v_rim = v_color = vec4(0.0); }
 `;
 
 // Colour of a shape from its value: x = value, y = how much it changed lately.
+// u_steady: how much brighter a wire is that simply stays high; u_glint: the same for a change.
 const PAINT = `
-uniform vec3 u_low, u_high; uniform float u_alpha; uniform vec4 u_tone;
+uniform vec3 u_low, u_high; uniform float u_alpha, u_steady, u_glint; uniform vec4 u_tone;
 vec4 paint(vec2 v) {
-  vec3 c = mix(u_low, u_high, v.x * v.x) + u_high * v.y * 0.9;
+  vec3 c = mix(u_low, u_high, v.x * v.x * u_steady) + u_high * v.y * u_glint;
   return vec4(c * u_tone.x + u_tone.y, u_alpha * u_tone.z);
 }
 `;
@@ -58,7 +62,7 @@ layout(location=0) in ivec4 a_rect; layout(location=1) in uint a_net;
 uniform sampler2D u_nets;
 void main() {
   vec2 v = a_net == 65535u ? vec2(0.0) : texelFetch(u_nets, ivec2(int(a_net) & 255, int(a_net) >> 8), 0).rg;
-  emit(a_rect, paint(v));
+  emit(a_rect, paint(v), vec4(0.0));
 }`;
 
 // One shape of a repeated template: instance = cell * shapes + shape.
@@ -68,7 +72,7 @@ const ARRAY = `
 uniform highp isampler2D u_shapes; uniform sampler2D u_lines, u_ram, u_rom;
 uniform ivec2 u_origin, u_step, u_size, u_flip, u_cell0, u_cells;
 uniform int u_first, u_count, u_when, u_bank, u_row, u_forced;
-struct Shape { ivec4 rect; ivec4 src; ivec4 more; ivec2 cell; bool skip; };
+struct Shape { ivec4 rect; ivec4 src; ivec4 more; ivec2 cell; vec4 open; bool skip; };
 ivec2 bitTexel(int bank, int row, int bit) { return ivec2((bank & 7) * 32 + bit, (bank >> 3) * 256 + row); }
 Shape shape() {
   Shape s;
@@ -82,6 +86,7 @@ Shape shape() {
   bvec2 turn = bvec2(u_flip.x == 3 || u_flip.x == 1 + ((s.cell.x + 1) & 1), u_flip.y == 3 || u_flip.y == 1 + ((s.cell.y + 1) & 1));
   if (turn.x) s.rect.xz = u_size.x - s.rect.zx;
   if (turn.y) s.rect.yw = u_size.y - s.rect.wy;
+  s.open = vec4(lessThanEqual(s.rect.xy, ivec2(0)), greaterThanEqual(s.rect.zw, u_size));
   s.rect += (u_origin + u_step * s.cell).xyxy;
   s.skip = false;
   if (u_when == 1) s.skip = texelFetch(u_rom, bitTexel(u_bank, s.cell.y, s.cell.x), 0).r < 0.5;
@@ -114,12 +119,12 @@ void main() {
   vec4 c = paint(v);
   // The node under a stripe shines in the colour of the stripe.
   if (s.src.x == 3 && s.cell.y < u_screenRows) c.rgb = mix(u_low, (s.cell.x & 1) == 0 ? u_teal : u_amber, v.x) * u_tone.x + u_tone.y;
-  emit(s.rect, c);
+  emit(s.rect, c, s.open);
 }`;
 
 export const RECT_FS = HEAD + VIEW + FILM + `
 uniform float u_soft, u_grain, u_glass, u_rim; uniform vec2 u_camChip;
-flat in vec4 v_edge; flat in vec4 v_color;
+flat in vec4 v_edge; flat in vec4 v_rim; flat in vec4 v_color;
 out vec4 color;
 float hash(vec2 p) { p = fract(p * vec2(0.3183, 0.3678)); p += dot(p, p.yx + 19.19); return fract(p.x * p.y * 95.43); }
 float noise(vec2 p) {
@@ -133,9 +138,9 @@ void main() {
   vec3 rgb = v_color.rgb;
   if (u_glass > 0.0) {
     // Out of focus, a wire turns to glass: its body clears, its edges stay.
-    vec2 d = min(p - v_edge.xy, v_edge.zw - p);
+    vec2 d = min(p - v_rim.xy, v_rim.zw - p);
     float rim = 1.0 - smoothstep(0.0, u_rim, min(d.x, d.y));
-    a *= mix(1.0, 0.3 + 0.9 * rim, u_glass);
+    a *= mix(1.0, 0.17 + 0.95 * rim, u_glass);
   }
   if (u_grain > 0.0) {
     vec2 q = (p - 0.5 * u_view) / u_z + u_camChip;
@@ -181,6 +186,9 @@ void main() {
   float in_ = clamp(edge - across + 0.5, 0.0, 1.0) * step(0.004, open);
   float rim = exp(-abs(edge - across) / max(1.0, 0.18 * u_z)) * open;
   vec3 rgb = mix(vec3(0.004, 0.003, 0.006), v_state.rgb * (0.75 + 0.6 * rim), in_);
+  // A thin frame, so that a closed transistor can be found too.
+  vec2 d = min(p - v_edge.xy, v_edge.zw - p);
+  rgb = mix(rgb, v_state.rgb * 0.5, (1.0 - in_) * (1.0 - smoothstep(0.0, max(1.2, 0.09 * u_z), min(d.x, d.y))));
   float a = c.x * c.y * u_alpha * mix(0.78, 0.92, in_);
   color = vec4(rgb * a, a);
 }`;
@@ -254,6 +262,24 @@ void main() {
   float a = e.x * e.y * u_alpha;
   if (u_film.x > 0.0) c *= film(gl_FragCoord.xy);
   color = vec4(max(c, 0.0) * a, a);
+}`;
+
+/** A bond pad: a square of bare metal with the scratch that the test needle left. */
+export const PAD_FS = HEAD + `
+uniform ivec2 u_camI; uniform vec4 u_box; uniform float u_z, u_value; uniform vec3 u_metal, u_lit;
+in vec2 v_chip; out vec4 color;
+void main() {
+  vec2 q = v_chip + vec2(u_camI), size = u_box.zw - u_box.xy, t = (q - u_box.xy) / size;
+  vec2 c = clamp((min(q + 0.5 / u_z, u_box.zw) - max(q - 0.5 / u_z, u_box.xy)) * u_z, 0.0, 1.0);
+  vec2 d = min(t, 1.0 - t);
+  float rim = min(d.x, d.y), px = 1.0 / (u_z * size.x);
+  float open = smoothstep(0.07 - px, 0.07 + px, rim);                           // the window in the glass over the pad
+  vec2 s = (t - vec2(0.56, 0.4)) * mat2(0.94, 0.34, -0.34, 0.94);
+  float scratch = exp(-pow(length(s / vec2(0.17, 0.055)), 4.0));
+  float light = 0.72 + 0.4 * (t.y - 0.4 * t.x) - 0.4 * scratch;
+  vec3 rgb = mix(u_metal * 0.35, u_metal * light, open);
+  rgb = mix(rgb, u_lit * (0.55 + 0.6 * light), u_value * open);
+  color = vec4(rgb * c.x * c.y, c.x * c.y);
 }`;
 
 /** The stripes of the screen: exact pixel averages of a field of plates. */

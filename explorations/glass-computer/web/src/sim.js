@@ -44,7 +44,7 @@ export class Machine {
     this.ones = new Uint16Array(known.length); this.flips = new Uint16Array(known.length);
     this.last = engine.words.slice();
     this.held = engine.words.slice();           // the words that labels show
-    this.heldFor = 0;
+    this.heldFor = HOLD;                        // seconds since the labels got new values
     this.lineSum = new Uint16Array(lines);
     this.macroRow = Object.fromEntries(chip.macros.map((m, i) => [m.name, i]));
     this.irNets = new Set(chip.buses.get("ir").nets);
@@ -58,7 +58,11 @@ export class Machine {
 
   get slow() { return this.rate < SLOW && !!this.waves; }
   /** Settled value of a bus in the cycle that is shown. */
-  word(name) { return this.held[this.engine.busWord[name]]; }
+  word(name) {
+    const at = this.engine.busWord[name];
+    if (at === undefined) throw new Error(`There is no bus "${name}"`);
+    return this.held[at];
+  }
   /** Value of a bus at this moment; in slow motion that may be halfway through a change. */
   wordNow(name) {
     if (!this.wave) return this.word(name);
@@ -92,6 +96,7 @@ export class Machine {
     this.engine.setKeys(this.keys);
     this.wave = null;
     this.synced = false;
+    this.heldFor = HOLD;
   }
 
   /** Run dt seconds of the viewer's time. */
@@ -130,7 +135,8 @@ export class Machine {
         flips[i] += ((w ^ last[netWord[i]]) >>> b) & 1;
       }
       if (points <= SAMPLES) { last.set(words); this.countLines(); }
-      if (!(words[stall] & 1) && this.heldFor >= HOLD) { this.held.set(words); this.heldFor = 0; }
+      // Not the first sample: that is always the instruction that slept.
+      if (!(words[stall] & 1) && this.heldFor >= HOLD && points % 5 === 4) { this.held.set(words); this.heldFor = 0; }
     } while (n > 0);
     points = Math.min(points, SAMPLES);
     this.heldFor += dt;

@@ -181,19 +181,14 @@ function colour(nodes, code, symbols, pinned, keptCost) {
   // others get, a register will be left. If there is none, take the one that is
   // cheapest on the stack and hope. Then give out registers in the opposite order.
   const count = bits => { let n = 0; for (; bits; bits &= bits - 1) n++; return n; };
-  const left = new Set(nodes.flatMap((n, v) => n.defs.length + n.uses.length > 0 ? [v] : []));
+  const waiting = nodes.flatMap((n, v) => n.defs.length + n.uses.length > 0 ? [v] : []).sort((a, b) => costs[a] - costs[b]);
   const degree = nodes.map(n => n.neighbours.size + count(n.taken));
+  const price = v => mustStay[v] ? Infinity : costs[v] / degree[v];
   const order = [];
-  while (left.size > 0) {
-    let easy = -1, risky = -1;
-    const price = v => mustStay[v] ? Infinity : costs[v] / degree[v];
-    for (const v of left) {
-      if (degree[v] < REGISTERS.length) {
-        if (easy < 0 || costs[v] < costs[easy]) easy = v;
-      } else if (easy < 0 && (risky < 0 || price(v) < price(risky))) risky = v;
-    }
-    const v = easy >= 0 ? easy : risky;
-    left.delete(v);
+  while (waiting.length > 0) {
+    let next = waiting.findIndex(v => degree[v] < REGISTERS.length);
+    if (next < 0) next = waiting.reduce((best, v, i) => price(v) < price(waiting[best]) ? i : best, 0);
+    const [v] = waiting.splice(next, 1);
     order.push(v);
     for (const n of nodes[v].neighbours) degree[n]--;
   }
@@ -286,21 +281,21 @@ function moveToStack(code, homeless, nodes, symbols, pinned, slots) {
   return result;
 }
 
-/** code, symbols: as generate.mjs returns them. returns: false if the function never
- *  returns; then it need not care about the kept registers.
+/** code, symbols: as generate.mjs returns them. keeps: must the function leave the kept
+ *  registers as they are?
  *
  *  Returns { code, slots, saved, changed }: the code with real registers, the number of
  *  stack slots, the kept registers it uses, and all registers it changes. New in the
  *  code: loads and stores with a slot instead of imm, sets on every instruction that
  *  gives a local variable its value, and the op "nothing" where a move was not needed
  *  but a variable has its value from here on. */
-export function allocate(code, symbols, { returns }) {
+export function allocate(code, symbols, { keeps }) {
   symbols = [...symbols];
   const pinned = new Set(), slots = { count: 0 };
   let nodes, colours, homeless;
   for (;;) {
     nodes = analyse(code, symbols.length);
-    ({ colours, homeless } = colour(nodes, code, symbols, pinned, returns ? SAVE_COST : 0));
+    ({ colours, homeless } = colour(nodes, code, symbols, pinned, keeps ? SAVE_COST : 0));
     if (homeless.length === 0) break;
     code = moveToStack(code, homeless, nodes, symbols, pinned, slots);
   }
@@ -322,7 +317,7 @@ export function allocate(code, symbols, { returns }) {
     result.push(done);
   }
   const changed = new Set(result.filter(ins => ins.op !== "nothing").flatMap(defsOf).filter(isTracked));
-  return { code: result, slots: slots.count, saved: returns ? KEPT.filter(r => changed.has(r)) : [], changed };
+  return { code: result, slots: slots.count, saved: keeps ? KEPT.filter(r => changed.has(r)) : [], changed };
 }
 
 /** Where the local variables are. Returns for every instruction the list of variables

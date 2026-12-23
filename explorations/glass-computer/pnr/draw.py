@@ -63,7 +63,7 @@ def draw_placement(c, netlist, abstract, placement, dim=1.0, labels=True):
         w = abstract["cells"][typ]["w"]
         c.rect(x, y, x + w, y + abstract["row_h"], color[unit], (0, 0, 0) if line else None)
     if labels:
-        for u, (x, y, w, h) in placement.get("bands", {}).items():
+        for u, (x, y, w, h) in placement["units"].items():
             c.text(x, y + h + 30, u, 11)
 
 

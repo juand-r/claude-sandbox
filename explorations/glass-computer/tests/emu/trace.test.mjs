@@ -100,7 +100,8 @@ test(`${PROGRAMS} wild random programs, traced in pieces`, () => {
       assertSame(machine, reference, `seed ${seed}, piece ${piece}`);
       assert.equal(machine.cycle, tracer.cycle);
       // It may stop early only for a good reason.
-      if (ran < wanted) assert.ok(reference.halted || trace.count === trace.capacity, `seed ${seed}: stopped after ${ran} of ${wanted} cycles`);
+      const reason = reference.halted || trace.count === trace.capacity;
+      assert.ok(ran === wanted || ran < wanted && reason, `seed ${seed}: ran ${ran} instead of ${wanted} cycles`);
       if (trace.count === trace.capacity) full++;
       if (piece > 0 && ran > 0 && trace.count > 0) continued++;
     }
@@ -176,6 +177,21 @@ test("an example by hand: a value goes from the keys through RAM to the tone", (
   ]);
 });
 
+test("a sleep is one entry, in the cycle of the tick, however the run is cut", () => {
+  for (let before = 0; before < 5; before++) {    // cycles asleep before the tick
+    for (let first = 0; first <= before + 1; first++) {
+      const machine = new Machine({ rom: assemble("wfi\nnop\nnop"), tables: [] });
+      machine.time = 16383 - before;
+      const trace = new Trace(10);
+      assert.equal(machine.runTraced(first, trace), first);
+      assert.equal(trace.count, first > before ? 1 : 0, `${before} cycles asleep, after ${first}`);
+      machine.runTraced(before + 3 - first, trace);
+      assert.deepEqual([...trace.cycle.subarray(0, trace.count)], [before, before + 1, before + 2], `${before} cycles asleep, cut after ${first}`);
+      assert.deepEqual([...trace.pc.subarray(0, trace.count)], [0, 4, 8]);
+    }
+  }
+});
+
 test("the numbers that stand for something else than an instruction", () => {
   assert.deepEqual([BEFORE, NONE, FROM_TABLE, FROM_KEYS, FROM_TIME], [-1, -2, -3, -4, -5]);
 });
@@ -191,6 +207,8 @@ test("a trace can be cleared and used again, but not continued after something e
   assert.equal(machine.runTraced(3, trace), 3);
   assert.equal(trace.count, 3);
   assert.deepEqual([...trace.from1.subarray(0, 3)], [BEFORE, NONE, 0]);
+  trace.clear();
+  machine.runTraced(1, trace);                    // one entry is enough to make this wrong
   machine.run(1);
   assert.throws(() => machine.runTraced(1, trace), /has moved/);
   for (const n of [-1, 0.5, undefined]) assert.throws(() => machine.runTraced(n, new Trace(1)), RangeError);

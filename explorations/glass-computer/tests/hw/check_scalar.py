@@ -25,6 +25,11 @@ class Mismatch(Exception):
     pass
 
 
+def nothing_seen(s):
+    """Empty lists for run_case: settled and any_time, each for the values 0 and 1."""
+    return [[np.zeros(len(s.nets), bool) for _ in range(2)] for _ in range(2)]
+
+
 def run_case(case, g, s, settled, any_time):
     """Runs one case on both. settled[v] collects which nets had the value v at the
     end of a cycle, any_time[v] also those that had it while the clock was high."""
@@ -66,12 +71,11 @@ def run_case(case, g, s, settled, any_time):
         s.high(reset, keys)
         for value in (0, 1):
             any_time[value] |= (s.v == value) | settled[value]
-        after = {name: s.get_word(name) for name in STATE}
-        after["regs"] = [0] + [s.get_word(f"regs.x{r}") for r in range(1, 16)]
-        expected = dict(zip(STATE, g.state.tolist()), regs=g.regs.tolist())
+        after = {**s.state(), "regs.x0": 0}
+        expected = {**dict(zip(STATE, g.state.tolist())), **{f"regs.x{r}": value for r, value in enumerate(g.regs.tolist())}}
         if after != expected:
             raise Mismatch(f"{case['name']} cycle {cycle}: state differs: "
-                           + ", ".join(f"{k} (engine G {expected[k]}, plain {after[k]})" for k in after if after[k] != expected[k]))
+                           + ", ".join(f"{k} (engine G {expected.get(k)}, plain {after.get(k)})" for k in {**after, **expected} if after.get(k) != expected.get(k)))
         if not np.array_equal(s.ram, g.ram):
             raise Mismatch(f"{case['name']} cycle {cycle}: RAM words {np.flatnonzero(s.ram != g.ram)[:8]} differ")
     return case["cycles"]
@@ -79,7 +83,7 @@ def run_case(case, g, s, settled, any_time):
 
 def main(seed=1, programs=30, fuzzes=2, cycles=400):
     g, s = Gates(), Scalar(load())
-    settled, any_time = ([np.zeros(len(s.nets), bool) for _ in range(2)] for _ in range(2))
+    settled, any_time = nothing_seen(s)
     start, total, number = time.time(), 0, 0
     for case in cases(seed, programs, fuzzes, cycles):
         total += run_case(case, g, s, settled, any_time)

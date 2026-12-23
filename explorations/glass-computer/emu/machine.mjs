@@ -267,7 +267,8 @@ export class Machine {
   }
 
   /** Runs exactly one clock cycle. Unlike run, also when the machine has halted:
-   *  time, tone and key synchronisers go on then. */
+   *  time, tone and key synchronisers go on then. The machine still stands on the
+   *  instruction that stopped it, so halted and fault stay as they are. */
   step() {
     if (this.halted && !this.reset) {
       this.advance(1);
@@ -277,14 +278,12 @@ export class Machine {
     }
   }
 
-  /** Time and key synchronisers, k cycles on. */
+  /** Time and key synchronisers, k cycles on. k is at least 1. */
   advance(k) {
     this.time = (this.time + k) % 2 ** 32;
     this.cycle += k;
-    if (k > 0) {
-      this.k2 = k === 1 ? this.k1 : this.keys;
-      this.k1 = this.keys;
-    }
+    this.k2 = k === 1 ? this.k1 : this.keys;
+    this.k1 = this.keys;
   }
 
   /** Tone generator, k cycles on, with the present toneP. */
@@ -512,7 +511,7 @@ export class Machine {
     if (size) {
       const offset = address - RAM_BASE >>> 0;
       if (op >= SB) {
-        trace.value[i] = size === 4 ? stored : stored & 2 ** (8 * size) - 1;
+        trace.value[i] = stored & 2 ** (8 * size) - 1;
         if (address === TONE) trace.lastTone = i;
         else for (let b = 0; b < size; b++) lastByte[offset + b] = i;
       } else {

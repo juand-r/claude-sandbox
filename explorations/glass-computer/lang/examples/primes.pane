@@ -1,0 +1,27 @@
+# Every pixel stands for a number: 0 to 127 in the first row, 128 to 255 in the second,
+# and so on. At first all are lit. Then the multiples of 2 go out, then those of 3, of 5
+# and so on. What stays lit are the primes.
+
+const NUMBERS = 128 * 144
+const ALL_TEAL = 0x5555       # eight teal pixels
+
+fun is_lit(n):
+    return screen[n >> 3] >> (n & 7) * 2 & 3
+
+fun turn_off(n):
+    screen[n >> 3] = screen[n >> 3] & ~(3 << (n & 7) * 2)
+
+fun main():
+    for i in 0..NUMBERS / 8:
+        screen[i] = ALL_TEAL
+    turn_off(0)               # 0 and 1 are not primes
+    turn_off(1)
+    n = 2
+    while n * n < NUMBERS:
+        if is_lit(n):
+            multiple = n * n  # the smaller multiples of n are off already
+            while multiple < NUMBERS:
+                turn_off(multiple)
+                multiple += n
+            sleep()
+        n += 1

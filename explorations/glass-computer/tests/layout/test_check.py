@@ -8,7 +8,7 @@ import itertools
 import math
 import os
 import random
-import re
+import subprocess
 import sys
 from collections import Counter
 from dataclasses import replace
@@ -23,7 +23,7 @@ import rules as R                                                               
 from cells import CELLS, GND, VDD, Fet, fets, stage_fets                         # noqa: E402
 from check import _compare, _networks, drc, extract, lvs                         # noqa: E402
 from macros import ROM_ROWS, rom_bank                                             # noqa: E402
-from shapes import (draw, finger, flip, label, mirror, new_layout, place, rect,  # noqa: E402
+from shapes import (draw, finger, flip, label, layer_info, mirror, new_layout, place, rect,   # noqa: E402
                     rename, render, square, stack, translate, transpose, wire, write_gds)
 
 
@@ -164,6 +164,267 @@ def test_gate_edge_on_diffusion_edge(shapes):
     assert {"3.3", "3.4"} <= {v.rule for v in drc(shapes)}
 
 
+# ---- design rules, a second opinion --------------------------------------------------
+#
+# The same rules once more, written without KLayout as arithmetic on rectangles, and
+# compared with drc() on thousands of random small drawings. It only understands
+# drawings in which rectangles of one layer do not touch each other.
+
+def gap(a, b):
+    """Distances in x and in y between two rectangles; negative where they overlap."""
+    return max(a[0], b[0]) - min(a[2], b[2]), max(a[1], b[1]) - min(a[3], b[3])
+
+
+def over(a, b):
+    return max(gap(a, b)) < 0
+
+
+def near(a, b, d):
+    """Closer than d, but not overlapping. Touching is near."""
+    dx, dy = gap(a, b)
+    return max(dx, dy) >= 0 and math.hypot(max(dx, 0), max(dy, 0)) < d
+
+
+def inside(a, b, d):
+    """b surrounds a by at least d."""
+    return b[0] <= a[0] - d and b[1] <= a[1] - d and b[2] >= a[2] + d and b[3] >= a[3] + d
+
+
+def common(a, b):
+    return max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])
+
+
+def pieces(rects, holes=()):
+    """The connected pieces of rects without holes, each as a list of unit squares."""
+    def squares(rs):
+        return {(x, y) for x0, y0, x1, y1 in rs for x in range(x0, x1) for y in range(y0, y1)}
+
+    left, out = squares(rects) - squares(holes), []
+    while left:
+        todo = [left.pop()]
+        piece = list(todo)
+        while todo:
+            x, y = todo.pop()
+            for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if n in left:
+                    left.remove(n)
+                    piece.append(n)
+                    todo.append(n)
+        out.append([(x, y, x + 1, y + 1) for x, y in piece])
+    return out
+
+
+def second_opinion(shapes):
+    """The numbers of all rules that the drawing breaks."""
+    L = {k: [s[1:5] for s in shapes if s[0] == k] for k in R.LAYERS}
+    poly, conts, wells = L["poly"], L["cont"], L["nwell"]
+    taps, diffs = L["ntap"] + L["ptap"], [a for k in R.DIFFUSIONS for a in L[k]]
+    broken = set()
+
+    def rule(r, is_broken):
+        if any(is_broken):
+            broken.add(r.number)
+
+    def width(r, layer):
+        rule(r, (min(a[2] - a[0], a[3] - a[1]) < r for a in L[layer]))
+
+    def space(r, layer):
+        rule(r, (near(a, b, r) for a, b in itertools.combinations(L[layer], 2)))
+
+    def cut(size, spacing, layer, *metals):
+        rule(size, ((a[2] - a[0], a[3] - a[1]) != (size, size) for a in L[layer]))
+        space(spacing, layer)
+        for r, m in metals:
+            rule(r, (not any(inside(a, b, r) for b in L[m]) for a in L[layer]))
+
+    width(R.WELL_WIDTH, "nwell")
+    space(R.WELL_SPACE, "nwell")
+    for k in R.DIFFUSIONS:
+        width(R.DIFF_WIDTH, k)
+        space(R.DIFF_SPACE, k)
+    for r, p, n in ((R.WELL_TO_DIFF, "pdiff", "ndiff"), (R.WELL_TO_TAP, "ntap", "ptap")):
+        rule(r, (not any(inside(a, w, r) for w in wells) for a in L[p]))
+        rule(r, (over(a, w) or near(a, w, r) for a in L[n] for w in wells))
+    for a, b in itertools.combinations(R.DIFFUSIONS, 2):
+        rule(R.IMPLANTS, (over(x, y) for x in L[a] for y in L[b]))
+    for a, b in (("ndiff", "ptap"), ("pdiff", "ntap")):
+        rule(R.IMPLANT_SPACE, (near(x, y, R.IMPLANT_SPACE) and max(gap(x, y)) > 0 for x in L[a] for y in L[b]))
+
+    width(R.POLY_WIDTH, "poly")
+    space(R.POLY_SPACE, "poly")
+    rule(R.POLY_TO_DIFF, (near(p, d, R.POLY_TO_DIFF) for p in poly for d in diffs))
+    rule(R.TAP_CLEAR, (over(p, t) for p in poly for t in taps))
+    gates = []
+    for k in ("ndiff", "pdiff"):
+        ends = pieces(L[k], poly)
+        for p, d in itertools.product(poly, L[k]):
+            if over(p, d):
+                gates.append(g := common(p, d))
+                for i, sign in ((0, 1), (1, 1), (2, -1), (3, -1)):        # left, bottom, right, top
+                    at, past_p, past_d = g[i] * sign, g[i] * sign - p[i] * sign, g[i] * sign - d[i] * sign
+                    rule(R.GATE_END, [past_d == 0 and past_p < R.GATE_END])
+                    rule(R.GATE_SIDE, [past_p == 0 and past_d < R.GATE_SIDE])
+                rule(R.GATE_SHAPE, [sum(any(near(g, q, 0.5) for q in e) for e in ends) != 2])
+    rule(R.GATE_TO_TAP, (near(g, t, R.GATE_TO_TAP) for g in gates for t in taps))
+
+    cut(R.CONT_SIZE, R.CONT_SPACE, "cont", (R.CONT_IN_M1, "m1"))
+    diff_pieces, drains, field = pieces(diffs), pieces(diffs, poly), [q for e in pieces(poly, diffs) for q in e]
+    on_poly, on_diff = [c for c in conts if any(over(c, p) for p in poly)], [c for c in conts if any(over(c, d) for d in diffs)]
+    for c in conts:
+        rule(R.CONT_LANDING, [sum(any(over(c, a) for a in L[k]) for k in R.DIFFUSIONS + ("poly",)) != 1])
+        for k in R.DIFFUSIONS + ("poly",):
+            if any(over(c, a) for a in L[k]):
+                r = R.CONT_IN_POLY if k == "poly" else R.CONT_IN_DIFF
+                rule(r, [not any(inside(c, a, r) for a in L[k])])
+    for c in on_poly:
+        rule(R.POLYCONT_TO_POLY, (near(c, p, R.POLYCONT_TO_POLY) for p in poly if not over(c, p)))
+        rule(R.POLYCONT_TO_DIFF, (near(c, d, R.POLYCONT_TO_DIFF) for d in diffs))
+        for p in poly:
+            if over(c, p) and sum(over(p, b) or near(p, b, 0.5) for b in conts) >= 2:
+                rule(R.POLYCONTS_TO_DIFF, (near(common(c, p), d, R.POLYCONTS_TO_DIFF) for d in diffs))
+    for c in on_diff:
+        rule(R.DIFFCONT_TO_GATE, (near(c, g, R.DIFFCONT_TO_GATE) for g in gates))
+        rule(R.DIFFCONT_TO_POLYCONT, (near(c, b, R.DIFFCONT_TO_POLYCONT) for b in on_poly))
+        rule(R.DIFFCONT_TO_DIFF, (near(c, q, R.DIFFCONT_TO_DIFF) for e in diff_pieces if not any(over(c, q) for q in e) for q in e))
+        for e in drains:
+            mine = [q for q in e if over(c, q)]
+            if mine and sum(any(over(b, q) or near(b, q, 0.5) for q in e) for b in conts) >= 2:
+                rule(R.DIFFCONTS_TO_POLY, (near(q, f, R.DIFFCONTS_TO_POLY) for q in mine for f in field))
+
+    for m in R.METALS:
+        width(R.METAL_WIDTH[m], m)
+        space(R.METAL_SPACE[m], m)
+        rule(R.WIDE_SPACE[m], (near(a, b, R.WIDE_SPACE[m]) for a, b in itertools.permutations(L[m], 2)
+                               if min(a[2] - a[0], a[3] - a[1]) > R.WIDE))
+    for v in R.VIA_SIZE:
+        cut(R.VIA_SIZE[v], R.VIA_SPACE[v], v, (R.VIA_BELOW[v], R.CUTS[v][0][0]), (R.VIA_ABOVE[v], R.CUTS[v][1]))
+    return broken
+
+
+def grown(rng, a, margins):
+    """A rectangle around a, each side farther out by one of the margins."""
+    return [a[0] - rng.choice(margins), a[1] - rng.choice(margins), a[2] + rng.choice(margins), a[3] + rng.choice(margins)]
+
+
+def random_core(rng):
+    """One or two contacts or vias in pads, perhaps with a gate or a well: legal more often than not."""
+    size = lambda: rng.choice([2] * 12 + [1, 3])                                      # noqa: E731
+    c = [0, 0, size(), size()]
+    cuts = [c]
+    if rng.random() < 0.4:                                    # a second one beside or above it
+        far = rng.choice([2, 3, 4, 5, 6])
+        cuts.append(rng.choice([[c[2] + far, 0, c[2] + far + 2, 2], [0, c[3] + far, 2, c[3] + far + 2]]))
+    both = [0, 0, max(a[2] for a in cuts), max(a[3] for a in cuts)]
+    margins = [1] * 9 + [0, 2, 3]
+    if rng.random() < 0.3:
+        v = rng.choice(list(R.VIA_SIZE))
+        (lo,), hi = R.CUTS[v]
+        return [(v, *a) for a in cuts] + [(lo, *grown(rng, both, margins + [5])), (hi, *grown(rng, both, margins + [5]))]
+    k = rng.choice(R.DIFFUSIONS + ("ndiff", "pdiff", "poly", "poly"))
+    pad = grown(rng, both, margins)
+    out = [("cont", *a) for a in cuts] + [("m1", *grown(rng, both, margins))]
+    if k in ("ndiff", "pdiff") and rng.random() < 0.6:        # a gate to the right of the contacts
+        x, l = both[2] + rng.choice([1, 2, 2, 2, 3]), rng.choice([1, 2, 2, 2, 3])
+        pad[2] = x + l + rng.choice([0, 2, 3, 3, 4, 5])
+        out.append(("poly", x, pad[1] - rng.choice([-1, 0, 1, 2, 2, 2, 3]), x + l, pad[3] + rng.choice([-1, 0, 1, 2, 2, 2, 3])))
+    if k in ("pdiff", "ntap") and rng.random() < 0.9:
+        r = R.WELL_TO_DIFF if k == "pdiff" else R.WELL_TO_TAP
+        out.append(("nwell", *grown(rng, pad, [r - 1, r, r, r, r + 4])))
+    return out + [(k, *pad)]
+
+
+def random_neighbours(rng, core):
+    """One to three rectangles a few lambda away from the core, often a contact in a pad of its own."""
+    layers = sorted({s[0] for s in core})
+    layers += [k for k in R.DIFFUSIONS + ("poly", "nwell") if "cont" in layers]
+    out = []
+    for _ in range(rng.randint(1, 3)):
+        k, base = rng.choice(layers), rng.choice(core)[1:]
+        w, h = ((2, 2) if k == "cont" or k[0] == "v" else [rng.choice([12, 13, 11]), 14] if k == "nwell" else
+                [rng.choice([2, 3, 4, 4, 5, 9, 10, 11, 12]) for _ in "xy"])
+        x = rng.choice([base[0] - w - rng.randrange(9), base[2] + rng.randrange(9), rng.randint(base[0] - w, base[2])])
+        y = rng.choice([base[1] - h - rng.randrange(9), base[3] + rng.randrange(9), rng.randint(base[1] - h, base[3])])
+        out.append((k, x, y, x + w, y + h))
+        if k in R.DIFFUSIONS + ("poly",) and min(w, h) >= 4 and rng.random() < 0.6:
+            out += [("cont", x + 1, y + 1, x + 3, y + 3), ("m1", x, y, x + 4, y + 4)]
+    return out
+
+
+def understood(shapes):
+    """Is this a drawing that second_opinion() can judge?"""
+    if any(x0 >= x1 or y0 >= y1 for _, x0, y0, x1, y1 in shapes):
+        return False
+    for a, b in itertools.combinations(shapes, 2):
+        g = gap(a[1:], b[1:])
+        if a[0] == b[0] and max(g) <= 0 or (a[0] in R.DIFFUSIONS and b[0] in R.DIFFUSIONS and g == (0, 0)):
+            return False
+    return True
+
+
+PITCH, COLUMNS, SIZE = 128, 40, 40      # slots of a random field; SIZE is the frame a core is turned in
+
+
+def random_field(rng, cores, copies):
+    """Many random scenes in one cell, far apart. Each core is a cell of its own, used in several
+    scenes and turned at random: next to shapes of the parent, or next to a second copy of itself.
+    Returns (cell, scenes); scene i is the flat list of what is drawn in slot i."""
+    ly = new_layout()
+    top, scenes = draw(ly, "TOP", []), []
+    while len(scenes) < cores * copies:
+        core = random_core(rng)
+        if not understood(core):
+            continue
+        cell = draw(ly, f"C{len(scenes)}", [(*s, None) for s in core])
+        for _ in range(copies):
+            twice, step, more = rng.random() < 0.3, rng.randint(3, 24), []
+            while not more or not understood(core + more):
+                step += 1
+                more = [(k, x0 + step, y0, x1 + step, y1) for k, x0, y0, x1, y1 in core] if twice else random_neighbours(rng, core)
+            x, y = PITCH * (len(scenes) % COLUMNS), PITCH * (len(scenes) // COLUMNS)
+            mirrored, flipped = rng.random() < 0.5, rng.random() < 0.5
+            place(top, cell, x, y, SIZE, SIZE, mirrored, flipped, nx=2 if twice else 1, dx=-step if mirrored else step)
+            if not twice:
+                s = [(*m, None) for m in more]
+                s = mirror(s, SIZE) if mirrored else s
+                for k, *box, _ in translate(flip(s, SIZE) if flipped else s, x, y):
+                    top.shapes(ly.layer(layer_info(k))).insert(kdb.Box(*box))
+            scenes.append(core + more)
+    return top, scenes
+
+
+def ambiguous(shapes, broken):
+    """Broken drawings in which it is a matter of taste which distance rule is broken as well: a
+    contact that is not inside one piece, or poly around the seam between two kinds of diffusion."""
+    diffs = [s for s in shapes if s[0] in R.DIFFUSIONS]
+    seams = [(a[1:], b[1:]) for a, b in itertools.combinations(diffs, 2) if a[0] != b[0] and max(gap(a[1:], b[1:])) <= 0]
+    return bool(broken & {"landing", "5.2.b", "6.2.b"}) or any(
+        all(over(s[1:], d) or near(s[1:], d, 3) for d in seam) for seam in seams for s in shapes if s[0] == "poly")
+
+
+def test_second_opinion():
+    top, scenes = random_field(random.Random(1), 500, 4)
+    found = [set() for _ in scenes]
+    for v in drc(top, limit=10**9):
+        column, row = (round(((a + b) / 2 - SIZE / 2) / PITCH) for a, b in ((v.x0, v.x1), (v.y0, v.y1)))
+        found[column + COLUMNS * row].add(v.rule)
+    hits = Counter()
+    for scene, got in zip(scenes, found):
+        want = second_opinion(scene)
+        hits.update(want or {"clean"})
+        assert bool(got) == bool(want), (want, got, scene)
+        may_differ = {"3.5", "4.1", "5.5.b", "5.6.b", "6.4", "6.5.b", "6.7.b"} if ambiguous(scene, want) else set()
+        assert got ^ want <= may_differ, (want, got, scene)
+    assert set(hits) == set(R.RULES) | {"clean"} and hits["clean"] > 100       # the scenes try everything
+
+
+@pytest.mark.parametrize("layer", R.LAYERS)
+def test_corner_touching(layer):
+    """Two pieces that meet in a point are neither apart nor joined: never acceptable."""
+    n = 2 if layer in R.CUTS else 12
+    own = {v.rule for v in drc([rect(layer, 0, 0, n, n)])}                    # a lone contact breaks rules anyway
+    assert {v.rule for v in drc([rect(layer, 0, 0, n, n), rect(layer, n, n, 2 * n, 2 * n)])} > own
+
+
 # ---- layout against schematic: two cells drawn by hand ---------------------------------
 
 def frame(w):
@@ -283,6 +544,33 @@ def test_split_gnd_needs_join():
     tile = [s for s in inverter() if s != rect("m1", 2, 4, 6, 12, GND)]       # source no longer reaches the rail
     assert "open: gnd is in 2 separate pieces" in str(check(tile, "INV"))
     assert check(tile, "INV", join=(GND,)).ok
+
+
+def test_join_does_not_hide_a_dead_tap():
+    """With the rails joined, a tap that carries the right name but has no contact must still be found."""
+    report = str(check(without(inverter(), ("cont", 4, 80), ("cont", 4, 0)), "INV", join=(GND, VDD)))
+    assert "ntap without a contact at (2,78)-(6,82)" in report and "ptap without a contact at (2,-2)-(6,2)" in report
+    assert "gnd is in 2 pieces here, joined as the caller asked" in report
+
+
+def test_open_pin_with_brackets():
+    """Memory pins are called a[3]. An open one is reported as open, not as absent too."""
+    names = {"A": "a[3]"}
+    cut = rename(without(inverter(), ("cont", 4, 36)), names)
+    report = str(lvs(cut, [replace(f, g="a[3]") for f in fets(CELLS["INV"])], ["a[3]", "Y"]))
+    assert "open: a[3] is in 2 separate pieces" in report and "is not in the drawing" not in report
+
+
+@pytest.mark.parametrize("right, words", [(9, "found 1"), (None, "touches no diffusion")], ids=["no drain", "nothing but gate"])
+def test_gate_without_two_ends(right, words):
+    """Poly over diffusion that is no transistor: extract says where, also inside a child cell."""
+    piece = [rect("poly", 7, -2, 9, 10, "A"), rect("ndiff", 0 if right else 7, 0, 9, 8)]
+    ly = new_layout()
+    top = draw(ly, "TOP", [])
+    place(top, draw(ly, "CHILD", piece), 100, 0)
+    for what in (piece, top):
+        problems = " ".join(extract(what, taps=False).problems)
+        assert "broken gate" in problems and words in problems and "at (7,0)-(9,8)" in problems, problems
 
 
 def test_taps_from_outside():
@@ -431,3 +719,74 @@ def test_rom_bank_schematic():
     words[7] ^= 1 << bit
     words[8] ^= 1 << bit
     assert not same(drawn, rom_bank(words)[0], pins)
+
+
+# ---- layout against schematic: cells inside cells -------------------------------------------
+
+def tile(rows=2, columns=3):
+    """An array of inverters, every second row flipped and every second column mirrored, drawn twice:
+    as a cell with child cells, named in the parent, and flat. Returns (cell, shapes, fets, pins)."""
+    ly = new_layout()
+    child, top = draw(ly, "INV", inverter()), draw(ly, "TOP", [])
+    flat, wanted, pins = [], [], []
+    for r, c in itertools.product(range(rows), range(columns)):
+        names = {"A": f"a[{r}][{c}]", "Y": f"y[{r}][{c}]"}
+        place(top, child, 16 * c, 80 * r, 16, 80, mirrored=c % 2 == 1, flipped=r % 2 == 1)
+        s = rename(inverter(), names)
+        s = mirror(s, 16) if c % 2 else s
+        s = translate(flip(s, 80) if r % 2 else s, 16 * c, 80 * r)
+        flat += s
+        for layer, x0, y0, x1, y1, node in s:
+            if (layer, x1 - x0, y1 - y0) in (("m1", 4, 20), ("m1", 4, 64)):          # the input pad, the output
+                label(top, "m1", (x0 + x1) // 2, (y0 + y1) // 2, node)
+        wanted += [Fet(f.kind, *[names.get(n, n) for n in (f.g, f.s, f.d)], f.w, f.l) for f in fets(CELLS["INV"])]
+        pins += names.values()
+    for r in range(rows + 1):
+        label(top, "m1", 1, 80 * r, VDD if r % 2 else GND)
+    return top, flat, wanted, pins
+
+
+def test_array_of_cells():
+    top, flat, wanted, pins = tile()
+    assert drc(top) == drc(flat) == []
+    assert sorted(extract(top, join=(GND,)).fets) == sorted(extract(flat, join=(GND,)).fets)       # places too
+    assert "open: gnd is in 2 separate pieces" in str(lvs(top, wanted, pins))   # rows 0 and 2 meet nowhere here
+    assert lvs(top, wanted, pins, join=(GND,)).ok
+    # two outputs of neighbours exchanged in the schematic
+    swapped = [replace(f, **{k: {"y[0][0]": "y[0][1]", "y[0][1]": "y[0][0]"}.get(getattr(f, k), getattr(f, k)) for k in "sd"}) for f in wanted]
+    assert not lvs(top, swapped, pins, join=(GND,)).ok
+
+
+def test_gate_made_by_two_cells():
+    """Poly in the parent across diffusion in the child, as when a word line is drawn over a row of cells."""
+    ly = new_layout()
+    child, top = draw(ly, "REST", [s for s in inverter() if s[0] != "poly"]), draw(ly, "TOP", [])
+    for layer, *box, node in inverter():
+        if layer == "poly":
+            top.shapes(ly.layer(layer_info(layer))).insert(kdb.Box(*box))
+    place(top, child, 0, 0)
+    for x, y, node in ((4, 28, "A"), (12, 40, "Y"), (1, 0, GND), (1, 80, VDD)):
+        label(top, "m1", x, y, node)
+    assert drc(top) == [] and check(top, "INV").ok, str(check(top, "INV"))
+
+
+def test_command_line(tmp_path):
+    """python layout/check.py file.gds: says what is wrong and fails, or says nothing is and succeeds."""
+    for shapes, code, words in ((nand2(), 0, "0 design rule violations, 0 problems, 4 transistors"),
+                                (without(nand2(), ("cont", 20, 10)), 1, "open: Y is in 2 separate pieces")):
+        write_gds(shapes, tmp_path / "cell.gds")
+        run = subprocess.run([sys.executable, os.path.join(ROOT, "layout", "check.py"), str(tmp_path / "cell.gds")], capture_output=True, text=True)
+        assert (run.returncode, run.stderr) == (code, "") and words in run.stdout, run
+
+
+def test_readme_example(tmp_path):
+    """The worked example in layout/README.md runs as printed and prints what the README says."""
+    with open(os.path.join(ROOT, "layout", "README.md")) as f:
+        text = f.read()
+    code = text.split("```python\n")[1].split("```")[0]
+    path = os.pathsep.join(os.path.abspath(os.path.join(ROOT, d)) for d in ("layout", "hw"))
+    run = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=tmp_path, env={**os.environ, "PYTHONPATH": path})
+    assert run.returncode == 0, run.stderr
+    said = text.split("It prints\n\n")[1].split("\n\n")[0]
+    assert run.stdout.split("\n")[:-1] == [line.strip() for line in said.split("\n")]
+    assert (tmp_path / "inv.png").exists() and (tmp_path / "inv.gds").exists()

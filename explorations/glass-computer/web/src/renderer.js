@@ -8,7 +8,7 @@
 // turns linear light into the picture. Geometry is uploaded once. Per frame only
 // three small textures change: net values, RAM bits, and row and column lines.
 import { LINES, LINES_W, NO_NET, TILE } from "./data.js";
-import { AMBER, CAVITY, FILM, LAYERS, PLATE, RAM_NEAR, ROM_NEAR, SUBSTRATE, TEAL, fade, filmAt, linear, plateAlpha } from "./look.js";
+import { AMBER, CAVITY, FILM, LAYERS, PAD, PAD_LIT, PLATE, RAM_NEAR, ROM_NEAR, SUBSTRATE, TEAL, curve, exposure, fade, filmAt, glint, linear, plateAlpha, steady } from "./look.js";
 import * as S from "./shaders.js";
 
 const STRIDE = 12;                          // bytes per static rectangle: 4 x i16, net, spare
@@ -23,7 +23,7 @@ const GLOW_MARGIN = 26;                     // screen pixels around the screen t
 // Sources: 1 always high, 3 the bit, 4 its complement, 5 row line, 6 column line,
 // 7 second column line, 8 pin. The texels are those of LINES in data.js.
 const pin = (base, i = 0, mod = 0, div = 0) => [8, base, i, 0, mod, div, 0];
-const ROLES = {
+export const ROLES = {
   gnd: [0], vdd: [1], q: [3], qb: [4],
   r: [5, 0, 0, 1], wl: [5, 0, 0, 1], rn: [5, 0, 0, 1, 0, 0, 1],
   bl: [6, 256, 1, 0], blb: [7, 512, 1, 0], x: [7, 512, 1, 0, 0, 0, 1],
@@ -43,7 +43,7 @@ export class Renderer {
     this.programs = {
       rect: program(gl, S.STATIC_VS, S.RECT_FS), array: program(gl, S.ARRAY_VS, S.RECT_FS),
       channel: program(gl, S.CHANNEL_VS, S.CHANNEL_FS), arrayChannel: program(gl, S.ARRAY_CHANNEL_VS, S.CHANNEL_FS),
-      die: program(gl, S.QUAD_VS, S.DIE_FS), far: program(gl, S.QUAD_VS, S.FAR_FS), screen: program(gl, S.QUAD_VS, S.SCREEN_FS),
+      die: program(gl, S.QUAD_VS, S.DIE_FS), far: program(gl, S.QUAD_VS, S.FAR_FS), screen: program(gl, S.QUAD_VS, S.SCREEN_FS), pad: program(gl, S.QUAD_VS, S.PAD_FS),
       glow: program(gl, S.QUAD_VS, S.GLOW_FS), blur: program(gl, S.FULL_VS, S.BLUR_FS), final: program(gl, S.FULL_VS, S.FINAL_FS),
     };
     this.empty = gl.createVertexArray();
@@ -173,13 +173,17 @@ export class Renderer {
         if (name === "ram_plate" && layer === "m5") { this.plate = [x0, y0, x1, y1]; continue; }       // drawn by its own program
         (byLayer[layer] ??= []).push([x0, y0, x1, y1, role]);
       }
-      this.shapes[name] = { w: t.w, h: t.h, layers: Object.fromEntries(Object.entries(byLayer).map(([l, list]) => [l, add(list)])), gates: add(gatesOf(t.rects)) };
+      this.shapes[name] = { w: t.w, h: t.h, layers: Object.fromEntries(Object.entries(byLayer).map(([l, list]) => [l, add(list)])) };
     }
+    // Transistors belong to an array of a kind of block, not to a template: the program
+    // memory has its row line in one template and the diffusion of a one in another.
+    const gates = {};
+    for (const a of chip.arrays) gates[a.kindSlot] ??= add(gatesOf(a, chip.arrays.filter((b) => b.row === a.row && sameGrid(a, b)), chip.templates));
     if (!this.plate) throw new Error("No m5 plate in the template ram_plate");
     const rows = Math.ceil(texels.length / 4 / SHAPES_W), data = new Int16Array(SHAPES_W * rows * 4);
     data.set(texels);
     this.shapeTexture = this.texture(gl.RGBA16I, SHAPES_W, rows, gl.SHORT, data);
-    this.arrays = chip.arrays.map((v) => ({ ...v, shapes: this.shapes[v.template], whenCode: v.when ? WHEN[v.when] : 0, near: v.macro.kind === "ram" ? RAM_NEAR : ROM_NEAR }));
+    this.arrays = chip.arrays.map((v) => ({ ...v, shapes: this.shapes[v.template], gates: gates[v.kindSlot], whenCode: v.when ? WHEN[v.when] : 0, near: v.macro.kind === "ram" ? RAM_NEAR : ROM_NEAR }));
   }
 
   /** Pictures of each repeated cell group for the view from far. The colour of a
@@ -254,6 +258,7 @@ export class Renderer {
   /** Values from the simulation, two bytes each: value and recent change. */
   setValues({ nets, ram, lines }) {
     const { gl } = this;
+    this.nets = nets;
     this.upload(this.netTexture, nets);
     this.upload(this.ramTexture, ram);
     gl.generateMipmap(gl.TEXTURE_2D);
@@ -313,7 +318,7 @@ export class Renderer {
         pass({ grow: 0.35 * relief, grain: (look.metal ? 0.22 : 0.12) * fade(z, 0.5, 2), glass, film });
       }
       if (layer.name === "poly") this.drawChannels(view, visible, ranges);
-      if (layer.name === "m5") this.drawScreen(view, z);
+      if (layer.name === "m5") { this.drawPads(view, [x0, y0, x1, y1]); this.drawScreen(view, z); }
     }
     if (dim > 0) this.quad("die", view, [x0 - 1, y0 - 1, x1 + 1, y1 + 1], (u) => u.vec3("u_base", [0, 0, 0]), dim);
     if (hot > 0 && this.hotCount) {
@@ -321,17 +326,17 @@ export class Renderer {
       this.drawRects(this.hotBuffer, all, view, { low: HOT_HALO, high: HOT_HALO, alpha: 0.34 * hot, soft: 2.5 * px, grow: 1.5 * px, additive: true });
       this.drawRects(this.hotBuffer, all, view, { low: HOT, high: HOT, alpha: 0.95 * hot, grow: 0.4 * ratio });
     }
-    this.finish(look);
+    this.finish(z, look);
   }
 
-  finish({ exposure = 1.75, brightness = 1 }) {
+  finish(z, { brightness = 1 }) {
     const { gl } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.disable(gl.BLEND);
     const u = this.use("final");
     u.sampler("u_scene", 0, this.scene.t);
-    u.f("u_exposure", exposure); u.f("u_dim", brightness);
+    u.f("u_exposure", exposure(z)); u.f("u_dim", brightness);
     u.vec2("u_size", [this.canvas.width, this.canvas.height]);
     this.strip(1);
   }
@@ -369,7 +374,7 @@ export class Renderer {
 
   setPaint(u, view, { low, high, alpha, soft = 0, grow = 0, shift = [0, 0], tone = [1, 0, 1], grain = 0, glass = 0, film = null }) {
     this.setView(u, view);
-    u.vec3("u_low", low); u.vec3("u_high", high); u.f("u_alpha", alpha);
+    u.vec3("u_low", low); u.vec3("u_high", high); u.f("u_alpha", alpha); u.f("u_steady", steady(view.look)); u.f("u_glint", glint(view.look));
     u.vec4("u_tone", [...tone, 0]); u.f("u_soft", soft); u.f("u_grow", grow); u.vec2("u_shift", shift); u.f("u_grain", grain); u.f("u_glass", glass); u.f("u_rim", Math.max(1.5, 0.45 * view.z));
     u.vec3("u_film", film ? [film[0] * filmAt(view.look), film[1], view.size[1]] : [0, 0, 1]);
     u.vec2("u_camChip", [(view.camI[0] % 1024) + view.camF[0], (view.camI[1] % 1024) + view.camF[1]]);
@@ -461,10 +466,19 @@ export class Renderer {
     }
     u = this.use("arrayChannel");
     set(u);
-    for (const { a, range } of visible) if (a.shapes.gates.count) {
+    for (const { a, range } of visible) if (a.gates.count) {
       this.bindArray(u, a, range);
-      u.i("u_first", a.shapes.gates.first); u.i("u_count", a.shapes.gates.count);
-      this.strip(a.shapes.gates.count * range.cells[0] * range.cells[1]);
+      u.i("u_first", a.gates.first); u.i("u_count", a.gates.count);
+      this.strip(a.gates.count * range.cells[0] * range.cells[1]);
+    }
+  }
+
+  drawPads(view, box) {
+    for (const p of this.chip.pads) {
+      if (p.x > box[2] || p.x + p.w < box[0] || p.y > box[3] || p.y + p.h < box[1]) continue;
+      // A key that is held lights its pad. The supply pads never change, so they stay metal.
+      const value = p.net > 1 && p.net !== NO_NET ? this.nets[2 * p.net] / 255 : 0;
+      this.quad("pad", view, [p.x, p.y, p.x + p.w, p.y + p.h], (u) => { u.f("u_value", value); u.vec3("u_metal", PAD); u.vec3("u_lit", PAD_LIT); });
     }
   }
 
@@ -479,13 +493,13 @@ export class Renderer {
       u.vec2("u_first", [a.x, a.dy < 0 ? a.y - a.dy : a.y]); u.vec2("u_step", [a.dx, a.dy]); u.vec4("u_plate", [px0 * open, py0 * open, a.w + (px1 - a.w) * open, a.h + (py1 - a.h) * open]); u.vec2("u_cells", [a.nx, a.ny]);
       u.f("u_alpha", plateAlpha(z));
       u.sampler("u_ram", 3, this.ramTexture.t);
-      u.vec3("u_teal", TEAL.map((c) => c * LAMP)); u.vec3("u_amber", AMBER.map((c) => c * LAMP)); u.vec3("u_dark", PLATE);
+      u.vec3("u_teal", TEAL.map((c) => c * LAMP(z))); u.vec3("u_amber", AMBER.map((c) => c * LAMP(z))); u.vec3("u_dark", PLATE);
     });
     const { gl } = this, mx = (GLOW_MARGIN / 128) * (right - a.x), my = (GLOW_MARGIN / 144) * (top - low);
     this.quad("glow", view, [a.x - mx, low - my, right + mx, top + my], (u) => {
       u.sampler("u_near", 0, this.glowNear[1].t); u.sampler("u_wide", 1, this.glowWide[1].t);
       u.vec3("u_teal", TEAL); u.vec3("u_amber", AMBER);
-      u.f("u_strength", GLOW * (1 - 0.8 * fade(z, 1, 8)));
+      u.f("u_strength", GLOW * (1 - 0.86 * fade(z, 0.16, 1.4)));
     });
     gl.activeTexture(gl.TEXTURE0);
   }
@@ -511,7 +525,7 @@ export class Renderer {
 const CELL_LOW = linear("#4a4450"), CELL_HIGH = linear("#c4a78f");
 const HOT = [1.5, 1.42, 1.25], HOT_HALO = [0.9, 0.75, 0.5];
 const N_ON = linear("#8ff2cd").map((c) => c * 1.1), P_ON = linear("#ffc27d").map((c) => c * 1.1);
-const LAMP = 1.55, GLOW = 1.0;
+const LAMP = curve([[0.12, 1.55], [0.5, 1.05], [2, 0.9]]), GLOW = 1.0;
 
 /** Range of cells of an array that touch the box, or null. */
 function visibleCells(a, x0, y0, x1, y1) {
@@ -538,14 +552,18 @@ function groupArrays(arrays) {
 /** Cells per picture: two where neighbours are mirrored. */
 const pictureCells = (a) => a.flips.map((f) => (f === 1 || f === 2 ? 2 : 1));
 
-/** Transistors of a template: where poly crosses n or p diffusion. */
-export function gatesOf(rects) {
-  const found = new Map();
-  for (const [layer, ax0, ay0, ax1, ay1, role] of rects) if (layer === "poly")
-    for (const [other, bx0, by0, bx1, by1] of rects) if (other === "ndiff" || other === "pdiff") {
-      const x0 = Math.max(ax0, bx0), y0 = Math.max(ay0, by0), x1 = Math.min(ax1, bx1), y1 = Math.min(ay1, by1);
-      if (x0 < x1 && y0 < y1) found.set(`${x0},${y0},${x1},${y1}`, [x0, y0, x1, y1, role, other === "pdiff"]);
-    }
+const sameGrid = (a, b) => a.dx === b.dx && a.dy === b.dy && a.y === b.y && Math.abs(a.x - b.x) < Math.abs(a.dx);
+
+/** Transistors of the array `a`: where poly crosses n or p diffusion, in its own template
+ *  or together with the other arrays that lie on the same grid. A crossing of two arrays
+ *  belongs to the one that is drawn only for some bits, otherwise to the one with the diffusion. */
+export function gatesOf(a, neighbours, templates) {
+  const found = new Map(), shapes = neighbours.flatMap((b) => templates[b.template].rects.map((r) => ({ from: b, layer: r[0], x0: r[1] + b.x - a.x, y0: r[2], x1: r[3] + b.x - a.x, y1: r[4], role: r[5] })));
+  for (const p of shapes) if (p.layer === "poly") for (const d of shapes) if (d.layer === "ndiff" || d.layer === "pdiff") {
+    if ((d.from.when || !p.from.when ? d.from : p.from) !== a) continue;
+    const x0 = Math.max(p.x0, d.x0), y0 = Math.max(p.y0, d.y0), x1 = Math.min(p.x1, d.x1), y1 = Math.min(p.y1, d.y1);
+    if (x0 < x1 && y0 < y1) found.set(`${x0},${y0},${x1},${y1}`, [x0, y0, x1, y1, p.role, d.layer === "pdiff"]);
+  }
   return [...found.values()];
 }
 

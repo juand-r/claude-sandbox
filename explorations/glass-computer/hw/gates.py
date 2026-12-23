@@ -26,11 +26,12 @@ import os
 import re
 import subprocess
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from cells import CELLS, logic
 from netlist import BUILD, load, order
 
+sys.setrecursionlimit(10000)   # Writer.components() walks along paths of hundreds of groups
 HERE = os.path.dirname(os.path.abspath(__file__))
 FULL = 0xFFFFFFFF
 # The state of the machine: buses whose nets are flip-flops, in the order of
@@ -48,29 +49,24 @@ def identifier(name):
     return re.sub(r"\W", "_", name)
 
 
-class Gates:
-    """A set of gates of one type whose outputs are bits of one bus. It becomes one
-    statement. A single gate is computed in bit 0 whatever its place in the bus."""
+LINES = "lines"
+ROW_PINS = ("at", "ac", "dis", "en", "ws")     # the pins of a memory block that decide what it reads
+
+
+class Group:
+    """Gates of one type that drive bits of one bus, or shared lines (type LINES).
+    A group becomes one C variable and one statement. members: a list of
+    (bit, net, inputs); inputs are nets, or for a shared line what pulls it low.
+    A single gate is computed in bit 0 whatever its place in the bus."""
 
     def __init__(self, base, kind, members):
-        self.base, self.kind, self.members = base, kind, members       # members: [(bit, net, input nets)]
-        self.shift = members[0][0] if len(members) == 1 else 0
+        self.base, self.kind, self.members = base, kind, sorted(members)
+        self.shift = members[0][0] if len(members) == 1 and kind != LINES else 0
         self.var = None
 
     @property
     def mask(self):
         return sum(1 << (bit - self.shift) for bit, _, _ in self.members)
-
-
-class Lines:
-    """The shared lines of a register file port or a memory block."""
-
-    def __init__(self, base, members):
-        self.base, self.kind, self.members, self.shift, self.var = base, "lines", members, 0, None
-
-    @property
-    def mask(self):
-        return sum(1 << bit for bit, _, _ in self.members)
 
 
 class Phase:
@@ -82,16 +78,21 @@ class Phase:
         self.constant = {0: 0, 1: 1, d["ports"]["clk"]: clock}
         self.copy_of = {}      # net -> the net whose value it always has
         self.gates = {}        # net -> (type, input nets) for gates that are left
-        self.pulls = defaultdict(list)       # shared line -> [("REGBIT", select net, register name, bit) or ("rom"/"ram", block, bit)]
-        self.held = {}         # latch outputs while the latches are closed: net -> net that has the value (low phase numbering)
-        self.flops, self.registers, seen = [], [], {}
+        self.seen = {}         # the same the other way round, to find gates that do the same
+        # What pulls a shared line low: (select net, register, bit) or (None, memory block, bit).
+        self.pulls = defaultdict(list)
+        self.held = []         # outputs of latches that are closed
+        self.registers = []    # (register, bit, pins)
+        self.flops = [(name, dict(zip(CELLS["DFF"].pins, nets))) for name, type_, nets, _, _ in d["cells"] if type_ == "DFF"]
+        for _, pins in self.flops:
+            self.add_gate("INV", pins["QN"], [pins["Q"]])
         for kind, k in order(d):
             if kind == "macro":
                 m = d["macros"][k]
                 out = "gbl" if m["kind"] == "rom" else "rdl"
                 for pin, n in m["pins"].items():
                     if pin.startswith(out):
-                        self.pulls[n].append((m["kind"], m["name"], split_name(pin)[1]))
+                        self.pulls[n].append((None, m["name"], split_name(pin)[1]))
                 continue
             name, type_, nets, _, _ = d["cells"][k]
             pins = dict(zip(CELLS[type_].pins, nets))
@@ -99,7 +100,7 @@ class Phase:
                 register, bit = split_name(name)
                 self.registers.append((register, bit, pins))
                 for port in "AB":
-                    self.pulls[pins["B" + port]].append(("REGBIT", pins["R" + port], register, bit))
+                    self.pulls[pins["B" + port]].append((pins["R" + port], register, bit))
             elif type_ == "LAT":
                 gate = self.constant.get(self.root(pins["G"]))
                 if gate is None:
@@ -108,24 +109,21 @@ class Phase:
                     raise ValueError(f"{name}: the latch must be open while the clock is low")
                 if gate:
                     self.copy_of[pins["Q"]] = self.root(pins["D"])
-                    self.add_gate("INV", pins["QN"], [pins["D"]], seen)
+                    self.add_gate("INV", pins["QN"], [pins["D"]])
                 else:
-                    self.held[pins["Q"]] = self.held[pins["QN"]] = name
+                    self.held += [pins["Q"], pins["QN"]]
             else:
-                self.add_gate(type_, nets[-1], nets[:-1], seen)
-        for name, type_, nets, _, _ in d["cells"]:
-            if type_ == "DFF":
-                pins = dict(zip(CELLS[type_].pins, nets))
-                if self.constant.get(self.root(pins["CK"])) != clock:
-                    raise ValueError(f"{name}: the clock pin must follow the clock")
-                self.flops.append((name, pins))
+                self.add_gate(type_, nets[-1], nets[:-1])
+        for name, pins in self.flops:
+            if self.constant.get(self.root(pins["CK"])) != clock:
+                raise ValueError(f"{name}: the clock pin must follow the clock")
 
     def root(self, net):
         while net in self.copy_of:
             net = self.copy_of[net]
         return net
 
-    def add_gate(self, type_, output, inputs, seen):
+    def add_gate(self, type_, output, inputs):
         inputs = [self.root(n) for n in inputs]
         # What the output can be, given the inputs that are constant.
         names = CELLS[type_].inputs
@@ -137,10 +135,10 @@ class Phase:
             self.constant[output] = values.pop()
         elif type_ == "BUF4":
             self.copy_of[output] = inputs[0]
-        elif (type_, *inputs) in seen:
-            self.copy_of[output] = seen[(type_, *inputs)]
+        elif (type_, *inputs) in self.seen:
+            self.copy_of[output] = self.seen[(type_, *inputs)]
         else:
-            seen[(type_, *inputs)] = output
+            self.seen[(type_, *inputs)] = output
             self.gates[output] = ("INV" if type_ == "INV4" else type_, inputs)
 
 
@@ -195,7 +193,7 @@ class Writer:
 
     def value(self, g):
         """C text for the outputs of a group of gates."""
-        if g.kind == "lines":
+        if g.kind == LINES:
             return self.lines(g)
         cell = CELLS[g.kind]
         pins = {p: self.word([(bit - g.shift, inputs[k]) for bit, _, inputs in g.members]) for k, p in enumerate(cell.inputs)}
@@ -207,14 +205,13 @@ class Writer:
         """A shared line is low when something pulls it low."""
         blocks, cells = set(), defaultdict(int)
         for bit, _, pulls in g.members:
-            for pull in pulls:
-                if pull[0] == "REGBIT":
-                    _, select, register, from_bit = pull
-                    cells[(self.phase.root(select), register, bit - from_bit)] |= 1 << bit
+            for select, source, source_bit in pulls:
+                if select is not None:
+                    cells[(self.phase.root(select), source, bit - source_bit)] |= 1 << bit
+                elif source_bit == bit:
+                    blocks.add(source)
                 else:
-                    if pull[2] != bit:
-                        raise ValueError(f"{g.base}[{bit}] is connected to line {pull[2]} of {pull[1]}")
-                    blocks.add(pull[1])
+                    raise ValueError(f"{g.base}[{bit}] is connected to line {source_bit} of {source}")
         terms = [self.block_read(m) for m in self.phase.d["macros"] if m["name"] in blocks]
         # Usual case: every register is connected bit by bit to the lines, and its
         # select line stands in the place of its number. Then a loop over the
@@ -239,7 +236,7 @@ class Writer:
         return self.word(found)
 
     def block_read(self, m):
-        p = {pin: self.pins_word(m, pin) for pin in ("at", "ac", "dis", "en", "ws")}
+        p = {pin: self.pins_word(m, pin) for pin in ROW_PINS}
         if m["kind"] == "ram":
             return f"ram_pull({p['at']}, {p['ac']}, {p['dis']}, {p['ws']})"
         array, bank = ("rom" if m["name"].startswith("rom") else "tables"), int(re.search(r"\d+$", m["name"])[0])
@@ -249,16 +246,11 @@ class Writer:
 
     def inputs(self, g):
         """Nets that a group needs."""
-        if g.kind != "lines":
-            return {self.phase.root(n) for _, _, inputs in g.members for n in inputs}
-        nets = set()
-        for _, _, pulls in g.members:
-            for pull in pulls:
-                if pull[0] == "REGBIT":
-                    nets.add(pull[1])
-                else:
-                    m = next(m for m in self.phase.d["macros"] if m["name"] == pull[1])
-                    nets.update(n for p, n in m["pins"].items() if split_name(p)[0] in ("at", "ac", "dis", "en", "ws"))
+        nets = {n for _, _, inputs in g.members for n in inputs}
+        if g.kind == LINES:
+            pulls, nets = nets, {select for select, _, _ in nets if select is not None}
+            blocks = {source for select, source, _ in pulls if select is None}
+            nets |= {n for m in self.phase.d["macros"] if m["name"] in blocks for p, n in m["pins"].items() if split_name(p)[0] in ROW_PINS}
         return {self.phase.root(n) for n in nets}
 
     def groups_for(self, targets):
@@ -273,14 +265,13 @@ class Writer:
             base, bit = split_name(self.phase.names[n])
             if n in self.phase.gates:
                 kind, inputs = self.phase.gates[n]
-                members[(base, kind)].append((bit, n, inputs))
-                todo += [self.phase.root(i) for i in inputs]
             elif n in self.phase.pulls:
-                members[(base, "lines")].append((bit, n, self.phase.pulls[n]))
-                todo += self.inputs(Lines(base, [(bit, n, self.phase.pulls[n])]))
+                kind, inputs = LINES, self.phase.pulls[n]
             else:
                 raise ValueError(f"{self.phase.names[n]} has no value while the clock is {self.phase.constant[self.phase.d['ports']['clk']]}")
-        return [Lines(base, sorted(m)) if kind == "lines" else Gates(base, kind, sorted(m)) for (base, kind), m in members.items()]
+            members[(base, kind)].append((bit, n, inputs))
+            todo += self.inputs(Group(base, kind, [(bit, n, inputs)]))
+        return [Group(base, kind, m) for (base, kind), m in members.items()]
 
     def components(self, groups):
         """Tarjan's algorithm: sets of groups that depend on each other, in an order
@@ -308,14 +299,20 @@ class Writer:
                 visit(g)
         return out, after
 
-    def signature(self, g, inputs, bit):
-        """How a gate is wired: for each pin the bus it comes from, and how far
-        the bit moves. A net without a bit number counts as itself."""
-        out = []
-        for n in inputs:
-            base, source = split_name(self.phase.names[self.phase.root(n)])
-            out.append((base, bit - source) if "[" in self.phase.names[self.phase.root(n)] else (base, None))
-        return tuple(out)
+    def split(self, g):
+        """Splits a group into gates that are wired alike: each of their pins is
+        connected to one net for all of them, or to the same bus with every bit
+        moved by the same distance."""
+        pins = len(g.members[0][2])
+        uses = [Counter(inputs[k] for _, _, inputs in g.members) for k in range(pins)]
+        parts = defaultdict(list)
+        for bit, n, inputs in g.members:
+            wiring = []
+            for k, source in enumerate(inputs):
+                base, source_bit = split_name(self.phase.names[source])
+                wiring.append(source if uses[k][source] > 1 else (base, bit - source_bit))
+            parts[tuple(wiring)].append((bit, n, inputs))
+        return [Group(g.base, g.kind, m) for m in parts.values()]
 
     def chain(self, part, after):
         """Is this loop a ripple chain? Then one of its groups is the carry: without
@@ -330,9 +327,9 @@ class Writer:
                     break
                 ordered += free
                 left = [g for g in left if g not in free]
-            if left or carry.kind == "lines" or carry.members[0][0] == 0:
+            if left or LINES in {g.kind for g in part} or carry.members[0][0] == 0:
                 continue
-            inside = {n: inputs for g in part if g.kind != "lines" for _, n, inputs in g.members}
+            inside = {n: inputs for g in part for _, n, inputs in g.members}
             bit_of = {n: bit for bit, n, _ in carry.members}
 
             def behind(net):
@@ -345,10 +342,8 @@ class Writer:
         return None
 
     def name_variables(self, groups):
-        kinds = defaultdict(int)
+        kinds = Counter(g.base for g in groups)
         for g in groups:
-            kinds[g.base] += 1
-        for k, g in enumerate(groups):
             g.var = identifier(g.base) + (f"_{g.kind.lower()}_{g.members[0][0]}" if kinds[g.base] > 1 else "")
             self.valid[g.var] = g.mask
             for bit, n, _ in g.members:
@@ -367,13 +362,7 @@ class Writer:
             # part of a bus depends on another part. Split by the wiring.
             split = []
             for g in groups:
-                if any(g in p for p in bad) and g.kind != "lines":
-                    parts_of = defaultdict(list)
-                    for bit, n, inputs in g.members:
-                        parts_of[self.signature(g, inputs, bit)].append((bit, n, inputs))
-                    split += [Gates(g.base, g.kind, m) for m in parts_of.values()]
-                else:
-                    split.append(g)
+                split += self.split(g) if any(g in p for p in bad) and g.kind != LINES else [g]
             if len(split) == len(groups):
                 raise ValueError("a loop that is not a ripple chain: " + ", ".join(g.base for g in bad[0]))
             groups = split
@@ -401,7 +390,7 @@ class Writer:
 
 
 def state_nets(phase):
-    """Where the outputs of the flip-flops are kept: net -> (C text, bit)."""
+    """Where the outputs of the flip-flops are kept: net -> (C variable, bit)."""
     out = {}
     for name, pins in phase.flops:
         bus, bit = split_name(phase.names[pins["Q"]])
@@ -413,8 +402,7 @@ def state_nets(phase):
 
 def generate(d):
     """The body of the function `cycle`."""
-    low, high = Phase(d, 0), Phase(d, 1)
-    ports = d["ports"]
+    low, ports = Phase(d, 0), d["ports"]
     sources = state_nets(low)
     sources[ports["reset"]] = ("pad_reset", 0)
     sources.update({ports[f"key[{i}]"]: ("pad_key", i) for i in range(6)})
@@ -422,9 +410,6 @@ def generate(d):
     # The clock is low: everything settles.
     w = Writer(low, sources)
     ram = next(m for m in d["macros"] if m["kind"] == "ram")
-    seen = {}
-    for name, pins in low.flops:
-        low.add_gate("INV", pins["QN"], [pins["Q"]], seen)
     everything = [n for b in d["buses"] for n in b["nets"]]
     lines = [f"const uint32_t {identifier(s)} = s->{identifier(s)};" for s in STATE]
     lines += w.statements(everything + list(ram["pins"].values()))
@@ -445,23 +430,18 @@ def generate(d):
     lines += [f"ram_write({p['at']}, {p['ac']}, {p['dis']}, {p['we']}, {p['d']}, {p['dn']});", ""]
 
     # The clock is high: the latches hold what they had, one word line opens.
-    shut = Phase(d, 1)
-    held = {}
-    for n in shut.held:
-        bus, bit = split_name(shut.names[n])
-        held[n] = ("held_" + identifier(bus), bit)
-    h = Writer(shut, held)
+    high = Phase(d, 1)
+    wanted = {pin: 1 if pin == "dis" else 0 for pin in ram["pins"] if pin.startswith(("dis", "we["))}
+    if any(high.constant.get(high.root(ram["pins"][pin])) != value for pin, value in wanted.items()):
+        raise ValueError("the RAM must be shut while the clock is high")
     by_bus = defaultdict(list)
-    for n, (var, bit) in held.items():
-        by_bus[var].append((bit, n))
-    for m in d["macros"]:
-        if m["kind"] == "ram":
-            off = [shut.constant.get(shut.root(n)) for q, n in m["pins"].items() if split_name(q)[0] == "we"]
-            if shut.constant.get(shut.root(m["pins"]["dis"])) != 1 or set(off) != {0}:
-                raise ValueError("the RAM must be shut while the clock is high")
+    for n in high.held:
+        bus, bit = split_name(high.names[n])
+        by_bus["held_" + identifier(bus)].append((bit, n))
+    h = Writer(high, {n: (var, bit) for var, bits in by_bus.items() for bit, n in bits})
     write = defaultdict(list)
-    for register, bit, pins in shut.registers:
-        write[(shut.root(pins["WL"]), register)].append((bit, pins["W"], pins["WN"]))
+    for register, bit, pins in high.registers:
+        write[(high.root(pins["WL"]), register)].append((bit, pins["W"], pins["WN"]))
     targets = [n for (s, _), bits in write.items() for n in [s, *[x for _, a, b in bits for x in (a, b)]]]
     inner = h.statements(targets)
     lines.append("{")
@@ -517,5 +497,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.setrecursionlimit(10000)
     main()

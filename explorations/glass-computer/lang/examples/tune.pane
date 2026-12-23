@@ -1,0 +1,34 @@
+# Plays "Frere Jacques" and shows every note as a line, high notes high up.
+
+const BEAT = 24               # ticks for one beat
+const GAP = 2                 # silent ticks at the end of every note
+
+# The notes from the g below to the a above, as half the length of one sound wave in
+# clock cycles, minus one.
+table wave halves = 2674, 2003, 1784, 1590, 1500, 1336, 1191
+
+# The song in pairs: which note, and how many quarters of a beat it takes.
+table song bytes = 1, 4, 2, 4, 3, 4, 1, 4, 1, 4, 2, 4, 3, 4, 1, 4,
+    3, 4, 4, 4, 5, 8, 3, 4, 4, 4, 5, 8,
+    5, 2, 6, 2, 5, 2, 4, 2, 3, 4, 1, 4, 5, 2, 6, 2, 5, 2, 4, 2, 3, 4, 1, 4,
+    1, 4, 0, 4, 1, 8, 1, 4, 0, 4, 1, 8
+const NOTES = 32
+
+fun line(note, colour):       # paints a line across the screen
+    for x in 0..16:
+        screen[(120 - note * 16) * 16 + x] = colour
+
+fun wait(ticks):
+    for i in 0..ticks:
+        sleep()
+
+fun main():
+    for i in 0..NOTES:
+        note = song[i * 2]
+        ticks = song[i * 2 + 1] * BEAT / 4
+        line(note, 0xFFFF)
+        TONE = wave[note]
+        wait(ticks - GAP)
+        TONE = 0
+        line(note, 0)
+        wait(GAP)

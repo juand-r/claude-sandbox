@@ -3,11 +3,62 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Glass</title>
+<meta name="color-scheme" content="dark">
+<title>Glass: a computer you can see into</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23060608'/%3E%3Crect x='3' y='3' width='4.5' height='10' fill='%2341b8bf'/%3E%3Crect x='8.5' y='3' width='4.5' height='10' fill='%23f0a24c'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="chip"></canvas>
+<main id="stage" aria-label="The chip. Scroll or pinch to zoom, drag to move.">
+  <canvas id="chip"></canvas>
+  <canvas id="text"></canvas>
+</main>
+
+<header id="intro">
+  <h1>Glass</h1>
+  <p>This is one computer chip, and this is the game it is running. <span id="invite"></span></p>
+</header>
+
+<nav id="where" aria-label="Where you are"></nav>
+
+<nav id="tools" aria-label="Tools"></nav>
+
+<section id="scale" aria-label="Scale">
+  <div id="bar"><i></i><span></span></div>
+  <p id="clock"></p>
+</section>
+
+<section id="transport" aria-label="Time">
+  <button id="pause" type="button" title="Pause or go on (P)"><svg viewBox="0 0 24 24"><path class="on" d="M8 5v14M16 5v14"/><path class="off" d="M8 5l11 7-11 7z"/></svg><span class="hidden">Pause</span></button>
+  <button id="step" type="button" title="One instruction (.)"><svg viewBox="0 0 24 24"><path d="M6 5l9 7-9 7zM18.5 5v14"/></svg><span class="hidden">One instruction</span></button>
+  <label id="speed"><span class="hidden">Speed of the chip</span><input type="range" min="0" step="1"></label>
+  <button id="auto" type="button" title="Let the zoom set the speed" aria-pressed="true">follows zoom</button>
+  <button id="gauge" type="button" title="Speed" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4.5 17a8.5 8.5 0 1 1 15 0M12 14l4-5"/></svg><span class="hidden">Speed</span></button>
+</section>
+
+<section id="zoom" aria-label="Zoom">
+  <button id="closer" type="button" title="Closer (+)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="hidden">Closer</span></button>
+  <div id="ruler" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Zoom" aria-valuemin="0" aria-valuemax="100"></div>
+  <button id="further" type="button" title="Further away (-)"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg><span class="hidden">Further away</span></button>
+  <button id="whole" type="button" title="The whole chip (0)"><svg viewBox="0 0 24 24"><path d="M5 9V5h4M15 5h4v4M19 15v4h-4M9 19H5v-4"/></svg><span class="hidden">The whole chip</span></button>
+</section>
+
+<section id="pads" aria-label="Game keys">
+  <div>
+    <button type="button" data-key="left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span class="hidden">Left</span></button>
+    <button type="button" data-key="right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><span class="hidden">Right</span></button>
+  </div>
+  <div>
+    <button type="button" data-key="down"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg><span class="hidden">Down</span></button>
+    <button type="button" data-key="drop"><svg viewBox="0 0 24 24"><path d="M6 6l6 6 6-6M6 12l6 6 6-6"/></svg><span class="hidden">Drop</span></button>
+    <button type="button" data-key="turn"><svg viewBox="0 0 24 24"><path d="M18.5 12a6.5 6.5 0 1 1-2.2-4.9M16.8 3.4v4h-4"/></svg><span class="hidden">Turn</span></button>
+  </div>
+</section>
+
+<aside id="card" aria-live="polite" hidden></aside>
+<aside id="panel" hidden></aside>
+<p id="caption" aria-live="polite" hidden></p>
+<div id="error" role="alert" hidden></div>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

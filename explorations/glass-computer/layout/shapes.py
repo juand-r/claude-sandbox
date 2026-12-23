@@ -133,9 +133,13 @@ def label(cell, layer, x, y, node):
 
 
 def draw(layout, name, shapes):
-    """A new cell holding the shapes. Every shape with a node gets its name as a label."""
+    """A new cell holding the shapes. Every shape with a node gets its name as a label.
+
+    draw(layout, "TOP", []) starts an empty cell, to be filled with place() and label().
+    """
     assert layout.cell(name) is None, f"cell {name} exists already"
     cell = layout.create_cell(name)
+    cell._keep = layout            # KLayout deletes a layout when only its cells are still in use
     index = {layer: layout.layer(layer_info(layer)) for layer in LAYERS}
     for s in shapes:
         layer, x0, y0, x1, y1, node = s
@@ -167,10 +171,7 @@ def as_cell(what):
     if isinstance(what, kdb.Cell):
         assert abs(what.layout().dbu - LAMBDA_UM) < 1e-9, "one database unit must be one lambda"
         return what
-    layout = new_layout()
-    cell = draw(layout, "TOP", what)
-    cell._keep = layout            # a cell does not keep its layout alive
-    return cell
+    return draw(new_layout(), "TOP", what)
 
 
 def write_gds(what, path):

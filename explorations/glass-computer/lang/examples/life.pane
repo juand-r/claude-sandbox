@@ -1,0 +1,52 @@
+# The game of life. A cell with three neighbours comes alive, a living cell with two
+# or three neighbours stays alive, every other cell is empty in the next round.
+
+const WIDE = 32               # cells in a row
+const CELLS = WIDE * 36       # cells in the whole world
+const NOW = 1                 # this bit of a cell says whether it is alive now
+const NEXT = 2                # and this one, whether it will be in the next round
+
+var cells bytes[CELLS]
+table steps words = -33, -32, -31, -1, 1, 31, 32, 33         # from a cell to its neighbours
+
+fun neighbours(cell):         # how many of the eight cells around this one are alive?
+    count = 0
+    for i in 0..8:
+        other = cell + steps[i]
+        if other < 0:         # beyond the top edge the world goes on at the bottom
+            other += CELLS
+        elif other >= CELLS:
+            other -= CELLS
+        count += cells[other] & NOW
+    return count
+
+fun think():                  # decides for every cell what it will be
+    for cell in 0..CELLS:
+        count = neighbours(cell)
+        if count == 3 or count == 2 and cells[cell]:
+            cells[cell] += NEXT
+
+fun show():                   # makes the next round the present one and paints it
+    for y in 0..36:
+        for x in 0..16:       # two cells side by side share one number of the screen
+            left = y * WIDE + x * 2
+            cells[left] = cells[left] / NEXT
+            cells[left + 1] = cells[left + 1] / NEXT
+            colour = cells[left] * 0x0015 + cells[left + 1] * 0x1500     # three teal pixels each
+            place = y * 64 + x
+            screen[place] = colour
+            screen[place + 16] = colour
+            screen[place + 32] = colour
+
+fun main():
+    seed = 2026
+    for cell in 0..CELLS:     # a random start: numbers that jump around without a pattern
+        seed = seed ^ seed << 13
+        seed = seed ^ seed >>> 17
+        seed = seed ^ seed << 5
+        if seed & 3 == 0:
+            cells[cell] = NEXT
+    while 1:
+        show()
+        think()
+        sleep()

@@ -4,7 +4,8 @@
 //     node tests/hw/speed.mjs
 import { Machine } from "../../emu/machine.mjs";
 import { assemble } from "../emu/asm.mjs";
-import { BUILD, loadGates } from "./gates.mjs";
+import { Gates } from "./gates.mjs";
+import { compare } from "./lockstep.mjs";
 
 const REQUIRED = 1.5, CYCLES = 1e6, ROUNDS = 5;
 
@@ -69,27 +70,35 @@ const PROGRAMS = {
       j loop`,
 };
 
-const g = await loadGates(process.env.GLASS_BUILD ?? BUILD);
-let slow = false;
-for (const [name, text] of Object.entries(PROGRAMS)) {
-  const image = { rom: assemble(text), tables: [] };
-  g.load(image);
-  g.powerUp();
-  g.setReset(1); g.run(2); g.setReset(0);
-  let best = 0, ran = 2;
+const g = await Gates.open();
+
+/** Best of a few rounds, in million cycles per second. */
+function measure(run) {
+  let best = 0;
   for (let round = 0; round < ROUNDS; round++) {
     const start = performance.now();
-    if (g.run(CYCLES) !== CYCLES) throw new Error(`${name} has halted`);
+    run();
     best = Math.max(best, CYCLES / (performance.now() - start) / 1000);
-    ran += CYCLES;
   }
+  return best;
+}
+
+let slow = false;
+console.log(" g_run   all buses   (million cycles per second)");
+for (const [name, text] of Object.entries(PROGRAMS)) {
+  const image = { rom: assemble(text), tables: [] }, e = new Machine(image);
+  g.load(image);
+  g.powerUp();
+  for (const m of [g, e]) { m.setReset(1); m.run(2); m.setReset(0); }
+  const fast = measure(() => { if (g.run(CYCLES) !== CYCLES) throw new Error(`${name} has halted`); });
+  // g_step writes the value of every bus in every cycle. g_run does so only in the
+  // last one, and the C compiler leaves out what the other cycles do not need.
+  const full = measure(() => g.exports.g_step(CYCLES));
   // A fast wrong answer is worth nothing.
-  const e = new Machine(image);
-  e.setReset(1); e.run(2); e.setReset(0);
-  e.run(ran - 2);
-  if (e.pc !== g.state[0] || e.regs.some((x, r) => x >>> 0 !== g.regs[r]) || e.ram.some((x, i) => x !== g.ram[i])) throw new Error(`${name}: wrong result`);
-  console.log(`${best.toFixed(2).padStart(6)} million cycles per second  ${name}`);
-  slow ||= best < REQUIRED;
+  e.run(2 * ROUNDS * CYCLES);
+  compare(g, e, name);
+  console.log(`${fast.toFixed(2).padStart(6)} ${full.toFixed(2).padStart(11)}   ${name}`);
+  slow ||= fast < REQUIRED;
 }
 if (slow) {
   console.log(`too slow: ${REQUIRED} is required`);

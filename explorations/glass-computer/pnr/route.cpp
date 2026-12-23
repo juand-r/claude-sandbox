@@ -367,10 +367,11 @@ int main() {
         for (int k : order) {
             Net& net = nets[k];
             int nt = net.terms.size();
-            for (int root : {0, nt - 1, nt / 2}) {
-                if (root && (nt < 3 || !net.fixed.empty())) continue;
+            vector<int> roots{0};
+            if (nt > 2 && net.fixed.empty()) roots.insert(roots.end(), {nt - 1, nt / 2});
+            before += costOf(net);
+            for (int root : roots) {
                 float old = costOf(net);
-                if (!root) before += old;
                 Net keep = net;
                 rip(net);
                 bool ok = routeNet(net, root, MARGIN);

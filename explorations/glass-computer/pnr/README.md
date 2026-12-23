@@ -1,0 +1,111 @@
+# Placement and routing
+
+This folder decides where every logic gate, memory block and bond pad stands on the
+chip, and draws the wires that connect them.
+
+Input: `build/netlist.json` (which gates exist and what is connected) and
+`build/abstract.json` (how large the drawn cells are and where their pins lie).
+Output: `build/floorplan.json`, `build/placement.json` and `build/routes.json`.
+
+## Running it
+
+    pnr/build.sh                  everything, in build/
+    pnr/build.sh FOLDER           the same in another folder that has the two input files
+    .venv/bin/python -m pytest -q tests/pnr
+
+Single steps, each with `--build FOLDER` if it is not `build/`:
+
+| command | what it does |
+|---|---|
+| `python pnr/floorplan.py` | positions of memories, rows, supply straps, pads |
+| `python pnr/place.py [--effort F] [--seed N]` | positions of the gates. Effort 0.3 is quick, 1 is the default |
+| `python pnr/route.py` | wires. Exit code 1 if two nets still share a place; it then lists them |
+| `python pnr/check.py` | independent check. Prints every problem, exit code 1 if there is one |
+| `python pnr/draw.py [--what place\|route\|both] [--window x0,y0,x1,y1] [--size N] [--out F]` | a picture |
+| `python pnr/standin.py FOLDER [--small]` | invented input files, for trying things out and for the tests |
+
+## Files
+
+| file | contents |
+|---|---|
+| `floorplan.py` | section 5 of the contract as data, computed from the real sizes |
+| `place.py` | the placer |
+| `supply.py` | the supply wires: rails, straps, rings |
+| `route.py` | builds the routing grid, calls the router, writes the wires |
+| `route.cpp` | the router |
+| `check.py` | the check. Shares no code with the files above |
+| `draw.py` | pictures |
+| `standin.py` | a stand-in for the two input files |
+
+## How it works
+
+**Floorplan.** The RAM stands on the left. The right side is cut into eight columns, each as
+wide as a ROM bank plus a gap. From top to bottom: eight ROM banks, a strip with their
+address gates, eight more banks, the decoder, the datapath with a few rows of control
+gates above and below, and at the bottom the RAM control, the two tables, timer, tone and
+keys. The columns at the bottom are the same as those of the ROM, so that the supply
+straps in the gaps run straight from top to bottom.
+
+**Datapath.** Bit i of every word stands in row i, bit 31 at the top. Gates that do the same
+job for different bits stand above each other in a column. The placer keeps the columns
+straight and only changes their order, by simulated annealing. The units stand in the
+order of section 3 of the contract, read from right to left, so that the units that talk
+to the RAM are next to it.
+
+**Free gates.** Everything without a bit number moves freely in its area, again by simulated
+annealing. No overlap is ever allowed, so every step is a legal placement. The gates
+that serve one ROM bank form a tile. All sixteen banks get the same tile, mirrored for
+the lower row, and a move shifts all sixteen copies at once.
+
+**Wires.** Metal 2 and 4 run up and down, metal 3 and 5 left and right, on tracks 8 apart. The
+router first lets all nets take their best way, even through each other. Then it makes
+shared places more expensive, round after round, until every net but one has left
+(negotiated congestion, as in the PathFinder router for programmable chips). At the end
+each net is taken out once more and put back on the best way that is still free.
+
+Two kinds of wires are not left to the router:
+
+- The lines of the register file. They are drawn first, on the same tracks in every cell.
+- The supply. Every row has metal 1 rails. A pair of metal 4 straps in each gap between
+  the ROM banks joins the rails. Two rings, ground inside, supply outside, enclose
+  everything and are fed from two pads. The supply pins of the memories are connected by
+  the router, starting from straps and rings.
+
+No signal runs over a memory. The page shows the screen and the program there.
+
+**Check.** `check.py` reads only the input files, the design rules and the results. It paints
+every layer onto a raster with one point per lambda, so shorts, distances and wires over
+closed areas are found by looking at the picture and not by trusting the grid. It then
+groups all shapes of a net that touch and tests that every pin belongs to one group.
+
+## Formats
+
+`placement.json`
+
+    { "cells":  {name: [x, y, orientation]},      lower left corner; orientation: 1 mirrored in x, 2 flipped in y, 3 both
+      "macros": {name: [x, y, orientation]},
+      "pads":   {name: [x, y, w, h]},
+      "die":    [w, h], "row_h": 80,
+      "units":  {unit: [x, y, w, h]},             for labels and camera: the larger part of the unit
+      "fill":   [[x, y, w, orientation], ...] }   gaps in the rows, for filler cells
+
+`routes.json`
+
+    { "nets":  {net name: {"rects": [[layer, x0, y0, x1, y1], ...],
+                           "vias":  [["v1", x, y], ...]}},      centre of a 2 x 2 cut
+      "stats": {"length": {layer: lambda}, "vias": {cut: count}, "nets": n, "shared": [...]} }
+
+The nets `vdd` and `gnd` hold the whole supply, including the metal 1 rails over the whole
+length of the rows. The bond pads are in the list too, as plates of metal 5. A via `v1` on a signal net lands on a cell pin, whose metal 1 belongs to
+the cell and is not listed here.
+
+`floorplan.json` holds macros, rows with their free areas, blocks, straps, ring and pads, as
+`floorplan.make` returns them.
+
+## What the abstract must provide
+
+- Supply pins of the memories, named `vdd` and `gnd`, each a list of grid points. Every
+  point is connected separately.
+- Pins of the memories at the rim, or with a straight way to the rim along their layer.
+- Pins of REGBIT that allow straight lines: `WL`, `RA`, `RB` on three different x, the
+  other four on four different y and not above or below the first three.

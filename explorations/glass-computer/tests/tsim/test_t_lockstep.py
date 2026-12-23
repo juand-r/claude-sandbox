@@ -27,9 +27,7 @@ def netlist():
 
 def case(seed):
     c = programs.random_program(random.Random(f"tsim {seed}"), f"tsim {seed}", CYCLES)
-    # T cannot jump to another state in the middle of a run, so leave out the jump of the clock counter.
-    pads = [[cycle, {k: v for k, v in change.items() if k != "state"}] for cycle, change in c["events"]]
-    return c, pads
+    return c, c["events"]
 
 
 def engines(netlist, image, change=None):
@@ -39,54 +37,87 @@ def engines(netlist, image, change=None):
     return Lockstep(names, arrays, image, netlist)
 
 
+def report(name, both):
+    s = both.stats
+    print(f"\n{name}: {s.cycles} cycles, longest settling time {s.high} ps with the clock high, {s.low} ps low\n{both.coverage()}")
+
+
 @pytest.mark.parametrize("seed", range(6))
 def test_random_programs(netlist, seed):
-    image, pads = case(seed)
+    """Cycles 0 and 2 run on G alone, and T takes over: at the start, and where the clock counter jumps."""
+    image, events = case(seed)
     both = engines(netlist, image)
-    both.run(pads, 1, CYCLES)
-    s = both.stats
-    assert s.cycles == CYCLES - 1
-    print(f"\nprogram {seed}: {s.cycles} cycles, longest settling time {s.high} ps with the clock high, {s.low} ps low")
+    both.run(events, 1, CYCLES)
+    assert both.stats.cycles == CYCLES - 2
+    report(f"program {seed}", both)
+
+
+def test_forced_states(netlist):
+    """Single instructions, legal and nearly legal, each in a random state of the whole machine.
+    T must find nothing to change in the state in which G settles, and then runs one cycle."""
+    count = 1000
+    image = programs.fuzz(random.Random("tsim fuzz"), "tsim fuzz")
+    both = engines(netlist, image)
+    both.run([[2 * k, change] for k, change in image["events"][:count]], 1, 2 * count)
+    assert both.stats.cycles == count
+    report("forced states", both)
 
 
 def test_pieces(netlist):
     """A run that starts in the middle, from the state of G, meets the same values, and
     the same times: nothing that matters is missing from the state."""
-    image, pads = case(1)
+    image, events = case(1)
     both = engines(netlist, image)
-    both.run(pads, 1, 400)
+    both.run(events, 1, 400)
     whole = both.t.values()
-    both.run(pads, 250, 400)
+    both.run(events, 250, 400)
     assert both.stats.cycles == 150
     different = np.flatnonzero(both.t.values() != whole)
     assert both.t.in_stack()[different].all()
 
 
+def test_slowest_cycles(netlist):
+    """The replay of the slowest cycles ends at the times and nets that the whole run
+    reported, and does not touch what was counted there."""
+    image, events = case(0)
+    both = engines(netlist, image)
+    both.run(events, 1, 300)
+    stats = both.stats
+    for phase in ("high", "low"):
+        cycle, path = both.slowest(stats, events, 1, phase)
+        assert cycle == getattr(stats, phase + "_cycle")
+        time, net, _ = path[-1]
+        assert (time, net) == (getattr(stats, phase), both.t.names[getattr(stats, phase + "_net")])
+        assert path[0][:2] == (0, "clk") and all(a[0] <= b[0] for a, b in zip(path, path[1:]))
+    assert stats.cycles == 298
+
+
 # ---- does it notice? Every fault below must be found, and found in the right place.
 
-def fails(both, pads, end=CYCLES):
+def fails(both, events, end=CYCLES):
     with pytest.raises(Difference) as e:
-        both.run(pads, 1, end)
+        both.run(events, 1, end)
     return str(e.value)
 
 
 @pytest.mark.parametrize("what,index,bit,name", [("regs", 9, 13, "regs.x9[13].q"), ("ram", 700, 21, "ram.q[87][149]")])
 def test_flipped_memory_bit_in_g(netlist, what, index, bit, name):
-    image, pads = case(2)
+    image, events = case(2)
     both = engines(netlist, image)
-    both.run(pads, 1, 100)
+    both.run(events, 1, 100)
     getattr(both, what)[index] ^= 1 << bit
     with pytest.raises(Difference, match=name.replace("[", r"\[")):
         both.both(1)
 
 
 def test_wrong_instruction_bit(netlist):
-    image, pads = case(3)
+    image, events = case(3)
     other = {**image, "rom": list(image["rom"])}
     other["rom"][0] ^= 1 << 30
     names, arrays = flatten(netlist, other["rom"], other["tables"])
-    message = fails(Lockstep(names, arrays, image, netlist), pads)
-    assert "ir[30]" in message and "rom0.bl[30]" in message
+    message = fails(Lockstep(names, arrays, image, netlist), events)
+    began = re.findall(r"(\S+): .* with equal inputs", message)
+    assert "rom0.bl[30]" in began and len(began) <= 2 and "ir[30]" in message
 
 
 def test_swapped_inputs(netlist):
@@ -94,8 +125,8 @@ def test_swapped_inputs(netlist):
     def swap(ids, a):
         one, two = (np.flatnonzero(a["gate"] == ids[f"adder.carry[{i}]"])[0] for i in (4, 5))
         a["gate"][[one, two]] = a["gate"][[two, one]]
-    image, pads = case(4)
-    assert re.search(r"sum\[[45]\]", fails(engines(netlist, image, swap), pads))
+    image, events = case(4)
+    assert re.search(r"sum\[[45]\]", fails(engines(netlist, image, swap), events))
 
 
 @pytest.mark.parametrize("node", ["ram.q[87][149]", "regs.x9[13].q", "result[7]", "rom0.r[0]"])
@@ -104,5 +135,5 @@ def test_missing_transistor(netlist, node):
     def cut(ids, a):
         t = np.flatnonzero((a["type"] == 0) & (a["drain"] == ids[node]))[0]
         a["source"][t] = a["drain"][t]
-    image, pads = case(5)
-    fails(engines(netlist, image, cut), pads)
+    image, events = case(5)
+    fails(engines(netlist, image, cut), events)

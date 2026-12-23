@@ -2,7 +2,8 @@
 
     m1   rail on every row boundary, gnd below an unflipped row, vdd above it
     m4   vertical straps, one pair per ROM bank, over the whole right side;
-         a via stack joins a strap to every rail of its net that it crosses
+         a via stack joins a strap to every rail of its net that it crosses,
+         except where the stack would stand in the way of a register line
     m5   horizontal straps in the channels between the blocks
     ring around everything, gnd inside, vdd outside: m4 at the sides, m5 at
          top and bottom, joined at the corners
@@ -11,6 +12,7 @@ Supply pins of macros are not handled here. They are connected by the router,
 which starts from these shapes.
 """
 from floorplan import PITCH
+from rules import METAL_SPACE, WIRE
 
 RAIL_W = 8                   # rails of neighbouring rows overlap completely
 CUT_STEP = 6                 # centre distance of vias in an array: 2 wide, 4 apart
@@ -50,7 +52,9 @@ def array(cut, x0, y0, x1, y1):
     return [[cut, left + CUT_STEP * i, low + CUT_STEP * j] for i in range(nx) for j in range(ny)]
 
 
-def supply(fp):
+def supply(fp, lines=()):
+    """{net: {"rects", "vias"}}. lines: vertical m2 wires (x, y0, y1) that are there already."""
+    reach = int(METAL_SPACE["m2"]) + WIRE // 2
     out = {n: {"rects": [], "vias": []} for n in ("vdd", "gnd")}
     row_rails = rails(fp)
     for net, y, x0, x1 in row_rails:
@@ -76,7 +80,8 @@ def supply(fp):
         out[net]["vias"] += array("v4", x0, fy0 - w, x1, fy0) + array("v4", x0, fy1, x1, fy1 + w)
         straps.append((net, x0, x1))
         for rnet, y, a, b in row_rails:
-            if rnet == net and a <= x0 and b >= x1:
+            passing = any(lo < y < hi and x0 - reach < x < x1 + reach for x, lo, hi in lines)
+            if rnet == net and a <= x0 and b >= x1 and not passing:
                 for layer in ("m2", "m3"):
                     out[net]["rects"].append([layer, x0, y - 2, x1, y + 2])
                 for cut in CUTS[:3]:

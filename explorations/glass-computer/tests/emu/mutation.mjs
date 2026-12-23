@@ -6,7 +6,8 @@
 //   nice -n 10 node tests/emu/mutation.mjs             all changes, 10 to 15 minutes
 //   nice -n 10 node tests/emu/mutation.mjs 17 203      only these, by the numbers it prints
 //
-// All in a temporary folder. The project is not touched.
+// All in a temporary folder. The project is not touched. The tests must have run
+// before, because the official RISC-V tests are copied from build/.
 
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -14,10 +15,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// The tests that need neither a download nor much time, the fastest first.
-const TESTS = ["machine", "cycles", "trace", "runs", "encodings"];
+// The fastest first.
+const TESTS = ["machine", "cycles", "trace", "riscv-tests", "runs", "qemu", "encodings"];
 const FEWER_PROGRAMS = "80";
-const TIME_LIMIT = 30000;                         // ms; some changes lead to an endless loop
+// Seconds of processor time for each test, several times what it needs. Some changes lead to an endless loop.
+const TIME_LIMIT = 8;
 
 const SWAPS = {
   "+": "-", "-": "+", "&": "|", "|": "&", "^": "|", "<<": ">>", ">>": ">>>", ">>>": ">>", "%": "+", "~": "",
@@ -31,7 +33,7 @@ const wanted = new Set(process.argv.slice(2).map(Number));
 const project = fileURLToPath(new URL("../../", import.meta.url));
 const folder = mkdtempSync(join(tmpdir(), "glass-mutation-"));
 process.on("exit", () => rmSync(folder, { recursive: true }));
-for (const name of ["emu", "tests/emu"]) cpSync(project + name, join(folder, name), { recursive: true });
+for (const name of ["emu", "tests/emu", "build/riscv-tests"]) cpSync(project + name, join(folder, name), { recursive: true });
 
 const source = readFileSync(`${project}emu/machine.mjs`, "utf8");
 const changes = [];
@@ -42,7 +44,8 @@ for (const { 0: token, index } of source.matchAll(TOKEN)) {
 }
 
 const run = () => TESTS.find(name => {
-  const { status } = spawnSync("node", [join(folder, `tests/emu/${name}.test.mjs`)], { timeout: TIME_LIMIT, env: { ...process.env, GLASS_PROGRAMS: FEWER_PROGRAMS } });
+  const file = join(folder, `tests/emu/${name}.test.mjs`);
+  const { status } = spawnSync("bash", ["-c", `ulimit -t ${TIME_LIMIT} && exec node "$0"`, file], { env: { ...process.env, GLASS_PROGRAMS: FEWER_PROGRAMS } });
   return status !== 0;
 });
 if (run() !== undefined) throw new Error("the tests fail without any change");

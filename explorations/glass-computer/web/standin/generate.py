@@ -3,8 +3,8 @@ section 7.7, and chip.tnet, the transistors of the schematic with the program in
 
     .venv/bin/python web/standin/generate.py program.json output-folder
 
-The circuit is the real one (build/netlist.json); engine G's description
-(build/gates.json) tells where the values are. Cells are placed by unit and bit as
+The circuit is the real one: netlist.json and gates.json (where engine G keeps the
+values) must be in the output folder already. Cells are placed by unit and bit as
 the contract describes; the wires are real connections but are laid by a simple
 greedy router that may leave shorts where it finds no free track.
 """
@@ -183,7 +183,8 @@ def load(path):
 
 
 def main(program, out):
-    netlist, gates = load(os.path.join(ROOT, "build", "netlist.json")), load(os.path.join(ROOT, "build", "gates.json"))
+    netlist, gates = load(os.path.join(out, "netlist.json")), load(os.path.join(out, "gates.json"))
+    assert len(gates["netWord"]) == len(netlist["nets"]), "gates.json belongs to another netlist"
     program = load(program)
     drawings = {k: draw_cell(c) for k, c in CELLS.items()}
     chip = Chip(netlist)
@@ -293,7 +294,6 @@ def main(program, out):
         return max(a[0] for a in p) - min(a[0] for a in p) + max(a[1] for a in p) - min(a[1] for a in p)
     failed = [n for n in sorted(chip.pins, key=size) if not chip.route(n)]
 
-    os.makedirs(out, exist_ok=True)
     names, transistors = flatten.flatten(netlist, program["rom"], program["tables"])
     flatten.write(os.path.join(out, "chip.tnet"), names, transistors)
     write(out, chip, macros, pads, netlist, gates, drawings, {n: i for i, n in enumerate(names)})

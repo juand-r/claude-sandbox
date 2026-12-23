@@ -1,0 +1,561 @@
+// Writes on the chip, on a canvas above the picture. What is written depends only on
+// what fits: a label appears when its thing has become large enough for it, and all
+// of them fade, none pops. Text and places come from words.js and places.js.
+import { LAYERS, fade } from "./look.js";
+import { NO_NET } from "./data.js";
+import { strokeSymbol } from "./symbols.js";
+import { KEY_NAMES, REGISTER, count, explainInstruction, gateName, number } from "./words.js";
+import { RAM_BASE, ROW_BYTES, SCREEN_BYTES } from "./places.js";
+
+const INK = "#f3ebdd", DIM = "#b9b0a1", AMBER = "#ffc07a", TEAL = "#7fe0dd", SHADE = "6,6,8";
+const EASE = 0.12;                        // seconds in which a label that lost its room fades
+const FN_ASIDE = [1.0, 1.7];              // zoom at which a function's name appears beside its bits
+const SOURCE_ASIDE = [2.3, 3.5];          // the same for source lines; the assembly text comes at this point
+const DIGITS = [4, 5.5];                  // zoom at which the bits of the program show their 0 or 1
+const GATE_SYMBOL = [2.0, 2.9], GATE_LEAVES = [8, 13];
+const PIN_NAMES = [4.2, 5.5], WIRE_NAMES = [3.4, 4.4], SWITCH_NAMES = [8, 11];
+const RAM_BYTES = 6144;
+const PARTS = [6.5, 9];                   // zoom at which the parts of a memory cell get their names
+const RULER = 116, NARROW = 860;          // pixels kept free at the right edge for the zoom ruler, on windows wider than NARROW
+const TOP = 52;                           // pixels kept free at the top edge
+const SMALLEST = 13;                      // pixels; no text on the chip is smaller
+const code = (px, weight = 400) => `${weight} ${Math.round(px * 2) / 2}px Code`;
+const plate = (px, weight = 500) => `${weight} ${Math.round(px * 2) / 2}px Plate`;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const PAD_WORDS = { spk: "speaker", gnd: "ground", vdd: "power", clk: "clock", ...Object.fromEntries(KEY_NAMES.map((k, i) => [`key[${i}]`, k])) };
+
+export class Labels {
+  constructor(canvas, parts) {
+    Object.assign(this, { canvas, pen: canvas.getContext("2d") }, parts);
+    this.alphas = new Map();               // label -> how visible it is now
+    this.widths = new Map();
+    this.outline = [];                     // rectangles of the chip with a frame around them
+    this.keepOut = [];                     // where the controls are: { x, y, w, h } in window pixels
+    this.prepareProgram();
+    this.prepareRows();
+  }
+
+  resize(width, height, ratio) {
+    if (this.width === width && this.height === height && this.ratio === ratio) return;
+    Object.assign(this, { width, height, ratio });
+    this.canvas.width = Math.round(width * ratio);
+    this.canvas.height = Math.round(height * ratio);
+    this.digitImages = null;
+  }
+
+  /** Runs of instructions that come from the same source line, inside one function and one bank. */
+  prepareProgram() {
+    const { debug, rom } = this.places.program, source = debug.source.split("\n");
+    this.lines = [];
+    this.lineOf = new Map();               // first instruction -> its run
+    const starts = new Set(debug.functions.map((f) => f.start));
+    for (let i = 0; i < rom.length;) {
+      let end = i + 1;
+      while (end < rom.length && debug.line[end] === debug.line[i] && end & 255 && !starts.has(end)) end++;
+      const line = debug.line[i], text = line ? source[line - 1].replace(/\s*#.*/, "") : "";
+      this.lines.push({ start: i, end, line, text: text.replace(/^ +/, (s) => " ".repeat(Math.max(0, s.length - 4) / 2)) });
+      this.lineOf.set(i, this.lines.at(-1));
+      i = end;
+    }
+  }
+
+  /** Height of each bit of the datapath. */
+  prepareRows() {
+    const { cells } = this.chip;
+    this.bitRow = [];
+    for (let i = 0; i < cells.count; i++) if (cells.unit[i] === "adder" && cells.bit[i] >= 0) this.bitRow[cells.bit[i]] = cells.y[i];
+  }
+
+  // -- one frame ------------------------------------------------------------------
+
+  draw(dt, lamp = 1) {
+    const { pen, camera, ratio } = this;
+    pen.setTransform(ratio, 0, 0, ratio, 0, 0);
+    pen.clearRect(0, 0, this.width, this.height);
+    this.items = [];
+    this.z = camera.z;
+    this.bounds = camera.bounds();
+    pen.globalAlpha = 1;
+    this.regions();
+    this.pads();
+    this.functions();
+    this.sourceLines();
+    this.variables();
+    this.units();
+    this.memoryCells();
+    this.gates();
+    this.wires();
+    this.switches();
+    this.frames();
+    this.place(dt, lamp);
+  }
+
+  /** Frames around the thing the viewer points at. */
+  frames() {
+    for (const r of this.outline) {
+      const b = this.box(r);
+      if (!b) continue;
+      const { pen } = this, grow = Math.max(1.5, 3 - b.h / 8);
+      for (const [colour, width] of [[`rgba(${SHADE},.8)`, 4], [AMBER, 1.5]]) { pen.strokeStyle = colour; pen.lineWidth = width; pen.strokeRect(b.l - grow, b.t - grow, b.w + 2 * grow, b.h + 2 * grow); }
+    }
+  }
+
+  /** Rectangle of the chip in window pixels, y down; null when it is outside. */
+  box([x0, y0, x1, y1]) {
+    const b = this.bounds;
+    if (x1 < b[0] || x0 > b[2] || y1 < b[1] || y0 > b[3]) return null;
+    const [l, t] = this.camera.toScreen(x0, y1), [r, d] = this.camera.toScreen(x1, y0);
+    return { l, t, r, b: d, w: r - l, h: d - t, x: (l + r) / 2, y: (t + d) / 2 };
+  }
+
+  measure(text, font) {
+    const key = font + text;
+    let w = this.widths.get(key);
+    if (w === undefined) {
+      this.pen.font = font;
+      w = this.pen.measureText(text).width;
+      if (this.widths.size > 6000) this.widths.clear();
+      this.widths.set(key, w);
+    }
+    return w;
+  }
+
+  /** Ask for a label. rows: [[text, font, colour], ...]; (x, y) is its left, middle or
+   *  right end and its vertical middle; rank: the higher one wins when two overlap;
+   *  strip: opacity of a dark strip behind it, at least `wide` pixels wide. */
+  add(id, x, y, rows, { align = "center", alpha = 1, rank = 0, strip = 0, turned = false, free = false, halo = true, gap = 1.22, wide = 0 } = {}) {
+    if (alpha < 0.01) return;
+    let w = 0, h = 0;
+    const sizes = rows.map(([text, font]) => { const size = parseFloat(font.split(" ")[1]); w = Math.max(w, this.measure(text, font)); h += size * gap; return size; });
+    const [bw, bh] = turned ? [h, w] : [w, h], left = align === "left" ? x : align === "right" ? x - bw : x - bw / 2;
+    if (left > this.width || left + bw < 0 || y - bh / 2 > this.height || y + bh / 2 < 0) return;
+    this.items.push({ id, x: left, y: y - bh / 2, w: Math.max(bw, wide), h: bh, rows, sizes, align, alpha, rank, strip, turned, free, halo, gap });
+  }
+
+  /** Drops labels that would cover better ones, and draws the rest. */
+  place(dt, lamp) {
+    const { pen, alphas, keepOut } = this, step = 1 - Math.exp(-dt / EASE), taken = [...keepOut];
+    const p = 3, meets = (it) => (o) => it.x - p < o.x + o.w && it.x + it.w + p > o.x && it.y - p / 2 < o.y + o.h && it.y + it.h + p / 2 > o.y;
+    this.items.sort((a, b) => b.rank - a.rank);
+    const seen = new Set();
+    for (const it of this.items) {
+      const room = !(it.free ? keepOut : taken).some(meets(it));
+      if (room && !it.free) taken.push(it);
+      const was = alphas.get(it.id) ?? (it.free ? 1 : 0), now = room ? was + (1 - was) * step : was * (1 - step);
+      seen.add(it.id);
+      alphas.set(it.id, now > 0.995 ? 1 : now);
+      it.shown = now * it.alpha * lamp;
+    }
+    for (const id of alphas.keys()) if (!seen.has(id)) alphas.delete(id);
+    pen.textBaseline = "middle";
+    pen.lineJoin = "round";
+    for (let i = this.items.length - 1; i >= 0; i--) if (this.items[i].shown > 0.01) this.write(this.items[i]);
+    pen.globalAlpha = 1;
+  }
+
+  write(it) {
+    const { pen } = this;
+    pen.globalAlpha = it.shown;
+    if (it.strip) {
+      pen.fillStyle = `rgba(${SHADE},${it.strip})`;
+      pen.fillRect(it.x - 5, it.y - 2, it.w + 10, it.h + 4);
+    }
+    pen.save();
+    let { x, y } = it;
+    if (it.turned) { pen.translate(it.x + it.w / 2, it.y + it.h / 2); pen.rotate(-Math.PI / 2); x = -it.h / 2; y = -it.w / 2; }
+    const width = it.turned ? it.h : it.w;
+    pen.textAlign = it.align;
+    const tx = it.align === "left" ? x : it.align === "right" ? x + width : x + width / 2;
+    it.rows.forEach(([text, font, colour], k) => {
+      const line = it.sizes[k] * it.gap;
+      pen.font = font;
+      if (it.halo) { pen.strokeStyle = `rgba(${SHADE},.72)`; pen.lineWidth = 3.5; pen.strokeText(text, tx, y + line / 2); }
+      pen.fillStyle = colour ?? INK;
+      pen.fillText(text, tx, y + line / 2);
+      y += line;
+    });
+    pen.restore();
+  }
+
+  line(x0, y0, x1, y1, colour, alpha, width = 1) {
+    if (alpha < 0.01) return;
+    const { pen } = this;
+    pen.globalAlpha = alpha;
+    pen.strokeStyle = colour;
+    pen.lineWidth = width;
+    pen.beginPath(); pen.moveTo(x0, y0); pen.lineTo(x1, y1); pen.stroke();
+    pen.globalAlpha = 1;
+  }
+
+  // -- the whole chip ----------------------------------------------------------------
+
+  regions() {
+    const { z, camera, places, width } = this, out = fade(z, camera.fit * 1.08, camera.fit * 1.5);
+    const program = places.program.rom.length;
+    const list = [
+      ["screen", "Screen", ["128 by 144 pixels.", "Each one lies on", "its own memory."], places.screen, "left", 0.42],
+      ["working", "Working memory", ["1,536 bytes for", "the numbers of", "the program."], places.working, "left", 0.45],
+      ["programMemory", "Program", [`${count(program)} instructions,`, "one to a row."], places.programMemory, "right", 0.17],
+      ["processor", "Processor", ["One instruction in", "one clock cycle."], places.processor, "right", 0.5],
+      ["tables", "Tables", ["Shapes and colours."], places.tables, "right", 0.6],
+    ];
+    const die = this.box(places.whole), margin = die ? Math.min(die.l, width - die.r) : 0, wide = margin > 200;
+    for (const [id, name, more, rect, side, at] of list) {
+      const b = this.box(rect);
+      if (!b) continue;
+      if (wide && out < 1) {
+        // A leader from the margin to the edge of the region, as on an annotated photograph.
+        const left = side === "left", x = left ? die.l - 26 : die.r + 26, y = b.t + b.h * at;
+        this.line(left ? x + 6 : x - 6, y, left ? b.l + 2 : b.r - 2, y, INK, 0.5 * (1 - out) * (this.alphas.get(`margin ${id}`) ?? 0));
+        this.add(`margin ${id}`, x, y + 8 * more.length - 1, [[name, plate(15, 600)], ...more.map((t) => [t, plate(13, 400), DIM])], { align: left ? "right" : "left", alpha: 1 - out, rank: 50, halo: false });
+      }
+      // On the chip itself while the region is still seen as a whole.
+      const size = clamp(b.w * 0.075, SMALLEST, 17), leaves = 1 - fade(b.h / this.height, 0.75, 1.4);
+      const alpha = (wide ? out : 1) * leaves * fade(b.w / (this.measure(name, plate(size, 600)) + 16), 1, 1.2);
+      this.add(`region ${id}`, Math.max(b.l, 0) + 9, Math.max(b.t, TOP) + size * 0.95, [[name, plate(size, 600)]], { align: "left", alpha, rank: 40 });
+    }
+  }
+
+  pads() {
+    for (const p of this.chip.pads) {
+      const b = this.box([p.x, p.y, p.x + p.w, p.y + p.h]);
+      if (!b) continue;
+      const name = PAD_WORDS[p.name] ?? p.name, size = clamp(b.w * 0.24, SMALLEST, 17), font = plate(size, 600);
+      this.add(`pad ${p.name}`, b.x, b.y, [[name, font, "#17130f"]], { alpha: fade(b.w / (this.measure(name, font) + 4), 1, 1.25) * (1 - fade(b.w, 500, 900)), rank: 30, halo: false });
+    }
+  }
+
+  // -- program ------------------------------------------------------------------------
+
+  functions() {
+    const { z, places } = this, side = fade(z, ...FN_ASIDE), decoder = 128;
+    if (z < 0.1) return;
+    for (const f of places.program.debug.functions) for (const part of places.instructions(f.start, f.end)) {
+      const [x0, y0, x1, y1] = part.rect, b = this.box([x0 - decoder, y0, x1, y1]);
+      if (!b) continue;
+      const bits = b.l + decoder * z, name = f.name.replace(/^_/, "");
+      this.line(bits, Math.round(b.t) + 0.5, b.r, Math.round(b.t) + 0.5, INK, 0.4 * fade(z, 0.1, 0.25) * (1 - fade(z, 3, 6)));
+      const size = clamp(b.h * 0.6, SMALLEST, 15), font = plate(size, 600), room = Math.min(b.h / (size * 1.1), (b.r - bits - 6) / this.measure(name, font));
+      this.add(`fn ${part.start}`, bits + 4, b.t + size * 0.72 + 1, [[name, font]], { align: "left", alpha: fade(room, 1, 1.25) * (1 - this.lineAlpha(this.lineOf.get(part.start), b.r - bits)), rank: 20 });
+      // Close up it stands beside the bits, if there is room.
+      const title = f.line ? `${f.name}(${f.params.join(", ")})` : name, margin = bits - 12 - this.measure(title, code(SMALLEST, 500));
+      if (side && margin > 4) this.add(`fnside ${part.start}`, bits - 12, clamp(b.t + 9, TOP, Math.max(TOP, b.b - 9)), [[title, code(SMALLEST, 500)]], { align: "right", alpha: side * (1 - 0.999 * fade(z, ...SOURCE_ASIDE)), rank: 22 });
+    }
+  }
+
+  /** Size of a source line over its bits, in a box of the window, and how visible it is. */
+  lineSize(g, h, w) { return Math.min(14.5, h * 0.95, (w - 10) / (g.text.length * 0.6)); }
+  lineAlpha(g, w) { return g.text ? fade(this.lineSize(g, 8 * this.z * (g.end - g.start), w), 10, 12) : 0; }
+
+  sourceLines() {
+    const { z, machine, places, pen } = this, row = 8 * z;
+    if (z < 0.4) return;
+    const aside = fade(z, ...SOURCE_ASIDE), now = machine.instruction, calm = machine.rate < 40 && !machine.asleep;
+    for (const g of this.lines) {
+      const [part] = places.instructions(g.start, g.end), b = this.box(part.rect);
+      if (!b) continue;
+      const active = calm && now >= g.start && now < g.end;
+      if (g.text) {
+        const size = this.lineSize(g, b.h, b.w), alpha = this.lineAlpha(g, b.w);
+        if (alpha > 0 && aside < 1) {
+          // Its own dark strip, so that the bits stay visible between the lines.
+          pen.globalAlpha = 0.68 * alpha * (1 - aside);
+          pen.fillStyle = active ? "#2b1b0a" : `rgb(${SHADE})`;
+          pen.fillRect(b.l, b.t + 0.7, b.w, b.h - 1.4);
+          this.add(`line ${g.start}`, b.l + 5, b.y, [[g.text, code(size), active ? AMBER : INK]], { align: "left", alpha: alpha * (1 - aside), free: true, halo: false });
+        }
+        if (aside > 0) {
+          const text = g.text.trim(), px = 13.5, x = Math.max(b.l - 14, 24 + this.measure(text, code(px)));
+          this.add(`side ${g.start}`, x, b.t + Math.min(row, 40) / 2, [[text, code(px), active ? AMBER : INK]], { align: "right", alpha: aside, rank: 21, strip: 0.6 });
+          this.line(b.l - 6, b.t + 2, b.l - 6, b.b - 2, INK, 0.5 * aside);
+        }
+      }
+      if (aside > 0) this.assembly(g, b, row, aside, now, calm);
+    }
+    pen.globalAlpha = 1;
+    this.digits();
+  }
+
+  /** Width of the longest instruction text, and of the longest explanation. */
+  get asmWidths() {
+    return this.asmWidth ??= [Math.max(...this.places.program.asm.map((t) => this.measure(t, code(15)))),
+      Math.max(...this.places.program.rom.map((w, i) => this.measure(explainInstruction(w, i), plate(SMALLEST, 400))))];
+  }
+
+  assembly(g, group, row, alpha, now, calm) {
+    const { program } = this.places, size = clamp(row * 0.42, SMALLEST, 15), [short, long] = this.asmWidths;
+    const wordy = long + 100 < this.width ? fade(row, 34, 46) : 0, wide = short + (Math.max(short, long) - short) * wordy;
+    const x = Math.min(group.r + 14, this.width - wide - (this.width > NARROW ? RULER : 60));
+    for (let i = g.start; i < g.end; i++) {
+      const y = group.t + (i - g.start + 0.5) * row;
+      if (y < -row || y > this.height + row) continue;
+      const active = calm && i === now, text = program.asm[i], more = explainInstruction(program.rom[i], i);
+      const rows = [[text, code(size, active ? 500 : 400), active ? AMBER : INK]];
+      if (wordy > 0.5) rows.push([more, plate(13, 400), DIM]);
+      this.add(`asm ${i}`, x, y, rows, { align: "left", alpha, rank: active ? 25 : 18, strip: 0.66, wide });
+      if (active) { const t = group.t + (i - g.start) * row; this.line(group.l, t, group.r, t, AMBER, 0.9 * alpha, 1.5); this.line(group.l, t + row, group.r, t + row, AMBER, 0.9 * alpha, 1.5); }
+    }
+  }
+
+  /** The 0 or 1 of every program bit, from two small pictures because there are many. */
+  digits() {
+    const alpha = fade(this.z, ...DIGITS) * (1 - fade(this.z, 11, 14));
+    if (alpha <= 0) return;
+    const { pen, bounds, places } = this, { rom } = places.program;
+    for (const a of places.banks) {
+      const i0 = Math.max(0, Math.floor((bounds[0] - a.x) / 8)), i1 = Math.min(31, Math.floor((bounds[2] - a.x) / 8));
+      const j0 = Math.max(0, Math.floor((a.y + 8 - bounds[3]) / 8)), j1 = Math.min(255, Math.floor((a.y + 8 - bounds[1]) / 8));
+      if (i0 > i1 || j0 > j1) continue;
+      const [one, zero] = this.digitPictures(), s = one.width / this.ratio;
+      pen.globalAlpha = alpha * 0.9;
+      for (let j = j0; j <= j1; j++) {
+        const word = a.bank < 16 ? rom[a.bank * 256 + j] ?? 0 : places.program.tables[(a.bank - 16) * 256 + j] ?? 0;
+        for (let i = i0; i <= i1; i++) {
+          const [x, y] = this.camera.toScreen(a.x + 8 * i + 8, a.y - 8 * j);
+          pen.drawImage((word >>> i) & 1 ? one : zero, x - s, y - s, s, s);
+        }
+      }
+      pen.globalAlpha = 1;
+    }
+  }
+  digitPictures() {
+    return this.digitImages ??= ["1", "0"].map((t) => {
+      const c = document.createElement("canvas"), p = c.getContext("2d");
+      c.width = c.height = Math.round(16 * this.ratio);
+      p.scale(this.ratio, this.ratio);
+      p.font = code(SMALLEST, 500); p.textAlign = "center"; p.textBaseline = "middle";
+      p.strokeStyle = `rgba(${SHADE},.7)`; p.lineWidth = 3; p.lineJoin = "round";
+      p.strokeText(t, 8, 8.5); p.fillStyle = t === "1" ? AMBER : DIM; p.fillText(t, 8, 8.5);
+      return c;
+    });
+  }
+
+  // -- working memory --------------------------------------------------------------------
+
+  variables() {
+    const { z, places, machine } = this, cell = 52 * z, size = clamp(cell * 0.4, SMALLEST, 15), high = fade(cell, 15, 19);
+    if (!high) return;
+    const view = machine.engine.ram, bytes = new DataView(view.buffer, view.byteOffset, view.byteLength);
+    const read = (g, k) => { const at = g.addr - RAM_BASE + k * g.elem; return g.elem === 4 ? bytes.getInt32(at, true) : g.elem === 2 ? bytes.getUint16(at, true) : bytes.getUint8(at); };
+    const { globals, memory } = places.program.debug;
+    for (const g of globals) {
+      if (g.addr < RAM_BASE + SCREEN_BYTES) continue;            // the screen is a variable too
+      if (g.count === 1) { this.variable(g.name, read(g, 0), places.variable(g.name)[0], size, high); continue; }
+      const each = 8 * g.elem * 26 * z, widest = `${g.name}[${g.count - 1}] = ${"0".repeat(g.elem === 1 ? 3 : 5)}`;
+      const singly = fade(each / (this.measure(widest, code(size)) + 8), 1, 1.2);
+      if (singly < 1) for (const rect of places.variable(g.name)) {
+        const b = this.box(rect);
+        if (!b) continue;
+        const first = (this.addressAt(rect) - g.addr) / g.elem, last = first + Math.round((rect[2] - rect[0]) / (8 * 26 * g.elem)) - 1, text = `${g.name}[${first}] to [${last}]`;
+        this.add(`array ${g.name} ${first}`, Math.max(b.l, 0) + 12, b.y, [[text, code(size)]], { align: "left", alpha: (1 - singly) * high * fade(b.w / (this.measure(text, code(size)) + 20), 1, 1.25), rank: 15, strip: 0.6 });
+      }
+      if (singly > 0) for (let k = 0; k < g.count; k++) this.variable(`${g.name}[${k}]`, read(g, k), places.variable(g.name, k)[0], size, singly * high);
+    }
+    if (memory?.variables === undefined) return;
+    const rects = places.ramRange(RAM_BASE + SCREEN_BYTES + memory.variables, RAM_BYTES - SCREEN_BYTES - memory.variables), b = this.box(rects.at(-1).with(3, rects[1]?.[3] ?? rects[0][3]));
+    if (b) this.add("stack", Math.max(b.l, 0) + 12, Math.max(b.t, TOP) + 26, [["stack", plate(15, 600)], ["what functions put aside while they call others", plate(SMALLEST, 400), DIM]], { align: "left", alpha: high * (1 - fade(z, 2, 4)), rank: 14, strip: 0.6 });
+  }
+  addressAt([x0, , , y1]) {
+    const a = this.places.ram, column = Math.round((x0 - a.x) / a.dx), row = Math.round((a.y + a.h - y1) / a.h);
+    return RAM_BASE + row * ROW_BYTES + column / 8;
+  }
+  variable(name, value, rect, size, alpha) {
+    const b = this.box(rect);
+    if (!b) return;
+    const text = `${name} = ${number(value)}`, w = this.measure(text, code(size)), x = clamp(b.x, w / 2 + 12, this.width - w / 2 - 12);
+    this.add(`var ${name}`, x, b.y, [[text, code(size), value ? INK : DIM]], { alpha: alpha * fade(b.w / (w + 6), 1, 1.25) * (1 - fade(this.z, 5, 9)), rank: 16, strip: 0.6 });
+  }
+
+  // -- inside a memory cell --------------------------------------------------------------
+
+  /** Middle of the largest piece of one node in a cell of an array, in window pixels. */
+  part(a, i, j, layer, role) {
+    this.parts ??= new Map();
+    const key = `${a.template} ${layer} ${role}`;
+    if (!this.parts.has(key)) {
+      const area = (r) => (r[3] - r[1]) * (r[4] - r[2]);
+      this.parts.set(key, this.chip.templates[a.template].rects.filter((r) => r[0] === layer && r[5] === role).sort((p, q) => area(q) - area(p))[0] ?? null);
+    }
+    const r = this.parts.get(key);
+    if (!r) return null;
+    const turned = (mode, k) => mode === 3 || mode === (k & 1 ? 1 : 2), x = (r[1] + r[3]) / 2, y = (r[2] + r[4]) / 2;
+    return this.camera.toScreen(a.x + i * a.dx + (turned(a.flips[0], i) ? a.w - x : x), a.y + j * a.dy + (turned(a.flips[1], j) ? a.h - y : y));
+  }
+
+  /** Cells of an array in the window: [first column, last column, first row, last row]. */
+  cellsInView(a) {
+    const [x0, y0, x1, y1] = this.bounds, top = a.y + a.h;
+    return [Math.max(0, Math.floor((x0 - a.x) / a.dx)), Math.min(a.nx - 1, Math.floor((x1 - a.x) / a.dx)), Math.max(0, Math.floor((top - y1) / -a.dy)), Math.min(a.ny - 1, Math.floor((top - y0) / -a.dy))];
+  }
+
+  memoryCells() {
+    const { z, places, machine } = this, alpha = fade(z, ...PARTS);
+    if (!alpha) return;
+    const { ram } = places, words = machine.engine.ram, bitOf = (i, j) => (words[j * 8 + (i >> 5)] >>> (i & 31)) & 1;
+    const [i0, i1, j0, j1] = this.cellsInView(ram), strip = 0.55, name = (text, at, id, more) => at && this.add(id, at[0], at[1], [[text, plate(SMALLEST, 500)]], { alpha, rank: 17, strip, ...more });
+    if (i0 <= i1) for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) {
+        const on = bitOf(i, j);
+        for (const [role, v] of [["q", on], ["qb", 1 - on]]) {
+          const at = this.part(ram, i, j, "m1", role);
+          if (at) this.add(`node ${role} ${i} ${j}`, at[0], at[1], [[String(v), code(15, 500), v ? AMBER : TEAL]], { alpha, rank: 19, strip });
+        }
+      }
+      const at = this.part(ram, i0, j, "m3", "wl");
+      if (at) name(`word line ${j}`, [clamp(at[0], 60, 1e9) + 60, at[1]], `wl ${j}`);
+    }
+    if (j0 <= j1) for (let i = i0; i <= i1; i++) for (const [role, text] of [["bl", "bit line"], ["blb", "opposite bit line"]]) {
+      const at = this.part(ram, i, j0, "m2", role);
+      if (at) name(text, [at[0], this.height * 0.5 + (i & 1 ? 90 : -90)], `${role} ${i}`, { turned: true });
+    }
+    // In the program: a one is a transistor, a zero is a gap.
+    const deep = fade(z, 11, 15), { rom, tables } = places.program;
+    if (deep) for (const a of places.banks) {
+      const [c0, c1, r0, r1] = this.cellsInView(a);
+      for (let j = r0; j <= r1; j++) for (let i = c0; i <= c1; i++) {
+        const one = ((a.bank < 16 ? rom[a.bank * 256 + j] : tables[(a.bank - 16) * 256 + j]) >>> i) & 1, b = this.box(places.arrayCell(a, i, j));
+        if (b) this.add(`one ${a.bank} ${i} ${j}`, b.x, b.y, [[one ? "1" : "0", code(15, 500), one ? AMBER : DIM], ...(z > 14 ? [[one ? "transistor" : "gap", plate(SMALLEST, 400), DIM]] : [])], { alpha: deep, rank: 10, align: "center" });
+      }
+    }
+  }
+
+  // -- processor ----------------------------------------------------------------------------
+
+  /** The part of a unit in which most of its gates are. */
+  core(id) {
+    this.cores ??= new Map();
+    if (!this.cores.has(id)) {
+      const { cells, rowHeight } = this.chip, own = [...cells.type.keys()].filter((i) => cells.unit[i] === id), at = (list, share) => list[Math.floor(share * (list.length - 1))];
+      const xs = own.map((i) => cells.x[i] + cells.w[i] / 2).sort((p, q) => p - q), ys = own.map((i) => cells.y[i] + rowHeight / 2).sort((p, q) => p - q);
+      this.cores.set(id, [at(xs, 0.08), at(ys, 0.03), at(xs, 0.92), at(ys, 0.97)]);
+    }
+    return this.cores.get(id);
+  }
+
+  units() {
+    const { z, places, words, chip } = this, names = fade(z, 0.13, 0.2), values = fade(z, 0.2, 0.3), leaves = 1 - fade(z, 2.6, 4);
+    if (names * leaves <= 0) return;
+    const inView = new Map();
+    let all = 0;
+    if (z > 0.7) chip.cellGrid.near(...this.bounds, (i) => { const u = chip.cells.unit[i]; inView.set(u, (inView.get(u) ?? 0) + 1); all++; });
+    chip.units.forEach((u, i) => {
+      if (u.id === "romsel" || u.id === "tabsel") return;
+      const b = this.box(this.core(u.id));
+      if (!b) return;
+      const share = all ? (inView.get(u.id) ?? 0) / all : 1, alpha = names * leaves * fade(share + 1e-6, 0.05, 0.12);
+      const l = Math.max(b.l, 0), r = Math.min(b.r, this.width), t = Math.max(b.t, TOP), d = Math.min(b.b, this.height - 60);
+      // Neighbours stand side by side, so their labels take turns in height.
+      const rows = [[u.title, plate(14.5, 600)]], step = b.h > 260 ? (i % 4) * 46 : 0;
+      if (values > 0.3) rows.push([words.unit(u.id) || " ", code(SMALLEST), AMBER]);
+      const w = Math.max(...rows.map(([s, f]) => this.measure(s, f))), x = clamp((l + r) / 2, w / 2 + 12, this.width - w / 2 - 12), y = b.h > 260 ? Math.min(t + 26 + step, d - 14) : (t + d) / 2;
+      if (b.h > 260) this.line(x, y + 20, x, Math.min(d, y + 46), INK, 0.35 * alpha);
+      this.add(`unit ${u.id}`, x, y, rows, { alpha, rank: 24 - (i % 4), strip: 0.6 });
+    });
+    this.registers();
+    const bits = fade(z, 0.42, 0.6) * (1 - fade(z, 5, 9)), area = this.box(places.unit("adder"));
+    if (bits > 0 && area) this.bitRow.forEach((y, k) => {
+      const [, sy] = this.camera.toScreen(0, y + 40);
+      if (sy > TOP + 6 && sy < this.height - 80) this.add(`bit ${k}`, 14, sy, [[`bit ${k}`, plate(SMALLEST, 500), DIM]], { align: "left", alpha: bits, rank: 26, strip: 0.55 });
+    });
+  }
+
+  /** Name and value over the column of each register. */
+  registers() {
+    const { z, places, machine } = this, alpha = fade(z, 0.45, 0.65) * (1 - fade(z, 9, 14)), font = code(SMALLEST);
+    if (!alpha) return;
+    places.registers.forEach((cells, n) => {
+      const b = this.box(places.register(n));
+      if (!b || b.w > 2 * this.chip.cells.w[cells[0]] * z) return;       // not drawn as one column
+      const value = number(machine.engine.regs[n]), rows = [[REGISTER[n], plate(14.5, 600)]];
+      if (this.measure(value, font) + 6 < b.w) rows.push([value, font, AMBER]);
+      const y = Math.max(b.t, TOP) + 22;
+      if (y < b.b) this.add(`register ${n}`, b.x, y, rows, { alpha, rank: 27, strip: 0.6 });
+    });
+  }
+
+  gates() {
+    const { z, chip, pen, bounds } = this, { cells } = chip;
+    if (z < 1.3) return;
+    const symbols = fade(z, ...GATE_SYMBOL) * (1 - fade(z, ...GATE_LEAVES)), seen = new Set();
+    chip.cellGrid.near(...bounds, (i) => { seen.add(i); });
+    for (const i of seen) {
+      const b = this.box(this.places.cellRect(i));
+      if (!b || b.r < 0 || b.l > this.width) continue;
+      const type = cells.types[cells.type[i]], name = gateName(type), size = clamp(b.h * 0.11, SMALLEST, 15), font = plate(size, 600);
+      const fits = fade(b.w / (this.measure(name, font) + 5), 1, 1.2) * (type === "REGBIT" ? fade(z, 2.2, 3) : fade(z, 1.3, 1.9));
+      const deep = fade(z, ...GATE_LEAVES);
+      const y = b.y + symbols * Math.min(46, b.h * 0.19);
+      this.add(`gate ${i}`, deep ? Math.max(b.l, 0) + 12 + this.measure(name, font) / 2 : b.x, deep > 0.5 ? Math.max(b.t, TOP) + 16 : y, [[name, font]], { alpha: fits * (deep > 0.5 ? deep * 2 - 1 : 1 - deep * 2), rank: 12 });
+      if (symbols > 0 && b.w > 24) {
+        const s = clamp(Math.min(b.w * 0.36, b.h * 0.15), 9, 40);
+        pen.globalAlpha = symbols;
+        for (const [colour, width] of [[`rgba(${SHADE},.7)`, 5], [INK, 1.6]]) { pen.strokeStyle = colour; pen.lineWidth = width; strokeSymbol(pen, type, b.x, b.y - s * 0.1, s); }
+        pen.globalAlpha = 1;
+      }
+      const pins = fade(z, ...PIN_NAMES) * (1 - fade(z, 26, 40));
+      if (pins > 0) this.pinLabels(i, type, pins);
+    }
+  }
+
+  /** Where a pin of a gate is: the largest piece of metal 1 of its net inside the gate. */
+  pinPlace(i, k) {
+    this.pinPlaces ??= new Map();
+    const key = i * 16 + k;
+    if (!this.pinPlaces.has(key)) {
+      const { rects, cells, layerNames } = this.chip, net = cells.pins[i][k], [x0, y0, x1, y1] = this.places.cellRect(i), m1 = layerNames.indexOf("m1");
+      let best = null, area = 0;
+      for (const r of this.chip.netRects(net)) if (rects.layerOf[r] === m1 && rects.x0[r] >= x0 && rects.x1[r] <= x1 && rects.y0[r] >= y0 && rects.y1[r] <= y1) {
+        const a = (rects.x1[r] - rects.x0[r]) * (rects.y1[r] - rects.y0[r]);
+        if (a > area) { area = a; best = [(rects.x0[r] + rects.x1[r]) / 2, (rects.y0[r] + rects.y1[r]) / 2]; }
+      }
+      this.pinPlaces.set(key, best);
+    }
+    return this.pinPlaces.get(key);
+  }
+  pinLabels(i, type, alpha) {
+    const t = this.chip.cellTypes[type], names = [...t.inputs, ...t.outputs, ...t.inout], { pins } = this.chip.cells;
+    names.forEach((name, k) => {
+      if (pins[i][k] === NO_NET) return;
+      const at = this.pinPlace(i, k);
+      if (!at) return;
+      const [x, y] = this.camera.toScreen(...at), v = this.machine.netValue(pins[i][k]);
+      this.add(`pin ${i} ${k}`, x, y, [[`${name} = ${v > 0.5 ? 1 : 0}`, code(SMALLEST, 500), v > 0.5 ? AMBER : TEAL]], { alpha, rank: 13, strip: 0.55 });
+    });
+  }
+
+  /** Names along the wires, like street names on a map. */
+  wires() {
+    const { z, chip, bounds } = this, alpha = fade(z, ...WIRE_NAMES);
+    if (alpha <= 0) return;
+    const { rects } = chip, [bx0, by0, bx1, by1] = bounds, seen = new Set();
+    chip.pickGrid.near(...bounds, (i) => { seen.add(i); });
+    for (const i of seen) {
+      const net = rects.net[i], layer = chip.layerNames[rects.layerOf[i]];
+      if (net < 2 || net === NO_NET || !LAYERS[layer].metal) continue;
+      const x0 = Math.max(rects.x0[i], bx0), x1 = Math.min(rects.x1[i], bx1), y0 = Math.max(rects.y0[i], by0), y1 = Math.min(rects.y1[i], by1);
+      const w = (x1 - x0) * z, h = (y1 - y0) * z, thick = Math.min(rects.x1[i] - rects.x0[i], rects.y1[i] - rects.y0[i]) * z, upright = h > w, size = SMALLEST;
+      if (thick < 13 || w <= 0 || h <= 0) continue;
+      const name = chip.nets[net], font = code(size), length = this.measure(name, font);
+      if ((upright ? h : w) < length + 24) continue;
+      // Labels stand on fixed places along the wire, so they move with the chip.
+      const step = 2 ** Math.round(Math.log2(700 / z)), mid = (upright ? (y0 + y1) : (x0 + x1)) / 2, half = (length / 2 + 6) / z;
+      const at = clamp(Math.round(mid / step) * step, (upright ? y0 : x0) + half, (upright ? y1 : x1) - half);
+      const [sx, sy] = this.camera.toScreen(upright ? (rects.x0[i] + rects.x1[i]) / 2 : at, upright ? at : (rects.y0[i] + rects.y1[i]) / 2);
+      const v = this.machine.netValue(net), glass = LAYERS[layer].glass(z);
+      this.add(`wire ${i}`, sx, sy, [[name, font, v > 0.6 && glass < 0.5 ? "#1c130a" : v > 0.6 ? AMBER : INK]], { alpha: alpha * 0.92, rank: 4 + rects.layerOf[i] / 10, turned: upright, halo: v <= 0.6 || glass >= 0.5 });
+    }
+  }
+
+  switches() {
+    const { z, chip, bounds } = this, alpha = fade(z, ...SWITCH_NAMES);
+    if (alpha <= 0) return;
+    const t = chip.transistors, seen = new Set();
+    chip.transistorGrid.near(...bounds, (i) => { seen.add(i); });
+    for (const i of seen) {
+      const b = this.box([t.x0[i], t.y0[i], t.x1[i], t.y1[i]]);
+      if (!b) continue;
+      const p = t.kind[i] === 1, v = this.machine.netValue(t.net[i]), on = p ? v < 0.5 : v > 0.5, upright = b.h > b.w, size = clamp(Math.min(b.w, b.h) * 0.62, SMALLEST, 15);
+      this.add(`switch ${i}`, b.x, b.y, [[on ? "on" : "off", plate(size, 600), on ? "#0d1512" : DIM]], { alpha, rank: 11, turned: upright, halo: !on });
+    }
+  }
+}

@@ -86,6 +86,7 @@ class Checker {
     this.declaredAt = new Map(tree.declarations.map(d => [d.name, d.line]));
     this.fn = null;                              // the function being checked, null in declarations
     this.sure = NOWHERE;                         // the set described above
+    this.seen = new Set();                       // local variables that got a value in some line above
     this.loops = [];                             // open loops, innermost last: { symbol, breaks }
   }
 
@@ -102,6 +103,7 @@ class Checker {
       result[list].push(symbol);
       this.globals.set(symbol.name, symbol);
     }
+    this.functions = result.functions;
     for (const fn of result.functions) this.collectLocals(fn);
     for (const fn of result.functions) this.checkFunction(fn);
 
@@ -242,7 +244,10 @@ class Checker {
         s.symbol = this.target(s);
         if (s.op !== "=" && s.symbol.kind === "local") this.mustHaveValue(s.symbol, s.line);
         this.expression(s.value);
-        if (s.symbol.kind === "local") this.sure?.add(s.symbol);
+        if (s.symbol.kind === "local") {
+          this.sure?.add(s.symbol);
+          this.seen.add(s.symbol);
+        }
         break;
       }
       case "store":
@@ -328,13 +333,17 @@ class Checker {
     if (name.toLowerCase() === "false") this.fail(line, "Pane has no false; write 0");
     const loop = this.fn?.loopNames.get(name);
     if (loop) this.fail(line, `"${name}" exists only inside its loop (line ${loop.line}); keep the value in another variable if you need it later`);
+    const owner = this.fn && this.functions.find(fn => fn.names.has(name));
+    if (owner) this.fail(line, `"${name}" is a local variable of ${owner.name}; to use it in several functions, declare it at the left margin: var ${name}`);
     const near = closest(name, [...this.globals.keys(), ...(this.fn?.names.keys() ?? []), ...this.loops.flatMap(l => l.symbol?.name ?? [])]);
     this.fail(line, `"${name}" is not known here; ${near ? `did you mean "${near}"?` : advice}`);
   }
 
   mustHaveValue(symbol, line) {
     if (this.sure === NOWHERE || this.sure.has(symbol)) return;
-    this.fail(line, `"${symbol.name}" may not have a value here; give it one before, on every way that leads to this line`);
+    this.fail(line, this.seen.has(symbol)
+      ? `"${symbol.name}" may not have a value here; give it one before, on every way that leads to this line`
+      : `"${symbol.name}" has no value yet; give it one first: ${symbol.name} = 0`);
   }
 
   /** The variable that an assignment changes. */
@@ -440,9 +449,9 @@ class Checker {
   }
 }
 
-/** The candidate that looks most like a mistyped name, or null. */
+/** The candidate that looks most like a mistyped name, or null. Capitals do not count. */
 function closest(name, candidates) {
-  const allowed = Math.max(1, Math.floor(name.length / 3));
+  const allowed = name.length < 3 ? 0 : name.length < 5 ? 1 : 2;       // wrong letters
   let best = null, bestDistance = allowed + 1;
   for (const candidate of candidates) {
     const distance = editDistance(name.toLowerCase(), candidate.toLowerCase());
@@ -451,17 +460,18 @@ function closest(name, candidates) {
   return best;
 }
 
-/** How many letters to add, drop or change to turn a into b. */
+/** How many mistakes turn a into b: a letter too many, missing or wrong, or two
+ *  neighbours in the wrong order. */
 function editDistance(a, b) {
-  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  const rows = [Array.from({ length: b.length + 1 }, (_, j) => j)];         // rows[i][j]: for the first i and j letters
   for (let i = 1; i <= a.length; i++) {
-    const next = [i];
+    const row = rows[i] = [i];
     for (let j = 1; j <= b.length; j++) {
-      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      row[j] = Math.min(rows[i - 1][j] + 1, row[j - 1] + 1, rows[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], rows[i - 2][j - 2] + 1);
     }
-    row = next;
   }
-  return row[b.length];
+  return rows[a.length][b.length];
 }
 
 export function check(tree) {

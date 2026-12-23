@@ -1,7 +1,11 @@
 // Makes random Pane programs. They are valid, they come to an end, and between them
 // they use everything the language has, with a taste for awkward numbers.
 //
-//   randomProgram(seed, { wild }) -> { source, tree }
+// A line that never runs tests little, and zeros hide mistakes. So main goes through
+// several rounds. Each begins with other numbers in all variables and arrays (stir), and
+// ends with a call of every function.
+//
+//   randomProgram(seed, { wild, large }) -> { source, tree }
 //
 // The program is made as a syntax tree and then written down. tree has the form that
 // syntax.mjs describes, without lines and ids, so that a test can see whether the parser
@@ -9,6 +13,7 @@
 // from docs/LANGUAGE.md, not from the parser.
 //
 // wild: some array indices are not kept inside the array. For checked mode.
+// large: main is so long that branches cannot reach over all of it.
 
 // ------------------------------------------------------------- chance
 
@@ -168,13 +173,18 @@ const SIZE = { bytes: 1, halves: 2, words: 4 };
 const LOCAL_NAMES = ["a", "b", "c", "d", "e", "f", "g", "h", "p", "q", "r", "s", "t", "u", "v", "w"];
 const LOOP_NAMES = ["i", "j", "k", "m"];
 const ARRAY_BYTES = 400;                 // leaves enough of the memory for deep recursion
-const STEPS = { function: 150, main: 1500 };       // about how many statements may run
+const STEPS = { function: 150, main: 6000 };       // so many statements run at most, usually far fewer
+const ROUNDS = 3;
+const LARGE = 20;                        // so many times longer is main in a large program
 const DEEPEST_CALL = 4;                  // how often a function may call itself inside itself
+const NUMBERS = 32;                      // in the table from which the variables and arrays are filled
+const FILLED = 32;                       // elements of the screen that are filled, too; most lines use these
 
 class Inventor {
-  constructor(random, wild) {
+  constructor(random, { wild, large }) {
     this.random = random;
     this.wild = wild;
+    this.large = large;
     this.constants = new Set();
     this.variables = [];
     this.arrays = [{ name: "screen", kind: "halves", count: 2304 }];
@@ -231,6 +241,21 @@ class Inventor {
     }
   }
 
+  /** An expression whose value is used for sure. Here and nowhere else TIME can stand: the
+   *  compiler does not read the clock where the value cannot matter, as in TIME & 0, and
+   *  a test could not tell which of several reads is missing. */
+  needed(here, depth) {
+    const { random } = this;
+    if (random.chance(0.97)) return this.expression(here, depth);
+    const op = () => random.pick(["+", "-", "^"]), part = () => random.chance(0.6) ? name("TIME") : this.leaf(here);
+    return random.pick([
+      () => name("TIME"),
+      () => binary(op(), part(), name("TIME")),
+      () => binary(op(), binary(op(), name("TIME"), part()), part()),
+      () => binary(op(), part(), binary(op(), part(), name("TIME"))),
+    ])();
+  }
+
   /** a + (b - (c ^ (...))): every left side waits until the right side is done, so this
    *  needs many registers at the same time. */
   tower(here, height) {
@@ -278,7 +303,8 @@ class Inventor {
   index(here, { count }, depth) {
     const { random } = this;
     const counters = [...here.counters].filter(([, [low, high]]) => low >= 0 && high < count);
-    const mask = 2 ** Math.floor(Math.log2(count)) - 1;       // the largest 0b1..1 that is an index
+    const used = count > FILLED && random.chance(0.8) ? FILLED : count;
+    const mask = 2 ** Math.floor(Math.log2(used)) - 1;       // the largest 0b1..1 that is an index
     if (this.wild && random.chance(0.06)) {
       const e = binary(random.pick(["-", "&", "+"]), this.leaf(here), number(random.pick([1, 2, 3, 7, 15])));
       if (!this.isKnown(e)) return e;
@@ -315,13 +341,16 @@ class Inventor {
     if (inner.length > 0 && random.chance(0.5)) {
       here.recursion.calls--;
       const f = random.pick(inner);
-      const args = Array.from({ length: f.params - 1 }, () => this.expression(here, Math.min(depth - 1, 1)));
+      const args = Array.from({ length: f.params - 1 }, () => this.needed(here, Math.min(depth - 1, 1)));
       return call(f.name, [binary("-", name(here.recursion.left), number(1)), ...args]);
     }
-    if (allowed.length === 0) return null;
-    const f = random.pick(allowed);
+    return allowed.length === 0 ? null : this.callOf(random.pick(allowed), here, depth);
+  }
+
+  callOf(f, here, depth) {
+    const { random } = this;
     here.spent += here.weight * f.cost;
-    const args = Array.from({ length: f.params }, () => this.expression(here, Math.min(depth - 1, 2)));
+    const args = Array.from({ length: f.params }, () => this.needed(here, Math.min(depth - 1, 2)));
     if (f.circular) args[0] = random.chance(0.5) ? number(random.between(0, DEEPEST_CALL)) : binary("&", args[0], number(3));
     return call(f.name, args);
   }
@@ -351,27 +380,27 @@ class Inventor {
     const room = here.depth < 4 && here.spent < here.limit;
     const kind = random.weighted({
       local: 12, global: 6, store: 8, tone: 1, call: 5, if: room ? 8 : 0, for: room ? 5 : 0, while: room ? 3 : 0,
-      leave: here.depth > 0 ? 2 : 0, sleep: here.weight === 1 && here.sleeps.left > 0 ? 1 : 0, halt: here.depth > 1 && random.chance(0.03) ? 1 : 0,
+      leave: here.depth > 0 ? 2 : 0, sleep: here.weight === 1 && here.sleeps.left > 0 ? 6 : 0, halt: here.depth > 1 && random.chance(0.03) ? 1 : 0,
     });
     const op = () => random.weighted({ "=": 4, "+=": 1, "-=": 1 });
     const size = () => random.between(0, 4);
     switch (kind) {
       case "local": {
         const target = random.pick(LOCAL_NAMES.filter(n => !here.fixed.has(n)));
-        body.push(assign(target, this.expression(here, size()), here.sure.has(target) ? op() : "="));
+        body.push(assign(target, this.needed(here, size()), here.sure.has(target) ? op() : "="));
         here.sure.add(target);
         return here.sure;
       }
       case "global":
-        if (this.variables.length > 0) body.push(assign(random.pick(this.variables), this.expression(here, size()), op()));
-        else body.push(assign("TONE", this.expression(here, size())));
+        if (this.variables.length > 0) body.push(assign(random.pick(this.variables), this.needed(here, size()), op()));
+        else body.push(assign("TONE", this.needed(here, size())));
         return here.sure;
       case "tone":
         body.push(assign("TONE", this.expression(here, size()), op()));
         return here.sure;
       case "store": {
         const array = random.pick(this.arrays);
-        body.push({ kind: "store", name: array.name, index: this.index(here, array, random.between(0, 2)), op: op(), value: this.expression(here, size()) });
+        body.push({ kind: "store", name: array.name, index: this.index(here, array, random.between(0, 2)), op: op(), value: this.needed(here, size()) });
         return here.sure;
       }
       case "call": {
@@ -535,6 +564,31 @@ class Inventor {
     }
   }
 
+  /** Puts other numbers into all variables and arrays in every round. */
+  stir(round) {
+    const { random } = this;
+    const some = (...parts) => {                             // numbers[i * 5 + round * 3 & 31], for example
+      const place = parts.map(([variable, step]) => binary("*", name(variable), number(step))).reduce((a, b) => binary("+", a, b));
+      return { kind: "index", name: "numbers", index: binary("&", place, number(NUMBERS - 1)) };
+    };
+    const step = () => 2 * random.between(0, 6) + 1;
+    return [
+      ...this.variables.map(variable => assign(variable, some([round, step()]))),
+      ...this.arrays.map(({ name: array, count }) => ({
+        kind: "for", name: "i", from: number(0), to: number(Math.min(count, FILLED)),
+        body: [{ kind: "store", name: array, index: name("i"), op: "=", value: some(["i", step()], [round, step()]) }],
+      })),
+    ];
+  }
+
+  /** Calls every function, so that something in the memory depends on it. */
+  callAll(here, body) {
+    this.functions.forEach((f, i) => {
+      const e = this.callOf(f, here, 2);
+      body.push(f.gives ? { kind: "store", name: "screen", index: number(FILLED + i), op: "+=", value: e } : { kind: "call", call: e });
+    });
+  }
+
   /** The body of a function. */
   fun(fn, limit, sleeps, recursion = null) {
     const { random } = this;
@@ -552,6 +606,19 @@ class Inventor {
     if (recursion) {
       const last = fn.gives ? this.expression({ ...here, recursion: null }, 1) : null;       // here it must not call itself
       body.push({ kind: "if", cond: binary("<=", name(params[0]), number(0)), body: [{ kind: "return", value: last }], next: null });
+    }
+    if (fn.name === "main") {
+      const round = "n", loop = { kind: "for", name: round, from: number(0), to: number(ROUNDS), body: this.stir(round) };
+      const place = { ...here, sure: new Set([round]), counters: new Map([[round, [0, ROUNDS - 1]]]), inLoop: true, depth: 1, weight: ROUNDS };
+      // In a large program this is so long that branches do not reach over it, and the way back neither.
+      for (let k = 0; k < (this.large ? LARGE : 1); k++) {
+        place.spent = 0;
+        const part = { kind: "if", cond: this.expression(place, 2), body: [], next: null };       // what leaves it does not end the loop
+        this.inner(place, part.body);
+        loop.body.push(part);
+      }
+      this.callAll(place, loop.body);
+      body.push(loop);
     }
     const sure = this.block(here, body, random.between(1, fn.name === "main" ? 9 : 5));
     if (fn.gives && sure !== null) body.push({ kind: "return", value: this.expression(here, random.between(1, 4)) });
@@ -571,7 +638,8 @@ class Inventor {
       for (const fn of group) fn.cost = Math.max(...spent) * (isCircular ? 2 ** (DEEPEST_CALL + 1) : 1);
       this.functions.push(...group);
     }
-    this.fun({ name: "main", params: 0, gives: false }, STEPS.main, { left: random.chance(0.03) ? 2 : 0 });
+    this.declarations.push({ kind: "table", name: "numbers", elem: "words", values: Array.from({ length: NUMBERS }, () => this.constant(0)) });
+    this.fun({ name: "main", params: 0, gives: false }, STEPS.main, { left: random.chance(0.15) ? 3 : 0 });
     // Functions may stand anywhere, constants only above their first use.
     const isFunction = d => d.kind === "fun";
     const order = this.declarations.filter(d => !isFunction(d));
@@ -582,9 +650,9 @@ class Inventor {
   }
 }
 
-export function randomProgram(seed, { wild = false } = {}) {
+export function randomProgram(seed, { wild = false, large = false } = {}) {
   const random = new Random(seed);
-  const tree = new Inventor(random, wild).program();
+  const tree = new Inventor(random, { wild, large }).program();
   const writer = new Writer(random);
   for (const d of tree) writer.declaration(d);
   return { source: writer.lines.join("\n") + "\n", tree };

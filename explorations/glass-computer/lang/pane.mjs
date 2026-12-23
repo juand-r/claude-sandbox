@@ -89,8 +89,9 @@ function compileGroup(group, { statements }, { checked, variableBytes }) {
   const clobbersOf = callee => group.includes(callee) ? CLOBBERED_BY_ANY_CALL : callee.changed;
   for (const fn of group) {
     const { code, symbols } = generate(fn, { checked, clobbersOf });
-    const returns = code.some(ins => ins.op === "ret");
-    const allocated = allocate(code, symbols, { returns });
+    // Nobody needs the kept registers after main, or after a function that never returns.
+    const keeps = code.some(ins => ins.op === "ret") && (fn.name !== "main" || circular);
+    const allocated = allocate(code, symbols, { keeps });
     fn.circular = circular;
     fn.changed = CLOBBERED_BY_ANY_CALL.filter(r => circular || allocated.changed.has(r) || (r === A0 && fn.gives));
     Object.assign(fn, completeFunction(allocated, {

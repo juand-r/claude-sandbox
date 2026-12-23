@@ -16,9 +16,10 @@ dependencies, for node and the browser.
 | `step()` | exactly one cycle, also after a halt, when time and tone go on |
 | `powerUp()`, `load(image)` | power off and on; new program, state unchanged |
 | `snapshot()`, `restore(s)` | all state and inputs, but not the program |
-| `stateHash()` | CRC-32 over state, registers and RAM. Order as in `g_state`, `g_regs`, `g_ram` |
+| `stateHash()` | CRC-32 of the whole state. The same for engine G: `crc32(ram, crc32(regs, crc32(state)))` |
 | `pc time toneP toneC spk k1 k2 halted fault` | the state, all numbers |
-| `regs`, `ram`, `ram16`, `ram8` | registers (signed) and RAM (unsigned words, halfwords, bytes) |
+| `regs` | x0 to x15, signed |
+| `ram`, `ram16`, `ram8` | the RAM as unsigned words, halfwords, bytes; `ramS32`, `ramS16`, `ramS8` signed |
 | `cycle` | cycles since power-up, the numbering of 7.6 |
 
 State may be written between runs, for example to undo the effect of one

@@ -73,15 +73,15 @@ export class Chip {
   }
 
   /** Every repeated array of every memory block, in die coordinates. Cell (i, j) has its lower
-   *  left corner at (x + i dx, y + j dy). flips: mirrored in x, in y; 0 none, 1 odd, 2 even, 3 all. */
+   *  left corner at (x + i dx, y + j dy). kindSlot: the same for the same array of every block of a kind. flips: mirrored in x, in y; 0 none, 1 odd, 2 even, 3 all. */
   placeArrays() {
     const mode = { none: 0, odd: 1, even: 2, all: 3 };
-    return this.macros.flatMap((macro, row) => this.macroKinds[macro.kind].arrays.map((a) => {
+    return this.macros.flatMap((macro, row) => this.macroKinds[macro.kind].arrays.map((a, k) => {
       const t = this.templates[a.template];
       if (!t) throw new Error(`No template ${a.template}`);
       let y = macro.y + a.y, dy = a.dy, flipY = mode[a.flipy ?? "none"];
       if (macro.flipy) { y = macro.y + macro.h - a.y - t.h; dy = -dy; flipY = 3 - flipY; }
-      return { ...a, macro, row, bank: macro.bank ?? 0, x: macro.x + a.x, y, dy, w: t.w, h: t.h, flips: [mode[a.flipx ?? "none"], flipY] };
+      return { ...a, kindSlot: `${macro.kind} ${k}`, macro, row, bank: macro.bank ?? 0, x: macro.x + a.x, y, dy, w: t.w, h: t.h, flips: [mode[a.flipx ?? "none"], flipY] };
     }));
   }
   arrayOf(macroName, template) {
