@@ -8,5 +8,6 @@ import { Landmarks } from './world/landmarks.js';
 import { Lights } from './render/lights.js';
 import { Probe } from './render/reflect.js';
 import { Explore } from './game/explore.js';
+import { Enemy } from './game/enemy.js';
 
-export const FEATURES = [City, Far, Lamps, Solid, Models, Landmarks, Probe, Lights, Explore];
+export const FEATURES = [City, Far, Lamps, Solid, Models, Landmarks, Probe, Lights, Explore, Enemy];

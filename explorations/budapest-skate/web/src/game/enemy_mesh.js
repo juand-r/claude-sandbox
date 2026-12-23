@@ -112,15 +112,15 @@ function hat(m) {
 // ---- bristles ----
 export const STRANDS = 600, TUFTS = 34, STRAND_FLOATS = 8;
 // One strand: angle 0..1, layer (1 outside), length, half width | a number of its own, angle of its tuft, colour of the tuft 0..4, chain (-1: between the guides)
-// The order is such that the first n strands cover him evenly, for every n: far away only some are drawn, and wider.
+// The order is such that the first n strands (after the TAILS ends of the string) cover him evenly, for every n: far away only some are drawn, and wider.
 export function strands() {
   const r = rng(83), out = [], golden = 0.6180339887498949, tuftColour = Array.from({ length: TUFTS }, () => Math.floor(r() * 5)), tuftTurn = Array.from({ length: TUFTS }, () => (r() - 0.5) * 0.5 / TUFTS), tuftLong = Array.from({ length: TUFTS }, () => (r() - 0.5) * 0.10);
   for (let i = 1; i < TUFTS; i++) while (tuftColour[i] === tuftColour[i - 1]) tuftColour[i] = Math.floor(r() * 5);
+  for (let t = 0; t < TAILS; t++) out.push(0.5, 1, 1, 0.045, r(), 0.5, 0, ROW.tails + t);                       // first the two ends of the string
   for (let i = 0; i < STRANDS; i++) {
     const a = (i * golden) % 1, t = Math.floor(a * TUFTS), layer = [1, 1, 0.93, 1.01, 0.86][i % 5] + (r() - 0.5) * 0.05;
     out.push(a, layer, 0.985 + tuftLong[t] + (r() - 0.5) * 0.07, 0.054 * (0.75 + 0.5 * r()), r(), (t + 0.5) / TUFTS + tuftTurn[t], tuftColour[t], -1);
   }
-  for (let t = 0; t < TAILS; t++) out.push(0.5, 1, 1, 0.045, r(), 0.5, 0, ROW.tails + t);
   return new Float32Array(out);
 }
 

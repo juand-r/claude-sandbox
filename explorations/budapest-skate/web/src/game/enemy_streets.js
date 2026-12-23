@@ -30,15 +30,17 @@ export class Streets {
     for (const v of this.ends) at[v + 1]++;
     for (let i = 0; i < node.size; i++) at[i + 1] += at[i];
     const next = at.slice(); this.ends.forEach((v, k) => { list[next[v]++] = k; });
-    this.cells = new Map();
-    for (let i = 0; i < n; i++) {
-      const seen = new Set();
-      for (let k = this.first[i]; k < this.first[i + 1] - 1; k++) {
-        const x0 = this.x(k), z0 = this.z(k), x1 = this.x(k + 1), z1 = this.z(k + 1), m = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / (CELL / 2)));
-        for (let j = 0; j <= m; j++) seen.add(cell(x0 + (x1 - x0) * j / m, z0 + (z1 - z0) * j / m));
+    // which streets pass through each square of CELL metres.  Counted first, then filled in; one street may stand twice in a square.
+    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let k = 0; k < p.length; k += 2) { if (p[k] < x0) x0 = p[k]; if (p[k] > x1) x1 = p[k]; if (p[k + 1] < z0) z0 = p[k + 1]; if (p[k + 1] > z1) z1 = p[k + 1]; }
+    const C = CELL / XZ, g = this.grid = { i: Math.floor(x0 / C), j: Math.floor(z0 / C) }; g.nx = Math.floor(x1 / C) - g.i + 1; g.nz = Math.floor(z1 / C) - g.j + 1; const head = g.head = new Uint32Array(g.nx * g.nz + 1); let put = null;
+    const pass = (visit) => {
+      for (let i = 0; i < n; i++) for (let k = this.first[i], last = -1; k < this.first[i + 1] - 1; k++) {
+        const ax = p[k * 2], az = p[k * 2 + 1], dx = p[k * 2 + 2] - ax, dz = p[k * 2 + 3] - az, m = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (C / 2)));
+        for (let j = 0; j <= m; j++) { const c = (Math.floor((az + dz * j / m) / C) - g.j) * g.nx + Math.floor((ax + dx * j / m) / C) - g.i; if (c !== last) { visit(c, i); last = c; } }
       }
-      for (const c of seen) { const l = this.cells.get(c); if (l) l.push(i); else this.cells.set(c, [i]); }
-    }
+    };
+    pass((c) => { head[c + 1]++; }); for (let c = 0; c < g.nx * g.nz; c++) head[c + 1] += head[c];
+    g.list = new Uint32Array(head[g.nx * g.nz]); put = head.slice(); pass((c, i) => { g.list[put[c]++] = i; });
   }
 
   x(k) { return this.p[k * 2] * XZ; }
@@ -48,10 +50,10 @@ export class Streets {
 
   // All streets within `reach` metres of a place, nearest first.
   near(x, z, reach) {
-    const out = [], seen = new Set(), r = Math.ceil(reach / CELL), ci = Math.floor(x / CELL), cj = Math.floor(z / CELL);
-    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) for (const e of this.cells.get(key(ci + i, cj + j)) ?? []) {
-      if (seen.has(e)) continue; seen.add(e);
-      const q = this.closest(e, x, z); if (q.dist <= reach) out.push(q);
+    const out = [], seen = new Set(), g = this.grid, at = (v) => Math.floor(v / CELL), MORE = CELL / 4;                   // MORE: a line may cut a corner of a square without having a sample in it
+    for (let j = Math.max(0, at(z - reach - MORE) - g.j); j <= Math.min(g.nz - 1, at(z + reach + MORE) - g.j); j++) for (let i = Math.max(0, at(x - reach - MORE) - g.i); i <= Math.min(g.nx - 1, at(x + reach + MORE) - g.i); i++) {
+      const c = j * g.nx + i;
+      for (let k = g.head[c]; k < g.head[c + 1]; k++) { const e = g.list[k]; if (seen.has(e)) continue; seen.add(e); const q = this.closest(e, x, z); if (q.dist <= reach) out.push(q); }
     }
     return out.sort((a, b) => a.dist - b.dist);
   }
@@ -141,7 +143,6 @@ export class Streets {
   }
 }
 
-const key = (i, j) => (i + 512) * 1024 + j + 512, cell = (x, z) => key(Math.floor(x / CELL), Math.floor(z / CELL));
 // The same points for somebody who comes the other way.
 const turned = (p) => p.map((_, k) => { const i = p.length - 1 - k, w = p[Math.max(0, i - 1)]; return [p[i][0], p[i][1], w[3], w[2]]; });
 const measure = (p) => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };

@@ -2,7 +2,7 @@
 // draughtsman would add (surprise, steam, giddiness, notes).  Three draws: dabs, wave, puddles.
 import { clamp, lerp, rng, smooth } from '../core/math.js';
 import { COMMON } from '../core/glsl.js';
-import { COLOURS, DRAW, STATE } from './enemy_shaders.js';
+import { DRAW, STATE } from './enemy_shaders.js';
 import { MATERIAL } from './enemy_mesh.js';
 import { SWEEP, FLOOD, WAVE } from './enemy_brain.js';
 
@@ -78,7 +78,7 @@ void main() {
 }`;
 
 export class Lime {
-  constructor() { this.random = rng(29); this.drops = []; this.marks = []; this.time = 0; this.n = 0; this.data = new Float32Array(DABS * DAB_FLOATS); this.wave = null; this.wasWave = null; this.heights = new Map(); }
+  constructor() { this.random = rng(29); this.drops = []; this.marks = []; this.time = 0; this.n = 0; this.data = new Float32Array(DABS * DAB_FLOATS); this.wave = null; this.wasWave = null; }
   clear() { this.drops.length = 0; this.marks.length = 0; this.n = 0; this.wasWave = null; }
 
   init(gpu) {
@@ -131,8 +131,8 @@ export class Lime {
   }
 
   // Fills the buffer of the dabs, relative to the camera.
-  pack(brain, cam, moved) {
-    const D = this.data, o = cam.pos; let n = 0;
+  pack(brain, cam, moved, o) {
+    const D = this.data; let n = 0;
     const add = (a, b, ra, rb, was, colour, kind, line = 1, own = 0) => { if (n >= DABS) return; const q = n++ * DAB_FLOATS; for (let k = 0; k < 3; k++) { D[q + k] = a[k] - o[k]; D[q + 4 + k] = b[k] - o[k]; D[q + 8 + k] = (moved ? was[k] : a[k]) - o[k]; } D[q + 3] = ra; D[q + 7] = rb; D[q + 11] = colour; D[q + 12] = kind; D[q + 13] = line; D[q + 14] = own; D[q + 15] = 0; };
     for (const d of this.drops) { const s = Math.min(0.055, 0.35 * d.r + 0.01), b = d.p.map((v, k) => v - d.v[k] * s), r = d.r * Math.min(1, d.life * 4); add(d.p, b, r, r * 0.35, d.was, d.colour, KIND.blob, 0.8, d.own); }
     if (brain.active) for (const b of brain.blobs) if (b.t > 0 && b.p) { const w = b.was ?? b.p, v = b.p.map((c, k) => c - w[k]), l = Math.hypot(...v) || 1, s = Math.min(1.6 * b.r, l * 2.2); add(b.p, b.p.map((c, k) => c - v[k] / l * s), b.r, b.r * 0.45, w, b.kind === 'lime' ? 0 : 1 + b.colour, KIND.blob, 1, 0.3); if (moved) b.was = [...b.p]; }
@@ -160,9 +160,9 @@ export class Lime {
   }
 
   // The wave as a strip across the street, bent like a breaker; relative to the camera.
-  packWave(brain, cam, ground) {
+  packWave(brain, o, ground) {
     const w = brain.wave; if (!w) { this.wasWave = null; return false; }
-    const D = this.waveData, o = cam.pos, { path } = brain, H = w.high, q = {}, [l, r] = path.room(w.s, 0.2), old = this.wasWave, keep = this.wasWave = new Float32Array(ACROSS * PROFILE * 3), rows = [[-2.6, 0], [-1.7, 0.10], [-1.0, 0.38], [-0.45, 0.78], [-0.05, 1.0], [0.22, 0.95], [0.36, 0.74], [0.20, 0.55], [0.12, 0.28], [0.30, -0.04]];
+    const D = this.waveData, { path } = brain, H = w.high, q = {}, [l, r] = path.room(w.s, 0.2), old = this.wasWave, keep = this.wasWave = new Float32Array(ACROSS * PROFILE * 3), rows = [[-2.6, 0], [-1.7, 0.10], [-1.0, 0.38], [-0.45, 0.78], [-0.05, 1.0], [0.22, 0.95], [0.36, 0.74], [0.20, 0.55], [0.12, 0.28], [0.30, -0.04]];
     for (let i = 0; i < ACROSS; i++) {
       const u = i / (ACROSS - 1), d = lerp(l, r, u), bump = 1 + 0.10 * Math.sin(d * 1.3 + w.t * 5) + 0.07 * Math.sin(d * 2.9 - w.t * 8), lag = 0.5 * Math.sin(u * Math.PI) + 0.12 * Math.sin(d * 1.1 + w.t * 3) - 0.5;
       path.at(clamp(w.s + lag * w.way, 0, path.length), d, q); const y = ground(q.x, q.z);
@@ -178,19 +178,18 @@ export class Lime {
 
   // ---- drawing, main picture only ----
   // set(prog) binds a program with the uniforms that all share
-  render(g, brain, set, moved) {
-    const { gpu } = g, gl = gpu.gl, ground = (x, z) => g.groundHeight(x, z), o = g.cam.pos;
-    this.pools(g, brain, set, ground);
-    if (brain.active && this.packWave(brain, g.cam, ground)) {
+  render(g, brain, set, moved, o) {                                // o: origin of the view
+    const { gpu } = g, gl = gpu.gl, ground = (x, z) => brain.height(x, z);
+    this.pools(g, brain, set, ground, o);
+    if (brain.active && this.packWave(brain, o, ground)) {
       gl.bindBuffer(gl.ARRAY_BUFFER, this.waveBuffer.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.waveData); const u = set(this.waveProg); gl.uniform4f(u.uWave, this.width, brain.wave.t, 1, 0); gl.bindVertexArray(this.waveVao); gl.disable(gl.CULL_FACE); gl.uniform1f(u.uHull, 0); gpu.elements(this.waveCorners, gl.UNSIGNED_SHORT);
       gl.enable(gl.CULL_FACE); gl.cullFace(brain.wave.way > 0 ? gl.FRONT : gl.BACK); gl.uniform1f(u.uHull, 1); gpu.elements(this.waveCorners, gl.UNSIGNED_SHORT); gl.cullFace(gl.BACK);
     }
-    if (this.pack(brain, g.cam, moved)) { gl.bindBuffer(gl.ARRAY_BUFFER, this.dabs.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data, 0, this.n * DAB_FLOATS); set(this.dabProg); gl.bindVertexArray(this.dabVao); gl.disable(gl.CULL_FACE); gpu.arrays(gl.TRIANGLE_STRIP, 0, 4, this.n); gl.enable(gl.CULL_FACE); }
-    gl.bindVertexArray(null); void o;
+    if (this.pack(brain, g.cam, moved, o)) { gl.bindBuffer(gl.ARRAY_BUFFER, this.dabs.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data, 0, this.n * DAB_FLOATS); set(this.dabProg); gl.bindVertexArray(this.dabVao); gl.disable(gl.CULL_FACE); gpu.arrays(gl.TRIANGLE_STRIP, 0, 4, this.n); gl.enable(gl.CULL_FACE); }
   }
 
-  pools(g, brain, set, ground) {
-    const { gpu } = g, gl = gpu.gl, o = g.cam.pos, list = brain.active ? [...brain.puddles] : [], a = brain.act, warn = this.warn ??= {};
+  pools(g, brain, set, ground, o) {
+    const { gpu } = g, gl = gpu.gl, list = brain.active ? [...brain.puddles] : [], a = brain.act, warn = this.warn ??= {};
     // the dashed ring: so far the skirt will reach, so far the flood will run
     if (brain.active && a.name === 'sweepWarn') list.push(Object.assign(warn, { kind: 'ring', x: brain.pos[0], z: brain.pos[2], y: brain.pos[1], R: SWEEP.reach + 0.4, r: SWEEP.reach * smooth(0, 0.25, a.t), t: a.t, seed: 0, key: 'sweep' + brain.s.toFixed(1) }));
     if (brain.active && a.name === 'floodWarn') { const x = brain.pos[0] + Math.sin(brain.heading) * 4.5, z = brain.pos[2] - Math.cos(brain.heading) * 4.5; list.push(Object.assign(warn, { kind: 'ring', x, z, y: brain.height(x, z), R: FLOOD.radius + 0.4, r: FLOOD.radius * smooth(0.1, 0.5, a.t), t: a.t, seed: 0, key: 'flood' + x.toFixed(0) + z.toFixed(0) })); }
@@ -209,4 +208,3 @@ export class Lime {
     gl.bindBuffer(gl.ARRAY_BUFFER, d.b.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, v);
   }
 }
-void COLOURS;

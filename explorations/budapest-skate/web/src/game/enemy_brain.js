@@ -5,7 +5,8 @@
 // table ACTS below says what happens in them and what comes next.  All other parts are reached only through the agreement in docs/ENGINE.md.
 import { clamp, damp, lerp, rng, smooth, wrapAngle } from '../core/math.js';
 import { AT, BEAT, TIME } from './enemy_moves.js';
-import { Rig, SIZE } from './enemy_rig.js';
+import { SURF } from '../world/collide.js';
+import { Rig } from './enemy_rig.js';
 
 export const RULES = {
   // colour from a combo that ends near him, for its size 0..1: (small + big * size), all of it within `near` metres, nothing beyond `far`
@@ -68,7 +69,7 @@ export class Brain {
     if (!path) throw new Error(`enemy: no street near ${points[0]}`);
     this.path = path; this.s = points.length > 1 ? 0 : path.start; this.way = 1; this.d = clamp(0, ...path.room(this.s, BODY)); this.order = null;
     if (points.length === 1 && P) { const q = path.locate(P.pos[0], P.pos[2]); this.way = q.s >= this.s ? 1 : -1; }
-    this.place(); this.heading = this.headingAlong(this.way); this.visits++;
+    this.place(1); this.heading = this.headingAlong(this.way); this.visits++;
     if (paint) { const n = path.length; let white = 0, all = 0; for (let s = 0; s <= n; s += 6) { all++; if (!this.painted(s)) white++; } if (white > all * 0.35) this.giving = { path, from: this.s, a: this.s, b: this.s, lo: Math.max(0, this.s - 90), hi: Math.min(n, this.s + 90) }; }
     this.go('enter'); this.puddle('door', this.pos[0], this.pos[2], 3.1, TIME.enter + 0.6);
     this.tell('coming'); const street = path.name; if (street) this.say(SAY.coming, { street }, 4.5); if (this.visits <= 2) this.later = { t: 5, text: SAY.how };
@@ -80,14 +81,19 @@ export class Brain {
   slippery(x, z) { let k = 0; for (const p of this.puddles) if (p.kind === 'flood') k = Math.max(k, 1 - smooth(p.r - 0.8, p.r, Math.hypot(x - p.x, z - p.z))); return k; }
 
   // ---- small helpers ----
-  get player() { return this.g.mode === 'play' || this.g.enemyTest ? this.g.player : null; }
-  height(x, z) { return this.g.groundHeight(x, z); }
+  get player() { return this.puppet ?? (this.g.mode === 'play' ? this.g.player : null); }       // puppet: a stand-in for demonstrations
+  // Height of the street: the collision world where it is loaded (around the player), without cars and roofs; else the coarse terrain.
+  height(x, z) {
+    const base = this.g.groundHeight(x, z), w = this.g.solid?.world, h = this.under ??= {}; if (!w?.list?.length) return base;
+    for (let y = base + 4, i = 0; i < 6 && w.down(x, z, y, h) && h.y > base - 5; i++) { if (h.surf < SURF.wall) return h.y; y = h.y - 0.01; }
+    return base;
+  }
   tell(what) { this.g.emit('enemy', { pos: [...this.pos], what }); }
   note(what, more = {}) { this.g.emit('enemyMove', { pos: [...this.pos], what, ...more }); }
   say(list, words = {}, time = 4) { const t = Array.isArray(list) ? list[Math.floor(this.random() * list.length)] : list; this.g.ui?.say(t.replace(/\{(\w+)\}/g, (_, k) => words[k]), time); }
   go(name, more = {}) { this.act = { name, t: 0, ...more }; }
   headingAlong(way) { const q = this.path.at(this.s, 0, {}); return Math.atan2(q.tx * way, -q.tz * way); }
-  place() { const q = this.path.at(this.s, this.d, {}), y = this.height(q.x, q.z); this.pos = [q.x, y, q.z]; this.tangent = [q.tx, q.tz]; }
+  place(dt) { const q = this.path.at(this.s, this.d, {}), y = this.height(q.x, q.z), old = this.pos?.[1] ?? y; this.pos = [q.x, Math.abs(y - old) > 3 ? y : damp(old, y, 7, dt), q.z]; }      // a kerb does not lift him with a jerk
   painted(s) { const [a, b] = this.path.room(s, 2), q = {}; let n = 0; for (const d of [a * 0.8, 0, b * 0.8]) { this.path.at(s, d, q); if (this.g.paint.at(q.x, q.z) > 0.5) n++; } return n >= 2; }
   puddle(kind, x, z, R, stays) { const p = { kind, x, z, y: this.height(x, z), r: 0, R, t: 0, stays, seed: this.random() }; this.puddles.push(p); return p; }
   erase(x, z, r) { this.g.paint.erase(x, z, r); const s = this.path.locate(x, z, this.s, 40).s, t = this.taken; if (!t) this.taken = { path: this.path, lo: s, hi: s }; else { t.lo = Math.min(t.lo, s); t.hi = Math.max(t.hi, s); } }
@@ -143,7 +149,7 @@ export class Brain {
     const [a, b] = this.path.room(this.s, BODY), want = this.block > 0 ? 0 : clamp(d, a, b), before = this.pos, L = this.path.length;
     this.vs = damp(this.vs, speed * this.way, 3.2, dt); this.vd = damp(this.vd, clamp((want - this.d) * 2.2, -SIDEWAYS, SIDEWAYS) * (Math.abs(speed) > 0.2 || Math.abs(want - this.d) > 0.6 ? 1 : 0), 4, dt);
     this.s = clamp(this.s + this.vs * dt, 0, L); const [c, e] = this.path.room(this.s, BODY); this.d = clamp(this.d + this.vd * dt, c, e);
-    this.place(); const vx = (this.pos[0] - before[0]) / dt, vz = (this.pos[2] - before[2]) / dt, v = Math.hypot(vx, vz); this.vel = v < 12 ? [vx, vz] : [0, 0];
+    this.place(dt); const vx = (this.pos[0] - before[0]) / dt, vz = (this.pos[2] - before[2]) / dt, v = Math.hypot(vx, vz); this.vel = v < 12 ? [vx, vz] : [0, 0];
     const aim = face ?? (v > 0.35 ? Math.atan2(vx, -vz) : this.heading), off = wrapAngle(aim - this.heading); this.heading = wrapAngle(this.heading + clamp(off * 4, -turn, turn) * dt);
     if ((this.s <= 0.01 && this.way < 0 || this.s >= L - 0.01 && this.way > 0) && speed > 0) { this.way = -this.way; this.side = -this.side; this.goal = null; }                    // the end of his street: back on the other side
   }
