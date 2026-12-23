@@ -431,7 +431,7 @@ def _(k):
     x0, z0, x1, z1 = opening(k, 0, 1.05, 2 * a, 1.58, deep)          # above the parapet: the shader would shift everything in a hole by its full depth
     if k.level == 1:
         return
-    with k.use("trim"):                                              # edges of the slabs below and above
+    with k.use("wall"):                                              # edges of the slabs below and above; not trim: on these houses that is the colour of the panels
         bar(k, -edge, edge, 0, 0.08, -0.025, 0)
         bar(k, -edge, edge, 2.73, 2.95, -0.025, 0)
     with k.use("iron"):                                              # parapet of milky glass: a tint on the wall plane, near and far

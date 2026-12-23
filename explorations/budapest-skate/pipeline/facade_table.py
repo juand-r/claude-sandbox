@@ -1,18 +1,24 @@
 """What the facade shader needs to know about each building: 64 bytes, four texels of RGBA32UI.
 
-The layout is written down once here (FIELDS) and exported to the game with the city index.
-Values come from docs/facades.json (research on Budapest's facades), chosen for each building from its style, year and a seed that
-depends only on its id, so the city looks the same after every run.
+    python facade_table.py          writes BUILD/facades.pkl, the fronts of all buildings of the core (after buildings.py, buildings_walls.py, objects.py; about a minute)
+
+The layout is written down once here (FIELDS) and exported to the game with the city index.  Which front a house gets is decided in facade_rules.py from
+docs/facades.json; this file packs it into bytes.  pack_buildings.py calls table() for the buildings of one region.
 """
-import colorsys
-import json
-import zlib
+import collections
+import functools
+import hashlib
+import os
+import pickle
+import time
+from pathlib import Path
 
 import numpy as np
 
 import common
+import facade_rules as rules
 import packlib as P
-from modules import base as modules
+from facade_rules import seed_of  # noqa: F401  (used by others under this name)
 
 # name -> (byte offset, type).  u8 or u16, little-endian.
 FIELDS = {
@@ -21,18 +27,21 @@ FIELDS = {
     "style": (4, "u8"), "levels": (5, "u8"), "roofMat": (6, "u8"), "flags": (7, "u8"),
     "floorH": (8, "u8"),         # storey height, 1/32 m
     "groundH": (9, "u8"),        # ground floor height, 1/32 m
-    "bay": (10, "u8"),           # distance between window axes, 1/32 m
+    "bay": (10, "u8"),           # distance between window axes, 1/32 m; 0 = no windows
     "pier": (11, "u8"),          # wall left at each end beside the window axes, 2 cm
-    "seed": (12, "u16"), "plinth": (14, "u8"), "cornice": (15, "u8"),          # cm, cm
+    "seed": (12, "u16"),         # by chance, but bit 0: balconies grow from the middle (1) or from the ends (0); bits 3 to 5: place of the gate (layout.js)
+    "plinth": (14, "u8"), "cornice": (15, "u8"),                               # cm, cm
     "wall": (16, "rgb"), "dirt": (19, "u8"),
     "trim": (20, "rgb"), "plaster": (23, "u8"),                                # surface of the wall: layer of the texture arrays (packlib.material_number)
-    "frame": (24, "rgb"), "glass": (27, "u8"),
+    "frame": (24, "rgb"), "glass": (27, "u8"),                                 # glass: 0 clear, k = colour k of colours.glass of the style (docs/facades.json)
     "base": (28, "rgb"), "baseMat": (31, "u8"),                                # ground floor: colour, layer
     "mod1": (32, "u8"), "mod2": (33, "u8"), "modTop": (34, "u8"), "modGround": (35, "u8"),
     "door": (36, "u8"), "shop": (37, "u8"), "balcony": (38, "u8"), "balconyShare": (39, "u8"),
-    "corniceKind": (40, "u8"), "courses": (41, "u8"), "quoins": (42, "u8"), "rustic": (43, "u8"),
-    "parapet": (44, "u8"), "mod1b": (45, "u8"), "sign": (46, "u8"), "awning": (47, "u8"),
-    "roof": (48, "rgb"), "roofKind": (51, "u8"),
+    "corniceKind": (40, "u8"), "courses": (41, "u8"), "quoins": (42, "u8"), "rustic": (43, "u8"),          # numbers as in docs/facades.json, profiles
+    "parapet": (44, "u8"), "mod1b": (45, "u8"),
+    "shopShare": (46, "u8"),     # share of the ground floor axes at the street that belong to shops, 1/255 (not read by layout.js yet: it takes all)
+    "awning": (47, "u8"),        # 0 none, k = colour k of ground_floor_things.awnings
+    "roof": (48, "rgb"), "roofKind": (51, "u8"),                               # roofKind: not used
     "roofH": (52, "u16"), "lit": (54, "u8"), "curtain": (55, "u8"),
     "modYard": (56, "u8"),       # piece for the walls of the courtyard
     "use": (57, "u8"), "year": (58, "u16"), "street": (60, "u16"), "modTopB": (62, "u8"),      # mod1b, modTopB: second piece of the first and of the last upper floor, in turn with mod1 and modTop; 0 = none
@@ -40,13 +49,13 @@ FIELDS = {
 }
 SURFACES = ("plaster", "baseMat")                                               # fields that hold a layer of the surface textures
 PIECES = ("mod1", "mod1b", "mod2", "modTop", "modTopB", "modGround", "modYard", "door", "shop", "balcony")         # fields that hold the number of a piece
+COLOURS = tuple(n for n, (_, t) in FIELDS.items() if t == "rgb")
+SCALE = {"ground": 100, "eave": 100, "roofH": 100, "floorH": 32, "groundH": 32, "bay": 32, "pier": 50, "plinth": 100, "cornice": 100, "dirt": 255, "balconyShare": 255, "shopShare": 255,
+         "lit": 255, "curtain": 255}                                            # units of a field in one metre or in a whole; 1 for all others
 SIZE = 64
 FLAG_SHOPS, FLAG_COURTYARD_GALLERY, FLAG_RUIN, FLAG_LISTED = 1, 2, 4, 8
 USES = ["apartments", "house", "office", "retail", "public", "church", "industrial", "garage", "hotel", "transport", "sport", "other"]
-
-
-def seed_of(id_):
-    return zlib.crc32(str(id_).encode())
+OUT = P.BUILD / "facades.pkl"
 
 
 def hex_rgb(s):
@@ -56,94 +65,129 @@ def hex_rgb(s):
     return [int(s[i:i + 2], 16) for i in (0, 2, 4)]
 
 
-# First version, replaced by docs/facades.json when that file exists.
-DEFAULT = {
-    "wall": ["#d9c49a", "#cdb48a", "#c9b79c", "#b9a88c", "#d6cbb5", "#c7a77b", "#a99f8f", "#bfae95", "#d8b98c", "#b7a58a"],
-    "roof": {"tile_red": "#8a4b38", "tile_brown": "#6b4a3c", "tile_grey": "#5f5c5a", "slate": "#4b4e55", "metal_green": "#6f9a88", "metal_grey": "#7d8285",
-             "metal_red": "#7c3f38", "bitumen": "#4a4a4c", "gravel": "#7f7b74", "concrete": "#8b8880", "glass": "#8fa3ad", "grass": "#5d6b45"},
-}
-
-
 class Choice:
-    """Picks facade pieces (modules/*.py) by role and tags.  Returns the layer number that pack_pieces.py gave the piece, 0 = plain wall.  number(name) also knows pieces
-    that are not made yet."""
+    """The numbers of the pieces (modules/*.py): the layer that pack_pieces.py gave each, 0 = plain wall.  Also knows the pieces of docs/facades.json that are not made yet."""
 
     def __init__(self):
         import pack_pieces
-        self.layer = layer = pack_pieces.layers()
-        self.by_role = {}
-        for m in modules.load():
-            self.by_role.setdefault(m.role, []).append((layer[m.name], set(m.tags)))
+        self.layer = pack_pieces.layers()
 
     def number(self, name):
-        return self.layer[name]
+        return 0 if name in (None, "blank") else self.layer[name]
 
-    def __call__(self, role, style, r):
-        have = self.by_role.get(role, [])
-        fit = [k for k, tags in have if style in tags] or [k for k, _ in have]
-        return fit[r.integers(len(fit))] if fit else 0
+
+def put(row, name, v):
+    """Writes a number in the unit of the field, or a colour [r, g, b], into the 64 bytes of a house."""
+    at, t = FIELDS[name]
+    if t == "rgb":
+        row[at:at + 3] = np.clip(np.round(v), 0, 255)
+    elif t == "u8":
+        row[at] = int(min(255, max(0, round(v))))
+    else:
+        v = int(min(65535, max(0, round(v))))
+        row[at], row[at + 1] = v & 255, v >> 8
+
+
+def pack(b, f, choice, row):
+    """Bytes of the front f (facade_rules.fronts) of building b, all but the height of its ground."""
+    f = {"eave": b["eave"], "roofH": b["roof_h"], "roofMat": P.ROOF_MATS.index(b["roof_mat"]), "use": USES.index(b["use"] if b["use"] in USES else "other"), "year": b["year"] or 0, **f}
+    f["style"] = P.STYLES.index(f["style"])
+    f["flags"] = FLAG_SHOPS * f["shops"] | FLAG_COURTYARD_GALLERY * f["gallery"] | FLAG_LISTED * bool(b["landmark"] or f["known"])
+    for name in FIELDS:
+        v = f.get(name)
+        if name in PIECES:
+            v = choice.number(v)
+        elif v is None:
+            continue
+        elif name in COLOURS:
+            v = hex_rgb(v)
+        elif name in SURFACES:
+            v = P.material_number(v)
+        elif name in SCALE:
+            v *= SCALE[name]
+        put(row, name, v)
+    for name, v in (b.get("look") or {}).items():                   # houses described by hand (tests): numbers in the unit of the field
+        put(row, name, v if not isinstance(v, str) else choice.number(v) if name in PIECES else P.material_number(v) if name in SURFACES else hex_rgb(v))
+
+
+def rows_of(buildings, sites=None):
+    """(uint8 [n, 64], fronts)"""
+    choice, out = Choice(), np.zeros((len(buildings), SIZE), np.uint8)
+    fronts = rules.fronts(buildings, sites)
+    for b, f, row in zip(buildings, fronts, out):
+        pack(b, f, choice, row)
+    return out, fronts
+
+
+# ---------------------------------------------------------------- the whole city
+
+READS = ("eave", "levels", "style", "year", "color", "roof_mat", "roof_color", "roof_h", "use", "street", "landmark", "mast")          # what the rules read of a building
+
+
+def mark(b):
+    """Tells whether a building has changed since facades.pkl was written."""
+    return seed_of(repr([b[k] for k in READS]))
+
+
+def stamp():
+    """Changes with everything besides the buildings that decides about the bytes: the rules, the research, the numbers of pieces and materials."""
+    here, h, choice = Path(__file__).resolve().parent, hashlib.sha256(), Choice()
+    numbers = [(n, choice.number(n)) for n in rules.rules().pieces] + [(n, P.material_number(n)) for n in rules.MATERIALS]
+    for data in (rules.FACADES.read_bytes(), (here / "facade_rules.py").read_bytes(), Path(__file__).read_bytes(), repr(numbers).encode()):
+        h.update(data)
+    return h.hexdigest()
+
+
+def city():
+    """Fronts of all buildings of the core: (buildings, sites, rows, fronts)."""
+    bs, sites = rules.sites(P.load("buildings.pkl"), P.load("walls.pkl"), P.load("objects.pkl")["shop"])
+    return bs, sites, *rows_of(bs, sites)
+
+
+def main():
+    t = time.time()
+    bs, sites, rows, fronts = city()
+    tmp = OUT.with_suffix(f".{os.getpid()}")
+    with open(tmp, "wb") as f:
+        pickle.dump({"stamp": stamp(), "row": {b["id"]: k for k, b in enumerate(bs)}, "mark": np.array([mark(b) for b in bs], np.uint32), "rows": rows}, f, protocol=5)
+    os.replace(tmp, OUT)
+    wrong = collections.Counter(f["style"] for f in fronts if f["levels"] != f["data_levels"])
+    print(f"{OUT}: {len(bs)} buildings in {time.time() - t:.0f} s; storeys corrected for {sum(wrong.values())}: {dict(wrong.most_common())}")
+
+
+@functools.lru_cache(1)
+def _load(path, _time):
+    with open(path, "rb") as f:
+        d = pickle.load(f)
+    if d["stamp"] != stamp():
+        raise RuntimeError(f"{path} was written with other rules, pieces or materials: run  python facade_table.py")
+    return d
 
 
 def table(buildings, gref, terrain):
-    """uint8 [n, 64]"""
-    choice = Choice()
-    n = len(buildings)
-    out = np.zeros((n, SIZE), np.uint8)
-
-    def put(i, name, v):
-        at, t = FIELDS[name]
-        if t == "rgb":
-            out[i, at:at + 3] = np.clip(np.round(v), 0, 255)
-        elif t == "u8":
-            out[i, at] = int(np.clip(round(v), 0, 255))
-        else:
-            v = int(np.clip(round(v), 0, 65535))
-            out[i, at], out[i, at + 1] = v & 255, v >> 8
-
-    for i, b in enumerate(buildings):
-        r = np.random.default_rng(seed_of(b["id"]))
-        style, levels = b["style"], max(1, int(b["levels"]))
-        old = style in ("eclectic", "secession", "baroque", "palace", "villa")
-        eave = b["eave"]
-        g = min(eave, 4.6 if old and levels > 1 else 3.4)
-        fh = (eave - g - (0.9 if old else 0.3)) / max(1, levels - 1) if levels > 1 else eave
-        put(i, "ground", gref[i] * 100)
-        put(i, "eave", eave * 100)
-        put(i, "style", P.STYLES.index(style))
-        put(i, "levels", levels)
-        put(i, "roofMat", P.ROOF_MATS.index(b["roof_mat"]))
-        put(i, "floorH", fh * 32)
-        put(i, "groundH", g * 32)
-        put(i, "bay", (r.uniform(2.6, 3.4) if old else r.uniform(2.8, 3.8)) * 32)
-        put(i, "pier", r.uniform(0.1, 0.5) / 0.02)
-        put(i, "seed", seed_of(b["id"]) & 65535)
-        put(i, "plinth", 60)
-        put(i, "cornice", 70 if old else 20)
-        wall = hex_rgb(b["color"]) if b.get("color") else np.array(hex_rgb(DEFAULT["wall"][r.integers(10)])) * r.uniform(0.85, 1.08)
-        put(i, "wall", wall)
-        put(i, "dirt", r.uniform(20, 160) if old else r.uniform(10, 90))
-        put(i, "trim", np.minimum(255, np.array(wall) * 1.12 + 8))
-        put(i, "frame", [[235, 232, 225], [92, 62, 42], [60, 66, 60], [120, 84, 58]][r.integers(4)])
-        put(i, "base", np.array(wall) * r.uniform(0.7, 0.95))
-        roof = hex_rgb(b["roof_color"]) if b.get("roof_color") else np.array(hex_rgb(DEFAULT["roof"][b["roof_mat"]])) * r.uniform(0.85, 1.12)
-        put(i, "roof", roof)
-        put(i, "roofH", b["roof_h"] * 100)
-        put(i, "lit", r.uniform(20, 90))
-        put(i, "use", USES.index(b["use"]) if b["use"] in USES else 11)
-        put(i, "year", b["year"] or 0)
-        put(i, "flags", (FLAG_SHOPS if old and levels > 2 and r.random() < 0.5 else 0) | (FLAG_COURTYARD_GALLERY if old and levels > 1 else 0))
-        upper = choice("upper", style, r)
-        for name, role in (("mod1", None), ("mod2", None), ("modTop", None), ("modGround", None), ("modYard", None), ("door", "gate"), ("shop", "shop"), ("balcony", "balcony")):
-            put(i, name, choice(role, style, r) if role else upper)
-        put(i, "balconyShare", r.uniform(0, 160) if levels > 2 else 0)
-        put(i, "balconyFloors", 255 if not old else 1 | (r.random() < 0.4) << 1 | (r.random() < 0.12) << 2)
-        put(i, "corniceKind", 1 if old else 3)
-        put(i, "courses", r.integers(0, 8) if old else 0)
-        put(i, "rustic", int(r.random() < 0.6) if old else 0)
-        put(i, "curtain", r.uniform(60, 200))
-        surface = {"industrial_brick": "brick_red", "panel": "concrete_washed", "industrial_shed": "metal_corrugated", "box": "metal_painted"}.get(style, "plaster_weathered" if old else "plaster_smooth")
-        for name in SURFACES:
-            put(i, name, P.material_number(surface))
-        for name, v in (b.get("look") or {}).items():               # houses described by hand (tests, known houses)
-            put(i, name, v if not isinstance(v, str) else choice.number(v) if name in PIECES else P.material_number(v) if name in SURFACES else hex_rgb(v))
+    """uint8 [n, 64] for some buildings, gref: height of the ground at each of them.  Those of the core come from BUILD/facades.pkl; invented ones (h_src "test",
+    tools/facade.mjs) and those outside of the core, which are only seen from afar (pack_far.py), are decided here."""
+    out = np.zeros((len(buildings), SIZE), np.uint8)
+    kind = np.array(["test" if b["h_src"] == "test" else b["zone"] for b in buildings])
+    test, far = np.flatnonzero(kind == "test"), np.flatnonzero(kind == "outer")
+    if len(test):
+        out[test] = rows_of([buildings[k] for k in test])[0]
+    if len(far):
+        out[far] = rows_of([buildings[k] for k in far], [rules.distant_site(buildings[k]) for k in far])[0]
+    if len(test) + len(far) < len(buildings):
+        if not OUT.exists():
+            raise FileNotFoundError(f"{OUT} is missing: run  python facade_table.py")
+        d = _load(OUT, OUT.stat().st_mtime)
+        for k in np.flatnonzero((kind != "test") & (kind != "outer")):
+            b = buildings[k]
+            at = d["row"].get(b["id"])
+            if at is None or d["mark"][at] != mark(b):
+                raise RuntimeError(f"{OUT} is older than buildings.pkl (building {b['id']}): run  python facade_table.py")
+            out[k] = d["rows"][at]
+    for row, g in zip(out, gref):
+        put(row, "ground", g * SCALE["ground"])
     return out
+
+
+if __name__ == "__main__":
+    main()

@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, calm, coarse_light, halved, beside, FOOTWAY, WATER, Road, bar, bars, battered, drape, land, loft, nose, scaled, strips, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, calm, coarse_light, halved, beside, FOOTWAY, WATER, Road, bar, bars, battered, drape, fan, loft, nose, scaled, strips, under_ways, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 2047.96, -3232.38, 181.8
 site = Site(E, N, FRONT)
@@ -36,10 +36,13 @@ def road_line():
     x = np.linspace(-END, END, 31)
     u = np.abs(x)
     alt = np.where(u <= 197, 114.35 - 0.15 * (u / 197) ** 2, 114.2 - 0.008 * (u - 197))
-    return Road(list(zip(x, alt)) + land(site, -END, float(alt[0]), -1, first=0.008) + land(site, END, float(alt[-1]), 1, first=0.008))
+    return Road(list(zip(x, alt)) + [(f * (END + 5), float(alt[0]) - 0.04) for f in (-1, 1)])
 
 
+CITY = (-END - 0.7, END + 0.7)                                     # ends of the mapped deck; the terrain lies 1.8 m lower in Buda and 0.7 m higher in Pest
 road = road_line()
+GAPS = under_ways(site)
+PADS = [p for x, s in zip(CITY, (-1, 1)) for p in fan(site, [(x, SOUTH), (x, NORTH)], float(road.z(x)) + WATER, s, slope=0.05, keep=shapely.box(-400, SOUTH - 1, 400, NORTH + 1))]
 # decks of their own on the map beside the middle line: the cycle track, the second track, the second roadway
 WALKS = [[(-247.2, 12.2), (-173.3, 11.3), (247.3, 12.6)], [(-247.4, -4.6), (247.5, -6.5)], [(-247.5, -10.6), (247.6, -11.7)]]
 
@@ -162,7 +165,7 @@ def piers(k):
 
 def ends(k, laid):
     for side in (-1, 1):
-        far = float(road.x[-1] if side > 0 else road.x[0])
+        far = CITY[side > 0]
         a, b = side * END, far
         body = shapely.geometry.polygon.orient(shapely.box(min(a, b), SOUTH, max(a, b), NORTH))
         if k.lod < 2:
@@ -175,7 +178,7 @@ def ends(k, laid):
             m = max(1, round(math.dist(p, q) / 9))
             path = [tuple(p + (q - p) * u) for u in np.linspace(0, 1, m + 1)]
             with k.use("concrete"):
-                wall_to_ground(k, path, road.z(np.array([v[0] for v in path])) + FOOTWAY, site)
+                wall_to_ground(k, path, road.z(np.array([v[0] for v in path])) + FOOTWAY, site, gaps=GAPS)
             if abs(p[1] - q[1]) < 0.1:
                 xs = np.array(sorted(v[0] for v in path))
                 railing(k, xs, p[1] - math.copysign(0.15, p[1]), math.copysign(1, p[1]))
@@ -194,5 +197,5 @@ def build(k):
 
 if __name__ == "__main__":
     coarse_light(8.0, 26.0)
-    export("rakoczi_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), replaces=[f"w91101846{i}" for i in (5, 6, 7, 8, 9)], deck=[road.deck(), *[beside(road.deck(), w) for w in WALKS]],
+    export("rakoczi_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), replaces=[f"w91101846{i}" for i in (5, 6, 7, 8, 9)], deck=[road.deck(), *[beside(road.deck(), w) for w in WALKS]], pads=PADS,
            info={"name": "Rakoczi Bridge", "local": "Rákóczi híd", "year": 1995, "by": "Tibor Sigrai"})

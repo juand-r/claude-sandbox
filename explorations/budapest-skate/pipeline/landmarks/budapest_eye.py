@@ -217,9 +217,9 @@ def platform(k):
                 with k.at(0, -4.8 - 6 * 0.32, DECK):
                     k.stairs(5.6, 6, (BOARD - DECK) / 6, 0.32, 0)
     with k.use("wood"):
-        k.box(2 * a, 0.12, DECK + 0.35, 0, b + 0.05, -0.3)
+        k.box(2 * a, 0.12, DECK + 1.05, 0, b + 0.05, -1.0)
         for s in (-1, 1):
-            k.box(0.12, 2 * b, DECK + 0.35, s * (a + 0.05), 0, -0.3)
+            k.box(0.12, 2 * b, DECK + 1.05, s * (a + 0.05), 0, -1.0)
     # railing round the plate, open at the ramp
     path = [(-6.2, -b + 0.15), (-a + 0.15, -b + 0.15), (-a + 0.15, b - 0.15), (a - 0.15, b - 0.15), (a - 0.15, -b + 0.15), (6.2, -b + 0.15)]
     if k.lod < 2:
@@ -287,7 +287,8 @@ if __name__ == "__main__":
         views = [((-38, -62, 1.7), (0, 0, 30), 62), ((0, -110, 30), (0, 0, 32), 38), ((-16, -22, 1.8), (-1, 0, 7), 65), ((9, -12, 40), (2, 0, 52), 60)]
         preview(both, sys.argv[2], views, (560, 420), int(sys.argv[3]) if len(sys.argv) > 3 else 0)
     else:
-        ground = Site(E, N, FRONT).altitude()
+        s = Site(E, N, FRONT)
+        ground = round(s.altitude() + float(s.ground(0, -14.3)), 2)  # the foot of the ramp; the park falls by 0.8 m to the opposite corner, where the plate stands higher
         split = sys.argv[1:2] == ["split"]
         if not split:
             export("budapest_eye", build, e=E, n=N, front=FRONT, ground=ground, info=INFO)
