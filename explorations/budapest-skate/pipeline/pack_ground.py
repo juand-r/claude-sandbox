@@ -395,7 +395,7 @@ class Ground:
 class Raster(P.Terrain):
     """Heights of the bridges of one layer on the grid of the terrain."""
     def __init__(self, h, like):
-        self.h, self.water, self.pads = h, like.water, []
+        self.h, self.water, self.pads, self.strips = h, like.water, [], None
 
 
 def main():

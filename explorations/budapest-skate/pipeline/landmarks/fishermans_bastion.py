@@ -29,6 +29,7 @@ FOOT = -21.5                                         # foot of all walls, below 
 LANDING, PLATFORM, TURN, LOW = -6.75, -13.5, -16.55, -19.6   # the great stairs from above; 5 steps below LOW lies the street
 MID = -8.7                                           # axis of the lower stairs
 T, TURRET = (64.5, -9.0), (66.8, -5.2)               # great tower and the stair turret beside it
+SIDE = 2.1                                           # width of the side flights of the great tower
 YARD = 224.4                                         # the front of the great tower looks into the northern courtyard
 box = shapely.box
 
@@ -61,11 +62,11 @@ def colonnette(k, x, y, z, h, r=0.14):
         if k.lod:
             return k.box(1.7 * r, 1.7 * r, h, x, y, z, top=False)
         k.box(r * 3.1, r * 3.1, 0.14, x, y, z)
-        k.lathe([(r * 1.5, z + 0.14), (r * 1.1, z + 0.27), (r, z + 0.3), (r * 0.94, z + h - 0.42), (r * 1.2, z + h - 0.38), (r * 1.05, z + h - 0.33), (r * 1.75, z + h - 0.11)], 8, x, y, crease=40)
-        k.box(r * 4.2, r * 4.2, 0.12, x, y, z + h - 0.12, bottom=True)
+        k.lathe([(r * 1.5, z + 0.14), (r, z + 0.3), (r * 0.94, z + h - 0.4), (r * 1.2, z + h - 0.36), (r * 1.75, z + h - 0.11)], 7, x, y, crease=40)
+        k.box(r * 4.2, r * 4.2, 0.12, x, y, z + h - 0.12, bottom=True, top=False)
 
 
-def dentils(k, L, z, step=0.36, s=0.17, x=0.0):
+def dentils(k, L, z, step=0.46, s=0.2, x=0.0):
     """Row of small blocks under a cornice."""
     if k.lod:
         return
@@ -132,7 +133,7 @@ def rampart(k, path, z=WALK, h=RAIL, closed=False, t=0.42, base=0.0, trimmed=Tru
         with k.along(p, q) as L:
             wall = box(0, z, L, z + base + h - 0.2)
             if k.lod == 0 and slots and L > 0.7:
-                m = max(1, round(L / 0.9))
+                m = max(1, round(L / 1.15))
                 wall = wall.difference(shapely.union_all([box(L * (i + 0.5) / m - 0.07, z + base + 0.22, L * (i + 0.5) / m + 0.07, z + base + 0.7) for i in range(m)]))
             with k.use("wall"):
                 slab(k, wall, 0, t)
@@ -216,13 +217,15 @@ def balcony(k, path, z=0.0, out=0.35):
         with k.along(p, q) as L:
             with k.use("trim"):
                 k.box(L + 0.2, 0.7, 0.3, L / 2, 0.25, z - 0.3, bottom=True); string(k, L, z - 0.65, 0.1, 0.35)
-            dentils(k, L, z - 0.5, 0.3)
+            dentils(k, L, z - 0.5, 0.4)
             pierced_rail(k, [(0, z), (L, z)], 0.0, 0.3, 1.0, step=0.95)
 
 
 # ---- towers ----
 def cone(k, r, z, tip, slits=2):
     h = tip - z
+    with k.use("trim"):
+        k.flat(circle(0, 0, r, 24), z, up=False)
     with k.use("cone"):
         k.lathe([(r * a, z + h * b) for a, b in ((1.0, 0.0), (1.02, 0.012), (0.9, 0.07), (0.73, 0.18), (0.54, 0.34), (0.21, 0.70), (0.045, 0.945))], 32, crease=12)
     with k.use("trim"):
@@ -238,21 +241,22 @@ def eaves(k, r, z):
     with k.use("trim"):
         k.lathe([(r * 0.90, z - 1.0), (r * 0.94, z - 0.9), (r * 0.94, z - 0.72), (r * 0.97, z - 0.6), (r * 0.97, z - 0.3), (r * 1.02, z - 0.16), (r * 1.02, z)], 32, crease=30)
     if k.lod == 0:
-        n = 44
+        n = 32
         with k.use("trim"), k.nocollide():
             for z1, r1 in ((z - 0.70, r * 0.945), (z - 0.34, r * 0.975)):
                 for _ in k.ring(n, r1):
-                    k.box(r * 0.075, 0.18, 0.15, 0, 0.02, z1, bottom=True)
+                    k.box(r * 0.1, 0.18, 0.15, 0, 0.02, z1, bottom=True, top=False)
 
 
 def drum(k, r, z0, z1, pattern, sill, head, t=0.5, share=0.7, start=0.0):
-    """Round wall of flat pieces, one letter each: o open arch, g glazed arch, else plain."""
+    """Round wall of flat pieces, one letter each: o open arch, p open arch down to the floor, g glazed arch, else plain."""
     n = len(pattern)
     hw = r * math.tan(math.pi / n)
-    for c, _ in zip(pattern, k.ring(n, r, start)):
-        wall = box(-hw, z0, hw, z1)
-        if c in "og":
-            hole = Polygon(lancet(0, sill, 2 * hw * share, head - sill, 0.5, 3 if k.lod == 0 else 2))
+    for i, _ in enumerate(k.ring(n, r, start)):                      # not zip(): the frame of the last piece would stay in force
+        c, wall = pattern[i], box(-hw, z0, hw, z1)
+        if c in "ogp":
+            low = z0 if c == "p" else sill
+            hole = Polygon(lancet(0, low, 2 * hw * share, head - low, 0.5, 3 if k.lod == 0 else 2))
             with k.use("wall"):
                 slab(k, wall.difference(hole), 0, t)
             if c == "g":
@@ -347,8 +351,11 @@ def south_wing(k):
     for p, q in runs(BASTION):
         arcade(k, p, q, "s" if math.dist(p, q) > 2.2 else ".", strips=False)
     gate(k, ((-27.97, 2.34), (-26.01, 10.98)), ((-29.29, 14.18), (-32.5, 3.21)), 6.1, 5.4)
-    with k.use("wall"), k.along((-26.01, 10.98), (-29.29, 14.18)) as L:
-        sheet(k, box(0, 0, L, WALK + 2 * RAIL - 0.1))
+    with k.use("wall"):
+        with k.along((-26.01, 10.98), (-29.29, 14.18)) as L:
+            sheet(k, box(0, 0, L, WALK + 2 * RAIL - 0.1))
+        with k.along((-32.5, 3.21), (-27.97, 2.34)) as L:             # end of the arcade at the gate
+            sheet(k, box(0, 0, L, WALK))
     with k.use("floor"):
         k.flat(SOUTH, 0.0); k.flat(SOUTH, WALK)
     with k.use("vault"):
@@ -432,6 +439,9 @@ def north_wing(k):
             sheet(k, box(0, 0, L, WALK + 2 * RAIL - 0.1))
         with k.along((10.89, 6.02), (10.12, 1.52)) as L:
             sheet(k, box(0, 0, L, WALK))
+        for a, b in (((10.89, 6.02), (14.74, 3.58)), ((56.15, -15.79), (50.44, -6.94))):   # ends of the arcade
+            with k.along(a, b) as L:
+                sheet(k, box(0, 0, L, WALK), back=False); sheet(k, box(0, 0, L, WALK), back=True)
     with k.use("floor"):
         k.flat(NORTH_FRONT, 0.0); k.flat(NORTH_FRONT, WALK)
     with k.use("vault"):
@@ -471,9 +481,8 @@ def north_wing(k):
 
 # ---- the great tower ----
 def great_tower(k):
-    corner = Polygon([*CORNER, T])
-    upper = shapely.union_all([Polygon(circle(*T, 6.8, 24)), Polygon([(60.4, -18.6), *CORNER[2:], (69.5, -6.0), T])]).buffer(0)
-    lower = Polygon([*CORNER, *YARD_EDGE]).buffer(0)
+    upper = shapely.union_all([Polygon(circle(*T, 6.86, 24, math.radians(YARD - 90 + 7.5))), Polygon([(60.4, -18.6), *CORNER[2:], (69.5, -6.0), T])]).buffer(0)
+    lower = Polygon([*CORNER, *offset(YARD_EDGE, SIDE)]).buffer(0)       # the strip along the edge belongs to the side flights
     with k.use("floor"):
         k.flat(lower, WALK); k.flat(upper, UPPER)
     # wall of the upper terrace, seen from the courtyard and from the river
@@ -494,17 +503,21 @@ def great_tower(k):
                         if k.lod == 0:
                             with k.use("trim"):
                                 slab(k, Polygon(lancet(x, z - 0.15, 1.25, h + 0.35, 0.5, 3)).difference(Polygon(g)), -0.1, 0)
-    rampart(k, ring, UPPER, closed=True)
+    door = np.array([math.cos(math.radians(YARD - 90)), math.sin(math.radians(YARD - 90))])
+    for p, q in runs(ring, True):
+        m = (np.array(p) + q) / 2 - T
+        if m @ door < 6.7:                                           # open where the stairs arrive
+            rampart(k, [p, q], UPPER)
     with k.use("wall"):
         for p, q in runs(CORNER):
             with k.along(p, q) as L:
                 sheet(k, box(0, -0.3, L, WALK))
     rampart(k, CORNER[:2])
-    with k.at(*T, yaw=YARD - 180):
+    with k.at(*T, yaw=YARD):
         stairs_of_the_tower(k)
     with k.at(*T):
         r = 3.9
-        drum(k, r, UPPER, GALLERY - 0.4, "oosoosoosoos", UPPER + 0.75, UPPER + 3.3, 0.6, 0.76, YARD - 90 + 45)
+        drum(k, r, UPPER, GALLERY - 0.4, "psoosooosoos", UPPER + 0.75, UPPER + 3.2, 0.6, 0.76, YARD - 90)
         with k.use("inside"):
             k.flat(circle(0, 0, r, 24), GALLERY - 0.5, up=False)
         with k.use("trim"):
@@ -557,31 +570,102 @@ def great_tower(k):
             k.sphere(0.2, z=21.5, n=8)
 
 
+def offset(path, d):
+    """The path moved to its left by d, corners mitred."""
+    p = np.asarray(path, float)
+    u = np.diff(p, axis=0)
+    u /= np.hypot(*u.T)[:, None]
+    n = np.column_stack([-u[:, 1], u[:, 0]])
+    m = np.vstack([n[:1], (n[:-1] + n[1:]) / (1 + (n[:-1] * n[1:]).sum(1))[:, None], n[-1:]])
+    return [tuple(q) for q in p + m * d]
+
+
+def side_flight(k, path, w, z0, z1, n, length):
+    """Stairs along the edge of the podium, going up to the right; pierced parapet outside. What is longer than `length` stays level."""
+    lengths = [math.dist(p, q) for p, q in runs(path)]
+    done, i0 = 0.0, 0
+    for (p, q), L in zip(runs(path), lengths):
+        go = min(L, length - done)
+        i1 = n if done + L >= length - 1e-6 else round(n * (done + go) / length)
+        a, b = z0 + (z1 - z0) * i0 / n, z0 + (z1 - z0) * i1 / n
+        u = (np.array(q) - p) / L
+        prof = [(0, a), (L, a)]
+        if go > 0.1:
+            prof = flight(k, p, tuple(p + u * go), w, a, b, [(i1 - i0, 0.0)])
+            if L > go + 0.05:
+                prof.append((L, b))
+        with k.along(p, q):
+            if L > go + 0.05:
+                with k.use("floor"):
+                    k.face([(max(go, 0), 0, b), (L, 0, b), (L, w, b), (max(go, 0), w, b)])
+            pierced_rail(k, prof, -0.02, 0.36, 1.0, low=-1.0, step=1.25)
+        done, i0 = done + L, i1
+
+
 def stairs_of_the_tower(k):
-    """Stairs on the courtyard side, in a frame whose -y looks into the courtyard: nine steps, two flights along the edge of the podium, two more up to the door of the tower."""
-    a = math.radians(180 - YARD)
-    turn = lambda p: ((p[0] - T[0]) * math.cos(a) - (p[1] - T[1]) * math.sin(a), (p[0] - T[0]) * math.sin(a) + (p[1] - T[1]) * math.cos(a))
-    e = [turn(p) for p in YARD_EDGE][::-1]                            # from left to right, seen from the tower towards the yard
-    mid = (np.array(e[2]) + e[1]) / 2 if False else None
-    del mid
-    front = min(p[1] for p in e)
-    raise_ = 1.35
-    w = 2.1                                                          # width of the side flights
-    half = 1.9
-    steps, run = 9, 0.34
-    prof = None
-    # central stair, climbing towards +y
-    y0 = front - steps * run
+    """Stairs on the courtyard side, in a frame whose -y looks into the courtyard: nine steps up to a landing, two flights along the edge of the podium to the walkway,
+    behind them two flights to the door of the tower."""
+    a = math.radians(YARD)
+    turn = lambda p: (float((p[0] - T[0]) * math.cos(a) + (p[1] - T[1]) * math.sin(a)), float(-(p[0] - T[0]) * math.sin(a) + (p[1] - T[1]) * math.cos(a)))
+    e = [turn(p) for p in YARD_EDGE]                                 # from left to right, seen from the courtyard
+    w, z, n, run = SIDE, 1.35, 9, 0.34
+    xa, xb = e[2][0] + 0.1, e[2][0] + 4.0                            # the stair in the middle
+    y = e[2][1]
     with k.use("step"):
+        with k.at((xa + xb) / 2, y - n * run, 0):
+            k.stairs(xb - xa, n, z / n, run)
+        k.flat(box(xa - 0.3, y - 0.05, xb + 0.3, y + w + 0.2), z)
+    for x in (xa - 0.3, xb):
+        with k.along((x, y - n * run), (x, y)):
+            pierced_rail(k, [(0, 0.05), (n * run, z + 0.05)], -0.3, 0.3, 1.0, low=-1.0, step=1.4)
+    for x in (xa - 0.15, xb + 0.15):
+        newel(k, x, y - n * run - 0.35, 0)
+    side_flight(k, [(xb, e[2][1] - 0.05), e[3], e[4]], w, z, WALK, 30, 7.4)
+    for s in k.mirrored("x"):
+        if s < 0:
+            m = [(-p[0], p[1]) for p in e]
+            side_flight(k, [(-xa, e[2][1]), m[1], m[0]], w, z, WALK, 30, 9.0)
+    # wall of the podium behind the flights
+    back = offset(e, w)
+    for p, q in runs(back):
+        with k.along(p, q) as L:
+            m = int((L - 0.6) / 1.9)
+            holes = [Polygon(lancet(L * (i + 0.5) / m + d, 3.3, 0.5, 1.35, 0.5, 3)) for i in range(m) for d in (-0.34, 0.34)] if k.lod == 0 else []
+            with k.use("wall"):
+                sheet(k, box(0, -0.5, L, WALK).difference(shapely.union_all(holes)) if holes else box(0, -0.5, L, WALK))
+            with k.use("trim"):
+                for h in holes:
+                    rim(k, list(shapely.geometry.polygon.orient(h).exterior.coords)[:-1], 0, 0.3)
+            with k.use("glass"):
+                for h in holes:
+                    sheet(k, h, 0.3)
+    rampart(k, back)
+    # upper pair of flights before the round wall
+    y0, y1, half, m, run = -8.95, -7.15, 0.95, 18, 0.3
+    top = half + m * run
+    with k.use("step"):
+        k.flat(box(-half, y0, half, -6.5), UPPER)
+    for s in k.mirrored("x"):
+        with k.use("step"):                                          # climbing towards the middle
+            for i in range(m if k.lod == 0 else 3):
+                j = m if k.lod == 0 else 3
+                xs, zs, r = top - i * (top - half) / j, WALK + i * (UPPER - WALK) / j, (UPPER - WALK) / j
+                d = (top - half) / j
+                k.face([(xs, y0, zs), (xs, y1, zs), (xs, y1, zs + r), (xs, y0, zs + r)]); k.face([(xs - d, y0, zs + r), (xs, y0, zs + r), (xs, y1, zs + r), (xs - d, y1, zs + r)])
+        prof = [(half, UPPER), (top, WALK)]
         with k.at(0, y0, 0):
-            k.stairs(2 * half, steps, raise_ / steps, run)
-        k.flat(box(-half - 0.2, front, half + 0.2, front + w), raise_)
-    for s in (-1, 1):
-        with k.along(*(((half + 0.42, y0), (half + 0.42, front)) if s > 0 else ((-half, y0), (-half, front)))):
-            pierced_rail(k, [(0, 0.1), (steps * run, raise_ + 0.1)], 0.0, 0.42, 1.0, low=-1.0, step=1.3)
-        newel(k, s * (half + 0.2), y0 - 0.3, 0)
-    del prof
-    return e, w
+            pierced_rail(k, [(0, UPPER), *prof] if s > 0 else prof, 0.0, 0.34, 1.0, low=WALK - 0.1, step=1.2)
+            if s < 0:
+                pierced_rail(k, [(0, UPPER), (half, UPPER)], 0.0, 0.34, 1.0, low=WALK - 0.1, holes=False)
+        with k.at(0, y1, 0):
+            pierced_rail(k, prof, -0.17, 0.34, 1.0, low=WALK - 0.1, holes=False)
+        newel(k, top + 0.35, y0 + 0.2, WALK, 1.2, lamp=False)
+    with k.at(0, y0 - 0.02, 0):
+        with k.use("glass"):
+            sheet(k, lancet(0.0, WALK + 0.1, 0.9, 2.0, 0.5, 4))
+            for d in (-1.9, 1.9):
+                sheet(k, lancet(d, WALK + 0.5, 0.5, 1.25, 0.5, 3))
+    old_lamp(k, -half - 0.1, y0 - 0.0, UPPER + 1.0, 3.2, 14); old_lamp(k, half + 0.1, y0 - 0.0, UPPER + 1.0, 3.2, 14)
 
 
 # ---- the great stairs ----
@@ -747,7 +831,7 @@ def church_arcade(k):
                 k.box(L, 0.95, 0.16, L / 2, t / 2, z - 0.1, bottom=True); string(k, L, top - 0.3, 0.2, 0.4); k.box(L, t + 0.24, 0.12, L / 2, t / 2, top, bottom=True)
                 with k.at(L, t, 0, yaw=180):
                     string(k, L, top - 0.3, 0.2, 0.4)
-            dentils(k, L, top - 0.45, 0.3)
+            dentils(k, L, top - 0.45, 0.4)
             crest(k, L, [min(max(s * j, 0.5), L - 0.5) for j in range(g + 1)], top + 0.12)
     gable_house(k)
 
@@ -823,9 +907,9 @@ def king_stephen(k):
             with k.use("trim"):
                 for sx in (-1, 1):
                     for sy in (-1, 1):
-                        k.lion(1.15, sx * 1.6, sy * 2.35, 3.3, yaw=0 if sy < 0 else 180, tris=420)
+                        k.lion(1.15, sx * 1.6, sy * 2.35, 3.3, yaw=0 if sy < 0 else 180, tris=300)
         with k.use("bronze"):
-            k.horse_rider(4.1, 0, 0, 6.15, yaw=0, tris=4200)
+            k.horse_rider(4.1, 0, 0, 6.15, yaw=0, tris=2600)
             if k.lod == 0:
                 k.beam((0.55, -0.55, 9.2), (0.62, -0.75, 11.1), 0.07); k.box(0.42, 0.06, 0.06, 0.6, -0.72, 10.7, bottom=True); k.box(0.3, 0.06, 0.06, 0.6, -0.73, 10.95, bottom=True)
         with k.use("gold"), k.nocollide():
@@ -848,8 +932,8 @@ def lights(k):
         k.lamp(-65 - 3.8 * f, -7 + 16 * f, 4.4, 5)
     k.lamp(-29.3, 9, 4.6, 6); k.lamp(12.2, 9.2, 4.6, 6)
     if k.lod < 2:
-        for x, y, z in ((-28.9, 9.5, WALK), (12.0, 10.5, WALK), (-46, 26, 0), (-56, 30, 0), (30, 14, 0), (44, 12, 0), (58, 20, 0)):
-            old_lamp(k, x, y, z, 4.2, 18)
+        for x, y in ((-28.9, 9.5), (12.0, 10.5)):
+            old_lamp(k, x, y, WALK, 4.2, 18)
 
 
 def far(k):

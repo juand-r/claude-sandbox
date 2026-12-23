@@ -78,6 +78,11 @@ class Marks:
         for r in rings:
             self.add(r, *a, **k)
 
+    def drop(self, gone):
+        """Remove the marks with a True in `gone`."""
+        for v in (self.ring, self.kind, self.color, self.width):
+            v[:] = [x for x, g in zip(v, gone) if not g]
+
 
 # ---------------------------------------------------------------- symbols, drawn in a box: x to the right, y forward
 
@@ -541,7 +546,7 @@ def side_bays(marks, bays, f, t, strips, a, z, zebras):
 # ---------------------------------------------------------------- other surfaces
 
 def lot_marks(marks, bays, aisles, spaces, lots):
-    """Bays beside the aisles of car parks, and the outlines of single mapped bays."""
+    """Bays beside the aisles of car parks, and single mapped bays."""
     for g in spaces:
         c = shapely.get_coordinates(shapely.get_exterior_ring(g))
         for p, q in zip(c[:-1], c[1:]):
@@ -550,9 +555,15 @@ def lot_marks(marks, bays, aisles, spaces, lots):
             if ln > 0.6:
                 n = np.array([-d[1], d[0]]) / ln * LINE / 2
                 marks.add(np.array([p - n, q - n, q + n, p + n]), "bay")
+        a, b, c = shapely.get_coordinates(shapely.minimum_rotated_rectangle(g))[:3]
+        long_, short = sorted((b - a, c - b), key=lambda v: -np.hypot(*v))
+        if 1.8 < np.hypot(*short) < 3.8 and 4.0 < np.hypot(*long_) < 7.0:
+            d = long_ / np.hypot(*long_)
+            bays.append(np.array([[*(a + c) / 2, *d, BAY_KIND["lot"], 0.0]]))
     tree = shapely.STRtree(lots)
     taken = shapely.STRtree(spaces) if len(spaces) else None
     wide, deep = CAR_BAY
+    stalls, lines_of, frames = [], [], []
     for b in aisles:
         f = Frame(b)
         n = int((f.length - 6) // wide)
@@ -561,23 +572,55 @@ def lot_marks(marks, bays, aisles, spaces, lots):
         s = (f.length - n * wide) / 2 + np.arange(n + 1) * wide
         for sign, k in ((1, f.kL), (-1, f.kR)):
             u = np.interp(s, f.s, k) * sign
-            lines = shapely.linestrings(np.stack((f.xy(s, u), f.xy(s, u + sign * deep)), 1))
+            near, far = f.xy(s, u), f.xy(s, u + sign * deep)
+            lines = shapely.linestrings(np.stack((near, far), 1))
             i, _ = tree.query(shapely.line_interpolate_point(lines, 0.9, normalized=True), predicate="intersects")
             ok = np.zeros(n + 1, bool)
             ok[i] = True
             if taken is not None:
                 i, _ = taken.query(lines, predicate="intersects")
                 ok[i] = False
-            if ok.sum() < 2:
-                continue
-            marks.many(f.quads(s - LINE / 2, s + LINE / 2, u, u + sign * deep)[ok], "bay")
-            both = ok[:-1] & ok[1:]
-            if both.any():
-                mid = (s[:-1] + s[1:])[both] / 2
-                um = np.interp(mid, f.s, k) * sign
-                c, d = f.xy(mid, um + sign * deep / 2), f.xy(mid, um + sign * deep) - f.xy(mid, um)
-                d = d / np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-6)[:, None]
-                bays.append(np.column_stack((c, d, np.full(len(c), BAY_KIND["lot"]), np.zeros(len(c)))))
+            # in a bend the bays would open like a fan or run into each other
+            gaps = np.stack([np.hypot(*np.diff(c, axis=0).T) for c in (near, far)])
+            fits = ok[:-1] & ok[1:] & (gaps.min(0) > 0.85 * wide) & (gaps.max(0) < 1.25 * wide)
+            quads = f.quads(s - LINE / 2, s + LINE / 2, u, u + sign * deep)
+            for i in np.flatnonzero(fits):
+                stalls.append(np.array([near[i], near[i + 1], far[i + 1], far[i]]))
+                lines_of.append([(len(frames), i), (len(frames), i + 1)])
+            frames.append(quads)
+    if not stalls:
+        return
+    # bays of two aisles that lie across each other: the first one stays
+    small = shapely.buffer(shapely.make_valid(shapely.polygons(np.array(stalls))), -0.25)
+    i, j = shapely.STRtree(small).query(small, predicate="intersects")
+    keep = np.ones(len(stalls), bool)
+    for a, b in sorted(zip(i[i < j].tolist(), j[i < j].tolist())):
+        if keep[a] and keep[b]:
+            keep[b] = False
+    painted = sorted({x for k in np.flatnonzero(keep) for x in lines_of[k]})
+    marks.many([frames[q][i] for q, i in painted], "bay")
+    st = np.array(stalls)[keep]
+    tail, nose = st[:, :2].mean(1), st[:, 2:].mean(1)
+    d = (nose - tail) / np.hypot(*(nose - tail).T)[:, None]
+    bays.append(np.column_stack(((nose + tail) / 2, d, np.full(len(st), BAY_KIND["lot"]), np.zeros(len(st)))))
+
+
+def hidden_words(marks, reach=4.0):
+    """The word BUSZ of a bus lane where the yellow BUSZ of a bus stop stands: True for all its letters."""
+    text = np.flatnonzero(np.array(marks.kind) == "text")
+    yellow = np.array([marks.color[k] == "yellow" for k in text], bool)
+    gone = np.zeros(len(marks.ring), bool)
+    if not yellow.any() or yellow.all():
+        return gone
+    at = np.array([marks.ring[k].mean(0) for k in text])
+    white, at_white = text[~yellow], shapely.points(at[~yellow])
+    hit = np.zeros(len(white), bool)
+    hit[shapely.STRtree(shapely.points(at[yellow])).query(at_white, predicate="dwithin", distance=reach)[0]] = True
+    c = shapely.get_coordinates(at_white)
+    new = np.concatenate(([True], (np.diff(white) > 1) | (np.hypot(*np.diff(c, axis=0).T) > 3.0)))
+    word = np.cumsum(new) - 1                                    # letters painted one after the other, close together
+    gone[white[np.bincount(word, hit)[word] > 0]] = True
+    return gone
 
 
 def bus_stop_marks(marks, stops, blocks, tree, index):
@@ -599,9 +642,9 @@ def bus_stop_marks(marks, stops, blocks, tree, index):
         # 20 m of road that ends a little after the stop pole
         s1, s0 = s + travel * 3.0, s - travel * 17.0
         lo, hi = max(min(s0, s1), 2.0), min(max(s0, s1), f.length - 2.0)
-        if hi - lo < 9 or any(abs(lo - q) < 12 for q in done.get((k, left), [])):
-            continue
-        done.setdefault((k, left), []).append(lo)
+        if hi - lo < 9 or any(lo < y + 1.0 and x - 1.0 < hi for x, y in done.get((k, left), [])):
+            continue                                             # beside each other, not on top of each other
+        done.setdefault((k, left), []).append((lo, hi))
         u0 = np.interp((lo, hi), f.s, kerb) * sign
         wide = min(2.7, float(np.median(f.kL + f.kR)) / 2)
         x = np.concatenate(([lo], f.s[(f.s > lo + 0.3) & (f.s < hi - 0.3)], [hi]))
@@ -671,13 +714,16 @@ def build(osm, blocks, storey):
     if storey == "ground":
         lots = np.array([g for _, g, t in osm["area"] if t.get("amenity") == "parking"
                          and t.get("parking") not in ("underground", "multi-storey", "rooftop")], object)
-        spaces = np.array([g for _, g, t in osm["area"] if t.get("amenity") == "parking_space"
-                           and g.geom_type == "Polygon" and t.get("parking") not in ("underground", "multi-storey")
-                           and number(t.get("layer", "0"), 0) >= 0], object)
+        spaces = np.array([p for _, g, t in osm["area"] if t.get("amenity") == "parking_space"
+                           and t.get("parking") not in ("underground", "multi-storey")
+                           and number(t.get("layer", "0"), 0) >= 0 for p in shapely.get_parts(g)], object)
         lot_marks(marks, bays, [b for b in blocks if b["kind"] == "aisle" and b["storey"] == "ground"], spaces, lots)
         index = [i for i, b in enumerate(blocks) if b["kind"] == "street" and b["storey"] == "ground"]
         tree = shapely.STRtree(np.array([shapely.linestrings(blocks[i]["p"]) for i in index], object))
         stops = np.array([shapely.get_coordinates(g)[0] for _, g, t in osm["node"] if t.get("highway") == "bus_stop"])
         bus_stop_marks(marks, stops, blocks, tree, index)
         note(-1)
+        gone = hidden_words(marks)
+        marks.drop(gone)
+        of = np.array(of)[~gone]
     return marks, (np.vstack(bays) if bays else np.zeros((0, 6))), np.array(of)

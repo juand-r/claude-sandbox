@@ -18,8 +18,8 @@ from shapely.geometry import LineString, Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kit.kit import _earcut, arched, export, rect, segmental  # noqa: E402
-from shared_5 import bent, block, floor, pieces, rail  # noqa: E402
+from kit.kit import _earcut, export, rect  # noqa: E402
+from shared_5 import arched, bent, block, floor, frame, pieces, rail, round_wall, save_weight, segmental, wall  # noqa: E402
 
 E, N, FRONT, GROUND = 469.76, -1209.21, 4.5, 219.9
 FOOT = -2.5                                             # lower edge of all walls, below the ground
@@ -67,7 +67,7 @@ def materials(k):
     k.material("steps", "#cbc3b3", pattern="ashlar", size=(1.4, 9.0), line=0.01, color2="#a39b8a", vary=0.08)
     k.material("slabs", "#c9bbab", pattern="paving", size=(0.95, 0.55), line=0.014, color2="#9d9181", vary=0.12)
     k.material("gravel", "#b5a48c", vary=0.16)
-    k.material("lawn", "#5f7a37", vary=0.3)
+    k.material("lawn", "#5b6b38", vary=0.3)
     k.material("earth", "#7d6246", vary=0.3)                                                                                       # young planting on the roofs
     k.material("glass", "#2b343a", rough=0.12, kind="window", pattern="panes", size=(0.65, 0.95), color2="#d9d6ce", line=0.07, lit=0.35)
     k.material("tall", "#3c5a63", rough=0.06, kind="window", pattern="panes", size=(2.72, 5.0), color2="#15191b", line=0.16, lit=0.9)            # glass hall and pavilion
@@ -115,7 +115,7 @@ def window(k, w):
     """Deep window with a frame of rough blocks."""
     if k.lod < 2:
         with k.use("frame"):
-            k.surround(w, 0.42, 0.09)
+            frame(k, w, 0.42, 0.09)
 
 
 def rampart(k, line, thick=1.3, slits=None, low=()):
@@ -132,12 +132,13 @@ def rampart(k, line, thick=1.3, slits=None, low=()):
                 n = max(0, int((L - 0.8) / slits))
                 o = [rect(L * (j + 0.5) / n, 3.05, 0.34, 1.05, "blind") for j in range(n)]
             with k.use("rubble"):
-                k.wall(L, 1, o, outline=shape, depth=0.5, uv_offset=i * 7.31)
+                wall(k, L, 1, o if k.lod == 0 else [], outline=shape, depth=0.5, uv_offset=i * 7.31)
             if o:
+                y = 0.49 if k.lod == 0 else -0.02                     # from afar a dark patch on the wall is enough
                 with k.use("dark"):
                     for w, _ in o:
                         x0, z0, x1, z1 = w.bounds
-                        k.face([(x0, 0.49, z0), (x1, 0.49, z0), (x1, 0.49, z1), (x0, 0.49, z1)])
+                        k.face([(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)])
             holes(k, L, 4.5, min(p[2], q[2]) - 0.7, int(L * 0.55))
     if len(b) != len(line):
         raise ValueError(f"offset line has {len(b)} points instead of {len(line)}")
@@ -165,28 +166,30 @@ def cut_end(k, a, b, top):
 def bastion(k):
     """Horseshoe with two rows of deep windows, sloping foot, parapet and corner block."""
     pair = lambda x: [rect(x, 4.65, 1.25, 1.9), segmental(x, 9.15, 1.35, 1.25, 0.25)]
-    a0, a1 = -83.0, 91.0
+    a0, a1 = -83.0, 92.0
     arc = math.radians(a1 - a0) * R
     mid = [math.radians(90 - 15.9 * i - a0) * R for i in range(11)]
-    cuts = sorted([m + s * 1.4 for m in mid for s in (-1, 1)] + [m + 4.1 for m in mid])
-    with bent(k, R, CX, CY, a0, cuts=cuts if k.lod < 2 else cuts[::3]):
-        o = [w for m in mid for w in pair(m)]
-        with k.use("rubble"):
-            k.wall(arc, TOP - FOOT, o if k.lod < 2 else [], z=FOOT, depth=0.75)
+    folds = [c for c in sorted([m + s * 1.4 for m in mid for s in (-1, 1)] + [m + 4.1 for m in mid]) if 0.5 < c < arc - 0.5]
+    folds = folds if k.lod < 2 else folds[::3]
+    o = [w for m in mid for w in pair(m)]
+    with k.use("rubble"):
+        round_wall(k, R, CX, CY, a0, [0, *folds, arc], FOOT, TOP, o, depth=0.75)
+    line = [(c, 0) for c in (0, *folds, arc)]                         # with a point at every fold, so that no long face has to be cut
+    with bent(k, R, CX, CY, a0, cuts=folds):
         for w in o:
             window(k, w)
         holes(k, arc, 4.4, TOP - 0.8, 190)
         with k.use("rubble"):
-            k.sweep([(0.75, FOOT), (0.42, 3.75), (0.0, 4.05)], [(0, 0), (arc, 0)], caps=False)
+            k.sweep([(0.75, FOOT), (0.42, 3.75), (0.0, 4.05)], line, caps=False)
         with k.use("coping"):
-            k.sweep([(0.0, TOP), (0.2, TOP), (0.2, TOP + 0.22), (-1.1, TOP + 0.22), (-1.1, TOP - 0.3)], [(0, 0), (arc, 0)], caps=False)
+            k.sweep([(0.0, TOP), (0.2, TOP), (0.2, TOP + 0.22), (-1.1, TOP + 0.22), (-1.1, TOP - 0.3)], line, caps=False)
     end = [(CX + R * math.cos(math.radians(a)), CY + R * math.sin(math.radians(a))) for a in (a0, a1)]
-    flats = [(end[1], (60.8, 32.5), [82.9 - 75.5, 82.9 - 69.0]), ((62.0, -22.4), end[0], [7.0, 13.6, 20.2])]
+    flats = [(end[1], (60.8, 32.5), [end[1][0] - 75.5, end[1][0] - 69.0]), ((62.0, -22.4), end[0], [7.0, 13.6, 20.2])]
     for p, q, xs in flats:
         with k.along(p, q) as L:
             o = [w for x in xs for w in pair(x)]
             with k.use("rubble"):
-                k.wall(L, TOP - FOOT, o if k.lod < 2 else [], z=FOOT, depth=0.75)
+                wall(k, L, TOP - FOOT, o, z=FOOT, depth=0.75)
                 k.sweep([(0.75, FOOT), (0.42, 3.75), (0.0, 4.05)], [(0, 0), (L, 0)])
             for w in o:
                 window(k, w)
@@ -203,7 +206,7 @@ def bastion(k):
         with k.along(p, q) as L:
             o = [w for x in (3.6, 9.6) for w in pair(x)]
             with k.use("rubble"):
-                k.wall(L, TOP - FOOT, o if k.lod < 2 else [], z=FOOT, depth=0.75)
+                wall(k, L, TOP - FOOT, o, z=FOOT, depth=0.75)
             for w in o:
                 window(k, w)
             holes(k, L, 5.0, TOP - 0.8, 40)
@@ -219,13 +222,13 @@ def hall(k):
             k.box(x1 - x0 + 2.4, 0.9, 15.4 - FOOT, (x0 + x1) / 2, y, FOOT)
         for a, b in (((57.7, 18.8), (57.75, 16.6)), ((57.75, -5.5), (57.8, -9.0))):
             with k.along(a, b) as L:
-                k.wall(L, 15.4 - FOOT, z=FOOT)
+                wall(k, L, 15.4 - FOOT, z=FOOT)
         k.box(0.5, y1 - y0, 0.55, x0 + 0.35, (y0 + y1) / 2, 12.55)
     with k.along((x0 + 0.3, y1), (x0 + 0.3, y0)) as L, k.use("tall"):         # east front above the passage
-        k.wall(L, 12.6 - GATE, z=GATE)
+        wall(k, L, 12.6 - GATE, z=GATE)
     with k.along((x1, y0), (x1, y1)) as L:
         with k.use("tall"):
-            k.wall(L, 12.9 - COURT, z=COURT)
+            wall(k, L, 12.9 - COURT, z=COURT)
         if k.lod < 2:
             with k.use("steel"):
                 for i in range(9):
@@ -250,7 +253,7 @@ def hall(k):
         with k.along(a, b) as L:
             o = [f(L / 2, z, 1.0, 1.6) for z, f in ((4.2, rect), (8.6, segmental))] if L > 3.0 else []
             with k.use("rubble"):
-                k.wall(L, ROOF - COURT + 0.95, o if k.lod < 2 else [], z=COURT, depth=0.4)
+                wall(k, L, ROOF - COURT + 0.95, o, z=COURT, depth=0.4)
             for w in o:
                 window(k, w)
             with k.use("coping"):
@@ -287,7 +290,7 @@ def roof(k):
         p = shapely.box(x0, y0, x1, y1)
         for L in k.sides(p):
             with k.use("tall"):
-                k.wall(L, z1 - z0, z=z0)
+                wall(k, L, z1 - z0, z=z0)
             if k.lod < 2:
                 with k.use("steel"):
                     for z in (z0 + 0.02, z1 - 0.24):
@@ -314,7 +317,7 @@ def blocks(k):
                 if gate:
                     o = [arched(L / 2, 2.0, 3.6, 5.2, "door")] if 29.8 < m[0] < 33.6 else []
                 with k.use("rubble"):
-                    k.wall(L, top - FOOT, o if k.lod < 2 else [], z=FOOT, depth=0.7, door="door")
+                    wall(k, L, top - FOOT, o, z=FOOT, depth=0.7, door="door")
                 for w in o:
                     window(k, w)
                 holes(k, L, 4.2, top - 0.8, int(L))
@@ -323,11 +326,11 @@ def blocks(k):
                 z = level(*(m + n * 0.5))
                 o = [arched(L * (i + 0.5) / max(1, int(L // 4.2)), z + 0.02, 1.7, 2.7, "window" if i % 2 else "door") for i in range(int(L // 4.2))]
                 with k.use("rubble"):
-                    k.wall(L, top - base, o if k.lod < 2 else [], z=base, depth=0.45, door="tall", glass="tall")
+                    wall(k, L, top - base, o, z=base, depth=0.45, door="tall", glass="tall")
                 if k.lod < 2:
                     with k.use("concrete"):
                         for w in o:
-                            k.surround(w, 0.16, 0.06, sill=False)
+                            frame(k, w, 0.16, 0.06, sill=False)
             with k.use("coping"):
                 k.sweep([(0.0, top), (0.16, top), (0.16, top + 0.2), (-0.95, top + 0.2), (-0.95, top - 0.75)], [(-0.1, 0), (L + 0.1, 0)])
         with k.use("earth"):
@@ -375,7 +378,7 @@ def flights(k):
 
 def park(k):
     """Lawns with the hill of the flag, paths, lower terrace, the floors of the small bastions, water basin and benches."""
-    cell = 4.0 if k.lod < 2 else 24.0
+    cell = (4.0, 9.0, 24.0)[k.lod]
     paths = shapely.union_all([LineString(p).buffer(w / 2, join_style="round", quad_segs=(4, 2, 1)[k.lod]) for p, w in PATHS] + [PLAZA])
     inside = FORT.buffer(-1.2, join_style="mitre").difference(shapely.union_all([BASTION.buffer(0.1), NBLOCK, SBLOCK, PASSAGE, SUNK, LITTLE.buffer(0.05), CORNER, Polygon(STAIR).buffer(0.05)]))
     basin = Polygon([(23.5, -5.5), (36.5, -1.8), (35.4, 2.0), (22.4, -1.7)])
@@ -402,7 +405,7 @@ def park(k):
     with k.use("rubble"):
         for p, q in (((-4.2, 12.8), (-5.0, 20.7)), ((21.0, 24.9), (21.6, 11.0))):
             with k.along(q, p) as L:
-                k.wall(L, 9.4 - z, z=z)
+                wall(k, L, 9.4 - z, z=z)
     with k.use("coping"):
         block(k, LineString([(-4.35, 12.6), (-5.2, 20.9)]).buffer(0.3, cap_style="flat"), 8.6, 9.6)
     # floors of the two small bastions; a ramp leads down into the south one
@@ -481,7 +484,7 @@ def build(k):
     cut_end(k, (-108.4, 26.8), (-110.2, 24.9), 12.3)
     with k.along((21.2, 25.5), (-5.5, 21.2)) as L:                    # low outer wall of the terrace with the cafe
         with k.use("rubble"):
-            k.wall(L, 7.4 - FOOT, z=FOOT)
+            wall(k, L, 7.4 - FOOT, z=FOOT)
         holes(k, L, 3.6, 6.8, 18)
         with k.use("coping"):
             k.sweep([(0.0, 7.4), (0.16, 7.4), (0.16, 7.62), (-0.9, 7.62), (-0.9, 6.4)], [(0, 0), (L, 0)])
@@ -510,5 +513,6 @@ if __name__ == "__main__":
     walls = [(strip(SOUTH[9][:2], SOUTH[10][:2], 6), 2.6), (strip(SOUTH[10][:2], SOUTH[11][:2], 7), 2.0), (strip(SOUTH[0][:2], SOUTH[1][:2], 6), 3.3), (strip(SOUTH[1][:2], SOUTH[2][:2], 4), 2.9), (strip(SOUTH[2][:2], SOUTH[8][:2], 4), 2.7),
              (strip((26.2, 26.3), (-5.5, 21.2), 7), 3.4), (strip((52.7, 20.0), (26.2, 26.3), 7), 3.3), (strip((82.9, 35.5), (60.8, 32.5), 4), 2.2), (strip((-97.2, 2.7), (-74.9, -11.3), 5), 2.6), (strip((-74.9, -11.3), (-42.3, -17.3), 5), 3.0),
              (strip((-23.5, -19.8), (14.7, -20.9), 5), 3.8), ([(-95 + 20 * math.cos(t), 15.5 + 21.5 * math.sin(t)) for t in np.radians(np.arange(110, 236, 12))] + [(-95 + 27 * math.cos(t), 15.5 + 28 * math.sin(t)) for t in np.radians(np.arange(230, 106, -12))], 0.5)]
+    save_weight()
     export("citadella", build, E, N, FRONT, GROUND, replaces=["mseb9219a4-49d6-4de5-82f1-b084bf229c4f", "r20421437", "w345057628", "w828709363", "w1497471344"],
            cut=[list(FORT.buffer(-0.4).exterior.coords)], pads=walls, info={"name": "Citadella", "name_en": "Citadella", "year": "1851-1854, 2026", "architect": "Emmanuel Zitta, Ferenc Kasselik"})

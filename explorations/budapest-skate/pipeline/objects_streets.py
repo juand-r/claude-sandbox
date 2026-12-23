@@ -11,6 +11,7 @@ import pickle
 import re
 import sys
 import time
+from functools import cached_property
 
 import numpy as np
 import shapely
@@ -165,9 +166,16 @@ class Layer:
 
     def setup(self, parts, a, b):
         self.parts, self.a, self.b = parts, a, b
-        self.index = shapely.STRtree(parts)
-        self.edges = shapely.STRtree(shapely.linestrings(np.stack([a, b], 1)))
         return self
+
+    # The search trees need much memory. They are made when they are used for the first time: no step uses all layers.
+    @cached_property
+    def index(self):
+        return shapely.STRtree(self.parts)
+
+    @cached_property
+    def edges(self):
+        return shapely.STRtree(shapely.linestrings(np.stack([self.a, self.b], 1)))
 
     def inside(self, xy):
         xy = np.asarray(xy, float).reshape(-1, 2)
@@ -355,10 +363,13 @@ def build():
 
 
 def load():
-    """(dict of Layer, dict that names the source of roads and houses)"""
-    newest = max(p.stat().st_mtime for p in (C.OSM, GROUND, BUILDINGS) if p.exists())
-    if not CACHE_FILE.exists() or CACHE_FILE.stat().st_mtime < newest:
+    """(dict of Layer, dict that names the source of roads and houses). objects.py decides when the layers are made again: if
+    every step did it by itself, a file that changes during a run would give steps that do not fit each other."""
+    if not CACHE_FILE.exists():
         build()
+    newer = [p.name for p in (C.OSM, GROUND, BUILDINGS) if p.exists() and p.stat().st_mtime > CACHE_FILE.stat().st_mtime]
+    if newer:
+        print(f"NOTE: the street layers are older than {' and '.join(newer)}; objects.py makes them again", flush=True)
     with open(CACHE_FILE, "rb") as f:
         d = pickle.load(f)
     out = {}

@@ -28,7 +28,7 @@ from terrain import CELL, E0, FAR_CELL, FAR_E0, FAR_N, FAR_N0, N0, NX, NY, TERRA
 from terrain_base import GRID, ground_probability
 from terrain_dem import CACHE, resample
 from terrain_lines import CUTS, SMOOTH_ERROR, all_edges, edges_in, wall_zone
-from terrain_masks import EXTRA, burn
+from terrain_masks import burn
 from terrain_solver import Points, plate
 from terrain_water import window
 
@@ -48,7 +48,6 @@ BESIDE_QUAY = 12.0  # m: here the bed gives way, so that the quay is level up to
 # The laser measured 101.7 to 102.0 m on the lower quays from Arpad hid to Rakoczi hid. The strip beside a quay wall is
 # pulled to that height, more softly than to a street.
 QUAY_TOP, QUAY_STRIP, QUAY_WEIGHT = 101.8, 14.0, 0.15
-SPOT_WEIGHT = 20.0
 
 
 def grid_cuts(lines):
@@ -177,9 +176,6 @@ def near_grid():
     aim[wet], pull[wet] = (level - depth)[wet], WATER_WEIGHT
     free = wet & (quay < BESIDE_QUAY)
     aim[free], pull[free] = QUAY_TOP, FREE
-    for s in EXTRA["spots"]:
-        m = burn([shapely.Point(s["e"], s["n"]).buffer(s["radius"])], GRID, wet.shape, touched=True)
-        aim[m], pull[m] = s["z"], SPOT_WEIGHT
     # The correction starts flat. Next to walls and in water it must also take back the bends of the smooth surface.
     loose = np.where(wet, 1, zone).astype(np.float32)
     rhs = pull * (aim - smooth) - STIFF * bent(smooth, *(m * loose for m in masks))

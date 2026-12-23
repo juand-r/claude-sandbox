@@ -11,13 +11,187 @@ from pathlib import Path
 import numpy as np
 import shapely
 import shapely.affinity
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from kit import kit  # noqa: E402
 from kit.kit import _earcut  # noqa: E402
 
 
-# ---- areas from the map: also with several parts ----
+# ---- weight ---------------------------------------------------------------------------------------------------------------------------
+GRAIN = 6.0                                                        # up to this height above z = 0 plain surfaces keep the fine grain of the shader
+LIGHT_STEP = 8 / 255                                               # the baked light is stored in 32 steps
+_kit_pack, _kit_collision, _kit_index = kit.pack, kit.collision, kit.index_array
+
+
+def save_weight(shortest=2.5, always=20.0, tolerance=0.25, rounds=2):
+    """Makes the files of this group smaller; to be called before export(). It changes the kit in this process only:
+    1. Coarser limits for the splitting of faces while the light is baked. With those of the kit (level 0: 1 m, 9 m, 0.09, 5) the reveals of the many small
+       windows and the steps were split again and again: 28 500 triangles of the Citadella became 94 200.
+    2. Level 1 leaves out what is smaller than 0.35 m (one and a half pixels at its nearest distance, 220 m).
+    3. Light in 32 steps, an order of triangles in which gzip finds more repetition, and the delta filter for the corner numbers (_pack, _index)."""
+    kit.REFINE[0] = (shortest, always, tolerance, rounds)
+    kit.REFINE[1] = (10.0, 60.0, 0.3, 1)
+    kit.MIN_SIZE[1] = 0.35
+    kit.pack = _pack
+    kit.index_array = _index
+    kit.collision = lambda k, unit: _in_patches(*_kit_collision(k, unit))
+
+
+def _index(f, n):
+    """Kit.index_array with the delta filter, which the reader of the game (web/src/core/container.js) undoes for every 16-bit array: half the bytes.
+    Small meshes stay a flat list, because pack_landmarks.py reads level 2 (never more than 4000 triangles) as one."""
+    return (f.astype(np.uint16), "delta") if n < 65536 and len(f) > 4000 else _kit_index(f, n)
+
+
+def _patches(f, count):
+    """Number of the connected patch in which each of the `count` corners lies."""
+    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]]])
+    return connected_components(coo_matrix((np.ones(len(e), bool), (e[:, 0], e[:, 1])), (count, count)), directed=False)[1]
+
+
+def _in_patches(u, f, *keys):
+    """The same triangles, one connected patch after the other (sorted by the values `keys` of their first corners, the last one counts most), corners in the
+    order of their first use."""
+    part = _patches(f, len(u))
+    _, first = np.unique(part, return_index=True)
+    head = first[part[f[:, 0]]]
+    f = f[np.lexsort((np.arange(len(f)), head, *(q[head] for q in keys)))]
+    f = f[np.arange(len(f))[:, None], (f.argmin(1)[:, None] + np.arange(3)) % 3]
+    used, first, inv = np.unique(f.reshape(-1), return_index=True, return_inverse=True)
+    rank = np.empty(len(used), int)
+    rank[np.argsort(first)] = np.arange(len(used))
+    out = np.empty((len(used), u.shape[1]), u.dtype)
+    out[rank] = u[used]
+    return out, rank[inv.reshape(-1)].reshape(-1, 3)
+
+
+def _pack(model, palette, unit, light):
+    """Kit.pack with the same result to the eye and about a fifth fewer bytes. In plain materials the place on the surface (uv) only moves the noise of the shader:
+    small ornament that nobody can come near gets one value for the whole piece, so that its corners can be shared; larger faces get steps of 8 cm."""
+    v, n, uv, aux, f, m, s = model
+    c = np.sqrt(np.clip(light[:, 1:] / 4, 0, 1))
+    light = np.column_stack([np.round(light[:, 0] / LIGHT_STEP) * LIGHT_STEP, 4 * (np.round(c / LIGHT_STEP) * LIGHT_STEP) ** 2])
+    part = _patches(f, len(v))
+    count = part.max() + 1
+    lo, hi = np.full((count, 3), 1e9), np.full((count, 3), -1e9)
+    np.minimum.at(lo, part, v)
+    np.maximum.at(hi, part, v)
+    mat = np.zeros(len(v), int)
+    mat[f.reshape(-1)] = np.repeat(m, 3)
+    plain = np.array([q["kind"] == 0 and q["pattern"] == 0 for q in palette])[mat]
+    small = (((hi - lo).max(1) < 3) & (lo[:, 2] > GRAIN))[part]
+    mid = ((lo + hi) / 2)[part]
+    uv = np.where((plain & small)[:, None], np.round(np.column_stack([mid[:, 0] + mid[:, 1], mid[:, 2]])), np.where(plain[:, None], np.round(uv / 0.08) * 0.08, uv))
+    u, f = _kit_pack((v, n, uv, aux, f, m, s), palette, unit, light)
+    return _in_patches(u, f, u[:, 1], u[:, 0], u[:, 2], u[:, 3], u[:, 6] & 255)
+
+
+def arched(x, z, w, h, fill="window", n=6):
+    """The round-headed opening of the kit with fewer corners: every corner costs ten triangles (wall, reveal, pane, frame)."""
+    return kit.arched(x, z, w, h, fill, n)
+
+
+def segmental(x, z, w, h, rise=None, fill="window", n=3):
+    """The opening with a flat curved head of the kit with fewer corners."""
+    return kit.segmental(x, z, w, h, rise, fill, n)
+
+
+def wall(k, w, h, openings=(), depth=0.25, x=0, z=0, outline=None, glass="glass", door="door", uv_offset=0, far=False, **near):
+    """Kit.wall for the nearest level. Farther away, or with far=True for courtyards that nobody can enter, the panes lie on a closed wall instead of in it:
+    two to five triangles for a window instead of thirty, and from 200 m nobody sees how deep a window lies. Passages (fill "open") stay open at level 1."""
+    if k.lod == 0 and not far:
+        return k.wall(w, h, openings, depth, x, z, outline, glass, door=door, uv_offset=uv_offset, **near)
+    poly = outline if outline is not None else shapely.box(x, z, x + w, z + h)
+    passages = [(p.simplify(0.16), fill) for p, fill in openings if fill == "open" and k.lod < 2]
+    if passages:
+        k.wall(w, h, passages, depth, x, z, poly, uv_offset=uv_offset, back=near.get("back"), reveal=near.get("reveal"))
+    else:
+        for part in pieces(poly):
+            v, f = _earcut(part)
+            k.mesh(np.column_stack([v[:, 0], np.zeros(len(v)), v[:, 1]]), f, uv=v + [uv_offset, 0])
+    for p, fill in openings:
+        x0, z0, x1, z1 = p.bounds
+        if fill == "blind" or passages and fill == "open" or k.lod == 2 and x1 - x0 <= 1.0:
+            continue
+        with k.use(door if fill == "door" else glass):
+            for part in pieces(p.simplify(0.16) if k.lod < 2 else p.envelope):
+                v, f = _earcut(part)
+                k.mesh(np.column_stack([v[:, 0], np.full(len(v), -0.06), v[:, 1]]), f, uv=v - [x0, z0], aux=k.rng.random())
+
+
+HIGH = 11.5
+
+
+def frame(k, opening, w=0.18, d=0.08, sill=True):
+    """Raised frame around an opening like Kit.surround, without the narrow faces on its inner side, where the reveal of the window begins.
+    More than HIGH metres above z = 0, where nobody comes near, only the front is drawn."""
+    p = opening[0] if isinstance(opening, tuple) else opening
+    x0, z0, x1, z1 = p.bounds
+    if k.small(w, d, z1 - z0):
+        return
+    outer = p.buffer(w, join_style="mitre").intersection(shapely.box(x0 - 2 * w, z0, x1 + 2 * w, z1 + 2 * w))
+    for q in pieces(outer.difference(p)):
+        v, f = _earcut(q)
+        k.mesh(np.column_stack([v[:, 0], np.full(len(v), -d), v[:, 1]]), f, uv=v)
+    if k.lod:                                                         # from afar the front is enough
+        return
+    if z0 < HIGH:
+        c = np.asarray(shapely.geometry.polygon.orient(outer).exterior.coords)
+        for a, b in zip(c[:-1], c[1:]):
+            if a[1] > z0 + 1e-6 or b[1] > z0 + 1e-6:                 # not along the foot
+                k.face([(a[0], 0, a[1]), (b[0], 0, b[1]), (b[0], -d, b[1]), (a[0], -d, a[1])])
+    if sill:
+        ledge(k, x1 - x0 + 2 * w + 0.16, d * 1.8, w * 0.8, (x0 + x1) / 2, z0 - w * 0.8)
+
+
+def ledge(k, w, d, h, x, z):
+    """Slab on a wall that looks towards -y: front, top, underside (a box would also have ends and a hidden back)."""
+    a, b = x - w / 2, x + w / 2
+    k.face([(a, -d, z), (b, -d, z), (b, -d, z + h), (a, -d, z + h)]); k.face([(a, -d, z + h), (b, -d, z + h), (b, 0, z + h), (a, 0, z + h)]); k.face([(a, 0, z), (b, 0, z), (b, -d, z), (a, -d, z)])
+
+
+def balustrade(k, path, h=1.0, z=0.0, step=0.42, post=4.0, w=0.28):
+    """Stone railing along a level path like Kit.balustrade, with balusters of 20 instead of 36 triangles."""
+    if k.lod:
+        return k.balustrade(path, h, z, step, post, w)
+    for a, b in zip(path[:-1], path[1:]):
+        with k.along(a, b, z) as L:
+            k.box(L, w, h * 0.16, L / 2); k.box(L, w, h * 0.14, L / 2, 0, h * 0.86, bottom=True)
+            m = max(1, round(L / post))
+            for i in range(m + 1):
+                k.box(w * 1.2, w * 1.2, h * 1.04, L * i / m)
+            n, r = max(1, int(L / step)), min(step * 0.3, 0.11)
+            with k.nocollide():                                       # base and handrail stop the skater
+                for i in range(n):
+                    k.lathe([(r * 0.65, h * 0.16), (r, h * 0.38), (r * 0.55, h * 0.86)], 5, L * (i + 0.5) / n, 0, 0, crease=80)
+
+
+def round_wall(k, radius, x, y, start, cuts, z0, z1, holes=(), **how):
+    """Wall around a cylinder, made of flat strips between the places `cuts` (metres along the wall, counter-clockwise, first and last = its ends).
+    Every opening must lie in one strip. The same as bent() with a wall in it, but the triangles between far windows are not cut at every fold:
+    the bastion of the Citadella needs 1 500 instead of 11 000. The normals follow the round wall."""
+    place = lambda s: (x + radius * math.cos(math.radians(start) + s / radius), y + radius * math.sin(math.radians(start) + s / radius))
+    centre = (k.M @ [x, y, 0, 1])[:2]
+    done = 0
+    for a, b in zip(cuts[:-1], cuts[1:]):
+        first = len(k.v)
+        with k.along(place(a), place(b)) as L:
+            mine = [(shapely.affinity.translate(p, L / 2 - (a + b) / 2, 0), fill) for p, fill in holes if a < p.centroid.x < b]
+            wall(k, L, z1 - z0, mine, z=z0, uv_offset=a, **how)
+            out = -k.M[:2, 1]                                         # the strip looks this way
+        done += len(mine)
+        for i in range(first, len(k.v)):
+            d = k.v[i][:, :2] - centre
+            r = np.linalg.norm(d, axis=1)
+            front = (r > radius * math.cos((b - a) / 2 / radius) - 0.01) & (r < radius + 0.01) & (k.n[i][:, :2] @ out > 0.99)
+            k.n[i][front] = np.column_stack([d / r[:, None], np.zeros(len(d))])[front]
+    assert done == len(holes), f"round_wall: {len(holes) - done} openings lie on a fold"
+
+
+# ---- areas from the map: also with several parts --------------------------------------------------------------------------------------
 def pieces(g):
     """The polygons of a shapely geometry (the kit takes only single polygons)."""
     return [p for p in shapely.get_parts(g) if p.geom_type == "Polygon" and p.area > 1e-3]
@@ -89,7 +263,8 @@ def loft(k, rings, x=0.0, y=0.0):
 def bent(k, radius, x=0.0, y=0.0, start=0.0, step=0.7, cuts=None):
     """What is drawn in here as a flat wall (x along the wall, -y outside, z up) is wrapped around a cylinder that stands at (x, y).
     start: direction in degrees (0 = +x, 90 = +y) in which the point x = 0 of the wall lies; x grows counter-clockwise.
-    The wall is folded every `step` metres, or at the places `cuts` (then the pieces between, windows for example, stay flat and whole)."""
+    The wall is folded every `step` metres, or at the places `cuts` (then the pieces between, windows for example, stay flat and whole).
+    Give long mouldings a point at every fold: a face that crosses n folds falls into about n * n / 2 slivers. For walls with windows see round_wall()."""
     first, frame = len(k.v), k.M
     k.M = np.eye(4)
     yield
@@ -176,7 +351,7 @@ def sign(k, text, height, depth=0.08, x=0.0, z=0.0, y=0.0, squeeze=1.0):
     """Raised letters on a wall that looks towards -y, `squeeze` times as wide as normal. Far away a row of plain blocks."""
     if k.lod == 2 or k.small(height, height * 0.6):
         return
-    g = shapely.affinity.scale(letters(text, height, 0.02 if k.lod == 0 else 0.08), squeeze, 1, origin=(0, 0))
+    g = shapely.affinity.scale(letters(text, height, 0.035 if k.lod == 0 else 0.08), squeeze, 1, origin=(0, 0))
     with k.at(x, y - depth, z), k.nocollide():
         for p in shapely.get_parts(g):
             x0, z0, x1, z1 = p.bounds
@@ -215,9 +390,18 @@ def rail(k, path, h=1.0, lattice="lattice", solid=None, top=(0.06, 0.05), post=0
                     k.box(0.05, 0.05, h, *q, top=False)
 
 
-def balcony(k, x, z, w=2.2, d=0.85, h=0.95, stone="trim", iron="lattice", solid="iron", bowl=0.8, n=6):
+def balcony(k, x, z, w=2.2, d=0.85, h=0.95, stone="trim", iron="lattice", bowl=0.8, n=4):
     """Rounded balcony on a wall that looks towards -y: slab with a bowl under it and a bulging iron railing."""
     if k.lod == 2:
+        return
+    if k.lod == 1:                                                    # slab with a sloping front, three panels of railing
+        a, b = x - w / 2, x + w / 2
+        with k.use(stone):
+            k.face([(a, -d, z + 0.12), (b, -d, z + 0.12), (b, 0, z + 0.12), (a, 0, z + 0.12)]); k.face([(a, 0, z - bowl), (b, 0, z - bowl), (b, -d, z + 0.12), (a, -d, z + 0.12)])
+        with k.use(iron):
+            for p, q in (((a, 0), (a, -d)), ((a, -d), (b, -d)), ((b, -d), (b, 0))):
+                L = math.hypot(q[0] - p[0], q[1] - p[1])
+                k.face([(*p, z + 0.12), (*q, z + 0.12), (*q, z + 0.12 + h), (*p, z + 0.12 + h)], [[0, 0], [L, 0], [L, h], [0, h]])
         return
     n = max(4, k.seg(n))
     a = np.linspace(0, math.pi, n + 1)
@@ -225,10 +409,10 @@ def balcony(k, x, z, w=2.2, d=0.85, h=0.95, stone="trim", iron="lattice", solid=
     with k.use(stone):
         top = Polygon(e[::-1])
         k.flat(top, z + 0.12)
-        lines = [(1.0, 0.12), (1.0, 0.0), (0.82, -bowl * 0.45), (0.12, -bowl)]
+        lines = [(1.0, 0.12), (0.8, -bowl * 0.4), (0.1, -bowl)]
         g = np.stack([np.column_stack([x + (e[::-1, 0] - x) * s, e[::-1, 1] * s, np.full(n + 1, z + u)]) for s, u in lines[::-1]])
         grid_mesh(k, g)
-    rail(k, np.column_stack([e[::-1] * [1, 0.97], np.full(n + 1, z + 0.12)]), h, iron, solid if k.lod == 0 else None, top=(0.05, 0.05))
+    rail(k, np.column_stack([e[::-1] * [1, 0.97], np.full(n + 1, z + 0.12)]), h, iron)
 
 
 def parapet_bay(k, pts, z0, z1, thick=0.18, cap=0.08):

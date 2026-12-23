@@ -1,4 +1,4 @@
-"""Liberty Bridge (Szabadsag hid), 1894-1896, Janos Feketehazy and Virgil Nagy, rebuilt 1946.            run: python landmarks/liberty_bridge.py [preview]
+"""Liberty Bridge (Szabadsag hid), 1894-1896, Janos Feketehazy and Virgil Nagy, rebuilt 1946.            run: python landmarks/liberty_bridge.py
 
 Frame: x along the bridge to Pest, y across it (north is +y), z = 0 at the water, 96.5 m above the sea.
 
@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export, rect  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, coarse_light, FOOTWAY, WATER, Road, bar, bars, battered, bulbs, crook, crossbeams, drape, laced, land, lantern4, loft, nose, rings, scaled, sheets, strips, veil, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, calm, coarse_light, beside, FOOTWAY, WATER, Road, bar, bars, battered, crook, crossbeams, drape, halved, laced, land, lantern4, grille, loft, nose, rings, sheets, scaled, strips, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 1109.12, -1352.91, 142.7
 site = Site(E, N, FRONT)
@@ -77,6 +77,7 @@ def materials(k):
     k.material("plates", "#668a6b", pattern="planks", size=(1.33, 4.0), line=0.03, color2="#3c5a43", vary=0.08, rough=0.5)
     k.material("riveted", "#5a7d60", pattern="panes", size=(0.24, 0.2), line=0.0, vary=0.09, rough=0.55)
     k.material("laces", "#5a7d60", pattern="lattice", size=(1, 1), line=0.2, rough=0.55)
+    k.material("cross", "#5a7d60", pattern="lattice", size=(1, 1), line=0.07, rough=0.55)
     k.material("web", "#5a7d60", pattern="lattice", size=(1, 1), line=0.17, rough=0.55)
     k.material("shade", "#24382a", pattern="none", vary=0.1, rough=0.8)
     k.material("under", "#33483a", pattern="planks", size=(1.3, 1.4), line=0.05, color2="#1b2a20", vary=0.12, rough=0.8)
@@ -98,8 +99,7 @@ def materials(k):
 
 def girders(k):
     left, main, right = nodes()
-    step = (4.0, 4.0, 8.0)[k.lod]
-    x = np.unique(np.concatenate([left, main, right, np.arange(ENDS[0], ENDS[1], step)])) if k.lod < 2 else np.unique(np.concatenate([left[::2], main[::2], right[::2]]))
+    x = np.unique(np.concatenate([left, main, right, np.arange(ENDS[0], ENDS[1], 5.0)])) if k.lod == 0 else np.unique(np.concatenate([q[::k.lod] for q in (left, main, right)]))
     zt, zl = top_z(x), low_z(x)
     A, B = [], []                                                   # members: uprights, then slanting ones from the top (tower side) to the foot of the next upright
     for q, lean in ((left, -1), (main[:MAIN_PANELS // 2 + 1], 1), (main[MAIN_PANELS // 2:], -1), (right, 1)):
@@ -128,13 +128,13 @@ def girders(k):
                     t = float(top_z(q)) - CHORD_H
                     if t - float(road.z(q)) < 1.6:
                         continue
-                    for d in (-0.4, 0.4):
-                        k.box(1.05, 0.03, 0.62, q, y + d, t - 0.55, bottom=True)
+                    bars(k, [[q - 0.52, y, t - 0.24]], [[q + 0.52, y, t - 0.24]], 0.82, 0.62, sides=(0, 1, 3))
 
 
 def deck(k, laid):
     left, main, right = nodes()
     x = road.x[(road.x >= ENDS[0]) & (road.x <= ENDS[1])]
+    x = x if k.lod == 0 else halved(x)
     z = road.z(x)
     P = np.concatenate([left, main[1:], right[1:]])
     if k.lod == 2:
@@ -142,9 +142,9 @@ def deck(k, laid):
             bar(k, x, 0, z - 0.85, 2 * EDGE_Y, 0.85 - BELOW, mats=["under", "steel", "under", "steel"])
         return
     with k.use("under"):
-        bar(k, x, 0, z - 0.4, 2 * TRUSS_Y + 0.8, 0.4 - BELOW, caps=False)
+        bar(k, x, 0, z - 0.4, 2 * TRUSS_Y + 0.8, 0.4 - BELOW, mats=["under", "under", "asphalt", "under"], caps=False)
         for s in (-1, 1):
-            bar(k, x, s * 8.55, z - 0.1, 2.9, 0.16, caps=False)
+            bar(k, x, s * 8.55, z - 0.1, 2.9, 0.16, mats=["under", "under", "asphalt", "under"], caps=False)
     fine = np.sort(np.concatenate([P, (P[:-1] + P[1:]) / 2]))
     crossbeams(k, P, road.z(P) - 0.38, TRUSS_Y, 0.4, 1.0, "under")
     if k.lod == 0:
@@ -169,7 +169,7 @@ def deck(k, laid):
             if k.lod == 0:
                 for a, b in zip(q[1::2], zq[1::2]):                  # cast scroll that hangs over the edge
                     with k.nocollide():
-                        k.lathe([(0.0, -0.62), (0.1, -0.48), (0.05, -0.36), (0.13, 0.0), (0.05, 0.3), (0.0, 0.56)], 4, a, s * 10.0, b, crease=70)
+                        k.lathe([(0.0, -0.62), (0.07, -0.4), (0.13, 0.0), (0.0, 0.56)], 4, a, s * 10.0, b, crease=70)
     fill = shapely.box(ENDS[0], -9.95, ENDS[1], 9.95).difference(laid)
     with k.use("asphalt"):
         drape(k, fill, road, FOOTWAY - 0.004)
@@ -181,6 +181,7 @@ def railing(k):
     n = round((ENDS[1] - ENDS[0]) / step)
     P = np.linspace(ENDS[0], ENDS[1], n + 1)
     x = road.x[(road.x >= ENDS[0]) & (road.x <= ENDS[1])]
+    x = x if k.lod == 0 else halved(x)
     for s in (-1, 1):
         y = s * RAIL_Y
         with k.use("steel"):
@@ -196,12 +197,10 @@ def railing(k):
             bars(k, L, L + [0, 0, H - 0.05], 0.09)
             half = L[:-1] * 0.75 + L[1:] * 0.25                      # first half of each panel: ring with a cross; second half: five bars
             C = half + [0, 0, 0.47]
-            rings(k, C, 0.31, 0.38, 7); rings(k, C, 0.0, 0.1, 4)
-            for a, b in ((-0.42, 0.42), (0.42, -0.42)):
-                bars(k, C + [a, 0, -0.4], C + [b, 0, 0.4], 0.004, 0.05, sides=(1, 3))
-            for t in (0.5, 0.6, 0.7, 0.8, 0.9):
-                q = L[:-1] * (1 - t) + L[1:] * t
-                bars(k, q, q + [0, 0, H - 0.05], 0.004, 0.04, sides=(1, 3))
+            rings(k, C, 0.31, 0.38, 6, thick=0.01); rings(k, C, 0.0, 0.1, 5, thick=0.02)
+            a, b = np.array([0.42, 0, -0.4]), np.array([0.42, 0, 0.4])
+            sheets(k, C - b, C + a, C + b, C - a, 0.84, "cross")
+            grille(k, L[:-1] * 0.55 + L[1:] * 0.45, L[:-1] * 0.05 + L[1:] * 0.95, "laces", 0.24, H - 0.05)
 
 
 # ---- the gates --------------------------------------------------------------------------------------------------------------------------------------
@@ -479,12 +478,13 @@ def build(k):
                     k.eagle(2.7, x0, s * TRUSS_Y, z0 + 29.1, yaw=90 * out, tris=700 if k.lod == 0 else 140)
         with k.at(x0, 0, z0, yaw=90):
             portal(k)
-        for s in (-1, 1):                                            # light on masts, gate and girders
-            k.flood(x0 + 2.5, s * 5.0, z0 + 0.7, 30); k.flood(x0 - 2.5, s * 5.0, z0 + 0.7, 30)
-            k.flood(x0, s * 8.6, z0 + 18.4, 16); k.flood(x0, s * (13.0), 5.5, 26, aim=(0, -s))
-            for d in (-24, -12, 12, 24):
-                k.flood(x0 + d, s * 8.0, float(top_z(x0 + d)) - 2.2, 12)
-        k.flood(x0, 0, z0 + 8, 20)
+        for s in (-1, 1):                                            # light on masts, gate, piers and girders (photos 12, 13: the whole girder shines)
+            k.flood(x0 + 2.5, s * 5.0, z0 + 0.7, 45); k.flood(x0 - 2.5, s * 5.0, z0 + 0.7, 45)
+            k.flood(x0, s * 9.4, z0 + 17.5, 45); k.flood(x0, s * 14.0, 5.0, 55, aim=(0, -s))
+            for x in (*(x0 - out * np.array([15.0, 32.0, 50.0, 70.0])), *(x0 + out * np.array([15.0, 32.0, 50.0]))):
+                z = float(road.z(x))
+                k.flood(x, s * 13.0, z + 1.5, 85); k.flood(x, s * 4.6, z + 0.6, 24)
+        k.flood(x0, 0, z0 + 8, 40)
     # lamps on the girders
     for x, kind in ((MID, 4), (MID - 39.5, 1), (MID + 39.5, 1), (PIERS[0] - 47.6, 1), (PIERS[1] + 47.6, 1), (ENDS[0] + 1.2, 4), (ENDS[1] - 1.2, 4)):
         for s in (-1, 1):
@@ -501,9 +501,10 @@ def build(k):
     ends(k, laid)
     toll_house(k, 168.4, 14.95, 5.3, 5.0)
     toll_house(k, 169.2, -14.85, 5.3, 5.0)
+    calm(k)
 
 
 if __name__ == "__main__":
     coarse_light()
-    export("liberty_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), replaces=["w197315955", "w197315956", "w418480134", "r11327021"], deck=[road.deck()],
+    export("liberty_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), replaces=["w197315955", "w197315956", "w418480134", "r11327021"], deck=[road.deck(), *[beside(road.deck(), [(-168, y), (168, y)]) for y in (-8.1, 7.9)]],        # the map shows the footways as decks of their own
            info={"name": "Liberty Bridge", "local": "Szabadság híd", "year": 1896, "by": "János Feketeházy, Virgil Nagy"})

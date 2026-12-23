@@ -14,12 +14,20 @@ python objects_check.py    # counts and comparisons
 python objects_check.py pictures oktogon var villa      # top views in BUILD/preview/obj_<name>.png
 ```
 
-A full run needs about 16 minutes of computing time on one core. Results of the steps are kept in BUILD/objects_cache.
-The step looks at the dates of the OpenStreetMap file, of ground.pkl and of buildings.pkl. When one of them is newer, it works
-again with the new roads and houses.
+A full run needs about @CPU@ minutes of computing time. Steps that do not need each other run side by side, up to three at once.
+A further step only starts when 4.5 GB of memory are free. The largest step takes @PEAK@ GB. The results of the steps are kept in
+BUILD/objects_cache, and what they print is kept in BUILD/objects_cache/log.
 
-Run it again when ground.pkl changes. Without that file the edges of the roads are computed from the tags of OpenStreetMap.
-With it, the kerbs, the painted parking bays and the car parks of the ground step are used.
+`python objects.py` looks at the dates of the files. A step runs again when its script, the OpenStreetMap file, ground.pkl,
+buildings.pkl or the result of a step that it reads is newer than its own result. After a small repair of the ground or of a
+house this is often not worth the time. Then `python objects.py join` is enough: it writes the file again from the finished
+parts and leaves out trees that stand in new houses.
+
+Roads, kerbs, car parks and painted parking bays come from ground.pkl. Without that file the edges of the roads are computed from
+the tags of OpenStreetMap. This works, but then many signs and traffic lights stand on the roads that the game draws.
+
+No number in the file depends on the heights of the ground. All heights are above the foot of the thing. The only exception is
+`height` in `place_name`: it is the height above the sea that OpenStreetMap gives for a hill, 0 when it gives none.
 
 ## Sources
 

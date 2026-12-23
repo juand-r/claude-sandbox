@@ -14,6 +14,7 @@ from transit_base import MODE_COG, MODE_HEV, MODE_TRAM, RAIL_MODES, arc_length, 
 SAME_TRACK = {True: 1.2, False: 3.0}  # metres sideways between arrival and departure: rails, streets
 RAIL_REACH = 450.0       # metres searched for switches
 ROAD_REACH = 1300.0      # metres; longer ways round the block are not driven in the picture
+AGAINST = 50.0           # cost of a metre against a one-way street or round a roundabout the wrong way: only if there is no other way
 MIN_BUS_RADIUS = 2.8     # metres; the tightest turning loop
 TIGHT_SMOOTH = 3.0, 2    # length of smoothing and number of attempts for such loops, see round_corners
 MAX_QUEUE = 64.0         # metres in which buses wait behind each other
@@ -22,7 +23,7 @@ NARROW, NARROW_COST = 1.0, 100.0  # so near to the switch only if there is no ot
 SIDE_BY_SIDE = 2.4       # metres between the centre lines of two vehicles that can pass each other
 MAX_WAYS = 4
 DETOUR = 110.0           # metres that another turning track may cost more than the best one
-OTHER_TRACK = (2.4, 15.0)  # metres sideways to another track of the same terminus
+OTHER_TRACK = (2.4, 20.0)  # metres sideways to another track of the same terminus; 17 m at Lehel tér
 THROUGH = 80.0           # metres; a line that passes further than this from its own ends needs the track for itself
 
 
@@ -209,26 +210,32 @@ class RailTurns:
             out.append((round(float(sideways), 1), int(e), forward, q if forward else s[-1] - q))
         return sorted(out)
 
-    def other_tracks(self, a, qa, before, b, after, busy):
+    def other_tracks(self, a, qa, before, b, after, busy, on_b=True):
         """Other tracks on which a vehicle that arrives on path a can turn back onto path b.
+
+        on_b: False if path b does not begin where path a ends. Then the track of path a itself is a choice as well: the
+        vehicle stays there and crosses over to b when it leaves.
 
         before: distance on a that must not change (the stop before); after: the same on b (the stop after).
         busy(edge) tells whether other lines run through on that edge.
         Returns [(tail, head)]. tail = (x, edges, q): after edge x of a, run over these edges and stop q metres along the last.
         head = (edges, y, rear): begin on these edges with the rear at this distance and go on with edge y of b.
+        tail is None if the vehicle stays on the track of a.
         """
         p = point_at(a["xy"], a["s"], [qa, max(qa - 5.0, 0)])
         heading = (p[0] - p[1]) / max(np.hypot(*(p[0] - p[1])), 1e-9)
         ends_a = np.cumsum([self.size(e) for e, _ in a["edges"]])
         starts_b = np.concatenate(([0.0], np.cumsum([self.size(e) for e, _ in b["edges"]])))
         out = []
-        for _, e, forward, q in self._near(p[0], heading):
+        choices = [(e, f, q, False) for _, e, f, q in self._near(p[0], heading) if not busy(e) and (e, f) not in a["edges"]]
+        if not on_b:
+            i, q = self.locate(a, qa)
+            choices.insert(0, (*a["edges"][i], q, True))
+        for e, forward, q, stays in choices:
             goal, back = (e, forward), (e, not forward)
-            if busy(e) or goal in a["edges"]:
-                continue
             tail = head = None
             for x in reversed(range(len(a["edges"]))):
-                if ends_a[x] < before + 5.0:
+                if stays or ends_a[x] < before + 5.0:
                     break
                 hit = self.m._routes(a["edges"][x], RAIL_REACH).get(goal) if ends_a[x] <= qa else None
                 if hit:
@@ -241,7 +248,7 @@ class RailTurns:
                 if k in onward:
                     head = [back, *onward[k][2]], y, float(self.size(e) - q)
                     break
-            if tail and head:
+            if (tail or stays) and head:
                 out.append((tail, head))
         return out
 
@@ -255,7 +262,7 @@ class RoadTurns:
 
     def __init__(self):
         self.net = load_pickle("road_net")
-        self.m = transit_paths.road_matcher(self.net)
+        self.m = transit_paths.road_matcher(self.net, AGAINST)
 
     def _locate(self, edges, p):
         best = None

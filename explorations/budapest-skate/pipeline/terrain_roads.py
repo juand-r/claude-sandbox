@@ -28,7 +28,7 @@ from scipy.spatial import cKDTree
 
 from common import core
 from ground_decks import CLEARANCE, DECK_DEPTH, DECKS
-from terrain import CELL, bilinear
+from terrain import CELL, E0, N0, NX, NY, bilinear
 from terrain_base import ERROR_BY_DISTANCE, Prior, hilliness
 from terrain_dem import CACHE
 from terrain_lines import CUTS, all_edges, blur_at
@@ -36,7 +36,7 @@ from terrain_masks import EXTRA, is_bridge, osm, width
 
 OUT = CACHE / "roads_z.pkl"
 SPACING = 10.0  # m, largest distance between two height points
-MARGIN = 500.0  # m around the core
+MARGIN = 500.0  # m around the core, and around the bridges outside it
 # Usual radius of a vertical curve in the hills in metres: larger is smoother. In the plain streets are smoother by the
 # factor PLAIN. Single sharper bends (ramps, the edge of a terrace) are allowed, see solve().
 PLAIN = 5.0
@@ -48,21 +48,28 @@ RADIUS = {"motorway": 1500, "trunk": 1000, "primary": 900, "secondary": 700, "te
 STEP_RISE = 0.155  # m, usual height of one outdoor step
 BASE_ERROR = 0.35  # m, trust in the smooth surface at a laser point ...
 SAME_ERROR = 3.0  # ... and farther away its expected error, times this, because the error of neighbours is the same
+WORST_ERROR = 7.0  # m: but not more, or short ways between walls fly off where no laser point holds them
 LASER_ERROR = 0.2
 ON_WAY = 4.0  # m, laser points this close to the middle of a way count as lying on it
 BESIDE = 13.0  # m, parallel ways this close are one street ...
 LEVEL_ERROR = 0.12  # ... and their heights differ by about this much (m)
+INSIDE = (E0 + 50, N0 + 50, E0 + CELL * (NX - 1) - 50, N0 + CELL * (NY - 1) - 50)  # the network stays within the grid
 RAILWAY = ("rail", "light_rail", "tram", "narrow_gauge", "disused")
-# How steeply a bridge itself may climb to its highest point, on top of the slope between its ends.
-CREST = {"rail": 0.01, "light_rail": 0.015, "tram": 0.03, "street": 0.04}
-CREST_OTHER = 0.07
+# How steeply a bridge itself may climb to its highest point, on top of the slope between its ends. Many footbridges climb
+# by stairs, which stand on the same street that the bridge crosses.
+CREST = {"rail": 0.01, "light_rail": 0.015, "tram": 0.03, "street": 0.04, "steps": 0.65}
+CREST_OTHER = 0.08
+CHORD = 1.5  # the two ends of a bridge may differ by this times the height that it can climb
 # Slopes that the ways near a bridge may reach to make room. Where a way is steeper already, it may stay so.
 RAMP = {"rail": 0.015, "light_rail": 0.03, "disused": 0.015, "narrow_gauge": 0.03, "tram": 0.05, "motorway": 0.05,
         "trunk": 0.06, "primary": 0.06, "secondary": 0.06, "tertiary": 0.07}
 RAMP_OTHER = 0.10
 ROOM_REACH = 450.0  # m around a bridge that lacks room: the ways that may move
 ROOM_ERROR, RAMP_ERROR = 0.05, 0.003  # how exactly the clearance (m) and the slopes are kept
-ROOM_ROUNDS = 7
+CLEAR_WIDTH = 3.0  # m to each side of the crossing: here the bridge must have its full height
+FARTHEST, FARTHEST_ERROR = 10.0, 0.02  # m: no way moves more than this, even if the bridge then stays too low
+ROOM_ROUNDS = 14
+DAMP = 0.6  # share of each round's change that is taken over, so that a demand that was just met is not forgotten at once
 KNOWN_ERROR = 0.1  # m, of the streets whose height is set by hand in terrain_extra.json
 ROUNDS = 4  # for the whole network
 
@@ -81,6 +88,8 @@ def on_ground(t):
         return False
     if t.get("highway") == "corridor" or t.get("conveying"):
         return False
+    if "railway" in t:
+        return True  # a track on a higher layer that is no bridge lies on an embankment
     levels = [x for x in t.get("level", "0").replace(",", ";").split(";") if x.strip()]
     if "0" not in [x.strip() for x in levels]:
         return False
@@ -228,10 +237,13 @@ def tie_rows(net, blur):
 
 
 def step_rows(net, base):
-    """Rise of the flights of steps whose treads are counted: (first, last, rise, error)."""
-    rows = []
+    """Rise of the flights of steps whose treads are counted: (first, last, rise, error).
+
+    A flight with a loose end leads to a metro station or into a house. Its rise says nothing about the ground.
+    """
+    rows, ways_at = [], np.bincount(np.concatenate([np.unique(ids) for ids, _, _ in net.ways]))
     for ids, t, _ in net.ways:
-        if kind_of(t) != "steps" or not t.get("step_count", "").isdigit():
+        if kind_of(t) != "steps" or not t.get("step_count", "").isdigit() or ways_at[ids[[0, -1]]].min() < 2:
             continue
         rise = int(t["step_count"]) * STEP_RISE
         fall = base[ids[-1]] - base[ids[0]]
@@ -288,14 +300,15 @@ class AtLeast(Wish):
         return np.where(self.M @ z < self.target, 1 / self.err ** 2, 0.0)
 
 
-def fulfil(wishes, z, rounds):
+def fulfil(wishes, z, rounds, damp=1.0):
     """Heights that serve all wishes best. The weights depend on the heights, so it takes a few rounds."""
-    for _ in range(rounds):
+    for k in range(rounds):
         H, b = 0, 0
         for wish in wishes:
             P = wish.M.T @ sparse.diags(wish.weight(z))
             H, b = H + P @ wish.M, b + P @ wish.target
-        z = solve_sparse(H, b)
+        new = solve_sparse(H, b)
+        z = new if k == rounds - 1 else z + damp * (new - z)
     return z
 
 
@@ -306,7 +319,7 @@ def wishes_of(net, base, err, slope, plain, obs, blur):
     blur: the part of the error that comes from walls nearby.
     """
     n = len(net.xy)
-    berr = np.sqrt(BASE_ERROR ** 2 + (4.0 * bilinear(slope, net.xy[:, 0], net.xy[:, 1])) ** 2 + (SAME_ERROR * err) ** 2)
+    berr = np.sqrt(BASE_ERROR ** 2 + (4.0 * bilinear(slope, net.xy[:, 0], net.xy[:, 1])) ** 2 + np.minimum(SAME_ERROR * err, WORST_ERROR) ** 2)
     u, v, w, a, b, k = [np.concatenate(x) for x in zip(curvature_rows(net), through_rows(net))]
     k = k * (1 + (PLAIN - 1) * plain[v])
     row = np.arange(len(u))
@@ -330,8 +343,9 @@ def wishes_of(net, base, err, slope, plain, obs, blur):
 def spans(ways):
     """Every place where a bridge crosses something, with the two places where the bridge reaches the ground on either side.
 
-    A bridge can consist of many ways, so its lines are followed as a graph. Yields (kind of the crossing way, kind of the way
-    below, place, ground on one side, distance, ground on the other side, distance).
+    A bridge can consist of many ways, so its lines are followed as a graph. Yields (kind of the way below, place, and for each
+    side: place on the ground, distance to it, height that the bridge can climb on this distance; then the same height for both
+    sides together, up to the middle of the crossing).
     """
     lines = [np.asarray(w["line"]) for w in ways]
     corner, index = np.unique(np.round(np.vstack(lines), 1), axis=0, return_inverse=True)
@@ -339,27 +353,35 @@ def spans(ways):
     a = np.concatenate([index[i:j - 1] for i, j in zip(start[:-1], start[1:])])
     b = np.concatenate([index[i + 1:j] for i, j in zip(start[:-1], start[1:])])
     length = np.maximum(np.hypot(*(corner[a] - corner[b]).T), 0.01)
+    crest = np.concatenate([np.full(len(l) - 1, CREST.get(w["kind"], CREST_OTHER)) for w, l in zip(ways, lines)])
     ground = np.unique([index[k] for w, i, j in zip(ways, start[:-1], start[1:]) for on, k in zip(w["on_ground"], (i, j - 1)) if on])
     if len(ground) < 2:
         return
     for w, line, i in zip(ways, lines, start):
         s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
+        own = CREST.get(w["kind"], CREST_OTHER)
         for at, below in w["below"]:
             if below == "water":
                 continue
             k = min(np.searchsorted(s, at, side="right") - 1, len(line) - 2)
             one, two = index[i + k], index[i + k + 1]
             here = ((a == one) & (b == two)) | ((a == two) & (b == one))
-            graph = sparse.coo_matrix((length[~here], (a[~here], b[~here])), (len(corner),) * 2).tocsr()
-            d = dijkstra(graph, directed=False, indices=[one, two])[:, ground]
+            d, climb = [dijkstra(sparse.coo_matrix((v[~here], (a[~here], b[~here])), (len(corner),) * 2).tocsr(),
+                                 directed=False, indices=[one, two])[:, ground] for v in (length, length * crest)]
             g1, g2 = d.argmin(1)
             if np.isfinite(d[0, g1]) and np.isfinite(d[1, g2]) and g1 != g2:
-                place = line[k] + (line[k + 1] - line[k]) * (at - s[k]) / max(s[k + 1] - s[k], 0.01)
-                yield w["kind"], below, place, corner[ground[g1]], d[0, g1] + at - s[k], corner[ground[g2]], d[1, g2] + s[k + 1] - at
+                before, after = at - s[k], s[k + 1] - at
+                narrow = CLEAR_WIDTH * own
+                place = line[k] + (line[k + 1] - line[k]) * before / max(before + after, 0.01)
+                yield (below, place, corner[ground[g1]], d[0, g1] + before, max(climb[0, g1] + before * own - narrow, 0),
+                       corner[ground[g2]], d[1, g2] + after, max(climb[1, g2] + after * own - narrow, 0),
+                       climb[0, g1] + climb[1, g2] + (before + after) * own)
 
 
 def bridge_rows(net):
-    """For every place where a bridge crosses a way on the ground: (row matrix: bridge minus lower way, room needed, place).
+    """Two sets of rows. For every place where a bridge crosses a way on the ground: (row matrix: bridge minus lower way, room
+    needed, place). For every bridge: (row matrix: one end minus the other, largest difference allowed, place); this holds
+    also for bridges over streams, which have no way below.
 
     Between the two places where it reaches the ground the bridge is a straight line with a gentle crest.
     """
@@ -369,8 +391,8 @@ def bridge_rows(net):
     lines = shapely.linestrings(net.xy[seg[:, :2]])
     trees = {rail: (np.flatnonzero(seg[:, 2] == rail), shapely.STRtree(lines[seg[:, 2] == rail])) for rail in (False, True)}
     nodes = cKDTree(net.xy)
-    rows, lost = [], 0
-    for kind, below, place, one, d1, two, d2 in (x for d in decks for x in spans(d["way"])):
+    rows, chords, lost = [], [], 0
+    for below, place, one, d1, climb1, two, d2, climb2, both in (x for d in decks for x in spans(d["way"])):
         (off1, off2), (a, b) = nodes.query([one, two])
         p = shapely.Point(place)
         which, tree = trees[below in RAILWAY]
@@ -380,13 +402,20 @@ def bridge_rows(net):
             continue
         c, d = seg[which[k[0]], :2]
         g = lines[which[k[0]]].project(p, normalized=True)
-        crest = CREST.get(kind, CREST_OTHER) * min(d1, d2)
-        rows.append((a, b, c, d, d1 / max(d1 + d2, 0.01), g, CLEARANCE.get(below, 3.0) + DECK_DEPTH - crest, *place))
-    r = np.array(rows)
+        rows.append((a, b, c, d, d1 / max(d1 + d2, 0.01), g, CLEARANCE.get(below, 3.0) + DECK_DEPTH - min(climb1, climb2), *place))
+        chords.append((a, b, CHORD * both, *place))
+    for w in (w for d in decks for w in d["way"] if all(w["on_ground"])):
+        line = np.asarray(w["line"])
+        (off1, off2), (a, b) = nodes.query(line[[0, -1]])
+        if max(off1, off2) <= 0.6 and a != b:
+            length = np.hypot(*np.diff(line, axis=0).T).sum()
+            chords.append((a, b, CHORD * CREST.get(w["kind"], CREST_OTHER) * length, *line.mean(0)))
+    r, c = np.array(rows), np.array(chords)
     f, g, row = r[:, 4], r[:, 5], np.arange(len(r))
     G = sparse.csr_matrix((np.concatenate([1 - f, f, g - 1, -g]), (np.tile(row, 4), r[:, :4].T.ravel().astype(int))), shape=(len(r), len(net.xy)))
     print(f"{len(r)} crossings under bridges, {lost} more lie outside the network")
-    return G, r[:, 6], r[:, 7:]
+    E = sparse.csr_matrix((np.repeat([1.0, -1.0], len(c)), (np.tile(np.arange(len(c)), 2), c[:, :2].T.ravel().astype(int))), shape=(len(c), len(net.xy)))
+    return (G, r[:, 6], r[:, 7:9]), (E, c[:, 2], c[:, 3:5])
 
 
 def slope_rows(net, inside, z):
@@ -403,19 +432,23 @@ def slope_rows(net, inside, z):
 
 def make_room(net, z, wishes):
     """Raise the ends of bridges and lower the ways under them until everything fits."""
-    G, need, place = bridge_rows(net)
+    (G, need, place), (E, most, middle) = bridge_rows(net)
     lack = need - G @ z
-    short = lack > ROOM_ERROR
-    inside = np.isfinite(cKDTree(place[short]).query(net.xy, distance_upper_bound=ROOM_REACH)[0])
+    short, steep = lack > ROOM_ERROR, np.abs(E @ z) > most + ROOM_ERROR
+    inside = np.isfinite(cKDTree(np.vstack([place[short], middle[steep]])).query(net.xy, distance_upper_bound=ROOM_REACH)[0])
     S, limit = slope_rows(net, inside, z)
     error = np.full(len(limit), RAMP_ERROR)
-    demands = [AtLeast(G, need, np.full(len(need), ROOM_ERROR)), AtLeast(S, -limit, error), AtLeast(-S, -limit, error)]
+    same, firm = sparse.identity(len(z), format="csr"), np.full(len(z), FARTHEST_ERROR)
+    level = np.full(len(most), ROOM_ERROR)
+    demands = [AtLeast(G, need, np.full(len(need), ROOM_ERROR)), AtLeast(E, -most, level), AtLeast(-E, -most, level), AtLeast(S, -limit, error), AtLeast(-S, -limit, error),
+               AtLeast(same, z - FARTHEST, firm), AtLeast(-same, -z - FARTHEST, firm)]
     new = z.copy()
-    new[inside] = fulfil([w.within(inside, z) for w in [*wishes.values(), *demands]], z[inside], ROOM_ROUNDS)
+    new[inside] = fulfil([w.within(inside, z) for w in [*wishes.values(), *demands]], z[inside], ROOM_ROUNDS, DAMP)
     after = need - G @ new
     up, down = (new - z)[inside].max(), (new - z)[inside].min()
     print(f"room under bridges: {short.sum()} of {len(need)} crossings lacked {np.median(lack[short]):.1f} m (median), now "
-          f"{(after > 0.3).sum()} lack more than 0.3 m, worst {after.max():.1f} m. {inside.sum()} height points could move: "
+          f"{(after > 0.3).sum()} lack more than 0.3 m, worst {after.max():.1f} m. "
+          f"{steep.sum()} of {len(most)} bridges were too steep, now {(np.abs(E @ new) > most + 0.3).sum()}. {inside.sum()} height points could move: "
           f"{(np.abs(new - z) > 0.5).sum()} by more than 0.5 m, highest rise {up:.1f} m, deepest cut {-down:.1f} m")
     return new
 
@@ -426,9 +459,11 @@ def prepare():
         h, err = d["h"], d["err"]
     with np.load(CACHE / "ground_obs_2.npz") as d:
         obs = {k: d[k] for k in d.files}
-    area = core().buffer(MARGIN)
-    shapely.prepare(area)
-    net = Network([(g, t, i) for g, t, i in osm()["line"] if on_ground(t) and area.intersects(g)])
+    with open(DECKS, "rb") as f:
+        bridges = [d["outline"] for d in pickle.load(f)["deck"]]
+    area, grid = shapely.union_all([core().buffer(MARGIN), *shapely.buffer(bridges, MARGIN)]), shapely.box(*INSIDE)
+    shapely.prepare([area, grid])
+    net = Network([(g, t, i) for g, t, i in osm()["line"] if on_ground(t) and area.intersects(g) and grid.contains(g)])
     e, n = net.xy.T
     slope = np.hypot(*np.gradient(ndimage.gaussian_filter(h, 2), CELL))
     blur = blur_at(net.xy)

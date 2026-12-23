@@ -20,6 +20,7 @@ from ground_partition import GRID, edge_pairs
 from ground_sources import BUS_PLATFORM, foot_width, steps_width, write
 
 LINES = CACHE / "lines"
+NEEDED = {"id", "kind", "storey", "tags", "raw", "p", "n", "s", "kL", "kR", "w", "how", "length"}      # of a street block
 PAD = 6.0
 
 KERB_LOW = {"crossing": 0.02, "drive": 0.03}   # height that is left of a kerb at a crossing and at a driveway
@@ -197,6 +198,9 @@ def region_box(rx, rn, pad=0.0):
 def build():
     osm = ground_osm.load("barrier", "node", "area")
     blocks = ground_roads.load()["blocks"]
+    for b in blocks:                                             # saves half a gigabyte
+        for k in set(b) - NEEDED:
+            del b[k]
     with open(CACHE / "tracks.pkl", "rb") as f:
         tracks = pickle.load(f)
     nodes = ground_marks.Nodes(osm, blocks)
@@ -204,6 +208,7 @@ def build():
     table = {r: {} for r in regions()}
 
     ring = shapely.make_valid(np.array([shapely.polygons(r) for r in marks.ring], object))
+    marks.ring = None
     for r, i in by_region(ring):
         table[r]["mark"] = [(ring[k], marks.kind[k], marks.color[k], marks.width[k]) for k in i]
     for r, i in by_region(shapely.points(bays[:, :2])):
@@ -235,7 +240,7 @@ def build():
     LINES.mkdir(exist_ok=True)
     for (rx, rn), v in table.items():
         write(LINES / f"{rx}_{rn}.pkl", v)
-    print(f"{len(marks.ring)} painted polygons, {len(bays)} parking places, {len(rail)} rails, {len(wall)} barriers, "
+    print(f"{len(ring)} painted polygons, {len(bays)} parking places, {len(rail)} rails, {len(wall)} barriers, "
           f"{len(axes)} ways across kerbs, {len(flights)} flights of steps")
 
 

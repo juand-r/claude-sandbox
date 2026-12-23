@@ -6,7 +6,7 @@ the top of the pedestal and 37.1 m for the leaf above the road behind the statue
 the number of the lower steps are from the map. The widths come from photographs 01 (front, close), 07 (front, from Pest) and 12 (back). Guessed: depth of
 the blocks of the pedestal and thickness of the parapets.
 
-z = 0 is the landing at the foot of the pedestal, at the level of the road behind it (220.4 m). The terrace in front lies 1.43 m lower.
+z = 0 is the landing at the foot of the pedestal, at the level of the road behind it (222.2 m, laser heights). The terrace in front lies 1.43 m lower.
 """
 import math
 import sys
@@ -18,10 +18,10 @@ from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kit.kit import export  # noqa: E402
-from shared_5 import block, floor, grid_mesh, lamp_post, rail, sign  # noqa: E402
+from kit.kit import _earcut, export  # noqa: E402
+from shared_5 import block, floor, grid_mesh, lamp_post, rail, save_weight, sign  # noqa: E402
 
-E, N, FRONT, GROUND = 589.96, -1240.23, 112.0, 220.4
+E, N, FRONT, GROUND = 589.96, -1240.23, 112.0, 222.2
 TERRACE = -1.43                                         # terrace between the lower and the upper steps
 STREET = TERRACE - 5 * 0.15                             # place in front of the lower steps
 LOOKOUT = STREET - 13 * 0.15                            # platform at the end
@@ -84,7 +84,7 @@ def leaf(k):
 
 def skirt(k):
     """Long skirt from the belt to the plinth: narrow at the feet in front, blown far back below, with deep folds."""
-    m, n = ((26, 60), (13, 32), (7, 14))[k.lod]
+    m, n = ((22, 54), (12, 28), (7, 14))[k.lod]
     a = np.linspace(0, 2 * math.pi, n, endpoint=False)                # 0 = +x, 90 degrees = back (+y)
     g = np.zeros((m, n, 3))
     for i, t in enumerate(np.linspace(0, 1, m)):                      # t = 0 belt, 1 hem
@@ -112,10 +112,10 @@ def liberty(k):
         body += [cap(s * 0.7, 0.05, 9.05, s * 1.5, 0.05, 9.65, 0.5, 0.46),                                            # shoulder
                  cap(s * 1.5, 0.05, 9.65, s * 2.28, -0.08, 10.65, 0.43, 0.33),                                        # upper arm
                  cap(s * 2.28, -0.08, 10.65, s * 2.36, -0.1, 12.5, 0.34, 0.23), (s * 2.37, -0.1, 12.8, 0.25, 0.3, 0.36)]     # lower arm, hand
-    k.blobs(body, 0.085, tris=5200)
+    k.blobs(body, 0.085, tris=4200)
     for s in (-1, 1):                                                 # wide sleeves that the wind blows back and down
         k.blobs([cap(s * 1.5, 0.05, 9.7, s * 1.95, 0.25, 9.35, 0.5, 0.52), cap(s * 1.75, 0.3, 9.5, s * 1.9, 0.95, 8.6, 0.52, 0.44), cap(s * 1.45, 0.45, 9.0, s * 1.62, 1.05, 8.1, 0.38, 0.26),
-                 cap(s * 1.95, 0.3, 9.8, s * 2.05, 1.6, 9.2, 0.42, 0.28), cap(s * 1.85, 0.95, 8.9, s * 1.8, 1.6, 8.2, 0.34, 0.18)], 0.1, tris=1000)
+                 cap(s * 1.95, 0.3, 9.8, s * 2.05, 1.6, 9.2, 0.42, 0.28), cap(s * 1.85, 0.95, 8.9, s * 1.8, 1.6, 8.2, 0.34, 0.18)], 0.1, tris=750)
     k.lathe([(1.02, 7.0), (1.12, 7.12), (1.12, 7.3), (1.02, 7.42)], (20, 12, 6)[k.lod], 0, 0.05)      # belt
     skirt(k)
     for s in (-1, 1):
@@ -133,9 +133,9 @@ def torch_bearer(k):
             cap(-0.5, -0.25, 4.08, -0.95, -1.05, 3.95, 0.2, 0.17), cap(-0.95, -1.05, 3.95, -1.1, -1.95, 4.1, 0.17, 0.12), (-1.1, -2.05, 4.12, 0.14, 0.16, 0.16),            # torch arm
             cap(-1.1, -2.1, 3.85, -1.1, -2.2, 4.5, 0.09, 0.13), cap(-1.1, -2.2, 4.6, -1.1, -1.75, 4.78, 0.17, 0.13), cap(-1.1, -1.75, 4.78, -1.1, -1.1, 5.02, 0.12, 0.04),       # torch and flame
             cap(0.55, -0.05, 4.1, 0.85, 0.55, 4.95, 0.2, 0.17), cap(0.85, 0.55, 4.95, 0.85, 0.75, 6.0, 0.16, 0.11), (0.85, 0.82, 6.3, 0.12, 0.12, 0.26)]                    # raised arm
-    k.blobs(spec, 0.075, tris=3200)
+    k.blobs(spec, 0.075, tris=2300)
     k.blobs([cap(0, -0.35, 2.55, 0.1, 0.9, 2.5, 0.5, 0.52), cap(0.1, 0.9, 2.5, 0.2, 2.1, 2.75, 0.5, 0.36), cap(0.1, 0.5, 2.3, 0.25, 1.95, 2.1, 0.36, 0.26), cap(-0.1, 0.3, 2.9, 0.1, 2.0, 3.15, 0.3, 0.2),
-             cap(0, -0.7, 2.3, -0.15, -1.0, 1.95, 0.4, 0.3), cap(0.1, 0.2, 2.1, 0.15, 0.6, 0.45, 0.28, 0.32)], 0.08, tris=1500)
+             cap(0, -0.7, 2.3, -0.15, -1.0, 1.95, 0.4, 0.3), cap(0.1, 0.2, 2.1, 0.15, 0.6, 0.45, 0.28, 0.32)], 0.08, tris=900)
 
 
 def dragon_fighter(k):
@@ -147,13 +147,13 @@ def dragon_fighter(k):
            cap(0, -0.08, 4.1, 0.02, -0.25, 4.5, 0.18, 0.17), (0.03, -0.38, 4.78, 0.26, 0.31, 0.34), (0.03, -0.3, 4.98, 0.3, 0.36, 0.24), (0.03, -0.62, 4.6, 0.15, 0.16, 0.16),   # head, hair, beard
            cap(-0.6, 0.05, 4.02, -0.85, 0.35, 4.95, 0.21, 0.19), cap(-0.85, 0.35, 4.95, -0.75, 0.05, 6.0, 0.18, 0.13), (-0.75, 0.0, 6.2, 0.18, 0.2, 0.18),              # raised fist
            cap(0.6, -0.15, 4.0, 0.7, -0.75, 3.35, 0.21, 0.19), cap(0.7, -0.75, 3.35, 0.35, -1.45, 2.65, 0.18, 0.13)]                                            # arm that holds the neck
-    k.blobs(man, 0.075, tris=3000)
+    k.blobs(man, 0.075, tris=2200)
     beast = [(0.1, -0.55, 0.75, 0.62, 0.95, 0.45), cap(0.1, 0.2, 0.7, 0.55, 1.5, 0.55, 0.42, 0.28), cap(0.55, 1.5, 0.55, 0.75, 2.2, 0.95, 0.24, 0.15), cap(0.75, 2.2, 0.95, 0.9, 2.5, 0.45, 0.14, 0.05),  # body and tail
              cap(0.2, -1.0, 1.0, 0.35, -1.55, 2.2, 0.36, 0.24), cap(0.35, -1.55, 2.2, 0.35, -1.75, 2.95, 0.25, 0.24), cap(0.35, -1.75, 3.1, 0.35, -2.2, 3.55, 0.2, 0.08), cap(0.35, -1.85, 2.95, 0.35, -2.35, 3.05, 0.15, 0.06),  # held neck, jaws
              cap(-0.35, -0.9, 1.0, -0.6, -1.6, 1.35, 0.33, 0.24), cap(-0.6, -1.6, 1.35, -0.6, -1.35, 2.1, 0.23, 0.2), cap(-0.6, -1.35, 2.15, -0.6, -1.75, 2.5, 0.19, 0.08), cap(-0.6, -1.5, 2.1, -0.6, -1.95, 2.15, 0.13, 0.05),
              cap(0.75, -0.9, 0.8, 0.95, -1.75, 0.75, 0.28, 0.2), cap(0.95, -1.75, 0.75, 0.9, -2.2, 1.35, 0.19, 0.17), cap(0.9, -2.2, 1.4, 0.9, -2.0, 1.75, 0.16, 0.07),
              cap(-0.55, -0.6, 0.75, -0.8, -1.35, 0.45, 0.24, 0.16), (-0.82, -1.6, 0.38, 0.2, 0.3, 0.12), cap(0.75, -0.1, 0.7, 1.0, 0.35, 0.42, 0.22, 0.14)]
-    k.blobs(beast, 0.075, tris=2600)
+    k.blobs(beast, 0.075, tris=1800)
 
 
 def pillar(k, low, high, z0, z1):
@@ -215,8 +215,16 @@ def side_group(k, s, figure, size):
             k.box(1.4, 4.0, PLINTH + 0.6, 0, 0, -0.8, top=False)
         with k.use("trim"):
             k.box(1.52, 4.12, 0.24, 0, 0, PLINTH - 0.22, bottom=True)
-        with k.at(0, 0, PLINTH, scale=size), k.use("bronze"):
+        with k.at(0, 0, PLINTH, scale=size), k.use("bronze"), k.nocollide():      # the pedestal stops the skater
             figure(k)
+
+
+RAMP = -8.0                                             # from here the ground beside the steps climbs to the road behind the monument
+
+
+def climb(y):
+    """Height of the terrace beside the steps."""
+    return float(np.interp(y, (RAMP, 3.4), (TERRACE, 0.0)))
 
 
 def terrace(k):
@@ -228,6 +236,13 @@ def terrace(k):
     lower = {"up": inner, "mid": shapely.box(-8.5, -21.1, 8.5, -19.3), "low": shapely.box(4.2, -36.2, 6.4, -33.6)}
     for i, area in rows.items():
         part = HAND.intersection(area).difference(lower[i])
+        if i == "up":                                                 # beside the steps the ground climbs
+            side = part.intersection(shapely.box(-40, RAMP, 40, 40))
+            part = part.difference(shapely.box(-40, RAMP, 40, 40))
+            with k.use("paving"):
+                for p in shapely.get_parts(side):
+                    v, f = _earcut(p)
+                    k.mesh(np.column_stack([v, [climb(y) for y in v[:, 1]]]), f, uv=v)
         with k.use("paving"):
             floor(k, part.difference(beds[i]) if i in beds else part, z[i])
         if i in beds:
@@ -249,19 +264,24 @@ def terrace(k):
     edge = edge[k0 + 1:] + edge[:k0 + 1]
     line = shapely.LineString(edge)
     with k.use("trim"):
+        flat = line.difference(shapely.box(-40, RAMP, 40, 40))
         for i, area in rows.items():
-            for part in shapely.get_parts(line.intersection(area)):
+            for part in shapely.get_parts(flat.intersection(area)):
                 block(k, part.buffer(0.2, cap_style="flat", join_style="mitre"), LOOKOUT - 3.5, z[i] + 0.42)
-    for i, area in rows.items():
-        for part in shapely.get_parts(line.intersection(area)):
-            q = [(x, y, z[i] + 0.42) for x, y in part.coords]
-            rail(k, q, 0.7, solid="iron")
+                rail(k, [(x, y, z[i] + 0.42) for x, y in part.coords], 0.7, solid="iron")
+        for part in shapely.get_parts(line.intersection(shapely.box(-40, RAMP, 40, 40))):          # the wall climbs with the ground
+            q = np.array(part.coords)
+            for a, b in zip(q[:-1], q[1:]):
+                for p, r in ((a, b), (b, a)):                         # both sides
+                    with k.along(p, r) as L:
+                        k.plate(Polygon([(0, LOOKOUT - 3.5), (L, LOOKOUT - 3.5), (L, climb(r[1]) + 0.42), (0, climb(p[1]) + 0.42)]), 0.2, y=-0.2)
+            rail(k, [(x, y, climb(y) + 0.42) for x, y in q], 0.7, solid="iron")
 
 
 def build(k):
     materials(k)
     pedestal(k)
-    with k.at(0, 0.1, TOP, scale=FIGURE), k.use("bronze"):
+    with k.at(0, 0.1, TOP, scale=FIGURE), k.use("bronze"), k.nocollide():
         liberty(k)
     steps(k)
     side_group(k, -1, torch_bearer, 0.62)
@@ -279,11 +299,12 @@ def build(k):
                 for z in (5.0, 5.6, 6.2):
                     for dx in (-0.6, 0.6):
                         k.box(0.34, 0.26, 0.3, s * 12.2 + dx, -5.85, z, bottom=True)
-        k.flood(s * 12.2, -6.0, 6.5, 330, aim=(-s * 0.9, 0.44))
-    k.flood(0, -8.5, 22.5, 190, aim=(0, 1))                           # the figure and the upper pillar; far enough from the steps to keep their light even
-    k.flood(0, -15, 13.0, 110, aim=(0, 1))
+        k.flood(s * 12.2, -6.0, 6.5, 170, aim=(-s * 0.9, 0.44))
+        k.flood(s * 6.5, -8.0, 33.0, 170, aim=(-s * 0.6, 0.8))        # the figure must be the brightest part; these two stand for the far floodlights that reach only her
+    k.flood(0, -13, 19.0, 110, aim=(0, 1))
 
 
 if __name__ == "__main__":
-    export("liberty_statue", build, E, N, FRONT, GROUND, replaces=[], cut=[list(HAND.buffer(-0.3).exterior.coords)], pads=[(list(HAND.buffer(1.0, join_style="mitre").exterior.coords), LOOKOUT)],
+    save_weight()
+    export("liberty_statue", build, E, N, FRONT, GROUND, replaces=[], cut=[list(HAND.buffer(-0.3).exterior.coords)], pads=[([(-19.5, 2.6), (17.5, 2.6), (17.5, 7.6), (-19.5, 7.6)], -0.03)],
            info={"name": "Szabadság-szobor", "name_en": "Liberty Statue", "year": "1947", "architect": "Zsigmond Kisfaludi Strobl"}, solid_level=0)

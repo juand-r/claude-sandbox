@@ -3,6 +3,7 @@
 The functions take the kit `k` first and draw in its current frame. "Wall frame" means: x along the wall, z up, the outside is -y, the wall face lies in y = 0
 (the frame of k.along and k.wall). All of them look after the levels of detail themselves: small parts disappear at level 1, and level 2 draws nothing but big masses.
 """
+import contextlib
 import json
 import math
 from pathlib import Path
@@ -24,8 +25,8 @@ from kit.kit import PATTERNS, _earcut, _parts
 #    a glass roof would be black inside. The ray caster therefore does not get these faces. (They stay in the model and in the collision mesh.)
 # 2. The kit splits every edge longer than 1 m where the light changes by more than 0.09. On long mouldings under consoles that triples the number of triangles.
 
-REFINE_NEAR = (2.6, 14.0, 0.17, 2)            # shortest edge that may be split, edges that are always split, tolerance, rounds
-REFINE_FAR = (8.0, 40.0, 0.2, 1)
+REFINE_NEAR = (3.6, 26.0, 0.2, 1)             # shortest edge that may be split, edges that are always split, tolerance, rounds
+REFINE_FAR = (10.0, 60.0, 0.25, 1)
 _write_solid = _kit._write_mesh
 
 
@@ -41,7 +42,7 @@ _kit.REFINE[0], _kit.REFINE[1] = REFINE_NEAR, REFINE_FAR
 # ---- smaller files -----------------------------------------------------------------------------------------------------------------------
 # The kit sorts the vertices by x. Sorted by material, height, normal and x, and with coarser steps where nobody sees them, the same model takes a quarter to a third less.
 
-UV_STEP, LIGHT_STEP = 4, 4                    # centimetres of the texture coordinates of materials without a pattern; steps of the baked light (of 255)
+UV_STEP, LIGHT_STEP = 8, 8                    # centimetres of the texture coordinates of materials without a pattern; steps of the baked light (of 255)
 
 
 def _squeeze(v, f, palette):
@@ -70,6 +71,11 @@ def _by_first(f):
     return f[np.lexsort((f[:, 2], f[:, 1], f[:, 0]))]
 
 
+def _index(f, n):
+    """Corner numbers of triangles [m, 3]. Below 65536 corners the delta filter of the container works on them too (the reader knows it from the vertices) and saves more than half."""
+    return (f.astype(np.uint16), "delta") if n < 65536 else _kit.index_array(f, n)
+
+
 def squeeze_file(path):
     """Writes a finished .bin (and its .json) again in the smaller form. -> bytes"""
     path = Path(path)
@@ -80,35 +86,80 @@ def squeeze_file(path):
         if len(f) != lod["triangles"]:
             raise ValueError(f"{path}: level {i} lost triangles")
         lod["vertices"] = len(v)
-        out[f"v{i}"], out[f"i{i}"] = (v, "delta"), _kit.index_array(f, len(v))
+        out[f"v{i}"], out[f"i{i}"] = (v, "delta"), _index(f, len(v))
     if "cv" in a:
-        out["cv"], out["ci"] = (a["cv"], "delta"), _kit.index_array(_by_first(a["ci"].reshape(-1, 3).astype(np.int64)), len(a["cv"]))
+        out["cv"], out["ci"] = (a["cv"], "delta"), _index(_by_first(a["ci"].reshape(-1, 3).astype(np.int64)), len(a["cv"]))
     size, _ = container.write(path, meta, out)
     path.with_suffix(".json").write_text(json.dumps(meta, separators=(",", ":")))
     print(f"{path.name}: {size / 1024:.0f} KB after sorting")
     return size
 
 
-def export(name, build, **options):
-    """kit.export, then the smaller form."""
-    _kit.export(name, build, **options)
+def export(name, build, smallest=0.4, threads=1, **options):
+    """kit.export, then the smaller form. smallest: size in metres of the smallest parts at level 1 (the kit has 0.25)."""
+    _kit.MIN_SIZE = (_kit.MIN_SIZE[0], smallest, _kit.MIN_SIZE[2])
+    _kit.export(name, build, threads=threads, **options)
     squeeze_file(_kit.common.DATA / "landmarks" / f"{name}.bin")
+
+
+@contextlib.contextmanager
+def coarse(k, size=0.45):
+    """Inside the block level 1 leaves out everything smaller than `size` metres instead of 0.25: for the parts of a building that nobody can touch."""
+    old = k.min
+    if k.lod == 1:
+        k.min = size
+    try:
+        yield
+    finally:
+        k.min = old
 
 
 def box_poly(x0, z0, x1, z1):
     return Polygon([(x0, z0), (x1, z0), (x1, z1), (x0, z1)])
 
 
-def relief(k, poly, d, y=0.0, under=True):
+def smooth(k, v, f):
+    """Mesh whose corners are shared by all faces around them: small parts look slightly rounded and need half as many corners."""
+    v, f = np.asarray(v, float), np.asarray(f, int)
+    n = np.zeros_like(v)
+    c = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    for i in range(3):
+        np.add.at(n, f[:, i], c)
+    k.mesh(v, f, n=n)
+
+
+SOFT = 0.3                                    # reliefs up to this depth get normals that run round their edges
+
+
+def relief(k, poly, d, y=0.0):
     """A shape in x, z that stands out from the wall by d metres: front and edges, no back. Wall frame."""
     for p in _parts(poly if isinstance(poly, shapely.Geometry) else Polygon(poly)):
         p = orient(p)
-        v, f = _earcut(p)
-        k.mesh(np.column_stack([v[:, 0], np.full(len(v), y - d), v[:, 1]]), f, uv=v)
+        v, f = _earcut(p)                                       # corners in the order of the rings
+        m, sides, out, at = len(v), [], np.zeros((len(v), 2)), 0
         for ring in [p.exterior, *p.interiors]:
-            c = np.asarray(ring.coords)
-            for a, b in zip(c[:-1], c[1:]):
-                k.face([[a[0], y, a[1]], [b[0], y, b[1]], [b[0], y - d, b[1]], [a[0], y - d, a[1]]])
+            c = np.asarray(ring.coords)[:-1, :2]
+            for i in range(len(c)):
+                j = (i + 1) % len(c)
+                e = np.array([c[j][1] - c[i][1], c[i][0] - c[j][0]])
+                if np.linalg.norm(e) < 1e-6:                    # the same point twice
+                    continue
+                e /= np.linalg.norm(e)
+                out[at + i] += e
+                out[at + j] += e
+                sides.append((at + i, at + j))
+            at += len(c)
+        front, back = np.column_stack([v[:, 0], np.full(m, y - d), v[:, 1]]), np.column_stack([v[:, 0], np.full(m, y), v[:, 1]])
+        if d > SOFT:
+            k.mesh(front, f, uv=v)
+            for i, j in sides:
+                k.face([back[i], back[j], front[j], front[i]])
+            continue
+        used = sorted({i for q in sides for i in q})
+        new = {i: m + r for r, i in enumerate(used)}
+        tri = [*f.tolist(), *(t for i, j in sides for t in ([new[i], new[j], j], [new[i], j, i]))]
+        n = np.concatenate([np.tile([0.0, -1.0, 0.0], (m, 1)), np.column_stack([out[used, 0], np.full(len(used), -0.2), out[used, 1]])]) if used else np.tile([0.0, -1.0, 0.0], (m, 1))
+        k.mesh(np.concatenate([front, back[used]]) if used else front, tri, uv=np.concatenate([v, v[used] + out[used] * d]) if used else v, n=n)
 
 
 def block(k, x0, x1, z0, z1, d, y=0.0):
@@ -117,9 +168,7 @@ def block(k, x0, x1, z0, z1, d, y=0.0):
         return
     if min(x1 - x0, z1 - z0) < k.min * 0.9 or k.lod and d < 0.1:
         return
-    a, b = y - d, y
-    v = [[x0, a, z0], [x1, a, z0], [x1, a, z1], [x0, a, z1], [x0, b, z0], [x1, b, z0], [x1, b, z1], [x0, b, z1]]
-    k.mesh(v, [t for q in ((0, 1, 2, 3), (1, 5, 6, 2), (4, 0, 3, 7), (3, 2, 6, 7), (4, 5, 1, 0)) for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3]))])
+    relief(k, box_poly(x0, z0, x1, z1), d, y)
 
 
 def strip(k, w, x, z, h, d, shape=((0, 0), (0.55, 0.35), (1, 0.6), (1, 1))):
@@ -128,8 +177,7 @@ def strip(k, w, x, z, h, d, shape=((0, 0), (0.55, 0.35), (1, 0.6), (1, 1))):
     if h < k.min * 0.6 or k.lod == 2:
         return
     a, b = x - w / 2, x + w / 2
-    for (o0, u0), (o1, u1) in zip(pr[:-1], pr[1:]):
-        k.face([[a, -o0, u0], [b, -o0, u0], [b, -o1, u1], [a, -o1, u1]])
+    smooth(k, [q for o, u in pr for q in ([a, -o, u], [b, -o, u])], [t for i in range(0, 2 * len(pr) - 2, 2) for t in ([i, i + 1, i + 3], [i, i + 3, i + 2])])
     top = [(0, pr[-1][1])]
     k.face([[a, -pr[-1][0], pr[-1][1]], [b, -pr[-1][0], pr[-1][1]], [b, 0, pr[-1][1]], [a, 0, pr[-1][1]]])
     if k.lod == 0:
@@ -143,11 +191,9 @@ def strip(k, w, x, z, h, d, shape=((0, 0), (0.55, 0.35), (1, 0.6), (1, 1))):
 
 def _leaf(k, w, h, out, base=0.0):
     """One acanthus leaf in front of y = 0: rises, bends outwards and curls over; its tip points down a little."""
-    pts = [(w * 0.42, base, 0), (w * 0.5, base + out * 0.12, h * 0.45), (w * 0.4, base + out * 0.45, h * 0.86), (w * 0.12, base + out, h * 0.94)]
-    for (w0, o0, z0), (w1, o1, z1) in zip(pts[:-1], pts[1:]):
-        m0, m1 = o0 + w * 0.10, o1 + w * 0.10
-        k.face([[-w0, -o0, z0], [0, -m0, z0], [0, -m1, z1], [-w1, -o1, z1]])
-        k.face([[0, -m0, z0], [w0, -o0, z0], [w1, -o1, z1], [0, -m1, z1]])
+    pts = [(w * 0.45, base, 0), (w * 0.48, base + out * 0.3, h * 0.66), (w * 0.14, base + out, h * 0.94)]
+    v = [q for w_, o, z in pts for q in ([-w_, -o, z], [0, -o - w * 0.10, z], [w_, -o, z])]
+    smooth(k, v, [t for i in range(0, 3 * len(pts) - 3, 3) for j in (i, i + 1) for t in ([j, j + 1, j + 4], [j, j + 4, j + 3])])
 
 
 def capital(k, r, h, half=None):
@@ -156,7 +202,7 @@ def capital(k, r, h, half=None):
         return
     ab = h * 0.13
     if half is None:
-        k.lathe([(r * 1.0, 0), (r * 1.08, h * 0.03), (r * 0.98, h * 0.07), (r * 1.02, h * 0.55), (r * 1.32, h - ab)], 10, crease=50)
+        k.lathe([(r * 1.0, 0), (r * 1.08, h * 0.03), (r * 0.98, h * 0.07), (r * 1.02, h * 0.55), (r * 1.32, h - ab)], 8, crease=50)
         k.box(2.7 * r, 2.7 * r, ab, z=h - ab, bottom=True)
         if k.lod == 0:
             for _ in k.ring(8, 0, 22.5):
@@ -224,8 +270,9 @@ def pilaster(k, w, d, h, x=0, z=0, cap=None):
 BALUSTER = {"near": ((0.6, 0.0), (1.0, 0.34), (0.42, 0.74), (0.66, 1.0)), "far": ((0.55, 0.0), (1.0, 0.36), (0.5, 1.0))}
 
 
-def balusters(k, path, h=1.0, z=0.0, step=0.34, post=4.0, w=0.3, r=0.1, n=6, closed=False, posts=None, ends=True, simple=False, grade="near"):
-    """Stone railing: plinth, turned balusters, handrail, pillars. simple: square bars for places that nobody comes near. grade: "near" (turned, 6 n triangles each) or "far" (4 n). posts: positions along each side instead of `post`."""
+def balusters(k, path, h=1.0, z=0.0, step=0.34, post=4.0, w=0.3, r=0.1, n=6, closed=False, posts=None, ends=True, simple=False, grade="near", lace=None):
+    """Stone railing: plinth, turned balusters, handrail, pillars. simple: square bars for places that nobody comes near. grade: "near" (turned, 6 n triangles each) or "far" (4 n).
+    lace: name of a material with the pattern "lattice" whose bars stand for the balusters, for railings high above the street (4 triangles between two pillars). posts: positions along each side instead of `post`."""
     P = [np.asarray(p, float) for p in path]
     if closed:
         P.append(P[0])
@@ -246,12 +293,19 @@ def balusters(k, path, h=1.0, z=0.0, step=0.34, post=4.0, w=0.3, r=0.1, n=6, clo
             stops = sorted([0, *at, L])
             for p, q in zip(stops[:-1], stops[1:]):
                 p, q = p + pw / 2, q - pw / 2
+                if lace:
+                    if q - p > 0.05:
+                        uv = [[p, 0], [q, 0], [q, 0.01], [p, 0.01]]                     # level bars of the pattern stay outside
+                        with k.use(lace):
+                            k.face([[p, -r, lo], [q, -r, lo], [q, -r, hi], [p, -r, hi]], uv=uv)
+                            k.face([[q, r, lo], [p, r, lo], [p, r, hi], [q, r, hi]], uv=[uv[i] for i in (1, 0, 3, 2)])
+                    continue
                 m = int((q - p) / step)
                 for j in range(m):
                     x = p + (q - p) * (j + 0.5) / m
                     if simple:
                         s = r * 0.75
-                        k.mesh([[x - s, -s, lo], [x + s, -s, lo], [x + s, s, lo], [x - s, s, lo], [x - s, -s, hi], [x + s, -s, hi], [x + s, s, hi], [x - s, s, hi]],
+                        smooth(k, [[x - s, -s, lo], [x + s, -s, lo], [x + s, s, lo], [x - s, s, lo], [x - s, -s, hi], [x + s, -s, hi], [x + s, s, hi], [x - s, s, hi]],
                                [[0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]])
                     else:
                         k.lathe([(r * a_, lo + (hi - lo) * u) for a_, u in BALUSTER[grade]], n, x, 0, 0, crease=80)
@@ -271,10 +325,8 @@ def modillions(k, path, step=0.8, w=0.26, d=0.7, h=0.3, z=0.0, closed=False, ins
                 x = inset + (L - 2 * inset) * i / m
                 x0, x1 = x - w / 2, x + w / 2
                 # side view of a console: deep at the top, thin at the wall's foot
-                k.face([[x0, -d, h * 0.45], [x1, -d, h * 0.45], [x1, -d, h], [x0, -d, h]])
-                k.face([[x0, 0, 0], [x1, 0, 0], [x1, -d, h * 0.45], [x0, -d, h * 0.45]])
-                k.face([[x0, 0, 0], [x0, -d, h * 0.45], [x0, -d, h], [x0, 0, h]])
-                k.face([[x1, 0, 0], [x1, 0, h], [x1, -d, h], [x1, -d, h * 0.45]])
+                v = [[q, o, u] for o, u in ((0, 0), (-d, h * 0.45), (-d, h), (0, h)) for q in (x0, x1)]
+                smooth(k, v, [[2, 3, 5], [2, 5, 4], [0, 1, 3], [0, 3, 2], [0, 2, 4], [0, 4, 6], [1, 7, 5], [1, 5, 3]])
 
 
 def dentils(k, path, step=0.3, w=0.16, d=0.14, h=0.16, z=0.0, closed=False):
@@ -294,18 +346,57 @@ def dentils(k, path, step=0.3, w=0.16, d=0.14, h=0.16, z=0.0, closed=False):
 
 # ---- windows -----------------------------------------------------------------------------------------------------------------------------
 
+def wall(k, w, h, openings=(), depth=0.25, x=0.0, z=0.0, glass="glass", door="door"):
+    """k.wall for fronts with many round-headed windows: the reveals of arches are smooth and share their corners (half as many). Fills: window, door, blind."""
+    poly = box_poly(x, z, x + w, z + h)
+    ops = [(orient(p.intersection(poly)), fill) for p, fill in openings if p.intersects(poly) and not k.small(p.bounds[2] - p.bounds[0], p.bounds[3] - p.bounds[1], 1e3)]
+    for part in _parts(poly.difference(shapely.union_all([p for p, _ in ops])) if ops else poly):
+        v, f = _earcut(part)
+        k.mesh(np.column_stack([v[:, 0], np.zeros(len(v)), v[:, 1]]), f, uv=v)
+    d = depth if depth >= k.min * 0.6 else 0.0
+    for p, fill in ops:
+        c = np.asarray(p.exterior.coords)[:-1, :2]
+        m = len(c)
+        if d and m == 4:
+            for a, b in zip(c, np.roll(c, -1, 0)):
+                k.face([[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], d, b[1]], [a[0], d, a[1]]])
+        elif d:
+            u = np.roll(c, -1, 0) - c
+            s = np.concatenate([[0], np.cumsum(np.linalg.norm(u, axis=1))[:-1]])
+            inward = np.column_stack([-u[:, 1], u[:, 0]]) / np.maximum(np.linalg.norm(u, axis=1), 1e-9)[:, None]
+            low = int(np.lexsort((c[:, 0], c[:, 1]))[0])                                  # the sill is a face of its own, the rest runs smoothly from jamb to jamb
+            order = [(low + 1 + i) % m for i in range(m)]
+            q = c[order]
+            n = np.array([inward[order[0]] if i == 0 else inward[order[-2]] if i == m - 1 else inward[order[i]] + inward[order[i - 1]] for i in range(m)])
+            v = np.concatenate([np.column_stack([q[:, 0], np.zeros(m), q[:, 1]]), np.column_stack([q[:, 0], np.full(m, d), q[:, 1]])])
+            nn = np.column_stack([n[:, 0], np.zeros(m), n[:, 1]])
+            uv = np.column_stack([np.tile(s[order], 2), np.repeat([0, d], m)])
+            k.mesh(v, [t for i in range(m - 1) for t in ([i, i + 1, m + i + 1], [i, m + i + 1, m + i])], uv=uv, n=np.concatenate([nn, nn]))
+            a, b = c[low], c[(low + 1) % m]
+            k.face([[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], d, b[1]], [a[0], d, a[1]]])
+        mat = {"window": glass, "door": door}.get(fill)
+        with k.use(mat) if mat else contextlib.nullcontext():
+            v, f = _earcut(p)
+            k.mesh(np.column_stack([v[:, 0], np.full(len(v), d), v[:, 1]]), f, uv=v - [p.bounds[0], p.bounds[1]], aux=k.rng.random() if fill == "window" else 0)
+
+
+HIGH = 9.0                                    # window frames above this height (in the frame of the wall) are flat
+
+
 def frame(k, op, w=0.2, d=0.1, mat=None):
     """Raised frame around an opening without a sill (cheaper than k.surround). Wall frame."""
     p = op[0]
-    if k.lod and w < 0.25 or k.lod == 2:
+    if k.lod and w < 0.5 or k.lod == 2:
         return
     x0, z0, x1, z1 = p.bounds
     ring = p.buffer(w, join_style="mitre").difference(p).intersection(shapely.box(x0 - 2 * w, z0, x1 + 2 * w, z1 + 2 * w))
-    if mat:
-        with k.use(mat):
+    with k.use(mat) if mat else contextlib.nullcontext():
+        if z0 > HIGH and w < 0.35:                              # high above the street: a flat band without edges
+            for q in _parts(ring):
+                v, f = _earcut(orient(q))
+                k.mesh(np.column_stack([v[:, 0], np.full(len(v), -0.04), v[:, 1]]), f, uv=v, n=np.tile([0.0, -1.0, 0.0], (len(v), 1)))
+        else:
             relief(k, ring, d)
-    else:
-        relief(k, ring, d)
 
 
 def sill(k, x, z, w, d=0.22, h=0.14):
@@ -434,29 +525,28 @@ def mansard(k, foot, head, z0, z1, rows=6, bulge=1.0, top=False, ribs=None, rib_
 
 
 def crest(k, path, h=0.9, z=0.0, closed=True, step=1.05, rings=True):
-    """Cast metal roof railing: two rails with a row of rings between them (or plain posts); far away a low wall."""
+    """Cast metal roof railing: two rails with a row of oval rings between them (or plain posts); far away a low wall."""
     P = [np.asarray(p, float) for p in path] + ([np.asarray(path[0], float)] if closed else [])
+    lo, hi = h * 0.22, h * 0.82
     for a, b in zip(P[:-1], P[1:]):
         with k.along(a, b, z) as L:
             if k.lod:
                 k.box(L, 0.14, h, L / 2)
                 continue
-            k.box(L, 0.24, h * 0.24, L / 2); k.box(L, 0.24, h * 0.2, L / 2, 0, h * 0.8, bottom=True)
-            m = max(1, round(L / step))
-            zc, zh = h * 0.52, h * 0.28
-            for i in range(m if not rings else 0):
-                x = L * (i + 0.5) / m
-                k.box(L / m * 0.5, 0.08, h * 0.56, x, 0, h * 0.24, top=False)
-            for i in range(m if rings else 0):
-                x = L * (i + 0.5) / m
-                w = L / m
-                hole = Polygon([(x + zh * 0.86 * math.cos(t), zc + zh * 0.86 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 6, endpoint=False)])
-                pl = box_poly(x - w / 2, h * 0.24, x + w / 2, h * 0.8).difference(hole)
-                for q in _parts(pl):
+            k.box(L, 0.24, lo, L / 2); k.box(L, 0.24, h - hi, L / 2, 0, hi, bottom=True)
+            m = max(1, round(L / (step * (1.45 if rings else 1))))
+            w = L / m
+            if rings:                                                   # one long plate with six-sided holes, seen from both sides
+                pl = box_poly(0, lo, L, hi)
+                holes = [Polygon([(w * (i + 0.5) + w * 0.4 * math.cos(t), (lo + hi) / 2 + (hi - lo) * 0.46 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 6, endpoint=False)]) for i in range(m)]
+                for q in _parts(pl.difference(shapely.union_all(holes))):
                     v, f = _earcut(orient(q))
                     k.mesh(np.column_stack([v[:, 0], np.full(len(v), -0.05), v[:, 1]]), f, uv=v)
                     k.mesh(np.column_stack([v[:, 0], np.full(len(v), 0.05), v[:, 1]]), f[:, ::-1], uv=v)
-            for x in np.linspace(0, L, max(2, round(L / 3.6) + 1)):
+            else:
+                for i in range(m):
+                    k.box(w * 0.5, 0.08, hi - lo, w * (i + 0.5), 0, lo, top=False)
+            for x in np.linspace(0, L, max(2, round(L / 5) + 1)):
                 k.box(0.34, 0.34, h * 1.08, x)
 
 
@@ -466,14 +556,15 @@ def urn(k, h=1.9, x=0, y=0, z=0, n=5):
         return
     with k.at(x, y, z):
         k.box(h * 0.36, h * 0.36, h * 0.16)
-        k.lathe([(h * p, h * q) for p, q in ((0.15, 0.16), (0.06, 0.34), (0.18, 0.55), (0.06, 0.8), (0.0, 1.0))], n, crease=50)
+        shape = ((0.15, 0.16), (0.06, 0.34), (0.18, 0.55), (0.06, 0.8), (0.0, 1.0)) if k.lod == 0 else ((0.12, 0.16), (0.16, 0.55), (0.0, 1.0))
+        k.lathe([(h * p, h * q) for p, q in shape], n if k.lod == 0 else 4, crease=50)
 
 
 def obelisk(k, h=2.6, x=0, y=0, z=0):
     with k.at(x, y, z):
         a = h * 0.13
         if k.lod < 2:
-            k.box(a * 2.5, a * 2.5, h * 0.12); k.box(a * 1.8, a * 1.8, h * 0.2, z=h * 0.12); k.box(a * 2.2, a * 2.2, h * 0.04, z=h * 0.32, bottom=True)
+            k.box(a * 2.5, a * 2.5, h * 0.12, bottom=True); k.box(a * 1.8, a * 1.8, h * 0.2, z=h * 0.12); k.box(a * 2.2, a * 2.2, h * 0.04, z=h * 0.32, bottom=True)
         sq = lambda s: [(-s, -s), (s, -s), (s, s), (-s, s)]
         k.frustum(sq(a * 0.8), h * 0.58, 0.6, z=h * 0.36, top=False)
         k.pyramid(sq(a * 0.48), h * 0.06, z=h * 0.94)
@@ -482,6 +573,9 @@ def obelisk(k, h=2.6, x=0, y=0, z=0):
 def spike(k, h, x=0, y=0, z=0, r=0.12):
     """Metal point on a roof: ball, disc, needle."""
     if k.lod == 2:
+        return
+    if k.lod == 1:
+        k.lathe([(r * 1.5, 0), (r * 0.5, h * 0.35), (0, h)], 4, x, y, z, crease=50)
         return
     k.lathe([(r * 1.6, 0), (r * 0.8, h * 0.08), (r * 1.7, h * 0.16), (r * 0.7, h * 0.24), (r * 1.2, h * 0.3), (r * 0.35, h * 0.38), (r * 0.16, h * 0.9), (0, h)], 6, x, y, z, crease=50)
 
@@ -527,9 +621,9 @@ def lantern_hanging(k, x, y, z, drop=1.4, s=0.8, iron="iron", light="lantern", p
     with k.nocollide(), k.at(x, y, z - drop):
         with k.use(iron):
             k.box(0.03, 0.03, drop - 0.2 * s, 0, 0, 0.2 * s)
-            k.lathe([(0.24 * s, 0), (0.1 * s, 0.18 * s), (0, 0.24 * s)], 6, crease=5)
+            k.lathe([(0, 0), (0.24 * s, 0), (0.1 * s, 0.18 * s), (0, 0.24 * s)], 6, crease=5)
         with k.use(light):
-            k.lathe([(0.12 * s, -0.55 * s), (0.2 * s, 0)], 6, crease=5)
+            k.lathe([(0, -0.55 * s), (0.12 * s, -0.55 * s), (0.2 * s, 0)], 6, crease=5)
     if power:
         k.lamp(x, y, z - drop - 0.6 * s, power)
 
@@ -616,10 +710,10 @@ def letters(text, height, font="DejaVu Sans", weight="bold", gap=0.19):
     unit = TextPath((0, 0), "H", size=100, prop=fp).get_extents().height
     out, x = [], 0.0
     for c in text:
-        t = TextPath((0, 0), c, size=100, prop=fp)
         if c == " ":
             x += 0.5 * unit
             continue
+        t = TextPath((0, 0), c, size=100, prop=fp)
         g = None
         for p in Path(t.vertices, t.codes).to_polygons(closed_only=True):
             q = Polygon(p).buffer(0)

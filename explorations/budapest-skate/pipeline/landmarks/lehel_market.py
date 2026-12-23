@@ -25,10 +25,9 @@ E, N, FRONT = 1602.65, 2278.62, 286.4
 RING = [(104.5, -40.4), (104.4, -12.5), (100.4, -8.6), (96.1, -5.6), (78.4, 1.1), (61.2, 4.9), (20.3, 16.5), (19.5, 20.7), (5.9, 22.8), (-6.9, 28.0), (-28.7, 32.6), (-46.5, 40.4),
         (-72.2, 28.5), (-74.6, 24.8), (-71.4, 23.3), (-74.4, 16.4), (-80.4, 19.1), (-104.5, -40.4)]
 RAMP = (20.5, -56.0)                       # ends of the car ramp along the street
-ROOF = [(103.4, -39.3), (103.3, -12.9), (99.8, -9.5), (95.7, -6.6), (78.1, 0.1), (60.9, 3.9), (19.4, 15.7), (18.6, 19.8), (5.6, 21.8), (-7.2, 27.0), (-28.9, 31.6), (-46.5, 39.4),
-        *RING[12:17], (-103.9, -39.3), (RAMP[1], -39.3), (RAMP[1], -34.4), (RAMP[0], -34.4), (RAMP[0], -39.3)]
 WALL = [(100, -35.9), (100, -10.6), (95.2, -7.5), (77.7, -0.9), (60.7, 2.9), (18.5, 14.9), (17.8, 18.9), (5.3, 20.8), (-7.4, 26.0), (-29.2, 30.6), (-46.5, 38.2), (-71.4, 26.6),
         (-71.4, 23.3), (-74.4, 16.4), (-80.4, 19.1), (-102.6, -35.9), (RAMP[1], -35.9), (RAMP[1], -34.2), (RAMP[0], -34.2), (RAMP[0], -35.9)]
+ROOF = [(102.3, -38.3), (102.2, -11.9), *WALL[2:15], (-101.9, -38.3), (RAMP[1], -38.3), (RAMP[1], -34.4), (RAMP[0], -34.4), (RAMP[0], -38.3)]
 F1, F2, DECK, PAR = 4.7, 9.9, 12.8, 13.9   # undersides of the two slabs, parking deck, parapet
 
 
@@ -84,6 +83,9 @@ def ribbon(k, pts, w, t, top, under):
             k.face([a[i] + dn, a[j] + dn, b[j] + dn, b[i] + dn])
             k.face([b[i] + dn, b[j] + dn, b[j], b[i]])
             k.face([a[j] + dn, a[i] + dn, a[i], a[j]])
+    with k.use(under):
+        k.face([a[0] + dn, b[0] + dn, b[0], a[0]])
+        k.face([b[-1] + dn, a[-1] + dn, a[-1], b[-1]])
     return a, b
 
 
@@ -148,10 +150,10 @@ def walls(k):
             n = max(1, round(L / 7.7)) if L > 4 and not ramp else 0
             st = L / n if n else L
             w = st - 1.9
-            low = [segmental(st * (j + 0.5), 0.2, w, 3.8, 0.5, "shop", n=5) if not front else rect(st * (j + 0.5), 0.1, w, 3.7, "shop") for j in range(n)]
+            low = [segmental(st * (j + 0.5), 0.2, w, 3.8, 0.5, n=5) if not front else rect(st * (j + 0.5), 0.1, w, 3.7) for j in range(n)]
             top = [rect(st * (j + 0.5), 6.5, w, 2.3) for j in range(n)]
             with k.use("white" if front else "beige" if ramp else "stone"):
-                k.wall(L, F1 + 1.5, low, 0.3, 0, -1.5)
+                k.wall(L, F1 + 1.5, low, 0.3, 0, -1.5, glass="shop")
             with k.use("brick"):
                 k.wall(L, F2 - F1, top, 0.25, 0, F1)
             if n and not front and k.lod < 2:
@@ -323,7 +325,7 @@ def roof(k):
     # masts along the street with spreaders and cables
     tips = []
     for x in np.arange(95.0, -101, -14.0):
-        ry = -39.0 if x > RAMP[0] or x < RAMP[1] else -34.1
+        ry = -38.1 if x > RAMP[0] or x < RAMP[1] else -34.1
         tip = (float(x) + 0.5, ry - 0.5, 20.6)
         tips.append(tip)
         if k.lod < 2:
@@ -349,7 +351,7 @@ def roof(k):
 
 def street(k):
     """Sign on the parapet, slanted striped walls over the shops, white wall along the pavement."""
-    with k.along((103.4, -39.3), (103.3, -12.9)) as L:
+    with k.along(ROOF[0], ROOF[1]) as L:
         with k.use("sign"):
             k.box(9.0, 0.14, 1.5, L * 0.52, -0.1, PAR - 1.5, bottom=True)
         if k.lod == 0:

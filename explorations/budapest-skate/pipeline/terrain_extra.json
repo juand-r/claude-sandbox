@@ -54,7 +54,16 @@
   {"name": "Szent Gellért rakpart", "z": 104.4, "box": [640, -1420, 960, -1040],
    "why": "Below the rock face of Gellert Hill the smooth surface is too high. Laser points on this street at (763, -1172) to (761, -1188): 104.3 to 104.6 m"},
   {"name": "Raoul Wallenberg rakpart", "z": 101.7, "box": [560, -1330, 960, -900],
-   "why": "The same place, lower quay. Laser points at (765, -1155) and (813, -1229): 101.0 to 101.9 m"}
- ],
- "spots": []
+   "why": "The same place, lower quay. Laser points at (765, -1155) and (813, -1229): 101.0 to 101.9 m"},
+  {"name": "Id. Antall József rakpart", "z": 101.9, "box": [150, 330, 800, 1480],
+   "why": "Lower quay that no laser pass crosses. Inferred: the lower quays that were measured (Carl Lutz, Henryk Slawik, Jane Haining, Raoul Wallenberg, Salkahazi Sara, Langlet, Slachta Margit) lie at 101.4 to 102.3 m. The ends with their ramps are left out"},
+  {"name": "Sztehlo Gábor rakpart", "z": 101.9, "box": [-250, 170, 300, 830],
+   "why": "Lower quay that no laser pass crosses. Inferred: the lower quays that were measured (Carl Lutz, Henryk Slawik, Jane Haining, Raoul Wallenberg, Salkahazi Sara, Langlet, Slachta Margit) lie at 101.4 to 102.3 m. The ends with their ramps are left out"},
+  {"name": "Angelo Rotta rakpart", "z": 101.9, "box": [-400, 1070, 300, 1760],
+   "why": "Lower quay that no laser pass crosses. Inferred: the lower quays that were measured (Carl Lutz, Henryk Slawik, Jane Haining, Raoul Wallenberg, Salkahazi Sara, Langlet, Slachta Margit) lie at 101.4 to 102.3 m. The ends with their ramps are left out"},
+  {"name": "Friedrich Born rakpart", "z": 101.9, "box": [0, -600, 600, -80],
+   "why": "Lower quay that no laser pass crosses. Inferred: the lower quays that were measured (Carl Lutz, Henryk Slawik, Jane Haining, Raoul Wallenberg, Salkahazi Sara, Langlet, Slachta Margit) lie at 101.4 to 102.3 m. The ends with their ramps are left out"},
+  {"name": "Bem rakpart", "z": 105.0, "box": [-300, 330, 200, 700],
+   "why": "Estimate, not measured. Blurred by the slope of the castle to 109 m, while the same street farther north lies at 104.4 m and the laser near Batthyany ter reads 103.5 m"}
+ ]
 }

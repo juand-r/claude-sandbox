@@ -41,10 +41,14 @@ void main() {
 }`;
 
 export const PATTERN = `
-uniform highp sampler2D tPalette; uniform int uRow;
+uniform highp sampler2D tPalette;
+#ifndef ROW
+uniform int uRow;
+#define ROW uRow
+#endif
 struct Mat { vec3 c, c2, c3; float rough, metal, vary, line, strength, texScale, tint, lit; vec2 size; int pattern, kind; };
 Mat material(uint i) {
-  int x = int(i) * 4; vec4 a = texelFetch(tPalette, ivec2(x, uRow), 0), b = texelFetch(tPalette, ivec2(x + 1, uRow), 0), c = texelFetch(tPalette, ivec2(x + 2, uRow), 0), d = texelFetch(tPalette, ivec2(x + 3, uRow), 0);
+  int x = int(i) * 4; vec4 a = texelFetch(tPalette, ivec2(x, ROW), 0), b = texelFetch(tPalette, ivec2(x + 1, ROW), 0), c = texelFetch(tPalette, ivec2(x + 2, ROW), 0), d = texelFetch(tPalette, ivec2(x + 3, ROW), 0);
   // colours come as three bytes in one number
   Mat m; m.c = toLinear(vec3(mod(floor(a.x / vec3(1.0, 256.0, 65536.0)), 256.0)) / 255.0); m.c2 = toLinear(vec3(mod(floor(a.y / vec3(1.0, 256.0, 65536.0)), 256.0)) / 255.0); m.c3 = toLinear(vec3(mod(floor(a.z / vec3(1.0, 256.0, 65536.0)), 256.0)) / 255.0);
   m.rough = a.w; m.metal = b.x; m.vary = b.y; m.line = b.z; m.strength = b.w; m.size = c.xy; m.pattern = int(c.z); m.kind = int(c.w); m.texScale = d.x; m.tint = d.y; m.lit = d.z; return m;
@@ -100,7 +104,7 @@ void applyWindow(inout Surface s, Mat m, vec2 uv, float id, float px, vec3 view)
 vec3 bakedLight(float flood, float lamp) { return (vec3(1.0, 0.74, 0.44) * flood * flood * uNight.x + vec3(1.0, 0.78, 0.52) * lamp * lamp * 0.55) * 4.0 * uNight.z * 0.45; }
 `;
 
-const FS = `${COMMON}${GBUFFER_OUT}${PATTERN}
+export const MODEL_MAIN = `
 in vec3 vN, vT; in vec2 vUv; flat in uint vMat; in vec3 vLight; flat in vec4 vTint; in vec3 vRel; flat in float vSeed;
 #ifdef MOVING
 in vec4 vNow, vWas; layout(location = 4) out vec2 g4;
@@ -126,6 +130,7 @@ void main() {
 #endif
   writeSurface(s);
 }`;
+const FS = `${COMMON}${GBUFFER_OUT}${PATTERN}${MODEL_MAIN}`;
 
 const byteRgb = (c) => Math.round(c[0] * 255) + 256 * Math.round(c[1] * 255) + 65536 * Math.round(c[2] * 255);
 export const yawQuat = (deg) => { const a = deg * Math.PI / 360; return [0, Math.sin(a), 0, Math.cos(a)]; };
