@@ -17,8 +17,8 @@ const classes = Object.entries(CLASS).map(([k, v]) => `#define C_${k.toUpperCase
 
 // ---- how real a place is ----
 // x: how far the paint has come: 0.5 is its edge, about 1.1 and more is real.  y: the same for the paint that has dried; it follows.
-// Walls, roofs and trees (lift 1) take paint from farther away than the ground, and more so the higher they are: from 4 m at the foot of
-// a wall and 8 m at 20 m height.  Walls look at the ground 0.8 m in front of them (face: their direction).  So a splat on the street
+// Walls, roofs and trees (lift 1) take paint from farther away than the ground, and more so the higher they are: from 5.5 m at the foot
+// of a wall and 9.5 m at 20 m height.  Walls look at the ground 0.8 m in front of them (face: their direction).  So a splat on the street
 // colours the houses beside it up to the roof, if it is large enough: the map knows how high each splat reaches.  Fresh paint climbs.
 // z: whitewash, where paint has been covered (game/paint.js); under it the drawing is back.  w: metres above the street, to within a metre or two.
 const PAINT = `

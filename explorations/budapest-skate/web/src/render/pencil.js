@@ -124,14 +124,20 @@ export class Pencil {
     return smooth(0.35, 0.65, turn - k0);
   }
 
+  // Light on level ground in the sun, as it comes through clouds and fog at this moment.  The drawing leaves such places white.
+  sunlit(F) {
+    const A = FRAME.at, lum = (at) => F[at] * 0.2126 + F[at + 1] * 0.7152 + F[at + 2] * 0.0722, [fog, top, soft, share] = F.subarray(A.uFog2, A.uFog2 + 4), high = Math.max(F[A.uSunDir + 1], 0);
+    const clear = Math.exp(-fog * Math.max(soft + top - this.g.cam.pos[1], 0) / Math.max(high, 0.06));             // share of the sun that the fog lets through, see FOG_LAYERS in sky.js
+    const sky = lum(A.uSH) + lum(A.uSH + 4) - lum(A.uSH + 24) - lum(A.uSH + 32);
+    return lum(A.uSunCol) * (0.8 * clear * smooth(0.02, 0.15, share) + 0.65 * share * high * (1 - clear)) + sky;
+  }
+
   sketch(r, lit) {
     const g = this.g, paint = g.paint;
     if (!paint || paint.outside <= 0 || !this.loaded) return false;
     if (!this.curve) this.curve = this.measure(r);
-    const { gpu, cam } = g, gl = gpu.gl, { full, tex } = r.helpers, T = r.t, F = r.frameU.data, A = FRAME.at;
+    const { gpu, cam } = g, gl = gpu.gl, { full, tex } = r.helpers, T = r.t;
     const N = g.night, paper = N < 0.5 ? mix3(PAPER.day, PAPER.dusk, N * 2) : mix3(PAPER.dusk, PAPER.night, N * 2 - 1);
-    const lumAt = (at) => F[at] * 0.2126 + F[at + 1] * 0.7152 + F[at + 2] * 0.0722;
-    const sky = lumAt(A.uSH) + lumAt(A.uSH + 4) - lumAt(A.uSH + 24) - lumAt(A.uSH + 32), sun = lumAt(A.uSunCol);
     const second = this.directions(cam), size = 2 * Math.tan(cam.fov / 2) / r.H, S = clamp(r.h / 1080, 0.62, 2);
     const common = (u) => {
       gl.uniform4f(u.uPen, size, S, g.time * BOIL, second);
@@ -143,7 +149,7 @@ export class Pencil {
       gl.uniform4fv(u.uCurve, this.curve); gl.uniform4fv(u.uView, this.view); gl.uniform4f(u.uSheet, r.W, r.H, 1 / r.aw, 1 / r.ah);
       gl.uniform3f(u.uPaper, ...paper); gl.uniform3f(u.uLead, ...LEAD); gl.uniform3f(u.uChalk, ...CHALK); gl.uniform2f(u.uDusk, N, smooth(0.5, 0.75, N));
     };
-    full(this.fb, r.w, r.h, this.p.trace, (u) => { common(u); tex(u, 'tG0', 4, T.g0); tex(u, 'tG1', 5, T.g1); tex(u, 'tG2', 6, T.g2); gl.uniform4f(u.uFull, 1 / (sun * 0.8 + sky), N, 0, 0); });
+    full(this.fb, r.w, r.h, this.p.trace, (u) => { common(u); tex(u, 'tG0', 4, T.g0); tex(u, 'tG1', 5, T.g1); tex(u, 'tG2', 6, T.g2); gl.uniform4f(u.uFull, 1 / this.sunlit(r.frameU.data), N, 0, 0); });
     full(r.fb.hdr2, r.w, r.h, this.p.draw, (u) => { hand(u); tex(u, 'tMarks', 6, this.marks); gl.uniform4fv(u.uStroke, this.frames); gl.uniform3f(u.uPlace, ...cam.pos.map((v) => v - Math.floor(v / PIECE) * PIECE)); });
     this.strokes(r, hand); this.spray(r, lit);
     return true;
