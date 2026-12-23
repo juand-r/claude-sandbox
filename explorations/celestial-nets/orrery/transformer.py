@@ -5,8 +5,9 @@ order = 1: standard pre-LayerNorm residual blocks, x <- x + F(x) (first-order dy
 order = 2: Newtonian blocks. Each layer is a kick and a drift,
                v <- v + F_l(q),   q <- q + v,
            so velocity accumulates force (second-order dynamics). For any force F_l
-           this map is exactly invertible and volume preserving; it is the momentum
-           ResNet of Sander et al. (2021) with gamma = 1.
+           this map is exactly invertible and volume preserving. It is the limit
+           gamma -> 1 of the momentum ResNet of Sander et al. (2021),
+           v <- gamma v + (1 - gamma) f(x), after rescaling f -> f / (1 - gamma).
 """
 import math
 

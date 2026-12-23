@@ -208,11 +208,20 @@ A standard residual network updates $z \leftarrow z + F(z)$: the change of state
 the force, which is overdamped motion. Newtonian dynamics is second order. With a position
 $q$ and a velocity $v$ per token, one layer is a kick and a drift:
 $$ v \leftarrow v + \Delta t\, F_l(q), \qquad q \leftarrow q + \Delta t\, v. $$
-For any force this map is invertible (undo the drift, then the kick) and has Jacobian
-determinant 1 (Liouville's theorem). If the force is the gradient of a potential and there is
-no causal mask, it is also symplectic. The second-order update is the momentum residual
-network of Sander et al. (2021) with momentum parameter 1, and a special case of the leapfrog
-networks of Chang et al. (2018).
+For any force that depends only on the positions, this map is invertible (undo the drift,
+then the kick) and preserves volume in the space of positions and velocities, because each
+half is a shear with Jacobian determinant 1. If the force is the gradient of a potential, the
+map is also symplectic. A causal mask breaks the symmetry that makes the force a gradient, but
+not the invertibility or the volume preservation.
+
+This update has appeared before in machine learning. Chang et al. (2018) wrote it in two-step
+form, $Y_{j+1} = 2Y_j - Y_{j-1} - h^2 K_j^\top \sigma(K_j Y_j + b_j)$, for one particular force,
+and called the result a leapfrog network. With $\sigma = \tanh$, their force is the field of
+self-gravitating isothermal sheets of Section 3.3 with all $c_k = 1$, so their leapfrog network
+can be read as bodies falling through a stack of such sheets. The momentum residual networks
+of Sander et al. (2021) update $v \leftarrow \gamma v + (1 - \gamma) f(x)$, $x \leftarrow x + v$; the
+kick-drift step is the limit $\gamma \to 1$ after the rescaling $f \to f/(1-\gamma)$, which those
+authors describe.
 
 ## 3.3 Level 1: Hamiltonian networks
 
@@ -657,18 +666,20 @@ occur somewhere in the training text, against 75% for the gravity model (one sam
 
 I searched the literature for about half an hour at the start of the project, and again for
 two specific papers later. The search was shallow, so where I say I did not find something,
-that means not found, not that it does not exist. I read abstracts, not full texts.
+that means not found, not that it does not exist. I read abstracts, not full texts, except for
+the sections of Chang et al. (2018) and Sander et al. (2021) that define their update rules,
+which I checked because Section 3.2 relies on them.
 
-**Physics as the network.** Wright et al. (Nature 2022) trained physical systems (acoustic,
-electronic, optical) with backpropagation through a digital model of the physics, and called
+**Physics as the network.** Wright et al. (Nature 2022) trained optical, mechanical and
+electronic systems with backpropagation through a digital model of the physics, and called
 them physical neural networks. The Level 0 models here are physical neural networks whose
 physics is Newtonian gravity, simulated rather than built.
 
 **Dynamical systems as networks.** Haber and Ruthotto (2017) read residual networks as
 discretised ordinary differential equations and proposed Hamiltonian-inspired stable
-architectures. Chang et al. (AAAI 2018) built reversible Hamiltonian and leapfrog networks.
-Sander et al. (ICML 2021) introduced momentum residual networks, whose update with momentum
-parameter 1 is the kick-drift step used here. Gomez et al. (NeurIPS 2017) showed that
+architectures. Chang et al. (AAAI 2018) built reversible Hamiltonian, midpoint and leapfrog
+networks. Sander et al. (ICML 2021) introduced momentum residual networks, which contain the
+kick-drift step as a limiting case (Section 3.2). Gomez et al. (NeurIPS 2017) showed that
 reversible residual networks can backpropagate without storing activations. Chen et al.
 (NeurIPS 2018) made depth continuous with neural ordinary differential equations. Jin et al.
 (2020) built symplectic networks (SympNets) that are symplectic by construction. Greydanus et

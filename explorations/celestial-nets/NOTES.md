@@ -365,3 +365,21 @@ SD-3, but could not read it: yann.lecun.com returned 503 to WebFetch and reset t
 curl, and web.archive.org is refused by WebFetch. I did not cite the page from memory. The
 report states only the measurement, limited to the two models.
 Also removed "which is the scale of a stroke" (unmeasured) from the launch-precision paragraph.
+
+## 03:15 UTC: correction: momentum ResNets and leapfrog networks
+
+Checked the update rules in the full texts (methods sections, via a fetch of the arXiv HTML):
+- Sander et al. 2021, Eq. (2): v_{n+1} = gamma v_n + (1 - gamma) f(x_n), x_{n+1} = x_n + v_{n+1}.
+  With gamma = 1 the force disappears, so my claim "kick-drift = momentum ResNet with gamma = 1"
+  was wrong. Their Section 3.3: as gamma -> 1, rescaling f -> f/(1 - gamma) gives a symplectic
+  scheme. The kick-drift step is that limit. Fixed in report 3.2 and 7 and in the
+  orrery/transformer.py docstring.
+- Chang et al. 2018, Eq. (16)-(17): leapfrog network Y_{j+1} = 2Y_j - Y_{j-1} - h^2 K^T sigma(K Y + b).
+  That is our kick-drift step for one particular force, so their network is a special case of
+  ours, not the reverse as I had written. With sigma = tanh the force is that of isothermal
+  sheets with unit density factor (our SheetMLP has an extra non-negative scale per sheet).
+Lesson: a claim about another paper's equations needs those equations in front of me.
+Also verified by web search (abstract level): Wright 2022 (optical, mechanical, electronic;
+fixed "acoustic"), Haber & Ruthotto 2017/2018, Jin 2020, Xu 2022, Gomez 2017, Liu 2022,
+Lipman 2022, Ho & Salimans 2022, Geshkovski 2023, Kang 2023, Latifi Jebelli 2026
+(arXiv 2607.13295), Zhang 2026 (arXiv 2603.04805).
