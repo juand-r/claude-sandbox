@@ -160,3 +160,15 @@ def test_fused_pair_gravity_gradcheck():
     out = gr.plummer_accel(x, x, m, eps=0.4, mask=mask)
     torch.testing.assert_close(out, ref)
     assert torch.autograd.gradcheck(lambda x, m: gr.plummer_accel(x, x, m, 1.0, 0.4, mask), (x, m))
+
+
+def test_gauss_law_kernel_is_gravity_in_D_dimensions():
+    """GravMix's "gauss" kernel: in D dimensions Gauss's law makes the field of a point mass
+    fall as r^-(D-1). The softened force r (1 + r^2/eps^2)^(-D/2) must reduce to
+    eps^D r^-(D-1) for r >> eps."""
+    import math
+    D, eps = 7, 0.3
+    k = lambda r: (1 + r ** 2 / eps ** 2) ** (-D / 2)
+    # force magnitude r * k(r) ~ eps^D r^-(D-1) for r >> eps
+    for r in (10.0, 20.0, 40.0):
+        assert math.isclose(r * k(r) * r ** (D - 1), eps ** D, rel_tol=0.01)

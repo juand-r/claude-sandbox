@@ -142,3 +142,37 @@ recognisable digits drawn as dotted star fields for every class. Training 0.5 s/
 32 on 1 thread. Queued: flow_mnist_newtonian (128 stars, batch 128, 4000 steps, EMA 0.999,
 the standard 50-step, 2000-sample evaluation) and the no-motion control
 flow_mnist_newtonian_field. Sampling now uses a compiled copy of the EMA model.
+- Literature verified by search (00:58): Liu, Gong, Liu, "Flow Straight and Fast" (rectified
+  flow), arXiv 2209.03003, ICLR 2023. Lipman, Chen, Ben-Hamu, Nickel, Le, "Flow Matching for
+  Generative Modeling", arXiv 2210.02747. Ho and Salimans, "Classifier-Free Diffusion
+  Guidance", arXiv 2207.12598.
+- Idea (not yet run): GravMix with Gauss's law in the full head space. In D dimensions the
+  Newtonian force falls as r^-(D-1), so the weight is m_j (r^2 + eps^2)^(-D/2). For the
+  restricted + values variant D = 3 + 29 = 32: a far sharper, more selective kernel than the
+  3-D law, still physical in its own dimension. Worth one LM run if the 3-D variants trail
+  softmax badly (they do at step 2000: 1.85 vs 1.63).
+- Abstracts read (01:07; full texts not read): Zhang, "Attention's Gravitational Field: A
+  Power-Law Interpretation of Positional Correlation", arXiv 2603.04805 (Feb 2026): separates
+  positional encoding from semantic embedding with a power-law positional term, and reports an
+  empirical match with Newton's law; from the abstract it reads as an interpretation of
+  positional decay, not gravity as the attention computation. Latifi Jebelli, "On Transformer
+  Dynamics", arXiv 2607.13295 (Jul 2026): tokens as interacting particles on a Riemannian
+  manifold with a two-body interaction law; a universal family of laws that realise any
+  attention graph. Not specific to gravity.
+
+## 01:27 UTC: main Level 0 result; page created
+
+nc_mnist_h64_free final (results/nc_mnist_h64_free/final.json): 4,235 learned numbers,
+val 97.66%, test 97.12%, test with dt/4 (120 steps) 97.11% (one image of 10,000 changes),
+relative energy change over the flight: median 2.5e-4, 95th percentile 6.5e-4, max 1.0e-3
+(500 test images). 82 min of training on a contended CPU (4 epochs, 1718 steps).
+Comparison: logreg 92.24%, MLP-5 88.12%, MLP-100 97.04% (79,510 params; the 0.08-point
+difference is 8 images, within seed noise, so "matches"), tiny CNN 97.84% (2,202 params).
+
+Page: web/index.html rebuilt from the final model; web/verify_page.py confirms the JS port
+(same predictions on the 10 example digits, max probability difference 0.0005 = display
+rounding, no console errors). The first test "5" is read as a 6 by the final model; the page
+says the examples are the first test image of each class, not picked. Mouse-drawn 1, 7, 0
+are read correctly (99.8%, 99.9%, 100.0%). Fixed a race where Clear during an animation threw.
+Artifact created (private): https://claude.ai/artifact/AaN4q56ZZnto7vC2pCPYYm
+(slug 4d8ac655-8166-4531-a9b8-22d7c97fd0ce).

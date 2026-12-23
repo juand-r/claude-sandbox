@@ -1,0 +1,8 @@
+{
+  "name": "lm_grav_rv",
+  "params": 693168,
+  "final_val_loss": 1.74046670794487,
+  "best_val_loss": 1.74046670794487,
+  "train_time_s": 1113.210011959076,
+  "tokens_seen": 12288000
+}

@@ -45,9 +45,14 @@ class SoftmaxMix(nn.Module):
 
 class GravMix(nn.Module):
     def __init__(self, d_model, n_heads, d_head=3, mode="nbody", d_value=0, causal=False,
-                 normalize=False, eps=1.0, G=None, ctx_len=128):
+                 normalize=False, eps=1.0, G=None, ctx_len=128, law="newton3d"):
         super().__init__()
-        assert mode in ("nbody", "restricted")
+        assert mode in ("nbody", "restricted") and law in ("newton3d", "gauss")
+        # law "newton3d": the 3-D kernel (r^2 + eps^2)^(-3/2) whatever the head dimension.
+        # law "gauss": Gauss's law in the head space of dimension D = d_head + d_value: the
+        # force falls as r^-(D-1), kernel (1 + r^2/eps^2)^(-D/2) (eps^-D absorbed into G,
+        # which keeps the weights bounded by the masses).
+        self.law, self.power = law, (d_head + d_value) / 2
         self.h, self.dh, self.dv = n_heads, d_head, d_value
         self.mode, self.causal, self.normalize = mode, causal, normalize
         std = 1.0 / math.sqrt(d_model)   # unit-variance coordinates for LayerNormed input
@@ -86,7 +91,10 @@ class GravMix(nn.Module):
             mask = gr.causal_mask(N, include_self=True, device=z.device, dtype=z.dtype) if self.causal else None
         G, eps = self.log_G.exp(), self.log_eps.exp()
         # Plain autograd ops (fast under torch.compile); same maths as gravity.plummer_accel.
-        w = gr.plummer_kernel(gr.sqdist(x, y), eps) * m.unsqueeze(-2)
+        if self.law == "gauss":
+            w = torch.exp(-self.power * torch.log1p(gr.sqdist(x, y) / eps ** 2)) * m.unsqueeze(-2)
+        else:
+            w = gr.plummer_kernel(gr.sqdist(x, y), eps) * m.unsqueeze(-2)
         if mask is not None:
             w = w * mask
         if self.normalize:

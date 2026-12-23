@@ -10,6 +10,7 @@ MIXERS = [
     ("grav", {"mode": "restricted"}),
     ("grav", {"mode": "restricted", "d_value": 5}),
     ("grav", {"mode": "nbody", "normalize": True}),
+    ("grav", {"mode": "restricted", "d_value": 5, "law": "gauss"}),
 ]
 
 

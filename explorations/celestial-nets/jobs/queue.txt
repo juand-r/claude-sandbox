@@ -9,6 +9,7 @@ lm_grav_nbody | .venv/bin/python experiments/train_lm.py --name lm_grav_nbody --
 lm_grav_restr | .venv/bin/python experiments/train_lm.py --name lm_grav_restr --mixer grav --mode restricted --heads 8
 lm_hamiltonian | .venv/bin/python experiments/train_lm.py --name lm_hamiltonian --arch hamiltonian --heads 8
 lm_grav_rv_norm | .venv/bin/python experiments/train_lm.py --name lm_grav_rv_norm --mixer grav --mode restricted --heads 4 --d_value 29 --normalize
+lm_grav_rv_gauss | .venv/bin/python experiments/train_lm.py --name lm_grav_rv_gauss --mixer grav --mode restricted --heads 4 --d_value 29 --law gauss
 nc_mnist_h64_field | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h64_field --probes 64 --readout field --epochs 4 --threads 2
 nc_mnist_h64_reservoir | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h64_reservoir --probes 64 --freeze_bodies --epochs 4 --threads 2
 nc_mnist_h64_moons | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h64_moons --probes 64 --readout moons --interacting --epochs 4 --threads 2

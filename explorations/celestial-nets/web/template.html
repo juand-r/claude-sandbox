@@ -63,7 +63,7 @@ figure{margin:0}
 <p class="label">Draw a digit (or pick an example)</p>
 <canvas id="draw" width="280" height="280" aria-label="Drawing pad"></canvas>
 <div class="row"><button id="clear">Clear</button><button id="replay">Replay orbits</button></div>
-<p class="label" style="margin-top:14px">Examples from the MNIST test set</p>
+<p class="label" style="margin-top:14px">The first test image of each digit (not picked for being read correctly)</p>
 <div class="row ex" id="examples"></div>
 </section>
 
@@ -205,7 +205,7 @@ function showOnPad(arr) {
   for (let p = 0; p < P; p++) if (arr[p] > 0) { pctx.globalAlpha = arr[p]; pctx.fillRect((p % S) * c, Math.floor(p / S) * c, c + 0.5, c + 0.5); }
   pctx.globalAlpha = 1;
 }
-document.getElementById('clear').onclick = () => { pctx.clearRect(0, 0, pad.width, pad.height); img = new Float64Array(P); result = null; drawSim(0); showBars(null); };
+document.getElementById('clear').onclick = () => { cancelAnimationFrame(anim); pctx.clearRect(0, 0, pad.width, pad.height); img = new Float64Array(P); result = null; frame = 0; drawSim(0); showBars(null); };
 
 // ---------- simulation view ----------
 const sim = document.getElementById('sim'), sctx = sim.getContext('2d');
@@ -257,7 +257,7 @@ function animate() {
   if (!result) return;
   if (reduce) { frame = result.nSteps; drawSim(frame); return; }
   const start = performance.now(), dur = 2200;
-  const tick = now => { const f = Math.min(1, (now - start) / dur); frame = Math.round(f * result.nSteps); drawSim(frame); if (f < 1) anim = requestAnimationFrame(tick); };
+  const tick = now => { if (!result) return; const f = Math.min(1, (now - start) / dur); frame = Math.round(f * result.nSteps); drawSim(frame); if (f < 1) anim = requestAnimationFrame(tick); };
   anim = requestAnimationFrame(tick);
 }
 let drag = null;
@@ -307,9 +307,20 @@ document.getElementById('cmp').innerHTML = STATS.rows.map(r => `<div class="bar$
 document.getElementById('cmp-note').textContent = STATS.note;
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => drawSim(frame));
 new MutationObserver(() => drawSim(frame)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+window.claude?.hot?.snapshot?.(() => ({ img: Array.from(img, v => Math.round(v * 1000) / 1000), fine, az, el }));
 window.__orrery = { simulate, readout, run, setImage: a => { img = Float64Array.from(a); return run(); } };
 showBars(null);
-document.getElementById('examples').querySelector('button[data-i="7"]').click();
+const start = d => {
+  if (d && Array.isArray(d.img) && d.img.length === P && d.img.some(v => v > 0)) {
+    img = Float64Array.from(d.img); fine = !!d.fine;
+    if (typeof d.az === 'number') { az = d.az; el = d.el; }
+    setPressed(fine ? sf : sc, fine ? sc : sf);
+    showOnPad(img); run();
+  } else {
+    document.getElementById('examples').querySelector('button[data-i="7"]').click();
+  }
+};
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>
 </body>

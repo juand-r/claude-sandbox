@@ -2,3 +2,4 @@
 00:25:27 eval_cnn_mnist exit=0
 00:41:08 lm_softmax exit=0
 00:43:08 baselines_mnist_v2 exit=0
+01:01:48 lm_grav_rv exit=0

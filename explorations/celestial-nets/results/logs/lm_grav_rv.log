@@ -7,3 +7,46 @@ params 693168
 {"step": 1500, "train_loss_ema": 1.8536256143822778, "val_loss": 1.9615447729825974, "gnorm": 1.5504618883132935, "lr": 0.000574362508863438, "time": 660.1093044281006}
 {"step": 1750, "train_loss_ema": 1.7629971516100966, "val_loss": 1.891952332854271, "gnorm": 1.7974077463150024, "lr": 0.00045326330190503914, "time": 730.8040735721588}
 {"step": 2000, "train_loss_ema": 1.6873644627032869, "val_loss": 1.8482214868068696, "gnorm": 1.721541404724121, "lr": 0.0003392162016850945, "time": 805.3142318725586}
+{"step": 2250, "train_loss_ema": 1.6450934545727873, "val_loss": 1.8023845314979554, "gnorm": 1.7151519060134888, "lr": 0.00024053524351595946, "time": 878.6911380290985}
+{"step": 2500, "train_loss_ema": 1.6059441209597833, "val_loss": 1.7717430651187898, "gnorm": 1.6670875549316406, "lr": 0.00016441427072458494, "time": 953.8421342372894}
+{"step": 2750, "train_loss_ema": 1.5793875961747696, "val_loss": 1.7508217543363571, "gnorm": 1.796926736831665, "lr": 0.0001164025033663497, "time": 1031.7882268428802}
+{"step": 3000, "train_loss_ema": 1.55837195058546, "val_loss": 1.74046670794487, "gnorm": 1.991143822669983, "lr": 0.0001, "time": 1108.8319630622864}
+{
+  "name": "lm_grav_rv",
+  "params": 693168,
+  "final_val_loss": 1.74046670794487,
+  "best_val_loss": 1.74046670794487,
+  "train_time_s": 1113.210011959076,
+  "tokens_seen": 12288000
+}
+ROMEO:
+Thy forfends whenl fild callears by in the stren
+Thou would for bear chang think of lifes.
+
+Shepherd:
+No your wake a a comend with a none hands
+How purpy to dain with hither.
+
+DORKEMARE:
+That she.
+
+QUEEN:
+Shephale will my honours your scoldle flainter.
+
+DUCHESSS OF YORK:
+So, thy world mast the my hand..
+
+LUCIO:
+Is he love lord; the for should in my raugh.
+
+FROL AUNCET:
+How sir.
+
+First WARUMET:
+Will I not the now here unche cout, and till thinkle
+you whose heads brotons cannolless.
+
+Secant:
+It aven I war, an to must your thing her here
+heart a is your by so the have and a headout
+Them selve it,

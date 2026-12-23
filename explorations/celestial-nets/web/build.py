@@ -32,6 +32,10 @@ def main():
         b = json.loads(base.read_text())
         rows.append({"name": f"Logistic regression on pixels ({b['logreg']['params']:,})", "acc": b["logreg"]["test_acc"] * 100})
         rows.append({"name": f"Neural net 784-5-10 ({b['mlp_5']['params']:,})", "acc": b["mlp_5"]["test_acc"] * 100})
+        if "mlp_100" in b:
+            rows.append({"name": f"Neural net 784-100-10 ({b['mlp_100']['params']:,})", "acc": b["mlp_100"]["test_acc"] * 100})
+        if "tiny_cnn" in b:
+            rows.append({"name": f"Small convolutional net ({b['tiny_cnn']['params']:,})", "acc": b["tiny_cnn"]["test_acc"] * 100})
     for name, label in [("nc_mnist_h64_field", "Same probes, no motion (linear response)"),
                         ("nc_mnist_h64_reservoir", "Untrained random probes, trained read-out")]:
         acc = test_acc(name)
@@ -41,7 +45,9 @@ def main():
     stats = {
         "rows": rows, "floor": floor,
         "text": ("Accuracy on the 10,000 MNIST test digits, which played no part in training. "
-                 "Numbers in brackets are learned parameters."),
+                 "Numbers in brackets are learned parameters. The gravitational reader beats logistic "
+                 "regression, matches a one-hidden-layer neural net with 19 times as many parameters, "
+                 "and loses to a small convolutional net with half as many."),
         "note": (f"Bars start at {floor:.0f}% to make the differences visible. "
                  + (f"With four times finer time steps the test accuracy is {final['test_acc_dt_over_4']*100:.2f}% "
                     f"(standard steps: {final['test_acc']*100:.2f}%)." if final else "")),

@@ -178,3 +178,73 @@ residual networks (Gomez et al. 2017) and the leapfrog networks of Chang et al. 
 implements this (`orrery/reversible.py`) and tests it against ordinary backpropagation.
 
 TODO: 4.4 to 4.8 results.
+
+<!-- BLOCK: Level 0 generator method (goes into the generators section) -->
+
+## Level 0 generator: a photograph of falling stars
+
+Flow matching (rectified flow; Liu et al. 2022, Lipman et al. 2022) generates an image by
+integrating a velocity field from noise $x_0$ at $t = 0$ to an image at $t = 1$, along the
+straight paths $x_t = (1 - t) x_0 + t x_1$. The velocity can be written in terms of an estimate
+of the clean image, $v = (\hat{x}_1 - x_t)/(1 - t)$. This formula has no parameters, so the whole
+model is the estimate $\hat x_1(x_t, t, y)$, where $y$ is the class.
+
+In the Level 0 generator the estimate is computed by gravity:
+
+1. The noisy image $x_t$ is a fixed mass distribution on the plane $z = 0$. Pixel $p$ has mass
+   $\Upsilon(t)\, \mathrm{softplus}(2 x_t[p])$, with $\log \Upsilon(t)$ linear in $t$. The softplus
+   keeps the mass positive. It is the one step that is not physics, an input encoding of the
+   same kind as "mass is proportional to brightness".
+2. $H$ stars (test particles) are launched from positions and velocities that depend on the
+   class and change linearly with $t$: $q(0) = Q_y + t R_y$, $v(0) = V_y + t S_y$. There are eleven
+   launch configurations: one per digit and one for "no class" (used for classifier-free
+   guidance; Ho and Salimans 2022).
+3. The stars fall through the image's gravity for 30 leapfrog steps, as in the classifier.
+4. The estimate $\hat x_1$ is a photograph of the final star field. Each star is a Gaussian spot
+   of width $s$ at its $(x, y)$ position, dimmed by $\exp(-z^2 / 2 s_z^2)$ when it is out of the
+   plane, and the exposure saturates: $\text{ink} = 1 - \exp(-b \sum_h \text{spot}_h)$ and
+   $\hat x_1 = 2\,\text{ink} - 1$. The brightness $b$, spot size $s$ and depth of field $s_z$ are
+   the only parameters of the camera.
+
+Everything that is learned is a launch condition, a mass-to-light ratio or a camera setting.
+With 128 stars that is $11 \times 128 \times 12 + 2 + 3 = 16{,}901$ numbers. The training loss is the
+mean squared error of $\hat x_1$, which is the usual velocity loss weighted by $(1-t)^2$.
+
+<!-- BLOCK: related work (goes near the end) -->
+
+# Related work
+
+I searched the literature for about half an hour at the start of the project. The search was
+shallow, so where I say I did not find something, that means not found, not that it does not
+exist. I read abstracts, not full texts, unless I say otherwise.
+
+**Physics as the network.** Wright et al. (Nature 2022) trained physical systems (acoustic,
+electronic, optical) with backpropagation through a digital model of the physics, and called
+them physical neural networks. The Level 0 models here are physical neural networks whose
+physics is Newtonian gravity, simulated rather than built.
+
+**Dynamical systems as networks.** Haber and Ruthotto (2017) read residual networks as
+discretised ordinary differential equations and proposed Hamiltonian-inspired stable
+architectures. Chang et al. (AAAI 2018) built reversible Hamiltonian and leapfrog networks.
+Sander et al. (ICML 2021) introduced momentum residual networks, whose update with momentum
+parameter 1 is the kick-drift step used here. Gomez et al. (NeurIPS 2017) showed that
+reversible residual networks can backpropagate without storing activations. Jin et al. (2020)
+built symplectic networks (SympNets) that are symplectic by construction. None of these uses
+gravity as the interaction.
+
+**Tokens as particles.** Geshkovski et al. (2023) model a transformer as a system of
+interacting particles on the sphere and study how the particles cluster. Latifi Jebelli
+(2026) models transformer dynamics as particles with a two-body interaction law and gives a
+universal family of interaction laws. Zhang (2026) relates the decay of positional
+correlation in attention to a power law and to Newton's law of gravitation. In these works
+the particle picture describes or analyses softmax attention, or shapes a positional term;
+I did not find a model in which inverse-square gravity is the token-mixing operation.
+
+**Fields of point charges in generative models.** Poisson flow generative models (Xu et al.,
+NeurIPS 2022) treat the data as charges in a space with one extra dimension and generate by
+following the electric field lines. That is the field of the data in a high-dimensional space.
+The Level 0 generator here uses the ordinary three-dimensional field of one image at a time.
+
+**Fast summation.** Kang et al. (2023) applied ideas from the fast multipole method to make
+softmax attention cheaper. The particle-mesh solver in Section TODO comes from the same
+family of N-body methods.

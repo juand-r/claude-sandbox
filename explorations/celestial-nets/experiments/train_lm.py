@@ -44,6 +44,7 @@ def get_args():
     p.add_argument("--d_head", type=int, default=3)
     p.add_argument("--d_value", type=int, default=0)
     p.add_argument("--normalize", action="store_true")
+    p.add_argument("--law", default="newton3d", choices=["newton3d", "gauss"])
     p.add_argument("--eps", type=float, default=1.0)
     p.add_argument("--mlp", default="gelu", choices=["gelu", "sheets", "none"])
     p.add_argument("--order", type=int, default=1)
@@ -70,7 +71,7 @@ def build(args, vocab):
     kw = {}
     if args.mixer == "grav":
         kw = dict(mode=args.mode, d_head=args.d_head, d_value=args.d_value,
-                  normalize=args.normalize, eps=args.eps)
+                  normalize=args.normalize, eps=args.eps, law=args.law)
     return CharLM(vocab, d=args.d, n_layers=args.layers, n_heads=args.heads, ctx_len=args.ctx,
                   mixer=args.mixer, mixer_kw=kw, mlp=args.mlp, order=args.order)
 
