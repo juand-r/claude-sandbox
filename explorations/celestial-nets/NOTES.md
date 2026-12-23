@@ -414,3 +414,18 @@ Curve 2.497 / 2.413 / 2.282 / 2.218 / 2.169 / 2.126 / 2.072 / 2.027 / 1.992 / 1.
 every 250 steps. Report 6.2 now interprets the four rows: values matter most (1.924 -> 1.740,
 confounded with heads 8 -> 4 and size); N-body vs restricted 0.034 nats, not interpreted.
 lm_newtonian started 03:30.
+
+## 03:40 UTC: dropped the generator field control; added LM second seeds
+
+flow_mnist_newtonian_field would decode the gravitational field at 128 launch points with a
+learned linear map to 784 pixels (about 301,000 numbers), while the star generator decodes with
+a 3-number camera. So it does not isolate the contribution of the motion; it is a bottlenecked
+linear denoiser. The motion question has an analytic answer: with no motion the photograph is a
+function of (t, class) only, so every sample of a class would converge to the same image.
+The sample diversity of the main run (to be measured from samples_grid.npy: pairwise distances
+within a class against real test images) is the direct evidence that the estimate uses the
+noisy image. Dropped the run (commented out in jobs/queue.txt; backup
+trash/queue_before_drop_0342.txt).
+Added lm_softmax_s1 and lm_grav_rv_s1 (seed 1; validation windows are fixed by their own seed,
+so the evaluation set is identical) to measure seed-to-seed variation for the headline LM
+comparison.

@@ -564,8 +564,16 @@ against a floor of 44 at that sample size, so the samples are far from the real 
 in the evaluation network's features. They are dotted strokes, which is what a photograph
 of 64 point-like stars can make.
 
-TODO: main run (128 stars, 4,000 steps): class accuracy, CNN-FD, samples (Figure G). TODO:
-the field read-out control for the generator.
+TODO: main run (128 stars, 4,000 steps): class accuracy, CNN-FD, samples (Figure G).
+
+Does the gravity of the noisy image matter, or do the stars just draw a learned template for
+each class? If the stars did not move, the photograph would depend only on the time and the
+class, never on the noisy image, and every sample of a class would end as the same image. So
+the dependence on the noisy image is the only source of variety among the samples. I measured
+that variety crudely, as the mean pixel distance between two samples of the same class
+(10 samples per class), divided by the same distance for 10 real test digits of that class
+(`experiments/diversity.py`). A template would score 0. The pilot already scores 0.73 on
+average over the classes (from 0.61 for fives to 1.02 for zeros). TODO: main run.
 
 The interactive page runs the generator in the browser: each of its 25 steps simulates the
 stars twice (with and without the class) and photographs them. From the same noise, the
