@@ -5,7 +5,7 @@ import { COMMON, LIGHT } from '../core/glsl.js';
 import { FULLSCREEN_VS } from '../core/gl.js';
 import { clamp, lerp, smooth, norm, DEG } from '../core/math.js';
 import { sunPosition, evalSH, addSH, irradiance, hazePhase, HAZE_LOBES, HAZE_COLOR, HM, RAY, HR } from './atmosphere.js';
-import { WEATHER, settled, step, mistAt } from './air.js';
+import { WEATHER, settled, step, mistAt, winter } from './air.js';
 import { CLOUD_LOOKUP, HEMI, SECTORS, BANDS } from './clouds.js';
 
 export { WEATHER };
@@ -40,7 +40,7 @@ vec3 skyAt(vec3 d, float rough) { d = normalize(vec3(d.x, max(d.y, 0.0), d.z)); 
 
 // ---- air between the camera and a point: haze, fog, mist over the river ----
 // vec4 airBetween(dir, dist): light added (rgb) and share of the light that passes (a).  For things drawn over the picture:  c = c * a + rgb.
-// fogBetween is the same without haze.
+// fogBetween is the same without haze.  float airPass(dir, dist): only the share that passes, for lamps and other points of light.
 // HAZE_LOOKUP needs COMMON, LIGHT and SKY_LOOKUP; FOG_LAYERS, which is a part of it, only COMMON.
 
 export const FOG_LAYERS = `
@@ -48,12 +48,13 @@ export const FOG_LAYERS = `
 float layerSum(float y, float y0, float h) { float d = y - y0; return d < 0.0 ? d : h * (1.0 - exp(-d / h)); }
 float layerMean(float a, float b, float y0, float h) { float dy = b - a; return abs(dy) > 0.5 ? (layerSum(b, y0, h) - layerSum(a, y0, h)) / dy : exp(-max((a + b) * 0.5 - y0, 0.0) / h); }
 float sunInFog(float y) { return exp(-uFog2.x * (uFog2.z - layerSum(y, uFog2.y, uFog2.z)) / max(uSunDir.y, 0.06)); }   // direct light that reaches the height y
+float fogDepth(float ya, float yb, float dist) { return dist * (uFog2.x * layerMean(ya, yb, uFog2.y, uFog2.z) + uFog.w * layerMean(ya, yb, 98.0, 3.5)); }   // optical depth of fog and river mist between two heights
+float airPass(vec3 dir, float dist) { float ya = uCam.y, yb = ya + dir.y * dist; return exp(-uFog.x * dist * layerMean(ya, yb, uFog.z, 1.0 / uFog.y) - fogDepth(ya, yb, dist)); }
 `;
 export const HAZE_LOOKUP = `${FOG_LAYERS}
 // Fog is white, lit by the sky and by the sun, which shines through it when the layer is thin.
 vec4 fogBetween(vec3 dir, float dist) {
-  float ya = uCam.y, yb = ya + dir.y * dist, mu = dot(dir, uSunDir.xyz);
-  float t = exp(-uFog2.x * dist * layerMean(ya, yb, uFog2.y, uFog2.z) - uFog.w * dist * layerMean(ya, yb, 98.0, 3.5));
+  float ya = uCam.y, mu = dot(dir, uSunDir.xyz), t = exp(-fogDepth(ya, ya + dir.y * dist, dist));
   float y = clamp(ya + dir.y * min(dist, 60.0) * 0.5, 90.0, uFog2.y + uFog2.z), deep = uFog2.x * (uFog2.z - layerSum(y, uFog2.y, uFog2.z));   // fog above, as optical depth
   float glow = 0.75 * 0.0796 * (1.0 - 0.5776) / pow(1.5776 - 1.52 * mu, 1.5) + 0.02;
   vec3 lit = skyIrradiance(vec3(0, 1, 0)) * (0.55 + 0.45 / (1.0 + 0.3 * deep)) + uSunCol.rgb * PI * uFog2.w * (glow * exp(-0.5 * deep / max(uSunDir.y, 0.10)) + 0.16 * max(uSunDir.y, 0.0) / (1.0 + 0.25 * deep)) + uSkyGlow * 1.5;
@@ -100,6 +101,9 @@ void main() {
   o = vec4(min(c, vec3(500.0)), 1.0);
 }`;
 
+// Between two answers of the worker the map is blended here and not on the processor.
+const BLEND_FS = 'layout(location = 0) out vec4 o; uniform sampler2D tA, tB; uniform vec2 uShare; void main() { ivec2 p = ivec2(gl_FragCoord.xy); o = texelFetch(tA, p, 0) * uShare.x + texelFetch(tB, p, 0) * uShare.y; }';
+
 // ---- the brightest stars over Budapest, as points ----
 const STAR_VS = `${COMMON}${CLOUD_LOOKUP}
 layout(location = 0) in vec4 aStar; layout(location = 1) in float aHue; out vec3 vC;
@@ -136,9 +140,10 @@ const LAMP_LEVEL = 2.2e-5;                                         // gives an e
 const MOONLIGHT = [4.3e-5, 5.4e-5, 7.4e-5];
 const MOON_FROM = -0.028, CLOUD_MOON_FROM = -0.075;                // height of the sun (radians) below which the moon lights the city, the clouds
 const CITY_GLOW = [8.1e-6, 5.9e-6, 3.9e-6], DARK_SKY = [2.2e-6, 3.6e-6, 7.0e-6];     // light in the air above the city, near the horizon; moonlit air
+const MOON_DISC = 4.1e-4, STARLIGHT = 2.4e-4;
 const LAMP_COLOR = [1.35, 0.95, 0.55];                             // colour of the light that lit streets send up
 const NOON = 0.095, KEY = 0.80;                                    // brightness of a street in full sun, and what the exposure makes of it
-const GOLD = [1.04, 0.92, 0.80];                                   // the tone curve turns bright orange light into lemon yellow; this keeps low sun golden
+
 
 export class Sky {
   constructor(g) {
@@ -148,8 +153,9 @@ export class Sky {
     this.stars = g.gpu.program('stars', STAR_VS, STAR_FS);
     this.small = g.gpu.program('skyPicture', FULLSCREEN_VS, PICTURE_FS);
     this.picture = g.gpu.texture({ format: gl.RGBA16F, w: PICTURE, h: PICTURE, levels: 6, filter: gl.LINEAR_MIPMAP_LINEAR }); this.pictureFb = g.gpu.target([this.picture]);
-    this.W = W; this.H = H;
-    this.tex = g.gpu.texture({ format: gl.RGBA16F, w: W, h: 2 * H });
+    this.blend = g.gpu.program('skyBlend', FULLSCREEN_VS, BLEND_FS);
+    const map = () => g.gpu.texture({ format: gl.RGBA16F, w: W, h: 2 * H });
+    this.tex = map(); this.texFb = g.gpu.target([this.tex]); this.ends = [map(), map()];     // what the shaders read; where the blend starts and ends
     this.worker = new Worker(new URL('./atmosphere_worker.js', import.meta.url), { type: 'module' });
     this.worker.onmessage = (e) => this.receive(e.data);
     this.worker.onerror = (e) => { throw new Error('Sky worker: ' + e.message); };
@@ -164,7 +170,7 @@ export class Sky {
   // ---- the weather ----
   weather(dt) {                                                    // once per frame, before update()
     const { g } = this, c = g.clock;
-    if (dt > 0) step(g.air, g.weather, dt, c.speed / 60);
+    if (dt > 0) step(g.air, g.weather, dt, c.speed / 60, winter(c.day));
     g.air.mist = mistAt(g.air, c.day, c.hour, sunPosition(c.day, c.hour).elevation / DEG);
   }
   settle() { this.g.air = settled(this.g.weather); this.weather(0); }   // as if the weather had always been like this
@@ -183,33 +189,36 @@ export class Sky {
   receive(d) {
     this.busy = false;
     const jump = !this.state || this.g.tool || Math.abs(d.elevation - this.state.elevation) > 0.05, now = performance.now();
-    this.last = this.state; this.next = d;
+    if (this.state && !jump) {                                     // go on from what is shown now
+      const { last, next, t } = this;
+      if (t < 1) { const m = next.map, a = last.map; for (let i = 0; i < m.length; i++) m[i] = a[i] + (m[i] - a[i]) * t; }
+      this.last = { ...this.state, map: next.map }; this.store(0, this.last);
+    }
+    this.next = d; this.store(1, d);
     this.span = clamp((now - (this.when ?? now)) / 1000, 0.05, 0.4); this.when = now;   // the blend takes as long as the answers are apart
     this.show(jump ? 1 : 0);
     this.waiting?.(); this.waiting = null;
   }
+  store(i, s) {                                                    // with a factor: at dusk the values would be too small for half floats
+    const { gl } = this.g.gpu, k = s.scale = 1 / Math.max(evalSH(s.sh, 0, 1, 0)[1], 1e-10), up = (this.pixels ??= new Float32Array(s.map.length));
+    for (let j = 0; j < up.length; j++) up[j] = s.map[j] * k;
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.ends[i].t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, 2 * H, gl.RGBA, gl.FLOAT, up);
+  }
   first() { return this.state ? Promise.resolve() : new Promise((r) => { this.waiting = r; }); }
 
   show(t) {                                                        // blend of the last answer and the next one
-    const a = this.last, b = this.next, { gpu } = this.g, gl = gpu.gl; this.t = t;
-    const mix = (x, y) => (Array.isArray(x) ? x.map((v, i) => mix(v, y[i])) : x + (y - x) * t);
-    if (t >= 1 || !a) this.state = b;
-    else {
-      const map = new Float32Array(b.map.length); for (let i = 0; i < map.length; i++) map[i] = a.map[i] + (b.map[i] - a.map[i]) * t;
-      this.state = { map }; for (const k in b) if (k !== 'map') this.state[k] = mix(a[k], b[k]);
-    }
-    // stored with a factor: at dusk the values would be too small for half floats
-    const s = this.state; this.scale = 1 / Math.max(evalSH(s.sh, 0, 1, 0)[1], 1e-10);
-    const up = (this.pixels ??= new Float32Array(s.map.length)); for (let i = 0; i < up.length; i++) up[i] = s.map[i] * this.scale;
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex.t);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, 2 * H, gl.RGBA, gl.FLOAT, up);
+    const a = this.last, b = this.next; this.t = t;
+    const mix = (x, y) => (Array.isArray(x) ? x.map((v, i) => mix(v, y[i])) : x + (y - x) * t), s = this.state = {};
+    for (const k in b) if (k !== 'map') s[k] = t < 1 ? mix(a[k], b[k]) : b[k];
+    this.scale = 1 / Math.max(evalSH(s.sh, 0, 1, 0)[1], 1e-10); this.stale = true;
   }
 
   // Clear sky in a direction, on the CPU. az: angle from the sun's azimuth
   look(az, y) {
     const s = this.state, el = Math.asin(y), v = Math.sqrt(el / (Math.PI / 2)) * 0.5 + 0.5, j = Math.min(H - 1, Math.floor(v * H)), i = clamp(Math.floor(Math.acos(Math.cos(az)) / Math.PI * W), 0, W - 1);
     const mu = Math.sqrt(1 - y * y) * Math.cos(az) * Math.cos(s.elevation) + y * Math.sin(s.elevation), p = hazePhase(mu), o = (j * W + i) * 4, m = ((H + j) * W + i) * 4;
-    return [0, 1, 2].map((c) => s.map[o + c] + s.map[m + c] * p);
+    const { last, next, t } = this, at = (d, c) => d.map[o + c] + d.map[m + c] * p;
+    return [0, 1, 2].map((c) => (t < 1 ? at(last, c) * (1 - t) + at(next, c) * t : at(next, c)));
   }
 
   // Everything that depends on the hour and the weather, for the uniform block.
@@ -257,8 +266,7 @@ export class Sky {
   balance(L, el) {
     const m = [0, 1, 2].map((c) => L.direct[c] / Math.PI * Math.max(L.dir[1], 0.2) * (0.3 + 0.7 * L.share) + L.zenith[c] + 1e-9), mean = (m[0] + m[1] + m[2]) / 3;
     const k = lerp(lerp(0.06, 0.36, smooth(-4 * DEG, 20 * DEG, el)), 0.55, L.grey) * smooth(-14 * DEG, -6 * DEG, el);          // grey days are grey at every hour
-    const gold = smooth(16 * DEG, 7 * DEG, el) * smooth(-3 * DEG, 2 * DEG, el) * (1 - L.grey);
-    const wb = L.wb = m.map((v, c) => Math.pow(mean / v, k) * lerp(1, GOLD[c], gold));
+    const wb = L.wb = m.map((v) => Math.pow(mean / v, k));
     for (const n of ['direct', 'cloudSun', 'cloudNear', 'cloudFar', 'cloudMoonlight', 'iceSun', 'cloudSky', 'cloudGround', 'glow', 'dark', 'zenith']) L[n] = L[n].map((v, c) => v * wb[c]);
     L.sh = L.sh.map((v) => v.map((x, c) => x * wb[c]));
   }
@@ -278,6 +286,11 @@ export class Sky {
   // The small picture of the sky for this frame, before the probe and the light pass need it.
   prepare(r) {
     const { gpu } = this.g, gl = gpu.gl; gpu.depthTest(false, false); gl.disable(gl.BLEND);
+    if (this.stale) {
+      const { last, next, t, scale } = this, u = gpu.use(this.blend); this.stale = false;
+      gpu.bindTarget(this.texFb, W, 2 * H); gpu.bind(0, this.ends[0]); gl.uniform1i(u.tA, 0); gpu.bind(1, this.ends[1]); gl.uniform1i(u.tB, 1);
+      gl.uniform2f(u.uShare, t < 1 ? (1 - t) * scale / last.scale : 0, t * scale / next.scale); gpu.fullscreen();
+    }
     gpu.bindTarget(this.pictureFb, PICTURE, PICTURE); const u = gpu.use(this.small);
     gpu.bind(1, this.tex); gl.uniform1i(u.tSky, 1); this.uniforms(u, r); this.g.clouds.uniforms(u, 2); gpu.fullscreen();
     gpu.bind(1, this.picture); gl.generateMipmap(gl.TEXTURE_2D); gpu.depthTest(true);
@@ -291,7 +304,7 @@ export class Sky {
     gl.uniform3f(u.uSunAt, ...this.sun.dir);
     const disc = L.isMoon ? 0 : Math.min(5000 * x, 3e4 / Math.max(...L.direct));   // the real one is 15000 times brighter than white paper; this is enough to glare, and half floats can hold it
     gl.uniform3f(u.uDisc, ...L.direct.map((c) => c * disc));
-    gl.uniform4f(u.uMoon, ...L.moon, L.isMoon ? 1.1e-4 * x * smooth(-0.03, -0.1, this.sun.elevation) : 0);
+    gl.uniform4f(u.uMoon, ...L.moon, L.isMoon ? MOON_DISC * x * smooth(-0.03, -0.1, this.sun.elevation) : 0);
     gpu.fullscreen();
     this.drawStars(r, L, x);
   }
@@ -302,7 +315,7 @@ export class Sky {
     const utc = c.hour - 1 - (c.day >= 88 && c.day < 299 ? 1 : 0), turn = (6.62 + 0.0657098 * (c.day - 1) + 1.0027379 * utc) * 15 * DEG + 19.0402 * DEG;   // sidereal time in Budapest
     gpu.bindTarget(r.fb.hdrDepth, r.w, r.h); gpu.depthTest(true, false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
     this.g.clouds.uniforms(u, 2);
-    gl.uniform4f(u.uTurn, Math.cos(turn), Math.sin(turn), Math.cos(lat), Math.sin(lat)); gl.uniform1f(u.uStars, 6.5e-5 * x * strength);
+    gl.uniform4f(u.uTurn, Math.cos(turn), Math.sin(turn), Math.cos(lat), Math.sin(lat)); gl.uniform1f(u.uStars, STARLIGHT * x * strength);
     gl.bindVertexArray(this.starVao); gpu.arrays(gl.POINTS, 0, STARS.length); gl.bindVertexArray(null);
     gl.disable(gl.BLEND); gpu.depthTest(false, false);
   }

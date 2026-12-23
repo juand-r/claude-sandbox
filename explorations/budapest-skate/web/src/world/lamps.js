@@ -4,6 +4,7 @@
 import { COMMON } from '../core/glsl.js';
 import { load } from '../core/container.js';
 import { boxVisible } from '../core/math.js';
+import { FOG_LAYERS } from '../render/sky.js';
 import { DATA } from './city.js';
 
 const REGION = 1024, MAP = 512, CORNER = [-13312, -14336], RECORD = 12;             // cells of a region in the fine map; corner of the lamp grid (x, z); bytes of a lamp
@@ -31,14 +32,14 @@ const POINT_VS = `${COMMON}
 in uvec2 aXz; in uvec4 aMore; in uvec4 aKind;                      // half metres; fractions of x and z, altitude (low, high byte); height, kind, 100 lumen, tint
 uniform vec3 uCorner; uniform vec2 uSize;                          // corner of the grid minus the origin of the view; height of the picture in pixels, pixels per metre at 1 m
 flat out vec3 vC;
-${LAMP_GLSL.slice(LAMP_GLSL.indexOf('vec3 lampColor'), LAMP_GLSL.indexOf('vec3 lampLight'))}
+${LAMP_GLSL.slice(LAMP_GLSL.indexOf('vec3 lampColor'), LAMP_GLSL.indexOf('vec3 lampLight'))}${FOG_LAYERS}
 void main() {
-  vec3 p = vec3(vec2(aXz) * 0.5 + vec2(aMore.xy) / 512.0, float(aMore.z | (aMore.w << 8u)) * 0.1).xzy + uCorner; float d = length(p), k = uFog.y, h0 = max(uCam.y - uFog.z, 0.0), x = k * p.y;
+  vec3 p = vec3(vec2(aXz) * 0.5 + vec2(aMore.xy) / 512.0, float(aMore.z | (aMore.w << 8u)) * 0.1).xzy + uCorner; float d = length(p);
   gl_Position = vVP * vec4(p, 1.0);
   float size = clamp(0.42 * uSize.y / d, 1.5, 28.0); gl_PointSize = size;
   // candela spread over the area of the point: far lamps get dimmer but not smaller than a pixel and a half
-  float cd = float(aKind.z) * 100.0 * 0.12, area = sq(size / uSize.y) * 0.785, od = uFog.x * d * exp(-k * h0) * (abs(x) > 1e-3 ? (1.0 - exp(-x)) / x : 1.0);
-  vC = lampColor(float(aKind.w) * 0.5) * min(cd / area / 133000.0 * uMisc.z, 40.0) * uNight.x * exp(-od) * smoothstep(8.0, 40.0, d);
+  float cd = float(aKind.z) * 100.0 * 0.12, area = sq(size / uSize.y) * 0.785;
+  vC = lampColor(float(aKind.w) * 0.5) * min(cd / area / 133000.0 * uMisc.z, 40.0) * uNight.x * airPass(p / d, d) * smoothstep(8.0, 40.0, d);
 }`;
 const POINT_FS = `${COMMON}
 flat in vec3 vC; layout(location = 0) out vec4 o;

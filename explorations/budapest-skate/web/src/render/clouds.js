@@ -23,25 +23,25 @@ const VOLUME = `
 uniform sampler3D tShape, tDetail; uniform sampler2D tWeather;
 uniform vec4 uForm;                                                // cover, 0 layers .. 1 heaps, height of the base, thickness
 uniform vec4 uForm2;                                               // extinction per metre, depth of the billows, depth of the small ones, waviness of the base
-uniform vec3 uDrift;                                               // slow change of the billows
+uniform vec4 uDrift;                                               // slow change of the billows; w: metres of cloud that a closed layer has everywhere
 #define RIM 1700.0
 // Metres inside the smooth outline of the cloud (negative: outside).  up: metres to its top, low: metres above its base
 float hull(vec3 p, out float up, out float low) {
   vec4 w = textureLod(tWeather, p.xz / ${W_TILE}.0, 0.0);
   float m = mix(w.g, w.r, uForm.y) - 1.0 + uForm.x, rim = m * RIM, deep = saturate(m / uForm.x), base = uForm.z + (w.a - 0.5) * uForm2.w;
-  float rise = uForm.w * (0.5 + w.b) * mix(0.14 + 0.86 * deep * sqrt(deep), 1.0 - exp(-max(rim, 0.0) / 260.0), uForm.y);   // layers are thin in the seams between their lumps
+  float rise = uForm.w * (0.5 + w.b) * mix(0.14 + 0.86 * deep * sqrt(deep), 1.0 - exp(-max(rim, 0.0) / 260.0), uForm.y) + uDrift.w;   // layers are thin in the seams between their lumps
   low = p.y - base; up = base + rise - p.y;
   return min(rim, min(up, low * 2.5));
 }
 // The same with billows cut into it.  soft: metres over which the edge fades: crisp on the billows, torn between them
 float body(vec3 p, float lod, out float up, out float low, out float soft) {
   float d = hull(p, up, low); soft = 40.0; if (d < -60.0) return d;
-  float n = 1.0 - textureLod(tShape, (p + uDrift) / ${B_TILE}.0, lod).r;
+  float n = 1.0 - textureLod(tShape, (p + uDrift.xyz) / ${B_TILE}.0, lod).r;
   soft = 14.0 + 150.0 * n * n;
   return d - n * uForm2.y * mix(0.3, 1.0, saturate(low / 260.0));
 }
 float fray(vec3 p, float lod, float low) {                         // small billows at the edge; threads at the base
-  float n = textureLod(tDetail, (p + uDrift * 1.7) / ${D_TILE}.0, lod).r;
+  float n = textureLod(tDetail, (p + uDrift.xyz * 1.7) / ${D_TILE}.0, lod).r;
   return mix(n, 1.0 - n, saturate(low / 90.0)) * uForm2.z;
 }
 // Drops grow on their way up, so a cloud is thin at its base.
@@ -69,7 +69,7 @@ float thick(vec3 p, float t) {                                     // optical de
 }
 void main() {
   vec3 dir = hemiDir(gl_FragCoord.xy / uSize); if (dir.y < 0.011) dir = normalize(vec3(dir.x, 0.011, dir.z));             // lower down the clouds are too far away to be traced, and hidden in the haze
-  float mu = dir.y, lo = uForm.z - uForm2.w * 0.5 - 5.0, hi = uForm.z + uForm2.w * 0.5 + uForm.w * 1.5;
+  float mu = dir.y, lo = uForm.z - uForm2.w * 0.5 - 5.0, hi = uForm.z + uForm2.w * 0.5 + uForm.w * 1.5 + uDrift.w;
   float t = shell(lo, mu), end = min(shell(hi, mu), 90000.0), foot = 2.2 / uSize, T = 1.0, c = dot(dir, uLight); vec3 L = vec3(0.0);
   t += ign(gl_FragCoord.xy) * 20.0;
   // light scattered once goes mostly forward; light scattered many times comes from everywhere
@@ -102,7 +102,7 @@ layout(location = 0) out vec4 o;
 uniform vec3 uLight; uniform vec2 uCenter;                         // the place around which the repeating map is laid out
 void main() {
   vec2 q = gl_FragCoord.xy / ${SHADOW_SIZE}.0 * ${SHADOW_SPAN}.0; q += round((uCenter - q) / ${SHADOW_SPAN}.0) * ${SHADOW_SPAN}.0;
-  float lo = uForm.z - uForm2.w * 0.5, hi = uForm.z + uForm2.w * 0.5 + uForm.w * 1.5, dy = (hi - lo) / float(TAPS), s = 0.0; vec2 slope = uLight.xz / max(uLight.y, 0.08);
+  float lo = uForm.z - uForm2.w * 0.5, hi = uForm.z + uForm2.w * 0.5 + uForm.w * 1.5 + uDrift.w, dy = (hi - lo) / float(TAPS), s = 0.0; vec2 slope = uLight.xz / max(uLight.y, 0.08);
   for (int i = 0; i < TAPS; i++) {
     float y = lo + (float(i) + 0.5) * dy, up, low, soft; vec3 p = vec3(q + slope * (y - ${CLOUD_PLANE}.0), y).xzy;
     s += saturate((body(p, 0.0, up, low, soft) - uForm2.z * 0.4) / 60.0);
@@ -218,7 +218,7 @@ export class Clouds {
     const { cam, air } = this.g;
     k.cam = [cam.pos[0], clamp(cam.pos[1], 0, air.base - 250), cam.pos[2]]; k.wind = [...this.wind]; k.life = this.life; k.light = [...light]; k.moon = moon;
     k.eye = [wrap(k.cam[0] - this.wind[0], W_TILE), k.cam[1], wrap(k.cam[2] - this.wind[1], W_TILE)];
-    k.form = { cover: closedCover(air.cover), heaps: air.heaps, base: air.base, thick: air.thick, ext: air.ext, billow: air.billow, fray: air.fray, wave: air.wave };
+    k.form = { cover: closedCover(air.cover), heaps: air.heaps, base: air.base, thick: air.thick, ext: air.ext, billow: air.billow, fray: air.fray, wave: air.wave, least: Math.max(air.rain, air.flakes) * air.billow * 0.9 };   // no blue sky through clouds that rain
     return k;
   }
 
@@ -226,7 +226,7 @@ export class Clouds {
     const { gpu } = this.g, gl = gpu.gl, f = k.form, T = this.tex;
     [['tShape', T.shape], ['tDetail', T.detail], ['tWeather', T.weather]].forEach(([n, t], i) => { if (u[n]) { gpu.bind(i, t); gl.uniform1i(u[n], i); } });
     gl.uniform4f(u.uForm, f.cover, f.heaps, f.base, f.thick); gl.uniform4f(u.uForm2, f.ext, f.billow, f.fray, f.wave);
-    gl.uniform3f(u.uDrift, k.life * 0.6, -k.life * 0.9, k.life * 0.3); gl.uniform3f(u.uLight, ...k.light);
+    gl.uniform4f(u.uDrift, k.life * 0.6, -k.life * 0.9, k.life * 0.3, f.least); gl.uniform3f(u.uLight, ...k.light);
   }
 
   drawMap(k, x, y, w, h) {

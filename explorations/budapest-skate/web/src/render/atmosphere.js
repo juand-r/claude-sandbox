@@ -39,6 +39,14 @@ function airmass(r, mu, H) {
 // Pictures and memory show the sky with more colour than a light meter does.
 const VIVID = 1.35, vivid = (c) => { const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; for (let i = 0; i < 3; i++) c[i] = Math.max(l + VIVID * (c[i] - l), 0.02 * l); };
 
+// The tone curve of the picture turns bright orange light into lemon yellow.  Low sunlight is made redder than it is, so that it arrives golden on the screen;
+// the light of the sky is left alone, so that shadows stay blue.
+const GOLD = [1.08, 0.78, 0.60];
+export function golden(elevation) {
+  const e = elevation * 180 / Math.PI, step = (a, b) => { const t = Math.min(1, Math.max(0, (e - a) / (b - a))); return t * t * (3 - 2 * t); }, k = step(18, 8) * step(-3, 2);
+  return GOLD.map((v) => 1 + (v - 1) * k);
+}
+
 export class Atmosphere {
   // haze: optical depth of the haze straight up in green light. 0.06 very clean, 0.1 a clear day in Budapest, 0.2 a hazy summer day
   constructor(haze = 0.1) {
@@ -128,13 +136,14 @@ export class Atmosphere {
   // rows near the horizon.  Below L, above M (see march).  Returns RGBA floats and the irradiance of the upper half as spherical harmonics
   // (in the frame where the sun stands at azimuth 0 = +x); what the ground throws back is added where the ground is known.
   sky(elevation, W = 64, H = 64, height = 0.15) {
-    const sun = [Math.cos(elevation), Math.sin(elevation), 0], map = new Float32Array(W * H * 8), sh = Array.from({ length: 9 }, () => [0, 0, 0]);
+    const sun = [Math.cos(elevation), Math.sin(elevation), 0], map = new Float32Array(W * H * 8), sh = Array.from({ length: 9 }, () => [0, 0, 0]), gold = golden(elevation);
     for (let j = 0; j < H; j++) {
       const v = (j + 0.5) / H * 2 - 1, el = Math.sign(v) * v * v * Math.PI / 2, y = Math.sin(el), c = Math.cos(el);
       const dEl = Math.PI / 2 * 2 * Math.abs(v) * 2 / H;           // width of the row in elevation
       for (let i = 0; i < W; i++) {
         const az = (i + 0.5) / W * Math.PI, dir = [c * Math.cos(az), y, c * Math.sin(az)], { L, M } = this.march(dir, sun, 24, height);
-        vivid(L); vivid(M); map.set([L[0], L[1], L[2], 1], (j * W + i) * 4); map.set([M[0], M[1], M[2], 1], ((H + j) * W + i) * 4);
+        vivid(L); vivid(M); for (let k = 0; k < 3; k++) M[k] *= gold[k];
+        map.set([L[0], L[1], L[2], 1], (j * W + i) * 4); map.set([M[0], M[1], M[2], 1], ((H + j) * W + i) * 4);
         const dw = dEl * c * (Math.PI / W), p = hazePhase(dir[0] * sun[0] + y * sun[1]), all = L.map((v, k) => v + M[k] * p);
         if (y > 0) for (const s of [1, -1]) addSH(sh, dir[0], dir[1], dir[2] * s, all, dw);
       }

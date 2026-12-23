@@ -1,8 +1,8 @@
 // The air: weather steps, the model of the atmosphere, the noise of the clouds.  node --test tests/air.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WEATHER, settled, step, mistAt, closedCover } from '../web/src/render/air.js';
-import { Atmosphere, sunPosition, evalSH, hazePhase } from '../web/src/render/atmosphere.js';
+import { WEATHER, settled, step, mistAt, closedCover, winter } from '../web/src/render/air.js';
+import { Atmosphere, sunPosition, evalSH, hazePhase, golden } from '../web/src/render/atmosphere.js';
 import { billow3, gradient2, gradientAt, rank, weatherMap } from '../web/src/render/cloud_noise.js';
 
 const DEG = Math.PI / 180;
@@ -37,6 +37,8 @@ test('the ground dries slowly after rain, snow stays and then melts', () => {
   const cold = settled('snow'); assert.equal(cold.snow, 1);
   run(cold, 'clear', 30); assert.ok(cold.snow > 0.6, 'snow is gone at once'); assert.ok(cold.wet > 0, 'melting snow leaves the ground dry');
   run(cold, 'clear', 400); assert.equal(cold.snow, 0);
+  const january = settled('snow'); for (let t = 0; t < 300; t += 0.1) step(january, 'clear', 0.1, 1, winter(15)); assert.ok(january.snow > 0.6, `snow after five minutes of January sun: ${january.snow}`);
+  assert.ok(winter(17) === 1 && winter(172) === 0 && winter(100) < 0.1);
 });
 
 test('mist stands on calm mornings only', () => {
@@ -59,6 +61,8 @@ test('colours of the sky: blue at noon, pale at the horizon, red sun and blue ho
   assert.ok(high[2] / high[0] > 2 && high[2] / high[0] < 3.5, `blue at 50 degrees: ${high}`); assert.ok(low[2] / low[0] < 1.3 && low[1] > 2 * high[1], `pale at the horizon: ${low}`);
   const noon = a.sunColor(65 * DEG), set = a.sunColor(2 * DEG); assert.ok(noon[2] / noon[0] > 0.7); assert.ok(set[2] / set[0] < 0.2, `setting sun ${set}`);
   const dusk = at(-6, 90, 60); assert.ok(dusk[2] > 1.8 * dusk[1] && dusk[1] > 1.3 * dusk[0], `blue hour ${dusk}`);
+  // only low sunlight is made redder
+  assert.deepEqual(golden(30 * DEG), [1, 1, 1]); assert.deepEqual(golden(-6 * DEG), [1, 1, 1]); assert.ok(golden(5 * DEG)[2] < golden(12 * DEG)[2] && golden(5 * DEG)[2] < 0.7);
   // light of the sky on the ground at noon: 10 to 20 per cent of the whole on a clear day
   const E = evalSH(a.sky(65 * DEG).sh, 0, 1, 0)[1], direct = noon[1] / Math.PI * Math.sin(65 * DEG); assert.ok(E / (E + direct) > 0.1 && E / (E + direct) < 0.22, `share ${E / (E + direct)}`);
 });

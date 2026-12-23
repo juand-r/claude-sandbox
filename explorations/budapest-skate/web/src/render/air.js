@@ -24,6 +24,7 @@ export const WEATHER = {
 // Seconds after which two thirds of a change are done.
 const PACE = { cover: 4, heaps: 4, base: 6, thick: 4, ext: 4, billow: 6, fray: 6, wave: 6, ice: 6, haze: 4, sun: 4, fog: 5, fogTop: 5, wind: 3 };
 const SOAK = 14, DRY = 170, WHITEN = 26, MELT = 150;               // seconds from dry to wet and back, from bare to white and back
+const FROST = 8;                                                   // how much longer snow lies in the middle of winter
 const DAMP = { fog: 0.35, snow: 0.25 };                            // wetness that a weather keeps up without rain
 
 const toward = (a, b, tau, dt) => b + (a - b) * Math.exp(-dt / tau);
@@ -34,8 +35,11 @@ export function settled(name) {
   return { ...w, wet: Math.max(w.rain, DAMP[name] ?? 0), snow: w.flakes, mist: 0, windDir: 2.1 };
 }
 
-// One step towards the weather `name`.  hurry: how much faster than in reality the clock runs (only drying and melting follow it).
-export function step(air, name, dt, hurry = 1) {
+// Winter by the calendar: 1 in the middle of January, 0 from April to October.
+export const winter = (day) => Math.max(0, Math.cos((day - 17) / 365 * 2 * Math.PI)) ** 1.5;
+
+// One step towards the weather `name`.  hurry: how much faster than in reality the clock runs (only drying and melting follow it); cold: 0..1
+export function step(air, name, dt, hurry = 1, cold = 0) {
   const w = WEATHER[name]; if (!w) throw new Error('Unknown weather: ' + name);
   for (const k in PACE) air[k] = toward(air[k], w[k], PACE[k], dt);
   const closed = smooth(0.72, 0.95, air.cover);                    // nothing falls before the clouds are there
@@ -43,7 +47,7 @@ export function step(air, name, dt, hurry = 1) {
   if (air.rain < 0.004 && !w.rain) air.rain = 0;
   if (air.flakes < 0.004 && !w.flakes) air.flakes = 0;
   const h = dt * Math.max(1, hurry), least = DAMP[name] ?? 0;
-  const thaw = air.flakes > 0.05 ? 0 : 1 / MELT + air.rain / 40;
+  const thaw = air.flakes > 0.05 ? 0 : 1 / (MELT * lerp(1, FROST, cold)) + air.rain / 40;
   const melted = h * thaw * 0.8 * Math.min(1, air.snow * 4);       // melting snow keeps the ground wet
   air.wet = clamp(air.rain > 0.03 ? air.wet + dt * air.rain / SOAK : air.wet < least ? Math.min(least, air.wet + dt * 0.01) : Math.max(least, air.wet - h / DRY + melted), 0, 1);
   air.snow = clamp(air.snow + dt * air.flakes / WHITEN - h * thaw * (air.snow > 0 ? 1 : 0), 0, 1);
