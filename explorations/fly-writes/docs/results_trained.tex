@@ -3,8 +3,101 @@
 \subsection{What the trained fly network learned}
 \label{sec:learned}
 
-\todo{after step 2000 and the final run: learning curves (Figure curves), exact answers,
-samples}
+After \Matched{} steps the fly network predicted all four kinds of text much better than
+letter frequencies do, but it solved almost none of the problems in them.
+
+Figure~\ref{fig:curves} follows held-out bits per character through training, and
+Table~\ref{tab:matched} gives the values at the matched step, after \Matched{} steps or
+\MatchedChars{} million characters. The fly network needed \FlyMStory{} bits per character on
+stories, \FlyMMath{} on sums, \FlyMCode{} on code and \FlyMLogic{} on puzzles. A model that
+knows only how often each character occurs needs \FreqStory{}, \FreqMath{}, \FreqCode{} and
+\FreqLogic{}. Code was the most predictable of the four, probably because every code document
+has the same layout: a comment, a \texttt{def} line and a short body.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/curves.pdf}
+\caption{Held-out bits per character during training, for each kind of text and each
+network. Lower is better. The vertical line marks the matched step, where the networks are
+compared. The axes do not start at zero; letter frequencies alone need \FreqStory{},
+\FreqMath{}, \FreqCode{} and \FreqLogic{} bits per character on the four kinds of text.}
+\label{fig:curves}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\small
+\input{tab_matched.tex}
+\caption{All networks at the matched step (\Matched{} steps, \MatchedChars{} million
+characters), on held-out material. Bits per character: lower is better. Exact answers: the
+share of 256 sums and 256 puzzles answered exactly, and of 64 code problems whose answer runs
+(code runs) and returns the right values on 20 inputs (code correct). The last row predicts
+every character from its frequency in the training mixture.}
+\label{tab:matched}
+\end{table}
+
+Figure~\ref{fig:samples} shows what the network wrote at the matched step. Its stories have
+names, short common words, and sentences that start with a capital and end with a full stop.
+Most longer words are invented (``frrew'', ``bugltert''). Pieces of the other kinds of text
+turn up in the middle of a story: a comparison from the puzzles (``bluger than Ivy'') and the
+start of a function (``def f(a, b''). The network seems to have learned pieces of all four
+kinds of text without keeping track of which kind it is writing.
+
+\begin{figure}[tbp]
+\footnotesize
+\input{samples_fly_2000.tex}
+\caption{What the fly network wrote after \Matched{} steps. Stories are sampled; answers
+are the network's most likely characters (greedy). Every prompt is held out.}
+\label{fig:samples}
+\end{figure}
+
+Exact answers were rare (Table~\ref{tab:breakdown}). The network answered \FlyMSumAcc\% of
+the 256 held-out sums exactly: \FlyMSumsRight. Its answers to sums are mostly ones and
+zeros. Of the 256, \FlyMSumsBinary{} contain no other digit, and the most common answers are
+\FlyMSumsTop. So its one right addition is an answer of the kind it gives anyway. Partial
+credit shows no hidden skill. The network got the last digit right for \FlyMLastDigit\% of
+the sums, less often than the best constant guess does (\BaseLastDigit\%), and the first
+digit for \FlyMFirstDigit\%, about as often as the best constant guess
+(\BaseFirstDigit\%).
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\input{tab_breakdown.tex}
+\caption{Exact answers and partial credit on held-out problems. Sums: all 256; the
+\SumsNoTwin{} whose swapped twin is not in training (Section~\ref{sec:methods}); and the share
+of answers with the right last or first digit. Puzzles: exact answers to the \OrderN{} order
+puzzles and \SylN{} syllogisms. Code: the share of the 64 answers that run, that return the
+right values, and that return the right values among the \CodeNoTwin{} problems with no
+training twin. The last row gives a simple strategy for each column: for sums, a rule that
+answers only the sums with 0 or 1 it settles ($x\times0$, $x\times1$, $x+0$, $x-0$, $x-x$);
+for digits, the best constant digit; for order puzzles, always naming the last person
+mentioned (better than naming the first); for syllogisms, always giving the most common
+answer.}
+\label{tab:breakdown}
+\end{table}
+
+The puzzles went no better. To \FlyMSylTopN{} of the \SylN{} yes-or-no puzzles the network
+answered ``\FlyMSylTop''. The most common right answer to these puzzles is ``Unknown''
+(\BaseSylMajority\%); the network had its first six letters but not the seventh, so none of
+these answers counts. To the order puzzles most of its answers began a story (``Tom and
+th\ldots''), and only \FlyMOrderWell\% named someone in the puzzle.
+
+The code answers ignored the prompt. All 64 were the same text, a line close to one of the
+training templates (\texttt{return a \% 9==0}, the test for divisibility by 9) followed by a
+line that breaks the syntax, so none of them runs.
+
+Together these results say what the fly network learned by step \Matched. It learned the
+layout of each kind of document, common words and where answers go. It did not learn the
+operations that produce the answers: carrying a digit, comparing two names, or matching a
+function to its description. Most of its gain over letter frequencies therefore comes from
+local regularities of the text rather than from the skills the problems test. This is an
+interpretation of the samples and the partial credit; I did not measure directly how much of
+the gain each kind of regularity explains.
+
+\todo{final step: what changed between step \Matched{} and the end; the GRU's answers at the
+same steps}
 
 \subsection{Does the fly's wiring help?}
 \label{sec:wiring}
