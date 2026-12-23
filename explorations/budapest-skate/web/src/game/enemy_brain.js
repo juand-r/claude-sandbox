@@ -11,11 +11,11 @@ import { Rig } from './enemy_rig.js';
 export const RULES = {
   // Colour from skating near him: all of it within `near` metres, nothing beyond `far`.  A landing with a trick throws `land` at once, the
   // next ones in the same combo less; the end of the combo throws the rest, for its size 0..1: small + big * size.
-  land: 0.05, small: 0.01, big: 0.24, near: 9, far: 30,
+  land: 0.05, small: 0.01, big: 0.18, near: 9, far: 30,
   good: 0.032, goodEnd: 0.10, three: 3, soft: 1.6,                 // a landing, the end of a combo that hurts; so many make him stagger; meanwhile every hit is worth more
   over: 0.12, pole: 0.10, poleSecond: 0.10, circle: 0.10,          // jumped over him; slid on his pole, and for each second of it; rode around him (every further circle without a trick half as much)
   circleTime: 11, circleFar: 15,                                   // a circle takes no longer than this, seconds, and stays this near, metres
-  tire: 75, knock: 0.22, slowest: 2.6,                             // the longer it takes the easier it gets: ease = 1 + time / tire + knock for each fall that he causes
+  tire: 75, knock: 0.3,  slowest: 2.6,                             // the longer it takes the easier it gets: ease = 1 + time / tire + knock for each fall that he causes
   missed: 60, missedFar: 45, stay: 240,                            // he gives up when nobody was near for so long, or after this time, seconds
   apart: 240, mercy: 3.5,                                          // seconds between two visits of his own; between a fall of the player and the next attack
   pause: [0, 5.5, 4.6, 3.8],                                       // seconds between two attacks, for each step of anger
@@ -32,7 +32,9 @@ const STEP = 1 / 60, MOST = 0.25;                                  // steps of t
 const TALL = 11;                                                   // under anything lower than this he bends, metres; he gets through where there are 4.8
 const BODY = 2.4, LANE = 3.2;                                      // his middle stays this far from every front; when he works along a front
 const FRONT = 12;                                                  // a front is too far away for him when his lane along it would be farther from the middle of the street than this
-const STROLL = 1.9, HURRY = 4.6, SIDEWAYS = 2.4;                   // m/s
+const STROLL = 1.9, HURRY = 4.6, ANGRY = 0.6, SIDEWAYS = 2.4;      // m/s; ANGRY: so much faster for each step of anger
+const AFTER = { from: 13, to: 8, far: 48, time: 3.5, wide: 14 };   // when he is angry he goes after a player who is between `from` and `far` metres away, up to `to`, for so many seconds; wide: beside his street
+const VIEW = 0.8;                                                  // radians to each side of the middle of the picture: only there the player sees him
 const DEEP = 12.5;                                                 // so deep in his puddle nothing of him can be seen, metres
 
 const SAY = {
@@ -85,8 +87,10 @@ export class Brain {
     this.tell('coming'); const street = path.name; if (street) this.say(SAY.coming, { street }, 4.5); if (this.visits <= 2) this.later = { t: 5, text: SAY.how };
     const [a, b] = path.room(this.s + this.way * 13, 1.5), from = path.at(this.s + this.way * 13.5, clamp(3.2, a, b), {});        // seen from the street in front of him, from the height of a person
     const over = this.g.chase?.shot({ from: [from.x, this.height(from.x, from.z) + 1.7, from.z], look: [this.pos[0], this.pos[1] + 4.6, this.pos[2]], time: TIME.enter + 0.2 }), { skate } = this.g;
-    if (over && skate && !skate.held) { skate.hold(true); over.then(() => skate.hold(false)); }                                    // nobody has to skate on blind meanwhile
+    if (over && skate && !skate.held) { skate.hold(true); this.holds = true; over.then(() => this.letGo()); }                      // nobody has to skate on blind meanwhile
   }
+
+  letGo() { if (this.holds) { this.holds = false; this.g.skate.hold(false); } }
 
   // How slippery the ground is, 0..1: his flood.
   slippery(x, z) { let k = 0; for (const p of this.puddles) if (p.kind === 'flood') k = Math.max(k, 1 - smooth(p.r - 0.8, p.r, Math.hypot(x - p.x, z - p.z))); return k; }
@@ -123,6 +127,7 @@ export class Brain {
   step(dt) {
     const p = this.player, a = this.act; this.time += dt; a.t += dt; this.tick += dt; this.touched = Math.max(0, this.touched - dt); this.cool -= dt; this.mercy = Math.max(0, this.mercy - dt);
     if (this.later && (this.later.t -= dt) < 0) { this.say(this.later.text, {}, 5); this.later = null; }
+    if (this.holds && a.name !== 'enter') this.letGo();            // at the latest when he has come out
     this.sense(p, dt); if (this.down) { const at = this.down; this.down = null; if (this.tricks) this.landing(at); }
     const f = ACTS[a.name]; if (!f) throw new Error(`enemy: no rule for the act ${a.name}`);
     const now = a.t, before = now - dt, at = (t) => before < t && now >= t;                       // at(t): true in the one step that passes t
@@ -190,6 +195,7 @@ export class Brain {
     if (this.colour >= RULES.angry[this.anger + 1] && this.anger < 3) { this.anger++; this.cool = Math.min(this.cool, 2.2); this.go('fume'); this.mark('steam', 1.6); this.note('angry', { step: this.anger }); return; }
     if (this.dodged) { this.dodged = false; if (this.random() < 0.7) { this.go('sulk'); return; } }
     if (this.mayAttack(p) && this.attack(p)) return;
+    if (this.anger > 0 && p && p.state !== 'bail' && this.far > AFTER.from && this.far < AFTER.far && this.lead(p) && this.random() < 0.8) return;
     // work: along the front with wet bristles, a stroke up the wall, the rest across the street
     if (this.goal !== null && Math.abs(this.goal - this.s) > 5) { this.way = Math.sign(this.goal - this.s); this.go('walk', { quick: 1 }); return; }
     this.goal = null;
@@ -203,6 +209,8 @@ export class Brain {
     if (this.random() < 0.18) { this.go('dab'); return; }
     this.go('mop', { pace: 0.8 + 0.1 * this.anger });
   }
+  // Angry he goes after the player and wipes away whatever lies in between.
+  lead(p) { const q = this.path.locate(p.pos[0], p.pos[2], this.s, 60); if (q.dist > AFTER.wide || Math.abs(q.s - this.s) < 6) return false; this.goal = q.s; this.way = Math.sign(q.s - this.s); this.go('walk', { quick: 1, after: true }); return true; }
   // The nearest painted place on his path: first ahead, then behind him.
   find() {
     for (let k = 4; k < 90; k += 4) for (const w of [this.way, -this.way]) { const s = this.s + w * k; if (s >= 0 && s <= this.path.length && (w === this.way || k < 60) && this.painted(s)) return s; }
@@ -217,7 +225,9 @@ export class Brain {
   }
 
   // ---- attacks: fair and readable ----
-  mayAttack(p) { return p && this.anger > 0 && this.cool <= 0 && this.mercy <= 0 && p.state !== 'bail' && !this.wave && this.far < WAVE.reach - 4 && !this.turned; }
+  mayAttack(p) { return p && this.anger > 0 && this.cool <= 0 && this.mercy <= 0 && p.state !== 'bail' && !this.wave && this.far < WAVE.reach - 4 && !this.turned && this.watched(); }
+  // Nobody can get out of the way of a blow that he does not see coming, so he strikes only when he is in the picture.
+  watched() { const c = this.g.cam; return !c || !this.g.chase || Math.abs(wrapAngle(Math.atan2(this.pos[0] - c.pos[0], -(this.pos[2] - c.pos[2])) - c.yaw)) < VIEW; }
   warn(name, more) { this.cool = RULES.pause[this.anger] * (0.8 + 0.4 * this.ease); this.go(name, more); this.note('warn', { of: name }); return true; }
   // He aims at the place where the player will be when the warning is over.  Nothing comes from behind: somebody who rides away from him is left alone.
   attack(p) {
@@ -368,7 +378,7 @@ export class Brain {
   }
 
   vanish(tell = true) {
-    this.lay(false); const pos = this.pos, t = this.taken; this.active = false; this.since = 0;
+    this.lay(false); this.letGo(); const pos = this.pos, t = this.taken; this.active = false; this.since = 0;
     if (t && !this.turned) { this.debts.push({ path: t.path, lo: t.lo, hi: t.hi, from: this.sorry ? clamp(this.s, t.lo, t.hi) : undefined }); if (this.debts.length > OWED) this.debts[0].from ??= this.debts[0].lo; }
     if (tell) this.g.emit('enemy', { pos: [...pos], what: 'gone', beaten: this.turned });
   }
@@ -385,7 +395,12 @@ const ACTS = {
   enter(dt, a, at) { this.stand(dt); if (at(AT.enterPop)) { this.fx.push({ what: 'burst', colour: -1 }); this.note('out'); } if (at(2.5)) this.mark('shock', 0.7); if (a.t > TIME.enter) this.next(); },
   stand(dt, a, at, p) { this.stand(dt, p && this.far < 40 && this.noticed ? this.toPlayer : null, 1.4); if (this.found(p)) return; if (a.t > 1.6 || this.mayAttack(p) && a.t > 0.5) this.next(); },
   walk(dt, a, at, p) {
-    const far = this.goal === null ? 0 : Math.abs(this.goal - this.s); this.walk(dt, lerp(STROLL, HURRY, a.quick ?? 0) * smooth(0, 3, far + 0.6), this.lane(this.s)); if (this.found(p)) return;
+    let lane = this.lane(this.s);
+    if (a.after && p) {
+      const q = this.path.locate(p.pos[0], p.pos[2], this.s, 60); this.goal = q.s; lane = q.d; if (q.s !== this.s) this.way = Math.sign(q.s - this.s); if (Math.floor(a.t * 5) !== Math.floor((a.t - dt) * 5)) this.erase(this.pos[0], this.pos[2], 2.6);
+      if (this.far < AFTER.to || a.t > AFTER.time || q.dist > AFTER.wide || p.state === 'bail') { this.goal = null; this.next(); return; }
+    }
+    const far = this.goal === null ? 0 : Math.abs(this.goal - this.s); this.walk(dt, lerp(STROLL, HURRY + ANGRY * this.anger, a.quick ?? 0) * smooth(0, 3, far + 0.6), lane); if (this.found(p)) return;
     if (far < 1.5 || a.t > 14) { this.goal = null; this.next(); } else if (a.t > 0.8 && this.mayAttack(p)) this.attack(p);
   },
   mop(dt, a, at, p) {

@@ -27,6 +27,8 @@ export const BEAT = 0.46;                                          // seconds of
 
 const bump = (t, a, b) => t <= a || t >= b ? 0 : Math.sin(Math.PI * (t - a) / (b - a));
 const between = (t, a, b) => t >= a && t < b;
+// 1 when the player is so near that his picture ends below the hat of somebody who stands upright: then he stoops, and what he wants to say stays in the picture.
+const close = (a) => (a.look ? 1 - smooth(8, 15, a.look.dist) : 0);
 
 const ACTS = {
   // ---- at work ----
@@ -63,13 +65,13 @@ const ACTS = {
     if (t < 0.12) return;
     if (t < 0.52) { w.y = 3.85; w.hem = 0.8; w.poleF = -0.1; w.hat = 0.45; w.rate = 5; w.damp = 0.55; w.puff = 0.18; w.lookless = 1; } else { w.y = 3.15; w.leanF = 0.35; w.rate = 2.3; w.poke = 0.35; }
   },
-  fume(t, w) {                                                     // stamps, bristles on end, the hat rattles like the lid of a pot
+  fume(t, w, a) {                                                     // stamps, bristles on end, the hat rattles like the lid of a pot
     const down = between(t, 0.42, 0.60) || between(t, 0.82, 1.0) || between(t, 1.2, 1.4);
-    w.rate = 4.6; w.damp = 0.6; w.y = t < 0.4 ? 3.75 : down ? 2.35 : 3.6; w.puff = 0.36; w.shake = 0.3; w.hem = down ? 1.15 : 0.85; w.poleF = down ? 0.55 : -0.05; w.hat = 0.10 + 0.22 * Math.abs(Math.sin(t * 24)); w.lookless = 0.6;
+    w.rate = 4.6; w.damp = 0.6; w.y = t < 0.4 ? 3.75 : down ? 2.35 : 3.6; w.puff = 0.36; w.shake = 0.3; w.hem = down ? 1.15 : 0.85; w.poleF = down ? 0.55 : -0.05; w.hat = 0.10 + 0.22 * Math.abs(Math.sin(t * 24)); w.lookless = 0.6 - 0.35 * close(a);
   },
   sweepWarn(t, w, a) {                                             // wound up like a wrung cloth
     const hop = bump(t, 0.06, 0.42); w.ride = 0.75 * hop;             // with a jump towards the player (SWEEP.hop)
-    w.twist = -2.15 * (a.dir ?? 1); w.y = 2.55 + 0.5 * hop; w.hem = 0.66; w.poleF = 0.1; w.poleS = -0.5 * (a.dir ?? 1); w.shake = 0.18 * smooth(0.2, 0.5, t); w.rate = 2.6; w.damp = 0.8; w.lookless = 1;
+    w.twist = -2.15 * (a.dir ?? 1); w.y = 2.55 + 0.5 * hop; w.hem = 0.66; w.poleF = 0.95; w.poleS = -0.5 * (a.dir ?? 1); w.shake = 0.18 * smooth(0.2, 0.5, t); w.rate = 2.6; w.damp = 0.8; w.lookless = 1;
   },
   sweep(t, w, a) {                                                 // lets go: the skirt flies out
     const d = a.dir ?? 1; w.twist = d * (t < 0.62 ? TAU * 1.12 : TAU); w.y = t < 0.5 ? 2.72 : 3.2; w.hem = t < 0.55 ? 1.62 : 1.05; w.ride = 0.0; w.drag = 1; w.rate = t < 0.6 ? 2.7 : 2.2; w.damp = 0.85; w.poleF = 0.35; w.poleS = 0.5 * d; w.lookless = 1;
@@ -143,8 +145,8 @@ export function move(act, w) {
   const mood = act.mood ?? 0; w.puff += 0.10 * mood * (1 - w.lookless); w.shake += 0.03 * mood;
   if (act.look && w.lookless < 1) {
     // He looks with the hat at the end of the pole: the whole body turns a little, the pole bends that way, the hat does the rest.
-    const k = 1 - w.lookless, a = wrapAngle(act.look.a), down = clamp(Math.atan2(7.5, Math.max(1, act.look.dist)), 0.15, 1.25) + w.poke, c = Math.cos(a * 0.8), s = Math.sin(a * 0.8);
-    const e = k * (act.look.k ?? 1); w.poleF = lerp(w.poleF, down * c, e); w.poleS = lerp(w.poleS, down * s, e); w.twist += clamp(a, -1.7, 1.7) * 0.4 * e; w.hatT = lerp(w.hatT, clamp(a * 0.5, -1.2, 1.2), e); w.curl = lerp(w.curl, 0.4, e);
+    const k = 1 - w.lookless, a = wrapAngle(act.look.a), n = close(act), down = clamp(Math.atan2(7.5, Math.max(1, act.look.dist)), 0.15, 1.25) + 0.75 * n + w.poke * (1 - 0.6 * n), c = Math.cos(a * 0.8), s = Math.sin(a * 0.8);
+    const e = k * (act.look.k ?? 1); w.poleF = lerp(w.poleF, down * c, e); w.poleS = lerp(w.poleS, down * s, e); w.twist += clamp(a, -1.7, 1.7) * 0.4 * e; w.hatT = lerp(w.hatT, clamp(a * 0.5, -1.2, 1.2), e); w.curl = lerp(w.curl, 0.4 - 0.2 * n, e); w.y -= 0.35 * n * e; w.leanF -= 0.35 * n * e * Math.cos(a); w.leanS -= 0.35 * n * e * Math.sin(a);         // the hips back, or he would topple
   }
   if (act.duck) { const k = Math.min(1, act.duck), low = act.duck - k; w.y = lerp(w.y, 2.3, k) - low; w.poleF = lerp(w.poleF, -2.3, k) - low; w.poleS *= 1 - k; w.curl = lerp(w.curl, 0, k); w.hem = lerp(w.hem, 1.05, k); }     // under a bridge, the pole bent back over his shoulder
   return w;

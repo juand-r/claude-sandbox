@@ -128,6 +128,7 @@ test('the net of streets cannot be loaded: whoever called him hears that he is g
 test('his camera shot holds the skater and lets him go again, and never comes in the middle of a combo', async () => {
   const g = new Stage({ seed: 2 }), held = []; let end; g.skate = { held: false, hold(on) { this.held = on; held.push(on); } }; g.chase.shot = (s) => { g.shots.push(s); return new Promise((r) => { end = r; }); }; g.score = { combo: { points: 10 } };
   g.player.pos = [0, 100, -80]; g.run(300, { dt: 1 / 20 }); assert.equal(g.shots.length, 0); g.score.combo = null; g.run(5); assert.equal(g.shots.length, 1); assert.deepEqual(held, [true]); end(); await null; await null; assert.deepEqual(held, [true, false]);
+  g.skate.held = false; g.brain.call([0, -100]); assert.equal(held.length, 3); g.run(4); assert.deepEqual(held, [true, false, true, false], 'also when nobody says that the shot is over'); end(); await null; await null; assert.equal(held.length, 4);
 });
 
 test('trunks, lamps and cars do not stop him and are no house fronts', () => {
