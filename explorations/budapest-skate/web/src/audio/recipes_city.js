@@ -1,6 +1,6 @@
 // How the sounds of the city are computed: traffic, wind, rain, thunder, the river, insects, bells, trams and other vehicles.
 // Loops have the loudness LOOP_LUFS; one-shots have a peak of 0.5 unless noted.  Numbers with a source are explained in docs/SOUND.md.
-import { dB, TAU, clamp, lerp, between, gauss, curveAt, noiseLoop, filterLoop, filter, white, mode, burst, glide, gain, level, peakTo, mix, finish, loud, rms, LOOP_LUFS } from './dsp.js';
+import { dB, TAU, clamp, lerp, between, gauss, curveAt, noiseLoop, movingNoise, filterLoop, filter, white, mode, burst, glide, gain, level, peakTo, mix, finish, loud, rms, LOOP_LUFS } from './dsp.js';
 
 export const CITY = {};
 const loop = (rate, channels, target = LOOP_LUFS) => ({ rate, channels: loud(channels, rate, target), loop: true });
@@ -17,25 +17,26 @@ CITY.hum = (r) => loop(16000, correlated(1 << 17, 16000, ROAD.map(([f, a]) => [f
 CITY.tyre = (r) => loop(32000, [noiseLoop(1 << 17, 32000, [[60, -14], [150, -10], [400, -5], [800, 0], [1100, 0], [1600, -5], [2500, -11], [5000, -19], [9000, -26], [15000, -36]], r)]);
 CITY.tyre_wet = (r) => loop(32000, [noiseLoop(1 << 17, 32000, [[200, -24], [600, -14], [1200, -7], [2500, -3], [5000, 0], [8000, -2], [12000, -7], [15500, -14]], r)]);
 // Engines: explosions come at `fire` per second at natural rate; every cylinder is a little different, the exhaust rings.
-function engine({ fire, cylinders, tones, rough, dark, rate = 16000, seconds = 4 }) {
+function engine({ fire, cylinders, tones, rough, dark, uneven = 0.012, murmur = 0, rate = 16000, seconds = 4 }) {
   return (r) => {
     const turns = Math.round(seconds * fire / cylinders), n = Math.round(turns * cylinders / fire * rate), own = Array.from({ length: cylinders }, () => between(r, 0.75, 1.2)), x = new Float32Array(n);
     for (let k = 0; k < turns * cylinders; k++) {
-      const at = (k + gauss(r) * 0.012) * rate / fire, a = own[k % cylinders] * between(r, 0.88, 1.1), w = rate / fire;
+      const at = (k + gauss(r) * uneven) * rate / fire, a = own[k % cylinders] * between(r, 0.88, 1.1), w = rate / fire;
       for (let i = 0; i < w * 1.6; i++) { const t = i / rate, j = (Math.floor(at) + i + n) % n; let y = 0; for (const [f, q, g] of tones) y += g * Math.sin(TAU * f * t) * Math.exp(-Math.PI * f * t / q); x[j] += a * (y + rough * gauss(r) * Math.exp(-t * 90)); }
     }
+    level(x, 0.2); if (murmur) { const m = movingNoise(1 << 16, rate, [[30, -12], [80, 0], [250, -4], [700, -10], [1500, -20], [4000, -36]], [[90, 1], [1000, 1.2]], r); for (let i = 0; i < n; i++) x[i] += murmur * m[i] * Math.min(1, i / 2000, (n - i) / 2000); }
     return loop(rate, [filter(filter(x, rate, 'low', dark, 0.6, 0, true), rate, 'high', 28, 0.7, 0, true)]);
   };
 }
 CITY.engine_car = engine({ fire: 60, cylinders: 4, tones: [[62, 1.4, 1], [128, 2.2, 0.6], [240, 3, 0.3], [410, 3, 0.12]], rough: 0.12, dark: 900 });
-CITY.engine_bus = engine({ fire: 48, cylinders: 6, tones: [[66, 1.6, 0.7], [118, 2.4, 0.8], [226, 3, 0.7], [410, 3.5, 0.42], [900, 4, 0.16]], rough: 0.4, dark: 1700 });
-CITY.engine_boat = engine({ fire: 22, cylinders: 6, tones: [[48, 2, 0.8], [84, 2.6, 0.9], [150, 3, 0.8], [290, 3, 0.42]], rough: 0.2, dark: 700, rate: 8000, seconds: 6 });
+CITY.engine_bus = engine({ fire: 48, cylinders: 6, tones: [[66, 1.6, 0.7], [118, 2.4, 0.8], [226, 3, 0.7], [410, 3.5, 0.42], [900, 4, 0.16]], rough: 0.7, uneven: 0.03, murmur: 0.7, dark: 1700 });
+CITY.engine_boat = engine({ fire: 22, cylinders: 6, tones: [[48, 1.6, 0.8], [84, 2, 0.9], [150, 2, 0.8], [290, 2, 0.42]], rough: 0.6, uneven: 0.05, murmur: 0.9, dark: 1200, rate: 8000, seconds: 6 });
 CITY.engine_moto = engine({ fire: 55, cylinders: 2, tones: [[90, 1.5, 1], [175, 2.5, 0.8], [330, 3.5, 0.6], [720, 4, 0.35], [1500, 4, 0.16]], rough: 0.3, dark: 3200 });
 
 // ---- trams.  Natural rate = 10 m/s ----
 CITY.tram_roll = (r) => {                                          // steel on steel: roar with a hump at 250 to 315 Hz, a second one from the grinding of the rail
-  const rate = 32000, n = 1 << 17, x = noiseLoop(n, rate, [[40, -9], [90, -5], [180, -1], [280, 0], [420, -4], [650, -8], [1000, -10], [1600, -12], [3000, -14], [6000, -17], [10000, -21], [15000, -30]], r);
-  const slow = noiseLoop(n, rate, [[0.3, 0], [2, -3], [6, -12], [12, -40]], r); for (let i = 0; i < n; i++) x[i] *= 1 + 0.18 * clamp(slow[i] / 0.2, -2, 2);
+  const rate = 32000, n = 1 << 17, x = movingNoise(n, rate, [[40, -9], [90, -5], [180, -1], [280, 0], [420, -4], [650, -8], [1000, -10], [1600, -12], [3000, -15], [6000, -19], [10000, -24], [15000, -32]], [[100, 0.8], [700, 0.9], [3000, 0.9], [9000, 1]], r, { swell: 1.2, tilt: 0.12 });
+  const slow = noiseLoop(n, rate, [[0.3, 0], [2, -3], [6, -12], [12, -40]], r);
   for (const [f, a] of [[336, 0.05], [512, 0.05], [768, 0.035], [1180, 0.02]]) { const k = Math.round(f * n / rate), p = r() * 6; for (let i = 0; i < n; i++) x[i] += a * (1 + 0.5 * clamp(slow[(i * 3) % n] / 0.2, -1.5, 2)) * Math.sin(TAU * k * i / n + p); }
   return loop(rate, [x]);
 };
@@ -86,7 +87,11 @@ CITY.tram_gong = (r) => {                                          // the driver
   for (const [at, a] of [[0.003, 1], [0.19, 0.8]]) { for (const [f, t, b] of [[1046, 1.3, 0.5], [1051, 1.2, 0.4], [2388, 0.8, 0.5], [3010, 0.6, 0.35], [4720, 0.4, 0.3], [6900, 0.22, 0.2], [9400, 0.12, 0.1]]) mode(x, rate, at, f, t, a * b, r() * 6, 0.0003); burst(x, rate, at, 0.0003, 0.012, 0.3 * a, [['high', 2500, 0.7]], r); }
   return shot(x, rate);
 };
-CITY.air_brake = (r) => { const rate = 24000, x = new Float32Array(rate); burst(x, rate, 0.004, 0.012, 0.85, 1, [['high', 900, 0.7], ['band', 3600, 0.5]], r); burst(x, rate, 0.002, 0.002, 0.06, 0.4, [['low', 300, 0.8]], r); return shot(x, rate, 0.5, 0.1); };
+CITY.air_brake = (r) => {                                          // the valve opens at once and closes slowly
+  const rate = 32000, x = noiseLoop(1 << 15, rate, [[200, -30], [900, -10], [2200, -1], [4500, 0], [9000, -4], [15000, -12]], r), T = x.length / rate;
+  for (let i = 0; i < x.length; i++) x[i] *= curveAt([[0, 0], [0.012, 0.7], [0.05, 1], [0.32, 0.8], [0.55, 0.3], [0.9, 0.05], [T, 0]], i / rate);
+  return shot(x, rate, 0.5, 0.1);
+};
 CITY.horn_boat = (r) => {
   const rate = 16000, x = new Float32Array(Math.round(3 * rate)), puff = white(x.length, r); filter(puff, rate, 'band', 500, 0.8);
   for (const [f, a] of [[138.6, 1], [174.9, 0.8]]) glide(x, rate, 0, [[0, f * 0.985], [0.14, f], [2.4, f], [2.8, f * 0.97]], [[0, 0], [0.1, 0.8], [0.3, 1], [2.3, 0.95], [2.75, 0]], [0.6, 1, 0.8, 0.62, 0.5, 0.35, 0.3, 0.2, 0.16, 0.1, 0.08, 0.05], a, [5.3, 0.0015]);
@@ -102,14 +107,14 @@ function lapping(r, n, rate, perSecond) {
     for (let k = 0; k < seconds * perSecond; k++) {
       const at = r() * seconds, a = Math.exp(gauss(r) * 0.6) * 0.3, f = between(r, 280, 620), long = between(r, 0.35, 0.9);
       burst(x, rate, at, long * 0.55, long * 1.4, a, [['band', f, 0.8], ['low', 1500, 0.6]], r);
-      const bubbles = Math.round(between(r, 6, 26) * a * 3); for (let b = 0; b < bubbles; b++) bubble(x, rate, at + long * between(r, 0.35, 1.5), between(r, 350, 1900), a * between(r, 0.05, 0.4), r);
+      const bubbles = Math.round(between(r, 6, 26) * a * 3); for (let b = 0; b < bubbles; b++) bubble(x, rate, at + long * between(r, 0.35, 1.5), between(r, 350, 1900) * between(r, 0.8, 1.2), a * between(r, 0.02, 0.13), r);
     }
     return x;
   });
 }
 // A bubble sings while it rises: a short tone that climbs a little.
 function bubble(x, rate, at, f, a, r) { const T = 9 / f + 0.012, up = between(r, 1.02, 1.3); glide(x, rate, at, [[0, f], [T, f * up]], [[0, 0], [T * 0.08, 1], [T * 0.4, 0.35], [T, 0]], [1], a); }
-CITY.river = (r) => { const rate = 22050, n = 1 << 18; return loop(rate, [0, 1].map(() => mix(lapping(r, n, rate, 1.9), level(noiseLoop(n, rate, [[60, -14], [200, -3], [500, 0], [1200, -9], [3000, -20], [8000, -34]], r), 0.012)))); };
+CITY.river = (r) => { const rate = 22050, n = 1 << 18; return loop(rate, [0, 1].map(() => mix(lapping(r, n, rate, 1.9), level(movingNoise(n, rate, [[60, -14], [200, -3], [500, 0], [1200, -7], [3000, -16], [8000, -28]], [[100, 1], [1000, 1.4], [6000, 1.6]], r, { swell: 1.5, tilt: 0.1 }), 0.02)))); };
 CITY.wash = (r) => { const rate = 24000, n = 1 << 17; return loop(rate, correlated(n, rate, [[60, -12], [200, -3], [600, 0], [1500, -5], [4000, -12], [10000, -22]], r, 0.2)); };   // water along a hull
 
 // ---- weather ----
@@ -117,22 +122,22 @@ CITY.leaves = (r) => loop(32000, correlated(1 << 17, 32000, [[80, -16], [200, -8
 CITY.gale = (r) => loop(12000, correlated(1 << 16, 12000, [[25, 0], [60, 0], [140, -6], [320, -15], [700, -26], [1500, -38], [5000, -60]], r, 0.25));                      // wind over roofs and round corners
 CITY.howl = (r) => {                                               // wind in gaps, wires and chimneys: narrow noise whose pitch wanders
   const rate = 12000, n = 1 << 17, slow = noiseLoop(n, rate, [[0.1, 0], [0.5, -4], [2, -20], [6, -50]], r), out = [0, 1].map(() => {
-    const x = new Float32Array(n); for (const [f0, a] of [[390, 1], [610, 0.55], [985, 0.25]]) { const w = white(n, r); let y1 = 0, y2 = 0; for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) { const f = f0 * (1 + 0.16 * clamp(slow[(i + (f0 * 40 | 0)) % n] / 0.2, -2, 2)), R = Math.exp(-Math.PI * f / 14 / rate), y = w[i] + 2 * R * Math.cos(TAU * f / rate) * y1 - R * R * y2; y2 = y1; y1 = y; if (k) x[i] += a * y * (1 - R); } }
+    const x = new Float32Array(n); for (const [f0, a] of [[390, 1], [610, 0.55], [985, 0.25]]) { const w = white(n, r); let y1 = 0, y2 = 0; for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) { const f = f0 * (1 + 0.16 * clamp(slow[(i + (f0 * 40 | 0)) % n] / 0.2, -2, 2)), R = Math.exp(-Math.PI * f / 6 / rate), y = w[i] + 2 * R * Math.cos(TAU * f / rate) * y1 - R * R * y2; y2 = y1; y1 = y; if (k) x[i] += a * y * (1 - R); } }
     return x;
   });
   return loop(rate, out);
 };
 // Rain on streets: a dense carpet of small splashes, nearly the same in every third of an octave from 1 to 12 kHz (as in recordings).
-CITY.rain = (r) => { const rate = 32000, n = 1 << 17; return loop(rate, correlated(n, rate, [[60, -22], [150, -14], [400, -8], [1000, -4], [2000, -4], [4000, -6], [8000, -8], [12000, -10], [15900, -14]], r, 0.1)); };
+CITY.rain = (r) => loop(32000, [0, 1].map(() => movingNoise(1 << 17, 32000, [[60, -22], [150, -14], [400, -8], [1000, -4], [2000, -4], [4000, -6], [8000, -8], [12000, -10], [15900, -14]], [[100, 0.8], [700, 0.8], [3000, 0.8], [6000, 1], [11000, 1.1]], r, { swell: 0.4, tilt: -0.1, share: 0.4, from: 2500, to: 6000 })));
 // Single drops nearby: a tick, and in puddles a bubble that pings.
 CITY.drops = (r) => {
   const rate = 32000, n = 1 << 18, seconds = n / rate;
   return loop(rate, [0, 1].map(() => wrapped(n, () => {
     const x = new Float32Array(n + 6000);
-    for (let k = 0; k < seconds * 46; k++) {
-      const at = r() * seconds, a = Math.exp(gauss(r) * 0.5) * 0.1;
+    for (let k = 0; k < seconds * 90; k++) {
+      const at = r() * seconds, a = Math.exp(Math.min(2, gauss(r)) * 0.4) * 0.1;
       burst(x, rate, at, 0.0003, between(r, 0.006, 0.02), a, [['band', between(r, 2200, 6500), 0.6]], r);
-      if (r() < 0.45) bubble(x, rate, at + 0.012 + 0.01 * r(), between(r, 1400, 6200), a * between(r, 0.2, 0.9), r);
+      if (r() < 0.35) bubble(x, rate, at + 0.012 + 0.01 * r(), between(r, 1400, 6200), a * between(r, 0.05, 0.35), r);
     }
     return x;
   })));
@@ -141,10 +146,11 @@ CITY.drops = (r) => {
 CITY.gutter = (r) => {
   const rate = 24000, n = 1 << 17, seconds = n / rate, x = wrapped(n, () => {
     const y = new Float32Array(n + 9000);
-    for (let k = 0; k < seconds * 60; k++) { const at = r() * seconds, a = Math.exp(gauss(r) * 0.7) * 0.07; burst(y, rate, at, 0.0004, 0.018, a, [['band', between(r, 700, 1500), 0.9]], r); if (r() < 0.5) mode(y, rate, at, between(r, 420, 2300), 0.05, a * 0.4, 0, 0.0008); }
-    for (let k = 0; k < seconds * 34; k++) bubble(y, rate, r() * seconds, between(r, 420, 1500), 0.05 * Math.exp(gauss(r) * 0.6), r);
+    for (let k = 0; k < seconds * 60; k++) { const at = r() * seconds, a = Math.exp(gauss(r) * 0.7) * 0.07; burst(y, rate, at, 0.0003, between(r, 0.008, 0.025), a, [['band', between(r, 700, 2600), 0.7]], r); if (r() < 0.4) mode(y, rate, at, between(r, 420, 2300), 0.025, a * 0.25, r() * 6, 0.0008); }
+    for (let k = 0; k < seconds * 60; k++) bubble(y, rate, r() * seconds, between(r, 420, 1900), 0.016 * Math.exp(gauss(r) * 0.7), r);
     return y;
   });
+  mix(x, movingNoise(n, rate, [[200, -20], [600, -6], [1300, 0], [2600, -4], [6000, -12], [11000, -24]], [[300, 1.2], [3000, 1.4], [9000, 1.6]], r, { share: 0.5 }), 0.35);
   return loop(rate, [x]);
 };
 // Thunder: the channel of the lightning is a crooked line of some kilometres; every piece sends a short pressure wave, and they arrive
@@ -157,13 +163,16 @@ for (let k = 0; k < 3; k++) CITY['thunder_' + k] = (r) => {
     const m = Math.hypot(...d) || 1; for (let q = 0; q < 3; q++) p[q] += d[q] / m * 13; const s = Math.hypot(...p); list.push(s); first = Math.min(first, s);
   }
   // pieces that lie side by side at the same distance arrive together: those are the claps
-  const claps = Array.from({ length: 7 }, (_, i) => [i ? between(r, 0.6, 9) : 0.1, i ? between(r, 0.4, 1.3) * Math.exp(-i * 0.05) : 1.2, between(r, 0.12, 0.5)]);
+  const claps = Array.from({ length: 7 }, (_, i) => [i ? between(r, 0.6, 8.5) : 0.1 + 0.25 * k, i ? between(r, 0.6, 1.6) : 1.1 - 0.35 * k, between(r, 0.15, 0.8)]);
   const wave = (at, a) => { const w = Math.max(3, Math.round(rate * between(r, 0.0017, 0.0042))), i0 = Math.round(at * rate); for (let i = -w; i <= w; i++) if (i0 + i >= 0 && i0 + i < x.length) x[i0 + i] += a * -(i / w); };   // the shape of a wave: a letter N
   for (const s of list) wave((s - first) / 343 + 0.12, (first / s) ** 1.1 * Math.exp(gauss(r) * 0.5) * 0.7);
-  for (const [at, a, wide] of claps) for (let i = 0; i < 26; i++) wave(at + 0.1 + wide * r() ** 1.5, a * Math.exp(gauss(r) * 0.5) * Math.exp(-at * 0.13));
+  for (const [at, a, wide] of claps) for (let i = 0; i < 26; i++) wave(at + 0.1 + wide * r() ** 1.5, a * Math.exp(gauss(r) * 0.5) * Math.exp(-at * 0.09));
   const echo = Float32Array.from(x); for (let e = 0; e < 30; e++) mix(x, echo, 0.2 * Math.exp(-e * 0.075) * (r() < 0.5 ? -1 : 1), Math.round(between(r, 0.04, 2.6) * rate));
   // the later parts come from farther away and have lost more treble
   let y1 = 0, y2 = 0; for (let i = 0; i < x.length; i++) { const c = 1 - Math.exp(-TAU * (190 + 560 * Math.exp(-i / rate * 0.28)) / rate); y1 += c * (x[i] - y1); y2 += c * (y1 - y2); x[i] = y2; }
+  // hills and houses throw the claps about until only a rolling noise is left that follows their strength
+  const roll = movingNoise(1 << 17, rate, [[40, -16], [70, -5], [110, 0], [220, -1], [350, -6], [600, -15], [1000, -27], [1600, -42], [3000, -70]], [[90, 1.6], [400, 1.3], [1500, 0.9]], r, { swell: 1.5, tilt: 0.15, share: 0.8, from: 80, to: 200 }), ease = (k) => { let e = 0; const c = 1 - Math.exp(-1 / (rate * k)); return (v) => e += c * (v - e); }, up = ease(0.03), down = ease(0.1);
+  for (let i = 0; i < x.length; i++) { const e = down(up(Math.abs(x[i]))); x[i] = 0.3 * x[i] + 1.5 * e * roll[i] / 0.2; }
   filter(filter(x, rate, 'high', 70, 0.7), rate, 'high', 50, 0.7); return shot(x, rate, 0.6, 3);
 };
 
@@ -173,21 +182,25 @@ CITY.tree_crickets = (r) => {
   const rate = 16000, n = 1 << 18, seconds = n / rate, out = [new Float32Array(n), new Float32Array(n)];
   for (let who = 0; who < 7; who++) {
     const f = 2640 * between(r, 0.93, 1.08), rateP = between(r, 38, 45), a = between(r, 0.15, 1) ** 1.6, pan = r(), every = between(r, 1.7, 2.6); let t = r() * every;
-    while (t < seconds - 1.2) { const T = between(r, 0.6, 1.25); trill(out, rate, t, T, f * between(r, 0.997, 1.003), rateP, a, pan); t += T + every - 1.2 + between(r, 0.05, 0.7); }
+    while (t < seconds - 1.2) { const T = between(r, 0.6, 1.25); trill(out, rate, t, T, f * between(r, 0.997, 1.003), rateP, a, pan, r); t += T + every - 1.2 + between(r, 0.05, 0.7); }
   }
   return loop(rate, out);
 };
-function trill(out, rate, at, T, f, pulses, a, pan, duty = 0.62, harmonics = 0.12) {
-  const i0 = Math.round(at * rate), n = Math.round(T * rate), L = a * Math.cos(pan * 1.571), R = a * Math.sin(pan * 1.571);
-  for (let i = 0; i < n; i++) {
-    const t = i / rate, u = t * pulses % 1; if (u > duty) continue;
-    const e = Math.sin(Math.PI * u / duty) ** 1.4 * Math.min(1, t / 0.12, (T - t) / 0.06), p = TAU * f * (t - 0.01 * u * u / pulses), y = e * (Math.sin(p) + harmonics * Math.sin(2 * p)); if (i0 + i < out[0].length) { out[0][i0 + i] += L * y; out[1][i0 + i] += R * y; }
+// A pulse swells while the wing closes and ends quickly; its pitch falls a little; every one is slightly different.
+function trill(out, rate, at, T, f, pulses, a, pan, r, duty = 0.62, overtones = [0.12]) {
+  const L = a * Math.cos(pan * 1.571), S = a * Math.sin(pan * 1.571);
+  for (let k = 0; k < Math.round(T * pulses); k++) {
+    const t0 = at + (k + 0.06 * gauss(r)) / pulses, D = duty / pulses * between(r, 0.9, 1.1), i0 = Math.round(t0 * rate), n = Math.round(D * rate), strong = Math.min(1, (k + 1) / (0.12 * pulses)) * between(r, 0.8, 1.1), g = f * between(r, 0.99, 1.01); let p = r() * 6;
+    for (let i = 0; i < n; i++) {
+      const u = i / n, e = strong * Math.min(1, u / 0.55) ** 1.2 * Math.min(1, (1 - u) / 0.3) ** 0.8 * (1 + 0.1 * Math.sin(u * 19)); p += TAU * g * (1.025 - 0.06 * u) / rate; let y = Math.sin(p); overtones.forEach((h, j) => { y += h * Math.sin((j + 2) * p); });
+      const j = (i0 + i + out[0].length) % out[0].length; out[0][j] += L * e * y; out[1][j] += S * e * y;
+    }
   }
 }
 // Field cricket (Gryllus campestris), days and evenings of early summer in meadows: chirps of three or four pulses on 4.6 kHz, three a second.
 CITY.field_crickets = (r) => {
-  const rate = 16000, n = 1 << 17, seconds = n / rate, out = [new Float32Array(n), new Float32Array(n)];
-  for (let who = 0; who < 5; who++) { const f = 4600 * between(r, 0.94, 1.06), a = between(r, 0.15, 1) ** 1.5, pan = r(), every = between(r, 0.3, 0.42), rest = r() * 3; let t = r() * every; while (t < seconds - 0.2) { if (Math.sin(t * 0.7 + rest * 2) > -0.75) trill(out, rate, t, 0.028 * 3.7, f, 1 / 0.028, a, pan, 0.6, 0.05); t += every * between(r, 0.96, 1.05); } }
+  const rate = 32000, n = 1 << 17, seconds = n / rate, out = [new Float32Array(n), new Float32Array(n)];
+  for (let who = 0; who < 5; who++) { const f = 4600 * between(r, 0.94, 1.06), a = between(r, 0.15, 1) ** 1.5, pan = r(), every = between(r, 0.3, 0.42), rest = r() * 3; let t = r() * every; while (t < seconds - 0.2) { if (Math.sin(t * 0.7 + rest * 2) > -0.75) trill(out, rate, t, 4 * between(r, 0.036, 0.041), f, 1 / 0.0385, a, pan, r, 0.55, [0.06, 0.1]); t += every * between(r, 0.96, 1.05); } }
   return loop(rate, out);
 };
 // Bush crickets in the trees: a dry, noisy sizzle around 9 to 12 kHz in short strokes.

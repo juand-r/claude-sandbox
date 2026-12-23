@@ -21,7 +21,7 @@ function surface({ rate = 48000, n = N, bed, uneven = 1, grit = null, joints = [
   const gaps = joints.map(({ step, jitter = 0.03, depth, spread = 0.35 }) => Array.from({ length: Math.max(1, Math.round(metres / step)) }, (_, k, count = Math.max(1, Math.round(metres / step))) =>
     [(k + 0.5 + between(r, -1, 1) * jitter) * n / count, depth * Math.exp(gauss(r) * spread) * (r() < 0.5 ? -1 : 1), Math.exp(gauss(r) * 0.3)]));
   for (let skate = 0; skate < 2; skate++) {
-    const x = level(movingNoise(n, rate, bed, move, 0.7 * uneven, r), 1);
+    const x = level(movingNoise(n, rate, bed, move, r, { swell: 0.7 * uneven }), 1);
     if (grit) {
       const g = new Float32Array(n), count = Math.round(metres * grit[0]);
       for (let k = 0; k < count; k++) g[Math.floor(r() * n)] += Math.exp(gauss(r) * 0.9) * (r() < 0.5 ? -1 : 1);
@@ -84,7 +84,7 @@ const SOFT = [[40, -6], [100, 0], [250, -4], [600, -16], [1500, -22], [3000, -21
 const CRUNCH = [[60, -14], [300, -6], [900, -2], [2200, 0], [4500, -2], [8000, -8], [14000, -16], [24000, -30]];
 
 const SURFACES = {
-  asphalt: { bed: ROUGH, uneven: 1.15 },
+  asphalt: { bed: ROUGH, uneven: 0.95 },
   smooth: { bed: FINE },
   concrete: { bed: FINE, joints: [{ step: 3.4, jitter: 0.02, depth: 17, spread: 0.2, gap: 0.01 }] },
   slabs: { bed: FINE, joints: [{ step: 0.5, jitter: 0.03, depth: 14, spread: 0.45 }] },
@@ -162,22 +162,15 @@ function push(r, long = 0.2) {
 }
 
 // Wheels that slip sideways: they stick and let go hundreds of times a second.  Recordings of slides have their peak at 1 to 2 kHz.
+const ALONG = { swell: 1.2, tilt: 0.2, share: 0.88, from: 100, to: 500 };              // recordings of slides and grinds: all bands swell and drop together, slowly more than fast
 function slide(r) {
-  const rate = 48000, n = 1 << 17, x = noiseLoop(n, rate, [[80, -24], [300, -13], [800, -7], [1300, -1], [1700, 0], [2300, -4], [4000, -13], [8000, -21], [16000, -32]], r);
-  const flutter = noiseLoop(n, rate, [[8, 0], [30, 2], [60, 0], [110, -14], [300, -50]], r), slow = noiseLoop(n, rate, [[0.8, 0], [4, 0], [9, -40]], r);
-  for (let i = 0; i < n; i++) x[i] *= clamp(1 + 2.2 * flutter[i] + 1.4 * slow[i], 0.05, 3);
+  const rate = 48000, x = movingNoise(N, rate, [[80, -24], [300, -13], [800, -7], [1300, -1], [1700, 0], [2300, -4], [4000, -13], [8000, -21], [16000, -32]], [[100, 2], [1000, 2.6], [6000, 3.2]], r, ALONG);
   return { rate, channels: loud([x], rate, LOOP_LUFS), loop: true };
 }
 
 // The frame scrapes along an edge.  Only the roughness: the ringing of rail or stone is added by resonators in the live graph.
 function scrape(r, steel) {
-  const rate = 48000, n = 1 << 17;
-  const x = noiseLoop(n, rate, steel ? [[100, -26], [500, -12], [1500, -4], [4000, 0], [8000, -3], [14000, -10], [22000, -22]] : [[80, -16], [300, -3], [600, 0], [1500, -3], [3500, -6], [6000, -14], [12000, -24], [22000, -36]], r);
-  const g = new Float32Array(n), count = steel ? 900 : 2600;
-  for (let k = 0; k < count; k++) g[Math.floor(r() * n)] += Math.min(9, (1 - r()) ** -0.6) * (r() < 0.5 ? -1 : 1);
-  mix(x, level(filterLoop(g, rate, steel ? [[200, -20], [2000, -3], [6000, 0], [14000, -6], [22000, -20]] : [[80, -10], [500, 0], [2500, -4], [6000, -14], [16000, -34]]), steel ? 0.14 : 0.24));
-  const slow = noiseLoop(n, rate, [[1, 0], [14, 0], [40, -14], [120, -40]], r);
-  for (let i = 0; i < n; i++) x[i] *= clamp(1 + (steel ? 1.3 : 2.0) * slow[i], 0.1, 3);
+  const rate = 48000, x = movingNoise(N, rate, steel ? [[100, -24], [500, -11], [1500, -4], [4000, 0], [8000, -3], [14000, -10], [22000, -22]] : [[80, -16], [300, -3], [600, 0], [1500, -3], [3500, -6], [6000, -13], [12000, -22], [22000, -34]], steel ? [[100, 1.6], [1000, 2.2], [6000, 2.6]] : [[100, 1.8], [1000, 2.6], [6000, 3]], r, ALONG);
   return { rate, channels: loud([x], rate, LOOP_LUFS), loop: true };
 }
 

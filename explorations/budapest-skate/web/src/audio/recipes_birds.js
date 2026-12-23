@@ -1,6 +1,6 @@
 // The birds of Budapest, one phrase per recipe.  Shapes, lengths and pitches follow spectrograms of free recordings (docs/sources/sound.md);
 // every phrase is newly composed by chance within the habits of its kind.  Peak 0.5; the city decides who sings when and where.
-import { TAU, clamp, between, pick, gauss, curveAt, filter, glide, burst, peakTo, mix, finish, white } from './dsp.js';
+import { TAU, clamp, between, pick, gauss, curveAt, noiseLoop, filter, glide, burst, peakTo, mix, finish, white } from './dsp.js';
 
 export const BIRDS = {};
 const R = 32000, arch = [[0, 0], [0.18, 1], [0.75, 0.8], [1, 0]];
@@ -57,14 +57,19 @@ many('swift', 4, (r) => {
   mix(x, y); burst(x, R, 0.01, T * 0.6, T * 0.7, 0.12, [['band', f * 1.15, 4]], r);
   return done(x);
 });
-// Hooded crow: a hoarse caw, overtones of about 290 Hz shaped by a throat that rings at 1.6 kHz.
+// Hooded crow: a hoarse caw.  The fundamental rises from 310 to 355 Hz and falls again but is hardly there: the throat lets through the fourth
+// to ninth overtone, most of all around 1.8 and 2.8 kHz, and a weaker region from 4.8 to 6.8 kHz.
 many('crow', 3, (r) => {
-  const x = new Float32Array(Math.round(0.5 * R)), T = between(r, 0.26, 0.36), f = between(r, 265, 310), y = new Float32Array(x.length), n = white(x.length, r);
-  glide(y, R, 0.005, [[0, f * 0.92], [T * 0.2, f * 1.06], [T * 0.7, f], [T, f * 0.85]], scaled([[0, 0], [0.06, 1], [0.75, 0.8], [1, 0]], T), [0.3, 0.45, 0.6, 0.85, 1, 1, 0.75, 0.6, 0.5, 0.35, 0.25, 0.15], 0.3, [58, 0.02]);
-  for (let i = 0; i < y.length; i++) y[i] = (y[i] + 0.22 * n[i] * curveAt([[0, 0], [0.02, 1], [T * 0.8, 0.7], [T, 0]], i / R)) * (0.8 + 0.2 * Math.sin(TAU * 58 * i / R));
-  mix(x, filter(Float32Array.from(y), R, 'band', 1650, 1.3), 1.2); mix(x, filter(y, R, 'band', 2700, 1.8), 0.7);
+  const n = 1 << 14, x = new Float32Array(Math.round(0.5 * R)), T = between(r, 0.24, 0.32), f = between(r, 335, 370), shake = noiseLoop(n, R, [[20, -20], [60, 0], [240, 0], [500, -12], [1200, -40]], r), rough = noiseLoop(n, R, [[30, -12], [80, 0], [300, 0], [700, -14], [1500, -40]], r); let p = 0;
+  for (let i = 0; i < T * R; i++) {
+    const u = i / R / T, pitch = f * curveAt([[0, 0.86], [0.2, 0.96], [0.42, 1], [0.75, 0.95], [1, 0.82]], u) * (1 + 0.03 * shake[i] / 0.2); p += TAU * pitch / R; let v = 0;
+    for (let h = 1; h <= 20; h++) { const at = h * pitch; if (at < 8000) v += curveAt(THROAT, at) * Math.sin(h * p + h * h * 0.5); }
+    x[i + 80] = v * Math.max(0.1, 1 + 0.25 * rough[i] / 0.2) * curveAt(CAW, u);
+  }
+  const hiss = noiseLoop(n, R, THROAT.map(([q, a]) => [q, 20 * Math.log10(a)]), r); for (let i = 0; i < T * R; i++) x[i + 80] += 1.3 * hiss[i] / 0.2 * curveAt(CAW, i / R / T);
   return done(x);
 });
+const CAW = [[0, 0], [0.04, 0.4], [0.12, 1], [0.45, 0.95], [0.9, 0.7], [1, 0]], THROAT = [[300, 0.01], [900, 0.05], [1100, 0.15], [1420, 0.7], [1780, 1], [2130, 0.7], [2500, 0.85], [2840, 1], [3200, 0.55], [3550, 0.15], [4300, 0.03], [4900, 0.12], [5600, 0.22], [6600, 0.12], [7400, 0.02], [16000, 0.002]];
 // Black redstart on the chimney, the first singer before dawn: hurried rising calls, a pause, a crackle like crushed paper, a few whistles.
 many('redstart', 3, (r) => {
   const x = new Float32Array(Math.round(3.4 * R)); let t = 0.02; const calls = Math.round(between(r, 5, 7)), step = between(r, 0.12, 0.15);
