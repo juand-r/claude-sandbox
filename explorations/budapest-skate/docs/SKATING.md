@@ -92,6 +92,7 @@ Cost: about 40 µs of processor time in a frame for skating and camera together 
 - Only robots have played this so far. Whether the simple mode is too kind and the steering feels right has to be tried by people.
 - The hanging corridors of courtyards are drawn but not solid: he rides up the wall through them.
 - Under a terrace of the castle (-17, 149, 197) the watch once found him in a slot 1.6 m high, below a surface seen from behind. He came out by himself after a third of a second.
+  At the Gresham Palace (562, 104, -243) he was inside the arcade for four frames, on the hidden feet of the piers, half a metre below the street. A floor of a landmark counts from both sides; which side is meant is not known for all of them.
 - At the Cave Church (971, 1445) a terrace at 109.7 m has no wall below its edge and the floor of the landmark goes on underneath, so he can skate in there. The wall is missing in the data.
 - The roads have waves in some places: at 473 of 262,178 places looked at in eight inner regions the road is more than 0.3 m higher or lower than 3 m before and behind, up to 2 m (534, 40; 704, 1064; 496, -1848; 96, 274; Hunyadi János út at -327, -424).
   He is thrown up there. It is in the heights of the ground, not in the skating.
