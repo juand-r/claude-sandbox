@@ -37,7 +37,8 @@ The v1 architecture below this list (block latch, Dale's law) was replaced by v3
         theme); counter demo checked against the dense stepper (tests/demo_check.js). Created as a
         claude.ai artifact, private to its owner: https://claude.ai/artifact/Y4xArhZjxNnk9LxztYnJBD
         (checked in the artifact viewer: videos, posters and counter.json load, no errors). Updated 04:30 with the
-        new close-up and wording fixes (tested locally at 1280, 700 and 400 px in three themes).
+        new close-up and wording fixes (tested locally at 1280, 700 and 400 px in three themes). Updated 05:21: lookup
+        baseline, fault-test row (tested the same way).
 13. [ ] Report (docs/paper/main.tex): all sections, bibliography and credits written; facts checked
         (docs/SOURCES.md). First review (four reviewers, 100 findings) applied 04:30 UTC, Sections 4 and 5
         restructured. Final figure of the unit in (04:30). Second review (three reviewers, 193 findings) applied
