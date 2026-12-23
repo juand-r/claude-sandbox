@@ -343,6 +343,73 @@ def fig_generators():
     save(fig, "generator_samples.png")
 
 
+LM_EXCERPT_START = 1000        # characters into the validation text (fixed, for reproducibility)
+
+
+def fig_lm_constellations(name="lm_newtonian", results=RES):
+    """The Level 0 language model at work: the last 64 characters of a validation excerpt as
+    bodies at the end of their flight (seen from above), the newest constellation's paths,
+    and the model's top next-character probabilities."""
+    print("fig_lm_constellations")
+    if not (results / name / "model.pt").exists():
+        print(f"  missing input: {name}/model.pt")
+        return
+    import sys
+    import torch
+    sys.path.insert(0, str(ROOT))
+    sys.path.insert(0, str(ROOT / "experiments"))
+    from export_lm import load_lm
+    from orrery import gravity as gr
+    from orrery.data import load_shakespeare
+    model, cfg, chars = load_lm(name, results)
+    stoi = {c: i for i, c in enumerate(chars)}
+    text = load_shakespeare()
+    val = text[int(0.9 * len(text)):]
+    excerpt = val[LM_EXCERPT_START:LM_EXCERPT_START + model.ctx_len]
+    idx = torch.tensor([[stoi[c] for c in excerpt]])
+    N, K = idx.shape[1], model.K
+    P, U = model.P[:N], model.U[:N]
+    with torch.no_grad():
+        q = (model.Q[idx] + P[None, :, None, :]).reshape(1, N * K, 3)
+        v = (model.V[idx] + U[None, :, None, :]).reshape(1, N * K, 3)
+        m = model.log_M.exp()[idx].reshape(1, N * K)
+        mask = model.mask[: N * K, : N * K]
+        q1, v1, snaps = gr.leapfrog(q, v, lambda x: gr.cross_accel(x, x, m, 1.0, model.eps, mask),
+                                    model.dt, model.n_steps, trajectory=True)
+        p_next = model(idx)[0, -1].softmax(-1)
+    snaps = snaps[:, 0].numpy()                       # (n_steps + 1, N*K, 3)
+    fig = plt.figure(figsize=(7.2, 2.0))
+    ax = fig.add_axes([0.0, 0.02, 0.80, 0.82])
+    px = P[:, 0].detach().numpy()
+    ax.scatter(snaps[-1, :-K, 0], snaps[-1, :-K, 1], s=3, color=INK2, linewidths=0)
+    for k in range(K):
+        path = snaps[:, (N - 1) * K + k]
+        ax.plot(path[:, 0], path[:, 1], color=SERIES[0], linewidth=1.0)
+        ax.scatter(path[-1, 0], path[-1, 1], s=12, color=SERIES[0], zorder=3)
+    show = lambda c: {"\n": "\u21b5", " ": "\u2423"}.get(c, c)
+    ytxt = snaps[:, :, 1].min() - 1.0
+    for i, c in enumerate(excerpt):
+        ax.text(px[i], ytxt, show(c), ha="center", va="top", fontsize=6.5, family="monospace",
+                color=SERIES[0] if i == N - 1 else INK)
+    ax.set_xlim(px.min() - 2, px.max() + 2)
+    ax.set_ylim(ytxt - 2.0, snaps[:, :, 1].max() + 0.6)
+    ax.set_aspect("equal", adjustable="datalim")
+    ax.axis("off")
+    fig.text(0.01, 0.95, "The last 64 characters as bodies at the end of their flight, seen from above; "
+             "the newest character's constellation and its paths in blue", fontsize=8.5, color=INK, va="top")
+    bx = fig.add_axes([0.86, 0.10, 0.12, 0.62])
+    top = p_next.topk(5)
+    labels = [show(chars[i]) for i in top.indices.tolist()]
+    bx.barh(range(5)[::-1], top.values.numpy(), color=[SERIES[0]] + [INK2] * 4, height=0.6)
+    bx.set_yticks(range(5)[::-1]), bx.set_yticklabels(labels, family="monospace", fontsize=8)
+    bx.set_xlim(0, 1), bx.set_xticks([0, 0.5, 1])
+    bx.tick_params(axis="x", labelsize=7)
+    bx.grid(axis="y", visible=False)
+    bx.set_title("next character", loc="left", fontsize=8.5, color=INK)
+    save(fig, "lm_constellations.png")
+    print(f"  excerpt ends with {excerpt[-20:]!r}; most likely next: {labels[0]!r} ({top.values[0]:.2f})")
+
+
 # ---------------------------------------------------------------- engineering
 def fig_engineering():
     print("fig_engineering")
@@ -379,5 +446,5 @@ def fig_engineering():
 
 if __name__ == "__main__":
     for f in (fig_level0_orbits, fig_level0_flight_time, fig_level0_scaling, fig_level0_curves, fig_level0_dynamics, fig_lm_curves,
-              fig_generator_process, fig_generators, fig_engineering):
+              fig_generator_process, fig_generators, fig_lm_constellations, fig_engineering):
         f()
