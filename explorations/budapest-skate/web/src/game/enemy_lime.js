@@ -57,10 +57,15 @@ void main() {
   // foam on top, white, with an edge of tongues that hang over the hollow face; the face is a wash of blue with strokes that run up into the foam
   float k = x / ${TONGUE.toFixed(2)}, i = floor(k), own = hash11(i + 7.0), arch = sqrt(max(0.0, 1.0 - pow(abs(fract(k) * 2.0 - 1.0), 2.4))), lip = ${LIP.toFixed(3)} + (0.03 + 0.10 * own) * arch + 0.012 * sin(run * 9.0 + i * 2.0), w = max(0.010, fwidth(v) * 1.1), side = 0.02 + fwidth(k) * 1.2, back = 0.30 + 0.05 * sin(k * 5.0 + own * 6.0);
   bool foam = v < lip && v > back;
-  vec3 c = foam ? paint(${MATERIAL.lime}, t + 0.22, 0.30, 0.52) : v > lip ? wash(vec3(0.045, 0.075, 0.15), vec3(0.16, 0.25, 0.40), vec3(0.42, 0.52, 0.64), t, 0.30, 0.80) : paint(${MATERIAL.lime}, t - 0.06, 0.44, 0.74);
+  if (v < back) {                                                  // behind the crest: pale water, and streaks of foam that grow thin towards the back foot
+    float r = x / ${(TONGUE * 0.6).toFixed(2)} + 0.20 * sin(v * 15.0 + x * 1.3), streak = hash11(floor(r) + 31.0), q = 1.0 - abs(fract(r) * 2.0 - 1.0) - mix(1.05, 0.12, smoothstep(0.14 * streak, back, v)), aq = max(fwidth(q), 1e-4);
+    vec3 b = q > 0.0 ? paint(${MATERIAL.lime}, t + 0.12, 0.30, 0.52) : wash(vec3(0.10, 0.16, 0.28), vec3(0.26, 0.36, 0.50), vec3(0.50, 0.59, 0.69), t, 0.34, 0.80);
+    figure(mix(b, INK, 1.0 - smoothstep(0.6, 1.6, abs(q) / aq)), 0.9, vec3(0.0)); return;
+  }
+  vec3 c = foam ? paint(${MATERIAL.lime}, t + 0.22, 0.30, 0.52) : wash(vec3(0.045, 0.075, 0.15), vec3(0.16, 0.25, 0.40), vec3(0.42, 0.52, 0.64), t, 0.30, 0.80);
   float a = foam ? k * 2.0 + 0.6 * sin(v * 16.0 + own * 6.0) : x * 1.9 + 0.5 * sin(v * 9.0 + floor(x * 1.9) * 2.0 + run * 4.0), h = hash11(floor(a) + 5.0), aa = fwidth(a), line = 1.0 - smoothstep(0.05, 0.05 + aa, abs(fract(a) - 0.5)), fine = 1.0 - smoothstep(0.25, 0.7, aa);
-  float from = foam ? 0.40 + 0.12 * h : v > lip ? 0.0 : 0.10 + 0.2 * h, to = foam ? from + 0.10 : v > lip ? 0.80 + 0.2 * h : back;
-  c = mix(c, foam || v < lip ? INK : vec3(0.80, 0.86, 0.92), line * step(from, v) * step(v, to) * step(0.35, h) * fine * (foam ? 0.55 : 0.7));
+  float from = foam ? 0.40 + 0.12 * h : 0.0, to = foam ? from + 0.10 : 0.80 + 0.2 * h;
+  c = mix(c, foam ? INK : vec3(0.80, 0.86, 0.92), line * step(from, v) * step(v, to) * step(0.35, h) * fine * (foam ? 0.55 : 0.7));
   if (abs(v - lip) < w || abs(fract(k) - 0.5) > 0.5 - side && v > lip - 0.07 && v < lip) c = INK;
   figure(c, 0.9, vec3(0.0));
 }`;

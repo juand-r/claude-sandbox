@@ -35,7 +35,7 @@ const ACTS = {
   },
   walk(t, w, a) {
     const q = a.quick ?? 0;                                        // 0 strolls, 1 hurries
-    w.y += 0.10 * q; w.poleF = lerp(0.16, 0.62, q); w.pitch += 0.10 * q; w.curl = lerp(0.25, 0.1, q); w.hem = lerp(1, 0.9, q); w.rate = 2.4;
+    w.leanF = lerp(0.20, 0.52, q); w.y += 0.10 * q; w.poleF = lerp(0.34, 0.85, q); w.pitch += lerp(0.05, 0.16, q); w.curl = lerp(0.25, 0.1, q); w.hem = lerp(1, 0.9, q); w.rate = 2.4;       // he leans to where he wants to be
   },
   mop(t, w, a) {                                                   // presses down and wipes in eights
     const p = t * TAU * (a.pace ?? 0.8), s = Math.sin(p);
