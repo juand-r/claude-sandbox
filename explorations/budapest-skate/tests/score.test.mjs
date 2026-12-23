@@ -39,6 +39,14 @@ test('a combo stays open for a while, shorter after a repeated move, and does no
   const g = new Stage(); g.skate.move('A'); g.player.state = 'grind'; g.wait(6); assert.ok(g.score.combo); g.player.state = 'ride'; g.wait(3); assert.equal(g.score.combo, null);
 });
 
+test('a task may leave more time for a combo', () => {
+  const g = new Stage(); g.score.ease = 0.8; g.skate.move('A'); assert.ok(Math.abs(g.run(still, () => !g.score.combo, 5) - RULES.hold - 0.8) < 0.05);
+});
+
+test('a bump of the street is no landing: no circle', () => {
+  const g = new Stage(), n = g.paint.splats.length; g.emit('land', { speed: 9, impact: 1.4, height: 0.1, clean: 1, surf: 0, hop: true }); g.wait(0.1); assert.ok(g.paint.splats.slice(n).every((s) => s[2] < 3));
+});
+
 test('a fall loses the combo and says how much; the points from before stay', () => {
   const g = new Stage(); jumpThen(g, ['A']); g.run(still, () => !g.score.combo, 4); const kept = g.score.points;
   g.skate.move('B'); g.skate.move('C'); g.skate.fall(); g.wait(3);

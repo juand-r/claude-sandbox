@@ -47,7 +47,7 @@ test('progress, points and paint survive a visit later', () => {
 
 test('a finished district whose paint was lost is painted again at once', () => {
   const storage = new Storage(), g = city(2, { storage }); for (const k of [0, 1, 2]) play(g, 'd0-' + k); g.run(null, () => !g.districts.show, 20); g.wait(3);
-  const h = city(2, { storage }); h.paint.reset(); h.wait(0.1); assert.equal(h.paint.waves.length, 1); assert.equal(h.paint.waves[0].speed, Infinity);
+  const h = city(2, { storage }); h.paint.reset(); h.wait(0.1); assert.equal(h.paint.waves.length, 1); assert.ok(h.paint.waves[0].speed > 1e5 && Number.isFinite(h.paint.waves[0].speed));
 });
 
 test('storage that is refused: the game says so once and goes on', () => {

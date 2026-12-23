@@ -3,31 +3,33 @@
 //
 // A task starts when Pamacs rolls into its mark.  Whoever goes away loses nothing: the task closes, its mark stays.  A failed step begins
 // again a little easier.  A finished task can be done again for a better time; its mark waits until somebody stops in it.
-import { DEG } from '../core/math.js';
+// A new game begins at the first task, which starts by itself; later Pamacs appears where he was last time.
 import { loadGame } from './mission_data.js';
 import { KINDS } from './mission_steps.js';
-import { Path, away } from './mission_path.js';
+import { away } from './mission_path.js';
 
 const MARK = 4.5, MARK_UP = 5;                                     // reach of the mark that starts a task, metres
 const NEAR = 400, CLOSE = 70;                                      // offers are listed within NEAR and announced within CLOSE
 const LEFT = 260, PATIENCE = 6;                                    // so far away from everything, for so many seconds: the task closes
 const AGAIN = 1.3, HOLD = 0.6;                                     // seconds between a failed step and the next try; Pamacs stands still at first
+const FIRST = 'v1';                                                // where a new game begins
+const KEEP = 25;                                                   // metres between two places that are saved
 const GRADES = [1, 1.3];                                           // times as long as the par time: three buckets, two buckets
-const TELL = 30;                                                   // of the 'done' text and the next offer
 
-const KEYS = {
-  keyboard: { jump: 'Space', grab: 'J', trick: 'K', grind: 'L', sprint: 'Shift', reset: 'R', map: 'M' }, pad: { jump: 'A', grab: 'Y', trick: 'X', grind: 'LB', sprint: 'RB', reset: 'Down', map: 'View' },
-  touch: { jump: 'Jump', grab: 'Grab', trick: 'Trick', grind: 'Slide', sprint: 'Sprint', reset: 'Reset', map: 'Map' },
+const KEYS = {                                                     // the names of the keys in the texts of the steps
+  keyboard: { move: 'W', jump: 'Space', grab: 'J', trick: 'K', grind: 'L', sprint: 'Shift' }, pad: { move: 'the left stick', jump: 'A', grab: 'Y', trick: 'X', grind: 'LB', sprint: 'RB' },
+  touch: { move: 'the left thumb', jump: 'Jump', grab: 'Grab', trick: 'Trick', grind: 'Slide', sprint: 'Fast' },
 };
+const keyed = (text, device) => text.replace(/\{(\w+)\}/g, (_, k) => { const n = KEYS[device][k]; if (!n) throw new Error(`No key is called {${k}}`); return n; });
 export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export class Missions {
   name = 'missions';
 
   constructor(g) {
-    this.g = g; this.list = []; this.offers = []; this.results = {}; this.active = null; this.step = null; this.flock = []; this.away = 0; this.tick = 0; this.near = new Set(); this.left = null; this.pause = 0;
+    this.g = g; this.list = []; this.offers = []; this.results = {}; this.active = null; this.step = null; this.flock = []; this.away = 0; this.tick = 0; this.near = new Set(); this.left = null; this.pause = 0; this.next = null; this.kept = null;
     for (const n of ['trick', 'land', 'enemy']) g.on(n, (e) => this.step?.[n]?.(e));
-    g.on('save', () => { this.cancel(); this.restore(); }); g.on('mode', (e) => { if (e.mode !== 'play') this.cancel(); });
+    g.on('save', () => { this.cancel(); this.restore(); }); g.on('mode', (e) => { if (e.mode === 'play') this.enter(); else this.cancel(); });
   }
 
   async init() { this.setup(await loadGame('missions')); }
@@ -38,6 +40,20 @@ export class Missions {
   }
 
   restore() { this.results = this.g.save?.get('missions') ?? {}; for (const d of this.all) d.result = this.results[d.id] ?? null; }
+
+  // ---- the place of Pamacs ----
+  put(q) { this.g.skate.place(q[0], q[2], q[3]); }                 // on the street or path at the place of a task
+
+  enter() {
+    const at = this.g.save?.get('place'), first = this.byId.get(FIRST); this.left = null; this.tick = 0;
+    if (at || !first) { if (at) this.put(at); return; }
+    this.put(first.start); this.start(FIRST);
+  }
+
+  keep(p) {                                                        // remembers for the next visit where he skates
+    if (p.state !== 'ride' || this.kept && away(p.pos[0], p.pos[2], this.kept) < KEEP) return;
+    this.kept = [...p.pos, p.heading].map((v) => Math.round(v * 100) / 100); this.g.save?.set('place', this.kept);
+  }
 
   get count() { return this.list.reduce((n, d) => n + !!d.result, 0); }
 
@@ -64,7 +80,7 @@ export class Missions {
   // Puts Pamacs where the step began, when the clock or a rival is part of it.
   again() {
     const s = this.task.steps[this.index], q = s.from ?? (this.index === 0 ? this.task.start : null), help = this.step.help + 1;
-    if (q && (s.time || s.combo || s.kind === 'race')) { this.g.skate.place(q[0], q[2], q[3], q[1] + 3); this.g.skate.hold(true); this.held = HOLD; }
+    if (q && (s.time || s.combo || s.kind === 'race')) { this.put(q); this.g.skate.hold(true); this.held = HOLD; }
     this.begin(this.index, help);
   }
 
@@ -75,7 +91,7 @@ export class Missions {
   // ---- what the interface reads ----
   tell() {
     const a = this.active, s = this.step, d = s.d, device = this.g.input?.device ?? 'keyboard';
-    if (this.words !== device) { this.words = device; const K = KEYS[device]; a.text = d.text.replace(/\{(\w+)\}/g, (_, k) => K[k] ?? k); }
+    if (this.words !== device) { this.words = device; a.text = keyed(d.text, device); }
     a.step = this.index; a.kind = d.kind; a.target = s.target; a.count = s.count; a.total = s.total; a.left = s.left; a.hint = s.hint; a.rival = s.rival ?? null;
   }
 
@@ -83,7 +99,7 @@ export class Missions {
   update(g, dt) {
     if (this.held > 0 && (this.held -= dt) <= 0) g.skate.hold(false);
     if (g.mode !== 'play' || !g.player || dt <= 0) return;
-    if (this.active) this.watch(dt); else this.look(dt);
+    this.keep(g.player); if (this.active) this.watch(dt); else this.look(dt);
   }
 
   watch(dt) {
@@ -121,6 +137,7 @@ export class Missions {
     if ((this.tick -= dt) <= 0) {
       this.tick = 0.25; const q = [];
       for (const d of this.all) { d.away = away(p.pos[0], p.pos[2], d.start); if (d.away < NEAR && this.open(d)) q.push(d); }
+      this.next = this.nearest(p);
       this.offers = q.sort((a, b) => !!a.result - !!b.result || a.away - b.away);
       for (const d of q) if (d.away < CLOSE && !this.near.has(d.id)) { this.near.add(d.id); if (!d.result) this.g.emit('mission', { id: d.id, what: 'offer' }); } else if (d.away > 2 * CLOSE) this.near.delete(d.id);
     }
@@ -132,13 +149,13 @@ export class Missions {
     }
   }
 
-  // The nearest open task: first in this district, then anywhere.  For the arrow of the interface and the text after a finished task.
-  get next() {
-    const p = this.g.player.pos, here = this.g.districts.list[this.g.districts.at(p[0], p[2])]?.roman;
-    const open = this.all.filter((d) => !d.result && this.open(d)), rank = (d) => (d.district === here ? 0 : 1e6) + away(p[0], p[2], d.start);
-    return open.sort((a, b) => rank(a) - rank(b))[0] ?? null;
+  // The nearest open task: first in this district, then anywhere.  For the sign of the interface when nothing is near.
+  nearest(p) {
+    const here = this.g.districts.list[this.g.districts.at(p.pos[0], p.pos[2])]?.roman; let best = null, least = 1e9;
+    for (const d of this.all) if (!d.result && this.open(d)) { const r = d.away + (d.district === here ? 0 : 1e6); if (r < least) { least = r; best = d; } }
+    return best;
   }
 
-  // From the map: to a task, a few metres before its mark.
-  travel(id) { const d = this.byId.get(id), q = d.arrive ?? d.start; this.cancel(); this.left = null; this.g.skate.place(q[0], q[2], q[3], q[1] + 3); }
+  // From the map: to a task, onto its mark.
+  travel(id) { const d = this.byId.get(id); this.cancel(); this.left = null; this.put(d.arrive ?? d.start); }
 }

@@ -7,7 +7,7 @@
 //   end()             puts back what it changed
 //
 // help counts the failed tries of this step: every try gets easier, and after FREE of them the clock is gone.
-import { clamp } from '../core/math.js';
+import { clamp, wrapAngle } from '../core/math.js';
 import { away, Path } from './mission_path.js';
 
 const FREE = 3, MORE_TIME = 0.25, FEWER = 0.2, SLOWER = 0.08, LONGER_COMBO = 0.8;
@@ -15,6 +15,7 @@ const GATE = 5.5, GATE_UP = 7;                                     // reach of a
 const SPOT = 3, SPOT_UP = 4;
 const easier = (n, help) => Math.max(1, Math.ceil(n * (1 - FEWER * Math.min(help, 3)) - 1e-6));
 const speedOf = (p) => Math.hypot(p.vel[0], p.vel[2]);
+const STREET = 3;                                                  // lines to slide on look for the ground from so many metres above their place on the map
 const reached = (pos, q, r, up) => away(pos[0], pos[2], q) < r && Math.abs(pos[1] - q[1]) < up;
 
 class Step {
@@ -71,7 +72,7 @@ class Tricks extends Step {
   inside() { const p = this.g.player.pos; return away(p[0], p[2], this.area) < this.area[3]; }
   trick(e) { this.fresh = true; if (this.what === 'n' && e.group === this.d.want.group && this.inside()) this.count++; }
   land(e) {
-    if (!this.inside()) return;
+    if (e.hop || !this.inside()) return;                           // a bump of the street is no jump
     if (this.what === 'jumps') this.count++; else if (this.what === 'tidy' && this.fresh && e.clean > 0.75) this.count++; else if (this.what === 'drop') this.count = Math.max(this.count, Math.round(e.height * 10) / 10);
     this.fresh = false;
   }
@@ -88,10 +89,15 @@ class Tricks extends Step {
 class Slide extends Step {
   constructor(m, d, help) {
     super(m, d, help);
-    this.lines = d.lines.map((l) => new Path(l)); this.total = Math.round(d.metres * (1 - FEWER * Math.min(help, FREE))); this.sum = 0; this.last = null;
-    this.marks = d.lines.map((l) => ({ kind: d.rail ? 'rail' : 'line', pos: l[0], line: l, r: 0, on: true })); this.key = 'mission';
-    this.g.edges.add(this.key, d.lines.flatMap((l) => l.slice(1).map((b, i) => ({ a: l[i], b, kind: d.edge }))));
-    this.target = d.lines[0][0];
+    const lines = d.lines.map((l) => this.settle(l)); this.lines = lines.map((l) => new Path(l)); this.total = Math.round(d.metres * (1 - FEWER * Math.min(help, FREE))); this.sum = 0; this.last = null;
+    this.marks = lines.map((l) => ({ kind: d.rail ? 'rail' : 'line', pos: l[0], line: l, up: d.up, r: 0, on: true })); this.key = 'mission';
+    this.g.edges.add(this.key, lines.flatMap((l) => l.slice(1).map((b, i) => ({ a: l[i], b, kind: d.edge }))));
+    this.target = lines[0][0];
+  }
+  // The map knows heights to a few decimetres; a rail must stand on the street as it is drawn.  A place at the edge of a quay looks a little to all sides.
+  settle(l) {
+    const { solid } = this.g, side = [[0, 0], [0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]];
+    return l.map(([x, y, z]) => { const at = side.map(([a, b]) => solid.heightAt(x + a, z + b, y + STREET)).filter((h) => h !== undefined && h > y - STREET); return [x, at.length ? Math.max(...at) + this.d.up : y + this.d.up, z]; });
   }
   update(dt) {
     const p = this.g.player, on = p.state === 'grind' && this.lines.some((l) => l.near(p.pos[0], p.pos[2])[0] < 2.5);
@@ -120,19 +126,29 @@ class Collect extends Step {
   }
 }
 
+// Highest speed of a rival every PIECE metres when it slows down for curves: the same rule as limits() in pipeline/game/author.py, which sets its time.
+const TRAM = 1.6, PIECE = 5, REACH = 3;                            // m/s2 that a tram gains and loses; curves are measured over REACH pieces to both sides
+function limits(line, top, grip, push) {
+  const n = Math.max(1, Math.round(line.length / PIECE)), v = new Float64Array(n + 1).fill(top); if (!grip) return v;
+  const p = Array.from({ length: n + 1 }, (_, i) => [...line.at(line.length * i / n)]), dir = (a, b) => Math.atan2(b[0] - a[0], b[2] - a[2]);
+  for (let i = REACH; i <= n - REACH; i++) v[i] = Math.min(top, Math.sqrt(grip / Math.max(1e-4, Math.abs(wrapAngle(dir(p[i], p[i + REACH]) - dir(p[i - REACH], p[i]))) / (REACH * PIECE))));
+  for (let i = n - 1; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * push * PIECE));
+  return v;
+}
+
 // Against something that runs on a line.  beat: be at its end first.  catch: come within reach before it gets there.
 class Race extends Step {
   constructor(m, d, help) {
     super(m, d, help);
-    this.line = new Path(d.rival.path); this.v = 0; this.s = 0; this.wait = d.rival.wait ?? 1.5; this.fast = d.rival.speed * (1 - SLOWER * Math.min(help, 5)); this.stops = [...(d.rival.stops ?? [])]; this.close = 0;
+    this.line = new Path(d.rival.path); this.v = 0; this.s = 0; this.wait = d.rival.wait ?? 1.5; this.push = d.rival.push ?? TRAM; this.limits = limits(this.line, d.rival.speed * (1 - SLOWER * Math.min(help, 5)), d.rival.grip, this.push); this.stops = [...(d.rival.stops ?? [])]; this.close = 0;
     this.goal = d.goal ?? d.rival.path[d.rival.path.length - 1]; this.rival = { pos: this.line.at(0), yaw: 0, speed: 0, vehicle: d.rival.vehicle, line: this.line, s: 0 };
     this.marks = d.want === 'catch' ? [] : [{ kind: 'goal', pos: this.goal, yaw: this.goal[3], r: GATE + 2, on: true, next: true }]; this.target = d.want === 'catch' ? this.rival.pos : this.goal;
   }
-  run(dt) {                                                        // the rival: starts after a moment, brakes for its stops
+  run(dt) {                                                        // the rival: starts after a moment, brakes for curves and for its stops
     if ((this.wait -= dt) > 0) return;
-    const { rival: r, line, stops } = this, A = 1.6, next = stops.length ? stops[0][0] : 1e9, room = next - this.s;
+    const { rival: r, line, stops, push: A, limits: L } = this, fast = L[Math.min(L.length - 1, Math.floor(this.s / line.length * (L.length - 1)))], next = stops.length ? stops[0][0] : 1e9, room = next - this.s;
     if (room < 0.5 && this.v < 0.6) { this.v = 0; this.wait = stops[0][1]; stops.shift(); return; }
-    this.v = Math.min(this.fast, this.v + A * dt, Math.sqrt(Math.max(0.2, 2 * A * Math.max(0, room - 0.3))));
+    this.v = Math.min(fast, this.v + A * dt, Math.sqrt(Math.max(0.2, 2 * A * Math.max(0, room - 0.3))));
     this.s = Math.min(line.length, this.s + this.v * dt); line.at(this.s, r.pos); r.yaw = r.pos.yaw; r.speed = this.v; r.s = this.s;
   }
   update(dt) {

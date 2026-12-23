@@ -27,7 +27,7 @@ export class Score {
   name = 'score';
 
   constructor(g) {
-    this.g = g; this.reset();
+    this.g = g; this.ease = 0; this.reset();                       // ease: extra seconds for a combo, given by a task after failed tries
     g.on('trick', (e) => this.move(e)); g.on('land', (e) => { this.landing = { ...e, pos: [...g.player.pos] }; });
     g.on('bail', () => this.lose()); g.on('splash', () => this.lose()); g.on('grindEnd', (e) => { this.slid = e.along; });
     g.on('pickup', () => this.fill(RULES.pot / 60)); g.on('mode', () => this.drop()); g.on('save', () => this.reset());
@@ -54,7 +54,7 @@ export class Score {
     if (this.quiet(this.g.player.pos)) { this.g.districts.hush(this.g.player.pos); return; }
     const c = this.run ??= { safe: 0, risk: 0, mult: 0, moves: [], times: new Map(), left: 0, radius: 0, clean: 1, fresh: 0 };
     const n = (c.times.get(name) ?? 0) + 1; c.times.set(name, n); c.moves.push(name); c.fresh++; c.group = group;
-    c.mult = Math.min(RULES.most, c.times.size); c.risk += base / n; c.left = c.hold = n === 1 ? RULES.hold : RULES.again;
+    c.mult = Math.min(RULES.most, c.times.size); c.risk += base / n; c.left = c.hold = (n === 1 ? RULES.hold : RULES.again) + this.ease;
     this.g.emit('combo', { points: this.worth(c), mult: c.mult, count: c.moves.length, name });
   }
 

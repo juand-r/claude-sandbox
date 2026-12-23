@@ -70,6 +70,11 @@ test('slide: metres on the line count, beside it they do not; the line is there 
   const h = stage([{ kind: 'slide', lines, edge: 'rail', metres: 30, time: 9 }]); h.run((s, dt) => { s.go([30, 0, -80], dt); s.slide(s.p.pos[0] > 8); }, failed(), 12); assert.equal(h.missions.active.count, 0);
 });
 
+test('slide: the line stands on the ground that is really there', () => {
+  const g = new Stage({ ground: (x, z) => 1.4 - z * 0.01, missions: [task([{ kind: 'slide', lines: [[[0, 1, -10], [0, 1, -60]]], up: 0.9, edge: 'rail', metres: 30 }])] });
+  g.missions.start('t1'); const e = g.edges.lists.get('mission')[0]; assert.ok(Math.abs(e.a[1] - (1.5 + 0.9)) < 0.02, `${e.a}`); assert.ok(Math.abs(e.b[1] - (2.0 + 0.9)) < 0.02, `${e.b}`);
+});
+
 test('slide in one go: a pause begins the count again', () => {
   const g = stage([{ kind: 'slide', once: true, lines: [[[0, 1, 0], [0, 1, -200]]], edge: 'rail', metres: 40 }]);
   g.run((s, dt) => { s.go([0, 0, -200], dt); s.slide(s.p.pos[2] > -30); }, () => g.player.pos[2] < -32, 20); assert.equal(g.missions.active.count, 0); g.run((s, dt) => { s.go([0, 0, -200], dt); s.slide(true); }, done, 20);
@@ -83,12 +88,17 @@ test('collect: all blots, fewer after a failure; they run after Pamacs', () => {
 
 test('race: won by the faster one, lost when the rival is first; the rival gets slower', () => {
   const rival = { path: [[4, 0, 0], [4, 0, -150]], speed: 7, name: 'The tram', vehicle: 'tram' }; let g = stage([{ kind: 'race', want: 'beat', rival }]); g.run(chase, done, 40);
-  g = stage([{ kind: 'race', want: 'beat', rival }]); g.run((s, dt) => s.go([0, 0, -150], dt, 3), failed(), 60); assert.ok(g.said.some((t) => t.startsWith('The tram was there first.'))); const v = g.missions.step.fast; g.wait(3); assert.ok(g.missions.step.fast < v);
+  g = stage([{ kind: 'race', want: 'beat', rival }]); g.run((s, dt) => s.go([0, 0, -150], dt, 3), failed(), 60); assert.ok(g.said.some((t) => t.startsWith('The tram was there first.'))); const v = g.missions.step.limits[0]; g.wait(3); assert.ok(g.missions.step.limits[0] < v);
 });
 
 test('race with stops: the rival waits at each of them', () => {
   const at = (stops) => { const g = stage([{ kind: 'race', want: 'beat', rival: { path: [[4, 0, 0], [4, 0, -200]], speed: 10, stops, name: 'The tram' } }]); g.missions.start('t1'); return g.run(lazy, failed(), 90); };
   const a = at([]), b = at([[60, 5], [120, 5]]); assert.ok(b - a > 12 && b - a < 26, `${a} ${b}`);
+});
+
+test('race: a rival with grip brakes for a sharp corner and is late for it, one on rails is not', () => {
+  const path = [[0, 0, 0], [0, 0, -120], [120, 0, -120]], drive = (more) => { const g = stage([{ kind: 'race', want: 'beat', rival: { path, speed: 25, name: 'The car', ...more } }]); g.missions.start('t1'); let slow = 99; g.run(() => { const r = g.missions.step?.rival; if (r && r.s > 60 && r.s < 180) slow = Math.min(slow, r.speed); }, failed(), 90); return slow; };
+  assert.ok(drive({ grip: 6, push: 5 }) < 12); assert.ok(drive({ push: 5 }) > 20);
 });
 
 test('race to catch: won within reach, lost when it is gone', () => {
@@ -127,6 +137,23 @@ test('a finished task is kept with its best time and can be done again after a s
   const g = stage([{ kind: 'go', gates: line(2) }]); g.run(chase, done, 20); const first = g.missions.results.t1; assert.equal(first.grade, 3);
   g.run((s, dt) => s.go([0, 0, 40], dt), () => g.player.pos[2] > 25, 20); assert.equal(g.missions.active, null, 'rolling through does not start it again');
   g.skate.place(0, 0, 0, 0); g.wait(0.5); assert.ok(g.missions.active); g.run((s, dt) => s.go(g.missions.active.target, dt, 4), () => g.missions.results.t1.n === 2, 40); assert.equal(g.missions.results.t1.time, first.time);
+});
+
+test('a bump of the street does not count as a jump', () => {
+  const g = stage([{ kind: 'tricks', area: [0, 0, 0, 25], want: { jumps: 1 } }]); g.missions.start('t1'); g.emit('land', { speed: 9, impact: 1, height: 0.1, clean: 1, surf: 0, hop: true }); g.wait(0.2); assert.ok(g.missions.active); g.run(show([]), done, 5);
+});
+
+test('a new game begins with the first task; later Pamacs appears where he was; after clearing it begins anew', () => {
+  const storage = new Storage(), missions = [task([{ kind: 'go', gates: [[200, 0, -20]] }], { id: 'v1', start: [200, 0, 0, 0] }), task([{ kind: 'go', gates: line(2) }], { id: 'v2', start: [900, 0, 0, 0] })];
+  const g = new Stage({ storage, missions, mode: 'title' }); g.wait(0.5); assert.equal(g.missions.active, null);
+  const play = (s) => { s.mode = 'play'; s.emit('mode', { mode: 'play' }); }; play(g); assert.equal(g.missions.active.id, 'v1'); assert.equal(g.player.pos[0], 200); g.run(chase, () => g.missions.results.v1, 20);
+  g.run((s, dt) => s.go([200, 0, -90], dt), () => g.player.pos[2] < -80, 20); g.wait(3);
+  const h = new Stage({ storage, missions, mode: 'title' }); play(h); assert.equal(h.missions.active, null); assert.ok(Math.hypot(h.player.pos[0] - 200, h.player.pos[2] + 80) < 30, `${h.player.pos}`);
+  h.save.clear(); play(h); assert.equal(h.missions.active.id, 'v1'); assert.equal(h.player.pos[2], 0);
+});
+
+test('a name of a key that does not exist is an error', () => {
+  const g = stage([{ kind: 'go', text: 'Press {fire}.', gates: line(2) }]); assert.throws(() => g.missions.start('t1'), /fire/);
 });
 
 test('the names of the keys follow the device', () => {

@@ -8,6 +8,7 @@ const SWEEP = 9, SLOWEST = 120;                                    // seconds th
 const BREATH = 1.1;                                                // seconds between the end of the last task and the picture from above
 const LEAD = 1.3, STAY = 3.6;                                      // the picture starts so many seconds before the front arrives there, and stays so long after it
 const SETTLE = 1.2;                                                // seconds in a district before it is announced: no flicker along a border
+const AT_ONCE = 1e6;                                               // m/s: a wave that is everywhere in the same frame
 const HUSH = 45;                                                   // seconds between two notes about places of respect
 const WHY = { memorial: 'A place to remember: no points for tricks here.', worship: 'A place of worship: no points for tricks here.', cemetery: 'A cemetery: no points for tricks here.' };
 
@@ -82,7 +83,7 @@ export class Districts {
   // A finished district whose colour was lost with the saved map gets it back at once.
   mend() {
     this.mended = true; if (!this.g.paint) return;
-    this.list.forEach((d, i) => { if (d.real && this.g.paint.at(d.center[0], d.center[1]) < 0.5) this.g.paint.wave(this.inside(i), d.center[0], d.center[1], Infinity); });
+    this.list.forEach((d, i) => { if (d.real && this.g.paint.at(d.center[0], d.center[1]) < 0.5) this.g.paint.wave(this.inside(i), d.center[0], d.center[1], AT_ONCE); });
   }
 
   update(g, dt) {

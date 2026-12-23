@@ -50,7 +50,7 @@ class Enemy {
 class Skate {
   name = 'skate';
   constructor(g) { this.g = g; this.simple = false; this.held = false; this.mind = null; this.top = 9; this.floor = () => 0; g.player = this.p = { pos: [0, 0, 0], vel: [0, 0, 0], heading: 0, facing: 0, state: 'ride', glide: 0, airTime: 0, height: 0, grind: null, trick: null }; this.edges = new Map(); this.speed = 0; this.air = 0; this.placed = 0; }
-  place(x, z, yaw = 0, y = 0) { if (![x, z, yaw].every(Number.isFinite)) throw new Error('place: bad numbers'); Object.assign(this.p, { pos: [x, y - 3, z], vel: [0, 0, 0], heading: yaw, state: 'ride' }); this.speed = 0; this.air = 0; this.placed++; }
+  place(x, z, yaw = 0, y = this.g.solid.heightAt(x, z)) { if (![x, z, yaw, y].every(Number.isFinite)) throw new Error('place: bad numbers'); this.level = undefined; Object.assign(this.p, { pos: [x, y, z], vel: [0, 0, 0], heading: yaw, state: 'ride' }); this.speed = 0; this.air = 0; this.placed++; }
   hold(on) { this.held = on; }
   // ---- what a mind may do ----
   go(q, dt, top = this.top) {                                      // skate towards a place, with the numbers of the movement table
@@ -68,14 +68,14 @@ class Skate {
     if (p.state === 'grind') this.along += this.speed * dt;
     if (this.air > 0 && (this.air -= dt) <= 0) {
       if (p.state === 'bail') { p.state = 'ride'; return; }
-      p.state = 'ride'; for (const t of this.tricks) this.move(...[t].flat()); this.g.emit('land', { speed: this.speed, impact: 4.5 + this.drop * 0.6, height: 1.6 + this.drop, clean: this.clean, surf: 0 });
+      p.state = 'ride'; for (const t of this.tricks) this.move(...[t].flat()); this.g.emit('land', { speed: this.speed, impact: 4.5 + this.drop * 0.6, height: 1.6 + this.drop, clean: this.clean, surf: 0, hop: false });
     }
   }
 }
 
 export class Stage {
-  constructor({ storage = new Storage(), districts, respect = [], missions = [], mode = 'play' } = {}) {
-    this.handlers = {}; this.log = []; this.said = []; this.shots = []; this.mode = mode; this.time = 0; this.storage = storage; this.clock = { day: 172, hour: 15.5, speed: 0 }; this.input = { device: 'keyboard' };
+  constructor({ storage = new Storage(), districts, respect = [], missions = [], mode = 'play', ground = () => 0 } = {}) {
+    this.handlers = {}; this.log = []; this.said = []; this.shots = []; this.mode = mode; this.time = 0; this.storage = storage; this.clock = { day: 172, hour: 15.5, speed: 0 }; this.input = { device: 'keyboard' }; this.solid = { heightAt: ground };
     const all = [(g) => new Save(g, () => { if (storage instanceof Error) throw storage; return storage; }), (g) => new Skate(g), (g) => new Paint(g), (g) => new Enemy(g), (g) => new Score(g), (g) => new Districts(g), (g) => new Missions(g)];
     this.edges = { lists: new Map(), add(k, l) { this.lists.set(k, l); }, remove(k) { this.lists.delete(k); } };
     this.chase = { shot: (s) => this.shots.push(s) }; this.ui = { screen: 'play', say: (t, s) => { if (typeof t !== 'string' || /undefined|NaN|\{/.test(t)) throw new Error('ui.say: ' + t); this.said.push(t); }, open: (n) => this.said.push('open ' + n) };
