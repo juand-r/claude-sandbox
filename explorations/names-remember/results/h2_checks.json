@@ -1,0 +1,41 @@
+{
+ "records found after the maps": 7192,
+ "mention a name": 21,
+ "mention air photo, geophysics, excavation or lidar": 4911,
+ "all": {
+  "or": 1.411788329298293,
+  "lo": 1.0860229741798957,
+  "hi": 1.8463514843902529,
+  "p_one_sided": 0.00564645367688659,
+  "sets": 1084,
+  "informative_sets": 292,
+  "named": 1084,
+  "named_rate": 0.10793357933579335,
+  "neighbours": 3449,
+  "neighbour_rate": 0.09017106407654392
+ },
+ "without records that mention a name": {
+  "or": 1.3944257429030171,
+  "lo": 1.0681636609666032,
+  "hi": 1.8338661326534782,
+  "p_one_sided": 0.007474335019274606,
+  "sets": 1084,
+  "informative_sets": 292,
+  "named": 1084,
+  "named_rate": 0.1070110701107011,
+  "neighbours": 3449,
+  "neighbour_rate": 0.08988112496375761
+ },
+ "only air photo, geophysics, excavation or lidar, no name mentioned": {
+  "or": 1.3592727270633749,
+  "lo": 1.014123679641027,
+  "hi": 1.829340357378713,
+  "p_one_sided": 0.02467124748930515,
+  "sets": 1084,
+  "informative_sets": 226,
+  "named": 1084,
+  "named_rate": 0.07933579335793357,
+  "neighbours": 3449,
+  "neighbour_rate": 0.07248477819657873
+ }
+}

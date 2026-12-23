@@ -40,3 +40,12 @@
   theme lists (addresses with "pag=") that the site's robots.txt disallows. I stopped
   the one still running, deleted what it had saved, and use no claim that rests on
   those lists. Later agents are told the rule explicitly.
+- H2 checks (`src/h2_checks.py`): some register entries cite the place name itself, so
+  names and register are not fully independent. Dropping the 21 later finds that mention
+  a name: OR 1.39 [1.07, 1.83]. Only finds credited to air photos, geophysics,
+  excavation or LiDAR, and no name mentioned: OR 1.36 [1.01, 1.83], p = 0.025.
+- LiDAR download: 7,401 tiles listed; 27 needed a second try because they are stored as
+  old ESRI grids. One archive (GSI 576600) has an empty terrain folder at the source.
+- Calibration of raters on 48 known-fort townlands: marks land 4 to 5 m from the
+  register's point; at confidence of 50 or more both raters agree on 47% of recorded
+  upstanding rings and 39% of those the register calls gone, with 2 marks elsewhere.
