@@ -1,0 +1,17 @@
+{
+ "wiring": "layered",
+ "seed": 0,
+ "neurons_with_input": 125192,
+ "total_input_kept": 0.0,
+ "inhibitory_synapse_share": {
+  "fly": 0.36867454648017883,
+  "layered": 0.35803383588790894
+ },
+ "per_neuron_inhibitory_share": {
+  "fly_mean": 0.4090312421321869,
+  "rewired_mean": 0.33059707283973694,
+  "corr": 0.06970070448831248,
+  "mean_abs_change": 0.23029960691928864,
+  "share_changed_by_0.2_or_more": 0.43258355166464313
+ }
+}

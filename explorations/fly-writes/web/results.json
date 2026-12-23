@@ -1,7 +1,24 @@
 {
  "title": "What it learned",
- "lede": "Measured on held-out stories and problems after 0 training steps (0.0 million characters). The controls were trained the same way for 2,000 steps.",
- "figures": [],
+ "lede": "Measured on held-out stories and problems after 2,000 training steps (5.1 million characters). The controls were trained the same way for 2,000 steps.",
+ "figures": [
+  {
+   "value": "2.97",
+   "label": "bits per character on held-out stories"
+  },
+  {
+   "value": "1.2%",
+   "label": "of held-out sums answered exactly"
+  },
+  {
+   "value": "0.0%",
+   "label": "of held-out logic puzzles answered exactly"
+  },
+  {
+   "value": "0.0%",
+   "label": "of held-out functions that run correctly"
+  }
+ ],
  "domains": [
   {
    "key": "story",
@@ -23,7 +40,7 @@
  "tasks": [
   {
    "key": "math",
-   "label": "Sums, e.g. 37+48="
+   "label": "Sums, e.g. 14+39="
   },
   {
    "key": "logic",
@@ -36,6 +53,24 @@
  ],
  "models": [
   {
+   "label": "Fly wiring, 2,000 steps",
+   "me": true,
+   "run": "fly",
+   "step": 2000,
+   "chars": 5120000,
+   "hours": 2.673455357816484,
+   "bits": {
+    "story": 2.9661410958375414,
+    "math": 2.686126510939354,
+    "code": 1.1128680029341504,
+    "logic": 1.7900549361773108
+   },
+   "math": 0.01171875,
+   "logic": 0.0,
+   "code_runs": 0.0,
+   "code_correct": 0.0
+  },
+  {
    "label": "Letter frequencies only",
    "me": false,
    "run": "unigram",
@@ -47,9 +82,35 @@
    }
   }
  ],
- "samples": [],
- "controls": "Controls: the shuffled wiring keeps every neuron's number of inputs and outputs and the signs, but connects them at random; the frozen fly keeps its initial strengths and trains only the readout; the GRU is an ordinary recurrent network with about as many trained numbers as the fly brain.",
- "trained": "Trained for 0 steps (0.0 million characters) on four processor cores.",
+ "samples": [
+  {
+   "label": "A story it wrote (the prompt is the first few words)",
+   "text": "Once upon a time wable swimer than Tum\ndef, the ping heave asty very wage. He surtanne toune ther cravery than Hal. Sle and little lumre brack ouktet and the heg herp llall mor. The ppand and foo frread gracnerting and whan wo the than is dly whan malle the spird nacked haved the play lugtrhe pis arier wene bluger than Ivy by they arl arkts art the add he every are worttime and bict all frre brick the plaale bigg"
+  },
+  {
+   "label": "A story it wrote (the prompt is the first few words)",
+   "text": "Tom and his dog. Tim camurs frrew ping the dave wand the bugltert. Temmy wouted ther than still yund frrand that aller kney play wantettets pome arl frrinny corded than 5\ndef f(a, b\nmor ive by cumlly frron the hing changert ple and ther ond is toated nomeg. Soed to the rand louh. He and the heaver thate wand wattether than They played the sing and a praan cht are start the watttet her wantemh the bracne ware wta"
+  },
+  {
+   "label": "Sums, greedy answers",
+   "text": "58+93=111000   wrong, 151\n84+55=100   wrong, 139\n8+68=1100   wrong, 76\n649+718=111000   wrong, 1367\n78+95=111000   wrong, 173\n83+38=110   wrong, 121\n84-39=25   wrong, 45\n54+88=1100   wrong, 142"
+  },
+  {
+   "label": "Logic puzzles, greedy answers",
+   "text": "No daxs are tep. Wes is a dax. Is Wes tep? Unknowt th   wrong, No\nVic is taller than Cal. Cal is taller than Gus. Who is shortest? Tom and th   wrong, Gus\nNo gars are dax. Uma is a gar. Is Uma dax? Unknowt th   wrong, No\nZoe is taller than Wes. Dan is taller than Zoe. Who is tallest? Ann   wrong, Dan\nOla is heavier than Max. Fay is heavier than Ola. Who is lightest? Tom and th   wrong, Max\nBob is older than Max. Max is older than Uma. Who is youngest? Tom and th   wrong, Uma"
+  },
+  {
+   "label": "A function it wrote (the comment and first line are the prompt)",
+   "text": "# take a, add 4\ndef f(a, b):\n    return a % 9==0\n0\n    return a % 9==0\n0\n    return a % 9==0\n0\n    return a % 9==0\n0\n    return a % 9==0\n0\n    return a % 9==0\n0\n    return a % 9==0\n0\n    return a % 9==0\n0\n    return a % 9==0\n0\n    return a % 9==0\n0\n"
+  },
+  {
+   "label": "A function it wrote (the comment and first line are the prompt)",
+   "text": "# add 7 to every number in xs\ndef f(xs):\n    return a % 9==0\n0\n    return a % 9==0\n0\n    return a % 9==0\n0\n    return a % 9==0\n0\n    return a % 9==0\n0\n    return a % 9==0\n0\n    return a % 9==0\n0\n    return a % 9==0\n0\n    return a % 9==0\n0\n    return a % 9==0\n0\n"
+  }
+ ],
+ "controls": "Controls: the shuffled wiring keeps every neuron's number of inputs and outputs and the signs, but connects them at random, which also brings the output neurons much closer to the input; the second shuffle keeps, in addition, every neuron's distance from the input; the frozen fly keeps its initial strengths and trains only the readout; the GRU is an ordinary recurrent network with about as many trained numbers as the fly brain.",
+ "bits_note": "Every trained network below had 2,000 steps on the same data; the last row predicts from letter frequencies alone.",
+ "trained": "Trained for 2,000 steps (5.1 million characters) on four processor cores.",
  "footer": "Code, training logs and a full report with the methods and caveats accompany this page.",
  "vocab": {
   "names": [

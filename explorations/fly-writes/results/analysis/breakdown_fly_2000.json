@@ -1,0 +1,101 @@
+{
+ "step": 2000,
+ "sums": {
+  "all": {
+   "exact": 0.012,
+   "len": 0.512,
+   "last": 0.117,
+   "first": 0.398
+  },
+  "by_op": {
+   "exact": {
+    "*": 0.034,
+    "+": 0.008,
+    "-": 0.0
+   },
+   "last": {
+    "*": 0.31,
+    "+": 0.061,
+    "-": 0.061
+   }
+  },
+  "n_by_op": {
+   "+": 132,
+   "-": 66,
+   "*": 58
+  },
+  "baseline_best_constant": {
+   "last": 0.176,
+   "first": 0.422,
+   "len": 0.641
+  }
+ },
+ "puzzle_baselines": {
+  "order_always_first_name": 0.232,
+  "order_always_last_name": 0.451,
+  "order_random_name": 0.333,
+  "syllogism_majority_answer": 0.421
+ },
+ "puzzles": {
+  "by_kind": {
+   "exact": {
+    "order": 0.0,
+    "syllogism": 0.0
+   },
+   "well_formed": {
+    "order": 0.049,
+    "syllogism": 0.0
+   }
+  },
+  "n_by_kind": {
+   "order": 142,
+   "syllogism": 114
+  },
+  "syllogism_answers": {
+   "Unknowt th": 110,
+   "Uman. Is T": 2,
+   "Umk. Is Zo": 2
+  },
+  "syllogism_truth": {
+   "Unknown": 48,
+   "No": 33,
+   "Yes": 33
+  }
+ },
+ "sums_strict": {
+  "all": {
+   "n": 256,
+   "exact": 0.012
+  },
+  "no_twin": {
+   "n": 86,
+   "exact": 0.023
+  },
+  "no_identity": {
+   "n": 229,
+   "exact": 0.004
+  },
+  "no_twin_no_identity": {
+   "n": 83,
+   "exact": 0.0
+  },
+  "identity_rule_baseline": 0.105,
+  "identity_rule_baseline_no_twin": 0.035,
+  "distinct": {
+   "n": 205,
+   "exact": 0.01
+  },
+  "products_distinct": 13,
+  "products": 58
+ },
+ "code": {
+  "has_return": 1.0,
+  "math": 0.01171875,
+  "logic": 0.0,
+  "code_runs": 0.0,
+  "code_correct": 0.0,
+  "distinct_specs": 28,
+  "specs_right": [],
+  "most_common_spec_share": 0.109
+ }
+}

@@ -1,9 +1,10 @@
 // Headless check of the page, served from web/:
-//   python3 -m http.server 8765 --bind 127.0.0.1 --directory web &   then   node web/test_page.js [screenshot.png]
+//   python3 -m http.server 8765 --bind 127.0.0.1 --directory web &
+//   node web/test_page.js [screenshot.png] [port] [step of the exported brain]
 // Loads the brain, writes a few characters of a story, answers one held-out sum, and checks that
 // the results, samples and verdict render without errors.
 const { chromium } = require("playwright");
-const shot = process.argv[2];
+const shot = process.argv[2], port = process.argv[3] || "8765", step = process.argv[4];   // step: the exported brain's
 const fail = (msg) => { console.error("FAIL: " + msg); process.exit(1); };
 (async () => {
   const b = await chromium.launch();
@@ -11,10 +12,12 @@ const fail = (msg) => { console.error("FAIL: " + msg); process.exit(1); };
   const errs = [];
   p.on("pageerror", (e) => errs.push(e.message));
   p.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); });
-  await p.goto("http://127.0.0.1:8765/index.html");
+  await p.goto(`http://127.0.0.1:${port}/index.html`);
   await p.waitForFunction(() => !document.getElementById("go").disabled, null, { timeout: 180000 });
   console.log("loaded:", await p.textContent("#status"));
-  console.log("trained:", await p.textContent("#trained"));
+  const trained = await p.textContent("#trained");
+  console.log("trained:", trained);
+  if (step && !trained.includes(Number(step).toLocaleString("en-US") + " steps")) fail(`expected a brain trained for ${step} steps`);
 
   await p.click("#go");                                   // a story continuation
   await p.waitForTimeout(3000);

@@ -6,3 +6,9 @@
 20:06 night3.sh and morning.sh replaced by night4.sh: same runs, plus analyses run between trainings (never alongside: 20:00 ablation test next to training slowed it to 14 s/step), plus page export after the final fly
 20:12 night4.sh replaced by night5.sh: adds the layered control (2000 steps, after degree); fly and GRU end at 8000 steps instead of 10000
 20:25 night5.sh replaced by night6.sh: same runs; adds answers + breakdown (partial credit with baselines) after every model
+21:10 fly part 1 ended at step 2000
+21:10 analyses: fly at step 2000
+21:15 degree wiring: steps 0 to 2000
+21:21 machine restart at 21:19 killed night6.sh and the degree run (step 30, no checkpoint; moved to trash/degree_aborted_2119). night7.sh: same runs from degree on, resumable; train.py now saves ckpt.pt every 10 min instead of 30
+21:21 night7.sh started (after the 21:19 machine restart)
+21:21 degree: training to step 2000

@@ -63,3 +63,141 @@ def f(xs):
      f r i f x < 1:
       r t     r t    c = *
 ---
+
+==================== step 2000, 5.12M characters
+58+93='111000'  (want 151)
+84+55='100'  (want 139)
+8+68='1100'  (want 76)
+649+718='111000'  (want 1367)
+78+95='111000'  (want 173)
+83+38='110'  (want 121)
+84-39='25'  (want 45)
+54+88='1100'  (want 142)
+39-38='25'  (want 1)
+11*9='10'  (want 99)
+37+82='1100'  (want 119)
+37+44='110'  (want 81)
+No daxs are tep. Wes is a dax. Is Wes tep? 'Unknowt th'  (want No)
+Vic is taller than Cal. Cal is taller than Gus. Who is shortest? 'Tom and th'  (want Gus)
+No gars are dax. Uma is a gar. Is Uma dax? 'Unknowt th'  (want No)
+Zoe is taller than Wes. Dan is taller than Zoe. Who is tallest? 'Ann'  (want Dan)
+Ola is heavier than Max. Fay is heavier than Ola. Who is lightest? 'Tom and th'  (want Max)
+Bob is older than Max. Max is older than Uma. Who is youngest? 'Tom and th'  (want Uma)
+All wugs are lun. Dan is a nork. Is Dan lun? 'Unknowt th'  (want Unknown)
+All gars are blick. Gus is a gar. Is Gus blick? 'Unknowt th'  (want Yes)
+Fay is faster than Dan. Bob is faster than Fay. Who is fastest? 'Tom'  (want Bob)
+No luns are fip. Eve is a lun. Is Eve fip? 'Unknowt th'  (want No)
+Dan is taller than Ray. Ray is taller than Fay. Who is shortest? 'Tom and th'  (want Fay)
+No wugs are gar. Bob is a dax. Is Bob gar? 'Unknowt th'  (want Unknown)
+# take a, add 4
+def f(a, b):
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+
+   [reference]
+    return a + 4
+# add 7 to every number in xs
+def f(xs):
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+
+   [reference]
+    return [x + 7 for x in xs]
+# take b, multiply by b, then multiply by 5
+def f(a, b):
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+
+   [reference]
+    return (b * b) * 5
+# take b, multiply by 6, then multiply by 4
+def f(a, b):
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+    return a % 9==0
+0
+
+   [reference]
+    return (b * 6) * 4
+Once upon a time wable swimer than Tum
+def, the ping heave asty very wage. He surtanne toune ther cravery than Hal. Sle and little lumre brack ouktet and the heg herp llall mor. The ppand and foo frread gracnerting and whan wo the than is dly whan malle the spird nacked haved the play lugtrhe pis arier wene bluger than Ivy by they arl arkts art the add he every are worttime and bict all frre brick the plaale bigg
+---
+Tom and his dog. Tim camurs frrew ping the dave wand the bugltert. Temmy wouted ther than still yund frrand that aller kney play wantettets pome arl frrinny corded than 5
+def f(a, b
+mor ive by cumlly frron the hing changert ple and ther ond is toated nomeg. Soed to the rand louh. He and the heaver thate wand wattether than They played the sing and a praan cht are start the watttet her wantemh the bracne ware wta
+---
+The little girl was sad becaused the wunt to thame for than Lily by in xs and to the pare thariteg hep on watted merer wunky plalled name is hevilller than ther and the than Temun. The mled and and wher the than macle gill wage ther than stitep the Is beracl, ther, ther. Id Lily watteted and whan is to every with Ivy is leavied mall wacle ive and frut and ther plen thers? Yes
+---
+One day, a bird the the sorten the frithy wot therand's and frrill wrey ard ther than Zom
+All come the friten the wasted wtathen watted daw the ware bny and the mallestire than Is ipkendy the surtrrearut placly is trer fraind the was dove sore watked her thate ther than Aly by lerd bract and he very nutre than Wen. They ark trat and roted the plalked plater thated to thent all placletrer and playe and watted alk
+---

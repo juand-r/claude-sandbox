@@ -142,6 +142,7 @@ def save(path):
 
 
 # ---------------------------------------------------------------- loop
+CKPT_EVERY = 600                      # seconds between saves of ckpt.pt (the resume point after a crash)
 t_last_ckpt = time.time()
 if step == 0 and not args.quick:
     evaluate_now(full=False)
@@ -177,7 +178,7 @@ while step < stop and t_used < args.hours * 3600:
         evaluate_now(full=step % args.tasks_every == 0 or step == args.steps)
     if step in milestones:
         save(J(f"ckpt_{step}.pt"))
-    if time.time() - t_last_ckpt > 1800 or step == args.steps:
+    if time.time() - t_last_ckpt > CKPT_EVERY or step == args.steps:
         save(J("ckpt.pt"))
         t_last_ckpt = time.time()
 save(J("ckpt.pt"))

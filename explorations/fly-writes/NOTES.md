@@ -231,3 +231,33 @@ change; the 17:45 figures predate it): relative error at most 2.6e-7 with 32-bit
 at most 6.3e-4 with 16-bit storage (rho is the worst group); `python test_model.py` prints
 this. Methods updated. Loose wording of the frozen control fixed in report.tex and PLAN.md
 ("everything but the readout frozen", not "frozen strengths").
+
+21:10 Fly at step 2,000 (the matched step). Held-out bits per character: stories 2.966,
+sums 2.686, code 1.113, puzzles 1.790 (letter frequencies: 4.792, 6.131, 4.853, 5.071).
+Exact answers: sums 1.2% (3/256), puzzles 0%, code runs 0%. Every code answer is the same
+line, "return a % 9==0", whatever the prompt. Strengths barely moved: correlation with the
+starting strengths 0.9997; 1% and 99% quantiles of the change in log strength -0.085 and
++0.129; 0.036% of connections changed twofold; more than half did not change at all (a
+connection from or to a silent neuron gets no gradient). Activity while reading held-out
+text: 30% of central-brain neurons have mean rate above 0.01, 9% of optic-lobe neurons,
+and 0.1% of the descending neurons the readout uses (mean rate 0.000); the readout
+standardises those rates, so it works from very small differences. perdoc matches
+eval.jsonl to three decimals.
+21:17 Signs analysis (analysis.py signs): each neuron's inhibitory share of input, by
+synapse count. Fly mean 0.409; degree shuffle 0.354; layered shuffle 0.331. Correlation
+with the fly, neuron by neuron: -0.007 (degree) and 0.070 (layered); 45% and 43% of
+neurons change by 0.2 or more. Each neuron's total input is kept exactly. So both shuffles
+erase every neuron's excitation-inhibition balance, and signs are never trained: this is a
+difference between the fly and both shuffles, alongside the partners (and reciprocity).
+21:18 Page with the step-2,000 brain tested headless (web/test_page.js): loads, writes,
+answers 7*12= with 100 (wrong; held out with its twin), results and samples render, no
+errors. Export check: 3.7e-3 in log p (float16 weights), brain.js against numpy 4e-6.
+An earlier attempt at this test hit my own stale server from 18:53 on the same port,
+serving an old scratch copy; I stopped it and the test now uses its own port.
+21:19 The machine restarted. Every process died: night6.sh and the degree run (step 30,
+no checkpoint yet; moved to trash/degree_aborted_2119). The disk survived (fly checkpoints,
+all step-2,000 analyses, data). night7.sh replaces night6.sh: the same runs in the same
+order from the degree run on, but resumable (skips finished runs and analyses; resumes a
+run from its checkpoint and logs it). train.py now saves ckpt.pt every 10 minutes, not 30,
+so a crash costs at most 10 minutes and a resumed run's data stream departs from the
+original at most 10 minutes before the crash. Degree run restarted 21:21.
