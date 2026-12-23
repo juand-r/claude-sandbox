@@ -9,7 +9,7 @@ import { lightFs } from './passes.js';
 const NEAR = 0.12, UNIT_PROBE = 8, UNIT_LAST = 9;                  // the units hold arrays for other programs; cube and flat pictures have their own places there
 // sides in the order of the cube faces: direction, up
 const SIDES = [[[1, 0, 0], [0, -1, 0]], [[-1, 0, 0], [0, -1, 0]], [[0, 1, 0], [0, 0, 1]], [[0, -1, 0], [0, 0, -1]], [[0, 0, 1], [0, -1, 0]], [[0, 0, -1], [0, -1, 0]]];
-const REACH = 900;                                                 // metres that the probe looks
+const REACH = 350;                                                 // metres within which the probe draws the detailed city; its picture has only 64 to 256 pixels for 90 degrees
 
 
 export class Probe {
