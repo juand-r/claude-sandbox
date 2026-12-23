@@ -1,24 +1,25 @@
-"""A second, stronger listener: a published speech network (wav2vec 2.0 base, frozen) with a small phoneme head
-trained here on LibriSpeech train-clean-100. It judges; it never produces sound.
+"""The stronger listeners: published speech networks (wav2vec 2.0 base, data2vec-audio base; both frozen) with a small phoneme head
+trained here on LibriSpeech train-clean-100. They judge; they never produce sound.
 
-usage: big.py train OUT.pt MINUTES [threads]
+usage: big.py train OUT.pt MINUTES [threads] [wav2vec2|data2vec]
        big.py test OUT.pt"""
 import glob, io, json, math, os, queue, sys, threading, time
 import numpy as np, torch, torch.nn as nn
 import transformers; transformers.logging.set_verbosity_error(); transformers.logging.disable_progress_bar()
-from transformers import Wav2Vec2Model
+from transformers import AutoModel
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from ears import PHONES, phone_id
-BASE, TOP, LOW, SR, HOP = "facebook/wav2vec2-base-960h", 9, 5, 16000, 320
+from fast import Filters
+BASES = dict(wav2vec2="facebook/wav2vec2-base-960h", data2vec="facebook/data2vec-audio-base-960h"); TOP, LOW, SR, HOP = 9, 5, 16000, 320
 LIBRI = "/home/user/work/data/libri"
 
 
 class Big(nn.Module):
     """Phoneme scores every 20 ms from a weighted mix of the middle layers."""
-    def __init__(self):
-        super().__init__()
-        self.body = Wav2Vec2Model.from_pretrained(BASE).eval(); self.body.encoder.layers = self.body.encoder.layers[:TOP]
+    def __init__(self, base="wav2vec2"):
+        super().__init__(); self.base = base
+        self.body = AutoModel.from_pretrained(BASES[base]).eval(); self.body.encoder.layers = self.body.encoder.layers[:TOP]; self.body.feature_extractor = Filters(self.body.feature_extractor)
         self.body.requires_grad_(False); self.mix = nn.Parameter(torch.zeros(TOP - LOW + 1))
         self.head = nn.Sequential(nn.BatchNorm1d(768), nn.Conv1d(768, 256, 3, padding=1), nn.GELU(), nn.Dropout(0.1), nn.Conv1d(256, len(PHONES), 1))
 
@@ -32,11 +33,11 @@ class Big(nn.Module):
         return self.head((w[:, None, None, None] * h).sum(0).transpose(1, 2))                       # [B, P, T]
 
     def small(self):
-        return dict(mix=self.mix.detach(), head=self.head.state_dict())
+        return dict(base=self.base, mix=self.mix.detach(), head=self.head.state_dict())
 
 
 def load(path):
-    d = torch.load(path, weights_only=False); b = Big(); b.mix.data = d["mix"]; b.head.load_state_dict(d["head"]); return b.eval()
+    d = torch.load(path, weights_only=False); b = Big(d.get("base", "wav2vec2")); b.mix.data = d["mix"]; b.head.load_state_dict(d["head"]); return b.eval()
 
 
 def utterances(split, seed=0, forever=True):
@@ -82,7 +83,7 @@ def main():
     if sys.argv[1] == "test":
         torch.set_num_threads(2); n = load(sys.argv[2]); x = torch.randn(32, 16000); n.features(x); t = time.time(); [n(x) for _ in range(3)]; print("speed %.0f x real time" % (96 / (time.time() - t))); print("accuracy", accuracy(n)); return
     out, minutes = sys.argv[2], float(sys.argv[3]); torch.set_num_threads(int(sys.argv[4]) if len(sys.argv) > 4 else 3); torch.manual_seed(0)
-    net = Big(); net.train(); net.body.eval(); opt = torch.optim.AdamW([net.mix, *net.head.parameters()], 1.5e-3, weight_decay=0.01); q = queue.Queue(6)
+    net = Big(sys.argv[5] if len(sys.argv) > 5 else "wav2vec2"); net.train(); net.body.eval(); opt = torch.optim.AdamW([net.mix, *net.head.parameters()], 1.5e-3, weight_decay=0.01); q = queue.Queue(6)
     threading.Thread(target=lambda: [q.put(b) for b in batches("train-clean-100", 0)], daemon=True).start(); t0 = time.time(); step = 0; run = 0; sec = 0
     while time.time() - t0 < 60 * minutes:
         fr = (time.time() - t0) / 60 / minutes

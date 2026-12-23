@@ -98,3 +98,9 @@ listener went into its first seven layers, plain convolutions over the waveform,
 `listener/fast.py` computes the same layers as matrix products. The big listener now takes 0.93 s instead of 2.1 s, the third listener (data2vec) 0.89 s
 instead of 3.3 s. Checked on 16 pieces of human speech: the filters' output differs from the exact 32-bit result by 0.95% (the library's own 16-bit version:
 2.3%), and verdicts on the simulated voice correlate at 0.9999 (sounds) and 0.998 (words) with the ones before. From the sentence stage on the third listener takes part.
+
+## Syllables, all sounds at once (03:45 to 03:59)
+14 minutes on four cores, 960 utterances of five random syllables, 16 versions each, 8.3 hours of sound. "Sounds understood" (geometric mean of the
+probability that the listeners give to the intended sound) rose from 0.115 to 0.222.
+Development score with Moonshine, 30 sentences, durations of the human reader: word error rate 1.02 before, 0.79 after (95% interval 0.68 to 0.90).
+It had practised no sentence. One of the four printed answers was fully right: "their fingers sear me like fire".

@@ -1,8 +1,8 @@
 """The learner's feedback: what did the listeners hear, and when?
 
 Ear     the small listener trained here from scratch (listener/net.py)
-BigEar  the stronger one: wav2vec 2.0 with a phoneme head trained here (listener/big.py). It can also say how well
-        the written words are recognised, using the letter output it was published with.
+BigEar  the stronger ones: wav2vec 2.0 or data2vec with a phoneme head trained here (listener/big.py). They also say how well
+        the written words are recognised, using the letter output they were published with.
 Reader  a third one that only reads: data2vec-audio, as published. It gives no verdict on single sounds."""
 import os
 import sys
@@ -80,10 +80,10 @@ class BigEar:
     def __init__(self, path, seed=0, letters=True):
         import big
         from fast import Filters
-        from transformers import Wav2Vec2ForCTC
+        from transformers import AutoModelForCTC
         self.net = big.load(path); self.g = torch.Generator().manual_seed(seed); self.TOP, self.LOW = big.TOP, big.LOW; self.ctc = None
         if letters:                                                    # keep all twelve layers and the published letter output
-            full = Wav2Vec2ForCTC.from_pretrained(big.BASE).eval(); self.ctc = full.lm_head; self.net.body = full.wav2vec2
+            full = AutoModelForCTC.from_pretrained(big.BASES[self.net.base]).eval(); self.ctc = full.lm_head; self.net.body = full.base_model
         self.net.body.feature_extractor = Filters(self.net.body.feature_extractor)
 
     def run(self, audio24, noise, letters):

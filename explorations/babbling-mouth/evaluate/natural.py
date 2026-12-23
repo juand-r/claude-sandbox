@@ -2,7 +2,8 @@
 (excellent). It was made for neural speech synthesis, so its numbers are a hint for choosing settings and are not evidence about people.
 
 usage: natural.py wavs FILE.wav ...           one score per file
-       natural.py plans PLANS.json [N] [timing= speed= pitch= range= level=]     the first N development sentences spoken with these plans"""
+       natural.py plans PLANS.json N [timing= speed= pitch= range= level= anat=tremor:1.5,noise:0.8]     the first N development sentences spoken with these
+                                                                                          plans; anat changes fields of the anatomy"""
 import json, os, sys
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + "/../learn", HERE + "/../speak", HERE + "/../engine", HERE + "/../listener"]
@@ -28,9 +29,9 @@ if __name__ == "__main__":
     else:
         import devscore as d, motor as m
         from motor import v
-        o = dict(a.split("=") for a in sys.argv[4:]); U = json.load(open("/home/user/work/devset.json"))[:int(sys.argv[3])]
-        if o.get("timing") == "human": ys = d.speak(m.Plans.load(sys.argv[2]), U)
+        o = dict(a.split("=") for a in sys.argv[4:]); body = v.adult().copy(**{k: float(x) for k, x in (q.split(":") for q in o["anat"].split(","))}) if "anat" in o else None; U = json.load(open("/home/user/work/devset.json"))[:int(sys.argv[3])]
+        if o.get("timing") == "human": ys = d.speak(m.Plans.load(sys.argv[2]), U, body)
         else:
             from say import Speaker
-            sp = Speaker(sys.argv[2]); ys = d.speak_controls([sp.controls(u["text"], **{k.replace("range", "range_"): float(x) for k, x in o.items() if k in ("speed", "pitch", "range", "level")}) for u in U])
+            sp = Speaker(sys.argv[2]); ys = d.speak_controls([sp.controls(u["text"], **{k.replace("range", "range_"): float(x) for k, x in o.items() if k in ("speed", "pitch", "range", "level")}) for u in U], body)
         S = [score(y, v.FS) for y in ys]; print(" ".join("%.2f" % s for s in S), "mean %.2f" % np.mean(S), o)

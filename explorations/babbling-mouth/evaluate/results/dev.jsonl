@@ -1,0 +1,2 @@
+{"time": "12-23 04:00", "plans": "p_main/plans_01.json", "judge": "moon", "n": 30, "settings": {"timing": "human"}, "wer": 1.0203, "low": 0.9396, "high": 1.115, "cer": 0.7669, "info": {"round": 1, "stage": "accidents that work twice"}}
+{"time": "12-23 04:00", "plans": "p_talk/plans_04.json", "judge": "moon", "n": 30, "settings": {"timing": "human"}, "wer": 0.7936, "low": 0.6796, "high": 0.9034, "cer": 0.5332, "info": {"round": 4, "stage": "talk: syllables", "minutes": 14.1, "spoken_hours": 8.29, "total_minutes": 14.1, "total_spoken_hours": 8.29}}
