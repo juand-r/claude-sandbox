@@ -6,7 +6,8 @@ right-hand side of the way from the first to the second point. Heights are metre
        1  courtyard: in a hole of the outline, or the back of a house in a closed block
        2  exposed party wall, no windows: the part of a wall above a lower neighbour, or the side of a house in a row next to a gap
        3  any other open side
-The part of a wall that a neighbour covers is left out.
+The part of a wall that a neighbour covers is left out. A neighbour that a landmark model replaces (pack_buildings.replaced) covers nothing, because
+the model may be lower, higher or set back: there the wall is a fire wall down to the ground. So this step has to run again after new landmarks.
 """
 import collections
 import pickle
@@ -17,6 +18,7 @@ from shapely import STRtree
 
 import buildings_osm
 import common
+from pack_buildings import replaced
 
 OUT = common.BUILD / "walls.pkl"
 TOUCH = 0.16               # m, walls closer than this touch
@@ -28,6 +30,7 @@ NOT_STREETS = {"rail", "tram", "light_rail", "service"}
 TENEMENTS = {"eclectic", "secession", "baroque", "palace", "modern30", "socreal"}
 IN_BLOCK = 0.10            # share of the outline that touches neighbours above which a house belongs to a closed block
 FIRE_WALL = 6.0            # m, shortest side wall next to a gap that counts as a fire wall
+BESIDE_MODEL = 0.2         # m, such a fire wall begins here; pack_buildings.py takes walls below 0.5 m down into the ground
 LOW_ANNEX = 0.45           # a neighbour lower than this share of the wall is an annex: there are windows above it
 STREET, YARD, PARTY, OPEN = range(4)
 
@@ -140,11 +143,13 @@ def visible(length, z0, z1, stretches):
     return joined
 
 
-def build(buildings):
+def build(buildings, gone=frozenset()):
+    """gone: OSM ids that landmark models stand for."""
     polys = np.array([b["poly"] for b in buildings], dtype=object)
     core = np.array([b["zone"] == "core" for b in buildings])
     eave, bottom = np.array([b["eave"] for b in buildings]), np.array([b["min_h"] for b in buildings])
     outline = np.array([b["id"].split("/")[0] for b in buildings])
+    model = np.array([b["id"] in gone or o in gone for b, o in zip(buildings, outline)])
     edges = Edges(polys)
     c = covers(polys, edges, core)
     edge, other = c[:, 0].astype(int), c[:, 3].astype(int)
@@ -157,6 +162,9 @@ def build(buildings):
     stretches = collections.defaultdict(list)
     for e, a, b, o in zip(edge, c[:, 1], c[:, 2], other):
         i = edges.owner[e]
+        if model[o] and not model[i]:
+            stretches[e].append((a, b, 0.0, BESIDE_MODEL, True))
+            continue
         blind = outline[i] != outline[o] and eave[o] > LOW_ANNEX * eave[i]
         stretches[e].append((a, b, bottom[o], eave[o], blind))
     out = {b["id"]: [] for b in buildings if b["zone"] == "core"}
@@ -183,7 +191,7 @@ class Subset:
 if __name__ == "__main__":
     with open(common.BUILD / "buildings.pkl", "rb") as f:
         model = pickle.load(f)
-    result = build(model)
+    result = build(model, replaced())
     part = OUT.with_suffix(".part")
     with open(part, "wb") as f:
         pickle.dump(result, f, protocol=5)
