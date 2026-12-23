@@ -116,7 +116,7 @@ void main() {
   vec3 c = paint(mat, t, 0.34, mat == ${MATERIAL.coat} ? 0.855 - 0.12 * uMood.y : 0.86);
   if (mat == ${MATERIAL.coat}) c *= mix(1.03, 0.78 + 0.50 * fract(own * 71.0), apart);                       // no two cords have the same black: so they stay apart where no line is between them.  Where a cord is no wider than two pixels this would only flicker
   // paint on the tips: a few always, more after every trick
-  int k = int(vLook.y); float share = fract(own * 31.0) * vLook.w, load = smoothstep(0.62 - 0.62 * uMood.w, 0.72 - 0.62 * uMood.w, share), from = 1.0 - load * (0.13 + 0.17 * max(0.0, vLook.w - 0.8) + 0.30 * uMood.w * fract(own * 53.0)) + 0.02 * sin(u * 5.0 + own * 60.0);
+  int k = int(vLook.y); float share = fract(own * 31.0) * vLook.w, load = smoothstep(0.62 - 0.62 * uMood.w, 0.72 - 0.62 * uMood.w, share), from = 1.0 - load * (0.13 + 0.17 * max(0.0, vLook.w - 0.8) + 0.22 * uMood.w * fract(own * 53.0)) + 0.02 * sin(u * 5.0 + own * 60.0);
   float wet = load > 0.01 ? edge(from, s) : 0.0;
   if (k >= 0) c = mix(c, wash(TIP[k * 3], TIP[k * 3 + 1], TIP[k * 3 + 2], t + 0.10, 0.36, 0.86), wet);
   c = mix(lift(c), INK, stroke * mix(0.85, 0.4, wet));
