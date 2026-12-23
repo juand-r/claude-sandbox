@@ -49,6 +49,8 @@ def parse_plain(txt):
 
 
 def parse_rle(txt):
+    """RLE -> cells. Dead cells are 'b' or '.', live cells 'o' or 'A' (Golly's multistate letters, which
+    lifelib writes). Any other state letter raises an error."""
     body = "".join(l for l in txt.split("\n") if not l.startswith("#") and not re.match(r"\s*x\s*=", l))
     x = y = 0
     n = ""
@@ -58,11 +60,11 @@ def parse_rle(txt):
             n += ch
             continue
         k = int(n) if n else 1
-        if ch in "bo$!":
+        if ch in "bo.A$!":
             n = ""
-        if ch == "b":
+        if ch in "b.":
             x += k
-        elif ch == "o":
+        elif ch in "oA":
             out.update((x + i, y) for i in range(k))
             x += k
         elif ch == "$":
@@ -70,6 +72,8 @@ def parse_rle(txt):
             x = 0
         elif ch == "!":
             break
+        elif ch.isalpha():
+            raise ValueError("unsupported RLE state letter %r" % ch)
     return frozenset(out)
 
 

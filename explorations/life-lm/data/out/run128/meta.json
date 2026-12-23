@@ -1,0 +1,29 @@
+{
+ "model": "data/runs/best_N128_F64",
+ "N": 128,
+ "F": 64,
+ "R": 5,
+ "L": 12,
+ "m": 6,
+ "H": 30245,
+ "P": 115,
+ "t_snap": 393106,
+ "population": 282224,
+ "bounding_box": [
+  -6232,
+  -31733,
+  40998,
+  39343
+ ],
+ "prompts": [
+  "once upon a time",
+  "once upon a time, there was a ",
+  "one day, ",
+  "one day, a little girl named lily ",
+  "lily",
+  "lily and ben "
+ ],
+ "ticks_per_char": 362940,
+ "clk_off": 29918,
+ "D_wr": 361984
+}

@@ -5,3 +5,8 @@ data/*.txt
 data/runs/*.pt
 trash/
 data/out/*/frames/
+data/out/*/machine.rle
+data/out/*/timelapse/
+data/out/*/png/
+data/out/test*/
+data/out/*_test/
