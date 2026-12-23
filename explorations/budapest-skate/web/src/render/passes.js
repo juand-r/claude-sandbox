@@ -65,7 +65,9 @@ uniform sampler2D tAo; uniform vec4 uHalf; uniform vec4 uSunSky; uniform sampler
 ${SKY_LOOKUP}
 ${lampsDecl}
 ${reflectDecl}
-#define TOON_REACH 1.3                                             // metres towards the sun, so that a drawn figure does not throw a shadow on itself
+// A drawn figure (MODEL_TOON) brings its own tones; here it only gets the light of the place.  extra = its share of the direct light.
+#define TOON_REACH 1.3                                             // it looks for shadows this many metres towards the sun, so that it throws none on itself
+#define TOON_LEAST 0.20                                            // light it always has (sunlight is about 1.2), so that it is never lost in the dark
 float aoAt(vec2 uv, float z) {                                     // half resolution, weighted by depth
   vec2 p = uv * uHalf.xy - 0.5; ivec2 b = ivec2(floor(p)); vec2 f = fract(p); float s = 0.0, w = 1e-4;
   for (int i = 0; i < 4; i++) { ivec2 k = ivec2(i & 1, i >> 1); vec2 a = texelFetch(tAo, clamp(b + k, ivec2(0), ivec2(uHalf.xy) - 1), 0).rg;
@@ -82,7 +84,7 @@ void main() {
   if (s.model == MODEL_UNLIT) { o = vec4(glow, 1.0); return; }
   vec3 rel = relPos(uv, d), v = normalize(-rel), world = rel + uCam.xyz;
   float dist = length(rel), z = viewZ(d), noise = ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0));
-  bool toon = s.model == MODEL_TOON;                               // a drawn figure: its own shader made the tones (extra = its share of the direct light), here it only gets the light of the place
+  bool toon = s.model == MODEL_TOON;
   float ao = toon ? s.ao : min(s.ao, aoAt(uv, z)), sky = s.sky;
   vec3 n = s.normal, l = uSunDir.xyz, h = normalize(l + v);
   float nl = toon ? s.extra : dot(n, l), nv = max(dot(n, v), 0.02), nh = saturate(dot(n, h)), vh = saturate(dot(v, h));
@@ -115,6 +117,7 @@ void main() {
   c += toon ? vec3(0.0) : env * envBRDF(f0, s.rough, nv) * occ;
   if (nl > 0.0 && !toon) c += sun * PI * min(D_GGX(a, nh) * V_SmithFast(a, nv, nl), 60.0) * F_Schlick(f0, vh) * nl;
   c += diff * (${lamps});
+  if (toon) { vec3 light = c / max(diff, vec3(1e-3)); float y = lum(light); c = diff * (mix(vec3(y), light, 0.5) + max(0.0, TOON_LEAST - y)); }      // and keeps more of its own colours than a real thing
   c += glow;
   o = vec4(c, 1.0);
 }`;

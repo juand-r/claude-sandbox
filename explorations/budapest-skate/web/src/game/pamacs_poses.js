@@ -95,6 +95,19 @@ function brake(T, s) {                                             // T-stop: th
   hand(T, f, 0.21, -0.06, -0.13, 20); hand(T, b, 0.24, 0.02, 0.02, 24);
 }
 
+function powerslide(T, s) {                                        // skates across the way he goes, weight thrown against it
+  const d = Math.sign(s.slip) || 1, a = d > 0 ? 1 : 0, w = 0.006 * wave(s.time * 9);       // d: the side to which he slides
+  body(T, -0.05 * d, 0.345 + w, 0.03, 20, 0, -17 * d); chest(T, 18, 22 * d, 9 * d); head(T, 2, 42 * d, 4 * d);
+  foot(T, a, 0.150, 0, -0.055, 0, 0, 0, 14, 2); foot(T, 1 - a, 0.085, 0, 0.055, 0, 0, 0, 2, 2);
+  hand(T, a, 0.235, 0.06, -0.10, 30); hand(T, 1 - a, 0.20, -0.17, 0.06, 20); face(T, 0.8, 0.2, 1.1, 0.6);
+}
+
+function wobble(T, s) {                                            // after an untidy landing: arms like a windmill, one foot searches
+  const w = s.wobble, t = s.time;
+  T[P.roll] += 13 * DEG * w * wave(t * 1.9); T[P.cRoll] -= 9 * DEG * w * wave(t * 1.9 + 0.1); T[P.pitch] += 9 * DEG * w * wave(t * 1.3); T[P.x] += 0.03 * w * wave(t * 1.9 + 0.25);
+  for (const i of SIDES) { const o = HAND[i], a = t * 2.3 + 0.5 * i; T[o] = lerp(T[o], 0.24, 0.8 * w); T[o + 1] = lerp(T[o + 1], 0.03 + 0.16 * wave(a), 0.9 * w); T[o + 2] = lerp(T[o + 2], 0.14 * wave(a + 0.25), 0.9 * w); }
+}
+
 function curve(T, s) {                                             // inner skate ahead, shoulders and eyes into the curve, less lean above the hip
   const r = clamp(s.lean / 0.6, -1, 1), a = Math.abs(r), inner = r > 0 ? 1 : 0, outer = 1 - inner, d = sign(inner);
   T[P.y] -= 0.045 * a; T[P.roll] -= 0.28 * s.lean; T[P.cRoll] -= 0.22 * s.lean; T[P.hRoll] -= 0.35 * s.lean;
@@ -110,7 +123,10 @@ function ride(T, s) {
   over(T, s, smooth(0.02, 0.2, s.strength), stride);
   curve(T, s);
   over(T, s, s.brake, brake);
+  over(T, s, smooth(0.45, 0.85, Math.abs(Math.sin(s.slip))) * smooth(1.5, 3, s.speed), powerslide);
+  T[P.hYaw] += 1.55 * Math.sign(s.slip) * smooth(1.9, 2.6, Math.abs(s.slip)); T[P.cYaw] += 0.45 * Math.sign(s.slip) * smooth(1.9, 2.6, Math.abs(s.slip));        // backwards: he looks where he goes
   over(T, s, s.crouch, crouch);
+  if (s.wobble > 0.01) wobble(T, s);
   if (s.act) ACTS[s.act](T, s, s.actT);
 }
 
@@ -161,6 +177,13 @@ function flip(T, s) {                                              // a ball: kn
   for (const i of SIDES) { hand(T, i, 0.02, -0.225, -0.165, 20); foot(T, i, 0.072, 0.275, -0.055, 0, 14, 0, 14); }
 }
 
+function glide(T, s) {                                             // a long fall: arms, legs and all cords spread like an open mop
+  const w = wave(s.time * 0.7), q = wave(s.time * 1.1 + 0.3);
+  body(T, 0, 0.47, 0, 38 + 3 * w, 0, 4 * q); chest(T, -12, 0, -3 * q); head(T, -4, 0, -3 * q);
+  for (const i of SIDES) { hand(T, i, 0.262, 0.105 + 0.02 * w * sign(i), -0.03, 50); foot(T, i, 0.200, 0.140 + 0.02 * q * sign(i), 0.085, 18, 24, 10, 26); }
+  face(T, 1, 0.8, 1.2, 1);
+}
+
 // Grabs: h is the hand that holds, o the other side.  d = -1 when the left hand holds, else 1.
 export const GRABS = {
   cannonball(T, s) {                                               // both hands on both skates
@@ -203,6 +226,7 @@ function air(T, s) {
   const free = 1 - s.air.open;
   over(T, s, free * smooth(3, 8, Math.abs(s.spinRate)), spin);
   over(T, s, Math.min(1, smooth(1.5, 5, Math.abs(s.flipRate)) * (0.35 + 0.65 * free)), flip);
+  over(T, s, s.glide, glide);
   if (s.grab) over(T, s, smooth(0, 0.14, s.trickT) * smooth(1, 0.55, s.air.open), grab, s.grab);
 }
 

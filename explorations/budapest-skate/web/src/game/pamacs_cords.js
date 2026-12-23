@@ -106,6 +106,7 @@ export class Cords {
       this.kind[i] = this.stuff.indexOf(c.stuff); this.phase[i * 2] = Math.cos(c.seed * 40); this.phase[i * 2 + 1] = Math.sin(c.seed * 40);
       for (const s of c.on) { const k = SOLID.indexOf(s); if (k < 0) throw new Error('Pamacs: no solid ' + s); on.push(k); } this.first[i + 1] = on.length;
     });
+    this.open = Float64Array.from(list, (c) => (['body', 'arm', 'leg', 'head', 'ear'].includes(c.part) ? 1 : 0));
     this.on = Int32Array.from(on); this.caps = F(SOLID.length * 7); this.capsWas = F(SOLID.length * 7); this.capsMid = F(SOLID.length * 7);
     // neighbours in the same ring push each other apart
     const pairs = []; for (let i = 0; i < n; i++) if (list[i].ring >= 0) { const same = list.map((c, k) => k).filter((k) => list[k].ring === list[i].ring), at = same.indexOf(i), next = same[(at + 1) % same.length]; if (same.length > 2 && next !== i && (at + 1 < same.length || ['body', 'leg'].includes(list[i].part))) pairs.push(i, next); }
@@ -115,11 +116,12 @@ export class Cords {
   }
 
   // Roots and solids from the bones.
-  attach(B, turn) {
-    const { root, local, bone, caps } = this;
+  attach(B, turn, spread) {
+    const { root, local, bone, caps, open } = this;
     for (let i = 0; i < this.count; i++) {
       const b = bone[i], o = i * 6, x = local[o], y = local[o + 1], z = local[o + 2]; let dx = local[o + 3], dy = local[o + 4], dz = local[o + 5];
-      const t = turn[i]; if (t) { dx = local[o + 3] + t; dy = local[o + 4] + Math.abs(t) * 0.35; }
+      const t = turn[i]; if (t) { dx += t; dy += Math.abs(t) * 0.35; }
+      if (spread) dy += (0.22 - dy) * spread * open[i];
       for (let k = 0; k < 3; k++) { root[o + k] = B[b + k] * x + B[b + 3 + k] * y + B[b + 6 + k] * z + B[b + 9 + k]; root[o + 3 + k] = B[b + k] * dx + B[b + 3 + k] * dy + B[b + 6 + k] * dz; }
     }
     SOLID.forEach((name, i) => {
@@ -130,11 +132,12 @@ export class Cords {
   }
 
   // env: move: how far he went since the last frame, wind: m/s in world axes, wet 0..1, floor: [nx, ny, nz, d] with n.p + d = height above
-  // the ground, turn: per cord, how far its root is pushed aside, tongue: 0..1
+  // the ground, turn: per cord, how far its root is pushed aside, tongue: 0..1,
+  // spread: 0..1 all cords stand out like an open mop
   update(dt, bones, env) {
     const { N, count } = this, far = Math.hypot(...env.move);
     this.was.set(this.root); this.capsWas.set(this.caps);
-    this.attach(bones, env.turn);
+    this.attach(bones, env.turn, env.spread ?? 0);
     if (!this.ready) { this.hang(); this.was.set(this.root); this.capsWas.set(this.caps); this.ready = true; if (dt === 0) return; }
     if (dt <= 0) return;
     const jumped = far > Math.max(1.5, 60 * dt), move = jumped ? [0, 0, 0] : env.move;                // set down somewhere else: the cords come along
@@ -156,7 +159,7 @@ export class Cords {
     const wx = env.wind[0], wy = env.wind[1], wz = env.wind[2], hx = sx / h, hy = sy / h, hz = sz / h;   // wind and his own speed, m/s
     const ax0 = wx - hx, ay0 = wy - hy, az0 = wz - hz, air = Math.hypot(ax0, ay0, az0), lx = air > 0.1 ? -az0 / air : 1, lz = air > 0.1 ? ax0 / air : 0;          // across the stream of air
     const g = GRAVITY * h * h, cs = Math.cos(this.time * 17), sn = Math.sin(this.time * 17), cs2 = Math.cos(this.time * 11.3), sn2 = Math.sin(this.time * 11.3), most = FASTEST * h;
-    const P = this.stuff.map((name) => { const m = STUFF[name]; return { drag: GRAVITY / (m.fall * m.fall) * (1 - 0.45 * wet), stiff: 1 - Math.exp(-m.stiff * (1 - 0.3 * wet) * h), second: 1 - Math.exp(-m.stiff * 0.22 * h), bend: 1 - Math.exp(-m.bend * h), flutter: m.flutter * air * h, keep: Math.exp(-m.loss * h) }; });
+    const P = this.stuff.map((name) => { const m = STUFF[name]; return { drag: GRAVITY / (m.fall * m.fall) * (1 - 0.45 * wet), stiff: 1 - Math.exp(-m.stiff * (1 - 0.3 * wet) * h), second: 1 - Math.exp(-m.stiff * (0.22 + 0.8 * (env.spread ?? 0)) * h), bend: 1 - Math.exp(-(m.bend + 95 * (env.spread ?? 0)) * h), flutter: m.flutter * air * h, keep: Math.exp(-m.loss * h) }; });
     for (let i = 0; i < this.count; i++) {
       const o = i * 6, m = P[kind[i]], L = seg[i], r = rad[i], pc = phase[i * 2], ps = phase[i * 2 + 1], c0 = first[i], c1 = first[i + 1], over = r + layer[i], drag = m.drag, keep = m.keep, bend = m.bend;
       const s1 = (sn * pc + cs * ps) * m.flutter, q1 = (cs * pc - sn * ps) * m.flutter, s2 = (sn2 * ps + cs2 * pc) * m.flutter * 0.7, q2 = (cs2 * ps - sn2 * pc) * m.flutter * 0.7;

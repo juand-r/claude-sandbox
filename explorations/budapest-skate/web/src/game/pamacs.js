@@ -14,7 +14,8 @@ const WIND = [0.80, 0, 0.60], GALE = 11;                           // usual wind
 export class Pamacs {
   name = 'pamacs';
   shown = null;                                                    // true or false overrides the rule "not in explore mode"
-  paint = 0;                                                       // how full of paint the coat is, 0..1; rises with tricks
+  paint = 0;                                                       // how full of paint the coat is, 0..1; rises with tricks, gone when the combo is over
+  soaked = 0;                                                      // 1: fell into the water and has not shaken himself yet
 
   constructor(g) { this.g = g; this.rig = new Rig(); this.cords = new Cords(); this.pos = [0, 0, 0]; this.posWas = [0, 0, 0]; this.visible = false; this.fresh = true; this.sunny = 1; }
 
@@ -38,7 +39,8 @@ export class Pamacs {
     this.open = gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: gl.R8, w: 1, h: 1, d: 1 }); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, 1, 1, 1, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([255]));   // where no city is
     this.aside = new Float64Array(list.length);
     const { g } = this;
-    g.on('trick', () => { this.paint = Math.min(1, this.paint + 0.22); }); g.on('bail', () => { this.paint = 0; }); g.on('splash', () => { if (this.rig.s.state === 'ride') this.rig.act('shake'); });
+    g.on('trick', () => { this.paint = Math.min(1, this.paint + 0.22); }); g.on('comboEnd', () => { this.spent = true; }); g.on('comboLost', () => { this.spent = true; }); g.on('bail', () => { this.spent = true; });
+    g.on('land', ({ clean = 1 }) => { this.rig.s.wobble = clamp(1.2 - 2 * clean, 0, 1); }); g.on('splash', () => { this.soaked = 1; });
   }
 
   // Does something once while he stands: 'shake' 'look' 'stretch' 'wave'
@@ -76,8 +78,9 @@ export class Pamacs {
     const blow = GALE * g.air.wind * (0.7 + 0.3 * Math.sin(rig.s.time * 0.9) + 0.25 * Math.sin(rig.s.time * 2.3 + 1)), X = rig.X;
     const n = rig.S, high = p.state === 'air' || p.state === 'grind' ? Math.max(0, p.height ?? 0) : 0, floor = p.state === 'grind' ? [0, 1, 0, Math.max(0.35, high)] : [n[3], n[4], n[5], high];
     cords.list.forEach((c, i) => { this.aside[i] = c.part === 'fringe' ? Math.sign(c.p[0] || c.seed - 0.5) * X[P.peek] * 1.1 : 0; });
-    cords.update(dt, rig.bones, { move, wind: WIND.map((v) => v * blow), wet, floor: high > 3 ? null : floor, turn: this.aside, tongue: clamp(X[P.tongue], 0, 1) });
-    this.paint = damp(this.paint, 0, p.state === 'ride' ? 0.25 : 0.02, dt);
+    cords.update(dt, rig.bones, { move, wind: WIND.map((v) => v * blow), wet, floor: high > 3 ? null : floor, turn: this.aside, spread: rig.s.glide, tongue: clamp(X[P.tongue], 0, 1) });
+    this.paint = damp(this.paint, 0, this.spent ? 5 : 0.04, dt); if (this.paint < 0.02) this.spent = false;                // at the end of a combo the paint is on the city, not on him
+    if (this.soaked > 0 && p.state === 'ride' && Math.hypot(...p.vel) < 1) { rig.act('shake'); this.soaked = 0; }
     this.upload(first);
     this.fresh = false;
   }

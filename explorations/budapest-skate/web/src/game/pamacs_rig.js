@@ -33,10 +33,11 @@ const dot3 = (a, i, b, j) => a[i] * b[j] + a[i + 1] * b[j + 1] + a[i + 2] * b[j 
 function unit(a, i) { const l = Math.hypot(a[i], a[i + 1], a[i + 2]); if (!(l > 1e-9)) throw new Error('Pamacs: an axis has no direction'); a[i] /= l; a[i + 1] /= l; a[i + 2] /= l; return l; }
 function crossTo(o, oi, a, i, b, j) { const x = a[i + 1] * b[j + 2] - a[i + 2] * b[j + 1], y = a[i + 2] * b[j] - a[i] * b[j + 2], z = a[i] * b[j + 1] - a[i + 1] * b[j]; o[oi] = x; o[oi + 1] = y; o[oi + 2] = z; }
 
-function stand(o, up, yaw) {                                       // a frame with this up vector that looks towards yaw as far as it can
-  const f = [Math.sin(yaw), 0, -Math.cos(yaw)];
+function stand(o, up, f, side) {                                   // a frame with this up vector that looks along f as far as it can
   o[3] = up[0]; o[4] = up[1]; o[5] = up[2]; unit(o, 3);
-  crossTo(o, 0, f, 0, o, 3); unit(o, 0); crossTo(o, 6, o, 0, o, 3);
+  crossTo(o, 0, f, 0, o, 3);
+  if (Math.hypot(o[0], o[1], o[2]) < 0.08) { o[0] = side[0]; o[1] = side[1]; o[2] = side[2]; const d = dot3(o, 0, o, 3); for (let k = 0; k < 3; k++) o[k] -= d * o[3 + k]; }    // f runs along up: keep the old right side
+  unit(o, 0); crossTo(o, 6, o, 0, o, 3);
   o[9] = o[10] = o[11] = 0;
 }
 function limb(o, oi, a, b, back) {                                 // from joint a down to joint b; back: roughly where its z axis goes
@@ -74,7 +75,7 @@ export class Rig {
     this.T = new Float64Array(COUNT); this.X = new Float64Array(COUNT); this.O = new Float64Array(COUNT); this.W = new Float64Array(COUNT); this.V = new Float64Array(COUNT);     // target, pose shown, what is left of a change, its speed, speed of the pose
     this.S = new Float64Array(12); this.R = new Float64Array(12);  // the surface under the skates; the body as a whole
     this.bones = new Float64Array(BONES * 12);
-    this.s = { state: 'ride', t: 0, time: 0, speed: 0, speed0: 0, strength: 0, phase: 0, lean: 0, crouch: 0, brake: 0, lead: 0, side: 1, wallSide: 1, spinRate: 0, flipRate: 0, air: { rise: 0, tuck: 0, open: 1 },
+    this.s = { state: 'ride', t: 0, time: 0, speed: 0, speed0: 0, strength: 0, phase: 0, lean: 0, crouch: 0, brake: 0, slip: 0, glide: 0, wobble: 0, lead: 0, side: 1, wallSide: 1, spinRate: 0, flipRate: 0, air: { rise: 0, tuck: 0, open: 1 },
       grab: null, stance: GRINDS.frontside, trickT: 0, grips: [null, null], act: null, actT: 0, toCamera: 0, effort: 0, joy: 0, blink: 1, look: { yaw: 0, pitch: 0, eyeX: 0, eyeY: 0 } };
     this.sway = [0, 0, 0]; this.swayV = [0, 0, 0];                 // his own weight, a little behind what the wheels do
     this.normal = [0, 1, 0]; this.up = [0, 1, 0]; this.decel = 0; this.fall = 14; this.key = ''; this.inAir = 0; this.wheels = [0, 0]; this.wheelV = [0, 0]; this.wag = [0, 0, 0, 0, 0];
@@ -115,8 +116,10 @@ export class Rig {
     const slower = dt > 0 ? (Math.hypot(...before) - speed) / dt : 0;
     this.decel = damp(this.decel, clamp(slower, -20, 20), 9, dt);
     s.speed = speed; s.phase = ((p.stride?.phase ?? 0) % 1 + 1) % 1; s.strength = damp(s.strength, p.stride?.strength ?? 0, 7, dt); s.lean = damp(s.lean, p.lean ?? 0, 22, dt); s.crouch = damp(s.crouch, p.crouch ?? 0, 24, dt);
-    const braking = p.brake ?? (p.state === 'ride' && s.strength < 0.1 && speed > 0.5 ? smooth(2.6, 5, this.decel) : 0);     // no field says that he brakes: seen from the loss of speed
+    const braking = p.brake ?? (p.state === 'ride' && s.strength < 0.1 && speed > 0.5 && Math.abs(s.slip) < 0.5 ? smooth(2.6, 5, this.decel) : 0);     // no field says that he brakes: seen from the loss of speed
     s.brake = damp(s.brake, p.state === 'ride' ? braking : 0, 9, dt);
+    s.slip = p.state === 'ride' && speed > 1 ? wrapAngle(Math.atan2(p.vel[0], -p.vel[2]) - p.facing) : 0;        // rolls sideways or backwards
+    s.wobble = damp(s.wobble, 0, 2.6, dt); s.glide = damp(s.glide, air ? p.glide ?? 0 : 0, air ? 7 : 16, dt);
     if (Math.abs(s.lean) > 0.12) s.lead = s.lean > 0 ? 1 : 0;
     // turns in the air, from the angles that the physics counts
     const rate = (now, old) => (air && was === 'air' && dt > 0 ? clamp((now - old) / dt, -40, 40) : 0);
@@ -187,11 +190,15 @@ export class Rig {
     const { X, S, R, bones: B, s } = this, I = (n) => BONE[n] * 12, air = s.state === 'air' || s.state === 'bail';
     // the surface: on a wall its normal is the level part of the up vector
     const wall = s.state === 'wall', h = Math.hypot(p.up[0], p.up[2]) || 1, n = wall ? [p.up[0] / h, 0, p.up[2] / h] : p.up;
-    if (this.fresh) { this.normal = [...n]; this.up = [...p.up]; }
+    if (this.fresh) { this.normal = [...n]; this.up = [...p.up]; this.onWall = wall ? 1 : 0; this.side = [Math.cos(this.yaw), 0, Math.sin(this.yaw)]; }
     for (let k = 0; k < 3; k++) { this.normal[k] = damp(this.normal[k], n[k], 20, dt); this.up[k] = damp(this.up[k], p.up[k], 20, dt); }
-    this.inAir = damp(this.inAir, air ? 1 : 0, 22, dt);
-    const yaw = this.yaw + X[P.turn], u = this.up, straight = wall || air ? 0 : 0.4;       // on a slope he keeps his weight above the skates
-    const top = new Float64Array(12); stand(top, [u[0] * (1 - straight), u[1] * (1 - straight) + straight, u[2] * (1 - straight)], yaw);
+    this.inAir = damp(this.inAir, air ? 1 : 0, 22, dt); this.onWall = damp(this.onWall, wall ? 1 : 0, 20, dt);
+    // he looks along his yaw; on a wall along his way, which may lead straight up
+    const yaw = this.yaw + X[P.turn], f = [Math.sin(yaw), 0, -Math.cos(yaw)];
+    if (wall && Math.hypot(...p.vel) > 0.5) { const away = p.vel[0] * n[0] + p.vel[2] * n[2]; this.way = [p.vel[0] - away * n[0], p.vel[1], p.vel[2] - away * n[2]]; const l = Math.hypot(...this.way) || 1; this.way = this.way.map((q) => q / l); }
+    if (this.onWall > 0.001 && this.way) for (let k = 0; k < 3; k++) f[k] = lerp(f[k], this.way[k], this.onWall);
+    const u = this.up, straight = wall || air ? 0 : 0.4;       // on a slope he keeps his weight above the skates
+    const top = new Float64Array(12); stand(top, [u[0] * (1 - straight), u[1] * (1 - straight) + straight, u[2] * (1 - straight)], f, this.side);
     child(R, 0, top, 0, 0, 0, 0, 0, 0, s.lean);
     const roll = this.tumble + X[P.tumble], tumbling = Math.abs(roll) > 1e-3;
     if (tumbling) {                                                // about his middle, not about his feet
@@ -199,7 +206,8 @@ export class Rig {
       const d = point(R, 0, X[P.x], X[P.y] + 0.07, X[P.z], [0, 0, 0]); for (let k = 0; k < 3; k++) R[9 + k] += c[k] - d[k];
     }
     if (tumbling && air) S.set(R);
-    else { const a = this.inAir, g = this.normal; stand(top, [lerp(g[0], u[0], a), lerp(g[1], u[1], a), lerp(g[2], u[2], a)], yaw); child(S, 0, top, 0, 0, 0, 0, 0, 0, s.lean * a); }
+    else { const a = this.inAir, g = this.normal; stand(top, [lerp(g[0], u[0], a), lerp(g[1], u[1], a), lerp(g[2], u[2], a)], f, this.side); child(S, 0, top, 0, 0, 0, 0, 0, 0, s.lean * a); }
+    this.side = [S[0], S[1], S[2]];
 
     // feet first, then the pelvis so low that both skates can stay where they are
     const hip = [[0, 0, 0], [0, 0, 0]], ankle = [[0, 0, 0], [0, 0, 0]], q = [0, 0, 0], pelvis = I('pelvis');

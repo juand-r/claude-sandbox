@@ -48,8 +48,14 @@ float edge(float at, float x) { float w = max(fwidth(x) * 0.75, 1e-4); return sm
 float tone(vec3 n) { return 0.5 + 0.5 * dot(n, uKey.xyz); }        // 0 turned away from the light .. 1 towards it
 vec3 wash(vec3 dark, vec3 mid, vec3 light, float t, float a, float b) { return mix(mix(dark, mid, edge(a, t)), light, edge(b, t)); }
 vec3 paint(int m, float t, float a, float b) { return wash(PAINT[m * 3], PAINT[m * 3 + 1], PAINT[m * 3 + 2], t, a, b); }
+float street() { return mix(texture(tSkyVis, uStreet).r, 1.0, 0.12); }
+// In a dark place dark paints are mixed lighter, or the coat would be one black spot.  Bright paints stay as they are.
+vec3 lift(vec3 c) {
+  float light = lum(uSunCol.rgb) * uKey.w * 0.7 + lum(max(uSH[0].rgb + uSH[1].rgb, 0.0)) * street();
+  return c * mix(clamp(pow(0.6 / max(light, 0.2), 0.8), 1.0, 2.4), 1.0, smoothstep(0.04, 0.3, lum(c)));
+}
 void figure(vec3 colour, float direct, vec3 glow) {
-  Surface s = surface(); s.albedo = colour; s.normal = normalize(vec3(0.0, 0.9, 0.0) - normalize(vRel) * 0.6); s.rough = 1.0; s.model = MODEL_TOON; s.extra = direct; s.sky = mix(texture(tSkyVis, uStreet).r, 1.0, 0.12); s.glow = glow; s.moving = 1.0;
+  Surface s = surface(); s.albedo = colour; s.normal = normalize(vec3(0.0, 0.9, 0.0) - normalize(vRel) * 0.6); s.rough = 1.0; s.model = MODEL_TOON; s.extra = direct; s.sky = street(); s.glow = glow; s.moving = 1.0;
   writeSurface(s); g4 = (vNow.xy / vNow.z - vWas.xy / vWas.z) * 0.5;
 }
 `;
@@ -109,7 +115,7 @@ void main() {
   int k = int(vLook.y); float share = fract(own * 31.0) * vLook.w, load = smoothstep(0.62 - 0.62 * uMood.w, 0.72 - 0.62 * uMood.w, share), from = 1.0 - load * (0.13 + 0.17 * max(0.0, vLook.w - 0.8) + 0.30 * uMood.w * fract(own * 53.0)) + 0.02 * sin(u * 5.0 + own * 60.0);
   float wet = load > 0.01 ? edge(from, s) : 0.0;
   if (k >= 0) c = mix(c, wash(TIP[k * 3], TIP[k * 3 + 1], TIP[k * 3 + 2], t + 0.10, 0.36, 0.86), wet);
-  c = mix(c, INK, stroke * mix(0.85, 0.4, wet));
+  c = mix(lift(c), INK, stroke * mix(0.85, 0.4, wet));
   if (mat == ${MATERIAL.tongue}) c = mix(c, PAINT[${MATERIAL.tongue * 3}], (1.0 - edge(0.10, abs(u))) * (1.0 - edge(0.8, s)));
   figure(c, 0.9, vec3(0.0));
 }`;
@@ -175,6 +181,6 @@ void main() {
   } else if (vMat == ${MATERIAL.nose}) c = paint(vMat, tone(normalize(n + vec3(0.0, 0.25, 0.0))), 0.45, 0.93);
   else if (vMat == ${MATERIAL.scarf}) c = mix(c, PAINT[${MATERIAL.cuff * 3 + 1}] * (t > 0.38 ? 1.0 : 0.55), dots(vec2(atan(vLocal.x, vLocal.z) * 4.2, vLocal.y * 26.0 + 0.5)));
   else if (vMat == ${MATERIAL.tire}) glow = vec3(0.10, 0.75, 0.62) * 0.55 * uMood.z;                          // small lamps in the wheels, driven by the wheels
-  figure(c, 0.9, glow);
+  figure(lift(c), 0.9, glow);
 }`;
 export const DEPTH_FS = 'void main() {}';

@@ -43,6 +43,12 @@ export const SCENES = {
   wallLeft: (t) => ({ speed: 8, state: t < 0 ? 'air' : 'wall', y: 1.2, height: 1.2, up: t < 0 ? [0, 1, 0] : tilt(1, 58), trick: t < 0 ? null : { name: 'wall ride', group: 'wall', t }, airTime: 0.3 }),
   manual: (t) => ({ speed: 6, state: t < 0 ? 'ride' : 'manual', trick: t < 0 ? null : { name: 'manual', group: 'manual', t } }),
   bail: (t) => ({ speed: t < 0 ? 8 : 8 * Math.exp(-2.4 * t) * smooth(BAIL.rolled + 0.3, BAIL.rolled - 0.3, t), state: t < 0 || t > BAIL.up ? 'ride' : 'bail' }),
+  climb: (t) => ({ speed: t < 0 ? 7 : 0, state: t < 0 ? 'ride' : 'wall', vy: t < 0 ? 0 : 7, y: 7 * Math.max(0, t), height: 7 * Math.max(0, t), up: t < 0 ? [0, 1, 0] : [0, Math.sin(32 * DEG), Math.cos(32 * DEG)], trick: t < 0 ? null : { name: 'wall ride', group: 'wall', t } }),
+  glide: (t) => ({ speed: 8, state: 'air', y: 18 - 13 * t, height: 18 - 13 * t, vy: -13, airTime: 1.5 + t, glide: smooth(-0.6, -0.1, t) }),
+  powerRight: (t) => ({ speed: 9 - 3 * Math.max(0, t), side: -1.45 * smooth(-0.25, 0, t) }),
+  powerLeft: (t) => ({ speed: 9 - 3 * Math.max(0, t), side: 1.45 * smooth(-0.25, 0, t) }),
+  backwards: () => ({ speed: 6, side: Math.PI }),
+  untidy: (t) => ({ ...jump()(t - 1.05), wobble: t >= 0 && t < 0.03 }),
   slope: () => ({ speed: 5, up: [0, Math.cos(0.3), Math.sin(0.3)] }),
 };
 const tilt = (x, deg) => [x * Math.sin(deg * DEG), Math.cos(deg * DEG), 0];
@@ -61,13 +67,14 @@ export class Demo {
     const s = this.scene(this.t), p = this.player;
     this.dir += (s.turn ?? 0) * dt;
     const d = [Math.sin(this.dir), 0, -Math.cos(this.dir)], v = s.speed;
-    p.vel = [d[0] * v, s.vy ?? 0, d[2] * v]; p.heading = this.dir; p.facing = this.dir + (s.spin ?? 0);
+    p.vel = [d[0] * v, s.vy ?? 0, d[2] * v]; p.heading = this.dir; p.facing = this.dir + (s.spin ?? 0) + (s.side ?? 0);
     this.x += p.vel[0] * dt; this.z += p.vel[2] * dt;
     p.up = s.up ? turnY(s.up, this.dir) : [0, 1, 0]; p.lean = s.lean ?? 0; p.crouch = s.crouch ?? 0; p.state = s.state ?? 'ride'; p.stride = s.stride ?? { phase: 0, strength: 0 }; p.spin = s.spin ?? 0; p.flip = s.flip ?? 0;
-    p.trick = s.trick ?? null; p.grind = s.grind ? { ...s.grind, along: turnY(s.grind.along, this.dir) } : null; p.airTime = s.airTime ?? 0; p.height = s.height ?? 0;
+    p.trick = s.trick ?? null; p.grind = s.grind ? { ...s.grind, along: turnY(s.grind.along, this.dir) } : null; p.airTime = s.airTime ?? 0; p.height = s.height ?? 0; p.glide = s.glide ?? 0;
     p.pos = [this.at[0] + this.x, this.base + (s.y ?? 0), this.at[1] + this.z];
+    if (s.wobble) this.g.emit('land', { speed: s.speed, impact: 7, height: 1.7, clean: 0.1, surf: 0 });
     if (s.act && !this.acted) { this.acted = true; this.g.pamacs.rig.act(s.act); }
-    this.t += dt;
+    this.t += dt; if (this.view) this.look();
   }
 
   update(dt) {                                                     // false while the ground at that place is not loaded
@@ -77,16 +84,15 @@ export class Demo {
     // skate up to the moment asked for; then everything is moved so that he is at the place asked for
     g.pamacs.fresh = true;
     for (let i = Math.round(this.warm / FRAME); i >= 0; i--) { this.tick(FRAME); g.pamacs.advance(FRAME); }
-    const x = this.x, z = this.z; this.x = this.z = 0;
-    for (const q of [this.player.pos, g.pamacs.pos, g.pamacs.posWas]) { q[0] -= x; q[2] -= z; }
-    if (this.view) this.look();
+    const x = this.x, z = this.z, { cam, renderer } = g; this.x = this.z = 0;
+    for (const q of [this.player.pos, g.pamacs.pos, g.pamacs.posWas, ...(this.view ? [cam.pos] : [])]) { q[0] -= x; q[2] -= z; }
+    renderer.reset = true;
     return (this.ready = true);
   }
 
-  look() {                                                         // sets the camera of the game
+  look() {                                                         // the camera goes with him
     const [far, high, around, aim, fov] = VIEWS[this.view] ?? fail(this.view), { cam } = this.g, p = this.player.pos, a = this.dir + Math.PI + around * DEG * -1;
     cam.pos = [p[0] + Math.sin(a) * far, p[1] + high, p[2] - Math.cos(a) * far]; cam.yaw = Math.atan2(p[0] - cam.pos[0], -(p[2] - cam.pos[2])); cam.pitch = Math.atan2(aim - high, far); cam.fov = fov * DEG;
-    this.g.renderer.reset = true;
   }
 }
 const fail = (v) => { throw new Error(`No view "${v}". Known: ${Object.keys(VIEWS).join(', ')}`); };
