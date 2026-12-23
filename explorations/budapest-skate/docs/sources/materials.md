@@ -10,7 +10,7 @@ under a low sun into `BUILD/preview/tex/`.
 ## Sources
 
 Both libraries give their pictures away under CC0 1.0, which means no rights reserved. I read the licence pages on 23 December 2026:
-https://docs.ambientcg.com/license/ and https://polyhaven.com/license. The files were downloaded on 22 and 23 December 2026, in the size 2k.
+https://docs.ambientcg.com/license/ and https://polyhaven.com/license. The files were downloaded on 23 December 2026, in the size 2k.
 The table names the asset of each layer. Its page is https://polyhaven.com/a/NAME or https://ambientcg.com/a/NAME.
 
 | Layer | Metres | Texels | Asset | Used |
@@ -76,9 +76,10 @@ The table names the asset of each layer. Its page is https://polyhaven.com/a/NAM
 The helper pictures (hatching, paper, noise, clouds, water, dirt, leaves) are drawn by code and use no source. The way to mix two kinds of noise for clouds follows
 the talk "The real-time volumetric cloudscapes of Horizon Zero Dawn" (Schneider 2015). The texts and code of this step are our own.
 
-Looked for and not found under CC0: scans of single leaves of our tree species, roofs with beaver-tail tiles, Zsolnay tiles, and keramit (the yellow
-glazed bricks of old Budapest streets). These are drawn by code. A search for photos of keramit on Wikimedia Commons was refused because the
-server was busy. So the keramit layer follows general knowledge: yellowish glazed bricks of 20 x 10 cm. It has not been compared with a photo.
+Not in the texture lists of the two libraries: leaves of our tree species, red clay roofs with beaver-tail tiles, Zsolnay tiles, and keramit (the yellow glazed bricks of old
+Budapest streets). These are drawn by code. The nearest matches on ambientCG are three single leaves of other plants (`Leaf001` to `Leaf003`) and grey roof tiles shaped like
+scales (`RoofingTiles001`, `002`, `004`, `005`). I did not search the 3D models of Poly Haven for leaves. A search for photos of keramit on Wikimedia Commons was refused twice (server
+busy, then too many requests), and I stopped. So the keramit layer follows general knowledge: yellowish glazed bricks of 20 x 10 cm. It has not been compared with a photo.
 
 ## How a layer is made
 
@@ -86,7 +87,9 @@ server was busy. So the keramit layer follows general knowledge: yellowish glaze
 2. `materials_layers.py` holds one line for each layer: which asset, how many metres it covers, the wanted colour, and how much its contrast is changed.
 3. Slow changes of brightness are divided out, because they would show the repeat. The mean colour is set to a plausible value. Plaster, painted metal, painted
    wood, fabric and Zsolnay tiles are set to grey, so that the game can give them any colour.
-4. The heights are worked out from the slopes. So both always agree, and heights are in metres. The shade in hollows is worked out from the heights.
+4. The heights are worked out from the slopes. So both always agree, and heights are in metres. The shade in hollows comes from the
+   asset where it has one, otherwise it is worked out from the heights. Six assets had slopes with a wrong zero, so that the whole surface leaned by 2 to 13 degrees. This
+   lean is taken out.
 5. Surfaces without a good scan are built by `materials_gen.py`: every tile, brick or blade of grass is placed with its own height, tilt and colour.
    Slopes and shade come from these heights.
 6. `materials.py` makes the files, reads them again, and writes the numbers of what it has read into the list.
@@ -103,7 +106,8 @@ size, for two pairs of texture arrays. `layer` is the place in the whole list.
 Why not two pictures with four channels each: WebP keeps colour at half the resolution. I tested five materials. Slopes kept in red and green were wrong by 4.3
 to 11.2 degrees and lost the fine grain. As a grey picture they were wrong by 3.1 to 4.4 degrees, at the same file size in total.
 
-Values: slope = (2 * value - 1) * `normal`. Height in metres = (value - 0.5) * `height`. Roughness and shade are used as they are.
+Values: slope = (2 * value - 1) * `normal`. Height in metres = (value - 0.5) * `height`. Roughness and shade are used as they are. The third part of the normal is
+sqrt(max(0.01, 1 - x * x - y * y)). The limit is needed, because compression makes a few slopes longer than 1.
 
 Load each picture with `createImageBitmap(blob, {colorSpaceConversion: "none", premultiplyAlpha: "none"})` and draw it once into its slot:
 
@@ -118,6 +122,8 @@ ivec2 p = ivec2(gl_FragCoord.xy);
 outA = vec4(texture(a, (vec2(p) + 0.5) / float(n)).rgb, low(p, 2));                                 // height in alpha
 outB = vec4(texelFetch(b, p, 0).g, texelFetch(b, p + ivec2(n, 0), 0).g, low(p, 0), low(p, 1));      // slopes, roughness, shade
 ```
+
+I ran this code in Chromium (WebGL2 in software) on one layer of each size and compared the result with a separate calculation. The largest difference was half a step of 255.
 
 Coordinates on a surface: s = metres to the right / `size`, t = - metres upwards / `size`. The slopes then point right and up.
 
@@ -150,4 +156,37 @@ All are described under `extras` in the list: `side` is the size of one map, `co
 
 ## Measured quality
 
-@@QUALITY@@
+Size: 57 layers take 4.42 MB, the helper pictures 3.0 MB (hatching 1.71, clouds 0.50, blue noise 0.26, paper 0.21, leaves 0.18, dirt 0.08, water 0.07), together 7.45 MB. The
+texture arrays take 88 MB on the graphics card with their smaller versions: 23 layers of 512 texels and 34 of 256. The helper pictures come on top of that.
+
+`materials_check.py` reads the finished files with OpenCV, which has its own decoder, and measures them without the code that made them. Results of 23 December 2026:
+
+| Measured | Result |
+|---|---|
+| Mean brightness, linear | plaster 0.36 to 0.45, asphalt 0.08 to 0.10, grass 0.08, brick 0.16 to 0.25, limestone, sandstone, granite, marble and rock 0.31 to 0.49: all inside the wanted ranges |
+| Slow changes of brightness inside a tile | below 5 % in 53 layers, 5 to 6 % in weathered plaster, copper and the two clay roofs with round tiles |
+| Change over the edge of a tile against the strongest line inside | colour at most 1.17, slopes at most 1.26 (1 = as strong as the strongest joint inside) |
+| Lean of the whole surface | below 1.4 degrees, 2.8 to 3.3 degrees on the roofs with round tiles, which overlap and really lean |
+| Slopes against heights | correlation 0.55 to 0.98. Exceptions: granite is polished flat, and in long grass the slopes are those of the single blades |
+| Slopes that compression made longer than 1 | at most 0.9 % of the texels (rough limestone) |
+| Hatching, mean ink of the six tones | 0.09, 0.19, 0.32, 0.48, 0.65, 0.82; ink that is lost from one tone to the next: 0.003 to 0.006 |
+| Blue noise, power of slow changes | 0.00006 of the average; white noise would have 1 |
+| Clouds, change over the seam against inside | 0.90, 0.99, 1.06 along z, y, x |
+
+The build itself compares each file with the surface before compression. Colours are off by 1 to 8 of 255. Slopes are off by 0.6 to 6 degrees in the layers of 512 texels.
+In the layers of 256 texels the loss is larger, up to 17 degrees in fallen leaves and long grass, which have the finest and steepest detail.
+
+The test for seams was tried on pieces cut out of nine tiles, which do have a seam. It gave 1.4 to 2.5 for rock, setts, brick, wood, gravel, plaster and roofs. It cannot tell a seam
+in fine asphalt (1.07) and hardly in short grass (1.2 to 1.3).
+
+I looked at every layer as a finished file, 3 x 3 tiles under a sun 16 degrees above the surface, and at every helper picture. I saw no seams.
+
+## What is weak or not checked
+
+- Repeats can be seen where a tile has large single features: patched asphalt and weathered plaster (every 4 m), rock (every 2.4 m), marble veins, light streaks in dirty plaster,
+  darker tufts in long grass (every 1.6 m).
+  Use these layers only in places, blended with the plain ones, or shift the tile by chance from cell to cell.
+- Colours are plausible values, not measured in Budapest. No layer has been compared with photos of the city.
+- Keramit, beaver-tail tiles and Zsolnay tiles are drawn by code from general knowledge of their size and shape.
+- Leaves are drawn from outlines, not scanned.
+- Nothing has been tried on a real graphics card or inside the game.

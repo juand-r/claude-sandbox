@@ -10,7 +10,7 @@ const src = fs.readFileSync(new URL('../pipeline/facade_table.py', import.meta.u
 const FIELDS = Object.fromEntries([...src.slice(src.indexOf('FIELDS = {'), src.indexOf('SIZE = 64')).matchAll(/"(\w+)": \((\d+), "(u8|u16|rgb)"\)/g)].map((m) => [m[1], [+m[2], m[3]]]));
 const read = houseReader(FIELDS);
 const house = (o) => { const b = new Uint8Array(64); for (const [k, v] of Object.entries(o)) { const [at, t] = FIELDS[k]; b[at] = v & 255; if (t === 'u16') b[at + 1] = v >> 8; } return b; };
-const HOUSE = { ground: 10000, eave: 1740, levels: 4, floorH: 3.75 * 32, groundH: 4.5 * 32, bay: 3 * 32, pier: 15, seed: 8, cornice: 90, corniceKind: 1, courses: 1, mod1: 1, mod2: 1, modTop: 1, modGround: 1, modYard: 1, door: 2, balcony: 3, balconyShare: 60 };
+const HOUSE = { ground: 10000, eave: 1740, levels: 4, floorH: 3.75 * 32, groundH: 4.5 * 32, bay: 3 * 32, pier: 15, seed: 8, cornice: 90, corniceKind: 1, courses: 1, mod1: 1, mod2: 1, modTop: 1, modGround: 1, modYard: 1, door: 2, balcony: 3, balconyShare: 60, balconyFloors: 1 };
 // a house of 20 x 12 m around the middle of the region, walked counter-clockwise (east, north; z = -north)
 const wall = (x0, z0, x1, z1, kind = 0, k = 0) => [x0 * 50, z0 * 50, x1 * 50, z1 * 50, 9960, 11740, k, kind, 0];
 const RING = [[-10, 6], [10, 6], [10, -6], [-10, -6]];
@@ -47,6 +47,13 @@ test('each field has the right piece: gate once, balconies above, nothing on a p
   assert.equal(g[1].n, 0); assert.ok(g[0].n === 6 && g[2].n === 6);
   const row = (w, j) => [...m.cells.slice(g[w].first + j * g[w].n, g[w].first + (j + 1) * g[w].n)];
   assert.ok(row(0, 0).includes(2)); assert.ok(row(0, 1).includes(3)); assert.ok(!row(2, 1).includes(3)); assert.ok(!row(0, 3).includes(3));
+});
+
+test('two pieces in turn, balconies only on their floors', () => {
+  const m = wallMesh(walls(), house({ ...HOUSE, levels: 5, floorH: 2.8 * 32, mod1: 1, mod1b: 4, modTop: 5, modTopB: 6, mod2: 7, balconyFloors: 4 }), [[0, 4]], read), g = m.keep.grid[1];
+  const row = (j) => [...m.cells.slice(g.first + j * g.n, g.first + (j + 1) * g.n)];
+  assert.deepEqual(row(1), [1, 4, 1, 4]); assert.deepEqual(row(2), [7, 7, 7, 7]); assert.deepEqual(row(4), [5, 6, 5, 6]);
+  assert.deepEqual(row(3).filter((p) => p === 3).length, 2);
 });
 
 test('near mesh: pieces stand in the middle of their fields, on their storey, outside of the wall', () => {

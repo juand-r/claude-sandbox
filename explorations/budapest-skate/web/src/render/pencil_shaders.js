@@ -1,6 +1,7 @@
 // Shaders of the pencil drawing.  Three programs: `trace` finds edges and tones, `draw` puts paper, strokes and paint on the sheet,
 // `line` draws the edges of the houses near by as single strokes.  An overview is in docs/PENCIL.md
 import { COMMON, GBUFFER_IN, LIGHT } from '../core/glsl.js';
+import { FOG_LAYERS } from './sky.js';
 import { LOW as SEA, UP } from '../game/paint.js';
 
 export const DIRS = 8;                                             // directions of walls and roofs: every 45 degrees
@@ -39,12 +40,9 @@ vec4 paintSky(vec3 dir) { return vec4(vec2(uSkyPaint * 2.1 - 0.1 - 0.5 * saturat
 const float REAL = 1.25;                                           // above this level nothing of the drawing is left
 `;
 
-// Far things are drawn with a lighter hand, and disappear in the paper where the haze would hide them.
-const AIR = `
-float air(vec3 rel) {
-  float dist = length(rel), h0 = max(uCam.y - uFog.z, 0.0), x = uFog.y * rel.y, od = uFog.x * dist * exp(-uFog.y * h0) * (abs(x) > 1e-3 ? (1.0 - exp(-x)) / x : 1.0);
-  return mix(0.24, 1.0, exp(-dist / 620.0)) * exp(-od);
-}
+// Far things are drawn with a lighter hand, and disappear in the paper where haze and fog would hide them.
+const AIR = `${FOG_LAYERS}
+float air(vec3 rel) { float dist = max(length(rel), 0.01); return mix(0.24, 1.0, exp(-dist / 620.0)) * airPass(rel / dist, dist); }
 `;
 
 // ---- first pass: outlines, tone and kind of surface ----
@@ -68,7 +66,8 @@ float iz(ivec2 p) {                                                // one over t
 #else
 #define RAW(v) (1.0 - (v))
 #endif
-bool leaf(ivec2 p) { return int(texelFetch(tG2, p, 0).a * 255.0 + 0.5) == MODEL_FOLIAGE; }
+int modelAt(ivec2 p) { return int(texelFetch(tG2, p, 0).a * 255.0 + 0.5) & 7; }                      // the other bits: see core/glsl.js
+bool leaf(ivec2 p) { return modelAt(p) == MODEL_FOLIAGE; }
 float differ(vec3 a, vec3 b) { vec3 d = abs(a - b); return max(d.r, max(d.g, d.b)) / (0.35 + max(max(a.r, b.r), max(a.g, b.g))); }
 void put(vec2 edges, float tone, int kind, int side) { o = vec4(edges, tone * 0.5 + 0.5, float(kind + 32 * side) / 255.0); }
 
@@ -84,7 +83,7 @@ void main() {
   ivec2 pl = max(px - ivec2(1, 0), ivec2(0)), pr = min(px + ivec2(1, 0), lim), pb = max(px - ivec2(0, 1), ivec2(0)), pt = min(px + ivec2(0, 1), lim);
   float c = iz(px); vec2 uv = (vec2(px) + 0.5) * uRes.zw; vec3 rel = relPos(uv, RAW(c)), n = vec3(0.0, 1.0, 0.0); vec4 g1 = vec4(0.0), level = paintSky(normalize(rel)); int model = 0;
   if (c > 0.0) {
-    model = int(texelFetch(tG2, px, 0).a * 255.0 + 0.5); g1 = texelFetch(tG1, px, 0); n = octDecode(g1.xy); float lift = model == MODEL_FOLIAGE ? 1.0 : step(abs(n.y), 0.93);
+    model = modelAt(px); g1 = texelFetch(tG1, px, 0); n = octDecode(g1.xy); float lift = model == MODEL_FOLIAGE ? 1.0 : step(abs(n.y), 0.93);
     if (model == MODEL_TOON || model == MODEL_UNLIT) { put(vec2(0.0), 0.0, C_KEEP, 0); return; }                             // the hero, marks of the game
     level = paintLevel(rel, model == MODEL_FOLIAGE || lift == 0.0 ? vec2(0.0) : normalize(n.xz + 1e-6), lift);
   }

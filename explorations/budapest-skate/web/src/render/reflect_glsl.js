@@ -21,13 +21,13 @@ vec4 marched(vec3 rel, vec3 n, vec3 r, float noise) {              // colour and
   }
   return vec4(0.0);
 }
-vec3 skyline(vec3 r, float sky) {                                  // sky above, street and houses below
+vec3 skyline(vec3 r, float rough, float sky) {                     // sky above, street and houses below
   vec3 low = (skyIrradiance(vec3(0, 1, 0)) * sky + uSunCol.rgb * max(uSunDir.y, 0.0) * 0.45 * sky) * 0.22; float h = mix(0.75, 0.02, smoothstep(0.1, 0.9, sky));
-  return mix(low, skyMap(r), smoothstep(h - 0.12, h + 0.06, r.y));
+  return mix(low, skyAt(r, rough), smoothstep(h - 0.12 - 0.4 * rough, h + 0.06 + 0.4 * rough, r.y));
 }
 vec3 environment(vec3 rel, float dist, vec3 n, vec3 r, float rough, float sky, int model, float noise) {
-  float near = 1.0 - smoothstep(60.0, 260.0, dist); vec3 c = skyline(r, sky);
-  if (model == MODEL_WATER) c = mix(textureLod(tProbe, r, rough * uReflect.w).rgb, skyMap(r), smoothstep(0.05, 0.3, r.y) * 0.8);
+  float near = 1.0 - smoothstep(60.0, 260.0, dist); vec3 c = skyline(r, rough, sky);
+  if (model == MODEL_WATER) c = mix(textureLod(tProbe, r, rough * uReflect.w).rgb, skyAt(r, rough), smoothstep(0.05, 0.3, r.y) * 0.8);
   else if (near > 0.0) c = mix(c, textureLod(tProbe, r, rough * uReflect.w).rgb, near);
   float use = uReflect.x * uReflect.z * (1.0 - smoothstep(0.22, 0.36, rough)) * (model == MODEL_WATER ? 1.0 : near);
   if (use > 0.0) { vec4 m = marched(rel, n, r, noise); c = mix(c, m.rgb, m.a * use); }

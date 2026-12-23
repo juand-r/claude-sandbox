@@ -42,7 +42,7 @@ export class Probe {
     for (let k = 0; k < 4; k++) gl.clearBufferfv(gl.COLOR, k, [0, 0, 0, 0]);
     gpu.clearDepth();
     const view = { kind: 'probe', vp, origin: g.cam.pos, planes: frustumPlanes(vp), eye: g.cam.pos, reach: REACH };
-    r.setView(view);
+    r.setView(view); g.materials.bind();
     for (const x of g.features) x.draw?.(g, view);
     gpu.depthTest(false, false); gl.bindVertexArray(null);
     r.shadows.bind();
