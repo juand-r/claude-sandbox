@@ -84,6 +84,6 @@ test('blocks to upload become few rectangles', () => {
 test('bad input is refused', () => { const m = fresh(); assert.throws(() => m.splat(NaN, 0, 5)); assert.throws(() => m.splat(0, 0, 0)); });
 
 test('fast enough: thousands of splats, and the whole area known', () => {
-  const m = fresh(), t = performance.now(); for (let i = 0; i < 3000; i++) m.splat(X + i % 60 * 6, Z + Math.floor(i / 60) * 6, 15, 120); m.settle();
-  const ms = performance.now() - t; assert.ok(ms < 1500, `${ms} ms`); assert.ok(WORLD.w / COARSE === MAP.W);
+  const m = fresh(), t = process.cpuUsage(); for (let i = 0; i < 3000; i++) m.splat(X + i % 60 * 6, Z + Math.floor(i / 60) * 6, 15, 120); m.settle();
+  const ms = process.cpuUsage(t).user / 1000; assert.ok(ms < 1500, `${ms} ms`); assert.ok(WORLD.w / COARSE === MAP.W);
 });
