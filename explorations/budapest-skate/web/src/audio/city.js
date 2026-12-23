@@ -76,11 +76,11 @@ export class City {
 
     // Loudness in LUFS.  Beside the great roads in the rush hour -33, in the hills at night some 20 dB less.
     const at = (target) => dB(lufs(target)), hum = -33 + 0.72 * (n.noise - 67) + n.traffic + this.swell - 20 * Math.log10(1 + n.high / 170);
-    bed.hum.set(at(hum), clamp(380 * 2 ** ((n.noise - 50) / 7) * (1 - 0.55 * n.snow), 300, 5000) * lerp(1, 0.45, smooth(20, 250, n.high)));
+    bed.hum.set(at(hum), clamp(1100 * 2 ** ((n.noise - 50) / 9) * (1 - 0.4 * n.snow), 900, 5000) * lerp(1, 0.45, smooth(20, 250, n.high)));
     bed.leaves.set(at(-33) * wind ** 1.4 * 1.6 * n.leaf * (0.15 + n.green) * open * (1 - above), 2500 + 9000 * wind);
     bed.gale.set(at(-32) * (wind ** 1.8 * 1.5 + above * 0.18) * open, 260 + 900 * wind);
     bed.howl.set(at(-41) * smooth(0.5, 1, wind) * open, 3000, 0.8 + 0.45 * wind);
-    bed.rain.set(at(-32) * n.rain * lerp(1, 0.35, roof), lerp(13000, 2600, roof)); bed.drops.set(at(-34) * n.rain * (1 - roof) * (1 - above)); bed.gutter.set(at(-36) * n.rain * this.space.street * (1 - above), 5000);
+    bed.rain.set(at(-32) * n.rain * lerp(1, 0.35, roof), lerp(13000, 2600, roof)); bed.drops.set(at(-34) * n.rain * (1 - roof) * (1 - above)); bed.gutter.set(at(-42) * n.rain * this.space.street * (1 - above), 5000);
 
     // warm nights
     const warm = (1 - n.rain) * (1 - above), night = smooth(0, -7, n.el), season = (a, b, c, d) => smooth(a, b, n.day) * (1 - smooth(c, d, n.day));

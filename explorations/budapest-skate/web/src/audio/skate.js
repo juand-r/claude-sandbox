@@ -42,8 +42,8 @@ const GRIND = {
   steel: { loop: 'scrape_steel', modes: [[402, 45, 0.35], [1108, 80, 0.8], [2170, 110, 1], [3590, 130, 0.9], [5360, 130, 0.65], [7500, 110, 0.4]], plain: 0.3, gain: -4, on: ['clank', 2, -9], off: ['clank', 2, -19], sparks: 1, fade: 0.05 },
   wire: { loop: 'scrape_steel', modes: [[505, 60, 0.5], [1030, 90, 0.8], [1570, 120, 0.9], [2640, 140, 1], [4290, 150, 0.8], [6900, 130, 0.5]], plain: 0.16, gain: -7, on: ['clank', 2, -14, 1.7], off: ['clank', 2, -20, 1.8], sparks: 0.4, fade: 0.16 },
   sheet: { loop: 'scrape_steel', modes: [[270, 14, 0.7], [560, 18, 0.9], [940, 20, 1], [1610, 22, 0.8], [2740, 22, 0.55], [4300, 20, 0.35]], plain: 0.3, gain: -6, on: ['land_metal', 3, -13, 1.2], off: ['land_metal', 3, -24, 1.4], sparks: 0.15, fade: 0.04 },
-  stone: { loop: 'scrape_stone', modes: [[318, 5, 0.6], [540, 7, 1], [835, 8, 0.9], [1190, 9, 0.7], [2060, 9, 0.6], [3150, 9, 0.4]], plain: 0.42, gain: -8, on: ['clack', 2, -9], fade: 0.015 },
-  wood: { loop: 'scrape_stone', modes: [[190, 5, 0.8], [340, 6, 1], [610, 7, 0.9], [1020, 8, 0.6], [1800, 8, 0.35], [2700, 7, 0.2]], plain: 0.25, gain: -7, on: ['land_wood', 3, -12, 1.25], off: ['land_wood', 3, -20, 1.5], fade: 0.03 },
+  stone: { loop: 'scrape_stone', modes: [[318, 5, 0.6], [540, 7, 1], [835, 8, 0.9], [1190, 9, 0.7], [2060, 9, 0.6], [3150, 9, 0.4]], plain: 0.3, gain: -7, on: ['clack', 2, -9], fade: 0.015 },
+  wood: { loop: 'scrape_stone', modes: [[190, 5, 0.8], [340, 6, 1], [610, 7, 0.9], [1020, 8, 0.6], [1800, 8, 0.35], [2700, 7, 0.2]], plain: 0.12, gain: -6, on: ['land_wood', 3, -15, 1.25], off: ['land_wood', 3, -20, 1.5], fade: 0.03 },
 };
 // One leg during a step, as the character moves it (game/pamacs_poses.js): set down at 0, presses from PUSH on, leaves the ground at OFF.
 const PUSH = 0.35, OFF = 0.62;

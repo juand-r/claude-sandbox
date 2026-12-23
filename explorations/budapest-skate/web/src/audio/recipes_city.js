@@ -11,8 +11,8 @@ const correlated = (n, rate, curve, r, share) => { const c = noiseLoop(n, rate, 
 // ---- traffic ----
 // Third-octave levels of road traffic after EN 1793-3 without the A-weighting, as density (dB per Hz), 100 Hz to 5 kHz; extended to both sides.
 const ROAD = [[25, 4], [50, 9], [80, 10], [100, 9], [125, 5], [160, 3], [200, 2], [250, 0], [315, -2], [400, -4], [500, -6], [630, -7], [800, -7], [1000, -8], [1250, -10.6], [1600, -13], [2000, -15], [2500, -18], [3150, -21], [4000, -23], [5000, -25.5], [8000, -33], [12000, -42]];
-// The same from far away: houses and air keep the treble.
-CITY.hum = (r) => loop(16000, correlated(1 << 17, 16000, ROAD.map(([f, a]) => [f, a - 10 * Math.log10(1 + (f / 420) ** 2.4)]), r, 0.35));
+// The same from far away: houses and air keep the treble.  Not too much of it: with less, a classifier no longer hears traffic but far explosions.
+CITY.hum = (r) => loop(16000, correlated(1 << 17, 16000, ROAD.map(([f, a]) => [f, a - 10 * Math.log10(1 + (f / 900) ** 2.4)]), r, 0.35));
 // Tyres on a road, dry: a hump at 800 to 1000 Hz.  Wet roads hiss much more above 2 kHz.
 CITY.tyre = (r) => loop(32000, [noiseLoop(1 << 17, 32000, [[60, -14], [150, -10], [400, -5], [800, 0], [1100, 0], [1600, -5], [2500, -11], [5000, -19], [9000, -26], [15000, -36]], r)]);
 CITY.tyre_wet = (r) => loop(32000, [noiseLoop(1 << 17, 32000, [[200, -24], [600, -14], [1200, -7], [2500, -3], [5000, 0], [8000, -2], [12000, -7], [15500, -14]], r)]);
