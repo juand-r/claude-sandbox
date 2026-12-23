@@ -88,12 +88,13 @@ schedule is the same flat rate.
 - [x] Page drafted and created as a private artifact (early brain)
 - [x] Brain re-encoded as brain.json (base64), since the server does not serve .bin files
       to public visitors; artifact updated with the step-382 brain
-- [x] Page shows the five most likely next characters (in the repository, not yet in the artifact)
-- [ ] Page: step-2,000 brain, then the final brain, results and samples
+- [x] Page shows the five most likely next characters
+- [x] Page: step-2,000 brain with its results and samples (artifact version 1797996191-55ef, 21:23)
+- [ ] Page: the final brain, results of every control
 - [x] Prior art read in full (research workflow) -> docs/prior_art.md, docs/prior_art_sources.json
 - [x] Layered control (`run.py rewire layered`, tested in `test_rewire.py`)
 - [x] Analyses (`analysis.py`: perdoc, compare, activity, ablate, strengths, graph, answers,
       breakdown) and report numbers (`report_numbers.py`)
-- [ ] Read-only correctness review of the code (workflow, running 20:27)
+- [x] Read-only correctness review of the code (workflow 20:27-21:15); findings and fixes in NOTES 20:56, 21:03
 - [ ] Report: methods drafted (`docs/methods.tex`), distance section written; results,
       discussion, summary, figures (`plots.py`), PDF
