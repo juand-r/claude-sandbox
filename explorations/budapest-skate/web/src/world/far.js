@@ -5,6 +5,7 @@
 import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
 import { load } from '../core/container.js';
 import { boxVisible } from '../core/math.js';
+import { WATER } from '../render/water.js';
 import { DATA } from './city.js';
 
 const REGION = 1024, WIDTH = 2048;                                 // texels in a row of the box texture
@@ -87,12 +88,12 @@ void main() {
 #endif
 }`;
 
-const GROUND_LOOK = `
+const GROUND_LOOK = `${WATER}
 uniform highp sampler2D tBase; uniform highp sampler2DArray tSharp;
 // rgb: colour (sRGB), a: 0 = open water, 1/255 = no trees, above: height of the canopy / 24 m
 void ground(inout Surface s, vec4 c, vec2 p) {
   vec3 a = toLinear(c.rgb); float tree = smoothstep(0.02, 0.10, c.a);
-  if (c.a < 0.002) { s.albedo = vec3(0.022, 0.030, 0.024); s.rough = 0.12; s.model = MODEL_WATER; s.normal = vec3(0, 1, 0); return; }
+  if (c.a < 0.002) { water(s, p, length(fwidth(p))); return; }
   // crowns: bumps of about 8 m, and the colour of the season
   vec2 e = vec2(1.2, 0.0); float h = vnoise(p * 0.14), hx = vnoise((p + e.xy) * 0.14), hz = vnoise((p + e.yx) * 0.14), r = vnoise(p * 0.05 + 9.0);
   vec3 leaf = a * (0.7 + 0.6 * h), fall = mix(vec3(0.20, 0.10, 0.025), vec3(0.16, 0.055, 0.02), r), bare = vec3(0.085, 0.072, 0.058) * (0.7 + 0.6 * h);
@@ -141,7 +142,7 @@ export class Far {
     this.box = gpu.texture({ format: gl.RGBA32UI, w: WIDTH, h: rows, filter: gl.NEAREST });
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, WIDTH, rows, gl.RGBA_INTEGER, gl.UNSIGNED_INT, box);
     this.heights = undoSlope(arrays.h, meta.nx); this.height = gpu.texture({ format: gl.R16UI, w: meta.nx, h: meta.ny, filter: gl.NEAREST });
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, meta.nx, meta.ny, gl.RED_INTEGER, gl.UNSIGNED_SHORT, this.heights); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, meta.nx, meta.ny, gl.RED_INTEGER, gl.UNSIGNED_SHORT, this.heights);
     this.base = await this.picture(DATA + 'far/ground.webp', meta.nx, meta.ny);
     const n = LAYERS[g.renderer.tier] ?? 64; this.free = Array.from({ length: n }, (_, i) => i);
     this.sharp = gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: gl.RGBA8, w: 256, h: 256, d: n, levels: 9, filter: gl.LINEAR_MIPMAP_LINEAR });
