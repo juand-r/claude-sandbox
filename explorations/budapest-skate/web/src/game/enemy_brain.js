@@ -72,6 +72,7 @@ export class Brain {
   }
   // The net of streets could not be loaded: whoever has called him hears that he is gone and may call again.
   stranded() { if (this.active && !this.streets) this.vanish(true); }
+  restart() { if (this.active) this.vanish(true); this.debts = []; this.visits = 0; this.since = RULES.apart * 0.75; }                                     // a new game: the city is white again
   dismiss() { if (this.active && !this.streets) this.vanish(true); else if (this.active && this.act.name !== 'leave' && this.act.name !== 'exit') this.go(this.turned ? 'exit' : 'leave'); }
 
   begin() {                                                        // the streets are there: look for the way and come out of the ground

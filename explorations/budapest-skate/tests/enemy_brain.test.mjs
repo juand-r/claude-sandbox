@@ -121,6 +121,10 @@ test('two streets whitened one after the other: a trick in each brings its colou
   const white = (m) => m.filter(([x, z]) => g.paint.at(x, z) < 0.5).length; for (const i of [0, 1]) { assert.ok(white(marks[i]) > 5); g.emit('comboEnd', { size: 0.2, points: 1, count: 1, clean: 1, pos: [i * 400, 100, -60] }); g.run(6); assert.equal(white(marks[i]), 0); } assert.equal(g.brain.debts.length, 0);
 });
 
+test('a new game: he is gone, and nothing of the old city comes back', () => {
+  const g = fight(1); g.run(20); g.brain.restart(); assert.ok(over(g)); assert.equal(g.count('enemy', 'gone'), 1); assert.equal(g.brain.debts.length, 0); assert.equal(g.lines.size, 0); const n = g.paint.painted.length; g.emit('comboEnd', { size: 0.5, points: 1, count: 1, clean: 1, pos: [0, 100, -60] }); g.run(5); assert.equal(g.paint.painted.length, n);
+});
+
 test('the net of streets cannot be loaded: whoever called him hears that he is gone, and may call again', () => {
   const g = new Stage(), S = g.brain.streets; g.brain.streets = null; g.brain.call([0, -50]); g.run(2); g.brain.stranded(); assert.ok(over(g)); assert.equal(g.count('enemy', 'gone'), 1); g.brain.streets = S; g.brain.call([0, -50]); g.run(4); assert.ok(g.brain.active);
 });

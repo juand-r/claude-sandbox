@@ -15,6 +15,7 @@ const STREETS = 'data/enemy/streets.bin';
 const FULL = 22, LEAST = 48;                                       // all bristles are drawn up to this distance, metres; never fewer than this
 const SHADOW_STRANDS = 150;
 const NET_MS = 1;                                                  // time for preparing the net of streets in one frame, until it is ready
+const SUN_EVERY = 8;                                                // frames between two looks at the sun; the light on him follows softly anyway
 const OUT = 3.4;                                                   // the test whether the sun reaches him starts so far outside of him, metres
 
 export class Enemy {
@@ -22,7 +23,7 @@ export class Enemy {
 
   constructor(g) {
     this.g = g; this.brain = new Brain(g); this.skin = new Skin(); this.lime = new Lime(); this.data = new Float32Array(ROWS * WIDTH * 4);
-    this.at = [0, 0, 0]; this.atWas = [0, 0, 0]; this.visible = this.moved = false; this.fresh = true; this.sunny = 1; this.key = [0, 1, 0, 0];
+    this.at = [0, 0, 0]; this.atWas = [0, 0, 0]; this.visible = this.moved = false; this.fresh = true; this.sunny = 1; this.free = true; this.beat = 0; this.key = [0, 1, 0, 0];
   }
 
   // ---- for the other parts ----
@@ -51,6 +52,7 @@ export class Enemy {
     const both = (name, vs, fs, attribs) => ({ full: gpu.program('enemy ' + name, vs, fs, { attribs, samplers: { tNow: 0, tWas: 1, tSkyVis: 2, tSplash: 3 } }), depth: gpu.program(`enemy ${name} depth`, vs, S.DEPTH_FS, { attribs, defines: { DEPTH_ONLY: 1 }, samplers: { tNow: 0, tWas: 1 } }) });
     this.prog = { strands: both('bristles', S.STRAND_VS, S.STRAND_FS, S.STRAND_ATTRIBS), body: both('body', S.BODY_VS, S.BODY_FS, S.BODY_ATTRIBS) };
     this.lime.init(gpu);
+    g.on('save', () => this.brain.restart());
     g.on('comboEnd', (c) => this.brain.combo(c)); g.on('trick', () => this.brain.trick(g.player.pos)); g.on('land', () => this.brain.land(g.player.pos)); for (const n of ['comboLost', 'bail']) g.on(n, () => this.brain.lost());
   }
 
@@ -87,7 +89,8 @@ export class Enemy {
   light(g, dt) {
     const L = g.renderer.light, world = g.solid?.world; if (!L) return;
     const c = [this.at[0], this.at[1] + 4.6, this.at[2]], out = this.sunHit ??= {}, sun = L.direct[1] * Math.max(0.1, L.dir[1]) / Math.PI, sky = Math.max(1e-9, L.zenith[1]);
-    const free = world?.list.length && L.dir[1] > 0.02 ? !world.ray(c.map((v, k) => v + L.dir[k] * OUT), L.dir, 160, out) : true; this.sunny = damp(this.sunny, free ? 1 : 0, 4, dt);
+    if (dt === 1 || this.beat++ % SUN_EVERY === 0) this.free = world?.list.length && L.dir[1] > 0.02 ? !world.ray(c.map((v, k) => v + L.dir[k] * OUT), L.dir, 160, out) : true;
+    this.sunny = damp(this.sunny, this.free ? 1 : 0, 4, dt);
     const share = this.sunny * smooth(0.1, 1.2, sun / sky), r = g.cam.right ?? [1, 0, 0], k = [L.dir[0] * share * 1.15 - r[0] * 0.30, L.dir[1] * share * 0.7 + 0.62, L.dir[2] * share * 1.15 - r[2] * 0.30], l = Math.hypot(...k);   // a little from the left of the picture, as is usual in drawings
     this.key = [k[0] / l, k[1] / l, k[2] / l, share];
   }
