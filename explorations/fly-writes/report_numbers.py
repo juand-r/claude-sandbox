@@ -175,6 +175,15 @@ for w, W in [("fly", "Fly"), ("degree", "Deg"), ("layered", "Lay")]:
     for k, K in enumerate(["Zero", "One", "Two", "Three"]):
         put(f"Lat{K}{W}", f"{la['cost_bits'][k]:.2f}" if la else None)
         put(f"Lat{K}CI{W}", f"{la['lo'][k]:.2f} to {la['hi'][k]:.2f}" if la else None)
+# paired: a shuffle minus the fly (analysis.py latest_compare); share of the summed cost at k = 0
+for w, W in [("degree", "Deg"), ("layered", "Lay")]:
+    lc = ja(f"latest_cmp_fly_{M}_{w}_{M}")
+    for k, K in enumerate(["Zero", "One", "Two"]):
+        put(f"LatCmp{K}{W}", f"${lc['diff_bits'][k]:+.2f}$ (${lc['diff_lo'][k]:+.2f}$ to ${lc['diff_hi'][k]:+.2f}$)" if lc else None)
+    put(f"LatShare{W}", f"{lc['share0_b']:.2f}" if lc else None)
+    put(f"LatShareCmp{W}", f"${lc['share0_diff_lo']:+.2f}$ to ${lc['share0_diff_hi']:+.2f}$" if lc else None)
+    if w == "degree":
+        put("LatShareFly", f"{lc['share0_a']:.2f}" if lc else None)
 
 # how far training moved the strengths
 for name, tag in [(f"fly_{M}", "FlyM"), (f"degree_{M}", "DegM"), (f"layered_{M}", "LayM"), (f"fly_{FS}", "FlyF")]:

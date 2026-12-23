@@ -41,6 +41,9 @@ cp results.jsonl results/grid.jsonl
 # the cost of replacing one character in the two shuffles, as for the fly in part "before"
 $PY analysis.py latest runs/degree runs/degree/ckpt_2000.pt
 $PY analysis.py latest runs/layered runs/layered/ckpt_2000.pt
+# paired comparisons with the fly (reading rule in NOTES.md, written before the degree profile existed)
+$PY analysis.py latest_compare $A/latest_fly_2000.json $A/latest_degree_2000.json
+$PY analysis.py latest_compare $A/latest_fly_2000.json $A/latest_layered_2000.json
 ;;
 *)
 echo "usage: ./by_hand.sh before|after" >&2

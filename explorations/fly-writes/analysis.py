@@ -8,6 +8,7 @@
   ablate RUN CKPT [N]  silence one brain region at a time; held-out bits per character (N documents per kind)
   readout RUN CKPT     how many descending neurons have a rate above zero at each scored readout moment, intact and with projection neurons silenced
   latest RUN CKPT      cost of replacing one character, at the readout right after it and the next ones (how soon it reaches the outputs)
+  latest_compare A B   paired difference of two latest_* files (B minus A), resampling stories
   graph WIRING [SEED]  reciprocity and distance from the inputs, for the real or a rewired graph
   signs WIRING [SEED]  each neuron's inhibitory share of input, real against rewired
   group_hops WIRING [SEED]  synapses from the nearest input neuron, for each silencing group
@@ -304,9 +305,33 @@ def latest(run, ckpt, n_docs=16, n_chars=300, n_after=8, seed=0):
     res = {"run": run, "step": d.get("step"), "K": net.K, "stories": len(C), "positions_per_story": C.shape[1],
            "chars_per_story": n_chars, "intact_bits_at_those_moments": float(np.mean(base)),
            "k": list(range(n_after + 1)), "cost_bits": per_story.mean(0).tolist(),
-           "lo": np.quantile(boot, 0.025, 0).tolist(), "hi": np.quantile(boot, 0.975, 0).tolist()}
+           "lo": np.quantile(boot, 0.025, 0).tolist(), "hi": np.quantile(boot, 0.975, 0).tolist(),
+           "per_story_cost_bits": per_story.tolist()}               # same stories and replacements in every run: paired
     json.dump(res, open(f"{OUT}/latest_{name_of(run, d)}.json", "w"), indent=1)
     print({k: np.round(v, 3).tolist() if isinstance(v, list) else v for k, v in res.items()})
+
+
+def latest_compare(pa, pb, n_boot=10000, seed=0):
+    """Paired comparison of two latest_* files (network B minus network A), resampling stories: the difference
+    in cost at each k, and in the share of the summed cost (k = 0 to the last) that falls at k = 0."""
+    A, B = (json.load(open(p)) for p in (pa, pb))
+    for key in ("stories", "positions_per_story", "chars_per_story", "k"):
+        assert A[key] == B[key], f"different {key}"
+    a, b = (np.array(x["per_story_cost_bits"]) for x in (A, B))        # [stories, k]
+    idx = np.random.default_rng(int(seed)).integers(0, len(a), (int(n_boot), len(a)))
+
+    def share0(m):                                                    # m: [..., stories, k]
+        tot = m.mean(-2)
+        return tot[..., 0] / tot.sum(-1)
+    diff, bdiff = b.mean(0) - a.mean(0), b[idx].mean(1) - a[idx].mean(1)
+    res = {"a": pa, "b": pb, "k": A["k"], "diff_bits": diff.tolist(),
+           "diff_lo": np.quantile(bdiff, 0.025, 0).tolist(), "diff_hi": np.quantile(bdiff, 0.975, 0).tolist(),
+           "share0_a": float(share0(a)), "share0_b": float(share0(b)),
+           "share0_diff_lo": float(np.quantile(share0(b[idx]) - share0(a[idx]), 0.025)),
+           "share0_diff_hi": float(np.quantile(share0(b[idx]) - share0(a[idx]), 0.975))}
+    tag = "_".join(os.path.basename(p)[7:-5] for p in (pa, pb))
+    json.dump(res, open(f"{OUT}/latest_cmp_{tag}.json", "w"), indent=1)
+    print({k: np.round(v, 3).tolist() if isinstance(v, (list, float)) else v for k, v in res.items()})
 
 
 def graph(wiring="fly", seed=0, min_syn=5, max_hops=6):
@@ -554,4 +579,5 @@ if __name__ == "__main__":
     cmd = sys.argv[1]
     {"perdoc": perdoc, "activity": activity, "strengths": strengths, "compare": compare, "ablate": ablate, "graph": graph,
      "answers": answers, "breakdown": breakdown, "signs": signs, "readout": readout,
-     "group_hops": group_hops, "share": share, "latest": latest}[cmd](*sys.argv[2:])
+     "group_hops": group_hops, "share": share, "latest": latest,
+     "latest_compare": latest_compare}[cmd](*sys.argv[2:])

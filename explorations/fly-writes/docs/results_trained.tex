@@ -172,9 +172,8 @@ recorded how much worse each following prediction became (Figure~\ref{fig:latest
 after the replaced character, the fly network's prediction of the next character costs
 \LatZeroFly{} bits more (interval \LatZeroCIFly); one character later the cost is \LatOneFly{},
 two later \LatTwoFly{}, and after that close to nothing. So the \DnFlyTwo{} descending neurons
-within reach carry enough of the latest character for the network to use it at once. (The
-readout divides by the spread of all descending neurons' rates, so a change in a few of them
-also moves every value it reads.) The same measurement shows how short the network's memory
+within reach carry enough of the latest character for the network to use it at once. The
+same measurement shows how short the network's memory
 is: a character stops mattering about three characters after it was read.
 
 \begin{figure}[t]

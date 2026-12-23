@@ -512,3 +512,20 @@ at least one character late stays true, but the timing account cannot be "the fl
 latest character in time". The degree shuffle's profile (after 00:46) decides whether access to
 the latest character differs at all. by_hand.sh: fly in "before", degree and layered in "after".
 Figure plots.py latest; macros Lat{Zero,One,Two,Three}{,CI}{Fly,Deg,Lay}.
+
+23:42 Reading rule for the latest-character profiles, written before the degree shuffle's
+profile exists (its run is at step 1,250). L_k = cost at the readout k characters after the
+replaced one. Comparison by analysis.py latest_compare (paired: same stories, same positions,
+same replacements; intervals resample stories).
+ 1. Primary: L_0(degree) - L_0(fly). The timing account says the degree shuffle beats the fly
+    because many more outputs carry the latest character at readout (1,198 against 112), so it
+    predicts a positive difference whose interval excludes zero.
+ 2. Shape: the share of the summed cost (k = 0..8) at k = 0. A better model overall can raise
+    every L_k; the timing account predicts specifically a larger share at k = 0 in the degree
+    shuffle. A larger L_0 with an equal share reads as "better overall", not as timing.
+ 3. Layered (same distances as the fly): the account predicts L_0 and the share near the fly's.
+Readings. Both 1 and 2 positive, and the layered near the fly: the measured profiles support the
+account's mechanism. L_0 difference with an interval containing zero: the networks use the latest
+character equally, and access to it does not separate them, whatever the bits-per-character gap.
+A negative difference contradicts the account.
+Fly rerun at 23:41 (log time) to store per-story values (needed for the pairing).
