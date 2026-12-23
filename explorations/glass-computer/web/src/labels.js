@@ -18,7 +18,7 @@ const GATE_SYMBOL = [2.0, 2.9], GATE_LEAVES = [8, 13];
 const PIN_NAMES = [4.2, 5.5], WIRE_NAMES = [3.4, 4.4], SWITCH_NAMES = [8, 11];
 const RAM_BYTES = 6144;
 const PARTS = [6.5, 9];                   // zoom at which the parts of a memory cell get their names
-const UNIT_NAMES = [0.6, 0.85], UNIT_VALUES = [1.15, 1.5];      // measured in the zoom at which the processor fills the window
+const UNIT_NAMES = [0.6, 0.85], UNIT_VALUES = [1, 1.25];      // measured in the zoom at which the processor fills the window
 const RULER = 122, NARROW = 860;          // pixels kept free at the right edge for the zoom ruler, on windows wider than NARROW
 const TOP = 52;                           // pixels kept free at the top edge
 const SMALLEST = 13;                      // pixels; no text on the chip is smaller
@@ -266,8 +266,9 @@ export class Labels {
     }
   }
 
-  /** Size of a source line over its bits, in a box of the window, and how visible it is. */
-  lineSize(g, h, w) { return Math.min(14.5, h * 0.95, (w - 10) / (g.text.length * 0.6)); }
+  /** Size of a source line over its bits, in a box of the window, and how visible it is. The
+   *  letters are lower than their line, so a line may be a little higher than its box. */
+  lineSize(g, h, w) { return Math.min(14.5, h * 1.1, (w - 10) / (g.text.length * 0.6)); }
   lineAlpha(g, w) { return g.text ? fade(this.lineSize(g, 8 * this.z * (g.end - g.start), w), 10, 12) : 0; }
 
   sourceLines() {
@@ -485,17 +486,19 @@ export class Labels {
     });
   }
 
-  /** Name and value over the column of each register. */
+  /** Name and value over the column of each register. In narrow columns the names stand at two
+   *  heights by turns, so that each has the room of two columns. */
   registers() {
     const { z, places, machine, chip } = this, wide = chip.cells.w[places.registers[1][0]] * z, name = plate(clamp(0.6 * wide, SMALLEST, 14.5), 600), font = code(SMALLEST), widest = Math.max(...REGISTER.slice(1, 16).map((r) => this.measure(r, name)));
-    const alpha = fade(wide / (widest + 2), 1, 1.15) * (1 - fade(z, 9, 14)), values = wide > 50;       // as soon as the names fit
+    const alpha = fade(2 * wide / (widest + 4), 1, 1.15) * (1 - fade(z, 9, 14)), values = wide > 50, stagger = 20 * (1 - fade(wide / (widest + 4), 1, 1.3));
     if (!alpha) return;
+    this.registerPlaces ??= places.registers.flatMap((_, n) => [n]).sort((a, b) => places.register(a)[0] - places.register(b)[0]);
     places.registers.forEach((cells, n) => {
       const b = this.box(places.register(n));
       if (!b || b.w > 2 * this.chip.cells.w[cells[0]] * z) return;       // not drawn as one column
       const value = number(machine.engine.regs[n]), rows = [[REGISTER[n], name]];
       if (values && this.measure(value, font) + 6 < b.w) rows.push([value, font, AMBER]);
-      const y = Math.max(b.t, TOP) + 22;
+      const y = Math.max(b.t, TOP) + 22 + stagger * (this.registerPlaces.indexOf(n) & 1);
       if (y < b.b) this.add(`register ${n}`, b.x, y, rows, { alpha, rank: 27, strip: 0.6 });
     });
   }

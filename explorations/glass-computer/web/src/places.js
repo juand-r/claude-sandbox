@@ -8,7 +8,7 @@ export const RAM_BASE = 0x20000, SCREEN_W = 128, SCREEN_H = 144, SCREEN_BYTES = 
 
 const STRAY_X = 0.03, STRAY_Y = 0.01;    // share of a unit's gates on each side that may stand apart from the others
 const JOIN = 48;                         // lambda; gaps between gates of the same unit up to this width are filled
-const NEAR = 240;                        // lambda; three rows of gates
+export const NEAR = 240;                        // lambda; three rows of gates
 
 const union = (rects) => {
   if (!rects.length) throw new Error("No rectangles to join");

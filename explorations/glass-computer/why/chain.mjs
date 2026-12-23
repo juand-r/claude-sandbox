@@ -13,6 +13,7 @@
 import { RAM_BASE, RAM_BYTES } from "../emu/machine.mjs";
 import { reasons } from "./gates.mjs";
 import { graphOf } from "./graph.mjs";
+import { targetOf } from "./moment.mjs";
 import { holdsValues, programOf } from "./program.mjs";
 import { Wires } from "./wires.mjs";
 
@@ -28,7 +29,10 @@ export const COUNTED = {
   cycles: "The clock cycles from the one in which the key went down to the one that stored what the question is about.",
 };
 
-const LINE_BYTES = 32, PIXELS_PER_BYTE = 4, WORD = 4;
+const WORD = 4;
+
+/** The places of the ones in a word. */
+const bitsOf = word => Array.from({ length: 32 }, (_, bit) => bit).filter(bit => word >>> bit & 1);
 
 /** Returns { instructions, gates, transistors, cycles, links }, or null if nothing has ever
  *  changed what the story is about. links has one entry for every clock cycle on the way, in
@@ -44,7 +48,11 @@ const LINE_BYTES = 32, PIXELS_PER_BYTE = 4, WORD = 4;
  *    nets, gates, transistors      the numbers of those on the way, in the order in which the
  *              press reached them
  *  If a story ends with the clock or with the program itself and not with a key, its way
- *  begins with the instruction that read the time or that number. */
+ *  begins with the instruction that read the time or that number.
+ *
+ *  A story can go through a number that did not matter in the end: in 0 & 0 each side alone
+ *  is a good reason for the 0, and the gates may have taken the other one. Then the press did
+ *  not go this way, there is nothing to count, and chain() stops with an error. */
 export function chain(history, story, { circuit, module }) {
   if (story.steps[0].pc === null) return null;
   const stations = stationsOf(new Way(history, story), story), wires = new Wires(circuit, module);
@@ -56,7 +64,7 @@ export function chain(history, story, { circuit, module }) {
   // Forwards: which of them came from the press, and through which wires?
   for (const station of stations) station.follow(circuit);
   const links = stations.filter(({ left }) => left.size > 0), last = stations.at(-1);
-  if (last.left.size === 0) throw new Error(`the press did not reach the bits that cycle ${last.cycle} stored`);
+  if (last.left.size === 0) throw new Error(`the way of the story does not lead through the gates to the bits that cycle ${last.cycle} stored`);
   const all = name => new Set(links.flatMap(link => [...link[name]])).size;
   return {
     instructions: links.filter(({ at }) => at !== null).length, gates: all("gates"), transistors: all("transistors"), cycles: last.cycle + 1 - links[0].cycle,
@@ -71,7 +79,7 @@ class Station {
   /** at: see chain(). isFork: what it leaves is the place where the program goes on. */
   constructor(cycle, at, isFork = false) {
     Object.assign(this, { cycle, at, isFork });
-    this.takes = [];                             // { from, isIt(end) }: which bits came from which station, the latest first. from is null for the pad
+    this.takes = [];                             // { from, isIt(end) }: which bits came from which station, the latest first. from is null for what begins the way
     this.targets = new Map();                    // the bits that later ones took over, by name
   }
 
@@ -90,8 +98,8 @@ class Station {
     this.took = [];
     for (const { places, ...end } of this.goodEnds()) {
       const take = this.takes.find(({ from, isIt }) => isIt(end) && (from === null || (from.isFork ? from.left.size > 0 : from.left.has(nameOf(end)))));
-      if (!take && this.takes.length > 0) continue;              // with no takes at all it is the beginning of a story without a key
-      this.took.push({ ...end, from: take?.from?.cycle ?? null });
+      if (!take) continue;
+      this.took.push({ ...end, from: take.from?.cycle ?? null });
       for (const i of places) isReached[i] = 1;
     }
     this.nets = new Set();
@@ -113,7 +121,7 @@ class Station {
 }
 
 /** All cycles that may be on the way of a story, in the order of time. */
-function stationsOf(way, { steps: [{ place }], subject }) {
+function stationsOf(way, { subject }) {
   const { graph, press, last } = way, stations = new Map();
   for (const id of [...way.takes.keys()].sort((a, b) => a - b)) stations.set(id, new Station(graph.cycle(id), graph.at(id), way.isFork(id)));
   for (const [id, takes] of way.takes) {
@@ -127,13 +135,12 @@ function stationsOf(way, { steps: [{ place }], subject }) {
     // Where the program goes on matters as a whole, whatever the later ones make of it.
     if (way.isFork(id)) for (const bit of way.forkedBits(id)) stations.get(id).want({ kind: "flipflop", name: "pc", bit });
   }
-  if (place.pixel) {
-    const { x, y } = subject, address = RAM_BASE + LINE_BYTES * y + Math.floor(x / PIXELS_PER_BYTE), low = 2 * (x % PIXELS_PER_BYTE);
-    for (const bit of [low, low + 1]) stations.get(last).want({ kind: "ram", address, bit });
-  } else {
-    for (let bit = 0; bit < 8 * way.program.code[graph.at(last)].size; bit++) stations.get(last).want({ kind: "ram", address: graph.address(last) + (bit >>> 3), bit: bit & 7 });
+  const { address, mask } = targetOf(way.program, subject);
+  for (const bit of bitsOf(mask)) stations.get(last).want({ kind: "ram", address: address + (bit >>> 3), bit: bit & 7 });
+  if (!press) {
+    stations.get(way.first).takes.push({ from: null, isIt: () => true });
+    return [...stations.values()];
   }
-  if (!press) return [...stations.values()];
   const pad = new Station(press.down, null), k1 = new Station(press.down + 1, null), isKey = name => end => end.name === name && end.bit === press.key;
   pad.takes.push({ from: null, isIt: end => end.name === `key[${press.key}]` });
   k1.takes.push({ from: pad, isIt: isKey("k1") });
@@ -177,7 +184,7 @@ class Way {
   goOn(at, stop) {
     const { graph, program } = this, isSame = graph.instanceOf(stop) === graph.instanceOf(at);
     if (stop === at) return at;
-    if ((!isSame || this.readsOutside(stop)) && this.findNumbers(at, stop)) return stop;
+    if ((!isSame || this.readsOutside(stop)) && (this.findNumbers(at, stop) || this.findChoices(at, stop))) return stop;
     if (isSame) return at;                       // the question is why this statement ran at all. The next stop has the answer
     for (let call = graph.callOf(at); call !== null && call >= stop; call = graph.callOf(at)) at = this.cameFrom(at, call);
     if (graph.instanceOf(at) === graph.instanceOf(stop)) return at;
@@ -215,6 +222,25 @@ class Way {
     return true;
   }
 
+  /** In x = KEYS & 1 or y the number can be a 1 that stood in the register before the key was
+   *  looked at. Then a branch chose it, and those who took it over took the choice. Finds the
+   *  branches behind instruction `at` that chose the number it had left because of something
+   *  from `stop`. Returns false if there are none. */
+  findChoices(at, stop) {
+    const { graph } = this, branches = graph.branchesOf(graph.instanceOf(at)).filter(({ id }) => id > at);
+    const readers = [...this.takes].flatMap(([id, takes]) => takes.filter(({ from, register }) => from === at && register !== undefined).map(({ register }) => ({ id, register })));
+    let isFound = false;
+    for (const { id, register } of readers) {
+      for (const { id: branch, joined } of branches) {
+        const haveMet = branch < id && (joined <= id || joined === Infinity);              // Infinity: at the end of the statement
+        if (!haveMet || !this.isChosen(branch, at, register) || !this.findNumbers(branch, stop)) continue;
+        this.takes.get(id).push({ from: branch, register });
+        isFound = true;
+      }
+    }
+    return isFound;
+  }
+
   /** Between two things that the story names lie only instructions of the same statement, and
    *  those that merely hand on. */
   isInside(from, id) {
@@ -241,10 +267,16 @@ class Way {
     } else if (!handsOn[graph.at(id)]) {
       for (const { id: branch, joined } of graph.branchesOf(graph.instanceOf(id)).filter(b => b.id < id)) {
         if (id < joined) list.push({ from: branch });
-        else list.push(...registers.filter(({ from }) => from < joined).map(({ register }) => ({ from: branch, register })));
+        else list.push(...registers.filter(({ from, register }) => from < joined && this.isChosen(branch, from, register)).map(({ register }) => ({ from: branch, register })));
       }
     }
     return list.filter(({ from }) => from >= 0);
+  }
+
+  /** Would a register hold another number than the one from instruction `from` if a branch had gone the other way? */
+  isChosen(branch, from, register) {
+    const other = this.graph.flipped(branch);
+    return other === null || (other.regs[register] ^ this.graph.written(from)) !== 0;
   }
 
   /** The last branch in a routine for * or / that could have led past an instruction, or null. */
@@ -280,6 +312,6 @@ class Way {
   forkedBits(id) {
     const { graph, program } = this, at = graph.at(id), { name, imm } = program.code[at], next = WORD * (at + 1);
     const other = name === "jalr" ? WORD * graph.at(graph.next(id)) : name === "wfi" ? WORD * at : WORD * at + imm;
-    return Array.from({ length: 32 }, (_, bit) => bit).filter(bit => (next ^ other) >>> bit & 1);
+    return bitsOf(next ^ other);
   }
 }

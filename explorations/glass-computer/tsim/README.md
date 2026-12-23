@@ -81,8 +81,8 @@ emptied through it. The new value arrives after resistance times capacitance:
 - Times are whole picoseconds, at least 1.
 
 An example: an inverter that drives five others. Its n transistor is 8 lambda wide and 2
-long, so it has 8840 x 2 / 8 = 2210 ohm. The wire and the five inputs have @@LOAD fF
-together. The output falls after 2210 x @@LOAD fF = @@FALL ps.
+long, so it has 8840 x 2 / 8 = 2210 ohm. The wire and the five inputs have 59.5 fF
+together. The output falls after 2210 ohm x 59.5 fF = 131 ps.
 
 The clock rises at time 0 of a cycle. The key and reset pads change 2 ns later, so that
 the flip-flops behind them still see the old value.
@@ -146,22 +146,30 @@ process of the book by Rabaey and others.
 
 | what | engine T divided by SPICE |
 |---|---|
-| resistance of single transistors, all sizes on the chip | 0.96 to 1.16 |
+| resistance of single transistors, all sizes on the chip | 0.98 to 1.16 |
 | delay of the logic cells, 114 changes of 16 cells | 0.84 on average, from 0.40 to 1.37 |
-| reading a memory column | 1.4 |
-| a column line rising again after a read | 1.4 |
-| writing a memory cell | 1.1 to 2.3 |
+| a RAM cell pulls its column line low | 1.41 |
+| the line rises again after a read | 1.39 |
+| a RAM cell is overwritten | 1.08 for the side that falls, 1.98 for the side that rises |
 | ring of 31 inverters | 0.62 |
 
 MOSIS measured 62 ps for each stage of such a ring on silicon. Engine T says 47 ps, SPICE
 76 ps, both with our estimate for the wires.
 
-So engine T is too fast for chains of quick gates and too slow for long memory lines. The
-first follows from the model: a gate switches here at the moment its input has made half
-of its way, while in reality its input is still moving and the gate is only half open. Our
-explanation for the second is that the resistance is an average over the first half of the
-way, while the time for a long line is counted as one full resistance times capacitance.
-We did not test this explanation.
+So engine T is too fast for chains of quick gates and too slow for the long lines of the
+memory. The reasons:
+
+- Quick gates. In engine T a gate switches at the moment its input arrives. In reality
+  the input is still on its way then, and the gate opens only by and by. The strongest
+  inverter, which has the least work to do itself, is off by the most (0.40).
+- Two transistors in series. Engine T adds their resistances. In SPICE the pair that pulls
+  a memory line low has less than the sum, which makes a factor of 1.27.
+- Sources and drains. Their capacitance shrinks when the voltage rises. Engine T takes a
+  constant value. If SPICE is made to do the same, the ratio for reading falls from 1.41 to
+  1.16, and that for the rising line from 1.39 to 1.25.
+
+The last two come from experiments that `spice.py` repeats every time. The first is our
+reading of the numbers.
 
 For the page this means: the order of events and the shape of the waves are right, and
 the times are right within a factor of about two. For the chip it means that the clock is
@@ -248,7 +256,14 @@ for time, net, value, cause in t.events():
 
 It prints
 
-@@EXAMPLE
+    39 ps, y = 0
+    0 b 1 4294967295
+    22 u.Y.n1 0 0
+    39 y 0 0
+
+The last number is the cause: the first event has none, the other two were caused by
+event 0. The net between the two n transistors, `u.Y.n1`, falls a little earlier than the
+output.
 
 ## Transistor netlists
 

@@ -22,7 +22,8 @@
 //         they need, are quiet.
 // role    A bit that is written has a "value", which came over the data lines, and a "place":
 //         that it went into this cell and no other, and that anything was written at all.
-//         For one pixel about 20 nets carry the value, and more than 900 decide the place.
+//         For a bit of a pixel about 970 nets decide the place, and about 70 the value. Most
+//         of these 70 do both (tests/why/measure.mjs).
 // fixed   It rests only on the program counter, reset, halted and the clock. So it is the
 //         same every time when this instruction runs. The others depend on data.
 

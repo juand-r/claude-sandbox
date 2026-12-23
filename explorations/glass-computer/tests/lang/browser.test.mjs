@@ -1,5 +1,6 @@
 // The page runs the compiler, too. This loads it into Chromium as it is, without any
-// build step, and compares its images and error messages with those from node.
+// build step, and compares its images and error messages with those from node. Then the
+// same after the page's bundler has joined its modules into one script.
 // Needs playwright with Chromium.
 
 import assert from "node:assert/strict";
@@ -9,10 +10,17 @@ import { createRequire } from "node:module";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { compile } from "../../lang/pane.mjs";
+import { bundle } from "../../web/build.mjs";
 import { randomProgram } from "./programs.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
-const LANG = new URL("../../lang/", import.meta.url);
+const LANG = new URL("../../lang/", import.meta.url), EXAMPLES = new URL("examples/", LANG);
+
+const sources = [
+  ...readdirSync(EXAMPLES).map(file => readFileSync(new URL(file, EXAMPLES), "utf8")),
+  ...Array.from({ length: 60 }, (_, seed) => randomProgram(30_000 + seed).source),
+  "fun main():\n    x = y\n", "fun main():\n    x = = 1\n", "",
+];
 
 /** What compile gives, as a text: the image or the message. */
 const outcome = (compileIt, source) => {
@@ -36,12 +44,6 @@ test("the compiler gives the same images and messages in the browser", async t =
   try {
     const page = await browser.newPage();
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
-    const examples = new URL("examples/", LANG);
-    const sources = [
-      ...readdirSync(examples).map(file => readFileSync(new URL(file, examples), "utf8")),
-      ...Array.from({ length: 60 }, (_, seed) => randomProgram(30_000 + seed).source),
-      "fun main():\n    x = y\n", "fun main():\n    x = = 1\n", "",
-    ];
     const { results, milliseconds } = await page.evaluate(async ([list, code]) => {
       const { compile: compileIt } = await import("/lang/pane.mjs");
       const run = new Function(`return ${code}`)();
@@ -54,4 +56,10 @@ test("the compiler gives the same images and messages in the browser", async t =
     await browser.close();
     server.close();
   }
+});
+
+test("the compiler gives the same after the page's bundler has joined its modules", () => {
+  const script = bundle(fileURLToPath(new URL("pane.mjs", LANG)));
+  const bundled = new Function(`${script}\nreturn compile;`)();
+  for (const source of sources) assert.equal(outcome(bundled, source), outcome(compile, source), source);
 });

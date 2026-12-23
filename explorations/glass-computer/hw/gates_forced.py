@@ -17,6 +17,8 @@ gates_forced.json: `force`: for every net [word, bit, inverted], or null when it
 be held. `inverted` is for the second output QN of flip-flops and latches: holding it
 at 1 is the same as holding Q at 0, because the two hold each other. Cannot be held:
 the clock and its copies, and nets that move only while the clock is high.
+`counting`: the nets for which the short cut through the time asleep is not allowed,
+because that short cut computes what these gates do.
 """
 import json
 import os
@@ -26,6 +28,7 @@ from gates import BUILD, HERE, Phase, Writer, compile_c, source, split_name, tab
 from netlist import load
 
 STORING = ("DFF", "LAT")
+COUNTING_UNITS = ("timer", "tone", "keys")      # the short cut through the time asleep stands for their gates
 
 
 class ForcedPhase(Phase):
@@ -74,6 +77,12 @@ def force_table(d):
     return names, table
 
 
+def counting_nets(d):
+    """The outputs of all gates that the short cut through the time asleep stands for."""
+    return sorted({n for _, type_, nets, unit, _ in d["cells"] if unit in COUNTING_UNITS
+                   for p, n in zip(CELLS[type_].pins, nets) if p in CELLS[type_].outputs})
+
+
 def forced_writer(names):
     word = {name: k for k, name in enumerate(names)}
 
@@ -108,7 +117,7 @@ def main():
     with open(c_file, "w") as f:
         f.write(forced_source(d))
     with open(os.path.join(BUILD, "gates_forced.json"), "w") as f:
-        json.dump({**tables(d), "forceWords": len(names), "force": table}, f)
+        json.dump({**tables(d), "forceWords": len(names), "force": table, "counting": counting_nets(d)}, f)
     compile_c(c_file, BUILD, "gates_forced")
     outputs = sum(1 for t in table if t)
     print(f"{outputs} nets can be held, {len(d['nets']) - 2 - outputs} cannot")

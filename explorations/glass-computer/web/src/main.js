@@ -223,7 +223,7 @@ function frame(dt) {
   if (pointer) hover(...pointer);
   document.body.classList.toggle("inside", z > camera.fit * 1.25);
   document.body.classList.toggle("close", z > 1.3 * camera.viewOf(places.screen, 0).z);      // too close to play
-  ui.showWhere(inspector.path().map(([name, place]) => [name, () => go(place)]));
+  ui.showWhere(inspector.path(dive.at ?? camera).map(([name, place]) => [name, () => go(place)]));
   ui.update({ z, minZ: camera.minZ, maxZ: camera.maxZ, scale: machine.scale, rate: machine.rate, auto: ownRate === null, paused: machine.paused, stopped: machine.engine.state.halted !== 0 });
   speaker.follow(machine.engine.state.tone, machine.paused ? 0 : machine.rate);
 }

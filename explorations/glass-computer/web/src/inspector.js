@@ -123,9 +123,11 @@ export class Inspector {
   }
 
   /** The place in the middle of the window, from large to small: [[name, place], ...]. */
-  path() {
-    const { camera, places, chip } = this, { z, x, y } = camera, out = [["Chip", { whole: true }]];
+  path({ x, y } = this.camera) {
+    const { camera, places, chip } = this, { z } = camera, out = [["Chip", { whole: true }]];
     if (z < camera.fit * 1.25) return out;
+    // While an area is wholly in view, the name of the part in the middle would only confuse.
+    const inView = (area) => { const [x0, y0, x1, y1] = places.resolve({ area }); return (x1 - x0) * z < camera.freeWidth && (y1 - y0) * z < camera.freeHeight; };
     const { ram } = places, a = ram.y + ram.h;
     if (x >= ram.x && x < ram.x + ram.nx * ram.dx && y <= a && y > a - ram.ny * ram.h) {
       const row = Math.floor((a - y) / ram.h), column = Math.floor((x - ram.x) / ram.dx), address = RAM_BASE + row * 32 + (column >> 3);
@@ -151,11 +153,10 @@ export class Inspector {
     const c = z > 0.6 ? this.cellAt(x, y) : -1, unit = places.unitAt(x, y);
     if (!unit) return out;
     const memory = { romsel: ["Program", { area: "programMemory" }], tabsel: ["Tables", { area: "tables" }] }[unit.id];
-    if (memory) out.push(memory, ["Choice of the block", { unit: unit.id }]);
-    else {
-      if (!["timer", "tone", "keys"].includes(unit.id)) out.push(["Processor", { area: "processor" }]);
-      out.push([unit.title, { unit: unit.id }]);
-    }
+    const around = memory ?? (["timer", "tone", "keys"].includes(unit.id) ? null : ["Processor", { area: "processor" }]);
+    if (around) out.push(around);
+    if (around && inView(around[1].area)) return out;
+    out.push([memory ? "Choice of the block" : unit.title, { unit: unit.id }]);
     if (c < 0) return out;
     const { cells } = chip;
     if (cells.bit[c] >= 0) out.push([`bit ${cells.bit[c]}`, { unit: unit.id, bit: cells.bit[c] }]);
@@ -279,8 +280,9 @@ export class Inspector {
       const one = (rom[index] >>> bit) & 1, field = (FIELDS[decode(rom[index]).kind] ?? []).find(([lo, hi]) => bit >= lo && bit < hi);
       return this.thing(`rom ${index} ${bit}`, `Bit ${bit} of instruction ${index}: ${one ? "a one" : "a zero"}`, `${one ? "A one is a transistor. When its row is picked, it pulls the column low." : "A zero is a gap. Nothing pulls the column low."}${field ? ` This bit belongs to ${field[2]}.` : ""}`, { shapes: () => (part?.role === "r" ? part.shapes() : []), outline: [places.romBit(index, bit)], value: () => asm[index], place: { instruction: index } });
     }
-    const line = debug.line[index];
-    return this.thing(`instruction ${index}`, asm[index], explainInstruction(rom[index], index) + (line ? ` Made from line ${line}: ${debug.source.split("\n")[line - 1].trim().replace(/\s*#.*/, "").replace(/^/, "\u201c")}\u201d.` : ""), { outline: [places.instruction(index)], value: () => `instruction ${index}, in ${f.name}`, place: { instruction: index }, actions: [["Go closer", { instruction: index }]] });
+    // The source line, and what its author wrote beside it.
+    const line = debug.line[index], text = line && debug.source.split("\n")[line - 1].replace(/\s*#.*/, "").trim(), note = debug.stmts.find((s) => s.id === debug.stmt[index])?.doc;
+    return this.thing(`instruction ${index}`, asm[index], [explainInstruction(rom[index], index), line && `Made from line ${line}: \u201c${text}\u201d.`, sentence(note)].filter(Boolean).join(" "), { outline: [places.instruction(index)], value: () => `instruction ${index}, in ${f.name}`, place: { instruction: index }, actions: [["Go closer", { instruction: index }]] });
   }
 
   // -- shapes of a net --------------------------------------------------------------------

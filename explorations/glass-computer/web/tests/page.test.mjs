@@ -3,14 +3,19 @@
 //   node --test web/tests/page.test.mjs            with the stand-in data
 //   DATA=build node --test web/tests/page.test.mjs with the real layout
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
+import { compile } from "../../lang/pane.mjs";
 import { page as build } from "../build.mjs";
 import { open } from "./browser.mjs";
+import { cost, most } from "./cost.mjs";
 
-const which = process.env.DATA ?? "standin";
+// Bounds for one frame, at any place and zoom. Layers: how often a pixel is painted, on the
+// average over the window.
+const BUDGET = { "1400 900": { draws: 200, instances: 300000, layers: 14 }, "2560 1440": { draws: 250, instances: 600000, layers: 14 } };
+const which = process.env.DATA ?? "standin", read = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
 const SMALL = { which, width: 700, height: 450 };
 
 /** Share of the pixels of the window that pass `want(r, g, b)`. */
@@ -39,18 +44,11 @@ test("one open page", async (t) => {
   });
 
   await t.test("draws no more than the frame budget allows, at any zoom", async () => {
-    const worst = await p.page.evaluate(() => {
-      const { camera, places, renderer } = glass, most = { draws: 0, instances: 0 };
-      const middles = [places.whole, places.processor, places.unit("adder"), places.instruction(100), places.pixel(60, 140), places.tables].map(([a, b, c, d]) => [(a + c) / 2, (b + d) / 2]);
-      for (const [x, y] of middles) for (let z = camera.minZ; z < 100; z *= 1.45) {
-        Object.assign(camera, { x, y, z });
-        renderer.draw(camera);
-        for (const k in most) most[k] = Math.max(most[k], renderer.stats[k]);
-      }
-      return most;
-    });
-    console.log(`  most in one frame: ${worst.draws} draw calls, ${worst.instances} rectangles`);
-    assert.ok(worst.draws <= 200 && worst.instances <= 300000, JSON.stringify(worst));
+    for (const [size, budget] of Object.entries(BUDGET)) {
+      const worst = most(await cost(p.page, ...size.split(" ").map(Number)));
+      console.log(`  window ${size.replace(" ", " x ")}: at most ${worst.draws} draw calls, ${worst.instances} rectangles, ${worst.layers.toFixed(1)} layers per pixel`);
+      for (const k in budget) assert.ok(worst[k] <= budget[k], `${k}: ${worst[k]} in a window of ${size}`);
+    }
   });
 
   await t.test("the wheel zooms at the pointer and the page does not scroll", async () => {
@@ -92,6 +90,130 @@ test("one open page", async (t) => {
     let last = there.z, steps = 0;
     while (last > 1.1 && steps++ < 9) { await p.page.keyboard.press("Escape"); const { z } = await settle(); assert.ok(z < last, "Escape did not go up"); last = z; }
     assert.ok(steps >= 2 && steps < 9, `${steps} steps back`);
+  });
+
+  await t.test("every instruction in view has its text, every variable with enough room its name", async () => {
+    const found = await p.page.evaluate(() => {
+      const { camera, places, labels, renderer } = glass, { rom, debug } = places.program, { draw } = renderer, bare = [];
+      let rows = 0, names = 0;
+      renderer.draw = () => {};                        // only the labels count here
+      document.getElementById("stage").dispatchEvent(new PointerEvent("pointerleave"));        // no card in the way
+      const look = ([x0, y0, x1, y1], z) => {
+        camera.stop(); Object.assign(camera, { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z }); camera.keepInside();
+        for (let i = 0; i < 30; i++) glass.frame(0.09);          // long enough for the labels to see the controls and to fade
+        return new Map(labels.items.map((i) => [i.id, i]));
+      };
+      const covered = (b) => labels.keepOut.some((k) => b.x < k.x + k.w && b.x + b.w > k.x && b.y < k.y + k.h && b.y + b.h > k.y);
+      for (const z of [4, 5, 7]) for (const at of [20, 120, 230, rom.length - 20]) {
+        const items = look(places.instruction(at), z);
+        for (let i = 0; i < rom.length; i++) {
+          const b = labels.box(places.instruction(i)), item = items.get(`asm ${i}`);
+          if (!b || b.y < 0 || b.y > innerHeight || (item && covered(item))) continue;
+          rows++;
+          if (!(item?.shown > 0.9)) bare.push(`instruction ${i} at zoom ${z}`);
+        }
+      }
+      const single = debug.globals.filter((g) => g.count === 1);
+      for (const z of [1.5, 2, 3, 4]) for (const g of single) {
+        const items = look(places.variable(g.name)[0], z);
+        for (const o of single) {
+          const b = labels.box(places.variable(o.name)[0]), item = items.get(`var ${o.name}`);
+          if (!b || b.l < 0 || b.r > innerWidth || b.t < 0 || b.b > innerHeight || (item && covered(item)) || (item?.w ?? 0) + 12 > b.w) continue;
+          names++;
+          if (!(item?.shown > 0.9)) bare.push(`variable ${o.name} at zoom ${z}`);
+        }
+      }
+      renderer.draw = draw;
+      return { rows, names, bare };
+    });
+    console.log(`  ${found.rows} rows and ${found.names} variables looked at`);
+    assert.deepEqual(found.bare, []);
+    assert.ok(found.rows > 100 && found.names > 20);
+  });
+
+  await t.test("the guided dive tells what docs/DIVE.md says and gives everything back", async () => {
+    const told = [...read("../../docs/DIVE.md").matchAll(/^\| \d+ \|.*\| (?:\(.*?\) )?([^|]+?) \|$/gm)].map((m) => m[1]);
+    const { seen, after } = await p.page.evaluate(async () => {
+      const { renderer, dive, camera, machine, labels } = glass, draw = renderer.draw, seen = [], caption = document.getElementById("caption"), pause = (ms) => new Promise((done) => setTimeout(done, ms));
+      while (!document.body.dataset.slow) await pause(100);
+      renderer.draw = () => {};                        // the way counts here, not the picture
+      let over = false;
+      dive.play().then(() => { over = true; });
+      for (let i = 0; i < 6000 && !over; i++) {
+        glass.frame(0.05);
+        await pause(0);
+        if (!caption.hidden && caption.textContent !== seen.at(-1)?.caption) seen.push({ caption: caption.textContent, zoom: +(camera.z / camera.fit).toFixed(1), framed: labels.outline.length, controls: getComputedStyle(document.getElementById("tools")).visibility });
+      }
+      renderer.draw = draw;
+      return { seen, after: { over, on: dive.on, classes: document.body.classList.contains("diving"), caption: caption.hidden, paused: machine.paused, speed: glass.ownRate, whole: camera.z < 1.1 * camera.fit, framed: labels.outline.length } };
+    });
+    console.log(`  ${seen.length} stops, zoom ${seen.map((s) => s.zoom).join(", ")}`);
+    assert.ok(told.length > 10, "docs/DIVE.md has no table of stops");
+    assert.equal(seen.length, told.length);
+    // Numbers in braces are filled in; the caption of a stop may say more than the document.
+    told.forEach((text, i) => assert.match(seen[i].caption.replace(/\u2011/g, "-"), new RegExp(text.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{[^}]*\}/g, ".+"))));
+    assert.ok(seen.every((s) => s.controls === "hidden"), "controls stand in the way");
+    assert.ok(Math.max(...seen.map((s) => s.zoom)) > 100, "the dive does not go down to a transistor");
+    assert.deepEqual(after, { over: true, on: false, classes: false, caption: true, paused: false, speed: null, whole: true, framed: 0 });
+  });
+
+  await t.test("whatever the viewer does ends the dive, and does nothing else", async () => {
+    const start = () => p.page.evaluate(() => { const { dive } = glass; dive.play(); for (let i = 0; i < 30; i++) glass.frame(0.05); return dive.on; });
+    const { mouse, keyboard } = p.page, ways = {
+      click: () => mouse.click(350, 220), drag: async () => { await mouse.move(300, 200); await mouse.down(); await mouse.move(340, 230); await mouse.up(); }, wheel: () => mouse.wheel(0, 100),
+      Escape: () => keyboard.press("Escape"), "a key of the game": () => keyboard.press("ArrowLeft"), "another key": () => keyboard.press("p"), "the button": () => p.page.getByRole("button", { name: "Leave the dive" }).click() };
+    for (const [name, act] of Object.entries(ways)) {
+      assert.equal(await start(), true);
+      await act();
+      const now = await p.page.evaluate(() => ({ on: glass.dive.on, card: document.getElementById("card").hidden, caption: document.getElementById("caption").hidden, paused: glass.machine.paused, speed: glass.ownRate }));
+      assert.deepEqual(now, { on: false, card: true, caption: true, paused: false, speed: null }, `after ${name}`);
+    }
+  });
+
+  await t.test("a changed program can be put into the chip while the page is open", async () => {
+    const image = compile(read("../standin/blocks.pane").replace("const ROWS = 18 ", "const ROWS = 15 ").replace("column = 3", "column = 5 - 1"), { name: "changed" });
+    const found = await p.page.evaluate((image) => {
+      const { machine, labels, renderer, places, demo } = glass, { gl, romTexture } = renderer, fb = gl.createFramebuffer(), px = new Uint8Array(4 * 256 * 768);
+      glass.loadProgram(image);
+      glass.speed(1048576);
+      for (let i = 0; i < 40; i++) glass.frame(0.05);
+      glass.speed(null);
+      // The bits that the picture is made of, read back from the graphics card.
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, romTexture.t, 0);
+      gl.readPixels(0, 0, 256, 768, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      gl.deleteFramebuffer(fb);
+      let wrong = 0;
+      for (let i = 0; i < 4096; i++) for (let k = 0; k < 32; k++) wrong += (px[4 * (((i >> 11) * 256 + (i & 255)) * 256 + ((i >> 8) & 7) * 32 + k)] > 0) !== !!((image.rom[i] >>> k) & 1);
+      const { halted, fault } = machine.engine.state;
+      return { wrong, halted, fault, demo: demo.on, line: labels.lines.some((l) => l.text.trim() === "column = 5 - 1"), rows: places.program.rom.length, lit: machine.engine.ram.subarray(0, 1152).some(Boolean) };
+    }, image);
+    assert.deepEqual(found, { wrong: 0, halted: 0, fault: 0, demo: false, line: true, rows: image.rom.length, lit: true });
+  });
+
+  await t.test("a panel is a sheet from below in a small window and stands beside the chip in a large one", async () => {
+    const show = () => p.page.evaluate(() => {
+      const { ui, camera } = glass, button = document.getElementById("tool-test"), at = [2000, 3000];
+      let frames = 0;
+      if (!button) ui.addPanel("test", "A test", (body) => { body.textContent = "Words."; return () => { frames++; }; });
+      Object.assign(camera, camera.viewOf(glass.places.unit("adder"), 0.1));
+      const before = camera.toScreen(...at), free = [camera.freeWidth, camera.freeHeight];
+      document.getElementById("tool-test").click();
+      for (let i = 0; i < 3; i++) glass.frame(0.05);
+      const after = camera.toScreen(...at), box = document.getElementById("panel").getBoundingClientRect(), transport = document.getElementById("transport").getBoundingClientRect();
+      return { moved: Math.hypot(after[0] - before[0], after[1] - before[1]), right: free[0] - camera.freeWidth, below: free[1] - camera.freeHeight, box: [box.left, box.top, box.width, box.height], under: transport.right > box.left && transport.bottom > box.top };
+    });
+    const sheet = await show();
+    assert.ok(sheet.moved < 1 && sheet.right === 0 && sheet.below > 100 && sheet.box[0] === 0 && sheet.box[2] === 700, JSON.stringify(sheet));
+    await p.page.keyboard.press("Escape");
+    assert.equal(await p.page.locator("#panel").isHidden(), true);
+    await p.page.setViewportSize({ width: 1400, height: 800 });
+    const side = await show();
+    assert.ok(side.moved < 1 && side.below === 0 && side.right === side.box[2] && side.box[3] === 800 && !side.under, JSON.stringify(side));
+    await p.page.keyboard.press("Escape");
+    assert.equal(await p.page.evaluate(() => glass.camera.freeWidth), 1400);
+    await p.page.setViewportSize({ width: 700, height: 450 });
+    assert.deepEqual(p.errors, []);
   });
 
   await t.test("an error in a frame is shown on the page", async () => {

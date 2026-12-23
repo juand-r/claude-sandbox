@@ -18,7 +18,8 @@ export const KEYS = 0x40000, TIME = 0x40004, TONE = 0x40008;
 // ---------------------------------------------------------- registers
 
 export const REGISTER_NAMES = ["zero", "ra", "sp", "gp", "tp", "t0", "t1", "t2", "s0", "s1", "a0", "a1", "a2", "a3", "a4", "a5"];
-export const [ZERO, RA, SP, GP, TP, T0, T1, T2, S0, S1, A0, A1, A2, A3, A4, A5] = REGISTER_NAMES.keys();
+export const ZERO = 0, RA = 1, SP = 2, GP = 3, TP = 4, T0 = 5, T1 = 6, T2 = 7, S0 = 8, S1 = 9;
+export const A0 = 10, A1 = 11, A2 = 12, A3 = 13, A4 = 14, A5 = 15;
 
 // Fixed jobs, set up once in _start: gp points at the variables and tp at the
 // screen, so that every variable and every screen element is one short offset

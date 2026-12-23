@@ -48,7 +48,7 @@ class Forced(Gates):
         super().__init__(name="gates_forced")
         with open(os.path.join(BUILD, "gates_forced.json")) as f:
             table = json.load(f)
-        self.table = table["force"]
+        self.table, self.counting = table["force"], set(table["counting"])
         self.held, self.level = self._array("g_held", table["forceWords"]), self._array("g_level", table["forceWords"])
         self.clash, self.no_clash, self.may_skip = self.lib.g_clash, self.lib.g_no_clash, self.lib.g_may_skip
         self.lib.g_may_skip.argtypes = [ctypes.c_uint32]
@@ -154,13 +154,6 @@ def compare_fault(d, g, case, net, value, cycles, after=QUICK_START):
     return "same to the end"
 
 
-def counting_nets(d):
-    """Outputs of the timer, the tone generator and the key synchronisers. With one of
-    them broken the short cut through the time asleep is not allowed."""
-    return {n for _, type_, nets, unit, _ in d["cells"] if unit in ("timer", "tone", "keys")
-            for p, n in zip(CELLS[type_].pins, nets) if p in CELLS[type_].outputs}
-
-
 def compare_short_cut(d, g, image, net, value, keys, start=200_000, cycles=300_000):
     """A sleeping program with one broken gate, with and without the short cut. Returns how it ended."""
     ends = []
@@ -199,8 +192,7 @@ def main(seed=1, faults=200, cycles=60):
         ends[compare_fault(d, g, rng.choice(programs), rng.choice(nets), rng.randrange(2), cycles)] += 1
     print(f"{faults} broken gates, up to {cycles} cycles each: {dict(ends)}, {time.time() - start:.0f} s")
 
-    counting = counting_nets(d)
-    free = [n for n in nets if n not in counting]
+    free = [n for n in nets if n not in g.counting]
     short = Counter()
     for name in SLEEPERS:
         with open(os.path.join(BUILD, name + ".json")) as f:

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LAYERS } from "../src/look.js";
 import { CLOCK } from "../src/engine.js";
+import { NEAR } from "../src/places.js";
 import { boot, dice } from "./node.mjs";
 
 const { chip, program, machine, demo, places, camera, inspector } = await boot(), random = dice(11);
@@ -133,6 +134,38 @@ test("the path at any point leads to places that exist", () => {
   }
 });
 
+test("the path names the unit of the gate in the middle", () => {
+  const { cells } = chip;
+  for (let k = 0; k < 400; k++) {
+    const c = random(cells.count), [x, y] = middle(places.cellRect(c)), unit = chip.units.find((u) => u.id === cells.unit[c]);
+    Object.assign(camera, { x, y, z: 1.5 });
+    const names = inspector.path().map(([name]) => name), expected = /^(rom|tab)sel$/.test(unit.id) ? "Choice of the block" : unit.title;
+    assert.ok(names.includes(expected), `${names.join(" > ")} over a gate of ${unit.id}`);
+  }
+});
+
+test("the path ends with an area that is wholly in view", () => {
+  for (const [area, name] of [["programMemory", "Program"], ["processor", "Processor"], ["screen", "Screen"]]) {
+    Object.assign(camera, camera.viewOf(places.resolve({ area }), 0.05));
+    assert.deepEqual(inspector.path().map(([n]) => n), ["Chip", name]);
+  }
+  // A dive names what it frames, which is not in the middle of the window.
+  const [x, y] = middle(places.unit("adder"));
+  Object.assign(camera, { x: x + 100, y: y - 300, z: 1 });
+  assert.equal(inspector.path({ x, y }).map(([n]) => n)[2], chip.units.find((u) => u.id === "adder").title);
+});
+
+test("the card of an instruction quotes its source line and the comment beside it", () => {
+  const { rom, debug } = program, lines = debug.source.split("\n");
+  let notes = 0;
+  for (let i = 0; i < rom.length; i++) {
+    const { text } = pick(middle(places.instruction(i)), 1.5), line = debug.line[i], { doc } = debug.stmts.find((s) => s.id === debug.stmt[i]) ?? {};
+    if (line) assert.ok(text.includes(`line ${line}: \u201c${lines[line - 1].split("#")[0].trim()}\u201d`), text); else assert.doesNotMatch(text, /Made from/);
+    if (doc) { notes++; assert.ok(text.toLowerCase().includes(doc.toLowerCase()), `${text} does not say: ${doc}`); }
+  }
+  console.log(`  ${rom.length} instructions, ${notes} with a comment`);
+});
+
 test("anything that can be pointed at has a name, a sentence and a value that can be asked", () => {
   const { w, h } = chip.die, kinds = new Map();
   let lit = 0;
@@ -146,8 +179,10 @@ test("anything that can be pointed at has a name, a sentence and a value that ca
     // What lights up must include the piece that was pointed at; double click must lead there.
     const shapes = thing.shapes(), holds = ([x0, y0, x1, y1]) => x0 <= at[0] + 0.3 && x1 >= at[0] - 0.3 && y0 <= at[1] && y1 >= at[1];
     if (shapes.length && !/^(pad|rom) /.test(thing.key)) { lit++; assert.ok(shapes.some(holds), `${thing.key} lights up elsewhere`); }
-    if (thing.place && !thing.place.function) assert.ok(holds(places.resolve(thing.place)), `${thing.key} is not at ${JSON.stringify(thing.place)}`);
-    const kind = thing.key.split(" ")[0];
+    // The rectangle of a unit leaves out its few strays, so there the outline has to come near.
+    const kind = thing.key.split(" ")[0], [px, py] = at, near = ([x0, y0, x1, y1]) => Math.max(x0 - px, px - x1, y0 - py, py - y1) <= NEAR;
+    if (kind === "unit") assert.ok(thing.outline.some(near), `${thing.key} is far away`);
+    else if (thing.place && !thing.place.function) assert.ok(holds(places.resolve(thing.place)), `${thing.key} is not at ${JSON.stringify(thing.place)}`);
     kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
   }
   console.log(`  ${lit} things with shapes; ${[...kinds].map(([k, n]) => `${k} ${n}`).join(", ")}`);

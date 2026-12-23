@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { compile } from "../../lang/pane.mjs";
-import { compareRuns } from "./compare.mjs";
+import { boot, compareRuns } from "./compare.mjs";
 import { interpret } from "./interp.mjs";
 
 const LOWEST = -(2 ** 31), HIGHEST = 2 ** 31 - 1;
@@ -166,6 +166,28 @@ fun main():
     calls += compile(source).asm.filter(text => text.includes("_multiply")).length;
   }
   t.diagnostic(`${list.length} constants, ${calls} of ${2 * list.length} multiplications are too long for shifts and call _multiply`);
+});
+
+test("nothing in the routines for multiplying and dividing is useless", () => {
+  const { asm, debug, ...image } = compile(`table numbers words = ${AWKWARD.join(", ")}
+var sum
+fun main():
+    for i in 0..${AWKWARD.length}:
+        for j in 0..${AWKWARD.length}:
+            sum += numbers[i] * numbers[j] + numbers[i] / numbers[j]
+`);
+  const machine = boot(image), goesOn = new Set(), jumps = new Set();
+  while (!machine.halted) {
+    const at = machine.pc >> 2;
+    machine.step();
+    (machine.pc >> 2 === at + 1 ? goesOn : jumps).add(at);
+  }
+  for (const { name, start, end } of debug.functions.filter(f => f.name === "_multiply" || f.name === "_divide")) {
+    for (let i = start; i < end; i++) {
+      const isUseful = /^b/.test(asm[i]) ? goesOn.has(i) && jumps.has(i) : goesOn.has(i) || jumps.has(i);
+      assert.ok(isUseful, `${name}: ${asm[i]} at ${i - start} ${/^b/.test(asm[i]) ? "always goes the same way" : "never runs"}`);
+    }
+  }
 });
 
 test("what the compiler knows about the size of a number is true", t => {

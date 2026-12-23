@@ -6,7 +6,7 @@ The argument is the SPICE model of a 0.25 um process that belongs to the book
 J. Rabaey, A. Chandrakasan, B. Nikolic, Digital Integrated Circuits, 2nd ed.:
 https://icbook.eecs.berkeley.edu/sites/icbook.eecs.berkeley.edu/files/cmos25_level49.txt
 It is not ours, so it is not in this repository, and this comparison is not part of
-the test suite. Needs ngspice. Takes less than a minute.
+the test suite. Needs ngspice. Takes about a minute.
 
 Compared are the times at which nets pass half the supply. SPICE gets the sizes of
 the transistors, their source and drain regions as flatten.py assumes them, and the
@@ -23,17 +23,18 @@ from collections import Counter
 
 import numpy as np
 from bench import CELLS, Bench, random_bits
-from cells import GND, VDD, fets, logic
+from cells import GND, LG, VDD, W_ACCESS, W_DRIVE, fets, logic
 from engine import Engine
 from flatten import CONTACTED, STACKED, Flat, flatten, ram_wires
 from macros import RAM_COLS, RAM_ROWS, ram_block
-from process import LAMBDA_UM, SUPPLY
+from process import LAMBDA_UM, SUPPLY, diffusion_ff
 from test_t_timing import MOSIS_STAGE_PS
 
 LENGTH_OFFSET = 0.03           # um. XL in the model, which ngspice ignores
 STEP = 2                       # ps between two points of the simulation
 RAMP = 50                      # ps, edges at the inputs
 OHMS = {"n": (8840, 19960), "p": (58920, 21950)}                     # as in tsim.c
+NO_REGIONS = "ad=0 pd=0 as=0 ps=0"                                   # said explicitly, because ngspice makes some up otherwise
 
 
 def model(path):
@@ -63,7 +64,7 @@ def crossings(t, v):
     return [(t[i] + (SUPPLY / 2 - v[i]) / (v[i + 1] - v[i]) * (t[i + 1] - t[i]), int(above[i + 1])) for i in k]
 
 
-def transistor(kind, name, drain, gate, source, w, l, regions=""):
+def transistor(kind, name, drain, gate, source, w, l, regions=NO_REGIONS):
     return f"m{name} {drain} {gate} {source} {'vdd' if kind == 'p' else '0'} {kind}mos w={w * LAMBDA_UM:.3f}u l={l * LAMBDA_UM + LENGTH_OFFSET:.3f}u {regions}"
 
 
@@ -79,7 +80,10 @@ def flat_cells(bench, wires=True):
 class Circuit:
     """A small circuit for both: engine T and SPICE."""
 
-    def __init__(self, flat, models):
+    def __init__(self, flat, models, constant=False):
+        """constant: SPICE gets the capacitances of T for source and drain regions, instead of
+        working out how they change with the voltage."""
+        self.constant = constant
         self.models, self.names, self.arrays = models, flat.names, flat.arrays()
         flat.pins[:], flat.wire = 0, {}
         self.wire = self.arrays["cap"] - flat.arrays()["cap"]        # what is left without the wires belongs to the transistors
@@ -92,9 +96,12 @@ class Circuit:
         out = [self.models, f"vdd vdd 0 {SUPPLY}"]
         for i in range(len(a["type"])):
             kind, ends = "np"[a["type"][i]], (a["drain"][i], a["source"][i])
-            w = a["width"][i] * LAMBDA_UM
-            long = [(STACKED if self.stack[n] else CONTACTED) * LAMBDA_UM for n in ends]
-            regions = " ".join(f"a{e}={w * x:.4f}p p{e}={w + 2 * x:.4f}u" for e, x in zip("ds", long))
+            w, long = a["width"][i], [STACKED if self.stack[n] else CONTACTED for n in ends]
+            if self.constant:
+                regions = NO_REGIONS
+                out += [f"c{i}{e} {node[n]} 0 {diffusion_ff(kind, w * x, 2 * x, 0):.4f}f" for e, n, x in zip("ds", ends, long)]
+            else:
+                regions = " ".join(f"a{e}={w * x * LAMBDA_UM ** 2:.4f}p p{e}={(w + 2 * x) * LAMBDA_UM:.4f}u" for e, x in zip("ds", long))
             out.append(transistor(kind, i, node[ends[0]], node[a["gate"][i]], node[ends[1]], a["width"][i], a["length"][i], regions))
         out += [f"c{i} {node[i]} 0 {self.wire[i]:.4f}f" for i in range(2, len(node)) if self.wire[i] > 0]
         for net, points in sources.items():
@@ -128,20 +135,32 @@ class Circuit:
         return found, time, dict(zip(watch, volts))
 
 
+def resistance(models, value, lines, ours):
+    """Turns transistors on that connect `out`, with a large capacitor, to a supply. Returns the time
+    until half the supply is reached, divided by the capacitance. `ours`: what T has for it."""
+    farads = 200                                                     # fF
+    time, (volts,) = simulate([models, f"vdd vdd 0 {SUPPLY}", f"vr r 0 {SUPPLY * value}", *lines, f"c1 out 0 {farads}f", f".ic v(out)={SUPPLY * (1 - value)}"],
+                              ["out"], 4 * ours * farads / 1000, ours * farads / 1e6)
+    theirs = (crossings(time, volts)[0][0] - 10.5) / farads * 1000
+    return f"T {ours:6.0f} ohm, SPICE {theirs:6.0f}, ratio {ours / theirs:.2f}"
+
+
+def step_on(kind):
+    """Voltage of net g: the transistor of this kind is turned on at 10.5 ps."""
+    on, off = (SUPPLY, 0) if kind == "n" else (0, SUPPLY)
+    return f"vg g 0 pwl(0 {off} 10p {off} 11p {on})"
+
+
 def transistors(models, netlist):
-    """One transistor after a step on its gate, with a large capacitor: its resistance."""
+    """The resistance of single transistors, and of the two through which a memory cell pulls its line low."""
     _, a = flatten(netlist, [0x0F0F0F0F] * 4096, [0x0F0F0F0F] * 512)
     sizes = Counter(zip(["np"[t] for t in a["type"]], a["width"].tolist(), a["length"].tolist()))
-    farads = 200                                                     # fF
     for (kind, w, l), count in sizes.most_common():
         for value in ((0, 1) if kind == "n" else (1,)):
-            ours = OHMS[kind][value] * l / w
-            on, off = (SUPPLY, 0) if kind == "n" else (0, SUPPLY)
-            time, (volts,) = simulate([models, f"vdd vdd 0 {SUPPLY}", f"vr r 0 {SUPPLY * value}", f"vg g 0 pwl(0 {off} 10p {off} 11p {on})",
-                                       transistor(kind, 1, "r", "g", "out", w, l), f"c1 out 0 {farads}f", f".ic v(out)={SUPPLY * (1 - value)}"],
-                                      ["out"], 4 * ours * farads / 1000, ours * farads / 1e6)
-            theirs = (crossings(time, volts)[0][0] - 10.5) / farads * 1000
-            print(f"  {kind} {w:2d} x {l} lambda, {count:6d} on the chip, passes {value}: T {ours:6.0f} ohm, SPICE {theirs:6.0f}, ratio {ours / theirs:.2f}")
+            lines = [step_on(kind), transistor(kind, 1, "r", "g", "out", w, l)]
+            print(f"  {kind} {w:2d} x {l} lambda, {count:6d} on the chip, passes {value}: " + resistance(models, value, lines, OHMS[kind][value] * l / w))
+    pair = [step_on("n"), transistor("n", 1, "middle", "g", "out", W_ACCESS, LG), transistor("n", 2, "r", "vdd", "middle", W_DRIVE, LG), ".ic v(middle)=0"]
+    print("  access transistor and pull-down in series, passing 0:  " + resistance(models, 0, pair, OHMS["n"][0] * LG * (1 / W_ACCESS + 1 / W_DRIVE)))
 
 
 def gates(models):
@@ -184,7 +203,7 @@ def gates(models):
     print(f"  all {len(d)} changes: ratio {(d[:, 0] / d[:, 1]).mean():.2f} ({(d[:, 0] / d[:, 1]).min():.2f} to {(d[:, 0] / d[:, 1]).max():.2f})")
 
 
-def ram_column(models):
+def ram_column(models, constant=False):
     """One column of the RAM with all its cells. A row is opened: the cell pulls one of the
     two lines low. The row is closed: the weak pull-up brings the line back. Then a cell is
     overwritten. Also shows by how much the stronger transistor wins, which T takes for granted."""
@@ -203,7 +222,7 @@ def ram_column(models):
     words = ["read a 0", "close", "read a 1", "close", "", "open for writing", "write a 0", "end of the write", "close"]
     line, other, inverse, kept, low_side, written = watch = [
         "ram.bl[0]", "ram.blb[0]", "ram.x[0]", f"ram.q[{zero}][0]", f"ram.qb[{one}][0]", f"ram.q[{one}][0]"]
-    found, time, volts = Circuit(flat, models).compare(start, moves, watch, gap, 50)
+    found, time, volts = Circuit(flat, models, constant).compare(start, moves, watch, gap, 50)
     for (k, net), (ours, theirs) in found.items():
         print(f"  {words[k]}: {net} after {ours} ps in T, {theirs:.0f} ps in SPICE, ratio {ours / theirs:.2f}")
     during = [(time >= (k + 1) * gap) & (time < (k + 2) * gap) for k in range(len(moves))]
@@ -240,6 +259,8 @@ def main(path):
     gates(models)
     print("RAM column:")
     ram_column(models)
+    print("The same, if in SPICE the capacitance of sources and drains did not change with the voltage either:")
+    ram_column(models, constant=True)
     print(f"Ring of 31 inverters (MOSIS measured {MOSIS_STAGE_PS:.0f} ps per stage on silicon):")
     ring(models, False)
     ring(models, True)

@@ -8,38 +8,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { decode, Machine, RAM_BASE, RAM_BYTES } from "../../emu/machine.mjs";
-import { FIRST_CYCLE, fork, hasByte, History, KEY_NAMES, presses, replay } from "../../why/history.mjs";
 import { compile } from "../../lang/pane.mjs";
-import { playedAtRandom, program, randomFrom } from "./play.mjs";
+import { FIRST_CYCLE, fork, hasByte, History, KEY_NAMES, presses, replay } from "../../why/history.mjs";
+import { eachStore, goTo, padsWithout, plainRun, writeOther } from "./plain.mjs";
+import { again, playedAtRandom, program, randomFrom } from "./play.mjs";
 
 const image = program("tests/why/squares.pane"), SECOND = 2 ** 20;
 const history = playedAtRandom(image, 12, 4), random = randomFrom(9), below = n => Math.floor(random() * n);
 
-/** A machine that ran from power-up to a cycle. pads(cycle): the keys. at: what to do in some
- *  cycle in place of a normal step. */
-function plainRun(cycle, pads = c => history.keysAt(c), at = null) {
-  const machine = new Machine(history.image), changes = history.keyEvents.map(([c]) => c);
-  machine.setReset(1);
-  machine.run(2);
-  machine.setReset(0);
-  const stops = [...changes, ...(at ? [at.cycle] : []), cycle].filter(c => c <= cycle).sort((a, b) => a - b);
-  for (const stop of stops) {
-    machine.setKeys(pads(machine.cycle));
-    machine.run(stop - machine.cycle);
-    if (stop === at?.cycle) {
-      machine.setKeys(pads(machine.cycle));
-      at.step(machine);
-    }
-  }
-  machine.setKeys(pads(machine.cycle));
-  return machine;
-}
 const assertSame = (a, b, what) => assert.deepEqual([a.cycle, a.keys, a.stateHash()], [b.cycle, b.keys, b.stateHash()], what);
 
 test("a state of the past is the state that a plain run has there", () => {
   const borders = history.snapshots.flatMap(s => [s.cycle - 1, s.cycle, s.cycle + 1]), events = history.keyEvents.flatMap(([c]) => [c - 1, c, c + 1]);
   const cycles = [FIRST_CYCLE, history.cycle, ...borders, ...events.slice(0, 60), ...Array.from({ length: 60 }, () => FIRST_CYCLE + below(history.cycle))];
-  for (const cycle of cycles.filter(c => c >= FIRST_CYCLE && c <= history.cycle)) assertSame(history.stateAt(cycle), plainRun(cycle), `cycle ${cycle}`);
+  for (const cycle of cycles.filter(c => c >= FIRST_CYCLE && c <= history.cycle)) assertSame(history.stateAt(cycle), plainRun(history, cycle), `cycle ${cycle}`);
   assert.throws(() => history.stateAt(1), RangeError);
   assert.throws(() => history.stateAt(history.cycle + 1), RangeError);
 });
@@ -103,13 +85,6 @@ test("a key is down exactly while one of its presses lasts", () => {
   }
 });
 
-/** The key pads of a world without some presses, straight from the definition. */
-const padsWithout = (h, list, instead = null) => cycle => KEY_NAMES.reduce((bits, _, key) => {
-  const held = presses(h).some(p => p.key === key && p.down <= cycle && cycle < p.up && !list.some(q => q.index === p.index));
-  const taken = key === instead && list.some(p => p.down <= cycle && cycle < p.up);
-  return bits | (held || taken) << key;
-}, 0);
-
 test("a run without a press, or with another key in its place", () => {
   const list = presses(history), { cycle } = history;
   for (let i = 0; i < 12; i++) {
@@ -117,13 +92,13 @@ test("a run without a press, or with another key in its place", () => {
     const alone = replay(history, { press }, press.down);
     alone.advanceTo(press.down + below(cycle - press.down));
     alone.advanceTo(cycle);
-    assertSame(alone.machine, plainRun(cycle, padsWithout(history, [press])), "without");
+    assertSame(alone.machine, plainRun(history, cycle, padsWithout(list, [press])), "without");
     const swapped = replay(history, { press, instead }, press.down);
     swapped.advanceTo(cycle);
-    assertSame(swapped.machine, plainRun(cycle, padsWithout(history, [press], instead)), "instead");
+    assertSame(swapped.machine, plainRun(history, cycle, padsWithout(list, [press], instead)), "instead");
     const both = replay(history, [{ press }, { press: other }], Math.min(press.down, other.down));
     both.advanceTo(cycle);
-    assertSame(both.machine, plainRun(cycle, padsWithout(history, [press, other])), "two");
+    assertSame(both.machine, plainRun(history, cycle, padsWithout(list, [press, other])), "two");
   }
   const none = replay(history, null, 3 * SECOND);
   none.advanceTo(cycle);
@@ -171,14 +146,7 @@ test("one write is left out, or is another one", () => {
   const kinds = [d => d.format === "S", d => d.rd > 0 && d.name === "lw", d => d.rd > 0 && d.name === "add", d => d.rd > 0];
   for (let i = 0; i < 40; i++) {
     const { cycle, d } = before(kinds[i % kinds.length]), end = cycle + below(SECOND), value = d.rd > 0 ? below(100) - 50 : null;
-    const without = v => plainRun(end, undefined, { cycle, step(machine) {
-      const { regs, ram, toneP } = machine.snapshot();
-      machine.run(1);
-      machine.regs.set(regs);
-      machine.ram.set(ram);
-      machine.toneP = toneP;
-      if (v !== null) machine.regs[d.rd] = v;
-    } });
+    const without = v => plainRun(history, end, undefined, writeOther(cycle, v));
     const run = replay(history, { skipWriteAt: cycle }, Math.max(FIRST_CYCLE, cycle - below(20000)));
     run.advanceTo(end);
     assertSame(run.machine, without(null), `skip ${d.name} in cycle ${cycle}`);
@@ -198,7 +166,7 @@ test("a branch goes the other way, or to a given place", () => {
     run.advanceTo(cycle + 1);
     assert.equal(run.machine.pc, ways.find(w => w !== taken) ?? taken);
     run.advanceTo(end);
-    assertSame(run.machine, plainRun(end, undefined, { cycle, step(m) { m.run(1); m.pc = ways.find(w => w !== taken) ?? taken; } }), `flip in cycle ${cycle}`);
+    assertSame(run.machine, plainRun(history, end, undefined, goTo(cycle, ways.find(w => w !== taken) ?? taken)), `flip in cycle ${cycle}`);
     const led = replay(history, { flipAt: cycle, to: pc }, cycle);
     led.advanceTo(cycle + 1);
     assert.equal(led.machine.pc, pc);
@@ -236,30 +204,25 @@ test("a run that ends with a fault says so", () => {
 });
 
 test("the record knows which bytes were written, and which of them changed", () => {
-  const h = new History(image, { snapshotEvery: 200000 });
-  for (const [cycle, bits] of history.keyEvents.filter(([c]) => c < 2 * SECOND)) {
-    h.advance(cycle - h.cycle);
-    h.setKeys(bits);
-  }
-  h.advance(2 * SECOND - h.cycle);
-  for (const [k, snapshot] of h.snapshots.entries()) {
-    const machine = h.stateAt(snapshot.cycle), end = h.windowEnd(k), written = new Set(), changed = new Set();
-    while (machine.cycle < end) {
-      const d = decode(machine.rom[machine.pc >>> 2]), size = { sb: 1, sh: 2, sw: 4 }[d.name];
-      if (d.name === "wfi") {
-        h.follow(machine, Math.min(end, machine.cycle + 16384 - machine.time % 16384));
-        continue;
+  const h = again(playedAtRandom(image, 2, 4), 200000);
+  for (const [k, { cycle }] of h.snapshots.entries()) {
+    const written = new Set(), changed = new Set(), record = h.record(k), stores = [];
+    eachStore(h, store => {
+      if (store.before === null) return;         // TONE
+      stores.push(store);
+      for (let b = store.address % 4; b < store.address % 4 + store.size; b++) {
+        const offset = store.address - store.address % 4 + b - RAM_BASE;
+        written.add(offset);
+        if ((store.before ^ store.after) >>> 8 * b & 0xFF) changed.add(offset);
       }
-      const offset = size ? machine.regs[d.rs1] + d.imm - RAM_BASE : -1, old = machine.ram8.slice();
-      machine.run(1);
-      machine.setKeys(h.keysAt(machine.cycle));
-      for (let b = 0; b < size && offset >= 0 && offset < RAM_BYTES; b++) {
-        written.add(offset + b);
-        if (old[offset + b] !== machine.ram8[offset + b]) changed.add(offset + b);
-      }
-    }
-    const record = h.record(k);
+    }, cycle, h.windowEnd(k));
     for (let b = 0; b < RAM_BYTES; b++) assert.deepEqual([hasByte(record.written, b), hasByte(record.changed, b)], [written.has(b), changed.has(b)], `window ${k}, byte ${b}`);
+    // And how often some of them were written, from a store on or behind it.
+    for (let i = 0; i < 10; i++) {
+      const { address, size, cycle } = stores[below(stores.length)], from = cycle + below(2), until = from + 1 + below(h.windowEnd(k) - from);
+      const isIt = s => s.cycle >= from && s.cycle < until && s.address < address + size && s.address + s.size > address;
+      assert.equal(h.countStores(Array.from({ length: size }, (_, b) => address - RAM_BASE + b), from, until), stores.filter(isIt).length);
+    }
   }
 });
 

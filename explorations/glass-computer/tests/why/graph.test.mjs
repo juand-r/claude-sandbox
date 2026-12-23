@@ -13,44 +13,18 @@ import test from "node:test";
 import { decode, KEYS, RAM_BASE, RAM_BYTES, TABLE_BASE, TABLE_BYTES, TIME, TONE } from "../../emu/machine.mjs";
 import { compile } from "../../lang/pane.mjs";
 import { BEFORE, FROM_KEYS, FROM_TABLE, FROM_TIME, graphOf, NONE } from "../../why/graph.mjs";
-import { FIRST_CYCLE, History } from "../../why/history.mjs";
+import { History } from "../../why/history.mjs";
 import { programOf } from "../../why/program.mjs";
 import { randomProgram } from "../lang/programs.mjs";
-import { GAMES, playedAtRandom, program, randomFrom } from "./play.mjs";
+import { eachStore } from "./plain.mjs";
+import { again, GAMES, playedAtRandom, program, randomFrom, randomHistory } from "./play.mjs";
 import { Reference } from "./reference.mjs";
 
 const PROGRAMS = Number(process.env.PROGRAMS ?? 10), FIRST = Number(process.env.FIRST ?? 0);
-const CYCLES = 60000;                            // of every random program
 const REGISTERS = 16, RAM_PLACES = REGISTERS + RAM_BYTES;           // places as in reference.mjs
 const TESTS = new Set(["if", "elif", "while", "for"]);
 const ALL = -1, NO_STATEMENT = -1;
 const bitsOf = size => size === 4 ? ALL : 2 ** (8 * size) - 1;
-
-/** The same run, cut into windows of another length. */
-function again(history, snapshotEvery) {
-  const other = new History(history.image, { snapshotEvery });
-  for (const [cycle, bits] of history.keyEvents) {
-    other.advance(cycle - other.cycle);
-    other.setKeys(bits);
-  }
-  other.advance(history.cycle - other.cycle);
-  return other;
-}
-
-/** Histories to test with: [name, history]. The windows are short, so that statements and
- *  calls go on from one to the next. */
-function* histories() {
-  for (let seed = FIRST; seed < FIRST + PROGRAMS; seed++) {
-    const random = randomFrom(seed + 1), below = n => Math.floor(random() * n), image = compile(randomProgram(seed).source, { name: "random" });
-    const history = new History(image, { snapshotEvery: 100 + below(3000) });
-    while (history.cycle < CYCLES && !history.machine.halted) {
-      history.setKeys(below(64));
-      history.advance(1 + below(5000));
-    }
-    yield [`random program ${seed}`, history];
-  }
-  for (const file of GAMES) yield [file, again(playedAtRandom(program(file), 1.25, 5), 150000)];
-}
 
 /** The ids of all instructions of a history, in order, and the way back: id -> place in that list. */
 function idsOf(graph, history) {
@@ -60,7 +34,10 @@ function idsOf(graph, history) {
   return { ids, entryOf: new Map(ids.map((id, e) => [id, e])) };
 }
 
-const runs = [...histories()].map(([name, history]) => {
+const runs = [
+  ...Array.from({ length: PROGRAMS }, (_, i) => [`random program ${FIRST + i}`, randomHistory(FIRST + i)]),
+  ...GAMES.map(file => [file, again(playedAtRandom(program(file), 1.25, 5), 150000)]),
+].map(([name, history]) => {
   const graph = graphOf(history);
   return { name, history, graph, ...idsOf(graph, history), reference: new Reference(history) };
 });
@@ -212,25 +189,17 @@ test("the store that last changed a pixel or a variable, against a list of all s
     for (let a = 0; a < 4608; a += 7) targets.push({ address: RAM_BASE + a, mask: 3 << 2 * (a % 4) });
     for (const { addr, elem, count } of image.debug.globals) for (let i = 0; i < Math.min(count, 40); i++) targets.push({ address: addr + elem * i, mask: bitsOf(elem) });
     for (const t of targets) Object.assign(t, { last: null, lastStore: null, repeats: 0 });
-    const machine = history.stateAt(FIRST_CYCLE), start = programOf(image).start.end;
-    const bits = ({ address, mask }) => (machine.ram8[address - RAM_BASE] | machine.ram8[address - RAM_BASE + 1] << 8 | machine.ram8[address - RAM_BASE + 2] << 16 | machine.ram8[address - RAM_BASE + 3] << 24) & mask;
-    const near = new Map();                      // word of the RAM -> targets in it
+    const start = programOf(image).start.end, near = new Map();       // word of the RAM -> targets in it
     for (const t of targets) near.set(t.address >>> 2, [...near.get(t.address >>> 2) ?? [], t]);
-    while (machine.cycle < history.cycle && !machine.halted) {
-      const { cycle, pc } = machine, d = decode(machine.rom[pc >>> 2]), size = { sb: 1, sh: 2, sw: 4 }[d.name];
-      if (d.name === "wfi") {
-        history.follow(machine, Math.min(history.cycle, cycle + 16384 - machine.time % 16384));
-        continue;
-      }
-      const address = size ? machine.regs[d.rs1] + d.imm : 0, inWord = size ? near.get(address >>> 2) ?? [] : [];
-      const hit = inWord.filter(t => [0, 1, 2, 3].some(b => t.mask >>> 8 * b & 0xFF && t.address + b >= address && t.address + b < address + size)), old = hit.map(bits);
-      history.follow(machine, cycle + 1);
-      hit.forEach((t, i) => {
+    eachStore(history, ({ cycle, pc, address, size, before, after }) => {
+      for (const t of near.get(address >>> 2) ?? []) {
+        const at = t.address % 4, isHit = [0, 1, 2, 3].some(b => t.mask >>> 8 * b & 0xFF && t.address + b >= address && t.address + b < address + size);
+        if (!isHit) continue;
         t.lastStore = cycle;
         // What the program does before main counts as a change in any case.
-        if (bits(t) !== old[i] || pc >>> 2 < start) Object.assign(t, { last: cycle, repeats: 0 }); else t.repeats++;
-      });
-    }
+        if ((before ^ after) >>> 8 * at & t.mask || pc >>> 2 < start) Object.assign(t, { last: cycle, repeats: 0 }); else t.repeats++;
+      }
+    });
     for (const t of targets) {
       const store = graph.lastStoreTo(t.address, t.mask, history.cycle);
       assert.equal(store === BEFORE ? null : graph.cycle(store), t.lastStore, name);

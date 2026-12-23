@@ -51,27 +51,35 @@ function randomStories(file, i) {
   return list;
 }
 
-/** A pixel that hangs on a key through a multiplication and a division. */
-function arithmeticStory() {
+/** The story of a dash in the first line of the screen that one more press of the right key
+ *  has painted. `body` is what the program does in every tick, dash the number of the dash. */
+function storyOf(body, dash) {
   const history = new History(compile(`
 var factor = 37
 var divisor = 11
+fun leaf(n):
+    return n + divisor
 fun main():
     while 1:
         sleep()
-        x = (KEYS & 3) * factor
-        screen[x % divisor] = 0x5555
-`, { name: "arithmetic" }));
+        ${body.join("\n        ")}
+`, { name: "small" }));
   history.advance(3 * TICK);
   history.setKeys(1 << 1);
   history.advance(2 * TICK);
-  const number = 2 * 37 % 11;                                // 16 bits, 8 pixels
-  return told(history, explainPixel(history, history.cycle, 8 * number, 0));
+  return told(history, explainPixel(history, history.cycle, 8 * dash, 0));
 }
 
 // title.pane has loops that wait for a key.
 const games = [...GAMES, "tests/why/title.pane"].map((file, i) => ({ file, stories: randomStories(file, i) }));
-games.push({ file: "a multiplication and a division", stories: [arithmeticStory()] });
+games.push({ file: "a multiplication and a division", stories: [storyOf(["x = (KEYS & 3) * factor", "screen[x % divisor] = 0x5555"], 2 * 37 % 11)] });
+games.push({ file: "choices inside a statement", stories: [
+  storyOf(["both = KEYS & 2 and factor", "screen[2 + both] = 0x5555"], 3),
+  storyOf(["any = KEYS & 2 or divisor < 5", "screen[2 + any] = 0x5555"], 3),              // here the number is older than the choice
+  storyOf(["screen[(KEYS & 2 and factor > 5) + (KEYS & 1 or divisor < 5) + 6] = 0x5555"], 7),
+] });
+const others = [..."abcdefghij"];                            // so many variables that the registers are not enough
+games.push({ file: "a number on the stack", stories: [storyOf(["k = KEYS & 2", ...others.map((v, i) => `${v} = leaf(${i})`), "screen[2 + k] = 0x5555", `factor = ${others.join(" ^ ")}`], 4)] });
 
 // ---------------------------------------------------------------- one step from cycle to cycle
 
@@ -128,11 +136,21 @@ function letItRun(history, from, to) {
   return !ran;
 }
 
+/** Would a register hold another number in cycle `to` if the branch of cycle `from` had gone the other way? */
+function isChosen(history, from, to, register) {
+  const { imm, format } = codeOf(history.image)[history.stateAt(from).pc / 4], real = history.stateAt(to), machine = history.stateAt(from), at = machine.pc / 4;
+  assert.equal(format, "B");
+  machine.run(1);
+  machine.pc = machine.pc === 4 * (at + 1) ? 4 * at + imm : 4 * (at + 1);
+  assert.ok(walk(history, machine, from + TICK, (m, ins, place, depth) => depth === 0 && 4 * place === real.pc, () => machine.keys), "the other way does not come here");
+  return machine.regs[register] !== real.regs[register];
+}
+
 const nameOf = ({ register, ram, address = ram, flipflop, name = flipflop, bit }) => `${register ?? address ?? name} ${bit}`;
 
 test("what one cycle left is what a later one took over", t => {
   for (const { file, stories } of games) {
-    const count = { stories: 0, cycles: 0, registers: 0, memory: 0, places: 0 };
+    const count = { stories: 0, cycles: 0, registers: 0, memory: 0, places: 0, choices: 0 };
     for (const { history, story, found } of stories) {
       const { links } = found, { subject } = story, about = `${story.question} (cycle ${story.cycle}, ${JSON.stringify(subject)})`, { press } = story.steps.at(-1);
       if (press) {
@@ -153,13 +171,14 @@ test("what one cycle left is what a later one took over", t => {
             assert.equal(from, null);
             continue;
           }
-          const earlier = links.slice(0, j).find(({ cycle }) => cycle === from);
-          assert.ok(earlier?.left.some(b => isPlace ? b.flipflop === "pc" : nameOf(b) === nameOf(bit)), `${what} came from nowhere`);
+          const earlier = links.slice(0, j).find(({ cycle }) => cycle === from), isFork = earlier?.left.some(b => b.flipflop === "pc");
+          assert.ok(isFork || earlier?.left.some(b => nameOf(b) === nameOf(bit)), `${what} came from nowhere`);
           const name = `${isPlace ? "place" : bit.kind === "register" ? `register ${bit.register}` : nameOf(bit)} ${from}`;
           if (done.has(name) || bit.kind === "flipflop" && !isPlace) continue;
           done.add(name);
-          assert.ok(isPlace ? letItRun(history, from, link.cycle) : isKept(history, bit, from, link.cycle), `${what} is not what cycle ${from} had left`);
-          count[isPlace ? "places" : bit.kind === "register" ? "registers" : "memory"]++;
+          const isGood = isPlace ? letItRun(history, from, link.cycle) : isFork ? isChosen(history, from, link.cycle, bit.register) : isKept(history, bit, from, link.cycle);
+          assert.ok(isGood, `${what} is not what cycle ${from} had left`);
+          count[isPlace ? "places" : isFork ? "choices" : bit.kind === "register" ? "registers" : "memory"]++;
         }
         // Everything on the way was of use.
         if (link !== last) assert.ok(links.some(({ took }) => took.some(({ from }) => from === link.cycle)), `${about}: nobody needed cycle ${link.cycle}`);
@@ -168,6 +187,8 @@ test("what one cycle left is what a later one took over", t => {
       count.cycles += links.length;
     }
     t.diagnostic(`${file}: ${JSON.stringify(count)}`);
+    const special = { "choices inside a statement": "choices", "a number on the stack": "memory" }[file];
+    assert.ok(!special || count[special] > 0, `no story of "${file}" has what it is here for`);
   }
 });
 

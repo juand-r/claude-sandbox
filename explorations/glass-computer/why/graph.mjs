@@ -627,8 +627,9 @@ export class Graph {
    *  reader  id of the instruction that read it
    *  from    id of the instruction that wrote it last, or a negative number as in byteSource
    *  mask    the bits that matter
-   *  sure    those of them for which nothing else would have made up. An `and` of two zeros is
-   *          zero because of either, so none of these bits is sure
+   *  sure    those of them that no other operand of an `and` or `or` made up for. An `and` of
+   *          two zeros is zero because of either, so none of these bits is sure. It does not
+   *          say that any other value would have led to another result: 5 < 10, but 6 is, too
    *  factor  how fast the result (or the address) grows with the value, null if that cannot
    *          be said
    *  name    of the variable, null for a value without one, such as a result of a function;

@@ -16,6 +16,7 @@ section 3 how the circuit is divided, section 7 what the files look like.
 | `glass.py` | connects the units, checks the rules, writes `build/netlist.json` |
 | `gates.py`, `gates_frame.c` | make engine G from the netlist |
 | `gates_forced.py`, `gates_forced.c` | make a variant of engine G for a broken chip, in which any gate output can be held at 0 or 1 |
+| `forced.mjs` | the broken chip as a JavaScript class |
 | `scalar.py` | a second, slow and simple simulator, only for checking engine G |
 | `verilog.py` | writes the netlist as Verilog, for iverilog and yosys |
 
@@ -219,7 +220,9 @@ There are three differences to the normal engine:
 3. The short cut through the time asleep is off unless `g_may_skip(1)` was called, and
    it is taken only after a cycle in which nothing but the counters moved, by exactly what
    the formula says. It is right as long as no gate of the units timer, tone and keys is
-   held. For those leave it off.
+   held. For those leave it off. `counting` in `gates_forced.json` lists their nets.
+
+`forced.mjs` wraps all this for JavaScript, for the page and for `experiments/`.
 
 `tests/hw/check_forced.py` compares this engine with `scalar.py`: with nothing held, and
 with one random gate held, where the plain evaluator gets a changed netlist in which

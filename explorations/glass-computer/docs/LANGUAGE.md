@@ -175,7 +175,7 @@ operators.
 
 The machine carries out one instruction in a clock cycle, 16384 in a tick. A simple line
 takes 1 to 10. Most multiplications by a constant take at most 8, others 10 to 200. A
-division by 2, 4, 8 and so on takes at most 6, others 20 to 360.
+division by 2, 4, 8 and so on takes at most 6, others 20 to 330.
 
 The compiler refuses what is certainly wrong: a constant index outside the array,
 division by the constant 0, a shift by a constant outside 0 to 31, a loop like `9..0`. An

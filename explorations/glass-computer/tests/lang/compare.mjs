@@ -116,7 +116,8 @@ function decode(word) {
 /** Checks the promise about tests for all if, elif and while. Returns what is wrong, or null. */
 export function lookAtTests({ asm, debug: { stmt, role, stmts } }) {
   // An elif or else has the if before it as parent, but does not stand in its block.
-  const isInBlock = (id, owner) => id >= 0 && ((stmts[id].parent === owner && !["elif", "else"].includes(stmts[id].kind)) || isInBlock(stmts[id].parent, owner));
+  const goesOn = id => stmts[id].kind === "elif" || stmts[id].kind === "else";
+  const isInBlock = (id, owner) => id >= 0 && ((stmts[id].parent === owner && !goesOn(id)) || isInBlock(stmts[id].parent, owner));
   for (const { id, kind, line } of stmts) {
     if (!["if", "elif", "while"].includes(kind)) continue;
     const test = stmt.flatMap((s, k) => s === id && role[k] !== "jump" ? [k] : []);        // not the jump back, nor the way around an elif

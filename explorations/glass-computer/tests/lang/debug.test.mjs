@@ -135,8 +135,7 @@ test("every instruction knows its line, its statement and its role", () => {
   assert.deepEqual([one, jump], ["li a1, 1 (call)", "jal fits (call)"]);
   assert.match(test_, /^beqz a0, 0x[0-9a-f]+ \(test\)$/);
   assert.match(instructionsOf(15).join("; "), /^lw a., 40\(gp\) \(test\); beqz a., 0x[0-9a-f]+ \(test\)$/);
-  assert.equal(instructionsOf(9).length, 1);
-  assert.match(instructionsOf(9)[0], /^j 0x[0-9a-f]+ \(jump\)$/);
+  for (const breakOrContinue of [9, 11]) assert.match(instructionsOf(breakOrContinue).join("; "), /^j 0x[0-9a-f]+ \(jump\)$/);
   assert.deepEqual(instructionsOf(12), [], "nothing has to jump over the last else here");
   assert.match(instructionsOf(13).at(-1), /^sb .* \(value\)$/);
   assert.deepEqual(instructionsOf(16), ["ecall (call)"]);

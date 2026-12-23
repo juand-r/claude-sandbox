@@ -1,7 +1,8 @@
 # The compiler of the language Pane
 
 `docs/LANGUAGE.md` describes the language, `examples/` has programs. The compiler is made
-of plain ES modules without dependencies, for node and for browsers.
+of plain ES modules without dependencies, for node and for browsers. `web/build.mjs` can
+join them into the page, but it knows only the plain forms of `import` and `export`.
 
     import { compile, PaneError } from "./pane.mjs";
     const image = compile(source, { name: "ball" });       // docs/ARCHITECTURE.md, section 7.1

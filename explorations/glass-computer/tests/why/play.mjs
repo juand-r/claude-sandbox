@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { TICK_CYCLES } from "../../emu/machine.mjs";
 import { compile } from "../../lang/pane.mjs";
 import { FIRST_CYCLE, History } from "../../why/history.mjs";
+import { randomProgram } from "../lang/programs.mjs";
 
 export const ROOT = join(import.meta.dirname, "..", "..");
 export const json = file => JSON.parse(readFileSync(join(ROOT, file), "utf8"));
@@ -52,5 +53,35 @@ export function recorded(image, run, cycles = run.cycles) {
     history.setKeys(bits);
   }
   history.advance(cycles - history.cycle);
+  return history;
+}
+
+/** The same run, cut into windows of another length. */
+export function again(history, snapshotEvery) {
+  const other = new History(history.image, { snapshotEvery });
+  for (const [cycle, bits] of history.keyEvents) {
+    other.advance(cycle - other.cycle);
+    other.setKeys(bits);
+  }
+  other.advance(history.cycle - other.cycle);
+  return other;
+}
+
+/** Does a place in the program, or where a jump leads from there, belong to the block that runs
+ *  when test s comes out true? program: see why/program.mjs. */
+export function isInBlock(program, at, s) {
+  const { body } = program.tree.statements[s], isIn = i => program.stmt[i] >= 0 && body.some(({ id }) => program.isWithin(program.stmt[i], id));
+  return isIn(at) || isIn(program.behindJumps(at));
+}
+
+/** A random program, run with random keys. The windows are short, so that statements and
+ *  calls go on from one to the next. */
+export function randomHistory(seed, cycles = 60000) {
+  const random = randomFrom(seed + 1), below = n => Math.floor(random() * n), image = compile(randomProgram(seed).source, { name: "random" });
+  const history = new History(image, { snapshotEvery: 100 + below(3000) });
+  while (history.cycle < cycles && !history.machine.halted) {
+    history.setKeys(below(64));
+    history.advance(1 + below(5000));
+  }
   return history;
 }
