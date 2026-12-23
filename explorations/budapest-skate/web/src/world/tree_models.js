@@ -3,7 +3,7 @@ import { DATA } from './city.js';
 import { seasonAt } from '../core/season.js';
 import { smooth, lerp } from '../core/math.js';
 import { MESH_ATTRIBS as A } from './tree_shaders.js';
-import { STRIDE } from './tree_worker.js';
+import { STRIDE } from './tree_unpack.js';
 
 const LOOK_TEXELS = 6, RGTC2 = 0x8DBD;
 const DEAD = [0.18, 0.105, 0.045];                                 // leaves that stay on the twigs in winter
