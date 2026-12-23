@@ -102,8 +102,28 @@ same steps}
 \subsection{Does the fly's wiring help?}
 \label{sec:wiring}
 
-\todo{fly, degree shuffle, frozen fly and GRU at step \Matched; bootstrap intervals; seed
-spread at step 500}
+\todo{main claim, from the comparison at step \Matched}
+
+Table~\ref{tab:matched} compares all the networks at step \Matched, and
+Figure~\ref{fig:traincurves} follows the training loss step by step. Every network reads
+exactly the same batches, so the training curves are paired. For stories they are also
+measured on unseen text, because no training story repeats in the first 2,000 steps; the
+generated problems can repeat.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/train_curves.pdf}
+\caption{Training bits per character on the batches all networks read. Each point is the mean
+of five batches ten steps apart, and each batch's loss is measured before the network trains
+on it. Lower is better. Every network sees the same characters in the same order.}
+\label{fig:traincurves}
+\end{figure}
+
+\todo{fly against the degree-preserving shuffle: held-out differences with intervals
+(\CmpFlyDegStory{} etc.), the training curves, and the seed spread at step 500 (\SdFlyAStory{},
+\SdFlyBStory{}, \SdDegAStory{}, \SdDegBStory)}
+
+\todo{fly against the frozen fly and the GRU}
 
 \subsection{The shuffle also moves the outputs closer to the input}
 \label{sec:distance}
