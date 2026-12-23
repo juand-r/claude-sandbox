@@ -5,3 +5,7 @@ data/
 # live output of a running grid; finished results are copied into results/ and committed
 /results.jsonl
 /results/grid.log
+# checkpoints are large; logs and samples are committed
+runs/**/*.pt
+runs/*.stdout
+trash/
