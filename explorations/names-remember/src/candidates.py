@@ -16,7 +16,7 @@ FOUND_M = 25           # a known ring counts as found if a peak lies this close
 
 
 def load_scans():
-    d = pd.concat([pd.read_pickle(p) for p in sorted((DATA / "detector").glob("scan*.pkl"))], ignore_index=True)
+    d = pd.concat([pd.read_pickle(p) for p in sorted((DATA / "detector").glob("scan?.pkl"))], ignore_index=True)
     return d.sort_values("score", ascending=False, ignore_index=True)
 
 

@@ -54,14 +54,28 @@ button[aria-pressed=true]{background:var(--on);color:#24160c;border-color:var(--
 .key{color:var(--soft);font-size:14px}
 .key b{display:inline-block;width:14px;height:10px;border-radius:2px;margin:0 5px 0 12px}
 #say{font-size:18px}
-.light .bar.weak{color:var(--quiet)}#guess .track i{background:var(--gold)}#guess .track i.l{background:var(--blue)}#guess .track::before{background:var(--line)}
+.light .bar.weak{color:var(--quiet)}.light button[aria-pressed=true]{background:var(--sign);border-color:var(--sign);color:#fff}#guess .track i{background:var(--gold)}#guess .track i.l{background:var(--blue)}#guess .track::before{background:var(--line)}
 #options{display:grid;gap:10px}#options button{width:100%;min-height:52px;font-size:18px;text-align:start;border-width:2px;border-color:var(--line);line-height:1.2}
-#options button[aria-pressed=true]{background:none;color:inherit;border-color:var(--ink)}#options button.right{background:var(--sign);border-color:var(--sign);color:#fff}#options button:disabled{cursor:default}#options button:disabled:not(.right){color:var(--quiet)}
+#options button[aria-pressed=true]:not(.right){background:none;color:inherit;border-color:var(--ink)}#options button.right{background:var(--sign);border-color:var(--sign);color:#fff}#options button:disabled{cursor:default}#options button:disabled:not(.right){color:var(--quiet)}
 #verdict{min-height:4.7em}
+#world h2{margin-bottom:.2em}#globebox{position:relative;margin:18px 0 6px}#globe{display:block;width:100%;touch-action:pan-y}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));grid-auto-flow:dense;gap:10px;margin-top:16px}
+.card{display:grid;grid-template-columns:minmax(0,1fr) 14px;gap:0 8px;align-items:center;text-align:start;min-height:74px;padding:9px 12px 7px;border-width:1px;border-color:var(--mid);font-weight:400;line-height:1.25}
+.card .w{font-size:21px;font-weight:600;overflow-wrap:anywhere}.card .l{font-size:14px;color:var(--soft);grid-column:1/-1}
+.card[aria-expanded=true]{background:var(--sign2);border-color:var(--more)}
+.m{display:inline-block;width:13px;height:13px;border-radius:50%;border:2px solid var(--on)}.m.first{background:var(--on)}.m.three{background:linear-gradient(90deg,var(--on) 50%,transparent 50%)}
+.panel{grid-column:1/-1;background:var(--sign2);border-radius:10px;padding:18px 20px}.panel h3{font-size:24px}.panel ol{margin:.4em 0;padding-inline-start:1.4em}.panel ol b{color:var(--more)}
+.tip{position:absolute;pointer-events:none;background:#fff;color:#24160c;padding:6px 10px;border-radius:6px;font-size:14px;line-height:1.3;max-width:230px;display:none}
+.test{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.5fr) 9.5em;gap:4px 20px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.test small{display:block;color:var(--quiet);font-size:14px}.test .n{font-variant-numeric:tabular-nums;text-align:end}
+.span{position:relative;height:18px}.span::before{content:"";position:absolute;left:50%;top:-12px;bottom:-12px;border-left:2px dashed var(--quiet)}
+.span i{position:absolute;top:7px;height:4px;border-radius:2px;background:var(--quiet)}.span b{position:absolute;top:2px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--quiet);border:2px solid var(--bg)}
+.plan .span i,.plan .span b{background:var(--blue)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
 .big{font-size:clamp(44px,6vw,72px);font-weight:800;line-height:1}
 .quiet{color:var(--quiet)}
-@media(max-width:820px){.top,.cols,.two{grid-template-columns:minmax(0,1fr)}#mapbox{max-width:430px;margin:auto;width:100%}}
+@media(max-width:640px){#kinds{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px}#kinds button{flex:none}}
+@media(max-width:820px){.test{grid-template-columns:minmax(0,1fr) 8.6em}.test .span{grid-column:1/-1;grid-row:2;margin:6px 0}.top,.cols,.two{grid-template-columns:minmax(0,1fr)}#mapbox{max-width:430px;margin:auto;width:100%}}
 </style>
 </head>
 <body>
@@ -92,11 +106,36 @@ button[aria-pressed=true]{background:var(--on);color:#24160c;border-color:var(--
 <section class="band light" id="guess">
 <div class="in">
 <h2>Read a word you do not know</h2>
-<p>Here is one Irish word, hidden. All you get is what sets its places apart from the places around them. Which meaning fits?</p>
+<div class="row" id="mode" style="margin:14px 0 4px"><button data-mode="irish" aria-pressed="true">Irish</button><button data-mode="world" aria-pressed="false">55 languages</button></div>
+<p id="rule"></p>
 <div class="two">
   <div class="bars" id="clues"></div>
   <div><div id="options"></div><p id="verdict" aria-live="polite"></p><button id="next">Another word</button></div>
 </div>
+</div>
+</section>
+
+<section class="band sign" id="world">
+<div class="in">
+<h2>The same words in 55 languages</h2>
+<p id="worldsay">Loading the words of the world…</p>
+<div class="row chips" id="kinds"></div>
+<div id="globebox"><canvas id="globe" role="img" aria-label="World map of settlements; the places named with the chosen kind of landscape are lit"></canvas><div id="tip2" class="tip"></div></div>
+<p class="key"><i class="m first" style="margin-right:6px;vertical-align:-2px"></i>the reader's first answer is right<i class="m three" style="margin:0 6px 0 16px;vertical-align:-2px"></i>right within three answers<i class="m" style="margin:0 6px 0 16px;vertical-align:-2px"></i>missed</p>
+<div id="cards"></div>
+</div>
+</section>
+
+<section class="band light" id="forts">
+<div class="in">
+<h2>The forts that are not there</h2>
+<div class="two">
+<p>3,331 townlands have an Irish word for a fort in their name. In 733 of them the state's register of monuments shows no fort: not inside, not next door under the same name, not within 100 metres. Was there one once?</p>
+<p>Airborne laser scans see through grass and show earthworks worn down to a few centimetres. Open scans cover 162 of the 733. Three raters and a neural network looked at them and at similar townlands with other names, without knowing which was which.</p>
+</div>
+<div id="tests" style="margin-top:18px"></div>
+<p class="quiet" id="testkey">Times as likely in fort-named townlands as in the ones they are compared with, on a scale that doubles; the line is the 95% interval, and the dashed mark is no difference. Blue: planned in advance.</p>
+<p id="fortsay"></p>
 </div>
 </section>
 
@@ -240,28 +279,131 @@ function show() {
   draw();
 }
 
-/* The guessing game: one hidden word, four meanings. */
-let quiz = null, played = 0, won = 0;
+/* The guessing game: one hidden word, four meanings; Irish, or any of the 55 languages. */
+const any = a => a[Math.floor(Math.random() * a.length)];
+const RULE = {irish: 'Here is one Irish word, hidden. All you get is what sets its places apart from the places around them. Which meaning fits?',
+  world: 'Here is one word of a language somewhere on Earth, hidden. The numbers are ranks: how a place with this word compares, on average, with its 100 nearest neighbours in the same language. 50 is ordinary.'};
+let quiz = null, mode = 'irish';
+const score = {irish: [0, 0], world: [0, 0, 0]};
 function ask() {
-  const pool = M.words.filter(w => w.tested), any = a => a[Math.floor(Math.random() * a.length)];
+  $('rule').textContent = RULE[mode];
+  for (const b of $('mode').children) b.setAttribute('aria-pressed', b.dataset.mode === mode);
+  mode === 'irish' ? askIrish() : askWorld();
+}
+function options(opts) { $('options').innerHTML = opts.map(o => `<button data-o="${esc(o)}">${esc(o)}</button>`).join(''); }
+function askIrish() {
+  const pool = M.words.filter(w => w.tested);
   let w; do w = any(pool); while (quiz && w === quiz.w);
   const rows = []; for (let i = 0; i < T.n; i++) if (T.words[i].some(v => w.forms.includes(root(v)))) rows.push(i);
   const opts = [w];
   while (opts.length < 4) { const o = any(pool); if (!opts.some(v => v.kind === o.kind)) opts.push(o); }
-  opts.sort((a, b) => a.meaning < b.meaning ? -1 : 1);
-  quiz = {w, n: rows.length, done: false};
+  quiz = {w, right: w.meaning, done: false};
   const strong = signature(rows).sort((a, b) => Math.abs(b.z) - Math.abs(a.z)).slice(0, 8);
   $('clues').innerHTML = `<h3>${rows.length.toLocaleString('en')} places share this word</h3>` + strong.map(a => bar(a, rows.length, false)).join('');
-  $('options').innerHTML = opts.map((o, i) => `<button id="opt${i}" data-w="${o.word}">${esc(o.meaning)}</button>`).join('');
+  options(opts.map(o => o.meaning).sort());
   $('verdict').textContent = 'The bars show the eight things that differ most from the places around, in both directions.';
+}
+function askWorld() {
+  let c, code; do { code = any(Object.keys(W.langs)); c = any(W.langs[code].cases); } while (quiz && c === quiz.c);
+  const opts = [c.m];
+  while (opts.length < 4) { const o = any(SCENES.filter(g => !g.some(m => opts.includes(W.meanings.indexOf(m))))); opts.push(W.meanings.indexOf(any(o))); }
+  quiz = {c, code, right: W.meanings[c.m], done: false};
+  $('clues').innerHTML = `<h3>${c.n.toLocaleString('en')} names in ${W.langs[code].name} share this meaning</h3>` + clues(c);
+  options(opts.map(m => W.meanings[m]).sort());
+  $('verdict').textContent = 'Pale bars could be chance.';
 }
 function answer(b) {
   if (quiz.done) return;
-  quiz.done = true; played++;
-  const ok = b.dataset.w === quiz.w.word; won += ok;
-  for (const o of $('options').children) { o.disabled = true; if (o.dataset.w === quiz.w.word) o.className = 'right'; }
+  quiz.done = true;
+  const ok = b.dataset.o === quiz.right, s = score[mode]; s[0] += ok; s[1]++;
+  for (const o of $('options').children) { o.disabled = true; if (o.dataset.o === quiz.right) o.className = 'right'; }
   b.setAttribute('aria-pressed', true);
-  $('verdict').innerHTML = `${ok ? 'Yes.' : 'No.'} The word is <b>${esc(quiz.w.show)}</b>, ${esc(quiz.w.meaning)}. ${quiz.w.right === undefined ? '' : quiz.w.right + ' of 5 blind readers found it among 57 meanings. '}You have ${won} of ${played}.`;
+  if (mode === 'irish') {
+    const w = quiz.w;
+    $('verdict').innerHTML = `${ok ? 'Yes.' : 'No.'} The word is <b>${esc(w.show)}</b>, ${esc(w.meaning)}. ${w.right === undefined ? '' : w.right + ' of 5 blind readers found it among 57 meanings. '}You have ${s[0]} of ${s[1]}.`;
+  } else {
+    const c = quiz.c, r = c.a[0] === c.m; s[2] += r;
+    $('verdict').innerHTML = `${ok ? 'Yes.' : 'No.'} It is ${esc(quiz.right)}: ${word(c, quiz.code, 'b')}, as in ${names(c, 2)}. The reader, choosing among all 24 meanings, said ${esc(W.meanings[c.a[0]])}. You have ${s[0]} of ${s[1]}, the reader ${s[2]}.`;
+  }
+}
+
+/* The world: 24 kinds of landscape in 55 languages. */
+let W, kind = 0, open = null, base = null;
+const SCENES = [['hill or mountain', 'ridge', 'mountain pass'], ['valley or gorge'], ['plain', 'field or pasture'], ['forest'], ['lake', 'marsh'], ['river or stream', 'ford', 'bridge', 'mill'], ['spring or well'],
+  ['cape', 'bay', 'harbour', 'beach or shore', 'island'], ['stone or rock'], ['sand'], ['castle or fort', 'church or monastery', 'village']];
+const CLUES = [['Height above the sea', /^height/], ['Stands above the land around', /^above/], ['Steep or rugged ground', /^(slope|rough)/], ['Low ground close by', /^over_low/], ['High ground close by', /^under_high/],
+  ['Trees', /^trees/], ['Grass and scrub', /^grass/], ['Crops', /^crops/], ['Buildings', /^built/], ['Bare ground', /^bare/], ['Wetland', /^wetland/], ['Lakes and rivers', /^water/], ['Sea', /^sea/]];
+const D62 = Object.fromEntries([...'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'].map((c, i) => [c, i]));
+/* Equal Earth projection, cut at 169 degrees west */
+function project(lon, lat) {
+  const l = ((lon - 11 + 540) % 360 - 180) * Math.PI / 180, t = Math.asin(Math.sqrt(3) / 2 * Math.sin(lat * Math.PI / 180)), u = t * t, v = u * u * u;
+  return [2 * Math.sqrt(3) * l * Math.cos(t) / (3 * (9 * .003796 * v * u + 7 * .000893 * v - 3 * .081106 * u + 1.340264)), t * (.003796 * v * u + .000893 * v - .081106 * u + 1.340264)];
+}
+function decode(s) {
+  const out = new Float32Array(s.length / 2);
+  for (let i = 0; i < s.length; i += 4) out.set(project((D62[s[i]] * 62 + D62[s[i + 1]]) / 10 - 180, 90 - (D62[s[i + 2]] * 62 + D62[s[i + 3]]) / 10), i / 2);
+  return out;
+}
+const word = (c, code, tag) => `<${tag}><bdi lang="${code}">${esc(c.f[0][0])}</bdi></${tag}>${c.f[0][1] ? ` (${esc(c.f[0][1])})` : ''}`;
+const names = (c, n) => c.names.slice(0, n).map(v => `<bdi>${esc(v)}</bdi>`).join(' and ');
+function clues(c) {
+  return CLUES.map(([name, test]) => {
+    const v = c.r.filter((_, i) => test.test(W.measures[i])).reduce((a, b) => Math.abs(b - 50) > Math.abs(a - 50) ? b : a), d = v - 50, w = Math.min(50, Math.abs(d) * 1.6);
+    return `<div class="bar${Math.abs(d) < 75 / Math.sqrt(c.n) ? ' weak' : ''}" title="average rank ${v} of 100"><span>${name}</span><span class="track"><i class="${d < 0 ? 'l' : ''}" style="width:${w}%;${d < 0 ? 'right' : 'left'}:50%"></i></span><span class="n">${v}</span></div>`;
+  }).join('');
+}
+const cases = () => Object.entries(W.langs).flatMap(([code, l]) => l.cases.filter(c => c.m === kind).map(c => ({code, l, c, at: c.a.indexOf(c.m)})));
+const BOX = {x0: -2.66, x1: 2.66, y0: -1.05, y1: 1.26};
+function drawWorld() {
+  if (!W) return;
+  const c = $('globe'), w = c.clientWidth;
+  BOX.x0 = w < 640 ? -.75 : -2.66;                         // no language here is at home in the Americas, so a phone shows the rest larger
+  const dpr = Math.min(2, devicePixelRatio || 1), s = w / (BOX.x1 - BOX.x0), h = (BOX.y1 - BOX.y0) * s;
+  c.style.height = h + 'px'; c.width = w * dpr; c.height = h * dpr;
+  const g = c.getContext('2d'), css = getComputedStyle(document.documentElement), col = n => css.getPropertyValue(n).trim(), r = Math.max(.8, w / 900);
+  g.scale(dpr, dpr); g.fillStyle = col('--dot'); g.globalAlpha = .55;
+  for (let i = 0; i < base.length; i += 2) g.fillRect((base[i] - BOX.x0) * s - r / 2, (BOX.y1 - base[i + 1]) * s - r / 2, r, r);
+  g.globalAlpha = 1;
+  const f = Math.max(1.5, w / 480);
+  for (const lit of [false, true]) {
+    g.fillStyle = col(lit ? '--more' : '--on'); g.beginPath();
+    for (const {code, c: q} of cases()) if ((code === open) === lit) { q.xy ??= decode(q.at); for (let i = 0; i < q.xy.length; i += 2) { const x = (q.xy[i] - BOX.x0) * s, y = (BOX.y1 - q.xy[i + 1]) * s; g.moveTo(x + f, y); g.arc(x, y, lit ? f * 1.3 : f, 0, 7); } }
+    g.fill();
+  }
+}
+function showWorld() {
+  const all = cases().sort((a, b) => (a.at < 0 ? 9 : a.at ? 1 : 0) - (b.at < 0 ? 9 : b.at ? 1 : 0) || (a.l.family < b.l.family ? -1 : a.l.family > b.l.family ? 1 : 0) || (a.l.name < b.l.name ? -1 : 1));
+  for (const b of $('kinds').children) b.setAttribute('aria-pressed', +b.dataset.m === kind);
+  $('cards').innerHTML = all.map(({code, l, c, at}) => `<button class="card" data-c="${code}" aria-expanded="${code === open}"><span class="w"><bdi lang="${code}">${esc(c.f[0][0])}</bdi></span><i class="m ${at === 0 ? 'first' : at > 0 ? 'three' : ''}"></i><span class="l">${esc(l.name)}${c.f[0][1] ? ', ' + esc(c.f[0][1]) : ''}</span></button>`
+    + (code === open ? `<div class="panel"><h3>${word(c, code, 'span')}, ${esc(l.name)}</h3><div class="two"><div><p>It means ${esc(W.meanings[kind])}. In ${c.n.toLocaleString('en')} place names, such as ${names(c, 4).replaceAll(' and ', ', ')}.${c.f.length > 1 ? ` Words used: ${c.f.map(f => `<bdi lang="${code}">${esc(f[0])}</bdi>`).join(', ')}.` : ''}</p>
+      <p>${l.dev ? 'This language was used to build the method, so it is not counted. ' : ''}What the reader said, knowing no language of this family (${esc(l.family)}):</p><ol>${c.a.map(a => `<li>${a === c.m ? '<b>' : ''}${esc(W.meanings[a])}${a === c.m ? '</b>' : ''}</li>`).join('')}</ol></div><div class="bars">${clues(c)}</div></div></div>` : '')).join('');
+  drawWorld();
+}
+function nearWorld(ev) {
+  const c = $('globe'), b = c.getBoundingClientRect(), s = b.width / (BOX.x1 - BOX.x0), px = ev.clientX - b.left, py = ev.clientY - b.top, t = $('tip2');
+  let best = null, d = 144;
+  for (const {l, code, c: q} of cases()) for (let i = 0; i < q.xy.length; i += 2) { const a = (q.xy[i] - BOX.x0) * s - px, e = (BOX.y1 - q.xy[i + 1]) * s - py, k = a * a + e * e; if (k < d) { d = k; best = [q.names[i / 2], l.name, code]; } }
+  if (!best) { t.style.display = 'none'; return; }
+  t.innerHTML = `<b><bdi lang="${best[2]}">${esc(best[0])}</bdi></b><br>${esc(best[1])}`; t.style.display = 'block';
+  t.style.left = Math.max(0, Math.min(px + 14, b.width - t.offsetWidth)) + 'px'; t.style.top = Math.min(py + 14, b.height - t.offsetHeight) + 'px';
+}
+async function startWorld() {
+  W = JSON.parse(await get('world.json')); base = decode(W.base);
+  kind = W.meanings.indexOf('bridge');
+  $('kinds').innerHTML = W.meanings.map((m, i) => `<button data-m="${i}">${m}</button>`).join('');
+  $('kinds').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { kind = +b.dataset.m; if (!cases().some(c => c.code === open)) open = null; showWorld(); } });
+  $('cards').addEventListener('click', e => { const b = e.target.closest('.card'); if (b) { open = open === b.dataset.c ? null : b.dataset.c; showWorld(); $('cards').querySelector(`[data-c="${b.dataset.c}"]`).focus({preventScroll: true}); } });
+  $('globe').addEventListener('pointermove', nearWorld); $('globe').addEventListener('pointerdown', nearWorld); $('globe').addEventListener('pointerleave', () => $('tip2').style.display = 'none');
+  new ResizeObserver(drawWorld).observe($('globebox'));
+  $('worldsay').textContent = 'TEXT AFTER THE RESULT';
+  showWorld();
+}
+
+/* Every comparison of fort-named townlands with others, on one scale from a quarter to four times. */
+function drawTests() {
+  const x = v => 50 + 25 * Math.log2(Math.min(4, Math.max(.25, v))), pc = v => (100 * v).toFixed(v > .2 ? 0 : 1) + '%';
+  $('tests').innerHTML = M.tests.map(([what, plan, a, b, r, lo, hi]) => `<div class="test${plan ? ' plan' : ''}"><div>${esc(what)}<small>${what.includes('per km') ? a.toFixed(2) + ' against ' + b.toFixed(2) : pc(a) + ' against ' + pc(b)}</small></div>
+    <div class="span"><i style="left:${x(lo)}%;width:${x(hi) - x(lo)}%"></i><b style="left:${x(r)}%"></b></div><div class="n">${r.toFixed(2)}<small>${lo.toFixed(2)} to ${hi.toFixed(2)}</small></div></div>`).join('');
 }
 
 function near(ev) {
@@ -289,7 +431,9 @@ async function main() {
   const size = new ResizeObserver(draw); size.observe($('mapbox'));
   $('options').addEventListener('click', e => { const b = e.target.closest('button'); if (b) answer(b); });
   $('next').addEventListener('click', ask);
-  show(); ask();
+  $('mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b && (b.dataset.mode === 'irish' || W)) { mode = b.dataset.mode; ask(); } });
+  show(); ask(); drawTests();
+  await startWorld();
 }
 main().catch(e => { $('en').textContent = 'The data did not load'; $('dict').textContent = String(e); });
 }

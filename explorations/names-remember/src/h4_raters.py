@@ -2,6 +2,7 @@
 
     python src/h4_raters.py freeze RUN_ID [RUN_ID ...]   # ratings and agreed places, before any join with names
     python src/h4_raters.py test                         # the comparison
+    python src/h4_raters.py bound                        # exploratory: what the result rules out -> results/h4_bound.json
 """
 import hashlib
 import json
@@ -92,5 +93,26 @@ def test():
     print(json.dumps(out, indent=1))
 
 
+def bound(n=400_000, seed=0):
+    """Largest share of the unexplained names that could hide a fort as visible as the recorded ones said to be gone.
+
+    Uniform priors on three shares: named townlands with a ring, controls with a ring, recorded gone rings seen.
+    If a share f of the named townlands holds such a fort, P(ring | named) = 1 - (1 - P(ring | control)) (1 - f v)."""
+    r = json.loads((RESULTS / "h4.json").read_text())
+    m, k = r["primary: two of three raters, mean confidence 50 or more"], r["hidden known rings"]
+    gone = k["rings"] - k["upstanding"]
+    seen = round(gone * k["seen_said_gone"])
+    rng = np.random.default_rng(seed)
+    named, control, v = (rng.beta(a + 1, b - a + 1, n) for a, b in
+                         ((m["named_positive"], m["named"]), (m["control_positive"], m["controls"]), (seen, gone)))
+    f = (1 - (1 - named) / (1 - control)) / v
+    c, s = m["control_positive"] / m["controls"], seen / gone
+    out = {"gone_rings": gone, "gone_rings_seen": seen, "expected_if_all_hide_one": m["named"] * (1 - (1 - c) * (1 - s)),
+           "observed": m["named_positive"], "share_median": float(np.median(f)), "share_upper_95": float(np.quantile(f, 0.95)),
+           "share_upper_975": float(np.quantile(f, 0.975))}
+    (RESULTS / "h4_bound.json").write_text(json.dumps(out, indent=1))
+    print(json.dumps(out, indent=1))
+
+
 if __name__ == "__main__":
-    freeze(sys.argv[2:]) if sys.argv[1] == "freeze" else test()
+    {"freeze": lambda: freeze(sys.argv[2:]), "test": test, "bound": bound}[sys.argv[1]]()

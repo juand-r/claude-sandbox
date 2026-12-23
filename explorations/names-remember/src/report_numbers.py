@@ -105,6 +105,10 @@ def blind():
         put("EyeNamedN", r["named_positive"]); put("EyeControlN", r["control_positive"]); put("EyePermP", r["p_permutation"], 3)
         pct("EyeNamed", r["named_positive"] / r["named"], 1); pct("EyeControl", r["control_positive"] / r["controls"], 1)
         put("KnownRings", known["rings"]); pct("KnownUp", known["seen_upstanding"]); pct("KnownGone", known["seen_said_gone"])
+        strict = h4["exploratory: mean confidence 70 or more"]
+        put("EyeStrictNamed", strict["named_positive"]); put("EyeStrictControl", strict["control_positive"])
+        b = result("h4_bound")
+        put("BoundExpected", b["expected_if_all_hide_one"]); pct("BoundUpper", b["share_upper_95"])
 
 
 def main():

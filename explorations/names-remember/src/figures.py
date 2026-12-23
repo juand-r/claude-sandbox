@@ -124,8 +124,59 @@ def network():
     save(fig, "network")
 
 
+def world():
+    """Every language against every meaning: did the reader name the meaning first, among its first three, or miss it?"""
+    from world_lists import DEVELOPMENT, LANGUAGES, MEANINGS
+    c = pd.read_csv(RESULTS / "h6_cases.csv")
+    t = c[c.test]
+    right = t.groupby("meaning").apply(lambda g: (g.place_of_truth == 1).mean(), include_groups=False)
+    cols = sorted(MEANINGS, key=lambda m: -right.get(m, -1))
+    size = pd.Series({k: v[1] for k, v in LANGUAGES.items() if k not in DEVELOPMENT}).value_counts()
+    rows = sorted((k for k in LANGUAGES if k not in DEVELOPMENT), key=lambda k: (-size[LANGUAGES[k][1]], LANGUAGES[k][1], LANGUAGES[k][0]))
+    fig, ax = plt.subplots(figsize=(6.9, 9.1))
+    y, at, last = 0, {}, None
+    for k in rows + DEVELOPMENT:
+        fam = "used to build it" if k in DEVELOPMENT else LANGUAGES[k][1]
+        if fam != last:
+            y += .45 if last else 0
+            ax.text(-9.4, -y, fam, va="center", fontsize=6.6, color=QUIET)
+            last = fam
+        at[k] = y
+        ax.text(-.8, -y, LANGUAGES[k][0], va="center", ha="right", fontsize=7.6)
+        y += 1
+    x = c.meaning.map(cols.index).values
+    v = -c.lang.map(at).values.astype(float)
+    first, three = (c.place_of_truth == 1).values, ((c.place_of_truth > 1) & (c.place_of_truth <= 3)).values
+    ax.scatter(x[first], v[first], s=30, c=BLUE, lw=0, label="right at the first answer")
+    ax.scatter(x[three], v[three], s=30, c="#b5d2f6", lw=0, label="among the first three")
+    miss = ~first & ~three
+    ax.scatter(x[miss], v[miss], s=24, facecolors="white", edgecolors="#c9c4be", lw=.8, label="missed")
+    for i, m in enumerate(cols):
+        ax.text(i, 1.0, m, rotation=60, ha="left", va="bottom", fontsize=7.6, rotation_mode="anchor")
+    ax.set_xlim(-9.5, len(cols) + 1.2); ax.set_ylim(-y + .3, 5.6); ax.axis("off")
+    ax.legend(loc="upper left", bbox_to_anchor=(0, 1.0), fontsize=7.8, handletextpad=.1, borderpad=0, labelspacing=.35)
+    save(fig, "world")
+
+
+def shuffled():
+    """The share right at the first answer, real against 10,000 runs with shuffled meanings."""
+    n = np.concatenate([np.load(f) for f in sorted((DATA / "world").glob("null[0-9]*.npy"))])[:, 0]
+    h = json.loads((RESULTS / "h6.json").read_text())
+    fig, ax = plt.subplots(figsize=(4.8, 1.9))
+    k = h["main"]["cases"]
+    ax.bar(np.arange(0, round(n.max() * k) + 1) / k, np.bincount(np.round(n * k).astype(int)), width=.8 / k, color=GREY)
+    top = ax.get_ylim()[1]
+    ax.plot([h["main"]["first"]] * 2, [0, top * .72], color=BLUE, lw=2.4, solid_capstyle="round")
+    ax.text(h["main"]["first"], top * .77, "real meanings", ha="center", fontsize=8.5)
+    ax.text(n.mean(), top * 1.02, "shuffled meanings", ha="center", fontsize=8.5)
+    ax.set_xlim(0, max(h["main"]["first"], n.max()) * 1.12); ax.set_yticks([]); ax.spines["left"].set_visible(False)
+    ax.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1, decimals=0))
+    ax.set_xlabel("share of words whose meaning was the reader's first answer", fontsize=8.5)
+    save(fig, "shuffled")
+
+
 def main(which):
-    need = {"maps": None, "tests": "h2_checks", "words": "h5", "network": "scan"}
+    need = {"maps": None, "tests": "h2_checks", "words": "h5", "network": "scan", "world": "h6", "shuffled": "h6"}
     for name in which or [k for k, v in need.items() if v is None or (RESULTS / f"{v}.json").exists()]:
         globals()[name]()
         print("drew", name)

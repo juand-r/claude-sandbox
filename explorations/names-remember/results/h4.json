@@ -1,0 +1,47 @@
+{
+ "primary: two of three raters, mean confidence 50 or more": {
+  "or": 1.0864067072113355,
+  "lo": 0.5872571188218708,
+  "hi": 2.0891609907567235,
+  "p_one_sided": 0.4100606726758843,
+  "sets": 162,
+  "informative_sets": 37,
+  "named_positive": 12,
+  "named": 162,
+  "control_positive": 32,
+  "controls": 469,
+  "p_permutation": 0.46627668616569173
+ },
+ "exploratory: mean confidence 20 or more": {
+  "or": 1.133172902702799,
+  "lo": 0.7421495418712066,
+  "hi": 1.774281608464351,
+  "p_one_sided": 0.2836460401318812,
+  "sets": 162,
+  "informative_sets": 102,
+  "named_positive": 74,
+  "named": 162,
+  "control_positive": 205,
+  "controls": 469,
+  "p_permutation": 0.304134793260337
+ },
+ "exploratory: mean confidence 70 or more": {
+  "or": 3.227413355064095,
+  "lo": 1.051899578115352,
+  "hi": 10.591656656129361,
+  "p_one_sided": 0.025508062541008653,
+  "sets": 162,
+  "informative_sets": 12,
+  "named_positive": 7,
+  "named": 162,
+  "control_positive": 7,
+  "controls": 469,
+  "p_permutation": 0.04899755012249388
+ },
+ "hidden known rings": {
+  "rings": 231,
+  "seen_upstanding": 0.36585365853658536,
+  "upstanding": 164,
+  "seen_said_gone": 0.22388059701492538
+ }
+}

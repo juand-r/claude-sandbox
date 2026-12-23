@@ -56,12 +56,38 @@ def letters(table):
     return ["".join(r) for r in d[table]]
 
 
+def tests():
+    """The comparisons of fort-named townlands with others: [what, planned, share named, share others, ratio, low, high]."""
+    def read(f):
+        return json.loads((RESULTS / f"{f}.json").read_text()) if (RESULTS / f"{f}.json").exists() else None
+    n, c, h3, h4 = (read(f) for f in ("names", "h2_checks", "h3", "h4"))
+    rows = []
+    for what, planned, r in (("Any fort on the register", False, n["H1_any_ring_record (descriptive)"]),
+                             ("A fort found after the old maps were drawn", True, n["H2_found_after_maps (pre-registered)"]),
+                             ("The same, without finds that lean on old surveys or local tradition", False,
+                              c["no name, old survey, name book or local tradition mentioned"])):
+        rows.append([what, planned, r["named_rate"], r["neighbour_rate"], r["or"], r["lo"], r["hi"]])
+    if h4:
+        r = next(iter(h4.values()))
+        rows.append(["No recorded fort: a ring seen by the blind raters", True, r["named_positive"] / r["named"], r["control_positive"] / r["controls"], r["or"], r["lo"], r["hi"]])
+    if h3:
+        rows.append(["No recorded fort: rings flagged by the network, per km²", True, h3["named_detections"] / h3["named_km2"],
+                     h3["control_detections"] / h3["control_km2"], h3["rate_ratio"], h3["lo"], h3["hi"]])
+    return rows
+
+
 def page():
     """page.json: column names, the words of the matching test, and the results the page quotes."""
     c = json.loads((OUT / "columns.json").read_text())
     tested = set(pd.read_csv(RESULTS / "word_signatures.csv", index_col=0).index)
     c["words"] = [{"word": w, "show": SHOWN.get(w, w), "forms": f.split(), "meaning": m, "kind": k, "tested": w in tested}
                   for w, (f, m, k) in lexicon.WORDS.items()]
+    if (RESULTS / "h5.json").exists():
+        right = json.loads((RESULTS / "h5.json").read_text())["real"]["times_right"]
+        for w in c["words"]:
+            if w["word"] in right:
+                w["right"] = right[w["word"]]
+    c["tests"] = tests()
     (OUT / "page.json").write_text(json.dumps(c, ensure_ascii=False))
 
 

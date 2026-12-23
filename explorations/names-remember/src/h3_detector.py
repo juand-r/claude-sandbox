@@ -60,7 +60,7 @@ def bootstrap(n_named, a_named, n_ctrl, a_ctrl, n=2000, seed=0):
 
 def detections(g):
     """Out-of-fold peaks on land that counts, each taken from the one survey used at that place."""
-    d = pd.concat([pd.read_pickle(p) for p in sorted((DATA / "detector").glob("scan*.pkl"))], ignore_index=True)
+    d = pd.concat([pd.read_pickle(p) for p in sorted((DATA / "detector").glob("scan?.pkl"))], ignore_index=True)
     own = d.survey.map({s: k + 1 for k, s in enumerate(grid.SURVEY_ORDER)}).values
     d = d[g.survey_at(d.E, d.N) == own]
     d = d[g.unrecorded(d.E.values, d.N.values)].copy()

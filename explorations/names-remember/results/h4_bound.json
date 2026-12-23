@@ -1,0 +1,9 @@
+{
+ "gone_rings": 67,
+ "gone_rings_seen": 15,
+ "expected_if_all_hide_one": 44.847341119562095,
+ "observed": 12,
+ "share_median": 0.037208308787210584,
+ "share_upper_95": 0.25207782587515853,
+ "share_upper_975": 0.30441650802432424
+}

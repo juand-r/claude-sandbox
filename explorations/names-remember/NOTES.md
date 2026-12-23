@@ -102,3 +102,9 @@
   returned 9 of 53 pictures and the workflow asked again; the complete second set counts, by
   the rule already in `src/ratings.py`. Audit of all nine runs: 10,714 file reads, none
   outside the raters' own folders.
+- H4 result (01:39 UTC, after the freeze was committed): no support. Agreed rings in 12 of 162
+  unexplained fort-named townlands (7.4%) and 32 of 469 controls (6.8%); odds ratio 1.09
+  [0.59, 2.09], one-sided p = 0.41. With looser marks (confidence 20) 1.13 [0.74, 1.77]; with
+  stricter ones (70) 3.2 [1.05, 10.6], 7 against 7 townlands. The stricter cut was not planned
+  and is not evidence. Raters saw 37% of the hidden recorded rings that still stand and 22% of
+  those the register calls gone.
