@@ -83,7 +83,8 @@ void main() {
   gl_Position = vec4(at * 2.0 / uPix.yz, 0.0, 1.0);
   float edge = 0.5 * b.w - max(max(abs(p.x), abs(p.z)), abs(p.y)), thin = wide / w;
   float seen = smoothstep(0.0, 0.12 * b.w, edge) * smoothstep(0.35, 0.9, a.w);
-  vec3 l = snow > 0.5 ? skyIrradiance(vec3(0, 1, 0)) * 0.62 + skyIrradiance(normalize(-p)) * 0.3 + uSkyLamp : skyIrradiance(normalize(vec3(p.x, 0.0, p.z))) * 1.25 + uSkyLamp * 1.5;   // a drop shows the sky behind it
+  vec3 l = snow > 0.5 ? skyIrradiance(vec3(0, 1, 0)) * 0.62 + skyIrradiance(normalize(-p)) * 0.3 + uSkyLamp : skyIrradiance(normalize(vec3(p.x, 0.0, p.z))) * 1.25;
+  if (snow < 0.5) l = mix(vec3(lum(l)), l, 0.4) + uSkyLamp * 1.5;    // a drop shows a bit of everything around it, so it has hardly a colour
   float solid = snow > 0.5 ? 0.92 * thin * min(1.0, 2.0 * w / (len + w) + 0.25) : 0.42 * sqrt(thin);                                    // blurred along its way
   vC = vec4(toneMap(l, uPix.w), solid * seen);
 }`;
