@@ -23,13 +23,14 @@ vec2 rings(vec2 p, float t) {                                      // slope of s
   return s;
 }
 void weatherSurface(inout Surface s, vec3 world, vec3 toSun, vec3 toEye, float dist) {
-  vec3 at = toEye * dist, plane = cross(dFdx(at), dFdy(at)); float flat_ = abs(plane.y) / max(length(plane), 1e-9);   // the surface without the bumps of its texture
+  vec3 at = toEye * dist, ax = dFdx(at), ay = dFdy(at), plane = cross(ax, ay); float flat_ = abs(plane.y) / max(length(plane), 1e-9);   // the surface without the bumps of its texture
+  float px = max(length(ax), length(ay));                          // metres of a pixel: patches smaller than that would flicker
   if (uWeather.x + uWeather.y <= 0.0 || s.model == MODEL_WATER || s.model == MODEL_TOON) return;
   float up = s.normal.y, open = smoothstep(0.10, 0.45, s.sky), held = 1.0 - s.bare; vec2 p = world.xz;
   if (uWeather.x > 0.0) {
     float porous = saturate((s.rough - 0.30) * 1.7) * (1.0 - s.metal), side = 0.30 + 0.35 * vnoise(vec2((p.x + p.y) * 1.3, world.y * 0.22));   // walls get only streaks
     float wet = uWeather.x * open * mix(side, 1.0, smoothstep(0.15, 0.7, up));
-    float low = 0.52 * vnoise(p * 0.19) + 0.30 * vnoise(p * 0.83) + 0.18 * vnoise(p * 2.9), dry = mix(0.98, 0.60, smoothstep(0.25, 1.0, uWeather.x)), level = smoothstep(0.994, 0.9992, flat_);   // where water can stand
+    float low = 0.52 * vnoise(p * 0.19) + 0.30 * vnoise(p * 0.83) + 0.18 * mix(0.5, vnoise(p * 2.9), saturate(1.6 - px * 4.0)), dry = mix(0.98, 0.60, smoothstep(0.25, 1.0, uWeather.x)), level = smoothstep(0.994, 0.9992, flat_);   // where water can stand
     float shine = mix(0.45, mix(0.62, 0.34, smoothstep(dry - 0.36, dry, low)), level);                              // round the puddles the ground is wetter and mirrors more
     float puddle = level * smoothstep(0.80, 0.93, up) * smoothstep(dry, dry + 0.09, low) * open * held * smoothstep(1.35, 1.1, s.albedo.g / max(s.albedo.r, 1e-3));   // grass drinks
     s.albedo *= mix(1.0, 0.50, wet * porous) * mix(1.0, 0.70, puddle);
@@ -39,7 +40,7 @@ void weatherSurface(inout Surface s, vec3 world, vec3 toSun, vec3 toEye, float d
     s.normal = normalize(mix(s.normal, vec3(-r.x, 1.0, -r.y), puddle));
   }
   if (uWeather.y > 0.0) {
-    float fine = vnoise(p * 5.3), broad = vnoise(p * 0.6 + world.y * 0.3);
+    float fine = mix(0.5, vnoise(p * 5.3), saturate(1.6 - px * 8.0)), broad = mix(0.5, vnoise(p * 0.6 + world.y * 0.3), saturate(1.6 - px));
     float lie = smoothstep(0.30, 0.68, up + (fine - 0.5) * 0.25) * smoothstep(0.15, 0.55, s.sky) * (s.model == MODEL_FOLIAGE ? 0.75 : 1.0);
     lie *= smoothstep(0.0, 0.22, uWeather.y * 1.45 - s.bare * 1.5 - broad * 0.35 - fine * mix(0.12, 0.34, smoothstep(0.0, 0.3, s.bare)));   // where it is driven or trodden on, snow lies in patches
     float e = 0.12; vec2 soft = dist < 60.0 ? vec2(vnoise(p * 2.1 + vec2(e, 0.0)) - vnoise(p * 2.1 - vec2(e, 0.0)), vnoise(p * 2.1 + vec2(0.0, e)) - vnoise(p * 2.1 - vec2(0.0, e))) * 0.35 : vec2(0.0);

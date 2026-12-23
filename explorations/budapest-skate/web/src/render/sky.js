@@ -282,7 +282,7 @@ export class Sky {
   // It is applied to all light alike, so that sky and streets belong together.
   balance(L, el) {
     const m = [0, 1, 2].map((c) => L.direct[c] / Math.PI * Math.max(L.dir[1], 0.2) * (0.3 + 0.7 * L.share) + L.zenith[c] + 1e-9), mean = (m[0] + m[1] + m[2]) / 3;
-    const k = lerp(lerp(0.06, 0.36, smooth(-4 * DEG, 20 * DEG, el)), 0.55, L.grey) * smooth(-14 * DEG, -6 * DEG, el);          // grey days are grey at every hour
+    const k = lerp(lerp(0.06, 0.36, smooth(-4 * DEG, 20 * DEG, el)), 0.55 + 0.3 * Math.max(this.g.air.rain, this.g.air.flakes), L.grey) * smooth(-14 * DEG, -6 * DEG, el);   // grey days are grey at every hour, wet ones most of all
     const wb = L.wb = m.map((v) => Math.pow(mean / v, k));
     for (const n of ['direct', 'cloudSun', 'cloudNear', 'cloudFar', 'cloudMoonlight', 'iceSun', 'cloudSky', 'cloudGround', 'glow', 'dark', 'zenith']) L[n] = L[n].map((v, c) => v * wb[c]);
     L.sh = L.sh.map((v) => v.map((x, c) => x * wb[c]));
