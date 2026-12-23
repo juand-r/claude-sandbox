@@ -1,0 +1,231 @@
+{
+ "cmd": "src/train_bin.py --name f1_n128_f64_code_R5_mixed --N 128 --F 64 --R 5 --code data/runs/code_opt.json --steps 20000 --tau 1 --eval_every 1000 --ema 0.999 --sel tail --feedback mixed --seed 0",
+ "args": {
+  "data": "data/open_k1000.txt",
+  "N": 128,
+  "R": 5,
+  "F": 64,
+  "code": "data/runs/code_opt.json",
+  "wq": "ternary",
+  "blend": "0,0.3",
+  "unit": "step",
+  "steps": 20000,
+  "bs": 128,
+  "T": 128,
+  "lr": 0.003,
+  "lr_theta": 3.0,
+  "warmup": 300,
+  "tau": 1.0,
+  "noise": 0.0,
+  "s_out": 0.5,
+  "clip": 1.0,
+  "init_scale": 1.0,
+  "eval_every": 1000,
+  "init": "",
+  "sel": "tail",
+  "ema": 0.999,
+  "feedback": "mixed",
+  "threads": 1,
+  "seed": 0,
+  "name": "f1_n128_f64_code_R5_mixed"
+ },
+ "best_step": 9000,
+ "fast_acc": 0.43660613894462585,
+ "log": [
+  {
+   "step": 0,
+   "t": 3,
+   "fast_acc": 0.0272,
+   "raw_acc": 0.0272,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": ".o.oeojfaeoaevcooouoouoooofjuocoepevjfc.oeuuoouejuc\nuvuaoeouvupuoovoujqneueonvu.ouupoouovpia.ouuoovuvcooovaeouuoouoouvppa#.uourkuuvcu.vueaooquouoeueueueoouuovue"
+  },
+  {
+   "step": 1000,
+   "t": 65,
+   "fast_acc": 0.2267,
+   "raw_acc": 0.2267,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "enr  a  an    e  a wa ma eimnd  a w  d  a  a  a  a ma  an i .drea  i lir d  n e  o  w ea  a  wo ei  a  a  im   a ra ra  a wi tatr or     en a  i  a  i wanri wa "
+  },
+  {
+   "step": 2000,
+   "t": 124,
+   "fast_acc": 0.2854,
+   "raw_acc": 0.2854,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "e o wenn   e  on a  a nd da  i ew  e e ea wo  w ni  wi i na mi ni ei  i dwmed n  enn  orn  en  ea tem w  ierw oa e  o na ei ew  a  a dam d namew gi   inn eo    "
+  },
+  {
+   "step": 3000,
+   "t": 196,
+   "fast_acc": 0.3123,
+   "raw_acc": 0.3123,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "enue ea time, thereoworew fwi wi we, ti  wil enw i ewx wemhe iirmi ri  awmeg fa ii  i wiemwi i  w  wi  i ii  in  a iemi xiw ni   im ie iir  a  wite i  ae im la "
+  },
+  {
+   "step": 4000,
+   "t": 253,
+   "fast_acc": 0.3676,
+   "raw_acc": 0.3676,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "ence uaonwa mime, \ne  ieja aoje  i ra  a  enewi wwe dire le fe elw  enlw dhrire lirar. vhe  ar an a ai  i. wle  a  a  a d aer  a ew wa mh   ejn l  w we  w wen a"
+  },
+  {
+   "step": 5000,
+   "t": 308,
+   "fast_acc": 0.3724,
+   "raw_acc": 0.3724,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "enuonooonnowjannoowoao eay daj nofeywaannno odo nanddnnnenno aa d #egenvewppon a ti ew ta .idt eetnena ed named tonnnne an ana aoy dod  a adn onongononeawnwtnn "
+  },
+  {
+   "step": 6000,
+   "t": 377,
+   "fast_acc": 0.3824,
+   "raw_acc": 0.3824,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "ence upon a time, there was a yinn  a oajondond aoj  anony nana any da nd na edr any da nd na edr any da nd na edr any da nd na edr any da nd na edr any da nd n"
+  },
+  {
+   "step": 7000,
+   "t": 440,
+   "fast_acc": 0.4143,
+   "raw_acc": 0.4143,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": ".on  a wit letmwen,eth ew.ete ie wa eo  a wa id eo  a xo ta in na  a ma leti io fa ia mi  ba#w a ,a leni xo #egri xo #egri xo #egri xo #egri xo #egri xo #egri x"
+  },
+  {
+   "step": 8000,
+   "t": 508,
+   "fast_acc": 0.4121,
+   "raw_acc": 0.4121,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "ence upon a time, there was a zitmle tilw damed  ime zitnle garw and gim  anm a dn\n wete i gi   a d  a  dwdw and gi, gigwmae wg  a  an  wa mand won  ar a den  a"
+  },
+  {
+   "step": 9000,
+   "t": 572,
+   "fast_acc": 0.4366,
+   "raw_acc": 0.4366,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "enue upon a time, therenwa\n anyew yoyewoye  dod nam a win wa   a  eom ea no wa  d #iw a aid wam a ywdimeweti ed giy wan je edemed wey dalew yayewoye  dod nam a "
+  },
+  {
+   "step": 10000,
+   "t": 660,
+   "fast_acc": 0.4021,
+   "raw_acc": 0.3899,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": " nam d wame wit dam atre wam i ,wth wirw aegi ,eth  i ,imhe en ei, dimwwam a zitmle fim wa meo mifrw  am a little ziy named tim.won ed digwwam a winl wimwamwam "
+  },
+  {
+   "step": 11000,
+   "t": 739,
+   "fast_acc": 0.4167,
+   "raw_acc": 0.4167,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": " nve upon a time, tp  ime  a  den  d mo nd  ont eonn wam domen mi  wam ie mi  ,et  amed to p ay  a n aete d  na  a n  em  en nn en  d  we  a  o  intnwn en mi   "
+  },
+  {
+   "step": 12000,
+   "t": 839,
+   "fast_acc": 0.4229,
+   "raw_acc": 0.4229,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": " dommh #imew zemm i m ,eme mim ,amm in, aewwsi nim sem d #i wwimwammim ,et wima wimx ,etre dis dw  ,emf letmlem wimw zim wemx ,it. w mim, ,et na  a zim wit wos "
+  },
+  {
+   "step": 13000,
+   "t": 919,
+   "fast_acc": 0.4265,
+   "raw_acc": 0.4265,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "enuewuyon a timed ti wanw a  d red wdn  d ,an na ed temrwnd wdnminl wdn   a wdn nd wan  nddn  dd en  an  and wa mann id  a to npe dar  d wdnmwd wan  n  dim  anw"
+  },
+  {
+   "step": 14000,
+   "t": 1004,
+   "fast_acc": 0.41,
+   "raw_acc": 0.4096,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "enoe ppon a time, there was a little gal, #elittle #olw #elw vhe   d#rwate was desitmww w n  am a litmli ,it.wre was a zigmle #al, #ezwnn inm am anm deswt ,at w"
+  },
+  {
+   "step": 15000,
+   "t": 1077,
+   "fast_acc": 0.4275,
+   "raw_acc": 0.4275,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "ence upon a time, there was a little zil, na enise waneeni hi iw a aemi   ar a wam eoreaawe maerimewenme w ni  a mi l girm iime  aimea dowena  aerittle ,ir  a s"
+  },
+  {
+   "step": 16000,
+   "t": 1156,
+   "fast_acc": 0.4137,
+   "raw_acc": 0.4039,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "ence upon a time, there was a latmle #alw galw ta  wdkna wittwe ,ar, desen ,atr aermroomedm aorwmnd enmed dite av. nif  adw   om  ao  df aesi nami  a w di tome "
+  },
+  {
+   "step": 17000,
+   "t": 1232,
+   "fast_acc": 0.4322,
+   "raw_acc": 0.4322,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": " aun  a wdi we  i  a  iem a  onri mhw di i en  am a wa\n wa  amed ma eddt  ie wim dirw v.en  a  aa wete one wam di w  am de a ed wimh ew  aa wimwwi wi l di id  i"
+  },
+  {
+   "step": 18000,
+   "t": 1306,
+   "fast_acc": 0.4192,
+   "raw_acc": 0.4139,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "ence upon a time, there was a latmle #ar,eddzenenamed ti let nanmedvti he# ga mede a litmle farge oe   aa damw am dnmedan  ao  nat  dp d dith hes ta dete iogena"
+  },
+  {
+   "step": 19000,
+   "t": 1382,
+   "fast_acc": 0.4245,
+   "raw_acc": 0.4115,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "once upon a time, there was a lattle zaym a latmle #al,etenimed mi renaot dam de\n dat  am ed tae dajweteroe  aanw nat dat wdmendmeam detenamed sim mamwenwnomed "
+  },
+  {
+   "step": 20000,
+   "t": 1454,
+   "fast_acc": 0.422,
+   "raw_acc": 0.422,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "once upon a time, there was a little #ajl named ta ed to elen w  direte  a dw ,ene  d yite on  d  a  nn  ar enw dwmhn l  w  anw anl yed  a ed ni  ye  n  nd  on "
+  }
+ ],
+ "val_acc": 0.4380729275828561,
+ "val_correct": 436838,
+ "val_chars": 997181,
+ "val_bit_acc": 0.7814258394413852,
+ "clamped": 0,
+ "sample": "enue upon a time, therenwa\n anyew yoyewoye  dod nam a win wa   a  eom ea no wa  d #iw a aid wam a ywdimeweti ed giy wan je edemed wey dalew yayewoye  dod nam a win wa   a  eom ea no wa  d #iw a aid wam a ywdimeweti ed giy wan je edemed wey dalew yayewoye  dod nam a win wa   a  eom ea no wa  d #iw a "
+}

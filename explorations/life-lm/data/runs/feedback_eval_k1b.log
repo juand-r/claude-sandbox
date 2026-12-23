@@ -3,3 +3,5 @@ data/runs/b17_n128_f64_code_R5_s1.npz (K = 1): tf 0.4673, mixed 0.3701; free run
   after 'once upon a time': ', there was a zittle tamrd  an  a m  enent wi\ni ed nd  d #edw nri to m  a t.e  a mi w no  p li maw n'
 data/runs/f1_n128_f64_code_R5_mixed.npz (K = 1): tf 0.4381, mixed 0.3587; free running: words 0.220 of 858, ce 7.032, hash 0.009, split 0.986, cycle entered by step 314, lengths [96, 106]
   after 'once upon a time': ', there was a little qill namelotew nan oa de  d   deg deg  o  an  pnnamed tamed zitslen dwde ea  wd'
+data/runs/f2_n128_f64_code_R5_mixed_s1.npz (K = 1): tf 0.4443, mixed 0.4188; free running: words 0.375 of 989, ce 7.155, hash 0.005, split 0.812, cycle entered by step 313, lengths [224]
+  after 'once upon a time': ', there was a little #erl da ta  at  any  a ed  a ed tie wa wi e  a wa we wd nd  a  ittle ma  a litt'
