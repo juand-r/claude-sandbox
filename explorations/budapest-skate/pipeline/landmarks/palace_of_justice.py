@@ -20,7 +20,7 @@ from shapely.geometry import Polygon, box as B
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import arched, rect, round_  # noqa: E402
-from shared_lipotvaros import balusters, colonnette, corbels, gate_rim, hood, panel, plate2, poly_face, stamp, write  # noqa: E402
+from shared_lipotvaros import balusters, colonnette, corbels, gate_rim, hood, panel, plate2, poly_face, stamp, sweep, write  # noqa: E402
 
 E, N, FRONT, GROUND = 621.07, 1107.69, 268.4, 106.4
 
@@ -129,7 +129,7 @@ ENTAB = [(0, 0), (0, 0.75), (0.12, 0.8), (0.12, 0.95), (0, 1.0), (0, 1.75), (0.2
 def entablature(k, path, z=CAP, closed=False, mat="trim", s=1.0):
     p = ENTAB if k.lod == 0 else [(0, 0), (0, 1.8), (0.95, 2.3), (1.05, 2.8), (0, 2.95)]
     with k.use(mat):
-        k.sweep([(a * s, b * s) for a, b in p], path, closed, z)
+        sweep(k, [(a * s, b * s) for a, b in p], path, closed, z)
         if k.lod == 0:
             P = list(path) + ([path[0]] if closed else [])
             for a, b in zip(P[:-1], P[1:]):
@@ -139,7 +139,7 @@ def entablature(k, path, z=CAP, closed=False, mat="trim", s=1.0):
 
 def ledge(k, path, z=LEDGE, closed=False):
     with k.use("trim"):
-        k.sweep([(0, -0.6), (0.25, -0.42), (0.25, -0.3), (0.42, -0.2), (0.42, 0.0), (0, 0.08)], path, closed, z)
+        sweep(k, [(0, -0.6), (0.25, -0.42), (0.25, -0.3), (0.42, -0.2), (0.42, 0.0), (0, 0.08)], path, closed, z)
 
 
 def figure(k, h=3.3, pose="robe", tris=220):
@@ -209,7 +209,7 @@ def pavilion(k):
                 if k.lod == 0:
                     with k.use("trim"):
                         for s in (-1, 1):
-                            k.sweep([(0, 0), (0.3, 0.25), (0.34, 0.9), (0.12, 1.5), (0.1, 2.1), (0.25, 2.5), (0, 2.7)], [(s * 0.45 - 0.2, 0.05), (s * 0.45 + 0.2, 0.05)], False, 20.0)
+                            sweep(k, [(0, 0), (0.3, 0.25), (0.34, 0.9), (0.12, 1.5), (0.1, 2.1), (0.25, 2.5), (0, 2.7)], [(s * 0.45 - 0.2, 0.05), (s * 0.45 + 0.2, 0.05)], False, 20.0)
                             colonnette(k, s * 1.75, -0.25, LEDGE + 1.8, 5.6, 0.2, 7)
                         k.box(4.3, 0.55, 0.4, 0, -0.27, 18.35, bottom=True); k.box(4.6, 0.5, 1.7, 0, -0.25, LEDGE)
                         k.box(0.5, 0.4, 0.8, 0, -0.2, 17.6, bottom=True)
@@ -240,9 +240,9 @@ def pavilion(k):
     with k.use("plain"):
         k.prism(b, 28.6, 32.4, top=False)
     with k.use("trim"):
-        k.sweep([(0, 0), (0.12, 0.1), (0.2, 0.3), (0.75, 0.55), (0.75, 0.75), (0.9, 0.95), (0, 1.05)] if k.lod == 0 else [(0, 0), (0.9, 0.9), (0, 1.05)], list(b.exterior.coords)[:-1], True, 32.0)
+        sweep(k, [(0, 0), (0.12, 0.1), (0.2, 0.3), (0.75, 0.55), (0.75, 0.75), (0.9, 0.95), (0, 1.05)] if k.lod == 0 else [(0, 0), (0.9, 0.9), (0, 1.05)], list(b.exterior.coords)[:-1], True, 32.0)
         inner = b.buffer(-0.2, join_style="mitre")
-        k.sweep([(0, 0), (0, 1.35), (0.12, 1.4), (0.12, 1.6), (-0.6, 1.6), (-0.6, 0)], list(inner.exterior.coords)[:-1], True, 33.0)
+        sweep(k, [(0, 0), (0, 1.35), (0.12, 1.4), (0.12, 1.6), (-0.6, 1.6), (-0.6, 0)], list(inner.exterior.coords)[:-1], True, 33.0)
         if k.lod == 0:
             for L in k.sides(b, 28.6):
                 with k.at(L / 2):
@@ -287,11 +287,11 @@ def tower(k):
                     k.blobs([(x, -0.15, 26.05 + 0.1 * math.cos(3 * x), 0.3, 0.26, 0.24) for x in (-3.3, -2.5, -1.7, -0.9, -0.1, 0.7, 1.5, 2.3, 3.1)], 0.17, tris=90)
     P = lambda r: [(-r, -r), (r, -r), (r, r), (-r, r)]
     with k.use("trim"):
-        k.sweep([(0, 0), (0.3, 0.2), (0.35, 0.8), (0.1, 1.05), (-0.45, 1.1)], P(a), True, 25.4)
+        sweep(k, [(0, 0), (0.3, 0.2), (0.35, 0.8), (0.1, 1.05), (-0.45, 1.1)], P(a), True, 25.4)
     with k.use("plain"):
         k.prism(B(-b, -b, b, b), 26.4, 30.4, top=False)
     with k.use("trim"):
-        k.sweep([(0, 0), (0.55, 0.4), (0.7, 0.6), (0.7, 0.85), (-0.4, 0.95)], P(b), True, 30.0)
+        sweep(k, [(0, 0), (0.55, 0.4), (0.7, 0.6), (0.7, 0.85), (-0.4, 0.95)], P(b), True, 30.0)
         if k.lod == 0:
             for i in range(4):
                 with k.at(yaw=90 * i), k.at(0, -b):
@@ -326,14 +326,14 @@ def tower(k):
         with k.use("shade"):
             k.flat(B(-c, -c, c, c), 31.0); k.flat(B(-c, -c, c, c), 41.0, up=False)
     with k.use("trim"):
-        k.sweep([(0, 0), (0.15, 0.1), (0.25, 0.4), (0.95, 0.75), (0.95, 1.0), (1.2, 1.35), (-0.5, 1.5)], P(c), True, 41.1)
+        sweep(k, [(0, 0), (0.15, 0.1), (0.25, 0.4), (0.95, 0.75), (0.95, 1.0), (1.2, 1.35), (-0.5, 1.5)], P(c), True, 41.1)
         if k.lod == 0:
             for i in range(4):
                 with k.at(yaw=90 * i), k.at(0, -c):
                     corbels(k, 2 * c + 0.3, 41.45, 0.4, 0.3, 0.75, 0.62)
         k.prism(B(-2.7, -2.7, 2.7, 2.7), 42.5, 44.0)
         k.prism(B(-2.15, -2.15, 2.15, 2.15), 44.0, 45.9, top=False)
-        k.sweep([(0, 0), (0.35, 0.2), (0.35, 0.4), (-2.15, 0.45)], P(2.15), True, 45.8)
+        sweep(k, [(0, 0), (0.35, 0.2), (0.35, 0.4), (-2.15, 0.45)], P(2.15), True, 45.8)
         for i in range(4):
             with k.at(yaw=90 * i), k.at(0, -2.0, 46.2):
                 if k.lod < 2:
@@ -442,7 +442,7 @@ def portico(k):
     with k.use("trim"):
         k.face([(-PX, back, top), (PX, back, top), (PX, f + 0.15, top), (-PX, f + 0.15, top)])
         path = [(-PX + 0.3, back), (-PX + 0.3, f + 0.3), (PX - 0.3, f + 0.3), (PX - 0.3, back)]
-        k.sweep(GABLE if k.lod == 0 else [(0, 0), (0, 2.0), (0.95, 2.5), (1.05, 3.0), (0, 3.1)], path, False, top - 0.15)
+        sweep(k, GABLE if k.lod == 0 else [(0, 0), (0, 2.0), (0.95, 2.5), (1.05, 3.0), (0, 3.1)], path, False, top - 0.15)
         if k.lod == 0:
             for a, b in zip(path[:-1], path[1:]):
                 with k.along(a, b) as L, k.at(L / 2):
@@ -482,8 +482,8 @@ def chariot_block(k):
         k.prism(B(-3.2, -31.4, 3.2, -24.0), 26.5, 36.6)
     ring = [(b.bounds[0], b.bounds[1]), (b.bounds[2], b.bounds[1]), (b.bounds[2], b.bounds[3]), (b.bounds[0], b.bounds[3])]
     with k.use("trim"):
-        k.sweep([(0, 0), (0.15, 0.15), (0.55, 0.45), (0.7, 0.8), (0, 0.95)], ring, True, 33.6)
-        k.sweep([(0, 0), (0.3, 0.15), (0.3, 0.55), (-0.3, 0.6)], [(-3.2, -31.4), (3.2, -31.4), (3.2, -24.0), (-3.2, -24.0)], True, 36.6)
+        sweep(k, [(0, 0), (0.15, 0.15), (0.55, 0.45), (0.7, 0.8), (0, 0.95)], ring, True, 33.6)
+        sweep(k, [(0, 0), (0.3, 0.15), (0.3, 0.55), (-0.3, 0.6), (-0.3, -0.05)], [(-3.2, -31.4), (3.2, -31.4), (3.2, -24.0), (-3.2, -24.0)], True, 36.6)
         if k.lod == 0:
             with k.at(0, -31.4):
                 plate2(k, B(-2.6, 34.4, 2.6, 36.0).difference(B(-2.35, 34.65, 2.35, 35.75)), -0.08, 0)
@@ -523,7 +523,7 @@ def triga(k):
                 k.blobs(c, 0.1 if fine else 0.2, tris=620 if fine else 130)
         with k.at(0, 1.7):                                           # car
             k.box(1.7, 1.5, 0.2, 0, 0, 0.75, bottom=True)
-            k.sweep([(0, 0), (0.12, 0.5), (0.05, 1.0), (0.16, 1.15), (-0.1, 1.15), (-0.1, 0)], [(-0.75, 0.75), (-0.75, -0.55), (-0.4, -0.85), (0.4, -0.85), (0.75, -0.55), (0.75, 0.75)], False, 0.95)
+            sweep(k, [(0, 0), (0.12, 0.5), (0.05, 1.0), (0.16, 1.15), (-0.1, 1.15), (-0.1, 0)], [(-0.75, 0.75), (-0.75, -0.55), (-0.4, -0.85), (0.4, -0.85), (0.75, -0.55), (0.75, 0.75)], False, 0.95)
             for s in (-1, 1):
                 with k.at(s * 1.05, 0.1, 0.8, yaw=90):
                     n = 16 if fine else 8
@@ -579,6 +579,7 @@ def build(k):
         with k.use("wall"):                                           # flank of the wing beside the pavilion
             k.face([(VX, VY, 0), (VX, VY, CAP), (VX, WY + 1.4, CAP), (VX, WY + 1.4, 0)])
             k.face([(TO, TY + 7.4, 0), (TO, WY + 1.4, 0), (TO, WY + 1.4, CAP), (TO, TY + 7.4, CAP)])   # behind the tower
+            k.face([(PX, LY - 0.9, LEDGE), (PX, LY + 0.1, LEDGE), (PX, LY + 0.1, 33.4), (PX, LY - 0.9, 33.4)])      # beside the hall of the portico
         for x in (6, 15, 21, 30, 38, 46, 55, 62):
             k.flood(x, -46 if x < 25 else -36, 0.4, 150, (0, 1))
         k.flood(21, -35.5, 28, 50, (0, 1)); k.flood(21, -34.8, 31.6, 30, (0, 1))
@@ -602,11 +603,11 @@ def build(k):
     path = [p for i, p in enumerate(path) if i == 0 or math.dist(p, path[i - 1]) > 0.3]
     entablature(k, path)
     with k.use("trim"):                                               # attic
-        k.sweep([(-0.15, 0), (-0.15, 1.75), (0.0, 1.85), (0.0, 2.2), (-0.7, 2.2), (-0.7, 0)], path, False, CORNICE)
+        sweep(k, [(-0.15, 0), (-0.15, 1.75), (0.0, 1.85), (0.0, 2.2), (-0.7, 2.2), (-0.7, 0)], path, False, CORNICE)
     with k.use("base"):
-        k.sweep([(0, -1.0), (0.2, -1.0), (0.2, 1.2), (0, 1.35)], front[:9] + [(-PX, PY + 0.01)], False)
-        k.sweep([(0, -1.0), (0.2, -1.0), (0.2, 1.2), (0, 1.35)], [(PX, PY + 0.01)] + front[11:], False)
-        k.sweep([(0, -1.0), (0.2, -1.0), (0.2, 1.2), (0, 1.35)], [(64.7, VD), (62.6, VD)] + BACK + [(-64.6, VD), (-64.7, VD)], False)
+        sweep(k, [(0, -1.0), (0.2, -1.0), (0.2, 1.2), (0, 1.35)], front[:9] + [(-PX, PY + 0.01)], False)
+        sweep(k, [(0, -1.0), (0.2, -1.0), (0.2, 1.2), (0, 1.35)], [(PX, PY + 0.01)] + front[11:], False)
+        sweep(k, [(0, -1.0), (0.2, -1.0), (0.2, 1.2), (0, 1.35)], [(64.7, VD), (62.6, VD)] + BACK + [(-64.6, VD), (-64.7, VD)], False)
     # roofs
     out = Polygon([(-TO, -29.8), (TO, -29.8)] + path).buffer(0)
     courts = shapely.union_all(COURTS)
@@ -622,7 +623,7 @@ def build(k):
         k.prism(hall, CORNICE, 32.4, top=False)
         k.prism(B(-16, -21.5, 16, -14), CORNICE, 32.0)
     with k.use("trim"):
-        k.sweep([(0, 0), (0.5, 0.35), (0.6, 0.7), (-0.2, 0.75)], [(-20, -14), (20, -14), (20, 24), (-20, 24)], True, 32.2)
+        sweep(k, [(0, 0), (0.5, 0.35), (0.6, 0.7), (-0.2, 0.75)], [(-20, -14), (20, -14), (20, 24), (-20, 24)], True, 32.2)
         if k.lod < 2:
             for x in (-20, 20):
                 for y in (-14, 24):

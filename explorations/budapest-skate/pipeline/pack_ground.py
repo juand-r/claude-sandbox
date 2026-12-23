@@ -29,6 +29,7 @@ import shapely
 import common
 import decks as D
 import ground_look
+import kerbs
 import packlib as P
 
 TOL = 0.045                                                        # metres between mesh and terrain on open ground
@@ -60,12 +61,12 @@ def region_ground(rx, rn):
     return np.array(polys, object), np.array(code), np.array(look), np.array(lift, float), r
 
 
-def segments(polys, rx, rn, extra=()):
-    """Noded outline segments in units of 2 cm from the region's corner."""
+def segments(polys, rx, rn, extra=(), lines=()):
+    """Noded outline segments of polygons and extra polygons, and more lines, in units of 2 cm from the region's corner."""
     e0, n0 = rx * P.REGION, rn * P.REGION
     side = int(P.REGION / UNIT)
     step = int(8 / UNIT)
-    lines = shapely.boundary(np.concatenate([polys, np.array(list(extra), object)]) if len(extra) else polys)
+    lines = np.concatenate([shapely.boundary(np.concatenate([polys, np.array(list(extra), object)]) if len(extra) else polys), np.array(list(lines), object)])
     lines = shapely.intersection(lines, shapely.box(e0, n0, e0 + P.REGION, n0 + P.REGION))
     lines = shapely.transform(lines, lambda a: np.round((a - [e0, n0]) / UNIT))
     t = np.arange(0, side + 1, step)
@@ -241,7 +242,8 @@ class Ground:
         box = shapely.box(rx * P.REGION, rn * P.REGION, (rx + 1) * P.REGION, (rn + 1) * P.REGION)
         cuts = self.cuts[shapely.intersects(self.cuts, box)] if len(self.cuts) else []
         rims = self.rims[shapely.intersects(self.rims, box)] if len(self.rims) else []
-        v, h, f, comp, rep = self.mesher(rx, rn, segments(polys, rx, rn, [*cuts, *rims]))
+        low = kerbs.Kerbs(r)
+        v, h, f, comp, rep = self.mesher(rx, rn, segments(polys, rx, rn, [*cuts, *rims], low.lines))
         e, n = rx * P.REGION + v[:, 0] * UNIT, rn * P.REGION + v[:, 1] * UNIT
         if len(rims):
             h = t.height(e, n)
@@ -251,19 +253,21 @@ class Ground:
         if len(cuts):
             c[shapely.intersects(shapely.union_all(cuts), shapely.points(rep[:, 0], rep[:, 1]))] = NOTHING
         up, fc = np.where(of >= 0, lift[of], 0.0), c[comp]
+        drop = low.drop(e, n)                                      # lowered kerbs: the pavement slopes down to them
+        over = lambda faces, corners: up[comp[faces]] - np.where(np.abs(up[comp[faces]] - kerbs.PAVEMENT) < 0.001, drop[corners], 0)
         ne, nn = t.normal(e, n)
         ce, cn = e[f].mean(1), n[f].mean(1)
         keep = fc >= 0
         ang = directions(ce[keep], cn[keep], fc[keep], polys, of[comp[keep]], look, [k["line"] for k in r.get("kerb", [])])
-        m.surface(e, n, P.qy(h[f[keep]] + up[comp[keep]][:, None]), ne, nn, f[keep], fc[keep], np.zeros(keep.sum(), int), look[of[comp[keep]]] | ang << 8, P.tile_of(ce[keep], cn[keep], rx, rn))
+        m.surface(e, n, P.qy(h[f[keep]] + over(np.flatnonzero(keep)[:, None], f[keep])), ne, nn, f[keep], fc[keep], np.zeros(keep.sum(), int), look[of[comp[keep]]] | ang << 8, P.tile_of(ce[keep], cn[keep], rx, rn))
         # steps between two surfaces: from the lower one up to the higher one, seen from the lower side
         a, b, edge, _, _ = pairs(f, len(v))
         la, lb = up[comp[a]], up[comp[b]]
         s = (fc[a] >= 0) & (fc[b] >= 0) & (np.abs(la - lb) > 0.004)
         p, q = np.where(la > lb, edge[:, 0], edge[:, 1])[s], np.where(la > lb, edge[:, 1], edge[:, 0])[s]       # the lower side on the right of p -> q
-        lo, hi = np.minimum(la, lb)[s], np.maximum(la, lb)[s]
+        lo, hi = np.where(la > lb, b, a)[s], np.where(la > lb, a, b)[s]
         at = np.column_stack([e, n])
-        m.quads(at[p], at[q], h[p] + hi, h[q] + hi, h[p] + lo, h[q] + lo, P.GROUND_CODE["kerb"], 0)
+        m.quads(at[p], at[q], h[p] + over(hi, p), h[q] + over(hi, q), h[p] + over(lo, p), h[q] + over(lo, q), P.GROUND_CODE["kerb"], 0)
         # walls and banks beside the water
         s = ((fc[a] == WATER) != (fc[b] == WATER)) & ((fc[a] >= 0) | (fc[b] >= 0))
         wet_b = fc[b[s]] == WATER
