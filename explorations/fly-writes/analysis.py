@@ -7,6 +7,7 @@
   share F D Y          share of the fly-minus-degree gap kept by the layered shuffle, (Y-D)/(F-D), perdoc files
   ablate RUN CKPT [N]  silence one brain region at a time; held-out bits per character (N documents per kind)
   readout RUN CKPT     how many descending neurons have a rate above zero at each scored readout moment, intact and with projection neurons silenced
+  latest RUN CKPT      cost of replacing one character, at the readout right after it and the next ones (how soon it reaches the outputs)
   graph WIRING [SEED]  reciprocity and distance from the inputs, for the real or a rewired graph
   signs WIRING [SEED]  each neuron's inhibitory share of input, real against rewired
   group_hops WIRING [SEED]  synapses from the nearest input neuron, for each silencing group
@@ -267,6 +268,47 @@ def readout(run, ckpt, n_docs=4, n_chars=300):
     json.dump(res, open(f"{OUT}/readout_{name_of(run, d)}.json", "w"), indent=1)
 
 
+def latest(run, ckpt, n_docs=16, n_chars=300, n_after=8, seed=0):
+    """How soon the latest character reaches the readout. Each held-out story (the first n_docs with
+    at least 60 characters, cut to n_chars) runs in net.B copies: copy 0 intact, and in each other copy
+    one character replaced, at evenly spaced positions, by another drawn from the stories' character
+    frequencies. Only the input changes; every scored target stays the true character. At the readout
+    moment k characters after the replaced one (k = 0: right after it, predicting the next character),
+    the cost is the copy's -log2 p of the true next character minus the intact copy's. With K ticks
+    per character, at k = 0 only outputs within K-1 synapses of the input can carry the replaced
+    character. 95% intervals from resampling stories."""
+    net, nr, cfg, d = build(run, ckpt, B=16)
+    rng = np.random.default_rng(int(seed))
+    n_docs, n_chars, n_after = int(n_docs), int(n_chars), int(n_after)
+    stories = [s for s in evaluate.heldout_docs()["story"] if len(s) >= 60][:n_docs]
+    alphabet, counts = np.unique(np.concatenate([encode(s) for s in stories]), return_counts=True)
+    freq = counts / counts.sum()
+    costs, base = [], []                                  # costs: [story, replaced position, k]
+    for s in stories:
+        x = np.concatenate([[BOS], encode(s)])[:n_chars]
+        pos = np.linspace(20, len(x) - n_after - 2, net.B - 1).astype(int)    # one replaced position per copy
+        seqs = [x]
+        for t in pos:
+            y = x.copy()
+            q = np.where(alphabet == x[t], 0.0, freq)
+            y[t] = rng.choice(alphabet, p=q / q.sum())
+            seqs.append(y)
+        lp = net.run(seqs)["logp"]                        # lp[b][t]: log p of seqs[b][t + 1], read after character t
+        costs.append([[(lp[0][t + k] - lp[j + 1][t + k]) / np.log(2) for k in range(n_after + 1)]
+                      for j, t in enumerate(pos)])
+        base += [-lp[0][t + k] / np.log(2) for t in pos for k in range(n_after + 1)]
+        print(f"story {len(costs)}: cost at k = 0, 1, 2: {np.mean(costs[-1], 0)[:3].round(3)}", flush=True)
+    C = np.array(costs)                                   # [stories, positions, k]
+    per_story = C.mean(1)                                 # [stories, k]
+    boot = per_story[rng.integers(0, len(C), (10000, len(C)))].mean(1)
+    res = {"run": run, "step": d.get("step"), "K": net.K, "stories": len(C), "positions_per_story": C.shape[1],
+           "chars_per_story": n_chars, "intact_bits_at_those_moments": float(np.mean(base)),
+           "k": list(range(n_after + 1)), "cost_bits": per_story.mean(0).tolist(),
+           "lo": np.quantile(boot, 0.025, 0).tolist(), "hi": np.quantile(boot, 0.975, 0).tolist()}
+    json.dump(res, open(f"{OUT}/latest_{name_of(run, d)}.json", "w"), indent=1)
+    print({k: np.round(v, 3).tolist() if isinstance(v, list) else v for k, v in res.items()})
+
+
 def graph(wiring="fly", seed=0, min_syn=5, max_hops=6):
     """What a rewiring changes: reciprocity, and how many synapses separate the inputs from everything else."""
     W, nr = load(int(min_syn))
@@ -512,4 +554,4 @@ if __name__ == "__main__":
     cmd = sys.argv[1]
     {"perdoc": perdoc, "activity": activity, "strengths": strengths, "compare": compare, "ablate": ablate, "graph": graph,
      "answers": answers, "breakdown": breakdown, "signs": signs, "readout": readout,
-     "group_hops": group_hops, "share": share}[cmd](*sys.argv[2:])
+     "group_hops": group_hops, "share": share, "latest": latest}[cmd](*sys.argv[2:])

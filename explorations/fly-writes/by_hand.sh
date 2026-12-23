@@ -29,6 +29,8 @@ $PY analysis.py signs layered 0
 # readout rerun at 22:41 after the fix that counts only scored moments (NOTES.md 22:41)
 $PY analysis.py readout runs/fly runs/fly/ckpt_2000.pt
 $PY analysis.py group_hops fly 0
+# run by hand at 23:31-23:37 (log and file time): the cost of replacing one character, at the readouts after it (NOTES.md)
+$PY analysis.py latest runs/fly runs/fly/ckpt_2000.pt
 ;;
 after)
 # the share of the fly-minus-degree gap that the layered shuffle keeps (reading rule in NOTES.md 22:31,
@@ -36,6 +38,9 @@ after)
 $PY analysis.py share $A/perdoc_fly_2000.json $A/perdoc_degree_2000.json $A/perdoc_layered_2000.json
 # the report reads a copy of the grid's live results file (night8.sh's grid runs append to results.jsonl)
 cp results.jsonl results/grid.jsonl
+# the cost of replacing one character in the two shuffles, as for the fly in part "before"
+$PY analysis.py latest runs/degree runs/degree/ckpt_2000.pt
+$PY analysis.py latest runs/layered runs/layered/ckpt_2000.pt
 ;;
 *)
 echo "usage: ./by_hand.sh before|after" >&2

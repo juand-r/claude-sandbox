@@ -496,3 +496,19 @@ train 0.77 vs 1.02, 1,000 stories.
 Degree shuffle at step 1,000, held-out bits per character (fly in brackets): stories 2.612
 (3.165), sums 2.667 (2.807), code 0.897 (1.485), puzzles 1.205 (2.134); sums exact 4.7% (1.2%),
 puzzles 18.0% (7.4%).
+
+23:38 New analysis, analysis.py latest: how soon a character reaches the readout, measured in the
+trained network rather than counted in the graph. Each of 16 held-out stories (first 300
+characters) runs in 16 copies: one intact, and in each other one character replaced (15
+evenly spaced positions; replacement drawn from the stories' character frequencies). Only
+the input changes; the scored targets stay true. Cost at the readout k characters after the
+replaced one = extra bits on the true next character. Fly at step 2,000 (23:31-23:37, one
+thread): k=0 3.59 (3.15 to 4.04), k=1 2.35, k=2 0.69, k=3 0.19, k>=4 0.10 and below; the
+intact network's bits at those moments 2.96. So the fly uses its latest character at once,
+despite only 112 descending neurons being within reach of it (the readout's normalisation
+across neurons also spreads their change to the rest), and a character stops mattering after
+about three more. The report's sentence that everything else about the latest character arrives
+at least one character late stays true, but the timing account cannot be "the fly cannot see its
+latest character in time". The degree shuffle's profile (after 00:46) decides whether access to
+the latest character differs at all. by_hand.sh: fly in "before", degree and layered in "after".
+Figure plots.py latest; macros Lat{Zero,One,Two,Three}{,CI}{Fly,Deg,Lay}.

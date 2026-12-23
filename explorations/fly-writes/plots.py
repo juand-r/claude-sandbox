@@ -1,6 +1,7 @@
 """Figures for the report, from the run logs. Writes docs/fig/*.pdf (and .png).
 
-usage: plots.py [curves] [train_curves] [grid] [tasks] [brain] [distance] [ablation_fly_2000]   (default: the first six)
+usage: plots.py [curves] [train_curves] [grid] [tasks] [brain] [distance] [latest] [ablation_fly_2000]
+       (default: the first seven)
 """
 import json, os, sys
 import numpy as np
@@ -164,6 +165,26 @@ def distance():
     save(fig, "distance")
 
 
+def latest(step=2000):
+    """Extra bits on the next prediction when one earlier character is replaced (analysis.py latest),
+    against how many characters ago it was read; one line per network that has the analysis."""
+    have = [(w, label, c, json.load(open(f"results/analysis/latest_{w}_{step}.json")))
+            for w, label, c in RUNS if os.path.exists(f"results/analysis/latest_{w}_{step}.json")]
+    assert have, "no latest_* files"
+    fig, ax = plt.subplots(figsize=(4.6, 2.8))
+    for w, label, c, r in have:
+        ax.fill_between(r["k"], r["lo"], r["hi"], color=c, alpha=0.15, lw=0)
+        ax.plot(r["k"], r["cost_bits"], color=c, lw=2, marker="o", ms=4, label=label)
+    ax.set_xlabel("characters since the replaced one was read (0: the readout right after it)")
+    ax.set_ylabel("extra bits on the next\ncharacter")
+    ax.set_xticks(have[0][3]["k"])
+    ax.set_ylim(bottom=0)
+    ax.grid(axis="y", color=GRID, lw=0.6)
+    if len(have) > 1:
+        ax.legend(frameon=False, fontsize=7.5)
+    save(fig, "latest")
+
+
 def ablation(tag):
     """Increase in held-out bits per character when one group of neurons is silenced."""
     res = json.load(open(f"results/analysis/ablate_{tag}.json"))
@@ -208,7 +229,7 @@ def brain():
 
 
 if __name__ == "__main__":
-    what = sys.argv[1:] or ["curves", "train_curves", "grid", "tasks", "brain", "distance"]
+    what = sys.argv[1:] or ["curves", "train_curves", "grid", "tasks", "brain", "distance", "latest"]
     for w in what:
         if w == "tasks":
             task_bars(2000)

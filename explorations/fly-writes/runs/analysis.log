@@ -150,3 +150,21 @@ wrote results/analysis/answers_fly_2000.json {'math': 0.01171875, 'logic': 0.0, 
   "most_common_spec_share": 0.109
  }
 }
+== 23:31 analysis.py latest runs/fly runs/fly/ckpt_2000.pt (by hand, one thread)
+story 1: cost at k = 0, 1, 2: [2.86  2.529 1.401]
+story 2: cost at k = 0, 1, 2: [4.343 2.473 0.631]
+story 3: cost at k = 0, 1, 2: [2.977 2.94  0.324]
+story 4: cost at k = 0, 1, 2: [4.333 2.688 1.117]
+story 5: cost at k = 0, 1, 2: [4.174 1.596 0.374]
+story 6: cost at k = 0, 1, 2: [3.274 2.856 0.763]
+story 7: cost at k = 0, 1, 2: [5.799 1.47  0.996]
+story 8: cost at k = 0, 1, 2: [2.301 3.776 0.889]
+story 9: cost at k = 0, 1, 2: [3.988 3.569 0.615]
+story 10: cost at k = 0, 1, 2: [4.02  1.623 0.398]
+story 11: cost at k = 0, 1, 2: [2.631 1.709 0.272]
+story 12: cost at k = 0, 1, 2: [3.169 2.098 0.474]
+story 13: cost at k = 0, 1, 2: [3.519 2.536 1.102]
+story 14: cost at k = 0, 1, 2: [4.154 2.253 0.505]
+story 15: cost at k = 0, 1, 2: [3.873 1.972 0.95 ]
+story 16: cost at k = 0, 1, 2: [1.974 1.577 0.284]
+{'run': 'runs/fly', 'step': 2000, 'K': 3, 'stories': 16, 'positions_per_story': 15, 'chars_per_story': 300, 'intact_bits_at_those_moments': 2.9644770049392855, 'k': [0, 1, 2, 3, 4, 5, 6, 7, 8], 'cost_bits': [3.587, 2.354, 0.693, 0.189, 0.1, 0.061, 0.037, 0.019, 0.016], 'lo': [3.146, 2.036, 0.534, 0.055, 0.012, 0.017, -0.002, -0.0, -0.002], 'hi': [4.041, 2.694, 0.864, 0.314, 0.196, 0.105, 0.077, 0.04, 0.036]}

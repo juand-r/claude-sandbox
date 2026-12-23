@@ -169,6 +169,13 @@ more = [s["real"]["edges"] / s["control"]["edges"] - 1 for s in fa["seeds"].valu
 put("AsMoreLo", f"{100 * min(more):.0f}" if fa else None)
 put("AsMoreHi", f"{100 * max(more):.0f}" if fa else None)
 
+# cost of replacing one character, k characters before the prediction (analysis.py latest)
+for w, W in [("fly", "Fly"), ("degree", "Deg"), ("layered", "Lay")]:
+    la = ja(f"latest_{w}_{M}")
+    for k, K in enumerate(["Zero", "One", "Two", "Three"]):
+        put(f"Lat{K}{W}", f"{la['cost_bits'][k]:.2f}" if la else None)
+        put(f"Lat{K}CI{W}", f"{la['lo'][k]:.2f} to {la['hi'][k]:.2f}" if la else None)
+
 # how far training moved the strengths
 for name, tag in [(f"fly_{M}", "FlyM"), (f"degree_{M}", "DegM"), (f"layered_{M}", "LayM"), (f"fly_{FS}", "FlyF")]:
     st = ja(f"strengths_{name}")
