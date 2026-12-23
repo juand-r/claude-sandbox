@@ -134,6 +134,13 @@ vec3 skyIrradiance(vec3 n) {
   return max(vec3(0.0), uSH[0].rgb + uSH[1].rgb * n.y + uSH[2].rgb * n.z + uSH[3].rgb * n.x
     + uSH[4].rgb * (n.x * n.y) + uSH[5].rgb * (n.y * n.z) + uSH[6].rgb * (3.0 * n.z * n.z - 1.0) + uSH[7].rgb * (n.x * n.z) + uSH[8].rgb * (n.x * n.x - n.y * n.y));
 }
+// Light thrown to and fro between the houses of a street, as if the street were an endless canyon: open = share of the sky seen from its ground.
+// The light that enters through the opening (sun and sky on a horizontal plane) is spread over ground and walls, 35 percent of it is reflected each time.
+// A wall in the shade looks at the sunny side of the street, so it gets more than the sunny wall does.
+vec3 streetLight(vec3 n, vec3 l, vec3 sunFlat, float open) {
+  float v = clamp(open, 0.02, 0.99), w = v / sqrt(1.0 - v * v), out_ = w / (1.0 + w), k = 0.35 * out_ * (1.0 - out_) / (1.0 - 0.35 * (1.0 - out_));
+  return (sunFlat * (1.0 - 0.55 * dot(n.xz, l.xz)) + skyIrradiance(vec3(0.0, 1.0, 0.0))) * vec3(1.1, 1.0, 0.84) * k;
+}
 float D_GGX(float a, float nh) { float a2 = a * a, d = (nh * a2 - nh) * nh + 1.0; return a2 / (PI * d * d); }
 float V_SmithFast(float a, float nv, float nl) { return 0.5 / mix(2.0 * nl * nv, nl + nv, a); }
 vec3 F_Schlick(vec3 f0, float u) { float f = pow(1.0 - u, 5.0); return f + f0 * (1.0 - f); }

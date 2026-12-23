@@ -1,4 +1,4 @@
-// First version of the city's surface shaders: walls, roofs, ground.  Each has a full version and one that only writes depth.
+// Surface shaders of roofs and ground (walls: facade/glsl.js).  Each has a full version and one that only writes depth.
 import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
 import { WATER } from '../render/water.js';
 import { LAWN, GREEN } from './grass_shaders.js';
@@ -28,51 +28,6 @@ float hi16(uint v) { return float(v >> 16u); }
 `;
 
 export const DEPTH_FS = 'void main() {}';
-
-// ---- walls ----
-export const WALL_ATTRIBS = { aPos: 0, aYB: 1, aUL: 2, aN: 3, aTB: 4 };
-export const WALL_VS = `${COMMON}${PLACE}${TABLE}
-in vec2 aPos; in uvec2 aYB; in vec2 aUL; in ivec4 aN; in uvec2 aTB;
-#ifndef DEPTH_ONLY
-out vec3 vP; out vec2 vWall; flat out vec4 vInfo; flat out vec3 vN; flat out float vLayer; flat out uvec4 vA, vB, vC, vD;
-#endif
-void main() {
-  vec3 p = vec3(aPos.x * XY, float(aYB.x) * CM, aPos.y * XY);
-  gl_Position = vVP * vec4(p + uOrigin, 1.0);
-#ifndef DEPTH_ONLY
-  vA = building(aYB.y, 0); vB = building(aYB.y, 1); vC = building(aYB.y, 2); vD = building(aYB.y, 3);
-  float g = float(vA.x & 65535u) * CM;
-  vP = p; vWall = vec2(aUL.x * CM, p.y - g); vInfo = vec4(aUL.y * CM, float(aTB.x) * CM - g, float(aTB.y) * CM - g, float(aN.z));
-  vN = normalize(vec3(float(aN.x), 0.0, float(aN.y))); vLayer = uLayer;
-#endif
-}`;
-
-export const WALL_FS = `${COMMON}${GBUFFER_OUT}${FIELDS}
-in vec3 vP; in vec2 vWall; flat in vec4 vInfo; flat in vec3 vN; flat in float vLayer; flat in uvec4 vA, vB, vC, vD;
-${SKYVIS}
-void main() {
-  Surface s = surface();
-  float len = vInfo.x, top = vInfo.y, kind = vInfo.w, u = vWall.x, v = vWall.y;
-  float eave = hi16(vA.x) * 0.01, levels = u8at(vA.y, 1), floorH = u8at(vA.z, 0) / 32.0, groundH = u8at(vA.z, 1) / 32.0, bayW = u8at(vA.z, 2) / 32.0, winW = u8at(vA.z, 3) / 255.0;
-  vec3 wall = rgbAt(vB.x), trim = rgbAt(vB.y), frame = rgbAt(vB.z), base = rgbAt(vB.w);
-  float bays = max(1.0, floor((len - 0.6) / bayW + 0.35)), w = len / bays, bx = (fract(u / w) - 0.5) * w;
-  float fl = v < groundH ? 0.0 : 1.0 + floor((v - groundH) / max(floorH, 0.5)), y0 = fl < 0.5 ? 0.0 : groundH + (fl - 1.0) * floorH, h = fl < 0.5 ? groundH : floorH, fy = v - y0;
-  float ww = winW * bayW * 0.5, wh = (vD.z & 255u) > 0u ? u8at(vD.z, 0) / 255.0 * h : 0.55 * h, sill = fl < 0.5 ? 1.0 : 0.85;
-  vec2 d = vec2(abs(bx) - ww, abs(fy - sill - wh * 0.5) - wh * 0.5); float inside = max(d.x, d.y);
-  float px = max(fwidth(u), fwidth(v)), win = kind == 2.0 || len < 1.6 || fl >= levels ? 0.0 : smoothstep(px * 0.5, -px * 0.5, inside), edge = smoothstep(0.16 + px, 0.16, inside) * (1.0 - win) * (kind == 2.0 || len < 1.6 || fl >= levels ? 0.0 : 1.0);
-  float r = hashU(vA.w ^ uint(int(floor(u / w)) * 71 + int(fl) * 7919));
-  s.albedo = fl < 0.5 && kind == 0.0 ? base : wall;
-  s.albedo = mix(s.albedo, trim, edge);
-  float cornice = smoothstep(top - 0.75 - px, top - 0.75, v) * float(kind < 1.5); s.albedo = mix(s.albedo, trim, cornice);
-  s.albedo *= 0.93 + 0.14 * vnoise(vec2(u * 0.35 + float(vA.w & 255u), v * 0.18)); s.rough = 0.86; s.normal = vN;
-  vec3 glass = mix(vec3(0.02, 0.025, 0.03), vec3(0.32, 0.3, 0.27), step(0.62, r) * 0.6);
-  float bar = smoothstep(px, 0.0, min(abs(bx), abs(fy - sill - wh * 0.68)) - 0.035);
-  s.albedo = mix(s.albedo, mix(glass, frame, bar), win); s.rough = mix(s.rough, mix(0.08, 0.5, bar), win);
-  if (win * (1.0 - bar) > 0.5) { s.model = MODEL_GLASS; s.glow = vec3(1.0, 0.72, 0.4) * uNight.z * 0.8 * step(1.0 - uNight.y * 0.5, hashU(vA.w * 7u ^ uint(int(floor(u / w)) * 131 + int(fl) * 17))); }
-  s.sky = mix(skyVis(vP.xz + vN.xz * 3.0), 1.0, smoothstep(0.0, 1.0, saturate(v / max(top, 3.0))));
-  s.ao = mix(0.75, 1.0, smoothstep(0.0, 1.5, v));
-  writeSurface(s);
-}`;
 
 // ---- roofs ----
 export const ROOF_ATTRIBS = { aPos: 0, aYB: 1, aN: 2, aK: 3 };
