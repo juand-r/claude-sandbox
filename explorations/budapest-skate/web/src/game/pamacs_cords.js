@@ -11,6 +11,7 @@ import { SIDES, sign } from './pamacs_poses.js';
 export const KNOT = [-0.046, -0.010, 0.092];                       // of the scarf, in the neck
 export const NODES = 8;                                            // points of a chain, the root included
 const STEP = 1 / 110, MOST = 6;                                    // longest time step in seconds, and how many of them a frame may take
+const CALM = 0.7, FRICTION = 0.6;                                  // share of the pull of the stiffness that does not turn into speed (less: the cords tremble); speed lost on the body
 const GRAVITY = 9.81, FASTEST = 45;                                // m/s2; speed limit of a point against the air, m/s
 const RISE = [0, 0.35, 0.65, 0.88, 1, 1, 1, 1];                    // a cord leaves the skin slowly: share of its distance from the body, per point
 const W = 6;                                                       // numbers per point: position now, position one step ago
@@ -32,8 +33,8 @@ const SOLID = Object.keys(SOLIDS);
 const STUFF = {
   cord:    { fall: 9.5, stiff: 75, bend: 9, flutter: 0.10, loss: 1.6 },
   short:   { fall: 11, stiff: 95, bend: 22, flutter: 0.07, loss: 2.5 },
-  plume:   { fall: 11, stiff: 150, bend: 60, flutter: 0.06, loss: 3 },
-  whisker: { fall: 12, stiff: 150, bend: 60, flutter: 0.05, loss: 5 },
+  plume:   { fall: 11, stiff: 70, bend: 20, flutter: 0.06, loss: 5 },
+  whisker: { fall: 13, stiff: 320, bend: 130, flutter: 0.04, loss: 6 },
   cloth:   { fall: 3.4, stiff: 16, bend: 3, flutter: 0.34, loss: 1.2 },
   tongue:  { fall: 10, stiff: 60, bend: 26, flutter: 0.12, loss: 5 },
 };
@@ -177,7 +178,7 @@ export class Cords {
         t = ux * ux + uy * uy + uz * uz; if (t > most * most) { t = most / Math.sqrt(t); ux *= t; uy *= t; uz *= t; }
         let nx = x + ux, ny = y + uy, nz = z + uz;
         t = k === 1 ? m.stiff : k === 2 ? m.second : bend;         // towards the direction of the piece above
-        nx += (ax + ex * L - nx) * t; ny += (ay + ey * L - ny) * t; nz += (az + ez * L - nz) * t;
+        const qx = (ax + ex * L - nx) * t, qy = (ay + ey * L - ny) * t, qz = (az + ez * L - nz) * t; nx += qx; ny += qy; nz += qz;
         let dx = nx - ax, dy = ny - ay, dz = nz - az, l = L / Math.sqrt(dx * dx + dy * dy + dz * dz + 1e-14);
         if (k > 1) { const c = 0.85 * (l - 1); N[j - 3] += dx * c; N[j - 2] += dy * c; N[j - 1] += dz * c; }          // the point above gives way (dynamic follow the leader)
         nx = ax + dx * l; ny = ay + dy * l; nz = az + dz * l;
@@ -186,13 +187,13 @@ export class Cords {
           const c = on[q] * 7, px = C[c], py = C[c + 1], pz = C[c + 2], vx = C[c + 3] - px, vy = C[c + 4] - py, vz = C[c + 5] - pz, R = C[c + 6] + over * RISE[k];
           let u = ((nx - px) * vx + (ny - py) * vy + (nz - pz) * vz) / (vx * vx + vy * vy + vz * vz + 1e-9); u = u < 0 ? 0 : u > 1 ? 1 : u;
           dx = nx - px - vx * u; dy = ny - py - vy * u; dz = nz - pz - vz * u; const d2 = dx * dx + dy * dy + dz * dz;
-          if (d2 < R * R) { l = R / Math.sqrt(d2 + 1e-12); nx += dx * (l - 1); ny += dy * (l - 1); nz += dz * (l - 1); hit = 0.25; }
+          if (d2 < R * R) { l = R / Math.sqrt(d2 + 1e-12); nx += dx * (l - 1); ny += dy * (l - 1); nz += dz * (l - 1); hit = FRICTION; }
         }
         if (floor !== null) { const d = nx * floor[0] + ny * floor[1] + nz * floor[2] + floor[3] - r; if (d < 0) { nx -= floor[0] * d; ny -= floor[1] * d; nz -= floor[2] * d; hit = hit || 0.02; if (d < -0.3 * r) hit = 0.35; } }
         if (hit) {                                                 // length again, and some of the sliding is lost (against the body, which moves by s)
           dx = nx - ax; dy = ny - ay; dz = nz - az; l = L / Math.sqrt(dx * dx + dy * dy + dz * dz + 1e-14); nx = ax + dx * l; ny = ay + dy * l; nz = az + dz * l;
           N[j + 3] = x + (nx - sx - x) * hit; N[j + 4] = y + (ny - sy - y) * hit; N[j + 5] = z + (nz - sz - z) * hit;
-        } else { N[j + 3] = x; N[j + 4] = y; N[j + 5] = z; }
+        } else { N[j + 3] = x + qx * CALM; N[j + 4] = y + qy * CALM; N[j + 5] = z + qz * CALM; }
         N[j] = nx; N[j + 1] = ny; N[j + 2] = nz;
         ex = (nx - ax) / L; ey = (ny - ay) / L; ez = (nz - az) / L; ax = nx; ay = ny; az = nz;
       }
@@ -203,11 +204,13 @@ export class Cords {
   apart() {                                                        // neighbours in a ring do not lie inside each other
     const { N, pairs, rad } = this;
     for (let p = 0; p < pairs.length; p += 2) {
-      const a = pairs[p], b = pairs[p + 1], D = (rad[a] + rad[b]) * 0.92; let i = (a * NODES + 2) * W, j = (b * NODES + 2) * W;
+      const a = pairs[p], b = pairs[p + 1], wide = (rad[a] + rad[b]) * 0.92; let i = a * NODES * W, j = b * NODES * W;
+      const grown = Math.min(wide, Math.sqrt((N[j] - N[i]) ** 2 + (N[j + 1] - N[i + 1]) ** 2 + (N[j + 2] - N[i + 2]) ** 2));    // as close as they grow, wider to the tips
+      i += 2 * W; j += 2 * W;
       for (let k = 2; k < NODES; k++, i += W, j += W) {
-        const x = N[j] - N[i], y = N[j + 1] - N[i + 1], z = N[j + 2] - N[i + 2], d2 = x * x + y * y + z * z;
+        const x = N[j] - N[i], y = N[j + 1] - N[i + 1], z = N[j + 2] - N[i + 2], d2 = x * x + y * y + z * z, D = grown + (wide - grown) * k / (NODES - 1);
         if (d2 > D * D || d2 < 1e-10) continue;
-        const c = 0.35 * (D / Math.sqrt(d2) - 1), cx = x * c, cy = y * c, cz = z * c;
+        const c = 0.2 * (D / Math.sqrt(d2) - 1), cx = x * c, cy = y * c, cz = z * c;
         N[i] -= cx; N[i + 1] -= cy; N[i + 2] -= cz; N[i + 3] -= cx; N[i + 4] -= cy; N[i + 5] -= cz; N[j] += cx; N[j + 1] += cy; N[j + 2] += cz; N[j + 3] += cx; N[j + 4] += cy; N[j + 5] += cz;
       }
     }

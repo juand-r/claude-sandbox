@@ -311,7 +311,7 @@ export class Rig {
     // the tail: curled over the back, straighter when he is fast; a wag runs along it
     const up = clamp(X[P.tail], 0, 1.3); this.wag[0] = X[P.wag];
     for (let k = 1; k < 5; k++) this.wag[k] = lerp(this.wag[k], this.wag[k - 1], 0.35);
-    child(B, I('tail'), B, pelvis, 0, 0.045, 0.098, lerp(-2.05, -1.42, up), 0, this.wag[0] * 0.5);
+    child(B, I('tail'), B, pelvis, 0, 0.045, 0.098, lerp(-2.05, -1.42, up) - 0.8 * Math.max(0, X[P.pitch]), 0, this.wag[0] * 0.5);           // it does not rise when he bends forward
     for (let k = 1; k < 5; k++) child(B, I('tail') + k * 12, B, I('tail') + (k - 1) * 12, 0, SIZE.tail, 0, lerp(0.05, 0.36, up), 0, this.wag[k] * 0.45);
   }
 }
