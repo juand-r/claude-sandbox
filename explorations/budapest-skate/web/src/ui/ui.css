@@ -65,7 +65,7 @@ kbd.round { border-radius: 50%; border-width: 1.5px; } kbd.wide { padding: 0 .5r
 .dial .rim { fill: none; stroke: none; }
 .dial .arc { fill: none; stroke: var(--faint); stroke-width: 3; } .dial .arc.part { stroke: var(--blue); } .dial .arc.real { stroke: var(--of, var(--blue)); stroke-width: 5; } .dial .arc.real + .part { stroke: none; }
 .dial .me { fill: var(--red); stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; paint-order: stroke; }
-.dial .north { position: absolute; left: 50%; top: -.22rem; transform: translateX(-50%); padding: .1rem .28rem; font: .82rem/1 var(--sign); border-radius: .5rem; }
+.dial .north { position: absolute; left: 50%; top: -.3rem; transform: translateX(-50%); padding: .16rem .34rem; font: .86rem/1 var(--sign); border-radius: .6rem; }
 .dial .count { position: absolute; left: 50%; bottom: -.55rem; transform: translateX(-50%); padding: .22rem .55rem .26rem; font: 1rem/1 var(--sign); white-space: nowrap; box-shadow: var(--shade); }
 
 .task { max-width: 18rem; margin-top: 1rem; padding: .55rem .95rem .65rem; transition: opacity var(--soft); }
@@ -144,7 +144,7 @@ kbd.round { border-radius: 50%; border-width: 1.5px; } kbd.wide { padding: 0 .5r
 .index ul { margin: 0; padding: 0; list-style: none; } .index li { margin-bottom: .42rem; } .index button { font: 1.5rem/1.28 var(--sign); white-space: nowrap; }
 .index [aria-current]::before { inset: -.18rem -.95rem -.12rem; background: var(--ink); opacity: 1; -webkit-mask-image: var(--loop); mask-image: var(--loop); }
 .index .edge .link { font-size: 1.12rem; }
-:is(.index button, .link, .hour, #places li button, .found button, .menu, .tool, #map .shut):focus-visible { outline: none; } :is(.index button, .link, .hour, #places li button, .found button):focus-visible::before { opacity: .6; }
+:is(.index button, .link, .hour, #places li button, .found button, .menu, .tool, #map .shut):focus-visible { outline: none; } :is(.index button, .link, .hour, #places li button, .found button):focus-visible::before { opacity: .45; }
 :is(.index button, .link, .hour, #places li button, .found button, .menu, .tool, #map .shut):focus-visible::after { content: ""; position: absolute; left: -.2rem; right: -.2rem; bottom: -.28rem; height: .6rem; background: var(--blue); -webkit-mask: var(--rule) 0 50% / auto 100% repeat-x; mask: var(--rule) 0 50% / auto 100% repeat-x; }
 .leaf { min-height: 0; overflow: auto; padding: 2rem 2.4rem 2.6rem 2.5rem; -webkit-mask: linear-gradient(#000 calc(100% - 2.6rem), transparent); mask: linear-gradient(#000 calc(100% - 2.6rem), transparent); scrollbar-width: thin; scrollbar-color: var(--line) transparent; } .leaf > * + * { margin-top: 1.1rem; } #ui .leaf .where { margin-top: .1rem; color: var(--lead); }
 .leaf dl { display: grid; grid-template-columns: max-content 1fr; gap: .15rem 1.4rem; margin-bottom: 0; } .leaf dt { color: var(--lead); } .leaf dd { margin: 0; font: 1.2rem/1.3 var(--sign); }
@@ -161,6 +161,7 @@ kbd.round { border-radius: 50%; border-width: 1.5px; } kbd.wide { padding: 0 .5r
 #ui .now small { display: block; font: 1rem/1.2 var(--sign); color: var(--red); } .now p { font-size: 1.12rem; }
 
 .tables { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem 2.6rem; } .tables table { border-collapse: collapse; } .tables caption { padding-bottom: .3rem; text-align: left; font: 1.35rem/1.1 var(--sign); color: var(--blue); } .tables td { padding: .14rem .9rem .14rem 0; vertical-align: middle; } .tables td:first-child { white-space: nowrap; } .tables kbd { margin-right: .2rem; } .plus { margin-left: .3rem; color: var(--lead); font-size: .92rem; }
+#ui .rules { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem 2.2rem; } #ui .leaf > h3 { margin: 1.5rem 0 -.6rem; }
 .credits section + section { margin-top: 1.1rem; } .credits p { max-width: 38rem; -webkit-user-select: text; user-select: text; }
 .ask { display: flex; flex-wrap: wrap; gap: 1rem 1.4rem; padding-top: .3rem; }
 
@@ -198,15 +199,18 @@ input[type=search] { -webkit-appearance: none; appearance: none; box-sizing: bor
 .pad.a { right: 0; bottom: 1.2rem; width: 5.6rem; height: 5.6rem; font-size: 1.35rem; } .pad.b { right: 6.1rem; bottom: 0; } .pad.c { right: .4rem; bottom: 7.4rem; } .pad.d { right: 5.4rem; bottom: 5rem; } .pad.e { right: 10.8rem; bottom: 1.4rem; } .pad.r { right: 5.1rem; bottom: 9.8rem; width: 3.3rem; height: 3.3rem; font-size: .92rem; }
 
 /* ---- small windows ---- */
+/* No room for the sign beside the task: it takes its place for a moment. */
+@media (max-width: 1100px) { .plate { top: calc(5.2rem + var(--top)); } #hud:has(.plate.in) .task { opacity: 0; } }
 @media (max-width: 640px) and (orientation: portrait) {
   .tl { left: calc(.8rem + var(--left)); right: calc(.8rem + var(--right)); top: calc(.8rem + var(--top)); gap: .7rem; } .dial { width: 6.8rem; height: 6.8rem; } .dial canvas { left: .5rem; top: .5rem; width: calc(100% - 1rem); height: calc(100% - 1rem); }
   .tr { right: calc(.8rem + var(--right)); top: calc(.8rem + var(--top)); height: 2.6rem; gap: .45rem; } .score { gap: .45rem; } .score .strip small { display: none; } .menu, .rate, .score .strip { padding: 0 .65rem; } .rate { position: absolute; right: 0; top: 3rem; height: 1.8rem; }
   .task { max-width: none; margin-top: 3.1rem; padding: .4rem .75rem .5rem; } .task p { font-size: 1.06rem; }
-  .plate { top: calc(12.5rem + var(--top)); padding: .6rem 1.4rem .66rem; } .plate b { font-size: 1.75rem; }
-  .low { max-width: calc(100vw - 1.6rem); bottom: calc(17rem + var(--bottom)); } .combo { bottom: calc(17rem + var(--bottom)); right: calc(.8rem + var(--right)); }
+  .plate { top: calc(8.7rem + var(--top)); padding: .6rem 1.4rem .66rem; } .plate b { font-size: 1.75rem; }
+  .low { max-width: calc(100vw - 1.6rem); } .combo { right: calc(.8rem + var(--right)); bottom: calc(8.6rem + var(--bottom)); } .pot .word { display: none; } .said { font-size: 1.08rem; line-height: 1.28; }
+  .fingers .low { bottom: auto; top: calc(15.8rem + var(--top)); } .fingers .combo { bottom: calc(17rem + var(--bottom)); }                                    /* the thumbs have the lower part, the dog the middle */
   .book { grid-template-columns: 1fr; grid-template-rows: auto 1fr; width: 100vw; height: 100vh; background: var(--card) var(--grain); padding: var(--top) var(--right) var(--bottom) var(--left); box-shadow: none; }
   .index { flex-direction: row; align-items: flex-start; padding: 1.1rem 1.2rem .8rem; border-bottom: 1px solid var(--line); overflow: visible; } .index ul { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; } .index li { margin: 0; } .index button { font-size: 1.28rem; } .index .edge { display: none; }
-  .leaf { padding: 1.2rem 1.2rem 1.6rem; } .row { grid-template-columns: 1fr; gap: 0; padding: .25rem 0; } .row .label { color: var(--lead); } .thirteen { grid-template-columns: repeat(3, 1fr); } .thirteen li { min-height: 4.5rem; }
+  .leaf { padding: 1.2rem 1.2rem 2.6rem; } #ui .rules { grid-template-columns: 1fr; gap: .45rem; } .row { grid-template-columns: 1fr; gap: 0; padding: .25rem 0; } .row .label { color: var(--lead); } .thirteen { grid-template-columns: repeat(3, 1fr); } .thirteen li { min-height: 4.5rem; }
   .sheet { padding: 2.1rem 1.9rem 1.9rem; } #places .sheet { width: 100vw; max-height: 100vh; height: 100vh; } #places .sheet::before { display: none; }
   .cartouche { left: calc(.8rem + var(--left)); top: calc(.8rem + var(--top)); width: calc(100vw - 7.4rem); padding: .6rem .9rem .7rem; } #ui .cartouche h2 { font-size: 1.7rem; } #map .shut { right: calc(.8rem + var(--right)); top: calc(.8rem + var(--top)); }
   #photo .panel { grid-template-columns: 1fr; gap: 0; width: calc(100vw - 1.6rem); bottom: calc(.8rem + var(--bottom)); padding: .5rem 1rem .8rem; } #photo .row { grid-template-columns: 3.4rem 1fr; padding: 0; } #photo .do { padding-top: .4rem; }

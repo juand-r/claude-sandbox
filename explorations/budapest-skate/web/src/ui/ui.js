@@ -39,7 +39,7 @@ export class Ui {
 
   async init(g) {
     if (!this.on) return; readLayout(); this.looks(); for (const p of this.parts) p.init?.(g);
-    if (g.tool) { document.getElementById('title').hidden = true; this.show('play'); this.streets.load(); }                 // a tool wants the interface, but not the title
+    if (g.tool) { document.getElementById('title').hidden = true; document.documentElement.classList.add('drawn'); this.show('play'); this.streets.load(); }                 // a tool wants the interface, but not the title
   }
 
   // ---- start ----
@@ -48,7 +48,7 @@ export class Ui {
 
   foot(page) {                                                     // what the title offers beside the two tickets
     const link = (name, label) => h('button', { type: 'button', class: 'link', onclick: () => this.open(name) }, label);
-    page.root.querySelector('#foot').replaceChildren(link('settings', 'Settings'), link('keys', 'Keys'), link('credits', 'Credits'), this.menu.fullButton('link') ?? '');
+    page.root.querySelector('#foot').replaceChildren(link('settings', 'Settings'), link('keys', 'Help'), link('credits', 'Credits'), this.menu.fullButton('link') ?? '');
   }
 
   begin(mode) {
@@ -139,6 +139,7 @@ export class Ui {
       if (this.deaf) this.deaf = BUTTONS.some((b) => i[b].down);   // the key that closed a page is still down: it is not a jump
       else if (i.pause.pressed) this.open('pause'); else if (i.map.pressed) this.open('map'); else if (g.mode === 'explore' && i.interact.pressed) this.open('bar');
     } else this.steer(i, now);
+    flag(this.root, 'fingers', this.device === 'touch');
     this.title?.update(real); for (const p of this.parts) p.update?.(real, now);
     if (this.screen !== 'play' || this.deaf || this.travels.busy) this.silence(i);
   }
@@ -150,7 +151,7 @@ export class Ui {
     if (i.pause.pressed || i.map.pressed && this.screen === 'map' || i.interact.pressed && this.screen === 'bar') { if (this.screen !== 'title') this.back(); return; }
     if (i.device !== 'pad' || this.pages[this.screen]?.ownPad) return;
     if (i.down.pressed && this.screen !== 'title') { this.back(); return; }
-    if (i.jump.pressed) { document.activeElement?.click?.(); return; }
+    if (i.jump.pressed) { const e = document.activeElement; if (this.area.contains(e)) e.click(); else moveFocus(this.area, [0, 1]); return; }        // the first press shows where one is
     const [x, y] = i.move, dir = Math.max(Math.abs(x), Math.abs(y)) < 0.55 ? null : Math.abs(x) > Math.abs(y) ? [Math.sign(x), 0] : [0, -Math.sign(y)];
     if (!dir) { this.next = 0; return; }
     if (now < this.next) return;

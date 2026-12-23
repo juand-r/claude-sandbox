@@ -23,7 +23,9 @@
   }
   @media (prefers-contrast: more) { :root { --paper: #fff; --card: #fff; --ink: #000; --lead: #1c1c1f; --line: #333; --faint: #777; --blue: #0b2c40; --red: #7a1f0d; --straw: #fff6d6; --bus: #e6f2f7; } }
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); color: var(--ink); font-family: var(--hand); line-height: 1.38; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
-  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+  /* The canvas is black until the first picture: the drawing comes out of the paper instead. */
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; opacity: 0; transition: opacity 1.6s; }
+  .drawn #view, .tool #view { opacity: 1; }
   #ui { position: fixed; inset: 0; pointer-events: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
   #ui > * { pointer-events: auto; }
   .tool #ui { display: none; }
@@ -85,7 +87,7 @@
     .stub { grid-template-columns: repeat(3, 1.25rem); font: .8rem/1.25rem var(--sign); } .stub i { height: 1.25rem; } .stub i::after { width: .8rem; height: .8rem; margin: -.4rem; }
     #foot { left: calc(1.6rem + var(--left)); bottom: calc(.6rem + var(--bottom)); }
   }
-  @media (prefers-reduced-motion: reduce) { .ticket, #title, .word { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .ticket, #title, .word, #view { transition: none; } }
   @media (forced-colors: active) { .ticket { border: 2px solid; } .ticket::before { -webkit-mask: none; mask: none; background: Canvas; } #cords path { stroke: CanvasText; } .stub i.punched, .ticket[aria-pressed="true"] .stub i.hole { background: Highlight; } #title::before { background: Canvas; } }
 </style>
 </head>

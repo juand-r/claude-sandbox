@@ -50,6 +50,7 @@ class Stage {
   }
   draw() {                                                         // the still fills the window; field of view, tilt and light are only hinted at
     const { c, cam } = this, k = c.canvas, w = Math.round(k.clientWidth * Math.min(devicePixelRatio, 2)), h = Math.round(k.clientHeight * Math.min(devicePixelRatio, 2)); if (k.width !== w || k.height !== h) { k.width = w; k.height = h; }
+    const key = [w, h, this.mode, cam.fov, cam.roll, this.renderer.look.gain].join(); if (key === this.key) return; this.key = key;        // pictures are taken faster when nothing is painted twice
     const i = this.stills[STILLS[this.mode]], z = Math.max(w / i.width, h / i.height) * Math.tan(31 * DEG) / Math.tan(Math.min(cam.fov, 62 * DEG) / 2); c.setTransform(1, 0, 0, 1, w / 2, h / 2); c.rotate(-cam.roll); c.filter = this.renderer.look.gain === 1 ? 'none' : `brightness(${this.renderer.look.gain})`; c.drawImage(i, -i.width * z / 2, -i.height * z / 2, i.width * z, i.height * z);
   }
   run() { let last = performance.now(); const tick = (t) => { this.frame(clamp((t - last) / 1000, 0.001, 0.05)); last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }

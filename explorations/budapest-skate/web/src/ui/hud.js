@@ -103,7 +103,7 @@ class Mark {
     const { g, el } = this, a = g.missions?.active, o = !a && g.missions?.offers?.find((x) => !x.result) || !a && g.missions?.next, t = a ? a.target : o?.start;
     const show = g.mode === 'play' && this.ui.screen === 'play' && !!t && !g.districts?.show; hide(el, !show); if (!show) return;
     const w = g.gpu.canvas.clientWidth, H = g.gpu.canvas.clientHeight, size = g.settings.get('text'), p = this.at;
-    if (this.w !== w || this.h !== H || this.size !== size) { this.w = w; this.h = H; this.size = size; const u = parseFloat(getComputedStyle(document.documentElement).fontSize); this.edge = { l: u * 3, r: u * 3, t: Math.min(u * 13, H * 0.34), b: Math.min(u * 6, H * 0.2) }; }        // free of what stands at the border
+    if (this.w !== w || this.h !== H || this.size !== size) { this.w = w; this.h = H; this.size = size; const u = parseFloat(getComputedStyle(document.documentElement).fontSize); this.edge = { l: u * 3, r: u * 3, t: Math.min(u * 13, H * 0.34), b: H > w ? H * 0.42 : Math.min(u * 6, H * 0.2) }; }        // free of what stands at the border
     this.goal[0] = t[0]; this.goal[1] = t[1] + LIFT; this.goal[2] = t[2]; g.cam.aspect = w / H;
     aim(g.cam, this.goal, w, H, this.edge, p);
     el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`; flag(el, 'out', !p.inside); if (!p.inside) this.arrow.style.transform = `rotate(${p.turn.toFixed(2)}rad)`;
@@ -116,12 +116,12 @@ class Mark {
 function pot() {
   const level = svg('rect', { x: 5, width: 30, height: 30, y: 34, class: 'paint' });
   const el = h('div', { class: 'pot', role: 'img' }, svg('svg', { viewBox: '0 0 40 42', 'aria-hidden': 'true' }, svg('clipPath', { id: 'pot-inside' }, svg('path', { d: 'M6 13H34L32 37Q20 40 8 37Z' })), svg('g', { 'clip-path': 'url(#pot-inside)' }, level),
-    svg('path', { class: 'pencil', d: 'M5 12Q20 8 35 12Q20 16 5 12L8 37Q20 41 32 37L35 12M6 13Q20-6 34 13' })), h('small'));
-  const word = el.lastChild;
+    svg('path', { class: 'pencil', d: 'M5 12Q20 8 35 12Q20 16 5 12L8 37Q20 41 32 37L35 12M6 13Q20-6 34 13' })), h('small', { class: 'word' }), h('small'));
+  const [, word, time] = el.childNodes;
   return { el, fill(share, wide) {
     hide(el, share === undefined); if (share === undefined) return;
     const s = wide > 0 ? 1 : share; style(level, 'transform', `translateY(${(-s * 24).toFixed(1)}px)`); flag(el, 'full', s >= 1); flag(el, 'pouring', wide > 0);
-    const t = wide > 0 ? `broad, ${Math.ceil(wide)} s` : s >= 1 ? 'full' : ''; text(word, t); if (el.said !== t) { el.said = t; el.setAttribute('aria-label', `Pot of paint ${t || Math.round(s * 100) + ' %'}`); }
+    const t = wide > 0 ? 'broad brush' : s >= 1 ? 'full' : ''; text(word, t); text(time, wide > 0 ? `${Math.ceil(wide)} s` : ''); if (el.said !== t) { el.said = t; el.setAttribute('aria-label', `Pot of paint ${t || Math.round(s * 100) + ' %'}`); }
   } };
 }
 

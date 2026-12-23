@@ -7,7 +7,12 @@ import { distance } from './aim.js';
 import { note } from './trouble.js';
 import { CHOICES } from '../core/settings.js';
 
-const TITLES = { pause: '', keys: 'Keys', settings: 'Settings', credits: 'Credits', again: 'Start again' };
+const TITLES = { pause: '', keys: 'Help', settings: 'Settings', credits: 'Credits', again: 'Start again' };
+const RULES = [
+  'What you skate past takes on colour. Every landing makes a splash, and it is wider the more different tricks you did before it.',
+  'Points fill the pot of paint. When it is full, the next landing pours it out.', 'Each district has three tasks. When they are done, the whole district becomes real and stays so.',
+  'The Meszelő, a whitewasher\'s brush as tall as a house, paints the streets white again. Tricks close to it splash it with colour until it changes sides.',
+];
 const number = (n) => Math.round(n).toLocaleString('en-GB').replaceAll(',', '\u202f'), percent = (v) => `${Math.round(v * 100)}%`;
 
 export class Menu {
@@ -24,7 +29,7 @@ export class Menu {
     const { g, ui } = this, title = g.mode === 'title', play = g.mode === 'play', go = (n) => () => (n === this.name ? null : ui.open(n));
     const item = (label, fn, key = '') => h('li', {}, button(label, fn, { 'aria-current': key && key === name ? 'page' : null }));
     const items = [
-      item(title ? 'Back to the title' : play ? 'Skate on' : 'Go on', () => ui.close(), title ? '' : 'pause'), !title && item('Map', go('map')), item('Keys', go('keys'), 'keys'), item('Settings', go('settings'), 'settings'), !title && item('Photo', go('photo')), ui.hidden && item('Show the interface', () => { ui.close(); ui.hide(false); }),
+      item(title ? 'Back to the title' : play ? 'Skate on' : 'Go on', () => ui.close(), title ? '' : 'pause'), !title && item('Map', go('map')), item('Help', go('keys'), 'keys'), item('Settings', go('settings'), 'settings'), !title && item('Photo', go('photo')), ui.hidden && item('Show the interface', () => { ui.close(); ui.hide(false); }),
       !title && item(play ? 'Explore from here' : 'Skate from here', () => this.change()), g.save && item('Start again', go('again'), 'again'), item('Credits', go('credits'), 'credits'), !title && item('To the title', () => ui.leave()),
     ];
     this.index.replaceChildren(h('ul', {}, ...items.filter(Boolean)), h('div', { class: 'edge' }, this.fullButton('link') ?? ''));
@@ -73,7 +78,7 @@ export class Menu {
     const row = (b, what, dir) => { const s = signs(b, this.device); return s.length ? h('tr', {}, h('td', {}, ...s, dir && h('span', { class: 'plus' }, this.device === 'touch' ? 'and swipe' : 'and a direction')), h('td', {}, what)) : null; };
     const table = (name, ...rows) => h('table', {}, h('caption', {}, name), h('tbody', {}, ...rows.filter(Boolean)));
     const same = signs('jump', this.device)[0]?.textContent === signs('up', this.device)[0]?.textContent, devices = [['keyboard', 'keyboard'], ['pad', 'gamepad'], ['touch', 'touch']], simple = this.g.settings.get('tricks') === 'simple';
-    return [this.radio('device', devices, this.device, (v) => { this.device = v; const name = this.leaf; name.replaceChildren(h('h2', {}, TITLES.keys), ...this.keys()); name.querySelector(':checked').focus(); }),
+    return [h('div', { class: 'rules' }, ...RULES.map((r) => h('p', {}, r))), h('h3', {}, 'Keys'), this.radio('device', devices, this.device, (v) => { this.device = v; const name = this.leaf; const down = name.scrollTop; name.replaceChildren(h('h2', {}, TITLES.keys), ...this.keys()); name.scrollTop = down; name.querySelector(':checked').focus(); }),
       h('p', { class: 'aside' }, simple ? 'Tricks are simple: one key does what fits. In the settings you can choose every trick yourself.' : 'Tricks are advanced: the direction you hold chooses the trick, and you must land it.'), h('div', { class: 'tables' },
       table('Skating', row('move', 'push, steer, brake'), row('look', 'look around'), row('jump', 'hold to crouch, let go to jump'), row('trick', 'spin or flip in the air', !simple), row('grab', 'grab in the air', !simple), row('grind', 'slide on edges and rails', !simple), row('sprint', 'push harder'), row('camera', 'camera'), row('reset', 'back on the street')),
       table('Walking and flying', row('move', 'walk or fly'), row('look', 'look around'), row('sprint', 'run, fly faster'), row('jump', same ? 'jump; up while flying' : 'jump'), !same && row('up', 'up'), row('down', 'down'), row('fly', 'fly or walk'), this.device !== 'touch' && row('interact', 'hour, day, weather')),
