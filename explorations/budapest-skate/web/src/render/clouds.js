@@ -218,7 +218,7 @@ export class Clouds {
     const { cam, air } = this.g;
     k.cam = [cam.pos[0], clamp(cam.pos[1], 0, air.base - 250), cam.pos[2]]; k.wind = [...this.wind]; k.life = this.life; k.light = [...light]; k.moon = moon;
     k.eye = [wrap(k.cam[0] - this.wind[0], W_TILE), k.cam[1], wrap(k.cam[2] - this.wind[1], W_TILE)];
-    k.form = { cover: closedCover(air.cover), heaps: air.heaps, base: air.base, thick: air.thick, ext: air.ext, billow: air.billow, fray: air.fray, wave: air.wave, least: Math.max(air.rain, air.flakes) * air.billow * 0.9 };   // no blue sky through clouds that rain
+    k.form = { cover: closedCover(air.cover), heaps: air.heaps, base: air.base, thick: air.thick, ext: air.ext, billow: air.billow, fray: air.fray, wave: air.wave, least: Math.max(air.rain, air.flakes) * air.billow * 0.8 };   // no blue sky through clouds that rain
     return k;
   }
 

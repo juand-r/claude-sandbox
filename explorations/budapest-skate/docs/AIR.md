@@ -9,7 +9,7 @@ Sky, clouds, sun, moon, stars, haze, fog, rain, snow, wet and snowy surfaces, ex
 | `cloud_noise.js` | the four noise textures of the clouds, made once at the start in a worker (3.6 MB with mip levels) |
 | `clouds.js` | traces the clouds into a map of the sky, their shadows into a map of the city |
 | `sky.js` | light for the hour, white balance, exposure; draws sky, sun, moon, stars; haze and fog as GLSL |
-| `weather.js` | falling rain and snow, splashes; wet ground, puddles, lying snow in the light pass |
+| `weather.js` | falling rain and snow, splashes; wet ground, puddles, lying snow in the light pass; halos of the lamps in fog |
 
 ## What others read and write
 
@@ -71,4 +71,7 @@ noon is white, evenings stay warm, the blue hour blue, grey days grey.
 
 Haze belongs to the sky model: things far away take the colour of the horizon behind them. Fog and mist are layers that are even up to some height and thin out above; their sum along a ray has a
 closed form, so there are no steps to be seen. Direct light that the fog takes away comes back as light from all sides. The mist over the Danube lies between 98 and about 105 m above the sea on calm
-mornings, longest in autumn.
+mornings, longest in autumn; it is torn into patches that drift.
+
+At night the fog is lit by the lamps of the city. The nearest 72 lamps get a halo each: light that is scattered once on its way to the eye falls off with 1 / distance from the lamp. It is drawn only
+in fog or mist.

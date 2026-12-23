@@ -126,7 +126,7 @@ const HALO_VS = `${COMMON}${LAMP_COLOR}${FOG_LAYERS}
 uniform vec4 uLamps[${HALOS}]; uniform vec3 uFrom; uniform vec2 uWide; out vec2 vQ; flat out vec3 vC;   // uFrom: origin of the list minus the camera; uWide: half pictures per metre at one metre
 void main() {
   int i = gl_VertexID / 6, k = gl_VertexID - i * 6; vec4 l = uLamps[i]; vec3 p = l.xyz + uFrom; float d = max(length(p), 0.1), y = p.y + uCam.y;
-  float fog = uFog2.x * layerMean(y, y, uFog2.y, uFog2.z) + uFog.w * layerMean(y, y, 98.0, 3.5), near = 1.0 - min(WIDE, d * 0.5) / d;   // drawn in front of the walls beside the lamp
+  float fog = uFog2.x * layerMean(y, y, uFog2.y, uFog2.z) + uFog.w * layerMean(y, y, 98.0, 3.5), near = 1.0 - min(5.0, d * 0.5) / d;   // drawn in front of the walls beside the lamp
   vQ = vec2(k == 1 || k == 2 || k == 4 ? 1.0 : -1.0, k >= 2 && k != 3 ? 1.0 : -1.0);
   vec4 c = vVP * vec4(p * near, 1.0); gl_Position = vec4(c.xy + vQ * WIDE * near * uWide, c.zw);
   vC = lampColor(mod(l.w, 4.0) * 0.5) * floor(l.w / 4.0) * fog * airPass(p / d, d) / (WIDE * 133000.0) * uMisc.z * uNight.x * smoothstep(REACH, REACH * 0.7, d);

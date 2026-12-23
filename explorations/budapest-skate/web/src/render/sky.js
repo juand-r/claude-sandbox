@@ -144,6 +144,7 @@ const SKY_GAIN = 1.12;                                             // the model 
 const LAMP_LEVEL = 2.2e-5;                                         // gives an exposure of about 6000: windows bright, walls under floodlight normal, side streets dark
 // The moon and the night sky are about a hundred times stronger than in reality, so that nights keep some shape.
 const MOONLIGHT = [4.3e-5, 5.4e-5, 7.4e-5];
+const MOON_ON_CITY = 1.5;                                          // roofs and walls get more of it than the clouds, so that they keep their shape beside the lit streets
 const MOON_FROM = -0.028, CLOUD_MOON_FROM = -0.075;                // height of the sun (radians) below which the moon lights the city, the clouds
 const CITY_GLOW = [8.1e-6, 5.9e-6, 3.9e-6], DARK_SKY = [2.2e-6, 3.6e-6, 7.0e-6];     // light in the air above the city, near the horizon; moonlit air
 const MOON_DISC = 4.1e-4, STARLIGHT = 2.4e-4;
@@ -235,7 +236,7 @@ export class Sky {
     const dir = isMoon ? moon : norm([sun.dir[0], Math.max(sun.dir[1], 0.03), sun.dir[2]]);
     const cloudMoon = el < CLOUD_MOON_FROM, cloudDir = cloudMoon ? moon : norm([sun.dir[0], Math.max(sun.dir[1], -0.03), sun.dir[2]]);
     if (renderer.reset || !clouds.fresh) clouds.restart(cloudDir, cloudMoon, dir);
-    const seen = clouds.seen, rise = smooth(MOON_FROM, MOON_FROM - 0.05, el), moonlight = MOONLIGHT.map((c) => c * rise), direct = isMoon ? moonlight : st.sun;
+    const seen = clouds.seen, rise = smooth(MOON_FROM, MOON_FROM - 0.05, el), moonlight = MOONLIGHT.map((c) => c * rise), direct = isMoon ? moonlight.map((c) => c * MOON_ON_CITY) : st.sun;
     const albedo = lerp(0.17, 0.6, air.snow), glow = CITY_GLOW.map((c) => c * night * (1 + 0.5 * air.cover)), dark = DARK_SKY.map((c) => c * night);
     const share = clamp(seen.open, 0, 1);                          // open sky, and roughly the share of the city in the sun
 
