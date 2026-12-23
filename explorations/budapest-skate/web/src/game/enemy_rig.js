@@ -11,14 +11,14 @@ import { clamp, lerp, smooth, wrapAngle } from '../core/math.js';
 import { POSE, move } from './enemy_moves.js';
 
 export const GUIDES = 18, TAILS = 2, NODES = 6, POLE_NODES = 8, WIDTH = 8;     // WIDTH: numbers of points in a row of the texture
-export const ROW = { tails: GUIDES, axis: GUIDES + TAILS, pole: GUIDES + TAILS + 1, bones: GUIDES + TAILS + 2 }, ROWS = ROW.bones + 2;
-export const BONE = { head: 0, hat: 1, bucket: 2, lime: 3 };
+export const ROW = { tails: GUIDES, axis: GUIDES + TAILS, pole: GUIDES + TAILS + 1, front: GUIDES + TAILS + 2, bones: GUIDES + TAILS + 3 }, ROWS = ROW.bones + 3;
+export const BONE = { head: 0, hat: 1, bucket: 2, lime: 3, bail: 4, hook: 5 };              // stiff parts, two in a row of the texture
 export const SIZE = {
   bristle: 3.78, waist: 0.88, rest: 3.25,                          // length of the bristles, radius of the binding, its height when he stands
   hem: 2.3, spread: 0.8,                                           // radius of the hem when he stands, and how much it grows for each metre he presses down
   socket: 1.05, pole: 5.3,                                         // where the pole starts above the binding, its length
   hook: 0.80, arm: 0.62, hang: 1.18,                               // the bucket: place of its hook along the pole, how far it sticks out, length of the rope
-  bucket: 0.46, tail: 1.5,
+  bucket: 0.46, pivot: 0.30, tail: 1.5,                            // half the height of the bucket; its handle is fixed so far above its middle
 };
 const STEP = 1 / 60, MOST = 8;                                     // the body moves in steps of this length, at most so many at once
 const TAU = 2 * Math.PI, G = 9.81;
@@ -42,7 +42,7 @@ export class Rig {
     this.n = new Float64Array((GUIDES + TAILS) * NODES * 3); this.nv = new Float64Array(this.n.length); this.nt = new Float64Array(this.n.length);    // points of the chains, their speed, where they want to be
     this.pole = new Float64Array(POLE_NODES * 3); this.bend = [0, 0]; this.bendV = [0, 0]; this.wob = [0, 0]; this.wobV = [0, 0];
     this.frame = { u: [0, 1, 0], f: [0, 0, -1], r: [1, 0, 0] }; this.waist = [0, SIZE.rest, 0]; this.midWas = null; this.midV = [0, 0, 0];
-    this.pail = { p: [0, 5, -1], v: [0, 0, 0], u: [0, 1, 0], n: [0, 1, 0], nv: [0, 0, 0], front: [0, 0, -1] };
+    this.pail = { p: [0, 5, -1], v: [0, 0, 0], u: [0, 1, 0], up: [0, 1, 0], n: [0, 1, 0], nv: [0, 0, 0], front: [0, 0, -1], fore: [0, 0, -1] };
     this.hat = { tilt: [0, 0], v: [0, 0], was: null };
     this.tip = { p: [0, 10, 0], u: [0, 1, 0], f: [0, 0, -1] }; this.hook = [0, 8, 0];
     this.slops = [];                                               // lime that has just been lost: [x, y, z, vx, vy, vz], emptied by whoever draws it
@@ -220,10 +220,10 @@ export class Rig {
     const p = [...base], seg = L / (POLE_NODES - 1), dir = (s) => { const a = A * Math.pow(s, power), c = Math.cos(a), q = Math.sin(a), b = W * Math.sin(s * TAU); return unit([0, 1, 2].map((k) => u[k] * c + e[k] * q + ew[k] * b)); };
     for (let i = 0; i < POLE_NODES; i++) { pole.set(p, i * 3); if (i < POLE_NODES - 1) { const d = dir((i + 0.5) / (POLE_NODES - 1)); for (let k = 0; k < 3; k++) p[k] += d[k] * seg; } }
     // the front of the pole at s: turned along with the bend, so that it does not flip when the pole hangs down
-    const front = (s) => { const d = dir(s), a = A * Math.pow(s, power), q = dot(f, e), c = Math.cos(a) - 1, h = f.map((v, k) => v + q * (e[k] * c - u[k] * Math.sin(a))), o = dot(h, d); return unit(h.map((v, k) => v - d[k] * o)); };
+    const front = this.front = (s) => { const d = dir(s), a = A * Math.pow(s, power), q = dot(f, e), c = Math.cos(a) - 1, h = f.map((v, k) => v + q * (e[k] * c - u[k] * Math.sin(a))), o = dot(h, d); return unit(h.map((v, k) => v - d[k] * o)); };
     this.tip = { p: [pole[21], pole[22], pole[23]], u: dir(1), f: front(1) };
     const h = SIZE.hook * (POLE_NODES - 1), i = Math.floor(h), t = h - i, ff = front(SIZE.hook), dd = dir(SIZE.hook);
-    this.hook = [0, 1, 2].map((k) => lerp(pole[i * 3 + k], pole[i * 3 + 3 + k], t) + ff[k] * SIZE.arm + dd[k] * 0.1); this.arm = { f: ff, u: dd };
+    this.hook = [0, 1, 2].map((k) => lerp(pole[i * 3 + k], pole[i * 3 + 3 + k], t) + ff[k] * SIZE.arm + dd[k] * 0.1); this.arm = { f: ff, u: dd, p: [0, 1, 2].map((k) => lerp(pole[i * 3 + k], pole[i * 3 + 3 + k], t)) };
   }
 
   // The hat sits loosely: it leans against every motion of the tip.
@@ -245,7 +245,7 @@ export class Rig {
       if (!(this.x[K.sink] > 0.02) && b.p[1] < floor + SIZE.bucket) b.p[1] = floor + SIZE.bucket;
     }
     for (let k = 0; k < 3; k++) b.v[k] = clamp((b.p[k] - was[k]) / STEP, -25, 25);
-    b.u = unit(H.map((v, k) => v - b.p[k])); const a = this.arm.f, side = dot(a, b.u); b.front = unit(a.map((v, k) => v - b.u[k] * side + 1e-6));
+    b.u = unit(H.map((v, k) => v - b.p[k])); const a = this.arm.f, side = dot(a, b.u); b.front = unit(a.map((v, k) => v - b.u[k] * side + 1e-6)); b.up = b.u; b.fore = b.front;
     if (Math.abs(pour) > 0.01) { const c = Math.cos(pour), s = Math.sin(pour), u0 = b.u, f0 = b.front; b.u = u0.map((v, k) => v * c + f0[k] * s); b.front = f0.map((v, k) => v * c - u0[k] * s); }
     // the lime in it stays level, or rather tries to
     const acc = b.v.map((v, k) => clamp((v - vw[k]) / STEP, -30, 30)), level = unit([acc[0] * 0.5, acc[1] * 0.4 + G * 2.2, acc[2] * 0.5]), w = TAU * 1.7;
@@ -290,8 +290,10 @@ export class Rig {
     const { r, u, f } = this.frame; put(BONE.head, r, u, f, this.waist);
     const h = this.hat, t = this.tip, tr = cross(t.f, t.u), hu = unit(t.u.map((v, k) => v + t.f[k] * (h.tilt[0] + this.get('hatF')) + tr[k] * h.tilt[1])), hf0 = dot(t.f, hu), h0 = unit(t.f.map((v, k) => v - hu[k] * hf0)), hr = cross(h0, hu), ht = this.get('hatT'), hf = h0.map((v, k) => v * Math.cos(ht) + hr[k] * Math.sin(ht));
     put(BONE.hat, cross(hf, hu), hu, hf, t.p.map((v, k) => v + t.u[k] * Math.max(0, this.get('hat'))));
-    const b = this.pail; put(BONE.bucket, cross(b.front, b.u), b.u, b.front, b.p);
-    const ln = dot(b.n, b.u) > 0.25 ? b.n : b.u, lf0 = dot(b.front, ln), lf = unit(b.front.map((v, k) => v - ln[k] * lf0)); put(BONE.lime, cross(lf, ln), ln, lf, b.p);
+    for (let j = 0; j < POLE_NODES; j++) { const v = this.front(j / (POLE_NODES - 1)); for (let k = 0; k < 3; k++) d[(ROW.front * WIDTH + j) * 4 + k] = v[k]; }
+    const a = this.arm; put(BONE.hook, cross(a.f, a.u), a.u, a.f, a.p);
+    const b = this.pail, at = b.p.map((v, k) => v + (b.up[k] - b.u[k]) * SIZE.pivot); put(BONE.bucket, cross(b.front, b.u), b.u, b.front, at); put(BONE.bail, cross(b.fore, b.up), b.up, b.fore, this.hook);
+    const ln = dot(b.n, b.u) > 0.25 ? b.n : b.u, lf0 = dot(b.front, ln), lf = unit(b.front.map((v, k) => v - ln[k] * lf0)); put(BONE.lime, cross(lf, ln), ln, lf, at);
     return d;
   }
 
