@@ -39,7 +39,7 @@ const DRAW = `${COMMON}${GBUFFER_OUT}
 layout(location = 4) out vec2 g4;
 in vec3 vRel, vNow, vWas; in float vInk;
 uniform vec4 uKey;                                                 // main light of the drawing: direction, and how much it counts against the light from above
-uniform vec4 uMood;                                                // -, wetness, night, paint on the coat
+uniform vec4 uMood;                                                // how much of him is left out, wetness, night, paint on the coat
 uniform highp sampler2DArray tSkyVis; uniform vec3 uStreet;        // how much of the sky the street sees where he is
 const vec3 PAINT[${Object.keys(PAINTS).length * 3}] = ${vec3s(Object.values(PAINTS).flat())};
 const vec3 TIP[${TIPS.length * 3}] = ${vec3s(TIPS.flat())};
@@ -55,6 +55,7 @@ vec3 lift(vec3 c) {
   return c * mix(clamp(pow(0.6 / max(light, 0.2), 0.8), 1.0, 2.4), 1.0, smoothstep(0.04, 0.3, lum(c)));
 }
 void figure(vec3 colour, float direct, vec3 glow) {
+  if (uMood.x > ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0))) discard;                               // the camera is very close: every frame other pixels are left out, the temporal filter makes a veil of them
   Surface s = surface(); s.albedo = colour; s.normal = normalize(vec3(0.0, 0.9, 0.0) - normalize(vRel) * 0.6); s.rough = 1.0; s.model = MODEL_TOON; s.extra = direct; s.sky = street(); s.glow = glow; s.moving = 1.0;
   writeSurface(s); g4 = (vNow.xy / vNow.z - vWas.xy / vWas.z) * 0.5;
 }

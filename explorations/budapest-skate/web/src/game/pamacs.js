@@ -10,6 +10,8 @@ import * as S from './pamacs_shaders.js';
 const REACH = 1.6;                                                 // nothing of him is farther from g.player.pos than this, metres
 const LOOK_AHEAD = 1.3;                                            // the light pass looks for shadows from this far towards the sun (see MODEL_TOON in passes.js)
 const GALE = 11;                                                   // wind at full strength, m/s
+const GHOST = 0.7;                                                 // how far he fades when the camera has to come close behind him, or one would see nothing but coat
+const HEAD = 1.0, INSIDE = [0.6, 0.35];                            // height of his head; closer than this to the line from his wheels to his head the camera is inside him, metres
 
 export class Pamacs {
   name = 'pamacs';
@@ -62,8 +64,14 @@ export class Pamacs {
     this.done = true; this.moved = false;
     if (this.demonstration) this.done = this.demonstration.update(dt);
     const still = this.demonstration?.still;
-    if (!still) this.advance(dt);
+    if (!still && (dt > 0 || this.fresh)) this.advance(dt || 1 / 60);      // dt = 0: the world stands still behind a menu, and he keeps his pose
     if (this.visible) this.light(g, still ? 1 : dt);
+  }
+
+  // 0: he is seen as he is .. 1: not at all, because the camera is too close
+  get fade() {
+    const c = this.g.cam.pos, p = this.pos, u = this.g.player.up, h = clamp((c[0] - p[0]) * u[0] + (c[1] - p[1]) * u[1] + (c[2] - p[2]) * u[2], 0, HEAD);
+    return Math.max(GHOST * (this.g.chase?.near ?? 0), smooth(...INSIDE, Math.hypot(c[0] - p[0] - u[0] * h, c[1] - p[1] - u[1] * h, c[2] - p[2] - u[2] * h)));
   }
 
   advance(dt) {
@@ -105,8 +113,9 @@ export class Pamacs {
   }
 
   drawMoving(g, view) {
-    if (!this.visible || view.kind === 'probe' || view.kind === 'shadow' && view.cascade > 1) return;
-    const { gpu } = g, gl = gpu.gl, o = view.origin, p = this.pos, at = [p[0] - o[0], p[1] - o[1], p[2] - o[2]], main = view.kind === 'main';
+    if (!this.visible || this.shown === false || view.kind === 'probe' || view.kind === 'shadow' && view.cascade > 1) return;
+    const { gpu } = g, gl = gpu.gl, o = view.origin, p = this.pos, at = [p[0] - o[0], p[1] - o[1], p[2] - o[2]], main = view.kind === 'main', fade = main ? this.fade : 0;
+    if (fade > 0.99) return;
     if (!boxVisible(view.planes, at[0] - REACH, at[1] - REACH, at[2] - REACH, at[0] + REACH, at[1] + REACH, at[2] + REACH)) return;
     // in a shadow map he is seen along the light: the depth row of its matrix
     const v = view.vp, l = Math.hypot(v[2], v[6], v[10]), eye = main ? [0, 0, 0, 1] : [-v[2] / l, -v[6] / l, -v[10] / l, 0], w = this.moved ? this.posWas : p;
@@ -116,7 +125,7 @@ export class Pamacs {
       const u = gpu.use(main ? this.prog[kind].full : this.prog[kind].depth);
       gl.uniform3f(u.uAt, ...at); if (u.uAtWas) gl.uniform3f(u.uAtWas, w[0] - o[0], w[1] - o[1], w[2] - o[2]);
       if (u.uEye) gl.uniform4f(u.uEye, ...eye); if (u.uBones) gl.uniform1i(u.uBones, this.cords.count);
-      if (main) { gl.uniform2f(u.uLine, 0.0016, 0.00135 * Math.tan(g.cam.fov / 2) / 0.6); gl.uniform4f(u.uKey, ...(this.key ?? [0, 1, 0, 0])); gl.uniform4f(u.uMood, 0, g.air.wet, g.night, this.paint); gl.uniform3f(u.uStreet, ...(street || [0, 0, 0])); }
+      if (main) { gl.uniform2f(u.uLine, 0.0016, 0.00135 * Math.tan(g.cam.fov / 2) / 0.6); gl.uniform4f(u.uKey, ...(this.key ?? [0, 1, 0, 0])); gl.uniform4f(u.uMood, fade, g.air.wet, g.night, this.paint); gl.uniform3f(u.uStreet, ...(street || [0, 0, 0])); }
       return u;
     };
     set('cords'); gl.bindVertexArray(this.cordVao); gpu.arrays(gl.TRIANGLE_STRIP, 0, main ? S.CORD_CORNERS : S.CORD_SHADOW_CORNERS, this.drawn);
