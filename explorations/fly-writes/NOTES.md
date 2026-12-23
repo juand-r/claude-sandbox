@@ -345,3 +345,15 @@ script agreed with the checker's counts exactly.
 
 22:22 Page: artifact updated (index.html only, version 1797999751-c8d1) with the twin rule of
 d21632f; the other four files are unchanged (sha256 checked against the local copies).
+
+22:23 Reflection (mistakes so far tonight and the rule each one gives):
+- Typed times: four times now, in NOTES and in a script comment ("22:20-22:25" for a file
+  written at 22:14; "19:xx" for a guess I made near 21:15). Rule: a time in any file comes
+  from the clock ($(TZ=America/Chicago date '+%H:%M')) or a file time (date -r FILE), never typed.
+- Claims written from memory of the code: most of the 53 fact-check findings were sentences
+  that said more than the code or data do (what is trained, what the drivers run, what a
+  test compares). Rule: look up each claim about code or data in the same step as writing it;
+  quote the number from the file, not from memory.
+- Guesses: twice I had a plausible mechanism (41% unchanged strengths read as "more than half";
+  the readout normalisation blowing up under silencing) that a measurement then contradicted.
+  Rule: a mechanism goes into the report only after a check, or labelled as untested.
