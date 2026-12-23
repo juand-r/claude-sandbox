@@ -35,9 +35,10 @@ float between(float y, float a, float b, Panel v) { float px = sqrt(v.yy); retur
 float multiple(vec2 q, float step_) { return abs(fract(q.x / step_ + 0.5) - 0.5) * step_; }                                             // distance to the nearest multiple of step_
 
 float railing(vec2 p, int kind, float px) {
-  Panel v = panel(p); float x = p.x, y = p.y, c = max(level(y, 0.978, 0.021, v), upright(x, 1.2, 0.014, 0.014, v)), lo = 0.09;
-  if (kind == 9) return max(c, max(0.42 * between(y, 0.05, 0.955, v) * step(0.012, multiple(p, 1.2)), level(y, 0.05, 0.012, v)));      // tinted glass in clamps
-  if (kind == 5) return max(c, between(y, 0.1, 0.93, v) * step(0.03, multiple(p, 1.2)));                                                // painted sheets between posts
+  float post = kind == 2 ? 1.32 : kind == 3 ? 1.36 : kind == 7 ? 1.26 : kind == 10 ? 1.1 : 1.2;                                         // stronger posts, always on the border between two motifs
+  Panel v = panel(p); float x = p.x, y = p.y, c = max(level(y, 0.978, 0.021, v), upright(x, post, 0.014, 0.014, v)), lo = 0.09;
+  if (kind == 9) return max(c, max(0.42 * between(y, 0.05, 0.955, v) * step(0.012, multiple(p, post)), level(y, 0.05, 0.012, v)));      // tinted glass in clamps
+  if (kind == 5) return max(c, between(y, 0.1, 0.93, v) * step(0.03, multiple(p, post)));                                                // painted sheets between posts
   c = max(c, level(y, lo, 0.011, v));
   if (kind == 4) return max(c, max(level(y, 0.31, 0.012, v), max(level(y, 0.53, 0.012, v), level(y, 0.75, 0.012, v))));               // tubes of the 1930s
   if (kind == 0) return max(c, upright(x, 0.12, 0.008, 0.008, v) * between(y, lo, 0.97, v));
@@ -56,7 +57,7 @@ float railing(vec2 p, int kind, float px) {
       vec2 m = vec2(abs(fract(x / 0.44) - 0.5) * 0.44, abs(y - 0.525));                                                                // a quarter of a field, 0.22 x 0.32
       if (m.y < 0.32) {
         soft = max(soft, iron(m.x * 0.824 - m.y * 0.566, vec2(0.824, -0.566), 0.006, v));
-        soft = max(soft, volute(m - vec2(0.066, 0.222), 0.064, -1.9, 1.0, 0.17, 1.6, 0.0065, v)); soft = max(soft, volute(m - vec2(0.146, 0.078), 0.064, 0.7, -1.0, 0.17, 1.6, 0.0065, v));
+        soft = max(soft, volute(m - vec2(0.066, 0.222), 0.0713, -0.602, 1.0, 0.17, 1.6, 0.0065, v)); soft = max(soft, volute(m - vec2(0.146, 0.078), 0.0762, 2.54, -1.0, 0.17, 1.6, 0.0065, v));   // both leave the diagonal
         soft = max(soft, blob(m, vec2(0.022, 0.022), v));
       }
     }
@@ -67,7 +68,7 @@ float railing(vec2 p, int kind, float px) {
     if (fine > 0.0) {
       float u = clamp((y - 0.17) / 0.58, 0.0, 1.0), w = 0.012 + 0.105 * sin(3.4 * pow(u, 0.72)) + 0.07 * u * u, dw = (0.105 * 3.4 * 0.72 * pow(max(u, 0.02), -0.28) * cos(3.4 * pow(u, 0.72)) + 0.14 * u) / 0.58, n = 1.0 / sqrt(1.0 + dw * dw);
       soft = iron((m.x - w) * n, vec2(n, -dw * n), 0.0105, v) * between(y, 0.17, 0.75, v);                                             // its arm
-      soft = max(soft, volute(m - vec2(0.088, 0.782), 0.036, -0.9, 1.0, 0.2, 1.3, 0.008, v));
+      soft = max(soft, volute(m - vec2(0.094, 0.757), 0.039, 3.14, -1.0, 0.2, 1.3, 0.008, v));
       soft = max(soft, max(iron(m.x, vec2(1.0, 0.0), 0.004, v), iron(m.x - 0.026, vec2(1.0, 0.0), 0.004, v)) * between(y, 0.3, 0.72, v));  // strings
       soft = max(soft, iron(y - 0.72, vec2(0.0, 1.0), 0.008, v) * step(m.x, 0.06)); soft = max(soft, blob(m - vec2(0.0, 0.2), vec2(0.045, 0.035), v));
       soft = max(soft, ring(m - vec2(0.0, 0.885), 0.05, 0.007, v)); soft = max(soft, blob(vec2(0.17 - m.x, y - 0.52), vec2(0.02, 0.045), v));
@@ -78,7 +79,7 @@ float railing(vec2 p, int kind, float px) {
     float s = 0.6; vec2 m = vec2(abs(fract(x / s) - 0.5) * s, y); c = max(c, upright(x, s, 0.009, 0.009, v) * between(y, lo, 0.97, v));
     if (fine > 0.0) {
       float u = clamp((y - lo) / 0.62, 0.0, 1.0), w = 0.02 + 0.2 * u * u * (3.0 - 2.0 * u), dw = 0.2 * 6.0 * u * (1.0 - u) / 0.62, n = 1.0 / sqrt(1.0 + dw * dw);
-      soft = iron((m.x - w) * n, vec2(n, -dw * n), 0.009, v) * between(y, lo, 0.71, v);                                                // from the foot out to the top
+      soft = iron((m.x - w) * n, vec2(n, -dw * n), 0.009, v) * between(y, lo, 0.725, v);                                               // from the foot out to the top
       soft = max(soft, volute(m - vec2(0.135, 0.765), 0.095, -0.45, 1.0, 0.13, 1.7, 0.008, v));
       float e = clamp((y - 0.2) / 0.7, 0.0, 1.0), z = 0.285 - 0.24 * e * e * (3.0 - 2.0 * e), dz = -0.24 * 6.0 * e * (1.0 - e) / 0.7, o = 1.0 / sqrt(1.0 + dz * dz);
       soft = max(soft, iron((m.x - z) * o, vec2(o, -dz * o), 0.007, v) * between(y, 0.2, 0.96, v));                                    // against it

@@ -1,6 +1,6 @@
 """Shared by the pack_*.py steps (stage 2).
 
-Every step writes one file for each region into BUILD/pack/<part>/, and pack.py joins the parts into web/data/city/.
+Every step writes one file for each region into BUILD/pack/<part>/, and pack.py joins the parts into BUILD/web/city/.
 Coordinates in region files: x and z in units of 2 cm from the centre of the region, y in centimetres above sea level.
 
 BUDAPEST_BUILD in the environment replaces the BUILD directory (used for tests with a small stand-in city).
@@ -49,14 +49,53 @@ def landmark_ground(what):
     return out
 
 
+class Strips:
+    """Ways beside and under bridges with their own exact heights, because the 8 m grid cannot show the step between an embankment and the street below it.
+    BUILD/terrain_strips.pkl: list of {"line": [k, 2] east and north, "z": [k], "half": half width of the way, "id", "what"}."""
+
+    def __init__(self, path, slope):
+        with open(path, "rb") as f:
+            s = [x for x in pickle.load(f) if len(x["line"]) > 1]
+        cat = lambda f: np.concatenate([f(x) for x in s])
+        self.a, self.b = cat(lambda x: x["line"][:-1]), cat(lambda x: x["line"][1:])
+        self.za, self.zb = cat(lambda x: np.asarray(x["z"], float)[:-1]), cat(lambda x: np.asarray(x["z"], float)[1:])
+        self.half = cat(lambda x: np.full(len(x["line"]) - 1, float(x["half"])))
+        self.first, self.last = cat(lambda x: np.arange(len(x["line"]) - 1) == 0), cat(lambda x: np.arange(len(x["line"]) - 1) == len(x["line"]) - 2)
+        self.slope, self.reach = slope, float(self.half.max() + slope)
+        self.tree = shapely.STRtree(shapely.linestrings(np.stack([self.a, self.b], 1)))
+
+    def apply(self, e, n, h):
+        """Changes the heights h (flat array) of the points near a strip."""
+        p, k = self.tree.query(shapely.points(e, n), predicate="dwithin", distance=self.reach)
+        if not len(p):
+            return
+        q, a, d = np.column_stack([e[p], n[p]]), self.a[k], self.b[k] - self.a[k]
+        length = np.maximum(np.hypot(*d.T), 1e-6)
+        along = ((q - a) * d).sum(1) / length                       # metres from the start of the piece
+        t = np.clip(along / length, 0, 1)
+        off = np.hypot(*(q - a - d * t[:, None]).T)
+        over = np.maximum(np.where(self.first[k], -along, 0), np.where(self.last[k], along - length, 0))             # past the end of the strip: it stops there, without a round head
+        off = np.where(over > 0, np.maximum(off, self.half[k] + over), off)
+        w = np.clip(1 - (off - self.half[k]) / self.slope, 0, 1)
+        order = np.lexsort((-off, w))                              # the strongest is written last, among equals the nearest
+        best = np.full(len(e), -1)
+        best[p[order]] = order
+        i = np.flatnonzero(best >= 0)
+        b = best[i]
+        z = self.za[k[b]] * (1 - t[b]) + self.zb[k[b]] * t[b]
+        h[i] += (z - h[i]) * w[b]
+
+
 class Terrain:
-    """Bilinear height of the bare ground, metres above sea level, with the levelled places of the landmarks (pads)."""
+    """Bilinear height of the bare ground, metres above sea level, with exact ways at bridges (Strips) and the levelled places of the landmarks (pads)."""
     E0, N0, STEP = -11264.0, -10240.0, 8.0
-    SLOPE = 3.0                                                    # metres in which the ground beside a pad returns to the terrain
+    SLOPE = 3.0                                                    # metres in which the ground beside a pad or a strip returns to the terrain
 
     def __init__(self, pads=True):
         d = np.load(BUILD / "terrain.npz")
         self.h, self.water = d["h"], d["water"]
+        strips = BUILD / "terrain_strips.pkl"                       # only the real city has it
+        self.strips = Strips(strips, self.SLOPE) if strips.exists() else None
         self.pads = landmark_ground("pads") if pads else []
         if self.pads:
             self._pad = np.array([p for p, _ in self.pads], object)
@@ -77,11 +116,13 @@ class Terrain:
 
     def height(self, e, n):
         h = self._sample(self.h, e, n)
-        if not self.pads:
+        if not self.pads and not self.strips:
             return h
         e, n, h = np.broadcast_arrays(np.asarray(e, float), np.asarray(n, float), h)
         flat, ef, nf = np.array(h, float).ravel(), e.ravel(), n.ravel()
-        near = np.flatnonzero(self._mask[np.clip(((nf - self.N0) / self.STEP).astype(int), 0, self.h.shape[0] - 1), np.clip(((ef - self.E0) / self.STEP).astype(int), 0, self.h.shape[1] - 1)])
+        if self.strips:
+            self.strips.apply(ef, nf, flat)
+        near = np.zeros(0, int) if not self.pads else np.flatnonzero(self._mask[np.clip(((nf - self.N0) / self.STEP).astype(int), 0, self.h.shape[0] - 1), np.clip(((ef - self.E0) / self.STEP).astype(int), 0, self.h.shape[1] - 1)])
         if len(near):
             pts = shapely.points(ef[near], nf[near])
             a, b = self._tree.query(pts, predicate="dwithin", distance=self.SLOPE)

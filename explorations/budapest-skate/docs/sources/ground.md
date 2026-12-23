@@ -81,3 +81,51 @@ kerb stones: a road beside soft ground outside the town, with a step of 2 cm.
 
 A bridge does not know its height, because the map does not have it. `way` tells where its ways meet the ground (`on_ground`) and what passes below
 (`below`: distance along the way, kind). `decks.py` turns that and the terrain into heights.
+
+## Quality
+
+Fit. `ground_check.py partition` adds up the polygons of every region and compares the sum with the area of the core without its houses.
+@@PARTITION@@
+
+A second test by the lead (`check_stage1.py ground`) throws random points on the core: none of 30,365 points was without a polygon, none had two.
+
+Comparison with a map that was made in another way. ESA WorldCover 2021 is a land cover map with cells of 10 m, made from satellite pictures. The
+centre of every cell in the core was looked up in both maps (1.78 million points).
+
+- Water: 95 % of their water is water here, and 93 % of our water is water there.
+- Sealed or green: the two maps agree on 80 % of the points. Most of the rest are trees over streets and yards, which the satellite sees and we do not.
+- Forest: 99 % of our forest is tree cover there. Cemeteries: 95 %, under old trees.
+- Lawns are the weakest class: 48 % trees, 23 % grass, 26 % built-up there. Many of our lawns are strips between blocks of flats, narrower than a cell.
+
+This comparison is what found the worst mistake of the first version: the Danube south of the Lánchíd was missing.
+
+Widths of the streets, in the core and 1.5 km around it. Only 195 km of about 3400 km have a width tag. 1117 km follow from the number of lanes, 726 km from measured space between
+houses, fences or bays, and 1359 km only from the class of the street. @@WIDTH@@
+
+Pictures. Maps at 0.25 m per pixel were compared with what is known of Oktogon, Deák tér, the Castle, Széll Kálmán tér, Móricz Zsigmond körtér,
+the Rózsadomb, Kelenföld, Flórián tér, Clark Ádám tér, the Margit híd, the Lánchíd and the Erzsébet híd. They are in `BUILD/preview/ground/`.
+The network of streets, the squares, the tram loops, the islands and the crossings are where they should be. There was no comparison with aerial
+pictures, because no free ones with enough detail could be reached from here.
+
+## What is assumed and not measured
+
+- The rules give widths of lanes but not the size of the paint. These are our choice: lines 12 cm wide, dashes of 3 m with gaps of 6 m in town and twice that on
+  fast roads, zebra stripes and stop lines of 50 cm.
+- Lanes are painted where the map has more than one lane in a direction or a main street. Lane arrows come from the turn tags, which cover 212 km.
+- Zebra crossings come from the map. Of 7223 mapped crossings 3112 are marked as zebras.
+- Parking bays along streets come from the parking tags. In car parks they are laid along the mapped driving lanes, 2.5 by 5 m. 2017 bays are mapped one by one.
+- Fences with the id `guess` stand where private plots meet the street and nothing is mapped. The fences between plots are missing.
+- The number of steps is mapped for about half of the 3993 flights. For the others it follows from a tread of 33 cm.
+- Ground that nobody mapped gets its class from the land use, the houses beside it and the satellite pictures. A cell of the pictures is 10 m wide, so
+  small patches can be wrong. Such ground has the surface `unknown`.
+- Bare unmapped strips within 25 m of the Danube are taken to be stone quays.
+- Surfaces are asphalt where the map says nothing. Streets with setts that are not mapped as such are therefore asphalt.
+- Houses in `buildings.pkl` that begin more than 0.5 m above the ground leave the ground below them free.
+
+## Known faults
+
+- Narrow cracks between houses that touch nothing else belong to no polygon. A skater cannot reach them. They are counted above.
+- A few small pieces of carriageway lie inside tram beds at large junctions, for example at Oktogon.
+- Kerbs wave a little at some corners where a mapped lawn or island and the computed kerb do not agree.
+- Where a bus stop and a bay for parking are mapped at the same place, both are painted.
+- The ground knows nothing of heights inside a region: slopes, quay walls and ramps come from the terrain and from `pack_ground.py`.

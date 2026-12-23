@@ -28,6 +28,7 @@ MIN_WIDTH = 0.3           # anything thinner joins a neighbour ...
 MIN_AREA = 0.5            # ... and anything smaller than this, in square metres,
 MIN_PAVED = 4.0           # or than this when it is a bit of carriageway, pavement or tram bed
 POLYGON, MULTIPOLYGON = 3, 6         # type numbers in shapely
+QUAY_REACH, QUAY_WIDTH = 25.0, 40.0  # largest distance from the river and largest mean width of a quay, metres
 MAX_OVERLAP = 0.01        # square metres in a region that may be covered twice because of rounding
 PAVED = {CODE["road"], CODE["sidewalk"], CODE["tram_paved"], CODE["concrete"]}
 SHORT_BED = 220.0         # raised tram bed smaller than this between two roadways is level with them
@@ -505,6 +506,18 @@ def mend(polys, key):
     return polys, key
 
 
+def quays(polys, key, d):
+    """Bare unmapped strips along the Danube are stone quays, not earth."""
+    river = d["g"][(d["cls"] == CODE["water"]) & (d["surf"] == "river")]
+    bare = np.array([k[0] == CODE["dirt"] and k[1] == "unknown" for k in key], bool)
+    bare &= 2 * shapely.area(polys) / shapely.length(polys) < QUAY_WIDTH
+    if len(river) == 0 or not bare.any():
+        return key
+    i, _ = shapely.STRtree(river).query(polys, predicate="dwithin", distance=QUAY_REACH)
+    at_river = np.isin(np.arange(len(polys)), i) & bare
+    return [(CODE["setts"], "stone", *k[2:]) if q else k for k, q in zip(key, at_river)]
+
+
 def partition(rx, rn, ndvi, d):
     """Polygons of one region, their keys (class code, surface, lift, CORE or REST) and numbers for the log.
 
@@ -565,6 +578,7 @@ def partition(rx, rn, ndvi, d):
 
     mine = np.array([k[3] != ELSEWHERE for k in key])           # the margin has done its work
     polys, key = polys[mine], [k for k, m in zip(key, mine) if m]
+    key = quays(polys, key, d)
     centre = np.hypot((rx + 0.5) * REGION - CENTRE[0], (rn + 0.5) * REGION - CENTRE[1]) < CENTRE_RADIUS
     polys = simplify(polys, SIMPLIFY[0 if centre else 1])
     return polys, key, {"faces": n, "rest": rest_area, "lost": lost}

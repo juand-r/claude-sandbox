@@ -20,9 +20,8 @@ from shapely.geometry import Polygon, box as B
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import kit.kit  # noqa: E402
-from kit import arched, export, rect, round_, segmental  # noqa: E402
-from shared_lipotvaros import balusters, balustrade_path, corbels, hood, panel, plate2, poly_face, quads, rim, stamp  # noqa: E402
+from kit import arched, rect, round_, segmental  # noqa: E402
+from shared_lipotvaros import balusters, balustrade_path, corbels, hood, panel, plate2, poly_face, quads, rim, stamp, write  # noqa: E402
 
 E, N, FRONT, GROUND = 676.95, 646.29, 81.7, 106.1
 
@@ -64,15 +63,15 @@ def materials(k):
 
 # ---- parts -------------------------------------------------------------------------------------------------------------------------------
 
-def ionic(k, h, r, n=13):
+def ionic(k, h, r, n=11):
     """Giant Ionic column on z = 0 with its square foot and rolled capital."""
     if k.lod == 2:
         return k.prism([(r * math.cos(a), r * math.sin(a)) for a in (i * math.pi / 2.5 for i in range(5))], 0, h, top=False)
     if k.lod == 1:
         k.lathe([(r, 0), (r * 0.86, h - 0.7)], 12); k.box(2.7 * r, 2.2 * r, 0.7, 0, 0, h - 0.7, bottom=True)
         return
-    k.box(2.8 * r, 2.8 * r, 0.3)
-    k.lathe([(1.38 * r, 0.3), (1.42 * r, 0.46), (1.22 * r, 0.62), (1.27 * r, 0.8), (1.04 * r, 0.95), (1.04 * r, 1.9), (1.0 * r, 1.98), (0.98 * r, h * 0.5), (0.86 * r, h - 0.95), (0.95 * r, h - 0.88), (1.1 * r, h - 0.6)], n, crease=40)
+    k.box(2.8 * r, 2.8 * r, 0.3, bottom=True)
+    k.lathe([(1.38 * r, 0.3), (1.42 * r, 0.46), (1.22 * r, 0.62), (1.27 * r, 0.8), (1.04 * r, 0.95), (0.98 * r, h * 0.5), (0.86 * r, h - 0.95), (0.95 * r, h - 0.88), (1.1 * r, h - 0.6)], n, crease=40)
     k.box(2.5 * r, 1.9 * r, 0.26, 0, 0, h - 0.62); k.box(2.55 * r, 2.3 * r, 0.24, 0, 0, h - 0.24, bottom=True)
     for s in (-1, 1):
         with k.at(s * 1.12 * r, 1.05 * r, h - 0.62, pitch=90):
@@ -91,7 +90,7 @@ def entablature(k, path, z, closed=False, mat="trim", scale=1.0):
             P = list(path) + ([path[0]] if closed else [])
             for a, b in zip(P[:-1], P[1:]):
                 with k.along(a, b) as L, k.at(L / 2, 0):
-                    corbels(k, L - 0.3, z + 3.05 * scale, 0.42 * scale, 0.34, 0.74 * scale, 0.95)
+                    corbels(k, L - 0.3, z + 3.05 * scale, 0.42 * scale, 0.38, 0.74 * scale, 1.15)
 
 
 def rough_storey(k, W, w=1.7, z=1.5, h=3.6, door=False, wall="base"):
@@ -133,7 +132,7 @@ def great_window(k, W, wall="wall", column=True):
             k.box(3.0, 0.14, 0.16, 0, 0.42, 5.55, bottom=True)
         with k.at(0, -0.6):                                          # low railing with a curved middle
             with k.use("trim"):
-                k.box(1.5, 0.3, 0.95); k.lathe([(0.75, -0.12), (0.75, 0.12)], 12) if False else None
+                k.box(1.5, 0.3, 0.95)
             for s in (-1, 1):
                 with k.at(s * 0.75 if s > 0 else -W / 2 + 0.35), k.use("trim"):
                     stamp(k, balusters, round(W / 2 - 1.1, 2), 0.85, 0.36, 0.28, 0.0, True)
@@ -149,7 +148,6 @@ def flat_window(k, W, wall="wall", pilaster=True, top=True):
     with k.use(wall):
         panel(k, W, ORDER - BASE, [op, up], 0.4, x=-W / 2)
     hood(k, op, 0.3, 0.12, "trim", foot=5.6)
-    hood(k, up, 0.18, 0.1, "trim")
     if k.lod == 0:
         with k.use("trim"):
             k.box(2.9, 0.35, 0.22, 0, -0.17, 0.66, bottom=True); k.box(2.4, 0.3, 0.2, 0, -0.15, 8.98, bottom=True)
@@ -246,9 +244,9 @@ def pediment(k, w, h, z, d=6.0, inner=True, mat="trim"):
             if k.lod < 2:
                 t = 0.62
                 q = [(a[0], -1.1, a[1]), (0, -1.1, b[1]), (0, -1.1, b[1] - t), (a[0] - s * t * 1.6, -1.1, a[1])]
-                k.face(q[::-1] if s > 0 else q)
+                k.face(q if s > 0 else q[::-1])
                 q = [(a[0] - s * t * 1.6, -1.1, a[1]), (0, -1.1, b[1] - t), (0, 0, b[1] - t), (a[0] - s * t * 1.6, 0, a[1])]
-                k.face(q[::-1] if s > 0 else q)
+                k.face(q if s > 0 else q[::-1])
         if inner and k.lod == 0:
             o = segmental(0, z, w * 0.56, h * 0.62, rise=h * 0.6, n=9)
             hood(k, o, 0.3, 0.3, mat, foot=z)
@@ -274,6 +272,8 @@ def main_front(k):
                 stamp(k, ionic, ORDER - BASE, 0.74)
         for x in (x0 + 0.35, x1 - 0.35):
             k.box(0.7, 1.4, ORDER - BASE, x, y + 1.1, BASE)
+    with k.use("wall"):
+        k.face([(x1, y, BASE), (x1, y + back, BASE), (x1, y + back, ORDER), (x1, y, ORDER)][::-1])
     with k.use("trim"):
         k.face([(x0, y, BASE), (x1, y, BASE), (x1, y + back, BASE), (x0, y + back, BASE)])
         k.face([(x0, y + back, ORDER), (x1, y + back, ORDER), (x1, y, ORDER), (x0, y, ORDER)])
@@ -363,6 +363,7 @@ def middle(k):
             with k.at(0, 0, BASE):
                 with k.use("wall"):
                     panel(k, L, ORDER - BASE, [rect(0, 7.6, 1.3, 2.4)], 0.4, x=-L / 2)
+                    k.wall(1.9, ORDER - BASE, x=L / 2)
         with k.at(11.9, yf + 4.6, CORNICE):
             stamp(k, stepped_tower)
         with k.use("column"):
@@ -439,8 +440,8 @@ def stepped_tower(k):
                     hood(k, rect(0, 7.1, 1.15, 3.1), 0.2, 0.18)
                     plate2(k, Polygon([(-1.6, 10.6), (1.6, 10.6), (1.6, 10.85), (0, 12.4), (-1.6, 10.85)]), -0.45, 0)
                     for s in (-1, 1):
-                        k.box(0.42, 0.4, 0.8, s * 1.15, -0.2, 9.8)
-                        k.blobs([(s * 2.25, -0.15, 9.2, 0.55, 0.3, 0.8), (s * 2.25, -0.2, 8.1, 0.5, 0.25, 0.7), (s * 2.6, -0.3, 9.9, 0.28, 0.3, 0.3)], 0.13, tris=90)
+                        k.box(0.42, 0.4, 0.8, s * 1.15, -0.2, 9.8, bottom=True)
+                        k.blobs([(s * 2.25, -0.15, 9.2, 0.55, 0.3, 0.8), (s * 2.25, -0.2, 8.1, 0.5, 0.25, 0.7), (s * 2.6, -0.3, 9.9, 0.28, 0.3, 0.3)], 0.15, tris=60)
                     corbels(k, 6.3, 11.15, 0.35, 0.3, 0.3, 0.7)
                     k.box(3.6, 1.0, 0.25, 0, -0.5, 6.75, bottom=True)
                     k.box(1.3, 0.5, 2.0, 0, 0.55, 12.0)
@@ -476,7 +477,6 @@ def exchange(k):
                 k.hip_roof(B(x0, y0, x1, y1), h, CORNICE)
         with k.use("sheet"):
             k.box(8, 4, 2.6, 60, 2, CORNICE + 3.4)
-            k.hip_roof(B(20, -5, 37, 9), 1.0, 17.0) if False else None
     with k.use("slate"):
         k.hip_roof(B(-15.5, -26.5, 15.5, 34.5), 7.4, CORNICE)
     # courtyards
@@ -511,12 +511,13 @@ def exchange(k):
 B_BASE, B_ORDER, B_TOP = 6.6, 18.4, 24.0
 
 
-def bank_bay(k, W, kind="column"):
-    """Axis of the National Bank. kind: column (giant columns in front of the wall), plain (corner pavilion)."""
+def bank_bay(k, W, kind="column", rich=True):
+    """Axis of the National Bank. kind: column (giant columns in front of the wall), plain (corner pavilion). rich=False: sides that are seen from afar only."""
+    fine = rich and k.lod == 0
     back = 0.9 if kind == "column" else 0.0
     with k.use("bankbase"):
         panel(k, W, B_BASE - 0.4, [rect(0, 1.3, 1.5, 3.4)], 0.5, x=-W / 2)
-    if k.lod == 0:
+    if fine:
         with k.use("grille"), k.nocollide():
             poly_face(k, rect(0, 1.3, 1.5, 3.4)[0], 0.12)
         with k.use("bankbase"):
@@ -526,9 +527,10 @@ def bank_bay(k, W, kind="column"):
     with k.at(0, back):
         with k.use("bank"):
             panel(k, W, B_ORDER - B_BASE, [low, arch, up], 0.4, x=-W / 2, z=B_BASE)
-        hood(k, arch, 0.32, 0.14, "banktrim", foot=11.3)
+        if rich:
+            hood(k, arch, 0.32, 0.14, "banktrim", foot=11.3)
         hood(k, up, 0.2, 0.1, "banktrim")
-        if k.lod == 0:
+        if fine:
             with k.use("banktrim"):
                 k.blobs([(0, -0.16, 12.95, 0.24, 0.2, 0.36), (0, -0.1, 13.2, 0.3, 0.14, 0.2)], 0.08, tris=50)
                 k.box(2.2, 0.2, 0.3, 0, -0.1, 9.65, bottom=True)
@@ -544,30 +546,25 @@ def bank_bay(k, W, kind="column"):
     top = rect(0, 20.4, 1.45, 1.9)
     with k.use("bank"):
         panel(k, W, B_TOP - 1.4 - 19.6, [top], 0.35, x=-W / 2, z=19.6)
-    if k.lod == 0:
+    if fine:
         hood(k, top, 0.18, 0.1, "banktrim")
         with k.use("banktrim"):
             for s in (-1, 1):
                 plate2(k, round_(s * (W / 4 + 0.35), 21.35, min(0.62, W / 8), n=10)[0], -0.14, 0)
-    with k.use("banktrim"):
-        P = [(-W / 2, 0), (W / 2, 0)]
-        k.sweep([(0, 0), (0, 0.6), (0.15, 0.7), (0.15, 0.95), (0.05, 1.2)], P, False, B_ORDER)
-        k.sweep([(0, 0), (0.12, 0.05), (0.2, 0.35), (0.75, 0.65), (0.75, 0.95), (1.0, 1.4), (0, 1.55)] if k.lod == 0 else [(0, 0), (0.9, 0.7), (1.0, 1.4), (0, 1.55)], P, False, B_TOP - 1.4)
-        corbels(k, W - 0.1, B_TOP - 1.2, 0.35, 0.28, 0.6, 0.72)
-        k.sweep([(0, -0.5), (0.35, -0.3), (0.4, 0.1), (0, 0.25)], P, False, B_BASE)
-
 
 def bank_column(k):
     with k.use("bank"):
         k.box(1.7, 1.5, 0.9, 0, 0.35, B_BASE)
         with k.at(0, 0.4, B_BASE + 0.9):
-            ionic(k, B_ORDER - B_BASE - 0.9, 0.6, 12)
+            ionic(k, B_ORDER - B_BASE - 0.9, 0.6, 9)
 
 
 def bank_attic(k, W, h=5.2):
     """Raised block with a small gable and two heads over a corner of the Bank; foot z = 0 on the cornice."""
     with k.use("banktrim"):
         k.box(W, 1.6, h * 0.66, 0, 1.1)
+        if k.lod == 2:
+            return
         plate2(k, Polygon([(-W * 0.24, h * 0.66), (W * 0.24, h * 0.66), (W * 0.24, h * 0.74), (0, h * 0.98), (-W * 0.24, h * 0.74)]), 0.25, 1.5, back=True)
         for s in (-1, 1):
             with k.at(s * (W / 2 - 0.55), 0.9):
@@ -603,12 +600,12 @@ def bank(k):
             else:
                 n = max(3, round((L - 14) / 4.6))
                 ws = [7.0] + [(L - 14) / n] * n + [7.0]
-                kinds = ["plain"] + ["column" if j in (1, 4) and n > 5 else "plain"] * n + ["plain"]
+                kinds = ["plain"] + ["column" if j == 1 else "plain"] * n + ["plain"]
             x = 0
             xs = []
             for w, kind in zip(ws, kinds):
                 with k.at(x + w / 2):
-                    stamp(k, bank_bay, round(w, 2), kind)
+                    stamp(k, bank_bay, round(w, 2), kind, j < 2)
                 x += w
                 xs.append(x)
             for i in range(len(ws) - 1):
@@ -627,7 +624,7 @@ def bank(k):
             with k.use("banktrim"):
                 if j:
                     with k.at(ws[0], 0.6, B_TOP):
-                        stamp(k, balusters, round(L - ws[0] - ws[-1], 2), 1.3, 0.5, 0.35, 4.5, True)
+                        stamp(k, balusters, round(L - ws[0] - ws[-1], 2), 1.3, 0.62, 0.35, 4.5, True) if j == 1 else k.box(L - ws[0] - ws[-1], 0.35, 1.3, (L - ws[0] - ws[-1]) / 2)
             if j == 0:
                 m = L / 2
                 for s in (-1, 1):
@@ -654,6 +651,13 @@ def bank(k):
                         poly_face(k, rect(0, 0, 1.9, 4.6)[0], -0.05)
                 for x in (12, L / 2, L - 12):
                     k.flood(x, -8, 0.4, 210, (0, 1))
+    with k.use("banktrim"):                                          # ledge, beam and cornice round the building
+        k.sweep([(0, -0.5), (0.35, -0.3), (0.4, 0.1), (0, 0.25)], c, True, B_BASE)
+        k.sweep([(0, 0), (0, 0.6), (0.15, 0.7), (0.15, 0.95), (0.05, 1.2)], c, True, B_ORDER)
+        k.sweep([(0, 0), (0.12, 0.05), (0.2, 0.35), (0.75, 0.65), (0.75, 0.95), (1.0, 1.4), (0, 1.55)] if k.lod == 0 else [(0, 0), (0.9, 0.7), (1.0, 1.4), (0, 1.55)], c, True, B_TOP - 1.4)
+        for a, b in zip(c, c[1:] + c[:1]):
+            with k.along(a, b) as L, k.at(L / 2):
+                corbels(k, L - 0.2, B_TOP - 1.2, 0.35, 0.32, 0.6, 1.0)
     out = Polygon(c)
     with k.use("sheet"):
         k.flat(out.difference(BANK_COURT), B_TOP + 0.1)
@@ -699,7 +703,7 @@ def soviet_memorial(k):
         if k.lod < 2:
             for i in range(4):                                       # reliefs with soldiers
                 with k.at(yaw=90 * i), k.at(0, -1.8):
-                    k.blobs([(x, -0.03, 2.2 + 0.12 * math.sin(3 * x), 0.2, 0.14, 0.62) for x in (-1.1, -0.6, -0.1, 0.45, 0.95)] + [(x, -0.06, 2.95, 0.12, 0.13, 0.14) for x in (-1.1, -0.6, -0.1, 0.45, 0.95)], 0.09, tris=220)
+                    k.blobs([(x, -0.03, 2.2 + 0.12 * math.sin(3 * x), 0.2, 0.14, 0.62) for x in (-1.1, -0.6, -0.1, 0.45, 0.95)] + [(x, -0.06, 2.95, 0.12, 0.13, 0.14) for x in (-1.1, -0.6, -0.1, 0.45, 0.95)], 0.1, tris=130)
     star = [(math.cos(math.radians(90 + 36 * i)) * (0.75 if i % 2 == 0 else 0.3), 14.35 + math.sin(math.radians(90 + 36 * i)) * (0.75 if i % 2 == 0 else 0.3)) for i in range(10)]
     with k.use("gold"):
         plate2(k, Polygon(star), -0.09, 0.09, back=True)
@@ -709,8 +713,13 @@ def soviet_memorial(k):
         r = 7.6
         if k.lod < 2:
             P = [(-r, -r), (r, -r), (r, r), (-r, r), (-r, -r)]
-            with k.use("grille"):
-                k.fence(P, 0.9, step=0.3, bar=0.02, post=2.5)
+            for a, b in zip(P[:-1], P[1:]):                           # low iron fence: posts, rail and a pierced surface
+                with k.along(a, b) as L:
+                    with k.use("grille"):
+                        poly_face(k, B(0, 0.05, L, 0.85), 0); poly_face(k, B(0, 0.05, L, 0.85), 0.02, flip=True)
+                    k.box(L, 0.05, 0.05, L / 2, 0, 0.85, bottom=True)
+                    for i in range(7):
+                        k.box(0.07, 0.07, 1.0, L * i / 7, 0)
     k.flood(0, -9, 0.4, 130, (0, 1)); k.flood(0, 9, 0.4, 130, (0, -1))
 
 
@@ -730,8 +739,8 @@ def occupation_memorial(k):
         k.box(1.6, 1.4, 1.0, 0, -0.4, 0.75)
     if k.lod < 2:
         with k.use("bronze"):
-            k.statue(2.9, "wings", 0, -0.4, 1.75, tris=900)
-            k.eagle(4.6, 0, 1.0, 7.9, tris=900)
+            k.statue(2.9, "wings", 0, -0.4, 1.75, tris=600)
+            k.eagle(4.6, 0, 1.0, 7.9, tris=600)
     k.flood(0, -7, 0.3, 60, (0, 1))
 
 
@@ -771,8 +780,7 @@ VIEWS = {"p01": ((104, -92, 1.6), (38, -22, 17), 46), "front": ((0, -112, 1.7), 
 
 
 def main(argv):
-    kit.kit.REFINE = [(3.0, 12.0, 0.13, 3), (6.0, 40.0, 0.2, 2), None]
-    export("szabadsag_ter", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["r11832", "r11844"],
+    write("szabadsag_ter", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["r11832", "r11844"],
            info={"name": "Stock Exchange Palace and National Bank", "local": "Tőzsdepalota, Magyar Nemzeti Bank", "year": 1905, "by": "Ignác Alpár"})
 
 

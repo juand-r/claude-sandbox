@@ -17,13 +17,18 @@ from kit.kit import _earcut  # noqa: E402
 
 WATER = 96.5                                                       # altitude of z = 0
 FOOTWAY = 0.12                                                     # footways lie this much above the line of the road (manual of the kit)
+LIGHT_STEPS = 40
+THIN = 0.36                                                        # bars up to this size share their corners between the faces: half the weight, and they look like rolled steel
 BELOW = 0.07                                                       # the body of the deck ends this much under the line of the road
 
 
-def coarse_light(shortest=7.0, always=18.0, tolerance=0.22, rounds=1):
+def coarse_light(shortest=8.0, always=20.0, tolerance=0.3, rounds=1):
     """Export splits every edge over 1 m where the light changes. A bridge has thousands of thin bars whose light changes all along: the Chain Bridge grew from 95 000 to
-    381 000 triangles. This run splits only edges over `shortest` metres, in fewer rounds. (The kit has no parameter for it; report of group 2.)"""
+    381 000 triangles. This run splits only edges over `shortest` metres, in fewer rounds, and stores the light in LIGHT_STEPS steps: the noise of the baking is coarser than
+    that, and it does not compress. (The kit has no parameter for either; report of group 2.)"""
     _kit.REFINE = [(shortest, always, tolerance, rounds), (12.0, 45.0, 0.3, 1), None]
+    exact = _kit._coded
+    _kit._coded = lambda light: np.round(exact(light) * LIGHT_STEPS) / LIGHT_STEPS
 
 
 class Road:
@@ -61,11 +66,34 @@ def land(site, x0, alt0, sign, slope=0.055, step=4.0, mid=lambda x: 0.0, first=N
         s += np.clip(want - s, -0.014, 0.014)
         a -= s * step
         pts.append((x, a))
-        gap = a - ground(x)
-        if abs(gap) < 0.12 or gap * (a + s * step - ground(x - sign * step)) < 0:        # met or crossed
+        gap, before = a - ground(x), a + s * step - ground(x - sign * step)
+        if gap * before < 0:                                                             # crossed: the ramp ends where it meets the ground
+            t = before / (before - gap)
+            pts[-1] = (x - sign * step * (1 - t), a + s * step * (1 - t))
+            return pts
+        if abs(gap) < 0.12:
             return pts
     print(f"WARNING: the ramp from x = {x0:.0f} does not reach the terrain within {far} m; {a - ground(x):.1f} m are left")
     return pts
+
+
+def halved(x):
+    """Every second station and both ends: enough for level 1."""
+    return np.unique(np.concatenate([x[::2], x[-1:]]))
+
+
+def calm(k, step=0.25):
+    """Last call of a build. Rounds the texture coordinates of materials without a pattern: they only place faint noise there, and at full precision they are a fifth of the file.
+    Gives a normal to the few corners of reduced statues and birds that have none (their faces cancel each other)."""
+    start = 0
+    for i, (v, n, f, m) in enumerate(zip(k.v, k.n, k.f, k.m)):
+        p = k.palette[m[0]]
+        if p["pattern"] == _kit.PATTERNS.index("none") and _kit.KINDS[p["kind"]] != "window":
+            k.uv[i] = np.round(np.asarray(k.uv[i], float) / step) * step
+        for c in np.flatnonzero(np.linalg.norm(n, axis=1) < 0.5):
+            fn = [np.cross(v[b] - v[a], v[d] - v[a]) for a, b, d in f[(f == c + start).any(1)] - start]
+            n[c] = _unit(max(fn, key=np.linalg.norm)[None])[0]
+        start += len(v)
 
 
 def beside(line, path, step=12.0):
@@ -89,11 +117,25 @@ def _unit(a):
     return a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-12)
 
 
+def _plain(k, size):
+    """Thin and without a pattern: may share its corners."""
+    return size <= THIN and k.palette[k.mat]["pattern"] == _kit.PATTERNS.index("none")
+
+
 def loft(k, rows, mats=None, caps=False, closed=True, across=()):
     """Body through sections: rows [n stations, m corners, 3], the corners counter-clockwise when one looks back from the last station to the first
     (for a body along x: counter-clockwise in the plane y, z). mats: material of each side or None; across: sides whose pattern runs across."""
     P = np.asarray(rows, float)
     n, m = P.shape[:2]
+    if closed and mats is None and not across and _plain(k, np.linalg.norm(P[0] - P[0].mean(0), axis=1).max() * 1.4):
+        mid = P.mean(1)
+        run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(mid, axis=0), axis=1))])
+        i, j = (q.reshape(-1) for q in np.meshgrid(np.arange(n - 1), np.arange(m), indexing="ij"))
+        a, b = i * m + j, i * m + (j + 1) % m
+        k.mesh(P.reshape(-1, 3), np.concatenate([np.column_stack([a, b, b + m]), np.column_stack([a, b + m, a + m])]), np.column_stack([np.repeat(run, m), np.zeros(n * m)]), _unit(P - mid[:, None]).reshape(-1, 3))
+        if caps:
+            k.face(P[0][::-1]); k.face(P[-1])
+        return
     for j in range(m if closed else m - 1):
         a, b = P[:, j], P[:, (j + 1) % m]
         t = _unit(np.gradient((a + b) / 2, axis=0)) if n > 1 else None
@@ -127,8 +169,8 @@ def bar(k, x, y, z, w, h, mats=None, caps=True, across=()):
 SIDES = ((-1, -1), (1, -1), (1, 1), (-1, 1))
 
 
-def bars(k, A, B, w, h=None, up=(0, 0, 1), sides=(0, 1, 2, 3), caps=False):
-    """Many square bars at once: w across, h along `up`. sides: 0 below, 1 right, 2 top, 3 left (seen from A to B)."""
+def bars(k, A, B, w, h=None, up=(0, 0, 1), sides=(0, 1, 2, 3), caps=False, soft=False):
+    """Many square bars at once: w across, h along `up`. sides: 0 below, 1 right, 2 top, 3 left (seen from A to B). soft: share the corners although the bar is thick."""
     A, B = np.asarray(A, float).reshape(-1, 3), np.asarray(B, float).reshape(-1, 3)
     h = h or w
     d = B - A
@@ -143,6 +185,15 @@ def bars(k, A, B, w, h=None, up=(0, 0, 1), sides=(0, 1, 2, 3), caps=False):
     s = _unit(s)
     t = np.cross(s, d)
     c = [A + s * (a * w / 2) + t * (b * h / 2) for a, b in SIDES]
+    if tuple(sides) == (0, 1, 2, 3) and _plain(k, 0 if soft else max(w, h)):
+        near = np.stack(c, 1)
+        nr = _unit(np.stack([s * a + t * b for a, b in SIDES], 1))
+        uv = np.zeros((len(L), 8, 2))
+        uv[:, 4:, 0] = L[:, None]
+        q = np.arange(len(L))[:, None] * 8
+        f = np.concatenate([q + tri for i in range(4) for tri in ([i, i + 4, (i + 1) % 4 + 4], [i, (i + 1) % 4 + 4, (i + 1) % 4])])
+        k.mesh(np.concatenate([near, near + (d * L[:, None])[:, None]], 1).reshape(-1, 3), f, uv.reshape(-1, 2), np.concatenate([nr, nr], 1).reshape(-1, 3))
+        sides = ()
     for i in sides:
         j = (i + 1) % 4
         e = d * L[:, None]
@@ -188,7 +239,7 @@ def pieces(path, step):
     return np.concatenate(out)
 
 
-def drape(k, poly, road, lift=0.0, up=True, step=10.0, uv=None):
+def drape(k, poly, road, lift=0.0, up=True):
     """A polygon laid on the line of the road: cut where the slope changes, lift metres above the road surface."""
     if poly.is_empty:
         return
@@ -204,22 +255,7 @@ def drape(k, poly, road, lift=0.0, up=True, step=10.0, uv=None):
             k.mesh(w, f if up else f[:, ::-1], uv=v)
 
 
-def skirt(k, poly, road, top, bottom):
-    """Upright walls around a polygon that hangs on the line of the road: from `bottom` to `top` metres above the road surface."""
-    for p in shapely.get_parts(poly):
-        if p.geom_type != "Polygon":
-            continue
-        p = shapely.geometry.polygon.orient(p)
-        for ring in (p.exterior, *p.interiors):
-            c = pieces(np.column_stack([np.asarray(ring.coords)[:, :2], np.zeros(len(ring.coords))]), 25)[:, :2]
-            z = road.z(c[:, 0])
-            run = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(c, axis=0).T))])
-            for i in range(len(c) - 1):
-                v = [[*c[i], z[i] + bottom], [*c[i + 1], z[i + 1] + bottom], [*c[i + 1], z[i + 1] + top], [*c[i], z[i] + top]]
-                k.mesh(v, [[0, 1, 2], [0, 2, 3]], uv=[[run[i], bottom], [run[i + 1], bottom], [run[i + 1], top], [run[i], top]])
-
-
-def wall_to_ground(k, path, top, site, depth=1.5, thick=0.0):
+def wall_to_ground(k, path, top, site, depth=1.5):
     """Upright wall along a plan line [(x, y), ...] (outside on the right) from the given heights `top` down to `depth` below the terrain."""
     P = np.asarray(path, float)
     top = np.broadcast_to(np.asarray(top, float), len(P))
@@ -272,11 +308,6 @@ def battered(k, rings, top=True):
 
 # ---- small things ------------------------------------------------------------------------------------------------------------------------------
 
-def post(k, x, y, z, profile, n=6):
-    """Turned post, plinth or lamp foot: profile [(radius, height), ...] from its foot."""
-    k.lathe(profile, n, x, y, z, crease=50)
-
-
 def bulbs(k, points, r, mat):
     """Small lamps as eight-sided stones (octahedra), kept at all levels because they make the picture at night."""
     p = np.asarray(points, float).reshape(-1, 3)
@@ -309,7 +340,7 @@ def sheets(k, a, b, c, d, period, mat, both=True):
 
 def laced(k, A, B, w, d, corner, period, mat, across=(0.0, 1.0, 0.0), taper=1.0):
     """Riveted box members from A to B [n, 3]: four corner angles and crossed laces between them. w = width along `across`, d = depth, taper = size at B.
-    Level 1 has two plates instead of the angles, level 2 nothing (use `veil` for the whole truss)."""
+    Level 1 has a plain bar instead, level 2 nothing (use `veil` for the whole truss)."""
     if k.lod == 2:
         return
     A, B = np.asarray(A, float).reshape(-1, 3), np.asarray(B, float).reshape(-1, 3)
@@ -318,22 +349,31 @@ def laced(k, A, B, w, d, corner, period, mat, across=(0.0, 1.0, 0.0), taper=1.0)
     y = _unit(y - e * (e @ y)[:, None])
     t = np.cross(e, y)
     ends = lambda sy, st, f=1.0: (A + y * (sy * w / 2 * f) + t * (st * d / 2 * f), B + y * (sy * w / 2 * f * taper) + t * (st * d / 2 * f * taper))
-    if k.lod == 0:
-        for sy, st in SIDES:
-            p, q = ends(sy, st)
-            bars(k, p - y * (sy * corner / 2) - t * (st * corner / 2), q - y * (sy * corner / 2) - t * (st * corner / 2), corner, up=tuple(across))
-    else:
-        for sy in (-1, 1):
-            p, q = A + y * (sy * w / 2 * 0.92), B + y * (sy * w / 2 * taper * 0.92)
-            L = np.linalg.norm(q - p, axis=1)
-            bars(k, p, q, 0.1, d, up=tuple(np.asarray([1.0, 0, 0.02]) if abs(across[1]) > 0.5 else [0, 1.0, 0.02]))
+    if k.lod:
+        bars(k, A, B, d, w * (1 + taper) / 2, up=tuple(across))
+        return
+    for sy, st in SIDES:
+        p, q = ends(sy, st)
+        bars(k, p - y * (sy * corner / 2) - t * (st * corner / 2), q - y * (sy * corner / 2) - t * (st * corner / 2), corner, up=tuple(across))
     for i in range(4):
         (s0, t0), (s1, t1) = SIDES[i], SIDES[(i + 1) % 4]
-        if k.lod and s0 == s1:
-            continue
         a, b = ends(s0, t0, 0.985)
         h, c = ends(s1, t1, 0.985)
         sheets(k, a, b, c, h, period, mat)
+
+
+def grille(k, A, B, bars_mat, pitch, height):
+    """Panels of thin upright bars as sheets seen from both sides: from A to B [n, 3] along their feet; bars_mat: lattice of size (1, 1), a bar every `pitch` metres."""
+    A, B = np.asarray(A, float), np.asarray(B, float)
+    m = np.linalg.norm(B - A, axis=1) / pitch
+    up = np.array([0, 0, height])
+    o = _unit(np.cross(B - A, up))[:, None] * 0.004
+    v = np.stack([A, B, B + up, A + up], 1)
+    uv = np.stack([np.column_stack([0 * m, 0 * m]), np.column_stack([m, 0 * m]), np.column_stack([m, 0 * m]), np.column_stack([0 * m, 0 * m])], 1).reshape(-1, 2)
+    q = np.arange(len(A))[:, None] * 4
+    f = np.concatenate([q + [0, 1, 2], q + [0, 2, 3]])
+    with k.use(bars_mat), k.nocollide():
+        k.mesh((v + o).reshape(-1, 3), f, uv); k.mesh((v - o).reshape(-1, 3), f[:, ::-1], uv)
 
 
 def rings(k, C, r0, r1, n=8, mat=None, thick=0.03):
@@ -345,7 +385,9 @@ def rings(k, C, r0, r1, n=8, mat=None, thick=0.03):
     p = np.column_stack([np.cos(t), 0 * t, np.sin(t)])
     q = np.concatenate([p[:-1] * r0, p[:-1] * r1, p[1:] * r1, p[1:] * r0])                # four corners of each piece
     i = np.arange(n)
-    f = np.concatenate([np.column_stack([i, i + n, i + 2 * n]), np.column_stack([i, i + 2 * n, i + 3 * n])])
+    f = np.column_stack([i, i + n, i + 2 * n])
+    if r0 > 0:
+        f = np.concatenate([f, np.column_stack([i, i + 2 * n, i + 3 * n])])
     m = np.arange(len(C))[:, None, None] * 4 * n
     with k.use(mat or list(k.names)[k.mat]):
         for s in (-1, 1):
@@ -353,7 +395,37 @@ def rings(k, C, r0, r1, n=8, mat=None, thick=0.03):
             k.mesh(v, (m + (f if s < 0 else f[:, ::-1])[None]).reshape(-1, 3), np.tile(q[:, [0, 2]], (len(C), 1)))
 
 
-def crook(k, x, y, z, h, toward, steel, glass, foot=True):
+def pins(k, C, half, r=0.13, high=0.1):
+    """Heads of the bolts that hold the hangers: low four-sided points on both sides of the middles C [n, 3], at the distance `half` across the bridge."""
+    C = np.asarray(C, float).reshape(-1, 3)
+    t = np.arange(4) * math.pi / 2
+    for s in (-1, 1):
+        p = np.concatenate([np.column_stack([r * np.cos(t), 0 * t + s * half, r * np.sin(t)]), [[0, s * (half + high), 0]]])
+        n = _unit(np.concatenate([np.column_stack([np.cos(t), 0 * t + s, np.sin(t)]), [[0, s, 0]]]))
+        f = np.array([[(i + 1) % 4, i, 4] for i in range(4)]) if s > 0 else np.array([[i, (i + 1) % 4, 4] for i in range(4)])
+        k.mesh((C[:, None] + p[None]).reshape(-1, 3), (np.arange(len(C))[:, None, None] * 5 + f[None]).reshape(-1, 3), np.zeros((5 * len(C), 2)), np.tile(n, (len(C), 1)))
+
+
+def eyes(k, C, a, b, half, n=6):
+    """Rounded plates (n corners, half axes a along and b up) on both sides of the middles C [m, 3] with a rim between them, 2 * half thick: the eyes of the chain links."""
+    C = np.asarray(C, float).reshape(-1, 3)
+    if not len(C):
+        return
+    t = np.arange(n) * 2 * math.pi / n
+    c, s = np.cos(t), np.sin(t)
+    ring = lambda y: np.column_stack([a * c, 0 * t + y, b * s])
+    out = _unit(np.column_stack([c / a, 0 * t, s / b]))
+    i = np.arange(n)
+    j = (i + 1) % n
+    fan = np.column_stack([0 * i[1:-1], i[1:-1], i[1:-1] + 1])
+    v = np.concatenate([ring(-half), ring(half), ring(-half), ring(half)])
+    nr = np.concatenate([np.tile([0, -1.0, 0], (n, 1)), np.tile([0, 1.0, 0], (n, 1)), out, out])
+    f = np.concatenate([fan, fan[:, ::-1] + n, np.column_stack([i, i + n, j + n]) + 2 * n, np.column_stack([i, j + n, j]) + 2 * n])
+    m = len(v)
+    k.mesh((C[:, None] + v[None]).reshape(-1, 3), (np.arange(len(C))[:, None, None] * m + f[None]).reshape(-1, 3), np.zeros((m * len(C), 2)), np.tile(nr, (len(C), 1)))
+
+
+def crook(k, x, y, z, h, toward, steel, glass):
     """Lamp of the 1890s: tapering pole with rings, a crook at the top and a hanging bell lamp. toward = (dx, dy): side to which the crook bends."""
     d = np.asarray(toward, float) / math.hypot(*toward)
     r = 0.085 * h
@@ -364,30 +436,29 @@ def crook(k, x, y, z, h, toward, steel, glass, foot=True):
         return
     n = 5 if k.lod == 0 else 4
     with k.use(steel):
-        prof = [(0.32, 0), (0.2, 0.3), (0.2, 0.75), (0.12, 0.95), (0.1, h * 0.42), (0.17, h * 0.44), (0.08, h * 0.48), (0.055, h - r)]
-        k.lathe(prof if k.lod == 0 else [(0.3, 0), (0.12, 0.9), (0.06, h - r)], n, x, y, z, crease=60)
-        a = np.linspace(math.pi, -0.35, 7 if k.lod == 0 else 5)
+        prof = [(0.32, 0), (0.2, 0.3), (0.2, 0.75), (0.1, 0.95), (0.16, h * 0.44), (0.08, h * 0.48), (0.055, h - r)]
+        k.lathe(prof if k.lod == 0 else [(0.3, 0), (0.12, 0.9), (0.06, h - r)], n, x, y, z, crease=100)
+        a = np.linspace(math.pi, -0.35, 6 if k.lod == 0 else 4)
         path = [(x + d[0] * (r + r * math.cos(t)), y + d[1] * (r + r * math.cos(t)), z + h - r + r * math.sin(t)) for t in a]
         k.tube(path, 0.045, 4)
         if k.lod == 0:
-            a = np.linspace(-0.35, -4.4, 6)
+            a = np.linspace(-0.35, -4.4, 5)
             k.tube([(x + d[0] * (r + (r * (0.95 + 0.12 * (t + 0.35))) * math.cos(t)), y + d[1] * (r + (r * (0.95 + 0.12 * (t + 0.35))) * math.cos(t)), z + h - r + r * (0.95 + 0.12 * (t + 0.35)) * math.sin(t)) for t in a], 0.03, 3)
-        k.lathe([(0.0, 0.0), (0.05, -0.02), (0.07, -0.25), (0.15, -0.34), (0.3, -0.46)][::-1], n, *lamp_at, crease=60)
+        k.lathe([(0.0, 0.0), (0.05, -0.02), (0.07, -0.25), (0.15, -0.34), (0.3, -0.46)][::-1], n, *lamp_at, crease=100)
 
 
 def lantern4(k, x, y, z, s, steel, glass):
     """Four-sided street lantern that widens upwards; (x, y, z) = its foot, s = height."""
-    if k.lod == 2:
+    if k.lod:
         bulbs(k, [(x, y, z + s * 0.4)], s * 0.28, glass)
         return
     with k.at(x, y, z, scale=s):
         with k.use(glass):
-            k.frustum([(-0.13, -0.13), (0.13, -0.13), (0.13, 0.13), (-0.13, 0.13)], 0.55, 1.65, 0.06, top=False)
+            foot = [(-0.13, -0.13), (0.13, -0.13), (0.13, 0.13), (-0.13, 0.13)]
+            k.frustum(foot, 0.55, 1.65, 0.06, top=False); k.face([(a, b, 0.06) for a, b in foot[::-1]])
         with k.use(steel):
-            k.pyramid([(-0.27, -0.27), (0.27, -0.27), (0.27, 0.27), (-0.27, 0.27)], 0.28, 0.6)
-            k.box(0.2, 0.2, 0.07, bottom=True); k.box(0.5, 0.5, 0.04, z=0.58, bottom=True)
-            if k.lod == 0:
-                k.box(0.07, 0.07, 0.14, z=0.84)
+            roof = [(-0.27, -0.27), (0.27, -0.27), (0.27, 0.27), (-0.27, 0.27)]
+            k.pyramid(roof, 0.28, 0.58); k.face([(a, b, 0.58) for a, b in roof[::-1]])
 
 
 def crossbeams(k, x, z, half, w, h, mat):
