@@ -1,6 +1,6 @@
 // The small round map in the corner: north is up, the player stands in the middle, streets take on colour where the paint is.
 // The map comes from tiles that are drawn in small steps between the frames; the dial itself is put together a few times per second.
-import { h, svg, text, flag, hide } from './dom.js';
+import { h, svg, text, flag, hide, style } from './dom.js';
 import { drawTile, INK } from './map_draw.js';
 import { ROMAN } from './map_data.js';
 import { Unpainted } from './unpainted.js';
@@ -12,10 +12,10 @@ const GRID = 48;                                                   // samples of
 export class MiniMap {
   constructor(g, ui) {
     this.g = g; this.ui = ui; this.tiles = new Map(); this.wait = 0; this.canvas = h('canvas'); this.c = this.canvas.getContext('2d'); this.drawing = new Unpainted(GRID);
-    this.arrow = svg('path', { class: 'me', d: 'M50 41L55.5 58.5L50 55L44.5 58.5Z' });
+    this.arrow = svg('svg', { class: 'turn', viewBox: '0 0 100 100', 'aria-hidden': 'true' }, svg('path', { class: 'me', d: 'M50 41L55.5 58.5L50 55L44.5 58.5Z' }));        // a picture of its own: turning it needs no new layout
     this.arcs = ROMAN.map((_, i) => svg('path', { class: 'arc', d: arc(i) })); this.ticks = ROMAN.map((_, i) => svg('path', { class: 'arc part', d: arc(i), pathLength: 3 }));
     this.el = h('button', { type: 'button', class: 'dial', onclick: () => ui.open('map') }, this.canvas,
-      svg('svg', { viewBox: '0 0 100 100', 'aria-hidden': 'true' }, svg('circle', { class: 'rim', cx: 50, cy: 50, r: 46.2 }), ...this.arcs, ...this.ticks, this.arrow), h('span', { class: 'north', 'aria-hidden': 'true' }, 'N'), this.count = h('span', { class: 'count' }));
+      svg('svg', { viewBox: '0 0 100 100', 'aria-hidden': 'true' }, svg('circle', { class: 'rim', cx: 50, cy: 50, r: 46.2 }), ...this.arcs, ...this.ticks), this.arrow, h('span', { class: 'north', 'aria-hidden': 'true' }, 'N'), this.count = h('span', { class: 'count' }));
     this.news();
   }
 
@@ -24,7 +24,7 @@ export class MiniMap {
     ROMAN.forEach((r, i) => { const x = d?.list.find((q) => q.roman === r); flag(this.arcs[i], 'real', !!x?.real); if (x) { this.arcs[i].style.setProperty('--of', x.color ?? ''); this.ticks[i].setAttribute('stroke-dasharray', `${3 * (x.done ?? 0) / x.tasks.length} 9`); } });
   }
 
-  turn() { const p = this.g.player, a = p ? p.heading : this.g.cam.yaw; if (Math.abs(a - (this.a ?? 9)) > 0.01) { this.a = a; this.arrow.setAttribute('transform', `rotate(${(a * 57.2958).toFixed(0)} 50 50)`); } }
+  turn() { const p = this.g.player, a = p ? p.heading : this.g.cam.yaw; if (Math.abs(a - (this.a ?? 9)) > 0.01) { this.a = a; style(this.arrow, 'transform', `rotate(${(a * 57.2958).toFixed(0)}deg)`); } }
 
   update(dt, now) {
     const { streets } = this.ui; if (!streets.ready) return;

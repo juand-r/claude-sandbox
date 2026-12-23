@@ -106,7 +106,7 @@ class Mark {
   place() {
     const { g, el } = this, a = g.missions?.active, o = !a && g.missions?.offers?.find((x) => !x.result) || !a && g.missions?.next, t = a ? a.target : o?.start;
     const show = g.mode === 'play' && this.ui.screen === 'play' && !!t && !g.districts?.show; hide(el, !show); if (!show) return;
-    const w = g.gpu.canvas.clientWidth, H = g.gpu.canvas.clientHeight, size = g.settings.get('text'), p = this.at;
+    const { wide: w, high: H } = this.ui, size = g.settings.get('text'), p = this.at;
     const thumb = g.input.device === 'touch', key = [w, H, size, thumb].join();
     if (this.key !== key) { this.key = key; const u = this.ui.rem; this.edge = { l: u * 3, r: u * (thumb && w > H ? 16.5 : 3), t: Math.min(u * 13, H * 0.34), b: H > w ? H * 0.42 : Math.min(u * 6, H * 0.2) }; }        // free of what stands at the border
     this.goal[0] = t[0]; this.goal[1] = t[1] + LIFT; this.goal[2] = t[2]; g.cam.aspect = w / H;

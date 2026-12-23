@@ -4,7 +4,7 @@
 //   g.ui.open('map')            opens a screen; g.ui.back() closes it
 //   g.ui.say(text, seconds)     a spoken line at the lower edge
 //   g.ui.travel({x, z, yaw, y, look})   brings the player or the walker to a place, with a soft change
-//   g.ui.rem                    pixels of one rem now
+//   g.ui.rem, wide, high        pixels of one rem, size of the picture on the page
 //
 // Plain DOM over the canvas (docs/INTERFACE.md).  Nothing here builds DOM in a frame; numbers and texts are written when they change.
 import { h, flag, room } from './dom.js';
@@ -96,7 +96,7 @@ export class Ui {
   catch() { if (this.device === 'touch' || this.g.tool) return; this.g.input.capture(); this.caught = performance.now(); }
 
   listen() {
-    const g = this.g, c = g.gpu.canvas; addEventListener('resize', () => { this.rem = room(); });
+    const g = this.g, c = g.gpu.canvas; addEventListener('resize', () => this.measure());
     c.addEventListener('click', () => {
       if (this.dragged) return; if (this.screen === 'bar') { this.back(); return; } if (this.screen !== 'play') return;
       if (this.device !== 'touch') { if (!g.input.captured) this.catch(); } else if (this.hidden) this.hide(false);
@@ -129,8 +129,9 @@ export class Ui {
   get area() { return this.screen === 'title' ? document.getElementById('title') : this.pages[this.screen]?.el ?? this.root; }
 
   looks() {
-    const s = this.g.settings, e = document.documentElement; e.style.setProperty('--text', s.get('text')); e.classList.toggle('calm', s.calm); this.rem = room();
+    const s = this.g.settings, e = document.documentElement; e.style.setProperty('--text', s.get('text')); e.classList.toggle('calm', s.calm); this.measure();
   }
+  measure() { const c = this.g.gpu.canvas; this.rem = room(); this.wide = c.clientWidth; this.high = c.clientHeight; }        // kept, because asking in a frame costs a layout
 
   // ---- every frame ----
   update(g, dt) {
