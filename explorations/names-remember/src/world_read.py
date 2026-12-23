@@ -8,6 +8,7 @@
 """
 import json
 import sys
+from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 import pandas as pd
@@ -153,20 +154,31 @@ def centres():
     return pd.DataFrame(out).T
 
 
-def explore(shuffles=500):
+def far_shuffles(job):
+    """First-place shares with meanings shuffled within languages, for readers that learn only from far, unrelated languages."""
+    seed, n, near = job
+    d = load()
+    x, y, lang, family = arrays(d)
+    k, rng, out = ~d.lang.isin(DEVELOPMENT).values, np.random.default_rng([SEED + 1, seed]), []
+    for _ in range(n):
+        s = y.copy()
+        for c in np.unique(lang):
+            i = np.flatnonzero(lang == c)
+            s[i] = s[rng.permutation(i)]
+        out.append((places_of_truth(read(x, s, lang, family, near=near), s)[k] == 1).mean())
+    return out
+
+
+def explore(shuffles=200):
     d = load()
     x, y, lang, family = arrays(d)
     k = ~d.lang.isin(DEVELOPMENT).values
     v = centres()
     near = pd.DataFrame(6371 * np.arccos(np.clip(v.values @ v.values.T, -1, 1)) < FAR_KM, v.index, v.index)
     r = places_of_truth(read(x, y, lang, family, near=near), y)
-    rng, null = np.random.default_rng(SEED + 1), []
-    for _ in range(shuffles):
-        s = y.copy()
-        for c in np.unique(lang):
-            i = np.flatnonzero(lang == c)
-            s[i] = s[rng.permutation(i)]
-        null.append((places_of_truth(read(x, s, lang, family, near=near), s)[k] == 1).mean())
+    print(summary(d, r, k), flush=True)
+    with ProcessPoolExecutor(4) as ex:
+        null = np.concatenate(list(ex.map(far_shuffles, [(i, shuffles // 4, near) for i in range(4)])))
     kin = {c: v[1] for c, v in LANGUAGES.items()}
     teachers = [sum(kin[q] != kin[c] and not near.loc[c, q] for q in np.unique(lang)) for c in np.unique(lang[k])]
     out = {f"unrelated and more than {FAR_KM} km away": summary(d, r, k) | {

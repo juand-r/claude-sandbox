@@ -1,0 +1,37 @@
+{
+ "places": 1906,
+ "with_three_ratings": 1906,
+ "correlation_between_raters": {
+  "v1": {
+   "v1": 1.0,
+   "v2": 0.941,
+   "v3": 0.937
+  },
+  "v2": {
+   "v1": 0.941,
+   "v2": 1.0,
+   "v3": 0.927
+  },
+  "v3": {
+   "v1": 0.937,
+   "v2": 0.927,
+   "v3": 1.0
+  }
+ },
+ "share_rated_50_or_more": {
+  "candidate": 0.1056,
+  "random": 0.0042,
+  "recorded": 0.5588
+ },
+ "share_rated_70_or_more": {
+  "candidate": 0.0559,
+  "random": 0.0,
+  "recorded": 0.4244
+ },
+ "n": {
+  "candidate": 1430,
+  "recorded": 238,
+  "random": 238
+ },
+ "recorded_said_gone_rated_50": 0.5769230769230769
+}

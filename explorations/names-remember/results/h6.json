@@ -1,0 +1,423 @@
+{
+ "main": {
+  "cases": 555,
+  "first": 0.2828828828828829,
+  "first_three": 0.5459459459459459,
+  "mean_over_languages": 0.27311801531180885,
+  "languages": 52
+ },
+ "shuffled": {
+  "runs": 10000,
+  "first_mean": 0.0431918918918919,
+  "first_max": 0.07927927927927927,
+  "first_three_mean": 0.13397585585585584,
+  "first_three_max": 0.21441441441441442,
+  "p_first": 9.999000099990002e-05,
+  "p_first_three": 9.999000099990002e-05
+ },
+ "terrain_only": {
+  "cases": 555,
+  "first": 0.23243243243243245,
+  "first_three": 0.47387387387387386,
+  "mean_over_languages": 0.22032085360003106,
+  "languages": 52
+ },
+ "cover_only": {
+  "cases": 555,
+  "first": 0.15495495495495495,
+  "first_three": 0.3801801801801802,
+  "mean_over_languages": 0.11852926297792829,
+  "languages": 52
+ },
+ "same_family_allowed": {
+  "cases": 555,
+  "first": 0.32972972972972975,
+  "first_three": 0.618018018018018,
+  "mean_over_languages": 0.30300033208014016,
+  "languages": 52
+ },
+ "by_meaning": {
+  "bay": {
+   "cases": 12,
+   "first": 0.0,
+   "first_three": 0.0
+  },
+  "beach or shore": {
+   "cases": 26,
+   "first": 0.23076923076923078,
+   "first_three": 0.5384615384615384
+  },
+  "bridge": {
+   "cases": 22,
+   "first": 0.3181818181818182,
+   "first_three": 0.5909090909090909
+  },
+  "cape": {
+   "cases": 13,
+   "first": 0.0,
+   "first_three": 0.46153846153846156
+  },
+  "castle or fort": {
+   "cases": 26,
+   "first": 0.46153846153846156,
+   "first_three": 0.6153846153846154
+  },
+  "church or monastery": {
+   "cases": 22,
+   "first": 0.0,
+   "first_three": 0.36363636363636365
+  },
+  "field or pasture": {
+   "cases": 39,
+   "first": 0.38461538461538464,
+   "first_three": 0.7692307692307693
+  },
+  "ford": {
+   "cases": 10,
+   "first": 0.0,
+   "first_three": 0.0
+  },
+  "forest": {
+   "cases": 29,
+   "first": 0.20689655172413793,
+   "first_three": 0.5172413793103449
+  },
+  "harbour": {
+   "cases": 18,
+   "first": 0.05555555555555555,
+   "first_three": 0.5555555555555556
+  },
+  "hill or mountain": {
+   "cases": 41,
+   "first": 0.6097560975609756,
+   "first_three": 0.7560975609756098
+  },
+  "island": {
+   "cases": 21,
+   "first": 0.047619047619047616,
+   "first_three": 0.38095238095238093
+  },
+  "lake": {
+   "cases": 22,
+   "first": 0.4090909090909091,
+   "first_three": 0.5909090909090909
+  },
+  "marsh": {
+   "cases": 16,
+   "first": 0.25,
+   "first_three": 0.375
+  },
+  "mill": {
+   "cases": 19,
+   "first": 0.631578947368421,
+   "first_three": 0.7368421052631579
+  },
+  "mountain pass": {
+   "cases": 8,
+   "first": 0.0,
+   "first_three": 0.125
+  },
+  "plain": {
+   "cases": 8,
+   "first": 0.125,
+   "first_three": 0.25
+  },
+  "ridge": {
+   "cases": 9,
+   "first": 0.0,
+   "first_three": 0.0
+  },
+  "river or stream": {
+   "cases": 36,
+   "first": 0.1388888888888889,
+   "first_three": 0.6944444444444444
+  },
+  "sand": {
+   "cases": 17,
+   "first": 0.11764705882352941,
+   "first_three": 0.17647058823529413
+  },
+  "spring or well": {
+   "cases": 32,
+   "first": 0.1875,
+   "first_three": 0.5
+  },
+  "stone or rock": {
+   "cases": 35,
+   "first": 0.34285714285714286,
+   "first_three": 0.6
+  },
+  "valley or gorge": {
+   "cases": 33,
+   "first": 0.5757575757575758,
+   "first_three": 0.6666666666666666
+  },
+  "village": {
+   "cases": 41,
+   "first": 0.34146341463414637,
+   "first_three": 0.7073170731707317
+  }
+ },
+ "by_language": {
+  "Arabic": {
+   "cases": 15,
+   "first": 2,
+   "first_three": 7
+  },
+  "Azerbaijani": {
+   "cases": 6,
+   "first": 2,
+   "first_three": 3
+  },
+  "Belarusian": {
+   "cases": 8,
+   "first": 0,
+   "first_three": 4
+  },
+  "Bulgarian": {
+   "cases": 6,
+   "first": 1,
+   "first_three": 3
+  },
+  "Breton": {
+   "cases": 5,
+   "first": 2,
+   "first_three": 4
+  },
+  "Catalan": {
+   "cases": 13,
+   "first": 4,
+   "first_three": 8
+  },
+  "Czech": {
+   "cases": 13,
+   "first": 5,
+   "first_three": 5
+  },
+  "Welsh": {
+   "cases": 6,
+   "first": 2,
+   "first_three": 4
+  },
+  "Danish": {
+   "cases": 16,
+   "first": 6,
+   "first_three": 9
+  },
+  "Greek": {
+   "cases": 15,
+   "first": 6,
+   "first_three": 10
+  },
+  "English": {
+   "cases": 20,
+   "first": 4,
+   "first_three": 9
+  },
+  "Spanish": {
+   "cases": 15,
+   "first": 6,
+   "first_three": 12
+  },
+  "Estonian": {
+   "cases": 4,
+   "first": 2,
+   "first_three": 3
+  },
+  "Basque": {
+   "cases": 2,
+   "first": 1,
+   "first_three": 1
+  },
+  "Persian": {
+   "cases": 11,
+   "first": 6,
+   "first_three": 7
+  },
+  "French": {
+   "cases": 24,
+   "first": 8,
+   "first_three": 15
+  },
+  "Galician": {
+   "cases": 21,
+   "first": 6,
+   "first_three": 9
+  },
+  "Hebrew": {
+   "cases": 2,
+   "first": 0,
+   "first_three": 0
+  },
+  "Hungarian": {
+   "cases": 8,
+   "first": 4,
+   "first_three": 8
+  },
+  "Armenian": {
+   "cases": 2,
+   "first": 0,
+   "first_three": 1
+  },
+  "Indonesian": {
+   "cases": 16,
+   "first": 3,
+   "first_three": 9
+  },
+  "Italian": {
+   "cases": 20,
+   "first": 6,
+   "first_three": 11
+  },
+  "Japanese": {
+   "cases": 20,
+   "first": 4,
+   "first_three": 13
+  },
+  "Georgian": {
+   "cases": 5,
+   "first": 0,
+   "first_three": 3
+  },
+  "Kazakh": {
+   "cases": 11,
+   "first": 3,
+   "first_three": 4
+  },
+  "Khmer": {
+   "cases": 2,
+   "first": 0,
+   "first_three": 0
+  },
+  "Korean": {
+   "cases": 8,
+   "first": 0,
+   "first_three": 1
+  },
+  "Kyrgyz": {
+   "cases": 6,
+   "first": 0,
+   "first_three": 3
+  },
+  "Lao": {
+   "cases": 6,
+   "first": 0,
+   "first_three": 2
+  },
+  "Lithuanian": {
+   "cases": 4,
+   "first": 3,
+   "first_three": 4
+  },
+  "Latvian": {
+   "cases": 7,
+   "first": 2,
+   "first_three": 2
+  },
+  "Malagasy": {
+   "cases": 1,
+   "first": 0,
+   "first_three": 0
+  },
+  "Maori": {
+   "cases": 1,
+   "first": 1,
+   "first_three": 1
+  },
+  "Macedonian": {
+   "cases": 1,
+   "first": 0,
+   "first_three": 1
+  },
+  "Burmese": {
+   "cases": 12,
+   "first": 4,
+   "first_three": 6
+  },
+  "Dutch": {
+   "cases": 11,
+   "first": 3,
+   "first_three": 5
+  },
+  "Norwegian": {
+   "cases": 16,
+   "first": 4,
+   "first_three": 8
+  },
+  "Polish": {
+   "cases": 17,
+   "first": 5,
+   "first_three": 10
+  },
+  "Portuguese": {
+   "cases": 19,
+   "first": 6,
+   "first_three": 10
+  },
+  "Romanian": {
+   "cases": 10,
+   "first": 6,
+   "first_three": 6
+  },
+  "Russian": {
+   "cases": 20,
+   "first": 7,
+   "first_three": 13
+  },
+  "Serbo-Croatian": {
+   "cases": 16,
+   "first": 5,
+   "first_three": 9
+  },
+  "Slovak": {
+   "cases": 4,
+   "first": 1,
+   "first_three": 3
+  },
+  "Slovene": {
+   "cases": 8,
+   "first": 3,
+   "first_three": 5
+  },
+  "Albanian": {
+   "cases": 4,
+   "first": 1,
+   "first_three": 3
+  },
+  "Swedish": {
+   "cases": 19,
+   "first": 5,
+   "first_three": 10
+  },
+  "Thai": {
+   "cases": 14,
+   "first": 2,
+   "first_three": 7
+  },
+  "Turkish": {
+   "cases": 17,
+   "first": 8,
+   "first_three": 11
+  },
+  "Ukrainian": {
+   "cases": 13,
+   "first": 1,
+   "first_three": 7
+  },
+  "Uzbek": {
+   "cases": 6,
+   "first": 1,
+   "first_three": 3
+  },
+  "Vietnamese": {
+   "cases": 6,
+   "first": 1,
+   "first_three": 3
+  },
+  "Chinese": {
+   "cases": 23,
+   "first": 5,
+   "first_three": 8
+  }
+ }
+}

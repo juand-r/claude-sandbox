@@ -1,0 +1,93 @@
+{
+ "unrelated and more than 3000 km away": {
+  "cases": 555,
+  "first": 0.21981981981981982,
+  "first_three": 0.4756756756756757,
+  "mean_over_languages": 0.22895135994605845,
+  "languages": 52,
+  "shuffled_mean": 0.04468468468468468,
+  "shuffled_max": 0.07027027027027027,
+  "shuffles": 200,
+  "training_languages_median": 19.0
+ },
+ "by_places": {
+  "25 to 50": {
+   "cases": 138,
+   "first": 0.14492753623188406
+  },
+  "51 to 200": {
+   "cases": 215,
+   "first": 0.3116279069767442
+  },
+  "201 to 1,000": {
+   "cases": 137,
+   "first": 0.3357664233576642
+  },
+  "more than 1,000": {
+   "cases": 65,
+   "first": 0.36923076923076925
+  }
+ },
+ "by_family": {
+  "Afro-Asiatic": {
+   "cases": 17,
+   "first": 2,
+   "first_three": 7
+  },
+  "Austroasiatic": {
+   "cases": 8,
+   "first": 1,
+   "first_three": 3
+  },
+  "Austronesian": {
+   "cases": 18,
+   "first": 4,
+   "first_three": 10
+  },
+  "Basque": {
+   "cases": 2,
+   "first": 1,
+   "first_three": 1
+  },
+  "Indo-European": {
+   "cases": 364,
+   "first": 114,
+   "first_three": 207
+  },
+  "Japonic": {
+   "cases": 20,
+   "first": 4,
+   "first_three": 13
+  },
+  "Kartvelian": {
+   "cases": 5,
+   "first": 0,
+   "first_three": 3
+  },
+  "Koreanic": {
+   "cases": 8,
+   "first": 0,
+   "first_three": 1
+  },
+  "Sino-Tibetan": {
+   "cases": 35,
+   "first": 9,
+   "first_three": 14
+  },
+  "Tai-Kadai": {
+   "cases": 20,
+   "first": 2,
+   "first_three": 9
+  },
+  "Turkic": {
+   "cases": 46,
+   "first": 14,
+   "first_three": 24
+  },
+  "Uralic": {
+   "cases": 12,
+   "first": 6,
+   "first_three": 11
+  }
+ }
+}

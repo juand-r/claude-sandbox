@@ -28,4 +28,4 @@ Every script in `src/` says at its top what it does, what it writes and how to c
 - 55 languages: `world_lists.py`, `world_names.py`, `run_land.sh`, `world_land.py ranks`, `world_read.py`, `world_pieces.py`
 - Report and page: `report_numbers.py`, `report_tables.py`, `figures.py`, `atlas_data.py`, `world_page.py`, `page_pictures.py`
 
-Data are downloaded into `data/` (about 30 GB) and are not in git.
+Data are downloaded into `data/` (about 8 GB) and are not in git.

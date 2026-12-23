@@ -143,7 +143,7 @@ def vetting():
     v = result("vetting")
     if v:
         for g in ("candidate", "recorded", "random"):
-            put("Vet" + g.title(), v["n"][g]); pct("Vet" + g.title() + "Share", v["share_rated_50_or_more"][g])
+            put("Vet" + g.title(), v["n"][g]); pct("Vet" + g.title() + "Share", v["share_rated_50_or_more"][g], 1 if g == "random" else 0)
         put("VetKept", v["n"]["candidate"] * v["share_rated_50_or_more"]["candidate"])
     t = result("third_look")
     if t:
@@ -152,7 +152,7 @@ def vetting():
     h = result("h5b")
     if h:
         for g, k in (("real", "Real"), ("block", "Block"), ("random", "Random")):
-            put("Again" + k + "Hits", " and ".join(map(str, h[g]["hits"])) if len(h[g]["hits"]) == 2 else ", ".join(map(str, h[g]["hits"]))); put("Again" + k + "Mean", h[g]["mean_hits"], 1)
+            put("Again" + k + "Hits", " and ".join(map(str, h[g]["hits"])) if len(h[g]["hits"]) == 2 else ", ".join(map(str, h[g]["hits"]))); put("Again" + k + "Mean", h[g]["mean_hits"], 1); put("Again" + k + "P", f"= {h[g]['p']:.2f}")
 
 
 def main():

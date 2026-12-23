@@ -128,3 +128,19 @@
   gives p = 0.12. Any detection in the townland: odds ratio 1.40 [0.67, 2.82]. So: no support.
   A lesson for the plan: the Poisson p treats detections as independent, and they cluster.
   (results/h3.json, results/h3_checks.json, src/h3_checks.py, src/fetch_golf.py)
+- Third look (Amendment 6, 02:22 UTC): 18 rater folders (runs wf_2cf198df-ba7, wf_efddcfd6-ce6), 1,906 places,
+  all with three ratings; audit found no reads outside their folders. Mean rating 50 or more: 56% of 238 recorded rings,
+  0.4% of 238 random spots, 11% (151) of 1,430 detections. In the test townlands 4 named against 11
+  control, rate ratio 1.03 [0.17, 3.44], p (names moved) = 0.55. No support.
+- H6 result (02:22 UTC): 28.3% of 555 cases right at the first answer, 54.6% within three; shuffled 4.3% and
+  13.4%, highest of 10,000 shuffles 7.9%; p = 0.0001 (the smallest possible). Terrain only 23.2%, cover
+  only 15.5%, same family allowed 33.0%. I computed the observed score at 02:15, before the shuffles
+  were finished; nothing was changed in between. Never first: ford, ridge, bay, cape, church, mountain pass.
+- No-dictionary reader (exploratory): best piece right 20 of 531 (7.6 by luck), within five 83 (32 by luck).
+- 02:14 UTC: the user asked to finish within an hour. Dropped: a test on American, African and Indian
+  languages, the names-vote estimate, the list of puzzling townlands without scans.
+- H5b (02:30 UTC, run wf_9f6c180e-e00, 7 file reads, all allowed): real sheets 24, 24, 28 of 57; shuffled within blocks 2, 4;
+  random townlands 3, 4 (mean 3.5 against 1.3 by chance, p = 0.04). By the rule in Amendment 5 the procedure
+  itself is then not clean, so neither H5 nor H5b counts as evidence. Real against block: p = 0.00001.
+- H6 with teachers that are unrelated and more than 3,000 km away (exploratory): 22.0% first, 47.6% within three;
+  shuffled 4.5% (highest of 200: 7.0%); median 19 training languages.

@@ -1,0 +1,611 @@
+lang,family,meaning,places,place_of_truth,answer,sure,second,third,test
+de,Indo-European,beach or shore,57,1,beach or shore,0.963,harbour,island,False
+de,Indo-European,bridge,213,1,bridge,0.458,mill,river or stream,False
+de,Indo-European,castle or fort,1328,1,castle or fort,0.599,church or monastery,harbour,False
+de,Indo-European,church or monastery,422,3,castle or fort,0.711,village,church or monastery,False
+de,Indo-European,field or pasture,2837,2,village,0.333,field or pasture,castle or fort,False
+de,Indo-European,ford,153,24,mill,0.46,river or stream,bridge,False
+de,Indo-European,forest,1574,1,forest,0.818,church or monastery,hill or mountain,False
+de,Indo-European,harbour,49,4,island,0.818,castle or fort,cape,False
+de,Indo-European,hill or mountain,7380,1,hill or mountain,0.96,church or monastery,forest,False
+de,Indo-European,lake,512,3,beach or shore,0.742,harbour,lake,False
+de,Indo-European,marsh,506,1,marsh,0.46,river or stream,bridge,False
+de,Indo-European,mill,2428,1,mill,0.636,valley or gorge,bridge,False
+de,Indo-European,plain,101,19,forest,0.262,hill or mountain,village,False
+de,Indo-European,river or stream,5590,2,valley or gorge,0.654,river or stream,village,False
+de,Indo-European,sand,170,3,harbour,0.24,castle or fort,sand,False
+de,Indo-European,spring or well,46,13,church or monastery,0.232,field or pasture,forest,False
+de,Indo-European,stone or rock,1685,5,church or monastery,0.267,castle or fort,village,False
+de,Indo-European,valley or gorge,841,1,valley or gorge,0.294,mill,bridge,False
+de,Indo-European,village,8635,2,field or pasture,0.474,village,castle or fort,False
+nl,Indo-European,bridge,62,4,beach or shore,0.446,cape,river or stream,True
+nl,Indo-European,church or monastery,100,2,hill or mountain,0.374,church or monastery,forest,True
+nl,Indo-European,field or pasture,144,1,field or pasture,0.377,marsh,village,True
+nl,Indo-European,forest,137,6,hill or mountain,0.36,village,spring or well,True
+nl,Indo-European,hill or mountain,230,1,hill or mountain,0.739,forest,castle or fort,True
+nl,Indo-European,lake,60,7,castle or fort,0.282,church or monastery,harbour,True
+nl,Indo-European,mill,75,17,spring or well,0.363,field or pasture,village,True
+nl,Indo-European,river or stream,125,3,valley or gorge,0.338,stone or rock,river or stream,True
+nl,Indo-European,sand,53,7,church or monastery,0.729,castle or fort,hill or mountain,True
+nl,Indo-European,stone or rock,39,8,castle or fort,0.341,church or monastery,hill or mountain,True
+nl,Indo-European,village,95,1,village,0.203,marsh,forest,True
+da,Indo-European,beach or shore,246,1,beach or shore,0.998,harbour,island,True
+da,Indo-European,bridge,92,4,valley or gorge,0.444,mill,river or stream,True
+da,Indo-European,castle or fort,126,1,castle or fort,0.57,harbour,church or monastery,True
+da,Indo-European,church or monastery,83,5,hill or mountain,0.586,castle or fort,field or pasture,True
+da,Indo-European,field or pasture,252,2,village,0.34,field or pasture,marsh,True
+da,Indo-European,forest,445,1,forest,0.398,church or monastery,village,True
+da,Indo-European,harbour,31,2,beach or shore,0.984,harbour,island,True
+da,Indo-European,hill or mountain,396,1,hill or mountain,0.612,church or monastery,forest,True
+da,Indo-European,island,157,3,river or stream,0.313,sand,island,True
+da,Indo-European,marsh,139,1,marsh,0.653,valley or gorge,bridge,True
+da,Indo-European,mill,72,5,river or stream,0.348,beach or shore,bridge,True
+da,Indo-European,river or stream,161,1,river or stream,0.412,beach or shore,bay,True
+da,Indo-European,sand,31,9,beach or shore,0.866,harbour,bay,True
+da,Indo-European,spring or well,38,14,stone or rock,0.797,castle or fort,river or stream,True
+da,Indo-European,stone or rock,68,10,hill or mountain,0.283,church or monastery,castle or fort,True
+da,Indo-European,valley or gorge,80,15,stone or rock,0.327,church or monastery,sand,True
+sv,Indo-European,bay,598,4,beach or shore,0.917,harbour,island,True
+sv,Indo-European,beach or shore,169,1,beach or shore,0.979,harbour,island,True
+sv,Indo-European,bridge,165,2,mill,0.468,bridge,river or stream,True
+sv,Indo-European,cape,50,5,beach or shore,0.97,harbour,island,True
+sv,Indo-European,castle or fort,204,1,castle or fort,0.303,church or monastery,sand,True
+sv,Indo-European,church or monastery,128,7,spring or well,0.268,castle or fort,village,True
+sv,Indo-European,field or pasture,456,2,village,0.375,field or pasture,castle or fort,True
+sv,Indo-European,forest,761,2,church or monastery,0.391,forest,hill or mountain,True
+sv,Indo-European,harbour,105,2,beach or shore,0.758,harbour,island,True
+sv,Indo-European,hill or mountain,154,1,hill or mountain,0.461,castle or fort,village,True
+sv,Indo-European,lake,859,1,lake,0.953,cape,village,True
+sv,Indo-European,marsh,570,8,lake,0.852,village,mountain pass,True
+sv,Indo-European,mill,234,1,mill,0.534,bridge,river or stream,True
+sv,Indo-European,plain,186,16,forest,0.765,hill or mountain,mountain pass,True
+sv,Indo-European,river or stream,819,2,village,0.308,river or stream,castle or fort,True
+sv,Indo-European,sand,307,6,beach or shore,0.917,harbour,island,True
+sv,Indo-European,spring or well,346,9,forest,0.362,village,church or monastery,True
+sv,Indo-European,stone or rock,367,11,church or monastery,0.202,castle or fort,village,True
+sv,Indo-European,valley or gorge,306,10,mill,0.38,bridge,forest,True
+no,Indo-European,bay,27,6,island,0.406,sand,plain,True
+no,Indo-European,beach or shore,129,2,bay,0.629,beach or shore,harbour,True
+no,Indo-European,cape,918,3,island,0.586,bay,cape,True
+no,Indo-European,castle or fort,51,6,mountain pass,0.454,church or monastery,lake,True
+no,Indo-European,church or monastery,28,5,castle or fort,0.899,plain,village,True
+no,Indo-European,field or pasture,364,2,village,0.356,field or pasture,plain,True
+no,Indo-European,forest,236,4,mountain pass,0.267,church or monastery,village,True
+no,Indo-European,hill or mountain,86,1,hill or mountain,0.383,forest,mountain pass,True
+no,Indo-European,lake,76,1,lake,1.0,mountain pass,beach or shore,True
+no,Indo-European,marsh,43,10,field or pasture,0.8,spring or well,castle or fort,True
+no,Indo-European,plain,39,12,spring or well,0.446,valley or gorge,stone or rock,True
+no,Indo-European,river or stream,82,1,river or stream,0.264,sand,village,True
+no,Indo-European,sand,240,6,harbour,0.603,beach or shore,bay,True
+no,Indo-European,stone or rock,176,3,village,0.202,sand,stone or rock,True
+no,Indo-European,valley or gorge,519,1,valley or gorge,0.715,river or stream,stone or rock,True
+no,Indo-European,village,61,4,field or pasture,0.533,church or monastery,castle or fort,True
+en,Indo-European,bay,50,5,beach or shore,0.985,harbour,island,True
+en,Indo-European,beach or shore,51,18,plain,0.336,field or pasture,bridge,True
+en,Indo-European,bridge,367,2,mill,0.784,bridge,river or stream,True
+en,Indo-European,castle or fort,95,2,river or stream,0.385,castle or fort,stone or rock,True
+en,Indo-European,church or monastery,200,4,village,0.29,castle or fort,sand,True
+en,Indo-European,field or pasture,554,1,field or pasture,0.384,village,hill or mountain,True
+en,Indo-European,ford,946,24,mill,0.645,bridge,plain,True
+en,Indo-European,forest,647,2,hill or mountain,0.623,forest,church or monastery,True
+en,Indo-European,harbour,104,2,beach or shore,0.851,harbour,bay,True
+en,Indo-European,hill or mountain,802,1,hill or mountain,0.975,church or monastery,forest,True
+en,Indo-European,lake,45,5,bridge,0.343,mill,sand,True
+en,Indo-European,marsh,103,15,river or stream,0.597,sand,village,True
+en,Indo-European,mill,208,1,mill,0.491,valley or gorge,bridge,True
+en,Indo-European,ridge,94,24,hill or mountain,0.813,forest,spring or well,True
+en,Indo-European,river or stream,218,2,valley or gorge,0.636,river or stream,bridge,True
+en,Indo-European,sand,67,5,harbour,0.62,beach or shore,island,True
+en,Indo-European,spring or well,451,6,village,0.204,hill or mountain,church or monastery,True
+en,Indo-European,stone or rock,419,10,field or pasture,0.542,village,marsh,True
+en,Indo-European,valley or gorge,229,1,valley or gorge,0.84,river or stream,stone or rock,True
+en,Indo-European,village,95,4,castle or fort,0.481,church or monastery,hill or mountain,True
+cy,Indo-European,bridge,66,2,mill,0.96,bridge,river or stream,True
+cy,Indo-European,church or monastery,36,11,spring or well,0.323,marsh,valley or gorge,True
+cy,Indo-European,ford,42,24,valley or gorge,0.893,spring or well,marsh,True
+cy,Indo-European,hill or mountain,93,1,hill or mountain,0.998,spring or well,forest,True
+cy,Indo-European,river or stream,38,2,valley or gorge,0.978,river or stream,spring or well,True
+cy,Indo-European,valley or gorge,65,1,valley or gorge,0.948,river or stream,stone or rock,True
+br,Indo-European,bridge,912,3,valley or gorge,0.479,mill,bridge,True
+br,Indo-European,forest,44,5,hill or mountain,0.343,castle or fort,church or monastery,True
+br,Indo-European,hill or mountain,241,1,hill or mountain,0.998,church or monastery,forest,True
+br,Indo-European,mill,79,1,mill,0.757,valley or gorge,bridge,True
+br,Indo-European,river or stream,41,3,mill,0.533,bridge,river or stream,True
+ga,Indo-European,beach or shore,48,1,beach or shore,1.0,island,harbour,False
+ga,Indo-European,cape,134,3,beach or shore,0.99,island,cape,False
+ga,Indo-European,castle or fort,612,2,village,0.233,castle or fort,sand,False
+ga,Indo-European,church or monastery,124,11,castle or fort,0.405,village,stone or rock,False
+ga,Indo-European,field or pasture,3309,7,village,0.281,castle or fort,sand,False
+ga,Indo-European,ford,188,24,village,0.357,marsh,bridge,False
+ga,Indo-European,forest,1342,10,village,0.273,castle or fort,sand,False
+ga,Indo-European,harbour,72,3,beach or shore,0.98,island,harbour,False
+ga,Indo-European,hill or mountain,2029,1,hill or mountain,0.941,forest,church or monastery,False
+ga,Indo-European,island,84,2,beach or shore,1.0,island,cape,False
+ga,Indo-European,lake,425,1,lake,0.45,village,sand,False
+ga,Indo-European,marsh,156,3,island,0.535,bridge,marsh,False
+ga,Indo-European,mill,61,1,mill,0.928,bridge,plain,False
+ga,Indo-European,plain,83,14,field or pasture,0.24,village,sand,False
+ga,Indo-European,ridge,840,24,village,0.252,castle or fort,church or monastery,False
+ga,Indo-European,river or stream,88,1,river or stream,0.703,sand,marsh,False
+ga,Indo-European,spring or well,122,1,spring or well,0.365,valley or gorge,village,False
+ga,Indo-European,stone or rock,696,8,castle or fort,0.259,church or monastery,village,False
+ga,Indo-European,valley or gorge,579,7,forest,0.344,hill or mountain,spring or well,False
+ga,Indo-European,village,89,1,village,0.272,church or monastery,mill,False
+fr,Indo-European,bay,33,19,castle or fort,0.261,mill,church or monastery,True
+fr,Indo-European,beach or shore,1383,22,castle or fort,0.235,sand,village,True
+fr,Indo-European,bridge,1297,2,mill,0.782,bridge,river or stream,True
+fr,Indo-European,cape,56,2,island,0.62,cape,castle or fort,True
+fr,Indo-European,castle or fort,1071,1,castle or fort,0.477,church or monastery,village,True
+fr,Indo-European,church or monastery,572,2,castle or fort,0.471,church or monastery,village,True
+fr,Indo-European,field or pasture,2615,3,village,0.355,castle or fort,field or pasture,True
+fr,Indo-European,ford,212,24,valley or gorge,0.463,mill,bridge,True
+fr,Indo-European,forest,3588,1,forest,0.405,hill or mountain,church or monastery,True
+fr,Indo-European,harbour,599,2,beach or shore,0.988,harbour,island,True
+fr,Indo-European,hill or mountain,3886,1,hill or mountain,0.727,church or monastery,castle or fort,True
+fr,Indo-European,island,44,3,beach or shore,1.0,harbour,island,True
+fr,Indo-European,lake,128,1,lake,0.798,sand,island,True
+fr,Indo-European,marsh,230,4,river or stream,0.452,bridge,sand,True
+fr,Indo-European,mill,2485,1,mill,0.755,bridge,valley or gorge,True
+fr,Indo-European,mountain pass,26,4,hill or mountain,0.986,forest,spring or well,True
+fr,Indo-European,plain,280,8,field or pasture,0.847,village,castle or fort,True
+fr,Indo-European,ridge,135,24,hill or mountain,0.299,forest,church or monastery,True
+fr,Indo-European,river or stream,470,3,valley or gorge,0.425,mill,river or stream,True
+fr,Indo-European,sand,342,1,sand,0.207,castle or fort,church or monastery,True
+fr,Indo-European,spring or well,237,7,hill or mountain,0.341,field or pasture,village,True
+fr,Indo-European,stone or rock,2531,4,castle or fort,0.4,village,church or monastery,True
+fr,Indo-European,valley or gorge,1076,1,valley or gorge,0.683,river or stream,bridge,True
+fr,Indo-European,village,1935,1,village,0.291,field or pasture,sand,True
+es,Indo-European,beach or shore,70,2,harbour,0.589,beach or shore,island,True
+es,Indo-European,bridge,85,1,bridge,0.833,mill,beach or shore,True
+es,Indo-European,castle or fort,204,1,castle or fort,0.267,church or monastery,village,True
+es,Indo-European,church or monastery,28,2,hill or mountain,0.722,church or monastery,spring or well,True
+es,Indo-European,field or pasture,528,2,plain,0.505,field or pasture,village,True
+es,Indo-European,hill or mountain,237,1,hill or mountain,0.466,field or pasture,village,True
+es,Indo-European,mill,83,1,mill,0.564,river or stream,bridge,True
+es,Indo-European,mountain pass,31,5,spring or well,0.308,lake,stone or rock,True
+es,Indo-European,ridge,154,24,stone or rock,0.752,hill or mountain,forest,True
+es,Indo-European,river or stream,183,2,mill,0.439,river or stream,bridge,True
+es,Indo-European,sand,38,7,bridge,0.784,plain,mill,True
+es,Indo-European,spring or well,282,2,field or pasture,0.43,spring or well,hill or mountain,True
+es,Indo-European,stone or rock,158,1,stone or rock,0.577,river or stream,castle or fort,True
+es,Indo-European,valley or gorge,261,1,valley or gorge,0.561,spring or well,stone or rock,True
+es,Indo-European,village,381,2,field or pasture,0.77,village,castle or fort,True
+gl,Indo-European,beach or shore,371,22,castle or fort,0.318,village,sand,True
+gl,Indo-European,bridge,345,1,bridge,0.629,mill,beach or shore,True
+gl,Indo-European,cape,63,6,castle or fort,0.331,church or monastery,sand,True
+gl,Indo-European,castle or fort,113,1,castle or fort,0.443,hill or mountain,church or monastery,True
+gl,Indo-European,church or monastery,531,12,village,0.259,stone or rock,spring or well,True
+gl,Indo-European,field or pasture,773,1,field or pasture,0.297,hill or mountain,village,True
+gl,Indo-European,ford,29,24,bridge,0.877,mill,beach or shore,True
+gl,Indo-European,forest,810,12,village,0.23,river or stream,marsh,True
+gl,Indo-European,hill or mountain,776,3,castle or fort,0.243,village,hill or mountain,True
+gl,Indo-European,island,61,7,mill,0.389,bridge,sand,True
+gl,Indo-European,lake,110,3,field or pasture,0.624,village,lake,True
+gl,Indo-European,marsh,184,5,field or pasture,0.309,village,spring or well,True
+gl,Indo-European,mill,130,1,mill,0.618,bridge,valley or gorge,True
+gl,Indo-European,mountain pass,116,7,hill or mountain,0.331,forest,church or monastery,True
+gl,Indo-European,ridge,65,24,hill or mountain,0.678,forest,church or monastery,True
+gl,Indo-European,river or stream,473,3,valley or gorge,0.944,sand,river or stream,True
+gl,Indo-European,sand,38,6,beach or shore,0.892,harbour,bay,True
+gl,Indo-European,spring or well,536,5,hill or mountain,0.371,field or pasture,village,True
+gl,Indo-European,stone or rock,1138,7,castle or fort,0.231,hill or mountain,church or monastery,True
+gl,Indo-European,valley or gorge,398,1,valley or gorge,0.221,village,sand,True
+gl,Indo-European,village,2132,1,village,0.185,hill or mountain,forest,True
+ca,Indo-European,bay,47,4,beach or shore,0.689,harbour,island,True
+ca,Indo-European,beach or shore,33,2,harbour,0.559,beach or shore,island,True
+ca,Indo-European,castle or fort,83,1,castle or fort,0.341,church or monastery,mountain pass,True
+ca,Indo-European,field or pasture,53,1,field or pasture,0.467,village,plain,True
+ca,Indo-European,harbour,32,2,beach or shore,0.746,harbour,island,True
+ca,Indo-European,hill or mountain,53,1,hill or mountain,0.389,field or pasture,castle or fort,True
+ca,Indo-European,plain,25,7,castle or fort,0.255,hill or mountain,village,True
+ca,Indo-European,ridge,41,24,hill or mountain,0.947,forest,spring or well,True
+ca,Indo-European,river or stream,26,5,valley or gorge,0.368,mill,bridge,True
+ca,Indo-European,spring or well,52,7,forest,0.215,church or monastery,hill or mountain,True
+ca,Indo-European,stone or rock,52,3,river or stream,0.232,sand,stone or rock,True
+ca,Indo-European,valley or gorge,121,1,valley or gorge,0.864,river or stream,stone or rock,True
+ca,Indo-European,village,36,3,plain,0.414,castle or fort,village,True
+pt,Indo-European,beach or shore,127,6,cape,0.331,harbour,castle or fort,True
+pt,Indo-European,bridge,121,1,bridge,0.88,plain,mill,True
+pt,Indo-European,castle or fort,89,1,castle or fort,0.835,cape,stone or rock,True
+pt,Indo-European,church or monastery,114,9,village,0.352,marsh,mountain pass,True
+pt,Indo-European,field or pasture,144,1,field or pasture,0.608,plain,village,True
+pt,Indo-European,forest,88,3,river or stream,0.236,mill,forest,True
+pt,Indo-European,harbour,132,3,beach or shore,0.918,bridge,harbour,True
+pt,Indo-European,hill or mountain,386,1,hill or mountain,0.231,church or monastery,castle or fort,True
+pt,Indo-European,lake,92,6,field or pasture,0.463,castle or fort,village,True
+pt,Indo-European,marsh,29,10,bridge,0.752,sand,castle or fort,True
+pt,Indo-European,mill,61,1,mill,0.398,bridge,plain,True
+pt,Indo-European,mountain pass,202,7,hill or mountain,0.413,church or monastery,forest,True
+pt,Indo-European,ridge,192,24,hill or mountain,0.903,forest,spring or well,True
+pt,Indo-European,river or stream,136,2,bridge,0.252,river or stream,sand,True
+pt,Indo-European,sand,45,2,island,0.343,sand,lake,True
+pt,Indo-European,spring or well,298,6,forest,0.169,village,mountain pass,True
+pt,Indo-European,stone or rock,327,6,castle or fort,0.375,village,church or monastery,True
+pt,Indo-European,valley or gorge,718,15,sand,0.176,village,forest,True
+pt,Indo-European,village,833,1,village,0.35,castle or fort,field or pasture,True
+it,Indo-European,bay,35,4,beach or shore,0.493,harbour,island,True
+it,Indo-European,beach or shore,619,22,hill or mountain,0.574,castle or fort,church or monastery,True
+it,Indo-European,bridge,620,1,bridge,0.845,plain,mill,True
+it,Indo-European,cape,139,6,harbour,0.253,bay,lake,True
+it,Indo-European,castle or fort,908,1,castle or fort,0.414,church or monastery,hill or mountain,True
+it,Indo-European,church or monastery,234,9,field or pasture,0.59,marsh,village,True
+it,Indo-European,field or pasture,989,2,village,0.258,field or pasture,sand,True
+it,Indo-European,forest,435,7,marsh,0.293,village,field or pasture,True
+it,Indo-European,harbour,197,2,beach or shore,0.851,harbour,island,True
+it,Indo-European,hill or mountain,2261,1,hill or mountain,0.941,church or monastery,forest,True
+it,Indo-European,island,109,13,beach or shore,0.56,bridge,valley or gorge,True
+it,Indo-European,lake,94,1,lake,0.573,castle or fort,sand,True
+it,Indo-European,mill,114,3,valley or gorge,0.655,bridge,mill,True
+it,Indo-European,ridge,53,24,forest,0.453,hill or mountain,village,True
+it,Indo-European,river or stream,134,2,valley or gorge,0.455,river or stream,bridge,True
+it,Indo-European,sand,67,8,church or monastery,0.248,village,castle or fort,True
+it,Indo-European,spring or well,555,2,village,0.215,spring or well,sand,True
+it,Indo-European,stone or rock,503,8,village,0.213,castle or fort,field or pasture,True
+it,Indo-European,valley or gorge,646,1,valley or gorge,0.787,marsh,river or stream,True
+it,Indo-European,village,2052,1,village,0.284,field or pasture,sand,True
+ro,Indo-European,beach or shore,38,22,hill or mountain,0.444,church or monastery,forest,True
+ro,Indo-European,castle or fort,32,5,marsh,0.198,forest,mill,True
+ro,Indo-European,church or monastery,37,7,valley or gorge,0.301,village,river or stream,True
+ro,Indo-European,field or pasture,62,1,field or pasture,0.895,plain,village,True
+ro,Indo-European,forest,183,1,forest,0.496,marsh,village,True
+ro,Indo-European,hill or mountain,169,1,hill or mountain,0.983,forest,church or monastery,True
+ro,Indo-European,river or stream,41,6,mill,0.522,field or pasture,marsh,True
+ro,Indo-European,spring or well,97,1,spring or well,0.417,hill or mountain,forest,True
+ro,Indo-European,stone or rock,96,1,stone or rock,0.57,river or stream,valley or gorge,True
+ro,Indo-European,valley or gorge,535,1,valley or gorge,0.684,river or stream,spring or well,True
+pl,Indo-European,beach or shore,100,11,castle or fort,0.203,cape,village,True
+pl,Indo-European,bridge,114,5,river or stream,0.581,valley or gorge,sand,True
+pl,Indo-European,castle or fort,46,1,castle or fort,0.478,church or monastery,hill or mountain,True
+pl,Indo-European,church or monastery,110,3,castle or fort,0.618,hill or mountain,church or monastery,True
+pl,Indo-European,field or pasture,347,2,forest,0.251,field or pasture,marsh,True
+pl,Indo-European,ford,148,24,river or stream,0.505,lake,sand,True
+pl,Indo-European,forest,495,1,forest,0.673,church or monastery,marsh,True
+pl,Indo-European,hill or mountain,1721,1,hill or mountain,0.729,church or monastery,castle or fort,True
+pl,Indo-European,lake,188,1,lake,0.59,beach or shore,sand,True
+pl,Indo-European,marsh,259,1,marsh,0.326,sand,river or stream,True
+pl,Indo-European,mill,505,3,beach or shore,0.613,river or stream,mill,True
+pl,Indo-European,river or stream,398,2,valley or gorge,0.599,river or stream,mill,True
+pl,Indo-European,sand,33,5,castle or fort,0.68,stone or rock,river or stream,True
+pl,Indo-European,spring or well,133,14,river or stream,0.394,valley or gorge,stone or rock,True
+pl,Indo-European,stone or rock,505,8,church or monastery,0.318,castle or fort,village,True
+pl,Indo-European,valley or gorge,84,10,forest,0.664,mountain pass,church or monastery,True
+pl,Indo-European,village,1603,2,castle or fort,0.407,village,stone or rock,True
+cs,Indo-European,bridge,27,5,valley or gorge,0.258,mill,river or stream,True
+cs,Indo-European,castle or fort,116,1,castle or fort,0.678,church or monastery,harbour,True
+cs,Indo-European,church or monastery,42,4,mill,0.391,castle or fort,river or stream,True
+cs,Indo-European,field or pasture,57,4,sand,0.177,church or monastery,village,True
+cs,Indo-European,ford,30,24,mill,0.811,bridge,river or stream,True
+cs,Indo-European,hill or mountain,96,1,hill or mountain,0.892,castle or fort,church or monastery,True
+cs,Indo-European,island,33,10,bridge,0.862,field or pasture,marsh,True
+cs,Indo-European,mill,128,1,mill,0.968,valley or gorge,bridge,True
+cs,Indo-European,plain,35,11,church or monastery,0.267,castle or fort,village,True
+cs,Indo-European,spring or well,27,5,hill or mountain,0.647,forest,mountain pass,True
+cs,Indo-European,stone or rock,134,8,church or monastery,0.337,mountain pass,village,True
+cs,Indo-European,valley or gorge,41,1,valley or gorge,0.841,mill,bridge,True
+cs,Indo-European,village,227,1,village,0.245,hill or mountain,field or pasture,True
+sk,Indo-European,field or pasture,27,2,marsh,0.512,field or pasture,sand,True
+sk,Indo-European,stone or rock,37,2,castle or fort,0.462,stone or rock,hill or mountain,True
+sk,Indo-European,valley or gorge,34,1,valley or gorge,0.666,forest,marsh,True
+sk,Indo-European,village,49,6,castle or fort,0.35,field or pasture,plain,True
+sl,Indo-European,beach or shore,48,22,village,0.285,church or monastery,bridge,True
+sl,Indo-European,castle or fort,72,1,castle or fort,0.373,church or monastery,hill or mountain,True
+sl,Indo-European,field or pasture,68,1,field or pasture,0.56,village,castle or fort,True
+sl,Indo-European,hill or mountain,126,1,hill or mountain,0.734,forest,church or monastery,True
+sl,Indo-European,river or stream,48,2,valley or gorge,0.948,river or stream,bridge,True
+sl,Indo-European,stone or rock,26,8,hill or mountain,0.97,forest,castle or fort,True
+sl,Indo-European,valley or gorge,30,6,marsh,0.337,bridge,sand,True
+sl,Indo-European,village,316,2,plain,0.309,village,field or pasture,True
+sh,Indo-European,beach or shore,25,5,harbour,0.457,castle or fort,church or monastery,True
+sh,Indo-European,bridge,47,1,bridge,0.921,beach or shore,mill,True
+sh,Indo-European,church or monastery,79,3,village,0.341,spring or well,church or monastery,True
+sh,Indo-European,field or pasture,458,1,field or pasture,0.535,plain,village,True
+sh,Indo-European,ford,44,24,beach or shore,0.767,harbour,bridge,True
+sh,Indo-European,forest,161,11,plain,0.274,village,field or pasture,True
+sh,Indo-European,harbour,137,12,bridge,0.572,mill,bay,True
+sh,Indo-European,hill or mountain,578,1,hill or mountain,0.965,forest,church or monastery,True
+sh,Indo-European,lake,36,2,mountain pass,0.286,lake,river or stream,True
+sh,Indo-European,marsh,60,16,mountain pass,0.384,hill or mountain,lake,True
+sh,Indo-European,mill,30,5,valley or gorge,0.428,beach or shore,bridge,True
+sh,Indo-European,river or stream,174,2,valley or gorge,0.901,river or stream,bridge,True
+sh,Indo-European,spring or well,74,2,valley or gorge,0.676,spring or well,stone or rock,True
+sh,Indo-European,stone or rock,140,4,village,0.167,castle or fort,forest,True
+sh,Indo-European,valley or gorge,155,1,valley or gorge,0.618,river or stream,stone or rock,True
+sh,Indo-European,village,537,1,village,0.386,castle or fort,field or pasture,True
+bg,Indo-European,church or monastery,25,10,stone or rock,0.476,castle or fort,village,True
+bg,Indo-European,field or pasture,93,5,village,0.315,marsh,plain,True
+bg,Indo-European,river or stream,32,5,valley or gorge,0.391,bridge,mill,True
+bg,Indo-European,spring or well,53,2,village,0.286,spring or well,lake,True
+bg,Indo-European,valley or gorge,102,1,valley or gorge,0.67,river or stream,marsh,True
+bg,Indo-European,village,44,3,valley or gorge,0.907,spring or well,village,True
+mk,Indo-European,village,37,2,forest,0.283,village,mountain pass,True
+ru,Indo-European,bay,29,6,island,0.286,village,church or monastery,True
+ru,Indo-European,beach or shore,112,1,beach or shore,0.852,island,cape,True
+ru,Indo-European,bridge,145,1,bridge,0.611,mill,plain,True
+ru,Indo-European,cape,65,2,island,0.394,cape,beach or shore,True
+ru,Indo-European,church or monastery,100,8,village,0.196,lake,castle or fort,True
+ru,Indo-European,field or pasture,795,4,village,0.22,forest,marsh,True
+ru,Indo-European,ford,99,24,river or stream,0.55,bridge,mill,True
+ru,Indo-European,forest,139,2,mill,0.421,forest,church or monastery,True
+ru,Indo-European,harbour,30,4,bay,0.331,river or stream,beach or shore,True
+ru,Indo-European,hill or mountain,1200,1,hill or mountain,0.9,castle or fort,church or monastery,True
+ru,Indo-European,island,207,2,cape,0.91,island,lake,True
+ru,Indo-European,lake,463,1,lake,0.882,cape,island,True
+ru,Indo-European,marsh,363,3,village,0.305,river or stream,marsh,True
+ru,Indo-European,mill,39,1,mill,0.487,bridge,valley or gorge,True
+ru,Indo-European,ridge,32,24,field or pasture,0.233,lake,church or monastery,True
+ru,Indo-European,river or stream,195,2,mill,0.74,river or stream,valley or gorge,True
+ru,Indo-European,spring or well,587,1,spring or well,0.152,forest,hill or mountain,True
+ru,Indo-European,stone or rock,600,1,stone or rock,0.304,castle or fort,river or stream,True
+ru,Indo-European,valley or gorge,125,6,field or pasture,0.527,marsh,village,True
+ru,Indo-European,village,1356,2,castle or fort,0.375,village,field or pasture,True
+uk,Indo-European,beach or shore,33,3,island,0.619,cape,beach or shore,True
+uk,Indo-European,church or monastery,27,6,mountain pass,0.449,forest,hill or mountain,True
+uk,Indo-European,field or pasture,201,2,marsh,0.514,field or pasture,village,True
+uk,Indo-European,forest,102,3,field or pasture,0.704,marsh,forest,True
+uk,Indo-European,hill or mountain,51,4,mountain pass,0.291,lake,cape,True
+uk,Indo-European,island,39,6,cape,0.351,beach or shore,river or stream,True
+uk,Indo-European,lake,78,1,lake,0.338,field or pasture,sand,True
+uk,Indo-European,mill,35,17,beach or shore,0.989,river or stream,harbour,True
+uk,Indo-European,river or stream,33,3,valley or gorge,0.895,mill,river or stream,True
+uk,Indo-European,spring or well,39,13,castle or fort,0.214,church or monastery,village,True
+uk,Indo-European,stone or rock,25,3,plain,0.308,sand,stone or rock,True
+uk,Indo-European,valley or gorge,143,2,marsh,0.269,valley or gorge,field or pasture,True
+uk,Indo-European,village,510,9,castle or fort,0.775,harbour,church or monastery,True
+be,Indo-European,field or pasture,95,10,forest,0.349,lake,mountain pass,True
+be,Indo-European,forest,36,3,marsh,0.793,field or pasture,forest,True
+be,Indo-European,hill or mountain,257,4,church or monastery,0.28,castle or fort,mountain pass,True
+be,Indo-European,island,52,7,forest,0.398,marsh,mountain pass,True
+be,Indo-European,river or stream,42,2,valley or gorge,0.788,river or stream,stone or rock,True
+be,Indo-European,spring or well,34,12,river or stream,0.39,valley or gorge,stone or rock,True
+be,Indo-European,stone or rock,104,3,river or stream,0.28,valley or gorge,stone or rock,True
+be,Indo-European,village,103,2,field or pasture,0.604,village,spring or well,True
+lt,Indo-European,field or pasture,76,1,field or pasture,0.407,village,forest,True
+lt,Indo-European,forest,72,1,forest,0.324,hill or mountain,church or monastery,True
+lt,Indo-European,hill or mountain,156,2,castle or fort,0.332,hill or mountain,church or monastery,True
+lt,Indo-European,river or stream,33,1,river or stream,0.258,church or monastery,village,True
+lv,Indo-European,castle or fort,31,4,lake,0.483,harbour,cape,True
+lv,Indo-European,field or pasture,25,1,field or pasture,0.57,village,spring or well,True
+lv,Indo-European,hill or mountain,125,1,hill or mountain,0.726,castle or fort,village,True
+lv,Indo-European,island,50,4,bridge,0.369,marsh,bay,True
+lv,Indo-European,lake,37,4,beach or shore,0.875,cape,island,True
+lv,Indo-European,river or stream,73,4,mill,0.773,plain,bridge,True
+lv,Indo-European,village,174,11,sand,0.399,island,beach or shore,True
+el,Indo-European,beach or shore,97,1,beach or shore,1.0,harbour,island,True
+el,Indo-European,castle or fort,101,3,church or monastery,0.242,sand,castle or fort,True
+el,Indo-European,church or monastery,64,3,forest,0.426,stone or rock,church or monastery,True
+el,Indo-European,field or pasture,64,11,stone or rock,0.304,village,river or stream,True
+el,Indo-European,forest,53,6,spring or well,0.384,stone or rock,mountain pass,True
+el,Indo-European,hill or mountain,86,1,hill or mountain,0.685,forest,spring or well,True
+el,Indo-European,island,25,3,beach or shore,0.918,harbour,island,True
+el,Indo-European,lake,42,6,beach or shore,0.877,bay,cape,True
+el,Indo-European,marsh,41,14,sand,0.4,field or pasture,cape,True
+el,Indo-European,mill,25,1,mill,0.988,bridge,river or stream,True
+el,Indo-European,river or stream,90,3,bridge,0.484,valley or gorge,river or stream,True
+el,Indo-European,spring or well,184,1,spring or well,0.385,stone or rock,hill or mountain,True
+el,Indo-European,stone or rock,136,1,stone or rock,0.34,castle or fort,village,True
+el,Indo-European,valley or gorge,41,1,valley or gorge,0.917,spring or well,mountain pass,True
+el,Indo-European,village,48,9,hill or mountain,0.867,spring or well,forest,True
+sq,Indo-European,beach or shore,39,22,field or pasture,0.378,village,plain,True
+sq,Indo-European,field or pasture,62,2,bridge,0.89,field or pasture,plain,True
+sq,Indo-European,hill or mountain,33,1,hill or mountain,0.618,church or monastery,castle or fort,True
+sq,Indo-European,village,48,3,castle or fort,0.395,plain,village,True
+hy,Indo-European,valley or gorge,60,5,river or stream,0.546,stone or rock,village,True
+hy,Indo-European,village,84,2,field or pasture,0.587,village,hill or mountain,True
+fa,Indo-European,field or pasture,65,1,field or pasture,0.838,village,marsh,True
+fa,Indo-European,ford,41,24,sand,0.253,river or stream,stone or rock,True
+fa,Indo-European,forest,103,9,lake,0.344,sand,mountain pass,True
+fa,Indo-European,harbour,65,1,harbour,0.994,island,bay,True
+fa,Indo-European,marsh,49,1,marsh,0.424,field or pasture,plain,True
+fa,Indo-European,mill,70,1,mill,0.498,plain,marsh,True
+fa,Indo-European,river or stream,489,3,sand,0.264,bridge,river or stream,True
+fa,Indo-European,spring or well,1030,7,sand,0.26,field or pasture,lake,True
+fa,Indo-European,stone or rock,146,1,stone or rock,0.711,river or stream,spring or well,True
+fa,Indo-European,valley or gorge,585,1,valley or gorge,0.713,stone or rock,river or stream,True
+fa,Indo-European,village,33,13,mountain pass,0.949,lake,stone or rock,True
+fi,Uralic,bay,249,19,cape,0.291,beach or shore,river or stream,False
+fi,Uralic,beach or shore,176,4,cape,0.725,lake,island,False
+fi,Uralic,bridge,27,2,mill,0.318,bridge,marsh,False
+fi,Uralic,cape,338,1,cape,0.972,lake,island,False
+fi,Uralic,castle or fort,31,4,harbour,0.325,sand,bay,False
+fi,Uralic,field or pasture,77,2,plain,0.798,field or pasture,marsh,False
+fi,Uralic,forest,256,1,forest,0.468,plain,mountain pass,False
+fi,Uralic,hill or mountain,623,1,hill or mountain,0.662,ridge,forest,False
+fi,Uralic,island,170,1,island,0.635,cape,beach or shore,False
+fi,Uralic,lake,450,1,lake,0.996,cape,island,False
+fi,Uralic,marsh,110,1,marsh,0.813,plain,forest,False
+fi,Uralic,mill,76,18,forest,0.286,river or stream,church or monastery,False
+fi,Uralic,river or stream,306,1,river or stream,0.533,bridge,field or pasture,False
+fi,Uralic,spring or well,38,4,hill or mountain,0.26,castle or fort,forest,False
+fi,Uralic,stone or rock,175,15,castle or fort,0.233,cape,hill or mountain,False
+fi,Uralic,village,770,2,field or pasture,0.191,village,church or monastery,False
+et,Uralic,field or pasture,34,1,field or pasture,0.764,plain,marsh,True
+et,Uralic,forest,31,1,forest,0.556,valley or gorge,mountain pass,True
+et,Uralic,marsh,25,5,forest,0.243,plain,village,True
+et,Uralic,village,4454,2,forest,0.152,village,church or monastery,True
+hu,Uralic,castle or fort,51,1,castle or fort,0.824,sand,church or monastery,True
+hu,Uralic,field or pasture,283,1,field or pasture,0.433,forest,marsh,True
+hu,Uralic,forest,48,2,mountain pass,0.402,forest,valley or gorge,True
+hu,Uralic,hill or mountain,119,1,hill or mountain,0.766,mountain pass,ridge,True
+hu,Uralic,island,29,3,marsh,0.578,field or pasture,island,True
+hu,Uralic,spring or well,29,3,valley or gorge,0.582,mountain pass,spring or well,True
+hu,Uralic,valley or gorge,25,1,valley or gorge,0.482,stone or rock,river or stream,True
+hu,Uralic,village,100,3,church or monastery,0.277,stone or rock,village,True
+tr,Turkic,beach or shore,101,2,island,0.511,beach or shore,harbour,True
+tr,Turkic,bridge,147,1,bridge,0.939,ford,island,True
+tr,Turkic,cape,86,6,sand,0.376,beach or shore,village,True
+tr,Turkic,castle or fort,670,4,village,0.175,church or monastery,stone or rock,True
+tr,Turkic,field or pasture,716,6,church or monastery,0.153,village,forest,True
+tr,Turkic,forest,155,4,field or pasture,0.271,village,plain,True
+tr,Turkic,hill or mountain,1093,1,hill or mountain,0.304,castle or fort,church or monastery,True
+tr,Turkic,island,38,1,island,0.471,field or pasture,marsh,True
+tr,Turkic,lake,100,1,lake,0.756,field or pasture,village,True
+tr,Turkic,mill,140,1,mill,0.473,river or stream,bridge,True
+tr,Turkic,mountain pass,34,22,castle or fort,0.343,village,stone or rock,True
+tr,Turkic,plain,191,3,field or pasture,0.94,village,plain,True
+tr,Turkic,river or stream,1341,1,river or stream,0.605,valley or gorge,mill,True
+tr,Turkic,spring or well,1639,1,spring or well,0.221,village,plain,True
+tr,Turkic,stone or rock,524,3,spring or well,0.278,village,stone or rock,True
+tr,Turkic,valley or gorge,230,1,valley or gorge,0.743,river or stream,spring or well,True
+tr,Turkic,village,571,9,marsh,0.418,forest,hill or mountain,True
+az,Turkic,castle or fort,38,7,church or monastery,0.31,stone or rock,spring or well,True
+az,Turkic,hill or mountain,38,11,village,0.248,plain,spring or well,True
+az,Turkic,spring or well,55,1,spring or well,0.799,village,ridge,True
+az,Turkic,stone or rock,38,1,stone or rock,0.524,valley or gorge,spring or well,True
+az,Turkic,valley or gorge,66,5,marsh,0.387,field or pasture,ford,True
+az,Turkic,village,356,2,field or pasture,0.248,village,church or monastery,True
+kk,Turkic,field or pasture,28,1,field or pasture,0.41,cape,marsh,True
+kk,Turkic,forest,71,6,ridge,0.266,village,church or monastery,True
+kk,Turkic,hill or mountain,207,13,spring or well,0.349,stone or rock,village,True
+kk,Turkic,island,60,4,castle or fort,0.574,sand,church or monastery,True
+kk,Turkic,lake,212,1,lake,0.228,island,castle or fort,True
+kk,Turkic,mountain pass,40,24,marsh,0.871,island,field or pasture,True
+kk,Turkic,sand,28,5,marsh,0.877,ford,bridge,True
+kk,Turkic,spring or well,74,11,marsh,0.971,field or pasture,ford,True
+kk,Turkic,stone or rock,78,4,valley or gorge,0.351,river or stream,marsh,True
+kk,Turkic,valley or gorge,153,1,valley or gorge,0.561,stone or rock,spring or well,True
+kk,Turkic,village,1006,2,castle or fort,0.424,village,sand,True
+uz,Turkic,castle or fort,102,11,sand,0.341,village,spring or well,True
+uz,Turkic,lake,79,21,stone or rock,0.342,castle or fort,sand,True
+uz,Turkic,river or stream,147,4,stone or rock,0.552,valley or gorge,spring or well,True
+uz,Turkic,spring or well,179,3,valley or gorge,0.635,stone or rock,spring or well,True
+uz,Turkic,stone or rock,73,2,valley or gorge,0.492,stone or rock,river or stream,True
+uz,Turkic,village,194,1,village,0.194,spring or well,field or pasture,True
+ky,Turkic,castle or fort,32,2,sand,0.369,castle or fort,village,True
+ky,Turkic,field or pasture,26,2,sand,0.795,field or pasture,beach or shore,True
+ky,Turkic,hill or mountain,53,19,plain,0.548,river or stream,village,True
+ky,Turkic,river or stream,80,4,stone or rock,0.342,valley or gorge,ridge,True
+ky,Turkic,spring or well,99,4,valley or gorge,0.855,mountain pass,stone or rock,True
+ky,Turkic,stone or rock,65,2,valley or gorge,0.493,stone or rock,river or stream,True
+ka,Kartvelian,field or pasture,42,5,lake,0.389,village,castle or fort,True
+ka,Kartvelian,hill or mountain,27,9,spring or well,0.767,mountain pass,valley or gorge,True
+ka,Kartvelian,spring or well,35,2,mountain pass,0.368,spring or well,hill or mountain,True
+ka,Kartvelian,valley or gorge,55,2,river or stream,0.616,valley or gorge,mill,True
+ka,Kartvelian,village,82,2,field or pasture,0.395,village,marsh,True
+eu,Basque,hill or mountain,45,1,hill or mountain,0.544,ridge,mountain pass,True
+eu,Basque,valley or gorge,41,8,bridge,0.393,ford,river or stream,True
+ar,Afro-Asiatic,bay,50,6,island,0.511,marsh,sand,True
+ar,Afro-Asiatic,beach or shore,100,8,bridge,0.381,ford,sand,True
+ar,Afro-Asiatic,bridge,48,7,marsh,0.803,sand,forest,True
+ar,Afro-Asiatic,cape,307,14,ridge,0.257,castle or fort,hill or mountain,True
+ar,Afro-Asiatic,castle or fort,829,2,hill or mountain,0.233,castle or fort,ridge,True
+ar,Afro-Asiatic,church or monastery,516,8,castle or fort,0.249,sand,village,True
+ar,Afro-Asiatic,field or pasture,142,2,village,0.225,field or pasture,castle or fort,True
+ar,Afro-Asiatic,harbour,41,2,bay,0.933,harbour,beach or shore,True
+ar,Afro-Asiatic,hill or mountain,902,2,ridge,0.255,hill or mountain,castle or fort,True
+ar,Afro-Asiatic,island,83,4,harbour,0.627,bay,cape,True
+ar,Afro-Asiatic,river or stream,75,2,ford,0.338,river or stream,marsh,True
+ar,Afro-Asiatic,spring or well,912,4,village,0.155,stone or rock,field or pasture,True
+ar,Afro-Asiatic,stone or rock,267,1,stone or rock,0.18,village,spring or well,True
+ar,Afro-Asiatic,valley or gorge,922,5,river or stream,0.297,ford,marsh,True
+ar,Afro-Asiatic,village,2097,1,village,0.156,stone or rock,sand,True
+he,Afro-Asiatic,spring or well,37,19,church or monastery,0.198,plain,village,True
+he,Afro-Asiatic,village,72,5,plain,0.315,field or pasture,marsh,True
+ja,Japonic,bay,35,15,village,0.322,field or pasture,beach or shore,True
+ja,Japonic,beach or shore,2083,2,bay,0.376,beach or shore,sand,True
+ja,Japonic,bridge,1017,21,field or pasture,0.208,village,church or monastery,True
+ja,Japonic,cape,2167,8,village,0.136,stone or rock,church or monastery,True
+ja,Japonic,castle or fort,1404,8,church or monastery,0.164,stone or rock,forest,True
+ja,Japonic,field or pasture,13647,9,forest,0.176,stone or rock,church or monastery,True
+ja,Japonic,forest,1611,2,church or monastery,0.173,forest,stone or rock,True
+ja,Japonic,harbour,247,2,beach or shore,0.611,harbour,bay,True
+ja,Japonic,hill or mountain,8600,3,forest,0.256,ridge,hill or mountain,True
+ja,Japonic,island,3441,2,beach or shore,0.221,island,cape,True
+ja,Japonic,lake,112,2,cape,0.743,lake,island,True
+ja,Japonic,marsh,662,1,marsh,0.169,field or pasture,forest,True
+ja,Japonic,mountain pass,91,3,forest,0.81,ridge,mountain pass,True
+ja,Japonic,plain,167,15,valley or gorge,0.246,river or stream,stone or rock,True
+ja,Japonic,river or stream,7065,4,forest,0.172,stone or rock,church or monastery,True
+ja,Japonic,sand,369,1,sand,0.14,mountain pass,island,True
+ja,Japonic,spring or well,985,3,stone or rock,0.225,church or monastery,spring or well,True
+ja,Japonic,stone or rock,3226,1,stone or rock,0.256,forest,spring or well,True
+ja,Japonic,valley or gorge,4143,2,forest,0.613,valley or gorge,spring or well,True
+ja,Japonic,village,1444,1,village,0.163,church or monastery,spring or well,True
+ko,Koreanic,bay,128,20,village,0.155,church or monastery,ridge,True
+ko,Koreanic,cape,48,2,sand,0.196,cape,bay,True
+ko,Koreanic,castle or fort,850,5,village,0.203,church or monastery,plain,True
+ko,Koreanic,harbour,114,19,marsh,0.12,village,spring or well,True
+ko,Koreanic,hill or mountain,1880,9,church or monastery,0.154,village,stone or rock,True
+ko,Koreanic,island,573,8,sand,0.301,bay,cape,True
+ko,Koreanic,river or stream,827,12,forest,0.131,village,spring or well,True
+ko,Koreanic,village,259,5,valley or gorge,0.372,river or stream,spring or well,True
+zh,Sino-Tibetan,bay,13653,21,village,0.157,stone or rock,spring or well,True
+zh,Sino-Tibetan,beach or shore,2497,6,field or pasture,0.172,village,sand,True
+zh,Sino-Tibetan,bridge,7307,13,village,0.213,church or monastery,field or pasture,True
+zh,Sino-Tibetan,cape,1669,18,stone or rock,0.189,village,church or monastery,True
+zh,Sino-Tibetan,castle or fort,47,10,cape,0.325,plain,field or pasture,True
+zh,Sino-Tibetan,church or monastery,3430,3,spring or well,0.185,stone or rock,church or monastery,True
+zh,Sino-Tibetan,field or pasture,7861,5,village,0.171,stone or rock,church or monastery,True
+zh,Sino-Tibetan,ford,187,13,castle or fort,0.515,sand,stone or rock,True
+zh,Sino-Tibetan,forest,6795,4,church or monastery,0.169,stone or rock,village,True
+zh,Sino-Tibetan,harbour,1631,15,sand,0.264,beach or shore,village,True
+zh,Sino-Tibetan,hill or mountain,21569,2,stone or rock,0.24,hill or mountain,ridge,True
+zh,Sino-Tibetan,island,211,6,harbour,0.494,bay,cape,True
+zh,Sino-Tibetan,lake,3756,7,village,0.178,sand,marsh,True
+zh,Sino-Tibetan,mill,45,24,field or pasture,0.509,plain,village,True
+zh,Sino-Tibetan,mountain pass,239,8,valley or gorge,0.543,stone or rock,spring or well,True
+zh,Sino-Tibetan,plain,42,1,plain,0.43,church or monastery,field or pasture,True
+zh,Sino-Tibetan,ridge,31,6,castle or fort,0.328,hill or mountain,village,True
+zh,Sino-Tibetan,river or stream,22523,2,village,0.171,river or stream,ford,True
+zh,Sino-Tibetan,sand,4457,4,village,0.221,church or monastery,field or pasture,True
+zh,Sino-Tibetan,spring or well,6387,1,spring or well,0.286,stone or rock,village,True
+zh,Sino-Tibetan,stone or rock,10802,1,stone or rock,0.215,spring or well,valley or gorge,True
+zh,Sino-Tibetan,valley or gorge,220,1,valley or gorge,0.812,spring or well,mountain pass,True
+zh,Sino-Tibetan,village,213954,1,village,0.212,church or monastery,field or pasture,True
+my,Sino-Tibetan,beach or shore,185,1,beach or shore,0.473,castle or fort,sand,True
+my,Sino-Tibetan,bridge,94,14,field or pasture,0.317,village,plain,True
+my,Sino-Tibetan,field or pasture,1529,2,village,0.238,field or pasture,plain,True
+my,Sino-Tibetan,forest,1852,7,village,0.19,stone or rock,spring or well,True
+my,Sino-Tibetan,harbour,514,19,sand,0.23,castle or fort,village,True
+my,Sino-Tibetan,hill or mountain,2158,6,stone or rock,0.341,spring or well,church or monastery,True
+my,Sino-Tibetan,island,841,4,cape,0.278,beach or shore,sand,True
+my,Sino-Tibetan,lake,2022,16,spring or well,0.198,village,stone or rock,True
+my,Sino-Tibetan,river or stream,2652,1,river or stream,0.193,stone or rock,village,True
+my,Sino-Tibetan,spring or well,399,2,stone or rock,0.288,spring or well,village,True
+my,Sino-Tibetan,stone or rock,859,1,stone or rock,0.439,spring or well,church or monastery,True
+my,Sino-Tibetan,village,2420,1,village,0.214,church or monastery,plain,True
+th,Tai-Kadai,bay,62,4,harbour,1.0,cape,valley or gorge,True
+th,Tai-Kadai,beach or shore,131,3,harbour,0.864,bay,beach or shore,True
+th,Tai-Kadai,bridge,26,3,river or stream,0.514,ford,bridge,True
+th,Tai-Kadai,cape,47,3,beach or shore,0.764,island,cape,True
+th,Tai-Kadai,church or monastery,107,3,forest,0.444,castle or fort,church or monastery,True
+th,Tai-Kadai,field or pasture,533,1,field or pasture,0.451,plain,village,True
+th,Tai-Kadai,forest,467,7,stone or rock,0.273,village,church or monastery,True
+th,Tai-Kadai,harbour,499,13,castle or fort,0.365,lake,sand,True
+th,Tai-Kadai,hill or mountain,345,10,valley or gorge,0.592,stone or rock,spring or well,True
+th,Tai-Kadai,island,153,3,beach or shore,0.491,cape,island,True
+th,Tai-Kadai,marsh,2580,8,field or pasture,0.23,village,spring or well,True
+th,Tai-Kadai,sand,42,11,plain,0.27,village,spring or well,True
+th,Tai-Kadai,stone or rock,93,1,stone or rock,0.409,ridge,hill or mountain,True
+th,Tai-Kadai,village,58,4,valley or gorge,0.636,river or stream,forest,True
+lo,Tai-Kadai,beach or shore,66,2,cape,0.466,beach or shore,island,True
+lo,Tai-Kadai,field or pasture,38,2,plain,0.723,field or pasture,village,True
+lo,Tai-Kadai,forest,43,10,mountain pass,0.506,hill or mountain,spring or well,True
+lo,Tai-Kadai,harbour,99,6,castle or fort,0.279,lake,sand,True
+lo,Tai-Kadai,hill or mountain,83,8,spring or well,0.176,forest,ridge,True
+lo,Tai-Kadai,island,112,6,field or pasture,0.779,village,plain,True
+vi,Austroasiatic,bridge,47,23,castle or fort,0.248,church or monastery,plain,True
+vi,Austroasiatic,lake,62,2,spring or well,0.56,lake,village,True
+vi,Austroasiatic,river or stream,453,15,village,0.144,church or monastery,stone or rock,True
+vi,Austroasiatic,sand,54,11,valley or gorge,0.621,spring or well,river or stream,True
+vi,Austroasiatic,stone or rock,32,3,valley or gorge,0.416,spring or well,stone or rock,True
+vi,Austroasiatic,village,2839,1,village,0.189,stone or rock,field or pasture,True
+km,Austroasiatic,river or stream,39,9,castle or fort,0.616,ridge,hill or mountain,True
+km,Austroasiatic,village,579,8,church or monastery,0.203,hill or mountain,forest,True
+id,Austronesian,beach or shore,164,1,beach or shore,0.553,island,cape,True
+id,Austronesian,cape,1343,2,village,0.129,cape,beach or shore,True
+id,Austronesian,castle or fort,132,8,plain,0.328,village,field or pasture,True
+id,Austronesian,field or pasture,505,3,plain,0.198,village,field or pasture,True
+id,Austronesian,forest,32,2,mountain pass,0.494,forest,ridge,True
+id,Austronesian,harbour,193,23,village,0.196,spring or well,church or monastery,True
+id,Austronesian,hill or mountain,1057,2,stone or rock,0.282,hill or mountain,ridge,True
+id,Austronesian,island,428,4,cape,0.641,beach or shore,bay,True
+id,Austronesian,lake,200,4,marsh,0.211,field or pasture,forest,True
+id,Austronesian,marsh,387,2,field or pasture,0.196,marsh,forest,True
+id,Austronesian,river or stream,1015,8,marsh,0.173,forest,spring or well,True
+id,Austronesian,sand,390,9,cape,0.109,stone or rock,village,True
+id,Austronesian,spring or well,123,2,stone or rock,0.272,spring or well,village,True
+id,Austronesian,stone or rock,951,1,stone or rock,0.407,spring or well,church or monastery,True
+id,Austronesian,valley or gorge,35,9,church or monastery,0.394,plain,forest,True
+id,Austronesian,village,1601,1,village,0.24,field or pasture,sand,True
+mg,Austronesian,stone or rock,54,6,village,0.151,beach or shore,ford,True
+mi,Austronesian,hill or mountain,39,1,hill or mountain,0.251,ridge,church or monastery,True

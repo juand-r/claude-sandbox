@@ -1,0 +1,41 @@
+{
+ "planned: mean rating 50 or more": {
+  "rate_ratio": 1.0299519990271886,
+  "lo": 0.1728030474667875,
+  "hi": 3.443442715156431,
+  "p_poisson": 0.5784311791795784,
+  "named": 4,
+  "control": 11,
+  "named_km2": 120.9752,
+  "control_km2": 326.879,
+  "p_label_moved": 0.5457727113644317,
+  "named_townlands_with_one": 4,
+  "control_townlands_with_one": 10
+ },
+ "not planned: 30 or more": {
+  "rate_ratio": 1.701044476605004,
+  "lo": 0.7163350212380791,
+  "hi": 3.81359684045251,
+  "p_poisson": 0.10271369389183342,
+  "named": 13,
+  "control": 21,
+  "named_km2": 120.9752,
+  "control_km2": 326.879,
+  "p_label_moved": 0.1295435228238588,
+  "named_townlands_with_one": 12,
+  "control_townlands_with_one": 20
+ },
+ "not planned: 70 or more": {
+  "rate_ratio": 1.112702083317377,
+  "lo": 0.0,
+  "hi": 6.38200229493262,
+  "p_poisson": 0.5923896787599701,
+  "named": 2,
+  "control": 5,
+  "named_km2": 120.9752,
+  "control_km2": 326.879,
+  "p_label_moved": 0.5783210839458027,
+  "named_townlands_with_one": 2,
+  "control_townlands_with_one": 5
+ }
+}
