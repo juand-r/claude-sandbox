@@ -10,8 +10,9 @@ connections, cell classes and predicted neurotransmitters in the unmodified copy
 by \citet{betancourt2026} (Zenodo record 23427197, CC BY 4.0). The release has 139,255
 neurons. Its connection table lists synapse counts per pair of neurons and per brain region;
 summed over regions, it gives 15,091,983 connected pairs and 54,492,922 synapses. I kept the
-2,700,513 pairs joined by at least five synapses, the threshold FlyWire uses for most of its
-analyses, which its authors call ``reasonable but arbitrary'' \citep{dorkenwald2024}. These
+2,700,513 pairs joined by at least five synapses. This is the threshold FlyWire uses for most
+of its analyses: its authors judge it ``likely to be adequate for avoiding false positives''
+while calling the exact value ``reasonable but arbitrary'' \citep{dorkenwald2024}. These
 pairs are 18\% of all connected pairs and carry 63\% of the synapses. The cut also makes the
 network small enough to train on four processor cores.
 
@@ -125,8 +126,14 @@ than it looks:
   the subtractions, and a few additions and products) have none.
 \item A syllogism's answer does not depend on the person's name, so every held-out syllogism
   occurs in training with the same premises and answer under other names.
-\item A few held-out function descriptions define the same function as a training
-  description worded differently (take a, add b; take b, add a).
+\item Many held-out function descriptions define the same function as a training
+  description worded differently: ``take a, add b'' and ``take b, add a'', or ``take a, add
+  4'' and ``take a, add 1, then add 3''. Of the \CodePoolTest{} chained descriptions held out,
+  \CodePoolTwin{} have such a twin in training. The code test draws 64 problems (\CodeDistinct{}
+  different descriptions); \CodeTwin{} of the draws have a twin, and only \CodeNoTwin{} (the
+  list and number templates, and a few chained descriptions) have none. Since an answer
+  counts as right whenever it computes the right function, the code score is reported for
+  those \CodeNoTwin{} as well.
 \end{itemize}
 Order puzzles are the cleanest test: no training puzzle ranks the same three people in the
 same order.

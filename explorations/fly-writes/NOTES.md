@@ -313,3 +313,18 @@ so far, after checking each finding myself:
 21:53 Process fix: I typed a clock time into NOTES for the third time (21:55 for 21:53).
 Rule from now on: a NOTES timestamp is written by the shell in the same command
 ($(TZ=America/Chicago date '+%H:%M') in an unquoted heredoc), never typed.
+
+22:06 Fact-check closed (workflow wo1rmt1b1: 4 checkers, 53 findings; a skeptic re-checked each).
+50 confirmed, 3 refuted. All confirmed ones are fixed. The refuted ones changed my fixes:
+- The five-synapse cut: FlyWire does say it is "likely to be adequate for avoiding false
+  positives" (Dorkenwald p.129), so that reason is back, quoted, next to "reasonable but arbitrary".
+- The frozen-brain gain over raw letters: nonlinear mixing is the better-supported reading,
+  because the raw-letter readout stops improving after four letters (a longer linear memory
+  is unlikely to add 0.2-0.3 bits). Now stated as an inference with that argument.
+- FlyGPT's GRU "did better": supported for best validation loss; my more precise wording stays.
+Code test: 154 of the 225 held-out chained descriptions define a function that some training
+description also defines (e.g. "take a, add 4" = "take a, add 1, then add 3"); of the 64
+problems the code test draws, 36 have such a twin and 28 do not. analysis.py breakdown now
+reports the code score on those 28 (code_twins(), exact: evaluated on a 7x7 integer grid,
+each variable has degree at most 2; checked against the generated code). My independent
+script agreed with the checker's counts exactly.

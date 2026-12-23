@@ -99,6 +99,16 @@
   "code_correct": 0.0,
   "distinct_specs": 28,
   "specs_right": [],
-  "most_common_spec_share": 0.109
+  "most_common_spec_share": 0.109,
+  "chained": 41,
+  "chained_distinct": 22,
+  "twin_in_training": 36,
+  "twin_in_training_distinct": 18,
+  "no_twin": {
+   "n": 28,
+   "correct": 0.0
+  },
+  "pool_held_out_chained": 225,
+  "pool_held_out_chained_with_twin": 154
  }
 }

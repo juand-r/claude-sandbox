@@ -121,6 +121,15 @@ put("Products", str(b0["sums_strict"]["products"]) if b0 else None)
 put("ProductsDistinct", str(b0["sums_strict"]["products_distinct"]) if b0 else None)
 put("IdentityShare", f"{100 * b0['sums_strict']['identity_rule_baseline']:.1f}" if b0 else None)
 put("CodeDistinct", str(b0["code"]["distinct_specs"]) if b0 else None)
+bc = [b for b in bks if "twin_in_training" in b["code"]]     # breakdowns made after the code-twin check (21:58)
+for b in bc[1:]:
+    assert b["code"]["twin_in_training"] == bc[0]["code"]["twin_in_training"], "different code problems"
+c0 = bc[0]["code"] if bc else None
+for name, key in [("CodeChained", "chained"), ("CodeChainedDistinct", "chained_distinct"),
+                  ("CodeTwin", "twin_in_training"), ("CodeTwinDistinct", "twin_in_training_distinct"),
+                  ("CodePoolTest", "pool_held_out_chained"), ("CodePoolTwin", "pool_held_out_chained_with_twin")]:
+    put(name, str(c0[key]) if c0 else None)
+put("CodeNoTwin", str(c0["no_twin"]["n"]) if c0 else None)
 pds = [json.load(open(p)) for p in sorted(glob.glob(f"{AN}/perdoc_*.json"))]
 pds = [p for p in pds if "story_cut" in p]
 put("StoriesCut", str(sum(pds[0]["story_cut"])) if pds else None)
@@ -218,16 +227,17 @@ for name, label in BK_ROWS:
         continue
     s_, p_, st = b["sums"]["all"], b["puzzles"]["by_kind"]["exact"], b["sums_strict"]
     rows.append([label] + [f"{100 * v:.1f}\\%" for v in (s_["exact"], st["no_twin"]["exact"], s_["last"], s_["first"], p_["order"],
-                                                         p_["syllogism"], b["code"]["code_runs"], b["code"]["code_correct"])])
+                                                         p_["syllogism"], b["code"]["code_runs"], b["code"]["code_correct"],
+                                                         b["code"]["no_twin"]["correct"])])
     bk0 = bk0 or b
 if rows:
     bc, pb = bk0["sums"]["baseline_best_constant"], bk0["puzzle_baselines"]
     st0 = bk0["sums_strict"]
     rows.append(["best simple guess"] + [f"{100 * v:.1f}\\%" for v in (st0["identity_rule_baseline"], st0["identity_rule_baseline_no_twin"],
                  bc["last"], bc["first"], max(pb["order_always_last_name"], pb["order_always_first_name"]),
-                 pb["syllogism_majority_answer"])] + ["--", "--"])
+                 pb["syllogism_majority_answer"])] + ["--", "--", "--"])
     table("docs/tab_breakdown.tex", ["model", "sums", "sums, no twin", "last digit", "first digit", "order puzzles",
-                                     "syllogisms", "code runs", "code correct"], rows)
+                                     "syllogisms", "code runs", "code correct", "code, no twin"], rows)
 else:                                                   # never leave an old table behind
     table("docs/tab_breakdown.tex", ["model"], [["not yet run"]])
 put("BaseLastDigit", f"{100 * bc['last']:.0f}" if rows else None)

@@ -74,12 +74,13 @@ decision rule fixed in advance. It found no wiring effect (final validation loss
 against 1.613 nats per character). A GRU with as many parameters reached a lower best
 validation loss (1.522 against 1.587), but then overfitted and ended worse than the fly
 network. Among the other reports on text, four found no advantage or a disadvantage for the
-real wiring \citep{flm,flymind,flyscope,flydistill} and one found mixed results
-\citep{flyconnectomelm}. Four found small advantages: one after only 1,000 training updates
-\citep{flyasalm}, one with a single run per condition and the connectome frozen
-\citep{nanofly}, and two with a frozen connectome, by a negligible margin or in a single
-comparison \citep{flywordbrain,flyhf}. Nearly all of these are single studies with limits of
-their own, which \texttt{docs/prior\_art.md} lists. In a readout-only arithmetic
+real wiring \citep{flm,flymind,flyscope,flydistill}, one found mixed results
+\citep{flyconnectomelm}, and four found small advantages
+\citep{flyasalm,nanofly,flywordbrain,flyhf}, three of them with the connectome frozen. The
+studies on both sides are small. Each uses between one and six runs per condition; two of
+them, one on each side, trained for only 1,000 updates \citep{flyasalm,flyscope}; and several
+compare against a single shuffled graph. \texttt{docs/prior\_art.md} gives each study's
+limits. In a readout-only arithmetic
 study with olfactory input, the author attributes the random graph's large advantage to
 shorter paths from input to readout \citep{flyarithmetic}; a study on the larval connectome
 measured that its random graph reached the outputs in about 1.1 steps against 3.4 for the
@@ -92,9 +93,9 @@ What this report adds is narrower than its title. Among the works the search fou
 the first to train the connection strengths of the FlyWire whole-brain connectome, with signs
 fixed from predicted transmitters, as one character-level model of mixed stories, arithmetic,
 code and logic puzzles, and to compare it with a frozen reservoir, a degree-preserving
-shuffle and a GRU. It also uses a shuffle designed to keep every neuron's distance from the
-input, which none of the language or arithmetic studies found used
-(Section~\ref{sec:distance}).
+shuffle and a GRU. It also uses a shuffle that changes who connects to whom but keeps every
+neuron's distance from the input (Section~\ref{sec:distance}). None of the language or
+arithmetic studies found used such a control.
 
 The first experiment, begun before the training code existed, asked a narrower version:
 with no training of the connections at all, how good a memory for text is the fly brain?
@@ -148,9 +149,11 @@ the whole validation part, gives 3.20, 2.85 and 2.87. At leak 0.5 the frozen fly
 0.8 (\GridFlyDescB{}) it matches a readout of the last four to eight letters. The partner
 shuffle and the random graph beat even the eight-letter readout: \GridDegDescA{} and
 \GridRndDescA{} at leak 0.5, and \GridDegDescB{} for the partner shuffle at leak 0.8, all
-with the descending-neuron readout. A likely reason is that their nonlinear mixing supplies
-combinations of letters that a linear readout of raw letters cannot form. This was not
-tested; a longer memory would explain it too.
+with the descending-neuron readout. The likely reason is their nonlinear mixing, which
+supplies combinations of letters that a linear readout of raw letters cannot form. A longer
+memory of single letters is unlikely to explain the gain, because the readout of raw letters
+stops improving after four letters. This is an inference; I did not test a readout of letter
+combinations.
 
 Interpretation. As a fixed random-feature memory, the fly's wiring is worse than random
 wiring with the same number of connections per neuron. One plausible reason is structural.

@@ -12,7 +12,7 @@
 
 RUN is a run directory (runs/fly, runs/degree, ...); its config.json says how to build the model.
 """
-import json, os, re, sys
+import itertools, json, os, re, sys
 import numpy as np, pandas as pd, torch
 from brain import load
 from model import FlyNet, BOS, encode
@@ -297,6 +297,45 @@ def sum_subsets(rows):
             "products_distinct": int(first.op.eq("*").sum()), "products": int(df.op.eq("*").sum())}
 
 
+def code_twins():
+    """The held-out chained descriptions ("take a, add 4, then ...") whose function some training
+    description also defines, e.g. "take a, add 4" and "take a, add 1, then add 3"; and how many
+    chained descriptions are held out in all.
+
+    Each description is evaluated step by step on a 7x7 grid of integers; two descriptions define
+    the same function if they agree on it, which is exact because each variable has degree at
+    most 2. The list and number templates are not affected: none defines the same function as
+    another description."""
+    steps = {o[0]: o[1:] for o in tasks.OPS}
+    grid = [(a, b) for a in range(-3, 4) for b in range(-3, 4)]
+
+    def values(spec):
+        start, *rest = spec[len("take "):].split(", then ")
+        start, first = start.split(", ")
+        out = []
+        for a, b in grid:
+            e = {"a": a, "b": b}[start]
+            for sym, arg in (steps[t] for t in [first] + rest):
+                x = {"a": a, "b": b}.get(arg) if arg in "ab" else int(arg)
+                e = e + x if sym == "+" else e - x if sym == "-" else e * x
+            out.append(e)
+        return tuple(out)
+
+    specs = [f"take {start}, " + ", then ".join(o[0] for o in ops)       # the descriptions tasks.code_problem builds
+             for start in "ab" for n in (1, 2) for ops in itertools.permutations(tasks.OPS, n)]
+    rng = np.random.default_rng(0)                         # the step-by-step meaning must match the generated code
+    for _ in range(500):
+        prompt, body = tasks.code_problem(rng, "train" if rng.random() < 0.5 else "test")
+        spec = prompt.split("\n")[0][2:]
+        if spec.startswith("take "):
+            env = {}
+            exec(prompt.split("\n")[1] + "\n" + body, {}, env)
+            assert spec in specs and values(spec) == tuple(env["f"](a, b) for a, b in grid), spec
+    test = [s for s in specs if tasks.is_test(("code", s))]
+    train = {values(s) for s in specs if not tasks.is_test(("code", s))}
+    return {s for s in test if values(s) in train}, len(test)
+
+
 def code_correct(p, ref, g):
     """The same check as evaluate.code_score, for one answer."""
     head = p.split("\n")[1]
@@ -350,9 +389,16 @@ def breakdown(path):
     ok = [code_correct(p, ref, g) for p, ref, g in A["code"]]
     assert abs(np.mean(ok) - A["acc"]["code_correct"]) < 1e-9, "code check differs from evaluate.code_score"
     specs = pd.Series([p.split("\n")[0] for p, _, _ in A["code"]])
+    twins, n_test = code_twins()
+    twin = np.array([s[2:] in twins for s in specs])
     res["code"] = {"has_return": float(np.mean(["return" in g for g in gens])), **A["acc"],
                    "distinct_specs": int(specs.nunique()), "specs_right": sorted(set(specs[ok])),
-                   "most_common_spec_share": round(float(specs.value_counts().iloc[0] / len(specs)), 3)}
+                   "most_common_spec_share": round(float(specs.value_counts().iloc[0] / len(specs)), 3),
+                   "chained": int(specs.str.startswith("# take ").sum()),
+                   "chained_distinct": int(specs[specs.str.startswith("# take ")].nunique()),
+                   "twin_in_training": int(twin.sum()), "twin_in_training_distinct": int(specs[twin].nunique()),
+                   "no_twin": {"n": int((~twin).sum()), "correct": round(float(np.mean(np.array(ok)[~twin])), 3)},
+                   "pool_held_out_chained": n_test, "pool_held_out_chained_with_twin": len(twins)}
     out = path.replace("answers_", "breakdown_")
     json.dump(res, open(out, "w"), indent=1)
     print(json.dumps(res, indent=1))
