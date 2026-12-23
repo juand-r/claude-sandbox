@@ -133,7 +133,7 @@ const ACTS = {
 
 export const NAMES = Object.keys(ACTS);
 
-// Writes the aims for this moment into w.  act: {name, t, look: {a, dist} (direction of the target against his heading), mood 0..1, duck 0..1, ...}
+// Writes the aims for this moment into w.  act: {name, t, look: {a, dist} (direction of the target against his heading), mood 0..1, duck 0..1.6, ...}
 export function move(act, w) {
   for (const k in POSE) w[k] = POSE[k];
   w.rate = 1.9; w.damp = 0.62; w.drag = 0; w.shake = 0; w.grip = 1; w.lookless = 0; w.poke = 0;
@@ -145,6 +145,6 @@ export function move(act, w) {
     const k = 1 - w.lookless, a = wrapAngle(act.look.a), down = clamp(Math.atan2(7.5, Math.max(1, act.look.dist)), 0.15, 1.25) + w.poke, c = Math.cos(a * 0.8), s = Math.sin(a * 0.8);
     const e = k * (act.look.k ?? 1); w.poleF = lerp(w.poleF, down * c, e); w.poleS = lerp(w.poleS, down * s, e); w.twist += clamp(a, -1.7, 1.7) * 0.4 * e; w.hatT = lerp(w.hatT, clamp(a * 0.5, -1.2, 1.2), e); w.curl = lerp(w.curl, 0.4, e);
   }
-  if (act.duck) { const k = act.duck; w.y = lerp(w.y, 2.3, k); w.poleF = lerp(w.poleF, -2.3, k); w.poleS *= 1 - k; w.curl = lerp(w.curl, 0, k); w.hem = lerp(w.hem, 1.05, k); }     // under a bridge
+  if (act.duck) { const k = Math.min(1, act.duck), low = act.duck - k; w.y = lerp(w.y, 2.3, k) - low; w.poleF = lerp(w.poleF, -2.3, k) - low; w.poleS *= 1 - k; w.curl = lerp(w.curl, 0, k); w.hem = lerp(w.hem, 1.05, k); }     // under a bridge, the pole bent back over his shoulder
   return w;
 }

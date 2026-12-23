@@ -26,6 +26,7 @@ export const FLOOD = { radius: 9.5, grow: 1.1, stays: 8, dry: 1.6, near: 21 };
 const SLAP = 10;                                                   // metres along the street: whoever will be nearer than this does not get a wave, it would come at once
 const DANCE = 60, GIVE = 45;                                       // seconds; m/s with which colour runs back through a street
 const STEP = 1 / 60, MOST = 0.25;                                  // steps of time; more than MOST at once is not made up for
+const TALL = 11;                                                   // under anything lower than this he bends, metres; he gets through where there are 4.8
 const BODY = 2.4, LANE = 3.2;                                      // his middle stays this far from every front; when he works along a front
 const STROLL = 1.9, HURRY = 4.6, SIDEWAYS = 2.4;                   // m/s
 const DEEP = 12.5;                                                 // so deep in his puddle nothing of him can be seen, metres
@@ -141,8 +142,8 @@ export class Brain {
   // Five looks a second are enough for: a bridge above him, a house that stands nearer than the net of streets knows.
   watch() {
     const w = this.g.solid?.world, [x, y, z] = this.pos; if (!w || !w.list?.length) { this.duck = 0; return; }
-    let room = 20; const o = this.hit ??= {}; for (const k of [0, 5]) { const q = this.path.at(this.s + this.way * k, this.d, {}); if (w.ray([q.x, y + 3, q.z], [0, 1, 0], 9, o)) room = Math.min(room, 3 + o.t); }
-    this.duck = room < 11 ? clamp((11 - room) / 4, 0, 1) : 0;
+    let room = TALL; const o = this.hit ??= {}, q = {}; for (const k of [-4.5, 0, 5]) { this.path.at(this.s + this.way * k, this.d, q); if (w.ray([q.x, y + 2.5, q.z], [0, 1, 0], TALL, o)) room = Math.min(room, 2.5 + o.t); }       // also behind him: there the bent pole follows
+    this.duck = clamp((TALL - room) / 4, 0, 1.6);
     let wall = false; w.sphere([x, y + 2, z], 1.7, (nx, ny) => { if (Math.abs(ny) < 0.4) wall = true; }); if (wall) this.block = 1.2; else this.block = Math.max(0, this.block - 0.2);
   }
 
@@ -173,7 +174,7 @@ export class Brain {
       const s = this.find(); if (s === null) { this.go(this.random() < 0.5 ? 'dab' : 'stand'); return; }
       if (Math.abs(s - this.s) > 5) { this.goal = s; this.way = Math.sign(s - this.s); this.go('walk', { quick: Math.min(1, Math.abs(s - this.s) / 25) }); return; }
     }
-    const last = this.task; this.task = last === 'mop' ? 'wipe' : last === 'wipe' ? 'fling' : 'mop';
+    const last = this.task; this.task = this.duck > 0 ? 'mop' : last === 'mop' ? 'wipe' : last === 'wipe' ? 'fling' : 'mop';
     if (this.task === 'wipe') { const w = this.front(); if (w) { this.go('wipe', w); return; } this.task = 'fling'; }
     if (this.task === 'fling') { this.go('fling', { dir: this.side * this.way > 0 ? -1 : 1 }); return; }
     if (this.random() < 0.18) { this.go('dab'); return; }

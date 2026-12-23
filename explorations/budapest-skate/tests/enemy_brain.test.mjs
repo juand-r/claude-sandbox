@@ -1,6 +1,7 @@
 // node --test tests/enemy_brain.test.mjs     What the Meszelo does, against scripted skaters (enemy_stage.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { Chunk, CollisionWorld, SURF } from '../web/src/world/collide.js';
 import { RULES, SWEEP, WAVE } from '../web/src/game/enemy_brain.js';
 import { rng } from '../web/src/core/math.js';
 import { Skater, Stage } from './enemy_stage.mjs';
@@ -103,6 +104,19 @@ test('on his own visit he stays out of a place of respect beside his street', ()
   const quiet = (x, z) => z < -150, g = new Stage({ seed: 3 }); g.score = { respect: (x, z) => (quiet(x, z) ? 'a churchyard' : null) }; let deep = 0, came = false;
   g.run(500, { dt: 1 / 20, skater: { update() { g.player.pos = [0, 100, -75]; } }, each: () => { if (g.brain.active) { came = true; if (quiet(...g.brain.pos.filter((_, i) => i !== 1))) deep++; } } });
   assert.ok(came); assert.equal(deep, 0);
+});
+
+test('under a bridge he bends: nothing of him goes through its ceiling, and afterwards he is tall again', () => {
+  const quad = (x0, z0, x1, z1, y, up) => { const p = [[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], o = up ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]; return o.flatMap((i) => p[i]); };
+  for (const ceiling of [106.4, 104.8]) {
+    const g = new Stage({ seed: 2 }), b = g.brain; g.solid = { world: new CollisionWorld() };
+    g.solid.world.add('street', new Chunk(Float32Array.from([...quad(-60, -260, 60, 60, 100, true), ...quad(-9, -92, 9, -74, ceiling, false)]), Uint16Array.from([0, 0, SURF.wall, SURF.wall])));
+    g.player.pos = [300, 100, 0]; b.call([[0, -30], [0, -150]]); let under = 0, most = 0, tall = 0; g.run(150, { done: () => b.pos && b.pos[2] < -125, each: () => {
+      if (!b.active || b.act.name === 'wait' || b.act.name === 'enter') return; let top = 0; for (let i = 1; i < b.rig.pole.length; i += 3) { const z = b.pos[2] + b.rig.pole[i + 1]; if (z > -92 && z < -74) most = Math.max(most, b.pos[1] + b.rig.pole[i]); top = Math.max(top, b.rig.pole[i]); }
+      if (b.pos[2] > -90 && b.pos[2] < -76) under++; if (b.pos[2] < -118) tall = Math.max(tall, top);
+    } });
+    assert.ok(under > 60, `${under} steps under the bridge`); assert.ok(most < ceiling, `highest point below a ceiling of ${ceiling}: ${most}`); assert.ok(tall > 8, `${tall} m tall behind it`);
+  }
 });
 
 // ---- the extras ----
