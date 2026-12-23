@@ -82,14 +82,14 @@ export const spinName = (half) => String(clamp(half, 1, 6) * 180);
 const L = (table, f) => Object.values(table).filter(f);
 const GRAB_LIST = Object.values(GRABS), GRIND_LIST = Object.values(GRINDS), SPINS = L(TURNS, (t) => t.group === 'spin' && t.spin >= 1), HALF = [TURNS['180']];
 const SIDE = L(TURNS, (t) => t.spin >= 1), BACK = L(TURNS, (t) => t.flip < 0), FORWARD = [...GRAB_LIST, ...L(TURNS, (t) => t.flip > 0)];
-const REST = 6;                                                    // after so many other tricks a trick is as good as new
+const REST = 9;                                                    // after so many other tricks a trick is as good as new
 
 export class Choice {
   constructor() { this.last = new Map(); this.count = 0; }         // name -> number of its last turn
 
   take(list, time) {                                               // worth most among those that fit into the time, less when it was used a short while ago
     let best = null, value = -1;
-    for (const t of list) { if ((t.time ?? 0) > time) continue; const v = t.base * Math.min(this.count - (this.last.get(t.name) ?? -REST), REST); if (v > value) { value = v; best = t; } }
+    for (const t of list) { if ((t.time ?? 0) > time) continue; const v = t.base ** 0.4 * Math.min(this.count - (this.last.get(t.name) ?? -REST), REST); if (v > value) { value = v; best = t; } }
     if (best) this.last.set(best.name, ++this.count);
     return best;
   }

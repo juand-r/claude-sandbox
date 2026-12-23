@@ -8,6 +8,7 @@ import { direction } from './tricks.js';
 
 const TAU = 2 * Math.PI;
 const FEET = 0.07;                                                 // height above the ground at which he looks for kerbs, metres
+const CLIMB = 7;                                                   // m/s2: what a step up costs, as speed squared = 2 * CLIMB * height
 const LOW = 1.0;                                                   // highest obstacle that he vaults in the simple mode
 
 export function ride(k, dt) {
@@ -46,7 +47,7 @@ export function ride(k, dt) {
   if (k.hop) { k.hopT += dt; v[1] -= (v[1] > 0 ? FEEL.rise : FEEL.fall) * dt; } else v[1] = rise * flat;
   v[0] = hx * flat; v[2] = hz * flat;
   if (body.move(p, v[0] * dt, v[1] * dt, v[2] * dt) && bump(k, hx, hz, flat)) return;
-  if (!body.under(p[0], p[2], Math.max(y0, p[1]) + BODY.step)) { hole(k, x0, y0, z0, hx, hz); return; }
+  if (!body.under(p[0], p[2], Math.max(y0, p[1]) + BODY.step)) { hole(k, x0, y0, z0, hx, hz, dt); return; }
   contact(k, rise, dt);
   if (k.state !== 'ride' && k.state !== 'manual') return;
 
@@ -145,18 +146,18 @@ function contact(k, rise, dt) {
     return;
   }
   if (gap < -0.05 && m[1] > 0.9) {                                 // a step that he did not see coming
-    const s2 = k.s * k.s + 2 * 6 * gap; k.s = Math.sqrt(Math.max(s2, 0.16)) * 0.98;
+    const s2 = k.s * k.s + 2 * CLIMB * gap; k.s = Math.sqrt(Math.max(s2, 0.16)) * 0.98;
   } else if (next > rise + 0.15) {                                 // the foot of a slope: a smooth start costs nothing, a sharp one does
     const a = Math.atan(next) - Math.atan(rise); k.s *= 1 - (1 - Math.cos(a)) * smooth(0.25, 0.8, a);
   }
-  p[1] = G.y; n[0] = m[0]; n[1] = m[1]; n[2] = m[2]; k.surf = G.surf; k.height = 0;
+  k.snap(p[0], G.y, p[2]); n[0] = m[0]; n[1] = m[1]; n[2] = m[2]; k.surf = G.surf; k.height = 0;
 }
 
 function startHop(k, vy) { k.hop = true; k.hopT = 0; k.v[1] = vy; k.hopTop = k.p[1]; }
 
 function touch(k, impact) {                                        // the end of a hop
   const { p, n, body } = k, G = body.ground;
-  p[1] = G.y; for (let i = 0; i < 3; i++) n[i] = G.n[i]; k.surf = G.surf; k.hop = false; k.float = 0; k.height = 0;
+  k.snap(p[0], G.y, p[2]); for (let i = 0; i < 3; i++) n[i] = G.n[i]; k.surf = G.surf; k.hop = false; k.float = 0; k.height = 0;
   if (impact > 1.6 && k.time - k.landAt > 0.2) { k.landAt = k.time; k.crouchHit = Math.max(k.crouchHit, 0.12 * impact); k.g.emit('land', { speed: k.s, impact, height: impact * impact / (2 * FEEL.fall), clean: 1, surf: k.surf, hop: true }); }
 }
 
@@ -169,22 +170,25 @@ function kerb(k, hx, rise, hz, flat) {
   if (!body.under(x + hx * 0.08, z + hz * 0.08, base + LOW + 0.1)) return;
   const h = body.ground.y - base, time = Math.max(at - 0.03, 0.01) / flat, need = Math.sqrt(2 * (h + 0.04) / FEEL.rise);
   if (h < 0.03 || time > need) return;
-  if (h <= BODY.step) { startHop(k, Math.min((h + 0.04) / time + 0.5 * FEEL.rise * time, 3.2) + rise * flat); return; }
+  if (h <= BODY.step) { k.s = Math.sqrt(Math.max(k.s * k.s - 2 * CLIMB * h, 1)); startHop(k, Math.min((h + 0.04) / time + 0.5 * FEEL.rise * time, 3.2) + rise * flat); return; }
   if (!k.simple || !k.wish.on || into < 0.5 || k.s < 4 || time < need - 0.05) return;
   for (let d = 0.5; d < 1.7; d += 0.5) if (!body.under(x + hx * d, z + hz * d, base + h + 0.3) || body.ground.y < base - 1.2 || body.ground.y > base + h + 0.1) return;   // room to land behind it
   v[0] = hx * flat; v[2] = hz * flat; v[1] = (h + 0.12) / time + 0.5 * FEEL.rise * time; k.leave(); k.jumped = true; k.cut = false; k.cutOff = true; k.vault = true; k.g.emit('jump', { power: 0.4 });
 }
 
-// Nothing below him: a slit between two triangles, a house without its wall, or a tile that is still on its way.
-function hole(k, x0, y0, z0, hx, hz) {
-  const { p, body } = k;
-  for (const d of SLIT) if (body.under(p[0] + hx * d, p[2] + hz * d, y0 + BODY.step) && Math.abs(body.ground.y - y0) < 0.4) { p[1] = body.ground.y; return; }
-  const x = p[0], z = p[2]; p[1] = y0;
-  p[0] = x; p[2] = z0; if (body.under(p[0], p[2], y0 + BODY.step)) { p[1] = Math.max(body.ground.y, p[1]); return; }
-  p[0] = x0; p[2] = z; if (body.under(p[0], p[2], y0 + BODY.step)) { p[1] = Math.max(body.ground.y, p[1]); return; }
-  p[2] = z0; if (k.g.solid.ready(x, z)) { k.s = 0; k.w = 0; }
+// Nothing below him: a slit between two triangles, a house without its wall, the end of the city, or a tile that is still on its way.
+function hole(k, x0, y0, z0, hx, hz, dt) {
+  const { p, body } = k, G = body.ground, x = p[0], z = p[2], y = y0 + BODY.step;
+  for (const d of SLIT) if (body.under(x + hx * d, z + hz * d, y) && Math.abs(G.y - y0) < 0.4) { p[1] = G.y; return; }
+  // along the border, if that is possible
+  const turn = Math.abs(hx) > Math.abs(hz);
+  for (let i = 0; i < 2; i++) {
+    const keepX = turn === (i === 0); p[0] = keepX ? x : x0; p[2] = keepX ? z0 : z;
+    if (body.under(p[0], p[2], y) && Math.abs(G.y - y0) < 0.6) { const dx = p[0] - x0, dz = p[2] - z0, l = Math.hypot(dx, dz); k.snap(p[0], G.y, p[2]); if (l > 1e-4) { k.a = Math.atan2(dx, -dz); k.s = l / dt; } else k.s = 0; k.w = 0; return; }
+  }
+  p[0] = x0; p[1] = y0; p[2] = z0; if (k.g.solid.ready(x, z)) { k.s = 0; k.w = 0; }
 }
-const SLIT = [0.3, -0.3, 0.6];
+const SLIT = [0.15, 0.35];
 
 // ---- something in the way --------------------------------------------------------------------------------------------
 // True when he has left the ground because of it.
@@ -206,8 +210,9 @@ function bump(k, hx, hz, flat) {
 // Something thin (a post, a tree): he slips past it instead of stopping.
 function post(k, W, hx, hz) {
   const { body, p } = k, o = k.eye; o[1] = W.q[1];
-  for (const side of [-0.42, 0.42]) { o[0] = p[0] - hz * side - hx * 0.1; o[2] = p[2] + hx * side - hz * 0.1; if (body.look(o, hx, 0, hz, 0.9)) return false; }
+  for (const side of THIN) { o[0] = W.q[0] - hz * side - hx * 0.5; o[2] = W.q[2] + hx * side - hz * 0.5; if (body.look(o, hx, 0, hz, 1)) return false; }
   const lateral = (p[0] - W.q[0]) * -hz + (p[2] - W.q[2]) * hx, side = Math.abs(lateral) > 0.01 ? Math.sign(lateral) : Math.sign(k.w) || 1;
-  p[0] += -hz * side * 0.03; p[2] += hx * side * 0.03;
+  k.snap(p[0] - hz * side * 0.035, p[1], p[2] + hx * side * 0.035);
   return true;
 }
+const THIN = [-0.45, 0.45];

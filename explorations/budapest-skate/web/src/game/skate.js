@@ -46,7 +46,7 @@ export class Skate {
     this.mv = { def: null, t: 0, u: 0, time: 0, side: 1 };         // the turn or grab that is going on
     this.edge = newCursor(); this.aim = { on: false, t: 0, T: 0, p: [0, 0, 0], v: [0, 0, 0], q: [0, 0, 0], s: 0, g: 0 }; this.grindDef = null; this.sideOn = 1; this.grindEnd = -9; this.grindAt = -9;
     this.wl = { n: [1, 0, 0], u: [0, 1, 0], h: [0, 0, 1], vh: 0, vu: 0, from: [0, 0, 0], way: 0, steep: false, top: false, away: 0, surf: 0 };
-    this.trip = { from: [0, 0, 0], to: [0, 0, 0], a: 0, time: 1 };
+    this.trip = { from: [0, 0, 0], to: [0, 0, 0], a: 0, time: 1 }; this.good = [0, 0];
     this.soft = [0, 0, 0]; this.eye = [0, 0, 0]; this.here = [0, 0, 0]; this.pass = [{ from: 0, least: 9 }, { from: 0, least: 9 }]; this.missAt = -9;
     this.time = 0; this.side = 1; this.tilt = 0; this.beatPass = 0;
     this.was = new Float64Array(F.count); this.now = new Float64Array(F.count);
@@ -61,10 +61,9 @@ export class Skate {
   // ---- for the other parts -------------------------------------------------------------------------------------------
   place(x, z, yaw = this.a, y) {
     this.waiting = { x, z, yaw, y, t: 0 }; this.placed = true; this.done = false;
-    this.p[0] = x; this.p[1] = y ?? this.p[1]; this.p[2] = z; this.a = this.face = yaw; this.rest();
-    this.record(); this.was.set(this.now); this.show(1);           // the city is loaded around g.player
-    this.arrive();
+    this.a = this.face = yaw; this.goTo(x, y ?? this.p[1], z); this.arrive();
   }
+  goTo(x, y, z) { const p = this.p; p[0] = x; p[1] = y; p[2] = z; this.rest(); this.record(); this.was.set(this.now); this.show(1); }   // the city is loaded around g.player
 
   hold(on) { this.held = !!on; }
 
@@ -99,7 +98,11 @@ export class Skate {
     this.tilt *= ease; if (this.I.grindHit) this.grindAt = this.time;
     const air = this.g.air; this.grip = 1 - FEEL.wet * clamp(Math.max(air.wet, air.snow), 0, 1);
     this.steer();
-    STATES[this.state](this, dt);
+    const { p, v, soft } = this, x = p[0] + soft[0], y = p[1] + soft[1], z = p[2] + soft[2];
+    STATES[this.state](this, dt); this.keepOut(dt);
+    // whatever the world corrected, the picture goes on without a jump
+    const ex = p[0] + soft[0] - x - v[0] * dt, ey = p[1] + soft[1] - y - v[1] * dt, ez = p[2] + soft[2] - z - v[2] * dt;
+    if (ex * ex + ey * ey + ez * ez > 0.0025 && this.state !== 'back') { soft[0] -= ex; soft[1] -= ey; soft[2] -= ez; }
     this.pose(dt); this.watch(dt); this.passing();
     const I = this.I; I.keyHit = I.sprintHit = I.trickHit = I.grabHit = I.grindHit = false;
     this.record();
@@ -130,7 +133,7 @@ export class Skate {
     this.airT = this.since = 0; this.jumped = this.cut = this.cutOff = this.vault = false; this.glide = 0; this.open = false; this.height = 0; this.apex = this.p[1]; this.low = 1e9; this.steepT = 0;
     this.spin = this.flip = this.free = this.spinV = this.tilt = this.roll = this.rollT = 0; this.crouchHit = 0; this.mv.def = null; this.ask = 0; this.askFor = 'any'; this.aim.on = false;
     this.void = 0; this.wantWall = 0; this.wallRest = this.ledgeAt = this.landAt = this.postAt = -9; this.manualT = this.manualWay = 0; this.way = this.start = this.leaveT = 0;
-    this.still = 0; for (let i = 0; i < 3; i++) this.here[i] = this.p[i]; this.shown = false; this.pressed = 9; this.landT = 9; this.impact = 0;
+    this.good[0] = this.p[0]; this.good[1] = this.p[2]; this.still = 0; for (let i = 0; i < 3; i++) this.here[i] = this.p[i]; this.shown = false; this.pressed = 9; this.landT = 9; this.impact = 0;
   }
 
   // Into the air, with the velocity v.  keep: the place where the flight began is already set.
@@ -167,7 +170,9 @@ export class Skate {
     const w = this.waiting, solid = this.g.solid, G = this.body.ground, p = this.p;
     if (!solid.ready(w.x, w.z)) return;
     if (w.y !== undefined ? !this.body.under(w.x, w.z, w.y + 0.3) : !this.street(w.x, w.z)) {
-      if (w.y !== undefined && ++w.t < 600) return;                // a landmark comes later than the city
+      if (!solid.done || w.y !== undefined && ++w.t < 600) return; // the street may lie in the next tile; landmarks come later than the city
+      const dx = START.x - w.x, dz = START.z - w.z, l = Math.hypot(dx, dz), go = Math.min(1, 150 / l);
+      if (w.y === undefined && l > 1) { w.x += dx * go; w.z += dz * go; this.goTo(w.x, p[1], w.z); return; }                                // in the middle of the Danube: on towards the centre
       throw new Error(`There is no ${w.y === undefined ? 'street' : 'ground'} near ${w.x.toFixed(0)}, ${w.z.toFixed(0)} to stand on`);
     }
     if (w.y !== undefined) { p[0] = w.x; p[2] = w.z; }
@@ -180,7 +185,7 @@ export class Skate {
   // The nearest place on the ground, not on a roof or in the water, with room to stand.  Puts p there and leaves the answer in body.ground.
   street(x, z) {
     const { body, p } = this, G = body.ground;
-    for (let r = 0; r < 60; r += 1.5) for (let k = 0, n = r ? Math.ceil(r * 3) : 1; k < n; k++) {
+    for (let r = 0; r < 240; r = r * 1.04 + 1) for (let k = 0, n = Math.min(120, 1 + Math.ceil(r * 3)); k < n; k++) {
       p[0] = x + r * Math.sin(k / n * 2 * Math.PI); p[2] = z - r * Math.cos(k / n * 2 * Math.PI);
       if (!this.floor(p[0], p[2])) continue;
       const m = this.material(G.surf); if (m.water || !m.street && r < 40) continue;
@@ -224,9 +229,20 @@ export class Skate {
   // Turns the body towards an angle, the short way.
   turnTo(a, rate, dt) { const d = wrapAngle(a - this.face); this.face += d * (1 - Math.exp(-rate * dt)); }
 
+  // Houses are empty inside and the city ends somewhere: where there is no surface at all below him he must not be, whatever happened.
+  keepOut(dt) {
+    const { p, v, good, body, state } = this; if (state === 'back' || this.waiting) return;
+    const n = state === 'wall' ? this.wl.n : null, x = p[0] + (n ? n[0] * 0.12 : 0), z = p[2] + (n ? n[2] * 0.12 : 0), y = p[1] + 0.6;
+    if (body.under(x, z, y) || body.under(x + 0.06, z, y) || body.under(x - 0.06, z, y) || body.under(x, z + 0.06, y) || body.under(x, z - 0.06, y)) { good[0] = p[0]; good[1] = p[2]; this.void = 0; return; }
+    p[0] = good[0]; p[2] = good[1];
+    if (!this.g.solid.ready(x, z)) return;                         // that part of the city is still on its way
+    v[0] = v[2] = 0; this.s = 0; this.aim.on = false; if (state === 'wall' || state === 'grind') { this.display(null); this.g.emit(state + 'End', { along: 0 }); this.leave(); }
+    if (!body.under(p[0], p[2], y)) this.void += dt;
+  }
+
   // ---- places to come back to, and when he has to --------------------------------------------------------------------
   watch(dt) {
-    const p = this.p, G = this.body.ground; this.landT += dt;
+    const p = this.p; this.landT += dt;
     if (this.state === 'back' || this.waiting) return;
     if (this.state === 'ride' && !this.hop && this.surf < 256 && this.t > 0.4 && this.n[1] > 0.94) {
       const m = this.material(this.surf), l = this.safe[this.safeAt];
@@ -236,7 +252,6 @@ export class Skate {
     if (this.I.r > 0.3 && !this.held) this.still += dt; else this.still = Math.min(this.still, 1);
     if (Math.hypot(p[0] - this.here[0], p[1] - this.here[1], p[2] - this.here[2]) > STUCK_WAY) { this.here[0] = p[0]; this.here[1] = p[1]; this.here[2] = p[2]; this.still = 0; }
     if (this.still > STUCK) this.home('stuck');
-    this.void = this.state === 'air' && G.y < -1e8 ? this.void + dt : 0;
     if (this.void > 0.7 || p[1] < 40) this.home('fell out of the city');
   }
 
@@ -291,9 +306,10 @@ export class Skate {
 function bail(k, dt) {
   const { p, v, body } = k, h = Math.hypot(v[0], v[2]), drop = Math.max(0, h - 7 * dt) / (h || 1);
   v[0] *= drop; v[2] *= drop; v[1] = Math.max(v[1] - FEEL.fall * dt, -FEEL.fallMost);
-  const y0 = p[1];
+  const x0 = p[0], y0 = p[1], z0 = p[2];
   if (body.move(p, v[0] * dt, v[1] * dt, v[2] * dt)) { const n = body.wall.n, into = v[0] * n[0] + v[2] * n[2]; if (into < 0) { v[0] -= 1.3 * into * n[0]; v[2] -= 1.3 * into * n[2]; } }
-  if (body.under(p[0], p[2], Math.max(y0, p[1]) + BODY.step)) {
+  if (body.below(p, x0, z0, Math.max(y0, p[1]) + BODY.step)) {
+    if (body.out) v[0] = v[2] = 0;
     const G = body.ground; k.height = Math.max(0, p[1] - G.y);
     if (p[1] <= G.y) { p[1] = G.y; k.surf = G.surf; k.n[0] = G.n[0]; k.n[1] = G.n[1]; k.n[2] = G.n[2]; v[1] = v[1] < -4 ? -0.25 * v[1] : 0; if (k.material(G.surf).water) { k.g.emit('splash', { pos: [...p] }); k.home('water'); return; } }
   }

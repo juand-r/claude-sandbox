@@ -4,7 +4,7 @@ const WALLISH = 0.55;                                              // a normal t
 
 export class Body {
   constructor(world) {
-    this.world = world;
+    this.world = world; this.out = false;
     this.ground = { y: 0, n: [0, 1, 0], surf: 0 };                 // answer of under()
     this.seen = { t: 0, n: [0, 0, 0], surf: 0, p: [0, 0, 0] };     // answer of look()
     this.wall = { d: 0, n: [0, 0, 0], surf: 0, q: [0, 0, 0] };     // deepest contact of the last move, d = 0: none
@@ -17,6 +17,9 @@ export class Body {
 
   // The highest surface at x, z that is not above y.
   under(x, z, y) { return this.world.down(x, z, y, this.ground); }
+
+  // The surface below the wheels p.  Where there is none at all (a house without its wall, the end of the city) he goes back to x, z, where there was one: this.out.
+  below(p, x, z, y) { this.out = !this.under(p[0], p[2], y); if (!this.out) return true; p[0] = x; p[2] = z; return this.under(x, z, y); }
 
   // First thing hit from o along d (length 1).
   look(o, dx, dy, dz, far) { const r = this.r; r[0] = dx; r[1] = dy; r[2] = dz; return this.world.ray(o, r, far, this.seen); }

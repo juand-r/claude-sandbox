@@ -20,13 +20,14 @@ export function air(k, dt) {
   if (airKeys(k)) return;
 
   cords(k, dt); steerAir(k, dt);
-  const y0 = p[1], vy = v[1];
+  const x0 = p[0], y0 = p[1], z0 = p[2], vy = v[1];
   if (k.open && v[1] < 0) v[1] -= FEEL.fall * (1 - (v[1] / FEEL.glide) ** 2) * dt; else v[1] = Math.max(-FEEL.fallMost, v[1] - (v[1] > 0 ? (k.cut ? FEEL.tap : FEEL.rise) : FEEL.fall) * dt);
   move(k, dt);
   if (body.move(p, v[0] * dt, (vy + v[1]) / 2 * dt, v[2] * dt) && struck(k)) return;
   k.apex = Math.max(k.apex, p[1]);
 
-  const found = body.under(p[0], p[2], Math.max(y0, p[1]) + (v[1] > 1 ? 0.2 : BODY.step));
+  const found = body.below(p, x0, z0, Math.max(y0, p[1]) + (v[1] > 1 ? 0.2 : BODY.step));
+  if (body.out) v[0] = v[2] = 0;
   k.height = found ? Math.max(0, p[1] - G.y) : 0;
   if (!found) return;
   k.low = Math.min(k.low, G.y);
@@ -150,11 +151,11 @@ function struck(k) {
   if (h < 0.5) { if (W.n[1] < 0) v[1] = Math.min(v[1], 0); return false; }
   const nx = W.n[0] / h, nz = W.n[2] / h, into = -(v[0] * nx + v[2] * nz); if (into <= 0.01) return false;
   const flat = Math.hypot(v[0], v[2]), share = into / flat, key = k.simple ? I.key : I.grind, toward = wish.on && Math.sin(wish.a) * nx - Math.cos(wish.a) * nz < -0.4;
+  if (toward && k.time - k.ledgeAt > 0.8 && edgeAbove(k, nx, nz)) return false;
   if (k.time - k.wallRest > 0.3) {
     if ((k.wantWall > 0 || key) && share < 0.85 && flat > 4 && onWall(k, nx, nz, false)) return true;
     if (toward && share > 0.55 && into > 2.5 && onWall(k, nx, nz, true)) return true;
   }
-  if (toward && k.time - k.ledgeAt > 0.8 && edgeAbove(k, nx, nz)) return false;
   if (!k.simple && into > 9) { v[0] += 1.4 * into * nx; v[2] += 1.4 * into * nz; k.fall('wall', flat); return true; }
   v[0] += into * nx; v[2] += into * nz;
   return false;
@@ -176,8 +177,8 @@ function land(k, into) {
   for (let i = 0; i < 3; i++) n[i] = m[i];
   k.surf = surf; k.impact = into; k.landT = 0; k.landAt = k.time; k.crouchHit = Math.max(k.crouchHit, clamp(into / 15, 0, 1));
   ways(k, height);
-  k.rideOn(s * left); k.crouchHit = clamp(into / 15, 0, 1);
-  k.g.emit('land', { speed: s * left, impact: into, height, clean, surf, hop: false });
+  k.rideOn(Math.min(s * left, FEEL.fastest)); k.crouchHit = clamp(into / 15, 0, 1);
+  k.g.emit('land', { speed: k.s, impact: into, height, clean, surf, hop: false });
   k.display(null); k.glide *= 0.6; k.open = false;
 }
 

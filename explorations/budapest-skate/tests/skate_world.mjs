@@ -61,7 +61,7 @@ export class Game {
     for (const f of this.features) this[f.name] = f;
   }
   on(name, fn) { (this.handlers[name] ??= []).push(fn); }
-  emit(name, data = {}) { this.log.push({ name, at: this.time, ...data }); for (const fn of this.handlers[name] ?? []) fn(data); }
+  emit(name, data = {}) { this.log.push({ msg: name, at: this.time, ...data }); for (const fn of this.handlers[name] ?? []) fn(data); }
   async load(list) { for (const [rx, rn] of list) this.city.regions.set(rx + ',' + rn, await region(rx, rn)); this.city.index = cityIndex(); }
 
   async init() { for (const f of this.features) await f.init?.(this); }
@@ -74,7 +74,7 @@ export class Game {
     for (let k = 0; k < Math.round(seconds * fps); k++) { this.frame(1 / fps); look(this.player, this.time - t0); }
     return this.player;
   }
-  heard(name) { return this.log.filter((e) => e.name === name); }
+  heard(name) { return this.log.filter((e) => e.msg === name); }
 }
 
 // Input for scripts: keys(input, {move: [x, y], look: [dx, dy], jump: true, ...}); buttons that are not named are let go.

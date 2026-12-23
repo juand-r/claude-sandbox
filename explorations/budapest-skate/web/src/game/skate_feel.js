@@ -12,7 +12,7 @@ export const FEEL = {
   brake: 9,
   // rolling
   drag: 0.003,                                                     // times speed squared
-  fastFrom: 22, fastDrag: 0.25,                                    // above 22 m/s he stands up into the wind: 25 to 26 m/s is the limit on any hill
+  fastFrom: 22, fastDrag: 0.25, fastest: 26,                                    // above 22 m/s he stands up into the wind: 25 to 26 m/s is the limit on any hill
   slope: 16.8, slopeMost: 9.5,                                     // m/s2 along a slope = slope * sine, at most slopeMost (roofs, walls)
   // curves
   side: 17, slideSide: 26, slideDrag: 6.5,                         // m/s2 across the direction of travel; in a power slide

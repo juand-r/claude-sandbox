@@ -4,7 +4,7 @@ import { clamp, wrapAngle } from '../core/math.js';
 import { FEEL } from './skate_feel.js';
 
 const OUT = 0.03, CLEAR = 0.32;                                    // distance of the wheels from the wall: on it; beside it with room for the body
-const TOP = 1.35;                                                  // metres above his wheels that his paws reach
+const TOP = 1.7;                                                   // metres above his wheels that his paws reach, with a last kick
 const wallish = (n) => Math.abs(n[1]) < 0.55;
 
 // Puts him on the wall in front of him (nx, nz: direction away from the wall).  steep: up, else along.  False when there is no wall worth it.
@@ -69,6 +69,9 @@ export function wall(k, dt) {
   }
   p[0] += v[0] * dt; p[1] += v[1] * dt; p[2] += v[2] * dt; W.way += l * dt;
 
+  // ---- the foot of the wall ----
+  if (body.under(p[0] + n[0] * CLEAR, p[2] + n[2] * CLEAR, p[1] + 0.4 + Math.abs(v[1]) * dt) && p[1] <= G.y + 0.02) { if (W.vu < 0.5) { ground(k); return; } p[1] = G.y + 0.02; }
+
   // ---- is the wall still there? ----
   for (let i = 0; i < 3; i++) o[i] = p[i] + n[i] * 0.45;
   if (body.look(o, -n[0], -n[1], -n[2], 0.95) && S.n[0] * n[0] + S.n[1] * n[1] + S.n[2] * n[2] > 0.5) {
@@ -77,9 +80,6 @@ export function wall(k, dt) {
     p[0] = S.p[0] + S.n[0] * OUT; p[1] = S.p[1] + S.n[1] * OUT; p[2] = S.p[2] + S.n[2] * OUT;
     if (bend) { const vx = v[0], vy = v[1], vz = v[2]; frame(W, S.n); W.vh = vx * h[0] + vz * h[2]; W.vu = vx * u[0] + vy * u[1] + vz * u[2]; if (W.vh < 0 && !W.steep) { W.vh *= -1; for (let i = 0; i < 3; i++) h[i] *= -1; } }
   } else if (gone(k)) return;
-
-  // ---- the foot of the wall ----
-  if (W.vu < 0 && body.under(p[0] + n[0] * CLEAR, p[2] + n[2] * CLEAR, p[1] + 0.4 - W.vu * dt) && p[1] <= G.y + 0.02) { ground(k); return; }
 
   if (!W.steep) k.a = Math.atan2(v[0], -v[2]);
   k.turnTo((W.steep ? Math.atan2(-n[0], n[2]) + (W.vu < 0 ? Math.PI : 0) + clamp(-W.vh * 0.06 * (h[0] * -n[2] + h[2] * n[0] > 0 ? -1 : 1), -0.6, 0.6) : k.a) + 0.015, W.vu < 0 ? 9 : 14, dt);
