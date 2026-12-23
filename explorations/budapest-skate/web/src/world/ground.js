@@ -52,9 +52,9 @@ void main() {
     if (look == L_WATER) { s.albedo = uLook[look].rgb; s.rough = 0.1; water(s, w, px); writeSurface(s); return; }
     float slow = vnoise(w * 0.031), mid = vnoise(w * 0.21), quick = vnoise(w * 1.3); Skin a; bool green = look == L_GRASS || look == L_MEADOW || look == L_VERGE || look == L_SCRUB;
     if (look == L_YARD || look == L_GARDEN || look == L_CEMETERY) {   // grass with trodden and paved places
-      a = skin(L_GRASS, w, 0.0, dx, dy); a.colour *= lawn(uLook[L_GRASS].rgb, w).rgb / uLook[L_GRASS].rgb; float bare = trodden(w, mid, quick) * (look == L_GARDEN ? 0.5 : 1.0);
+      a = skin(L_GRASS, w, 0.0, dx, dy); a.colour *= lawn(uLook[L_GRASS].rgb, w).rgb / uLook[L_GRASS].rgb * mix(vec3(1.0), uLook[look].rgb / uLook[L_GRASS].rgb, 0.5);
+      float bare = trodden(w, mid, quick) * (look == L_GARDEN ? 0.5 : 1.0);
       if (bare > 0.0) a = blend(a, skin(slow > 0.5 ? L_DIRT : L_GRAVEL_FINE, w, 0.0, dx, dy), bare);
-      a.colour = mix(a.colour, a.colour * uLook[look].rgb / uLook[L_GRASS].rgb, 0.5);
     } else if (look == L_COURT) a = skin(slow < 0.45 ? L_CONCRETE : slow < 0.75 ? L_ASPHALT_WALK : L_KERAMIT, w, 0.0, dx, dy);
     else {
       a = skin(look, w, angle, dx, dy);
