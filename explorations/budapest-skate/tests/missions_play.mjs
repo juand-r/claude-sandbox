@@ -1,8 +1,8 @@
 // Plays tasks with the real skating, camera and collision data of the city, without a browser:   node tests/missions_play.mjs v1 i1 ...
 // A robot holds the keys like a careful beginner in the simple mode.  Prints for each step what it took, and what went wrong.
-// Paint and enemy are the stand-ins of missions_stage.mjs.  Regions that do not exist yet are named; their tasks are left out.
+// The enemy is the real one without its picture, the paint is the stand-in of missions_stage.mjs.  Regions that do not exist yet are named; their tasks are left out.
 import { Game, keys, cityDir } from './skate_world.mjs';
-import { Enemy, gameData, Paint, Storage } from './missions_stage.mjs';
+import { gameData, Paint, Storage } from './missions_stage.mjs';
 import { Edges } from '../web/src/world/edges.js';
 import { Skate } from '../web/src/game/skate.js';
 import { Chase } from '../web/src/game/chase.js';
@@ -10,12 +10,33 @@ import { Score } from '../web/src/game/score.js';
 import { Districts } from '../web/src/game/districts.js';
 import { Missions } from '../web/src/game/missions.js';
 import { Save } from '../web/src/core/save.js';
+import { Brain } from '../web/src/game/enemy_brain.js';
+import { Streets } from '../web/src/game/enemy_streets.js';
+import { parse } from '../web/src/core/container.js';
 import fs from 'node:fs';
+import zlib from 'node:zlib';
 
 const LONGEST = 420, VERBOSE = !!process.env.VERBOSE;             // seconds until a task is given up
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), off = (p, q) => Math.hypot(p[0] - q[0], p[2] - q[2]);
 globalThis.fetch = async (u) => ({ ok: true, json: async () => gameData(u.match(/game\/(\w+)\.json/)[1]) });
 class Kept extends Save { constructor(g) { super(g, () => new Storage()); } }
+
+function streets() {
+  const name = 'web/data/enemy/streets.bin', here = new URL('../' + name, import.meta.url).pathname, file = fs.existsSync(here) ? here : '/home/user/claude-sandbox/explorations/budapest-skate/' + name;
+  let b = fs.readFileSync(file); if (b[0] === 0x1f && b[1] === 0x8b) b = zlib.gunzipSync(b); return new Streets(parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)));
+}
+class Enemy {                                                      // game/enemy.js without what is drawn
+  name = 'enemy';
+  constructor(g) { this.brain = new Brain(g); g.groundHeight = (x, z) => g.solid.heightAt(x, z, 400) ?? g.player.pos[1]; }
+  get active() { return this.brain.active; }
+  get pos() { return this.brain.pos; }
+  get colour() { return this.brain.colour; }
+  init(g) { this.brain.streets = streets(); g.on('comboEnd', (c) => this.brain.combo(c)); for (const n of ['trick', 'land']) g.on(n, () => this.brain.trickNear(g.player.pos)); }
+  update(g, dt) { this.brain.update(dt); }
+  call(where, options) { this.brain.call(where, options); }
+  dismiss() { this.brain.dismiss(); }
+  slippery(x, z) { return this.brain.slippery(x, z); }
+}
 
 // Where to steer: towards the target; round whatever stands in the way, and always by the same side until the straight way is free.  m.side: the robot's memory.
 function steer(g, to, m) {
@@ -47,7 +68,10 @@ function robot(g) {
     }
     if (d.kind === 'tricks') { tricks = off(p.pos, st.area) < st.area[3] * 0.85; if (tricks) to = roam(g, st.area); }
     if (d.kind === 'paint' || d.combo) tricks = true;
-    if (d.kind === 'enemy') { tricks = off(p.pos, st.target) < 16; if (tricks && p.state === 'air' && !g.hitAt) g.hitAt = 1; if (g.hitAt && p.state === 'ride') { g.hitAt = 0; g.enemy.hit(0.25); } }
+    if (d.kind === 'enemy') {                                       // past it with a trick, four metres beside it, and back again
+      const q = st.target, r = off(p.pos, q), a = Math.atan2(q[0] - p.pos[0], p.pos[2] - q[2]), h = p.heading; tricks = r < 26;
+      to = r > 14 || Math.cos(a - h) > 0 ? [q[0] + Math.cos(a) * 4, q[1], q[2] + Math.sin(a) * 4] : [p.pos[0] + Math.sin(h) * 15, p.pos[1], p.pos[2] - Math.cos(h) * 15];
+    }
     if (d.kind === 'slide') {                                       // beside the line and along it, then a jump onto it
       const [r, l] = st.lines.map((q) => [q.near(p.pos[0], p.pos[2]), q]).sort((x, y) => x[0][0] - y[0][0])[0], at = Math.max(0, Math.min(l.length, r[1]));
       if (way === 0 || p.state === 'ride' && (way > 0 ? l.length - at : at) < 9) way = at < l.length / 2 ? 1 : -1;
@@ -69,7 +93,7 @@ function robot(g) {
 
 async function play(id) {
   const g = new Game([Kept, Edges, Skate, Chase, Paint, Enemy, Score, Districts, Missions]); g.clock = { day: 172, hour: 15, speed: 0 }; const said = []; g.ui = { say: (t) => said.push(t), open() {} };
-  const d = gameData('missions').find((m) => m.id === id), pts = [d.start, ...d.steps.flatMap((s) => [...(s.gates ?? []), ...(s.spots ?? []), ...(s.path ?? []), ...(s.rival?.path ?? []), ...(s.lines ?? []).flat(), ...(s.area ? [s.area] : []), ...(s.at ? [s.at] : [])])];
+  const d = gameData('missions').find((m) => m.id === id), pts = [d.start, ...d.steps.flatMap((s) => [...(s.gates ?? []), ...(s.spots ?? []), ...(s.path ?? []), ...(s.rival?.path ?? []), ...(s.enemy ?? []), ...(s.lines ?? []).flat(), ...(s.area ? [s.area] : []), ...(s.at ? [s.at] : [])])];
   const need = [...new Set(pts.map((p) => `${Math.floor(p[0] / 1024)}_${Math.floor(-p[2] / 1024)}`))], missing = need.filter((k) => !fs.existsSync(`${cityDir()}/r_${k}.bin`)); if (missing.length) { console.log(`${id}: no region ${missing}`); return; }
   await g.load(need.map((k) => k.split('_').map(Number))); await g.init(); g.skate.ready?.(g); g.missions.travel(id); for (let i = 0; i < 900 && (g.skate.waiting || !g.solid.done); i++) g.frame(0);
   if (!g.missions.active) g.missions.start(id);

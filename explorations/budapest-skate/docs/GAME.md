@@ -248,8 +248,8 @@ skating. The tests win and lose every kind of step, save and load, refuse storag
 `tests/missions_data.test.mjs` plays the real data: all 40 tasks are won at the first try by a slow player (8.5 m/s, 10 m/s in races, slower uphill as in the movement table), within 1.45 times the par time;
 the rivals need the time that was planned for them; and the game goes from the first task to the end and survives a reload.
 
-`node tests/missions_play.mjs v1 i1` lets a robot play tasks with the real skating, camera and collision data of the city, still without a browser. It needs the skating
-branch (`tests/skate_world.mjs`) and the packed regions of the city (`DATA_DIR`, see the head of the file); `VERBOSE=1` prints every second. The robot rides like a careful beginner in the
+`node tests/missions_play.mjs v1 i1` lets a robot play tasks with the real skating, camera, enemy and collision data of the city, still without a browser. It needs the
+branches of the skating (`tests/skate_world.mjs`) and of the enemy (`game/enemy_brain.js`) and the packed regions of the city (`DATA_DIR`, see the head of the file); `VERBOSE=1` prints every second. The robot rides like a careful beginner in the
 simple mode, straight at its target and round whatever stands in the way. Results so far, with the five regions of the real city that existed:
 
 | Task | Robot | Par | What was learnt |
@@ -258,6 +258,11 @@ simple mode, straight at its target and round whatever stands in the way. Result
 | vi1 A show in three acts | 19 s | 53 s | |
 | i2 Seven towers | 86 s | 82 s | the robot had to learn to go round the church; the game itself had no fault |
 | i1 The western wall | 105 s, before 359 s or never | 100 s | the parapet lay on the slope below the promenade, because the terrain makes a slope of the castle wall. It follows the end of the level ground now (`brink()` in `game/author.py`), and the way keeps farther from it |
+
+The four tasks with the enemy lie in regions that did not exist yet. A trial task of the same kind on Andrássy út was won by the robot after 53 seconds: the size of its combos, the colour of the
+enemy and the messages `turned` and `gone` fit together.
+
+`tests/missions_marks/stage.html` shows the marks and the rivals on a bare stage, without the city and with little memory; the command for the pictures stands at its top.
 
 Measured with the scripted player:
 
@@ -281,7 +286,6 @@ Measured with the scripted player:
 
 - Nobody has played the tasks by hand with the real skating yet. The par times rest on the movement table and the scripted player. The robot has played four of them; run it on all
   40 when all regions of the city exist, and look at every task that it does not finish.
-- The four tasks with the enemy were tested only against a stand-in.
 - xiv1 needs the roof of the Museum of Ethnography as a surface that one can ride on.
 - ix1 and xiv2 need level ground beside the water. In the terrain of 23 December, 02:43, the quay beside the Bálna falls away to the river by up to 78 % across the way, and the path
   around the lake island of Vajdahunyad by up to 46 %. `check.py` prints a note for every way that lies on the side of a slope.
