@@ -55,7 +55,7 @@ test('a wave paints an area and only the area', () => {
   const m = fresh(), inside = (x, z) => x > X - 900 && x < X + 2100 && z > Z - 700 && z < Z + 500;
   m.wave(inside, X, Z, 300); m.step(1);
   near(m.at(X + 280, Z), 1, 0.02, 'behind the front'); assert.equal(m.at(X + 330, Z), 0);
-  let worst = 0; for (let i = 0; i < 700 && m.waves.length; i++) { const t = performance.now(); m.step(1 / 60); worst = Math.max(worst, performance.now() - t); }
+  let worst = 0; for (let i = 0; i < 700 && m.waves.length; i++) { const t = process.cpuUsage(); m.step(1 / 60); worst = Math.max(worst, process.cpuUsage(t).user / 1000); }      // not wall time: the machine may be busy
   m.settle(); assert.equal(m.waves.length, 0); near(m.area, 3000 * 1200, 90000, 'area');
   for (const [x, z, v] of [[X, Z, 1], [X + 2050, Z, 1], [X - 880, Z - 680, 1], [X - 940, Z, 0], [X, Z + 540, 0], [X + 2140, Z, 0]]) near(m.at(x, z), v, 0.02, `at ${x - X} ${z - Z}`);
   assert.ok(worst < 150, `slowest step ${worst} ms`);

@@ -19,7 +19,7 @@ const classes = Object.entries(CLASS).map(([k, v]) => `#define C_${k.toUpperCase
 // Walls, roofs and trees (lift 1) take paint from farther away than the ground, and more so the higher they are: from 4 m at the foot of
 // a wall and 8 m at 20 m height.  Walls look at the ground 2.5 m in front of them (face: their direction).  So a splat on the street
 // colours the houses beside it up to the roof, if it is large enough: the map knows how high each splat reaches.  Fresh paint climbs.
-// z: whitewash, where paint has been covered (game/paint.js), w: metres above the street.
+// z: whitewash, where paint has been covered (game/paint.js); under it the drawing is back.  w: metres above the street, to within a metre or two.
 const PAINT = `
 uniform sampler2D tFine, tCoarse; uniform vec4 uCoarse; uniform float uSkyPaint;
 vec4 paintLevel(vec3 rel, vec2 face, float lift) {
@@ -27,11 +27,11 @@ vec4 paintLevel(vec3 rel, vec2 face, float lift) {
   vec4 f = texture(tFine, p * uPaint.z); float far = smoothstep(0.44, 0.49, max(m.x, m.y));
   if (far > 0.0) f = mix(f, vec4(vec2(texture(tCoarse, p * uCoarse.zw + uCoarse.xy).r), 1.0 / 255.0, 1.0), far);
   float lime = max(f.g - f.r, 0.0); f.g = min(f.g, f.r);
-  float base = f.b * 255.0, h = abs(rel.y + uCam.y - ${SEA}.0 - ${UP}.0 * base), dried = f.g / max(f.r, 0.01);
-  vec2 v = f.rg; v += smoothstep(0.0, 0.1, v) * (lift * 0.2 + min(h * 0.01, 0.2));
+  float base = f.b * 255.0, above = rel.y + uCam.y - ${SEA}.0 - ${UP}.0 * base, h = abs(above), dried = f.g / max(f.r, 0.01);
+  vec2 v = f.rg; v += smoothstep(0.0, 0.1, v) * (lift * 0.2 + min(h * 0.01, 0.2)) * (1.0 - smoothstep(0.2, 0.45, lime));
   v = 0.5 + (v - 0.5) * mix(vec2(1.0), vec2(1.7 + 1.3 * lift), step(0.5, v));                 // inside: as steep on walls as on the ground
   float top = f.a > 0.99 ? 9.0 : 0.5 + (f.a * 255.0 - h) / 8.0, climb = base < 0.5 ? 9.0 : 0.5 + (4.0 + 60.0 * dried * dried / (1.002 - dried) - h) / 12.0;
-  return vec4(max(min(vec2(max(min(v.x, climb), v.y), v.y), top), 0.0) + 1.6 * (1.0 - uPaint.w), lime * uPaint.w, h);
+  return vec4(max(min(vec2(max(min(v.x, climb), v.y), v.y), top), 0.0) + 1.6 * (1.0 - uPaint.w), lime * uPaint.w, above);
 }
 // The sky takes colour when enough of the ground around the player has it: from the horizon upwards.
 vec4 paintSky(vec3 dir) { return vec4(vec2(uSkyPaint * 2.1 - 0.1 - 0.5 * saturate(dir.y)), 0.0, 0.0); }
@@ -83,7 +83,7 @@ void main() {
   ivec2 pl = max(px - ivec2(1, 0), ivec2(0)), pr = min(px + ivec2(1, 0), lim), pb = max(px - ivec2(0, 1), ivec2(0)), pt = min(px + ivec2(0, 1), lim);
   float c = iz(px); vec2 uv = (vec2(px) + 0.5) * uRes.zw; vec3 rel = relPos(uv, RAW(c)), n = vec3(0.0, 1.0, 0.0); vec4 g1 = vec4(0.0), level = paintSky(normalize(rel)); int model = 0;
   if (c > 0.0) {
-    model = int(texelFetch(tG2, px, 0).a * 255.0 + 0.5); g1 = texelFetch(tG1, px, 0); n = octDecode(g1.xy); float lift = model == MODEL_FOLIAGE ? 1.0 : step(n.y, 0.93);
+    model = int(texelFetch(tG2, px, 0).a * 255.0 + 0.5); g1 = texelFetch(tG1, px, 0); n = octDecode(g1.xy); float lift = model == MODEL_FOLIAGE ? 1.0 : step(abs(n.y), 0.93);
     if (model == MODEL_TOON || model == MODEL_UNLIT) { put(vec2(0.0), 0.0, C_KEEP, 0); return; }                             // the hero, marks of the game
     level = paintLevel(rel, model == MODEL_FOLIAGE || lift == 0.0 ? vec2(0.0) : normalize(n.xz + 1e-6), lift);
   }
@@ -120,7 +120,7 @@ void main() {
   if (model == MODEL_WATER) { kind = C_WATER; tone = 0.12 + 0.62 * (1.0 - smoothstep(0.05, 0.9, lum(lit) * uFull.x)); bright = smoothstep(0.05, 0.9, lum(lit)); }
   else if (model == MODEL_FOLIAGE) { kind = C_LEAF; tone = 0.12 + 0.46 * dark; }
   else if (g1.w > 0.5) kind = C_MOVING;
-  else if (n.y > 0.93) { kind = C_FLAT; tone = saturate(dark * 0.52 + own * (0.05 + 0.30 * dark)); }
+  else if (abs(n.y) > 0.93) { kind = C_FLAT; tone = saturate(dark * 0.52 + own * (0.05 + 0.30 * dark)); }
   else if (model == MODEL_GLASS) { kind = C_GLASS + k; tone = max(tone, 0.66 + 0.26 * dark); bright = smoothstep(0.15, 1.0, lum(lit)); }
   else kind = (n.y > 0.35 ? C_ROOF : C_WALL) + k;
   // even a sunlit wall gets a few loose strokes here and there
@@ -239,7 +239,7 @@ vec2 whitewash(float amount, vec2 m, vec2 mx, vec2 my, float h) {
   vec4 hair = textureGrad(tGrain, m.yx / s1, mx.yx / s1, my.yx / s1), broad = textureGrad(tGrain, m.yx / s2, mx.yx / s2, my.yx / s2);
   for (int k = 0; k < 2; k++) {
     float u = m.x / 1.05 + 0.5 * float(k) + 0.12 * sin(m.y * 0.45 + 2.0 * float(k)), i = floor(u), f = min(u - i, 1.0 - u + i); vec4 r = four(pcg(uint(int(i) + 70000 + 5000 * k)));
-    low = 0.1 + 1.1 * r.y * r.y; float top = 10.5 + 5.0 * r.x;
+    low = 2.7 * r.y * r.y - 1.2; float top = 10.5 + 5.0 * r.x;
     float body = amount * 2.0 - 0.62 + (hair.a - 0.5) * 0.6 + (broad.g - 0.5) * 0.5 + (r.z - 0.5) * 0.35 - 1.5 * smoothstep(top - 4.5, top + 0.5, h) - 1.4 * (1.0 - smoothstep(low - 0.1, low + 0.5, h)) - 0.5 * (1.0 - smoothstep(0.0, 0.07, f));
     thick += smoothstep(0.0, 0.3, body) * mix(0.55, 1.0, smoothstep(0.0, 0.2, f));
   }
@@ -392,25 +392,32 @@ void main() {
 // ---- drops that fly from a splat ----
 // They leave the middle of the splat in all directions and land where the paint arrives at the same moment.  Half of them have the colour
 // of the place where they land, the others one of the colours of Pamacs' cords.
-export const DROPS = 130;                                          // for the largest splat
+export const DROPS = 260;                                          // for the largest splat
 export const SPRAY_VS = `${COMMON}
 uniform vec4 uSplat, uDrops; uniform vec3 uColour[5]; uniform sampler2D tLit;    // uSplat: place relative to the camera, radius; uDrops: seconds since the splat, seed, size of a pixel at 1 m
-out vec2 vAt; flat out vec4 vInk;
+out vec2 vAt; flat out vec4 vInk; flat out vec2 vShape;            // vAt: place in the drop in units of its radius, vShape: half its length, size of a pixel in the same units
 vec4 four(uint h) { return vec4(h & 255u, (h >> 8u) & 255u, (h >> 16u) & 255u, h >> 24u) / 255.0; }
 const vec2 CORNER[6] = vec2[](vec2(-1, -1), vec2(1, -1), vec2(1, 1), vec2(-1, -1), vec2(1, 1), vec2(-1, 1));
+const float BLUR = 0.009;                                          // seconds of its way that a drop shows as its tail
 vec3 flight(vec3 to, float high, float t) { return uSplat.xyz + to * t + vec3(0.0, 0.5 * (1.0 - t) + 4.0 * high * t * (1.0 - t), 0.0); }
 void main() {
   int i = gl_VertexID / 6; vec2 c = CORNER[gl_VertexID - i * 6]; uint h = pcg(uint(i) + uint(uDrops.y) * 1024u); vec4 r = four(h), q = four(pcg(h));
-  float reach = (0.25 + 0.85 * sqrt(r.y)) * uSplat.w, long1 = 0.30 + 0.45 * r.y + 0.2 * r.z, t = uDrops.x / long1; vAt = c; vInk = vec4(0.0);
+  float reach = (0.2 + 0.9 * sqrt(r.y)) * uSplat.w, long1 = 0.30 + 0.45 * r.y + 0.2 * r.z, t = uDrops.x / long1; vAt = c; vInk = vec4(0.0); vShape = vec2(1.0);
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); if (t >= 1.0) return;
-  float a = (r.x + q.x / 256.0) * 2.0 * PI, high = (0.5 + 1.1 * r.w) * (0.5 + 0.07 * uSplat.w); vec3 to = vec3(cos(a), 0.0, sin(a)) * reach, p = flight(to, high, t);
-  vec4 now = vVP * vec4(p, 1.0), next = vVP * vec4(flight(to, high, t + 0.02 / long1), 1.0); if (now.w < 0.3 || next.w < 0.3) return;
-  vec2 d = (next.xy / next.w - now.xy / now.w) * vec2(uRes.x * uRes.w, 1.0); float l = length(d); d = l > 1e-5 ? d / l : vec2(1.0, 0.0);
-  float size = (0.018 + 0.075 * q.y * q.y * q.y) * (0.7 + 0.02 * uSplat.w), wide = max(size, 1.3 * uDrops.z * now.w), k = vVP[0][1] * vVP[0][1] + vVP[1][1] * vVP[1][1] + vVP[2][1] * vVP[2][1];
-  vec2 s = (d * c.x * (wide + 0.35 * min(l * now.w, size * 5.0)) + vec2(-d.y, d.x) * c.y * wide) * sqrt(k); now.xy += s * vec2(uRes.y * uRes.z, 1.0); gl_Position = now;
+  float a = (r.x + q.x / 256.0) * 2.0 * PI, high = (0.3 + 1.5 * r.w * r.w) * (0.5 + 0.09 * uSplat.w); vec3 to = vec3(cos(a), 0.0, sin(a)) * reach, p = flight(to, high, t);
+  vec4 now = vVP * vec4(p, 1.0), next = vVP * vec4(flight(to, high, t + BLUR / long1), 1.0); if (now.w < 0.3 || next.w < 0.3) return;
+  float size = (0.010 + 0.075 * q.y * q.y * q.y * q.y) * (0.7 + 0.02 * uSplat.w), pixel = uDrops.z * now.w, wide = max(size, 0.8 * pixel), k = 1.0 / (uDrops.z * uRes.y * 0.5);
+  vec2 d = (next.xy / next.w - now.xy / now.w) * vec2(uRes.x * uRes.w, 1.0) * now.w / k; float l = length(d); d = l > 1e-5 ? d / l : vec2(1.0, 0.0);      // metres in the plane of the picture
+  float tail = 1.0 + 0.5 * min(l / wide, 6.0); vShape = vec2(tail, pixel / wide); vAt = c * vec2(tail, 1.0) * (1.0 + vShape.y);
+  vec2 s = (d * vAt.x + vec2(-d.y, d.x) * vAt.y) * wide * k; now.xy += s * vec2(uRes.y * uRes.z, 1.0); gl_Position = now;
   vec4 e = vVP * vec4(uSplat.xyz + to, 1.0); vec2 at = e.xy / e.w * 0.5 + 0.5; vec3 own = uColour[i % 5];
   if (i % 2 == 0 && e.w > 0.0 && all(greaterThan(at, vec2(0.0))) && all(lessThan(at, vec2(1.0)))) own = texelFetch(tLit, ivec2(at * uRes.xy), 0).rgb;
-  vInk = vec4(own, 0.92 * min(1.0, size / wide) * smoothstep(1.0, 0.86, t));
+  vInk = vec4(own, min(1.0, size / wide) * smoothstep(1.0, 0.9, t));
 }`;
-export const SPRAY_FS = `in vec2 vAt; flat in vec4 vInk; layout(location = 0) out vec4 o;
-void main() { float r = dot(vAt, vAt), a = 1.0 - smoothstep(0.7, 1.0, r); if (a * vInk.a < 0.01) discard; o = vec4(vInk.rgb * mix(1.15, 0.75, smoothstep(0.35, 0.8, r)), vInk.a * a); }`;
+export const SPRAY_FS = `in vec2 vAt; flat in vec4 vInk; flat in vec2 vShape; layout(location = 0) out vec4 o;
+void main() {                                                      // round in front, pointed behind, darker at the rim and with a small light on top
+  float k = vShape.x, x = vAt.x - (k - 1.0), u = clamp((vAt.x + k) / (2.0 * k - 1.0), 0.0, 1.0), round1 = sqrt(max(1.0 - x * x, 0.0)), wide = x > 0.0 ? round1 : mix(round1, u * u * (3.0 - 2.0 * u), smoothstep(1.0, 1.5, k));
+  float a = 1.0 - smoothstep(-vShape.y, vShape.y, abs(vAt.y) - wide), shine = (1.0 - smoothstep(0.16, 0.34, length(vec2(x + 0.25, vAt.y - 0.35)))) * smoothstep(0.35, 0.15, vShape.y);
+  if (a * vInk.a < 0.01) discard;
+  o = vec4(mix(vInk.rgb * mix(1.12, 0.72, smoothstep(0.45, 1.0, max(abs(vAt.y) / max(wide, 0.05), length(vec2(max(x, 0.0), vAt.y))))), vec3(max(vInk.r, max(vInk.g, vInk.b)) * 1.3 + 0.15), 0.6 * shine), vInk.a * a);
+}`;
