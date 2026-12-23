@@ -18,6 +18,8 @@ export const DATA = './data/';
 export class City {
   name = 'city';
 
+  also = null;                                                     // a second place [x, y, z] to load the city around, set before the camera jumps there
+
   constructor(g) { this.g = g; this.regions = new Map(); this.queue = []; this.flying = 0; this.listeners = []; this.pieces = new Pieces(); this.near = new Near(this); }
 
   async init() {
@@ -57,7 +59,7 @@ export class City {
     const pos = this.g.cam.pos, far = this.g.renderer.q.mid;
     const want = [];
     for (const x of this.index.regions) {
-      const d = this.distance(x, pos), key = x.rx + ',' + x.rn, have = this.regions.get(key);
+      const d = this.also ? Math.min(this.distance(x, pos), this.distance(x, this.also)) : this.distance(x, pos), key = x.rx + ',' + x.rn, have = this.regions.get(key);
       if (d < far && !have) want.push([d, x, key]);
       if (have) { have.dist = d; if (d > far * 1.35 && have.state === 'ready') this.unload(key, have); }
     }
