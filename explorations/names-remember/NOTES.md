@@ -10,3 +10,21 @@
   (road and river corridors). The valid area has to be measured.
 - Recorded ringforts are visible as rings at 2 m resolution in the TII and OPW
   surveys (checked on two tiles).
+
+## 2026-12-23
+
+- Definition bug found before any outcome was computed: the Irish word list lacked
+  inflected forms (An Chathair). Amendment 1. Fort-named townlands 3,331, of which
+  733 (695 clusters) are unexplained.
+- H1, descriptive (counts had been seen before): fort-named townlands against the
+  townlands touching them, same area model: OR 2.54 [2.30, 2.78] for any ring record.
+- H2, pre-registered, supported: where the maps show no ring, OR 1.41
+  [1.09, 1.85] for a ring found later, one-sided p = 0.006 (10.8% against 9.0%).
+  By word it is lios that carries it (2.43); rath shows nothing (1.12). By-word
+  numbers are exploratory.
+- Rival explanation for H2: surveyors may have searched fort-named places harder.
+  LiDAR does not know the name, so H3 and H4 can tell the two apart.
+- Bootstrap changed from full refits to one Newton step per resample for speed.
+  Checked on the H2 data: fast interval [1.09, 1.85], 200 full refits
+  [1.14, 1.82]. (An earlier version of this note claimed agreement with a slow
+  run that had in fact timed out without output. Corrected.)

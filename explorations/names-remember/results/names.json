@@ -1,0 +1,158 @@
+{
+ "H1_any_ring_record (descriptive)": {
+  "or": 2.54034670656763,
+  "lo": 2.3044260459204176,
+  "hi": 2.784362296785819,
+  "p_one_sided": 5.874307125120551e-87,
+  "sets": 3319,
+  "informative_sets": 2698,
+  "named": 3319,
+  "named_rate": 0.6854474239228683,
+  "neighbours": 13656,
+  "neighbour_rate": 0.5091534856473345
+ },
+ "H2_found_after_maps (pre-registered)": {
+  "or": 1.411788329298293,
+  "lo": 1.0860229741798957,
+  "hi": 1.8463514843902529,
+  "p_one_sided": 0.00564645367688659,
+  "sets": 1084,
+  "informative_sets": 292,
+  "named": 1084,
+  "named_rate": 0.10793357933579335,
+  "neighbours": 3449,
+  "neighbour_rate": 0.09017106407654392
+ },
+ "by_word (exploratory)": {
+  "lios": {
+   "H1": {
+    "or": 4.065962882345688,
+    "lo": 3.491262117317652,
+    "hi": 4.865581884106395,
+    "p_one_sided": 5.990340305295672e-63,
+    "sets": 1172,
+    "informative_sets": 935,
+    "named": 1172,
+    "named_rate": 0.7662116040955631,
+    "neighbours": 5370,
+    "neighbour_rate": 0.5508379888268157
+   },
+   "H2": {
+    "or": 2.430432344735771,
+    "lo": 1.2727404886486802,
+    "hi": 4.656723120368524,
+    "p_one_sided": 0.004938381639839752,
+    "sets": 275,
+    "informative_sets": 46,
+    "named": 275,
+    "named_rate": 0.08,
+    "neighbours": 895,
+    "neighbour_rate": 0.04357541899441341
+   }
+  },
+  "rath": {
+   "H1": {
+    "or": 1.980784068649873,
+    "lo": 1.697894773817751,
+    "hi": 2.3075230131730935,
+    "p_one_sided": 1.7469038504412152e-19,
+    "sets": 1193,
+    "informative_sets": 993,
+    "named": 1193,
+    "named_rate": 0.6177703269069572,
+    "neighbours": 5391,
+    "neighbour_rate": 0.48803561491374514
+   },
+   "H2": {
+    "or": 1.1154886812113916,
+    "lo": 0.7751525946691842,
+    "hi": 1.5590258797570118,
+    "p_one_sided": 0.2777309018218902,
+    "sets": 480,
+    "informative_sets": 165,
+    "named": 480,
+    "named_rate": 0.12291666666666666,
+    "neighbours": 1569,
+    "neighbour_rate": 0.124282982791587
+   }
+  },
+  "cathair": {
+   "H1": {
+    "or": 3.0990429125875614,
+    "lo": 2.3133910254771006,
+    "hi": 4.107849163146013,
+    "p_one_sided": 1.068735220041848e-12,
+    "sets": 331,
+    "informative_sets": 266,
+    "named": 331,
+    "named_rate": 0.7643504531722054,
+    "neighbours": 1476,
+    "neighbour_rate": 0.5799457994579946
+   },
+   "H2": {
+    "or": 2.3800607357193884,
+    "lo": 0.7333154026181813,
+    "hi": 8.966618286711656,
+    "p_one_sided": 0.0774151159503238,
+    "sets": 78,
+    "informative_sets": 12,
+    "named": 78,
+    "named_rate": 0.07692307692307693,
+    "neighbours": 232,
+    "neighbour_rate": 0.034482758620689655
+   }
+  },
+  "caiseal": {
+   "H1": {
+    "or": 3.5305395385601526,
+    "lo": 2.157416551991401,
+    "hi": 5.922322242975888,
+    "p_one_sided": 7.424610306394227e-08,
+    "sets": 128,
+    "informative_sets": 106,
+    "named": 128,
+    "named_rate": 0.703125,
+    "neighbours": 675,
+    "neighbour_rate": 0.47703703703703704
+   },
+   "H2": {
+    "or": 1.1103965231413007,
+    "lo": 0.36320533051779486,
+    "hi": 6.496897303415932,
+    "p_one_sided": 0.4467267481408279,
+    "sets": 40,
+    "informative_sets": 9,
+    "named": 40,
+    "named_rate": 0.1,
+    "neighbours": 154,
+    "neighbour_rate": 0.07142857142857142
+   }
+  },
+  "dun": {
+   "H1": {
+    "or": 1.508483927077875,
+    "lo": 1.1868636048758519,
+    "hi": 1.8547789994517203,
+    "p_one_sided": 0.0002887992725470901,
+    "sets": 495,
+    "informative_sets": 398,
+    "named": 495,
+    "named_rate": 0.6,
+    "neighbours": 2294,
+    "neighbour_rate": 0.4908456843940715
+   },
+   "H2": {
+    "or": 1.6251500113754591,
+    "lo": 0.9209383928490387,
+    "hi": 2.9125700410664512,
+    "p_one_sided": 0.050671601297023326,
+    "sets": 211,
+    "informative_sets": 60,
+    "named": 211,
+    "named_rate": 0.12322274881516587,
+    "neighbours": 719,
+    "neighbour_rate": 0.08623087621696801
+   }
+  }
+ }
+}
