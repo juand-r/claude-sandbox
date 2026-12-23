@@ -7,6 +7,7 @@ import { TAU, between, gauss, noiseLoop, filterLoop, filter, white, mode, burst,
 
 export const V_REF = 10;                                           // m/s at which a surface plays at its natural rate
 const WHEELS = [0, 0.08, 0.16, 0.24], N = 1 << 17;                 // positions of the wheels on the frame, metres
+const TAIL = 0.62, STRONGEST = 26;                                 // how uneven the strikes are: a power law, cut off at this many times the weakest
 const FOLLOW = 0.07, WHEEL = 0.08;                                 // metres: how far the right skate rolls behind the left one; size of a wheel
 
 // bed: spectrum of the fine roughness at V_REF [Hz, dB].  patch: unevenness of the roughness over 0.4 to 14 metres, 0..1.
@@ -23,9 +24,9 @@ function surface({ rate = 48000, n = N, bed, patch = 0.3, grit = null, joints = 
     // no wheel is quite round: each beats once in a turn, and as they are worn differently the beats drift against each other
     const turns = WHEELS.map((_, k) => [TAU * (Math.round(metres / (Math.PI * WHEEL)) + k - 1) / n, r() * TAU]);
     for (let i = 0; i < n; i++) { let round = 1; if (!(i % 16)) { for (const [w, p] of turns) round += 0.08 * Math.sin(w * i + p); beat = round; } x[i] *= clamp(1 + patch * slow[i] / 0.2, 0.25, 3) * beat; }
-    if (grit) {                                                    // single stones that stick out: a few loud ones, many weak ones
+    if (grit) {                                                    // single stones that stick out: many weak strikes, few strong ones.  Recorded wheels crackle; even noise does not.
       const g = new Float32Array(n), count = Math.round(metres * grit[0]);
-      for (let k = 0; k < count; k++) g[Math.floor(r() * n)] += Math.exp(gauss(r) * 0.9) * (r() < 0.5 ? -1 : 1);
+      for (let k = 0; k < count; k++) g[Math.floor(r() * n)] += Math.min(STRONGEST, (1 - r()) ** -TAIL) * (r() < 0.5 ? -1 : 1);
       mix(x, level(filterLoop(g, rate, grit[2] ?? bed), grit[1]));
     }
     if (joints[0]?.step < 1) for (let i = 0, g = 1; i < n; i++) { g += (gaps[0][Math.floor(i * gaps[0].length / n)][2] - g) * 0.02; x[i] *= g; }      // every slab has its own finish
@@ -85,18 +86,18 @@ const SOFT = [[40, -6], [100, 0], [250, -4], [600, -16], [1500, -22], [3000, -21
 const CRUNCH = [[60, -14], [300, -6], [900, -2], [2200, 0], [4500, -2], [8000, -8], [14000, -16], [24000, -30]];
 
 const SURFACES = {
-  asphalt: { bed: ROUGH, patch: 0.36, grit: [220, 0.55] },
-  smooth: { bed: FINE, grit: [60, 0.35] },
-  concrete: { bed: FINE, grit: [110, 0.45], joints: [{ step: 3.4, jitter: 0.02, depth: 17, spread: 0.2, gap: 0.01 }] },
-  slabs: { bed: FINE, grit: [70, 0.4], joints: [{ step: 0.5, jitter: 0.03, depth: 14, spread: 0.45 }] },
-  setts: { bed: ROUGH, grit: [160, 0.6], bumps: [[[30, -14], [60, -4], [110, 0], [220, -6], [450, -16], [1200, -34], [3000, -50]], 1.7],
+  asphalt: { bed: ROUGH, patch: 0.36, grit: [220, 0.9] },
+  smooth: { bed: FINE, grit: [70, 0.7] },
+  concrete: { bed: FINE, grit: [110, 0.7], joints: [{ step: 3.4, jitter: 0.02, depth: 17, spread: 0.2, gap: 0.01 }] },
+  slabs: { bed: FINE, grit: [80, 0.65], joints: [{ step: 0.5, jitter: 0.03, depth: 14, spread: 0.45 }] },
+  setts: { bed: ROUGH, grit: [160, 0.8], bumps: [[[30, -14], [60, -4], [110, 0], [220, -6], [450, -16], [1200, -34], [3000, -50]], 1.7],
     joints: [{ step: 0.105, jitter: 0.16, depth: 6, spread: 0.55, gap: 0.011, width: 0.0014, rattle: 4, reach: 0.05 }] },
   stairs: { bed: FINE, joints: [{ step: 0.32, jitter: 0.015, depth: 26, spread: 0.3, gap: 0.02, width: 0.0018, rattle: 9, reach: 0.08 }] },
-  wood: { bed: FINE, grit: [30, 0.3], joints: [{ step: 0.12, jitter: 0.04, depth: 5, spread: 0.4, gap: 0.006, width: 0.0014, tick: 0.5 }] },
+  wood: { bed: FINE, grit: [30, 0.5], joints: [{ step: 0.12, jitter: 0.04, depth: 5, spread: 0.4, gap: 0.006, width: 0.0014, tick: 0.5 }] },
   metal: { bed: FINE, grit: [90, 0.5], joints: [{ step: 0.6, jitter: 0.02, depth: 9, spread: 0.3, gap: 0.005 }, { step: 0.035, jitter: 0.03, depth: 0.9, spread: 0.2, gap: 0.004, rattle: 0 }] },
-  tiles: { bed: FINE, grit: [120, 0.5], joints: [{ step: 0.22, jitter: 0.06, depth: 10, spread: 0.55, gap: 0.008, width: 0.0008, tick: 1.1, rattle: 6, reach: 0.06 }] },
+  tiles: { bed: FINE, grit: [120, 0.7], joints: [{ step: 0.22, jitter: 0.06, depth: 10, spread: 0.55, gap: 0.008, width: 0.0008, tick: 1.1, rattle: 6, reach: 0.06 }] },
   grit: { bed: ROUGH, patch: 0.4, grit: [420, 1.0, CRUNCH] },
-  plaster: { bed: ROUGH, patch: 0.35, grit: [300, 0.7] },
+  plaster: { bed: ROUGH, patch: 0.35, grit: [300, 0.9] },
   grass: { rate: 24000, n: N / 2, bed: SOFT, patch: 0.45, grit: [140, 0.35, CRUNCH] },
 };
 

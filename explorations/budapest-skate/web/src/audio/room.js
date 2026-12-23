@@ -24,9 +24,9 @@ const wait = setInterval(() => { say(`Computing the sounds ... ${bank.buffers.si
 window.render = async (name, { seconds = SCENES[name].seconds, seed = 3 } = {}) => {
   const c = new OfflineAudioContext(2, Math.round(RATE * seconds), RATE), p = perform(SCENES[name], c, bank, seed), times = [], step = (i) => { const t = performance.now(); p.step(i * FRAME, FRAME); times.push(performance.now() - t); };
   step(0); for (let i = 1; i < seconds / FRAME - 1; i++) c.suspend(i * FRAME).then(() => { step(i); c.resume(); });
-  const t = performance.now(), b = await c.startRendering(), total = performance.now() - t, pcm = new Int16Array(b.length * 2), l = b.getChannelData(0), r = b.getChannelData(1); let over = 0;
+  const b = await c.startRendering(), pcm = new Int16Array(b.length * 2), l = b.getChannelData(0), r = b.getChannelData(1); let over = 0;
   for (let i = 0; i < b.length; i++) { over = Math.max(over, Math.abs(l[i]), Math.abs(r[i])); pcm[2 * i] = Math.round(l[i] * 32767); pcm[2 * i + 1] = Math.round(r[i] * 32767); }
   const bytes = new Uint8Array(pcm.buffer); let s = ''; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768));
-  const main = times.reduce((a, x) => a + x, 0), late = times.slice(120).sort((a, x) => x - a);
-  return { pcm: btoa(s), peak: over, mean: main / times.length, worst: late[0], p99: late[Math.floor(late.length / 100)], audio: (total - main) / seconds / 10, live: p.engine.m.live };        // audio: per cent of one core for the audio thread
+  const late = times.slice(120).sort((a, x) => x - a);
+  return { pcm: btoa(s), peak: over, mean: times.reduce((a, x) => a + x, 0) / times.length, worst: late[0], p99: late[Math.floor(late.length / 100)], live: p.engine.m.live };
 };

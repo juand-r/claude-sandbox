@@ -32,7 +32,7 @@ const VOICE = {
 const SEAMS = { asphalt: 7, smooth: 4.5, plaster: 3 };             // metres between cracks, on average
 const STONES = { asphalt: 1.1, smooth: 1.9, concrete: 1.6, slabs: 1.5, setts: 1.2, stairs: 3, wood: 3, metal: 3, tiles: 2, plaster: 1.5 };      // metres between small stones; other grounds are made of them
 const STRETCH = [13, 24];                                          // metres after which the wheels go on somewhere else on the surface, so that no way is heard twice
-const ROLL = lufs(-29), RISE = 17;                                 // asphalt at 5 m/s; dB for ten times the speed (the treble that opens with speed adds to it)
+const ROLL = lufs(-30.5), RISE = 17;                                 // asphalt at 5 m/s; dB for ten times the speed (the treble that opens with speed adds to it)
 
 // What the frame slides on: resonances [Hz, Q, strength], share of the plain scrape, dB; the blows when he gets on and off.
 const EDGE = { rail: 'steel', track: 'steel', wire: 'wire', bench: 'wood', roof: 'sheet', kerb: 'stone', ledge: 'stone', quay: 'stone' };
@@ -131,10 +131,11 @@ export class Skate {
   }
 
   // What lies in the way at random: cracks, repairs and covers every few metres, small stones more often; most are hardly heard, a few are loud.
+  // In recordings of wheels on asphalt one to six strikes a second stand 15 dB above the running noise; without them it sounds like a fan.
   meet(d, v, dt) {
     if (v < 0.8) return; const { m } = this, rate = this.rate(v), chance = () => -Math.log(1 - m.r());
-    if (SEAMS[d.name] && (this.crack -= v * dt) < 0) { this.crack = SEAMS[d.name] * (0.25 + chance()); m.vary('seam', 3, { gain: -1 + 9 * (m.r() - 0.5), rate, wobble: 0, out: d.out }); }
-    if (STONES[d.name] && (this.stone -= v * dt) < 0) { this.stone = STONES[d.name] * (0.05 + chance()); m.vary('pebble', 5, { gain: Math.min(5, -13 + 6 * chance()), rate: rate * lerp(0.7, 1.4, m.r()), wobble: 0, out: d.out }); }
+    if (SEAMS[d.name] && (this.crack -= v * dt) < 0) { this.crack = SEAMS[d.name] * (0.25 + chance()); m.vary('seam', 3, { gain: 8 + 10 * (m.r() - 0.5), rate, wobble: 0, out: d.out }); }
+    if (STONES[d.name] && (this.stone -= v * dt) < 0) { this.stone = STONES[d.name] * (0.05 + chance()); m.vary('pebble', 5, { gain: Math.min(23, 8 + 4.3 * chance()), rate: rate * lerp(0.7, 1.4, m.r()), wobble: 0, out: d.out }); }
   }
   // The weight wanders between the skates, and the street is worn here and dusty there: slow changes of a few dB, different for both.
   drift(dt) {
