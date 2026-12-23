@@ -23,16 +23,17 @@ vec2 rings(vec2 p, float t) {                                      // slope of s
   return s;
 }
 void weatherSurface(inout Surface s, vec3 world, vec3 toSun, vec3 toEye, float dist) {
+  vec3 at = toEye * dist, plane = cross(dFdx(at), dFdy(at)); float flat_ = abs(plane.y) / max(length(plane), 1e-9);   // the surface without the bumps of its texture
   if (uWeather.x + uWeather.y <= 0.0 || s.model == MODEL_WATER || s.model == MODEL_TOON) return;
   float up = s.normal.y, open = smoothstep(0.10, 0.45, s.sky), held = 1.0 - s.bare; vec2 p = world.xz;
   if (uWeather.x > 0.0) {
     float porous = saturate((s.rough - 0.30) * 1.7) * (1.0 - s.metal), side = 0.30 + 0.35 * vnoise(vec2((p.x + p.y) * 1.3, world.y * 0.22));   // walls get only streaks
     float wet = uWeather.x * open * mix(side, 1.0, smoothstep(0.15, 0.7, up));
     float low = 0.52 * vnoise(p * 0.19) + 0.30 * vnoise(p * 0.83) + 0.18 * vnoise(p * 2.9), dry = mix(0.98, 0.56, smoothstep(0.25, 1.0, uWeather.x));
-    float puddle = smoothstep(0.975, 0.997, up) * smoothstep(dry, dry + 0.05, low) * open * held * smoothstep(1.35, 1.1, s.albedo.g / max(s.albedo.r, 1e-3));   // grass drinks
+    float puddle = smoothstep(0.985, 0.998, flat_) * smoothstep(0.80, 0.93, up) * smoothstep(dry, dry + 0.05, low) * open * held * smoothstep(1.35, 1.1, s.albedo.g / max(s.albedo.r, 1e-3));   // grass drinks
     s.albedo *= mix(1.0, 0.50, wet * porous) * mix(1.0, 0.70, puddle);
     s.rough = mix(mix(s.rough, min(s.rough, up > 0.6 ? 0.30 : 0.45), wet * 0.9), 0.03, puddle);
-    s.ao = mix(s.ao, 1.0, puddle);
+    s.ao = mix(s.ao, 1.0, puddle); if (up > 0.7) s.normal = normalize(mix(s.normal, vec3(0.0, 1.0, 0.0), 0.45 * wet * smoothstep(0.96, 0.99, flat_)));   // a film of water levels small bumps
     vec2 r = puddle > 0.0 && uFall.x > 0.0 && dist < 30.0 ? rings(p, uCam.w) * 0.22 * smoothstep(30.0, 12.0, dist) : vec2(0.0);
     s.normal = normalize(mix(s.normal, vec3(-r.x, 1.0, -r.y), puddle));
   }
