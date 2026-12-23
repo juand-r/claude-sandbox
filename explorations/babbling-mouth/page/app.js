@@ -28,10 +28,10 @@ async function make(text,st=stage,b=body){
 }
 function wav(x,top){ const n=x.length,b=new DataView(new ArrayBuffer(44+2*n)),w=(o,s)=>[...s].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0))); w(0,'RIFF');b.setUint32(4,36+2*n,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,FS,true);b.setUint32(28,2*FS,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,2*n,true); const g=.82/top*32767; for(let i=0;i<n;i++) b.setInt16(44+2*i,x[i]*g,true); return URL.createObjectURL(new Blob([b],{type:'audio/wav'})); }
 const hush=wav(new Float32Array(240),1); let unlocked=false, clock=null;
-async function say(text,st=stage,b=body){
+async function say(text,st=stage,b=body,hidden=false){
   if(!D) return; if(!unlocked){ unlocked=true; player.src=hush; player.play().catch(()=>{ unlocked=false; }); }        // phones allow sound only from a touch: wake the player now
   if(mode==='hand') setMode('type'); $('speak').disabled=true;
-  try{ if(!lex) await ready; const t=await make(text,st,b); if(!t){ return; } take=t; $('words').replaceChildren(...wordsShown(text,t.plan.words).map(w=>{ const s=document.createElement('span'); s.textContent=w+' '; return s; }));
+  try{ if(!lex) await ready; const t=await make(text,st,b); if(!t){ return; } take=t; t.hidden=hidden; $('words').replaceChildren(...(hidden?[]:wordsShown(text,t.plan.words)).map(w=>{ const s=document.createElement('span'); s.textContent=w+' '; return s; }));
     if(t.url) URL.revokeObjectURL(t.url); t.url=wav(t.out,t.top); player.src=t.url; clock=null; await player.play(); }
   catch(e){ if(e.name!=='AbortError'){ $('words').textContent='That did not work: '+e.message; throw e; } } finally { $('speak').disabled=false; }
 }
@@ -54,7 +54,7 @@ function tick(now){ requestAnimationFrame(tick); if(!D) return; const dt=Math.mi
   if(take&&!player.paused&&!player.ended&&player.src===take.url){
     const a=player.currentTime; if(!clock||Math.abs(clock.t+(now-clock.now)/1000-a)>.12) clock={t:a,now}; const t=clock.t+(now-clock.now)/1000, [c,i]=frameAt(t,take); pose.set(c); const loud=take.env[i]; if(!quiet&&loud>.12&&(!waves.length||waves[waves.length-1].r>W*.05)) waves.push({r:W*.012,a:.25+.6*loud,w:dpr*(1+3*loud)});
     drawStage(c,{pressure:take.inside.subarray(i*NV,(i+1)*NV),gap:.12*loud,loud});
-    const P=take.plan; let s=0; while(s<P.phones.length-1&&P.bounds[s+1]<=t) s++; if(s!==shown){ shown=s; $('now').textContent=IPA[PHONES[P.phones[s]]]; const w=P.where[s]; [...$('words').children].forEach((e,j)=>{ e.className=j===w?'on':j<w||(w<0&&s>0&&j<=P.where[s-1])?'past':''; }); }
+    const P=take.plan; let s=0; while(s<P.phones.length-1&&P.bounds[s+1]<=t) s++; if(s!==shown){ shown=s; $('now').textContent=take.hidden?'':IPA[PHONES[P.phones[s]]]; const w=P.where[s]; [...$('words').children].forEach((e,j)=>{ e.className=j===w?'on':j<w||(w<0&&s>0&&j<=P.where[s-1])?'past':''; }); }
   } else { const rest=[.12,.5,.5,.6,.42,.5,.16,.26,.35,.5,0,.6,120,0]; for(let k=0;k<NCTL;k++) pose[k]+=(rest[k]-pose[k])*Math.min(1,dt*5); const p=pose.slice(); if(!quiet) p[IX.LAR]+=.12*Math.sin(now/1400); if(shown!==-1&&take&&player.ended){ shown=-1; $('now').textContent=''; [...$('words').children].forEach(e=>{ e.className='past'; }); } drawStage(p); }
 }
 
@@ -96,6 +96,13 @@ function texts(){ const T=D.texts; for(const k of ['learnlead','choirlead','choi
   if(T.heard){ const t=el('table'); t.className='stack'; const h=t.createTHead().insertRow(); for(const x of ['It said','The judge heard']) h.append(el('th',x)); const b=t.createTBody(); for(const [x,y] of T.heard){ const r=b.insertRow(); r.insertCell().textContent=x; r.insertCell().textContent=y; } $('heard').replaceChildren(el('p',T.heardlead||''),t); }
   if(T.links) $('links').replaceChildren(...T.links.flatMap(([a,u],i)=>{ const l=el('a',a); l.href=u; return i?[' · ',l]:[l]; })); }
 
+// ---------- a blind test for human ears: which words of a hidden sentence were understood?
+const bare=t=>t.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean); let secret=null, tally=[0,0];
+function matched(a,b){ const n=b.length, D_=[...Array(a.length+1)].map(()=>new Int32Array(n+1)); for(let i=1;i<=a.length;i++) for(let j=1;j<=n;j++) D_[i][j]=Math.max(D_[i-1][j],D_[i][j-1],D_[i-1][j-1]+(a[i-1]===b[j-1])); const hit=new Set(); for(let i=a.length,j=n;i&&j;){ if(a[i-1]===b[j-1]&&D_[i][j]===D_[i-1][j-1]+1){ hit.add(--i); j--; } else if(D_[i-1][j]>=D_[i][j-1]) i--; else j--; } return hit; }
+function quiz(){ if(!D.quiz){ $('quiz').hidden=true; return; } $('quizlead').textContent=D.texts.quizlead||''; const best=D.stages[D.stages.length-1], play=()=>say(secret,best,D.bodies[0],true);
+  $('qplay').onclick=()=>{ secret=D.quiz[Math.random()*D.quiz.length|0]; $('qtext').value=''; $('qout').textContent=''; $('qagain').disabled=$('qcheck').disabled=false; play(); }; $('qagain').onclick=play;
+  $('qform').addEventListener('submit',e=>{ e.preventDefault(); if(!secret) return; const w=secret.split(' '), hit=matched(bare(secret),bare($('qtext').value)); tally[0]+=hit.size; tally[1]+=w.length; $('qout').replaceChildren('It said: ',...w.flatMap((x,i)=>[hit.has(i)?el('strong',x):el('span',x),' ']),`You got ${hit.size} of ${w.length} words. So far: ${Math.round(100*tally[0]/tally[1])}%.`); $('qcheck').disabled=true; }); }
+
 // ---------- the choir
 let song=null; async function choir(){ if(!D.choir) { $('choir').closest('section').hidden=true; return; } const A=$('hymn'); A.src=D.choir.audio; song={...D.choir,data:new Uint8Array(await get(D.choir.tracks,'bin'))};
   song.cv=song.singers.map((s,i)=>{ const f=el('figure'), c=el('canvas'); f.append(c,el('figcaption',s.name)); $('choir').append(f); return c; }); let line=-1;
@@ -106,7 +113,7 @@ let song=null; async function choir(){ if(!D.choir) { $('choir').closest('sectio
 // ---------- start
 const ready=(async()=>{
   const v=await get('data/voice.json'); module=await wasm(); rhythm=new Rhythm(await get('data/rhythm.json')); v.stages.forEach(s=>{ s.plans=v.plans[s.plans]; }); body=v.bodies[0]; stage=v.stages[v.stages.length-1]; D=v;
-  if(!$('line').value) $('line').value=D.sentences[0]; showBodies(); texts(); choir(); requestAnimationFrame(tick);
+  if(!$('line').value) $('line').value=D.sentences[0]; showBodies(); texts(); quiz(); choir(); requestAnimationFrame(tick);
   const letters=new Letters(await get('data/letters.json')); lex=new Lexicon(dictionary(await get('data/words.txt','text',n=>bar(n/D.wordsBytes))),letters); bar(0);
   document.title='The babbling mouth'; window.READY=true;
 })(); ready.catch(e=>{ $('words').textContent='The page could not start: '+e.message; throw e; });

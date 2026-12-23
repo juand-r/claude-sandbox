@@ -11,6 +11,7 @@ usage: talk.py LISTENERS START.json OUT_DIR MINUTES WORKERS STAGE [key=value ...
   sigma=0.12,0.04  size of the variations at the start and at the end      batch=16  utterances between updates
   timing=human|own  durations of the original reader, or of the learned rhythm model     slow=1.15  stretch of human durations
   read=0.7  weight of the words being readable      save=10  minutes between saved plans
+  turns=1  the first listener judges every utterance, the others take turns
   average=0.95  memory of the running average that is saved, per update
   bend=8,0.0005  let the plans also learn how to bend toward their neighbours: size of the table, rate of learning"""
 import json, multiprocessing as mp, os, sys, time
@@ -80,7 +81,8 @@ def utter(job):
     ix, T, W, D, Z, cost = vary(m, pl, L, ph, bo, sigma, r); zh = r.normal(size=(LANES, m.NA)); zh[0] = 0; fade = pl.F * np.exp(opt["habit"] * zh)
     c = m.controls_from(T, W, D, ph, bo, f0, r.uniform(7, 9.5), fade); y = v.synth(c, seeds=np.full(LANES, int(r.integers(1, 1 << 30)))); noise = r.uniform(12, 30); K, R = [], []
     span = None if where is None else [(w, bo[np.where(where == i)[0][0]], bo[np.where(where == i)[0][-1] + 1]) for i, w in enumerate(words)]
-    for e in _S["ears"]:
+    E = _S["ears"]; E = [E[0], E[1 + int(r.integers(len(E) - 1))]] if opt["turns"] else E      # the first listener always, the others take turns
+    for e in E:
         k, rd = e.listen(y, ph, bo, noise, span)
         if k is not None: K.append(k)
         if rd is not None: R.append(rd)
@@ -112,7 +114,7 @@ def own(r, m, q):
 
 def main():
     listeners, start, out, minutes, workers, stage = sys.argv[1:7]; o = dict(a.split("=") for a in sys.argv[7:]); minutes = float(minutes); workers = int(workers)
-    s0, s1 = map(float, o.get("sigma", "0.12,0.04").split(",")); batch = int(o.get("batch", 16)); save = float(o.get("save", 10)); need = int(o.get("need", 5)); opt = dict(timing=o.get("timing", "human"), slow=float(o.get("slow", 1.15)), read=float(o.get("read", .7)), habit=float(o.get("habit", .10)))
+    s0, s1 = map(float, o.get("sigma", "0.12,0.04").split(",")); batch = int(o.get("batch", 16)); save = float(o.get("save", 10)); need = int(o.get("need", 5)); opt = dict(timing=o.get("timing", "human"), slow=float(o.get("slow", 1.15)), read=float(o.get("read", .7)), habit=float(o.get("habit", .10)), turns=o.get("turns") == "1")
     import motor as m
     os.makedirs(out, exist_ok=True); pl = m.Plans.load(start); k0 = json.load(open(start))["info"].get("round", 0); r = np.random.default_rng(int(time.time()) % 1000003)
     if "bend" in o:
