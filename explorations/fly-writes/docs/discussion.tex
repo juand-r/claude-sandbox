@@ -48,14 +48,34 @@ network saw \FlyFChars{} million. Neither run had converged, and a ranking early
 can change later: in FlyGPT an early lead of the real wiring disappeared with more training
 \citep{flygpt}.
 
-Reciprocity is not controlled. Both shuffles remove almost all reciprocal connections, so any
-remaining difference between the fly and the layered shuffle could come from reciprocity as
-well as from the particular partners.
+The shuffles change more than the partners. Both remove almost all reciprocal connections:
+\RecipDeg\% and \RecipLay\% of connections have a reverse connection, against \RecipFly\% in
+the fly. Both also give each connection the sign of its new source. A neuron keeps its number
+of input synapses, but not its mix of excitation and inhibition. Neuron by neuron, the
+inhibitory share of input in a shuffle is unrelated to the fly's: the correlation is
+\SignCorrDeg{} for the degree-preserving shuffle and \SignCorrLay{} for the layered one, and
+the share changes by 0.2 or more for \SignBigDeg\% and \SignBigLay\% of neurons. Signs are never
+trained, so this difference lasts through training. A difference between the fly and the
+layered shuffle can therefore come from reciprocity or from the balance of excitation and
+inhibition, as well as from who connects to whom.
 
-The corpus. The stories are TinyStories, character by character. SimpleStories may be a
-better small corpus \todo{verified facts on SimpleStories}; the choice affects the absolute
-numbers, and probably not the comparison between wirings, since all networks saw the same
-text (an inference, not tested).
+Training did not move the strengths far from where they started. After 2,000 steps the
+fly's log strengths correlate with their starting values at \StrCorrFlyM{}
+(Section~\ref{sec:strengths}). Each trained network therefore still carries its starting
+strengths, which come from the synapse counts. In a shuffle each count stays with its target
+slot and gets a new source. The comparison is thus between whole starting networks, partners
+and strengths together; it does not separate the two, which is the problem
+\citet{bertamini2026} raise for rewiring controls in untrained reservoirs.
+
+The corpus. The stories are TinyStories, read character by character. SimpleStories
+\citep{finke2025}, about two million stories written by GPT-4o-mini from prompts that vary the
+topic, theme, style and the way each story begins, is more varied by the authors' measures: the most
+common four-word phrase of TinyStories, ``once upon a time'', occurs in 59\% of its stories,
+the most common one of SimpleStories in 7\%, and small models trained on it scored higher in
+the authors' model-judged comparisons. Its dataset card says the English stories are plain
+ASCII, which would suit this network's 97 characters. It would change the absolute numbers here. Whether it would change
+the comparison between wirings I cannot say: every network saw the same text, but a more
+varied corpus could reward memory and composition differently (untested).
 
 \subsection{What would settle the question}
 

@@ -98,6 +98,14 @@ for w, W in [("degree", "Deg"), ("layered", "Lay")]:
     g = ja(f"graph_{w}_s0")
     put("Merged" + W, f"{100 * (1 - g['connections'] / gf['connections']):.1f}" if g and gf else None)
 
+# each neuron's inhibitory share of input, fly against a shuffle (analysis.py signs)
+for w, W in [("degree", "Deg"), ("layered", "Lay")]:
+    sg = ja(f"signs_{w}_s0")
+    put("SignCorr" + W, f"{sg['per_neuron_inhibitory_share']['corr']:.2f}" if sg else None)
+    put("SignBig" + W, f"{100 * sg['per_neuron_inhibitory_share']['share_changed_by_0.2_or_more']:.0f}" if sg else None)
+    put("SignMean" + W, f"{sg['per_neuron_inhibitory_share']['rewired_mean']:.2f}" if sg else None)
+    put("SignMeanFly", f"{sg['per_neuron_inhibitory_share']['fly_mean']:.2f}" if sg else None)
+
 # the test problems are the same for every model (fixed seeds), so any breakdown file gives their counts
 import glob
 bks = [json.load(open(p)) for p in sorted(glob.glob(f"{AN}/breakdown_*.json"))]
@@ -130,7 +138,7 @@ for a, b, tag in [(f"fly_{M}", f"degree_{M}", "FlyDeg"), (f"fly_{M}", f"layered_
 # how far training moved the strengths
 for name, tag in [(f"fly_{M}", "FlyM"), (f"degree_{M}", "DegM"), (f"layered_{M}", "LayM"), (f"fly_{FS}", "FlyF")]:
     st = ja(f"strengths_{name}")
-    put("StrCorr" + tag, f"{st['corr_start_vs_now']:.3f}" if st else None)
+    put("StrCorr" + tag, f"{st['corr_start_vs_now']:.4f}" if st else None)
     put("StrTwofold" + tag, pct(st["share_changed_2x"]) if st else None)
     put("StrLo" + tag, f"{np.exp(st['change_quantiles']['0.01']):.2f}" if st else None)
     put("StrHi" + tag, f"{np.exp(st['change_quantiles']['0.99']):.2f}" if st else None)
