@@ -34,10 +34,12 @@ export class Fingers {
   keys(mode) {
     let keys = 0;
     for (const finger of this.fingers) {
+      const wait = finger.key === KEY.start && mode !== PLAYING ? LONGEST_WAIT : finger.most;
+      // The wait may have been chosen during a game that is over now. Then it is far too long.
+      if (!finger.isDown) finger.left = Math.min(finger.left, wait);
       if (finger.left-- <= 0) {
         finger.isDown = !finger.isDown;
         // Mostly short presses, sometimes long ones.
-        const wait = finger.key === KEY.start && mode !== PLAYING ? LONGEST_WAIT : finger.most;
         finger.left = this.dice.below(!finger.isDown ? wait : this.dice.below(4) === 0 ? LONGEST_PRESS : 4);
       }
       if (finger.isDown) keys |= finger.key;

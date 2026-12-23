@@ -36,9 +36,14 @@ const bitsOf = word => Array.from({ length: 32 }, (_, bit) => bit).filter(bit =>
 
 /** story: what explainPixel() and explainVariable() return. For one of its side branches, like
  *  "Why in this row?", it is { ...story, steps: branch.steps }.
- *  Returns { instructions, gates, transistors, cycles, links }, or null if nothing has ever
- *  changed what the story is about. links has one entry for every clock cycle on the way, in
- *  the order of time:
+ *
+ *  Returns null if there is no way to count. Either nothing has ever changed what the story is
+ *  about. Or the story goes through a number that did not decide: in 1 | 1 each side alone is a
+ *  good reason for the 1, and the gates may have had the other one. This can happen if one of
+ *  two key presses would have been enough.
+ *
+ *  Else returns { instructions, gates, transistors, cycles, links }. links has one entry for
+ *  every clock cycle on the way, in the order of time:
  *    { cycle, at, took, left, nets, gates, transistors }
  *    at        the instruction, by its place in the program memory; null for the two cycles in
  *              which the key goes through k1 and k2
@@ -50,11 +55,7 @@ const bitsOf = word => Array.from({ length: 32 }, (_, bit) => bit).filter(bit =>
  *    nets, gates, transistors      the numbers of those on the way, in the order in which the
  *              press reached them
  *  If a story ends with the clock or with the program itself and not with a key, its way
- *  begins with the instruction that read the time or that number.
- *
- *  A story can go through a number that did not matter in the end: in 0 & 0 each side alone
- *  is a good reason for the 0, and the gates may have taken the other one. Then the press did
- *  not go this way, there is nothing to count, and chain() stops with an error. */
+ *  begins with the instruction that read the time or that number. */
 export function chain(history, story, { circuit, module }) {
   if (story.steps[0].pc === null) return null;
   const stations = stationsOf(new Way(history, story), story), wires = new Wires(circuit, module);
@@ -66,7 +67,7 @@ export function chain(history, story, { circuit, module }) {
   // Forwards: which of them came from the press, and through which wires?
   for (const station of stations) station.follow(circuit);
   const links = stations.filter(({ left }) => left.size > 0), last = stations.at(-1);
-  if (last.left.size === 0) throw new Error(`the way of the story does not lead through the gates to the bits that cycle ${last.cycle} stored`);
+  if (last.left.size === 0) return null;
   const all = name => new Set(links.flatMap(link => [...link[name]])).size;
   return {
     instructions: links.filter(({ at }) => at !== null).length, gates: all("gates"), transistors: all("transistors"), cycles: last.cycle + 1 - links[0].cycle,
@@ -317,6 +318,7 @@ class Way {
   forkedBits(id) {
     const { graph, program } = this, at = graph.at(id), { name, imm } = program.code[at], next = WORD * (at + 1);
     const other = name === "jalr" ? WORD * graph.at(graph.next(id)) : name === "wfi" ? WORD * at : WORD * at + imm;
+    if (other === next) throw new Error(`the program goes on behind instruction ${at} whatever happens there, so nothing can hang on it`);
     return bitsOf(next ^ other);
   }
 }

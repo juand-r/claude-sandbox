@@ -152,7 +152,8 @@ test("one open page", async (t) => {
         await pause(0);
         if (caption.hidden || caption.textContent === seen.at(-1)?.caption) continue;
         document.getAnimations().forEach((a) => a.finish());          // the controls go softly
-        seen.push({ caption: caption.textContent, zoom: +(camera.z / camera.fit).toFixed(1), framed: labels.outline.length, controls: getComputedStyle(document.getElementById("tools")).visibility });
+        const words = caption.getBoundingClientRect(), under = labels.outline.map((r) => labels.box(r)).filter((b) => b && b.b > words.top && b.t < words.bottom && b.r > words.left && b.l < words.right);
+        seen.push({ caption: caption.textContent, zoom: +(camera.z / camera.fit).toFixed(1), framed: labels.outline.length, under: under.length, controls: getComputedStyle(document.getElementById("tools")).visibility });
       }
       return { seen, after: { over, on: dive.on, classes: document.body.classList.contains("diving"), caption: caption.hidden, paused: machine.paused, speed: glass.ownRate, whole: camera.z < 1.1 * camera.fit, framed: labels.outline.length } };
     });
@@ -163,6 +164,8 @@ test("one open page", async (t) => {
     // Numbers in braces are filled in; the caption of a stop may say more than the document.
     told.forEach((text, i) => assert.match(seen[i].caption.replace(/\u2011/g, "-"), new RegExp(text.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{[^}]*\}/g, ".+"))));
     assert.ok(seen.every((s) => s.controls === "hidden"), "controls stand in the way");
+    assert.deepEqual(seen.filter((s) => s.under).map((s) => s.caption), [], "captions that cover the thing they speak about");
+    assert.ok(seen.filter((s) => s.framed).length > 5, "hardly anything gets a frame");
     assert.ok(Math.max(...seen.map((s) => s.zoom)) > 100, "the dive does not go down to a transistor");
     assert.deepEqual(after, { over: true, on: false, classes: false, caption: true, paused: false, speed: null, whole: true, framed: 0 });
   });

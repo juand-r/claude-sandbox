@@ -170,9 +170,8 @@ have a `main`, without parameters. When `main` ends, the machine stops.
 
 The program memory holds 4096 instructions and the tables 2048 bytes. Global variables
 and arrays share 1536 bytes with the stack, where functions keep what does not fit into
-registers. Every global takes a multiple of 4 bytes. One expression can have up to 300
-operators. Blocks can stand inside each other up to 100 deep. A program can have up to 500
-functions.
+registers. Every global takes a multiple of 4 bytes. An expression can have up to 300
+operators, a program up to 500 functions, and blocks can be nested 100 deep.
 
 The machine carries out one instruction in a clock cycle, 16384 in a tick. A simple line
 takes 1 to 10. Most multiplications by a constant take at most 8, others 10 to 200. A

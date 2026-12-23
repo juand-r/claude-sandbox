@@ -21,25 +21,28 @@ fun main():                   # goes on for as long as the power is on
         wait_for_start()
         new_game()
         while mode == PLAYING:
-            wait(1)
+            next_tick()
             steer()
         show_end()
+
+fun tick():                   # waits for the next tick and looks at the keys
+    sleep()                   # there are 64 ticks in a second
+    read_keys()
+    play_sound()
 
 fun wait_for_start():         # waits until somebody presses the start key
     tick()
     while not pressed & START_KEY:
         tick()
 
+fun next_tick():              # goes on by one tick, unless the start key stops the game
+    tick()
+    if pressed & START_KEY:
+        pause()
+
 fun wait(ticks):              # lets some ticks of the game go by
     for i in 0..ticks:
-        tick()
-        if pressed & START_KEY:
-            pause()
-
-fun tick():                   # waits for the next tick and looks at the keys
-    sleep()                   # there are 64 ticks in a second
-    read_keys()
-    play_sound()
+        next_tick()
 
 fun new_game():               # begins a game with an empty frame
     for i in 0..COLS * ROWS:
@@ -161,7 +164,7 @@ fun fits(x, y, turned):       # is there room for the falling piece at this plac
 
 fun is_free(x, y):            # is this square inside the frame, and empty?
     if x < 0 or x >= COLS or y >= ROWS:
-        return 0
+        return 0              # it is outside
     return board[y * COLS + x] == EMPTY
 
 fun move_left():              # moves the piece to the left if there is room
@@ -187,11 +190,11 @@ fun turn():                   # turns the piece, at an edge it may have to step 
     elif fits(column - 1, row, turned):
         aside = -1
     else:
-        return                # there is no room for it
+        return                # there is no room to turn
     wipe_piece()
     turns = turned            # a quarter turn to the right
     if aside != 0:
-        column += aside       # one square away from the edge
+        column += aside       # a step aside, or it would not fit
     paint_piece()
     start_sound(TURN_SOUND)
 
@@ -224,9 +227,11 @@ fun next_piece():             # brings the next piece in at the top
     if fits(column, row, turns):
         paint_piece()
     else:
-        mode = ENDED          # there is no room for it
+        mode = ENDED          # there is no room for this piece
 
 # ================================================================= which piece comes next
+
+const MIXER = 69069           # a big number that mixes the digits well
 
 var seed                      # the last random number, the next one is made from it
 var bag bytes[KINDS]          # the pieces that are still in the bag
@@ -247,7 +252,7 @@ fun fill_bag():               # puts one piece of every kind into the bag
     bag_count = KINDS
 
 fun random(count):            # picks a number from 0 to count - 1, as if by chance
-    seed = seed * 69069 + 1   # the same start always gives the same numbers
+    seed = seed * MIXER + 1   # the same start always gives the same numbers
     return (seed >>> 16) * count >>> 16      # its upper half is mixed best, made to fit
 
 # ============================================================================== the frame
@@ -255,6 +260,7 @@ fun random(count):            # picks a number from 0 to count - 1, as if by cha
 const COLS = 10               # how many squares fit side by side
 const ROWS = 18               # how many squares fit on top of each other
 const SHINING = 14            # ticks for which full rows are white before they go
+const SINKING = 2             # ticks until the next two columns come down
 
 var board bytes[COLS * ROWS]  # what lies on every square, 0 is nothing, 1 to 7 a pane
 var full bytes[ROWS]          # 1 for every row without a gap
@@ -301,7 +307,7 @@ fun take_out_rows():          # takes out the full rows and lets the others come
     for i in 0..COLS / 2:     # two columns at a time, from the middle to the sides
         sink_column(COLS / 2 - 1 - i)
         sink_column(COLS / 2 + i)
-        wait(2)
+        wait(SINKING)
     flash = 0
 
 fun sink_column(x):           # lets the panes of one column come down
@@ -360,7 +366,7 @@ fun next_level():             # makes the pieces fall faster from now on
 # teal, 2 is amber, 3 is white and 0 is dark.
 
 const LINE = 16               # numbers in one line of the screen
-const SIDE = 8                # lines in a row of squares, and pixels from one to the next
+const SIDE = 8                # pixels along one side of a square
 const SQUARE = SIDE * LINE    # numbers from one row of squares to the next
 const TALL = 7                # lines of a picture, the eighth line of a square stays dark
 const EMPTY = 0               # the look of an empty square
@@ -550,12 +556,13 @@ const NAME_ROWS = 5           # rows of small squares in the name
 const NAME_COLS = 20          # columns of small squares in the name
 const NAME_TOP = 32           # pixels above the name
 const NAME_LEFT = 4           # pixels to the left of the name
-const SMALL = 6               # pixels from one small square to the next
+const SMALL = 6               # pixels from one small square to the next, one stays dark
 
 # The pictures of the small squares, five lines for teal and five for amber.
 table small halves = 0x3FF, 0x157, 0x1D7, 0x177, 0x157,
     0x3FF, 0x2AB, 0x2EB, 0x2BB, 0x2AB
 
+const HINT = 3                # the column where the words PRESS START begin
 const HINT_ROW = 10           # the row of the words PRESS START
 const HEAP = 12               # pieces in the heap at the bottom
 
@@ -567,8 +574,8 @@ table heap bytes = 0, 13, 16, 0, 14, 15, 2, 14, 26,
 
 fun show_title():             # paints the name, a hint and a heap of panes
     paint_name()
-    paint_word(3, HINT_ROW, PRESS, WHITE)
-    paint_word(9, HINT_ROW, START, AMBER)
+    paint_word(HINT, HINT_ROW, PRESS, WHITE)
+    paint_word(HINT + LETTERS + 1, HINT_ROW, START, AMBER)
     for i in 0..HEAP:
         x = heap[i * 3]
         y = heap[i * 3 + 1]
@@ -586,9 +593,10 @@ fun paint_name():             # paints the name out of small squares
 fun paint_small_square(x, y, amber):         # paints a square of 5 by 5 pixels
     left = NAME_LEFT + x * SMALL
     top = NAME_TOP + y * SMALL
-    for i in 0..5:
-        place = (top + i) * LINE + left / 8
-        line = small[amber * 5 + i] << left % 8 * 2
+    for i in 0..SMALL - 1:
+        place = (top + i) * LINE + left / SIDE
+        aside = left % SIDE * 2              # every pixel has two bits
+        line = small[amber * (SMALL - 1) + i] << aside
         screen[place] += line
         screen[place + 1] += line >> 16      # what sticks out into the next 8 pixels
 

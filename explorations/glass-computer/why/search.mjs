@@ -35,7 +35,7 @@ export const COST = {
   unsure: 1,                     // more, if something else would have made up for the value
   absent: 4,                     // more for a test that looked at something that had not happened: a key that was not down, a variable that nothing had changed
   why: 0.3,                      // from what a statement did to why it ran at all
-  whyTested: 2,                  // the same for a test: what it looked at says more
+  whyAsked: 2,                   // the same for a test, and for the answer of a function: what they looked at says more
   call: 0.2,                     // it ran because this call was made
   test: 1.5,                     // it ran because this test came out as it did
   outer: 0.3,                    // more for every test further out
@@ -102,7 +102,7 @@ class Causes {
         const instance = graph.instanceOf(node.id);
         return [...this.uses(instance, [node]), this.ran(instance)];
       }
-      case "test": return [...this.uses(node.instance, graph.tests(node.instance)), { ...this.ran(node.instance), cost: COST.whyTested }];
+      case "test": return [...this.uses(node.instance, graph.tests(node.instance)), { ...this.ran(node.instance), cost: COST.whyAsked }];
       case "run": return this.reasonsToRun(node.instance);
       default: throw new Error(`a ${node.kind} has no causes`);
     }
@@ -202,7 +202,8 @@ class Causes {
     const around = statement === NO_STATEMENT ? [] : program.around(statement);
     const guards = tests.map(test => graph.statement(test)).filter(t => around.includes(t) && kindOf(t) !== "for");
     const call = graph.callOf(instance);
-    if (call !== null && guards.length === 0) links.push({ role: "call", cost: COST.call, node: { kind: "run", instance: graph.instanceOf(call) } });
+    const isAnswer = statement !== NO_STATEMENT && kindOf(statement) === "return";
+    if (call !== null && guards.length === 0) links.push({ role: "call", cost: isAnswer ? COST.whyAsked : COST.call, node: { kind: "run", instance: graph.instanceOf(call) } });
     links.push(...this.waited(instance, call, guards));
     if (tests.length > 0 || call !== null) links.push(...this.again(instance));
     if (links.length === 0) links.push({ role: "start", cost: COST.start, node: { kind: "program", id: instance } });

@@ -1,5 +1,5 @@
-"""A small chip with everything that the real one has, for the tests: about a thousand gates, four
-program banks, two table banks, a RAM of 16 rows with two words, supply rings and pads.
+"""A small chip with everything that the real one has, for the tests: about 850 gates, two
+program banks, two table banks, a RAM of 16 rows with one word each, supply rings and pads.
 
 The netlist is the stand-in of pnr/standin.py. Its logic means nothing, but it is wired like the real one.
 The drawings are the real ones: the gates, the ROM banks and the RAM generator of layout/.
@@ -21,15 +21,15 @@ import route                                                           # noqa: E
 import standin                                                         # noqa: E402
 from macros import ROM_BITS, ROM_ROWS, ram_block, rom_bank                 # noqa: E402
 
-BITS, BANKS, RAM_ROWS, RAM_WORDS = 8, 4, 16, 2
+BITS, BANKS, RAM_ROWS = 8, 2, 16
+RAM_WORDS = 1                          # with two, an open read line would join two stacks to one from ground to ground
 WORD, BYTES = 32, 4                    # bits and bytes of a word in the real RAM
 FILLED = 24                            # words of each bank that have ones in them
 
 
 def netlist():
     """The stand-in with 8 bits. The memories have 32. Their pins for bits 8 to 31 lead nowhere: each
-    has a net of its own. Only the read lines of the RAM get their loads, as in the real chip: without
-    them, the read paths of two words would be one stack from ground to ground."""
+    has a net of its own."""
     n = standin.netlist(bits=BITS, regs=3, banks=BANKS, ram_words=RAM_WORDS)
     for m in n["macros"]:
         few = m["pins"]
@@ -44,8 +44,6 @@ def netlist():
             if pin not in few:
                 few[pin] = len(n["nets"])
                 n["nets"].append(f"{m['name']}.{pin}.open")
-                if pin.startswith("rdl["):
-                    n["cells"].append([f"memctl.open_{pin}", "LOAD", [few[pin]], "memctl", -1])
             m["pins"][pin] = few[pin]
     return n
 

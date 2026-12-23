@@ -34,7 +34,8 @@ test("both simulators agree, and a wave ends with every wire at its value", asyn
   const { machine, demo } = await boot({ slow: true });
   demo.begin(5 * CLOCK);
   machine.rate = 1;
-  let events = 0, cycles = 0, unsorted = 0;
+  const { nets } = machine.chip.buses.get("sum"), LOOKS = 20;         // how often one looks at the sum during a wave
+  let events = 0, cycles = 0, unsorted = 0, halfway = 0;
   for (let last = null; cycles < 300;) {
     machine.advance(0.02);                                       // throws when the two disagree about a net
     if (machine.wave && machine.wave !== last) {
@@ -42,14 +43,23 @@ test("both simulators agree, and a wave ends with every wire at its value", asyn
       cycles++;
       events += last.count;
       for (let i = 1; i < last.count; i++) if (last.time[i] < last.time[i - 1]) unsorted++;
+      for (let k = 1; k < LOOKS; k++) {
+        machine.wavePs = (last.end * k) / LOOKS;
+        machine.advance(0);
+        if (machine.wordNow("sum") === machine.engine.words[machine.engine.busWord.sum]) continue;
+        halfway++;
+        assert.ok(machine.settling(nets), "a sum that is not the final one is said to be settled");
+      }
       machine.wavePs = last.end;                                   // let it finish at once
       machine.waveFor = 1;
       machine.advance(0);
       const wrong = wrongNets(machine).map((id) => machine.chip.nets[id]);
       assert.deepEqual(wrong, [], `cycle ${cycles}`);
+      assert.ok(!machine.settling(nets), "the wave is over and the sum is still said to change");
     }
   }
-  console.log(`  ${cycles} cycles, ${events} events`);
+  console.log(`  ${cycles} cycles, ${events} events, a sum on its way ${halfway} times`);
+  assert.ok(halfway > cycles, "nobody ever sees the sum change");
   assert.equal(unsorted, 0);
   assert.ok(events / cycles > 200, "hardly anything happens in a cycle");
 });

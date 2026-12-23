@@ -14,7 +14,7 @@ import { graphOf } from "../../why/graph.mjs";
 import { FIRST_CYCLE, History } from "../../why/history.mjs";
 import { workOut } from "../../why/values.mjs";
 import { interpret } from "../lang/interp.mjs";
-import { GAMES, isInBlock, playedAtRandom, program, randomFrom, randomHistory } from "./play.mjs";
+import { GAMES, isInBlock, played, randomFrom, randomHistory } from "./play.mjs";
 
 const PROGRAMS = Number(process.env.PROGRAMS ?? 25), FIRST = Number(process.env.FIRST ?? 0);
 const PER_STATEMENT = 4;                         // executions of every statement that are looked at
@@ -59,7 +59,7 @@ function evaluate(expressions) {
 
 const histories = [
   ...Array.from({ length: PROGRAMS }, (_, i) => [`random program ${FIRST + i}`, randomHistory(FIRST + i)]),
-  ...GAMES.map(file => [file, playedAtRandom(program(file), 8, 5)]),
+  ...GAMES.map(file => [file, played(file, 8, 5)]),
 ];
 
 test("the result on paper is what the machine stored, and the way that it went", () => {
@@ -117,7 +117,7 @@ test("what the page shows of a few statements", () => {
 });
 
 test("no paper for what is not one piece, or not finished", () => {
-  const history = playedAtRandom(program("tests/why/squares.pane"), 2, 3), graph = graphOf(history), { program: known } = graph;
+  const history = played("tests/why/squares.pane", 2, 3), graph = graphOf(history), { program: known } = graph;
   const kinds = new Map();
   for (let id = graph.lastBefore(history.cycle); id !== null; id = graph.previous(graph.instanceOf(id))) {
     const instance = graph.instanceOf(id), statement = known.statements[graph.statement(instance)];

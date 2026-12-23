@@ -16,14 +16,15 @@ import { check } from "../../emu/runs.mjs";
 import { Autopilot } from "../../game/autopilot.mjs";
 import { imageCrc } from "../../game/record.mjs";
 import { compile } from "../../lang/pane.mjs";
-import { compileGame, GAME, KEY, Player } from "./play.mjs";
+import { GAME, KEY, Player } from "./play.mjs";
 
 const TITLE = 0, PLAYING = 1, PAUSED = 2, OVER = 3;          // mode
 const SECOND = 64, MINUTE = 60 * SECOND;                     // in ticks
 const COLS = 10, ROWS = 18;
 const LEFT_HAND = [KEY.left, KEY.right, KEY.down], RIGHT_HAND = [KEY.turn, KEY.drop, KEY.start];
 
-const image = compileGame();
+// Read only once: somebody may be working on the game while the tests run.
+const source = readFileSync(GAME, "utf8"), image = compile(source, { name: "blocks" });
 
 /** The game with the demo player at the keys. */
 class Show {
@@ -332,7 +333,6 @@ test("it finds another place when somebody has moved the piece away from the fir
 test("a program that is not the game is refused", () => {
   const other = compile("var mode\nfun main():\n    while 1:\n        sleep()\n", { name: "other" });
   assert.throws(() => new Autopilot(other), /the demo player needs COLS/);
-  const source = readFileSync(GAME, "utf8");
   const changed = (from, to) => {
     assert.ok(source.includes(from), `the game does not contain "${from}" any more, so this test must change too`);
     return compile(source.replaceAll(from, to), { name: "changed" });
@@ -374,7 +374,7 @@ function replay({ cycles, keys }, visit) {
 }
 
 test("a recording of another version of the game is noticed", () => {
-  const source = readFileSync(GAME, "utf8"), changed = source.replace(/^const FIRST_COLUMN = 3 /m, "const FIRST_COLUMN = 4 ");
+  const changed = source.replace(/^const FIRST_COLUMN = 3 /m, "const FIRST_COLUMN = 4 ");
   assert.notEqual(changed, source, "the game has no FIRST_COLUMN any more, so this test must change another line of it");
   assert.throws(() => recorded("short", compile(changed, { name: "blocks" })), /another version of game\/blocks\.pane.*node game\/record\.mjs/);
   // Only what the machine sees counts. A comment changes nothing.

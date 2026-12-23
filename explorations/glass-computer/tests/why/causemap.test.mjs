@@ -11,7 +11,7 @@ import { causeMap, NOBODY } from "../../why/causemap.mjs";
 import { History, presses } from "../../why/history.mjs";
 import { screenOf } from "../../why/moment.mjs";
 import { padsWithout, plainRun, rest } from "./plain.mjs";
-import { GAMES, playedAtRandom, program, randomFrom } from "./play.mjs";
+import { GAMES, played, randomFrom } from "./play.mjs";
 
 const SECOND = 2 ** 20, SECONDS = 8, MOMENTS = 3;
 
@@ -33,7 +33,7 @@ function byBruteForce(history, cycle) {
 
 for (const file of GAMES) {
   test(`the owner of every pixel in ${file}`, () => {
-    const random = randomFrom(8), history = playedAtRandom(program(file), SECONDS, 6);
+    const random = randomFrom(8), history = played(file, SECONDS, 6);
     for (let i = 0; i < MOMENTS; i++) {
       // The last moment is the present one, in which a key may still be down.
       const cycle = i === 0 ? history.cycle : Math.floor((0.3 + 0.7 * random()) * history.cycle), { owner, unknown } = byBruteForce(history, cycle);
@@ -48,7 +48,7 @@ for (const file of GAMES) {
 }
 
 test("only the presses since a moment, step by step, and a stop on the way", () => {
-  const history = playedAtRandom(program(GAMES[0]), SECONDS, 6), { owner, presses: all } = causeMap(history, history.cycle);
+  const history = played(GAMES[0], SECONDS, 6), { owner, presses: all } = causeMap(history, history.cycle);
   const since = all[Math.floor(all.length / 2)].down, late = causeMap(history, history.cycle, undefined, { since });
   assert.deepEqual([...late.owner], [...owner].map(p => p !== NOBODY && all[p].down >= since ? p : NOBODY));
   const calls = [];

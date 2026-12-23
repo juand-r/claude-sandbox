@@ -80,5 +80,3 @@ export const CELLS_NEAR = [1.6, 2.4];
 // The cells of the program are only 8 wide. So there the upper layers turn to glass
 // earlier than elsewhere, as if the zoom were larger by this factor.
 export const ROM_FOCUS = 2;
-
-

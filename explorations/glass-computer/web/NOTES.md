@@ -1,25 +1,88 @@
 # Work log of the page
 
-Newest entries at the bottom. The structure and how to build are in README.md.
+The structure and how to build are in README.md. Here is the plan, why things are as they are, and what went wrong.
 
 ## Plan
 
-- [ ] Stand-in data: cells, memory templates, placement, routing, program, activity
-- [ ] Data module (formats 7.1, 7.2, 7.3, 7.7) with tile index for drawing and picking
-- [ ] Camera: wheel, pinch, drag, inertia, flights (van Wijk and Nuij 2003)
-- [ ] Renderer: linear light, layers with focus, memory arrays from templates and textures
-- [ ] Labels: regions, function names, source, assembly, gates with symbols, wires
-- [ ] Time: rate from zoom, override, pause, step, slow motion as timed events
-- [ ] Inspector: picking, plain sentences, net highlight
-- [ ] Controls, touch buttons, sound, panels for later features, dive
-- [ ] Bundle into one file
-- [ ] Tests: camera, picking, page load; screenshots at ten places, two sizes
-- [ ] Real engines instead of the stand-ins as they appear
+- [x] Stand-in data: cells, memory templates, placement, routing, activity
+- [x] Data module (formats 7.1, 7.2, 7.3, 7.7) with tile index for drawing and picking
+- [x] Camera: wheel, pinch, drag, inertia, flights (van Wijk and Nuij 2003)
+- [x] Renderer: linear light, layers with focus, memory arrays from templates and textures
+- [x] Labels: regions, function names, source, assembly, gates with symbols, wires
+- [x] Time: rate from zoom, override, pause, step, slow motion as timed events
+- [x] Inspector: picking, plain sentences, net highlight
+- [x] Controls, touch buttons, sound, panels for later features, dive
+- [x] Bundle into one file
+- [x] Tests: camera, picking, machine, page; pictures at thirteen places, two sizes
+- [x] Real engines, game and gate drawings instead of the stand-ins as they appeared
+- [ ] Pictures and cost of a frame once more on the finished layout, when `build/chip.json` exists
+- [ ] Time per picture on a real graphics card. Here only a software renderer was available
+
+Since 04:40 on 23 December the features on top of this (time strip, answers, two worlds) are built by
+others, along docs/PAGE_MODULES.md.
 
 ## Decisions
+
+Look
 
 - Two typefaces: National Park (lettering cut with a router, like engraved
   instrument plates) for names and sentences, JetBrains Mono for code and numbers.
   Routed Gothic was tried first; its digit 1 is a plain stroke and "17" reads as "I7".
+- The hue of a wire is its layer, its brightness is its value. Only the screen gives off light of its own.
+- Going in is focusing deeper. The upper metals become soft and transparent, not merely thinner.
+- The program memory gets this treatment at half the zoom (`ROM_FOCUS`), because its cells are only 8 lambda wide.
+- Seen from far, the ones of a memory are drawn brighter than their shapes alone would make them (`etch`). In
+  photographs of dies the contents of a mask ROM can be seen like this. The effect fades out as one comes close.
+- Memory cells change from pictures to rectangles between z = 1.6 and 2.4, all kinds at once. Shadows and light
+  edges come only after that. When both came together, the RAM at z = 1.1 cost 17.8 layers of paint per pixel.
+
+Movement
+
 - Flight formulas are equation (9) of van Wijk and Nuij, "Smooth and efficient
   zooming and panning", IEEE InfoVis 2003 (read from the PDF on the author's site).
+- Averages alone look dead: a net that switches every cycle shows a steady half. So each picture looks at one real
+  cycle closely and lets a fifth of the nets that switched in it flash up. It is a stroboscope, not an invention.
+- The program sleeps most of the time. At 40 cycles per second one tick of sleep would take minutes. Below 65,536
+  cycles per second sleeping cycles pass faster, so that a tick lasts a quarter of a second at most.
+- In slow motion only the wave is played, not the wait for the next clock edge, which is most of the period.
+
+Two engines
+
+- Engine G runs always. Engine T takes over its state when slow motion begins. The state is put in at the end of a cycle, once
+  roughly and then once more settled, because bit lines and precharged nodes remember the cycle before.
+- After every cycle in slow motion all nets are compared. A difference stops the page with a message.
+
+Labels and names
+
+- A label appears when its thing is large enough for it. No text is smaller than 13 pixels.
+- A function's name gives way to its line "fun name():" at one zoom for all functions, and hides the lines it stands on.
+- Names of the registers stand in two rows, staggered, so that all fifteen have room.
+- The path at the top names an area only if all of it is in view, and otherwise the thing in the middle.
+- When a sum is shown while the carry is still climbing, its card says "still settling". Before, the card and the label of the
+  adder seemed to contradict each other.
+
+Demo
+
+- `record.mjs` tries different seeds until four rows go at once 15 to 35 seconds after power-up. The page opens
+  5.3 seconds before that moment, so the first thing one sees is a full board and then the bar.
+- Enter is the start key and also pauses the game. As the first key of a visitor it only takes over.
+
+Dive
+
+- The captions keep the lowest fifth of the window for themselves. Before, they covered the thing they spoke about.
+- It takes 111 seconds, not the ninety of docs/DIVE.md. Reading the captions alone takes about 88.
+
+## What went wrong, and what now catches it
+
+| what | found by | now caught by |
+|---|---|---|
+| engine T refused states after a read from the RAM | slow motion entered at random | `machine`: slow motion can begin in any cycle |
+| endless loop when the program halts | a test program | `machine`: a program that halts stops the machine, not the page |
+| one step while asleep did nothing | trying it | `machine`: one step is one instruction |
+| waits of up to a minute at medium zoom | looking | `machine`: sleeps for a quarter of a second at most |
+| the path named a unit that was not in the middle | looking | `picking`: three tests of the path |
+| captions covered what they spoke about | looking at every stop | `page`: the dive |
+| instruction texts missing in small windows | looking at 700 x 450 | `page`: every instruction in view has its text |
+| too much paint in the RAM, too many draw calls at 2560 x 1440 | `cost.mjs` | `page`: the frame budget |
+| the published page may only start workers from blob addresses | the test with a strict policy | `page`: the bundled page |
+| a card said sum = -4096 while the adder said 0 | looking at the pictures | `machine`: a sum that is not final is never called settled |

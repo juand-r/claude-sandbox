@@ -117,7 +117,8 @@ def macro_pins(chip, wanted):
 def test_checker_finds_supply_pins_on_one_thin_wire(chip):
     """The current of a whole memory must not come in through a single thin wire from its neighbour."""
     routes = copy.deepcopy(chip["routes"])
-    (one, _, layer, x0, y), (two, _, _, x1, _) = [q for q in macro_pins(chip, lambda p: p == "vdd") if q[0] in ("rom0", "rom1")]
+    pins = macro_pins(chip, lambda p: p == "vdd")
+    (one, _, layer, x0, y), (two, _, _, x1, _) = [next(q for q in pins if q[0] == bank) for bank in ("rom0", "rom1")]
     assert layer == "m3"
     routes["nets"]["vdd"]["rects"].append([layer, x0 - 2, y - 2, x1 + 2, y + 2])
     assert any("one thin wire" in text and one in text and two in text for text in problems(chip, routes=routes)["supply"])
@@ -272,6 +273,7 @@ def test_macro_pins_keep_their_way_out(chip):
     for name, p, layer, x, y in macro_pins(chip, lambda p: p not in ("vdd", "gnd")):
         x0, y0, _ = chip["placement"]["macros"][name]
         x1, y1 = x0 + chip["abstract"]["macros"][kind[name]]["w"], y0 + chip["abstract"]["macros"][kind[name]]["h"]
+        near = 4 + 2                                                       # metal spacing and half a wire: closed around the memory
         l, along = route.LAYERS.index(layer), (8, 0) if layer in ("m3", "m5") else (0, 8)
         outside = []
         for step in (-1, 1):
@@ -279,7 +281,7 @@ def test_macro_pins_keep_their_way_out(chip):
             while grid.own[l, b // 8, a // 8] == net[name, p]:
                 a, b = a + step * along[0], b + step * along[1]
             a, b = a - step * along[0], b - step * along[1]                # the last point that belongs to the net
-            outside.append(not (x0 <= a <= x1 and y0 <= b <= y1))
+            outside.append(not (x0 - near < a < x1 + near and y0 - near < b < y1 + near))
         assert any(outside), f"{name}.{p}"
 
 

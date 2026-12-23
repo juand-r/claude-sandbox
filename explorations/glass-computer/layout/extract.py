@@ -6,12 +6,13 @@ This program looks at the drawing as at a photograph. It shares no code with che
 not use KLayout's extraction, so the two can be compared with each other.
 
 1. Every layer is painted on a sheet with one point per square lambda. That is exact, because
-   all corners are whole numbers. Points that hang together are one piece.
+   all corners are whole numbers. The sheet is then taken as a list of runs: painted points side by
+   side in one row. Runs that touch are one piece.
 2. Where poly lies over ndiff or pdiff is the gate of a transistor. It cuts the diffusion in two.
 3. A contact or via joins the piece below it to the piece above it. Pieces that are joined are
    one net. Here the nets have only numbers.
-4. The area and the edges of the pieces, counted point by point, give the capacitance of each
-   net, with the constants in tsim/process.py.
+4. The area and the edges of the pieces give the capacitance of each net, with the constants in
+   tsim/process.py.
 5. compare.py finds out which net of the circuit each drawn one is, from the names of the pads
    and from the way the transistors are connected. This also compares the two transistor by transistor.
 6. Then every net must be found under its name wherever netlist.json and placement.json say it
@@ -132,94 +133,6 @@ def _root(parent, i):
 
 
 @njit(cache=True)
-def number(sheet):
-    """Numbers the pieces of a sheet from 1. Points that touch only at a corner do not hang together.
-    Returns (sheet with the numbers, how many pieces)."""
-    height, width = sheet.shape
-    out = np.zeros((height, width), np.int32)
-    parent = np.zeros(1 << 16, np.int32)
-    n = 1
-    for y in range(height):
-        x = 0
-        while x < width:
-            if not sheet[y, x]:
-                x += 1
-                continue
-            start, mine = x, 0
-            while x < width and sheet[y, x]:
-                if y and out[y - 1, x]:
-                    above = _root(parent, out[y - 1, x])
-                    if mine == 0:
-                        mine = above
-                    elif mine != above:
-                        parent[max(mine, above)] = min(mine, above)
-                        mine = min(mine, above)
-                x += 1
-            if mine == 0:
-                if n == len(parent):
-                    parent = np.concatenate((parent, np.zeros(n, np.int32)))
-                mine = n
-                parent[n] = n
-                n += 1
-            out[y, start:x] = mine
-    final, count = np.zeros(n, np.int32), 0
-    for i in range(1, n):
-        if parent[i] == i:
-            count += 1
-            final[i] = count
-        else:
-            final[i] = final[_root(parent, i)]
-    for y in range(height):
-        for x in range(width):
-            if out[y, x]:
-                out[y, x] = final[out[y, x]]
-    return out, count
-
-
-@njit(cache=True)
-def outlines(numbers, count):
-    """For each piece the smallest rectangle around it, and how many points it has: arrays (count + 1, 4) and (count + 1)."""
-    box = np.zeros((count + 1, 4), np.int32)
-    box[:, 0], box[:, 1] = 1 << 30, 1 << 30
-    points = np.zeros(count + 1, np.int64)
-    for y in range(numbers.shape[0]):
-        for x in range(numbers.shape[1]):
-            i = numbers[y, x]
-            if i:
-                points[i] += 1
-                b = box[i]
-                b[0], b[1], b[2], b[3] = min(b[0], x), min(b[1], y), max(b[2], x + 1), max(b[3], y + 1)
-    return box, points
-
-
-@njit(cache=True)
-def measure(numbers, count, gates):
-    """Area of each piece in square lambda, its outer edge, and its edge along gates, in lambda.
-
-    What lies in a gate does not count: neither the poly over the channel nor its border. The metals run over
-    the gates and are not concerned. For them, `gates` is an empty sheet of size 0 x 0.
-    """
-    height, width = numbers.shape
-    has_gates = gates.size > 0
-    area, edge, gated = np.zeros(count + 1, np.int64), np.zeros(count + 1, np.int64), np.zeros(count + 1, np.int64)
-    for y in range(height):
-        for x in range(width):
-            i = numbers[y, x]
-            if not i or (has_gates and gates[y, x]):
-                continue
-            area[i] += 1
-            for u, v in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
-                if u < 0 or v < 0 or u >= width or v >= height:
-                    edge[i] += 1
-                elif not numbers[v, u]:
-                    if has_gates and gates[v, u]:
-                        gated[i] += 1
-                    else:
-                        edge[i] += 1
-    return area, edge, gated
-
-
-@njit(cache=True)
 def _join(n, a, b):
     """Numbers 0 .. n-1 in groups, where a[k] and b[k] belong together. Returns the least number of each group."""
     parent = np.arange(n)
@@ -230,6 +143,90 @@ def _join(n, a, b):
     for i in range(n):
         parent[i] = _root(parent, i)
     return parent
+
+
+@njit(cache=True)
+def _overlaps(start, end, other_start, other_end):
+    """For each interval how much of it the others cover. Both lists are in order, the others do not overlap."""
+    out, first = np.zeros(len(start), np.int64), 0
+    for k in range(len(start)):
+        while first < len(other_end) and other_end[first] <= start[k]:
+            first += 1
+        i = first
+        while i < len(other_start) and other_start[i] < end[k]:
+            out[k] += min(end[k], other_end[i]) - max(start[k], other_start[i])
+            i += 1
+    return out
+
+
+@njit(cache=True)
+def _pieces(start, end, width):
+    """The number of the piece each run belongs to, from 1, and how many pieces there are. A run hangs
+    together with a run of the row below it if they share an edge. A common corner is not enough."""
+    parent, first = np.arange(len(start)), 0
+    for k in range(len(start)):
+        while end[first] <= start[k] - width:
+            first += 1
+        i = first
+        while start[i] < end[k] - width:
+            a, b = _root(parent, i), _root(parent, k)
+            parent[max(a, b)] = min(a, b)
+            i += 1
+    out, count = np.zeros(len(start), np.int64), 0
+    for k in range(len(start)):
+        root = _root(parent, k)
+        if root == k:
+            count += 1
+            out[k] = count
+        else:
+            out[k] = out[root]
+    return out, count
+
+
+class Sheet:
+    """The runs of a sheet. The point (x, y) has the position y * width + x; run k goes from start[k] up to end[k]."""
+
+    def __init__(self, points):
+        self.width = points.shape[1]
+        flat = points.ravel()
+        # The first and the last point of every row are empty, so no run goes on in the next row.
+        change = np.flatnonzero(flat[1:] != flat[:-1]) + 1
+        self.start, self.end = change[0::2], change[1::2]
+        self.size = self.end - self.start
+
+    def number(self):
+        self.piece, self.count = _pieces(self.start, self.end, self.width)
+        return self
+
+    def at(self, x, y):
+        """Number of the piece at each of these points, 0 where nothing is."""
+        if not len(self.start):
+            return np.zeros(len(x), np.int64)
+        position = np.asarray(y, np.int64) * self.width + x
+        k = np.searchsorted(self.start, position, "right") - 1
+        return np.where((k >= 0) & (position < self.end[k]), self.piece[k], 0)
+
+    def border(self, other):
+        """For each run how much of its edge lies along the runs of another sheet."""
+        s, e, w = self.start, self.end, self.width
+        return sum(_overlaps(a, b, other.start, other.end) for a, b in ((s - 1, s), (e, e + 1), (s - w, e - w), (s + w, e + w)))
+
+    def edge(self):
+        """For each run how much of the edge of the piece it has."""
+        return 2 + 2 * self.size - self.border(self)
+
+    def total(self, per_run):
+        """Sums per piece. Piece 1 comes first."""
+        return np.bincount(self.piece, per_run, self.count + 1)[1:]
+
+    def outlines(self):
+        """For each piece the smallest rectangle around it."""
+        y, x0 = np.divmod(self.start, self.width)
+        out = np.empty((self.count + 1, 4), np.int64)
+        out[:, :2], out[:, 2:] = 1 << 40, 0
+        for column, value, best in ((0, x0, np.minimum), (1, y, np.minimum), (2, x0 + self.size, np.maximum), (3, y + 1, np.maximum)):
+            best.at(out[:, column], self.piece, value)
+        return out[1:]
 
 
 # ---- the drawing as transistors and nets --------------------------------------------------
@@ -248,15 +245,15 @@ class Drawn(NamedTuple):
 
 
 def channels(boxes, size):
-    """Gate areas: (type, x0, y0, x1, y1 as arrays, sheet with all of them)."""
+    """Gate areas: (type of each, x0, y0, x1, y1 of each, points of all of them)."""
     poly, over = paint(boxes["poly"], *size), np.zeros(size, np.uint8)
     kinds, found = [], []
-    for kind, layer in ((N, "ndiff"), (P, "pdiff")):
+    for kind, layer in enumerate(SOURCES):
         here = paint(boxes[layer], *size) & poly
         over |= here
-        box, points = outlines(*number(here))
-        box, points = box[1:], points[1:]
-        odd = np.flatnonzero((box[:, 2] - box[:, 0]) * (box[:, 3] - box[:, 1]) != points)
+        gates = Sheet(here).number()
+        box = gates.outlines()
+        odd = np.flatnonzero((box[:, 2] - box[:, 0]) * (box[:, 3] - box[:, 1]) != gates.total(gates.size))
         if len(odd):
             raise Wrong(f"{len(odd)} gates are not rectangles, the first at {box[odd[0]].tolist()}")
         kinds.append(np.full(len(box), kind, np.uint8))
@@ -270,54 +267,67 @@ def wire_ff(layer, area, edge):
     return (area * LAMBDA_UM * plate + edge * (fringe + NEIGHBOURS / 2 * side)) * LAMBDA_UM / 1000
 
 
+def capacitance(layer, sheet, points, gates):
+    """Of each piece of a layer, fF. What lies in a gate does not count here: gate_ff() has it."""
+    if layer in SOURCES:                                      # the gates are cut out of the sheet already
+        gated = sheet.border(gates)
+        return diffusion_ff("np"[SOURCES.index(layer)], sheet.total(sheet.size), sheet.total(sheet.edge() - gated), sheet.total(gated))
+    if layer == "poly":                                       # outside the gates
+        field = Sheet(points)
+        field.piece, field.count = sheet.piece[np.searchsorted(sheet.start, field.start, "right") - 1], sheet.count
+        return wire_ff(layer, field.total(field.size), field.total(field.edge() - field.border(gates)))
+    if layer in WIRE:
+        return wire_ff(layer, sheet.total(sheet.size), sheet.total(sheet.edge()))
+    return np.zeros(sheet.count)                              # taps are at a supply, their charge never moves
+
+
 def extract(boxes, points=None):
     """Reads the drawing. boxes as from read_boxes(); points: {layer: (array of x, array of y)}."""
     size, points = sheet_size(boxes), points or {}
     kind, gate_box, over = channels(boxes, size)
+    gates = Sheet(over)
     x0, y0, x1, y1 = gate_box.T
     mid_x, mid_y = (x0 + x1) // 2, (y0 + y1) // 2
-    beside = {"left": (mid_y, x0 - 1), "right": (mid_y, x1), "below": (y0 - 1, mid_x), "above": (y1, mid_x)}
-    cut_at = {cut: ((boxes[cut][:, 1] + boxes[cut][:, 3]) // 2, (boxes[cut][:, 0] + boxes[cut][:, 2]) // 2) for cut in CUTS}
+    beside = {"left": (x0 - 1, mid_y), "right": (x1, mid_y), "below": (mid_x, y0 - 1), "above": (mid_x, y1)}
+    cut_at = {cut: ((boxes[cut][:, 0] + boxes[cut][:, 2]) // 2, (boxes[cut][:, 1] + boxes[cut][:, 3]) // 2) for cut in CUTS}
 
-    count, caps, seen = 1, [np.zeros(1)], {}                                  # piece 0 is nothing
-    below = {cut: np.zeros(len(at[0]), np.int64) for cut, at in cut_at.items()}
+    count, caps, seen = 1, [np.zeros(1)], {}                  # piece 0 is nothing
+    below = {cut: np.zeros(len(x), np.int64) for cut, (x, _) in cut_at.items()}
     above, on_side = {}, {side: np.zeros(len(kind), np.int64) for side in beside}
     for layer in CONDUCTORS:
-        sheet = paint(boxes[layer], *size)
+        drawn = paint(boxes[layer], *size)
         if layer in SOURCES:
-            sheet &= 1 - over                                 # the channel does not conduct by itself
-        numbers, n = number(sheet)
-        del sheet
-        found = lambda at: np.where(numbers[at] > 0, numbers[at].astype(np.int64) + count - 1, 0)      # noqa: B023
+            drawn &= 1 - over                                 # the channel does not conduct by itself
+        sheet = Sheet(drawn).number()
+
+        def found(at):
+            """The piece at each point, with numbers that go on from layer to layer."""
+            piece = sheet.at(*at)                             # noqa: B023
+            return np.where(piece > 0, piece + count - 1, 0)  # noqa: B023
+
         for cut, (lower, upper) in CUTS.items():
-            here = found(cut_at[cut])
             if layer in lower:
+                here = found(cut_at[cut])
                 if (here * below[cut] > 0).any():
                     raise Wrong(f"a {cut} stands on two layers")
                 below[cut] += here
             if layer == upper:
-                above[cut] = here
+                above[cut] = found(cut_at[cut])
         if layer in SOURCES:
             mine = kind == SOURCES.index(layer)
             for side, at in beside.items():
                 on_side[side][mine] = found(at)[mine]
         if layer == "poly":
-            gate = found((mid_y, mid_x))
+            gate = found((mid_x, mid_y))
         if layer in points:
-            x, y = points[layer]
-            seen[layer] = found((y, x))
-        area, edge, gated = (a[1:] for a in measure(numbers, n, over if layer in SOURCES + ("poly",) else over[:0, :0]))
-        if layer in SOURCES:
-            caps.append(diffusion_ff("np"[SOURCES.index(layer)], area, edge, gated))
-        else:
-            caps.append(wire_ff(layer, area, edge) if layer in WIRE else np.zeros(n))      # taps are at a supply, their charge never moves
-        count += n
-        del numbers
+            seen[layer] = found(points[layer])
+        caps.append(capacitance(layer, sheet, drawn & (1 - over) if layer == "poly" else None, gates))
+        count += sheet.count
 
-    for cut, (row, column) in cut_at.items():
+    for cut, (x, y) in cut_at.items():
         loose = np.flatnonzero((below[cut] == 0) | (above[cut] == 0))
         if len(loose):
-            raise Wrong(f"{len(loose)} {cut} end in nothing, the first at ({column[loose[0]]},{row[loose[0]]})")
+            raise Wrong(f"{len(loose)} {cut} end in nothing, the first at ({x[loose[0]]},{y[loose[0]]})")
     across, upright = (on_side["left"] > 0) & (on_side["right"] > 0), (on_side["below"] > 0) & (on_side["above"] > 0)
     odd = np.flatnonzero((across == upright) | (sum((s > 0).astype(int) for s in on_side.values()) != 2))
     if len(odd):

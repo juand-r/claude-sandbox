@@ -100,13 +100,20 @@ class Explanation {
     for (const [part, links] of Object.entries(parts)) {
       // That something was done at this moment is a question of its own only if nothing else can be asked.
       if (part === main || links.length === 0 || (part === "time" && this.isPixel && branches.length > 0)) continue;
-      const other = branch(part, links), last = other.steps.at(-1), above = branches.at(-1);
-      if ((part === "place" && last.loop) || isSameEnd(other.steps, story.steps)) continue;
+      const other = branch(part, links), above = branches.at(-1);
+      if ((part === "place" && other.steps.at(-1).loop) || isSameTale(other.steps, story.steps)) continue;
       // One statement often says both the column and the row, as in paint(3, 4).
-      if (part === "row" && last.isConstant && above?.part === "column" && isSameEnd(above.steps, other.steps)) branches.splice(-1, 1, branch("place", links));
+      if (part === "row" && above?.part === "column" && this.saidByOne(above.steps, other.steps)) branches.splice(-1, 1, branch("place", links));
       else branches.push(other);
     }
     return story;
+  }
+
+  /** Do two branches lead straight to numbers that stand in the same statement? */
+  saidByOne(...branches) {
+    const { graph } = this, instanceOf = ({ cycle }) => graph.instanceOf(graph.lastBefore(cycle + 1));
+    const [a, b] = branches.map(steps => steps.length === 2 && steps[1].isConstant ? instanceOf(steps[1]) : null);
+    return a !== null && a === b;
   }
 
   tell(store, repeats, way) {
@@ -146,7 +153,7 @@ class Explanation {
     while (open.length > 0) {
       const { use, factor, isColour, extra, isStarter, via } = open.shift(), local = this.localOf(use);
       if (use.role === "index") continue;        // What an element holds is the reason, and not which one it was.
-      const part = isColour ? "colour" : factor === null ? "place" : factor % LINE_BYTES === 0 ? "row" : Math.abs(factor) < LINE_BYTES ? "column" : "place";
+      const part = isColour ? "colour" : directionOf(factor, use.value);
       const add = links => parts[part].push(...withPart(links.map(link => ({ ...link, cost: link.cost + extra, via })), part));
       if (local === null) {
         add(causes.behind(use));
@@ -234,8 +241,17 @@ class Explanation {
 
 const withPart = (links, part) => links.map(link => ({ ...link, part }));
 
-/** Do two lines of steps come to the same thing? One tick is like another. */
-function isSameEnd(a, b) {
-  const [x, y] = [a.at(-1), b.at(-1)];
-  return (x.isTick && y.isTick) || ["kind", "cycle", "pc"].every(field => x[field] === y[field]);
+/** What a value says about where a store went. factor: how many bytes further it would have
+ *  gone if the value had been one more; null if that is not the same for every value. A
+ *  number that leads over many lines, as in screen[1290], says both. */
+function directionOf(factor, value) {
+  if (factor === null) return "place";
+  if (factor % LINE_BYTES === 0) return "row";
+  return Math.abs(factor * value) < LINE_BYTES ? "column" : "place";
+}
+
+/** Are all steps after the first the same? One tick is like another. */
+function isSameTale(a, b) {
+  const isSame = (x, y) => (x.isTick && y.isTick) || ["kind", "cycle", "pc", "isConstant"].every(field => x[field] === y[field]);
+  return a.length === b.length && a.every((step, i) => i === 0 || isSame(step, b[i]));
 }

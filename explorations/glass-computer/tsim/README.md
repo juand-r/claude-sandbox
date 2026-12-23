@@ -7,7 +7,7 @@ every wire, and works out which wire changes when, in picoseconds.
 It has two uses. In the page it produces the slow motion: every event has a time and a
 cause. In the checks it runs next to engine G, the simulator made of gates, and both
 must agree on every wire in every clock cycle. When the transistors come from the drawn
-layout, this shows that the drawing is the computer.
+layout, this shows that the drawn chip does what the circuit says.
 
 | file | what it does |
 |---|---|
@@ -173,10 +173,10 @@ memory. The reasons:
 The last two come from experiments that `spice.py` repeats every time. The first is our
 reading of the numbers.
 
-For the page this means: every event has its true cause, and its time is right within a
-factor of about two and a half. Where two signals race each other on different paths,
-silicon may see another winner. For the chip it means that the clock leaves far more time
-than is needed: the slowest half cycle we have seen takes 34 ns, and it has 477 ns.
+For the page this means: a time is right within a factor of about two and a half. Where two
+signals race each other on different paths, silicon may see another winner, and then also
+another cause. For the chip it means that the clock leaves far more time than is needed: the
+slowest half cycle we have seen takes 34 ns, and it has 477 ns.
 
 ## What the model leaves out
 
@@ -321,9 +321,10 @@ state of G, which it must find complete and settled. So a long run can be cut in
 that are checked separately: `--part 3/8` checks the third of eight pieces. `--path`
 prints how the signal travelled in the slowest cycle.
 
-A recording can only be played on the program with which it was made, and the program makes
-sure of that. A run up to the last cycle must also end in the state that was recorded. That
-state comes from the emulator, which knows nothing of gates and transistors.
+A recording is only good for the program image with which it was made. If it has a checksum
+(`image_crc32`), `lockstep.py` refuses every other image. A run up to the last cycle must also
+end in the state that was recorded. That state comes from the emulator, which knows nothing of
+gates and transistors.
 
 Most of the time only nets are compared that have changed since the last cycle, in G or in
 T, because only those can have become different. All nets are compared every 4096 cycles.
@@ -338,12 +339,17 @@ Yes, in everything we ran:
 | what ran | transistors from | cycles |
 |---|---|---|
 | 41 RISC-V tests and 8 other programs, the game among them (`images.py`) | schematic | 282,951 |
-| every RAM cell, random programs, single instructions in random states (`many.py @@ARGS`) | schematic | @@MANY |
-| the shortest recorded game, 1.4 seconds of play, complete | schematic | @@SHORT |
+| every RAM cell, random programs, single instructions in random states (`many.py 3 20 5`) | schematic | 46,272 |
+| the shortest recorded game, 1.4 seconds of play, from the first cycle to the last | schematic | 1,499,999 |
 | 192 moments of 1/64 second each, picked at random from two minutes of play | drawing | 3,164,928 |
 
 In each of these cycles all compared nets had the value that engine G gave them. There was
 no fight, no floating net, and no change that came too late.
+
+An agreement says little about a net that never moves. In the run of `many.py` all nets were seen
+as 0 and as 1 that can be both at the end of a cycle, among them every RAM cell. The others have a
+fixed value while the clock is low: the clock and its copies, the lines that open a register for
+writing, and two nodes inside each flip-flop.
 
 The drawing in the last line was a first complete one: placed, routed, drawn, and extracted
 with `layout/extract.py`. When the program or the layout changes, this has to be done again.

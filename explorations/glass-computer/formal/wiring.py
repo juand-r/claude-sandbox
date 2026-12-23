@@ -279,9 +279,10 @@ def after_edge(circuit, half):
     return before, history
 
 
-def races(circuit):
-    """(what has to come first, gates until it surely has, what must not come before, gates
-    until it may)."""
+def check_races(circuit):
+    """Four races: what has to come first and the gates until it surely has, what must not
+    come before and the gates until it may. An error if one is lost when all gates take the
+    same time."""
     def nets(kind, *names):
         return [n for k, p in circuit.parts.values() if k == kind for pin, n in p.items() if pin.split("[")[0] in names]
 
@@ -295,7 +296,7 @@ def races(circuit):
         before, history = runs[half]
         return min(t for t, now in enumerate(history) if any(now[n] != before[n] for n in watched))
 
-    return [
+    out = [
         ("falling", "all word lines of the registers are low", settled(LOW, nets("REGBIT", "WL"), 0),
          "a latch passes new data to them", moved(LOW, nets("REGBIT", "W", "WN"))),
         ("rising", "all latches are shut", settled(HIGH, nets("LAT", "G"), 0),
@@ -306,6 +307,11 @@ def races(circuit):
         ("rising", "all flip-flops have their clock", settled(HIGH, nets("DFF", "CK"), 1),
          "a flip-flop gets new data", moved(HIGH, nets("DFF", "D"))),
     ]
+    lines = [f"{edge} edge: {first} after {most}, {then} after {fewest}" for edge, first, most, then, fewest in out]
+    lost = [line for line, race in zip(lines, out) if race[2] >= race[4]]
+    if lost:
+        raise ValueError(f"lost race, counted in gates: {lost}")
+    return "\n".join(["counted in gates", *(f"  {line}" for line in lines)])
 
 
 def main():
@@ -314,11 +320,7 @@ def main():
     print(f"drivers: {check_drivers(proved)}")
     print(f"order: {check_order(proved)}")
     print(f"lines that make storage change: {check_control_lines(proved)}")
-    print("races, counted in gates after the edge of the clock:")
-    for edge, first, most, then, fewest in races(proved):
-        print(f"  {edge} edge: {first} after {most}, {then} after {fewest}")
-        if most >= fewest:
-            raise ValueError("this race is lost when all gates take the same time")
+    print(f"races: {check_races(proved)}")
 
 
 if __name__ == "__main__":

@@ -160,6 +160,13 @@ test("arguments stay where they arrive, results go where they are needed", () =>
   assert.deepEqual(functionOf(source, "twice"), ["addi sp, sp, -4", "sw ra, 0(sp)", "mv a1, a0", "jal add", "lw ra, 0(sp)", "addi sp, sp, 4", "ret"]);
 });
 
+test("an argument that has to leave its register makes room for others", () => {
+  const source = "var seed\nfun random(count):\n    seed = seed * 69069 + 1\n    return (seed >>> 16) * count >>> 16\nfun main():\n    screen[0] = random(6)\n";
+  assert.deepEqual(functionOf(source, "random"), ["mv a4, a0",
+    "lw a0, 0(gp)", "lui a1, 0x11", "addi a1, a1, -563", "jal t0, _multiply", "addi a0, a0, 1", "sw a0, 0(gp)",
+    "lw a0, 0(gp)", "srli a0, a0, 16", "mv a1, a4", "jal t0, _multiply", "srli a0, a0, 16", "ret"]);
+});
+
 test("a variable stays in its register over a call that does not touch it", () => {
   const source = "fun add(x, y):\n    return x + y\nfun main():\n    for i in 0..9:\n        screen[i] = add(i, 1)\n";
   assert.deepEqual(functionOf(source, "main"), ["addi sp, sp, -4", "sw ra, 0(sp)", "li a2, 0", "li a3, 9", "mv a0, a2", "li a1, 1", "jal add",

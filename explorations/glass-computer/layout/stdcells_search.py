@@ -607,9 +607,25 @@ def lines(w):
 
 def show(name, cost, plan):
     """The plan as text for stdcells_plans.py."""
-    parts = [f"{field}={json.dumps(value)}" for field, value in plan._asdict().items() if value and field not in ("w", "n", "p")]
     head = f'    "{name}": Plan('
-    return (",\n" + " " * len(head)).join([f'{head}{plan.w}, "{plan.n}", "{plan.p}"', *parts]) + f"),   # cost {cost}"
+    fields = [[f"{plan.w}", f'"{plan.n}"', f'"{plan.p}"']]
+    for field in ("m1", "cont", "bars"):
+        entries = [f"{json.dumps(node)}: {json.dumps(value)}" for node, value in getattr(plan, field).items()]
+        if entries:
+            fields.append([f"{field}={{{entries[0]}", *entries[1:]])
+            fields[-1][-1] += "}"
+    lines = []
+    for parts in fields:
+        lines.append(parts[0])
+        inside = " " * (parts[0].find("{") + 1)              # entries stand below each other
+        for part in parts[1:]:
+            if len(head + lines[-1] + part) > 118:
+                lines[-1] += ","
+                lines.append(inside + part)
+            else:
+                lines[-1] += ", " + part
+        lines[-1] += ","
+    return head + ("\n" + " " * len(head)).join(lines).rstrip(",") + f"),   # cost {cost}"
 
 
 def search(name, landing=3, sideways=False, gaps=None, some=slice(None), conflicts=300000, tell=print, say=lambda text: None):

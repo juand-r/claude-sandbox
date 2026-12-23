@@ -75,6 +75,12 @@ export class Machine {
     if (!this.wave) return this.word(name);
     return this.chip.buses.get(name).nets.reduce((v, net, k) => (net !== NO_NET && this.goal[net] > 0.5 ? (v | (1 << k)) >>> 0 : v), 0);
   }
+  /** Will the wave that is being played change one of these nets again? */
+  settling(nets) {
+    const { wave } = this;
+    if (wave) for (let i = this.nextEvent; i < wave.count; i++) if (wave.what[i] >>> KINDS === SHOWN.net && nets.includes(wave.what[i] & INDEX)) return true;
+    return false;
+  }
   get asleep() { return (this.word("stall") & 1) !== 0; }
   /** Number of the instruction shown. */
   get instruction() { return this.word("pc") >>> 2; }

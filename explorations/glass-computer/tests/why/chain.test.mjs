@@ -49,14 +49,18 @@ function randomStories(file, i) {
     }
     if (story.steps[0].pc === null) continue;
     asked++;
-    for (const { steps } of [story, ...story.branches]) list.push(told(history, { ...story, steps }));
+    for (const { steps } of [story, ...story.branches]) {
+      list.push(told(history, { ...story, steps }));
+      assert.ok(list.at(-1).found, `${file}, cycle ${cycle}, ${JSON.stringify(story.subject)}: the way does not lead to the end`);
+    }
   }
   return list;
 }
 
-/** The story of a dash in the first line of the screen that one more press of the right key
- *  has painted. `body` is what the program does in every tick, dash the number of the dash. */
-function storyOf(body, dash) {
+/** The story of a dash in the first line of the screen. `body` is what the program does in
+ *  every tick, dash the number of the dash. The right key goes down after three ticks, or
+ *  others: keys has the pads from there on, tick by tick. */
+function storyOf(body, dash, keys = [2, 2]) {
   const history = new History(compile(`
 var factor = 37
 var divisor = 11
@@ -68,8 +72,10 @@ fun main():
         ${body.join("\n        ")}
 `, { name: "small" }));
   history.advance(3 * TICK);
-  history.setKeys(1 << 1);
-  history.advance(2 * TICK);
+  for (const bits of keys) {
+    history.setKeys(bits);
+    history.advance(TICK);
+  }
   return told(history, explainPixel(history, history.cycle, 8 * dash, 0));
 }
 
@@ -287,4 +293,10 @@ test("stories without a key, about variables, and about nothing", () => {
   assert.ok(bits.length > 0 && bits.every(({ ram, bit }) => ram >= addr && ram < addr + 4 && bit < 8));
   assert.equal(found.links.at(-1).cycle, line.steps[0].cycle);
   assert.equal(found.cycles, found.links.at(-1).cycle - found.links[0].cycle + 1);
+
+  // Two keys are down, and each alone would do. The story names both. Which of the two bits
+  // the gates take for their reason depends on which side of the | it stands.
+  const both = ["a | b", "b | a"].map(sum => storyOf(["a = KEYS & 1", "b = KEYS >> 1 & 1", `x = ${sum}`, "screen[2 + x] = 0x5555"], 3, [1, 3, 3]));
+  assert.ok(both.every(({ story }) => story.either !== null));
+  assert.deepEqual(both.map(({ found }) => found === null).sort(), [false, true]);
 });

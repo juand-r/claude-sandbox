@@ -1,7 +1,7 @@
 """Writes the stand-in layout for the page: chip.json and chip.bin in the format of
 section 7.7, and chip.tnet, the transistors of the schematic with the program in it.
 
-    .venv/bin/python web/standin/generate.py program.json output-folder
+    .venv/bin/python web/standin/generate.py blocks.json output-folder
 
 The circuit is the real one: netlist.json and gates.json (where engine G keeps the
 values) must be in the output folder already. Cells are placed by unit and bit as

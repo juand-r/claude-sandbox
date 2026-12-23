@@ -20,7 +20,7 @@ import { causesOf, Search } from "../../why/search.mjs";
 import { Steps } from "../../why/steps.mjs";
 import { checkStep, explainPixel, explainVariable } from "../../why/why.mjs";
 import { eachStore, goTo, padsWithout, plainRun, rest, writeOther } from "./plain.mjs";
-import { GAMES, isInBlock, playedAtRandom, program, randomFrom, randomHistory } from "./play.mjs";
+import { GAMES, isInBlock, played, program, randomFrom, randomHistory } from "./play.mjs";
 
 const PROGRAMS = Number(process.env.PROGRAMS ?? 12), FIRST = Number(process.env.FIRST ?? 0);
 const MOST_PRESSES = 24;                         // as many as why.mjs tries out
@@ -138,7 +138,7 @@ function* questions(history, random, moments, each) {
 
 for (const file of GAMES) {
   test(`stories about random pixels and variables of ${file} are true`, () => {
-    const count = {}, history = playedAtRandom(program(file), 12, 21);
+    const count = {}, history = played(file, 12, 21);
     for (const { story, where } of questions(history, randomFrom(77), 5, 9)) {
       assertGood(story, where);
       assertTrue(history, story, where, count);
@@ -161,7 +161,7 @@ test("stories about random programs are true", () => {
 });
 
 test("the first step is the last store that changed the pixel", () => {
-  const history = playedAtRandom(program(GAMES[0]), 6, 3), random = randomFrom(12), stores = [];
+  const history = played(GAMES[0], 6, 3), random = randomFrom(12), stores = [];
   eachStore(history, store => { if (store.before !== store.after && store.address < RAM_BASE + 4608) stores.push(store); });
   const start = 4 * programOf(history.image).start.end;
   let painted = 0;

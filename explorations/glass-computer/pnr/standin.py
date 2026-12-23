@@ -346,7 +346,9 @@ def abstract(bits=32, rom_rows=256, ram_rows=192, ram_words=8):
             pins[f"at[{k}]"], pins[f"ac[{k}]"] = [["m2", 60 + 16 * k, 4]], [["m2", 68 + 16 * k, 4]]
         for k in range(bits):
             pins[f"gbl[{k}]"] = [["m2", first_bit + 4 + 8 * k, 4]]
-        heights = range(180, h - foot, 256)
+        lowest = 180
+        step = min(256, (h - foot - lowest) // 3 // PITCH * PITCH)          # at least three pins, also in the small version
+        heights = range(lowest, h - foot, step)
         pins.update(vdd=[["m3", 4, y] for y in heights], gnd=[["m3", w - 4, y] for y in heights])
         full = [[0, 0, w, h]]
         return {"w": w, "h": h, "pins": pins, "blocked": {"m1": full, "m2": full, "m3": full}}

@@ -4,7 +4,7 @@
 //
 // The recorded game starts at the same moment in every run, so two sets can be compared.
 // Every line printed is: file, zoom, draw calls, rectangles. At the end the pictures are
-// reduced to 256 colours, which makes the files four times smaller.
+// reduced to 256 colours, which makes the files three times smaller.
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -12,30 +12,30 @@ import { fileURLToPath } from "node:url";
 import { open } from "./browser.mjs";
 
 const PYTHON = join(dirname(fileURLToPath(import.meta.url)), "../../.venv/bin/python");
-const SMALLER = "import sys\nfrom PIL import Image\nfor name in sys.argv[1:]: Image.open(name).convert('RGB').quantize(256).save(name, optimize=True)";
+const SMALLER = `import sys
+from PIL import Image
+for name in sys.argv[1:]:
+    picture = Image.open(name).convert("RGB")
+    picture.quantize(palette=picture.quantize(256), dither=Image.Dither.FLOYDSTEINBERG).save(name, optimize=True)`;
 const SIZES = { desk: { width: 1400, height: 900 }, phone: { width: 390, height: 844, ratio: 2, touch: true } };
 
 // place: a name of a place (docs/DIVE.md) or { at: [x, y] } in chip units with a zoom z in
 // pixels per lambda. margin: free share of the window around it. seconds: how long the
-// machine runs there. point: put the pointer on this place. pin: click it.
+// machine runs there. pin: a wire that is clicked.
 const SHOTS = [
   { name: "01-whole-chip", place: { whole: true }, margin: 0.015, seconds: 1.2 },
-  { name: "02-screen", place: { pixelBox: [20, 84, 112, 143] }, margin: 0, seconds: 0.5 },
-  { name: "03-pixels", place: { pixel: [60, 133] }, z: 1.0, seconds: 0.4 },
-  { name: "04-memory-cells", place: { pixel: [60, 133] }, z: 5.5, seconds: 1.5 },
-  { name: "05-inside-one-cell", place: { litBit: true }, margin: 0.06, seconds: 1.5 },
-  { name: "06-working-memory", place: { variable: "column" }, z: 0.8, seconds: 0.5 },
-  { name: "07-program", place: { area: "programMemory" }, margin: 0.02, seconds: 0.5 },
-  { name: "08-functions", place: { function: "move_left" }, z: 0.42, seconds: 0.5 },
-  { name: "09-source-lines", place: { function: "move_left" }, z: 1.5, seconds: 1.0 },
-  { name: "10-instructions", place: { running: true }, z: 5, seconds: 2.5 },
-  { name: "11-one-bit", place: { runningBit: 9 }, z: 34, seconds: 2.5 },
-  { name: "12-processor", place: { area: "processor" }, margin: 0.02, seconds: 0.6 },
-  { name: "13-adder", place: { unit: "adder", bit: 4 }, z: 0.95, seconds: 1.5 },
-  { name: "14-gates", place: { unit: "adder", bit: 4 }, z: 3.3, seconds: 3 },
-  { name: "15-one-gate", place: { gate: "adder", type: "XOR2" }, margin: 0.1, seconds: 3 },
-  { name: "16-one-transistor", place: { transistorOf: "adder", type: "XOR2" }, z: 48, seconds: 3 },
-  { name: "17-a-wire", place: { unit: "adder", bit: 4 }, z: 1.6, seconds: 2, pin: { bus: "sum", bit: 4 } },
+  { name: "02-pixels", place: { pixel: [60, 133] }, z: 1.0, seconds: 0.4 },
+  { name: "03-inside-one-cell", place: { litBit: true }, margin: 0.06, seconds: 1.5 },
+  { name: "04-working-memory", place: { variable: "column" }, z: 0.8, seconds: 0.5 },
+  { name: "05-functions", place: { function: "move_left" }, z: 0.42, seconds: 0.5 },
+  { name: "06-source-lines", place: { function: "move_left" }, z: 1.5, seconds: 1.0 },
+  { name: "07-instructions", place: { running: true }, z: 5, seconds: 2.5 },
+  { name: "08-processor", place: { area: "processor" }, margin: 0.02, seconds: 0.6 },
+  { name: "09-adder", place: { unit: "adder", bit: 4 }, z: 0.95, seconds: 1.5 },
+  { name: "10-gates", place: { unit: "adder", bit: 4 }, z: 3.3, seconds: 3 },
+  { name: "11-one-gate", place: { gate: "adder", type: "XOR2" }, margin: 0.1, seconds: 3 },
+  { name: "12-one-transistor", place: { transistorOf: "adder", type: "XOR2" }, z: 48, seconds: 3 },
+  { name: "13-a-wire", place: { unit: "adder", bit: 4 }, z: 2.1, seconds: 2, pin: { bus: "sum", bit: 4 } },
 ];
 
 /** Runs in the page: goes to a place, lets the machine run there, returns what was drawn. */
@@ -44,9 +44,8 @@ function visit({ place, z, margin = 0.15, seconds }) {
   const own = (unit, type) => { const { cells } = chip; for (let i = 0; i < cells.count; i++) if (cells.unit[i] === unit && cells.types[cells.type[i]] === type && cells.bit[i] === 4) return places.cellRect(i); throw new Error(`no ${type} in ${unit}`); };
   // The instruction shown must be one that is really carried out, and awake.
   const awake = () => { machine.rate = 1048576; for (let k = 0; k < 400 && machine.asleep; k++) machine.advance(0.0002); return machine.engine.words[machine.engine.busWord.pc] >>> 2; };
-  const rect = place.pixelBox ? (([a, b, c, d]) => { const p = places.pixel(a, b), q = places.pixel(c, d); return [p[0], q[1], q[2], p[3]]; })(place.pixelBox)
-    : place.litBit ? (() => { const { ram } = machine.engine; for (let w = 1151; w >= 0; w--) if (ram[w]) for (let k = 0; k < 32; k++) if ((ram[w] >>> k) & 1) return places.ramBits(0x20000 + 4 * w + (k >> 3), k & 7, 1); throw new Error("the screen is dark"); })()
-    : place.running ? places.instruction(awake()) : place.runningBit !== undefined ? places.romBit(awake(), place.runningBit)
+  const rect = place.litBit ? (() => { const { ram } = machine.engine; for (let w = 1151; w >= 0; w--) if (ram[w]) for (let k = 0; k < 32; k++) if ((ram[w] >>> k) & 1) return places.ramBits(0x20000 + 4 * w + (k >> 3), k & 7, 1); throw new Error("the screen is dark"); })()
+    : place.running ? places.instruction(awake())
     : place.gate ? own(place.gate, place.type)
     : place.transistorOf ? (() => { const t = chip.transistors, i = places.transistorsIn(own(place.transistorOf, place.type))[2]; return [t.x0[i], t.y0[i], t.x1[i], t.y1[i]]; })()
     : places.resolve(place);

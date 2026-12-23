@@ -208,9 +208,10 @@ function colour(nodes, code, symbols, pinned, keptCost) {
       homeless.push(v);
       continue;
     }
+    // What is won if v gets r. A neighbour loses its wish for r then, if it could still have r.
     const score = r => {
       let sum = wishes[r];
-      for (const n of neighbours) if (colours[n] === null) sum -= nodes[n].wishes[r];
+      for (const n of neighbours) if (colours[n] === null && !(nodes[n].taken & bit(r))) sum -= nodes[n].wishes[r];
       return sum;
     };
     // With equal scores a register that is in use already is better: callers can keep more in the others.

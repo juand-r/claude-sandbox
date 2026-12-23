@@ -17,7 +17,7 @@ import { History } from "../../why/history.mjs";
 import { programOf } from "../../why/program.mjs";
 import { randomProgram } from "../lang/programs.mjs";
 import { eachStore } from "./plain.mjs";
-import { again, GAMES, playedAtRandom, program, randomFrom, randomHistory } from "./play.mjs";
+import { again, GAMES, played, randomFrom, randomHistory } from "./play.mjs";
 import { Reference } from "./reference.mjs";
 
 const PROGRAMS = Number(process.env.PROGRAMS ?? 10), FIRST = Number(process.env.FIRST ?? 0);
@@ -36,7 +36,7 @@ function idsOf(graph, history) {
 
 const runs = [
   ...Array.from({ length: PROGRAMS }, (_, i) => [`random program ${FIRST + i}`, randomHistory(FIRST + i)]),
-  ...GAMES.map(file => [file, again(playedAtRandom(program(file), 1.25, 5), 150000)]),
+  ...GAMES.map(file => [file, again(played(file, 1.5, 5), 150000)]),
 ].map(([name, history]) => {
   const graph = graphOf(history);
   return { name, history, graph, ...idsOf(graph, history), reference: new Reference(history) };
@@ -248,7 +248,7 @@ test("the two ways of a branch meet at the first instruction that is on both, wh
 });
 
 test("the graph knows what happened after it was asked for the first time", () => {
-  const whole = playedAtRandom(program(GAMES[0]), 6, 8), { image } = whole, growing = new History(image);
+  const whole = played(GAMES[0], 6, 8), { image } = whole, growing = new History(image);
   const mask = 3, address = RAM_BASE + 32 * 20 + 14, random = randomFrom(3);
   const last = (h, cycle) => {
     const graph = graphOf(h), store = graph.lastStoreTo(address, mask, cycle), id = graph.lastChange(address, mask, store), instance = graph.instanceOf(id);

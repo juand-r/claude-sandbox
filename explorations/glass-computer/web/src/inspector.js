@@ -200,8 +200,9 @@ export class Inspector {
     const joins = net < 2 ? "" : from >= 0 ? ` It comes from the ${gateName(this.typeOf(from))} ${this.chip.cells.names[from]} and goes to ${plural(n, "gate")}.` : "";
     const actions = net < 2 ? [] : [["Show all of it", { net: this.chip.nets[net] }]];
     if (from >= 0) actions.push(["Where it comes from", { cell: this.chip.cells.names[from] }]);
+    const { machine } = this, word = ({ name, nets }) => `; ${name} = ${number(machine.wordNow(name))}${machine.settling(nets) ? ", still settling" : ""}`;
     return this.thing(`net ${net}`, title, text + joins, { shapes: () => this.netShapes(net), actions,
-      value: () => this.level(net) + (bus && bus[0].width > 1 && (this.machine.slow || this.machine.paused) ? `; ${bus[0].name} = ${number(this.machine.wordNow(bus[0].name))}` : "") });
+      value: () => this.level(net) + (bus && bus[0].width > 1 && (machine.slow || machine.paused) ? word(bus[0]) : "") });
   }
 
   registerBit(c) {
