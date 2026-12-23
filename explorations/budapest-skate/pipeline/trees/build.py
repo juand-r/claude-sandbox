@@ -66,7 +66,7 @@ def model(job):
         for i in range(len(wood.pos) - 1, 0, -1):
             carries[wood.parent[i]] |= carries[i]
         paths = [mesh.tubes(wood, 0, height, max(0.0095, 0.00095 * height), 0.0020 * height), mesh.tubes(wood, 1, height, 0.0021 * height, 0.0055 * height, carries)]
-    box = 1.12 * max(height, 2 * radius)                           # positions are 16 bit numbers over a cube of this side around the foot
+    box = 1.12 * max(height, 2 * radius)                           # positions are 16 bit numbers over a cube of this side around the foot (tree_worker.js)
     q = lambda p: np.clip(np.round((p / box + [0.5, 0.06, 0.5]) * 65535), 0, 65535).astype(np.uint16)
     out = {"meta": dict(name=name, height=round(height, 2), radius=round(radius, 2), box=round(box, 4), kind=kind, way=way)}
     if wood is not None:
@@ -80,9 +80,11 @@ def model(job):
         else:
             sway, phase = np.zeros(n), np.zeros(n, int)
         order = np.lexsort((cards.cell,))
-        c8 = np.column_stack([oct_encode(cards.along), oct_encode(cards.face), oct_encode(cards.normal), np.clip(np.round(cards.size / box * 1020), 1, 255), cards.cell,
+        c8 = np.column_stack([oct_encode(cards.along), oct_encode(cards.face), oct_encode(cards.normal), cards.cell,
                               np.clip(np.round(cards.ao * 255), 0, 255), rnd.permutation(n) * 255 // max(n - 1, 1), np.round(sway * 255), phase]).astype(np.uint8)
-        out[f"card{level}"] = q(cards.base)[order]
+        if cards.size.max() >= box:
+            raise ValueError(f"{name}: a card is larger than the box of the tree")
+        out[f"card{level}"] = np.column_stack([q(cards.base), np.round(cards.size / box * 65535).astype(np.uint16)])[order]
         out[f"cinfo{level}"] = c8[order]
         nodes, info, start = [], [], []
         for c, r, sides in tubes:
