@@ -52,6 +52,35 @@ def _part_offenders(S, part, dist):
     return out
 
 
+def _run_injections(p, inj, t_end, verbose=False, t0=None, t_start=None):
+    """Advance lifelib pattern p from t_start (default: the first injection's time) to t_end,
+    adding each injection (time, cells) at its time. Injections must be sorted by time and must not
+    overlap live cells."""
+    import time
+    t = inj[0][0] if t_start is None else t_start
+    k = 0
+    next_report = len(inj) // 10
+    while k < len(inj):
+        if verbose and k >= next_report > 0:
+            print('  assembly: %d / %d injections, t = %d, %.0f s' % (k, len(inj), t, time.time() - t0),
+                  flush=True)
+            next_report += len(inj) // 10
+        ti = inj[k][0]
+        assert ti >= t, (ti, t)
+        if ti > t:
+            p = p[ti - t]
+            t = ti
+        batch = set()
+        while k < len(inj) and inj[k][0] == ti:
+            batch |= inj[k][1]
+            k += 1
+        q = to_pattern(frozenset(batch))
+        assert (p & q).population == 0, 'injection overlaps live cells at t=%d' % ti
+        p = p + q
+    assert t_end >= t
+    return p[t_end - t] if t_end > t else p
+
+
 class Compiled:
     def __init__(s, W, theta, boot, L=None, phase=1000, margin=80, ret_clear=36, ret_u_clear=23):
         W = np.asarray(W, dtype=int)
@@ -119,12 +148,15 @@ class Compiled:
         g, N, H = s.g, s.N, s.g.H
         static = set()
         inj = []
+        s.groups = []          # per unit: (ROM loop + ROM eater cells, their fill injections)
         CP = g.trs['copy']
         for i in range(N):
             static |= g.body_cells(i, s.F - int(s.T[i]), include_rom=False)
             static |= g.hairpin_cells(i)
             Lr = shift_loop(g.rom, i * T_BODY[0], i * T_BODY[1])
             static |= Lr['cells']
+            e_rom = shift(g.front['parts']['e_rom'], i * T_BODY[0], i * T_BODY[1])
+            group_inj = []
             sel = set()
             for j in range(N):
                 if s.W[i, j] > 0:
@@ -135,8 +167,12 @@ class Compiled:
             copy0 = g.body_tr('copy', i, s.E0 + s.D_wr)[2]       # copy tau of frame 0 slot 0, unit i
             for t_s, cells in loop_injections(Lr, rom_back_taus(copy0, unused, H)):
                 inj.append((t_s + H, cells))                     # fill during (0, H]
+                group_inj.append((t_s + H, cells))
+            s.groups.append((Lr['cells'] | e_rom, group_inj))
         static |= s.src['cells'] | s.clk['cells'] | s.R['cells']
         s.static = frozenset(static)
+        s.main_static = s.static - frozenset().union(*(c for c, _ in s.groups))
+        n_group = sum(len(gi) for _, gi in s.groups)
         # boot frames, injected on the write-in lane between the source loop and unit 0's crossing
         for f in range(s.L):
             c, kind = f // 2, 'AB'[f % 2]
@@ -151,7 +187,11 @@ class Compiled:
         tauK0 = CP[2] + s.write_tau(0, 0) + s.D_wr + s.clk_off - g.trs['clk'][2]
         inj.append(loop_injection_abs(s.clk, tauK0))
         s.injections = sorted(inj, key=lambda z: z[0])
+        s.main_injections = sorted(inj[n_group:], key=lambda z: z[0])
+        assert len(s.main_injections) + n_group == len(inj)
+        s.t_merge = max(t for _, gi in s.groups for t, _ in gi) + 1
         s.t_snap = s.injections[-1][0] + 200
+        assert s.t_snap > s.t_merge
         s.check_layout()
 
     # ---------------------------------------------------------------- layout checks
@@ -189,30 +229,36 @@ class Compiled:
                 name, part_clear, len(bad), bad[:3])
         s.n_legs_checked = len(legs)
 
-    def assemble(s, verbose=True):
-        """Run the assembly simulation; returns the lifelib pattern at t_snap."""
+    def assemble(s, verbose=True, method='groups'):
+        """Run the assembly simulation; returns the lifelib pattern at t_snap.
+        method 'plain': one simulation of the whole machine with every injection.
+        method 'groups': each unit's ROM loop (with its ROM eater) is filled in its own small
+        simulation up to t_merge and then added to the main simulation, which holds everything
+        else. Exact as long as nothing reaches a ROM loop or its stream before t_merge (the copies
+        of frame 0 arrive much later); tests/assembly_check.py compares the two methods."""
         import time
         t0 = time.time()
-        inj = s.injections
-        t = inj[0][0]
-        p = to_pattern(s.static)
-        k = 0
-        while k < len(inj):
-            ti = inj[k][0]
-            if ti > t:
-                p = p[ti - t]
-                t = ti
-            batch = set()
-            while k < len(inj) and inj[k][0] == ti:
-                batch |= inj[k][1]
-                k += 1
-            q = to_pattern(frozenset(batch))
-            assert (p & q).population == 0, 'injection overlaps live cells at t=%d' % ti
-            p = p + q
-        p = p[s.t_snap - t]
+        if method == 'plain':
+            p = _run_injections(to_pattern(s.static), s.injections, s.t_snap, verbose, t0)
+        else:
+            assert method == 'groups'
+            sub = None
+            for cells, gi in s.groups:
+                q = _run_injections(to_pattern(cells), sorted(gi, key=lambda z: z[0]), s.t_merge)
+                if sub is not None:
+                    assert (sub & q).population == 0
+                sub = q if sub is None else sub + q
+            if verbose:
+                print('  %d ROM loops filled separately, %.1f s' % (len(s.groups), time.time() - t0), flush=True)
+            before = [z for z in s.main_injections if z[0] <= s.t_merge]
+            after = [z for z in s.main_injections if z[0] > s.t_merge]
+            p = _run_injections(to_pattern(s.main_static), before, s.t_merge, verbose, t0,
+                                t_start=min(before[0][0], s.t_merge) if before else s.t_merge)
+            assert (p & sub).population == 0, 'ROM groups overlap the main pattern at t_merge'
+            p = _run_injections(p + sub, after, s.t_snap, verbose, t0, t_start=s.t_merge)
         if verbose:
-            print('assembled: %d injections, t_snap = %d, population %d, %.1f s'
-                  % (len(inj), s.t_snap, p.population, time.time() - t0))
+            print('assembled (%s): %d injections, t_snap = %d, population %d, %.1f s'
+                  % (method, len(s.injections), s.t_snap, p.population, time.time() - t0), flush=True)
         return p
 
     # ---------------------------------------------------------------- decoding
