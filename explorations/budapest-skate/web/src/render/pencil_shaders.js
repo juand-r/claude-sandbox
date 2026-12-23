@@ -17,19 +17,19 @@ const classes = Object.entries(CLASS).map(([k, v]) => `#define C_${k.toUpperCase
 // ---- how real a place is ----
 // x: how far the paint has come: 0.5 is its edge, about 1.1 and more is real.  y: the same for the paint that has dried; it follows.
 // Walls, roofs and trees (lift 1) take paint from farther away than the ground, and more so the higher they are: from 4 m at the foot of
-// a wall and 8 m at 20 m height.  Walls look at the ground 1.6 m in front of them (face: their direction).  So a splat on the street
+// a wall and 8 m at 20 m height.  Walls look at the ground 0.8 m in front of them (face: their direction).  So a splat on the street
 // colours the houses beside it up to the roof, if it is large enough: the map knows how high each splat reaches.  Fresh paint climbs.
 // z: whitewash, where paint has been covered (game/paint.js); under it the drawing is back.  w: metres above the street, to within a metre or two.
 const PAINT = `
 uniform sampler2D tFine, tCoarse; uniform vec4 uCoarse; uniform float uSkyPaint;
 vec4 paintLevel(vec3 rel, vec2 face, float lift) {
-  vec2 p = rel.xz + uCam.xz + face * 1.6, m = abs((p - uPaint.xy) * uPaint.z - 0.5);
+  vec2 p = rel.xz + uCam.xz + face * 0.8, m = abs((p - uPaint.xy) * uPaint.z - 0.5);
   vec4 f = texture(tFine, p * uPaint.z); float far = smoothstep(0.44, 0.49, max(m.x, m.y));
   if (far > 0.0) f = mix(f, vec4(vec2(texture(tCoarse, p * uCoarse.zw + uCoarse.xy).r), 1.0 / 255.0, 1.0), far);
   float lime = max(f.g - f.r, 0.0); f.g = min(f.g, f.r);
   float base = f.b * 255.0, above = rel.y + uCam.y - ${SEA}.0 - ${UP}.0 * base, h = abs(above), dried = f.g / max(f.r, 0.01);
   if (base > 1.5) lift = max(lift, smoothstep(2.0, 4.5, above));      // floors of balconies, flat roofs
-  vec2 v = f.rg; v += smoothstep(0.0, 0.1, v) * (lift * 0.24 + min(h * 0.01, 0.2)) * (1.0 - smoothstep(0.2, 0.45, lime));
+  vec2 v = f.rg; v += smoothstep(0.0, 0.1, v) * (lift * 0.28 + min(h * 0.01, 0.2)) * (1.0 - smoothstep(0.2, 0.45, lime));
   v = 0.5 + (v - 0.5) * mix(vec2(1.0), vec2(1.7 + 1.3 * lift), step(0.5, v));                 // inside: as steep on walls as on the ground
   float top = f.a > 0.99 ? 9.0 : 0.5 + (f.a * 255.0 - h) / 8.0, climb = base < 0.5 ? 9.0 : 0.5 + (4.0 + 60.0 * dried * dried / (1.002 - dried) - h) / 12.0;
   return vec4(max(min(vec2(max(min(v.x, climb), v.y), v.y), top), 0.0) + 1.6 * (1.0 - uPaint.w), lime * uPaint.w, above);
@@ -223,7 +223,8 @@ vec4 wash(int kind, bool sky, float grain, vec2 level, vec2 m, vec2 mx, vec2 my)
     float size = smoothstep(0.36, 0.50, q0 + (r.z - 0.5) * 0.1) * step(0.55, r.w) * (0.04 + 0.16 * r.z * r.z * r.z) * smoothstep(0.06, 0.03, foot);
     drop = size - length((fract(m / 0.8) - 0.3 - 0.4 * r.xy) * 0.8) * (0.85 + 0.3 * mid.b); drops = step(1e-3, size) * smoothstep(-0.5, 0.7, drop / max(foot, 1e-4));
   }
-  vec2 e = (vec2(q0, q1) - 0.5) / max(vec2(length(vec2(dFdx(q0), dFdy(q0))), length(vec2(dFdx(q1), dFdy(q1)))), 1e-5), on = smoothstep(-0.7, 0.7, e), rim = on * exp(-e * e / sq(2.6 * S));
+  // distance from the edge in pixels.  A neighbour that is already real has no value here, and the difference to it is rubbish: hence the limit
+  vec2 e = (vec2(q0, q1) - 0.5) / clamp(vec2(length(vec2(dFdx(q0), dFdy(q0))), length(vec2(dFdx(q1), dFdy(q1)))), 1e-5, min(2.5 * foot, 0.35)), on = smoothstep(-0.7, 0.7, e), rim = on * exp(-e * e / sq(2.6 * S));
   // in some places the brush was too dry to fill the valleys of the paper
   on.x *= mix(1.0, smoothstep(0.35, 0.6, grain + (q0 - 0.5) * 9.0), smoothstep(0.5, 0.7, big.b));
   float strong = mix(mix(0.36, 0.68, on.y), 1.0, smoothstep(0.5, 0.74, q2)), soft = 1.0 - strong;
@@ -256,12 +257,12 @@ float white(vec2 px) { vec3 c = texelFetch(tLit, clamp(ivec2(px), ivec2(0), ivec
 void main() {
   ivec2 px = ivec2(gl_FragCoord.xy); S = uPen.y;
   vec4 e0 = texelFetch(tTrace, px, 0); int code = int(e0.a * 255.0 + 0.5), kind = code & 31, side = code >> 5;
-  if (kind == C_KEEP || kind == C_REAL) { o = vec4(texelFetch(tLit, px, 0).rgb, 1.0); return; }
   ivec2 np = px + NEXT[side]; float d = texelFetch(tDepth, np, 0).r;
-  P = relPos((vec2(np) + 0.5) * uRes.zw, d); Dx = dFdx(P); Dy = dFdy(P); bool sky = kind == C_SKY, wall = kind >= C_WALL;
+  P = relPos((vec2(np) + 0.5) * uRes.zw, d); Dx = dFdx(P); Dy = dFdy(P); vec2 sheet = onSheet(gl_FragCoord.xy);      // before the first return: neighbours need them for their differences
+  if (kind == C_KEEP || kind == C_REAL) { o = vec4(texelFetch(tLit, px, 0).rgb, 1.0); return; }
+  bool sky = kind == C_SKY, wall = kind >= C_WALL;
 
   // paper, in the place of the finished picture; the drawing loosens towards the margin of the page
-  vec2 sheet = onSheet(gl_FragCoord.xy);
   vec4 paper = texture(tGrain, sheet / 256.0), blot = texture(tGrain, sheet / 1900.0);
   float grain = paper.r, T = e0.b * 2.0 - 1.0, page = margin(sheet, blot.g), D = 0.0, L = 0.0;
   int f = kind >= C_ROOF ? (${DIRS} + kind - C_ROOF) * 3 : kind >= C_GLASS ? (kind - C_GLASS) * 3 : wall ? (kind - C_WALL) * 3 : ${GROUND};
@@ -272,7 +273,7 @@ void main() {
   else if (wall) { m = vec2(-face.y * (P.x + uCam.x) + face.x * (P.z + uCam.z), P.y + uCam.y); mx = vec2(-face.y * Dx.x + face.x * Dx.z, Dx.y); my = vec2(-face.y * Dy.x + face.x * Dy.z, Dy.y); level = paintLevel(P, face, 1.0); }
   else { m = P.xz + uCam.xz; mx = Dx.xz; my = Dy.xz; level = paintLevel(P, vec2(0.0), kind == C_LEAF ? 1.0 : 0.0); }
   float reach = level.x + abs(dFdx(level.x)) + abs(dFdy(level.x)); vec4 w = vec4(0.0);          // the same decision for neighbouring pixels: the edge needs their difference
-  if (reach > 0.2) w = wash(kind, sky, grain, level.xy, m, mx, my);
+  if (level.x > 0.2 || reach > 0.2) w = wash(kind, sky, grain, level.xy, m, mx, my);
   vec3 real = w.x > 0.0 || uDusk.x > 0.02 ? texelFetch(tLit, px, 0).rgb : vec3(1.0);              // pure drawing on white paper does without it
   if (w.y > 0.995 && w.x > 0.995 && level.z < 0.02) { o = vec4(real, 1.0); return; }
 
@@ -283,9 +284,9 @@ void main() {
     P = v * 600.0; Dx = dFdx(P); Dy = dFdy(P); f = (int(k + 4.0) & 7) * 3 + 1;
     D = rub(strokes(f, dark * mid, 11.0, 12.0, 4.5 * S, 10.0, 5u) * 0.3, grain) * 0.6; D = max(D, rub(strokes(f, dark * mid, 8.0, 1.6, 0.6, 9.0, 11u) * 0.55, grain) * 0.8);
     if (bright < 0.0) L = rub(strokes(f, bright * mid, 11.0, 12.0, 4.5 * S, 10.0, 5u) * 0.8, grain) * 0.8;
-    vec2 q = gl_FragCoord.xy + (vec2(texture(tGrain, m / 34.0).g, texture(tGrain, m / 34.0 + 0.5).g) - 0.5) * 16.0 * S; float r = 11.0 * S;
+    vec2 q = gl_FragCoord.xy + (vec2(textureGrad(tGrain, m / 34.0, mx / 34.0, my / 34.0).g, textureGrad(tGrain, m / 34.0 + 0.5, mx / 34.0, my / 34.0).g) - 0.5) * 16.0 * S; float r = 11.0 * S;
     vec4 a = vec4(white(q + vec2(r, 0.0)), white(q - vec2(r, 0.0)), white(q + vec2(0.0, r)), white(q - vec2(0.0, r))); float steep = length(vec2(a.x - a.y, a.z - a.w)) / (2.0 * r);
-    float cloud = (1.0 - smoothstep(0.5 * S, 0.5 * S + 1.0, abs(dot(a, vec4(0.25)) - 0.62) / max(steep, 1e-5))) * smoothstep(0.004, 0.012, steep * S) * smoothstep(0.35, 0.6, texture(tGrain, m / 21.0).b) * smoothstep(0.03, 0.12, v.y);
+    float cloud = (1.0 - smoothstep(0.5 * S, 0.5 * S + 1.0, abs(dot(a, vec4(0.25)) - 0.62) / max(steep, 1e-5))) * smoothstep(0.004, 0.012, steep * S) * smoothstep(0.35, 0.6, textureGrad(tGrain, m / 21.0, mx / 21.0, my / 21.0).b) * smoothstep(0.03, 0.12, v.y);
     D = max(D, rub(cloud * 0.6, grain) * (1.0 - uDusk.x)); P = far;
   } else if (kind == C_LEAF) {
     float t = 0.0; for (int k = 0; k < 8; k++) { float a = float(k) * 0.785 + 0.3, r = ((k & 1) == 0 ? 7.0 : 16.0) * S; t += trace(gl_FragCoord.xy + vec2(cos(a), sin(a)) * r).b * 0.25; }

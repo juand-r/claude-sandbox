@@ -45,13 +45,13 @@ Two maps hold the same value: the whole city at 8 m per cell (2816 x 2560 bytes)
 The value is a slope, not a mask: 0.5 is the edge of the paint, 1 is reached 4.5 m inside, 0 is reached 10 m outside. Each fine cell has four bytes: value, dried value, height of the ground, how high the paint reaches.
 The dried value follows the value within 1.3 s; a splat grows for 0.9 s.
 
-**How paint gets onto houses.** A wall looks at the ground 2.5 m in front of it and takes paint from farther away than the ground does, more so the higher the place is: about 4 m at the foot of the wall
-and 8 m at 20 m height. How high a splat reaches depends on its radius r: 2 (r - 1) metres, from r = 15 m on all the way to the roof. Fresh paint climbs from the street while it dries.
+**How paint gets onto houses.** A wall looks at the ground 0.8 m in front of it and takes paint from farther away than the ground does, more so the higher the place is: about 5 m at the foot of the wall
+and 9 m at 20 m height. Flat roofs and the floors of balconies follow the walls. How high a splat reaches depends on its radius r: 2 (r - 1) metres, from r = 15 m on all the way to the roof. Fresh paint climbs from the street while it dries.
 
 **The border** is watercolour in three washes that lie over each other: a pale one with a dark edge follows the paint, a stronger one and then the real picture follow the drying.
 
-**Whitewash**: `erase` lowers the value but leaves the dried one. A dried value above the value therefore means that colour was covered here. Walls show it as strokes of a wide brush over the
-drawing, up to 11 to 15 m, with runs at the lower end. New paint on it is wet again. Only the fine map knows about whitewash; more than about 450 m from the player it becomes plain paper.
+**Whitewash**: `erase` lowers the value but leaves the dried one. A dried value above the value therefore means that colour was covered here. Walls show it as strokes of a brush one metre wide over
+the drawing, up to 11 to 15 m, with runs at the lower end; the outlines show through. The ground turns back into the plain drawing. New paint on it is wet again. Only the fine map knows about whitewash; more than about 450 m from the player it becomes plain paper.
 
 | `g.paint` | |
 |---|---|
@@ -66,3 +66,30 @@ drawing, up to 11 to 15 m, with runs at the lower end. New paint on it is wet ag
 | `outside`, `uniform` | strength of the pencil world: 1 play, 0 explore, changes within 1.8 s; the vec4 `uPaint` |
 
 Who paints when is decided elsewhere (`game/score.js`, `game/missions.js`, `game/enemy.js`).
+
+## Cost
+
+Counted in the shaders, for one pixel of the internal resolution; there is no graphics card on the machine where this was made, so there are no times.
+
+| Pixel | Reads in the trace | Reads in the drawing |
+|---|---|---|
+| already real | 4 | 3 |
+| wall by day | 14 | 15; at dusk 22, because dark and light strokes are drawn |
+| ground | 14 | 15, and 6 more while the view turns from one direction of strokes to the next |
+| leaves | 14 | 19 |
+| sky | 6 | 19 |
+| in the edge of the paint | | 4 more |
+| whitewash | | 2 more |
+
+Outside the fine map, about 500 m from the player, each pass reads the coarse map once more. In the explore mode, and before the patterns are ready, no pass runs.
+
+The single strokes are one draw call per region (two or three in most places), together 110 000 to 140 000 small triangles in the inner city if everything is in view; many of them are folded away in the vertex shader. A splat adds one draw call with
+at most 520 triangles for less than a second.
+
+Textures: trace 4 bytes per pixel, fine map 4.2 MB, coarse map 7.2 MB, patterns 0.7 MB, edges 0.1 to 0.3 MB per region. Nothing is loaded over the network.
+
+Processor, measured in Node: a growing splat of 18 m 0.05 ms per frame, ten splats per second of 3 m 0.02 ms per frame, a wave over 5.8 square kilometres 2 ms per frame, moving the window of the fine map 2.7 ms (once every 100 m or so),
+saving 35 ms, reading back 75 ms.
+
+Two rules that keep the shaders correct on real graphics cards: positions are computed before the first `return`, because the neighbours take differences of them; and the
+width of the edge of a wash is limited, because the difference to a pixel that has already returned is undefined.
