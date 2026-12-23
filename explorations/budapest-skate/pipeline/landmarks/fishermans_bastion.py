@@ -61,9 +61,10 @@ def colonnette(k, x, y, z, h, r=0.14):
     with k.use("trim"):
         if k.lod:
             return k.box(1.7 * r, 1.7 * r, h, x, y, z, top=False)
-        k.box(r * 3.1, r * 3.1, 0.14, x, y, z)
-        k.lathe([(r * 1.5, z + 0.14), (r, z + 0.3), (r * 0.94, z + h - 0.38), (r * 1.75, z + h - 0.11)], 6, x, y, crease=40)
-        k.box(r * 4.2, r * 4.2, 0.12, x, y, z + h - 0.12, bottom=True, top=False)
+        k.lathe([(r, z + 0.3), (r * 0.94, z + h - 0.38)], 6, x, y, crease=40)
+        with k.nocollide():
+            k.box(r * 3.1, r * 3.1, 0.14, x, y, z); k.lathe([(r * 1.5, z + 0.14), (r, z + 0.3)], 6, x, y, crease=40); k.lathe([(r * 0.94, z + h - 0.38), (r * 1.75, z + h - 0.11)], 6, x, y, crease=40)
+            k.box(r * 4.2, r * 4.2, 0.12, x, y, z + h - 0.12, bottom=True, top=False)
 
 
 def dentils(k, L, z, step=0.62, s=0.26, x=0.0):
@@ -81,7 +82,7 @@ def dentils(k, L, z, step=0.62, s=0.26, x=0.0):
 
 def cornice(k, L, z, x=0.0):
     """Round moulding under the parapet of the walkway, with blocks."""
-    with k.use("trim"):
+    with k.use("trim"), k.nocollide():
         string(k, L, z - 0.34, 0.27, 0.4, x)
     dentils(k, L, z - 0.52, x=x)
 
@@ -133,7 +134,7 @@ def rampart(k, path, z=WALK, h=RAIL, closed=False, t=0.42, base=0.0, trimmed=Tru
         with k.along(p, q) as L:
             wall = box(0, z, L, z + base + h - 0.2)
             if k.lod == 0 and slots and L > 0.7:
-                m = max(1, round(L / 1.5))
+                m = max(1, round(L / 1.7))
                 wall = wall.difference(shapely.union_all([box(L * (i + 0.5) / m - 0.07, z + base + 0.22, L * (i + 0.5) / m + 0.07, z + base + 0.7) for i in range(m)]))
             with k.use("wall"):
                 slab(k, wall, 0, t)
@@ -189,7 +190,7 @@ def newel(k, x, y, z, h=1.35, lamp=True):
         if k.lod:
             k.box(0.75, 0.75, h, x, y, z)
         else:
-            k.lathe([(0.52, z), (0.52, z + 0.2), (0.43, z + 0.3), (0.43, z + h - 0.25), (0.54, z + h - 0.12), (0.54, z + h), (0.3, z + h + 0.1), (0, z + h + 0.1)], 12, x, y, crease=30)
+            k.lathe([(0.52, z), (0.52, z + 0.2), (0.43, z + 0.3), (0.43, z + h - 0.25), (0.54, z + h - 0.12), (0.54, z + h), (0, z + h + 0.1)], 10, x, y, crease=30)
     if lamp:
         old_lamp(k, x, y, z + h + 0.08, 3.4, 14)
 
@@ -240,7 +241,7 @@ def cone(k, r, z, tip, slits=2):
         k.lathe([(r * a, z + h * b) for a, b in shape], 28, crease=12)
     if k.lod:
         return
-    with k.use("trim"):
+    with k.use("trim"), k.nocollide():
         k.sphere(r * 0.085, z=tip - r * 0.07, n=10); k.lathe([(r * 0.05, z + h * 0.94), (r * 0.09, z + h * 0.95), (r * 0.04, z + h * 0.965)], 8)
     if k.lod == 0:
         with k.use("inside"), k.nocollide():
@@ -250,7 +251,7 @@ def cone(k, r, z, tip, slits=2):
 
 def eaves(k, r, z):
     """Cornice of a tower: two rows of blocks between round mouldings."""
-    with k.use("trim"):
+    with k.use("trim"), k.nocollide():
         k.lathe([(r * 0.90, z - 1.0), (r * 0.94, z - 0.9), (r * 0.94, z - 0.72), (r * 0.97, z - 0.6), (r * 0.97, z - 0.3), (r * 1.02, z - 0.16), (r * 1.02, z)] if k.lod == 0 else [(r * 0.9, z - 1.0), (r * 1.02, z - 0.2), (r * 1.02, z)], 28, crease=30)
     if k.lod == 0:
         n = 26
@@ -411,7 +412,7 @@ def pavilion(k):
             for i in range(5):
                 k.frustum(box(-a - 0.3 + 0.42 * i, -a - 0.3 + 0.42 * i, a + 0.3 - 0.42 * i, a + 0.3 - 0.42 * i), 0.3, 0.88, 4.3 + 0.32 * i)
         with k.use("trim"):
-            k.sphere(0.3, z=6.1)
+            k.flat(box(-a - 0.3, -a - 0.3, a + 0.3, a + 0.3), 4.3, up=False); k.sphere(0.3, z=6.1)
 
 
 def south_west_tower(k):
@@ -450,7 +451,7 @@ def north_wing(k):
             sheet(k, box(0, 0, L, WALK))
         for a, b in (((10.89, 6.02), (14.74, 3.58)), ((56.15, -15.79), (50.44, -6.94))):   # ends of the arcade
             with k.along(a, b) as L:
-                sheet(k, box(0, 0, L, WALK), back=False); sheet(k, box(0, 0, L, WALK), back=True)
+                slab(k, box(0, 0, L, WALK), 0, 0.3)
     with k.use("floor"):
         k.flat(NORTH_FRONT, 0.0); k.flat(NORTH_FRONT, WALK)
     with k.use("vault"):
@@ -914,7 +915,7 @@ def king_stephen(k):
                 for sx in (-1, 1):
                     for sy in (-1, 1):
                         k.lion(1.15, sx * 1.6, sy * 2.35, 3.3, yaw=0 if sy < 0 else 180, tris=220)
-        with k.use("bronze"):
+        with k.use("bronze"), k.nocollide():
             k.horse_rider(4.1, 0, 0, 6.15, yaw=0, tris=2000)
             if k.lod == 0:
                 k.beam((0.55, -0.55, 9.2), (0.62, -0.75, 11.1), 0.07); k.box(0.42, 0.06, 0.06, 0.6, -0.72, 10.7, bottom=True); k.box(0.3, 0.06, 0.06, 0.6, -0.73, 10.95, bottom=True)
