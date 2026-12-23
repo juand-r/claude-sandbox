@@ -90,6 +90,11 @@ test('called to a white street he waits until it has its colour, so that there i
 test('called before the streets are loaded he comes as soon as they are there', () => { const g = new Stage(), S = g.brain.streets; g.brain.streets = null; g.brain.call([0, -50]); g.run(1); assert.ok(g.brain.active); assert.ok(g.brain.pos); g.brain.dismiss(); assert.ok(over(g)); g.brain.call([0, -50]); g.run(1); g.brain.streets = S; g.run(1); assert.equal(g.brain.act.name, 'enter'); });
 
 // ---- on his own ----
+test('called to a place without a street: one loud error, not one in every frame, whether the streets are there or still on their way', () => {
+  const far = [5000, 5000], g = new Stage(), b = g.brain; assert.throws(() => b.call(far), /no street near 5000,5000/); assert.equal(b.active, false); g.run(2); b.call([[0, -30], [0, -100]]); assert.ok(b.active, 'the next call works');
+  const late = new Stage(), S = late.brain.streets; late.brain.streets = null; late.brain.call(far); late.brain.streets = S; assert.throws(() => late.run(1), /no street near/); assert.equal(late.brain.active, false); late.run(2);
+});
+
 test('on his own he comes to a painted street, at its end, not before the player, and not more often than every four minutes', () => {
   const g = new Stage({ seed: 2 }), sk = { update() { g.player.pos = [0, 100, -80]; } }, came = []; g.on('enemy', (e) => { if (e.what === 'coming') came.push([g.time, e.pos]); else if (e.what === 'gone') for (let z = -200; z <= 0; z += 5) g.paint.splat(0, z, 11); });
   g.run(1000, { skater: sk, dt: 1 / 20 }); assert.ok(came.length >= 2 && came.length <= 4, `${came.length} visits in 17 minutes`); for (const [, p] of came) assert.ok(Math.abs(p[2] + 80) > 27 && Math.abs(p[2] + 80) < 80, `appeared ${Math.abs(p[2] + 80)} m away`);

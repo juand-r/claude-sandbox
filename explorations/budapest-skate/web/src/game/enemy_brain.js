@@ -69,7 +69,7 @@ export class Brain {
   begin() {                                                        // the streets are there: look for the way and come out of the ground
     const { points, paint } = this.order, S = this.streets, P = this.player;
     let path = points.length > 1 ? S.along(points) : S.path(points[0][0], points[0][1], 80, 80, { narrow: 7, toward: P && [P.pos[0], P.pos[2]] });
-    if (!path) throw new Error(`enemy: no street near ${points[0]}`);
+    if (!path) { this.active = false; this.order = null; throw new Error(`enemy: no street near ${points[0]}`); }                 // said once and loudly; he does not stay half there
     if (this.own) path.cut((x, z) => this.allowed(x, z));          // on his own he does not enter places of respect and finished districts
     this.path = path; this.s = points.length > 1 ? 0 : path.start; this.way = 1; this.d = clamp(0, ...path.room(this.s, BODY)); this.order = null;
     if (points.length === 1 && P) { const q = path.locate(P.pos[0], P.pos[2]); this.way = q.s >= this.s ? 1 : -1; }
