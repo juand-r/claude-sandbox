@@ -1,0 +1,22 @@
+{
+  "name": "pilot_nc",
+  "dataset": "mnist",
+  "side": 28,
+  "probes": 32,
+  "steps": 20,
+  "dt": 0.15,
+  "eps": 1.0,
+  "interacting": false,
+  "learn_sites": false,
+  "readout": "linear",
+  "epochs": 1.0,
+  "batch": 128,
+  "lr_phys": 0.03,
+  "lr_log": 0.01,
+  "lr_readout": 0.003,
+  "clip": 1.0,
+  "train_subset": 6400,
+  "threads": 4,
+  "seed": 0,
+  "eval_every": 50
+}

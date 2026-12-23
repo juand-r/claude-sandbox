@@ -1,0 +1,23 @@
+# name | command   (2 threads per job unless stated)
+baselines_mnist | .venv/bin/python experiments/baselines_pixels.py --dataset mnist --hidden 5 --threads 2
+eval_cnn_mnist | .venv/bin/python experiments/eval_cnn.py --dataset mnist
+lm_softmax | .venv/bin/python experiments/train_lm.py --name lm_softmax --mixer softmax --heads 4
+lm_grav_rv | .venv/bin/python experiments/train_lm.py --name lm_grav_rv --mixer grav --mode restricted --heads 4 --d_value 29
+lm_grav_nbody | .venv/bin/python experiments/train_lm.py --name lm_grav_nbody --mixer grav --mode nbody --heads 8
+lm_grav_restr | .venv/bin/python experiments/train_lm.py --name lm_grav_restr --mixer grav --mode restricted --heads 8
+lm_hamiltonian | .venv/bin/python experiments/train_lm.py --name lm_hamiltonian --arch hamiltonian --heads 8
+lm_grav_rv_norm | .venv/bin/python experiments/train_lm.py --name lm_grav_rv_norm --mixer grav --mode restricted --heads 4 --d_value 29 --normalize
+nc_mnist_h64_field | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h64_field --probes 64 --readout field --epochs 4 --threads 2
+nc_mnist_h64_reservoir | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h64_reservoir --probes 64 --freeze_bodies --epochs 4 --threads 2
+nc_mnist_h64_moons | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h64_moons --probes 64 --readout moons --interacting --epochs 4 --threads 2
+vit_mnist_softmax | .venv/bin/python experiments/train_vision.py --name vit_mnist_softmax --dataset mnist --mixer softmax --heads 4 --epochs 5
+vit_mnist_grav_nbody | .venv/bin/python experiments/train_vision.py --name vit_mnist_grav_nbody --dataset mnist --mixer grav --mode nbody --heads 8 --epochs 5
+vit_mnist_grav_rv | .venv/bin/python experiments/train_vision.py --name vit_mnist_grav_rv --dataset mnist --mixer grav --mode restricted --heads 4 --d_value 29 --epochs 5
+nc_mnist_h16_free | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h16_free --probes 16 --epochs 4 --threads 2
+nc_mnist_h32_free | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h32_free --probes 32 --epochs 4 --threads 2
+nc_mnist_h128_free | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h128_free --probes 128 --epochs 4 --threads 2
+nc_fashion_h64_free | .venv/bin/python experiments/train_newtonian.py --name nc_fashion_h64_free --dataset fashion --probes 64 --epochs 4 --threads 2
+flow_mnist_softmax | .venv/bin/python experiments/train_flow.py --name flow_mnist_softmax --mixer softmax --heads 4
+flow_mnist_grav_rv | .venv/bin/python experiments/train_flow.py --name flow_mnist_grav_rv --mixer grav --mode restricted --heads 4 --d_value 29
+vit_cifar_softmax | .venv/bin/python experiments/train_vision.py --name vit_cifar_softmax --dataset cifar10 --mixer softmax --heads 4 --epochs 15
+vit_cifar_grav_rv | .venv/bin/python experiments/train_vision.py --name vit_cifar_grav_rv --dataset cifar10 --mixer grav --mode restricted --heads 4 --d_value 29 --epochs 15

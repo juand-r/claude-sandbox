@@ -132,3 +132,31 @@ def test_sheet_force_is_minus_gradient_of_potential():
     U = fields.sheet_potential(x, n, b, S, z0).sum()
     (grad,) = torch.autograd.grad(U, x)
     torch.testing.assert_close(fields.sheet_accel(x.detach(), n, b, S, z0), -grad)
+
+
+def test_fused_plummer_matches_reference_and_gradcheck():
+    g = torch.Generator().manual_seed(11)
+    # batch of 2, 3 heads, 4 targets, 5 sources, 3-D; per-head G and eps
+    x = torch.randn(2, 3, 4, 3, generator=g, requires_grad=True)
+    y = torch.randn(2, 3, 5, 3, generator=g, requires_grad=True)
+    m = (torch.rand(2, 3, 5, generator=g) + 0.1).requires_grad_(True)
+    G = (torch.rand(3, 1, 1, generator=g) + 0.5).requires_grad_(True)
+    eps = (torch.rand(3, 1, 1, generator=g) + 0.3).requires_grad_(True)
+    mask = (torch.rand(4, 5, generator=g) > 0.3).double()
+    ref = gr.cross_accel(x, y, m, G=G, eps=eps, mask=mask)
+    out = gr.plummer_accel(x, y, m, G=G, eps=eps, mask=mask)
+    torch.testing.assert_close(out, ref)
+    assert torch.autograd.gradcheck(
+        lambda x, y, m, G, eps: gr.plummer_accel(x, y, m, G, eps, mask), (x, y, m, G, eps))
+
+
+def test_fused_pair_gravity_gradcheck():
+    # same tensor as targets and sources (mutual gravity), causal mask
+    g = torch.Generator().manual_seed(12)
+    x = torch.randn(2, 6, 3, generator=g, requires_grad=True)
+    m = (torch.rand(2, 6, generator=g) + 0.1).requires_grad_(True)
+    mask = gr.pair_mask(6, causal=True, dtype=torch.float64)
+    ref = gr.pair_accel(x, m, eps=0.4, mask=gr.causal_mask(6, include_self=False))
+    out = gr.plummer_accel(x, x, m, eps=0.4, mask=mask)
+    torch.testing.assert_close(out, ref)
+    assert torch.autograd.gradcheck(lambda x, m: gr.plummer_accel(x, x, m, 1.0, 0.4, mask), (x, m))

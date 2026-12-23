@@ -1,0 +1,23 @@
+{
+  "name": "nc_mnist_h64_free",
+  "dataset": "mnist",
+  "side": 28,
+  "probes": 64,
+  "steps": 30,
+  "dt": 0.1,
+  "eps": 1.0,
+  "interacting": false,
+  "learn_sites": false,
+  "readout": "linear",
+  "epochs": 4.0,
+  "batch": 128,
+  "lr_phys": 0.03,
+  "lr_log": 0.01,
+  "lr_readout": 0.003,
+  "clip": 1.0,
+  "train_subset": 0,
+  "threads": 2,
+  "seed": 0,
+  "eval_every": 100,
+  "no_compile": false
+}

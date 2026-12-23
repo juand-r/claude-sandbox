@@ -87,6 +87,77 @@ def kinetic_energy(v, m):
     return 0.5 * (m * (v * v).sum(-1)).sum(-1)
 
 
+class _PlummerAccel(torch.autograd.Function):
+    """Memory-light softened gravity: a_i = G sum_j mask_ij m_j K_ij (y_j - x_i).
+
+    Saves only (x, y, m, G, eps) and recomputes the (..., N, P) kernels in backward.
+    Gradients (d_ij = y_j - x_i, K = (r^2+eps^2)^-3/2, L = (r^2+eps^2)^-5/2,
+    g = dLoss/da, gd_ij = g_i . d_ij):
+      dx_i  = G [ -(sum_j m_j K_ij) g_i + 3 sum_j m_j L_ij gd_ij d_ij ]
+      dy_j  = G m_j [ sum_i K_ij g_i - 3 sum_i L_ij gd_ij d_ij ]
+      dm_j  = G sum_i K_ij gd_ij
+      dG    = sum_ij m_j K_ij gd_ij
+      deps  = -3 eps G sum_ij m_j L_ij gd_ij
+    """
+
+    @staticmethod
+    def forward(ctx, x, y, m, G, eps, mask):
+        w = plummer_kernel(sqdist(x, y), eps) * m.unsqueeze(-2)
+        if mask is not None:
+            w = w * mask
+        ctx.save_for_backward(x, y, m, G, eps)
+        ctx.mask = mask
+        return G * (w @ y - w.sum(-1, keepdim=True) * x)
+
+    @staticmethod
+    def backward(ctx, g):
+        x, y, m, G, eps = ctx.saved_tensors
+        mask = ctx.mask
+        inv = 1.0 / (sqdist(x, y) + eps * eps)
+        K = inv * inv.sqrt()
+        L = K * inv
+        if mask is not None:
+            K = K * mask
+            L = L * mask
+        mrow = m.unsqueeze(-2)
+        mK, mL = K * mrow, L * mrow
+        gd = g @ y.transpose(-1, -2) - (g * x).sum(-1, keepdim=True)   # (..., N, P)
+        C = 3.0 * mL * gd
+        grad_x = G * (-mK.sum(-1, keepdim=True) * g + C @ y - C.sum(-1, keepdim=True) * x)
+        D = L * gd
+        grad_y = G * m.unsqueeze(-1) * (
+            K.transpose(-1, -2) @ g
+            - 3.0 * (D.sum(-2).unsqueeze(-1) * y - D.transpose(-1, -2) @ x)
+        )
+        Kgd = K * gd
+        grad_m = (G * Kgd).sum(-2)
+        grad_G = (mrow * Kgd).sum((-1, -2), keepdim=True)
+        grad_eps = (-3.0 * eps * G * mL * gd).sum((-1, -2), keepdim=True)
+        return (
+            grad_x.sum_to_size(x.shape), grad_y.sum_to_size(y.shape), grad_m.sum_to_size(m.shape),
+            grad_G.sum_to_size(G.shape), grad_eps.sum_to_size(eps.shape), None,
+        )
+
+
+def plummer_accel(x, y, m, G=1.0, eps=1.0, mask=None):
+    """Accelerations at targets x from sources (y, m); fused, memory-light version.
+
+    For mutual gravity of one set of bodies pass y = x and a mask that is zero on the
+    diagonal (see pair_mask). G and eps may be floats or tensors broadcastable to the
+    (..., N, P) kernel.
+    """
+    G = torch.as_tensor(G, dtype=x.dtype, device=x.device)
+    eps = torch.as_tensor(eps, dtype=x.dtype, device=x.device)
+    return _PlummerAccel.apply(x, y, m, G, eps, mask)
+
+
+def pair_mask(n: int, causal: bool = False, device=None, dtype=None) -> torch.Tensor:
+    """Mask for mutual gravity among n bodies: no self-force; optionally causal (j < i)."""
+    if causal:
+        return causal_mask(n, include_self=False, device=device, dtype=dtype)
+    return 1.0 - torch.eye(n, device=device, dtype=dtype)
+
+
 def leapfrog(q, v, accel_fn, dt, n_steps: int, trajectory: bool = False):
     """Kick-drift-kick leapfrog. Symplectic, time-reversible, one force call per step.
 
