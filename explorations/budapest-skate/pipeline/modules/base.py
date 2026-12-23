@@ -57,7 +57,7 @@ PIXELS = (256, 320)                                                # of the reli
 BUDGET = (900, 90)                                                 # triangles at level 0 and 1
 FILES = ("samples", "eclectic", "secession", "modern", "houses", "ground", "balconies")          # one file for each author; files that do not exist yet are skipped
 OUT = common.BUILD / "modules"
-VERSION = 3                                                        # of the baking; a new number bakes everything again
+VERSION = 4                                                        # of the baking; a new number bakes everything again
 REGISTRY = {}
 
 
@@ -215,6 +215,16 @@ def ends(p):
     return [float(x) for x in ((x0 + x1) / 2, z0, x1 - x0, z1 - z0, z1 - side[:, 1].max())]
 
 
+def inside(v, f, mat):
+    """Where the light of the corners is measured (mat: material of each face).  Corners often lie hidden in another part (glass behind the frame, a frieze behind a console), so it is taken on the way from the corner to the middle of its faces."""
+    share = np.where(mat == list(MATERIALS).index("glass"), 0.35, 0.2)[:, None]      # glass reaches 7 to 15 cm behind the frame on every side
+    to, w, mid = np.zeros((len(v), 3)), np.zeros(len(v)), v[f].mean(1)
+    for c in range(3):
+        np.add.at(to, f[:, c], (mid - v[f[:, c]]) * share)
+        np.add.at(w, f[:, c], 1)
+    return v + to / np.maximum(w, 1)[:, None]
+
+
 def bake(m, force=False, threads=2):
     path = OUT / f"{m.name}.npz"
     mesh, mark = {}, hashlib.sha1(repr((VERSION, PIXELS, m.cell, m.role, m.special, sorted(m.slots.items()), m.tags)).encode())
@@ -243,7 +253,7 @@ def bake(m, force=False, threads=2):
         scene = with_wall(built(m, 0), m.cell, 1.0)                 # the light is that of the full piece on its wall
         sv, sn, _, _, sf, sm, _ = scene.arrays()
         first = len(sv)
-        light = K.bake(np.concatenate([sv, v - n * 0 + n * 0.01]), np.concatenate([sn, n]), sf, sm, k.palette, k.lights, 48, threads, first)[:, 0]
+        light = K.bake(np.concatenate([sv, inside(v, f, mat) + n * 0.01]), np.concatenate([sn, n]), sf, sm, k.palette, k.lights, 48, threads, first)[:, 0]
         free = 0.5 * (1 + n[:, 2]) + 0.16 * (1 - n[:, 2])
         openness = np.clip(light / np.maximum(free * (0.5 - 0.5 * np.minimum(n[:, 1], 0) + 0.25), 1e-3), 0, 1)
         m_v = np.zeros(len(v), np.int32)
