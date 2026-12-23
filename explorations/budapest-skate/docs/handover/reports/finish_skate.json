@@ -1,0 +1,59 @@
+{
+ "summary": "The skating works in the real page: riding, jumps, 8 grabs, 15 flips and spins, 10 grinds, manuals, wall rides, straight climbs, roof gaps, falls, the way back from water, simple mode (default) and advanced mode, and the chase camera with its framed shots.\n\nChanged in this session:\n- He no longer gets under the ground at slopes, borders of regions, roofs dug into a hill, low banks and quay feet. Steps without a face are climbed up to 1.2 m, higher ones hold him back.\n- Walls struck at an angle no longer count as posts. Before, he was pressed into them.\n- No slides on edges that lie under ground or water.\n- With his nose in a corner and forward held he turns to the side with room after 0.3 s.\n- A step that comes under a rising jump lifts him instead of leaving him inside it.\n\ng.edges.add('props', ...) works: a test runs the real hand-over with a made-up bench and he slides along it. The shipped prop models carried no edges when I last looked, so in the game no bench gives a slide yet.\n\nRobots: in the inner city of the current packing, simple mode, no fault in 60 minutes with the sensible robot and none in 60 with the random one. Seen on the way: at 4 of 47 landmarks the watch reported something. One was a false alarm (corrected), one is a hole in the data, two are hidden floors inside landmarks that remain (see problems).\n\nPictures of the real page were taken this time (Budapest street, wall ride, two climbs, roof), with a red box in place of the hero.",
+ "branch": "part-skate",
+ "commit": "15d02de01c3d49ad26642fe65479e60b45a69dcd",
+ "files": [
+  "explorations/budapest-skate/web/src/game/skate.js",
+  "explorations/budapest-skate/web/src/game/skate_ride.js",
+  "explorations/budapest-skate/web/src/game/skate_air.js",
+  "explorations/budapest-skate/web/src/game/skate_wall.js",
+  "explorations/budapest-skate/web/src/game/skate_grind.js",
+  "explorations/budapest-skate/web/src/game/skate_body.js",
+  "explorations/budapest-skate/web/src/game/skate_feel.js",
+  "explorations/budapest-skate/web/src/game/tricks.js",
+  "explorations/budapest-skate/web/src/game/chase.js",
+  "explorations/budapest-skate/web/src/world/edges.js",
+  "explorations/budapest-skate/web/src/world/edges_find.js",
+  "explorations/budapest-skate/web/src/world/collide.js",
+  "explorations/budapest-skate/web/src/world/solid.js",
+  "explorations/budapest-skate/web/src/core/input.js",
+  "explorations/budapest-skate/web/src/features.js",
+  "explorations/budapest-skate/tests/skate.test.mjs",
+  "explorations/budapest-skate/tests/skate_moves.test.mjs",
+  "explorations/budapest-skate/tests/skate_chase.test.mjs",
+  "explorations/budapest-skate/tests/skate_robot.test.mjs",
+  "explorations/budapest-skate/tests/skate_robot.mjs",
+  "explorations/budapest-skate/tests/skate_world.mjs",
+  "explorations/budapest-skate/tests/skate_paths.mjs",
+  "explorations/budapest-skate/tests/skate_paths.py",
+  "explorations/budapest-skate/tests/skate.page.mjs",
+  "explorations/budapest-skate/tests/edges.test.mjs",
+  "explorations/budapest-skate/docs/SKATING.md",
+  "explorations/budapest-skate/docs/skating.png"
+ ],
+ "core_changes": [
+  "web/src/features.js: Edges after Landmarks, Skate and Chase after Lights (three imports and the list)",
+  "web/src/core/input.js: key X brakes; a script that plays (input.fn) may turn the view too",
+  "web/src/world/solid.js: ready(); collision tiles are built in slices of 1.2 ms",
+  "web/src/world/collide.js: Chunk.slices for building in parts, faster index loops, ray() sets out.back when a face was hit from behind"
+ ],
+ "api": "g.skate: place(x, z, yaw, y), hold(on), back(), simple (true by default), waiting (not null while the city below him still loads), state (ride manual air wall grind bail back).\ng.chase: shot({from, look, time}) returns a promise, kick(0..1), enabled, looking, near (0..1, camera close: fade the hero). It reads g.settings.calm and g.settings.fov if they exist.\ng.edges: add(key, [{a, b, kind}]), remove(key), near(p, r, fn), grab(cursor, edge, s, dir), slide(cursor, ds). Kinds: kerb rail bench ledge quay wire roof track.\ng.player, beyond docs/ENGINE.md: speed, ahead (unit vector of the skates, also up a wall), slide, brake, breath, rough, trick.side. While he is carried back g.player.state is 'air' and g.skate.state is 'back'.\nMessages: trick.group can also be 'slide' and 'air'; land has hop: true for kerbs and small bumps (no applause); bail has impact.\nTests: landmarks() in tests/skate_world.mjs gives the solid shapes of the landmarks.\nDetails are in docs/SKATING.md.",
+ "how_to_view": "These are not shot.mjs commands: a robot has to skate for the pictures, so the page test takes them. It uses open() of tools/shot.mjs and waits in the same queue. Run from explorations/budapest-skate:\n\n1. Robot in a street, pictures ride, air, grind: DATA_DIR=/home/user/budapest-build/web SECONDS=50 START=1090,-420,1 node tests/skate.page.mjs /tmp/out 480x270 low\n2. Wall ride, two climbs, roofs: DATA_DIR=/home/user/budapest-build/web SECONDS=0 SCENES=/tmp/claude-0/s/116568036333/scratchpad/skate3/scenes5.json START=1071,-637,1 node tests/skate.page.mjs /tmp/out2 560x315 low\n\nPictures already taken: /tmp/claude-0/s/116568036333/scratchpad/skate3/page/all.png and /tmp/claude-0/s/116568036333/scratchpad/skate3/page2/all.png. Six drawings of his ways: docs/skating.png.",
+ "numbers": "Processor time, skating and camera together: 33 to 44 microseconds a frame in three runs (process.cpuUsage in Node, 9,000 frames, on a build machine with a load of about 70). No memory kept: between -0.5 and 8 bytes a frame.\nIn the page (software rendering, busy machine) the test reported 0.77 ms a frame.\nBuilding collision tiles and edges is cut into slices of 1.2 and 0.5 ms.\nDraws, triangles, textures: the skating adds none.\nSource: 129 kB for skate*.js, tricks.js, chase.js and edges*.js, 41 kB with gzip -9.\n\nRobots, inner city, current packing (/home/user/budapest-build/web), simple mode: sensible 60 min, 0 faults, 479 m a minute, top 21.3 m/s, longest rest 0.4 s, 102 times into water; random 60 min, 0 faults, 358 m a minute, top 20.0 m/s, longest rest 0.9 s. The advanced mode was not run for an hour on this packing, only 4 minutes for each robot, without a fault. Earlier code on the old packing: 4 x 100 min on random regions, 0 faults.\nLandmarks: 47 of 60, 60 s each, sensible robot, simple mode; 43 without a report.\nCamera, 10,800 pictures behind robots: never inside a wall, nearer than 1.2 m in 2.6 %, hidden 0.00 %, no jump.\nSlides along kerbs: mean about 160 m at a limit of 300 m, the same before and after the lowered kerbs.\n\nTests: the last full run of my six files gave 75 of 76. The one failure was a bound in the edge test that did not know kerbs of 2 to 3 cm; I lowered it from 3 to 1.2 cm because the data now has such kerbs on purpose. After the last merge I ran skate, skate_moves, edges and collide again: 59 of 59. The chase and robot files were not run again after that merge, which brought 4 changed files. The very last commit changes only two numbers in the document.",
+ "unfinished": [
+  "Only robots have played. Whether the simple mode is too kind and the steering feels right has to be tried by people.",
+  "Handrails of stairs and the outer edges of bridge decks are not edges to slide on; nobody supplies them.",
+  "The hanging corridors of courtyards are drawn but not solid: he rides up the wall through them (seen in a picture).",
+  "Holes under landmarks are closed only when the collision mesh of the landmark is loaded; until then he skates along their border.",
+  "13 of the 60 landmarks were not visited by the robots on the current packing.",
+  "The pictures show a red box, not the hero: g.pamacs did not exist on this branch."
+ ],
+ "problems": [
+  "Remains: under a terrace of the Buda castle (-17, 149, 197) he got into a slot 1.6 m high for a third of a second, and at the Gresham Palace (562, 104, -243) for four frames onto hidden feet of piers half a metre below the street. A floor of a landmark counts from both sides, and I did not know which side is meant for all of them, so I did not forbid it.",
+  "Hole in the data at the Cave Church (971, 1445): a terrace at 109.7 m has no wall below its edge and the floor of the landmark goes on underneath, so he can skate in there.",
+  "Waves in the roads: at 473 of 262,178 places looked at in eight inner regions the road is more than 0.3 m higher or lower than 3 m before and behind, up to 2 m. Worst: (534, 40), (704, 1064), (496, -1848), (528, -1928), (96, 274); also Hunyadi Janos ut at (-327, -424). He is thrown up there. It is in the heights of the ground, measured at 04:45 while the city was being packed.",
+  "The robot test needs its default of 4 minutes: with 1 minute or less it fails because some state is never reached, not because of a fault.",
+  "Regions of different packings side by side give steps at their borders."
+ ],
+ "advice": "1. After every packing run: ROBOT_MINUTES=20 ROBOT_LANDMARKS=all DATA_DIR=<packed city> node --test tests/skate_robot.test.mjs. It finds holes in the data as well. With all landmarks it will probably report the Cave Church, the castle and the Gresham Palace until those are repaired.\n2. Whoever owns the ground should look at the waves in the roads first: a player will notice them more than anything else listed here.\n3. Prop models need edges in their info (benches, rails, planters), otherwise there is nothing to slide on but kerbs, quays, walls and roofs.\n4. The hero should follow g.player.ahead on walls, not the heading, and fade with g.chase.near.\n5. Let a person play for ten minutes before anyone tunes more; all numbers of the feel are in web/src/game/skate_feel.js."
+}

@@ -1,0 +1,25 @@
+# Faults seen by the lead (for the critique rounds)
+- t1/terez.png: red house fronts far too saturated and too many (Terez korut); a dark kerb line, black like ink
+- t5/bem.png: shade on asphalt far too blue (about 40,50,70); asphalt patches in the shade nearly black; river pale green with few reflections; granite of the kerb too coarse and contrasty
+- t4/roofs.png: tall narrow dormers? white triangle slabs on roof at left (Jozsef Attila utca) look like loose sheets: check fire walls/gables
+- t5/gellert.png: Erzsebet bridge, Buda end: deck piece lighter than the road (model against ground)
+- Bastion: ways 1523120441 (walkway on the south wing), 37135102, 544121478, 544121479 (great stairs), perhaps 75502761, 295426667, 1308611882 must not be laid by the ground step: the model brings its own (group 4). A modern street lamp stands before the great stairs.
+- Trees missing between the great stairs and the wings of the bastion and west of Szilagyi church (check after trees are packed)
+- Szilagyi church: low wall and grass bank to the quay road missing; Magdalene ruin garden needs paving
+- Clark Adam ter 5 to 6 m too high; waves in the streets; Hess Andras ter: terrain agent is on it (05:16)
+- Prop models need info.edges (street team told)
+- Under a terrace of the Buda castle (-17,149,197) a slot 1.6 m high; Gresham (562,104,-243) hidden feet of piers; Cave Church (971,1445) hole under the terrace
+- Chase camera at 4.8 m: hero fills only 14 to 20 % of the picture height; try 3.8 m
+- task texts call the Meszelo "it", his own texts say "he"
+- Fo utca: blue curtain-wall office is fine, but its shop signs are primary colours (walls agent has the list)
+- Courtyard on Castle Hill at "-300,+2,250" look "60,-3" hour 17: black window frames (about 2 x 3 m) and white sticks float in the air some metres before the walls, 3 to 4 of them; the walls behind have smaller windows of another raster. Near pieces at the wrong place (walls part).
+- Grass near Clark Adam ter: flat, too yellow, blurred patches (trees/grass part has the new grass?)
+- Shop signs in primary colours everywhere (walls part has the list)
+- Group 8 wishes: opera needs M1 entrance (y=-66, x -6.6..3.4 local) and bollards; Nyugati: trees and masts 8 to 10 m before the front; Kodaly korond: big planes, hedges, iron fences; Vigszinhaz: statues of Petofi and Zrinyi; Lehel ter: tram terminus, trees; Szent Istvan park: pergola, evergreens
+- run g8/overlap.py for all landmarks (city buildings that cut into a landmark); g8/fast/fast.py finds back faces
+- GENERAL? Houses beside a landmark that replaces its neighbour: the shared wall may be missing up to the height of the replaced house (seen at Romkert beside Rudas bath, group 5). Check in walls step / pack_buildings: neighbours in replaces= must not count as party walls.
+- Group 5: Citadella: no city paths or trees inside its walls; monument of Gellert: no trees in the waterfall (local x -7.4..10, y -43..-17), bushes beside it; Cave church and cliffs behind Rudas: bare rock and bushes
+- Balconies (secession/balconies author): bal_glass needs a reflecting dark pane in NEAR_FS (pattern 9); no relief normals for M_BARS; pattern and iron colour by house seed; proposal $S/bal/walls.diff
+- Budapest Eye must turn (nobody has the code): budapest_eye info axle [0,0,34.4], axis [0,1,0] kit frame, radius 30.4, 42 cabins, 480 s per turn; origin of budapest_eye_wheel is on the axle; turn within +-12.86 degrees and jump back (14-fold symmetry), so cabins stay nearly upright.
+- Group 6 wishes for the city: Szent Istvan ter ornamental paving, no ground/trees/lamps inside the Basilica terrace; Szechenyi ter park and trees before the Gresham; Vigado ter fountain, firs, hedges, promenade railing with the Little Princess; road and lamps between the Klotild houses; Danubius fountain (w476450399) and paving beside the Eye; promenade before the hotels: paving, double-armed lamps, trees, planters, railing to the tram line; Marcius 15. ter light paving, light masts, fountain; ramp of Elisabeth bridge south of the church.
+- kit wall(): draws a thin sheet across any opening that reaches the edge of the wall (doors through a plinth) - check all landmarks for blocked doors

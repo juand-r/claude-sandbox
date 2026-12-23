@@ -69,7 +69,7 @@ make up for all of the loss of light: rain is about a stop darker than sun, dusk
 noon is white, evenings stay warm, the blue hour blue, grey days grey.
 
 Two corrections follow photographs and not physics (39 pictures of Budapest under a blue sky were measured: median of the sky 115, 161, 218; shade nearly grey). While the sun stands high, the open sky
-is drawn 20 per cent brighter and its colour 30 per cent stronger (`DAY_SKY`), and the light of the sky on walls and streets loses 65 per cent of its colour (`GREY_SHADE`; 30 per cent left asphalt in the shade navy blue: 47, 58, 77). Both fade out between 30 and 8 degrees.
+is drawn 20 per cent brighter and its colour 30 per cent stronger (`DAY_SKY`), and the light of the sky on walls and streets loses 30 per cent of its blue (`GREY_SHADE`). Both fade out between 30 and 8 degrees.
 
 ## Fog
 

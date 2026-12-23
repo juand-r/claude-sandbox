@@ -43,6 +43,7 @@ The packers of step 10 and `pack_albedo.py` take `k/n` as an argument, so that n
 
 ## Where to read on
 
+- `docs/HANDOVER.md`: where the work stopped and how to go on
 - `docs/PLAN.md`: what was asked, the decisions, how far it is
 - `docs/ENGINE.md`: how a picture is made, how the parts of the game talk to each other, the format of the files
 - `docs/reference.md`: what Dan Luu's game does, measured
