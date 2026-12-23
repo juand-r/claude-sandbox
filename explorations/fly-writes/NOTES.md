@@ -274,3 +274,15 @@ now stops at 6,000 steps (15.4 million characters), with the rate lowered over s
 part 2 and the grid are skipped if they would start after 15:30. I stopped only the night7.sh
 shell; its degree trainer kept running, and night8.sh waits for it before going on.
 Methods, appendix, PLAN timeline, README and report_numbers (--final 6000) updated.
+
+21:45 Report work while the degree run trains. Limitations rewritten (shuffles change
+reciprocity and each neuron's excitation-inhibition mix; strengths stay near their start, so
+partners and starting strengths are not separated; SimpleStories with verified numbers: top
+4-gram 59.38% of TinyStories stories, 7.49% of SimpleStories). "What would settle the
+question" written. Strengths section written (step 2,000). Figures: learning curves now zoom
+to the data and mark the matched step; the brain map leaves out the 280 neurons without a
+synapse position (1 receptor neuron, 2 descending neurons), which plots.py had drawn at
+(0, 0); the page's export already skipped them. report_numbers.py writes a verbatim sample
+block per model (docs/samples_*.tex). All 64 code answers of the fly at step 2,000 are the
+same string; 110 of 114 syllogism answers are "Unknowt th". A read-only fact-check workflow
+of the finished sections started at 21:33.
