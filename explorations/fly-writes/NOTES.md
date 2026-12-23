@@ -391,3 +391,8 @@ with earlier work. If the studies where the real wiring lost are those where the
 symbol could not reach the readout in time, that would connect their results to the timing
 argument of the distance section; it would be a pattern across a dozen unlike studies, so it
 can only be a hypothesis, stated with its exceptions.
+
+22:36 Self-test of the GRU path night8.sh will take near 05:00: a 2-step GRU run in the scratchpad
+(the gru_lr command with --stop_at 2), then analysis.py perdoc, answers, breakdown and compare
+on its checkpoint. All exited 0 (perdoc 12 s, answers 7 s, breakdown 3 s, one thread). The
+outputs went to trash/gru_selftest. One GRU step took 0.96 s on one thread.
