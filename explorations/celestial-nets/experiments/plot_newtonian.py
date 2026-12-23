@@ -27,7 +27,8 @@ def load_model(name):
     cfg = json.loads((RESULTS / name / "config.json").read_text())
     model = NewtonianComputer(side=cfg["side"], n_probes=cfg["probes"], n_steps=cfg["steps"], dt=cfg["dt"],
                               eps=cfg["eps"], interacting=cfg["interacting"], learn_sites=cfg["learn_sites"],
-                              readout=cfg["readout"], seed=cfg["seed"])
+                              readout=cfg["readout"], seed=cfg["seed"],
+                              moons_per_class=cfg.get("moons_per_class", 1))
     model.load_state_dict(torch.load(RESULTS / name / "model.pt"))
     return model.eval(), cfg
 

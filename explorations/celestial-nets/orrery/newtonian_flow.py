@@ -33,6 +33,22 @@ from . import gravity as gr
 from .newtonian import pixel_sites
 
 
+def photograph(q, sites, side, log_b, log_s, log_sz):
+    """Photograph of a star field: star positions q (B, H, 3) -> image (B, 1, side, side) in [-1, 1].
+
+    Each star is a Gaussian spot of width s at its (x, y) position, dimmed by its distance from
+    the focal plane z = 0 (depth of field s_z), and the exposure saturates:
+        ink = 1 - exp(-sum_h b exp(-|p - q_h,xy|^2 / 2 s^2) exp(-q_h,z^2 / 2 s_z^2)),  image = 2 ink - 1.
+    sites: (side * side, 3) pixel centres (pixel_sites). log_b, log_s, log_sz: 0-dim tensors, the
+    logs of b, s and s_z. Shared by NewtonianFlow and orrery/flight_gen.py.
+    """
+    d2 = gr.sqdist(sites[None, :, :2], q[..., :2])                       # (B, P, H)
+    s2, sz2 = (2 * log_s).exp(), (2 * log_sz).exp()
+    light = (-d2 / (2 * s2)).exp() * (-(q[..., 2] ** 2) / (2 * sz2)).exp()[:, None, :]
+    ink = 1 - (-log_b.exp() * light.sum(-1)).exp()
+    return (2 * ink - 1).view(-1, 1, side, side)
+
+
 class NewtonianFlow(nn.Module):
     predicts_x1 = True      # forward returns the clean-image estimate, not the velocity
 
@@ -86,12 +102,9 @@ class NewtonianFlow(nn.Module):
         return gr.leapfrog(q, v, accel, dt or self.dt, n_steps or self.n_steps, trajectory=trajectory)
 
     def photograph(self, q):
-        """Image of a star field q: (B, H, 3) -> (B, 1, side, side) in [-1, 1]."""
-        d2 = gr.sqdist(self.sites[None, :, :2], q[..., :2])                  # (B, P, H)
-        s2, sz2 = (2 * self.log_s).exp(), (2 * self.log_sz).exp()
-        light = (-d2 / (2 * s2)).exp() * (-(q[..., 2] ** 2) / (2 * sz2)).exp()[:, None, :]
-        ink = 1 - (-self.log_b.exp() * light.sum(-1)).exp()
-        return (2 * ink - 1).view(-1, 1, self.side, self.side)
+        """Image of a star field q: (B, H, 3) -> (B, 1, side, side) in [-1, 1], taken with this
+        model's camera (the module-level photograph())."""
+        return photograph(q, self.sites, self.side, self.log_b, self.log_s, self.log_sz)
 
     def forward(self, x, t, y, n_steps=None, dt=None):
         if self.readout_kind == "field":

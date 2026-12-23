@@ -6,3 +6,4 @@ results/**/*.pt
 checkpoints/
 trash/
 jobs/running/
+orrery/_build/

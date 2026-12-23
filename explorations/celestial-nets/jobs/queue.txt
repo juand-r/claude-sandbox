@@ -14,9 +14,10 @@ nc_mnist_h64_reservoir | .venv/bin/python experiments/train_newtonian.py --name 
 nc_mnist_h64_T1 | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h64_T1 --probes 64 --steps 10 --dt 0.1 --epochs 4 --threads 2
 nc_mnist_h64_T2 | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h64_T2 --probes 64 --steps 20 --dt 0.1 --epochs 4 --threads 2
 nc_mnist_h64_moons | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h64_moons --probes 64 --readout moons --interacting --epochs 4 --threads 2
-nc_mnist_h64_free_s1 | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h64_free_s1 --probes 64 --epochs 4 --threads 2 --seed 1
+# held 05:28 (moons runs first): nc_mnist_h64_free_s1 | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h64_free_s1 --probes 64 --epochs 4 --threads 2 --seed 1
 # dropped 03:42 (see NOTES): flow_mnist_newtonian_field | .venv/bin/python experiments/train_flow.py --name flow_mnist_newtonian_field --arch newtonian --readout field --probes 128 --steps 4000 --sample_steps 20
 # ---- physical models (inference = one forward flight, read-out of the final state) go here ----
+# superseded 05:58 by the swarm reader: nc_mnist_h64_moons5 | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h64_moons5 --probes 64 --readout moons --moons_per_class 5 --interacting --epochs 4 --threads 2
 # held 05:15 (does not meet the inference rule, or low priority): lm_hamiltonian | .venv/bin/python experiments/train_lm.py --name lm_hamiltonian --arch hamiltonian --heads 8
 # held 05:15 (does not meet the inference rule, or low priority): eval_flow_mnist_newtonian_w1 | .venv/bin/python experiments/eval_flow.py --name flow_mnist_newtonian --cfg 1
 # held 05:15 (does not meet the inference rule, or low priority): flow_mnist_softmax | .venv/bin/python experiments/train_flow.py --name flow_mnist_softmax --mixer softmax --heads 4 --steps 4000 --sample_steps 20

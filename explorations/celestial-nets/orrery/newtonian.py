@@ -9,7 +9,8 @@ Physical setup (3-D space, G = 1, Plummer softening eps):
   * The system evolves for n_steps leapfrog steps of size dt.
   * Readout: "linear" maps the measured final positions and velocities of the probes
     to class scores with one linear layer. "moons" is fully physical: one extra body
-    per class, and the class score is the height (z) that body reaches at the end.
+    per class (or a group of moons_per_class bodies), and the class score is the height (z)
+    that body (or the group's centre of mass) reaches at the end.
     "field" is a control with no dynamics: the features are the image's gravitational
     field at the probes' initial positions, which is linear in the pixel brightness.
 
@@ -35,7 +36,8 @@ def pixel_sites(side: int) -> torch.Tensor:
 class NewtonianComputer(nn.Module):
     def __init__(self, side=28, n_probes=64, n_steps=30, dt=0.1, eps=1.0, interacting=False,
                  learn_sites=False, readout="linear", n_classes=10, init_height=3.0,
-                 init_speed=0.1, upsilon=0.5, probe_mass=0.5, n_sources=None, kernel="plain", seed=0):
+                 init_speed=0.1, upsilon=0.5, probe_mass=0.5, n_sources=None, kernel="plain", seed=0,
+                 moons_per_class=1):
         super().__init__()
         # n_sources: fixed number of pixel sources per image (static shapes for torch.compile);
         # None = the largest nonzero count in each batch. kernel: "plain" (autograd) or "fused".
@@ -49,7 +51,8 @@ class NewtonianComputer(nn.Module):
         else:
             self.register_buffer("sites", sites)
         self.log_upsilon = nn.Parameter(torch.tensor(math.log(upsilon)))
-        n_bodies = n_probes + (n_classes if readout == "moons" else 0)
+        self.moons_per_class = moons_per_class
+        n_bodies = n_probes + (n_classes * moons_per_class if readout == "moons" else 0)
         self.n_probes, self.n_bodies = n_probes, n_bodies
         half = side / 2
         q0 = torch.empty(n_bodies, 3)
@@ -108,7 +111,10 @@ class NewtonianComputer(nn.Module):
             H = self.n_probes
             feats = torch.cat([q[:, :H], v[:, :H]], -1).reshape(q.shape[0], -1)
             return self.readout(feats)
-        return self.log_kappa.exp() * q[:, self.n_probes:, 2]
+        z = q[:, self.n_probes:, 2]                       # moons are grouped by class, class-major
+        if self.moons_per_class > 1:                      # equal masses: mean height = centre of mass
+            z = z.reshape(z.shape[0], self.n_classes, self.moons_per_class).mean(-1)
+        return self.log_kappa.exp() * z
 
     def features(self, img, n_steps=None, dt=None):
         """The measured quantities the linear readout sees."""

@@ -39,6 +39,8 @@ def get_args():
     p.add_argument("--interacting", action="store_true")
     p.add_argument("--learn_sites", action="store_true")
     p.add_argument("--readout", default="linear", choices=["linear", "moons", "field"])
+    p.add_argument("--moons_per_class", type=int, default=1,
+                   help="moons read-out: class score = height of the centre of mass of this many moons")
     p.add_argument("--freeze_bodies", action="store_true",
                    help="reservoir control: bodies keep their random initial conditions; only the readout is trained")
     p.add_argument("--epochs", type=float, default=3)
@@ -112,7 +114,8 @@ def main():
     n_sources = max(int((x > 0).flatten(1).sum(1).max()) for x in (xtr, xva, xte))
     model = NewtonianComputer(side=args.side, n_probes=args.probes, n_steps=args.steps, dt=args.dt,
                               eps=args.eps, interacting=args.interacting, learn_sites=args.learn_sites,
-                              readout=args.readout, n_sources=n_sources, seed=args.seed)
+                              readout=args.readout, n_sources=n_sources, seed=args.seed,
+                              moons_per_class=args.moons_per_class)
     fwd = model if args.no_compile else torch.compile(model)
     if args.freeze_bodies:
         for name, prm in model.named_parameters():

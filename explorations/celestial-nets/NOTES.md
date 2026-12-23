@@ -590,13 +590,40 @@ Echo (float64, central difference, delta 1e-5) against autograd: relative errors
 (dL/dq0), 1.6e-9 (dL/dp0), 8.1e-9 (dL/dUpsilon: -0.57401635 vs -0.57401635). Unperturbed
 echo returns to (q0, -p0, pi = 0) within 2e-15.
 
-## 05:33 UTC: page template split into parts
+## 05:25 UTC: page template split into parts
 
 web/template.html is now web/parts/{head,classifier,generator,lm,foot}.html plus
 {classifier,generator,lm}.js and tail.html; web/build.py assembles them (assemble()). The
 reassembled template equals the old one exactly (asserted). Reason: a page workflow can give
 each band to a separate agent without edit conflicts. Old template in
-trash/template_before_split_0532.html. The rebuilt page differs from the previous build only
+trash/template_before_split_0525.html. The rebuilt page differs from the previous build only
 by the new reservoir row (93.14%) in the comparison table.
 Also: fig_moons_classifier added to make_figures.py (moons' heights over time; runs when
 nc_mnist_h64_moons has final.json).
+
+## 05:26 UTC: mistake, timestamps
+
+I headed a NOTES entry "05:33 UTC" when the clock said 05:25: I had estimated the time
+instead of reading it. Corrected (and the trash file name). Rule added to the 02:00 rule:
+every time stamp in NOTES, file names and the report comes from `date -u`, run right then.
+
+## 05:43 UTC: the echo also trains masses; a closed-system language model
+
+Trainable masses do not break the echo. In the extended phase space (q, m, Upsilon; p, pi_m,
+pi_U) the drift q += h p/m, pi_m += h p^2/(2 m^2) is the exact flow of T(p, m) = p^2/2m and the
+kick p -= h dV/dq, pi_m -= h dV/dm is the exact flow of V, so kick-drift-kick is still
+symplectic and reversible and its (q, p) part is the ordinary leapfrog. Hence dL/dm = -u_{pi_m}
+at fixed momenta; at fixed launch velocity add v0 . dL/dp0. pi_m accumulates v^2/2 - phi along
+the flight: the action of the body per unit mass.
+Check (scratch check_mass.py; 6 bodies, 7 static sources, 40 steps, float64, delta 1e-5; loss
+with q_T and v_T terms): relative error against autograd 9.4e-10 (q0), 1.2e-9 (v0), 1.4e-9 (m).
+The docstring of orrery/echo.py (agent build) says trainable masses break the method; that is
+wrong and must be corrected when the build is done.
+
+Consequence for the language model. The causal mask (earlier characters do not feel later ones)
+exists only so that one flight can train 64 predictions. If one flight predicts one character
+(the next one), no mask is needed: the last n characters' constellations and the moons form a
+closed N-body system with Newton's third law intact, and the echo is exact for it. The slots no
+longer need to lie on a line either: the constellations can surround the moons, so that older
+characters are not 46 times weaker (see the reach ablation). Window of about 16 characters.
+Plan: build this ("closed LM") after the current build workflow; extend the echo to masses.
