@@ -362,6 +362,23 @@ classifier of MNIST pixels does much better than logistic regression. The 5-poin
 from the motion: a probe's landing point depends nonlinearly on the image, because the
 field it feels at each moment depends on where the image has already moved it.
 
+**When during the flight does the digit become readable?** I recorded the probes' positions
+and velocities every half time unit along the flight of the trained model and fitted a fresh
+linear read-out (logistic regression on 10,000 training images) at each moment (Figure 2, blue).
+At $t = 0$ every image gives the same state and the read-out can only guess the most common
+digit (11.35%). Half a time unit later it reads 91.7% of the test images, about what a linear
+model of the pixels achieves: a probe's displacement after a short time is close to
+$a t^2 / 2$, which is linear in the image. The accuracy then climbs over the next two time
+units, to 96.9% at $t = 2.5$. The nonlinear part of the computation, the part that a linear
+model cannot do, accumulates as the probes fall. Separately trained systems with shorter
+flights (orange) test the same idea with the launch conditions optimised for each flight
+time. TODO: T = 1 and T = 2 results.
+
+![Accuracy against flight time. Blue: the trained system ($T = 3$), with a new linear read-out fitted to the probes' state at time $t$ (10,000 training images; at $t = 0$ the accuracy is 11%, off the scale). Orange: systems trained from scratch for flight time $T$; $T = 0$ is the field read-out, in which the probes do not move.](figures/level0_flight_time.png){width=72%}
+
+(The fresh read-out at $t = 3$ reaches 96.60%, below the trained model's 97.12%, because it is
+fitted to 10,000 images instead of 55,000.)
+
 (The field model's parameter count, 2,123, excludes the 192 launch velocities, which it does
 not use. It was trained with the same settings as the main model: optimiser, learning rates,
 4 epochs. The order in which training images were drawn differs between the two runs.)
@@ -371,7 +388,8 @@ TODO: reservoir result.
 Letting the probes attract one another (each with a trainable mass) gives 97.08%, four test
 images fewer than the test-particle version, which is within the variation between runs. The
 mutual gravity of 64 light probes adds nothing measurable here. This variant also passes the
-physics checks: 97.09% with a four times smaller time step, and a median relative change of
+physics checks: 97.09% with a four times smaller time step (again exactly one test prediction
+changes), and a median relative change of
 the total energy (including the probes' mutual potential energy) of $2.5 \times 10^{-4}$ over
 the flight.
 
@@ -417,7 +435,7 @@ exactly. I added independent Gaussian errors of standard deviation $\sigma$ to e
 coordinate of every launch position, kept everything else fixed, and measured test accuracy
 (mean of three draws of the errors). Errors up to a tenth of a pixel change nothing; 0.3 pixel
 costs half a point; one pixel, the softening length, costs more than seven points and leaves
-the system worse than probes that do not move at all (Figure 2).
+the system worse than probes that do not move at all (Figure 3).
 
 ![Test accuracy when the launch positions of all 64 probes are perturbed by Gaussian errors (mean of three draws per point). The dashed line is the unperturbed model; the dotted line is the field read-out, in which the probes do not move.](figures/level0_launch_precision.png){width=62%}
 
@@ -523,8 +541,17 @@ page's final image differs from PyTorch's by at most $10^{-4}$ per pixel.
 
 ## 5.3 Levels 1 and 2: Hamiltonian and gravitational flow transformers
 
-TODO: patch transformer generators with softmax attention, gravitational mixing, and the
-Level 1 Hamiltonian network, same training budget as the star generator.
+The comparison generators are patch transformers: the noisy image is cut into 4 by 4 patches,
+each patch becomes a token of width 128, an embedding of the time and the class is added to
+every token, and 6 layers later each token is mapped back to a patch of the velocity. The
+Level 2 models differ only in the token mixer: softmax attention or gravitational mixing
+(restricted, with values). The Level 1 model replaces the layers with Hamiltonian dynamics
+(Section 3.3): one body per patch plus one body that carries the time and the class, all pairs
+interacting through gravity in 8 heads, and isothermal sheets in place of the MLP. These
+networks have 0.86 to 1.23 million parameters, 51 to 73 times as many as the star generator. All generators were
+trained for 4,000 steps at batch 128 and sampled with the same sampler.
+
+TODO: results table and interpretation.
 
 # 6. Language models
 

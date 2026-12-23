@@ -192,30 +192,38 @@ def fig_level0_orbits():
 
 
 def fig_level0_flight_time():
-    """Test accuracy against flight time. T = 0 is the field read-out (the probes do not move)."""
+    """Accuracy against flight time, two ways: (a) a fresh linear read-out fitted to the trained
+    T = 3 model's probe states at time t (probe_over_time.json); (b) separate models trained for
+    flight time T (T = 0 is the field read-out: the probes do not move)."""
     print("fig_level0_flight_time")
-    runs = [(0, "nc_mnist_h64_field"), (1, "nc_mnist_h64_T1"), (2, "nc_mnist_h64_T2"), (3, "nc_mnist_h64_free")]
-    pts = [(T, load(n)) for T, n in runs]
-    pts = [(T, r["test_acc"]) for T, r in pts if r is not None]
+    pot = load("nc_mnist_h64_free", "probe_over_time.json")
     base = load("baselines_pixels_mnist")
-    if len(pts) < 3 or base is None:
-        print(f"  missing input: need at least 3 of {[n for _, n in runs]} and baselines_pixels_mnist")
+    if not need(("nc_mnist_h64_free/probe_over_time.json", pot), ("baselines_pixels_mnist", base)):
         return
-    fig, ax = plt.subplots(figsize=(5.0, 3.3))
-    for key, label in (("logreg", "logistic regression"), ("mlp_100", "784-100-10 network")):
+    runs = [(0, "nc_mnist_h64_field"), (1, "nc_mnist_h64_T1"), (2, "nc_mnist_h64_T2"), (3, "nc_mnist_h64_free")]
+    trained = [(T, load(n)) for T, n in runs]
+    trained = [(T, 100 * r["test_acc"]) for T, r in trained if r is not None]
+    fig, ax = plt.subplots(figsize=(5.6, 3.5))
+    for key, label in (("logreg", "logistic regression on pixels"), ("mlp_100", "784-100-10 network")):
         acc = 100 * base[key]["test_acc"]
-        ax.axhline(acc, color=INK2, linewidth=0.8, linestyle=(0, (3, 3)))
-        ax.text(3.08, acc, label, fontsize=7.5, color=INK2, va="center")
-    T, acc = zip(*pts)
-    ax.plot(T, [100 * a for a in acc], color=SERIES[0], marker="o", markersize=7, mec="white", mew=1)
-    for t, a in pts:
-        ax.annotate(f"{100 * a:.2f}", (t, 100 * a), textcoords="offset points", xytext=(0, -14),
-                    ha="center", fontsize=7.5, color=INK)
-    ax.set_xticks([0, 1, 2, 3])
-    ax.set_xlim(-0.2, 3.9)
-    ax.set_xlabel("flight time of the probes (time units; 10 leapfrog steps each)")
+        ax.hlines(acc, -0.15, 3.12, color=INK2, linewidth=0.8, linestyle=(0, (3, 3)))
+        ax.text(3.18, acc, label, fontsize=7.5, color=INK2, va="center")
+    t = [r["t"] for r in pot["rows"]][1:]           # t = 0 is chance (11%): off the scale
+    a = [100 * r["test_acc"] for r in pot["rows"]][1:]
+    ax.plot(t, a, color=SERIES[0], marker="o", markersize=6, mec="white", mew=1,
+            label="one trained system (T = 3), read out at time t")
+    if trained:
+        T, acc = zip(*trained)
+        ax.plot(T, acc, color=SERIES[1], marker="s", markersize=6, mec="white", mew=1,
+                linestyle="-" if len(trained) >= 3 else "none",   # no line through missing runs
+                label="separate systems trained for flight time T")
+    ax.set_xlim(-0.15, 4.6)
+    ax.set_xticks([0, 0.5, 1, 1.5, 2, 2.5, 3])
+    ax.set_xlabel("flight time (time units; 10 leapfrog steps each)")
     ax.set_ylabel("MNIST test accuracy (%)")
-    ax.set_title("Accuracy against flight time (64 probes)", loc="left", fontsize=10, color=INK)
+    ax.legend(loc="upper left", fontsize=7.5)
+    ax.set_ylim(top=98.2)
+    ax.set_title("Reading the digit takes time", loc="left", fontsize=10, color=INK)
     save(fig, "level0_flight_time.png")
 
 

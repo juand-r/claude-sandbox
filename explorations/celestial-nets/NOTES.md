@@ -305,3 +305,26 @@ Analysis so far (nc_mnist_h64_free): launch-position noise sigma = 0.01/0.03/0.1
   points (probe 42), median 0.12, 35 of 64 probes above 0.1 point.
 - Figure 2 (docs/figures/level0_launch_precision.png) shows the noise curve with the field
   control as a reference line.
+
+## 02:34 UTC: dt/4 check counted directly
+
+Counted the test predictions that change when the main model runs with 120 steps of 0.025
+instead of 30 of 0.1 (scratchpad script count_changes.py, eager, float32): exactly 1 of
+10,000 for nc_mnist_h64_free (accuracy 97.12% -> 97.11%). The report's "one test image
+changes class" was first inferred from the accuracies; it is now measured.
+Also added to the report: a design recipe (Section 2) with a code snippet that was run as
+printed (extracted from report.md and executed on an MNIST batch), and a word-level check of
+the LM samples (experiments/sample_words.py: share of sample words found in the training text;
+softmax 90.4%, gravity rv 75.4%).
+
+## 02:52 UTC: when does the digit become readable? (experiments/probe_over_time.py)
+
+Fresh logistic regression (standardised features, L-BFGS, L2 1e-4, fitted on the first 10,000
+training images) on the trained nc_mnist_h64_free probe states at t = 0, 0.5, ..., 3 (exact
+leapfrog states; the chunked flight ends exactly where the model's flight ends, max difference
+0). Test accuracy: t=0 11.35% (the share of 1s in the test set: every image gives the same
+state), 0.5 91.73%, 1.0 92.94%, 1.5 95.39%, 2.0 96.41%, 2.5 96.89%, 3.0 96.60%.
+Reading: after a short flight the read-out is about as good as a linear model (displacement
+~ a t^2 / 2 is linear in the image); the nonlinear gain accrues over the next two time units.
+The dip from 2.5 to 3.0 (0.29 points) is not interpreted: I did not measure how much a
+10,000-image fit varies. Figure: docs/figures/level0_flight_time.png (T1, T2 runs will add the orange series).
