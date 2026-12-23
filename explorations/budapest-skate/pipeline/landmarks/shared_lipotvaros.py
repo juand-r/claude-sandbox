@@ -90,13 +90,20 @@ def rim(k, poly, y0, y1, inside=True):
 
 def sweep(k, profile, path, closed=False, z=0.0):
     """k.sweep with end caps that look outwards (those of the kit look into the moulding)."""
-    k.sweep(profile, path, closed, z, caps=False)
+    Kit.sweep(k, profile, path, closed, z, caps=False)
     if closed or len(profile) < 3 or k.small(np.ptp([p[0] for p in profile]), np.ptp([p[1] for p in profile]), 1e3):
         return
     for (x0, y0), (x1, y1), turn in ((path[0], path[1], 1), (path[-1], path[-2], -1)):
         L = math.hypot(x1 - x0, y1 - y0) * turn
         ox, oy = (y1 - y0) / L, -(x1 - x0) / L                        # to the right of the path
         k.face([(x0 + ox * o, y0 + oy * o, z + u) for o, u in profile][::turn])
+
+
+def cornice(k, path, *args, **kw):
+    """k.cornice with the end caps of sweep()."""
+    k.sweep = lambda *a: sweep(k, *a)
+    k.cornice(path, *args, **kw)
+    del k.sweep
 
 
 def ogive(x, z, w, h, rise, fill="window", n=5):
@@ -252,7 +259,7 @@ def _crockets(k, a, b, n, size, out):
     tip, lo, hi = c + out * size + d * size * 0.75, c - d * size * 0.5, c + d * size * 0.45
     t = []
     for s in (-1, 1):                                                 # the foot is thicker than the tip
-        t.append(np.stack([lo + side * s * size * 0.14, tip, hi + side * s * size * 0.14] if s < 0 else [lo + side * s * size * 0.14, hi + side * s * size * 0.14, tip], 1))
+        t.append(np.stack([lo + side * s * size * 0.07, tip, hi + side * s * size * 0.07] if s < 0 else [lo + side * s * size * 0.07, hi + side * s * size * 0.07, tip], 1))
     tris(k, np.concatenate(t))
 
 
@@ -317,13 +324,13 @@ def coping(k, a, b, w=0.3, d=0.4, y=0.0, crockets=0, size=0.18):
         _crockets(k, (ax + nx * w, y, az + nz * w), (bx + nx * w, y, bz + nz * w), crockets, size, (nx, 0, nz))
 
 
-def gablet(k, w, h, mat="trim", d=0.12, crockets=4, y=0.0):
+def gablet(k, w, h, mat="trim", d=0.12, crockets=4, y=0.0, back=False):
     """Small flat gable in front of a wall, foot at z = 0 (over windows and doors). Without crockets it is only a plate."""
     if k.lod == 2 or k.small(w, h, 1e3):
         return
     t = Polygon([(-w / 2, 0), (w / 2, 0), (0, h)])
     with k.use(mat):
-        plate2(k, t, y - d, y)
+        plate2(k, t, y - d, y, back)
         if k.lod == 0 and crockets:
             for s in (-1, 1):
                 coping(k, (s * w / 2, 0), (0, h), 0.13, d + 0.16, y - d / 2 - 0.04, crockets, 0.13)
@@ -436,7 +443,10 @@ def gallery(k, L, n, h=2.4, t=0.34, crest=True, round_=False):
     poly_face(k, p, -t / 2); poly_face(k, p, t / 2, flip=True)
     for o in ops:
         rim(k, o, -t / 2, t / 2)
-    k.box(L, t * 1.25, z0)
+    if crest:
+        top = [(at(i / 2), z1 if i % 2 == 0 else h * 1.02) for i in range(2 * n + 1)]
+        quads(k, [[(a[0], -t / 2, a[1]), (b[0], -t / 2, b[1]), (b[0], t / 2, b[1]), (a[0], t / 2, a[1])] for a, b in zip(top[:-1], top[1:])])
+    k.box(L, t * 1.25, z0, bottom=True)
     if not crest:
         k.box(L, t * 1.2, h * 0.1, 0, 0, z1, bottom=True)
 

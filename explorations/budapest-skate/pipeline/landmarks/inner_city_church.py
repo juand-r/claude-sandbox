@@ -24,7 +24,7 @@ import shared_6 as p6  # noqa: E402
 
 E, N, FRONT = 913.66, -628.91, 245.5
 YF = -26.8                                                         # plane of the front
-G = -0.5                                                           # ground before the front
+G = -0.33                                                          # ground before the front
 EAVES, RIDGE = 16.8, 24.6
 A0, A1 = 8.8, 12.6                                                 # roof of the aisles: eaves, upper edge
 TOWER = 11.75                                                      # centre line of the towers
@@ -197,7 +197,7 @@ def front(k):
             for x in pil:
                 with k.use("trim"):
                     k.box(1.05, 0.3, 14.6, s * x, -0.15, 1.2, top=False)
-                    k.box(1.25, 0.4, 1.7, s * x, -0.2, G - 0.1); k.box(1.2, 0.38, 0.16, s * x, -0.19, 1.6)
+                    k.box(1.25, 0.4, 1.7, s * x, -0.2, G - 0.1); k.box(1.2, 0.38, 0.16, s * x, -0.19, G + 1.6)
                 with k.use("carved"):
                     if not k.lod:
                         k.box(0.95, 0.26, 0.5, s * x, -0.17, 15.35)
@@ -369,7 +369,7 @@ def body(k):
         with k.use("gold"):
             cross(k, 1.9, m, 17.0, RIDGE)
     # aisles
-    ops = [segmental(u, 5.0, 1.15, 2.6, rise=0.3) for u in (21.0, 25.0, 29.0, 33.0, 37.0)] + [pointed(u, 2.0, 1.4, 3.6) for u in (5.0, 10.0, 15.0)] + [pointed(33.0, G, 1.8, 4.6, fill="door")]
+    ops = [segmental(u, 5.0, 1.15, 2.6, rise=0.3) for u in (21.0, 25.0, 29.0, 33.0, 37.0)] + [pointed(u, 2.0, 1.4, 3.6) for u in (5.0, 10.0, 15.0)] + [pointed(33.0, 0.42, 1.8, 3.9, fill="door")]
     aisle(k, -15.7, -18.0, 22.1, [o for o in ops if not (o[1] == "window" and abs(o[0].centroid.x - 33) < 0.5)], (2.6, 7.5, 12.5, 17.5, 23.0, 27.0, 31.0, 35.0, 39.0), "pier", -1)
     aisle(k, 14.4, -18.1, 0.0, [segmental(u, 4.6, 1.3, 2.9, rise=0.3) for u in (4.0, 9.0, 14.0)], (1.5, 6.5, 11.5, 17.0), "pier", 1)
     with k.use("tiles"):

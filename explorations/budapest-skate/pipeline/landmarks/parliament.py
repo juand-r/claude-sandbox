@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kit.kit  # noqa: E402
 from kit import arched, export, rect, round_  # noqa: E402
 from kit.kit import preview  # noqa: E402
-from shared_lipotvaros import (_crockets, balusters, buttress, colonnette, coping, corbels, cresting, finial, flagpole, gablet, gallery, gate_rim, half_pinnacle, hood, ngon, ogive, panel, pinnacle, plate2,  # noqa: E402
+from shared_lipotvaros import (_crockets, balusters, buttress, colonnette, coping, corbels, cornice, cresting, finial, flagpole, gablet, gallery, gate_rim, half_pinnacle, hood, ngon, ogive, panel, pinnacle, plate2,  # noqa: E402
                                poly_face, quads, quatre_parapet, quatrefoil, relief_balustrade, rim, shield, slab_yz, spire, stamp, street_lamp, tracery)
 
 E, N, FRONT, GROUND = 431.10, 1019.76, 96.4, 106.1
@@ -134,10 +134,10 @@ def courses(k, L, x=None, city=True, top=True):
     P = [(-L / 2 if x is None else x, 0), (L / 2 if x is None else x + L, 0)]
     with k.use("trim"):
         if city:
-            k.cornice(P, 0.16, 0.2, 2.1, kind="string"); k.cornice(P, 0.1, 0.16, 4.38, kind="string"); k.cornice(P, 0.1, 0.18, 10.0, kind="string")
-        k.cornice(P, 0.2, 0.45, 13.12, kind="simple")
+            cornice(k, P, 0.16, 0.2, 2.1, kind="string"); cornice(k, P, 0.1, 0.16, 4.38, kind="string"); cornice(k, P, 0.1, 0.18, 10.0, kind="string")
+        cornice(k, P, 0.2, 0.45, 13.12, kind="simple")
         if top:
-            k.cornice(P, 0.36, 0.55, CORNICE + 0.05, kind="simple")
+            cornice(k, P, 0.36, 0.55, CORNICE + 0.05, kind="simple")
 
 
 def pier(k, w=0.55, d=0.3, z0=0.0, top=TOP, tip=25.2, foot=True):
@@ -397,7 +397,7 @@ def balcony_window(k, w=3.0, z=MAIN, hood_z=18.6, tip=21.0, out=1.0):
 def gable_top(k, W):
     """Stepped lancet gable of the wings with its short saddle roof."""
     with k.use("trim"):
-        k.cornice([(-W / 2, 0), (W / 2, 0)], 0.3, 0.4, 22.35, kind="simple")
+        cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.3, 0.4, 22.35, kind="simple")
         corbels(k, W - 1.2, 21.2, 0.35, 0.2, 0.18)
     with k.at(0, 0, 22.7):
         crocketed_gable(k, 4.9, 6.2, "five", 0.45, 8, base=1.1, tip=0.9)
@@ -428,7 +428,7 @@ def arcade_wall(k, W, z1, main, gable=False, v=0):
     with k.use("plinth"):
         k.wall(W, WALK, x=-W / 2)
     with k.use("trim"):
-        k.cornice([(-W / 2, 0), (W / 2, 0)], 0.12, 0.25, WALK - 0.22, kind="string")
+        cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.12, 0.25, WALK - 0.22, kind="string")
 
 
 def river_bay(k, W, v=0, rail=True):
@@ -843,7 +843,7 @@ def end_risalit(k):
                 for i in range(6):
                     slab_yz(k, (i - 2.5) * 2.3, 0.35, [(0, 11.9), (0.4, 12.1), (1.1, 13.0), (1.1, 13.3), (0, 13.3)])
             corbels(k, W - 1.2, 22.6, 0.35, 0.2, 0.24)
-            k.cornice([(-W / 2, 0), (W / 2, 0)], 0.36, 0.55, 22.95, kind="simple")
+            cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.36, 0.55, 22.95, kind="simple")
         with k.at(0, 0, 23.5):                                       # gable with a rose
             h, b = 13.4, W - 1.2
             t = Polygon([(-b / 2, 0), (b / 2, 0), (b / 2, 1.2), (0, h), (-b / 2, 1.2)])
@@ -1003,7 +1003,7 @@ def gate_bay(k, W, main="pair", v=0):
                     colonnette(k, x, -0.02, SILL, 3.2, 0.11, 5)
         relief_balustrade(k, W - 1.4, MAIN)
     with k.use("trim"):
-        k.cornice([(-W / 2, 0), (W / 2, 0)], 0.1, 0.18, 10.0, kind="string")
+        cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.1, 0.18, 10.0, kind="string")
         for x in (-2.4, -1.5, 1.5, 2.4) if main == "balcony" else (-2.1, -0.7, 0.7, 2.1):
             shield(k, x, 20.4, 0.62)
     pavilion_top(k, W)
@@ -1030,7 +1030,7 @@ def front_bay(k, W, n=2, v=1, door=False):
                 colonnette(k, 0, 0.0, SILL, 3.2, 0.11, 5)
     relief_balustrade(k, W - 1.1 if n == 2 else 1.7, MAIN)
     with k.use("trim"):
-        k.cornice([(-W / 2, 0), (W / 2, 0)], 0.1, 0.16, 4.38, kind="string"); k.cornice([(-W / 2, 0), (W / 2, 0)], 0.1, 0.18, 10.0, kind="string"); k.cornice([(-W / 2, -0.1), (W / 2, -0.1)], 0.16, 0.2, 2.55, kind="string")
+        cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.1, 0.16, 4.38, kind="string"); cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.1, 0.18, 10.0, kind="string"); cornice(k, [(-W / 2, -0.1), (W / 2, -0.1)], 0.16, 0.2, 2.55, kind="string")
         for x in (-1.5, -0.5, 0.5, 1.5):
             shield(k, x, 20.4, 0.62)
     pavilion_top(k, W)
@@ -1079,9 +1079,9 @@ def risalit_bay(k, W, motif):
                 shield(k, (i - 2) * 0.8, 24.65, 0.62)
     relief_balustrade(k, W - 0.8, 17.2, 1.0, 0.25, 0.33)
     with k.use("trim"):
-        k.cornice([(-W / 2, 0), (W / 2, 0)], 0.2, 0.4, 16.85, kind="simple")
+        cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.2, 0.4, 16.85, kind="simple")
         corbels(k, W - 0.6, R_CORN - 0.25, 0.35, 0.2, 0.22)
-        k.cornice([(-W / 2, 0), (W / 2, 0)], 0.38, 0.6, R_CORN, kind="simple")
+        cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.38, 0.6, R_CORN, kind="simple")
         with k.at(-W / 2 + 0.35, 0.0, R_TOP):
             stamp(k, balusters, round(W - 0.7, 2), 1.0, 0.36, 0.3, 0.0, True)
     with k.at(0, 0.9, R_TOP):
@@ -1117,9 +1117,9 @@ def risalit_side(k, W):
         for p in (rect(-0.95, 22.0, 1.4, 2.3), rect(0.95, 22.0, 1.4, 2.3)):
             hood(k, p, 0.14, 0.07)
         for z, h in ((2.55, 0.2), (4.0, 0.16), (9.6, 0.18), (12.9, 0.25), (21.6, 0.2)):
-            k.cornice([(-W / 2, 0), (W / 2, 0)], 0.12, h, z, kind="string")
+            cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.12, h, z, kind="string")
         corbels(k, W - 0.8, R_CORN - 0.25, 0.35, 0.2, 0.22)
-        k.cornice([(-W / 2, 0), (W / 2, 0)], 0.38, 0.6, R_CORN, kind="simple")
+        cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.38, 0.6, R_CORN, kind="simple")
         with k.at(-W / 2 + 0.45, 0.0, R_TOP):
             stamp(k, balusters, round(W - 0.9, 2), 1.0, 0.36, 0.3, 0.0, True)
         for x in (-2.1, -1.2, 1.2, 2.1):
@@ -1180,7 +1180,7 @@ def main_entrance(k):
             k.wall(W, 2.6, x=-W / 2)
         facade(k, W, 2.6, R_TOP, [(rect(0.4, 9.9, 1.0, 2.1), 0.32, "glass"), (ogive(0.4, SILL, 1.5, 4.4, 1.0, n=5), 0.4, "glass"), (rect(0.4, 22.0, 1.6, 2.3), 0.3, "glass")], [])
         with k.use("trim"):
-            k.cornice([(-W / 2, 0), (W / 2, 0)], 0.38, 0.6, R_CORN, kind="simple"); k.cornice([(-W / 2, 0), (W / 2, 0)], 0.2, 0.45, 13.1, kind="simple"); k.cornice([(-W / 2, 0), (W / 2, 0)], 0.12, 0.18, 9.6, kind="string")
+            cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.38, 0.6, R_CORN, kind="simple"); cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.2, 0.45, 13.1, kind="simple"); cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.12, 0.18, 9.6, kind="string")
             with k.at(-W / 2 + 0.4, 0, R_TOP):
                 stamp(k, balusters, round(W - 0.4, 2), 1.0, 0.36, 0.3, 0.0, True)
     with k.use("stone"):
@@ -1250,8 +1250,8 @@ def loggia_bay(k, W, door=False):
         with k.use("trim"):
             k.surround(rect(0, 10.35, 2.95, 2.05), 0.16, 0.08, sill=False)
     with k.use("trim"):
-        k.cornice([(-W / 2, 0), (W / 2, 0)], 0.12, 0.2, 4.7, kind="string"); k.cornice([(-W / 2, 0), (W / 2, 0)], 0.1, 0.18, 10.1, kind="string"); k.cornice([(-W / 2, -0.1), (W / 2, -0.1)], 0.12, 0.2, 2.7, kind="string")
-        k.cornice([(-W / 2, 0), (W / 2, 0)], 0.25, 0.45, 13.1, kind="simple")
+        cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.12, 0.2, 4.7, kind="string"); cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.1, 0.18, 10.1, kind="string"); cornice(k, [(-W / 2, -0.1), (W / 2, -0.1)], 0.12, 0.2, 2.7, kind="string")
+        cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.25, 0.45, 13.1, kind="simple")
         with k.at(-W / 2 + 0.4, 0.05, MAIN - 0.05):
             stamp(k, balusters, round(W - 0.8, 2), 1.05, 0.34, 0.3, 0.0, True)
     arch = ogive(0, 20.5, W - 0.85, 2.85, 2.85, "open", n=8)          # loggia
@@ -1267,7 +1267,7 @@ def loggia_bay(k, W, door=False):
         k.face([(-W / 2, 0, MAIN), (W / 2, 0, MAIN), (W / 2, 3.4, MAIN), (-W / 2, 3.4, MAIN)])
     hood(k, arch, 0.32, 0.16, "trim", foot=20.5)
     with k.use("trim"):
-        k.cornice([(-W / 2, 0), (W / 2, 0)], 0.25, 0.4, 24.2, kind="simple")
+        cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.25, 0.4, 24.2, kind="simple")
     lan = [ogive(x * 0.72, 24.75, 0.42, 1.8, 0.4, n=3) for x in (-2, -1, 0, 1, 2)]
     with k.at(0, 0, 0):
         w = W - 0.7
@@ -1340,10 +1340,10 @@ def tower_face(k, balcony=True):
         if k.lod == 0:
             k.surround(rect(0, 10.35, 1.65, 2.1), 0.14, 0.07, sill=False)
         for z in (2.7, 4.7, 10.1):
-            k.cornice([(-W / 2, 0), (W / 2, 0)], 0.12, 0.2, z, kind="string")
-        k.cornice([(-W / 2, 0), (W / 2, 0)], 0.25, 0.45, 13.1, kind="simple")
+            cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.12, 0.2, z, kind="string")
+        cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.25, 0.45, 13.1, kind="simple")
         corbels(k, W, 24.1, 0.35, 0.2, 0.24)
-        k.cornice([(-W / 2, 0), (W / 2, 0)], 0.4, 0.55, 24.4, kind="simple")
+        cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.4, 0.55, 24.4, kind="simple")
         with k.at(0, -0.35, 24.95):
             gallery(k, W + 0.3, 8, 2.75)
     balcony_window(k, 3.5, 13.65, 19.3, 22.2, 1.25)
@@ -1452,13 +1452,13 @@ def upper_tower(k):
             tracery(k, op, lights, 0, 0.3, 0.45, glass="shade")
             hood(k, op, 0.18, 0.12, "trim", foot=33.2)
     with k.use("trim"):
-        k.cornice(ngon(8, a / math.cos(math.pi / 8)), 0.55, 0.7, 36.6, closed=True, kind="simple")
+        cornice(k, ngon(8, a / math.cos(math.pi / 8)), 0.55, 0.7, 36.6, closed=True, kind="simple")
         k.flat(Polygon(ngon(8, 3.5)), 37.35)
     ring_rail(k, 3.35, 37.35, 0.95)
     # second stage
     octagon_stage(k, 2.35, 37.3, 42.0, 0.85, every=1, sill=1.0, head=0.8)
     with k.use("trim"):
-        k.cornice(ngon(8, 2.35 / math.cos(math.pi / 8)), 0.55, 0.7, 41.9, closed=True, kind="simple")
+        cornice(k, ngon(8, 2.35 / math.cos(math.pi / 8)), 0.55, 0.7, 41.9, closed=True, kind="simple")
         k.flat(Polygon(ngon(8, 3.05)), 42.65)
         for x, y in ngon(8, 2.95):
             with k.at(x, y, 37.3):
@@ -1476,7 +1476,7 @@ def upper_tower(k):
                 if k.lod == 0:
                     with k.at(0, 0, 2.0):
                         pinnacle(k, 0.34, 3.0, 4, 0.25)
-        k.cornice(ngon(8, 2.05 / math.cos(math.pi / 8)), 0.6, 0.9, 48.3, closed=True, kind="simple")
+        cornice(k, ngon(8, 2.05 / math.cos(math.pi / 8)), 0.6, 0.9, 48.3, closed=True, kind="simple")
         k.flat(Polygon(ngon(8, 2.8)), 49.2)
     # arcade at the foot of the spire
     octagon_stage(k, 1.95, 49.2, 51.6, 0.55, every=1, sill=0.25, head=0.35)
@@ -1526,9 +1526,9 @@ def drum_bay(k):
     tracery(k, rose, [quatrefoil(0, 45.4, 1.22, 8, 3)], 0, 0.36, 0.45, glass="bigglass", rims=False)
     hood(k, rose, 0.4, 0.16, "trim")
     with k.use("trim"):
-        k.cornice([(-W / 2, 0), (W / 2, 0)], 0.2, 0.35, 43.4, kind="simple")
+        cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.2, 0.35, 43.4, kind="simple")
         corbels(k, W - 0.6, 47.45, 0.4, 0.2, 0.32, 0.5)
-        k.cornice([(-W / 2, 0), (W / 2, 0)], 0.5, 0.75, 47.8, kind="simple")
+        cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.5, 0.75, 47.8, kind="simple")
         with k.at(0, -0.22, 48.55):
             gallery(k, W - 0.55, 5, 3.6, 0.45)
     with k.use("shade"):
@@ -1578,7 +1578,7 @@ def chapel(k):
         tracery(k, op, [ogive(s * 0.42, 30.75, 0.62, 3.6, 0.5, n=4) for s in (-1, 1)] + [round_(0, 34.75, 0.3, n=8)], 0, 0.36, 0.42, glass="bigglass", rims=False)
         hood(k, op, 0.25, 0.14, "trim", foot=33.6)
         with k.use("trim"):
-            k.cornice([(-W / 2, 0), (W / 2, 0)], 0.25, 0.4, 36.3, kind="simple")
+            cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.25, 0.4, 36.3, kind="simple")
         b = DRUM_A * math.tan(math.pi / 16)
         with k.use("lead"):
             k.face([(-W / 2, 0, 36.6), (W / 2, 0, 36.6), (b, a - DRUM_A, 37.9), (-b, a - DRUM_A, 37.9)])
@@ -1703,7 +1703,7 @@ def hall_side(k):
                                 pinnacle(k, 0.34, 3.0, 2)
     with k.use("trim"):
         corbels(k, W, 31.75, 0.35, 0.2, 0.26)
-        k.cornice([(-W / 2, 0), (W / 2, 0)], 0.35, 0.6, 32.05, kind="simple"); k.cornice([(-W / 2, 0), (W / 2, 0)], 0.25, 0.4, 35.0, kind="simple")
+        cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.35, 0.6, 32.05, kind="simple"); cornice(k, [(-W / 2, 0), (W / 2, 0)], 0.25, 0.4, 35.0, kind="simple")
         for x in (-b / 2 - 0, b / 2):
             k.box(0.7, 0.45, 15.3, x, -0.22, 20.0)
             with k.at(x, 0.0, 35.3):
@@ -1724,12 +1724,12 @@ def hall_tower(k):
             else:
                 facade(k, 2 * a, 20.0, 36.4, [(p, 0.3, "shade") for p in lan])
                 with k.use("trim"):
-                    k.cornice([(-a, 0), (a, 0)], 0.2, 0.35, 32.4, kind="simple")
+                    cornice(k, [(-a, 0), (a, 0)], 0.2, 0.35, 32.4, kind="simple")
                     corbels(k, 2 * a, 35.85, 0.35, 0.24, 0.26)
                     for x in (-1.5, -0.5, 0.5, 1.5):
                         shield(k, x, 31.1, 0.8)
             with k.use("trim"):
-                k.cornice([(-a, 0), (a, 0)], 0.42, 0.55, 36.1, kind="simple")
+                cornice(k, [(-a, 0), (a, 0)], 0.42, 0.55, 36.1, kind="simple")
             up = [ogive(s * 0.42, 37.4, 0.55, 2.2, 0.45, n=4) for s in (-1, 1)]
             with k.at(0, 0.15):
                 w = 2.5
