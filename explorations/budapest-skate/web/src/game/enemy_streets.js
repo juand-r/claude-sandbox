@@ -149,7 +149,8 @@ const measure = (p) => { let l = 0; for (let i = 1; i < p.length; i++) l += Math
 
 // ---- a path: one record for each metre ------------------------------------------------------------------------------------
 const ROUND = 5;                                                   // corners are rounded over this many metres to each side
-const EARLY = 3;                                                   // a narrow place counts this many metres before it begins
+const EARLY = 3;                                                   // a narrow place counts this many metres before it begins,
+const GIVES = 0.7;                                                 // and before that the free width shrinks by so much for each metre: nobody who walks along a front is pushed aside at once
 
 export class Path {
   // points: [x, z, free to the left, free to the right], the widths hold until the next point
@@ -178,7 +179,12 @@ export class Path {
       const off = (x[i] - raw[i * 4]) * -tz[i] + (z[i] - raw[i * 4 + 1]) * tx[i], tight = 0.6 / Math.max(1e-6, Math.abs(bend));
       left[i] = Math.min(raw[i * 4 + 2] + off, bend < 0 ? tight : 99); right[i] = Math.min(raw[i * 4 + 3] - off, bend > 0 ? tight : 99);
     }
-    const least = (v) => v.map((_, i) => { let m = v[i]; for (let k = Math.max(0, i - EARLY); k <= Math.min(n - 1, i + EARLY); k++) m = Math.min(m, v[k]); return m; });
+    const least = (v) => {
+      const o = v.map((_, i) => { let m = v[i]; for (let k = Math.max(0, i - EARLY); k <= Math.min(n - 1, i + EARLY); k++) m = Math.min(m, v[k]); return m; });
+      for (let i = 1; i < n; i++) o[i] = Math.min(o[i], o[i - 1] + GIVES);
+      for (let i = n - 2; i >= 0; i--) o[i] = Math.min(o[i], o[i + 1] + GIVES);
+      return o;
+    };
     this.left = least(left); this.right = least(right);
   }
 
@@ -190,8 +196,12 @@ export class Path {
     return out;
   }
 
-  // Room for the middle of a body of radius r at s: [to the left (negative), to the right].
-  room(s, r) { const i = clamp(Math.round(s), 0, this.n - 1); return [-Math.max(0, this.left[i] - r), Math.max(0, this.right[i] - r)]; }
+  // Where the middle of a body of radius r may be at s, as distances to the right of the line: [from, to].  Some lines of the map run along the foot
+  // of a wall; then the line itself is not in this range.  Where he does not fit he gets the middle between the walls.
+  room(s, r) {
+    s = clamp(s, 0, this.length); const i = Math.min(this.n - 2, Math.floor(s)), f = s - i, left = this.left[i] + (this.left[i + 1] - this.left[i]) * f, right = this.right[i] + (this.right[i + 1] - this.right[i]) * f, m = (right - left) / 2;
+    return r - left <= right - r ? [r - left, right - r] : [m, m];
+  }
 
   // The nearest place on the path.  around: look only this many metres to each side of an earlier answer.  -> {s, d, dist}
   locate(x, z, last = null, around = 40) {

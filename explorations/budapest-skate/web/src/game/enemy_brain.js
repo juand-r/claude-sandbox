@@ -96,7 +96,7 @@ export class Brain {
   go(name, more = {}) { this.act = { name, t: 0, ...more }; }
   headingAlong(way) { const q = this.path.at(this.s, 0, {}); return Math.atan2(q.tx * way, -q.tz * way); }
   place(dt) { const q = this.path.at(this.s, this.d, {}), y = this.height(q.x, q.z), old = this.pos?.[1] ?? y; this.pos = [q.x, Math.abs(y - old) > 3 ? y : damp(old, y, 7, dt), q.z]; }      // a kerb does not lift him with a jerk
-  painted(s) { const [a, b] = this.path.room(s, 2), q = {}; let n = 0; for (const d of [a * 0.8, 0, b * 0.8]) { this.path.at(s, d, q); if (this.g.paint.at(q.x, q.z) > 0.5) n++; } return n >= 2; }
+  painted(s) { const [a, b] = this.path.room(s, 2), q = {}; let n = 0; for (const d of [0.1, 0.5, 0.9].map((k) => lerp(a, b, k))) { this.path.at(s, d, q); if (this.g.paint.at(q.x, q.z) > 0.5) n++; } return n >= 2; }
   puddle(kind, x, z, R, stays) { const p = { kind, x, z, y: this.height(x, z), r: 0, R, t: 0, stays, seed: this.random() }; this.puddles.push(p); return p; }
   erase(x, z, r) { this.g.paint.erase(x, z, r); const s = this.path.locate(x, z, this.s, 40).s, t = this.taken; if (!t) this.taken = { path: this.path, lo: s, hi: s }; else { t.lo = Math.min(t.lo, s); t.hi = Math.max(t.hi, s); } }
 
@@ -148,7 +148,7 @@ export class Brain {
   // ---- walking ----
   // speed along the path in the direction `way`, side: the wanted d; face: null along the way, or a heading
   walk(dt, speed, d, face = null, turn = 1.9) {
-    const [a, b] = this.path.room(this.s, BODY), want = this.block > 0 ? 0 : clamp(d, a, b), before = this.pos, L = this.path.length;
+    const [a, b] = this.path.room(this.s, BODY), want = this.block > 0 ? (a + b) / 2 : clamp(d, a, b), before = this.pos, L = this.path.length;
     this.vs = damp(this.vs, speed * this.way, 3.2, dt); this.vd = damp(this.vd, clamp((want - this.d) * 2.2, -SIDEWAYS, SIDEWAYS) * (Math.abs(speed) > 0.2 || Math.abs(want - this.d) > 0.6 ? 1 : 0), 4, dt);
     this.s = clamp(this.s + this.vs * dt, 0, L); const [c, e] = this.path.room(this.s, BODY); this.d = clamp(this.d + this.vd * dt, c, e);
     this.place(dt); const vx = (this.pos[0] - before[0]) / dt, vz = (this.pos[2] - before[2]) / dt, v = Math.hypot(vx, vz); this.vel = v < 12 ? [vx, vz] : [0, 0];
@@ -376,7 +376,7 @@ const ACTS = {
   },
   slap(dt, a, at) {
     this.stand(dt);
-    if (at(AT.slapDown)) { this.wave = { s: clamp(this.s + a.along * 6.2, 0, this.path.length), d: this.d, way: a.along, gone: 0, t: 0, high: 0, hit: false }; this.note('slap'); this.g.chase?.kick?.(clamp(1.1 - this.far / 45, 0, 1)); this.fx.push({ what: 'slap' }); const q = this.path.at(this.s + a.along * 5, 0, {}); this.erase(q.x, q.z, 4.5); }
+    if (at(AT.slapDown)) { this.wave = { s: clamp(this.s + a.along * 6.2, 0, this.path.length), d: this.d, way: a.along, gone: 0, t: 0, high: 0, hit: false }; this.note('slap'); this.g.chase?.kick?.(clamp(1.1 - this.far / 45, 0, 1)); this.fx.push({ what: 'slap' }); const q = this.path.at(this.s + a.along * 5, this.d, {}); this.erase(q.x, q.z, 4.5); }
     if (at(0.42)) this.lay(true);
     if (a.t > TIME.slap * (0.85 + 0.3 * this.ease)) { this.lay(false); this.go('rise'); }
   },
@@ -400,7 +400,7 @@ const ACTS = {
   },
   dance(dt, a) {                                                   // through the whole street that he has whitened; what he has touched becomes colourful
     const bar = Math.floor(a.t / BEAT / 4) % 4, spin = bar > 1, h = this.heading, dir = bar === 3 ? -1 : 1; if (this.s <= this.lo + 0.5) this.way = 1; else if (this.s >= this.hi - 0.5) this.way = -1;
-    this.walk(dt, this.pace, 2.2 * Math.sin(a.t * 0.8), h, 0); this.heading = spin ? h + dir * Math.PI / BEAT * dt : h + clamp(wrapAngle(this.headingAlong(this.way) + 0.5 * Math.sin(a.t * 1.1) - h) * 4, -3, 3) * dt;
+    const [f, t] = this.path.room(this.s, BODY); this.walk(dt, this.pace, clamp((f + t) / 2, -6, 6) + 2.2 * Math.sin(a.t * 0.8), h, 0); this.heading = spin ? h + dir * Math.PI / BEAT * dt : h + clamp(wrapAngle(this.headingAlong(this.way) + 0.5 * Math.sin(a.t * 1.1) - h) * 4, -3, 3) * dt;
     if (this.last === null || Math.abs(this.s - this.last) > 2.5) { this.last = this.s; const q = this.path.at(this.s, 0, {}), [l, r] = this.path.room(this.s, 0), m = (l + r) / 2; this.g.paint.splat(q.x - q.tz * m, q.z + q.tx * m, clamp((r - l) / 2 + 3, 7, 15)); }
     if ((this.left -= dt) <= 0) { this.giving ??= { path: this.path, from: this.s, lo: this.lo, hi: this.hi }; this.go('exit'); this.puddle('colour', this.pos[0], this.pos[2], 3.4, TIME.exit + 0.4); }
   },

@@ -109,8 +109,10 @@ const ACTS = {
   dance(t, w) {                                                 // csardas: two steps there, two steps back, then round and round
     const b = t / BEAT, bar = Math.floor(b / 4) % 4, p = b % 4, f = b % 1, dip = Math.sin(Math.PI * f), dir = bar % 2 ? -1 : 1; w.lookless = 1; w.rate = 3.4; w.damp = 0.62;
     if (bar < 2) {
-      w.y = 3.42 - 0.42 * (1 - dip); w.leanS = 0.42 * dir * Math.sin(Math.PI * (p % 2) / 2); w.roll = -0.18 * dir * Math.cos(Math.PI * (p % 2)); w.poleS = -0.55 * dir * Math.cos(Math.PI * p / 2); w.poleF = 0.15; w.hem = 1.08 + 0.14 * dip; w.twist = 0.35 * dir; w.hat = p > 3.3 ? 0.45 : 0;
-    } else { w.y = 3.2 - 0.18 * (1 - dip); w.hem = 1.55; w.poleF = 0.1; w.poleS = 0.6 * dir; w.drag = 1; w.roll = -0.08 * dir; }
+      // deep in the knees on every beat, the hips to one side and the pole to the other, and a hop with a flying hat at the end of the bar
+      const hop = p > 3 ? dip : 0, sway = Math.cos(Math.PI * (p % 2));
+      w.y = 3.55 - 0.85 * (1 - dip) + 0.2 * hop; w.leanS = 0.7 * dir * Math.sin(Math.PI * (p % 2) / 2); w.roll = -0.30 * dir * sway; w.poleS = -1.05 * dir * Math.cos(Math.PI * p / 2); w.poleF = 0.15 + 0.3 * (1 - dip); w.hem = 0.95 + 0.4 * dip; w.twist = 0.55 * dir * sway; w.ride = 0.55 * hop; w.hat = 0.9 * hop;
+    } else { const c = b * TAU / 4; w.y = 3.3 - 0.5 * (1 - dip); w.hem = 1.75; w.poleF = 0.75 * Math.cos(c); w.poleS = 0.75 * Math.sin(c) * dir; w.drag = 1; w.roll = -0.12 * dir; w.hat = bar === 3 && p > 3 ? 0.7 : 0; }
   },
   bow(t, w) {
     const d = between(t, 0.25, 1.15); w.lookless = 1; w.poleF = d ? 2.1 : 0.1; w.curl = 0.1; w.pitch = d ? 0.45 : 0; w.leanF = d ? 0.35 : 0; w.y = d ? 2.9 : 3.5; w.hem = d ? 1.25 : 1; w.hat = d ? 0.55 : 0; w.hatF = d ? 0.5 : 0; w.rate = 2.2;

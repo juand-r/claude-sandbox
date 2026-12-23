@@ -8,10 +8,11 @@ import { DEG, clamp } from '../core/math.js';
 import { TIME } from './enemy_moves.js';
 
 const FRAME = 1 / 60;
-// Cameras: distance, height above his feet, degrees around him (0 = he is seen from the front, 90 = from his right side), height of the point looked at, angle of view
+// Cameras: distance, height above his feet, degrees around him (0 = he is seen from the front, 90 = from his right side), height of the point looked at, angle of view,
+// metres ahead of him of the point looked at.  The option `view` also takes such a list.
 export const VIEWS = {
   game: [17, 1.9, 20, 4.6, 62], wide: [24, 1.9, 24, 4.6, 62], front: [15, 3.2, 0, 4.9, 46], front34: [15, 3.2, 35, 4.9, 46], side: [15, 3.2, 90, 4.9, 46], left: [15, 3.2, -90, 4.9, 46], back34: [15, 3.2, 150, 4.9, 46], back: [15, 3.2, 180, 4.9, 46],
-  head: [6.5, 6.6, 30, 5.2, 40], hem: [6, 1.5, 40, 1.4, 45], top: [13, 15, 30, 2, 50], far: [120, 2.0, 0, 5, 40], farther: [200, 2.0, 0, 5, 30], slap: [26, 5, 50, 2.5, 55],
+  head: [6.5, 6.6, 30, 5.2, 40], hem: [6, 1.5, 40, 1.4, 45], top: [13, 15, 30, 2, 50], far: [120, 2.0, 0, 5, 40], farther: [200, 2.0, 0, 5, 30], slap: [13, 4.2, 62, 1.6, 58, 6], wave: [24, 1.9, 6, 2.6, 62], street: [15, 3.2, -125, 4.9, 50],
 };
 // What he does: [act, its details, seconds of standing before it].  Longer scenes follow from the acts themselves.
 const act = (name, more = {}, before = 1.2) => ({ name, more, before });
@@ -62,8 +63,8 @@ export class Demo {
   }
 
   look() {
-    const V = VIEWS[this.view]; if (!V) throw new Error(`No view "${this.view}". Known: ${Object.keys(VIEWS).join(', ')}`);
-    const [far, high, around, aim, fov] = V, { brain, g } = this.enemy, p = brain.pos, a = brain.headingAlong(this.way) + (around + this.turn) * DEG, { cam } = g;
+    const V = Array.isArray(this.view) ? this.view : VIEWS[this.view]; if (!V) throw new Error(`No view "${this.view}". Known: ${Object.keys(VIEWS).join(', ')}`);
+    const [far, high, around, aim, fov, ahead = 0] = V, { brain, g } = this.enemy, h = brain.headingAlong(this.way), p = [brain.pos[0] + Math.sin(h) * ahead, brain.pos[1], brain.pos[2] - Math.cos(h) * ahead], a = h + (around + this.turn) * DEG, { cam } = g;
     cam.pos = [p[0] + Math.sin(a) * far, p[1] + high, p[2] - Math.cos(a) * far]; cam.yaw = Math.atan2(p[0] - cam.pos[0], -(p[2] - cam.pos[2])); cam.pitch = Math.atan2(aim - high, far); cam.fov = fov * DEG;
   }
 }

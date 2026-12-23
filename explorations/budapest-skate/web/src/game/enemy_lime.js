@@ -8,8 +8,13 @@ import { SWEEP, FLOOD, WAVE } from './enemy_brain.js';
 
 const TAU = 2 * Math.PI, G = 13;                                   // drops fall as fast as things do in this game, m/s2
 export const DABS = 420, DAB_FLOATS = 16;
-export const ACROSS = 25, PROFILE = 10, WAVE_FLOATS = 11;
+export const ACROSS = 57, PROFILE = 10, WAVE_FLOATS = 11;          // points of the wave across the street and along the way it runs
+const GROUND_EVERY = 8;                                            // the height of the street is asked for every eighth of them
+// The wave cut along its way: metres in front of the crest, share of its height.  A short back, a crest that leans over, a hollow face.
+const BREAKER = [[-2.0, 0], [-1.3, 0.10], [-0.78, 0.38], [-0.36, 0.78], [-0.02, 1.0], [0.27, 0.98], [0.46, 0.80], [0.30, 0.58], [0.20, 0.28], [0.36, -0.04]], LIP = 0.665;
+const TONGUE = 1.35;                                               // metres from one tongue of foam to the next
 const RINGS = 7, SPOKES = 56, PUDDLES = 4;
+const NEAR = [2, 6];                                               // drops that fly this close to the camera are left away or drawn smaller, metres
 const KIND = { blob: 0, ink: 1, puff: 2 };                         // round with an outline; a stroke of ink; a white cloud
 
 // ---- dabs: round bars that turn to the viewer; a drop is a very short one ----
@@ -41,17 +46,22 @@ const WAVE_VS = `${COMMON}${STATE}
 in vec3 aPos, aNormal, aWas; in vec2 aUv; uniform float uHull;
 out vec3 vN; out vec2 vUv;
 void main() {
-  vec3 n = normalize(aNormal), off = uHull > 0.0 ? n * (uLine.x + uLine.y * length(aPos)) * 1.3 : vec3(0.0), p = aPos + off;
+  vec3 n = normalize(aNormal), off = uHull > 0.0 ? n * (uLine.x + uLine.y * length(aPos)) * 2.2 : vec3(0.0), p = aPos + off;
   gl_Position = vVP * vec4(p, 1.0); motion(p, aWas + off); vInk = uHull; vN = n; vUv = aUv;
 }`;
 const WAVE_FS = `${DRAW}
-in vec3 vN; in vec2 vUv; uniform vec4 uWave;                       // width in metres, time, height 0..1, -
+in vec3 vN; in vec2 vUv; uniform vec4 uWave;                       // -, time, -, -; vUv: metres across the street, 0 back foot .. 1 front foot
 void main() {
   if (vInk > 0.5) { figure(INK, 0.5, vec3(0.0)); return; }
-  float x = vUv.x * uWave.x, v = vUv.y, t = tone(normalize(vN)) + 0.05 * sin(x * 1.7 + v * 5.0); vec3 c = paint(${MATERIAL.lime}, t, 0.44, 0.74);
-  // lines that follow the water up the back and over the crest; foam at the lip
-  float a = x * 1.15 + 0.35 * sin(v * 7.0 + floor(x * 1.15) * 2.0 + uWave.y * 3.0), k = hash11(floor(a) + 5.0), aa = fwidth(a), line = 1.0 - smoothstep(0.05, 0.05 + aa, abs(fract(a) - 0.5));
-  c = mix(c, INK, line * step(0.25 + 0.4 * k, v) * step(v, 0.62 + 0.25 * k) * step(0.25, k) * 0.7 * (1.0 - smoothstep(0.2, 0.6, aa)));
+  float x = vUv.x, v = vUv.y, t = tone(normalize(vN)) + 0.05 * sin(x * 1.7 + v * 5.0), run = uWave.y;
+  // foam on top, white, with an edge of tongues that hang over the hollow face; the face is a wash of blue with strokes that run up into the foam
+  float k = x / ${TONGUE.toFixed(2)}, i = floor(k), own = hash11(i + 7.0), arch = sqrt(max(0.0, 1.0 - pow(abs(fract(k) * 2.0 - 1.0), 2.4))), lip = ${LIP.toFixed(3)} + (0.03 + 0.10 * own) * arch + 0.012 * sin(run * 9.0 + i * 2.0), w = max(0.010, fwidth(v) * 1.1), side = 0.02 + fwidth(k) * 1.2, back = 0.30 + 0.05 * sin(k * 5.0 + own * 6.0);
+  bool foam = v < lip && v > back;
+  vec3 c = foam ? paint(${MATERIAL.lime}, t + 0.22, 0.30, 0.52) : v > lip ? wash(vec3(0.045, 0.075, 0.15), vec3(0.16, 0.25, 0.40), vec3(0.42, 0.52, 0.64), t, 0.30, 0.80) : paint(${MATERIAL.lime}, t - 0.06, 0.44, 0.74);
+  float a = foam ? k * 2.0 + 0.6 * sin(v * 16.0 + own * 6.0) : x * 1.9 + 0.5 * sin(v * 9.0 + floor(x * 1.9) * 2.0 + run * 4.0), h = hash11(floor(a) + 5.0), aa = fwidth(a), line = 1.0 - smoothstep(0.05, 0.05 + aa, abs(fract(a) - 0.5)), fine = 1.0 - smoothstep(0.25, 0.7, aa);
+  float from = foam ? 0.40 + 0.12 * h : v > lip ? 0.0 : 0.10 + 0.2 * h, to = foam ? from + 0.10 : v > lip ? 0.80 + 0.2 * h : back;
+  c = mix(c, foam || v < lip ? INK : vec3(0.80, 0.86, 0.92), line * step(from, v) * step(v, to) * step(0.35, h) * fine * (foam ? 0.55 : 0.7));
+  if (abs(v - lip) < w || abs(fract(k) - 0.5) > 0.5 - side && v > lip - 0.07 && v < lip) c = INK;
   figure(c, 0.9, vec3(0.0));
 }`;
 
@@ -106,9 +116,16 @@ export class Lime {
     for (const s of rig.slops.splice(0)) this.drop(rig.world(s), [s[3], s[4], s[5]], 0.05 + 0.06 * R());
     if (brain.active && brain.act.name === 'flood' && brain.act.t > 0.3 && brain.act.t < 1.25) for (let i = 0; i < 3; i++) { const b = rig.pail, q = rig.world(b.p.map((v, k) => v + b.u[k] * 0.42 + b.front[k] * 0.1)); this.drop(q, [b.front[0] * 0.8 + R() * 0.6 - 0.3, -1.5 - 2 * R(), b.front[2] * 0.8 + R() * 0.6 - 0.3], 0.13 + 0.12 * R()); }
     if (brain.active && brain.act.name === 'shake' && brain.act.t > 0.1 && brain.act.t < 1) for (let i = 0; i < 2; i++) { const g = rig.guide[Math.floor(R() * rig.guide.length)], c = brain.colour > 0.05 && R() < 0.5 ? 1 + Math.floor(R() * 5) : 0; this.drop(rig.world(g.foot), [g.foot[0] * 2.2, 2 + 2 * R(), g.foot[2] * 2.2], 0.05 + 0.07 * R(), c); }
+    const w = brain.wave; if (w && w.high > 0.3) for (let i = 0; i < 2; i++) {                                       // spray from the crest
+      const [l, r] = brain.waveRoom(w.s, w.d), q = brain.path.at(w.s, lerp(l, r, R()), {}), f = w.way * WAVE.speed * (0.7 + 0.5 * R()); this.drop([q.x + q.tx * w.way * 0.4, ground(q.x, q.z) + w.high * 0.95, q.z + q.tz * w.way * 0.4], [q.tx * f, 1.2 + 2.2 * R(), q.tz * f], 0.05 + 0.08 * R(), 0, 0.8);
+    }
     // the bristles rub over the street: spray at the hem
     if (brain.active) for (const g of rig.guide) if ((g.rub ?? 0) > 2.5 && R() < dt * 7) this.drop(rig.world([g.foot[0], g.foot[1] + 0.1, g.foot[2]]), [g.foot[0] * 0.7, 0.8 + 1.2 * R(), g.foot[2] * 0.7], 0.04 + 0.05 * R(), brain.turned ? 1 + Math.floor(R() * 5) : 0);
-    for (const d of this.drops) { d.was = d.p; d.v[1] -= G * dt; d.p = [d.p[0] + d.v[0] * dt, d.p[1] + d.v[1] * dt, d.p[2] + d.v[2] * dt]; d.life -= dt; if (d.v[1] < 0 && d.p[1] < ground(d.p[0], d.p[2])) d.life = 0; }
+    for (const d of this.drops) {
+      d.was = d.p; d.v[1] -= G * dt; d.p = [d.p[0] + d.v[0] * dt, d.p[1] + d.v[1] * dt, d.p[2] + d.v[2] * dt]; d.life -= dt; if (d.v[1] > 0) continue;
+      if (d.floor === undefined) { const t = Math.sqrt(2 * Math.max(0, d.p[1] - brain.pos[1]) / G); d.floor = ground(d.p[0] + d.v[0] * t, d.p[2] + d.v[2] * t); }                // asked once, for the place where it will land
+      if (d.p[1] < d.floor) d.life = 0;
+    }
     this.drops = this.drops.filter((d) => d.life > 0);
     for (const m of this.marks) m.t += dt; this.marks = this.marks.filter((m) => m.t < m.time && brain.active);
     for (const m of this.marks) if (m.mark === 'steam' || m.mark === 'notes') this.breathe(m, dt, brain);
@@ -134,7 +151,7 @@ export class Lime {
   pack(brain, cam, moved, o) {
     const D = this.data; let n = 0;
     const add = (a, b, ra, rb, was, colour, kind, line = 1, own = 0) => { if (n >= DABS) return; const q = n++ * DAB_FLOATS; for (let k = 0; k < 3; k++) { D[q + k] = a[k] - o[k]; D[q + 4 + k] = b[k] - o[k]; D[q + 8 + k] = (moved ? was[k] : a[k]) - o[k]; } D[q + 3] = ra; D[q + 7] = rb; D[q + 11] = colour; D[q + 12] = kind; D[q + 13] = line; D[q + 14] = own; D[q + 15] = 0; };
-    for (const d of this.drops) { const s = Math.min(0.055, 0.35 * d.r + 0.01), b = d.p.map((v, k) => v - d.v[k] * s), r = d.r * Math.min(1, d.life * 4); add(d.p, b, r, r * 0.35, d.was, d.colour, KIND.blob, 0.8, d.own); }
+    for (const d of this.drops) { const s = Math.min(0.055, 0.35 * d.r + 0.01), b = d.p.map((v, k) => v - d.v[k] * s), r = d.r * Math.min(1, d.life * 4) * smooth(...NEAR, Math.hypot(d.p[0] - cam.pos[0], d.p[1] - cam.pos[1], d.p[2] - cam.pos[2])); if (r < 0.004) continue; add(d.p, b, r, r * 0.35, d.was, d.colour, KIND.blob, 0.8, d.own); }
     if (brain.active) for (const b of brain.blobs) if (b.t > 0 && b.p) { const w = b.was ?? b.p, v = b.p.map((c, k) => c - w[k]), l = Math.hypot(...v) || 1, s = Math.min(1.6 * b.r, l * 2.2); add(b.p, b.p.map((c, k) => c - v[k] / l * s), b.r, b.r * 0.45, w, b.kind === 'lime' ? 0 : 1 + b.colour, KIND.blob, 1, 0.3); if (moved) b.was = [...b.p]; }
     if (brain.active && this.marks.length) this.draw(brain, cam, add);
     this.n = n; return n;
@@ -162,18 +179,22 @@ export class Lime {
   // The wave as a strip across the street, bent like a breaker; relative to the camera.
   packWave(brain, o, ground) {
     const w = brain.wave; if (!w) { this.wasWave = null; return false; }
-    const D = this.waveData, { path } = brain, H = w.high, q = {}, [l, r] = brain.waveRoom(w.s, w.d), old = this.wasWave, keep = this.wasWave = new Float32Array(ACROSS * PROFILE * 3), rows = [[-2.6, 0], [-1.7, 0.10], [-1.0, 0.38], [-0.45, 0.78], [-0.05, 1.0], [0.22, 0.95], [0.36, 0.74], [0.20, 0.55], [0.12, 0.28], [0.30, -0.04]];
+    const D = this.waveData, { path } = brain, H = w.high, q = {}, [l, r] = brain.waveRoom(w.s, w.d), old = this.wasWave, keep = this.wasWave = this.spare ?? new Float32Array(ACROSS * PROFILE * 3), long = 0.6 + 0.4 * H / WAVE.high, floor = this.floor ??= new Float32Array(ACROSS);
+    this.spare = old;
+    for (let i = 0; i < ACROSS; i += GROUND_EVERY) { path.at(w.s, lerp(l, r, i / (ACROSS - 1)), q); floor[i] = ground(q.x, q.z); }
     for (let i = 0; i < ACROSS; i++) {
-      const u = i / (ACROSS - 1), d = lerp(l, r, u), bump = 1 + 0.10 * Math.sin(d * 1.3 + w.t * 5) + 0.07 * Math.sin(d * 2.9 - w.t * 8), lag = 0.5 * Math.sin(u * Math.PI) + 0.12 * Math.sin(d * 1.1 + w.t * 3) - 0.5;
-      path.at(clamp(w.s + lag * w.way, 0, path.length), d, q); const y = ground(q.x, q.z);
-      for (let j = 0; j < PROFILE; j++) { const k = (j * ACROSS + i) * WAVE_FLOATS, [a, b] = rows[j], f = a * (0.6 + 0.4 * H / WAVE.high) * w.way; D[k] = q.x + q.tx * f - o[0]; D[k + 1] = y + b * H * bump * (j === 0 || j === PROFILE - 1 ? 1 : 1) - o[1] + (b === 0 ? 0.02 : 0); D[k + 2] = q.z + q.tz * f - o[2]; D[k + 9] = u; D[k + 10] = j / (PROFILE - 1); }
+      const u = i / (ACROSS - 1), d = lerp(l, r, u), k = d / TONGUE, g0 = i - i % GROUND_EVERY, y = floor[g0] + (g0 === i ? 0 : (floor[g0 + GROUND_EVERY] - floor[g0]) * (i - g0) / GROUND_EVERY);
+      // every tongue rises and falls for itself; towards the houses the wave dies away
+      const tongue = 0.88 + 0.16 * Math.sin(k * 2.1 + w.t * 6) + 0.11 * Math.sin(k * TAU + 1.1) + 0.06 * Math.sin(d * 4.3 - w.t * 11), end = smooth(0, 0.7, Math.min(d - l, r - d)), lag = 0.5 * Math.sin(u * Math.PI) + 0.22 * Math.sin(k * 1.3 + w.t * 3) - 0.5, tail = 1 + 0.35 * Math.sin(k * 3.7 + 2);
+      path.at(clamp(w.s + lag * w.way, 0, path.length), d, q);
+      for (let j = 0; j < PROFILE; j++) { const n = (j * ACROSS + i) * WAVE_FLOATS, [a, b] = BREAKER[j], f = a * long * (j < 2 ? tail : 1) * w.way * (0.35 + 0.65 * end); D[n] = q.x + q.tx * f - o[0]; D[n + 1] = y + b * H * tongue * end - o[1] + (b === 0 ? 0.02 : 0); D[n + 2] = q.z + q.tz * f - o[2]; D[n + 9] = d - l; D[n + 10] = j / (PROFILE - 1); }
     }
     for (let j = 0; j < PROFILE; j++) for (let i = 0; i < ACROSS; i++) {
       const at = (a, b) => (clamp(b, 0, PROFILE - 1) * ACROSS + clamp(a, 0, ACROSS - 1)) * WAVE_FLOATS, k = at(i, j), a = at(i + 1, j), b = at(i - 1, j), c = at(i, j + 1), e = at(i, j - 1), n = j * ACROSS + i;
       const ux = D[a] - D[b], uy = D[a + 1] - D[b + 1], uz = D[a + 2] - D[b + 2], vx = D[c] - D[e], vy = D[c + 1] - D[e + 1], vz = D[c + 2] - D[e + 2], s = w.way; D[k + 3] = (vy * uz - vz * uy) * s; D[k + 4] = (vz * ux - vx * uz) * s; D[k + 5] = (vx * uy - vy * ux) * s; if (D[k + 4] < 0 && j < 5) { D[k + 3] *= -1; D[k + 4] *= -1; D[k + 5] *= -1; }
       for (let m = 0; m < 3; m++) { keep[n * 3 + m] = D[k + m] + o[m]; D[k + 6 + m] = (old ? old[n * 3 + m] : D[k + m] + o[m]) - o[m]; }
     }
-    this.width = r - l; return true;
+    return true;
   }
 
   // ---- drawing, main picture only ----
@@ -182,7 +203,7 @@ export class Lime {
     const { gpu } = g, gl = gpu.gl, ground = (x, z) => brain.height(x, z);
     this.pools(g, brain, set, ground, o);
     if (brain.active && this.packWave(brain, o, ground)) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.waveBuffer.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.waveData); const u = set(this.waveProg); gl.uniform4f(u.uWave, this.width, brain.wave.t, 1, 0); gl.bindVertexArray(this.waveVao); gl.disable(gl.CULL_FACE); gl.uniform1f(u.uHull, 0); gpu.elements(this.waveCorners, gl.UNSIGNED_SHORT);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.waveBuffer.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.waveData); const u = set(this.waveProg); gl.uniform4f(u.uWave, 0, brain.wave.t, 0, 0); gl.bindVertexArray(this.waveVao); gl.disable(gl.CULL_FACE); gl.uniform1f(u.uHull, 0); gpu.elements(this.waveCorners, gl.UNSIGNED_SHORT);
       gl.enable(gl.CULL_FACE); gl.cullFace(brain.wave.way > 0 ? gl.FRONT : gl.BACK); gl.uniform1f(u.uHull, 1); gpu.elements(this.waveCorners, gl.UNSIGNED_SHORT); gl.cullFace(gl.BACK);
     }
     if (this.pack(brain, g.cam, moved, o)) { gl.bindBuffer(gl.ARRAY_BUFFER, this.dabs.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data, 0, this.n * DAB_FLOATS); set(this.dabProg); gl.bindVertexArray(this.dabVao); gl.disable(gl.CULL_FACE); gpu.arrays(gl.TRIANGLE_STRIP, 0, 4, this.n); gl.enable(gl.CULL_FACE); }

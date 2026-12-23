@@ -43,6 +43,15 @@ test('a body on a path never touches the houses, not even at corners', () => {
   for (let s = 0; s <= p.length; s += 0.5) for (const d of p.room(s, R)) { p.at(s, d, out); assert.ok(toLine(out.x, out.z) + R < 6 + 0.25, `s ${s}: ${toLine(out.x, out.z)}`); }
 });
 
+test('a line that runs along a wall: he keeps his distance, and is never pushed aside at once', () => {
+  const S = streets([{ points: [[0, 0], [0, -40]], left: 8, right: 8 }, { points: [[0, -40], [0, -80]], left: 6, right: 0 }, { points: [[0, -80], [0, -120]], left: 24, right: 1 }]), p = S.path(0, -10, 10, 120, { toward: [0, -50] }), R = 2.4;
+  for (let s = 0, last = null; s <= p.length; s += 0.25) {
+    const [a, b] = p.room(s, R); assert.ok(a <= b); p.at(s, 0, out); if (out.z < -40 && out.z > -80) assert.ok(b <= -R + 1e-9 && a >= -6 + R - 1e-9, `${a} ${b} at ${out.z}`); if (out.z < -84) assert.ok(b <= 1 - R + 1e-9);
+    if (last) assert.ok(Math.abs(a - last[0]) <= 0.2 && Math.abs(b - last[1]) <= 0.2, `${last} -> ${[a, b]} at ${s}`); last = [a, b];
+  }
+  const narrow = streets([{ points: [[0, 0], [0, -40]], left: 3, right: 1 }]).path(0, -20, 15, 15), q = narrow.room(10, R); assert.equal(q[0], q[1]); assert.equal(Math.abs(q[0]), 1);
+});
+
 test('along() takes given points and the width of the streets there', () => {
   const p = streets(crossing).along([[0, -90], [0, -10]]); assert.equal(p.length, 80); assert.deepEqual(p.room(40, 0), [-8, 7]); assert.equal(p.name, 'Dob utca');
 });

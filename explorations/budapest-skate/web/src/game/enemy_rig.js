@@ -26,6 +26,7 @@ const TAU = 2 * Math.PI, G = 9.81;
 const WRUNG = 0.95;                                                // radians between head and hem
 const WADDLE = 0.10;                                               // radians to each side at every step
 const SWING = 0.36;                                                // share of a step cycle in which a bristle is in the air
+const LIES = { pole: 0.13, hat: 0.42 };                            // so far above the street the pole and the middle of the hat come to rest, metres
 
 // Names of the numbers of a pose -> their place in the arrays.
 const K = Object.fromEntries(Object.keys(POSE).map((k, i) => [k, i])), COUNT = Object.keys(POSE).length;
@@ -81,7 +82,7 @@ export class Rig {
     move(act, this.want, this); for (const k in K) { this.x[K[k]] = this.want[k]; this.v[K[k]] = 0; }
     for (const g of this.guide) { const a = this.heading + g.a, x = Math.sin(a) * SIZE.hem, z = -Math.cos(a) * SIZE.hem; g.floor = ground(this.pos[0] + x, this.pos[2] + z) - this.pos[1]; g.foot = [x, g.floor, z]; g.air = -1; }
     this.bend = [this.want.poleF, this.want.poleS]; this.bendV = [0, 0]; this.wob = [0, 0]; this.wobV = [0, 0]; this.midWas = null; this.hat.was = null; this.hat.tilt = [0, 0]; this.hat.v = [0, 0]; this.nv.fill(0);
-    this.posture(); this.chains(true, ground); this.rod(0); const p = this.pail; p.p = [this.hook[0], this.hook[1] - SIZE.hang, this.hook[2]]; p.v = [0, 0, 0]; p.n = [0, 1, 0]; p.nv = [0, 0, 0];
+    this.posture(); this.chains(true, ground); this.rod(0, ground); const p = this.pail; p.p = [this.hook[0], this.hook[1] - SIZE.hang, this.hook[2]]; p.v = [0, 0, 0]; p.n = [0, 1, 0]; p.nv = [0, 0, 0];
     for (let t = 0; t < TAILS; t++) this.tail(t, true);
     for (let i = 0; i < 40; i++) this.step({ ...act }, ground);
     this.slops.length = 0;
@@ -95,7 +96,7 @@ export class Rig {
     for (const k in K) { const i = K[k]; v[i] += (o * o * (w[k] - x[i]) - c * v[i]) * STEP; x[i] += v[i] * STEP; }
     // the tips of the bristles turn with the head only when they are dragged, or when he is wrung more than WRUNG
     this.spin += ((w.drag > 0.5 ? x[K.twist] : 0) - this.spin) * (1 - Math.exp(-(w.drag > 0.5 ? 14 : 1.5) * STEP)); this.spin = clamp(this.spin, x[K.twist] - WRUNG, x[K.twist] + WRUNG);
-    this.gait(ground); this.posture(); this.chains(false, ground); this.rod(STEP); this.bucket(act); this.cap();
+    this.gait(ground); this.posture(); this.chains(false, ground); this.rod(STEP, ground); this.bucket(act); this.cap();
     for (let t = 0; t < TAILS; t++) this.tail(t, false);
   }
 
@@ -205,7 +206,7 @@ export class Rig {
   }
 
   // ---- pole, hook and hat ----
-  rod(dt) {
+  rod(dt, ground) {
     const { u, f, r } = this.frame, { x, bend, bendV, wob, wobV, pole } = this, base = this.waist.map((v, k) => v + u[k] * SIZE.socket), L = SIZE.pole;
     if (dt) {
       // the middle of the pole feels every change of speed of what carries it; like a bird he tries to hold his head still while he waddles
@@ -220,6 +221,10 @@ export class Rig {
     const A = Math.hypot(...bend), e = A > 1e-5 ? f.map((v, k) => (v * bend[0] + r[k] * bend[1]) / A) : f, W = Math.hypot(...wob), ew = W > 1e-5 ? f.map((v, k) => (v * wob[0] + r[k] * wob[1]) / W) : f, power = 0.9 + 2.4 * clamp(x[K.curl], 0, 1);
     const p = [...base], seg = L / (POLE_NODES - 1), dir = (s) => { const a = A * Math.pow(s, power), c = Math.cos(a), q = Math.sin(a), b = W * Math.sin(s * TAU); return unit([0, 1, 2].map((k) => u[k] * c + e[k] * q + ew[k] * b)); };
     for (let i = 0; i < POLE_NODES; i++) { pole.set(p, i * 3); if (i < POLE_NODES - 1) { const d = dir((i + 0.5) / (POLE_NODES - 1)); for (let k = 0; k < 3; k++) p[k] += d[k] * seg; } }
+    if (Math.min(pole[13], pole[22]) < 1.5 && x[K.sink] < 0.02) {  // it lies down: on the street, not in it
+      const end = ground(this.pos[0] + pole[21], this.pos[2] + pole[23]) - this.pos[1];
+      for (let i = 0; i < POLE_NODES; i++) { const t = i / (POLE_NODES - 1); pole[i * 3 + 1] = Math.max(pole[i * 3 + 1], end * t + lerp(LIES.pole, LIES.hat, t * t * t)); }
+    }
     // the front of the pole at s: turned along with the bend, so that it does not flip when the pole hangs down
     const front = this.front = (s) => { const d = dir(s), a = A * Math.pow(s, power), q = dot(f, e), c = Math.cos(a) - 1, h = f.map((v, k) => v + q * (e[k] * c - u[k] * Math.sin(a))), o = dot(h, d); return unit(h.map((v, k) => v - d[k] * o)); };
     this.tip = { p: [pole[21], pole[22], pole[23]], u: dir(1), f: front(1) };
