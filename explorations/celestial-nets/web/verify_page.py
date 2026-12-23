@@ -39,11 +39,17 @@ const fs = require('fs');
     b.click();
     return [...document.querySelectorAll('#bars .bar span:last-child')].map(s => parseFloat(s.textContent) / 100);
   }));
+  const gen = await page.evaluate(() => {
+    if (!window.__stars) return null;
+    const r = window.__stars.reference;
+    const img = window.__stars.sampleWith(r.noise, r.class);
+    return Math.max(...img.map((v, i) => Math.abs(v - r.image[i])));
+  });
   await page.locator('[data-i="3"]').click();
   await page.waitForTimeout(2600);
   await page.screenshot({ path: shot });
   await browser.close();
-  console.log(JSON.stringify({ js, errors }));
+  console.log(JSON.stringify({ js, errors, gen }));
 })();
 """
 
@@ -72,6 +78,10 @@ def main():
     print("page predictions:   ", js.argmax(1).tolist())
     print(f"max |p_page - p_torch| = {diff:.4f} (page shows 0.1% steps)")
     print("console errors:", res["errors"] or "none")
+    if res["gen"] is not None:
+        print(f"generator: max |x_page - x_torch| over 784 pixels of the reference sample = {res['gen']:.2e}")
+        if res["gen"] > 1e-3:
+            sys.exit("page generator does not match the model")
     if diff > 0.0006 or res["errors"] or (js.argmax(1) != ref.argmax(1)).any():
         sys.exit("page does not match the model")
 

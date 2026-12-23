@@ -212,3 +212,24 @@ pattern but was not tested separately.
 The queue runner (experiments/jobqueue.py) now counts a job as done only once it is in
 finished.txt, relaunches started-but-unfinished jobs whose process is gone, adopts live ones
 (pid files in jobs/running/, checked against the command line to guard against pid reuse).
+
+## 01:46 UTC: the page also draws digits
+
+Added a second panel to the page: the Level 0 star-field generator runs in the browser.
+- experiments/export_flow.py writes results/<run>/export.json (launch tables Q, R, V, S for 11
+  classes x H stars, the mass law, photograph parameters, cfg weight) plus a reference sample
+  (class 3, seed 0, 25 Euler steps) computed in PyTorch.
+- web/template.html: one Euler step = two star simulations (asked class and null class) and two
+  photographs; guided velocity v = v_u + w (v_c - v_u) with v = (photo - x) / (1 - t). Runs in a
+  separate script block, so a failure cannot break the reader.
+- verify_page.py now also re-generates the reference sample in the page from the same noise:
+  max |x_page - x_torch| = 9.95e-5 over 784 pixels (the export rounds parameters to 5 digits).
+- One generation (25 steps, 64 stars) takes about 0.9 s in headless Chromium.
+- Currently built with the pilot (64 stars, 400 steps; 77% of 200 samples read as the asked
+  class). The page states that number and its sample size. Rebuild with the main run
+  (flow_mnist_newtonian, 128 stars, 4000 steps) when it finishes.
+Artifact updated (still private): "Gravity reads and draws digits", version 1797990388-6699.
+
+Queue: reordered at 01:46 so that the controls for the main claim (field readout, reservoir)
+run first; two jobs at a time (2 threads each). Generator comparisons now all use 4000 steps
+(train_flow.py's default is 8000; the Newtonian generator was launched with 4000).
