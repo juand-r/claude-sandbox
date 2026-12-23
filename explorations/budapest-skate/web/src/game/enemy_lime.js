@@ -217,7 +217,7 @@ export class Lime {
   pools(g, brain, set, ground, o) {
     const { gpu } = g, gl = gpu.gl, list = brain.active ? [...brain.puddles] : [], a = brain.act, warn = this.warn ??= {};
     // the dashed ring: so far the skirt will reach, so far the flood will run
-    if (brain.active && a.name === 'sweepWarn') list.push(Object.assign(warn, { kind: 'ring', x: brain.pos[0], z: brain.pos[2], y: brain.pos[1], R: SWEEP.reach + 0.4, r: SWEEP.reach * smooth(0, 0.25, a.t), t: a.t, seed: 0, key: 'sweep' + brain.s.toFixed(1) }));
+    if (brain.active && a.name === 'sweepWarn') { const [x, z] = a.ring ?? [brain.pos[0], brain.pos[2]]; list.push(Object.assign(warn, { kind: 'ring', x, z, y: brain.pos[1], R: SWEEP.reach + 0.4, r: SWEEP.reach * smooth(0, 0.2, a.t), t: a.t, seed: 0, key: 'sweep' + x.toFixed(1) + z.toFixed(1) })); }
     if (brain.active && a.name === 'floodWarn') { const x = brain.pos[0] + Math.sin(brain.heading) * 4.5, z = brain.pos[2] - Math.cos(brain.heading) * 4.5; list.push(Object.assign(warn, { kind: 'ring', x, z, y: brain.height(x, z), R: FLOOD.radius + 0.4, r: FLOOD.radius * smooth(0.1, 0.5, a.t), t: a.t, seed: 0, key: 'flood' + x.toFixed(0) + z.toFixed(0) })); }
     if (!list.length) return;
     const u = set(this.puddleProg); gl.disable(gl.CULL_FACE);

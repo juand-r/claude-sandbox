@@ -25,7 +25,7 @@ export class Stage {
     this.edges = { add: (k, l) => this.lines.set(k, l), remove: (k) => this.lines.delete(k) }; this.paint = new Paint();
     this.player = { pos: [0, 0, 0], vel: [0, 0, 0], heading: 0, facing: 0, up: [0, 1, 0], state: 'ride', airTime: 0, height: 0 };
     this.brain = this.enemy = new Brain(this, { seed }); this.brain.streets = streets(list);
-    this.on('knock', (k) => this.skater?.knocked?.(k)); this.on('comboEnd', (c) => this.brain.combo(c)); for (const n of ['land', 'trick']) this.on(n, () => this.brain.trickNear(this.player.pos));
+    this.on('knock', (k) => this.skater?.knocked?.(k)); this.on('comboEnd', (c) => this.brain.combo(c)); this.on('trick', () => this.brain.trick(this.player.pos)); this.on('land', () => this.brain.land(this.player.pos)); for (const n of ['comboLost', 'bail']) this.on(n, () => this.brain.lost());
     if (paint) for (const s of list) for (let i = 1; i < s.points.length; i++) { const [a, b] = [s.points[i - 1], s.points[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4); for (let k = 0; k <= n; k++) this.paint.splat(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, 11); }
     this.paint.painted.length = 0;
   }

@@ -29,14 +29,16 @@ export class Enemy {
   get active() { return this.brain.active; }
   get pos() { return this.brain.pos; }
   get colour() { return this.brain.colour; }
+  get top() { return this.brain.active ? Math.max(0, this.brain.rig.tip.p[1] + 0.6) : 0; }                    // how high the crown of his hat is above his feet, metres: for the camera
   get friendly() { return this.brain.turned; }                     // full of colour: he dances and paints
-  call(where, options) { this.brain.call(where, options); this.streets(); }
+  call(where, options) { this.brain.call(where, options); if (this.broken) this.loading = this.broken = null; this.streets(); }
   dismiss() { this.brain.dismiss(); }
   slippery(x, z) { return this.brain.slippery(x, z); }             // his whitewash on the ground: 0 dry .. 1
   // Puts him into any pose without a player, for pictures and tests: docs/ENEMY.md
   async demo(name, t, options) { this.demonstration = null; this.ready = false; const { Demo } = await import('./enemy_demo.js'); this.demonstration = new Demo(this, name, t, options); this.streets(); this.ready = true; }
 
-  streets() { this.loading ??= load(STREETS).then((d) => { this.net = new Streets(d, { now: false }); }); }
+  // Fails loudly and once.  He is gone then, and the next call tries again.
+  streets() { this.loading ??= load(STREETS).then((d) => { this.net = new Streets(d, { now: false }); }, (e) => { this.broken = true; this.brain.stranded(); throw e; }); }
 
   init() {
     const { g } = this, { gpu } = g, gl = gpu.gl, m = stiffParts(), s = gpu.buffer(strands()), size = STRAND_FLOATS * 4;
@@ -49,7 +51,7 @@ export class Enemy {
     const both = (name, vs, fs, attribs) => ({ full: gpu.program('enemy ' + name, vs, fs, { attribs, samplers: { tNow: 0, tWas: 1, tSkyVis: 2, tSplash: 3 } }), depth: gpu.program(`enemy ${name} depth`, vs, S.DEPTH_FS, { attribs, defines: { DEPTH_ONLY: 1 }, samplers: { tNow: 0, tWas: 1 } }) });
     this.prog = { strands: both('bristles', S.STRAND_VS, S.STRAND_FS, S.STRAND_ATTRIBS), body: both('body', S.BODY_VS, S.BODY_FS, S.BODY_ATTRIBS) };
     this.lime.init(gpu);
-    g.on('comboEnd', (c) => this.brain.combo(c)); for (const n of ['trick', 'land']) g.on(n, () => this.brain.trickNear(g.player.pos));
+    g.on('comboEnd', (c) => this.brain.combo(c)); g.on('trick', () => this.brain.trick(g.player.pos)); g.on('land', () => this.brain.land(g.player.pos)); for (const n of ['comboLost', 'bail']) g.on(n, () => this.brain.lost());
   }
 
   update(g, dt) {

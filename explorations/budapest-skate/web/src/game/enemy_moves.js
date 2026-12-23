@@ -68,7 +68,8 @@ const ACTS = {
     w.rate = 4.6; w.damp = 0.6; w.y = t < 0.4 ? 3.75 : down ? 2.35 : 3.6; w.puff = 0.36; w.shake = 0.3; w.hem = down ? 1.15 : 0.85; w.poleF = down ? 0.55 : -0.05; w.hat = 0.10 + 0.22 * Math.abs(Math.sin(t * 24)); w.lookless = 0.6;
   },
   sweepWarn(t, w, a) {                                             // wound up like a wrung cloth
-    w.twist = -2.15 * (a.dir ?? 1); w.y = 2.55; w.hem = 0.66; w.poleF = 0.1; w.poleS = -0.5 * (a.dir ?? 1); w.shake = 0.18 * smooth(0.2, 0.5, t); w.rate = 2.6; w.damp = 0.8; w.lookless = 1;
+    const hop = bump(t, 0.06, 0.42); w.ride = 0.75 * hop;             // with a jump towards the player (SWEEP.hop)
+    w.twist = -2.15 * (a.dir ?? 1); w.y = 2.55 + 0.5 * hop; w.hem = 0.66; w.poleF = 0.1; w.poleS = -0.5 * (a.dir ?? 1); w.shake = 0.18 * smooth(0.2, 0.5, t); w.rate = 2.6; w.damp = 0.8; w.lookless = 1;
   },
   sweep(t, w, a) {                                                 // lets go: the skirt flies out
     const d = a.dir ?? 1; w.twist = d * (t < 0.62 ? TAU * 1.12 : TAU); w.y = t < 0.5 ? 2.72 : 3.2; w.hem = t < 0.55 ? 1.62 : 1.05; w.ride = 0.0; w.drag = 1; w.rate = t < 0.6 ? 2.7 : 2.2; w.damp = 0.85; w.poleF = 0.35; w.poleS = 0.5 * d; w.lookless = 1;

@@ -9,21 +9,24 @@ import { SURF } from '../world/collide.js';
 import { Rig } from './enemy_rig.js';
 
 export const RULES = {
-  // colour from a combo that ends near him, for its size 0..1: (small + big * size), all of it within `near` metres, nothing beyond `far`
-  small: 0.055, big: 0.24, near: 9, far: 30,
-  good: 0.06, three: 3, soft: 1.6,                                 // a hit that hurts; so many make him stagger; meanwhile every hit is worth more
-  over: 0.12, pole: 0.10, poleSecond: 0.10, circle: 0.10,          // jumped over him; slid on his pole, and for each second of it; rode around him
+  // Colour from skating near him: all of it within `near` metres, nothing beyond `far`.  A landing with a trick throws `land` at once, the
+  // next ones in the same combo less; the end of the combo throws the rest, for its size 0..1: small + big * size.
+  land: 0.05, small: 0.01, big: 0.24, near: 9, far: 30,
+  good: 0.032, goodEnd: 0.10, three: 3, soft: 1.6,                 // a landing, the end of a combo that hurts; so many make him stagger; meanwhile every hit is worth more
+  over: 0.12, pole: 0.10, poleSecond: 0.10, circle: 0.10,          // jumped over him; slid on his pole, and for each second of it; rode around him (every further circle without a trick half as much)
   circleTime: 11, circleFar: 15,                                   // a circle takes no longer than this, seconds, and stays this near, metres
   tire: 75, knock: 0.22, slowest: 2.6,                             // the longer it takes the easier it gets: ease = 1 + time / tire + knock for each fall that he causes
   missed: 60, missedFar: 45, stay: 240,                            // he gives up when nobody was near for so long, or after this time, seconds
   apart: 240, mercy: 3.5,                                          // seconds between two visits of his own; between a fall of the player and the next attack
-  pause: [0, 7, 5.5, 4.2],                                         // seconds between two attacks, for each step of anger
+  pause: [0, 5.5, 4.6, 3.8],                                       // seconds between two attacks, for each step of anger
   angry: [0, 0.01, 0.35, 0.65],                                    // colour at which the steps of anger begin
 };
 export const WAVE = { speed: 10.5, reach: 46, high: 0.95, clear: 0.5, thick: 0.9, wide: 12.5 };   // m/s, metres; clear: so high above the ground one is over it
-export const SWEEP = { reach: 5.4, high: 1.9, push: 9 };
+export const SWEEP = { reach: 5.4, high: 1.9, push: 9, hop: 2.4, hopFrom: 0.06, hopTime: 0.36 };   // hop: he first jumps so far towards the player, metres; from when, for how long, seconds
 export const FLOOD = { radius: 9.5, grow: 1.1, stays: 8, dry: 1.6, near: 21 };
 const SLAP = 10;                                                   // metres along the street: whoever will be nearer than this does not get a wave, it would come at once
+const SKIRT = { least: 2.5, most: 12, back: 1.25, rest: 0.35 };     // whoever rides into the skirt bounces off: m/s, share of the speed that comes back, seconds until the next push
+const OWED = 6;                                                    // streets that he has whitened and nobody has won back; the oldest beyond that gets its colour back by itself
 const DANCE = 60, GIVE = 45;                                       // seconds; m/s with which colour runs back through a street
 const STEP = 1 / 60, MOST = 0.25;                                  // steps of time; more than MOST at once is not made up for
 const TALL = 11;                                                   // under anything lower than this he bends, metres; he gets through where there are 4.8
@@ -43,14 +46,14 @@ const SAY = {
 export class Brain {
   constructor(g, { seed = 1 } = {}) {
     this.g = g; this.random = rng(seed); this.rig = new Rig(); this.streets = null;
-    this.active = false; this.since = RULES.apart * 0.75; this.look = 0; this.visits = 0; this.debt = null; this.fx = [];
+    this.active = false; this.since = RULES.apart * 0.75; this.look = 0; this.visits = 0; this.debts = []; this.fx = [];
     this.reset();
   }
 
   reset() {
     Object.assign(this, {
       pos: null, heading: 0, vel: [0, 0], path: null, s: 0, d: 0, vs: 0, vd: 0, way: 1, side: 1, act: { name: 'stand', t: 0 }, task: 'mop', own: false,
-      colour: 0, shown: 0, anger: 0, ease: 1, hits: 0, falls: 0, close: 99, time: 0, away: 0, cool: 6, mercy: 0, dodged: false, turned: false, noticed: false, goal: null, block: 0,
+      colour: 0, shown: 0, anger: 0, ease: 1, hits: 0, falls: 0, close: 99, tricks: 0, thrown: 0, down: null, circles: 0, sorry: false, time: 0, away: 0, cool: 6, mercy: 0, dodged: false, turned: false, noticed: false, goal: null, block: 0,
       wave: null, puddles: [], blobs: [], taken: null, giving: null, round: 0, roundTime: 0, bearing: null, wasAbove: false, sliding: 0, touched: 0, nearest: 99, lap: 0, rail: false, tick: 0, duck: 0,
     });
   }
@@ -65,6 +68,8 @@ export class Brain {
     this.reset(); this.active = true; this.own = own; this.order = { points, paint }; this.pos = [points[0][0], this.height(points[0][0], points[0][1]), points[0][1]]; this.act = { name: 'wait', t: 0 };
     if (this.streets) this.begin();
   }
+  // The net of streets could not be loaded: whoever has called him hears that he is gone and may call again.
+  stranded() { if (this.active && !this.streets) this.vanish(true); }
   dismiss() { if (this.active && !this.streets) this.vanish(true); else if (this.active && this.act.name !== 'leave' && this.act.name !== 'exit') this.go(this.turned ? 'exit' : 'leave'); }
 
   begin() {                                                        // the streets are there: look for the way and come out of the ground
@@ -79,14 +84,15 @@ export class Brain {
     this.go('enter'); this.puddle('door', this.pos[0], this.pos[2], 3.1, TIME.enter + 0.6);
     this.tell('coming'); const street = path.name; if (street) this.say(SAY.coming, { street }, 4.5); if (this.visits <= 2) this.later = { t: 5, text: SAY.how };
     const [a, b] = path.room(this.s + this.way * 13, 1.5), from = path.at(this.s + this.way * 13.5, clamp(3.2, a, b), {});        // seen from the street in front of him, from the height of a person
-    this.g.chase?.shot({ from: [from.x, this.height(from.x, from.z) + 1.7, from.z], look: [this.pos[0], this.pos[1] + 4.6, this.pos[2]], time: TIME.enter + 0.2 });
+    const over = this.g.chase?.shot({ from: [from.x, this.height(from.x, from.z) + 1.7, from.z], look: [this.pos[0], this.pos[1] + 4.6, this.pos[2]], time: TIME.enter + 0.2 }), { skate } = this.g;
+    if (over && skate && !skate.held) { skate.hold(true); over.then(() => skate.hold(false)); }                                    // nobody has to skate on blind meanwhile
   }
 
   // How slippery the ground is, 0..1: his flood.
   slippery(x, z) { let k = 0; for (const p of this.puddles) if (p.kind === 'flood') k = Math.max(k, 1 - smooth(p.r - 0.8, p.r, Math.hypot(x - p.x, z - p.z))); return k; }
 
   // ---- small helpers ----
-  get player() { return this.puppet ?? (this.g.mode === 'play' ? this.g.player : null); }       // puppet: a stand-in for demonstrations
+  get player() { return this.puppet ?? (this.g.mode === 'play' ? this.g.player : null); }       // puppet: a stand-in for demonstrations; posed: he stands as a model for pictures
   // Height of the street: the collision world where it is loaded (around the player), without cars and roofs; else the coarse terrain.
   height(x, z) {
     const base = this.g.groundHeight(x, z), w = this.g.solid?.world, h = this.under ??= {}; if (!w?.list?.length) return base;
@@ -106,8 +112,9 @@ export class Brain {
   // ---- time ----
   update(dt) {
     if (!(dt > 0)) return;
-    this.since += dt; if (this.debt) this.settle(dt);
+    this.since += dt; if (this.debts.length) this.settle(dt);
     if (!this.active) { this.consider(dt); return; }
+    if (!this.posed && !this.turned && (this.g.mode !== 'play' || this.own && this.g.missions?.active)) this.withdraw();
     if (this.act.name === 'wait') { if (this.streets) this.begin(); else return; }
     dt = Math.min(dt, MOST); const n = Math.max(1, Math.round(dt / STEP));
     for (let i = 0; i < n && this.active; i++) this.step(dt / n);
@@ -116,7 +123,7 @@ export class Brain {
   step(dt) {
     const p = this.player, a = this.act; this.time += dt; a.t += dt; this.tick += dt; this.touched = Math.max(0, this.touched - dt); this.cool -= dt; this.mercy = Math.max(0, this.mercy - dt);
     if (this.later && (this.later.t -= dt) < 0) { this.say(this.later.text, {}, 5); this.later = null; }
-    this.sense(p, dt);
+    this.sense(p, dt); if (this.down) { const at = this.down; this.down = null; if (this.tricks) this.landing(at); }
     const f = ACTS[a.name]; if (!f) throw new Error(`enemy: no rule for the act ${a.name}`);
     const now = a.t, before = now - dt, at = (t) => before < t && now >= t;                       // at(t): true in the one step that passes t
     f.call(this, dt, a, at, p); if (!this.active) return;
@@ -125,6 +132,9 @@ export class Brain {
     const b = this.act; b.mood = this.anger / 3; b.look = p && this.far < 60 ? { a: this.seen, dist: this.far, k: this.look } : null; b.duck = this.duck;
     this.rig.update(dt, { pos: this.pos, heading: this.heading, vel: this.vel }, b, (x, z) => this.height(x, z));
   }
+
+  // The player leaves the game or begins a task while he is here on his own: he goes, and what he has taken comes back by itself.
+  withdraw() { this.sorry = true; if (this.act.name === 'wait') this.vanish(true); else if (!GOING.has(this.act.name)) this.go('leave'); }
 
   // Where the player is, and how much he cares.
   sense(p, dt) {
@@ -143,9 +153,15 @@ export class Brain {
   // Five looks a second are enough for: a bridge above him, a house that stands nearer than the net of streets knows.
   watch() {
     const w = this.g.solid?.world, [x, y, z] = this.pos; if (!w || !w.list?.length) { this.duck = 0; return; }
-    let room = TALL; const o = this.hit ??= {}, q = {}; for (const k of [-4.5, 0, 5]) { this.path.at(this.s + this.way * k, this.d, q); if (w.ray([q.x, y + 2.5, q.z], [0, 1, 0], TALL, o)) room = Math.min(room, 2.5 + o.t); }       // also behind him: there the bent pole follows
+    let room = TALL; const o = this.hit ??= {}, q = {}; for (const k of [-4.5, 0, 5]) { this.path.at(this.s + this.way * k, this.d, q); if (this.sees(w, [q.x, y + 2.5, q.z], [0, 1, 0], TALL, o)) room = Math.min(room, 2.5 + o.t); }       // also behind him: there the bent pole follows
     this.duck = clamp((TALL - room) / 4, 0, 1.6);
-    let wall = false; w.sphere([x, y + 2, z], 1.7, (nx, ny) => { if (Math.abs(ny) < 0.4) wall = true; }); if (wall) this.block = 1.2; else this.block = Math.max(0, this.block - 0.2);
+    let wall = false; w.sphere([x, y + 2, z], 1.7, (nx, ny, nz, deep, surf) => { if (Math.abs(ny) < 0.4 && surf < SURF.prop) wall = true; }); if (wall) this.block = 1.2; else this.block = Math.max(0, this.block - 0.2);
+  }
+
+  // The first house, roof or bridge along a ray.  Trunks, lamps and cars are nothing to him: his bristles go around them.
+  sees(w, p, d, far, o) {
+    for (let from = 0, i = 0; i < 4; i++) { if (!w.ray(p.map((v, k) => v + d[k] * from), d, far - from, o)) return false; if (o.surf < SURF.prop) { o.t += from; return true; } from += o.t + 0.05; }
+    return false;
   }
 
   // ---- walking ----
@@ -157,6 +173,10 @@ export class Brain {
     this.place(dt); const vx = (this.pos[0] - before[0]) / dt, vz = (this.pos[2] - before[2]) / dt, v = Math.hypot(vx, vz); this.vel = v < 12 ? [vx, vz] : [0, 0];
     const aim = face ?? (v > 0.35 ? Math.atan2(vx, -vz) : this.heading), off = wrapAngle(aim - this.heading); this.heading = wrapAngle(this.heading + clamp(off * 4, -turn, turn) * dt);
     if ((this.s <= 0.01 && this.way < 0 || this.s >= L - 0.01 && this.way > 0) && speed > 0) { this.way = -this.way; this.side = -this.side; this.goal = null; }                    // the end of his street: back on the other side
+  }
+  leap(dt, a, k) {
+    a.from ??= [this.s, this.d]; a.to ??= a.from; const before = this.pos; this.s = lerp(a.from[0], a.to[0], k); this.d = lerp(a.from[1], a.to[1], k); this.vs = this.vd = 0; this.place(dt); this.vel = [(this.pos[0] - before[0]) / dt, (this.pos[2] - before[2]) / dt];
+    if (this.toPlayer !== undefined) this.heading = wrapAngle(this.heading + clamp(wrapAngle(this.toPlayer - this.heading) * 4, -4, 4) * dt);
   }
   stand(dt, face = null, turn = 2.4) { this.walk(dt, 0, this.d, face, turn); }
   lane(s) { const [a, b] = this.path.room(s, LANE); return this.side > 0 ? (b < FRONT ? b : 5) : (a > -FRONT ? a : -5); }
@@ -191,7 +211,7 @@ export class Brain {
   // The house front beside him: where he touches it, and its direction.
   front() {
     const q = this.path.at(this.s, this.d, {}), sd = this.side, n = [q.tz * sd, -q.tx * sd], [a, b] = this.path.room(this.s, 0), free = sd > 0 ? b - this.d : this.d - a, w = this.g.solid?.world, o = {}; let r = free;
-    if (w?.list?.length) { if (w.ray([q.x, this.pos[1] + 3.4, q.z], [-n[0], 0, -n[1]], 7, o)) r = o.t; else r = 99; }
+    if (w?.list?.length) { if (this.sees(w, [q.x, this.pos[1] + 3.4, q.z], [-n[0], 0, -n[1]], 7, o)) r = o.t; else r = 99; }
     if (!(r < 6.5)) return null;
     return { wallAt: { p: [q.x - n[0] * r, q.z - n[1] * r], n }, off: r, high: 4.6 + this.random() * 1.2 };
   }
@@ -202,37 +222,56 @@ export class Brain {
   // He aims at the place where the player will be when the warning is over.  Nothing comes from behind: somebody who rides away from him is left alone.
   attack(p) {
     this.slow = 1 + 0.4 * (this.ease - 1); const [x, , z] = this.pos, [vx, , vz] = p.vel, then = (t) => [p.pos[0] + vx * t * this.slow - x, p.pos[2] + vz * t * this.slow - z], away = (p.pos[0] - x) * vx + (p.pos[2] - z) * vz > 2.5 * Math.max(1, this.far);
-    if (Math.hypot(...then(TIME.sweepWarn + 0.15)) < SWEEP.reach - 0.3) return this.warn('sweepWarn', { dir: this.seen > 0 ? 1 : -1 });
+    const [mx, mz] = then(TIME.sweepWarn + 0.15), near = Math.hypot(mx, mz);
+    if (near < SWEEP.reach - 0.3 + SWEEP.hop) return this.warn('sweepWarn', { dir: this.seen > 0 ? 1 : -1, ...this.spring(mx, mz, near) });
     if (away) return false;
-    if (this.anger > 1 && this.far < FLOOD.near && !this.puddles.some((u) => u.kind === 'flood') && this.random() < 0.38) return this.warn('floodWarn');
+    // between the skirt and the place where a wave can begin there is only the flood, so he takes it more often there, and as soon as he is angry
+    const between = Math.hypot(...then(TIME.slapWarn + AT.slapDown)) < SLAP;
+    if ((this.anger > 1 || between) && this.far < FLOOD.near && !this.puddles.some((u) => u.kind === 'flood') && this.random() < (between ? 0.7 : 0.38)) return this.warn('floodWarn');
     const [dx, dz] = then(TIME.slapWarn + AT.slapDown), q = this.path.locate(x + dx, z + dz, this.s, 60), [a, b] = this.waveRoom(q.s, this.d), ahead = q.s - this.s;
     return Math.abs(ahead) > SLAP && q.d > a - 1 && q.d < b + 1 && this.warn('slapWarn', { along: Math.sign(ahead) });
   }
-  strike(p, push, why, hard = true) {                              // the player is hit: he tumbles, nothing else is lost
-    const l = Math.hypot(push[0], push[1]) || 1; this.touched = 1; if (hard) { this.mercy = RULES.mercy; this.falls++; }
-    this.g.emit('knock', { push: [push[0] / l * (hard ? SWEEP.push : 3.5), hard ? 3.2 : 0.6, push[1] / l * (hard ? SWEEP.push : 3.5)], why, hard });
+  // Where the jump before the sweep ends: at most SWEEP.hop towards the place where the player will be, inside the street.
+  spring(dx, dz, far) {
+    const k = clamp(far - 1.5, 0, SWEEP.hop) / Math.max(far, 0.1), q = this.path.locate(this.pos[0] + dx * k, this.pos[2] + dz * k, this.s, 12), [a, b] = this.path.room(q.s, BODY), d = clamp(q.d, a, b), at = this.path.at(q.s, d, {});
+    return { from: [this.s, this.d], to: [q.s, d], ring: [at.x, at.z] };
+  }
+  strike(p, push, why, hard = true, speed = hard ? SWEEP.push : 3.5) {       // the player is hit: he tumbles, nothing else is lost
+    const l = Math.hypot(push[0], push[1]) || 1; this.touched = hard ? 1 : SKIRT.rest; if (hard) { this.mercy = RULES.mercy; this.falls++; }
+    this.g.emit('knock', { push: [push[0] / l * speed, hard ? 3.2 : 0.6, push[1] / l * speed], why, hard });
   }
 
   // ---- being hit ----
-  trickNear(pos) { if (this.active) this.close = Math.min(this.close, Math.hypot(pos[0] - this.pos[0], pos[2] - this.pos[2])); }
+  // The order of the messages of one frame does not matter: a landing is looked at in the next step, when all its tricks are known.
+  trick(pos) { if (!this.active) return; this.tricks++; this.close = Math.min(this.close, this.distance(pos)); }
+  land(pos) { if (this.active) this.down = [...pos]; }
+  lost() { this.close = 99; this.tricks = this.thrown = 0; this.down = null; }                                     // the combo is gone, and what it would have been worth to him
+  distance(pos) { return this.pos ? Math.hypot(pos[0] - this.pos[0], pos[2] - this.pos[2]) : 1e9; }
+  get deaf() { return !this.active || this.turned || DEAF.has(this.act.name) || !this.path; }
+  share(far) { const reach = Math.sqrt(this.ease); return 1 - smooth(RULES.near * reach, RULES.far * reach, far); }
+  landing(pos) {                                                   // paint flies at every landing: some of it reaches him at once
+    const far = this.distance(pos), k = this.share(far); this.tricks = 0; this.circles = 0; this.close = Math.min(this.close, far); if (this.deaf || k <= 0) return;
+    this.spray(pos, RULES.land / (1 + 0.5 * this.thrown++) * k * this.ease, 0.15, RULES.good);
+  }
   combo({ size = 0, pos }) {                                       // a combo has ended.  It counts from its nearest landing
-    const c = Math.min(this.close, Math.hypot(pos[0] - (this.pos?.[0] ?? 1e9), pos[2] - (this.pos?.[2] ?? 1e9))); this.close = 99;
-    if (this.debt && this.debt.left && size > 0.1) { const q = this.debt.path.locate(pos[0], pos[2]); if (q.s > this.debt.lo - 12 && q.s < this.debt.hi + 12 && q.dist < 25) this.debt.from ??= clamp(q.s, this.debt.lo, this.debt.hi); }
-    if (!this.active || this.turned || DEAF.has(this.act.name) || !this.path) return;
-    const reach = Math.sqrt(this.ease), k = 1 - smooth(RULES.near * reach, RULES.far * reach, c); if (k <= 0) { this.hear(pos); return; }
-    this.spray(pos, (RULES.small + RULES.big * size) * k * this.ease, size);
+    const k = this.share(Math.min(this.close, this.distance(pos))); this.lost();
+    if (size > 0.1) for (const d of this.debts) { const q = d.path.locate(pos[0], pos[2]); if (q.s > d.lo - 12 && q.s < d.hi + 12 && q.dist < 25) d.from ??= clamp(q.s, d.lo, d.hi); }
+    if (this.deaf) return;
+    if (k <= 0) { this.hear(pos); return; }
+    this.spray(pos, (RULES.small + RULES.big * size) * k * this.ease, size, RULES.goodEnd);
   }
   hear(pos) { const q = this.path.locate(pos[0], pos[2], this.s, 90); if (q.dist < 16 && Math.abs(q.s - this.s) > 12) { this.goal = q.s; if (WORK.has(this.act.name)) { this.noticed = true; this.go('notice'); this.mark('shock', 0.7); } } }
   // Colour flies from the player to him and does its work when it arrives.
-  spray(from, gain, size) {
+  // hurts: from this gain on he feels it
+  spray(from, gain, size, hurts) {
     const n = 5 + Math.round(9 * size), c = Math.floor(this.random() * 5);
-    for (let i = 0; i < n; i++) this.blobs.push({ kind: 'colour', colour: (c + (i % 3 === 2 ? 1 : 0)) % 5, from: [from[0] + (this.random() - 0.5) * 1.6, (from[1] ?? this.pos[1]) + 0.6, from[2] + (this.random() - 0.5) * 1.6], t: -0.02 * i, T: 0.42 + 0.1 * this.random(), up: 1.2 + 2 * this.random(), r: 0.13 + 0.16 * this.random() * (0.6 + size), high: 0.12 + 0.55 * this.random(), gain: i ? 0 : gain, size });
+    for (let i = 0; i < n; i++) this.blobs.push({ kind: 'colour', colour: (c + (i % 3 === 2 ? 1 : 0)) % 5, from: [from[0] + (this.random() - 0.5) * 1.6, (from[1] ?? this.pos[1]) + 0.6, from[2] + (this.random() - 0.5) * 1.6], t: -0.02 * i, T: 0.42 + 0.1 * this.random(), up: 1.2 + 2 * this.random(), r: 0.13 + 0.16 * this.random() * (0.6 + size), high: 0.12 + 0.55 * this.random(), gain: i ? 0 : gain, hurts, size });
   }
-  splash(gain, from, size = 0.3, colour = 0) {
+  splash(gain, from, size = 0.3, colour = 0, hurts = RULES.good) {
     const a = wrapAngle(Math.atan2(from[0] - this.pos[0], -(from[2] - this.pos[2])) - this.heading), soft = this.act.name === 'stagger' ? RULES.soft : 1; gain *= soft;
     this.colour = Math.min(1, this.colour + gain); this.fx.push({ what: 'splash', angle: a, size: 0.35 + 1.5 * Math.sqrt(gain), colour }); this.tell('hit');
     if (this.colour >= 1) { this.full(); return; }
-    if (gain < RULES.good) return;
+    if (gain < hurts) return;
     this.hits++; this.away = 0; const n = this.act.name;
     if (this.hits >= RULES.three && n !== 'slap' && n !== 'stagger') { this.hits = 0; this.go('stagger'); this.mark('dizzy', TIME.stagger); this.note('stagger'); this.lay(false); } else if (!STEADY.has(n)) { this.go('hit', { from: a, much: clamp(gain * 5, 0, 1) }); this.mark('shock', 0.55); this.lay(false); this.cool = Math.max(this.cool, 1.8); }
   }
@@ -254,10 +293,12 @@ export class Brain {
     const b = Math.atan2(p.pos[0] - x, -(p.pos[2] - z));
     if (this.bearing !== null && this.far < RULES.circleFar && this.far > 1) {
       this.round += wrapAngle(b - this.bearing); this.roundTime += dt; if (this.roundTime > RULES.circleTime) { this.round *= 0.5; this.roundTime *= 0.5; }
-      if (Math.abs(this.round) > 2 * Math.PI) { this.round = 0; this.roundTime = 0; this.extra(RULES.circle, 'circle'); this.mark('dizzy', 1.6); }
+      if (Math.abs(this.round) > 2 * Math.PI) { this.round = 0; this.roundTime = 0; this.extra(RULES.circle * 0.5 ** this.circles++, 'circle'); this.mark('dizzy', 1.6); }
     } else { this.round = 0; this.roundTime = 0; }
     this.bearing = b;
-    if (this.touched <= 0 && !air && p.state !== 'bail' && !lying && near < this.rig.hem - 0.2 && up < 2) this.strike(p, [p.pos[0] - x, p.pos[2] - z], 'skirt', false);
+    if (this.touched <= 0 && !air && p.state !== 'bail' && !lying && near < this.rig.hem - 0.2 && up < 2) {        // he is no ghost: whoever rides into the skirt bounces off
+      const n = [p.pos[0] - x, p.pos[2] - z], into = -(p.vel[0] * n[0] + p.vel[2] * n[1]) / (this.far || 1); this.strike(p, n, 'skirt', false, clamp(into * SKIRT.back + SKIRT.least, SKIRT.least, SKIRT.most));
+    }
   }
 
   lay(on) {                                                        // his pole lies on the street: one can slide on it
@@ -292,7 +333,7 @@ export class Brain {
       b.t += dt; const k = clamp(b.t / b.T, 0, 1);
       if (b.kind === 'colour') { const y = this.pos[1] + b.high * 6, to = [this.pos[0], y, this.pos[2]]; b.p = b.from.map((v, i) => lerp(v, to[i], k)); b.p[1] += b.up * 4 * k * (1 - k); } else { b.p = b.from.map((v, i) => lerp(v, b.to[i], k)); b.p[1] += b.up * 4 * k * (1 - k); }
       if (k < 1) continue;
-      b.over = true; if (b.kind === 'lime') { this.erase(b.to[0], b.to[2], b.wide * 0.6); this.erase(b.to[0], b.to[2], b.wide); this.fx.push({ what: 'land', pos: b.to, size: b.r }); } else { if (b.gain) this.splash(b.gain, b.from, b.size, b.colour); else this.fx.push({ what: 'splash', angle: wrapAngle(Math.atan2(b.from[0] - this.pos[0], -(b.from[2] - this.pos[2])) - this.heading + (this.random() - 0.5)), size: b.r * 1.6, high: b.high, colour: b.colour }); }
+      b.over = true; if (b.kind === 'lime') { this.erase(b.to[0], b.to[2], b.wide * 0.6); this.erase(b.to[0], b.to[2], b.wide); this.fx.push({ what: 'land', pos: b.to, size: b.r }); } else { if (b.gain) this.splash(b.gain, b.from, b.size, b.colour, b.hurts); else this.fx.push({ what: 'splash', angle: wrapAngle(Math.atan2(b.from[0] - this.pos[0], -(b.from[2] - this.pos[2])) - this.heading + (this.random() - 0.5)), size: b.r * 1.6, high: b.high, colour: b.colour }); }
       if (!this.active) return;
     }
     this.blobs = this.blobs.filter((b) => !b.over);
@@ -307,12 +348,12 @@ export class Brain {
     for (const [k, way, end] of [['a', -1, v.lo], ['b', 1, v.hi]]) { const s = v[k]; if (s === end) continue; const e = clamp(s + way * GIVE * dt, v.lo, v.hi); if (Math.floor(e / 5) !== Math.floor(s / 5) || e === end) put(e); v[k] = e; }
     return v.a === v.lo && v.b === v.hi;
   }
-  settle(dt) { const d = this.debt; if (d.from !== undefined && d.left && this.spread(d, dt)) this.debt = null; }    // one good trick in that street brings back what he took
+  settle(dt) { this.debts = this.debts.filter((d) => d.from === undefined || !this.spread(d, dt)); }                 // one good trick in that street brings back what he took
 
   // ---- coming and going by himself ----
   consider(dt) {
     this.look = 0; if ((this.lap += dt) < 2) return; this.lap = 0; const g = this.g, p = this.player;
-    if (g.mode !== 'play' || !p || !this.streets || this.since < RULES.apart || g.missions?.active || g.districts?.show || p.state === 'bail' || !g.paint) return;
+    if (g.mode !== 'play' || !p || !this.streets || this.since < RULES.apart || g.missions?.active || g.districts?.show || p.state !== 'ride' || g.score?.combo || !g.paint) return;       // his camera shot never interrupts a combo
     const found = this.stage(p); if (!found) return;
     this.call([found.x, found.z], { paint: false, own: true });
   }
@@ -328,13 +369,14 @@ export class Brain {
 
   vanish(tell = true) {
     this.lay(false); const pos = this.pos, t = this.taken; this.active = false; this.since = 0;
-    this.debt = t && !this.turned ? { path: t.path, lo: t.lo, hi: t.hi, left: true } : null;
+    if (t && !this.turned) { this.debts.push({ path: t.path, lo: t.lo, hi: t.hi, from: this.sorry ? clamp(this.s, t.lo, t.hi) : undefined }); if (this.debts.length > OWED) this.debts[0].from ??= this.debts[0].lo; }
     if (tell) this.g.emit('enemy', { pos: [...pos], what: 'gone', beaten: this.turned });
   }
 }
 
 const WORK = new Set(['stand', 'walk', 'mop', 'dab', 'wipe', 'fling']);                             // acts that a noise may interrupt
 const DEAF = new Set(['wait', 'enter', 'leave', 'exit', 'full', 'dance', 'bow']);                   // acts in which nothing touches him
+const GOING = new Set(['leave', 'exit']);
 const STEADY = new Set(['slap', 'stagger', 'rise', 'sweep']);                                       // acts that go on when he is hit
 const SAFE = new Set(['bail', 'grind', 'wall']);                                                    // a player who does this is not on the street: the wave runs through below him
 
@@ -370,7 +412,9 @@ const ACTS = {
   notice(dt, a) { this.stand(dt, this.toPlayer, 3); if (a.t > TIME.notice) this.next(); },
   fume(dt, a) { this.stand(dt, this.toPlayer, 3); if (a.t > TIME.fume) this.next(); },
 
-  sweepWarn(dt, a, at) { this.stand(dt, a.t < 0.3 ? this.toPlayer : null, 4); if (a.t > TIME.sweepWarn * this.slow) { this.go('sweep', { dir: a.dir }); this.note('sweep'); this.fx.push({ what: 'whirl' }); this.erase(this.pos[0], this.pos[2], SWEEP.reach); } },
+  sweepWarn(dt, a) {                                               // jumps towards the player while he winds himself up; the ring lies where he will stand
+    const k = smooth(SWEEP.hopFrom, SWEEP.hopFrom + SWEEP.hopTime, a.t); if (k > 0 && k < 1 || a.t - dt < SWEEP.hopFrom + SWEEP.hopTime) this.leap(dt, a, k); else this.stand(dt);
+    if (a.t > TIME.sweepWarn * this.slow) { this.go('sweep', { dir: a.dir }); this.note('sweep'); this.fx.push({ what: 'whirl' }); this.erase(this.pos[0], this.pos[2], SWEEP.reach); } },
   sweep(dt, a, at, p) {
     this.stand(dt);
     if (p && !a.hit && a.t > AT.sweepOut && a.t < 0.5 && this.far < SWEEP.reach * smooth(0, 0.2, a.t) && p.pos[1] - this.pos[1] < SWEEP.high && p.state !== 'bail') { a.hit = true; this.strike(p, [p.pos[0] - this.pos[0], p.pos[2] - this.pos[2]], 'sweep'); }

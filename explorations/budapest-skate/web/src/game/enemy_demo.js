@@ -51,7 +51,7 @@ export class Demo {
   }
 
   begin() {
-    const { enemy, scene } = this, { brain, skin, lime, g } = enemy; brain.reset(); skin.clear(); lime.clear(); enemy.fresh = true; brain.rig.fresh = true;
+    const { enemy, scene } = this, { brain, skin, lime, g } = enemy; brain.reset(); brain.posed = true; skin.clear(); lime.clear(); enemy.fresh = true; brain.rig.fresh = true;
     const path = brain.streets.path(this.at[0], this.at[1], 90, 90, { reach: 40 }); if (!path) throw new Error(`No street near ${this.at}`);
     const way = this.way, [a, b] = path.room(path.start, 2.4); Object.assign(brain, { path, s: path.start, way, side: this.side, active: true, anger: this.anger, colour: this.colour, shown: this.colour, noticed: true, time: 20 });
     brain.d = clamp(this.d ?? (this.side > 0 ? Math.min(5, b) : Math.max(-5, a)) * (['wipe', 'mop', 'walk', 'hurry', 'fling'].includes(this.name) ? 1 : 0), a, b); brain.place(1); brain.heading = brain.headingAlong(way);
@@ -64,7 +64,7 @@ export class Demo {
   start() {
     const { brain } = this.enemy, { name, more } = this.scene; if (name === 'dance') { const L = brain.path.length; Object.assign(brain, { lo: Math.max(0, brain.s - 30), hi: Math.min(L, brain.s + 30), pace: 1.6, left: 60, last: null, turned: true, taken: null }); }
     if (name === 'full' || name === 'exit') brain.turned = true; if (name === 'enter' || name === 'leave') brain.puddle('door', brain.pos[0], brain.pos[2], 3.1, TIME[name] + 0.6); if (name === 'exit') brain.puddle('colour', brain.pos[0], brain.pos[2], 3.4, TIME.exit + 0.4);
-    if (name === 'wipe') { const w = brain.front(); if (!w) throw new Error('No house front is near enough to be wiped here'); brain.go('wipe', w); } else brain.go(name, name === 'slapWarn' ? { along: brain.way } : { ...more });
+    if (name === 'wipe') { const w = brain.front(); if (!w) throw new Error('No house front is near enough to be wiped here'); brain.go('wipe', w); } else brain.go(name, name === 'slapWarn' ? { along: brain.way } : { ...more, ...(name === 'sweepWarn' && brain.puppet ? brain.spring(brain.puppet.pos[0] - brain.pos[0], brain.puppet.pos[2] - brain.pos[2], Math.hypot(brain.puppet.pos[0] - brain.pos[0], brain.puppet.pos[2] - brain.pos[2])) : {}) });
     brain.goal = name === 'walk' ? brain.s + brain.way * 80 : null; brain.slow = 1;
     for (const m of { notice: ['shock'], hit: ['shock'], fume: ['steam'], stagger: ['dizzy'], dance: ['notes'], full: ['shock'] }[name] ?? []) brain.mark(m, { shock: 0.7, steam: 1.6 }[m] ?? 60);
     this.begun = true;
