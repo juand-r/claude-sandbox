@@ -98,8 +98,9 @@ as it runs.</figcaption>
 written by the pattern: 300 characters per text, read off the gliders as they pass. A slash marks a newline.</p>
 <div class="stories" id="stories"></div>
 <p style="margin-top:22px">The network is small and of a simple kind. Each neuron is on or off, and has exactly 64
-weights, each +1 or −1. It guesses 46.5% of next characters correctly on held-out text; a standard recurrent
-network of the same size (a GRU) gets about 83%. Left to itself, it soon writes only letters and fragments of
+weights, each +1 or −1. It guesses 46.5% of next characters correctly on held-out text. A table of the most
+frequent next character after the last two characters gets 55.9%, and a standard recurrent network with 128 hidden
+units (a GRU) about 83%. Left to itself, it soon writes only letters and fragments of
 words, and then it repeats exactly, which any finite deterministic machine must do eventually. Three of the texts
 fall into the same sequence of characters, and two others into the same 34-character cycle. The pattern is faithful to the
 network; a better writer would need a better network and a bigger pattern.</p>
@@ -170,7 +171,7 @@ labelled with the value of its bit. A dot means that stage is changing.</p>
 
 <section class="band" id="checks">
 <div class="wrap">
-<h2>Checked three ways</h2>
+<h2>How it was checked</h2>
 <p>The claim is that the pattern computes the network exactly. We tested it by reading the network's state off
 the pattern at every step and comparing it with the network run on an ordinary computer.</p>
 <div class="rows">
@@ -181,8 +182,11 @@ with weights, thresholds and states unlike the trained network's.</span></div>
 <div class="row"><b class="ok">3 simulators</b><span>agree cell for cell. lifelib (HashLife) ran everything above.
 Golly ran the saved pattern files of the 64- and 128-neuron machines for a million generations, and a plain grid
 stepper we wrote ran the 8-neuron machine for 79,350 generations; both match lifelib exactly.</span></div>
-<div class="row"><b>287,551 to 288,218</b><span>live cells from generation 2 million to the end: the population
-stays flat, with no sign of debris building up.</span></div>
+<div class="row"><b class="ok">161 of 161</b><span>faults caught. We left out one glider at a time from the
+8-neuron machine, 161 times; every time, the check found a wrong frame.</span></div>
+<div class="row"><b>287,551 to 288,218</b><span>live cells, counted every two frames (60,490 generations) from
+generation 2 million to the end: the count stays flat, with no sign of debris
+building up.</span></div>
 </div>
 </div>
 </section>
