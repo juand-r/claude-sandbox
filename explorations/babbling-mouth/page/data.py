@@ -24,6 +24,7 @@ def quiz(n=150):
 def main():
     S = json.load(open(sys.argv[1])); os.makedirs(f"{HERE}/data", exist_ok=True); plans = {}
     for s in S["stages"]:
+        if "plans" not in s: continue
         pl = motor.Plans.load(s["plans"]); key = os.path.basename(os.path.dirname(s["plans"])) + "/" + os.path.basename(s["plans"])[:-5]      # always 82 rows, as the page expects
         plans[key] = {k: [[round(float(x), 4) for x in np.ravel(row)] if k != "T" else [[round(float(x), 4) for x in half] for half in row] for row in getattr(pl, k)] for k in "TWD"} | {"F": [round(float(x), 5) for x in pl.F]} | ({} if pl.C is None else {"C": {k: np.round(np.asarray(x, float), 3).tolist() for k, x in pl.C.items()}}); s["plans"] = key
     S["plans"] = plans; S["quiz"] = quiz(); S["wordsBytes"] = words(f"{HERE}/data/words.txt"); json.dump(S, open(f"{HERE}/data/voice.json", "w"), separators=(",", ":"))

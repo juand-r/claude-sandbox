@@ -60,3 +60,6 @@ function controlsFor(pl,score,level=8){ const {phones,bounds,f0}=score,F=f0.leng
 // the words as they were typed, if they can be matched one to one, else the words as they are spoken
 function wordsShown(text,words){ const t=text.trim().split(/\s+/).filter(x=>/[a-z0-9]/i.test(x)), bare=x=>x.toLowerCase().replace(/[^a-z']/g,''); if(t.length===words.length&&t.every((x,i)=>bare(x)===bare(words[i].word))) return t;
   return words.map((w,i)=>{ const first=i===0||/[.?!]/.test(words[i-1].brk||''), s=w.word==='i'||first?w.word[0].toUpperCase()+w.word.slice(1):w.word; return s+(w.brk||''); }); }
+// random babble stored 50 times a second (film/babble_scene.py) -> the same kind of object as a planned sentence, and its controls
+function babbled(q){ const K=4, n=(q.frames-1)*K, c=new Float32Array(n*NCTL); for(let f=0;f<n;f++){ const i=Math.floor(f/K), a=f/K-i; for(let k=0;k<NCTL;k++) c[f*NCTL+k]=q.controls[i*NCTL+k]*(1-a)+q.controls[(i+1)*NCTL+k]*a; }
+  const phones=[], bounds=[0]; for(const m of q.marks){ if(m.t0>bounds[bounds.length-1]+1e-6){ phones.push(0); bounds.push(m.t0); } phones.push(m.sure>.5?PID[m.phone]:0); bounds.push(m.t1); } phones.push(0); bounds.push(n/FPS); return {controls:c,plan:{phones,bounds,words:[],where:phones.map(()=>-1),f0:new Float32Array(n)}}; }

@@ -1,6 +1,11 @@
 {
  "stages": [
   {
+   "name": "Random movement",
+   "note": "What it sounded like at the start",
+   "babble": "data/babble.json"
+  },
+  {
    "name": "Lucky accidents",
    "note": "The best noises of its babbling",
    "plans": "/home/user/work/p_snap1/plans_00.json"

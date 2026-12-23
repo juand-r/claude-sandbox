@@ -19,8 +19,8 @@ const voiceOf=b=>voices[b.id]||(voices[b.id]=new Voice(module,b.anatomy));
 
 // ---------- making a sentence
 async function make(text,st=stage,b=body){
-  const me=++busy, v=voiceOf(b), plan=planSpeech(text,lex,rhythm,{pitch:b.pitch*+$('pitch').value,speed:b.speed*+$('speed').value,range:b.range||1}); if(!plan) return null;
-  const c=controlsFor(st.plans,plan,b.breath||8), F=plan.f0.length, inside=new Float32Array(F*NV), low=new Float32Array(NV); let out;
+  const me=++busy, v=voiceOf(b); let plan, c; if(st.babble){ st.data=st.data||await get(st.babble); ({plan,controls:c}=babbled(st.data)); } else { plan=planSpeech(text,lex,rhythm,{pitch:b.pitch*+$('pitch').value,speed:b.speed*+$('speed').value,range:b.range||1}); if(!plan) return null; c=controlsFor(st.plans,plan,b.breath||8); }
+  const F=plan.f0.length, inside=new Float32Array(F*NV), low=new Float32Array(NV); let out;
   const t0=performance.now(); let slice=t0;
   for(const s of v.speak(c,1,(f,p)=>{ for(let k=0;k<NV;k++){ low[k]+=.35*(p[k]-low[k]); inside[f*NV+k]=low[k]; } })){ out=s.out; if(performance.now()-slice>14){ bar(s.done); await nap(); if(me!==busy) return null; slice=performance.now(); } }
   bar(0); let top=1e-6; for(const x of out) top=Math.max(top,Math.abs(x)); const env=new Float32Array(F); for(let f=0;f<F;f++){ let s=0; for(let i=0;i<FRAME;i++) s+=out[f*FRAME+i]**2; env[f]=Math.sqrt(s/FRAME)/top; }
@@ -31,7 +31,7 @@ const hush=wav(new Float32Array(240),1); let unlocked=false, clock=null;
 async function say(text,st=stage,b=body,hidden=false){
   if(!D) return; if(!unlocked){ unlocked=true; player.src=hush; player.play().catch(()=>{ unlocked=false; }); }        // phones allow sound only from a touch: wake the player now
   if(mode==='hand') setMode('type'); if(hidden){ player.pause(); $('words').replaceChildren(); $('now').textContent=''; } $('speak').disabled=true;
-  try{ if(!lex) await ready; const t=await make(text,st,b); if(!t){ return; } take=t; t.hidden=hidden; $('words').replaceChildren(...(hidden?[]:wordsShown(text,t.plan.words)).map(w=>{ const s=document.createElement('span'); s.textContent=w+' '; return s; }));
+  try{ if(!lex) await ready; const t=await make(text,st,b); if(!t){ return; } take=t; t.hidden=hidden; $('words').replaceChildren(...(hidden||st.babble?[]:wordsShown(text,t.plan.words)).map(w=>{ const s=document.createElement('span'); s.textContent=w+' '; return s; }));
     if(t.url) URL.revokeObjectURL(t.url); t.url=wav(t.out,t.top); player.src=t.url; clock=null; await player.play(); }
   catch(e){ if(e.name!=='AbortError'){ $('words').textContent='That did not work: '+e.message; throw e; } } finally { $('speak').disabled=false; }
 }
@@ -112,7 +112,7 @@ let song=null; async function choir(){ if(!D.choir) { $('choir').closest('sectio
 
 // ---------- start
 const ready=(async()=>{
-  const v=await get('data/voice.json'); module=await wasm(); rhythm=new Rhythm(await get('data/rhythm.json')); v.stages.forEach(s=>{ s.plans=v.plans[s.plans]; }); body=v.bodies[0]; stage=v.stages[v.stages.length-1]; D=v;
+  const v=await get('data/voice.json'); module=await wasm(); rhythm=new Rhythm(await get('data/rhythm.json')); v.stages.forEach(s=>{ if(s.plans) s.plans=v.plans[s.plans]; }); body=v.bodies[0]; stage=v.stages[v.stages.length-1]; D=v;
   if(!$('line').value) $('line').value=D.sentences[0]; showBodies(); texts(); quiz(); choir(); requestAnimationFrame(tick);
   const letters=new Letters(await get('data/letters.json')); lex=new Lexicon(dictionary(await get('data/words.txt','text',n=>bar(n/D.wordsBytes))),letters); bar(0);
   document.title='The babbling mouth'; window.READY=true;
