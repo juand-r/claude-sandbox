@@ -336,6 +336,12 @@ def chapel(k):
         with k.at(*b, 0, yaw=math.degrees(math.atan2(d[1], d[0])) + 90), k.use("white"):
             buttress(k, 0.75, [(0.95, LOW), (0.95, 2.0), (0.75, 2.2), (0.75, 4.4), (0.4, 4.8), (0.4, 12.6), (0, 12.6)])
             pinnacle(k, 0.42, 3.4, 0, -0.55, 4.7, 0.45, 3); pinnacle(k, 0.42, 3.4, 0, -0.5, 8.5, 0.45, 3); pinnacle(k, 0.5, 3.8, 0, -0.2, 12.5, 0.45, 5)
+    with k.along(ring[0], ring[1]) as L:                             # side to the transept, above the roof of the low chapel
+        with k.use("white"):
+            sheet(k, shapely.box(0, 9.0, L, top))
+        parapet(k, L, top + 0.1, 1.6, 0.95, 0.18, foils=3)
+    with k.use("trim"):
+        k.flat(ring, top)
     with k.use("roof_chapel"):
         k.pyramid([(-19.8, 17.5), (-14.4, 17.5), (-14.4, 25.6), (-15.9, 27.2), (-18.4, 27.2), (-19.8, 25.5)], 5.3, 12.9, (-17.1, 23.2))
     rod(k, 2.2, -17.1, 23.2, 18.1); cross(k, 1.5, "iron", -17.1, 23.2, 20.0)
@@ -350,6 +356,7 @@ def north_side(k):
         holes += [gothic_window(k, t, 6.5, 3.0, 7.6, 3, 0.7, 0.35, 0.85), rose(k, t, 20.6, 0.8, 0.2, 0.4, [foil(t, 20.6, 0.55, 6, 6)], 12)]
         with k.use("wall"):
             pierced(k, [(0, LOW), (L, LOW), (L, 9.6), (X(2.4), 9.6), (X(2.4), 17.0), (t, 24.3), (X(11.4), 17.0), (X(11.4), 9.6), (0, 9.6)], holes)
+            sheet(k, [(X(11.4), 16.5), (X(2.4), 16.5), (X(2.4), 17.0), (t, 24.3), (X(11.4), 17.0)], 0.5, back=True)
         plinth(k, L, 0.9)
         with k.use("trim"):
             string(k, L, 9.3, 0.25, 0.35); string(k, 9.0, 16.1, 0.25, 0.3, X(11.4)); gable_coping(k, 9.0, 7.3, 17.0, 0.25, 0.28, 0.5, t, 8, 0.28)
@@ -385,7 +392,7 @@ def west_front(k):
             if top > 19.8:
                 holes.append(gothic_window(k, c + d, 18.8, 0.8, top - 18.8, 2, 0.35, 0.08))
         with k.use("wall"):
-            pierced(k, [(-0.5, LOW), (L, LOW), (L, 17.6), (c, 27.0), (-0.5, 17.6)], holes)
+            pierced(k, [(-0.5, LOW), (L, LOW), (L, 17.6), (c, 27.0), (-0.5, 17.6)], holes); sheet(k, [(-0.5, 17.0), (L, 17.0), (L, 17.6), (c, 27.0), (-0.5, 17.6)], 0.28, back=True)
         with k.use("trim"):
             string(k, L, 16.3, 0.28, 0.35); frieze(k, L, 15.3, 0.9, 0.85, 0.15); gable_coping(k, 8.85, 9.4, 17.6, 0.25, 0.35, 0.6, c, 9, 0.3); finial(k, 0.5, 1.7, c, 0, 27.7)
         n = 7 if k.lod == 0 else 3
@@ -401,7 +408,7 @@ def west_front(k):
                 for s in (-1, 1):
                     for i in range(4):
                         k.lathe([(0.09, T), (0.09, T + 3.3), (0.16, T + 3.65)], 6, s * (2.24 - 0.31 * i), 0.1 + 0.21 * i)
-            doorway(k, door, y, 0.12)
+            doorway(k, door, y, 0.05)                                 # just before the wall behind the portal
             with k.use("copper"):
                 k.face([(-w / 2 - 0.15, -0.25, h), (w / 2 + 0.15, -0.25, h), (w / 2 + 0.15, 0.95, h + 0.55), (-w / 2 - 0.15, 0.95, h + 0.55)])
             with k.use("step"):
@@ -681,6 +688,8 @@ def porch(k):
             plinth(k, L, T + 0.8)
             with k.use("trim"):
                 string(k, L, 8.25, 0.25, 0.35); parapet(k, L - 1.0, 8.5, 1.3, 1.05, 0.2, 1.0 if p[0] > 20 else 0.0, 6)
+    with k.use("trim"):
+        k.flat([(SOUTH, -21.4), (20.1, -21.4), (20.1, -14.2), (SOUTH, -14.2)], 8.5)
     a, b, m, z0, z1 = -20.9, -14.7, -17.8, 8.6, 13.2
     with k.use("roof_porch"):
         k.face([(SOUTH, m, z1), (16.2, m, z1), (19.4, b, z0), (SOUTH, b, z0)]); k.face([(SOUTH, a, z0), (19.4, a, z0), (16.2, m, z1), (SOUTH, m, z1)]); k.face([(19.4, a, z0), (19.4, b, z0), (16.2, m, z1)])
@@ -834,7 +843,9 @@ def build(k):
     lights(k)
 
 
-PADS = [([(-20, -42), (24, -42), (24, -21), (-20, -21)], T), ([(13, -20), (34, -20), (34, 34), (-22, 34), (-22, 24), (13, 24)], 0.0), ([(-27, -21), (-20.3, -21), (-20.3, 34), (-27, 34)], 0.3)]
+# The square before the west front lies at T; to the west and north the terrain is 1 to 2.5 m higher: a gentle ramp (12 %) instead of a bank, laid as nested levels, outermost first.
+RAMP = [([(-21 - d, -42 - d), (24 - d, -42 - d), (24 - d, -21), (-21 - d, -21)], T + 0.12 * d) for d in (12.0, 10.5, 9.0, 7.5, 6.0, 4.5, 3.0, 1.5)]
+PADS = [*RAMP, ([(-20, -42), (24, -42), (24, -21), (-20, -21)], T), ([(13, -20), (34, -20), (34, 34), (-22, 34), (-22, 24), (13, 24)], 0.0), ([(-27, -21), (-20.3, -21), (-20.3, 34), (-27, 34)], 0.3)]
 VIEWS = {"S01": ((50.4, 34.9, 3.9), (-0.1, 2.6, 25.7), 73), "W04": ((42.7, -88.4, 1.7), (11.3, -37.2, 24.3), 57), "S07": ((42.7, -8.5, 2.7), (3.9, 1.5, 14.7), 53),
          "E05": ((-16, 66, 6), (-4, 20, 15), 50), "AIR": ((70, -60, 62), (0, 0, 18), 45), "N": ((-60, -30, 40), (-6, 0, 14), 50)}
 

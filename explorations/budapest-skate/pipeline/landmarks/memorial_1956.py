@@ -57,8 +57,12 @@ def wall(k, side, d0, d1, mat, step, relief=0.0):
             a, b = d0 + (d1 - d0) * i / n, d0 + (d1 - d0) * (i + 1) / n; p, r = (point(b, 0), point(a, 0)) if side == 0 else (point(0, a), point(0, b))
             t = (r - p) / np.linalg.norm(r - p); inside = np.array([-t[1], t[0]]); e = -inside * (q.uniform(0, relief) if k.lod == 0 else 0); z = float(height((a + b) / 2)); g = float(min(site.ground(*p), site.ground(*r))) - 0.5
             p0, r0, p1, r1 = p + e, r + e, p + inside * BACK, r + inside * BACK
-            k.face([[*p0, g], [*r0, g], [*r0, z], [*p0, z]]); k.face([[*p0, z], [*r0, z], [*r1, z], [*p1, z]]); k.face([[*r1, g if a >= CLOSED else z - 0.9], [*p1, g if a >= CLOSED else z - 0.9], [*p1, z], [*r1, z]])
-            if k.lod == 0:
+            corner = i == 0 and d0 == 0
+            if corner:                                             # the post at the tip must not come out of the other side: a triangle
+                p1, r1 = (p + inside * 0.4 * BACK, r) if side == 0 else (p, r + inside * 0.4 * BACK)
+            k.face([[*p0, g], [*r0, g], [*r0, z], [*p0, z]]); k.face([[*v, z] for v in ((p0, r0, p1) if corner and side == 0 else (p0, r0, r1) if corner else (p0, r0, r1, p1))])
+            low = g if a >= CLOSED else z - 0.9; k.face([[*r1, low], [*p1, low], [*p1, z], [*r1, z]])
+            if k.lod == 0 and not corner:
                 k.face([[*r0, g], [*r1, g], [*r1, z], [*r0, z]]); k.face([[*p1, g], [*p0, g], [*p0, z], [*p1, z]])
 
 

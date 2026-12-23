@@ -30,19 +30,19 @@ W, A = [(-33.72, -19.86), (-33.66, 19.6)], [(33.66, -20.68), (32.88, 12.28)]
 
 
 def materials(k):
-    k.material("stone", "#b0a698", pattern="ashlar", size=(0.85, 0.40), color2="#7f766a", line=0.012, vary=0.24)
-    k.material("trim", "#cfc7b8", vary=0.14)
+    k.material("stone", "#a29684", pattern="ashlar", size=(0.85, 0.40), color2="#7f766a", line=0.012, vary=0.24)
+    k.material("trim", "#bdb3a1", vary=0.14)
     k.material("plinth", "#a39a8d", pattern="rustic", size=(1.1, 0.5), color2="#6d655a", line=0.03, vary=0.18)
-    k.material("brick", "#9a5a44", pattern="brick", size=(0.27, 0.08), color2="#b99a86", line=0.012, vary=0.26)
+    k.material("brick", "#8e5f4c", pattern="brick", size=(0.27, 0.08), color2="#b39a88", line=0.012, vary=0.26)
     k.material("band", "#c9b8a2", pattern="diamond", size=(0.62, 0.62), color2="#8f4b38", color3="#e2d8c4", line=0.06)
     k.material("dark", "#2f3a34", rough=0.4, pattern="diamond", size=(0.5, 0.3), color2="#d8d2c2", color3="#2f3a34", line=0.12)
     k.material("glass", "#20272c", rough=0.1, kind="window", pattern="panes", size=(0.4, 0.62), color2="#3a2f27", line=0.05, lit=0.35)
     k.material("blind", "#bfb8aa", vary=0.08)
     k.material("inside", "#3b352e", vary=0.1)
     k.material("door", "#4a3222", rough=0.6, pattern="planks", size=(0.18, 2.4), color2="#241810", line=0.015)
-    k.material("roof", "#673a2f", rough=0.38, pattern="tiles", size=(0.21, 0.18), color2="#4a2620", vary=0.20)
-    k.material("tile_white", "#ddd2b8", rough=0.3, vary=0.08)
-    k.material("tile_gold", "#d29a3c", rough=0.3, vary=0.08)
+    k.material("roof", "#553831", rough=0.38, pattern="tiles", size=(0.21, 0.18), color2="#3f2723", vary=0.20)
+    k.material("tile_white", "#cdc1a6", rough=0.3, vary=0.08)
+    k.material("tile_gold", "#b98b49", rough=0.3, vary=0.08)
     k.material("tin", "#77777a", rough=0.5, metal=0.4, pattern="seams", size=(0.6, 2.0), vary=0.06)
     k.material("iron", "#2c2e2f", rough=0.5, metal=0.7)
     k.material("lantern", "#fff1d0", rough=0.3, kind="light")
@@ -148,8 +148,10 @@ def store_front(k, p, q, n, top=WING, base=LOW, detail=True):
             w = (L - 0.7) / n - 0.62
             for x in xs:
                 ring = Polygon(lancet(x, 17.1, w + 0.5, w / 2 + 0.25, 0.5, 5)).difference(Polygon(lancet(x, 17.0, w, w / 2 + 0.1, 0.5, 5)))
+                with k.use("brick"):
+                    relief(k, ring, 0.12)
                 with k.use("trim"):
-                    relief(k, ring, 0.12); sheet(k, circle(x, 19.0, 0.2, 8), -0.03)
+                    sheet(k, circle(x, 19.0, 0.2, 8), -0.03)
 
 
 # ---- front ----
@@ -167,7 +169,7 @@ def corner_part(k, x0, x1, y):
         if k.lod == 2:
             return
         with k.use("brick"):
-            sheet(k, f.difference(shapely.union_all([Polygon(b) for b in blind])), 0.12)
+            sheet(k, f.difference(shapely.union_all([Polygon(b) for b in blind])), 0.12); rim(k, list(f.exterior.coords)[:-1][::1 if f.exterior.is_ccw else -1], 0, 0.12)
         with k.use("blind"):
             for b in blind:
                 sheet(k, b, 0.3)
@@ -175,7 +177,9 @@ def corner_part(k, x0, x1, y):
             for s in small:
                 sheet(k, s, 0.4)
         with k.use("trim"):
-            for b in [*blind, *small]:
+            for b in blind:
+                rim(k, b, 0.12, 0.3)
+            for b in small:
                 rim(k, b, 0.0, 0.4)
             string(k, L, 6.1, 0.2, 0.45); k.box(3.0, 0.3, 0.2, c, -0.1, 19.95, bottom=True)
         with k.use("dark"):
@@ -208,7 +212,7 @@ def gable_pavilion(k, x0, x1, y):
                         relief(k, Polygon(lancet(x, 17.3, 3.25, 2.0, 0.5, n + 2)).difference(Polygon(lancet(x, 17.2, 2.75, 1.85, 0.5, n + 2))), 0.12)
                 with k.use("glass"):
                     for t in twins:
-                        sheet(k, t, 0.62)
+                        sheet(k, t, 0.57)
             four = [Polygon(lancet(c + d, 20.35, 1.0, h, 0.5, n)) for d, h in ((-2.0, 2.5), (-0.68, 3.9), (0.68, 3.9), (2.0, 2.5))]
             for g in four:
                 cut(g, 0.5)
@@ -273,7 +277,7 @@ def main_front(k, x0, x1, n):
                 for i in range(int(L / 0.62)):                        # small arches under the eaves and below the gallery
                     x = 0.31 + i * 0.62
                     for z, h in ((19.3, 0.6), (14.75, 0.65)):
-                        k.face([(x - 0.3, -0.14, z + h), (x - 0.3, -0.14, z + 0.25), (x - 0.18, -0.14, z), (x - 0.18, -0.14, z + h)][::-1][::-1]); k.face([(x + 0.18, -0.14, z), (x + 0.3, -0.14, z + 0.25), (x + 0.3, -0.14, z + h), (x + 0.18, -0.14, z + h)])
+                        k.face([(x - 0.3, -0.14, z + h), (x - 0.3, -0.14, z + 0.25), (x - 0.18, -0.14, z), (x - 0.18, -0.14, z + h)]); k.face([(x + 0.18, -0.14, z), (x + 0.3, -0.14, z + 0.25), (x + 0.3, -0.14, z + h), (x + 0.18, -0.14, z + h)])
                         k.face([(x - 0.18, -0.14, z + h * 0.6), (x + 0.18, -0.14, z + h * 0.6), (x + 0.18, -0.14, z + h), (x - 0.18, -0.14, z + h)]); k.face([(x - 0.3, 0, z + 0.25), (x + 0.3, 0, z + 0.25), (x + 0.3, -0.14, z + 0.25), (x - 0.3, -0.14, z + 0.25)])
         arcade(k, L, xs, s)
 
@@ -321,7 +325,7 @@ def middle_gable(k, x0, x1, y):
                     relief(k, Polygon(lancet(c, 12.9, 5.0, 2.7, 0.5, 8)).difference(Polygon(lancet(c, 12.8, 4.2, 2.4, 0.5, 8))), 0.14)
             with k.use("glass"):
                 for g in win:
-                    sheet(k, g, 0.6)
+                    sheet(k, g, 0.52)
             for d in (-2.0, 0, 2.0):
                 g = lancet(c + d, 16.0, 1.45, 2.7, 0.6, 4)
                 doorway(k, g, 0, 0.5, "glass"); holes.append(Polygon(g))
@@ -386,8 +390,11 @@ def middle(k):
     tiles(k, [(a, y0, MAIN), (b, y0, MAIN), (b, yr, SIDE), (c1, ym, MID), (c0, ym, MID), (a, yr, SIDE)], high=MID)
     ridge_roll(k, (c0, ym, MID), (c1, ym, MID), 0.11, "tile_gold"); ridge_roll(k, (a, yr, SIDE), (c0, ym, MID), 0.11, "tile_gold"); ridge_roll(k, (b, yr, SIDE), (c1, ym, MID), 0.11, "tile_gold")
     yb = y_b + 2.0
+    with k.use("trim"):                                              # undersides of the eaves
+        k.flat(box(-19.2, y0, 20.2, Y + 0.05), MAIN, up=False); k.flat(box(-19.2, -8.5, 20.2, y_b), MAIN, up=False); k.flat(box(a, y_b, b, yb), MAIN, up=False)
+    with k.use("brick"):                                             # ends of the higher roof above the lower ones
+        k.face([(a, yb, MAIN), (a, y_b, MAIN), (a, yr, SIDE)]); k.face([(b, y_b, MAIN), (b, yb, MAIN), (b, yr, SIDE)])
     with k.use("roof"):
-        k.face([(b, y_b, MAIN), (a, y_b, MAIN), (a, yr, SIDE), (c0, ym, MID), (c1, ym, MID), (b, yr, SIDE)][::1]) if False else None
         k.face([(b, yb, MAIN), (c1, ym, MID), (b, yr, SIDE)]); k.face([(a, yb, MAIN), (a, yr, SIDE), (c0, ym, MID)]); k.face([(b, yb, MAIN), (a, yb, MAIN), (c0, ym, MID), (c1, ym, MID)])
     spire(k, c0, ym, MID); spire(k, c1, ym, MID)
     if k.lod < 2:                                                    # small dormers
@@ -401,11 +408,11 @@ def middle(k):
 
 def garden_block(k):
     """Block in the courtyard, joined to the middle part by a neck."""
-    plain = lambda p, q, n: facade(k, p, q, LOW, 18.4, [(z, 1.3, 2.4, "a" if z > 10 else "r", spread(math.dist(p, q), n, 0.8)) for z in (2.4, 6.9, 11.3, 15.0)] if n else [], "brick", "trim", flat=True, strings=(6.1, 18.0))
+    plain = lambda p, q, n, top=18.4: facade(k, p, q, LOW, top, [(z, 1.3, 2.4, "a" if z > 10 else "r", spread(math.dist(p, q), n, 0.8)) for z in (2.4, 6.9, 11.3, 15.0)] if n else [], "brick", "trim", flat=True, strings=(6.1, 18.0))
     ring = [(8.85, -1.31), (11.73, -1.33), (11.76, 8.4), (-9.87, 8.49), (-9.89, -0.17), (-6.26, -0.18), (-6.29, -8.36)]
     for (p, q), n in zip(zip(ring[:-1], ring[1:]), (0, 3, 7, 3, 0, 2)):
         plain(p, q, n)
-    plain((8.83, -7.84), (8.85, -1.31), 2); plain((20.11, -7.89), (8.83, -7.84), 3); plain((-6.29, -8.36), (-18.76, -8.31), 4)
+    plain((8.83, -7.84), (8.85, -1.31), 2); plain((20.11, -7.89), (8.83, -7.84), 3, MAIN); plain((-6.29, -8.36), (-18.76, -8.31), 4, MAIN)
     x0, x1, y0, y1, z = -10.3, 12.2, -8.0, 8.95, 18.4
     a, b = (1.0, y0 + 2.0, REAR), (1.0, y1 - 7.0, REAR)
     P = [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)]
@@ -442,7 +449,7 @@ def wings(k):
 def vienna_gate(k):
     """Massive arch of rough limestone over the street, two small passages for pedestrians."""
     z = -2.6
-    with k.at(45.8, -2.6, 0, yaw=3.07):
+    with k.at(45.8, -2.6, -0.4, yaw=3.07):
         w, d, h = 7.93, 2.92, 5.2                                    # half length, half depth, cornice
         a = 5.0
         n = 12 if k.lod == 0 else 6
@@ -452,7 +459,7 @@ def vienna_gate(k):
         for f in (0, 180):
             with k.at(yaw=f), k.at(0, -d):
                 m = shapely.box(-w, z - 1.6, w, 4.3).difference(shapely.union_all([arch, *side]))
-                body = shapely.box(-a - 0.15, z - 1.6, a + 0.15, h).difference(arch)
+                body = shapely.box(-a - 0.15, z - 1.6, a + 0.15, h + 0.2).difference(arch)
                 with k.use("gate"):
                     sheet(k, m.difference(shapely.box(-a - 0.15, -9, a + 0.15, 9))); slab(k, body, -0.3, 0.05)
                 if k.lod == 0:
@@ -509,4 +516,4 @@ if __name__ == "__main__":
         preview(build, sys.argv[2], [VIEWS[v] for v in sys.argv[3:] or VIEWS], (480, 400))
     else:
         light_weight()
-        export("national_archives", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["w25540067", "w306002212"], info={"name": "National Archives of Hungary and Vienna Gate", "local": "Magyar Országos Levéltár, Bécsi kapu", "year": 1923, "by": "Samu Pecz"})
+        export("national_archives", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["w25540067", "w306002212"], pads=[([(38.3, -7.5), (53.2, -7.5), (53.2, 2.5), (38.3, 2.5)], -3.0)], info={"name": "National Archives of Hungary and Vienna Gate", "local": "Magyar Országos Levéltár, Bécsi kapu", "year": 1923, "by": "Samu Pecz"})

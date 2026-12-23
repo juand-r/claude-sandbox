@@ -10,7 +10,8 @@ surfaces of its walls and roof.
 The fields are described in `docs/CONTRACT.md`. This page says where the data are from, how the step works, how good the result is, and what is
 only a guess.
 
-Rebuild everything with `python pipeline/buildings.py`. `python pipeline/buildings.py from style` starts at a later step. Downloads and
+Rebuild everything with `python pipeline/buildings.py`. This also trains the height model again. The files of 23 December 2026 use a model
+trained shortly before the last corrections by hand, so a full rebuild gives slightly different heights. `python pipeline/buildings.py from style` starts at a later step. Downloads and
 the photons of the laser are kept, so a second run needs no network.
 
 ## Sources
@@ -72,21 +73,22 @@ Each step is a script `pipeline/buildings_<name>.py`.
     windows, or another open side.
 12. `roofs` makes the surfaces of the roofs. Each street or courtyard side lets the roof slope down to it. Fire walls and gable ends stay
     upright. Every spot of the roof slopes to the nearest side that it can see. Where two surfaces meet at different heights, an upright piece
-    closes the gap. So the roofs have no holes, whatever the outline.
+    closes the gap. About 3 roofs in 1,000 keep an open edge somewhere. The
+    surfaces are made in C++ (`cpp/buildings_roofs.cpp`), all roofs in about a minute and a half of computing time.
 
 Nothing is random from run to run: every lot depends only on the id of the building.
 
 ## What is measured, what is estimated
 
-Of the @@CORE@@ buildings of the core
+Of the 102,707 buildings of the core
 
-- @@TAG@@ have the height that OpenStreetMap gives,
-- @@LEVELS@@ have the storeys of OpenStreetMap, and a height that follows from them,
-- @@LASER@@ have a height measured by the laser,
-- @@MODEL@@ have an estimated height. That is @@MODELSHARE@@ of the houses, but only @@MODELAREA@@ of the built area above 200 m2 of outline: most of them are family houses,
-  garages and sheds.
+- 1,581 have the height that OpenStreetMap gives,
+- 19,911 have the storeys of OpenStreetMap, and a height that follows from them,
+- 4,277 have a height measured by the laser,
+- 76,938 have an estimated height. That is 75 % of the buildings. Two thirds of them are smaller than 200 m2: family houses, garages and sheds. Among the
+  42,648 buildings above 200 m2 the estimate stands for 52 % of the built area, storeys for 32 %, the laser for 13 %, a tagged height for 4 %.
 
-A year is known for @@YEARS@@ buildings of the core. The age of all others is an estimate. Roof shapes come from a tag for @@ROOFTAG@@ buildings.
+A year is known for 2,865 buildings of the core. The age of all others is an estimate. Roof shapes come from a tag for 10,377 buildings.
 
 ## Measured quality
 
@@ -113,7 +115,20 @@ height of the roof.
 | core, built after 2012 | 233 | +0.1 | 1.5 | 5.5 |
 | for comparison: Urban Atlas alone, core | 3,133 | +1.8 | 2.9 | 7.4 |
 
-@@NEIGHBOURS@@
+This table tests the estimate against all laser heights, also those that are not believed. The finished height contains one more step, in
+which neighbours are pulled together. It was tested the same way, with the own data of each house hidden, but only against laser heights
+that are believed:
+
+| Houses | Number | Middle difference | Half are within | Nine of ten are within |
+|---|---|---|---|---|
+| core | 3,308 | 0.0 | 1.7 | 4.8 |
+| core, above 200 m2 | 2,335 | 0.0 | 1.8 | 5.1 |
+| core, 60 to 200 m2 | 913 | 0.0 | 1.4 | 3.5 |
+| core, below 60 m2 | 60 | -1.0 | 1.7 | 4.4 |
+| ring | 3,158 | +0.1 | 1.2 | 3.0 |
+
+Next door neighbours: where OpenStreetMap knows the storeys of both tenements, their eaves differ by 2.6 m in the middle. Where both are
+estimated, they differ by 0.95 m. So the estimated streets are more even than real ones.
 
 The laser itself is not perfect. 1,528 houses were seen in more than one pass. The passes differ by 0.9 m in the middle, and by less than 3.4 m
 for nine of ten. So a part of the differences in the table is the error of the laser. Of 19,317 houses that a path of the satellite
@@ -122,7 +137,8 @@ touches, 8,605 have enough photons for a height that can be trusted. 224 of thes
 The storeys in OpenStreetMap were also compared with the laser, in 1,632 houses of the core. Half are within 2.4 m, nine of ten within 8.4 m, and there is no
 lean to one side. The large errors are houses with parts of different height, where the tag means the highest part.
 
-@@HIDDEN@@
+The storeys were hidden too. For 1,993 buildings of the core above 60 m2 the estimate has exactly the tagged number for 52 of 100, at most one storey
+off for 91, and at most two for 97. For 1,057 buildings above 200 m2 with three storeys or more it is 47, 88 and 97.
 
 ### Age and style
 
@@ -139,12 +155,26 @@ For 2,250 dated buildings of the core the year was hidden and the period estimat
 
 Dated houses are better known houses, so for the others the share may be lower.
 
-`python pipeline/buildings_places.py` compares the model with 58 streets, estates and houses that people who know Budapest agree on. The list was
-written before the result was looked at. @@PLACES@@
+`python pipeline/buildings_places.py` compares the model with 58 streets, estates and houses. The list was written from general knowledge of the
+city, not taken from the model, but not checked against a source either. At first 50 of 58 agreed. The list then led to some corrections by hand, and
+now 55 agree. So 50 is the honest measure. Still wrong are three estates (Kaszásdűlő, Vizafogó, Gyöngyösi utca), where the model has too few panel
+houses inside the circle that is tested. These circles also hold offices and other blocks of flats.
 
 ### Walls and roofs
 
-@@SURFACES@@
+`walls.pkl` has 670,163 walls. Visible area: 18.8 km2 on streets, 9.5 km2 in courtyards, 1.4 km2 of fire walls, 30.9 km2 of other open sides. 66 buildings have no
+visible wall, because others enclose them.
+
+`roofs.pkl` has 102,707 roofs with 2,069,419 triangles, 14 in the middle, 726 at most. All roofs were checked:
+
+- Every core building has a roof.
+- Every roof covers its outline within 0.5 %.
+- No ridge is more than 0.1 m below the height that the model gives.
+- Two complete runs of the builder gave the same file. After the last small change this was repeated for 685 roofs only.
+- 11 of 4,000 roofs have open edges above the eave, 7 m long in the worst case.
+- 8 of 67,566 pitched roofs fall more than 0.3 m below the eave behind a small step of the wall, none more than 0.31 m.
+- About 6 % of the pitched roofs with more than four corners have an upright face above 2 m inside the outline. Some belong there, others are left over from
+  ragged outlines.
 
 ## What is still wrong
 
@@ -152,6 +182,11 @@ written before the result was looked at. @@PLACES@@
 - Pitch, material and colour of roofs without a tag are drawn by lot. They are right on average for a style, not for the single house.
 - Blocks of flats of 1960 to 1990: whether they are built of panels (`panel`) or not (`slab60`) is certain only in the listed estates.
 - Set-back top floors, bays, dormers, chimneys and lift houses are missing, unless somebody has drawn them as parts in OpenStreetMap.
+- A few large halls and shopping centres have a laser height that is too low. The clearest case is the Arena Mall (`w25268421`) with an eave of 3.8 m. The laser
+  touched it on 510 photons, but it probably took a roof deck or a ramp for the ground. This was seen too late to repair it.
+- Some towers and halls carry the height of their highest point for the whole outline in OpenStreetMap. The Opera (46 m eave) and the Vigadó (36 m) are such blocks here.
+  The models made by hand replace them.
+- Five buildings have storeys that do not fit their height: a houseboat, a part of the Parliament, a station roof, a dome, and one more.
 - The ridges of two neighbours with the same height do not always meet, because each roof is made on its own.
 - Very ragged outlines give roofs with many small faces.
 - The kind of a wall is a rule, not a fact. A side is a street side if a street lies in front of it with no building between.
@@ -161,4 +196,126 @@ written before the result was looked at. @@PLACES@@
 
 The key in `landmark` marks the buildings of these places:
 
-@@LANDMARKS@@
+| Key | Buildings |
+|---|---|
+| academy_of_sciences | `r11772` |
+| agora_tower | `w689388449` (3 parts) |
+| allee | `r10785083` |
+| applied_arts | `w240902171` |
+| aquincum | `w253077458`, `w253046062`, `w253077462`, `w784886682`, `w253077463`, `w784886683`, `w784886681`, `w253046063` and 12 more |
+| arena_mall | `w25268421` |
+| arkad | `w76136941` (2 parts) |
+| athletics_centre | `r17534030` |
+| balna | `w1214545019` (3 parts) |
+| batthyany_market | `w50880840` |
+| bme_main | `w24727135` (7 parts) |
+| buda_castle | `r6486918` (2 parts), `w306003619`, `w592850906`, `w1385658763` (2 parts), `w486454446` |
+| carmelite_monastery | `r165909` |
+| castle_garden_bazaar | `w250256590`, `w375466379`, `w250256587`, `w375466378`, `w250256594` |
+| chain_bridge | `w197110388`, `w197110387` |
+| chairlift | `w741762142`, `w179310817` |
+| citadella | `r20421437`, `mseb9219a4-49d6-4de5-82f1-b084bf229c4f`, `w828709363`, `w345057628` (3 parts) |
+| corvin_plaza | `w83180446` |
+| corvinus | `w25043411` (3 parts) |
+| deli_station | `w706621044` |
+| dohany_synagogue | `w223530620` (3 parts), `w223530623`, `w385832061`, `w223530626`, `w223530625` |
+| duna_arena | `w503447204` |
+| duna_plaza | `w26836537` |
+| duna_tower | `w159555865` (6 parts) |
+| elisabeth_lookout | `w270298735` (4 parts) |
+| elte_btk | `w35069971` |
+| elte_law | `r15839`, `w252018246` |
+| etele_plaza | `w932642500` |
+| ethnography_museum | `r13957874` (2 parts) |
+| europe_tower | `w155440036` |
+| europeum | `w308551954` |
+| expo_hotel | `w192355320` (2 parts) |
+| faluhaz | `w40664437` |
+| finance_ministry | `r5639456` |
+| fishermans_bastion | `r17948384` |
+| gellert_bath | `w46769968` |
+| gellert_monument | `w722158598` |
+| geological_institute | `r3444325` |
+| great_market_hall | `w24323859` |
+| gresham_palace | `r11847` |
+| groupama_arena | `r3346783` |
+| gul_baba | `w37126204` |
+| house_of_music | `w759007872` |
+| house_of_terror | `r2203495` |
+| ice_rink | `w25228492` |
+| inner_city_church | `w24321885` (4 parts) |
+| island_water_tower | `w135302046` |
+| kelenfold_power_station | `w459864182`, `w459864181`, `w510463639`, `n4555913931`, `n4555913930`, `n4555913928`, `n4555913929` |
+| keleti_station | `r9906133` (12 parts) |
+| kiraly_bath | `w249666309`, `w481583656`, `r7094384`, `w481583655` |
+| klotild_palaces | `w24324019`, `r14580` |
+| kobanya_church | `w1009647917` (3 parts) |
+| kodaly_korond | `r3463897`, `r3461792`, `r2832063`, `r2834398` |
+| korszallo | `w415556517` (2 parts), `w166221494` |
+| lehel_market | `w130102072` |
+| liberty_bridge | `w197315955`, `w197315956` |
+| ludovika | `r2897635` |
+| madach_houses | `w259518694`, `w259518704`, `w259518702`, `w259518705` |
+| magdalene_tower | `w250071203` (2 parts) |
+| mammut | `w50847315`, `w156980496` |
+| matthias_church | `w37135081` (43 parts) |
+| metro4_gellert | `w114812517` |
+| military_amphitheatre | `w198706419`, `w198702416`, `w198733679`, `w198702414`, `w198702418`, `w198733680`, `w198702410`, `w198702413` and 23 more |
+| mol_campus | `w743811204` (2 parts) |
+| mom_park | `w197546072` |
+| mta_kutatohaz | `w202338331` |
+| mucsarnok | `w25216715` |
+| mupa | `w35779030` (9 parts) |
+| museum_fine_arts | `w25216718` |
+| national_archives | `w25540067`, `w306002212` |
+| national_museum | `r12963` |
+| national_theatre | `w127065014`, `w543285043` |
+| new_york_palace | `w259011268` |
+| novotel_tower | `w170168546` |
+| nyugati_station | `w24000268` (19 parts) |
+| nyugdijfolyosito | `w114465303` (2 parts) |
+| obuda_chimney | `w462163803` (4 parts) |
+| obuda_gasworks | `w253040247`, `w253040244`, `w253040245`, `w253040248` |
+| opera | `w24000390` |
+| palace_of_justice | `r11766` |
+| papp_laszlo_arena | `w25266203` |
+| parisi_udvar | `w24324025` |
+| parliament | `r3199085` (143 parts) |
+| police_headquarters | `r9421714` |
+| postal_savings_bank | `r11846` |
+| promenade_hotels | `w24050409`, `w191243451` (11 parts) |
+| puskas_arena | `r8766354`, `r10981440` |
+| rakoczi_bridge | `w911018467`, `w911018466`, `w911018465`, `w911018468`, `w911018469` |
+| riding_hall | `w753428261`, `w753428262` |
+| rudas_bath | `w345055301`, `w345055302`, `w345055304`, `w345055305`, `w345055308`, `r9096453`, `w345055303`, `w345055306` and 1 more |
+| sandor_palace | `r165910` |
+| savoya_park | `w102022716` |
+| schonherz | `w776062316` (15 parts) |
+| siklo_tunnel | `w293068538`, `w33300733`, `w347623537` |
+| sote_tower | `w681986337` (4 parts) |
+| st_anne_church | `w243689215` |
+| st_elizabeth_church | `w25277227` |
+| st_stephens_basilica | `w313947864` (19 parts) |
+| sugar | `w69307107` |
+| svabhegy_water_tower | `w317775604` |
+| szabadsag_ter | `r11832`, `r11844` |
+| szava_utca_tower | `w188139144` (3 parts) |
+| szechenyi_bath | `r19023` |
+| szell_kalman_ter | `w487173839` (2 parts), `w532777789`, `w595413637`, `w595413639`, `w595413636`, `w532777790`, `w595413638` |
+| szent_imre_church | `w53040448` (10 parts) |
+| szent_istvan_park | `r1974696` |
+| szilagyi_church | `w249932064` |
+| tatai_water_tower | `w123837132` |
+| tuskecsarnok | `w42816882`, `w268559472` (3 parts) |
+| tv_tower | `w135931007` |
+| uvaterv | `w183435085` |
+| vajdahunyad | `r18446911`, `w1344462345`, `w496365726`, `w1344462344`, `w131749460`, `r19016`, `w25221552`, `w1070741272` and 4 more |
+| varosmajor_church | `w250716920`, `w250716921`, `w375364524`, `w471044188`, `w464999554`, `w730313069`, `w692356205` |
+| vigado | `w24038230` |
+| vigszinhaz | `w24054231` |
+| westend | `w24000485` |
+| zeneakademia | `r156392` |
+| zoo | `w419586780`, `w25225151`, `w25225154`, `r6221648` |
+
+These places have no building of their own in OpenStreetMap, so the key is not in the file: national_unity_memorial, budapest_eye, liberty_statue, bem_statue,
+heroes_square, memorial_1956, and the bridges elisabeth, margaret, petofi, southern_railway, arpad, k and northern_railway.

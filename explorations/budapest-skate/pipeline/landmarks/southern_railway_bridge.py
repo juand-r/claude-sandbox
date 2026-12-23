@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, calm, coarse_light, WATER, Road, bar, bars, battered, crossbeams, drape, land, nose, scaled, strips, veil, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, calm, coarse_light, WATER, Road, bar, bars, battered, crossbeams, drape, fan, nose, scaled, strips, under_ways, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 2046.17, -3263.12, 182.1
 site = Site(E, N, FRONT)
@@ -33,10 +33,14 @@ ZB, ZT = UNDER + 0.55, UNDER + HEIGHT - 0.35                       # axes of the
 
 def road_line():
     x = np.linspace(-END, END, 21)
-    return Road([(q, ALT) for q in x] + land(site, -END, ALT, -1, slope=0.02, step=8.0, far=200) + land(site, END, ALT, 1, slope=0.02, step=8.0, far=200))
+    return Road([(q, ALT) for q in x] + [(-END - 5, ALT), (END + 5, ALT)])
 
 
+CITY = (-END - 0.5, END + 0.5)
 road = road_line()
+GAPS = under_ways(site)
+# The tracks run on along banks of 3 percent: the terrain lies 2.3 m lower in Buda and 0.7 m higher in Pest.
+PADS = [p for x, s in zip(CITY, (-1, 1)) for p in fan(site, [(x, -14.0), (x, 13.6)], ALT, s, slope=0.03, reach=90.0, keep=shapely.box(-400, -16, 400, 16))]
 
 
 def materials(k):
@@ -124,7 +128,7 @@ def build(k):
                         k.box(3.0, 1.0, 0.7, 0, y + 0.2, UNDER - 0.7)
     laid = strips(site, 330)
     for side in (-1, 1):
-        far = float(road.x[-1] if side > 0 else road.x[0])
+        far = CITY[side > 0]
         a = side * END
         body = shapely.geometry.polygon.orient(shapely.box(min(a, far), -13.0, max(a, far), 12.6))
         c = np.asarray(body.exterior.coords)
@@ -132,7 +136,7 @@ def build(k):
             m = max(1, round(math.dist(p, q) / 9))
             path = [tuple(p + (q - p) * u) for u in np.linspace(0, 1, m + 1)]
             with k.use("stone"):
-                wall_to_ground(k, path, road.z(np.array([v[0] for v in path])) - 0.03, site)
+                wall_to_ground(k, path, road.z(np.array([v[0] for v in path])) - 0.03, site, gaps=GAPS)
         if k.lod < 2:
             with k.use("concrete"):
                 drape(k, body.difference(laid), road, -0.03)
@@ -143,5 +147,5 @@ def build(k):
 
 if __name__ == "__main__":
     coarse_light(8.0, 26.0)
-    export("southern_railway_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=[[(float(x), y, float(a)) for x, a in zip(road.x, road.alt)] for y in (-8.4, -0.4, 8.0)],
+    export("southern_railway_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=[[(float(x), y, float(a)) for x, a in zip(road.x, road.alt)] for y in (-8.4, -0.4, 8.0)], pads=PADS,
            info={"name": "Southern Railway Bridge", "local": "Összekötő vasúti híd", "year": 2022})

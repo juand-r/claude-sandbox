@@ -88,17 +88,19 @@ def slab(k, poly, y0, y1):
         p = shapely.geometry.polygon.orient(p)
         sheet(k, p, y0); sheet(k, p, y1, back=True)
         rim(k, list(p.exterior.coords)[:-1], y0, y1, outward=True)
-        for ring in p.interiors:
-            rim(k, list(ring.coords)[:-1][::-1], y0, y1)
+        for ring in p.interiors:                                    # nobody bumps into the edge of a small hole
+            with k.nocollide() if Polygon(ring).area < 1.0 else contextlib.nullcontext():
+                rim(k, list(ring.coords)[:-1][::-1], y0, y1)
 
 
 def relief(k, poly, d):
     """Flat ornament on the wall y = 0 that stands out by d: like slab, but without the hidden back."""
-    for p in _parts(poly if isinstance(poly, shapely.Geometry) else Polygon(poly).buffer(0)):
-        p = shapely.geometry.polygon.orient(p)
-        sheet(k, p, -d); rim(k, list(p.exterior.coords)[:-1], -d, 0, outward=True)
-        for ring in p.interiors:
-            rim(k, list(ring.coords)[:-1][::-1], -d, 0)
+    with k.nocollide():
+        for p in _parts(poly if isinstance(poly, shapely.Geometry) else Polygon(poly).buffer(0)):
+            p = shapely.geometry.polygon.orient(p)
+            sheet(k, p, -d); rim(k, list(p.exterior.coords)[:-1], -d, 0, outward=True)
+            for ring in p.interiors:
+                rim(k, list(ring.coords)[:-1][::-1], -d, 0)
 
 
 def sloped(k, pts, t=0.08):
@@ -171,7 +173,7 @@ def gothic_window(k, x, z, w, h, lights=2, depth=0.55, inset=0.28, sharp=1.0, tr
                 (a0, b0), (a1, b1) = band[i], band[i + 1]
                 if min(a0[1], a1[1]) < z + h * 0.45:
                     continue
-                k.face([(a0[0], -0.10, a0[1]), (b0[0], -0.10, b0[1]), (b1[0], -0.10, b1[1]), (a1[0], -0.10, a1[1])])
+                k.face([(a0[0], 0, a0[1]), (b0[0], -0.10, b0[1]), (b1[0], -0.10, b1[1]), (a1[0], 0, a1[1])])
                 k.face([(b0[0], -0.10, b0[1]), (b0[0], 0, b0[1]), (b1[0], 0, b1[1]), (b1[0], -0.10, b1[1])])
     return outer
 

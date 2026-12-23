@@ -274,6 +274,7 @@ def door(k, w, h, sill=0.05, depth=0.15, posts=((0, 0.12),), transom=0.78, frame
 # ---- parts of a balcony ----
 # edge of a slab: (distance from its outline, height as a share of its thickness)
 EDGE = {"stone": {0: [(-0.09, -1), (-0.085, -0.72), (-0.02, -0.55), (0, -0.5), (0, -0.1), (-0.015, 0)], 1: [(-0.08, -1), (0, -0.5), (0, 0)]}, "plain": {0: [(0, -1), (0, 0)], 1: [(0, -1), (0, 0)]}}
+EDGE["round"] = {0: EDGE["stone"][0], 1: [(-0.06, -1), (0, 0)]}     # around curves there are triangles for one strip only at level 1
 
 
 def slab(k, path, t, edge="stone", coffer=0.0):
@@ -304,8 +305,13 @@ S_CURVE = [(0.10, 0.0), (0.135, 0.05), (0.13, 0.14), (0.09, 0.23), (0.11, 0.34),
 def bracket(k, x, w, h, out, foot, top, small=False, eye=True):
     """S-shaped bracket under a slab whose underside is at z = top; w wide, h high, `out` deep at the top and `foot` at the wall.  eye: a boss in the scroll; without it, and with `small`, fewer triangles."""
     if k.level == 1:
-        a, b, z0 = x - w / 2, x + w / 2, top - h                    # a wedge
-        k.face([[a, 0, z0], [b, 0, z0], [b, -out, top], [a, -out, top]]); k.face([[a, 0, z0], [a, -out, top], [a, 0, top]]); k.face([[b, 0, z0], [b, 0, top], [b, -out, top]])
+        # hollow like the S of level 0, or it would look twice as heavy when the levels change; small: a plain wedge
+        q = [(0, -h), (out, 0)] if small else [(0, -h), (0.21 * out, -0.62 * h), (0.97 * out, -0.28 * h), (0.97 * out, 0)]
+        for (y0, z0), (y1, z1) in zip(q[:-1], q[1:]):
+            k.face([[x - w / 2, -y0, top + z0], [x + w / 2, -y0, top + z0], [x + w / 2, -y1, top + z1], [x - w / 2, -y1, top + z1]])
+        for s in (-1, 1):
+            v, f = K._earcut(shapely.Polygon([(y, top + z) for y, z in [*q, (0, 0)]]))
+            k.mesh(np.column_stack([np.full(len(v), x + s * w / 2), -v[:, 0], v[:, 1]]), f if s < 0 else f[:, ::-1])
         return
     grow = foot / out / 0.13                                       # the foot of the curve is drawn for a foot of 0.13 of the reach
     q = [((o * (grow if u < 0.3 else 1)) * out, top - h + u * h) for o, u in S_CURVE]
@@ -460,7 +466,7 @@ def balusters(k, path, z0, z1, pitch, d, post):
         front = abs(a[1] - b[1]) < 1e-6
         with k.along(a, b) as L:
             s0, s1 = post / 2 if front or a[1] < 0 else 0, L - (post / 2 if front or b[1] < 0 else 0)
-            n = max(1, round((s1 - s0) / pitch / (1 if front else 1.15) / (1.2 if k.level == 1 else 1)))
+            n = 2 if k.level == 1 and not front else round((s1 - s0) / pitch / (1 if front else 1.15) / (1.12 if k.level == 1 else 1))     # level 1 has triangles for 10 and 2
             for i in range(n):
                 x = s0 + (s1 - s0) * (i + 0.5) / n
                 if k.level == 1:
@@ -486,13 +492,15 @@ def _(k):
             k.box(1.5, 0.04, 0.3, 0, -0.02, 3.1)
             ledge(k, 2.1, 0.28, 0.24, 3.45, HOOD[k.level])
         for x in (-0.95, 0.95):
-            bracket(k, x, 0.26, 0.45, 0.75, 0.12, -0.17, eye=k.level == "relief")
+            bracket(k, x, 0.26, 0.45, 0.75, 0.12, -0.17, small=k.level == 1, eye=k.level == "relief")
         slab(k, around(2.7, 0.95), 0.17, coffer=0.16)
         balusters(k, line, 0.08, 0.80, 0.19, 0.13, 0.24)
         if k.level == 1:
-            moulded(k, [(-half, 0.80), (half, 0.80), (half, 0.94)], line)
-            for x, s in ((-1.18, -1), (1.18, 1)):                  # front and outer side of the corner posts
-                k.face([[x - 0.12, -0.92, 0], [x + 0.12, -0.92, 0], [x + 0.12, -0.92, 0.8], [x - 0.12, -0.92, 0.8]]); k.face([[x + s * 0.12, -0.92, 0], [x + s * 0.12, -0.68, 0], [x + s * 0.12, -0.68, 0.8], [x + s * 0.12, -0.92, 0.8]][::s])
+            moulded(k, [(half, 0.80), (half, 0.94)], line)
+            k.face([[-1.2, -0.69, 0.80], [1.2, -0.69, 0.80], [1.2, -0.91, 0.80], [-1.2, -0.91, 0.80]])           # underside of the rail in front
+            for x in (-1.18, 1.18):                                # front and both sides of the corner posts: one looks through between the balusters
+                a, b = x - 0.12, x + 0.12
+                k.face([[a, -0.92, 0], [b, -0.92, 0], [b, -0.92, 0.8], [a, -0.92, 0.8]]); k.face([[b, -0.92, 0], [b, -0.68, 0], [b, -0.68, 0.8], [b, -0.92, 0.8]]); k.face([[a, -0.68, 0], [a, -0.92, 0], [a, -0.92, 0.8], [a, -0.68, 0.8]])
         else:
             for x in (-1.18, 1.18):
                 k.box(0.24, 0.24, 0.80, x, -0.80, 0, top=False)
@@ -510,28 +518,29 @@ def _(k):
     with k.use("trim"):
         for x in (-1.0, 1.0):
             bracket(k, x, 0.28, 0.46, 0.78, 0.16, -0.16)
-        slab(k, rounded(3.0, 1.0, 0.45, 2 if k.level == 1 else 4), 0.16)
+        slab(k, rounded(3.0, 1.0, 0.45, 2 if k.level == 1 else 4), 0.16, "round")
     rail(k, rounded(2.62, 0.82, 0.36, 1 if k.level == 1 else 4), 0.98, "whiplash", side="bars", belly=0.17, post=False)
-
-
-def shell(k, path, z0, z1, t):
-    """Solid parapet of thickness t, one body with the slab under it."""
-    moulded(k, [(0, z0), (0, z1), (-t, z1), (-t, 0)], path)
-    k.flat(shapely.Polygon(path), z0, up=False); k.flat(shapely.Polygon(path), 0)
 
 
 @module("bal_concrete", cell=(3.4, 3.45), role="balcony", special="iron", tags=("modern30", "socreal", "slab60", "villa", "balcony"))
 def _(k):
+    """The parapet stands on small blocks: the dark slit above the slab, through which the water runs off, is what one sees of these balconies from below (Attila ut 69, Belgrad rakpart 2)."""
     k.min = 0.0
+    slit, high, thick = 0.07, 0.86, 0.10
     door(k, 1.7, 2.45, depth=0.17, posts=((-0.283, 0.12), (0.283, 0.12)), transom=0, panel=0.5)
     path = rounded(3.05, 1.05, 0.35, 2 if k.level == 1 else 5)
     with k.use("wall"):
-        shell(k, path, -0.16, 0.86, 0.10)
-    if k.level != 1:
-        with k.use("iron"):
-            moulded(k, [(-0.022, 0.955), (0.022, 0.955), (0.022, 1.0), (-0.022, 1.0), (-0.022, 0.955)], grown(path, -0.05))
+        slab(k, path, 0.16, "plain")
+        front = grown(path, -0.025)
+        moulded(k, [(0, slit), (0, high), (-thick, high), (-thick, slit)] + [(0, slit)] * (k.level != 1), front)
+        if k.level != 1:
+            for x in (-1.1, -0.37, 0.37, 1.1):
+                k.box(0.14, thick, slit, x, -1.025 + thick / 2, 0, top=False)
+    with k.use("iron"):                                            # tube on top; at level 1 only the side of the street
+        moulded(k, [(0.022, 0.955), (0.022, 1.0)] if k.level == 1 else [(-0.022, 0.955), (0.022, 0.955), (0.022, 1.0), (-0.022, 1.0), (-0.022, 0.955)], grown(path, -0.05))
+        if k.level != 1:
             for x in (-1.0, 0, 1.0):
-                k.box(0.025, 0.025, 0.10, x, -1.0, 0.86)
+                k.box(0.025, 0.025, 0.10, x, -1.0, high)
 
 
 SHEET = 0.004                                                      # thickness; the two sides must not lie in the same plane
@@ -560,12 +569,17 @@ def _(k):
         else:
             for a, b in zip(path[:-1], path[1:]):
                 corrugated(k, a, b, 0.10, 0.93)
-    if k.level != 1:                                               # steel frame that holds the sheets
-        with k.use("iron"):
+    posts = (-1.46, -0.487, 0.487, 1.46)
+    with k.use("iron"):                                            # steel frame that holds the sheets
+        if k.level == 1:
+            moulded(k, [(0.025, 0.96), (0.025, 1.03)], path)
+            for x in posts:
+                k.face([[x - 0.0175, -1.08, 0], [x + 0.0175, -1.08, 0], [x + 0.0175, -1.08, 0.98], [x - 0.0175, -1.08, 0.98]])
+        else:
             moulded(k, [(-0.025, 0.98), (0.025, 0.98), (0.025, 1.03), (-0.025, 1.03), (-0.025, 0.98)], path)
             for z in (0.08, 0.92):
                 moulded(k, [(0.012, z), (0.012, z + 0.03), (-0.045, z + 0.03)], path)
-            for x in (-1.46, -0.487, 0.487, 1.46):
+            for x in posts:
                 k.box(0.035, 0.035, 0.98, x, -1.06, 0, top=False)
 
 

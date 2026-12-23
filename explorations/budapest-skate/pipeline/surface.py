@@ -6,6 +6,7 @@ import numpy as np
 import shapely
 
 import decks
+import kerbs
 import packlib as P
 from pack_ground import load_part
 
@@ -31,7 +32,7 @@ class Surface:
                 poly += items
                 lift += [x[1] for x in part[b][c]]
                 cls += [c] * len(items)
-        self.part, self.lift, self.cls, self.tree = part, np.array(lift, float), np.array(cls, object), shapely.STRtree(poly)
+        self.part, self.lift, self.cls, self.tree, self.kerbs = part, np.array(lift, float), np.array(cls, object), shapely.STRtree(poly), kerbs.Kerbs(part)
 
     def ground(self, e, n):
         """-> number of the ground polygon under each point, -1 where there is none (inside houses)"""
@@ -43,7 +44,8 @@ class Surface:
     def height(self, e, n):
         """Altitude on the ground, with the lift of pavements."""
         k = self.ground(e, n)
-        return self.terrain.height(e, n) + np.where(k >= 0, self.lift[k] if len(self.lift) else 0, 0.12)
+        up = np.where(k >= 0, self.lift[k] if len(self.lift) else 0, 0.12)
+        return self.terrain.height(e, n) + up - np.where(np.abs(up - kerbs.PAVEMENT) < 0.001, self.kerbs.drop(np.asarray(e, float), np.asarray(n, float)), 0)
 
     def on_deck(self, e, n, above=0.12):
         """Altitude on the highest bridge at each point (footway); NaN where there is none within 1.5 m."""

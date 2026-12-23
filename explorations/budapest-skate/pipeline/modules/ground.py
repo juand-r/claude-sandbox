@@ -390,9 +390,13 @@ def intercom(k, x, y=0.0, sides="lrt"):
                     block(k, x - 0.06 + 0.065 * i, x - 0.005 + 0.065 * i, 1.42 + 0.042 * j, 1.45 + 0.042 * j, y - 0.038, y - 0.03)
 
 
+UNDER = 0.03                                                       # so far a floor goes on under a leaf, which stands 2 cm behind its frame: no light below the door
+
+
 def threshold(k, x0, x1, y1, h=0.06, out=0.03):
+    """Low stone step in an opening, from `out` before the wall to the plane y1 of the door frame."""
     with k.use("stone"):
-        block(k, x0, x1, 0, h, -out, y1, sides="t")
+        block(k, x0, x1, 0, h, -out, y1 + UNDER, sides="t")
 
 
 def board(k, name, x0, x1, z0, z1, edge="iron", sides="lrtb", lip=0.012):
@@ -761,6 +765,8 @@ def _(k):
             side_shape(k, x, 0.07, [(0, 2.28), (0.05, 2.28), (0.1, 2.5), (0.28, 2.67), (0.6, 2.7), (0.6, 2.752), (0, 2.752)])
     with k.use("trim"):
         moulding(k, g.line, [(0, 0), (0, 0.04), (0.12, 0.04), (0.12, 0)])
+    with k.use("stone"):
+        block(k, -0.65, 0.65, 0.15, 0.17, 0.0, depth + UNDER, sides="t")
     split = -0.65 + 1.3 * 0.7
     frames(k, g.poly, [(-0.57, split - 0.04, zt + 0.04, 2.52), (split + 0.04, 0.57, zt + 0.04, 2.52), (split + 0.04, 0.57, 0.55, zt - 0.04)], depth, "wood", door=(-0.57, split - 0.04, 0.15, zt - 0.04))
     leaf(k, -0.57, split - 0.04, 0.15, zt - 0.04, depth + 0.02, [(-0.46, split - 0.15, 0.32, 0.92, "raised"), (-0.46, split - 0.15, 1.08, 1.45, "raised"), (-0.46, split - 0.15, 1.58, 2.06, "glass")])
@@ -786,6 +792,7 @@ def _(k):
     xs, m = [-1.8, -0.95, 0.0, 0.95, 1.8], 0.03
     e = lambda i: 0.05 if i in (0, 4) else m
     panes = [(xs[i] + e(i), xs[i + 1] - e(i + 1), zt + 0.05, 2.95) for i in range(4)] + [(xs[i] + e(i), xs[i + 1] - e(i + 1), 0.1, zt - 0.05) for i in (0, 3)]
+    threshold(k, -1.8, 1.8, depth, 0.02, 0.0)
     frames(k, g.poly, panes, depth, door=(-0.95 + m, 0.95 - m, 0.0, zt - 0.05))
     with k.use("frame"):                                           # caps on posts and cross bar
         for x in (-0.95, 0.95):
@@ -802,11 +809,10 @@ def _(k):
 # ==== shops ====
 def shop_door(k, x0, x1, z0, z1, y, back, mat, kick=0.3, slant=0.12):
     """Entrance of a shop, its leaf `back` metres behind the plane y of the window.  On the right is the wall, on the left the glazed end of the window, which leans to the
-    door by `slant` metres.  z0: height of the floor (a low step), z1: ceiling of the recess, kick: height of the base of the window."""
+    door by `slant` metres.  z0: height of the floor (the threshold before it is separate), z1: ceiling of the recess, kick: height of the base of the window."""
     c, yb = x0 + slant, y + back
     with k.use("stone"):
-        block(k, x0, x1, 0, z0, 0.0, y, sides="t")
-        k.face([[x0, y, z0], [x1, y, z0], [x1, yb, z0], [c, yb, z0]])
+        k.face([[x0, y, z0], [x1, y, z0], [x1, yb + UNDER, z0], [c, yb + UNDER, z0]])
     with k.use(mat):
         k.face([[c, yb, z1], [x1, yb, z1], [x1, y, z1], [x0, y, z1]])                                                       # ceiling
     with k.use("wall"):
@@ -854,6 +860,7 @@ def _(k):
     with k.use(mat):
         block(k, -1.02, split, kick - 0.02, kick + 0.03, depth - 0.05, depth, sides="tb")
         front(k, shapely.box(split, 2.42, 1.025, 2.7), depth)
+    threshold(k, -1.025, 1.025, depth, 0.02, 0.0)
     shop_door(k, split, 1.025, 0.02, 2.42, depth, 0.6, mat, kick)
 
 
@@ -885,6 +892,7 @@ def _(k):
             vent(k, x, 0.18, 0.36, 0.12, depth - 0.03)
     frames(k, shapely.box(-1.1, kick, split, 3.02), [(-1.03, split - 0.07, kick + 0.07, zt - 0.05), (-1.03, split - 0.07, zt + 0.05, 2.95)], depth, mat)
     frames(k, shapely.box(split, zt - 0.05, 1.1, 3.02), [(split + 0.04, 1.03, zt + 0.05, 2.95)], depth, mat)
+    threshold(k, -1.1, 1.1, depth, 0.02, 0.0)
     shop_door(k, split, 1.1, 0.02, zt - 0.05, depth, 0.65, mat, kick)
 
 
@@ -915,7 +923,7 @@ def _(k):
         return
     with k.use("wood"):
         front(k, clad, -0.12)
-        rim(k, g.poly.buffer(0.01, join_style="mitre").difference(g.poly), -0.12, 0, outside=False)
+        jambs(k, -0.95, 0.95, 0, 2.7, -0.12, 0)
         block(k, -1.35, 1.35, 0, 3.6, -0.12, sides="lrt", face=False)
         for s in k.mirrored("x"):
             pilaster(k, 1.18, 0.26, 2.85, 0.17, 0.18, 0.45, "wood")
@@ -929,6 +937,7 @@ def _(k):
     frames(k, shapely.box(split, zt - 0.05, 0.95, 2.7), [(split + 0.04, 0.88, zt + 0.05, 2.63)], depth, mat)
     with k.use(mat):
         block(k, -0.95, split, kick - 0.02, kick + 0.035, depth - 0.06, depth, sides="tb")
+    threshold(k, -0.95, 0.95, depth, 0.02, 0.12)                    # from the front of the cladding
     shop_door(k, split, 0.95, 0.02, zt - 0.05, depth, 0.6, mat, kick)
 
 
@@ -948,6 +957,7 @@ def _(k):
         block(k, -1.45, split, kick - 0.01, kick + 0.025, -0.05, depth, sides="tbr")
         block(k, split - 0.035, split + 0.02, kick, 3.17, depth - 0.03, depth, sides="lr")
     frames(k, shapely.box(split, zt - 0.05, 1.45, 3.2), [(split + 0.03, 1.39, zt + 0.05, 3.14)], depth, mat)
+    threshold(k, split, 1.45, depth, 0.02, 0.0)
     shop_door(k, split, 1.45, 0.02, zt - 0.05, depth, 0.75, mat, kick)
 
 

@@ -127,7 +127,7 @@ def tower(k):
                 with k.use("trimdark"):
                     k.sweep([(0, 0), (0.12, 0.05), (0.14, 0.3), (0.5, 0.38), (0.55, 0.85), (0, 0.95)], [(-b, 0), (b, 0)], z=56.0)
                     with k.at(y=-0.4):
-                        p6.small_gable(k, 5.6, 1.2, 1.0, 56.1, 0.42)
+                        p6.small_gable(k, 5.6, 1.2, 1.0, 56.1, 0.42, back=True)
             with k.use("terracotta"):
                 p6.rail(k, [(-1.35, -0.7), (1.35, -0.7)], 1.3, 47.8, step=0.38, posts=False)
             with k.use("trim"):
@@ -144,7 +144,7 @@ def tower(k):
     with k.use("trimdark"):
         p6.big_cornice(k, sq, 45.7, 1.3, 1.05, 1.3, closed=True, w=0.36)
         k.flat(shapely.box(-a - 1, -a - 1, a + 1, a + 1), 47.0)
-        k.flat(shapely.box(-b, -b, b, b).buffer(0.4, join_style="mitre"), 57.0)
+        k.prism(shapely.box(-b, -b, b, b).buffer(0.4, join_style="mitre"), 56.8, 57.0); k.flat(shapely.box(-b, -b, b, b).buffer(0.4, join_style="mitre"), 56.8, up=False)
         k.flat(shapely.box(-b, -b, b, b), 49.0); k.flat(shapely.box(-b, -b, b, b), 55.9, up=False)
         k.flat(shapely.box(-5.5, -5.5, 5.5, 5.5), z0 + 0.02)
     with k.use("trim"):                                            # drum with round windows
@@ -169,11 +169,11 @@ def tower(k):
                     with k.use("clock"):
                         k.box(0.42, 0.1, 0.45, 0, -0.3, 0.2)
     with k.use("darkmetal"):
-        k.lathe([(1.45, 67.4), (1.35, 67.9), (1.2, 68.0)], 16)
+        k.lathe([(1.45, 67.4), (1.35, 67.9), (1.2, 68.0), (0, 68.0)], 16)
         for q in k.ring(8, 1.02, 22.5):
             k.box(0.24, 0.24, 2.6, 0, 0, 68.0, top=False)
         k.lathe([(0.55, 68.0), (0.55, 70.6)], 6)
-        k.lathe([(1.0, 70.3), (1.2, 70.55), (1.2, 71.0), (1.5, 71.1), (1.52, 71.4), (1.15, 71.6), (1.0, 72.2), (0.62, 72.9), (0.34, 73.3), (0.3, 73.8), (0.22, 74.0)], 16, crease=50)
+        k.lathe([(0, 70.3), (1.0, 70.3), (1.2, 70.55), (1.2, 71.0), (1.5, 71.1), (1.52, 71.4), (1.15, 71.6), (1.0, 72.2), (0.62, 72.9), (0.34, 73.3), (0.3, 73.8), (0.22, 74.0)], 16, crease=50)
     cross(k, 73.9, 77.8, 0.42)
 
 
@@ -291,11 +291,11 @@ def dome(k):
                 for s in (-1, 1):
                     p6.bracket(k, 0.3, 0.75, 1.0, s * 1.0, 58.2)
                 with k.at(0, 0.6, 0):
-                    p6.small_gable(k, 3.3, 0.85, 1.7, 59.2, 0.24, "trimdark")
+                    p6.small_gable(k, 3.3, 0.85, 1.7, 59.2, 0.24, "trimdark", back=True)
     with k.use("trimdark"):
         k.lathe([(r, 58.5), (r + 0.2, 58.6), (r + 0.25, 58.85), (r + 0.75, 58.95), (r + 0.8, 59.15)], 40)
     with k.use("copper"):
-        k.lathe([(r + 0.95, 59.1), (r + 0.95, 59.3), (r + 0.45, 59.7), (r + 0.1, 60.3)], 40, crease=60)
+        k.lathe([(r + 0.6, 59.1), (r + 0.95, 59.1), (r + 0.95, 59.3), (r + 0.45, 59.7), (r + 0.1, 60.3)], 40, crease=60)
     with k.use("rib"):
         k.lathe([(r + 0.12, 60.25), (r + 0.2, 60.45), (r + 0.1, 60.65), (11.45, 60.7)], 40, crease=60)
     with k.use("copper"):
@@ -354,7 +354,7 @@ def dome(k):
         with k.use("gold"):
             for q in k.ring(8, 2.66, 0):
                 k.box(1.1, 0.08, 0.35, 0, 0, 83.7)
-        k.lathe([(2.7, 84.2), (2.95, 84.3), (2.95, 84.75), (3.35, 84.95), (3.4, 85.3), (3.0, 85.45), (2.6, 85.6)], 8, a0=22.5, a1=382.5, crease=20)
+        k.lathe([(0, 84.2), (2.7, 84.2), (2.95, 84.3), (2.95, 84.75), (3.35, 84.95), (3.4, 85.3), (3.0, 85.45), (2.6, 85.6)], 8, a0=22.5, a1=382.5, crease=20)
         for q in k.ring(8, 2.95, 22.5):
             k.lathe([(0.16, 85.4), (0.07, 85.7), (0.17, 86.4), (0.07, 86.9), (0.13, 87.2), (0, 87.5)], 6, crease=60)
             with k.use("gold"):
@@ -481,7 +481,7 @@ def right_half(k):
                 k.lathe([(0.3, 0), (0.3, 1.2), (0.5, 1.35), (0.55, 1.6), (0.5, 2.1), (0.2, 2.5), (0.0, 3.4)], 7, crease=50)
     with k.use("roof"):
         k.face([(24.1, -31.67, 18.9), (24.1, -27.82, 18.9), (14.3, -27.82, 22.0), (14.3, -31.67, 22.0)]); k.face([(27.0, -27.82, 18.9), (27.0, -18.61, 18.9), (14.3, -18.61, 22.0), (14.3, -27.82, 22.0)])
-        k.face([(26.9, 9.33, 18.9), (26.9, 17.76, 18.9), (14.3, 17.76, 22.0), (14.3, 9.33, 22.0)])
+        k.face([(26.9, 9.33, 18.9), (26.9, 17.76, 18.9), (14.3, 17.76, 22.0), (14.3, 9.33, 22.0)]); k.face([(26.9, 17.76, 18.9), (14.3, 17.76, 18.9), (14.3, 17.76, 22.0)])
     small_tower(k, 20.7, 21.1)
     # transept roof and gable
     with k.at(28.3, -4.64, 0, yaw=90):
@@ -550,18 +550,19 @@ def gable(k, w, roof, depth, figures=False, tip=35.2):
     with k.use("trimdark"):
         for s in k.mirrored("x"):
             with k.at(0, 0, z + h, roll=-ang):
-                k.sweep([(-0.6, 0.0), (0.0, 0.05), (0.2, 0.15), (0.2, 0.35), (1.0, 0.36), (1.2, 0.72), (1.2, 0.8), (-0.6, 0.82)] if not k.lod else [(-0.6, 0), (0.2, 0.35), (1.1, 0.36), (1.2, 0.8), (-0.6, 0.82)], [(-0.15, 0), (L, 0)])
+                k.sweep([(-0.6, 0.0), (0.0, 0.05), (0.2, 0.15), (0.2, 0.35), (1.0, 0.36), (1.2, 0.72), (1.2, 0.8), (-0.6, 0.82), (-0.6, 0.0)] if not k.lod else [(-0.6, 0), (0.2, 0.35), (1.1, 0.36), (1.2, 0.8), (-0.6, 0.82), (-0.6, 0)], [(-0.15, 0), (L, 0)])
                 if not k.lod:
                     with k.at(0, -0.2, 0.05):
                         n = round(L / 1.6)
                         for i in range(n):
                             p6.bracket(k, 0.32, 0.62, 0.3, 0.45 + (L - 1.2) * i / n, 0)
         if figures:
-            k.face([(-a - 0.9, -out + 0.05, z + 0.05), (a + 0.9, -out + 0.05, z + 0.05), (a + 0.9, 0.5, z + 0.12), (-a - 0.9, 0.5, z + 0.12)])
+            k.face([(-a - 0.2, -out + 0.3, z + 0.05), (a + 0.2, -out + 0.3, z + 0.05), (a + 0.2, 0.5, z + 0.12), (-a - 0.2, 0.5, z + 0.12)])
     with k.use(roof):
         e = a + 1.1
         for s in k.mirrored("x"):
-            k.face([(e, 0, z + 0.45), (e, depth, z + 0.45), (0, depth, tip - 0.05), (0, 0, tip - 0.05)])
+            k.face([(e, 0.55, z + 0.45), (e, depth, z + 0.45), (0, depth, tip - 0.05), (0, 0.55, tip - 0.05)])
+            k.face([(a - 0.4, 0.55, z + 0.4), (a - 0.4, depth, z + 0.4), (e, depth, z + 0.4), (e, 0.55, z + 0.4)])      # underside of the eaves
 
 
 def small_tower(k, x, y):
@@ -628,7 +629,7 @@ def front(k):
                 with k.at(x, 0, 0):
                     plinth(k, [(-1.2, 0.2), (-1.2, -0.32), (1.2, -0.32), (1.2, 0.2)])
                     with k.use("white"):
-                        k.flat(shapely.box(-1.3, -0.5, 1.3, 0), PLINTH)
+                        k.flat(shapely.box(-1.22, -0.34, 1.22, 0), PLINTH)
             if k.lod < 2:
                 with k.use("trim"):
                     k.box(2.0, 0.25, 0.5, 10.38, -0.12, 18.2, bottom=True); k.box(2.0, 0.18, 0.3, 10.38, -0.09, 17.0, bottom=True)
@@ -975,7 +976,7 @@ def terrace(k):
                             x = x0 + (x1 - x0) * (i + 0.5) / m
                             k.box(0.3, 0.05, 0.3, x, 0, 0.45, bottom=True)
                             with k.at(x, 0, 0.6, roll=45):
-                                k.box(0.62, 0.035, 0.035, 0, 0, -0.017); k.box(0.035, 0.035, 0.62, 0, 0, -0.31)
+                                k.box(0.62, 0.035, 0.035, 0, 0, -0.017, bottom=True); k.box(0.035, 0.035, 0.62, 0, 0, -0.31, bottom=True)
                             k.cone(0.05, 0.16, x, 0, 1.3, 5)
         # handrails on the stairs
         with k.use("iron"):
@@ -998,7 +999,10 @@ def terrace(k):
                     p = [(0, -0.8), (L, -0.8), (L, zb + 1.0), (0, za + 1.0)]
                     k.plate(p, 0.4, -0.2)
         with k.use("plinth"):
-            k.face([(38.7, 19.3, -0.6), (40.9, 19.3, -0.6), (40.9, 19.3, 2.0), (38.7, 19.3, 2.0)])
+            k.box(2.2, 0.3, 2.6, 39.8, 19.45, -0.6)
+        with k.use("base"):                                        # side of the ramp towards the street
+            for (p, zp), (q, zq) in ((((39.0, 34.0), 0.05), ((34.0, 29.5), 0.6)), (((34.0, 29.5), 0.6), ((24.0, 26.0), 1.0))):
+                k.face([(*p, -0.6), (*q, -0.6), (*q, zq), (*p, zp)])
 
 
 # ---- far away -------------------------------------------------------------------------------------------------------------------------------
@@ -1068,4 +1072,5 @@ if __name__ == "__main__":
         preview(build, sys.argv[2], views, (560, 420), int(sys.argv[3]) if len(sys.argv) > 3 else 0)
     else:
         cut = TERRACE_CUT_R + [(-x, y) for x, y in TERRACE_CUT_R[::-1][1:-1]]
-        export("st_stephens_basilica", build, e=E, n=N, front=FRONT, replaces=["w313947864"], cut=[cut], info={"name": "St Stephen's Basilica", "local": "Szent István-bazilika", "year": 1905, "height": 96, "architect": "József Hild, Miklós Ybl, József Kauser"})
+        # z = 0 is the square at the foot of the stairs, 0.5 m lower than the terrain in the middle of the terrace
+        export("st_stephens_basilica", build, e=E, n=N, front=FRONT, ground=105.2, replaces=["w313947864"], cut=[cut], info={"name": "St Stephen's Basilica", "local": "Szent István-bazilika", "year": 1905, "height": 96, "architect": "József Hild, Miklós Ybl, József Kauser"})

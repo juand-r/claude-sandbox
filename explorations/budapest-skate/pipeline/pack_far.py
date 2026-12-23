@@ -21,7 +21,7 @@ import farboxes
 import packlib as P
 from pack_buildings import replaced
 
-CORNER = (-13312.0, 14336.0)                                       # e of x = 0, n of z = 0 (z grows to the south)
+CORNER = (-13312.0, 16384.0)                                       # e of x = 0, n of z = 0 (z grows to the south)
 SIZES = [40.0, 25.0, 16.0, 10.0, 6.0, 0.0]                         # metres; the last one means all
 STEP, HILL_STEP = 16.0, 240.0
 LONGEST = 127.0                                                    # half length that fits into a byte
