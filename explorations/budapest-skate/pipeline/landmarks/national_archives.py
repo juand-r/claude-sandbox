@@ -177,7 +177,9 @@ def corner_part(k, x0, x1, y):
             for s in small:
                 sheet(k, s, 0.4)
         with k.use("trim"):
-            for b in [*blind, *small]:
+            for b in blind:
+                rim(k, b, 0.12, 0.3)
+            for b in small:
                 rim(k, b, 0.0, 0.4)
             string(k, L, 6.1, 0.2, 0.45); k.box(3.0, 0.3, 0.2, c, -0.1, 19.95, bottom=True)
         with k.use("dark"):
@@ -210,7 +212,7 @@ def gable_pavilion(k, x0, x1, y):
                         relief(k, Polygon(lancet(x, 17.3, 3.25, 2.0, 0.5, n + 2)).difference(Polygon(lancet(x, 17.2, 2.75, 1.85, 0.5, n + 2))), 0.12)
                 with k.use("glass"):
                     for t in twins:
-                        sheet(k, t, 0.62)
+                        sheet(k, t, 0.57)
             four = [Polygon(lancet(c + d, 20.35, 1.0, h, 0.5, n)) for d, h in ((-2.0, 2.5), (-0.68, 3.9), (0.68, 3.9), (2.0, 2.5))]
             for g in four:
                 cut(g, 0.5)
@@ -323,7 +325,7 @@ def middle_gable(k, x0, x1, y):
                     relief(k, Polygon(lancet(c, 12.9, 5.0, 2.7, 0.5, 8)).difference(Polygon(lancet(c, 12.8, 4.2, 2.4, 0.5, 8))), 0.14)
             with k.use("glass"):
                 for g in win:
-                    sheet(k, g, 0.6)
+                    sheet(k, g, 0.52)
             for d in (-2.0, 0, 2.0):
                 g = lancet(c + d, 16.0, 1.45, 2.7, 0.6, 4)
                 doorway(k, g, 0, 0.5, "glass"); holes.append(Polygon(g))
@@ -389,7 +391,9 @@ def middle(k):
     ridge_roll(k, (c0, ym, MID), (c1, ym, MID), 0.11, "tile_gold"); ridge_roll(k, (a, yr, SIDE), (c0, ym, MID), 0.11, "tile_gold"); ridge_roll(k, (b, yr, SIDE), (c1, ym, MID), 0.11, "tile_gold")
     yb = y_b + 2.0
     with k.use("trim"):                                              # undersides of the eaves
-        k.flat(box(-19.2, y0, 20.2, Y + 0.05), MAIN, up=False); k.flat(box(-19.2, -8.5, 20.2, y_b), MAIN, up=False)
+        k.flat(box(-19.2, y0, 20.2, Y + 0.05), MAIN, up=False); k.flat(box(-19.2, -8.5, 20.2, y_b), MAIN, up=False); k.flat(box(a, y_b, b, yb), MAIN, up=False)
+    with k.use("brick"):                                             # ends of the higher roof above the lower ones
+        k.face([(a, yb, MAIN), (a, y_b, MAIN), (a, yr, SIDE)]); k.face([(b, y_b, MAIN), (b, yb, MAIN), (b, yr, SIDE)])
     with k.use("roof"):
         k.face([(b, yb, MAIN), (c1, ym, MID), (b, yr, SIDE)]); k.face([(a, yb, MAIN), (a, yr, SIDE), (c0, ym, MID)]); k.face([(b, yb, MAIN), (a, yb, MAIN), (c0, ym, MID), (c1, ym, MID)])
     spire(k, c0, ym, MID); spire(k, c1, ym, MID)
@@ -455,7 +459,7 @@ def vienna_gate(k):
         for f in (0, 180):
             with k.at(yaw=f), k.at(0, -d):
                 m = shapely.box(-w, z - 1.6, w, 4.3).difference(shapely.union_all([arch, *side]))
-                body = shapely.box(-a - 0.15, z - 1.6, a + 0.15, h).difference(arch)
+                body = shapely.box(-a - 0.15, z - 1.6, a + 0.15, h + 0.2).difference(arch)
                 with k.use("gate"):
                     sheet(k, m.difference(shapely.box(-a - 0.15, -9, a + 0.15, 9))); slab(k, body, -0.3, 0.05)
                 if k.lod == 0:

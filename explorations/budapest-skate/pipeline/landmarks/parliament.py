@@ -25,11 +25,10 @@ from shapely.geometry.polygon import orient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import kit.kit  # noqa: E402
-from kit import arched, export, rect, round_  # noqa: E402
+from kit import arched, rect, round_  # noqa: E402
 from kit.kit import preview  # noqa: E402
 from shared_lipotvaros import (_crockets, balusters, buttress, colonnette, coping, corbels, cornice, cresting, finial, flagpole, gablet, gallery, gate_rim, half_pinnacle, hood, ngon, ogive, panel, pinnacle, plate2,  # noqa: E402
-                               poly_face, quads, quatre_parapet, quatrefoil, relief_balustrade, rim, shield, slab_yz, spire, stamp, street_lamp, tracery)
+                               poly_face, quads, quatre_parapet, quatrefoil, relief_balustrade, rim, shield, slab_yz, spire, stamp, street_lamp, tracery, write)
 
 E, N, FRONT, GROUND = 431.10, 1019.76, 96.4, 106.1
 
@@ -2188,8 +2187,7 @@ def main(argv):
         preview(build, argv[1], [VIEWS[q] for q in names], size, lod=int(argv[2]) if len(argv) > 2 else 0, sun=(120, 40) if "river" not in names else (290, 35), night="night" in argv)
         return
     cut, pads = ground_plan()
-    kit.kit.REFINE = [(3.0, 12.0, 0.13, 3), (6.0, 40.0, 0.2, 2), None]          # the parts are small already: split fewer faces than the kit does by default
-    export("parliament", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["r3199085"], cut=cut, pads=pads,
+    write("parliament", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["r3199085"], cut=cut, pads=pads,
            info={"name": "Hungarian Parliament", "local": "Országház", "year": 1904, "by": "Imre Steindl"})
 
 

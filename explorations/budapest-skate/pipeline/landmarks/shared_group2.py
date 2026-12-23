@@ -153,7 +153,8 @@ def _ground(place, x, y):
 
 @lru_cache(maxsize=None)
 def under_ways(place, skip=(), more=0.4):
-    """Streets, tracks and paths that the terrain step has laid under bridges near the place, with their widths: one polygon in the frame of `place`. skip: ids to leave out."""
+    """Streets, tracks and paths that the terrain step has laid under bridges near the place, with their widths: one polygon in the frame of `place`. skip: ids to leave out.
+    The strips end at the edge of the mapped deck; they are drawn 4 m longer, so that they also pass the walls beside it."""
     site = place.site if isinstance(place, Turned) else place
     out = []
     with open(common.BUILD / "terrain_strips.pkl", "rb") as f:
@@ -163,6 +164,8 @@ def under_ways(place, skip=(), more=0.4):
             p = np.column_stack(site.to_local(w["line"][:, 0], w["line"][:, 1]))
             if isinstance(place, Turned):
                 p = np.column_stack([(p - place.o) @ place.u, (p - place.o) @ place.v])
+            a, b = p[0] - p[1], p[-1] - p[-2]
+            p = np.vstack([p[0] + 4 * a / np.hypot(*a), p, p[-1] + 4 * b / np.hypot(*b)])
             out.append(shapely.LineString(p).buffer(w["half"] + more, cap_style="flat"))
     return shapely.union_all(out)
 
