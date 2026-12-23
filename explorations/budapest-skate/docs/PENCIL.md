@@ -7,7 +7,7 @@ In the play mode the city is a pencil drawing on paper. Paint turns it into the 
 | `web/src/game/paint.js` | the map of the paint (`PaintMap`, plain data, runs in Node) and the feature `g.paint` that owns it |
 | `web/src/render/pencil.js` | the feature `g.pencil`: textures, uniforms, order of the passes, the measured tone curve |
 | `web/src/render/pencil_shaders.js` | all shaders |
-| `web/src/render/pencil_lines.js` | finds the edges of the houses of a region (worker, runs in Node) |
+| `web/src/render/pencil_lines.js` | finds the edges of the houses of a region (worker, runs in Node); reads the size of a corner from the mesh (`stride`: walls 28 bytes, roofs 12) |
 | `web/src/render/pencil_marks.js` | makes the paper grain and the loops for leaves at the start (worker), so nothing has to be loaded |
 
 Tests: `tests/paint.test.mjs`, `tests/pencil_lines.test.mjs`, `tests/pencil.test.mjs`.
@@ -27,6 +27,9 @@ size of a pixel, and every second stroke fades out before the next step takes ov
 a stroke come from its number. The place of the camera along each direction is computed in double precision on the processor. The strokes on the ground lie across the view: there are
 sixteen directions, and two neighbours are mixed for a moment while the camera turns.
 
+**The ground** is mostly white in the sun, and a skater on white paper cannot see how fast he is. So it gets loose patches of strokes, and near by small dashes and dots that stand still in the world
+(`grit`, sizes 0.3 and 1.1 m from mark to mark). Markings, rails, lids and joints come from the G-buffer like everything else and are drawn as thin outlines; street furniture is outlined and hatched like walls.
+
 **The light decides where a stroke is.** Every stroke reads the tone at a random place along itself, not at the pixel, so the border of a shadow is made of stroke ends.
 
 **Leaves** are drawn with loops from a texture that holds, for each pixel, the tone from which on it is covered. The pattern stands on planes that face the eye, one for every 5.6 degrees.
@@ -35,6 +38,8 @@ Crowns get an outline, single leaves do not. A gap of one pixel gets no line eit
 **Colours are defined on the screen.** The tone curve of the renderer is measured once (`measure`) and turned round. If the curve changes, the paper stays the same.
 
 **Time of day**: white paper and dark pencil by day, grey paper with dark and light pencil at dusk, dark blue paper with light pencil at night; there the light pencil draws the light, and takes the colour of the lamps.
+
+**Clouds** are a few calm curves where white turns into blue in the small picture of the sky (`g.sky.picture`), lighter than any line of a house.
 
 **Weather**: white stands for the light of a sunlit place, or of an open one when clouds or fog keep the sun away (`sunlit`). Far things fade into the paper as far as haze and fog would hide them.
 
