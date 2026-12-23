@@ -1,0 +1,27 @@
+{
+ "church (cill)": {
+  "townlands": 1438,
+  "with_church": 0.44367176634214184,
+  "expected": 0.10361491410996483,
+  "excess": 0.340056852232177
+ },
+ "wood (coill)": {
+  "townlands": 676,
+  "with_church": 0.051775147928994084,
+  "expected": 0.07649782879044485,
+  "excess": -0.02472268086145077
+ },
+ "no Irish form": {
+  "townlands": 380,
+  "with_church": 0.16052631578947368,
+  "expected": 0.07677199772590629,
+  "excess": 0.0837543180635674
+ },
+ "share of the unsettled names that are churches": {
+  "estimate": 0.2973768785903222,
+  "ci": [
+   0.18882013255308322,
+   0.4080349550311469
+  ]
+ }
+}

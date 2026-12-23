@@ -63,7 +63,7 @@
 - Simulated power (results/power.json): H3 has 73% power for a doubled rate; H4 has 52 to
   67% power for doubled odds if raters mark 4 to 8% of controls, 89% or more for tripled odds.
 - Rating runs for H4 (run ids): wf_0b3d97a6-dbe (r1_1-9), wf_f3a65aac-c4e (r1_10-18),
-  wf_f3cdb273-ab2 (r1_19-25, r2_1-2), wf_230e859b-398 (r2_3-11). Audit of files opened so far: none outside their folders.
+  wf_f3cdb273-ab2 (r1_19-25, r2_1-2), wf_230e859b-398 (r2_3-11), wf_74023816-bb5 (r2_12-20). Audit of files opened so far: none outside their folders.
 - H2, a stricter check prompted by the fact checkers (01:00 UTC): 185 of the 7,192 late finds
   mention an old survey (Power, Westropp, Joyce, O'Donovan's letters), a name book or local
   tradition. Without them H2 shrinks to OR 1.23 [0.93, 1.63], one-sided p = 0.07. So part of

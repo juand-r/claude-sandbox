@@ -1,0 +1,17 @@
+\subsection{How it works}
+
+For each of the \nBlindNamed{} puzzling townlands with enough laser data I picked up to three controls. A control is one of the nearest townlands that has no fort word in its name, no fort on record inside it or within 100 metres, enough laser data, and between half and twice the area. That gave \nBlindControl{} controls. I mixed in \nBlindKnown{} townlands that do have recorded forts, to learn how much can be seen at all.
+
+These townlands became \nBlindPictures{} pictures of relief: light where the ground stands higher than its surroundings, dark where it lies lower. Each picture carries a random code. There is no name on it, no map and no position.
+
+Two independent judges looked for rings.
+
+The first is a small neural network. It learned from the relief around recorded forts and from relief elsewhere, and it never sees a name. The country is cut into blocks of 20 km, and every place is judged by a network that was trained without its block.
+
+The second is a panel of three raters. These are AI agents, separate copies of a language model that can look at pictures. Each saw every picture, in its own random order, and marked anything that might be the remains of a round enclosure, with a confidence from 0 to 100. They were not told about names, townlands, the register or the purpose. I went through their logs, and none opened anything but its own folder of pictures.
+
+The rules for counting were fixed before anyone looked. A townland is positive if at least two raters mark the same spot, within 25 metres, with a mean confidence of 50 or more. Anything within 75 metres of a register entry of any kind is ignored. The ratings were frozen before I joined them with the names.
+
+If the puzzling names had nothing to do with forts, or if their forts had gone without a trace, both groups would show rings equally often.
+
+\input{blindresult}

@@ -1,0 +1,135 @@
+"""Figures of the report. Each function draws one file in report/fig/ from result files.
+
+    python src/figures.py            # all that have their data
+    python src/figures.py maps ...   # only the named ones
+"""
+import json
+import sys
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+import coverage
+import names
+from common import DATA, RESULTS, ROOT
+
+FIG = ROOT / "report" / "fig"
+BLUE, ORANGE, AQUA, GREY, INK, QUIET, LINE = "#257de0", "#f47230", "#00b894", "#b9b4ae", "#191919", "#666666", "#dddad6"
+plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Nimbus Sans", "Liberation Sans", "Arial", "DejaVu Sans"], "font.size": 9,
+                     "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": LINE, "axes.labelcolor": QUIET,
+                     "xtick.color": QUIET, "ytick.color": INK, "text.color": INK, "axes.linewidth": .8, "savefig.dpi": 300,
+                     "legend.frameon": False, "figure.dpi": 110})
+
+
+def save(fig, name):
+    FIG.mkdir(parents=True, exist_ok=True)
+    fig.savefig(FIG / f"{name}.pdf", bbox_inches="tight", pad_inches=.03)
+    fig.savefig(FIG / f"{name}.png", bbox_inches="tight", pad_inches=.03, dpi=130)
+    plt.close(fig)
+
+
+def maps():
+    """Where the fort names are, where they lack a fort, and where there are open scans."""
+    t, _, _, _ = names.load()
+    bits, _ = coverage.load()
+    fig, ax = plt.subplots(1, 2, figsize=(7.1, 4.6), gridspec_kw={"wspace": .02})
+    x, y = t.cx / 1000, t.cy / 1000
+    ax[0].scatter(x, y, s=.12, c="#d9d5d0", lw=0, rasterized=True)
+    a, b = t.fort & ~t.unexplained, t.unexplained
+    ax[0].scatter(x[a], y[a], s=2.2, c=BLUE, lw=0, label=f"fort in the name, fort on the register ({a.sum():,})", rasterized=True)
+    ax[0].scatter(x[b], y[b], s=4.5, c=ORANGE, lw=0, label=f"fort in the name, none on the register ({b.sum():,})", rasterized=True)
+    ax[1].scatter(x, y, s=.12, c="#d9d5d0", lw=0, rasterized=True)
+    k = 25                                   # 1 km cells: share with valid heights
+    have = (bits > 0)[:bits.shape[0] // k * k, :bits.shape[1] // k * k]
+    share = have.reshape(have.shape[0] // k, k, have.shape[1] // k, k).mean((1, 3))
+    share = np.ma.masked_less(share, .05)
+    cm = matplotlib.colors.LinearSegmentedColormap.from_list("s", ["#cfe2f8", BLUE, "#123f73"])
+    left, top = coverage.LEFT / 1000, coverage.TOP / 1000
+    im = ax[1].imshow(share, extent=(left, left + share.shape[1], top - share.shape[0], top), cmap=cm, vmin=0, vmax=1, interpolation="nearest", zorder=3)
+    for q in ax:
+        q.set_aspect("equal"); q.axis("off"); q.set_xlim(415, 738); q.set_ylim(515, 970)
+    ax[0].legend(loc="upper center", bbox_to_anchor=(.5, .03), fontsize=8, handletextpad=.2, markerscale=2.2, borderpad=0)
+    cb = fig.colorbar(im, ax=ax[1], orientation="horizontal", fraction=.028, pad=-.02, shrink=.5, ticks=[0, .5, 1])
+    cb.ax.set_xticklabels(["0", "50%", "100%"]); cb.outline.set_visible(False)
+    cb.set_label("share of each square kilometre with open laser data", fontsize=8)
+    save(fig, "maps")
+
+
+def tests():
+    """All comparisons between fort-named townlands and others on one scale."""
+    n, c = (json.loads((RESULTS / f"{f}.json").read_text()) for f in ("names", "h2_checks"))
+    rows = [("Any fort on the register", "described, not a planned test", n["H1_any_ring_record (descriptive)"], "or", False),
+            ("Fort found after the maps", "planned (H2)", n["H2_found_after_maps (pre-registered)"], "or", True),
+            ("  without finds that lean on old\n  surveys or local tradition", "check, not planned", c["no name, old survey, name book or local tradition mentioned"], "or", False)]
+    if (RESULTS / "h3.json").exists():
+        rows.append(("Blind: rings found by the network", "planned (H3)", json.loads((RESULTS / "h3.json").read_text()), "rate_ratio", True))
+    if (RESULTS / "h4.json").exists():
+        rows.append(("Blind: rings seen by the raters", "planned (H4)", next(iter(json.loads((RESULTS / "h4.json").read_text()).values())), "or", True))
+    fig, ax = plt.subplots(figsize=(6.6, .52 * len(rows) + .7))
+    for i, (name, kind, r, est, planned) in enumerate(rows):
+        lo = max(r["lo"], .25)
+        ax.plot([lo, r["hi"]], [-i, -i], color=BLUE if planned else GREY, lw=2, solid_capstyle="round")
+        ax.plot(r[est], -i, "o", ms=8, color=BLUE if planned else GREY, mec="white", mew=1.5)
+        ax.text(4.75, -i, f"{r[est]:.2f}  ({r['lo']:.2f} to {r['hi']:.2f})", va="center", fontsize=8.5)
+        ax.text(.235, -i, name, va="center", ha="right", fontsize=9)
+    ax.axvline(1, color=QUIET, lw=1.2, ls=(0, (5, 3)), zorder=0)
+    ax.set_xscale("log"); ax.set_xlim(.25, 4.5); ax.set_ylim(-len(rows) + .4, .6)
+    ax.set_xticks([.25, .5, 1, 2, 4]); ax.set_xticklabels(["¼", "½", "1", "2", "4"]); ax.minorticks_off(); ax.set_yticks([])
+    ax.spines["left"].set_visible(False)
+    ax.set_xlabel("times as likely in fort-named townlands as in the comparison group (odds or rate ratio)", fontsize=8.5)
+    ax.plot([], [], "o-", color=BLUE, ms=6, label="planned in advance"); ax.plot([], [], "o-", color=GREY, ms=6, label="not planned")
+    ax.legend(loc="lower right", bbox_to_anchor=(1.0, 1.0), ncol=2, fontsize=8, borderpad=0)
+    save(fig, "tests")
+
+
+def words():
+    """How many of the five blind readers gave each word its right meaning."""
+    from atlas_data import SHOWN
+    import lexicon
+    h = json.loads((RESULTS / "h5.json").read_text())["real"]["times_right"]
+    kinds = sorted({v[2] for v in lexicon.WORDS.values()}, key=lambda k: -np.mean([h[w] for w in h if lexicon.WORDS[w][2] == k]))
+    fig, axes = plt.subplots(1, 3, figsize=(7.1, 5.2), gridspec_kw={"wspace": .55})
+    cols, height = [[], [], []], [0, 0, 0]
+    for k in sorted(kinds, key=lambda k: -sum(lexicon.WORDS[w][2] == k for w in h)):
+        j = int(np.argmin(height)); ws = sorted((w for w in h if lexicon.WORDS[w][2] == k), key=lambda w: (-h[w], w))
+        cols[j].append((k, ws)); height[j] += len(ws) + 1.6
+    for ax, col in zip(axes, cols):
+        y = 0
+        for k, ws in col:
+            ax.text(-9.2, -y, k, fontweight="bold", fontsize=9, va="center"); y += 1
+            for w in ws:
+                ax.text(-9.2, -y, SHOWN.get(w, w), va="center", fontsize=8.5)
+                ax.text(-5.4, -y, lexicon.WORDS[w][1], va="center", fontsize=7.2, color=QUIET)
+                ax.scatter(np.arange(5) * .8 + 1.2, [-y] * 5, s=26, c=[BLUE if q < h[w] else "white" for q in range(5)], edgecolors=[BLUE if q < h[w] else "#cfcac4" for q in range(5)], lw=.9)
+                y += 1
+            y += .6
+        ax.set_xlim(-9.3, 5); ax.set_ylim(-max(height), .8); ax.axis("off")
+    save(fig, "words")
+
+
+def network():
+    """Known rings found against places flagged on land without a register entry."""
+    c = pd.DataFrame(json.loads((RESULTS / "scan.json").read_text())["curve"])
+    fig, ax = plt.subplots(figsize=(4.6, 3.1))
+    for col, colour, name in (("recall_upstanding", BLUE, "forts still standing"), ("recall_said_gone", ORANGE, "forts the register calls gone")):
+        ax.plot(c.per_km2_unrecorded_land, c[col], color=colour, lw=2)
+        ax.text(c.per_km2_unrecorded_land.iloc[0] * 1.06, c[col].iloc[0], name, va="center", fontsize=8.5)
+    ax.set_xscale("log"); ax.set_ylim(0, 1); ax.grid(axis="y", color=LINE, lw=.7); ax.set_axisbelow(True)
+    ax.set_yticks([0, .25, .5, .75, 1]); ax.set_yticklabels(["0", "25%", "50%", "75%", "100%"])
+    ax.set_xticks([.03, .1, .3, 1, 3]); ax.set_xticklabels(["0.03", "0.1", "0.3", "1", "3"]); ax.minorticks_off()
+    ax.set_xlabel("places flagged per km² of land without a register entry"); ax.set_ylabel("recorded forts found")
+    save(fig, "network")
+
+
+def main(which):
+    need = {"maps": None, "tests": "h2_checks", "words": "h5", "network": "scan"}
+    for name in which or [k for k, v in need.items() if v is None or (RESULTS / f"{v}.json").exists()]:
+        globals()[name]()
+        print("drew", name)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

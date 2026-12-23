@@ -89,8 +89,26 @@ def lidar():
     put("Tiles", int((i.valid > 0).sum())); put("TilesListed", len(i.drop_duplicates(["survey", "name"])))
 
 
+def blind():
+    b = result("h4_sample")
+    for g, k in (("named", "Named"), ("control", "Control"), ("known", "Known")):
+        put("Blind" + k, b["townlands"][g])
+    put("BlindPictures", b["pictures"]); put("BlindAll", sum(b["townlands"].values()))
+    h3, h4 = result("h3"), result("h4")
+    if h3:
+        ratio("Net", h3, "rate_ratio")
+        put("NetNamedN", h3["named_detections"]); put("NetControlN", h3["control_detections"])
+        put("NetNamedKm", h3["named_km2"]); put("NetControlKm", h3["control_km2"])
+    if h4:
+        r, known = next(iter(h4.values())), h4["hidden known rings"]
+        ratio("Eye", r)
+        put("EyeNamedN", r["named_positive"]); put("EyeControlN", r["control_positive"]); put("EyePermP", r["p_permutation"], 3)
+        pct("EyeNamed", r["named_positive"] / r["named"], 1); pct("EyeControl", r["control_positive"] / r["controls"], 1)
+        put("KnownRings", known["rings"]); pct("KnownUp", known["seen_upstanding"]); pct("KnownGone", known["seen_said_gone"])
+
+
 def main():
-    for part in (register_and_names, comparisons, words, lidar):
+    for part in (register_and_names, comparisons, words, lidar, blind):
         part()
     f = ROOT / "report" / "numbers.tex"
     f.write_text("% written by src/report_numbers.py; do not edit\n" + "".join(f"\\newcommand{{\\n{k}}}{{{v}}}\n" for k, v in OUT.items()))
