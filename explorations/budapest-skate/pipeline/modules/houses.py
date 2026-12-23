@@ -664,7 +664,7 @@ def _(k):
     n = 16 if k.level == "relief" else 7
     o = steel_window(k, pointed(0, 2.8, 1.3, 5.6, n=n), 0.4, (0.4, 0.55))
     # Buttresses with two sloping offsets of cut stone.  0.92 m wide where two halves meet; 1.2 m of facades.json is wider than any seen on the photographs.
-    side = [(0.66, 0.0), (0.66, 1.0), (0.6, 1.12), (0.6, 4.0), (0.36, 4.75), (0.36, 7.0), (0.02, 7.6)] if k.level != 1 else [(0.6, 0.0), (0.6, 4.0), (0.36, 4.75), (0.36, 7.0), (0.0, 7.6)]
+    side = [(0.66, 0.0), (0.66, 1.0), (0.6, 1.12), (0.6, 4.0), (0.36, 4.75), (0.36, 7.0), (0.02, 7.6)] if k.level != 1 else [(0.6, 0.0), (0.6, 4.0), (0.36, 4.75), (0.36, 7.0), (0.02, 7.6)]
     for s in k.mirrored("x"):
         buttress(k, 1.84, 2.3, side)
     if k.level == 1:
@@ -675,21 +675,33 @@ def _(k):
 
 
 def buttress(k, a, b, side):
-    """Pillar against the wall between x = a and b.  side: [(out, z), ...] from the ground up; slopes are covered with cut stone."""
-    with k.use("wall"):
-        for (o0, z0), (o1, z1) in zip(side[:-1], side[1:]):
-            slope = abs(o1 - o0) > 0.01
-            with k.use("trim" if slope else "wall"):
-                k.face([[a, -o0, z0], [b, -o0, z0], [b, -o1, z1], [a, -o1, z1]])
-            if slope and k.level != 1:                              # the covering slab stands out a little, with a drip edge
-                with k.use("trim"):
-                    e, d = 0.03, 0.09
-                    k.face([[a - e, -o0 - e, z0 - d], [b, -o0 - e, z0 - d], [b, -o0 - e, z0], [a - e, -o0 - e, z0]])
-                    k.face([[a - e, -o0 - e, z0], [b, -o0 - e, z0], [b, -o1 - e, z1 + 0.02], [a - e, -o1 - e, z1 + 0.02]])
-                    k.face([[a - e, 0, z0 - d], [a - e, -o0 - e, z0 - d], [a - e, -o0 - e, z0], [a - e, -o1 - e, z1 + 0.02], [a - e, 0, z1 + 0.02]])
-                    k.face([[a - e, 0, z0 - d], [b, 0, z0 - d], [b, -o0 - e, z0 - d], [a - e, -o0 - e, z0 - d]])
-        k.face([[a, 0, side[0][1]], *[[a, -o, z] for o, z in side], [a, 0, side[-1][1]]])
-        k.face([[b, 0, side[0][1]], *[[b, -o, z] for o, z in side], [b, 0, side[-1][1]]][::-1])
+    """Pillar against the wall between x = a and b.  side: [(out, z), ...] from the ground up; slopes are covered with slabs of cut stone that stand out a little, with a drip edge.
+    Light is baked for each corner, so no corner of a long face may lie inside a slab: it would fade to black over metres."""
+    e, drip, shade = 0.03, 0.09, 0.2                                # how far a slab stands out, height of its edge, height of the shadow below and above it
+    far = k.level == 1
+    if far:                                                         # its light is that of the near mesh, so it runs around the slabs
+        a, side = a - e - 0.01, [(o + e + 0.01, z) for o, z in side]
+
+    def wrap(x, o0, z0, o1, z1):                                    # front and both sides of one stretch
+        k.face([[x, -o0, z0], [b, -o0, z0], [b, -o1, z1], [x, -o1, z1]])
+        k.face([[x, 0, z0], [x, -o0, z0], [x, -o1, z1], [x, 0, z1]])
+        k.face([[b, -o0, z0], [b, 0, z0], [b, 0, z1], [b, -o1, z1]])
+
+    for (o0, z0), (o1, z1) in zip(side[:-1], side[1:]):
+        if o0 == o1:
+            lo, hi = z0 + (0.02 if z0 else 0), z1 - drip
+            rows = (z0, z1) if far else (lo, lo + shade, hi - shade, hi)
+            with k.use("wall"):
+                for u0, u1 in zip(rows[:-1], rows[1:]):
+                    wrap(a, o0, u0, o0, u1)
+        else:
+            with k.use("trim"):
+                if far:
+                    wrap(a, o0, z0, o1, z1)
+                    continue
+                wrap(a - e, o0 + e, z0 - drip, o0 + e, z0)
+                wrap(a - e, o0 + e, z0, o1 + e, z1 + 0.02)
+                k.face([[a - e, 0, z0 - drip], [b, 0, z0 - drip], [b, -o0 - e, z0 - drip], [a - e, -o0 - e, z0 - drip]])
 
 
 @module("gla_bay", cell=(2.4, 4.4), role="ground", special="stone", tags=("glasshouse", "ground", "upper", "main", "top"))
