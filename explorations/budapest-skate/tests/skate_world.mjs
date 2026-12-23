@@ -82,3 +82,12 @@ export function keys(input, { move = [0, 0], look = [0, 0], ...buttons } = {}) {
   input.fingers.move = move; input.fingers.look[0] += look[0]; input.fingers.look[1] += look[1];
   for (const b of ['jump', 'grab', 'grind', 'trick', 'brake', 'sprint', 'reset', 'camera']) input.hold(b, !!buttons[b]);
 }
+
+// A skater in a world of meshes, standing at x, z (y: below this height), looking to yaw.  The camera turns after him unless follow is false.
+export async function stage(meshes, { x = 0, z = 0, yaw = 0, y, speed = 0, simple = true, follow = true, features } = {}) {
+  const [{ Edges }, { Skate }] = await Promise.all([import('../web/src/world/edges.js'), import('../web/src/game/skate.js')]);
+  const g = new Game(features ?? [Edges, Skate], { meshes: [].concat(meshes) }); await g.init();
+  g.cam.yaw = yaw; g.skate.simple = simple; g.skate.place(x, z, yaw, y); g.frame(1 / 60); if (speed) g.skate.rideOn(speed); g.log.length = 0;
+  if (follow && !g.chase) { const frame = g.frame.bind(g); g.frame = (dt) => { const d = g.player.heading - g.cam.yaw; g.cam.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-2.5 * dt)) + g.input.look[0]; frame(dt); }; }
+  return g;
+}

@@ -76,8 +76,11 @@ export class CollisionWorld {
     for (const c of this.list) {
       // clip the ray to the box of the chunk
       let t0 = 0, t1 = best;
-      const clip = (p, v, lo, hi) => { if (Math.abs(v) < 1e-9) { if (p < lo || p > hi) t1 = -1; return; } let a = (lo - p) / v, b = (hi - p) / v; if (a > b) { const q = a; a = b; b = q; } if (a > t0) t0 = a; if (b < t1) t1 = b; };
-      clip(o[0], d[0], c.x0 - 0.01, c.x1 + 0.01); clip(o[2], d[2], c.z0 - 0.01, c.z1 + 0.01); clip(o[1], d[1], c.y0 - 0.01, c.y1 + 0.01);
+      for (let a = 0; a < 3; a++) {
+        const v = d[a], q = o[a], lo = (a === 0 ? c.x0 : a === 1 ? c.y0 : c.z0) - 0.01, hi = (a === 0 ? c.x1 : a === 1 ? c.y1 : c.z1) + 0.01;
+        if (Math.abs(v) < 1e-9) { if (q < lo || q > hi) t1 = -1; continue; }
+        const u = (lo - q) / v, w = (hi - q) / v; t0 = Math.max(t0, Math.min(u, w)); t1 = Math.min(t1, Math.max(u, w));
+      }
       if (t1 < t0) continue;
       // walk through the cells
       let x = o[0] + d[0] * t0, z = o[2] + d[2] * t0, i = clampI((x - c.x0) / CELL, c.nx), j = clampI((z - c.z0) / CELL, c.nz);

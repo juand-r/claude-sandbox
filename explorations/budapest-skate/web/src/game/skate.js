@@ -19,6 +19,7 @@ import { newCursor } from '../world/edges.js';
 
 const START = { x: 1090, z: -420, yaw: 1 };                        // used when nobody has called place(): beside the Basilica
 const SAFE = 24, SAFE_WAY = 4;                                     // places that he remembers, metres between two of them
+const NEAR = 0.8;                                                  // metres from the middle of his body to something that he only just misses
 const STUCK = 5, STUCK_WAY = 1.2;                                  // seconds within so many metres although he wants to move
 const FROZEN = new Set(['pause', 'map', 'settings', 'photo', 'credits']);                    // screens of the interface behind which time stands still
 // What is interpolated for the picture.
@@ -47,8 +48,9 @@ export class Skate {
     this.edge = newCursor(); this.aim = { on: false, t: 0, T: 0, p: [0, 0, 0], v: [0, 0, 0], q: [0, 0, 0], s: 0, g: 0 }; this.grindDef = null; this.sideOn = 1; this.grindEnd = -9; this.grindAt = -9;
     this.wl = { n: [1, 0, 0], u: [0, 1, 0], h: [0, 0, 1], vh: 0, vu: 0, from: [0, 0, 0], way: 0, steep: false, top: false, away: 0, surf: 0 };
     this.trip = { from: [0, 0, 0], to: [0, 0, 0], a: 0, time: 1 }; this.good = [0, 0];
-    this.soft = [0, 0, 0]; this.eye = [0, 0, 0]; this.here = [0, 0, 0]; this.pass = [{ from: 0, least: 9 }, { from: 0, least: 9 }]; this.missAt = -9;
-    this.time = 0; this.side = 1; this.tilt = 0; this.beatPass = 0;
+    this.soft = [0, 0, 0]; this.eye = [0, 0, 0]; this.here = [0, 0, 0]; this.pass = [{ from: 0, least: 9, now: 9 }, { from: 0, least: 9, now: 9 }]; this.missAt = -9;
+    this.beside = (x, y, z, depth) => { if (Math.abs(y) > 0.5) return; const q = this.pass[x * Math.cos(this.a) + z * Math.sin(this.a) > 0 ? 0 : 1]; q.now = Math.min(q.now, NEAR - depth); };                // left or right of his way
+    this.time = 0; this.side = 1; this.tilt = 0;
     this.was = new Float64Array(F.count); this.now = new Float64Array(F.count);
     this.player = { pos: [0, 0, 0], vel: [0, 0, 0], heading: 0, facing: 0, up: [0, 1, 0], ahead: [0, 0, -1], lean: 0, crouch: 0, state: 'ride', glide: 0, stride: { phase: 0, strength: 0 }, spin: 0, flip: 0, trick: null, grind: null, surf: 0,
       airTime: 0, height: 0, slide: 0, brake: 0, breath: 1, rough: 0, speed: 0 };
@@ -257,12 +259,13 @@ export class Skate {
 
   // Something thin that he passes closely and fast: a post, a car, the corner of a house.
   passing() {
-    if (++this.beatPass % 3) return;
-    const { p, body, pass } = this, on = this.s > 9.5 && (this.state === 'ride' || this.state === 'manual' || this.state === 'air'), hx = Math.sin(this.a), hz = -Math.cos(this.a), o = this.eye;
+    const { p, pass, eye } = this, on = this.s > 9.5 && (this.state === 'ride' || this.state === 'manual' || this.state === 'air');
+    if (!on) { pass[0].from = pass[1].from = 0; return; }
+    pass[0].now = pass[1].now = 9; eye[0] = p[0]; eye[1] = p[1] + 0.75; eye[2] = p[2]; this.g.solid.world.sphere(eye, NEAR, this.beside);
     for (let i = 0; i < 2; i++) {
-      const q = pass[i], s = i ? 1 : -1; o[0] = p[0]; o[1] = p[1] + 0.7; o[2] = p[2];
-      if (on && body.look(o, -hz * s, 0, hx * s, 0.95) && Math.abs(body.seen.n[1]) < 0.5) { if (!q.from) { q.from = this.time; q.least = 9; } q.least = Math.min(q.least, body.seen.t); } else if (q.from) {
-        if (on && this.time - q.from < 0.45 && q.least < 0.8 && this.time - this.missAt > 1.2 && this.time - this.postAt > 0.5) { this.missAt = this.time; this.tell('Near miss'); }
+      const q = pass[i];
+      if (q.now < 9) { if (!q.from) { q.from = this.time; q.least = 9; } q.least = Math.min(q.least, q.now); } else if (q.from) {
+        if (this.time - q.from < 0.4 && q.least > 0.29 && this.time - this.missAt > 1.2 && this.time - this.postAt > 0.5) { this.missAt = this.time; this.tell('Near miss'); }
         q.from = 0;
       }
     }
