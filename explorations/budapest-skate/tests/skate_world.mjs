@@ -61,16 +61,19 @@ export class Game {
   constructor(features, { meshes = [], twoSided = false } = {}) {
     this.tool = true; this.time = 0; this.mode = 'play'; this.cam = { pos: [0, 2, 5], yaw: 0, pitch: 0, roll: 0, fov: 1.08 }; this.air = { wet: 0, snow: 0, cover: 0, wind: 0.25 };
     this.handlers = {}; this.log = []; this.city = { index: { ground: CLASSES }, regions: new Map(), done: true };
-    this.input = new Input(this); this.solid = new Solid(this);
-    meshes.forEach((m, i) => this.solid.world.add('test' + i, m.chunk(twoSided)));
-    this.features = [this.solid, ...features.map((F) => new F(this))];
+    this.input = new Input(this); this.features = [Solid, ...features].map((F) => new F(this));                                // as in core/loop.js: no part can see another one in its constructor
     for (const f of this.features) this[f.name] = f;
+    meshes.forEach((m, i) => this.solid.world.add('test' + i, m.chunk(twoSided)));
   }
   on(name, fn) { (this.handlers[name] ??= []).push(fn); }
   emit(name, data = {}) { this.log.push({ msg: name, at: this.time, ...data }); for (const fn of this.handlers[name] ?? []) fn(data); }
   async load(list) { for (const [rx, rn] of list) this.city.regions.set(rx + ',' + rn, region(rx, rn)); this.city.index = cityIndex(); }
 
-  async init() { for (const f of this.features) await f.init?.(this); }
+  // As in core/loop.js: the parts load at the same time, so the index of the city is not there yet in init(), only in ready().
+  async init() {
+    const { index } = this.city; this.city.index = undefined; const all = this.features.map(async (f) => f.init?.(this)); this.city.index = index;
+    await Promise.all(all); for (const f of this.features) f.ready?.(this);
+  }
   frame(dt = 1 / 60) { this.time += dt; this.input.update(dt); for (const f of this.features) f.update?.(this, dt); }
   settle() { for (let i = 0; i < 400; i++) { for (const f of this.features) f.update?.(this, 0); if (this.features.every((f) => f.done !== false)) return; } throw new Error('The test world does not finish loading'); }
 

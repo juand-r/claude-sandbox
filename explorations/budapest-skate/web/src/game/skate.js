@@ -34,7 +34,7 @@ export class Skate {
 
   constructor(g) {
     this.g = g; this.simple = true; this.held = false; this.done = true; this.placed = false; this.waiting = null;
-    this.body = new Body(g.solid.world); this.choice = new Choice(); this.clock = 0;
+    this.body = null; this.choice = new Choice(); this.clock = 0;
     this.p = [0, 0, 0]; this.v = [0, 0, 0];                        // wheels and velocity
     this.a = 0; this.s = 0; this.w = 0;                            // direction of travel, speed along the ground, rate of turning
     this.n = [0, 1, 0]; this.surf = 0; this.grip = 1;              // the surface he is on
@@ -50,7 +50,7 @@ export class Skate {
     this.wl = { n: [1, 0, 0], u: [0, 1, 0], h: [0, 0, 1], vh: 0, vu: 0, from: [0, 0, 0], way: 0, steep: false, top: false, away: 0, surf: 0 };
     this.trip = { from: [0, 0, 0], to: [0, 0, 0], a: 0, time: 1 }; this.good = [0, 0];
     this.soft = [0, 0, 0]; this.eye = [0, 0, 0]; this.here = [0, 0, 0]; this.pass = [{ from: 0, least: 9, now: 9 }, { from: 0, least: 9, now: 9 }]; this.missAt = -9;
-    this.beside = (x, y, z, depth) => { if (Math.abs(y) > 0.5) return; const q = this.pass[x * Math.cos(this.a) + z * Math.sin(this.a) > 0 ? 0 : 1]; q.now = Math.min(q.now, NEAR - depth); };                // left or right of his way
+    this.beside = (x, y, z, depth) => { if (Math.abs(y) > 0.5 || Math.abs(x * Math.sin(this.a) - z * Math.cos(this.a)) > 0.6) return; const q = this.pass[x * Math.cos(this.a) + z * Math.sin(this.a) > 0 ? 0 : 1]; q.now = Math.min(q.now, NEAR - depth); };   // left or right of his way, not in front of him
     this.time = 0; this.side = 1; this.tilt = 0;
     this.was = new Float64Array(F.count); this.now = new Float64Array(F.count);
     this.player = { pos: [0, 0, 0], vel: [0, 0, 0], heading: 0, facing: 0, up: [0, 1, 0], ahead: [0, 0, -1], lean: 0, crouch: 0, state: 'ride', glide: 0, stride: { phase: 0, strength: 0 }, spin: 0, flip: 0, trick: null, grind: null, surf: 0,
@@ -59,7 +59,7 @@ export class Skate {
     this.rest();
   }
 
-  async init(g) { this.material = surfaces(g.city.index); }
+  ready(g) { this.body = new Body(g.solid.world); this.material = surfaces(g.city.index); }        // both exist only when all parts have loaded
 
   // ---- for the other parts -------------------------------------------------------------------------------------------
   place(x, z, yaw = this.a, y) {

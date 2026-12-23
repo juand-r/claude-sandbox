@@ -55,8 +55,8 @@ export const GRINDS = {
 };
 // What the same grind is worth on different edges, and how fast it slides: loss of speed in m/s2.
 export const EDGE = {
-  kerb: { worth: 0.6, drag: 1.3 }, bench: { worth: 0.8, drag: 1.1 }, ledge: { worth: 1, drag: 1.1 }, quay: { worth: 1, drag: 1.1 }, track: { worth: 0.9, drag: 0.7 },
-  rail: { worth: 1.2, drag: 0.6 }, roof: { worth: 1.3, drag: 1.2 }, wire: { worth: 2, drag: 0.5 },
+  kerb: { worth: 0.6, drag: 0.75 }, bench: { worth: 0.8, drag: 0.7 }, ledge: { worth: 1, drag: 0.7 }, quay: { worth: 1, drag: 0.7 }, track: { worth: 0.9, drag: 0.45 },
+  rail: { worth: 1.2, drag: 0.35 }, roof: { worth: 1.3, drag: 0.8 }, wire: { worth: 2, drag: 0.3 },
 };
 
 // Moves that come from the way he takes, not from a key of their own.
