@@ -1,9 +1,10 @@
 """HashLife (lifelib) runner for cell sets. One lifetree per process."""
+import os
 import numpy as np
 import lifelib
 
 _SESS = lifelib.load_rules('b3s23')
-_LT = _SESS.lifetree(memory=8000)
+_LT = _SESS.lifetree(memory=int(os.environ.get('LIFE_MEMORY_MB', 8000)))   # MB before lifelib frees memory
 
 
 def to_pattern(cells):
