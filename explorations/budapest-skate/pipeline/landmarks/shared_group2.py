@@ -11,6 +11,7 @@ from pathlib import Path
 
 import numpy as np
 import shapely
+import shapely.affinity
 import shapely.ops
 from shapely.geometry import Polygon
 
@@ -84,14 +85,16 @@ def land(site, x0, alt0, sign, slope=0.055, step=4.0, mid=lambda x: 0.0, first=N
 PAD_SLOPE = 3.0                                                    # metres in which the ground beside a pad returns to the terrain (packlib.Terrain.SLOPE)
 
 
-def fan(place, end, alt, out, slope=0.07, reach=80.0, cell=1.5, keep=None, skip=(), signs=(-1, 1), under=None):
+def fan(place, end, alt, out, slope=0.07, reach=80.0, cell=1.5, keep=None, skip=(), signs=(-1, 1), under=None, side=1.0):
     """Pads for export(pads=...) that lead the ground of the city to the end of a deck, up or down, so that streets, tracks and paths run on without a wall or a step.
 
     end: the edge of the deck [(x, y), (x, y)] in the frame of `place`, alt: its altitude, out: +1 or -1, the side of x on which the city lies. The ground changes only where it
     lies outside a cone of the given slope around that edge. A pad is level, but the 3 m beside it slope to the pad below: rings of 3 m, written from the widest to the
     narrowest, therefore give an even slope. The ways under the bridge (terrain_strips.pkl) keep their height, except straight behind the deck, where the abutment stands between
     them and the fan. keep: polygon to which the change is limited; skip: ids of ways that count as part of the approach;
-    signs: -1 to fill up, 1 to cut down. Where the terrain reaches up into the deck, a last pad holds it down behind the edge: at the altitude `under`, else 1.2 m below the end."""
+    signs: -1 to fill up, 1 to cut down. Where the terrain reaches up into the deck, a last pad holds it down behind the edge: at the altitude `under`, else 1.2 m below the end.
+    side: the slope to the left and right of the end is steeper by this factor, so that the fan does not reach the streets beside the bridge."""
+    wide = lambda g, f: shapely.affinity.scale(g, 1, f, origin=(0, 0))
     seg = shapely.LineString(end)
     x0, y0, x1, y1 = seg.buffer(reach).bounds
     X, Y = np.meshgrid(np.arange(x0, x1, cell), np.arange(y0, y1, cell))
@@ -101,7 +104,8 @@ def fan(place, end, alt, out, slope=0.07, reach=80.0, cell=1.5, keep=None, skip=
     free = under_ways(place, skip).buffer(PAD_SLOPE + 0.3).difference(shapely.box(x0, min(ys), x1, max(ys)))
     use = (out * (X - edge) > 0) & ~shapely.contains_xy(free, X, Y) & (True if keep is None else shapely.contains_xy(keep, X, Y))
     X, Y = X[use], Y[use]
-    d = shapely.distance(shapely.points(X, Y), seg)
+    seg = wide(seg, side)                                          # distances are measured in a plan stretched sideways
+    d = shapely.distance(shapely.points(X, Y * side), seg)
     t = place.altitude() + _ground(place, X, Y)
     beyond = shapely.box(*((min(x for x, _ in end) - 0.6, y0, x1, y1) if out > 0 else (x0, y0, max(x for x, _ in end) + 0.6, y1)))
     pads = []
@@ -111,7 +115,7 @@ def fan(place, end, alt, out, slope=0.07, reach=80.0, cell=1.5, keep=None, skip=
             continue
         area = shapely.union_all(shapely.box(X[off] - cell / 2, Y[off] - cell / 2, X[off] + cell / 2, Y[off] + cell / 2)).buffer(1.2).buffer(-1.2).intersection(beyond).simplify(0.6)
         for n in range(int(np.ceil(d[off].max() / PAD_SLOPE)), -1, -1):
-            ring = area.intersection(seg.buffer(max(n * PAD_SLOPE, 0.8))).difference(seg.buffer(max((n - 1) * PAD_SLOPE - 0.4, 0.01)))
+            ring = area.intersection(wide(seg.buffer(max(n * PAD_SLOPE, 0.8)), 1 / side)).difference(wide(seg.buffer(max((n - 1) * PAD_SLOPE - 0.4, 0.01)), 1 / side))
             for p in shapely.get_parts(ring):
                 if p.geom_type == "Polygon" and p.area > 3.0:
                     pads.append((_solid(p.simplify(0.25)), n, alt + sign * slope * n * PAD_SLOPE - WATER))

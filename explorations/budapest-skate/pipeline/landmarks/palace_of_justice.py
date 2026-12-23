@@ -483,7 +483,7 @@ def chariot_block(k):
     ring = [(b.bounds[0], b.bounds[1]), (b.bounds[2], b.bounds[1]), (b.bounds[2], b.bounds[3]), (b.bounds[0], b.bounds[3])]
     with k.use("trim"):
         sweep(k, [(0, 0), (0.15, 0.15), (0.55, 0.45), (0.7, 0.8), (0, 0.95)], ring, True, 33.6)
-        sweep(k, [(0, 0), (0.3, 0.15), (0.3, 0.55), (-0.3, 0.6)], [(-3.2, -31.4), (3.2, -31.4), (3.2, -24.0), (-3.2, -24.0)], True, 36.6)
+        sweep(k, [(0, 0), (0.3, 0.15), (0.3, 0.55), (-0.3, 0.6), (-0.3, -0.05)], [(-3.2, -31.4), (3.2, -31.4), (3.2, -24.0), (-3.2, -24.0)], True, 36.6)
         if k.lod == 0:
             with k.at(0, -31.4):
                 plate2(k, B(-2.6, 34.4, 2.6, 36.0).difference(B(-2.35, 34.65, 2.35, 35.75)), -0.08, 0)
@@ -579,6 +579,7 @@ def build(k):
         with k.use("wall"):                                           # flank of the wing beside the pavilion
             k.face([(VX, VY, 0), (VX, VY, CAP), (VX, WY + 1.4, CAP), (VX, WY + 1.4, 0)])
             k.face([(TO, TY + 7.4, 0), (TO, WY + 1.4, 0), (TO, WY + 1.4, CAP), (TO, TY + 7.4, CAP)])   # behind the tower
+            k.face([(PX, LY - 0.9, LEDGE), (PX, LY + 0.1, LEDGE), (PX, LY + 0.1, 33.4), (PX, LY - 0.9, 33.4)])      # beside the hall of the portico
         for x in (6, 15, 21, 30, 38, 46, 55, 62):
             k.flood(x, -46 if x < 25 else -36, 0.4, 150, (0, 1))
         k.flood(21, -35.5, 28, 50, (0, 1)); k.flood(21, -34.8, 31.6, 30, (0, 1))
