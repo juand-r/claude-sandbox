@@ -40,6 +40,12 @@ test('a combo stays open for a while, shorter after a repeated move, and does no
   const g = new Stage(); g.skate.move('A'); g.player.state = 'grind'; g.wait(6); assert.ok(g.score.combo); g.player.state = 'ride'; g.wait(3); assert.equal(g.score.combo, null);
 });
 
+test('a combo that never comes back to the ground closes by itself and is paid', () => {
+  const g = new Stage(); g.player.state = 'grind'; g.skate.move('A');
+  const t = g.run((s) => { if (Math.random() < 0.02) s.move('B'); g.player.state = 'grind'; }, () => !g.score.combo, 60);
+  assert.ok(Math.abs(t - RULES.long) < 0.1, `closed after ${t} s`); assert.ok(g.score.points > 0);
+});
+
 test('a task may leave more time for a combo', () => {
   const g = new Stage(); g.score.ease = 0.8; g.skate.move('A'); assert.ok(Math.abs(g.run(still, () => !g.score.combo, 5) - RULES.hold - 0.8) < 0.05);
 });
