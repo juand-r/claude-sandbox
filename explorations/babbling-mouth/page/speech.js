@@ -38,7 +38,9 @@ const ISV=PHONES.map(p=>VOWEL2.has(p)||p==='AX');
 const planIndex=phones=>phones.map((p,i)=>p>0&&!ISV[p]&&!ISV[phones[i+1]||0]?p+PHONES.length:p);
 // late in practice the plans learned to bend toward their neighbours (learn/motor.py, Plans.string)
 const TWO=new Set(['AY','AW','OY','EY','OW','CH','JH'].map(p=>PID[p])), lim=(x,a,b)=>Math.min(b,Math.max(a,x));
-function stringPlans(pl,phones,bounds){ const ix=planIndex(phones), C=pl.C; if(!C) return ix.map(q=>({T:pl.T[q],W:pl.W[q],D:pl.D[q]}));
+// the table comes from page/data.py as text: units of 1/8000, two bytes each, [plan][feature][40]
+function bendTable(C){ const s=atob(C.own), R=C.time.length, x=new Int16Array(Uint8Array.from(s,c=>c.charCodeAt(0)).buffer); return Array.from({length:x.length/R/40},(_,q)=>Array.from({length:R},(_,r)=>Float32Array.from(x.subarray((q*R+r)*40,(q*R+r+1)*40),v=>v/8000))); }
+function stringPlans(pl,phones,bounds){ const ix=planIndex(phones), C=pl.C; if(C&&typeof C.own==='string') C.own=bendTable(C); if(!C) return ix.map(q=>({T:pl.T[q],W:pl.W[q],D:pl.D[q]}));
   return ix.map((q,s)=>{ const b=C.before[s?phones[s-1]:0], a=C.after[phones[s+1]||0], d=lim(Math.log(Math.max(bounds[s+1]-bounds[s],.02)/.08),-1.2,1.2), two=TWO.has(q%PHONES.length), k=two?24:12, x=new Float64Array(k+16);
     b.forEach((v,r)=>{ const h=Math.tanh(v+a[r]+d*C.time[r]), o=C.own[q][r]; for(let i=0;i<x.length;i++) x[i]+=h*o[i]; });
     const T1=pl.T[q][0].map((t,i)=>lim(t+x[i],-.05,1.05)), T2=two?pl.T[q][1].map((t,i)=>lim(t+x[12+i],-.05,1.05)):T1;

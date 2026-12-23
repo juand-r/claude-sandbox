@@ -2,7 +2,7 @@
 Run: python tests/test_page.py [number of sentences]"""
 import glob, json, os, subprocess, sys, tempfile
 import numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path[:0] = [ROOT + "/" + d for d in ("speak", "learn", "engine", "listener")]
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path[:0] = [ROOT + "/" + d for d in ("speak", "learn", "engine", "listener", "page")]
 import text as tx
 from letters import Guess
 
@@ -32,7 +32,7 @@ def test_text(n=1500):
 
 def test_movements(n=12):
     """Timing, pitch and every control value must agree between Python and the page."""
-    import motor as m, say, prosody
+    import data, motor as m, say, prosody
     plans = sys.argv[1] if len(sys.argv) > 1 else sorted(glob.glob("/home/user/work/p_*/plans_*.json"))[-1]; rhythm = f"{ROOT}/speak/rhythm.json"
     if json.load(open(rhythm))["info"].get("placeholder"):                    # before the real network exists: random weights exercise the same code
         r = np.random.default_rng(0); L = [(128, prosody.NF, 5), (128, 128, 5), (128, 128, 5), (4, 128, 1)]; rhythm = "/tmp/random_rhythm.json"
@@ -41,7 +41,7 @@ def test_movements(n=12):
     sp = say.Speaker(plans, rhythm); want = []
     for t in texts:
         ph, bo, f0, words, where = sp.score(t, 118.0, 1.1); want.append((ph, bo, m.controls(sp.pl, ph, bo, f0, 8.0)[0], where))
-    p = sp.pl; pl = dict(T=p.T.tolist(), W=p.W.tolist(), D=p.D.tolist(), F=p.F.tolist(), C=p.C and {k: x.tolist() for k, x in p.C.items()})
+    p = sp.pl; pl = dict(T=p.T.tolist(), W=p.W.tolist(), D=p.D.tolist(), F=p.F.tolist(), C=p.C and {k: data.small(x) if k == "own" else x.tolist() for k, x in p.C.items()})           # packed as on the page
     got = node("""const rh=new Rhythm(D.rhythm);console.log(JSON.stringify(D.texts.map(t=>{const s=planSpeech(t,lex,rh,{pitch:118,speed:1.1});const c=controlsFor(D.pl,s,8);return {phones:s.phones,bounds:s.bounds,where:s.where,c:Array.from(c).map(x=>Math.round(x*1e6)/1e6)};})));""", dict(texts=texts, pl=pl, rhythm=json.load(open(rhythm))))
     worst = 0
     for t, (ph, bo, c, where), g in zip(texts, want, got):

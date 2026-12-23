@@ -68,7 +68,7 @@ def stages(*args):
 def learning():
     """Every development score of the main line of practice, in the order of practice"""
     rows = [json.loads(l) for l in open(HERE + "/../evaluate/results/curve.jsonl")]; f, ax = plt.subplots(figsize=(6.3, 2.8)); x = np.array([r["hours"] for r in rows]); y, lo, hi = (100 * np.array([r[k] for r in rows]) for k in ("wer", "low", "high"))
-    ax.fill_between(x, lo, hi, color=BLUE, alpha=.15, lw=0); ax.plot(x, y, "-o", color=BLUE, lw=1.6, ms=4.5, mec="white", mew=.8); ax.set_ylim(0, max(100, hi.max() * 1.02)); ax.set_xlim(left=0); ax.yaxis.grid(True, color=GRID, lw=.6); ax.set_axisbelow(True); ax.set_xlabel("hours of practice on four processor cores"); ax.set_title("Words that a listener outside the training gets wrong (%)")
+    ax.fill_between(x, lo, hi, color=BLUE, alpha=.15, lw=0); ax.plot(x, y, "-o", color=BLUE, lw=1.6, ms=4.5, mec="white", mew=.8); ax.set_ylim(0, max(100, hi.max() * 1.02)); ax.set_xlim(left=0); ax.yaxis.grid(True, color=GRID, lw=.6); ax.set_axisbelow(True); ax.set_xlabel("hours of its own voice that it has practised with, all variations counted"); ax.set_title("Words that a listener outside the training gets wrong (%)")
     for r, a, b in zip(rows, x, y):
         if r.get("label"): ax.annotate(r["label"], (a, b), xytext=tuple(r.get("shift", (6, 8))), textcoords="offset points", fontsize=8, color=INK)
     f.tight_layout(); save(f, "learning")
