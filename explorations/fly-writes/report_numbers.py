@@ -131,6 +131,7 @@ for name, key in [("CodeChained", "chained"), ("CodeChainedDistinct", "chained_d
                   ("CodePoolTest", "pool_held_out_chained"), ("CodePoolTwin", "pool_held_out_chained_with_twin")]:
     put(name, str(c0[key]) if c0 else None)
 put("CodeNoTwin", str(c0["no_twin"]["n"]) if c0 else None)
+put("CodeNoTwinDistinct", str(c0["distinct_specs"] - c0["twin_in_training_distinct"]) if c0 else None)   # descriptions
 pds = [json.load(open(p)) for p in sorted(glob.glob(f"{AN}/perdoc_*.json"))]
 pds = [p for p in pds if "story_cut" in p]
 put("StoriesCut", str(sum(pds[0]["story_cut"])) if pds else None)
@@ -164,6 +165,15 @@ for name, tag in [(f"fly_{M}", "FlyM"), (f"degree_{M}", "DegM"), (f"layered_{M}"
     put("BiasHi" + tag, f"${st['bias_quantiles']['0.99']:+.2f}$" if st else None)
     put("SpeedLo" + tag, f"{st['leak_quantiles']['0.01']:.2f}" if st else None)
     put("SpeedHi" + tag, f"{st['leak_quantiles']['0.99']:.2f}" if st else None)
+
+
+TEX_ESCAPES = {"\\": "\\textbackslash{}", "&": "\\&", "%": "\\%", "$": "\\$", "#": "\\#", "_": "\\_",
+               "{": "\\{", "}": "\\}", "~": "\\textasciitilde{}", "^": "\\textasciicircum{}"}
+
+
+def tex(text):
+    """Text for running LaTeX: the special characters escaped, one character at a time."""
+    return "".join(TEX_ESCAPES.get(ch, ch) for ch in text)
 
 
 def table(path, head, rows, groups=None):
@@ -236,7 +246,8 @@ SHOWN = {"antennal lobe projection neurons": "projection neurons (antennal lobe)
          "antennal lobe local neurons": "local neurons (antennal lobe)",
          "random central neurons, as many as antennal lobe projection neurons": "random central neurons",
          "random central neurons, as many as central complex": "random central neurons",
-         "mushroom body output and dopamine": "mushroom body output, dopamine"}
+         "mushroom body output and dopamine": "mushroom body (MBON, DAN, MBIN)",
+         "lateral horn": "lateral horn (LHLN, LHCENT)"}
 for name in (f"fly_{M}", f"fly_{FS}"):
     ab = ja(f"ablate_{name}")
     if ab:
@@ -332,7 +343,7 @@ for name, tag in [(f"fly_{M}", "FlyM"), (f"degree_{M}", "ShufM"), (f"layered_{M}
     put(tag + "SumsRightLength", str(sum(len(g.rstrip()) == len(w) for _, w, g in a["math"])) if a else None)
     if b:
         top, n_top = next(iter(b["puzzles"]["syllogism_answers"].items()))           # most common answer, first 10 characters
-        put(tag + "SylTop", top.split()[0])
+        put(tag + "SylTop", tex(top))
         put(tag + "SylTopN", str(n_top))
     else:
         put(tag + "SylTop", None)
@@ -364,7 +375,7 @@ def samples_tex(name):
             for para in st.split("\n"):
                 lines += textwrap.wrap(para, WIDTH) or [""]
             lines.append("")
-        lines.append("SUMS (greedy; the network's answer, then the right one)")
+        lines.append("SUMS (greedy, at most 6 characters; the network's answer, then the right one)")
         lines += [f"  {clean(p):<9s}{clean(g) or '(nothing)':<10s} right: {ans}" for p, ans, g in a["math"][:N_SUMS]]
         lines += ["", "LOGIC PUZZLES (greedy, at most 10 characters; the network's answer, then the right one)"]
         for p, ans, g in a["logic"][:N_PUZZLES]:

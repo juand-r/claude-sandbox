@@ -419,3 +419,31 @@ This reverses the 22:17 entry's "silencing does not collapse the spread": the me
 falls by about a third (the 10% and 90% quantiles barely move: 3.8e-4 to 3.7e-4 and 9.5e-4 to
 9.2e-4), though nothing near a collapse. The unmasked file is in the scratchpad
 (readout_fly_2000_unmasked.json) for comparison. The report paragraph is being rewritten.
+
+22:43 Finding ablation 2 checked against data/fafb_cell_types.csv.gz: the silencing group called
+"lateral horn" is the FlyWire classes LHLN (514) and LHCENT (42). 1,116 neurons have cell types
+with lateral-horn tract names (LHAV, LHPV, LHAD, LHPD): 994 have no class label (so they are in
+"other central brain"), 120 are LHLN, 2 ALIN. The group "mushroom body output and dopamine" is
+MBON 96, DAN 331, MBIN 4. Table and text will name groups by their classes. (A secondary source,
+Costi et al. 2025, PMC12109256, expands LHLN as "Lateral Horn Local Neuron".)
+
+22:48 Second fact-check, learned and silencing sections: verdicts in (verify:learned 9 confirmed,
+2 refuted; verify:ablation 4 confirmed, 2 refuted as optional polish). Checked by me:
+- Order-puzzle answers at step 2,000 by question word (answers_fly_2000.json): fastest -> "Tom"
+  23/23; tallest -> "Ann" 18/18; heaviest -> "Ann" 10/10; lightest, oldest, shortest, slowest,
+  youngest -> "Tom and th" 91/91. The answer depends only on the question word; the 7/142
+  well-formed answers are cases where Ann or Tom was in the puzzle. (Finding 2's own claim,
+  "whatever the puzzle said", was refuted by the verifier; its point about the 4.9% stands.)
+- Code descriptions: 2,048 chained plus 48 fixed templates, about 2,100 (tasks.py code_problem).
+- Mean silencing cost (four kinds of text): random 685 central neurons 0.217, random 2,869 2.843
+  bits, a ratio of 13 (ablate_fly_2000.json).
+Fixed in the report: story prompts are not held out; code predictability reason (little free
+content); sum answers cut at 6 characters (111000 unfinished), puzzle answers at 10, stated in
+the methods; the digit baseline is per operator, chosen knowing the answers; the order baseline
+names the person introduced last; syllogisms have three answers, and "Unknowt th" also failed
+to stop; order answers by question word; the code answer's real shape; "arithmetic, even on the
+last digit"; 28 no-twin draws are 10 descriptions (new macro CodeNoTwinDistinct); readout
+paragraph rewritten on the masked numbers, "rate above zero" defined; distance labelled as
+untested with the size confound; groups named by FlyWire class; one random draw of each size.
+New helper tex() in report_numbers.py escapes LaTeX special characters (tested on a string with
+all ten).

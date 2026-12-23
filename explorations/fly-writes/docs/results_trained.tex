@@ -11,8 +11,9 @@ Table~\ref{tab:matched} gives the values at the matched step, after \Matched{} s
 \MatchedChars{} million characters. The fly network needed \FlyMStory{} bits per character on
 stories, \FlyMMath{} on sums, \FlyMCode{} on code and \FlyMLogic{} on puzzles. A model that
 knows only how often each character occurs needs \FreqStory{}, \FreqMath{}, \FreqCode{} and
-\FreqLogic{}. Code was the most predictable of the four, probably because every code document
-has the same layout: a comment, a \texttt{def} line and a short body.
+\FreqLogic{}. Code was the most predictable of the four, probably because a code document
+holds little free content: its description is one of about 2,100, and the body follows from
+it, while a sum is mostly random digits.
 
 \begin{figure}[t]
 \centering
@@ -47,18 +48,20 @@ kinds of text without keeping track of which kind it is writing.
 \footnotesize
 \input{samples_fly_2000.tex}
 \caption{What the fly network wrote after \Matched{} steps. Stories are sampled; answers
-are the network's most likely characters (greedy). Every prompt is held out.}
+are the network's most likely characters (greedy). Every sum, puzzle and code prompt is held
+out; the stories continue fixed opening words.}
 \label{fig:samples}
 \end{figure}
 
 Exact answers were rare (Table~\ref{tab:breakdown}). The network answered \FlyMSumAcc\% of
 the 256 held-out sums exactly: \FlyMSumsRight. Its answers to sums are mostly ones and
 zeros. Of the 256, \FlyMSumsBinary{} contain no other digit, and the most common answers are
-\FlyMSumsTop. So its one right addition is an answer of the kind it gives anyway. Partial
+\FlyMSumsTop; the last of these is unfinished, because answers are cut off at six
+characters. So its one right addition is an answer of the kind it gives anyway. Partial
 credit shows no hidden skill. The network got the last digit right for \FlyMLastDigit\% of
-the sums, less often than the best constant guess does (\BaseLastDigit\%), and the first
-digit for \FlyMFirstDigit\%, about as often as the best constant guess
-(\BaseFirstDigit\%).
+the sums, less often than a constant guess (the best digit for each operator, chosen knowing
+the answers, scores \BaseLastDigit\%), and the first digit for \FlyMFirstDigit\%, about as
+often as the same kind of guess (\BaseFirstDigit\%).
 
 \begin{table}[t]
 \centering
@@ -69,29 +72,34 @@ digit for \FlyMFirstDigit\%, about as often as the best constant guess
 \SumsNoTwin{} whose swapped twin is not in training (Section~\ref{sec:methods}); and the share
 of answers with the right last or first digit. Puzzles: exact answers to the \OrderN{} order
 puzzles and \SylN{} syllogisms. Code: the share of the 64 answers that run, that return the
-right values, and that return the right values among the \CodeNoTwin{} problems with no
-training twin. The last row gives a simple strategy for each column: for sums, a rule that
+right values, and that return the right values among the \CodeNoTwin{} draws
+(\CodeNoTwinDistinct{} different descriptions) with no training twin. The last row gives a simple strategy for each column: for sums, a rule that
 answers only the sums with 0 or 1 it settles ($x\times0$, $x\times1$, $x+0$, $x-0$, $x-x$);
-for digits, the best constant digit; for order puzzles, always naming the last person
-mentioned (better than naming the first); for syllogisms, always giving the most common
+for digits, the best constant digit for each operator, chosen knowing the answers; for
+order puzzles, always naming the person introduced last, who appears only in the second
+sentence (better than naming the first); for syllogisms, always giving the most common
 answer.}
 \label{tab:breakdown}
 \end{table}
 
-The puzzles went no better. To \FlyMSylTopN{} of the \SylN{} yes-or-no puzzles the network
-answered ``\FlyMSylTop''. The most common right answer to these puzzles is ``Unknown''
-(\BaseSylMajority\%); the network had its first six letters but not the seventh, so none of
-these answers counts. To the order puzzles most of its answers began a story (``Tom and
-th\ldots''), and only \FlyMOrderWell\% named someone in the puzzle.
+The puzzles went no better. To \FlyMSylTopN{} of the \SylN{} syllogisms (answer Yes, No or
+Unknown) the network answered ``\FlyMSylTop\ldots'', cut off at the ten-character limit. The
+most common right answer is ``Unknown'' (\BaseSylMajority\%); the network wrote a wrong
+seventh letter and did not stop after the word, so none of these answers counts. To the order
+puzzles its answer depended only on the question word: ``Tom'' to every ``fastest'', ``Ann''
+to every ``tallest'' and ``heaviest'', and ``Tom and th\ldots'' to the other five. The
+\FlyMOrderWell\% of answers that named someone in the puzzle are cases where Ann or Tom
+happened to be in it.
 
-The code answers ignored the prompt. All 64 were the same text, a line close to one of the
-training templates (\texttt{return a \% 9==0}, the test for divisibility by 9) followed by a
-line that breaks the syntax, so none of them runs.
+The code answers ignored the prompt. All 64 were the same text: a line close to one of the
+training templates (\texttt{return a \% 9==0}, the test for divisibility by 9), then a line
+holding only \texttt{0}, the pair repeated up to the limit of 220 characters. The second copy
+of the indented return line is a syntax error, so none of them runs.
 
 Together these results say what the fly network learned by step \Matched. It learned the
 layout of each kind of document, common words and where answers go. It did not learn the
-operations that produce the answers: carrying a digit, comparing two names, or matching a
-function to its description. Most of its gain over letter frequencies therefore comes from
+operations that produce the answers: arithmetic, even on the last digit; comparing two names;
+or matching a function to its description. Most of its gain over letter frequencies therefore comes from
 local regularities of the text rather than from the skills the problems test. This is an
 interpretation of the samples and the partial credit; I did not measure directly how much of
 the gain each kind of regularity explains.
@@ -207,37 +215,45 @@ character by \SilLoOther{} to \SilHiOther, and the antennal lobe's local neurons
 increase in held-out bits per character (32 documents of each kind). A silenced neuron's
 outgoing connections are set to zero. Connections: the number silenced. Within 2: the share
 of the group's neurons within two synapses of a receptor neuron. Random central neurons are
-drawn from the whole central brain, as many as the projection neurons (685) or the central
-complex (2,869). Other central brain: central-brain neurons without a class label in the
-FlyWire annotation.}
+drawn from the whole central brain, one draw as many as the projection neurons (685) and one
+as many as the central complex (2,869). Groups are FlyWire classes: lateral horn, the classes
+LHLN and LHCENT (another 994 neurons whose cell types carry lateral-horn names have no class
+label); mushroom body, the classes MBON, DAN and MBIN. Other central brain: central-brain
+neurons without a class label, the 994 among them.}
 \label{tab:ablate}
 \end{table}
 
-Distance from the input explains part of this pattern. Of the projection neurons,
+Distance from the input lines up with part of this pattern, though I did not test it
+directly: the groups also differ in size, connections and identity, and the two random sets,
+equally close to the input, differ about thirteenfold in mean cost. Of the projection neurons,
 \HopsOnePn\% receive a connection straight from a receptor neuron and \HopsTwoPn\% are within
 two synapses of one; the local neurons of the antennal lobe are similar, and \HopsTwoLh\% of
-the lateral horn is within two synapses. The central complex and the visual system are four
+the lateral-horn group is within two synapses. The central complex and the visual system are four
 synapses away on median, and hardly any of their neurons are within two. But distance is not
-the whole story. The Kenyon cells are as close to the input as the lateral horn
+the whole story. The Kenyon cells are as close to the input as the lateral-horn group
 (\HopsTwoKc\% within two synapses), yet silencing them costs almost nothing. My guess is that
 what matters is whether a group lies on a short path from the receptor neurons to the
 descending neurons; I did not trace those paths.
 
 Several increases are larger than \UniformBits{} bits, the cost of guessing uniformly among
 the 97 characters. So the silenced network is not merely uninformed but confidently wrong.
-A look at the readout shows how this can happen. I ran the network on the first 300
-characters of 16 held-out documents, four of each kind. At each readout moment only about
-\ReadActive{} of the 1,303 descending neurons were active (between \ReadActiveMin{} and
-\ReadActiveMax), their rates were small (at most \ReadRateMax), and the readout rescales
-them by their spread across neurons, about $\ReadSpread$. With the projection neurons
-silenced, about \ReadActiveSil{} remained active and their spread barely changed, and bits
-per character on the same documents rose from \ReadBits{} to \ReadBitsSil. Presumably the
-remaining active neurons form patterns unlike any the readout saw in training. Either way,
-the silencing numbers measure how much a group's loss disturbs the few active outputs, which
-is not the same as how much information the group carries.
+A look at the readout suggests how this can happen. I ran the network on 16 held-out
+documents, four of each kind (the stories cut to their first 300 characters, the others
+whole), and looked at the descending neurons at every moment whose prediction is scored. At
+the median moment only \ReadActive{} of the 1,303 had a rate above zero (between
+\ReadActiveMin{} and \ReadActiveMax), and those rates were small (at most \ReadRateMax). The
+readout rescales the rates by their spread across neurons, about $\ReadSpread$ at the median
+moment, so it responds mainly to the pattern of rates across neurons rather than to their
+overall level. With the projection neurons silenced, \ReadActiveSil{} had a rate above zero at
+the median moment, the median spread fell to $\ReadSpreadSil$, and bits per character on the
+same documents rose from \ReadBits{} to \ReadBitsSil. Presumably the few neurons still active
+form patterns unlike any the readout saw in training; I did not check which neurons they are.
+Either way, the silencing numbers measure how much a group's loss disturbs the few active
+outputs, which is not the same as how much information the group carries.
 
 Activity tells a similar story. While the network reads held-out text, \ActCentralFly\% of
-central-brain neurons have a mean rate above 0.01, against \ActOpticFly\% in the optic lobes
+central-brain neurons have a mean rate above 0.01 (a stricter test than the rate above zero
+counted above), against \ActOpticFly\% in the optic lobes
 and \ActDescendingFly\% of the descending neurons. Most of the brain is quiet, and the outputs
 are the quietest part of it.
 

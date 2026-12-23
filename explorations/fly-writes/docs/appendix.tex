@@ -85,7 +85,10 @@ Then, in order:
 \item \texttt{python report\_numbers.py} and \texttt{python plots.py} regenerate the numbers
   in \texttt{numbers.tex}, the generated tables and the figures from those files. The
   learning-rate tables above are copied from \texttt{NOTES.md}, and a few counts in the text
-  come from the printed output of \texttt{build.py} and \texttt{baselines.py}.
+  come from the printed output of \texttt{build.py} and \texttt{baselines.py}. The number of
+  neurons with lateral-horn cell types but no class label (994, in the silencing table's
+  caption) and the order-puzzle answers by question word come from one-off checks recorded in
+  \texttt{NOTES.md} (22:43 and 22:48).
 \item \texttt{python export\_web.py runs/fly/ckpt\_6000.pt} writes the brain for the
   interactive page and checks the rounded network against the original;
   \texttt{node web/test\_brain.js web/brain.json web/check.json} checks the browser code

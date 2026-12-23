@@ -142,7 +142,8 @@ than it looks:
   4'' and ``take a, add 1, then add 3''. Of the \CodePoolTest{} chained descriptions held out,
   \CodePoolTwin{} have such a twin in training. The code test draws 64 problems (\CodeDistinct{}
   different descriptions); \CodeTwin{} of the draws have a twin, and only \CodeNoTwin{} (the
-  list and number templates, and a few chained descriptions) have none. Since an answer
+  list and number templates, and a few chained descriptions; \CodeNoTwinDistinct{} different
+  descriptions in all) have none. Since an answer
   counts as right whenever it computes the right function, the code score is reported for
   those \CodeNoTwin{} as well.
 \end{itemize}
@@ -160,8 +161,9 @@ Every model is evaluated the same way, on held-out material only.
   longer, so they end with an end-of-document target in mid-story. All models are charged for
   it in the same way; Section~\ref{sec:wiring} also gives the story comparisons without it.
 \item Exact answers to 256 sums and 256 puzzles drawn from the held-out problems. The problem
-  is the prompt; the model writes its most likely character at each step until a newline, and
-  the answer must match exactly. The draws repeat: the 256 sums are \SumsDistinct{} different
+  is the prompt; the model writes its most likely character at each step until it writes a
+  newline, for at most 6 characters on sums and 10 on puzzles (more than any right answer
+  needs), and the answer must match exactly. The draws repeat: the 256 sums are \SumsDistinct{} different
   problems, and the \Products{} products among them only \ProductsDistinct{}.
 \item Code: for 64 draws from the held-out function descriptions (\CodeDistinct{} different
   ones), the model writes up to 220 characters greedily. The function is run on 20 inputs with no Python built-in functions available, a
