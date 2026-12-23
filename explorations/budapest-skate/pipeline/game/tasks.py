@@ -356,9 +356,9 @@ def easy(step, base):
         p = [(q[0], -q[2]) for q in step["spots"]]
         return ride(line if line else p, base * 0.85)
     if k == "slide":
-        return 8 + step["metres"] / 7
+        return 14 + step["metres"] / 2.5                          # finding the edge, jumping on it, more than one go
     if k == "paint":
-        return ride(line, base) * (1.5 if step["width"] > 9 else 1.2) + 6
+        return ride(line, base) * (2.0 if step["width"] > 9 else 1.6) + 8
     if k == "enemy":
         return 75
     if k == "find":

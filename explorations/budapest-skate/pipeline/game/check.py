@@ -30,6 +30,7 @@ TEXT = {"title": 34, "place": 44, "fact": 200, "text": 118}        # characters
 KEYS = {"move", "jump", "grab", "trick", "grind", "sprint"}        # KEYS in web/src/game/missions.js
 FAIR = (0.90, 1.03)                                                # time of a rival, as share of the time of a player who only holds "forward"
 TOP = {"tram": 14, "metro": 14, "cog": 12, "funicular": 3, "car": 50}      # m/s, about what the real ones can do
+SKIP = 3                                                           # gates that a shortcut may leave out, as in web/src/game/mission_steps.js
 APART = 45.0                                                       # metres between the marks of two tasks
 
 
@@ -180,6 +181,10 @@ def check(t, district, zones, tree):
                 say(f"step {i}: the rival needs {q:.2f} times as long as a slow player")
             if s["rival"]["speed"] > TOP[s["rival"]["vehicle"]]:
                 say(f"step {i}: a {s['rival']['vehicle']} with {s['rival']['speed']} m/s")
+        if s["kind"] == "go" and not (s.get("strict") or s.get("combo") or s.get("speed")):
+            near = [j for j, q in enumerate(s["gates"][1:SKIP + 1], 2) if way is not None and np.hypot(q[0] - way[0][0], -q[2] - way[0][1]) < s.get("r", 5.5) + 4]
+            if near:
+                say(f"step {i}: gate {near[0]} lies where the step begins")
         if s["kind"] == "slide":
             n = sum(R.length([flat(p) for p in l]) for l in s["lines"])
             if n < s["metres"] * 1.5:

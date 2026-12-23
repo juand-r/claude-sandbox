@@ -4,6 +4,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { Score } from '../web/src/game/score.js';
 import { Districts } from '../web/src/game/districts.js';
 import { Missions } from '../web/src/game/missions.js';
+import { End } from '../web/src/game/mission_end.js';
+import { Marks } from '../web/src/game/mission_marks.js';
 import { Save } from '../web/src/core/save.js';
 
 // The files are not in git; they are looked for where tools/serve.mjs looks for them.
@@ -75,8 +77,8 @@ class Skate {
 
 export class Stage {
   constructor({ storage = new Storage(), districts, respect = [], missions = [], mode = 'play', ground = () => 0 } = {}) {
-    this.handlers = {}; this.log = []; this.said = []; this.shots = []; this.mode = mode; this.time = 0; this.storage = storage; this.clock = { day: 172, hour: 15.5, speed: 0 }; this.input = { device: 'keyboard' }; this.solid = { heightAt: ground };
-    const all = [(g) => new Save(g, () => { if (storage instanceof Error) throw storage; return storage; }), (g) => new Skate(g), (g) => new Paint(g), (g) => new Enemy(g), (g) => new Score(g), (g) => new Districts(g), (g) => new Missions(g)];
+    this.handlers = {}; this.log = []; this.said = []; this.shots = []; this.mode = mode; this.time = 0; this.storage = storage; this.clock = { day: 172, hour: 15.5, speed: 0 }; this.input = { device: 'keyboard' }; this.solid = { heightAt: ground }; this.cam = { pos: [0, 2, 0] };
+    const all = [(g) => new Save(g, () => { if (storage instanceof Error) throw storage; return storage; }), (g) => new Skate(g), (g) => new Paint(g), (g) => new Enemy(g), (g) => new Score(g), (g) => new Districts(g), (g) => new Missions(g), (g) => new Marks(g), (g) => new End(g)];
     this.edges = { lists: new Map(), add(k, l) { this.lists.set(k, l); }, remove(k) { this.lists.delete(k); } };
     this.chase = { shot: (s) => this.shots.push(s) }; this.ui = { screen: 'play', say: (t, s) => { if (typeof t !== 'string' || /undefined|NaN|\{/.test(t)) throw new Error('ui.say: ' + t); this.said.push(t); }, open: (n) => this.said.push('open ' + n) };
     this.features = all.map((f) => { const x = f(this); this[x.name] = x; return x; });
@@ -84,7 +86,7 @@ export class Stage {
   }
   on(name, fn) { (this.handlers[name] ??= []).push(fn); }
   emit(name, data = {}) { this.log.push([name, data]); for (const fn of this.handlers[name] ?? []) fn(data); }
-  frame(dt = 1 / 60) { this.time += dt; for (const f of this.features) f.update?.(this, dt); }
+  frame(dt = 1 / 60) { this.time += dt; this.clock.hour += dt * this.clock.speed / 3600; this.cam.pos = this.player.pos; for (const f of this.features) f.update?.(this, dt); }
   // Runs until `end` is true.  -> seconds; an error when it takes longer than `most`
   run(mind, end, most = 30, dt = 1 / 60) { this.skate.mind = mind; let t = 0; while (!end(this)) { if ((t += dt) > most) throw new Error(`not reached in ${most} s`); this.frame(dt); } this.skate.mind = null; return t; }
   wait(s, mind = null) { let t = 0; return this.run(mind, () => (t += 1 / 60) > s, s + 1); }

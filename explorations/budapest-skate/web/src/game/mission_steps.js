@@ -12,6 +12,7 @@ import { away, Path } from './mission_path.js';
 
 const FREE = 3, MORE_TIME = 0.25, FEWER = 0.2, SLOWER = 0.08, LONGER_COMBO = 0.8;
 const GATE = 5.5, GATE_UP = 7;                                     // reach of a gate, sideways and in height (metres)
+const SKIP = 3;                                                    // so many gates may be left out by a shortcut; more would let a lap end where it begins
 const SPOT = 3, SPOT_UP = 4;
 const easier = (n, help) => Math.max(1, Math.ceil(n * (1 - FEWER * Math.min(help, 3)) - 1e-6));
 const speedOf = (p) => Math.hypot(p.vel[0], p.vel[2]);
@@ -32,7 +33,7 @@ class Step {
 }
 
 // Reach places in their order.  `time` seconds for all, `speed` m/s at each gate, `combo`: one combo from the first gate to the last.
-// Without `strict` a later gate counts for the ones before it: whoever knows a better way may take it.
+// Without `strict` a later gate counts for up to SKIP gates before it: whoever knows a better way may take it.
 class Go extends Step {
   constructor(m, d, help) {
     super(m, d, help);
@@ -42,7 +43,7 @@ class Go extends Step {
   }
   update(dt) {
     const p = this.g.player, v = speedOf(p);
-    for (let i = this.count, e = this.each ? i + 1 : this.total; i < e; i++) {
+    for (let i = this.count, e = this.each ? i + 1 : Math.min(this.total, i + 1 + SKIP); i < e; i++) {
       if (!reached(p.pos, this.gates[i], this.d.r ?? GATE, this.d.up ?? GATE_UP)) continue;
       if (this.speed && v < this.speed) { this.hint = `${Math.round(v)} of ${Math.round(this.speed)} m/s. Come back faster.`; break; }
       this.pass(i); break;

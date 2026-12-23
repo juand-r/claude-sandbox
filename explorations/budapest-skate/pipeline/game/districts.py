@@ -28,15 +28,15 @@ VIEWS = {
     "II": ((-420, 2200, 25), (330, 1760, 75)),                     # the hill of roses over Margaret Bridge
     "III": ((370, 4850, 5), (215, 4690, 65)),                      # Fő tér of Óbuda
     "V": ((420, 1020, 28), (-20, 985, 52)),                        # Parliament from the water
-    "VI": ((1440, 520, 14), (1262, 338, 72)),                      # Opera and Andrássy út
-    "VII": ((1450, 85, 16), (1330, -90, 72)),                      # Dohány utca synagogue
-    "VIII": ((1700, -745, 14), (1510, -790, 62)),                  # National Museum
-    "IX": ((1330, -1200, 16), (1165, -1410, 68)),                  # the great market hall
-    "X": ((6930, -1230, 25), (6790, -1420, 80)),                   # St. Ladislaus church of Kőbánya
+    "VI": ((1372, 527, 16), (1480, 392, 74)),                      # Opera and Andrássy út
+    "VII": ((1540, -215, 20), (1432, -335, 74)),                   # Dohány utca synagogue, its two towers
+    "VIII": ((1695, -748, 12), (1500, -790, 62)),                  # National Museum, the portico
+    "IX": ((1378, -1222, 14), (1228, -1085, 66)),                  # the great market hall and its roof
+    "X": ((6915, -1193, 34), (6790, -1400, 84)),                   # St. Ladislaus church of Kőbánya
     "XI": ((880, -1520, 18), (1190, -1610, 80)),                   # Gellért bath and hill
     "XII": ((-6093, 2262, 16), (-5950, 2100, 62)),                 # the lookout on János-hegy
-    "XIII": ((738, 3590, 28), (560, 3430, 62)),                    # the water tower on Margaret Island
-    "XIV": ((3110, 2010, 14), (2950, 1880, 62)),                   # Vajdahunyad castle in the lake
+    "XIII": ((746, 3595, 28), (560, 3430, 62)),                    # the water tower on Margaret Island
+    "XIV": ((3175, 1945, 14), (3040, 2065, 60)),                   # Vajdahunyad castle over the lake
 }
 BLOCKED = 4.0                                                      # metres that the line of sight must stay above every roof
 

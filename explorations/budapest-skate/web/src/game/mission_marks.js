@@ -81,11 +81,12 @@ export class Marks {
 
   gate(k, c, p, dt) {
     const goal = k.kind === 'goal', r = goal ? GOAL : GATE;
-    if (!k.on) { if (k.age !== undefined) { this.pops.push({ t: 0, pos: this.center(k, r), yaw: k.yaw, r, c, own: k.own }); k.age = undefined; } return; }
+    if (!k.on) { if (k.age !== undefined) { this.pops.push({ t: 0, pos: this.center(k, r), yaw: k.yaw ?? 0, r, c, own: k.own }); k.age = undefined; } return; }
     k.age = (k.age ?? 0) + dt; k.own ??= (k.pos[0] * 0.37 + k.pos[2] * 0.73) % 1; if (k.next) k.since = (k.since ?? 0) + dt;
+    const yaw = k.yaw ?? Math.atan2(k.pos[0] - p[0], p[2] - k.pos[2]);                         // a place that has to be found has no direction: it faces whoever comes
     const q = this.center(k, r), grow = Math.min(1, k.age / GROW), next = Math.min(1, (k.since ?? 0) / GROW), beat = k.next ? 1 + 0.035 * Math.sin(this.time * 4.2) : 1;
-    this.put(SHAPE.hoop, q, k.yaw, r * grow * beat, 1, 0.34 + 0.34 * next, 0, c, 0.62 + 0.38 * next, k.own + (k.next ? this.time * 0.12 : 0));
-    if (goal) { this.put(SHAPE.hoop, q, k.yaw, (r - 0.75) * grow * beat, 1, 0.3, 0, c, 0.62 + 0.38 * next, k.own + 0.4 - (k.next ? this.time * 0.2 : 0)); this.hang(k.pos, q[1] + r + 0.8, c, 0.55 + 0.45 * next, k.own); }
+    this.put(SHAPE.hoop, q, yaw, r * grow * beat, 1, 0.34 + 0.34 * next, 0, c, 0.62 + 0.38 * next, k.own + (k.next ? this.time * 0.12 : 0));
+    if (goal) { this.put(SHAPE.hoop, q, yaw, (r - 0.75) * grow * beat, 1, 0.3, 0, c, 0.62 + 0.38 * next, k.own + 0.4 - (k.next ? this.time * 0.2 : 0)); this.hang(k.pos, q[1] + r + 0.8, c, 0.55 + 0.45 * next, k.own); }
   }
   center(k, r) { this.ground(k, k.pos, 1.5); return [k.pos[0], k.y + r * 0.93, k.pos[2]]; }
   hang(pos, y, c, strength, own, high = RUN) { this.put(SHAPE.run, [pos[0], y, pos[2]], 0, 1.7, high, 1, 0, c, strength, own); }
