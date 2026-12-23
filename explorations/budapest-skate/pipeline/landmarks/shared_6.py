@@ -63,21 +63,20 @@ def panes(k, openings, glass="glass", door="door"):
 def _wall(self, w, h, openings=(), depth=0.25, x=0, z=0, plain=Kit.wall, **kw):
     """Kit.wall with two changes: at level 2 windows and doors are flat panes instead of holes with sides (only fill "open" stays a hole); and an opening that reaches the
     edge of the wall gets no side there. The kit draws one, a thin sheet across the opening, for example where a door goes through the plinth and the wall above it."""
-    if self.lod < 2:
-        outline = kw.get("outline")
-        rim = (outline if isinstance(outline, shapely.Geometry) else Polygon(outline) if outline is not None else shapely.box(x, z, x + w, z + h)).boundary
-        face = self.face
+    outline = kw.get("outline")
+    rim = (outline if isinstance(outline, shapely.Geometry) else Polygon(outline) if outline is not None else shapely.box(x, z, x + w, z + h)).boundary
+    face = self.face
 
-        def side(q, *a, **b):
-            if rim.distance(shapely.Point((q[0][0] + q[1][0]) / 2, (q[0][2] + q[1][2]) / 2)) > 1e-6:
-                face(q, *a, **b)
-        self.face = side
-        try:
-            return plain(self, w, h, openings, depth, x, z, **kw)
-        finally:
-            del self.face
-    plain(self, w, h, [o for o in openings if o[1] == "open"], depth, x, z, **kw)
-    panes(self, openings, **{q: v for q, v in kw.items() if q in ("glass", "door")})
+    def side(q, *a, **b):
+        if rim.distance(shapely.Point((q[0][0] + q[1][0]) / 2, (q[0][2] + q[1][2]) / 2)) > 1e-6:
+            face(q, *a, **b)
+    self.face = side
+    try:
+        plain(self, w, h, openings if self.lod < 2 else [o for o in openings if o[1] == "open"], depth, x, z, **kw)
+    finally:
+        del self.face
+    if self.lod == 2:
+        panes(self, openings, **{q: v for q, v in kw.items() if q in ("glass", "door")})
 
 
 Kit.wall = _wall
@@ -365,6 +364,11 @@ def thin(k):
     old, k.min = k.min, 0.0
     yield
     k.min = old
+
+
+def kept(k):
+    """For cornices and piers that close a gap between wall and roof: they stay at level 2, where the kit would leave them out for their size."""
+    return thin(k) if k.lod == 2 else contextlib.nullcontext()
 
 
 def refine(shortest=2.0, always=14.0, tolerance=0.15, rounds=3, far=1.1):

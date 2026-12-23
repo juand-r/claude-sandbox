@@ -801,5 +801,5 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2], eval(sys.argv[3]), size=eval(sys.argv[4]) if len(sys.argv) > 4 else (480, 320), lod=int(sys.argv[5]) if len(sys.argv) > 5 else 0, night=len(sys.argv) > 6)
         raise SystemExit
-    publish("castle_garden_bazaar", build, E, N, FRONT, ground=GROUND, replaces=REPLACES, cut=CUT, pads=PADS, solid_level=0,
+    publish("castle_garden_bazaar", build, E, N, FRONT, ground=GROUND, replaces=REPLACES, cut=CUT, pads=PADS, solid_level=1,
            info={"name": "Castle Garden Bazaar", "hu": "Várkert Bazár", "year": "1883, rebuilt 2014", "architect": "Miklós Ybl", "text": "Arcades, pavilions and garden terrace at the foot of the royal palace."})

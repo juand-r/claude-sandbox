@@ -425,10 +425,10 @@ def rider(f, hat="plume", beard=0.6, hair=0.6, cloak=1.0, right=None, left=None,
         for i in range(6):
             t = math.radians(60 * i); f.ell((hand[0] - 0.055 + 0.055 * math.cos(t), hand[1] - 0.19 + 0.055 * math.sin(t), hand[2] + 0.42), (0.022, 0.022, 0.06), k=0.004)
     if "spear" in prop:
-        a, b = np.array((hand[0] + 0.16, hand[1] + 0.42, hand[2] - 1.10)), np.array((hand[0] - 0.12, hand[1] - 0.32, hand[2] + 0.85)); rod(f, a, b, 0.018)
+        a, b = np.array((hand[0] + 0.16, hand[1] + 0.42, hand[2] - 1.10)), np.array((hand[0] - 0.12, hand[1] - 0.32, hand[2] + 0.85)); rod(f, a, b, 0.027)
         f.group(0.01); f.chain([(*b, 0.02), (*(b + (b - a) * 0.05), 0.045), (*(b + (b - a) * 0.13), 0.006)])
     if "flag" in prop:
-        a, b = np.array((hand[0], hand[1] + 0.10, hand[2] - 0.85)), np.array((hand[0] - 0.02, hand[1] - 0.05, hand[2] + 1.05)); rod(f, a, b, 0.020)
+        a, b = np.array((hand[0], hand[1] + 0.10, hand[2] - 0.85)), np.array((hand[0] - 0.02, hand[1] - 0.05, hand[2] + 1.05)); rod(f, a, b, 0.027)
         f.group(0.01); f.chain([(*b, 0.03), (b[0], b[1], b[2] + 0.10, 0.045), (b[0], b[1], b[2] + 0.22, 0.006)])
         f.group(0.02, crease=0.006); f.sheet([(b[0], b[1], b[2] - 0.02), (b[0], b[1] + 0.02, b[2] - 0.78), (b[0] + 0.30, b[1] + 1.05, b[2] - 0.95), (b[0] + 0.26, b[1] + 0.86, b[2] - 0.38)], 0.04, wave=0.06, n=1.5)
     if "sword" in prop:
