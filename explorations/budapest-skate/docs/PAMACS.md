@@ -16,6 +16,7 @@ combo, the more of them carry paint. Everything is built in code; there is nothi
 ## What other parts can use
 
 - `g.pamacs.shown`: `null` (default: seen in every mode but `explore`), `true` or `false`.
+- When the camera has to come close (`g.chase.near`) he fades to a veil, and when it is inside him he is not drawn. With `dt = 0` he keeps his pose.
 - `g.pamacs.act(name)`: does something once while he stands: `shake look stretch wave`. After some seconds of waiting he does that by himself.
 - `g.pamacs.where(bone, side, out)`: world position of `pelvis chest neck head jaw eye ear upper fore thigh shin skate tail`; side 1 is his right.
 - `g.pamacs.tips(fn)`: calls `fn(x, y, z, speed)` for the tips of 128 cords of body and arms, for drops of paint and trails.
@@ -85,4 +86,5 @@ mesh takes about 70 ms there, once while the game loads.
 
 `node --test tests/pamacs.test.mjs`: bones keep their lengths and planted wheels stay on the ground in every scene; hands reach the skates in every grab with
 either side; turns are those of the physics; no sudden turns when the physics breaks one off; rolls touch the ground; the coat stays whole with uneven
-frames, 42 rad/s, falls and being set down elsewhere; it hangs the same at 30, 60 and 144 frames per second.
+frames, 42 rad/s, falls and being set down elsewhere; it hangs the same at 30, 60 and 144 frames per second; he stands still behind a menu and fades
+in front of a close camera.

@@ -7,6 +7,7 @@ import { Cords, NODES } from '../web/src/game/pamacs_cords.js';
 import { GRABS, HOLD, FOOT, P, SIDES, sign } from '../web/src/game/pamacs_poses.js';
 import { Demo, SCENES } from '../web/src/game/pamacs_demo.js';
 import { bodyMesh } from '../web/src/game/pamacs_body.js';
+import { Pamacs } from '../web/src/game/pamacs.js';
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const at = (rig, name, side, x = 0, y = 0, z = 0) => point(rig.bones, (BONE[name] + side) * 12, x, y, z, [0, 0, 0]);
@@ -133,4 +134,15 @@ test('the mesh of the body is closed enough to be drawn: right side out, inside 
   assert.equal(m.index.length % 3, 0); assert.ok(n < 65536);
   for (let i = 0; i < m.index.length; i += 3) { const [a, b, c] = [0, 1, 2].map((k) => { assert.ok(m.index[i + k] < n); return pos(m.index[i + k]); }); volume += (a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6; }
   assert.ok(volume > 0.002, `volume ${volume.toFixed(4)} m3`);
+});
+
+test('behind a menu (dt = 0) he keeps his pose and nothing moves; close to the camera he fades', () => {
+  const player = { pos: [5, 100, 7], vel: [0, 0, -6], heading: 0, facing: 0, up: [0, 1, 0], lean: 0, crouch: 0, state: 'ride', stride: { phase: 0.1, strength: 0.6 }, spin: 0, flip: 0, trick: null, airTime: 0, height: 0 };
+  const g = { mode: 'play', player, cam: { pos: [5, 101.5, 12] }, air: { wet: 0, wind: 0.2, windDir: 1 }, renderer: {} }, h = new Pamacs(g); h.upload = () => { h.moved = true; };               // no graphics here
+  for (let i = 0; i < 30; i++) { player.pos[2] -= 0.1; player.stride.phase += 0.02; h.update(g, 1 / 60); }
+  assert.ok(h.visible && h.moved); const bones = [...h.rig.bones], cords = [...h.cords.N];
+  for (let i = 0; i < 2; i++) h.update(g, 0);
+  assert.equal(h.moved, false); assert.deepEqual([...h.rig.bones], bones); assert.deepEqual([...h.cords.N], cords);
+  assert.equal(h.fade, 0); g.cam.pos = [5, 101, player.pos[2] + 0.3]; assert.equal(h.fade, 1, 'the camera is inside him');
+  g.cam.pos[2] += 0.6; g.chase = { near: 1 }; assert.ok(h.fade > 0.5 && h.fade < 0.9, 'a veil, so that one sees where one goes');
 });
