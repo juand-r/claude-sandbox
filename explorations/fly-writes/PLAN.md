@@ -100,8 +100,11 @@ schedule is the same flat rate.
 - [x] Read-only correctness review of the code (workflow 20:27-21:15); findings and fixes in NOTES 20:56, 21:03
 - [x] Fact-check of the written report (workflow 21:33-22:03; 53 findings, 50 confirmed and
       fixed, 3 refuted; NOTES 21:53 and after)
+- [x] Second fact-check (workflow wiratezy1; 26 findings, 21 confirmed and fixed,
+      4 refuted, 1 uncertain; NOTES 22:41-23:00)
+- [x] Timing across earlier studies: verified records (docs/prior_timing.json), route counts
+      for flyscope and flyasalm (prior_reach.py), discussion "how this fits" with table (NOTES 23:26)
 - [ ] Report: methods, introduction, first experiment, distance, learned (step 2,000),
-      silencing (step 2,000) and strengths (fly, step 2,000) written; second fact-check
-      running (workflow wiratezy1). To do: wiring comparison, layered comparison, shuffles'
-      strengths and activity, final step, discussion "what the results say" and "how this
-      fits", summary, final revision passes and fact-check, PDF
+      silencing (step 2,000), strengths (fly, step 2,000) and "how this fits" written. To do:
+      wiring comparison, layered comparison, shuffles' strengths and activity, final step,
+      discussion "what the results say", summary, final revision passes and fact-check, PDF
