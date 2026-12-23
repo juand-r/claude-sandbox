@@ -8,6 +8,8 @@ import { fold, search, searchIndex } from '../web/src/ui/names.js';
 import { aim, distance } from '../web/src/ui/aim.js';
 import { nameOf, keyName, moveKeys } from '../web/src/ui/keys.js';
 import { nextBox } from '../web/src/ui/focus.js';
+import { shape } from '../web/src/ui/dom.js';
+import { NAMES } from '../web/src/ui/start.js';
 import { getFile, listen, WAITS } from '../web/src/core/net.js';
 import { Settings, CHOICES, ResolutionControl, TIERS, kept } from '../web/src/core/settings.js';
 import { BUTTONS } from '../web/src/core/input.js';
@@ -118,4 +120,21 @@ test('settings: refused or damaged storage gives the first values', () => {
 
 test('resolution: the limit of the player holds at every quality level', () => {
   const c = new ResolutionControl('high'); c.limit(0.6); assert.ok(c.scale <= 0.6); c.setTier('ultra'); assert.equal(c.max, 0.6); assert.ok(c.min <= c.max); c.limit(0.4); assert.deepEqual([c.min, c.max, c.scale], [0.4, 0.4, 0.4]); c.limit(1); assert.equal(c.max, TIERS.ultra.scale[0]);
+});
+
+test('layout: the room is counted in letters, with the size of letters that the page really uses', () => {
+  const css = fs.readFileSync(path.join(import.meta.dirname, '../web/index.html'), 'utf8'), [, least, w, h, most] = /font-size: calc\(clamp\(([\d.]+)em, ([\d.]+)vw \+ ([\d.]+)vh, ([\d.]+)em\)/.exec(css).map(Number);
+  const at = (width, height, text = 1) => { const rem = text * Math.min(most * 16, Math.max(least * 16, width / 100 * w + height / 100 * h)); return shape(width / rem, height / rem).join(' '); };
+  assert.equal(at(1920, 1080), ''); assert.equal(at(1280, 720), ''); assert.equal(at(3840, 2160), '');
+  assert.equal(at(1280, 720, 1.3), 'narrow'); assert.equal(at(1280, 720, 1.6), 'narrow flat');                        // with the largest letters a laptop has as much room as a phone held across
+  assert.equal(at(820, 1180), 'narrow upright'); assert.equal(at(1180, 820), 'narrow');
+  assert.equal(at(390, 844), 'narrow upright tall'); assert.equal(at(390, 844, 1.3), 'narrow upright tall slim'); assert.equal(at(844, 390), 'narrow flat');
+});
+
+test('loading line: every part of the game has a word for the player', () => {
+  const src = path.join(import.meta.dirname, '../web/src'), list = fs.readFileSync(path.join(src, 'features.js'), 'utf8'), parts = /FEATURES = \[([^\]]+)\]/.exec(list)[1].split(',').map((c) => c.trim());
+  for (const part of parts) {
+    const file = new RegExp(`import \\{[^}]*\\b${part}\\b[^}]*\\} from '([^']+)'`).exec(list)[1], name = new RegExp(`class ${part}\\b[\\s\\S]*?\\bname = '([^']+)'`).exec(fs.readFileSync(path.join(src, file), 'utf8'))[1];
+    assert.ok(NAMES[name], `${part} is called "${name}" and has no word in ui/start.js`);
+  }
 });

@@ -9,7 +9,7 @@ export const FIRST_LOAD = 11;                                      // megabytes 
 export const NAMES = {
   code: 'the program', save: 'your last visit', city: 'the plan of the city', far: 'the horizon', solid: 'firm ground', models: 'lamp posts and benches', landmarks: 'bridges and churches',
   explore: 'a pair of shoes', shaders: 'light', ui: 'paper and pencils', view: 'the houses by the river', skate: 'skates', chase: 'a camera', edges: 'kerbs and rails', score: 'a pot of paint', paint: 'paint', pencil: 'pencils',
-  districts: 'thirteen districts', missions: 'things to do', marks: 'things to do', enemy: 'whitewash', pamacs: 'a dog', hero: 'a dog', audio: 'sounds', clouds: 'clouds', weather: 'the weather', trees: 'trees', reflect: 'windows', water: 'the Danube', lights: 'street lamps', lamps: 'street lamps',
+  districts: 'thirteen districts', missions: 'things to do', marks: 'things to do', end: 'things to do', enemy: 'whitewash', pamacs: 'a dog', hero: 'a dog', audio: 'sounds', clouds: 'clouds', weather: 'the weather', falling: 'the weather', trees: 'trees', grass: 'grass', reflect: 'windows', probe: 'windows', water: 'the Danube', lights: 'street lamps', lamps: 'street lamps',
 };
 const TICKETS = { skate: 'play', explore: 'explore' };
 
