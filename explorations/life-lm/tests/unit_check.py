@@ -4,7 +4,8 @@ Feeds two cycles of bus frames on the read leg and one clock glider per frame on
 with a random dense +-1 weight row and threshold. The ROM is either synthesised (gliders injected
 far SW on the ROM lane) or the real ROM loop of period H, filled by injection during (-H, 0].
 Checks that the latch outputs P / O2 follow the threshold rule exactly and that every static part
-(counter preset, latch, loops) is restored. Usage:
+outside the ROM loop (counter preset, latch, splitters, Snarks, eaters) is restored. With the real
+ROM loop, the loop's own cells are not compared (rest_matches). Usage:
     .venv/bin/python tests/unit_check.py [--rom synth|loop] seed [seed ...]
 """
 import sys, os, random, argparse
@@ -119,8 +120,9 @@ def run_case(w, T, xs, rom_mode, clk_off=CLK_OFF, quiet=False, label=''):
 
 def rest_matches(rest, static, Lr, Tend):
     """With a filled loop, 'rest' = static cells plus the loop's gliders (find_gliders only extracts
-    gliders that are free; those inside Snarks show up as debris). Check that rest minus the loop's
-    bounding box equals static minus it, and that inside the box the loop is in a valid state."""
+    gliders that are free; those inside Snarks show up as debris). Checks only that rest minus the
+    loop's bounding box equals static minus it. The state inside the box (the loop's splitter, Snarks
+    and gliders) is not checked here; the whole-machine runs exercise the loops."""
     ux0, ux1 = urange(Lr['cells'])
     vy0, vy1 = vrange(Lr['cells'])
     inbox = lambda c: ux0 - 3 <= (c[0] - c[1]) / 2 <= ux1 + 3 and vy0 - 3 <= (c[0] + c[1]) / 2 <= vy1 + 3

@@ -1,6 +1,9 @@
 == Model (Section 3)
 N = 128, nonzero weights per row 64..64, in all 8192; hardware thresholds T 20..49
 
+== Lookup-table baselines (Section 3)
+997181 validation characters; most frequent next character after the last one: 351989 right (35.3%); after the last two: 557614 right (55.9%)
+
 == The unit in the figure (Section 4)
 unit 64: T = 43, preset 21, 43 gliders counted in frame 40, so it fires; count after slot 241: 63; overflows at slot 250
 
@@ -11,10 +14,12 @@ text 3 'one day, '                           300 characters, equal to the model;
 text 4 'one day, a little girl named lily '  300 characters, equal to the model; state cycle of length 189 entered at step 14; text repeats from its character 12 (46 with the prompt)
 text 5 'lily'                                300 characters, equal to the model; state cycle of length 143 entered at step 36; text repeats from its character 34 (38 with the prompt)
 text 6 'lily and ben '                       300 characters, equal to the model; state cycle of length 34 entered at step 29; text repeats from its character 27 (40 with the prompt)
+first state that the run has carried before: step 22 of computation 1
 last step at which some computation is in a state that is new to the run: 202
 1801 computed states, 557 of them distinct
 units on at a step: 18.5% of all, 11.3% of the hidden ones
 units that are on at some step and off at another: 128 of 128
+states in which the copies of at least one character bit disagree: 1765 of 1801 (98.0%)
 text 1 agrees with text 6, shifted by -10, from its character 59 on
 text 2 agrees with text 3, shifted by 14, from its character 22 on
 text 2 agrees with text 4, shifted by -9, from its character 21 on
@@ -55,9 +60,12 @@ from generation 2026336 to 109577556: 1779 samples, 287551..288218 cells, standa
 
 == Speed of the long run (Sections 1 and 8)
 first 604900 generations: 9213 generations/s; up to the last progress line: 108882000 generations in 17.7 min
+first 20 steps of the computations (7258800 generations): 332 s
+generations/s between progress lines, by the step at which the interval ends: 3.3: 21987, 5.0: 24759, 6.7: 30493, 8.3: 34244, 10.0: 41753, 11.7: 41483, 13.3: 46994, 15.0: 55109, 16.7: 46719, 18.3: 6972, 20.0: 24919, 21.7: 39279
+from step 11.7 to step 16.7: 49318 generations/s
 from step 203 of the computations on: median 190262 generations/s (59 intervals)
 
 == The saved pattern (Section 5)
-the output leg (Snark B to Snark C) is 3.38 frame periods long
+the output leg (Snark 2 to Snark 3 in the report; B to C in the code) is 3.38 frame periods long
 gliders of each frame on that leg at generation 393106: {2: 84, 3: 128, 4: 128, 5: 94}
 units with a copied bus glider on its way in: 17, numbers 0..49

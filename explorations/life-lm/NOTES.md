@@ -132,6 +132,31 @@ Lessons from this stretch (kept here so they are not repeated):
   - lifelib's memory: the limit is 8 GB by default and the long run reached 8.4 GB (run128.log), not "about 6 GB".
 - The smaller numbers in the report now come from one script, tests/paper_facts.py (log: data/out/paper_facts.log).
 
+## Second review of the report (04:40-05:40)
+- Three reviewers (facts, first-time reader, language), each followed by a checker: 20, 38 and 135 findings. The
+  checkers confirmed all but four, which they narrowed. Applied in about 120 edits to docs/paper/main.tex.
+- Mistakes in the text that the review found, now corrected:
+  - Slot assignment: the old text gave 37 generations for the read-leg splitter and 267 for the hairpin, which do not
+    add up to the delays it stated. The delays per unit are 881 on the read leg (800 + 81) and 1,235 on the write leg
+    (800 + 435), as in src/machine.py, which asserts the resulting two-slot shift.
+  - Reset output: the old text said "115 generations later and 8 lanes over". Its path lies 4 diagonal steps further
+    along the bus, and it reaches the write leg 131 generations after the pass output would, so the two outputs meet
+    bus gliders 131 - 16 = 115 generations apart.
+  - Layout checks: the two output paths of each unit are not in the compiler's check. The write-leg test covers them
+    for up to 4 units, and the whole-machine runs cover all of them.
+  - Unit test: it compares the parts outside the ROM loop, not every part (tests/unit_check.py docstring fixed too).
+  - Long run: frame 2 is left out because it had partly left the output leg when the run began; the last checked
+    frame, 3,612, follows from the decoder's rule (a frame is checked once a frame two later has been seen) and the
+    end of the run.
+  - Speed: the introduction no longer gives 5.5 minutes for the first 20 steps; that time includes one interval of
+    87 s at step 18. Section 8 now gives the speeds together with the step at which a state first repeats (22) and the
+    step from which every state repeats (203). tests/paper_facts.py prints both and the early interval speeds.
+- Terms made consistent: frame pair (cycle now means only a repeating sequence of states), frame A and frame B,
+  frame period, integer model, Snarks 1 to 4 (A to D in the code). The layout figure moved to Section 4.2.
+- Added: the fault and decoder tests (Section 7.6 and two rows of Table 3), the lookup-table baselines (35.3% and
+  55.9%), and, as a limitation, the mismatch between training and free running (the copies of some character bit
+  disagree in 98% of the long run's states).
+
 ## Golly over the full length (started 03:55)
 - bgolly with one jump of 54,000,000 generations had not finished after an hour. Steps that are not powers of two
   are very slow in bgolly: two steps of 31,050 on the N = 64 machine did not finish in 100 s, while four steps of

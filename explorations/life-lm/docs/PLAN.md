@@ -40,5 +40,6 @@ The v1 architecture below this list (block latch, Dale's law) was replaced by v3
         new close-up and wording fixes (tested locally at 1280, 700 and 400 px in three themes).
 13. [ ] Report (docs/paper/main.tex): all sections, bibliography and credits written; facts checked
         (docs/SOURCES.md). First review (four reviewers, 100 findings) applied 04:30 UTC, Sections 4 and 5
-        restructured. Final figure of the unit in (04:30). To do: second review, Golly's full-length result, final PDF.
+        restructured. Final figure of the unit in (04:30). Second review (three reviewers, 193 findings) applied
+        05:40 (NOTES.md). To do: Golly's full-length result, final PDF.
 14. [x] README with how to rebuild everything; RLE of the final pattern (data/out/run128/machine.rle.gz).

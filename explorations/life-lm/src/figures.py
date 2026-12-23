@@ -150,12 +150,13 @@ def overview(model='data/runs/best_N128_F64'):
     uK, vK = _centre(C.clk['cells'])
     ax.annotate('bus source\n(2N gliders per frame)', (uS, vS), (1500, 7600), arrowprops=arrow, **lab)
     ax.annotate('clock source\n(1 glider per frame)', (uK, vK), (1500, -3300), arrowprops=arrow, **lab)
-    for name, txt, dx, dy in (('A', 'A', 250, 200), ('B', 'B', 250, -150), ('C', 'C', -900, -150),
-                              ('D', 'D', -900, 300)):
+    # the return Snarks are A, B, C, D in the code and 1, 2, 3, 4 in the report (A and B also name frames there)
+    for name, txt, dx, dy in (('A', '1', 250, 200), ('B', '2', 250, -150), ('C', '3', -900, -150),
+                              ('D', '4', -900, 300)):
         ua, va = _centre(C.R['parts'][name])
         ax.text(ua + dx, va + dy, txt, fontsize=8, color='#7a5c99', zorder=6)
-    ax.text(12800, -6550, 'return path (Snarks A, B, C, D)', ha='center', **lab)
-    ax.text(12800, -5650, 'the output is read on this leg, from B to C', ha='center', **lab)
+    ax.text(12800, -6550, 'return path (Snarks 1, 2, 3, 4)', ha='center', **lab)
+    ax.text(12800, -5650, 'output leg, from Snark 2 to Snark 3: the decoder reads the frames here', ha='center', **lab)
     u0, v0 = _centre(g.body_cells(0, 0, include_rom=False))
     uN, vN = _centre(g.body_cells(N - 1, 0, include_rom=False))
     ax.annotate('unit 0', (u0, v0 - 150), (u0 + 600, v0 - 1500), arrowprops=arrow, **lab)
