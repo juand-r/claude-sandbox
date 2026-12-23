@@ -4,6 +4,7 @@
   activity RUN CKPT    mean rate of every neuron while reading held-out text, by brain region
   strengths RUN CKPT   trained connection strengths against the synapse counts they started from
   compare A B          paired bootstrap of the per-document difference between two perdoc files
+  share F D Y          share of the fly-minus-degree gap kept by the layered shuffle, (Y-D)/(F-D), perdoc files
   ablate RUN CKPT [N]  silence one brain region at a time; held-out bits per character (N documents per kind)
   readout RUN CKPT     how many descending neurons are active at each readout moment, intact and with projection neurons silenced
   graph WIRING [SEED]  reciprocity and distance from the inputs, for the real or a rewired graph
@@ -99,6 +100,41 @@ def compare(pa, pb, n_boot=10000, seed=0):
         print(f"{dom:6s} {point:+.3f} bits/char  (95% interval {lo:+.3f} to {hi:+.3f})")
     tag = os.path.basename(pa)[7:-5] + "_vs_" + os.path.basename(pb)[7:-5]
     json.dump(out, open(f"{OUT}/compare_{tag}.json", "w"), indent=1)
+
+
+def share(pf, pd, py, n_boot=10000, seed=0):
+    """How much of the gap between the fly (F) and the degree-preserving shuffle (D) the layered shuffle (Y),
+    which keeps every neuron's distance from the input, keeps: (Y - D) / (F - D) per kind of text, in held-out
+    bits per character. 1 means the layered shuffle is as far from D as the fly (the distance accounts for the
+    whole gap), 0 means it matches D. The 95% interval resamples documents, the same ones for all three models;
+    a gap near zero makes the ratio unstable, which shows as a wide interval (resamples with F = D are dropped)."""
+    P = [json.load(open(p)) for p in (pf, pd, py)]
+    docs = [dict(x["docs"]) for x in P]
+    if all("story_cut" in x for x in P):
+        for x, dd in zip(P, docs):
+            dd["story_uncut"] = uncut(x)
+    rng = np.random.default_rng(seed)
+    out = {}
+    for dom in docs[0]:
+        F, D, Y = (np.array(dd[dom], float)[:, :2] for dd in docs)
+        assert (F[:, 1] == D[:, 1]).all() and (F[:, 1] == Y[:, 1]).all(), "different documents"
+
+        def rates(i):
+            return [m[i, 0].sum() / m[i, 1].sum() for m in (F, D, Y)]
+        f, d, y = rates(slice(None))
+        ratios, dropped = [], 0
+        for _ in range(n_boot):
+            bf, bd, by = rates(rng.integers(0, len(F), len(F)))
+            if bf == bd:
+                dropped += 1
+                continue
+            ratios.append((by - bd) / (bf - bd))
+        lo, hi = np.percentile(ratios, [2.5, 97.5])
+        out[dom] = {"F": f, "D": d, "Y": y, "gap": f - d, "kept": y - d, "share": (y - d) / (f - d),
+                    "lo": lo, "hi": hi, "dropped": dropped}
+        print(f"{dom:11s} F-D {f - d:+.3f}  Y-D {y - d:+.3f}  share {(y - d) / (f - d):+.2f} (95% interval {lo:+.2f} to {hi:+.2f})")
+    tag = "_".join(os.path.basename(p)[7:-5] for p in (pf, pd, py))
+    json.dump(out, open(f"{OUT}/share_{tag}.json", "w"), indent=1)
 
 
 REGIONS = {"optic": "optic lobe", "visual_centrifugal": "optic lobe", "visual_projection": "visual projection",
@@ -469,4 +505,4 @@ if __name__ == "__main__":
     cmd = sys.argv[1]
     {"perdoc": perdoc, "activity": activity, "strengths": strengths, "compare": compare, "ablate": ablate, "graph": graph,
      "answers": answers, "breakdown": breakdown, "signs": signs, "readout": readout,
-     "group_hops": group_hops}[cmd](*sys.argv[2:])
+     "group_hops": group_hops, "share": share}[cmd](*sys.argv[2:])

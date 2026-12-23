@@ -396,3 +396,11 @@ can only be a hypothesis, stated with its exceptions.
 (the gru_lr command with --stop_at 2), then analysis.py perdoc, answers, breakdown and compare
 on its checkpoint. All exited 0 (perdoc 12 s, answers 7 s, breakdown 3 s, one thread). The
 outputs went to trash/gru_selftest. One GRU step took 0.96 s on one thread.
+
+22:39 analysis.py share F D Y: the share of the fly-minus-degree gap that the layered shuffle keeps,
+(Y-D)/(F-D) per kind of text, with a 95% interval from resampling documents (the same ones for
+all three models; resamples with F = D dropped and counted). Tested on synthetic perdoc files
+built from perdoc_fly_2000 with known answers (0.3, 1 and 0 recovered exactly, intervals of zero
+width, story_uncut included). Macros Share*, ShareCI* in report_numbers.py. by_hand.sh now has
+two parts, "before" night8.sh (the old content) and "after" (share; later the final-step readout);
+appendix and README say so.

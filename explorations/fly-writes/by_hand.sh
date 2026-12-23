@@ -1,6 +1,9 @@
 #!/bin/sh
-# Analyses that no driver script runs, needed to reproduce the report. Run them after the fly
-# network's first 2,000 steps (night.sh) and before night8.sh, which compares against their output.
+# Analyses that no driver script runs, needed to reproduce the report, in two parts:
+#   ./by_hand.sh before   after the fly network's first 2,000 steps (night.sh) and before night8.sh,
+#                         which compares against their output;
+#   ./by_hand.sh after    after night8.sh, which writes the files these read.
+# Part "before":
 # - The fly's step-2,000 analyses: night6.sh ran them at 21:10-21:15, then a machine restart
 #   stopped it; its successors start at the degree run. strengths was rerun by hand at 21:26
 #   to add the share of unchanged strengths; breakdown at 21:50, after the twin fix.
@@ -9,6 +12,8 @@
 set -eu
 PY=.venv/bin/python
 A=results/analysis
+case "${1:-}" in
+before)
 for a in perdoc strengths answers; do $PY analysis.py $a runs/fly runs/fly/ckpt_2000.pt; done
 $PY analysis.py activity runs/fly runs/fly/ckpt_2000.pt 8
 $PY analysis.py ablate runs/fly runs/fly/ckpt_2000.pt 32
@@ -22,3 +27,14 @@ $PY analysis.py signs layered 0
 # run by hand at 22:14 (CST, file time): the readout and the silencing groups' distances from the input
 $PY analysis.py readout runs/fly runs/fly/ckpt_2000.pt
 $PY analysis.py group_hops fly 0
+;;
+after)
+# the share of the fly-minus-degree gap that the layered shuffle keeps (reading rule in NOTES.md 22:31,
+# written before the layered run started)
+$PY analysis.py share $A/perdoc_fly_2000.json $A/perdoc_degree_2000.json $A/perdoc_layered_2000.json
+;;
+*)
+echo "usage: ./by_hand.sh before|after" >&2
+exit 1
+;;
+esac

@@ -146,6 +146,12 @@ for a, b, tag in [(f"fly_{M}", f"degree_{M}", "FlyDeg"), (f"fly_{M}", f"layered_
         put(f"Cmp{tag}{D}", f"${c[d]['diff']:+.3f}$ (${c[d]['lo']:+.3f}$ to ${c[d]['hi']:+.3f}$)" if c and d in c else None)
         put(f"Dif{tag}{D}", f"{c[d]['diff']:+.2f}" if c and d in c else None)
 
+# share of the fly-minus-degree gap that the layered shuffle keeps, (Y - D) / (F - D) (analysis.py share)
+sh = ja(f"share_fly_{M}_degree_{M}_layered_{M}")
+for d, D in list(DOM.items()) + [("story_uncut", "StoryUncut")]:
+    put(f"Share{D}", f"${sh[d]['share']:.2f}$" if sh and d in sh else None)
+    put(f"ShareCI{D}", f"${sh[d]['lo']:.2f}$ to ${sh[d]['hi']:.2f}$" if sh and d in sh else None)
+
 # how far training moved the strengths
 for name, tag in [(f"fly_{M}", "FlyM"), (f"degree_{M}", "DegM"), (f"layered_{M}", "LayM"), (f"fly_{FS}", "FlyF")]:
     st = ja(f"strengths_{name}")

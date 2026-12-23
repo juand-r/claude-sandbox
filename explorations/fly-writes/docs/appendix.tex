@@ -63,9 +63,10 @@ Then, in order:
   \texttt{python train.py runs/fly --steps 11000 --warmup 200 --lr 0.003 --lr\_io 0.01
   --lr\_r0 0.03 --eval\_every 500 --tasks\_every 1000 --stop\_at 2000 --milestones
   2000,4000,6000,8000,10000} (started by \texttt{night.sh}).
-\item \texttt{./by\_hand.sh} runs the analyses that no driver runs: those of the fly network
-  at step 2,000 (\texttt{night6.sh} ran them before a machine restart stopped it; two were
-  rerun by hand later), and the graph and signs analyses, which were run by hand.
+\item \texttt{./by\_hand.sh before} runs the analyses that no driver runs and that the next
+  step needs: those of the fly network at step 2,000 (\texttt{night6.sh} ran them before a
+  machine restart stopped it; two were rerun by hand later), and the graph and signs analyses,
+  which were run by hand.
 \item \texttt{./night8.sh} trains the controls, the second seeds and the second part of the
   fly network's and the GRU's training, and runs the analyses of each model. It descends from
   \texttt{night6.sh}: a machine restart at 21:19 stopped \texttt{night6.sh} in the first
@@ -79,6 +80,8 @@ Then, in order:
   \texttt{runs/night.log} and \texttt{PLAN.md} record why.
   Each run writes \texttt{runs/<name>/log.jsonl} (training), \texttt{eval.jsonl} (held-out
   tests) and \texttt{samples.txt}; analyses go to \texttt{results/analysis/}.
+\item \texttt{./by\_hand.sh after} runs the analyses that need the output of
+  \texttt{night8.sh} and that no driver runs.
 \item \texttt{python report\_numbers.py} and \texttt{python plots.py} regenerate the numbers
   in \texttt{numbers.tex}, the generated tables and the figures from those files. The
   learning-rate tables above are copied from \texttt{NOTES.md}, and a few counts in the text
