@@ -1,0 +1,296 @@
+// why/graph.mjs and why/program.mjs: who depends on whom.
+//
+//   node --test tests/why/graph.test.mjs
+//   PROGRAMS=40 FIRST=100 node --test tests/why/graph.test.mjs      more of them, others
+//
+// The graph is compared with reference.mjs, which steps through a whole run and writes
+// everything down, and with an experiment: a written value is changed, and it is seen which
+// statements come to another result. The material are random programs with random keys, and
+// a stretch of every game.
+
+import assert from "node:assert/strict";
+import test from "node:test";
+import { decode, KEYS, RAM_BASE, RAM_BYTES, TABLE_BASE, TABLE_BYTES, TIME, TONE } from "../../emu/machine.mjs";
+import { compile } from "../../lang/pane.mjs";
+import { BEFORE, FROM_KEYS, FROM_TABLE, FROM_TIME, graphOf, NONE } from "../../why/graph.mjs";
+import { FIRST_CYCLE, History } from "../../why/history.mjs";
+import { programOf } from "../../why/program.mjs";
+import { randomProgram } from "../lang/programs.mjs";
+import { GAMES, playedAtRandom, program, randomFrom } from "./play.mjs";
+import { Reference } from "./reference.mjs";
+
+const PROGRAMS = Number(process.env.PROGRAMS ?? 10), FIRST = Number(process.env.FIRST ?? 0);
+const CYCLES = 60000;                            // of every random program
+const REGISTERS = 16, RAM_PLACES = REGISTERS + RAM_BYTES;           // places as in reference.mjs
+const TESTS = new Set(["if", "elif", "while", "for"]);
+const ALL = -1, NO_STATEMENT = -1;
+const bitsOf = size => size === 4 ? ALL : 2 ** (8 * size) - 1;
+
+/** The same run, cut into windows of another length. */
+function again(history, snapshotEvery) {
+  const other = new History(history.image, { snapshotEvery });
+  for (const [cycle, bits] of history.keyEvents) {
+    other.advance(cycle - other.cycle);
+    other.setKeys(bits);
+  }
+  other.advance(history.cycle - other.cycle);
+  return other;
+}
+
+/** Histories to test with: [name, history]. The windows are short, so that statements and
+ *  calls go on from one to the next. */
+function* histories() {
+  for (let seed = FIRST; seed < FIRST + PROGRAMS; seed++) {
+    const random = randomFrom(seed + 1), below = n => Math.floor(random() * n), image = compile(randomProgram(seed).source, { name: "random" });
+    const history = new History(image, { snapshotEvery: 100 + below(3000) });
+    while (history.cycle < CYCLES && !history.machine.halted) {
+      history.setKeys(below(64));
+      history.advance(1 + below(5000));
+    }
+    yield [`random program ${seed}`, history];
+  }
+  for (const file of GAMES) yield [file, again(playedAtRandom(program(file), 1.25, 5), 150000)];
+}
+
+/** The ids of all instructions of a history, in order, and the way back: id -> place in that list. */
+function idsOf(graph, history) {
+  const ids = [];
+  for (let id = graph.lastBefore(history.cycle); id !== null; id = graph.previous(id)) ids.push(id);
+  ids.reverse();
+  return { ids, entryOf: new Map(ids.map((id, e) => [id, e])) };
+}
+
+const runs = [...histories()].map(([name, history]) => {
+  const graph = graphOf(history);
+  return { name, history, graph, ...idsOf(graph, history), reference: new Reference(history) };
+});
+
+/** Does an instruction belong to the block of a statement? */
+function isInside(debug, at, s) {
+  let i = debug.stmts[debug.stmt[at]]?.parent ?? -1;
+  while (i !== -1 && i !== s) i = debug.stmts[i].parent;
+  return i === s;
+}
+
+test("statements, calls, and the tests that let a statement run", () => {
+  let instances = 0, open = 0;
+  for (const { name, history, reference } of runs) {
+    const { entries, debug, code, isStart } = reference;
+    for (const h of [history, again(history, 2 ** 20)]) {
+      const graph = graphOf(h), { ids, entryOf } = idsOf(graph, h);
+      assert.equal(ids.length, entries.length, name);
+      entries.forEach(({ cycle, at }, e) => assert.deepEqual([graph.cycle(ids[e]), graph.at(ids[e])], [cycle, at], name));
+      for (const { first, last, stmt, call, entries: own } of reference.instances) {
+        if (isStart[entries[first].at]) continue;
+        const where = `${name}, statement in line ${debug.stmts[stmt]?.line}, entry ${first}`, id = ids[first];
+        instances++;
+        assert.equal(entryOf.get(graph.instanceOf(ids[own.at(-1)])), first, where);
+        assert.equal(entryOf.get(graph.lastOf(id)), last, where);
+        if (stmt !== NO_STATEMENT) assert.deepEqual(graph.instructionsOf(id).map(x => entryOf.get(x)), own, where);
+        const caller = graph.callOf(id);
+        if (caller !== null) assert.equal(entryOf.get(caller), call.by, where);
+        else assert.equal(debug.functions[reference.fn[entries[first].at]].name, "main", where);
+
+        const branches = graph.openBranches(id).map(b => entryOf.get(b)), around = [];
+        for (let s = debug.stmts[stmt]?.parent ?? -1; s !== -1; s = debug.stmts[s].parent) around.push(s);
+        open += branches.length;
+        const next = (e, isIt) => {              // the first one of this call after entry e, up to this statement
+          while (++e <= first) if (entries[e].call === call && isIt(entries[e])) return entries[e];
+          return null;
+        };
+        for (const b of branches) {
+          // It is a branch of the same call, and nothing has made it unimportant since then.
+          const { at } = entries[b], tested = debug.stmt[at];
+          assert.equal(entries[b].call, call, where);
+          if (around.includes(tested) && debug.stmts[tested].kind !== "for") assert.equal(next(b, x => graph.program.decides[x.at] && debug.stmt[x.at] === tested), null, where);
+          else assert.equal(next(b, x => x.at === graph.program.join[at]), null, `${where}: the ways of branch ${at} had met`);
+        }
+        for (const s of around) {
+          // The last test of everything around it is among them. A for loop can begin without a
+          // test. So its last one counts only if it had led into the block, and not out of it.
+          if (!TESTS.has(debug.stmts[s].kind)) continue;
+          const b = entries.findLastIndex((x, e) => e < first && x.call === call && debug.stmt[x.at] === s && code[x.at].format === "B" && !reference.isRuntime[x.at] && debug.role[x.at] !== "address");
+          if (b < 0 || (debug.stmts[s].kind === "for" && !isInside(debug, next(b, x => debug.stmt[x.at] !== s).at, s))) continue;
+          assert.ok(branches.includes(b), `${where}: the test in line ${debug.stmts[s].line} is missing`);
+        }
+      }
+    }
+  }
+  console.log(`# ${instances} statement instances, ${open} open tests`);
+});
+
+/** The uses of every instance, as the graph sees them: [{ instance, uses }]. */
+function claims(graph, reference, ids) {
+  const { entries, debug, isStart } = reference;
+  return reference.instances.filter(({ stmt, first }) => stmt !== NO_STATEMENT && !isStart[entries[first].at]).map(instance => {
+    const roots = reference.results(instance).map(e => ({ id: ids[e], mask: ALL }));
+    for (const e of reference.stores(instance)) roots.push({ id: ids[e], mask: bitsOf(graph.program.code[entries[e].at].size) }, { id: ids[e], place: true });
+    const isTest = TESTS.has(debug.stmts[instance.stmt].kind) && instance.entries.some(e => graph.program.decides[entries[e].at]);
+    if (isTest) roots.push(...graph.tests(ids[instance.first]));
+    return { instance, uses: graph.reads(ids[instance.first], roots) };
+  });
+}
+
+test("every use names the instruction that had written the value last", () => {
+  let count = 0;
+  for (const { name, graph, ids, entryOf, reference } of runs) {
+    for (const { uses } of claims(graph, reference, ids)) {
+      for (const { reader, from, address, name: variable, value } of uses) {
+        const e = entryOf.get(reader), entry = reference.entries[e];
+        count++;
+        if (from < 0) {
+          const isTable = address >= TABLE_BASE && address < TABLE_BASE + TABLE_BYTES;
+          assert.equal(from, address === KEYS ? FROM_KEYS : address === TIME ? FROM_TIME : isTable ? FROM_TABLE : address === TONE ? NONE : BEFORE, `${name}: ${variable}`);
+        } else {
+          const isIt = (p, n) => (address === null) === p < REGISTERS && ids[reference.origin(e, n)] === from;
+          assert.ok(entry.reads.some(isIt), `${name}: entry ${e} did not get ${variable} from entry ${entryOf.get(from)}`);
+          if (address === null) assert.equal(value, reference.entries[entryOf.get(from)].result, `${name}: value of ${variable}`);
+        }
+      }
+    }
+  }
+  console.log(`# ${count} uses`);
+});
+
+test("a changed value reaches exactly the statements that are said to use it", () => {
+  const WRITERS = 40, SPAN = 3000;               // experiments for each run, entries that are watched after each of them
+  const MASKED = 4;                              // tries to change something with bits that are said not to matter
+  const count = { writers: 0, sure: 0, confirmed: 0, unsure: 0, confirmedUnsure: 0, masked: 0, unclear: 0 };
+  const random = randomFrom(FIRST + 7), below = n => Math.floor(random() * n);
+  for (const { name, graph, ids, entryOf, reference } of runs) {
+    const { entries, visible, isHelper, isRuntime } = reference;
+    const usersOf = new Map();                   // entry -> instance -> its uses of what the entry wrote
+    for (const { instance, uses } of claims(graph, reference, ids)) {
+      for (const use of uses.filter(u => u.from >= 0)) {
+        const w = entryOf.get(use.from), users = usersOf.get(w) ?? new Map();
+        usersOf.set(w, users.set(instance, [...users.get(instance) ?? [], use]));
+      }
+    }
+    const isWriter = ({ writes, at, instance }, e) => visible[e] && writes[0] >= 5 && !isHelper[at] && !isRuntime[at] && instance.stmt !== NO_STATEMENT;
+    const writers = entries.flatMap((entry, e) => isWriter(entry, e) ? [e] : []);
+    for (let n = 0; n < WRITERS; n++) {
+      const w = writers[below(writers.length)], { result, value, address, instance: own } = entries[w], old = result ?? value, users = usersOf.get(w) ?? new Map();
+      count.writers++;
+      const tries = [old + 1, old - 1, 0, 1, ~old, -old, old ^ 1 << below(32), old ^ 1 << below(8), below(2 ** 32), below(256), old ^ 1 << 31, 0x7FFFFFFF];
+      const changed = new Set(), unclear = new Set();
+      let stopped = Infinity;                    // where a changed run came to a fault
+      for (const v of tries) {
+        const seen = reference.change(w, v | 0, SPAN);
+        for (const i of seen.changed) changed.add(i);
+        for (const i of seen.unclear) unclear.add(i);
+        stopped = Math.min(stopped, seen.stopped ?? Infinity);
+      }
+      // Who is not said to use the value does not notice.
+      for (const i of changed) assert.ok(i === own || users.has(i) || unclear.has(i) || i.stmt === NO_STATEMENT, `${name}: entry ${w} matters to the statement at entry ${i.first}, and the graph does not know it`);
+      for (const [i, uses] of users) {
+        if (i === own || i.last >= Math.min(w + SPAN, stopped) || i.last === entries.length - 1) continue;
+        if (unclear.has(i)) {
+          count.unclear++;
+          continue;
+        }
+        const isSure = uses.some(u => u.sure !== 0);
+        count[isSure ? "sure" : "unsure"]++;
+        if (changed.has(i)) count[isSure ? "confirmed" : "confirmedUnsure"]++;
+        // Bits outside of the mask do not matter. A load may begin at another byte than the store.
+        const mask = uses.reduce((m, u) => m | (u.address === null || u.address >= address ? u.mask << 8 * ((u.address ?? 0) - (u.address === null ? 0 : address)) : u.mask >>> 8 * (address - u.address)), 0);
+        for (let k = 0; k < MASKED && mask !== ALL; k++) {
+          count.masked++;
+          assert.ok(!reference.change(w, old ^ below(2 ** 32) & ~mask, i.last - w + 3).changed.has(i), `${name}: entry ${w}, bits outside of ${mask} matter to the statement at entry ${i.first}`);
+        }
+      }
+    }
+  }
+  console.log(`# ${JSON.stringify(count)}`);
+  // Twelve values do not always hit one that makes a difference, as in `if x < 1000000`.
+  assert.ok(count.confirmed > 0.8 * count.sure, `only ${count.confirmed} of ${count.sure} uses made a difference`);
+});
+
+test("the store that last changed a pixel or a variable, against a list of all stores", () => {
+  let looked = 0, repeated = 0;
+  for (const { name, history, graph } of runs) {
+    const { image } = history, targets = [];     // { address, mask, last, repeats }
+    for (let a = 0; a < 4608; a += 7) targets.push({ address: RAM_BASE + a, mask: 3 << 2 * (a % 4) });
+    for (const { addr, elem, count } of image.debug.globals) for (let i = 0; i < Math.min(count, 40); i++) targets.push({ address: addr + elem * i, mask: bitsOf(elem) });
+    for (const t of targets) Object.assign(t, { last: null, lastStore: null, repeats: 0 });
+    const machine = history.stateAt(FIRST_CYCLE), start = programOf(image).start.end;
+    const bits = ({ address, mask }) => (machine.ram8[address - RAM_BASE] | machine.ram8[address - RAM_BASE + 1] << 8 | machine.ram8[address - RAM_BASE + 2] << 16 | machine.ram8[address - RAM_BASE + 3] << 24) & mask;
+    const near = new Map();                      // word of the RAM -> targets in it
+    for (const t of targets) near.set(t.address >>> 2, [...near.get(t.address >>> 2) ?? [], t]);
+    while (machine.cycle < history.cycle && !machine.halted) {
+      const { cycle, pc } = machine, d = decode(machine.rom[pc >>> 2]), size = { sb: 1, sh: 2, sw: 4 }[d.name];
+      if (d.name === "wfi") {
+        history.follow(machine, Math.min(history.cycle, cycle + 16384 - machine.time % 16384));
+        continue;
+      }
+      const address = size ? machine.regs[d.rs1] + d.imm : 0, inWord = size ? near.get(address >>> 2) ?? [] : [];
+      const hit = inWord.filter(t => [0, 1, 2, 3].some(b => t.mask >>> 8 * b & 0xFF && t.address + b >= address && t.address + b < address + size)), old = hit.map(bits);
+      history.follow(machine, cycle + 1);
+      hit.forEach((t, i) => {
+        t.lastStore = cycle;
+        // What the program does before main counts as a change in any case.
+        if (bits(t) !== old[i] || pc >>> 2 < start) Object.assign(t, { last: cycle, repeats: 0 }); else t.repeats++;
+      });
+    }
+    for (const t of targets) {
+      const store = graph.lastStoreTo(t.address, t.mask, history.cycle);
+      assert.equal(store === BEFORE ? null : graph.cycle(store), t.lastStore, name);
+      if (store === BEFORE) continue;
+      const id = graph.lastChange(t.address, t.mask, store), repeats = graph.repeatsOf(id, t.address, t.mask, store);
+      looked++;
+      repeated += repeats > 0;
+      assert.deepEqual([id === BEFORE ? null : graph.cycle(id), repeats], [t.last, t.repeats], `${name}: bits ${t.mask} at ${t.address}`);
+    }
+  }
+  console.log(`# ${looked} places, ${repeated} of them were written again without a change`);
+});
+
+/** The places that an instruction of a function can lead to. */
+function ways(image, i, end) {
+  const { name, format, rd, imm } = decode(image.rom[i]);
+  if (name === "jalr" || name === "ecall") return [end];
+  if (format === "B") return [i + 1, i + imm / 4];
+  return name === "jal" && rd === 0 ? [i + imm / 4] : [i + 1];
+}
+
+test("the two ways of a branch meet at the first instruction that is on both, whatever happens", () => {
+  let branches = 0;
+  for (let seed = FIRST; seed < FIRST + 3 * PROGRAMS; seed++) {
+    const image = compile(randomProgram(seed).source, { name: "random" }), known = programOf(image);
+    for (const { start, end } of image.debug.functions) {
+      const inside = Array.from({ length: end - start }, (_, k) => start + k), before = new Map([...inside, end].map(i => [i, []]));
+      for (const i of inside) for (const n of ways(image, i, end)) before.get(n)?.push(i);
+      const reachEnd = closed => {               // from where can one come to the end, if one instruction is closed?
+        const seen = new Set([end]);
+        for (const i of seen) for (const b of before.get(i)) if (b !== closed) seen.add(b);
+        return seen;
+      };
+      // An endless loop has no end where its ways could meet. The first test above looks at those.
+      if (known.runtime[start] || reachEnd(null).size < inside.length + 1) continue;
+      const open = new Map(inside.map(n => [n, reachEnd(n)])), isOnAllWays = (n, i) => n === end || !open.get(n).has(i);
+      for (const i of inside.filter(i => known.decides[i])) {
+        const all = [...inside.filter(n => n !== i && isOnAllWays(n, i)), end], first = all.find(n => all.every(m => m === n || isOnAllWays(m, n)));
+        branches++;
+        assert.equal(known.join[i], first === end ? -1 : first, `program ${seed}, branch ${i}`);
+      }
+    }
+  }
+  console.log(`# ${branches} branches`);
+  assert.ok(branches > 100);
+});
+
+test("the graph knows what happened after it was asked for the first time", () => {
+  const whole = playedAtRandom(program(GAMES[0]), 6, 8), { image } = whole, growing = new History(image);
+  const mask = 3, address = RAM_BASE + 32 * 20 + 14, random = randomFrom(3);
+  const last = (h, cycle) => {
+    const graph = graphOf(h), store = graph.lastStoreTo(address, mask, cycle), id = graph.lastChange(address, mask, store), instance = graph.instanceOf(id);
+    return [graph.cycle(id), graph.repeatsOf(id, address, mask, store), graph.openBranches(instance).map(b => graph.cycle(b)), graph.instructionsOf(graph.instanceOf(graph.lastBefore(cycle))).length];
+  };
+  while (growing.cycle < whole.cycle) {
+    const next = Math.min(whole.cycle, whole.nextEvent(growing.cycle), growing.cycle + 1 + Math.floor(random() * 200000));
+    growing.advance(next - growing.cycle);
+    if (whole.keysAt(next) !== growing.keysAt(next)) growing.setKeys(whole.keysAt(next));
+    const alone = new History(image);
+    whole.follow(alone.machine, next, c => { alone.setKeys(whole.keysAt(c)); return whole.keysAt(c); }, n => alone.advance(n));
+    assert.deepEqual(last(growing, next), last(alone, next), `cycle ${next}`);
+  }
+});

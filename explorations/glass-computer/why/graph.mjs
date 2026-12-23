@@ -32,6 +32,9 @@ const NO_REGION = -1, OLDER = -2;                // no test around; not known in
 const upTo = mask => mask === 0 ? 0 : 0xFFFFFFFF >>> Math.clz32(mask) | 0;
 const single = mask => (mask & mask - 1) === 0;
 
+/** The bytes from an address on that have bits in the mask, counted from the start of the RAM. */
+const bytesOf = (address, mask) => [0, 1, 2, 3].filter(b => mask >>> 8 * b & 0xFF).map(b => address - RAM_BASE + b);
+
 const graphs = new WeakMap();
 export function graphOf(history) {
   if (!graphs.has(history)) graphs.set(history, new Graph(history));
@@ -462,7 +465,7 @@ export class Graph {
 
   /** The last store before a cycle to one of the bytes from an address on whose bits are in the mask, or BEFORE. */
   lastStoreTo(address, mask, cycle) {
-    const offset = address - RAM_BASE, wanted = [0, 1, 2, 3].filter(b => mask >>> 8 * b & 0xFF).map(b => offset + b);
+    const offset = address - RAM_BASE, wanted = bytesOf(address, mask);
     for (let k = this.history.windowOf(cycle); k >= 0; k--) {
       const { written } = this.history.record(k);
       if (!wanted.some(b => hasByte(written, b))) continue;
@@ -495,13 +498,11 @@ export class Graph {
   /** The store that gave some bits of the RAM the value they have now. It is not always
    *  the last one that wrote them: what writes the same value again changes nothing.
    *
-   *  last: the last store to the word of `address`, or null for the last one before the end
-   *  of the history or before window k. mask: which bits, the lowest bit of the byte at
-   *  `address` first. Returns { id, repeats }: repeats counts the later stores of the same
-   *  value. id is BEFORE if the bits are as they were when the power came on. */
+   *  last: the last store to the word of `address`. mask: which bits, the lowest bit of the
+   *  byte at `address` first. Returns BEFORE if the bits are as they were when the power
+   *  came on. */
   lastChange(address, mask, last) {
     const offset = address - RAM_BASE;
-    let repeats = 0;
     let { w, i: store } = this.entry(last);
     const size = 4 - Math.floor(Math.clz32(mask) / 8);        // bytes from address up to the highest one in the mask
     const touches = (w, i) => {                               // the bits of the mask that a store writes
@@ -526,17 +527,23 @@ export class Graph {
             unknown &= ~known;
           }
           if (unknown !== 0) old |= snapshotBits(this.history.snapshots[w.k], offset) & unknown;
-          if (((old ^ stored(w, store)) & bits) !== 0 || this.program.inStart(w.at(store))) return { id: this.id(w, store), repeats };
-          repeats++;
+          if (((old ^ stored(w, store)) & bits) !== 0 || this.program.inStart(w.at(store))) return this.id(w, store);
         }
         store = w.previousStore[store];
       }
       let k = w.k - 1;                                        // the last window that changed one of the bytes
       while (k >= 0 && !this.changedIn(k, offset, mask)) k--;
-      if (k < 0) return { id: BEFORE, repeats };
+      if (k < 0) return BEFORE;
       w = this.window(k);
       store = w.lastStore[offset >>> 2];
     }
+  }
+
+  /** How many stores wrote to these bits after the store `id`, or after BEFORE, up to and with
+   *  the store `last`? If `id` was the last change, these have written the same value again. */
+  repeatsOf(id, address, mask, last) {
+    if (id === last) return 0;
+    return this.history.countStores(bytesOf(address, mask), id === BEFORE ? this.history.first : this.cycle(id) + 1, this.cycle(last) + 1);
   }
 
   changedIn(k, offset, mask) {

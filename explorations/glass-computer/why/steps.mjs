@@ -73,7 +73,7 @@ export class Steps {
   of({ node, role, use }) {
     const { graph } = this;
     switch (node.kind) {
-      case "write": return use.symbol ? { ...this.ofStore(node.id), repeats: node.repeats } : this.ofLocal(node.id, use.name);
+      case "write": return use.symbol ? { ...this.ofStore(node.id), repeats: graph.repeatsOf(node.id, use.address, use.mask, use.from) } : this.ofLocal(node.id, use.name);
       case "test": {
         const { id, to } = this.wayOut(node.instance), { pc, cycle, ...rest } = this.placeOf(id), paper = this.onPaper(node.instance);
         return {
@@ -178,7 +178,7 @@ export class Steps {
     const { graph } = this, list = [id];
     let use = this.moved(id), after = graph.written(id);
     while (use?.from >= 0 && list.length < MOST_REPEATS) {
-      const { id: earlier } = graph.lastChange(graph.address(id), use.mask, use.from);
+      const earlier = graph.lastChange(graph.address(id), use.mask, use.from);
       if (earlier < 0 || graph.statement(earlier) !== graph.statement(id)) break;
       const previous = this.moved(earlier);
       if (!previous || Math.sign(after - use.value) !== Math.sign(use.value - previous.value)) break;

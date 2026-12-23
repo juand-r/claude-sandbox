@@ -73,7 +73,8 @@ class Explanation {
       question: this.newWords().question(), answer: "", cycle, moment: moment.cycle, isInWork: this.isInWork,
       subject: isPixel ? { ...subject, colour: now } : { ...subject, value: now }, steps: [], branches: [], isNeeded: null, either: null, also: null,
     };
-    const told = last.id === BEFORE || this.causes.isStart(last.id) ? this.neverChanged(story, last) : this.changed(story, last);
+    const repeats = this.graph.repeatsOf(last.id, this.target.address, this.target.mask, last.last);
+    const told = last.id === BEFORE || this.causes.isStart(last.id) ? this.neverChanged(story, repeats) : this.changed(story, last.id, repeats);
     return this.isInWork ? told : { ...told, also: this.also(told) };
   }
 
@@ -81,13 +82,14 @@ class Explanation {
     return new Words(this.program, { cycle: this.cycle, subject: this.subject, value: this.now, who: this.who });
   }
 
-  /** The store that gave the target the value that it has before a cycle: { id, repeats }. */
+  /** The store that gave the target the value that it has before a cycle, and the last one
+   *  before that cycle, which may have written the same again: { id, last }. */
   lastChange(cycle) {
     const { graph, target: { address, mask } } = this, last = graph.lastStoreTo(address, mask, cycle);
-    return last === BEFORE ? { id: BEFORE, repeats: 0 } : graph.lastChange(address, mask, last);
+    return { id: last === BEFORE ? BEFORE : graph.lastChange(address, mask, last), last };
   }
 
-  changed(story, { id, repeats }) {
+  changed(story, id, repeats) {
     const parts = this.partsOf(id), { way, isNeeded, either } = this.mainWay(Object.values(parts).flat(), this.graph.cycle(id));
     const main = linksOf(way)[0].part;
     story.steps = this.tell(id, repeats, way);
@@ -191,7 +193,7 @@ class Explanation {
   // ---- what the story does not tell
 
   /** The target is as the program left it at its start. */
-  neverChanged(story, { repeats }) {
+  neverChanged(story, repeats) {
     const words = this.newWords(), { x, y, name, index } = this.subject;
     const step = { ...EMPTY, kind: "program", cycle: FIRST_CYCLE, repeats, text: words.untouched(repeats), note: "", place: this.isPixel ? { pixel: [x, y] } : { variable: name, index } };
     return { ...story, steps: [step], answer: words.answer(step, { isNeeded: null, either: null }) };

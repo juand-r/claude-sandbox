@@ -16,7 +16,8 @@ const seconds = (event) => event.timeStamp / 1000;
 const typing = (target) => target.closest?.("input, textarea, select, [contenteditable]");
 const onButton = (target) => target.closest?.("button, a, [role=slider]");
 
-/** `on`: { keys(bits), key(event), tap(x, y, touch), double(x, y), hover(x, y), leave(), touch(), used() } */
+/** `on`: { keys(bits), key(event), down(), tap(x, y, touch), double(x, y), hover(x, y), leave(), touch(), used() }.
+ *  down() is called for every press. If it returns true, the press has had its effect and is not a tap any more. */
 export function listen(stage, camera, on) {
   const fingers = new Map();
   let start = null, lastTap = null;
@@ -28,8 +29,9 @@ export function listen(stage, camera, on) {
     stage.setPointerCapture(event.pointerId);
     document.activeElement?.blur?.();              // so that the space bar plays the game again
     fingers.set(event.pointerId, at(event));
+    const spent = on.down();
     camera.hold(points());
-    start = fingers.size === 1 ? { time: seconds(event), at: at(event), moved: false } : null;
+    start = fingers.size === 1 && !spent ? { time: seconds(event), at: at(event), moved: false } : null;
     if (event.pointerType === "touch") on.touch();
     on.leave();
   });

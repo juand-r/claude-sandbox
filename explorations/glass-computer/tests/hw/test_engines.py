@@ -12,6 +12,7 @@ import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "..", "hw")]
+import check_forced  # noqa: E402
 import check_scalar  # noqa: E402
 import check_verilog  # noqa: E402
 import gates  # noqa: E402
@@ -146,3 +147,11 @@ def test_real_programs():
 def test_verilog():
     """Finds mistakes in hw/verilog.py, and state that a reset does not clear."""
     check_verilog.main(1, 3, 400)
+
+
+def test_broken_gates():
+    """The variant of engine G in which gate outputs can be held at 0 or 1: with none held
+    and with one held it does what the plain evaluator does."""
+    ends, asleep = check_forced.main(1, 60, 40)
+    assert ends["same to the end"] > 40 and ends["clash in both"] > 0
+    assert asleep["goes on"] > 10

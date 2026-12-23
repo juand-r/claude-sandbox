@@ -1,0 +1,321 @@
+# Engine T: the chip as a network of switches
+
+Engine T simulates the chip transistor by transistor. It knows nothing about gates,
+instructions or programs. It is given a list of transistors and the capacitance of
+every wire, and works out which wire changes when, in picoseconds.
+
+It has two uses. In the page it produces the slow motion: every event has a time and a
+cause. In the checks it runs next to engine G, the simulator made of gates, and both
+must agree on every wire in every clock cycle. When the transistors come from the drawn
+layout, this shows that the drawing is the computer.
+
+| file | what it does |
+|---|---|
+| `tsim.c` | the engine, plain C without any library |
+| `build.sh` | builds it as `build/tsim.so` and `build/tsim.wasm` |
+| `process.py` | resistances and capacitances, with their sources |
+| `flatten.py` | writes the transistor netlist of the schematic, `build/schematic.tnet` |
+| `engine.py` | the engine from Python |
+| `lockstep.py`, `lockstep.c` | engine T next to engine G |
+
+## How to run
+
+All commands run from the project folder. The first line needs `build/gates.c` and
+`build/netlist.json`, which come from `sh hw/build.sh`.
+
+    sh tsim/build.sh                                        engine T
+    .venv/bin/python tsim/flatten.py PROGRAM.json           build/schematic.tnet and .tnet.json
+    .venv/bin/python tsim/lockstep.py PROGRAM.json          20000 cycles next to engine G
+    .venv/bin/python -m pytest -q tests/tsim                all tests, about two minutes
+
+PROGRAM.json is a program image as in section 7.1 of `docs/ARCHITECTURE.md`. More about
+the comparison is below, under "Next to engine G".
+
+## The model
+
+A net is a piece of wire: everything that is connected by metal. It is 0, 1, or unknown.
+A transistor is a switch between two nets, worked by a third net, its gate. An n
+transistor conducts when its gate is 1, a p transistor when its gate is 0. If the gate is
+unknown, the transistor conducts perhaps.
+
+### Which value
+
+When a net changes, the transistors it works open or close. Then the nets at their ends
+are worked out again, together with everything that is connected to them through
+conducting transistors at this moment. Transistors that do not conduct cost nothing, so a
+memory column with 192 cells is as quick to work out as a short wire.
+
+Every transistor has one of three strengths, which follow from its type and size:
+
+| strength | which | example |
+|---|---|---|
+| 1, weak | p transistors longer than 2 lambda | the pull-up that holds a line at 1 |
+| 2, access | n transistors 4 lambda wide | the door of a memory cell |
+| 3, ordinary | all others | every logic gate |
+
+The rules:
+
+1. A path from a supply to a net is as strong as the weakest transistor on it.
+2. The strongest path decides the value. A net that is held by a strong path does not let
+   a weaker signal pass through it.
+3. If 0 and 1 arrive with the same strength, the net becomes unknown, and this is
+   reported as a fight.
+4. A net without any path keeps its value. If something relies on it, because it works a
+   gate or because it joins n and p transistors, this is reported as floating.
+5. Where unknown gates take part, a net gets a known value only if it would get the same
+   value however these transistors conduct.
+
+### When it changes
+
+A conducting transistor is a resistor, and a net is a capacitor that has to be filled or
+emptied through it. The new value arrives after resistance times capacitance:
+
+- The path is the strongest one. Among equally strong ones it is the one of least
+  resistance. Transistors side by side between the same two nets count as one with less
+  resistance.
+- Every net that changes together with this one adds its capacitance times the resistance
+  that both paths have in common. This is the Elmore delay.
+- If the net is worked out again before the time is up and is to stay as it was, the
+  change is dropped. So a pulse that is shorter than the delay of a gate does not come out.
+- If it is worked out again with the same result, the earlier of the two times counts.
+- Times are whole picoseconds, at least 1.
+
+An example: an inverter that drives five others. Its n transistor is 8 lambda wide and 2
+long, so it has 8840 x 2 / 8 = 2210 ohm. The wire and the five inputs have @@LOAD fF
+together. The output falls after 2210 x @@LOAD fF = @@FALL ps.
+
+The clock rises at time 0 of a cycle. The key and reset pads change 2 ns later, so that
+the flip-flops behind them still see the old value.
+
+### Three ways to the same answer
+
+Working out a group of nets from its transistors is slow. So there are two shortcuts, and
+the general method remains as the reference:
+
+- Logic gates have one output and at most 4 inputs and 3 nets inside. For every
+  combination of inputs the answer is worked out once with the general method and kept in
+  a table. The chip has @@STAGES such stages of only @@TYPES types.
+- Shared lines (memory columns, row lines, the register file) keep a count of the
+  transistors that pull them each way, and a mask of the neighbours they are connected to.
+- With `t_reference(1)` everything is worked out from the transistors again. The tests run
+  both ways and compare every event.
+
+The other shortcut is in the queue: it has one slot for every picosecond, and changes in
+the same picosecond are made in the order of the net numbers. So the result never depends
+on the order in which the engine happened to find them. All arithmetic is in whole
+numbers. The native and the WebAssembly build give the same events, which a test checks.
+
+## Where the numbers come from
+
+`process.py` names the exact place of each number. Running it prints how the resistances
+are derived.
+
+| what | source |
+|---|---|
+| resistance of transistors | the hand-calculation model in the process parameters of MIT course 6.374 (0.25 um CMOS) |
+| gate and diffusion capacitance | measured by MOSIS on a production run of the TSMC 0.25 um process, run T7CZ |
+| wire capacitance | table of Rabaey, Chandrakasan and Nikolic, Digital Integrated Circuits, 2nd ed., shown in Cornell ECE 4740, lecture 9 |
+| overlap of gate and diffusion | the BSIM3 model that comes with the same book |
+
+The resistance is the time in which the transistor moves a capacitor through half of the
+2.5 V supply, divided by the capacitance. For a transistor as long as it is wide:
+
+| | passes a 0 | passes a 1 |
+|---|---|---|
+| n | 8840 ohm | 19960 ohm |
+| p | 58920 ohm | 21950 ohm |
+
+The ideas are old. Strengths, blocked paths and the treatment of unknown gates are those
+of R. E. Bryant, A Switch-Level Model and Simulator for MOS Digital Systems, IEEE
+Transactions on Computers C-33(2), 160-177, 1984. We read them in section 3.1 of his paper
+Symbolic Verification of MOS Circuits, Chapel Hill Conference on VLSI, 1985. Times from
+resistance and capacitance are what the simulator IRSIM does. Its manual describes it as
+"each transistor is modeled as a resistor in series with a voltage-controlled switch; each
+node has a capacitance" (opencircuitdesign.com/irsim/irsim_manual.html). The formula for
+the Elmore delay is on slides 351 and 352 of the Cornell lecture.
+
+Our engine takes less from IRSIM than that sentence may suggest. IRSIM computes voltages
+from the resistances and models charge that spreads between nets. We decide the value by
+strength only, and use the resistances only for the times.
+
+## How accurate are the times
+
+`tests/tsim/spice.py` compares engine T with ngspice, which solves the currents and
+voltages of the real transistor equations. The transistor model is the one for the 0.25 um
+process of the book by Rabaey and others.
+
+| what | engine T divided by SPICE |
+|---|---|
+| resistance of single transistors, all sizes on the chip | 0.96 to 1.16 |
+| delay of the logic cells, 114 changes of 16 cells | 0.84 on average, from 0.40 to 1.37 |
+| reading a memory column | 1.4 |
+| a column line rising again after a read | 1.4 |
+| writing a memory cell | 1.1 to 2.3 |
+| ring of 31 inverters | 0.62 |
+
+MOSIS measured 62 ps for each stage of such a ring on silicon. Engine T says 47 ps, SPICE
+76 ps, both with our estimate for the wires.
+
+So engine T is too fast for chains of quick gates and too slow for long memory lines. The
+first follows from the model: a gate switches here at the moment its input has made half
+of its way, while in reality its input is still moving and the gate is only half open. Our
+explanation for the second is that the resistance is an average over the first half of the
+way, while the time for a long line is counted as one full resistance times capacitance.
+We did not test this explanation.
+
+For the page this means: the order of events and the shape of the waves are right, and
+the times are right within a factor of about two. For the chip it means that the clock is
+in no danger. The slowest cycle needs @@CRIT ns of the 477 ns that half a clock takes.
+
+## What the model leaves out
+
+- Voltages. A net is 0 or 1, never in between. A line that a transistor pulls down
+  against a weak pull-up is simply 0. On silicon it would stay a little above. SPICE says
+  0.10 V for a memory column, of 2.5 V.
+- Reading disturbs a memory cell a little: its low side rises to at most 0.28 V in SPICE.
+  Engine T shows nothing of that.
+- An n transistor cannot pull a net up to the full supply. Here it only costs time.
+- When two nets that both float are connected, their charges mix in reality. Here nothing
+  happens. This would matter, so every floating net that something relies on is reported.
+  On our chip there is none: all runs had 0 reports.
+- Slopes. A gate acts when its input has arrived, all at once.
+- Wires have capacitance but no resistance, and neighbours do not disturb each other.
+- Pulses shorter than the delay of a gate vanish completely. In reality a small bump
+  remains.
+- The supplies are perfect, nothing leaks, nothing gets warm. The current that flows all
+  the time through a weak pull-up against a stronger transistor is not shown.
+- A net in the middle of a transistor stack works no gate, so its new value counts at
+  once. Only the event log gives it its delay.
+- If two stacks with separate nets inside pull the same way, only the better one counts
+  for the time. Our cells have no gate with folded stacks, so only `AOI22`, `XOR2` and
+  their like are concerned, when both halves conduct. They come out too slow then.
+- An unknown value that is left inside a stack at the end of a cycle is listed under
+  fights, although the fight itself may have been elsewhere.
+
+## Interface
+
+The caller owns all memory. The netlist is in the format of section 7.4 of
+`docs/ARCHITECTURE.md`. Nets are known by their numbers in that file. There is one engine
+per library or WebAssembly instance.
+
+| function | what it does |
+|---|---|
+| `t_size(file)` | bytes of working memory for this netlist, about 90 per transistor; 0 if it is not one |
+| `t_load(file, memory, size)` | builds everything; 0, or an error number (`enum { OK, BAD_FORMAT, ...`). The file must stay where it is |
+| `t_pins(ids)` | the net numbers of clk, reset, key 0 to 5, in this order |
+| `t_inject(values)` | sets the whole state: one byte per net, 0, 1, or 2 for "work it out". Returns how many nets had to be guessed or did not stay. 0 means complete and settled |
+| `t_set_reset(on)`, `t_set_keys(bits)` | the pads from the next cycle on |
+| `t_cycle(high, low)` | one clock cycle with these lengths in ps. Returns the number of problems since `t_inject`, so 0 is good |
+| `t_run(n, high, low)` | up to n cycles, stops at a problem. Returns the number of good ones |
+| `t_value(net)`, `t_values()` | one value, or the address of all of them, one byte per net |
+| `t_info()` | what is known about the last cycle and all problems so far, in the order of the `enum` in `tsim.c` |
+| `t_log(buffer, entries)` | writes every event into the buffer from now on, three words each; `entries` = 0 switches it off |
+| `t_log_count()` | number of events of the last cycle |
+| `t_list_changes(list, entries)`, `t_changes()` | only the numbers of the nets that change, which is quicker than the log |
+| `t_drive(net, value)`, `t_settle(limit)`, `t_wait(ps)` | for circuits without a clock |
+| `t_reference(on)` | everything from the transistors, without the shortcuts |
+| `t_heap()` | only in WebAssembly: the first free byte of memory |
+
+`t_info()` gives, for both halves of the last cycle, the time of the last event and its net
+(`LAST_HIGH`, `LAST_HIGH_NET`, ...), and how many changes came too late for the next clock
+edge (`LATE_HIGH`, `LATE_LOW`). It counts fights, floating nets, circuits that never come
+to rest (`UNSTABLE`), and says what the first problem was, where and when.
+
+An event in the log is three words: the time in ps since the rising edge of the clock;
+the net number, with the new value in the two top bits; and the number of the event that
+caused this one, 0xFFFFFFFF for the clock and the pads. Following the causes back from any
+event leads to the clock edge or a pad.
+
+The shortest complete example in JavaScript is `tests/tsim/wasm.mjs`. In Python:
+
+```python
+import sys
+sys.path[:0] = ["tsim", "hw"]
+from engine import Engine
+from flatten import Flat
+from cells import CELLS, fets
+
+flat = Flat(["gnd", "vdd", "a", "b", "y"])                 # a NAND gate between a, b and y
+flat.add("u", fets(CELLS["NAND2"]), {"A": 2, "B": 3, "Y": 4})
+t = Engine(flat.names, flat.arrays())
+t.inject({"a": 1, "b": 0})
+t.log()
+t.drive("b", 1)
+print(t.settle(), "ps, y =", t["y"])
+for time, net, value, cause in t.events():
+    print(time, t.names[net], value, cause)
+```
+
+It prints
+
+@@EXAMPLE
+
+## Transistor netlists
+
+`flatten.py` makes the netlist of the schematic. Without a layout the capacitances of
+wires are estimates: from the size of the memory blocks, and for all other nets 100 lambda
+plus 100 for every connection.
+
+A netlist extracted from the layout can take its place if it follows these points:
+
+- Every net that works a gate has the name it has in the schematic: `<net>`,
+  `<cell>.<node>` or `<block>.<node>`. `lockstep.py` checks this before it starts. Nets
+  inside stacks may have any name.
+- The strength is that of the whole transistor. If a wide transistor is drawn as several
+  fingers, each finger gets the strength of the whole.
+- The order of nets and transistors does not matter, and neither does which end is called
+  source.
+- Capacitances can be put together from `gate_ff`, `diffusion_ff` and `wire_ff` in
+  `process.py`.
+
+`test_netlist_from_a_layout` changes the schematic in all these ways and checks that it
+still runs.
+
+## Next to engine G
+
+    .venv/bin/python tsim/lockstep.py PROGRAM.json [--run RUN.json] [--from CYCLE] [--cycles N]
+                                      [--part I/N] [--netlist FILE.tnet] [--path]
+
+Both engines run the same program with the same keys. At the end of every cycle, when
+everything has settled, all nets are compared: the @@NETS nets between the cells, the
+@@CELLNETS nets inside cells, and the @@BLOCKNETS nets of the memory blocks, which include
+every RAM cell and both sides of every register bit. The expected values all come from
+engine G. Row and column lines, which G does not have, follow from its address and its
+memory. Only the @@STACKNETS nets inside transistor stacks are left out. They work no gate
+and may rightly keep an old charge.
+
+At the first difference it stops with the cycle, the instruction, and the nets, first
+those whose transistors all have correct gates: there the fault began.
+
+G runs alone up to the cycle before the one given with `--from`. Then T takes over the
+state of G, which it must find complete and settled. So a long run can be cut into pieces
+that are checked separately: `--part 3/8` checks the third of eight pieces. `--path`
+prints how the signal travelled in the slowest cycle.
+
+Most of the time only nets are compared that have changed since the last cycle, in G or in
+T, because only those can have become different. All nets are compared every 4096 cycles.
+A test makes sure that this finds the same as comparing everything always.
+
+## Results
+
+@@RESULTS
+
+## Tests
+
+| file in `tests/tsim/` | what it would catch |
+|---|---|
+| `test_t_networks.py` | any mistake in the rules above. Random networks of all kinds of transistors with unknown values, feedback and fights are compared, event by event, with a slow model that was written from the rules and shares no code with `tsim.c` |
+| `test_t_cells.py` | a wrong cell: every cell with every change of its inputs, flip-flop, latch and register bit against small models |
+| `test_t_memory.py` | wrong memory blocks: RAM, program memory and register file at full size, against arrays |
+| `test_t_timing.py` | wrong sums and wrong times: a 32 bit adder, the carry from bit to bit, short pulses, a ring oscillator, and an inverter worked out by hand |
+| `test_t_errors.py` | problems that stay unnoticed: netlists broken on purpose must be reported, with the right net |
+| `test_t_interface.py` | a wrong log, file format or clock cycle, and any difference between native and WebAssembly |
+| `test_t_lockstep.py` | any difference from engine G on the whole chip: random programs, all memory cells, 1000 single instructions in random states, delays off by up to a factor of 2, a netlist as from a layout. Planted faults must be found, and in the right place |
+
+By hand, because they take longer:
+
+    .venv/bin/python tests/tsim/many.py SEED PROGRAMS FUZZES       more random programs
+    .venv/bin/python tests/tsim/mutation.py                        do the tests notice bugs?
+    .venv/bin/python tests/tsim/spice.py cmos25_level49.txt        comparison with ngspice
+
+@@MUTATION

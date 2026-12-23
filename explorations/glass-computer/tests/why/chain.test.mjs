@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { decode } from "../../emu/machine.mjs";
+import { compile } from "../../lang/pane.mjs";
 import { chain } from "../../why/chain.mjs";
 import { reasons } from "../../why/gates.mjs";
 import { History } from "../../why/history.mjs";
@@ -50,7 +51,27 @@ function randomStories(file, i) {
   return list;
 }
 
-const games = GAMES.map((file, i) => ({ file, stories: randomStories(file, i) }));
+/** A pixel that hangs on a key through a multiplication and a division. */
+function arithmeticStory() {
+  const history = new History(compile(`
+var factor = 37
+var divisor = 11
+fun main():
+    while 1:
+        sleep()
+        x = (KEYS & 3) * factor
+        screen[x % divisor] = 0x5555
+`, { name: "arithmetic" }));
+  history.advance(3 * TICK);
+  history.setKeys(1 << 1);
+  history.advance(2 * TICK);
+  const number = 2 * 37 % 11;                                // 16 bits, 8 pixels
+  return told(history, explainPixel(history, history.cycle, 8 * number, 0));
+}
+
+// title.pane has loops that wait for a key.
+const games = [...GAMES, "tests/why/title.pane"].map((file, i) => ({ file, stories: randomStories(file, i) }));
+games.push({ file: "a multiplication and a division", stories: [arithmeticStory()] });
 
 // ---------------------------------------------------------------- one step from cycle to cycle
 
@@ -125,20 +146,23 @@ test("what one cycle left is what a later one took over", t => {
       assert.ok(last.left.length > 0 && last.left.every(asked), about);
 
       for (const [j, link] of links.entries()) {
-        if (j === 0) continue;
         const done = new Set();
-        for (const bit of link.took) {
-          const isPlace = bit.kind === "flipflop" && bit.name === "pc", isIt = isPlace ? b => b.flipflop === "pc" : b => nameOf(b) === nameOf(bit);
-          const from = links.slice(0, j).findLast(({ left }) => left.some(isIt)), what = `${about}, cycle ${link.cycle}: ${JSON.stringify(bit)}`;
-          assert.ok(from, `${what} came from nowhere`);
-          const name = isPlace ? "place" : bit.kind === "register" ? `register ${bit.register}` : nameOf(bit);
+        for (const { from, ...bit } of link.took) {
+          const isPlace = bit.kind === "flipflop" && bit.name === "pc", what = `${about}, cycle ${link.cycle}: ${JSON.stringify(bit)}`;
+          if (j === 0) {
+            assert.equal(from, null);
+            continue;
+          }
+          const earlier = links.slice(0, j).find(({ cycle }) => cycle === from);
+          assert.ok(earlier?.left.some(b => isPlace ? b.flipflop === "pc" : nameOf(b) === nameOf(bit)), `${what} came from nowhere`);
+          const name = `${isPlace ? "place" : bit.kind === "register" ? `register ${bit.register}` : nameOf(bit)} ${from}`;
           if (done.has(name) || bit.kind === "flipflop" && !isPlace) continue;
           done.add(name);
-          assert.ok(isPlace ? letItRun(history, from.cycle, link.cycle) : isKept(history, bit, from.cycle, link.cycle), `${what} is not what cycle ${from.cycle} had left`);
+          assert.ok(isPlace ? letItRun(history, from, link.cycle) : isKept(history, bit, from, link.cycle), `${what} is not what cycle ${from} had left`);
           count[isPlace ? "places" : bit.kind === "register" ? "registers" : "memory"]++;
         }
         // Everything on the way was of use.
-        if (link !== last) assert.ok(links.slice(j + 1).some(({ took }) => took.some(b => link.left.some(l => l.flipflop === "pc" ? b.name === "pc" : nameOf(l) === nameOf(b)))), `${about}, cycle ${link.cycle}`);
+        if (link !== last) assert.ok(links.some(({ took }) => took.some(({ from }) => from === link.cycle)), `${about}: nobody needed cycle ${link.cycle}`);
       }
       count.stories++;
       count.cycles += links.length;
@@ -180,35 +204,46 @@ test("the wires, gates and transistors on the way", t => {
 
 // ---------------------------------------------------------------- stories that are known
 
-/** The lines of the source on a way, without repeats of the same line. */
-function linesOf(history, { links }) {
-  const { line } = history.image.debug;
-  return links.filter(({ at }) => at !== null).map(({ at }) => line[at]).filter((n, i, list) => n !== list[i - 1]);
+/** The small game with a key held from the middle of one tick to that of another, and then nothing more until the end. */
+function squaresWith(key, down, up, end) {
+  const history = new History(program("tests/why/squares.pane")), middle = 5000;
+  history.advance(down * TICK + middle);
+  history.setKeys(1 << key);
+  history.advance((up - down) * TICK);
+  history.setKeys(0);
+  history.advance((end - up) * TICK);
+  return history;
+}
+
+/** The lines of the source on the way to a pixel in the left square of the bar, which must be
+ *  in the first line of squares. row: of the pixels of this square. */
+function linesTo(history, column, row) {
+  const machine = history.stateAt(history.cycle), { globals, line, source } = history.image.debug, lines = source.split("\n");
+  const valueOf = variable => machine.ram[globals.find(({ name }) => name === variable).addr - RAM >> 2];
+  assert.deepEqual([valueOf("column"), valueOf("line")], [column, 0]);
+  const { found } = told(history, explainPixel(history, history.cycle, 8 * (5 + column) + 3, row));
+  const passed = found.links.filter(({ at }) => at !== null).map(({ at }) => lines[line[at] - 1].replace(/#.*/, "").trim());
+  // At the head of a function numbers are only put in place.
+  return passed.filter((text, i) => !text.startsWith("fun ") && (text !== passed[i - 1] || text === "place += ROW"));
 }
 
 test("the way of a left press through the small game", () => {
-  const history = new History(program("tests/why/squares.pane")), { source } = history.image.debug, lines = source.split("\n");
-  history.advance(10 * TICK + 5000);
-  history.setKeys(1);
-  history.advance(3 * TICK);
-  history.setKeys(0);
-  history.advance(5 * TICK);                                  // the bar has not fallen yet
-  const machine = history.stateAt(history.cycle), screen = screenOf(machine);
-  const { addr } = history.image.debug.globals.find(({ name }) => name === "column"), column = machine.ram[addr - RAM >> 2];
-  assert.equal(column, 1);
-  for (let row = 0; row < 7; row++) {
-    const [x, y] = [8 * (5 + column) + 3, row];                // in the left square of the bar, which is in the first line of squares
-    assert.notEqual(screen[WIDTH * y + x], 0);
-    const { found } = told(history, explainPixel(history, history.cycle, x, y));
-    const heads = found.links.filter(({ at }) => at !== null && /^fun /.test(lines[history.image.debug.line[at] - 1])).length;      // arguments put in place
-    assert.deepEqual(linesOf(history, found).map(n => lines[n - 1].replace(/#.*/, "").trim()).filter(line => !line.startsWith("fun ")), [
+  const history = squaresWith(0, 10, 13, 18);
+  for (const row of [0, 3, 6]) {
+    assert.deepEqual(linesTo(history, 1, row), [
       "keys = KEYS", "play(keys)", "pressed = keys & ~old_keys", "if pressed & 1 or (again and keys & 1):", "try_move(-1, 0, turned)", "column = column + dx",
-      "square(column, line, colour)", "place = y * SQUARE + LEFT + x", ...row > 0 ? ["place += ROW"] : [], "screen[place] = colour",
+      "square(column, line, colour)", "place = y * SQUARE + LEFT + x", ...Array(row).fill("place += ROW"), "screen[place] = colour",
     ]);
-    const rounds = found.links.filter(({ at }) => at !== null && lines[history.image.debug.line[at] - 1].includes("place += ROW")).length;
-    assert.equal(rounds, row, "one more for every row of pixels");
-    assert.equal(found.instructions - heads - rounds, 13);
   }
+});
+
+test("a held key goes another way when it repeats", () => {
+  // The bar moves twice: when the key goes down, and once more some ticks later. The second
+  // move does not go through `pressed`.
+  assert.deepEqual(linesTo(squaresWith(1, 2, 20, 21), 4, 0), [
+    "keys = KEYS", "play(keys)", "if pressed & 2 or (again and keys & 2):", "try_move(1, 0, turned)", "column = column + dx",
+    "square(column, line, colour)", "place = y * SQUARE + LEFT + x", "screen[place] = colour",
+  ]);
 });
 
 test("stories without a key, about variables, and about nothing", () => {

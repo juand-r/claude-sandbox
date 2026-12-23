@@ -137,16 +137,39 @@ export class History {
   record(k) {
     const until = this.windowEnd(k);
     if (this.records[k]?.until === until) return this.records[k];
-    return this.records[k] = { until, ...this.watchStores(k, until) };
+    const written = new Uint32Array(RAM_BYTES / 32), changed = new Uint32Array(RAM_BYTES / 32);
+    this.watchStores(k, (at, size, value, cycle, ram8) => {
+      for (let b = 0; b < size; b++) {
+        const bit = 1 << (at + b & 31), word = at + b >>> 5;
+        written[word] |= bit;
+        if (ram8[at + b] !== (value >>> 8 * b & 0xFF)) changed[word] |= bit;
+      }
+    });
+    return this.records[k] = { until, written, changed };
   }
 
-  /** Runs a window again on a machine whose program has illegal instructions in place of
-   *  all stores. So it runs at full speed and halts at every store, which is then done by
-   *  hand. */
-  watchStores(k, until) {
-    const watcher = this.watcher ??= new StoreWatcher(this.image);
-    const { machine, stores } = watcher, { regs, ram8 } = machine;
-    const written = new Uint32Array(RAM_BYTES / 32), changed = new Uint32Array(RAM_BYTES / 32);
+  /** How many stores wrote to one of these bytes (counted from the start of the RAM), from
+   *  cycle `from` up to but not including cycle `until`? Takes about a millisecond for every
+   *  window in which there are any. */
+  countStores(offsets, from, until) {
+    let count = 0;
+    for (let k = this.windowOf(from); k <= this.windowOf(until - 1); k++) {
+      const { written } = this.record(k);
+      if (!offsets.some(b => hasByte(written, b))) continue;
+      this.watchStores(k, (at, size, value, cycle) => {
+        if (cycle >= from && cycle < until && offsets.some(b => b >= at && b < at + size)) count++;
+      });
+    }
+    return count;
+  }
+
+  /** Runs window k again and calls visit(at, size, value, cycle, ram8) before every store to
+   *  the RAM. at: the first byte, counted from the start of the RAM; ram8: what was there.
+   *
+   *  The program of this machine has illegal instructions in place of all stores. So it runs
+   *  at full speed and halts at every store, which is then done by hand. */
+  watchStores(k, visit) {
+    const { machine, stores } = this.watcher ??= new StoreWatcher(this.image), { regs, ram8 } = machine, until = this.windowEnd(k);
     machine.restore(this.snapshots[k]);
     machine.setKeys(this.keysAt(machine.cycle));
     while (machine.cycle < until) {
@@ -159,17 +182,12 @@ export class History {
       } else if (at < 0 || at >= RAM_BYTES || address % store.size !== 0) {
         break;                                     // here the program stopped with a fault
       } else {
-        for (let b = 0; b < store.size; b++) {
-          const byte = value >>> 8 * b & 0xFF, bit = 1 << (at + b & 31), word = at + b >>> 5;
-          written[word] |= bit;
-          if (ram8[at + b] !== byte) changed[word] |= bit;
-          ram8[at + b] = byte;
-        }
+        visit(at, store.size, value, machine.cycle - 1, ram8);      // the machine has counted the cycle in which it halted
+        for (let b = 0; b < store.size; b++) ram8[at + b] = value >>> 8 * b;
       }
       machine.pc += 4;
       machine.halted = machine.fault = 0;
     }
-    return { written, changed };
   }
 }
 

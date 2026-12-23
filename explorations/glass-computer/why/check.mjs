@@ -55,7 +55,7 @@ class Check {
   instead(until) {
     const { history, step, story: { steps: [last] }, program, target: { address, mask } } = this;
     const graph = graphOf(fork(history, step.change, until)), store = graph.lastStoreTo(address, mask, until);
-    const { id } = store === BEFORE ? { id: BEFORE } : graph.lastChange(address, mask, store);
+    const id = store === BEFORE ? BEFORE : graph.lastChange(address, mask, store);
     if (id === BEFORE) return null;
     const cycle = graph.cycle(id), at = graph.at(id), statement = program.statements[program.stmt[at]];
     if (cycle === last.cycle && 4 * at === last.pc) return null;

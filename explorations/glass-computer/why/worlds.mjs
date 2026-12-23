@@ -21,9 +21,11 @@
 // address / 4. Runs in node and in a web worker.
 
 import { Machine, RAM_BASE, RAM_BYTES, SCREEN_BYTES, TICK_CYCLES, TONE } from "../emu/machine.mjs";
-import { changedKeys, FIRST_CYCLE, History, replay } from "./history.mjs";
+import { beginOf, changedKeys, FIRST_CYCLE, History, replay } from "./history.mjs";
 import { programOf } from "./program.mjs";
 import { FLOATING, VDD, Wires } from "./wires.mjs";
+
+export { chain } from "./chain.mjs";
 
 const SNAPSHOT_EVERY = 2 ** 20;                  // cycles, of world b
 const POINTS = 80;                               // of the curve
@@ -35,7 +37,6 @@ const NO_INSTRUCTION = { rd: 0, size: 0 };       // behind the end of the progra
 const FLIPFLOPS = ["pc", "time", "toneP", "toneC", "spk", "k1", "k2", "halted", "fault"];
 const WORLDS = ["a", "b"];
 
-const begin = c => c.press?.down ?? c.skipWriteAt ?? c.writeAt ?? c.flipAt;
 const startOfTick = cycle => cycle - (cycle - FIRST_CYCLE) % TICK_CYCLES;
 
 /** Number of ones in a word. */
@@ -66,9 +67,9 @@ export class Worlds {
     Object.assign(this, { history, change, chip });
     this.program = programOf(history.image);
     this.changes = [change].flat();
-    this.from = Math.min(...this.changes.map(begin));        // the first cycle that is different
+    this.from = beginOf(change);                             // the first cycle that is different
     // From this cycle on world b differs only by its state and its keys.
-    this.settled = Math.max(...this.changes.map(c => c.press ? c.press.down : begin(c) + 1));
+    this.settled = Math.max(...this.changes.map(c => c.press ? c.press.down : beginOf(c) + 1));
     this.keysOfB = changedKeys(history, this.changes.filter(c => c.press));
     this.snapshots = [];                                     // of world b, one for every second from there on
   }
@@ -150,7 +151,7 @@ export class Worlds {
    *  world b can be asked why. Only for changes of keys: a History knows no others. */
   historyOfB(cycle) {
     if (this.changes.some(c => !c.press)) throw new Error("only a change of keys can become a history of its own");
-    const { history } = this, other = new History(history.image, { snapshotEvery: history.snapshotEvery });
+    const { history } = this, other = new History(history.image, { snapshotEvery: history.snapshotEvery, start: history.stateAt(history.first) });
     for (const [event] of history.keyEvents.filter(([event]) => event < cycle)) {
       other.advance(event - other.cycle);
       other.setKeys(this.keysOfB(event));

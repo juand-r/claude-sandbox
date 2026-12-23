@@ -12,7 +12,7 @@ const LOOK_AHEAD = 40000;                 // cycles in which it is searched
 const SLOW = 0.18;                        // cycles per second, slow enough to follow a wave
 const CARRY_PACE = 0.1;                   // the same for the carry
 const BIT = 5;                            // the bit of the adder that is shown
-const CAPTION_ROOM = 0.07;                // share of the window by which a framed thing stands higher, above the caption
+const CAPTION_ROOM = 0.2;                 // share of the window at the bottom that belongs to the caption when a thing is framed
 // Pixels per lambda at which something is seen best (look.js and labels.js):
 const STRIPES = 1.25;                     // the stripes of a pixel are still solid
 const LINES = 2.2;                        // the source lines stand on their instructions
@@ -59,10 +59,7 @@ export class Dive {
       const { place, margin, closest = Infinity, rate = null, seconds = null, stay, caption, frame = null, wires = null, hold = false } = stop(this);
       this.speed(rate);
       machine.paused = hold;
-      const view = this.camera.viewOf(this.places.resolve(place), margin);
-      view.z = Math.min(view.z, closest);
-      if (frame) view.y -= CAPTION_ROOM * this.camera.freeHeight / view.z;
-      const arrived = await this.camera.flyTo(view, { speed: FLIGHT_SPEED, seconds });
+      const arrived = await this.camera.flyTo(this.viewOf(this.places.resolve(place), margin, closest, frame ? CAPTION_ROOM : 0), { speed: FLIGHT_SPEED, seconds });
       if (over()) return;
       if (!arrived) return this.end();
       machine.paused = false;
@@ -87,6 +84,14 @@ export class Dive {
     this.light(null);
     this.speed(null);
     this.ended();
+  }
+
+  /** The view of a rectangle in the window without its lowest part (`below`: share of the height). */
+  viewOf(rect, margin, closest, below) {
+    const { camera } = this, view = camera.viewOf(rect, margin), height = camera.freeHeight;
+    view.z = Math.min(view.z, closest, height * (1 - below) * (1 - 2 * margin) / (rect[3] - rect[1]));
+    view.y -= below * height / 2 / view.z;
+    return view;
   }
 
   /** Waits in time of the page, so that a hidden page does not run ahead. */
@@ -150,13 +155,15 @@ export class Dive {
   /** Length of a transistor's gate in micrometres: the short side of the crossing. */
   gateLength() { const { transistors: t, lambdaUm } = this.chip; return round(Math.min(t.x1[0] - t.x0[0], t.y1[0] - t.y0[0]) * lambdaUm); }
 
-  /** Goes to the next cycle in which a carry climbs over many bits that had none before. */
+  /** Goes to the next cycle in which a carry climbs over many bits that had none before, in
+   *  an instruction that asks for the sum. */
   seekCarry() {
     for (const bits of LONG_CARRY) {
       let before = 0;
       const climbs = (word) => {
         const carry = word("adder.carry"), fresh = carry & ~before;
         before = carry;
+        if (!(word("regwrite") & 1) || word("result") !== word("sum")) return false;
         for (let k = 0, length = 0; k < 32; k++) if ((length = (fresh >>> k) & 1 ? length + 1 : 0) >= bits) return true;
         return false;
       };

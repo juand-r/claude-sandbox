@@ -31,6 +31,7 @@ const INSIDE_MAIN = [
   ["x = 1.5", 1, "Pane has only whole numbers"],
   ["x = 99999999999", 1, "99999999999 is too large; numbers go up to 2147483647"],
   ["x = 2147483648", 1, "2147483648 is too large; numbers go up to 2147483647"],
+  ["x = 0x100000000", 1, "0x100000000 has more than 32 bits"],
   ["x = 0x1FFFFFFFF", 1, "0x1FFFFFFFF has more than 32 bits"],
   ["x = 12abc", 1, '"12abc" is neither a number nor a name; names start with a letter'],
   ["_x = 1", 1, '"_x": names start with a letter'],

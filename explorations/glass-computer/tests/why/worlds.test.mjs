@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { Machine, RAM_BASE as RAM, RAM_BYTES, Trace } from "../../emu/machine.mjs";
 import { compile } from "../../lang/pane.mjs";
-import { FIRST_CYCLE, History, presses, replay } from "../../why/history.mjs";
+import { FIRST_CYCLE, fork, History, presses, replay } from "../../why/history.mjs";
 import { screenOf } from "../../why/moment.mjs";
 import { Worlds } from "../../why/worlds.mjs";
 import { chipWith } from "./chip.mjs";
@@ -380,6 +380,11 @@ test("world b can go on as a history of its own", () => {
       }
     }
   }
+  // A history can also begin in the middle of a run.
+  const { history, list } = squares, late = fork(history, { press: list[3] }, history.cycle), press = presses(late).find(({ down }) => down > late.first);
+  const worlds = new Worlds(late, { press }), other = worlds.historyOfB(late.cycle);
+  assert.ok(late.first > FIRST_CYCLE);
+  for (const c of [late.first, press.down + TICK, late.cycle]) assert.equal(stateOf(other.stateAt(c)), stateOf(worlds.at(c).b));
 });
 
 test("other changes than keys", t => {

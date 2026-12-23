@@ -10,8 +10,9 @@ export class Demo {
 
   get cycle() { return this.machine.engine.state.time + START; }
 
-  /** Power on, and go to `seconds` into the game at once. */
+  /** Power on, and go on to this cycle of the game at once. */
   begin(cycle = START) {
+    cycle = Math.round(cycle);                 // a part of a cycle would never be reached
     this.machine.restart(this.program);
     this.on = true;
     this.next = 0;

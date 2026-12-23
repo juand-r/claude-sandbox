@@ -9,7 +9,9 @@
   --ink: #efe7d9; --ink2: #b3aa9b; --ink3: #857d71; --line: rgba(239, 231, 217, .24);
   --teal: #63d3d2; --amber: #f8b56a; --ground: #060608; --panel: rgba(13, 11, 15, .9);
   --edge: max(18px, env(safe-area-inset-left)); --foot: max(16px, env(safe-area-inset-bottom));
+  --side: 0px;                       /* width of the panel while it stands beside the chip */
 }
+body.beside { --side: min(440px, 42vw); }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ground); color: var(--ink); overscroll-behavior: none; }
 body { font: 400 15px/1.4 Plate, sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
@@ -21,7 +23,7 @@ body::before, body::after { content: ""; position: fixed; z-index: 1; left: 0; r
 body::before { top: 0; height: 88px; background: linear-gradient(rgba(6, 6, 8, .86), rgba(6, 6, 8, .6) 45%, transparent); }
 body::after { bottom: 0; height: 120px; background: linear-gradient(transparent, rgba(6, 6, 8, .62) 45%, rgba(6, 6, 8, .9)); }
 body.inside::before, body.inside::after { opacity: 1; }
-#stage::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 190px; pointer-events: none; opacity: 0; transition: opacity .5s; background: linear-gradient(to left, rgba(6, 6, 8, .7), rgba(6, 6, 8, .5) 40%, transparent); }
+#stage::after { content: ""; position: absolute; top: 0; right: var(--side); bottom: 0; width: 190px; pointer-events: none; opacity: 0; transition: opacity .5s; background: linear-gradient(to left, rgba(6, 6, 8, .7), rgba(6, 6, 8, .5) 40%, transparent); }
 body.inside #stage::after { opacity: 1; }
 #intro, #where, #tools, #scale, #transport, #zoom, #pads { z-index: 2; }
 
@@ -46,20 +48,22 @@ svg { width: 22px; height: 22px; display: block; margin: auto; fill: none; strok
 #invite { display: block; margin-top: .6em; color: var(--amber); }
 body.inside #intro { opacity: 0; }
 
-#where { position: fixed; left: var(--edge); top: 16px; right: 220px; font-size: 14px; color: var(--ink3); opacity: 0; transition: opacity .5s; pointer-events: none; text-shadow: 0 0 6px #000, 0 0 2px #000; }
+#where { position: fixed; left: var(--edge); top: 16px; right: calc(var(--side) + 220px); font-size: 14px; color: var(--ink3); opacity: 0; transition: opacity .5s; pointer-events: none; text-shadow: 0 0 6px #000, 0 0 2px #000; }
 body.inside #where { opacity: 1; }
 body.inside #where button { pointer-events: auto; }
 #where button { font-weight: 500; }
 #where button:last-child { color: var(--ink); }
 #where i { margin: 0 7px; font-style: normal; opacity: .6; }
 
-#tools { position: fixed; right: max(12px, env(safe-area-inset-right)); top: 10px; display: flex; gap: 2px; }
+#tools { position: fixed; right: calc(var(--side) + max(12px, env(safe-area-inset-right))); top: 10px; display: flex; gap: 2px; }
 #tools button { min-width: 40px; min-height: 40px; padding: 0 10px; font-weight: 500; text-shadow: 0 0 6px #000; }
 
 #tools .pictured svg { display: none; }
 
 /* During the guided dive only the caption, the scale and the place are shown. */
 body.diving :is(#intro, #tools, #transport, #zoom, #pads) { opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s; }
+#leave { position: fixed; z-index: 2; right: max(12px, env(safe-area-inset-right)); top: 10px; min-height: 40px; padding: 0 10px; font-weight: 500; text-shadow: 0 0 6px #000; opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s; }
+body.diving #leave { opacity: 1; visibility: visible; }
 
 /* Lower left: how large and how fast. */
 #scale { position: fixed; left: var(--edge); bottom: var(--foot); pointer-events: none; text-shadow: 0 0 6px #000, 0 0 2px #000; }
@@ -68,7 +72,7 @@ body.diving :is(#intro, #tools, #transport, #zoom, #pads) { opacity: 0; visibili
 #clock { margin: 6px 0 0; font-size: 14px; color: var(--ink2); }
 #clock b { font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
 
-#transport { position: fixed; left: 50%; bottom: calc(var(--foot) - 6px); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 0 8px; border-radius: 22px; }
+#transport { position: fixed; left: calc(50% - var(--side) / 2); bottom: calc(var(--foot) - 6px); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 0 8px; border-radius: 22px; }
 #transport button { height: 40px; min-width: 40px; }
 #transport .on { display: block; } #transport .off { display: none; }
 #transport .stopped .on { display: none; } #transport .stopped .off { display: block; fill: currentColor; }
@@ -80,7 +84,7 @@ input[type=range]::-moz-range-track { height: 13px; background: linear-gradient(
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 3px; height: 19px; margin-top: -3px; background: var(--amber); border: 0; border-radius: 1px; box-shadow: 0 0 0 5px transparent; }
 input[type=range]::-moz-range-thumb { width: 3px; height: 19px; background: var(--amber); border: 0; border-radius: 1px; }
 
-#zoom { position: fixed; right: max(10px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+#zoom { position: fixed; right: calc(var(--side) + max(10px, env(safe-area-inset-right))); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 #zoom button { width: 40px; height: 40px; }
 #ruler { width: 92px; height: 300px; margin-right: 8px; cursor: ns-resize; touch-action: none; border-radius: 4px; }
 #ruler canvas { display: block; width: 92px; height: 300px; }
@@ -104,7 +108,7 @@ body.close #pads { opacity: 0; visibility: hidden; transition: opacity .3s, visi
 #card .close { position: absolute; right: 2px; top: 2px; width: 34px; height: 34px; }
 #card svg { width: 16px; height: 16px; }
 
-#panel { position: fixed; z-index: 4; right: 0; top: 0; bottom: 0; width: min(440px, 100vw); display: flex; flex-direction: column; background: var(--panel); border-left: 1px solid var(--line); }
+#panel { position: fixed; z-index: 4; right: 0; top: 0; bottom: 0; width: var(--side); display: flex; flex-direction: column; background: var(--panel); border-left: 1px solid var(--line); }
 #panel header { display: flex; align-items: center; justify-content: space-between; padding: 12px 10px 10px 18px; }
 #panel h2 { margin: 0; font: 600 17px/1.2 Plate; }
 #panel header button { width: 40px; height: 40px; }
@@ -128,6 +132,9 @@ body.close #pads { opacity: 0; visibility: hidden; transition: opacity .3s, visi
 @media (max-width: 860px), (max-height: 520px), (max-aspect-ratio: 11/10) {
   #intro p { font-size: 16px; }
   #where { top: max(16px, env(safe-area-inset-top)); right: 110px; }
+  body.beside { --side: 0px; }
+  #panel { left: 0; top: auto; width: auto; height: min(54vh, 460px); border-left: 0; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  #leave { top: auto; bottom: calc(var(--foot) - 10px); right: 6px; }
   #tools .pictured svg { display: block; }
   #tools .pictured span { display: none; }
   #ruler { display: none; }

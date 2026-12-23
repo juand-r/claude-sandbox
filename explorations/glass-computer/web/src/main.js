@@ -71,6 +71,8 @@ const ui = new Ui({
   go(place) { go(place); },
   unpin() { pin(null); },
   mute() { speaker.wake(); return (speaker.muted = !speaker.muted); },
+  leave() { dive.end(); },
+  covered() { const whole = camera.z < 1.1 * camera.fit; layout(); if (whole) camera.flyTo(home()); },
 }, chip.lambdaUm);
 
 const dive = new Dive({
@@ -137,7 +139,6 @@ function flyInto(x, y) {
 }
 /** Escape: close what is open, else go back up to the next larger place on the path. */
 function back() {
-  if (dive.on) return dive.end();
   if (ui.open) return ui.closePanel();
   if (pinned) return pin(null);
   used();
@@ -174,11 +175,13 @@ function hover(x, y) {
 listen(stage, camera, {
   keys(bits) { keyboard = bits; keysChanged(); },
   key(event) {
+    if (dive.on && !["Tab", "Shift"].includes(event.key)) return dive.end();
     const run = { p: () => ui.actions.pause(), ".": () => ui.actions.step(), 0: () => ui.actions.whole(), Home: () => ui.actions.whole(), m: () => ui.sound.click(), Escape: back }[event.key];
     if (run) run();
   },
   double: flyInto,
-  tap(x, y, touch) { if (dive.on) dive.end(); else pin(inspector.at(x, y, touch ? 14 : 5), x, y); },
+  down() { const { on } = dive; dive.end(); return on; },
+  tap(x, y, touch) { pin(inspector.at(x, y, touch ? 14 : 5), x, y); },
   hover(x, y) { pointer = [x, y]; idle = 0; },
   leave() { pointer = null; if (hovered) { hovered = null; light(null); ui.showCard(null); } },
   touch() { document.body.classList.add("touch"); speaker.wake(); },
@@ -191,8 +194,8 @@ ui.invite(INVITE());
 
 let ratioStep = Math.max(0, RATIOS.findIndex((r) => r <= devicePixelRatio)), frames = 0, watched = 0;
 function layout() {
-  const upright = innerWidth < innerHeight;
-  camera.resize(innerWidth, innerHeight, upright ? { left: 0, right: 0, top: 96, bottom: 190 } : { left: 0, right: 0, top: 0, bottom: FOOT });
+  const upright = innerWidth < innerHeight, { right, bottom } = ui.panelSize;
+  camera.resize(innerWidth, innerHeight, { left: 0, right, top: upright ? 96 : 0, bottom: Math.max(bottom, upright ? 190 : FOOT) });
   renderer.resize(innerWidth, innerHeight, RATIOS[ratioStep]);
   labels.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio));
 }

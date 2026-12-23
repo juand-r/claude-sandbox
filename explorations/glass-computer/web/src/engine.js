@@ -99,7 +99,10 @@ export class WaveEngine {
   }
 
   /** Takes over the settled state of a cycle: all words, the registers as they were
-   *  before the clock edge that ended it, and the RAM. */
+   *  before the clock edge that ended it, and the RAM. Engine T finds the other nets, for
+   *  example the bit lines of the memories. After a read or a write its first guess for them
+   *  needs time to settle. Then the settled state is put in once more, and it must stand
+   *  still and contain everything that was given. */
   inject(words, regs, ram) {
     const { e, known, bits, registers } = this, state = new Uint8Array(e.memory.buffer, this.stateAt, this.nets), WORK_IT_OUT = 2;
     state.fill(WORK_IT_OUT);
@@ -108,8 +111,13 @@ export class WaveEngine {
     for (const [t, bit] of bits) state[t] = (ram[bit >> 5] >>> (bit & 31)) & 1;
     for (const [t, r, b] of registers) state[t] = (regs[r] >>> b) & 1;
     e.t_log(0, 0);
-    const wrong = e.t_inject(this.stateAt);
-    if (wrong) throw new Error(`Engine T could not take over the state: ${wrong} nets do not fit`);
+    if (e.t_inject(this.stateAt)) {
+      const settled = new Uint8Array(e.memory.buffer, e.t_values(), this.nets), moved = state.reduce((n, v, t) => n + (v !== WORK_IT_OUT && v !== settled[t]), 0);
+      if (moved) throw new Error(`Engine T could not take over the state: ${moved} nets do not stay where engine G has them`);
+      state.set(settled);
+      const wrong = e.t_inject(this.stateAt);
+      if (wrong) throw new Error(`Engine T could not take over the state: ${wrong} nets do not settle`);
+    }
     e.t_log(this.logAt, this.logSize);
   }
 

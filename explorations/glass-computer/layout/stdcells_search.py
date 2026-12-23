@@ -9,20 +9,18 @@ Drawing a cell means answering two questions, and both are answered by search.
    gaps, for both rows at once, because each gate runs through both. A cell gets the
    smallest number of gaps with which its wires fit.
 
-2. How do the wires run? The wires are in metal 1 on a grid of 4 across and 8 up;
-   the poly of a gate joins its two transistors and may have a contact on any track.
-   Model writes this as a logic formula, and the SAT solver cadical looks for wires
-   whose cost stays below a bound. The bound is lowered until there is no solution:
-   then the last one found is the best there is for this order.
+2. How do the wires run? They are in metal 1, on a grid of 4 across and 8 up. The
+   poly of a gate joins its two transistors and may have a contact on any track.
+   Model writes this as a logic formula, and the SAT solver cadical finds wires or
+   proves that there are none. improve() then makes them shorter: it takes up one,
+   two or three nodes at a time and asks for a cheaper way for them, with all others
+   in place. When all nodes were free at once, the result is the best there is.
 
    Two nodes may not touch, every node must hang together, and every pin must have
    its landing points for the router in a column that no other pin of the cell uses.
 
-If metal 1 is not enough, `straps` allows vertical wires in metal 2. The solver then
-says how few are needed.
-
-Everything is counted in lambda in the plans. In here a place is (k, r): column
-x = 4 k, so k is odd over sources and drains and even over gates, and row HEIGHTS[r].
+Plans count in lambda. In here a place is (k, r): column x = 4 k, so k is odd over
+sources and drains and even over gates, and row HEIGHTS[r].
 """
 import argparse
 import itertools
@@ -34,10 +32,12 @@ import sys
 import tempfile
 import time
 from collections import defaultdict
+from typing import NamedTuple
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "hw")]
 from cells import CELLS, GND, VDD, WN, WP, _dual, _network          # noqa: E402
+from rules import GRID                                               # noqa: E402
 from stdcells_plans import Plan                                      # noqa: E402
 
 GAP = "-"                                      # in place of a gate: no transistor here
@@ -45,16 +45,18 @@ HEIGHTS = (10, 20, 28, 36, 44, 52, 62, 70)     # contacts of the n row, five tra
 ROWS = range(len(HEIGHTS))
 N_ROW, TRACKS, P_ROWS = 0, range(1, 6), (6, 7)
 MIDDLE = 3                                     # the track in the middle
+FREE_AT_ONCE = 3                               # improve() reroutes so many nodes together, or all if they are few
+GIVE_UP = 1.15                                 # and stops early if the cost is so much above the best known
 
 # What a wiring costs. Short and straight wires first, then few contacts.
 COST = {"metal": 2,            # a place on the grid, and a step up to the next track
         "over gate": 3,        # a step up on top of a gate, which it would hide
         "bend": 4,
-        "poly contact": 6,     # poly conducts badly, and a contact costs room
+        "poly contact": 8,     # poly conducts badly, and a contact costs room
         "bar": 4,              # poly between two gates of one node
         "single": 4,           # a drain of the p row with one contact instead of two
         "single vdd": 1,
-        "off centre": 1}       # per track between the middle and a contact or pin
+        "off centre": 1}       # per track between the middle and a contact; twice that for a pin
 
 
 # ---- 1. orders of the gates -------------------------------------------------------
@@ -237,17 +239,28 @@ class Formula:
         return {int(v) for line in done.stdout.splitlines() if line[0] == "v" for v in line[2:].split() if int(v) > 0}
 
 
-class Model:
-    """The wiring of one order as a formula.
+class Wire(NamedTuple):
+    """The wiring of one node. Frozen, in one Model, it is an obstacle for others."""
+    places: frozenset           # (k, r): metal is here
+    ups: frozenset              # (k, r): and goes on to (k, r + 1). Sideways it always goes on.
+    sources: tuple              # (j, r): contact to the source or drain in column j
+    contacts: tuple             # (i, k, r): contact to gate i, at place (k, r)
+    bars: tuple                 # (i, j, r): poly from gate i to gate j
+    pin: tuple                  # places of the landing points, in a line
+    column: int                 # the k that is kept for this pin alone; 0 if the node is no pin
 
-    A node is a tree in a graph. The points of the graph are places on metal 1
-    ("m1", k, r) and metal 2 ("m2", k, r), the poly of a gate ("gate", i), a piece
-    of diffusion ("n" or "p", its columns) and the pin itself ("pin",). Its edges
-    are wires, contacts and vias; each has a variable that says whether it is used.
+
+class Model:
+    """The wiring of some nodes of one order, as a formula; `others` are in place already.
+
+    A node is a tree in a graph. The points of the graph are places on metal 1,
+    the poly of a gate ("gate", i), a piece of diffusion ("n" or "p", its columns)
+    and the pin itself ("pin",). Its edges are wires and contacts; each has a
+    variable that says whether it is used.
     """
 
-    def __init__(self, cell, order, landing, sideways, straps):
-        self.cell, self.order, self.f = cell, order, Formula()
+    def __init__(self, cell, order, landing, sideways, nodes=None, others={}):
+        self.cell, self.f = cell, Formula()
         self.gates = [None] + [None if c[0] == GAP else c[0] for c in order] + [None]       # by column 1, 2, ...
         self.n = [order[0][1]] + [c[2] for c in order]                                      # by column 0, 1, ...
         self.p = [order[0][3]] + [c[4] for c in order]
@@ -255,12 +268,12 @@ class Model:
         self.edges = defaultdict(list)                  # node -> [(point, point, variable)]
         self.costs = []                                 # [(cost, literal)]
         self.find_ends()
-        self.lay_metal()
-        if straps:
-            self.lay_straps(straps)
+        if nodes is not None:
+            self.ends = {node: self.ends[node] for node in nodes}
+        self.lay_metal(others)
         self.connect_gates()
         self.connect_diffusion()
-        self.place_pins(landing, sideways, straps)
+        self.place_pins(landing, sideways, others)
         self.hang_together()
 
     def find_ends(self):
@@ -282,90 +295,64 @@ class Model:
             ends[q].append(("pin",))
         self.ends = {node: e for node, e in sorted(ends.items()) if len(e) > 1 and node not in (GND, VDD)}
 
-    def lay_metal(self):
-        """Who owns which place on metal 1. Side by side, different nodes would touch."""
+    def edge(self, node, a, b, *needs):
+        e = self.f.new()
+        self.edges[node].append((a, b, e))
+        for x in needs:
+            self.f.add(-e, x)
+        return e
+
+    def lay_metal(self, others):
+        """Who owns which place. Side by side, different nodes would touch."""
         f = self.f
-        gnd = {2 * j + 1 for j, node in enumerate(self.n) if node == GND}
-        vdd = {2 * j + 1 for j, node in enumerate(self.p) if node == VDD}
-        self.second = {k: f.new() for k in sorted(vdd)}                  # a vdd source has its second contact
-        self.costs += [(COST["single vdd"], -x) for x in self.second.values()]
+        near = lambda places: {(k + d, r) for k, r in places for d in (-1, 0, 1)}
+        closed = near([(2 * j + 1, N_ROW) for j, node in enumerate(self.n) if node == GND]
+                      + [(2 * j + 1, P_ROWS[1]) for j, node in enumerate(self.p) if node == VDD]
+                      + [p for w in others.values() for p in w.places])
+        self.second = {}                                                 # a vdd source has its second contact
+        for j, node in enumerate(self.p):
+            if node == VDD and (2 * j + 1, P_ROWS[0]) not in near([p for w in others.values() for p in w.places]):
+                self.second[2 * j + 1] = f.new()
+                self.costs.append((COST["single vdd"], -self.second[2 * j + 1]))
         self.own, owners = {}, defaultdict(list)
         for node in self.ends:
             for k, r in itertools.product(range(1, self.last + 1), ROWS):
-                near = {k - 1, k, k + 1}
-                if (r == N_ROW and near & gnd) or (r == P_ROWS[1] and near & vdd):
-                    continue
-                x = self.own[node, k, r] = f.new()
-                owners[k, r].append(x)
-                if r == P_ROWS[0]:
-                    for q in near & vdd:
-                        f.add(-x, -self.second[q])
-        self.taken = {}
+                if (k, r) not in closed:
+                    x = self.own[node, k, r] = f.new()
+                    owners[k, r].append(x)
+                    for q in (k - 1, k, k + 1):
+                        if r == P_ROWS[0] and q in self.second:
+                            f.add(-x, -self.second[q])
+        taken, across, up = {}, {}, {}                                   # wire at (k, r), to (k + 1, r), to (k, r + 1)
         for place, xs in owners.items():
-            t = self.taken[place] = f.new()
+            t = taken[place] = f.new()
             f.one_at_most(xs)
-            f.add(-t, *xs)
             for x in xs:
                 f.add(-x, t)
-        self.up, across = {}, {}                                         # wire from (k, r) to (k, r + 1), to (k + 1, r)
-        for (k, r), t in self.taken.items():
-            if (k + 1, r) in self.taken:
-                a = across[k, r] = f.new()
-                f.add(-t, -self.taken[k + 1, r], a)
-            if (k, r + 1) in self.taken:
-                self.up[k, r] = f.new()
-        self.wire_up = {}
+            f.add(-t, *xs)
+        for k, r in taken:
+            if (k + 1, r) in taken:
+                across[k, r] = f.new()
+                f.add(-taken[k, r], -taken[k + 1, r], across[k, r])
+            if (k, r + 1) in taken:
+                up[k, r] = f.new()
+        self.ups = {}
         for (node, k, r), x in self.own.items():
             for q in (k - 1, k + 1):
-                if (q, r) in self.taken:
-                    f.add(-x, -self.taken[q, r], self.own[node, q, r])
-            if (node, k + 1, r) in self.own:
-                e = self.edge(node, ("m1", k, r), ("m1", k + 1, r))
-                f.add(-e, x)
-                f.add(-e, self.own[node, k + 1, r])
-            if (node, k, r + 1) in self.own:
-                e = self.wire_up[node, k, r] = self.edge(node, ("m1", k, r), ("m1", k, r + 1))
-                for y in (x, self.own[node, k, r + 1], self.up[k, r]):
-                    f.add(-e, y)
-        self.costs += [(COST["metal"], x) for x in self.taken.values()]
-        self.costs += [(COST["metal"] + COST["over gate"] * (k % 2 == 0), x) for (k, r), x in self.up.items()]
-        for k, r in self.taken:
+                if (q, r) in taken:                                      # what is beside a node belongs to it
+                    f.add(-x, -taken[q, r], self.own[node, q, r])
+            if (k + 1, r) in taken:
+                self.edge(node, (k, r), (k + 1, r), x, self.own[node, k + 1, r])
+            if (k, r + 1) in taken:
+                self.ups[node, k, r] = self.edge(node, (k, r), (k, r + 1), x, self.own[node, k, r + 1], up[k, r])
+        self.costs += [(COST["metal"], x) for x in taken.values()]
+        self.costs += [(COST["metal"] + COST["over gate"] * (k % 2 == 0), x) for (k, r), x in up.items()]
+        for k, r in taken:
             bend = f.new()
-            for a in ((k - 1, r), (k, r)):
-                for b in ((k, r - 1), (k, r)):
-                    if a in across and b in self.up:
-                        f.add(-across[a], -self.up[b], bend)
+            for a, b in itertools.product(((k - 1, r), (k, r)), ((k, r - 1), (k, r))):
+                if a in across and b in up:
+                    f.add(-across[a], -up[b], bend)
             self.costs.append((COST["bend"], bend))
-
-    def edge(self, node, a, b):
-        e = self.f.new()
-        self.edges[node].append((a, b, e))
-        return e
-
-    def lay_straps(self, straps):
-        """Vertical metal 2 in the router's columns, with at most two vias for each strap."""
-        f = self.f
-        self.own2, self.via, self.strap = {}, {}, {}
-        self.taken2 = {}
-        for k, r in itertools.product(range(1, self.last + 1, 2), ROWS):
-            xs = [self.own2.setdefault((node, k, r), f.new()) for node in self.ends]
-            t = self.taken2[k, r] = f.new()
-            f.one_at_most(xs)
-            for x in xs:
-                f.add(-x, t)
-            if (k, r) in self.taken:
-                self.via[k, r] = f.new()
-        for (node, k, r), x in self.own2.items():
-            if (node, k, r) in self.own:
-                e = self.edge(node, ("m1", k, r), ("m2", k, r))
-                for y in (x, self.own[node, k, r], self.via[k, r]):
-                    f.add(-e, y)
-            if r + 1 in ROWS:
-                e = self.strap[node, k, r] = self.edge(node, ("m2", k, r), ("m2", k, r + 1))
-                f.add(-e, x)
-                f.add(-e, self.own2[node, k, r + 1])
-        self.costs += [(COST["metal"], x) for x in self.taken2.values()]
-        f.sum_at_most([(1, x) for x in self.via.values()], 2 * straps)
 
     def connect_gates(self):
         """Contacts on poly, and bars of poly between neighbouring gates of one node.
@@ -381,9 +368,7 @@ class Model:
         def contact(i, k, r, *needs):
             node = self.gates[i]
             if (node, k, r) in self.own:
-                c = self.contact[i, k, r] = self.edge(node, ("gate", i), ("m1", k, r))
-                for x in (self.own[node, k, r], *needs):
-                    f.add(-c, x)
+                c = self.contact[i, k, r] = self.edge(node, ("gate", i), (k, r), self.own[node, k, r], *needs)
                 for q, other in on_track[r]:
                     if abs(q - k) < 2:                  # their pads would touch
                         f.add(-c, -other)
@@ -415,52 +400,46 @@ class Model:
         self.source = {}
         for node, ends in self.ends.items():
             for end in ends:
-                if end[0] in "np":
-                    for j in end[1:]:
-                        for r in (N_ROW,) if end[0] == "n" else P_ROWS:
-                            if (node, 2 * j + 1, r) in self.own:
-                                c = self.source[j, r] = self.edge(node, end, ("m1", 2 * j + 1, r))
-                                self.f.add(-c, self.own[node, 2 * j + 1, r])
-                        if end[0] == "p":
-                            single = self.f.new()
-                            low, high = (self.source.get((j, r)) for r in P_ROWS)
-                            for c in (low, high):
-                                self.f.add(single, *([c] if c else []))
-                            if low and high:            # two contacts are joined in metal too
-                                self.f.add(-low, -high, self.wire_up[node, 2 * j + 1, P_ROWS[0]])
-                            self.costs.append((COST["single"], single))
+                for j in end[1:] if end[0] in ("n", "p") else ():
+                    for r in (N_ROW,) if end[0] == "n" else P_ROWS:
+                        if (node, 2 * j + 1, r) in self.own:
+                            self.source[j, r] = self.edge(node, end, (2 * j + 1, r), self.own[node, 2 * j + 1, r])
+                    if end[0] == "p":
+                        single = self.f.new()
+                        low, high = (self.source.get((j, r)) for r in P_ROWS)
+                        for c in (low, high):
+                            self.f.add(single, *([c] if c else []))
+                        if low and high:                # two contacts are joined in metal too
+                            self.f.add(-low, -high, self.ups[node, 2 * j + 1, P_ROWS[0]])
+                        self.costs.append((COST["single"], single))
 
-    def place_pins(self, landing, sideways, straps):
+    def place_pins(self, landing, sideways, others):
         """`landing` grid points in a line for each pin, and a column for each pin alone."""
         f, columns = self.f, defaultdict(list)
-        self.pin = {}
-        for q in self.cell.pins:
-            mine = {k: f.new() for k in range(1, self.last + 1, 2)}
+        self.pin, self.column = {}, {}
+        for q in [q for q in self.cell.pins if q in self.ends]:
+            mine = {k: f.new() for k in range(1, self.last + 1, 2) if k not in [w.column for w in others.values()]}
             f.exactly_one(mine.values())
             for k, x in mine.items():
+                self.column[q, k] = x
                 columns[k].append(x)
             choices = []
-            for k, r in itertools.product(mine, TRACKS):
-                lines = [([(k, r + a) for a in range(landing)], [k])]
+            for k, r in itertools.product(range(1, self.last + 1, 2), TRACKS):
+                lines = [tuple((k, r + a) for a in range(landing))]
                 if sideways and landing > 1:
-                    lines.append(([(k + a, r) for a in range(2 * landing - 1)], [k + 2 * a for a in range(landing)]))
-                for places, ks in lines:
-                    if places[-1][0] > self.last or places[-1][1] not in TRACKS:
+                    lines.append(tuple((k + a, r) for a in range(2 * landing - 1)))
+                for line in lines:
+                    if any((q, *place) not in self.own for place in line) or line[-1][1] not in TRACKS:
                         continue
-                    here = self.pin[q, places[0], places[-1]] = f.new()
+                    here = self.pin[q, line] = f.new()
                     choices.append(here)
-                    f.add(-here, *[mine[c] for c in ks])
-                    for a, b in places:
+                    f.add(-here, *[mine[a] for a, _ in line if a in mine])
+                    for (a, b), after in zip(line, line[1:] + (None,)):
                         f.add(-here, self.own[q, a, b])
-                        if straps and (a, b) in self.taken2:
-                            f.add(-here, -self.taken2[a, b])
-                    for (a, b), (_, c) in zip(places, places[1:]):
-                        if c != b:
-                            f.add(-here, self.wire_up[q, a, b])
-                    f.add(-self.edge(q, ("pin",), ("m1", *places[0])), here)
-                    off = abs(places[0][1] + places[-1][1] - 2 * MIDDLE) // 2
-                    if off:
-                        self.costs.append((COST["off centre"] * off, here))
+                        if after == (a, b + 1):
+                            f.add(-here, self.ups[q, a, b])
+                    self.edge(q, ("pin",), line[0], here)
+                    self.costs.append((COST["off centre"] * off_centre(line), here))
             f.exactly_one(choices)
         for xs in columns.values():
             f.one_at_most(xs)
@@ -468,8 +447,8 @@ class Model:
     def hang_together(self):
         """From the first end of a node to each other end there is a path over edges in use."""
         f = self.f
-        for node, (root, *others) in self.ends.items():
-            for goal in others:
+        for node, (root, *goals) in self.ends.items():
+            for goal in goals:
                 into, out = defaultdict(list), defaultdict(list)
                 for a, b, e in self.edges[node]:
                     there, back = f.new(), f.new()
@@ -477,7 +456,7 @@ class Model:
                     f.add(-back, e)
                     out[a].append(there), into[b].append(there)
                     out[b].append(back), into[a].append(back)
-                for point in out:
+                for point in [root, goal, *(p for p in out if p not in (root, goal))]:
                     if point in (root, goal):
                         ways, closed = (out, into) if point == root else (into, out)
                         f.exactly_one(ways[point])
@@ -489,94 +468,123 @@ class Model:
                             for x in ways[point]:
                                 f.add(-x, *onward[point])
 
-    def cost(self, true):
-        return sum(c for c, x in self.costs if (x in true if x > 0 else -x not in true))
-
-    # ---- from a solution to a plan
-
-    def plan(self, true):
-        at = lambda k, r: f"{4 * k},{HEIGHTS[r]}"
-        contacts, bars, straps = defaultdict(list), defaultdict(list), defaultdict(list)
-        for (j, r), c in sorted(self.source.items(), key=lambda s: (s[0][1], s[0][0])):
-            if c in true:
-                contacts[(self.p if r in P_ROWS else self.n)[j]].append(at(2 * j + 1, r))
-        for (i, k, r), c in sorted(self.contact.items()):
-            if c in true:
-                contacts[self.gates[i]].append(at(k, r))
-        for (i, after, r), b in self.bar.items():
-            if b in true:
-                bars[self.gates[i]].append(f"{at(2 * i, r)} {at(2 * after, r)}")
-        for node in self.ends:
-            for k in range(1, self.last + 1, 2):
-                rs = [r for r in ROWS if self.wires2(node, k, r, true)]
-                while rs:
-                    end = next(r for r in rs if r + 1 not in rs)
-                    straps[node].append(f"{at(k, rs[0])} {at(k, end + 1)}")
-                    rs = [r for r in rs if r > end]
-        words = lambda nodes: " ".join(w for j, node in enumerate(nodes) for w in ([node] if not j else [self.gates[j] or GAP, node]))
-        return Plan(4 * (self.last + 1), words(self.n), words(self.p), self.paths(true),
-                    {n: " ".join(c) for n, c in sorted(contacts.items())}, dict(bars), dict(straps))
-
-    def wires2(self, node, k, r, true):
-        return hasattr(self, "strap") and self.strap.get((node, k, r)) in true
-
-    def paths(self, true):
-        """The metal 1 of every node as few long lines."""
+    def solve(self, conflicts, bound=None):
+        """{node: Wire}, False if there is no wiring that costs at most `bound`, None if the search was cut short."""
+        if bound is not None:
+            self.f.sum_at_most(self.costs, bound)
+        true = self.f.solve(conflicts)
+        if not true:
+            return true
+        chosen = lambda table, mine: tuple(sorted(key for key, x in table.items() if x in true and mine(key)))
         out = {}
         for node in self.ends:
-            near = defaultdict(set)
-            for (n, k, r), x in self.own.items():
-                if n == node and x in true:
-                    if self.own.get((n, k + 1, r)) in true:
-                        near[k, r].add((k + 1, r)), near[k + 1, r].add((k, r))
-                    if self.wire_up.get((n, k, r)) in true:
-                        near[k, r].add((k, r + 1)), near[k, r + 1].add((k, r))
-            lines = []
-            while near:
-                here = min(near, key=lambda p: (len(near[p]) % 2 == 0, p[1], p[0]))
-                line, way = [here], None
-                while near.get(here):
-                    step = lambda q: (q[0] - here[0], q[1] - here[1])
-                    after = min(near[here], key=lambda q: (step(q) != way, q))
-                    if step(after) == way:
-                        line.pop()
-                    way = step(after)
-                    near[here].discard(after), near[after].discard(here)
-                    here = after
-                    line.append(here)
-                near = {p: q for p, q in near.items() if q}
-                lines.append(" ".join(f"{4 * k},{HEIGHTS[r]}" for k, r in line))
-            if lines:
-                out[node] = lines
+            of_node = lambda key: key[0] == node
+            out[node] = Wire(frozenset((k, r) for _, k, r in chosen(self.own, of_node)),
+                             frozenset((k, r) for _, k, r in chosen(self.ups, of_node)),
+                             chosen(self.source, lambda key: (self.n if key[1] == N_ROW else self.p)[key[0]] == node),
+                             chosen(self.contact, lambda key: self.gates[key[0]] == node),
+                             chosen(self.bar, lambda key: self.gates[key[0]] == node),
+                             next((line for _, line in chosen(self.pin, of_node)), ()),
+                             next((k for _, k in chosen(self.column, of_node)), 0))
         return out
 
 
-def wire_up(cell, order, landing, sideways, straps, conflicts, below=math.inf, say=lambda text: None):
-    """The cheapest wiring of one order: (cost, plan, whether it is proven to be the cheapest).
+def off_centre(line):
+    """How many tracks a line of landing points is away from the middle, times two."""
+    return abs(line[0][1] + line[-1][1] - 2 * MIDDLE)
 
-    None if there is no wiring that costs less than `below`, or none was found.
+
+def price(order, wires):
+    """What a wiring costs: the same sum as Model.costs, from the result."""
+    total = 0
+    for w in wires.values():
+        total += COST["metal"] * (len(w.places) + len(w.ups)) + COST["over gate"] * sum(k % 2 == 0 for k, _ in w.ups)
+        for k, r in w.places:
+            sideways = (k - 1, r) in w.places or (k + 1, r) in w.places
+            total += COST["bend"] * (sideways and ((k, r) in w.ups or (k, r - 1) in w.ups))
+        total += sum(COST["poly contact"] + COST["off centre"] * abs(r - MIDDLE) for _, _, r in w.contacts)
+        total += sum(COST["bar"] + COST["off centre"] * abs(r - MIDDLE) for _, _, r in w.bars)
+        total += COST["off centre"] * (off_centre(w.pin) if w.pin else 0)
+    drains = [order[0][3]] + [c[4] for c in order]
+    metal = {place: node for node, w in wires.items() for place in w.places}
+    for j, node in enumerate(drains):
+        if node == VDD:
+            total += COST["single vdd"] * any((k, P_ROWS[0]) in metal for k in (2 * j, 2 * j + 1, 2 * j + 2))
+        elif node in wires:
+            total += COST["single"] * (sum((j, r) in wires[node].sources for r in P_ROWS) < 2)
+    return total
+
+
+def improve(cell, order, landing, sideways, wires, conflicts, below=math.inf, say=lambda text: None):
+    """Reroutes few nodes at a time as long as that helps. Returns (cost, wires, whether nothing cheaper exists).
+
+    A wiring that is still far more expensive than `below` when no two nodes can be
+    improved is given up.
     """
-    cost, plan, floor, bound = math.inf, None, 0, None   # no wiring costs less than `floor`
-    while floor < cost:
-        model = Model(cell, order, landing, sideways, straps)
-        if bound is not None:                            # the first question is only: can it be wired?
-            model.f.sum_at_most(model.costs, bound)
-        start = time.time()
-        true = model.f.solve(conflicts)
-        if true:
-            cost, plan = model.cost(true), model.plan(true)
-        say(f"    cost at most {bound}: {cost if true else 'none' if true is False else 'gave up'}, {time.time() - start:.1f} s")
-        if not true:
-            if cost >= below:
-                return None
-            if true is None:
-                return cost, plan, False
-            floor = bound + 1
-        if cost >= below:                                # the second: for less than the best so far?
-            bound = below - 1
-        else:
-            bound = (floor + cost - 1) // 2 if floor else cost * 4 // 5
-    return cost, plan, True
+    nodes = tuple(wires)
+    window = {n: (min(k for k, _ in wires[n].places), max(k for k, _ in wires[n].places)) for n in nodes}
+    size, tried = 1, {}                                  # what was free, and the rest -> whether nothing cheaper is proven
+    while size <= min(FREE_AT_ONCE, len(nodes)) or (size == FREE_AT_ONCE + 1 and len(nodes) <= FREE_AT_ONCE + 2):
+        better = False
+        for some in itertools.combinations(nodes, size) if size <= FREE_AT_ONCE else [nodes]:
+            spans = sorted(window[n] for n in some)
+            if any(a[1] + 2 < b[0] for a, b in zip(spans, spans[1:])):   # too far apart to be in each other's way
+                continue
+            others = {n: w for n, w in wires.items() if n not in some}
+            state = some, tuple(sorted((n, w.places, w.column) for n, w in others.items()))
+            if state in tried:
+                continue
+            while True:
+                cost, fixed = price(order, wires), price(order, others)
+                found = Model(cell, order, landing, sideways, some, others).solve(conflicts, cost - fixed - 1)
+                if not found:
+                    break
+                wires, better = {**others, **found}, True
+                assert price(order, wires) < cost, "price() and Model.costs do not agree"
+                for n in some:
+                    window[n] = min(k for k, _ in wires[n].places), max(k for k, _ in wires[n].places)
+            tried[state] = found is False
+        cost = price(order, wires)
+        say(f"    {size} at once: cost {cost}")
+        if size == 2 and cost > GIVE_UP * below:
+            break
+        size = 1 if better and size > 1 else size + 1
+    return cost, wires, tried.get((nodes, ()), False)
+
+
+# ---- from wires to a plan ---------------------------------------------------------
+
+def plan_of(order, wires):
+    gates = [None] + [c[0] for c in order]
+    at = lambda k, r: f"{4 * k},{HEIGHTS[r]}"
+    row = lambda first, k: " ".join([order[0][first]] + [f"{c[0]} {c[k]}" for c in order])
+    cont = {n: " ".join([at(2 * j + 1, r) for j, r in w.sources] + [at(k, r) for _, k, r in w.contacts]) for n, w in wires.items()}
+    bars = {n: [f"{at(2 * i, r)} {at(2 * j, r)}" for i, j, r in w.bars] for n, w in wires.items() if w.bars}
+    return Plan(GRID * (len(order) + 1), row(1, 2), row(3, 4), {n: lines(w) for n, w in wires.items() if len(w.places) > 1}, cont, bars)
+
+
+def lines(w):
+    """The metal of a node as few long lines."""
+    near = defaultdict(set)
+    for k, r in w.places:
+        for other in [(k + 1, r)] * ((k + 1, r) in w.places) + [(k, r + 1)] * ((k, r) in w.ups):
+            near[k, r].add(other), near[other].add((k, r))
+    out = []
+    while near:
+        here = min(near, key=lambda p: (len(near[p]) % 2 == 0, p[1], p[0]))
+        line, way = [here], None
+        while near.get(here):
+            step = lambda q: (q[0] - here[0], q[1] - here[1])
+            after = min(near[here], key=lambda q: (step(q) != way, q))
+            if step(after) == way:
+                line.pop()
+            way = step(after)
+            near[here].discard(after), near[after].discard(here)
+            here = after
+            line.append(here)
+        near = {p: q for p, q in near.items() if q}
+        out.append(" ".join(f"{4 * k},{HEIGHTS[r]}" for k, r in line))
+    return out
 
 
 def show(name, cost, plan):
@@ -591,27 +599,34 @@ def main():
     ap.add_argument("cells", nargs="+")
     ap.add_argument("--landing", type=int, default=3, help="landing points in a line for each pin")
     ap.add_argument("--sideways", action="store_true", help="the line may be horizontal")
-    ap.add_argument("--straps", type=int, default=0, help="metal 2 wires allowed")
-    ap.add_argument("--orders", type=int, default=10**9, help="look only at so many orders with the least spread")
-    ap.add_argument("--conflicts", type=int, default=300000, help="effort for each run of the solver")
     ap.add_argument("--gaps", type=int, help="search only orders with so many gaps; otherwise the least that can be wired")
+    ap.add_argument("--orders", type=int, nargs=3, default=[0, 10**9, 1], metavar=("FROM", "TO", "STEP"),
+                    help="which orders to look at; those with the least spread come first")
+    ap.add_argument("--conflicts", type=int, default=300000, help="effort for each run of the solver")
     ap.add_argument("--verbose", action="store_true")
     a = ap.parse_args()
     say = (lambda text: print(text, flush=True)) if a.verbose else (lambda text: None)
     for name in a.cells:
-        cell, start, best = CELLS[name], time.time(), (math.inf, None)
+        cell, start, least = CELLS[name], time.time(), math.inf
         for gaps in itertools.count() if a.gaps is None else [a.gaps]:
             found = sorted(orders(cell, gaps), key=lambda o: (spread(o), str(o)))
             different = list({pattern(o, cell.pins): o for o in reversed(found)}.values())[::-1]
-            print(f"{name}: {len(found)} orders with {gaps} gaps, {len(different)} different ones", flush=True)
-            for o in different[:a.orders]:
-                got = wire_up(cell, o, a.landing, a.sideways, a.straps, a.conflicts, best[0], say)
-                if got:
-                    best = got[:2]
-                    print(f"  cost {best[0]}{'' if got[2] else ' (perhaps not the least)'}, {time.time() - start:.0f} s", flush=True)
-            if best[1]:
+            print(f"{name}: {len(found)} orders with {gaps} gaps, {len(different)} different ones, {time.time() - start:.0f} s", flush=True)
+            can = 0
+            for i in range(a.orders[0], min(a.orders[1], len(different)), a.orders[2]):
+                wires = Model(cell, different[i], a.landing, a.sideways).solve(a.conflicts)
+                if not wires:
+                    continue
+                can += 1
+                say(f"  order {i}, spread {spread(different[i])}: {' '.join(c[0] for c in different[i])}")
+                cost, wires, proven = improve(cell, different[i], a.landing, a.sideways, wires, a.conflicts, least, say)
+                if cost < least:
+                    least = cost
+                    print(f"  order {i}: cost {cost}{', nothing cheaper for this order' if proven else ''}, {time.time() - start:.0f} s")
+                    print(show(name, cost, plan_of(different[i], wires)), flush=True)
+            print(f"  {can} of these orders can be wired, {time.time() - start:.0f} s", flush=True)
+            if can:
                 break
-        print(show(name, *best) if best[1] else "    no wiring found", flush=True)
 
 
 if __name__ == "__main__":

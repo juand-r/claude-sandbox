@@ -101,6 +101,31 @@ test("one step is one instruction, and a pause holds everything", async () => {
   }
 });
 
+test("slow motion can begin in any cycle", async () => {
+  const { machine, demo, program } = await boot({ slow: true }), { engine, waves } = machine, seen = new Map();
+  demo.begin(4 * CLOCK);
+  while (!machine.keys) machine.run(1000);                              // so that the program has something to do
+  const asleep = () => engine.words[engine.busWord.stall] & 1;
+  machine.run(TICK - (engine.state.time % TICK) - 1);
+  while (asleep()) machine.run(1);
+  // Every cycle of one tick: calls, loads, stores, the keys. Engine T takes over in each of
+  // them, and plays the one that follows.
+  for (let k = 0; k < 80 && !asleep(); k++) {
+    const regs = engine.regs.slice();
+    machine.run(1);
+    waves.inject(engine.words, regs, engine.ram);                       // throws if it does not fit
+    waves.setKeys(machine.keys);
+    const kind = program.asm[engine.words[engine.busWord.pc] >>> 2].split(" ")[0], here = engine.save();
+    seen.set(kind, (seen.get(kind) ?? 0) + 1);
+    engine.run(1);
+    waves.cycle();
+    assert.deepEqual(waves.differences(engine.words), [], `after ${kind}`);
+    engine.restore(here);
+  }
+  console.log(`  began with ${[...seen].map(([kind, n]) => `${n} ${kind}`).join(", ")}`);
+  assert.ok(seen.get("lw") >= 3 && seen.get("sw") >= 3, "no loads and stores among them");
+});
+
 test("a program that halts stops the machine, not the page", async () => {
   const { machine } = await boot({ slow: true }), image = compile("fun main():\n  halt()\n");
   machine.recorded = null;

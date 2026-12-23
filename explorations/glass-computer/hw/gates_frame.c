@@ -12,6 +12,12 @@
 #define EXPORT __attribute__((visibility("default"))) __attribute__((used))
 #define INLINE static inline __attribute__((always_inline))
 
+/* hw/gates_forced.c makes a variant of a broken chip and defines these for itself. */
+#ifndef FORCED
+#define IMPOSSIBLE() __builtin_trap()   /* something that a sound chip never does */
+#define WROTE()                         /* a register or the RAM is written */
+#endif
+
 enum { ROM_WORDS = 4096, TABLE_WORDS = 512, BANK_WORDS = 256, RAM_ROWS = 192, ROW_WORDS = 8, RAM_WORDS = RAM_ROWS * ROW_WORDS, REGS = 16 };
 enum { TICK_MASK = 0x3FFF };            /* a tick comes when these bits of the time are all one */
 
@@ -42,7 +48,7 @@ INLINE uint32_t bank_pull(const uint32_t *bank, uint32_t at, uint32_t ac, uint32
    simulator can describe, so it stops. */
 INLINE uint32_t open_row(uint32_t at, uint32_t ac)
 {
-    if ((at ^ ac) != 0xFF) __builtin_trap();
+    if ((at ^ ac) != 0xFF) IMPOSSIBLE();
     return at;
 }
 
@@ -59,11 +65,15 @@ INLINE void ram_write(uint32_t at, uint32_t ac, uint32_t dis, uint32_t we, uint3
 {
     if (dis | !we) return;
     uint32_t row = open_row(at, ac);
+    WROTE();
     if (row >= RAM_ROWS) return;
-    if (d != ~dn) __builtin_trap();
-    for (; we; we &= we - 1) {
+#ifndef FORCED
+    if (d != ~dn) IMPOSSIBLE();
+#endif
+    for (; we; we &= we - 1) {          /* in every open byte d pulls a bit up and dn pulls it down */
         uint32_t i = __builtin_ctz(we), byte = 0xFFu << 8 * (i % 4), *word = &ram[row * ROW_WORDS + i / 4];
-        *word = (*word & ~byte) | (d & byte);
+        if (d & dn & byte) IMPOSSIBLE();
+        *word = (*word & ~(dn & byte)) | (d & byte);
     }
 }
 
@@ -81,7 +91,8 @@ INLINE uint32_t selected(uint32_t select)
 INLINE void write_register(uint32_t line, uint32_t r, uint32_t w, uint32_t wn, uint32_t mask)
 {
     if (!line) return;
-    if ((w ^ wn) != mask) __builtin_trap();
+    WROTE();
+    if ((w ^ wn) != mask) IMPOSSIBLE();
     regs[r] = (regs[r] & ~mask) | w;
 }
 
@@ -160,6 +171,7 @@ EXPORT void g_step(uint32_t n)
     while (n--) full_cycle(&state, words, 1);
 }
 
+#ifndef FORCED
 EXPORT uint32_t g_run(uint32_t n)
 {
     State s = state;
@@ -179,3 +191,4 @@ EXPORT uint32_t g_run(uint32_t n)
     state = s;
     return done;
 }
+#endif

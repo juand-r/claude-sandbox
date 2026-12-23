@@ -27,7 +27,8 @@ const NARROW = 700;                                // pixels; the path is shorte
 const CARD_GAP = 18;                               // pixels between the pointer and the card
 
 export class Ui {
-  /** actions: { pause(), step(), speed(rate or null), zoomBy(f), zoomTo(z), whole(), press(bit, on), go(place), unpin(), mute() } */
+  /** actions: { pause(), step(), speed(rate or null), zoomBy(f), zoomTo(z), whole(), press(bit, on), go(place), unpin(), mute(), leave(), covered() }.
+   *  covered() is called when a panel has opened or closed. */
   constructor(actions, lambdaUm) {
     Object.assign(this, { actions, lambdaUm, panels: new Map() });
     $("pause").onclick = () => actions.pause();
@@ -36,6 +37,7 @@ export class Ui {
     $("closer").onclick = () => actions.zoomBy(2);
     $("further").onclick = () => actions.zoomBy(0.5);
     $("whole").onclick = () => actions.whole();
+    $("leave").onclick = () => actions.leave();
     $("gauge").onclick = () => $("gauge").setAttribute("aria-expanded", $("transport").classList.toggle("open"));
     this.speed = $("speed").querySelector("input");
     this.speed.max = SPEEDS.length - 1;
@@ -56,10 +58,11 @@ export class Ui {
     return button;
   }
 
-  /** A panel on the right side with its button. `fill(body)` is called when it opens
-   *  and may return a function that is called in every frame while it is open. */
-  addPanel(id, title, fill) {
-    this.panels.set(id, { title, fill, button: this.addTool(id, title, () => (this.open === id ? this.closePanel() : this.openPanel(id))) });
+  /** A panel with its button: beside the chip, on small windows a sheet from below. `fill(body)`
+   *  is called when it opens and may return a function that is called in every frame while it
+   *  is open. */
+  addPanel(id, title, fill, picture = null) {
+    this.panels.set(id, { title, fill, button: this.addTool(id, title, () => (this.open === id ? this.closePanel() : this.openPanel(id)), picture) });
   }
   openPanel(id) {
     const { title, fill, button } = this.panels.get(id), box = $("panel"), body = el("div", { className: "body" });
@@ -68,15 +71,24 @@ export class Ui {
     close.setAttribute("aria-label", "Close");
     box.replaceChildren(el("header", {}, el("h2", { textContent: title }), close), body);
     box.hidden = false;
+    document.body.classList.add("beside");
     this.open = id;
     button.setAttribute("aria-pressed", "true");
     this.refresh = fill(body) ?? null;
+    this.actions.covered();
   }
   closePanel() {
     if (!this.open) return;
     this.panels.get(this.open).button.removeAttribute("aria-pressed");
     this.open = this.refresh = null;
     $("panel").hidden = true;
+    document.body.classList.remove("beside");
+    this.actions.covered();
+  }
+  /** How many pixels the open panel covers at the right and at the bottom of the window. */
+  get panelSize() {
+    const { width, top } = $("panel").getBoundingClientRect();
+    return !this.open ? { right: 0, bottom: 0 } : width < innerWidth ? { right: width, bottom: 0 } : { right: 0, bottom: innerHeight - top };
   }
 
   // -- the card -------------------------------------------------------------------
@@ -143,7 +155,7 @@ export class Ui {
 
   /** Rectangles of the window that are covered by controls. */
   occupied() {
-    return ["where", "tools", "scale", "transport", "zoom", "pads", "card", "caption", "intro"].map($).filter((e) => !e.hidden && getComputedStyle(e).opacity > 0.3 && e.offsetWidth).map((e) => {
+    return ["where", "tools", "scale", "transport", "zoom", "pads", "card", "caption", "intro", "leave", "panel"].map($).filter((e) => !e.hidden && getComputedStyle(e).opacity > 0.3 && e.offsetWidth).map((e) => {
       const r = e.getBoundingClientRect();
       return { x: r.left - 6, y: r.top - 4, w: r.width + 12, h: r.height + 8 };
     });

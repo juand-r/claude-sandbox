@@ -9,8 +9,8 @@
 // (graph.mjs). The costs only decide what is told first.
 //
 // A node is a question about one executed statement, or an end:
-//   { kind: "write", id, mask, repeats }   why has what instruction `id` wrote this value, in the
-//                                bits of mask? repeats: later stores of the same value
+//   { kind: "write", id, mask }  why has what instruction `id` wrote this value, in the bits of
+//                                mask?
 //   { kind: "test", instance }   why did this test come out the way it did?
 //   { kind: "run", instance }    why did this statement run?
 //   { kind: "key", press, id }   an end: somebody pressed a key; id is the instruction that read it
@@ -130,9 +130,9 @@ class Causes {
     if (from === FROM_TIME) return [{ role, cost: weight + extra, use, node: { kind: "clock", id: reader } }];
     if (from === FROM_TABLE) return [{ role, cost: COST.table, use, node: { kind: "program", id: reader } }];
     if (from < 0) return [];                     // the random bits of the power-up: nobody's deed
-    const { id, repeats } = symbol ? graph.lastChange(address, mask, from) : { id: from, repeats: 0 };
+    const id = symbol ? graph.lastChange(address, mask, from) : from;
     if (id < 0) return [];
-    const node = { kind: "write", id, mask: symbol ? this.moved(mask, address, id) : mask, repeats };
+    const node = { kind: "write", id, mask: symbol ? this.moved(mask, address, id) : mask };
     const cost = weight * this.costOf(id, statement, use.factor) + extra + COST.second * (now - graph.cycle(id)) / CYCLES_PER_SECOND;
     const links = [{ role, cost, use, node }];
     if (this.program.statements[graph.statement(id)]?.kind === "for") links.push({ role, cost: COST.counter, use, node: { kind: "loop", id } });

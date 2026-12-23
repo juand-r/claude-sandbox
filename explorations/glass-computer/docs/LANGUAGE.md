@@ -157,7 +157,7 @@ at a time; they cannot be copied, compared or passed to a function as a whole.
 |---|---|
 | `screen` | array of 2304 `halves`, the picture. 128 x 144 pixels, 16 elements per row, 8 pixels per element, two bits per pixel, the leftmost pixel in the lowest bits. 1 is teal, 2 amber, 3 white, 0 dark |
 | `KEYS` | the keys that are down now: 1 left, 2 right, 4 down, 8 turn, 16 drop, 32 start, added up. Can only be read |
-| `TIME` | clock cycles since the start, about a million per second. Can only be read |
+| `TIME` | clock cycles since the start, about a million per second. Can only be read. After 34 minutes it wraps around to -2147483648; differences like `TIME - start` stay right |
 | `TONE` | half the length of one sound wave in clock cycles, minus one; 0 is silence. Can be set and read, holds 0 to 65535 |
 | `sleep()` | waits for the next tick. There are 64 ticks per second |
 | `halt()` | stops the machine for good |

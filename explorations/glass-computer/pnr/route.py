@@ -179,7 +179,8 @@ class Grid:
         return LAYERS.index(layer), index(x0 + HALF), index(y0 + HALF), index(x1 - HALF), index(y1 - HALF)
 
     def reserve(self, layer, ix, iy, net):
-        """A macro pin: keep its point for the net, and the shorter straight way out of the closed area."""
+        """A macro pin: keep its point for the net, the shorter straight way out of the closed area,
+        and the first point outside, because the net has no other way."""
         own = self.own[layer]
         assert own[iy, ix] in (BLOCKED, FREE, net), f"two pins at {LAYERS[layer]} {ix},{iy}"
         ways = []
@@ -189,7 +190,7 @@ class Grid:
                 way.append((y, x))
                 x, y = (x + step, y) if layer & 1 else (x, y + step)
             if 0 <= x < self.nx and 0 <= y < self.ny and own[y, x] in (FREE, net):
-                ways.append(way)
+                ways.append([*way, (y, x)])
         above_free = layer + 1 < len(LAYERS) and self.own[layer + 1, iy, ix] == FREE
         if ways and not above_free:
             for y, x in min(ways, key=len):

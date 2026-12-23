@@ -54,9 +54,8 @@ const divide = [
   ["sub", A1, ZERO, A1],
   "second positive",
   ["li", A2, 1],                     // a2: what the shifted divisor counts for
-  "shift up",                        // shift the divisor left until it is as large as a0
-  ["bgeu", A1, A0, "shifted"],
-  ["blt", A1, ZERO, "shifted"],      // or until it cannot go further
+  "shift up",                        // double the divisor until it is as large as a0, which
+  ["bgeu", A1, A0, "shifted"],       // is at most 2 ** 31, so no digit gets lost
   ["slli", A1, A1, 1],
   ["slli", A2, A2, 1],
   ["j", "shift up"],

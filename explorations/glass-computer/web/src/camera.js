@@ -66,8 +66,12 @@ export class Camera {
     this.trail = [];                 // recent finger positions
   }
 
+  /** The window, and how much of it is covered at its edges. When only the covered part
+   *  changes, the picture stays where it is. */
   resize(width, height, inset = this.inset) {
+    const same = width === this.width && height === this.height, { midX, midY } = this;
     Object.assign(this, { width, height, inset });
+    if (same) { this.x += (this.midX - midX) / this.z; this.y -= (this.midY - midY) / this.z; }
   }
 
   get midX() { return (this.inset.left + this.width - this.inset.right) / 2; }

@@ -86,6 +86,24 @@ fun main():
   }
 });
 
+test("conditions whose branch does not reach far enough", () => {
+  // A branch reaches about 1000 instructions far. Around a longer block goes the opposite
+  // branch and a jump. The two loops have to go back even further.
+  const long = "                n += 1\n".repeat(400);
+  for (const conditions of [["a == b", "a != b", "a < b"], ["a <= b", "a > b", "a >= b"], ["a", "not a", "a < b and b < 5"]]) {
+    const source = `table numbers words = 0, 1, -1, 5, ${HIGHEST}, ${LOWEST}
+var n
+fun main():
+    for i in 0..6:
+        for j in 0..6:
+            a = numbers[i]
+            b = numbers[j]
+${conditions.map(condition => `            if ${condition}:\n${long}`).join("")}`;
+    assert.ok(compile(source).rom.length > 3600);
+    agree(source);
+  }
+});
+
 test("two operators, one inside the other, which the compiler may put together", t => {
   const values = [0, 1, -1, 2, 7, 1000, HIGHEST, LOWEST], constants = [1, -1, 2, 3, 0, 5, 8, 31, 4095, -4096, LOWEST];
   let turn = 0, count = 0;

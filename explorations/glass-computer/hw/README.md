@@ -15,6 +15,7 @@ section 3 how the circuit is divided, section 7 what the files look like.
 | `memories.py` | address checks, and the lines into the memory blocks |
 | `glass.py` | connects the units, checks the rules, writes `build/netlist.json` |
 | `gates.py`, `gates_frame.c` | make engine G from the netlist |
+| `gates_forced.py`, `gates_forced.c` | make a variant of engine G for a broken chip, in which any gate output can be held at 0 or 1 |
 | `scalar.py` | a second, slow and simple simulator, only for checking engine G |
 | `verilog.py` | writes the netlist as Verilog, for iverilog and yosys |
 
@@ -186,6 +187,45 @@ processor time, and at 4.0 to 4.3 million if all words are written in every cycl
 `gates.json` has `buses`, a list of `{"name", "word"}`, and for every net `netWord`
 and `netBit`. A net that belongs to several buses is listed with the first one.
 
+## The variant for a broken chip
+
+`build/gates_forced.wasm` is made from the same netlist by the same generator. It has
+the interface of engine G and in addition:
+
+| export | what |
+|---|---|
+| `g_held()`, `g_level()` | two arrays of `forceWords` words. Bit i of `held[w]` says that net i of word w is held, bit i of `level[w]` at which value |
+| `g_clash()`, `g_no_clash()` | 1 after a clash (see below), and the call that clears it |
+| `g_may_skip(on)` | allows the short cut through the time asleep |
+
+`build/gates_forced.json` has the same tables as `gates.json` and one more: `force`
+gives `[word, bit, inverted]` for every net, or null. To hold net n at value v, set the
+bit in `held`, and set it in `level` to v XOR `inverted`. `inverted` belongs to the second
+output of a flip-flop or latch. The two outputs hold each other, so holding one at 1 is
+the same as holding the other at 0.
+
+3312 nets can be held. The other 60 are the clock and its copies, which this engine does
+not simulate, and nets that never move while the clock is low.
+
+There are three differences to the normal engine:
+
+1. No gate is left out. The normal generator drops buffers, and gates that do the same
+   as another one. Here each of them can break by itself.
+2. A broken chip can open two rows of the RAM at once, or pull a bit both ways. What
+   happens then is a matter of currents, and this engine knows none. It notes a clash,
+   and `g_run` stops. In the program and table memories several open rows are no clash:
+   every one bit pulls its line low, so the word read is the OR of the open rows. That
+   ignores that the drawn memory might need more time.
+3. The short cut through the time asleep is off unless `g_may_skip(1)` was called, and
+   it is taken only after a cycle in which nothing but the counters moved, by exactly what
+   the formula says. It is right as long as no gate of the units timer, tone and keys is
+   held. For those leave it off.
+
+`tests/hw/check_forced.py` compares this engine with `scalar.py`: with nothing held, and
+with one random gate held, where the plain evaluator gets a changed netlist in which
+everything that reads this gate is connected to a fixed value. It also compares sleeping
+programs with a broken gate with and without the short cut.
+
 ## Checks
 
 All of these are in `tests/hw/`.
@@ -195,6 +235,7 @@ All of these are in `tests/hw/`.
 | `test_netlist.py` | the netlist with the rules and names of the contract | inputs tied to a supply, nets with two drivers or too many gates, loops, missing names |
 | the same file | `g_run` with `g_step`: all state and all words | mistakes in the frame of engine G |
 | `check_scalar.py` | engine G with `scalar.py`: every net, every cycle, and all state | mistakes of the generator |
+| `check_forced.py` | the variant for a broken chip with `scalar.py`: every net, every cycle, and all state, with one gate held | mistakes of the variant |
 | `lockstep.mjs` | engine G with engine E: all state after every cycle | mistakes in the circuit |
 | `images.test.mjs` | the same, for the official RISC-V tests and for compiled programs | the same |
 | `check_verilog.py` | the Verilog, run by iverilog, with engine G: every net, every cycle | mistakes in the Verilog, and state that a reset does not clear |

@@ -5,24 +5,8 @@
 //   const found = chain(history, story, { circuit, module });          see wires.mjs
 //   found.instructions, found.gates, found.transistors, found.cycles
 //
-// What is counted:
-//
-// instructions   Each took over something that came from the press, and left something that a
-//                later one took over. This is a number in a register or in the memory. Or it
-//                is the place where the program goes on: behind a branch that tested such a
-//                number, and behind a call that was made because of that. The way is the one
-//                that the story tells. Instructions that merely stood in between do not
-//                count, although the program had to pass them.
-// gates          For each of these instructions the clock cycle in which it ran, and also the
-//                two cycles in which the key goes from its pad through the flip-flops k1 and
-//                k2. In each of them reasons() finds the wires that decided the bits that were
-//                taken over later. Those that also depend on a bit that came from the press
-//                are on its way. Counted are the logic cells that hold these wires at their
-//                values. A gate counts once, even if the press went through it several times.
-// transistors    Those that hold these wires at their values: chains of conducting ones that
-//                connect them to a supply, in the gates and in the memory blocks. Each counts
-//                once.
-// cycles         From the one in which the key went down to the one that stored the pixel.
+// COUNTED says exactly what is counted, in words for the page. Which wires decide a bit is
+// said in gates.mjs.
 //
 // Runs in node and in a web worker.
 
@@ -32,6 +16,18 @@ import { graphOf } from "./graph.mjs";
 import { holdsValues, programOf } from "./program.mjs";
 import { Wires } from "./wires.mjs";
 
+export const COUNTED = {
+  instructions: "An instruction counts if it took over something that came from the key press, and left something that a later one took over. " +
+    "That can be a number in a register or in the memory. It can also be the place where the program goes on: behind a branch that tested such a number, " +
+    "or behind a call that was made because of that. The way is the one that the answer tells. Instructions that merely stood in between do not count, " +
+    "although the program had to pass them.",
+  gates: "For each of these instructions we take the clock cycle in which it ran, and also the two cycles in which the key goes from its pad through two flip-flops. " +
+    "In each cycle we find the wires that decided the bits that were taken over later. Those that depend on a bit that came from the key press are on its way. " +
+    "The gates that hold these wires at their values are counted, each once, even if the press went through it several times.",
+  transistors: "The transistors that hold these wires at their values: chains of conducting ones that connect them to a supply, in the gates and in the memory blocks. Each counts once.",
+  cycles: "The clock cycles from the one in which the key went down to the one that stored what the question is about.",
+};
+
 const LINE_BYTES = 32, PIXELS_PER_BYTE = 4, WORD = 4;
 
 /** Returns { instructions, gates, transistors, cycles, links }, or null if nothing has ever
@@ -40,7 +36,9 @@ const LINE_BYTES = 32, PIXELS_PER_BYTE = 4, WORD = 4;
  *    { cycle, at, took, left, nets, gates, transistors }
  *    at        the instruction, by its place in the program memory; null for the two cycles in
  *              which the key goes through k1 and k2
- *    took      the bits that came from the press, named like the ends of reasons()
+ *    took      the bits that came from the press, named like the ends of reasons(), and with
+ *              `from`: the cycle that had left it, or null for the first one. For a bit of the
+ *              program counter this is the cycle of the branch or call that led here
  *    left      the bits that a later cycle took over, as targets for reasons(). So
  *              reasons(wires.load(history.stateAt(cycle)), left) tells everything about them
  *    nets, gates, transistors      the numbers of those on the way, in the order in which the
@@ -73,7 +71,7 @@ class Station {
   /** at: see chain(). isFork: what it leaves is the place where the program goes on. */
   constructor(cycle, at, isFork = false) {
     Object.assign(this, { cycle, at, isFork });
-    this.takes = [];                             // { from, isIt(end) }: which bits came from which station. from is null for the pad
+    this.takes = [];                             // { from, isIt(end) }: which bits came from which station, the latest first. from is null for the pad
     this.targets = new Map();                    // the bits that later ones took over, by name
   }
 
@@ -89,9 +87,13 @@ class Station {
   /** Finds out what the press reached in this cycle. Those before it are done. */
   follow(circuit) {
     const { nets, targets } = this.found, isReached = new Uint8Array(nets.length);
-    this.took = this.takes.length === 0 ? this.goodEnds() : this.goodEnds().filter(end =>
-      this.takes.some(({ from, isIt }) => isIt(end) && (from === null || (from.isFork ? from.left.size > 0 : from.left.has(nameOf(end))))));
-    for (const { places } of this.took) for (const i of places) isReached[i] = 1;
+    this.took = [];
+    for (const { places, ...end } of this.goodEnds()) {
+      const take = this.takes.find(({ from, isIt }) => isIt(end) && (from === null || (from.isFork ? from.left.size > 0 : from.left.has(nameOf(end)))));
+      if (!take && this.takes.length > 0) continue;              // with no takes at all it is the beginning of a story without a key
+      this.took.push({ ...end, from: take?.from?.cycle ?? null });
+      for (const i of places) isReached[i] = 1;
+    }
     this.nets = new Set();
     this.gates = new Set();
     this.transistors = new Set();
@@ -121,6 +123,7 @@ function stationsOf(way, { steps: [{ place }], subject }) {
         : end => end.name === "pc";
       stations.get(id).takes.push({ from: stations.get(from), isIt });
     }
+    stations.get(id).takes.sort((a, b) => b.from.cycle - a.from.cycle);
     // Where the program goes on matters as a whole, whatever the later ones make of it.
     if (way.isFork(id)) for (const bit of way.forkedBits(id)) stations.get(id).want({ kind: "flipflop", name: "pc", bit });
   }
