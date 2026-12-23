@@ -2,11 +2,13 @@
 import { Gpu } from './gl.js';
 import { Renderer } from '../render/renderer.js';
 import { Sky, WEATHER } from '../render/sky.js';
-import { guessTier, TIERS } from './settings.js';
+import { guessTier, TIERS, Settings } from './settings.js';
 import { DEG, lerp, smooth, clamp } from './math.js';
 import { sunPosition } from '../render/atmosphere.js';
 import { FEATURES } from '../features.js';
 import { Input } from './input.js';
+
+const REST = 24;                                                   // frames drawn after the world has stopped, until the picture is sharp
 
 export class Game {
   constructor(canvas, options = {}) {
@@ -17,11 +19,14 @@ export class Game {
     this.weather = 'clear'; this.air = { ...WEATHER.clear, haze: 1.2 };
     this.time = 0;
     const touch = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
-    this.renderer = new Renderer(this, options.tier in TIERS ? options.tier : guessTier(this.gpu.renderer, navigator.hardwareConcurrency, touch));
+    this.guess = guessTier(this.gpu.renderer, navigator.hardwareConcurrency, touch);
+    this.settings = new Settings(this);
+    this.renderer = new Renderer(this, options.tier in TIERS ? options.tier : this.settings.tier);
     this.sky = new Sky(this);
     this.handlers = {};
     this.input = new Input(this);
-    this.mode = 'explore';                                         // 'title', 'play', 'explore'
+    this.mode = this.tool ? 'explore' : 'title';                   // 'title', 'play', 'explore'
+    this.paused = false; this.rest = 0;
     this.features = (options.features ?? FEATURES).map((F) => new F(this));
     for (const f of this.features) this[f.name] = f;
     this.isReady = false;
@@ -31,11 +36,17 @@ export class Game {
   on(name, fn) { (this.handlers[name] ??= []).push(fn); }
   emit(name, data = {}) { for (const fn of this.handlers[name] ?? []) fn(data); }
 
+  setMode(mode) { if (mode === this.mode) return; this.mode = mode; this.emit('mode', { mode }); }
+
+  // The world stands still behind a menu, the map or the photo mode: a few more frames are drawn, then none.  Input goes on, and so do parts with `awake`.
+  pause(on) { if (on === this.paused) return; this.paused = on; this.redraw(); this.emit('pause', { on }); }
+  redraw() { this.rest = REST; }                                   // something changed in the picture of a world that stands still
+
   async init(progress = () => {}) {
     this.updateWorld(0);
     let done = 0;
     await Promise.all([this.sky.first(), ...this.features.map(async (f) => { await f.init?.(this); progress(++done / (this.features.length + 1), f.name); })]);
-    this.renderer.build();
+    this.renderer.build(); this.settings.apply();
     await this.gpu.allReady((a, b) => progress((this.features.length + a / b) / (this.features.length + 1), 'shaders'));
     this.updateWorld(0);
     this.isReady = true;
@@ -64,9 +75,12 @@ export class Game {
   }
 
   frame(dt) {
-    this.time += dt; this.dt = dt;
-    this.updateWorld(dt);
+    const asleep = this.paused && this.rest-- <= 0;
     this.input.update(dt);
+    if (this.paused) dt = 0;
+    this.time += dt; this.dt = dt;
+    if (asleep) { for (const f of this.features) if (f.awake) f.update(this, 0); return; }
+    this.updateWorld(dt);
     for (const f of this.features) f.update?.(this, dt);
     this.basis();
     this.renderer.resize(this.gpu.canvas.clientWidth, this.gpu.canvas.clientHeight, this.tool ? 1 : Math.min(devicePixelRatio, 2));
@@ -76,13 +90,15 @@ export class Game {
   run() {
     let last = performance.now();
     const tick = (t) => {
-      const ms = t - last; last = t;
-      this.renderer.control.frame(ms);
+      const ms = t - last; last = t; this.within = true;           // an error that leaves this true has ended the loop
+      if (!this.paused) this.renderer.control.frame(ms);
       this.frame(clamp(ms / 1000, 0.001, 0.05));
-      this.raf = requestAnimationFrame(tick);
+      this.raf = requestAnimationFrame(tick); this.within = false;
     };
     this.raf = requestAnimationFrame(tick);
   }
+
+  stop() { cancelAnimationFrame(this.raf); }
 
   // ---- for the tools ----
   async pose({ at, look, hour, day, weather, fov, frames = 24, debug = '' }) {

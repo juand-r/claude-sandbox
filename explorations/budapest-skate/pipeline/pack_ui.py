@@ -166,7 +166,7 @@ def rule():
     """One ruled line, repeated along x."""
     x = np.linspace(-20, 1044, 400)
     y = 8 + 0.5 * np.sin(x / 1024 * 2 * np.pi * 3) + 0.4 * np.sin(x / 1024 * 2 * np.pi * 7 + 1)
-    save("rule", graphite(16, 1024, [(np.c_[x, y], 2.2, 0.9), (np.c_[x, y + 0.9], 1.2, 0.5)]))
+    save("rule", graphite(16, 1024, [(np.c_[x, y], 1.5, 0.62), (np.c_[x, y + 0.8], 0.8, 0.3)]))
 
 
 def loop():
@@ -183,9 +183,8 @@ def hatch():
     n, lines = 128, []
     for k in range(-1, 9):
         for i in (-1, 0, 1):
-            x0 = k * 16 + rng.normal(0, 0.6) * 0 + i * 0
             t = np.linspace(-0.1, 1.1, 60)
-            lines.append((np.c_[(x0 + t * n) + i * n, n - t * n], 1.7, 0.55 + 0.25 * ((k * 5) % 3) / 2))
+            lines.append((np.c_[(k + i * 8 + t * 8) * 16, n - t * n], 1.7, 0.55 + 0.25 * ((k * 5) % 3) / 2))
     save("hatch", graphite(n, n, lines, 0.9))
 
 
@@ -259,11 +258,11 @@ def letters():
 
     stem = moved(0, [(66, -196), (60, -130), (50, -60), (34, 4)])
     bowl = moved(0, [(-22, -128), (-20, -186), (44, -222), (98, -212)], [(98, -212), (170, -198), (160, -92), (60, -88)])
-    c = moved(590, [(78, -80), (70, -104), (48, -107), (36, -100)], [(36, -100), (10, -86), (0, -56), (4, -34)], [(4, -34), (8, -6), (28, 4), (48, -2)],
+    c = moved(580, [(78, -80), (70, -104), (48, -107), (36, -100)], [(36, -100), (10, -86), (0, -56), (4, -34)], [(4, -34), (8, -6), (28, 4), (48, -2)],
               [(48, -2), (66, -8), (78, -20), (88, -34)])
-    s = moved(690, [(76, -84), (68, -106), (40, -110), (26, -98)], [(26, -98), (2, -76), (30, -62), (48, -52)], [(48, -52), (84, -32), (60, 2), (28, 2)],
+    s = moved(680, [(76, -84), (68, -106), (40, -110), (26, -98)], [(26, -98), (2, -76), (30, -62), (48, -52)], [(48, -52), (84, -32), (60, 2), (28, 2)],
               [(28, 2), (12, 2), (2, -6), (-4, -18)])
-    under = moved(768, [(6, 48), (-160, 26), (-330, 32), (-470, 48)], [(-470, 48), (-560, 58), (-640, 64), (-690, 54)])
+    under = moved(758, [(6, 48), (-160, 26), (-330, 32), (-470, 48)], [(-470, 48), (-560, 58), (-640, 64), (-690, 54)])
     return [(stem, 1.12), (bowl, 1.12), (a(140) + m(278), 1.0), (a(452), 1.0), (c, 1.0), (s, 1.0), (under, 0.5)]
 
 
@@ -312,14 +311,14 @@ def curve(q, step=16):
 
 
 def title():
-    """<g> for each stroke; its paint begins when the title is painted to the share --a and ends at --b (see .word in ui/title.css)."""
+    """<g> for each stroke; its paint begins when the title is painted to the share --a and ends at --b (see .word in index.html)."""
     r, strokes = np.random.default_rng(7), letters()
     length = np.array([walk(c)[2] + 40 for c, _ in strokes])
     at = np.r_[0, np.cumsum(length)] / length.sum()
     groups = []
     for i, (curves, k) in enumerate(strokes):
         lines = [(c, curve(q), w) for c, q, w in cords(curves, 26 * k, r)]
-        paths = "".join(f'<path class="c{c}" pathLength="1" stroke-width="{w:.1f}" d="{d}"/>' for c, d, w in (lines[j] for j in r.permutation(CORDS)))
+        paths = "".join(f'<path class="c{c}" pathLength="1" style="--w:{w:.1f}px" d="{d}"/>' for c, d, w in (lines[j] for j in r.permutation(CORDS)))
         groups.append(f'<g style="--a:{at[i]:.3f};--b:{at[i + 1]:.3f}">{paths}</g>')
     return "\n".join(groups)
 

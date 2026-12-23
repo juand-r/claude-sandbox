@@ -1,0 +1,52 @@
+// The title page.  Its text and its tickets are in index.html, so it can be read before anything else has arrived.  A click before the
+// game is ready is kept: the ticket is punched and the game starts by itself.
+import { h } from './dom.js';
+import { listen } from '../core/net.js';
+
+export const FIRST_LOAD = 11;                                      // megabytes until the first view is there; measured, see docs/INTERFACE.md
+
+// What the parts of the game are called while they load.
+export const NAMES = {
+  code: 'the program', save: 'your last visit', city: 'the plan of the city', far: 'the horizon', solid: 'firm ground', models: 'lamp posts and benches', landmarks: 'bridges and churches',
+  explore: 'a pair of shoes', shaders: 'light', ui: 'paper and pencils', view: 'the houses by the river', skate: 'skates', chase: 'a camera', edges: 'kerbs and rails', score: 'a pot of paint', paint: 'paint', pencil: 'pencils',
+  districts: 'thirteen districts', missions: 'things to do', marks: 'things to do', enemy: 'whitewash', pamacs: 'a dog', hero: 'a dog', audio: 'sounds', clouds: 'clouds', weather: 'the weather', trees: 'trees', reflect: 'windows', water: 'the Danube', lights: 'street lamps', lamps: 'street lamps',
+};
+const TICKETS = { skate: 'play', explore: 'explore' };
+
+export class Start {
+  constructor(root) {
+    this.root = root; this.choice = null; this.go = null; this.share = 0; this.what = 'code'; this.bytes = 0;
+    this.word = root.querySelector('.word'); this.line = root.querySelector('#load'); this.buttons = Object.entries(TICKETS).map(([id, mode]) => [root.querySelector('#' + id), mode]);
+    for (const [b, mode] of this.buttons) b.addEventListener('click', () => this.choose(mode));
+    listen((e) => { if (e.what === 'here') { this.bytes += e.bytes; this.write(); } });
+    this.write();
+  }
+
+  // share: 0..1 of everything that must be there before one can start; what: a key of NAMES
+  progress(share, what) {
+    this.share = Math.max(this.share, share); this.what = what ?? this.what;
+    this.word.style.setProperty('--p', this.share.toFixed(3)); this.line.setAttribute('aria-valuenow', Math.round(this.share * 100)); this.write();
+  }
+
+  write() {
+    if (this.go) return;
+    const n = (this.bytes / 1e6).toFixed(1), size = this.bytes < FIRST_LOAD * 1e6 ? `${n} of about ${FIRST_LOAD} MB` : `${n} MB`;
+    this.line.replaceChildren(`${this.choice ? 'Punched. Starts by itself' : `Loading ${NAMES[this.what] ?? this.what}`}: `, h('b', {}, Math.floor(this.share * 100) + '%'), ', ' + size);
+    this.line.setAttribute('aria-valuetext', this.line.textContent);
+  }
+
+  choose(mode) {
+    this.choice = mode;
+    for (const [b, m] of this.buttons) b.setAttribute('aria-pressed', m === mode);
+    if (this.go) this.go(mode); else this.write();
+  }
+
+  // Everything is there: go(mode) begins.  Called at once when a ticket was punched before.
+  open(go) {
+    this.progress(1); this.go = go; this.line.textContent = '';
+    if (this.choice) go(this.choice);
+  }
+
+  // Back from the game: both tickets are whole again.
+  again() { this.choice = null; for (const [b] of this.buttons) b.setAttribute('aria-pressed', 'false'); }
+}

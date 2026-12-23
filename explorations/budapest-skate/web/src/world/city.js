@@ -1,5 +1,6 @@
 // The detailed city: loads regions of 1024 m around the camera, keeps them on the graphics chip and draws their visible tiles.
 import { UNIT } from '../core/gl.js';
+import { getFile } from '../core/net.js';
 import { boxVisible } from '../core/math.js';
 import * as S from './shaders.js';
 
@@ -16,8 +17,7 @@ export class City {
 
   async init() {
     const { gpu } = this.g, gl = gpu.gl;
-    const r = await fetch(DATA + 'city/index.json'); if (!r.ok) throw new Error('data/city/index.json: ' + r.status);
-    this.index = await r.json();
+    this.index = await getFile(DATA + 'city/index.json', (r) => r.json());
     this.byKey = new Map(this.index.regions.map((x) => [x.rx + ',' + x.rn, x]));
     this.table = gpu.texture({ format: gl.RGBA32UI, w: this.index.tableWidth * BUILDING_WORDS, h: Math.max(1, this.index.rows), filter: gl.NEAREST });
     this.skyVis = gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: gl.R8, w: 256, h: 256, d: LAYERS });
@@ -63,7 +63,7 @@ export class City {
   }
 
   arrive(d) {
-    if (d.error) throw new Error(`Region ${d.id}: ${d.error}`);
+    if (d.error) { this.regions.get(d.id).state = 'lost'; throw new Error(`Region ${d.id}: ${d.error}`); }
     const r = this.regions.get(d.id), { gpu } = this.g, gl = gpu.gl;
     r.data = d; r.center = [(d.meta.rx + 0.5) * REGION, -(d.meta.rn + 0.5) * REGION]; r.layer = this.layers.pop(); r.row = r.x.row; r.mesh = {};
     const mesh = (name, m, stride, attribs) => {
@@ -95,6 +95,8 @@ export class City {
       this.g.renderer.shadows.cityDirty = true;
     });
   }
+
+  retry() { for (const [key, r] of this.regions) if (r.state === 'lost') this.regions.delete(key); }        // asks again for regions that did not arrive
 
   unload(key, r) {
     const { gpu } = this.g;

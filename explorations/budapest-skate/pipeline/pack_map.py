@@ -301,7 +301,10 @@ def areas(osm, tags, shape, least):
 
 
 def blocks(osm, home):
-    """House blocks: footprints joined where less than 16 m apart, cut by the streets, courtyards filled."""
+    """House blocks: footprints joined where less than 16 m apart, cut by the streets, courtyards filled.  Takes some minutes, so it is kept."""
+    kept = CACHE / "blocks.pkl"
+    if kept.exists() and kept.stat().st_mtime > (CACHE / "osm.pkl").stat().st_mtime:
+        return pickle.loads(kept.read_bytes())
     feet = [g for g, t in osm["area"] if ("building" in t or "building:part" in t) and g.area > 25]
     feet = shapely.make_valid(np.array(feet, dtype=object))
     feet = feet[shapely.intersects(home, feet)]
@@ -321,19 +324,20 @@ def blocks(osm, home):
     whole = shapely.union_all(np.array(out, dtype=object), grid_size=0.05)
     whole = whole.buffer(0.3, join_style="mitre").buffer(-0.3, join_style="mitre")
     full = [shapely.Polygon(p.exterior, [r for r in p.interiors if shapely.Polygon(r).area > 1800]) for p in polygons(whole)]
-    return np.array([s for s in shapely.simplify(np.array([p.buffer(1.5, join_style="mitre").buffer(-3, join_style="mitre").buffer(1.5, join_style="mitre") for p in full], dtype=object), 1.6) if not s.is_empty], dtype=object)
+    clean = [p.buffer(1.5, join_style="mitre").buffer(-3, join_style="mitre").buffer(1.5, join_style="mitre") for p in full]  # without spikes
+    out = np.array([s for s in shapely.simplify(np.array(clean, dtype=object), 1.6) if not s.is_empty], dtype=object)
+    kept.write_bytes(pickle.dumps(out, protocol=5))
+    return out
 
 
 # ---- hills ----
 def hachures(home):
-    """Strokes that run downhill from one height line to the next, closer and heavier where it is steep (bare-earth model GEDTM30)."""
+    """Strokes that run downhill from one height line to the next, closer and heavier where it is steep."""
     from skimage.measure import find_contours
 
-    from terrain_dem import resample
-
-    cell, step = 20.0, 13.0
-    e0, n0, e1, n1 = home.buffer(1200).bounds
-    h = ndimage.gaussian_filter(resample("gedtm30", e0, n0, cell, int((e1 - e0) / cell), int((n1 - n0) / cell)).astype(np.float32), 1.6)
+    step, cell, e0, n0 = 13.0, 16.0, -11264.0, -10240.0  # metres; the terrain has 8 m cells (docs/CONTRACT.md), every second one is enough
+    with np.load(BUILD / "terrain.npz") as z:
+        h = ndimage.gaussian_filter(z["h"], 4.0)[::2, ::2]
     gy, gx = np.gradient(h, cell)
     at = lambda a, p: ndimage.map_coordinates(a, [(p[:, 1] - n0) / cell, (p[:, 0] - e0) / cell], order=1, mode="nearest")
     area, out = home.buffer(1200), []
@@ -427,7 +431,7 @@ def main():
     print("streets.bin", size)
 
     smooth = lambda g, d: shapely.simplify(g.buffer(d, quad_segs=2).buffer(-2 * d, quad_segs=2).buffer(d, quad_segs=2), d * 0.8)
-    town = smooth(shapely.union_all([areas(osm, TOWN, home, 3000).buffer(6), *()]), 9)
+    town = smooth(areas(osm, TOWN, home, 3000).buffer(6), 9)
     house = blocks(osm, home)
     house = house[shapely.area(house) > 420]
     river = smooth(water, 2.5)
@@ -466,7 +470,7 @@ def main():
     layers |= {"pp": np.array([[round(p["x"]), round(p["z"])] for p in ps], np.int16), "pk": np.array([KINDS.index(p["kind"]) for p in ps], np.uint8), "pr": np.array([p["rank"] for p in ps], np.uint8)}
     meta = {"districts": [{"roman": r, "x": round(q.x), "z": round(-q.y)} for (r, _), q in zip(d, spot)], "kinds": KINDS,
             "places": "\n".join(p["name"] for p in ps), "also": "\n".join(";".join(p["also"]) for p in ps), "units": {"r": 1, "t": 2, "w": 2, "g": 2, "y": 2, "b": 1, "s": 2, "k": 2, "m": 2, "d": 1},
-            "source": "© OpenStreetMap contributors, ODbL; relief from GEDTM30, CC BY 4.0"}
+            "source": "© OpenStreetMap contributors, ODbL"}
     size = container.write(OUT / "map.bin", meta, layers)
     print("map.bin", size, "together", sum(f.stat().st_size for f in OUT.glob("*.bin")))
 

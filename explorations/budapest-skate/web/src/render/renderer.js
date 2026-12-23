@@ -21,15 +21,33 @@ export class Renderer {
     this.hooks = { light: {}, pencil: null };                      // filled by features before build()
     this.t = {}; this.fb = {};
     this.index = 0; this.reset = true;
-    this.look = { bloom: 0.045, sharpen: 0.55, vignette: 0.35, saturation: 1.12 };
+    this.look = { bloom: 0.045, sharpen: 0.55, vignette: 0.35, saturation: 1.12, gain: 1 };         // gain: exposure chosen by hand (photo mode)
+  }
+
+  tierPrograms(q) {
+    const { gpu } = this.g, F = FULLSCREEN_VS;
+    return {
+      ao: gpu.program('ao', F, P.GTAO_FS, { defines: { AO_SLICES: q.ao[0], AO_STEPS: q.ao[1] } }),
+      light: gpu.program('light', F, P.lightFs(this.hooks.light), { defines: { SHADOW_TAPS: q.shadowTaps } }),
+    };
+  }
+
+  // Another quality level while the game runs.  Parts that ask for the level only in their init follow at the next start.
+  async setTier(tier) {
+    if (tier === this.tier) return;
+    const { gpu } = this.g, q = TIERS[tier], was = this.q; this.tier = tier; this.q = q;
+    const p = this.tierPrograms(q); await gpu.allReady();          // the old programs go on drawing until the new ones are ready
+    if (this.tier !== tier) return;                                // changed again in the meantime
+    Object.assign(this.p, p); this.control.setTier(tier); this.W = 0;
+    if (q.shadowSize !== was.shadowSize || q.citySize !== was.citySize) { this.shadows.free(); this.shadows = new Shadows(gpu, q.shadowSize, q.citySize); }
+    this.g.redraw();
   }
 
   build() {                                                        // programs that depend on what the features plugged in
-    const { gpu } = this.g, q = this.q, F = FULLSCREEN_VS;
+    const { gpu } = this.g, F = FULLSCREEN_VS;
     this.p = {
-      ao: gpu.program('ao', F, P.GTAO_FS, { defines: { AO_SLICES: q.ao[0], AO_STEPS: q.ao[1] } }),
+      ...this.tierPrograms(this.q),
       aoBlur: gpu.program('aoBlur', F, P.AO_BLUR_FS),
-      light: gpu.program('light', F, P.lightFs(this.hooks.light), { defines: { SHADOW_TAPS: q.shadowTaps } }),
       haze: gpu.program('haze', F, P.HAZE_FS),
       taa: gpu.program('taa', F, P.TAA_FS, { defines: { UPSHARP: '1.0' } }),
       down: gpu.program('bloomDown', F, P.BLOOM_DOWN_FS), up: gpu.program('bloomUp', F, P.BLOOM_UP_FS),
@@ -169,7 +187,7 @@ export class Renderer {
     gl.disable(gl.BLEND);
     full(null, this.W, this.H, this.p.final, (u) => {
       tex(u, 'tIn', 0, done); tex(u, 'tBloom', 1, T.bloom[0]); gl.uniform4f(u.uOut, this.W, this.H, 1 / this.W, 1 / this.H);
-      gl.uniform4f(u.uLook, this.look.bloom / T.bloom.length * 2, this.look.sharpen, this.look.vignette, this.look.saturation);
+      gl.uniform4f(u.uLook, this.look.bloom / T.bloom.length * 2, this.look.sharpen, this.look.vignette, this.look.saturation); gl.uniform1f(u.uGain, this.look.gain);
     });
     if (this.debug) full(null, this.W, this.H, this.p.debug, (u) => { gbuf(u); tex(u, 'tAo', 5, T.ao2); tex(u, 'tLit', 6, lit); tex(u, 'tIn', 7, done); gl.uniform1i(u.uWhat, P.DEBUG.indexOf(this.debug)); });
     this.prev = { now, pos: [...cam.pos] }; this.index++; this.reset = false;

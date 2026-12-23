@@ -1,13 +1,21 @@
-import { Game } from './core/loop.js';
+// Start of the page.  The title stands in index.html and works before the game has arrived.  With ?tool=1 there is only the picture:
+// the tools (tools/shot.mjs, tests) wait for window.game.isReady or window.gameError and drive the game themselves.
+import { Start } from './ui/start.js';
+import { trouble, kindOf, watchFiles, watchGame } from './ui/trouble.js';
 
-const q = new URLSearchParams(location.search), canvas = document.getElementById('view');
+const q = new URLSearchParams(location.search), tool = q.has('tool');
+document.documentElement.classList.toggle('tool', tool);
+const start = new Start(document.getElementById('title')); watchFiles();
+const CODE = 0.04, INIT = 0.55;                                    // shares of the wait: until the program is here, until its parts are ready; the rest is the first view
+
 try {
-  const game = window.game = new Game(canvas, { tool: q.has('tool'), tier: q.get('tier') });
-  await game.init((share, what) => { document.getElementById('progress').textContent = `${Math.round(share * 100)}% ${what}`; });
-  document.getElementById('progress').remove();
-  if (!game.tool) game.run();
+  const { Game } = await import('./core/loop.js');
+  start.progress(CODE, 'city');
+  const game = window.game = new Game(document.getElementById('view'), { tool, tier: q.get('tier') });
+  await game.init((share, what) => start.progress(CODE + (INIT - CODE) * share, what));
+  if (!tool) { watchGame(game); game.ui.start(start, INIT); game.run(); }
 } catch (e) {
   window.gameError = e.stack ?? String(e);
-  document.getElementById('progress').textContent = e.message;
+  trouble(kindOf(e), e.message);
   throw e;
 }

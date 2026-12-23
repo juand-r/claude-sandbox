@@ -4,6 +4,7 @@
 //   - hills on the horizon, 60 km x 60 km
 import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
 import { load } from '../core/container.js';
+import { getFile } from '../core/net.js';
 import { boxVisible } from '../core/math.js';
 import { DATA } from './city.js';
 
@@ -163,8 +164,8 @@ export class Far {
   }
 
   async picture(url, w, h) {
-    const { gpu } = this.g, gl = gpu.gl, r = await fetch(url); if (!r.ok) throw new Error(url + ': ' + r.status);
-    const b = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'flipY' }), t = gpu.texture({ format: gl.RGBA8, w, h, levels: Math.floor(Math.log2(Math.max(w, h))) + 1, filter: gl.LINEAR_MIPMAP_LINEAR });
+    const { gpu } = this.g, gl = gpu.gl;
+    const b = await createImageBitmap(await getFile(url, (r) => r.blob()), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'flipY' }), t = gpu.texture({ format: gl.RGBA8, w, h, levels: Math.floor(Math.log2(Math.max(w, h))) + 1, filter: gl.LINEAR_MIPMAP_LINEAR });
     if (b.width !== w || b.height !== h) throw new Error(`${url} is ${b.width} x ${b.height}, expected ${w} x ${h}`);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.generateMipmap(gl.TEXTURE_2D); b.close();
     return t;
@@ -215,8 +216,7 @@ export class Far {
 
   async fetch(q) {
     const layer = this.free.pop(); this.layerOf.set(q.key, -1); this.wanted++;
-    const url = `${DATA}far/g_${q.key.replace(',', '_')}.webp`, r = await fetch(url); if (!r.ok) throw new Error(url + ': ' + r.status);
-    const b = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), gl = this.g.gpu.gl;
+    const url = `${DATA}far/g_${q.key.replace(',', '_')}.webp`, b = await createImageBitmap(await getFile(url, (r) => r.blob()), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), gl = this.g.gpu.gl;
     this.wanted--;
     if (!this.layerOf.has(q.key)) { this.free.push(layer); b.close(); return; }                                          // flown past in the meantime
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.sharp.t); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, 256, 256, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); b.close();
