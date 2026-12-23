@@ -149,9 +149,12 @@ void graffiti(inout Surface s, House h, vec2 p, float px, float room) {
   t2 *= smoothstep(0.15, 0.08, px); s.albedo = mix(s.albedo, paintOf(0.58 + 0.42 * hashU(r + 8u)), 0.85 * t2.g); s.albedo = mix(s.albedo, ink, 0.9 * t2.r); s.rough = mix(s.rough, 0.6, max(t2.r, t2.g));
 }
 
+// Blocks of slabs and new houses have end walls like their fronts; other blank walls are party walls.
+bool ownBlankWalls(House h) { return h.style == STYLE_PANEL || h.style == STYLE_SLAB60 || h.style == STYLE_NEW_RES || h.style == STYLE_NEW_OFFICE || h.style == STYLE_BOX || h.style == STYLE_GLASSHOUSE || h.style == STYLE_CHURCH; }
+
 // Party walls: rough grey plaster or bare brick, with the marks of old chimneys and of a house that is gone.  u: along the wall, len: its length
 void partyWall(inout Surface s, House h, Spot w, float u, float len, float top) {
-  uint r = pcg(h.seed + 177u); float a = hashU(r), b = hashU(r + 1u); bool brick = a < 0.3; int k = brick ? MAT_BRICK_OLD : MAT_PLASTER_ROUGH;
+  uint r = pcg(h.seed + 177u); float a = hashU(r), b = hashU(r + 1u); bool brick = a < 0.3 && h.style != STYLE_MODERN30 && h.style != STYLE_SOCREAL; int k = brick ? MAT_BRICK_OLD : MAT_PLASTER_ROUGH;
   vec3 tint = brick ? mix(uMat[MAT_BRICK_OLD].rgb * 1.25, DUST, 0.12) : a < 0.62 ? ${colour('#a69c8c')} : a < 0.85 ? ${colour('#b8ad9a')} : ${colour('#94867a')}; if (!brick) tint = mix(tint, h.wall * 0.8, 0.15); float at = w.p.y;
   House g = h; g.dirt = 0.45 + 0.5 * b;
   if (hashU(r + 2u) < 0.5) { float gap = 3.1 + 1.7 * b, x = abs(fract(u / gap + a) - 0.5) * gap; tint *= 1.0 - 0.28 * smoothstep(0.24 + w.px, 0.2 - w.px, x) * step(1.0, at); }

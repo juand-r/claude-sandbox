@@ -112,11 +112,11 @@ void put(Surface s, vec3 N, float v, float top) {
 }
 void main() {
   Surface s = surface(); House h = house(vA, vB, vC, vD);
-  float u = vWall.x, v = vWall.y, top = vInfo.y; int kind = int(vInfo.w + 0.5); bool yard = kind == ${KIND.yard};
+  float u = vWall.x, v = vWall.y, top = vInfo.y; int kind = int(vInfo.w + 0.5); bool yard = kind == ${KIND.yard}, blank = kind == ${KIND.fire}, front = !yard && !blank;
   vec3 N = vN, T = vec3(N.z, 0.0, -N.x), U = vec3(0.0, 1.0, 0.0), d = normalize(vP + uOrigin), dt = vec3(dot(d, T), d.y, max(-dot(d, N), 0.02)), lt = vec3(dot(uSunDir.xyz, T), uSunDir.y, dot(uSunDir.xyz, N));
   vec2 cu = vec2(u, v), gx = dFdx(cu), gy = dFdy(cu); float pxMax = max(length(gx), length(gy)), pxMin = min(length(gx), length(gy)), px = pxMax, pxs = sqrt(max(pxMin, 0.2 * pxMax) * pxMax);
   vec2 g0 = gentle(gx, gy), g1 = gentle(gy, gx); Spot spot = Spot(vec2(vRun.x + u, v), vec2(vRun.x + u, v), g0, g1, pxs, T, U, 0.0, 0.0, 0.0); s.normal = N;
-  if (kind == ${KIND.fire}) { partyWall(s, h, spot, u, vInfo.x, top); put(s, N, v, top); return; }
+  if (blank && !ownBlankWalls(h)) { partyWall(s, h, spot, u, vInfo.x, top); put(s, N, v, top); return; }
 
   // ---- the piece in this field ----
   Field q = field(h, u, v); uint seed = (h.seed * 31u + uint(max(q.i, 0)) * 1009u + uint(max(q.j, 0)) * 9176u) & 65535u;
@@ -161,27 +161,27 @@ void main() {
 
   // ---- bands along the wall ----
   Band b = Band(vec2(0.0), 0.0, 0.0, 0.0, 0.0, 1.0); int e0 = int(vEnds & 3u), e1 = int((vEnds >> 2u) & 3u); float len = vInfo.x, pale = 0.0;
-  bool eave = abs(top - h.eave) < 0.4; float ch = eave ? h.cornice * (yard ? 0.5 : 1.0) : 0.0, co = ch * CORNICE_OUT[clamp(h.corniceKind, 0, 4)], t = v - (top - ch), last = h.groundH + max(h.levels - 1.0, 0.0) * h.floorH;
+  bool eave = abs(top - h.eave) < 0.4; float ch = eave && !blank ? h.cornice * (yard ? 0.5 : 1.0) : 0.0, co = ch * CORNICE_OUT[clamp(h.corniceKind, 0, 4)], t = v - (top - ch), last = h.groundH + max(h.levels - 1.0, 0.0) * h.floorH;
   if (t < 0.0) {
-    if (!yard && h.rustic > 0 && h.rustic < 4 && v > 0.0 && v < h.low) {       // ground floor of cut stone (or plaster made to look like it)
+    if (front && h.rustic > 0 && h.rustic < 4 && v > 0.0 && v < h.low) {       // ground floor of cut stone (or plaster made to look like it)
       float rows = max(1.0, floor(q.h / (h.rustic == 3 ? 0.5 : 0.45) + 0.5));
       stones(b, vec2(spot.p.x, v - q.y0), q.h / rows, h.rustic == 1 ? 0.0 : h.rustic == 2 ? 0.95 : 0.9, h.rustic == 3 ? 0.05 : 0.04, h.rustic == 3 ? 0.08 : 0.03, h.rustic == 3 ? 0.55 : 0.0, pxs, lt, flat_);
     }
-    if (!yard && h.rustic == 4) stones(b, vec2(spot.p.x, v - q.y0), q.h / floor(q.h / 0.36 + 0.5), 0.85, 0.02, 0.015, 0.0, pxs, lt, flat_);
+    if (front && h.rustic == 4) stones(b, vec2(spot.p.x, v - q.y0), q.h / floor(q.h / 0.36 + 0.5), 0.85, 0.02, 0.015, 0.0, pxs, lt, flat_);
     if (h.style == STYLE_PANEL && hashU(h.seed + 33u) < 0.55) {    // slabs as high as a storey and as wide as an axis; their joints are filled with a pale paste.  The other blocks got a coat of insulation and are smooth
-      float y = min(v - q.y0, q.y0 + q.h - v), x = min(q.f.x, 1.0 - q.f.x) * q.w, g = max(line(y, 0.035, q.h, pxs), line(x, 0.035, q.w, pxs)); pale = g; b.shade = max(b.shade, 0.3 * g); b.shelter += 0.5 * smoothstep(0.9, 0.0, q.y0 + q.h - v);
+      float slab = q.axes > 0 ? q.w : 3.2, y = min(v - q.y0, q.y0 + q.h - v), x = (0.5 - abs(fract(q.f.x * q.w / slab) - 0.5)) * slab, g = max(line(y, 0.035, q.h, pxs), line(x, 0.035, slab, pxs)); pale = g; b.shade = max(b.shade, 0.3 * g); b.shelter += 0.5 * smoothstep(0.9, 0.0, q.y0 + q.h - v);
       b.tone *= 1.0 + 0.14 * (hash12(vec2(q.i, q.j) + float(h.seed & 63u)) - 0.5);
     }
-    if (!yard && h.quoins > 0) {
+    if (front && h.quoins > 0) {
       float from = h.rustic > 0 && h.rustic < 4 ? h.low : h.plinth, to = min(last, top - ch); if (h.levels < 1.5) to = top - ch;
       if (e0 != ${END.inward} && e0 != ${END.on}) quoin(b, h.quoins, u, v, from, to, 1.0, pxs, lt); if (e1 != ${END.inward} && e1 != ${END.on}) quoin(b, h.quoins, len - u, v, from, to, -1.0, pxs, lt);
     }
-    if (!yard && h.courses > 0) for (int c = 0; c < 2; c++) {
+    if (front && h.courses > 0) for (int c = 0; c < 2; c++) {
       int lev = int(h.levels), j = c == 0 ? q.j : q.j + 1; if (j < 1 || j >= lev || !((h.courses & 2) != 0 || (j == 1 && (h.courses & 1) != 0) || (j == lev - 1 && lev > 2 && (h.courses & 4) != 0))) continue;
       float y = v - (h.groundH + float(j - 1) * h.floorH), in_ = smoothstep(px, -px, abs(y) - COURSE_H * 0.5); b.trim = max(b.trim, in_); nt = mix(nt, vec3(0.0, y > 0.0 ? 0.45 : -0.4, 0.86), in_); b.hollow *= 1.0 - in_; b.slope *= 1.0 - in_;
       b.shade = max(b.shade * (1.0 - in_), under(-y - COURSE_H * 0.3, COURSE_OUT, px, lt) * (1.0 - in_)); b.shelter = max(b.shelter, 0.8 * smoothstep(-0.7, -0.1, y) * step(y, 0.0) * (1.0 - in_));
     }
-    if (!yard && eave && v > last && top - ch - last > 0.35 && h.corniceKind == 1) {         // frieze: a flat band at its foot, sunk panels above
+    if (front && eave && v > last && top - ch - last > 0.35 && h.corniceKind == 1) {         // frieze: a flat band at its foot, sunk panels above
       float y = v - last, H = top - ch - last, w = q.axes > 0 ? q.w : 3.0, x = (abs(fract((u - float(vGrid.w) * 0.02) / w) - 0.5)) * w, foot = smoothstep(px, -px, abs(y - 0.09) - 0.07);
       b.trim = max(b.trim, foot); b.shade = max(b.shade, 0.7 * under(0.02 - y, 0.05, px, lt)); vec2 e = vec2(0.5 * w - 0.22 - x, min(y - 0.28, H - 0.12 - y)); float edge = min(e.x, e.y), in_ = smoothstep(-px, px, edge);
       b.hollow = max(b.hollow, 0.35 * in_ * smoothstep(0.05 + px, 0.0, edge)); b.shade = max(b.shade, in_ * step(0.03, lt.z) * smoothstep(px, -px, H - 0.12 - y - 0.05 * lt.y / max(lt.z, 0.03))); b.trim = max(b.trim, 0.6 * (1.0 - in_));

@@ -124,14 +124,14 @@ Units: `x`, `z` in 2 cm from the centre of the region (`z` points south), `y` in
 | Array | Record | Made by |
 |---|---|---|
 | `gv`, `gi` | ground vertices, 6 x 16 bits: x, z, y, normal (two signed bytes: east, south), class + kind << 8, parameter; corners as u16 within the tile | `pack_ground.py` |
-| `wl` | walls, 9 x 16 bits: x0, z0, x1, z1, bottom, top, building, kind + flags, bays; the worker turns each into corners of 28 bytes | `pack_buildings.py` |
+| `wl` | walls, 9 x 16 bits: x0, z0, x1, z1, bottom, top, building, kind + flags, bays; the worker turns each into corners of 32 bytes | `pack_buildings.py` |
 | `rv`, `ri` | roof vertices (x, z, y, normal, building, kind + material) and corners | `pack_buildings.py` |
 | `bt` | building table, 64 bytes each, layout in `pipeline/facade_table.py`. In shaders `building(i, k)` reads texel `k` (0..3) of an entry. The building of a wall or roof is an index in its region | `pack_buildings.py` |
 | `sky` | share of visible sky, 256 x 256 cells of 4 m, row 0 in the north | `pack_sky.py` |
 | `mv`, `mi` | ground marks (near file), 5 x 16 bits: x, z, u, v, kind + flags << 8 | `pack_marks.py` |
 | `pp`, `pa` | copies of props in the street and on roofs (near file), 8 x 16 bits, described in `world/props.js` | `pack_props.py`, `pack_attic.py` |
 
-`r.solid.{ground, walls, roofs}` of a loaded region keep the corners for the collision world and for others that need edges: `vb` (ArrayBuffer), `ib`, `tiles`, `stride` in bytes (12, 28, 12).
+`r.solid.{ground, walls, roofs}` of a loaded region keep the corners for the collision world and for others that need edges: `vb` (ArrayBuffer), `ib`, `tiles`, `stride` in bytes (12, 32, 16).
 
 Kinds of ground faces (high byte of the class word): bits 0 and 1 say surface (0), vertical face (1: kerbs, quay walls, sides and pillars of bridges) or underside (2); bit 2 says that the face belongs to a bridge.
 The parameter of a surface is the number of its look + direction << 8; that of a vertical face is the height above its foot in cm.
@@ -142,6 +142,56 @@ The parameter of a surface is the number of its look + direction << 8; that of a
 
 **Altitudes near bridges.** The terrain is a grid of 8 m. Where a ramp climbs beside an embankment or a street dives under a bridge that is too coarse. `BUILD/terrain_strips.pkl` holds exact heights along those ways, and `packlib.Terrain.height()` blends them in. Always ask that function, never the grid.
 Bridges have heights of their own (`decks.py`, `pillars.py`); `pipeline/surface.py` gives the altitude on the ground or on a deck.
+
+## Facades (`world/facade/`, roofs in `world/shaders.js`)
+
+How a wall is divided and how a piece is made stands in `docs/FACADE_PIECES.md`. This is the side of the engine.
+
+| File | Holds |
+|---|---|
+| `layout.js` | runs in the region worker: axes and storeys, the piece of each field, the vertex array of the walls, kinds of corners, metres along the house, lamps for the light of shop windows |
+| `near_mesh.js`, `near.js` | real geometry near the camera, in blocks of 32 m |
+| `glsl.js` | the shader of all walls and that of the near mesh |
+| `surfaces.js` | the row of the building table unpacked (`House`), the skin of a wall with its dirt, joinery, iron, signs, cloth, graffiti, party walls |
+| `bands.js`, `profiles.js` | cut stone, corner stones, frieze, cornice, cellar windows as relief; profiles of mouldings for shader and mesh |
+| `rooms.js`, `shutters.js` | glass, curtains, blinds, rooms, shops, lamps; roller shutters in front of the joinery |
+| `stains.js` | noise for the dirt and the picture with the tags, both made at the start, nothing is loaded |
+| `pieces.js` | the relief pictures of the pieces and their openings |
+| `../roof_mesh.js`, `../shaders.js` | corners of the roofs with the height of ridge and eave of their face; shader of the roofs |
+
+**Three distances, one look.** All three take colours and surfaces from the same functions, so the change is hard to see.
+
+| Distance | Walls | In front of them |
+|---|---|---|
+| 20 to 50 m by tier (`REACH` in `near.js`) | wall shader with real holes (program `CUT`; the texture `tNear` says in which blocks) | level 0: joinery, ornament, brackets, dentils, a sheet for each shutter |
+| up to `near` of the tier (90 to 240 m) | wall shader: windows lie behind the wall (the ray goes on to their plane or to the side of the hole) | level 1: hoods, balconies, cornices, courses, galleries |
+| beyond | wall shader alone: bands, brackets, slabs and their shadows are drawn into it | nothing |
+
+**Fields of a house** (64 bytes, `pipeline/facade_table.py`) and what the shader does with them:
+
+| Field | Meaning here |
+|---|---|
+| `wall`, `plaster`; `base`, `baseMat` | colour and surface of the wall and of the ground floor. Colour of the house times (texture / its mean). `plaster_weathered`: only the plaster takes the colour, the bare brick keeps its own |
+| `trim`, `frame` | ornament and joinery. Soot makes the trim much darker on half of the neglected houses; some tenants have other windows |
+| `dirt` 0 to 1 | soot below ledges and in hollows, streaks, mended patches, splashes at the foot, damp; from 0.55 on cracks and fallen plaster. More graffiti |
+| `rustic` | ground floor: 1 lying joints, 2 blocks with bevels, 3 cushions; 4 = lines of cut stone over the whole front. On 30 % of the taller houses 1 to 3 go on over the first floor |
+| `quoins`, `courses`, `corniceKind`, `cornice`, `parapet`, `plinth` | corner stones (1 with joints, 2 plain), bits of string courses, profile and height of the cornice, wall above it (1 balusters, 2 solid, 3 curved gable, 4 panel), height of the base; cellar windows in it from 0.55 m on |
+| `flags` | 1 shops, 2 galleries in the courtyard |
+| `glass` | 0 clear, k = coated glass number k |
+| `curtain`, `lit`, `use` | share of windows with a curtain, share lit in the evening, colour of the lamps |
+| `awning` | colour of the awnings of the shops |
+| `seed` | everything that is left to chance: shutters, blinds, tags, joints of panels (45 % of the blocks are insulated and show none), colour of iron and doors |
+
+**Colour does not change with the distance.** All dirt is noise with a fixed mean. Thresholds (holes in the plaster, moss) turn into `above(t)`, the share of the noise above the threshold, when a pixel is large; joints and bars
+turn into width / distance (`line()`); surface textures fade to their mean between 6 and 11 cm per pixel. New dirt must follow this rule, or walls get darker as one walks away.
+
+**Shadows.** Shadow maps show what is geometry; smaller relief throws its shadow in the shader. `s.extra` is the share of a pixel in such a shadow. `reliefShadow()` walks through the relief of a piece towards the sun in up to
+seven steps that grow with the distance, but one coarse read tells most pixels that nothing stands there. `under()` gives the shadow of ledges that run along the wall.
+
+**Texture units** 0 sky visibility, 1 pieces of the fields, 2 blocks with holes, 3 openings, 4 noise, 5 tags, 8 and 9 surfaces, 10 and 11 relief, 12 building table. Reads for a plain wall: 2 of the piece, 1 to 3 for shadows,
+1 for shelter, 1 noise, 2 surface, 1 sky; 2 more where brick shows. At flat angles the surface is read a little too blurred (`gentle()`), which saves up to three quarters of the samples.
+
+@COST@
 
 ## The distance (`world/far.js`)
 

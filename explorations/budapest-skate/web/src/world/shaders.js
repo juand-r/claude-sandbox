@@ -42,20 +42,23 @@ void main() {
 #endif
 }`;
 
-// Layer of the surfaces for each roof covering (index.roofMats): [usual one, second one, share of the second one]
+// Surfaces for each roof covering (index.roofMats) and the share of roofs that have them
 const COVER = {
-  tile_red: ['roof_beaver', 'roof_interlocking', 0.22], tile_brown: ['roof_beaver', 'roof_interlocking', 0.5], tile_grey: ['roof_interlocking', 'roof_slate', 0.3], slate: ['roof_slate', 'roof_slate', 0],
-  metal_green: ['roof_copper', 'roof_copper', 0], metal_grey: ['roof_zinc', 'roof_zinc', 0], metal_red: ['roof_zinc', 'metal_corrugated', 0.3], bitumen: ['roof_bitumen', 'roof_bitumen', 0], gravel: ['gravel', 'gravel', 0],
-  concrete: ['concrete_rough', 'concrete_rough', 0], glass: ['metal_painted', 'metal_painted', 0], grass: ['grass_short', 'grass_short', 0],
+  tile_red: { roof_beaver: 0.4, roof_old: 0.4, roof_interlocking: 0.2 }, tile_brown: { roof_old: 0.5, roof_beaver: 0.2, roof_interlocking: 0.3 }, tile_grey: { roof_interlocking: 0.7, roof_slate: 0.3 }, slate: { roof_slate: 1 },
+  metal_green: { roof_copper: 1 }, metal_grey: { roof_zinc: 1 }, metal_red: { roof_zinc: 0.7, metal_corrugated: 0.3 }, bitumen: { roof_bitumen: 1 }, gravel: { gravel: 1 }, concrete: { concrete_rough: 1 }, glass: { metal_painted: 1 }, grass: { grass_short: 1 },
 };
+const KINDS = 3;                                                   // at most so many surfaces for one covering
 export function roofFs(index, materials) {
   const layer = (name) => { if (!(name in materials.number)) throw new Error(`roofs: there is no surface ${name}`); return materials.number[name]; };
-  const table = (k) => index.roofMats.map((m) => { if (!COVER[m]) throw new Error(`roofs: no covering for ${m}`); return k < 2 ? layer(COVER[m][k]) : COVER[m][2].toFixed(2); }).join(', '), n = index.roofMats.length;
+  // for each covering KINDS entries: the layer, and the sum of the shares up to it
+  const rows = index.roofMats.flatMap((m) => { if (!COVER[m]) throw new Error(`roofs: no covering for ${m}`); let sum = 0; const c = Object.entries(COVER[m]).map(([name, share]) => [layer(name), sum += share]); while (c.length < KINDS) c.push(c[c.length - 1]); return c; }), n = index.roofMats.length;
   return `${COMMON}${GBUFFER_OUT}${surfaces(index, materials)}
 ${index.roofMats.map((m, i) => `#define ROOF_${m.toUpperCase()} ${i}`).join('\n')}
-const int COVER_A[${n}] = int[](${table(0)}), COVER_B[${n}] = int[](${table(1)}); const float SHARE_B[${n}] = float[](${table(2)});
+const int COVER[${rows.length}] = int[](${rows.map((r) => r[0]).join(', ')}); const float SHARE[${rows.length}] = float[](${rows.map((r) => r[1].toFixed(2)).join(', ')});
+int cover(int mat, float t) { int i = mat * ${KINDS}; return t < SHARE[i] ? COVER[i] : t < SHARE[i + 1] ? COVER[i + 1] : COVER[i + 2]; }
 in vec3 vP; in vec2 vEnds; flat in vec3 vN; flat in float vLayer; flat in uvec2 vK; flat in uvec4 vA, vB, vC, vD;
 ${SKYVIS}
+const vec3 LICHEN = vec3(0.150, 0.130, 0.108);
 void main() {
   Surface s = surface(); s.normal = vN; House h = house(vA, vB, vC, vD); int kind = int(vK.x), mat = min(int(vK.y), ${n - 1}); vec3 n = vN;
   vec3 U = n.y > 0.985 ? vec3(0.0, 0.0, -1.0) : normalize(vec3(-n.x * n.y, 1.0 - n.y * n.y, -n.z * n.y)), R = cross(U, n);                 // up the slope, along the eave
@@ -65,8 +68,8 @@ void main() {
     if (kind == 1 && block) partyWall(s, h, w, p.x, 0.0, h.eave); else skin(s, h, h.plaster, kind == 3 ? h.trim : h.wall, w);
     writeSurface(s); return;
   }
-  bool shed = h.style == STYLE_SHED || h.style == STYLE_INDUSTRIAL_SHED; int k = age < SHARE_B[mat] ? COVER_B[mat] : COVER_A[mat]; if (shed && (mat == ROOF_METAL_GREY || mat == ROOF_TILE_GREY)) k = MAT_METAL_CORRUGATED;
-  vec3 c = rgbAt(vD.x); if ((kind == 2 || n.y > 0.985) && mat <= ROOF_SLATE) { mat = ROOF_BITUMEN; k = COVER_A[mat]; c = vec3(0.13, 0.13, 0.135); }          // ledges and terraces of tiled roofs
+  bool shed = h.style == STYLE_SHED || h.style == STYLE_INDUSTRIAL_SHED; int k = cover(mat, hashU(h.seed + 62u)); if (shed && (mat == ROOF_METAL_GREY || mat == ROOF_TILE_GREY)) k = MAT_METAL_CORRUGATED;
+  vec3 c = rgbAt(vD.x); if ((kind == 2 || n.y > 0.985) && mat <= ROOF_SLATE) { mat = ROOF_BITUMEN; k = cover(mat, 0.0); c = vec3(0.13, 0.13, 0.135); }          // ledges and terraces of tiled roofs
   vec2 o = vec2(float(h.seed & 255u), float(h.seed >> 8u)) * 0.41; float near = smoothstep(0.35, 0.15, px);
   vec4 big = stain(p + o, px); Material m = Material(vec3(1.0), 0.0, vec2(0.0), uMatN[k].z); if (near > 0.0) { m = material(k, p, dx, dy); m.colour = mix(vec3(1.0), m.colour, near); m.slope *= near; }
   bool tiles = mat <= ROOF_SLATE, metal = mat == ROOF_METAL_GREEN || mat == ROOF_METAL_GREY || mat == ROOF_METAL_RED; float ridge = 9.0, low = 9.0; if (kind == 0 && n.y < 0.985) { ridge = vEnds.x / length(n.xz); low = vEnds.y / length(n.xz); }
@@ -74,9 +77,11 @@ void main() {
   if (tiles) {
     vec2 cell = floor((p + o) / vec2(5.1, 3.6)), f = p + o - (cell + 0.5) * vec2(5.1, 3.6); uint r = pcg(uint(int(cell.x)) * 1597u + uint(int(cell.y)) * 51749u + h.seed);      // tiles that were replaced: newer and cleaner
     float fresh = hashU(r) < 0.18 + 0.3 * age ? smoothstep(0.05 + px, -0.05 - px, max(abs(f.x) - 0.4 - 1.7 * hashU(r + 1u), abs(f.y) - 0.3 - 1.1 * hashU(r + 2u)) + 0.25 * (big.a - 0.5)) : 0.0;
-    float grime = saturate((0.25 + 0.5 * age) * (0.5 + 1.4 * (big.g - 0.47) + 0.8 * (big.b - 0.5))) * (1.0 - 0.8 * fresh); c *= mix(vec3(1.0), SOOT * 1.15, grime); c *= 1.0 + fresh * (0.1 + 0.25 * (hashU(r + 3u) - 0.3));
-    float wet = saturate(0.5 - 0.6 * dot(n, vec3(0.0, 0.0, -1.0)) * -1.0), moss = smoothstep(0.66, 0.84, big.g + 0.10 * wet + 0.12 * (age - 0.5) + 0.10 * smoothstep(1.2, 0.0, low));          // most on the north side, at the eave and on old roofs
-    c = mix(c, vec3(0.105, 0.11, 0.062) * m.colour, 0.6 * mix(moss, above(0.75), smoothstep(0.2, 0.5, px)));
+    float grime = saturate((0.35 + 0.5 * age) * (0.6 + 0.9 * (big.g - 0.47) + 0.35 * (big.b - 0.5))) * (1.0 - 0.8 * fresh); c *= mix(vec3(1.0), SOOT * 1.15, grime);
+    c = mix(c, LICHEN * m.colour, (0.2 + 0.25 * age) * saturate(0.95 + 0.9 * (big.a - 0.47)) * (1.0 - 0.6 * fresh));                                                          // dust and lichen take the red away
+    c *= 1.0 + fresh * (0.1 + 0.25 * (hashU(r + 3u) - 0.3));
+    float wet = saturate(0.5 - 0.6 * dot(n, vec3(0.0, 0.0, -1.0)) * -1.0), moss = smoothstep(0.72, 0.92, big.g + 0.10 * wet + 0.12 * (age - 0.5) + 0.10 * smoothstep(1.2, 0.0, low));          // most on the north side, at the eave and on old roofs
+    c = mix(c, vec3(0.105, 0.11, 0.062) * m.colour, 0.5 * mix(moss, above(0.82), smoothstep(0.2, 0.5, px)));
     if (ridge < 0.13 && px < 0.4) { float e = fract(p.x / 0.36), bow = (ridge - 0.02) / 0.11; c *= 1.05 - 0.3 * smoothstep(0.93, 1.0, e); m.slope = vec2(0.0, 0.5 - bow); }                         // ridge tiles
   } else if (metal) { c *= 1.0 + 0.35 * (big.b - 0.5); s.rough = 0.45; if (mat == ROOF_METAL_RED) c = mix(c, vec3(0.16, 0.07, 0.035), 0.5 * smoothstep(0.66, 0.74, big.g)); }
   else if (mat == ROOF_GLASS) { float bar = max(line(abs(fract(p.x / 0.6) - 0.5) * 0.6, 0.05, 0.6, px), line(abs(fract(p.y / 2.4) - 0.5) * 2.4, 0.06, 2.4, px)); c = mix(vec3(0.03, 0.035, 0.035), vec3(0.2), bar); if (bar < 0.5) { s.model = MODEL_GLASS; s.glow = vec3(1.0, 0.85, 0.6) * uNight.z * 0.25 * uNight.x; } }
