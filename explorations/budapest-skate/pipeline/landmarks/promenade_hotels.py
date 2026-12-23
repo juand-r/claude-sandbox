@@ -75,7 +75,7 @@ def saw(a, b, step=7.2, out=0.95):
 
 
 # ---- Marriott -------------------------------------------------------------------------------------------------------------------------------
-LOW = [(96.8, -17.6), (158.1, -17.9), (175.2, -18.3), (192.0, -18.7), (192.1, -17.2), (204.0, -17.5), (204.7, 10.6), (195.0, 14.0), (95.0, 14.0), (95.1, -4.6), (97.0, -4.7)]
+LOW = [(96.8, -17.6), (158.1, -17.9), (175.2, -18.3), (192.0, -18.7), (192.1, -17.2), (204.0, -17.5), (204.7, 10.6), (204.7, 19.0), (95.0, 19.0), (95.1, -4.6), (97.0, -4.7)]
 RIVER = [(95.0, 10.0), (105.9, 10.0), (105.9, 9.0), (114.8, 9.0), (114.8, 7.5), (128.6, 7.5), (128.6, 5.2), (136.0, 5.2), (136.0, 3.3), (145.6, 3.3), (145.6, 2.1), (158.6, 2.1), (158.1, -23.8), (175.0, -24.2),
          (175.7, 1.9), (183.3, 1.9), (183.3, 3.7), (186.9, 3.7), (186.9, 4.9), (190.9, 4.9), (190.9, 6.5), (195.3, 6.5), (195.3, 7.5), (199.3, 7.5), (199.3, 10.6), (204.7, 10.5)]
 BACK = [(204.7, 10.5), (211.2, 10.4), (211.6, 19.5), (199.6, 20.0), (129.7, 21.6), (124.5, 20.0), (114.7, 20.3), (96.2, 20.0), (85.3, 19.8), (85.4, 13.0), (95.0, 11.6), (95.0, 10.0)]
@@ -91,7 +91,10 @@ def marriott(k):
         pts = saw(a, b) if long_ > 6 and k.lod < 2 else [a, b]
         line += pts if not line else pts[1:]
     wall = p6._shift(line, -1.25, False)
-    sheet(k, wall, z0 - 0.4, top, "rooms", 0.35)
+    sheet(k, wall, z0 - 0.4, top, "rooms", 0.35); sheet(k, wall, 10.9, z0 - 0.3, "travertine")
+    with k.use("travertine"):
+        for x in (97.0, 202.5):                                    # blocks that close the base at both ends
+            k.box(4.3, 2.2, z0 - foot, x, 11.9, foot)
     for i in range(n):
         z = z0 + i * STOREY
         if k.lod == 2:
@@ -104,18 +107,18 @@ def marriott(k):
             with k.use("rail"):
                 k.sweep([(-0.02, 0.98), (0.05, 0.98), (0.05, 1.05), (-0.02, 1.05)], line, z=z)
     if not k.lod:                                                  # walls between the rooms, seen on edge
-        with k.use("travertine"):
+        with k.use("olive"):
             for a, b in zip(line[:-1], line[1:]):
                 if math.dist(a, b) > 3:
                     q = np.array(b)
-                    k.box(0.22, 1.1, top - z0, q[0], q[1] + 0.75, z0, top=False)
+                    k.box(0.14, 0.5, top - z0, q[0], q[1] + 1.0, z0, top=False)
     with k.use("travertine"):
         k.sweep([(-1.4, -0.45), (0.15, -0.45), (0.15, 0.35), (-1.4, 0.35)], line, z=top)                                              # edge of the roof
         k.sweep([(-1.3, -1.7), (0.1, -1.7), (0.1, 0.0), (-1.3, 0.0)], line, z=z0 - 0.3)
         # stone slabs at both ends and the back
         for a, b in zip(BACK[:-1], BACK[1:]):
             with k.along(a, b) as L:
-                k.wall(L, top + 0.8 - foot, [], z=foot)
+                k.wall(L, top + 0.35 - foot, [], z=foot)
                 if L > 25 and k.lod < 2:
                     with k.use("shop"):
                         for j in range(round(L / 9.0)):
@@ -123,7 +126,7 @@ def marriott(k):
                     with k.use("dark"):
                         k.box(L - 6, 0.08, 3.0, L / 2, -0.03, 0.2 - 0.0)
         for x, y in ((86.0, 14.0), (208.0, 11.0)):
-            k.box(5.5, 4.0, 1.2, x + 1.2, y + 3, top + 0.8)
+            k.box(5.5, 4.0, 1.2, x + 1.2, y + 3, top + 0.3)
     block = shapely.Polygon(RIVER + BACK[1:-1]).buffer(0)
     with k.use("roof"):
         k.flat(block, top + 0.3); k.flat(block, z0 - 0.45, up=False)
@@ -212,7 +215,7 @@ def intercontinental(k):
     with k.use("concrete"):                                        # blank ends with joints
         for a, b, w in ((FOLD[-1], REAR[0], 1.0), (REAR[-1], FOLD[0], 1.0)):
             with k.along(a, b) as L:
-                k.wall(L, top + 1.6 - foot, [], z=foot)
+                k.wall(L, top + 0.64 - 7.4, [], z=7.4)
                 if k.lod < 2:
                     with k.use("bronzedark"):
                         k.box(1.2, 0.1, top - 8, L * 0.5, -0.03, 8.0)
@@ -268,7 +271,7 @@ def build(k):
 
 
 if __name__ == "__main__":
-    p6.refine()
+    p6.refine(4.0, 40.0, 0.25, 2)
     if sys.argv[1:2] == ["preview"]:
         views = [((110, -330, 12 + ZM), (150, 0, 22 + ZM), 24), ((72, -48, 2 + ZM), (122, 0, 16 + ZM), 72), ((-270, -100, 14 + ZI), (-160, 0, 16 + ZI), 48), ((60, 150, 90), (140, 0, 15), 50)]
         preview(build, sys.argv[2], views, (640, 420), int(sys.argv[3]) if len(sys.argv) > 3 else 0)

@@ -11,16 +11,31 @@ from shapely.geometry import Polygon
 from shapely.geometry.polygon import orient
 
 from kit import arched, rect
-from kit.kit import _earcut, _parts
+from kit.kit import Kit, _earcut, _parts
 
 
-def raised(k, shape, d):
-    """A flat shape in x, z that stands d metres out of the wall: front and edges, no back."""
+def _sweep(self, profile, path, closed=False, z=0, caps=True, plain=Kit.sweep):
+    """Kit.sweep winds the end faces of an open moulding inwards, so that they look like holes; here it leaves them out and they are drawn the right way round."""
+    plain(self, profile, path, closed, z, False)
+    pr, P = np.asarray(profile, float), np.asarray(path, float)[:, :2]
+    if closed or not caps or len(pr) < 3 or self.small(np.ptp(pr[:, 0]), np.ptp(pr[:, 1]), 1e3):
+        return
+    turn = 1 if Polygon(pr).exterior.is_ccw else -1
+    for p, d, s in ((P[0], P[1] - P[0], 1), (P[-1], P[-1] - P[-2], -1)):
+        n = np.array([d[1], -d[0]]) / np.linalg.norm(d)
+        self.face([[*(p + n * o), z + u] for o, u in pr][:: s * turn])
+
+
+Kit.sweep = _sweep
+
+
+def raised(k, shape, d, edge=0.15):
+    """A flat shape in x, z that stands d metres out of the wall: front and, from a depth of `edge` metres on, its edges; no back. Thinner ones lie closer to the wall."""
     for p in _parts(shape if isinstance(shape, shapely.Geometry) else Polygon(shape)):
         p = orient(p)
         v, f = _earcut(p)
-        k.mesh(np.column_stack([v[:, 0], np.full(len(v), -d), v[:, 1]]), f, uv=v)
-        if k.lod == 2 or k.lod == 1 and d < 0.1:
+        k.mesh(np.column_stack([v[:, 0], np.full(len(v), -d if d >= edge else -d * 0.4), v[:, 1]]), f, uv=v)
+        if k.lod == 2 or d < edge:
             continue
         for ring in [p.exterior, *p.interiors]:
             c = np.asarray(ring.coords)
@@ -56,9 +71,10 @@ def big_cornice(k, path, z, h, out, step=1.05, closed=False, dentil="dentil", w=
     if dentil and k.lod < 2:
         with k.use(dentil):
             k.sweep([(0, 0), (0.12 * out + 0.06, 0), (0.12 * out + 0.06, 0.2 * h), (0, 0.2 * h)], path, closed, z)
-    k.sweep([(0, 0.2 * h), (0.2 * out, 0.24 * h), (0.2 * out, 0.55 * h), (0.86 * out, 0.57 * h), (0.86 * out, 0.74 * h), (0.93 * out, 0.8 * h), (out, 0.96 * h), (out, h), (0, 1.06 * h)] if k.lod == 0 else
+    k.sweep([(0, 0.2 * h), (0.2 * out, 0.24 * h), (0.2 * out, 0.55 * h), (0.86 * out, 0.57 * h), (0.88 * out, 0.76 * h), (out, 0.94 * h), (out, h), (0, 1.06 * h)] if k.lod == 0 else
             [(0, 0.1 * h), (0.2 * out, 0.55 * h), (0.93 * out, 0.57 * h), (out, h), (0, 1.06 * h)], path, closed, z)
-    brackets(k, _shift(path, 0.2 * out, closed), z + 0.28 * h, 0.55 * out, 0.27 * h, w, step, closed)
+    if step:
+        brackets(k, _shift(path, 0.2 * out, closed), z + 0.28 * h, 0.55 * out, 0.27 * h, w, step, closed)
 
 
 def _shift(path, d, closed):
@@ -199,8 +215,8 @@ def giant_pilaster(k, x, z0, z1, w, d, shaft="fluted", trim="trim", cap=2.4):
 
 def urn(k, h, x=0, y=0, z=0, n=6):
     """Stone vase with a flame or pine cone on top."""
-    p = [(0.18, 0), (0.06, 0.13), (0.24, 0.34), (0.26, 0.5), (0.12, 0.62), (0.16, 0.74), (0.0, 1.0)]
-    k.lathe([(r * h, t * h) for r, t in (p if not k.lod else [p[0], p[2], p[4], p[-1]])], n if not k.lod else 5, x, y, z, crease=50)
+    p = [(0.18, 0), (0.06, 0.14), (0.27, 0.46), (0.13, 0.66), (0.0, 1.0)]
+    k.lathe([(r * h, t * h) for r, t in (p if not k.lod else p[::2])], n if not k.lod else 5, x, y, z, crease=50)
 
 
 def obelisk(k, h, w, x=0, y=0, z=0):
@@ -246,15 +262,24 @@ def col(k, h, r, x=0, y=0, z=0, n=8, leafy=False):
     c = (2.2 if leafy else 1.1) * r
     if k.small(2 * r, 2 * r, h):
         return
-    k.lathe([(1.3 * r, 0), (1.25 * r, 0.3 * r), (r, 0.5 * r), (0.86 * r, h - c - 0.35 * r), (0.95 * r, h - c - 0.2 * r), (1.3 * r, h - 0.35 * r)] if not k.lod else [(1.1 * r, 0), (0.88 * r, h - c), (1.3 * r, h - 0.35 * r)], k.seg(n, 5), x, y, z, crease=50)
+    k.lathe([(1.3 * r, 0), (r, 0.55 * r), (0.84 * r, h - c - 0.2 * r), (1.3 * r, h - 0.35 * r)] if not k.lod else [(1.1 * r, 0), (0.88 * r, h - c), (1.3 * r, h - 0.35 * r)], k.seg(n, 5), x, y, z, crease=50)
     k.box(2.7 * r, 2.7 * r, 0.35 * r, x, y, z + h - 0.35 * r, bottom=True)
+
+
+@contextlib.contextmanager
+def thin(k):
+    """Keeps long thin parts such as spokes and cables, which the kit leaves out at the far levels."""
+    old, k.min = k.min, 0.0
+    yield
+    k.min = old
 
 
 def refine(shortest=2.0, always=14.0, tolerance=0.15, rounds=3):
     """Coarser splitting of faces for the baked light at level 0 than the kit's own (1.0, 9.0, 0.09, 5), which would more than double the size of these models."""
     import kit.kit
     kit.kit.REFINE[0] = (shortest, always, tolerance, rounds)
-    kit.kit.REFINE[1] = (8.0, 40.0, 0.22, 2)
+    kit.kit.REFINE[1] = (8.0, 60.0, 0.3, 1)
+    kit.kit.MIN_SIZE[1] = 0.8                                      # level 1 is seen from more than 220 m: three pixels
 
 
 def bars(k, path, r, n=5):
@@ -314,16 +339,16 @@ def street_lamp(k, h=4.2, x=0, y=0, z=0, iron="iron", glass="lampglass", power=1
     """Cast iron lamp with a six-sided lantern, as on the terrace of the Basilica. h: from foot to tip."""
     with k.at(x, y, z), k.use(iron), k.nocollide():
         s = h / 4.2
-        k.lathe([(0.42 * s, 0), (0.4 * s, 0.14 * s), (0.2 * s, 0.5 * s), (0.24 * s, 0.62 * s), (0.11 * s, 0.75 * s), (0.17 * s, 1.0 * s), (0.075 * s, 1.15 * s), (0.065 * s, 2.55 * s), (0.13 * s, 2.64 * s), (0.05 * s, 2.72 * s), (0.2 * s, 2.92 * s)], 6, crease=50)
+        k.lathe([(0.42 * s, 0), (0.4 * s, 0.14 * s), (0.2 * s, 0.5 * s), (0.12 * s, 0.75 * s), (0.17 * s, 1.0 * s), (0.075 * s, 1.15 * s), (0.065 * s, 2.6 * s), (0.2 * s, 2.92 * s)], 6, crease=50)
         with k.use(glass):
             k.lathe([(0.19 * s, 2.92 * s), (0.27 * s, 3.5 * s)], 6)
         k.lathe([(0.33 * s, 3.5 * s), (0.33 * s, 3.56 * s), (0.14 * s, 3.78 * s), (0.06 * s, 3.92 * s), (0.02 * s, 4.2 * s)], 6)
         k.lamp(0, 0, 3.25 * s, power)
 
 
-def facade(k, w, h, openings, depth=0.25, x=0, z=0, glass="glass", **kw):
-    """k.wall, but at level 2 every window is one flat pane on the wall (two triangles) instead of nothing."""
-    if k.lod < 2:
+def facade(k, w, h, openings, depth=0.25, x=0, z=0, glass="glass", flat=False, **kw):
+    """k.wall, but at level 2, and with flat=True at every level, a window is one flat pane on the wall (two triangles) instead of nothing."""
+    if k.lod < 2 and not flat:
         return k.wall(w, h, openings, depth, x, z, glass=glass, **kw)
     k.wall(w, h, [], x=x, z=z, **{q: v for q, v in kw.items() if q == "outline"})
     for p, fill in openings:
@@ -338,3 +363,22 @@ def disc(k, r, d, x, z, n=12, y=0.0, hollow=0.0):
     n = k.seg(n, 6)
     with k.at(x, y, z, pitch=90):
         k.lathe([(r, 0), (r * 0.94, d)] + ([(hollow, d), (hollow * 0.9, d * 0.5), (0, d * 0.5)] if hollow and not k.lod else [(0, d * 1.02)]), n, crease=40)
+
+
+def ledge(k, w, d, h, x, z):
+    """Sill or lintel on the wall y = 0 without back and ends: front, top and underside, 6 triangles."""
+    if k.small(w, h, 1e3):
+        return
+    a, b = x - w / 2, x + w / 2
+    k.face([(a, -d, z), (b, -d, z), (b, -d, z + h), (a, -d, z + h)]); k.face([(a, -d, z + h), (b, -d, z + h), (b, 0, z + h), (a, 0, z + h)]); k.face([(a, 0, z), (b, 0, z), (b, -d, z), (a, -d, z)])
+
+
+def band(k, w, h, x, z, t=0.22, d=0.03, sill=0.0):
+    """Flat frame left, right and above an opening w x h (foot at z), 6 triangles; sill: height of a projecting sill under it."""
+    if k.lod == 2:
+        return
+    a, y = w / 2, -d
+    for q in ([(x - a - t, z), (x - a, z), (x - a, z + h), (x - a - t, z + h)], [(x + a, z), (x + a + t, z), (x + a + t, z + h), (x + a, z + h)], [(x - a - t, z + h), (x + a + t, z + h), (x + a + t, z + h + t), (x - a - t, z + h + t)]):
+        k.face([(u, y, v) for u, v in q])
+    if sill and not k.lod:
+        ledge(k, w + 2 * t + 0.15, 0.24, sill, x, z - sill)

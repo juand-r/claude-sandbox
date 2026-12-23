@@ -29,10 +29,12 @@ def results():
              for p in day["paths"]]
     patterns = [dict(line=p["ref"], mode=p["mode"], dir=p["dir"], head=p["head"], path=p["path"], points=p["points"],
                      stops=p["stops"], side=p["side"], with_passengers=p["source"] is not None) for p in day["patterns"]]
+    drawn = {(p["mode"], p["line"]) for p in patterns}
+    line_types = {m: {line: t for line, t in x.items() if (m, line) in drawn} for m, x in transit_vehicles.LINES.items()}
     used = {s for p in patterns for s in p["stops"] if s is not None}
     stops = {k: dict(name=day["stops"][k]["name"], e=float(day["stops"][k]["e"]), n=float(day["stops"][k]["n"])) for k in used}
     return dict(header=header, body=body, paths=paths, patterns=patterns, stops=stops, types=transit_vehicles.TYPES,
-                line_types=transit_vehicles.LINES, taxi=transit_vehicles.TAXI, metro=transit_extra.metro(),
+                line_types=line_types, taxi=transit_vehicles.TAXI, metro=transit_extra.metro(),
                 standing_trains=transit_extra.standing_trains(), feed=transit_gtfs.feed_info())
 
 

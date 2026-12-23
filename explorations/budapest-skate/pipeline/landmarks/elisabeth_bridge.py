@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, FOOTWAY, WATER, Road, Turned, bar, bars, battered, bulbs, crossbeams, drape, land, loft, slab_fence, strips, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, coarse_light, beside, FOOTWAY, WATER, Road, Turned, bar, bars, battered, bulbs, crossbeams, drape, land, loft, slab_fence, strips, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 728.41, -749.35, 153.6
 site = Site(E, N, FRONT)
@@ -46,6 +46,7 @@ def road_line():
 
 
 road = road_line()
+WALK = [(-249.3, -19.3), (118.5, -10.2), (141.2, -10.4), (160.4, -12.5), (216.4, -19.2), (224.8, -19.8), (250.2, -18.8)]           # the southern footway, a deck of its own on the map (frame of the site)
 
 
 def half_width(s):
@@ -239,5 +240,7 @@ def build(k):
 
 
 if __name__ == "__main__":
-    export("elisabeth_bridge", build, e=E, n=N, front=FRONT, ground=WATER, deck=[PLACE.line(road)],
+    coarse_light(5.0, 20.0)
+    export("elisabeth_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), deck=[PLACE.line(road), beside(PLACE.line(road), WALK)],
+          
            info={"name": "Elisabeth Bridge", "local": "Erzsébet híd", "year": 1964, "by": "Pál Sávoly"})

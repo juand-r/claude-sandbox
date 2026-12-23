@@ -89,7 +89,7 @@ def crowned_column(k, x, y, lone=True):
             with k.use("relief"):
                 for a in (-60, 0, 60):
                     with k.at(yaw=a):
-                        k.statue(2.5, "robe", 0, -0.75, 8.8, tris=260)
+                        k.statue(2.5, "robe", 0, -0.75, 8.8, tris=180)
 
 
 def slim_column(k, x, statue=True):
@@ -100,7 +100,7 @@ def slim_column(k, x, statue=True):
         with k.use("trim"):
             k.lathe([(0.56, 18.3), (0.56, 20.1), (0.64, 20.2), (0.64, 20.6), (0.56, 20.7), (0.56, 23.6), (0.72, 24.0), (0.72, 24.3), (0.5, 24.35), (0.42, 25.0), (0, 25.01)], 8, a0=22.5, a1=382.5, crease=25)
             if k.lod < 2 and statue:
-                k.statue(3.0, "robe", 0, 0, 25.0, yaw=-12 if x > 0 else 12, tris=420)
+                k.statue(3.0, "robe", 0, 0, 25.0, yaw=-12 if x > 0 else 12, tris=280)
 
 
 def end_block(k):
@@ -158,7 +158,8 @@ def end_block(k):
         tracery(k, 0, 0.55, 3.3, CROWN)
     with k.use("roof"):
         for s in k.mirrored("x"):
-            k.face([(a, 0.1, 25.4), (a, 14.0, 25.4), (0, 14.0, 28.7), (0, 0.1, 28.7)])
+            e = 0.75                                               # eave over the returns at both sides
+            k.face([(a + e, 0.1, 25.4 - e * 3.3 / a), (a + e, 14.1, 25.4 - e * 3.3 / a), (0, 14.1, 28.7), (0, 0.1, 28.7)])
 
 
 def tracery(k, x, y, w, crown):
@@ -246,7 +247,7 @@ def middle(k):
         with k.use("trim"):
             k.lathe([(0.75, -2.0), (0.75, 0.7), (0.6, 0.9), (0.6, 4.9), (0.78, 5.3), (0.78, 5.9), (0.68, 6.0), (0.68, 7.1), (0.85, 7.4), (0.85, SILL), (0, SILL + 0.01)], 8, x, -0.42, a0=22.5, a1=382.5, crease=25)
             if k.lod < 2:
-                k.box(0.8, 0.8, 0.35, x, -0.5, SILL); k.statue(2.75, ("raised", "robe", "standing")[i % 3], x, -0.5, SILL + 0.35, yaw=(-15, 12, 20, -8)[i % 4], tris=600)
+                k.box(0.8, 0.8, 0.35, x, -0.5, SILL); k.statue(2.75, ("raised", "robe", "standing")[i % 3], x, -0.5, SILL + 0.35, yaw=(-15, 12, 20, -8)[i % 4], tris=360)
         with k.use("trimdark"):
             k.lathe([(0.5, SILL), (0.42, SILL + 0.5), (0.4, 14.9)], k.seg(12, 6), x, 0.05, a0=180, a1=360); k.lathe([(0.42, 14.9), (0.5, 15.1), (0.72, 15.9), (0.8, 16.05), (0.8, 16.3), (0, 16.31)], k.seg(10, 6), x, 0.02, crease=30)
             if not k.lod:
@@ -293,6 +294,7 @@ def attic(k):
             for i in range(4):
                 j = (i + 1) % 4
                 k.face([(*lo[i], z1 + 0.25), (*lo[j], z1 + 0.25), (*hi[j], 33.6), (*hi[i], 33.6)])
+            k.face([(6.8, 7.4, 33.6), (6.8, d - 7.4, 33.6), (6.8, d / 2, 34.0)]); k.face([(-6.8, d - 7.4, 33.6), (-6.8, 7.4, 33.6), (-6.8, d / 2, 34.0)])
             k.face([(-6.8, 7.4, 33.6), (6.8, 7.4, 33.6), (6.8, d / 2, 34.0), (-6.8, d / 2, 34.0)]); k.face([(-6.8, d / 2, 34.0), (6.8, d / 2, 34.0), (6.8, d - 7.4, 33.6), (-6.8, d - 7.4, 33.6)])
         for i in range(6):
             palmette(k, AX[0] - 2.365 + 4.73 * i, -0.3, z1 + 0.25, 0.8, 0.95)
@@ -310,8 +312,8 @@ def side(k, path, n):
                 continue
             m = max(1, round(L / 5.4))
             xs = [L * (i + 0.5) / m for i in range(m)]
-            low = [arched(x, 0.4 + 1.6, 1.9, 3.8, n=k.seg(8, 4)) for x in xs]
-            high = [arched(x, 9.6, 2.3, 6.0, n=k.seg(10, 5)) for x in xs] + [round_(x, 17.8, 0.85, 10) for x in xs]
+            low = [arched(x, 0.4 + 1.6, 1.9, 3.8, n=k.seg(6, 4)) for x in xs]
+            high = [arched(x, 9.6, 2.3, 6.0, n=k.seg(7, 4)) for x in xs] + [round_(x, 17.8, 0.85, 8) for x in xs]
             with k.use("wall"):
                 p6.facade(k, L, BALC + 2.5, low, 0.35, z=-2.5, glass="glass2"); p6.facade(k, L, TOP - BALC, high, 0.4, z=BALC, glass="glass2")
             with k.use("trim"):
@@ -319,7 +321,7 @@ def side(k, path, n):
                 k.sweep([(0, 0), (0.15, 0.1), (0.2, 0.4), (0.7, 0.5), (0.8, 0.9), (-0.3, 1.0)], [(0, 0), (L, 0)], z=TOP - 0.95)
                 if k.lod < 2:
                     for x in xs:
-                        p6.raised(k, ring(x, 9.6, 2.3, 6.0, 0.35, k.seg(10, 5)), 0.14)
+                        p6.raised(k, ring(x, 9.6, 2.3, 6.0, 0.35, k.seg(7, 4)), 0.14)
                         p6.raised(k, shapely.Point(x, 17.8).buffer(1.2, 3).difference(shapely.Point(x, 17.8).buffer(0.85, 3)), 0.12)
                     for i in range(m + 1):
                         k.box(0.9, 0.3, TOP - 1.0 - BALC, min(max(L * i / m, 0.45), L - 0.45), -0.1, BALC, top=False)
@@ -352,14 +354,15 @@ def build(k):
             with k.use("floor"):
                 k.box(2 * HALF - 1.6, 5.4, 2.05, 0, 3.0, -2.0); k.box(2 * IN - 1.0, 1.1, 1.9, 0, -0.05, -2.0)
         for x in AX:
-            k.flood(x, -4.2, 0.6, 60, (0, 1)); k.flood(x, -0.3, 9.0, 12); k.flood(x, 1.5, 24.6, 12)
+            k.flood(x, -8.0, 0.4, 110, (0, 1))
         for s in (-1, 1):
             for x in (17, 21.6, 26.5):
-                k.flood(s * x, -4.2, 0.6, 60, (0, 1))
-            k.flood(s * BLOCK, -1.4, 8.9, 16); k.flood(s * BLOCK, -1.6, 21.0, 12)
+                k.flood(s * x, -8.0, 0.4, 90, (0, 1))
+        k.flood(-7, 1.2, 24.6, 30, (0, 1)); k.flood(7, 1.2, 24.6, 30, (0, 1))
 
 
 if __name__ == "__main__":
+    p6.refine(5.0, 40.0, 0.3, 1)
     if sys.argv[1:2] == ["preview"]:
         z = G
         views = [((XC, YF - 62, z + 4), (XC, YF, z + 15.5), 38), ((XC - 45, YF - 40, z + 2), (XC - 6, YF, z + 14), 50), ((XC + 50, YF - 60, z + 55), (XC, YF + 18, z + 12), 45), ((XC - 9, YF - 12, z + 1.7), (XC + 3, YF, z + 10), 70)]
