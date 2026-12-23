@@ -228,12 +228,17 @@ export class Sky {
     return [0, 1, 2].map((c) => (t < 1 ? at(last, c) * (1 - t) + at(next, c) * t : at(next, c)));
   }
 
-  // Everything that depends on the hour and the weather, for the uniform block.
-  light(air, night) {
-    const st = this.state, sun = this.sun, el = sun.elevation, isMoon = el < MOON_FROM, k = SKY_GAIN, { clouds, renderer } = this.g;
+  // Where the light comes from: the sun, or at night the moon.
+  direction() {
+    const sun = this.sun, el = sun.elevation, isMoon = el < MOON_FROM;
     // the moon stands opposite the sun, but never low, so that nights keep some shape
     const mAz = sun.azimuth + Math.PI * 0.86, mEl = clamp(-el, 0.45, 0.9), moon = [Math.sin(mAz) * Math.cos(mEl), Math.sin(mEl), -Math.cos(mAz) * Math.cos(mEl)];
-    const dir = isMoon ? moon : norm([sun.dir[0], Math.max(sun.dir[1], 0.03), sun.dir[2]]);
+    return { isMoon, moon, dir: isMoon ? moon : norm([sun.dir[0], Math.max(sun.dir[1], 0.03), sun.dir[2]]) };
+  }
+
+  // Everything that depends on the hour and the weather, for the uniform block.
+  light(air, night) {
+    const st = this.state, sun = this.sun, el = sun.elevation, k = SKY_GAIN, { clouds, renderer } = this.g, { isMoon, moon, dir } = this.direction();
     const cloudMoon = el < CLOUD_MOON_FROM, cloudDir = cloudMoon ? moon : norm([sun.dir[0], Math.max(sun.dir[1], -0.03), sun.dir[2]]);
     if (renderer.reset || !clouds.fresh) clouds.restart(cloudDir, cloudMoon, dir);
     const seen = clouds.seen, rise = smooth(MOON_FROM, MOON_FROM - 0.05, el), moonlight = MOONLIGHT.map((c) => c * rise), direct = isMoon ? moonlight.map((c) => c * MOON_ON_CITY) : st.sun;

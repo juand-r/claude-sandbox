@@ -96,7 +96,7 @@ export class Trees {
     for (const [key, f] of this.fields) if (g.city.regions.get(key) !== f.r) this.drop(key, f);
     while (this.pending.length) { const r = this.pending.shift(); if (g.city.regions.get(r.data.meta.rx + ',' + r.data.meta.rn) === r) this.take(r); if (!g.tool) break; }
     this.models.update(Math.round(g.clock.day));
-    const left = this.pictures.update(this.used, g.sky.light(g.air, g.night).dir, g.tool ? 1e9 : 3);
+    const left = this.pictures.update(this.used, g.sky.direction().dir, g.tool ? 1e9 : 3);
     this.trunks.update(this.fields, g.player?.pos ?? g.cam.pos, this.models);
     this.done = !this.pending.length && !left && this.trunks.done;
   }
