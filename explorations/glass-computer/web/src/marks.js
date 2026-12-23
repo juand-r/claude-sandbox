@@ -26,13 +26,15 @@
 // How it works. Every group, every step of a wave and every owner of pixels has an ink: a colour
 // with a strength. Textures say which net, line, bit or pixel has which ink. So to mark a wire
 // is to write one number, and to let a wave run is to change a few inks. The shapes that are drawn
-// on top of the chip, so that a thin wire can be seen from far away, come from wiring.js.
+// on top of the chip, so that a thin wire can be seen from far away, come from wiring.js, and the
+// times at which the light of a wave gets to them from wave.js.
 import { LINES, LINES_W } from "./data.js";
 import { MARK, linear } from "./look.js";
 import { SCREEN_H, SCREEN_W } from "./places.js";
 import { INK, INKS_H, INKS_W } from "./renderer.js";
 import { CURVE, LAMP_COLOUR } from "./shaders.js";
-import { PIECE, Wiring } from "./wiring.js";
+import { LATEST, UNITS, frontOf, planWave } from "./wave.js";
+import { PIECE, Wiring, around } from "./wiring.js";
 
 export const HAPPENED = "#f8b56a", OTHERWISE = "#63d3d2";      // the two inks of the page, as in style.css
 const FADE = 0.2;                        // seconds in which the grey and a group come and go
@@ -42,10 +44,7 @@ const DIMMED = 0.26;                     // light that the other owners keep whi
 const LEAVING = 0.3, AGES = 6;           // two worlds: seconds in which a wire fades that no longer differs, and in how many steps
 const MANY = 2000;                       // with more marked things than that the labels no longer care for them
 
-// A wave. Its time is counted in units, so that it fits into 16 bits; the rest is for branches that go on after the end.
-const UNITS = 60000, LATEST = 65535;
-const FRONT = 2.5, COOLING = 0.22;       // brightness of the front above that of the wire, and seconds in which it fades
-const HOP = 1, REACH = 500;              // share of the time for one gate; a wire of REACH lambda takes as long, one of 4 times the length twice as long
+const FRONT = 2.5, COOLING = 0.22;       // a wave: brightness of the front above that of the wire, and seconds in which it fades
 const SIDE_BRANCH = 0.3;                 // strength of the parts of a wire that do not lead to the next gate
 
 /** The light in the scene that comes out of the final pass as this colour: its tone curve backwards. */
@@ -65,6 +64,7 @@ export class Marks {
     this.groups = new Map();             // name -> group: { strength, parts: [{ colour, things, runs }], wave }
     this.leaving = [];                   // groups that have been taken away and still fade
     this.wiring = new Wiring(chip);
+    this.padOf = new Map(chip.pads.map(({ net, x, y, w, h }) => [net, [x, y, x + w, y + h]]));
     this.rowOf = new Map(chip.macros.map((m, row) => [m.name, row]));
     this.thread = Object.assign((stops, current = null, { joined = true } = {}) => labels.thread.set((stops ?? []).map(({ place }) => places.resolve(place)), current, joined), { on: null });
     Object.defineProperty(this.thread, "current", { get: () => labels.thread.current, set: (index) => { labels.thread.current = index; } });
@@ -87,7 +87,8 @@ export class Marks {
    *  stop(), which takes the wave away. Afterwards everything stays lit until it is cleared. */
   wave(name, { colour, steps, seconds, strength = 1 }) {
     if (!steps.length) throw new Error("A wave needs at least one step");
-    const { parts, starts } = this.plan(steps), marks = this, begin = this.clock;
+    if (this.chip.nets.length > LATEST) throw new Error("Too many nets for a wave");
+    const { parts, starts } = planWave(steps, this.wiring, this.places, (step) => this.rectsOf(step)), marks = this, begin = this.clock;
     const time = () => (marks.calm ? Infinity : ((marks.clock - begin) / seconds) * UNITS), now = () => Math.min(UNITS, time());
     const group = { strength, parts: parts.map((p) => ({ ...p, colour })), wave: { time, cooling: UNITS * COOLING / seconds, over: false } };
     this.replace(name, group);
@@ -96,7 +97,7 @@ export class Marks {
       starts: starts.map((t) => t / UNITS),
       get progress() { return now() / UNITS; },
       get step() { return starts.findLastIndex((t) => t <= now()); },
-      get point() { return marks.frontOf(parts[this.step], now()); },
+      get point() { return frontOf(parts[this.step], now()); },
       stop() { if (marks.groups.get(name) === group) marks.clear(name); },
     };
   }
@@ -197,49 +198,6 @@ export class Marks {
     this.changed = true;
   }
 
-  // -- waves -----------------------------------------------------------------------------
-
-  /** When the front of a wave gets where. Each step lasts until the signal has reached the next gate. */
-  plan(steps) {
-    const { wiring, places, chip } = this, inside = ([a, b, c, d]) => [a + 2, b + 2, c - 2, d - 2];       // a wire that only touches the edge of a gate does not belong to it
-    const gatesOf = (step) => [...(step?.cells ?? []), ...(step?.nets ?? []).map((n) => wiring.driver[n]).filter((i) => i >= 0)];
-    let here = null;                               // where the signal has got to, as a rectangle
-    const legs = steps.map((step, k) => {
-      const next = new Set(gatesOf(steps[k + 1])), rects = this.rectsOf(step);
-      if (rects.length) here = rects[0];
-      const runs = (step.nets ?? []).map((net) => {
-        const source = wiring.sourceOf(net).map(inside), to = (wiring.readers.get(net) ?? []).filter((i) => next.has(i)).map((i) => ({ rect: inside(places.cellRect(i)) }));
-        return { net, first: wiring.start[net], ...wiring.run(net, source.length ? source : here ? [here] : [], to), leads: to.length > 0 };
-      });
-      const main = runs.find((r) => r.leads) ?? runs[0];
-      if (main) here = [...main.end, ...main.end];
-      return { things: step, rects, runs, far: main ? Math.max(...runs.filter((r) => r.leads === main.leads).map((r) => r.far)) : 0, at: rects.length ? centre(rects[0]) : null };
-    });
-    const weights = legs.map(({ far }) => HOP + Math.sqrt(far / REACH)), all = weights.reduce((s, w) => s + w, 0), starts = [];
-    let t = 0;
-    const parts = legs.map((leg, k) => {
-      const start = t, end = t += (weights[k] / all) * UNITS, wait = ((end - start) * HOP * 0.3) / weights[k];      // the gate first, then its wire
-      starts.push(start);
-      return { ...leg, start, end, from: start + wait, slope: leg.far > 0 ? (end - start - wait) / leg.far : 0 };
-    });
-    if (chip.nets.length > LATEST) throw new Error("Too many nets for a wave");
-    return { parts, starts };
-  }
-
-  /** The point of the die where the front of a wave is during one of its steps. */
-  frontOf({ runs, from, slope, at }, time) {
-    const main = runs.find((r) => r.leads) ?? runs[0];
-    if (!main) return at;
-    const gone = slope > 0 ? Math.max(0, (time - from) / slope) : Infinity;
-    let point = main.path[0].from;
-    for (const p of main.path) {
-      const long = Math.abs(p.to[0] - p.from[0]) + Math.abs(p.to[1] - p.from[1]), share = long > 0 ? Math.min(1, Math.max(0, (gone - p.at) / long)) : 1;
-      if (gone < p.at) break;
-      point = [0, 1].map((v) => p.from[v] + (p.to[v] - p.from[v]) * share);
-    }
-    return point;
-  }
-
   // -- textures and shapes -------------------------------------------------------------
 
   /** The rectangles of all things of a group that are not wires. What does not exist is said here, to whoever asked for it. */
@@ -253,74 +211,80 @@ export class Marks {
 
   build() {
     this.changed = false;
-    const { numbers, wiring, places, renderer } = this, shapes = this.shapes ??= new Shapes(), { ram } = places;
+    const { numbers, renderer } = this;
     for (const k in numbers) numbers[k].fill(0);
-    shapes.clear();
     this.used = [];                                // what each ink is made of; number 1 comes first
     const ink = (...parts) => { this.used.push(...parts); if (this.used.length >= INKS_W * INKS_H) throw new Error(`More than ${INKS_W * INKS_H - 1} inks at once`); return this.used.length - parts.length + 1; };
-    const line = (at, number) => {
-      if (!numbers.lines[at]) for (const [a, b, c, d] of wiring.lineBoxes(at)) shapes.add("lines", a, b, c, d, at, LINE);
-      numbers.lines[at] = number;
-    };
-    const net = (n, number) => {
-      for (const at of wiring.linesOf.get(n) ?? []) line(at, number);
-      const isNew = !numbers.nets[n];
-      numbers.nets[n] = number;
-      if (!isNew) return;
-      const [a, b, c] = [wiring.start[n], wiring.large[n], wiring.start[n + 1]], o = 3 * n;
-      shapes.copy("nets", wiring.pieces, a, b);
-      shapes.copy("small", wiring.pieces, b, c);
-      if (wiring.spot[o + 2] >= 0) shapes.add("spots", wiring.spot[o], wiring.spot[o + 1], wiring.spot[o + 2], 0, n, NET + SPOT);
-    };
-    const thing = ([a, b, c, d], number, kind = OWN, time = 0) => {
-      shapes.add("things", a, b, c, d, number, kind, time);
-      shapes.add("spots", (a + c) >> 1, (b + d) >> 1, Math.max(c - a, d - b), 0, number, kind + SPOT, time);
-    };
-    const bit = (n, number) => {
-      if (!numbers.bits[n]) {
-        const row = Math.floor(n / RAM_COLUMNS), [a, b, c, d] = places.arrayCell(ram, n % RAM_COLUMNS, row), [l, t, r, u] = row < SCREEN_H ? renderer.plate : [0, 0, c - a, d - b];      // on the screen only the stripe
-        thing([a + l, b + t, a + r, b + u], n, BIT);
-      }
-      numbers.bits[n] = number;
-    };
-
-    for (const group of [...this.leaving, ...this.groups.values()]) for (const part of group.parts) {
-      const main = { group, part, strength: 1 }, number = ink(main, { ...main, strength: SIDE_BRANCH }), { nets = [], lines = [], bits = [] } = part.things;
-      if (part.runs) for (const run of part.runs) this.addRun(shapes, net, run, part, number); else for (const n of nets) net(n, number);
-      for (const at of lines) line(at, number);
-      for (const n of bits) bit(n, number);
-      for (const rect of part.rects) thing(rect, number, OWN, part.start ?? 0);
-    }
-    if (this.trailing) {
-      const number = [0], { nets, lines, bits } = this.trail;
-      for (const colour of [HAPPENED, OTHERWISE]) for (let age = 0; age <= AGES; age++) number.push(ink({ colour, always: 1, strength: 1 - age / (AGES + 1) }));
-      nets.forEach((t, n) => { if (t) net(n, number[t]); });
-      lines.forEach((t, at) => { if (t) line(at, number[t]); });
-      bits.forEach((t, n) => { if (t) bit(n, number[t]); });
-    }
     if (this.owners) {
       const { owner, colours } = this.owners, number = colours.map((colour, owned) => ink({ colour, owned }));
       owner.forEach((who, p) => { if (who >= 0) { if (!(who in number)) throw new Error(`Pixel ${p} belongs to number ${who}, which has no colour`); numbers.owners[p] = number[who]; } });
     }
+    // First everything gets its number. What several groups want belongs to the last of them, and in a wave to the first step.
+    const things = [], linesOf = (nets) => nets.flatMap((n) => this.wiring.linesOf.get(n) ?? []);
+    for (const group of [...this.leaving, ...this.groups.values()]) {
+      const first = this.used.length + 1;
+      for (const part of group.parts) {
+        const main = { group, part, strength: 1 }, number = ink(main, { ...main, strength: SIDE_BRANCH }), { nets = [], lines = [], bits = [] } = part.things;
+        const claim = (kind, list) => { for (const n of list) if (numbers[kind][n] < first) numbers[kind][n] = number; };
+        claim("nets", nets); claim("lines", lines); claim("lines", linesOf(nets)); claim("bits", bits);
+        for (const rect of part.rects) things.push([rect, number, part.start]);
+      }
+    }
+    if (this.trailing) {
+      const number = [0], { nets, lines, bits } = this.trail;
+      for (const colour of [HAPPENED, OTHERWISE]) for (let age = 0; age <= AGES; age++) number.push(ink({ colour, always: 1, strength: 1 - age / (AGES + 1) }));
+      nets.forEach((t, n) => { if (t) { numbers.nets[n] = number[t]; for (const at of this.wiring.linesOf.get(n) ?? []) numbers.lines[at] = number[t]; } });
+      lines.forEach((t, at) => { if (t) numbers.lines[at] = number[t]; });
+      bits.forEach((t, n) => { if (t) numbers.bits[n] = number[t]; });
+    }
+    // A pixel that has an owner shows the colour of its owner.
+    if (this.owners) for (let n = 0; n < RAM_COLUMNS * SCREEN_H; n++) if (numbers.owners[n >> 1]) numbers.bits[n] = 0;
     renderer.owned = !!this.owners;
     renderer.split = numbers.bits.some((n) => n > 0);
     renderer.setMarks(numbers);
-    const { data, sections, crowd, few } = shapes.finish(this.chip.die);
+    const { data, sections, crowd, few } = this.shapesOf(things);
     renderer.setMarkShapes(data, sections);
     this.crowd = crowd;
     this.labels.marked = few;
     this.writeInks();
   }
 
-  /** The pieces of a net in a wave: each with the time at which the front gets there. The way to the next
-   *  gate is drawn once more, above the rest, which is paler. */
-  addRun(shapes, net, { net: n, first, at, entry, path, leads }, { from, slope }, number) {
-    net(n, number);                                // near by the wire has the colour as a whole
-    const { wiring } = this, time = (way) => Math.min(LATEST, Math.round(from + way * slope));
-    const stamp = (section, a, b) => shapes.patch(section, b - a, (data, o, k) => { const i = a - first + k; if (leads) data[o + 5] = NET + BRANCH; data[o + 6] = time(at[i]); data[o + 7] = entry[i]; });
-    stamp("nets", first, wiring.large[n]);
-    stamp("small", wiring.large[n], wiring.start[n + 1]);
-    if (leads) for (const p of path) shapes.add("lines", ...p.rect, n, NET, time(p.at), p.entry);
+  /** The shapes of everything that has a number, and of some things that are no wires: [rectangle, number, time]. */
+  shapesOf(things) {
+    const { numbers: { nets, lines, bits }, wiring, places, renderer, padOf } = this, shapes = this.shapes ??= new Shapes(), { ram } = places, partOf = (number) => this.used[number - 1].part;
+    shapes.clear();
+    const spot = ([a, b, c, d], number, kind, time) => shapes.add("spots", (a + c) >> 1, (b + d) >> 1, Math.max(c - a, d - b), 0, number, kind + SPOT, time);
+    const thing = (rect, number, kind, time = 0) => { shapes.add("things", ...rect, number, kind, time); spot(rect, number, kind, time); };
+    for (const [rect, number, time] of things) thing(rect, number, OWN, time);
+    for (let n = 0; n < this.chip.nets.length; n++) if (nets[n]) {
+      const [a, b, c] = [wiring.start[n], wiring.large[n], wiring.start[n + 1]], [x, y, size] = wiring.spot.subarray(3 * n, 3 * n + 3), part = partOf(nets[n]), run = part?.runs?.get(n), time = run && timer(part);
+      shapes.copy("nets", wiring.pieces, a, b);
+      shapes.copy("small", wiring.pieces, b, c);
+      if (size >= 0) shapes.add("spots", x, y, size, 0, n, NET + SPOT, time?.(run.lead));
+      if (padOf.has(n)) thing(padOf.get(n), nets[n], OWN, time?.(run.lead));
+      if (run) this.timeNet(shapes, n, run, time);
+    }
+    for (let at = 0; at < lines.length; at++) if (lines[at]) {
+      const part = partOf(lines[at]), track = part?.tracks?.get(at), time = part && timer(part), boxes = wiring.lineBoxes(at);
+      if (!boxes.length) continue;                 // the drawing that stands in for the real one has not all of them
+      spot(around(boxes), at, LINE, track ? time(Math.min(...track.boxes.map((p) => p.at))) : 0);
+      if (!track) for (const box of boxes) shapes.add("lines", ...box, at, LINE);
+      else for (const [pieces, kind] of track.main ? [[track.boxes, LINE + BRANCH], [track.main, LINE]] : [[track.boxes, LINE]]) for (const p of pieces) shapes.add("lines", ...p.rect, at, kind, time(p.at), p.entry);
+    }
+    for (let n = 0; n < bits.length; n++) if (bits[n]) {
+      const row = Math.floor(n / RAM_COLUMNS), [a, b, c, d] = places.arrayCell(ram, n % RAM_COLUMNS, row), [l, t, r, u] = row < SCREEN_H ? renderer.plate : [0, 0, c - a, d - b], part = partOf(bits[n]);      // on the screen only the stripe
+      thing([a + l, b + t, a + r, b + u], n, BIT, part?.bits ? timer(part)(part.bits.get(n)) : 0);
+    }
+    return shapes.finish(this.chip.die);
+  }
+
+  /** In a wave every piece of a net has the time at which the front gets there. The way to the next gate is drawn once
+   *  more, above the rest, which is paler. */
+  timeNet(shapes, n, { at, entry, path, leads, lead }, time) {
+    const { start, large } = this.wiring, stamp = (section, a, b) => shapes.patch(section, b - a, (data, o, k) => { const i = a - start[n] + k; if (path && leads) data[o + 5] = NET + BRANCH; data[o + 6] = time(lead + at[i]); data[o + 7] = entry[i]; });
+    stamp("nets", start[n], large[n]);
+    stamp("small", large[n], start[n + 1]);
+    if (path && leads) for (const p of path) shapes.add("lines", ...p.rect, n, NET, time(lead + p.at), p.entry);
   }
 
   writeInks() {
@@ -336,7 +300,8 @@ export class Marks {
   }
 }
 
-const centre = ([a, b, c, d]) => [(a + c) / 2, (b + d) / 2];
+/** The time at which the front of a wave has gone so many lambda in one of its steps. */
+const timer = ({ from, slope }) => (way) => Math.min(LATEST, Math.round(from + way * slope));
 
 /** Where the lines of a memory block begin in the table of lines, by the names of the nets. */
 const LINE_NAMES = { rom: { r: LINES.row, bl: LINES.colA }, ram: { r: LINES.row, rn: LINES.row, wl: LINES.row, bl: LINES.colA, blb: LINES.colB, x: LINES.colB } };

@@ -93,6 +93,20 @@ export class Wiring {
     return lines;
   }
 
+  /** Piece i of the list `pieces`, as a rectangle. */
+  box(i) { return this.pieces.subarray(PIECE * i, PIECE * i + 4); }
+
+  /** The piece of a net that is nearest to a rectangle, and how far it is from it: [number of the piece, distance]. */
+  nearest(net, [a, b, c, d]) {
+    const { pieces, start } = this;
+    let best = -1, least = Infinity;
+    for (let i = start[net], o = PIECE * i; i < start[net + 1]; i++, o += PIECE) {
+      const away = Math.max(pieces[o] - c, a - pieces[o + 2], 0) + Math.max(pieces[o + 1] - d, b - pieces[o + 3], 0);
+      if (away < least) { least = away; best = i; }
+    }
+    return [best, least];
+  }
+
   /** Where the signal of a net comes from, as rectangles: the gate that drives it, for a net inside a gate
    *  this gate, for an input of the chip its pad. Empty for the lines that memory blocks share. */
   sourceOf(net) {
@@ -130,10 +144,10 @@ export class Wiring {
    *    entry   where on its long side it is reached
    *    path    the pieces of the way from the start to `end`, cut to what is used: { rect, at, entry, from, to } */
   run(net, from, to) {
-    const { pieces, layer, chip: { layerNames } } = this, first = this.start[net], count = this.start[net + 1] - first, poly = layerNames.indexOf("poly");
+    const { layer, chip: { layerNames } } = this, first = this.start[net], count = this.start[net + 1] - first, poly = layerNames.indexOf("poly");
     if (!count) throw new Error(`The wire ${this.chip.nets[net]} is not in the drawing`);
     const at = new Float32Array(count).fill(Infinity), ex = new Int16Array(count), ey = new Int16Array(count), parent = new Int32Array(count).fill(-1), done = new Uint8Array(count);
-    const box = (k) => pieces.subarray(PIECE * (first + k), PIECE * (first + k) + 4), level = (k) => LEVEL[layerNames[layer[first + k]]];
+    const box = (k) => this.box(first + k), level = (k) => LEVEL[layerNames[layer[first + k]]];
     const touch = (p, q) => p[0] <= q[2] && p[2] >= q[0] && p[1] <= q[3] && p[3] >= q[1];
     const squares = new Map(), each = ([a, b, c, d], visit) => { for (let y = Math.floor(b / SQUARE); y <= Math.floor(d / SQUARE); y++) for (let x = Math.floor(a / SQUARE); x <= Math.floor(c / SQUARE); x++) visit(y * 4096 + x); };
     for (let k = 0; k < count; k++) each(box(k), (s) => { const list = squares.get(s); if (list) list.push(k); else squares.set(s, [k]); });
@@ -175,6 +189,24 @@ export class Wiring {
     for (let k = 0; k < count; k++) if (!done[k]) { const [a, b] = box(k); at[k] = at[last]; ex[k] = a; ey[k] = b; }
     return { far: at[tip], end: [ex[tip], ey[tip]], at, entry: Int16Array.from({ length: count }, (_, k) => long(k)), path: path.reverse() };
   }
+
+  /** The same at a glance, for waves of hundreds of wires, in which nobody can follow a single one: as if every
+   *  piece were reached straight from the start. There is no path. */
+  glance(net, from, to) {
+    const { pieces, start, chip } = this, first = start[net], count = start[net + 1] - first, at = new Float32Array(count), entry = new Int16Array(count);
+    if (!count) throw new Error(`The wire ${chip.nets[net]} is not in the drawing`);
+    const [sx, sy] = middleOf(from[0] ?? this.box(first));
+    let far = 0;
+    for (let k = 0, o = PIECE * first; k < count; k++, o += PIECE) {
+      const a = pieces[o], b = pieces[o + 1], c = pieces[o + 2], d = pieces[o + 3], x = sx < a ? a : sx > c ? c : sx, y = sy < b ? b : sy > d ? d : sy;
+      at[k] = Math.abs(x - sx) + Math.abs(y - sy);
+      entry[k] = d - b > c - a ? y : x;
+      if (at[k] > far) far = at[k];
+    }
+    let end = [sx, sy], least = Infinity;
+    for (const { rect } of to) { const [x, y] = middleOf(rect), away = Math.abs(x - sx) + Math.abs(y - sy); if (away < least) { least = away; end = [x, y]; } }
+    return { far: Math.min(far, least), end, at, entry, path: null, way: [{ at: 0, from: [sx, sy], to: end }] };
+  }
 }
 
 /** A rectangle of a template in cell (i, j) of its array, on the die. */
@@ -197,8 +229,9 @@ function joined(rects, k) {
   return out;
 }
 
+const middleOf = ([a, b, c, d]) => [(a + c) / 2, (b + d) / 2];
 /** The box around some rectangles. */
-const around = (rects) => rects.reduce((p, q) => [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[2], q[2]), Math.max(p[3], q[3])]);
+export const around = (rects) => rects.reduce((p, q) => [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[2], q[2]), Math.max(p[3], q[3])]);
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 

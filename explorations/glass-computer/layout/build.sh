@@ -6,15 +6,15 @@
 #     layout/build.sh PROGRAM.pane program    only what depends on the program. The circuit, the cells, the
 #                                             placement and the wires stay as they are in build/
 #
-# The work from the drawing on is done on copies in build/chip.work. The results move to build/ together at the
-# end, and only if every check has passed: the page is made from them.
+# The work from the drawing on is done on copies, in a folder of its own inside build/. The results move to build/
+# together at the end, and only if every check has passed: the page is made from them. If a check fails, the
+# folder stays there to be looked at.
 #
 # About 20 minutes on a busy machine and 3 GB of memory. Design rules and KLayout's comparison take most of it.
 set -e
 cd "$(dirname "$0")/.."
 SOURCE="${1:-game/blocks.pane}"
 PROGRAM="$(basename "$SOURCE" .pane).json"
-W=build/chip.work
 PY="nice -n 10 .venv/bin/python"
 
 step() {
@@ -34,7 +34,7 @@ if [ "$2" != program ]; then
     step sh pnr/build.sh                                # places the cells and draws the wires
 fi
 
-mkdir -p "$W"
+W="$(mktemp -d build/chip.XXXXXX)"
 cp build/netlist.json build/gates.json build/abstract.json build/placement.json build/routes.json "build/$PROGRAM" "$W"
 step $PY layout/chip.py draw "$W/$PROGRAM" --build "$W"          # glass.oas
 step $PY layout/chip.py check "$W/$PROGRAM" --build "$W"         # design rules; comparison with the circuit by KLayout
@@ -50,5 +50,6 @@ for name in netlist.json gates.json abstract.json placement.json routes.json "$P
 done
 (cd "$W" && mv glass.oas glass.check.json letters.json extracted.tnet extracted.tnet.json extracted.npz \
     chip.tnet chip.tnet.json chip.json chip.bin origin.json ..)
+rm -r "$W"
 echo
 echo "== $(date +%H:%M:%S) all steps passed"

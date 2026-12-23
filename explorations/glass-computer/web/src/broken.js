@@ -18,6 +18,7 @@ import { BrokenChip } from "../../hw/forced.mjs";
 import { FIRST_CYCLE } from "../../why/history.mjs";
 import { programOf } from "../../why/program.mjs";
 import { FLIPFLOPS, amounts, ones } from "./bits.js";
+import { onlyTimeMoved, standOn } from "./stopped.js";
 
 const SNAPSHOT_EVERY = 8;                              // ticks of world b
 const POINTS = 80;                                     // of the curve
@@ -28,14 +29,6 @@ const WORD = 4, PIXELS_PER_WORD = 16, WORDS_PER_LINE = 8;
 const startOfTick = (cycle) => cycle - (cycle - FIRST_CYCLE) % TICK_CYCLES;
 /** The last cycle of a tick. In it a sleeping program wakes up. */
 const endOfTick = (cycle) => startOfTick(cycle) + TICK_CYCLES - 1;
-
-/** The state of a machine whose program has stopped, n cycles later. Time, the tone generator and the flip-flops
- *  behind the keys go on: engine E knows how. */
-export function standStill(state, n) {
-  const machine = Object.assign(Object.create(Machine.prototype), state);
-  if (n > 0) { machine.advanceTone(n); machine.advance(n); }
-  return machine;
-}
 
 /** A chip of hw/forced.mjs that goes through a record and gets its keys. */
 class Player {
@@ -49,8 +42,9 @@ class Player {
     this.chip.hold(net, value);
     this.byGates = this.chip.counting.has(net);        // then only the gates know how time goes on while the program stands
   }
+  get exports() { return this.chip.exports; }
   put(state) { this.chip.take(state); this.cycle = state.cycle; this.clashed = false; }
-  state() {
+  snapshot() {
     const { chip: { state, regs, ram }, cycle, history } = this;
     return { ...Object.fromEntries(FLIPFLOPS.map((name, i) => [name, state[i]])), regs: regs.slice(), ram: ram.slice(), cycle, keys: history.keysAt(cycle) };
   }
@@ -62,13 +56,10 @@ class Player {
       const next = Math.min(goal, history.nextEvent(this.cycle)), n = next - this.cycle, did = chip.run(n);
       if (chip.clash) { this.clashed = true; this.cycle += did - 1; return; }
       this.cycle += did;
-      if (did < n) this.stand(n - did);                // the program has stopped
+      if (did < n) standOn(this, n - did, this.byGates);         // the program has stopped
+      this.clashed = chip.clash;                       // never seen on a chip that had stopped before
       chip.setKeys(history.keysAt(next));
     }
-  }
-  stand(n) {
-    if (this.byGates) this.chip.exports.g_step(n); else this.chip.take(standStill(this.state(), n));
-    this.cycle += n;
   }
   /** One cycle. Afterwards the wires have the values of this cycle. */
   step() {
@@ -78,8 +69,6 @@ class Player {
   }
   /** Has the program slept in the last cycle, or stopped? On a broken chip something may move all the same. */
   get idles() { const { chip } = this; return (chip.bus("stall") & 1) === 1 || chip.get("halted") === 1; }
-  /** Everything that stays as it is while a program really sleeps: all but time, sound and the flip-flops behind the keys. */
-  get rest() { const { chip: { state, regs, ram } } = this, [pc, , toneP, , , , , halted, fault] = state; return Uint32Array.of(pc, toneP, halted, fault, ...regs, ...ram); }
   /** The instruction of the last cycle. */
   get at() { return this.chip.bus("pc") >>> 2; }
 }
@@ -109,7 +98,7 @@ export class BrokenWorlds {
     broken.put(this.states.findLast((s) => s.cycle <= cycle));
     broken.to(cycle);
     if (broken.clashed) throw new RangeError(`World b ends in cycle ${broken.cycle}, before cycle ${cycle}`);
-    b.restore({ ...broken.state(), reset: 0 });
+    b.restore({ ...broken.snapshot(), reset: 0 });
     return { a: history.stateAt(cycle), b };
   }
 
@@ -139,19 +128,16 @@ export class BrokenWorlds {
       broken.to(next);
       if (broken.clashed) { found.clash = { cycle: broken.cycle }; this.lookInto(from, broken.cycle); return; }
       history.follow(a, next);
-      if (a.cycle < next) this.standA(next);
       [a, broken.chip].forEach(({ ram }, k) => { if (before[k].some((v, w) => v !== ram[w])) found.moved["ab"[k]] = next; });
       if (this.isNews()) {
-        this.now = broken.state();
+        this.now = broken.snapshot();
         this.lookInto(from, next);
         broken.put(this.now);
       }
-      if ((next - this.states.at(-1).cycle) >= SNAPSHOT_EVERY * TICK_CYCLES) this.states.push(broken.state());
+      if ((next - this.states.at(-1).cycle) >= SNAPSHOT_EVERY * TICK_CYCLES) this.states.push(broken.snapshot());
     }
-    this.now = broken.state();
+    this.now = broken.snapshot();
   }
-  /** The program of world a has stopped. */
-  standA(cycle) { const { a, history } = this; while (a.cycle < cycle) { const next = Math.min(cycle, history.nextEvent(a.cycle)), n = next - a.cycle; a.advanceTone(n); a.advance(n); a.setKeys(history.keysAt(next)); } }
 
   /** Does something differ now that did not differ at the end of any earlier tick? */
   isNews() {
@@ -191,9 +177,9 @@ export class BrokenWorlds {
       step();
       if (everyCycle || sound.cycle >= to || !both.every(({ idles }) => idles)) continue;
       // If one more cycle changes nothing, the next ones will not either, until there is a tick or a key.
-      const before = both.map(({ rest }) => rest);
+      const before = both.map((player) => player.snapshot());
       step();
-      if (!both.every(({ rest }, k) => rest.every((word, i) => word === before[k][i]))) continue;
+      if (!both.every((player, k) => onlyTimeMoved(before[k], player.snapshot()))) continue;
       const next = Math.min(to, Math.max(sound.cycle, endOfTick(sound.cycle)));
       for (const player of both) player.to(next);
     }

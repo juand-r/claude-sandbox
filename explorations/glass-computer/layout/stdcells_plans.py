@@ -3,16 +3,20 @@
 All positions are "x,y" in lambda. Gates stand at x = 8, 16, ..., sources and
 drains at x = 4, 12, ...
 
-REGBIT and LOAD were drawn by hand. The others were found by stdcells_search.py and
-are copied from what it prints. For the small cells it tried every order of the
-gates. For the large ones there are thousands of orders, and these commands wire the
-best one that was found:
+REGBIT and LOAD were drawn by hand. The others are copied from what
+stdcells_search.py prints. In the small cells it tried every order of the gates:
 
-    python layout/stdcells_search.py XOR2  --gaps 2 --orders 10 11 1
-    python layout/stdcells_search.py XNOR2 --gaps 2 --orders 9 10 1
-    python layout/stdcells_search.py MUX2  --gaps 2 --orders 65 66 1
-    python layout/stdcells_search.py LAT   --gaps 1 --orders 3 4 1
+    python layout/stdcells_search.py NAND2
+
+The large cells have too many orders for that. These commands wire the best order
+that was found; on the right, how many were tried:
+
+    python layout/stdcells_search.py XOR2  --gaps 2 --orders 10 11 1      120 of 8736
+    python layout/stdcells_search.py XNOR2 --gaps 2 --orders 9 10 1       5 of 7656
+    python layout/stdcells_search.py MUX2  --gaps 2 --orders 65 66 1      120 of 11040
+    python layout/stdcells_search.py LAT   --gaps 1 --orders 3 4 1        all 256
     python layout/stdcells_search.py DFF   --gaps 2 --orders 100 101 1 --landing 2 --sideways
+                                                                          120 of 138816
 
 Every pin has three landing points for the router in a vertical line. Only in the
 flip-flop, the tightest cell, two in any direction had to do.

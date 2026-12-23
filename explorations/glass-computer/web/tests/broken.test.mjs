@@ -5,9 +5,11 @@ import { before, test } from "node:test";
 import { BrokenChip } from "../../hw/forced.mjs";
 import { History } from "../../why/history.mjs";
 import { FLIPFLOPS, ones } from "../src/bits.js";
+import { BrokenEngine } from "../src/broken-engine.js";
 import { BrokenWorlds } from "../src/broken.js";
+import { Twin } from "../src/twin.js";
 import { collect } from "../files.mjs";
-import { dice, which } from "./node.mjs";
+import { boot, dice, which } from "./node.mjs";
 
 const TICK = 16384, TICKS = 3, PLAYED = 700 * TICK, FAULTS = 30;
 let table, module, history, run, program, breakable, nets;
@@ -96,4 +98,41 @@ test("it finds what two chips show that are stepped side by side", (t) => {
   }
   t.diagnostic(`${JSON.stringify(seen)}, ${compared} states compared`);
   assert.ok(seen.stopped > 3 && seen["wrong results"] > 3 && seen["only wires"] > 3);
+});
+
+test("with nothing broken the two chips never differ", (t) => {
+  const worlds = new BrokenWorlds(history, { net: breakable[0], value: 0, from: history.first }, files()), found = (worlds.broken.chip.free(), worlds.goOn(), worlds.found);
+  assert.deepEqual({ read: found.read, tone: found.tone, stop: found.stop, clash: found.clash, a: found.moved.a }, { read: null, tone: null, stop: null, clash: null, a: found.moved.b });
+  assert.ok(found.moved.a > 0);
+  t.diagnostic(`${PLAYED / TICK} ticks`);
+});
+
+test("the page's second engine goes the same way, whatever breaks, in strides of any length", async (t) => {
+  const { machine } = await boot(), past = { keyEvents: history.keyEvents, keysAt: (cycle) => history.keysAt(cycle) }, other = new BrokenEngine(files(), program), twin = new Twin(machine, other, past);
+  const record = { room: () => history.nextEvent(machine.engine.cycle) - machine.engine.cycle, proceed() { machine.pads(history.keysAt(machine.engine.cycle)); } };
+  const roll = dice(7), ends = { "goes on": 0, stopped: 0, clash: 0 }, first = PLAYED - 40 * TICK;
+  let compared = 0;
+  const go = (net, value) => {
+    const change = { net, value, from: first + roll(TICK) }, worlds = new BrokenWorlds(history, change, files()), found = worlds.firsts(), what = `${nets[net]} held at ${value}`;
+    other.hold(net, value);
+    twin.begin(change);
+    const start = worlds.at(change.from);
+    twin.put({ a: start.a.snapshot(), b: start.b.snapshot() });
+    machine.recorded = twin.along(record);
+    for (const stride of [1, 1, 2, 3, 500, 3 * TICK, 1, roll(9 * TICK), 2 * TICK]) {
+      for (let left = stride; left > 0 && !twin.isOver;) left -= machine.run(left);
+      if (twin.isOver) { assert.equal(other.cycle, found.clash?.cycle, `clash, ${what}`); ends.clash++; return; }
+      assert.ok(twin.inStep, what);
+      const { b } = worlds.at(machine.engine.cycle);
+      assert.deepEqual(FLIPFLOPS.map((name, i) => other.flipflops[i]), FLIPFLOPS.map((name) => b[name] >>> 0), `flip-flops, ${what}`);
+      assert.ok(b.ram.every((v, i) => v === other.ram[i]) && b.regs.every((v, i) => v >>> 0 === other.regs[i]), `memory, ${what}`);
+      compared++;
+    }
+    ends[found.stop ? "stopped" : "goes on"]++;
+  };
+  for (let k = 0; k < 24; k++) go(breakable[roll(breakable.length)], roll(2));
+  // A chip whose program counter runs on after it has stopped, and two that come to a clash.
+  for (const [name, value] of [["pc.step", 1], ["memctl.ac_n[1]", 0], ["regs.new[23]", 0]]) if (nets.includes(name)) go(nets.indexOf(name), value);
+  t.diagnostic(`${JSON.stringify(ends)}, ${compared} moments compared`);
+  assert.ok(ends.stopped > 3 && ends["goes on"] > 3);
 });

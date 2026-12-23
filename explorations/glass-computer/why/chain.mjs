@@ -29,6 +29,7 @@ export const COUNTED = {
 };
 
 const WORD = 4;
+const ALL = -1;                                  // all bits of a register
 
 /** The places of the ones in a word. */
 const bitsOf = word => Array.from({ length: 32 }, (_, bit) => bit).filter(bit => word >>> bit & 1);
@@ -129,8 +130,8 @@ function stationsOf(way, { subject }) {
   const { graph, press, last } = way, stations = new Map();
   for (const id of [...way.takes.keys()].sort((a, b) => a - b)) stations.set(id, new Station(graph.cycle(id), graph.at(id), way.isFork(id)));
   for (const [id, takes] of way.takes) {
-    for (const { from, register, address, size } of takes) {
-      const isIt = register !== undefined ? end => end.kind === "register" && end.register === register
+    for (const { from, register, mask, address, size } of takes) {
+      const isIt = register !== undefined ? end => end.kind === "register" && end.register === register && (mask >>> end.bit & 1) === 1
         : address !== undefined ? end => end.kind === "ram" && end.address >= address && end.address < address + size && way.isKept(id, from, end)
         : end => end.name === "pc";
       stations.get(id).takes.push({ from: stations.get(from), isIt });
@@ -158,13 +159,14 @@ function stationsOf(way, { subject }) {
  *    last, first   the one that stored the pixel, and the one that read the key
  *    press         the key press, or null
  *    takes         id -> what it took over, and `from` which instruction:
- *                    { from, register }         a number in a register. If `from` is a branch, it
- *                                               had chosen which number this register holds
+ *                    { from, register, mask }   a number in a register, or some bits of it. If
+ *                                               `from` is a branch, they are those that it chose
  *                    { from, address, size }    bytes of the memory
  *                    { from }                   the place in the program: `from` is a branch, a
  *                                               call, a jump or a sleep that led there */
 export class Way {
   constructor(history, story) {
+    this.history = history;
     this.graph = graphOf(history);
     this.program = programOf(history.image);
     this.press = story.steps.at(-1).press ?? null;
@@ -298,9 +300,9 @@ export class Way {
     const readers = [...this.takes].flatMap(([id, takes]) => takes.filter(({ from, register }) => from === at && register !== undefined).map(({ register }) => ({ id, register })));
     let isFound = false;
     for (const { id, register } of readers) {
-      for (const branch of this.choices(at, register, id)) {
-        if (branch < at || !this.findNumbers(branch, stop)) continue;
-        this.takes.get(id).push({ from: branch, register });
+      for (const choice of this.choices(at, register, id)) {
+        if (choice.from < at || !this.findNumbers(choice.from, stop)) continue;
+        this.takes.get(id).push(choice);
         isFound = true;
       }
     }
@@ -311,7 +313,7 @@ export class Way {
    *  what the instruction `stop` had stored there. */
   sources(id, stop = null) {
     const { graph, program } = this, { code, handsOn, runtime } = program, { rs1, rs2, isLoad, size } = code[graph.at(id)], address = graph.address(id);
-    const registers = [rs1, rs2].flatMap((register, i) => holdsValues(register) ? [{ from: graph.registerSource(id, i + 1), register }] : []);
+    const registers = [rs1, rs2].flatMap((register, i) => holdsValues(register) ? [{ from: graph.registerSource(id, i + 1), register, mask: ALL }] : []);
     const list = [...registers];
     if (isLoad && program.memoryAt(address) === null) {     // from the stack
       for (let b = 0; b < size; b++) list.push({ from: graph.byteSource(id, b), address: address + b, size: 1 });
@@ -321,7 +323,7 @@ export class Way {
     }
     // Branches in the middle of a statement, like the `and` in x = a and b, chose which number
     // this instruction found in a register, or let it run.
-    for (const { from, register } of registers) if (from >= 0) list.push(...this.choices(from, register, id).map(branch => ({ from: branch, register })));
+    for (const { from, register } of registers) if (from >= 0) list.push(...this.choices(from, register, id));
     if (runtime[graph.at(id)]) {
       const branch = this.choiceBefore(id);
       if (branch !== null) list.push({ from: branch });
@@ -340,23 +342,35 @@ export class Way {
 
   /** The branches of a statement that chose which number a later instruction found in a
    *  register, when it was the one from instruction `from`: on their other way it would have
-   *  been another number. In a and b with two zeros it would have been the same, but the one
-   *  of b. Then the last branch that led past another number counts, as in graph.reads().
-   *  A product or a quotient is chosen digit by digit, by the branches in its routine. */
+   *  been another number. They chose the bits in which the two differ. In a and b with two
+   *  zeros it would have been the same number, but the one of b. Then the last branch that led
+   *  past another number counts, as in graph.reads(). A product or a quotient is chosen digit
+   *  by digit, by the branches in its routine. */
   choices(from, register, reader) {
-    const { graph, program: { code, join, runtime } } = this, instance = graph.instanceOf(from), isOver = reader > graph.lastOf(instance);
-    const isDecisive = branch => {
-      const other = graph.flipped(branch);
-      return other === null || other.regs[register] !== graph.written(from);
-    };
+    const { graph, program: { code, runtime } } = this;
+    let passed;
     if (runtime[graph.at(from)]) {
       const run = this.runOf(from);
-      return reader <= run.at(-1) ? [] : run.filter(id => code[graph.at(id)].isBranch && isDecisive(id));
+      passed = reader <= run.at(-1) ? [] : run.filter(id => code[graph.at(id)].isBranch);
+    } else {
+      const instance = graph.instanceOf(from), isOver = reader > graph.lastOf(instance);
+      passed = graph.branchesOf(instance).filter(b => b.id < reader && from < b.joined && (b.joined <= reader || isOver)).map(b => b.id);
     }
-    const passed = graph.branchesOf(instance).filter(b => b.id < reader && from < b.joined && (b.joined <= reader || isOver)).map(b => b.id);
-    const decisive = passed.filter(isDecisive);
+    const decisive = passed.map(branch => {
+      const other = graph.flipped(branch);       // null if the program would not come out of there
+      return { from: branch, register, mask: other === null ? ALL : other.regs[register] ^ graph.written(from) };
+    }).filter(({ mask }) => mask !== 0);
     if (decisive.length > 0 || !graph.isConstant(from)) return decisive;
-    return passed.filter(branch => [...this.reachedFrom([this.otherWay(branch)], join[graph.at(branch)])].some(i => code[i].rd === register)).slice(-1);
+    const last = passed.findLast(branch => branch > from && this.wouldWrite(branch, register));
+    return last === undefined ? [] : [{ from: last, register, mask: ALL }];
+  }
+
+  /** Would another instruction have written a register if a branch had gone the other way? */
+  wouldWrite(branch, register) {
+    const { graph, history, program: { code } } = this, end = WORD * graph.flipped(branch).at, machine = history.stateAt(graph.cycle(branch));
+    machine.run(1);
+    for (machine.pc = WORD * this.otherWay(branch); machine.pc !== end; machine.run(1)) if (code[machine.pc / WORD].rd === register) return true;
+    return false;
   }
 
   /** All instructions of one run of a routine for * or /. It calls nothing, so they follow each other. */

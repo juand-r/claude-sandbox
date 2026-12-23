@@ -77,7 +77,8 @@ const RECORDINGS = {
   over: {
     cycles: 50_000_000,
     player: (image, seed) => new Autopilot(image, { seed, habits: CARELESS }),
-    wants: g => g.mode === PLAYING && g.ends.length === 1 && g.starts.length === 2 && g.clears.length >= 1 && g.pieces.filter(tick => tick > g.starts[1]).length >= 4,
+    // The second game begins early, so that there is time to see that nothing is left of the first one.
+    wants: g => g.mode === PLAYING && g.ends.length === 1 && g.starts.length === 2 && seconds(g.starts[1]) < 30 && g.clears.length >= 1 && g.pieces.filter(tick => tick > g.starts[1]).length >= 4,
     about: g => `A careless player fills the board in ${seconds(g.ends[0] - g.starts[0])} seconds, the game is over, and ${seconds(g.starts[1] - g.ends[0])} seconds later another one begins.`,
   },
   nudge: {

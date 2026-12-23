@@ -206,7 +206,7 @@ part of its answers, and `game/blocks.pane` is written for that.
 ## Numbers
 
 Measured with the recorded games in `tests/runs/`, in node v22.24.0, on 4 cores that were busy with other work at the same time
-(load about 20). So there are two times: what a visitor would have waited, and what the processor worked on it.
+(load 20 to 28). So there are two times: what a visitor would have waited, and what the processor worked on it.
 
 ### Are the answers right?
 
@@ -214,32 +214,31 @@ The tests find out everything that a story claims in a second way.
 
 | what was compared | how often | wrong |
 |---|---|---|
-| a statement used a value: which instruction had written it last, against a list of all writes | 69,133 | 0 |
+| a statement used a value: which instruction had written it last, against a list of all writes | 69,903 | 0 |
 | a written value is changed, 12 times each: does a statement notice that the graph does not know of? | 480 | 0 |
-| only bits are changed that do not matter to a statement, as the graph says: does it notice? | 2,380 | 0 |
-| the store that last changed a pixel or a variable, against a list of all stores | 9,278 | 0 |
-| the outcome of a check, against a run from power-up with the same change | 353 | 0 |
+| only bits are changed that do not matter to a statement, as the graph says: does it notice? | 2,300 | 0 |
+| the store that last changed a pixel or a variable, against a list of all stores | 9,262 | 0 |
+| the outcome of a check, against a run from power-up with the same change | 368 | 0 |
 | which of the last 24 presses were needed for a pixel or a variable, against such runs | 181 | 0 |
 
-The other way round it cannot be proved by experiment. The graph said of 1,022 statements that a changed value mattered to
-them. 998 of them came to another result with at least one of the 12 changes. For the other 24 the 12 were not enough, as in
+The other way round it cannot be proved by experiment. The graph said of 987 statements that a changed value mattered to
+them. 963 of them came to another result with at least one of the 12 changes. For the other 24 the 12 were not enough, as in
 `if x < 1000000`.
 
 ### Where do the stories end?
 
-A hundred random lit pixels in each of three games, `node tests/why/stories.mjs count long 100 21` and so on:
+A hundred random lit pixels in each of three games, `node tests/why/stories.mjs count long 100 21` and so on. All 300 stories end at a
+key press.
 
 | | `nudge` | `over` | `long` |
 |---|---|---|---|
-| the main line ends at a key press without which the pixel would be different | 98 | 79 | 97 |
-| at one of two presses of which one was needed | 0 | 1 | 0 |
-| at a press that was not needed | 2 | 19 | 2 |
-| at the clock, or at the start of the program | 0 | 1 | 1 |
-| steps on the main line, median and most | 3, 5 | 3, 6 | 3, 6 |
-| steps before the end of the main line: confirmed, not needed | 170, 34 | 145, 54 | 166, 40 |
-| pixels of the screen that are different without a press that was needed, median | 1,312 | 1,633 | 1,596 |
+| without this press the pixel would be different | 98 | 90 | 97 |
+| it would be the same | 2 | 10 | 3 |
+| steps of the main line, median and most | 3, 7 | 3, 5 | 3, 6 |
+| checks of the steps before the end: confirmed, not needed | 148, 40 | 112, 61 | 145, 53 |
+| pixels of the screen that are different without a press that was needed, median | 1,393 | 2,772 | 2,481 |
 
-In `over` the player loses after 27 seconds and begins a second game. Most of the 19 are pixels of the frame and of the words
+In `over` the player loses after 39 seconds and begins a second game. Most of the 10 are pixels of the frame and of the words
 beside it. The new game paints them again, but without the second press of the start key they would still be there from the
 first game. The check says so.
 
@@ -250,30 +249,32 @@ that nothing had been worked out before.
 
 | | on the clock: median, 9 of 10, worst | work: median, 9 of 10, worst |
 |---|---|---|
-| first answer, `over` | 279, 621, 1,154 | 79, 182, 391 |
-| first answer, `long` | 259, 670, 1,006 | 63, 185, 333 |
-| first answer after ten minutes of play (40 questions) | 547, 896, 1,312 | 167, 253, 423 |
-| second answer about the same moment, `over` | 157, 501, 784 | 46, 145, 249 |
-| check of a key press, `over` | 2, 67, 153 | 2, 17, 45 |
-| check of another step, `over` | 10, 30, 61 | 2, 11, 19 |
-| the screen by cause, all 179 presses of `over` | 1,112, 2,028, 2,036 | 378, 646, 658 |
-| the screen by cause, all 181 presses of `long` | 1,432, 1,954, 2,446 | 493, 584, 703 |
+| first answer, `over` | 279, 666, 2,029 | 78, 181, 581 |
+| first answer, `long` | 319, 612, 1,800 | 93, 186, 515 |
+| first answer after ten minutes of play (40 questions) | 691, 1,226, 1,580 | 206, 374, 484 |
+| second answer about the same moment, `over` | 163, 331, 1,035 | 44, 84, 230 |
+| check of a key press, `over` | 2, 31, 103 | 2, 10, 18 |
+| check of another step, `over` | 20, 68, 191 | 5, 19, 56 |
+| the screen by cause, all 183 presses of `over` | 1,558, 1,863, 1,870 | 446, 479, 526 |
+| the screen by cause, all 139 presses of `long` | 1,563, 1,715, 2,490 | 407, 438, 635 |
 
-To keep the history costs little: the 57 seconds of `long` take engine E 5.4 milliseconds of work alone and 5.6 with a history. Ten
-minutes of play with 3,795 key changes take 4.6 MB, and 6.0 MB together with the records of what was written in every second.
+To keep the history costs little. The 57 seconds of `long` take engine E 5.99 milliseconds of work alone and 6.08 with a history
+(median of 300). Ten minutes of play with 2,992 key changes take 4.6 MB, and 6.0 MB together with the records of what was
+written in every second.
 
 Answers need more. What has been traced for them is kept, up to a million instructions. That is a minute of this game, and
-about 100 MB. After a hundred questions about ten minutes of play it was between 110 and 170 MB with everything else.
+about 100 MB. After a hundred questions about ten minutes of play it was between 120 and 175 MB with everything else.
 
 ## Ten stories
 
 `node tests/why/stories.mjs read long 10 7` printed these. The pixels and moments are random, and none was left out. In brackets
 stands what the check of each step says.
 
-Some are better than others. Numbers 1, 5, 8 and 9 show the weakest kind of sentence, "the loop had come to 3". When a full row
-is taken out, the columns above it come down two at a time, and there is no better reason for the column than that it was its
-turn. Numbers 2, 4, 6, 7 and 10 have a fall in the middle of the main line that is "not needed". Without its last step the piece
-would have been painted in the same place a moment later. Only the key press at the end shows that the fall mattered.
+Some are better than others. The weakest sentences are those about loops, as in numbers 1, 3, 7, 8 and 10. The program paints a
+word line by line and brings the board down two columns at a time, and there is no better reason for the place of such a pixel
+than that it was its turn. Number 2 has two branches in which nothing was needed, not even the key: the piece had been over this
+pixel already, or would have been. And the answer of number 6 disappoints, but it is true: the title had painted the same pixel
+in the same colour before the game began.
 
 ### 1. pixel 80, 51, 52.0 seconds after the power came on
 

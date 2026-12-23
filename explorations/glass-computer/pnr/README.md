@@ -13,9 +13,12 @@ Output: `build/floorplan.json`, `build/placement.json` and `build/routes.json`.
     pnr/build.sh FOLDER           the same in another folder that has the two input files
     .venv/bin/python -m pytest -q tests/pnr
 
-`build.sh` works on copies in `build/pnr.work`. The results move to `build/` together at the
+`build.sh` works on copies in a folder of its own. The results move to `build/` together at the
 end, and only if the check found nothing, because other programs read them. The same inputs
 give the same results, byte for byte.
+
+If the drawing of a cell or memory changes, run it again. Until then `python pnr/check.py`
+reports every via that has lost its pin.
 
 Single steps, each with `--build FOLDER` if it is not `build/`:
 
@@ -105,19 +108,19 @@ rules to all of it, and compares the transistors it finds with the circuit.
 
 ## Numbers
 
-The real chip: 3,698 gates, 18 ROM banks and the RAM, with the cells and memories of `layout/`.
-`pnr/build.sh` prints these numbers. One lambda is 0.15 micrometres.
+The real chip: 3,698 gates, 18 ROM banks and the RAM, with the cells and memories of `layout/` as
+they were on 23 December 2026. `pnr/build.sh` prints these numbers. One lambda is 0.15 micrometres.
 
 | | |
 |---|---|
 | die | 12,960 x 11,312 lambda, 1.94 x 1.70 mm |
-| rows of gates | 79. Gates cover 53 % of their length, and 78 % in the 32 rows of the datapath |
+| rows of gates | 79. Gates cover 53 % of their length, and 77 % in the 32 rows of the datapath |
 | nets with wires | 3,279, with 14,167 pins |
-| places shared by two nets (overflow) | 7,291 after the first round, 0 after the tenth |
-| wire length | 3,338,160 lambda, 0.50 m |
-| on m2, m3, m4, m5 | 921,096, 1,324,488, 871,680, 220,896 |
-| vias | 28,065: v1 13,053, v2 12,040, v3 2,116, v4 856 |
-| length estimated by the placer | 3,079,136. That is half the outline of the pins, summed over all nets |
+| places shared by two nets (overflow) | 7,153 after the first round, 0 after the 14th |
+| wire length | 3,342,288 lambda, 0.50 m |
+| on m2, m3, m4, m5 | 911,416, 1,326,848, 881,624, 222,400 |
+| vias | 28,192: v1 13,035, v2 12,159, v3 2,151, v4 847 |
+| length estimated by the placer | 3,078,624. That is half the outline of the pins, summed over all nets |
 
 The wire length includes the lines of the register file and the wires to the supply pins of the
 memories, but not rails, straps and rings. The signal wires are 7 % longer than the placer's estimate.

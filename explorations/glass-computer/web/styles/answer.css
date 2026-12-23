@@ -76,7 +76,7 @@ body[data-lens=answer] #intro { opacity: 0; }
 .sign-ring { width: 20px; height: 20px; margin: -10px; border: 1.5px solid var(--ink); border-radius: 50%; }
 
 /* During the flight its controls stand where those of time stand otherwise. */
-#follow { grid-area: row; justify-self: center; align-self: end; position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; max-width: 100%; margin-bottom: 8px; padding: 0 var(--edge); opacity: 0; visibility: hidden; transition: opacity .4s, visibility .4s; }
+#follow { grid-area: row; justify-self: center; align-self: end; position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; max-width: 100%; margin-bottom: 8px; padding: 0 14px 0 6px; background: rgba(6, 6, 8, .82); border-radius: 3px; opacity: 0; visibility: hidden; transition: opacity .4s, visibility .4s; }
 #follow > button { flex: none; min-width: 40px; height: 40px; font-weight: 500; white-space: nowrap; }
 #follow ol { display: flex; min-width: 0; margin: 0; padding: 0; list-style: none; }
 #follow li { width: 26px; min-width: 0; }

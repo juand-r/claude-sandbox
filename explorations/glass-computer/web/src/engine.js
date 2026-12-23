@@ -18,7 +18,7 @@ export async function startGates({ gates, wasm, program }) {
   return new GateEngine(instance.exports, gates, program);
 }
 
-class GateEngine {
+export class GateEngine {
   constructor(exports, gates, program) {
     const e = this.exports = exports, words = (address, n) => new Uint32Array(e.memory.buffer, address, n);
     this.busWord = Object.fromEntries(gates.buses.map((b) => [b.name, b.word]));       // place in words

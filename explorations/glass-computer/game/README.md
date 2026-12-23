@@ -7,7 +7,8 @@ is no room for the next piece, the game is over.
 `blocks.pane` is the whole program, written in the language of `docs/LANGUAGE.md`. Its text is
 printed on the chip, and its lines and comments appear in the answers to "why is this pixel
 lit?". So it is written to be read. `autopilot.mjs` is the demo player, `record.mjs` records
-games. Both explain themselves in their first lines.
+games. Both explain themselves in their first lines. From about level 10 on the demo player
+loses its head, like a person would, so that its games end after about five minutes.
 
 An answer quotes a comment only up to its first comma, colon, semicolon or full stop. So these
 words have to be true on their own. A comment at the end of the first line of a table is the
@@ -27,6 +28,7 @@ In the folder `glass-computer`:
 
     node --test tests/game/rules.test.mjs         does the game keep to the rules below?
     node --test tests/game/limits.test.mjs        does it survive long games?
+    node --test tests/game/autopilot.test.mjs     the demo player and the recorded games
     node --test tests/game/text.test.mjs          lines, comments, and the names below
     node tests/game/mutation.mjs 10               do the tests notice mistakes?
 

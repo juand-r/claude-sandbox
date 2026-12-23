@@ -5,8 +5,9 @@
 Three kinds of cells are treated differently:
 
 1. Cells of the structured units (one row per bit). Cells that do the same job
-   for different bits form a column. The order of the columns inside a unit, and
-   of the units, is improved by simulated annealing; the columns stay straight.
+   for different bits form a column. The order of the columns inside a unit is
+   improved by simulated annealing; the columns stay straight. The order of the units
+   comes from the floorplan. With --free-order it may change too: that is how it was found.
 2. Address gates of the ROM banks and of the tables. The gates of one bank form a
    tile, and every bank gets the same tile (the lower row of banks its mirror image).
    The two tables share another tile.

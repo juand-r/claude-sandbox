@@ -363,8 +363,9 @@ void main() {
     uint bit = u_split == 1 ? texelFetch(u_bitMarks, ivec2(id), 0).r : 0u;
     if (bit > 0u) {
       Ink o = inkOf(bit);
-      light = mix(light, lightOf(o, v.x) * body, o.strength * o.level);
-      edgeLight = mix(edgeLight, o.light, o.strength * o.level);
+      float part = o.strength * pow(o.level, 6.0);          // the light of a wave comes to a bit at the end of the step
+      light = mix(light, lightOf(o, v.x) * body, part);
+      edgeLight = mix(edgeLight, o.light, part);
     }
     sum += k * light;
     rimSum += k * rim * detail * (0.35 + v.x) * edgeLight;
@@ -468,7 +469,9 @@ void main() {
     vec2 more = 0.5 * max(vec2(0.0), u_least - size);
     lo -= more; hi += more;
     v_edge = vec4(lo, hi);
-    if (kind >= 2) fill = 1.0 - smoothstep(6.0, 14.0, min(size.x, size.y) / u_pixel);
+    float thick = min(size.x, size.y) / u_pixel;
+    if (kind >= 2) fill = 1.0 - smoothstep(6.0, 14.0, thick);
+    else if (u_haze == 0) alpha *= 1.0 - smoothstep(90.0, 180.0, thick);         // a plate that fills the view, such as a pad, is not painted over
   }
   vec2 a = max(lo - 1.0, vec2(-2.0)), b = min(hi + 1.0, u_view + 2.0);
   gl_Position = vec4(mix(a, b, vec2(gl_VertexID & 1, gl_VertexID >> 1)) / u_view * 2.0 - 1.0, 0.0, 1.0);

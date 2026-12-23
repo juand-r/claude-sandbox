@@ -20,11 +20,13 @@ const GATE_SYMBOL = [2.0, 2.9], GATE_LEAVES = [8, 13];
 const PIN_NAMES = [4.2, 5.5], WIRE_NAMES = [3.5, 4.1], SWITCH_NAMES = [8, 11];
 const RAM_BYTES = 6144;
 const PARTS = [6.5, 9];                   // zoom at which the parts of a memory cell get their names
+const AWAY = [1.08, 1.5];                 // measured in the zoom of the whole chip: where the names of the regions go and those of the units come
 const UNIT_NAMES = [0.5, 0.7], UNIT_VALUES = [1, 1.25];      // measured in the zoom at which the processor fills the window
-const RULER = 122, BUTTONS = 68, NARROW = 860;      // pixels kept free at the right edge for the zoom ruler, or for the zoom buttons alone on windows narrower than NARROW
+const BESIDE = 200;                       // pixels; with so much room on both sides the names of the regions stand beside the chip
 const LEFT = 24;                          // pixels between the left edge and the source lines
-const TOP = 52;                           // pixels kept free at the top edge
+const TOP = 52;                           // pixels kept free at the top edge of a wide window, for the names of where one is
 const SMALLEST = 13;                      // pixels; no text on the chip is smaller
+const BY_THE_EDGE = 40, TALL = 0.25;      // a control that ends nearer to the right edge than so many pixels, and has this share of the height, narrows the window for the instruction texts
 const SMALL_MARK = 40, FEW_MARKS = 60;    // pixels; no label covers a marked thing that is smaller, unless there are more than FEW_MARKS in the window
 const SYMBOL_RANK = 10;                   // labels of a lower rank give way to gate symbols
 const code = (px, weight = 400) => `${weight} ${Math.round(px * 2) / 2}px Code`;
@@ -44,6 +46,7 @@ export class Labels {
     this.thread = new Thread(this);        // the line through the places of a story, see marks.js
     this.marked = [];                      // rectangles of the chip that are marked, if there are not too many
     this.grey = 0;                         // 1: the chip has no colour, so the writing on it has none either
+    this.standing = new Map();              // region -> where its name stands now, see beside() and corner()
     this.prepareProgram();
     this.prepareRows();
   }
@@ -91,7 +94,13 @@ export class Labels {
     this.symbols = [];                     // where gate symbols stand, which the names of wires must not cover
     this.asmColumn = [0, 0, 0];            // left and right end of the instruction texts, and how visible they are
     this.z = camera.z;
+    this.away = fade(camera.z / camera.fit, ...AWAY);
     this.bounds = camera.bounds();
+    this.step = 1 - Math.exp(-dt / EASE);
+    const { left, right, top, bottom } = camera.inset;
+    this.free = { l: left, t: Math.max(TOP, top + 8), r: this.width - right, b: this.height - bottom };      // the part of the window that no panel covers
+    this.thread.arrange(dt, this.keepOut);
+    this.taken = [...this.keepOut, ...this.thread.boxes, ...this.smallMarks()];
     this.one = blend(AMBER, INK, this.grey);              // the colours of a one, of a zero, and of what goes on now
     this.zero = blend(TEAL, DIM, this.grey);
     pen.globalAlpha = 1;
@@ -106,9 +115,8 @@ export class Labels {
     this.gates();
     this.wires();
     this.switches();
-    this.thread.arrange(dt, this.keepOut);
     this.thread.drawLines(pen, lamp);
-    this.place(dt, lamp);
+    this.place(lamp);
     this.thread.drawNumbers(pen, lamp);
   }
 
@@ -157,15 +165,15 @@ export class Labels {
    *  is a row that is still coming in; (x, y) is its left, middle or right end and its
    *  vertical middle; rank: the higher one wins when two overlap;
    *  strip: opacity of a dark strip behind it, at least `wide` pixels wide; until: where the
-   *  window ends for it, for a text that would run into something else. */
-  add(id, x, y, rows, { align = "center", alpha = 1, rank = 0, strip = 0, turned = false, free = false, halo = true, gap = 1.22, wide = 0, until = Infinity } = {}) {
+   *  window ends for it, for a text that would run into something else; closed: it has gone from here, and fades. */
+  add(id, x, y, rows, { align = "center", alpha = 1, rank = 0, strip = 0, turned = false, free = false, halo = true, gap = 1.22, wide = 0, until = Infinity, closed = false } = {}) {
     if (alpha < 0.01) return;
     let w = 0, h = 0;
     const sizes = rows.map(([text, font, , share = 1]) => { const size = parseFloat(font.split(" ")[1]) * share; w = Math.max(w, this.measure(text, font)); h += size * gap; return size; });
     const [bw, bh] = turned ? [h, w] : [w, h], left = align === "left" ? x : align === "right" ? x - bw : x - bw / 2;
     if (left > this.width || left + bw < 0 || y - bh / 2 > this.height || y + bh / 2 < 0) return;
     const cut = left + bw > until;
-    this.items.push({ id, x: left, y: y - bh / 2, w: cut ? until - left : Math.max(bw, wide), h: bh, rows, sizes, align, alpha, rank, strip, turned, free, halo, gap, cut });
+    this.items.push({ id, x: left, y: y - bh / 2, w: cut ? until - left : Math.max(bw, wide), h: bh, rows, sizes, align, alpha, rank, strip, turned, free, halo, gap, cut, closed });
   }
 
   /** The marked things that a label would hide. */
@@ -175,13 +183,12 @@ export class Labels {
   }
 
   /** Drops labels that would cover better ones, and draws the rest. */
-  place(dt, lamp) {
-    const { pen, alphas, keepOut } = this, step = 1 - Math.exp(-dt / EASE), taken = [...keepOut, ...this.thread.boxes, ...this.smallMarks()];
-    const p = 3, meets = (it) => (o) => it.x - p < o.x + o.w && it.x + it.w + p > o.x && it.y - p / 2 < o.y + o.h && it.y + it.h + p / 2 > o.y;
+  place(lamp) {
+    const { pen, alphas, keepOut, step, taken } = this;
     this.items.sort((a, b) => b.rank - a.rank);
     const seen = new Set();
     for (const it of this.items) {
-      const hit = meets(it), room = !(it.free ? keepOut : taken).some(hit) && !(it.rank < SYMBOL_RANK && this.symbols.some(hit));
+      const hit = meets(it), room = !it.closed && !(it.free ? keepOut : taken).some(hit) && !(it.rank < SYMBOL_RANK && this.symbols.some(hit));
       if (room && !it.free) taken.push(it);
       const was = alphas.get(it.id) ?? (it.free ? 1 : 0), now = room ? was + (1 - was) * step : was * (1 - step);
       seen.add(it.id);
@@ -235,30 +242,60 @@ export class Labels {
   // -- the whole chip ----------------------------------------------------------------
 
   regions() {
-    const { z, camera, places, width } = this, out = fade(z, camera.fit * 1.08, camera.fit * 1.5);
+    const { z, camera, places, free, away: out } = this;
     const program = places.program.rom.length;
     const list = [                                   // the names of the functions take over from that of the program memory
       ["screen", "Screen", ["128 by 144 pixels.", "Each one lies on", "its own memory."], places.screen, "left", 0.42],
       ["working", "Working memory", ["1,536 bytes for", "the numbers of", "the program."], places.working, "left", 0.45],
-      ["programMemory", "Program", [`${count(program)} instructions,`, "one to a row."], places.programMemory, "right", 0.17],
+      ["programMemory", "Program", [`${count(program)} instructions,`, "one to a row."], places.programMemory, "right", 0.3],
       ["processor", "Processor", ["One instruction in", "one clock cycle."], places.processor, "right", 0.5],
       ["tables", "Tables", ["Shapes and colours."], places.tables, "right", 0.6],
     ];
-    const die = this.box(places.whole), margin = die ? Math.min(die.l, width - die.r) : 0, wide = margin > 200;
+    const die = this.box(places.whole), wide = die && Math.min(die.l - free.l, free.r - die.r) > BESIDE, taken = [...this.taken];
     for (const [id, name, more, rect, side, at] of list) {
       const b = this.box(rect);
       if (!b) continue;
+      const own = this.standing.get(id) ?? this.standing.set(id, {}).get(id);
+      let beside = false;
       if (wide && out < 1) {
         // A leader from the margin to the edge of the region, as on an annotated photograph.
-        const left = side === "left", x = left ? die.l - 26 : die.r + 26, y = b.t + b.h * at;
-        this.line(left ? x + 6 : x - 6, y, left ? b.l + 2 : b.r - 2, y, INK, 0.5 * (1 - out) * (this.alphas.get(`margin ${id}`) ?? 0));
-        this.add(`margin ${id}`, x, y + 8 * more.length - 1, [[name, plate(15, 600)], ...more.map((t) => [t, plate(13, 400), DIM])], { align: left ? "right" : "left", alpha: 1 - out, rank: 50, halo: false });
+        const left = side === "left", x = left ? die.l - 26 : die.r + 26, texts = [[name, plate(15, 600)], ...more.map((t) => [t, plate(SMALLEST, 400), DIM])], found = this.beside(b, at, x, left, texts, taken);
+        beside = !!found && out < 0.5;
+        if (found) { own.rows = found.rows; own.share = own.share === undefined || camera.calm ? found.share : own.share + (found.share - own.share) * this.step; }
+        if (own.rows) {
+          const y = b.t + b.h * own.share;
+          this.line(left ? x + 6 : x - 6, y, left ? b.l + 2 : b.r - 2, y, INK, 0.5 * (1 - out) * (this.alphas.get(`margin ${id}`) ?? 0));
+          this.add(`margin ${id}`, x, y + 8 * (own.rows.length - 1) - 1, own.rows, { align: left ? "right" : "left", alpha: 1 - out, rank: 50, halo: false, closed: !found });
+        }
       }
-      // On the chip itself while the region is still seen as a whole.
-      const size = clamp(b.w * 0.075, SMALLEST, 17), leaves = 1 - fade(b.h / this.height, 0.75, 1.4);
-      const alpha = (wide ? out : 1) * leaves * fade(b.w / (this.measure(name, plate(size, 600)) + 16), 1, 1.2) * (id === "programMemory" ? 1 - fade(z, ...FN_NAMES) : 1);
-      this.add(`region ${id}`, Math.max(b.l, 0) + 9, Math.max(b.t, TOP) + size * 0.95, [[name, plate(size, 600)]], { align: "left", alpha, rank: 40 });
+      // Else on the chip itself, while the region is still seen as a whole. On the screen it would lie on the picture.
+      if (id === "screen") continue;
+      const size = clamp(b.w * 0.075, SMALLEST, 17), font = plate(size, 600), w = this.measure(name, font), leaves = 1 - fade(b.h / this.height, 0.75, 1.4);
+      const alpha = leaves * fade(b.w / (w + 16), 1, 1.2) * (id === "programMemory" ? 1 - fade(z, ...FN_NAMES) : 1);
+      if (alpha < 0.01) continue;
+      const l = Math.max(b.l, free.l) + 9, r = Math.min(b.r, free.r) - 9, t = Math.max(b.t, free.t) + size * 0.95, d = Math.min(b.b, free.b) - size * 0.95, corners = [[l, t], [r - w, t], [l, d], [r - w, d]];
+      const open = ([x, y]) => !taken.some(meets({ x, y: y - size * 0.61, w, h: size * 1.22 }));
+      // It stays in its corner of the region until something else needs the place there.
+      if (own.corner === undefined || !open(corners[own.corner])) own.corner = Math.max(0, corners.findIndex(open));
+      corners.forEach(([x, y], k) => this.add(`region ${id} ${k}`, x, y, [[name, font]], { align: "left", alpha, rank: 40, closed: beside || k !== own.corner || t > d }));      // t > d: too little of the region is free
     }
+  }
+
+  /** Where the name of a region finds room beside the chip: as near as possible to the height it should have, at x,
+   *  first with all its texts, then the name alone. Returns { rows, share }, the height as a share of the region, or null. */
+  beside(b, at, x, left, texts, taken) {
+    const { free } = this, STEP = 8;                 // pixels between two heights that are tried
+    for (const rows of [texts, texts.slice(0, 1)]) {
+      const w = Math.max(...rows.map(([text, font]) => this.measure(text, font))), h = 18 + 16 * (rows.length - 1), l = left ? x - w : x;
+      if (l < free.l + 8 || l + w > free.r - 8) continue;
+      for (let i = 0; i * STEP < 2 * b.h; i++) {
+        const y = b.t + b.h * at + (i & 1 ? 1 : -1) * Math.ceil(i / 2) * STEP, box = { x: l, y: y - 9, w, h };
+        if (y < b.t + 6 || y > b.b - 6 || box.y < free.t || box.y + h > free.b || taken.some(meets(box))) continue;
+        taken.push({ ...box, y: box.y - 2 * STEP, h: h + 4 * STEP });      // the next one keeps its distance
+        return { rows, share: (y - b.t) / b.h };
+      }
+    }
+    return null;
   }
 
   pads() {
@@ -288,7 +325,7 @@ export class Labels {
       this.named.set(part.start, { bottom: b.t + size * 1.3, alpha });
       // Close up it stands beside the bits, if there is room.
       const title = f.line ? `${f.name}(${f.params.join(", ")})` : name, margin = bits - 12 - this.measure(title, code(SMALLEST, 500));
-      if (side && margin > 4) this.add(`fnside ${part.start}`, bits - 12, clamp(b.t + 9, TOP, Math.max(TOP, b.b - 9)), [[title, code(SMALLEST, 500)]], { align: "right", alpha: side * (1 - 0.999 * fade(z, ...SOURCE_ASIDE)), rank: 22 });
+      if (side && margin > 4) this.add(`fnside ${part.start}`, bits - 12, clamp(b.t + 9, this.free.t, Math.max(this.free.t, b.b - 9)), [[title, code(SMALLEST, 500)]], { align: "right", alpha: side * (1 - 0.999 * fade(z, ...SOURCE_ASIDE)), rank: 22 });
     }
   }
 
@@ -335,10 +372,12 @@ export class Labels {
    *  wide it is, and how visible the explanations are. They are left out where they would take
    *  the room of the source lines. */
   asmPlace(right, row) {
-    const [short, long, source] = this.asmWidths, edge = this.width - (this.width > NARROW ? RULER : BUTTONS), fits = LEFT + source + 20 + long < edge;
+    const { free } = this, [short, long, source] = this.asmWidths, fits = (edge) => LEFT + source + 20 + long < edge;
+    // The ruler of the zoom at the right edge stays free. What a lens closes for the labels is wider than half the window.
+    const edge = Math.min(free.r, ...this.keepOut.filter((k) => k.x > (free.l + free.r) / 2 && k.x + k.w > free.r - BY_THE_EDGE && k.w < this.width / 2 && k.h > TALL * (free.b - free.t)).map((k) => k.x)) - 8;
     // First the column moves aside, then the explanations come in.
-    const wide = short + (Math.max(short, long) - short) * (fits ? fade(row, 26, TWO_LINES[0]) : 0);
-    return { x: Math.min(right + 14, edge - wide), wide, wordy: fits ? fade(row, ...TWO_LINES) : 0 };
+    const all = fits(edge), wide = short + (Math.max(short, long) - short) * (all ? fade(row, 26, TWO_LINES[0]) : 0);
+    return { x: Math.min(right + 14, edge - wide), wide, wordy: all ? fade(row, ...TWO_LINES) : 0 };
   }
 
   assembly(g, group, row, alpha, now, calm) {
@@ -412,7 +451,7 @@ export class Labels {
     }
     if (memory?.variables === undefined) return;
     const rects = places.ramRange(RAM_BASE + SCREEN_BYTES + memory.variables, RAM_BYTES - SCREEN_BYTES - memory.variables), b = this.box(rects.at(-1).with(3, rects[1]?.[3] ?? rects[0][3]));
-    if (b) this.add("stack", Math.max(b.l, 0) + 12, Math.max(b.t, TOP) + 26, [["stack", plate(15, 600)], ["what functions put aside while they call others", plate(SMALLEST, 400), DIM]], { align: "left", alpha: high * (1 - fade(z, 2, 4)), rank: 14, strip: 0.6 });
+    if (b) this.add("stack", Math.max(b.l, 0) + 12, Math.max(b.t, this.free.t) + 26, [["stack", plate(15, 600)], ["what functions put aside while they call others", plate(SMALLEST, 400), DIM]], { align: "left", alpha: high * (1 - fade(z, 2, 4)), rank: 14, strip: 0.6 });
   }
   addressAt([x0, , , y1]) {
     const a = this.places.ram, column = Math.round((x0 - a.x) / a.dx), row = Math.round((a.y + a.h - y1) / a.h);
@@ -422,8 +461,11 @@ export class Labels {
     const b = this.box(rect);
     if (!b) return;
     // In the part of it that can be seen, so that it does not cover its neighbour.
-    const text = `${name} = ${number(value)}`, w = this.measure(text, code(size)), l = Math.max(b.l, 0), r = Math.min(b.r, this.width);
-    this.add(`var ${name}`, clamp(b.x, l + w / 2 + 5, r - w / 2 - 5), b.y, [[text, code(size), value ? INK : DIM]], { alpha: alpha * fade((r - l) / (w + 10), 1, 1.2) * (1 - fade(this.z, 5, 9)), rank: 16, strip: 0.6 });
+    const text = `${name} = ${number(value)}`, w = this.measure(text, code(size)), l = Math.max(b.l, this.free.l), r = Math.min(b.r, this.free.r);
+    // Where a story has its ring in the middle of the variable, the text stands beside it.
+    const ring = this.thread.rings.find((s) => s.ax > l && s.ax < r && s.ay > b.t && s.ay < b.b), aside = w / 2 + 18;
+    const x = !ring ? b.x : ring.ax + aside + w / 2 < r ? ring.ax + aside : ring.ax - aside;
+    this.add(`var ${name}`, clamp(x, l + w / 2 + 5, r - w / 2 - 5), b.y, [[text, code(size), value ? INK : DIM]], { alpha: alpha * fade((r - l) / (w + 10), 1, 1.2) * (1 - fade(this.z, 5, 9)), rank: 16, strip: 0.6 });
   }
 
   // -- inside a memory cell --------------------------------------------------------------
@@ -493,8 +535,8 @@ export class Labels {
   }
 
   units() {
-    const { z, places, words, chip, width, height } = this, [px0, py0, px1, py1] = places.processor, full = Math.min(width / (px1 - px0), height / (py1 - py0));
-    const names = fade(z / full, ...UNIT_NAMES), values = fade(z / full, ...UNIT_VALUES), leaves = 1 - fade(z, 2.6, 4);
+    const { z, places, words, chip, free } = this, width = free.r - free.l, height = free.b - free.t, [px0, py0, px1, py1] = places.processor, full = Math.min(width / (px1 - px0), height / (py1 - py0));
+    const names = this.away * fade(z / full, ...UNIT_NAMES), values = fade(z / full, ...UNIT_VALUES), leaves = 1 - fade(z, 2.6, 4);
     if (names * leaves <= 0) return;
     const inView = new Map();
     let all = 0;
@@ -504,12 +546,12 @@ export class Labels {
       const b = this.box(places.unit(u.id));
       if (!b) return;
       const share = all ? (inView.get(u.id) ?? 0) / all : 1, likely = names * leaves * fade(share + 1e-6, 0.05, 0.12);
-      const l = Math.max(b.l, 0), r = Math.min(b.r, this.width), t = Math.max(b.t, TOP), d = Math.min(b.b, this.height - 60), seen = fade(Math.max(d - t, 1) / Math.min(b.h, 120), 0.4, 0.9);
+      const l = Math.max(b.l, free.l), r = Math.min(b.r, free.r), t = Math.max(b.t, free.t), d = Math.min(b.b, free.b - 10), seen = fade(Math.max(d - t, 1) / Math.min(b.h, 120), 0.4, 0.9);
       const alpha = likely * seen;
       // Neighbours stand side by side, so their labels take turns in height.
       const rows = [[u.title, plate(14.5, 600)]], step = b.h > 260 ? (i % 4) * 46 : 0, now = values && words.unit(u.id);
       if (now) rows.push([now, code(SMALLEST), this.one, values]);
-      const w = Math.max(...rows.map(([s, f]) => this.measure(s, f))), x = clamp((l + r) / 2, w / 2 + 12, this.width - w / 2 - 12), y = b.h > 260 ? Math.min(t + 26 + step, d - 14) : (t + d) / 2;
+      const w = Math.max(...rows.map(([s, f]) => this.measure(s, f))), x = clamp((l + r) / 2, free.l + w / 2 + 12, free.r - w / 2 - 12), y = b.h > 260 ? Math.min(t + 26 + step, d - 14) : (t + d) / 2;
       if (b.h > 260) this.line(x, y + 20, x, Math.min(d, y + 46), INK, 0.35 * alpha);
       this.add(`unit ${u.id}`, x, y, rows, { alpha, rank: 20 + 4 * this.shareOf(u.id), strip: 0.6 });
     });
@@ -517,7 +559,7 @@ export class Labels {
     const bits = fade(z, 0.42, 0.6) * (1 - fade(z, 5, 9)), area = this.box(places.unit("adder"));
     if (bits > 0 && area) this.bitRow.forEach((y, k) => {
       const [, sy] = this.camera.toScreen(0, y + 40);
-      if (sy > TOP + 6 && sy < this.height - 80) this.add(`bit ${k}`, 14, sy, [[`bit ${k}`, plate(SMALLEST, 500), DIM]], { align: "left", alpha: bits, rank: 26, strip: 0.55 });
+      if (sy > free.t + 6 && sy < free.b - 30) this.add(`bit ${k}`, free.l + 14, sy, [[`bit ${k}`, plate(SMALLEST, 500), DIM]], { align: "left", alpha: bits, rank: 26, strip: 0.55 });
     });
   }
 
@@ -533,7 +575,7 @@ export class Labels {
       if (!b || b.w > 2 * this.chip.cells.w[cells[0]] * z) return;       // not drawn as one column
       const value = number(machine.engine.regs[n]), rows = [[REGISTER[n], name]];
       if (values && this.measure(value, font) + 6 < b.w) rows.push([value, font, this.one]);
-      const y = Math.max(b.t, TOP) + 22 + stagger * (this.registerPlaces.indexOf(n) & 1);
+      const y = Math.max(b.t, this.free.t) + 22 + stagger * (this.registerPlaces.indexOf(n) & 1);
       if (y < b.b) this.add(`register ${n}`, b.x, y, rows, { alpha, rank: 27, strip: 0.6 });
     });
   }
@@ -550,7 +592,7 @@ export class Labels {
       const fits = fade(b.w / (this.measure(name, font) + 5), 1, 1.2) * (type === "REGBIT" ? fade(z, 2.2, 3) : fade(z, 1.3, 1.9));
       const deep = fade(z, ...GATE_LEAVES), pins = fade(z, ...PIN_NAMES) * (1 - fade(z, 26, 40));
       const middle = b.y - pins * b.h * 0.27, y = middle + symbols * Math.min(46, b.h * 0.19);      // up, out of the way of the values at the pins
-      this.add(`gate ${i}`, deep ? Math.max(b.l, 0) + 12 + this.measure(name, font) / 2 : b.x, deep > 0.5 ? Math.max(b.t, TOP) + 16 : y, [[name, font]], { alpha: fits * (deep > 0.5 ? deep * 2 - 1 : 1 - deep * 2), rank: 12 });
+      this.add(`gate ${i}`, deep ? Math.max(b.l, 0) + 12 + this.measure(name, font) / 2 : b.x, deep > 0.5 ? Math.max(b.t, this.free.t) + 16 : y, [[name, font]], { alpha: fits * (deep > 0.5 ? deep * 2 - 1 : 1 - deep * 2), rank: 12 });
       if (symbols > 0 && b.w > 24) {
         const s = clamp(Math.min(b.w * 0.36, b.h * 0.15), 9, 40);
         pen.globalAlpha = symbols;
@@ -623,6 +665,9 @@ export class Labels {
     }
   }
 }
+
+/** Do two boxes of the window come too near to each other? */
+const meets = (p) => (q) => p.x - 3 < q.x + q.w && p.x + p.w + 3 > q.x && p.y - 1.5 < q.y + q.h && p.y + p.h + 1.5 > q.y;
 
 /** A colour between two others: a at 0, b at 1. */
 function blend(a, b, t) {

@@ -10,7 +10,7 @@ const INK = "#f3ebdd", NOW = "#f8b56a", ON_NOW = "#17130f", SHADE = "6,6,8";
 const R = 11, GAP = 4;                    // pixels: radius of a number, and what must stay free around it
 const EDGE = R + 9, SEEN = 4;             // pixels between the edge of the window and the middle of a number, and a place that counts as seen
 const RING = 5.5;                         // pixels: radius of the ring around a small place
-const LARGE = [22, 50];                   // pixels: from this size of a place on the line ends at the number instead of in the ring
+const LARGE = [32, 40];                   // pixels: from this size of a place on it needs no ring, and the line ends at the number
 const SIDES = [[0.71, -0.71], [-0.71, -0.71], [0.71, 0.71], [-0.71, 0.71], [1, 0], [-1, 0], [0, -1], [0, 1]];      // where a number may stand, the best first
 const STEP = 2 * R + GAP;
 const BEND = 0.13, BULGE = 44;            // how far a line bends, in parts of its length, and in pixels at most
@@ -20,6 +20,7 @@ const ASIDE = 0.45;                       // how visible a stop at the edge is t
 const TOUCH = 20;                         // pixels: so far from the middle of a number a click still counts
 
 const clamp = (v, a, b) => Math.min(Math.max(a, b), Math.max(Math.min(a, b), v));
+const around = (x, y, r) => ({ x: x - r, y: y - r, w: 2 * r, h: 2 * r });
 const touches = (x, y, { x: l, y: t, w, h }, r = R + GAP) => Math.hypot(x - clamp(x, l, l + w), y - clamp(y, t, t + h)) < r;
 
 export class Thread {
@@ -38,8 +39,9 @@ export class Thread {
     this.bends = [];
   }
 
-  /** The numbers in the window, for the labels: { x, y, w, h }. */
-  get boxes() { return this.shown > 0 ? this.numbers.map(({ x, y }) => ({ x: x - R - 2, y: y - R - 2, w: 2 * R + 4, h: 2 * R + 4 })) : []; }
+  /** Where the rings are, and all that the labels must not cover, the numbers and the rings: { x, y, w, h }. */
+  get rings() { return this.shown > 0 ? this.stops.filter((s) => !s.out && s.large < 1) : []; }
+  get boxes() { return this.shown > 0 ? [...this.numbers.map((s) => around(s.x, s.y, R + 2)), ...this.rings.map((s) => around(s.ax, s.ay, RING + 2))] : []; }
 
   /** The stop whose number is at a point of the window, or null. */
   at(x, y) {

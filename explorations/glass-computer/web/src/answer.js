@@ -154,7 +154,8 @@ export function installAnswers(page) {
       begin(async (ask) => {
         story = await ask(past.story(from.cycle, subject));
         panel.tell(story);
-        strip.point(entryOf(story.steps.at(-1).press));
+        const { press } = story.steps.at(-1);
+        if (press) strip.colours = new Map([[press.index, HAPPENED]]);
         show();
         work();
       });
@@ -168,7 +169,7 @@ export function installAnswers(page) {
       marks.pixels(null);
       marks.thread(null);
       strip.ticks = [];
-      strip.point(null);
+      strip.colours = null;
       if (machine.paused) {                      // else the visitor lets the machine go on from the moment that is shown
         if (from.isNow) travel.back(); else if (travel.cycle !== from.cycle) travel.to(from.cycle);
         machine.paused = from.paused;

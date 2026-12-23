@@ -683,6 +683,28 @@ fun main():
   assert.ok(told(64, 2).includes("It was painted in this place because the program says so: `mark(40)` (KEYS do not matter here)."));
 });
 
+test("single bits of a variable", () => {
+  const history = scripted(compile(`
+var lamps                       # one bit for every lamp that is on
+
+fun main():
+    while 1:
+        sleep()
+        if KEYS & 1:
+            lamps = lamps | 1   # the first one goes on
+        if KEYS & 2:
+            lamps = lamps | 2   # the second one goes on
+        if KEYS & 4:
+            screen[0] = (lamps & 1) * 3
+`, { name: "lamps" }), [[3.5, 1], [2, 0], [10, 2], [2, 0], [10, 4], [2, 0], [10, 0]]);
+  const { branches: [{ steps: [, lamp, key] }] } = explainPixel(history, history.cycle, 0, 0);
+  assert.equal(lamp.bits, 1);
+  assert.equal(lamp.text, "It was painted white because `lamps & 1` had changed from 0 to 1 (the first one goes on), 0.4 seconds earlier.");
+  // As a whole it was changed once more, by the second key.
+  assert.equal(lamp.note, "`lamps & 1` was set to the same value 3 more times after that. That changed nothing.");
+  assert.equal(key.text, "`lamps & 1` changed at that moment because you pressed the left key 0.6 seconds ago.");
+});
+
 test("a key that is down for a single cycle", () => {
   // The program sees the pads as they were two cycles before it reads them.
   const image = compile("var seen\n\nfun main():\n    while 1:\n        sleep()\n        if KEYS & 1:\n            seen += 1\n", { name: "short" });

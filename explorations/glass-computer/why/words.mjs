@@ -30,6 +30,7 @@ const isQuestion = doc => doc.trim().endsWith("?");
 const nameOf = ({ name, index }) => index === null ? name : `${name}[${index}]`;
 const picked = bits => bits === null ? "" : ` & ${bits}`;                  // some bits of a value, as the program would write it
 const code = text => `\`${text}\``;
+const own = ({ result, bits }) => code(nameOf(result) + picked(bits));    // what a step has changed
 const capital = text => text[0].toUpperCase() + text.slice(1);
 
 export class Words {
@@ -74,17 +75,18 @@ export class Words {
   }
 
   /** What happened to a variable. isBefore: "had gone from 5 to 4", else "went from 5 to 4". */
-  change({ result, repeat, source, bits, isMove, comment, fn }, isBefore) {
+  change(step, isBefore) {
+    const { result, repeat, source, bits, isMove, comment, fn } = step;
     const { name, value, before } = bits === null ? result : { name: result.name, value: result.value & bits, before: result.before & bits };
-    const own = code(nameOf(result) + picked(bits)), variable = this.program.byName.get(name);
+    const it = own(step), variable = this.program.byName.get(name);
     const steps = repeat ? ` in ${repeat.count} steps` : "", note = comment ? ` (${short(comment)})` : "";
     const about = note ? "" : this.explain(name, variable?.doc), had = isBefore ? "had " : "", tense = (past, perfect) => had + (isBefore ? perfect : past);
-    if (source) return `the ${value} in ${own}${about} ${isBefore ? "had come" : "came"} from ${code(nameOf(source))}${steps}${note}`;
-    if (before === null) return `${own}${about} ${isBefore ? "had been" : "was"} set to ${value}${note}`;
-    if (before === value) return `${own}${about} ${tense("went", "gone")} away from ${value} and ${isBefore ? "come" : "came"} back${steps}${note}`;
+    if (source) return `the ${value} in ${it}${about} ${isBefore ? "had come" : "came"} from ${code(nameOf(source))}${steps}${note}`;
+    if (before === null) return `${it}${about} ${isBefore ? "had been" : "was"} set to ${value}${note}`;
+    if (before === value) return `${it}${about} ${tense("went", "gone")} away from ${value} and ${isBefore ? "come" : "came"} back${steps}${note}`;
     const span = `from ${before} to ${value}${steps}${note}`, by = note || about ? "" : this.explain(fn, this.functionNamed(fn).doc);
-    if (by) return `${code(fn)}${by} ${had}changed ${own} ${span}`;
-    return `${own}${about} ${isMove ? tense("went", "gone") : `${had}changed`} ${span}`;
+    if (by) return `${code(fn)}${by} ${had}changed ${it} ${span}`;
+    return `${it}${about} ${isMove ? tense("went", "gone") : `${had}changed`} ${span}`;
   }
 
   // ---- the steps
@@ -112,21 +114,21 @@ export class Words {
   }
 
   consequence(above, { relation, part }) {
-    const { exit, repeat, result } = above;
+    const { exit, repeat } = above;
     if (part !== null && this.isPixel) {
       return { column: "it was painted in this column", row: "it was painted in this row", place: "it was painted in this place",
         colour: `it was painted ${this.as(this.value)}`, time: "it was painted at that moment" }[part];
     }
     if (above.kind === "test") return "the answer was this";
-    const own = code(nameOf(result));
+    const it = own(above);
     if (repeat) {
       const back = above.cycle - (exit ?? above).cycle, when = back < TICK_CYCLES ? "" : `, ${duration(back)} before the last one,`;
       const which = `${!exit ? "the last" : exit.index === repeat.count - 1 ? "the first" : "one"} of these steps${when}`;
-      return relation === "control" ? `${which} came` : `in ${which} ${own} got its value`;
+      return relation === "control" ? `${which} came` : `in ${which} ${it} got its value`;
     }
-    if (relation === "place") return `${own} was the place`;
+    if (relation === "place") return `${it} was the place`;
     if (relation === "index") return "this one was taken";
-    return relation === "control" ? `${own} changed at that moment` : `${own} got this value`;
+    return relation === "control" ? `${it} changed at that moment` : `${it} got this value`;
   }
 
   event(above, step) {
@@ -171,9 +173,10 @@ export class Words {
   }
 
   /** Later writes of the same value: they are not the reason, but someone who looks for them should know. */
-  repeats({ kind, repeats, result }) {
+  repeats(step) {
+    const { kind, repeats } = step;
     if (repeats === 0) return "";
-    const what = kind === "paint" ? "It was painted in the same colour" : `${code(nameOf(result))} was set to the same value`;
+    const what = kind === "paint" ? "It was painted in the same colour" : `${own(step)} was set to the same value`;
     return `${what} ${repeats === 1 ? "once more" : `${repeats} more times`} after that. That changed nothing.`;
   }
 

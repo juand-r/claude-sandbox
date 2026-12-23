@@ -1,9 +1,10 @@
 // Two worlds side by side. World a is the machine of the page. World b is a second engine G
-// that goes through the same clock cycles with other keys. This module keeps them in step and
-// knows for every wire, line and memory cell in which of the two worlds it is high.
+// that goes through the same clock cycles with other keys, or with a broken gate. This module
+// keeps them in step and knows for every wire, line and memory cell in which of the two worlds
+// it is high.
 //
 //   const twin = new Twin(machine, await startGates(data), past);
-//   twin.begin({ press, instead });
+//   twin.begin({ press, instead });                      or begin({ net, value, from }, brokenEngine)
 //   twin.put(await split.both(cycle));                   both worlds in the state before a cycle
 //   machine.recorded = twin.along(machine.recorded);     from now on world b goes along with machine.run()
 //   twin.collect(); marks.differ(twin.differ);           once for every picture
@@ -11,34 +12,14 @@
 //
 // In slow motion both worlds are played by engine T, see twin-waves.js.
 import { changedKeys } from "../../why/history.mjs";
+import { amounts, ones } from "./bits.js";
 import { LINES, LINES_W } from "./data.js";
-import { SCREEN_BYTES } from "./places.js";
 import { WHOLE_PICTURES } from "./sim.js";
+import { standOn } from "./stopped.js";
 
 export const SAME = 0, ONLY_A = 1, ONLY_B = 2;         // for every thing: the same in both worlds, or high in one of them
 const FOLLOWS = 2 ** 23;                               // cycles that world b can run at once without a pause in the picture
-const PIXEL_BITS = 0x55555555;                         // the lower one of the two bits of every pixel
 const REGISTERS = 16, BANK_ROWS = 256;
-
-/** Number of ones in a word. */
-export function ones(x) {
-  x -= (x >>> 1) & 0x55555555;
-  x = (x & 0x33333333) + ((x >>> 2) & 0x33333333);
-  return Math.imul((x + (x >>> 4)) & 0x0F0F0F0F, 0x01010101) >>> 24;
-}
-
-/** How many bits of the registers and of the memory, and how many pixels, are different in two states. */
-export function amounts(a, b, ramA = a.ram, ramB = b.ram) {
-  const found = { registers: 0, memory: 0, pixels: 0 };
-  for (let r = 1; r < REGISTERS; r++) found.registers += ones(a.regs[r] ^ b.regs[r]);
-  for (let w = 0; w < ramA.length; w++) {
-    const x = ramA[w] ^ ramB[w];
-    if (!x) continue;
-    found.memory += ones(x);
-    if (4 * w < SCREEN_BYTES) found.pixels += ones((x | (x >>> 1)) & PIXEL_BITS);
-  }
-  return found;
-}
 
 export class Twin {
   /** machine: the machine of the page (sim.js). other: another engine G with the same program.
@@ -59,14 +40,24 @@ export class Twin {
     this.kept = null;                                  // world b before its latest run, for engine T
   }
 
-  /** From now on world b gets the recorded keys with this change: see changedKeys in why/history.mjs. */
-  begin(change) { this.keysOfB = changedKeys(this.past, change); }
+  /** From now on this change is what makes world b: another key press, see changedKeys in why/history.mjs, or a gate
+   *  that is broken in the engine `other` already. */
+  begin(change, other = this.other) {
+    const { past } = this;
+    this.other = other;
+    this.keysOfB = change.press ? changedKeys(past, change) : (cycle) => past.keysAt(cycle);
+  }
+  /** Has world b come to an end? This happens only to a broken chip, see broken-engine.js. */
+  get isOver() { return !!this.other.clashed; }
 
   get cycle() { return this.machine.engine.cycle; }
   /** Do both worlds stand in the same cycle, and show the same one? */
   get inStep() { const { other, machine: { engine } } = this; return other.cycle === engine.cycle && other.shown === engine.shown; }
-  /** Does world b carry out an instruction in the cycle that is on the wires? The machine asks this too: see nextWave in sim.js. */
-  get awake() { return !(this.other.words[this.other.busWord.stall] & 1) && !this.other.state.halted; }
+  /** Can engine T play world b? It knows nothing of broken gates. */
+  get hasWaves() { return !this.other.isBroken; }
+  /** Does world b carry out an instruction in the cycle that is on the wires? The machine asks this in slow motion, see
+   *  nextWave in sim.js. Without waves of its own world b goes along there with the pace of world a. */
+  get awake() { return this.hasWaves && !(this.other.words[this.other.busWord.stall] & 1) && !this.other.state.halted; }
 
   /** Shows a moment in both worlds: states for engine.put(). */
   put({ a, b }) {
@@ -96,15 +87,16 @@ export class Twin {
     this.forget();
   }
 
-  /** World b goes on to the cycle in which world a is, with its own keys on the way. */
+  /** World b goes on to the cycle in which world a is, with its own keys on the way. Its program may have stopped. */
   follow() {
     const { other, past: { keyEvents } } = this, { cycle } = this.machine.engine;
-    while (other.cycle < cycle && !other.state.halted) {
+    while (other.cycle < cycle && !this.isOver) {
       const bits = this.keysOfB(other.cycle);
       if (bits !== other.keys) other.setKeys(bits);
       let next = cycle;
       for (let i = keyEvents.length - 1; i >= 0 && keyEvents[i][0] > other.cycle; i--) next = Math.min(next, keyEvents[i][0]);
-      other.run(next - other.cycle);
+      const n = next - other.cycle;
+      if (other.run(n) < n && !this.isOver) { standOn(other, next - other.cycle); other.shown = other.cycle - 1; }
     }
   }
 
@@ -118,7 +110,7 @@ export class Twin {
       room() { return inner?.room() ?? Infinity; },
       proceed() {
         if (twin.cycle !== twin.lookedAt) {
-          if (twin.machine.slow) twin.keep();
+          if (twin.machine.slow && twin.hasWaves) twin.keep();
           twin.follow();
           twin.look();
         }

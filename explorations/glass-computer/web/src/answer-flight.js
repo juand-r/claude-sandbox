@@ -10,7 +10,7 @@ const MOVE = [1.1, 2.4];                         // seconds from one station to 
 const LONGEST = 25, FASTEST = 1.4;               // seconds; a longer flight goes faster, but not so much that nobody can read it. Without its last picture
 const READ = 0.13, SETTLE = 0.7;                 // seconds to read a word after the words have appeared, and to look at the thing
 const ONCE_MORE = 3, LAST = 6;                   // seconds; at the end the light runs along the whole way once more, and how long this picture stays
-const FAINT = 0.45, AGAIN = 0.5;                 // strength of the way in the last picture, and of the light on it
+const FAINT = 0.45, AGAIN = 0.5;                 // strength of the way in the last picture while the light runs along it, and of this light
 const CREEP = 1.07, FADE = 1.6;                  // so much closer the camera comes while it stands, and how this movement dies away
 const SET_OUT = 0.3;                             // share of a move after which the light sets out
 const ARRIVE = 0.62;                             // share of a move after which the words appear
@@ -167,7 +167,13 @@ export class Flight {
     if (!there) { this.pause(); return false; }  // the visitor has taken the camera
     // Now the clock edge comes: what was stored stands there.
     if (["step", "paint"].includes(s.kind) && s.step.kind !== "test") { if (!await wait(0.25)) return false; await travel.to(cycle + 1); if (isOver()) return false; }
-    if (!isLast) page.show(() => { const { view } = this.viewOf(s); return { ...view, z: view.z * CREEP }; }, { seconds: stay, ease: (t) => 1 - (1 - t) ** FADE });
+    if (isLast) {
+      if (!await wait(ONCE_MORE)) return false;
+      marks.clear("way");
+      this.trail(passedBefore(k, this.stations), 1);
+      return wait(stay - ONCE_MORE);
+    }
+    page.show(() => { const { view } = this.viewOf(s); return { ...view, z: view.z * CREEP }; }, { seconds: stay, ease: (t) => 1 - (1 - t) ** FADE });
     return wait(stay);
   }
 
@@ -180,15 +186,20 @@ export class Flight {
 
   /** What has been passed is lit weakly, and the wires of this station are dark until the light comes. */
   light(k, trail) {
-    const { marks } = this.page, s = this.stations[k], passed = trail ? this.stations.slice(0, k).flatMap(({ links }) => links) : [];
+    const { marks } = this.page, s = this.stations[k], passed = trail ? passedBefore(k, this.stations) : [];
     if (s.sum) passed.push(...s.links.filter((link) => link !== s.sum));
     for (const name of ["way", "bus", "pad"]) marks.clear(name);
-    TRAIL.forEach(([least, strength], i) => {
-      const nets = passed.filter(({ nets }) => nets.length >= least && nets.length < (TRAIL[i - 1]?.[0] ?? Infinity)).flatMap((link) => link.nets);
-      if (nets.length) marks.set(`passed${i}`, { colour: HAPPENED, ...marks.numbersOf([...new Set(nets)]), strength: s.kind === "whole" ? FAINT * strength : strength }); else marks.clear(`passed${i}`);
-    });
+    this.trail(passed, s.kind === "whole" ? FAINT : 1);
     if (s.kind === "pad") marks.set("pad", { colour: HAPPENED, pads: [s.place.pad] });
     if (s.kind === "call") marks.set("row", { colour: HAPPENED, rows: [s.at], strength: 0.8 }); else marks.clear("row");
+  }
+
+  trail(passed, share) {
+    const { marks } = this.page;
+    TRAIL.forEach(([least, strength], i) => {
+      const nets = passed.filter(({ nets }) => nets.length >= least && nets.length < (TRAIL[i - 1]?.[0] ?? Infinity)).flatMap((link) => link.nets);
+      if (nets.length) marks.set(`passed${i}`, { colour: HAPPENED, ...marks.numbersOf([...new Set(nets)]), strength: share * strength }); else marks.clear(`passed${i}`);
+    });
   }
 
   /** Length of the way from here to a view, in the units of flightPath. */
@@ -246,5 +257,6 @@ export class Flight {
   }
 }
 
+const passedBefore = (k, stations) => stations.slice(0, k).flatMap(({ links }) => links);
 const join = (boxes) => boxes.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
 const strengthOf = ({ links }) => clamp(Math.sqrt(BRIGHT / Math.max(1, ...links.map(({ nets }) => nets.length))), 0.35, 1);
