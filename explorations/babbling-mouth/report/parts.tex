@@ -1,0 +1,62 @@
+% Sections that do not depend on the results. Numbers that come from result files are in numbers.tex (written by numbers.py).
+
+\newcommand{\GIVEN}{%
+``Taught itself'' needs a precise meaning. Table~\ref{tab:given} separates what came out of babbling and practice from what was
+supplied.
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}\toprule
+Found by moving and listening & Learned from recordings of people or from a dictionary & Set by hand\\\midrule
+Where every articulator goes for each of the 40 sounds &
+What speech sounds sound like (the two listeners) &
+The physics, and the size and outline of the throat\\\addlinespace
+How strongly each sound insists on each articulator, hence how sounds overlap &
+How long sounds last and how the pitch moves (from one reader, LJ Speech) &
+The list of 40 sounds, and the idea that speech is a string of them\\\addlinespace
+When the folds and the mouth move relative to each other, for example the delay of the voice after ``p'' &
+How written words are pronounced (CMU dictionary, and a small network for unknown words) &
+The form of a motor plan: one or two targets, twelve insistences, four time shifts\\\addlinespace
+How far ahead each articulator starts to move &
+&
+How the lungs start and stop, and a small cost for extreme postures\\\bottomrule
+\end{tabularx}
+\caption{Origin of each ingredient.}\label{tab:given}
+\end{table}
+
+A child has a harder task. Nobody tells a child that speech consists of 40 sounds, or where one sound ends and the next begins.
+The child also learns the listener and the speaker together. Here the listener was complete before the first babble.
+}
+
+\newcommand{\RELATED}{%
+The separate parts have been done before. \texttt{docs/RELATED\_WORK.md} lists what was read, and how much of each paper.
+
+Simulated tubes that speak go back to Kelly and Lochbaum at Bell Labs in 1962. Folds that vibrate by themselves go back to Ishizaka
+and Flanagan in 1972. The most developed simulator today is VocalTractLab by Peter Birkholz.
+
+Whole sentences have come out of a simulated vocal tract before. Krug and others (2021) read German text aloud with hand-written rules. TensorTract
+(Krug and others 2023) learned its control from random simulated speech and a large corpus of recordings. It spoke unpractised German sentences from their phonemes,
+with natural durations supplied, and a recogniser got 28\% of the words wrong for male speakers and 25\% for female speakers.
+TensorTract3 (2026) and Chen and others (2026) reach 7.3\% and 5.3\% in English, but they copy a recording of the sentence. These
+figures come from other recognisers and other sentences, so they cannot be ranked against the ones in this report.
+
+A speech recogniser has served as the teacher before, too. Xu and others (2024) taught VocalTractLab 17 English words this way, and
+people who wrote down what they heard got 76\% of the sounds right. Van Niekerk and others (2023) taught 13 words. Krug and others
+(2023, in the journal TASLP) taught 26 single sounds. They also found that the recogniser can be fooled: the attempts it liked best were understood by people
+less often than attempts picked by hand. That is why the exam here uses a recogniser that took no part in the learning.
+
+What I did not find is one system that goes from random babbling, through practice judged by a recogniser, to unpractised English
+sentences from text, with folds that oscillate by themselves. ``Not found'' is weaker than ``new''. The search covered nine open
+queries and the reference lists of six key papers. One project on GitHub, \texttt{danielzhang122/blabber}, appears from search results to be similar. I could not
+open it, so I cannot say how close it is.
+
+A common story says that the song ``Daisy Bell'' was sung by such a tube in 1961. The sources from the 1960s that I read point to a
+different kind of synthesiser, so I do not repeat the story as fact.
+}
+
+\newcommand{\REPEAT}{%
+Everything is in the folder \texttt{explorations/babbling-mouth} of the repository. \texttt{README.md} gives the commands in order, \texttt{PLAN.md} the plan and the
+exam rules with the time at which they were fixed, and \texttt{NOTES.md} the log, including what failed. \texttt{docs/PHYSICS.md} describes the simulation.
+The learned plans of every stage are in \texttt{learn/stages}. The whole experiment ran on four processor cores without a graphics card.
+Random numbers are seeded, but practice is divided among processes that finish in varying order, so a repetition will give similar plans and not
+identical ones.
+}

@@ -31,7 +31,7 @@ const hush=wav(new Float32Array(240),1); let unlocked=false, clock=null;
 async function say(text,st=stage,b=body){
   if(!D) return; if(!unlocked){ unlocked=true; player.src=hush; player.play().catch(()=>{ unlocked=false; }); }        // phones allow sound only from a touch: wake the player now
   if(mode==='hand') setMode('type'); $('speak').disabled=true;
-  try{ if(!lex) await ready; const t=await make(text,st,b); if(!t){ return; } take=t; $('words').replaceChildren(...t.plan.words.map((w,i)=>{ const s=document.createElement('span'); s.textContent=w.word+(w.brk&&w.brk!=='.'||i===t.plan.words.length-1?(w.brk||''):'')+' '; return s; }));
+  try{ if(!lex) await ready; const t=await make(text,st,b); if(!t){ return; } take=t; $('words').replaceChildren(...wordsShown(text,t.plan.words).map(w=>{ const s=document.createElement('span'); s.textContent=w+' '; return s; }));
     if(t.url) URL.revokeObjectURL(t.url); t.url=wav(t.out,t.top); player.src=t.url; clock=null; await player.play(); }
   catch(e){ if(e.name!=='AbortError'){ $('words').textContent='That did not work: '+e.message; throw e; } } finally { $('speak').disabled=false; }
 }

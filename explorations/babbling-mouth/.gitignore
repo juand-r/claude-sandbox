@@ -4,3 +4,7 @@ __pycache__/
 *.npy
 *.pt
 page/data/words.txt
+
+# rendered from learned plans; made again by the programs
+film/*.mp4
+film/*.wav

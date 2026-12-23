@@ -2,6 +2,7 @@
 usage: devscore.py PLANS.json[,PLANS.json] [N sentences] [recogniser: moon|large|w2v] [key=value ...]
   timing=own|human   rhythm and melody of the learned model, or durations of the human reader (default own)
   speed=1 pitch=118 range=1 level=8 wavs=DIR show=4
+  log=0              do not add the result to evaluate/results/dev.jsonl (the source of the learning curve)
 moon and large (wav2vec2-large) are never used in practice; w2v (wav2vec2-base) is part of the second listener."""
 import json, os, re, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + "/../learn", HERE + "/../engine", HERE + "/../listener"]
@@ -66,6 +67,12 @@ class Moon:
         return out
 
 
+def interval(ref, hyp, n=1000):
+    """Word error rate with a 95% interval from resampling the sentences"""
+    e = np.array([(w.substitutions + w.deletions + w.insertions, len(r.split())) for r, h in zip(ref, hyp) for w in [jiwer.process_words(r, h)]]); r = np.random.default_rng(0); k = r.integers(0, len(e), (n, len(e)))
+    b = e[k, 0].sum(1) / e[k, 1].sum(1); return e[:, 0].sum() / e[:, 1].sum(), *np.percentile(b, [2.5, 97.5])
+
+
 def main():
     from ears import to16k
     files = sys.argv[1].split(","); n = int(sys.argv[2]) if len(sys.argv) > 2 else 40; which = sys.argv[3] if len(sys.argv) > 3 else "moon"; o = dict(a.split("=") for a in sys.argv[4:])
@@ -80,7 +87,11 @@ def main():
         if "wavs" in o:
             os.makedirs(o["wavs"], exist_ok=True); [sf.write(f"{o['wavs']}/{u['id']}.wav", y / (np.abs(y).max() + 1e-6) * 0.7, v.FS) for u, y in zip(items, ys)]
         hyp = asr(xs)
-        print(f"{'/'.join(f.split('/')[-2:])} {which} {' '.join(sys.argv[4:])}: word error rate {jiwer.wer(ref, hyp):.3f}, letter error rate {jiwer.cer(ref, hyp):.3f} on {n} sentences ({t1 - t0:.0f} s to speak, {time.time() - t1:.0f} s to recognise)", flush=True)
+        w, lo, hi = interval(ref, hyp); c = jiwer.cer(ref, hyp); name = "/".join(f.split("/")[-2:])
+        print(f"{name} {which} {' '.join(sys.argv[4:])}: word error rate {w:.3f} ({lo:.3f} to {hi:.3f}), letter error rate {c:.3f} on {n} sentences ({t1 - t0:.0f} s to speak, {time.time() - t1:.0f} s to recognise)", flush=True)
+        if o.get("log") != "0":
+            os.makedirs(HERE + "/results", exist_ok=True); info = {k: x for k, x in json.load(open(f))["info"].items() if k in ("round", "stage", "minutes", "spoken_hours")}
+            with open(HERE + "/results/dev.jsonl", "a") as g: g.write(json.dumps(dict(time=time.strftime("%m-%d %H:%M", time.gmtime()), plans=name, judge=which, n=n, settings={k: x for k, x in o.items() if k not in ("show", "wavs", "log")}, wer=round(w, 4), low=round(lo, 4), high=round(hi, 4), cer=round(c, 4), info=info)) + "\n")
         for r, h in list(zip(ref, hyp))[:int(o.get("show", 4))]: print("  said :", r, "\n  heard:", h, flush=True)
 
 

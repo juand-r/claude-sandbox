@@ -1,0 +1,76 @@
+"""Figures of the report, each drawn from saved results.
+
+usage: figures.py discovery BABBLE.npz            when random movement first hit each sound
+       figures.py learning                        word error rate against practice, from evaluate/results/dev.jsonl
+       figures.py stages PLANS.json=label ... "Sentence"      spectrograms of one sentence at several stages
+       figures.py exam                            the final exam, from evaluate/results/exam.json
+All go to report/fig/ as PDF (for the report) and PNG (to look at)."""
+import json, os, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + "/../learn", HERE + "/../engine", HERE + "/../listener", HERE + "/../speak"]
+import numpy as np
+import matplotlib; matplotlib.use("Agg")
+import matplotlib.pyplot as plt, subprocess
+from matplotlib import font_manager
+
+for face in ("regular", "bold"): font_manager.fontManager.addfont(subprocess.run(["kpsewhich", f"lmsans10-{face}.otf"], capture_output=True, text=True, check=True).stdout.strip())      # the report's own typeface
+INK, SOFT, GRID, BLUE, ORANGE, AQUA = "#191919", "#666666", "#e4e4e4", "#257de0", "#f47230", "#00b894"
+plt.rcParams.update({"font.family": "Latin Modern Sans", "font.size": 8.5, "axes.edgecolor": SOFT, "axes.labelcolor": INK, "text.color": INK, "xtick.color": SOFT, "ytick.color": SOFT, "axes.spines.top": False,
+                     "axes.spines.right": False, "axes.linewidth": .6, "xtick.major.width": .6, "ytick.major.width": .6, "pdf.fonttype": 42, "axes.titlesize": 9, "axes.titleweight": "bold", "axes.titlelocation": "left"})
+WORD = dict(AA="father", AE="cat", AH="cup", AX="about", AO="law", AW="cow", AY="eye", EH="bed", ER="bird", EY="day", IH="sit", IY="see", OW="go", OY="boy", UH="book", UW="too",
+            P="pea", B="bee", T="tea", D="day", K="key", G="go", CH="cheese", JH="joy", F="fee", V="van", TH="thin", DH="this", S="see", Z="zoo", SH="she", ZH="vision", HH="he", M="me", N="no", NG="sing", L="lee", R="ray", W="we", Y="yes")
+
+
+def save(f, name):
+    os.makedirs(f"{HERE}/fig", exist_ok=True); f.savefig(f"{HERE}/fig/{name}.pdf", bbox_inches="tight"); f.savefig(f"{HERE}/fig/{name}.png", bbox_inches="tight", dpi=200); print(f"report/fig/{name}.pdf")
+
+
+def first_hits(path, level=.5):
+    """-> {phoneme: seconds of babble before the listener was at least half sure, or None}, total seconds"""
+    import motor as m
+    d = np.load(path); h = d["hist"]; out = {}
+    for p in range(1, m.P): k = np.where(h[:, p] >= level)[0]; out[m.PHONES[p]] = float(h[k[0], 0]) if len(k) else None
+    return out, float(d["sec"])
+
+
+def discovery(path):
+    import motor as m
+    hit, total = first_hits(path); f, ax = plt.subplots(1, 2, figsize=(6.3, 4.1), sharex=True); never = total * 2.2
+    for a, names, title in ((ax[0], [p for p in m.PHONES[1:] if p in m.VOWELS], "Vowels"), (ax[1], [p for p in m.PHONES[1:] if p not in m.VOWELS], "Consonants")):
+        o = sorted(names, key=lambda p: (hit[p] or never, p)); y = np.arange(len(o))[::-1]; a.set_title(title)
+        for q, p in zip(y, o):
+            t = hit[p]; a.plot([1, t or never], [q, q], color=GRID, lw=.8, zorder=1); a.plot(t or never, q, "o", ms=5, color=BLUE if t else "white", mec=BLUE if t else SOFT, mew=.9, zorder=2)
+        a.set_yticks(y); a.set_yticklabels([WORD[p] and f"{p.lower()}  ({WORD[p]})" for p in o], color=INK); a.tick_params(axis="y", length=0); a.set_ylim(-.7, len(o) - .3); a.set_xscale("log"); a.spines["left"].set_visible(False)
+        ticks = [x for x in (10, 60, 600, 3600, 36000) if x < total]; a.set_xticks(ticks + [never]); a.set_xticklabels([{10: "10 s", 60: "1 min", 600: "10 min", 3600: "1 h", 36000: "10 h"}[x] for x in ticks] + ["not\nfound"]); a.minorticks_off(); a.set_xlim(max(1, min(filter(None, hit.values())) * .6), never * 1.3); a.set_xlabel("babble before the sound was first heard")
+    f.tight_layout(w_pad=2); save(f, "discovery"); print({p: t and round(t) for p, t in hit.items()}, "of", round(total), "s")
+
+
+def spectrogram(ax, y, fs, top=7000):
+    from scipy.signal import spectrogram as sg
+    f, t, S = sg(np.append(y[0], np.diff(y)), fs, "hann", int(.008 * fs), int(.006 * fs), 1024); k = f <= top; D = 10 * np.log10(S[k] + 1e-14); hi = np.percentile(D, 99.7); ax.imshow(D, origin="lower", aspect="auto", extent=[0, len(y) / fs, 0, top / 1000], cmap="Greys", vmin=hi - 48, vmax=hi, interpolation="bilinear")
+
+
+def stages(*args):
+    """One sentence as it sounded at several stages; the words are written above the last one"""
+    import say
+    from motor import v
+    text = args[-1]; rows = [a.split("=") for a in args[:-1]]; f, ax = plt.subplots(len(rows), 1, figsize=(6.3, 1.15 * len(rows) + .5), sharex=True)
+    for a, (plans, label) in zip(np.atleast_1d(ax), rows):
+        sp = say.Speaker(plans); y = v.synth(sp.controls(text)); spectrogram(a, y, v.FS); a.set_title(label); a.set_yticks([0, 2, 4, 6]); a.set_ylabel("kHz"); a.spines["bottom"].set_visible(False); a.tick_params(axis="x", length=0)
+    ph, bo, _, words, where = sp.score(text)
+    for i, w in enumerate(words):
+        k = np.where(where == i)[0]; a.text((bo[k[0]] + bo[k[-1] + 1]) / 2, -.35, w["word"], ha="center", va="top", fontsize=8)
+        for x in {bo[k[0]], bo[k[-1] + 1]}: a.plot([x, x], [-.3, 0], color=SOFT, lw=.6, clip_on=False)
+    a.set_xticks([]); f.tight_layout(h_pad=.6); save(f, "stages")
+
+
+def learning():
+    """Every development score of the main line of practice, in the order of practice"""
+    rows = [json.loads(l) for l in open(HERE + "/../evaluate/results/curve.jsonl")]; f, ax = plt.subplots(figsize=(6.3, 2.8)); x = np.array([r["hours"] for r in rows]); y, lo, hi = (100 * np.array([r[k] for r in rows]) for k in ("wer", "low", "high"))
+    ax.fill_between(x, lo, hi, color=BLUE, alpha=.15, lw=0); ax.plot(x, y, "-o", color=BLUE, lw=1.6, ms=4.5, mec="white", mew=.8); ax.set_ylim(0, max(100, hi.max() * 1.02)); ax.set_xlim(left=0); ax.yaxis.grid(True, color=GRID, lw=.6); ax.set_axisbelow(True); ax.set_xlabel("hours of practice on four processor cores"); ax.set_title("Words that a listener outside the training gets wrong (%)")
+    for r, a, b in zip(rows, x, y):
+        if r.get("label"): ax.annotate(r["label"], (a, b), xytext=tuple(r.get("shift", (6, 8))), textcoords="offset points", fontsize=8, color=INK)
+    f.tight_layout(); save(f, "learning")
+
+
+if __name__ == "__main__":
+    globals()[sys.argv[1]](*sys.argv[2:])

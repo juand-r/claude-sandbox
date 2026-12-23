@@ -57,3 +57,6 @@ function movements(pl,phones,bounds,F){
 }
 function breathCurve(phones,bounds,F,level){ const p=new Float64Array(F); phones.forEach((q,i)=>{ if(q!==0){ const on=bounds[i]-.03,off=bounds[i+1]+.02; for(let f=Math.max(0,Math.floor((on-.08)*FPS));f<Math.min(F,Math.ceil((off+.08)*FPS));f++){ const t=(f+.5)/FPS; p[f]=Math.max(p[f],Math.min(1,Math.max(0,1-Math.max(on-t,t-off)/.07))); } } }); return smooth(p.map(x=>level*x*x*(3-2*x))); }
 function controlsFor(pl,score,level=8){ const {phones,bounds,f0}=score,F=f0.length,c=movements(pl,phones,bounds,F),b=breathCurve(phones,bounds,F,level); for(let i=0;i<F;i++){ c[i*NCTL+IX.F0]=f0[i]; c[i*NCTL+IX.PLU]=b[i]; } return c; }
+// the words as they were typed, if they can be matched one to one, else the words as they are spoken
+function wordsShown(text,words){ const t=text.trim().split(/\s+/).filter(x=>/[a-z0-9]/i.test(x)), bare=x=>x.toLowerCase().replace(/[^a-z']/g,''); if(t.length===words.length&&t.every((x,i)=>bare(x)===bare(words[i].word))) return t;
+  return words.map((w,i)=>{ const first=i===0||/[.?!]/.test(words[i-1].brk||''), s=w.word==='i'||first?w.word[0].toUpperCase()+w.word.slice(1):w.word; return s+(w.brk||''); }); }

@@ -63,7 +63,7 @@ def merge(out, *files):
 def main():
     if sys.argv[1] == "merge": return merge(*sys.argv[2:])
     ear = Ear(sys.argv[1], noise=20, seed=int(sys.argv[4])); out, minutes = sys.argv[2], float(sys.argv[3]); r = np.random.default_rng(int(sys.argv[4]))
-    best = [[] for _ in range(P)]; hist = []; sec = 0.0; t0 = time.time(); n = 0
+    best = [[] for _ in range(P)]; hist = []; sec = 0.0; t0 = time.time()
     while time.time() - t0 < 60 * minutes:
         c, (T, W, D), b = babble(r); y = v.synth(c, seeds=r.integers(1, 1 << 30, 16)); sec += y.size / v.FS
         s = segment_scores(ear.logp(y), b)[:, 1:-1]
@@ -74,10 +74,8 @@ def main():
                 if len(best[p]) < KEEP or q > best[p][-1][0]:
                     best[p].append((q, sec, T[a, k + 1].copy(), W[a, k + 1].copy(), D[a, k + 1].copy(), float(b[k + 2] - b[k + 1])))
                     best[p].sort(key=lambda e: -e[0]); del best[p][KEEP:]
-        n += 1
-        if n % 10 == 0:
-            hist.append([sec] + [best[p][0][0] for p in range(1, P)])
-    np.savez(out, hist=np.array(hist), sec=sec, **{f"{k}_{PHONES[p]}": np.array([e[i] for e in best[p]]) for p in range(1, P) for i, k in enumerate(["q", "t", "T", "W", "D", "dur"])})
+        hist.append([sec] + [best[p][0][0] for p in range(1, P)])
+    np.savez(out, hist=np.array(hist, np.float32), sec=sec, **{f"{k}_{PHONES[p]}": np.array([e[i] for e in best[p]]) for p in range(1, P) for i, k in enumerate(["q", "t", "T", "W", "D", "dur"])})
     print("babbled %.2f h in %.1f min;" % (sec / 3600, (time.time() - t0) / 60), " ".join(f"{PHONES[p]}:{best[p][0][0]:.2f}" for p in range(1, P)))
 
 

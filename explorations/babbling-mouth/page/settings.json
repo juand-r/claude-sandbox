@@ -1,3 +1,80 @@
-{"stages":[{"name":"Lucky accidents","note":"The best noises of its babbling","plans":"/home/user/work/p_snap1/plans_00.json"},{"name":"Practice","note":"","plans":"/home/user/work/p_snap1/plans_01.json"}],
-"bodies":[{"id":"adult","name":"Adult","anatomy":{},"pitch":118,"speed":1},{"id":"child","name":"Child","anatomy":{"pharynx":0.58,"oral":0.72,"depth":0.72,"nose":0.72,"fold_len":0.8,"fold_scale":0.62,"f_nat":260},"pitch":255,"speed":0.95},{"id":"giant","name":"Giant","anatomy":{"pharynx":1.7,"oral":1.55,"depth":1.5,"nose":1.5,"fold_len":2.2,"fold_scale":1.7,"f_nat":60},"pitch":62,"speed":0.82}],
-"sentences":["Nobody showed me how to move my tongue.","I found every sound by making noises and listening."],"learnSentence":"I am learning how to speak.","texts":{"learnlead":"","understood":[],"learned":[],"given":[]}}
+{
+ "stages": [
+  {
+   "name": "Lucky accidents",
+   "note": "The best noises of its babbling",
+   "plans": "/home/user/work/p_snap1/plans_00.json"
+  },
+  {
+   "name": "Practice",
+   "note": "",
+   "plans": "/home/user/work/p_snap1/plans_01.json"
+  }
+ ],
+ "bodies": [
+  {
+   "id": "adult",
+   "name": "Adult",
+   "anatomy": {},
+   "pitch": 118,
+   "speed": 1
+  },
+  {
+   "id": "child",
+   "name": "Child",
+   "anatomy": {
+    "pharynx": 0.58,
+    "oral": 0.72,
+    "depth": 0.72,
+    "nose": 0.72,
+    "fold_len": 0.65,
+    "fold_scale": 0.5,
+    "f_nat": 260
+   },
+   "pitch": 255,
+   "speed": 0.95
+  },
+  {
+   "id": "giant",
+   "name": "Giant",
+   "anatomy": {
+    "pharynx": 1.7,
+    "oral": 1.55,
+    "depth": 1.5,
+    "nose": 1.5,
+    "fold_len": 2.2,
+    "fold_scale": 1.7,
+    "f_nat": 60
+   },
+   "pitch": 62,
+   "speed": 0.82
+  },
+  {
+   "id": "macaque",
+   "name": "Macaque",
+   "muzzle": true,
+   "anatomy": {
+    "pharynx": 0.27,
+    "oral": 0.92,
+    "depth": 0.88,
+    "nose": 0.8,
+    "fold_len": 1.0,
+    "fold_scale": 0.75,
+    "f_nat": 160
+   },
+   "pitch": 160,
+   "speed": 0.95
+  }
+ ],
+ "sentences": [
+  "Nobody showed me how to move my tongue.",
+  "I found every sound by making noises and listening."
+ ],
+ "learnSentence": "I am learning how to speak.",
+ "texts": {
+  "learnlead": "",
+  "understood": [],
+  "learned": [],
+  "given": []
+ }
+}
