@@ -54,26 +54,25 @@ integrator. Celestial-mechanics tools that become network components:
 
 Legend: [x] done, [~] in progress (see Status below), [ ] not started.
 
-## Status (updated 03:57 UTC Dec 23)
+## Status (updated 04:53 UTC Dec 23)
 
 - P2: main model 97.12%, interacting 97.08%, field control 91.89%. dt/4 changes exactly one
-  test prediction for both models (counted). Probe read-out along the flight: 91.7% at
-  t = 0.5 rising to 96.9% at t = 2.5 (Figure 2). Physical time scale estimate added (4.4).
-  Queued: reservoir, T = 1 and 2, moons, second seed, then H = 16/32/128, Fashion-MNIST.
-- P3: softmax 1.566, gravity restricted + values 1.740, N-body 1.890, restricted 1.924.
-  Loss by position done for these four (gap to softmax grows with history; Figure LMH).
-  Running: Level 0 LM (2.115 at step 1250, done about 04:25). Queued: Level 0 without
-  flight, Hamiltonian, normalised, Gauss law, second seeds of softmax and grav rv.
+  test prediction for both models. Probe read-out along the flight in Figure 2. Physical
+  time scale estimate in 4.4. Running: reservoir. Queued: T = 1 and 2, moons, second seed,
+  H = 16/32/128, Fashion-MNIST.
+- P3: softmax 1.566, gravity restricted + values 1.740, N-body 1.890, restricted 1.924;
+  Level 0 LM 2.101 (without motion 2.480, the bigram level); reach ablation: almost all
+  of the gain comes from the 8 previous characters. Queued: Hamiltonian, normalised, Gauss
+  law, second seeds of softmax and grav rv.
 - P4: queued after the generator comparisons (ViT MNIST softmax / grav rv, then CIFAR).
-- P5: main star generator at step 1800 of 4000 (3.45 s/step, done about 06:15). Comparisons
-  (softmax, grav rv, Hamiltonian) queued. Generator field control dropped (NOTES 03:42);
-  within-class diversity measure instead (pilot 0.73).
-- P6: benchmarks after the MNIST ViTs.
-- P7: page order fixed (classifier, its explanation, comparison, generator, LM); header
-  chosen by build.py from the machines present. LM band waits for the trained model.
-- P8: fact-check pass done up to Section 9; summary claims tightened. Remaining: fill TODOs
-  from runs, figures, renumber figures ("Figure LMH", "G", "R", "P" placeholders), final
-  revision passes, PDF.
+- P5: main star generator at step 2800 of 4000 (done about 06:30 with evaluation).
+  Comparisons (softmax, grav rv, Hamiltonian) queued; guidance-1 evaluations queued.
+- P6: benchmarks (reversible backprop, particle-mesh) after the MNIST ViTs.
+- P7: page with all three machines built and verified; artifact updated (version
+  1798001466-786e). To do: swap in the main generator when it finishes; consider guidance 1
+  on the page if it evaluates better.
+- P8: 6.4 and 6.5 written. Remaining: fill TODOs from runs, renumber figures ("Figure LMH",
+  "LMC", "G", "R", "P" placeholders) and tables, final revision passes, PDF.
 - [ ] Claims audit before the final PDF: every sentence with a number, a citation or a
   "because" is checked against its source file or paper; unmeasured things say "not measured".
 
