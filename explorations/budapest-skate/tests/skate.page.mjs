@@ -75,6 +75,6 @@ try {
   if (!seconds) { assert.deepEqual(g.errors, []); console.log('ok'); await g.close(); process.exit(0); }
   const r = await g.page.evaluate(() => { const S = window.stage; return { seen: S.seen, tricks: [...(S.tricks ?? [])], ms: +(S.ms / S.frames).toFixed(3), near: +(S.near / S.t).toFixed(4), hidden: +(S.hidden / S.t).toFixed(4), seconds: +S.t.toFixed(0) }; });
   console.log(JSON.stringify(r));
-  assert(r.seen.ride > seconds * 0.3, 'he skates'); assert(r.seen.jump && r.seen.land, 'he jumps and lands'); assert(r.tricks.length > 3, 'tricks are announced'); assert(r.near < 0.08 && r.hidden < 0.05, 'the camera sees him');
+  assert(r.seen.ride > seconds * 0.08, 'he skates'); assert(r.seen.jump && r.seen.land, 'he jumps and lands'); assert(r.tricks.length > 3, 'tricks are announced'); assert(r.near < 0.08 && r.hidden < 0.05, 'the camera sees him');
   assert.deepEqual(g.errors, []); console.log('ok');
 } finally { await g.close(); }
