@@ -9,6 +9,7 @@ import { serve } from '../tools/serve.mjs';
 
 const { chromium } = createRequire(new URL('../tools/shot.mjs', import.meta.url))('playwright');
 const SIZES = ['1920x1080', '1280x720', '390x844', '844x390', '820x1180'], LEAST = 4.5;
+const PATIENCE = 180000;                                           // milliseconds: many programs share the test machine
 const FINGERS = /^touch/, MAPS = new Set(['map', 'map-walk', 'search', 'found']);
 // A scene stands still when nobody travels any more, the map is drawn and some frames have passed (a busy machine draws few per second).
 const settle = async (page, scene) => {
@@ -65,7 +66,7 @@ try {
     for (const scene of a.scenes?.split(',') ?? names) {
       if (!names.includes(scene)) throw new Error(`No scene is called ${scene}`); if (!a.scenes && FINGERS.test(scene) && width > 1000 && height < width) continue;
       const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: phone ? 2 : 1, hasTouch: phone, isMobile: phone }), page = await context.newPage(), say = (...x) => { const line = [size, scene, ...x].map((v) => (typeof v === 'string' ? v : JSON.stringify(v))).join(' | '); if (!lines.has(line)) console.log(line); lines.add(line); };
-      page.on('pageerror', (e) => say('error', e.message)); page.on('console', (m) => { if (m.type() === 'error') say('console', m.text()); });
+      page.setDefaultTimeout(PATIENCE); page.on('pageerror', (e) => say('error', e.message)); page.on('console', (m) => { if (m.type() === 'error') say('console', m.text()); });
       await page.goto(`http://127.0.0.1:${port}/src/ui/demo.html`); await page.waitForFunction(() => window.demo); if (!phone) await page.mouse.move(width * 0.62, height * 0.47); if (a.css) await page.addStyleTag({ content: a.css });
       await page.evaluate((s) => window.demo.scene(s), scene); await page.waitForTimeout(150); await settle(page, scene); await page.screenshot({ path: path.join(out, `${scene}_${size}.png`) }); count++;
       const s = await page.evaluate(survey); for (const c of s.cut) say('cut', ...c); for (const b of s.blocks) say('overlap', b);

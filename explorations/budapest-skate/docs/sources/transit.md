@@ -116,7 +116,7 @@ class Transit {
       return t;
     });
     const n = a.chain_type.length;
-    this.slots = Array.from({ length: 2 * 288 }, () => []);             // the vehicles of every five minutes of two days
+    this.slots = Array.from({ length: 2 * 288 + 1 }, () => []);         // the vehicles of every five minutes of two days
     this.from = new Float64Array(n);                                    // when each vehicle is seen first and last
     this.to = new Float64Array(n);
     const flags = leg => a.pattern_flags[a.profile_pattern[a.leg_profile[leg]]];

@@ -25,9 +25,10 @@ from shapely.geometry.polygon import orient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import kit.kit  # noqa: E402
 from kit import arched, export, rect, round_  # noqa: E402
 from kit.kit import preview  # noqa: E402
-from shared_lipotvaros import (_crockets, balusters, buttress, colonnette, coping, corbels, cresting, finial, flagpole, gablet, gallery, hood, ngon, ogive, panel, pinnacle, plate2,  # noqa: E402
+from shared_lipotvaros import (_crockets, balusters, buttress, colonnette, coping, corbels, cresting, finial, flagpole, gablet, gallery, half_pinnacle, hood, ngon, ogive, panel, pinnacle, plate2,  # noqa: E402
                                poly_face, quads, quatre_parapet, quatrefoil, relief_balustrade, rim, shield, slab_yz, spire, stamp, street_lamp, tracery)
 
 E, N, FRONT, GROUND = 431.10, 1019.76, 96.4, 105.9
@@ -52,6 +53,7 @@ COURTS = [B(81.1, 12.4, 114.1, 31.3), Polygon([(17.3, 27.6), (41.6, 27.6), (41.6
           B(8.5, -38.7, 20, -5.65)]
 OUTLINE = Polygon([(0, -59.25), (14.35, -59.25), (14.35, -53.8), (38.66, -53.8), (38.66, -38.35), (32.2, -38.35), (32.2, -5.06), (36, -5.06), (36, -0.65), (102.6, -0.65), (102.6, -10.4), (126.6, -10.4), (126.6, 14.43),
                    (132.7, 14.43), (132.7, 29.35), (126.6, 29.35), (126.6, 54.5), (102.6, 54.5), (102.6, 44.85), (25, 44.85), (25, 59.2), (0, 59.2)])
+HALL_FRONT = B(46.4, 33.5, 74.75, 50)                                # low roof between the halls and the river front
 QUAY = -4.5                                                          # the road on the quay
 TERRACE = Polygon([(0, 40), (102.6, 44), (133.2, 40), (133.2, 62.3), (92, 62.3), (92, 57), (30.6, 57), (30.6, 62.3), (0, 62.3)])
 STAIR_X, STAIR_Y = (53.0, 68.2), (57.0, 68.4)
@@ -74,7 +76,7 @@ def materials(k):
     m("roof", "#7c4641", 0.6, pattern="scales", size=(0.32, 0.3), color2="#5d3431", vary=0.12, line=0.02)
     m("domeroof", "#80403b", 0.5, pattern="ashlar", size=(1.25, 0.9), color2="#6b3632", vary=0.07, line=0.012)
     m("lead", "#434a45", 0.55, 0.3, pattern="seams", size=(0.7, 3.0), color2="#333935", vary=0.12, line=0.03)
-    m("green", "#58766a", 0.7, 0.2, pattern="seams", size=(0.6, 2.0), color2="#46605a", vary=0.16, line=0.03)
+    m("green", "#4a6559", 0.7, 0.2, pattern="seams", size=(0.6, 2.0), color2="#3a5148", vary=0.16, line=0.03)
     m("dark", "#363c39", 0.55, 0.4, vary=0.1)
     m("glass", "#28333b", 0.1, pattern="panes", size=(0.56, 1.05), color2="#6b3f22", line=0.075, kind="window", lit=0.45)
     m("bigglass", "#27313a", 0.12, pattern="panes", size=(0.36, 0.62), color2="#4b3527", line=0.035, kind="window", lit=0.9)
@@ -145,9 +147,9 @@ def pier(k, w=0.55, d=0.3, z0=0.0, top=TOP, tip=25.2, foot=True):
         if k.lod == 0:
             if foot and z0 == 0:
                 k.box(w + 0.24, d + 0.2, 2.2, 0, -d / 2 - 0.1, 0)
-            for z in (4.38, 10.0, 13.35, 17.6):
+            for z in (4.38, 10.0, 13.35):
                 if z > z0:
-                    k.box(w + 0.14, d + 0.1, 0.17, 0, -d / 2 - 0.05, z, bottom=True)
+                    k.box(w + 0.14, d + 0.1, 0.17, 0, -d / 2 - 0.05, z)
         with k.at(0, 0.05, top):
             pinnacle(k, 0.44, tip - top)
 
@@ -157,7 +159,7 @@ def round_pier(k, r=0.42, h=CAP - WALK):
     with k.use("trim"):
         if k.lod == 0:
             k.box(2.5 * r, 2.5 * r, 0.22)
-        k.lathe([(r * 1.32, 0), (r * 1.32, 0.42), (r * 1.05, 0.6), (r, 0.75), (r * 0.97, h - 1.0), (r * 1.12, h - 0.95), (r * 1.02, h - 0.8), (r * 1.42, h - 0.24)] if k.lod == 0 else [(r, 0), (r, h)], 11, crease=40)
+        k.lathe([(r * 1.32, 0), (r * 1.32, 0.42), (r, 0.7), (r * 0.97, h - 1.0), (r * 1.1, h - 0.92), (r * 1.42, h - 0.24)] if k.lod == 0 else [(r, 0), (r, h)], 11, crease=40)
         k.box(3 * r, 3 * r, 0.25, 0, 0, h - 0.24, bottom=True)
 
 
@@ -170,17 +172,16 @@ def figure(k, h=1.75, canopy=True, pose="robe"):
             return k.box(0.45, 0.4, h, 0, -0.3, 0.4)
     with k.use("carved"):
         k.lathe([(0.03, 0), (0.12, 0.15), (0.34, 0.4), (0.34, 0.48), (0, 0.48)], 6, 0, -0.27, 0, crease=20)
-        k.statue(h, pose, 0, -0.3, 0.48, tris=150)
+        k.statue(h, pose, 0, -0.3, 0.48, tris=130)
         if canopy:
             with k.at(0, -0.28, 0.6 + h):
-                k.pyramid(ngon(6, 0.36), 0.18, 0.1, apex=(0, 0)); k.prism(ngon(6, 0.36), 0, 0.12, bottom=True)
-                pinnacle(k, 0.26, 1.35, 3, 0.25)
+                k.prism(ngon(6, 0.36), 0, 0.3, bottom=True, top=False); k.pyramid(ngon(6, 0.36), 1.2, 0.3)
 
 
 def relief_pinnacle(k, w=0.34, h=3.0):
     """Pinnacle carved on a pier: half in the wall."""
     with k.use("carved"):
-        pinnacle(k, w, h, 4, 0.45)
+        half_pinnacle(k, w, h)
 
 
 def crocketed_gable(k, w, h, motif="foil", d=0.45, crockets=7, base=0.0, tip=1.2):
@@ -203,15 +204,13 @@ def crocketed_gable(k, w, h, motif="foil", d=0.45, crockets=7, base=0.0, tip=1.2
         with k.use("stone"):
             poly_face(k, t2, 0)
         with k.use("trim"):
-            for q in items:
-                rim(k, q, 0, 0.25)
             for s in (-1, 1):
                 coping(k, (s * w / 2, base), (0, h), 0.2, d + 0.2, d / 2 - 0.05, crockets, 0.2)
             with k.at(0, d / 2 - 0.05, h + 0.2):
                 finial(k, 0.17, tip)
         with k.use("shade"):
             for q in items:
-                poly_face(k, q, 0.25)
+                poly_face(k, q, 0.02)
         with k.use("stone"):
             poly_face(k, t, d, flip=True)
     else:
@@ -309,12 +308,12 @@ def lantern(k, drop=2.4):
 
 def ground_window(k, w=2.3, z=4.6, h=3.7, mat="glass"):
     """Two round-headed lights under one arch with a small roundel. -> opening for the wall; call with draw=True after the wall."""
-    return arched(0, z, w, h, n=8)
+    return arched(0, z, w, h, n=7)
 
 
 def ground_tracery(k, w=2.3, z=4.6, h=3.7, mat="glass"):
-    op, a = arched(0, z, w, h, n=8), w * 0.43
-    tracery(k, op, [arched(s * w * 0.245, z + 0.02, a, h * 0.83, n=6) for s in (-1, 1)] + [round_(0, z + h - w * 0.2, w * 0.075, n=6)], 0, 0.24, 0.36, "trim", mat)
+    op, a = arched(0, z, w, h, n=7), w * 0.43
+    tracery(k, op, [arched(s * w * 0.245, z + 0.02, a, h * 0.83, n=5) for s in (-1, 1)] + [round_(0, z + h - w * 0.2, w * 0.075, n=5)], 0, 0.24, 0.36, "trim", mat)
     hood(k, op, 0.2, 0.1, "trim", foot=z + h - w / 2 - 0.35)
     if k.lod == 0:
         with k.use("trim"):
@@ -324,14 +323,14 @@ def ground_tracery(k, w=2.3, z=4.6, h=3.7, mat="glass"):
 def top_bay(k, W, holes=9):
     """Cornice brackets, pierced parapet."""
     with k.use("trim"):
-        corbels(k, W - 0.6, CORNICE - 0.25, 0.3, 0.17, 0.2, 0.5)
+        corbels(k, W - 0.6, CORNICE - 0.25, 0.3, 0.2, 0.2)
         with k.at(0, -0.05, TOP):
             quatre_parapet(k, W - 0.5, holes)
 
 
 def main_pair(k):
     """Two windows of the main floor on the city side: the openings."""
-    return [arched(s * 0.92, SILL, 1.18, 4.2, n=8) for s in (-1, 1)]
+    return [arched(s * 0.92, SILL, 1.18, 4.2, n=6) for s in (-1, 1)]
 
 
 def city_bay(k, W, v=0):
@@ -340,20 +339,20 @@ def city_bay(k, W, v=0):
         facade(k, W, 0, 2.15, [(rect(s * 0.55, 0.85, 0.6, 0.75), 0.3, "shade") for s in (-1, 1)])
     main = main_pair(k)
     facade(k, W, 2.15, TOP, [(rect(s * 0.72, 10.3, 0.86, 2.0), 0.32, "shutter" if v == 2 else "glass") for s in (-1, 1)] + [(p, 0.45, "blind" if v == 3 else "glass") for p in main],
-           [arched(0, 4.6, 2.3, 3.7, n=8)])
+           [arched(0, 4.6, 2.3, 3.7, n=7)])
     ground_tracery(k, mat="shutter" if v == 1 else "glass")
     if k.lod == 0:
         with k.use("trim"):
-            k.surround(rect(0, 10.3, 2.3, 2.0), 0.14, 0.07, sill=False)
+            hood(k, rect(0, 10.3, 2.3, 2.0), 0.14, 0.07)
             for p in main:
                 hood(k, p, 0.2, 0.12, foot=17.7)
             for x in (-1.72, 0, 1.72):
-                colonnette(k, x, -0.02, SILL, 3.1, 0.1, 5)
+                colonnette(k, x, -0.02, SILL, 3.1, 0.1, 4)
     if W > 4:
         relief_balustrade(k, W - 0.9, MAIN)
-        for x in (-1.6, -0.55, 0.55, 1.6):
+        for x in (-1.5, 1.5):
             with k.use("carved"):
-                shield(k, x, 20.3, 0.62)
+                shield(k, x, 20.3, 0.72)
     top_bay(k, W)
 
 
@@ -362,7 +361,7 @@ def city_gable(k, W, v=0):
     with k.use("plinth"), k.at(y=-0.13):
         facade(k, W, 0, 2.15, [(rect(s * 0.55, 0.85, 0.6, 0.75), 0.3, "shade") for s in (-1, 1)])
     win = ogive(0, SILL, 1.75, 4.7, 1.2, n=6)
-    facade(k, W, 2.15, 22.7, [(rect(0, 10.3, 1.0, 2.0), 0.32, "glass"), (win, 0.45, "glass")], [arched(0, 4.6, 2.3, 3.7, n=8)])
+    facade(k, W, 2.15, 22.7, [(rect(0, 10.3, 1.0, 2.0), 0.32, "glass"), (win, 0.45, "glass")], [arched(0, 4.6, 2.3, 3.7, n=7)])
     ground_tracery(k, mat="shutter" if v == 1 else "glass")
     balcony_window(k, 3.0)
     gable_top(k, W)
@@ -378,10 +377,10 @@ def balcony_window(k, w=3.0, z=MAIN, hood_z=18.6, tip=21.0, out=1.0):
             for s in (-1, 1):
                 slab_yz(k, s * (w / 2 - 0.25), 0.28, [(0, z - 1.9), (0.22, z - 1.75), (0.3, z - 1.15), (0.62, z - 1.05), (0.75, z - 0.28), (0, z - 0.28)])
                 with k.at(s * (w / 2 - 0.13), -out + 0.13, z, yaw=90):
-                    stamp(k, balusters, round(out - 0.13, 2), 0.95, w=0.2)
+                    stamp(k, balusters, round(out - 0.13, 2), 0.95, 0.34, 0.2, 0.0, True)
                 colonnette(k, s * 1.17, -0.18, SILL, hood_z - SILL, 0.11, 5)
             with k.at(-w / 2 + 0.13, -out + 0.13, z):
-                stamp(k, balusters, w - 0.26, 0.95, w=0.2)
+                stamp(k, balusters, w - 0.26, 0.95, 0.34, 0.2, 0.0, True)
         else:
             k.box(w, out, 0.95, 0, -out / 2, z)
         t = Polygon([(-1.4, hood_z), (1.4, hood_z), (0, tip)])
@@ -399,7 +398,7 @@ def gable_top(k, W):
     """Stepped lancet gable of the wings with its short saddle roof."""
     with k.use("trim"):
         k.cornice([(-W / 2, 0), (W / 2, 0)], 0.3, 0.4, 22.35, kind="simple")
-        corbels(k, W - 1.2, 21.2, 0.35, 0.2, 0.18, 0.42)
+        corbels(k, W - 1.2, 21.2, 0.35, 0.2, 0.18)
     with k.at(0, 0, 22.7):
         crocketed_gable(k, 4.9, 6.2, "five", 0.45, 8, base=1.1, tip=0.9)
     with k.use("roof"):
@@ -413,7 +412,7 @@ def gable_top(k, W):
 
 
 def triple(k):
-    return [arched(x, SILL, 1.06, 4.15, n=7) for x in (-1.59, 0, 1.59)]
+    return [arched(x, SILL, 1.06, 4.15, n=6) for x in (-1.59, 0, 1.59)]
 
 
 def arcade_wall(k, W, z1, main, gable=False, v=0):
@@ -434,15 +433,14 @@ def arcade_wall(k, W, z1, main, gable=False, v=0):
 
 def river_bay(k, W, v=0, rail=True):
     """Regular bay of the river front: arcade, three lights in the main floor, parapet."""
-    main = triple(k) if W > 5 else [arched(x, SILL, 1.06, 4.15, n=7) for x in (-0.8, 0.8)]
+    main = triple(k) if W > 5 else [arched(x, SILL, 1.06, 4.15, n=6) for x in (-0.8, 0.8)]
     arcade_wall(k, W, TOP, main, v=v)
     if k.lod == 0:
         with k.use("trim"):
             for p in main:
                 hood(k, p, 0.17, 0.1, foot=17.9)
                 x = p[0].centroid.x
-                with k.at(x, -0.12, 19.15):
-                    relief_pinnacle(k, 0.2, 1.7)
+                k.lathe([(0.14, 19.1), (0.08, 19.8), (0.17, 20.1), (0, 20.8)], 4, x, -0.08, 0, crease=20)
             for x in ((-2.38, -0.795, 0.795, 2.38) if W > 5 else (-1.6, 0, 1.6)):
                 colonnette(k, x, -0.04, SILL, 3.3, 0.1, 5)
     relief_balustrade(k, W - 0.7, MAIN)
@@ -457,7 +455,7 @@ def rails(k, L, z=WALK, h=1.05, y=0.35):
     """Iron railing between the columns."""
     if k.lod < 2:
         with k.use("railing"), k.at(-L / 2, y, z):
-            k.face([(0, 0, 0), (L, 0, 0), (L, 0, h), (0, 0, h)]); k.face([(L, 0, 0), (0, 0, 0), (0, 0, h), (L, 0, h)])
+            k.face([(0, 0, 0), (L, 0, 0), (L, 0, h), (0, 0, h)]); k.face([(L, 0.02, 0), (0, 0.02, 0), (0, 0.02, h), (L, 0.02, h)])
         if k.lod == 0:
             with k.use("iron"):
                 k.box(L, 0.05, 0.05, 0, y, z + h, bottom=True)
@@ -616,13 +614,13 @@ def dark_spire(k, r=1.0, h=9.0, mat="dark"):
         if k.lod == 0:
             for i in range(4):
                 with k.at(yaw=45 + 90 * i), k.at(0, -r * 1.42, 0.6):
-                    pinnacle(k, 0.2, s * 1.35, 2)
+                    k.box(0.2, 0.2, s * 0.7, top=False); k.pyramid([(-0.17, -0.17), (0.17, -0.17), (0.17, 0.17), (-0.17, 0.17)], s * 0.75, s * 0.7)
                 with k.at(yaw=90 * i), k.at(0, -r * 0.72, 0.65 + s * 0.45):
-                    gablet(k, r * 1.1, s * 0.75, mat, 0.1, 2)
+                    gablet(k, r * 1.15, s * 0.8, mat, 0.12, 0)
                 with k.at(yaw=90 * i), k.use("railing"):
                     k.face([(-r, -r, 0.65), (r, -r, 0.65), (r, -r, 1.45), (-r, -r, 1.45)])
         with k.at(0, 0, 0.65 + s):
-            spire(k, r * 0.8, h * 0.93 - 0.65 - s, 8, 0.17, 8)
+            spire(k, r * 0.8, h * 0.93 - 0.65 - s, 7, 0.19, 8)
         if k.lod == 0:
             k.lathe([(0.03, h * 0.9), (0.14, h * 0.93), (0.03, h * 0.95), (0.0, h)], 5)
 
@@ -631,36 +629,35 @@ def dark_spire(k, r=1.0, h=9.0, mat="dark"):
 
 def oculus_window(k, w=3.3, z=SILL, h=6.0, rise=1.95, mat="bigglass", lights=2, glass_h=4.1):
     """Main window of the pavilions: a pointed arch with two lights and an oculus. -> opening"""
-    return ogive(0, z, w, h, rise, n=6)
+    return ogive(0, z, w, h, rise, n=4)
 
 
 def oculus_tracery(k, w=3.3, z=SILL, h=6.0, rise=1.95, mat="glass"):
-    op = ogive(0, z, w, h, rise, n=6)
-    tracery(k, op, [arched(s * w * 0.225, z + 0.02, w * 0.34, h * 0.69, n=7) for s in (-1, 1)] + [round_(0, z + h * 0.8, w * 0.17, n=12)], 0, 0.3, 0.42, "trim", mat)
+    op = ogive(0, z, w, h, rise, n=4)
+    tracery(k, op, [arched(s * w * 0.225, z + 0.02, w * 0.34, h * 0.69, n=6) for s in (-1, 1)] + [round_(0, z + h * 0.8, w * 0.17, n=10)], 0, 0.36, 0.42, "trim", mat, rims=False)
     hood(k, op, 0.22, 0.12, "trim", foot=z + h - rise - 0.3)
     if k.lod == 0:
         with k.use("trim"):
-            for x, y in ((0, 0.22), (-w / 2 - 0.02, 0.02), (w / 2 + 0.02, 0.02)):
-                colonnette(k, x, y, z, h * 0.6, 0.11, 5)
+            colonnette(k, 0, 0.2, z, h * 0.62, 0.11, 4)
 
 
 def pavilion_bay(k, W, top="gallery", v=0, door=False, low=True):
     """One axis of an end pavilion. top: gallery or gable."""
     with k.use("plinth"), k.at(y=-0.13):
         facade(k, W, 0, 2.15, [(rect(0, 0, 1.25, 2.1), 0.35, "door")] if door else [(rect(s * 0.55, 0.85, 0.6, 0.75), 0.3, "shade") for s in (-1, 1)] if low else [])
-    facade(k, W, 2.15, TOP, [(rect(s * 0.72, 10.3, 0.9, 2.05), 0.32, "shutter" if v == 2 else "glass") for s in (-1, 1)], [arched(0, 4.6, 2.3, 3.7, n=8), oculus_window(k)])
+    facade(k, W, 2.15, TOP, [(rect(s * 0.72, 10.3, 0.9, 2.05), 0.32, "shutter" if v == 2 else "glass") for s in (-1, 1)], [arched(0, 4.6, 2.3, 3.7, n=7), oculus_window(k)])
     ground_tracery(k, mat="shutter" if v == 1 else "glass")
     oculus_tracery(k, mat="glass")
     if k.lod == 0:
         with k.use("trim"):
-            k.surround(rect(0, 10.3, 2.35, 2.05), 0.14, 0.07, sill=False)
+            hood(k, rect(0, 10.3, 2.35, 2.05), 0.14, 0.07)
     relief_balustrade(k, W - 1.2, MAIN)
     pavilion_top(k, W, top)
 
 
 def pavilion_top(k, W, top="gallery"):
     with k.use("trim"):
-        corbels(k, W - 1.0, CORNICE - 0.3, 0.35, 0.18, 0.24, 0.46)
+        corbels(k, W - 1.0, CORNICE - 0.3, 0.35, 0.2, 0.24)
         if top == "gallery":
             with k.at(0, 0, TOP + 0.05):
                 gallery(k, W - 0.75, 6 if W > 4.7 else 5, 2.6)
@@ -677,8 +674,8 @@ def pav_pier(k, d=1.1, tip=27.5, w=1.05, top=TOP):
         buttress(k, 0, w, ((4.4, d), (9.8, d * 0.86), (13.4, d * 0.72), (top - 0.9, d * 0.42)) if k.lod == 0 else ((13.4, d), (top - 0.9, d * 0.42)))
         k.box(w + 0.26, d + 0.2, 2.2, 0, -d / 2 - 0.1)
         if k.lod == 0:
-            with k.at(0, -d * 0.42 - 0.04, 14.0):
-                relief_pinnacle(k, 0.46, 2.3)
+            with k.at(0, -d * 0.7, 13.5):
+                gablet(k, 1.0, 1.3, "trim", 0.12, 0)
             with k.at(0, -d * 0.42 + 0.02, 16.6):
                 relief_pinnacle(k, 0.5, 4.9)
         k.box(w * 0.7, 0.9, 2.2, 0, 0.0, top - 0.6)
@@ -826,6 +823,8 @@ def end_risalit(k):
         gates = [affinity.translate(ogive(0, 0, 4.2, 9.0, 2.7, n=8)[0], s * 3.35, 0) for s in (-1, 1)]
         lights = [ogive(x, SILL + 0.3, 1.9, 6.0, 1.5, n=6) for x in (-3.9, -1.3, 1.3, 3.9)]
         panel(k, W, TOP + 1.6, [(g, "open") for g in gates] + [(q[0], "cut") for q in lights], 1.0, x=-W / 2, back=1.0)
+        with k.use("inner"):
+            poly_face(k, B(-W / 2 + 1, 0, W / 2 - 1, 9.6).difference(shapely.union_all(gates)), 1.0, flip=True)
         for s in (-1, 1):
             with k.at(s * 3.35):
                 portal_arch(k, 4.2, 0, 9.0, 2.7)
@@ -842,7 +841,7 @@ def end_risalit(k):
             if k.lod == 0:
                 for i in range(6):
                     slab_yz(k, (i - 2.5) * 2.3, 0.35, [(0, 11.9), (0.4, 12.1), (1.1, 13.0), (1.1, 13.3), (0, 13.3)])
-            corbels(k, W - 1.2, 22.6, 0.35, 0.18, 0.24, 0.46)
+            corbels(k, W - 1.2, 22.6, 0.35, 0.2, 0.24)
             k.cornice([(-W / 2, 0), (W / 2, 0)], 0.36, 0.55, 22.95, kind="simple")
         with k.at(0, 0, 23.5):                                       # gable with a rose
             h, b = 13.4, W - 1.2
@@ -874,6 +873,8 @@ def end_risalit(k):
         with axis(k, p, q) as L:
             win = ogive(0, SILL, 2.6, 6.0, 1.7, n=6)
             panel(k, L, TOP, [ogive(0, 0, 3.7, 9.0, 2.4, "open", n=8), (win[0], "cut")] + [(rect(s * 0.72, 10.6, 0.9, 1.7)[0], "cut") for s in (-1, 1)], 1.0, x=-L / 2, back=1.0)
+            with k.use("inner"):
+                poly_face(k, B(-L / 2 - 1, 0, L / 2, 9.6).difference(ogive(0, 0, 3.7, 9.0, 2.4, n=8)[0]), 1.0, flip=True)
             for s in (-1, 1):
                 fill(k, rect(s * 0.72, 10.6, 0.9, 1.7), 0.32, "glass")
             tracery(k, win, [arched(s * 0.6, SILL + 0.02, 0.95, 4.1, n=6) for s in (-1, 1)] + [round_(0, 19.5, 0.48, n=10)], 0, 0.3, 0.42)
@@ -885,8 +886,6 @@ def end_risalit(k):
     with k.use("inner"):                                             # hall behind the gates
         a, b, c, d = X1 - 2.0, RIS_X - 1.0, RIS_Y0 + 1.0, RIS_Y1 - 1.0
         k.flat(B(a, c, b, d), 9.6, up=False)
-        with k.along((a, d), (a, c)) as L:                           # wall that looks towards +x (inner side of the pavilion)
-            pass
         with k.at(a, ym, yaw=90):
             panel(k, d - c, 9.6, [ogive(s * 3.35, 0, 2.6, 6.4, 1.8, "door", n=6) for s in (-1, 1)], 0.5, x=-(d - c) / 2)
         for q in ((X1, c, 1), (X1, d, -1)):
@@ -1014,11 +1013,11 @@ def front_bay(k, W, n=2, v=1, door=False):
     with k.use("plinth"), k.at(y=-0.13):
         facade(k, W, 0, 2.6, [(rect(0, 0, 1.5, 2.35), 0.4, "door")] if door else [(rect(s * 0.6, 0.85, 0.8, 0.85), 0.3, "shade") for s in (-1, 1)])
     main = [ogive(s * 0.95 if n == 2 else 0, SILL, 1.22, 4.25, 0.8, n=5) for s in ((-1, 1) if n == 2 else (0,))]
-    facade(k, W, 2.6, TOP, [(rect(s * 0.72, 10.3, 0.95, 2.05), 0.32, "shutter" if v else "glass") for s in (-1, 1)] + [(p, 0.45, "glass") for p in main], [arched(0, 4.6, 2.3, 3.7, n=8)])
+    facade(k, W, 2.6, TOP, [(rect(s * 0.72, 10.3, 0.95, 2.05), 0.32, "shutter" if v else "glass") for s in (-1, 1)] + [(p, 0.45, "glass") for p in main], [arched(0, 4.6, 2.3, 3.7, n=7)])
     ground_tracery(k, mat="shutter" if v else "glass")
     if k.lod == 0:
         with k.use("trim"):
-            k.surround(rect(0, 10.3, 2.4, 2.05), 0.14, 0.07, sill=False)
+            hood(k, rect(0, 10.3, 2.4, 2.05), 0.14, 0.07)
             for p in main:
                 hood(k, p, 0.2, 0.12, foot=17.6)
                 x = p[0].centroid.x
@@ -1061,7 +1060,6 @@ def risalit_bay(k, W, motif):
                     coping(k, (s * 2.45, 0), (0, 4.4), 0.18, 0.6, -0.25, 8, 0.2)
                 with k.at(0, -0.25, 4.5):
                     finial(k, 0.2, 0.9)
-                k.lathe([(0.42, 0), (0.42, 0.1), (0.3, 0.16), (0, 0.2)], 8) if False else None
             with k.use("carved"), k.at(0, -0.3, 2.4, pitch=90):
                 k.lathe([(0.48, 0), (0.48, 0.1), (0.34, 0.12), (0.2, 0.2), (0, 0.22)], 10, crease=30)
         elif k.lod == 1:
@@ -1079,15 +1077,14 @@ def risalit_bay(k, W, motif):
     relief_balustrade(k, W - 0.8, 17.2, 1.0, 0.25, 0.33)
     with k.use("trim"):
         k.cornice([(-W / 2, 0), (W / 2, 0)], 0.2, 0.4, 16.85, kind="simple")
-        corbels(k, W - 0.6, R_CORN - 0.25, 0.35, 0.18, 0.22, 0.42)
+        corbels(k, W - 0.6, R_CORN - 0.25, 0.35, 0.2, 0.22)
         k.cornice([(-W / 2, 0), (W / 2, 0)], 0.38, 0.6, R_CORN, kind="simple")
         with k.at(-W / 2 + 0.35, 0.0, R_TOP):
-            stamp(k, balusters, round(W - 0.7, 2), 1.0)
+            stamp(k, balusters, round(W - 0.7, 2), 1.0, 0.36, 0.3, 0.0, True)
     with k.at(0, 0.9, R_TOP):
         crocketed_gable(k, W - 0.3, 6.9, motif, 0.5, 10, base=0.7, tip=1.3)
         if motif == "arms" and k.lod == 0:                           # coat of arms held by two angels
             with k.use("carved"):
-                k.lathe([(0.01, 0), (0.01, 0.01)], 4) if False else None
                 plate2(k, Polygon([(-0.55, 1.7), (-0.4, 1.2), (0, 0.95), (0.4, 1.2), (0.55, 1.7), (0.55, 2.7), (-0.55, 2.7)]), -0.2, 0)
                 for s in (-1, 1):
                     k.statue(1.7, "wings", s * 0.95, -0.05, 1.2, yaw=-20 * s, tris=350)
@@ -1118,10 +1115,10 @@ def risalit_side(k, W):
             hood(k, p, 0.14, 0.07)
         for z, h in ((2.55, 0.2), (4.0, 0.16), (9.6, 0.18), (12.9, 0.25), (21.6, 0.2)):
             k.cornice([(-W / 2, 0), (W / 2, 0)], 0.12, h, z, kind="string")
-        corbels(k, W - 0.8, R_CORN - 0.25, 0.35, 0.18, 0.22, 0.42)
+        corbels(k, W - 0.8, R_CORN - 0.25, 0.35, 0.2, 0.22)
         k.cornice([(-W / 2, 0), (W / 2, 0)], 0.38, 0.6, R_CORN, kind="simple")
         with k.at(-W / 2 + 0.45, 0.0, R_TOP):
-            stamp(k, balusters, round(W - 0.9, 2), 1.0)
+            stamp(k, balusters, round(W - 0.9, 2), 1.0, 0.36, 0.3, 0.0, True)
         for x in (-2.1, -1.2, 1.2, 2.1):
             shield(k, x, 20.4, 0.8)
     with k.at(0, 0.9, R_TOP):
@@ -1182,7 +1179,7 @@ def main_entrance(k):
         with k.use("trim"):
             k.cornice([(-W / 2, 0), (W / 2, 0)], 0.38, 0.6, R_CORN, kind="simple"); k.cornice([(-W / 2, 0), (W / 2, 0)], 0.2, 0.45, 13.1, kind="simple"); k.cornice([(-W / 2, 0), (W / 2, 0)], 0.12, 0.18, 9.6, kind="string")
             with k.at(-W / 2 + 0.4, 0, R_TOP):
-                stamp(k, balusters, round(W - 0.4, 2), 1.0)
+                stamp(k, balusters, round(W - 0.4, 2), 1.0, 0.36, 0.3, 0.0, True)
     with k.use("stone"):
         k.box(MR_X - 6.5, 14, 4.8, (MR_X + 6.5) / 2, -47, TOP - 0.5)
     # vestibule
@@ -1253,7 +1250,7 @@ def loggia_bay(k, W, door=False):
         k.cornice([(-W / 2, 0), (W / 2, 0)], 0.12, 0.2, 4.7, kind="string"); k.cornice([(-W / 2, 0), (W / 2, 0)], 0.1, 0.18, 10.1, kind="string"); k.cornice([(-W / 2, -0.1), (W / 2, -0.1)], 0.12, 0.2, 2.7, kind="string")
         k.cornice([(-W / 2, 0), (W / 2, 0)], 0.25, 0.45, 13.1, kind="simple")
         with k.at(-W / 2 + 0.4, 0.05, MAIN - 0.05):
-            stamp(k, balusters, round(W - 0.8, 2), 1.05)
+            stamp(k, balusters, round(W - 0.8, 2), 1.05, 0.34, 0.3, 0.0, True)
     arch = ogive(0, 20.5, W - 0.85, 2.85, 2.85, "open", n=8)          # loggia
     panel(k, W, 4.1, [arch], 0.7, x=-W / 2, z=20.5, back=0.7)
     with k.use("inner"):
@@ -1262,7 +1259,7 @@ def loggia_bay(k, W, door=False):
             win = ogive(0, 15.7, 3.0, 7.2, 1.9, n=6)
             panel(k, W, 24.1 - MAIN, [(win[0], "cut")] + ([rect(0, MAIN, 2.2, 1.95, "door")] if door else []), 0.3, x=-W / 2, z=MAIN)
             tracery(k, win, [arched(x, 15.75, 0.72, 4.1, n=6) for x in (-0.92, 0, 0.92)] + [round_(0, 21.1, 0.72, n=12)], 0, 0.2, 0.32, "inner")
-        k.face([(-W / 2, 0.7, 24.1), (-W / 2, 3.4, 24.1), (W / 2, 3.4, 24.1), (W / 2, 0.7, 24.1)])
+        k.face([(-W / 2, 3.4, 24.1), (W / 2, 3.4, 24.1), (W / 2, 0.7, 24.1), (-W / 2, 0.7, 24.1)][::-1])
     with k.use("floor"):
         k.face([(-W / 2, 0, MAIN), (W / 2, 0, MAIN), (W / 2, 3.4, MAIN), (-W / 2, 3.4, MAIN)])
     hood(k, arch, 0.32, 0.16, "trim", foot=20.5)
@@ -1316,7 +1313,13 @@ def middle_block(k):
         river_tower(k)
     mansard(k, B(0.0, 40.5, MID_X + 0.8, MID_Y - 3.0), 26.3, 30.8, 2.6)
     with k.use("stone"):
-        k.prism(B(0, 38, 25.0, MID_Y - 0.6), TOP - 0.2, 26.3)
+        k.prism(B(0, 38, 25.3, MID_Y - 4.2), TOP - 0.2, 26.3)
+        k.prism(B(18.0, Y_WALK, 25.3, MID_Y - 0.75), 0, 27.0, top=False)
+    with k.at(17.4, 45.0):                                           # slim turret beside the drum
+        with k.use("stone"):
+            k.box(2.6, 2.6, 5.0, 0, 0, 24.5)
+        with k.use("roof"):
+            k.pyramid(B(-1.3, -1.3, 1.3, 1.3), 7.6, 29.3)
     for x in (3.5, 13.0, 23.0):
         k.flood(x, 61.8, 0.5, 210, (0, -1))
     k.flood(21.75, 62.0, 0.6, 300, (0, -1))
@@ -1336,7 +1339,7 @@ def tower_face(k, balcony=True):
         for z in (2.7, 4.7, 10.1):
             k.cornice([(-W / 2, 0), (W / 2, 0)], 0.12, 0.2, z, kind="string")
         k.cornice([(-W / 2, 0), (W / 2, 0)], 0.25, 0.45, 13.1, kind="simple")
-        corbels(k, W, 24.1, 0.35, 0.18, 0.24, 0.42)
+        corbels(k, W, 24.1, 0.35, 0.2, 0.24)
         k.cornice([(-W / 2, 0), (W / 2, 0)], 0.4, 0.55, 24.4, kind="simple")
         with k.at(0, -0.35, 24.95):
             gallery(k, W + 0.3, 8, 2.75)
@@ -1382,7 +1385,6 @@ def river_tower(k):
         stamp(k, tower_face)
     with k.use("stone"):
         b = a + 1.1
-        k.wall(1, 1, outline=B(-0.01, 0, 0, 0.01)) if False else None
         for yaw in (90, 180):
             with k.at(yaw=yaw), k.at(0, -b):
                 k.wall(2 * b, 9.0, x=-b, z=18.7)
@@ -1501,7 +1503,7 @@ def ring_rail(k, r, z, h):
     with k.use("trim"):
         for a, b in zip(c, c[1:] + c[:1]):
             with k.along(a, b, z) as L:
-                stamp(k, balusters, round(L, 3), h, 0.32, 0.22)
+                stamp(k, balusters, round(L, 3), h, 0.42, 0.22, 0.0, True)
 
 
 # ---- dome --------------------------------------------------------------------------------------------------------------------------------
@@ -1516,9 +1518,9 @@ def drum_bay(k):
     win = ogive(0, 31.1, 2.75, 10.4, 2.6, n=8)
     rose = round_(0, 45.4, 1.3, n=20)
     panel(k, W, 19.0, [(win[0], "cut"), (rose[0], "cut")], x=-W / 2, z=29.5)
-    tracery(k, win, [ogive(x, 31.15, 0.72, h, 0.6, n=5) for x, h in ((-0.9, 7.2), (0, 7.2), (0.9, 7.2))] + [round_(-0.58, 39.15, 0.42, n=9), round_(0.58, 39.15, 0.42, n=9), round_(0, 40.15, 0.45, n=9)], 0, 0.45, 0.6, glass="bigglass")
+    tracery(k, win, [ogive(x, 31.15, 0.72, h, 0.6, n=5) for x, h in ((-0.9, 7.2), (0, 7.2), (0.9, 7.2))] + [round_(-0.58, 39.15, 0.42, n=9), round_(0.58, 39.15, 0.42, n=9), round_(0, 40.15, 0.45, n=9)], 0, 0.52, 0.6, glass="bigglass", rims=False)
     hood(k, win, 0.38, 0.2, "trim", foot=31.1)
-    tracery(k, rose, [quatrefoil(0, 45.4, 1.22, 8, 3)], 0, 0.3, 0.45, glass="bigglass")
+    tracery(k, rose, [quatrefoil(0, 45.4, 1.22, 8, 3)], 0, 0.36, 0.45, glass="bigglass", rims=False)
     hood(k, rose, 0.4, 0.16, "trim")
     with k.use("trim"):
         k.cornice([(-W / 2, 0), (W / 2, 0)], 0.2, 0.35, 43.4, kind="simple")
@@ -1570,7 +1572,7 @@ def chapel(k):
         op = ogive(0, 30.7, 1.7, 4.9, 1.4, n=6)
         with k.use("stone"):
             panel(k, W, 14.6, [(op[0], "cut")], x=-W / 2, z=22.0)
-        tracery(k, op, [ogive(s * 0.42, 30.75, 0.62, 3.6, 0.5, n=4) for s in (-1, 1)] + [round_(0, 34.75, 0.3, n=8)], 0, 0.3, 0.42, glass="bigglass")
+        tracery(k, op, [ogive(s * 0.42, 30.75, 0.62, 3.6, 0.5, n=4) for s in (-1, 1)] + [round_(0, 34.75, 0.3, n=8)], 0, 0.36, 0.42, glass="bigglass", rims=False)
         hood(k, op, 0.25, 0.14, "trim", foot=33.6)
         with k.use("trim"):
             k.cornice([(-W / 2, 0), (W / 2, 0)], 0.25, 0.4, 36.3, kind="simple")
@@ -1604,12 +1606,12 @@ def dome(k):
             with k.use("lead"):
                 for i in range(16):
                     t = 2 * math.pi * (i + 0.5) / 16 - math.pi / 2
-                    for o in ((-0.2, 0.2) if k.lod == 0 else (0,)):
-                        c, s = math.cos(t), math.sin(t)
-                        path = np.column_stack([P[:, 0] * c, P[:, 0] * s, P[:, 1]])
-                        f = np.minimum(1, P[:, 0] / 6)                # the ribs become narrower towards the top
-                        path = path + np.outer(o * f, (-s, c, 0))
-                        k._strip(path, (-s, c, 0), 0.24 if k.lod == 0 else 0.6, 0.24 if o else 0.2, center=(0, 0, 50))
+                    c, s = math.cos(t), math.sin(t)
+                    path = np.column_stack([P[:, 0] * c, P[:, 0] * s, P[:, 1]])
+                    k._strip(path, (-s, c, 0), 0.62, 0.2, center=(0, 0, 50))
+                    if k.lod == 0:                                    # raised middle of the double rib
+                        with k.use("green"):
+                            k._strip(path, (-s, c, 0), 0.2, 0.34, center=(0, 0, 50))
             with k.use("dark"):                                       # small gablets below the lantern
                 for a in k.ring(16, 5.95, -90):
                     with k.at(0, 0, 68.1):
@@ -1663,10 +1665,9 @@ def dome(k):
             t = 2 * math.pi * i / 16
             c, s = math.cos(t), math.sin(t)
             if i % 2 == 0:
-                k.flood(22.5 * c, 22.5 * s, 30.6, 95, (-c, -s))
-            k.flood(16.5 * c, 16.5 * s, 41.5, 42, (-c, -s)); k.flood(13.4 * c, 13.4 * s, 53.2, 11, (-c, -s))
-            if i % 2:
-                k.flood(24.0 * c, 24.0 * s, 46.0, 170, (-c, -s))
+                k.flood(23.0 * c, 23.0 * s, 30.6, 130, (-c, -s)); k.flood(16.5 * c, 16.5 * s, 41.5, 60, (-c, -s))
+            else:
+                k.flood(24.0 * c, 24.0 * s, 47.0, 230, (-c, -s))
 
 
 # ---- the two halls -----------------------------------------------------------------------------------------------------------------------
@@ -1677,7 +1678,7 @@ def hall_side(k):
     wins = [ogive(x, 24.8, 3.7, 6.3, 2.3, n=7) for x in (-b, 0, b)]
     panel(k, W, 35.3 - 20.0, [(w[0], "cut") for w in wins], x=-W / 2, z=20.0)
     for w, x in zip(wins, (-b, 0, b)):
-        tracery(k, w, [arched(x + s * 1.16, 24.85, 0.98, 3.7, n=6) for s in (-1, 1)] + [ogive(x, 24.85, 1.0, 5.3, 0.7, n=5)] + [round_(x + s * 0.98, 29.15, 0.3, n=8) for s in (-1, 1)], 0, 0.35, 0.5, glass="bigglass")
+        tracery(k, w, [arched(x + s * 1.16, 24.85, 0.98, 3.7, n=6) for s in (-1, 1)] + [ogive(x, 24.85, 1.0, 5.3, 0.7, n=5)] + [round_(x + s * 0.98, 29.15, 0.3, n=8) for s in (-1, 1)], 0, 0.42, 0.5, glass="bigglass", rims=False)
         hood(k, w, 0.36, 0.18, "trim", foot=28.0)
         with k.at(x):
             gal = [arched((i - 2) * 0.86, 33.0, 0.58, 1.75, n=5) for i in range(5)]
@@ -1688,7 +1689,7 @@ def hall_side(k):
             if k.lod == 0:
                 with k.use("trim"):
                     for i in range(6):
-                        colonnette(k, (i - 2.5) * 0.86, -0.1, 33.0, 1.3, 0.09, 5)
+                        colonnette(k, (i - 2.5) * 0.86, -0.1, 33.0, 1.3, 0.09, 4)
                     k.box(4.7, 0.3, 0.3, 0, -0.15, 34.75, bottom=True)
             with k.at(0, 0, 35.3):
                 crocketed_gable(k, 3.0, 3.9, "trefoil", 0.4, 5, base=0.8, tip=0.9)
@@ -1696,9 +1697,9 @@ def hall_side(k):
                     with k.use("trim"):
                         for s in (-1, 1):
                             with k.at(s * 1.62, 0.2):
-                                pinnacle(k, 0.34, 3.0, 4)
+                                pinnacle(k, 0.34, 3.0, 2)
     with k.use("trim"):
-        corbels(k, W, 31.75, 0.35, 0.18, 0.26, 0.44)
+        corbels(k, W, 31.75, 0.35, 0.2, 0.26)
         k.cornice([(-W / 2, 0), (W / 2, 0)], 0.35, 0.6, 32.05, kind="simple"); k.cornice([(-W / 2, 0), (W / 2, 0)], 0.25, 0.4, 35.0, kind="simple")
         for x in (-b / 2 - 0, b / 2):
             k.box(0.7, 0.45, 15.3, x, -0.22, 20.0)
@@ -1709,18 +1710,23 @@ def hall_side(k):
 
 
 def hall_tower(k):
-    """Corner tower of a hall; frame: its axis; all four sides alike above the roof."""
+    """Corner tower of a hall; frame: its axis, the outer sides look towards -y and -x; all four sides are alike above the roof."""
     a = 3.1
     for i in range(4):
         with k.at(yaw=90 * i), k.at(0, -a):
             lan = [ogive(x, 32.95, 0.62, 1.95, 0.5, n=4) for x in (-0.95, 0, 0.95)]
-            facade(k, 2 * a, 20.0, 36.4, [(p, 0.3, "shade") for p in lan])
+            if i in (1, 2):                                          # sides towards the hall
+                with k.use("stone"):
+                    k.wall(2 * a, 3.4, x=-a, z=33.0)
+            else:
+                facade(k, 2 * a, 20.0, 36.4, [(p, 0.3, "shade") for p in lan])
+                with k.use("trim"):
+                    k.cornice([(-a, 0), (a, 0)], 0.2, 0.35, 32.4, kind="simple")
+                    corbels(k, 2 * a, 35.85, 0.35, 0.24, 0.26)
+                    for x in (-1.5, -0.5, 0.5, 1.5):
+                        shield(k, x, 31.1, 0.8)
             with k.use("trim"):
-                k.cornice([(-a, 0), (a, 0)], 0.2, 0.35, 32.4, kind="simple")
-                corbels(k, 2 * a, 35.85, 0.35, 0.18, 0.26, 0.44)
                 k.cornice([(-a, 0), (a, 0)], 0.42, 0.55, 36.1, kind="simple")
-                for x in (-1.5, -0.5, 0.5, 1.5):
-                    shield(k, x, 31.1, 0.8)
             up = [ogive(s * 0.42, 37.4, 0.55, 2.2, 0.45, n=4) for s in (-1, 1)]
             with k.at(0, 0.15):
                 w = 2.5
@@ -1742,10 +1748,6 @@ def hall_tower(k):
             with k.at(sx * (a - 0.35), sy * (a - 0.35), 36.6), k.use("trim"):
                 if k.lod < 2:
                     k.box(0.95, 0.95, 2.6)
-                    if k.lod == 0:
-                        for i in range(4):
-                            with k.at(yaw=90 * i), k.at(0, -0.48, 1.9):
-                                gablet(k, 0.95, 1.1, "trim", 0.08, 2)
                     with k.at(0, 0, 2.6):
                         pinnacle(k, 0.62, 3.2, 5, 0.2)
     with k.use("roof"):
@@ -1767,8 +1769,8 @@ def hall(k):
                 stamp(k, hall_side)
         for sx in (-1, 1):
             for sy in (-1, 1):
-                with k.at(sx * 11.2, sy * 11.2):
-                    stamp(k, hall_tower)
+                with k.at(sx * 11.2, sy * 11.2, 0, yaw={(-1, -1): 0, (1, -1): 90, (1, 1): 180, (-1, 1): 270}[sx, sy]):
+                    stamp(k, hall_tower)                              # outer sides: -y and -x
         # crossing roofs
         for yaw in (0, 90):
             with k.at(yaw=yaw):
@@ -1793,10 +1795,8 @@ def hall(k):
         for i in range(4):
             q = math.radians(90 * i)
             c, s = math.cos(q), math.sin(q)
-            k.flood(17.5 * c, 17.5 * s, 28.0, 60, (-c, -s))
             for t in (-1, 1):
-                k.flood(18.0 * c - t * 11 * s, 18.0 * s + t * 11 * c, 30.0, 70, (-c, -s))
-            k.flood(12.0 * c, 12.0 * s, 37.0, 16, (-c, -s))
+                k.flood(18.5 * c - t * 8 * s, 18.5 * s + t * 8 * c, 29.0, 105, (-c, -s))
 
 
 # ---- roofs, courtyards, terrace -----------------------------------------------------------------------------------------------------------
@@ -1822,7 +1822,7 @@ def roofs(k):
     with k.use("lead"):
         k.flat(base, TOP - 0.02)
     wing = B(24.0, Y_CITY + 1.0, X0 + 1.5, Y_RIVER - 1.0).difference(shapely.union_all([c.envelope.buffer(0.5, join_style="mitre") for c in COURTS[:3]]))
-    mansard(k, wing, 22.0, 27.3, 2.2, crest=0.8)
+    mansard(k, wing.difference(HALL_FRONT), 22.0, 27.3, 2.2, crest=0.8)
     front = B(20.5, FP_Y1 - 1.0, FW_X - 1.0, Y_CITY + 3)
     mansard(k, front, 22.0, 27.3, 2.2, crest=0.8)
     mansard(k, B(0, FP_Y1 - 1.0, 8.0, Y_CITY + 4), 22.0, 33.0, 5.0)   # main stairs
@@ -1857,7 +1857,7 @@ def terrace(k):
                     k.box(L + 0.3, 0.6, 0.3, L / 2, 0.02, -0.33, bottom=True)
                 if k.lod < 2:
                     with k.at(0, 0.05), k.use("trim"):
-                        stamp(k, balusters, round(L, 3), 1.1, 0.34, 0.34, 3.2)
+                        stamp(k, balusters, round(L, 3), 1.1, 0.42, 0.34, 3.4)
     for x in (18.0, 25.6):                                           # rusticated piers of the wall below the towers
         with k.use("plinth"), k.at(x, 62.3, 0, yaw=180):
             buttress(k, 0, 1.9, ((-0.5, 0.5),), QUAY - 1.5)
@@ -1888,12 +1888,14 @@ def terrace(k):
         with k.at(x, y, 1.1):
             stamp(k, street_lamp, 3.3)
     # floodlights that light the river front from the terrace
-    for x in np.arange(33, 102, 8.6):
-        k.flood(x, 54.0, 0.4, 150, (0, -1)); k.flood(x, 46.4, 14.4, 30, (0, -1))
-    for x in (104.6, 110, 115, 119.5, 124.6):
-        k.flood(x, 61.6, 0.5, 170, (0, -1))
-    for x in np.arange(4, 134, 9):
-        k.flood(x, 71 if x < 88 else 74, QUAY + 0.5, 45, (0, -1))
+    for x in (37, 49, 74, 85, 97):
+        k.flood(x, 54.0, 0.4, 190, (0, -1))
+    for x in np.arange(33.5, 102, 10.6):
+        k.flood(x, 46.4, 14.4, 30, (0, -1))
+    for x in (105.3, 114.6, 124):
+        k.flood(x, 61.6, 0.5, 230, (0, -1))
+    for x in (12, 40, 60, 80, 105, 125):
+        k.flood(x, 73, QUAY + 0.5, 95, (0, -1))
 
 
 def floors(k):
@@ -1914,8 +1916,8 @@ def side(k):
     roofs(k)
     terrace(k)
     floors(k)
-    for x in np.arange(40, 101, 8.7):                                # city side, from the flower beds
-        k.flood(x, -11.5, 0.4, 170, (0, 1)); k.flood(x, -2.2, 14.4, 26, (0, 1))
+    for x in (43, 56, 69, 82, 95):                                   # city side, from the flower beds
+        k.flood(x, -11.5, 0.4, 210, (0, 1)); k.flood(x, -2.2, 14.4, 30, (0, 1))
     for y in (-33, -24, -15):
         k.flood(42.5, y, 0.4, 150, (-1, 0))
     for y in (-50, -42):
@@ -2075,7 +2077,6 @@ def far(k):
         for x in (5.1,):
             k.face([(x - 1.9, MR_Y - 0.1, 3), (x + 1.9, MR_Y - 0.1, 3), (x + 1.9, MR_Y - 0.1, 10), (x, MR_Y - 0.1, 12), (x - 1.9, MR_Y - 0.1, 10)])
     with k.use("step"):
-        k.stairs_done = None if False else None
         k.face([(0, -67, 0), (10.4, -67, 0), (10.4, -61, 3), (0, -61, 3)]); k.face([(10.4, -61, 3), (0, -61, 3), (0, MR_Y, 3), (10.4, MR_Y, 3)][::-1])
     # terrace
     with k.use("terrace"):
@@ -2089,7 +2090,7 @@ def far(k):
 
 
 def roofs_far(k):
-    mansard(k, B(24.0, Y_CITY + 1.0, X0 + 1.5, Y_RIVER - 1.0).difference(shapely.union_all([c.envelope.buffer(0.5, join_style="mitre") for c in COURTS[:3]])), 22.0, 27.3, 2.2, gutter=0)
+    mansard(k, B(24.0, Y_CITY + 1.0, X0 + 1.5, Y_RIVER - 1.0).difference(shapely.union_all([c.envelope.buffer(0.5, join_style="mitre") for c in COURTS[:3]] + [HALL_FRONT])), 22.0, 27.3, 2.2, gutter=0)
     mansard(k, B(20.5, FP_Y1 - 1.0, FW_X - 1.0, Y_CITY + 3), 22.0, 27.3, 2.2, gutter=0)
     mansard(k, B(0, FP_Y1 - 1.0, 8.0, Y_CITY + 4), 22.0, 33.0, 5.0, gutter=0)
     mansard(k, B(12.0, 15.9, HALL[0] - 13, 27.3), 25.0, 32.4, 4.4, gutter=0)
@@ -2177,6 +2178,7 @@ def main(argv):
         preview(build, argv[1], [VIEWS[q] for q in names], size, lod=int(argv[2]) if len(argv) > 2 else 0, sun=(120, 40) if "river" not in names else (290, 35), night="night" in argv)
         return
     cut, pads = ground_plan()
+    kit.kit.REFINE = [(3.0, 12.0, 0.13, 3), (6.0, 40.0, 0.2, 2), None]          # the parts are small already: split fewer faces than the kit does by default
     export("parliament", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["r3199085"], cut=cut, pads=pads,
            info={"name": "Hungarian Parliament", "local": "Országház", "year": 1904, "by": "Imre Steindl"})
 

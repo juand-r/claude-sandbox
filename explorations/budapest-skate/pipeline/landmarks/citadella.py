@@ -118,8 +118,9 @@ def window(k, w):
             k.surround(w, 0.42, 0.09)
 
 
-def rampart(k, line, thick=1.3, slits=None, inner=None):
-    """Fortress wall along points (x, y, height of the top) with coping. slits: distance of the narrow gun slits. The inner face goes down to `inner` or to the park."""
+def rampart(k, line, thick=1.3, slits=None, low=()):
+    """Fortress wall along points (x, y, height of the top) with coping. slits: distance of the narrow gun slits. The inner face goes down to the park, or to
+    z = 6.5 on the stretches whose number is in `low` (small bastions, whose floors lie lower)."""
     ring = LineString([p[:2] for p in line])
     back = ring.offset_curve(thick, join_style="mitre")
     b = np.array(back.coords)
@@ -142,9 +143,9 @@ def rampart(k, line, thick=1.3, slits=None, inner=None):
         raise ValueError(f"offset line has {len(b)} points instead of {len(line)}")
     for i, (p, q) in enumerate(zip(line[:-1], line[1:])):
         a, c = b[i], b[i + 1]
-        low = [inner if inner is not None else min(level(*a), level(*c)) - 0.6] * 2
+        foot = 6.5 if i in low else min(level(*a), level(*c)) - 0.6
         with k.use("rubble"):
-            k.face([(*c, low[1]), (*a, low[0]), (*a, p[2]), (*c, q[2])])
+            k.face([(*c, foot), (*a, foot), (*a, p[2]), (*c, q[2])])
         d = np.subtract(q[:2], p[:2]) / np.hypot(*np.subtract(q[:2], p[:2])); n = np.array([d[1], -d[0]]) * 0.14
         pa, qa, ia, ic = np.array(p[:2]) + n, np.array(q[:2]) + n, a - n, c - n
         with k.use("coping"):                                         # slab that stands out a little on both sides
@@ -179,7 +180,8 @@ def bastion(k):
             k.sweep([(0.75, FOOT), (0.42, 3.75), (0.0, 4.05)], [(0, 0), (arc, 0)], caps=False)
         with k.use("coping"):
             k.sweep([(0.0, TOP), (0.2, TOP), (0.2, TOP + 0.22), (-1.1, TOP + 0.22), (-1.1, TOP - 0.3)], [(0, 0), (arc, 0)], caps=False)
-    flats = [((82.9, 35.7), (60.8, 32.5), [82.9 - 75.5, 82.9 - 69.0]), ((62.0, -22.4), (87.1, -23.28), [7.0, 13.6, 20.2])]
+    end = [(CX + R * math.cos(math.radians(a)), CY + R * math.sin(math.radians(a))) for a in (a0, a1)]
+    flats = [(end[1], (60.8, 32.5), [82.9 - 75.5, 82.9 - 69.0]), ((62.0, -22.4), end[0], [7.0, 13.6, 20.2])]
     for p, q, xs in flats:
         with k.along(p, q) as L:
             o = [w for x in xs for w in pair(x)]
@@ -361,14 +363,14 @@ def flights(k):
             k.stairs(9.0, 22, (level(38.5, 4.9) - GATE) / 22, 0.36, z=GATE)
         with k.at(56.6, 33.6, 0, yaw=180 + 5):                        # 11 steps down to the south road
             k.stairs(5.0, 11, STEP, 0.36, z=GATE - 11 * STEP)
-        with k.at(56.9, -24.0, 0, yaw=-8 + 16):                       # 24 steps down to the north road
+        with k.at(56.9, -24.0, 0, yaw=8):                       # 24 steps down to the north road
             k.stairs(5.4, 24, STEP, 0.36, z=GATE - 24 * STEP)
         with k.at(-27.0, -20.6, 0, yaw=180):                          # 14 and 16 steps to the view bastion
             k.stairs(2.6, 13, (9.4 - level(-27, -20.4)) / 13, 0.3, z=level(-27, -20.4))
         with k.at(-39.7, -20.0, 0, yaw=180):
             k.stairs(2.6, 13, (9.4 - level(-39.5, -20)) / 13, 0.3, z=level(-39.5, -20))
-        with k.at(-30.2, 32.6, 0, yaw=13):                            # 22 steps from the small bastion up to the walk on the wall (they climb to the north)
-            pass
+        with k.at(-29.2, 25.7, 0, yaw=163.6):                         # 16 steps from the small bastion up to the walk on the wall; they climb to the north
+            k.stairs(2.2, 16, (level(-31, 20) - 6.8) / 16, 0.36, z=6.8)
 
 
 def park(k):
@@ -415,13 +417,13 @@ def park(k):
             for i in range((8, 4, 2)[k.lod]):
                 n = (8, 4, 2)[k.lod]
                 xa, xb = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n
-                k.face([(xb, 20.0, 6.8), (xa, 20.0, 6.8), (xa, 20.0, level(xa, 20.0) + 0.05), (xb, 20.0, level(xb, 20) + 0.05)])
+                k.face([(xb, 20.0, 6.8), (xa, 20.0, 6.8), (xa, 20.0, level(xa, 20) + 0.05), (xb, 20.0, level(xb, 20) + 0.05)])
     with k.use("slabs"):
         floor(k, CORNER.buffer(-1.2, join_style="mitre").intersection(shapely.box(-50, -40, -20, -23.6)), 9.4)
     with k.use("rubble"):
-        k.face([(-22.0, -23.6, 7.0), (-43.8, -23.6, 7.0), (-43.8, -23.6, 9.4), (-22.0, -23.6, 9.4)][::-1])
+        k.face([(-22.0, -23.6, 7.0), (-43.8, -23.6, 7.0), (-43.8, -23.6, 9.4), (-22.0, -23.6, 9.4)])
     if k.lod < 2:                                                     # railings at the edges inside, benches
-        rail(k, [(-32.4, 20.0, level(-32.4, 20) + 0.05), (-22, 20.0, level(-22, 20) + 0.05), (-11.6, 20.0, level(-11.6, 20) + 0.05)], 1.05, solid="steel")
+        rail(k, [(-29.6, 20.0, level(-29.6, 20) + 0.05), (-22, 20.0, level(-22, 20) + 0.05), (-11.6, 20.0, level(-11.6, 20) + 0.05)], 1.05, solid="steel")
         rail(k, [(-28.6, -23.7, 9.4), (-38.1, -23.7, 9.4)], 1.05, solid="steel")
         with k.use("concrete"):
             for x, y, a in ((2.0, 13.6, -12), (-14.0, 10.0, -10), (-28.0, 12.0, -6), (-48.0, 13.4, 0), (-48.5, -11.9, 14), (-10.0, -12.8, 10), (8.0, -9.5, 12), (44.0, 9.6, 0)):
@@ -473,8 +475,8 @@ def service(k):
 
 def build(k):
     materials(k)
-    rampart(k, NORTH, slits=3.1)
-    rampart(k, SOUTH, slits=6.3)
+    rampart(k, NORTH, slits=3.1, low=range(7, 13))
+    rampart(k, SOUTH, slits=6.3, low=range(0, 9))
     cut_end(k, (-113.2, 12.4), (-111.6, 11.0), 11.6)
     cut_end(k, (-108.4, 26.8), (-110.2, 24.9), 12.3)
     with k.along((21.2, 25.5), (-5.5, 21.2)) as L:                    # low outer wall of the terrace with the cafe
@@ -507,6 +509,6 @@ def strip(p, q, w, o=0.0):
 if __name__ == "__main__":
     walls = [(strip(SOUTH[9][:2], SOUTH[10][:2], 6), 2.6), (strip(SOUTH[10][:2], SOUTH[11][:2], 7), 2.0), (strip(SOUTH[0][:2], SOUTH[1][:2], 6), 3.3), (strip(SOUTH[1][:2], SOUTH[2][:2], 4), 2.9), (strip(SOUTH[2][:2], SOUTH[8][:2], 4), 2.7),
              (strip((26.2, 26.3), (-5.5, 21.2), 7), 3.4), (strip((52.7, 20.0), (26.2, 26.3), 7), 3.3), (strip((82.9, 35.5), (60.8, 32.5), 4), 2.2), (strip((-97.2, 2.7), (-74.9, -11.3), 5), 2.6), (strip((-74.9, -11.3), (-42.3, -17.3), 5), 3.0),
-             (strip((-23.5, -19.8), (14.7, -20.9), 5), 3.8), ([(CX * 0 - 95 + 20 * math.cos(t), 15.5 + 21.5 * math.sin(t)) for t in np.radians(np.arange(110, 236, 12))] + [(-95 + 27 * math.cos(t), 15.5 + 28 * math.sin(t)) for t in np.radians(np.arange(230, 106, -12))], 0.5)]
+             (strip((-23.5, -19.8), (14.7, -20.9), 5), 3.8), ([(-95 + 20 * math.cos(t), 15.5 + 21.5 * math.sin(t)) for t in np.radians(np.arange(110, 236, 12))] + [(-95 + 27 * math.cos(t), 15.5 + 28 * math.sin(t)) for t in np.radians(np.arange(230, 106, -12))], 0.5)]
     export("citadella", build, E, N, FRONT, GROUND, replaces=["mseb9219a4-49d6-4de5-82f1-b084bf229c4f", "r20421437", "w345057628", "w828709363", "w1497471344"],
            cut=[list(FORT.buffer(-0.4).exterior.coords)], pads=walls, info={"name": "Citadella", "name_en": "Citadella", "year": "1851-1854, 2026", "architect": "Emmanuel Zitta, Ferenc Kasselik"})

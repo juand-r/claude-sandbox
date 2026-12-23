@@ -25,9 +25,9 @@ FIELDS = {
     "pier": (11, "u8"),          # wall left at each end beside the window axes, 2 cm
     "seed": (12, "u16"), "plinth": (14, "u8"), "cornice": (15, "u8"),          # cm, cm
     "wall": (16, "rgb"), "dirt": (19, "u8"),
-    "trim": (20, "rgb"), "plaster": (23, "u8"),                                # surface material of the wall
+    "trim": (20, "rgb"), "plaster": (23, "u8"),                                # surface of the wall: layer of the texture arrays (packlib.material_number)
     "frame": (24, "rgb"), "glass": (27, "u8"),
-    "base": (28, "rgb"), "baseMat": (31, "u8"),                                # ground floor
+    "base": (28, "rgb"), "baseMat": (31, "u8"),                                # ground floor: colour, layer
     "mod1": (32, "u8"), "mod2": (33, "u8"), "modTop": (34, "u8"), "modGround": (35, "u8"),
     "door": (36, "u8"), "shop": (37, "u8"), "balcony": (38, "u8"), "balconyShare": (39, "u8"),
     "corniceKind": (40, "u8"), "courses": (41, "u8"), "quoins": (42, "u8"), "rustic": (43, "u8"),
@@ -38,6 +38,7 @@ FIELDS = {
     "use": (57, "u8"), "year": (58, "u16"), "street": (60, "u16"), "modTopB": (62, "u8"),      # mod1b, modTopB: second piece of the first and of the last upper floor, in turn with mod1 and modTop; 0 = none
     "balconyFloors": (63, "u8"),                                               # bit k: balconies on upper floor k + 1; the last bit stands for all floors from the eighth on
 }
+SURFACES = ("plaster", "baseMat")                                               # fields that hold a layer of the surface textures
 PIECES = ("mod1", "mod1b", "mod2", "modTop", "modTopB", "modGround", "modYard", "door", "shop", "balcony")         # fields that hold the number of a piece
 SIZE = 64
 FLAG_SHOPS, FLAG_COURTYARD_GALLERY, FLAG_RUIN, FLAG_LISTED = 1, 2, 4, 8
@@ -64,7 +65,8 @@ DEFAULT = {
 
 
 class Choice:
-    """Picks facade pieces (modules/*.py) by role and tags.  Returns the layer number that pack_pieces.py gave the piece, 0 = plain wall."""
+    """Picks facade pieces (modules/*.py) by role and tags.  Returns the layer number that pack_pieces.py gave the piece, 0 = plain wall.  number(name) also knows pieces
+    that are not made yet."""
 
     def __init__(self):
         import pack_pieces
@@ -139,6 +141,9 @@ def table(buildings, gref, terrain):
         put(i, "courses", r.integers(0, 8) if old else 0)
         put(i, "rustic", int(r.random() < 0.6) if old else 0)
         put(i, "curtain", r.uniform(60, 200))
+        surface = {"industrial_brick": "brick_red", "panel": "concrete_washed", "industrial_shed": "metal_corrugated", "box": "metal_painted"}.get(style, "plaster_weathered" if old else "plaster_smooth")
+        for name in SURFACES:
+            put(i, name, P.material_number(surface))
         for name, v in (b.get("look") or {}).items():               # houses described by hand (tests, known houses)
-            put(i, name, choice.number(v) if name in PIECES and isinstance(v, str) else hex_rgb(v) if isinstance(v, str) else v)
+            put(i, name, v if not isinstance(v, str) else choice.number(v) if name in PIECES else P.material_number(v) if name in SURFACES else hex_rgb(v))
     return out

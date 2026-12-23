@@ -12,15 +12,19 @@ Find your group in the table below. Then go to the section of your group. Every 
 - **Ground.** Give this altitude to `export(ground=...)`. It is the level in front of the main facade. Without it the kit takes the terrain at the origin, under the
   middle of the building, and on a slope your model floats or sinks by several metres. Read the number from `docs/landmarks.json` in your script
   (`landmarks.<key>.ground`), do not copy it: the terrain may still change. `site.ground(x, y)` counts from the terrain at the origin, so add
-  `terrain - ground` from the JSON file to get z in your model. Let the walls reach down to the lowest level round the outline.
+  `terrain - ground` from the JSON file to get z in your model. Let the walls reach 1.5 m below the lowest level round the outline.
+  The terrain still has errors. In front of the hotels on the Pest bank it stands near 97 m, but the lowest laser points beside them are at 104 m. In front of the market
+  hall on Batthyany ter it stands near 109 m, but the lowest laser points are at 102 to 104 m. Do not model slopes or steps that only the terrain shows and the
+  photographs do not.
 - **Bridges.** The front is the downstream side, so x runs along the bridge from Buda to Pest. With the given `ground` value z = 0 is the water. Levels in the texts that
-  are "above sea level" become z when you take off 96.5. The ground step of the city also makes a roadway for every bridge. Ask the lead who draws the roadway of your
-  bridge, or there will be two.
+  are "above sea level" become z when you take off 96.5. The surface of the road comes from the ground step, you model everything else. Tell the ground step
+  how high the road is with `export(deck=...)`, see "Bridges" in `docs/LANDMARK_KIT.md`. The road levels that we know stand in the section of each bridge.
 - **Replaces.** These OpenStreetMap buildings disappear from the generated city when your model is exported. Give the list to `export(replaces=...)`. Take out what
   you do not model. "In the park" names buildings that stay unless you model them.
 - **Must have.** Without these details people from Budapest do not recognise the building. Make them first.
 - **Looked up.** Values from a source that is named in brackets.
-- **Estimated.** Values that we read off a photograph. They are usually right within 5 to 10 percent, in the worst case within 15 percent.
+- **Estimated.** Values that we read off a photograph. We compared 13 of them with other sources. Half
+  were right within about 5 percent, and the worst was 15 percent too high. Batthyany market is left out of this, because the ground there is not known well enough.
 - **Colours.** Taken from daylight photographs. The number in brackets is the photograph. The light is not corrected: shade makes a colour too dark and too blue,
   evening sun makes it too yellow. Compare a few pictures before you decide.
 - **Photographs.** They are in `/home/user/budapest-raw/ref/landmarks/<key>/`. Open `sheet.jpg` first, it shows all of them with their numbers. `plan.png` shows the
@@ -253,7 +257,7 @@ Places (x, y): National Bank (-41.7, -209.5) `r11844`; Soviet war memorial (85, 
 
 - 144.3 m: front of the Stock Exchange (OpenStreetMap)
 - 15 m: height of the Soviet war memorial (OpenStreetMap)
-- Laser: middle 23.8 m, high parts 28.1 m, top 34.9 m above the ground (90 points)
+- Laser: middle 24.8 m, high parts 29.1 m, top 35.9 m above the ground in front (130.9, 135.2 and 142.0 m above sea level; 90 points)
 
 **Look**
 
@@ -286,7 +290,7 @@ Replaces: `r11766`.
 
 - 129 m: length of the front to Kossuth ter (OpenStreetMap)
 - 67.2 m: depth (OpenStreetMap)
-- Laser: middle 31.2 m, high parts 34.0 m, top 37.7 m above the ground (206 points)
+- Laser: middle 31.6 m, high parts 34.3 m, top 37.9 m above the ground in front (138.0, 140.7 and 144.3 m above sea level; 206 points)
 
 **Estimated**
 
@@ -363,7 +367,7 @@ Replaces: `r11846`.
 
 - 65.3 m: front to Hold utca (OpenStreetMap)
 - 39.2 m: depth (OpenStreetMap)
-- Laser: middle 29.5 m, high parts 32.4 m, top 32.6 m above the ground (28 points)
+- Laser: middle 29.5 m, high parts 32.5 m, top 32.6 m above the ground in front (134.8, 137.8 and 137.9 m above sea level; 28 points)
 
 **Look**
 
@@ -1107,7 +1111,7 @@ Places (x, y): Holy Trinity column (-7, -106.2) `w1462554195`.
 - 158.5 m: depth of the block (OpenStreetMap)
 - 78.2 m: front to Szentharomsag ter (OpenStreetMap)
 - 14.4 m: height of the Holy Trinity column in front (Wikipedia)
-- Laser: middle 20.3 m, high parts 24.9 m, top 28.3 m above the ground (135 points)
+- Laser: middle 21.5 m, high parts 24.7 m, top 28.8 m above the ground in front (188.4, 191.6 and 195.7 m above sea level; 124 points)
 
 **Estimated**
 
@@ -1219,7 +1223,7 @@ Places (x, y): Vienna gate (45.8, -2.6) `w306002212`.
 
 - 67.5 m: length (OpenStreetMap)
 - 43.1 m: depth (OpenStreetMap)
-- Laser: middle 24.2 m, high parts 27.5 m, top 32.0 m above the ground (29 points)
+- Laser: middle 26.6 m, high parts 30.4 m, top 35.0 m above the ground in front (189.5, 193.3 and 197.9 m above sea level; 31 points)
 
 **Estimated**
 
@@ -1307,7 +1311,7 @@ Places (x, y): west round bastion (83.5, 5.9) `r20421437`; flagpole (-35.2, 2.9)
 - 60 m: width (Wikipedia)
 - 14 m: height of the walls (12 to 16), 4 m thick (Wikipedia)
 - 235 m: height of the hill top above sea level (Wikipedia)
-- Laser: middle 10.7 m, high parts 14.1 m, top 16.6 m above the ground (82 points)
+- Laser: middle 16.5 m, high parts 17.4 m, top 21.7 m above the ground in front (236.3, 237.2 and 241.5 m above sea level; 115 points)
 
 **Look**
 
@@ -1742,7 +1746,7 @@ Places (x, y): Marriott (150.2, 1) `w191243451`; InterContinental (-150.6, 0.5) 
 
 - 127 m: length of the Marriott (OpenStreetMap)
 - 114 m: length of the InterContinental (OpenStreetMap)
-- Laser: middle 3.2 m, high parts 7.6 m, top 8.0 m above the ground (13 points)
+- Laser: middle 11.1 m, high parts 14.8 m, top 15.7 m above the ground in front (107.7, 111.4 and 112.3 m above sea level; 17 points)
 
 **Estimated**
 
@@ -1829,7 +1833,7 @@ OpenStreetMap has 2 building parts here, the highest 43 m. Their boxes and heigh
 - 53.1 m: length (75 in the English article with the front part) (Wikipedia)
 - 26.5 m: width (27) (Wikipedia)
 - 43.6 m: height of the towers (Wikipedia)
-- Laser: middle 27.7 m, high parts 29.3 m, top 29.5 m above the ground (41 points)
+- Laser: middle 27.7 m, high parts 29.2 m, top 29.5 m above the ground in front (131.9, 133.4 and 133.7 m above sea level; 42 points)
 
 **Look**
 
@@ -1974,7 +1978,7 @@ Replaces: `w259518694`, `w259518702`, `w259518704`, `w259518705`.
 
 - 99.7 m: width of the whole group (OpenStreetMap)
 - 92.3 m: depth of the whole group (OpenStreetMap)
-- Laser: middle 26.4 m, high parts 40.0 m, top 55.5 m above the ground (86 points)
+- Laser: middle 26.8 m, high parts 40.1 m, top 55.6 m above the ground in front (131.2, 144.5 and 160.0 m above sea level; 86 points)
 
 **Estimated**
 
@@ -2088,7 +2092,7 @@ OpenStreetMap has 4 building parts here, the highest 50.7 m. Their boxes and hei
 - 113.22 m: length (Wikipedia)
 - 59.06 m: width (Wikipedia)
 - 50.69 m: highest point above the street (Wikipedia)
-- Laser: middle 39.6 m, high parts 42.3 m, top 43.0 m above the ground (47 points)
+- Laser: middle 39.4 m, high parts 42.1 m, top 42.8 m above the ground in front (144.7, 147.4 and 148.1 m above sea level; 47 points)
 
 **Estimated**
 
@@ -2127,7 +2131,7 @@ Replaces: `w24000268`.
 - 146 m: length of the hall (Wikipedia)
 - 42 m: width of the hall (Wikipedia)
 - 25 m: height of the hall (Wikipedia)
-- Laser: middle 20.1 m, high parts 23.9 m, top 27.4 m above the ground (86 points)
+- Laser: middle 19.2 m, high parts 23.3 m, top 26.2 m above the ground in front (124.2, 128.3 and 131.2 m above sea level; 86 points)
 
 **Estimated**
 
@@ -2279,7 +2283,7 @@ Replaces: `w130102072`.
 
 - 208.9 m: length (OpenStreetMap)
 - 80.8 m: depth (OpenStreetMap)
-- Laser: middle 12.8 m, high parts 19.8 m, top 31.6 m above the ground (575 points)
+- Laser: middle 12.7 m, high parts 19.7 m, top 31.2 m above the ground in front (118.5, 125.5 and 137.0 m above sea level; 575 points)
 
 **Look**
 
@@ -2466,7 +2470,7 @@ Replaces: `r13957874`.
 - 280.3 m: length (OpenStreetMap)
 - 54 m: width (OpenStreetMap)
 - 22 m: height of the two raised ends, as announced in 2018 (press)
-- Laser: middle 3.2 m, high parts 5.3 m, top 5.7 m above the ground (18 points)
+- Laser: middle 3.5 m, high parts 5.0 m, top 6.0 m above the ground in front (109.7, 111.2 and 112.2 m above sea level; 31 points)
 
 **Look**
 
@@ -2686,7 +2690,7 @@ Replaces: `r19023`.
 
 - 182.7 m: width (OpenStreetMap)
 - 136.7 m: depth (OpenStreetMap)
-- Laser: middle 9.2 m, high parts 11.6 m, top 15.8 m above the ground (48 points)
+- Laser: middle 9.4 m, high parts 11.1 m, top 16.6 m above the ground in front (116.7, 118.4 and 123.9 m above sea level; 46 points)
 
 **Estimated**
 
@@ -2921,7 +2925,7 @@ Places (x, y): spiral tower (ziggurat) (69.7, 58.5) `w543285043`; pool with sunk
 - 88.4 m: length (OpenStreetMap)
 - 49.5 m: width (OpenStreetMap)
 - 11.6 m: height of the spiral tower (OpenStreetMap)
-- Laser: middle 26.9 m, high parts 27.5 m, top 27.5 m above the ground (10 points)
+- Laser: middle 24.9 m, high parts 25.5 m, top 25.5 m above the ground in front (130.6, 131.2 and 131.2 m above sea level; 10 points)
 
 **Look**
 
@@ -2954,7 +2958,7 @@ Replaces: `w35779030`.
 
 - 83.9 m: width (OpenStreetMap)
 - 165.2 m: length (OpenStreetMap)
-- Laser: middle 31.1 m, high parts 38.0 m, top 49.3 m above the ground (203 points)
+- Laser: middle 27.9 m, high parts 34.5 m, top 46.1 m above the ground in front (134.8, 141.4 and 153.0 m above sea level; 202 points)
 
 **Look**
 
@@ -2988,7 +2992,6 @@ Replaces: `r17534030`.
 - 269.6 m: length (OpenStreetMap)
 - 213.9 m: width (OpenStreetMap)
 - 25000 m: area of the roof in square metres (Wikipedia)
-- Laser: middle 3.4 m, high parts 7.3 m, top 9.0 m above the ground (14 points)
 
 **Look**
 
@@ -3198,7 +3201,7 @@ Replaces: `r3346783`.
 - 160.6 m: width (OpenStreetMap)
 - 191.5 m: length (OpenStreetMap)
 - 16 m: wing span of the eagle in front; it is 8 m tall (Wikipedia)
-- Laser: middle 28.9 m, high parts 30.0 m, top 30.7 m above the ground (785 points)
+- Laser: middle 29.4 m, high parts 30.5 m, top 31.1 m above the ground in front (144.7, 145.8 and 146.4 m above sea level; 785 points)
 
 **Look**
 
@@ -3231,7 +3234,7 @@ Replaces: `w25277227`.
 - 66.4 m: length (OpenStreetMap)
 - 39.9 m: width (OpenStreetMap)
 - 76 m: height of the towers according to a city magazine. Photographs 01 to 03 give only about 60 to 65 m with the front width of the map (28 m). Compare the proportions with photograph 04 before you decide (press)
-- Laser: middle 21.3 m, high parts 29.3 m, top 41.0 m above the ground (35 points)
+- Laser: middle 21.2 m, high parts 29.2 m, top 40.8 m above the ground in front (126.4, 134.4 and 146.0 m above sea level; 35 points)
 
 **Look**
 
@@ -3296,7 +3299,7 @@ Places (x, y): Dreher site (-349.6, 203.7) `r5424345`.
 **Looked up**
 
 - 168.1 m: length of the old brewery block (OpenStreetMap)
-- Laser: middle 6.0 m, high parts 7.6 m, top 14.5 m above the ground (201 points)
+- Laser: middle 6.3 m, high parts 7.4 m, top 14.2 m above the ground in front (135.4, 136.5 and 143.3 m above sea level; 202 points)
 
 **Look**
 
@@ -3331,7 +3334,7 @@ Replaces: `w240902171`.
 
 - 95.5 m: front to Ulloi ut (OpenStreetMap)
 - 98.7 m: depth (OpenStreetMap)
-- Laser: middle 26.4 m, high parts 27.6 m, top 27.7 m above the ground (13 points)
+- Laser: middle 26.9 m, high parts 28.1 m, top 28.2 m above the ground in front (130.4, 131.6 and 131.7 m above sea level; 13 points)
 
 **Look**
 
@@ -3364,7 +3367,7 @@ Replaces: `w24727135`.
 
 - 200.4 m: length of the river front (OpenStreetMap)
 - 113.6 m: depth (OpenStreetMap)
-- Laser: middle 24.2 m, high parts 29.5 m, top 34.8 m above the ground (279 points)
+- Laser: middle 25.1 m, high parts 29.9 m, top 35.1 m above the ground in front (130.0, 134.8 and 140.0 m above sea level; 281 points)
 
 **Estimated**
 
@@ -3552,7 +3555,7 @@ Places (x, y): bell tower (-28.6, -17.2) `w375364524`; arcade to the tower (-18.
 
 - 18 m: height of the church (OpenStreetMap)
 - 55 m: height of the bell tower (OpenStreetMap)
-- Laser: middle 13.4 m, high parts 13.8 m, top 17.2 m above the ground (74 points)
+- Laser: middle 14.4 m, high parts 14.6 m, top 18.2 m above the ground in front (138.9, 139.1 and 142.7 m above sea level; 74 points)
 
 **Look**
 
@@ -3821,7 +3824,7 @@ Replaces: `w50880840`.
 
 - 49.4 m: width of the front (OpenStreetMap)
 - 63.3 m: depth (OpenStreetMap)
-- Laser: middle 14.6 m, high parts 19.5 m, top 25.9 m above the ground (43 points)
+- Laser: middle 9.1 m, high parts 14.6 m, top 20.9 m above the ground in front (117.9, 123.4 and 129.7 m above sea level; 43 points)
 
 **Estimated**
 
@@ -4000,7 +4003,7 @@ Places (x, y): civil amphitheatre (355, 258.9) `r4212716`; museum (91.2, -19.4) 
 **Looked up**
 
 - 86.5 m: length of the civil amphitheatre, 75.5 wide (Wikipedia)
-- Laser: middle 10.9 m, high parts 21.0 m, top 26.6 m above the ground (31 points)
+- Laser: middle 11.3 m, high parts 20.3 m, top 25.8 m above the ground in front (115.0, 124.0 and 129.5 m above sea level; 29 points)
 
 **Estimated**
 

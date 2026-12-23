@@ -312,6 +312,16 @@ def rock_sheet(k, g, amp=1.0, size=5.0, seed=0, flip=False, hold=None, facet=Tru
     return g
 
 
+def inner_only(m, n, rows=True, cols=True):
+    """`hold` for rock_sheet: the border of the sheet stays where it is (first and last row, first and last column)."""
+    h = np.ones((m, n))
+    if rows:
+        h[[0, -1]] = 0
+    if cols:
+        h[:, [0, -1]] = 0
+    return h
+
+
 def boulder(k, x, y, z, rx, ry, rz, seed=0, n=9, amp=0.25):
     """One rough block of stone, flat below z."""
     n = max(5, k.seg(n))

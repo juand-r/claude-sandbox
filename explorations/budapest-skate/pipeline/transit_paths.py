@@ -18,8 +18,8 @@ import transit_osm
 import transit_road
 import transit_vehicles
 from common import OUTER_MARGIN, core
-from transit_base import (CACHE, MODE_BUS, MODE_HEV, RAIL_MODES, arc_length, cached, drop_repeats, follow, point_at, project,
-                          resample, save_pickle, simplify_max)
+from transit_base import (MODE_BUS, MODE_HEV, RAIL_MODES, arc_length, cached, drop_repeats, follow, point_at, project,
+                          resample, simplify_max)
 from transit_match import Matcher, shape_distance
 
 N_BUS_DAY = 40          # the most important bus lines by day
@@ -93,6 +93,29 @@ def clean_shape(shape, stops):
     return out
 
 
+def stop_distances(shape, dist, stops):
+    """Distances of the stops along a shape, from the timetable. Where these are broken: from the positions of the stops.
+
+    On five patterns of the H8 the timetable of December 2026 gives every stop but the first the full length of the line.
+    """
+    s = arc_length(shape)
+    dist = np.array(dist, float)
+    if (np.diff(dist) > 0).all():
+        return dist * s[-1] / max(dist[-1], 1.0)
+    q = np.linspace(0.0, s[-1], int(s[-1] / 10.0) + 2)
+    p = point_at(shape, s, q)
+    away = np.hypot(p[None, :, 0] - stops[:, None, 0], p[None, :, 1] - stops[:, None, 1])
+    cost, choice = away[0], []
+    for d in away[1:]:  # the stops keep their order, and the sum of their distances to the shape is as small as possible
+        best = np.minimum.accumulate(cost)
+        choice.append(np.maximum.accumulate(np.where(cost == best, np.arange(len(q)), 0)))
+        cost = d + best
+    at = [int(np.argmin(cost))]
+    for c in reversed(choice):
+        at.append(int(c[at[-1]]))
+    return q[at[::-1]]
+
+
 def cut_double_visit(shape, dist):
     """Some shapes circle the terminus twice. Keep the last round before the second stop: (shape, stop distances)."""
     s = arc_length(shape)
@@ -117,7 +140,7 @@ def clip(shape, s, region):
     if not runs:
         return None, 0.0, 0.0
     _, a, b = max(runs)
-    s0, s1 = q[a], q[b]
+    s0, s1 = q[a], (s[-1] if b == len(q) - 1 else q[b])  # a line that ends inside keeps its last stop
     if s1 - s0 < 500.0:
         return None, 0.0, 0.0
     mid = s[(s > s0) & (s < s1)]
@@ -236,36 +259,42 @@ def _simple_edge(xy, tol):
     return q[simplify_max(q, tol)]
 
 
-def _half(g, osm, chosen, rails):
-    """Paths of the lines on rails, or of those on streets: dict(paths, patterns, report)."""
+def _work(g, osm, chosen, rails):
+    """What has to be matched: one dict for each pattern of the lines on rails, or of those on streets."""
     region = area()
     shapely.prepare(region)
-    longest = transit_vehicles.longest_by_line()
     signs = stop_signs(g, osm)
-    work = []
+    work, skipped = [], defaultdict(int)
     for p in g["patterns"]:
         r = g["routes"][p["route"]]
         if p["route"] not in chosen or (r["mode"] in RAIL_MODES) != rails:
             continue
         shape = drop_repeats(g["shapes"][p["shape"]])
         poles = np.array([(g["stops"][i]["e"], g["stops"][i]["n"]) for i in p["stops"]])
-        s = arc_length(shape)
-        shape, reached = cut_double_visit(shape, np.array(p["dist"]) * s[-1] / max(p["dist"][-1], 1.0))
+        shape, reached = cut_double_visit(shape, stop_distances(shape, p["dist"], poles))
         part, s0, s1 = clip(shape, arc_length(shape), region)
-        if part is None:
+        if part is None or not ((reached >= s0 - 1.0) & (reached <= s1 + 1.0)).any():
+            skipped[r["ref"], p["head"]] += len(p["trips"])  # outside, or it only touches the drawn area
             continue
-        if not ((reached >= s0 - 1.0) & (reached <= s1 + 1.0)).any():
-            continue  # touches the drawn area between two stops only
         part = clean_shape(part, poles)
         if not rails:
             poles = np.array([signs[i] for i in p["stops"]])
         work.append(dict(pattern=p, route=r, shape=part, poles=poles, stop_dist=reached, clip=(s0, s1)))
+    print(f"  trips not drawn because they stay outside: {dict(skipped)}")
+    return work
 
+
+def _rail_half(g, osm, chosen):
     paths, patterns, report = [], [], []
-    if rails:
-        _rail_paths(work, longest, paths, patterns, report, Platforms(osm), osm)
-    else:
-        _road_paths(work, longest, paths, patterns, report)
+    _rail_paths(_work(g, osm, chosen, True), transit_vehicles.longest_by_line(), paths, patterns, report, Platforms(osm), osm)
+    return dict(paths=paths, patterns=patterns, report=report)
+
+
+def _road_half(g, osm, chosen, force):
+    work = _work(g, osm, chosen, False)
+    net = cached("road_net", lambda: transit_road.network([w["shape"] for w in work]), force)  # transit_runs.py needs it, too
+    paths, patterns, report = [], [], []
+    _road_paths(work, net, transit_vehicles.longest_by_line(), paths, patterns, report)
     return dict(paths=paths, patterns=patterns, report=report)
 
 
@@ -274,8 +303,9 @@ def build(force=False):
     g = transit_gtfs.load()
     osm = transit_osm.rails()
     chosen = choose_lines(g)
-    rail = cached("paths_rail", lambda: _half(g, osm, chosen, True), force in (True, "rail"))
-    road = cached("paths_road", lambda: _half(g, osm, chosen, False), force in (True, "road"))
+    rail = cached("paths_rail", lambda: _rail_half(g, osm, chosen), force in (True, "rail"))
+    streets = force in (True, "road")
+    road = cached("paths_road", lambda: _road_half(g, osm, chosen, streets), streets)
     n_rail = len(rail["paths"])
     paths = rail["paths"] + road["paths"]
     patterns = rail["patterns"] + [dict(p, path=p["path"] + n_rail) for p in road["patterns"]]
@@ -389,9 +419,7 @@ def road_matcher(net):
     return Matcher(net, lambda i, f: True, radius=15.0, sigma=2.0, beta=5.0, extra_cost=extra)
 
 
-def _road_paths(work, longest, paths, patterns, report):
-    net = transit_road.network([w["shape"] for w in work])
-    save_pickle(CACHE / "road_net.pkl", net)  # used again by transit_runs.py for the ways round the block
+def _road_paths(work, net, longest, paths, patterns, report):
     m = road_matcher(net)
     cores = {}
     for w in work:

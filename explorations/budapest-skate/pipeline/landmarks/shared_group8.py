@@ -3,7 +3,9 @@
 The functions take the kit `k` first and draw in its current frame. "Wall frame" means: x along the wall, z up, the outside is -y, the wall face lies in y = 0
 (the frame of k.along and k.wall). All of them look after the levels of detail themselves: small parts disappear at level 1, and level 2 draws nothing but big masses.
 """
+import json
 import math
+from pathlib import Path
 
 import numpy as np
 import shapely
@@ -11,6 +13,7 @@ import shapely.affinity
 from shapely.geometry import Polygon
 from shapely.geometry.polygon import orient
 
+import container
 from kit import kit as _kit
 from kit.kit import PATTERNS, _earcut, _parts
 
@@ -33,6 +36,63 @@ def _write_without_lattices(path, v, n, f, m, palette, lights):
 
 _kit._write_mesh = _write_without_lattices
 _kit.REFINE[0], _kit.REFINE[1] = REFINE_NEAR, REFINE_FAR
+
+
+# ---- smaller files -----------------------------------------------------------------------------------------------------------------------
+# The kit sorts the vertices by x. Sorted by material, height, normal and x, and with coarser steps where nobody sees them, the same model takes a quarter to a third less.
+
+UV_STEP, LIGHT_STEP = 4, 4                    # centimetres of the texture coordinates of materials without a pattern; steps of the baked light (of 255)
+
+
+def _squeeze(v, f, palette):
+    kind, pattern = (np.array([p[q] for p in palette]) for q in ("kind", "pattern"))
+    to = lambda x, s: (x + s // 2) // s * s
+    w = v.astype(np.int64)
+    u = w & 65535
+    mat, sky, flood, lamp = u[:, 6] & 255, u[:, 6] >> 8, u[:, 7] & 255, u[:, 7] >> 8
+    plain = (pattern[mat] == 0) & (kind[mat] != 1)
+    for c in (4, 5):
+        w[:, c] = np.where(plain, to(w[:, c], UV_STEP), w[:, c])
+    light = lambda x, s: np.minimum(to(x, s), 255)
+    w[:, 6] = mat | light(sky, LIGHT_STEP) << 8
+    w[:, 7] = light(flood, 2 * LIGHT_STEP) | np.where(kind[mat] == 1, lamp, light(lamp, 2 * LIGHT_STEP)) << 8          # windows keep their number there
+    o, inv = np.unique(np.where(w > 32767, w - 65536, w).astype(np.int16), axis=0, return_inverse=True)
+    order = np.lexsort((o[:, 2], o[:, 0], o[:, 3], o[:, 1], o[:, 6].astype(np.uint16) & 255))
+    back = np.empty(len(order), int)
+    back[order] = np.arange(len(order))
+    return o[order], _by_first(back[inv.reshape(-1)[f]])
+
+
+def _by_first(f):
+    """Triangles in the order of their smallest corner, which comes first; the direction round the triangle stays."""
+    r = f.argmin(1)
+    f = np.take_along_axis(f, np.stack([r, (r + 1) % 3, (r + 2) % 3], 1), 1)
+    return f[np.lexsort((f[:, 2], f[:, 1], f[:, 0]))]
+
+
+def squeeze_file(path):
+    """Writes a finished .bin (and its .json) again in the smaller form. -> bytes"""
+    path = Path(path)
+    meta, a = container.read(path)
+    out = {}
+    for i, lod in enumerate(meta["lods"]):
+        v, f = _squeeze(a[f"v{i}"], a[f"i{i}"].reshape(-1, 3).astype(np.int64), meta["palette"])
+        if len(f) != lod["triangles"]:
+            raise ValueError(f"{path}: level {i} lost triangles")
+        lod["vertices"] = len(v)
+        out[f"v{i}"], out[f"i{i}"] = (v, "delta"), _kit.index_array(f, len(v))
+    if "cv" in a:
+        out["cv"], out["ci"] = (a["cv"], "delta"), _kit.index_array(_by_first(a["ci"].reshape(-1, 3).astype(np.int64)), len(a["cv"]))
+    size, _ = container.write(path, meta, out)
+    path.with_suffix(".json").write_text(json.dumps(meta, separators=(",", ":")))
+    print(f"{path.name}: {size / 1024:.0f} KB after sorting")
+    return size
+
+
+def export(name, build, **options):
+    """kit.export, then the smaller form."""
+    _kit.export(name, build, **options)
+    squeeze_file(_kit.common.DATA / "landmarks" / f"{name}.bin")
 
 
 def box_poly(x0, z0, x1, z1):
@@ -531,7 +591,7 @@ def monument(k, x, y, yaw=0.0, h=2.7, base=3.0, stone="statue_stone", bronze="br
         with k.use(bronze):
             if k.lod < 2:
                 k.box(1.1, 1.1, 0.12, z=base - 0.05)
-                k.statue(h, pose, 0, 0, base + 0.07, res=0.07, tris=900)
+                k.statue(h, pose, 0, 0, base + 0.07, res=0.07, tris=600)
             else:
                 k.box(0.8, 0.6, h, z=base)
 
@@ -546,9 +606,11 @@ def sheet(k, pts, gap=0.012):
 
 # ---- letters -----------------------------------------------------------------------------------------------------------------------------
 
-def letters(text, height, font="DejaVu Sans", weight="bold", steps=3):
-    """Outlines of a word as a list of shapely shapes in x, z: capital letters are `height` high, the word is centred on x = 0 and stands on z = 0."""
+def letters(text, height, font="DejaVu Sans", weight="bold", gap=0.19):
+    """Outlines of a word as a list of shapely shapes in x, z: capital letters are `height` high, the word is centred on x = 0 and stands on z = 0.
+    gap: distance between the letters as a share of the height."""
     from matplotlib.font_manager import FontProperties
+    from matplotlib.path import Path
     from matplotlib.textpath import TextPath
     fp = FontProperties(family=font, weight=weight)
     unit = TextPath((0, 0), "H", size=100, prop=fp).get_extents().height
@@ -556,14 +618,14 @@ def letters(text, height, font="DejaVu Sans", weight="bold", steps=3):
     for c in text:
         t = TextPath((0, 0), c, size=100, prop=fp)
         if c == " ":
-            x += 35
+            x += 0.5 * unit
             continue
         g = None
-        for p in t.interpolated(steps).to_polygons(closed_only=True):
+        for p in Path(t.vertices, t.codes).to_polygons(closed_only=True):
             q = Polygon(p).buffer(0)
             g = q if g is None else g.symmetric_difference(q)
         x0, _, x1, _ = g.bounds
         out.append(shapely.affinity.translate(g, x - x0, 0))
-        x += x1 - x0 + 14
+        x += x1 - x0 + gap * unit
     s = height / unit
-    return [shapely.affinity.scale(shapely.affinity.translate(g, -(x - 14) / 2, 0), s, s, origin=(0, 0)).simplify(height * 0.012) for g in out]
+    return [shapely.affinity.scale(shapely.affinity.translate(g, -(x - gap * unit) / 2, 0), s, s, origin=(0, 0)).simplify(height * 0.012) for g in out]

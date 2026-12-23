@@ -12,27 +12,39 @@ than a hundred pieces.
 One description makes three things: a relief picture (normals, height, openness, shares of materials) that the wall shader draws at every distance; a mesh of at most
 900 triangles for the first 35 m or so, with real holes, joinery and rooms behind the glass; a mesh of at most 90 triangles up to 170 m with only what stands out.
 
+## Sources of truth
+
+- `docs/facades.json` (text version: `docs/facades.md`, method and sources: `docs/sources/facades.md`) describes 94 pieces with full geometry (cell, openings, joinery, every part with place,
+  size and depth in cm), 18 building styles with 53 house types (which piece on which storey, weights for main streets, side streets and outer districts, years), shares of balconies, shops, gates,
+  colours, dirt, cornices. The entry `author_file` says who makes a piece, `priority` how often it is needed (1 = everywhere).
+- Photographs: `/home/user/budapest-raw/ref/facades` (`seen_at` of a piece names the houses).
+- Styles of buildings, everywhere the same words: `eclectic secession baroque modern30 socreal slab60 panel new_res new_office villa house industrial_brick industrial_shed shed church palace box glasshouse`.
+
 ## Who owns what
 
 | File | Content |
 |---|---|
 | `pipeline/modules/eclectic.py`, `secession.py`, `modern.py`, `houses.py`, `ground.py`, `balconies.py` | the pieces, one file for each author |
 | `pipeline/modules/base.py` | the format, baking, contact sheet (owner: lead) |
-| `pipeline/facade_table.py` | the 64 bytes for each house: which pieces, how wide the axes, how high the storeys, colours, mouldings. Class `Choice` picks by role and tags |
-| `docs/facades.json`, `docs/facades.md` | research: styles, shares by quarter and year, dimensions, colours, with sources |
+| `pipeline/modules/layers.json` | number of each piece; all names of `facades.json` are in it already. Never change the order |
+| `pipeline/facade_table.py` | the 64 bytes for each house: which pieces, how wide the axes, how high the storeys, colours, mouldings |
 | `web/src/world/facade/profiles.js` | profiles of cornices and string courses, for shader and mesh |
-| `web/src/world/facade/railings.js` | patterns of railings, drawn by the shader |
+| `web/src/world/facade/railings.js` | patterns of railings, drawn by the shader (owner: author of `balconies.py`) |
 | `web/src/world/facade/layout.js` | axes, storeys, which field gets which piece (gate, shops, balconies) |
 | `web/src/world/facade/glsl.js` | the wall shader and the shader of the near mesh: plaster, brick, dirt, bands, rooms |
 
 ## Making a piece
 
-Read the head of `pipeline/modules/base.py`, then `samples.py`. Work from `pipeline/` with `/home/user/budapest-raw/venv/bin/python`:
+Read the head of `pipeline/modules/base.py`, then `samples.py`. Work from `pipeline/` with `/home/user/budapest-raw/venv/bin/python`. `PIECES=<your file without .py>` in the environment makes all
+tools read only your own file, so that somebody else's half finished file cannot stop you:
 
-    python -m modules.base sheet out.png my_piece other_piece      # seconds: three axes in a row, seen from across the street with real shadows
-    python -m modules.base bake my_piece                           # relief and meshes, about 10 s for each piece
-    python pack_pieces.py                                          # all baked pieces -> web/data/pieces, numbers never change (modules/layers.json)
-    cd .. && node tools/facade.mjs out.png --pieces my_piece,other_piece --look '{"wall":"#d9c49a"}'      # a house front in the real renderer
+    PIECES=eclectic python -m modules.base sheet out.png my_piece other_piece      # seconds: three axes in a row, seen from across the street with real shadows
+    PIECES=eclectic python -m modules.base bake my_piece                           # relief and meshes, about 10 s for each piece when the machine is free
+    cd .. && PIECES=eclectic node tools/facade.mjs out.png --pieces my_piece,other_piece --only 1 --look '{"wall":"#d9c49a"}'      # a house front in the real renderer
+
+The contact sheet is the tool for daily work: it costs a few seconds. The real renderer runs without a graphics card and shares four cores with many others, so a picture takes minutes: use it for
+several pieces at once, one or two views, about four times in all. `facade.mjs` bakes what is missing and builds its own library in a temporary folder, so nobody disturbs anybody. Do not run
+`pack_pieces.py`; the lead does that. Fields of the building table that help in a test: `--look '{"mod1":"a","mod1b":"b"}'` puts two pieces in turn on the first upper floor.
 
 Rules that keep the pieces usable:
 
@@ -43,11 +55,10 @@ Rules that keep the pieces usable:
 - At level 0 spend triangles on silhouettes against the wall: surround, sill, lintel, consoles, pediment, frame and bars of the window, slats of a shutter only as relief.
 - Level 1 holds only what makes a shadow or silhouette from 35 to 170 m: pediment, balcony slab, deep sill. Often it is empty. That is good.
 - `special` gives the relief a fifth material (iron, wood, stone, sign, cloth). It costs nothing; choose the one that is seen best.
-- Tags decide where a piece appears: the style (`baroque classicist eclectic secession modern socreal panel slab office contemporary villa house village industrial` as in
-  `docs/facades.json`), the storey (`piano` for the richer first floor, `top` for the last one), wealth (`rich`, `plain`), year (`1870s` ...).
+- Tags: the styles that use the piece, from the list above, as in `facades.json`. Which house gets which piece is decided by its house type in `facade_table.py`, by name.
 
 ## Quality
 
-Look at real house fronts all the time: photographs with licences are in `/home/user/budapest-raw/ref/facades`. A piece is finished when a photograph of such a window and the
+Look at real house fronts all the time: photographs with licences are in `/home/user/budapest-raw/ref/facades`. A piece is finished when all openings and parts of its description in `facades.json` are there with these sizes (or you note why not) and a photograph of such a window and the
 picture from the renderer, both at 200 pixels, are hard to tell apart in shape and shadow. Typical mistakes: windows too small (Budapest's floors of 1880 are 4 m high and the
 windows 2.2 to 2.6 m), surrounds too thin or too flat, no sill, bars too thick, everything of the same depth.

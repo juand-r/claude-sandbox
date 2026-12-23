@@ -1,4 +1,4 @@
-"""Rebuilds the landmark reference from RAW with one command: run.py          (about 10 minutes, when the pictures are already there)
+"""Rebuilds the landmark reference from RAW with one command: run.py          (about 20 minutes on a busy machine, when the pictures are already there)
 
 Not in here: crawl.py and candidates.py. They were used once to find photographs. What was chosen by hand is stored in selection.json,
 facts/, measured.txt, colours.txt, sites.py and division.txt.

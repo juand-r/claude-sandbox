@@ -53,7 +53,7 @@ def cabin(k):
             k.box(1.7, 1.5, 2.0, 0, 0, -2.4, bottom=True)
         return
     a, b = 0.97, 0.8
-    foot = shapely.Polygon([(-a + .3, -b), (a - .3, -b), (a, -b + .3), (a, b - .3), (a - .3, b), (-a + .3, b), (-a, b - .3), (-a, -b + .3)])
+    foot = shapely.box(-a, -b, a, b)
     with k.use("cabin"):
         k.frustum(shapely.affinity.scale(foot, 0.82, 0.82), 0.25, 1 / 0.82, -2.45, top=False)
         k.prism(foot, -2.2, -1.65, top=False)
@@ -61,7 +61,7 @@ def cabin(k):
         k.box(0.12, 2 * HALF, 0.12, 0, 0, -0.06, bottom=True)
         if not k.lod:
             for s in (-1, 1):
-                k.box(0.08, 0.08, 0.45, s * 0.35, 0, -0.45)
+                k.face([[s * 0.5, 0, -0.42], [s * 0.1, 0, -0.04], [-s * 0.1, 0, -0.04], [-s * 0.5, 0, -0.42]])
     with k.use("glass"):
         k.prism(foot, -1.65, -0.62, top=False)
 
@@ -71,7 +71,7 @@ def ring_strip(k, y, r0, r1, n, outside):
     t = np.linspace(0, 2 * math.pi, n + 1)
     for a, b in zip(t[:-1], t[1:]):
         q = [(r0 * math.sin(a), y, r0 * math.cos(a)), (r1 * math.sin(a), y, r1 * math.cos(a)), (r1 * math.sin(b), y, r1 * math.cos(b)), (r0 * math.sin(b), y, r0 * math.cos(b))]
-        k.face(q if outside else q[::-1])
+        k.face(q[::-1] if outside else q)
 
 
 def wheel(k, cabins=True):
@@ -125,11 +125,11 @@ def wheel(k, cabins=True):
                 for s in (-1, 1):
                     y = s * (hub + 0.22)
                     q = [(0, y, 1.5), (0.34, y, 6.0), (0, y - s * 0.12, 9.6), (-0.34, y, 6.0)]
-                    k.face(q[::-1] if s < 0 else q)
+                    k.face(q if s < 0 else q[::-1])
                     if k.lod < 2:
                         with k.at(roll=180 / SPOKES):
                             q = [(0, y, 1.5), (0.26, y, 4.4), (0, y, 6.4), (-0.26, y, 4.4)]
-                            k.face(q[::-1] if s < 0 else q)
+                            k.face(q if s < 0 else q[::-1])
     with k.use("grey"):
         for s in (-1, 1):                                          # hub with its dishes
             with k.at(0, s * (hub - 0.2), 0, pitch=90 if s < 0 else -90):
@@ -267,8 +267,7 @@ def build(k):
     legs(k)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            k.flood(sx * 7.0, sy * 11.5, 0.9, 120, (-sx * 0.4, -sy))
-    k.flood(0, 6.5, 1.0, 120, (0, -1))
+            k.flood(sx * 6.0, sy * 15.0, 0.4, 90, (-sx * 0.3, -sy))
 
 
 def both(k):
@@ -283,11 +282,12 @@ INFO = {"name": "Budapest Eye", "local": "Budapest Óriáskerék", "year": 2017,
         "frame": "axle and axis in the frame of the kit: x right, y into the depth, z up"}
 
 if __name__ == "__main__":
+    p6.refine(3.0, 40.0, 0.25, 2)
     if sys.argv[1:2] == ["preview"]:
         views = [((-38, -62, 1.7), (0, 0, 30), 62), ((0, -110, 30), (0, 0, 32), 38), ((-16, -22, 1.8), (-1, 0, 7), 65), ((9, -12, 40), (2, 0, 52), 60)]
         preview(both, sys.argv[2], views, (560, 420), int(sys.argv[3]) if len(sys.argv) > 3 else 0)
     else:
-        ground = float(Site(E, N, FRONT).altitude(0, 0)) if hasattr(Site, "altitude") else None
+        ground = Site(E, N, FRONT).altitude()
         split = sys.argv[1:2] == ["split"]
         if not split:
             export("budapest_eye", build, e=E, n=N, front=FRONT, ground=ground, info=INFO)

@@ -32,13 +32,14 @@ Colours are linear in shaders; the building table and pictures are sRGB. Light i
 
 ## One frame (`render/renderer.js`)
 
-1. `Sky` gives the light for the hour and the weather; exposure follows like in a camera.
+1. `Sky` gives the light for the hour and the weather; exposure follows like in a camera (`docs/AIR.md`).
 2. Shadow maps: four around the camera (24, 90, 320, 1300 m; the far ones are refreshed now and then) and one of the city (12 km).
 3. `prepare(g, r)` of every feature: own passes (probe, clouds, lamp maps, painting).
 4. Surfaces into the G-buffer: `draw(g, view)` for things that stand still, then `drawMoving(g, view)` with one more target for motion.
 5. Ambient occlusion at half resolution, light, sky, haze.
 6. `drawAfter(g, view)`: transparent things, blended with premultiplied alpha over the lit picture; depth test on, depth write off.
 7. Pencil look (hook), temporal anti-aliasing with upscaling, bloom, tone curve.
+8. `drawOver(g, r)`: things drawn over the finished picture, because the temporal filter would wipe them out (rain, snow). The target has the size of the output and no depth buffer; use `toneMap` from `TONE`.
 
 ### G-buffer (write it with `writeSurface(s)` from `GBUFFER_OUT` in `core/glsl.js`)
 
@@ -46,12 +47,13 @@ Colours are linear in shaders; the building table and pictures are sRGB. Light i
 |---|---|
 | 0 rgba8 | albedo (square root of linear), ambient occlusion of the material |
 | 1 rgb10_a2 | normal (octahedral), roughness, 1 = moves by itself |
-| 2 rgba8 | metalness, free value, sky visibility, shading model |
+| 2 rgba8 | metalness, `extra`, sky visibility, shading model (3 bits) with `bare` (5 bits) |
 | 3 hdr | light given off (already multiplied by the exposure `uMisc.z`) |
 | 4 rg16f | only in `drawMoving`: motion on the screen, `(now - before) * 0.5` of the clip positions without jitter; leave 1000 where the camera alone explains the motion |
 
-`Surface` fields: `albedo normal rough metal ao sky glow model extra moving`. Shading models: standard, foliage (light passes through), glass, water,
-toon, unlit (`glow` is the final colour), cloth.
+`Surface` fields: `albedo normal rough metal ao sky glow model extra moving bare`. Shading models: standard, foliage (light passes through), glass, water,
+toon, unlit (`glow` is the final colour), cloth. `extra`: for standard and glass the share of the direct sun that the relief of the surface itself keeps away.
+`bare`: share of lying snow and standing water that is kept away, 1 on rails and cleared pavements, about 0.6 in wheel tracks. Rain and snow need nothing else from a surface.
 
 `sky` is the share of the sky that a surface sees (narrow street 0.3, roof 1). On the ground take it from `tSkyVis` as in `world/shaders.js`.
 
@@ -75,7 +77,7 @@ export class Trees {
   constructor(g) { this.g = g; }
   async init(g) {}                                // load files, compile programs; the start screen waits for it
   update(g, dt) {}                                // once per frame, before drawing; set this.done = false while something near the camera is still loading
-  prepare(g, r) {}  draw(g, view) {}  drawMoving(g, view) {}  drawAfter(g, view) {}
+  prepare(g, r) {}  draw(g, view) {}  drawMoving(g, view) {}  drawAfter(g, view) {}  drawOver(g, r) {}
   resize(g, r) {}
 }
 ```

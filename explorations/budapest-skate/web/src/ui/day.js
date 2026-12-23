@@ -2,6 +2,7 @@
 import { sunPosition } from '../render/atmosphere.js';
 import { DEG, clamp, lerp } from '../core/math.js';
 
+const EDGE = -0.27;                                                // height of the middle of the sun when its upper edge touches the horizon; sunPosition bends the light already
 const elevation = (day, hour) => sunPosition(day, hour).elevation / DEG;
 
 // Hour at which the sun passes `degrees` between two hours, or null when it does not.
@@ -18,7 +19,7 @@ function noon(day) {                                               // the sun is
 }
 
 // {rise, set, noon} in hours of the clock in Budapest (summer time from the end of March to the end of October)
-export function sun(day) { const n = noon(day); return { rise: passing(day, -0.83, n - 11, n), set: passing(day, -0.83, n, n + 11), noon: n }; }
+export function sun(day) { const n = noon(day); return { rise: passing(day, EDGE, n - 11, n), set: passing(day, EDGE, n, n + 11), noon: n }; }
 
 // The hours of the buttons.  Night is early enough that many windows are still lit.
 export function moments(day) {

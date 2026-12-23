@@ -108,19 +108,34 @@ def quatrefoil(x, z, r, lobes=4, n=3, turn=0.0):
     return Polygon(pts).buffer(0)
 
 
+def gate_rim(k, poly, y0, y1):
+    """Reveal of a gate or an arch that stands on the floor: all edges but the lowest one."""
+    p = orient(poly)
+    c = np.asarray(p.exterior.coords)
+    a, b = c[:-1], c[1:]
+    keep = ~((np.abs(a[:, 1] - b[:, 1]) < 1e-6) & (a[:, 1] < p.bounds[1] + 1e-6))
+    at = lambda s, y: np.column_stack([s[:, 0], np.full(len(s), y), s[:, 1]])
+    quads(k, np.stack([at(a, y0), at(b, y0), at(b, y1), at(a, y1)], 1)[keep])
+
+
 def panel(k, w, h, ops=(), depth=0.35, glass="glass", x=0.0, z=0.0, outline=None, reveal=None, door="door", back=None, flat=0.07):
-    """Wall with openings like k.wall, and one more kind of filling: "cut" leaves a hole without reveal at level 0 (tracery() fills it).
-    At the coarser levels windows and doors are surfaces just in front of a whole wall; only "open" stays a hole."""
+    """Wall with openings like k.wall, with these differences: "open" is a gate that stands on the floor (reveal without a sill, `back` deep);
+    "cut" leaves a hole without reveal at level 0 (tracery() or the caller fills it). At the coarser levels windows and doors are surfaces just in front
+    of a whole wall; only gates stay open."""
     poly = outline if isinstance(outline, shapely.Geometry) else Polygon(outline) if outline is not None else sbox(x, z, x + w, z + h)
-    if k.lod == 0:
-        cuts = [p for p, fill in ops if fill == "cut"]
-        if cuts:
-            poly = poly.difference(shapely.union_all(cuts))
-        for part in _parts(poly):
-            k.wall(w, h, [o for o in ops if o[1] != "cut"], depth, x, z, outline=part, glass=glass, reveal=reveal, door=door, back=back)
-        return
+    gates = [p for p, fill in ops if fill == "open"]
+    holes = gates + [p for p, fill in ops if fill == "cut" and k.lod == 0]
+    if holes:
+        poly = poly.difference(shapely.union_all(holes))
+    rest = [o for o in ops if o[1] not in ("open", "cut")] if k.lod == 0 else []
     for part in _parts(poly):
-        k.wall(w, h, [o for o in ops if o[1] == "open"], depth, x, z, outline=part, back=back, reveal=reveal)
+        k.wall(w, h, rest, depth, x, z, outline=part, glass=glass, reveal=reveal, door=door)
+    if k.lod < 2:
+        for p in gates:
+            with k.use(reveal) if reveal else contextlib.nullcontext():
+                gate_rim(k, p, 0, back or depth)
+    if k.lod == 0:
+        return
     for p, fill in ops:
         if fill in ("window", "door") and (k.lod == 1 and p.area > 0.25 or p.area > 6):
             q = p.simplify(0.18 if k.lod == 1 else 0.6)
@@ -129,15 +144,16 @@ def panel(k, w, h, ops=(), depth=0.35, glass="glass", x=0.0, z=0.0, outline=None
 
 
 def hood(k, op, w=0.16, d=0.09, mat=None, foot=None):
-    """Moulding around an opening (front, outer and inner side); foot: height where it begins, by default the sill."""
+    """Moulding around an opening (front and outer side); foot: height where it begins, by default the sill."""
     if k.lod:
         return
     p = op[0] if isinstance(op, tuple) else op
     x0, z0, x1, z1 = p.bounds
-    ring = p.buffer(w, join_style="mitre", mitre_limit=2).difference(p).intersection(sbox(x0 - 2 * w, z0 if foot is None else foot, x1 + 2 * w, z1 + 3 * w))
+    clip = sbox(x0 - 2 * w, z0 if foot is None else foot, x1 + 2 * w, z1 + 3 * w)
+    out = p.buffer(w, join_style="mitre", mitre_limit=2).simplify(0.01).intersection(clip)
     with k.use(mat) if mat else contextlib.nullcontext():
-        poly_face(k, ring, -d)
-        rim(k, ring, -d, 0, inside=False)
+        poly_face(k, out.difference(p), -d)
+        rim(k, out, -d, 0, inside=False)
 
 
 def plate2(k, poly, y0, y1, back=False):
@@ -148,8 +164,9 @@ def plate2(k, poly, y0, y1, back=False):
         poly_face(k, poly, y1, flip=True)
 
 
-def tracery(k, outer, lights, y0=0.0, y1=0.28, y2=0.42, mat="trim", glass="glass"):
-    """Stone tracery in a deep opening. outer: the opening in the wall (give it to panel() as "cut"), its reveal reaches from y0 to y1; lights: the glazed shapes."""
+def tracery(k, outer, lights, y0=0.0, y1=0.28, y2=0.42, mat="trim", glass="glass", rims=True):
+    """Stone tracery in a deep opening. outer: the opening in the wall (give it to panel() as "cut"), its reveal reaches from y0 to y1; lights: the glazed shapes.
+    rims=False: the glass lies 2 cm behind the stone without reveals of its own (windows high above the ground)."""
     outer = outer[0] if isinstance(outer, tuple) else outer
     lights = [(q[0] if isinstance(q, tuple) else q).intersection(outer.buffer(-0.03)) for q in lights]
     if k.lod:
@@ -162,8 +179,11 @@ def tracery(k, outer, lights, y0=0.0, y1=0.28, y2=0.42, mat="trim", glass="glass
     rim(k, outer, y0, y1)
     with k.use(mat):
         poly_face(k, outer.difference(shapely.union_all(lights)), y1)
-        for q in lights:
-            rim(k, q, y1, y2)
+        if rims:
+            for q in lights:
+                rim(k, q, y1, y2)
+        else:
+            y2 = y1 + 0.02
     with k.use(glass):
         a = k.rng.random()
         for q in lights:
@@ -173,7 +193,7 @@ def tracery(k, outer, lights, y0=0.0, y1=0.28, y2=0.42, mat="trim", glass="glass
 def colonnette(k, x, y, z, h, r, n=6):
     """Slim shaft with base and capital."""
     if not k.small(3 * r, 3 * r, h):
-        k.lathe([(r * 1.6, 0), (r * 1.6, r), (r, r * 2.2), (r, h - r * 4), (r * 1.9, h - r * 0.8), (r * 1.9, h)], n if k.lod == 0 else 7, x, y, z, crease=50)
+        k.lathe([(r * 1.7, 0), (r, r * 2), (r, h - r * 3.4), (r * 1.95, h)], n if k.lod == 0 else 7, x, y, z, crease=50)
 
 
 def slab_yz(k, x, w, poly):
@@ -206,20 +226,18 @@ def buttress(k, x, w, stages, z0=0.0, slope=1.4):
 # ---- gothic ornament ---------------------------------------------------------------------------------------------------------------------
 
 def _crockets(k, a, b, n, size, out):
-    """n knobs along an edge from a to b (points in space); out: direction in which they stick out."""
+    """n leaves along an edge from a to b (points in space), each a small fin with two sides; out: direction in which they stick out."""
     a, b, out = np.asarray(a, float), np.asarray(b, float), np.asarray(out, float)
     out = out / np.linalg.norm(out)
     d = (b - a) / np.linalg.norm(b - a)
     side = np.cross(d, out)
+    side /= np.linalg.norm(side)
     c = a + (b - a) * ((np.arange(n) + 0.6) / n)[:, None]
-    tip = c + out * size + d * size * 0.75
-    p, q, r = c - d * size * 0.45, c + d * size * 0.35 + side * size * 0.38, c + d * size * 0.35 - side * size * 0.38
-    t = np.stack([np.stack([p, tip, q], 1), np.stack([p, r, tip], 1), np.stack([q, tip, r], 1)], 1).reshape(-1, 3, 3)
-    inner = np.repeat(c + d * size * 0.1, 3, 0)
-    fn = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
-    bad = (fn * (t.mean(1) - inner)).sum(1) < 0                       # turn every face outwards
-    t[bad] = t[bad][:, ::-1]
-    tris(k, t)
+    tip, lo, hi = c + out * size + d * size * 0.75, c - d * size * 0.5, c + d * size * 0.45
+    t = []
+    for s in (-1, 1):                                                 # the foot is thicker than the tip
+        t.append(np.stack([lo + side * s * size * 0.14, tip, hi + side * s * size * 0.14] if s < 0 else [lo + side * s * size * 0.14, hi + side * s * size * 0.14, tip], 1))
+    tris(k, np.concatenate(t))
 
 
 def pinnacle(k, w=0.45, h=3.2, rows=4, shaft=0.4):
@@ -243,13 +261,31 @@ def pinnacle(k, w=0.45, h=3.2, rows=4, shaft=0.4):
         c, d = math.cos(math.radians(45 + 90 * i)), math.sin(math.radians(45 + 90 * i))
         _crockets(k, (c * R * 0.82, d * R * 0.82, foot + (top - foot) * 0.18), (c * R * 0.12, d * R * 0.12, foot + (top - foot) * 0.88), rows, max(0.055, w * 0.24), (c, d, 0.25))
     f = w * 0.3
-    k.lathe([(0, top - f * 0.9), (f, top - f * 0.1), (f * 0.3, top + f * 0.5), (0, h)], 4, crease=20)
+    k.lathe([(0, top - f * 0.9), (f, top), (0, h)], 4, crease=20)
+
+
+def half_pinnacle(k, w=0.45, h=3.2, rows=4, shaft=0.45):
+    """Pinnacle carved on a wall: like pinnacle(), but only what stands in front of the plane y = 0."""
+    if k.lod == 2 or k.lod == 1 and w < 0.3:
+        return
+    s, a = h * shaft, w / 2
+    top = h * 0.94
+    quads(k, [[(-a, -a, 0), (a, -a, 0), (a, -a, s), (-a, -a, s)], [(a, -a, 0), (a, 0, 0), (a, 0, s), (a, -a, s)], [(-a, 0, 0), (-a, -a, 0), (-a, -a, s), (-a, 0, s)]])
+    b, g, r = a * 1.25, h * 0.13, a * 0.92
+    if k.lod == 0:
+        tris(k, [[(-b, -b, s), (b, -b, s), (0, -b, s + g)], [(0, -b, s + g), (b, -b, s), (0, 0, s + g)], [(-b, -b, s), (0, -b, s + g), (0, 0, s + g)], [(b, -b, s), (-b, -b, s), (0, 0, s)]])
+    tris(k, [[(-r, -r, s), (r, -r, s), (0, 0, top)], [(r, -r, s), (r, 0, s), (0, 0, top)], [(-r, 0, s), (-r, -r, s), (0, 0, top)]])
+    if k.lod == 0:
+        for d in (-1, 1):
+            _crockets(k, (d * r * 0.82, -r * 0.82, s + (top - s) * 0.18), (d * r * 0.12, -r * 0.12, s + (top - s) * 0.88), rows, max(0.055, w * 0.24), (d, -1, 0.35))
+        f = w * 0.3
+        k.pyramid([(-f, -f), (f, -f), (f, f), (-f, f)], h - top + f, top - f * 0.3)
 
 
 def finial(k, r=0.12, h=0.6):
     """Flower on top of a gable."""
     if k.lod == 0:
-        k.lathe([(r * 0.35, 0), (r * 0.35, h * 0.3), (r * 1.3, h * 0.5), (r * 0.5, h * 0.7), (0, h)], 4, crease=20)
+        k.lathe([(r * 0.4, 0), (r * 0.4, h * 0.3), (r * 1.3, h * 0.55), (0, h)], 4, crease=20)
 
 
 def coping(k, a, b, w=0.3, d=0.4, y=0.0, crockets=0, size=0.18):
@@ -266,13 +302,13 @@ def coping(k, a, b, w=0.3, d=0.4, y=0.0, crockets=0, size=0.18):
 
 
 def gablet(k, w, h, mat="trim", d=0.12, crockets=4, y=0.0):
-    """Small flat gable in front of a wall, foot at z = 0 (over windows and doors)."""
+    """Small flat gable in front of a wall, foot at z = 0 (over windows and doors). Without crockets it is only a plate."""
     if k.lod == 2 or k.small(w, h, 1e3):
         return
     t = Polygon([(-w / 2, 0), (w / 2, 0), (0, h)])
     with k.use(mat):
         plate2(k, t, y - d, y)
-        if k.lod == 0:
+        if k.lod == 0 and crockets:
             for s in (-1, 1):
                 coping(k, (s * w / 2, 0), (0, h), 0.13, d + 0.16, y - d / 2 - 0.04, crockets, 0.13)
             with k.at(0, y - d / 2, h + 0.1):
@@ -286,7 +322,7 @@ def shield(k, x, z, s=0.55):
                            (x + s * 0.42, z - s * 0.12), (x + s * 0.42, z + s * 0.5)]), -0.07, 0)
 
 
-def corbels(k, L, z, h=0.3, w=0.17, d=0.2, step=0.42):
+def corbels(k, L, z, h=0.3, w=0.24, d=0.2, step=0.7):
     """Row of small brackets under a cornice, from x = -L / 2 to L / 2: front, sides and underside."""
     if k.lod:
         return
@@ -298,11 +334,11 @@ def corbels(k, L, z, h=0.3, w=0.17, d=0.2, step=0.42):
     quads(k, q)
 
 
-def _baluster_rows(x, r, h, z, y, sides):
+def _baluster_rows(x, r, h, z, y, sides, simple=False):
     """Faces of four-sided balusters at the places x; sides: numbers of the faces that are drawn."""
     q = []
     for c in x:
-        for z0, z1, r0, r1 in ((0.18, 0.49, r * 0.58, r), (0.49, 0.85, r, r * 0.48)):
+        for z0, z1, r0, r1 in (((0.18, 0.85, r * 1.05, r * 0.6),) if simple else ((0.18, 0.49, r * 0.58, r), (0.49, 0.85, r, r * 0.48))):
             for j in sides:
                 a, b = math.pi / 2 * j, math.pi / 2 * (j + 1)
                 q.append([(c + r0 * math.cos(a), y + r0 * math.sin(a), z + h * z0), (c + r0 * math.cos(b), y + r0 * math.sin(b), z + h * z0),
@@ -310,7 +346,7 @@ def _baluster_rows(x, r, h, z, y, sides):
     return q
 
 
-def relief_balustrade(k, L, z=0.0, h=0.95, d=0.2, step=0.31, mat="trim", dark="shade"):
+def relief_balustrade(k, L, z=0.0, h=0.95, d=0.2, step=0.34, mat="trim", dark="shade"):
     """Balustrade in front of a wall (as under the windows of a main floor), centred on x."""
     if k.small(d * 1.4, h, 1e3):
         return
@@ -321,13 +357,14 @@ def relief_balustrade(k, L, z=0.0, h=0.95, d=0.2, step=0.31, mat="trim", dark="s
         for s in (-1, 1):
             k.box(0.26, d * 1.1, h * 0.66, s * (L / 2 - 0.13), -d * 0.55, z + h * 0.18, top=False)
         n = max(1, int((L - 0.6) / step))
-        quads(k, _baluster_rows((np.arange(n) + 0.5) * (L - 0.56) / n - (L - 0.56) / 2, step * 0.27, h, z, -d * 0.45, (2, 3)))
+        quads(k, _baluster_rows((np.arange(n) + 0.5) * (L - 0.56) / n - (L - 0.56) / 2, step * 0.27, h, z, -d * 0.45, (2, 3), True))
     with k.use(dark):
         k.face([(-L / 2 + 0.2, -0.015, z + h * 0.2), (L / 2 - 0.2, -0.015, z + h * 0.2), (L / 2 - 0.2, -0.015, z + h * 0.83), (-L / 2 + 0.2, -0.015, z + h * 0.83)])
 
 
-def balusters(k, L, h=1.0, step=0.36, w=0.3, post=0.0):
-    """Free balustrade from x = 0 to L on y = 0, lighter than k.balustrade: the balusters have four sides. post: distance of the pillars, 0 = only at the ends."""
+def balusters(k, L, h=1.0, step=0.36, w=0.3, post=0.0, simple=False):
+    """Free balustrade from x = 0 to L on y = 0, lighter than k.balustrade: the balusters have four sides (simple: three and no belly, high up on a building).
+    post: distance of the pillars, 0 = only at the ends."""
     if k.small(w, h, 1e3):
         return
     if k.lod:
@@ -339,7 +376,7 @@ def balusters(k, L, h=1.0, step=0.36, w=0.3, post=0.0):
     n = max(1, int(L / step))
     x = L * (np.arange(n) + 0.5) / n
     near = np.abs(x[:, None] - L * np.arange(m + 1) / m).min(1)
-    quads(k, _baluster_rows(x[near > 0.22], step * 0.27, h, 0, 0, (0, 1, 2, 3)))
+    quads(k, _baluster_rows(x[near > 0.22], step * 0.27, h, 0, 0, (2, 3, 0) if simple else (0, 1, 2, 3), simple))
 
 
 def balustrade_path(k, path, z=0.0, h=1.0, post=2.6, closed=False):
@@ -350,16 +387,18 @@ def balustrade_path(k, path, z=0.0, h=1.0, post=2.6, closed=False):
             stamp(k, balusters, round(L, 3), h, post=post)
 
 
-def quatre_parapet(k, L, n, h=0.8, t=0.22):
-    """Parapet with a row of n quatrefoil holes, centred on x and on y."""
+def quatre_parapet(k, L, n, h=0.8, t=0.22, dark="shade"):
+    """Parapet with a row of n quatrefoils (dark shapes on the front), centred on x and on y."""
     if k.small(t * 1.3, h, 1e3):
         return
+    k.box(L, t, h * 0.86, top=False); k.box(L, t * 1.4, h * 0.14, 0, 0, h * 0.86, bottom=k.lod == 0)
     if k.lod:
-        return k.box(L, t, h)
+        return
     r = min(h * 0.33, L / n * 0.43)
-    p = sbox(-L / 2, h * 0.12, L / 2, h * 0.86).difference(shapely.union_all([quatrefoil(-L / 2 + L * (i + 0.5) / n, h * 0.49, r, n=2) for i in range(n)]))
-    poly_face(k, p, -t * 0.3); poly_face(k, p, t * 0.3, flip=True)
-    k.box(L, t, h * 0.13); k.box(L, t * 1.2, h * 0.15, 0, 0, h * 0.85, bottom=True)
+    with k.use(dark):
+        for i in range(n):
+            q = quatrefoil(-L / 2 + L * (i + 0.5) / n, h * 0.46, r, n=2)
+            poly_face(k, q, -t / 2 - 0.012)
 
 
 def gallery(k, L, n, h=2.4, t=0.34, crest=True, round_=False):
@@ -373,7 +412,7 @@ def gallery(k, L, n, h=2.4, t=0.34, crest=True, round_=False):
         return
     s, z0, z1 = L / n, h * 0.1, h * 0.88
     w, at = s * 0.74, lambda i: -L / 2 + s * i
-    ops = [arched(at(i + 0.5), z0, w, h * 0.62, n=4)[0] if round_ else ogive(at(i + 0.5), z0, w, h * 0.64, w * 0.62, n=3)[0] for i in range(n)]
+    ops = [arched(at(i + 0.5), z0, w, h * 0.62, n=4)[0] if round_ else ogive(at(i + 0.5), z0, w, h * 0.64, w * 0.62, n=2)[0] for i in range(n)]
     p = sbox(-L / 2, z0, L / 2, z1)
     if crest:
         p = shapely.union_all([p] + [Polygon([(at(i), z1 - 0.01), (at(i + 1), z1 - 0.01), (at(i + 0.5), h * 1.02)]) for i in range(n)])
@@ -382,13 +421,7 @@ def gallery(k, L, n, h=2.4, t=0.34, crest=True, round_=False):
     for o in ops:
         rim(k, o, -t / 2, t / 2)
     k.box(L, t * 1.25, z0)
-    if crest:
-        q = []
-        for i in range(n):
-            a, b, m = at(i), at(i + 1), at(i + 0.5)
-            q += [[(m, -t / 2, h * 1.02), (b, -t / 2, z1), (b, t / 2, z1), (m, t / 2, h * 1.02)], [(a, -t / 2, z1), (m, -t / 2, h * 1.02), (m, t / 2, h * 1.02), (a, t / 2, z1)]]
-        quads(k, q)
-    else:
+    if not crest:
         k.box(L, t * 1.2, h * 0.1, 0, 0, z1, bottom=True)
 
 
@@ -401,7 +434,7 @@ def cresting(k, path, z, h=1.0, mat="cresting", closed=False, posts=0.0):
         for a, b in zip(P[:-1], P[1:]):
             with k.along(a, b, z) as L:
                 with k.use(mat):
-                    k.face([(0, 0, 0), (L, 0, 0), (L, 0, h), (0, 0, h)]); k.face([(L, 0, 0), (0, 0, 0), (0, 0, h), (L, 0, h)])
+                    k.face([(0, 0, 0), (L, 0, 0), (L, 0, h), (0, 0, h)]); k.face([(L, 0.02, 0), (0, 0.02, 0), (0, 0.02, h), (L, 0.02, h)])
                 if posts and k.lod == 0:
                     n = max(1, round(L / posts))
                     with k.use("iron"):
@@ -438,7 +471,7 @@ def flagpole(k, h, colours, flag=(2.6, 1.5), wave=0.18):
             z0, z1 = h - 0.15 - t * (i + 1) / m, h - 0.15 - t * i / m
             q = [[(X[j], Y[j], z0 + dz[j]), (X[j + 1], Y[j + 1], z0 + dz[j + 1]), (X[j + 1], Y[j + 1], z1 + dz[j + 1]), (X[j], Y[j], z1 + dz[j])] for j in range(n)]
             with k.use(c):
-                quads(k, q); quads(k, [s[::-1] for s in q])
+                quads(k, q); quads(k, [[(a, b + 0.03, c) for a, b, c in s[::-1]] for s in q])
 
 
 def street_lamp(k, h=4.2):

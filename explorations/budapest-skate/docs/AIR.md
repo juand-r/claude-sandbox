@@ -1,0 +1,77 @@
+# The air
+
+Sky, clouds, sun, moon, stars, haze, fog, rain, snow, wet and snowy surfaces, exposure. How it works and what other parts may use.
+
+| File in `web/src/render/` | What it does |
+|---|---|
+| `air.js` | table `WEATHER`; how one weather turns into another (`step`), how the ground gets wet and dries, how snow lies and melts |
+| `atmosphere.js`, `atmosphere_worker.js` | scattering of light in clean air, haze and ozone; colour of the sky for a height of the sun, colour of the sunlight, position of the sun |
+| `cloud_noise.js` | the four noise textures of the clouds, made once at the start in a worker (3.6 MB with mip levels) |
+| `clouds.js` | traces the clouds into a map of the sky, their shadows into a map of the city |
+| `sky.js` | light for the hour, white balance, exposure; draws sky, sun, moon, stars; haze and fog as GLSL |
+| `weather.js` | falling rain and snow, splashes; wet ground, puddles, lying snow in the light pass; halos of the lamps in fog |
+
+## What others read and write
+
+`g.weather` (write): name of the chosen weather, one of `clear fair broken overcast rain fog snow`. The air goes there by itself within some seconds.
+`g.sky.settle()` makes it so at once.
+
+`g.air` (read only): the state of the air now. The fields are listed at the top of `air.js`. For most parts these are enough:
+
+| Field | Meaning |
+|---|---|
+| `rain`, `flakes` | rain and snow falling now, 0..1 |
+| `wet`, `snow` | wetness of the ground and lying snow, 0..1; the ground dries in about three minutes, faster when the clock runs; in winter snow stays eight times longer |
+| `cover` | share of the sky under clouds |
+| `fog`, `fogTop`, `mist` | fog per metre at the ground, height above the sea up to which it is thick, morning mist over the river 0..1 |
+| `wind`, `windDir` | 0 calm .. 1 storm; where it blows to, like `cam.yaw` |
+
+`g.sky.lamps` (write, or leave it `null`): brightness of a street under lamps around the camera, in units of the sun above the air. The exposure at night follows it.
+`g.sky.indoor` (write): 0..1, lets the exposure open much further for rooms.
+`g.sky.exposure`, `g.renderer.light` (read): exposure; direction and colour of sun or moon, light of the sky (`zenith`), `share` = share of the sun that comes through the clouds on average.
+
+In shaders the same values stand in the uniform block `Frame`: `uWeather` (wet, snow, cover, wind), `uFall` (rain, flakes, direction of the wind), `uFog`, `uFog2`.
+
+## Functions for shaders
+
+| GLSL | Import | For |
+|---|---|---|
+| `vec3 skyAt(vec3 d, float rough)` | `SKY_PICTURE` from `sky.js`; bind `g.sky.picture` as `tSkyPic` | everything that mirrors the sky: finished sky with clouds and fog, without the disc of the sun, one read, blurred for rough surfaces |
+| `vec4 airBetween(vec3 dir, float dist)` | `SKY_LOOKUP + HAZE_LOOKUP` from `sky.js`, call `g.sky.uniforms(u, r)` and bind `g.sky.tex` as `tSky` | haze and fog in front of things drawn in `drawAfter`: `c = c * a.w + a.rgb` |
+| `float airPass(vec3 dir, float dist)` | `FOG_LAYERS` | only the share of the light that passes, for lamps and other points of light |
+| `vec3 toneMap(vec3 c, float saturation)` | `TONE` from `core/glsl.js` | things drawn over the finished picture in `drawOver(g, r)` |
+
+**`Surface.bare` is the share of snow and standing water that is kept away**: 1 on tram rails, grates and cleared pavements, about 0.6 in wheel tracks, 0 elsewhere (the default).
+Rain and snow need nothing else from the surfaces; they use the normal, the sky visibility and the roughness.
+
+`drawOver(g, r)` is called for every feature after the tone curve, with the finished picture as target (output size, no depth buffer; compare with `r.t.depth` as `weather.js` does).
+
+## How the clouds work
+
+A cloud is a smooth outline from a repeating map of 36.9 km (where, how high, how thick) with billows of two sizes cut into it. The outline works like a distance, so the
+rays take long steps through the empty air. A ray is followed for every direction of the upper half of the sky and stored in a square map (octahedral, 1024 x 1024 at 1080p,
+half floats). The map does not hold colours but shares: of the sunlight, of the light of the sky, of the light from the ground, and what passes through. The colours are put in when
+the map is read, so they follow the sun in every frame.
+
+Such a map is a key frame. A new one is drawn in 128 tiles over 1.7 seconds while two older ones are blended, each shifted for the wind and for the way of the camera since it
+was drawn. Nothing steps and nothing waits. The shadow map (512 x 512 for 18.4 km, repeating) is drawn a few rows at a time along the sun. At a jump of the clock or the weather
+(`r.reset`) everything is drawn at once.
+
+The light of the clouds on the city comes from 8 x 4 means of the map, read back some frames later.
+
+## Light and exposure
+
+Units: the sun above the air is 1 (133 000 lux). The moon and the glow of the city are about a hundred times stronger than in reality, so that nights keep some shape.
+
+The exposure follows the light that falls on a street, not what the camera happens to look at; only a quarter of a stop is corrected by what the picture shows, over several seconds. It does not
+make up for all of the loss of light: rain is about a stop darker than sun, dusk two, night two and a half. One white balance is used for all light, so that sky and streets belong together:
+noon is white, evenings stay warm, the blue hour blue, grey days grey.
+
+## Fog
+
+Haze belongs to the sky model: things far away take the colour of the horizon behind them. Fog and mist are layers that are even up to some height and thin out above; their sum along a ray has a
+closed form, so there are no steps to be seen. Direct light that the fog takes away comes back as light from all sides. The mist over the Danube lies between 98 and about 105 m above the sea on calm
+mornings, longest in autumn; it is torn into patches that drift.
+
+At night the fog is lit by the lamps of the city. The nearest 72 lamps get a halo each: light that is scattered once on its way to the eye falls off with 1 / distance from the lamp. It is drawn only
+in fog or mist.

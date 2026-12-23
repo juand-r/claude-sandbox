@@ -12,7 +12,7 @@ const CODE = 0.04, INIT = 0.55;                                    // shares of 
 try {
   const { Game } = await import('./core/loop.js'), { FEATURES } = await import('./features.js'), parts = q.get('parts')?.split(',');
   start.progress(CODE, 'city');
-  const game = window.game = new Game(document.getElementById('view'), { tool, compress: q.has('compress'), tier: q.get('tier'), features: FEATURES.filter((F) => !parts || parts.includes(F.name)) });
+  const game = window.game = new Game(document.getElementById('view'), { tool, compress: q.has('compress'), tier: q.get('tier'), features: FEATURES.filter((F) => !parts || F.always || parts.includes(F.name)) });
   await game.init((share, what) => start.progress(CODE + (INIT - CODE) * share, what));
   if (!tool) { watchGame(game); game.ui.start(start, INIT); game.run(); }
 } catch (e) {

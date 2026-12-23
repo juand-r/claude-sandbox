@@ -12,6 +12,7 @@ import shapely
 from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import kit.kit as _kit  # noqa: E402
 from kit.kit import _earcut  # noqa: E402
 
 WATER = 96.5                                                       # altitude of z = 0
@@ -19,11 +20,18 @@ FOOTWAY = 0.12                                                     # footways li
 BELOW = 0.07                                                       # the body of the deck ends this much under the line of the road
 
 
+def coarse_light(shortest=4.0, always=16.0, tolerance=0.18, rounds=2):
+    """Export splits every edge over 1 m where the light changes. A bridge has thousands of thin bars whose light changes all along: the Chain Bridge grew from 95 000 to
+    381 000 triangles. This run splits only edges over `shortest` metres, in fewer rounds. (The kit has no parameter for it; report of group 2.)"""
+    _kit.REFINE = [(shortest, always, tolerance, rounds), (12.0, 45.0, 0.3, 1), None]
+
+
 class Road:
     """Line of the road surface along the middle of a bridge. points: [(x, altitude above the sea), ...]; mid(x): y of the middle."""
 
     def __init__(self, points, mid=lambda x: 0.0 * x):
         p = np.asarray(sorted(points), float)
+        p = p[np.concatenate([[True], np.diff(p[:, 0]) > 0.05])]     # one point where two parts of the line meet
         self.x, self.alt, self.mid = p[:, 0], p[:, 1], mid
         slope = np.abs(np.diff(self.alt) / np.diff(self.x))
         if slope.max() > 0.0601:
@@ -109,8 +117,8 @@ def bar(k, x, y, z, w, h, mats=None, caps=True, across=()):
 SIDES = ((-1, -1), (1, -1), (1, 1), (-1, 1))
 
 
-def bars(k, A, B, w, h=None, up=(0, 0, 1), sides=(0, 1, 2, 3)):
-    """Many square bars at once, without end caps: w across, h along `up`. sides: 0 below, 1 right, 2 top, 3 left (seen from A to B)."""
+def bars(k, A, B, w, h=None, up=(0, 0, 1), sides=(0, 1, 2, 3), caps=False):
+    """Many square bars at once: w across, h along `up`. sides: 0 below, 1 right, 2 top, 3 left (seen from A to B)."""
     A, B = np.asarray(A, float).reshape(-1, 3), np.asarray(B, float).reshape(-1, 3)
     h = h or w
     d = B - A
@@ -133,6 +141,12 @@ def bars(k, A, B, w, h=None, up=(0, 0, 1), sides=(0, 1, 2, 3)):
         uv = np.stack([np.zeros((len(L), 2)), np.column_stack([L, 0 * L]), np.column_stack([L, 0 * L + wd]), np.tile([0.0, wd], (len(L), 1))], 1).reshape(-1, 2)
         q = np.arange(len(L))[:, None] * 4
         k.mesh(v, np.concatenate([q + [0, 1, 2], q + [0, 2, 3]]), uv)
+    if caps:
+        q = np.arange(len(L))[:, None] * 4
+        uv = np.tile([[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]], (len(L), 1))
+        for e, order in ((0.0, (3, 2, 1, 0)), (1.0, (0, 1, 2, 3))):
+            v = np.stack([c[i] + d * (e * L)[:, None] for i in order], 1).reshape(-1, 3)
+            k.mesh(v, np.concatenate([q + [0, 1, 2], q + [0, 2, 3]]), uv)
 
 
 def veil(k, low, high, period, mat, cross=True, both=True):
@@ -370,7 +384,7 @@ def crossbeams(k, x, z, half, w, h, mat):
     """Girders across the bridge at the stations x: z = their top (array), half = half length."""
     x, z = np.asarray(x, float), np.asarray(z, float)
     with k.use(mat):
-        bars(k, np.column_stack([x, 0 * x - half, z - h / 2]), np.column_stack([x, 0 * x + half, z - h / 2]), w, h, sides=(0, 1, 3))
+        bars(k, np.column_stack([x, 0 * x - half, z - h / 2]), np.column_stack([x, 0 * x + half, z - h / 2]), w, h, sides=(0, 1, 3), caps=k.lod == 0)
 
 
 # ---- frames and fences -------------------------------------------------------------------------------------------------------------------------------

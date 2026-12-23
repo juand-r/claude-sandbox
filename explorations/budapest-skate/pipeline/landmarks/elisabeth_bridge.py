@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, FOOTWAY, WATER, Road, Turned, bar, bars, battered, bulbs, crossbeams, drape, land, loft, slab_fence, strips, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, coarse_light, FOOTWAY, WATER, Road, Turned, bar, bars, battered, bulbs, crossbeams, drape, land, loft, slab_fence, strips, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 728.41, -749.35, 153.6
 site = Site(E, N, FRONT)
@@ -239,5 +239,6 @@ def build(k):
 
 
 if __name__ == "__main__":
-    export("elisabeth_bridge", build, e=E, n=N, front=FRONT, ground=WATER, deck=[PLACE.line(road)],
+    coarse_light(5.0, 20.0)
+    export("elisabeth_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), deck=[PLACE.line(road)],
            info={"name": "Elisabeth Bridge", "local": "Erzsébet híd", "year": 1964, "by": "Pál Sávoly"})
