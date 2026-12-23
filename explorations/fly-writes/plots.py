@@ -1,6 +1,6 @@
 """Figures for the report, from the run logs. Writes docs/fig/*.pdf (and .png).
 
-usage: plots.py [curves] [grid] [tasks] [brain] [distance] [ablation_fly_2000]   (default: the first five)
+usage: plots.py [curves] [train_curves] [grid] [tasks] [brain] [distance] [ablation_fly_2000]   (default: the first six)
 """
 import json, os, sys
 import numpy as np
@@ -11,9 +11,9 @@ import matplotlib.pyplot as plt
 OUT = "docs/fig"
 os.makedirs(OUT, exist_ok=True)
 # categorical slots 1-4 of the validated reference palette (light), in fixed order
-RUNS = [("fly", "fly wiring", "#257de0"), ("degree", "shuffled wiring", "#f47230"),
-        ("frozen", "fly wiring, frozen", "#00b894"), ("gru", "GRU", "#f2a600"),
-        ("layered", "shuffled, distances kept", "#ee7fac")]
+RUNS = [("fly", "fly wiring", "#257de0"), ("degree", "degree-preserving shuffle", "#f47230"),
+        ("frozen", "fly wiring, readout only", "#00b894"), ("gru", "GRU", "#f2a600"),
+        ("layered", "shuffle keeping distances", "#ee7fac")]           # labels as in the report's tables
 INK, MUTE, GRID = "#191919", "#666666", "#e7e7e7"
 MATCHED_CHARS = 2000 * 80 * 32 / 1e6          # step 2,000 x characters per step (80 per stream, 32 streams), millions
 DOMAINS = [("story", "stories"), ("math", "sums"), ("code", "Python code"), ("logic", "logic puzzles")]
@@ -50,6 +50,28 @@ def curves():
     h, l = axs[0].get_legend_handles_labels()
     fig.legend(h, l, loc="upper center", ncol=len(h), frameon=False, bbox_to_anchor=(0.5, 1.08))
     save(fig, "curves")
+
+
+def train_curves(window=5):
+    """Training bits per character on the same batches: every network reads the same stream (same seed),
+    and no batch is seen twice, so these are paired, out-of-sample numbers. Mean over `window` logged
+    steps (10 steps apart), per kind of text. Steps after a resume are left out (different stream)."""
+    fig, axs = plt.subplots(1, 4, figsize=(10, 2.6))
+    for ax, (d, title) in zip(axs, DOMAINS):
+        for run, label, c in RUNS:
+            r = [x for x in jl(f"runs/{run}/log.jsonl") if "sec" in x and d in x and x["step"] <= 2000]
+            if len(r) < window:
+                continue
+            y = np.convolve([x[d] for x in r], np.ones(window) / window, mode="valid")
+            ax.plot([x["step"] for x in r][window - 1:], y, color=c, lw=1.5, label=label)
+        ax.set_title(title, color=INK, fontsize=10, loc="left")
+        ax.set_xlabel("training step")
+        ax.grid(axis="y", color=GRID, lw=0.6)
+        ax.set_ylim(top=min(ax.get_ylim()[1], 5.5))
+    axs[0].set_ylabel("bits per character\n(training batches)")
+    h, l = axs[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="upper center", ncol=len(h), frameon=False, bbox_to_anchor=(0.5, 1.08))
+    save(fig, "train_curves")
 
 
 def grid():
@@ -172,7 +194,7 @@ def brain():
 
 
 if __name__ == "__main__":
-    what = sys.argv[1:] or ["curves", "grid", "tasks", "brain", "distance"]
+    what = sys.argv[1:] or ["curves", "train_curves", "grid", "tasks", "brain", "distance"]
     for w in what:
         if w == "tasks":
             task_bars(2000)
