@@ -6,8 +6,7 @@ What this step makes: the height of the bare ground for the whole city, without 
 - `BUILD/terrain_far.npz`: 120 m grid, 60 km x 60 km, for the hills on the horizon.
 - `pipeline/terrain.py`: `height(e, n)` and `water_level(e, n)` for arrays of points.
 - Extra files that others may use, in `BUILD/terrain_cache`: `roads_z.pkl` (every street, path and track with its own height along the middle
-  line and its half width), `fine_2.npy` (the ground on a 2 m grid, with real steps at the walls, 0 where it was not computed),
-  `edges.pkl` (all walls, quays, cliffs and shores as lines).
+  line and its half width), `edges.pkl` (all walls, quays, cliffs and shores as lines).
 
 Rebuild everything with `python pipeline/terrain_build.py`. A name as argument starts at a later step, for example `terrain_build.py water`.
 
@@ -38,11 +37,17 @@ radar data. The national 1 m laser survey (Lechner centre) is sold, not free. Th
    roofs. There the low end of the laser points replaces it.
 3. `terrain_water.py` reads the river level from the laser. The level itself changed by several metres between the passes, but the fall along the
    river was the same. The game uses this fall, set to 96.5 m at Vigado ter. Lakes have their own level.
-4. `terrain_fine.py` builds a finer surface that may break along mapped walls, quays and cliffs, like a thin plate that is cut there. Beside a wall the
-   blurred satellite model is hardly trusted. The two sides take their height from the ground farther away, from laser points and from streets.
-5. `terrain_roads.py` gives every street a smooth profile. Laser points on the street count most. Steps get the rise that their mapped number of
-   treads asks for. Lanes, pavements and tram tracks side by side get one level. Streets are then level from side to side.
-6. `terrain_grid.py` chooses the 8 m grid so that the surface between its nodes fits the fine surface best, above all on the streets.
+4. `terrain_roads.py` gives every street a smooth profile. Laser points on the street count most. Steps get the rise that their mapped number of
+   treads asks for. Lanes, pavements and tram tracks side by side get one level.
+5. The same script makes room under bridges. The satellites blur an embankment and the street beside it into one height. So the ends of the bridge must
+   rise or the way below must sink until the clearance is there (4.9 m over a street, 6.2 m over a railway, plus 0.9 m for the bridge itself). The one
+   whose height is known less well moves more. The slopes near the bridge stay below 1.5 % for railways, 6 % for main streets and 10 % for others.
+6. `terrain_grid.py` makes the final 8 m grid. It adds a correction to the smooth surface. The correction bends like a thin plate which is cut along the
+   mapped walls, quays and cliffs. Streets pull on it over their whole width, so they come out level from side to side. Beside a wall the blurred
+   satellite model is hardly trusted. The two sides take their height from the ground farther away, from laser points and from streets.
+
+An 8 m grid cannot hold a vertical wall. A wall becomes a steep slope one or two cells wide. The nodes in the water that are within 12 m of a quay wall
+keep the height of the quay, so that the quay is level up to its edge. So `h` is not the river bed there. Compare with `water` before you use `h` as a bed.
 
 ## Measured quality
 

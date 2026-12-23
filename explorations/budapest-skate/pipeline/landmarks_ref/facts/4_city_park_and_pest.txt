@@ -1,0 +1,424 @@
+# Facts for the City Park, the stadiums and the outer parts of Pest. Codes as in 1_bridges.txt.
+
+@heroes_square
+year: 1896-1929
+by: Albert Schickedanz (architecture), Gyorgy Zala (figures)
+style: neo-baroque and neoclassical memorial
+now: open; the paving was renewed
+dim: 36 | W | height of the column
+dim: 4.8 | W | height of the figure of the archangel Gabriel on top
+dim: 85 | W | width of the two colonnades together
+dim: 25 | W | depth of the colonnades
+dim: 13 | W | height of the colonnades
+dim: 20 | W | gap between the two colonnades
+far: one slim column with a winged figure, between two quarter circles of columns, at the end of Andrassy ut
+street: seven horsemen of the conquest round the foot of the column, kings between the columns, chariots on the ends of the colonnades, vast square of light and dark paving in a pattern of large diamonds and strips
+mat: column and colonnades | pale grey-yellow limestone and granite
+mat: figures | green bronze
+mat: square | white-grey and grey-brown stone slabs
+night: column and colonnades lit warm white; figures as dark outline
+skate: the real meeting place of the skaters of Budapest: the largest smooth square of the city; steps in front of the colonnades; stone kerb round the stone of the heroes; the chain fence round it
+must: column with winged figure holding crown and cross | seven riders at its foot | two curved colonnades with 14 statues and four chariot groups on top | patterned paving
+build: colonnade bay repeated; one rider model with small changes used seven times; one king model with a few heads; the paving pattern belongs to this model
+
+@museum_fine_arts
+year: 1900-1906
+by: Albert Schickedanz, Fulop Herzog
+style: neoclassical with renaissance wings
+now: open
+dim: 129.3 | O | width
+dim: 112.4 | O | depth
+far: Greek temple front on the left side of Heroes' Square, with lower temple-like side wings
+street: eight Corinthian columns, wide stairs, marble-white figures in the gable, long colonnaded links to the side pavilions
+mat: walls | pale grey-yellow limestone
+mat: roof | grey metal and glass, not seen from the street
+night: portico in gold or coloured light
+skate: front stairs with side walls, long low plinths of the wings, new ramp
+must: eight-column portico with gable full of figures | stairs | recessed wings with columns
+build: portico deep and exact, the rest bays
+
+@mucsarnok
+year: 1895-1896
+by: Albert Schickedanz, Fulop Herzog
+style: neo-renaissance brick with a Greek porch
+now: open
+dim: 51.8 | O | width of the front
+dim: 110.1 | O | depth
+far: red-brown brick hall with a coloured mosaic gable on the right side of Heroes' Square
+street: six columns, gold ground mosaic of King Saint Stephen in the gable, painted ceramic bands
+mat: walls | red-brown brick, terracotta ornaments in cream and yellow
+mat: gable | gold and coloured mosaic
+mat: roof | glass and grey metal
+night: porch lit, mosaic shines
+skate: stairs in front over the full width of the porch, flat walls beside them
+must: porch with six columns and gold mosaic gable | red brick with cream frames | low long hall behind
+build: easy
+
+@vajdahunyad
+year: 1896 in wood; 1904-1908 in stone
+by: Ignac Alpar
+style: Romanesque, Gothic, renaissance and baroque side by side
+now: Museum of Agriculture; court open
+dim: 10.5 | W | width of the gate building
+dim: 37 | W | height of the gate towers
+dim: 50 | W | height of the German tower
+far: fairy tale castle on an island in the lake: a crowd of different towers with pointed roofs
+street: stone bridge and gate with two towers, court with a tiny copy of the Jak church with a rich portal, copy of the castle of Hunyad with bay windows over the water, yellow baroque palace; hooded bronze writer Anonymus
+mat: Gothic and Romanesque parts | grey-yellow rough stone and plaster
+mat: baroque wing | yellow plaster, white stone
+mat: roofs | red-brown tiles, some patterned; green copper on the baroque part
+night: towers lit warm and mirrored in the lake
+skate: cobbled court with kerbs, bridge walls, round steps; the frozen lake beside it in winter; roofs from tower to tower as a secret line
+must: lake front with bay windows, round towers and the high pointed Nebojsa tower | gate with two towers and the bridge | Jak chapel with stepped portal | baroque wing with domed roofs
+build: second heaviest job of the project; OpenStreetMap gives each part its own outline, use them; give it to one modeller alone
+
+@szechenyi_bath
+year: 1909-1913; pool side 1927
+by: Gyozo Czigler, Ede Dvorzsak; Imre Francsek (1927)
+style: neo-baroque and neo-renaissance
+now: open; parts under repair (M)
+dim: 182.7 | O | width
+dim: 136.7 | O | depth
+far: long yellow palace with green domes in the middle of the City Park
+street: main entrance under a high dome with statues, garden front with flower beds; on the other side a curved front with columns to the Zoo; inside a yard with three blue outdoor pools with steam
+mat: walls | strong yellow plaster with cream-white stone parts
+mat: domes | grey-green copper with gold points
+mat: pools | light blue water, white-grey stone rim
+night: warm yellow light, steam over blue water
+skate: the emptied pools are natural bowls; pool rims, stairs and balustrades in the yard; curved front with stairs on the Zoo side
+must: three domes in the south-east front, the middle one the highest | yellow colour | yard with pools and curved wing with columns
+build: yard is visible from above and has to exist; domes turned
+
+@zoo
+year: 1909-1912
+by: Kornel Neuschloss-Knusli (gate, elephant house); Karoly Kos, Dezso Zrumeczky (animal houses)
+style: Art Nouveau with eastern forms
+now: open
+dim: 56.9 | O | width of the gate with its curved walls
+dim: 31 | W | height of the minaret of the elephant house
+far: high grey rock (Great Rock) and a slim tower with a blue-green top over the trees
+street: gate like a pointed tent with polar bears on the arch and two stone elephants at the sides; elephant house with blue-green tiled domes; glass palm house
+mat: gate | grey-white stone and concrete, blue-green tile bands
+mat: elephant house | white walls, turquoise tiled domes, hippo and rhino heads in green ceramic
+mat: rock | grey concrete
+night: gate lit
+skate: curved walls beside the gate, round forecourt, the paths up the Great Rock as a downhill line
+must: gate with pointed dome, elephants and polar bears | turquoise domes and minaret | Great Rock
+build: rock as a rough low-poly hill; its upper part is hollow in reality
+
+@ethnography_museum
+year: 2017-2022
+by: Marcel Ferencz (Napur Architect)
+style: contemporary
+now: open; the roof garden is open to walkers
+dim: 280.3 | O | length
+dim: 54 | O | width
+dim: 22 | N | height of the two raised ends, as announced in 2018
+far: building like a huge shallow bowl or two hill sides that rise out of the lawn at both ends along Dozsa Gyorgy ut
+street: metal lattice with small squares in the pattern of folk embroidery all along the edges, grass roof with stairs and paths, glass walls below
+mat: lattice | white-grey to bronze-grey aluminium
+mat: roof | lawn, light concrete steps and paths
+mat: walls | clear glass
+night: lattice lit from behind
+skate: a natural half pipe 280 m long (the two wings rise along a circle of 1 km diameter, W): both ends rise high above the ground with walkable roofs, stairs in the middle, long low edges: this could be the best line of the park
+must: concave line of the roof between two raised ends | pixel lattice on the edges | green roof with stairs
+build: roof surface exact and rideable, lattice as a texture
+
+@memorial_1956
+year: 2006
+by: i-ypszilon group
+style: contemporary memorial
+now: moved a little when the park was rebuilt, stands in front of the Ethnography Museum
+dim: 36 | O | side of the group measured over the base
+dim: 56 | N | angle of the wedge in degrees; 2006 iron columns
+far: wedge of rusty steel columns
+street: more than 2000 steel posts that stand far apart at the back and close up to a polished steel wedge at the front; the floor of paving stones breaks up between them
+mat: posts | rust brown at the back, bright steel at the tip
+night: light from the ground
+skate: slalom between the posts on a sloping floor; memorial: the lead must decide about points
+must: triangle of posts that grow higher and denser to the tip
+build: instanced posts
+
+@house_of_music
+year: 2018-2022
+by: Sou Fujimoto
+style: contemporary
+now: open
+dim: 74 | O | width of the round roof
+dim: 100 | N | number of holes in the roof, "nearly 100" in most reports, 145 in one
+dim: 7.3 | N | greatest depth of the roof, which gets thin towards its edge
+dim: 13 | P | highest point of the roof, plus or minus 2 m
+dim: 8 | P | height of the glass walls, plus or minus 1 m
+far: thin flat mushroom-like roof with holes between the trees by the lake
+street: zigzag glass walls, trees growing through the holes, ceiling of thousands of gold-brown metal leaves, dark thin columns
+mat: roof edge | light grey, wavy
+mat: underside | black and gold metal leaves
+mat: walls | clear glass
+night: gold ceiling glows
+skate: roof with holes as a wavy bowl, roof edge drop; smooth forecourt with round planters
+must: round holes in a thin wavy round roof | gold leaf ceiling | trees through the roof
+build: surface with cut holes, texture below
+
+@ice_rink
+year: 1895 (hall); 1926; renewed 2011
+by: Imre Francsek
+style: neo-baroque
+now: ice in winter, boats on the lake in summer
+dim: 152.4 | O | length of the hall building
+dim: 180 | W | length of the main ice, 67 m wide; the smaller field is 60 by 30
+far: long white pavilion with dark domes at the lake edge, across the lake from Vajdahunyad Castle
+street: terrace with arches over the ice, middle room with high windows and a large dome, two smaller domes beside it
+mat: walls | white to pale grey plaster and stone
+mat: domes and roof | dark grey, small gold points
+night: lit warm, ice under floodlights
+skate: it is December in the story of the game: the ice is the one place where skates belong; the terrace steps and balustrade; hard smooth flat floor of 12,000 m2
+must: middle pavilion with dome | long low wings with arches | terrace on the ice
+build: easy
+
+@keleti_station
+year: 1881-1884
+by: Gyula Rochlitz, Janos Feketehazy (iron hall)
+style: eclectic, triumphal arch with iron and glass
+now: open; square with sunken plaza since 2014
+dim: 43 | W | height of the front
+dim: 42 | W | width of the hall
+dim: 185.4 | O | length with the hall
+far: giant arch window like a triumphal gate at the end of Rakoczi ut, with a group of statues on top
+street: statues of James Watt and George Stephenson in niches, columns, arrival side with glass roofs; sunken square with bars and metro entrance in front
+mat: walls | middle part of pale grey stone; the wings beside it of yellow plaster with pale stone frames
+mat: hall | grey-green iron and glass
+night: arch and columns lit warm, window glows
+skate: sunken plaza with wide stairs, ramps, handrails and low walls: the best spot in the east; smooth platforms inside
+must: huge half-round window in a gate-like front | statue group on top | two side blocks with columns
+build: front detailed; hall as an open shell like Nyugati
+
+@st_elizabeth_church
+year: 1895-1901
+by: Imre Steindl
+style: neo-Gothic brick
+now: church; the rose garden around it is renewed
+dim: 66.4 | O | length
+dim: 39.9 | O | width
+dim: 76 | N | height of the towers according to a city magazine. Photographs 01 to 03 give only about 60 to 65 m with the front width of the map (28 m). Compare the proportions with photograph 04 before you decide
+far: two slim pointed brick towers near Keleti station
+street: red and yellow brick with stone tracery, coloured roof tiles
+mat: walls | yellow-brown and red brick, pale stone
+mat: roof | glazed tiles in patterns
+night: towers lit
+skate: rose garden paths, church steps
+must: two equal towers with eight-sided spires | patterned roof
+build: tower model used twice
+
+@puskas_arena
+year: 2017-2019
+by: Gyorgy Skardelli
+style: contemporary, with the shape of the old People's Stadium of 1953
+now: open; 67,215 seats
+dim: 316.5 | W | length
+dim: 261.3 | W | width
+dim: 50.7 | W | height
+dim: 38 | W | number of stair towers (pylons); each is 40 m high
+far: light grey oval with a ring of slender upright towers
+street: tall stair towers with grids of small holes, expanded metal skin between them, long promenade with old statues
+mat: towers | light grey concrete
+mat: skin | silver-grey metal net
+mat: roof | light grey, open in the middle; red seats inside
+night: skin in green, white and red light
+skate: the ring terrace round the stadium, very long flat stairs, the ramps of the seats as a giant bowl; the promenade of statues
+must: 38 upright towers all round | oval with a thin roof ring | open middle
+build: one tower sector instanced 38 times
+
+@papp_laszlo_arena
+year: 2001-2003
+by: KOZTI
+style: contemporary
+now: open; 12,500 seats
+dim: 170.9 | O | length
+dim: 123.6 | O | width
+far: smooth silver pebble beside the Puskas Arena
+street: riveted steel skin, glass wedge entrance, terrace one floor above the street with stairs and ramps
+mat: skin | silver steel sheets
+mat: terrace | light concrete slabs
+night: line of light under the skin
+skate: raised terrace with long stairs, ramps and railings on all sides; the shell as an over-vert wall; big empty square
+must: flat rounded silver shell that hangs over its glass foot | terrace with stairs
+build: squashed torus shape, easy
+
+@geological_institute
+year: 1896-1899
+by: Odon Lechner
+style: Hungarian Art Nouveau
+now: institute, visits by appointment
+dim: 52.8 | O | front
+dim: 65 | O | depth
+far: blue roofs with a globe carried by four figures on the top
+street: yellow walls with brown-red brick bands and blue ceramic fossils
+mat: walls | pale yellow plaster, red-brown brick bands
+mat: roof | light and dark blue Zsolnay tiles
+night: little light
+skate: front garden, low walls
+must: blue tiled steep roofs | globe with four Atlas figures on top | brick bands round windows
+build: roof pattern as texture
+
+@kobanya_church
+year: 1894-1899
+by: Odon Lechner
+style: Hungarian Art Nouveau and neo-Gothic
+now: church, being restored in steps
+dim: 50 | W | length
+dim: 23 | W | width
+dim: 83 | W | height of the tower
+far: the highest point of Kobanya: one slim tower with a coloured pointed helmet
+street: glazed tiles in green, yellow and blue-white, stone lace, many small gables
+mat: walls | orange-red to yellow-brown brick with broad edges and frames of pale stone
+mat: roofs | Zsolnay tiles, mainly green, yellow, brown
+night: tower lit
+skate: church square with steps
+must: slim high tower over the end of the church with eight-sided tiled spire and four corner turrets | patterned roofs
+build: tower first
+
+@kobanya_brewery
+year: from 1854; main buildings 1860-1910
+by: several; stables by Frigyes Feszl
+style: industrial brick
+now: part works (Dreher), part ruin
+dim: 168.1 | O | length of the old brewery block
+far: malt houses with towers and tall chimneys among trees and tracks
+street: grey-yellow rough stone and red brick walls, broken windows, old cellar entrances, 30 km of cellars below (M)
+mat: walls | grey-yellow limestone, red-brown brick
+mat: roofs | rusty metal and tiles
+night: dark
+skate: empty yards, loading ramps, long roofs: a free terrain in the east; cellars as a secret long tunnel
+must: tower with a pyramid roof | chimney | long stone halls with arched windows
+build: keep the city buildings and add tower, chimney and ramps
+
+@groupama_arena
+year: 2013-2014
+by: Agnes Streit, Szabolcs Kormos
+style: contemporary
+now: open; 22,000 seats
+dim: 160.6 | O | width
+dim: 191.5 | O | length
+dim: 16 | W | wing span of the eagle in front; it is 8 m tall
+far: silver-grey shell with rounded corners and horizontal bands; a big shining steel eagle in front of the main entrance
+street: eagle with open wings on a dark ball, metal skin with small holes, glass band at the entrance, statue of Florian Albert (3.5 m)
+mat: skin | silver-grey metal in horizontal bands
+mat: eagle | bright stainless steel in feather-like sheets on a dark ball
+night: skin glows green
+skate: forecourt with stairs, wings of the eagle as rails
+must: eagle with spread wings | shell with rounded corners and horizontal bands
+build: eagle first
+
+@sote_tower
+year: 1967-1978
+by: Laszlo Wagner
+style: modern high-rise
+now: university
+dim: 88 | W | height
+far: single white-grey slab tower in south Pest, for long the highest house of the city
+street: low halls with outside stairs and concrete walls
+mat: walls | white-grey concrete bands and glass
+night: name on the roof
+skate: terraces with concrete stairs and walls, a modernist skate park
+must: slab with horizontal bands | wide low base
+build: box
+
+@ludovika
+year: 1830-1836
+by: Mihaly Pollack
+style: neoclassical
+now: university of public service; the park has new sports places
+dim: 104.1 | O | front
+dim: 79.3 | O | depth
+dim: 21.4 | E | height of the main wing
+dim: 19 | P | eaves of the wings; ridge 23, tip of the gable 22, rough
+dim: 20 | P | width of the middle part with the gable, five windows, rough
+far: long cream-white palace with a red tiled roof and a gable in the middle, at the end of a park road in Orczy park
+street: three arched doors, above them five tall arched windows between flat pilasters, round windows, a gable with relief; garden with pond
+mat: walls | cream-white plaster, red-brown wooden windows
+mat: roof | red tiles
+night: front lit
+skate: Orczy park: smooth paths, a small lake, sports fields; forecourt with stairs
+must: shallow middle part with five tall arched windows between flat pilasters, a broad gable with a relief and three arched doors | long cream wings of three storeys under a red tiled roof
+build: easy
+
+@athletics_centre
+year: 2020-2023
+by: Marcel Ferencz (Napur Architect)
+style: contemporary
+now: open; upper stands taken down after 2023 so that people can walk round on the ring
+dim: 269.6 | O | length
+dim: 213.9 | O | width
+dim: 25000 | W | area of the roof in square metres
+far: huge flat white ring like a flying saucer on the river, with thin slanting columns
+street: raised public running ring 15 m above ground, stairs and ramps to it
+mat: roof | white membrane and steel
+mat: base | light concrete, brown lattice
+night: ring of white light
+skate: public ring track above the ground: endless oval with a smooth floor; wide ramps to the river
+must: thin white ring roof with open middle | ring of slanting posts | terrace round it
+build: turned profile, very cheap for the size
+
+@mupa
+year: 2002-2005
+by: Gabor Zoboki (Zoboki, Demeter and partners)
+style: contemporary
+now: open
+dim: 83.9 | O | width
+dim: 165.2 | O | length
+far: stone box with a wavy open front beside Rakoczi Bridge
+street: high open hall with slim columns in the middle of the long south front (Komor Marcell utca), stone strips with narrow windows, light walls behind glass
+mat: walls | pale yellow-brown stone strips
+mat: front | glass with slim light columns
+night: long walls in changing colours, seen from Buda
+skate: forecourt with low walls, long steps, smooth granite; loading ramp behind
+must: big box with a deep open front and thin columns | coloured light at night | irregular vertical windows
+build: easy
+
+@national_theatre
+year: 2000-2002
+by: Maria Siklos
+style: post-modern eclectic
+now: open
+dim: 88.4 | O | length
+dim: 49.5 | O | width
+dim: 11.6 | O | height of the spiral tower
+far: round front with columns and small domes near the south bridges, beside a stone spiral tower
+street: bow of a ship made of stone in a pool where the front of the old theatre lies under water with a flame, garden with statues of actors, gate that stands alone
+mat: walls | white and pale grey stone, blue-grey glass
+mat: roof | grey metal
+mat: ziggurat | yellow-brown rough stone
+night: warm light, pool lit
+skate: ship deck with a point over the water, spiral ramp of the ziggurat (up and down in one line), garden walls: excellent
+must: ship bow in the pool | semicircular front with rows of columns | spiral tower
+build: spiral ramp exact, for riding
+
+@lehel_market
+year: 2002
+by: Laszlo Rajk
+style: post-modern, loud
+now: open
+dim: 208.9 | O | length
+dim: 80.8 | O | depth
+far: ship-like building in red, blue, yellow and green at Lehel ter
+street: open steel columns, coloured balconies, masts and flags, round windows
+mat: walls | broad golden yellow balcony bands like the decks of a ship, plants on them; red steel girders, railings and stairs; grey-white round columns; dark blue trusses
+mat: roof | grey metal, half barrel
+night: shop lights
+skate: ramps to the upper car park, steps, steel columns: colourful playground
+must: two rows of golden yellow balconies | red steel trusses, stairs and masts on the roof, together like a ship | strong colours everywhere
+build: take the colours from the pictures
+
+@szent_istvan_park
+year: park 1934-1935; houses 1927-1940
+by: Bela Rerrich (park); Bela Hofstatter and Ferenc Domany (Dunapark house 1935-1936, M); Emil Vidor (Palatinus houses 1911, M)
+style: modern flats of the 1930s
+now: flats, park open
+dim: 24 | P | height of the houses, 7 to 8 storeys
+far: row of smooth pale houses with rounded balconies on the river north of Margaret Bridge
+street: cafe Dunapark with its high windows, park with pergolas, evergreen beds, bronze figures
+mat: houses | pale cream, yellow and brown plaster; steel balcony rails
+night: windows, cafe sign
+skate: park with flat paths, steps to the river, pergola; balcony edges as a stack of rails
+must: rounded balconies in stacks | even roof line round a green square open to the river
+build: use the city buildings with a special balcony kit for the eight houses round the park

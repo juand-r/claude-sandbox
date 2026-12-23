@@ -1,0 +1,69 @@
+{
+ "about": "Things that OpenStreetMap lacks, in local metres (east, north), each with its source.",
+ "river_km": {
+  "source": "Decree 74/2014 (XII. 23.) BM, table of the design flood levels of the Danube: river kilometre and place (converted from EOV)",
+  "points": [
+   [1620.7, -8266.3, -20995.6],
+   [1621.8, -7817.1, -19989.5],
+   [1622.3, -7585.9, -19517.1],
+   [1625.0, -6790.0, -17036.2],
+   [1625.6, -6908.2, -16447.1],
+   [1626.2, -6830.8, -15846.0],
+   [1626.5, -6757.2, -15552.7],
+   [1626.8, -6679.9, -15264.2],
+   [1627.65, -6371.4, -14629.3],
+   [1629.0, -5573.5, -13512.3],
+   [1630.0, -4765.6, -12829.3],
+   [1632.0, -2837.3, -12226.3],
+   [1635.2, -150.1, -10783.2],
+   [1636.9, 331.3, -9379.7],
+   [1638.0, 448.9, -7970.7],
+   [1640.0, 885.7, -6127.6],
+   [1642.3, 1779.4, -4042.3],
+   [1642.5, 1894.7, -3799.9],
+   [1644.0, 1890.3, -2363.5],
+   [1646.5, 476.2, -395.1],
+   [1648.0, 156.5, 1020.4],
+   [1650.0, 841.9, 2876.4],
+   [1653.0, 1637.0, 5847.6],
+   [1654.5, 2016.9, 7269.9],
+   [1656.4, 2278.7, 9192.4],
+   [1657.0, 2495.4, 9879.2],
+   [1658.4, 3102.8, 11010.1],
+   [1660.6, 4415.1, 12773.7],
+   [1661.2, 4731.0, 13344.2],
+   [1664.3, 5635.0, 16208.2],
+   [1665.0, 5709.5, 17027.3],
+   [1666.0, 5713.6, 18004.4],
+   [1668.0, 6142.0, 19926.6],
+   [1669.3, 6315.0, 21119.6],
+   [1670.4, 6475.7, 22275.1],
+   [1670.55, 6444.3, 23579.0],
+   [1671.7, 6418.9, 23669.7],
+   [1673.2, 6556.3, 25105.9]
+  ]
+ },
+ "water": {
+  "include": {
+   "r14683628": "Boating lake in Varosliget. Tagged intermittent, because in winter it is drained for the ice rink."
+  }
+ },
+ "ignore": {},
+ "edges": [],
+ "streets": [
+  {"name": "Szent Gellért rakpart", "z": 104.4, "box": [640, -1420, 960, -1040],
+   "why": "Below the rock face of Gellert Hill the smooth surface is too high. Laser points on this street at (763, -1172) to (761, -1188): 104.3 to 104.6 m"},
+  {"name": "Raoul Wallenberg rakpart", "z": 101.7, "box": [560, -1330, 960, -900],
+   "why": "The same place, lower quay. Laser points at (765, -1155) and (813, -1229): 101.0 to 101.9 m"},
+  {"name": "Id. Antall József rakpart", "z": 101.9, "box": [150, 330, 800, 1480],
+   "why": "Lower quay that no laser pass crosses. Inferred: the lower quays that were measured (Carl Lutz, Henryk Slawik, Jane Haining, Raoul Wallenberg, Salkahazi Sara, Langlet, Slachta Margit) lie at 101.4 to 102.3 m. The ends with their ramps are left out"},
+  {"name": "Sztehlo Gábor rakpart", "z": 101.9, "box": [-250, 170, 300, 830],
+   "why": "Lower quay that no laser pass crosses. Inferred: the lower quays that were measured (Carl Lutz, Henryk Slawik, Jane Haining, Raoul Wallenberg, Salkahazi Sara, Langlet, Slachta Margit) lie at 101.4 to 102.3 m. The ends with their ramps are left out"},
+  {"name": "Angelo Rotta rakpart", "z": 101.9, "box": [-400, 1070, 300, 1760],
+   "why": "Lower quay that no laser pass crosses. Inferred: the lower quays that were measured (Carl Lutz, Henryk Slawik, Jane Haining, Raoul Wallenberg, Salkahazi Sara, Langlet, Slachta Margit) lie at 101.4 to 102.3 m. The ends with their ramps are left out"},
+  {"name": "Friedrich Born rakpart", "z": 101.9, "box": [0, -600, 600, -80],
+   "why": "Lower quay that no laser pass crosses. Inferred: the lower quays that were measured (Carl Lutz, Henryk Slawik, Jane Haining, Raoul Wallenberg, Salkahazi Sara, Langlet, Slachta Margit) lie at 101.4 to 102.3 m. The ends with their ramps are left out"},
+  {"name": "Bem rakpart", "z": 105.0, "box": [-300, 330, 200, 700],
+   "why": "Estimate, not measured. Blurred by the slope of the castle to 109 m, while the same street farther north lies at 104.4 m and the laser near Batthyany ter reads 103.5 m"}
+ ]
+}

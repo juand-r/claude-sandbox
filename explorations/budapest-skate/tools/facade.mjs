@@ -24,7 +24,7 @@ else {
   });
 }
 const dir = a.keep ? path.resolve(a.keep) : fs.mkdtempSync(path.join(os.tmpdir(), 'street-'));
-process.stdout.write(execFileSync(py, ['test_street.py', dir, JSON.stringify(houses)], { cwd: path.join(root, 'pipeline'), encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).split('\n').filter((l) => l.startsWith('buildings')).join('\n') + '\n');
+process.stdout.write(execFileSync(py, ['test_street.py', dir, JSON.stringify(houses)], { cwd: path.join(root, 'pipeline'), encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).split('\n').filter((l) => /^(buildings|not made)/.test(l)).join('\n') + '\n');
 process.env.DATA_DIR = path.join(dir, 'data');                     // before the server module is loaded
 const { open, shoot } = await import('./shot.mjs');
 const total = houses.filter((h) => !h.side).reduce((s, h) => s + (h.width ?? 18), 0), west = 512 - total / 2, hour = +(a.hour ?? 10), x = (d) => (west + d).toFixed(1);

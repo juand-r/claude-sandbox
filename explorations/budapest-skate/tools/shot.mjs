@@ -1,10 +1,10 @@
 // Takes pictures of the game in a headless browser.
 //   node tools/shot.mjs out.png --at x,y,z --look yaw,pitch [--hour 15] [--day 172] [--weather clear] [--size 960x540]
-//                       [--frames 24] [--tier high] [--fov 60] [--page index.html] [--js "code run in the page"] [--stats]
+//                       [--frames 10] [--tier high] [--fov 60] [--page index.html] [--js "code run in the page"] [--stats]
 //                       [--debug albedo|normal|rough|sky|ao|depth|light|model|history]
 //   node tools/shot.mjs --list shots.json outdir     (list of {name, at, look, hour, ...}; one browser for all)
 // yaw: 0 = north, 90 = east; pitch: up is positive.  y may be "+1.7": metres above the ground.
-// At most two browsers run at the same time on this machine; further calls wait for their turn.
+// At most three browsers run at the same time on this machine; further calls wait for their turn.
 import { createRequire } from 'module';
 import fs from 'fs';
 import os from 'os';
@@ -12,13 +12,15 @@ import path from 'path';
 import { serve } from './serve.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const SLOTS = +(process.env.PAMACS_SLOTS ?? 2), LOCKS = path.join(os.tmpdir(), 'pamacs-shot-locks');
+const SLOTS = +(process.env.PAMACS_SLOTS ?? 3), LOCKS = path.join(os.tmpdir(), 'pamacs-shot-locks');
+const ROOM = 4.5e6;                                                // kB of memory that must be free before a second browser starts: a full page needs 2 to 3 GB, and a full machine stops everyone
 
 export async function slot() {                                     // a counting lock made of files that hold the owner's process id
   fs.mkdirSync(LOCKS, { recursive: true });
   for (;;) {
     for (let i = 0; i < SLOTS; i++) {
       const f = path.join(LOCKS, String(i));
+      if (i && +/MemAvailable:\s+(\d+)/.exec(fs.readFileSync('/proc/meminfo', 'utf8'))[1] < ROOM) break;
       try { fs.writeFileSync(f, String(process.pid), { flag: 'wx' }); process.on('exit', () => fs.rmSync(f, { force: true })); return () => fs.rmSync(f, { force: true }); } catch (e) {
         if (e.code !== 'EEXIST') throw e;
         const pid = +(fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : 0);
@@ -35,7 +37,7 @@ export function args(argv) {
   return o;
 }
 
-export async function open({ size = '960x540', tier = 'high', page: file = 'index.html', query = '', quiet = false, timeout = 170000 } = {}) {
+export async function open({ size = '960x540', tier = 'high', page: file = 'index.html', query = '', quiet = false, timeout = 900000 } = {}) {
   const release = await slot(), { server, port } = await serve(), [width, height] = size.split('x').map(Number);
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
   const page = await browser.newPage({ viewport: { width, height } }), errors = [];
@@ -54,7 +56,7 @@ export async function open({ size = '960x540', tier = 'high', page: file = 'inde
 
 export async function shoot(page, s, out) {
   if (s.js) await page.evaluate(s.js);
-  const stats = await page.evaluate((v) => window.game.pose(v), { at: s.at, look: s.look, hour: s.hour && +s.hour, day: s.day && +s.day, weather: s.weather, fov: s.fov && +s.fov, frames: +(s.frames ?? 24), debug: s.debug });
+  const stats = await page.evaluate((v) => window.game.pose(v), { at: s.at, look: s.look, hour: s.hour && +s.hour, day: s.day && +s.day, weather: s.weather, fov: s.fov && +s.fov, frames: +(s.frames ?? 10), debug: s.debug });
   if (s.after) await page.evaluate(s.after);
   const url = await page.evaluate(() => window.game.picture());
   fs.writeFileSync(out, Buffer.from(url.split(',')[1], 'base64'));

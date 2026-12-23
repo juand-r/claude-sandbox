@@ -23,8 +23,11 @@ import common  # noqa: E402
 common.DATA = DATA
 import pack  # noqa: E402
 import pack_buildings  # noqa: E402
+import facade_table  # noqa: E402
 import pack_ground  # noqa: E402
+import pack_pieces  # noqa: E402
 import pack_sky  # noqa: E402
+from modules import base  # noqa: E402
 
 CE, CN, HALF, DEPTH = 512.0, 512.0, 8.0, 13.0
 HEIGHTS = {"eclectic": (4.6, 4.0), "secession": (4.5, 3.8), "baroque": (3.6, 3.3), "palace": (5.5, 5.0), "villa": (3.6, 3.5), "house": (3.0, 2.8), "church": (6, 6)}
@@ -75,20 +78,34 @@ def main():
     BUILD.mkdir(parents=True, exist_ok=True)
     built = shapely.union_all([b["poly"] for b in buildings])
     road, street = shapely.box(0, CN - 4.5, 1024, CN + 4.5), shapely.box(0, CN - HALF, 1024, CN + HALF)
-    ground = {"road": [(road, {})], "sidewalk": [(p, {}) for p in shapely.get_parts(street - road)], "yard": [(p, {}) for p in shapely.get_parts(shapely.box(0, 0, 1024, 1024) - street - built)]}
-    for name, v in (("buildings", buildings), ("walls", walls), ("roofs", roofs), ("ground", ground)):
+    poly = {"road": [road], "sidewalk": list(shapely.get_parts(street - road)), "yard": list(shapely.get_parts(shapely.box(0, 0, 1024, 1024) - street - built))}
+    attr = {"road": [("asphalt", 0.0)], "sidewalk": [("asphalt", 0.12)] * len(poly["sidewalk"]), "yard": [("unknown", 0.12)] * len(poly["yard"])}
+    kerb = [{"line": np.array([[0.0, CN + s * 4.5], [1024.0, CN + s * 4.5]]), "h": np.array([0.12, 0.12]), "kind": "kerb"} for s in (-1, 1)]
+    (BUILD / "ground_cache/part").mkdir(parents=True, exist_ok=True)
+    for name, v in (("buildings", buildings), ("walls", walls), ("roofs", roofs), ("ground_cache/part/0_0", {"poly": poly, "attr": attr, "kerb": kerb})):
         with open(BUILD / f"{name}.pkl", "wb") as f:
             pickle.dump(v, f)
     np.savez(BUILD / "terrain.npz", h=np.full((1420, 1550), 105.0, np.float32), water=np.full((1420, 1550), np.nan, np.float32))
     argv, sys.argv = sys.argv, ["pack"]
     (BUILD / "pack").mkdir(exist_ok=True)
+    DATA.mkdir(parents=True, exist_ok=True)
+    if not (DATA / "tex").exists():
+        (DATA / "tex").symlink_to(common.REPO / "web/data/tex")
+    with open(BUILD / "pack/decks.pkl", "wb") as f:                # no bridges
+        pickle.dump([], f)
     for m in (pack_sky, pack_ground, pack_buildings, pack):
         m.main()
     sys.argv = argv
-    for name in ("pieces", "tex"):
-        link = DATA / name
-        if not link.exists() and (common.REPO / "web/data" / name).exists():
-            link.symlink_to(common.REPO / "web/data" / name)
+    # its own library with the pieces that stand in this street, so that several people can work at the same time
+    bt = np.load(BUILD / "pack/buildings/r_0_0.npz")["bt"]
+    used = set(bt[:, [facade_table.FIELDS[p][0] for p in facade_table.PIECES]].reshape(-1).tolist())
+    made = {m.name: m for m in base.load()}
+    names = {n for n, k in pack_pieces.layers().items() if k in used}
+    if names - set(made):
+        print("not made yet, drawn as a plain wall: " + ", ".join(sorted(names - set(made))))
+    for n in sorted(names & set(made)):
+        base.bake(made[n])
+    pack_pieces.main(DATA / "pieces", names & set(made))
 
 
 if __name__ == "__main__":

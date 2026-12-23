@@ -16,8 +16,10 @@ const FRAME_FIELDS = [
   ['vec4', 'uSunDir'],           // direction to the sun, or to the moon at night; w: 1 sun, 0 moon
   ['vec4', 'uSunCol'],           // its light, already multiplied by the exposure; w: penumbra (tangent of the half angle)
   ['vec4', 'uSH', 9],            // light of the sky as spherical harmonics (irradiance / pi), with exposure
-  ['vec4', 'uFog'],              // extinction per metre at the ground, fall-off with height, ground level, extra local fog
+  ['vec4', 'uFog'],              // haze: extinction per metre at the ground, fall-off with height, ground level; mist over the river per metre
+  ['vec4', 'uFog2'],             // fog: extinction per metre, height above the sea up to which it is thick, metres over which it thins out above; share of the sun that comes through the clouds
   ['vec4', 'uWeather'],          // wetness, snow on the ground, cloud cover, wind strength
+  ['vec4', 'uFall'],             // rain falling now 0..1, snow falling now 0..1, direction the wind blows to (x, z)
   ['vec4', 'uSeason'],           // leaves on the trees 0..1, autumn colour 0..1, dry grass 0..1, day of the year / 365
   ['vec4', 'uNight'],            // street lamps on 0..1, share of lit windows, light of a lit window (with exposure), hour
   ['vec4', 'uPaint'],            // paint map: world x, z of its corner, 1 / size, 1 = the game's pencil world is on
@@ -93,7 +95,7 @@ vec3 relPos(vec2 uv, float d) {                                    // picture co
 // ---- G-buffer ----
 // 0 rgba8:    albedo (square root of linear), ambient occlusion of the material
 // 1 rgb10_a2: normal (octahedral), roughness, 1 = moves by itself (no history)
-// 2 rgba8:    metalness, free value of the shading model, sky visibility, shading model
+// 2 rgba8:    metalness, free value of the shading model, sky visibility, shading model (3 bits) and share of snow and standing water kept away (5 bits)
 // 3 hdr:      light given off or already computed
 export const MODEL = { standard: 0, foliage: 1, glass: 2, water: 3, toon: 4, unlit: 5, cloth: 6 };
 const models = Object.entries(MODEL).map(([k, v]) => `#define MODEL_${k.toUpperCase()} ${v}\n`).join('');
@@ -103,12 +105,12 @@ layout(location = 0) out vec4 g0;
 layout(location = 1) out vec4 g1;
 layout(location = 2) out vec4 g2;
 layout(location = 3) out vec4 g3;
-struct Surface { vec3 albedo; vec3 normal; float rough; float metal; float ao; float sky; vec3 glow; int model; float extra; float moving; };
-Surface surface() { return Surface(vec3(0.5), vec3(0, 1, 0), 0.8, 0.0, 1.0, 1.0, vec3(0.0), MODEL_STANDARD, 0.0, 0.0); }
+struct Surface { vec3 albedo; vec3 normal; float rough; float metal; float ao; float sky; vec3 glow; int model; float extra; float moving; float bare; };
+Surface surface() { return Surface(vec3(0.5), vec3(0, 1, 0), 0.8, 0.0, 1.0, 1.0, vec3(0.0), MODEL_STANDARD, 0.0, 0.0, 0.0); }
 void writeSurface(Surface s) {
   g0 = vec4(sqrt(saturate(s.albedo)), saturate(s.ao));
   g1 = vec4(octEncode(s.normal), saturate(s.rough), s.moving);
-  g2 = vec4(saturate(s.metal), saturate(s.extra), saturate(s.sky), float(s.model) / 255.0);          // not + 0.5: the chip rounds, and half a step may become the next number
+  g2 = vec4(saturate(s.metal), saturate(s.extra), saturate(s.sky), float(s.model + 8 * int(saturate(s.bare) * 31.0 + 0.5)) / 255.0);   // a whole number: the chip rounds, and half a step may become the next one
   g3 = vec4(s.glow, 1.0);
 }
 `;
@@ -116,13 +118,13 @@ void writeSurface(Surface s) {
 export const GBUFFER_IN = `${models}
 uniform sampler2D tG0, tG1, tG2, tG3;
 uniform highp sampler2D tDepth;
-struct Surface { vec3 albedo; vec3 normal; float rough; float metal; float ao; float sky; int model; float extra; float moving; };
+struct Surface { vec3 albedo; vec3 normal; float rough; float metal; float ao; float sky; int model; float extra; float moving; float bare; };
 Surface readSurface(ivec2 px) {
   vec4 a = texelFetch(tG0, px, 0), b = texelFetch(tG1, px, 0), c = texelFetch(tG2, px, 0);
   Surface s;
   s.albedo = a.rgb * a.rgb; s.ao = a.a;
   s.normal = octDecode(b.xy); s.rough = b.z; s.moving = b.w;
-  s.metal = c.r; s.extra = c.g; s.sky = c.b; s.model = int(c.a * 255.0 + 0.5);
+  int m = int(c.a * 255.0 + 0.5); s.metal = c.r; s.extra = c.g; s.sky = c.b; s.model = m & 7; s.bare = float(m >> 3) / 31.0;
   return s;
 }
 `;
@@ -146,6 +148,17 @@ vec3 F_Schlick(vec3 f0, float u) { float f = pow(1.0 - u, 5.0); return f + f0 * 
 vec3 envBRDF(vec3 f0, float rough, float nv) {                     // Karis' fit
   const vec4 c0 = vec4(-1.0, -0.0275, -0.572, 0.022), c1 = vec4(1.0, 0.0425, 1.04, -0.04);
   vec4 r = rough * c0 + c1; float a004 = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y; vec2 ab = vec2(-1.04, 1.04) * a004 + r.zw; return f0 * ab.x + ab.y;
+}
+`;
+
+// The tone curve: light with exposure -> colour on the screen.  For the last pass and for things drawn over the finished picture (drawOver).
+export const TONE = `
+vec3 toneMap(vec3 v, float saturation) {                           // AgX (Sobotka; polynomial by Wrensch) with more contrast
+  const mat3 M = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104);
+  const mat3 I = mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
+  v = M * v; v = clamp(log2(max(v, 1e-10)), -12.47393, 4.026069); v = (v + 12.47393) / 16.5;
+  vec3 x2 = v * v, x4 = x2 * x2; v = 15.5 * x4 * x2 - 40.14 * x4 * v + 31.96 * x4 - 6.868 * x2 * v + 0.4298 * x2 + 0.1191 * v - 0.00232;
+  v = pow(max(v, 0.0), vec3(1.35)); float l = lum(v); return toSrgb(pow(max(I * (l + saturation * (v - l)), 0.0), vec3(2.2)));
 }
 `;
 
