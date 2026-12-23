@@ -33,7 +33,7 @@ test('loudness: the reference tone of ITU-R BS.1770 (997 Hz at full scale in one
 const seam = (x) => { let inside = 0; for (let i = 1; i < x.length; i++) inside = Math.max(inside, Math.abs(x[i] - x[i - 1])); return Math.abs(x[0] - x[x.length - 1]) / inside; };
 
 test('noise follows its curve, repeats without a seam, and moves only when it should', () => {
-  const rate = 48000, curve = [[100, -60], [400, 0], [1600, 0], [6400, -60]], x = noiseLoop(1 << 16, rate, curve, rng(1)), y = movingNoise(1 << 16, rate, curve, [[100, 2], [12000, 2]], 0, rng(1));
+  const rate = 48000, curve = [[100, -60], [400, 0], [1600, 0], [6400, -60]], x = noiseLoop(1 << 16, rate, curve, rng(1)), y = movingNoise(1 << 16, rate, curve, [[100, 2], [12000, 2]], rng(1));
   for (const n of [x, y]) { near(rms(n), 0.2, 1e-3, 'strength'); assert.ok(seam(n) < 1); const above = 20 * Math.log10(rms(filter(n.slice(), rate, 'high', 6000, 0.7)) / 0.2); assert.ok(above < -25, `${above} dB are left where the curve says silence`); }
   // how far the level in windows of 20 ms strays, dB
   const stray = (n) => { const l = [], w = 960; for (let i = 0; i + w < n.length; i += w) l.push(20 * Math.log10(rms(n.subarray(i, i + w)))); const m = l.reduce((a, b) => a + b, 0) / l.length; return Math.sqrt(l.reduce((a, b) => a + (b - m) ** 2, 0) / l.length); };
