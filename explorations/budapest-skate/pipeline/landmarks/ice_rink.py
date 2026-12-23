@@ -25,11 +25,11 @@ WING_GLASS, WING_EAVES, WING_ROOF = 3.35, 6.25, 8.1
 
 
 def materials(k):
-    k.material("wall", "#cbc4b3", rough=0.85, pattern="bands", size=(1.0, 0.36), line=0.03, vary=0.08, color2="#a59e8e")
-    k.material("plain", "#cec7b7", rough=0.85, vary=0.08)
-    k.material("trim", "#d8d2c3", rough=0.8, vary=0.06)
+    k.material("wall", "#d2ccbe", rough=0.85, pattern="bands", size=(1.0, 0.36), line=0.03, vary=0.08, color2="#b4ada0")
+    k.material("plain", "#d4cec1", rough=0.85, vary=0.08)
+    k.material("trim", "#ddd8cb", rough=0.8, vary=0.06)
     k.material("base", "#b7b0a0", rough=0.9, pattern="ashlar", size=(1.2, 0.45), line=0.014, vary=0.10, color2="#8d8677")
-    k.material("dome", "#4b5157", rough=0.42, metal=0.55, pattern="scales", size=(0.32, 0.24), color2="#363b40", vary=0.10)
+    k.material("dome", "#4b5157", rough=0.45, metal=0.4, pattern="scales", size=(0.32, 0.24), color2="#363b40", vary=0.10)
     k.material("lead", "#737b81", rough=0.5, metal=0.5, vary=0.08)
     k.material("roof", "#8f999e", rough=0.45, metal=0.45, pattern="seams", size=(0.62, 4.0), color2="#747d82")
     k.material("glass", "#262c30", rough=0.08, kind="window", pattern="panes", size=(0.55, 0.9), color2="#4f3426", line=0.08, lit=0.45)
@@ -56,7 +56,7 @@ def square_dome(k, rows, ribs=True):
 def finial(k, z, h, r):
     """Metal spire: vase, ball, needle."""
     with k.use("lead"), k.nocollide():
-        k.lathe([(r, 0), (1.25 * r, 0.10 * h), (0.45 * r, 0.24 * h), (1.05 * r, 0.33 * h), (0.36 * r, 0.42 * h), (0.10 * r, 0.75 * h), (0, h)], k.seg(7, 4), z=z)
+        k.lathe([(r, 0), (1.25 * r, 0.10 * h), (0.45 * r, 0.24 * h), (1.05 * r, 0.33 * h), (0.36 * r, 0.42 * h), (0.15 * r, 0.75 * h), (0.09 * r, h), (0, h)], k.seg(7, 4), z=z)
     with k.use("gold"), k.nocollide():
         k.sphere(0.45 * r, z=z + 0.54 * h, n=6)
 

@@ -66,10 +66,12 @@ def cross(k, h, x=0, y=0, z=0):
 def helmet(k):
     """Copper helmet of a tower, z from 38.6 m: curved skirt, cushion, stepped lantern, small onion, ball and cross."""
     a = 4.75
-    prof = [(0.0, 38.55), (-0.62, 39.2), (-1.05, 40.1), (-1.2, 40.9), (-1.05, 41.0), (-1.05, 41.25), (-1.4, 42.3), (-1.95, 43.0), (-2.45, 43.35)]
+    prof = [(0.0, 38.55), (-0.62, 39.2), (-1.05, 40.1), (-1.2, 40.9), (-1.05, 41.0), (-1.05, 41.25), (-1.4, 42.3)]
     q = square(a, 0.9)
     with k.use("copper"):
-        k.sweep(prof if k.lod < 2 else prof[::4], q, closed=True)
+        k.sweep(prof if k.lod < 2 else prof[::3], q, closed=True)
+        k.sweep([(0, 42.3), (-0.55, 43.0), (-1.05, 43.35)], square(a - 1.4), closed=True)      # the cut corners have run together here
+        k.flat(square(a - 2.4), 43.3)
         if k.lod < 2:
             for r in k.ring(4, 3.35):                              # round windows on the cushion
                 with k.at(0, 0, 41.9):
@@ -83,7 +85,8 @@ def helmet(k):
                 with k.use("shutter"):
                     k.box(1.15, 0.1, 1.9, 0, -0.03, 44.75)
     with k.use("copper"):
-        k.sweep([(0.0, 46.95), (0.75, 47.15), (0.8, 47.35), (0.45, 47.6), (0.1, 48.0), (0.12, 48.5), (-0.05, 49.1), (-0.55, 49.7), (-0.95, 50.1), (-1.2, 50.7), (-1.3, 51.4)] if k.lod < 2 else [(0.0, 46.95), (0.8, 47.35), (-0.05, 49.1), (-1.3, 51.4)], square(b, 0.45), closed=True)
+        k.sweep([(0.0, 46.95), (0.75, 47.15), (0.8, 47.35), (0.45, 47.6), (0.1, 48.0), (0.12, 48.5), (-0.05, 49.1), (-0.55, 49.7)] if k.lod < 2 else [(0.0, 46.95), (0.8, 47.35), (-0.05, 49.1), (-0.55, 49.7)], square(b, 0.45), closed=True)
+        k.sweep([(0, 49.7), (-0.4, 50.1), (-0.65, 50.7), (-0.75, 51.4)] if k.lod < 2 else [(0, 49.7), (-0.75, 51.4)], square(b - 0.55), closed=True)
     with k.use("gold"):
         k.sphere(0.5, 0, 0, 51.75, 10)
         cross(k, 2.5, 0, 0, 52.2)
@@ -147,7 +150,7 @@ def tower_face(k, w, front, inner=False):
         c = w / 2 - 0.55
         for s in (-1, 1):
             for z0, z1 in ((10.8, 13.2), (14.0, 21.7), (22.4, 29.1)):  # corner strips
-                k.box(1.1, 0.24, z1 - z0, s * c, -0.12, z0, top=False)
+                k.box(1.1, 0.24, z1 - z0, s * c, -0.12, z0, bottom=not k.lod, top=False)
             k.box(0.86, 0.26, 6.6, s * (w / 2 - 0.5), -0.13, 29.8, top=False)
             k.box(0.86, 0.18, 6.6, s * (w / 2 - 1.42), -0.09, 29.8, top=False)
             with k.use("carved"):
@@ -260,7 +263,7 @@ def door_case(k):
     z = G
     with k.use("pier"):
         for s in (-1, 1):
-            k.box(0.7, 0.55, 0.7, s * 1.72, -0.28, z); k.box(0.5, 0.4, 3.0, s * 1.75, -0.2, z + 0.7, top=False); k.box(0.62, 0.5, 0.45, s * 1.75, -0.25, z + 3.7)
+            k.box(0.7, 0.55, 0.7, s * 1.72, -0.28, z); k.box(0.5, 0.4, 3.0, s * 1.75, -0.2, z + 0.7, top=False); k.box(0.62, 0.5, 0.45, s * 1.75, -0.25, z + 3.7, bottom=True)
         p6.raised(k, shapely.box(-2.1, z + 4.1, 2.1, z + 5.35).difference(arched(0, z, 2.3, 4.9)[0]), 0.35)
         p6.raised(k, arched(0, z, 2.7, 5.1)[0].difference(arched(0, z - 0.5, 2.3, 5.4)[0]), 0.45)
         k.box(4.9, 0.85, 0.3, 0, -0.42, z + 5.3, bottom=True)
@@ -375,13 +378,15 @@ def body(k):
     with k.use("tiles"):
         k.face([[-16.2, 22.1, A0], [-16.2, -18.0, A0], [x0, -18.0, A1], [x0, 22.1, A1]])
         k.face([[14.9, -18.1, A0], [14.9, 0.3, A0], [x1, 0.3, A1], [x1, -18.1, A1]])
+    with k.use("dark"):                                            # underside of the eaves
+        k.face([[-16.2, -18.0, A0 - 0.02], [-16.2, 22.1, A0 - 0.02], [-15.6, 22.1, A0 - 0.02], [-15.6, -18.0, A0 - 0.02]]); k.face([[14.3, -18.1, A0 - 0.02], [14.3, 0.3, A0 - 0.02], [14.9, 0.3, A0 - 0.02], [14.9, -18.1, A0 - 0.02]])
     with k.use("rubble"):
-        k.face([[x0, 22.1, G - 1.5], [-15.7, 22.1, G - 1.5], [-15.7, 22.1, A0], [x0, 22.1, A1]])
+        k.face([[x0, 22.1, G - 1.5], [-16.2, 22.1, G - 1.5], [-16.2, 22.1, A0], [x0, 22.1, A1]])
         k.face([[14.4, 0.0, G - 1.5], [x1, 0.0, G - 1.5], [x1, 0.0, A1], [14.4, 0.0, A0]])
         t = [(12.4, 0.0), (13.2, 1.7), (12.7, 4.0), (11.2, 4.8), (10.2, 4.8), (10.2, 0.0)]
         k.prism(t, G - 1.5, 13.0)
     with k.use("tiles"):
-        k.pyramid(shapely.Polygon(t).buffer(0.25, join_style="mitre"), 2.6, 13.0, (10.4, 2.4))
+        k.pyramid(shapely.Polygon(t).buffer(0.25, join_style="mitre"), 2.6, 13.0, (10.4, 2.4)); k.flat(shapely.Polygon(t).buffer(0.25, join_style="mitre"), 13.0, up=False)
 
 
 def build(k):

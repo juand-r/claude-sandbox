@@ -27,11 +27,12 @@ from kit.kit import PATTERNS, _earcut, _parts
 
 REFINE_NEAR = (3.6, 26.0, 0.2, 1)             # shortest edge that may be split, edges that are always split, tolerance, rounds
 REFINE_FAR = (10.0, 60.0, 0.25, 1)
+CLEAR = set()                                  # names of further materials that let the light through (outer side of glazing that is only a frame from inside)
 _write_solid = _kit._write_mesh
 
 
 def _write_without_lattices(path, v, n, f, m, palette, lights):
-    solid = np.array([p["pattern"] != PATTERNS.index("lattice") for p in palette])[np.asarray(m)]
+    solid = np.array([p["pattern"] != PATTERNS.index("lattice") and p["name"] not in CLEAR for p in palette])[np.asarray(m)]
     _write_solid(path, v, n, np.asarray(f)[solid], np.asarray(m)[solid], palette, lights)
 
 

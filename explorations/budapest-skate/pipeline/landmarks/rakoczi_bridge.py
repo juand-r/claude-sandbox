@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, calm, coarse_light, halved, beside, FOOTWAY, WATER, Road, bar, bars, battered, drape, fan, loft, nose, scaled, strips, under_ways, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, calm, coarse_light, halved, beside, FOOTWAY, WATER, Road, bar, bars, battered, drape, fan, loft, nose, scaled, strips, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 2047.96, -3232.38, 181.8
 site = Site(E, N, FRONT)
@@ -41,7 +41,6 @@ def road_line():
 
 CITY = (-END - 0.7, END + 0.7)                                     # ends of the mapped deck; the terrain lies 1.8 m lower in Buda and 0.7 m higher in Pest
 road = road_line()
-GAPS = under_ways(site)
 PADS = [p for x, s in zip(CITY, (-1, 1)) for p in fan(site, [(x, SOUTH), (x, NORTH)], float(road.z(x)) + WATER, s, slope=0.05, keep=shapely.box(-400, SOUTH - 1, 400, NORTH + 1))]
 # decks of their own on the map beside the middle line: the cycle track, the second track, the second roadway
 WALKS = [[(-247.2, 12.2), (-173.3, 11.3), (247.3, 12.6)], [(-247.4, -4.6), (247.5, -6.5)], [(-247.5, -10.6), (247.6, -11.7)]]
@@ -178,7 +177,7 @@ def ends(k, laid):
             m = max(1, round(math.dist(p, q) / 9))
             path = [tuple(p + (q - p) * u) for u in np.linspace(0, 1, m + 1)]
             with k.use("concrete"):
-                wall_to_ground(k, path, road.z(np.array([v[0] for v in path])) + FOOTWAY, site, gaps=GAPS)
+                wall_to_ground(k, path, road.z(np.array([v[0] for v in path])) + FOOTWAY, site)
             if abs(p[1] - q[1]) < 0.1:
                 xs = np.array(sorted(v[0] for v in path))
                 railing(k, xs, p[1] - math.copysign(0.15, p[1]), math.copysign(1, p[1]))

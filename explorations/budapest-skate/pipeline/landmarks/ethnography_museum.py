@@ -5,8 +5,10 @@ Published: the roof is a part of a circle about 1 km in diameter; two thirds of 
 with the parapet about 21 m above the pavement of Dozsa Gyorgy ut, which agrees with photographs 01, 02 and 06.
 Roof garden: paths, lawns, beds and sunk courts as in photographs 01 to 03; their places are only similar.  The roof is one smooth surface that starts flush with the square: it can be ridden.
 Facade: bands of metal grids filled with small pale cubes, parallel to the roof, with strips of dark glass between them (photographs 07 to 09); ends of glass (photograph 06).
+The cubes form motifs of folk embroidery, one per panel; level 0 shows a simplified star in cells of 0.2 m (in reality 0.1 m) on the panels less than 9 m above the ground.
 Guessed: heights of the single bands, glazing of the ends.
 """
+import re
 import sys
 from pathlib import Path
 
@@ -34,14 +36,15 @@ BEDS = [(3, -14, 7, -4), (4, 8, 9, 11), (36, -4, 44, -1)]
 
 def materials(k):
     k.material("paving", "#8b8984", rough=0.85, pattern="paving", size=(0.6, 0.3), line=0.010, vary=0.13, color2="#6a6864")
-    k.material("lawn", "#66793c", rough=1.0, vary=0.20)
-    k.material("shrub", "#55662f", rough=1.0, vary=0.25)
+    k.material("lawn", "#6c6f45", rough=1.0, vary=0.26)
+    k.material("shrub", "#545f36", rough=1.0, vary=0.25)
     k.material("concrete", "#c6c5c0", rough=0.8, pattern="ashlar", size=(2.4, 6.0), line=0.02, vary=0.06, color2="#8e8d89")
     k.material("grating", "#83878a", rough=0.5, metal=0.6, pattern="corrugated", size=(0.12, 0.12))
-    k.material("pixels", "#84878a", rough=0.6, metal=0.2, pattern="paving", size=(0.21, 0.21), line=0.045, vary=0.80, color2="#1f2224")
+    k.material("pixels", "#73767a", rough=0.6, metal=0.2, pattern="paving", size=(0.20, 0.20), line=0.045, vary=0.60, color2="#1f2224")
+    k.material("cubes", "#d2d2cb", rough=0.7, pattern="paving", size=(0.10, 0.10), line=0.012, vary=0.08, color2="#7e8080")
     k.material("dark", "#1d2124", rough=0.15, kind="window", pattern="panes", size=(1.6, 1.2), color2="#3a3f43", line=0.08, lit=0.25)
     k.material("glass", "#28343b", rough=0.08, kind="window", pattern="panes", size=(2.0, 3.6), color2="#596268", line=0.09, lit=0.55)
-    k.material("far", "#77805c", rough=0.95, vary=0.15)
+    k.material("far", "#757862", rough=0.95, vary=0.15)
 
 
 def surface(side):
@@ -59,6 +62,29 @@ def ribbon(k, a, b, look):
     if (np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]).sum(0) @ np.asarray(look, float)) < 0:
         f = f[:, ::-1]
     run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(a, axis=0), axis=1))]); k.mesh(v, f, uv=np.concatenate([np.column_stack([run, a[:, 2]]), np.column_stack([run, b[:, 2]])]))
+
+
+PANEL, CELL = 2.66, 0.20                                           # width of a facade panel with its joint, size of a cell of the motif
+STAR = ["#############", "", "#..#..#..#..#", "", "......#......", "#....###....#", "##..#####..##", ".#####.#####.", "##..#####..##", "#....###....#", "......#......", "", "#..#..#..#..#", "#############"]
+
+
+def motifs(k, X, side, y, out, hi, depth, ground):
+    """Pale cubes in the shape of a star, one star per panel of a band; hi: upper edge of the band over X, ground: lower limit."""
+    rows = STAR if depth > 2.8 else STAR[4:11]; first = (depth - len(rows) * CELL) / 2; V = []
+    for a in np.arange(X[0], X[-1] - PANEL, PANEL):
+        at = lambda u: float(np.interp(a + 0.03 + u, X, hi)); low = float(np.interp(a, X, ground)) + 1.3
+        if not low + 0.8 < at(PANEL / 2) < low + 9.0:
+            continue
+        for r, row in enumerate(rows):
+            for run in re.finditer("#+", row):
+                u0, u1 = run.start() * CELL, run.end() * CELL; t = first + r * CELL
+                if at(u0) - t - CELL > low:
+                    c = [(a + 0.03 + u0, at(u0) - t - CELL), (a + 0.03 + u1, at(u1) - t - CELL), (a + 0.03 + u1, at(u1) - t), (a + 0.03 + u0, at(u0) - t)]
+                    V.append([[side * x, y + out * 0.05, z] for x, z in (c if side * out < 0 else c[::-1])])
+    if V:
+        i = 4 * np.arange(len(V))[:, None]
+        with k.use("cubes"), k.nocollide():
+            k.mesh(np.array(V).reshape(-1, 3), np.concatenate([i + [0, 1, 2], i + [0, 2, 3]]))
 
 
 def half(k, side):
@@ -106,7 +132,9 @@ def half(k, side):
                     ribbon(k, np.column_stack([px, yy, lo])[q], np.column_stack([px, yy, hi])[q], (0, out, 0))
                     if off == 0.0 and k.lod == 0 and cut > 0:       # undersides and tops of the panels in front of the glass
                         back = np.full(len(X), y + inw * 0.30); ribbon(k, np.column_stack([px, yy, lo])[q], np.column_stack([px, back, lo])[q], (0, 0, -1)); ribbon(k, np.column_stack([px, yy, hi])[q], np.column_stack([px, back, hi])[q], (0, 0, 1))
-                    elif cut == 0:
+                    if mat == "pixels" and k.lod == 0:
+                        motifs(k, X, side, y, out, top - cut, depth, g)
+                    if cut == 0:
                         back = np.full(len(X), y + inw * 0.30); ribbon(k, np.column_stack([px, yy, lo])[q], np.column_stack([px, back, lo])[q], (0, 0, -1))
             cut += depth
     # glazed end under the edge of the roof
@@ -121,7 +149,7 @@ def half(k, side):
         for y in (Y0, Y1 - 0.5):
             for yy, d in ((y, -1), (y + 0.5, 1)):
                 k.face([[back, yy, g], [e, yy, g], [e, yy, zt - 0.9], [back, yy, zt - 0.9]][::(1 if d * side < 0 else -1)])
-            k.face(q(e, y, y + 0.5, g, zt - 0.9))
+            k.face(q(e, y, y + 0.5, g, zt - 0.9)); k.face(q(back, y, y + 0.5, g, zt - 0.9)[::-1])
     if k.lod == 0:
         with k.use("grating"), k.nocollide():                      # posts and cross bars before the glass
             for y in np.arange(Y0 + 4.4, Y1 - 3, 4.4):

@@ -111,13 +111,13 @@ def railing(k, path, h, z):
             p6.veil(k, L, 0, h)
             if not k.lod:
                 with k.use("iron"):
-                    k.box(L, 0.05, 0.05, L / 2, 0, h)
+                    k.box(L, 0.05, 0.05, L / 2, 0, h, bottom=True)
 
 
 def round_column(k, x, y, z0, z1, r):
     """Thick half-sunk column of the front, with bands of gold and a capital of leaves."""
     with k.use("wall"):
-        k.lathe([(r * 1.1, z0), (r * 1.1, z0 + 0.5), (r, z0 + 0.7), (r * 0.94, z1 - 1.1)], k.seg(10, 5), x, y, a0=170, a1=370)
+        k.lathe([(0, z0), (r * 1.1, z0), (r * 1.1, z0 + 0.5), (r, z0 + 0.7), (r * 0.94, z1 - 1.1)], k.seg(10, 5), x, y, a0=170, a1=370)
     with k.use("trim"):
         k.lathe([(r * 1.04, z1 - 1.1), (r * 1.08, z1 - 0.6), (r * 1.34, z1 - 0.15), (r * 1.34, z1)], k.seg(10, 5), x, y, a0=170, a1=370, crease=20)
         if not k.lod:
@@ -642,10 +642,12 @@ def roofs(k):
                 for x0, x1 in ((a[0][0], -MID), (MID, a[1][0])):
                     u0, u1 = max(x0, b[0][0]), min(x1, b[1][0])
                     k.face([(x0, a[0][1], 29.1), (x1, a[0][1], 29.1), (u1, b[0][1], 34.1), (u0, b[0][1], 34.1)])
+                    k.face([(x0, a[0][1], 27.3), (x1, a[0][1], 27.3), (x1, a[0][1], 29.1), (x0, a[0][1], 29.1)])
                 continue
-            k.face([(*a[i], 29.1), (*a[j], 29.1), (*b[j], 34.1), (*b[i], 34.1)])
+            k.face([(*a[i], 29.1), (*a[j], 29.1), (*b[j], 34.1), (*b[i], 34.1)]); k.face([(*a[i], 27.3), (*a[j], 27.3), (*a[j], 29.1), (*a[i], 29.1)])
     with k.use("flatroof"):
         k.flat(shapely.Polygon(b).difference(shapely.Polygon(COURT)), 34.1)
+        k.flat(shapely.Polygon(o).difference(shapely.Polygon(a)), 27.45)       # gutter between the parapet and the roof
     with k.use("dark"):
         k.sweep([(0, 0), (0.12, 0.02), (0.12, 0.16), (0, 0.2)], a[1:] + a[:1], z=29.0)
     # courtyard with a glass roof over the arcade

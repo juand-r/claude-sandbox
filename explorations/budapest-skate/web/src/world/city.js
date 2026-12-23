@@ -32,7 +32,7 @@ export class City {
     this.layers = Array.from({ length: LAYERS }, (_, i) => LAYERS - 1 - i);
     const p = (name, vs, fs, attribs) => ({ full: gpu.program(name, vs, fs, { attribs }), depth: gpu.program(name + 'Depth', vs, S.DEPTH_FS, { attribs, defines: { DEPTH_ONLY: 1 } }) });
     this.prog = {
-      walls: p('walls', F.WALL_VS, F.WALL_FS, F.WALL_ATTRIBS), roofs: p('roofs', S.ROOF_VS, S.ROOF_FS, S.ROOF_ATTRIBS),
+      walls: p('walls', F.WALL_VS, F.WALL_FS, F.WALL_ATTRIBS), roofs: p('roofs', S.ROOF_VS, S.roofFs(this.g.materials.glsl), S.ROOF_ATTRIBS),
       ground: p('ground', L.GROUND_VS, L.groundFs(this.index, this.g.materials.glsl), L.GROUND_ATTRIBS),
     };
     // walls of tiles in which the near mesh stands behind real holes
@@ -89,7 +89,7 @@ export class City {
     if (d.ground) this.queue.push(() => mesh('ground', d.ground, 12, L.GROUND_LAYOUT(gl)));
     if (d.walls) {
       this.queue.push(() => mesh('walls', d.walls, WALL_STRIDE, F.WALL_LAYOUT(gl)));
-      this.queue.push(() => mesh('roofs', d.roofs, 12, [{ loc: 0, size: 2, type: I16 }, { loc: 1, size: 2, type: U16, offset: 4, integer: true }, { loc: 2, size: 2, type: I8, offset: 8 }, { loc: 3, size: 2, type: U8, offset: 10, integer: true }]));
+      this.queue.push(() => mesh('roofs', d.roofs, 12, [{ loc: 0, size: 2, type: I16 }, { loc: 1, size: 2, type: U16, offset: 4, integer: true }, { loc: 2, size: 1, type: U16, offset: 8, integer: true }, { loc: 3, size: 2, type: U8, offset: 10, integer: true }]));
     }
     this.queue.push(() => {
       gl.activeTexture(gl.TEXTURE0);
@@ -126,6 +126,7 @@ export class City {
     for (let t = 0; t < 16; t++) {
       const b = r.box[t];
       if (b[1] > b[4]) continue;
+      if (view.kind === 'probe' && Math.hypot(Math.max(b[0] - o[0], 0, o[0] - b[3]), Math.max(b[2] - o[2], 0, o[2] - b[5])) > view.reach) continue;
       if (boxVisible(view.planes, b[0] - o[0], b[1] - o[1], b[2] - o[2], b[3] - o[0], b[4] - o[1], b[5] - o[2])) bits |= 1 << t;
     }
     return bits;

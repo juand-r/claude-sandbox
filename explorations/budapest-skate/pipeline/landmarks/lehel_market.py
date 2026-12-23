@@ -33,18 +33,18 @@ F1, F2, DECK, PAR = 4.7, 9.9, 12.8, 13.9   # undersides of the two slabs, parkin
 
 
 def materials(k):
-    k.material("yellow", "#dcb255", vary=0.05)
-    k.material("rosette", "#c99a3c", vary=0.05)
+    k.material("yellow", "#c9a75e", vary=0.09)
+    k.material("rosette", "#b38f48", vary=0.05)
     k.material("white", "#d9d6cc", vary=0.09)
-    k.material("red", "#b5262c", rough=0.6, vary=0.05)
-    k.material("redrail", "#c02a30", rough=0.6, pattern="lattice", size=(0.78, 0.78), line=0.07)
+    k.material("red", "#8f2a2e", rough=0.65, vary=0.08)
+    k.material("redrail", "#9a2f33", rough=0.6, pattern="lattice", size=(0.78, 0.78), line=0.07)
     k.material("brick", "#93463a", pattern="brick", size=(0.25, 0.075), color2="#6b3a31", vary=0.09, line=0.01)
     k.material("beige", "#b89a7f", rough=0.95, vary=0.1)
     k.material("stone", "#a3967f", pattern="ashlar", size=(0.55, 0.32), color2="#6f6553", vary=0.16, line=0.02)
     k.material("rubble", "#a79a80", pattern="ashlar", size=(0.46, 0.3), color2="#756953", vary=0.24, line=0.035)
     k.material("stripes", "#97503f", pattern="bands", size=(0.7, 0.7), color2="#c6a385", vary=0.08)
     k.material("metal", "#98a0a3", rough=0.5, metal=0.4, pattern="seams", size=(0.6, 3.0), vary=0.06, line=0.03)
-    k.material("blue", "#2f6f8c", rough=0.55, vary=0.06)
+    k.material("blue", "#3b687c", rough=0.55, vary=0.06)
     k.material("tube", "#c4ab46", rough=0.6, pattern="lattice", size=(1.05, 1.05), line=0.075)
     k.material("blocks", "#9fb0ae", rough=0.2, kind="glass")
     k.material("glass", "#262d31", rough=0.1, kind="window", pattern="panes", size=(0.97, 1.15), color2="#d0aa3c", line=0.09, lit=0.55)

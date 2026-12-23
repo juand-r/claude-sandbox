@@ -62,15 +62,15 @@ def materials(k):
     k.material("dark", "#2c2e2f", rough=0.5, metal=0.4)
     k.material("floor", "#d6d1c6", rough=0.7, pattern="paving", size=(1.8, 0.9), line=0.008, vary=0.06, color2="#aaa59a")
     k.material("bed", "#51452f", rough=1.0, vary=0.2)
-    k.material("plants", "#56683a", rough=1.0, vary=0.25)
+    k.material("plants", "#4f5d3a", rough=1.0, vary=0.25)
     k.material("bowl", "#eeeeea", rough=0.35, vary=0.03)
     k.material("flag", "#b23a30", rough=0.8, vary=0.1)
 
 
 def roof(k):
-    keep = [h for h in HOLES if h[2] > (0, 1.4, 99)[k.lod]]; n = (14, 8, 6)[k.lod]
+    keep = [h for h in HOLES if h[2] > (0, 1.4, 99)[k.lod]]; n = (18, 8, 6)[k.lod]
     rim = shapely.segmentize(OUTLINE, (2.0, 4.0)[k.lod]) if k.lod < 2 else OUTLINE.simplify(1.5)
-    ring = {h: [(h[0] + h[2] * math.cos(t), h[1] + h[2] * math.sin(t)) for t in np.linspace(0, 2 * math.pi, (n if h[2] > 1.5 else max(6, n - 5)) + 1)[:-1]] for h in keep}
+    ring = {h: [(h[0] + h[2] * math.cos(t), h[1] + h[2] * math.sin(t)) for t in np.linspace(0, 2 * math.pi, (n if h[2] > 1.5 else max(6, n - 7)) + 1)[:-1]] for h in keep}
     body = rim.difference(shapely.union_all([Polygon(p) for p in ring.values()])) if keep else rim; cell = (4.0, 7.0, 16.0)[k.lod]
     S.paved(k, lambda x, y: top(x, y), body, [], "roof", "roof", cell=cell, skirt=0); S.paved(k, lambda x, y: under(x, y), body, [], "ceiling", "ceiling", cell=cell, skirt=0, up=False)
     with k.use("edge"):
@@ -150,7 +150,7 @@ def forecourt(k):
                 q = np.random.default_rng(int(abs(x) * 10))
                 with k.use("plants"), k.nocollide():
                     k.blobs([(q.uniform(-0.6, 0.6) * r, q.uniform(-0.6, 0.6) * r, 0.95, 0.42, 0.42, 0.34) for _ in range(6)], res=0.16, tris=110)
-    for i in range(5):
+    for i in range(5 if k.lod < 2 else 0):
         x, y = 15.5 + 3.0 * i, -46.0 + 1.6 * i; z = float(site.ground(x, y))
         with k.use("bowl"):
             k.tube([(x, y, z - 0.2), (x, y, z + 8.5)], 0.055, 6)
