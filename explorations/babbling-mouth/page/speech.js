@@ -33,9 +33,12 @@ function planSpeech(text,lex,rhythm,{pitch=118,speed=1,range=1}={}){
   f=smooth(smooth(smooth(f))); return {phones,bounds,f0:f.map(x=>pitch*Math.exp(SPREAD[1]*range*x)),words,where};
 }
 // ---- movements
+const ISV=PHONES.map(p=>VOWEL2.has(p)||p==='AX');
+// a consonant has two plans: one used before a vowel, one elsewhere (numbered PHONES.length higher)
+const planIndex=phones=>phones.map((p,i)=>p>0&&!ISV[p]&&!ISV[phones[i+1]||0]?p+PHONES.length:p);
 function movements(pl,phones,bounds,F){
   const S=phones.length,out=new Float32Array(F*NCTL);
-  const seg=phones.map((p,s)=>{ const D=pl.D[p],on=bounds[s],off=bounds[s+1],a0=on+D[0],a1=Math.max(off+D[1],a0+.01),g0=on+D[2],g1=Math.max(off+D[3],g0+.01); return {T0:pl.T[p][0],T1:pl.T[p][1],w:pl.W[p].map(Math.exp),on,dur:off-on,a0,a1,g0,g1}; });
+  const seg=planIndex(phones).map((p,s)=>{ const D=pl.D[p],on=bounds[s],off=bounds[s+1],a0=on+D[0],a1=Math.max(off+D[1],a0+.01),g0=on+D[2],g1=Math.max(off+D[3],g0+.01); return {T0:pl.T[p][0],T1:pl.T[p][1],w:pl.W[p].map(Math.exp),on,dur:off-on,a0,a1,g0,g1}; });
   const far=14*Math.max(...FADE);
   for(let a=0;a<NA;a++){ const x=new Float64Array(F), fd=FADE[a];
     for(let i=0;i<F;i++){ const t=(i+.5)/FPS; let num=0,den=0;

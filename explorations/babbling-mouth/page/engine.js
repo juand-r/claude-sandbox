@@ -16,8 +16,10 @@ class Voice{
     const sh=Math.min(this.an.pharynx*.345,this.an.oral*.42,this.an.nose*.57); this.sub=Math.max(4,Math.ceil(35200/24000/(sh*.86))); }
   start(seed=1){ new Uint32Array(this.e.memory.buffer,this.seed,1)[0]=seed+17; this.e.vt_init(this.S,this.A,this.seed,this.sub); }
   // controls: Float32Array(frames*NCTL) -> audio, a piece at a time
-  *speak(ctl,seed=1){ const F=ctl.length/NCTL, out=new Float32Array(F*FRAME); this.start(seed);
-    for(let f=0;f<F;f+=40){ const n=Math.min(40,F-f); this.f32(this.C,n*NCTL).set(ctl.subarray(f*NCTL,(f+n)*NCTL)); this.e.vt_block(this.S,this.C,n,this.O); out.set(this.f32(this.O,n*FRAME),f*FRAME); yield {done:(f+n)/F,out}; }
+  // look(frame, pressures), if given, is called after every 5 ms with the pressure in each cell
+  *speak(ctl,seed=1,look=null){ const F=ctl.length/NCTL, out=new Float32Array(F*FRAME); this.start(seed);
+    for(let f=0;f<F;f+=40){ const n=Math.min(40,F-f), step=look?1:n; this.f32(this.C,n*NCTL).set(ctl.subarray(f*NCTL,(f+n)*NCTL));
+      for(let g=0;g<n;g+=step){ this.e.vt_block(this.S,this.C+g*NCTL*4,step,this.O); out.set(this.f32(this.O,step*FRAME),(f+g)*FRAME); if(look) look(f+g,this.peek()); } yield {done:(f+n)/F,out}; }
   }
   steer(ctl,n){ this.f32(this.C,NCTL).set(ctl); this.e.vt_steer(this.S,this.C,n,this.O); return this.f32(this.O,n); }
   peek(){ this.e.vt_peek(this.S,this.K); return this.f32(this.K,50); }

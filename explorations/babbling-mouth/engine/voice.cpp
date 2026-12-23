@@ -449,7 +449,7 @@ static void substep(VoiceSim*s,V n_g,V n_t){
   for(int k=0;k<NT-1;k++) s->pt[k]+=s->Ct[k]*(s->ut[k]-s->ut[k+1]);
   s->pt[NT-1]+=s->Ct[NT-1]*(s->ut[NT-1]-s->ug);
   V uskin=zero;
-  const float mw=1.6f, bw=1100.f, kw=60000.f;       // wall mass, damping, stiffness per cm^2
+  const float mw=2.1f, bw=800.f, kw=84500.f;        // wall mass, damping, stiffness per cm^2: measured values for a relaxed cheek (Ishizaka et al., in Birkholz 2005, table 3.1)
   const float wa=dt/mw, wd=1.f/(1.f+dt*bw/mw);
   for(int k=0;k<NV;k++){
     V uw=s->Sw[k]*s->pw[k], heat=s->Sth[k]*loss_u(s->zp[k],s->p[k],dt);

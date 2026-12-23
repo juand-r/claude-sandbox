@@ -5,6 +5,8 @@ Every phoneme owns a small motor plan, and nothing else is stored:
   W  how strongly the phoneme insists on each articulator (log scale). A phoneme that does not care
      lets its neighbours decide: this is what makes neighbouring sounds overlap (coarticulation)
   D  timing: how much earlier or later the mouth, and separately the vocal folds, start and stop
+A consonant has two plans, one used before a vowel ("tea") and one used elsewhere ("eat"). They start out equal and
+may drift apart in later practice.
 The position of an articulator is the average of the targets of nearby phonemes, weighted by insistence and
 closeness in time, then smoothed by the inertia of the body.
 """
@@ -23,20 +25,31 @@ GLO = 11
 P = len(PHONES)
 GLIDING = ["AY", "AW", "OY", "EY", "OW", "CH", "JH"]                   # sounds made of two parts
 VOWELS = ["AA", "AE", "AH", "AO", "AW", "AX", "AY", "EH", "ER", "EY", "IH", "IY", "OW", "OY", "UH", "UW"]
+ISV = np.array([q in VOWELS for q in PHONES])
 REST = np.array([.25, .5, .5, .6, .42, .5, .35, .26, .3, .5, 0, .55], np.float32)   # posture of silence
 # how fast the pull of a phoneme fades outside its own time span, per articulator (seconds)
 FADE = np.array([.030, .024, .024, .016, .016, .030, .016, .024, .022, .050, .016, .012], np.float32)
 SIGMA = 1.7                  # inertia: width of the smoothing, in frames of 5 ms
 
 
+def plan_index(phones):
+    """Which plan each phone of a string uses: its own number, plus P for a consonant that no vowel follows."""
+    ph = np.asarray(phones); nxt = np.append(ph[1:], 0)
+    return ph + P * ((ph > 0) & ~ISV[ph] & ~ISV[nxt])
+
+
+def name(q):
+    return PHONES[q % P] + ("_" if q >= P else "")
+
+
 class Plans:
     def __init__(self):
-        self.T = np.tile(REST, (P, 2, 1)).astype(np.float32)
-        self.T[1:, :, GLO] = 0.3
-        self.W = np.zeros((P, NA), np.float32)
-        self.D = np.zeros((P, 4), np.float32)
-        self.W[0] = -2.5
-        self.W[0, GLO] = 0.0
+        self.T = np.tile(REST, (2 * P, 2, 1)).astype(np.float32)
+        self.T[:, :, GLO] = 0.3; self.T[[0, P], :, GLO] = REST[GLO]
+        self.W = np.zeros((2 * P, NA), np.float32)
+        self.D = np.zeros((2 * P, 4), np.float32)
+        self.W[[0, P]] = -2.5
+        self.W[[0, P], GLO] = 0.0
 
     def copy(self):
         q = Plans(); q.T, q.W, q.D = self.T.copy(), self.W.copy(), self.D.copy(); return q
@@ -48,13 +61,20 @@ class Plans:
     @staticmethod
     def load(path):
         d = json.load(open(path)); q = Plans(); assert d["phones"] == PHONES
-        q.T, q.W, q.D = (np.array(d[k], np.float32) for k in "TWD"); return q
+        q.T, q.W, q.D = (np.array(d[k], np.float32) for k in "TWD")
+        if len(q.T) == P: q.T, q.W, q.D = (np.concatenate([x, x]) for x in (q.T, q.W, q.D))
+        return q
+
+    def put(self, q, vec, both):
+        """Store a new plan; both: the two versions of a consonant stay equal."""
+        T, W, D = unpack(vec, q)
+        for i in ([q % P, q % P + P] if both else [q]): self.T[i], self.W[i], self.D[i] = T[0], W[0], D[0]
 
 
 # ---- one phoneme's plan as a flat vector, for the search
 def pack(pl, p):
     parts = [pl.T[p, 0], pl.W[p] / 3.0, pl.D[p] / 0.05]
-    if PHONES[p] in GLIDING:
+    if PHONES[p % P] in GLIDING:
         parts.insert(1, pl.T[p, 1])
     return np.concatenate(parts).astype(np.float64)
 
@@ -62,7 +82,7 @@ def pack(pl, p):
 def unpack(vecs, p):
     """[C, dim] -> T [C,2,NA], W [C,NA], D [C,4]"""
     vecs = np.atleast_2d(vecs)
-    two = PHONES[p] in GLIDING
+    two = PHONES[p % P] in GLIDING
     T1 = np.clip(vecs[:, :NA], -0.05, 1.05)
     T2 = np.clip(vecs[:, NA:2 * NA], -0.05, 1.05) if two else T1
     k = 2 * NA if two else NA
@@ -111,16 +131,17 @@ def breath(bounds, phones, frames, level=8.0):
     return smooth(level * p * p * (3 - 2 * p), 0).astype(np.float32)
 
 
-def controls(pl, phones, bounds, f0, level=8.0, p=None, vecs=None):
-    """phones [S], bounds [S+1]; f0: Hz, scalar or per frame. With p and vecs, phoneme p uses each candidate plan in turn.
-    -> [C, frames, NCTL]"""
+def controls(pl, phones, bounds, f0, level=8.0, p=None, vecs=None, both=True):
+    """phones [S], bounds [S+1]; f0: Hz, scalar or per frame. With p and vecs, plan p is replaced by each candidate in turn
+    (both: in both versions of the consonant). -> [C, frames, NCTL]"""
     phones = np.asarray(phones); bounds = np.asarray(bounds, np.float64)
     frames = int(np.ceil(bounds[-1] * v.FPS))
     C = 1 if vecs is None else len(vecs)
-    T = np.repeat(pl.T[phones][None], C, 0); W = np.repeat(pl.W[phones][None], C, 0); D = np.repeat(pl.D[phones][None], C, 0)
+    ix = plan_index(phones)
+    T = np.repeat(pl.T[ix][None], C, 0); W = np.repeat(pl.W[ix][None], C, 0); D = np.repeat(pl.D[ix][None], C, 0)
     if vecs is not None:
         t, w, d = unpack(vecs, p)
-        for s in np.where(phones == p)[0]:
+        for s in np.where(ix % P == p % P if both else ix == p)[0]:
             T[:, s], W[:, s], D[:, s] = t, w, d
     c = np.empty((C, frames, v.NCTL), np.float32)
     c[:, :, :NA] = movements(T, W, D, bounds, frames)

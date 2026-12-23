@@ -41,13 +41,13 @@ class Letters{ // the small network that guesses unknown words
     const out=[]; for(let j=0;j<T;j++){ let b=0; for(let c=1;c<C;c++) if(x[c*T+j]>x[b*T+j]) b=c; if(this.chunks[b]) out.push(...this.chunks[b].split(' ')); } return out; }
 }
 function conv(W,[O,I,K],b,x,C,T){ const y=new Float32Array(O*T), h=K>>1; for(let o=0;o<O;o++) for(let t=0;t<T;t++){ let s=b[o]; for(let j=0;j<K;j++){ const u=t+j-h; if(u<0||u>=T) continue; for(let i=0;i<I;i++) s+=W[(o*I+i)*K+j]*x[i*T+u]; } y[o*T+t]=s; } return y; }
-class Lexicon{
-  constructor(dict,letters){ this.d=dict; this.letters=letters; }
-  has(w){ return Object.prototype.hasOwnProperty.call(this.d,w); }
+class Lexicon{ // words: anything with get(word) -> 'K AE1 T' or undefined
+  constructor(words,letters){ this.words=words; this.letters=letters; }
+  get(w){ return this.words.get(w); }
   word(w,next){ if(w==='the'&&next&&VOWEL2.has(this.phones(next)[0].slice(0,2))) return ['DH','IY0']; return this.phones(w); }
-  phones(w){ if(this.has(w)) return this.d[w].split(' ');
-    if(w.endsWith("'s")&&this.has(w.slice(0,-2))){ const b=this.d[w.slice(0,-2)].split(' '), e=b[b.length-1]; return b.concat(['S','Z','SH','ZH','CH','JH'].includes(e)?['AH0','Z']:['P','T','K','F','TH'].includes(e)?['S']:['Z']); }
-    for(let k=w.length-3;k>2;k--) if(this.has(w.slice(0,k))&&this.has(w.slice(k))&&w.length-k>=3) return this.d[w.slice(0,k)].split(' ').concat(this.d[w.slice(k)].split(' '));
+  phones(w){ const d=x=>this.words.get(x); if(d(w)) return d(w).split(' ');
+    if(w.endsWith("'s")&&d(w.slice(0,-2))){ const b=d(w.slice(0,-2)).split(' '), e=b[b.length-1]; return b.concat(['S','Z','SH','ZH','CH','JH'].includes(e)?['AH0','Z']:['P','T','K','F','TH'].includes(e)?['S']:['Z']); }
+    for(let k=w.length-3;k>2;k--) if(w.length-k>=3&&d(w.slice(0,k))&&d(w.slice(k))) return d(w.slice(0,k)).split(' ').concat(d(w.slice(k)).split(' '));
     return this.letters.guess(w); }
 }
 function transcribe(text,lex){ const tk=tokens(text); return tk.map(([w,b],i)=>({word:w,phones:lex.word(w,i+1<tk.length&&!b?tk[i+1][0]:null),brk:b,func:FUNCTION.has(w)})).filter(w=>w.phones.length); }

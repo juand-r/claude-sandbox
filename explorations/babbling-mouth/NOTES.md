@@ -27,3 +27,12 @@ Times are UTC. Work started 2026-12-23 01:46.
 ## Listener
 Convolutional network, 3.4 million weights, sees 0.13 s to each side. Trained on 100 hours of LibriSpeech with published forced alignments.
 Accuracy per 10 ms frame on held-out speakers: 0.51 after 14 h heard, 0.59 after 27 h, 0.62 after 41 h, 0.64 after 55 h.
+
+## Trial run of the learning (02:18 to 02:33), with an unfinished listener
+Purpose: find out whether the idea works before the listener is ready. One core.
+- Babbling: 3.8 hours of simulated noise in 4 minutes. Every phoneme except "zh" (0.24) and "oo" as in "book" (0.41) was hit at least once with confidence above 0.5.
+- Sentences made only from the best accidents: word error rate 1.00, letter error rate 0.70 (wav2vec2, 16 development sentences).
+- Accidents that also worked in fresh contexts: 0.94 and 0.65.
+- After one round of practice (12 generations per phoneme): 0.87 and 0.60. "in this position she remained until a gentle hand was laid upon her shoulder" was transcribed as "sin less posicions heri min since en intle hind is lad upon her shender".
+- Conclusion: the pipeline works end to end. Continue with the finished listener.
+- Lesson: never run more threads than cores. Training slowed threefold when five threads shared four cores.

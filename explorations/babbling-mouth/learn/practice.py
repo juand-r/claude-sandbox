@@ -1,28 +1,31 @@
-"""Practice: try variations of one phoneme's plan in many contexts, keep what the listener understands best.
+"""Practice: try variations of one phoneme's plan in many contexts, keep what the listeners understand best.
 
 Search method: CMA-ES (Hansen), 16 variations per generation, judged on the real physics, never on a shortcut model.
-usage: practice.py LISTENER.pt START(babble .npz or plans .json) OUT_DIR ROUNDS GENERATIONS WORKERS MODE [only phones]"""
+usage: practice.py LISTENERS(comma separated) START(babble .npz or plans .json) OUT_DIR ROUNDS GENERATIONS WORKERS MODE [key=value ...]
+  MODE   simple: single vowels and consonants beside a vowel; real: windows of real speech; mixed: both;
+         phrase: one to three whole words, also scored on how well the words are read
+  split=1    let the two versions of each consonant (before a vowel, elsewhere) learn separately
+  only=T,D   practise only these phonemes;  sigma=0.1  size of the variations;  ctx=6  contexts per generation"""
 import sys, time, json, os, multiprocessing as mp
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 import numpy as np
 
-NCTX = 6
-EFFORT = 0.05
+EFFORT, NEIGHBOUR, READ = 0.05, 0.35, 0.5
 
 
-def score(ear, m, pl, p, vecs, ctxs, r, noisy=True):
-    """Mean credit of every candidate over the contexts. Returns target credit and neighbour credit."""
-    from hear import credit
-    v = m.v
-    tgt, nb = np.zeros(len(vecs)), np.zeros(len(vecs))
-    for ph, bo in ctxs:
+def score(ears, m, pl, p, vecs, ctxs, r, both=True, noisy=True):
+    """Mean credit of every candidate over the contexts -> target, neighbours, words (all [C], higher is better)"""
+    v = m.v; tgt, nb, rd = np.zeros(len(vecs)), np.zeros(len(vecs)), np.zeros(len(vecs)); reads = 0
+    for c in ctxs:
+        ph, bo, text = c if len(c) == 3 else (*c, None)
         frames = int(np.ceil(bo[-1] * v.FPS)); f0 = r.uniform(95, 150) * np.linspace(1.06, 0.92, frames)
-        c = m.controls(pl, ph, bo, f0, level=r.uniform(7, 9.5), p=p, vecs=vecs)
-        y = v.synth_many(c, seeds=np.full(len(c), int(r.integers(1, 1 << 30))))
-        k = credit(ear.logp(y, noise=r.uniform(12, 28) if noisy else 0), ph, bo)
-        hit = ph == p; other = (ph != p) & (ph > 0)
-        tgt += k[:, hit].mean(1); nb += k[:, other].mean(1) if other.any() else k[:, hit].mean(1)
-    return tgt / len(ctxs), nb / len(ctxs)
+        ctl = m.controls(pl, ph, bo, f0, level=r.uniform(7, 9.5), p=p, vecs=vecs, both=both)
+        y = v.synth_many(ctl, seeds=np.full(len(ctl), int(r.integers(1, 1 << 30)))); noise = r.uniform(12, 28) if noisy else 0
+        ix = m.plan_index(ph); hit = (ix % m.P == p % m.P) if both else ix == p; other = ~hit & (ph > 0)
+        for e in ears:
+            k, read = e.credit(y, ph, bo, noise, text); t = k[:, hit].mean(1) / len(ears); tgt += t; nb += k[:, other].mean(1) / len(ears) if other.any() else t
+            if read is not None: rd += read; reads += 1
+    n = len(ctxs); return tgt / n, nb / n, rd / max(1, reads)
 
 
 def effort(m, vecs, p):
@@ -35,82 +38,67 @@ def effort(m, vecs, p):
 _S = {}
 
 
-def _init(listener):
+def _init(listeners):
     import torch
     torch.set_num_threads(1)
     import motor as m
-    from hear import Ear
+    from hear import ears
     from contexts import Material
-    _S.update(m=m, ear=Ear(listener, seed=os.getpid()), mat=Material())
+    _S.update(m=m, ears=ears(listeners, os.getpid()), mat=Material())
+
+
+def _plans(m, plans):
+    pl = m.Plans(); pl.T, pl.W, pl.D = plans; return pl
 
 
 def _pick(args):
     """Second look at the lucky accidents of babbling: which of them works again in fresh, simple contexts?"""
-    p, plans, vecs, seed = args
-    m, r = _S["m"], np.random.default_rng(seed)
-    pl = m.Plans(); pl.T, pl.W, pl.D = plans
-    ctx = [_S["mat"].simple(r, p) for _ in range(8)]
-    t, n = score(_S["ear"], m, pl, p, vecs, ctx, r)
-    j = int(np.argmax(t - effort(m, vecs, p)))
-    return p, vecs[j], float(t[j])
+    p, plans, vecs, seed = args; m, r = _S["m"], np.random.default_rng(seed)
+    t, _, _ = score(_S["ears"], m, _plans(m, plans), p, vecs, [_S["mat"].simple(r, p) for _ in range(8)], r)
+    j = int(np.argmax(t - effort(m, vecs, p))); return p, vecs[j], float(t[j])
 
 
 def _learn(args):
     import cma
-    p, plans, gens, mode, sigma, seed = args
-    m, ear, mat, r = _S["m"], _S["ear"], _S["mat"], np.random.default_rng(seed)
-    pl = m.Plans(); pl.T, pl.W, pl.D = plans
-    x0 = m.pack(pl, p)
-    es = cma.CMAEvolutionStrategy(x0, sigma, dict(popsize=16, verbose=-9, seed=seed % 100000 + 1, CMA_diagonal=gens // 3))
-    draw = lambda: [(mat.simple if (mode == "simple" or (mode == "mixed" and r.uniform() < 0.3)) else mat.real)(r, p) for _ in range(NCTX)]
+    p, plans, gens, mode, sigma, seed, both, nctx = args; m, ears, mat, r = _S["m"], _S["ears"], _S["mat"], np.random.default_rng(seed)
+    pl = _plans(m, plans); x0 = m.pack(pl, p); es = cma.CMAEvolutionStrategy(x0, sigma, dict(popsize=16, verbose=-9, seed=seed % 100000 + 1, CMA_diagonal=max(2, gens // 3)))
+    kind = lambda: mat.phrase if mode == "phrase" else mat.simple if mode == "simple" or (mode == "mixed" and r.uniform() < 0.3) else mat.real
+    draw = lambda n: [kind()(r, p, both) for _ in range(n)]
+    total = lambda s, X: s[0] + NEIGHBOUR * s[1] + READ * s[2] - effort(m, X, p)
     for g in range(gens):
-        X = np.array(es.ask()); t, n = score(ear, m, pl, p, X, draw(), r)
-        es.tell(list(X), list(-(t + 0.35 * n) + effort(m, X, p)))
-    # keep the new plan only if it beats the old one on fresh contexts
-    X = np.stack([x0, es.result.xfavorite]); ctx = [c for _ in range(4) for c in draw()]
-    t, n = score(ear, m, pl, p, X, ctx, r); f = t + 0.35 * n - effort(m, X, p)
-    j = int(f[1] > f[0])
-    return p, X[j], float(t[j]), float(n[j]), float(t[0])
+        X = np.array(es.ask()); es.tell(list(X), list(-total(score(ears, m, pl, p, X, draw(nctx), r, both), X)))
+    # keep the new plan only if it beats the old one on fresh contexts; 16 lanes: 4 candidates, old and new, 4 noise seeds each would cost the same
+    X = np.stack([x0, es.result.xfavorite, es.result.xbest]); s = score(ears, m, pl, p, X, draw(24), r, both); f = total(s, X); j = int(np.argmax(f))
+    return p, X[j], float(s[0][j]), float(s[1][j]), float(s[2][j]), float(s[0][0]), j
 
 
 def main():
-    listener, start, out, rounds, gens, workers, mode = sys.argv[1:8]
-    rounds, gens, workers = int(rounds), int(gens), int(workers)
+    listeners, start, out, rounds, gens, workers, mode = sys.argv[1:8]; opt = dict(a.split("=") for a in sys.argv[8:])
+    rounds, gens, workers = int(rounds), int(gens), int(workers); both = not int(opt.get("split", 0)); nctx = int(opt.get("ctx", 6))
     import motor as m
     P = m.PHONES; os.makedirs(out, exist_ok=True); rng = np.random.default_rng(int(time.time()) % 100000)
-    only = [P.index(q) for q in sys.argv[8].split(",")] if len(sys.argv) > 8 else list(range(1, len(P)))
-    pool = mp.get_context("spawn").Pool(workers, _init, (listener,))
-    log = open(f"{out}/log.txt", "a"); say = lambda s: (print(s, flush=True), log.write(s + "\n"), log.flush())
-    t0 = time.time()
-
-    def put(pl, p, vec):
-        T, W, D = m.unpack(vec, p); pl.T[p], pl.W[p], pl.D[p] = T[0], W[0], D[0]
-
+    todo = list(range(1, m.P)) + ([] if both else [m.P + p for p in range(1, m.P) if not m.ISV[p] and P[p] not in ("W", "Y", "HH")])
+    if "only" in opt: todo = [q for q in todo if P[q % m.P] in opt["only"].split(",")]
+    pool = mp.get_context("spawn").Pool(workers, _init, (listeners,)); log = open(f"{out}/log.txt", "a"); say = lambda s: (print(s, flush=True), log.write(s + "\n"), log.flush()); t0 = time.time()
     if start.endswith(".json"):
         pl = m.Plans.load(start); k0 = json.load(open(start))["info"].get("round", 0)
     else:
         d = np.load(start); pl = m.Plans(); cands = {}
-        for p in range(1, len(P)):
-            n = P[p]; T, W, D = d[f"T_{n}"], d[f"W_{n}"], d[f"D_{n}"]
-            parts = [T[:, 0], W / 3.0, D / 0.05]
+        for p in range(1, m.P):
+            n = P[p]; T, W, D = d[f"T_{n}"], d[f"W_{n}"], d[f"D_{n}"]; parts = [T[:, 0], W / 3.0, D / 0.05]
             if n in m.GLIDING: parts.insert(1, T[:, 1])
-            cands[p] = np.concatenate(parts, 1)[:32].astype(np.float64); put(pl, p, cands[p][0])
+            cands[p] = np.concatenate(parts, 1)[:32].astype(np.float64); pl.put(p, cands[p][0], True)
         pl.save(f"{out}/plans_00.json", round=0, stage="best accidents of babbling")
         for rep in range(2):
-            for p, vec, t in pool.imap_unordered(_pick, [(p, (pl.T, pl.W, pl.D), cands[p], int(rng.integers(1 << 30))) for p in cands]):
-                put(pl, p, vec)
-        k0 = 1; pl.save(f"{out}/plans_01.json", round=1, stage="accidents that work twice")
-        say(f"[{(time.time()-t0)/60:.1f} min] picked starting plans")
+            for p, vec, t in pool.imap_unordered(_pick, [(p, (pl.T, pl.W, pl.D), cands[p], int(rng.integers(1 << 30))) for p in cands]): pl.put(p, vec, True)
+        k0 = 1; pl.save(f"{out}/plans_01.json", round=1, stage="accidents that work twice"); say(f"[{(time.time()-t0)/60:.1f} min] picked starting plans")
     for k in range(k0 + 1, k0 + 1 + rounds):
-        sigma = 0.16 if k - k0 <= 2 else 0.10 if k - k0 <= 5 else 0.07
-        jobs = [(p, (pl.T, pl.W, pl.D), gens, mode, sigma, int(rng.integers(1 << 30))) for p in only]
-        res = {}
-        for p, vec, t, n, told in pool.imap_unordered(_learn, jobs):
-            res[p] = (vec, t, n, told)
-        for p in res: put(pl, p, res[p][0])
-        pl.save(f"{out}/plans_{k:02d}.json", round=k, stage=mode, credit={P[p]: round(float(np.exp(res[p][1])), 3) for p in res})
-        say(f"[{(time.time()-t0)/60:.1f} min] round {k} {mode}: understood {np.mean([np.exp(res[p][1]) for p in res]):.3f} (before {np.mean([np.exp(res[p][3]) for p in res]):.3f}) | "
-            + " ".join(f"{P[p]}:{np.exp(res[p][1]):.2f}" for p in sorted(res)))
+        sigma = float(opt.get("sigma", 0.16 if k <= 3 else 0.10 if k <= 6 else 0.07)); res = {}
+        jobs = [(p, (pl.T, pl.W, pl.D), gens, mode, sigma, int(rng.integers(1 << 30)), both, nctx) for p in todo]
+        for p, *a in pool.imap_unordered(_learn, jobs): res[p] = a
+        for p in res: pl.put(p, res[p][0], both)
+        mean = lambda i: np.mean([res[p][i] for p in res]); pl.save(f"{out}/plans_{k:02d}.json", round=k, stage=mode, listeners=listeners, split=not both, credit={m.name(p): round(float(np.exp(res[p][1])), 3) for p in res})
+        say(f"[{(time.time()-t0)/60:.1f} min] round {k} {mode}{'' if both else ' split'}: understood {np.mean([np.exp(res[p][1]) for p in res]):.3f} (before {np.mean([np.exp(res[p][4]) for p in res]):.3f}), neighbours {np.exp(mean(2)):.3f}, letters {np.exp(mean(3)):.3f}, {sum(res[p][5] > 0 for p in res)} of {len(res)} plans changed | " + " ".join(f"{m.name(p)}:{np.exp(res[p][1]):.2f}" for p in sorted(res)))
 
 
 if __name__ == "__main__":

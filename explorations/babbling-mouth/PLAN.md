@@ -16,9 +16,9 @@ networks may listen, and may decide rhythm and pitch, but they never produce sou
 - [ ] PDF report and reproducible code
 
 ## Steps
-1. [ ] Physics engine (C++): tube acoustics, vocal folds, noise, nose, lips. Tests against
+1. [x] Physics engine (C++): tube acoustics, vocal folds, noise, nose, lips. Tests against
        known answers (tube resonances) and measured data.
-2. [ ] Mouth geometry: articulator positions -> cross-section along the tract.
+2. [x] Mouth geometry: articulator positions -> cross-section along the tract.
 3. [ ] Listener: a phone recogniser trained on human speech. It plays the caregiver.
 4. [ ] Babble at random; find accidental successes; practise syllables, words, sentences.
 5. [ ] Rhythm and pitch of sentences, learned from human recordings.
@@ -31,6 +31,17 @@ networks may listen, and may decide rhythm and pitch, but they never produce sou
   choose anything. Development uses other sentences and other recognisers.
 - Report word error rate with baselines (human recordings, eSpeak formant synthesis) and
   list failures.
+
+Details, written down on 2026-12-23 at 02:43 UTC, before the judge has heard anything:
+- Sentences: the 250 Harvard sentences for which the Open Speech Repository has a human recording
+  (25 files, 10 sentences each). All systems say the same 250.
+- Judge: `openai/whisper-medium.en`, greedy decoding, each sentence on its own, no prompt. The smaller
+  `whisper-small.en` is reported beside it. Text is lower-cased, punctuation removed, numbers spelled out.
+- Main number: word error rate over all 250 sentences, with a 95% interval from resampling sentences.
+- The test is run once on the final system. If it has to be run again, both runs are reported and the
+  reason is given.
+- Human recordings are telephone quality (8 kHz sampling). The simulated voice and eSpeak are therefore
+  judged twice: at full quality, and reduced to the same telephone band.
 
 ## Rules for myself
 - State what was learned and what was set by hand.

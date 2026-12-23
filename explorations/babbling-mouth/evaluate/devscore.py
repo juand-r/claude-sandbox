@@ -17,15 +17,18 @@ def pitch(bounds, phones, frames, top=128, r=None):
     return np.exp(m.smooth(f, 0))
 
 
-def speak(pl, items, anat=None):
-    """Synthesise items of any length, 16 at a time, grouped by length."""
-    cs = [m.controls(pl, np.array(u["phones"]), np.array(u["bounds"]), pitch(np.array(u["bounds"]), u["phones"], int(np.ceil(u["bounds"][-1] * v.FPS))))[0] for u in items]
+def speak_controls(cs, anat=None):
+    """Synthesise control tracks of any length, 16 at a time, grouped by length."""
     order = np.argsort([len(c) for c in cs]); out = [None] * len(cs)
     for k in range(0, len(order), v.LANES):
         g = order[k:k + v.LANES]; F = max(len(cs[i]) for i in g)
         pad = np.stack([np.concatenate([cs[i], np.repeat(cs[i][-1:], F - len(cs[i]), 0)]) for i in g]); y = v.synth(pad, anat)
         for i, a in zip(g, y): out[i] = a[:len(cs[i]) * v.FRAME]
     return out
+
+
+def speak(pl, items, anat=None):
+    return speak_controls([m.controls(pl, np.array(u["phones"]), np.array(u["bounds"]), pitch(np.array(u["bounds"]), u["phones"], int(np.ceil(u["bounds"][-1] * v.FPS))))[0] for u in items], anat)
 
 
 def norm(s):
@@ -62,14 +65,16 @@ class Moon:
 
 def main():
     from ears import to16k
-    pl = m.Plans.load(sys.argv[1]); n = int(sys.argv[2]) if len(sys.argv) > 2 else 40; which = sys.argv[3] if len(sys.argv) > 3 else "w2v"
-    items = json.load(open("/home/user/work/devset.json"))[:n]; t0 = time.time(); ys = speak(pl, items); t1 = time.time()
-    xs = [to16k(y[None] / (np.abs(y).max() + 1e-6) * 0.5)[0].numpy() for y in ys]
-    if len(sys.argv) > 4:
-        os.makedirs(sys.argv[4], exist_ok=True); [sf.write(f"{sys.argv[4]}/{u['id']}.wav", y / (np.abs(y).max() + 1e-6) * 0.7, v.FS) for u, y in zip(items, ys)]
-    asr = dict(w2v=W2V, moon=Moon)[which](); hyp = asr(xs); ref = [norm(u["text"]) for u in items]
-    print(f"{which}: word error rate {jiwer.wer(ref, hyp):.3f}, letter error rate {jiwer.cer(ref, hyp):.3f} on {n} sentences ({t1 - t0:.0f} s to speak, {time.time() - t1:.0f} s to recognise)")
-    for r, h in list(zip(ref, hyp))[:6]: print("  said :", r, "\n  heard:", h)
+    files = sys.argv[1].split(","); n = int(sys.argv[2]) if len(sys.argv) > 2 else 40; which = sys.argv[3] if len(sys.argv) > 3 else "w2v"
+    items = json.load(open("/home/user/work/devset.json"))[:n]; asr = dict(w2v=W2V, moon=Moon)[which](); ref = [norm(u["text"]) for u in items]
+    for f in files:
+        t0 = time.time(); ys = speak(m.Plans.load(f), items); t1 = time.time()
+        xs = [to16k(y[None] / (np.abs(y).max() + 1e-6) * 0.5)[0].numpy() for y in ys]
+        if len(sys.argv) > 4:
+            os.makedirs(sys.argv[4], exist_ok=True); [sf.write(f"{sys.argv[4]}/{u['id']}.wav", y / (np.abs(y).max() + 1e-6) * 0.7, v.FS) for u, y in zip(items, ys)]
+        hyp = asr(xs)
+        print(f"{'/'.join(f.split('/')[-2:])} {which}: word error rate {jiwer.wer(ref, hyp):.3f}, letter error rate {jiwer.cer(ref, hyp):.3f} on {n} sentences ({t1 - t0:.0f} s to speak, {time.time() - t1:.0f} s to recognise)", flush=True)
+        for r, h in list(zip(ref, hyp))[:4]: print("  said :", r, "\n  heard:", h, flush=True)
 
 
 if __name__ == "__main__":
