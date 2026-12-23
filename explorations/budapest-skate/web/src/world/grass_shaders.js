@@ -1,7 +1,7 @@
 // Shaders for everything low that grows or lies on the ground: grass, flowers, fallen leaves, the squares of soil around street trees.
 import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
 
-export const MAP_SIDE = 512, MAP_METRES = 102.4;                   // map of the ground around the camera: texels and metres of a side
+export const MAP_SIDE = 384, MAP_METRES = 96;                      // map of the ground around the camera: texels and metres of a side
 export const PARTS = 12, CORNERS = PARTS * 3;                      // triangles of a tuft
 
 // What grows on the classes of ground (names as in pipeline/packlib.py): mean colour of the class seen from above (linear; the same numbers as ALBEDO in

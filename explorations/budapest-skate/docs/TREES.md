@@ -36,8 +36,8 @@ are, so a crown keeps its density at every distance and nothing shimmers. A test
 deviation. `tree_models.js` writes one row of colours for each species into a small texture that all shaders read.
 
 ## Low plants
-Nothing is stored for a blade of grass. For each square of 4 m within 42 m the vertex shader throws tufts that are always the same ones, and finds the ground in a map (512 x 512 texels,
-102 m) that is drawn from above when the camera has moved on by 8 m. A tuft is twelve blades, three flowers or six fallen leaves. Where the blades end, nothing changes in colour,
+Nothing is stored for a blade of grass. For each square of 4 m within 42 m the vertex shader throws tufts that are always the same ones, and finds the ground in a map (384 x 384 texels,
+96 m) that is drawn from above when the camera has moved on by 8 m. A tuft is six strips of five blades, three flowers or six fallen leaves. Where the blades end, nothing changes in colour,
 because the ground shader uses the same function (`lawn()` in `grass_shaders.js`).
 
 ## Checks
