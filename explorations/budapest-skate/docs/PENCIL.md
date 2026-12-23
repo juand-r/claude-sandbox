@@ -45,6 +45,10 @@ Crowns get an outline, single leaves do not. A gap of one pixel gets no line eit
 
 A stroke is drawn anew about 2.6 times per second, not all at the same time.
 
+**What other parts have to know.** Whatever is written into the G-buffer becomes pencil by itself, with outlines, hatching and paint. `MODEL_TOON` and `MODEL_UNLIT` always keep their colours (Pamacs, the Meszelo, marks of the missions).
+Things that move by themselves (`moving`) are hatched on the paper instead of in the world. What is blended in `drawAfter` has no depth and is not drawn: overhead wires, for example, have to go into the G-buffer, at least one pixel wide.
+What is drawn in `drawOver` (rain, snow) lies on top of the paper as it is.
+
 ## The paint map
 
 Two maps hold the same value: the whole city at 8 m per cell (2816 x 2560 bytes), and 1024 x 1024 m around the player at 1 m per cell. The fine one moves with the player in steps of
