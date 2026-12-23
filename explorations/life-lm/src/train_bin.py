@@ -140,6 +140,15 @@ def full_eval(m, val):
     return int(ok.sum()), ok.shape[1]
 
 
+def swap(m, ema):
+    """Exchange the model's latents with the EMA copies (calling it twice restores)."""
+    for k, v in ema.items():
+        p = getattr(m, k).data
+        tmp = p.clone()
+        p.copy_(v)
+        v.copy_(tmp)
+
+
 def project_float(st, F, scale):
     """Float-weight checkpoint -> ternary latents. Per row, A and the pre-activation are divided by
     alpha = mean |A| over the row's top-F entries (a positive row scale does not change the step); the forward
@@ -183,6 +192,7 @@ def main():
     ap.add_argument("--init_scale", type=float, default=1.0, help="std of the latent A at init (ternary)")
     ap.add_argument("--eval_every", type=int, default=1000)
     ap.add_argument("--init", default="", help="start from this .pt (latents)")
+    ap.add_argument("--ema", type=float, default=0.0, help="if > 0: EMA decay of the latents; evaluate/save the EMA")
     ap.add_argument("--threads", type=int, default=1)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--name", required=True)
@@ -199,6 +209,7 @@ def main():
         st = ck["state"]
         if ck["args"]["wq"] == "float" and a.wq in ("ternary", "blend"):
             st = project_float(st, a.F, a.init_scale)
+        assert torch.equal(st["bits"], m.bits), "--code differs from the code table of the --init checkpoint"
         m.load_state_dict(st)
     opt = torch.optim.Adam([dict(params=[m.A], lr=a.lr), dict(params=[m.theta], lr=a.lr * a.lr_theta)])
     base = [g["lr"] for g in opt.param_groups]
@@ -208,14 +219,26 @@ def main():
     ar = torch.arange(a.T + 1)
     h = torch.zeros(a.bs, a.N - NB)
     log, t0, best = [], time.time(), -1.0
+    ema = {k: getattr(m, k).detach().clone() for k in ("A", "theta")} if a.ema else {}
     print(" ".join(sys.argv), flush=True)
     b0, b1 = (float(v) * a.steps for v in a.blend.split(","))
     for step in range(a.steps + 1):
         m.lam = min(1.0, max(0.0, (step - b0) / max(1.0, b1 - b0))) if a.wq == "blend" else 1.0
         if step % a.eval_every == 0 or step == a.steps:
             m.choose_h0(train)
-            acc = fast_eval(m, val)
-            rec = dict(step=step, t=round(time.time() - t0), fast_acc=round(acc, 4), lam=round(m.lam, 3))
+            acc = raw_acc = fast_eval(m, val)
+            use_ema = False
+            if ema:                                    # also evaluate the EMA latents; keep whichever is better
+                swap(m, ema)
+                m.choose_h0(train)
+                acc = fast_eval(m, val)
+                use_ema = acc > raw_acc
+                if not use_ema:
+                    swap(m, ema)
+                    m.choose_h0(train)
+                    acc = raw_acc
+            rec = dict(step=step, t=round(time.time() - t0), fast_acc=round(acc, 4), raw_acc=round(raw_acc, 4),
+                       use_ema=use_ema, lam=round(m.lam, 3))
             if m.exact():
                 em = m.export()
                 rec["sample"] = ExactModel(**em).generate(160)
@@ -225,6 +248,8 @@ def main():
             if acc > best and (m.exact() or not exportable):
                 best = acc
                 torch.save(dict(state=m.state_dict(), args=vars(a), step=step, fast_acc=acc), out + ".pt")
+            if use_ema:
+                swap(m, ema)
         if step == a.steps:
             break
         f = min(1.0, (step + 1) / a.warmup) * 0.5 * (1 + math.cos(math.pi * step / a.steps))
@@ -239,6 +264,8 @@ def main():
         loss.backward()
         torch.nn.utils.clip_grad_norm_(m.parameters(), a.clip)
         opt.step()
+        for k, v in ema.items():
+            v.mul_(a.ema).add_(getattr(m, k).detach(), alpha=1 - a.ema)
         if step % 100 == 0:
             tacc = ((u > 0).float() == m.bits[chars[:, 1:]]).all(-1).float().mean().item()
             print(f"step {step} loss {loss.item():.4f} train_acc {tacc:.4f} t={time.time() - t0:.0f}s", flush=True)

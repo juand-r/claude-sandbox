@@ -1,0 +1,115 @@
+{
+ "cmd": "src/train_bin.py --name b3_n128_f32_tau1 --N 128 --F 32 --steps 15000 --tau 1 --eval_every 1500",
+ "args": {
+  "data": "data/open_k1000.txt",
+  "N": 128,
+  "F": 32,
+  "code": "default",
+  "wq": "ternary",
+  "blend": "0,0.3",
+  "unit": "step",
+  "steps": 15000,
+  "bs": 128,
+  "T": 128,
+  "lr": 0.003,
+  "lr_theta": 3.0,
+  "warmup": 300,
+  "tau": 1.0,
+  "noise": 0.0,
+  "s_out": 0.5,
+  "clip": 1.0,
+  "init_scale": 1.0,
+  "eval_every": 1500,
+  "init": "",
+  "threads": 1,
+  "seed": 0,
+  "name": "b3_n128_f32_tau1"
+ },
+ "best_step": 12000,
+ "fast_acc": 0.318115234375,
+ "log": [
+  {
+   "step": 0,
+   "t": 1,
+   "fast_acc": 0.0133,
+   "lam": 0.0,
+   "sample": "wyzxzzyz#yz#y#zzyzzyry##yz##y##yztyyzyy#ux#y#qy#u#qt##y#zv##vx#u##ywzqy#v#yz#yy#myuznyz#y##rrz#wyyzuyzrq##yyyz#y##szyyyx#rqyzrzzzyrvty#yz#tyvyyy#yyzzzy#vzzzzwyz"
+  },
+  {
+   "step": 1500,
+   "t": 71,
+   "fast_acc": 0.1563,
+   "lam": 0.333,
+   "sample": "r dnu\n\nbd \nmn,ncnf\nno t.\nn.and w\n , ni\n d.i\n.bq\n d\nr, th\n ,\nr  bq  l  gmn. am cnv\n bo \n .br \n .an,bt v\nnba ba bc\nr . men . s .\nrffbc p\nn d. , pgmn.bte\nbtfi dcn "
+  },
+  {
+   "step": 3000,
+   "t": 139,
+   "fast_acc": 0.1758,
+   "lam": 0.667,
+   "sample": "o m .aopf bs. aq.tcvbx,nt\ns a dko dap.,npatedfsvdv.qp\nrd\nrc de\n..sx\nn m dagmddh\nnq\nchd te\n to\n.cp.d timg. te\nfdnpfsfcfdx..rw\ndl#\nncue das dbtin.c dim disfd tu\n "
+  },
+  {
+   "step": 4500,
+   "t": 214,
+   "fast_acc": 0.2231,
+   "lam": 1.0,
+   "sample": "p,af rc\nnd\nrg\npgn# ud,no diyffaqn. timm o.cj, tc\nndau,bcf \nq,\np\n xcqe  ai\n c\nbk\np,\nmd\nr.\nr,mp,\n s\n\nn, s cn\np.,\nbqp.bbif.\np,ba\n tderd\np.d\n\nmpon a time, sf\nre #as"
+  },
+  {
+   "step": 6000,
+   "t": 301,
+   "fast_acc": 0.2671,
+   "lam": 1.0,
+   "sample": "nh\nne  an.  jh di\nn.\nn ath d\nn \n time  rpen \np m bd r e d m\n  tf\n  qpg bjcj .\nn \n\nn\n bc  ape  ate  cm dfby o s e tiy. q  unm\n ch q \nbde  per.\nn.\nx  jap. lat \nn."
+  },
+  {
+   "step": 7500,
+   "t": 385,
+   "fast_acc": 0.256,
+   "lam": 1.0,
+   "sample": "t k dabdbdea  c c d daa dat.bdea datdbk\nb.bd\ne d\ny dabdbd\nq d d\ntba.bdia dbc d c daa daddde .ibd dbc d.bd\ne d\nr dfbdabd c dblbb\n dbc d.abd dbc d.bd\ne d\nr dfbdab"
+  },
+  {
+   "step": 9000,
+   "t": 476,
+   "fast_acc": 0.2772,
+   "lam": 1.0,
+   "sample": "m.c eeq.d\nn.\nn.aud\nt.e\nnc\n  tee .am.d e\np,n, aqd\nt \n temp,\nn,  iq .eq. te\n\nrc\n eso  iam ,\nq \nrg rk\nm c\nn, c and di\nn.mu cbqe\n c\nr.\nmp\nmdcn ia dbg\nn,em \nn, s m c"
+  },
+  {
+   "step": 10500,
+   "t": 553,
+   "fast_acc": 0.2963,
+   "lam": 1.0,
+   "sample": "m. tee boe\nnd \nnn k\nr\nf boe. dee d\nr.  em \nmb i\nn,n d\ny d y\nn,n. eun, d,\nn  y \nr \nu  d\ne d\nr.\nn \nud\nn\nn\nn, d i\nn,nm ,n.\nn.\ned bue  amed dem d\nv\nn, re\nn \nr \nn c "
+  },
+  {
+   "step": 12000,
+   "t": 618,
+   "fast_acc": 0.3181,
+   "lam": 1.0,
+   "sample": "qpeb.aq di  # i\n dcu dy es cmd.d\nnhar bs\ned tg\nnkqy date ap the dq#e  ami dat. s ebdaq .ase  s\nu d\n# diy .ao c despd\nnfqe paqfd \nqm d.\nrp\nq. the dq#eb dy eqnem "
+  },
+  {
+   "step": 13500,
+   "t": 690,
+   "fast_acc": 0.2627,
+   "lam": 1.0,
+   "sample": "mnaebuton a time\n cmp, s \n\nda#b c\nq q\no qmm.m.mn\na tey d\nq\nbc  \ntey t\nq.ap cm and\nq, teen, s e\ntaqe..sni baq, deq\n..c\nr i\nt\nt\nb,\nr,ebm\nqn,\nr i qmnc .\nq c s\nq c\n"
+  },
+  {
+   "step": 15000,
+   "t": 763,
+   "fast_acc": 0.2995,
+   "lam": 1.0,
+   "sample": "bp mfi  aneb dee  q \nn ameb diy. qfen au m\nq a lip \n a diqd eep m c\nbyo,n  dau. s \n .ay\n a\nebp.\n  au  ,f\nn.en au  o e h\nre\n c\nr.\nnfau o s \n dam\n, sfe e #aq \n ci"
+  }
+ ],
+ "val_acc": 0.31911859532020764,
+ "val_correct": 318219,
+ "val_chars": 997181,
+ "val_bit_acc": 0.7184356701541645,
+ "clamped": 0,
+ "sample": "qpeb.aq di  # i\n dcu dy es cmd.d\nnhar bs\ned tg\nnkqy date ap the dq#e  ami dat. s ebdaq .ase  s\nu d\n# diy .ao c despd\nnfqe paqfd \nqm d.\nrp\nq. the dq#eb dy eqnem am de\nfdtk\nnboebd cmb km d,b.boe\nndqe eqp d\ntfc cqcfbby .see time. tg\nt\nnga day  ayf dq# baz. sne .aq\nd se  cmb\nkb.bsfe dq#\n.\nth nk\nr..bofan"
+}

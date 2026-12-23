@@ -136,9 +136,11 @@ def place_io(cells, tin, tout, sym, target, k=0):
     return c, tr_delay(out_p, dt)
 
 
-def turn(target, dout, k=0):
-    """Snark on target's lane (slid k steps) turning it to direction dout. Returns (cells, out_tr)."""
-    for cells, tin, tout in SNARKS:
+def turn(target, dout, k=0, variants=None):
+    """Snark on target's lane (slid k steps) turning it to direction dout. Returns (cells, out_tr).
+    variants: Snark variant indices to try, in order (default: all)."""
+    for vi in (variants if variants is not None else range(len(SNARKS))):
+        cells, tin, tout = SNARKS[vi]
         for sym in SYM:
             m = SYM[sym]
             if tr_transform(tin, m)[0] == target[0] and tr_transform(tout, m)[0] == dout:

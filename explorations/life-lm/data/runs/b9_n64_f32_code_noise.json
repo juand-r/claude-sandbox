@@ -1,0 +1,183 @@
+{
+ "cmd": "src/train_bin.py --name b9_n64_f32_code_noise --N 64 --F 32 --code data/runs/code_opt.json --steps 15000 --tau 1 --noise 0.5 --eval_every 1000 --ema 0.999",
+ "args": {
+  "data": "data/open_k1000.txt",
+  "N": 64,
+  "F": 32,
+  "code": "data/runs/code_opt.json",
+  "wq": "ternary",
+  "blend": "0,0.3",
+  "unit": "step",
+  "steps": 15000,
+  "bs": 128,
+  "T": 128,
+  "lr": 0.003,
+  "lr_theta": 3.0,
+  "warmup": 300,
+  "tau": 1.0,
+  "noise": 0.5,
+  "s_out": 0.5,
+  "clip": 1.0,
+  "init_scale": 1.0,
+  "eval_every": 1000,
+  "init": "",
+  "ema": 0.999,
+  "threads": 1,
+  "seed": 0,
+  "name": "b9_n64_f32_code_noise"
+ },
+ "best_step": 15000,
+ "fast_acc": 0.2802458703517914,
+ "log": [
+  {
+   "step": 0,
+   "t": 2,
+   "fast_acc": 0.0212,
+   "raw_acc": 0.0212,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "uqqqbbphh.kkb##qzphhhhbqbqqbbphkkqcs.ip#bppskqhbhhphbpbhqphqubhhhbhhyh.pybhphkqhbl.hhqqzqphkbph.qlkqphbphkqckbh.h.hhh.bqbqqbhppqqlhhpl.ppbhpzqphhukbhhqqbqqkbpph"
+  },
+  {
+   "step": 1000,
+   "t": 36,
+   "fast_acc": 0.1579,
+   "raw_acc": 0.1579,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "o  i  aw i dw i dw i dw i dw i dw i dw i dw i dw i dw i dw i dw i dw i dw i dw i dw i dw i dw i dw i dw i dw i dw i dw i dw i dw i dw i dw i dw i dw i dw i dw i"
+  },
+  {
+   "step": 2000,
+   "t": 68,
+   "fast_acc": 0.1791,
+   "raw_acc": 0.1791,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "e a ea oi dde ni dde an ion aa nde ion aonwid aetewed onoefonne a di dde an ion aa nde ion aonwid aetewed onoefonne a di dde an ion aa nde ion aonwid aetewed on"
+  },
+  {
+   "step": 3000,
+   "t": 96,
+   "fast_acc": 0.1592,
+   "raw_acc": 0.1592,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "o aod ianmwemae ia wid daneoe aamweme  ai wewx wo io#ege ea  ae ei gi di gite eae di i xig witee dan wemae ia wid daneoe aamweme  ai wewx wo io#ege ea  ae ei gi"
+  },
+  {
+   "step": 4000,
+   "t": 123,
+   "fast_acc": 0.176,
+   "raw_acc": 0.176,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": ".ejeareanlejenloj annjonsi ja limsa ra wimranrewwq. woyed datr amwthfr anj aorednyenp wa  a zi# wojenye wa  ae woyenuon aojranzednjenpejea goronrinredriojrea wa"
+  },
+  {
+   "step": 5000,
+   "t": 152,
+   "fast_acc": 0.1852,
+   "raw_acc": 0.1852,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "eni  iemwe iwww id witr ia  i  adwww, ii wwt ii wi  i wd tie witr ia  i  adwww, ii wwt ii wi  i wd tie witr ia  i  adwww, ii wwt ii wi  i wd tie witr ia  i  adw"
+  },
+  {
+   "step": 6000,
+   "t": 181,
+   "fast_acc": 0.2385,
+   "raw_acc": 0.2385,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "enuenw ni e  od o w \ni  iet wen a litrw ni e  od o w \ni  iet wen a litrw ni e  od o w \ni  iet wen a litrw ni e  od o w \ni  iet wen a litrw ni e  od o w \ni  iet "
+  },
+  {
+   "step": 7000,
+   "t": 210,
+   "fast_acc": 0.2364,
+   "raw_acc": 0.2364,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": ".e .e en  on  inn  u eu  he  en  it  an   nre  e\nenre  pen oon eej eon o mi ren o net  u   it  an   nre  e\nenre  pen oon eej eon o mi ren o net  u   it  an   nr"
+  },
+  {
+   "step": 8000,
+   "t": 238,
+   "fast_acc": 0.2218,
+   "raw_acc": 0.2216,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": " na ri gemennnei di  a din\n ea linmeonri gi  w g witrwo\ne i  dan  i ti  gem we\ne  a dwd ta rinjeeng d din\n ea linmeonri gi  w g witrwo\ne i  dan  i ti  gem we\ne "
+  },
+  {
+   "step": 9000,
+   "t": 267,
+   "fast_acc": 0.263,
+   "raw_acc": 0.263,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "e vhe  a ta ew na ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma ma m"
+  },
+  {
+   "step": 10000,
+   "t": 307,
+   "fast_acc": 0.2592,
+   "raw_acc": 0.2436,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "en\neena  anw  g tp  xeg ti  gim g ti  ,et fedd mi me m e getem ,et fedd mi me m e getem ,et fedd mi me m e getem ,et fedd mi me m e getem ,et fedd mi me m e get"
+  },
+  {
+   "step": 11000,
+   "t": 348,
+   "fast_acc": 0.2681,
+   "raw_acc": 0.2071,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "e ooe donmo ma ma ,i  gam ,etam wan an onmo ma wan onmo ma wan onmo ma wan onmo ma wan onmo ma wan onmo ma wan onmo ma wan onmo ma wan onmo ma wan onmo ma wan o"
+  },
+  {
+   "step": 12000,
+   "t": 380,
+   "fast_acc": 0.2601,
+   "raw_acc": 0.2059,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "env  a wanw ge  i  a w te emennne g ti  ,et  ed do  a ,it no ea da wit  ew d  a wann e  a ,it no ea da wit  ew d  a wann e  a ,it no ea da wit  ew d  a wann e  "
+  },
+  {
+   "step": 13000,
+   "t": 415,
+   "fast_acc": 0.2567,
+   "raw_acc": 0.2567,
+   "use_ema": false,
+   "lam": 1.0,
+   "sample": "encenupnt enn onn  on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on "
+  },
+  {
+   "step": 14000,
+   "t": 444,
+   "fast_acc": 0.2703,
+   "raw_acc": 0.1774,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "edw ta  wanwme nd  a  an a  an a  an a  an a  an a  an a  an a  an a  an a  an a  an a  an a  an a  an a  an a  an a  an a  an a  an a  an a  an a  an a  an a  "
+  },
+  {
+   "step": 15000,
+   "t": 474,
+   "fast_acc": 0.2802,
+   "raw_acc": 0.2143,
+   "use_ema": true,
+   "lam": 1.0,
+   "sample": "ednd  a  w on dan an a  an wend ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta"
+  }
+ ],
+ "val_acc": 0.27947985370760176,
+ "val_correct": 278692,
+ "val_chars": 997181,
+ "val_bit_acc": 0.7248692062925387,
+ "clamped": 0,
+ "sample": "ednd  a  w on dan an a  an wend ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  d ta  "
+}

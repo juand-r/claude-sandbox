@@ -1,0 +1,167 @@
+{
+ "cmd": "src/train_bin.py --name b6_n64_f32_code --N 64 --F 32 --code data/runs/code_opt.json --steps 15000 --tau 1 --eval_every 1000 --ema 0.999",
+ "args": {
+  "data": "data/open_k1000.txt",
+  "N": 64,
+  "F": 32,
+  "code": "data/runs/code_opt.json",
+  "wq": "ternary",
+  "blend": "0,0.3",
+  "unit": "step",
+  "steps": 15000,
+  "bs": 128,
+  "T": 128,
+  "lr": 0.003,
+  "lr_theta": 3.0,
+  "warmup": 300,
+  "tau": 1.0,
+  "noise": 0.0,
+  "s_out": 0.5,
+  "clip": 1.0,
+  "init_scale": 1.0,
+  "eval_every": 1000,
+  "init": "",
+  "ema": 0.999,
+  "threads": 1,
+  "seed": 0,
+  "name": "b6_n64_f32_code"
+ },
+ "best_step": 15000,
+ "fast_acc": 0.29358696937561035,
+ "log": [
+  {
+   "step": 0,
+   "t": 2,
+   "fast_acc": 0.0212,
+   "raw_acc": 0.0212,
+   "lam": 1.0,
+   "sample": "uqqqbbphh.kkb##qzphhhhbqbqqbbphkkqcs.ip#bppskqhbhhphbpbhqphqubhhhbhhyh.pybhphkqhbl.hhqqzqphkbph.qlkqphbphkqckbh.h.hhh.bqbqqbhppqqlhhpl.ppbhpzqphhukbhhqqbqqkbpph"
+  },
+  {
+   "step": 1000,
+   "t": 30,
+   "fast_acc": 0.0545,
+   "raw_acc": 0.1664,
+   "lam": 1.0,
+   "sample": "efvexa\nkxuo#q#sfxqvbc.vafjxn#iioefavsiarxazohookai o xacvbvhv.x ioefavsiarxazohookai o xacvbvhv.x ioefavsiarxazohookai o xacvbvhv.x ioefavsiarxazohookai o xacvb"
+  },
+  {
+   "step": 2000,
+   "t": 60,
+   "fast_acc": 0.0789,
+   "raw_acc": 0.1892,
+   "lam": 1.0,
+   "sample": "pw.upwriihwdparawdpwdpdwwadplahny nanlalilih.dwl iolilhdliweuwepaj hi dijhelaliidplidphwwddjadyilajreayh lal.rianjeaardeliindinpwnpilidyhnw palal payr.ojwwhaldl"
+  },
+  {
+   "step": 3000,
+   "t": 88,
+   "fast_acc": 0.1104,
+   "raw_acc": 0.1629,
+   "lam": 1.0,
+   "sample": "i .awnwwwewdddjiwwewdriw adwdwwwwwiwm  aa mod ridwejd ji reiw idwdh wawwdy  oyemadwdrwwwdww dimiaw ah  iwdld op w.dwwidwwwdw awwwh riddlwd idwwdl  aylwdi wdwwdw"
+  },
+  {
+   "step": 4000,
+   "t": 116,
+   "fast_acc": 0.1263,
+   "raw_acc": 0.1813,
+   "lam": 1.0,
+   "sample": "ot.eed li wilwwwdlho doron i #iliwwddlwdd aw heji  i ce cw h wa,wiwwlwdd dewe, ieya siwlwawwwwwwwdzekenetean dot.nne oemnar ei yo#.nejonedosenneea nh nwwasranre"
+  },
+  {
+   "step": 5000,
+   "t": 142,
+   "fast_acc": 0.1372,
+   "raw_acc": 0.1933,
+   "lam": 1.0,
+   "sample": ". j np lh  p dyldddl ywwldndunnohen.ojeoreo  a  adldy ndi #irdwwdwa#drny uo  anroj eew wwdyydyddnradzrnonww dwwdyy ya naejyoldnlwwdwgyl jnp np  aw waylwdwddlwwd"
+  },
+  {
+   "step": 6000,
+   "t": 171,
+   "fast_acc": 0.1752,
+   "raw_acc": 0.2299,
+   "lam": 1.0,
+   "sample": "en.  pudnwewdp seodr a rhonle diwww iiwww iiwwwwi iar e hejwi linwl ndh dprwoje .ewahww aywwa,wi landh walwi way iiywe. na.wwddwiwgimhwadwdl earne idglwwi nladw"
+  },
+  {
+   "step": 7000,
+   "t": 195,
+   "fast_acc": 0.1723,
+   "raw_acc": 0.256,
+   "lam": 1.0,
+   "sample": ".ejjenrnndl wa,wwdww gi  wwwd ,i,lw wwwddl wwwddl  aw a  awwwwww waglw awwwnda  i dlww watl wom yogr o  et d t.  nwi wwwawl w dwwdw wa,www dadl wag le#rwor ndaw"
+  },
+  {
+   "step": 8000,
+   "t": 221,
+   "fast_acc": 0.2146,
+   "raw_acc": 0.248,
+   "lam": 1.0,
+   "sample": "e ewwwwamed ma  d ma wwmi wimx w ,ezeg wemewwww ga  d ma wotww ta  d ,e, we wilmri ,ew wa  ingew ,ete   di nw  giww #ez  a wwti  w med da mam w ma  i w wamid ,i"
+  },
+  {
+   "step": 9000,
+   "t": 244,
+   "fast_acc": 0.2292,
+   "raw_acc": 0.2529,
+   "lam": 1.0,
+   "sample": "fe iasmi ,e w mim ,ime  i  ww gememewm iwmiwmme ,im wemx  ,emii mi  ,im wwtli mw  mim wim,im ,im wi tim ,emele fa ,imx mi  desi fexrm ef wwtme  a gimrw mim ,ime"
+  },
+  {
+   "step": 10000,
+   "t": 266,
+   "fast_acc": 0.2457,
+   "raw_acc": 0.2693,
+   "lam": 1.0,
+   "sample": "  ar d ,e# edwiw dwmnw  g mi mie wi mea med wwm a #ind das dema wet  a mear a  war anl wat dwl ma  wd gi l ma  w ga  w tp  eitr a ,es ep  dar a wwtnw maw l  a m"
+  },
+  {
+   "step": 11000,
+   "t": 287,
+   "fast_acc": 0.2732,
+   "raw_acc": 0.2908,
+   "lam": 1.0,
+   "sample": "e wanma miwt wemewemwe iar dwwwnw wit wiswe  a ti  w ,ar d gid# wemii ,a i ge\n  ie wa ma mwemiw ,ewdwwwnw wit wiswe  a ti  w ,ar d gid# wemii ,a i ge\n  ie wa ma"
+  },
+  {
+   "step": 12000,
+   "t": 313,
+   "fast_acc": 0.2828,
+   "raw_acc": 0.2832,
+   "lam": 1.0,
+   "sample": "ennieri das dwpnoye mpo  anmi  ge  wit wirwo ewwmaw i ,  # iwd wimew tper  dar a wwfuw wam wet  ared maer wa ma i #epj naeri a  dnwesei lesewe\ne veiwd zed dised"
+  },
+  {
+   "step": 13000,
+   "t": 340,
+   "fast_acc": 0.2907,
+   "raw_acc": 0.2931,
+   "lam": 1.0,
+   "sample": " no epujnn e pe\n.ej  anmi wet eujen ,imre ta  ye\nren ma  wet we\n.ere  ar demen wimwa rint ,ema rittwe wared ga r. na enwanmeaeredop  a  inn earma e warma  a  a "
+  },
+  {
+   "step": 14000,
+   "t": 368,
+   "fast_acc": 0.2909,
+   "raw_acc": 0.2647,
+   "lam": 1.0,
+   "sample": "e oje aoy  ant me  a  antemememie  dnn one ta    anren ma gemew ri nw ti  witnwe wi  a tie w tpe  dnt ioj nn vo  hed na a wanmed  an  do#e  an ean  do#e  an ean"
+  },
+  {
+   "step": 15000,
+   "t": 395,
+   "fast_acc": 0.2936,
+   "raw_acc": 0.2647,
+   "lam": 1.0,
+   "sample": "e one dny  aadm in w ta  d ti  d ,etwe wi wi  i  a timew mi wwd wdnd gem mi w  a ti  we wa mi  wi g mie w a dw ta  d gem mi w  a ti  we wa mi  wi g mie w a dw t"
+  }
+ ],
+ "val_acc": 0.29470477275439466,
+ "val_correct": 293874,
+ "val_chars": 997181,
+ "val_bit_acc": 0.7298967790200576,
+ "clamped": 0,
+ "sample": "e one dny  aadm in w ta  d ti  d ,etwe wi wi  i  a timew mi wwd wdnd gem mi w  a ti  we wa mi  wi g mie w a dw ta  d gem mi w  a ti  we wa mi  wi g mie w a dw ta  d gem mi w  a ti  we wa mi  wi g mie w a dw ta  d gem mi w  a ti  we wa mi  wi g mie w a dw ta  d gem mi w  a ti  we wa mi  wi g mie w a "
+}

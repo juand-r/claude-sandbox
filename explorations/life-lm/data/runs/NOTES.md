@@ -31,3 +31,13 @@ src/exact_model.py, docs/TRAINING.md.
   bottleneck; the ternary/F-sparse WEIGHTS are. Note the char bits can move a ternary row's sum by at most +-5
   while the 59 hidden inputs move it by up to +-59.
 - Next: two-stage (d2 -> project to ternary top-F, ramp blend 0->1, STE fine-tune).
+- b2 (ternary F=64, tau=1, 20k): full val 0.3284 (best ckpt step 18k), torch == exact_model. fast_acc swings
+  0.26-0.33 between evals while the train loss is flat -> fragile under weight flips. Start state does not matter
+  (any h, 128 burn-in gives the same accuracy; continuous stream from x(0) 0.3276 on 200k chars).
+- s1 (two-stage: d2 float -> project top-F, blend 0->1 over 3k steps, then STE): 0.46 at lam=0.33, 0.32 at
+  lam=0.67, 0.18 at lam=1, recovered to 0.28 (full val 0.2845). Not better than direct STE. d2's hidden rows
+  use char weights 4.6x the hidden weights; ternary rows cannot.
+- b3 (ternary F=32, N=128, 15k): best 0.318 (12k), full val 0.3191. Similar to F=64.
+- Code search (src/train_bin_codes.py): proxy 0.462 (default) -> 0.561 (data/runs/code_opt.json).
+- b5 (= b2 with code_opt): 0.179 at 1k, 0.22 at 2k (b2: ~0.10, 0.12) -> code table helps, at least early.
+- Added EMA of latents (--ema): evaluation and checkpoint use the EMA latents (training unchanged).
