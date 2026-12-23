@@ -30,6 +30,35 @@ def free(e, n):
     return R.graph().nearest((e, n))[3]
 
 
+def on_paths(park, points):
+    """The nearest places on the paths inside a park (its name on the map): things that shall not end up on the street beside it."""
+    import shapely
+    area = P.one(park, kinds=("areas",))[3].buffer(-1.5)
+    ways = [shapely.LineString(w["xy"]) for w in P.osm()["ways"].values() if R.usable(w["tags"]) and w["tags"]["highway"] != "steps" and len(w["xy"]) > 1]
+    ways = shapely.union_all([w.intersection(area) for w in ways if w.intersects(area)])
+    out = []
+    for p in points:
+        q = ways.interpolate(ways.project(shapely.Point(p)))
+        out.append((q.x, q.y))
+    return out
+
+
+def shore(keys, room, begin, end=None, clip=None, clockwise=True):
+    """The way round a lake (numbers of its areas on the map), `room` metres from the water, from the place nearest to `begin` to the one nearest to `end`."""
+    import shapely
+    g = shapely.union_all([P.osm()["areas"][k]["geom"] for k in keys]).buffer(1.5).buffer(-1.5)          # a lake drawn in two pieces
+    if clip:
+        g = max(shapely.get_parts(g.intersection(shapely.box(*clip))), key=lambda x: x.area)
+    ring = shapely.Polygon(g.buffer(6).buffer(room - 6).exterior).exterior.simplify(0.8)
+    ring = shapely.reverse(ring) if ring.is_ccw == clockwise else ring
+    c = np.array(ring.coords[:-1])
+    i = int(np.argmin(np.hypot(*(c - begin).T)))
+    c = np.vstack([np.roll(c, -i, axis=0), c[i:i + 1]])
+    if end is not None:
+        c = c[:int(np.argmin(np.hypot(*(c - end).T))) + 1]
+    return c
+
+
 def world(line, up=0.0):
     return [spot(e, n, up=up) for e, n in line]
 

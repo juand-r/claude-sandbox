@@ -117,10 +117,12 @@ def graph():
 
 
 def tidy(points, tol=0.6):
-    """Without doubled points and spurs of a metre."""
+    """Without doubled points and without dead ends that are walked in and out again (a stop that lies a little off the way makes one)."""
     out = [points[0]]
     for p in points[1:]:
-        if np.hypot(p[0] - out[-1][0], p[1] - out[-1][1]) > 0.5:
+        if len(out) > 1 and np.hypot(p[0] - out[-2][0], p[1] - out[-2][1]) < 0.5:
+            out.pop()
+        elif np.hypot(p[0] - out[-1][0], p[1] - out[-1][1]) > 0.5:
             out.append(p)
     return np.array(shapely.LineString(out).simplify(tol).coords) if len(out) > 1 else np.array(out * 2)
 
