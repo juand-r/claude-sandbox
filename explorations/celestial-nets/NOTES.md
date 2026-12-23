@@ -627,3 +627,38 @@ closed N-body system with Newton's third law intact, and the echo is exact for i
 longer need to lie on a line either: the constellations can surround the moons, so that older
 characters are not 46 times weaker (see the reach ablation). Window of about 16 characters.
 Plan: build this ("closed LM") after the current build workflow; extend the echo to masses.
+
+## 05:56 UTC: one flight function, three machines, a C simulator
+
+- orrery/flight.py: fly(q0, v0, m, src, msrc, ..., grad="autograd"|"echo"). A flight is
+  differentiable by backpropagation or by two further flights (a torch.autograd.Function whose
+  backward pass is the echo). Gradients for launch positions, velocities, masses of the moving
+  bodies and masses of the pinned sources. Blocks: the first n_massive bodies interact with
+  everything, light bodies (moons, stars) do not see each other; all pulls mutual.
+- tests/test_flight.py: accelerations and potential slopes against the plain formulas; echo
+  against autograd (float64, relative 1e-7) for n_massive = 0, 3, N, with and without sources;
+  for independent test particles the mass gradient is zero (equivalence principle), which the
+  echo reproduces; momentum conservation; C engine against PyTorch to 1e-11.
+- Mistake found while testing: my timing script reported the echo 100% off. The script reused
+  the same float32 leaves (t.to(float32) returns t itself), so gradients of two runs added up.
+  With copies: echo 6.6e-8 and 2.6e-8 from float64 autograd; float32 autograd 1.7e-5 and 4.0e-7.
+- The error signal must be scaled by velocity, not momentum: with moons of mass 0.01 a momentum
+  step threw them 100 times farther and the central difference lost a digit (1.2e-6 against a
+  1e-6 tolerance).
+- orrery/nbody.c (compiled on first use by orrery/nbody.py): the simulator as a black box. The
+  echo never differentiates it. One loaded thread, forward + gradient per flight: reader (250
+  moons, ~200 inked pixels, 30 steps) 8.9 ms against 47 ms for PyTorch autograd; writer (160
+  massive bodies, 260 moons, 8 steps) 4.7 against 22 ms.
+- orrery/machines.py: DigitReader (10 swarms of moons fall through the image; highest centre of
+  mass), DigitPainter (heavy bodies with random launch deflect light stars; photograph),
+  TextWriter (last 16 characters' constellations, hidden bodies, 65 swarms of moons; highest
+  swarm; no causal mask, so the system is closed). tests/test_machines.py: the echo matches
+  autograd for every trained parameter of all three; no flight means no dependence on the input;
+  Gumbel noise on the height readings samples exactly from the softmax.
+- experiments/train_machine.py: one training script for the three, --grad echo|autograd, data of
+  step s depends only on (seed, s).
+- Pilots at 14x14 (300 steps, validation): one moon per class with 64 probes 43.5% / 57.4% at
+  steps 100 / 200 (stopped there); 25 moons per class, no probes 68.2% / 81.3% / 82.6% at 100 /
+  200 / 300. So: swarms. nc_mnist_h64_moons5 taken off the queue.
+- First single-flight generator (agent build, 400 steps, 3.5 min): 95.5% of 200 samples read as
+  intended, diversity 0.37 of real digits; no flight: 90.0%, diversity 0.

@@ -8,8 +8,9 @@ single precision, PyTorch), "echo" flies the system again from its time-reversed
 (in double precision, on the C simulator; orrery/flight.py). Evaluations always fly on the C
 simulator. Everything else is the same for both: the data and noise
 of step s depend only on (--seed, s), so two runs that differ only in --grad see the same
-batches, and a resumed run continues exactly. Step 1 computes both gradients on the same
-batch and logs their relative difference.
+batches, and a resumed run continues exactly. Before step 1 both gradients are computed on
+the same CHECK_BATCH examples and their relative difference is logged. (Only a few examples:
+backpropagation stores every step of every flight, 7.4 GB for the reader's full batch.)
 
 Tasks:
   reader   MNIST or Fashion-MNIST classification, cross-entropy on the swarms' heights. Split
@@ -26,6 +27,7 @@ Writes results/<name>/{config.json, log.jsonl, model.pt, final.json} and samples
 """
 import argparse
 import contextlib
+import copy
 import json
 import math
 import sys
@@ -44,6 +46,7 @@ from orrery.machines import DigitPainter, DigitReader, TextWriter
 from ckpt import save_ckpt, load_ckpt, open_log
 
 RESULTS = ROOT / "results"
+CHECK_BATCH = 8              # examples in the comparison of the two gradients before step 1
 EVAL_BATCH = 500             # flights per forward pass in evaluations
 SAMPLE_PROMPT, SAMPLE_CHARS, SAMPLE_TEMPERATURE = "ROMEO:", 600, 0.8
 
@@ -249,7 +252,9 @@ TASKS = {"reader": ReaderTask, "painter": PainterTask, "writer": WriterTask}
 
 
 def gradient_agreement(machine, task):
-    """Relative difference between the echo's and backpropagation's gradient on the first batch."""
+    """Relative difference between the echo's and backpropagation's gradient on a small batch."""
+    task = copy.copy(task)
+    task.args = argparse.Namespace(**{**vars(task.args), "batch": CHECK_BATCH})
     grads, chosen = {}, machine.grad
     for how in ("autograd", "echo"):
         machine.grad = how
@@ -282,7 +287,7 @@ def main(argv=None):
     agreement = extra.get("agreement")
     if agreement is None and machine.n_steps > 0:
         agreement = gradient_agreement(machine, task)
-    print(f"{args.machine}: {n_params} trained numbers; echo vs backpropagation on batch 1: {agreement}", flush=True)
+    print(f"{args.machine}: {n_params} trained numbers; echo vs backpropagation before step 1: {agreement}", flush=True)
     ema = extra.get("ema")
     for step in range(start + 1, args.steps + 1):
         scale = min(1.0, step / args.warmup) * 0.5 * (1 + math.cos(math.pi * (step - 1) / args.steps))
@@ -312,7 +317,7 @@ def main(argv=None):
     torch.save(machine.state_dict(), out / "model.pt")
     with flights_only(machine):
         final = {"name": args.name, "machine": args.machine, "grad": args.grad, "params": n_params,
-                 "echo_vs_autograd_first_batch": agreement, "train_time_s": train_time,
+                 "echo_vs_autograd_before_step_1": agreement, "train_time_s": train_time,
                  **task.validate(machine), **task.finish(machine, out)}
     (out / "final.json").write_text(json.dumps(final, indent=2))
     print(json.dumps(final, indent=2), flush=True)
