@@ -5,8 +5,19 @@ computation is Newtonian gravity, and models built with it: image classifiers, a
 generator, and character-level language models. A 24-hour autonomous exploration
 (started 2026-12-22 23:45 UTC) on a 4-core CPU with no GPU.
 
-Status: in progress. See PLAN.md for the plan and NOTES.md for the lab notebook.
-Results and the final report will be linked here.
+Status: in progress (runs still finishing). Report draft: `docs/report.md`
+(PDF: `bash docs/build_pdf.sh` -> `docs/build/report.pdf`). Plan: PLAN.md. Lab notebook:
+NOTES.md. Interactive page: `web/index.html` (open it in a browser; no server needed).
+
+Results so far (single runs, seed 0):
+- Level 0 classifier: 64 test particles falling through the gravity of an MNIST digit, read
+  out by one linear map: 97.12% test accuracy with 4,235 learned numbers. With the probes held
+  still (field read-out), the same setup gets 91.89%; logistic regression gets 92.24%.
+- Level 0 generator: digits drawn as photographs of stars that fell through the gravity of
+  the noisy image (flow matching). Main run in progress; a 4-minute pilot already draws
+  recognisable digits.
+- Character LM on TinyShakespeare: gravity as the token mixer 1.740 nats/char, softmax
+  attention 1.566, at equal training budget. Other variants in progress.
 
 ## The idea in one paragraph
 
@@ -31,17 +42,22 @@ but does not pull on them.
 ## Layout
 
     orrery/          the library
-      gravity.py       softened gravity, potentials, leapfrog, fused kernel
+      gravity.py       softened gravity, potentials, leapfrog
+      pm.py            particle-mesh gravity (CIC deposit, FFT convolution, CIC gather)
       fields.py        isothermal sheets (tanh fields)
       newtonian.py     Level 0 classifier (the "Newtonian computer")
+      newtonian_flow.py  Level 0 generator (stars falling through the noisy image)
+      newtonian_lm.py  Level 0 language model (each character a constellation)
       mixers.py        softmax attention, gravitational mixing (GravMix), MLPs
       transformer.py   first/second-order backbones; LM, patch classifier, flow net
-      hamiltonian.py   Level 1 Hamiltonian language model
+      hamiltonian.py   Level 1 Hamiltonian language model and flow net
       reversible.py    O(1)-memory backprop by time reversal
       data.py          dataset download and caching
-    experiments/     training and evaluation scripts, job queue
+    experiments/     training, evaluation, analysis and figure scripts; job queue; checkpoints
     tests/           physics and model tests (pytest)
-    docs/            design notes and the report
+    web/             interactive page (template, build and verification scripts)
+    docs/            design notes, the report, figures, PDF build
+    jobs/            the job queue (queue.txt) and its bookkeeping
     results/         per-run configs, logs and final metrics (JSON)
 
 ## Running
@@ -51,3 +67,5 @@ but does not pull on them.
     python -m pytest -q tests/
     python experiments/train_newtonian.py --name demo --probes 64 --epochs 4
     python experiments/train_lm.py --name lm_grav --mixer grav --mode restricted --heads 4 --d_value 29
+    # every experiment of the report, in order: see jobs/queue.txt (run by experiments/jobqueue.py)
+    python web/build.py --model nc_mnist_h64_free --gen flow_mnist_newtonian && python web/verify_page.py --model nc_mnist_h64_free

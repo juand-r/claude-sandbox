@@ -44,27 +44,35 @@ integrator. Celestial-mechanics tools that become network components:
 - [~] P3 Gravitational attention (GravMix) + transformer family (first and second order).
       Char-level LM on TinyShakespeare: softmax vs gravity at equal size and budget.
 - [ ] P4 Vision: ViT-style classifiers (MNIST, CIFAR-10), softmax vs gravity.
-- [ ] P5 Generator: flow matching on MNIST with a gravitational backbone; samples,
+- [~] P5 Generator: flow matching on MNIST with a gravitational backbone; samples,
       classifier-based quality metric; compare to softmax backbone.
 - [~] P6 Extras (as time allows): reversible O(1)-memory backprop; particle-mesh mixing;
       Lyapunov/gradient analysis; pure Level 0 language model.
 - [~] P7 Interactive page: draw a digit, watch a gravitational system classify it (JS
-      integration of the trained Level 0 model).
-- [ ] P8 Report: docs/report.md -> LaTeX -> PDF; README; final push.
+      integration of the trained Level 0 model); second panel: the star generator draws digits.
+- [~] P8 Report: docs/report.md -> LaTeX -> PDF; README; final push.
 
 Legend: [x] done, [~] in progress (see Status below), [ ] not started.
 
-## Status (updated 00:40 UTC Dec 23)
+## Status (updated 02:03 UTC Dec 23)
 
-- P2: main runs (64 probes, test particles and interacting) near the end of training; controls
-  (field read-out, reservoir, moons read-out), probe-count scaling and Fashion-MNIST queued.
-  Analysis script (FTLE, launch precision, probe importance) written and checked.
-- P3: LM comparison running in the queue (softmax first). Hamiltonian LM, Newtonian (Level 0)
-  LM queued.
-- P4, P5: scripts smoke-tested end to end; jobs queued. P5 now has three backbones: softmax,
-  gravity (Level 2) and Hamiltonian (Level 1).
-- P6: particle-mesh gravity done and tested; reversible backprop and PM benchmarks queued.
-- P7: page built and checked against PyTorch; rebuild with the final model pending.
+- 01:33 container restart killed every job. Since then all trainers checkpoint and resume
+  exactly (tested), and the queue reruns interrupted jobs. See NOTES 01:39.
+- P2: main model 97.12% (test particles), 97.08% (interacting); field control 91.89%.
+  Queued: reservoir, flight time T = 1 and 2, moons, H = 16/32/128, Fashion-MNIST.
+  Analysis (FTLE done, launch precision, probe importance) running.
+- P3: softmax 1.566 vs gravity (restricted + values) 1.740 nats/char. Running: N-body.
+  Queued: restricted, Hamiltonian, Newtonian (Level 0), normalised, Gauss law.
+- P4: queued (ViT MNIST x3, CIFAR x2).
+- P5: Level 0 star generator (128 stars, 4000 steps) running; restarted from its step-250
+  checkpoint so that all generators sample with 20 steps. Comparisons queued.
+- P6: particle-mesh done and tested; reversible benchmark now also measures reconstruction
+  error; both benchmarks queued last.
+- P7: page now has the generator panel (pilot model) and is checked against PyTorch; artifact
+  updated. Rebuild with the main generator when it finishes.
+- P8: report restructured by deliverable (summary, building blocks, classifiers, generators,
+  language models, engineering, related work, limitations, appendices); PDF build works
+  (docs/build_pdf.sh). Figure 1 made. TODOs mark the pending numbers.
 - Hedge on the deadline: the check-in time "5:30" is read as 17:30 US Central (23:30 UTC),
   but a complete first draft of the report is due by about 10:30 UTC in case it is earlier.
 

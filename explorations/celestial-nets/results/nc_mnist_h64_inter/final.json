@@ -1,0 +1,17 @@
+{
+  "name": "nc_mnist_h64_inter",
+  "params": 4299,
+  "n_sources": 351,
+  "val_acc": 0.9774,
+  "test_acc": 0.9708,
+  "test_loss": 0.09899800443649293,
+  "test_acc_dt_over_4": 0.9709,
+  "energy_rel_error": {
+    "median": 0.0002506942837499082,
+    "p95": 0.0006843119044788182,
+    "max": 0.0013167551951482892
+  },
+  "train_time_s": 1410.9425899982452,
+  "upsilon": 1.4803394079208374,
+  "note": "final evaluation of model.pt without (further) training (--eval_only)"
+}

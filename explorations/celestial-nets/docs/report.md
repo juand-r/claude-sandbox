@@ -285,7 +285,7 @@ first 55,000 training images; the last 5,000 served for validation.
 | model | learned numbers | test accuracy |
 |---|---:|---:|
 | Newtonian computer, 64 test-particle probes | 4,235 | 97.12% |
-| same, interacting probes | 4,299 | TODO |
+| same, interacting probes | 4,299 | 97.08% |
 | same, moons read-out (fully physical) | TODO | TODO |
 | control: field read-out (no motion) | 2,123 | 91.89% |
 | control: reservoir (launch not trained) | TODO | TODO |
@@ -322,6 +322,13 @@ not use. It was trained with the same settings as the main model: optimiser, lea
 4 epochs. The order in which training images were drawn differs between the two runs.)
 
 TODO: reservoir result.
+
+Letting the probes attract one another (each with a trainable mass) gives 97.08%, four test
+images fewer than the test-particle version, which is within the variation between runs. The
+mutual gravity of 64 light probes adds nothing measurable here. This variant also passes the
+physics checks: 97.09% with a four times smaller time step, and a median relative change of
+the total energy (including the probes' mutual potential energy) of $2.5 \times 10^{-4}$ over
+the flight.
 
 The interactive page re-runs this trained model in the browser. On the first test image of
 each digit, the page and PyTorch give the same predicted class, and their probabilities
@@ -623,5 +630,24 @@ trained model. The Gauss-law kernel was tried in one language model only.
 
 # Appendix A. Reproduction
 
-TODO: environment, commands (from `jobs/queue.txt`), and the table of runs with their result
-files.
+**Environment.** Python 3.13 with PyTorch 2.16.0 (CPU build), NumPy, SciPy and Matplotlib;
+exact versions in `requirements.txt`. The data sets (MNIST, Fashion-MNIST, CIFAR-10,
+TinyShakespeare) are downloaded and cached by `orrery/data.py`.
+
+**Commands.** Every run in this report is one line of `jobs/queue.txt`, in the form
+`name | command`; `experiments/jobqueue.py` runs them two at a time. Each run writes
+`results/<name>/config.json` (all arguments), `log.jsonl` (training curve) and `final.json`
+(final metrics). The figures come from `experiments/make_figures.py`, the run table in
+Appendix B from `experiments/summarize_runs.py`, the interactive page from `web/build.py`
+(checked against PyTorch by `web/verify_page.py`), and this PDF from `docs/build_pdf.sh`.
+
+**Tests.** `python -m pytest tests/` runs the 41 tests of Section 3.6.
+
+**Seeds.** All runs use seed 0. Since the restart, the classifier and vision scripts draw the
+order of training images from a generator seeded by the seed and the epoch, so a resumed run
+sees the same data as an uninterrupted one. Runs made before that change drew the order from
+the global random generator, which is also seeded; they can be re-run with the earlier
+version of the script in the git history.
+
+**Lab notebook.** `NOTES.md` records every run, decision and correction in time order,
+including the mistakes.

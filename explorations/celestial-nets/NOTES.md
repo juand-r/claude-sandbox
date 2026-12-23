@@ -255,3 +255,26 @@ in final.json are meaningless for this read-out and are not reported.)
 Added flight-time runs nc_mnist_h64_T1 (10 steps) and nc_mnist_h64_T2 (20 steps) to the
 queue: with the field control as T = 0 and the main model as T = 3, accuracy against flight
 time. Report draft restructured; Figure 1 (orbits through a 1 and a 0) made.
+
+## 01:57 UTC: all generators sample with 20 Euler steps
+
+train_flow.py's default --sample_steps is 50, not 20 as I had assumed; the pilot set 20
+explicitly. For the 128-star generator, sampling 2,000 images with 50 steps and guidance
+would take about 3 hours (estimate scaled from the pilot's 215 s for 200 images, 20 steps,
+64 stars). All generator jobs in the queue now pass --sample_steps 20, so the comparison uses
+one sampler (20 Euler steps, guidance weight 2, n_eval 2,000, EMA weights).
+flow_mnist_newtonian is restarted from its step-250 checkpoint with the new flag (the
+training part is unchanged and resumes exactly; only the evaluation differs). The watcher
+script kills the python process itself, not its /bin/sh wrapper: killing the wrapper would
+leave the python child running next to its relaunched copy.
+
+## 01:59 UTC: reflection
+
+In the last half hour I caught five of my own errors before they reached a result: a wrong
+inference about the interacting run (corrected from file times), an assumed default of 20
+sampling steps (it is 50), a watcher that would have killed a shell wrapper instead of the
+job, a citation with the wrong author (removed), and two report sentences that stated
+numbers I had not measured (removed). The common cause: I wrote from memory and checked
+afterwards. Rule from now on: look up every default, number and citation in its source
+file at the moment I write it, and write nothing about an unmeasured quantity except
+"not measured".
