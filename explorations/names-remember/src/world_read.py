@@ -4,6 +4,7 @@
     python src/world_read.py develop           # the three development languages only, for checking the program
     python src/world_read.py null K PER_PART   # one part of the shuffled runs -> data/world/null<K>.npy
     python src/world_read.py test              # -> results/h6.json, results/h6_cases.csv
+    python src/world_read.py explore           # not planned in advance: far languages only, by number of places -> results/h6_explore.json
 """
 import json
 import sys
@@ -43,12 +44,16 @@ def load():
     return d
 
 
-def read(x, y, lang, family, same_family=False):
-    """Probability of every meaning for every case, from readers trained on other families (or, if asked, on all other languages)."""
+def read(x, y, lang, family, same_family=False, near=None):
+    """Probability of every meaning for every case, from readers trained on other families (or, if asked, on all other languages).
+
+    near: optional table (language by language, True if close together); close languages are then left out of the training too."""
     out = np.zeros((len(x), len(ORDER)))
-    group = lang if same_family else family
+    group = lang if same_family or near is not None else family
     for g in np.unique(group):
         test, train = group == g, group != g
+        if near is not None:
+            train = (family != family[test][0]) & ~near.loc[g, lang].values
         n = np.bincount(y[train], minlength=len(ORDER))
         can = np.flatnonzero(n >= MIN_TRAINING_LANGUAGES)
         k = train & np.isin(y, can)
@@ -135,6 +140,47 @@ def test():
     print(json.dumps({a: b for a, b in out.items() if not a.startswith("by_")}, indent=1))
 
 
+FAR_KM = 3000
+
+
+def centres():
+    """Unit vector to the middle of every language's places."""
+    out = {}
+    for c in LANGUAGES:
+        p = np.radians(pd.read_parquet(W / "places" / f"{c}.parquet")[["lon", "lat"]].values)
+        v = np.stack([np.cos(p[:, 1]) * np.cos(p[:, 0]), np.cos(p[:, 1]) * np.sin(p[:, 0]), np.sin(p[:, 1])], 1).mean(0)
+        out[c] = v / np.linalg.norm(v)
+    return pd.DataFrame(out).T
+
+
+def explore(shuffles=500):
+    d = load()
+    x, y, lang, family = arrays(d)
+    k = ~d.lang.isin(DEVELOPMENT).values
+    v = centres()
+    near = pd.DataFrame(6371 * np.arccos(np.clip(v.values @ v.values.T, -1, 1)) < FAR_KM, v.index, v.index)
+    r = places_of_truth(read(x, y, lang, family, near=near), y)
+    rng, null = np.random.default_rng(SEED + 1), []
+    for _ in range(shuffles):
+        s = y.copy()
+        for c in np.unique(lang):
+            i = np.flatnonzero(lang == c)
+            s[i] = s[rng.permutation(i)]
+        null.append((places_of_truth(read(x, s, lang, family, near=near), s)[k] == 1).mean())
+    kin = {c: v[1] for c, v in LANGUAGES.items()}
+    teachers = [sum(kin[q] != kin[c] and not near.loc[c, q] for q in np.unique(lang)) for c in np.unique(lang[k])]
+    out = {f"unrelated and more than {FAR_KM} km away": summary(d, r, k) | {
+        "shuffled_mean": float(np.mean(null)), "shuffled_max": float(np.max(null)), "shuffles": shuffles,
+        "training_languages_median": float(np.median(teachers))}}
+    q = pd.read_csv(RESULTS / "h6_cases.csv")
+    q = q[q.test]
+    out["by_places"] = {name: {"cases": len(g), "first": float((g.place_of_truth == 1).mean())}
+                        for name, g in q.groupby(pd.cut(q.places, [0, 50, 200, 1000, 1e9], labels=["25 to 50", "51 to 200", "201 to 1,000", "more than 1,000"]), observed=True)}
+    out["by_family"] = {f: {"cases": len(g), "first": int((g.place_of_truth == 1).sum()), "first_three": int((g.place_of_truth <= 3).sum())} for f, g in q.groupby("family")}
+    (RESULTS / "h6_explore.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
+    print(json.dumps(out, indent=1, ensure_ascii=False))
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
-    {"signatures": signatures, "develop": develop, "test": test}[a[0]]() if a[0] != "null" else null(int(a[1]), int(a[2]))
+    {"signatures": signatures, "develop": develop, "test": test, "explore": explore}[a[0]]() if a[0] != "null" else null(int(a[1]), int(a[2]))

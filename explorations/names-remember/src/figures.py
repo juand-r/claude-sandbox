@@ -8,6 +8,7 @@ import sys
 
 import matplotlib
 matplotlib.use("Agg")
+import matplotlib.patheffects
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -175,8 +176,36 @@ def shuffled():
     save(fig, "shuffled")
 
 
+GROUPS = {"high ground": (ORANGE, ["hill or mountain", "ridge", "mountain pass", "stone or rock", "castle or fort"]),
+          "water and shore": (BLUE, ["river or stream", "ford", "bridge", "mill", "lake", "marsh", "island", "cape", "bay", "beach or shore", "harbour"])}
+
+
+def meanings():
+    """All words of the 55 languages placed by the land around them: the two directions in which the mean signatures of the meanings differ most."""
+    from world_read import MEASURES, load
+    d = load()
+    x = d[MEASURES].values - .5
+    c = pd.DataFrame(x).groupby(d.meaning.values).mean()
+    mid = c.values.mean(0)
+    _, sv, v = np.linalg.svd(c.values - mid, full_matrices=False)
+    v = v[:2] * np.sign([v[0][MEASURES.index("above_3km")], v[1][MEASURES.index("built_500m")]])[:, None]
+    p, q = (x - mid) @ v.T, (c.values - mid) @ v.T
+    print("share of the differences between meanings shown:", (sv[:2] ** 2).sum() / (sv ** 2).sum())
+    colour = {m: k for k, ms in GROUPS.values() for m in ms}
+    fig, ax = plt.subplots(figsize=(6.9, 5.4))
+    ax.scatter(p[:, 0], p[:, 1], s=9, c=[colour.get(m, GREY) for m in d.meaning], lw=0, alpha=.45)
+    for m, (a, b) in zip(c.index, q):
+        ax.plot(a, b, "o", ms=6, color=colour.get(m, "#8a857f"), mec="white", mew=1)
+        ax.annotate(m, (a, b), xytext=(5, 3), textcoords="offset points", fontsize=8, path_effects=[matplotlib.patheffects.withStroke(linewidth=2.2, foreground="white")])
+    ax.set_xticks([]); ax.set_yticks([]); ax.set_xlabel("stands above the land around"); ax.set_ylabel("built up")
+    for name, (k, _) in GROUPS.items():
+        ax.plot([], [], "o", color=k, ms=5, label=name)
+    ax.plot([], [], "o", color=GREY, ms=5, label="other"); ax.legend(fontsize=8, loc="best", handletextpad=.1)
+    save(fig, "meanings")
+
+
 def main(which):
-    need = {"maps": None, "tests": "h2_checks", "words": "h5", "network": "scan", "world": "h6", "shuffled": "h6"}
+    need = {"maps": None, "tests": "h2_checks", "words": "h5", "network": "scan", "world": "h6", "shuffled": "h6", "meanings": "h6"}
     for name in which or [k for k, v in need.items() if v is None or (RESULTS / f"{v}.json").exists()]:
         globals()[name]()
         print("drew", name)

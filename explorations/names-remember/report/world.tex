@@ -1,0 +1,29 @@
+The readers of the last section knew no Irish, but they were language models. They know what a hill is, and that mills stand by streams. This section takes even that away. Can a plain statistical rule, which knows nothing except the land around words in other languages, tell what a word in a new language means?
+
+The idea is that people name what they see, and that the ground is much the same everywhere. A bridge stands where a river has to be crossed, whatever the people there call it. If the Hungarian places named \textbf{híd} lie on the same kind of ground as the Turkish places named \textbf{köprü}, then a rule that has learned bridges from Turkish names should recognise the Hungarian word for bridge without ever being told a word of Hungarian.
+
+\subsection{How the test works}
+
+\textbf{Languages and places.} There are \nWorldLanguages{} languages from \nWorldFamilies{} families. Each stands for the region where it is the main language of place names. The settlements of these regions, \nWorldPlaces{} of them, come from the open Overture Maps data, which draw on OpenStreetMap~\cite{overture}.
+
+\textbf{Words.} I listed \nWorldMeanings{} kinds of landscape, from hill and ford to mill and church, and took the words for them from the translation tables of the English Wiktionary~\cite{kaikki}. I picked none of the words myself. A short rule for each language says where in a name such a word has to stand: at the end in Swedish, at the front in Welsh, as a whole word in Spanish. One case is one kind of landscape in one language with at least 25 places. That gives \nWorldCases{} cases.
+
+\textbf{Land.} Each place gets 28 numbers from satellite data. Twelve describe the shape of the ground, at distances from 300 metres to 8 kilometres~\cite{copdem}. Sixteen say how much of the land within 500 metres and within 2 kilometres is trees, grass, crops, buildings, bare ground, wetland, fresh water and sea~\cite{worldcover}. What counts is not how high a place lies but how it differs from the places around it. So each number becomes a rank among the 100 nearest places of the same language. The signature of a case is the mean rank of its places in all 28 numbers.
+
+\textbf{The reader.} Linear discriminant analysis, a method from the 1930s, learns from signatures with known meanings which numbers go with which kind of landscape. The reader for each language learns only from languages of other families. Russian is read by a reader that has never seen an Indo-European language, and Hungarian by one that has seen neither Finnish nor Estonian. For every signature of the new language it then ranks the \nWorldMeanings{} meanings.
+
+\textbf{What counts as success.} I built the program with German, Finnish and Irish, so these three do not count. The test is on the \nWorldTested{} cases of the other 52 languages, and the measure is the share of cases in which the right meaning comes first. Pure guessing gives about one in \nWorldMeanings. To know exactly what chance can do, I shuffled the meanings within every language, trained all readers again and counted again, 10,000 times.
+
+The languages, the word lists, the measures, the reader and the rule for success were fixed and committed before I measured the land.
+
+\subsection{What the land says}
+
+RESULT
+
+\subsection{Reading with no dictionary at all}
+
+PIECES
+
+\subsection{What this does and does not show}
+
+LIMITS

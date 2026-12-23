@@ -6,6 +6,7 @@
 Places are taken in blocks of 3 by 3 degrees, the tiles of ESA WorldCover. Terrain is the Copernicus 90 m model,
 read tile by tile over the network and not kept.
 """
+import http.client
 import io
 import json
 import sys
@@ -25,6 +26,7 @@ LAND = W / "land"
 DEM = "https://copernicus-dem-90m.s3.eu-central-1.amazonaws.com/{0}/{0}.tif"
 COVER = "/vsicurl/https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{}_Map.tif"
 COVER_LEVEL = 2                                             # overview shrunk 8 times: 4500 cells for 3 degrees, about 74 m
+COVER_CELLS = 4500
 GDAL = dict(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_HTTP_USERAGENT="placename-lidar-research/0.1 (non-commercial research script)",
             GDAL_HTTP_MAX_RETRY="5", GDAL_HTTP_RETRY_DELAY="2")
 M_PER_DEG = 111_195.0
@@ -49,7 +51,7 @@ def read_dem(name):
                 raw = r.read()
             with rasterio.open(io.BytesIO(raw)) as d:
                 return d.read(1)
-        except (urllib.error.URLError, TimeoutError, ConnectionError, rasterio.errors.RasterioIOError):
+        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError, rasterio.errors.RasterioIOError):
             if wait is None:
                 raise
             time.sleep(wait)
@@ -192,10 +194,12 @@ def measure(k, n):
             g, step = terrain_grid(la, lo, cells, pool, known)
             out = terrain_measures(g, step, la, lo, lat, lon)
             name = f"{'N' if la >= 0 else 'S'}{abs(la):02d}{'E' if lo >= 0 else 'W'}{abs(lo):03d}"
-            if name not in covers:
-                raise SystemExit(f"no land cover tile for {name}")
-            with rasterio.open(COVER.format(name), overview_level=COVER_LEVEL) as o:
-                cover = o.read(1)
+            if name in covers:
+                with rasterio.open(COVER.format(name), overview_level=COVER_LEVEL) as o:
+                    cover = o.read(1)
+            else:                                          # small islands far out at sea are not on the map
+                print(f"no land cover tile for {name}, {len(d)} places", flush=True)
+                cover = np.zeros((COVER_CELLS, COVER_CELLS), np.uint8)
             out |= cover_measures(cover, g, step, la, lo, lat, lon)
             x = np.stack([out[m] for m in MEASURES], 1).astype(np.float32)
             assert np.isfinite(x).all(), name

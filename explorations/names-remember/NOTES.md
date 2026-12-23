@@ -108,3 +108,11 @@
   stricter ones (70) 3.2 [1.05, 10.6], 7 against 7 townlands. The stricter cut was not planned
   and is not evidence. Raters saw 37% of the hidden recorded rings that still stand and 22% of
   those the register calls gone.
+- H5 result (01:55 UTC): the five readers of real sheets got 30, 34, 32, 38 and 38 of 57
+  meanings right (mean 34.4, chance 1.3, p < 0.0001; right class 42.8, chance 8.7). The leak
+  check failed: readers of shuffled sheets got 8, 6 and 12 (mean 8.7). The words they got are
+  either regional (sliabh, oilean, rinn, inis, eanach) or very common (cill, lios, cluain,
+  gort). Seven of the eight readers wrote that they recognised Ireland from the monument
+  types and used what they know of Irish names; the eighth took near-zero rows for common
+  words. So "a reader with no Irish" is not what was tested. H5b (Amendment 5) repeats the
+  test with 100 townlands for every word. All eight opened only their own sheet.

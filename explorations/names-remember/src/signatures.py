@@ -2,9 +2,12 @@
 
     python src/signatures.py make          # private/h5/sheet_*.md and the answer key
     python src/signatures.py score RUN_ID  # compare the readers' answers with the glossary
+    python src/signatures.py make2 FOLDER  # H5b: equal numbers of townlands per word, three kinds of sheet
+    python src/signatures.py score2 RUN_ID # -> results/h5b.json
 """
 import json
 import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -90,7 +93,8 @@ def sheet(sig, order, codes, meanings):
     return "\n".join(lines) + "\n"
 
 
-def make():
+def tables():
+    """Townlands, and for each the differences from its neighbourhood in every column."""
     t, _, d, geom = names.load()
     nb = neighbours(t)
     land = pd.read_pickle(DATA / "derived" / "land.pkl")
@@ -98,6 +102,11 @@ def make():
     resid = pd.DataFrame({c: land[c].values - (nb @ land[c].values) / k for c in TEXT})
     sd = resid.std()
     has, exp = monument_table(t, d, geom, nb)
+    return t, resid, sd, has, exp
+
+
+def make():
+    t, resid, sd, has, exp = tables()
     real = {w: signature(r, resid, sd, has, exp) for w, r in lexicon.members(t.GAEILGE).items()}
     fake = {w: signature(r, resid, sd, has, exp) for w, r in lexicon.members(shuffled(t)).items() if w in real}
     pd.DataFrame(real).T.round(4).to_csv(RESULTS / "word_signatures.csv")
@@ -115,6 +124,48 @@ def make():
         key[name] = {"real": i < READERS, "codes": {c: w for w, c in codes.items()}}
     (out / "key.json").write_text(json.dumps(key))
     print(len(real), "words;", READERS, "real sheets and", CONTROLS, "shuffled ones in", out)
+
+
+PER_WORD = 100
+SHEETS = ["real"] * 3 + ["block"] * 2 + ["random"] * 2
+
+
+def make2(folder):
+    """H5b (Amendment 5). Sheets go to FOLDER/s1 ... s7, the key to private/h5b."""
+    t, resid, sd, has, exp = tables()
+    rng = np.random.default_rng(55)
+    words = lexicon.members(t.GAEILGE)
+    mixed = lexicon.members(shuffled(t, seed=56))
+    irish = np.flatnonzero(t.GAEILGE.values != "")
+    rows = {"real": {w: rng.choice(np.asarray(r), PER_WORD, replace=False) for w, r in words.items()},
+            "block": {w: rng.choice(np.asarray(mixed[w]), PER_WORD, replace=False) for w in words},
+            "random": {w: rng.choice(irish, PER_WORD, replace=False) for w in words}}
+    sig = {k: {w: signature(r, resid, sd, has, exp) for w, r in v.items()} for k, v in rows.items()}
+    key = {}
+    for i, kind in enumerate(rng.permutation(SHEETS)):
+        order = list(rng.permutation(sorted(words)))
+        codes = {w: f"W{n}" for w, n in zip(order, rng.permutation(np.arange(10, 100))[:len(order)])}
+        d = Path(folder) / f"s{i + 1}"
+        d.mkdir(parents=True)
+        (d / "sheet.md").write_text(sheet(sig[kind], order, codes, list(rng.permutation([lexicon.WORDS[w][1] for w in order]))))
+        key[f"s{i + 1}"] = {"kind": str(kind), "codes": {c: w for w, c in codes.items()}}
+    (PRIVATE / "h5b").mkdir(parents=True, exist_ok=True)
+    (PRIVATE / "h5b" / "key.json").write_text(json.dumps(key))
+    print(len(words), "words;", len(key), "sheets in", folder)
+
+
+def score2(run_id, n_null=100_000):
+    key = json.loads((PRIVATE / "h5b" / "key.json").read_text())
+    a = answers_from_journal(run_id)
+    out = {k: score_answers({s: v for s, v in sorted(a.items()) if key[s]["kind"] == k}, key) for k in ("real", "block", "random")}
+    x, y = (np.array([out[k]["times_right"][w] / len(out[k]["hits"]) for w in sorted(out["real"]["times_right"])]) for k in ("real", "block"))
+    flip = np.random.default_rng(1).choice([-1, 1], (n_null, len(x)))
+    diff = (x - y).sum()
+    out["real against block"] = {"difference": float(diff), "p": float((1 + ((flip * (x - y)).sum(1) >= diff - 1e-9).sum()) / (1 + n_null))}
+    (RESULTS / "h5b.json").write_text(json.dumps(out, indent=1))
+    for g, r in out.items():
+        print(g, {k: v for k, v in r.items() if k != "times_right"})
+    print(sorted(out["real"]["times_right"].items(), key=lambda q: -q[1]))
 
 
 def score_answers(answers, key, n_null=100_000, seed=0):
@@ -169,4 +220,5 @@ def score(run_id):
 
 
 if __name__ == "__main__":
-    make() if sys.argv[1] == "make" else score(sys.argv[2])
+    a = sys.argv[1:]
+    make() if a[0] == "make" else {"score": score, "make2": make2, "score2": score2}[a[0]](a[1])

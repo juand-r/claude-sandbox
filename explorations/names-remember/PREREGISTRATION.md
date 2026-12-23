@@ -191,3 +191,28 @@ examples of matched names. No terrain or land cover of any place has been read.
 What would count against the idea: a share of first places no higher than under shuffling, or
 a result that comes only from land cover (forest words among trees, water words by water) with
 nothing from the shape of the ground.
+
+## Amendment 5, 2026-12-23 02:00 UTC: H5 repeated with a cleaner design (H5b), after the result of H5 was known
+
+H5 as registered came out far above chance: 34.4 of 57 meanings right on average, 1.3
+expected. But its leak check failed. Readers of the shuffled sheets got 8.7 right and not
+about 1.3. The words they got right point to two causes. First, names were shuffled only
+within 10 km blocks, so words for coasts and mountains stayed near coasts and mountains.
+Second, a word with many townlands has numbers closer to zero, and the readers, who
+recognised Ireland from the kinds of monument, know which Irish words are common. All eight
+said something of the kind in their notes.
+
+H5b, fixed before its sheets were made:
+
+- Every word is represented by 100 of its townlands, drawn at random (the rarest word has
+  103), so all rows are equally noisy and the number of townlands cannot be read off.
+- The column "distance from the sea", which was wrong in H5, is the corrected one.
+- Seven sheets with new codes and new orders, numbered at random: three real; two with
+  names shuffled within 10 km blocks, as in H5; two in which every word gets 100 random
+  townlands with an Irish name from the whole country.
+- The same instructions, statistic and null as in H5, for each kind of sheet.
+- Main comparison: the real sheets against the null, one-sided, 0.05.
+- Second comparison: real against block-shuffled sheets. The statistic is the difference in
+  the mean number right; the null swaps the two scores word by word, 100,000 times.
+- Prediction: real above both; random at chance. If the random sheets are above chance, the
+  procedure itself leaks, and neither H5 nor H5b counts as evidence.
