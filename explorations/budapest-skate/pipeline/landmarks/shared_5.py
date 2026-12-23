@@ -72,6 +72,15 @@ def _pack(model, palette, unit, light):
     """Kit.pack with the same result to the eye and about a fifth fewer bytes. In plain materials the place on the surface (uv) only moves the noise of the shader:
     small ornament that nobody can come near gets one value for the whole piece, so that its corners can be shared; larger faces get steps of 8 cm."""
     v, n, uv, aux, f, m, s = model
+    lost = ~(np.linalg.norm(n, axis=1) > 1e-6)                        # thin tips of k.blobs() can end without a normal: take that of their triangle
+    if lost.any():
+        t = f[lost[f].any(1)]
+        w = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
+        fresh = np.zeros_like(n)
+        for i in range(3):
+            np.add.at(fresh, t[:, i], w)
+        size = np.linalg.norm(fresh, axis=1)
+        n = np.where(lost[:, None], np.where(size[:, None] > 1e-12, fresh / np.maximum(size, 1e-12)[:, None], [0, 0, 1]), n)
     c = np.sqrt(np.clip(light[:, 1:] / 4, 0, 1))
     light = np.column_stack([np.round(light[:, 0] / LIGHT_STEP) * LIGHT_STEP, 4 * (np.round(c / LIGHT_STEP) * LIGHT_STEP) ** 2])
     part = _patches(f, len(v))

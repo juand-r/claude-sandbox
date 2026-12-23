@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, calm, coarse_light, beside, FOOTWAY, WATER, Road, Turned, bar, bars, battered, crossbeams, drape, halved, land, lantern4, loft, nose, scaled, sheets, strips, veil, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, calm, coarse_light, beside, FOOTWAY, WATER, Road, Turned, bar, bars, battered, crossbeams, drape, halved, land, lantern4, loft, nose, scaled, openings, sheets, strips, under_ways, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 243.06, 1860.49, 193.2
 site = Site(E, N, FRONT)
@@ -349,6 +349,9 @@ def arm(k, name, laid):
             with k.at(0, t * (w - 0.9)):
                 obelisk(k, float(road.z(END + 3)) + FOOTWAY)
     body = shapely.box(END - 0.4, -w, max(far, END + 6), w)
+    gaps = under_ways(place)
+    if k.lod < 2:
+        openings(k, body, gaps, road, place, "stone", "rib")
     c = np.asarray(shapely.geometry.polygon.orient(body).exterior.coords)
     for p, r in zip(c[:-1], c[1:]):
         if min(p[0], r[0]) > END + 1:
@@ -357,7 +360,7 @@ def arm(k, name, laid):
         path = [tuple(p + (r - p) * u) for u in np.linspace(0, 1, m + 1)]
         top = road.z(np.array([v[0] for v in path])) + FOOTWAY
         with k.use("stone"):
-            wall_to_ground(k, path, top, place)
+            wall_to_ground(k, path, top, place, gaps=gaps)
         if abs(p[1] - r[1]) < 0.1:                                    # parapet
             xs = np.array(sorted(v[0] for v in path))
             y = p[1] - math.copysign(0.3, p[1])

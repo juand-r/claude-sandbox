@@ -190,8 +190,8 @@ def concave(k, x, z, w, h, n=10, y=0.0):
     k.face([[x - r, y, z], [x + r, y, z], *[[x + r * math.cos(a), y + r * math.sin(a), z] for a in t[1:-1]]])
 
 
-def small_gable(k, w, h, d, z=0, t=0.2, mat=None):
-    """Low triangular gable over a window: sloping slabs, level slab, closed at the back by the wall."""
+def small_gable(k, w, h, d, z=0, t=0.2, mat=None, back=False):
+    """Low triangular gable over a window: sloping slabs, level slab. The wall closes it at the back; back=True where it rises above the wall."""
     a = w / 2
     with k.use(mat) if mat else contextlib.nullcontext():
         if k.lod == 2:
@@ -200,7 +200,8 @@ def small_gable(k, w, h, d, z=0, t=0.2, mat=None):
         inner = 0.45 * d
         k.face([[-a, -inner, z + t], [a, -inner, z + t], [0, -inner, z + t + h]])
         L = math.hypot(a, h)
-        nx, nz = -h / L * t, a / L * t                               # thickness across the slope
+        if back:
+            k.face([[a, 0, z + t], [-a, 0, z + t], [-a, 0, z + 1.9 * t], [0, 0, z + t + h + t * L / a], [a, 0, z + 1.9 * t]])
         for s in (1, -1):
             p = [(s * a, z + t), (0, z + t + h), (0, z + t + h + t * L / a), (s * a, z + t + t * 0.9)]
             q = [[u, -d, v] for u, v in p]

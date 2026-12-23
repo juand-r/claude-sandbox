@@ -57,7 +57,7 @@ def frame(k, opening, w=0.2, d=0.1, mat=None, sill=0.0, key=False, edge=True):
                 if not hid:
                     k.face([[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], -d, b[1]], [a[0], -d, a[1]]])
         if key:
-            slab(k, (x0 + x1) / 2, z1 - w * 0.3, w * 1.5, d * 1.8, w * 2.2)
+            slab(k, (x0 + x1) / 2, z1 - w * 0.3, w * 1.5, d * 1.8, w * 2.2, top=False)
         if sill:
             slab(k, (x0 + x1) / 2, z0 - sill, x1 - x0 + 2 * w + 0.16, d * 2.3, sill)
 
@@ -92,10 +92,13 @@ def hood(k, x, z, w, d=0.3, h=0.22, kind="flat", mat="trim"):
 
 
 def pilaster(k, x, z, h, w=0.85, d=0.24, mat="trim", cap=True):
-    """Flat pillar with capital, 6 to 14 triangles."""
+    """Flat pillar with capital, 6 to 14 triangles; level 1 keeps only its front."""
     if k.lod == 2:
         return
     with k.use(mat):
+        if k.lod == 1:
+            quad(k, [x - w / 2, -d, z], [x + w / 2, -d, z], [x + w / 2, -d, z + h], [x - w / 2, -d, z + h])
+            return
         slab(k, x, z, w, d, h, top=False, bottom=False)
         if k.lod == 0 and cap:
             slab(k, x, z + h * 0.915, w * 1.2, d * 1.5, h * 0.085, top=False)
@@ -396,11 +399,11 @@ def common_materials(k):
     k.material("water", "#31504d", rough=0.04, kind="glass")
 
 
-def publish(name, build, e, n, front, refine=(3.0, 18.0, 0.2, 2), rays=(64, 40, 24), **kw):
+def publish(name, build, e, n, front, refine=(3.5, 24.0, 0.3, 1), rays=(64, 40, 24), **kw):
     """kit.export with a coarser rule for splitting faces where the baked light changes. With the rule of the kit the 47 000 triangles of the garden bazaar became
     188 000; refine = (shortest edge that is split, longest edge that stays, tolerance, rounds) for the nearest level."""
     from kit import kit as K
-    K.REFINE[0], K.REFINE[1] = refine, (9.0, 50.0, 0.22, 1)
+    K.REFINE[0], K.REFINE[1] = refine, (12.0, 60.0, 0.4, 1)
     return K.export(name, build, e, n, front, rays=rays, **kw)
 
 

@@ -600,15 +600,20 @@ def wall_shares(style, name, m):
 def paint(buildings, all_sites, shapes, orders):
     """Adds wall, trim, frame, base, roof, dirt and the surfaces to the shapes.  Sections of one building share them; houses next to each other differ."""
     R = rules()
-    of = {}
-    for k, s in enumerate(all_sites):
-        of.setdefault(s.paint or buildings[k]["id"], []).append(k)
     colour = [None] * len(buildings)
     given = lambda k: orders[k].get("wall") or buildings[k].get("color")
+    sections = {}
+    for k, s in enumerate(all_sites):
+        sections.setdefault(s.paint or buildings[k]["id"], []).append(k)
+    of = {}                                                         # (id, known colour or "") -> sections that are painted together; those of unknown colour join the first known one
+    for id_, ks in sections.items():
+        first = next((given(k) for k in ks if given(k)), "")
+        for k in ks:
+            of.setdefault((id_, given(k) or first), []).append(k)
     # First the houses whose colour is known, then the others in an order that depends on their ids only.
-    order = sorted(of, key=lambda id_: (not any(given(k) for k in of[id_]), Dice(id_)("turn"), id_))
-    for id_ in order:
-        ks = of[id_]
+    order = sorted(of, key=lambda x: (not x[1], Dice(x[0])("turn"), x))
+    for id_, known_colour in order:
+        ks = of[id_, known_colour]
         k = next((k for k in ks if given(k)), ks[0])
         b, f, o, dice = buildings[k], shapes[k], orders[k], Dice(id_)
         name = f["style"]

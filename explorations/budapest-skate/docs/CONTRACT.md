@@ -49,6 +49,7 @@ All pickles hold plain Python objects, numpy arrays and shapely geometries in `(
   NaN away from open water.
 - `terrain_far.npz`: `h` float32 on a 120 m grid, 60 km x 60 km around the origin, for the hills on the horizon.
 - `REPO/pipeline/terrain.py` has `height(e, n)` (vectorised, bilinear).
+- `terrain_strips.pkl`: exact height profiles along the ways at bridges, where the grid is too coarse (docs/sources/terrain.md, step 7). `packlib.Terrain.height` blends them in; the packers ask only that function.
 
 ### buildings.pkl (owner: buildings)
 List of dicts, one for each building or building part that is drawn:
@@ -86,11 +87,12 @@ right-hand side of p0->p1 when seen from above, `z` in metres above the building
 1 courtyard, 2 exposed party wall (fire wall, no windows), 3 other open side. Wall parts hidden by a neighbour are left out.
 
 ### ground.pkl (owner: ground)
-Planar partition of the ground, without gaps or overlaps, `class -> list of polygons`, plus lines. Classes:
+Planar partition of the ground, without gaps or overlaps, once by class name (`"road"` -> list of polygons with surface and lift) and once by region (`(rx, rn)` -> everything in that region). Classes:
 `yard grass forest scrub water road sidewalk plaza setts path ballast tram_paved tram_grass dirt sand pitch parking
 concrete court playground rock garden cemetery bridge_deck stairs`.
 Building footprints are left out of the partition (their floor is never seen).
-Lines: `kerb`, `marking` (kind, width), `rail`, `fence`, `wall`, `steps`.
+A region has the keys `poly`, `attr`, `poly_outside`, `attr_outside`, `kerb`, `marking`, `rail`, `fence`, `wall`, `railing`, `steps`, `gate`, `hump`, `bay`, `deck`, `under`, `info`; docs/sources/ground.md describes each.
+The packers read the regions one by one from `BUILD/ground_cache/part/<rx>_<rn>.pkl` and the bridges from `BUILD/ground_cache/decks.pkl`.
 
 ### objects.pkl (owner: objects)
 Dict of numpy record arrays: `tree` (e, n, height, crown radius, species code), `lamp`, `bench`, `bin`, `signal`, `sign`, `stop`,
