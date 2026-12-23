@@ -214,7 +214,9 @@ Messages (`g.emit(name, data)`, `g.on(name, fn)`):
 | `paint`, `erase` | `{pos, radius}` | paint |
 | `mission` | `{id, what: 'offer' 'start' 'step' 'done' 'failed'}` | missions |
 | `district` | `{index, what: 'enter' 'task' 'real'}` | districts |
-| `enemy` | `{pos, what: 'coming' 'hit' 'turned' 'gone'}` | enemy |
+| `enemy` | `{pos, what: 'coming' 'hit' 'turned' 'gone'}`; `gone` also has `beaten` | enemy |
+| `enemyMove` | `{pos, what}` for sound and picture: `out notice angry warn sweep slap flood wipe fling stagger slipped dodged extra delight dance` | enemy |
+| `knock` | `{push: [x, y, z], why, hard}`: something has hit the player. `push` changes his velocity (m/s); `hard`: he falls. `game/enemy_touch.js` answers it, skating need not | enemy |
 | `glass`, `pickup` | `{pos}`, `{pos, what}` | skate, missions |
 | `ui` | `{what}`: a click, opening, closing | ui |
 | `mode` | `{mode}` | loop |
@@ -230,7 +232,7 @@ Messages (`g.emit(name, data)`, `g.on(name, fn)`):
 | `g.paint` | `game/paint.js` | `splat(x, z, radius)`, `erase(x, z, radius)`, `at(x, z)` 0 pencil .. 1 real, `share` of the city that is painted, `wave(inside(x, z), x, z, speed)` paints an area as a growing ring |
 | `g.districts` | `game/districts.js` | `list` of 13 `{roman, name, color, rings, center, area, tasks: [ids], done, real}`, `at(x, z)` index or -1, `count` of finished ones |
 | `g.missions` | `game/missions.js` | `list`, `active` null or `{id, title, step, text, target: [x, y, z], count, total, left}`, `offers` near the player, `start(id)`, `cancel()` |
-| `g.enemy` | `game/enemy.js` | `active`, `pos`, `colour` 0..1 how full of colour it is, `call(path)`, `dismiss()` |
+| `g.enemy` | `game/enemy.js` | `active`, `pos`, `colour` 0..1 how full of colour it is, `friendly`, `top` height of his hat, `call(path)`, `dismiss()`, `slippery(x, z)` 0..1 how much grip his flood takes away; docs/ENEMY.md |
 | `g.audio` | `audio/audio.js` | `source('tram')` gives a moving sound with `setPosition(x, y, z)`, `setSpeed(v)`, `signal('doors')`, `stop()`; `setVolume(name, v)`, `setMute(on)`, `setMusic(on)`; kinds and signals in `docs/SOUND.md` |
 | `g.save` | `core/save.js` | `get(key)`, `set(key, value)`, `clear()`; browser storage as JSON, works without storage as well |
 | `g.ui` | `ui/ui.js` | `screen` `'title' 'play' 'pause' 'map' 'settings' 'photo' 'credits'`, `open(name)`, `say(text, seconds)` |

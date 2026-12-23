@@ -126,5 +126,5 @@ export class Game {
   picture() { this.frame(1 / 60); return this.gpu.canvas.toDataURL('image/png'); }
 
   // Height of the ground at a place; replaced by the collision world once it exists.
-  groundHeight(x, z) { for (const f of this.features) { const h = f.heightAt?.(x, z); if (h !== undefined) return h; } throw new Error('No feature knows the height of the ground'); }
+  groundHeight(x, z) { for (const f of [this.solid, ...this.features]) { if (!f) continue; const h = f.heightAt?.(x, z); if (h !== undefined) return h; } throw new Error('No feature knows the height of the ground'); }
 }
