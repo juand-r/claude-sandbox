@@ -1,18 +1,18 @@
 // The edges of buildings as lines, for the strokes of the pencil drawing.  Used by pencil_worker.js; runs in Node as well.
 //
-// Input are the corners that the city sends to the graphics chip (see world/city_worker.js): `stride` bytes per corner, or 20 for walls and
-// 12 for roofs.  Output are 16 bytes per line: x, z, y of the start and a random number, x, z, y of the end and its flags.
+// Input are the corners that the city sends to the graphics chip (see world/city_worker.js), `stride` bytes per corner.  Output are 16 bytes per line: x, z, y of the start and a random number, x, z, y of the end and its flags.
 export const LINE = { smooth0: 1, smooth1: 2, heavy: 4, upright: 8 };
 const TURN = Math.cos(24 * Math.PI / 180);                         // walls that meet at a smaller angle belong to one curved front
 const CREASE = Math.cos(14 * Math.PI / 180);                       // roof surfaces that meet at a smaller angle are one surface
 const SHORT = 15;                                                  // lines below 30 cm are left out (units of 2 cm)
 const TILES = 16;
 
+const words = (m) => { if (!(m.stride >= 12)) throw new Error('Pencil lines: a mesh without its stride'); return m.stride / 2; };                 // 16-bit words per corner
 const at = (x, z) => (x + 32768) * 65536 + z + 32768;              // a place on the ground as one number
 
 // The walls of a tile.  A long wall comes in several rectangles, one after the other: they are joined here.
 function readWalls(w, tile) {
-  const S = new Int16Array(w.vb), U = new Uint16Array(w.vb), B = new Int8Array(w.vb), corner = (w.stride ?? 20) / 2, [first, count] = w.tiles[tile], all = [];
+  const S = new Int16Array(w.vb), U = new Uint16Array(w.vb), B = new Int8Array(w.vb), corner = words(w), [first, count] = w.tiles[tile], all = [];
   for (let i = first / 6; i < (first + count) / 6; i++) {
     const o = i * 4 * corner, e = o + corner, q = { x0: S[o], z0: S[o + 1], x1: S[e], z1: S[e + 1], y0: U[o + 9], y1: U[o + 8], b: U[o + 3], nx: B[o * 2 + 12] / 127, nz: B[o * 2 + 13] / 127, from: U[o + 4], to: U[e + 4] }, p = all.at(-1);
     if (q.from > 0 && p && p.b === q.b && p.to === q.from && p.x1 === q.x0 && p.z1 === q.z0) { p.x1 = q.x1; p.z1 = q.z1; p.to = q.to; } else all.push(q);
@@ -36,7 +36,7 @@ function wallLines(w, tile, add, tops) {
 }
 
 function roofLines(r, tile, add, tops) {                           // ridges, hips, valleys, gables
-  const S = new Int16Array(r.vb), U = new Uint16Array(r.vb), I = r.ib, corner = (r.stride ?? 12) / 2, [first, count] = r.tiles[tile], ids = new Map(), place = [], edges = new Map();
+  const S = new Int16Array(r.vb), U = new Uint16Array(r.vb), I = r.ib, corner = words(r), [first, count] = r.tiles[tile], ids = new Map(), place = [], edges = new Map();
   const vertex = (v) => { const o = v * corner, k = at(S[o], S[o + 1]) * 65536 + U[o + 2]; let id = ids.get(k); if (id === undefined) { id = place.length; ids.set(k, id); place.push([S[o], S[o + 1], U[o + 2]]); } return id; };
   for (let i = first; i < first + count; i += 3) {
     const v = [vertex(I[i]), vertex(I[i + 1]), vertex(I[i + 2])], [p, q, s] = v.map((k) => place[k]);
