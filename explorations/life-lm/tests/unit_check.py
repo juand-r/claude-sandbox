@@ -32,14 +32,26 @@ def counter_at(front, preset):
     return shift(counter(6, preset=preset)[0], *off)
 
 
-def run_check(seed, rom_mode, n_cycles=2):
+def random_case(seed, n_cycles=2):
+    """Random dense +-1 row, hardware threshold T and inputs for n_cycles."""
     rng = random.Random(seed)
+    w = [rng.choice((-1, 1)) for _ in range(N)]
+    T = rng.randint(20, 44)
+    xs = [[rng.randint(0, 1) for _ in range(N)] for _ in range(n_cycles)]
+    return w, T, xs
+
+
+def run_check(seed, rom_mode, n_cycles=2, clk_off=CLK_OFF, quiet=False):
+    w, T, xs = random_case(seed, n_cycles)
+    return run_case(w, T, xs, rom_mode, clk_off, quiet, label='seed %d' % seed)
+
+
+def run_case(w, T, xs, rom_mode, clk_off=CLK_OFF, quiet=False, label=''):
+    n_cycles = len(xs)
     R0 = ((1, -1), 0, 0)
     F = build_front(R0)
     Kc = build_clock(F['trs']['G2'])
     CP = F['trs']['copy']
-    w = [rng.choice((-1, 1)) for _ in range(N)]
-    T = rng.randint(20, 44)                         # hardware threshold on the frame-A count
     parts = dict(F['parts']); parts.update(Kc['parts'])
     parts['counter'] = counter_at(F, 64 - T)
     sel = set(slot_X(j) if w[j] > 0 else slot_Y(j) for j in range(N))
@@ -51,7 +63,6 @@ def run_check(seed, rom_mode, n_cycles=2):
         taus = rom_back_taus(CP[2] + TAU0, unused, H)
         injections += loop_injections(Lr, taus)
     static = frozenset().union(*parts.values())
-    xs = [[rng.randint(0, 1) for _ in range(N)] for _ in range(n_cycles)]
     bus, rom, expect = [], [], []
     for c in range(n_cycles):
         for fr in range(2):
@@ -67,7 +78,7 @@ def run_check(seed, rom_mode, n_cycles=2):
                     rom.append(((1, -1), F['trs']['rom'][1], CP[2] + TAU0 + f * H + s * P + TB_ROM))
         cnt = sum(xs[c][j] if w[j] > 0 else 1 - xs[c][j] for j in range(N))
         expect.append((cnt >= T, cnt))
-    clk = [tr_delay(Kc['trs']['K'], CP[2] + TAU0 + f * H + CLK_OFF - Kc['trs']['clk'][2])
+    clk = [tr_delay(Kc['trs']['K'], CP[2] + TAU0 + f * H + clk_off - Kc['trs']['clk'][2])
            for f in range(2 * n_cycles)]
     free = set()
     for tr in bus + rom + clk:
@@ -84,7 +95,7 @@ def run_check(seed, rom_mode, n_cycles=2):
     exp_out = []
     for c, (fire, cnt) in enumerate(expect):
         for fr in range(2):
-            g2 = CP[2] + TAU0 + (2 * c + fr) * H + CLK_OFF
+            g2 = CP[2] + TAU0 + (2 * c + fr) * H + clk_off
             set_now = fire if fr == 0 else not fire
             exp_out.append(tr_delay(O2t if set_now else Pt, g2 - G2t[2]))
     is_out = lambda g: g[0] == (1, 1) and g[1] in (Pt[1], O2t[1])
@@ -96,7 +107,9 @@ def run_check(seed, rom_mode, n_cycles=2):
     else:
         ok_rest = rest == static
     lanes = sorted(set((g[0], g[1]) for g in gs if not is_out(g)))
-    print('seed', seed, 'rom', rom_mode, 'T', T, 'counts', [e[1] for e in expect], 'fires', [e[0] for e in expect])
+    if quiet:
+        return ok_out and ok_rest
+    print(label, 'rom', rom_mode, 'T', T, 'counts', [e[1] for e in expect], 'fires', [e[0] for e in expect])
     print('  outputs ok:', ok_out, ' static restored:', ok_rest, ' other glider lanes:', lanes)
     if not ok_out:
         print('  got', got_out)
@@ -122,3 +135,25 @@ if __name__ == '__main__':
     a = ap.parse_args()
     res = [run_check(s, a.rom) for s in a.seeds]
     print('ALL OK' if all(res) else 'FAILURES')
+
+
+def count_A(w, x):
+    return sum(x[j] if w[j] > 0 else 1 - x[j] for j in range(N))
+
+
+def worst_cases(seed):
+    """Inputs that put a latch set as late as possible in frame A (overflow on slot 2N-1) or as early
+    as possible in frame B (overflow on slot 0). Two cycles each; the second cycle is random."""
+    rng = random.Random(seed)
+    cases = []
+    # late set: slot 2N-1 = Y_0 selected (w0 = -1) and present in frame A (x0 = 0); T = count
+    w = [rng.choice((-1, 1)) for _ in range(N)]; w[0] = -1
+    x = [rng.randint(0, 1) for _ in range(N)]; x[0] = 0
+    T = count_A(w, x)
+    cases.append(('late-set', w, T, [x, [rng.randint(0, 1) for _ in range(N)]]))
+    # early set: slot 0 = X_{N-1} selected (w = +1), absent in A, present in B; count_A = T - 1
+    w = [rng.choice((-1, 1)) for _ in range(N)]; w[N - 1] = 1
+    x = [rng.randint(0, 1) for _ in range(N)]; x[N - 1] = 0
+    T = count_A(w, x) + 1
+    cases.append(('early-set', w, T, [x, [rng.randint(0, 1) for _ in range(N)]]))
+    return cases
