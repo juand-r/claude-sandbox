@@ -13,7 +13,7 @@ const GROUND_EVERY = 8;                                            // the height
 // The wave cut along its way: metres in front of the crest, share of its height.  A short back, a crest that leans over, a hollow face.
 const BREAKER = [[-2.0, 0], [-1.3, 0.10], [-0.78, 0.38], [-0.36, 0.78], [-0.02, 1.0], [0.27, 0.98], [0.46, 0.80], [0.30, 0.58], [0.20, 0.28], [0.36, -0.04]], LIP = 0.665;
 const TONGUE = 1.35;                                               // metres from one tongue of foam to the next
-const RINGS = 7, SPOKES = 56, PUDDLES = 4;
+const RINGS = 7, SPOKES = 56, PUDDLES = 4, FIT = 3;                 // FIT: so many rings of a disc are laid on the ground in one frame, each asks for its height 28 times
 const NEAR = [2, 6];                                               // drops that fly this close to the camera are left away or drawn smaller, metres
 const KIND = { blob: 0, ink: 1, puff: 2 };                         // round with an outline; a stroke of ink; a white cloud
 
@@ -106,7 +106,7 @@ export class Lime {
     this.waveVao = gpu.vao([float(0, 3, WAVE_FLOATS, 0, this.waveBuffer), float(1, 3, WAVE_FLOATS, 3, this.waveBuffer), float(2, 3, WAVE_FLOATS, 6, this.waveBuffer), float(3, 2, WAVE_FLOATS, 9, this.waveBuffer)], gpu.buffer(new Uint16Array(index), gl.ELEMENT_ARRAY_BUFFER));
     const disc = []; for (let j = 0; j < RINGS; j++) for (let i = 0; i < SPOKES; i++) { const a = j * SPOKES + i, b = j * SPOKES + (i + 1) % SPOKES; disc.push(a, a + SPOKES, b + SPOKES, a, b + SPOKES, b); }
     this.puddleProg = gpu.program('enemy puddle', PUDDLE_VS, PUDDLE_FS, { attribs: { aSpot: 0 }, samplers }); this.discIndex = gpu.buffer(new Uint16Array(disc), gl.ELEMENT_ARRAY_BUFFER); this.discCorners = disc.length;
-    this.discs = Array.from({ length: PUDDLES }, () => { const b = gpu.buffer((RINGS + 1) * SPOKES * 16, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); return { b, vao: gpu.vao([float(0, 4, 4, 0, b)], this.discIndex), of: null }; });
+    this.discs = Array.from({ length: PUDDLES + 1 }, () => { const b = gpu.buffer((RINGS + 1) * SPOKES * 16, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); return { b, vao: gpu.vao([float(0, 4, 4, 0, b)], this.discIndex), of: null, row: 0, v: new Float32Array((RINGS + 1) * SPOKES * 4) }; });
   }
 
   drop(p, v, r, colour = 0, life = 3) { if (this.drops.length < 260) this.drops.push({ p: [...p], was: [...p], v: [...v], r, colour, life, own: this.random() }); }
@@ -215,22 +215,28 @@ export class Lime {
   }
 
   pools(g, brain, set, ground, o) {
-    const { gpu } = g, gl = gpu.gl, list = brain.active ? [...brain.puddles] : [], a = brain.act, warn = this.warn ??= {};
+    const { gpu } = g, gl = gpu.gl, list = brain.active ? brain.puddles.slice(-PUDDLES) : [], a = brain.act, warn = this.warn ??= {};
     // the dashed ring: so far the skirt will reach, so far the flood will run
     if (brain.active && a.name === 'sweepWarn') { const [x, z] = a.ring ?? [brain.pos[0], brain.pos[2]]; list.push(Object.assign(warn, { kind: 'ring', x, z, y: brain.pos[1], R: SWEEP.reach + 0.4, r: SWEEP.reach * smooth(0, 0.2, a.t), t: a.t, seed: 0, key: 'sweep' + x.toFixed(1) + z.toFixed(1) })); }
     if (brain.active && a.name === 'floodWarn') { const x = brain.pos[0] + Math.sin(brain.heading) * 4.5, z = brain.pos[2] - Math.cos(brain.heading) * 4.5; list.push(Object.assign(warn, { kind: 'ring', x, z, y: brain.height(x, z), R: FLOOD.radius + 0.4, r: FLOOD.radius * smooth(0.1, 0.5, a.t), t: a.t, seed: 0, key: 'flood' + x.toFixed(0) + z.toFixed(0) })); }
     if (!list.length) return;
     const u = set(this.puddleProg); gl.disable(gl.CULL_FACE);
-    list.slice(0, PUDDLES).forEach((p, i) => {
-      if (!(p.r > 0.05)) return; const d = this.discs[i], key = p.key ?? p; if (d.of !== key) { d.of = key; this.fit(gl, d, p, ground); }
+    const { discs } = this, keys = list.map((p) => p.key ?? p);
+    list.forEach((p, i) => {
+      if (!(p.r > 0.05)) return; const d = discs.find((q) => q.of === keys[i]) ?? discs.find((q) => !keys.includes(q.of)); if (d.of !== keys[i]) { d.of = keys[i]; d.row = 0; }
+      if (d.row <= RINGS) this.fit(gl, d, p, ground); if (d.row <= RINGS) return;
       gl.uniform4f(u.uSpot, p.x - o[0], p.y - o[1], p.z - o[2], p.R * 1.16); gl.uniform4f(u.uPuddle, p.r, p.t, p.seed, 1); gl.uniform1i(u.uKind, { door: 0, flood: 0, colour: 1, ring: 2 }[p.kind]); gl.bindVertexArray(d.vao); gpu.elements(this.discCorners, gl.UNSIGNED_SHORT);
     });
     gl.enable(gl.CULL_FACE);
   }
-  // Lays the disc on the ground, once for each puddle.
+  // Lays the disc on the ground, a few rings in each frame, once for each puddle.
   fit(gl, d, p, ground) {
-    const v = new Float32Array((RINGS + 1) * SPOKES * 4), R = p.R * 1.16; for (let j = 0; j <= RINGS; j++) for (let i = 0; i < SPOKES; i++) { const a = i / SPOKES * TAU, k = j / RINGS, x = Math.cos(a) * k, z = Math.sin(a) * k, o = (j * SPOKES + i) * 4; v[o] = x; v[o + 1] = i % 2 ? 0 : ground(p.x + x * R, p.z + z * R) - p.y; v[o + 2] = z; v[o + 3] = k; }
-    for (let j = 0; j <= RINGS; j++) for (let i = 1; i < SPOKES; i += 2) { const o = (j * SPOKES + i) * 4; v[o + 1] = (v[o - 3] + v[(j * SPOKES + (i + 1) % SPOKES) * 4 + 1]) / 2; }
-    gl.bindBuffer(gl.ARRAY_BUFFER, d.b.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, v);
+    const { v } = d, R = p.R * 1.16;
+    for (const end = Math.min(d.row + FIT, RINGS + 1); d.row < end; d.row++) {
+      const k = d.row / RINGS, at = (i) => (d.row * SPOKES + i % SPOKES) * 4;
+      for (let i = 0; i < SPOKES; i++) { const a = i / SPOKES * TAU, x = Math.cos(a) * k, z = Math.sin(a) * k, o = at(i); v[o] = x; v[o + 1] = i % 2 ? 0 : ground(p.x + x * R, p.z + z * R) - p.y; v[o + 2] = z; v[o + 3] = k; }
+      for (let i = 1; i < SPOKES; i += 2) v[at(i) + 1] = (v[at(i - 1) + 1] + v[at(i + 1) + 1]) / 2;
+    }
+    if (d.row > RINGS) { gl.bindBuffer(gl.ARRAY_BUFFER, d.b.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, v); }
   }
 }
