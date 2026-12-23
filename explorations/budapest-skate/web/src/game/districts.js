@@ -51,7 +51,7 @@ export class Districts {
   hush(pos) {
     const q = this.respect(pos[0], pos[2]); if (!q || this.hushed.has(q.name) || this.time - this.told < HUSH) return;
     this.told = this.time; this.hushed.add(q.name); this.g.save?.set('hushed', [...this.hushed]);
-    this.g.ui?.say(`${q.name}. ${WHY[q.kind]}`, 5);
+    this.g.ui?.say(`${q.name && q.name + '. '}${WHY[q.kind]}`, 5);
   }
 
   // ---- progress ----

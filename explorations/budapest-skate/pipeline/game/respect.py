@@ -22,7 +22,6 @@ NOT = re.compile(r"plaque|stolperstein|bust|relief|bench")        # on the wall 
 LONG = {"Cipők a Duna-parton": (56.0, 11.0, 171.0)}
 AREAS = ["Hősök emlékköve", "Nemzeti Összetartozás Emlékhelye", "Az 1956-os magyar forradalom és szabadságharc emlékműve", "Gül Baba türbéje", "Raoul Wallenberg Emlékpark",
          "Holokauszt Emlékközpont", "Szovjet hősi emlékmű", "Covid áldozatok kövei"]
-NAMELESS = {"worship": "House of worship", "cemetery": "Cemetery", "memorial": "Memorial"}
 
 
 def rings(g):
@@ -70,12 +69,12 @@ def main():
             continue
         r = rings(g)
         if r:
-            rows.append({"name": name or NAMELESS[kind], "kind": kind, "rings": r})
+            rows.append({"name": name or "", "kind": kind, "rings": r})
     P.HERE.joinpath("respect.json").write_text(json.dumps(rows, ensure_ascii=False, separators=(",", ":")))
-    count = {k: sum(r["kind"] == k for r in rows) for k in NAMELESS}
+    count = {k: sum(r["kind"] == k for r in rows) for k in ("worship", "cemetery", "memorial")}
     print(count, P.HERE.joinpath("respect.json").stat().st_size // 1024, "kB")
     print([r["name"] for r in rows if r["kind"] == "memorial"])
-    print(sum(r["name"] in NAMELESS.values() for r in rows), "without a name")
+    print(sum(not r["name"] for r in rows), "without a name")
 
 
 if __name__ == "__main__":
