@@ -357,3 +357,9 @@ d21632f; the other four files are unchanged (sha256 checked against the local co
 - Guesses: twice I had a plausible mechanism (41% unchanged strengths read as "more than half";
   the readout normalisation blowing up under silencing) that a measurement then contradicted.
   Rule: a mechanism goes into the report only after a check, or labelled as untested.
+
+22:26 Checked the claim now in the wiring section that no training story repeats in the first
+2,000 steps: a replay of train.py's 32 streams (same seeds, 80 new characters a step) reads 92 to
+107 stories per stream, each stream owning at least 3,045, and no stream reads a story twice.
+Streams own disjoint stories (train_stories[b::32]). After a resume the stream is re-seeded, so
+stories can repeat in part 2; the training-curve figure stops at step 2,000 and drops resumed steps.
