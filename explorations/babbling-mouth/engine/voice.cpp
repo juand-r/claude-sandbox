@@ -97,6 +97,13 @@ static const int NOUT=sizeof(OUTER)/sizeof(OUTER[0]);
 static const float TMJX=-5.0f, TMJY=4.2f; // jaw joint
 static const float R_BODY=2.0f, R_TIP=0.35f, R_ROOT=1.6f;
 
+#ifdef __wasm__
+static float g_pts[(17+10+11)*3][4];     // for drawing: outer and inner end of every cut
+extern "C" float* vt_cut_points(){ return &g_pts[0][0]; }
+#define KEEP_CUT(I,Q,OUT,IN) { float*g=g_pts[I]; g[0]=(Q).px+(OUT)*(Q).ex; g[1]=(Q).py+(OUT)*(Q).ey; g[2]=(Q).px+(IN)*(Q).ex; g[3]=(Q).py+(IN)*(Q).ey; }
+#else
+#define KEEP_CUT(I,Q,OUT,IN)
+#endif
 struct Cut { float px,py,ex,ey,dout,velw; };
 static Cut cuts[(17+10+11)*3];
 static float cell_dx0[NV];
@@ -188,19 +195,23 @@ extern "C" void vt_geometry(const float*art,const Anatomy*an,float*A,float*dx,fl
       float area;
       if(k<NP){
         float base=1.15f; if(base>in) in=base;          // front wall of the lower throat
+        KEEP_CUT(c-1,q,q.dout,in)
         float g=q.dout-in; g=g>0?g:0; area=1.45f*powf(g,1.4f);
         float larynx_area=(k<1?0.50f:k<4?0.42f:0.55f)*an->larynx_tube;       // narrow tube above the folds
         float w=clamp((f-4.6f)/1.1f,0.f,1.f); area=lerp(larynx_area,area,w);
       } else if(k<NP+NB){
         if(-0.6f>in) in=-0.6f;
+        KEEP_CUT(c-1,q,q.dout-drop*q.velw,in)
         float g=q.dout-in-drop*q.velw; g=g>0?g:0; area=1.7f*powf(g,1.4f);
       } else {
         float x=q.px, fl=fly;                             // floor of the mouth
         float under=ty-2.2f*(x-tx-0.2f); if(x>tx&&under<ty&&under>fl) fl=under;
         if(fl>in) in=fl;
+        KEEP_CUT(c-1,q,q.dout+an->palate_dome,in)
         float g=q.dout-in+an->palate_dome; g=g>0?g:0; area=1.9f*powf(g,1.35f);
         // side or centre channel that stays open when the tip is pressed up
-        float near=1.f-clamp((fabsf(x-tx)-0.35f)/0.5f,0.f,1.f);
+        // (it runs along the blade, from behind the tip to just in front of it)
+        float e=x-tx, near= e>0? 1.f-clamp((e-0.65f)/0.4f,0.f,1.f) : 1.f-clamp((-e-1.1f)/0.5f,0.f,1.f);
         if(near>0){ float ch=chan*near; if(area<ch) area=ch; }
         if(x>4.25f){                                      // between the front teeth
           float gap=-0.05f-liy+0.10f; gap=gap>0.10f?gap:0.10f; float ta=3.0f*gap; if(area>ta) area=ta;
@@ -377,7 +388,7 @@ static void slow(VoiceSim*s){
   }
   s->Nk[1]+=zero;
   { V Am=s->A[NV-1]; s->us[NV]+=TURB*(s->u[NV]-s->us[NV]); V u=s->us[NV], u2=u*u, K=u>0.f?s->Kp[NV]:zero;
-    s->Nk[NV]=s->noiseg*(JETN*vmin(K*u2,cap)*softgate(u2*c1/Am,3.2e6f)+0.02f*J); }
+    s->Nk[NV]=s->noiseg*(1.9f*JETN*vmin(K*u2,cap)*softgate(u2*c1/Am,3.2e6f)+0.02f*J); }
   s->Dvp=1.f/(1.f+s->Lvp*(s->Rvp+s->Kvp*vabs(s->uvp)));
 }
 
@@ -531,6 +542,14 @@ extern "C" void vt_block(VoiceSim*s,const float*ctl,int frames,float*audio){
     run(s,FRAME,o);
   }
 }
+
+#if LANES==1
+// a look inside: [0..39] pressure in each cell, then gap area, flow through the gap, pitch, fold positions, lip flow, nose flow
+extern "C" void vt_peek(VoiceSim*s,float*o){ for(int k=0;k<NV;k++) o[k]=s->p[k]; o[40]=s->Ag;o[41]=s->ug;o[42]=s->f0meas;o[43]=s->x1;o[44]=s->x2;o[45]=s->u[NV];o[46]=s->un[NN];o[47]=s->q_xa;o[48]=s->q_xp;o[49]=s->pt[NT-1]; }
+// n samples toward one control vector (for playing the mouth by hand)
+extern "C" void vt_steer(VoiceSim*s,const float*ctl,int n,float*audio){ const float*c[1]={ctl}; float*o[1]={audio};
+  if(!s->started){ set_targets(s,c,n,true); s->started=true; } else set_targets(s,c,n,false); run(s,n,o); }
+#endif
 
 #ifndef __wasm__
 extern "C" VoiceSim* vt_new(const Anatomy*an,const unsigned*seed,int sub){
