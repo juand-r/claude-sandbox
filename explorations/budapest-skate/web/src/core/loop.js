@@ -7,11 +7,13 @@ import { DEG, lerp, smooth, clamp } from './math.js';
 import { sunPosition } from '../render/atmosphere.js';
 import { FEATURES } from '../features.js';
 import { Input } from './input.js';
+import { Materials } from './materials.js';
 
 const REST = 24, LAST = 2;                                         // frames drawn after the world has stopped, until the picture is sharp; last updates of all parts, with dt = 0
 
 export class Game {
   constructor(canvas, options = {}) {
+    this.options = options;
     this.tool = !!options.tool;                                    // a program looks at the picture: no time budget, no surprises
     this.handlers = {};
     this.gpu = new Gpu(canvas);
@@ -24,6 +26,7 @@ export class Game {
     this.settings = new Settings(this);
     this.renderer = new Renderer(this, options.tier in TIERS ? options.tier : this.settings.tier);
     this.sky = new Sky(this);
+    this.materials = new Materials(this);
     this.input = new Input(this);
     this.mode = this.tool ? 'explore' : 'title';                   // 'title', 'play', 'explore'
     this.paused = false; this.rest = 0; this.last = 0;
@@ -46,6 +49,7 @@ export class Game {
   async init(progress = () => {}) {
     this.updateWorld(0);
     let done = 0;
+    await this.materials.init();                                   // the shaders of the features need its code
     await Promise.all([this.sky.first(), ...this.features.map(async (f) => { await f.init?.(this); progress(++done / (this.features.length + 1), f.name); })]);
     this.renderer.build(); this.settings.apply();
     await this.gpu.allReady((a, b) => progress((this.features.length + a / b) / (this.features.length + 1), 'shaders'));
@@ -77,7 +81,7 @@ export class Game {
   }
 
   frame(dt) {
-    this.input.update(dt);
+    this.input.update(dt); this.materials.update();
     if (this.paused) dt = 0;
     this.time += dt; this.dt = dt;
     const all = !this.paused || this.last-- > 0;
@@ -118,9 +122,9 @@ export class Game {
     while (this.sky.busy) await pause(5);
     this.updateWorld(0);
     for (let i = 0; ; i++) {                                       // wait until everything around the camera is loaded
-      this.basis();
+      this.basis(); this.materials.update();
       for (const f of this.features) f.update?.(this, 1 / 60);
-      if (this.features.every((f) => f.done !== false)) break;
+      if (this.materials.done && this.features.every((f) => f.done !== false)) break;
       if (i > 6000) throw new Error('Loading does not end: ' + this.features.filter((f) => f.done === false).map((f) => f.name));
       await pause(10);
     }

@@ -31,13 +31,14 @@ FIELDS = {
     "mod1": (32, "u8"), "mod2": (33, "u8"), "modTop": (34, "u8"), "modGround": (35, "u8"),
     "door": (36, "u8"), "shop": (37, "u8"), "balcony": (38, "u8"), "balconyShare": (39, "u8"),
     "corniceKind": (40, "u8"), "courses": (41, "u8"), "quoins": (42, "u8"), "rustic": (43, "u8"),
-    "parapet": (44, "u8"), "bays": (45, "u8"), "sign": (46, "u8"), "awning": (47, "u8"),
+    "parapet": (44, "u8"), "mod1b": (45, "u8"), "sign": (46, "u8"), "awning": (47, "u8"),
     "roof": (48, "rgb"), "roofKind": (51, "u8"),
     "roofH": (52, "u16"), "lit": (54, "u8"), "curtain": (55, "u8"),
     "modYard": (56, "u8"),       # piece for the walls of the courtyard
-    "use": (57, "u8"), "year": (58, "u16"), "street": (60, "u16"), "spare": (62, "u16"),
+    "use": (57, "u8"), "year": (58, "u16"), "street": (60, "u16"), "modTopB": (62, "u8"),      # mod1b, modTopB: second piece of the first and of the last upper floor, in turn with mod1 and modTop; 0 = none
+    "balconyFloors": (63, "u8"),                                               # bit k: balconies on upper floor k + 1; the last bit stands for all floors from the eighth on
 }
-PIECES = ("mod1", "mod2", "modTop", "modGround", "modYard", "door", "shop", "balcony")         # fields that hold the number of a piece
+PIECES = ("mod1", "mod1b", "mod2", "modTop", "modTopB", "modGround", "modYard", "door", "shop", "balcony")         # fields that hold the number of a piece
 SIZE = 64
 FLAG_SHOPS, FLAG_COURTYARD_GALLERY, FLAG_RUIN, FLAG_LISTED = 1, 2, 4, 8
 USES = ["apartments", "house", "office", "retail", "public", "church", "industrial", "garage", "hotel", "transport", "sport", "other"]
@@ -133,6 +134,7 @@ def table(buildings, gref, terrain):
         for name, role in (("mod1", None), ("mod2", None), ("modTop", None), ("modGround", None), ("modYard", None), ("door", "gate"), ("shop", "shop"), ("balcony", "balcony")):
             put(i, name, choice(role, style, r) if role else upper)
         put(i, "balconyShare", r.uniform(0, 160) if levels > 2 else 0)
+        put(i, "balconyFloors", 255 if not old else 1 | (r.random() < 0.4) << 1 | (r.random() < 0.12) << 2)
         put(i, "corniceKind", 1 if old else 3)
         put(i, "courses", r.integers(0, 8) if old else 0)
         put(i, "rustic", int(r.random() < 0.6) if old else 0)

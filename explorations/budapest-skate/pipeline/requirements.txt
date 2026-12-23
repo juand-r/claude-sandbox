@@ -15,3 +15,5 @@ scikit-image
 opencv-python-headless
 fonttools
 brotli
+scikit-learn
+fast-simplification

@@ -10,7 +10,7 @@ quay wall) a vertical face joins them.  Water is a level sheet of its own that r
 
 Arrays:  gv  [n, 6] i16  x, z, y, normal (east, -north as signed bytes), class | kind << 8, parameter
                          kind: bits 0-1: 0 surface, 1 vertical face, 2 underside; bit 2: part of a bridge
-                         parameter: surface: material (index in "surfaces" of city/index.json) | direction of its pattern << 8 (0..255 for 0..180 degrees from east,
+                         parameter: surface: look (index in "looks" of city/index.json, see ground_look.py) | direction of its pattern << 8 (0..255 for 0..180 degrees from east,
                          counter-clockwise); vertical face: height above its lower edge in cm
          gi  [m]    u16  corners of the triangles, counted from the first vertex of the tile
          meta: tiles[16] = [first vertex, vertices, first index, indices]
@@ -28,6 +28,7 @@ import shapely
 
 import common
 import decks as D
+import ground_look
 import packlib as P
 
 TOL = 0.045                                                        # metres between mesh and terrain on open ground
@@ -35,7 +36,8 @@ UNIT = P.XY_UNIT
 SHEET = 6.0                                                        # metres by which the water reaches under its banks
 NOTHING, WATER = -1, -2                                            # marks of areas without a surface in the ground mesh
 VERTICAL, UNDERSIDE, BRIDGE = 1, 2, 4
-PATTERNED = {"paving_stones", "sett", "bricks", "tiles", "concrete:plates", "concrete:lanes", "wood", "stone", "plates", "grass_paver", "cobblestone:flattened"}
+CLASS = {k: n for n, k in P.GROUND_CODE.items()}
+PATTERNED = np.array([v[2] == "pattern" for v in ground_look.LOOKS.values()])      # looks that have a direction
 
 
 def load_part(rx, rn):
@@ -48,35 +50,14 @@ def load_part(rx, rn):
 
 
 def region_ground(rx, rn):
-    """-> polygons, class codes, surface names, heights over the carriageway, everything else of the region"""
+    """-> polygons, class codes, numbers of the looks, heights over the carriageway, everything else of the region"""
     r = load_part(rx, rn)
-    polys, code, surf, lift = [], [], [], []
+    polys, code, look, lift = [], [], [], []
     for tail in ("", "_outside"):
         for c, items in r.get("poly" + tail, {}).items():
             for g, (s, l) in zip(items, r["attr" + tail][c]):
-                polys.append(g), code.append(P.GROUND_CODE[c]), surf.append(s), lift.append(l)
-    return np.array(polys, object), np.array(code), surf, np.array(lift, float), r
-
-
-def surface_names():
-    """Names of all ground materials in the data, always in the same order: BUILD/pack/surfaces.json, extended when new ones appear."""
-    f = P.PACK / "surfaces.json"
-    return json.loads(f.read_text()) if f.exists() else [""]
-
-
-def collect_surfaces():
-    names, seen = surface_names(), set()
-    for rx, rn in P.regions():
-        r = load_part(rx, rn)
-        seen.update(s for t in ("attr", "attr_outside") for v in r.get(t, {}).values() for s, _ in v)
-    decks = D.OUT.exists() and D.load() or []
-    seen.update(s for d in decks for v in d["attr"].values() for s, _ in v)
-    names += sorted(seen - set(names))
-    if len(names) > 256:
-        raise ValueError(f"{len(names)} ground materials, only 256 fit")
-    P.PACK.mkdir(parents=True, exist_ok=True)
-    (P.PACK / "surfaces.json").write_text(json.dumps(names))
-    return names
+                polys.append(g), code.append(P.GROUND_CODE[c]), look.append(ground_look.NUMBER[ground_look.look(c, s)]), lift.append(l)
+    return np.array(polys, object), np.array(code), np.array(look), np.array(lift, float), r
 
 
 def segments(polys, rx, rn, extra=()):
@@ -219,10 +200,10 @@ def pairs(f, nv):
     return own[order[i]], own[order[i + 1]], he[order[i]], own[s], he[s]
 
 
-def directions(ce, cn, code, polys, of_face, surf, kerbs):
+def directions(ce, cn, code, polys, of_face, look, kerbs):
     """Direction of the pattern for each triangle, 0..255 for 0..180 degrees: along the nearest kerb for pavements, else along the longer side of the area."""
     out = np.zeros(len(ce), int)
-    need = np.array([s in PATTERNED for s in surf])[of_face]
+    need = PATTERNED[look[of_face]]
     walk = need & np.isin(code, [P.GROUND_CODE["sidewalk"], P.GROUND_CODE["road"], P.GROUND_CODE["setts"], P.GROUND_CODE["parking"]]) & bool(len(kerbs))
     if walk.any():
         seg = np.concatenate([np.stack([k[:-1], k[1:]], 1) for k in kerbs])
@@ -248,7 +229,6 @@ def directions(ce, cn, code, polys, of_face, surf, kerbs):
 class Ground:
     def __init__(self):
         self.terrain = P.Terrain()
-        self.names = {s: i for i, s in enumerate(surface_names())}
         self.cuts = np.array(P.landmark_ground("cut"), object)
         self.rims = np.array([g for p, _ in P.landmark_ground("pads") for g in (p, p.buffer(P.Terrain.SLOPE, quad_segs=2))], object)
         self.mesher = Mesher(self.terrain.h, self.terrain, f"ground_{id(self)}")
@@ -256,7 +236,7 @@ class Ground:
 
     # ---- the earth ----
     def region(self, rx, rn):
-        polys, code, surf, lift, r = region_ground(rx, rn)
+        polys, code, look, lift, r = region_ground(rx, rn)
         t, m = self.terrain, self.parts.pop((rx, rn), None) or Mesh(rx, rn)
         box = shapely.box(rx * P.REGION, rn * P.REGION, (rx + 1) * P.REGION, (rn + 1) * P.REGION)
         cuts = self.cuts[shapely.intersects(self.cuts, box)] if len(self.cuts) else []
@@ -274,9 +254,8 @@ class Ground:
         ne, nn = t.normal(e, n)
         ce, cn = e[f].mean(1), n[f].mean(1)
         keep = fc >= 0
-        ang = directions(ce[keep], cn[keep], fc[keep], polys, of[comp[keep]], surf, [k["line"] for k in r.get("kerb", [])])
-        num = np.array([self.names[s] for s in surf] or [0])
-        m.surface(e, n, P.qy(h[f[keep]] + up[comp[keep]][:, None]), ne, nn, f[keep], fc[keep], np.zeros(keep.sum(), int), num[of[comp[keep]]] | ang << 8, P.tile_of(ce[keep], cn[keep], rx, rn))
+        ang = directions(ce[keep], cn[keep], fc[keep], polys, of[comp[keep]], look, [k["line"] for k in r.get("kerb", [])])
+        m.surface(e, n, P.qy(h[f[keep]] + up[comp[keep]][:, None]), ne, nn, f[keep], fc[keep], np.zeros(keep.sum(), int), look[of[comp[keep]]] | ang << 8, P.tile_of(ce[keep], cn[keep], rx, rn))
         # steps between two surfaces: from the lower one up to the higher one, seen from the lower side
         a, b, edge, _, _ = pairs(f, len(v))
         la, lb = up[comp[a]], up[comp[b]]
@@ -337,7 +316,7 @@ class Ground:
             y = np.where(np.isfinite(y), y, np.nanmean(y))
             z = np.zeros(len(e))
             k = keep.sum()
-            m.surface(e, n, P.qy(y[f[keep]]), z, z, f[keep], np.full(k, P.GROUND_CODE["water"]), np.zeros(k, int), np.zeros(k, int), P.tile_of(e[f[keep]].mean(1), n[f[keep]].mean(1), rx, rn))
+            m.surface(e, n, P.qy(y[f[keep]]), z, z, f[keep], np.full(k, P.GROUND_CODE["water"]), np.zeros(k, int), np.full(k, ground_look.NUMBER["water"]), P.tile_of(e[f[keep]].mean(1), n[f[keep]].mean(1), rx, rn))
 
     # ---- bridges ----
     def decks(self, todo):
@@ -372,7 +351,7 @@ class Ground:
         for d in ds:
             for c, gs in d["poly"].items():
                 for g, (s, l) in zip(gs, d["attr"][c]):
-                    polys.append(g), code.append(P.GROUND_CODE[c]), num.append(self.names[s]), lift.append(l), body.append(0.0 if d["own"] else d["thick"])
+                    polys.append(g), code.append(P.GROUND_CODE[c]), num.append(ground_look.NUMBER[ground_look.look(c, s)]), lift.append(l), body.append(0.0 if d["own"] else d["thick"])
         polys, code, num, lift, body = np.array(polys, object), np.array(code), np.array(num), np.array(lift, float), np.array(body)
         v, h, f, comp, rep = mesher(rx, rn, segments(polys, rx, rn), 0.02)
         of = label(rep, shapely.STRtree(polys))
@@ -396,7 +375,7 @@ class Ground:
         has = body[o] > 0
         z = np.zeros(len(e))
         concrete = P.GROUND_CODE["bridge_deck"]
-        m.surface(e, n, P.qy(low[ff[has]]), z, z, ff[has][:, ::-1], np.full(has.sum(), concrete), np.full(has.sum(), BRIDGE | UNDERSIDE), np.zeros(has.sum(), int), tile[has])
+        m.surface(e, n, P.qy(low[ff[has]]), z, z, ff[has][:, ::-1], np.full(has.sum(), concrete), np.full(has.sum(), BRIDGE | UNDERSIDE), np.full(has.sum(), ground_look.NUMBER["bridge"]), tile[has])
         a, b, edge, one, rim = pairs(f, len(v))
         at = np.column_stack([e, n])
         la, lb = np.where(fo[a] >= 0, lift[fo[a]], 0), np.where(fo[b] >= 0, lift[fo[b]], 0)
@@ -420,12 +399,6 @@ class Raster(P.Terrain):
 
 
 def main():
-    names = surface_names()
-    if len(sys.argv) > 1 and sys.argv[1] == "names":
-        print(f"{len(collect_surfaces())} ground materials")
-        return
-    if len(names) < 2:
-        names = collect_surfaces()
     todo = P.regions()
     if len(sys.argv) > 1:
         k, n = map(int, sys.argv[1].split("/"))
