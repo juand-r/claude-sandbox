@@ -45,7 +45,8 @@ NEAR_WATER, NEAR_QUAY = 12.0, 32.0  # m: the satellite model is not used this cl
 SHORE, ABOVE_WATER, WATER_REACH = 24.0, 2.0, 400.0
 MIN_LAND = 0.1  # share of land below which the share of buildings on it means nothing
 QUAY_LAND = 103.5  # m: usual height of the streets just behind the quays of the Danube
-# The banks between these two values of n are crossed by no laser pass, and the satellite model blurs the houses into them.
+# The banks between these two values of n have hardly any laser points (none north of 200), and the satellite model blurs the
+# houses into them.
 # So the ground there is limited to what the passes farther up and down the river saw: lower quays 101.4 to 102.3 m, upper
 # quay streets 103.4 to 105.7 m. Behind the quays the limit rises, slowly in Pest and fast below Castle Hill.
 UNSEEN_BANK = (-800.0, 2000.0)
@@ -188,7 +189,7 @@ def without_water(h):
 
 
 def limit_bank(h):
-    """The surface with the banks that no laser pass crosses cut down to the usual height of the quays."""
+    """The surface with the banks that the laser hardly saw cut down to the usual height of the quays."""
     k = int(CELL / FINE)
     lakes, _ = ndimage.label(masks()["water"][::k, ::k])
     river = lakes == np.bincount(lakes[lakes > 0]).argmax()
