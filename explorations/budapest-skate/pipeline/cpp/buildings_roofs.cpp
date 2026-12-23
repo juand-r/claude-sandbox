@@ -20,7 +20,7 @@ const double BOX = 9.0;                                              // m, margi
 enum Kind : uint8_t { SLOPE, GABLE, FLAT, PARAPET };
 enum Shape { PLAIN, MANSARD };
 
-struct Rules { double knee, knee_slope, knee_share, deepest, tip, tip_share, behind, too_deep, same, gap; };       // same order as RULES in buildings_roofs.py
+struct Rules { double knee, knee_slope, knee_share, deepest, tip, tip_share, behind, ledge, too_deep, same, gap; };       // same order as RULES in buildings_roofs.py
 struct P { double x, y; };
 typedef std::vector<P> Ring;
 typedef std::vector<Ring> Rings;
@@ -397,14 +397,16 @@ class Joiner {
             size_t pick = 0;
             for (; pick < lines.size(); pick++) {
                 const auto& [d, h, i, k] = lines[pick];
-                bool free = opens(outer, i, holes[h][k]) && !crosses(outer[i], holes[h][k], outer);
+                const bool touch = outer[i] == holes[h][k];          // then the line has no length, and the first side of the hole must start inside
+                bool free = opens(outer, i, touch ? holes[h][(k + 1) % holes[h].size()] : holes[h][k]) && !crosses(outer[i], holes[h][k], outer);
                 for (const Loop& o : holes) free = free && !crosses(outer[i], holes[h][k], o);
                 if (free) break;
             }
             const auto [d, h, i, k] = lines[pick < lines.size() ? pick : 0];
             Loop way(holes[h].begin() + k, holes[h].end());
             way.insert(way.end(), holes[h].begin(), holes[h].begin() + k + 1);
-            way.push_back(outer[i]);
+            if (outer[i] == holes[h][k]) way.erase(way.begin());
+            else way.push_back(outer[i]);
             outer.insert(outer.begin() + i + 1, way.begin(), way.end());
             holes.erase(holes.begin() + h);
         }
@@ -629,6 +631,9 @@ int slopes(const int* n, const double* corners, const double* cells, const doubl
     if (int(roof[0]) == MANSARD && knee_at < 0.8 * deep) profile = {{0, 0}, {knee_at, knee}, {deep, high}};
     else for (int i = 0; i < n[4]; i++) profile.push_back({section[2 * i] * deep, section[2 * i + 1] * high});
     if (deepest > deep + 0.02) profile.push_back({deepest + 1, high});
+    const double dip = -rules->ledge * profile[1].second / profile[1].first;                 // behind its side a slope goes on for a little,
+    profile[0] = {-rules->ledge, dip};                                                       // then there is a level ledge
+    profile.insert(profile.begin(), {-far, dip});
 
     const int parts = int(profile.size()) - 1;
     std::vector<Face> faces;
