@@ -52,7 +52,7 @@ test('it never enters a wall: along a facade, into a corner, in a court of 5 m, 
     [plain().box(-20, 0.7, 20, 20, 100, 120), {}, (i, t) => keys(i, { move: [0, t > 2 ? 1 : 0] })],
   ]) {
     const g = await stage(mesh, { features, ...at }); let inside = 0, near = 0, n = 0; g.play(12, input, () => { inside += touches(g); near += away(g) < 1.2; n++; });
-    assert.equal(inside, 0); assert.ok(near / n < (mesh === court ? 0.16 : 0.03), `too near in ${(near / n * 100).toFixed(1)} % of the time`);
+    assert.equal(inside, 0); assert.ok(near / n < (mesh === court ? 0.2 : 0.03), `too near in ${(near / n * 100).toFixed(1)} % of the time`);
   }
 });
 

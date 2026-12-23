@@ -49,7 +49,8 @@ export class Watch {
     const lowest = (x, z) => { let low = 1e9; for (let y = 1e4, i = 0; i < 14 && g.solid.world.down(x, z, y, hit); i++) { if (hit.surf < 256) low = hit.y; y = hit.y - 0.02; } return low === 1e9 ? -1e9 : low; }, deep = (x, z) => lowest(k.p[0] + x, k.p[2] + z) - (k.state === 'wall' ? 0.2 : 0.06) > k.p[1];
     if (k.state !== 'back' && deep(0, 0) && deep(0.05, 0) && deep(-0.05, 0) && deep(0, 0.05) && deep(0, -0.05)) this.note('below the ground', { by: +(lowest(k.p[0], k.p[2]) - k.p[1]).toFixed(2) });
     // nothing at all below him: inside a house
-    if (k.state !== 'back' && !NEAR.some(([x, z]) => g.solid.world.down(k.p[0] + x, k.p[2] + z, k.p[1] + 0.6, hit))) { this.inside += dt; if (this.inside > 0.35) { this.note('inside a house'); this.inside = -5; } } else this.inside = 0;
+    const off = k.state === 'wall' ? 0.32 : 0;                      // on a wall his body is beside it; the wall itself may be the outside of a hollow landmark
+    if (k.state !== 'back' && !NEAR.some(([x, z]) => g.solid.world.down(k.p[0] + k.wl.n[0] * off + x, k.p[2] + k.wl.n[2] * off + z, k.p[1] + 0.6, hit))) { this.inside += dt; if (this.inside > 0.35) { this.note('inside a house'); this.inside = -5; } } else this.inside = 0;
     // stuck
     if (this.last) {
       const d = Math.hypot(p.pos[0] - this.last[0], p.pos[1] - this.last[1], p.pos[2] - this.last[2]); this.way += d;

@@ -67,6 +67,7 @@ Cost: about 40 µs of processor time in a frame for skating and camera together 
 - `skate.test.mjs`: the seven checks of the reference and the ground as it is: kerbs, stairs, slits, posts, thin walls at 25 m/s, torn ground. `skate_moves.test.mjs`: edges, walls, roofs, water, messages, every trick by keys.
 - `skate_robot.test.mjs`: two robots, one presses anything, one looks where he goes, both modes, through the real collision data. Each frame is checked: numbers, below the ground, inside a house, jumps in the picture, speeds, stuck.
   `ROBOT_MINUTES=20 ROBOT_SEED=7` lets them play longer and elsewhere. `DATA_DIR` names another data folder. **Run it on the real city with many minutes after every packing**: it finds holes in the data as well.
+  It also sends them to landmarks, with their solid shapes: `ROBOT_LANDMARKS=all`, or names with commas between them; four by default.
 - `skate.page.mjs`: the same robot in the browser, with pictures; an upright box stands for the hero until `g.pamacs` exists.
 - `skate_paths.mjs` and `skate_paths.py` record and draw `skating.png`. The lines of the two streets are from OpenStreetMap (ODbL, (c) OpenStreetMap contributors, extract in `docs/sources`).
 
@@ -78,6 +79,11 @@ Cost: about 40 µs of processor time in a frame for skating and camera together 
 - Speed without a way: held in a corner he gathered 11 m/s and shot off later. Speed now fades when he does not get on.
 - Speed from positions: on the way to an edge a wall pushed him out by half a metre in one step, which counted as 67 m/s. The speed now comes from the planned way, and an edge behind a wall is not taken at all.
 - The straight way back from the river led him and the camera through the wall of the quay. Now both go up, across and down.
+
+- A post was known by two rays past it in the direction of travel. At a wall struck at an angle one of them began behind the wall, so walls counted as posts: he was pressed into them and kept looking into them. The rays now go across the wall, and he turns along it.
+- Looking for the ground only up to the height of a step: what the middle of his body can get across must be found as ground as well, or he is under it afterwards. The same for ground that begins with a step without a face (borders of regions, roofs dug into a hill):
+  he climbs up to 1.2 m of it, and is held back from what is higher. Passages under bridges stay open, they are higher than 2.3 m.
+- Edges under water: the feet of quay walls were taken for edges. An edge that is covered by ground or water is not taken now, and a slide ends where it dives.
 
 ## Unfinished
 
