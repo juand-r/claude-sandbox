@@ -49,8 +49,19 @@ Lung pressure follows a fixed rule: it rises when an utterance starts and falls 
    `practice.py` contains an older way: one sound at a time in short contexts, with a complete CMA-ES. It was too slow (`NOTES.md`).
    `toy.py` is a made-up problem on which the settings were chosen.
 
+4. **An inner model, and practice in the imagination** (`inner.py`, `imagine.py`, `rounds.sh`). Practice aloud only says which of 16 tries was better. It does not say in which direction to
+   move. The idea of Jordan and Rumelhart (1992) solves this: first learn a model of your own body. One round goes as follows.
+   - Speak for some minutes with small and large variations of the present plans. Keep the movements, the sound spectra, and what the two large listeners heard.
+   - Train a network (the inner model, 5.4 million weights) to predict the spectrum from the movements.
+   - Train a copy of the small listener to give the answers of the large ones when it hears this voice (the stand-in). It works on spectra, and the large ones need real sound.
+   - Imagine thousands of sentences: plans, movements, expected spectrum, expected verdict. Every step is a formula that can be differentiated, so one can compute how each number of each plan
+     should change. In the imagination every plan is also missed a little, by chance, so that plans are preferred which still work when they are not hit exactly.
+   - Speak with the new plans, with the real physics, and compare (`evaluate/compare.py`).
+
+   No sound that anybody hears comes from the inner model. `inner.py check` measures how well it knows which of two variations will be understood better.
+
 The stages of the final system, in order: five-syllable nonsense (`talk.py ... syllables`), sentences with the durations of the human reader
-(`timing=human`), sentences with the rhythm of the learned model (`timing=own`), which is how it speaks in the end.
+(`timing=human`), sentences with the rhythm of the learned model (`timing=own`), which is how it speaks in the end, and rounds of imagination, also in its own rhythm.
 The plans after each stage are kept in `learn/stages/`.
 
 The verdict on a sound is the logarithm of the probability that the listeners give to the intended sound in the middle of its

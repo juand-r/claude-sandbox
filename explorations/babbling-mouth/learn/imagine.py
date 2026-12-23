@@ -18,7 +18,8 @@ class Mind(nn.Module):
     def __init__(self, pl, R=16):
         super().__init__(); x = np.zeros((2 * m.P, 40), np.float32)
         for q in range(2 * m.P): x[q, :m.size(q)] = m.pack(pl, q)
-        g = np.random.default_rng(5); C = pl.C or dict(before=g.normal(0, .5, (m.P, R)), after=g.normal(0, .5, (m.P, R)), time=g.normal(0, .3, R), own=np.zeros((2 * m.P, R, 40)))
+        g = np.random.default_rng(5 if pl.C is None else 6); C = pl.C or dict(before=np.zeros((m.P, 0)), after=np.zeros((m.P, 0)), time=np.zeros(0), own=np.zeros((2 * m.P, 0, 40))); n = max(0, R - len(C["time"]))
+        C = dict(before=np.concatenate([C["before"], g.normal(0, .5, (m.P, n))], 1), after=np.concatenate([C["after"], g.normal(0, .5, (m.P, n))], 1), time=np.concatenate([C["time"], g.normal(0, .3, n)]), own=np.concatenate([C["own"], np.zeros((2 * m.P, n, 40))], 1))      # a larger bending table starts as the old one
         self.x = nn.Parameter(torch.tensor(x)); self.fade = nn.Parameter(torch.tensor(np.log(pl.F))); self.C = nn.ParameterDict({k: nn.Parameter(torch.tensor(np.asarray(C[k], np.float32))) for k in ("before", "after", "time", "own")})
         self.at = [torch.tensor(a) for a in AT]; self.ker = torch.tensor(m._KER, dtype=torch.float32)[None, None].repeat(m.NA, 1, 1); self.register_buffer("used", torch.tensor(np.arange(40)[None] < np.array([m.size(q) for q in range(2 * m.P)])[:, None], dtype=torch.float32))
 

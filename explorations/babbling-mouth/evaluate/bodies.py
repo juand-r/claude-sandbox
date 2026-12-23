@@ -8,7 +8,7 @@ import numpy as np
 import motor as m
 from motor import v
 
-BODIES = json.load(open(HERE + "/../page/settings.json"))["bodies"]
+S = json.load(open(HERE + "/../page/settings.json")); BODIES = S["bodies"]; ALL = {b["id"]: b for b in S["bodies"] + S["lab"]}
 
 
 def f0_of(y, guess, fs=v.FS):
