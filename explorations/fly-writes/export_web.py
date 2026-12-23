@@ -19,7 +19,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("ckpt")
 ap.add_argument("--out", default="web/brain.json")
 ap.add_argument("--meta", default="")
-ap.add_argument("--no_pos", action="store_true", help="test export before data/positions.npz exists (positions all zero)")
+ap.add_argument("--no_pos", action="store_true", help="test export without results/positions.npz (positions all zero)")
 args = ap.parse_args()
 
 W, nr = load(5)
@@ -33,7 +33,7 @@ w, _, a = net._weights()
 if args.no_pos:
     P = {"xyz": np.zeros((net.n, 3)), "count": np.ones(net.n)}
 else:
-    P = np.load("data/positions.npz", allow_pickle=True)
+    P = np.load("results/positions.npz", allow_pickle=True)      # positions.py output, committed
 xy = P["xyz"][:, :2].astype(np.float64)
 have = P["count"] > 0
 lo, hi = xy[have].min(0), xy[have].max(0)

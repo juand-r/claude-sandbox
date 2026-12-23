@@ -104,8 +104,8 @@ $\lambda$ of 0.5 or 0.8. The text was the King James translation of Genesis and 
 reduced to 28 symbols (26 letters, space, full stop); its first 90\% was for training,
 the next 5\% for validation. Each letter was a fixed random pattern on the olfactory
 receptor neurons (a fifth of them driven), held for three ticks. A softmax regression read
-the next letter from the rates of the 1,303 descending neurons, or of 4,000 other neurons
-chosen at random. It was fitted on the first 60,000 training letters, read as 128 parallel
+the next letter from the rates of the 1,303 descending neurons, or of 4,000 neurons chosen
+at random from all but the input neurons. It was fitted on the first 60,000 training letters, read as 128 parallel
 streams that each discard 30 letters of warm-up (55,936 predictions in all). The score is
 bits per letter on the validation part, again after the warm-up of each stream.
 
@@ -123,24 +123,30 @@ for the degree-preserving shuffle.
 \caption{The frozen brain as a reservoir: validation bits per letter (lower is better) of
 a linear readout, for the fly wiring and three rewired controls. The real partners, with
 true or shuffled strengths, give the worst memory. Gain 3; two values of the leak. The
-leak-0.8 runs of the strength shuffle and random graph were not run, to free the
-processor for the main experiment.}
+leak-0.8 runs of the strength shuffle and the random graph were lost: the grid, paused to
+free the processor for the main experiment, was stopped by a time limit. They are queued to
+run again after the main experiment.}
 \label{fig:grid}
 \end{figure}
 
 For scale, a linear readout of the last one, four or eight letters themselves, fitted on
 the same first 60,000 training letters (read as one stream, without warm-up) and scored on
-the whole validation part, gives 3.20, 2.85 and 2.87. The frozen fly, at 3.07, holds a
-little more than one letter's worth of useful context; the shuffled brains, at 2.6 to
-2.7, beat even a direct view of the last eight letters, because their nonlinear mixing
-supplies combinations of letters that a linear readout of raw letters cannot form.
+the whole validation part, gives 3.20, 2.85 and 2.87. At leak 0.5 the frozen fly
+(\GridFlyDescA{}) does a little better than a readout of the last letter alone; at leak
+0.8 (\GridFlyDescB{}) it matches a readout of the last four to eight letters. The partner
+shuffle and the random graph beat even the eight-letter readout: \GridDegDescA{} and
+\GridRndDescA{} at leak 0.5, and \GridDegDescB{} for the partner shuffle at leak 0.8, all
+with the descending-neuron readout. A likely reason is that their nonlinear mixing supplies
+combinations of letters that a linear readout of raw letters cannot form. This was not
+tested; a longer memory would explain it too.
 
 Interpretation. As a fixed random-feature memory, the fly's wiring is worse than random
 wiring with the same number of connections per neuron. One plausible reason is structural.
-In the real brain, signals from the olfactory receptors pass through a specific and
-largely feed-forward olfactory pathway. More than half of all connections (54\%) join two
-neurons of the visual system, and only 15\% of visual neurons lie within three synapses of
-an olfactory receptor neuron, the distance a signal travels while one letter is held.
+In the real brain, signals from the olfactory receptors pass through a specific olfactory
+pathway. More than half of all connections (\VisVisFly\%) join two neurons of the visual
+system, and only \VisFlyTwo\% of visual neurons lie within two synapses of an olfactory
+receptor neuron, the distance a letter's signal travels before the readout sees it
+(\VisFlyThree\% lie within three).
 Random wiring spreads the input across the whole network. This experiment does not test that explanation, and it
 covers one gain: the grid planned gains of 1.5 and 6 too, and those were not run.
 

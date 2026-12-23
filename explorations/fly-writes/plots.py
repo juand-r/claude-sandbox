@@ -54,7 +54,7 @@ def curves():
 
 def grid():
     """The first experiment: frozen reservoir, linear readout, King James text."""
-    rows = jl("results.jsonl")
+    rows = jl("results/grid.jsonl")         # copy of ./results.jsonl, the grid's live output (as in report_numbers.py)
     keys = [("fly", "fly\nwiring"), ("degree", "partners\nshuffled"), ("counts", "strengths\nshuffled"), ("random", "random\ngraph")]
     colors = ["#257de0", "#9a9a9a", "#9a9a9a", "#9a9a9a"]              # the fly highlighted; controls named on the axis
     fig, axs = plt.subplots(1, 2, figsize=(8.5, 2.8), sharey=True)
@@ -150,7 +150,7 @@ def ablation(tag):
 def brain():
     """Neuron positions (frontal view) coloured by group, with inputs and outputs marked."""
     import pandas as pd
-    P = np.load("data/positions.npz", allow_pickle=True)
+    P = np.load("results/positions.npz", allow_pickle=True)      # positions.py output, committed
     nr = pd.read_pickle("data/neurons.pkl")
     xy = P["xyz"][:, :2] / 1000                                   # micrometres
     have = P["count"] > 0                                         # 280 neurons have no synapse position

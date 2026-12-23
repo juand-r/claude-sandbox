@@ -4,6 +4,8 @@ Reads the FlyWire synapse table (Zenodo 10676866, flywire_synapses_783.feather,
 ~130 million rows) in record batches, keeping only the columns needed. Writes
 data/positions.npz: xyz [n, 3] in nanometres (FlyWire space), synapse counts, and the
 neuropil holding most of each neuron's synapses. Row i is neuron i of data/neurons.pkl.
+The output is committed as results/positions.npz (an identical copy), which plots.py and
+export_web.py read, so they need neither the synapse table nor this script.
 """
 import sys
 import numpy as np, pandas as pd, pyarrow as pa, pyarrow.ipc as ipc
