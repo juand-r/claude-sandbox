@@ -104,11 +104,12 @@ export class Trees {
   // ---- which trees are near ----
   // Pixels that one metre covers at a distance of one metre.
   scale() { const { cam, renderer: r } = this.g; return r.h / (2 * Math.tan(cam.fov / 2)); }
+  shadowReach() { return SHADOW_NEAR * this.tight * Math.sqrt(this.g.renderer.q.trees); }
 
   gather() {
     const { g } = this, eye = g.cam.pos, F = this.scale() * Math.sqrt(g.renderer.q.trees); let n = 0;
     this.k0 = F / PIXELS[0]; this.k1 = F / PIXELS[1]; if (this.only !== null) { this.tight = 1; this.k0 = this.only === 0 ? 1e3 : 1e-3; this.k1 = this.only < 2 ? 1e3 : 1e-3; }
-    const near = SHADOW_NEAR * this.tight, reach = Math.max(near, 32 * this.k1 * this.tight);
+    const near = this.shadowReach(), reach = Math.max(near, 32 * this.k1 * this.tight);
     for (const f of this.fields.values()) for (const t of f.tiles) {
       const b = t.box, d = Math.hypot(Math.max(b[0] - eye[0], 0, eye[0] - b[3]), Math.max(b[1] - eye[1], 0, eye[1] - b[4]), Math.max(b[2] - eye[2], 0, eye[2] - b[5])); if (d > reach) continue;
       for (let i = t.first; i < t.first + t.count; i++) {
@@ -122,10 +123,10 @@ export class Trees {
 
   // Sorts the near trees into lists for each shape and level: [model, level, number of trees], and fills the buffer of instances.
   lists(view) {
-    const { g, models: m } = this, eye = g.cam.pos, o = view.origin, P = view.planes, shadow = view.kind === 'shadow', by = new Map(); let tris = 0, total = 0;
+    const { g, models: m } = this, eye = g.cam.pos, o = view.origin, P = view.planes, shadow = view.kind === 'shadow', shady = this.shadowReach(), by = new Map(); let tris = 0, total = 0;
     const put = (q, model, level, fade) => { const k = model * 2 + level; let l = by.get(k); if (!l) by.set(k, l = []); l.push(q, fade); total++; tris += m.models[model].lod[level].count / 3; };
     for (let i = 0; i < this.count; i++) {
-      const q = this.near[i], w = m.sets[q.set].wide * q.r / m.models[m.sets[q.set].model].radius, model = m.sets[q.set].model; if (shadow && q.dist > SHADOW_NEAR * this.tight) continue;
+      const q = this.near[i], w = m.sets[q.set].wide * q.r / m.models[m.sets[q.set].model].radius, model = m.sets[q.set].model; if (shadow && q.dist > shady) continue;
       if (!boxVisible(P, q.x - w - o[0], q.y - 1 - o[1], q.z - w - o[2], q.x + w - o[0], q.y + q.h * 1.1 - o[1], q.z + w - o[2])) continue;
       if (shadow) { put(q, model, 1, 1); continue; }
       const x = q.dist / (q.tall * this.tight), a = smooth(this.k0 * FADE, this.k0, x), b = smooth(this.k1 * FADE, this.k1, x);
@@ -201,7 +202,7 @@ export class Trees {
     gpu.bind(0, this.table); gl.uniform1i(u.tTrees, 0); gpu.bind(1, m.shapes); gl.uniform1i(u.tShape, 1);
     if (shadow) {
       const s = view.cascade < 4 ? g.renderer.shadows.casc[view.cascade].sun : g.renderer.shadows.cityMap.sun; gpu.bind(2, p.shade); gl.uniform1i(u.tShade, 2);
-      gl.uniform3f(u.uSun, ...s); gl.uniform1f(u.uSunTurn, Math.atan2(s[2], s[0])); gl.uniform4f(u.uNearest, e[0] - o[0], e[1] - o[1], e[2] - o[2], view.cascade ? 0 : SHADOW_NEAR * this.tight);
+      gl.uniform3f(u.uSun, ...s); gl.uniform1f(u.uSunTurn, Math.atan2(s[2], s[0])); gl.uniform4f(u.uNearest, e[0] - o[0], e[1] - o[1], e[2] - o[2], view.cascade ? 0 : this.shadowReach());
     } else {
       gpu.bind(2, p.view); gl.uniform1i(u.tView, 2); gpu.bind(3, p.viewN); gl.uniform1i(u.tViewN, 3); gpu.bind(4, m.lookTex); gl.uniform1i(u.tLook, 4);
       const k = view.kind === 'main' ? this.k1 * this.tight : 0; gl.uniform3f(u.uEye, e[0] - o[0], e[1] - o[1], e[2] - o[2]); gl.uniform4f(u.uLod, k * FADE - (k ? 0 : 1), k, ...FAR_END);
