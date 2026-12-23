@@ -102,7 +102,7 @@ Surface surface() { return Surface(vec3(0.5), vec3(0, 1, 0), 0.8, 0.0, 1.0, 1.0,
 void writeSurface(Surface s) {
   g0 = vec4(sqrt(saturate(s.albedo)), saturate(s.ao));
   g1 = vec4(octEncode(s.normal), saturate(s.rough), s.moving);
-  g2 = vec4(saturate(s.metal), saturate(s.extra), saturate(s.sky), (float(s.model) + 0.5) / 255.0);
+  g2 = vec4(saturate(s.metal), saturate(s.extra), saturate(s.sky), float(s.model) / 255.0);          // not + 0.5: the chip rounds, and half a step may become the next number
   g3 = vec4(s.glow, 1.0);
 }
 `;
@@ -116,7 +116,7 @@ Surface readSurface(ivec2 px) {
   Surface s;
   s.albedo = a.rgb * a.rgb; s.ao = a.a;
   s.normal = octDecode(b.xy); s.rough = b.z; s.moving = b.w;
-  s.metal = c.r; s.extra = c.g; s.sky = c.b; s.model = int(c.a * 255.0);
+  s.metal = c.r; s.extra = c.g; s.sky = c.b; s.model = int(c.a * 255.0 + 0.5);
   return s;
 }
 `;
