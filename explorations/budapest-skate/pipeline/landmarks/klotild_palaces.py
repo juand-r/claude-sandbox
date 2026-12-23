@@ -121,7 +121,7 @@ def wave(k, x0, x1, posts):
         with k.use("trimdark"):
             for a, b in zip(up[:-1], up[1:]):
                 k.face([(a[0], -0.1, a[1]), (b[0], -0.1, b[1]), (b[0], -0.1, b[1] + 0.2), (a[0], -0.1, a[1] + 0.2)]); k.face([(a[0], -0.1, a[1] + 0.2), (b[0], -0.1, b[1] + 0.2), (b[0], 0.5, b[1] + 0.2), (a[0], 0.5, a[1] + 0.2)])
-                k.face([(b[0], 0.5, b[1]), (a[0], 0.5, a[1]), (a[0], 0.5, a[1] + 0.2), (b[0], 0.5, b[1] + 0.2)])
+                k.face([(b[0], 0.5, b[1]), (a[0], 0.5, a[1]), (a[0], 0.5, a[1] + 0.2), (b[0], 0.5, b[1] + 0.2)]); k.face([(a[0], 0, a[1]), (b[0], 0, b[1]), (b[0], -0.1, b[1]), (a[0], -0.1, a[1])])
     for x in posts:
         finial(k, x, 0.15, TOP, 2.6)
 
@@ -163,7 +163,7 @@ def turret(k, x, y, big=True):
     s = 1.0 if big else 0.75
     with k.at(x, y, 0):
         with k.use("trim"):
-            k.lathe([(1.75 * s, 24.0), (1.75 * s, 24.0 + 4.4 * s), (2.0 * s, 24.0 + 4.55 * s), (2.0 * s, 24.0 + 4.85 * s), (1.6 * s, 24.0 + 4.95 * s), (1.45 * s, 24 + 5.6 * s), (0.8 * s, 24 + 6.3 * s), (0.45 * s, 24 + 6.9 * s), (0.3 * s, 24 + 7.2 * s), (0.42 * s, 24 + 7.4 * s), (0.12 * s, 24 + 7.8 * s), (0.0, 24 + 8.3 * s)], 8, a0=22.5, a1=382.5, crease=30)
+            k.lathe([(0.7 * s, 24.0), (1.75 * s, 24.0), (1.75 * s, 24.0 + 4.4 * s), (2.0 * s, 24.0 + 4.55 * s), (2.0 * s, 24.0 + 4.85 * s), (1.6 * s, 24.0 + 4.95 * s), (1.45 * s, 24 + 5.6 * s), (0.8 * s, 24 + 6.3 * s), (0.45 * s, 24 + 6.9 * s), (0.3 * s, 24 + 7.2 * s), (0.42 * s, 24 + 7.4 * s), (0.12 * s, 24 + 7.8 * s), (0.0, 24 + 8.3 * s)], 8, a0=22.5, a1=382.5, crease=30)
             if not k.lod:
                 for q in k.ring(8, 1.72 * s, 22.5):
                     k.box(0.4 * s, 0.35, 3.0 * s, 0, 0, 25.3)
@@ -178,7 +178,7 @@ def base(k, x0, w, n, gate=False, back=False):
     p = 0.62                                                       # half a pier
     foot = -1.6
     with k.at(x0, 0, 0):
-        with k.use("rustic"):
+        with k.use("rustic"), p6.kept(k):
             for a in (0.0, w - p):
                 k.box(p, 0.62, SLAB + 0.05 - foot, a + p / 2, 0.19, foot, top=False)
         x1, x2 = p, w - p
@@ -187,7 +187,7 @@ def base(k, x0, w, n, gate=False, back=False):
                 k.mesh([[x1, 0, z0], [x2, 0, z0], [x2, 0, z1], [x1, 0, z1]], [[0, 1, 2], [0, 2, 3]], uv=[[0, z0], [x2 - x1, z0], [x2 - x1, z1], [0, z1]], aux=k.rng.random())
         with k.use("shopiron"):
             c = (x1 + x2) / 2
-            p6.ledge(k, x2 - x1, -0.025, 0.95, c, 4.35); p6.ledge(k, x2 - x1, 0.03, SLAB + 0.05 - 8.35, c, 8.35)
+            p6.ledge(k, x2 - x1, -0.025, 0.95, c, 4.35, 0.55); p6.ledge(k, x2 - x1, 0.03, SLAB + 0.05 - 8.35, c, 8.35, 0.55)
             if k.lod < 2:
                 k.box(x2 - x1, 0.4, 0.45 + 0.0 - foot, c, 0.4, foot)
                 m = max(2, 2 * n if w / n > 2.8 and not back else n)
@@ -286,8 +286,8 @@ def facade(k, p, q, bays, back=False):
             edges.append(x)
         with k.use("trim"):
             k.sweep([(0, 0), (0.16, 0.05), (0.22, 0.25), (0.05, 0.36), (0, 0.4)], [(0, 0), (L, 0)], z=COURSE)
-        with k.use("trimdark"):
-            p6.big_cornice(k, [(0, 0), (L, 0)], CORNICE, TOP - CORNICE, 0.85, 0.0 if back else 1.25, dentil=None, w=0.32)
+        with k.use("trimdark"), p6.kept(k):
+            p6.big_cornice(k, [(0, 0), (L, 0)], CORNICE, TOP - CORNICE, 0.85, 0.0 if back or k.lod == 2 else 1.25, dentil=None, w=0.32)
         balcony(k, L, [min(max(e, 0.4), L - 0.4) for e in edges])
         if not back:
             for i in range(max(1, round(L / 11))):

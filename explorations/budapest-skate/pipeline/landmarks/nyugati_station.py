@@ -25,6 +25,8 @@ from kit import rect, arched, segmental
 from kit.kit import polygon, preview
 from landmarks import shared_group8 as s8
 
+s8.CLEAR.add("panes")
+
 E, N, FRONT = 1310.67, 1408.33, 229.5
 AX = -17.7                                     # middle of the front; the pavilions are mirror images
 HX0, HX1, HY0, HY1 = -39.9, 3.7, -71.8, 76.7   # inside of the hall
@@ -59,21 +61,22 @@ def roof(x):
 
 
 def materials(k):
-    k.material("brick", "#a3604a", pattern="brick", size=(0.29, 0.08), color2="#c9b8a2", vary=0.11, line=0.012)
-    k.material("yellow", "#c7a676", pattern="brick", size=(0.29, 0.08), color2="#ab9571", vary=0.09, line=0.011)
-    k.material("trim", "#cdb995", rough=0.85, vary=0.09)
+    k.material("brick", "#87503f", pattern="brick", size=(0.29, 0.08), color2="#c9b8a2", vary=0.11, line=0.012)
+    k.material("yellow", "#ae9369", pattern="brick", size=(0.29, 0.08), color2="#8f7c5e", vary=0.12, line=0.011)
+    k.material("trim", "#b3a283", rough=0.88, vary=0.12)
     k.material("plinth", "#a79b88", pattern="ashlar", size=(0.95, 0.45), color2="#7f7566", vary=0.08, line=0.012)
     k.material("glass", "#262c30", rough=0.1, kind="window", pattern="panes", size=(0.55, 0.75), color2="#4d3527", line=0.07, lit=0.45)
     k.material("door", "#53372a", rough=0.6, pattern="panes", size=(0.6, 1.1), color2="#3a251b", line=0.06, vary=0.05)
-    k.material("iron", "#648699", rough=0.55, vary=0.05)
+    k.material("iron", "#557382", rough=0.55, vary=0.05)
     k.material("dark", "#3d4d59", rough=0.55, vary=0.05)
-    k.material("lace", "#5f8092", rough=0.6, pattern="lattice", size=(0.42, 0.42), line=0.13)
+    k.material("lace", "#516f7e", rough=0.6, pattern="lattice", size=(0.42, 0.42), line=0.13)
     k.material("girder", "#3d4d59", rough=0.6, pattern="lattice", size=(0.75, 0.75), line=0.17)
     k.material("grid", "#586f7b", rough=0.5, pattern="lattice", size=(0.91, 1.25), line=0.075)
+    k.material("panes", "#1f2624", rough=0.08, kind="window", pattern="panes", size=(0.91, 1.25), color2="#55707e", line=0.075, lit=0.0)      # the glass gables from outside; dark at night, because a lit window has only one, much too bright, strength
     k.material("sky", "#8b989c", rough=0.4, pattern="lattice", size=(0.62, 2.1), line=0.06)
     k.material("zinc", "#969ea1", rough=0.5, metal=0.25, pattern="seams", size=(0.62, 2.4), vary=0.06, line=0.03)
     k.material("slate", "#5b585c", rough=0.7, pattern="scales", size=(0.32, 0.26), vary=0.1)
-    k.material("dome", "#757c80", rough=0.5, metal=0.2, pattern="seams", size=(0.5, 1.4), vary=0.07, line=0.03)
+    k.material("dome", "#4e5457", rough=0.5, metal=0.2, pattern="seams", size=(0.5, 1.4), vary=0.07, line=0.03)
     k.material("rib", "#b3babb", rough=0.5, metal=0.2, vary=0.05)
     k.material("wood", "#8d6c49", rough=0.8, pattern="planks", size=(3.0, 0.24), color2="#4f3a26", vary=0.12, line=0.02)
     k.material("beam", "#6f5338", rough=0.8, vary=0.08)
@@ -345,13 +348,21 @@ def clock(k, x, y, z, r):
 
 # ---- the hall ----------------------------------------------------------------------------------------------------------------------------
 
-def gable(k, y, z0, x0, x1, inward=False):
-    """Glass from z0 up to the roof."""
+CLEAR_PANE = 47 / 255                          # number of a window without a curtain
+
+
+def gable(k, y, z0, x0, x1):
+    """Glass from z0 up to the roof. From outside dark reflecting panes (photographs 01, 02, 08), from inside only the bars: each side is a sheet of its own."""
     top = lambda x: roof(x) - 0.45
-    with k.use("grid"):
-        xs = [x0, RX, x1]
-        for a, b in zip(xs[:-1], xs[1:]):
-            both(k, [[a, y, z0], [b, y, z0], [b, y, top(b)], [a, y, top(a)]])
+    xs = [x0, RX, x1]
+    out = -1 if y == HY0 else 1
+    for a, b in zip(xs[:-1], xs[1:]):
+        q = [[a, y, z0], [b, y, z0], [b, y, top(b)], [a, y, top(a)]]
+        uv = [[p[0] - x0, p[2] - z0] for p in q]
+        for mat, turned in (("panes", out > 0), ("grid", out < 0)):
+            o = [3, 2, 1, 0] if turned else [0, 1, 2, 3]
+            with k.use(mat):
+                k.mesh([q[i] for i in o], [[0, 1, 2], [0, 2, 3]], uv=[uv[i] for i in o], aux=CLEAR_PANE)
 
 
 def hall_front(k):
@@ -438,9 +449,9 @@ def canopy(k):
             k.lathe([(0.3, -1.6), (0.3, 0.25), (0.2, 0.35), (0.22, 0.6), (0.13, 0.75), (0.105, 3.9), (0.16, 3.98), (0.12, 4.1), (0.27, 4.5), (0.27, 4.6)], 8, x, y, 0, crease=50)
             k.beam((x, y, 5.95), (x, HY0, 5.95), 0.12, 0.18, caps=False)
             if k.lod == 0:
-                with k.use("rib"):                                      # shells on the edge above the columns
-                    k.face([[x + 0.42 * math.cos(t), y - 0.12, zt + 0.24 + 0.8 * math.sin(t)] for t in np.linspace(0, math.pi, 8)])
-                    k.face([[x + 0.42 * math.cos(t), y - 0.02, zt + 0.24 + 0.8 * math.sin(t)] for t in np.linspace(0, math.pi, 8)][::-1])
+                with k.use("iron"):                                     # shells on the edge above the columns
+                    k.face([[x + 0.32 * math.cos(t), y - 0.12, zt + 0.24 + 0.62 * math.sin(t)] for t in np.linspace(0, math.pi, 8)])
+                    k.face([[x + 0.32 * math.cos(t), y - 0.02, zt + 0.24 + 0.62 * math.sin(t)] for t in np.linspace(0, math.pi, 8)][::-1])
     upright(k, x0, x1, zt + 0.24, zt + 0.62, y - 0.05, "lace")
     with k.use("wood"):
         k.flat(s8._rect((x0, y, x1, HY0)), zt + 0.02, up=False)
@@ -1002,6 +1013,6 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
-        s8.export("nyugati_station", build, smallest=0.25, e=E, n=N, front=FRONT, replaces=["w24000268", "w1510924481", "w1510924486", "w1510924487", "w1510924494"],
+        s8.export("nyugati_station", build, smallest=0.25, e=E, n=N, front=FRONT, replaces=["w24000268", "w1510924479", "w1510924481", "w1510924486", "w1510924487", "w1510924494"],
                cut=[[(HX0, HY0 + 0.3), (HX1, HY0 + 0.3), (HX1, HY1), (HX0, HY1)]],
                rays=(56, 32, 24), info={"name": "Nyugati pályaudvar", "name_en": "Nyugati railway station", "year": 1877, "architect": "August de Serres"})

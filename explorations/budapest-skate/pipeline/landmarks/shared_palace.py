@@ -59,7 +59,7 @@ def frame(k, opening, w=0.2, d=0.1, mat=None, sill=0.0, key=False, edge=True):
         if key:
             slab(k, (x0 + x1) / 2, z1 - w * 0.3, w * 1.5, d * 1.8, w * 2.2, top=False)
         if sill:
-            slab(k, (x0 + x1) / 2, z0 - sill, x1 - x0 + 2 * w + 0.16, d * 2.3, sill)
+            slab(k, (x0 + x1) / 2, z0 - sill, x1 - x0 + 2 * w + 0.16, d * 2.3, sill, top=z0 < HIGH, ends=z0 < HIGH)
 
 
 def _cut(q):
@@ -67,11 +67,14 @@ def _cut(q):
     return _earcut(q)
 
 
-def slab(k, x, z, w, d, h, top=True, bottom=True):
-    """Block on a wall: like k.box without its hidden back, 6 to 10 triangles."""
+HIGH = 4.0                                                         # metres: from here on nobody sees the top of a sill or hood, or its ends from near
+
+
+def slab(k, x, z, w, d, h, top=True, bottom=True, ends=True):
+    """Block on a wall: like k.box without its hidden back, 4 to 10 triangles."""
     a, b = x - w / 2, x + w / 2
     v = [[a, 0, z], [a, -d, z], [b, -d, z], [b, 0, z], [a, 0, z + h], [a, -d, z + h], [b, -d, z + h], [b, 0, z + h]]
-    f = [[1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [0, 1, 5], [0, 5, 4]] + ([[4, 5, 6], [4, 6, 7]] if top else []) + ([[0, 3, 2], [0, 2, 1]] if bottom else [])
+    f = [[1, 2, 6], [1, 6, 5]] + ([[2, 3, 7], [2, 7, 6], [0, 1, 5], [0, 5, 4]] if ends else []) + ([[4, 5, 6], [4, 6, 7]] if top else []) + ([[0, 3, 2], [0, 2, 1]] if bottom else [])
     k.mesh(v, f)
 
 
@@ -80,7 +83,7 @@ def hood(k, x, z, w, d=0.3, h=0.22, kind="flat", mat="trim"):
     if k.lod:
         return
     with k.use(mat):
-        slab(k, x, z, w, d, h, top=kind == "flat")
+        slab(k, x, z, w, d, h, top=kind == "flat" and z < 2 * HIGH)
         if kind != "flat":
             t = np.linspace(math.pi, 0, 3 if kind == "gable" else 6)
             rise = w * (0.2 if kind == "gable" else 0.17)
@@ -322,9 +325,9 @@ def dormer(k, x, z, w=1.35, h=1.75, d=1.6, mat="copper", glass="glass", kind="fl
                 k.box(w, d, h, 0, d / 2)
             else:
                 for x0, x1, y0, y1 in ((-w / 2, w / 2, 0, 0), (w / 2, w / 2, 0, d), (-w / 2, -w / 2, d, 0)):
-                    quad(k, [x0, y0, 0], [x1, y1, 0], [x1, y1, h], [x0, y0, h])
+                    quad(k, [x0, y0, 0], [x1, y1, 0], [x1, y1, h + 0.14], [x0, y0, h + 0.14])
                 slab(k, 0, h, w + 0.3, 0.2, 0.14)
-                quad(k, [-w / 2 - 0.15, 0, h + 0.14], [w / 2 + 0.15, 0, h + 0.14], [w / 2 + 0.15, d, h + 0.14], [-w / 2 - 0.15, d, h + 0.14])
+                quad(k, [-w / 2, 0, h + 0.14], [w / 2, 0, h + 0.14], [w / 2, d, h + 0.14], [-w / 2, d, h + 0.14])
                 if kind == "curve":
                     k.plate([(-w / 2 - 0.1, h + 0.14), (w / 2 + 0.1, h + 0.14)] + [((w / 2 + 0.1) * math.cos(t), h + 0.14 + 0.35 * math.sin(t)) for t in np.linspace(0, math.pi, 6)[1:-1]], d, -0.05)
         if k.lod < 2:

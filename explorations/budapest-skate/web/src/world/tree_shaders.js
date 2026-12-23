@@ -24,7 +24,7 @@ float lightIn(float open, float leaves) { return mix(0.62 + 0.38 * open, open, l
 // Neighbours of the same species are never quite at the same day: each tree has its own share of leaves and autumn.
 float leavesOf(Look l, float seed) { return saturate(l.leaves + (fract(seed * 17.3) - 0.5) * 0.9 * l.leaves * (1.0 - l.leaves) * 2.0); }
 vec3 leafColour(Look l, float seed, float one) {
-  float own = fract(seed * 7.7), p = l.autumn <= 0.0 ? 0.0 : saturate(l.autumn * 1.5 - 0.25 + (own - 0.5) * 0.5 + (one - 0.5) * 0.45);
+  float own = fract(seed * 7.7), p = l.autumn <= 0.0 ? 0.0 : saturate(l.autumn * 1.35 - 0.35 + (own - 0.5) * 0.8 + (one - 0.5) * 0.45);
   vec3 c = mix(l.leaf, mix(l.fallA, l.fallB, smoothstep(0.25, 0.75, fract(seed * 5.1) * 0.6 + one * 0.4)), p);
   return c * (0.88 + 0.24 * one) * (0.90 + 0.20 * fract(seed * 3.3));
 }

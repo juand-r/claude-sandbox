@@ -331,7 +331,7 @@ def build(k):
             k.lathe([(0.45, LR), (0.2, LR + 0.5), (0.28, LR + 1.0), (0.14, LR + 1.5), (0.12, LR + 2.2), (0.42, LR + 2.6), (0.4, LR + 2.75), (0, LR + 2.75)], 9 if k.lod == 0 else 5, x + (0.4 if x < 0 else -0.4), y + 0.4, crease=40)
     out = Polygon(OUT)
     with k.use("roof"):
-        k.flat(out.buffer(-0.3, join_style="mitre").difference(COURT), LC + 0.05)
+        k.flat(out.buffer(-0.02, join_style="mitre").difference(COURT), LC + 0.05)
     roof(k, out)
     ring = list(shapely.geometry.polygon.orient(COURT, -1).exterior.coords)
     for a, b in zip(ring[:-1], ring[1:]):

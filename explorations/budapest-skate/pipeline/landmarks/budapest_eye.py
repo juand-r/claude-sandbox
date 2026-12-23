@@ -61,7 +61,7 @@ def cabin(k):
         k.box(0.12, 2 * HALF, 0.12, 0, 0, -0.06, bottom=True)
         if not k.lod:
             for s in (-1, 1):
-                k.face([[s * 0.5, 0, -0.42], [s * 0.1, 0, -0.04], [-s * 0.1, 0, -0.04], [-s * 0.5, 0, -0.42]])
+                k.face([[0.5, 0, -0.42], [0.1, 0, -0.04], [-0.1, 0, -0.04], [-0.5, 0, -0.42]][::s])
     with k.use("glass"):
         k.prism(foot, -1.65, -0.62, top=False)
 
@@ -92,6 +92,10 @@ def wheel(k, cabins=True):
             for s in (-1, 1):
                 r0, r1 = R - 2.35, R - 2.2
                 ring_strip(k, s * HALF - 0.05, r0, r1, n, True); ring_strip(k, s * HALF + 0.05, r0, r1, n, False)
+                if not k.lod:                                      # its inner and outer edge
+                    for a, b in zip(t[:-1], t[1:]):
+                        for r, turn in ((r1, -1), (r0, 1)):
+                            k.face([(r * math.sin(q), s * HALF + d, r * math.cos(q)) for q, d in ((a, -0.05), (a, 0.05), (b, 0.05), (b, -0.05))][::turn])
     with k.use("led"):
         for s in (-1, 1):
             ring_strip(k, s * (HALF + 0.15), R - 0.3, R - 0.15, n, s < 0)
@@ -125,11 +129,11 @@ def wheel(k, cabins=True):
                 for s in (-1, 1):
                     y = s * (hub + 0.22)
                     q = [(0, y, 1.5), (0.34, y, 6.0), (0, y - s * 0.12, 9.6), (-0.34, y, 6.0)]
-                    k.face(q if s < 0 else q[::-1])
+                    k.face(q); k.face(q[::-1])
                     if k.lod < 2:
                         with k.at(roll=180 / SPOKES):
                             q = [(0, y, 1.5), (0.26, y, 4.4), (0, y, 6.4), (-0.26, y, 4.4)]
-                            k.face(q if s < 0 else q[::-1])
+                            k.face(q); k.face(q[::-1])
     with k.use("grey"):
         for s in (-1, 1):                                          # hub with its dishes
             with k.at(0, s * (hub - 0.2), 0, pitch=90 if s < 0 else -90):

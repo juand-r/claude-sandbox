@@ -39,18 +39,18 @@ WALL_R2 = [(38.7, -0.7), (38.7, 19.3), (40.9, 19.3), (42.0, 22.5), (44.4, 26.2),
 
 
 def materials(k):
-    k.material("wall", "#d0c4a9", pattern="ashlar", size=(1.3, 0.56), line=0.012, vary=0.1, color2="#a09478")
-    k.material("trim", "#cdc1a7", vary=0.09)
-    k.material("trimdark", "#b3a78e", vary=0.12)
-    k.material("fluted", "#cfc3a9", pattern="corrugated", size=(0.235, 1.0), strength=0.9, vary=0.08)
-    k.material("dentil", "#b8ab91", pattern="corrugated", size=(0.3, 1.0), strength=1.5, vary=0.05)
-    k.material("plinth", "#c4a08c", pattern="ashlar", size=(1.5, 0.8), line=0.014, vary=0.13, color2="#9a7d6c")
+    k.material("wall", "#d9cfb8", pattern="ashlar", size=(1.3, 0.56), line=0.012, vary=0.1, color2="#a09478")
+    k.material("trim", "#d6ccb6", vary=0.09)
+    k.material("trimdark", "#bcb19a", vary=0.12)
+    k.material("fluted", "#d8ceb8", pattern="corrugated", size=(0.235, 1.0), strength=0.9, vary=0.08)
+    k.material("dentil", "#c0b49c", pattern="corrugated", size=(0.3, 1.0), strength=1.5, vary=0.05)
+    k.material("plinth", "#c9ab97", pattern="ashlar", size=(1.5, 0.8), line=0.014, vary=0.13, color2="#9a7d6c")
     k.material("base", "#a9a694", pattern="ashlar", size=(1.6, 0.6), line=0.014, vary=0.12)
     k.material("white", "#dcd6c8", vary=0.1)
     k.material("shaft", "#b9b09b", rough=0.6, vary=0.07)
     k.material("glass", "#23292e", rough=0.12, kind="window", pattern="panes", size=(0.45, 0.6), color2="#4a4a46", line=0.05, lit=0.75)
-    k.material("copper", "#4c5b56", rough=0.55, pattern="seams", size=(0.75, 1.0), line=0.03, vary=0.16)
-    k.material("rib", "#6f8a7e", rough=0.6, vary=0.2)
+    k.material("copper", "#535a52", rough=0.55, pattern="seams", size=(0.75, 1.0), line=0.03, vary=0.16)
+    k.material("rib", "#7a877b", rough=0.6, vary=0.2)
     k.material("darkmetal", "#3d4644", rough=0.5, vary=0.15)
     k.material("roof", "#474a49", rough=0.6, pattern="seams", size=(0.6, 1.0), line=0.035, vary=0.13)
     k.material("gold", "#c4932f", rough=0.32, metal=1.0, vary=0.08)
@@ -58,14 +58,14 @@ def materials(k):
     k.material("ironfar", "#1d2023", rough=0.5, pattern="lattice", size=(0.16, 0.7), line=0.045)
     k.material("door", "#5a4630", rough=0.45, metal=0.3, pattern="planks", size=(0.5, 1.0), line=0.02, vary=0.1)
     k.material("louver", "#4a3022", rough=0.8, pattern="planks", size=(6.0, 0.16), line=0.03, vary=0.1)
-    k.material("redstone", "#b58272", rough=0.4, vary=0.12)
+    k.material("redstone", "#c4a38e", rough=0.4, vary=0.12)
     k.material("mosaic", "#6a5330", rough=0.4, metal=0.2, vary=0.45)
     k.material("clock", "#17181a", rough=0.4)
-    k.material("steps", "#8f918a", rough=0.8, pattern="ashlar", size=(1.9, 0.163), line=0.008, vary=0.1)
+    k.material("steps", "#8f918a", rough=0.8, pattern="ashlar", size=(1.9, 0.163), line=0.022, vary=0.12, color2="#5c5e57")
     k.material("floor", "#a5a093", rough=0.8, pattern="paving", size=(0.8, 0.8), line=0.012, vary=0.1)
     k.material("green", "#4c5a34", rough=1.0, vary=0.35)
     k.material("lampglass", "#ffe2b0", rough=0.3, kind="light", lit=1.0)
-    k.material("terracotta", "#a0614a", vary=0.12)
+    k.material("terracotta", "#a8705a", vary=0.12)
     k.material("balusters", "#d5cebf", vary=0.08, **p6.BALUSTERS)
     k.material("lace", "#d8d2c4", pattern="lattice", size=(0.26, 0.26), line=0.085, vary=0.08)
 
@@ -74,6 +74,11 @@ def materials(k):
 def tower(k):
     """Upper part of a tower, from the main cornice (30.2 m) to the cross (77.8 m); origin in its axis."""
     a, b, z0 = 4.3, 3.5, CORNICE[1]
+    if k.lod == 2:                                                 # the cornices are left out at this level: plain slabs close the gaps
+        with k.use("trimdark"):
+            k.box(2 * a + 1.8, 2 * a + 1.8, 1.35, 0, 0, 45.7, bottom=True); k.box(2 * b + 1.2, 2 * b + 1.2, 1.2, 0, 0, 55.9, bottom=True)
+        with k.use("darkmetal"):
+            k.lathe([(1.15, 67.3), (1.15, 70.6)], 16)
     for q in k.ring(4, 0):
         # lower belfry with louvres, columns and gable; -y looks outwards
         with k.at(0, -a, 0):
@@ -194,7 +199,7 @@ def dome(k):
     with k.use("wall"):
         k.prism(block, 29.0, 37.0, top=False)
         k.flat(block.buffer(0.8, join_style="mitre"), 37.72)
-    with k.use("trimdark"):
+    with k.use("trimdark"), p6.kept(k):
         k.sweep([(0, 0), (0.15, 0.1), (0.2, 0.35), (0.65, 0.45), (0.7, 0.75), (0, 0.85)], ring, True, 36.9)
     with k.use("trim"):
         k.sweep([(0.0, 0), (0.25, 0), (0.25, 0.35), (0, 0.45)], ring, True, 34.6)
@@ -257,6 +262,9 @@ def dome(k):
             pts += p6.arc(0, 0, r, m + half, m + 90 - half, (7.5, 11.25, 23)[k.lod])[1:-1]
         return pts
     o1, o2 = outline(R + 0.55, face + 0.5, 3.25), outline(R + 0.35, face + 0.35, 3.1)
+    if k.lod == 2:
+        with k.use("trimdark"):
+            k.prism(outline(R + 1.1, face + 1.0, 3.8), 51.2, 52.6, bottom=True); k.prism(o2, 50.1, 51.3, top=False); k.prism(o1, 40.6, 41.3, bottom=True)
     with k.use("trim"):
         k.prism(outline(R + 0.45, face + 0.1, 3.1), 37.7, 41.2, top=False)
         k.sweep([(0, 0), (0.25, 0), (0.25, 0.3), (0.05, 0.45)], outline(R + 0.45, face + 0.4, 3.2), True, 37.7)
@@ -776,12 +784,16 @@ def porch(k, back):
 def tympanum(k):
     """Hungaria as patroness with saints of the country: figures of falling size under the slopes of the gable."""
     with k.use("white"):
-        k.box(2.2, 0.7, 0.55, 0, -0.1, 30.3); k.statue(3.5, "seated", 0, -0.05, 30.85, tris=460)
-        row = [(1.55, 2.75, "robe", 20), (2.9, 2.6, "standing", 10), (4.2, 2.45, "robe", -25), (5.4, 2.15, "seated", 30), (6.6, 1.9, "robe", 15), (7.8, 1.6, "seated", -20), (9.0, 1.3, "robe", 30), (10.1, 1.25, "seated", 40)]
+        k.box(2.4, 0.8, 0.9, 0, -0.1, 30.3); k.statue(3.55, "seated", 0, -0.1, 30.85, tris=460)
+        k.box(23.0, 0.6, 0.35, 0, 0.1, 30.25)
+        row = [(1.65, 3.2, "robe", 20), (2.9, 2.95, "standing", 10), (4.15, 2.65, "robe", -25), (5.35, 2.4, "seated", 30), (6.55, 2.1, "robe", 15), (7.8, 1.75, "seated", -20), (9.0, 1.4, "robe", 30), (10.1, 1.25, "seated", 40)]
+        between = [(2.3, 2.5, "robe", -15), (3.5, 2.3, "seated", 15), (4.75, 2.1, "standing", -10), (5.95, 1.8, "robe", 25), (7.15, 1.5, "seated", 5), (8.4, 1.15, "robe", 20)]
         for s in (-1, 1):
             for i, (x, h, pose, yaw) in enumerate(row):
-                k.statue(h, pose, s * x, 0.0 + 0.1 * (i % 2), 30.32, yaw=s * yaw, tris=130)
-            with k.at(s * 11.2, 0.0, 30.62, roll=s * 78):
+                k.statue(h, pose, s * x, -0.05 + 0.1 * (i % 2), 30.58, yaw=s * yaw, tris=130)
+            for x, h, pose, yaw in between if not k.lod else ():   # a second row behind them fills the gaps
+                k.statue(h, pose, s * x, 0.22, 30.58, yaw=s * yaw, tris=90)
+            with k.at(s * 11.2, 0.0, 30.75, roll=s * 78):
                 k.statue(1.35, "robe", 0, 0, -0.6, tris=130)
 
 
@@ -1016,11 +1028,13 @@ def coarse(k):
             k.prism(shapely.box(24.0 - 6.7, 17.7, 24.07, 24.26), 0, 20.6)
         k.prism(shapely.box(-18.8, -41.9, 18.8, -31.67), 0, top); k.prism(shapely.box(-13.5, -44.4, 13.5, -40), 0, top)
         k.prism(shapely.box(-14.3, -31.67, 14.3, 22.4), 18, top); k.prism(shapely.box(-28.3, -18.61, 28.3, 9.33), 0, top)
-    with k.use("clock"):
-        k.box(8.8, 0.1, 4.4, 0, -44.42, 18.8); k.box(13.0, 0.1, 12.2, 0, -44.42, 3.6)
-        for s in k.mirrored("x"):
-            for x in (24.25, 16.1):
-                k.box(1.8, 0.1, 4.6, x, -42.56, 8.6); k.box(2.2, 0.1, 2.8, x, -42.56, 20.1)
+    with k.at(0, -44.45, 0):                                       # the high porch with its arch in the shade, the band with the inscription
+        with k.use("mosaic"):
+            k.wall(8.6, 19.3, [], outline=arched(0, 3.6, 8.6, 19.3, n=8)[0])
+        with k.use("terracotta"):
+            k.wall(21.0, 0.9, [], x=-10.5, z=27.0)
+    with k.at(0, -42.55, 0):
+        p6.panes(k, [rect(x * s, z, w, h) for s in (-1, 1) for x in (24.25, 16.1) for z, w, h in ((8.6, 1.8, 4.6), (20.1, 2.2, 2.8))])
     with k.use("trimdark"):
         for s in k.mirrored("x"):
             k.box(12.6, 12.6, 1.0, 24.15, -37.1, 29.3, bottom=True)

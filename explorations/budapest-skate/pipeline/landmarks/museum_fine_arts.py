@@ -101,7 +101,7 @@ def portico(k):
                 k.beam(((i - 3.5) * PITCH, y + 0.7, CAPS + 0.42), ((i - 3.5) * PITCH, y + 2 * PITCH + 3, CAPS + 0.42), 0.8, 0.55)
         S.gable(k, half + out, y - 0.74 - out, CORNICE, TIP - CORNICE, 0.55, 1.25, -30, "roof", "tympanum")
     with k.use("gold"), k.at(0, y - 0.74 - 0.03 * ent - 0.03, 0):
-        S.letters(k, "SZÉPMŰVÉSZETI MÚZEUM", 0.66, 13.9, z=CAPS + 0.38 * ent)
+        S.letters(k, "SZÉPMŰVÉSZETI MÚZEUM", 0.70, 13.9, z=CAPS + 0.37 * ent, w=0.19)
     with k.use("marble"), k.at(0, y - 0.74 - 0.10, CORNICE + 0.22):
         f = S.Fig(); battle(f, half + out - 2.6, TIP - CORNICE - 1.05); f.draw(k, 3800, res=0.045)
     for s in k.mirrored("x"):                                      # blocks beside the stairs
@@ -269,4 +269,4 @@ def build(k):
 
 
 if __name__ == "__main__":
-    S.export("museum_fine_arts", build, e=E, n=N, front=FRONT, replaces=["w25216718"], info={"name": "Szépművészeti Múzeum", "year": 1906})
+    S.export("museum_fine_arts", build, e=E, n=N, front=FRONT, refine=(2.0, 14.0, 0.16, 3), replaces=["w25216718"], info={"name": "Szépművészeti Múzeum", "year": 1906})

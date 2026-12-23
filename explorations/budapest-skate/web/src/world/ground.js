@@ -59,8 +59,7 @@ void main() {
     else {
       a = skin(look, w, angle, dx, dy);
       if (look == L_ASPHALT) {                                      // repaired stretches and old, bleached ones
-        float old = smoothstep(0.52, 0.6, slow + 0.12 * (mid - 0.5)); Material m = material(MAT_ASPHALT_PATCHED, w, dx, dy); Skin b = Skin(uLook[look].rgb * 1.12 * m.colour, m.rough, vec2(m.slope.x, -m.slope.y), m.height);
-        a = blend(a, b, old);
+        float old = smoothstep(0.52, 0.6, slow + 0.12 * (mid - 0.5)); if (old > 0.0) { Material m = material(MAT_ASPHALT_PATCHED, w, dx, dy); a = blend(a, Skin(uLook[look].rgb * 1.12 * m.colour, m.rough, vec2(m.slope.x, -m.slope.y), m.height), old); }
       }
       if (green) a.colour *= lawn(uLook[look].rgb, w).rgb / uLook[look].rgb;    // season and patches, the same as for the blades (grass.js)
       if (look == L_FOREST) a = blend(a, skin(L_MEADOW, w, 0.0, dx, dy), 0.55 * smoothstep(0.45, 0.65, mid) * uSeason.x);

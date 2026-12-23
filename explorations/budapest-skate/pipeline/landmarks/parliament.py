@@ -25,11 +25,10 @@ from shapely.geometry.polygon import orient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import kit.kit  # noqa: E402
-from kit import arched, export, rect, round_  # noqa: E402
+from kit import arched, rect, round_  # noqa: E402
 from kit.kit import preview  # noqa: E402
 from shared_lipotvaros import (_crockets, balusters, buttress, colonnette, coping, corbels, cornice, cresting, finial, flagpole, gablet, gallery, gate_rim, half_pinnacle, hood, ngon, ogive, panel, pinnacle, plate2,  # noqa: E402
-                               poly_face, quads, quatre_parapet, quatrefoil, relief_balustrade, rim, shield, slab_yz, spire, stamp, street_lamp, tracery)
+                               poly_face, quads, quatre_parapet, quatrefoil, relief_balustrade, rim, shield, slab_yz, spire, stamp, street_lamp, tracery, write)
 
 E, N, FRONT, GROUND = 431.10, 1019.76, 96.4, 106.1
 
@@ -213,6 +212,10 @@ def crocketed_gable(k, w, h, motif="foil", d=0.45, crockets=7, base=0.0, tip=1.2
                 poly_face(k, q, 0.02)
         with k.use("stone"):
             poly_face(k, t, d, flip=True)
+            if base:
+                for x in (-w / 2, w / 2):
+                    q = [(x, 0, 0), (x, d, 0), (x, d, base), (x, 0, base)]
+                    k.face(q if x > 0 else q[::-1])
     else:
         with k.use("stone"):
             poly_face(k, t, 0); poly_face(k, t, d, flip=True)
@@ -1391,9 +1394,7 @@ def river_tower(k):
             with k.at(yaw=yaw), k.at(0, -b):
                 k.wall(2 * b, 9.0, x=-b, z=18.7)
         k.flat(B(-b, -b, b, b), 27.0)
-        for yaw in (0, -90):                                         # behind the edges of the two faces
-            with k.at(yaw=yaw), k.at(0, 0.6 - b):
-                k.wall(2 * b, 27.0, x=-b)
+        k.prism(B(-b, 3.0, -3.0, b), 0, 27.0, top=False)             # corner beside the outer face
     for x, y, yaw in ((-3.85, -b, 0), (3.85, -b, 0), (-b, -3.85, -90)):
         with k.at(x, y, yaw=yaw):
             stamp(k, tower_pier, 1.35)
@@ -1489,7 +1490,7 @@ def upper_tower(k):
                 with k.at(0, 0, 2.3):
                     if k.lod == 0:
                         pinnacle(k, 0.34, 2.0, 3, 0.2)
-        k.flat(Polygon(ngon(8, 2.45)), 51.6)
+        k.prism(Polygon(ngon(8, 2.45)), 51.35, 51.6, bottom=True)
         with k.at(0, 0, 51.6):
             spire(k, 1.62, 13.2, 15, 0.26)
         k.lathe([(0.12, 64.2), (0.34, 64.7), (0.34, 64.9), (0, 65.0)], 6)
@@ -1825,7 +1826,7 @@ def roofs(k):
     halls = B(HALL[0] - 14, HALL[1] - 14, HALL[0] + 14, HALL[1] + 14)
     base = OUTLINE.difference(shapely.union_all(COURTS))
     with k.use("lead"):
-        k.flat(base.difference(B(-1, MID_Y - 3.45, MID_X, MID_Y + 1)), TOP - 0.02)     # not through the loggia
+        k.flat(base.difference(B(-1, MID_Y - 3.45, MID_X, MID_Y + 1)).difference(B(-1, MR_Y - 1, MR_X, MR_Y + 2)), TOP - 0.02)     # not through the loggia and the main entrance
     wing = B(24.0, Y_CITY + 1.0, X0 + 1.5, Y_RIVER - 1.0).difference(shapely.union_all([c.envelope.buffer(0.5, join_style="mitre") for c in COURTS[:3]]))
     mansard(k, wing.difference(HALL_FRONT), 22.0, 27.3, 2.2, crest=0.8)
     front = B(20.5, FP_Y1 - 1.0, FW_X - 1.0, Y_CITY + 3)
@@ -2188,8 +2189,7 @@ def main(argv):
         preview(build, argv[1], [VIEWS[q] for q in names], size, lod=int(argv[2]) if len(argv) > 2 else 0, sun=(120, 40) if "river" not in names else (290, 35), night="night" in argv)
         return
     cut, pads = ground_plan()
-    kit.kit.REFINE = [(3.0, 12.0, 0.13, 3), (6.0, 40.0, 0.2, 2), None]          # the parts are small already: split fewer faces than the kit does by default
-    export("parliament", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["r3199085"], cut=cut, pads=pads,
+    write("parliament", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["r3199085"], cut=cut, pads=pads,
            info={"name": "Hungarian Parliament", "local": "Országház", "year": 1904, "by": "Imre Steindl"})
 
 

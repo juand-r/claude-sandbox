@@ -159,7 +159,7 @@ def end_block(k):
     with k.use("roof"):
         for s in k.mirrored("x"):
             e = 0.75                                               # eave over the returns at both sides
-            k.face([(a + e, 0.1, 25.4 - e * 3.3 / a), (a + e, 14.1, 25.4 - e * 3.3 / a), (0, 14.1, 28.7), (0, 0.1, 28.7)])
+            k.face([(a + e, 0.1, 25.4 - e * 3.3 / a), (a + e, 14.1, 25.4 - e * 3.3 / a), (0, 14.1, 28.7), (0, 0.1, 28.7)]); k.face([(a - 0.3, 0.1, 25.5), (a - 0.3, 14.1, 25.5), (a + e, 14.1, 25.38 - e * 3.3 / a), (a + e, 0.1, 25.38 - e * 3.3 / a)])
 
 
 def tracery(k, x, y, w, crown):
@@ -186,7 +186,8 @@ def frieze(k, x0, x1, xs, crest=True):
         k.box(L, 0.5, TOP - FRIEZE - 0.4, (x0 + x1) / 2, 0.15, FRIEZE, bottom=True)
         with k.use("dentil"):
             k.box(L, 0.62, 0.42, (x0 + x1) / 2, 0.13, FRIEZE - 0.1, bottom=True)
-        k.sweep([(0, 0), (0.1, 0.05), (0.16, 0.25), (0.55, 0.32), (0.62, 0.62), (-0.3, 0.68)], [(x0, -0.1), (x1, -0.1)], z=TOP - 0.62)
+        with p6.kept(k):
+            k.sweep([(0, 0), (0.1, 0.05), (0.16, 0.25), (0.55, 0.32), (0.62, 0.62), (-0.3, 0.68)], [(x0, -0.1), (x1, -0.1)], z=TOP - 0.62)
         for i, x in enumerate(xs):
             if k.lod == 2:
                 break
@@ -286,7 +287,7 @@ def attic(k):
                 for i in range(6):
                     k.box(0.75, 0.22, z1 - z0 - 0.5, AX[0] - 2.365 + 4.73 * i, -0.11, z0, top=False)
         path = [(-w, d), (-w, 0), (w, 0), (w, d)]
-        with k.use("attic"):
+        with k.use("attic"), p6.kept(k):
             k.sweep([(0, 0), (0.12, 0.08), (0.18, 0.5), (0.6, 0.62), (0.7, 0.95), (-0.3, 1.02)], path, True, z1 - 0.75)
         with k.use("roof"):
             lo = [(-w - 0.4, -0.4), (w + 0.4, -0.4), (w + 0.4, d + 0.4), (-w - 0.4, d + 0.4)]
@@ -324,8 +325,8 @@ def side(k, path, n):
                         p6.raised(k, ring(x, 9.6, 2.3, 6.0, 0.35, k.seg(7, 4)), 0.14)
                         p6.raised(k, shapely.Point(x, 17.8).buffer(1.2, 3).difference(shapely.Point(x, 17.8).buffer(0.85, 3)), 0.12)
                     for i in range(m + 1):
-                        k.box(0.9, 0.3, TOP - 1.0 - BALC, min(max(L * i / m, 0.45), L - 0.45), -0.1, BALC, top=False)
-                        k.box(1.0, 0.4, BALC + 2.4, min(max(L * i / m, 0.5), L - 0.5), -0.1, -2.5, top=False)
+                        k.box(0.9, 0.3, TOP - 1.0 - BALC, min(max(L * i / m, 0.45), L - 0.45), -0.1, BALC)
+                        k.box(1.0, 0.4, BALC + 2.4, min(max(L * i / m, 0.5), L - 0.5), -0.1, -2.5)
 
 
 def build(k):
@@ -339,10 +340,13 @@ def build(k):
                 end_block(k)
             for x in (IN, OUT):
                 crowned_column(k, x, 0.35)
+            if k.lod == 2:                                         # the slimmer columns of this level leave the corner open
+                with k.use("wall"):
+                    k.face([(OUT - 0.1, 0.2, -2.0), (HALF, 0.2, -2.0), (HALF, 0.2, TOP), (OUT - 0.1, 0.2, TOP)])
             with k.use("wall"):                                    # returns of the end blocks
                 k.face([(IN - 0.4, 1.0, 0), (IN - 0.4, 0.1, 0), (IN - 0.4, 0.1, 26.0), (IN - 0.4, 1.0, 26.0)])
                 k.face([(IN, 1.0, TOP), (IN, 14.0, TOP), (IN, 14.0, 25.4), (IN, 1.0, 25.4)][::-1]); k.face([(OUT + 0.4, 0.2, TOP), (OUT + 0.4, 14.0, TOP), (OUT + 0.4, 14.0, 25.5), (OUT + 0.4, 0.2, 25.5)])
-                k.face([(OUT + 0.4, 14.0, TOP), (IN, 14.0, TOP), (IN, 14.0, 25.4), (BLOCK, 14.0, 28.7), (OUT + 0.4, 14.0, 25.4)])
+                k.face([(OUT + 0.4, 14.0, TOP), (IN, 14.0, TOP), (IN, 14.0, 25.2), (BLOCK, 14.0, 28.5), (OUT + 0.4, 14.0, 25.0)])
         with k.at(-XC, -YF, 0):
             side(k, SIDE_R, 3); side(k, SIDE_L, 3)
             with k.use("wall"):

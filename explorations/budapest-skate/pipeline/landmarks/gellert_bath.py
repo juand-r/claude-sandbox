@@ -363,7 +363,7 @@ def main_block(k):
                 k.column(22.6 - 11.7, 0.66, q, 0.62, 11.7, n=10)
             k.flat([(a, 0), (b, 0), (b, rec), (a, rec)], 22.6, up=False)
             k.box(L, 0.05, 0.1, c, 0.02, 22.6, top=False)
-            k.cornice([(0, 4.6), (0, 0), (L, 0), (L, 4.6)], 0.85, 1.3, z=22.65)
+            k.cornice([(0, 6.6), (0, 0), (L, 0), (L, 6.6)], 0.85, 1.3, z=22.65)
         # low upper storey with a wavy top
         with k.at(0, 0.15, 0), k.use("stone"):
             attic = [arched(c + s, 24.2, 1.5 if s else 2.5, 1.85 if s else 2.0) for s in (-4.7, 0, 4.7)]
@@ -381,9 +381,10 @@ def main_block(k):
                 openings(k, L, 24.0, 27.7, attic)
             k.flat([(0, 0), (L, 0), (L, 1.2), (0, 1.2)], 27.7)
         # the sides of the block
+        D = 6.4                                                       # they reach back to the recessed upper storeys of the wings
         for s in (0, 1):
-            with k.along((0, 4.4) if s == 0 else (L, 0), (0, 0) if s == 0 else (L, 4.4)) as d, k.use("stone"):
-                side = [segmental(d / 2 + 0.3, z, 0.95, 1.5) for z in (13.0, 16.2, 20.2, 24.6)]
+            with k.along((0, D) if s == 0 else (L, 0), (0, 0) if s == 0 else (L, D)) as d, k.use("stone"):
+                side = [segmental(2.5 if s else D - 1.9, z, 0.95, 1.5) for z in (13.0, 16.2, 20.2, 24.6)]
                 openings(k, d, LOW, 11.6, []); openings(k, d, 11.6, 27.7, side, depth=0.25)
         # figures holding a shield on the two corners
         for x in (1.6, L - 1.6):
@@ -447,6 +448,8 @@ def main_roof(k):
                     j = (i + 1) % 4
                     k.face([(*a[i], z0), (*a[j], z0), (*b[j], z1), (*b[i], z1)])
     skirt([(10.4, 27.6), (8.9, 31.7)], "red")
+    with k.use("trim"):
+        k.flat(sq(10.4), 27.6, up=False)                              # underside of the eaves
     with k.use("dark"):
         if k.lod < 2:
             k.box(17.6, 17.6, 0.55, x, y, 31.6)
@@ -769,9 +772,17 @@ def back(k):
         for p, q in (((27.6, -9.9), (27.6, -27.0)), ((27.6, 11.8), (27.6, -9.9)), ((27.6, 36.2), (27.6, 11.8)), ((27.6, -27.0), (3.0, -27.0)), ((3.0, -27.0), (3.0, -8.0))):
             with k.along(p, q) as L:
                 openings(k, L, 12.0, EAVES, [rect(x, z, 1.4, 2.0) for x in np.arange(2.2, L - 1, 3.6) for z in (15.6, 19.2, 22.9)] if k.lod < 2 else [], plain=True)
-        with k.along((-42.0, -10.6), (-50.6, -7.9)) as L:
+        with k.along((-41.9, -7.75), (-50.2, -5.85)) as L:            # end walls of the south wing and of the wing with the west tower
             openings(k, L, 1.0, top, [rect(x, z, 1.4, 2.0) for x in (2, 5.6) for z in (12.0, 15.6, 19.2, 22.9)], plain=True)
+        with k.along((-41.9, -10.7), (-41.9, -7.75)) as L:
+            openings(k, L, 1.0, top, [], plain=True)
+        with k.along((40.9, 36.25), (27.6, 36.2)) as L:
+            openings(k, L, 1.0, EAVES, [rect(x, z, 1.4, 2.0) for x in (7.5, 11.0) for z in (12.0, 15.6, 19.2, 22.9)] if k.lod < 2 else [], plain=True)
+        for p, q in (((41.0, -9.9), (27.6, -9.9)), ((27.6, 11.8), (40.0, 11.8))):                                    # ends of the side wings beside the domed block
+            with k.along(p, q) as L:
+                openings(k, L, 12.0, EAVES, [], plain=True)
     with k.use("flat"):
+        k.flat([(3.0, -27.0), (3.0, -8.0), (27.6, -8.0), (27.6, -27.0)], 12.1)                                  # floor of the inner court
         k.flat([(-42.0, -27.0), (-42.0, -10.6), (3.0, -8.0), (3.0, -27.0)], top)
     with k.use("greenroof"):                                          # low metal roof between the stair towers
         inset_roof(k, -26.5, -8.0, -27.0, -12.5, [(0, top), (0.6, top + 2.6), (7.25, top + 4.4)])
@@ -800,7 +811,7 @@ def back(k):
     a = np.linspace(0, math.pi, m + 1)
     with k.use("skylight"):
         g = np.array([[(x, 1.0 - 5.2 * math.cos(t), h - 0.4 + 3.4 * math.sin(t)) for t in a] for x in np.linspace(27.6, -40.5, 13 if k.lod < 2 else 2)])
-        grid_mesh(k, g, flip=True)
+        grid_mesh(k, g)
     with k.use("plaster"):
         with k.at(-40.5, 1.0, 0, yaw=-90):
             k.plate(Polygon([(-5.6, h - 0.5), (5.6, h - 0.5), *[(5.6 * math.cos(t), h - 0.4 + 3.9 * math.sin(t)) for t in a]]), 0.4)

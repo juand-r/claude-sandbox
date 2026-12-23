@@ -24,22 +24,29 @@ JETS = [[0.0, 0.0, 0.9, 14.0]] + [[round(4.6 * math.cos(a), 2), round(4.6 * math
 
 
 def materials(k):
-    k.material("rim", "#d3c6ab", rough=0.8, pattern="ashlar", size=(1.4, 0.6), line=0.010, vary=0.09, color2="#a3967c")
+    k.material("rim", "#d6ccb6", rough=0.8, pattern="ashlar", size=(1.4, 0.6), line=0.010, vary=0.09, color2="#a3967c")
     k.material("step", "#a99878", rough=0.8, pattern="ashlar", size=(1.1, 0.4), line=0.012, vary=0.12, color2="#7e7058")
     k.material("water", "#2f8f9d", rough=0.04, kind="glass", vary=0.10)
-    k.material("spray", "#eef5f7", rough=0.6, pattern="lattice", size=(0.10, 0.34), line=0.045, vary=0.10)
+    k.material("spray", "#eaf1f3", rough=0.5, vary=0.05)
     k.material("steel", "#c9cdd0", rough=0.3, metal=0.9)
     k.material("foam", "#dfeaec", rough=0.8, vary=0.15)
 
 
+def streaks(k, seed, path, count, spread, length, width):
+    """Slivers of falling water, visible from both sides.  path: array of points; spread: radius around it at the start and at the end; length: share of the path that one sliver covers."""
+    q = np.random.default_rng(seed); P = np.asarray(path, float); s = np.linspace(0, 1, len(P)); on = lambda t: np.column_stack([np.interp(t, s, P[:, i]) for i in range(3)])
+    t = q.uniform(0, 1, count) ** 0.8 * (1 - length); d = length * q.uniform(0.4, 1.0, count); a, b = on(t), on(t + d); turn = q.uniform(0, 2 * math.pi, count); r = np.sqrt(q.uniform(0.05, 1, count))
+    o = np.column_stack([np.cos(turn), np.sin(turn), np.zeros(count)]); across = np.column_stack([-o[:, 1], o[:, 0], o[:, 2]]) * (width * q.uniform(0.6, 1.4, count))[:, None] / 2; R = lambda u: (r * (spread[0] + (spread[1] - spread[0]) * u))[:, None]
+    a, b = a + o * R(t), b + o * R(t + d); v = np.concatenate([a - across, a + across, b]); i = np.arange(count); n = o * 0.7 + [0, 0, 0.7]
+    f = np.column_stack([i, i + count, i + 2 * count]); k.mesh(np.concatenate([v, v - np.tile(o, (3, 1)) * 0.004]), np.concatenate([f, f[:, ::-1] + 3 * count]), n=np.tile(n, (6, 1)))
+
+
 def jet(k, x, y, z, h, r):
-    """Jet: crossed sheets that widen upwards and fray out at the top."""
+    """Jet: a white core that thickens upwards and slivers of water around it."""
     with k.use("spray"), k.nocollide(), k.at(x, y, z):
-        n = 4 if h > 5 else 2
-        for i in range(n):
-            with k.at(yaw=180 / n * i + 11):
-                p = [(-0.10 * r, 0), (0.10 * r, 0), (0.75 * r, 0.55 * h), (r, 0.80 * h), (0.5 * r, 0.95 * h), (0, h), (-0.5 * r, 0.95 * h), (-r, 0.80 * h), (-0.75 * r, 0.55 * h)]
-                k.face([[a, -0.01, b] for a, b in p]); k.face([[a, 0.01, b] for a, b in p[::-1]])          # both sides, a little apart
+        c = 0.03 + 0.17 * r; k.lathe([(0.5 * c, 0), (0.7 * c, 0.3 * h), (1.0 * c, 0.6 * h), (1.15 * c, 0.8 * h), (0.7 * c, 0.93 * h), (0, h)], k.seg(7, 4))
+        if k.lod < 2:
+            streaks(k, int(100 * h + 7 * x), [(0, 0, 0.02 * h), (0, 0, h)], int((22 if k.lod == 0 else 5) * h * (0.4 + r)), (0.10 * r, r), 0.11, 0.05 if k.lod == 0 else 0.12)
     with k.use("foam"), k.nocollide(), k.at(x, y, z):
         k.lathe([(1.3 * r + 0.1, 0), (0.6 * r, 0.10 + 0.08 * r), (0, 0.14 + 0.12 * r)], k.seg(9, 5))
 
@@ -53,9 +60,9 @@ def goblet(k):
     with k.use("spray"), k.nocollide():
         for i in range(k.seg(10, 5)):
             with k.at(yaw=36.0 * i):
-                p = [(0.95, 0, 2.3), (1.25, 0, 2.55), (1.65, 0, 2.2), (1.95, 0, 1.2), (2.05, 0, 0.0)]
-                for a, b in zip(p[:-1], p[1:]):
-                    q = [[a[0], -0.10, a[2]], [a[0], 0.10, a[2]], [b[0], 0.16, b[2]], [b[0], -0.16, b[2]]]; k.face(q); k.face([[x - 0.015, y, z - 0.015] for x, y, z in q[::-1]])
+                p = [(0.95, 0, 2.3), (1.25, 0, 2.55), (1.65, 0, 2.2), (1.95, 0, 1.2), (2.05, 0, 0.0)]; k.tube(p, 0.016 if k.lod == 0 else 0.05, 3)
+                if k.lod == 0:
+                    streaks(k, i, p, 12, (0.02, 0.16), 0.18, 0.04)
 
 
 def fountain(k):
@@ -89,11 +96,11 @@ BASE, COLUMNS, RING, DOME = 3.9, 7.6, 9.3, 11.5
 
 def well(k):
     k.material("plaster", "#cfc6b4", rough=0.9, vary=0.10)
-    k.material("stone", "#a97f6d", rough=0.8, pattern="ashlar", size=(0.9, 0.3), line=0.010, vary=0.14, color2="#7b5a4d")
-    k.material("marble", "#a4553a", rough=0.35, vary=0.20)
+    k.material("stone", "#b0917f", rough=0.8, pattern="ashlar", size=(0.9, 0.3), line=0.010, vary=0.14, color2="#7b5a4d")
+    k.material("marble", "#8c5a3f", rough=0.35, vary=0.22)
     k.material("cream", "#ddd3ae", rough=0.8, vary=0.07)
-    k.material("copper", "#74917f", rough=0.6, metal=0.2, pattern="seams", size=(0.55, 3.0), color2="#5a7868", vary=0.12)
-    k.material("iron", "#26292a", rough=0.5, metal=0.5)
+    k.material("copper", "#6f8577", rough=0.6, metal=0.2, pattern="seams", size=(0.55, 3.0), color2="#566b5e", vary=0.12)
+    k.material("iron", "#26292a", rough=0.6, metal=0.1)
     k.material("bronze", "#3d423c", rough=0.4, metal=0.9)
     r0, r1, r2 = 4.55, 6.05, 6.35; n = k.seg(40, 14); steps = k.seg(22, 11)
     with k.use("plaster"):
@@ -125,10 +132,17 @@ def well(k):
         for a0, a1 in ((38, 142), (205, 335)):
             m = k.seg(int((a1 - a0) / 5), 6); pts = [(4.42 * math.cos(math.radians(a)), 4.42 * math.sin(math.radians(a))) for a in np.linspace(a0, a1, m)]
             with k.use("iron"):
-                k.fence(pts, 0.95, z=BASE, step=0.24, bar=0.02, rail=0.045, post=1.6)
+                if k.lod == 0:
+                    k.fence(pts, 0.95, z=BASE, step=0.24, bar=0.02, rail=0.045, post=1.6)
+                else:
+                    for z in (0.12, 0.93):
+                        k.tube([(x, y, BASE + z) for x, y in pts], 0.05, 3)
     with k.use("marble"):
         for i in range(8):
             a = math.radians(22.5 + 45 * i)
+            if k.lod == 2:
+                x, y = 2.42 * math.cos(a), 2.42 * math.sin(a); k.prism([(x - 0.24, y - 0.24), (x + 0.24, y - 0.24), (x + 0.24, y + 0.24), (x - 0.24, y + 0.24)], BASE, COLUMNS, top=False)
+                continue
             with k.at(2.42 * math.cos(a), 2.42 * math.sin(a), BASE):
                 k.box(0.62, 0.62, 0.22); k.lathe([(0.27, 0.22), (0.30, 0.30), (0.20, 0.42), (0.21, 1.6), (0.175, 3.35), (0.25, 3.45), (0.25, 3.55)], k.seg(12, 5))
                 with k.use("cream"):

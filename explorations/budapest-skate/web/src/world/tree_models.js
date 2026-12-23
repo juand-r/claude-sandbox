@@ -86,8 +86,8 @@ export class TreeModels {
 
   // Colours and leaves of one species on a day.
   dress(l, day) {
-    const d = ((day - l.shift - 1) % 365 + 365) % 365 + 1, [leaves, autumn] = l.evergreen ? [1, 0] : seasonAt(d), late = d < 88 ? 1 : smooth(303, 336, d), fresh = smooth(152, 112, d) * smooth(70, 95, d);
-    return { leaves: Math.max(leaves, l.keep), autumn: d < 88 ? 1 : autumn, leaf: mix(l.summer, l.spring, l.evergreen ? fresh * 0.5 : fresh), a: mix(l.autumn, DEAD, late * 0.9), b: mix(l.autumn2, DEAD, late * 0.9) };
+    const d = ((day - l.shift - 1) % 365 + 365) % 365 + 1, [leaves, autumn] = l.evergreen ? [1, 0] : seasonAt(d), late = d < 88 ? 1 : smooth(303, 336, d), brown = 0.25 + 0.65 * late, fresh = smooth(152, 112, d) * smooth(70, 95, d);
+    return { leaves: Math.max(leaves, l.keep), autumn: d < 88 ? 1 : autumn, leaf: mix(l.summer, l.spring, l.evergreen ? fresh * 0.5 : fresh), a: mix(l.autumn, DEAD, brown), b: mix(l.autumn2, DEAD, brown) };
   }
 
   update(day) {

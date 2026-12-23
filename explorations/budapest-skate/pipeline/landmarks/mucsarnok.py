@@ -23,19 +23,19 @@ COLUMNS = [-10.345, -6.365, -2.385, 2.385, 6.365, 10.345]
 
 
 def materials(k):
-    k.material("brick", "#a5694c", rough=0.9, pattern="brick", size=(0.28, 0.08), line=0.012, vary=0.14, color2="#c2a58a")
+    k.material("brick", "#a67556", rough=0.9, pattern="brick", size=(0.28, 0.08), line=0.012, vary=0.14, color2="#c2a58a")
     k.material("cream", "#d9c598", rough=0.85, vary=0.09)
     k.material("shaft", "#d6c6a6", rough=0.55, pattern="bands", size=(1.0, 1.35), line=0.012, vary=0.10, color2="#b3a687")
     k.material("plinth", "#c3b698", rough=0.92, pattern="ashlar", size=(1.4, 0.5), line=0.014, vary=0.12, color2="#968a70")
     k.material("gold", "#c99a3e", rough=0.34, metal=1.0, vary=0.06)
-    k.material("ceramic", "#d8c79c", rough=0.45, pattern="diamond", size=(0.62, 0.40), line=0.02, color2="#6f8ea0", color3="#b06a4a", vary=0.10)
-    k.material("blue", "#6d8fa6", rough=0.45, pattern="scales", size=(0.55, 0.42), color2="#cdbf98", color3="#51758f", vary=0.10)
-    k.material("mosaic", "#b39345", rough=0.35, metal=0.4, pattern="paving", size=(0.10, 0.10), line=0.012, vary=0.16, color2="#8a6f30")
-    k.material("m_red", "#8c3527", rough=0.6, vary=0.18)
-    k.material("m_blue", "#3b5163", rough=0.6, vary=0.18)
-    k.material("m_green", "#5a6447", rough=0.6, vary=0.18)
-    k.material("m_skin", "#b98f6c", rough=0.6, vary=0.12)
-    k.material("m_white", "#cdbf9f", rough=0.6, vary=0.12)
+    k.material("ceramic", "#d9c594", rough=0.45, pattern="diamond", size=(0.62, 0.40), line=0.02, color2="#a3a48f", color3="#bd8a5c", vary=0.10)
+    k.material("blue", "#93a09b", rough=0.45, pattern="scales", size=(0.55, 0.42), color2="#d3c298", color3="#6d8287", vary=0.10)
+    k.material("mosaic", "#cdb673", rough=0.4, metal=0.15, pattern="paving", size=(0.09, 0.09), line=0.012, vary=0.14, color2="#a68c4c")
+    k.material("m_red", "#8b4a39", rough=0.6, pattern="paving", size=(0.09, 0.09), line=0.012, vary=0.22, color2="#5f2f25")
+    k.material("m_blue", "#4d5f68", rough=0.6, pattern="paving", size=(0.09, 0.09), line=0.012, vary=0.22, color2="#2e3b43")
+    k.material("m_green", "#66705a", rough=0.6, pattern="paving", size=(0.09, 0.09), line=0.012, vary=0.22, color2="#414938")
+    k.material("m_skin", "#a9835f", rough=0.6, pattern="paving", size=(0.09, 0.09), line=0.012, vary=0.22, color2="#775a3f")
+    k.material("m_white", "#c2b495", rough=0.6, pattern="paving", size=(0.09, 0.09), line=0.012, vary=0.22, color2="#94876a")
     k.material("roof", "#6b757b", rough=0.5, metal=0.4, pattern="seams", size=(0.6, 3.0), color2="#535c62")
     k.material("skylight", "#8a9aa2", rough=0.15, kind="glass", pattern="panes", size=(0.8, 2.4), color2="#5b6469", line=0.07)
     k.material("glass", "#23292d", rough=0.1, kind="window", pattern="panes", size=(0.6, 0.85), color2="#e4dac0", line=0.07, lit=0.3)
@@ -51,10 +51,13 @@ def shape(k, mat, pts):
 
 
 def person(k, x, z, h, robe, seated=False, lean=0.0):
-    """Figure of a mosaic: robe, arms, head."""
-    w = h * (0.30 if seated else 0.22)
+    """Figure of a mosaic: robe, a cloak in another colour over one shoulder, arm, head."""
+    w = h * (0.30 if seated else 0.20); s = 1 if lean >= 0 else -1; cloak = {"m_red": "m_white", "m_white": "m_blue", "m_blue": "m_skin", "m_green": "m_red"}[robe]
     shape(k, robe, [(x - w, z), (x + w, z), (x + w * 0.75 + lean, z + 0.55 * h), (x + 0.45 * w + lean, z + 0.82 * h), (x - 0.45 * w + lean, z + 0.82 * h), (x - w * 0.8 + lean, z + 0.5 * h)])
     with k.at(0, -0.01, 0):
+        shape(k, cloak, [(x + s * a * w + lean * b, z + b * h) for a, b in ((-0.95, 0.02), (-0.1, 0.30), (0.35, 0.62), (0.40, 0.82), (-0.45, 0.82), (-0.85, 0.50))][::s])
+    with k.at(0, -0.02, 0):
+        shape(k, "m_skin", [(x + s * a * w + lean * 0.6, z + b * h) for a, b in ((0.30, 0.62), (1.25, 0.56), (1.30, 0.62), (0.40, 0.72))][::s])
         shape(k, "m_skin", [(x + lean + 0.075 * h * math.cos(t), z + 0.90 * h + 0.09 * h * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 7)[:-1]])
 
 
@@ -68,13 +71,15 @@ def mosaic(k, half, rise):
             for row, count in ((0, 11), (1, 12)):                  # two rows of standing and kneeling figures
                 for i, x in enumerate(np.linspace(0.15, 0.80 + 0.05 * row, count)):
                     h = max(0.6, min(2.6 - 0.75 * row, rise * (1 - x) * (0.86 - 0.24 * row))) * q.uniform(0.86, 1.0)
-                    with k.at(0, -0.02 - 0.03 * row - 0.008 * (i % 3), 0):
+                    with k.at(0, -0.02 - 0.10 * row - 0.03 * (i % 3), 0):
                         person(k, s * (x + 0.02 * row) * half, 0.10, h, robes[q.integers(7)], seated=row == 1, lean=-s * q.uniform(-0.05, 0.16))
-        with k.at(0, -0.03, 0):
-            shape(k, "m_white", [(-0.95, 0.1), (0.95, 0.1), (0.95, 2.4), (0.6, 2.8), (-0.6, 2.8), (-0.95, 2.4)])
-        with k.at(0, -0.06, 0):
-            person(k, 0, 0.35, 2.9, "m_red", seated=True); shape(k, "gold", [(0.42 * math.cos(t), 2.98 + 0.42 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 13)[:-1]])
-        with k.at(0, -0.09, 0):
+        with k.at(0, -0.21, 0):
+            shape(k, "m_skin", [(-0.85, 0.1), (0.85, 0.1), (0.85, 1.9), (0.78, 2.5), (0.70, 2.0), (-0.70, 2.0), (-0.78, 2.5), (-0.85, 1.9)])
+        with k.at(0, -0.22, 0):
+            person(k, 0, 0.35, 2.9, "m_white")
+        with k.at(0, -0.25, 0):
+            shape(k, "m_red", [(-0.72, 0.9), (-0.22, 1.7), (0.22, 1.7), (0.72, 0.9), (0.55, 2.35), (0.22, 2.66), (-0.22, 2.66), (-0.55, 2.35)]); shape(k, "gold", [(0.42 * math.cos(t), 2.98 + 0.42 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 13)[:-1]])
+        with k.at(0, -0.27, 0):
             shape(k, "m_skin", [(0.2 * math.cos(t), 2.93 + 0.25 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 9)[:-1]]); shape(k, "gold", [(-0.22, 3.08), (0.22, 3.08), (0.27, 3.32), (0.1, 3.2), (0, 3.38), (-0.1, 3.2), (-0.27, 3.32)])
 
 
@@ -106,7 +111,7 @@ def portico(k):
     with k.use("m_white"), k.at(0, y - 0.55 - 0.03 * (CORNICE - CAPS) - 0.03, 0):
         z0 = CAPS + 0.36 * (CORNICE - CAPS); k.wall(13.2, 0.62, x=-6.6, z=z0)
         with k.use("gold"), k.at(0, -0.02, 0):
-            S.letters(k, "A MAGYAR KÉPZŐMŰVÉSZETNEK MDCCCXCVI", 0.30, 12.4, z=z0 + 0.14, w=0.14)
+            S.letters(k, "A MAGYAR KÉPZŐMŰVÉSZETNEK MDCCCXCVI", 0.32, 12.4, z=z0 + 0.13, w=0.21)
     with k.use("ceiling"):
         k.flat([(-half, y - 0.4), (half, y - 0.4), (half, WALL_Y), (-half, WALL_Y)], CAPS + 0.6, up=False)
     # back wall of the porch: brick fields in ceramic frames, painted frieze, door with a fanlight
@@ -127,14 +132,17 @@ def portico(k):
         with k.use("glass"), k.at(0, -0.02, 0):
             k.face([[-1.15, 0.5, 5.55], [1.15, 0.5, 5.55]] + [[1.15 * math.cos(t), 0.5, 5.55 + 1.15 * math.sin(t)] for t in np.linspace(0, math.pi, 9)[1:-1]])
         with k.use("gold"), k.at(0, -0.22, 0):
-            S.letters(k, "MŰCSARNOK", 0.34, 2.9, z=7.35, w=0.15)
-        with k.use("mosaic"), k.at(0, -0.04, 0):
+            S.letters(k, "MŰCSARNOK", 0.36, 2.9, z=7.35, w=0.20)
+        with k.use("m_blue"), k.at(0, -0.04, 0):                   # frescoes: light figures on dark ground
             k.wall(2 * half - 1.0, 2.3, x=-half + 0.5, z=8.9)
+        for x in (-10.35, -5.6, -2.5, 2.5, 5.6, 10.35):
+            with k.use("ceramic"):
+                k.box(0.22, 0.30, 2.3, x, -0.05, 8.9)
         if k.lod < 2:
-            q = np.random.default_rng(3); robes = ["m_blue", "m_white", "m_red", "m_green"]
+            q = np.random.default_rng(3); robes = ["m_white", "m_white", "m_red", "m_green"]
             with k.nocollide():
                 for i in range(34):
-                    with k.at(0, -0.07 - 0.008 * (i % 3), 0):
+                    with k.at(0, -0.06 - 0.03 * (i % 3), 0):
                         person(k, -half + 0.9 + i * 0.61, 9.0, q.uniform(1.2, 2.0), robes[q.integers(4)], seated=q.random() < 0.3, lean=q.uniform(-0.2, 0.2))
 
 
@@ -258,4 +266,4 @@ def build(k):
 
 
 if __name__ == "__main__":
-    S.export("mucsarnok", build, e=E, n=N, front=FRONT, replaces=["w25216715"], info={"name": "Műcsarnok", "year": 1896})
+    S.export("mucsarnok", build, e=E, n=N, front=FRONT, refine=(2.0, 14.0, 0.16, 3), replaces=["w25216715"], info={"name": "Műcsarnok", "year": 1896})

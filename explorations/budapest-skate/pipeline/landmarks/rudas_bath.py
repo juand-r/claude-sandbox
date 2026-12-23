@@ -413,10 +413,13 @@ def build(k):
     k.lamp(13.5, FACE - 0.8, 1.0, 22)
 
 
+# Open-air club in the corner behind the green terrace. The map calls it a building and the city would draw a box of 11 m there; photographs from the river show only trees above the terrace.
+ROMKERT = "w704265987"
+
 if __name__ == "__main__":
     outline = [(-74.9, -18.9), (80.3, -18.9), (80.4, -9.4), (64.9, -9.5), (61.5, 19.0), (28.1, 16.1), (11.6, 12.1), (11.8, 9.7), (-10.9, 5.3), (-58.1, -4.1), (-75.8, -7.6), (-77.9, -8.4), (-79.6, -10.2), (-80.4, -12.8), (-80.1, -15.0),
                (-78.6, -17.0), (-76.8, -18.4)]
     save_weight()
-    export("rudas_bath", build, E, N, FRONT, GROUND, replaces=["r9096453"] + [f"w34505530{i}" for i in range(1, 9)], cut=[outline],
+    export("rudas_bath", build, E, N, FRONT, GROUND, replaces=["r9096453", ROMKERT] + [f"w34505530{i}" for i in range(1, 9)], cut=[outline],
            pads=[([(-37.8, 0.1), (-9.8, 5.7), (-10.8, 10.6), (-38.8, 5.0)], 1.1), ([(-58.4, -3.9), (-37.8, 0.1), (-38.6, 4.0), (-59.2, 0.0)], 0.6)],                 # way along the back, below the arched windows
            info={"name": "Rudas gyógyfürdő", "name_en": "Rudas Baths", "year": "1572", "architect": "Sokollu Mustafa Pasha (builder)"})

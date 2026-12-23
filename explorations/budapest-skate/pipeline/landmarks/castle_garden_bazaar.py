@@ -277,7 +277,8 @@ def gloriette(k):
         loggia(k, T)
         for s in k.mirrored("x"):
             ramps(k, land, T, 1)
-        fountain(k)
+        if k.lod < 2:
+            fountain(k)
 
 
 def lower_walls(k, land, T):
@@ -379,7 +380,7 @@ def loggia(k, T):
                     if k.lod == 0:
                         k.box(0.42, 0.42, 0.35, x + a, y + b, z + 0.75); k.lathe([(0.12, 0), (0.07, 0.1), (0.14, 0.3), (0.06, 0.45), (0.12, 0.65), (0.05, 0.85), (0.08, 1.0), (0, 1.15)], 7, x + a, y + b, z + 1.1)
         with k.use("scales"):
-            k.lathe([(1.02, 0.7), (1.08, 0.95), (1.17, 1.3), (1.12, 1.75), (0.92, 2.2), (0.58, 2.58), (0.2, 2.78), (0.13, 2.85)], 20, x, y, z, crease=70)
+            k.lathe([(1.02, 0.7), (1.08, 0.95), (1.17, 1.3), (1.12, 1.75), (0.92, 2.2), (0.58, 2.58), (0.2, 2.78), (0.13, 2.85)][::1 if k.lod < 2 else 2] + [(0, 2.9)] * (k.lod == 2), (20, 14, 6)[k.lod], x, y, z, crease=70)
         with k.use("copper"):
             if k.lod < 2:
                 k.lathe([(0.26, 2.78), (0.1, 3.0), (0.22, 3.2), (0.06, 3.45), (0.03, 4.4), (0, 4.45)], 8, x, y, z)
@@ -716,7 +717,7 @@ def kiosk(k):
                         with k.use("dark"):
                             k.mesh([[-0.4, -w / 2 - 0.03, z0 + 0.4], [0.4, -w / 2 - 0.03, z0 + 0.4], [0.4, -w / 2 - 0.03, z0 + 2.1], [-0.4, -w / 2 - 0.03, z0 + 2.1]], [[0, 1, 2], [0, 2, 3]])
         with k.use("slate"):
-            k.lathe([(1.02, 11.2), (1.06, 11.6), (0.95, 12.2), (0.72, 12.7), (0.62, 12.95)], 16, crease=70)
+            k.lathe([(1.02, 11.2), (1.06, 11.6), (0.95, 12.2), (0.72, 12.7), (0.62, 12.95)], (16, 12, 6)[k.lod], crease=70)
         with k.use("iron"):
             k.lathe([(0.78, 12.9), (0.62, 13.05), (0.62, 13.3), (0.7, 13.4)], 14)
             if k.lod == 0:
@@ -727,6 +728,8 @@ def kiosk(k):
 
 def garden_things(k):
     """Glass lift in the middle of the oval lawn, vases, benches, cone trees along the pergola."""
+    if k.lod == 2:
+        return
     G = 6.9
     with k.at(2.3, 33.2, G):
         with k.use("liftglass"):
@@ -798,5 +801,5 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2], eval(sys.argv[3]), size=eval(sys.argv[4]) if len(sys.argv) > 4 else (480, 320), lod=int(sys.argv[5]) if len(sys.argv) > 5 else 0, night=len(sys.argv) > 6)
         raise SystemExit
-    publish("castle_garden_bazaar", build, E, N, FRONT, ground=GROUND, replaces=REPLACES, cut=CUT, pads=PADS, solid_level=0,
+    publish("castle_garden_bazaar", build, E, N, FRONT, ground=GROUND, replaces=REPLACES, cut=CUT, pads=PADS, solid_level=1,
            info={"name": "Castle Garden Bazaar", "hu": "Várkert Bazár", "year": "1883, rebuilt 2014", "architect": "Miklós Ybl", "text": "Arcades, pavilions and garden terrace at the foot of the royal palace."})

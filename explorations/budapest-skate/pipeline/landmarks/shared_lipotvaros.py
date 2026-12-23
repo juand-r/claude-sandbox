@@ -512,10 +512,40 @@ def street_lamp(k, h=4.2):
 
 # ---- writing the file ---------------------------------------------------------------------------------------------------------------------
 
+REFINE = [(4.0, 26.0, 0.2, 2), (10.0, 50.0, 0.25, 1), None]          # splitting of faces for the light, see kit.kit.REFINE: the parts are small already
+HIDDEN = 4.0                                                         # only faces with edges shorter than this are tested
+LIGHT_STEP = 5 / 255                                                 # steps in which the light is stored; finer ones are the noise of the 64 rays and cost bytes
+
+
+def drop_hidden(k):
+    """Removes faces that nobody can see: backs of boxes inside a wall, ends of columns, parts of a stone inside another one. A face is hidden if no sky, no ground
+    and nothing farther away than 6 m is seen from seven points on it. Large faces always stay."""
+    v, n, uv, aux, f, m, s = k.arrays()
+    p = v[f]
+    edge = np.linalg.norm(p - np.roll(p, 1, 1), axis=2).max(1)
+    normal = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
+    normal /= np.linalg.norm(normal, axis=1)[:, None]
+    small = np.flatnonzero(edge < HIDDEN)
+    a, b = 0.04, 0.44
+    corner = np.array([[1 / 3] * 3, [1 - 2 * a, a, a], [a, 1 - 2 * a, a], [a, a, 1 - 2 * a], [b, b, 1 - 2 * b], [b, 1 - 2 * b, b], [1 - 2 * b, b, b]])
+    points = np.einsum("ab,fbc->fac", corner, p[small]).reshape(-1, 3)
+    sky = kit.kit.bake(np.concatenate([v, points]), np.concatenate([n, np.repeat(normal[small], len(corner), 0)]), f, m, k.palette, [], 40, 2, len(v))[:, 0]
+    keep = np.ones(len(f), bool)
+    keep[small] = sky.reshape(-1, len(corner)).max(1) > 0
+    print(f"level {k.lod}: {len(f)} faces, {(~keep).sum()} of them hidden")
+    n = n + (0.001, 0.0007, 0.0005)                                   # two opposite normals at the ends of an edge would have no mean
+    n /= np.linalg.norm(n, axis=1)[:, None]
+    k.v, k.n, k.uv, k.aux, k.f, k.m, k.solid = [v], [n], [uv], [aux], [f[keep]], [m[keep]], [s[keep]]
+
+
 def write(name, build, **kw):
-    """kit.export for the big models of this group: each pair of place and normal gets its light only once (saves 40 per cent of the baker's time),
-    64 rays instead of 96, and faces are split for the light only where it is worth the bytes."""
+    """kit.export for this group: without hidden faces, and each pair of place and normal gets its light only once, so that faces can share their corners."""
     plain = kit.kit.bake
+
+    def lean(k):
+        build(k)
+        if k.lod < 2:
+            drop_hidden(k)
 
     def bake(v, n, f, m, palette, lights, rays, threads=2, first=0):
         scene = len(v) if first == 0 else first
@@ -523,7 +553,9 @@ def write(name, build, **kw):
         _, i, back = np.unique(key, axis=0, return_index=True, return_inverse=True)
         i = i + first
         light = plain(np.concatenate([v[:scene], v[i]]), np.concatenate([n[:scene], n[i]]), f, m, palette, lights, rays, threads, scene)
+        step = lambda a: np.round(a / LIGHT_STEP) * LIGHT_STEP
+        light = np.column_stack([step(light[:, 0]), 4 * step(np.sqrt(np.clip(light[:, 1:] / 4, 0, 1))) ** 2])    # lamps are stored as square roots
         return light[back.reshape(-1)]
 
-    kit.kit.bake, kit.kit.REFINE = bake, [(3.0, 12.0, 0.13, 3), (6.0, 40.0, 0.2, 2), None]
-    kit.export(name, build, rays=(64, 32, 24), **kw)
+    kit.kit.REFINE, kit.kit.bake = REFINE, bake
+    kit.export(name, lean, rays=(64, 32, 24), **kw)
