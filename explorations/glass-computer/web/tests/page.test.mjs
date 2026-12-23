@@ -110,7 +110,8 @@ test("one open page", async (t) => {
         for (let i = 0; i < 30; i++) glass.frame(0.09);          // long enough for the labels to see the controls and to fade
         return new Map(labels.items.map((i) => [i.id, i]));
       };
-      const covered = (b) => labels.keepOut.some((k) => b.x < k.x + k.w && b.x + b.w > k.x && b.y < k.y + k.h && b.y + b.h > k.y);
+      const NEAR = 3;                                           // pixels; so close to a control a label gives way
+      const covered = (b) => labels.keepOut.some((k) => b.x - NEAR < k.x + k.w && b.x + b.w + NEAR > k.x && b.y - NEAR < k.y + k.h && b.y + b.h + NEAR > k.y);
       for (const z of [4, 5, 7]) for (const at of [20, 120, 230, rom.length - 20]) {
         const items = look(places.instruction(at), z);
         for (let i = 0; i < rom.length; i++) {

@@ -32,7 +32,7 @@ const UNKNOWN = 2;                        // value of a net in engine T that is 
 
 export class Machine {
   constructor(chip, engine, program) {
-    Object.assign(this, { chip, engine, program, rate: CLOCK, paused: false, debt: 0, waves: null, wave: null, stepping: false, scale: 1 });
+    Object.assign(this, { chip, engine, program, rate: CLOCK, paused: false, debt: 0, waves: null, wave: null, stepping: false, scale: 1, byHand: false });      // byHand: somebody else runs the engine (worlds.js), so the page shows what is on its wires and plays nothing
     const n = chip.nets.length, lines = LINES_W * chip.macros.length, bits = 32 * engine.ram.length;
     this.level = new Float32Array(n);           // brightness 0..1 of every net of the page
     this.spark = new Float32Array(n);           // glint 0..1
@@ -63,7 +63,7 @@ export class Machine {
   // -- what the labels ask -------------------------------------------------------
 
   /** Is every cycle played as a wave? Not once the machine has halted: then there are no cycles any more. */
-  get slow() { return this.rate < SLOW && !!this.waves && !this.engine.state.halted; }
+  get slow() { return this.rate < SLOW && !!this.waves && !this.engine.state.halted && !this.byHand; }
   /** Settled value of a bus in the cycle that is shown. */
   word(name) {
     const at = this.engine.busWord[name];
@@ -140,6 +140,7 @@ export class Machine {
 
   /** Run dt seconds of the viewer's time. */
   advance(dt) {
+    if (!this.paused) this.byHand = false;
     if (this.slow) this.play(dt);
     else {
       this.wave = null;

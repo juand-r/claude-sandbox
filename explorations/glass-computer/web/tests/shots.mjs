@@ -73,7 +73,7 @@ for (const size of sizes === "all" ? Object.keys(SIZES) : [sizes]) {
           if (!/^m[2345]$/.test(chip.layerNames[rects.layerOf[i]])) continue;
           for (let k = 1; k < 20; k++) {
             const [x, y] = glass.camera.toScreen(rects.x0[i] + ((rects.x1[i] - rects.x0[i]) * k) / 20, rects.y0[i] + ((rects.y1[i] - rects.y0[i]) * k) / 20);
-            if (x > width * 0.15 && x < width * 0.6 && y > height * 0.2 && y < height * 0.6 && glass.inspector.at(x, y, 0)?.key === `net ${net}`) return [x, y];
+            if (x > width * 0.1 && x < width * 0.85 && y > height * 0.15 && y < height * 0.7 && glass.inspector.at(x, y, 0)?.key === `net ${net}`) return [x, y];
           }
         }
         throw new Error("this wire is nowhere in the window");

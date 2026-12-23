@@ -14,7 +14,7 @@ import pytest
 from bench import ROOT
 from engine import Engine
 from flatten import flatten
-from lockstep import PADS, Difference, Lockstep, load_json, main
+from lockstep import PADS, Difference, Lockstep, load_json, main, sample
 
 sys.path.insert(0, os.path.join(ROOT, "tests", "hw"))
 import programs  # noqa: E402
@@ -203,6 +203,12 @@ def test_recorded_run(tmp_path, monkeypatch, capsys):
         main()
     play()
     assert "The state after the last cycle is the recorded one" in capsys.readouterr().out
+    monkeypatch.setattr("lockstep.TICK", 1000)
+    monkeypatch.setattr(sys, "argv", ["lockstep.py", str(program), "--run", str(run), "--every", "5"])
+    play()
+    out, chosen = capsys.readouterr().out, set().union(*(range(max(a, 1), b) for a, b in sample(1, cycles, 5)))
+    assert f"no difference in {len(chosen)} cycles" in out and 3000 < len(chosen) < 5000
+    assert "The state after the last cycle is the recorded one" in out
     with pytest.raises(AssertionError, match="another program"):
         play(image_crc32=recording["image_crc32"] ^ 1)
     with pytest.raises(AssertionError, match="the recording ends with"):

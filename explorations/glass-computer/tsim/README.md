@@ -303,7 +303,7 @@ still runs.
 ## Next to engine G
 
     .venv/bin/python tsim/lockstep.py PROGRAM.json [--run RUN.json] [--from CYCLE] [--cycles N]
-                                      [--part I/N] [--netlist FILE.tnet] [--path]
+                                      [--part I/N] [--every N] [--netlist FILE.tnet] [--path]
 
 Both engines run the same program with the same keys. At the end of every cycle, when
 everything has settled, all nets are compared: the 3372 nets between the cells, the
@@ -318,8 +318,9 @@ those whose transistors all have correct gates: there the fault began.
 
 G runs alone up to the cycle before the one given with `--from`. Then T takes over the
 state of G, which it must find complete and settled. So a long run can be cut into pieces
-that are checked separately: `--part 3/8` checks the third of eight pieces. `--path`
-prints how the signal travelled in the slowest cycle.
+that are checked separately: `--part 3/8` checks the third of eight pieces. `--every 40` checks
+one tick of the clock counter (16384 cycles, 1/64 second) out of 40, picked at random, and the
+end. `--path` prints how the signal travelled in the slowest cycle.
 
 A recording is only good for the program image with which it was made. If it has a checksum
 (`image_crc32`), `lockstep.py` refuses every other image. A run up to the last cycle must also
@@ -341,10 +342,12 @@ Yes, in everything we ran:
 | 41 RISC-V tests and 8 other programs, the game among them (`images.py`) | schematic | 282,951 |
 | every RAM cell, random programs, single instructions in random states (`many.py 3 20 5`) | schematic | 46,272 |
 | the shortest recorded game, 1.4 seconds of play, from the first cycle to the last | schematic | 1,499,999 |
-| 192 moments of 1/64 second each, picked at random from two minutes of play | drawing | 3,164,928 |
+| pieces of the three longer recorded games, 135 seconds of play (`--every 20`) | schematic | 7,176,192 |
+| pieces of another game, two minutes of play (`--every 40`) | drawing | 3,162,112 |
 
 In each of these cycles all compared nets had the value that engine G gave them. There was
-no fight, no floating net, and no change that came too late.
+no fight, no floating net, and no change that came too late. All four recorded games ended in
+the recorded state.
 
 An agreement says little about a net that never moves. In the run of `many.py` all nets were seen
 as 0 and as 1 that can be both at the end of a cycle, among them every RAM cell. The others have a
@@ -352,7 +355,7 @@ fixed value while the clock is low: the clock and its copies, the lines that ope
 writing, and two nodes inside each flip-flop.
 
 The drawing in the last line was a first complete one: placed, routed, drawn, and extracted
-with `layout/extract.py`. When the program or the layout changes, this has to be done again.
+with `layout/extract.py`. When the game or the layout changes, this has to be done again.
 
 ### How long does a cycle take?
 
@@ -362,7 +365,7 @@ seen on each of them:
 
 | clock | way | schematic | drawing |
 |---|---|---|---|
-| high | a branch that compares two numbers | 22.2 ns | 33.4 ns |
+| high | a branch that compares two numbers | 22.2 ns | 33.5 ns |
 | high | the lines of the RAM rise again after a read | 27.7 ns | 34.0 ns |
 | low | a load from the RAM into a register | 8.7 ns | 9.9 ns |
 
@@ -392,7 +395,7 @@ more.
 
 The capacitances are estimates. So we made each of them wrong by a random factor and ran random
 programs again. With factors between 1/2 and 2 the chip worked in 8 of 8 trials, and needed up
-to 50.7 ns. The test suite repeats two of these trials.
+to 50.7 ns. The test suite has two more such trials (`test_other_delays`).
 
 With factors between 1/2.5 and 2.5 it failed in 2 of 8, but not because it was too slow. A
 flip-flop takes its input when the clock rises, and one of its gates shuts the door 192 ps
@@ -438,8 +441,8 @@ By hand, because they take longer:
     .venv/bin/python tests/tsim/mutation.py                        do the tests notice bugs?
     .venv/bin/python tests/tsim/spice.py cmos25_level49.txt        comparison with ngspice
 
-`mutation.py` plants 37 bugs in a copy of the code, one at a time, and runs the tests: 26 in
-`tsim.c`, 5 in `lockstep.c` and 6 in the Python files. The tests notice all 37. The random
+`mutation.py` plants 38 bugs in a copy of the code, one at a time, and runs the tests: 26 in
+`tsim.c`, 5 in `lockstep.c` and 7 in the Python files. The tests notice all 38. The random
 networks run first and notice 21 of them. In an earlier round two bugs were missed. Both were
 in the comparison with engine G, which then looked at the changes in one of the two engines
 only. The test in which a pad changes in one engine alone was written for them.

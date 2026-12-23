@@ -74,8 +74,8 @@ cycle in every picture, chosen at random, is looked at closely, and a fifth of t
 in it flash up. The glitter is a sample of real changes, not decoration.
 
 **In slow motion**, below 30 cycles per second, engine T works out every cycle transistor by transistor.
-Its events are played one after the other. Only the wave, 25 to 50 nanoseconds, is stretched. The wait for
-the next clock edge is left out, and the readout counts only what is shown. After every cycle the two engines
+Its events are played one after the other. Only the wave is stretched (14 to 37 nanoseconds in 200 cycles that
+were measured). The wait for the next clock edge is left out, and the readout counts only what is shown. After every cycle the two engines
 are compared, and the page stops with an error if they differ on any net.
 
 **Asleep**, the chip only counts. Below 65,536 cycles per second the page passes this time faster than
@@ -160,11 +160,14 @@ they are played.
 ## Tests
 
     node --test web/tests/camera.test.mjs web/tests/picking.test.mjs web/tests/machine.test.mjs       one minute
-    node --test web/tests/page.test.mjs                                                               three minutes
+    node --test web/tests/page.test.mjs                                                               four to six minutes
     node web/tests/cost.mjs standin 1400 900                         what each view costs, one by one
-    node web/tests/shots.mjs web/tests/shots all standin             the pictures in web/tests/shots/
+    node web/tests/shots.mjs web/tests/shots all build               the pictures in web/tests/shots/
 
 `DATA=build` in front of a test uses the real layout.
+
+The pictures in `web/tests/shots/` are from 23 December, 05:10. They show the real gates and memories, placed and
+routed in a trial run, because the final layout was not there yet.
 
 | test | what it would catch |
 |---|---|

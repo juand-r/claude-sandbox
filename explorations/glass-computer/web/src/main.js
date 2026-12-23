@@ -284,7 +284,7 @@ function loop(now) {
  *  lens (lens.js), a panel (ui.js) and a function to `taps`, which gets the thing of the
  *  inspector that was clicked and returns true if it has taken care of it. What it returns
  *  is kept as page[name], and its frame(dt), if there is one, is called for every picture. */
-const page = { chip, program, machine, past, travel, demo, camera, renderer, places, words, labels, inspector, marks, lenses, ui, speaker, dive, taps, go, viewOf, pin, home, calm };
+const page = { data, chip, program, machine, past, travel, demo, camera, renderer, places, words, labels, inspector, marks, lenses, ui, speaker, dive, taps, go, viewOf, pin, home, calm };
 const parts = [];
 for (const [name, install] of Object.entries({ strip: installStrip, answers: installAnswers, causes: installCauses, worlds: installWorlds, real: installReal })) parts.push(page[name] = install(page) ?? {});
 

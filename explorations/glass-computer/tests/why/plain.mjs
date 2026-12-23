@@ -70,20 +70,26 @@ function walk(machine, cycle, pads) {
   machine.setKeys(pads(machine.cycle));
 }
 
-/** Runs a history again, one instruction after the other, and calls visit(store) for every
- *  store: { cycle, pc, address, size, before, after }. before and after: the whole word of
- *  the RAM that it wrote to, null outside of the RAM. */
-export function eachStore(history, visit, from = RESET_CYCLES, until = history.cycle) {
+/** Runs a history again, one instruction after the other, and calls visit({ cycle, pc, address,
+ *  size, before, after }) for every one. size: how many bytes it stored, 0 if it is no store.
+ *  before and after: the whole word of the RAM that it wrote to, null outside of the RAM. */
+export function eachInstruction(history, visit, from = RESET_CYCLES, until = history.cycle) {
   const machine = history.stateAt(from);
   const wordAt = address => machine.ram[(address - RAM_BASE) >>> 2] ?? null;
   while (machine.cycle < until && !machine.halted) {
-    const { cycle, pc } = machine, { name, rs1, imm } = instructionAt(machine), size = STORE_SIZE[name];
+    const { cycle, pc } = machine, { name, rs1, imm } = instructionAt(machine), size = STORE_SIZE[name] ?? 0;
     if (name === "wfi") {
       history.follow(machine, Math.min(until, cycle + TICK_CYCLES - machine.time % TICK_CYCLES));
+      visit({ cycle, pc, address: 0, size, before: null, after: null });
       continue;
     }
     const address = size ? machine.regs[rs1] + imm >>> 0 : 0, before = size ? wordAt(address) : null;
     history.follow(machine, cycle + 1);
-    if (size) visit({ cycle, pc, address, size, before, after: wordAt(address) });
+    visit({ cycle, pc, address, size, before, after: size ? wordAt(address) : null });
   }
+}
+
+/** The same for the stores alone. */
+export function eachStore(history, visit, from, until) {
+  eachInstruction(history, step => { if (step.size > 0) visit(step); }, from, until);
 }

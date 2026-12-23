@@ -27,7 +27,7 @@ import wiring  # noqa: E402
 from cells import CELLS  # noqa: E402
 from cut import BUILD, OUT, cut, named_buses  # noqa: E402
 from macros import ROM_ROWS  # noqa: E402
-from prove import Graph, Reduced, abc_proves, can_be_one, translate  # noqa: E402
+from aig import Graph, Reduced, abc_proves, can_be_one, translate  # noqa: E402
 
 NETLIST = BUILD / "glass_netlist.v"
 
@@ -113,7 +113,7 @@ endmodule
 
 def bit_names(port):
     name = port[1].lstrip("\\")
-    return [name] if port[2] in (None, "") else [f"{name}[{i}]" for i in range(port[2], port[3] + 1)]
+    return [name] if width(port) == 1 else [f"{name}[{i}]" for i in range(port[2], port[3] + 1)]
 
 
 def random_vectors(rng, ports, count):
@@ -221,23 +221,25 @@ def other_gate(gate, nodes, new):
     other_gate("en", ("bl[3]", "gbl[3]"), "vdd"),                 # a bank that is never off
 ])
 def test_broken_rom_bank_is_found(change, stubs):
-    words = [0xFFFFFFFF] * ROM_ROWS
+    words = [random.Random(row).getrandbits(32) | 1 for row in range(ROM_ROWS)]
     blocks.check_rom_bank(words, stubs["ROM"])
     with pytest.raises(ValueError):
         blocks.check_rom_bank(words, stubs["ROM"], change)
 
 
-@pytest.mark.parametrize("change", [
-    without("at[1]", "gnd", "r[0]"),                              # address 2 opens two rows
-    without("wl[1]", "bl[77]", "q[1][77]"),                       # a cell with one open side
-    other_gate("ws[3]", ("rdl[5]", "xa[101]"), "ws[4]"),          # a column that listens to the wrong word
-    other_gate("we[9]", ("blb[75]", "wa[75]"), "we[8]"),          # and to the wrong byte
+@pytest.mark.parametrize("found_by, change", [
+    ("reads", without("at[1]", "gnd", "r[0]")),                   # address 2 opens two rows
+    ("reads", other_gate("ws[3]", ("rdl[5]", "xa[101]"), "ws[4]")),   # a column that listens to the wrong word
+    ("writes", without("wl[1]", "blb[77]", "qb[1][77]")),         # a cell that cannot be set to one
+    ("writes", other_gate("we[9]", ("blb[75]", "wa[75]"), "we[8]")),  # a column in the wrong byte
 ])
-def test_broken_ram_is_found(change, stubs):
+def test_broken_ram_is_found(found_by, change, stubs):
     ram, rng = blocks.Ram(change), np.random.default_rng(1)
     with pytest.raises(ValueError):
-        blocks.check_ram_reads(ram, stubs["RAM"], rng)
-        blocks.check_ram_writes(ram, rng, True)
+        if found_by == "reads":
+            blocks.check_ram_reads(ram, stubs["RAM"], rng)
+        else:
+            blocks.check_ram_writes(ram, rng, True)
 
 
 @pytest.mark.parametrize("name, stage, expression", [
@@ -254,7 +256,7 @@ def test_broken_storage_cell_is_found(name, stage, expression, stubs, monkeypatc
 
 
 # ------------------------------------------------------------- the whole chip
-def bench(case, start_registers, start_ram):
+def bench(case, start_registers):
     """The netlist and the specification side by side. After each cycle, with the clock low,
     all state is compared; the RAM every 64 cycles and at the end."""
     vectors = {"pc": (31, 2), "time": (31, 0), "tone_p": (15, 0), "tone_c": (15, 0), "k1": (5, 0), "k2": (5, 0)}
@@ -313,7 +315,7 @@ def run_side_by_side(folder, case, netlist):
     rng = random.Random(case["name"])
     for name, words, length in (("rom", case["rom"], 4096), ("tables", case["tables"], 512), ("ram", [rng.getrandbits(32) for _ in range(1536)], 1536)):
         (folder / f"{name}.hex").write_text("\n".join(f"{w:x}" for w in words + [0] * (length - len(words))))
-    (folder / "bench.v").write_text(bench(case, [0] + [rng.getrandbits(32) for _ in range(15)], None))
+    (folder / "bench.v").write_text(bench(case, [0] + [rng.getrandbits(32) for _ in range(15)]))
     subprocess.run(["iverilog", "-g2005", "-s", "bench", "-o", folder / "bench.vvp", folder / "bench.v", HERE / "spec.v", netlist], check=True)
     return subprocess.run(["vvp", "-n", "bench.vvp"], cwd=folder, check=True, capture_output=True, text=True).stdout.splitlines()
 

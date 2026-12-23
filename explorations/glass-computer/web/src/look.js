@@ -80,3 +80,12 @@ export const CELLS_NEAR = [1.6, 2.4];
 // The cells of the program are only 8 wide. So there the upper layers turn to glass
 // earlier than elsewhere, as if the zoom were larger by this factor.
 export const ROM_FOCUS = 2;
+
+// The chip without colour: brightness times this, a cool and rather dark print, so that one
+// wire in colour is found at once.
+export const SILVER = [0.40, 0.42, 0.45];
+// Marked shapes. least: pixels on the screen, no marked wire is drawn thinner; low: light of a
+// marked wire that is low, against one that is high; halo: radius in pixels, and how strong;
+// over: how strongly marks show through what lies above them, by zoom; piecesFrom: zoom from
+// which contacts and other small pieces are drawn too.
+export const MARK = { least: 1.6, low: 0.22, halo: 7, gain: curve([[0.1, 2.2], [1, 1.2], [6, 0.5]]), over: curve([[0.8, 1], [3, 0.35]]), piecesFrom: 0.5 };

@@ -12,6 +12,7 @@ const [out, seed = "3"] = process.argv.slice(2);
 if (!out) throw new Error("usage: node tests/game/moments.mjs OUT.png [SEED]");
 const image = compileGame(), player = new Player(image), pilot = new Autopilot(image, { seed: Number(seed) });
 const MOST_TICKS = 20_000;
+let ticksOfFlash = 0;
 
 /** Lets the demo player play until `isIt` is true, and takes a picture. */
 function until(isIt) {
@@ -22,7 +23,6 @@ function until(isIt) {
   }
   throw new Error("this moment does not come. Try another seed");
 }
-let ticksOfFlash = 0;
 const fullRows = () => player.get("full").reduce((sum, full) => sum + full, 0);
 
 const shots = [player.screen()];

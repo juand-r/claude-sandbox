@@ -130,7 +130,7 @@ function stationsOf(way, { subject }) {
   for (const [id, takes] of way.takes) {
     for (const { from, register, address, size } of takes) {
       const isIt = register !== undefined ? end => end.kind === "register" && end.register === register
-        : address !== undefined ? end => end.kind === "ram" && end.address >= address && end.address < address + size
+        : address !== undefined ? end => end.kind === "ram" && end.address >= address && end.address < address + size && way.isKept(id, from, end)
         : end => end.name === "pc";
       stations.get(id).takes.push({ from: stations.get(from), isIt });
     }
@@ -194,8 +194,9 @@ class Way {
     if (isSame) return at;                       // the question is why this statement ran at all. The next stop has the answer
     for (let call = graph.callOf(at); call !== null && call >= stop; call = graph.callOf(at)) at = this.cameFrom(at, call);
     if (graph.instanceOf(at) === graph.instanceOf(stop)) return at;
-    const branch = graph.branchesOf(graph.instanceOf(stop)).findLast(b => !program.isInner(graph.at(b.id)));
-    return this.cameFrom(at, branch ? branch.id : stop);
+    const branch = graph.branchesOf(graph.instanceOf(stop)).findLast(b => !program.isInner(graph.at(b.id)))?.id ?? stop;
+    if (!this.isFork(branch)) throw new Error(`no way from instruction ${graph.at(stop)} in cycle ${graph.cycle(stop)} to instruction ${graph.at(at)} in cycle ${graph.cycle(at)}`);
+    return this.cameFrom(at, branch);
   }
 
   /** The program was at this instruction because of a branch or a call, or because a tick came. */
@@ -233,13 +234,11 @@ class Way {
    *  branches behind instruction `at` that chose the number it had left because of something
    *  from `stop`. Returns false if there are none. */
   findChoices(at, stop) {
-    const { graph } = this, branches = graph.branchesOf(graph.instanceOf(at)).filter(({ id }) => id > at);
     const readers = [...this.takes].flatMap(([id, takes]) => takes.filter(({ from, register }) => from === at && register !== undefined).map(({ register }) => ({ id, register })));
     let isFound = false;
     for (const { id, register } of readers) {
-      for (const { id: branch, joined } of branches) {
-        const haveMet = branch < id && (joined <= id || joined === Infinity);              // Infinity: at the end of the statement
-        if (!haveMet || !this.isChosen(branch, at, register) || !this.findNumbers(branch, stop)) continue;
+      for (const branch of this.choices(at, register, id)) {
+        if (branch < at || !this.findNumbers(branch, stop)) continue;
         this.takes.get(id).push({ from: branch, register });
         isFound = true;
       }
@@ -262,8 +261,8 @@ class Way {
     if (isLoad && program.memoryAt(address) === null) {     // from the stack
       for (let b = 0; b < size; b++) list.push({ from: graph.byteSource(id, b), address: address + b, size: 1 });
     } else if (isLoad && code[graph.at(stop)].isStore) {
-      const first = graph.address(stop), length = code[graph.at(stop)].size;
-      if (first < address + size && address < first + length) list.push({ from: stop, address, size });
+      const first = Math.max(address, graph.address(stop)), end = Math.min(address + size, graph.address(stop) + code[graph.at(stop)].size);
+      if (first < end) list.push({ from: stop, address: first, size: end - first });
     }
     // Branches in the middle of a statement, like the `and` in x = a and b, let this instruction
     // run, or chose which number it found in a register.
@@ -271,18 +270,31 @@ class Way {
       const branch = this.choiceBefore(id);
       if (branch !== null) list.push({ from: branch });
     } else if (!handsOn[graph.at(id)]) {
-      for (const { id: branch, joined } of graph.branchesOf(graph.instanceOf(id)).filter(b => b.id < id)) {
-        if (id < joined) list.push({ from: branch });
-        else list.push(...registers.filter(({ from, register }) => from < joined && this.isChosen(branch, from, register)).map(({ register }) => ({ from: branch, register })));
-      }
+      for (const { id: branch, joined } of graph.branchesOf(graph.instanceOf(id))) if (branch < id && id < joined) list.push({ from: branch });
+      for (const { from, register } of registers) if (from >= 0) list.push(...this.choices(from, register, id).map(branch => ({ from: branch, register })));
     }
     return list.filter(({ from }) => from >= 0);
   }
 
-  /** Would a register hold another number than the one from instruction `from` if a branch had gone the other way? */
-  isChosen(branch, from, register) {
-    const other = this.graph.flipped(branch);
-    return other === null || (other.regs[register] ^ this.graph.written(from)) !== 0;
+  /** Does a bit that a load read still have the value that a store had given it? Others may
+   *  have stored something there since, but in this bit only the same. */
+  isKept(load, store, { address, bit }) {
+    const { graph } = this;
+    return graph.lastChange(address, 1 << bit, graph.byteSource(load, address - graph.address(load))) <= store;
+  }
+
+  /** The branches of a statement that chose which number a later instruction found in a
+   *  register, when it was the one from instruction `from`: on their other way it would have
+   *  been another number. In a and b with two zeros it would not. Then the last branch counts,
+   *  as in graph.reads(). */
+  choices(from, register, reader) {
+    const { graph } = this, instance = graph.instanceOf(from), isInside = graph.instanceOf(reader) === instance;
+    const passed = graph.branchesOf(instance).filter(b => b.id < reader && from < b.joined && (b.joined <= reader || !isInside)).map(b => b.id);
+    const decisive = passed.filter(branch => {
+      const other = graph.flipped(branch);
+      return other === null || other.regs[register] !== graph.written(from);
+    });
+    return decisive.length > 0 || !graph.isConstant(from) ? decisive : passed.slice(-1);
   }
 
   /** The last branch in a routine for * or / that could have led past an instruction, or null. */

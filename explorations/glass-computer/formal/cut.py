@@ -39,8 +39,11 @@ FIXED_BUSES = """pc ir imm rs1 rs2 opb sum result target pcplus4 nextpc memrdata
 
 
 def pins_of(text):
-    """The connections of an instance: pin -> list of nets, highest bit first."""
-    return {pin: re.findall(r"\\(\S+) ", nets) for pin, nets in PIN.findall(text)}
+    """The connections of an instance: pin -> list of nets, highest bit first. A pin can also
+    be tied to a constant."""
+    constants = {"1'b0": "gnd", "1'b1": "vdd"}
+    return {pin: [name or constants[bit] for name, bit in re.findall(r"\\(\S+) |(1'b[01])", nets)]
+            for pin, nets in PIN.findall(text)}
 
 
 def place(name):

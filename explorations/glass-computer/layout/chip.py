@@ -235,8 +235,12 @@ def circuit(netlist, image):
     return [Fet(*f) for f in zip(kinds, *ends, a["width"].tolist(), a["length"].tolist())]
 
 
-def pads(netlist):
-    return sorted(netlist["ports"])
+def compare(top, netlist, placement, image, **_):
+    """Writes the name of every net into the drawing, where netlist and placement say it is, and compares
+    the drawing with the circuit. KLayout finds the transistors. Returns the report of check.lvs()."""
+    for n in names(netlist, placement):
+        label(top, *n)
+    return lvs(top, circuit(netlist, image), sorted(netlist["ports"]))
 
 
 # ---- the file -----------------------------------------------------------------------
@@ -291,15 +295,12 @@ def do_check(folder, program):
     report(start, f"{len(violations)} design rule violations")
     for v in violations[:100]:
         print("  ", v)
-    wanted = circuit(parts["netlist"], parts["image"])
-    for n in names(parts["netlist"], parts["placement"]):
-        label(top, *n)
-    result = lvs(top, wanted, pads(parts["netlist"]))
+    result = compare(top, **parts)
     report(start, str(result)[:8000])
     ok = result.ok and not violations
     with open(os.path.join(folder, "glass.check.json"), "w") as f:
         json.dump({"file": fingerprint(path), "ok": ok, "violations": [str(v) for v in violations], "differences": result.differences[:1000],
-                   "gates_drawn": len(result.extraction.fets), "transistors_in_the_circuit": len(wanted), "nodes": len(result.extraction.nodes)}, f, indent=1)
+                   "summary": result.summary}, f, indent=1)
     return ok
 
 

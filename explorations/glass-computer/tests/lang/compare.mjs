@@ -38,9 +38,9 @@ export function boot(image, keys = 0) {
  *  ticks. The keys change while it sleeps. before(k) is called before instruction k is
  *  carried out, after() after it. If one of them returns a text, that ends the run and
  *  is the result; else the result is null. */
-function drive(machine, image, { keys, ticks }, before, after = () => null) {
+function drive(machine, image, { keys, ticks, maxCycles }, before, after = () => null) {
   let sleeps = 0;
-  while (!machine.halted && machine.cycle < MAX_CYCLES) {
+  while (!machine.halted && machine.cycle < maxCycles) {
     const k = machine.pc >> 2;
     const broken = before(k);
     if (broken) return broken;
@@ -212,18 +212,19 @@ class Auditor {
  *    ticks      for programs without an end: compare when they want to sleep once more
  *               than this
  *    maxSteps   the interpreter gives up after so many statements
+ *    maxCycles  a machine that still runs after so many clock cycles counts as a difference
  *  Returns { difference, why, steps, cycles, image, machine }. difference is null if all
  *  is equal, else a text; why says how the interpreter ended. If that was "steps" or
  *  "depth", or "index" in a program without tests, there is nothing to compare, and cycles
  *  is 0. If the machine has run out of stack, but not the interpreter, why is "stack". */
-export function compareRuns(source, { checked = false, trace = false, keys = () => 0, ticks = Infinity, maxSteps = 100_000 } = {}) {
+export function compareRuns(source, { checked = false, trace = false, keys = () => 0, ticks = Infinity, maxSteps = 100_000, maxCycles = MAX_CYCLES } = {}) {
   const image = compile(source, { name: "test", checked });
   const { debug } = image;
   const first = firstInstructions(image);
   const known = new Set(first.values());
   const events = [];
   const onStatement = trace ? (s, locals) => { if (known.has(s.id)) events.push({ id: s.id, locals: new Map(locals) }); } : undefined;
-  const clock = /\bTIME\b/.test(source) ? readClock(image, { keys, ticks }, maxSteps) : [];
+  const clock = /\bTIME\b/.test(source) ? readClock(image, { keys, ticks, maxCycles }, maxSteps) : [];
   let reads = 0;
   const time = () => clock[reads++] ?? 0;                    // if there are too few, that is reported below
   const expected = interpret(source, { maxSteps, ticks, keys, time, onStatement });
@@ -252,9 +253,9 @@ export function compareRuns(source, { checked = false, trace = false, keys = () 
     return null;
   };
   if (!trace && !image.asm.includes("wfi")) {
-    machine.run(MAX_CYCLES);                                 // much faster than one by one
+    machine.run(maxCycles);                                  // much faster than one by one
   } else {
-    const broken = drive(machine, image, { keys, ticks },
+    const broken = drive(machine, image, { keys, ticks, maxCycles },
       k => (trace && first.has(k) ? compareStatement(k) : null) ?? auditor?.look(machine, k), () => auditor?.lookAtStack(machine));
     if (broken) return fail(broken);
   }
@@ -262,7 +263,7 @@ export function compareRuns(source, { checked = false, trace = false, keys = () 
 
   const at = machine.pc >> 2;
   if (machine.fault) return fail(`fault at ${image.asm[at]}, line ${debug.line[at]}`);
-  if (!machine.halted && machine.cycle >= MAX_CYCLES) return fail(`the machine is still running after ${MAX_CYCLES} cycles`);
+  if (!machine.halted && machine.cycle >= maxCycles) return fail(`the machine is still running after ${maxCycles} cycles`);
   if (checked && image.asm[at] === "ebreak" && debug.role[at] === "frame") return { ...result, why: "stack" };
   if (trace && done !== events.length) return fail(`the machine stops after ${done} statements, the interpreter after ${events.length}`);
   if (reads !== clock.length) return fail(`the machine reads TIME ${clock.length} times, the interpreter ${reads} times`);

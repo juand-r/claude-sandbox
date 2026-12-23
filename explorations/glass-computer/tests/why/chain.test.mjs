@@ -147,14 +147,22 @@ function letItRun(history, from, to) {
   return !ran;
 }
 
-/** Would a register hold another number in cycle `to` if the branch of cycle `from` had gone the other way? */
-function isChosen(history, from, to, register) {
+/** What would a register hold in cycle `to` if the branch of cycle `from` had gone the other
+ *  way? "another number", "the same from elsewhere" if another instruction would have written
+ *  it, or "the same". */
+function onOtherWay(history, from, to, register) {
   const { imm, format } = codeOf(history.image)[history.stateAt(from).pc / 4], real = history.stateAt(to), machine = history.stateAt(from), at = machine.pc / 4;
   assert.equal(format, "B");
   machine.run(1);
   machine.pc = machine.pc === 4 * (at + 1) ? 4 * at + imm : 4 * (at + 1);
-  assert.ok(walk(history, machine, from + TICK, (m, ins, place, depth) => depth === 0 && 4 * place === real.pc, () => machine.keys), "the other way does not come here");
-  return machine.regs[register] !== real.regs[register];
+  let isWritten = false;
+  const hasMet = walk(history, machine, from + TICK, (m, { rd, format }, place, depth) => {
+    if (depth === 0 && 4 * place === real.pc) return true;
+    isWritten ||= rd === register && format !== "S" && format !== "B";
+    return false;
+  }, () => machine.keys);
+  assert.ok(hasMet, "the other way does not come here");
+  return machine.regs[register] !== real.regs[register] ? "another number" : isWritten ? "the same from elsewhere" : "the same";
 }
 
 const nameOf = ({ register, ram, address = ram, flipflop, name = flipflop, bit }) => `${register ?? address ?? name} ${bit}`;

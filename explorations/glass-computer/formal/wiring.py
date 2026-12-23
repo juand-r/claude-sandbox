@@ -43,7 +43,8 @@ class Circuit:
     """parts: name -> (type, {pin: net}). Pins of memory blocks are at[0], at[1], ..."""
 
     def __init__(self, parts, nets, ports):
-        self.parts, self.nets, self.ports = parts, set(nets), ports
+        self.parts, self.ports = parts, ports
+        self.nets = dict.fromkeys(["gnd", "vdd", *nets])          # a set, but with an order that is always the same
         self.drivers = defaultdict(list)                          # net -> (type, pin, pins) of what drives it
         for kind, pins in parts.values():
             for pin, net in pins.items():
@@ -152,7 +153,7 @@ RAM_PINS = [*bits("at", 8), *bits("ac", 8), "dis", *bits("ws", 8), *bits("we", 3
 
 def order(circuit, half):
     """All nets, each after those that its value depends on. An error if there is a loop."""
-    before = {net: {pins[p] for kind, output, pins in circuit.drivers[net] for p in used(circuit, half, kind, output)}
+    before = {net: dict.fromkeys(pins[p] for kind, output, pins in circuit.drivers[net] for p in used(circuit, half, kind, output))
               for net in circuit.nets}
     return list(TopologicalSorter(before).static_order())
 
@@ -243,7 +244,7 @@ def after_edge(circuit, half):
     changed since before the edge, MOVED can be anything. The state and all data are unknown,
     so this covers every cycle of every program."""
     before = {net: REST for net in circuit.nets}
-    before[CLOCK] = {LOW: 1, HIGH: 0}[half]
+    before |= {CLOCK: {LOW: 1, HIGH: 0}[half], "gnd": 0, "vdd": 1}
     for net in order(circuit, HIGH if half == LOW else LOW):
         for kind, output, pins in circuit.drivers[net]:
             if kind in CELLS and CELLS[kind].stages and not CELLS[kind].seq:
@@ -314,13 +315,21 @@ def check_races(circuit):
     return "\n".join(["counted in gates", *(f"  {line}" for line in lines)])
 
 
+CHECKS = {"drivers": check_drivers, "order": check_order, "lines that make storage change": check_control_lines,
+          "races": check_races}
+
+
+def check_wiring(text):
+    """text: a netlist in Verilog."""
+    circuit = from_verilog(text)
+    for name, check in CHECKS.items():
+        print(f"{name}: {check(circuit)}")
+
+
 def main():
-    drawn, proved = from_json(BUILD / "netlist.json"), from_verilog((BUILD / "glass_netlist.v").read_text())
-    print(f"same circuit in glass_netlist.v and netlist.json: {check_same(proved, drawn)}")
-    print(f"drivers: {check_drivers(proved)}")
-    print(f"order: {check_order(proved)}")
-    print(f"lines that make storage change: {check_control_lines(proved)}")
-    print(f"races: {check_races(proved)}")
+    text = (BUILD / "glass_netlist.v").read_text()
+    print(f"glass_netlist.v and netlist.json are the same: {check_same(from_verilog(text), from_json(BUILD / 'netlist.json'))}")
+    check_wiring(text)
 
 
 if __name__ == "__main__":

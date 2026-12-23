@@ -22,6 +22,7 @@ import { compile } from "../../lang/pane.mjs";
 export const GAME = join(import.meta.dirname, "..", "..", "game", "blocks.pane");
 export const KEY = { left: 1, right: 2, down: 4, turn: 8, drop: 16, start: 32 };
 export const WIDTH = 128, HEIGHT = 144;
+const TOO_LONG = 64 * TICK_CYCLES;                 // cycles. A program that works for a second never sleeps again
 
 export function compileGame(options = {}, file = GAME) {
   return compile(readFileSync(file, "utf8"), { name: "blocks", ...options });
@@ -57,6 +58,7 @@ export class Player {
         const line = this.image.debug.line[machine.pc >>> 2];
         throw new Error(`the machine stopped in line ${line}: ${this.image.debug.source.split("\n")[line - 1]}`);
       }
+      if (machine.time - from >>> 0 > TOO_LONG) throw new Error("the program has not gone to sleep for a second");
     }
     return machine.time - from >>> 0;
   }

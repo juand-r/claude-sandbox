@@ -1,7 +1,7 @@
 """Runs engine T next to engine G and compares every net in every cycle.
 
     python tsim/lockstep.py PROGRAM.json [--run RUN.json] [--from CYCLE] [--cycles N]
-                            [--part I/N] [--netlist FILE.tnet] [--path]
+                            [--part I/N] [--every N] [--netlist FILE.tnet] [--path]
 
 PROGRAM is a program image (docs/ARCHITECTURE.md, section 7.1), RUN a recorded run
 with its keys (7.6). --netlist takes a transistor netlist from a file, for example
@@ -10,7 +10,9 @@ Without it the schematic is flattened for this program.
 
 G first runs alone up to the cycle before CYCLE. T then takes over its state, so any
 piece of a long run can be checked by itself. --part 3/8 checks the third of eight
-equal pieces. --path shows how the signal travelled in the slowest cycle.
+equal pieces. --every 40 checks only one tick (1/64 second) out of 40, picked at random
+but always the same ones, and the last cycles. --path shows how the signal travelled in the
+slowest cycle.
 
 A run that goes on to the last cycle of RUN must also end in the state recorded there,
 which comes from the emulator.
@@ -24,6 +26,7 @@ import ctypes
 import itertools
 import json
 import os
+import random
 import re
 import subprocess
 import sys
@@ -43,6 +46,7 @@ LIBRARY = os.path.join(flatten.BUILD, "lockstep.so")
 CLOCK_HZ = 1_048_576
 HALF = round(1e12 / CLOCK_HZ / 2)          # half a clock period in ps
 RESET_CYCLES = 2
+TICK = 16384                               # cycles from one tick of the timer to the next
 PADS = ["clk", "reset"] + [f"key[{i}]" for i in range(6)]
 RAM_WORDS, WORD = RAM_ROWS * RAM_COLS // 32, 32
 SCREEN_WORDS = 128 * 144 * 2 // WORD       # the screen is at the start of the RAM, two bits per pixel
@@ -279,11 +283,17 @@ class Lockstep:
         """From power-up to cycle `end`; compared are the cycles from `first` on (at least 1).
         events: [[cycle, change], ...] in order, as in the cases of tests/hw/programs.py. A
         change contains reset, keys or a state for force()."""
+        self.run_pieces(events, [(first, end)], high, low)
+
+    def run_pieces(self, events, pieces, high=HALF, low=HALF):
+        """The same for several pieces of a run, [(first, end), ...] in order. Between them G runs alone."""
         self.power_up()
         self.set_pads(0, 0)
         self.lib.l_clear()
-        self.events, self.begin = list(events), max(first, 1) - 1
-        self.go_on(end, high, low)
+        self.events = list(events)
+        for first, end in pieces:
+            self.begin = max(first, 1) - 1
+            self.go_on(end, high, low)
 
     def go_on(self, end, high=HALF, low=HALF):
         while self.cycle < end:
@@ -352,6 +362,13 @@ def image_crc(image):
     return zlib.crc32(tables, zlib.crc32(rom))
 
 
+def sample(first, end, every):
+    """Pieces of a long run for run_pieces(): one whole tick out of `every`, and the last cycles."""
+    r, ticks = random.Random(every), range(first // TICK, end // TICK)
+    picked = [r.choice(ticks[k:k + every]) for k in range(0, len(ticks), every)]
+    return [(max(first, t * TICK), (t + 1) * TICK) for t in picked] + [(max(first, end - TICK), end)]
+
+
 def recorded(run):
     """The events of a recorded run (section 7.6)."""
     events = [[0, {"reset": 1}], [RESET_CYCLES, {"reset": 0}]] + [[c, {"keys": bits}] for c, bits in run["keys"]]
@@ -365,6 +382,7 @@ def main():
     p.add_argument("--from", type=int, default=1, dest="first", metavar="CYCLE")
     p.add_argument("--cycles", type=int)
     p.add_argument("--part", default="1/1")
+    p.add_argument("--every", type=int, metavar="N")
     p.add_argument("--netlist")
     p.add_argument("--path", action="store_true")
     a = p.parse_args()
@@ -380,17 +398,20 @@ def main():
     end = min(run["cycles"], a.first + a.cycles) if a.cycles else run["cycles"]
     cuts = [a.first + (end - a.first) * k // parts for k in range(parts + 1)]
     first, end = cuts[part - 1], cuts[part]
+    pieces = sample(first, end, a.every) if a.every else [(first, end)]
     begin = time.time()
-    both.run(events, first, end)
+    both.run_pieces(events, pieces)
     s, seconds = both.stats, time.time() - begin
-    print(f"cycles {max(first, 1)} to {end - 1}: no difference in {s.cycles} cycles. {seconds:.1f} s, {s.cycles / seconds:.0f} cycles per second, "
+    print(f"cycles {max(first, 1)} to {end - 1}{f', {len(pieces)} pieces' if a.every else ''}: no difference in {s.cycles} cycles. "
+          f"{seconds:.1f} s, {s.cycles / seconds:.0f} cycles per second, "
           f"{s.events / s.cycles:.0f} events per cycle\n{both.coverage()}")
     if end == run["cycles"] and "final" in run:
         found = both.final()
         assert found == run["final"], f"the recording ends with {run['final']}, but G with {found}"
         print("The state after the last cycle is the recorded one")
     for phase in ("high", "low"):
-        cycle, path = both.slowest(s, events, first, phase)
+        start = max(f for f, _ in pieces if f <= getattr(s, phase + "_cycle"))
+        cycle, path = both.slowest(s, events, start, phase)
         print(f"clock {phase}: settles in {getattr(s, 'sum_' + phase) / s.cycles / 1000:.2f} ns on average, at most {path[-1][0] / 1000:.2f} ns "
               f"(cycle {cycle}, {path[-1][1]}, after {len(path)} events in a row)")
         if a.path:

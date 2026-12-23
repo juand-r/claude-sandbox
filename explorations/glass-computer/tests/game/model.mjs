@@ -12,9 +12,25 @@ export const COLS = 10, ROWS = 18, KINDS = 7;
 
 const LEFT = 1, RIGHT = 2, DOWN = 4, TURN = 8, DROP = 16, START = 32;
 const FIRST_REPEAT = 11, NEXT_REPEAT = 3;          // ticks
-const HURRY = 3, REST = 20, FLASH = 24;            // ticks
+const HURRY = 3, REST = 20;                        // ticks
+const WHITE = 14, PER_PAIR = 2;                    // ticks: full rows are white, then two columns at a time come down
+export const FLASH = WHITE + PER_PAIR * COLS / 2;
+const SHINE = 8;                                   // what the board says about a square in a full row
 const TICKS_PER_ROW = [48, 41, 35, 30, 25, 21, 18, 15, 12, 10, 8, 7, 6, 5, 4];      // level 1, 2, 3 ...
 const POINTS = [0, 10, 30, 60, 100], MOST_POINTS = 99999, ROWS_PER_LEVEL = 8;
+
+// The sounds, the least important one first: [hertz, ticks] of every note.
+const C4 = 262, D4 = 294, E4 = 330, G4 = 392, C5 = 523, E5 = 659, G5 = 784;
+const [MOVE_SOUND, TURN_SOUND, LAND_SOUND, ROW_SOUND, LEVEL_SOUND, END_SOUND] = [1, 2, 3, 4, 5, 6];
+const SOUNDS = [
+  [],                                              // silence
+  [[181, 1]],
+  [[C4, 1], [E4, 1]],
+  [[116, 1], [87, 2]],
+  [[C4, 4], [E4, 4], [G4, 4], [C5, 8]],
+  [[G4, 5], [C5, 5], [E5, 5], [G5, 9]],
+  [[G4, 8], [E4, 8], [D4, 8], [C4, 20]],
+];
 
 const PICTURES = [
   ["....", "XXXX", "....", "...."],                // bar
@@ -60,16 +76,33 @@ export class Model {
   flash = 0;                                       // ticks until the full rows are gone
   rows = Array.from({ length: ROWS }, emptyRow);
   events = [];                                     // what happened in the last round, for the tests
+  hertz = 0;                                       // the tone that is heard now, 0 is silence
+  playing = 0; notes = [];                         // the number of the present sound, and its tones in the ticks to come
 
   isStarting = false;                              // start was pressed, but the first piece is not there yet
   keys = 0;                                        // in the round before
   held = 0;                                        // rounds since left or right went down
 
-  get board() { return this.rows.flat(); }
+  get board() { return this.shown.flat(); }
+
+  /** What lies on the squares. Full rows first shine, then the columns come down, the two in
+   *  the middle first and the two at the sides last. */
+  get shown() {
+    if (this.flash === 0) return this.rows;
+    const since = FLASH - this.flash, down = since < WHITE ? 0 : 1 + Math.floor((since - WHITE) / PER_PAIR), after = this.withoutFullRows();
+    const isDown = x => Math.abs(x - (COLS - 1) / 2) < down;
+    return this.rows.map((row, y) => row.map((pane, x) => isDown(x) ? after[y][x] : isFull(row) ? SHINE : pane));
+  }
+
+  withoutFullRows() {
+    const rest = this.rows.filter(row => !isFull(row));
+    return [...Array.from({ length: ROWS - rest.length }, emptyRow), ...rest];
+  }
 
   round(keys, seed) {
     this.events = [];
     if (this.isStarting) { this.begin(); return; }     // there is so much to paint that the keys are not looked at
+    this.listen();
     const pressed = this.look(keys), isStart = (pressed & START) !== 0;
     if (this.mode === TITLE || this.mode === ENDED) {
       if (isStart) this.prepare(seed);
@@ -78,10 +111,9 @@ export class Model {
       this.events.push(this.flash > 0 ? "pause in a flash" : "pause");
     } else if (this.mode === PLAYING) {
       this.goOn(pressed);
-    } else if (isStart) {                          // the tick in which the game was stopped is finished now
+    } else if (isStart) {                          // from the next tick on
       this.mode = PLAYING;
       this.events.push("go on");
-      this.goOn(pressed);
     }
   }
 
@@ -95,6 +127,19 @@ export class Model {
     const since = this.held - FIRST_REPEAT;
     if (sideways && since >= 0 && since % NEXT_REPEAT === 0) { pressed |= sideways; this.events.push("repeat"); }
     return pressed;
+  }
+
+  /** The next tick of the present sound. */
+  listen() {
+    if (this.notes.length === 0) this.playing = 0;
+    this.hertz = this.notes.shift() ?? 0;
+  }
+
+  /** A new sound is heard from the next tick on, unless one that is as important is playing. */
+  sound(number) {
+    if (number <= this.playing) return;
+    this.playing = number;
+    this.notes = SOUNDS[number].flatMap(([hertz, ticks]) => Array(ticks).fill(hertz));
   }
 
   prepare(seed) {
@@ -122,11 +167,12 @@ export class Model {
     this.waited += 1;
     if (pressed & DOWN) this.hurry = 1;
     if (!(this.keys & DOWN)) this.hurry = 0;
-    if (pressed & LEFT) this.move(-1, 0);
-    if (pressed & RIGHT) this.move(1, 0);
+    if (pressed & LEFT && this.move(-1, 0)) this.sound(MOVE_SOUND);
+    if (pressed & RIGHT && this.move(1, 0)) this.sound(MOVE_SOUND);
     if (pressed & TURN) {
       const aside = [0, 1, -1].find(aside => this.move(aside, 0, 1));
       this.events.push(aside === undefined ? "no turn" : `turn ${aside}`);
+      if (aside !== undefined) this.sound(TURN_SOUND);
     }
     if (pressed & DROP) {
       while (this.move(0, 1));
@@ -161,24 +207,33 @@ export class Model {
   settle() {
     for (const [x, y] of this.squares()) this.rows[y][x] = this.kind + 1;
     this.events.push("settle");
-    if (this.rows.some(isFull)) this.flash = FLASH;
-    else this.nextPiece();
+    this.sound(LAND_SOUND);
+    if (this.rows.some(isFull)) {
+      this.flash = FLASH;
+      this.sound(ROW_SOUND);
+    } else {
+      this.nextPiece();
+    }
   }
 
   removeRows() {
-    const rest = this.rows.filter(row => !isFull(row)), count = ROWS - rest.length;
-    this.rows = [...Array.from({ length: count }, emptyRow), ...rest];
+    const count = this.rows.filter(isFull).length, { level } = this;
+    this.rows = this.withoutFullRows();
     this.score = Math.min(MOST_POINTS, this.score + POINTS[count] * this.level);
     this.lines += count;
     this.level = Math.min(TICKS_PER_ROW.length, 1 + Math.floor(this.lines / ROWS_PER_LEVEL));
+    if (this.level > level) this.sound(LEVEL_SOUND);
     this.events.push(`${count} rows`);
   }
 
   nextPiece() {
     Object.assign(this, { kind: this.next_kind, turns: 0, column: 3, row: 0, waited: 0, hurry: 0 });
-    this.next_kind = this.bag.draw();
-    if (this.fits()) return;
+    if (this.fits()) {
+      this.next_kind = this.bag.draw();
+      return;
+    }
     this.mode = ENDED;
+    this.sound(END_SOUND);
     this.best = Math.max(this.best, this.score);
     this.events.push("end");
   }

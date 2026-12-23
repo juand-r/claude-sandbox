@@ -545,7 +545,7 @@ def improve(cell, order, landing, sideways, wires, conflicts, below=math.inf, sa
     while size <= min(FREE_AT_ONCE, len(nodes)) or (size == FREE_AT_ONCE + 1 and len(nodes) <= ALL_AT_ONCE):
         better = False
         for some in itertools.combinations(nodes, size) if size <= FREE_AT_ONCE else [nodes]:
-            if apart([window[n] for n in some]):
+            if size <= FREE_AT_ONCE and apart([window[n] for n in some]):
                 continue
             others = {n: w for n, w in wires.items() if n not in some}
             state = some, tuple(sorted((n, w.places, w.column) for n, w in others.items()))
@@ -635,7 +635,8 @@ def search(name, landing=3, sideways=False, gaps=None, some=slice(None), conflic
     with little spread come first; `some` says which of them to look at.
     """
     cell, start, least, plan = CELLS[name], time.time(), math.inf, None
-    for gaps in itertools.count() if gaps is None else [gaps]:
+    columns = len(_rows(cell)["n"][0])                   # there is room for one gap less
+    for gaps in range(columns) if gaps is None else [gaps]:
         found = sorted(orders(cell, gaps), key=lambda o: (spread(o), str(o)))
         different = list({pattern(o, cell.pins): o for o in reversed(found)}.values())[::-1]
         chosen, can = range(len(different))[some], 0

@@ -69,7 +69,7 @@ Demo
 
 Dive
 
-- The captions keep the lowest fifth of the window for themselves. Before, they covered the thing they spoke about.
+- The captions keep the lowest fifth of the window for themselves, or 120 pixels if that is more. Before, they covered the thing they spoke about.
 - It takes 111 seconds, not the ninety of docs/DIVE.md. Reading the captions alone takes about 88.
 
 ## What went wrong, and what now catches it
@@ -81,7 +81,7 @@ Dive
 | one step while asleep did nothing | trying it | `machine`: one step is one instruction |
 | waits of up to a minute at medium zoom | looking | `machine`: sleeps for a quarter of a second at most |
 | the path named a unit that was not in the middle | looking | `picking`: three tests of the path |
-| captions covered what they spoke about | looking at every stop | `page`: the dive |
+| captions covered what they spoke about, in low windows until 05:20 | looking at every stop; later the test | `page`: the dive |
 | instruction texts missing in small windows | looking at 700 x 450 | `page`: every instruction in view has its text |
 | too much paint in the RAM, too many draw calls at 2560 x 1440 | `cost.mjs` | `page`: the frame budget |
 | the published page may only start workers from blob addresses | the test with a strict policy | `page`: the bundled page |

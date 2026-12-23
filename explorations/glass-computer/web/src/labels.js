@@ -24,6 +24,7 @@ const RULER = 122, BUTTONS = 68, NARROW = 860;      // pixels kept free at the r
 const LEFT = 24;                          // pixels between the left edge and the source lines
 const TOP = 52;                           // pixels kept free at the top edge
 const SMALLEST = 13;                      // pixels; no text on the chip is smaller
+const BADGE = 22;                         // pixels; the number of a stop of the thread
 const SYMBOL_RANK = 10;                   // labels of a lower rank give way to gate symbols
 const code = (px, weight = 400) => `${weight} ${Math.round(px * 2) / 2}px Code`;
 const plate = (px, weight = 500) => `${weight} ${Math.round(px * 2) / 2}px Plate`;
@@ -39,6 +40,8 @@ export class Labels {
     this.framed = [];                      // those that are drawn now, or still fading
     this.frameAlpha = 0;
     this.keepOut = [];                     // where the controls are: { x, y, w, h } in window pixels
+    this.thread = null;                    // { stops: [{ rect, label }], current }, see marks.js
+    this.badges = [];                      // the numbers of its stops in the window: { x, y, w, h, index }
     this.prepareProgram();
     this.prepareRows();
   }
@@ -99,7 +102,9 @@ export class Labels {
     this.gates();
     this.wires();
     this.switches();
+    this.threadLine(lamp);
     this.place(dt, lamp);
+    this.threadNumbers(lamp);
   }
 
   /** One line around the thing the viewer points at. It follows the outer edge of all its
@@ -160,7 +165,7 @@ export class Labels {
 
   /** Drops labels that would cover better ones, and draws the rest. */
   place(dt, lamp) {
-    const { pen, alphas, keepOut } = this, step = 1 - Math.exp(-dt / EASE), taken = [...keepOut];
+    const { pen, alphas, keepOut } = this, step = 1 - Math.exp(-dt / EASE), taken = [...keepOut, ...this.badges];
     const p = 3, meets = (it) => (o) => it.x - p < o.x + o.w && it.x + it.w + p > o.x && it.y - p / 2 < o.y + o.h && it.y + it.h + p / 2 > o.y;
     this.items.sort((a, b) => b.rank - a.rank);
     const seen = new Set();
@@ -605,4 +610,42 @@ export class Labels {
       this.add(`switch ${i}`, b.x, b.y, [[on ? "on" : "off", plate(size, 600), on ? "#0d1512" : DIM]], { alpha, rank: 11, turned: upright, halo: !on });
     }
   }
+
+  // -- the thread through the places of a story ---------------------------------------------
+
+  /** Finds the places of the numbers and draws the line that joins them. */
+  threadLine(lamp) {
+    this.badges = [];
+    if (!this.thread) return;
+    const { pen, camera } = this, { left, right, top, bottom } = camera.inset, r = BADGE / 2 + 6;
+    const at = this.thread.stops.map(({ rect: [x0, y0, x1, y1] }) => camera.toScreen((x0 + x1) / 2, (y0 + y1) / 2));
+    this.badges = at.map(([x, y], index) => ({ x: clamp(x, left + r, this.width - right - r) - BADGE / 2, y: clamp(y, top + r, this.height - bottom - r) - BADGE / 2, w: BADGE, h: BADGE, index }));
+    for (let round = 0; round < 40; round++) for (const a of this.badges) for (const b of this.badges) if (a !== b) {
+      const dx = b.x - a.x + 0.01 * (b.index - a.index), dy = b.y - a.y, d = Math.hypot(dx, dy), need = BADGE + 4 - d;
+      if (need > 0) for (const [o, s] of [[a, -0.5], [b, 0.5]]) { o.x += (s * need * dx) / d; o.y += (s * need * dy) / d; }
+    }
+    const points = this.badges.map((b) => [b.x + BADGE / 2, b.y + BADGE / 2]);
+    pen.strokeStyle = INK; pen.lineWidth = 1; pen.globalAlpha = 0.7 * lamp;
+    pen.beginPath();
+    points.forEach(([x, y], i) => { if (i === 0) pen.moveTo(x, y); else { const [px, py] = points[i - 1], bend = 0.12; pen.quadraticCurveTo((px + x) / 2 + bend * (y - py), (py + y) / 2 - bend * (x - px), x, y); } });
+    pen.stroke();
+    pen.globalAlpha = 1;
+  }
+
+  threadNumbers(lamp) {
+    const { pen } = this;
+    for (const b of this.badges) {
+      const now = b.index === this.thread.current, x = b.x + BADGE / 2, y = b.y + BADGE / 2;
+      pen.globalAlpha = lamp;
+      pen.beginPath(); pen.arc(x, y, BADGE / 2, 0, 2 * Math.PI);
+      pen.fillStyle = now ? AMBER : `rgb(${SHADE})`; pen.fill();
+      pen.strokeStyle = now ? AMBER : INK; pen.lineWidth = 1; pen.stroke();
+      pen.font = plate(SMALLEST, 600); pen.textAlign = "center"; pen.textBaseline = "middle"; pen.fillStyle = now ? "#17130f" : INK;
+      pen.fillText(String(b.index + 1), x, y + 0.5);
+    }
+    pen.globalAlpha = 1;
+  }
+
+  /** The stop of the thread whose number is at a point of the window, or null. */
+  stopAt(x, y) { return this.badges.find((b) => Math.hypot(x - b.x - BADGE / 2, y - b.y - BADGE / 2) < BADGE / 2 + 4)?.index ?? null; }
 }

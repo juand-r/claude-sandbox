@@ -375,6 +375,17 @@ def read_chip(path, places):
     return drawn, {name: net for name, net, *at in found if tuple(at) in at_pads}, found
 
 
+def compare(path, netlist, placement, image, **_):
+    """Reads the transistors of a chip file and compares them with the circuit.
+    Returns (Drawn, name of each drawn net, differences in words, line with numbers)."""
+    drawn, pads, found = read_chip(path, names(netlist, placement))
+    assert set(pads) == {"gnd", "vdd", *netlist["ports"]}, f"the names at the pads are {sorted(pads)}"
+    wanted_names, wanted = flatten.flatten(netlist, image["rom"], image["tables"])
+    result = match(drawn._asdict(), wanted, wanted_names, pads, drawn.box, {name: net for name, net, *_ in found})
+    differences = result.differences or misplaced(found, result.names)
+    return drawn, result.names, differences, f"{result.summary}; {len(found)} places with a name"
+
+
 def misplaced(found, names):
     """Where a net is not under the name that it should have there."""
     return [f"{name} should be on {layer} at ({x},{y}), but there is {names[net] or f'net {net}' if net else 'nothing'}"
@@ -406,20 +417,15 @@ def main(folder, program):
         print(f"{time.time() - start:5.0f} s: {text}", flush=True)
 
     parts = load(folder, program)
-    netlist, image = parts["netlist"], parts["image"]
-    drawn, pads, found = read_chip(os.path.join(folder, FILE), names(netlist, parts["placement"]))
-    say(f"{len(drawn.type)} gate areas, {len(drawn.cap) - 1} nets in {FILE}")
-    wanted_names, wanted = flatten.flatten(netlist, image["rom"], image["tables"])
-    result = match(drawn._asdict(), wanted, wanted_names, pads, drawn.box, {name: net for name, net, *_ in found})
-    say(result.summary)
-    problems = result.differences or misplaced(found, result.names)
-    for line in problems[:40]:
+    drawn, names_drawn, differences, summary = compare(os.path.join(folder, FILE), **parts)
+    say(summary)
+    for line in differences[:40]:
         print("  ", line)
-    if problems:
+    if differences:
         return 1
-    say(f"all {len(found)} places have the right name")
-    found_names, arrays = simulator_file(drawn, result.names)
+    found_names, arrays = simulator_file(drawn, names_drawn)
     path = os.path.join(folder, "extracted.tnet")
+    netlist = parts["netlist"]
     ports = {p: found_names.index(netlist["nets"][n]) for p, n in netlist["ports"].items()}
     nets, transistors = flatten.write(path, found_names, arrays, ports=ports)
     np.savez_compressed(os.path.join(folder, "extracted.npz"), box=drawn.box)

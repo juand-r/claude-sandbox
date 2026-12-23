@@ -209,7 +209,7 @@ export class Words {
     const isKey = step.kind === "key", without = isKey ? "without this key press" : step.repeat ? "without the last of these steps" : "without this step";
     switch (result.outcome) {
       case "confirmed": return `Tested: ${without} ${this.it} would be ${this.as(result.pixelAfter)} now.${isKey ? ` ${this.others(result.differing)}` : ""}`;
-      case "not needed": return `Tested: ${this.it} would look the same ${without}.${this.instead(result)}`;
+      case "not needed": return `Tested: ${this.it} would ${this.isPixel ? "look the same" : "have the same value"} ${without}.${this.instead(result)}`;
       case "no verdict": {
         const reasons = { fault: `${without} the program stops with an error`, unrest: `${without} the program does not come to rest`, work: `the program was still at work on ${this.it} at that moment` };
         return `No result: ${reasons[result.failure]}.`;

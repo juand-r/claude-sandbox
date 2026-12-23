@@ -5,21 +5,24 @@
 // Everything that a story claims about another course of events is repeated here with a
 // machine that starts at power-up (plain.mjs) and gets its keys and its change by hand:
 // the outcome of every check, the whole screen of the changed world, which press was
-// needed, and which one the story does not tell about. That the instructions between the
-// steps really hand on a value is tested in chain.test.mjs and graph.test.mjs.
+// needed, and which one the story does not tell about. What it claims about the run itself,
+// "`row` had gone from 0 to 14 in 14 steps", is looked up in a list of everything that the
+// run did. That the instructions between the steps really hand on a value is tested in
+// chain.test.mjs and graph.test.mjs.
 
 import assert from "node:assert/strict";
 import test from "node:test";
 import { decode, RAM_BASE, TICK_CYCLES } from "../../emu/machine.mjs";
 import { compile } from "../../lang/pane.mjs";
 import { graphOf } from "../../why/graph.mjs";
-import { FIRST_CYCLE, History, presses } from "../../why/history.mjs";
+import { FIRST_CYCLE, History, KEY_DELAY, presses } from "../../why/history.mjs";
 import { PATIENCE, screenOf, targetOf, WIDTH } from "../../why/moment.mjs";
 import { programOf } from "../../why/program.mjs";
 import { causesOf, Search } from "../../why/search.mjs";
-import { Steps } from "../../why/steps.mjs";
+import { Steps, tickOf } from "../../why/steps.mjs";
 import { checkStep, explainPixel, explainVariable } from "../../why/why.mjs";
-import { eachStore, goTo, padsWithout, plainRun, rest, writeOther } from "./plain.mjs";
+import { duration } from "../../why/words.mjs";
+import { eachInstruction, eachStore, goTo, padsWithout, plainRun, rest, writeOther } from "./plain.mjs";
 import { GAMES, isInBlock, played, program, randomFrom, randomHistory } from "./play.mjs";
 
 const PROGRAMS = Number(process.env.PROGRAMS ?? 12), FIRST = Number(process.env.FIRST ?? 0);
@@ -118,6 +121,95 @@ function assertTrue(history, story, where, count) {
   if (story.also) tally("another press was needed");
 }
 
+/** What happened in a run, written down one instruction after the other:
+ *    changes(place, bits)  every change of a variable, or of an element { name, index }, after
+ *                          the start of the program: [{ cycle, stmt, before, after }]. bits:
+ *                          only those of these bits, null for all of them
+ *    ranIn(tick)           the statements that ran in a tick */
+function diaryOf(history) {
+  const known = programOf(history.image), start = 4 * known.start.end, changes = new Map(), ticks = [], keyOf = ({ name, index }) => `${name} ${index}`;
+  eachInstruction(history, ({ cycle, pc, address, size, before, after }) => {
+    const stmt = known.stmt[pc >>> 2];
+    (ticks[tickOf(cycle)] ??= new Set()).add(stmt);
+    if (pc < start || before === null) return;
+    for (let b = 0; b < size; b++) {
+      const place = known.memoryAt(address + b);
+      if (place === null) continue;              // the stack
+      const { addr, elem } = place.symbol, shift = 8 * (addr + elem * (place.index ?? 0) & 3), key = keyOf(place);
+      const [old, now] = [before, after].map(word => elem === 4 ? word | 0 : word >>> shift & 2 ** (8 * elem) - 1), list = changes.get(key) ?? [];
+      if (old !== now && list.at(-1)?.cycle !== cycle) changes.set(key, [...list, { cycle, stmt, before: old, after: now }]);
+    }
+  });
+  return {
+    ranIn: tick => ticks[tick] ?? new Set(),
+    changes: (place, bits) => (changes.get(keyOf(place)) ?? []).filter(({ before, after }) => bits === null || (before ^ after) & bits),
+  };
+}
+
+/** Compares what a story says about the values of variables, about keys and about the clock
+ *  with what happened. told: how many claims of each kind. */
+function assertTold(history, diary, story, where, told) {
+  const known = programOf(history.image), tally = name => { told[name] = (told[name] ?? 0) + 1; };
+  const valueOf = (place, cycle) => targetOf(known, place).look(history.stateAt(cycle));
+  for (const steps of [story.steps, ...story.branches.map(b => b.steps)]) steps.forEach((step, i) => {
+    const above = steps[i - 1], what = `${where}: ${step.text}`;
+    // When was the value read? The last entry of `via` before a value from the start is the instruction that wrote it.
+    const used = i === 0 ? story.cycle : (step.via.at(step.isInitial ? -2 : -1) ?? above.exit ?? above).cycle;
+    if (step.place.variable !== undefined && step.kind !== "program") {
+      // The last change of these bits before the reader, and what had been there before.
+      const { result, repeat, source, bits } = step, list = diary.changes(result, bits), last = list.findLastIndex(({ cycle }) => cycle < used), { cycle, after, before } = list[last];
+      assert.deepEqual([cycle, after], [step.cycle, result.value], what);
+      if (repeat && !source) {
+        const all = list.slice(last - repeat.count + 1, last + 1);
+        assert.deepEqual([all[0].cycle, all[0].before, all.length], [repeat.firstCycle, result.before, repeat.count], what);
+        assert.ok(all.every(({ stmt }) => stmt === step.stmt), what);
+        tally("in several steps");
+      } else {
+        assert.equal(result.before, before, what);
+        tally("change");
+      }
+      if (source) {
+        assert.equal(valueOf(source, repeat?.firstCycle ?? cycle), after, what);
+        tally("handed on");
+      }
+    }
+    if (step.isInitial) {
+      const { source, bits } = step;
+      assert.deepEqual(diary.changes(source, bits).filter(({ cycle }) => cycle < used), [], what);
+      assert.equal(valueOf(source, used), source.value, what);
+      tally("since the start");
+    }
+    if (step.isTick && !step.isPause) {
+      // "At every tick": at least in the one before, too. If there are tests on the way to the
+      // statement, one of them was asked.
+      const before = diary.ranIn(tickOf((above.exit ?? above).cycle) - 1);
+      assert.ok(step.isGuarded ? [...testsAbove(known, above.stmt)].some(s => before.has(s)) : before.has(above.stmt), what);
+      tally(step.isGuarded ? "looks at every tick" : "at every tick");
+    }
+    if (step.kind === "key") {
+      const { press: { down, up }, seen } = step;
+      assert.ok(down + KEY_DELAY <= seen && seen < up + KEY_DELAY, what);
+      tally("key");
+    }
+  });
+}
+
+/** The tests that can decide whether a statement runs: those around it, those around the
+ *  calls of its function, and so on. */
+function testsAbove(known, s) {
+  const { stmts } = known.debug, open = new Set([s]), tests = new Set();
+  for (const s of open) {
+    for (let at = s; at !== -1; at = stmts[at].parent) {
+      if (["if", "elif", "while"].includes(stmts[at].kind)) tests.add(at);
+      // An else has no statement of its own. What follows an if in the same block may depend on it, too.
+      for (const { id, parent, kind, fn } of stmts) if (id < at && parent === stmts[at].parent && fn === stmts[at].fn && (kind === "if" || kind === "elif")) tests.add(id);
+    }
+    // The instruction that calls main has no statement.
+    known.enters.forEach((f, i) => { if (f !== null && known.stmt[i] !== -1 && known.functions[f].name === stmts[s].fn) open.add(known.stmt[i]); });
+  }
+  return tests;
+}
+
 /** Random questions about pixels and variables at some moments. */
 function* questions(history, random, moments, each) {
   const below = n => Math.floor(random() * n), variables = history.image.debug.globals.filter(({ name }) => name !== "screen");
@@ -138,26 +230,30 @@ function* questions(history, random, moments, each) {
 
 for (const file of GAMES) {
   test(`stories about random pixels and variables of ${file} are true`, () => {
-    const count = {}, history = played(file, 12, 21);
+    const count = {}, told = {}, history = played(file, 12, 21), diary = diaryOf(history);
     for (const { story, where } of questions(history, randomFrom(77), 5, 9)) {
       assertGood(story, where);
+      assertTold(history, diary, story, where, told);
       assertTrue(history, story, where, count);
     }
-    console.log(`# ${file}: ${JSON.stringify(count)}`);
+    // To look things up is faster than to test them.
+    for (const { story, where } of questions(history, randomFrom(78), 8, 20)) assertTold(history, diary, story, where, told);
+    console.log(`# ${file}: ${JSON.stringify(count)} ${JSON.stringify(told)}`);
     assert.ok(count.confirmed > 5 && count["not needed"] > 5);
   });
 }
 
 test("stories about random programs are true", () => {
-  const count = {};
+  const count = {}, told = {};
   for (let seed = FIRST; seed < FIRST + PROGRAMS; seed++) {
-    const history = randomHistory(seed);
+    const history = randomHistory(seed), diary = diaryOf(history);
     for (const { story, where } of questions(history, randomFrom(seed + 5), 2, 6)) {
       assertGood(story, `program ${seed}, ${where}`);
+      assertTold(history, diary, story, `program ${seed}, ${where}`, told);
       assertTrue(history, story, `program ${seed}, ${where}`, count);
     }
   }
-  console.log(`# ${JSON.stringify(count)}`);
+  console.log(`# ${JSON.stringify(count)} ${JSON.stringify(told)}`);
 });
 
 test("the first step is the last store that changed the pixel", () => {
@@ -215,19 +311,195 @@ test("a bar that was moved with the left key", () => {
 test("a program that waits for keys in loops and in a function", () => {
   // left, start, right, start, right
   const history = scripted(program("tests/why/title.pane"), [[5, 0], [10, 1], [3, 0], [20, 32], [4, 0], [17, 2], [5, 0], [9, 32], [2, 0], [31, 2], [2, 0], [20, 0]]);
+  // Where do the main line and the branches end? In the number of a press, or in a number of the program.
+  const endOf = ({ press, isConstant, loop, kind }) => press?.index ?? (isConstant ? "number" : loop ? "loop" : kind), NUMBER = { colour: "number" };
   const ends = y => {
-    const { steps, branches } = explainPixel(history, history.cycle, 9, y), endOf = list => list.at(-1).press?.index ?? list.at(-1).kind;
-    return { main: endOf(steps), ...Object.fromEntries(branches.filter(({ part }) => part !== "column").map(b => [b.part, endOf(b.steps)])) };
+    const { steps, branches } = explainPixel(history, history.cycle, 9, y);
+    return { main: endOf(steps.at(-1)), ...Object.fromEntries(branches.map(b => [b.part, endOf(b.steps.at(-1))])) };
   };
-  assert.deepEqual(ends(1), { main: "program" });
-  assert.deepEqual(ends(3), { main: 0 });
+  assert.deepEqual(ends(1), { main: "program", column: "loop", row: "number", ...NUMBER });
+  assert.deepEqual(ends(3), { main: 0, column: "loop", row: "number", ...NUMBER });
   // Line 6 was painted in round 1 and line 7 in round 2. If the first start key is left out, the
   // second one does the same as the first did. So line 6 is due to the left key.
-  assert.deepEqual(ends(6), { main: 0, place: 1 });
-  assert.deepEqual(ends(7), { main: 3 });
-  // Lines 21 and 22 were painted when the right key had ended a round with a break.
-  assert.deepEqual(ends(21), { main: 0, colour: 2 });
-  assert.deepEqual(ends(22), { main: 4, place: 3 });
+  assert.deepEqual(ends(6), { main: 0, column: "loop", ...NUMBER });
+  assert.deepEqual(ends(7), { main: 3, column: "loop", ...NUMBER });
+  // Lines 21 and 22 were painted when the right key had ended a round with a break. The first
+  // of the two presses is not needed, because the second one would have done the same.
+  assert.deepEqual(ends(21), { main: 0, column: "loop", ...NUMBER });
+  assert.deepEqual(ends(22), { main: 4, column: "loop", place: 3, ...NUMBER });
+});
+
+// Small programs, each with one habit, and what is told about them: the answer, the main
+// line, the branches, and the press that the story does not lead to.
+const WALK = `
+var column                      # where it stands
+var stopped                     # 1 when it stands at the wall
+
+fun is_open(x):                 # is there room?
+    if x >= 5:
+        return 0
+    return 1
+
+fun main():
+    while 1:
+        sleep()
+        if KEYS & 2:
+            if is_open(column + 1):
+                column += 1
+            else:
+                stopped = 1
+`;
+const HABITS = [
+  {
+    // The column and the row stand in the same statement. main paints, too, but it is the whole program.
+    habit: "numbers of the program, after a pause", keys: [[40, 0]], subject: [24, 4], source: `
+fun dot(x, y, colour):          # paints one dot
+    screen[y * 16 + x] = colour
+
+fun main():
+    for i in 0..20:             # it stays dark for a while
+        sleep()
+    dot(3, 4, 0x5555)
+    while 1:
+        sleep()
+`,
+    told: ["Because time passed: the program did this by itself.", [
+      "This pixel was painted teal 0.3 seconds ago, by `dot` (paints one dot).",
+      "It was painted at that moment because the program had waited for this tick of the clock.",
+    ], {
+      "Why in this place?": ["It was painted in this place because the program says so: `dot(3, 4, 0x5555)`."],
+      "Why this colour?": ["It was painted teal because the program says so: `dot(3, 4, 0x5555)`."],
+    }],
+  }, {
+    // It is no answer that gaps began with 0. That the key mattered is not in the way back from
+    // the pixel, because it kept a statement from being run. It is found by leaving it out.
+    habit: "a number that was counted up, and a statement that did not run", keys: [[9.5, 1], [3, 0], [10, 0]], subject: [0, 3], source: `
+var row words[4]
+
+fun main():
+    while 1:
+        sleep()
+        if KEYS & 1:
+            row[2] = 1          # a stone
+        gaps = 0
+        for i in 0..4:
+            if row[i] == 0:
+                gaps += 1
+        screen[gaps * 16] = 3
+`,
+    told: ["Because time passed: the program did this by itself.", [
+      "This pixel was painted white 0.2 seconds ago, by `main`.",
+      "It was painted at that moment because the clock ticked: the program does this at every tick, 64 times a second.",
+    ], {}, "If you had not pressed the left key 0.2 seconds ago, this pixel would be dark."],
+  }, {
+    // Both the copy and what was copied are told, if the copy was made later.
+    habit: "a value that was kept for later", keys: [[9.5, 1], [3, 0], [20, 2], [1, 0], [10, 0]], subject: "look", source: `
+var next_look = 1               # the colour that comes next
+var look                        # the colour now
+
+fun main():
+    while 1:
+        sleep()
+        if KEYS & 1:
+            next_look = 3
+        if KEYS & 2:
+            look = next_look    # a new one
+`,
+    told: ["Because you pressed the right key 0.2 seconds ago.", [
+      "`look` changed from 0 to 3 (a new one), 0.2 seconds ago.",
+      "`look` changed at that moment because you pressed the right key 0.2 seconds ago.",
+    ], {
+      "Why this value?": [
+        "`look` got this value because `next_look` (the colour that comes next) had changed from 1 to 3, 0.4 seconds earlier.",
+        "`next_look` changed at that moment because you pressed the left key 0.5 seconds ago.",
+      ],
+    }],
+  }, {
+    // There was room. But that is not why the function was asked.
+    habit: "a question that is asked before every step", keys: [[9.5, 2], [2, 0], [20, 0]], subject: "column", source: WALK,
+    told: ["Because you pressed the right key 0.3 seconds ago.", [
+      "`column` (where it stands) went from 0 to 2 in 2 steps, the last one 0.3 seconds ago.",
+      "The last of these steps came because you pressed the right key 0.3 seconds ago.",
+    ], {}],
+  }, {
+    habit: "a key that is still held when it has an effect", keys: [[9.5, 2], [6, 0], [20, 0]], subject: "stopped", source: WALK,
+    told: ["Because you pressed the right key 0.4 seconds ago.", [
+      "`stopped` (1 when it stands at the wall) changed from 0 to 1, 0.3 seconds ago.",
+      "`stopped` changed at that moment because you still held the right key, pressed 0.4 seconds ago.",
+    ], {}],
+  }, {
+    // The same statement moves it to both sides. Only steps to the same side are told as one.
+    habit: "steps forth and back", keys: [[9.5, 2], [3, 0], [9, 1], [1, 0], [20, 0]], subject: "x", source: `
+var x                           # where it stands
+
+fun walk(dx):
+    x += dx                     # one step
+
+fun main():
+    while 1:
+        sleep()
+        if KEYS & 1:
+            walk(-1)
+        if KEYS & 2:
+            walk(1)
+`,
+    told: ["Because you pressed the left key 0.3 seconds ago.", [
+      "`x` went from 3 to 2 (one step), 0.3 seconds ago.",
+      "`x` changed at that moment because you pressed the left key 0.3 seconds ago.",
+    ], {}],
+  }, {
+    // new_game waits for a tick, but it does not run at every tick.
+    habit: "a single tick on the way", keys: [[9.5, 32], [2, 0], [20, 0]], subject: "level", source: `
+var level                       # how fast it goes
+
+fun new_game():
+    screen[0] = 0
+    sleep()
+    level = 1                   # slow
+
+fun main():
+    while 1:
+        sleep()
+        if KEYS & 32 and level == 0:
+            new_game()
+`,
+    told: ["Because you pressed the start key 0.3 seconds ago.", [
+      "`level` changed from 0 to 1 (slow), 0.3 seconds ago.",
+      "`level` changed at that moment because you pressed the start key 0.3 seconds ago.",
+    ], {}],
+  },
+];
+
+for (const { habit, source, keys, subject, told } of HABITS) {
+  test(`a story about ${habit}`, () => {
+    const history = scripted(compile(source, { name: "habit" }), keys), { cycle } = history, textsOf = steps => steps.map(({ text }) => text);
+    const story = typeof subject === "string" ? explainVariable(history, cycle, subject) : explainPixel(history, cycle, ...subject);
+    const branches = Object.fromEntries(story.branches.map(({ title, steps }) => [title, textsOf(steps.slice(1))]));
+    assert.deepEqual([story.answer, textsOf(story.steps), branches, ...story.also ? [story.also.text] : []], told);
+    assertTold(history, diaryOf(history), story, habit, {});
+  });
+}
+
+test("a key that is down for a single cycle", () => {
+  // The program sees the pads as they were two cycles before it reads them.
+  const image = compile("var seen\n\nfun main():\n    while 1:\n        sleep()\n        if KEYS & 1:\n            seen += 1\n", { name: "short" });
+  const nobody = scripted(image, [[4, 0]]), reads = [];
+  eachInstruction(nobody, ({ cycle, pc }) => { if (decode(image.rom[pc >>> 2]).name === "lw" && cycle > 2 * TICK_CYCLES) reads.push(cycle); });
+  for (const [before, seen] of [[KEY_DELAY + 1, 0], [KEY_DELAY, 1], [KEY_DELAY - 1, 0]]) {
+    const history = new History(image), down = reads[0] - before;
+    history.advance(down - history.cycle);
+    history.setKeys(1);
+    history.advance(1);
+    history.setKeys(0);
+    history.advance(TICK_CYCLES);
+    const { subject, steps } = explainVariable(history, history.cycle, "seen");
+    assert.deepEqual([subject.value, steps.at(-1).press?.down], [seen, seen ? down : undefined], `down ${before} cycles before the program looks`);
+  }
+});
+
+test("lengths of time", () => {
+  const seconds = [0.0156, 0.0943, 0.096, 0.96, 1.02, 3.249, 9.94, 9.96, 59.6, 119.4, 121, 600];
+  assert.deepEqual(seconds.map(s => duration(s * 2 ** 20)), ["0.02 seconds", "0.09 seconds", "0.1 seconds", "1 second", "1 second", "3.2 seconds", "9.9 seconds", "10 seconds", "60 seconds", "119 seconds", "2 minutes", "10 minutes"]);
 });
 
 test("a value that was handed on from element to element", () => {

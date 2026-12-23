@@ -85,6 +85,8 @@ BUGS = [                                       # file, what is wrong, text, text
      "bad |= update() | look_at_changes();", "update(); bad |= look_at_changes();"),
     (L, "problems reported by T are ignored",
      "u32 bad = t_cycle(high, low);", "u32 bad = 0 * t_cycle(high, low);"),
+    ("tsim/lockstep.py", "of a sample only the first piece is compared",
+     "for first, end in pieces:", "for first, end in [pieces[0], (1 << 60, pieces[-1][1])]:"),
     ("tsim/lockstep.py", "a recording of another program is accepted",
      'assert run.get("image_crc32", image_crc(image)) == image_crc(image)', "assert run"),
     ("tsim/lockstep.py", "the state at the end of a recording is not looked at",

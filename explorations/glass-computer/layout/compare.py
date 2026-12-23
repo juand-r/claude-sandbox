@@ -7,10 +7,11 @@ is needed:
 1. networks(): transistors in series and side by side are taken together, because the drawing
    may have a stack in another order, and may split a wide transistor into fingers.
 2. match(): a net is recognised by what is around it. Every net gets a colour, a number made of
-   the colours of the nets that share a transistor with it and of the part it plays there. This is
-   done a few times over, so that a colour speaks for a larger and larger surrounding. A
+   the colours of the nets that share a transistor with it and of the part it plays there. A
    colour that appears once in the drawing and once in the circuit is the same net. It gets a
    colour of its own, which helps to tell its neighbours apart, and so on from the pads inwards.
+   When this finds nothing new, the colours are made again from the new colours, so that they
+   speak for a larger surrounding. Looking near first keeps a damage from hiding the rest of the chip.
 3. At last all transistors are compared one by one, by exact numbers. Two different things that have the
    same colour by chance can therefore lead to a false alarm, but never hide a difference.
 
@@ -24,7 +25,7 @@ import numpy as np
 from numba import njit
 
 FET, SERIES, PARALLEL = 0, 1, 2
-ROUNDS = 4            # how far a net looks around before its colour is compared
+FAR = 6               # how many transistors away a net looks at most
 UNKNOWN = -1
 
 
@@ -171,8 +172,9 @@ def recognise(drawn, wanted, known, nets, used, expected):
     drawn, wanted   the two sides
     known           pairs of nets (drawn, wanted) to begin with
     nets, used      for each side: how many nets, and which ones have a transistor
-    expected        {net of the circuit: drawn net}, asked only when several nets are equally good
-    Returns (partner of each drawn net, how many nets were chosen among equals)."""
+    expected        {net of the circuit: drawn net}, by place. Asked only when several nets are equally good, or
+                    when the two sides differ and nothing else is left to go by
+    Returns (partner of each drawn net, how many nets were chosen among equals, how many by their place)."""
     partner = np.full(nets[0], UNKNOWN, np.int64)
     taken = np.zeros(nets[1], bool)
     colours = [np.zeros(n, np.uint64) for n in nets]         # own colours; 0 is not recognised yet
@@ -182,35 +184,48 @@ def recognise(drawn, wanted, known, nets, used, expected):
         partner[d], taken[w] = w, True
         colours[0][d] = colours[1][w] = _own(w)
 
+    def once(colours_there, nets_there):
+        """Colours that only one net has, and these nets."""
+        values, first, count = np.unique(colours_there, return_index=True, return_counts=True)
+        return values[count == 1], nets_there[first[count == 1]]
+
     found(*np.array(known, np.int64).T)
     while True:
         left = [used[0][partner[used[0]] == UNKNOWN], used[1][~taken[used[1]]]]
         if not len(left[0]) or not len(left[1]):
-            return partner, choices
-        seen = []
-        for side, own, still in zip((drawn, wanted), colours, left):
-            c = own
-            for _ in range(ROUNDS):
-                c = np.where(own > 0, own, look_around(c, *side))
-            seen.append(c[still])
-        once = []
-        for c, still in zip(seen, left):
-            values, first, count = np.unique(c, return_index=True, return_counts=True)
-            once.append((values[count == 1], still[first[count == 1]]))
-        _, i, j = np.intersect1d(once[0][0], once[1][0], assume_unique=True, return_indices=True)
-        if len(i):
-            found(once[0][1][i], once[1][1][j])
+            return partner, choices, 0
+        seen, new = colours, ()
+        for _ in range(FAR):
+            seen = [np.where(own > 0, own, look_around(c, *side)) for c, own, side in zip(seen, colours, (drawn, wanted))]
+            (a, drawn_nets), (b, wanted_nets) = (once(c[still], still) for c, still in zip(seen, left))
+            _, i, j = np.intersect1d(a, b, assume_unique=True, return_indices=True)
+            if len(i):
+                new = drawn_nets[i], wanted_nets[j]
+                break
+        if new:
+            found(*new)
             continue
-        # Nothing new. If the rest looks the same on both sides, it contains things that can be exchanged
-        # with each other. Then any of them will do, best the one that is where it should be.
-        if len(seen[0]) != len(seen[1]) or (np.sort(seen[0]) != np.sort(seen[1])).any():
-            return partner, choices
-        values, count = np.unique(seen[0], return_counts=True)
-        equal = [still[c == values[count.argmin()]] for c, still in zip(seen, left)]
+        # Nothing new. A colour that two or more nets have, and equally many on both sides, belongs to
+        # things that can be exchanged with each other. Any of them will do, best the one that is where it should be.
+        seen = [c[still] for c, still in zip(seen, left)]
+        (a, times), (b, times_wanted) = (np.unique(c, return_counts=True) for c in seen)
+        both, i, j = np.intersect1d(a, b, assume_unique=True, return_indices=True)
+        same = times[i] == times_wanted[j]
+        if not same.any():
+            break
+        rarest = both[same][times[i][same].argmin()]
+        equal = [still[c == rarest] for c, still in zip(seen, left)]
         w = equal[1][0]
         d = expected.get(int(w))
         found(np.array([d]) if d in equal[0] else equal[0][:1], np.array([w]))
         choices += 1
+
+    # The two sides differ. The names by place keep the messages near the damage.
+    free = set(left[0].tolist())
+    pairs = {expected[w]: w for w in left[1].tolist() if expected.get(w) in free}
+    for d, w in pairs.items():
+        partner[d] = w
+    return partner, choices, len(pairs)
 
 
 # ---- 3. the exact comparison ---------------------------------------------------------------------
@@ -251,8 +266,8 @@ def match(drawn, wanted, names, pads, boxes, places=None):
     names           of the nets of the circuit
     pads            {name: number of the drawn net}: gnd, vdd and all nets that lead out of the chip
     boxes           gate area of each drawn transistor, for messages
-    places          {name: number of the drawn net where this one should be}. It decides only between nets
-                    that could be exchanged without changing the circuit"""
+    places          {name: number of the drawn net where this one should be}. It decides between nets that could be
+                    exchanged without changing the circuit, and makes the messages better if there are differences"""
     number = {n: i for i, n in enumerate(names)}
     known = [(net, number[name]) for name, net in pads.items()]
     sides, nets, used = [], [], []
@@ -265,7 +280,7 @@ def match(drawn, wanted, names, pads, boxes, places=None):
     if len({d for d, _ in known}) != len(known):
         return Match([], [f"pads are connected with each other: {pads}"], "")
     expected = {number[name]: net for name, net in (places or {}).items()}
-    partner, choices = recognise(Side.of(sides[0]), Side.of(sides[1]), known, nets, used, expected)
+    partner, choices, by_place = recognise(Side.of(sides[0]), Side.of(sides[1]), known, nets, used, expected)
 
     # Nets that were not recognised get numbers that the circuit does not have.
     strange = partner == UNKNOWN
@@ -308,8 +323,10 @@ def match(drawn, wanted, names, pads, boxes, places=None):
         touched = np.unique(np.concatenate([drawn[k] for k in ("gate", "source", "drain")]))
         assert all(found[n] for n in touched.tolist()), "a net has no name although all transistors agree"
         assert max(Counter(filter(None, found)).values()) == 1, "two drawn nets have the same name"
+        assert by_place == 0, "all transistors agree, but some nets were only recognised by their place"
     stacks = sum(t.op != FET for *_, t in sides[0])
     summary = (f"{len(drawn['type'])} drawn gate areas and {len(wanted['type'])} transistors of the circuit; "
                f"{len(sides[0])} and {len(sides[1])} after fingers and stacks are taken together ({stacks} stacks, {reordered} of them in another order); "
-               f"{len(partner) - int(strange.sum())} nets recognised from {len(known)} pads, {choices} chosen among equals; {len(differences)} differences")
+               f"{len(partner) - int(strange.sum()) - by_place} nets recognised from {len(known)} pads, {choices} chosen among equals, "
+               f"{by_place} only by their place; {len(differences)} differences")
     return Match(found, differences, summary)

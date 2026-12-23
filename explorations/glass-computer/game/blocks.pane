@@ -68,7 +68,7 @@ fun pause():                  # stops the game until somebody presses start agai
     for y in PAUSE_ROW - 1..PAUSE_ROW + 2:
         for x in 0..COLS:
             paint_square(x, y, board[y * COLS + x])
-    if not flash:
+    if not flash:             # while rows are taken out, no piece is falling
         paint_piece()
 
 fun show_end():               # says that the game is over and shows the best score
@@ -262,7 +262,7 @@ const ROWS = 18               # how many squares fit on top of each other
 const SHINING = 14            # ticks for which full rows are white before they go
 const SINKING = 2             # ticks until the next two columns come down
 
-var board bytes[COLS * ROWS]  # what lies on every square, 0 is nothing, 1 to 7 a pane
+var board bytes[COLS * ROWS]  # what lies on every square, 0 to 8 as in the table looks
 var full bytes[ROWS]          # 1 for every row without a gap
 var sinks bytes[ROWS]         # how far every row has to come down
 var flash                     # 1 while full rows are being taken out
@@ -302,7 +302,7 @@ fun take_out_rows():          # takes out the full rows and lets the others come
     for y in 0..ROWS:
         if full[y]:
             for x in 0..COLS:
-                paint_square(x, y, SHINE)
+                put(x, y, SHINE)
     wait(SHINING)
     for i in 0..COLS / 2:     # two columns at a time, from the middle to the sides
         sink_column(COLS / 2 - 1 - i)

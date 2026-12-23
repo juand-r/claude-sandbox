@@ -4,6 +4,9 @@ Written 23 December, 05:10 UTC, while the first round (time strip, marks, answer
 being built. To be built after the critics of the first round have been answered. Both were in `docs/PLAN.md` from the
 start, as "editing the program in the page" and "lesion experiment". If time runs short, A comes before B.
 
+Note, 05:15: B is already the last, optional item in the task of the worker who builds the two worlds. It is written down here
+as well, in case that worker does not get to it.
+
 ## Why these two
 
 The page claims that everything on it is computed and nothing is prepared. A visitor cannot see that from an answer

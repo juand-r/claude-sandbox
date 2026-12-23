@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path[:0] = [str(HERE), str(ROOT / "tests/hw")]
 import programs  # noqa: E402
-from prove import Graph, translate  # noqa: E402
+from aig import Graph, translate  # noqa: E402
 
 LISTING = ROOT / "tests/emu/rv32i-listing.txt"      # the manual's table, unchanged
 IMAGES = ROOT / "build/riscv-tests"                 # node tests/emu/riscv-tests/build.mjs

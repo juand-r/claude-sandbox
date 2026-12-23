@@ -27,7 +27,7 @@ import numpy as np
 from numba import njit
 
 from cut import BUILD, HERE, OUT
-from prove import Graph, translate
+from aig import Graph, translate
 
 sys.path.insert(0, str(HERE.parent / "hw"))
 from cells import CELLS, GND, LG, VDD, Fet, W_LOAD, L_LOAD, fets  # noqa: E402
@@ -131,7 +131,7 @@ class Switches:
                 self.driven = own
                 return
             self.low, self.high = new
-        raise RuntimeError("the circuit does not settle")
+        raise ValueError("the circuit does not settle")
 
 
 def load(line):

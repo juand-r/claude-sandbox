@@ -11,6 +11,7 @@ import { parse } from "../lang/syntax.mjs";
 export const NO_STATEMENT = -1;
 const NOWHERE = -1;
 const START = "_start";                          // the part of the runtime that runs first
+const MAIN = "main";                             // what it calls: the whole program
 const SCREEN = "screen";                         // the array that the program paints into
 const WORD = 4;
 const A0 = 10;                                   // the register of the first argument
@@ -226,7 +227,7 @@ class Program {
       if ((kind === "assign" || kind === "store") && this.isShared(name)) changes[this.fn[i]].add(name);
       if (this.enters[i] !== null) callsOf[this.fn[i]].add(this.enters[i]);
     });
-    this.paints = changes.map(names => [...names].every(name => name === SCREEN));
+    this.paints = changes.map((names, f) => this.functions[f].name !== MAIN && [...names].every(name => name === SCREEN));
     for (let isDone = false; !isDone;) {
       isDone = true;
       callsOf.forEach((callees, f) => {

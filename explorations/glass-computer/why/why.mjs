@@ -101,7 +101,7 @@ class Explanation {
       // That something was done at this moment is a question of its own only if nothing else can be asked.
       if (part === main || links.length === 0 || (part === "time" && this.isPixel && branches.length > 0)) continue;
       const other = branch(part, links), above = branches.at(-1);
-      if ((part === "place" && other.steps.at(-1).loop) || isSameTale(other.steps, story.steps)) continue;
+      if ((part === "place" && other.steps.at(-1).loop) || !hasNews(other.steps, story.steps)) continue;
       // One statement often says both the column and the row, as in paint(3, 4).
       if (part === "row" && above?.part === "column" && this.saidByOne(above.steps, other.steps)) branches.splice(-1, 1, branch("place", links));
       else branches.push(other);
@@ -147,7 +147,7 @@ class Explanation {
       return { value: withPart(value, "value"), time: withPart([causes.ran(instance)], "time") };
     }
     const parts = { column: [], row: [], place: [], colour: [], time: withPart([causes.ran(instance)], "time") };
-    const mask = causes.moved(target.mask, target.address, store), around = causes.testsAround(instance);
+    const mask = causes.moved(target.mask, target.address, store), isAround = this.testsAround(instance);
     const open = graph.reads(instance, [{ id: store, place: true }]).map(use => ({ use, factor: use.factor, isColour: false, extra: 0, isStarter: false, via: [] }));
     open.push(...graph.reads(instance, [{ id: store, mask }]).map(use => ({ use, factor: null, isColour: true, extra: 0, isStarter: false, via: [] })));
     while (open.length > 0) {
@@ -165,10 +165,19 @@ class Explanation {
       // A number is no reason if a variable only began with it and then changed.
       if (uses.length === 0) add([{ role: "constant", cost: isStarter ? COST.table : COST.constant, use, node: { kind: "constant", id: local.id } }]);
       // Which value it got may also depend on tests. Those that let the store run are no news: they belong to the moment.
-      add(causes.reasonsToRun(graph.instanceOf(local.id)).filter(({ role, node }) => role === "if" && !around.has(node.instance)));
+      add(causes.reasonsToRun(graph.instanceOf(local.id)).filter(({ role, node }) => role === "if" && !isAround(node.instance)));
     }
     for (const [part, links] of Object.entries(parts)) for (const link of links) link.cost += weights[part];
     return parts;
+  }
+
+  /** Tells of a test whether it decided that a statement ran. For a `for` loop around the
+   *  statement every round counts, not only the last one. */
+  testsAround(instance) {
+    const { graph, program } = this, isFor = test => program.statements[graph.statement(test)].kind === "for";
+    const nameOf = test => isFor(test) ? `${graph.statement(test)} in ${graph.callOf(test)}` : test;
+    const names = new Set([...this.causes.testsAround(instance)].map(nameOf));
+    return test => names.has(nameOf(test));
   }
 
   /** The node of the statement that gave a local variable its value in the same tick, or null
@@ -250,8 +259,8 @@ function directionOf(factor, value) {
   return Math.abs(factor * value) < LINE_BYTES ? "column" : "place";
 }
 
-/** Are all steps after the first the same? One tick is like another. */
-function isSameTale(a, b) {
+/** Is there a step in a branch that is not in the main line? One tick is like another. */
+function hasNews(branch, main) {
   const isSame = (x, y) => (x.isTick && y.isTick) || ["kind", "cycle", "pc", "isConstant"].every(field => x[field] === y[field]);
-  return a.length === b.length && a.every((step, i) => i === 0 || isSame(step, b[i]));
+  return branch.slice(1).some(step => !main.slice(1).some(other => isSame(step, other)));
 }
