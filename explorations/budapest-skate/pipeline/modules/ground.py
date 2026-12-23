@@ -354,9 +354,9 @@ def ridged_boards(k, room, mid, side, step, y, high):
                 k.mesh(np.column_stack([v[:, 0], y - high * (1 - np.abs((v - o) @ n) / half), v[:, 1]]), f)
 
 
-def cladding(k, shape, y, xs=(), zs=(), joint=0.008):
-    """Slabs of stone; the joints at xs and zs are only in the relief."""
-    front(k, shape, y + (0.008 if k.level == "relief" else 0))
+def cladding(k, shape, y, xs=(), zs=(), joint=0.018):
+    """Slabs of stone; the joints at xs and zs are only in the relief, a little wider than in reality, since a pixel of that picture is 14 mm."""
+    front(k, shape, y + (0.014 if k.level == "relief" else 0))
     if k.level == "relief":
         x0, z0, x1, z1 = shape.bounds
         lines = [shapely.box(x - joint / 2, z0, x + joint / 2, z1) for x in xs] + [shapely.box(x0, z - joint / 2, x1, z + joint / 2) for z in zs]

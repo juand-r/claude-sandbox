@@ -225,7 +225,7 @@ def build(k):
     for prev, at, nxt in ((A, B, C), (B, C, D)):
         arc = corner_arc(k, prev, at, nxt, 6)
         with k.use("plinth"):
-            k.sweep([(0, FOOT), (0, 0.75)], arc); k.sweep([(0, 4.65), (0, G)], arc)
+            k.sweep([(0, FOOT), (0, 0.75), (-0.06, 0.75)], arc, caps=False); k.sweep([(-0.06, 4.65), (0, 4.65), (0, G)], arc, caps=False)
         with k.use("shop"):
             k.sweep([(-0.05, 0.75), (-0.05, 4.65)], arc)
         with k.use("wall"):
@@ -253,7 +253,7 @@ def build(k):
         ring = ring[::-1]
     with k.use("trim"):
         k.sweep([(0, 0), (0.1, 0.05), (0.14, 0.16), (0.5, 0.2), (0.55, 0.38), (-0.3, 0.42), (-0.3, 0.3)], ring, closed=True, z=TOP - 0.02)
-        k.sweep([(-0.05, TOP), (-0.05, TOP + 0.6), (0.25, TOP + 0.6), (0.25, TOP + 0.3)], [tuple(r) for r in Polygon(YARD[::-1] if Polygon(YARD).exterior.is_ccw is False else YARD).exterior.coords[:-1]], closed=True)
+        k.sweep([(0.25, TOP + 0.3), (0.25, TOP + 0.6), (-0.05, TOP + 0.6), (-0.05, TOP)], [tuple(r) for r in Polygon(YARD[::-1] if Polygon(YARD).exterior.is_ccw is False else YARD).exterior.coords[:-1]], closed=True)
     if k.lod == 0:                                                                               # row of teeth under the edge of the roof
         with k.use("teeth"):
             k.sweep([(0.05, 0), (0.05, 0.16)], ring, closed=True, z=TOP - 0.18)

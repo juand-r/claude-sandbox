@@ -72,15 +72,15 @@ def portico(k):
                 k.box(1.5, 0.3, CAPS - FLOOR, -half + 0.75, 0.15)
         with k.use("inside"):
             with k.at(0, y + 2 * PITCH - 0.5, FLOOR):
-                k.wall(half - 2 * PITCH - 0.6, CAPS - FLOOR, x=-half + 1.0)
-            k.face([[-2 * PITCH + 0.4, y + 2 * PITCH - 0.5, FLOOR], [-2 * PITCH + 0.4, y + 2 * PITCH + 3.2, FLOOR], [-2 * PITCH + 0.4, y + 2 * PITCH + 3.2, CAPS], [-2 * PITCH + 0.4, y + 2 * PITCH - 0.5, CAPS]])
+                k.wall(half - 2 * PITCH - 0.6, CAPS - FLOOR + 0.7, x=-half + 1.0)
+            k.face([[-2 * PITCH + 0.4, y + 2 * PITCH - 0.5, FLOOR], [-2 * PITCH + 0.4, y + 2 * PITCH + 3.2, FLOOR], [-2 * PITCH + 0.4, y + 2 * PITCH + 3.2, CAPS + 0.7], [-2 * PITCH + 0.4, y + 2 * PITCH - 0.5, CAPS + 0.7]])
         with k.use("trim"):
             for x in (-3.5 * PITCH + 0.2, -2.5 * PITCH, -2 * PITCH - 0.35):
                 with k.at(x, y + 2 * PITCH - 0.5, FLOOR):
                     k.pilaster(1.3, 0.25, CAPS - FLOOR, cap=False)
                     k.box(1.7, 0.55, 1.7, 0, -0.1, CAPS - FLOOR - 1.7, bottom=True); k.box(1.6, 0.45, 0.6, 0, -0.1, 0)
     with k.use("inside"), k.at(0, y + 2 * PITCH + 3.2, FLOOR):
-        k.wall(4 * PITCH - 0.8, CAPS - FLOOR, [rect(0, 0, 2.7, 7.0, "door")], depth=0.5, x=-2 * PITCH + 0.4, door="door")
+        k.wall(4 * PITCH - 0.8, CAPS - FLOOR + 0.7, [rect(0, 0, 2.7, 7.0, "door")], depth=0.5, x=-2 * PITCH + 0.4, door="door")
         with k.use("trim"):
             k.surround(rect(0, 0, 2.7, 7.0), 0.45, 0.25, sill=False); k.box(4.4, 0.7, 0.45, 0, -0.3, 7.5, bottom=True)
         with k.use("inside"):
@@ -157,8 +157,8 @@ def link(k):
         with k.use("frieze"):
             k.wall(x1 - x0 + 14, 17.2 - 14.4, x=x0 - 13, z=14.4)
     with k.use("trim"):
-        S.cornice(k, [(x0 - 13, MAIN_Y), (x1 + 1, MAIN_Y)], 0.8, 1.2, 17.2, teeth=0.62)
-        S.parapet(k, [(x0 - 13, MAIN_Y - 0.1), (x1 + 1, MAIN_Y - 0.1)], RAIL - 18.4, 18.4, step=0.52, post=3.2)
+        S.cornice(k, [(x0 - 13, MAIN_Y), (x1 + 1, MAIN_Y)], 0.8, 1.2, 17.2)
+        S.parapet(k, [(x0 - 13, MAIN_Y - 0.1), (x1 + 1, MAIN_Y - 0.1)], RAIL - 18.4, 18.4, step=0.80, post=3.4)
 
 
 def pavilion(k):
@@ -166,7 +166,7 @@ def pavilion(k):
     xc, w = -44.4, 17.4; top, cor, tip = 13.4, 16.1, 18.7; r = 0.52; yf = -46.6; pitch = 2.98; half = 2.5 * pitch + 0.48; y = yf + 0.95; end = -13.4
     with k.at(xc, 0, 0):
         with k.use("plinth"):
-            podium(k, [(-half - 0.22, end), (-half - 0.22, yf + 0.22), (half + 0.22, yf + 0.22), (half + 0.22, end)], FLOOR); k.flat([(-half - 0.44, yf), (half + 0.44, yf), (half + 0.44, y + 6), (-half - 0.44, y + 6)], FLOOR)
+            podium(k, [(-half - 0.22, end), (-half - 0.22, yf + 0.22), (half + 0.22, yf + 0.22), (half + 0.22, end)], FLOOR); k.flat([(-half - 0.44, yf), (half + 0.44, yf), (half + 0.44, end), (-half - 0.44, end)], FLOOR)
         with k.use("trim"):
             for i in range(6):
                 S.column(k, top - FLOOR, r, (i - 2.5) * pitch, y, FLOOR, cap=1.24, flutes=16, leaves=6, fine=None, form=S.ZIGZAG)
@@ -213,12 +213,12 @@ def block(k):
             low = [rect((i + 0.5) * step, 2.6, 1.3, 1.9) for i in range(n)] if L > 6 else []
             up = [arched((i + 0.5) * step, 9.2, 1.7, 4.6, n=6) for i in range(n)] if L > 6 else []
             with k.use("rustic"):
-                k.wall(L, 6.6 + 1.6, low, depth=0.3, z=-1.6, glass="glass", frame="trim" if k.lod == 0 else None, bars=(1, 1))
+                k.wall(L, 6.6 + 1.6, low, depth=0.3, z=-1.6, glass="glass")
             with k.use("stone"):
-                k.wall(L, 17.2 - 6.6, up, depth=0.35, z=6.6, glass="glass", frame="trim" if k.lod == 0 else None, bars=(1, 2))
+                k.wall(L, 17.2 - 6.6, up, depth=0.35, z=6.6, glass="glass")
                 with k.use("trim"):
                     for i in range(len(up)):
-                        k.box(2.5, 0.30, 0.30, (i + 0.5) * step, -0.12, 14.2, bottom=True); k.box(2.3, 0.26, 0.24, (i + 0.5) * step, -0.10, 8.95, bottom=True)
+                        k.box(2.5, 0.30, 0.30, (i + 0.5) * step, -0.12, 14.2, bottom=True)
                     for i in range(n + 1):
                         k.pilaster(0.75, 0.20, 17.2 - 7.3, min(max(i * step, 0.38), L - 0.38), 7.3, cap=False)
     with k.use("trim"):

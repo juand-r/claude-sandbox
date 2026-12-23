@@ -19,7 +19,6 @@ import common
 import facade_rules as rules
 import packlib as P
 from facade_rules import seed_of  # noqa: F401  (used by others under this name)
-from modules import base as modules
 
 # name -> (byte offset, type).  u8 or u16, little-endian.
 FIELDS = {
@@ -67,23 +66,14 @@ def hex_rgb(s):
 
 
 class Choice:
-    """Picks facade pieces (modules/*.py) by role and tags.  Returns the layer number that pack_pieces.py gave the piece, 0 = plain wall.  number(name) also knows pieces
-    that are not made yet."""
+    """The numbers of the pieces (modules/*.py): the layer that pack_pieces.py gave each, 0 = plain wall.  Also knows the pieces of docs/facades.json that are not made yet."""
 
     def __init__(self):
         import pack_pieces
-        self.layer = layer = pack_pieces.layers()
-        self.by_role = {}
-        for m in modules.load():
-            self.by_role.setdefault(m.role, []).append((layer[m.name], set(m.tags)))
+        self.layer = pack_pieces.layers()
 
     def number(self, name):
         return 0 if name in (None, "blank") else self.layer[name]
-
-    def __call__(self, role, style, r):
-        have = self.by_role.get(role, [])
-        fit = [k for k, tags in have if style in tags] or [k for k, _ in have]
-        return fit[r.integers(len(fit))] if fit else 0
 
 
 def put(row, name, v):

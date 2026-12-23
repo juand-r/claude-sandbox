@@ -376,17 +376,16 @@ def balcony_share(bal, place):
 
 
 def balcony_axes(place, share, n):
-    """How many of n axes have a balcony, and whether they stand in the middle or grow from the ends."""
-    want = max(1, round(share * n))
-    if place == "middle axis":                                      # layout.js keeps them symmetrical: odd with odd, even with even
-        return min(n, want if (n - want) % 2 == 0 else 2 if want == 1 else want - 1), True
-    if place == "middle and ends":
-        return min(n, max(3, want | 1) if n % 2 else max(2, want & ~1)), False
-    if place == "all":
-        return min(n, want), True
-    if place in ("ends", "in pairs, every third and fourth axis"):
-        return min(n, max(2, 2 * round(want / 2))), False
-    raise ValueError(f"unknown place of balconies: {place}")
+    """How many of n axes have a balcony, and whether they stand in the middle or grow from the ends.  layout.js keeps them symmetrical: an odd number if there is an
+    odd number of axes, else an even one."""
+    if place not in ("middle axis", "middle and ends", "all", "ends", "in pairs, every third and fourth axis"):
+        raise ValueError(f"unknown place of balconies: {place}")
+    want, middle = max(1, round(share * n)), place in ("middle axis", "all") or n <= 3
+    if not middle:
+        want = max(want, 3 if n % 2 else 2)                         # one at each end, and one in the middle if the axes are odd
+    if (n - want) % 2:
+        want += 1 if want == 1 or place == "all" else -1
+    return min(n, want), middle
 
 
 def balcony_floors(shares, levels, dice):

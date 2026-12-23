@@ -17,7 +17,7 @@ from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kit.kit import export, preview  # noqa: E402
-from shared_4 import circle, colour_light, doorway, facade, finial, foil, gothic_window, lancet, on_plane, pairs, parapet, pierced, pinnacle, plane_frame, rim, roof_ring, sheet, slab, spike, spread, string  # noqa: E402
+from shared_4 import circle, doorway, facade, finial, foil, gothic_window, lancet, light_weight, on_plane, pairs, parapet, pierced, pinnacle, plane_frame, relief, rim, roof_ring, sheet, slab, spike, spread, string  # noqa: E402
 
 E, N, FRONT, GROUND = -573.73, 501.73, 135.0, 166.9
 C, HALF = -1.31, 11.84                               # axis and half width of the middle block
@@ -98,7 +98,7 @@ def portals(k):
                     k.lathe([(0.42, 0), (0.42, 0.5), (0.3, 0.7), (0.3, 3.9), (0.42, 4.3), (0.75, 5.3), (1.35, 6.1), (1.5, 6.5)], 10, x, -0.05, crease=30)
                 for a, x in zip(arches, xs):
                     if k.lod == 0:
-                        slab(k, Polygon(lancet(x, 0, 3.7, 5.5, 0.55, n)).difference(Polygon(a)), -0.14, 0)
+                        relief(k, Polygon(lancet(x, 0, 3.7, 5.5, 0.55, n)).difference(Polygon(a)), 0.14)
         w = 8.1
         with k.use("trim"):
             k.box(2 * w, 1.65, 0.3, 0, -0.8, 6.5, bottom=True)
@@ -470,5 +470,5 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2], [VIEWS[v] for v in sys.argv[3:] or VIEWS], (480, 400))
     else:
-        colour_light()
+        light_weight()
         export("finance_ministry", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["r5639456", "w1462554195"], info={"name": "Ministry of the Interior (former Ministry of Finance)", "local": "Pénzügyminisztérium", "year": 1904, "by": "Sándor Fellner"})

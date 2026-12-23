@@ -215,12 +215,20 @@ def main():
     out = P.part_dir("marks")
     with open(P.BUILD / "ground_cache/decks.pkl", "rb") as f:
         bridges = pickle.load(f)["deck"]
-    above = {}                                                     # rails and markings on bridges, by region
+    above = {}                                                     # rails and markings on bridges, by region, cut at its border
     for d in bridges:
-        for what in ("rail", "marking"):
+        for what, key, make in (("rail", "line", shapely.LineString), ("marking", "poly", shapely.Polygon)):
             for x in d.get(what, []):
-                c = np.asarray(x["line" if what == "rail" else "poly"], float)[:, :2].mean(0)
-                above.setdefault(tuple(int(i) for i in P.region_of(*c)), {"rail": [], "marking": []})[what].append(x)
+                g = make(np.asarray(x[key], float)[:, :2])
+                e0, n0, e1, n1 = np.floor(np.array(g.bounds) / P.REGION).astype(int)
+                for r in ((i, j) for i in range(e0, e1 + 1) for j in range(n0, n1 + 1)):
+                    if e0 == e1 and n0 == n1:
+                        pieces = [g]
+                    else:
+                        cut = shapely.intersection(g if what == "rail" else shapely.make_valid(g), shapely.box(r[0] * P.REGION, r[1] * P.REGION, (r[0] + 1) * P.REGION, (r[1] + 1) * P.REGION))
+                        pieces = [q for q in shapely.get_parts(cut) if q.geom_type == g.geom_type]
+                    for q in pieces:
+                        above.setdefault(r, {"rail": [], "marking": []})[what].append({**x, key: shapely.get_coordinates(q if what == "rail" else q.exterior)})
     total = [0, 0]
     for rx, rn in todo:
         m, r = Mesh(rx, rn), load_part(rx, rn)

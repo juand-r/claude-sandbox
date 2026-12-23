@@ -14,6 +14,7 @@ import shapely
 from shapely.geometry import Polygon, box as sbox
 from shapely.geometry.polygon import orient
 
+import kit.kit
 from kit import Kit, arched
 from kit.kit import _earcut, _parts
 

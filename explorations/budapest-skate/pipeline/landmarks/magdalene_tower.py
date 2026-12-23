@@ -18,7 +18,7 @@ from shapely.geometry import LineString, Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kit.kit import export, preview  # noqa: E402
-from shared_4 import buttress, circle, colour_light, doorway, foil, lancet, pierced, rim, sheet, slab, sloped, splay, string, tracery_holes  # noqa: E402
+from shared_4 import buttress, circle, doorway, lancet, light_weight, pierced, relief, rim, sheet, slab, sloped, splay, string, tracery_holes  # noqa: E402
 
 E, N, FRONT, GROUND = -839.69, 668.42, 223.2, 162.0
 C, A, B = (0.8, -21.0), 4.4, 4.2                     # axis, half width of the square part, inner radius of the octagon
@@ -217,7 +217,7 @@ def lean_to(k, x0, x1, y0, y1, z0, z1, windows=True):
                 doorway(k, h, 0, 0.3, "glass")
                 if k.lod == 0:
                     with k.use("trim"):
-                        slab(k, h.buffer(0.18, join_style="mitre").difference(h), -0.05, 0)
+                        relief(k, h.buffer(0.18, join_style="mitre").difference(h), 0.05)
                     with k.use("iron"), k.nocollide():
                         a, b, c, d = h.bounds
                         for x in np.linspace(a, c, 5)[1:-1]:
@@ -251,7 +251,7 @@ def porch(k):
             with k.use("trim"):
                 for x in (-w + 0.35, -w + 1.55, w - 1.55, w - 0.35):
                     k.box(0.74, 0.2, 0.32, x, -0.1, 5.5, bottom=True); k.box(0.72, 0.2, 0.2, x, -0.1, 1.0)
-                slab(k, Polygon(lancet(0, 0.12, 2.6, 5.0, 0.5, 6)).difference(Polygon(door)), -0.1, 0)
+                relief(k, Polygon(lancet(0, 0.12, 2.6, 5.0, 0.5, 6)).difference(Polygon(door)), 0.1)
                 string(k, 2 * w, 5.85, 0.12, 0.2, -w)
                 k.box(2 * w + 0.7, 0.42, 0.28, 0, -0.2, z - 0.28, bottom=True)
                 if k.lod == 0:
@@ -358,5 +358,5 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2], [VIEWS[v] for v in sys.argv[3:] or VIEWS], (420, 520))
     else:
-        colour_light()
+        light_weight()
         export("magdalene_tower", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["w250071203"], info={"name": "Mary Magdalene Tower", "local": "Mária Magdolna-torony", "year": 1470, "by": "unknown"})

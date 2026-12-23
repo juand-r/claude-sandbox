@@ -731,6 +731,7 @@ def gable(k, half, y, z, rise, t, out, back, roof, tympanum=None):
         for a, b in (((-half, z), (0, z + rise)), ((0, z + rise), (half, z))):                               # front edge of the sheets
             k.face([[a[0], y, a[1] - 0.02], [b[0], y, b[1] - 0.02], [b[0], y, b[1] + e], [a[0], y, a[1] + e]])
         k.face([[0, back, z + rise + e], [-half, back, z + e], [-half, y, z + e], [0, y, z + rise + e]]); k.face([[half, y, z + e], [half, back, z + e], [0, back, z + rise + e], [0, y, z + rise + e]])
+        k.face([[half, y, z - 0.02], [half, back, z - 0.02], [half, back, z + e], [half, y, z + e]]); k.face([[-half, back, z - 0.02], [-half, y, z - 0.02], [-half, y, z + e], [-half, back, z + e]])          # eaves
     k.face([[half, back, z], [-half, back, z], [0, back, z + rise + e]])
 
 
