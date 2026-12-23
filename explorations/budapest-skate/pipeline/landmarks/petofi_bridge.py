@@ -50,7 +50,7 @@ def road_line():
 
 road = road_line()
 GAPS = under_ways(PLACE)
-PADS = [p for f, (x, h) in LANDING.items() for p in fan(PLACE, [(x, -HALF), (x, HALF)], h, f, slope=0.055)]
+PADS = [p for f, (x, h) in LANDING.items() for p in fan(PLACE, [(x, -HALF), (x, HALF)], h, f, slope=0.055, side=3.0)]
 
 
 def under(s):

@@ -461,7 +461,7 @@ def portico(k):
             q = [(A[0] - s * dx, y0, A[1]), (0, y0, C[1] - t), (0, f + 0.5, C[1] - t), (A[0] - s * dx, f + 0.5, A[1])]
             k.face(q if s > 0 else q[::-1])
     with k.use("trim"):
-        k.flat(B(-w, y0, w, f + 0.5), z0 - 0.05, up=False)
+        k.flat(B(-w, y0, w, f + 0.5), z0 - 0.05, up=False); k.flat(B(-w + 0.5, y0, w - 0.5, f + 0.5), z0 - 0.04)
     with k.use("copper"):
         for s in (-1, 1):
             q = [(s * w, y0, z0 - 0.05), (s * w, -29.4, z0 - 0.05), (0, -29.4, z1 + 0.36), (0, y0, z1 + 0.36)]
@@ -483,7 +483,7 @@ def chariot_block(k):
     ring = [(b.bounds[0], b.bounds[1]), (b.bounds[2], b.bounds[1]), (b.bounds[2], b.bounds[3]), (b.bounds[0], b.bounds[3])]
     with k.use("trim"):
         sweep(k, [(0, 0), (0.15, 0.15), (0.55, 0.45), (0.7, 0.8), (0, 0.95)], ring, True, 33.6)
-        sweep(k, [(0, 0), (0.3, 0.15), (0.3, 0.55), (-0.3, 0.6)], [(-3.2, -31.4), (3.2, -31.4), (3.2, -24.0), (-3.2, -24.0)], True, 36.6)
+        sweep(k, [(0, 0), (0.3, 0.15), (0.3, 0.55), (-0.3, 0.6), (-0.3, -0.05)], [(-3.2, -31.4), (3.2, -31.4), (3.2, -24.0), (-3.2, -24.0)], True, 36.6)
         if k.lod == 0:
             with k.at(0, -31.4):
                 plate2(k, B(-2.6, 34.4, 2.6, 36.0).difference(B(-2.35, 34.65, 2.35, 35.75)), -0.08, 0)
@@ -579,6 +579,7 @@ def build(k):
         with k.use("wall"):                                           # flank of the wing beside the pavilion
             k.face([(VX, VY, 0), (VX, VY, CAP), (VX, WY + 1.4, CAP), (VX, WY + 1.4, 0)])
             k.face([(TO, TY + 7.4, 0), (TO, WY + 1.4, 0), (TO, WY + 1.4, CAP), (TO, TY + 7.4, CAP)])   # behind the tower
+            k.face([(PX, LY - 0.6, 0), (PX, LY + 0.1, 0), (PX, LY + 0.1, 33.4), (PX, LY - 0.6, 33.4)])      # beside the hall of the portico
         for x in (6, 15, 21, 30, 38, 46, 55, 62):
             k.flood(x, -46 if x < 25 else -36, 0.4, 150, (0, 1))
         k.flood(21, -35.5, 28, 50, (0, 1)); k.flood(21, -34.8, 31.6, 30, (0, 1))
@@ -602,7 +603,7 @@ def build(k):
     path = [p for i, p in enumerate(path) if i == 0 or math.dist(p, path[i - 1]) > 0.3]
     entablature(k, path)
     with k.use("trim"):                                               # attic
-        sweep(k, [(-0.15, 0), (-0.15, 1.75), (0.0, 1.85), (0.0, 2.2), (-0.7, 2.2), (-0.7, 0)], path, False, CORNICE)
+        sweep(k, [(0.15, -0.05), (-0.15, -0.05), (-0.15, 1.75), (0.0, 1.85), (0.0, 2.2), (-0.7, 2.2), (-0.7, 0)], path, False, CORNICE)
     with k.use("base"):
         sweep(k, [(0, -1.0), (0.2, -1.0), (0.2, 1.2), (0, 1.35)], front[:9] + [(-PX, PY + 0.01)], False)
         sweep(k, [(0, -1.0), (0.2, -1.0), (0.2, 1.2), (0, 1.35)], [(PX, PY + 0.01)] + front[11:], False)

@@ -42,7 +42,7 @@ def road_line():
 CITY = (-END - 0.7, END + 0.7)                                     # ends of the mapped deck; the terrain lies 1.8 m lower in Buda and 0.7 m higher in Pest
 road = road_line()
 GAPS = under_ways(site)
-PADS = [p for x, s in zip(CITY, (-1, 1)) for p in fan(site, [(x, SOUTH), (x, NORTH)], float(road.z(x)) + WATER, s, slope=0.05)]
+PADS = [p for x, s in zip(CITY, (-1, 1)) for p in fan(site, [(x, SOUTH), (x, NORTH)], float(road.z(x)) + WATER, s, slope=0.05, keep=shapely.box(-400, SOUTH - 1, 400, NORTH + 1))]
 # decks of their own on the map beside the middle line: the cycle track, the second track, the second roadway
 WALKS = [[(-247.2, 12.2), (-173.3, 11.3), (247.3, 12.6)], [(-247.4, -4.6), (247.5, -6.5)], [(-247.5, -10.6), (247.6, -11.7)]]
 

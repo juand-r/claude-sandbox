@@ -48,8 +48,8 @@ def road_line():
 CITY = (-190.0, 313.0)                                             # ends of the mapped deck in the frame of PLACE; in Buda the terrain lies 2.4 m below it
 road = road_line()
 GAPS = under_ways(PLACE)
-PADS = [*fan(PLACE, [(CITY[0], -13.6), (CITY[0], 13.6)], float(road.z(CITY[0])) + WATER, -1, slope=0.055, signs=(-1,)),
-        *fan(PLACE, [(CITY[1], -13.6), (CITY[1], 13.6)], float(road.z(CITY[1])) + WATER, 1, slope=0.055, reach=30.0)]
+PADS = [*fan(PLACE, [(CITY[0], -13.6), (CITY[0], 13.6)], float(road.z(CITY[0])) + WATER, -1, slope=0.055, reach=130.0, signs=(-1,), side=2.5),
+        *fan(PLACE, [(CITY[1], -13.6), (CITY[1], 13.6)], float(road.z(CITY[1])) + WATER, 1, slope=0.055, reach=30.0, side=2.5)]
 WALK = [(-249.3, -19.3), (118.5, -10.2), (141.2, -10.4), (160.4, -12.5), (216.4, -19.2), (224.8, -19.8), (250.2, -18.8)]           # the southern footway, a deck of its own on the map (frame of the site)
 
 
