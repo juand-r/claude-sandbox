@@ -10,7 +10,7 @@ In the play mode the city is a pencil drawing on paper. Paint turns it into the 
 | `web/src/render/pencil_lines.js` | finds the edges of the houses of a region (worker, runs in Node) |
 | `web/src/render/pencil_marks.js` | makes the paper grain and the loops for leaves at the start (worker), so nothing has to be loaded |
 
-Tests: `tests/paint.test.mjs`, `tests/pencil_lines.test.mjs`.
+Tests: `tests/paint.test.mjs`, `tests/pencil_lines.test.mjs`, `tests/pencil.test.mjs`.
 
 ## The drawing
 
@@ -35,6 +35,8 @@ Crowns get an outline, single leaves do not. A gap of one pixel gets no line eit
 **Colours are defined on the screen.** The tone curve of the renderer is measured once (`measure`) and turned round. If the curve changes, the paper stays the same.
 
 **Time of day**: white paper and dark pencil by day, grey paper with dark and light pencil at dusk, dark blue paper with light pencil at night; there the light pencil draws the light, and takes the colour of the lamps.
+
+**Weather**: white stands for the light of a sunlit place, or of an open one when clouds or fog keep the sun away (`sunlit`). Far things fade into the paper as far as haze and fog would hide them.
 
 A stroke is drawn anew about 2.6 times per second, not all at the same time.
 

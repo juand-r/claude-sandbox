@@ -1,7 +1,7 @@
 // Shaders of the pencil drawing.  Three programs: `trace` finds edges and tones, `draw` puts paper, strokes and paint on the sheet,
 // `line` draws the edges of the houses near by as single strokes.  An overview is in docs/PENCIL.md
 import { COMMON, GBUFFER_IN, LIGHT } from '../core/glsl.js';
-import { FOG_LAYERS } from './sky.js';
+import { FOG_LAYERS, SKY_PICTURE } from './sky.js';
 import { LOW as SEA, UP } from '../game/paint.js';
 
 export const DIRS = 8;                                             // directions of walls and roofs: every 45 degrees
@@ -161,7 +161,7 @@ float rub(float p, float g) { p = saturate(p); return p * mix(0.35 + 1.15 * g * 
 `;
 
 // ---- second pass: the drawing ----
-export const DRAW_FS = `${COMMON}${classes}${HAND}
+export const DRAW_FS = `${COMMON}${classes}${HAND}${SKY_PICTURE}
 in vec2 vUv; layout(location = 0) out vec4 o;
 uniform sampler2D tLit, tMarks; uniform vec4 uStroke[${FRAMES * 3}]; uniform vec3 uPlace;       // uPlace: place of the camera in a block of 64 m
 ${PAINT}
@@ -258,7 +258,7 @@ vec2 whitewash(float amount, vec2 m, vec2 mx, vec2 my, float h) {
   return run > o.x ? vec2(run, 1.0 - 0.8 * smoothstep(0.1, 1.0, d / wide)) : o;
 }
 
-float white(vec2 px) { vec3 c = texelFetch(tLit, clamp(ivec2(px), ivec2(0), ivec2(uRes.xy) - 1), 0).rgb; return min(c.r, c.b) / max(max(c.r, c.b), 1e-4); }
+float white(vec3 dir) { vec3 c = skyAt(dir, 0.1); return min(c.r, c.b) / max(max(c.r, c.b), 1e-4); }
 
 void main() {
   ivec2 px = ivec2(gl_FragCoord.xy); S = uPen.y;
@@ -290,9 +290,11 @@ void main() {
     P = v * 600.0; Dx = dFdx(P); Dy = dFdy(P); f = (int(k + 4.0) & 7) * 3 + 1;
     D = rub(strokes(f, dark * mid, 11.0, 12.0, 4.5 * S, 10.0, 5u) * 0.3, grain) * 0.6; D = max(D, rub(strokes(f, dark * mid, 8.0, 1.6, 0.6, 9.0, 11u) * 0.55, grain) * 0.8);
     if (bright < 0.0) L = rub(strokes(f, bright * mid, 11.0, 12.0, 4.5 * S, 10.0, 5u) * 0.8, grain) * 0.8;
-    vec2 q = gl_FragCoord.xy + (vec2(textureGrad(tGrain, m / 34.0, mx / 34.0, my / 34.0).g, textureGrad(tGrain, m / 34.0 + 0.5, mx / 34.0, my / 34.0).g) - 0.5) * 16.0 * S; float r = 11.0 * S;
-    vec4 a = vec4(white(q + vec2(r, 0.0)), white(q - vec2(r, 0.0)), white(q + vec2(0.0, r)), white(q - vec2(0.0, r))); float steep = length(vec2(a.x - a.y, a.z - a.w)) / (2.0 * r);
-    float cloud = (1.0 - smoothstep(0.5 * S, 0.5 * S + 1.0, abs(dot(a, vec4(0.25)) - 0.62) / max(steep, 1e-5))) * smoothstep(0.004, 0.012, steep * S) * smoothstep(0.35, 0.6, textureGrad(tGrain, m / 21.0, mx / 21.0, my / 21.0).b) * smoothstep(0.03, 0.12, v.y);
+    // where white turns into blue in the small picture of the sky, which has no small bumps: a few calm curves, pressed harder here and lifted there
+    const float R = 0.012; vec4 way = textureGrad(tGrain, m / 75.0, mx / 75.0, my / 75.0); vec3 side = normalize(vec3(-v.z, 0.0, v.x)), up = cross(side, v), q = v + ((way.g - 0.5) * side + (way.b - 0.5) * up) * 0.02;
+    vec4 a = vec4(white(q + side * R), white(q - side * R), white(q + up * R), white(q - up * R)); float steep = length(vec2(a.x - a.y, a.z - a.w)) / (2.0 * R);
+    float press = smoothstep(0.30, 0.62, textureGrad(tGrain, m / 48.0 + 0.3, mx / 48.0, my / 48.0).b), off = abs(dot(a, vec4(0.25)) - 0.62) / max(steep, 1e-3) / (uPen.x * uSheet.y * uRes.w);       // pixels from the line
+    float cloud = (1.0 - smoothstep(0.55 * S * press, 0.55 * S * press + 1.0, off)) * smoothstep(5.0, 10.0, steep) * press * smoothstep(0.03, 0.12, v.y);
     D = max(D, rub(cloud * 0.6, grain) * (1.0 - uDusk.x)); P = far;
   } else if (kind == C_LEAF) {
     float t = 0.0; for (int k = 0; k < 8; k++) { float a = float(k) * 0.785 + 0.3, r = ((k & 1) == 0 ? 7.0 : 16.0) * S; t += trace(gl_FragCoord.xy + vec2(cos(a), sin(a)) * r).b * 0.25; }

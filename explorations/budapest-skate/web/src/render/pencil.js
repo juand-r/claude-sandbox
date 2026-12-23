@@ -150,7 +150,7 @@ export class Pencil {
       gl.uniform3f(u.uPaper, ...paper); gl.uniform3f(u.uLead, ...LEAD); gl.uniform3f(u.uChalk, ...CHALK); gl.uniform2f(u.uDusk, N, smooth(0.5, 0.75, N));
     };
     full(this.fb, r.w, r.h, this.p.trace, (u) => { common(u); tex(u, 'tG0', 4, T.g0); tex(u, 'tG1', 5, T.g1); tex(u, 'tG2', 6, T.g2); gl.uniform4f(u.uFull, 1 / this.sunlit(r.frameU.data), N, 0, 0); });
-    full(r.fb.hdr2, r.w, r.h, this.p.draw, (u) => { hand(u); tex(u, 'tMarks', 6, this.marks); gl.uniform4fv(u.uStroke, this.frames); gl.uniform3f(u.uPlace, ...cam.pos.map((v) => v - Math.floor(v / PIECE) * PIECE)); });
+    full(r.fb.hdr2, r.w, r.h, this.p.draw, (u) => { hand(u); tex(u, 'tMarks', 6, this.marks); tex(u, 'tSkyPic', 7, g.sky.picture); gl.uniform4fv(u.uStroke, this.frames); gl.uniform3f(u.uPlace, ...cam.pos.map((v) => v - Math.floor(v / PIECE) * PIECE)); });
     this.strokes(r, hand); this.spray(r, lit);
     return true;
   }
