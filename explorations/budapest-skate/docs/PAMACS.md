@@ -42,8 +42,10 @@ Names of tricks; unknown ones are reported once on the console and the first of 
 ## Pictures
 
 `g.pamacs.demo(scene, t, options)` holds the moment `t` of a scene still, or plays it with `{play: true}`. Options: `view`, `at: [x, z]`, `heading`
-in degrees. An example:
+in degrees (200 turns his face to the afternoon sun). On a bare stage that needs no data of the city, and in the city:
 
+    node tests/pamacs_sheet.mjs sheet.png mute:0.5 acid:0.5 bail:0.4 --cols 4
+    node tests/pamacs_sheet.mjs stride.png stride:0 stride:0.11 stride:0.22 stride:0.33 stride:0.43 stride:0.54 stride:0.65 stride:0.76 --views left --cols 8
     node tools/shot.mjs mute.png --size 640x480 --hour 15 --js "game.mode='play'; game.pamacs.demo('mute', 0.5, {view: 'side', at: [1090, -420], heading: 200})"
 
 - Scenes: all names above, and `idle roll fast stride sprint start curveRight curveLeft brake crouch jump spin frontflip backflip wallRight wallLeft climb
