@@ -9,6 +9,7 @@ import { clamp } from '../core/math.js';
 const NUMBER = new Intl.NumberFormat('en-GB', { useGrouping: true }), number = (n) => NUMBER.format(Math.round(n)).replaceAll(',', '\u202f');        // thin spaces, as in Hungary
 const AWAKE = 7;                                                   // seconds that a changed thing stays before it fades
 const MOVES = 4;                                                   // last moves of a combo that are written out
+const BEAT = 0.08;                                                 // seconds between two numbers of a running combo: nobody reads faster, and every new number costs a layout
 const LINE = 2.4;                                                  // seconds of a full pencil line under the combo (RULES.hold in game/score.js)
 const PLATE = 3.4, REAL = 7, AGAIN = 150;                          // a sign stays so long, that of a finished district longer; the same street is announced again after so many seconds
 const BESIDE = { play: 33, explore: 13 };                          // rem from the left border to the end of the task, or of the small map: a sign that does not fit beside it takes its place
@@ -138,8 +139,9 @@ class Combo {
     const c = this.hud.g.score?.combo;
     if (!c) { if (this.gone > 0 && (this.gone -= dt) <= 0) this.clear(); return; }
     if (this.gone) this.clear(); hide(this.el, false);
-    const key = c.moves.length + c.moves.at(-1); if (key !== this.key) { this.key = key; this.write(c.moves); }
-    text(this.points, number(c.points)); text(this.mult, `×${c.mult}`); style(this.line, 'transform', `scaleX(${clamp(c.left / LINE, 0, 1).toFixed(2)})`);
+    const key = c.moves.length + c.moves.at(-1); if (key !== this.key) { this.key = key; this.write(c.moves); this.beat = 0; }
+    if ((this.beat -= dt) <= 0) { this.beat = BEAT; text(this.points, number(c.points)); text(this.mult, `×${c.mult}`); }
+    style(this.line, 'transform', `scaleX(${clamp(c.left / LINE, 0, 1).toFixed(2)})`);
   }
   write(moves) { this.moves.replaceChildren(...moves.slice(-MOVES).map((m) => h('li', {}, m))); }
   end({ points }, won) { this.gone = won ? 1.4 : 1.9; hide(this.el, false); text(this.points, number(points)); this.el.classList.add(won ? 'won' : 'lost'); }

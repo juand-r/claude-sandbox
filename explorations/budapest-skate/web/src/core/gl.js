@@ -33,7 +33,9 @@ export class Gpu {
     const info = e('WEBGL_debug_renderer_info');
     this.renderer = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'unknown';
     this.software = /SwiftShader|llvmpipe|Basic Render/i.test(this.renderer);
-    this.maxAniso = this.ext.aniso ? gl.getParameter(this.ext.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) : 1;
+    // Graphics cards filter along the street almost for free; for a software renderer it is two thirds of the cost of the ground (?aniso=8 in the address for the best pictures).
+    const wish = +(new URLSearchParams(globalThis.location?.search).get('aniso') ?? (this.software ? 2 : 16));
+    this.maxAniso = this.ext.aniso ? Math.min(wish, gl.getParameter(this.ext.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 1;
     // Reversed depth keeps millimetres near and metres at 20 km.  Without clip control the usual depth is used.
     this.reversed = !!this.ext.clip;
     if (this.reversed) this.ext.clip.clipControlEXT(this.ext.clip.LOWER_LEFT_EXT, this.ext.clip.ZERO_TO_ONE_EXT);

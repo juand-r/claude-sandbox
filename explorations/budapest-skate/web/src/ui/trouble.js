@@ -49,6 +49,7 @@ export function watchGame(g) {
   const heard = (error) => {
     const why = error?.message ?? String(error);
     if (/^Uncaught Region|^Region/.test(why)) { note('A piece of the city did not arrive.', { key: 'region', time: 0, label: 'Ask again', act: () => g.city.retry() }); return; }
+    if (/did not arrive/.test(why)) { note('Something in the street did not arrive and is left out.', { key: 'near', time: 8 }); return; }        // lamps, trees, marks on the ground: the game goes on without them
     if (g.within) trouble('error', why); else note(`An error in the game: ${why}`, { time: 12 });             // an error inside a frame ends the loop
   };
   addEventListener('error', (e) => heard(e.error ?? e)); addEventListener('unhandledrejection', (e) => heard(e.reason));

@@ -17,7 +17,8 @@ try {
     await page.goto(`http://127.0.0.1:${port}/src/ui/demo.html`); await page.waitForFunction(() => window.demo); await page.evaluate((s) => window.demo.scene(s), scene);
     await page.waitForFunction(() => { const { ui } = window.demo; return !ui.travels.busy && ui.streets.ready && ui.hud.mini.tiles.size && [...ui.hud.mini.tiles.values()].every((t) => t.done); });
     await page.evaluate(() => {
-      const { g, ui } = window.demo, m = ui.hud.mini, draw = m.draw, frame = () => { ui.update(g, 1 / 60); ui.prepare(); void document.body.offsetHeight; }, plain = (n, before) => { let dials = 0; m.draw = () => { dials++; }; for (let i = 0; i < n; i++) { before?.(i); frame(); } m.draw = draw; return dials / n; };
+      let clock = performance.now(); performance.now = () => clock;                               // the interface takes the time from the clock, and here a frame is over in a tenth of a millisecond
+      const { g, ui } = window.demo, m = ui.hud.mini, draw = m.draw, frame = () => { clock += 1000 / 60; ui.update(g, 1 / 60); ui.prepare(); void document.body.offsetHeight; }, plain = (n, before) => { let dials = 0; m.draw = () => { dials++; }; for (let i = 0; i < n; i++) { before?.(i); frame(); } m.draw = draw; return dials / n; };
       window.cost = {
         standing: (n) => plain(n),
         moving: (n) => plain(n, (i) => {                           // he rolls, turns and scores all the time
