@@ -19,5 +19,7 @@ import { Weather } from './render/weather.js';
 import { Lights } from './render/lights.js';
 import { Probe } from './render/reflect.js';
 import { Explore } from './game/explore.js';
+import { Paint } from './game/paint.js';
+import { Pencil } from './render/pencil.js';
 
-export const FEATURES = [Clouds, City, Nearby, Marks, Far, Lamps, Solid, Models, Props, Lines, Wires, Names, Landmarks, Transit, Traffic, People, Probe, Lights, Explore, Weather];
+export const FEATURES = [Clouds, City, Nearby, Marks, Far, Lamps, Solid, Models, Props, Lines, Wires, Names, Landmarks, Transit, Traffic, People, Probe, Lights, Explore, Paint, Pencil, Weather];
