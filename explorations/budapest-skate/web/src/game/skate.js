@@ -227,7 +227,12 @@ export class Skate {
   keepOut(dt) {
     const { p, v, good, body, state } = this; if (state === 'back' || this.waiting) return;
     const n = state === 'wall' ? this.wl.n : null, x = p[0] + (n ? n[0] * 0.12 : 0), z = p[2] + (n ? n[2] * 0.12 : 0), y = p[1] + 0.6;
-    if (body.floor(x, z, y)) { good[0] = p[0]; good[1] = p[2]; this.void = 0; return; }
+    if (body.floor(x, z, y)) {
+      good[0] = p[0]; good[1] = p[2]; this.void = 0;
+      // a wall that pushed him sideways up a slope, or let go of him there, must not leave him with his feet in the ground
+      const G = body.ground; if (state === 'air' && G.y > p[1] && body.under(p[0], p[2], p[1] + 0.2) && G.y > p[1] && G.n[1] > 0.55) { this.snap(p[0], G.y, p[2]); v[1] = Math.max(v[1], 0); }
+      return;
+    }
     p[0] = good[0]; p[2] = good[1];
     v[0] = v[2] = 0; this.s = 0; if (!this.g.solid.ready(x, z)) { this.still = 0; return; }           // that part of the city is still on its way: he waits
     this.aim.on = false; if (state === 'wall' || state === 'grind') { this.display(null); this.g.emit(state + 'End', { along: 0 }); this.leave(); }

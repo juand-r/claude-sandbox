@@ -62,6 +62,7 @@ export function fly(k, dt) {
   v[0] = (X - A.was[0]) / dt; v[1] = A.v[1] - A.g * A.t; v[2] = (Z - A.was[2]) / dt; A.was[0] = X; A.was[2] = Z;          // of the way as planned: a push out of a wall is no speed
   if (Math.hypot(v[0], v[2]) > 0.5) k.a = Math.atan2(v[0], -v[2]);
   k.s = Math.hypot(v[0], v[2]); k.height = Math.max(0.05, p[1] - A.q[1]); k.apex = Math.max(k.apex, p[1]); k.turnTo(k.a, 12, dt);
+  if (body.under(p[0], p[2], Math.max(y0, p[1]) + BODY.step) && p[1] < body.ground.y) p[1] = body.ground.y;                       // the planned way may lead through the slope of a roof
   if (hit && Math.hypot(p[0] - X, p[2] - Z) > 0.25) { A.on = false; k.display(null); k.jumped = true; k.cutOff = true; return; }          // something stands in the way
   if (u < 1) return;
   A.on = false; begin(k);
