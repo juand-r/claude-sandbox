@@ -1,0 +1,7 @@
+<!DOCTYPE html><meta charset=utf8><style>@font-face{font-family:x;src:local("DejaVu Serif")}body{margin:0;background:#fff}canvas{display:block}</style><canvas id=c></canvas>
+<script src="/page/engine.js"></script><script src="/page/mouth.js"></script><script>
+const col={skin:'#e98f86',flesh:'#c65a5c',bone:'#f7e6d2',bone2:'#d8716c',tooth:'#ffffff',air:'#2a1020',high:'#ff5',low:'#5cf',tongue:'#f06f73',tongueLight:'#ff9d98',velum:'#ee8a83',fold:'#ffe3dc',edge:'#000'};
+(async()=>{ const m=await WebAssembly.compile(await (await fetch('/engine/voice.wasm')).arrayBuffer()), v=new Voice(m), D=await (await fetch('/report/plate.json')).json(), c=document.getElementById('c'), k=2, W=220, H=280; c.width=W*7*k; c.height=H*3*k; c.style.width=W*7+'px'; const g=c.getContext('2d'); g.scale(k,k); g.fillStyle='#fff'; g.fillRect(0,0,W*7,H*3);
+D.forEach((d,i)=>{ const x=(i%7)*W, y=Math.floor(i/7)*H; g.save(); g.beginPath(); g.rect(x+4,y+4,W-8,H-44); g.clip(); g.fillStyle='#f6d3cb'; g.fill(); drawHead(g,v.geometry(Float32Array.from(d.ctl)),v.an,{x:x+118,y:y+112,s:12.6},col,{gap:.05}); g.restore(); g.fillStyle='#2a1020'; g.font='26px "DejaVu Serif",serif'; g.fillText(d.ipa,x+12,y+H-14); g.font='17px "DejaVu Serif",serif'; g.fillText('as in “'+d.word+'”',x+60,y+H-16); });
+document.title='ready'; })();
+</script>

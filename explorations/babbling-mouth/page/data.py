@@ -18,7 +18,7 @@ def main():
     S = json.load(open(sys.argv[1])); os.makedirs(f"{HERE}/data", exist_ok=True); plans = {}
     for s in S["stages"]:
         pl = motor.Plans.load(s["plans"]); key = os.path.basename(os.path.dirname(s["plans"])) + "/" + os.path.basename(s["plans"])[:-5]      # always 82 rows, as the page expects
-        plans[key] = {k: [[round(float(x), 4) for x in np.ravel(row)] if k != "T" else [[round(float(x), 4) for x in half] for half in row] for row in getattr(pl, k)] for k in "TWD"} | {"F": [round(float(x), 5) for x in pl.F]}; s["plans"] = key
+        plans[key] = {k: [[round(float(x), 4) for x in np.ravel(row)] if k != "T" else [[round(float(x), 4) for x in half] for half in row] for row in getattr(pl, k)] for k in "TWD"} | {"F": [round(float(x), 5) for x in pl.F]} | ({} if pl.C is None else {"C": {k: np.round(np.asarray(x, float), 3).tolist() for k, x in pl.C.items()}}); s["plans"] = key
     S["plans"] = plans; S["wordsBytes"] = words(f"{HERE}/data/words.txt"); json.dump(S, open(f"{HERE}/data/voice.json", "w"), separators=(",", ":"))
     for f in ("rhythm.json", "letters.json"): open(f"{HERE}/data/{f}", "w").write(open(f"{ROOT}/speak/{f}").read())
     open(f"{HERE}/voice.wasm.js", "w").write("// engine/voice.cpp compiled by engine/build.sh wasm, as text\nconst VOICE_WASM='" + base64.b64encode(open(f"{ROOT}/engine/voice.wasm", "rb").read()).decode() + "';\n")

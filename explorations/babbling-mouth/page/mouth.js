@@ -1,9 +1,12 @@
 // Draws the head, cut down the middle, from the same geometry that the physics uses.
 const TAU=Math.PI*2;
+// head coordinates (cm, adult) -> pixels; throat, mouth and height scale with the anatomy
+// (the throat shortens at the back only: jaw and chin keep the proportions of the mouth)
+function headMap(an,box){ const blend=x=>{ const t=Math.min(1,Math.max(0,(x+2.1)/3.2)); return t*t*(3-2*t); };
+  return (x,y)=>[box.x+box.s*(x>0?x*an.oral:x*an.depth), box.y-box.s*(y>0?y*an.depth:y*(an.pharynx+(an.depth-an.pharynx)*blend(x)))]; }
 function drawHead(g,geo,an,box,col,opt={}){
   const P=geo.pose, c=geo.cuts, S=box.s, ph=an.pharynx, or=an.oral, dp=an.depth;
-  // head coordinates (cm, adult) -> pixels; throat, mouth and height scale with the anatomy
-  const px=(x,y)=>[box.x+S*(x>0?x*or:x*dp), box.y-S*(y>0?y*dp:y*ph)];
+  const ape=!!an.muzzle, px=headMap(an,box), low_=dp/ph;                                                        // low_: undoes the shortening for parts that keep their size
   const poly=(pts,close=true)=>{ g.beginPath(); pts.forEach((p,i)=>{ const q=px(p[0],p[1]); i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]); }); if(close) g.closePath(); };
   const smooth=(pts,close=true)=>{ const q=pts.map(p=>px(p[0],p[1])), n=q.length; g.beginPath();
     if(close){ const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2]; let s=m(q[n-1],q[0]); g.moveTo(s[0],s[1]); for(let i=0;i<n;i++){ const e=m(q[i],q[(i+1)%n]); g.quadraticCurveTo(q[i][0],q[i][1],e[0],e[1]); } g.closePath(); }
@@ -16,20 +19,25 @@ function drawHead(g,geo,an,box,col,opt={}){
   const lipUp=0.22+0.30*Math.max(P.lip,0)-0.1*tuck, lipLo=lipUp-Math.max(P.lip,-0.06), xl=5.35+0.85*pro;
   // --- outside of the head
   const chin=[jaw(5.55,-1.75),jaw(5.55,-2.5),jaw(5.95,-3.3),jaw(5.5,-4.35),jaw(4.2,-4.9),jaw(2.4,-5.0)];
-  const face=[[-10.5,9.5],[-10.5,-13],[0.9,-13],[0.75,-9.4],[1.15,-7.9+L],[0.9,-6.7],[1.3,-5.7],...chin.slice().reverse(),
+  const low=-13/Math.min(1,ph)-6, neck=ape?[[1.6,low],[1.2,-9.4],[1.1,-7.9],[1.3,-6.6],[1.7,-5.6]]:[[0.9,low],[0.75,-9.4],[1.15,-7.9+L],[0.9,-6.7],[1.3,-5.7]];
+  const nose=ape?[[xl+0.42,lipUp+0.34],[xl+0.5,lipUp+1.05],[xl+0.1,lipUp+1.75],[5.35,2.75],[5.1,3.25],[4.6,3.55],[3.9,4.3],[3.1,5.3],[2.75,6.1],[3.35,6.7],[3.2,7.3],[1.9,7.9],[-0.5,8.8],[-3.5,9.4]]
+    :[[xl+0.32,lipUp+0.24],[xl+0.22,lipUp+0.72],[5.75+0.3*pro,1.75],[5.95,2.35],[6.55,2.35],[7.35,2.75],[7.55,3.35],[7.1,4.3],[6.4,5.9],[6.05,7.1],[6.25,8.2],[6.6,9.5]];
+  const face=[...(ape?[[-8.5,8.6],[-11,5.5],[-10.8,1]]:[[-10.5,9.5]]),[-10.5,low],...neck,...chin.slice().reverse(),
     [xl-0.35-0.25*tuck,lipLo-1.05],[xl+0.25-0.45*tuck,lipLo-0.62],[xl+0.28-0.6*tuck,lipLo-0.2],[xl-0.05-0.7*tuck,lipLo-0.01],
-    [xl-0.55,lipLo-0.02],[xl-0.55,lipUp+0.02],[xl-0.02,lipUp+0.02],[xl+0.32,lipUp+0.24],[xl+0.22,lipUp+0.72],[5.75+0.3*pro,1.75],[5.95,2.35],[6.55,2.35],[7.35,2.75],[7.55,3.35],[7.1,4.3],[6.4,5.9],[6.05,7.1],[6.25,8.2],[6.6,9.5]];
+    [xl-0.55,lipLo-0.02],[xl-0.55,lipUp+0.02],[xl-0.02,lipUp+0.02],...nose];
   smooth(face); fill(col.skin);
   if(opt.outline) stroke(col.edge,0.05);
   // --- deeper tissue
-  smooth([[-9,9.5],[-9,-13],[-0.2,-13],[-0.25,-9.2],[-0.1,-7],[0.4,-5.5],jaw(2.2,-4.2),jaw(4.4,-4.0),jaw(5.0,-2.9),jaw(4.75,-1.2),[4.95,0.2],[5.1,1.6],[5.2,2.6],[6.4,3.1],[6.1,4.4],[5.5,6.4],[5.4,9.5]]); fill(col.flesh);
+  smooth([...(ape?[[-7.6,7.6],[-9.6,4.8],[-9.2,1]]:[[-9,9.5]]),[-9,low],...(ape?[[0.5,low],[0.2,-9.2],[0.2,-7],[0.8,-5.4]]:[[-0.2,low],[-0.25,-9.2],[-0.1,-7],[0.4,-5.5]]),jaw(2.2,-4.2),jaw(4.4,-4.0),jaw(5.0,-2.9),jaw(4.75,-1.2),[4.95,0.2],[5.1,1.6],
+    ...(ape?[[4.9,2.5],[4.3,3.3],[3.4,4.3],[2.4,5.4],[2.0,6.3],[1.0,7.1],[-2,8.0],[-4.5,8.4]]:[[5.2,2.6],[6.4,3.1],[6.1,4.4],[5.5,6.4],[5.4,9.5]])]); fill(col.flesh);
   // spine
-  for(let i=0;i<6;i++){ const y=3.1-2.45*i; smooth([[-6.6,y+0.95],[-4.75,y+0.9],[-4.65,y],[-4.75,y-0.9],[-6.6,y-0.95],[-6.75,y]]); fill(col.bone2); }
+  for(let i=0;i<(ape?16:Math.ceil(6/Math.min(1,ph))+1);i++){ const y=3.1-2.45*i, k=q=>q>0?q:q*low_; smooth([[-6.6,k(y+0.95)],[-4.75,k(y+0.9)],[-4.65,k(y)],[-4.75,k(y-0.9)],[-6.6,k(y-0.95)],[-6.75,k(y)]]); fill(col.bone2); }
   // --- nose
   const vy=P.port>0.001?1:0, hang=P.drop;
-  smooth([[-3.35,1.9],[-3.4,3.6],[-2.6,4.7],[-0.9,5.2],[1.5,6.3],[4.0,6.3],[5.6,4.9],[6.6,3.3],[6.75,2.62],[6.05,2.55],[5.5,3.1],[4.3,3.55],[2.0,3.72],[0.2,3.75],[-0.9,3.55],[-2.0,3.1-hang*0.5]]); fill(col.air);
+  if(ape) smooth([[-3.35,1.9],[-3.4,3.5],[-2.6,4.4],[-0.9,4.75],[1.2,5.0],[2.7,4.8],[4.0,3.95],[4.85,3.3],[5.15,3.05],[4.7,2.95],[4.0,3.4],[3.0,3.65],[2.0,3.72],[0.2,3.75],[-0.9,3.55],[-2.0,3.1-hang*0.5]]);
+  else smooth([[-3.35,1.9],[-3.4,3.6],[-2.6,4.7],[-0.9,5.2],[1.5,6.3],[4.0,6.3],[5.6,4.9],[6.6,3.3],[6.75,2.62],[6.05,2.55],[5.5,3.1],[4.3,3.55],[2.0,3.72],[0.2,3.75],[-0.9,3.55],[-2.0,3.1-hang*0.5]]); fill(col.air);
   // turbinates
-  for(const t of [[[0.2,4.35],[2.2,4.75],[4.4,4.35],[4.6,4.0],[2.2,4.15],[0.3,4.02]],[[0.6,5.25],[2.2,5.75],[3.9,5.45],[3.9,5.1],[2.2,5.2],[0.7,4.95]]]){ smooth(t); fill(col.flesh); }
+  for(const t of ape?[[[0.0,4.3],[1.5,4.5],[2.9,4.25],[3.0,4.0],[1.5,4.1],[0.1,4.0]]]:[[[0.2,4.35],[2.2,4.75],[4.4,4.35],[4.6,4.0],[2.2,4.15],[0.3,4.02]],[[0.6,5.25],[2.2,5.75],[3.9,5.45],[3.9,5.1],[2.2,5.2],[0.7,4.95]]]){ smooth(t); fill(col.flesh); }
   // --- air in throat and mouth, from the cuts that the physics uses
   const out=[],inn=[]; for(let i=0;i<114;i++){ out.push([c[4*i],c[4*i+1]]); inn.push([c[4*i+2],c[4*i+3]]); }
   const gx=-2.2, gy=-7.2; // the folds
@@ -41,7 +49,7 @@ function drawHead(g,geo,an,box,col,opt={}){
     const p=opt.pressure; for(let k=3;k<38;k++){ const a=3*k,b=Math.min(3*k+3,113), v=Math.max(-1,Math.min(1,p[k]*opt.gain)); if(Math.abs(v)<0.03) continue;
       const q=[out[a],out[b],inn[b],inn[a]].map(r=>r[1]<-4?[r[0],r[1]+L*(-4-r[1])/3.2]:r); poly(q); g.globalAlpha=Math.min(1,Math.abs(v)); fill(v>0?col.high:col.low); g.globalAlpha=1; } }
   // windpipe
-  poly([[gx-0.75,gy-0.55+L],[gx-0.8,-13],[gx+0.8,-13],[gx+0.75,gy-0.55+L],[gx+0.3,gy-0.12+L],[gx-0.3,gy-0.12+L]]); fill(col.air);
+  poly([[gx-0.75,gy-0.55+L],[gx-0.8,low],[gx+0.8,low],[gx+0.75,gy-0.55+L],[gx+0.3,gy-0.12+L],[gx-0.3,gy-0.12+L]]); fill(col.air);
   // --- tongue: body, root, tip and the muscle that ties them to the jaw
   const hull=(x1,y1,r1,x2,y2,r2)=>{ const a=circ(x1,y1,r1), b=circ(x2,y2,r2), all=[...a,...b].sort((p,q)=>p[0]-q[0]||p[1]-q[1]), cr=(o,p,q)=>(p[0]-o[0])*(q[1]-o[1])-(p[1]-o[1])*(q[0]-o[0]); const half=l=>{ const h=[]; for(const p of l){ while(h.length>1&&cr(h[h.length-2],h[h.length-1],p)<=0) h.pop(); h.push(p); } h.pop(); return h; }; return [...half(all),...half(all.slice().reverse())]; };
   // the muscle under the tongue: one curve from the tip, along the floor of the mouth, to the root
@@ -60,5 +68,5 @@ function drawHead(g,geo,an,box,col,opt={}){
   const h=hang; smooth([[-0.2,2.95],[-0.25,3.42],[-1.3,3.35-0.15*h],[-2.3,2.95-0.9*h],[-2.95+0.35*h,2.3-1.5*h],[-3.3+0.75*h,1.55-1.75*h],[-3.22+0.85*h,0.95-1.6*h],[-2.85+0.55*h,1.6-1.2*h],[-2.15+0.1*h,2.2-0.85*h],[-1.2,2.68-0.35*h]]); fill(col.velum);
   // --- epiglottis and folds
   smooth([[-1.3,-4.0],[-1.75,-2.9],[-1.98,-2.75],[-1.95,-3.4],[-1.62,-4.6+0.5*L],[-1.35,-5.2+L]]); fill(col.velum);
-  for(const s of [-1,1]){ const o=(opt.gap||0)*1.6; smooth([[gx+s*1.0,gy+0.42+L],[gx+s*(0.10+o),gy+0.10+L],[gx+s*(0.06+o),gy-0.03+L],[gx+s*(0.16+o),gy-0.2+L],[gx+s*1.0,gy-0.7+L]]); fill(col.fold); }
+  for(const s of [-1,1]){ const o=(opt.gap||0)*1.6, k=q=>gy+L+q*low_; smooth([[gx+s*1.0,k(0.42)],[gx+s*(0.10+o),k(0.10)],[gx+s*(0.06+o),k(-0.03)],[gx+s*(0.16+o),k(-0.2)],[gx+s*1.0,k(-0.7)]]); fill(col.fold); }
 }

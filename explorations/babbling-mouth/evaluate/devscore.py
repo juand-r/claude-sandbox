@@ -1,5 +1,8 @@
 """Word error rate of the current motor plans on development sentences.
-usage: devscore.py PLANS.json [N sentences] [recogniser: w2v|moon] [out dir for wavs]"""
+usage: devscore.py PLANS.json[,PLANS.json] [N sentences] [recogniser: moon|large|w2v] [key=value ...]
+  timing=own|human   rhythm and melody of the learned model, or durations of the human reader (default own)
+  speed=1 pitch=118 range=1 level=8 wavs=DIR show=4
+moon and large (wav2vec2-large) are never used in practice; w2v (wav2vec2-base) is part of the second listener."""
 import json, os, re, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + "/../learn", HERE + "/../engine", HERE + "/../listener"]
 import numpy as np, torch, jiwer, soundfile as sf
@@ -65,16 +68,20 @@ class Moon:
 
 def main():
     from ears import to16k
-    files = sys.argv[1].split(","); n = int(sys.argv[2]) if len(sys.argv) > 2 else 40; which = sys.argv[3] if len(sys.argv) > 3 else "w2v"
-    items = json.load(open("/home/user/work/devset.json"))[:n]; asr = dict(w2v=W2V, moon=Moon)[which](); ref = [norm(u["text"]) for u in items]
+    files = sys.argv[1].split(","); n = int(sys.argv[2]) if len(sys.argv) > 2 else 40; which = sys.argv[3] if len(sys.argv) > 3 else "moon"; o = dict(a.split("=") for a in sys.argv[4:])
+    items = json.load(open("/home/user/work/devset.json"))[:n]; asr = dict(w2v=W2V, moon=Moon, large=lambda: W2V("facebook/wav2vec2-large-960h-lv60-self"))[which](); ref = [norm(u["text"]) for u in items]
     for f in files:
-        t0 = time.time(); ys = speak(m.Plans.load(f), items); t1 = time.time()
-        xs = [to16k(y[None] / (np.abs(y).max() + 1e-6) * 0.5)[0].numpy() for y in ys]
-        if len(sys.argv) > 4:
-            os.makedirs(sys.argv[4], exist_ok=True); [sf.write(f"{sys.argv[4]}/{u['id']}.wav", y / (np.abs(y).max() + 1e-6) * 0.7, v.FS) for u, y in zip(items, ys)]
+        t0 = time.time(); pl = m.Plans.load(f)
+        if o.get("timing", "own") == "human": ys = speak(pl, items)
+        else:
+            sys.path.insert(0, HERE + "/../speak"); from say import Speaker
+            sp = Speaker(pl); g = lambda k, d: float(o.get(k, d)); ys = speak_controls([sp.controls(u["text"] + ".", g("pitch", 118), g("speed", 1), g("range", 1), g("level", 8)) for u in items])
+        t1 = time.time(); xs = [to16k(y[None] / (np.abs(y).max() + 1e-6) * 0.5)[0].numpy() for y in ys]
+        if "wavs" in o:
+            os.makedirs(o["wavs"], exist_ok=True); [sf.write(f"{o['wavs']}/{u['id']}.wav", y / (np.abs(y).max() + 1e-6) * 0.7, v.FS) for u, y in zip(items, ys)]
         hyp = asr(xs)
-        print(f"{'/'.join(f.split('/')[-2:])} {which}: word error rate {jiwer.wer(ref, hyp):.3f}, letter error rate {jiwer.cer(ref, hyp):.3f} on {n} sentences ({t1 - t0:.0f} s to speak, {time.time() - t1:.0f} s to recognise)", flush=True)
-        for r, h in list(zip(ref, hyp))[:4]: print("  said :", r, "\n  heard:", h, flush=True)
+        print(f"{'/'.join(f.split('/')[-2:])} {which} {' '.join(sys.argv[4:])}: word error rate {jiwer.wer(ref, hyp):.3f}, letter error rate {jiwer.cer(ref, hyp):.3f} on {n} sentences ({t1 - t0:.0f} s to speak, {time.time() - t1:.0f} s to recognise)", flush=True)
+        for r, h in list(zip(ref, hyp))[:int(o.get("show", 4))]: print("  said :", r, "\n  heard:", h, flush=True)
 
 
 if __name__ == "__main__":

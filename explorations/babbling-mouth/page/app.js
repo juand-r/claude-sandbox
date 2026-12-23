@@ -43,7 +43,7 @@ function drawStage(ctl,{pressure=null,gap=0,loud=0,handles=null}={}){
   [W,H,dpr]=fit(canvas); const dark=getComputedStyle(document.documentElement).colorScheme, bg=getComputedStyle(document.body).backgroundColor; G.fillStyle=bg; G.fillRect(0,0,W,H);
   const v=voiceOf(body), geo=v.geometry(ctl), s=Math.min(W/19.5,H/18.2)*(body.zoom||1), x=W*.56, y=H*.47; view={x,y,s,geo,an:v.an};
   for(const w of waves){ G.beginPath(); G.arc(x+s*5.6*v.an.oral+w.r*.1,y-s*.1,w.r,-.62,.62); G.strokeStyle=COL.edge; G.globalAlpha=w.a; G.lineWidth=w.w; G.stroke(); } G.globalAlpha=1;
-  drawHead(G,geo,v.an,{x,y,s},COL,{gap,pressure,gain:1/9000});
+  drawHead(G,geo,{...v.an,muzzle:body.muzzle},{x,y,s},COL,{gap,pressure,gain:1/9000});
   if(handles) for(const h of handles){ const q=handleAt(h); G.beginPath(); G.arc(q[0],q[1],s*(h===held?.62:.46),0,TAU); G.fillStyle='#fff'; G.globalAlpha=.9; G.fill(); G.globalAlpha=1; G.lineWidth=s*.13; G.strokeStyle='#a3123a'; G.stroke(); }
 }
 function frameAt(t,T){ const f=clamp(t*FPS-.5,0,T.F-1.001), i=Math.floor(f), a=f-i, c=new Float32Array(NCTL); for(let k=0;k<NCTL;k++) c[k]=mix(T.c[i*NCTL+k],T.c[(i+1)*NCTL+k],a); return [c,i]; }
@@ -61,7 +61,7 @@ function tick(now){ requestAnimationFrame(tick); if(!D) return; const dt=Math.mi
 // ---------- moving it by hand
 const HANDLES={body:['TBX','TBY'],tip:['TTX','TTY'],jaw:['JAW'],lip:['LAP','LPR'],velum:['VEL']}; let held=null, live=null, sounding=false;
 const pointOf=(h,geo)=>{ const P=geo.pose; if(h==='body') return [P.bx+.1,P.by+P.rb*.75]; if(h==='tip') return [P.tx-.05,P.ty+.05]; if(h==='jaw'){ const c=Math.cos(P.jaw),s=Math.sin(P.jaw); return [-5+c*10.1-s*7.2,4.2-s*10.1-c*7.2]; } if(h==='lip') return [5.65+.85*Math.max(P.pro,0),.22-.7*Math.max(P.lip,0)-.55]; return [-2.75+.5*P.drop,1.7-1.5*P.drop]; };
-const toPix=([x,y])=>[view.x+view.s*(x>0?x*view.an.oral:x*view.an.depth),view.y-view.s*(y>0?y*view.an.depth:y*view.an.pharynx)];
+const toPix=([x,y])=>headMap(view.an,view)(x,y);
 const handleAt=h=>toPix(pointOf(h,view.geo));
 function pull(h,target){ // find the control values that bring this part under the finger
   const names=HANDLES[h], v=voiceOf(body); for(let it=0;it<4;it++){ const p0=toPix(pointOf(h,v.geometry(pose))), e=[target[0]-p0[0],target[1]-p0[1]], J=names.map(n=>{ const q=pose.slice(), d=q[IX[n]]>.9?-.06:.06; q[IX[n]]+=d; const p=toPix(pointOf(h,v.geometry(q))); return [(p[0]-p0[0])/d,(p[1]-p0[1])/d]; });

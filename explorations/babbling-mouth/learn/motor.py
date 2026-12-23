@@ -7,6 +7,8 @@ Every phoneme owns a small motor plan, and nothing else is stored:
   D  timing: how much earlier or later the mouth, and separately the vocal folds, start and stop
 A consonant has two plans, one used before a vowel ("tea") and one used elsewhere ("eat"). They start out equal and
 may drift apart in later practice.
+Late in practice the plans may also learn to bend: a small table (C) says how each plan shifts with the sounds before
+and after it and with the time available.
 The position of an articulator is the average of the targets of nearby phonemes, weighted by insistence and
 closeness in time, then smoothed by the inertia of the body.
 """
@@ -42,6 +44,12 @@ def name(q):
     return PHONES[q % P] + ("_" if q >= P else "")
 
 
+def neighbourhood(C, phones, bounds):
+    """What a sound knows about its surroundings: the sound before, the sound after, and its own duration -> [S, R]"""
+    ph = np.asarray(phones); d = np.clip(np.log(np.maximum(np.diff(bounds), 0.02) / 0.08), -1.2, 1.2)
+    return np.tanh(C["before"][np.append(0, ph[:-1])] + C["after"][np.append(ph[1:], 0)] + np.outer(d, C["time"]))
+
+
 class Plans:
     def __init__(self):
         self.T = np.tile(REST, (2 * P, 2, 1)).astype(np.float32)
@@ -51,19 +59,30 @@ class Plans:
         self.W[[0, P]] = -2.5
         self.W[[0, P], GLO] = 0.0
         self.F = FADE.copy()                                           # how far each articulator's pull reaches: a habit shared by all sounds
+        self.C = None                                                  # bending toward the neighbours: before [P,R], after [P,R], time [R], own [2P,R,28 or 40 as in pack]
 
     def copy(self):
-        q = Plans(); q.T, q.W, q.D, q.F = self.T.copy(), self.W.copy(), self.D.copy(), self.F.copy(); return q
+        q = Plans(); q.T, q.W, q.D, q.F = self.T.copy(), self.W.copy(), self.D.copy(), self.F.copy(); q.C = self.C; return q
+
+    def string(self, phones, bounds):
+        """The plan of every sound in a string, bent toward its neighbours -> T [S,2,NA], W [S,NA], D [S,4]"""
+        ix = plan_index(phones); T, W, D = self.T[ix].copy(), self.W[ix].copy(), self.D[ix].copy()
+        if self.C is not None:
+            h = neighbourhood(self.C, phones, bounds)
+            for s, q in enumerate(ix):
+                t, w, d = unpack(pack(self, q) + h[s] @ self.C["own"][q][:, :size(q)], q); T[s], W[s], D[s] = t[0], w[0], d[0]
+        return T, W, D
 
     def save(self, path, **info):
         json.dump(dict(phones=PHONES, T=np.round(self.T, 4).tolist(), W=np.round(self.W, 3).tolist(),
-                       D=np.round(self.D, 4).tolist(), F=np.round(self.F, 5).tolist(), info=info), open(path, "w"))
+                       D=np.round(self.D, 4).tolist(), F=np.round(self.F, 5).tolist(), C=self.C and {k: np.round(x, 4).tolist() for k, x in self.C.items()}, info=info), open(path, "w"))
 
     @staticmethod
     def load(path):
         d = json.load(open(path)); q = Plans(); assert d["phones"] == PHONES
         q.T, q.W, q.D = (np.array(d[k], np.float32) for k in "TWD")
         if "F" in d: q.F = np.array(d["F"], np.float32)
+        if d.get("C"): q.C = {k: np.array(x, np.float32) for k, x in d["C"].items()}
         if len(q.T) == P: q.T, q.W, q.D = (np.concatenate([x, x]) for x in (q.T, q.W, q.D))
         return q
 
@@ -74,6 +93,10 @@ class Plans:
 
 
 # ---- one phoneme's plan as a flat vector, for the search
+def size(q):
+    return 40 if PHONES[q % P] in GLIDING else 28
+
+
 def pack(pl, p):
     parts = [pl.T[p, 0], pl.W[p] / 3.0, pl.D[p] / 0.05]
     if PHONES[p % P] in GLIDING:
@@ -138,11 +161,10 @@ def controls(pl, phones, bounds, f0, level=8.0, p=None, vecs=None, both=True):
     """phones [S], bounds [S+1]; f0: Hz, scalar or per frame. With p and vecs, plan p is replaced by each candidate in turn
     (both: in both versions of the consonant). -> [C, frames, NCTL]"""
     phones = np.asarray(phones); bounds = np.asarray(bounds, np.float64)
-    frames = int(np.ceil(bounds[-1] * v.FPS))
-    C = 1 if vecs is None else len(vecs)
-    ix = plan_index(phones)
-    T = np.repeat(pl.T[ix][None], C, 0); W = np.repeat(pl.W[ix][None], C, 0); D = np.repeat(pl.D[ix][None], C, 0)
+    C = 1 if vecs is None else len(vecs); ix = plan_index(phones)
+    T, W, D = (np.repeat(x[None], C, 0) for x in pl.string(phones, bounds))
     if vecs is not None:
+        assert pl.C is None                                            # practising one sound at a time is for plans that do not bend yet
         t, w, d = unpack(vecs, p)
         for s in np.where(ix % P == p % P if both else ix == p)[0]:
             T[:, s], W[:, s], D[:, s] = t, w, d

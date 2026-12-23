@@ -36,9 +36,16 @@ function planSpeech(text,lex,rhythm,{pitch=118,speed=1,range=1}={}){
 const ISV=PHONES.map(p=>VOWEL2.has(p)||p==='AX');
 // a consonant has two plans: one used before a vowel, one elsewhere (numbered PHONES.length higher)
 const planIndex=phones=>phones.map((p,i)=>p>0&&!ISV[p]&&!ISV[phones[i+1]||0]?p+PHONES.length:p);
+// late in practice the plans learned to bend toward their neighbours (learn/motor.py, Plans.string)
+const TWO=new Set(['AY','AW','OY','EY','OW','CH','JH'].map(p=>PID[p])), lim=(x,a,b)=>Math.min(b,Math.max(a,x));
+function stringPlans(pl,phones,bounds){ const ix=planIndex(phones), C=pl.C; if(!C) return ix.map(q=>({T:pl.T[q],W:pl.W[q],D:pl.D[q]}));
+  return ix.map((q,s)=>{ const b=C.before[s?phones[s-1]:0], a=C.after[phones[s+1]||0], d=lim(Math.log(Math.max(bounds[s+1]-bounds[s],.02)/.08),-1.2,1.2), two=TWO.has(q%PHONES.length), k=two?24:12, x=new Float64Array(k+16);
+    b.forEach((v,r)=>{ const h=Math.tanh(v+a[r]+d*C.time[r]), o=C.own[q][r]; for(let i=0;i<x.length;i++) x[i]+=h*o[i]; });
+    const T1=pl.T[q][0].map((t,i)=>lim(t+x[i],-.05,1.05)), T2=two?pl.T[q][1].map((t,i)=>lim(t+x[12+i],-.05,1.05)):T1;
+    return {T:[T1,T2],W:pl.W[q].map((w,i)=>lim(w/3+x[k+i],-1.2,1.2)*3),D:pl.D[q].map((e,i)=>lim(e/.05+x[k+12+i],-1.2,1.2)*.05)}; }); }
 function movements(pl,phones,bounds,F){
   const S=phones.length,out=new Float32Array(F*NCTL);
-  const seg=planIndex(phones).map((p,s)=>{ const D=pl.D[p],on=bounds[s],off=bounds[s+1],a0=on+D[0],a1=Math.max(off+D[1],a0+.01),g0=on+D[2],g1=Math.max(off+D[3],g0+.01); return {T0:pl.T[p][0],T1:pl.T[p][1],w:pl.W[p].map(Math.exp),on,dur:off-on,a0,a1,g0,g1}; });
+  const seg=stringPlans(pl,phones,bounds).map((p,s)=>{ const D=p.D,on=bounds[s],off=bounds[s+1],a0=on+D[0],a1=Math.max(off+D[1],a0+.01),g0=on+D[2],g1=Math.max(off+D[3],g0+.01); return {T0:p.T[0],T1:p.T[1],w:p.W.map(Math.exp),on,dur:off-on,a0,a1,g0,g1}; });
   const fade=pl.F||FADE, far=14*Math.max(...fade);                                  // pl.F: learned reach of each articulator
   for(let a=0;a<NA;a++){ const x=new Float64Array(F), fd=fade[a];
     for(let i=0;i<F;i++){ const t=(i+.5)/FPS; let num=0,den=0;
