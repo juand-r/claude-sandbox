@@ -27,6 +27,7 @@ import shared_6 as p6  # noqa: E402
 E, N, FRONT = 636.50, -205.49, 246.6
 site = Site(E, N, FRONT)
 ZM, ZI = float(site.ground(140, -21)), float(site.ground(-150, -21))                  # the promenade before each house
+ROOM = 4.0                                                         # width of a hotel room, guessed from the posts of the front
 STOREY = 2.95
 
 
@@ -75,6 +76,25 @@ def saw(a, b, step=7.2, out=0.95):
 
 
 # ---- Marriott -------------------------------------------------------------------------------------------------------------------------------
+def rooms(k, path, z0, n, mat, below=0.0):
+    """Glass front of n storeys along a path, room by room: the shader lights a window by its number (aux), so one sheet would be lit or dark as a whole.
+    below: how far the lowest storey reaches under z0."""
+    width = ROOM if k.lod < 2 else 3 * ROOM
+    u = 0.0
+    with k.use(mat):
+        for a, b in zip(path[:-1], path[1:]):
+            L = math.dist(a, b)
+            m = max(1, round(L / width))
+            for i in range(m):
+                p, q = ([a[c] + (b[c] - a[c]) * t for c in (0, 1)] for t in (i / m, (i + 1) / m))
+                u0, u1 = u + L * i / m, u + L * (i + 1) / m
+                for j in range(n):
+                    lo, hi = z0 + j * STOREY - (0 if j else below), z0 + (j + 1) * STOREY
+                    k.mesh([[*p, lo], [*q, lo], [*q, hi], [*p, hi]], [[0, 1, 2], [0, 2, 3]], uv=[[u0, lo - z0 + below], [u1, lo - z0 + below], [u1, hi - z0 + below], [u0, hi - z0 + below]],
+                           aux=np.random.default_rng([int((u0 + u1) / 2 / width), j]).random())
+            u += L
+
+
 LOW = [(96.8, -17.6), (158.1, -17.9), (175.2, -18.3), (192.0, -18.7), (192.1, -17.2), (204.0, -17.5), (204.7, 10.6), (204.7, 19.0), (95.0, 19.0), (95.1, -4.6), (97.0, -4.7)]
 RIVER = [(95.0, 10.0), (105.9, 10.0), (105.9, 9.0), (114.8, 9.0), (114.8, 7.5), (128.6, 7.5), (128.6, 5.2), (136.0, 5.2), (136.0, 3.3), (145.6, 3.3), (145.6, 2.1), (158.6, 2.1), (158.1, -23.8), (175.0, -24.2),
          (175.7, 1.9), (183.3, 1.9), (183.3, 3.7), (186.9, 3.7), (186.9, 4.9), (190.9, 4.9), (190.9, 6.5), (195.3, 6.5), (195.3, 7.5), (199.3, 7.5), (199.3, 10.6), (204.7, 10.5)]
@@ -91,7 +111,7 @@ def marriott(k):
         pts = saw(a, b) if long_ > 6 and k.lod < 2 else [a, b]
         line += pts if not line else pts[1:]
     wall = p6._shift(line, -1.25, False)
-    sheet(k, wall, z0 - 0.4, top, "rooms", 0.35); sheet(k, wall, 10.9, z0 - 0.3, "travertine")
+    rooms(k, wall, z0, n, "rooms", below=0.4); sheet(k, wall, 10.9, z0 - 0.3, "travertine")
     with k.use("travertine"):
         for x in (97.0, 202.5):                                    # blocks that close the base at both ends
             k.box(4.3, 2.2, z0 - foot, x, 11.9, foot)
@@ -196,11 +216,11 @@ PODIUM = [(-210.4, -13.3), (-188.9, -12.6), (-188.8, -16.4), (-150.0, -15.2), (-
 
 def bands(k, path, z0, n):
     """Storeys of bronze sheet and dark glass along a folded front."""
-    sheet(k, p6._shift(path, -0.42, False), z0, z0 + n * STOREY, "bronzeglass", 0.45)
-    with k.use("bronze"):
+    rooms(k, p6._shift(path, -0.42, False), z0, n, "bronzeglass")
+    with k.use("bronze"), p6.kept(k):                              # without them the house would turn black in the distance
         for i in range(n + 1):
             z = z0 + i * STOREY
-            k.sweep([(-0.45, -0.35), (0, -0.35), (0.12, -0.2), (0.12, -0.05), (0, 0.05), (0, 0.62), (-0.45, 0.62)] if not k.lod else [(-0.45, -0.35), (0, -0.35), (0, 0.62), (-0.45, 0.62)], path, z=z)
+            k.sweep(([(-0.45, -0.35), (0, -0.35), (0.12, -0.2), (0.12, -0.05), (0, 0.05), (0, 0.62), (-0.45, 0.62)], [(-0.45, -0.35), (0, -0.35), (0, 0.62), (-0.45, 0.62)], [(0, -0.35), (0, 0.62)])[k.lod], path, z=z)
     if not k.lod:                                                  # pairs of light posts between the rooms
         with k.use("rail"):
             for a, b in zip(path[:-1], path[1:]):

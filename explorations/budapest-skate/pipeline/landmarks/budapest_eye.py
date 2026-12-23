@@ -104,7 +104,7 @@ def wheel(k, cabins=True):
         a = 360 * i / SPOKES
         with k.at(pitch=0, roll=a):                                # spoke upwards along z
             with k.use("steel"), p6.thin(k):
-                w = (0.14, 0.34, 0.75)[k.lod]
+                w = (0.14, 0.24, 0.42)[k.lod]
                 P = lambda s, u: np.array([0, s * (hub + (HALF - hub) * u), 1.0 + (R - 1.3) * u])
                 for s in (-1, 1):
                     k.beam(P(s, 0), P(s, 1), w)

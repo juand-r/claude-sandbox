@@ -166,4 +166,4 @@ def well(k):
 
 if __name__ == "__main__":
     S.export("music_fountain", fountain, e=E, n=N, front=FRONT, info={"name": "Zenélő szökőkút", "year": 1962, "jets": JETS})
-    S.export("bodor_well", well, e=float(WELL[0]), n=float(WELL[1]), front=FRONT, info={"name": "Bodor-kút", "year": 1936})
+    S.export("bodor_well", well, e=float(WELL[0]), n=float(WELL[1]), front=FRONT, replaces=["w204319255"], info={"name": "Bodor-kút", "year": 1936})
