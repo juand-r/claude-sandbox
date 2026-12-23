@@ -9,6 +9,7 @@ import { decode, RAM_BASE, RAM_BYTES, TABLE_BASE, TABLE_BYTES, KEYS, TIME, TONE 
 import { parse } from "../lang/syntax.mjs";
 
 export const NO_STATEMENT = -1;
+const NOWHERE = -1;
 const START = "_start";                          // the part of the runtime that runs first
 const WORD = 4;
 const A0 = 10;                                   // the register of the first argument
@@ -52,13 +53,16 @@ class Program {
       return f === null || isRuntime(debug.functions[f]) ? null : f;
     });
 
-    this.join = new Int32Array(this.count).fill(-1);        // of a deciding branch: where its two ways meet, or the end of the function
+    this.outside = [];                           // see around() and deciders()
+    this.allDeciders = [];
+    this.join = new Int32Array(this.count).fill(NOWHERE);   // of a deciding branch: where its two ways meet. NOWHERE: only when the function has ended
     this.controllers = Array.from({ length: this.count }, () => []);      // the branches that decide whether an instruction is reached
     for (const f of debug.functions) if (!isRuntime(f)) this.findControl(f);
 
     this.tree = parse(debug.source);             // for the words; its statements have the same numbers
     this.children = this.statements.map(() => []);
     for (const s of this.statements) if (s.parent !== -1) this.children[s.parent].push(s.id);
+    this.findRounds();
     this.findSleep();
     this.findNames();
   }
@@ -92,7 +96,7 @@ class Program {
     const after = postdominators(next, start, end);
     for (let i = start; i < end; i++) {
       if (!decides[i]) continue;
-      join[i] = after[i] === end ? tops[i] ?? end : after[i];
+      join[i] = after[i] === end ? tops[i] ?? NOWHERE : after[i];
       for (const way of next[i]) for (let j = way; j !== after[i]; j = after[j]) if (!controllers[j].includes(i)) controllers[j].push(i);
     }
   }
@@ -110,11 +114,41 @@ class Program {
     return i;
   }
 
+  /** All branches that can have had a say in whether instruction i is reached: those that
+   *  decide it, and those that decide whether these are reached, and so on. */
+  deciders(i) {
+    if (this.allDeciders[i]) return this.allDeciders[i];
+    const all = new Set(this.controllers[i]);
+    for (const b of all) for (const c of this.controllers[b]) all.add(c);          // a Set also visits what is added on the way
+    return this.allDeciders[i] = [...all];
+  }
+
+  /** Where the rounds of loops begin: at the branches of its test, or at the first
+   *  instruction inside if it has none, like while 1. */
+  findRounds() {
+    this.round = new Int32Array(this.count).fill(NO_STATEMENT);         // the loop that begins a round with this instruction
+    this.roundsAround = this.statements.map(() => []);                  // for a statement: these instructions of all loops around it, and its own
+    for (const { id, kind } of this.statements) {
+      if (kind !== "while" && kind !== "for") continue;
+      let begins = [...this.decides.keys()].filter(i => this.decides[i] && this.stmt[i] === id);
+      if (begins.length === 0) begins = [this.stmt.findIndex(s => s !== NO_STATEMENT && this.isWithin(s, id))];
+      if (begins[0] === -1) continue;                                   // the compiler has dropped the loop
+      for (const i of begins) this.round[i] = id;
+      for (const s of this.statements) if (this.isWithin(s.id, id)) this.roundsAround[s.id].push(...begins);
+    }
+  }
+
+  /** Is s the statement `outer`, or inside it? */
+  isWithin(s, outer) {
+    return s === outer || this.around(s).includes(outer);
+  }
+
   /** Numbers of the if, elif, else, while and for statements around a statement, from the inside out. */
   around(s) {
+    if (this.outside[s]) return this.outside[s];
     const list = [];
     for (let p = this.statements[s].parent; p !== -1; p = this.statements[p].parent) list.push(p);
-    return list;
+    return this.outside[s] = list;
   }
 
   /** Which functions can sleep, and which loops do so in every round or so. */

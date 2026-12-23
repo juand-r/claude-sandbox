@@ -59,12 +59,10 @@ class Design:
         self.n_cell_pins = len(pin_cell)
         for m in netlist["macros"]:
             x0, y0, o = fp["macros"][m["name"]]
-            assert o == 0, "macros are not turned"
-            above = m["name"] in lower_banks(fp)
+            a = abstract["macros"][m["kind"]]
             for p, net in m["pins"].items():
-                pts = abstract["macros"][m["kind"]]["pins"][p]
-                _, x, y = (max if above else min)(pts, key=lambda q: q[2])
-                pin_cell.append(-1), pin_net.append(net), ox.append(x0 + x), oy.append(y0 + y)
+                _, x, y = a["pins"][p][len(a["pins"][p]) // 2]
+                pin_cell.append(-1), pin_net.append(net), ox.append(x0 + x), oy.append(y0 + (a["h"] - y if o == FLIP else y))
         for p, net in netlist["ports"].items():
             x, y, w, h = fp["pads"][p]
             pin_cell.append(-1), pin_net.append(net), ox.append(x), oy.append(y + h // 2)
@@ -111,7 +109,7 @@ class Design:
 
 
 def lower_banks(fp):
-    """ROM banks below the strip: their pins at the top edge face the strip."""
+    """ROM banks below the strip with their address gates."""
     ys = {n: p[1] for n, p in fp["macros"].items() if n.startswith("rom")}
     return {n for n, y in ys.items() if y < max(ys.values())}
 

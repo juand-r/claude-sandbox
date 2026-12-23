@@ -17,6 +17,11 @@ supply straps and the pads go. Section 5 of docs/ARCHITECTURE.md as data.
 All numbers are in lambda. The routing grid has its points at 4 + 8i, so every
 origin is a multiple of 8. Sizes come from build/abstract.json; only the gaps
 and the reserves for wiring are chosen here.
+
+A ROM bank has its pins at one short edge. Orientation 0 is the form with the pins
+at the bottom, orientation 2 the form with the pins at the top (layout/rom.py). In
+both, row 0 of the program is at the top. The lower banks and the tables have their
+pins at the top: towards the address gates and towards the datapath.
 """
 import argparse
 import collections
@@ -46,6 +51,7 @@ AREA_OF_UNIT = {"romsel": "strip", "decode": "decode", "memctl": "memctl", "tabs
 # The bit cells of these units (read line to instruction bit) stand side by side in
 # one row under the ROM, bit 0 at the left as in the ROM.
 ACROSS = ["romsel"]
+PINS_BELOW, PINS_ABOVE = 0, 2        # orientations of a ROM bank
 
 # Share of an area that cells may cover, counting CELL_ROOM beside each of them.
 FILL = {"strip": 0.88, "decode": 0.84, "control": 0.80, "memctl": 0.62, "tabsel": 0.62}
@@ -180,7 +186,7 @@ def make(netlist, abstract):
     # plus a gap; the blocks at the bottom use the same columns, so that the
     # supply straps in the gaps reach everything.
     bank_w = up(rom["w"])
-    bottom_rows = max(up(rom["h"] + room_below(rom), row_h) // row_h, max((b["bits"] for b in small), default=0))
+    bottom_rows = max(up(rom["h"], row_h) // row_h, max((b["bits"] for b in small), default=0))
     bottom = []                                     # (kind, name, columns, width)
     share = lambda w: -(-w // bank_w)
     for a in ("memctl", "tables", "tabsel"):
@@ -230,8 +236,8 @@ def make(netlist, abstract):
             for r in rows:
                 r["areas"].append([a, a + w, name])
         elif kind == "table":
-            macros[name] = [a, margin + room_below(rom), 0]
-            table_top = macros[name][1] + up(rom["h"]) + 2 * PITCH
+            macros[name] = [a, margin, PINS_ABOVE]
+            table_top = margin + up(rom["h"]) + 2 * PITCH
             cuts += [a - inset, a - inset + pitch]
         else:
             block = next(q for q in small if q["name"] == name)
@@ -253,11 +259,11 @@ def make(netlist, abstract):
     across = {"name": "across", "units": ACROSS, "bits": bits, "x0": x0, "x1": x1, "row0": len(rows)}
     add_rows(1, None, len(rows) % 2)
     channels = []
-    for k, group in enumerate((banks[per_row:], banks[:per_row])):
+    for k, group in enumerate((banks[per_row:], banks[:per_row])):      # the lower row first
         y += CHANNEL
         channels.append(y - CHANNEL // 2)
         for i, name in enumerate(group):
-            macros[name] = [x0 + inset + i * pitch, y, 0]
+            macros[name] = [x0 + inset + i * pitch, y, PINS_ABOVE if k == 0 else PINS_BELOW]
         y += up(rom["h"])
         if k == 0:
             y += CHANNEL

@@ -62,16 +62,21 @@ def array_lines(netlist, abstract, placement, typ="REGBIT"):
     for (p, net), at in groups.items():
         assert len({y if p in along else x for _, x, y, _ in at}) == 1, f"pin {p} of {typ}: net {net} is not one line"
 
-    # One choice of landing points for all cells: no two lines on one track, no via under a foreign line.
+    # One choice of landing points for all cells: no two lines on one track, no via under a foreign line,
+    # and nothing close to metal 2 inside the cell.
+    reach = int(METAL_SPACE["m2"]) + HALF
+    clear = lambda x, low, high: not any(x0 - reach < x < x1 + reach and y0 - reach < high and y1 + reach > low
+                                         for x0, y0, x1, y1 in c["m2"])
     pins = CELLS[typ].pins
-    options = [c["pins"][p] if p in along else [[x, None] for x in sorted({x for x, _ in c["pins"][p]})] for p in pins]
+    options = [[(x, y) for x, y in c["pins"][p] if clear(x, y, y)] if p in along else
+               [(x, None) for x in sorted({x for x, _ in c["pins"][p]}) if clear(x, 0, h)] for p in pins]
     for pick in itertools.product(*options):
         up_x = [x for p, (x, _) in zip(pins, pick) if p not in along]
         spots = [q for p, q in zip(pins, pick) if p in along]
         if len(set(up_x)) == len(up_x) and len({y for _, y in spots}) == len(spots) and not {x for x, _ in spots} & set(up_x):
             break
     else:
-        raise RuntimeError(f"the pins of {typ} allow no straight lines: {c['pins']}")
+        raise RuntimeError(f"the pins of {typ} allow no straight lines: {c['pins']}, metal 2 inside: {c['m2']}")
 
     out = {}
     for (p, net), at in groups.items():

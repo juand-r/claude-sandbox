@@ -2,6 +2,9 @@
 // that never sleep. Ends with an error if one is below the required speed.
 //
 //     node tests/hw/speed.mjs
+//
+// The seconds are processor time of this process, so that other programs on the
+// machine do not make it look much slower than it is.
 import { Machine } from "../../emu/machine.mjs";
 import { assemble } from "../emu/asm.mjs";
 import { Gates } from "./gates.mjs";
@@ -76,9 +79,10 @@ const g = await Gates.open();
 function measure(run) {
   let best = 0;
   for (let round = 0; round < ROUNDS; round++) {
-    const start = performance.now();
+    const start = process.cpuUsage();
     run();
-    best = Math.max(best, CYCLES / (performance.now() - start) / 1000);
+    const { user, system } = process.cpuUsage(start);      // microseconds
+    best = Math.max(best, CYCLES / (user + system));
   }
   return best;
 }

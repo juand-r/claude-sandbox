@@ -172,7 +172,8 @@ have a `main`, without parameters. When `main` ends, the machine stops.
 
 The program memory holds 4096 instructions and the tables 2048 bytes. Global variables
 and arrays share 1536 bytes with the stack, where functions keep what does not fit into
-registers. Every global takes a multiple of 4 bytes.
+registers. Every global takes a multiple of 4 bytes. One expression can have up to 300
+operators.
 
 The compiler refuses what is certainly wrong: a constant index outside the array,
 division by the constant 0, a shift by a constant outside 0 to 31. An index that is

@@ -23,8 +23,8 @@ section 3 how the circuit is divided, section 7 what the files look like.
     hw/build.sh                                       about 5 seconds; makes everything below
     .venv/bin/python -m pytest tests/hw               about a minute and a half
     node tests/hw/speed.mjs                           speed of engine G
-    .venv/bin/python tests/hw/mutation.py state 3 400      do the tests notice small mistakes? 10 minutes
-    .venv/bin/python tests/hw/mutation.py nets 2 250       the same for the comparison net by net, 10 minutes
+    .venv/bin/python tests/hw/mutation.py state 3 400      do the tests notice small mistakes? 12 minutes
+    .venv/bin/python tests/hw/mutation.py nets 2 250       the same for the comparison net by net, 4 minutes
 
 `build.sh` writes `netlist.json`, `gates.c`, `gates.json`, `gates.so`, `gates.wasm`
 and `glass_netlist.v` into `build/`. They belong together: the numbers of nets and
@@ -179,6 +179,10 @@ and the keys have settled, only the time and the tone generator change, and `g_r
 moves them ahead by a formula. The tests compare this with engine E, and with
 `g_step`, which has no such short cut.
 
+In node, programs that never sleep run at 7.7 to 8.5 million cycles per second of
+processor time, and at 4.0 to 4.2 million if all words are written in every cycle
+(`tests/hw/speed.mjs`). The contract asks for 1.5 million.
+
 `gates.json` has `buses`, a list of `{"name", "word"}`, and for every net `netWord`
 and `netBit`. A net that belongs to several buses is listed with the first one.
 
@@ -194,6 +198,7 @@ All of these are in `tests/hw/`.
 | `images.test.mjs` | the same, for the official RISC-V tests and for compiled programs | the same |
 | `check_verilog.py` | the Verilog, run by iverilog, with engine G: every net, every cycle | mistakes in the Verilog, and state that a reset does not clear |
 | `mutation.py` | the tests with small mistakes put into the circuit on purpose | holes in the tests |
+| `prove.py` | a changed circuit with the right one, for all states at once | whether a mistake that no test noticed is harmless |
 
 `scalar.py` shares no code with the generator. It keeps one value per net, works out
 the cells one by one from the expressions in `cells.py`, and treats flip-flops as the
@@ -215,3 +220,33 @@ In the cases of `check_scalar.py` every one of the 3372 nets was both high and l
 the lines that open only while the clock is high to write a register. They were seen
 to change in the first half of the cycle.
 
+### Do the tests notice a small mistake?
+
+`mutation.py` puts one mistake into a copy of the circuit, many times over: another
+type of gate, two inputs exchanged, or one input connected to another net. Then the
+tests run on the changed circuit.
+
+| what is compared | mistakes | noticed | harmless | missed |
+|---|---|---|---|---|
+| the state after every cycle, with engine E (`state 3 400`) | 400 | 381 | 19 | 0 |
+| every net, with engine G (`nets 2 250`) | 250 | 244 | 6 | 0 |
+
+A mistake that no test notices is either harmless or shows a hole in the tests.
+`prove.py` decides which. It writes one clock cycle of both circuits as a formula. All
+state, all pads and all words in the memories are unknowns. The program cadical then
+looks for values with which the two circuits do something different. If there are
+none, the change is harmless. The harmless changes above are of these kinds:
+
+- The new connection is another copy of the same signal (13 of 25).
+- It is about bits 14 and up of an address made from the program counter. They matter
+  only when the program counter is outside the program memory. That is a fault, and
+  then the address is not used (7).
+- It is about the lines into a bank of the program memory while all rows of that bank
+  are held closed (3).
+- It makes a difference only for values that never come together, because exactly one
+  select line is high, or because `loaded` is zero when nothing is loaded (2).
+
+This check did find a hole. With one input of `romsel.ac12_n[1]` connected to
+`halted_n`, a second row of bank 12 opens once the program has stopped at an `ecall`
+in this bank. No test had looked at a stopped machine in every bank. Now the random
+states include machines that have stopped.

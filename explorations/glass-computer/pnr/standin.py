@@ -339,20 +339,16 @@ def abstract(bits=32, rom_rows=256, ram_rows=192, ram_words=8):
         cells[name] = {"w": w, "pins": pins, "m2": []}
 
     def rom():
-        decoder, data = 176, 8 * bits
-        w, h = decoder + data + 8, 8 * rom_rows + 96
-        pins = {}
+        """The frame of layout/rom.py: every signal pin on m2 at the bottom, supply on m3 at the sides."""
+        first_bit, foot = 200, 48
+        w, h = first_bit + 8 * bits + 8, 8 * rom_rows + 2 * foot
+        pins = {"dis": [["m2", 52, 4]], "en": [["m2", 196, 4]]}
         for k in range(8):
-            for t, a in enumerate(("at", "ac")):
-                x = 20 + 8 * (2 * k + t)
-                pins[f"{a}[{k}]"] = [["m2", x, 4], ["m2", x, h - 4]]
-        pins["dis"] = [["m2", 156, 4], ["m2", 156, h - 4]]
-        pins["en"] = [["m3", 4, 44], ["m3", w - 4, 44]]
+            pins[f"at[{k}]"], pins[f"ac[{k}]"] = [["m2", 60 + 16 * k, 4]], [["m2", 68 + 16 * k, 4]]
         for k in range(bits):
-            pins[f"gbl[{k}]"] = [["m2", decoder + 4 + 8 * k, 4]]
-        for y in range(100, h - 90, 512):
-            for x in (4, w - 4):
-                pins.setdefault("vdd" if x == 4 else "gnd", []).append(["m3", x, y])
+            pins[f"gbl[{k}]"] = [["m2", first_bit + 4 + 8 * k, 4]]
+        heights = range(180, h - foot, 256)
+        pins.update(vdd=[["m3", 4, y] for y in heights], gnd=[["m3", w - 4, y] for y in heights])
         full = [[0, 0, w, h]]
         return {"w": w, "h": h, "pins": pins, "blocked": {"m1": full, "m2": full, "m3": full}}
 

@@ -174,8 +174,8 @@ const LOCAL_NAMES = ["a", "b", "c", "d", "e", "f", "g", "h", "p", "q", "r", "s",
 const LOOP_NAMES = ["i", "j", "k", "m"];
 const ARRAY_BYTES = 400;                 // leaves enough of the memory for deep recursion
 const STEPS = { function: 150, main: 6000 };       // so many statements run at most, usually far fewer
-const ROUNDS = 3;
-const LARGE = 20;                        // so many times longer is main in a large program
+const ROUNDS = 4;
+const LARGE = 12;                        // so many times longer is main in a large program
 const DEEPEST_CALL = 4;                  // how often a function may call itself inside itself
 const NUMBERS = 32;                      // in the table from which the variables and arrays are filled
 const FILLED = 32;                       // elements of the screen that are filled, too; most lines use these
@@ -305,7 +305,7 @@ class Inventor {
     const counters = [...here.counters].filter(([, [low, high]]) => low >= 0 && high < count);
     const used = count > FILLED && random.chance(0.8) ? FILLED : count;
     const mask = 2 ** Math.floor(Math.log2(used)) - 1;       // the largest 0b1..1 that is an index
-    if (this.wild && random.chance(0.06)) {
+    if (this.wild && random.chance(0.03)) {
       const e = binary(random.pick(["-", "&", "+"]), this.leaf(here), number(random.pick([1, 2, 3, 7, 15])));
       if (!this.isKnown(e)) return e;
     }
@@ -355,6 +355,19 @@ class Inventor {
     return call(f.name, args);
   }
 
+  /** What an if or a loop tests. Most of them should come out both ways in some rounds. */
+  condition(here, depth) {
+    const { random } = this;
+    if (random.chance(0.3)) return this.expression(here, depth);
+    const changing = () => random.chance(0.6) ? this.element(here, 1) : this.leaf(here);
+    return random.pick([
+      () => binary(random.pick(["<", "<=", ">", ">="]), changing(), changing()),
+      () => binary("&", changing(), number(2 ** random.below(5))),
+      () => unary("not", binary("&", changing(), number(2 ** random.below(5)))),
+      () => binary(random.pick(["and", "or"]), this.condition(here, depth - 1), this.condition(here, depth - 1)),
+    ])();
+  }
+
   // ---- statements
 
   /** Fills body. Returns the local variables that surely have a value after it, or null
@@ -380,7 +393,7 @@ class Inventor {
     const room = here.depth < 4 && here.spent < here.limit;
     const kind = random.weighted({
       local: 12, global: 6, store: 8, tone: 1, call: 5, if: room ? 8 : 0, for: room ? 5 : 0, while: room ? 3 : 0,
-      leave: here.depth > 0 ? 2 : 0, sleep: here.weight === 1 && here.sleeps.left > 0 ? 6 : 0, halt: here.depth > 1 && random.chance(0.03) ? 1 : 0,
+      leave: here.inLoop || (here.depth > 0 && !here.stays) ? 2 : 0, sleep: here.weight === 1 && here.sleeps.left > 0 ? 6 : 0, halt: here.depth > 1 && random.chance(0.03) ? 1 : 0,
     });
     const op = () => random.weighted({ "=": 4, "+=": 1, "-=": 1 });
     const size = () => random.between(0, 4);
@@ -425,7 +438,7 @@ class Inventor {
 
   leave(here, body) {
     const { random } = this;
-    const kind = here.inLoop && random.chance(0.7) ? random.pick(["break", "continue"]) : "return";
+    const kind = here.inLoop && (here.stays || random.chance(0.7)) ? random.pick(["break", "continue"]) : "return";
     body.push(kind === "return" ? { kind, value: here.gives ? this.expression(here, random.between(0, 3)) : null } : { kind });
     return null;
   }
@@ -440,7 +453,7 @@ class Inventor {
 
   branches(here, body) {
     const { random } = this;
-    const condition = () => this.expression(here, random.between(1, 3));
+    const condition = () => this.condition(here, random.between(1, 3));
     const first = { kind: "if", cond: condition(), body: [], next: null };
     const ends = [this.inner(here, first.body)];
     let last = first;
@@ -468,7 +481,7 @@ class Inventor {
     const counter = random.pick(LOOP_NAMES.filter(n => !open.includes(n)));
     const most = Math.min(8, Math.floor((here.limit - here.spent) / here.weight / 3));
     if (most < 1) return this.whileLoop(here, body);
-    const rounds = random.between(0, most);
+    const rounds = random.chance(0.1) ? 0 : random.between(1, most);
     let low = random.weighted({ zero: 5, one: 1, any: 1 });
     low = low === "zero" ? 0 : low === "one" ? 1 : random.pick([-3, 5, 100, LOWEST, 2147483647 - rounds]);
     const literal = value => value < 0 && value !== LOWEST ? unary("-", number(-value)) : number(value);
@@ -501,7 +514,7 @@ class Inventor {
       return here.sure;
     }
     const mask = 2 ** Math.floor(Math.log2(most + 1)) - 1;
-    body.push(assign(fuel, random.chance(0.5) ? number(random.between(0, most)) : binary("&", this.expression(here, 1), number(mask))));
+    body.push(assign(fuel, random.chance(0.5) ? number(random.between(random.chance(0.1) ? 0 : 1, most)) : binary("&", this.expression(here, 1), number(mask))));
     here.sure.add(fuel);
     const loop = { kind: "while", cond: null, body: [] };
     const less = assign(fuel, number(1), "-=");
@@ -512,7 +525,7 @@ class Inventor {
       loop.cond = number(1);
       loop.body.push({ kind: "if", cond: binary("<=", name(fuel), number(0)), body: [{ kind: "break" }], next: null }, less);
     } else {
-      loop.cond = style === "plain" ? random.pick([running, name(fuel)]) : binary("and", running, this.expression(here, 2));
+      loop.cond = style === "plain" ? random.pick([running, name(fuel)]) : binary("and", running, this.condition(here, 2));
       loop.body.push(less);
     }
     this.inner(here, loop.body, changes);
@@ -597,7 +610,7 @@ class Inventor {
       sure: new Set(params),             // local variables that surely have a value
       fixed: new Set(recursion ? [params[0]] : []),          // and those that must not be changed
       counters: new Map(),               // open for loops: variable -> [lowest, highest value]
-      depth: 0, inLoop: false,
+      depth: 0, inLoop: false, stays: false,                 // stays: nothing may leave the function here
       weight: 1, spent: 0, limit,        // how often this place runs; statements run so far; the most that may
       gives: fn.gives, sleeps,
       recursion: recursion && { group: recursion, calls: 2, left: params[0] },
@@ -609,13 +622,11 @@ class Inventor {
     }
     if (fn.name === "main") {
       const round = "n", loop = { kind: "for", name: round, from: number(0), to: number(ROUNDS), body: this.stir(round) };
-      const place = { ...here, sure: new Set([round]), counters: new Map([[round, [0, ROUNDS - 1]]]), inLoop: true, depth: 1, weight: ROUNDS };
+      const place = { ...here, sure: new Set([round]), counters: new Map([[round, [0, ROUNDS - 1]]]), stays: true, depth: 1, weight: ROUNDS };
       // In a large program this is so long that branches do not reach over it, and the way back neither.
       for (let k = 0; k < (this.large ? LARGE : 1); k++) {
         place.spent = 0;
-        const part = { kind: "if", cond: this.expression(place, 2), body: [], next: null };       // what leaves it does not end the loop
-        this.inner(place, part.body);
-        loop.body.push(part);
+        this.branches(place, loop.body);
       }
       this.callAll(place, loop.body);
       body.push(loop);

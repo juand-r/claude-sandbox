@@ -1,9 +1,11 @@
 // What is this? Finds the thing under a point of the window, names it, says in one
 // sentence what it is, and knows its value now and the shapes that belong to it.
 //
-// A thing is { key, title, text, value(), rects, outline, actions }. rects are shapes
-// that light up (a whole net), outline are frames (a gate, a row, a pixel). Which
-// kind of thing is found depends on the zoom: what is too small to see is not offered.
+// A thing is { key, title, text, value(), shapes(), outline, actions, place }. shapes()
+// gives the rectangles that light up (a whole net, so it is only asked for when the
+// thing is really shown), outline are frames (a gate, a row, a pixel), place is where
+// to fly for a closer look. Which kind of thing is found depends on the zoom: what is
+// too small to see is not offered.
 import { LAYERS } from "./look.js";
 import { LINES_W, NO_NET } from "./data.js";
 import { ROLES } from "./renderer.js";
@@ -84,7 +86,7 @@ export class Inspector {
     const pad = chip.pads.find((p) => inside([p.x, p.y, p.x + p.w, p.y + p.h], x, y));
     if (pad) return this.pad(pad);
     const macro = chip.macros.find((m) => inside([m.x, m.y, m.x + m.w, m.y + m.h], x, y));
-    if (macro) return macro.kind === "ram" ? this.inRam(macro, x, y) : this.inRom(macro, x, y);
+    if (macro) return macro.bank === undefined ? this.inRam(macro, x, y) : this.inRom(macro, x, y);
     if (z >= DEEP) { const t = this.transistorAt(x, y); if (t >= 0) return this.transistor(t); }
     if (z >= WIRE_ZOOM) { const r = this.wireAt(x, y, reach / z); if (r >= 0) return this.wire(chip.rects.net[r]); }
     if (z >= GATE_ZOOM) { const c = this.cellAt(x, y); if (c >= 0) return this.gate(c); }
@@ -125,8 +127,8 @@ export class Inspector {
     const { camera, places, chip } = this, { z, x, y } = camera, out = [["Chip", { whole: true }]];
     if (z < camera.fit * 1.25) return out;
     const { ram } = places, a = ram.y + ram.h;
-    if (x >= ram.x && x < ram.x + 26 * 256 && y <= a && y > a - 192 * 52) {
-      const row = Math.floor((a - y) / 52), column = Math.floor((x - ram.x) / 26), address = RAM_BASE + row * 32 + (column >> 3);
+    if (x >= ram.x && x < ram.x + ram.nx * ram.dx && y <= a && y > a - ram.ny * ram.h) {
+      const row = Math.floor((a - y) / ram.h), column = Math.floor((x - ram.x) / ram.dx), address = RAM_BASE + row * 32 + (column >> 3);
       if (row < SCREEN_H) {
         out.push(["Screen", { area: "screen" }]);
         if (z > 0.7) out.push([`pixel ${column >> 1}, ${row}`, { pixel: [column >> 1, row] }]);
@@ -138,10 +140,10 @@ export class Inspector {
       if (z > CELL_ZOOM * 1.5) out.push([row < SCREEN_H ? (column & 1 ? "amber bit" : "teal bit") : `bit ${column & 7}`, { ram: address, bit: column & 7 }]);
       return out;
     }
-    const bank = places.banks.findIndex((b) => x >= b.x - 128 && x < b.x + 256 && y <= b.y + 8 && y > b.y - 255 * 8);
+    const bank = places.banks.findIndex((b) => x >= b.macro.x && x < b.macro.x + b.macro.w && y <= b.y + b.h && y > b.y - (b.ny - 1) * b.h);
     if (bank >= 0) {
       out.push(bank < 16 ? ["Program", { area: "programMemory" }] : ["Tables", { area: "tables" }]);
-      const index = bank * 256 + Math.floor((places.banks[bank].y + 8 - y) / 8), f = places.program.debug.functions.find((v) => index >= v.start && index < v.end);
+      const index = bank * 256 + Math.floor((places.banks[bank].y + places.banks[bank].h - y) / places.banks[bank].h), f = places.program.debug.functions.find((v) => index >= v.start && index < v.end);
       if (bank < 16 && z > 0.2 && f) out.push([f.name, { function: f.name }]);
       if (bank < 16 && z > 1.5 && f) out.push([`instruction ${index}`, { instruction: index }]);
       return out;
@@ -160,11 +162,11 @@ export class Inspector {
 
   // -- naming -------------------------------------------------------------------------
 
-  thing(key, title, text, more = {}) { return { key, title, text, rects: [], outline: [], value: () => "", actions: [], ...more }; }
+  thing(key, title, text, more = {}) { return { key, title, text, shapes: () => [], outline: [], value: () => "", actions: [], place: null, ...more }; }
 
   pad(p) {
     const key = /^key\[(\d)\]$/.exec(p.name), [title, text] = key ? [`Key: ${KEY_NAMES[key[1]]}`, "This pad is connected with a key. It is high while the key is held down."] : PADS[p.name];
-    return this.thing(`pad ${p.name}`, title, text, { rects: this.netShapes(p.net), value: () => this.level(p.net), place: { pad: p.name } });
+    return this.thing(`pad ${p.name}`, title, text, { shapes: () => this.netShapes(p.net), value: () => this.level(p.net), place: { pad: p.name } });
   }
 
   unit(u) { return this.thing(`unit ${u.id}`, u.title, u.desc, { outline: [this.places.unit(u.id)], value: () => this.words.unit(u.id), place: { unit: u.id } }); }
@@ -194,7 +196,7 @@ export class Inspector {
     const joins = net < 2 ? "" : from >= 0 ? ` It comes from the ${gateName(this.typeOf(from))} ${this.chip.cells.names[from]} and goes to ${plural(n, "gate")}.` : "";
     const actions = net < 2 ? [] : [["Show all of it", { net: this.chip.nets[net] }]];
     if (from >= 0) actions.push(["Where it comes from", { cell: this.chip.cells.names[from] }]);
-    return this.thing(`net ${net}`, title, text + joins, { rects: this.netShapes(net), actions, place: { net: this.chip.nets[net] },
+    return this.thing(`net ${net}`, title, text + joins, { shapes: () => this.netShapes(net), actions,
       value: () => this.level(net) + (bus && bus[0].width > 1 && (this.machine.slow || this.machine.paused) ? `; ${bus[0].name} = ${number(this.machine.wordNow(bus[0].name))}` : "") });
   }
 
@@ -217,16 +219,17 @@ export class Inspector {
     const { transistors: t } = this.chip, p = t.kind[i] === 1, net = t.net[i], cell = this.cellAt((t.x0[i] + t.x1[i]) / 2, (t.y0[i] + t.y1[i]) / 2);
     const owner = cell >= 0 ? ` in the ${gateName(this.typeOf(cell))} ${this.chip.cells.names[cell]}` : "";
     return this.thing(`transistor ${i}`, `${p ? "P" : "N"} transistor`, `A switch${owner}. It ${p ? "conducts while its gate is low and lifts wires up to the supply" : "conducts while its gate is high and pulls wires down to ground"}.`, {
-      rects: [[t.x0[i], t.y0[i], t.x1[i], t.y1[i]]],
+      shapes: () => [[t.x0[i], t.y0[i], t.x1[i], t.y1[i]]],
+      place: cell < 0 ? null : { transistor: [this.chip.cells.names[cell], this.places.transistorsIn(this.places.cellRect(cell)).indexOf(i)] },
       value: () => { const v = this.machine.netValue(net); return `gate = ${this.digit(v)}, ${v > 0.75 !== p ? "on" : "off"}`; },
       actions: [["The wire on its gate", { net: this.chip.nets[net] }]] });
   }
 
   inRam(macro, x, y) {
-    const { places, camera, machine, program = places.program } = this, { z } = camera, a = places.ram, column = Math.floor((x - a.x) / a.dx), row = Math.floor((a.y + a.h - y) / a.h);
+    const { places, camera, machine } = this, { z } = camera, a = places.ram, column = Math.floor((x - a.x) / a.dx), row = Math.floor((a.y + a.h - y) / a.h);
     if (column < 0 || column > 255 || row < 0 || row > 191) {
       if (z >= INSIDE_ZOOM) { const p = this.partAt(macro, x, y); if (p) return p; }
-      return x < a.x ? this.thing("ram rows", "Row decoder", "Picks one of the 192 rows. Every row compares the address with its own number, and only one row stays high.", { outline: [[macro.x, a.y + a.h - 192 * a.h, a.x, a.y + a.h]] })
+      return row >= 0 && row < 192 ? this.thing("ram rows", "Row decoder", "Picks one of the 192 rows. Every row compares the address with its own number, and only one row stays high.", { outline: [this.beside(macro, a)] })
         : this.thing("ram columns", "Column circuits", "Write numbers into the open row, and read them out of it.", { outline: [[a.x, macro.y, a.x + 256 * a.dx, a.y + a.h - 192 * a.h]] });
     }
     if (z >= INSIDE_ZOOM) { const p = this.partAt(macro, x, y); if (p) return p; }
@@ -242,8 +245,12 @@ export class Inspector {
     if (z >= CELL_ZOOM) return this.thing(`cell ${column} ${row}`, `Memory cell, bit ${column & 7} of byte ${hex(address)}`, `Six transistors that keep one bit.${v ? ` It belongs to ${v.global.name}.` : ""}`, { outline: [places.arrayCell(a, column, row)], value: () => `bit = ${bitOf(column)}`, actions: [["Go closer", { ram: address, bit: column & 7 }]] });
     if (!v) return this.thing(`stack ${row}`, "Stack", "Room for numbers that a function puts aside while it calls another one.", { outline: [places.ramBits(address & ~3, 0, 32)], value: () => number(machine.engine.ram[(address - RAM_BASE) >> 2]) });
     const { global: g, index } = v, name = g.count > 1 ? `${g.name}[${index}]` : g.name;
-    void program;
     return this.thing(`variable ${name}`, name, g.doc ? sentence(g.doc) : `A variable of the program, declared in line ${g.line}.`, { outline: g.count > 1 ? places.variable(g.name, index) : places.variable(g.name), value: () => `= ${number(this.readVariable(g, index))}`, place: { variable: g.name, index } });
+  }
+  /** The larger part of a block beside its cells; the row decoder stands there. */
+  beside(m, a) {
+    const right = a.x + a.nx * a.dx, low = a.y + (a.ny - 1) * a.dy, high = a.y + a.h;
+    return a.x - m.x > m.x + m.w - right ? [m.x, low, a.x, high] : [right, low, m.x + m.w, high];
   }
   readVariable(g, k) {
     const { ram } = this.machine.engine, view = new DataView(ram.buffer, ram.byteOffset, ram.byteLength), at = g.addr - RAM_BASE + k * g.elem;
@@ -254,7 +261,7 @@ export class Inspector {
     const { places, camera } = this, { z } = camera, a = places.banks[macro.bank], row = Math.floor((a.y + 8 - y) / 8), bit = Math.floor((x - a.x) / 8), table = macro.bank >= 16;
     if (row < 0 || row > 255 || bit < 0 || bit > 31) {
       if (z >= INSIDE_ZOOM) { const p = this.partAt(macro, x, y); if (p) return p; }
-      return x < a.x ? this.thing(`rows ${macro.name}`, "Row decoder", "Picks one of the 256 rows. Every row compares the address with its own number, and only one row stays high.", { outline: [[macro.x, a.y - 255 * 8, a.x, a.y + 8]] }) : null;
+      return row >= 0 && row < 256 ? this.thing(`rows ${macro.name}`, "Row decoder", "Picks one of the 256 rows. Every row compares the address with its own number, and only one row stays high.", { outline: [this.beside(macro, a)] }) : null;
     }
     if (table) {
       const k = (macro.bank - 16) * 256 + row, address = 0x10000 + 4 * k, t = places.program.debug.tables.find((v) => address >= v.addr && address < v.addr + v.elem * v.count);
@@ -267,7 +274,7 @@ export class Inspector {
     if (z >= INSIDE_ZOOM) {
       const part = this.partAt(macro, x, y);
       const one = (rom[index] >>> bit) & 1, field = (FIELDS[decode(rom[index]).kind] ?? []).find(([lo, hi]) => bit >= lo && bit < hi);
-      return this.thing(`rom ${index} ${bit}`, `Bit ${bit} of instruction ${index}: ${one ? "a one" : "a zero"}`, `${one ? "A one is a transistor. When its row is picked, it pulls the column low." : "A zero is a gap. Nothing pulls the column low."}${field ? ` This bit belongs to ${field[2]}.` : ""}`, { rects: part?.role === "r" ? part.rects : [], outline: [places.romBit(index, bit)], value: () => asm[index] });
+      return this.thing(`rom ${index} ${bit}`, `Bit ${bit} of instruction ${index}: ${one ? "a one" : "a zero"}`, `${one ? "A one is a transistor. When its row is picked, it pulls the column low." : "A zero is a gap. Nothing pulls the column low."}${field ? ` This bit belongs to ${field[2]}.` : ""}`, { shapes: () => (part?.role === "r" ? part.shapes() : []), outline: [places.romBit(index, bit)], value: () => asm[index], place: { instruction: index } });
     }
     const line = debug.line[index];
     return this.thing(`instruction ${index}`, asm[index], explainInstruction(rom[index], index) + (line ? ` Made from line ${line}: ${debug.source.split("\n")[line - 1].trim().replace(/\s*#.*/, "").replace(/^/, "\u201c")}\u201d.` : ""), { outline: [places.instruction(index)], value: () => `instruction ${index}, in ${f.name}`, place: { instruction: index }, actions: [["Go closer", { instruction: index }]] });
@@ -288,8 +295,16 @@ export class Inspector {
     const out = [];
     for (const a of this.chip.arrays) {
       if (a.row !== row || a.template === "ram_plate") continue;
-      const own = this.chip.templates[a.template].rects.filter(([layer, , , , , role]) => /^(poly|m\d)$/.test(layer) && role && ROLES[role][0] >= 5);
-      if (own.length) for (let j = 0; j < a.ny; j++) for (let i = 0; i < a.nx; i++) for (const r of own) if (lineOf(r[5], i, j) === at) out.push(this.placed(a, r, i, j));
+      for (const r of this.chip.templates[a.template].rects) {
+        const role = r[5];
+        if (!role || ROLES[role][0] < 5 || !/^(poly|m\d)$/.test(r[0])) continue;
+        const step = ROLES[role][3];                     // how the place changes from row to row
+        for (let i = 0; i < a.nx; i++) {
+          const first = lineOf(role, i, 0);
+          if (step) { const j = (at - first) / step; if (j >= 0 && j < a.ny && Number.isInteger(j) && present(a, i, j)) out.push(this.placed(a, r, i, j)); }
+          else if (first === at) for (let j = 0; j < a.ny; j++) if (present(a, i, j)) out.push(this.placed(a, r, i, j));
+        }
+      }
     }
     return out;
   }
@@ -307,10 +322,10 @@ export class Inspector {
     const { chip, machine } = this, row = chip.macros.indexOf(macro);
     let best = null;
     for (const a of chip.arrays) {
-      if (a.row !== row || a.template === "ram_plate" || a.when === "bit") continue;
+      if (a.row !== row || a.template === "ram_plate" || a.when === "bit") continue;      // the ones and zeros are found by inRom
       const i = Math.floor((x - a.x) / a.dx), j = a.dy > 0 ? Math.floor((y - a.y) / a.dy) : Math.floor((a.y + a.h - y) / -a.dy);
       if (i < 0 || j < 0 || i >= a.nx || j >= a.ny) continue;
-      if (a.when && ((j >> i) & 1) !== (a.when === "row1" ? 1 : 0)) continue;
+      if (!present(a, i, j)) continue;
       for (const r of chip.templates[a.template].rects) {
         const layer = chip.layerNames.indexOf(r[0]);
         if (!r[5] || !/^(poly|m\d)$/.test(r[0]) || !inside(this.placed(a, r, i, j), x, y)) continue;
@@ -322,13 +337,16 @@ export class Inspector {
     if (role === "q" || role === "qb") {
       const at = [j, i], value = () => { const v = (machine.engine.ram[at[0] * 8 + (at[1] >> 5)] >>> (at[1] & 31)) & 1; return `${role === "q" ? v : 1 - v}`; };
       const shapes = chip.arrays.filter((a) => a.row === row && a.template === "ram_cell").flatMap((a) => chip.templates.ram_cell.rects.filter((r) => r[5] === role && /^(poly|m\d)$/.test(r[0])).map((r) => this.placed(a, r, i, j)));
-      return this.thing(`node ${role} ${i} ${j}`, title, text, { role, rects: shapes, value });
+      return this.thing(`node ${role} ${i} ${j}`, title, text, { role, shapes: () => shapes, value });
     }
     if (ROLES[role][0] < 5) return this.thing(`${macro.name} ${role}`, title, text, { role });
     const line = lineOf(role, i, j), inverted = ROLES[role][6];
-    return this.thing(`${macro.name} line ${line} ${role}`, `${title}${/^(wl|r|rn)$/.test(role) ? ` of row ${j}` : /^(bl|blb|x)$/.test(role) ? ` of column ${i}` : ""}`, text, { role, rects: this.lineShapes(row, line), value: () => { const v = machine.lineLevel[row * LINES_W + line]; return this.digit(inverted ? 1 - v : v); } });
+    return this.thing(`${macro.name} line ${line} ${role}`, `${title}${/^(wl|r|rn)$/.test(role) ? ` of row ${j}` : /^(bl|blb|x)$/.test(role) ? ` of column ${i}` : ""}`, text, { role, shapes: () => this.lineShapes(row, line), value: () => { const v = machine.lineLevel[row * LINES_W + line]; return this.digit(inverted ? 1 - v : v); } });
   }
 }
+
+/** Some arrays leave out cells: the row decoders follow the bits of the row number. */
+function present(a, i, j) { return !a.when || a.when === "bit" || ((j >> i) & 1) === (a.when === "row1" ? 1 : 0); }
 
 /** Place in the table of lines of a template node with this role in cell (i, j). */
 function lineOf(role, i, j) {

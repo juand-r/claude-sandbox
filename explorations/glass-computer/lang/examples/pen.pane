@@ -8,7 +8,8 @@ const UP = 8
 const DROP = 16
 const START = 32
 
-var before                    # the keys that were down one tick ago
+var now                       # the keys that are down in this round
+var before                    # and those that were down in the round before
 
 fun plot(x, y, colour):       # gives one pixel a colour
     place = y * 16 + (x >> 3)
@@ -16,26 +17,27 @@ fun plot(x, y, colour):       # gives one pixel a colour
     screen[place] = screen[place] & ~(3 << shift) | colour << shift
 
 fun pressed(key):             # was this key pressed just now?
-    return KEYS & key and not before & key
+    return now & key and not before & key
 
 fun main():
     x = 64
     y = 72
     colour = 1                # 1 teal, 2 amber, 3 white
     while 1:
+        before = now
+        now = KEYS            # look only once, a key can go down at any moment
         if pressed(DROP):
             colour = colour % 3 + 1
         if pressed(START):
             for i in 0..2304:
                 screen[i] = 0
-        before = KEYS
-        if KEYS & LEFT and x > 0:
+        if now & LEFT and x > 0:
             x -= 1
-        if KEYS & RIGHT and x < 127:
+        if now & RIGHT and x < 127:
             x += 1
-        if KEYS & UP and y > 0:
+        if now & UP and y > 0:
             y -= 1
-        if KEYS & DOWN and y < 143:
+        if now & DOWN and y < 143:
             y += 1
         plot(x, y, colour)
         sleep()

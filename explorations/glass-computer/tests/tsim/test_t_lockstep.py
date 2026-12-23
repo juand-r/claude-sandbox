@@ -30,6 +30,25 @@ def case(seed):
     return c, c["events"]
 
 
+def sweep():
+    """A program that writes every RAM word twice, the second time inverted, reads it back
+    each time, and then reads every word of the table memory. Returns the image, the
+    events and the number of cycles."""
+    at, end, value, got = 1, 2, 3, 4
+    e = programs.encode
+    code = [e("lui", at, imm=programs.RAM >> 12), e("lui", end, imm=(programs.RAM >> 12) + 2), e("addi", end, end, imm=programs.RAM_BYTES - 0x2000)]
+    loop = [e("add", value, value, at),                      # another pattern in every word
+            e("sw", 0, at, value), e("lw", got, at), e("xori", value, value, imm=-1),
+            e("sw", 0, at, value), e("lw", got, at), e("addi", at, at, imm=4)]
+    code += loop + [e("bne", 0, at, end, -4 * len(loop))]
+    code += [e("lui", at, imm=programs.TABLES >> 12), e("lui", end, imm=(programs.TABLES >> 12) + 1), e("addi", end, end, imm=programs.TABLE_BYTES - 0x1000)]
+    code += [e("lw", got, at), e("addi", at, at, imm=4), e("bne", 0, at, end, -8), programs.EBREAK]
+    r = random.Random("tsim sweep")
+    image = {"rom": code, "tables": [r.getrandbits(32) for _ in range(programs.TABLE_WORDS)]}
+    cycles = 2 + 3 + programs.RAM_BYTES // 4 * 8 + 3 + programs.TABLE_WORDS * 3 + 1
+    return image, [[0, {"reset": 1}], [2, {"reset": 0}]], cycles
+
+
 def engines(netlist, image, change=None):
     names, arrays = flatten(netlist, image["rom"], image["tables"])
     if change:
@@ -52,6 +71,17 @@ def test_random_programs(netlist, seed):
     report(f"program {seed}", both)
 
 
+def test_whole_memories(netlist):
+    """Every RAM cell takes both values and is read, every word of the tables is read."""
+    image, events, cycles = sweep()
+    both = engines(netlist, image)
+    both.run(events, 1, cycles)
+    assert both.word("halted") == 0 and both.word("ir") == programs.EBREAK     # it got there, just now
+    report("whole memories", both)
+    seen = dict(zip(both.compared, both.seen()))
+    assert all(v == 3 for n, v in seen.items() if re.match(r"(ram|tab\d)\.", n))
+
+
 def test_forced_states(netlist):
     """Single instructions, legal and nearly legal, each in a random state of the whole machine.
     T must find nothing to change in the state in which G settles, and then runs one cycle."""
@@ -61,6 +91,20 @@ def test_forced_states(netlist):
     both.run([[2 * k, change] for k, change in image["events"][:count]], 1, 2 * count)
     assert both.stats.cycles == count
     report("forced states", both)
+
+
+@pytest.mark.parametrize("seed", [0, 1])
+def test_other_delays(netlist, seed):
+    """The capacitance of every net is off by a factor of its own, between 1/2 and 2. The
+    chip must still work: it may not depend on the delays we happen to estimate."""
+    factors = 2 ** np.random.default_rng(seed).uniform(-1, 1, 200000)
+
+    def vary(ids, a):
+        a["cap"] = a["cap"] * factors[:len(a["cap"])].astype(np.float32)
+    image, events = case(seed)
+    both = engines(netlist, image, vary)
+    both.run(events, 1, CYCLES)
+    report(f"other delays {seed}", both)
 
 
 def test_pieces(netlist):

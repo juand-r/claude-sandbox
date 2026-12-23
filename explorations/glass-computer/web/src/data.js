@@ -53,10 +53,11 @@ export class Chip {
       macros: layout.macros, macroKinds: layout.macroKinds, templates: layout.templates, pads: layout.pads, cellTypes,
     });
     if (this.nets.length >= NO_NET) throw new Error(`Too many nets for 16 bits: ${this.nets.length}`);
+    if (this.nets[0] !== "gnd" || this.nets[1] !== "vdd") throw new Error("The first two nets of chip.json must be gnd and vdd");
     this.netIndex = new Map(this.nets.map((n, i) => [n, i]));
     this.unitById = new Map(this.units.map((u) => [u.id, u]));
     this.arrays = this.placeArrays();
-    this.readRects(layout.rects, bin);
+    this.readRects(layout.rects, bin, this.blockWires(netlist));
     this.readCells(layout.cells, bin, netlist);
     this.readTransistors(layout.transistors, bin);
     this.readBuses(netlist);
@@ -90,11 +91,25 @@ export class Chip {
     return a;
   }
 
+  /** The wires of the memory blocks that do not repeat, on the die: layer -> [[x0, y0, x1, y1, net], ...]. */
+  blockWires(netlist) {
+    const out = Object.fromEntries(this.layerNames.map((l) => [l, []]));
+    for (const m of this.macros) {
+      const { pins } = netlist.macros.find((k) => k.name === m.name);
+      const net = (node) => (node === "gnd" ? 0 : node === "vdd" ? 1 : this.netIndex.get(netlist.nets[pins[node]]) ?? NO_NET);
+      for (const [layer, x0, y0, x1, y1, node] of this.macroKinds[m.kind].rects) {
+        const [low, high] = m.flipy ? [m.h - y1, m.h - y0] : [y0, y1];
+        out[layer].push([m.x + x0, m.y + low, m.x + x1, m.y + high, net(node)]);
+      }
+    }
+    return out;
+  }
+
   /** All rectangles in one set of arrays. Inside a layer the order is: long ones,
    *  then tile by tile, then the tiny ones tile by tile. */
-  readRects(table, bin) {
+  readRects(table, bin, more) {
     const tilesX = Math.ceil(this.die.w / TILE), tilesY = Math.ceil(this.die.h / TILE), tiles = tilesX * tilesY;
-    const total = this.layerNames.reduce((n, l) => n + (table[l]?.count ?? 0), 0);
+    const total = this.layerNames.reduce((n, l) => n + (table[l]?.count ?? 0) + more[l].length, 0);
     const x0 = new Int16Array(total), y0 = new Int16Array(total), x1 = new Int16Array(total), y1 = new Int16Array(total);
     const net = new Uint16Array(total), layerOf = new Uint8Array(total);
     this.rects = { x0, y0, x1, y1, net, layerOf, total };
@@ -102,9 +117,9 @@ export class Chip {
     this.layers = [];
     let base = 0;
     this.layerNames.forEach((name, index) => {
-      const { offset, count } = table[name] ?? { offset: 0, count: 0 };
-      const col = (k) => new Int16Array(bin, offset + 2 * count * k, count);
-      const sx0 = col(0), sy0 = col(1), sx1 = col(2), sy1 = col(3), sn = new Uint16Array(bin, offset + 8 * count, count);
+      const { offset, count: inFile } = table[name] ?? { offset: 0, count: 0 }, extra = more[name], count = inFile + extra.length;
+      const col = (k, Type = Int16Array) => { const all = new Type(count); all.set(new Type(bin, offset + 2 * inFile * k, inFile)); extra.forEach((r, i) => { all[inFile + i] = r[k]; }); return all; };
+      const sx0 = col(0), sy0 = col(1), sx1 = col(2), sy1 = col(3), sn = col(4, Uint16Array);
       // Bucket 0 holds the long ones; then one bucket per tile, twice (ordinary, tiny).
       const bucketOf = (i) => {
         const w = sx1[i] - sx0[i], h = sy1[i] - sy0[i], size = Math.max(w, h);

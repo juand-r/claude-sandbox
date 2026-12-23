@@ -16,11 +16,11 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "..")
-sys.path[:0] = [HERE, os.path.join(ROOT, "tsim")]
+sys.path[:0] = [HERE, os.path.join(HERE, ".."), os.path.join(ROOT, "tsim")]
+import chipfile  # noqa: E402
 import flatten  # noqa: E402
 from shapes import CELLS, ROW_H, TEMPLATES, draw_cell  # noqa: E402
 
-LAYERS = "nwell ndiff pdiff ntap ptap poly cont m1 v1 m2 v2 m3 v3 m4 v4 m5".split()
 DIE_W, DIE_H = 12400, 11400
 RING = 480                       # room for the pads along the die edge
 PITCH = 8                        # routing track pitch
@@ -53,8 +53,8 @@ class Chip:
         self.netlist = netlist
         self.nets = list(netlist["nets"])
         self.index = {n: i for i, n in enumerate(self.nets)}
-        self.rects = {l: [] for l in LAYERS}
-        self.cells, self.names, self.gates = [], [], []
+        self.rects = {l: [] for l in chipfile.LAYERS}
+        self.cells, self.gates = [], []
         self.pins = {}                       # net id -> [(x, y, layer)]
         self.units = {}                      # unit -> [x0, y0, x1, y1]
         # One flag per routing grid point and layer: is a wire already there?
@@ -80,7 +80,7 @@ class Chip:
         local = {"gnd": 0, "vdd": 1, **dict(zip(spec.pins, pins))}
 
         def node(n):
-            return local[n] if n in local else 0xFFFF if n is None else self.net(f"{name}.{n}")
+            return local[n] if n in local else chipfile.NO_NET if n is None else self.net(f"{name}.{n}")
 
         def fy(a, b):
             return (y + ROW_H - b, y + ROW_H - a) if flip else (y + a, y + b)
@@ -94,8 +94,7 @@ class Chip:
         for p, points in pin_points.items():
             px, py = points[0]
             self.pins.setdefault(local[p], []).append((x + px, fy(py, py)[0], "m1"))
-        self.cells.append((x, y, kind, 2 if flip else 0))
-        self.names.append(name)
+        self.cells.append((name, kind, x, y, chipfile.FLIP if flip else 0))
         u = self.units.setdefault(unit, [x, y, x + width, y + ROW_H])
         u[:] = min(u[0], x), min(u[1], y), max(u[2], x + width), max(u[3], y + ROW_H)
         return width
@@ -296,62 +295,15 @@ def main(program, out):
 
     names, transistors = flatten.flatten(netlist, program["rom"], program["tables"])
     flatten.write(os.path.join(out, "chip.tnet"), names, transistors)
-    write(out, chip, macros, pads, netlist, gates, drawings, {n: i for i, n in enumerate(names)})
-    total = sum(len(r) for r in chip.rects.values())
-    print(f"{len(chip.cells)} cells, {len(chip.nets)} nets, {total} rectangles, {len(chip.gates)} transistors outside the memories")
-    print({l: len(r) for l, r in chip.rects.items()})
-    print(f"{len(failed)} nets left without wires" + (f", for example {[chip.nets[n] for n in failed[:5]]}" if failed else ""))
-
-
-def write(out, chip, macros, pads, netlist, gates, drawings, transistor_net):
-    blob = bytearray()
-
-    def put(array, dtype):
-        while len(blob) % 4:
-            blob.append(0)
-        at = len(blob)
-        blob.extend(np.asarray(array, dtype).tobytes())
-        return at
-
-    rects = {}
-    for l, rs in chip.rects.items():
-        a = np.array(rs or np.zeros((0, 5)), int)
-        offset = put(a[:, 0], "<i2")
-        for k in (1, 2, 3):
-            blob.extend(a[:, k].astype("<i2").tobytes())
-        blob.extend(a[:, 4].astype("<u2").tobytes())
-        rects[l] = {"offset": offset, "count": len(rs)}
-    types = list(CELLS)
-    c = chip.cells
-    cells_at = put([v[0] for v in c], "<i2")
-    blob.extend(np.array([v[1] for v in c], "<i2").tobytes())
-    blob.extend(np.array([types.index(v[2]) for v in c], "u1").tobytes())
-    blob.extend(np.array([v[3] for v in c], "u1").tobytes())
-    g = np.array(chip.gates, int)
-    gates_at = put(g[:, 0], "<i2")
-    for k in (1, 2, 3):
-        blob.extend(g[:, k].astype("<i2").tobytes())
-    blob.extend(g[:, 4].astype("u1").tobytes())
-    while len(blob) % 2:
-        blob.append(0)
-    blob.extend(g[:, 5].astype("<u2").tobytes())
-
+    transistor_net = {n: i for i, n in enumerate(names)}
     where = [[w, b] if w >= 0 else None for w, b in zip(gates["netWord"], gates["netBit"])]
     titles = {u["id"]: u for u in netlist["units"]}
-    chip_json = {
-        "standin": True, "lambda_um": 0.15, "die": {"w": DIE_W, "h": DIE_H}, "row_h": ROW_H, "layers": LAYERS,
-        "nets": chip.nets, "netG": where + [None] * (len(chip.nets) - len(where)),
-        "netT": [transistor_net[n] for n in chip.nets], "rects": rects,
-        "cells": {"types": types, "widths": [drawings[t][0] for t in types], "offset": cells_at, "count": len(c), "names": chip.names},
-        "transistors": {"offset": gates_at, "count": len(chip.gates)},
-        "units": [{**titles[u], "x": b[0], "y": b[1], "w": b[2] - b[0], "h": b[3] - b[1]} for u, b in chip.units.items()],
-        "macros": macros, "macroKinds": MACRO_KINDS,
-        "templates": {n: {"w": w, "h": h, "rects": [list(s) for s in rs]} for n, (w, h, rs) in TEMPLATES.items()},
-        "pads": pads}
-    with open(os.path.join(out, "chip.json"), "w") as f:
-        json.dump(chip_json, f, separators=(",", ":"))
-    with open(os.path.join(out, "chip.bin"), "wb") as f:
-        f.write(blob)
+    chipfile.write(
+        out, standin=True, die=(DIE_W, DIE_H), row_h=ROW_H, nets=chip.nets, net_g=where + [None] * (len(chip.nets) - len(where)),
+        net_t=[transistor_net[n] for n in chip.nets], rects=chip.rects, cells=chip.cells, widths={t: d[0] for t, d in drawings.items()},
+        transistors=chip.gates, units=[{**titles[u], "x": b[0], "y": b[1], "w": b[2] - b[0], "h": b[3] - b[1]} for u, b in chip.units.items()],
+        macros=macros, macro_kinds=MACRO_KINDS, templates={n: {"w": w, "h": h, "rects": [list(s) for s in rs]} for n, (w, h, rs) in TEMPLATES.items()}, pads=pads)
+    print(f"{len(failed)} nets left without wires" + (f", for example {[chip.nets[n] for n in failed[:5]]}" if failed else ""))
 
 
 if __name__ == "__main__":

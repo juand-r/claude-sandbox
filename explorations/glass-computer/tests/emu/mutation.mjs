@@ -3,7 +3,7 @@
 // change. Those they miss are printed, to be judged one by one: some changes
 // make no difference to what the machine does.
 //
-//   nice -n 10 node tests/emu/mutation.mjs             all changes, 10 to 15 minutes
+//   nice -n 10 node tests/emu/mutation.mjs             all changes, about 40 minutes
 //   nice -n 10 node tests/emu/mutation.mjs 17 203      only these, by the numbers it prints
 //
 // All in a temporary folder. The project is not touched. The tests must have run

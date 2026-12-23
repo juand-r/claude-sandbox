@@ -80,6 +80,15 @@ test("multiplying and dividing by constants with shifts and adds", () => {
   ]);
 });
 
+test("multiplying by a constant below 1000 takes five or six instructions", () => {
+  let count = 0;
+  for (const first of [0, 250, 500, 750]) {                  // all at once do not fit into the program memory
+    const statements = Array.from({ length: 250 }, (_, i) => `x = y * ${first + i}`);
+    count += codeOf(statements.join("\n")).split("; ").length;
+  }
+  assert.ok(count <= 5529, `${count} instructions for 1000 constants`);
+});
+
 test("variables, arrays and the screen are one short offset away from gp and tp", () => {
   checkRows([
     ["x = g", "lw a0, 0(gp)"],
@@ -107,6 +116,9 @@ test("conditions compare and branch at once", () => {
     ["if x < 10:\n    x = 1", "li a1, 10; bge a0, a1, +2; li a0, 1"],
     ["if x < 0 or x >= 10:\n    x = 1", "bltz a0, +3; li a1, 10; blt a0, a1, +2; li a0, 1"],
     ["if x:\n    x = 1\nelse:\n    x = 2", "beqz a0, +3; li a0, 1; j +2; li a0, 2"],
+    ["if small[x] and 0 or y:\n    x = 1", "add a2, a0, gp; lbu a2, 4(a2); beqz a1, +2; li a0, 1"],          // small[x] could be outside
+    ["if y or small[x] and 0:\n    x = 1", "bnez a1, +4; add a1, a0, gp; lbu a1, 4(a1); j +2; li a0, 1"],
+    ["x = small[y] or 5", "add a0, a1, gp; lbu a0, 4(a0); li a0, 1"],
     ["while x > 0:\n    x -= 1", "blez a0, +3; addi a0, a0, -1; j -2"],
     ["for i in 0..4:\n    g += i", "li a1, 0; li a3, 4; lw a2, 0(gp); add a2, a2, a1; sw a2, 0(gp); addi a1, a1, 1; blt a1, a3, -4"],
     ["for i in x..y:\n    g += i", "mv a2, a0; bge a2, a1, +6; lw a3, 0(gp); add a3, a3, a2; sw a3, 0(gp); addi a2, a2, 1; blt a2, a1, -4"],
@@ -141,4 +153,10 @@ test("arguments stay where they arrive, results go where they are needed", () =>
   const source = `fun add(x, y):\n    return x + y\nfun twice(x):\n    return add(x, x)\nfun main():\n    screen[0] = twice(3)\n`;
   assert.deepEqual(functionOf(source, "add"), ["add a0, a0, a1", "ret"]);
   assert.deepEqual(functionOf(source, "twice"), ["addi sp, sp, -4", "sw ra, 0(sp)", "mv a1, a0", "jal add", "lw ra, 0(sp)", "addi sp, sp, 4", "ret"]);
+});
+
+test("a variable stays in its register over a call that does not touch it", () => {
+  const source = "fun add(x, y):\n    return x + y\nfun main():\n    for i in 0..9:\n        screen[i] = add(i, 1)\n";
+  assert.deepEqual(functionOf(source, "main"), ["addi sp, sp, -4", "sw ra, 0(sp)", "li a2, 0", "li a3, 9", "mv a0, a2", "li a1, 1", "jal add",
+    "slli a1, a2, 1", "add a1, a1, tp", "sh a0, 0(a1)", "addi a2, a2, 1", "blt a2, a3, 0x40", "lw ra, 0(sp)", "addi sp, sp, 4", "ret"]);
 });

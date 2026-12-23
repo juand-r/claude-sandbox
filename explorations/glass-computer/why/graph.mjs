@@ -20,7 +20,7 @@ import { holdsValues, NO_STATEMENT, programOf } from "./program.mjs";
 
 const ALL = -1;                                  // all 32 bits
 const SIGN = 1 << 31;
-const SP = 2, A0 = 10, A1 = 11;
+const SP = 2, T0 = 5, A0 = 10, A1 = 11;
 const FIRST_CAPACITY = 2 ** 16;                  // entries of a trace, doubled when it is full
 const KEPT_ENTRIES = 2 ** 21;                    // of all windows in memory together; an entry takes about 60 bytes
 const REMEMBERED = 2 ** 14;                      // results of smaller questions
@@ -57,7 +57,7 @@ class Window {
     this.frames = [];
     this.previousStore = new Int32Array(count).fill(NONE);     // for a store: the one before it to the same word
     this.lastStore = new Int32Array(RAM_WORDS).fill(NONE);
-    this.cut();
+    this.cut(history.snapshots[k]);
   }
 
   at(i) {
@@ -80,10 +80,15 @@ class Window {
     return frame;
   }
 
-  cut() {
+  /** start: the state in which the window begins. */
+  cut(start) {
     const { count, trace, program, instance, regions } = this, { address } = trace;
-    const { code, stmt, runtime, decides, join, enters } = program;
+    const { code, stmt, runtime, decides, join, enters, round } = program;
     let frame = this.newFrame(0, null, 0);
+    if (count > 0 && runtime[this.at(0)]) {      // the window begins inside * or /, and t0 tells who needs it
+      const caller = (start.regs[T0] >>> 2) - 1;
+      Object.assign(frame, { stmt: stmt[caller], at: caller, firstStmt: stmt[caller], firstAt: caller + 1 });
+    }
     const stack = [frame];
     for (let i = 0; i < count; i++) {
       const at = this.at(i), ins = code[at];
@@ -99,6 +104,9 @@ class Window {
         continue;
       }
       while (frame.region >= 0 && regions[frame.region].join === at) frame.region = regions[frame.region].below;
+      if (round[at] !== NO_STATEMENT) {          // what was decided in the last round of a loop is over
+        while (frame.region >= 0 && program.isWithin(this.tested(frame.region), round[at])) frame.region = regions[frame.region].below;
+      }
       if (frame.stmt === null) {
         Object.assign(frame, { stmt: stmt[at], firstStmt: stmt[at], firstAt: at });
         this.region[frame.first] = frame.region;
@@ -111,7 +119,11 @@ class Window {
       instance[i] = frame.open;
       frame.at = at;
       frame.final = i;
-      if (decides[at]) frame.region = regions.push({ branch: i, join: join[at], below: this.regionBelow(frame.region, at) }) - 1;
+      if (decides[at]) {
+        // Of the branches of one test only the last one counts.
+        const below = frame.region >= 0 && this.tested(frame.region) === stmt[at] ? regions[frame.region].below : frame.region;
+        frame.region = regions.push({ branch: i, join: join[at], below }) - 1;
+      }
       if (enters[at] !== null) {
         frame = this.newFrame(i + 1, i, null);
         stack.push(frame);
@@ -126,15 +138,9 @@ class Window {
     this.stack = stack.reverse();                // the calls that are open at the end, innermost first
   }
 
-  /** The region that a branch opens replaces the one that the same test has opened before,
-   *  with everything in between, if both end at the same place. So the regions of a loop
-   *  do not pile up. */
-  regionBelow(top, at) {
-    const { regions } = this, { join, stmt } = this.program;
-    for (let r = top; r >= 0 && regions[r].join === join[at]; r = regions[r].below) {
-      if (stmt[this.at(regions[r].branch)] === stmt[at]) return regions[r].below;
-    }
-    return top;
+  /** The statement whose test opened a region. */
+  tested(region) {
+    return this.program.stmt[this.at(this.regions[region].branch)];
   }
 }
 
@@ -354,37 +360,33 @@ export class Graph {
 
   /** The branches that decided that an instance runs, the latest first: the last test of
    *  every if and loop around it, and tests that could have led past it by return, break or
-   *  continue. */
+   *  continue. Tests in earlier rounds of a loop are left out. */
   openBranches(instance) {
-    const { stmt, join, controllers } = this.program;
-    const list = [], { w, i } = this.entry(instance);
-    let region = w.region[i], frame = w.frames[w.frame[i]];
-    for (; region >= 0; region = w.regions[region].below) list.push(this.id(w, w.regions[region].branch));
-    if (region === NO_REGION) return list;
+    const { stmt, join, roundsAround } = this.program;
+    const list = [], seen = new Set();                        // seen: the statements of these tests
+    const add = (w, region) => {
+      list.push(this.id(w, w.regions[region].branch));
+      seen.add(w.tested(region));
+    };
+    let { w, i } = this.entry(instance), region = w.region[i], frame = w.frames[w.frame[i]];
+    for (; region >= 0; region = w.regions[region].below) add(w, region);
 
-    // The call began before this window. Look back for tests of that time.
+    // If the call began before this window, look back for tests of that time.
     const passed = new Set();                                 // instructions of this call that ran since then
-    let end = i + 1, later = w;
-    for (;;) {
-      const outermost = list.length > 0 ? this.at(list.at(-1)) : this.at(instance);
-      const known = list.map(id => stmt[this.at(id)]);        // nor does it matter what a loop did in earlier rounds
-      if (controllers[outermost].every(b => known.includes(stmt[b]) || this.program.around(stmt[b]).some(s => known.includes(s)))) return list;
-      for (let e = frame.first; e < end; e++) if (later.frame[e] === frame.number) passed.add(later.at(e));
-      const before = this.frameBefore(later.k, frame.older);
-      if (!before) return list;
-      ({ w: later, frame } = before);
-      end = later.count;
-
-      const older = [];
-      for (region = frame.region; region >= 0; region = later.regions[region].below) older.push(later.regions[region]);
-      let open = older.filter(r => !passed.has(r.join));
-      for (const id of list) {                                // as in regionBelow
-        const at = this.at(id), same = open.findIndex(r => r.join === join[at] && stmt[later.at(r.branch)] === stmt[at]);
-        if (same >= 0 && open.slice(0, same).every(r => r.join === join[at])) open = open.slice(same + 1);
+    const isOver = branch => passed.has(join[branch]) || roundsAround[stmt[branch]].some(at => passed.has(at));
+    const deciders = this.program.deciders(this.at(instance));
+    for (let end = i + 1; region !== NO_REGION;) {
+      for (let e = frame.first; e < end; e++) if (w.frame[e] === frame.number) passed.add(w.at(e));
+      if (deciders.every(branch => seen.has(stmt[branch]) || isOver(branch))) break;
+      const before = this.frameBefore(w.k, frame.older);
+      if (!before) break;
+      ({ w, frame } = before);
+      end = w.count;
+      for (region = frame.region; region >= 0; region = w.regions[region].below) {
+        if (!seen.has(w.tested(region)) && !isOver(w.at(w.regions[region].branch))) add(w, region);
       }
-      list.push(...open.map(r => this.id(later, r.branch)));
-      if (region === NO_REGION) return list;
     }
+    return list;
   }
 
   // ---- who wrote a register or a byte last

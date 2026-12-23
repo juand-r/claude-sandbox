@@ -12,6 +12,9 @@ Lambda is 0.15 um, so a gate is drawn 0.30 um long. Supply 2.5 V.
          wire capacitances of a 0.25 um process, as shown in Cornell ECE 4740, lecture 9,
          slides 331 and 334.
          https://ocw.ece.cornell.edu/files/2019/06/4740_lecture09-wire-models.pdf
+  BOOK   The SPICE model (BSIM3) of the same book for its 0.25 um process.
+         https://icbook.eecs.berkeley.edu/resources/reader-student/device-models.html
+         (file cmos25_level49.txt). tests/tsim/spice.py compares engine T with it.
 
 Run this file to see how the resistances in tsim.c follow from the MIT model, and
 how the model compares with the currents MOSIS measured.
@@ -30,6 +33,9 @@ JUNCTION = {"n": 1.727, "p": 1.894}
 JUNCTION_EDGE = {"n": 0.501, "p": 0.359}
 MOSIS_CURRENT = {"n": 599, "p": 260}       # saturation current, uA per um of width, length 0.24 um
 
+# BOOK (cgso, cgdo): where source and drain reach under the gate, in fF per um of width, on each side.
+OVERLAP = {"n": 0.311, "p": 0.268}
+
 # WIRES, in aF: per um^2 over field oxide, per um of each edge, and per um towards a
 # neighbour on the same layer at the smallest distance.
 WIRE = {"poly": (88, 54, 40), "m1": (30, 40, 95), "m2": (13, 25, 85),
@@ -41,12 +47,12 @@ NEIGHBOURS = 2 * 0.5 * 3 / 4
 
 def gate_ff(kind, w, l):
     """Capacitance of the gate of one transistor; sizes in lambda."""
-    return GATE[kind] * w * l * LAMBDA_UM ** 2
+    return GATE[kind] * w * l * LAMBDA_UM ** 2 + 2 * OVERLAP[kind] * w * LAMBDA_UM
 
 
-def diffusion_ff(kind, area, edge):
-    """Source or drain region: area in square lambda, outer edge in lambda."""
-    return JUNCTION[kind] * area * LAMBDA_UM ** 2 + JUNCTION_EDGE[kind] * edge * LAMBDA_UM
+def diffusion_ff(kind, area, edge, gated):
+    """Source or drain region: area in square lambda, outer edge and edge along gates in lambda."""
+    return JUNCTION[kind] * area * LAMBDA_UM ** 2 + JUNCTION_EDGE[kind] * edge * LAMBDA_UM + OVERLAP[kind] * gated * LAMBDA_UM
 
 
 def wire_ff(layer, length, width=4):

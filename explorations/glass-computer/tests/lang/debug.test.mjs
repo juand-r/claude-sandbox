@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { compile } from "../../lang/pane.mjs";
+import { compareRuns } from "./compare.mjs";
 
 const SOURCE = `# Width of the board.
 const COLS = 10
@@ -133,6 +134,7 @@ test("every instruction knows its line, its statement and its role", () => {
   assert.match(move, /^mv a0, .. \(call\)$/);
   assert.deepEqual([one, jump], ["li a1, 1 (call)", "jal fits (call)"]);
   assert.match(test_, /^beqz a0, 0x[0-9a-f]+ \(test\)$/);
+  assert.match(instructionsOf(15).join("; "), /^lw a., 40\(gp\) \(test\); beqz a., 0x[0-9a-f]+ \(test\)$/);
   assert.equal(instructionsOf(9).length, 1);
   assert.match(instructionsOf(9)[0], /^j 0x[0-9a-f]+ \(jump\)$/);
   assert.deepEqual(instructionsOf(12), [], "nothing has to jump over the last else here");
@@ -158,10 +160,15 @@ test("local variables", () => {
   }
 });
 
-test("a local variable that is on the stack", () => {
+/** A program with more variables than registers. The function same calls itself, so a call
+ *  of it may change all registers but two. */
+const crowded = inside => {
   const names = [..."abcdefghijklmnop"];
-  // same calls itself, so every call of it may change all registers but two.
-  const source = `fun same(x):\n    if x > 99:\n        return same(x - 1)\n    return x\nfun main():\n${names.map((n, i) => `    ${n} = same(${i})\n`).join("")}    screen[0] = ${names.join(" + ")}\n`;
+  return `fun same(x):\n    if x > 99:\n        return same(x - 1)\n    return x\nfun main():\n${names.map((n, i) => `    ${n} = same(${i + 3})\n`).join("")}${inside}    screen[0] = ${names.join(" + ")}\n`;
+};
+
+test("a local variable that is on the stack", () => {
+  const source = crowded("");
   const { asm: code, debug: { locals, functions } } = compile(source);
   const onStack = locals.filter(l => l.fn === "main" && l.stack !== null);
   assert.ok(onStack.length >= 10, "sixteen variables that live through calls do not fit into two registers");
@@ -170,4 +177,14 @@ test("a local variable that is on the stack", () => {
     assert.equal(reg, null);
     assert.ok(stack >= 0 && stack < frame && stack % 4 === 0);
   }
+});
+
+test("a variable is not forgotten when a loop counts to it", () => {
+  // The loop keeps a copy of a, because a line inside changes a. That line never runs, so
+  // the copy may be in the same place as a.
+  const source = crowded("    for z in 0..a:\n        if z > 100:\n            continue\n            a = 0\n        screen[z] = same(z)\n");
+  assert.equal(compareRuns(source, { trace: true }).difference, null);
+  const { asm, debug: { locals, functions } } = compile(source);
+  const { end } = functions.find(f => f.name === "main"), lastStore = asm.lastIndexOf("sh a0, 0(tp)", end);
+  assert.ok(lastStore > 0 && locals.some(l => l.name === "a" && l.stack !== null && l.from < lastStore && lastStore <= l.to));
 });

@@ -45,6 +45,24 @@ The distinction behind it: breaking a part for good asks what the part is needed
 taking away one event asks why this happened. Only the second is an answer to "why is
 this pixel lit".
 
+## 03:10 One kind of question: change one thing, see what follows
+
+"Two worlds" (docs/WHY.md, section 9) should not know about key presses only. World B
+is the recorded run with one change, and the change can be
+
+- a key press taken out or replaced,
+- one gate output held at 0 or 1 from a moment on (a broken part),
+- later perhaps an edited line of the program.
+
+For the second kind engine G needs a variant in which every bus can be forced: a pair
+of masks per bus, `value = (value & keep) | set`. The normal engine stays as it is,
+because the masks cost speed. The lesion experiment uses the same variant.
+
+## 03:20 The container restarted
+
+At 03:17 the machine was restarted and all workers were cut off. New workers took over
+the unfinished parts from the files on disk. Commit often: only what is in git is safe.
+
 ## Things learned while building
 
 - A cross-coupled pair (flip-flop, latch) that starts with both sides equal makes a

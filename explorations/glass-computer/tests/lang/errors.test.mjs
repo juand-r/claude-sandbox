@@ -130,6 +130,7 @@ const WHOLE_FILES = [
   ["var a bytes[10] = 0\n", 1, "an array starts with zeros; fill it in a function, or make it a table if it never changes"],
   ["var a, b\n", 1, "declare one variable per line"],
   ["var a ints[10]\n", 1, "say how large an element is: var a bytes[10], halves[10] or words[10]"],
+  ["var a b\n", 1, '"b" does not fit here; the statement was complete before it'],
   ["table t = 1, 2\n", 1, "say how large the numbers are: table t bytes = 1, 2, 3 (or halves, or words)"],
   ["table t bytes\n", 1, "a table needs its numbers: table t bytes = 1, 2, 3"],
   ["table t bytes[3] = 1, 2, 3\n", 1, "a table is as long as its list; write table t bytes = 1, 2, 3"],
@@ -220,9 +221,16 @@ test("a program that is too long, or needs too much memory", () => {
   compile(full.replace("1536", "1532"));
 });
 
-test("parts inside parts have a limit", () => {
-  compile(`fun main():\n    x = ${"(".repeat(99)}1${")".repeat(99)}\n`);
-  check(`fun main():\n    x = ${"(".repeat(100)}1${")".repeat(100)}\n`, 2, "this expression has too many parts inside parts; work some of them out in lines of their own");
+test("the size of an expression has a limit", () => {
+  const nested = n => `fun main():\n    x = ${"(".repeat(n)}1${")".repeat(n)}\n`;
+  compile(nested(99));
+  check(nested(100), 2, "this expression has too many parts inside parts; work some of them out in lines of their own");
+  for (const long of [n => `x${" + x".repeat(n)}`, n => `${"- ".repeat(n)}x`, n => `${"not ".repeat(n)}x`, n => `x${" and x".repeat(n)}`]) {
+    const program = n => `fun main():\n    x = 1\n    x = ${long(n)}\n    x = ${long(n)}\n`;
+    compile(program(300));
+    check(program(301), 3, "this expression has more than 300 operators; work some parts out in lines of their own");
+    check(program(20_000), 3, "this expression has more than 300 operators; work some parts out in lines of their own");
+  }
 });
 
 test("a damaged program compiles and still means the same, or gives a proper message", t => {

@@ -191,6 +191,22 @@ def test_register_lines_are_straight(chip):
         assert len(used) == 1, f"{p} lines use the tracks {sorted(used)}"
 
 
+def test_register_lines_keep_away_from_metal_inside_the_cell(chip):
+    """A bar of metal 2 on the first track of WL: the line must take the other track, or refuse."""
+    abstract = copy.deepcopy(chip["abstract"])
+    cell = abstract["cells"]["REGBIT"]
+    assert cell["m2"] == [] and {x for x, _ in cell["pins"]["WL"]} == {4}
+    cell["m2"], cell["pins"]["WL"] = [[2, 20, 6, 60]], [[4, 28], [36, 28]]
+    lines = route.array_lines(chip["netlist"], abstract, chip["placement"])
+    for name, typ, pins, _, _ in chip["netlist"]["cells"]:
+        if typ == "REGBIT":
+            layer, x0, _, x1, _ = lines[pins[CELLS[typ].pins.index("WL")]]["rects"][0]
+            assert (layer, x0, x1) == ("m2", *(chip["placement"]["cells"][name][0] + x for x in (34, 38)))
+    cell["pins"]["WL"] = [[4, 28]]
+    with pytest.raises(RuntimeError, match="no straight lines"):
+        route.array_lines(chip["netlist"], abstract, chip["placement"])
+
+
 def test_every_pad_is_a_plate_of_its_net(chip):
     ports = {n: chip["netlist"]["nets"][i] for n, i in chip["netlist"]["ports"].items()} | {"vdd": "vdd", "gnd": "gnd"}
     assert ports.keys() == chip["placement"]["pads"].keys()

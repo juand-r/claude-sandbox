@@ -46,6 +46,10 @@ gates above and below, and at the bottom the RAM control, the two tables, timer,
 keys. The columns at the bottom are the same as those of the ROM, so that the supply
 straps in the gaps run straight from top to bottom.
 
+A ROM bank has all signal pins at one short edge. The upper banks have them at the bottom and
+the lower banks at the top, so that both face the address gates between them. The tables have
+them at the top, facing the datapath. In every bank row 0 is at the top.
+
 **Datapath.** Bit i of every word stands in row i, bit 31 at the top. Gates that do the same
 job for different bits stand above each other in a column. The placer keeps the columns
 straight and only changes their order, by simulated annealing. The units stand in the
@@ -83,7 +87,8 @@ groups all shapes of a net that touch and tests that every pin belongs to one gr
 `placement.json`
 
     { "cells":  {name: [x, y, orientation]},      lower left corner; orientation: 1 mirrored in x, 2 flipped in y, 3 both
-      "macros": {name: [x, y, orientation]},
+      "macros": {name: [x, y, orientation]},        2 on a ROM bank or table: the form with the pins at the
+                                                    top (see layout/rom.py). Its rows are not turned over
       "pads":   {name: [x, y, w, h]},
       "die":    [w, h], "row_h": 80,
       "units":  {unit: [x, y, w, h]},             for labels and camera: the larger part of the unit
@@ -104,6 +109,8 @@ the cell and is not listed here.
 
 ## What the abstract must provide
 
+- The ROM bank in its form with the pins at the bottom. Turned over (y to height minus y),
+  the same pins must fit the form with the pins at the top.
 - Supply pins of the memories, named `vdd` and `gnd`, each a list of grid points. Every
   point is connected separately.
 - Pins of the memories at the rim, or with a straight way to the rim along their layer.

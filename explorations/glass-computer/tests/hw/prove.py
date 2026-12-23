@@ -9,7 +9,9 @@ two circuits. If the solver cadical finds no values that make it true, there are
 and by induction the two circuits never differ in any run.
 
 A row of a memory is one unknown word, the same for both circuits. This is right as
-long as both open the same row, and that is one of the things that are compared.
+long as both open the same row, and that is one of the things that are compared. It
+is also compared first: if a memory block is told the same by both circuits, all that
+comes after it can be one formula again, and the rest of the proof is easy.
 """
 import os
 import re
@@ -106,10 +108,11 @@ def formula(logic, expr, v):
     return {"and": logic.all, "or": logic.any}[op]([formula(logic, a, v) for a in args])
 
 
-def nets_of(d, logic, clock, flops, latched, tag):
+def nets_of(d, logic, clock, flops, latched, tag, check=lambda block, orders: orders):
     """A function net -> value, for a circuit that has settled with the clock at one
     level. flops and latched are what the flip-flops hold and what a closed latch
-    holds. tag marks the unknowns: new ones for each half of the cycle."""
+    holds. tag marks the unknowns: new ones for each half of the cycle. check gets
+    what a memory block is told before it is used, and returns it, maybe simplified."""
     known = {0: 0, 1: 1}
     for port, n in d["ports"].items():
         if port == "clk":
@@ -136,7 +139,7 @@ def nets_of(d, logic, clock, flops, latched, tag):
 
     def orders(m):
         if m["name"] not in done:
-            done[m["name"]] = block_orders(m, logic, value)
+            done[m["name"]] = check(m["name"], block_orders(m, logic, value))
         return done[m["name"]]
 
     def value(n):
@@ -181,12 +184,12 @@ def block_orders(m, logic, value):
     return out
 
 
-def one_cycle(d, logic):
+def one_cycle(d, logic, *check):
     """All that a circuit does in one clock cycle, as a dict from a text to a value:
     what every flip-flop and register bit takes, what every memory block is told, and
     the clock pins. Also returns the function net -> value for the settled nets."""
     cells = {seq: [(name, dict(zip(CELLS[t].pins, nets))) for name, t, nets, _, _ in d["cells"] if CELLS[t].seq == seq] for seq in ("dff", "latch", "regbit")}
-    low = nets_of(d, logic, 0, {name: logic.unknown(name) for name, _ in cells["dff"]}, {name: logic.unknown("before " + name) for name, _ in cells["latch"]}, "")
+    low = nets_of(d, logic, 0, {name: logic.unknown(name) for name, _ in cells["dff"]}, {name: logic.unknown("before " + name) for name, _ in cells["latch"]}, "", *check)
     following = {name: low(pins["D"]) for name, pins in cells["dff"]}
     high = nets_of(d, logic, 1, following, {name: low(pins["Q"]) for name, pins in cells["latch"]}, "next ")
     out = {f"{name} takes": v for name, v in following.items()}
@@ -197,7 +200,9 @@ def one_cycle(d, logic):
             out.update({f"{name} write, clock {half}": write, f"{name} one, clock {half}": logic.both(write, value(pins["W"])),
                         f"{name} zero, clock {half}": logic.both(write, value(pins["WN"]))})
         for m in d["macros"]:
-            out.update({f"{m['name']} {what}, clock {half}": v for what, v in value.orders(m).items()})
+            # What the other memories show while the clock is high is stored nowhere.
+            if half == "low" or m["kind"] == "ram":
+                out.update({f"{m['name']} {what}, clock {half}": v for what, v in value.orders(m).items()})
     return out, low
 
 
@@ -219,14 +224,23 @@ def difference(right, changed, all_nets=False):
     can occur. Otherwise a text with one state in which it does not. With all_nets,
     all settled values must be the same too."""
     logic = Logic()
-    (a, low_a), (b, low_b) = one_cycle(right, logic), one_cycle(changed, logic)
+    a, low_a = one_cycle(right, logic)
+    possible = can_occur(right, logic, low_a)
+    blocks = {m["name"]: low_a.orders(m) for m in right["macros"]}
+
+    def check(block, orders):
+        """If the block is always told the same as in the right circuit, the formula of
+        the right circuit is as good."""
+        old = blocks[block]
+        return orders if logic.solve([logic.any([logic.differ(v, old[what]) for what, v in orders.items()]), possible]) else old
+    b, low_b = one_cycle(changed, logic, check)
     if all_nets:
         for n in range(2, len(right["nets"])):
             a[right["nets"][n]], b[right["nets"][n]] = low_a(n), low_b(n)
     if a.keys() != b.keys():
         raise ValueError("the two circuits have different cells")
     wrong = {what: logic.differ(a[what], b[what]) for what in a if a[what] != b[what]}
-    found = logic.solve([logic.any(list(wrong.values())), can_occur(right, logic, low_a)])
+    found = logic.solve([logic.any(list(wrong.values())), possible])
     if found is None:
         return None
     pc = word(found, "pc")

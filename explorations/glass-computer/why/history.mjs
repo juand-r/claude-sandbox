@@ -84,9 +84,7 @@ export class History {
       throw new RangeError(`there is no state before cycle ${cycle}; the history goes from ${FIRST_CYCLE} to ${this.cycle}`);
     }
     const machine = new Machine(this.image);
-    // The snapshot due at this cycle is missing if the program stopped before.
-    const k = Math.min(Math.floor((cycle - FIRST_CYCLE) / this.snapshotEvery), this.snapshots.length - 1);
-    machine.restore(this.snapshots[k]);
+    machine.restore(this.snapshots[this.windowOf(cycle)]);
     machine.setKeys(this.keysAt(machine.cycle));
     this.follow(machine, cycle);
     return machine;
@@ -110,6 +108,7 @@ export class History {
   // ---- windows. Window k is the stretch from snapshot k to the next one.
 
   windowOf(cycle) {
+    // A snapshot is missing if the program stopped before it was due.
     return Math.min(Math.floor((cycle - FIRST_CYCLE) / this.snapshotEvery), this.snapshots.length - 1);
   }
 
@@ -197,17 +196,20 @@ export function presses({ keyEvents }) {
   return list;
 }
 
-/** The key pads of a changed world, as a function of the cycle. The key of the press is
- *  up from press to release, and the key `instead`, if there is one, is down. */
-export function changedKeys(history, { press, instead = null }) {
-  const bit = 1 << press.key;
+/** The key pads of a changed world, as a function of the cycle. change: { press, instead }
+ *  or a list of them. From press to release the key of a press is up, and the key
+ *  `instead`, if there is one, is down. */
+export function changedKeys(history, change) {
+  const changes = [change].flat().map(({ press, instead = null }) => ({ press, instead }));
   return cycle => {
-    const bits = history.keysAt(cycle);
-    if (cycle < press.down) return bits;
-    // press.up is out of date if the key was released after presses() was called.
-    if (press.up === Infinity) press = presses(history).find(p => p.key === press.key && p.down === press.down);
-    if (cycle >= press.up) return bits;
-    return bits & ~bit | (instead === null ? 0 : 1 << instead);
+    let bits = history.keysAt(cycle);
+    for (const c of changes) {
+      if (cycle < c.press.down) continue;
+      // press.up is out of date if the key was released after presses() was called.
+      if (c.press.up === Infinity) c.press = presses(history).find(p => p.key === c.press.key && p.down === c.press.down);
+      if (cycle < c.press.up) bits = bits & ~(1 << c.press.key) | (c.instead === null ? 0 : 1 << c.instead);
+    }
+    return bits;
   };
 }
 
@@ -218,33 +220,48 @@ export function changedKeys(history, { press, instead = null }) {
  *                                number of the key that was pressed in its place
  *    { skipWriteAt: cycle }      the instruction of that cycle does not write its register or
  *                                memory cell; everything else it does
- *    { flipAt: cycle }           the conditional branch of that cycle goes the other way
- *  The change must not lie before `from`. The run may go on past the present of the
+ *    { writeAt: cycle, value }   it writes this value to its register instead
+ *    { flipAt: cycle, to }       the conditional branch of that cycle goes the other way, or
+ *                                to the address `to`, if that is given
+ *  or a list of changes. The last three can have a pc: then they happen only if the
+ *  instruction at this address runs in that cycle, and else count in `missed`. That matters
+ *  when an earlier change may have altered the course of the program.
+ *  A change must not lie before `from`. The run may go on past the present of the
  *  history, and it sees keys that the history records later. */
 export function replay(history, change, from) {
-  const { press, skipWriteAt, flipAt } = change ?? {};
-  const changesAt = press?.down ?? skipWriteAt ?? flipAt ?? Infinity;
-  if (change && changesAt === Infinity) throw new Error(`replay: unknown change ${JSON.stringify(change)}`);
-  if (changesAt < from) throw new RangeError(`replay: the change in cycle ${changesAt} lies before the start in cycle ${from}`);
-
-  const keys = press ? changedKeys(history, change) : cycle => history.keysAt(cycle);
+  const changes = [change ?? []].flat(), begin = c => c.press?.down ?? c.skipWriteAt ?? c.writeAt ?? c.flipAt;
+  for (const c of changes) {
+    if (begin(c) === undefined) throw new Error(`replay: unknown change ${JSON.stringify(c)}`);
+    if (begin(c) < from) throw new RangeError(`replay: the change in cycle ${begin(c)} lies before the start in cycle ${from}`);
+  }
+  const keys = changedKeys(history, changes.filter(c => c.press));
+  const steps = changes.filter(c => !c.press).sort((a, b) => begin(a) - begin(b));
   const machine = history.stateAt(from);
   machine.setKeys(keys(from));
+  let missed = 0;
   return {
     machine,
     /** Has the machine stopped with a fault? */
     get faulted() {
       return machine.fault === 1;
     },
+    /** How many changes found another instruction in their cycle and were not made. */
+    get missed() {
+      return missed;
+    },
     /** Runs on to the state before a cycle. Returns false if the program stops before. */
     advanceTo(cycle) {
       if (cycle < machine.cycle) throw new RangeError(`replay: cycle ${cycle} is over, the run is at ${machine.cycle}`);
-      if (!press && machine.cycle <= changesAt && changesAt < cycle) {
-        history.follow(machine, changesAt, keys);
-        if (!machine.halted) {
-          if (skipWriteAt !== undefined) stepWithoutWrite(machine); else stepOtherWay(machine);
-          machine.setKeys(keys(machine.cycle));
+      while (steps.length > 0 && begin(steps[0]) < cycle) {
+        const step = steps.shift();
+        history.follow(machine, begin(step), keys);
+        if (machine.halted) break;
+        if (step.pc !== undefined && step.pc !== machine.pc) {
+          missed++;
+          continue;
         }
+        if (step.flipAt === undefined) stepWithoutWrite(machine, step.value); else stepOtherWay(machine, step.to);
+        machine.setKeys(keys(machine.cycle));
       }
       history.follow(machine, cycle, keys);
       return machine.cycle === cycle;
@@ -254,10 +271,11 @@ export function replay(history, change, from) {
 
 const instructionAt = machine => decode(machine.rom[machine.pc >>> 2]);
 
-/** One cycle in which the instruction does everything except its write. */
-function stepWithoutWrite(machine) {
+/** One cycle in which the instruction does everything except its write. If a value is
+ *  given, that is written to the register instead. */
+function stepWithoutWrite(machine, value) {
   const { cycle, pc, regs, ram } = machine, { name, format, rd, rs1, imm } = instructionAt(machine);
-  if (format === "S") {
+  if (format === "S" && value === undefined) {
     const address = regs[rs1] + imm >>> 0, word = address - RAM_BASE >>> 2;
     const { toneP } = machine, old = ram[word];
     machine.run(1);
@@ -266,16 +284,16 @@ function stepWithoutWrite(machine) {
   } else if (rd > 0) {
     const old = regs[rd];
     machine.run(1);
-    regs[rd] = old;
+    regs[rd] = value ?? old;
   } else {
-    throw new Error(`replay: in cycle ${cycle} there is no write to leave out, only ${name} at address ${pc}`);
+    throw new Error(`replay: in cycle ${cycle} there is no write to change, only ${name} at address ${pc}`);
   }
 }
 
-/** One cycle in which a conditional branch goes the other way. */
-function stepOtherWay(machine) {
+/** One cycle in which a conditional branch goes the other way, or to the address `to`. */
+function stepOtherWay(machine, to) {
   const { cycle, pc } = machine, { name, format, imm } = instructionAt(machine);
   if (format !== "B") throw new Error(`replay: in cycle ${cycle} there is no conditional branch, only ${name} at address ${pc}`);
   machine.run(1);
-  machine.pc = machine.pc === pc + 4 ? pc + imm : pc + 4;
+  machine.pc = to ?? (machine.pc === pc + 4 ? pc + imm : pc + 4);
 }

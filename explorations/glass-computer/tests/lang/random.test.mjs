@@ -63,7 +63,8 @@ test("1000 programs with some wrong indices, in checked mode, stop in the same l
 });
 
 test("100 programs with very long functions, where branches do not reach far enough", t => {
-  compareMany(t, 3000, 100, { trace: true, large: true });
+  const { ends } = compareMany(t, 3000, 100, { trace: true, large: true });
+  assert.ok(ends.main > 90, "too few of them ran to the end");
 });
 
 test("all of the language and of the compiler had its turn", t => {

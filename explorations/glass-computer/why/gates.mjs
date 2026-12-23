@@ -14,10 +14,17 @@
 // gates do. tests/why/gates.test.mjs proves this for every answer it asks for. They are
 // few, but it is not proven that they are the fewest.
 //
-// Quiet reasons. A shared line, like a read line of the registers or a column of a
-// memory, is high because nobody pulls it low. That needs one good reason, the bit that
-// was chosen, and many dull ones: all the others are not chosen. The dull ones are found
-// as well, but marked as quiet, with everything that only they need.
+// Most of them would only distract a viewer, so three things are said about every net:
+//
+// quiet   A shared line, like a read line of the registers or a column of a memory, is high
+//         because nobody pulls it low. That has one good reason, the bit that was chosen,
+//         and many dull ones: all the others are not chosen. The dull ones, and what only
+//         they need, are quiet.
+// role    A bit that is written has a "value", which came over the data lines, and a "place":
+//         that it went into this cell and no other, and that anything was written at all.
+//         For one pixel about 20 nets carry the value, and more than 900 decide the place.
+// fixed   It rests only on the program counter, reset, halted and the clock. So it is the
+//         same every time when this instruction runs. The others depend on data.
 
 import { VDD } from "./wires.mjs";
 
@@ -32,17 +39,19 @@ import { VDD } from "./wires.mjs";
  *
  *  Returns
  *    nets    everything found, from the ends to the targets:
- *            { net, late, value, depth, quiet, needs, on, off, idle }
+ *            { net, late, value, depth, quiet, role, fixed, needs, on, off, idle }
  *            late: the value just after the clock edge that ends the cycle, not before it
  *            depth: 0 for an end, else one more than the deepest net that this one needs
+ *            role: "value", "place" or "both"; all is "value" if the target is not a cell that is written
  *            needs: its own reasons, as places in this list, the quiet ones last
  *            on: the transistors that conduct and hold it, as numbers in the circuit
  *            off: those that would pull the other way and are off
  *            idle: those that are off for a quiet reason
- *    ends    the state it all rests on: { place, ... }, the place in the list and what
- *            circuit.bitAt says about the net, with `holds`, the value of that bit
- *    cells   the logic cells that take part: { cell, on, off, depth, quiet }, with the
- *            transistors by their place in the cell, in the order of hw/cells.py
+ *    ends    the bits of the state it all rests on: what circuit.bitAt says about them, with
+ *            holds, the value of the bit, and places, where its nets are in the list: a bit
+ *            has two, one the opposite of the other, and both may be needed
+ *    cells   the logic cells that take part: { cell, on, off, depth, quiet, role, fixed },
+ *            with the transistors by their place in the cell, in the order of hw/cells.py
  *    gaps    bits of the program or the tables that are zero, so that there is no
  *            transistor to pull: { block, row, col }
  */
@@ -52,6 +61,9 @@ export function reasons(wires, targets) {
 }
 
 const END = { on: [], off: [], idle: [], needs: [], quiet: [] };
+const ROLES = ["", "value", "place", "both"], VALUE = 1, PLACE = 2;
+const FIXED = ["clk", "reset", "pc", "halted"];               // ends that are the same whenever an instruction runs
+const FIXED_PRICE = 2 ** -20;                                 // so small that even the whole chip costs less than one net with data
 
 // A net has two values in a cycle, before and after the clock edge. So the search works
 // with nodes: node n is net n with the clock low, node n + circuit.nets the same net just
@@ -60,6 +72,7 @@ class Search {
   constructor(wires) {
     Object.assign(this, { wires, circuit: wires.circuit, late: wires.circuit.nets });
     this.ways = new Map();                 // node -> all ways to explain it
+    this.prices = new Map();
   }
 
   value(node) {
@@ -253,9 +266,11 @@ class Search {
 
   // ---------------------------------------------------------------- all nets
 
-  /** Chooses a way for every node that is needed, so that few nets are needed in all: in
-   *  the end no single choice could be changed to make the set smaller. First come the good
-   *  reasons, then the quiet ones, which use what is there already for free. */
+  /** Chooses a way for every node that is needed: with as few nets as possible that depend
+   *  on data, and then with few nets in all. So a chooser is explained by where it is
+   *  switched to, and not by the chance that its other input had the same value. In the end
+   *  no net can be left out: without it the others no longer decide the target. First come
+   *  the good reasons, then the quiet ones, which use what is there already for free. */
   choose(targets) {
     const picked = new Map(), users = new Map();       // node -> its way, and how many chosen nodes need it
     this.pick(targets, way => way.needs, picked, users);
@@ -266,42 +281,74 @@ class Search {
   }
 
   pick(targets, needsOf, picked, users) {
-    const add = nodes => {                              // returns how many nodes come in
-      let size = 0;
+    const add = nodes => {                              // returns the price of what comes in
+      let price = 0;
       for (const node of nodes) {
         const n = users.get(node) ?? 0;
         users.set(node, n + 1);
-        if (n === 0) size += 1 + add(needsOf(picked.get(node)));
+        if (n === 0) price += this.price(node) + add(needsOf(picked.get(node)));
       }
-      return size;
+      return price;
     };
-    const drop = nodes => {                             // and how many go
-      let size = 0;
+    const drop = nodes => {                             // and of what goes
+      let price = 0;
       for (const node of nodes) {
         const n = users.get(node);
         if (n > 1) users.set(node, n - 1); else users.delete(node);
-        if (n === 1) size += 1 + drop(needsOf(picked.get(node)));
+        if (n === 1) price += this.price(node) + drop(needsOf(picked.get(node)));
       }
-      return size;
+      return price;
     };
-    const order = this.firstGuess(targets, needsOf, picked, users);
+    /** Gives these nodes the cheapest ways that are allowed. Returns false, and leaves all as
+     *  it was, if that does not make the whole set cheaper. */
+    const change = (nodes, isAllowed) => {
+      const before = [];
+      let gain = 0;
+      for (const node of nodes) {
+        if (!users.has(node)) continue;                 // it went together with another one
+        const old = picked.get(node);
+        gain += drop(needsOf(old));
+        let best, least = Infinity;
+        for (const way of this.waysOf(node).filter(isAllowed)) {
+          const price = add(needsOf(way));
+          drop(needsOf(way));
+          if (price < least) [best, least] = [way, price];
+        }
+        picked.set(node, best);
+        gain -= add(needsOf(best));
+        before.push([node, old]);
+      }
+      if (gain > 0) return true;
+      for (const [node, old] of before.reverse()) {
+        drop(needsOf(picked.get(node)));
+        picked.set(node, old);
+        add(needsOf(old));
+      }
+      return false;
+    };
+    const order = this.firstGuess(targets, needsOf, picked, users), fixed = new Set(targets);
     add(targets);
     const open = order.filter(node => this.waysOf(node).length > 1);
     for (let better = true; better;) {
       better = false;
-      for (const node of open) {
-        if (!users.has(node)) continue;
-        const now = picked.get(node);
-        let best = now, least = drop(needsOf(now));
-        for (const way of this.waysOf(node)) {
-          const size = add(needsOf(way));
-          drop(needsOf(way));
-          if (size < least) [best, least, better] = [way, size, true];
-        }
-        picked.set(node, best);
-        add(needsOf(best));
+      for (const node of open) if (change([node], () => true)) better = true;
+      // Two nodes may both hold on to a third one that neither needs. They have to let go together.
+      const usersOf = new Map(order.map(node => [node, []]));
+      for (const node of order) if (users.has(node)) for (const n of needsOf(picked.get(node))) usersOf.get(n)?.push(node);
+      for (const [node, list] of usersOf) {
+        const without = way => !needsOf(way).includes(node);
+        if (list.length > 1 && !fixed.has(node) && list.every(user => this.waysOf(user).some(without)) && change(list, without)) better = true;
       }
     }
+  }
+
+  /** What a node costs: more if it can only be explained with data. */
+  price(node) {
+    if (!this.prices.has(node)) {
+      const isFixed = this.isEnd(node) ? FIXED.includes(this.circuit.bitAt(node % this.late).name) : this.waysOf(node).some(({ needs }) => needs.every(n => this.price(n) === FIXED_PRICE));
+      this.prices.set(node, isFixed ? FIXED_PRICE : 1 + FIXED_PRICE);
+    }
+    return this.prices.get(node);
   }
 
   /** Picks a way for every node that could be needed, and returns these nodes, each after
@@ -315,17 +362,17 @@ class Search {
       order.push(node);
     };
     targets.forEach(visit);
-    const prices = new Map();
+    const shares = new Map();
     for (const node of order) {
       let least = Infinity;
       for (const way of this.waysOf(node)) {
-        const price = needsOf(way).reduce((sum, n) => sum + (prices.get(n) ?? 0), 1);
+        const price = needsOf(way).reduce((sum, n) => sum + (shares.get(n) ?? 0), this.price(node));
         if (price < least) {
           least = price;
           picked.set(node, way);
         }
       }
-      prices.set(node, least / uses.get(node));
+      shares.set(node, least / uses.get(node));
     }
     return order;
   }
@@ -339,35 +386,57 @@ class Search {
       }
       return depths.get(node);
     };
-    const nodes = [...picked.keys()].sort((a, b) => depth(a) - depth(b));
-    const place = new Map(nodes.map((node, i) => [node, i]));
-    const nets = nodes.map(node => {
-      const { on, off, idle, needs, quiet } = picked.get(node);
-      return { net: node % late, late: node >= late, value: this.value(node), depth: depth(node), quiet: !loud.has(node), needs: [...needs, ...quiet].map(n => place.get(n)), on, off, idle };
+    const nodes = [...picked.keys()].sort((a, b) => depth(a) - depth(b)), place = new Map(nodes.map((node, i) => [node, i]));
+    const needs = nodes.map(node => [...picked.get(node).needs, ...picked.get(node).quiet].map(n => place.get(n)));
+
+    const bits = nodes.map((node, i) => needs[i].length === 0 ? circuit.bitAt(node % late) : null), fixed = [];
+    needs.forEach((list, i) => { fixed[i] = bits[i] ? FIXED.includes(bits[i].name) : list.every(n => fixed[n]); });
+    const roles = this.roles(nodes, needs, targets.map(t => place.get(t)));
+
+    const nets = nodes.map((node, i) => {
+      const { on, off, idle } = picked.get(node);
+      return { net: node % late, late: node >= late, value: this.value(node), depth: depth(node), quiet: !loud.has(node), role: ROLES[roles[i]], fixed: fixed[i], needs: needs[i], on, off, idle };
     });
-    const ends = nets.filter(n => n.depth === 0).map(({ net, value }, place) => {
-      const bit = circuit.bitAt(net);
-      return { place, ...bit, holds: bit.inverted ? 1 - value : value };
+    const ends = new Map();
+    bits.forEach((bit, i) => {
+      if (bit === null) return;
+      const { inverted, ...which } = bit, key = Object.values(which).join();
+      if (!ends.has(key)) ends.set(key, { ...which, holds: inverted ? 1 - nets[i].value : nets[i].value, places: [] });
+      ends.get(key).places.push(i);
     });
-    return { nets, ends, cells: this.cells(nets), gaps: [...picked.values()].filter(way => way.gap).map(way => way.gap) };
+    return { nets, ends: [...ends.values()], cells: this.cells(nets, roles), gaps: [...picked.values()].filter(way => way.gap).map(way => way.gap) };
+  }
+
+  /** What every net is needed for, seen from the targets. */
+  roles(nodes, needs, targets) {
+    const { circuit, late, wires } = this, roles = new Uint8Array(nodes.length);
+    // The bits that are written, with the bit lines of the RAM: there the two roles part.
+    const isWritten = nodes.map(node => node >= late ? circuit.openedBy.has(node - late) : wires.joined(node) !== null && circuit.inBlock(node)?.block === circuit.ram);
+    for (const t of targets) roles[t] = isWritten[t] ? VALUE | PLACE : VALUE;
+    for (let i = nodes.length - 1; i >= 0; i--) {
+      for (const n of needs[i]) roles[n] |= !isWritten[i] || isWritten[n] ? roles[i] : circuit.dataIn.has(nodes[n] % late) ? VALUE : PLACE;
+    }
+    return roles;
   }
 
   /** The transistors of the nets, sorted by the logic cells they are in. */
-  cells(nets) {
+  cells(nets, roles) {
     const cells = new Map();
-    for (const { on, off, idle, depth, quiet } of nets) {
+    nets.forEach(({ on, off, idle, depth, quiet, fixed }, i) => {
       for (const [list, fets, isQuiet] of [["on", on, quiet], ["off", off, quiet], ["off", idle, true]]) {
         for (const fet of fets) {
           const { cell, n } = this.circuit.whereIs(fet);
           if (cell === undefined) continue;                       // it is in a memory block
-          if (!cells.has(cell)) cells.set(cell, { cell, on: [], off: [], depth: 0, quiet: true });
+          if (!cells.has(cell)) cells.set(cell, { cell, on: [], off: [], depth: 0, quiet: true, role: 0, fixed: true });
           const found = cells.get(cell);
           if (!found[list].includes(n)) found[list].push(n);
           found.depth = Math.max(found.depth, depth);
           found.quiet &&= isQuiet;
+          found.role |= roles[i];
+          found.fixed &&= fixed;
         }
       }
-    }
-    return [...cells.values()];
+    });
+    return [...cells.values()].map(c => ({ ...c, role: ROLES[c.role] }));
   }
 }

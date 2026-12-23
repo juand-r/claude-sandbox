@@ -102,7 +102,7 @@ function logical(op, a, b) {
   if (a.op === "num") return (a.value !== 0) === settles ? num(settles ? 1 : 0) : truth(b);
   if (b.op === "num" && (b.value !== 0) !== settles) return truth(a);
   if (b.op === "num" && a.plain) return num(settles ? 1 : 0);
-  return make(op, a, truth(b));
+  return make(op, a, truth(b));                              // if b is a constant here, it is the result, whatever a is
 }
 
 /** a op c with a constant c. */
@@ -387,7 +387,10 @@ class Generator {
       case "neg": return this.emit(role, "sub", { rd, rs1: ZERO, rs2: this.value(a, role) });
       case "inv": return this.emit(role, "xori", { rd, rs1: this.value(a, role), imm: -1 });
       case "not": return this.emit(role, "sltiu", { rd, rs1: this.value(a, role), imm: 1 });
-      case "and": case "or": return this.logicalValue(e, role, rd, fresh);
+      case "and": case "or":
+        if (b.op !== "num") return this.logicalValue(e, role, rd, fresh);
+        this.value(a, role);                                 // only for what it does, see logical
+        return this.emit(role, "li", { rd, imm: b.value });
       case "*": return b.op === "num" ? this.multiplyBy(a, b.value, role, rd) : this.runtime("_multiply", A0, a, b, role, rd);
       case "/": case "%": return this.divide(e, role, rd);
     }
@@ -534,9 +537,12 @@ class Generator {
   jumpIf(e, sense, label) {
     const { op, a, b } = e;
     if (op === "num") {
-      if ((e.value !== 0) === sense) this.emit("jump", "j", { label });
+      if ((e.value !== 0) === sense) this.emit("test", "j", { label });
     } else if (op === "not") {
       this.jumpIf(a, !sense, label);
+    } else if ((op === "and" || op === "or") && b.op === "num") {
+      this.value(a, "test");                                 // only for what it does, see logical
+      this.jumpIf(b, sense, label);
     } else if (op === "and" || op === "or") {
       const settles = op === "or";
       const past = settles === sense ? label : this.label();     // where to go when the left side settles it

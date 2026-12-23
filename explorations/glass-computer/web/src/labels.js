@@ -228,10 +228,10 @@ export class Labels {
   // -- program ------------------------------------------------------------------------
 
   functions() {
-    const { z, places } = this, side = fade(z, ...FN_ASIDE), decoder = 128;
+    const { z, places } = this, side = fade(z, ...FN_ASIDE);
     if (z < 0.1) return;
     for (const f of places.program.debug.functions) for (const part of places.instructions(f.start, f.end)) {
-      const [x0, y0, x1, y1] = part.rect, b = this.box([x0 - decoder, y0, x1, y1]);
+      const bank = places.banks[part.start >> 8], decoder = bank.x - bank.macro.x, [x0, y0, x1, y1] = part.rect, b = this.box([x0 - decoder, y0, x1, y1]);
       if (!b) continue;
       const bits = b.l + decoder * z, name = f.name.replace(/^_/, "");
       this.line(bits, Math.round(b.t) + 0.5, b.r, Math.round(b.t) + 0.5, INK, 0.4 * fade(z, 0.1, 0.25) * (1 - fade(z, 3, 6)));
@@ -333,7 +333,7 @@ export class Labels {
   // -- working memory --------------------------------------------------------------------
 
   variables() {
-    const { z, places, machine } = this, cell = 52 * z, size = clamp(cell * 0.4, SMALLEST, 15), high = fade(cell, 15, 19);
+    const { z, places, machine } = this, { h: tall, dx: wide } = places.ram, cell = tall * z, size = clamp(cell * 0.4, SMALLEST, 15), high = fade(cell, 15, 19);
     if (!high) return;
     const view = machine.engine.ram, bytes = new DataView(view.buffer, view.byteOffset, view.byteLength);
     const read = (g, k) => { const at = g.addr - RAM_BASE + k * g.elem; return g.elem === 4 ? bytes.getInt32(at, true) : g.elem === 2 ? bytes.getUint16(at, true) : bytes.getUint8(at); };
@@ -341,12 +341,12 @@ export class Labels {
     for (const g of globals) {
       if (g.addr < RAM_BASE + SCREEN_BYTES) continue;            // the screen is a variable too
       if (g.count === 1) { this.variable(g.name, read(g, 0), places.variable(g.name)[0], size, high); continue; }
-      const each = 8 * g.elem * 26 * z, widest = `${g.name}[${g.count - 1}] = ${"0".repeat(g.elem === 1 ? 3 : 5)}`;
+      const each = 8 * g.elem * wide * z, widest = `${g.name}[${g.count - 1}] = ${"0".repeat(g.elem === 1 ? 3 : 5)}`;
       const singly = fade(each / (this.measure(widest, code(size)) + 8), 1, 1.2);
       if (singly < 1) for (const rect of places.variable(g.name)) {
         const b = this.box(rect);
         if (!b) continue;
-        const first = (this.addressAt(rect) - g.addr) / g.elem, last = first + Math.round((rect[2] - rect[0]) / (8 * 26 * g.elem)) - 1, text = `${g.name}[${first}] to [${last}]`;
+        const first = (this.addressAt(rect) - g.addr) / g.elem, last = first + Math.round((rect[2] - rect[0]) / (8 * wide * g.elem)) - 1, text = `${g.name}[${first}] to [${last}]`;
         this.add(`array ${g.name} ${first}`, Math.max(b.l, 0) + 12, b.y, [[text, code(size)]], { align: "left", alpha: (1 - singly) * high * fade(b.w / (this.measure(text, code(size)) + 20), 1, 1.25), rank: 15, strip: 0.6 });
       }
       if (singly > 0) for (let k = 0; k < g.count; k++) this.variable(`${g.name}[${k}]`, read(g, k), places.variable(g.name, k)[0], size, singly * high);
@@ -401,7 +401,7 @@ export class Labels {
           if (at) this.add(`node ${role} ${i} ${j}`, at[0], at[1], [[String(v), code(15, 500), v ? AMBER : TEAL]], { alpha, rank: 19, strip });
         }
       }
-      const at = this.part(ram, i0, j, "m3", "wl");
+      const at = this.part(ram, i0, j, "m3", "wl") ?? this.part(ram, i0, j, "poly", "wl");
       if (at) name(`word line ${j}`, [clamp(at[0], 60, 1e9) + 60, at[1]], `wl ${j}`);
     }
     if (j0 <= j1) for (let i = i0; i <= i1; i++) for (const [role, text] of [["bl", "bit line"], ["blb", "opposite bit line"]]) {

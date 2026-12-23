@@ -54,7 +54,7 @@ export const steady = curve([[0.08, 0.2], [0.3, 0.3], [2, 0.5], [6, 1]]);
 export const glint = curve([[0.08, 0.16], [0.5, 0.4], [3, 0.9]]);
 
 // Iridescence: how strongly each kind of block splits light, and its phase.
-export const FILM = { logic: [0.42, 0.93], ram_cell: [0.62, 0.02], ram_dec: [0.5, 0.5], ram_driver: [0.5, 0.55], ram_column: [0.5, 0.2], rom_cell: [0.66, 0.66], rom_dec: [0.6, 0.1], rom_foot: [0.5, 0.4], rom_head: [0.5, 0.4] };
+export const FILM = { logic: [0.42, 0.93], ram_cell: [0.62, 0.02], ram_dec: [0.5, 0.5], ram_driver: [0.5, 0.55], ram_column: [0.5, 0.2], rom_cell: [0.66, 0.66], rom_dec: [0.6, 0.1], rom_foot: [0.5, 0.4], rom_head: [0.5, 0.4], block: [0.4, 0.3] };
 export const filmAt = curve([[0.12, 1], [0.8, 0.55], [2.5, 0]]);
 
 export const SUBSTRATE = linear("#15121a");
@@ -75,4 +75,4 @@ export const plateAlpha = curve([[1.1, 1], [3.2, 0.22], [12, 0.08], [40, 0.05]])
 // from textures; between the two values both are shown.
 export const RAM_NEAR = [0.9, 1.3], ROM_NEAR = [1.6, 2.4];
 
-export const HIGHLIGHT = linear("#ffffff");
+

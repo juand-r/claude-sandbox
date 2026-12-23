@@ -35,20 +35,27 @@ test("a wire is found by its uppermost visible layer", () => {
 });
 
 test("a finger may miss a wire by a few pixels, a mouse may not", () => {
-  const { rects, layerNames } = chip, m3 = layerNames.indexOf("m3"), z = 2;
-  let tried = 0, missed = 0;
-  for (let i = 0; i < rects.total && tried < 60; i += 37) {
-    if (rects.layerOf[i] !== m3 || rects.x1[i] - rects.x0[i] < 80 || rects.net[i] < 2) continue;
-    const x = (rects.x0[i] + rects.x1[i]) / 2, y = rects.y1[i] + 4 / z;                   // 4 pixels above its upper edge
+  const { rects, layerNames } = chip, z = 4, miss = 4 / z, clear = 9 / z;       // pixels divided by zoom
+  const wire = layerNames.map((n) => /^(poly|m\d)$/.test(n));
+  let tried = 0;
+  for (let k = 0; k < 40000 && tried < 100; k++) {
+    const i = random(rects.total);
+    if (!/^m[345]$/.test(layerNames[rects.layerOf[i]]) || rects.net[i] < 2 || rects.net[i] === 0xFFFF) continue;
+    const x = (rects.x0[i] + rects.x1[i]) / 2, y = rects.y1[i] + miss;
+    if (special(x, y)) continue;
+    // Nothing else may lie nearly as close to the finger.
     let alone = true;
-    chip.pickGrid.near(x - 14, y - 14, x + 14, y + 14, (k) => { if (k !== i && rects.net[k] !== rects.net[i] && rects.x1[k] >= x - 7 && rects.x0[k] <= x + 7 && rects.y1[k] >= y - 7 && rects.y0[k] <= y + 7) alone = false; });
+    chip.pickGrid.near(x - clear, y - clear, x + clear, y + clear, (o) => {
+      if (wire[rects.layerOf[o]] && rects.net[o] !== rects.net[i] && rects.net[o] !== 0xFFFF && rects.x1[o] >= x - clear && rects.x0[o] <= x + clear && rects.y1[o] >= y - clear && rects.y0[o] <= y + clear) alone = false;
+      if (rects.net[o] === rects.net[i] && wire[rects.layerOf[o]] && rects.x1[o] >= x && rects.x0[o] <= x && rects.y1[o] >= y && rects.y0[o] <= y) alone = false;
+    });
     if (!alone) continue;
     tried++;
-    if (pick([x, y], z, 14)?.key !== `net ${rects.net[i]}`) missed++;
+    assert.equal(pick([x, y], z, 14)?.key, `net ${rects.net[i]}`);
     assert.notEqual(pick([x, y], z, 0)?.key, `net ${rects.net[i]}`);
   }
   console.log(`  ${tried} wires that stand alone`);
-  assert.ok(tried === 0 || missed === 0, `${missed} of ${tried} not found`);
+  assert.ok(tried > 30, "too few wires stand alone, so the test says little");
 });
 
 test("every transistor is found, with its kind and the wire on its gate", () => {
@@ -128,15 +135,21 @@ test("the path at any point leads to places that exist", () => {
 
 test("anything that can be pointed at has a name, a sentence and a value that can be asked", () => {
   const { w, h } = chip.die, kinds = new Map();
+  let lit = 0;
   for (let k = 0; k < 6000; k++) {
-    const z = camera.fit * 1.2 ** random(45), thing = pick([random(w), random(h)], z, 5);
+    const at = [random(w) + 0.5, random(h) + 0.5], z = camera.fit * 1.2 ** random(45), thing = pick(at, z);
     if (!thing) continue;
     assert.ok(thing.title && /[.!?]$/.test(thing.text), JSON.stringify(thing));
     assert.equal(typeof thing.value(), "string");
     assert.doesNotMatch(thing.title + thing.text + thing.value(), /undefined|NaN|null|\[object/);
     for (const [label, place] of thing.actions) { assert.ok(label); places.resolve(place); }
+    // What lights up must include the piece that was pointed at; double click must lead there.
+    const shapes = thing.shapes(), holds = ([x0, y0, x1, y1]) => x0 <= at[0] + 0.3 && x1 >= at[0] - 0.3 && y0 <= at[1] && y1 >= at[1];
+    if (shapes.length && !/^(pad|rom) /.test(thing.key)) { lit++; assert.ok(shapes.some(holds), `${thing.key} lights up elsewhere`); }
+    if (thing.place && !thing.place.function) assert.ok(holds(places.resolve(thing.place)), `${thing.key} is not at ${JSON.stringify(thing.place)}`);
     const kind = thing.key.split(" ")[0];
     kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
   }
-  console.log(`  ${[...kinds].map(([k, n]) => `${k} ${n}`).join(", ")}`);
+  console.log(`  ${lit} things with shapes; ${[...kinds].map(([k, n]) => `${k} ${n}`).join(", ")}`);
+  assert.ok(lit > 500);
 });

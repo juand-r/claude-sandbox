@@ -287,6 +287,7 @@ export const SCREEN_FS = HEAD + `
 uniform ivec2 u_camI; uniform float u_z, u_alpha;
 uniform vec2 u_first, u_step; uniform vec4 u_plate;      // where cell (0,0) begins, step, plate inside its cell
 uniform vec2 u_cells;
+uniform vec4 u_holes[2]; uniform float u_open;           // slots in the plate, and how far they are open at this zoom
 uniform sampler2D u_ram; uniform vec3 u_teal, u_amber, u_dark;
 in vec2 v_chip; out vec4 color;
 void main() {
@@ -299,14 +300,17 @@ void main() {
     vec2 corner = id * u_step + min(u_step, vec2(0.0));
     vec2 lo = corner + u_plate.xy, hi = corner + u_plate.zw;
     vec2 c = clamp((min(q + h, hi) - max(q - h, lo)) * u_z, 0.0, 1.0);
-    float k = c.x * c.y;
+    float k = c.x * c.y, edge = min(min(q.x - lo.x, hi.x - q.x), min(q.y - lo.y, hi.y - q.y));
     if (k <= 0.0) continue;
+    for (int n = 0; n < 2; n++) if (u_holes[n].z > u_holes[n].x) {
+      vec2 a = corner + u_holes[n].xy, b = corner + u_holes[n].zw, s = clamp((min(q + h, b) - max(q - h, a)) * u_z, 0.0, 1.0), away = max(a - q, q - b);
+      k -= s.x * s.y * u_open;
+      if (u_open > 0.5) edge = min(edge, abs(max(away.x, away.y)));
+    }
     vec2 v = texelFetch(u_ram, ivec2(id), 0).rg;
     // Brightest along the middle of the stripe; a thin bright rim stays when it turns to glass.
-    vec2 d = min(q - lo, hi - q);
-    float inside = min(d.x, d.y);
     float middle = 1.0 - pow(abs(2.0 * (q.x - lo.x) / (hi.x - lo.x) - 1.0), 2.0);
-    float rim = 1.0 - smoothstep(0.0, max(1.6 / u_z, 0.35), inside);
+    float rim = 1.0 - smoothstep(0.0, max(1.6 / u_z, 0.35), edge);
     vec3 lamp = (int(id.x) & 1) == 0 ? u_teal : u_amber;
     float detail = smoothstep(0.25, 0.8, u_z);
     float body = mix(1.0, 0.72 + 0.42 * middle, detail);

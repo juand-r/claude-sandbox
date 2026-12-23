@@ -16,6 +16,10 @@ import { rateFor } from "./time.js";
 
 const IDLE = 30;                                   // seconds without a key after which the recorded player goes on
 const DEMO_START = 12;                             // seconds into the recorded game at which the page opens
+const DOUBLE_ZOOM = 4;                             // a double click comes closer by this factor
+const MARGIN = 0.2, MARGIN_LARGE = 0.02;           // share of the window left free around a small place, and around half the chip
+const STEP_UP = 1.25;                              // Escape goes to the next view that is smaller at least by this factor
+const DIM = 0.45;                                  // how far the rest steps back behind a pinned net
 const LAMP = 0.9;                                  // seconds until the lamp of the microscope is fully on
 const LONGEST_FRAME = 0.05;                        // seconds; after a pause of the browser the machine does not catch up
 const FOOT = 58;                                   // pixels under the chip that belong to the controls
@@ -50,7 +54,8 @@ setCalm();
 let ownRate = null;                                // cycles per second chosen by the viewer, or null
 let pads = 0, keyboard = 0;                        // keys held on the screen and on the keyboard
 let idle = 0;                                      // seconds since the last sign of the viewer
-let pinned = null, hovered = null, pointer = null;
+let pinned = null, hovered = null, pointer = null;  // things of the inspector, and where the mouse is
+let dimmed = false;                                // everything but the pinned net steps back
 
 const ui = new Ui({
   pause() { machine.paused = !machine.paused; },
@@ -91,15 +96,41 @@ const INVITE = () => (touch() ? "Press a button to take over." : "Press any key 
 
 /** The view at the start: the whole chip, or on an upright phone the part with the screen. */
 function home() { return camera.viewOf(places.whole, 0.015); }
-function go(place, margin = 0.2) { used(); return camera.flyTo(camera.viewOf(places.resolve(place), margin)); }
+/** The view of a place: a small thing with its surroundings, a large one as large as possible. */
+function viewOf(place) {
+  const rect = places.resolve(place), share = Math.min(1, 2 * Math.max((rect[2] - rect[0]) / chip.die.w, (rect[3] - rect[1]) / chip.die.h));
+  return camera.viewOf(rect, MARGIN + (MARGIN_LARGE - MARGIN) * share);
+}
+function go(place) { used(); return camera.flyTo(viewOf(place)); }
+/** Double click: fly to the thing under the pointer; if it fills the window already, or
+ *  is a wire, which has no one place, just come closer there. */
+function dive(x, y) {
+  used();
+  const { place } = inspector.at(x, y, 5) ?? {}, view = place && viewOf(place);
+  pin(null);
+  if (view && view.z > DOUBLE_ZOOM / 2 * camera.z) camera.flyTo(view); else camera.zoomBy(DOUBLE_ZOOM, x, y);
+}
+/** Escape: close what is open, else go back up to the next larger place on the path. */
+function back() {
+  if (ui.open) return ui.closePanel();
+  if (pinned) return pin(null);
+  used();
+  camera.flyTo(inspector.path().map(([, place]) => viewOf(place)).reverse().find((v) => v.z < camera.z / STEP_UP) ?? home());
+}
 /** The viewer has moved the camera. */
 function used() { idle = 0; ui.showCaption(null); }
 
+/** Lights up a thing on the chip. Returns the number of its shapes. */
+function light(thing) {
+  const shapes = thing?.shapes() ?? [];
+  renderer.setHighlight(shapes);
+  labels.outline = thing?.outline ?? [];
+  return shapes.length;
+}
 function pin(thing, x, y) {
   pinned = thing;
   hovered = null;
-  renderer.setHighlight(thing?.rects ?? []);
-  labels.outline = thing?.outline ?? [];
+  dimmed = light(thing) > 0;
   ui.showCard(thing && { ...thing, actions: thing.actions.map(([label, place]) => [label, () => go(place)]) }, x, y, true);
 }
 function hover(x, y) {
@@ -108,20 +139,20 @@ function hover(x, y) {
   stage.classList.toggle("pointing", !!thing);
   if (thing?.key === hovered?.key) return;
   hovered = thing;
-  renderer.setHighlight(thing?.rects ?? []);
-  labels.outline = thing?.outline ?? [];
+  light(thing);
   ui.showCard(thing, x, y, false);
 }
 
 listen(stage, camera, {
   keys(bits) { keyboard = bits; keysChanged(); },
   key(event) {
-    const run = { p: () => ui.actions.pause(), ".": () => ui.actions.step(), 0: () => ui.actions.whole(), Home: () => ui.actions.whole(), m: () => ui.sound.click(), Escape: () => (ui.open ? ui.closePanel() : pin(null)) }[event.key];
+    const run = { p: () => ui.actions.pause(), ".": () => ui.actions.step(), 0: () => ui.actions.whole(), Home: () => ui.actions.whole(), m: () => ui.sound.click(), Escape: back }[event.key];
     if (run) run();
   },
+  double: dive,
   tap(x, y, touch) { pin(inspector.at(x, y, touch ? 14 : 5), x, y); },
   hover(x, y) { pointer = [x, y]; idle = 0; },
-  leave() { pointer = null; if (hovered) { hovered = null; renderer.setHighlight([]); labels.outline = []; ui.showCard(null); } },
+  leave() { pointer = null; if (hovered) { hovered = null; light(null); ui.showCard(null); } },
   touch() { document.body.classList.add("touch"); speaker.wake(); },
   used,
 });
@@ -151,7 +182,7 @@ function frame(dt) {
   watchIdle(dt);
   lamp = Math.min(1, lamp + dt / LAMP);
   renderer.setValues(machine.bytes);
-  renderer.draw(camera, { hot: hovered || pinned ? 1 : 0, dim: pinned?.rects.length ? 0.45 : 0, brightness: lamp * lamp * (3 - 2 * lamp) });
+  renderer.draw(camera, { hot: hovered || pinned ? 1 : 0, dim: dimmed ? DIM : 0, brightness: lamp * lamp * (3 - 2 * lamp) });
   if (frames % LOOK_ROUND === 0) labels.keepOut = ui.occupied();
   labels.draw(dt, lamp);
   if (pointer) hover(...pointer);

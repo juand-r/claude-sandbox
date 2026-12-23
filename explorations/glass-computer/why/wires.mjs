@@ -200,13 +200,16 @@ export class Circuit {
    *    registers   for every register bit { register, bit, q, qb, line }; line opens it for writing
    *    pads        for every input pad { name, net }
    *    holders     net -> the nets of its cell that hold each other in a circle
-   *    openedBy    net of a register bit -> the line that opens it for writing */
+   *    openedBy    net of a register bit -> the line that opens it for writing
+   *    dataIn      the nets that bring the value to a bit that is written: the bit lines of
+   *                the registers and the data inputs of the RAM */
   findState() {
     this.states = [];
     this.registers = [];
     this.pads = Object.entries(this.netlist.ports).filter(([name]) => /^(clk|reset|key\[\d\])$/.test(name)).map(([name, net]) => ({ name, net }));
     this.holders = new Map();
     this.openedBy = new Map();
+    this.dataIn = new Set(Object.entries(this.ram.pins).filter(([name]) => /^dn?\[/.test(name)).map(([, net]) => net));
     this.netlist.cells.forEach(([name, type, pins], cell) => {
       const { seq, nodes, inputs, outputs } = this.types[type], net = n => this.inCell(cell, n);
       if (seq === "") return;
@@ -220,6 +223,7 @@ export class Circuit {
         const [, register, bit] = /^regs\.x(\d+)\[(\d+)\]$/.exec(name);
         this.registers.push({ register: Number(register), bit: Number(bit), q: net("q"), qb: net("qb"), line: net("WL") });
         circle.forEach(n => this.openedBy.set(n, net("WL")));
+        for (const line of ["W", "WN"]) this.dataIn.add(net(line));
       }
     });
     // The columns that share a line: net of the line -> [{ block, col }].
@@ -260,8 +264,8 @@ export class Circuit {
   /** A net inside a memory block: { block, base, row, col } for block.base[row][col], with
    *  null for the number that it does not have. null for all other nets. */
   inBlock(net) {
+    if (net < this.blocks[0].net) return null;
     const block = this.blocks.findLast(b => b.net <= net);
-    if (!block) return null;
     const base = Object.keys(block.first).findLast(name => block.first[name] <= net), i = net - block.first[base];
     if (block.row.nodes.includes(base)) return { block, base, row: i, col: null };
     if (block.col.nodes.includes(base)) return { block, base, row: null, col: i };

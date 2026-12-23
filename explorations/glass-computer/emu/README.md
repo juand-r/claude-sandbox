@@ -51,8 +51,10 @@ who wrote each of them last.
 
 ## Tests
 
-    node --test --test-concurrency=1 tests/emu/*.test.mjs      about 40 seconds
+    node --test --test-concurrency=1 tests/emu/*.test.mjs      about a minute
     node tests/emu/speed.mjs                                   instructions per second
     node tests/emu/mutation.mjs                                do the tests notice small changes?
 
-They need `qemu-riscv32`, `llvm-mc`, `riscv64-unknown-elf-gcc` and `google-chrome`.
+They need `qemu-riscv32`, `llvm-mc`, `riscv64-unknown-elf-gcc` and `google-chrome`. The
+first run downloads the official RISC-V tests into `build/riscv-tests/`; `node
+tests/emu/riscv-tests/build.mjs` builds only these.

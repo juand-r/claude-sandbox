@@ -172,7 +172,10 @@ function tokenize(source) {
 const COMPARISONS = ["==", "!=", "<", "<=", ">", ">="];
 const LEVELS = [["|"], ["^"], ["&"], ["<<", ">>", ">>>"], ["+", "-"], ["*", "/", "%"]];      // from weak to strong
 const NO_PARENT = -1;
-const DEEPEST_NESTING = 100;                   // of parentheses; more would be too much for the compiler, too
+// Limits for one expression. The compiler calls itself for every part of a part, and
+// JavaScript allows only so many calls inside calls.
+const DEEPEST_NESTING = 100;                   // of parentheses, indices and arguments
+const MOST_OPERATORS = 300;
 
 class Parser {
   constructor(source) {
@@ -182,6 +185,7 @@ class Parser {
     this.statements = [];
     this.functionName = null;
     this.nesting = 0;                                        // open expressions inside expressions
+    this.operators = 0;                                      // so far in the outermost of them
   }
 
   // ---- looking at tokens
@@ -479,11 +483,18 @@ class Parser {
   // ---- expressions, from the weakest operator to the strongest
 
   expression() {
+    if (this.nesting === 0) this.operators = 0;
     if (++this.nesting > DEEPEST_NESTING) this.fail("this expression has too many parts inside parts; work some of them out in lines of their own");
     let left = this.conjunction();
     while (this.is("or")) left = this.binary(left, () => this.conjunction());
     this.nesting--;
     return left;
+  }
+
+  /** Steps over an operator and returns it. */
+  operator() {
+    if (++this.operators > MOST_OPERATORS) this.fail(`this expression has more than ${MOST_OPERATORS} operators; work some parts out in lines of their own`);
+    return this.next();
   }
 
   conjunction() {
@@ -494,7 +505,7 @@ class Parser {
 
   negation() {
     if (!this.is("not")) return this.comparison();
-    const { line } = this.next();
+    const { line } = this.operator();
     return { kind: "unary", op: "not", arg: this.negation(), line };
   }
 
@@ -515,13 +526,13 @@ class Parser {
   }
 
   binary(left, parseRight) {
-    const { text: op, line } = this.next();
+    const { text: op, line } = this.operator();
     return { kind: "binary", op, left, right: parseRight(), line };
   }
 
   sign() {
     if (!this.is("-", "~")) return this.primary();
-    const { text: op, line } = this.next();
+    const { text: op, line } = this.operator();
     if (op === "-" && this.token.kind === "number" && this.token.value === LARGEST + 1) {
       this.next();
       return { kind: "number", value: -(LARGEST + 1), line };

@@ -112,7 +112,7 @@ class Flat:
             np.add.at(cap, a["gate"][of_kind], size)
             at, w = ends[end_type == t], end_width[end_type == t].astype(float)
             long = np.where(stack[at], STACKED, CONTACTED)
-            np.add.at(cap, at, diffusion_ff(kind, w * long, 2 * long))
+            np.add.at(cap, at, diffusion_ff(kind, w * long, 2 * long, w))
         pins = np.zeros(n, int)
         pins[:len(self.pins)] = self.pins
         cap += wire_ff("m2", WIRE_START * (pins > 0) + WIRE_PER_PIN * pins)

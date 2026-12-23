@@ -58,7 +58,7 @@ test("one open page", async (t) => {
     const at = [420, 200], point = () => p.page.evaluate(([x, y]) => [...glass.camera.toChip(x, y), glass.camera.z], at);
     const [x0, y0, z0] = await point();
     await p.page.mouse.move(...at);
-    for (let i = 0; i < 8; i++) await p.page.mouse.wheel(0, -300);
+    for (let i = 0; i < 3; i++) await p.page.mouse.wheel(0, -800);
     await p.page.evaluate(() => { for (let i = 0; i < 40; i++) glass.camera.update(0.05); });
     const [x1, y1, z1] = await point();
     assert.ok(z1 > 20 * z0, `zoomed only from ${z0} to ${z1}`);
@@ -83,6 +83,17 @@ test("one open page", async (t) => {
     assert.equal(await p.page.locator("#card").isHidden(), true);
   });
 
+  await t.test("a double click flies to the thing under the pointer, Escape goes back up", async () => {
+    const at = await p.page.evaluate(() => { const { camera, places } = glass; Object.assign(camera, camera.viewOf(places.whole, 0.02)); const [a, b, c, d] = places.pixel(20, 100); return camera.toScreen((a + c) / 2, (b + d) / 2); });
+    const settle = () => p.page.evaluate(() => { for (let i = 0; i < 400 && (glass.camera.moving || !i); i++) glass.camera.update(0.05); const { x, y, z, fit } = glass.camera, [a, b, c, d] = glass.places.pixel(20, 100); return { z: z / fit, off: Math.hypot(x - (a + c) / 2, y - (b + d) / 2) }; });
+    await p.page.mouse.dblclick(...at);
+    const there = await settle();
+    assert.ok(there.z > 30 && there.off < 1, JSON.stringify(there));
+    let last = there.z, steps = 0;
+    while (last > 1.1 && steps++ < 9) { await p.page.keyboard.press("Escape"); const { z } = await settle(); assert.ok(z < last, "Escape did not go up"); last = z; }
+    assert.ok(steps >= 2 && steps < 9, `${steps} steps back`);
+  });
+
   await t.test("an error in a frame is shown on the page", async () => {
     await p.page.evaluate(() => { setTimeout(() => { throw new Error("made by the test"); }); });
     await p.page.waitForSelector("#error:not([hidden])");
@@ -104,14 +115,70 @@ test("the bundled page needs nothing from outside and no eval", async () => {
   assert.equal(requests.length, 1, `asked for ${requests.join(", ")}`);
 });
 
-test("a small phone: no sideways scrolling, buttons large enough for fingers", async () => {
-  const p = await open({ which, width: 360, height: 640, touch: true });
-  const found = await p.page.evaluate(() => {
-    glass.frame(0.1);
-    const small = [...document.querySelectorAll("button")].filter((b) => b.offsetWidth && getComputedStyle(b).visibility === "visible" && !b.closest("#where")).filter((b) => b.offsetWidth < 40 || b.offsetHeight < 40).map((b) => b.id || b.textContent);
-    return { wide: document.documentElement.scrollWidth, small, pads: document.getElementById("pads").offsetHeight > 0 };
+test("a small phone", async (t) => {
+  let p, finger;
+  before(async () => { p = await open({ which, width: 360, height: 640, touch: true }); finger = await p.page.context().newCDPSession(p.page); });
+  after(() => p.close());
+  // The browser hands touch movements to the page once per picture, so wait for two pictures.
+  const touch = async (type, ...points) => {
+    await finger.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+    await p.page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  };
+  const view = () => p.page.evaluate(() => { const { x, y, z, fit } = glass.camera; return { x, y, z: z / fit }; });
+
+  await t.test("no sideways scrolling, buttons large enough for fingers", async () => {
+    const found = await p.page.evaluate(() => {
+      glass.frame(0.1);
+      const small = [...document.querySelectorAll("button")].filter((b) => b.offsetWidth && getComputedStyle(b).visibility === "visible" && !b.closest("#where")).filter((b) => b.offsetWidth < 40 || b.offsetHeight < 40).map((b) => b.id || b.textContent);
+      return { wide: document.documentElement.scrollWidth, small, pads: document.getElementById("pads").offsetHeight > 0 };
+    });
+    assert.deepEqual(found, { wide: 360, small: [], pads: true });
   });
-  const { errors } = p;
+
+  await t.test("two fingers zoom, the chip stays under them, and it glides on after a throw", async () => {
+    const under = (x, y) => p.page.evaluate((at) => glass.camera.toChip(...at), [x, y]);
+    const from = await under(180, 250), { z: z0 } = await view();
+    await touch("touchStart", [160, 250], [200, 250]);
+    for (let d = 25; d <= 120; d += 19) await touch("touchMove", [180 - d, 250], [180 + d, 250]);
+    const to = await under(180, 250), { z: z1 } = await view();
+    assert.ok(Math.abs(z1 / z0 - 6) < 0.1, `the fingers moved apart by 6, the picture grew by ${z1 / z0}`);
+    assert.ok(Math.hypot(to[0] - from[0], to[1] - from[1]) < 20, `${from} went to ${to}`);
+    await touch("touchEnd");
+    // A throw depends on the speed of the finger, so these events carry their own times.
+    const [held, later] = await p.page.evaluate(() => {
+      const stage = document.getElementById("stage"), { camera } = glass;
+      let time = 1000;
+      const send = (type, y) => stage.dispatchEvent(Object.defineProperty(new PointerEvent(type, { pointerId: 1, pointerType: "touch", clientX: 200, clientY: y, bubbles: true }), "timeStamp", { value: (time += 10) }));
+      camera.stop();
+      send("pointerdown", 300);
+      for (let y = 300; y >= 200; y -= 20) send("pointermove", y);
+      const at = { y: camera.y };
+      send("pointerup", 200);
+      for (let i = 0; i < 100; i++) camera.update(0.03);
+      return [at, { y: camera.y, moving: camera.moving }];
+    });
+    assert.ok(later.y < held.y - 50, `no glide: ${held.y} to ${later.y}`);
+    assert.equal(later.moving, false);
+  });
+
+  await t.test("a button presses a key of the chip while it is held", async () => {
+    await p.page.evaluate(() => { Object.assign(glass.camera, glass.camera.viewOf(glass.places.whole, 0.015)); glass.speed(1048576); for (let i = 0; i < 9; i++) glass.frame(0.05); });
+    const box = await p.page.locator('[data-key="right"]').boundingBox(), keys = () => p.page.evaluate(() => { glass.frame(0.05); return glass.machine.engine.state.keys; });
+    await touch("touchStart", [box.x + 29, box.y + 29]);
+    const during = await keys();
+    await touch("touchEnd");
+    assert.deepEqual([during, await keys()], [2, 0]);
+    assert.deepEqual(p.errors, []);
+  });
+});
+
+test("with reduced motion a flight is a cut and nothing glides", async () => {
+  const p = await open({ ...SMALL, calm: true });
+  const found = await p.page.evaluate(async () => {
+    glass.go({ pixel: [5, 5] });
+    const { z, moving } = glass.camera, there = glass.camera.viewOf(glass.places.pixel(5, 5), 0.2).z;
+    return { cut: Math.abs(z / there - 1) < 0.02, moving };
+  });
   await p.close();
-  assert.deepEqual([found, errors], [{ wide: 360, small: [], pads: true }, []]);
+  assert.deepEqual(found, { cut: true, moving: false });
 });

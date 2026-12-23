@@ -114,11 +114,22 @@ export class Reference {
 
   /** Registers that an instance hands on to others: [entry that wrote it last, ...]. */
   results(instance) {
-    return instance.entries.filter(e => this.visible[e] && this.entries[e].writes[0] < REGISTERS);
+    return instance.entries.filter(e => this.visible[e] && !this.isHelper[this.entries[e].at] && this.entries[e].writes[0] < REGISTERS);
   }
 
   stores(instance) {
     return instance.entries.filter(e => this.code[this.entries[e].at].format === "S" && !this.isHelper[this.entries[e].at]);
+  }
+
+  /** The instruction that really made the value that entry e read as its n-th place:
+   *  behind the helpers that only copied it. */
+  origin(e, n) {
+    let w = this.entries[e].from[n];
+    while (w !== NOBODY && this.isHelper[this.entries[w].at]) {
+      const { name } = this.code[this.entries[w].at], { from } = this.entries[w];
+      w = from[name === "sw" || name === "lw" ? 1 : 0];       // lw: every byte has the same writer, a sw
+    }
+    return w;
   }
 
   // ---- the experiment
@@ -158,7 +169,7 @@ export class Reference {
       if (code[at].format === "S" && !decided.has(instance)) {
         const value = other.regs[code[at].rs2];
         if (there.address !== entries[e].address || value !== entries[e].value) stores.set(e, { address: there.address, value });
-        const size = SIZE[code[at].name], bits = size === 4 ? -1 : 2 ** (8 * size) - 1;
+        const bits = this.storedBits(at);
         if (!isHelper && (there.address !== entries[e].address || (value & bits) !== (entries[e].value & bits))) changed.add(instance);
       }
       this.step(real);
@@ -185,16 +196,18 @@ export class Reference {
    *  end of the statement and compares what comes out. null if calls make it too difficult. */
   fork(e, real, other) {
     const { instance } = this.entries[e], kind = this.debug.stmts[instance.stmt].kind;
+    const own = instance.entries.findLast(x => x <= e && !this.isRuntime[this.entries[x].at]);
+    const from = this.entries[own].at;
     const ends = [real, other].map(m => {
       const machine = this.history.stateAt(m.cycle);
       machine.restore(m.snapshot());
       const stores = [];
       for (let n = 0; n < LONGEST_FORK && !machine.halted; n++) {
         const at = machine.pc >>> 2;
-        if (!this.isRuntime[at] && (this.debug.stmt[at] !== instance.stmt || at <= this.entries[e].at)) return { machine, at, stores };
+        if (!this.isRuntime[at] && (this.debug.stmt[at] !== instance.stmt || at <= from)) return { machine, at, stores };
         const { name, rd, format } = this.code[at];
         if ((name === "jal" && rd === 1) || name === "wfi") return null;
-        if (format === "S" && !this.isHelper[at]) stores.push([this.places(machine).address, machine.regs[this.code[at].rs2]]);
+        if (format === "S" && !this.isHelper[at]) stores.push([this.places(machine).address, machine.regs[this.code[at].rs2] & this.storedBits(at)]);
         this.step(machine);
       }
       return null;
@@ -206,6 +219,11 @@ export class Reference {
       const p = this.entries[r].writes[0];
       return ends[0].machine.regs[p] !== ends[1].machine.regs[p];
     });
+  }
+
+  /** Which bits of its register a store writes. */
+  storedBits(at) {
+    return { sb: 0xFF, sh: 0xFFFF, sw: -1 }[this.code[at].name];
   }
 
   behindJumps(at) {

@@ -3,7 +3,6 @@ Verilog and engine E, on random programs. About a minute and a half.
 
 The mutation check (mutation.py) takes longer and is run by hand.
 """
-import copy
 import os
 import re
 import subprocess
@@ -16,6 +15,7 @@ sys.path[:0] = [HERE, os.path.join(HERE, "..", "..", "hw")]
 import check_scalar  # noqa: E402
 import check_verilog  # noqa: E402
 import gates  # noqa: E402
+import prove  # noqa: E402
 from cells import CELLS  # noqa: E402
 from native import Gates  # noqa: E402
 from netlist import load  # noqa: E402
@@ -25,6 +25,20 @@ from scalar import Scalar  # noqa: E402
 # Nets that hold the same value at the end of every cycle: the clock and its
 # copies, and what is only open while the clock is high.
 CLOCK = r"(clk|(pc|timer|tone|keys|decode|regs)\.ck|memctl\.clock_low|regs\.(late\d|both_low|open|shut_early|shut|write_early|write))(\[\d+\])?"
+
+
+def rewired(part, pin, net):
+    """The circuit with one pin of a cell or memory block connected to another net."""
+    d = load()
+    n = d["nets"].index(net)
+    for m in d["macros"]:
+        if m["name"] == part:
+            m["pins"][pin] = n
+    for name, type_, nets, _, _ in d["cells"]:
+        if name == part:
+            nets[CELLS[type_].pins.index(pin)] = n
+    assert d != load(), "nothing was changed"
+    return d
 
 
 def node(*args):
@@ -54,18 +68,33 @@ def test_every_net_against_the_plain_evaluator():
 ])
 def test_the_plain_evaluator_raises_the_alarm(part, pin, net, message):
     """One wrong connection for every way in which the comparison can fail."""
-    d = copy.deepcopy(load())
-    for m in d["macros"]:
-        if m["name"] == part:
-            m["pins"][pin] = d["nets"].index(net)
-    for name, type_, nets, _, _ in d["cells"]:
-        if name == part:
-            nets[CELLS[type_].pins.index(pin)] = d["nets"].index(net)
-    assert d != load()
     with pytest.raises((ValueError, RuntimeError, check_scalar.Mismatch), match=message):
-        s, g = Scalar(d), Gates()
+        s, g = Scalar(rewired(part, pin, net)), Gates()
         for case in cases(1, 2, 1, 400):
             check_scalar.run_case(case, g, s, *check_scalar.nothing_seen(s))
+
+
+@pytest.mark.parametrize("part, pin, net, harmless", [
+    ("shifter.after16[0]", "S", "shifter.turn16[1]", True),       # another copy of the same signal
+    ("pcinc.carry[20]", "A", "pc[23]", True),                     # matters only for addresses that are a fault anyway
+    ("rom3", "en", "romsel.ac10_n[0]", True),                     # all rows are held closed
+    ("shifter.after16[0]", "S", "shifter.turn8[0]", False),
+    ("pcinc.carry[13]", "A", "pc[23]", False),
+    ("rom3", "en", "halted", False),
+    ("romsel.ac12_n[1]", "B", "halted_n", False),                 # matters only after an ecall in this bank
+    ("regs.write[7]", "A", "regs.both_low", False),
+    ("fault", "CK", "clk", True),
+    ("fault", "CK", "pc.go_n", False),
+])
+def test_the_prover(part, pin, net, harmless):
+    """prove.py decides which changes of the mutation check are harmless. If it said so
+    too easily, holes in the tests would stay hidden."""
+    found = prove.difference(load(), rewired(part, pin, net))
+    assert (found is None) == harmless, found
+
+
+def test_what_the_prover_takes_for_granted():
+    prove.check_can_occur(load())
 
 
 def test_against_engine_e():

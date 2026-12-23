@@ -16,7 +16,7 @@ export class Places {
     this.chip = chip;
     this.ram = chip.arrayOf("ram", "ram_cell");
     this.banks = [];
-    for (const m of chip.macros) if (m.kind === "rom") this.banks[m.bank] = chip.arrayOf(m.name, "rom_cell");
+    for (const m of chip.macros) if (m.bank !== undefined) this.banks[m.bank] = chip.arrayOf(m.name, "rom_cell");
     this.unitRect = new Map(chip.units.map((u) => [u.id, [u.x, u.y, u.x + u.w, u.y + u.h]]));
     this.registers = [];                   // [number][bit] -> cell index
     chip.cells.type.forEach((t, i) => {

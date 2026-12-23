@@ -28,8 +28,10 @@ export const ROLES = {
   r: [5, 0, 0, 1], wl: [5, 0, 0, 1], rn: [5, 0, 0, 1, 0, 0, 1],
   bl: [6, 256, 1, 0], blb: [7, 512, 1, 0], x: [7, 512, 1, 0, 0, 0, 1],
   at: pin(768, 1), ac: pin(776, 1), dis: pin(784), en: pin(785), ws: pin(792, 1, 0, 32), gbl: pin(800, 1),
+  bl_even: [6, 256, 2, 0], bl_odd: [6, 257, 2, 0], gbl_even: pin(800, 2), gbl_odd: pin(801, 2),     // tiles that are two columns wide
   d: pin(800, 1, 32), dn: pin(832, 1, 32), rdl: pin(864, 1, 32), we: pin(896, 1, 0, 8), wa: [0], wb: [0], xa: [0],
 };
+const HOLES = 2;                       // in the plate of one stripe; the same number stands in SCREEN_FS
 const WHEN = { bit: 1, row0: 2, row1: 3 };
 
 export class Renderer {
@@ -169,17 +171,15 @@ export class Renderer {
     };
     for (const [name, t] of Object.entries(chip.templates)) {
       const byLayer = {};
-      for (const [layer, x0, y0, x1, y1, role] of t.rects) {
-        if (name === "ram_plate" && layer === "m5") { this.plate = [x0, y0, x1, y1]; continue; }       // drawn by its own program
-        (byLayer[layer] ??= []).push([x0, y0, x1, y1, role]);
-      }
+      const own = name === "ram_plate" ? "m5" : null;            // the stripes are drawn by their own program
+      if (own) Object.assign(this, plateOf(t));
+      for (const [layer, x0, y0, x1, y1, role] of t.rects) if (layer !== own) (byLayer[layer] ??= []).push([x0, y0, x1, y1, role]);
       this.shapes[name] = { w: t.w, h: t.h, layers: Object.fromEntries(Object.entries(byLayer).map(([l, list]) => [l, add(list)])) };
     }
     // Transistors belong to an array of a kind of block, not to a template: the program
     // memory has its row line in one template and the diffusion of a one in another.
     const gates = {};
     for (const a of chip.arrays) gates[a.kindSlot] ??= add(gatesOf(a, chip.arrays.filter((b) => b.row === a.row && sameGrid(a, b)), chip.templates));
-    if (!this.plate) throw new Error("No m5 plate in the template ram_plate");
     const rows = Math.ceil(texels.length / 4 / SHAPES_W), data = new Int16Array(SHAPES_W * rows * 4);
     data.set(texels);
     this.shapeTexture = this.texture(gl.RGBA16I, SHAPES_W, rows, gl.SHORT, data);
@@ -191,11 +191,11 @@ export class Renderer {
   makePictures() {
     const { gl } = this;
     this.far = [];
-    const groups = {};                      // macro kind -> [{ slot of the leading array, members, picture }]
+    const groups = {};                      // kind of block, upside down or not -> [{ slot of the leading array, members, picture }]
     this.chip.macros.forEach((m, row) => {
       const arrays = this.arrays.filter((a) => a.row === row);
-      groups[m.kind] ??= groupArrays(arrays).map((g) => ({ ...g, picture: this.paintPicture(g.members) }));
-      for (const g of groups[m.kind]) this.far.push({ ...arrays[g.slot], picture: g.picture, group: pictureCells(arrays[g.slot]) });
+      const form = groups[`${m.kind} ${!!m.flipy}`] ??= groupArrays(arrays).map((g) => ({ ...g, picture: this.paintPicture(g.members) }));
+      for (const g of form) this.far.push({ ...arrays[g.slot], picture: g.picture, group: pictureCells(arrays[g.slot]) });
     });
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
@@ -433,7 +433,8 @@ export class Renderer {
     this.quad("far", view, [left, low, left + w, low + h], (u) => {
       const { gl } = this;
       u.f("u_alpha", alpha);
-      u.vec3("u_film", [FILM[f.template][0] * filmAt(z), FILM[f.template][1], view.size[1]]);
+      const [strength, phase] = FILM[f.template] ?? FILM.block;
+      u.vec3("u_film", [strength * filmAt(z), phase, view.size[1]]);
       u.vec2("u_first", [f.x, f.dy < 0 ? f.y - f.dy : f.y]);
       u.vec2("u_step", [f.dx, f.dy]);
       u.vec2("u_group", [f.group[0], f.dy < 0 ? -f.group[1] : f.group[1]]);
@@ -443,7 +444,7 @@ export class Renderer {
       u.sampler("u_lines", 2, this.lineTexture.t); u.sampler("u_ram", 3, this.ramTexture.t); u.sampler("u_rom", 4, this.romTexture.t);
       const cells = f.template === "ram_cell" ? 1 : f.template === "rom_cell" ? 2 : 0;
       u.i("u_row", f.row); u.i("u_bank", f.bank); u.i("u_kind", cells);
-      const columns = cells === 1 || f.template === "ram_column" ? [LINES.colA, LINES.colB] : cells === 2 || /rom_(foot|head)/.test(f.template) ? [LINES.colA, -1] : [-1, -1];
+      const columns = cells === 1 || f.template === "ram_column" ? [LINES.colA, LINES.colB] : cells === 2 || f.template === "rom_head" ? [LINES.colA, -1] : [-1, -1];
       u.f("u_columnGain", 0.12 + 0.88 * fade(z, 0.4, f.near[0]));
       // A single lit row must stay visible when rows are thinner than a pixel.
       u.vec4("u_bases", [f.ny > 1 ? LINES.row : -1, ...columns, 1 + 5 * (1 - fade(z, 0.05, 0.6))]);
@@ -492,6 +493,8 @@ export class Renderer {
       const open = fade(z, 0.1, 0.5), [px0, py0, px1, py1] = this.plate;
       u.vec2("u_first", [a.x, a.dy < 0 ? a.y - a.dy : a.y]); u.vec2("u_step", [a.dx, a.dy]); u.vec4("u_plate", [px0 * open, py0 * open, a.w + (px1 - a.w) * open, a.h + (py1 - a.h) * open]); u.vec2("u_cells", [a.nx, a.ny]);
       u.f("u_alpha", plateAlpha(z));
+      this.holes.forEach((h, k) => u.vec4(`u_holes[${k}]`, h));
+      u.f("u_open", open);
       u.sampler("u_ram", 3, this.ramTexture.t);
       u.vec3("u_teal", TEAL.map((c) => c * LAMP(z))); u.vec3("u_amber", AMBER.map((c) => c * LAMP(z))); u.vec3("u_dark", PLATE);
     });
@@ -526,6 +529,28 @@ const CELL_LOW = linear("#4a4450"), CELL_HIGH = linear("#c4a78f");
 const HOT = [1.5, 1.42, 1.25], HOT_HALO = [0.9, 0.75, 0.5];
 const N_ON = linear("#8ff2cd").map((c) => c * 1.1), P_ON = linear("#ffc27d").map((c) => c * 1.1);
 const LAMP = curve([[0.12, 1.55], [0.5, 1.05], [2, 0.9]]), GLOW = 1.0;
+
+/** Outline of the metal 5 plate of one RAM cell and the slots in it, which the design
+ *  rules ask for in a plate as wide as this. The template lists them as `slots`, or
+ *  has the plate in pieces with the slots between them. */
+export function plateOf({ w, h, rects, slots = [] }) {
+  const m5 = rects.filter((r) => r[0] === "m5"), side = (k, pick) => pick(...m5.map((r) => r[k]));
+  if (!m5.length) throw new Error("No m5 plate in the template ram_plate");
+  const plate = [side(1, Math.min), side(2, Math.min), side(3, Math.max), side(4, Math.max)], holes = [...slots], [x0, y0, x1, y1] = plate;
+  const covered = (x, y) => [...m5.map((r) => r.slice(1, 5)), ...holes].some((r) => x >= r[0] && x < r[2] && y >= r[1] && y < r[3]);
+  if (!slots.length) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (!covered(x, y)) {
+    let right = x + 1, top = y + 1;
+    while (right < x1 && !covered(right, y)) right++;
+    while (top < y1 && !covered(x, top)) top++;
+    holes.push([x, y, right, top]);
+  }
+  if (holes.length > HOLES) throw new Error(`The m5 plate has ${holes.length} holes, more than the ${HOLES} the page can draw`);
+  // The program for the stripes knows nothing of turned cells.
+  const same = ([a, b, c, d]) => [plate, ...holes].some((r) => r[0] === a && r[1] === b && r[2] === c && r[3] === d);
+  for (const [a, b, c, d] of [plate, ...holes]) if (!same([w - c, b, w - a, d]) || !same([a, h - d, c, h - b])) throw new Error("The m5 plate must be symmetrical");
+  while (holes.length < HOLES) holes.push([0, 0, 0, 0]);
+  return { plate, holes };
+}
 
 /** Range of cells of an array that touch the box, or null. */
 function visibleCells(a, x0, y0, x1, y1) {

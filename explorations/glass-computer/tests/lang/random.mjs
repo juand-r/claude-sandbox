@@ -7,6 +7,7 @@
 // --wild: some indices are wrong, compiled in checked mode. --large: very long functions.
 
 import { fileURLToPath } from "node:url";
+import { PaneError } from "../../lang/pane.mjs";
 import { compareRuns } from "./compare.mjs";
 import { randomProgram } from "./programs.mjs";
 
@@ -14,7 +15,8 @@ const keysOf = seed => tick => (seed * 11 + tick * 7) & 63;                  // 
 
 /** Runs the programs first to first + count - 1. Returns
  *    differences   [{ seed, difference }]
- *    ends          how often the programs ended in which way
+ *    ends          how often the programs ended in which way; "too long": a few do not fit
+ *                  into the program memory
  *    covered       for every kind of thing the number of programs that have it
  *    cycles        all together */
 export function runMany(first, count, { trace = false, wild = false, large = false } = {}) {
@@ -22,9 +24,19 @@ export function runMany(first, count, { trace = false, wild = false, large = fal
   let cycles = 0;
   for (let seed = first; seed < first + count; seed++) {
     const { source } = randomProgram(seed, { wild, large });
-    const { difference, why, image, cycles: taken } = compareRuns(source, { trace, checked: wild, keys: keysOf(seed) });
+    const tally = end => { ends[end] = (ends[end] ?? 0) + 1; };
+    let run;
+    try {
+      run = compareRuns(source, { trace, checked: wild, keys: keysOf(seed) });
+    } catch (error) {
+      const isTooLong = error instanceof PaneError && error.text.startsWith("the program is too long");
+      if (!isTooLong) throw new Error(`program ${seed} cannot be compared`, { cause: error });
+      tally("too long");
+      continue;
+    }
+    const { difference, why, image, cycles: taken } = run;
     if (difference) differences.push({ seed, difference });
-    ends[why] = (ends[why] ?? 0) + 1;
+    tally(why);
     cycles += taken;
     if (taken > 0) for (const thing of contents(image)) covered.set(thing, (covered.get(thing) ?? 0) + 1);
   }

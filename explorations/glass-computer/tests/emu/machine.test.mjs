@@ -12,6 +12,7 @@ const { Machine } = emulator;
 const TICK = 16384;
 const RAM = 0x20000, TABLE = 0x10000;
 const A0 = 10, A1 = 11, A2 = 12, A3 = 13;
+const STATE_FIELDS = ["pc", "time", "toneP", "toneC", "spk", "k1", "k2", "halted", "fault"];
 
 /** A machine with this program, after two cycles of reset. */
 function boot(source, tables = []) {
@@ -67,7 +68,7 @@ test("reset clears the state but not registers and RAM", () => {
   assert.equal(machine.run(0), 0);
   assert.equal(machine.time, 1001, "nothing happens before the clock edge");
   assert.equal(machine.run(1), 1);
-  for (const field of ["pc", "time", "toneP", "toneC", "spk", "k1", "k2", "halted", "fault"]) assert.equal(machine[field], 0, field);
+  for (const field of STATE_FIELDS) assert.equal(machine[field], 0, field);
   assert.equal(machine.run(50), 50);
   assert.equal(machine.time, 0, "time stands still in reset");
   assert.deepEqual([...machine.regs], regs);
@@ -573,6 +574,32 @@ test("snapshot and restore: the same future again", () => {
   assert.equal(other.stateHash(), future);
 });
 
+test("a snapshot holds the whole state, whatever machine it is restored to", () => {
+  // Three machines in which every state field differs from its value in at least one of the others.
+  const running = boot("li a0, 0x40008\nli a1, 77\nsw a1, 0(a0)\nrest:\nj rest");
+  running.setKeys(33);
+  running.run(1);
+  running.setKeys(12);
+  running.run(20);
+  running.setKeys(9);
+  running.run(1);
+  const stopped = boot("nop\necall"), faulted = boot("nop\nnop\n.word 0");
+  stopped.run(10);
+  faulted.run(10);
+  faulted.setReset(1);
+  for (const from of [running, stopped, faulted]) {
+    for (const to of [running, stopped, faulted]) {
+      const old = to.snapshot(), snapshot = from.snapshot();
+      to.restore(snapshot);
+      assert.deepEqual(to.snapshot(), snapshot);
+      assert.equal(to.stateHash(), from.stateHash());
+      for (const field of [...STATE_FIELDS, "reset", "keys", "cycle"]) assert.equal(to[field], snapshot[field], field);
+      to.restore(old);
+    }
+  }
+  assert.deepEqual([running, stopped, faulted].map(m => [m.halted, m.fault, m.reset]), [[0, 0, 0], [1, 0, 0], [1, 1, 1]]);
+});
+
 test("the state hash covers every part of the state, in the documented order", () => {
   const machine = boot(BUSY);
   machine.setKeys(21);
@@ -581,7 +608,7 @@ test("the state hash covers every part of the state, in the documented order", (
   const { pc, time, toneP, toneC, spk, k1, k2, halted, fault } = machine;
   const words = [pc, time, toneP, toneC, spk, k1, k2, halted, fault, ...machine.regs, ...machine.ram];
   assert.equal(crc32(Uint32Array.from(words)), hash);
-  for (const field of ["pc", "time", "toneP", "toneC", "spk", "k1", "k2", "halted", "fault"]) {
+  for (const field of STATE_FIELDS) {
     machine[field] += 1;
     assert.notEqual(machine.stateHash(), hash, field);
     machine[field] -= 1;

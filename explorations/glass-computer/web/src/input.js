@@ -8,7 +8,7 @@ const KEY_CODES = {
 };
 const TAP_DISTANCE = 7, TAP_TIME = 0.35;         // pixels, seconds: anything longer is a drag
 const DOUBLE_TIME = 0.32, DOUBLE_DISTANCE = 32;
-const DOUBLE_ZOOM = 4, KEY_ZOOM = 1.6;
+const KEY_ZOOM = 1.6;
 const WHEEL = 0.0016, PINCH_WHEEL = 0.011;       // zoom per pixel of wheel movement, and of a touchpad pinch
 
 const seconds = (event) => event.timeStamp / 1000;
@@ -16,7 +16,7 @@ const seconds = (event) => event.timeStamp / 1000;
 const typing = (target) => target.closest?.("input, textarea, select, [contenteditable]");
 const onButton = (target) => target.closest?.("button, a, [role=slider]");
 
-/** `on`: { keys(bits), key(event), tap(x, y, touch), hover(x, y), leave(), touch(), used() } */
+/** `on`: { keys(bits), key(event), tap(x, y, touch), double(x, y), hover(x, y), leave(), touch(), used() } */
 export function listen(stage, camera, on) {
   const fingers = new Map();
   let start = null, lastTap = null;
@@ -56,8 +56,7 @@ export function listen(stage, camera, on) {
       const [x, y] = at(event), time = seconds(event);
       if (event.type === "pointerup" && time - start.time < TAP_TIME) {
         if (lastTap && time - lastTap.time < DOUBLE_TIME && Math.hypot(x - lastTap.x, y - lastTap.y) < DOUBLE_DISTANCE) {
-          camera.zoomBy(event.shiftKey ? 1 / DOUBLE_ZOOM : DOUBLE_ZOOM, x, y);
-          on.used();
+          on.double(x, y);
           lastTap = null;
         } else { on.tap(x, y, event.pointerType === "touch"); lastTap = { time, x, y }; }
       }
