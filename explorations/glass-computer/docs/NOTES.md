@@ -63,6 +63,15 @@ because the masks cost speed. The lesion experiment uses the same variant.
 At 03:17 the machine was restarted and all workers were cut off. New workers took over
 the unfinished parts from the files on disk. Commit often: only what is in git is safe.
 
+## 04:10 What the place of publication allows
+
+A test page in the emulator of the artifact viewer gave: WebAssembly works, compiled at
+once or in the background, on the page and in a worker made from a blob (classic or
+module); `DecompressionStream`, WebGL2, `OffscreenCanvas` and `localStorage` work; sound
+needs a click first; `SharedArrayBuffer` does not exist; requests to other hosts are
+refused. The page can be up to 16 MB, so large tables should be stored compressed and
+unpacked with `DecompressionStream`.
+
 ## Things learned while building
 
 - A cross-coupled pair (flip-flop, latch) that starts with both sides equal makes a
