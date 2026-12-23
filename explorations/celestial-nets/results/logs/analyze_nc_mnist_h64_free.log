@@ -5,3 +5,9 @@
 FTLE {'median': 0.4819609224796295, 'p90': 0.607650876045227, 'max': 1.020984172821045, 'T': 3.0, 'median_growth_factor': 4.2455983650509195, 'note': 'block-diagonal (per probe) tangent map; exact for test particles'}
 halves 0.9614 0.981
 launch error {'sigma': 0.0, 'acc_mean': 0.9712, 'acc_min': 0.9712}
+launch error {'sigma': 0.01, 'acc_mean': 0.9711, 'acc_min': 0.971}
+launch error {'sigma': 0.03, 'acc_mean': 0.9711666666666666, 'acc_min': 0.9707}
+launch error {'sigma': 0.1, 'acc_mean': 0.9710666666666666, 'acc_min': 0.9708}
+launch error {'sigma': 0.3, 'acc_mean': 0.9659666666666666, 'acc_min': 0.9648}
+launch error {'sigma': 1.0, 'acc_mean': 0.8953333333333333, 'acc_min': 0.8675}
+importance {'top10': [{'probe': 42, 'acc_drop': 0.008899997425079298}, {'probe': 59, 'acc_drop': 0.006100009632110548}, {'probe': 8, 'acc_drop': 0.005800019454956007}, {'probe': 2, 'acc_drop': 0.005100022506713819}, {'probe': 45, 'acc_drop': 0.0048999893188476085}, {'probe': 0, 'acc_drop': 0.004000018787383985}, {'probe': 60, 'acc_drop': 0.00390000219345088}, {'probe': 31, 'acc_drop': 0.0037999855995177745}, {'probe': 24, 'acc_drop': 0.0037999855995177745}, {'probe': 48, 'acc_drop': 0.0037000286102294444}], 'median_drop': 0.0012000011920928477, 'n_probes_with_drop_over_0.1pct': 35}

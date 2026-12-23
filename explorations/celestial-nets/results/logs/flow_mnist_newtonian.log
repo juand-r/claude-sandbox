@@ -6,3 +6,8 @@ params 16901
 === launched 2026-12-23 01:39:35 ===
 params 16901
 {"step": 200, "loss_ema": 0.2891324605205388, "lr": 0.0009938441702975688, "time": 1265.1472237110138}
+Terminated
+
+=== launched 2026-12-23 02:08:15 ===
+params 16901
+resumed from /home/user/claude-sandbox/explorations/celestial-nets/results/flow_mnist_newtonian/ckpt.pt at step 250

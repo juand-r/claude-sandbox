@@ -7,3 +7,4 @@ flow_mnist_newtonian
 flow_mnist_newtonian
 nc_mnist_h64_field
 lm_grav_nbody
+flow_mnist_newtonian

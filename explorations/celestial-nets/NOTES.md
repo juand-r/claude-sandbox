@@ -278,3 +278,30 @@ numbers I had not measured (removed). The common cause: I wrote from memory and 
 afterwards. Rule from now on: look up every default, number and citation in its source
 file at the moment I write it, and write nothing about an unmeasured quantity except
 "not measured".
+
+## 02:19 UTC: citations checked (web search, abstracts and bibliographic records only)
+
+- Greydanus, Dzamba, Yosinski, "Hamiltonian Neural Networks", NeurIPS 2019 (arXiv 1906.01563).
+- Maclaurin, Duvenaud, Adams, "Gradient-based Hyperparameter Optimization through Reversible
+  Learning", ICML 2015 (PMLR 37): exact reversal of SGD with momentum; naive reversal fails in
+  finite precision; they store the bits lost at each step.
+- Hockney and Eastwood, "Computer Simulation Using Particles", McGraw-Hill 1981 (reprinted
+  1988); covers NGP, CIC and P3M. Report now cites 1981.
+- Spitzer, "The Dynamics of the Interstellar Medium. III. Galactic Distribution", ApJ 95, 329
+  (1942). The sech^2 profile is attributed to it by secondary sources; I did not read the
+  original. Field check: rho = (Sigma/2H) sech^2(z/H) gives g = -2 pi G Sigma tanh(z/H), as in
+  the report.
+- Chen, Rubanova, Bettencourt, Duvenaud, "Neural Ordinary Differential Equations", NeurIPS 2018.
+Also: the earlier draft cited "MacKay et al. (2015)" for exact reversal; that was wrong (it is
+Maclaurin et al.) and was removed before any build was shared.
+Analysis so far (nc_mnist_h64_free): launch-position noise sigma = 0.01/0.03/0.1/0.3 pixel
+-> test accuracy 97.11/97.12/97.11/96.60% (mean of 3 draws; 97.12% without noise).
+
+## 02:23 UTC: analysis of nc_mnist_h64_free complete (results/nc_mnist_h64_free/analysis.json)
+
+- Launch-position noise (all 3 coordinates, all probes, 3 draws): sigma 0.01/0.03/0.1/0.3/1.0
+  pixel -> 97.11/97.12/97.11/96.60/89.53% (worst draw at sigma 1: 86.75%). No noise: 97.12%.
+- Probe importance (one probe's 6 numbers replaced by their test-set mean): max drop 0.89
+  points (probe 42), median 0.12, 35 of 64 probes above 0.1 point.
+- Figure 2 (docs/figures/level0_launch_precision.png) shows the noise curve with the field
+  control as a reference line.

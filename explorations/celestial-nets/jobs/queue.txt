@@ -30,5 +30,6 @@ vit_mnist_grav_nbody | .venv/bin/python experiments/train_vision.py --name vit_m
 flow_mnist_newtonian_field | .venv/bin/python experiments/train_flow.py --name flow_mnist_newtonian_field --arch newtonian --readout field --probes 128 --steps 4000 --sample_steps 20
 vit_cifar_softmax | .venv/bin/python experiments/train_vision.py --name vit_cifar_softmax --dataset cifar10 --mixer softmax --heads 4 --epochs 15
 vit_cifar_grav_rv | .venv/bin/python experiments/train_vision.py --name vit_cifar_grav_rv --dataset cifar10 --mixer grav --mode restricted --heads 4 --d_value 29 --epochs 15
+nc_mnist_h64_free_s1 | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h64_free_s1 --probes 64 --epochs 4 --threads 2 --seed 1
 bench_reversible | .venv/bin/python experiments/bench_reversible.py
 bench_pm | .venv/bin/python experiments/bench_pm.py --threads 2

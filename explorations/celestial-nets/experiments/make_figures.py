@@ -117,8 +117,14 @@ def fig_level0_dynamics():
     acc = [100 * r["acc_mean"] for r in rows if r["sigma"] > 0]
     ax.plot(sig, acc, color=SERIES[0], marker="o", markersize=6)
     ax.axhline(100 * an["test_acc"], color=INK2, linewidth=0.8, linestyle=(0, (3, 3)))
-    ax.text(sig[0], 100 * an["test_acc"] + 0.6, "no launch error", fontsize=8, color=INK2)
+    ax.text(sig[0], 100 * an["test_acc"] + 0.12, "no launch error", fontsize=7.5, color=INK2, va="bottom")
+    field = load("nc_mnist_h64_field")
+    if field is not None:      # reference: the same probes, not moving at all
+        ax.axhline(100 * field["test_acc"], color=INK2, linewidth=0.8, linestyle=(0, (1, 2)))
+        ax.text(sig[0], 100 * field["test_acc"] + 0.15, "probes held still (field read-out)",
+                fontsize=7.5, color=INK2, va="bottom")
     ax.set_xscale("log")
+    ax.set_ylim(top=100 * an["test_acc"] + 0.8)
     ax.set_xlabel("launch position error, standard deviation (pixels)")
     ax.set_ylabel("MNIST test accuracy (%)")
     ax.set_title("How precisely must the probes be launched?", loc="left", fontsize=10, color=INK)
@@ -251,6 +257,64 @@ FLOW_RUNS = [("flow_mnist_softmax", "softmax attention"), ("flow_mnist_grav_rv",
              ("flow_mnist_hamiltonian", "Hamiltonian (Level 1)"), ("flow_mnist_newtonian", "Newtonian (Level 0)")]
 
 
+def fig_generator_process(digit=3, seed=0, steps=20):
+    """How the star generator draws a digit: the image x_t (top) and the photograph of the stars
+    that fell through it (bottom), at six moments of the flow. Same sampler as train_flow.py."""
+    print("fig_generator_process")
+    name = next((n for n in ("flow_mnist_newtonian", "pilot_flow_stars") if (RES / n / "final.json").exists()), None)
+    if name is None:
+        print("  missing input: flow_mnist_newtonian or pilot_flow_stars")
+        return
+    import sys
+    import torch
+    sys.path.insert(0, str(ROOT / "experiments"))
+    sys.path.insert(0, str(ROOT))
+    from export_flow import load_flow
+    model, cfg = load_flow(name)
+    w = cfg["cfg"]
+    g = torch.Generator().manual_seed(seed)
+    x = torch.randn(1, 1, 28, 28, generator=g)
+    yc, yn = torch.tensor([digit]), torch.tensor([10])
+    show = [0, 4, 8, 12, 16, 19]
+    frames = []
+    with torch.no_grad():
+        for k in range(steps):
+            t = torch.full((1,), k / steps)
+            q, _ = model.simulate(x, t, yc)
+            photo_c = model.photograph(q)
+            photo_u = model(x, t, yn)
+            v = ((photo_u - x) + w * (photo_c - photo_u)) / (1 - t)[:, None, None, None]
+            if k in show:
+                frames.append((k / steps, x[0, 0].clone(), photo_c[0, 0], q[0]))
+            x = x + v / steps
+    final = x.clamp(-1, 1)[0, 0]
+    half = 14
+    fig, axes = plt.subplots(2, len(show) + 1, figsize=(1.45 * (len(show) + 1), 3.3))
+    for j, (t, xt, ph, q) in enumerate(frames):
+        axes[0, j].imshow(xt.clamp(-1, 1).numpy(), cmap="Greys", vmin=-1, vmax=1, extent=(-half, half, -half, half))
+        axes[0, j].set_title(f"t = {t:.2f}", fontsize=8, color=INK)
+        axes[1, j].imshow(ph.numpy(), cmap="Greys", vmin=-1, vmax=1.6, extent=(-half, half, -half, half))
+        axes[1, j].plot(q[:, 0].numpy(), q[:, 1].numpy(), "o", ms=1.6, color=SERIES[0])
+    axes[0, -1].imshow(final.numpy(), cmap="Greys", vmin=-1, vmax=1, extent=(-half, half, -half, half))
+    axes[0, -1].set_title("result", fontsize=8, color=INK)
+    axes[1, -1].axis("off")
+    for ax in axes.flat:
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.grid(False)
+        ax.set_xlim(-half, half)
+        ax.set_ylim(-half, half)
+        for sp in ax.spines.values():
+            sp.set_visible(False)
+    axes[0, 0].set_ylabel("image", fontsize=8, color=INK)
+    axes[1, 0].set_ylabel("stars and\ntheir photograph", fontsize=8, color=INK)
+    fig.suptitle(f"Drawing a {digit}: each step moves the image toward the photograph of stars that fell through it",
+                 x=0.02, ha="left", fontsize=9, color=INK)
+    fig.tight_layout()
+    save(fig, "generator_process.png")
+    print(f"  (model: {name})")
+
+
 def fig_generators():
     print("fig_generators")
     runs = [(n, label, RES / n / "samples_grid.npy", load(n)) for n, label in FLOW_RUNS]
@@ -307,5 +371,5 @@ def fig_engineering():
 
 if __name__ == "__main__":
     for f in (fig_level0_orbits, fig_level0_flight_time, fig_level0_scaling, fig_level0_curves, fig_level0_dynamics, fig_lm_curves,
-              fig_generators, fig_engineering):
+              fig_generator_process, fig_generators, fig_engineering):
         f()

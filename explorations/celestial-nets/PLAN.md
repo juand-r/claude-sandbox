@@ -54,7 +54,7 @@ integrator. Celestial-mechanics tools that become network components:
 
 Legend: [x] done, [~] in progress (see Status below), [ ] not started.
 
-## Status (updated 02:03 UTC Dec 23)
+## Status (updated 02:01 UTC Dec 23)
 
 - 01:33 container restart killed every job. Since then all trainers checkpoint and resume
   exactly (tested), and the queue reruns interrupted jobs. See NOTES 01:39.

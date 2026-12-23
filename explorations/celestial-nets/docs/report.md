@@ -202,14 +202,17 @@ backpropagation, to all ten printed digits (0.2970779240).
 TODO: memory against depth from `bench_reversible` (Figure R).
 
 In floating point the reconstruction is not exact, because each inverse step rounds
-differently from the forward step it undoes, and the error can grow with depth. TODO: quote
-the reconstruction error against depth from the benchmark.
+differently from the forward step it undoes, and the error can grow with depth. (Maclaurin
+et al. (2015) met the same problem when reversing gradient descent and solved it by storing
+the few bits that each step loses.) At initialisation and depth 4 the rebuilt input state
+differs from the true one by at most $10^{-6}$ in float32, at the rounding level of numbers
+of size 5. TODO: quote the reconstruction error against depth from the benchmark.
 
 ## 3.5 Particle-mesh gravity
 
 Direct summation costs $O(N^2)$. Cosmological simulations instead deposit the masses on a
 grid, solve for the field with a fast Fourier transform, and interpolate the field back to
-the bodies (the particle-mesh method; Hockney and Eastwood 1988). `orrery/pm.py` implements
+the bodies (the particle-mesh method; Hockney and Eastwood 1981). `orrery/pm.py` implements
 it differentiably: cloud-in-cell deposit, convolution with the softened force kernel on a
 zero-padded grid (so the field is not periodic), and cloud-in-cell interpolation. Its cost
 is $O(N + M \log M)$ for $M$ grid cells.
@@ -367,11 +370,25 @@ nothing to the field read-out; a strongly chaotic probe would amplify pixel nois
 the signal. The probes sit in between. I did not run a controlled experiment that varies the
 degree of chaos, so this is an interpretation, not a result.
 
-**How precisely must the probes be launched?** TODO: accuracy when Gaussian noise of standard
-deviation $\sigma$ is added to all launch positions and velocities (Figure L).
+**How precisely must the probes be launched?** A real system could not place its probes
+exactly. I added independent Gaussian errors of standard deviation $\sigma$ to every
+coordinate of every launch position, kept everything else fixed, and measured test accuracy
+(mean of three draws of the errors). Errors up to a tenth of a pixel change nothing; 0.3 pixel
+costs half a point; one pixel, the softening length, costs more than seven points and leaves
+the system worse than probes that do not move at all (Figure 2).
 
-**Which probes matter?** TODO: accuracy loss when one probe's features are replaced by their
-mean over the test set.
+![Test accuracy when the launch positions of all 64 probes are perturbed by Gaussian errors (mean of three draws per point). The dashed line is the unperturbed model; the dotted line is the field read-out, in which the probes do not move.](figures/level0_launch_precision.png){width=62%}
+
+Interpretation: the tangent maps of the previous paragraph amplify a launch error by a factor
+of about four over the flight, so a launch error of 0.3 pixel becomes a landing error of
+roughly one pixel, which is the scale of a stroke. This links the two measurements, but I did
+not test it separately.
+
+**Which probes matter?** To see whether a few probes do most of the work, I replaced the six
+measured numbers of one probe at a time by their mean over the test set and measured the loss
+of accuracy. The most important probe costs 0.89 points, the median probe 0.12 points, and 35
+of the 64 probes cost more than 0.1 point each. The computation is spread over many probes;
+no single flight decides the class.
 
 **A note on the MNIST test set.** The test accuracy differs between the two halves of the test
 set: 96.14% on the first 5,000 images and 98.10% on the last 5,000. The evaluation network of
@@ -547,9 +564,12 @@ discretised ordinary differential equations and proposed Hamiltonian-inspired st
 architectures. Chang et al. (AAAI 2018) built reversible Hamiltonian and leapfrog networks.
 Sander et al. (ICML 2021) introduced momentum residual networks, whose update with momentum
 parameter 1 is the kick-drift step used here. Gomez et al. (NeurIPS 2017) showed that
-reversible residual networks can backpropagate without storing activations. Jin et al. (2020)
-built symplectic networks (SympNets) that are symplectic by construction. None of these uses
-gravity as the interaction.
+reversible residual networks can backpropagate without storing activations. Chen et al.
+(NeurIPS 2018) made depth continuous with neural ordinary differential equations. Jin et al.
+(2020) built symplectic networks (SympNets) that are symplectic by construction. Greydanus et
+al. (NeurIPS 2019) used Hamiltonian mechanics in the other direction: their networks learn a
+conserved energy from data in order to model physical systems, where the networks here are
+physical systems used to process data. None of these uses gravity as the interaction.
 
 **Tokens as particles.** Geshkovski et al. (2023) model a transformer as a system of
 interacting particles on the sphere and study how the particles cluster. Latifi Jebelli
