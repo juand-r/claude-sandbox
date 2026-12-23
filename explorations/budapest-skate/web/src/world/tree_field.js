@@ -19,7 +19,7 @@ const PIT_BIT = 128;
 export const HEDGE = 41;                                            // from this species code on: pieces of hedges, which have a direction (pipeline/pack_trees.py)
 // Ground on which forest trees may stand (codes of the ground classes in pipeline/packlib.py)
 export const SOIL = new Set([13, 14, 15, 16, 17, 18, 23]);         // grass forest scrub garden cemetery dirt rock
-const DECK = 10;
+const DECK = 10, WATER = 24;
 
 // Height and class of the ground at any point of a region, from its mesh.
 export class Ground {
@@ -83,7 +83,7 @@ export function placeTrees(a, ground, meta) {
   const words = new Uint32Array(n * 4), tile = new Uint8Array(n), order = new Float64Array(n); let m = 0, lost = 0;
   const put = (x, z, h, radius, look, flags, rank, seed, turn = hash(seed, 1)) => {
     if (!G.at(x, z)) { lost++; return; }
-    if (flags & FOREST && !SOIL.has(G.kind)) return;
+    if (G.kind === WATER || flags & FOREST && !SOIL.has(G.kind)) return;               // crowns over the river have their middle on the water
     const u = Math.min(REGION - 0.01, Math.max(0, x + REGION / 2)), v = Math.min(REGION - 0.01, Math.max(0, z + REGION / 2)), i = Math.floor(u / TILE), j = Math.floor(v / TILE), o = m * 4;
     words[o] = Math.floor((u - i * TILE) / TILE * 65536) | Math.floor((v - j * TILE) / TILE * 65536) << 16;
     words[o + 1] = Math.round(G.y * 100) | Math.min(255, Math.max(1, Math.round(h / HEIGHT))) << 16 | Math.min(255, Math.max(1, Math.round(radius / RADIUS))) << 24;
