@@ -94,7 +94,7 @@ function airKeys(k) {
     if (toWall(k)) { k.ask = 0; return false; }
     if (what === 'grind') return false;                            // an edge may still come near while the key is fresh
   }
-  if (mv.def) return false;
+  if (mv.def) { if (what === 'trick' && more(k, 0)) k.ask = 0; return false; }
   const left = k.fore.t - 0.05;
   if (what === 'any') {
     const t = k.choice.air(left, I.x, I.y); if (!t) return false;
@@ -105,7 +105,16 @@ function airKeys(k) {
   return false;
 }
 
-function start(k, def, side) { const m = k.mv; if (!def) throw new Error('No trick lies in this direction'); m.def = def; m.t = 0; m.u = 0; m.side = side; m.time = def.time; k.trick.side = side; k.display(def.name, def.group); }
+function start(k, def, side) { const m = k.mv; if (!def) throw new Error('No trick lies in this direction'); m.def = def; m.t = m.u = m.from = 0; m.side = side; m.time = def.time; k.trick.side = side; k.display(def.name, def.group); }
+
+// Advanced mode, during a plain flip: another press makes it a double one, the stick to a side adds a turn.  The body goes on from where it is.
+const MORE = { 'Front flip': ['Double front flip', 'Bio 360'], 'Back flip': ['Double back flip', 'Flatspin 360'] };
+function more(k, which) {
+  const m = k.mv, next = TURNS[MORE[m.def.name]?.[which]]; if (!next || m.u > 0.6) return false;
+  const done = m.def.flip / next.flip * ease(m.u); let a = 0, b = 1; for (let i = 0; i < 12; i++) { const u = (a + b) / 2; if (ease(u) < done) a = u; else b = u; }
+  m.def = next; m.time = next.time; m.u = a; m.from = done; if (next.spin) m.side = k.trick.side = Math.sign(k.I.x); k.display(next.name, next.group);
+  return true;
+}
 
 const ease = (u) => (u >= 1 ? 1 : 0.45 * u + 0.55 * u * u * (3 - 2 * u));
 
@@ -125,11 +134,12 @@ function move(k, dt) {
     if (mv.t >= mv.time && !on || k.simple && fore.t < 0.1 && mv.t > 0.2) end(k, true);
     return;
   }
+  if (!k.simple && spins(k)) more(k, 1);
   // a turn is finished in time: in the simple mode he hurries when the ground is near
   const left = fore.t - 0.06, need = (1 - mv.u) * mv.time;
   mv.u += dt / mv.time * (k.simple && need > left ? Math.min(2.4, need / Math.max(left, 0.02)) : 1);
-  const e = ease(mv.u);
-  k.spin = k.free + (d.spin ?? 0) * TAU * mv.side * e; k.flip = (d.flip ?? 0) * TAU * e;
+  const e = ease(mv.u), now = mv.def;
+  k.spin = k.free + (now.spin ?? 0) * TAU * mv.side * (e - mv.from) / (1 - mv.from); k.flip = (now.flip ?? 0) * TAU * e;
   if (mv.u >= 1) end(k, true);
 }
 

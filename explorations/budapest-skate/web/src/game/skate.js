@@ -44,7 +44,7 @@ export class Skate {
     this.off = { p: [0, 0, 0], surf: 0, state: 'ride' };           // where the last flight began
     this.fore = { t: 0, impact: 0, y: 0, surf: 0 }; this.beat = 0; // where it will end
     this.trick = { name: '', group: '', t: 0, side: 1 }; this.shown = false;
-    this.mv = { def: null, t: 0, u: 0, time: 0, side: 1 };         // the turn or grab that is going on
+    this.mv = { def: null, t: 0, u: 0, from: 0, time: 0, side: 1 };                                // the turn or grab that is going on
     this.edge = newCursor(); this.aim = { on: false, t: 0, T: 0, p: [0, 0, 0], v: [0, 0, 0], q: [0, 0, 0], s: 0, g: 0 }; this.grindDef = null; this.sideOn = 1; this.grindEnd = -9; this.grindAt = -9;
     this.wl = { n: [1, 0, 0], u: [0, 1, 0], h: [0, 0, 1], vh: 0, vu: 0, from: [0, 0, 0], way: 0, steep: false, top: false, away: 0, surf: 0 };
     this.trip = { from: [0, 0, 0], to: [0, 0, 0], a: 0, time: 1 }; this.good = [0, 0];
@@ -147,7 +147,7 @@ export class Skate {
   }
 
   // Back on the wheels with speed s along the direction a.
-  rideOn(s) { this.s = s; this.hop = false; this.float = 0; this.w = 0; this.jumped = false; this.since = this.airT = 0; this.height = 0; this.parked = false; this.go('ride'); }
+  rideOn(s) { this.s = s; this.v[0] = Math.sin(this.a) * s; this.v[1] = 0; this.v[2] = -Math.cos(this.a) * s; this.hop = false; this.float = 0; this.w = 0; this.jumped = false; this.since = this.airT = 0; this.height = 0; this.parked = false; this.go('ride'); }
 
   // Moves him to a place that he almost has already; the picture follows softly.
   snap(x, y, z) { const { p, soft } = this; soft[0] += p[0] - x; soft[1] += p[1] - y; soft[2] += p[2] - z; p[0] = x; p[1] = y; p[2] = z; }
