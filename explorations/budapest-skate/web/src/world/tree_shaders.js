@@ -215,7 +215,7 @@ void main() {
   s.normal = normalize(vRight * nn.x + vUp * nn.y + vOut * sqrt(max(0.05, 1.0 - dot(nn, nn))));
   float one = hash12(floor(vec2(vU.x, v) * vec2(vMore.z, vMore.w) * 2.0 + vMore.y * 97.0));
   s.albedo = mix(snowOnTwig(vBark * (0.5 + b * 3.0), 0.0), leafLight(mix(vLeaf, vLeaf2, one), shade), leaf);
-  s.ao = m.g * mix(1.0, mix(0.35, 1.0, smoothstep(0.25, 0.95, vHigh.x)), vMore.x); s.rough = 0.92; s.model = leaf > 0.5 ? MODEL_FOLIAGE : MODEL_STANDARD; s.extra = saturate((1.0 - m.g) * vMore.z * 0.9 / LEAF_DEPTH); s.sky = vHigh.y;
+  s.ao = m.g * mix(1.0, mix(0.35, 1.0, smoothstep(0.25, 0.95, vHigh.x)), vMore.x); s.rough = 0.92; s.model = leaf > 0.5 ? MODEL_FOLIAGE : MODEL_STANDARD; s.extra = leaf > 0.5 ? saturate((1.0 - m.g) * vMore.z * 0.9 / LEAF_DEPTH) : 0.0; s.sky = vHigh.y;
   writeSurface(s);
 }`;
 
