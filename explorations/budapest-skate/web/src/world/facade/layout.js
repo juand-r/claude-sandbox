@@ -1,0 +1,120 @@
+// How a wall is divided: window axes side by side, storeys on top of each other, and which piece (pipeline/modules) stands in each field.
+// Runs in the region worker.  The wall shader reads the result from a texture and the near mesh is built from it, so both always agree.
+export const KIND = { street: 0, yard: 1, fire: 2, open: 3 };        // of a wall; fire: party wall without windows
+export const FLAG = { shops: 1, gallery: 2, ruin: 4, listed: 8 };    // of a house, as in pipeline/facade_table.py
+export const REGION = 1024, BLOCK = 32, BLOCKS = REGION / BLOCK;     // near meshes are made for blocks of 32 m
+export const PART = 26;                                              // longer walls are cut into parts between two axes, so that a block stays small
+export const PIER_UNIT = 0.02;
+const SHORTEST = 1.7;                                                // walls shorter than this have no windows
+export const STRETCH = [0.85, 1.12];                                 // how far a piece is stretched sideways; the rest of the field is plain wall
+
+// Reads what the layout needs from the building table.  fields: name -> [byte offset, type], from the city index.
+export function houseReader(fields) {
+  const at = (n) => { if (!fields[n]) throw new Error(`the building table has no field "${n}"`); return fields[n][0]; };
+  const o = Object.fromEntries(['ground', 'eave', 'levels', 'flags', 'floorH', 'groundH', 'bay', 'pier', 'seed', 'cornice', 'corniceKind', 'courses', 'mod1', 'mod2', 'modTop', 'modGround', 'modYard', 'door', 'shop', 'balcony', 'balconyShare'].map((n) => [n, at(n)]));
+  return (bt, k) => {
+    const b = k * 64, u8 = (n) => bt[b + o[n]], u16 = (n) => bt[b + o[n]] | bt[b + o[n] + 1] << 8;
+    return {
+      ground: u16('ground') / 100, eave: u16('eave') / 100, levels: u8('levels'), flags: u8('flags'), floorH: u8('floorH') / 32, groundH: u8('groundH') / 32, bay: u8('bay') / 32,
+      pier: u8('pier') * PIER_UNIT, seed: u16('seed'), cornice: u8('cornice') / 100, corniceKind: u8('corniceKind'), courses: u8('courses'),
+      mod1: u8('mod1'), mod2: u8('mod2'), modTop: u8('modTop'), modGround: u8('modGround'), modYard: u8('modYard'), door: u8('door'), shop: u8('shop'), balcony: u8('balcony'), balconyShare: u8('balconyShare') / 255,
+    };
+  };
+}
+
+// Window axes of a wall of this length: how many, and how much wall is left at each end (in units of 2 cm).
+export function axes(len, house) {
+  if (len < SHORTEST || !(house.bay > 0)) return { n: 0, pier: 0 };
+  const pier = Math.round(Math.min(house.pier, len * 0.15) / PIER_UNIT), room = len - 2 * pier * PIER_UNIT;
+  let n = Math.round(room / house.bay); if (n > 0 && room / n < house.bay * 0.72) n--;
+  if (n === 0 && room > house.bay * 0.72) n = 1;
+  return { n: Math.min(n, 255), pier };
+}
+
+// Floor of storey j above floor 0, and its height.
+export const storey = (house, j) => (j === 0 ? [0, house.groundH] : [house.groundH + (j - 1) * house.floorH, house.floorH]);
+
+// Axes with a balcony: symmetrical, growing from the middle or from the ends.
+export function balconies(n, share, seed) {
+  const out = new Uint8Array(n); let c = Math.round(n * share); if (!c && share > 0.02 && n > 2) c = 1;
+  if (c >= n) return out.fill(1);
+  if (c > 0 && (n - c) % 2) c += c > 1 ? -1 : 1;                     // the middle stays the middle
+  if (seed & 1) { const a = (n - c) >> 1; for (let i = 0; i < c; i++) out[a + i] = 1; return out; }
+  if (c & 1) out[n >> 1] = 1;
+  for (let i = 0; i < c >> 1; i++) out[i] = out[n - 1 - i] = 1;
+  return out;
+}
+
+// Fills the fields of one wall: piece numbers, row by row from the ground.  bottom, top: the visible part of the wall above floor 0.
+export function choose(house, kind, main, n, bottom, top, out, at) {
+  const { levels, seed } = house, gate = main && house.door ? ((seed >> 3 & 3) < 2 ? n >> 1 : seed >> 5 & 1 ? 0 : n - 1) : -1;
+  const balcony = kind !== KIND.yard && house.balcony ? balconies(n, house.balconyShare, seed) : null;
+  for (let j = 0; j < levels; j++) {
+    const [y0, h] = storey(house, j), hidden = y0 < bottom - 0.5 || y0 + h > top + 0.35;
+    for (let i = 0; i < n; i++) {
+      let p = 0;
+      if (hidden || kind === KIND.fire) p = 0;
+      else if (kind === KIND.yard) p = house.modYard;
+      else if (j === 0) p = i === gate ? house.door : kind === KIND.street && house.flags & FLAG.shops && house.shop ? house.shop : house.modGround;
+      else if (balcony?.[i] && (j < levels - 1 || seed & 64 || levels < 4)) p = house.balcony;
+      else p = j === 1 && levels > 2 ? house.mod1 : j === levels - 1 && levels > 2 ? house.modTop : house.mod2;
+      out[at + j * n + i] = p;
+    }
+  }
+}
+
+// ---- walls of a region ----
+// wl: 9 numbers for each wall (pipeline/pack_buildings.py).  Result: the vertex array for the wall shader, the fields, and the parts sorted by block.
+// 28 bytes for each corner: x, z (i16, 2 cm) | y (cm), house (u16) | along the wall, its length (u16, cm) | normal (i8 x, z), kind, flags | top, bottom (u16, cm)
+//                           | first field (24 bits), axes (8 bits) | storeys (u8), pier (u8, 2 cm), block (u16)
+export const WALL_STRIDE = 28;
+export function wallMesh(wl, bt, tiles, read) {
+  const n = wl.length / 9, src = new Uint16Array(wl.buffer, wl.byteOffset, wl.length), houses = new Map();
+  const house = (k) => { let h = houses.get(k); if (!h) houses.set(k, h = read(bt, k)); return h; };
+  const len = new Float32Array(n), main = new Map();
+  for (let i = 0; i < n; i++) {
+    const a = i * 9; len[i] = Math.min(655, Math.round(Math.hypot(wl[a + 2] - wl[a], wl[a + 3] - wl[a + 1]) * 2) / 100);
+    const kind = src[a + 7] & 255, h = src[a + 6], v = kind === KIND.street ? len[i] + 1000 : kind === KIND.open ? len[i] : 0;
+    if (v > 0 && v > (main.get(h)?.[0] ?? 0)) main.set(h, [v, i]);
+  }
+  const W = [], grid = new Array(n), out = []; let fields = 0;
+  for (let i = 0; i < n; i++) {
+    const h = house(src[i * 9 + 6]), kind = src[i * 9 + 7] & 255, g = kind === KIND.fire ? { n: 0, pier: 0 } : axes(len[i], h);
+    grid[i] = { ...g, first: fields, storeys: h.levels }; fields += g.n * h.levels;
+    const w = g.n ? (len[i] - 2 * g.pier * PIER_UNIT) / g.n : 0, step = g.n && len[i] > PART * 1.3 ? Math.max(1, Math.floor(PART / w)) : 0, cuts = [0];
+    if (step) for (let k = step; k < g.n - step * 0.4; k += step) cuts.push(k);
+    for (let c = 0; c < cuts.length; c++) W.push([i, cuts[c], c + 1 < cuts.length ? cuts[c + 1] : g.n]);
+  }
+  const cells = new Uint8Array(fields);
+  for (let i = 0; i < n; i++) {
+    const a = i * 9, h = house(src[a + 6]); if (!grid[i].n) continue;
+    choose(h, src[a + 7] & 255, main.get(src[a + 6])?.[1] === i, grid[i].n, src[a + 4] / 100 - h.ground, src[a + 5] / 100 - h.ground, cells, grid[i].first);
+  }
+  const m = W.length, vb = new ArrayBuffer(m * 4 * WALL_STRIDE), S = new Int16Array(vb), U = new Uint16Array(vb), B = new Int8Array(vb), D = new Uint32Array(vb), ib = new Uint32Array(m * 6);
+  const ranges = tiles.map(() => [0, 0]), wallTile = new Uint8Array(n); tiles.forEach((t, k) => wallTile.fill(k, t[0], t[0] + t[1]));
+  const parts = new Float32Array(m * 4), block = new Uint16Array(m);  // parts: wall, first axis, end axis, 0
+  for (let p = 0, k = 0; p < m; p++) {
+    const [i, i0, i1] = W[p], a = i * 9, g = grid[i], L = len[i], w = g.n ? (L - 2 * g.pier * PIER_UNIT) / g.n : 0, x0 = wl[a], z0 = wl[a + 1], dx = wl[a + 2] - x0, dz = wl[a + 3] - z0, l = Math.hypot(dx, dz) || 1;
+    // the outside is on the right-hand side of p0 -> p1 seen from above (north up): normal = (-dz, dx) with z pointing south
+    const nx = Math.round(-dz / l * 127), nz = Math.round(dx / l * 127), u0 = i0 === 0 ? 0 : g.pier * PIER_UNIT + i0 * w, u1 = i1 === g.n ? L : g.pier * PIER_UNIT + i1 * w;
+    const at = (u) => [Math.round(x0 + dx * u / (L || 1)), Math.round(z0 + dz * u / (L || 1))], A = u0 === 0 ? [x0, z0] : at(u0), E = u1 === L ? [wl[a + 2], wl[a + 3]] : at(u1);
+    const bx = Math.min(BLOCKS - 1, Math.max(0, Math.floor(((A[0] + E[0]) * 0.01 + REGION / 2) / BLOCK))), bz = Math.min(BLOCKS - 1, Math.max(0, Math.floor(((A[1] + E[1]) * 0.01 + REGION / 2) / BLOCK)));
+    block[p] = bz * BLOCKS + bx; parts.set([i, i0, i1, 0], p * 4);
+    for (let c = 0; c < 4; c++) {
+      const o = (p * 4 + c) * WALL_STRIDE, right = c === 1 || c === 2, up = c > 1, e = right ? E : A;
+      S[o / 2] = e[0]; S[o / 2 + 1] = e[1]; U[o / 2 + 2] = src[a + (up ? 5 : 4)]; U[o / 2 + 3] = src[a + 6];
+      U[o / 2 + 4] = Math.round((right ? u1 : u0) * 100); U[o / 2 + 5] = Math.round(L * 100);
+      B[o + 12] = nx; B[o + 13] = nz; B[o + 14] = src[a + 7] & 255; B[o + 15] = src[a + 7] >> 8;
+      U[o / 2 + 8] = src[a + 5]; U[o / 2 + 9] = src[a + 4];
+      D[o / 4 + 5] = g.first | g.n << 24; B[o + 24] = g.storeys; B[o + 25] = g.pier; U[o / 2 + 13] = block[p];
+    }
+    ib.set([p * 4, p * 4 + 1, p * 4 + 2, p * 4, p * 4 + 2, p * 4 + 3], k); k += 6;
+    const r = ranges[wallTile[i]]; if (!r[1]) r[0] = p * 6; r[1] += 6;
+  }
+  const byBlock = new Map(); for (let p = 0; p < m; p++) { const l = byBlock.get(block[p]); if (l) l.push(p); else byBlock.set(block[p], [p]); }
+  return { vb, ib, tiles: ranges, cells, keep: { wl, src, len, grid, parts, byBlock, cells, house } };
+}
+
+// Texture units of the wall programs (tSkyVis: sky visibility of the regions, tCells: pieces of all fields of a region, tNear: blocks with real holes, tOpen: holes of the pieces)
+export const SAMPLERS = { tSkyVis: 0, tCells: 1, tNear: 2, tOpen: 3 };
+export function setSamplers(gl, u) { for (const n in SAMPLERS) if (u[n]) gl.uniform1i(u[n], SAMPLERS[n]); }

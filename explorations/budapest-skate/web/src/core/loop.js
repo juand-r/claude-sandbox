@@ -37,6 +37,7 @@ export class Game {
     await Promise.all([this.sky.first(), ...this.features.map(async (f) => { await f.init?.(this); progress(++done / (this.features.length + 1), f.name); })]);
     this.renderer.build();
     await this.gpu.allReady((a, b) => progress((this.features.length + a / b) / (this.features.length + 1), 'shaders'));
+    for (const f of this.features) f.ready?.(this);                // the first moment at which programs may be used
     this.updateWorld(0);
     this.isReady = true;
   }
