@@ -1,12 +1,14 @@
 // Shaders of the trees.  Three ways to draw one tree, from near to far:
-//   mesh      tubes of bark and cards with pictures of twigs (tree_worker.js explains the corners), two levels of detail
+//   mesh      tubes of bark and cards with pictures of twigs (tree_unpack.js explains the corners), two levels of detail
 //   picture   a rectangle with one of 16 views of the tree, made in the browser from the lighter mesh (tree_impostors.js)
 //   shade     the same for shadow maps: a rectangle across the sunlight with the outline of the tree as the sun sees it
 import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
+import { HEDGE } from './tree_field.js';
 
 export const VIEWS = [[0, 8], [35, 5], [68, 3]];                   // height of the eye in degrees, number of directions around the tree
 export const GRID = 4;                                             // pictures of one shape stand in 4 x 4 cells
 export const TURNS = 2;                                            // outlines for the sun stand in 2 x 2 cells, a quarter turn apart
+export const HEDGE_TALL = 5;                                       // hedges are long and cheap: their level of detail is that of a tree so many times higher
 const RAD = Math.PI / 180;
 
 // ---- look of a species on this day: one row of a small texture, written by tree_models.js ----
@@ -177,7 +179,7 @@ void main() {
   int q = gl_VertexID / 5, corner = gl_VertexID % 5; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vU = vV = vec2(0.0); vCell = ivec4(0); vMix = vec4(0.0); vRight = vUp = vOut = vLeaf = vLeaf2 = vBark = vHigh = vec3(0.0); vMore = vec4(0.0);
   if (q >= int(iRank.x)) return;
   Tree t = treeAt(int(iBlock.w) + q, iBlock.xyz); vec4 shape = texelFetch(tShape, ivec2(t.set, 0), 0); float grow = share(q); if (grow <= 0.0) return;
-  vec3 mid = t.foot + vec3(0.0, t.h * 0.5, 0.0), to = uEye - mid; float d = length(to), show = smoothstep(uLod.x, uLod.y, d / t.h) * (1.0 - smoothstep(uLod.z, uLod.w, d)); if (show <= 0.0) return;
+  vec3 mid = t.foot + vec3(0.0, t.h * 0.5, 0.0), to = uEye - mid; float d = length(to), show = smoothstep(uLod.x, uLod.y, d / (t.look >= ${HEDGE} ? t.h * ${HEDGE_TALL}.0 : t.h)) * (1.0 - smoothstep(uLod.z, uLod.w, d)); if (show <= 0.0) return;
   float sr = t.r / shape.w * grow, sy = t.h / shape.z * mix(1.0, grow, 0.5), hh = shape.x * sy, rr = shape.y * sr; mid.y = t.foot.y + hh;
   vec3 D = to / d, R = normalize(vec3(D.z, 0.0, -D.x) + vec3(1e-5, 0.0, 0.0)), U = cross(D, R); float el = asin(clamp(D.y, -1.0, 1.0)), e = abs(el), H = hh * cos(e) + rr * sin(e);
   vec2 c = CORNER[corner], real = vec2(-hh * cos(e), H); float y = c.y * H;
@@ -280,4 +282,22 @@ void main() {
   float b = vWood > 0.5 ? 0.2 * c.g : c.g, shade = b > 0.3 ? 0.55 + 0.45 * (b - 0.3) / 0.7 * 1.6 : 0.9;
   o = vec4(1.0, b, 0.0, 1.0); o1 = vec4(nn.x * 0.5 + 0.5, min(1.0, vAo * shade), nn.y * 0.5 + 0.5, 1.0);
 #endif
+}`;
+// Two channels of a finished picture as blocks of the format RGTC2 (BC5): for each channel the largest and the smallest value of 4 x 4 texels and sixteen
+// numbers of three bits; one block is one texel of an integer target (tree_impostors.js, tested against the decoder in tests/trees.page.mjs).
+export const PRESS_FS = `
+uniform sampler2D tIn; uniform int uLevel; layout(location = 0) out uvec4 o;
+uvec2 block(float v[16]) {
+  float lo = 1.0, hi = 0.0; for (int i = 0; i < 16; i++) { lo = min(lo, v[i]); hi = max(hi, v[i]); }
+  uvec2 w = uvec2(uint(hi * 255.0 + 0.5) | uint(lo * 255.0 + 0.5) << 8, 0u); if (hi - lo < 0.5 / 255.0) return w;
+  for (int i = 0; i < 16; i++) {
+    uint s = uint((hi - v[i]) / (hi - lo) * 7.0 + 0.5), c = s == 0u ? 0u : s == 7u ? 1u : s + 1u; int at = 16 + 3 * i;                    // the numbers begin at bit 16
+    if (at < 32) w.x |= c << at; if (at >= 32) w.y |= c << (at - 32); else if (at > 29) w.y |= c >> (32 - at);
+  }
+  return w;
+}
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy) * 4; float a[16], b[16];
+  for (int i = 0; i < 16; i++) { vec2 t = texelFetch(tIn, p + ivec2(i & 3, i >> 2), uLevel).rg; a[i] = t.r; b[i] = t.g; }
+  o = uvec4(block(a), block(b));
 }`;

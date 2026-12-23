@@ -5,6 +5,8 @@ import { rng } from '../web/src/core/math.js';
 import { placeTrees, growForest, Ground, REGION, TILE, TILES, HEIGHT, RADIUS, FOREST, PIT, HEDGE, SOIL } from '../web/src/world/tree_field.js';
 import { groundCells, leafCells, turnPits, leafReach, CELL, CELLS, GROWS, PAVED, NO_TREE } from '../web/src/world/tree_ground.js';
 import { mips, rgtc2 } from '../web/src/world/tree_unpack.js';
+import { Trunks } from '../web/src/world/tree_trunks.js';
+import { CollisionWorld } from '../web/src/world/collide.js';
 
 const XY = 0.02, ROAD = 0, GRASS = 13, FOREST_GROUND = 14, DECK = 10, HALF = REGION / 2;
 const heightAt = (x, z) => 110 + x * 0.02 + Math.sin(z * 0.01) * 8;
@@ -98,6 +100,15 @@ test('tree pits turn along their row', () => {
   for (let i = 0; i < 3; i++) { const x = 20 + i * 8 * Math.cos(a), z = 20 + i * 8 * Math.sin(a); rec[i * 4] = Math.floor(x / TILE * 65536) | Math.floor(z / TILE * 65536) << 16; rec[i * 4 + 3] = 77 | PIT << 8; }
   const tiles = Array.from({ length: 64 }, (_, t) => (t ? [0, 0, 0, 0, 0] : [0, 3, 0, 9, 3])); turnPits(rec, tiles);
   for (let i = 0; i < 3; i++) { assert.ok(Math.abs((rec[i * 4 + 3] >>> 16 & 255) * Math.PI / 256 - a) < 0.02); assert.equal(rec[i * 4 + 3] & 0xffff, 77 | PIT << 8); }
+});
+
+test('trunks and hedges stop whoever runs into them', () => {
+  const x = 40, z = 50, turn = 32, word = (look) => [Math.floor(x / TILE * 65536) | Math.floor(z / TILE * 65536) << 16, 11000 | 60 << 16 | 40 << 24, look | turn << 16, 255];              // 110 m above the sea, 12 m high, radius 4 m; a hedge would be 8 m long
+  const models = { models: [{ trunk: 0.25, radius: 5 }], sets: [{ model: 0 }] }, t = { x: 0, z: 0, first: 0, count: 1 }, world = new CollisionWorld(), solid = new Trunks({ solid: { world } }), out = {};
+  const run = (look, from, dir) => { world.remove('trunks:a:0'); solid.have.clear(); solid.update(new Map([['a', { rec: Uint32Array.from(word(look)), tiles: [t] }]]), [x, 110, z], models); assert.ok(world.ray(from, dir, 50, out), 'nothing was hit'); return out.t; };
+  assert.ok(Math.abs(run(1, [x - 10, 111, z], [1, 0, 0]) - (10 - 0.25 * 4 / 5)) < 0.03);                                    // the trunk is thinner than in the model, like the crown
+  const a = turn * Math.PI / 128, along = [Math.cos(a), 0, -Math.sin(a)], across = [Math.sin(a), 0, Math.cos(a)], back = (d, k) => [x - d[0] * k, 111, z - d[2] * k];
+  assert.ok(Math.abs(run(HEDGE, back(along, 10), along) - 6) < 0.05); assert.ok(Math.abs(run(HEDGE, back(across, 10), across) - (10 - 4 * 0.36)) < 0.05);
 });
 
 test('smaller pictures of twigs keep the share of covered pixels', () => {

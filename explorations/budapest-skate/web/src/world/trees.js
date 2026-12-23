@@ -6,14 +6,13 @@
 import { boxVisible, smooth, clamp } from '../core/math.js';
 import { TreeModels } from './tree_models.js';
 import { TreePictures } from './tree_impostors.js';
-import { REGION, TILE, TILES, HEIGHT, RADIUS } from './tree_field.js';
+import { REGION, TILE, TILES, HEIGHT, RADIUS, HEDGE } from './tree_field.js';
 import { Trunks } from './tree_trunks.js';
 import * as S from './tree_shaders.js';
 
 const BLOCK = 64;                                                  // trees in one instance of the far draw
 const DOME = [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4], FLAT = [0, 1, 2, 0, 2, 3];   // corners of a far tree in the picture and in a shadow map
-const ROW = 1024;                                                  // trees in a row of the table on the graphics chip
-const ROWS = { low: 192, medium: 320, high: 512, ultra: 768 };
+const ROW = 1024, ROWS = 128;                                      // trees in a row of the table on the graphics chip; rows at the start, doubled when the woods of Buda need more
 const PIXELS = [430, 125];                                         // height of a tree in the picture (pixels) at which the light mesh and the picture take over
 const FADE = 0.84;                                                 // the change begins at this share of the distance
 const BUDGET = 270000;                                             // triangles of all near trees in the main view, tier high
@@ -42,7 +41,7 @@ export class Trees {
       mesh: gpu.program('treeMesh', S.MESH_VS, S.MESH_FS, a), meshDepth: gpu.program('treeMeshDepth', S.MESH_VS, S.MESH_DEPTH_FS, { ...a, defines: { DEPTH_ONLY: 1 } }),
       picture: gpu.program('treePicture', S.PICTURE_VS, S.PICTURE_FS, b), shade: gpu.program('treeShade', S.SHADE_VS, S.SHADE_FS, b),
     };
-    this.rows = ROWS[g.renderer.tier]; this.table = gpu.texture({ format: gl.RGBA32UI, w: ROW, h: this.rows, filter: gl.NEAREST }); this.free = [[0, this.rows]];
+    this.rows = 0; this.free = []; this.grow(ROWS);
     const corners = (list) => Array.from({ length: BLOCK }, (_, i) => list.map((v) => v + i * 5)).flat(), quads = new Uint16Array([...corners(DOME), ...corners(FLAT)]);
     this.blockBuf = gpu.buffer(this.blocks.byteLength, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW);
     this.quadVao = gpu.vao([0, 1].map((loc) => ({ loc, size: 4, type: gl.FLOAT, stride: 32, offset: loc * 16, divisor: 1, buffer: this.blockBuf })), gpu.buffer(quads, gl.ELEMENT_ARRAY_BUFFER));
@@ -59,27 +58,35 @@ export class Trees {
       rec[o + 2] = rec[o + 2] & ~0xff00 | c.set << 8; rec[o + 1] = rec[o + 1] & 0xffffff | clamp(Math.round(c.radius / RADIUS), 1, 255) << 24; this.used.add(c.set);
     }
     const rows = Math.ceil(n / ROW), row = this.room(rows), x0 = r.center[0] - REGION / 2, z0 = r.center[1] - REGION / 2;
-    if (rows) {
-      const { gpu } = this.g, { gl } = gpu, full = new Uint32Array(rows * ROW * 4); full.set(rec);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.table.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, row, ROW, rows, gl.RGBA_INTEGER, gl.UNSIGNED_INT, full);
-    }
     const list = [];
     tiles.forEach(([first, count, y0, y1, single], t) => {
       if (!count) return; const x = x0 + (t % TILES) * TILE, z = z0 + Math.floor(t / TILES) * TILE;
       list.push({ first, count, single, x, z, y0, y1, box: [x - STICK_OUT, y0 - 1, z - STICK_OUT, x + TILE + STICK_OUT, y1 + 2, z + TILE + STICK_OUT] });
     });
-    this.fields.set(key, { r, rec, n, row, rows, tiles: list }); this.g.renderer.shadows.cityDirty = true;
+    const f = { r, rec, n, row, rows, tiles: list }; this.fields.set(key, f); this.send(f); this.g.renderer.shadows.cityDirty = true;
+  }
+
+  // ---- the table: rows of trees, handed out to the regions ----
+  send(f) {
+    if (!f.rows) return; const { gl } = this.g.gpu, full = new Uint32Array(f.rows * ROW * 4); full.set(f.rec);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.table.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, f.row, ROW, f.rows, gl.RGBA_INTEGER, gl.UNSIGNED_INT, full);
+  }
+
+  grow(more) {
+    const { gpu } = this.g, { gl } = gpu, had = this.rows; if (this.table) gpu.free(this.table);
+    this.rows += more; this.table = gpu.texture({ format: gl.RGBA32UI, w: ROW, h: this.rows, filter: gl.NEAREST }); this.give(had, more); for (const f of this.fields.values()) this.send(f);
   }
 
   room(rows) {
     if (!rows) return 0;
-    const f = this.free.find((x) => x[1] >= rows); if (!f) throw new Error(`Trees: the table is full (${this.rows} rows)`);
+    let f = this.free.find((x) => x[1] >= rows); if (!f) { this.grow(Math.max(rows, this.rows)); f = this.free.find((x) => x[1] >= rows); }
     const at = f[0]; f[0] += rows; f[1] -= rows; if (!f[1]) this.free.splice(this.free.indexOf(f), 1); return at;
   }
 
-  drop(key, f) {
-    this.fields.delete(key); if (!f.rows) return;
-    this.free.push([f.row, f.rows]); this.free.sort((a, b) => a[0] - b[0]);
+  drop(key, f) { this.fields.delete(key); if (f.rows) this.give(f.row, f.rows); }
+
+  give(row, rows) {
+    this.free.push([row, rows]); this.free.sort((a, b) => a[0] - b[0]);
     for (let i = this.free.length - 1; i > 0; i--) if (this.free[i - 1][0] + this.free[i - 1][1] === this.free[i][0]) { this.free[i - 1][1] += this.free[i][1]; this.free.splice(i, 1); }
   }
 
@@ -104,9 +111,9 @@ export class Trees {
     for (const f of this.fields.values()) for (const t of f.tiles) {
       const b = t.box, d = Math.hypot(Math.max(b[0] - eye[0], 0, eye[0] - b[3]), Math.max(b[1] - eye[1], 0, eye[1] - b[4]), Math.max(b[2] - eye[2], 0, eye[2] - b[5])); if (d > reach) continue;
       for (let i = t.first; i < t.first + t.count; i++) {
-        const o = i * 4, a = f.rec[o + 1], h = (a >>> 16 & 255) * HEIGHT, p = f.rec[o], x = t.x + (p & 65535) * (TILE / 65536), z = t.z + (p >>> 16) * (TILE / 65536), y = (a & 65535) * 0.01, dist = Math.hypot(x - eye[0], y + h / 2 - eye[1], z - eye[2]);
-        if (dist > h * this.k1 * this.tight && dist > SHADOW_NEAR || n >= this.near.length) continue;
-        const q = this.near[n++], s = f.rec[o + 2]; q.x = x; q.y = y; q.z = z; q.h = h; q.r = (a >>> 24) * RADIUS; q.look = s & 255; q.set = s >>> 8 & 255; q.yaw = (s >>> 16 & 255) * Math.PI / 128; q.seed = (s >>> 24) / 255; q.sky = (f.rec[o + 3] & 255) / 255; q.dist = dist;
+        const o = i * 4, a = f.rec[o + 1], h = (a >>> 16 & 255) * HEIGHT, p = f.rec[o], x = t.x + (p & 65535) * (TILE / 65536), z = t.z + (p >>> 16) * (TILE / 65536), y = (a & 65535) * 0.01, dist = Math.hypot(x - eye[0], y + h / 2 - eye[1], z - eye[2]); let tall;
+        if (dist > (tall = (f.rec[o + 2] & 255) >= HEDGE ? h * S.HEDGE_TALL : h) * this.k1 * this.tight && dist > SHADOW_NEAR || n >= this.near.length) continue;
+        const q = this.near[n++], s = f.rec[o + 2]; q.x = x; q.y = y; q.z = z; q.h = h; q.tall = tall; q.r = (a >>> 24) * RADIUS; q.look = s & 255; q.set = s >>> 8 & 255; q.yaw = (s >>> 16 & 255) * Math.PI / 128; q.seed = (s >>> 24) / 255; q.sky = (f.rec[o + 3] & 255) / 255; q.dist = dist;
       }
     }
     this.count = n;
@@ -120,7 +127,7 @@ export class Trees {
       const q = this.near[i], w = m.sets[q.set].wide * q.r / m.models[m.sets[q.set].model].radius, model = m.sets[q.set].model; if (shadow && q.dist > SHADOW_NEAR) continue;
       if (!boxVisible(P, q.x - w - o[0], q.y - 1 - o[1], q.z - w - o[2], q.x + w - o[0], q.y + q.h * 1.1 - o[1], q.z + w - o[2])) continue;
       if (shadow) { put(q, model, 1, 1); continue; }
-      const x = q.dist / (q.h * this.tight), a = smooth(this.k0 * FADE, this.k0, x), b = smooth(this.k1 * FADE, this.k1, x);
+      const x = q.dist / (q.tall * this.tight), a = smooth(this.k0 * FADE, this.k0, x), b = smooth(this.k1 * FADE, this.k1, x);
       if (a < 1) put(q, model, 0, 1 - a); if (a > 0 && a < 1) put(q, model, 1, -a); if (a === 1 && b < 1) put(q, model, 1, 1 - b);
     }
     const I = this.inst, out = []; let k = 0;

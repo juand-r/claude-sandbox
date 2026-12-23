@@ -1,0 +1,45 @@
+# Vegetation
+
+Trees, forests, hedges, grass, flowers, fallen leaves. Two features: `Trees` (`web/src/world/trees.js`) and `Grass` (`web/src/world/grass.js`).
+
+## From data to picture
+
+| Step | File | What it does |
+|---|---|---|
+| Shapes | `pipeline/trees/` (`build.py`) | grows 29 shapes and paints leaves, twigs and bark -> `web/data/trees/` (`models.bin`, three `.webp`, `trees.json`) |
+| Places | `pipeline/pack_trees.py` | `objects.pkl` (trees, forests) and `ground.pkl` (hedges) -> arrays `tr*`, `tf*` in each region file |
+| Growing | `web/src/world/tree_field.js` | in the city worker: puts trees on the ground, grows forests from a map with 8 m cells |
+| Low plants | `web/src/world/tree_ground.js` | in the city worker: squares of 4 m with green ground, which tree drops its leaves where, turn of tree pits |
+| Drawing | `trees.js`, `tree_shaders.js`, `tree_models.js`, `tree_impostors.js` | levels of detail, seasons, wind, shadows |
+| Collision | `tree_trunks.js` | trunks and hedges within 60 m of the skater become part of `g.solid.world` |
+
+Rebuild the shapes with `pipeline/trees/build.py` (about 4 minutes) and the places with `pipeline/pack_trees.py`, then `pipeline/pack.py`.
+
+## Levels of detail of a tree
+1. **Mesh** (3000 to 7000 triangles) while the tree is higher than 430 pixels: tubes of bark and cards with twigs.
+2. **Light mesh** (500 to 1700 triangles) down to 125 pixels. It has fewer, larger cards; `dense` in `trees.json` thins them so that the crown lets as much light through as the full one.
+3. **Picture**: a shallow pyramid of four triangles with one of 16 views (8 at eye height, 5 from 35 degrees, 3 from 68 degrees). The two nearest directions and heights are mixed by dithering.
+   All of them are drawn with one call for each view, 64 trees to an instance.
+
+The levels change into each other with a dither pattern that temporal anti-aliasing smooths. Where many trees stand close together, all distances shrink (`tight`) until the meshes
+in the picture fit into 270 thousand triangles (times `q.trees`). In the distance the woods become thinner and the remaining trees wider.
+
+The views are not downloaded. The browser takes them from the light mesh when a shape is first needed, and again when the leaves come or fall. The same is done for four outlines
+as the sun sees them; these throw the shadows. Only trees within 42 m throw the shadow of their mesh, into the first cascade.
+
+## Coverage of leaves
+Edges are decided by comparing the coverage of the twig picture with a noise that changes every frame. The smaller versions of a picture hold the mean coverage and are used as they
+are, so a crown keeps its density at every distance and nothing shimmers. A test checks that the mean stays the same.
+
+## Seasons
+`core/season.js` gives the share of leaves and of autumn colour on each day. Each species has its own shift (chestnuts turn first, willows and planes last), and each tree its own small
+deviation. `tree_models.js` writes one row of colours for each species into a small texture that all shaders read.
+
+## Low plants
+Nothing is stored for a blade of grass. For each square of 4 m within 42 m the vertex shader throws tufts that are always the same ones, and finds the ground in a map (512 x 512 texels,
+102 m) that is drawn from above when the camera has moved on by 8 m. A tuft is twelve blades, three flowers or six fallen leaves. Where the blades end, nothing changes in colour,
+because the ground shader uses the same function (`lawn()` in `grass_shaders.js`).
+
+## Checks
+- `node --test tests/trees.test.mjs`: placement, forests, squares, texture blocks.
+- `g.trees.only = 0 | 1 | 2` in the console draws every tree with one level of detail, to compare them.
