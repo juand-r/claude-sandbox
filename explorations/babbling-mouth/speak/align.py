@@ -26,7 +26,7 @@ def viterbi(lp, states, optional):
     s = S - 1 if (not optional[-1] or a[S - 1] >= a[S - 2]) else S - 2
     sc = a[s] / T; path = np.empty(T, int)
     for t in range(T - 1, -1, -1):
-        path[t] = s; s -= back[t, s]
+        path[t] = s; s -= int(back[t, s])
     return path, sc
 
 
