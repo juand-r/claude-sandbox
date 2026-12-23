@@ -43,8 +43,12 @@ No number in the file depends on the heights of the ground. All heights are abov
 | ICESat-2 laser heights (ATL08), through OpenAltimetry | see docs/sources/terrain.md | free of rights | 2018 to 2026 | only to check tree heights |
 | Timetable of BKK | RAW/bkk_gtfs.zip | see docs/sources/transit.md | | only to check the stops |
 
-The licence of version 2 of the canopy map is known to us only from a search result, not from a file beside the data. The entry
-for version 1 in the register of open data on AWS says CC BY 4.0. Somebody should confirm this before a public release.
+The licence of the canopy map was checked on 23 December 2026. The register of open data on AWS has an entry of its own for version 2,
+and it covers the folder that we used: https://registry.opendata.aws/dataforgood-fb-forestsv2/. It says CC BY 4.0. There is no licence file
+in the folder beside the data. The licence asks us to name the source. The register gives this text for it:
+
+> Meta and World Resources Institute (WRI) - 2026. Version 2 High Resolution Canopy Height Maps (CHMv2). Source imagery for CHM
+> (c) 2016 Vantor. Accessed 22 December 2026.
 
 The city has a register of its trees, called BP Fatar (https://infogardenweb.hu/bpfatar/). It can be opened in a browser, but it
 states no licence for the use of its data. It was therefore not used, and nothing was copied from it.
