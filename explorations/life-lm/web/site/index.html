@@ -72,9 +72,10 @@ footer{font-size:15px}
 <header class="band">
 <div class="wrap">
 <h1>A language model running in Conway's Game of Life</h1>
-<p class="lead">This is one Game of Life pattern of 282,224 live cells, and nothing else. It computes a trained
-recurrent network of 128 neurons and writes six stories at once, one character per story every 362,940
-generations. We ran it for 109 million generations and checked every character it wrote against the network.</p>
+<p class="lead">This is one Game of Life pattern of 282,224 live cells, running under the ordinary rule. It computes a
+trained recurrent network of 128 neurons and writes six texts at once, one character per text every 362,940
+generations. We ran it for 109 million generations and checked every step against the same network run on an
+ordinary computer.</p>
 <figure class="hero">
 <video id="tl" src="timelapse.mp4" poster="timelapse.jpg" muted loop playsinline controls preload="metadata"></video>
 <figcaption>The whole machine, 40,998 by 39,343 cells, over 109 million generations, in 60 seconds. Grey cells are
@@ -93,14 +94,14 @@ as it runs.</figcaption>
 <section class="band tint" id="text">
 <div class="wrap">
 <h2>The pattern writes exactly what the network writes, and the network writes badly</h2>
-<p>Each story starts from the state the network is in after reading a prompt (grey). Everything after that was
-written by the pattern: 300 characters per story, read off the gliders as they pass. A slash marks a newline.</p>
+<p>Each text starts from the state the network is in after reading a prompt (grey). Everything after that was
+written by the pattern: 300 characters per text, read off the gliders as they pass. A slash marks a newline.</p>
 <div class="stories" id="stories"></div>
 <p style="margin-top:22px">The network is small and of a simple kind. Each neuron is on or off, and has exactly 64
 weights, each +1 or −1. It guesses 46.5% of next characters correctly on held-out text; a standard recurrent
-network of the same size (a GRU) gets about 83%. Left to itself, its text decays into letter salad and then
-repeats exactly, which any finite deterministic machine must do eventually. Three of the stories fall into the
-same sequence of characters, and two others into the same 34-character cycle. The pattern is faithful to the
+network of the same size (a GRU) gets about 83%. Left to itself, it soon writes only letters and fragments of
+words, and then it repeats exactly, which any finite deterministic machine must do eventually. Three of the texts
+fall into the same sequence of characters, and two others into the same 34-character cycle. The pattern is faithful to the
 network; a better writer would need a better network and a bigger pattern.</p>
 </div>
 </section>
@@ -111,7 +112,7 @@ network; a better writer would need a better network and a bigger pattern.</p>
 <div class="two">
 <figure>
 <video src="closeup.mp4" poster="closeup.jpg" muted loop playsinline controls preload="metadata"></video>
-<figcaption>Neuron 64 of 128 at the end of one frame, cell by cell, over 4,300 generations. Its threshold is 43, so
+<figcaption>Neuron 64 of 128 (called unit 64 in the video) at the end of one frame, cell by cell, over 4,300 generations. Its threshold is 43, so
 its counter started the frame at 21; the video opens at 63, one glider short of overflowing. The next glider
 starts a carry through all six stages, the overflow sets the latch, and the clock reads the latch and resets
 it.</figcaption>
@@ -127,7 +128,7 @@ not use. It keeps 64 of the 256: the on-slot of a neuron with weight +1, the off
 T-th glider, where T is the neuron's threshold.</li>
 <li>The overflow glider sets a latch.</li>
 <li>At the end of the frame a clock glider reads the latch and resets it. The result deletes one of the neuron's
-two slots in the next frame, which starts full.</li>
+two gliders from a new frame, which starts with a glider in every slot.</li>
 </ol>
 <p>Frames alternate between the state and its complement. Over two frames each kept slot therefore sends exactly
 one glider, so the counter receives exactly 64, overflows exactly once, and ends where it started.</p>
@@ -160,7 +161,7 @@ cell.</p>
 <button id="reset">Reset</button>
 <label for="speed">Speed <select id="speed"><option value="1">slow</option><option value="4" selected>normal</option><option value="16">fast</option><option value="60">very fast</option></select></label>
 </div>
-<p class="mute" style="font-size:15px">Gliders enter at the left, 120 generations apart, as on the bus. Each stage is
+<p class="mute" style="font-size:15px">Gliders enter at the left, 120 generations apart (115 on the bus). Each stage is
 labelled with the value of its bit. A dot means that stage is changing.</p>
 </div>
 </div>
@@ -176,7 +177,7 @@ the pattern at every step and comparing it with the network run on an ordinary c
 <div class="row"><b class="ok">3,610 of 3,610</b><span>bus frames of the 128-neuron machine, over 109 million generations,
 equal to the network's state.</span></div>
 <div class="row"><b class="ok">113 of 113</b><span>frames of machines built for random networks of 8, 64 and 128 neurons,
-whose neurons are on more than half the time on average.</span></div>
+with weights, thresholds and states unlike the trained network's.</span></div>
 <div class="row"><b class="ok">3 simulators</b><span>agree cell for cell. lifelib (HashLife) ran everything above.
 Golly ran the saved pattern files of the 64- and 128-neuron machines for a million generations, and a plain grid
 stepper we wrote ran the 8-neuron machine for 79,350 generations; both match lifelib exactly.</span></div>
@@ -203,7 +204,7 @@ the majority vote.</li>
 <footer class="band" id="build">
 <div class="wrap">
 <h2>How it is built</h2>
-<p>A compiler turns the network into the pattern. It places 128 identical units along the bus, writes each
+<p>A compiler turns the network into the pattern. It places 128 identical circuits along the bus, one per neuron, writes each
 neuron's weights into its glider loop and its threshold into its counter, times every path to the generation,
 and checks the layout for collisions. Another program assembles the machine from gliders, which takes about 3
 minutes, and HashLife then runs the 109 million generations in about 18 minutes on one processor core.</p>

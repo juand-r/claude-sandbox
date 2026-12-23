@@ -57,6 +57,9 @@ The full write-up is `docs/paper/main.pdf`.
 ## Tests
 - `tests/unit_check.py`, `tests/write_check.py`, `tests/clock_window.py`: parts of the machine.
 - `tests/machine_check.py`: whole machines with random networks, every frame against the exact model.
+- `tests/fault_check.py`: can the frame check fail? Leaves out each of the 161 gliders of the N = 8 machine in turn
+  (weights, boot frames, bus source, clock); every fault must be noticed. Log: `data/out/fault_check.log`.
+- `tests/decoder_check.py`: removes, swaps or shifts single gliders on the output leg; the decoder must notice each.
 - `tests/engine_check.py`: dense stepper vs lifelib, cell for cell (N = 8 machine).
 - `tests/golly_check.py`: bgolly vs lifelib on a saved machine.rle, plus frames decoded from Golly's result.
 - `tests/assembly_check.py`: grouped vs plain assembly. `tests/lm_check.py`: model loader vs the export.

@@ -142,3 +142,13 @@ Lessons from this stretch (kept here so they are not repeated):
 - Lesson: I stopped the first stepped run after 21 minutes because it had printed nothing. It printed every 100 steps,
   so the first line was not due for another ten minutes. Work out when the first progress line is due before calling
   a job stuck.
+
+## Can the check fail? (04:25)
+- tests/fault_check.py, N = 8 random machine: leaving out any one of its 161 gliders makes the frame check fail. The 64
+  ROM gliders (weights) give a wrong state after at most 13 correct frames; the 97 others (80 boot, 16 bus source, 1
+  clock) a wrong state (24) or a pair without exactly one glider (73) after at most 21. 25 s for the whole test.
+- tests/decoder_check.py: on 10 whole frames (5 A, 5 B) of the same machine, 80 gliders removed (all refused), 80 moved to
+  the other slot of the pair (each read as exactly one wrong unit), 80 moved off the slot grid (all refused).
+- run_lm.py checks the frames it sees, so a frame with no gliders at all would not be listed as missing. In the long run
+  this did not happen: the 3,610 checked frames are the consecutive numbers 3 to 3,612. fault_check.py does require
+  consecutive frames.

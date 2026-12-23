@@ -1,0 +1,13 @@
+complete machine (161 gliders, 64 of them ROM gliders): 47 frames checked, all right
+  20 of 161 done
+  40 of 161 done
+  60 of 161 done
+  80 of 161 done
+  100 of 161 done
+  120 of 161 done
+  140 of 161 done
+  160 of 161 done
+ROM gliders (weights): 64 left out in turn, 64 noticed {'a wrong state': 64}; the latest after 13 correct frames
+boot frames, bus source, clock: 97 left out in turn, 97 noticed {'a wrong state': 24, 'a pair without exactly one glider': 73}; the latest after 21 correct frames
+ALL OK
+real	0m24.617s
