@@ -768,3 +768,29 @@ Plan: build this ("closed LM") after the current build workflow; extend the echo
   - writer_main: own constellation table for each of 16 places, 2 moons per character, 8 steps of
     0.125, 20,000 steps of 256 (5.1M examples), two echoes, rates 0.1 / 0.03, 2 threads.
   - painter_main: IMLE, 10 epochs (4,290 steps of 128), two echoes.
+
+## 06:58 UTC: the writer's main run broke down; cause and test of a fix
+
+- writer_main (20,000 steps, learning rate 0.1, softening 0.5, 8 steps of 0.125) was stopped at step
+  2,800. Training loss (running mean): 2.42 at step 800, 2.60 at 2,000, 2.78 at 2,800. Validation
+  loss on 4,000 positions: 2.440 at step 1,000, 2.581 at step 2,000. kappa fell from 3.1 to 0.68.
+- Measured on the checkpoint of step 2,700 (scratch diag/writer_diag.py, 8 windows): the echo's
+  gradient differs from float64 backpropagation by 214% (relative, all parameters; 0.1 to 0.2% for
+  the moons' launch states). Median energy error of a flight 5.9%, largest 1,900%. Heaviest body
+  3,215, against 0.1 at the start; launch speeds 9 (rms).
+- Trained masses in the 800-step pilots: heaviest body 4.3 to 15.6 (diag/masses.py). They had begun to
+  grow there too, but the cosine schedule ended the pilots before it did harm. The pilots were
+  therefore no test of a long run. That was my mistake in choosing the main run from them.
+- Explanation (inferred): near a body of mass M the softened pull gives oscillations of frequency
+  sqrt(M / eps^3), so omega dt = 0.35 sqrt(M) here; leapfrog is unstable above 2, that is M > 32.
+  Heavier bodies make the flight unresolved and sensitive, and in sensitive flights the echo fails
+  (found by the mathematics reviewer on small chaotic systems). Not separated: how much of the damage
+  came from the wrong gradients and how much from the learning rate.
+- The dt/4 check did not see it: at step 2,000 the losses at dt and dt/4 were 2.581 and 2.576.
+  A check of the echo against backpropagation during training is needed as well.
+- Test of a fix: every trained mass is kept at or below 1 (omega dt <= 0.35) by clamping after each
+  step. Two runs on the full 20,000-step schedule, learning rates 0.1 and 0.03 (code:
+  scratch snapshots/writer_cap), with the echo compared to backpropagation at every validation.
+- The core review is complete (4 reviewers, 4 skeptics). Of 46 reported defects the skeptics refuted
+  9, all of them about cases that cannot occur here or statements that are not false. The fix list is
+  being applied by a separate workflow (wf_2204ae33-f8b).

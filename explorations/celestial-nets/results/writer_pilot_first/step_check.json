@@ -1,0 +1,38 @@
+{
+  "n": 1000,
+  "n_energy": 100,
+  "rows": [
+    {
+      "steps": 8,
+      "dt": 0.25,
+      "loss": 2.757840906537991,
+      "energy_error_median": 0.5204540913986434,
+      "energy_error_max": 1.3369123135934489,
+      "same_answer_as_finest": 0.23
+    },
+    {
+      "steps": 16,
+      "dt": 0.125,
+      "loss": 3.1607177701290343,
+      "energy_error_median": 0.0211745568324282,
+      "energy_error_max": 0.12061144241312977,
+      "same_answer_as_finest": 0.909
+    },
+    {
+      "steps": 32,
+      "dt": 0.0625,
+      "loss": 3.2116707525038795,
+      "energy_error_median": 0.0007601118056175709,
+      "energy_error_max": 0.007543178158916611,
+      "same_answer_as_finest": 0.989
+    },
+    {
+      "steps": 64,
+      "dt": 0.03125,
+      "loss": 3.215173529564753,
+      "energy_error_median": 7.779791204797038e-05,
+      "energy_error_max": 0.0005158383376154214,
+      "same_answer_as_finest": 1.0
+    }
+  ]
+}

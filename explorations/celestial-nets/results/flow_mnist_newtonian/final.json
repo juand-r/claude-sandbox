@@ -1,0 +1,12 @@
+{
+  "name": "flow_mnist_newtonian",
+  "params": 16901,
+  "final_loss_ema": 0.09955615933747865,
+  "cond_class_acc": 0.8299999833106995,
+  "cnn_fd": 190.84070185832798,
+  "cnn_fd_real_floor": 3.5433635206918552,
+  "cfg": 2.0,
+  "sample_steps": 20,
+  "train_time_s": 16263.054387569427,
+  "sample_time_s": 1050.8019139766693
+}

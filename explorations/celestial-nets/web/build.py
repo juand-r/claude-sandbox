@@ -30,8 +30,8 @@ SEARCH = ("An interactive page with machines that compute only by gravity. Moons
           "shows them learning by flying backwards, a physical form of backpropagation. Orbits in 3-D, like a "
           "planetarium for neural networks.")
 LEDE = ("Four machines whose only computation is Newton's law of gravitation. An input sets the starting state, the "
-        "bodies fall freely for a fixed time, and the answer is read off where they end up. They were trained by "
-        "gravity as well: by flying each system backwards.")
+        "bodies fall freely for a fixed time, and the answer is read off where they end up. Their training also "
+        "comes from gravity: every gradient was found by flying the system backwards.")
 # the reader that learns in the browser: small digits, few moons
 LEARN = {"side": 14, "moons": 6, "eps": 1.0, "dt": 0.1, "steps": 30, "lr": 0.1, "lr_log": 0.03, "batch": 32,
          "test_every": 640}
