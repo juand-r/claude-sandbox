@@ -521,3 +521,54 @@ nc_mnist_h64_reservoir (random launch conditions of seed 0, upsilon fixed at 0.5
 7.6e-5; 1,534 s. Logistic regression on pixels 92.24%, field control 91.89%, trained 97.12%.
 Report 4.2 filled; Tanaka et al. 2019 (Neural Networks 115, 100-123, arXiv 1808.04962)
 verified by web search. nc_mnist_h64_T1 started 04:52.
+
+## 05:15 UTC: the user's inference rule; new direction
+
+User message (verbatim): "All computations should run at inference time by evolving the dynamical
+system forward in time from some initial condition. Training can be done any way you want. Major
+Bonus points if training is ALSO done with celestial mechanics, but it's not required." (The
+message was cut off after "use as many agents as you need b"; I asked whether more followed.)
+
+My reading (stated to the user): a model's answer must come from one forward evolution of the
+gravitational system, followed only by reading the final state (which body is highest; a
+photograph of the stars). Linear read-outs, neural layers and outer loops of arithmetic around
+the simulation do not qualify.
+
+Where the existing models stand:
+- Classifier (97.12%): linear read-out. Does not qualify. The moons read-out (class = highest
+  of 10 moon bodies) does; queued next (nc_mnist_h64_moons, trainable masses, backprop).
+- Star generator: 20 Euler steps of flow matching around the flights, plus guidance arithmetic.
+  Does not qualify. New: a single-flight generator (noise = initial state of K heavy bodies,
+  stars launched from trained class-dependent positions, sample = photograph at the end).
+- Level 0 LM (2.101): linear read-out. Does not qualify. New: moons read-out (65 moons per
+  position, score = final height), trained on 8 random positions per window for cost.
+- Level 1 / Level 2 models (LayerNorm, linear maps, MLPs): do not qualify. Their queued jobs
+  are held (commented out with a "held 05:15" prefix in jobs/queue.txt; backup in
+  trash/queue_before_physical_0515.txt).
+
+Training by celestial mechanics ("echo"): for a Hamiltonian system with fixed masses and a
+static external field, kick-drift-kick leapfrog is exactly symplectic (J^T Omega J = Omega) and
+reversible (R Phi R = Phi^-1). Hence dL/dz0 = Omega R J(R z_T) R Omega^-1 g: the gradient with
+respect to the initial state is measured by running the same physics forwards from the
+time-reversed final state with a small injected error, and comparing the arrival with the
+time-reversed initial state. In (q, p): inject q_e = q_T - delta g_p, p_e = -p_T - delta g_q;
+dL/dq0 = -u_p, dL/dp0 = -u_q, u = d(arrival)/d delta (central difference of +delta and
+-delta). Check by hand on a 1-D free particle (H = p^2/2, L = q_T): gives dL/dq0 = 1,
+dL/dp0 = T, correct. Parameters of H that enter V linearly (Upsilon) become frozen coordinates
+whose momentum collects the gradient. Exact for the discrete map, not only as dt -> 0. Does not
+hold for the causal (restricted) LM: a non-symmetric mask breaks the symplectic structure.
+
+Literature: this is Hamiltonian Echo Backpropagation (V. Lopez-Pastor and F. Marquardt,
+"Self-learning machines based on Hamiltonian echo backpropagation", Phys. Rev. X 13, 031020
+(2023), arXiv 2103.04992). I read Sections I-VI.B (pages 1-16 of arXiv v2). Their scheme:
+forward pass; inject the error by a brief "cost-function Hamiltonian"; time-reverse (phase
+conjugation); let the echo run; time-reverse again; the deviation of the echo from the initial
+state is the gradient (their eq. 22); a dissipative "decay step" turns it into an SGD update.
+Their proof is in continuous time with Green's functions of the linearised dynamics. In the
+1-D example above, their recipe (inject before the flip, with epsilon) and mine (inject after
+the flip, with -delta) give the same update. Differences in my version: discrete leapfrog map
+(exact), central difference of two echoes, Adam outside the physics instead of a decay step,
+and the trainable parameters are the bodies' own launch states.
+
+Build workflow wf_ea2a9fdf-52c launched 05:14: echo trainer (orrery/echo.py, train_echo.py),
+LM moons read-out, single-flight generator, each independently verified.

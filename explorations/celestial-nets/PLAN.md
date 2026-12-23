@@ -54,6 +54,26 @@ integrator. Celestial-mechanics tools that become network components:
 
 Legend: [x] done, [~] in progress (see Status below), [ ] not started.
 
+## Phase 2 (from 05:05 UTC Dec 23): the inference rule
+
+The user asked that all computation at inference be one forward evolution of the dynamical
+system from an initial condition. Training can be anything; training by celestial mechanics
+earns bonus points. Plan:
+
+- [ ] Q1. Classifier with the moons read-out (class = highest moon), backprop, trainable masses
+      (queued job nc_mnist_h64_moons).
+- [ ] Q2. Echo training (Hamiltonian echo backpropagation on the leapfrog map): orrery/echo.py,
+      tests against autograd, experiments/train_echo.py; runs with --grad echo and --grad
+      autograd, fixed masses, same seed.
+- [ ] Q3. LM with the moons read-out (65 moons per position); control with no flight (unigram).
+- [ ] Q4. Single-flight generator (noise = initial state of heavy bodies; photograph of stars);
+      control with no flight.
+- [ ] Q5. Page: replace the three machines with the physical versions.
+- [ ] Q6. Report: restructure around the rule. Level 1 and 2 results move to a secondary
+      section, clearly marked as not meeting it.
+- [ ] Q7. If time: Fashion-MNIST with the physical classifier; second seeds; echo for the
+      generator.
+
 ## Status (updated 04:53 UTC Dec 23)
 
 - P2: main model 97.12%, interacting 97.08%, field control 91.89%. dt/4 changes exactly one
