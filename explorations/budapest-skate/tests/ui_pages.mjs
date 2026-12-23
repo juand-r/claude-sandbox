@@ -16,8 +16,8 @@ const KILLED = /Target crashed|has been closed/, TRIES = 5;           // when th
 const FINGERS = /^touch/, MAPS = new Set(['map', 'map-walk', 'search', 'found']);
 // A scene stands still when nobody travels any more, the map is drawn and some frames have passed (a busy machine draws few per second).
 const settle = async (page, scene) => {
-  await page.waitForFunction((s) => { const { ui } = window.demo; return s === 'cover' ? document.querySelector('#cover span').textContent : !ui.travels.busy; }, scene, { timeout: 60000 });
-  if (MAPS.has(scene)) await page.waitForFunction(() => { const m = window.demo.ui.map; return m.town.ready && m.complete; }, null, { timeout: 90000 });
+  await page.waitForFunction((s) => { const { ui } = window.demo; return s === 'cover' ? document.querySelector('#cover span').textContent : !ui.travels.busy; }, scene);
+  if (MAPS.has(scene)) await page.waitForFunction(() => { const m = window.demo.ui.map; return m.town.ready && m.complete; });
   await page.evaluate(() => new Promise((ok) => { let n = 0; const f = () => (++n > 12 ? ok() : requestAnimationFrame(f)); f(); })); await page.waitForTimeout(500);
 };
 
