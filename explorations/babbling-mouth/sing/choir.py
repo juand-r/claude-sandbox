@@ -13,11 +13,12 @@ BEAT = 60 / 63                                   # seconds per beat
 HOLD, BREATHE = 0.55, 0.42                       # extra beats on the last note of a line; seconds for a breath
 CONS = dict(P=.085, B=.07, T=.085, D=.06, K=.09, G=.07, CH=.11, JH=.09, F=.10, V=.07, TH=.09, DH=.05, S=.115, Z=.09, SH=.12, ZH=.09, HH=.07, M=.075, N=.07, NG=.08, L=.07, R=.07, W=.07, Y=.06)
 GLIDE = 0.17                                     # a sung diphthong holds its first half and moves at the end
-# tract length, depth, folds, natural pitch, breath pressure, place on the stage (-1 left .. 1 right)
-PARTS = {"Soprano": dict(pharynx=.79, oral=.87, depth=.92, nose=.88, fold_len=.95, fold_scale=.70, f_nat=330, larynx_tube=.80, level=10.0, pan=-.65, gain=.95, glo=.27),
-         "Alto": dict(pharynx=.85, oral=.92, depth=.95, nose=.92, fold_len=1.08, fold_scale=.80, f_nat=230, larynx_tube=.78, level=9.5, pan=-.22, gain=.9, glo=.27),
-         "Tenor": dict(pharynx=.98, oral=.99, depth=1.0, nose=1.0, fold_len=1.35, fold_scale=.95, f_nat=160, larynx_tube=.75, level=10.0, pan=.25, gain=.95, glo=.27),
-         "Bass": dict(pharynx=1.12, oral=1.06, depth=1.04, nose=1.05, fold_len=1.6, fold_scale=1.1, f_nat=105, larynx_tube=.75, level=10.0, pan=.65, gain=1.05, glo=.27)}
+# tract length, depth, folds, natural pitch, breath pressure (cm of water), opening of the folds, place on the stage (-1 left .. 1 right).
+# The high voices need more breath: at 10 cm of water the soprano's folds stay shut on half of her notes.
+PARTS = {"Soprano": dict(pharynx=.79, oral=.87, depth=.92, nose=.88, fold_len=.95, fold_scale=.70, f_nat=330, larynx_tube=.80, level=18.0, pan=-.65, gain=.95, glo=.34),
+         "Alto": dict(pharynx=.85, oral=.92, depth=.95, nose=.92, fold_len=1.08, fold_scale=.80, f_nat=230, larynx_tube=.78, level=16.0, pan=-.22, gain=.9, glo=.34),
+         "Tenor": dict(pharynx=.98, oral=.99, depth=1.0, nose=1.0, fold_len=1.35, fold_scale=.95, f_nat=160, larynx_tube=.75, level=14.0, pan=.25, gain=.95, glo=.33),
+         "Bass": dict(pharynx=1.12, oral=1.06, depth=1.04, nose=1.05, fold_len=1.6, fold_scale=1.1, f_nat=105, larynx_tube=.75, level=12.0, pan=.65, gain=1.05, glo=.32)}
 FOUR = 4
 
 

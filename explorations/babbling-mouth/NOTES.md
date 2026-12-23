@@ -104,3 +104,10 @@ instead of 3.3 s. Checked on 16 pieces of human speech: the filters' output diff
 probability that the listeners give to the intended sound) rose from 0.115 to 0.222.
 Development score with Moonshine, 30 sentences, durations of the human reader: word error rate 1.02 before, 0.79 after (95% interval 0.68 to 0.90).
 It had practised no sentence. One of the four printed answers was fully right: "their fingers sear me like fire".
+
+## The choir was short of breath (04:08 to 04:14)
+With the first settings (10 cm of water for all) only 45% of the soprano's and 46% of the alto's long notes were within half a semitone. Held vowels were in tune,
+so the pitch control was fine. In the song the voice stopped altogether after some consonants, for whole notes: the folds, stretched for a high note, stayed
+shut and the pressure below them could not open them again. More pressure and a slightly wider opening cure it. Notes in tune for the soprano: 47% at 10 cm of
+water, 87% at 14, 95% at 18. New settings: soprano 18, alto 16, tenor 14, bass 12. All sixteen singers now have 93 to 100% of their long notes in tune.
+In speech the same thing hardly happens: vowels are silent for 0.4% of their time.
