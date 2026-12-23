@@ -233,15 +233,16 @@ CITY.bell_middle = bell(BELLS.bell_middle, 10, 24000, 0.6);
 CITY.bell_small = bell(BELLS.bell_small, 6.5, 24000, 0.3);
 
 // ---- a walker's shoes, for the free walk ----
+// A foot does not strike, it is laid down: many small touches within some hundredths of a second.  One single blow sounds like a shot.
 for (let k = 0; k < 4; k++) CITY['shoe_' + k] = (r) => {           // heel, then the ball of the foot
-  const rate = 32000, x = new Float32Array(Math.round(0.32 * rate)), roll = between(r, 0.075, 0.11);
-  burst(x, rate, 0.002, 0.0012, 0.05, 1.1, [['low', between(r, 260, 340), 0.8]], r); burst(x, rate, 0.002, 0.0005, 0.02, 0.8, [['band', between(r, 1400, 2300), 0.7]], r); mode(x, rate, 0.002, between(r, 170, 215), 0.06, 0.5, 0, 0.002);
-  burst(x, rate, roll, 0.012, 0.07, 0.3, [['band', between(r, 500, 900), 0.6]], r); burst(x, rate, roll + 0.01, 0.02, 0.08, 0.05, [['band', 2600, 0.5]], r);
+  const rate = 32000, x = new Float32Array(Math.round(0.36 * rate)), ball = between(r, 0.1, 0.14);
+  for (let q = 0; q < 9; q++) { const t = 0.002 + 0.03 * r(), a = between(r, 0.2, 0.7); mode(x, rate, t, between(r, 150, 260), 0.05, a, 0, 0.004); mode(x, rate, t, between(r, 380, 900), 0.03, a * 0.7, 0, 0.002); burst(x, rate, t, 0.001, 0.02, a * 0.35, [['band', between(r, 1200, 3200), 0.6]], r); }
+  for (let q = 0; q < 26; q++) burst(x, rate, ball + 0.09 * r(), 0.002, 0.02, between(r, 0.03, 0.16), [['band', between(r, 900, 5000), 0.6]], r);
   return shot(x, rate);
 };
 for (let k = 0; k < 4; k++) CITY['crunch_' + k] = (r) => {         // the same foot on gravel, leaves or grass
   const rate = 32000, x = new Float32Array(Math.round(0.42 * rate));
-  for (let q = 0; q < 34; q++) burst(x, rate, 0.004 + 0.26 * r() ** 1.3, 0.0008, between(r, 0.008, 0.03), Math.exp(gauss(r) * 0.6) * 0.22, [['band', between(r, 1200, 5200), 0.9]], r);
-  burst(x, rate, 0.003, 0.02, 0.09, 0.18, [['low', 300, 0.7]], r);
+  for (let q = 0; q < 420; q++) burst(x, rate, r() < 0.5 ? 0.005 + 0.09 * r() ** 0.8 : 0.1 + 0.2 * r(), 0.0004, between(r, 0.002, 0.008), Math.exp(gauss(r) * 0.4) * 0.08, [['band', between(r, 900, 8000), 0.7]], r);
+  burst(x, rate, 0.003, 0.02, 0.07, 0.1, [['low', 400, 0.7]], r);
   return shot(x, rate);
 };
