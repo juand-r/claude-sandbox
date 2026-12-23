@@ -6,6 +6,7 @@ import * as L from './ground.js';
 import * as F from './facade/glsl.js';
 import { Pieces } from './facade/pieces.js';
 import { Near } from './facade/near.js';
+import { Stains } from './facade/stains.js';
 import { SAMPLERS, setSamplers, WALL_STRIDE } from './facade/layout.js';
 
 const REGION = 1024, TILE = 256, TILES = 4;
@@ -18,7 +19,7 @@ export const DATA = './data/';
 export class City {
   name = 'city';
 
-  constructor(g) { this.g = g; this.regions = new Map(); this.queue = []; this.flying = 0; this.listeners = []; this.pieces = new Pieces(); this.near = new Near(this); }
+  constructor(g) { this.g = g; this.regions = new Map(); this.queue = []; this.flying = 0; this.listeners = []; this.pieces = new Pieces(); this.near = new Near(this); this.stains = new Stains(); }
 
   async init() {
     const { gpu } = this.g, gl = gpu.gl;
@@ -29,13 +30,14 @@ export class City {
     this.skyVis = gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: gl.R8, w: 256, h: 256, d: LAYERS });
     this.layers = Array.from({ length: LAYERS }, (_, i) => LAYERS - 1 - i);
     const p = (name, vs, fs, attribs) => ({ full: gpu.program(name, vs, fs, { attribs }), depth: gpu.program(name + 'Depth', vs, S.DEPTH_FS, { attribs, defines: { DEPTH_ONLY: 1 } }) });
+    const wallFs = F.wallFs(this.index, this.g.materials);
     this.prog = {
-      walls: p('walls', F.WALL_VS, F.WALL_FS, F.WALL_ATTRIBS), roofs: p('roofs', S.ROOF_VS, S.ROOF_FS, S.ROOF_ATTRIBS),
+      walls: p('walls', F.WALL_VS, wallFs, F.WALL_ATTRIBS), roofs: p('roofs', S.ROOF_VS, S.roofFs(this.index, this.g.materials), S.ROOF_ATTRIBS),
       ground: p('ground', L.GROUND_VS, L.groundFs(this.index, this.g.materials.glsl), L.GROUND_ATTRIBS),
     };
     // walls of tiles in which the near mesh stands behind real holes
-    this.cut = { full: gpu.program('wallsCut', F.WALL_VS, F.WALL_FS, { attribs: F.WALL_ATTRIBS, defines: { CUT: 1 } }), depth: gpu.program('wallsCutDepth', F.WALL_VS, F.WALL_CUT_FS, { attribs: F.WALL_ATTRIBS, defines: { CUT: 1, DEPTH_ONLY: 1 } }) };
-    await this.pieces.init(gpu, DATA + 'pieces/'); this.near.init(gpu, LAYERS);
+    this.cut = { full: gpu.program('wallsCut', F.WALL_VS, wallFs, { attribs: F.WALL_ATTRIBS, defines: { CUT: 1 } }), depth: gpu.program('wallsCutDepth', F.WALL_VS, F.wallCutFs(this.index), { attribs: F.WALL_ATTRIBS, defines: { CUT: 1, DEPTH_ONLY: 1 } }) };
+    await this.pieces.init(gpu, DATA + 'pieces/'); this.near.init(gpu, LAYERS); this.stains.init(gpu);
     this.workers = Array.from({ length: 2 }, () => {
       const w = new Worker(new URL('./city_worker.js', import.meta.url), { type: 'module' });
       w.onmessage = ({ data }) => { if (data.error) throw new Error(`Region ${data.id}: ${data.error}`); if (data.near) { this.near.arrive(data); return; } this.flying--; this.arrive(data); }; w.onerror = (e) => { throw new Error('City worker: ' + e.message); };
@@ -45,7 +47,7 @@ export class City {
     this.next = 0;
   }
 
-  ready() { this.pieces.finish(this.g.gpu); L.setLooks(this.g.gpu, this.prog.ground.full, this.index.looks); }   // all programs are compiled
+  ready() { this.pieces.finish(this.g.gpu); this.stains.finish(this.g.gpu, this.g.renderer.q.aniso); L.setLooks(this.g.gpu, this.prog.ground.full, this.index.looks); }   // all programs are compiled
 
   // ---- loading ----
   distance(x, pos) {                                               // from the camera to the square of a region, seen from above
@@ -87,7 +89,7 @@ export class City {
     if (d.ground) this.queue.push(() => mesh('ground', d.ground, 12, L.GROUND_LAYOUT(gl)));
     if (d.walls) {
       this.queue.push(() => mesh('walls', d.walls, WALL_STRIDE, F.WALL_LAYOUT(gl)));
-      this.queue.push(() => mesh('roofs', d.roofs, 12, [{ loc: 0, size: 2, type: I16 }, { loc: 1, size: 2, type: U16, offset: 4, integer: true }, { loc: 2, size: 2, type: I8, offset: 8 }, { loc: 3, size: 2, type: U8, offset: 10, integer: true }]));
+      this.queue.push(() => mesh('roofs', d.roofs, S.ROOF_STRIDE, S.ROOF_LAYOUT(gl)));
     }
     this.queue.push(() => {
       gl.activeTexture(gl.TEXTURE0);
@@ -145,7 +147,7 @@ export class City {
     list.sort((a, b) => a[0].dist - b[0].dist);                    // near things first, they hide the others
     gpu.bind(UNIT.buildings, this.table);
     if (!shadow) gpu.bind(0, this.skyVis);
-    gpu.bind(SAMPLERS.tNear, this.near.flags); gpu.bind(SAMPLERS.tOpen, this.pieces.open); gpu.bind(UNIT.facA, this.pieces.relief); gpu.bind(UNIT.facB, this.pieces.shares);
+    gpu.bind(SAMPLERS.tNear, this.near.flags); gpu.bind(SAMPLERS.tOpen, this.pieces.open); gpu.bind(UNIT.facA, this.pieces.relief); gpu.bind(UNIT.facB, this.pieces.shares); gpu.bind(SAMPLERS.tStains, this.stains.noise); gpu.bind(SAMPLERS.tTags, this.stains.tags);
     const holes = view.kind !== 'probe' && !(shadow && view.cascade > 1);                                  // where the near mesh is drawn, the walls have holes for it
     const pass = (prog, part, bitsOf) => {
       let u = null;

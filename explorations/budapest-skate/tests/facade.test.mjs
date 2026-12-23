@@ -71,7 +71,7 @@ test('cornices meet at the corners and look outwards', () => {
   const m = wallMesh(walls(), house(HOUSE), [[0, 4]], read), out = CORNICES[1].out * 0.9;
   for (const level of [0, 1]) {
     const all = []; for (const b of m.keep.byBlock.keys()) all.push(...vertices(nearMesh(m.keep, b, level, PIECES)));
-    const edge = all.filter((v) => v.mat === MAT.trim && v.y > 117.3 && Math.max(Math.abs(v.x) - 10, Math.abs(v.z) - 6) > out - 0.01);
+    const edge = all.filter((v) => (v.mat === MAT.trim || v.mat === MAT.cornice) && v.y > 117.3 && Math.max(Math.abs(v.x) - 10, Math.abs(v.z) - 6) > out - 0.01);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const at = edge.filter((v) => Math.abs(v.x - sx * (10 + out)) < 0.012 && Math.abs(v.z - sz * (6 + out)) < 0.012); assert.ok(at.length >= 2, `corner ${sx} ${sz} at level ${level}: ${at.length}`); }
     assert.ok(all.every((v) => Math.abs(v.x) < 11.2 && Math.abs(v.z) < 7.2), 'nothing flies away');
   }
