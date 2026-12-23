@@ -1,14 +1,2 @@
-Traceback (most recent call last):
-  File "/home/user/claude-sandbox/explorations/celestial-nets/experiments/baselines_pixels.py", line 13, in <module>
-    import torch
-  File "/home/user/claude-sandbox/explorations/celestial-nets/.venv/lib/python3.13/site-packages/torch/__init__.py", line 3391, in <module>
-    from torch import (
-    ...<4 lines>...
-    )
-  File "/home/user/claude-sandbox/explorations/celestial-nets/.venv/lib/python3.13/site-packages/torch/export/__init__.py", line 11, in <module>
-    from torch.fx.passes.infra.pass_base import PassResult
-  File "/home/user/claude-sandbox/explorations/celestial-nets/.venv/lib/python3.13/site-packages/torch/fx/passes/infra/__init__.py", line 1, in <module>
-    from . import pass_manager
-  File "/home/user/claude-sandbox/explorations/celestial-nets/.venv/lib/python3.13/site-packages/torch/fx/passes/infra/pass_manager.py", line 5, in <module>
-    from queue import Queue
-ImportError: cannot import name 'Queue' from 'queue' (consider renaming '/home/user/claude-sandbox/explorations/celestial-nets/experiments/queue.py' since it has the same name as the standard library module named 'queue' and prevents importing that standard library module)
+logreg {'params': 7850, 'val_acc': 0.9377999901771545, 'test_acc': 0.9225999712944031}
+mlp_5 {'params': 3985, 'val_acc': 0.902999997138977, 'test_acc': 0.8810999989509583}

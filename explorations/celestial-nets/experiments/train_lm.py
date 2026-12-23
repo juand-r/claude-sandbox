@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from orrery.data import load_shakespeare
 from orrery.transformer import CharLM
 from orrery.hamiltonian import HamiltonianLM
+from orrery.newtonian_lm import NewtonianLM
 
 RESULTS = Path(__file__).resolve().parent.parent / "results"
 
@@ -32,7 +33,10 @@ def get_args():
     p.add_argument("--layers", type=int, default=4)
     p.add_argument("--heads", type=int, default=4)
     p.add_argument("--ctx", type=int, default=128)
-    p.add_argument("--arch", default="transformer", choices=["transformer", "hamiltonian"])
+    p.add_argument("--arch", default="transformer", choices=["transformer", "hamiltonian", "newtonian"])
+    p.add_argument("--K", type=int, default=8, help="newtonian arch: bodies per token")
+    p.add_argument("--sim_steps", type=int, default=8, help="newtonian arch: leapfrog steps")
+    p.add_argument("--dt", type=float, default=0.25, help="newtonian arch: leapfrog step size")
     p.add_argument("--n_sheets", type=int, default=None, help="hamiltonian arch: sheets per layer (default 8d)")
     p.add_argument("--G", type=float, default=0.05, help="hamiltonian arch: initial G")
     p.add_argument("--mixer", default="softmax", choices=["softmax", "grav"])
@@ -58,6 +62,8 @@ def get_args():
 
 
 def build(args, vocab):
+    if args.arch == "newtonian":
+        return NewtonianLM(vocab, ctx_len=args.ctx, K=args.K, n_steps=args.sim_steps, dt=args.dt, eps=args.eps)
     if args.arch == "hamiltonian":
         return HamiltonianLM(vocab, d=args.d, n_layers=args.layers, n_heads=args.heads, ctx_len=args.ctx,
                              n_sheets=args.n_sheets, d_head=args.d_head, eps=args.eps, G=args.G)
@@ -104,8 +110,9 @@ def main():
     model = build(args, len(chars))
     fwd = torch.compile(model)
     n_params = sum(p.numel() for p in model.parameters())
-    decay = [p for p in model.parameters() if p.dim() >= 2]
-    no_decay = [p for p in model.parameters() if p.dim() < 2]
+    # no weight decay for the Newtonian LM: decay would pull every body towards the origin
+    decay = [p for p in model.parameters() if p.dim() >= 2 and args.arch != "newtonian"]
+    no_decay = [p for p in model.parameters() if p.dim() < 2 or args.arch == "newtonian"]
     opt = torch.optim.AdamW([{"params": decay, "weight_decay": args.wd},
                              {"params": no_decay, "weight_decay": 0.0}], lr=args.lr, betas=(0.9, 0.99))
     print(f"params {n_params}", flush=True)

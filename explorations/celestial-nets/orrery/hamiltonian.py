@@ -23,6 +23,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from . import gravity as gr
+from .reversible import reversible_kick_drift
 
 
 class HamiltonianGravity(nn.Module):
@@ -67,8 +68,9 @@ class HamiltonianLayer(nn.Module):
 
 class HamiltonianLM(nn.Module):
     def __init__(self, vocab, d=128, n_layers=4, n_heads=8, ctx_len=128, n_sheets=None,
-                 dt=1.0, d_head=3, eps=1.0, G=0.05):
+                 dt=1.0, d_head=3, eps=1.0, G=0.05, reversible=False):
         super().__init__()
+        self.reversible = reversible   # O(1)-memory backprop by time reversal
         n_sheets = 8 * d if n_sheets is None else n_sheets
         self.ctx_len, self.dt = ctx_len, dt
         self.tok = nn.Embedding(vocab, d)          # initial positions (unit scale)
@@ -91,9 +93,12 @@ class HamiltonianLM(nn.Module):
         v = torch.zeros_like(q)
         m = self.masses(q, self.layers[0].grav.h)
         mask = gr.pair_mask(N, causal=True, device=q.device, dtype=q.dtype)
-        for layer in self.layers:
-            v = v + self.dt * layer(q, m, mask)
-            q = q + self.dt * v
+        if self.reversible:
+            q, v = reversible_kick_drift(self.layers, q, v, aux=(m, mask), dt=self.dt)
+        else:
+            for layer in self.layers:
+                v = v + self.dt * layer(q, m, mask)
+                q = q + self.dt * v
         return self.head(self.ln_f(q))
 
     @torch.no_grad()

@@ -5,7 +5,7 @@ Queue file format: one job per line, "name | shell command". Lines starting with
 ignored. A job runs once; its output goes to results/logs/<name>.log. Started jobs are
 recorded in jobs/started.txt, finished ones (with exit code) in jobs/finished.txt.
 
-  nohup python experiments/queue.py --k 2 &
+  nohup python experiments/jobqueue.py --k 2 &
 """
 import argparse
 import subprocess

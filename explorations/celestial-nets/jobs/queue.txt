@@ -21,3 +21,6 @@ flow_mnist_softmax | .venv/bin/python experiments/train_flow.py --name flow_mnis
 flow_mnist_grav_rv | .venv/bin/python experiments/train_flow.py --name flow_mnist_grav_rv --mixer grav --mode restricted --heads 4 --d_value 29
 vit_cifar_softmax | .venv/bin/python experiments/train_vision.py --name vit_cifar_softmax --dataset cifar10 --mixer softmax --heads 4 --epochs 15
 vit_cifar_grav_rv | .venv/bin/python experiments/train_vision.py --name vit_cifar_grav_rv --dataset cifar10 --mixer grav --mode restricted --heads 4 --d_value 29 --epochs 15
+lm_newtonian | .venv/bin/python experiments/train_lm.py --name lm_newtonian --arch newtonian --ctx 64 --K 8 --sim_steps 8 --dt 0.25 --eps 0.5 --lr 1e-2 --min_lr 1e-3
+bench_pm | .venv/bin/python experiments/bench_pm.py --threads 2
+bench_reversible | .venv/bin/python experiments/bench_reversible.py

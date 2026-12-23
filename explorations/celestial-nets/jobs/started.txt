@@ -1,1 +1,2 @@
 baselines_mnist
+eval_cnn_mnist

@@ -76,3 +76,16 @@ def test_hamiltonian_force_is_gradient_and_lm_causal():
     idx2 = idx.clone()
     idx2[:, 8:] = (idx2[:, 8:] + 1) % 11
     torch.testing.assert_close(out[:, :8], lm(idx2)[:, :8], rtol=0, atol=1e-5)
+
+
+def test_newtonian_lm_is_causal():
+    from orrery.newtonian_lm import NewtonianLM
+    torch.manual_seed(0)
+    lm = NewtonianLM(vocab=11, ctx_len=12, K=3, n_steps=4)
+    idx = torch.randint(0, 11, (2, 12))
+    out = lm(idx)
+    idx2 = idx.clone()
+    idx2[:, 7:] = (idx2[:, 7:] + 1) % 11
+    out2 = lm(idx2)
+    torch.testing.assert_close(out[:, :7], out2[:, :7], rtol=0, atol=1e-5)
+    assert (out[:, 7:] - out2[:, 7:]).abs().max() > 1e-4

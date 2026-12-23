@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gravitational digit reader</title>
+<meta name="claude:search" content="An interactive page where a handwritten digit is turned into a mass distribution and a trained swarm of test particles falls through its gravity; where the particles end up decides which digit it is. You draw a digit or pick an example, watch the particle orbits animate in 3-D, and read the class probabilities. It is an explainer of a classifier built from pure Newtonian mechanics, like a planetarium simulation of a neural network.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f12);--ink:light-dark(#111216,#eceff4);--mute:light-dark(#5d6170,#9aa0ad);--rule:light-dark(#d9dbe1,#2a2d35);--acc:light-dark(#2348e8,#7b93ff);--panel:light-dark(#f3f4f7,#16181d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 12px;font-weight:800;font-stretch:112%}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 16px;font-weight:750;font-stretch:108%}
+p{max-width:68ch;margin:0 0 12px}
+.lede{font-size:18px;color:var(--mute)}
+header{border-bottom:3px solid var(--ink)}
+header.band{padding-block:clamp(18px,2.5vw,36px)}
+main.band{padding-block:clamp(18px,2.5vw,36px)}
+.stage{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr) minmax(0,240px);gap:24px;align-items:start}
+@media(max-width:980px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#simbox{grid-column:1/-1;grid-row:1}}
+@media(max-width:560px){.stage{grid-template-columns:minmax(0,1fr)}}
+.label{font-size:14px;color:var(--mute);margin:0 0 6px}
+#draw{width:100%;aspect-ratio:1;background:var(--panel);border:1px solid var(--rule);touch-action:none;cursor:crosshair;display:block}
+#sim{width:100%;aspect-ratio:1.25;background:var(--panel);border:1px solid var(--rule);display:block;touch-action:none;cursor:grab}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ex button{min-width:44px;padding:0}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:20px minmax(0,1fr) 52px;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.bar i{display:block;height:22px;background:var(--rule)}
+.bar i b{display:block;height:100%;background:var(--mute)}
+.bar.top i b{background:var(--acc)}
+.bar span:last-child{text-align:right;color:var(--mute);font-size:14px}
+.verdict{font-size:44px;font-weight:800;line-height:1;margin:6px 0 16px;font-stretch:112%}
+.verdict small{font-size:15px;font-weight:400;color:var(--mute);display:block;margin-top:6px;font-stretch:100%}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px;margin-top:8px}
+.steps div{border-top:2px solid var(--ink);padding-top:10px}
+.steps h3{margin:0 0 6px;font-size:18px}
+.cmp{display:grid;gap:10px;max-width:760px;margin-top:12px}
+.cmp .bar{grid-template-columns:minmax(0,260px) minmax(0,1fr) 64px}
+.note{font-size:14px;color:var(--mute)}
+.alt{background:var(--panel)}
+figure{margin:0}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Gravitational digit reader</h1>
+<p class="lede">The ink of a digit becomes mass. Sixty-four test particles, launched from positions and with velocities found by training, fall through its gravity for three time units. A linear read-out of where they end up and how fast they move decides the digit. Nothing else computes: no neurons, only Newton's law of gravitation.</p>
+</div></header>
+
+<main class="band"><div class="wrap stage">
+<section>
+<p class="label">Draw a digit (or pick an example)</p>
+<canvas id="draw" width="280" height="280" aria-label="Drawing pad"></canvas>
+<div class="row"><button id="clear">Clear</button><button id="replay">Replay orbits</button></div>
+<p class="label" style="margin-top:14px">Examples from the MNIST test set</p>
+<div class="row ex" id="examples"></div>
+</section>
+
+<section id="simbox">
+<p class="label" id="simlabel">The digit as a mass distribution in the plane z = 0, and the particles' flights. Drag to turn the view.</p>
+<canvas id="sim" aria-label="Simulation view"></canvas>
+<div class="row">
+<button id="v-tilt" aria-pressed="true">Tilted view</button>
+<button id="v-top" aria-pressed="false">Top view</button>
+<button id="s-coarse" aria-pressed="true">30 time steps</button>
+<button id="s-fine" aria-pressed="false">120 time steps</button>
+</div>
+<p class="note" id="steps-note"></p>
+</section>
+
+<section>
+<p class="label">Read-out</p>
+<div class="verdict" id="verdict">?<small>draw something</small></div>
+<div class="bars" id="bars"></div>
+</section>
+</div></main>
+
+<section class="band alt"><div class="wrap">
+<h2>Four steps, all of them physics</h2>
+<div class="steps">
+<div><h3>Light becomes mass</h3><p>Each of the 784 pixels sits on a grid in the plane z = 0 with mass equal to its brightness times one trained mass-to-light ratio. The digit is a small flat galaxy.</p></div>
+<div><h3>Probes are launched</h3><p>Sixty-four massless probes start at trained positions above and below the plane, with trained velocities. They are the only learned part of the system, apart from the read-out.</p></div>
+<div><h3>Gravity acts</h3><p>The probes move under softened Newtonian gravity, a = &Sigma; m (s &minus; x) / (|s &minus; x|&sup2; + &epsilon;&sup2;)<sup>3/2</sup>, integrated with the leapfrog method. Probes that pass near strokes are deflected and oscillate through the plane.</p></div>
+<div><h3>Where they land decides</h3><p>The final positions and velocities of the probes, 384 numbers, go through one linear map to ten scores. The highest score is the answer.</p></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2 id="cmp-title">How good is it?</h2>
+<p id="cmp-text"></p>
+<div class="cmp" id="cmp"></div>
+<p class="note" id="cmp-note"></p>
+</div></section>
+
+<footer class="band alt"><div class="wrap">
+<p class="note">Data: MNIST handwritten digits (LeCun, Cortes and Burges). The model was trained by backpropagation through the leapfrog integrator in PyTorch; this page re-runs the same trained system in your browser. Code: explorations/celestial-nets in the sandbox repository.</p>
+</div></footer>
+
+<span id="c-acc" style="color:var(--acc)" hidden></span><span id="c-mute" style="color:var(--mute)" hidden></span>
+<script>
+{
+const MODEL = /*MODEL_JSON*/;
+const EXAMPLES = /*EXAMPLES_JSON*/;
+const STATS = /*STATS_JSON*/;
+const S = MODEL.side, P = S * S, H = MODEL.n_probes, NB = MODEL.n_bodies;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// pixel sites on the z = 0 plane (same layout as orrery.newtonian.pixel_sites)
+const sites = new Float64Array(P * 3);
+for (let r = 0; r < S; r++) for (let c = 0; c < S; c++) {
+  const p = r * S + c, h = (S - 1) / 2;
+  sites[3 * p] = c - h; sites[3 * p + 1] = h - r; sites[3 * p + 2] = 0;
+}
+
+function simulate(img, nSteps, dt) {
+  const src = [], ms = [];
+  for (let p = 0; p < P; p++) if (img[p] > 0) { src.push(p); ms.push(MODEL.upsilon * img[p]); }
+  const eps2 = MODEL.eps * MODEL.eps;
+  const q = new Float64Array(NB * 3), v = new Float64Array(NB * 3), a = new Float64Array(NB * 3);
+  for (let i = 0; i < NB; i++) for (let k = 0; k < 3; k++) { q[3 * i + k] = MODEL.q0[i][k]; v[3 * i + k] = MODEL.v0[i][k]; }
+  const traj = new Float32Array((nSteps + 1) * NB * 3);
+  const accel = () => {
+    a.fill(0);
+    for (let i = 0; i < NB; i++) {
+      const x = q[3 * i], y = q[3 * i + 1], z = q[3 * i + 2];
+      let ax = 0, ay = 0, az = 0;
+      for (let s = 0; s < src.length; s++) {
+        const p = src[s], dx = sites[3 * p] - x, dy = sites[3 * p + 1] - y, dz = -z;
+        const r2 = dx * dx + dy * dy + dz * dz + eps2, w = ms[s] / (r2 * Math.sqrt(r2));
+        ax += w * dx; ay += w * dy; az += w * dz;
+      }
+      if (MODEL.interacting) for (let j = 0; j < NB; j++) if (j !== i) {
+        const dx = q[3 * j] - x, dy = q[3 * j + 1] - y, dz = q[3 * j + 2] - z;
+        const r2 = dx * dx + dy * dy + dz * dz + eps2, w = MODEL.masses[j] / (r2 * Math.sqrt(r2));
+        ax += w * dx; ay += w * dy; az += w * dz;
+      }
+      a[3 * i] = ax; a[3 * i + 1] = ay; a[3 * i + 2] = az;
+    }
+  };
+  traj.set(q, 0);
+  accel();
+  for (let t = 1; t <= nSteps; t++) {
+    for (let k = 0; k < NB * 3; k++) { v[k] += 0.5 * dt * a[k]; q[k] += dt * v[k]; }
+    accel();
+    for (let k = 0; k < NB * 3; k++) v[k] += 0.5 * dt * a[k];
+    traj.set(q, t * NB * 3);
+  }
+  return { q, v, traj, nSteps };
+}
+
+function readout(q, v) {
+  const f = new Float64Array(6 * H);
+  for (let h = 0; h < H; h++) for (let k = 0; k < 3; k++) { f[6 * h + k] = q[3 * h + k]; f[6 * h + 3 + k] = v[3 * h + k]; }
+  const z = MODEL.b.map((b, c) => { let s = b; const w = MODEL.W[c]; for (let i = 0; i < f.length; i++) s += w[i] * f[i]; return s; });
+  const mx = Math.max(...z), e = z.map(x => Math.exp(x - mx)), tot = e.reduce((s, x) => s + x, 0);
+  return e.map(x => x / tot);
+}
+
+// ---------- drawing pad and MNIST-style preprocessing ----------
+const pad = document.getElementById('draw'), pctx = pad.getContext('2d');
+let drawing = false, last = null, img = new Float64Array(P);
+function inkColour() { return getComputedStyle(document.body).color; }
+pad.addEventListener('pointerdown', e => { drawing = true; pad.setPointerCapture(e.pointerId); last = pt(e); stroke(last, last); });
+pad.addEventListener('pointermove', e => { if (!drawing) return; const p = pt(e); stroke(last, p); last = p; });
+pad.addEventListener('pointerup', () => { if (drawing) { drawing = false; fromPad(); } });
+pad.addEventListener('pointercancel', () => { drawing = false; });
+function pt(e) { const r = pad.getBoundingClientRect(); return [(e.clientX - r.left) * pad.width / r.width, (e.clientY - r.top) * pad.height / r.height]; }
+function stroke(a, b) {
+  pctx.strokeStyle = inkColour(); pctx.lineWidth = 22; pctx.lineCap = 'round'; pctx.lineJoin = 'round';
+  pctx.beginPath(); pctx.moveTo(a[0], a[1]); pctx.lineTo(b[0], b[1]); pctx.stroke();
+}
+function fromPad() {
+  const d = pctx.getImageData(0, 0, pad.width, pad.height).data;
+  let x0 = pad.width, y0 = pad.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < pad.height; y++) for (let x = 0; x < pad.width; x++) if (d[4 * (y * pad.width + x) + 3] > 20) {
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  if (x1 < 0) return;
+  // MNIST: fit the bounding box into 20 x 20, keep aspect, centre the mass in 28 x 28
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, sc = 20 / Math.max(bw, bh);
+  const tmp = document.createElement('canvas'); tmp.width = tmp.height = S;
+  const t = tmp.getContext('2d');
+  const place = (ox, oy) => { t.clearRect(0, 0, S, S); t.drawImage(pad, x0, y0, bw, bh, ox, oy, bw * sc, bh * sc); return t.getImageData(0, 0, S, S).data; };
+  let px = place((S - bw * sc) / 2, (S - bh * sc) / 2);
+  let m = 0, cx = 0, cy = 0;
+  for (let p = 0; p < P; p++) { const w = px[4 * p + 3] / 255; m += w; cx += w * (p % S); cy += w * Math.floor(p / S); }
+  px = place((S - bw * sc) / 2 + (S - 1) / 2 - cx / m, (S - bh * sc) / 2 + (S - 1) / 2 - cy / m);
+  for (let p = 0; p < P; p++) img[p] = px[4 * p + 3] / 255;
+  run();
+}
+function showOnPad(arr) {
+  pctx.clearRect(0, 0, pad.width, pad.height);
+  const c = pad.width / S; pctx.fillStyle = inkColour();
+  for (let p = 0; p < P; p++) if (arr[p] > 0) { pctx.globalAlpha = arr[p]; pctx.fillRect((p % S) * c, Math.floor(p / S) * c, c + 0.5, c + 0.5); }
+  pctx.globalAlpha = 1;
+}
+document.getElementById('clear').onclick = () => { pctx.clearRect(0, 0, pad.width, pad.height); img = new Float64Array(P); result = null; drawSim(0); showBars(null); };
+
+// ---------- simulation view ----------
+const sim = document.getElementById('sim'), sctx = sim.getContext('2d');
+let az = -0.5, el = 0.95, fine = false, result = null, frame = 0, anim = null;
+function resize() { const r = sim.getBoundingClientRect(), d = devicePixelRatio || 1; sim.width = Math.round(r.width * d); sim.height = Math.round(r.height * d); drawSim(frame); }
+const ro = new ResizeObserver(resize); ro.observe(sim);
+function proj(x, y, z) {
+  const X = x * Math.cos(az) - y * Math.sin(az), Y = x * Math.sin(az) + y * Math.cos(az);
+  const s = Math.min(sim.width, sim.height) / 38;
+  return [sim.width / 2 + s * X, sim.height / 2 - s * (Y * Math.sin(el) + z * Math.cos(el))];
+}
+function drawSim(upto) {
+  // canvas needs resolved colours: read them from elements styled with the CSS variables
+  const ink = getComputedStyle(document.body).color;
+  const acc = getComputedStyle(document.getElementById('c-acc')).color;
+  const mute = getComputedStyle(document.getElementById('c-mute')).color;
+  sctx.clearRect(0, 0, sim.width, sim.height);
+  const h = (S - 1) / 2 + 0.5;
+  sctx.strokeStyle = mute; sctx.lineWidth = 1; sctx.beginPath();
+  [[-h, -h], [h, -h], [h, h], [-h, h], [-h, -h]].forEach(([x, y], i) => { const [u, w] = proj(x, y, 0); i ? sctx.lineTo(u, w) : sctx.moveTo(u, w); });
+  sctx.stroke();
+  sctx.fillStyle = ink;
+  for (let p = 0; p < P; p++) if (img[p] > 0) {
+    sctx.globalAlpha = Math.min(1, img[p]);
+    const x = sites[3 * p], y = sites[3 * p + 1];
+    sctx.beginPath();
+    [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]].forEach(([dx, dy], i) => { const [u, w] = proj(x + dx, y + dy, 0); i ? sctx.lineTo(u, w) : sctx.moveTo(u, w); });
+    sctx.fill();
+  }
+  sctx.globalAlpha = 1;
+  const d = devicePixelRatio || 1;
+  if (!result) {
+    sctx.fillStyle = acc;
+    for (let i = 0; i < NB; i++) { const [u, w] = proj(...MODEL.q0[i]); sctx.beginPath(); sctx.arc(u, w, 2.2 * d, 0, 7); sctx.fill(); }
+    return;
+  }
+  const T = result.traj, n = Math.min(upto, result.nSteps);
+  sctx.strokeStyle = acc; sctx.lineWidth = 1.2 * d; sctx.globalAlpha = 0.75;
+  for (let i = 0; i < NB; i++) {
+    sctx.beginPath();
+    for (let t = 0; t <= n; t++) { const o = (t * NB + i) * 3, [u, w] = proj(T[o], T[o + 1], T[o + 2]); t ? sctx.lineTo(u, w) : sctx.moveTo(u, w); }
+    sctx.stroke();
+  }
+  sctx.globalAlpha = 1; sctx.fillStyle = acc;
+  for (let i = 0; i < NB; i++) { const o = (n * NB + i) * 3, [u, w] = proj(T[o], T[o + 1], T[o + 2]); sctx.beginPath(); sctx.arc(u, w, 2.6 * d, 0, 7); sctx.fill(); }
+}
+function animate() {
+  cancelAnimationFrame(anim);
+  if (!result) return;
+  if (reduce) { frame = result.nSteps; drawSim(frame); return; }
+  const start = performance.now(), dur = 2200;
+  const tick = now => { const f = Math.min(1, (now - start) / dur); frame = Math.round(f * result.nSteps); drawSim(frame); if (f < 1) anim = requestAnimationFrame(tick); };
+  anim = requestAnimationFrame(tick);
+}
+let drag = null;
+sim.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY, az, el]; sim.setPointerCapture(e.pointerId); });
+sim.addEventListener('pointermove', e => { if (!drag) return; az = drag[2] + (e.clientX - drag[0]) * 0.01; el = Math.max(0.05, Math.min(Math.PI / 2, drag[3] + (e.clientY - drag[1]) * 0.01)); drawSim(frame); });
+sim.addEventListener('pointerup', () => { drag = null; });
+const setPressed = (on, off) => { on.setAttribute('aria-pressed', 'true'); off.setAttribute('aria-pressed', 'false'); };
+const vt = document.getElementById('v-tilt'), vp = document.getElementById('v-top'), sc = document.getElementById('s-coarse'), sf = document.getElementById('s-fine');
+vt.onclick = () => { az = -0.5; el = 0.95; setPressed(vt, vp); drawSim(frame); };
+vp.onclick = () => { az = 0; el = Math.PI / 2; setPressed(vp, vt); drawSim(frame); };
+sc.onclick = () => { fine = false; setPressed(sc, sf); run(); };
+sf.onclick = () => { fine = true; setPressed(sf, sc); run(); };
+document.getElementById('replay').onclick = animate;
+
+// ---------- read-out display ----------
+const bars = document.getElementById('bars'), verdict = document.getElementById('verdict');
+function showBars(p) {
+  bars.innerHTML = Array.from({ length: 10 }, (_, c) => {
+    const v = p ? p[c] : 0, top = p && v === Math.max(...p);
+    return `<div class="bar${top ? ' top' : ''}"><span>${c}</span><i><b style="width:${(100 * v).toFixed(1)}%"></b></i><span>${p ? (100 * v).toFixed(1) + '%' : ''}</span></div>`;
+  }).join('');
+  if (!p) { verdict.innerHTML = '?<small>draw something</small>'; return; }
+  const c = p.indexOf(Math.max(...p));
+  verdict.innerHTML = `${c}<small>probability ${(100 * p[c]).toFixed(1)}%</small>`;
+}
+function run() {
+  if (!img.some(x => x > 0)) return;
+  const n = fine ? 4 * MODEL.n_steps : MODEL.n_steps, dt = fine ? MODEL.dt / 4 : MODEL.dt;
+  result = simulate(img, n, dt);
+  const p = readout(result.q, result.v);
+  showBars(p);
+  document.getElementById('steps-note').textContent = `${n} leapfrog steps of size ${dt}; the same flight time either way. Refining the steps barely changes the answer, so the classifier relies on the continuous dynamics, not on the step size.`;
+  animate();
+  return p;
+}
+
+// ---------- examples and comparison ----------
+document.getElementById('examples').innerHTML = EXAMPLES.map((e, i) => `<button data-i="${i}" aria-label="Example digit ${e.label}">${e.label}</button>`).join('');
+document.getElementById('examples').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const ex = EXAMPLES[+b.dataset.i], raw = atob(ex.b64);
+  for (let p = 0; p < P; p++) img[p] = raw.charCodeAt(p) / 255;
+  showOnPad(img); run();
+};
+document.getElementById('cmp-text').textContent = STATS.text;
+document.getElementById('cmp').innerHTML = STATS.rows.map(r => `<div class="bar${r.hi ? ' top' : ''}"><span>${r.name}</span><i><b style="width:${Math.max(0, (r.acc - STATS.floor) / (100 - STATS.floor) * 100).toFixed(1)}%"></b></i><span>${r.acc.toFixed(1)}%</span></div>`).join('');
+document.getElementById('cmp-note').textContent = STATS.note;
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => drawSim(frame));
+new MutationObserver(() => drawSim(frame)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+window.__orrery = { simulate, readout, run, setImage: a => { img = Float64Array.from(a); return run(); } };
+showBars(null);
+document.getElementById('examples').querySelector('button[data-i="7"]').click();
+}
+</script>
+</body>
+</html>

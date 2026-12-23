@@ -61,3 +61,21 @@ Restarted both Level 0 runs with torch.compile and a fixed source count of 352 p
 softmax 4 heads 0.25 s/step (816k params); grav nbody 8 heads 0.62 s (583k); grav
 restricted 8 heads 0.53 s (595k); restricted + values (8 heads, d_value 13) 0.28 s (701k);
 restricted + values (4 heads, d_value 29) 0.23 s (693k).
+
+00:12 Level 1 Hamiltonian LM (orrery/hamiltonian.py): tied output projection = P^T makes
+the gravity force a gradient; masses fixed from the input embedding; sheet fields as MLP;
+no LayerNorm inside the dynamics. Test: layer force equals -grad U per unit mass
+(my first test omitted the mass weighting of the external potential; the test was wrong,
+not the model). Reversible backprop (orrery/reversible.py): gradients equal autograd to
+1e-9 (float64) and 1e-4 (float32) through 6 causal Hamiltonian layers.
+
+00:14 Bug: experiments/queue.py shadowed the stdlib `queue` module (scripts put
+experiments/ on sys.path; torch.compile imports queue). All queued jobs crashed.
+Renamed to jobqueue.py. Rule: never name a script after a stdlib module.
+
+00:15 Pixel baselines (MNIST, Adam 10 epochs): logistic regression val 93.8%, test 92.3%
+(7,850 params); MLP 784-5-10 val 90.3%, test 88.1% (3,985 params).
+Level 0, 64 test-particle probes (4,235 params) is at val 96.4% after 600 of 1718 steps.
+
+00:18 n-gram baselines on TinyShakespeare val (additive smoothing, fit on train), nats/char:
+1-gram 3.347, 2-gram 2.484, 3-gram 2.050, 4-gram 1.784.
