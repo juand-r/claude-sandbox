@@ -5,6 +5,7 @@
 import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
 import { load } from '../core/container.js';
 import { boxVisible } from '../core/math.js';
+import { WATER } from '../render/water.js';
 import { DATA } from './city.js';
 
 const REGION = 1024, WIDTH = 2048;                                 // texels in a row of the box texture
@@ -87,12 +88,12 @@ void main() {
 #endif
 }`;
 
-const GROUND_LOOK = `
+const GROUND_LOOK = `${WATER}
 uniform highp sampler2D tBase; uniform highp sampler2DArray tSharp;
 // rgb: colour (sRGB), a: 0 = open water, 1/255 = no trees, above: height of the canopy / 24 m
 void ground(inout Surface s, vec4 c, vec2 p) {
   vec3 a = toLinear(c.rgb); float tree = smoothstep(0.02, 0.10, c.a);
-  if (c.a < 0.002) { s.albedo = vec3(0.022, 0.030, 0.024); s.rough = 0.12; s.model = MODEL_WATER; s.normal = vec3(0, 1, 0); return; }
+  if (c.a < 0.002) { water(s, p, length(fwidth(p))); return; }
   // crowns: bumps of about 8 m, and the colour of the season
   vec2 e = vec2(1.2, 0.0); float h = vnoise(p * 0.14), hx = vnoise((p + e.xy) * 0.14), hz = vnoise((p + e.yx) * 0.14), r = vnoise(p * 0.05 + 9.0);
   vec3 leaf = a * (0.7 + 0.6 * h), fall = mix(vec3(0.20, 0.10, 0.025), vec3(0.16, 0.055, 0.02), r), bare = vec3(0.085, 0.072, 0.058) * (0.7 + 0.6 * h);

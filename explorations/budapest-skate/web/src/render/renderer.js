@@ -21,6 +21,10 @@ export class Renderer {
     this.hooks = { light: {}, pencil: null };                      // filled by features before build()
     this.t = {}; this.fb = {};
     this.index = 0; this.reset = true;
+    this.helpers = {
+      full: (fb, w, h, prog, set) => { gpu.bindTarget(fb, w, h); const u = gpu.use(prog); set(u); gpu.fullscreen(); },
+      tex: (u, name, unit, t) => { if (u[name]) { gpu.bind(unit, t); gpu.gl.uniform1i(u[name], unit); } },
+    };
     this.look = { bloom: 0.045, sharpen: 0.55, vignette: 0.35, saturation: 1.12 };
   }
 
@@ -35,6 +39,7 @@ export class Renderer {
       down: gpu.program('bloomDown', F, P.BLOOM_DOWN_FS), up: gpu.program('bloomUp', F, P.BLOOM_UP_FS),
       meter: gpu.program('meter', F, P.METER_FS), final: gpu.program('final', F, P.FINAL_FS), debug: gpu.program('debug', F, P.DEBUG_FS),
     };
+    this.hooks.light.reflect?.build();
     const gl = gpu.gl;
     this.cloudShadow = gpu.texture({ format: gl.R8, w: 1, h: 1 });
     gl.bindTexture(gl.TEXTURE_2D, this.cloudShadow.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 1, 1, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([255]));
@@ -129,9 +134,7 @@ export class Renderer {
     for (const f of g.features) f.drawMoving?.(g, view);
     gpu.depthTest(false, false); gl.bindVertexArray(null);
 
-    const full = (fb, w, h, prog, set) => { gpu.bindTarget(fb, w, h); const u = gpu.use(prog); set(u); gpu.fullscreen(); };
-    const tex = (u, name, unit, t) => { if (u[name]) { gpu.bind(unit, t); gl.uniform1i(u[name], unit); } };
-    this.helpers = { full, tex };
+    const { full, tex } = this.helpers;
     const hw = Math.ceil(this.w / 2), hh = Math.ceil(this.h / 2), half = [hw, hh, 1 / hw, 1 / hh], gbuf = (u) => { tex(u, 'tDepth', 0, T.depth); tex(u, 'tG0', 1, T.g0); tex(u, 'tG1', 2, T.g1); tex(u, 'tG2', 3, T.g2); tex(u, 'tG3', 4, T.g3); };
     full(B.ao, hw, hh, this.p.ao, (u) => { gbuf(u); gl.uniform4f(u.uHalf, ...half); gl.uniform1f(u.uRadius, 1.6); });
     full(B.ao2, hw, hh, this.p.aoBlur, (u) => tex(u, 'tAo', 5, T.ao));
@@ -139,9 +142,7 @@ export class Renderer {
     // light, sky, haze
     this.shadows.bind();
     full(B.hdr, this.w, this.h, this.p.light, (u) => {
-      gbuf(u); tex(u, 'tAo', 5, T.ao2); tex(u, 'tSky', 6, g.sky.tex); tex(u, 'tCloudShadow', 7, this.cloudShadow);
-      gl.uniform4f(u.uHalf, ...half); gl.uniform4f(u.uCloudMap, ...this.cloudMap); g.sky.uniforms(u, this);
-      this.hooks.light.bind?.(u, this);
+      gbuf(u); tex(u, 'tAo', 5, T.ao2); gl.uniform4f(u.uHalf, ...half); this.lightInputs(u);
     });
     g.sky.draw(this);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.SRC_ALPHA);
@@ -173,6 +174,13 @@ export class Renderer {
     });
     if (this.debug) full(null, this.W, this.H, this.p.debug, (u) => { gbuf(u); tex(u, 'tAo', 5, T.ao2); tex(u, 'tLit', 6, lit); tex(u, 'tIn', 7, done); gl.uniform1i(u.uWhat, P.DEBUG.indexOf(this.debug)); });
     this.prev = { now, pos: [...cam.pos] }; this.index++; this.reset = false;
+  }
+
+  lightInputs(u) {                                                 // what the light pass needs beside the surfaces
+    const { gpu, sky } = this.g, gl = gpu.gl;
+    this.helpers.tex(u, 'tSky', 6, sky.tex); this.helpers.tex(u, 'tCloudShadow', 7, this.cloudShadow);
+    gl.uniform4f(u.uCloudMap, ...this.cloudMap); sky.uniforms(u, this);
+    this.hooks.light.lamps?.bind(u, this); this.hooks.light.reflect?.bind(u, this);
   }
 
   drawAll(view) {
