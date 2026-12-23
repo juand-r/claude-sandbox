@@ -11,3 +11,9 @@ runs/*.stdout
 trash/
 web/brain.json
 web/check.json
+docs/*.aux
+docs/*.log
+docs/*.out
+docs/*.blg
+docs/*.bbl
+docs/report.pdf
