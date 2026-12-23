@@ -1,0 +1,110 @@
+{
+ "A1 conf>=20":{
+  "images":107.0,
+  "rings":110.0,
+  "seen upstanding":0.532,
+  "seen said-gone":0.515,
+  "median offset m":5.0,
+  "marks":108.0,
+  "marks not at any register entry":45.0
+ },
+ "A1 conf>=50":{
+  "images":107.0,
+  "rings":110.0,
+  "seen upstanding":0.377,
+  "seen said-gone":0.364,
+  "median offset m":5.0,
+  "marks":46.0,
+  "marks not at any register entry":4.0
+ },
+ "A2 conf>=20":{
+  "images":107.0,
+  "rings":110.0,
+  "seen upstanding":0.558,
+  "seen said-gone":0.515,
+  "median offset m":5.0,
+  "marks":114.0,
+  "marks not at any register entry":50.0
+ },
+ "A2 conf>=50":{
+  "images":107.0,
+  "rings":110.0,
+  "seen upstanding":0.416,
+  "seen said-gone":0.364,
+  "median offset m":5.2,
+  "marks":49.0,
+  "marks not at any register entry":4.0
+ },
+ "A both agree conf>=20":{
+  "images":107.0,
+  "rings":110.0,
+  "seen upstanding":0.532,
+  "seen said-gone":0.515,
+  "median offset m":4.9,
+  "marks":90.0,
+  "marks not at any register entry":29.0
+ },
+ "A both agree conf>=50":{
+  "images":107.0,
+  "rings":110.0,
+  "seen upstanding":0.416,
+  "seen said-gone":0.394,
+  "median offset m":5.0,
+  "marks":50.0,
+  "marks not at any register entry":4.0
+ },
+ "B1 conf>=20":{
+  "images":107.0,
+  "rings":110.0,
+  "seen upstanding":0.558,
+  "seen said-gone":0.545,
+  "median offset m":5.0,
+  "marks":133.0,
+  "marks not at any register entry":63.0
+ },
+ "B1 conf>=50":{
+  "images":107.0,
+  "rings":110.0,
+  "seen upstanding":0.429,
+  "seen said-gone":0.424,
+  "median offset m":4.2,
+  "marks":52.0,
+  "marks not at any register entry":4.0
+ },
+ "B2 conf>=20":{
+  "images":107.0,
+  "rings":110.0,
+  "seen upstanding":0.558,
+  "seen said-gone":0.515,
+  "median offset m":4.2,
+  "marks":135.0,
+  "marks not at any register entry":68.0
+ },
+ "B2 conf>=50":{
+  "images":107.0,
+  "rings":110.0,
+  "seen upstanding":0.468,
+  "seen said-gone":0.364,
+  "median offset m":5.5,
+  "marks":52.0,
+  "marks not at any register entry":3.0
+ },
+ "B both agree conf>=20":{
+  "images":107.0,
+  "rings":110.0,
+  "seen upstanding":0.558,
+  "seen said-gone":0.515,
+  "median offset m":4.3,
+  "marks":111.0,
+  "marks not at any register entry":45.0
+ },
+ "B both agree conf>=50":{
+  "images":107.0,
+  "rings":110.0,
+  "seen upstanding":0.468,
+  "seen said-gone":0.394,
+  "median offset m":4.3,
+  "marks":52.0,
+  "marks not at any register entry":2.0
+ }
+}

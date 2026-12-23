@@ -125,3 +125,17 @@ H5. Numbers about the land carry the meaning of place-name words.
   among townlands within 10 km blocks. They should score at chance.
 - Secondary: the number of words put in the right class (high ground, hollow, water and
   wet land, trees, farmland, forts, church, buildings).
+
+## Amendment 3, 2026-12-23 00:30 UTC: details of H4 fixed after calibration, before the test sample was drawn
+
+- Calibration used 48 townlands with recorded forts that cannot enter the test
+  (results/calibration.json). Two picture styles, two raters each. The grey style
+  (height above the local mean) found slightly more recorded upstanding rings, 47%
+  against 42% when both raters agree with confidence of 50 or more, with fewer marks
+  away from register entries (2 against 4). The test uses the grey style.
+- A mark counts for a townland if it lies inside its outline or within 15 m of it (the
+  outlines are simplified to about 20 m), and not within 75 m of a register entry or
+  inside a register zone.
+- Known-fort townlands used for calibration are left out of the hidden known cases.
+- Whether raters opened anything but their pictures will be checked in their
+  transcripts, and any that did will be reported and rated again.

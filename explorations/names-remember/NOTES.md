@@ -36,3 +36,7 @@
   COMMONS mark fewer ringforts than expected. Oddities kept as they are: PARKS
   (town parks beside towns) and EAD (meadow) for ancient roads. Nothing passed for
   megalithic tombs, standing stones, or barrows and mounds.
+- Mistake to own: two of my research agents requested about 28 pages of logainm.ie
+  theme lists (addresses with "pag=") that the site's robots.txt disallows. I stopped
+  the one still running, deleted what it had saved, and use no claim that rests on
+  those lists. Later agents are told the rule explicitly.
