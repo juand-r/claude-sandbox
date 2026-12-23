@@ -287,7 +287,7 @@ block per model (docs/samples_*.tex). All 64 code answers of the fly at step 2,0
 same string; 110 of 114 syllogism answers are "Unknowt th". A read-only fact-check workflow
 of the finished sections started at 21:33.
 
-21:55 Fact-check workflow (read-only, 4 checkers, each with a skeptic; started 21:33). Fixed
+21:53 Fact-check workflow (read-only, 4 checkers, each with a skeptic; started 21:33). Fixed
 so far, after checking each finding myself:
 - First experiment: the letter's signal reaches two synapses before the readout, not three
   (brain.py adds the input after the sparse product, as model.py does): 0.07% of visual
@@ -309,3 +309,7 @@ so far, after checking each finding myself:
   uses a small random network; TinyStories V2 is GPT-4 only per the dataset card.
 - README: step.so build line, King James download and mkdir were missing; figures now read
   committed files (results/grid.jsonl, results/positions.npz).
+
+21:53 Process fix: I typed a clock time into NOTES for the third time (21:55 for 21:53).
+Rule from now on: a NOTES timestamp is written by the shell in the same command
+($(TZ=America/Chicago date '+%H:%M') in an unquoted heredoc), never typed.
