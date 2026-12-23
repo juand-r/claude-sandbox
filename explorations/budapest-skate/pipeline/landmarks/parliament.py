@@ -25,11 +25,10 @@ from shapely.geometry.polygon import orient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import kit.kit  # noqa: E402
-from kit import arched, export, rect, round_  # noqa: E402
+from kit import arched, rect, round_  # noqa: E402
 from kit.kit import preview  # noqa: E402
 from shared_lipotvaros import (_crockets, balusters, buttress, colonnette, coping, corbels, cornice, cresting, finial, flagpole, gablet, gallery, gate_rim, half_pinnacle, hood, ngon, ogive, panel, pinnacle, plate2,  # noqa: E402
-                               poly_face, quads, quatre_parapet, quatrefoil, relief_balustrade, rim, shield, slab_yz, spire, stamp, street_lamp, tracery)
+                               poly_face, quads, quatre_parapet, quatrefoil, relief_balustrade, rim, shield, slab_yz, spire, stamp, street_lamp, tracery, write)
 
 E, N, FRONT, GROUND = 431.10, 1019.76, 96.4, 106.1
 
@@ -283,7 +282,7 @@ def chimney(k, x, y, z, w=2.4, d=0.9, h=1.9, pots=4):
         return
     with k.at(x, y, z):
         with k.use("brick"):
-            k.box(w, d, h)
+            k.box(w, d, h + 2.4, 0, 0, -2.4)                          # reaches down through the slope of the roof
         with k.use("trim"):
             k.box(w + 0.2, d + 0.2, 0.22, 0, 0, h, bottom=True)
         if k.lod == 0:
@@ -537,7 +536,7 @@ def river_wing(k):
     for x, s in ((RIVER[0], 1), (RIVER[-1], -1)):
         with k.use("inner"):
             p = [(x, Y_WALK, WALK), (x, Y_RIVER, WALK), (x, Y_RIVER, 12.7), (x, Y_WALK, 12.7)]
-            k.face(p[::-1] if s > 0 else p)
+            k.face(p if s > 0 else p[::-1])
     # steps up to the walk
     with k.use("step"), k.at((STAIR_X[0] + STAIR_X[1]) / 2, 50.7, 0, yaw=180):
         k.stairs(STAIR_X[1] - STAIR_X[0], 19, WALK / 19, 5.6 / 19)
@@ -616,9 +615,9 @@ def dark_spire(k, r=1.0, h=9.0, mat="dark"):
                 with k.at(yaw=45 + 90 * i), k.at(0, -r * 1.42, 0.6):
                     k.box(0.2, 0.2, s * 0.7, top=False); k.pyramid([(-0.17, -0.17), (0.17, -0.17), (0.17, 0.17), (-0.17, 0.17)], s * 0.75, s * 0.7)
                 with k.at(yaw=90 * i), k.at(0, -r * 0.72, 0.65 + s * 0.45):
-                    gablet(k, r * 1.15, s * 0.8, mat, 0.12, 0)
+                    gablet(k, r * 1.15, s * 0.8, mat, 0.12, 0, back=True)
                 with k.at(yaw=90 * i), k.use("railing"):
-                    k.face([(-r, -r, 0.65), (r, -r, 0.65), (r, -r, 1.45), (-r, -r, 1.45)])
+                    q = [(-r, -r, 0.65), (r, -r, 0.65), (r, -r, 1.45), (-r, -r, 1.45)]; k.face(q); k.face([(x, y + 0.01, z) for x, y, z in q[::-1]])
         with k.at(0, 0, 0.65 + s):
             spire(k, r * 0.8, h * 0.93 - 0.65 - s, 7, 0.19, 8)
         if k.lod == 0:
@@ -1262,7 +1261,7 @@ def loggia_bay(k, W, door=False):
             win = ogive(0, 15.7, 3.0, 7.2, 1.9, n=6)
             panel(k, W, 24.1 - MAIN, [(win[0], "cut")] + ([rect(0, MAIN, 2.2, 1.95, "door")] if door else []), 0.3, x=-W / 2, z=MAIN)
             tracery(k, win, [arched(x, 15.75, 0.72, 4.1, n=6) for x in (-0.92, 0, 0.92)] + [round_(0, 21.1, 0.72, n=12)], 0, 0.2, 0.32, "inner")
-        k.face([(-W / 2, 3.4, 24.1), (W / 2, 3.4, 24.1), (W / 2, 0.7, 24.1), (-W / 2, 0.7, 24.1)][::-1])
+        k.face([(-W / 2, 3.4, 24.1), (W / 2, 3.4, 24.1), (W / 2, 0.7, 24.1), (-W / 2, 0.7, 24.1)])
     with k.use("floor"):
         k.face([(-W / 2, 0, MAIN), (W / 2, 0, MAIN), (W / 2, 3.4, MAIN), (-W / 2, 3.4, MAIN)])
     hood(k, arch, 0.32, 0.16, "trim", foot=20.5)
@@ -1314,7 +1313,6 @@ def middle_block(k):
             stamp(k, loggia_pier)
     with k.at(*TOWER, 0, yaw=180):
         river_tower(k)
-    mansard(k, B(0.0, 40.5, MID_X + 0.8, MID_Y - 3.0), 26.3, 30.8, 2.6)
     with k.use("stone"):
         k.prism(B(0, 38, 25.3, MID_Y - 4.2), TOP - 0.2, 26.3)
         k.prism(B(18.0, Y_WALK, 25.3, MID_Y - 0.75), 0, 27.0, top=False)
@@ -1392,6 +1390,9 @@ def river_tower(k):
             with k.at(yaw=yaw), k.at(0, -b):
                 k.wall(2 * b, 9.0, x=-b, z=18.7)
         k.flat(B(-b, -b, b, b), 27.0)
+        for yaw in (0, -90):                                         # behind the edges of the two faces
+            with k.at(yaw=yaw), k.at(0, 0.6 - b):
+                k.wall(2 * b, 27.0, x=-b)
     for x, y, yaw in ((-3.85, -b, 0), (3.85, -b, 0), (-b, -3.85, -90)):
         with k.at(x, y, yaw=yaw):
             stamp(k, tower_pier, 1.35)
@@ -1720,7 +1721,7 @@ def hall_tower(k):
             lan = [ogive(x, 32.95, 0.62, 1.95, 0.5, n=4) for x in (-0.95, 0, 0.95)]
             if i in (1, 2):                                          # sides towards the hall
                 with k.use("stone"):
-                    k.wall(2 * a, 3.4, x=-a, z=33.0)
+                    k.wall(2 * a, 16.4, x=-a, z=20.0)
             else:
                 facade(k, 2 * a, 20.0, 36.4, [(p, 0.3, "shade") for p in lan])
                 with k.use("trim"):
@@ -1823,12 +1824,11 @@ def roofs(k):
     halls = B(HALL[0] - 14, HALL[1] - 14, HALL[0] + 14, HALL[1] + 14)
     base = OUTLINE.difference(shapely.union_all(COURTS))
     with k.use("lead"):
-        k.flat(base, TOP - 0.02)
+        k.flat(base.difference(B(-1, MID_Y - 3.45, MID_X, MID_Y + 1)), TOP - 0.02)     # not through the loggia
     wing = B(24.0, Y_CITY + 1.0, X0 + 1.5, Y_RIVER - 1.0).difference(shapely.union_all([c.envelope.buffer(0.5, join_style="mitre") for c in COURTS[:3]]))
     mansard(k, wing.difference(HALL_FRONT), 22.0, 27.3, 2.2, crest=0.8)
     front = B(20.5, FP_Y1 - 1.0, FW_X - 1.0, Y_CITY + 3)
     mansard(k, front, 22.0, 27.3, 2.2, crest=0.8)
-    mansard(k, B(0, FP_Y1 - 1.0, 8.0, Y_CITY + 4), 22.0, 33.0, 5.0)   # main stairs
     mansard(k, B(12.0, 15.9, HALL[0] - 13, 27.3), 25.0, 32.4, 4.4, crest=1.4)
     if k.lod < 2:
         for x, y, w in ((29, 40, 2.4), (48, 40.2, 2.4), (74, 40, 2.4), (92, 38, 3.0), (44, 4.0, 2.4), (72, 4.4, 2.4), (90, 5.2, 3.0), (98, 25, 2.4), (26.5, -14, 2.4), (26.5, -28, 2.4), (30, 21.6, 1.8)):
@@ -1932,9 +1932,16 @@ def side(k):
     k.flood(143, 21.9, 0.4, 300, (-1, 0))
 
 
+def axis_roofs(k, **kw):
+    """Roofs that lie across the axis: over the main stairs and behind the loggia on the river."""
+    mansard(k, B(-8.0, FP_Y1 - 1.0, 8.0, Y_CITY + 4), 22.0, 33.0, 5.0, **kw)
+    mansard(k, B(-MID_X - 0.8, 40.5, MID_X + 0.8, MID_Y - 3.0), 26.3, 30.8, 2.6)
+
+
 def centre(k):
     """What lies on the axis of symmetry."""
     dome(k)
+    axis_roofs(k)
     with k.at(0, MR_Y):
         stamp(k, risalit_bay, 5.1, "arms")
     with k.use("inner"), k.at(0, -52):
@@ -2095,13 +2102,11 @@ def far(k):
 def roofs_far(k):
     mansard(k, B(24.0, Y_CITY + 1.0, X0 + 1.5, Y_RIVER - 1.0).difference(shapely.union_all([c.envelope.buffer(0.5, join_style="mitre") for c in COURTS[:3]] + [HALL_FRONT])), 22.0, 27.3, 2.2, gutter=0)
     mansard(k, B(20.5, FP_Y1 - 1.0, FW_X - 1.0, Y_CITY + 3), 22.0, 27.3, 2.2, gutter=0)
-    mansard(k, B(0, FP_Y1 - 1.0, 8.0, Y_CITY + 4), 22.0, 33.0, 5.0, gutter=0)
     mansard(k, B(12.0, 15.9, HALL[0] - 13, 27.3), 25.0, 32.4, 4.4, gutter=0)
     mansard(k, B(X0, YP0, X1, YP1).buffer(-0.9, join_style="mitre").difference(B(80, 11.8, 114.7, 31.9)), 22.4, 31.6, 3.2)
     mansard(k, B(FP_X - 7.0, FP_Y0 + 0.9, FP_X - 0.9, FP_Y1 - 0.9), 22.4, 32.6, 2.1)
     mansard(k, B(8.0, FP_Y0 + 0.9, FP_X - 4.0, FP_Y1 - 0.9), 22.4, 30.6, 3.0)
     mansard(k, B(7.6, MR_Y + 1.0, MR_X - 0.1, -43.6), R_TOP + 0.1, 37.6, 2.15)
-    mansard(k, B(0.0, 40.5, MID_X + 0.8, MID_Y - 3.0), 26.3, 30.8, 2.6)
     with k.use("stone"):
         k.prism(B(0, 38, 25.0, MID_Y - 0.6), TOP - 0.2, 26.3); k.box(MR_X - 6.5, 14, 4.8, (MR_X + 6.5) / 2, -47, TOP - 0.5)
     ym = (RIS_Y0 + RIS_Y1) / 2
@@ -2120,6 +2125,7 @@ def roofs_far(k):
 
 def far_centre(k):
     dome(k)
+    axis_roofs(k, gutter=0)
     with k.at(0, DOME_Y):
         with k.use("stone"):
             k.prism(ngon(16, 12.9), 30.0, 52.4)
@@ -2181,8 +2187,7 @@ def main(argv):
         preview(build, argv[1], [VIEWS[q] for q in names], size, lod=int(argv[2]) if len(argv) > 2 else 0, sun=(120, 40) if "river" not in names else (290, 35), night="night" in argv)
         return
     cut, pads = ground_plan()
-    kit.kit.REFINE = [(3.0, 12.0, 0.13, 3), (6.0, 40.0, 0.2, 2), None]          # the parts are small already: split fewer faces than the kit does by default
-    export("parliament", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["r3199085"], cut=cut, pads=pads,
+    write("parliament", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["r3199085"], cut=cut, pads=pads,
            info={"name": "Hungarian Parliament", "local": "Országház", "year": 1904, "by": "Imre Steindl"})
 
 

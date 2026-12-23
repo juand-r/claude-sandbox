@@ -89,7 +89,7 @@ def flat_pillar(k):
     """Pilasters between two axes of the wings, both upper storeys."""
     with k.use("trim"):
         for z0, z1 in ((L1 + 0.15, 11.2), (L2 + 0.15, LC - 1.75)):
-            k.box(0.55, 0.16, z1 - z0, 0, -0.08, z0)
+            k.box(0.55, 0.16, z1 - z0, 0, -0.08, z0, bottom=True)
             if k.lod == 0:
                 k.box(0.72, 0.26, 0.42, 0, -0.13, z1 - 0.42, bottom=True)
 
@@ -323,7 +323,7 @@ def build(k):
     for x, y, yaw in ((LW, YW, -45), (LE, YW, 45)):                   # corners: pair of statues, vase on the railing
         with k.at(x, y, yaw=yaw):
             with k.use("trim"):
-                k.box(1.7, 0.9, 1.35, 0, 0.1, L2)
+                k.box(1.7, 0.9, 1.35, 0, 0.1, L2, bottom=True)
             for s in (-1, 1):
                 with k.at(s * 0.45, -0.1, L2 + 1.35):
                     stamp(k, standing, 2.7, "robe")
@@ -331,13 +331,13 @@ def build(k):
             k.lathe([(0.45, LR), (0.2, LR + 0.5), (0.28, LR + 1.0), (0.14, LR + 1.5), (0.12, LR + 2.2), (0.42, LR + 2.6), (0.4, LR + 2.75), (0, LR + 2.75)], 9 if k.lod == 0 else 5, x + (0.4 if x < 0 else -0.4), y + 0.4, crease=40)
     out = Polygon(OUT)
     with k.use("roof"):
-        k.flat(out.buffer(-0.3, join_style="mitre").difference(COURT), LC + 0.05)
+        k.flat(out.buffer(-0.02, join_style="mitre").difference(COURT), LC + 0.05)
     roof(k, out)
     ring = list(shapely.geometry.polygon.orient(COURT, -1).exterior.coords)
     for a, b in zip(ring[:-1], ring[1:]):
         with k.along(a, b) as L:
             with k.use("plaster"):
-                k.wall(L, LC + 0.05)
+                k.wall(L, LC + 0.12)
             if k.lod < 2 and L > 2.5:
                 n = max(1, int(L / 3.6))
                 with k.use("glass"):

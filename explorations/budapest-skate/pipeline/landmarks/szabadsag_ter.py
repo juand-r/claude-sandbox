@@ -237,6 +237,7 @@ def pediment(k, w, h, z, d=6.0, inner=True, mat="trim"):
     """Triangular gable with a heavy cornice, foot at z; reaches back d."""
     with k.use(mat):
         k.face([(-w / 2, 0, z), (w / 2, 0, z), (0, 0, z + h)])
+        k.face([(w / 2 + 1.1, d, z - 0.1), (-w / 2 - 1.1, d, z - 0.1), (0, d, z + h + 0.35)])
         for s in (-1, 1):
             a, b = (s * (w / 2 + 1.1), z - 0.1), (0, z + h + 0.35)
             q = [(a[0], -1.1, a[1]), (a[0], d, a[1]), (0, d, b[1]), (0, -1.1, b[1])]
