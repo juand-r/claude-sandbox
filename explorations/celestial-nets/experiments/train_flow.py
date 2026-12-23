@@ -27,7 +27,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from orrery.data import load_mnist
 from orrery.transformer import FlowNet
-from eval_cnn import load_eval_cnn, cnn_features, frechet_distance
+from orrery.hamiltonian import HamiltonianFlowNet
+from eval_cnn import load_eval_cnn, cnn_features, frechet_distance, balanced_split
 
 RESULTS = Path(__file__).resolve().parent.parent / "results"
 
@@ -40,6 +41,8 @@ def get_args():
     p.add_argument("--d", type=int, default=128)
     p.add_argument("--layers", type=int, default=6)
     p.add_argument("--heads", type=int, default=4)
+    p.add_argument("--arch", default="transformer", choices=["transformer", "hamiltonian"])
+    p.add_argument("--n_sheets", type=int, default=None, help="hamiltonian arch: sheets per layer (default 8d)")
     p.add_argument("--mixer", default="softmax", choices=["softmax", "grav"])
     p.add_argument("--mode", default="nbody", choices=["nbody", "restricted"])
     p.add_argument("--d_head", type=int, default=3)
@@ -71,7 +74,11 @@ def sample(model, y, steps, cfg, null_class=10, seed=0):
     for k in range(steps):
         t = torch.full((len(y),), k / steps)
         vc = model(x, t, y)
-        v = vc if cfg == 1.0 else model(x, t, null) + cfg * (vc - model(x, t, null))
+        if cfg == 1.0:
+            v = vc
+        else:
+            vu = model(x, t, null)
+            v = vu + cfg * (vc - vu)
         x = x + v / steps
     return x.clamp(-1, 1)
 
@@ -91,9 +98,14 @@ def main():
     if args.mixer == "grav":
         kw = dict(mode=args.mode, d_head=args.d_head, d_value=args.d_value,
                   normalize=args.normalize, eps=args.eps)
-    model = FlowNet(img_size=28, patch=args.patch, channels=1, n_classes=10, d=args.d,
-                    n_layers=args.layers, n_heads=args.heads, mixer=args.mixer, mixer_kw=kw,
-                    mlp=args.mlp, order=args.order)
+    if args.arch == "hamiltonian":
+        model = HamiltonianFlowNet(img_size=28, patch=args.patch, channels=1, n_classes=10, d=args.d,
+                                   n_layers=args.layers, n_heads=args.heads, n_sheets=args.n_sheets,
+                                   d_head=args.d_head, eps=args.eps)
+    else:
+        model = FlowNet(img_size=28, patch=args.patch, channels=1, n_classes=10, d=args.d,
+                        n_layers=args.layers, n_heads=args.heads, mixer=args.mixer, mixer_kw=kw,
+                        mlp=args.mlp, order=args.order)
     ema = copy.deepcopy(model).requires_grad_(False)
     fwd = torch.compile(model)
     n_params = sum(p.numel() for p in model.parameters())
@@ -139,11 +151,16 @@ def main():
     with torch.no_grad():
         pred = torch.cat([cnn(xs[i:i + 500]).argmax(-1) for i in range(0, len(xs), 500)])
     cond_acc = (pred == y_eval).float().mean().item()
-    fd = frechet_distance(cnn_features(cnn, xs), cnn_features(cnn, xte[: args.n_eval]))
+    # reference: a random class-balanced set of real test images (same size and class mix as
+    # the samples); the floor is the distance between two such disjoint real sets
+    ref_a, ref_b = balanced_split(yte.numpy(), args.n_eval // 10)
+    f_ref = cnn_features(cnn, xte[ref_a])
+    fd = frechet_distance(cnn_features(cnn, xs), f_ref)
+    fd_floor = frechet_distance(cnn_features(cnn, xte[ref_b]), f_ref)
     np.save(out / "samples_grid.npy", sample(ema, torch.arange(10).repeat(10), args.sample_steps,
                                               args.cfg, seed=999).numpy())
     final = {"name": args.name, "params": n_params, "final_loss_ema": ema_loss,
-             "cond_class_acc": cond_acc, "cnn_fd": fd, "cfg": args.cfg,
+             "cond_class_acc": cond_acc, "cnn_fd": fd, "cnn_fd_real_floor": fd_floor, "cfg": args.cfg,
              "sample_steps": args.sample_steps, "train_time_s": train_time,
              "sample_time_s": sample_time}
     (out / "final.json").write_text(json.dumps(final, indent=2))

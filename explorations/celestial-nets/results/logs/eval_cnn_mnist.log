@@ -1,0 +1,3 @@
+/home/user/claude-sandbox/explorations/celestial-nets/experiments/eval_cnn.py:60: LinAlgWarning: Matrix is singular. The result might be inaccurate or the array might not have a square root.
+  covmean = scipy.linalg.sqrtm(s1 @ s2)
+eval CNN mnist: test acc 0.9869; CNN-FD between test halves 44.662

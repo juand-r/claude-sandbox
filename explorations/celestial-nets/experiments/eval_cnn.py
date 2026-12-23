@@ -55,12 +55,35 @@ def cnn_features(model, x, batch=500):
 
 
 def frechet_distance(f1: np.ndarray, f2: np.ndarray) -> float:
+    """|mu1 - mu2|^2 + tr(S1 + S2 - 2 (S1 S2)^(1/2)).
+
+    tr (S1 S2)^(1/2) is computed as the sum of square roots of the eigenvalues of the
+    symmetric PSD matrix S1^(1/2) S2 S1^(1/2), which has the same spectrum as S1 S2. This is
+    exact and stays stable when the covariances are singular (dead ReLU features), where
+    scipy.linalg.sqrtm(S1 @ S2) is not.
+    """
     mu1, mu2 = f1.mean(0), f2.mean(0)
     s1, s2 = np.cov(f1, rowvar=False), np.cov(f2, rowvar=False)
-    covmean = scipy.linalg.sqrtm(s1 @ s2)
-    if np.iscomplexobj(covmean):
-        covmean = covmean.real
-    return float(((mu1 - mu2) ** 2).sum() + np.trace(s1 + s2 - 2 * covmean))
+    w, V = np.linalg.eigh(s1)
+    r1 = (V * np.sqrt(np.clip(w, 0, None))) @ V.T
+    lam = np.linalg.eigvalsh(r1 @ s2 @ r1)
+    tr_covmean = np.sqrt(np.clip(lam, 0, None)).sum()
+    return float(((mu1 - mu2) ** 2).sum() + np.trace(s1) + np.trace(s2) - 2 * tr_covmean)
+
+
+def balanced_split(y: np.ndarray, n_per_class: int, seed: int = 0):
+    """Two disjoint index sets, each with n_per_class random examples of every class.
+
+    The first 5000 MNIST test images differ in style from the last 5000 (the half-vs-half
+    distance below is far above sampling noise), so references must be random subsets.
+    """
+    rng = np.random.default_rng(seed)
+    a, b = [], []
+    for c in np.unique(y):
+        idx = rng.permutation(np.where(y == c)[0])
+        a.append(idx[:n_per_class])
+        b.append(idx[n_per_class:2 * n_per_class])
+    return np.concatenate(a), np.concatenate(b)
 
 
 def main():
@@ -93,8 +116,12 @@ def main():
     # reference: Frechet distance between two halves of the real test set
     f = cnn_features(model, xte)
     fd_real = frechet_distance(f[:5000], f[5000:])
-    (out / "final.json").write_text(json.dumps({"test_acc": acc, "fd_test_half_vs_half": fd_real}, indent=2))
-    print(f"eval CNN {args.dataset}: test acc {acc:.4f}; CNN-FD between test halves {fd_real:.3f}")
+    a, b = balanced_split(yte.numpy(), 200)
+    fd_floor = frechet_distance(f[a], f[b])
+    (out / "final.json").write_text(json.dumps({"test_acc": acc, "fd_test_first_vs_last_5000": fd_real,
+                                                "fd_floor_balanced_2000_vs_2000": fd_floor}, indent=2))
+    print(f"eval CNN {args.dataset}: test acc {acc:.4f}; CNN-FD first vs last 5000 {fd_real:.3f}; "
+          f"two random balanced sets of 2000: {fd_floor:.3f}")
 
 
 if __name__ == "__main__":

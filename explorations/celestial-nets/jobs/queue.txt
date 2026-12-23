@@ -13,12 +13,13 @@ nc_mnist_h64_moons | .venv/bin/python experiments/train_newtonian.py --name nc_m
 vit_mnist_softmax | .venv/bin/python experiments/train_vision.py --name vit_mnist_softmax --dataset mnist --mixer softmax --heads 4 --epochs 5
 vit_mnist_grav_nbody | .venv/bin/python experiments/train_vision.py --name vit_mnist_grav_nbody --dataset mnist --mixer grav --mode nbody --heads 8 --epochs 5
 vit_mnist_grav_rv | .venv/bin/python experiments/train_vision.py --name vit_mnist_grav_rv --dataset mnist --mixer grav --mode restricted --heads 4 --d_value 29 --epochs 5
+flow_mnist_softmax | .venv/bin/python experiments/train_flow.py --name flow_mnist_softmax --mixer softmax --heads 4
+flow_mnist_grav_rv | .venv/bin/python experiments/train_flow.py --name flow_mnist_grav_rv --mixer grav --mode restricted --heads 4 --d_value 29
+flow_mnist_hamiltonian | .venv/bin/python experiments/train_flow.py --name flow_mnist_hamiltonian --arch hamiltonian --heads 8
 nc_mnist_h16_free | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h16_free --probes 16 --epochs 4 --threads 2
 nc_mnist_h32_free | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h32_free --probes 32 --epochs 4 --threads 2
 nc_mnist_h128_free | .venv/bin/python experiments/train_newtonian.py --name nc_mnist_h128_free --probes 128 --epochs 4 --threads 2
 nc_fashion_h64_free | .venv/bin/python experiments/train_newtonian.py --name nc_fashion_h64_free --dataset fashion --probes 64 --epochs 4 --threads 2
-flow_mnist_softmax | .venv/bin/python experiments/train_flow.py --name flow_mnist_softmax --mixer softmax --heads 4
-flow_mnist_grav_rv | .venv/bin/python experiments/train_flow.py --name flow_mnist_grav_rv --mixer grav --mode restricted --heads 4 --d_value 29
 vit_cifar_softmax | .venv/bin/python experiments/train_vision.py --name vit_cifar_softmax --dataset cifar10 --mixer softmax --heads 4 --epochs 15
 vit_cifar_grav_rv | .venv/bin/python experiments/train_vision.py --name vit_cifar_grav_rv --dataset cifar10 --mixer grav --mode restricted --heads 4 --d_value 29 --epochs 15
 lm_newtonian | .venv/bin/python experiments/train_lm.py --name lm_newtonian --arch newtonian --ctx 64 --K 8 --sim_steps 8 --dt 0.25 --eps 0.5 --lr 1e-2 --min_lr 1e-3

@@ -89,3 +89,40 @@ def test_newtonian_lm_is_causal():
     out2 = lm(idx2)
     torch.testing.assert_close(out[:, :7], out2[:, :7], rtol=0, atol=1e-5)
     assert (out[:, 7:] - out2[:, 7:]).abs().max() > 1e-4
+
+
+def test_hamiltonian_flownet_force_is_gradient_and_shapes():
+    """Every layer of the Hamiltonian flow net is conservative (non-causal, all pairs), and
+    the network maps images to velocities of the same shape with gradients everywhere."""
+    import torch.nn.functional as F
+    from orrery import gravity as gr
+    from orrery.hamiltonian import HamiltonianFlowNet
+    torch.manual_seed(0)
+    net = HamiltonianFlowNet(d=16, n_layers=2, n_heads=2, n_sheets=8).double()
+    x = torch.randn(3, 1, 28, 28, dtype=torch.float64)
+    t = torch.rand(3, dtype=torch.float64)
+    y = torch.tensor([0, 5, 10])
+    out = net(x, t, y)
+    assert out.shape == x.shape
+    out.square().sum().backward()
+    # out is zero-initialized, so only the read-out gets gradient at step 0; nudge it and retry
+    with torch.no_grad():
+        net.out.weight.normal_(0, 0.1)
+    net.zero_grad()
+    net(x, t, y).square().sum().backward()
+    assert all(p.grad is not None and p.grad.abs().sum() > 0 for n, p in net.named_parameters()), \
+        [n for n, p in net.named_parameters() if p.grad is None or p.grad.abs().sum() == 0]
+    # conservative: layer force (per unit mass) on body i = -dU/dq_i / m_i for the full system
+    layer = net.layers[0]
+    q = torch.randn(2, 7, 16, dtype=torch.float64, requires_grad=True)
+    m = torch.rand(2, 7, dtype=torch.float64) + 0.5
+    mh = m.unsqueeze(1).expand(-1, 2, -1)
+    mask = gr.pair_mask(7, causal=False, dtype=torch.float64)
+    f = layer(q, mh, mask)
+    x_h = (q @ layer.grav.P.t()).view(2, 7, 2, 3).transpose(1, 2)
+    r2 = gr.sqdist(x_h, x_h) + layer.grav.log_eps.exp() ** 2
+    U_grav = -(layer.grav.log_G.exp() * mh.unsqueeze(-1) * mh.unsqueeze(-2) * mask / r2.sqrt()).sum((1, 2, 3)) / 2
+    c = F.softplus(layer.sheets.raw_c)
+    U_sheet = (m.unsqueeze(-1) * c * torch.log(torch.cosh(q @ layer.sheets.W.t() + layer.sheets.b))).sum((1, 2))
+    grad, = torch.autograd.grad((U_grav + U_sheet).sum(), q)
+    torch.testing.assert_close(m.unsqueeze(-1) * f, -grad)

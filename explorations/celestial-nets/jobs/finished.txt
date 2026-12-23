@@ -1,1 +1,2 @@
 00:15:47 baselines_mnist exit=0
+00:25:27 eval_cnn_mnist exit=0

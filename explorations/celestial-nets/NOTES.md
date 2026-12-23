@@ -79,3 +79,36 @@ Level 0, 64 test-particle probes (4,235 params) is at val 96.4% after 600 of 171
 
 00:18 n-gram baselines on TinyShakespeare val (additive smoothing, fit on train), nats/char:
 1-gram 3.347, 2-gram 2.484, 3-gram 2.050, 4-gram 1.784.
+
+## 00:27 UTC, Dec 23: page, particle mesh, analysis tools, evaluation fix
+
+- Interactive page (web/template.html + web/build.py -> web/index.html). The JS port of the
+  Level 0 model was checked in headless Chromium against PyTorch on 10 test digits (one per
+  class) from a mid-training checkpoint: same predicted classes, probabilities equal within
+  the display rounding (max difference 0.0005). No console errors.
+- Particle-mesh gravity (orrery/pm.py): CIC deposit, zero-padded FFT convolution with the
+  softened force kernel, CIC gather. Against direct summation on 4000 bodies (eps 0.5):
+  median relative force error 11.6% (16^3 grid, cell 2.25), 4.5% (32^3, cell 1.09),
+  1.7% (64^3, cell 0.54). tests/test_pm.py: accuracy on a 48^3 grid and gradcheck pass.
+- Newtonian LM (orrery/newtonian_lm.py): each token is a constellation of K bodies; causal
+  through the restricted problem (body of token i feels tokens j <= i). Causality test passes.
+  7,209 parameters at K = 8, ctx 64; 1.42 s per step (batch 32, 2 threads, compiled). Queued.
+- Reversible backprop for the Hamiltonian LM (flag reversible=True). Depth 4, batch 16,
+  ctx 128: same loss and same gradient norm (0.2970779240) as ordinary backprop; peak memory
+  605 MB vs 425 MB. Full depth sweep queued (experiments/bench_reversible.py).
+- FTLE code (experiments/analyze_newtonian.py): the tangent map from forward-mode JVPs agrees
+  with central finite differences to 2.4e-9 (float64), and is exactly block diagonal for test
+  particles (other probes' response 0.0). Mid-training checkpoint: median FTLE 0.47 per unit
+  time, i.e. a typical small launch error grows about 4x over the 3 time units of flight.
+- Evaluation CNN: test accuracy 98.69%. The Frechet distance between the first and last 5000
+  MNIST test images is 44.7, but between two random class-balanced sets of 2000 it is 3.5.
+  So the two halves of the MNIST test set differ in style. Verification of the cause: the
+  Hugging Face card for ylecun/mnist says the test set holds 5,000 digits from Census Bureau
+  employees and 5,000 from high-school students. It does not say which half is which. LeCun's
+  own page (which I remember as saying the first 5000 are "cleaner and easier") returned
+  HTTP 503 and the Wayback Machine is blocked here, so that ordering is unverified. I will
+  measure error rates on each half directly instead of citing it. Fixes: generator evaluation now
+  compares 2000 samples (200 per class) with a random balanced set of 2000 real test images
+  and reports the real-vs-real floor (3.54) next to it. frechet_distance now uses the
+  eigenvalues of S1^(1/2) S2 S1^(1/2) (same value as sqrtm on a well-conditioned check,
+  186.587070 both; stable when 57 of 128 ReLU features are dead).

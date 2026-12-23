@@ -66,6 +66,16 @@ class HamiltonianLayer(nn.Module):
         return f
 
 
+def evolve(layers, q, v, m, mask, dt, reversible=False):
+    """One kick-drift step per layer: v <- v + dt F_l(q); q <- q + dt v."""
+    if reversible:
+        return reversible_kick_drift(layers, q, v, aux=(m, mask), dt=dt)
+    for layer in layers:
+        v = v + dt * layer(q, m, mask)
+        q = q + dt * v
+    return q, v
+
+
 class HamiltonianLM(nn.Module):
     def __init__(self, vocab, d=128, n_layers=4, n_heads=8, ctx_len=128, n_sheets=None,
                  dt=1.0, d_head=3, eps=1.0, G=0.05, reversible=False):
@@ -93,12 +103,7 @@ class HamiltonianLM(nn.Module):
         v = torch.zeros_like(q)
         m = self.masses(q, self.layers[0].grav.h)
         mask = gr.pair_mask(N, causal=True, device=q.device, dtype=q.dtype)
-        if self.reversible:
-            q, v = reversible_kick_drift(self.layers, q, v, aux=(m, mask), dt=self.dt)
-        else:
-            for layer in self.layers:
-                v = v + self.dt * layer(q, m, mask)
-                q = q + self.dt * v
+        q, v = evolve(self.layers, q, v, m, mask, self.dt, self.reversible)
         return self.head(self.ln_f(q))
 
     @torch.no_grad()
@@ -110,3 +115,49 @@ class HamiltonianLM(nn.Module):
                 logits[logits < vals[:, [-1]]] = -float("inf")
             idx = torch.cat([idx, torch.multinomial(logits.softmax(-1), 1)], 1)
         return idx
+
+
+class HamiltonianFlowNet(nn.Module):
+    """Velocity field v(x_t, t, class) for flow matching, with Hamiltonian hidden dynamics.
+
+    Bodies: one per image patch, plus one conditioning body whose initial position encodes
+    the time t and the class. All pairs interact (no mask), so each kick and each drift is a
+    symplectic map. Conditioning reaches the patches in two ways: it is added to their initial
+    positions (seen by the sheets, which are fixed external fields), and the conditioning body
+    pulls on them (gravity sees only differences of positions).
+    Input maps (patch embedding, time MLP, class embedding) and the read-out (LayerNorm +
+    linear) lie outside the dynamics, as in HamiltonianLM.
+    """
+
+    def __init__(self, img_size=28, patch=4, channels=1, n_classes=10, d=128, n_layers=6,
+                 n_heads=8, n_sheets=None, dt=1.0, d_head=3, eps=1.0, G=0.05):
+        super().__init__()
+        from .transformer import patchify, unpatchify, timestep_embedding
+        self._patchify, self._unpatchify, self._temb = patchify, unpatchify, timestep_embedding
+        n_sheets = 8 * d if n_sheets is None else n_sheets
+        self.p, self.C, self.S, self.d, self.dt = patch, channels, img_size, d, dt
+        n_patches = (img_size // patch) ** 2
+        self.embed = nn.Linear(patch * patch * channels, d)
+        self.pos = nn.Parameter(torch.randn(n_patches, d) * 0.5)
+        self.time = nn.Sequential(nn.Linear(d, d), nn.SiLU(), nn.Linear(d, d))
+        self.cls = nn.Embedding(n_classes + 1, d)          # last index = unconditional
+        self.mass = nn.Linear(d, 1)
+        nn.init.zeros_(self.mass.weight)
+        nn.init.zeros_(self.mass.bias)
+        self.layers = nn.ModuleList([HamiltonianLayer(d, n_heads, n_sheets, d_head=d_head, eps=eps, G=G)
+                                     for _ in range(n_layers)])
+        self.ln_f = nn.LayerNorm(d)
+        self.out = nn.Linear(d, patch * patch * channels)
+        nn.init.zeros_(self.out.weight)
+        nn.init.zeros_(self.out.bias)
+
+    def forward(self, x, t, y):
+        cond = self.time(self._temb(t, self.d)) + self.cls(y)                    # (B, d)
+        q = self.embed(self._patchify(x, self.p)) + self.pos + cond[:, None]
+        q = torch.cat([cond[:, None], q], 1)                                     # body 0: conditioning
+        v = torch.zeros_like(q)
+        h = self.layers[0].grav.h
+        m = F.softplus(self.mass(q)).squeeze(-1).unsqueeze(1).expand(-1, h, -1)
+        mask = gr.pair_mask(q.shape[1], causal=False, device=q.device, dtype=q.dtype)
+        q, v = evolve(self.layers, q, v, m, mask, self.dt)
+        return self._unpatchify(self.out(self.ln_f(q[:, 1:])), self.p, self.C, self.S, self.S)
