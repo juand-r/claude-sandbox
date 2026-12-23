@@ -109,7 +109,7 @@ void main() {
   // tone: how much of the light of a sunlit place arrives here, and a little of the colour of the thing itself
   vec3 lit = texelFetch(tLit, px, 0).rgb, alb = a0.rgb * a0.rgb;
   float light = lum(lit) / (lum(alb) + 0.035), dark = 1.0 - smoothstep(0.05, 0.60, light * uFull.x), own = 1.0 - smoothstep(0.015, 0.36, lum(alb));
-  float tone = saturate(dark * 0.50 + own * (0.15 + 0.24 * dark)), bright = smoothstep(0.06, 1.3, light);
+  float tone = saturate(dark * 0.50 + own * (0.15 + 0.24 * dark)), bright = max(smoothstep(0.06, 1.3, light), 0.26 * (1.0 - dark) * smoothstep(0.05, 0.4, lum(alb)));
   int k = int(floor(atan(n.x, -n.z) / PI * 4.0 + 0.5)) & 7, kind;
   if (model == MODEL_WATER) { kind = C_WATER; tone = 0.12 + 0.62 * (1.0 - smoothstep(0.05, 0.9, lum(lit) * uFull.x)); bright = smoothstep(0.05, 0.9, lum(lit)); }
   else if (model == MODEL_FOLIAGE) { kind = C_LEAF; tone = saturate(0.18 + 0.62 * dark); }
@@ -252,7 +252,7 @@ void main() {
   float dark = page * step(uDusk.x, 0.98), bright = -page * step(0.02, uDusk.x), foot = max(length(Dx), length(Dy)), second = uPen.w;
   if (sky) {                                                       // strokes on a backdrop 600 m away, in sectors, and the outlines of clouds
     vec3 v = normalize(P); float turn = atan(v.x, -v.z) / PI * 4.0, k = floor(turn + 0.5), mid = 1.0 - smoothstep(0.25, 0.48, abs(turn - k)); vec3 far = P;
-    P = v * 600.0; Dx = dFdx(P); Dy = dFdy(P); f = (int(k + 4.0) & 7) * 3;
+    P = v * 600.0; Dx = dFdx(P); Dy = dFdy(P); f = (int(k + 4.0) & 7) * 3 + 1;
     D = rub(strokes(f, dark * mid, 11.0, 12.0, 4.5 * S, 10.0, 5u) * 0.3, grain) * 0.6; D = max(D, rub(strokes(f, dark * mid, 8.0, 1.6, 0.6, 9.0, 11u) * 0.55, grain) * 0.8);
     L = rub(strokes(f, bright * mid, 11.0, 12.0, 4.5 * S, 10.0, 5u) * 0.8, grain) * 0.8;
     vec2 q = gl_FragCoord.xy + (vec2(texture(tGrain, m / 9.0).g, texture(tGrain, m / 9.0 + 0.5).g) - 0.5) * 9.0 * S; float r = 5.0 * S;
@@ -288,7 +288,7 @@ void main() {
 
   // on the sheet
   vec3 sheetColour = uPaper * (1.0 - mix(0.016, 0.10, uDusk.x) * (0.5 - grain) - 0.012 * (blot.g - 0.5)), full = shown(real);
-  vec3 chalk = uChalk * mix(vec3(1.0), full / max(max(full.r, full.g), max(full.b, 0.05)), 0.75);           // the light pencil takes the colour of the lamp
+  vec3 chalk = uChalk * mix(vec3(1.0), pow(real / max(max(real.r, real.g), max(real.b, 1e-4)), vec3(0.7)), 0.8);       // the light pencil takes the colour of the lamp
   vec3 c = mix(mix(sheetColour, uLead, D * 0.92), chalk, L * 0.95); c = mix(c, mix(uLead, uChalk * 0.8, uDusk.y), line * 0.92);
   if (w.x <= 0.0) { o = vec4(light(c), 1.0); return; }
   // by day transparent colour over pencil on white paper; on dark paper it has to cover

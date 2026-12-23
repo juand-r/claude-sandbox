@@ -9,7 +9,7 @@ import { TRACE_FS, DRAW_FS, LINE_VS, LINE_FS, DIRS, FRAMES, CURVE, LOW, HIGH } f
 const WRAP = 8192, PIECE = 64;                                     // metres after which patterns repeat; part of it that is kept apart for precision
 const BOIL = 2.6;                                                  // how often per second a stroke is drawn anew
 // Colours on the screen.  By day dark pencil on white paper; at dusk the paper turns grey and light marks are added; at night light pencil on blue paper.
-const PAPER = { day: [0.949, 0.938, 0.912], dusk: [0.52, 0.535, 0.575], night: [0.105, 0.13, 0.19] }, LEAD = [0.15, 0.165, 0.195], CHALK = [0.90, 0.915, 0.93];
+const PAPER = { day: [0.949, 0.938, 0.912], dusk: [0.52, 0.535, 0.575], night: [0.125, 0.155, 0.22] }, LEAD = [0.15, 0.165, 0.195], CHALK = [0.90, 0.915, 0.93];
 
 export class Pencil {
   name = 'pencil';
